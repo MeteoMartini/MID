@@ -460,12 +460,26 @@ function localAdjustmentWeight(offsetMinutes:number,horizonMinutes:number){retur
 function localAssimilatedValue(observed:number|undefined,modelNow:number|undefined,base:number,offsetMinutes:number,horizonMinutes:number,minimum:number,maximum:number,maxCorrection=Infinity){
  const anchor=localAnchorFinite(observed),model=localAnchorFinite(modelNow);if(anchor===undefined||model===undefined||!Number.isFinite(base))return base;const correction=clamp(anchor-model,-maxCorrection,maxCorrection);return clamp(base+correction*localAdjustmentWeight(offsetMinutes,horizonMinutes),minimum,maximum)
 }
-function interpolatedForecastTemperature(hours:Hour[],epoch:number,maxDistance=90*60000){
- const valid=hours.map(hour=>({epoch:Number(hour.epoch),temperature:Number(hour.temperature)})).filter(row=>Number.isFinite(row.epoch)&&Number.isFinite(row.temperature)).sort((a,b)=>a.epoch-b.epoch);if(!valid.length||!Number.isFinite(epoch))return Number.NaN;
- let left:typeof valid[number]|undefined,right:typeof valid[number]|undefined,nearest=valid[0],nearestDistance=Math.abs(valid[0].epoch-epoch);
- for(const row of valid){const distance=Math.abs(row.epoch-epoch);if(distance<nearestDistance){nearest=row;nearestDistance=distance}if(row.epoch<=epoch)left=row;if(row.epoch>=epoch&&!right)right=row}
- if(left&&right&&left!==right&&epoch-left.epoch<=maxDistance&&right.epoch-epoch<=maxDistance){const span=right.epoch-left.epoch;if(span>0)return left.temperature+(right.temperature-left.temperature)*clamp((epoch-left.epoch)/span,0,1)}
- return nearestDistance<=maxDistance?nearest.temperature:Number.NaN
+/** Strict point-state reference: no coercion, nearest fallback or bridging a missing native slot. */
+function interpolatedForecastTemperature(hours:Hour[],epoch:number,maxSpan=90*60000){
+ if(!Number.isSafeInteger(epoch)||!Number.isSafeInteger(maxSpan)||maxSpan<=0)return Number.NaN;
+ let exact:Hour|undefined,left:Hour|undefined,right:Hour|undefined,exactCount=0,leftCount=0,rightCount=0;
+ for(const hour of hours){
+  if(!hour||!Number.isSafeInteger(hour.epoch))return Number.NaN;
+  const at=hour.epoch;
+  if(at===epoch){exact=hour;exactCount++;continue}
+  if(at<epoch){if(!left||at>left.epoch){left=hour;leftCount=1}else if(at===left.epoch)leftCount++}
+  else{if(!right||at<right.epoch){right=hour;rightCount=1}else if(at===right.epoch)rightCount++}
+ }
+ if(exactCount)return exactCount===1&&exact&&Number.isFinite(exact.temperature)?exact.temperature:Number.NaN;
+ if(!left||!right||leftCount!==1||rightCount!==1||!Number.isFinite(left.temperature)||!Number.isFinite(right.temperature))return Number.NaN;
+ const span=right.epoch-left.epoch;if(span<=0||span>maxSpan)return Number.NaN;
+ const fraction=(epoch-left.epoch)/span,value=left.temperature+(right.temperature-left.temperature)*fraction;
+ return Number.isFinite(value)?value:Number.NaN;
+}
+/** Reject missing, future or out-of-window observation time rather than inventing now. */
+function qualifiedTemperatureAnchorEpoch(value:unknown,now:number){
+ return typeof value==='number'&&Number.isSafeInteger(value)&&Number.isSafeInteger(now)&&value<=now&&now-value<=120*60000?value:Number.NaN;
 }
 function hyperlocalTemperatureBiasWeight(leadMinutes:number){const lead=Math.max(0,Number(leadMinutes)||0);if(lead<=90)return 1;if(lead>=360)return 0;const x=clamp((lead-90)/270,0,1),smooth=x*x*(3-2*x);return 1-smooth}
 /**
@@ -477,12 +491,12 @@ function hyperlocalTemperatureBiasWeight(leadMinutes:number){const lead=Math.max
  * belastbaren Modell-Stundentrends nicht umkehren.
  */
 export function hyperlocalTemperatureTrendValues(hours:Hour[],observedTemperature:number|undefined,observedAt:number,referenceHours:Hour[]=hours){
- const anchor=Number(observedTemperature),anchorEpoch=Number(observedAt),baseValues=hours.map(hour=>Number(hour.temperature));if(!Number.isFinite(anchor)||!Number.isFinite(anchorEpoch)||!hours.length)return baseValues;
+ const anchor=observedTemperature,anchorEpoch=observedAt,baseValues=hours.map(hour=>hour.temperature);if(typeof anchor!=='number'||!Number.isFinite(anchor)||!Number.isSafeInteger(anchorEpoch)||!hours.length)return baseValues;
  const modelAtAnchor=interpolatedForecastTemperature(referenceHours,anchorEpoch);if(!Number.isFinite(modelAtAnchor))return baseValues;
  const bias=clamp(anchor-modelAtAnchor,-8,8);if(Math.abs(bias)<.01)return baseValues;
  let previousEpoch=Number.NaN,previousBase=Number.NaN,previousCorrected=Number.NaN,previousShift=Number.NaN;
  return hours.map((hour,index)=>{
-  const epoch=Number(hour.epoch),base=baseValues[index];if(!Number.isFinite(epoch)||!Number.isFinite(base))return base;
+  const epoch=hour.epoch,base=baseValues[index];if(!Number.isSafeInteger(epoch)||!Number.isFinite(base))return base;
   const leadMinutes=(epoch-anchorEpoch)/60000;if(leadMinutes<-60)return base;
   let shift=bias*hyperlocalTemperatureBiasWeight(leadMinutes);
   if(Number.isFinite(previousEpoch)&&epoch>previousEpoch&&epoch-previousEpoch<=90*60000&&Number.isFinite(previousBase)&&Number.isFinite(previousCorrected)&&Number.isFinite(previousShift)){
@@ -536,9 +550,9 @@ function sameLocalForecastWeather(a:Hour,b:Hour){
 export function applyHyperlocalForecastHours(hours:Hour[],anchor:ForecastLocalAnchor|undefined,now=Date.now(),referenceHours:Hour[]=hours){
  if(!hours.length||!anchor?.active)return hours;
  const modelNow=nearestForecastHour(referenceHours,now,90*60000),modelNowPrecipitation=trailingAccumulationHour(referenceHours,now);if(!modelNow)return hours;
- const anchorTemperature=localAnchorField(anchor,'temperature'),temperatureObservedAtRaw=Number(anchor.temperatureObservedAt),temperatureObservedAt=Number.isFinite(temperatureObservedAtRaw)&&Math.abs(now-temperatureObservedAtRaw)<=120*60000?temperatureObservedAtRaw:now,temperatureTrend=hyperlocalTemperatureTrendValues(hours,anchorTemperature,temperatureObservedAt,referenceHours),anchorHumidity=localAnchorField(anchor,'humidity'),anchorDewPoint=localAnchorField(anchor,'dewPoint'),anchorPressure=localAnchorField(anchor,'pressure'),anchorWind=localAnchorField(anchor,'wind'),anchorGust=localAnchorField(anchor,'gust'),anchorDirection=localAnchorField(anchor,'direction'),anchorCloud=localAnchorField(anchor,'cloud'),anchorLowCloud=localAnchorField(anchor,'lowCloud'),anchorVisibility=localAnchorField(anchor,'visibility'),anchorPrecipitation=localAnchorField(anchor,'precipitation'),anchorCode=localAnchorField(anchor,'code'),sourceLabel=anchor.sourceLabel||'Hyperlokal angepasst';let changed=false;
+ const anchorTemperature=localAnchorField(anchor,'temperature'),temperatureObservedAt=qualifiedTemperatureAnchorEpoch(anchor.temperatureObservedAt,now),temperatureTrend=hyperlocalTemperatureTrendValues(hours,anchorTemperature,temperatureObservedAt,referenceHours),anchorHumidity=localAnchorField(anchor,'humidity'),anchorDewPoint=localAnchorField(anchor,'dewPoint'),anchorPressure=localAnchorField(anchor,'pressure'),anchorWind=localAnchorField(anchor,'wind'),anchorGust=localAnchorField(anchor,'gust'),anchorDirection=localAnchorField(anchor,'direction'),anchorCloud=localAnchorField(anchor,'cloud'),anchorLowCloud=localAnchorField(anchor,'lowCloud'),anchorVisibility=localAnchorField(anchor,'visibility'),anchorPrecipitation=localAnchorField(anchor,'precipitation'),anchorCode=localAnchorField(anchor,'code'),sourceLabel=anchor.sourceLabel||'Hyperlokal angepasst';let changed=false;
  const result=hours.map((hour,index)=>{
-  const offsetMinutes=(hour.epoch-now)/60000,stateWindow=offsetMinutes>=-30&&offsetMinutes<=180,temperature=Number.isFinite(temperatureTrend[index])?temperatureTrend[index]:hour.temperature,temperatureShift=temperature-hour.temperature,temperatureLeadMinutes=(hour.epoch-temperatureObservedAt)/60000,temperatureAdjustment=Math.abs(temperatureShift)>=.01?Math.max(.01,hyperlocalTemperatureBiasWeight(temperatureLeadMinutes)):0;
+  const offsetMinutes=(hour.epoch-now)/60000,stateWindow=offsetMinutes>=-30&&offsetMinutes<=180,temperature=Number.isFinite(temperatureTrend[index])?temperatureTrend[index]:hour.temperature,temperatureShift=Number.isFinite(temperature)&&Number.isFinite(hour.temperature)?temperature-hour.temperature:0,temperatureLeadMinutes=(hour.epoch-temperatureObservedAt)/60000,temperatureAdjustment=Math.abs(temperatureShift)>=.01?Math.max(.01,hyperlocalTemperatureBiasWeight(temperatureLeadMinutes)):0;
   if(!stateWindow&&temperatureAdjustment<=0)return hour;
   const apparent=Number.isFinite(hour.apparent)?hour.apparent+temperatureShift:temperature,humidity=stateWindow?localAssimilatedValue(anchorHumidity,modelNow.humidity,hour.humidity,Math.max(0,offsetMinutes),120,0,100,45):hour.humidity,dewPoint=stateWindow?localAssimilatedValue(anchorDewPoint,modelNow.dewPoint,hour.dewPoint,Math.max(0,offsetMinutes),120,-90,50,10):hour.dewPoint,pressure=stateWindow?localAssimilatedValue(anchorPressure,modelNow.pressure,hour.pressure,Math.max(0,offsetMinutes),180,850,1100,15):hour.pressure,wind=stateWindow?localAssimilatedValue(anchorWind,modelNow.wind,hour.wind,Math.max(0,offsetMinutes),90,0,180,35):hour.wind,gustRaw=stateWindow?localAssimilatedValue(anchorGust,modelNow.gust,hour.gust,Math.max(0,offsetMinutes),90,0,220,45):hour.gust,gust=Number.isFinite(wind)&&Number.isFinite(gustRaw)?Math.max(wind,gustRaw):gustRaw,direction=stateWindow?localAssimilatedDirection(anchorDirection,modelNow.direction,hour.direction,Math.max(0,offsetMinutes)):hour.direction,cloud=stateWindow?localAssimilatedValue(anchorCloud,modelNow.cloud,hour.cloud,Math.max(0,offsetMinutes),90,0,100,100):hour.cloud,lowCloud=stateWindow?localAssimilatedValue(anchorLowCloud,modelNow.lowCloud,hour.lowCloud,Math.max(0,offsetMinutes),90,0,100,100):hour.lowCloud,visibility=stateWindow?localAssimilatedValue(anchorVisibility,modelNow.visibility,hour.visibility,Math.max(0,offsetMinutes),90,50,100000,80000):hour.visibility,observedRate=Number(anchorPrecipitation)*60/Math.max(1,Number(anchor.precipitationMinutes)||60),observedHourAmount=Number.isFinite(observedRate)?Math.max(0,observedRate):undefined,precipitation=stateWindow?localAssimilatedValue(observedHourAmount,modelNowPrecipitation?.precipitation,hour.precipitation,Math.max(0,offsetMinutes),45,0,250,50):hour.precipitation,probability=stateWindow&&Number(anchorPrecipitation)>.01?Math.max(hour.probability,90*localAdjustmentWeight(Math.max(0,offsetMinutes),45)):hour.probability,stateAdjustment=stateWindow?Math.max(localAdjustmentWeight(Math.max(0,offsetMinutes),90)*([anchorCloud,anchorLowCloud,anchorVisibility,anchorWind,anchorGust,anchorDirection].some(value=>value!==undefined)?1:0),localAdjustmentWeight(Math.max(0,offsetMinutes),45)*(anchorPrecipitation!==undefined?1:0),localAdjustmentWeight(Math.max(0,offsetMinutes),30)*(anchor.precipitationPhenomenonObserved?1:0),localAdjustmentWeight(Math.max(0,offsetMinutes),120)*([anchorHumidity,anchorDewPoint].some(value=>value!==undefined)?1:0),localAdjustmentWeight(Math.max(0,offsetMinutes),180)*(anchorPressure!==undefined?1:0)):0,localAdjustment=Math.max(temperatureAdjustment,stateAdjustment);
   if(localAdjustment<=0)return hour;

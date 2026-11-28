@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {applyHyperlocalForecastHours,type ForecastLocalAnchor,type ForecastLocalAnchorField} from '../../src/forecastFusion';
+import {applyHyperlocalForecastHours,hyperlocalTemperatureTrendValues,type ForecastLocalAnchor,type ForecastLocalAnchorField} from '../../src/forecastFusion';
 import type {Hour} from '../../src/weather';
 
 const now=Date.UTC(2026,10,28,12);
@@ -43,5 +43,49 @@ describe('hyperlocal field-specific forecast retention (#1045)',()=>{
  it('does not extend the gust-only correction beyond the existing horizon',()=>{
   const base=hour({epoch:now+120*60000,time:new Date(now+120*60000).toISOString()});
   expect(applyHyperlocalForecastHours([base],anchor('gust',13),now,[hour()])[0]).toBe(base);
+ });
+});
+
+describe('hyperlocal temperature time support (#1045)',()=>{
+ const h=3600000,half=h/2;
+ const at=(epoch:number,temperature:number)=>hour({epoch,time:new Date(epoch).toISOString(),temperature});
+ const pair=[at(now,10),at(now+h,14)];
+ const temperatureAnchor=(temperatureObservedAt:unknown):ForecastLocalAnchor=>({active:true,observed:{temperature:true},temperature:12,temperatureObservedAt:temperatureObservedAt as number});
+ it('uses the actual observation epoch between adjacent hours',()=>{
+  expect(hyperlocalTemperatureTrendValues(pair,12,now+half)).toEqual([10,14]);
+ });
+ it('does not extrapolate a single neighbouring model hour',()=>{
+  expect(hyperlocalTemperatureTrendValues(pair,12,now+half,[pair[0]])).toEqual([10,14]);
+ });
+ it('does not bridge an absent native hour',()=>{
+  expect(hyperlocalTemperatureTrendValues(pair,12,now+h,[at(now,10),at(now+2*h,14)])).toEqual([10,14]);
+ });
+ it('does not bypass missing immediate support via a farther valid hour',()=>{
+  expect(hyperlocalTemperatureTrendValues(pair,12,now+half,[pair[0],at(now+h,null as unknown as number),at(now+2*h,14)])).toEqual([10,14]);
+ });
+ it('rejects duplicate time support instead of arbitrarily selecting a conflicting value',()=>{
+  expect(hyperlocalTemperatureTrendValues(pair,12,now,[pair[0],at(now,15),pair[1]])).toEqual([10,14]);
+ });
+ it('preserves actual missing targets and real zero reference',()=>{
+  expect(hyperlocalTemperatureTrendValues([at(now,null as unknown as number),pair[1]],9,now,pair)).toEqual([null,13]);
+  expect(hyperlocalTemperatureTrendValues([at(now,0)],1,now)).toEqual([1]);
+ });
+ it.each([null,undefined,'0','',false,NaN,Infinity])('does not coerce missing temperature input %s',value=>{
+  expect(hyperlocalTemperatureTrendValues(pair,value as number,now)).toEqual([10,14]);
+  expect(hyperlocalTemperatureTrendValues(pair,12,now,[at(now,value as number)])).toEqual([10,14]);
+ });
+ it.each([undefined,null,'0','',false,NaN,Infinity,now+1,now-2*h-1])('does not invent a current observation time for %s',value=>{
+  expect(applyHyperlocalForecastHours(pair,temperatureAnchor(value),now)).toBe(pair);
+ });
+ it('keeps an exact, real, recent temperature anchor usable',()=>{
+  const result=applyHyperlocalForecastHours(pair,temperatureAnchor(now),now);
+  expect(result[0].temperature).toBe(12);
+ });
+ it('does not fabricate a missing target temperature or invalidate apparent temperature during independent correction',()=>{
+  const base=hour({temperature:null as unknown as number,apparent:13});
+  const result=applyHyperlocalForecastHours([base],anchor('pressure',1015),now,[hour()]);
+  expect(result[0].temperature).toBeNull();
+  expect(result[0].apparent).toBe(13);
+  expect(result[0].pressure).toBeCloseTo(1015);
  });
 });
