@@ -2,7 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {travelFieldStats,travelStrictBlend} from '../../src/travelPeriodIntegrity';
 import {mediumDay} from '../../src/travelForecastFusion';
 import type {Day,EnsembleDay} from '../../src/weather';
-import {summarizeTravelPeriod,travelSummaryComplete,travelSummaryCoverageValid,travelClimateForDate,travelNarrative,bestTravelWindows,type TravelClimateDay,type TravelDatePoint,type TravelClimateDataset} from '../../src/travelPlanner';
+import {aggregateTravelClimate,travelReferenceCoverageValid,travelReferenceCoverageText,summarizeTravelPeriod,travelSummaryComplete,travelSummaryCoverageValid,travelClimateForDate,travelNarrative,bestTravelWindows,type TravelClimateDay,type TravelDatePoint,type TravelClimateDataset} from '../../src/travelPlanner';
 const base:TravelClimateDay={key:'01-01',maxMean:20,minMean:10,meanMean:15,maxP25:15,maxP75:25,minP25:8,minP75:12,precipitationMean:2,wetProbability:80,sunshineMeanHours:6,daylightMeanHours:10,windMaxMean:8,snowfallMean:0,cloudMean:40,weatherCode:3,years:30};
 const point=(day:number,overrides:Partial<TravelClimateDay>={}):TravelDatePoint=>({...base,...overrides,date:'2027-01-'+String(day).padStart(2,'0')});
 describe('Audit 1.6 travel interval integrity',()=>{
@@ -153,4 +153,54 @@ describe('Audit 1.6 travel interval integrity',()=>{
   expect(partial.coverage?.precipitationTotal).toEqual({valid:1,total:2});
  });
 
+});
+
+describe('Audit 1.6 historical daily reference admission',()=>{
+ const fixture=(n:number,monthDay='07-01')=>{
+  const time=Array.from({length:30},(_,i)=>`${1991+i}-${monthDay}`);
+  const daily={time,temperature_2m_max:time.map(()=>20),temperature_2m_min:time.map(()=>10),precipitation_sum:time.map((_,i)=>i<n?(i%2?2:0):null),cloud_cover_mean:time.map(()=>50),sunshine_duration:time.map(()=>21600),daylight_duration:time.map(()=>43200),wind_speed_10m_max:time.map(()=>8),snowfall_sum:time.map(()=>0),weather_code:time.map(()=>3)};
+  return daily;
+ };
+ it('uses the same 24 independent reference years for rainfall amount and frequency',()=>{
+  const d=aggregateTravelClimate({daily:fixture(24)}).days['07-01'];
+  expect(d.referenceCoverage?.valid.precipitation).toBe(24);
+  expect(d.referenceCoverage?.expectedYears).toBe(30);
+  expect(d.precipitationMean).toBe(1);expect(d.wetProbability).toBe(50);
+ });
+ it('keeps independent temperature and rejects a 23-year rain field',()=>{
+  const d=aggregateTravelClimate({daily:fixture(23)}).days['07-01'];
+  expect(d.precipitationMean).toBeNaN();expect(d.wetProbability).toBeNaN();expect(d.maxMean).toBe(20);
+ });
+ it('excludes identical duplicate days, including the first copy',()=>{
+  const daily=fixture(24);daily.time.push(daily.time[0]);daily.precipitation_sum.push(0);
+  const d=aggregateTravelClimate({daily}).days['07-01'];
+  expect(d.referenceCoverage?.duplicateYears).toBe(1);expect(d.referenceCoverage?.valid.precipitation).toBe(23);expect(d.precipitationMean).toBeNaN();
+ });
+ it('uses only true leap-day samples and no adjacent fallback for new data',()=>{
+  const daily=fixture(30,'02-29');const d=aggregateTravelClimate({daily});
+  expect(d.days['02-29'].referenceCoverage?.expectedYears).toBe(8);
+  expect(d.days['02-29'].referenceCoverage?.valid.precipitation).toBe(8);
+  const missing=aggregateTravelClimate({daily:fixture(30,'02-28')});
+  expect(travelClimateForDate(missing,'2028-02-29')).toBeUndefined();
+ });
+});
+
+describe('Audit 1.6 saved reference evidence',()=>{
+ const fields=['max','min','pairedMean','precipitation','sunshine','daylight','wind','windMean','gust','windDirection','snowfall','cloud','weatherCode'];
+ const row=(key:string,valid:number,expectedYears=30)=>({...base,key,referenceCoverage:{expectedYears,minimumYears:Math.ceil(expectedYears*.8),duplicateYears:0,valid:Object.fromEntries(fields.map(field=>[field,valid]))}});
+ it('requires well-formed reference counts for stored evidence and separates ordinary and leap days',()=>{
+  const points=[row('02-28',24),row('02-29',7,8),row('03-01',29)];
+  expect(travelReferenceCoverageValid(points)).toBe(true);
+  expect(travelReferenceCoverageText(points,'precipitation')).toBe('24/30 · 7/8');
+  expect(travelReferenceCoverageValid([base])).toBe(false);
+  expect(travelReferenceCoverageValid([])).toBe(false);
+  expect(travelReferenceCoverageValid([row('02-29',24)])).toBe(false);
+  expect(travelReferenceCoverageValid([row('02-30',24)])).toBe(false);
+  expect(travelReferenceCoverageValid([row('03-01',31)])).toBe(false);
+  expect(travelReferenceCoverageValid([row('03-01',-1)])).toBe(false);
+  expect(travelReferenceCoverageValid([row('03-01',23.5)])).toBe(false);
+  expect(travelReferenceCoverageValid([row('03-01',23)])).toBe(true);
+  expect(travelReferenceCoverageValid([null])).toBe(false);
+  expect(travelReferenceCoverageValid(JSON.parse(JSON.stringify(points)))).toBe(true);
+ });
 });
