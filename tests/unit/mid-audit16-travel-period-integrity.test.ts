@@ -204,3 +204,29 @@ describe('Audit 1.6 saved reference evidence',()=>{
   expect(travelReferenceCoverageValid(JSON.parse(JSON.stringify(points)))).toBe(true);
  });
 });
+
+describe('Audit 1.7 snowfall and gust reference admission',()=>{
+ const fixture=(n:number,events=0,leap=false)=>{
+  const years=Array.from({length:30},(_,i)=>1991+i).filter(y=>!leap||y%4===0).slice(0,n);
+  const time=years.map(y=>`${y}-${leap?'02-29':'01-01'}`);
+  const snowfall_sum:(number|null)[]=years.map((_,i)=>i<events?.1:0);
+  return{daily:{time,snowfall_sum,wind_gusts_10m_max:years.map((_,i)=>i===0?123:5),precipitation_sum:years.map(()=>0)},latitude:50,longitude:7};
+ };
+ for(const [n,events,leap] of [[23,0,false],[24,0,false],[24,6,false],[6,0,true],[7,2,true]] as const){
+  it('qualifies snowfall and gust separately at '+n+' reference years; leap='+leap+', events='+events,()=>{
+   const d=aggregateTravelClimate(fixture(n,events,leap)).days[leap?'02-29':'01-01'];
+   expect(d.referenceCoverage?.valid.snowfall).toBe(n);
+   expect(d.referenceCoverage?.valid.gust).toBe(n);
+   if(n<(leap?7:24)){expect(d.snowProbability).toBeNaN();expect(d.gustRecordMax).toBeUndefined();expect(d.gustMaxMean).toBeUndefined();}
+   else{expect(d.snowProbability).toBeCloseTo(events/n*100);expect(d.gustRecordMax).toBe(123);expect(d.gustMaxMean).toBeCloseTo((123+5*(n-1))/n);}
+  });
+ }
+ it('does not count duplicate dates or JSON null as dry snowfall years',()=>{
+  const a=fixture(24,6);a.daily.time.push(a.daily.time[0]);a.daily.snowfall_sum.push(.1);
+  const d=aggregateTravelClimate(a).days['01-01'];
+  expect(d.referenceCoverage?.valid.snowfall).toBe(23);expect(d.snowProbability).toBeNaN();
+  const b=fixture(24);b.daily.snowfall_sum[0]=null;
+  const z=aggregateTravelClimate(b).days['01-01'];
+  expect(z.referenceCoverage?.valid.snowfall).toBe(23);expect(z.snowProbability).toBeNaN();
+ });
+});
