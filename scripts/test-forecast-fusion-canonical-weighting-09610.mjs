@@ -71,5 +71,7 @@ function runIconResponseOwnerChecks(assert,source,mirror){
  assert.ok(getBlock(source).includes('if(owner?.reason)return{...model,apiId,successful:false'));
  return scenarios;
 }
-const iconOwnershipCases=runIconResponseOwnerChecks(assert,worker,await read('worker/metar-proxy.js'));
+const [rootWorker,deployedWorker]=await Promise.all([read('worker.js'),read('worker/metar-proxy.js')]);
+assert.equal(rootWorker,deployedWorker,'generated worker entrypoints must be byte-identical');
+const iconOwnershipCases=runIconResponseOwnerChecks(assert,worker,deployedWorker);
 console.log('ICON response ownership synthetic scenarios:',iconOwnershipCases);
