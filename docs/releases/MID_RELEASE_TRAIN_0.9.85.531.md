@@ -1,11 +1,13 @@
-# MID .531 – vorbereiteter Meteorologie-Train
+# MID .531 – gemeinsamer vorbereiteter Meteorologie-Train
 
-Owner bleibt #1046; bestehender Branchname .528 bezeichnet die historische Basis. Draft ohne Release-Target. Original-HEAD a5fbf7868101473335c77918b77af72ad0658cf1 bewahren.
+Owner bleibt #1046 (historischer Branchname .528). **DRAFT, kein Release-Target, keine Freigabe.**
 
-Vorqualifikation: drei Originaldateien disjunkt zu .529-Änderungen und .530-Intake. Vollständigen .529-Stable bewahren, keine älteren Vollfiles über neue Arbeit schreiben. Keine semantische Erweiterung des Spezialchat-Scopes.
+## Provenienz und Scope
+- Stable .529 ccc52892029f5e198ba950c4a34b377a223466f3; bisheriger Owner df52b51626b2812a00da6152a1f17699cb604129 bewahrt; Temperatur-Ergänzung 6e9cc54c3568f7a2a59b10b58c703b76fa6b940e als Parent; Hintergrund-/Cache-Paket #1048 3112b92d68d9a389a166f15fe90526623d71bcd3 als zweiter Parent. Sieben exakte geänderte Originalblobs (2 + 5), plus aktualisierte Notes/Plan. Alle Originalmodi 100644. Kein alter Vollbaum über Stable; .530-Delta ist nach Pfadinventur disjunkt.
+- #1046 Draft 46149632947/SHA 46149662431, #1048 Draft 46178288474/SHA 46178314848 auf Original-Heads erfolgreich. Temperatur-Handoff 64/64 isolierte Tests, 6000 Gegenproben laut Originalkommentar; neuer kombinierter Runner/Review erforderlich.
+- weather.ts exakt aus den vier kanonischen Fragmenten; keine alte Gesamtdatei über weitere Fragmentänderungen schreiben. #1027/#745/#914 bei Aktivierung erneut semantisch abgleichen. #1049 (ICON-Cutover 30.11.) separat dringlich qualifizieren; keine unbestätigte Providerantwort als freigegeben behandeln.
 
-Nach .530-Promotion: Main/Stable/Version/AGENTS/Baseline/SoT/Verträge/Rulesets/Rechte/Parallel-PRs frisch prüfen; bisherige Arbeit SHA-verifiziert sichern; neue Stable-Änderungen und insbesondere forecastFusion-Consumers sowie #745/#914 semantisch prüfen. Erst dann vollständige neue Stable-Basis + qualifiziertes Delta, endgültiges Target .530→.531 und Notes aktivieren. Keine Übertragung historischer grüner QA auf neuen HEAD.
-
-Erforderlich: tatsächliche Modul-Unit-/TS-/Hyperlokal-/Niederschlags-/Kanonik-/Browserregressionen, aktuelle Reviews, regulärer Source→SHA-Bot→Server-ZIP→Installer→Worker/Pages→Stable/Katalog. Physisches iOS separat. Keine vorzeitige Produkt-/Forecast-Skill-Abnahme.
-
-Abschluss: #1046 nach vollständiger Release-/Scopebestätigung; #1045 behält Parser-, Cache-, Zeit-/Akkumulations-/Provenienz- und wissenschaftliche Restaufgaben. #745/#914 nicht automatisch schließen. Bei Drift fail closed; keine weiteren Ready-Kandidaten während .530-Veröffentlichung.
+## Aktivierung und Abnahme
+1. .530/#1044 bleibt einziger produktiver Train. Nach vollständiger Stable-/Katalog-Promotion erneut Main/Stable/Version/Baseline/SoT/Verträge/Rulesets/Rechte/Parallel-PRs prüfen; gesicherten .531-HEAD bewahren und nur verifiziertes Delta auf frische Stable-Basis übernehmen.
+2. Erst dann endgültiges Release-Target .530→.531 setzen; vollständige kombinierte Draft-/SHA-/Review-QA, Modul-/TS-/Kanonik-/Niederschlags-/Hyperlokal-/Browserregressionen; regulärer Source-Gate → SHA-Bot → Server-ZIP → Installer → erforderliche Worker/Pages → Stable/Katalog. Keine Übertragung alter grüner Checks. Physisches iOS/VoiceOver separat.
+3. #1046/#1048 erst nach vollständiger Veröffentlichung und Scope-Nachweis schließen. #1045 behält tatsächliche Feld-/Modelllauf-/Intervall-/Stationszeitprovenienz, Thermodynamik und empirische Skill-Qualifikation; #914, #745 und #405 nicht automatisch schließen. Bei Drift oder Regression fail closed, bestehende Stable bleibt maßgeblich; kein Bypass, Force-Push, zusätzlicher Publisher oder paralleler Ready-Train.
