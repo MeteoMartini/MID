@@ -1,5 +1,6 @@
 import {createContext,useContext,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {rasterTileRetryDelayMs} from './mapLayerRecovery';
+import {releaseProjectedCanvasOwner} from './projectedCanvasCache';
 import {createMapLayerOrderScheduler,hasManagedLayerSuffix} from './mapLayerOrderScheduler';
 import {abandonMissingQuadFade} from './mapQuadFadeLiveness';
 import {createMapCanvasRedrawScheduler,mapCanvasCrossfadeBackingSize,shouldCrossfadeMapCanvas,withCanvasFadeRollback,restoreCanvasFromSnapshot} from './mapCanvasCrossfadePolicy';
@@ -36,7 +37,7 @@ export function MidMapLibre({center,zoom,minZoom=2,maxZoom=14,className,scrollZo
   if(navigationControl)map.addControl(new maplibregl.NavigationControl({showCompass:false,visualizePitch:false}),'top-right');
   let contextWasLost=false;
   const handleLoad=()=>{setMapError(null);setLoaded(true);statusRef.current?.('ready')},handleClick=(event:maplibregl.MapMouseEvent)=>onClick?.(event.lngLat.lat,event.lngLat.lng);
-  const handleContextLost=(event:Event)=>{event.preventDefault();contextWasLost=true;setLoaded(false);setMapError('WebGL-Kontext verloren');statusRef.current?.('error')};
+  const handleContextLost=(event:Event)=>{event.preventDefault();releaseProjectedCanvasOwner(map);contextWasLost=true;setLoaded(false);setMapError('WebGL-Kontext verloren');statusRef.current?.('error')};
   const handleContextRestored=()=>{if(contextWasLost)statusRef.current?.('loading')};
   const handleRestoredStyle=()=>{
    if(!contextWasLost)return;
@@ -47,8 +48,8 @@ export function MidMapLibre({center,zoom,minZoom=2,maxZoom=14,className,scrollZo
   map.on('load',handleLoad);map.on('error',handleGpuError);map.on('style.load',handleRestoredStyle);map.getCanvas().addEventListener('webglcontextlost',handleContextLost,{passive:false});map.getCanvas().addEventListener('webglcontextrestored',handleContextRestored);if(onClick)map.on('click',handleClick);if(onZoomStart)map.on('zoomstart',onZoomStart);if(onZoomEnd)map.on('zoomend',onZoomEnd);if(onMoveEnd)map.on('moveend',onMoveEnd);
   // MapLibre 6.7 owns a throttled container ResizeObserver (trackResize defaults to true).
   // Its constructor sizes the initial canvas; do not install a second unthrottled observer.
-  return()=>{map.getCanvas().removeEventListener('webglcontextlost',handleContextLost);map.getCanvas().removeEventListener('webglcontextrestored',handleContextRestored);map.off('style.load',handleRestoredStyle);map.off('error',handleGpuError);setLoaded(false);mapRef.current=null;map.remove()};
-  }catch(error){try{mapRef.current?.remove()}catch{}container.replaceChildren();mapRef.current=null;setLoaded(false);setMapError(error instanceof Error?error.message:'Karte konnte nicht gestartet werden');statusRef.current?.('error')}
+  return()=>{map.getCanvas().removeEventListener('webglcontextlost',handleContextLost);map.getCanvas().removeEventListener('webglcontextrestored',handleContextRestored);map.off('style.load',handleRestoredStyle);map.off('error',handleGpuError);setLoaded(false);mapRef.current=null;releaseProjectedCanvasOwner(map);map.remove()};
+  }catch(error){try{if(mapRef.current){releaseProjectedCanvasOwner(mapRef.current);mapRef.current.remove()}}catch{}container.replaceChildren();mapRef.current=null;setLoaded(false);setMapError(error instanceof Error?error.message:'Karte konnte nicht gestartet werden');statusRef.current?.('error')}
  },[attempt]);
  useEffect(()=>{const map=mapRef.current;if(!map)return;const current=map.getCenter();if(Math.abs(current.lat-center[0])>.00005||Math.abs(current.lng-center[1])>.00005)map.jumpTo({center:[center[1],center[0]]})},[center[0],center[1]]);
  useEffect(()=>{const map=mapRef.current;if(!map)return;if(scrollZoom)map.scrollZoom.enable();else map.scrollZoom.disable()},[scrollZoom]);

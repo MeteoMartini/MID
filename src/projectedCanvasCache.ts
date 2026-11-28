@@ -20,6 +20,15 @@ function removeProjectedCanvas(key:string){
  projectedCanvasPixels-=entry.pixels;projectedCanvasCache.delete(key);
 }
 
+export function releaseProjectedCanvasOwner(map:object){
+ const id=projectedIdentityIds.get(map);
+ if(id===undefined)return;
+ // Keys begin with the exact map identity in a JSON tuple. At most eight
+ // entries are inspected; do not retain the map object or touch other owners.
+ const prefix=`[${id},`;
+ for(const key of projectedCanvasCache.keys())if(key.startsWith(prefix))removeProjectedCanvas(key);
+}
+
 export function projectedViewportCacheKey(map:ProjectedMap,raster:object,{frame,colorTable,width,height,renderWidth,renderHeight}:ProjectedRasterOptions):string|null{
  try{
   // Restrict cached screen-space pixels to a settled, flat Mercator camera.
