@@ -1085,8 +1085,45 @@ function forecastModelSeriesEntry(section,variable,model,allowPlain=false){
  return undefined;
 }
 function forecastModelSeries(section,variable,model,allowPlain=false){return forecastModelSeriesEntry(section,variable,model,allowPlain)?.values}
+// Response ownership only: these are existing deterministic ICON aliases, not
+// permission to request or label a new native grid, run, EPS or RUC source.
+const DWD_ICON_FUSION_RESPONSE_ALIASES=Object.freeze({
+ icon_d2:['icon_d2','dwd_icon_d2'],
+ icon_eu:['icon_eu','dwd_icon_eu'],
+ icon_global:['icon_global','dwd_icon','dwd_icon_global']
+});
+const DWD_ICON_FUSION_UNQUALIFIED_NATIVE=Object.freeze({
+ icon_d2:'dwd_icon_d2_native',icon_eu:'dwd_icon_eu_native',icon_global:'dwd_icon_global_native'
+});
+function forecastFusionOwnedSeriesEntry(section,variable,owner){
+ if(!owner?.suffix||!section||typeof section!=='object')return undefined;
+ const key=variable+'_'+owner.suffix;
+ return Object.hasOwn(section,key)&&Array.isArray(section[key])?{key,values:section[key]}:undefined;
+}
+function dwdIconFusionResponseOwner(hourly,daily,model,apiId){
+ if(!Object.hasOwn(DWD_ICON_FUSION_RESPONSE_ALIASES,model.id))return undefined;
+ const aliases=DWD_ICON_FUSION_RESPONSE_ALIASES[model.id];
+ if(!aliases.includes(apiId))return{reason:'ICON: nicht qualifizierte Modellkennung'};
+ const sections=[[hourly,FORECAST_FUSION_HOURLY.split(',')],[daily,FORECAST_FUSION_DAILY.split(',')]];
+ const seen=new Set(),native=DWD_ICON_FUSION_UNQUALIFIED_NATIVE[model.id];
+ for(const [section,fields] of sections)for(const variable of fields){
+  for(const suffix of aliases)if(forecastFusionOwnedSeriesEntry(section,variable,{suffix}))seen.add(suffix);
+  if(forecastFusionOwnedSeriesEntry(section,variable,{suffix:native}))return{reason:'ICON: native Antwortkennung nicht qualifiziert'};
+ }
+ if(seen.size!==1)return{reason:seen.size?'ICON: mehrdeutige Antwortkennungen':'ICON: keine belegte Antwortkennung'};
+ const owner={suffix:[...seen][0]},legacyModel={...model,apiId};
+ // If a former fuzzy match would supply a different field, do not manufacture
+ // a missing precipitation/other value by dropping it into the legacy parser.
+ // Reject this model batch contribution; the existing single-model fallback
+ // remains responsible for recovery. No new request or retry policy is added.
+ for(const [section,fields] of sections)for(const variable of fields){
+  if(!forecastFusionOwnedSeriesEntry(section,variable,owner)&&forecastModelSeriesEntry(section,variable,legacyModel,false))return{reason:'ICON: fremde Feldkennung in Modellantwort'};
+ }
+ return owner;
+}
 function parseForecastFusionModelPayload(payload,model,apiId,suffixed=false){
- const daily=payload?.daily??{},hourly=payload?.hourly??{},dates=Array.isArray(daily.time)?daily.time:[],hourTimes=Array.isArray(hourly.time)?hourly.time:[],suffixFields=new Set(),series=(section,variable)=>{const entry=forecastModelSeriesEntry(section,variable,{...model,apiId},!suffixed);if(entry?.key&&entry.key!==variable)suffixFields.add(entry.key);return entry?.values},offsetSeconds=number(payload?.utc_offset_seconds)||0;
+ const daily=payload?.daily??{},hourly=payload?.hourly??{},dates=Array.isArray(daily.time)?daily.time:[],hourTimes=Array.isArray(hourly.time)?hourly.time:[],suffixFields=new Set(),owner=suffixed?dwdIconFusionResponseOwner(hourly,daily,model,apiId):undefined,series=(section,variable)=>{const entry=owner?forecastFusionOwnedSeriesEntry(section,variable,owner):forecastModelSeriesEntry(section,variable,{...model,apiId},!suffixed);if(entry?.key&&entry.key!==variable)suffixFields.add(entry.key);return entry?.values},offsetSeconds=number(payload?.utc_offset_seconds)||0;
+ if(owner?.reason)return{...model,apiId,successful:false,reason:owner.reason,days:[],hours:[],multiModelSuffixes:suffixed};
  if(!dates.length&&!hourTimes.length)return{...model,apiId,successful:false,reason:'keine suffizierten Tages-/Stundenreihen',days:[],hours:[],multiModelSuffixes:suffixed};
  const h={temperature:series(hourly,'temperature_2m'),dewPoint:series(hourly,'dew_point_2m'),pressure:series(hourly,'pressure_msl'),wind:series(hourly,'wind_speed_10m'),gust:series(hourly,'wind_gusts_10m'),direction:series(hourly,'wind_direction_10m'),precipitation:series(hourly,'precipitation'),probability:series(hourly,'precipitation_probability'),rain:series(hourly,'rain'),showers:series(hourly,'showers'),snowfall:series(hourly,'snowfall'),code:series(hourly,'weather_code'),cloud:series(hourly,'cloud_cover'),lowCloud:series(hourly,'cloud_cover_low'),humidity:series(hourly,'relative_humidity_2m'),cape:series(hourly,'cape'),liftedIndex:series(hourly,'lifted_index'),convectiveInhibition:series(hourly,'convective_inhibition'),sunshine:series(hourly,'sunshine_duration'),isDay:series(hourly,'is_day')};
  const d={precipitation:series(daily,'precipitation_sum'),rain:series(daily,'rain_sum'),showers:series(daily,'showers_sum'),snowfall:series(daily,'snowfall_sum'),precipitationHours:series(daily,'precipitation_hours'),probability:series(daily,'precipitation_probability_max'),code:series(daily,'weather_code'),max:series(daily,'temperature_2m_max'),min:series(daily,'temperature_2m_min'),wind:series(daily,'wind_speed_10m_max'),gust:series(daily,'wind_gusts_10m_max'),direction:series(daily,'wind_direction_10m_dominant'),sunshine:series(daily,'sunshine_duration')};
