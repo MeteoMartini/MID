@@ -89,3 +89,22 @@ describe('hyperlocal temperature time support (#1045)',()=>{
   expect(result[0].pressure).toBeCloseTo(1015);
  });
 });
+
+describe('canonical UTCI input admission during hyperlocal correction (#1045)',()=>{
+ const required=['temperature','wind','humidity','cloud'] as const;
+ const invalid=[null,undefined,'0','',false,NaN,Infinity,-Infinity];
+ for(const field of required)it.each(invalid)('does not derive UTCI with missing '+field+' (%s)',value=>{
+  const base=hour({[field]:value,apparent:13,apparentKind:undefined} as unknown as Partial<Hour>);
+  const result=applyHyperlocalForecastHours([base],anchor('pressure',1015),now,[hour()])[0];
+  expect(Object.is(result[field],value)).toBe(true);
+  expect(result.apparent).toBe(13);
+  expect(result.apparentKind).toBe(base.apparentKind);
+  expect(result.pressure).toBeCloseTo(1015);
+ });
+ it('continues computing UTCI with genuine numeric zero temperature, calm wind and clear sky',()=>{
+  const base=hour({temperature:0,wind:0,cloud:0,humidity:60,apparent:13});
+  const result=applyHyperlocalForecastHours([base],anchor('pressure',1015),now,[hour()])[0];
+  expect(result.temperature).toBe(0);expect(result.wind).toBe(0);expect(result.cloud).toBe(0);
+  expect(result.apparentKind).toBe('utci');expect(Number.isFinite(result.apparent)).toBe(true);expect(result.apparent).not.toBe(13);
+ });
+});

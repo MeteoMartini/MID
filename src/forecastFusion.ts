@@ -10,7 +10,9 @@ import {utciFromOutdoorState} from './utci';
 export type ForecastFusionTier=1|2|3|4;
 
 function withCanonicalUtci(hour:Hour):Hour{
- const result=utciFromOutdoorState({temperatureC:Number(hour.temperature),windKnots:Number(hour.wind),humidityPercent:Number(hour.humidity),cloudPercent:Number(hour.cloud),uvIndex:Number(hour.uvIndex)||0,isDay:Boolean(hour.isDay),elevationM:Number(hour.elevation)||0});
+ // A derived UTCI requires actual numeric state; null/blank/Boolean must never become zero.
+ if(!Number.isFinite(hour.temperature)||!Number.isFinite(hour.wind)||!Number.isFinite(hour.humidity)||!Number.isFinite(hour.cloud))return hour;
+ const result=utciFromOutdoorState({temperatureC:hour.temperature,windKnots:hour.wind,humidityPercent:hour.humidity,cloudPercent:hour.cloud,uvIndex:Number(hour.uvIndex)||0,isDay:Boolean(hour.isDay),elevationM:Number(hour.elevation)||0});
  return result?{...hour,apparent:result.utci,apparentKind:'utci'}:hour;
 }
 
