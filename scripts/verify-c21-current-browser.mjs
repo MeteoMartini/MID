@@ -44,6 +44,22 @@ for(const [width,height,rootFont=16,panelWidth=null] of [[320,568],[390,844],[41
  assert.equal(result.overflow,false,`${width}/${design}/${theme}: page overflow`);
  if(result.facts.some(f=>f.overflow)){await page.screenshot({path:join(artifactDir,`c21-overflow-${width}-${design}-${theme}-${rootFont}-${panelWidth??width}.png`),fullPage:true});console.log(JSON.stringify(result));}assert.ok(result.facts.every(f=>!f.overflow),`${width}/${design}/${theme}: parameter overflow`);
  assert.equal(result.facts.length,4);const labels=await page.locator('.current-weather-facts>span small').evaluateAll(nodes=>nodes.filter(n=>n.getBoundingClientRect().width>0).map(n=>({size:parseFloat(getComputedStyle(n).fontSize),before:getComputedStyle(n,'::before').content,after:getComputedStyle(n,'::after').content})));assert.ok(labels.every(n=>n.size>=rootFont*.75&&['none','normal','\"\"'].includes(n.before)&&['none','normal','\"\"'].includes(n.after)),`${width}/${design}/${theme}: legible labels without duplicate generated text`);
+ // Source status must stay readable and its real hit area must not cover the
+ // label or leave the clipped status surface, including narrow panel profiles.
+ const sourceInfo=page.getByRole('button',{name:'Datenanalyse erklären',exact:true});
+ await sourceInfo.scrollIntoViewIfNeeded();
+ const sourceGeometry=await sourceInfo.evaluate(button=>{
+  const aside=button.closest('.current-compact-source>aside'),label=aside.querySelector('b'),a=aside.getBoundingClientRect(),r=button.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(label);
+  const overlaps=t=>Math.min(t.right,r.right)-Math.max(t.left,r.left)>.5&&Math.min(t.bottom,r.bottom)-Math.max(t.top,r.top)>.5;
+  return {width:r.width,height:r.height,overlap:[...range.getClientRects()].some(overlaps),contained:r.left>=a.left-1&&r.right<=a.right+1&&r.top>=a.top-1&&r.bottom<=a.bottom+1,hit:[[r.left+r.width/2,r.top+r.height/2],[r.left+4,r.top+r.height/2],[r.right-4,r.top+r.height/2]].every(([x,y])=>button.contains(document.elementFromPoint(x,y)))};
+ });
+ assert.ok(sourceGeometry.width>=44-.1&&sourceGeometry.height>=44-.1&&!sourceGeometry.overlap&&sourceGeometry.contained&&sourceGeometry.hit,
+  `${width}/${design}/${theme}: source status hit geometry ${JSON.stringify(sourceGeometry)}`);
+ await sourceInfo.click();const sourceDialog=page.getByRole('dialog',{name:'Datenanalyse erklären',exact:true});await sourceDialog.waitFor();
+ assert.equal(await sourceInfo.getAttribute('aria-expanded'),'true');
+ await page.keyboard.press('Escape');await sourceDialog.waitFor({state:'detached'});
+ assert.equal(await sourceInfo.getAttribute('aria-expanded'),'false');
+ await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Datenanalyse erklären');
  await page.getByRole('button',{name:'Mehr aktuelle Wetterdaten anzeigen'}).click();await page.locator('#current-weather-metrics').waitFor({state:'visible'});assert.ok(await page.locator('#current-weather-metrics').innerText().then(t=>t.includes('Sichtweite')));
  assert.deepEqual(errors,[]);
  if(width===390||width===1440)await page.screenshot({path:join(artifactDir,`c21-${width}-${design}-${theme}-${rootFont}-${panelWidth??width}.png`),fullPage:true});

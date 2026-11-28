@@ -192,6 +192,58 @@ assert.match(read('src/WidgetGenerator.tsx'),/freezeWidgetSvgPaintsForExport/,'P
 assert.match(read('src/MountainWeather.tsx'),/mountainSportsForecast\(loc,\{\.\.\.config,season:'auto'\},controller\.signal/,'Mountain data acquisition must retain cancellation');
 assert.deepEqual(activeCssSources(root),[...baseline.cssSources.filter(file=>file!=='src/midPollen.css'&&file!=='src/midC18MountainResponsiveFix.css'),'src/midC21CurrentWeather.css','src/midC23CloudAudit.css','src/midC26UpdateRecovery.css','src/midC27CompactProfile.css','src/midC48TabletTimeline.css'],'Only reviewed Pollen and Mountain CSS may leave the original eager cascade; remaining order stays immutable');
 const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWeather.css','src/midC23CloudAudit.css','src/midC26UpdateRecovery.css','src/midC27CompactProfile.css','src/midC28MapPhase.css','src/midC48TabletTimeline.css'].includes(entry.file));
+// Design Evolution 1.3: retain the immutable historical cascade while admitting
+// only the independently measured status/info geometry correction. The actual
+// production entries below are loaded separately and are never reconstructed.
+const reviewedCurrentSourceInfoCss=[
+ [
+  "src/styles-src/30-modern.css",
+  "2e4f9eb86bab9a4071ac02d790bae6b12b4c91a6",
+  "5cff82b49e6f1afb219d77c8cad0b6aee4ab9c49",
+  [
+   [
+    "align-items:center;max-width:none;min-width:0;min-height:48px;padding:7px 9px;border-radius:11px}.hero.current-compact .current-compact-source>aside>span{padding-right:54px}",
+    "align-items:flex-start;max-width:none;min-width:0;padding:7px 9px;border-radius:11px}.hero.current-compact .current-compact-source>aside>span{padding-right:30px}"
+   ],
+   [
+    "  .hero.current-compact .current-compact-source>aside{align-items:center}\n}",
+    "  .hero.current-compact .current-compact-source>aside{align-items:center}\n  .hero.current-compact .current-compact-source>aside>span{padding-right:26px}\n}"
+   ]
+  ]
+ ],
+ [
+  "src/midDesign201MobilePolish.css",
+  "2dd30254c58aa659321b0cb6193425dbc34c156a",
+  "56ed103b32c540d276a3e54e7a48dd02efdd75c2",
+  [
+   [
+    " html[data-mid-design='next'] .hero.current-compact .current-compact-source>aside b{font-size:9.5px!important}",
+    " html[data-mid-design='next'] .hero.current-compact .current-compact-source>aside>span{padding-right:24px!important}\n html[data-mid-design='next'] .hero.current-compact .current-compact-source>aside b{font-size:9.5px!important}"
+   ]
+  ]
+ ],
+ [
+  "src/midDesign201MobileQa.css",
+  "46d7ddbd5486b8d8dce284f0477d11ae9f2c7dac",
+  "5a38186c700e565b84e04baa658fdfc7efb8465e",
+  [
+   [
+    " .hero.current-compact .current-compact-source>aside{\n  min-height:48px!important;",
+    " .hero.current-compact .current-compact-source>aside{\n  min-height:34px!important;"
+   ]
+  ]
+ ]
+];
+const infoCssBlob=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+String.fromCharCode(0)).update(source).digest('hex');
+for(const [file,currentSha,previousSha,pairs] of reviewedCurrentSourceInfoCss){
+ const entry=originalEntries.find(item=>item.file===file);assert.ok(entry,'Missing reviewed source-info CSS owner '+file);
+ assert.equal(infoCssBlob(entry.original),currentSha,'Unexpected source-info CSS change '+file);
+ let previous=entry.original;
+ for(const [current,prior] of pairs){assert.equal(previous.split(current).length,2,'Source-info inverse anchor '+file);previous=previous.replace(current,prior);}
+ assert.equal(infoCssBlob(previous),previousSha,'Historical source-info reconstruction drift '+file);
+ entry.original=previous;entry.tree=postcss.parse(previous);
+}
+
 // QA-only reconstruction of the *immutable* .169 stylesheet fingerprint.
 // Production stays split: Pollen CSS remains owned exclusively by its lazy
 // component. The original historic ordering is reconstructed only in memory,
