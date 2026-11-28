@@ -1,5 +1,5 @@
 import {Pause,Play,SkipBack,SkipForward} from 'lucide-react';
-import type {ReactNode} from 'react';
+import {type ReactNode} from 'react';
 
 export type MapTimelineMarker={
  key:string;
@@ -61,17 +61,33 @@ type MapTimelineRangeProps={
  canAnimate:boolean;
  onSeek:(index:number)=>void;
  rangeLabel:string;
+ /** Announces the verified meteorological valid time, not a numeric frame index. */
+ valueText?:string;
  countLabel?:ReactNode;
  markers?:readonly MapTimelineMarker[];
  children?:ReactNode;
 };
 
-export function MapTimelineRange({className,markerClassName,index,count,canAnimate,onSeek,rangeLabel,countLabel,markers=[],children}:MapTimelineRangeProps){
- const lastIndex=Math.max(0,count-1),selectedIndex=Math.min(index,lastIndex);
+export function MapTimelineRange({className,markerClassName,index,count,canAnimate,onSeek,rangeLabel,valueText,countLabel,markers=[],children}:MapTimelineRangeProps){
+ const lastIndex=Math.max(0,count-1),selectedIndex=Math.max(0,Math.min(index,lastIndex));
+ // The rendered, controlled index is the sole acknowledgement of a seek.
+ // An old dispatched Home/End target must not suppress a new keyboard request
+ // after an asynchronous model/time refresh changes the selected frame.
+ // Native input/change duplicates are safe while the parent index stays controlled.
+ const commitSeek=(value:number)=>{
+  if(!Number.isFinite(value))return;
+  const next=Math.max(0,Math.min(lastIndex,Math.round(value)));
+  if(next===selectedIndex)return;
+  onSeek(next);
+ };
  return <label className={`map-timeline-range ${className}`} style={{position:'relative'}}>
   {countLabel!==undefined&&countLabel!==null&&<span className="map-timeline-count">{countLabel}</span>}
   {markers.length>0&&<div className={`map-timeline-markers ${markerClassName}`} aria-hidden="true">{markers.map((marker,markerIndex)=><i key={marker.key} className={`${marker.phase||'available'}${markerIndex===selectedIndex?' active':''}`}/>)}</div>}
-  <input type="range" min={0} max={lastIndex} value={selectedIndex} disabled={!canAnimate} onChange={event=>onSeek(Number(event.target.value))} aria-label={rangeLabel}/>
+  <input type="range" min={0} max={lastIndex} value={selectedIndex} disabled={!canAnimate}
+   onInput={event=>commitSeek(Number(event.currentTarget.value))}
+   onChange={event=>commitSeek(Number(event.currentTarget.value))}
+   onKeyDown={event=>{if(event.key==='Home'||event.key==='End'){event.preventDefault();commitSeek(event.key==='Home'?0:lastIndex)}}}
+   aria-label={rangeLabel} aria-valuetext={valueText}/>
   {children}
  </label>;
 }
@@ -113,6 +129,9 @@ type MapTimelineControlsProps={
  onSeek:(index:number)=>void;
  onLive:()=>void;
  rangeLabel:string;
+ rangeValueText?:string;
+ /** ISO UTC validity for the existing single visible clock; no extra time pill. */
+ timeISO?:string;
  countLabel:ReactNode;
  valueLabel:ReactNode;
  detailLabel?:ReactNode;
@@ -132,14 +151,14 @@ type MapTimelineControlsProps={
 export default function MapTimelineControls({
  className,transportClassName,stepButtonClassName,playButtonClassName,speedClassName,rangeClassName,markerClassName,timeClassName,liveButtonClassName,
  index,count,playing,canAnimate,liveActive,liveDisabled=false,playbackSeconds,onPlaybackSecondsChange,onPrevious,onToggle,onNext,onSeek,onLive,
- rangeLabel,countLabel,valueLabel,detailLabel,liveLabel='Jetzt',playLabel='Animation starten',pauseLabel='Animation pausieren',markers=[],future=false,children,
+ rangeLabel,rangeValueText,timeISO,countLabel,valueLabel,detailLabel,liveLabel='Jetzt',playLabel='Animation starten',pauseLabel='Animation pausieren',markers=[],future=false,children,
  transportControl,speedControl,rangeControl,timeControl,liveControl
 }:MapTimelineControlsProps){
  return <div className={`map-timeline-controls ${className}`}>
   {transportControl??<MapTimelineTransport className={transportClassName} stepButtonClassName={stepButtonClassName} playButtonClassName={playButtonClassName} index={index} count={count} playing={playing} canAnimate={canAnimate} onPrevious={onPrevious} onToggle={onToggle} onNext={onNext} playLabel={playLabel} pauseLabel={pauseLabel}>{children}</MapTimelineTransport>}
   {speedControl??<MapTimelineSpeedControl className={speedClassName} playbackSeconds={playbackSeconds} onPlaybackSecondsChange={onPlaybackSecondsChange}/>}
-  {rangeControl??<MapTimelineRange className={rangeClassName} markerClassName={markerClassName} index={index} count={count} canAnimate={canAnimate} onSeek={onSeek} rangeLabel={rangeLabel} countLabel={countLabel} markers={markers}/>}
-  {timeControl===undefined?<time className={`map-timeline-time ${timeClassName}${future?' future':''}`}><span>{valueLabel}</span>{detailLabel!==undefined&&<small>{detailLabel}</small>}</time>:timeControl}
+  {rangeControl??<MapTimelineRange className={rangeClassName} markerClassName={markerClassName} index={index} count={count} canAnimate={canAnimate} onSeek={onSeek} rangeLabel={rangeLabel} valueText={rangeValueText} countLabel={countLabel} markers={markers}/>}
+  {timeControl===undefined?<time dateTime={timeISO} className={`map-timeline-time ${timeClassName}${future?' future':''}`}><span>{valueLabel}</span>{detailLabel!==undefined&&<small>{detailLabel}</small>}</time>:timeControl}
   {liveControl??<MapTimelineLiveButton className={`${liveButtonClassName}${liveActive?' active':''}`} active={liveActive} onClick={onLive} disabled={liveDisabled} label={liveLabel}/>}
  </div>;
 }

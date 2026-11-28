@@ -8,43 +8,38 @@ const defaultRoot=path.resolve(path.dirname(modulePath),'..');
 const CHECKOUT_V7_SHA='3d3c42e5aac5ba805825da76410c181273ba90b1';
 const SETUP_NODE_V7_SHA='949feb2413d6458794dcd2491c4babbbce0c15c1';
 const UPLOAD_ARTIFACT_V7_SHA='cf430e030ddbb5b0abf93d22962f4752f3646cd9';
-const DOWNLOAD_ARTIFACT_V8_SHA='3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c';
+const DOWNLOAD_ARTIFACT_V8_SHA='9000827ccba6bdab643e8b6fd33ac0654aef8333';
 const SETUP_PYTHON_V7_SHA='5fda3b95a4ea91299a34e894583c3862153e4b97';
-const CODEQL_V4_SHA='2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2';
+const CODEQL_V4_SHA='33d7b85da1a04171e211befe2c739303b9a4c066';
 const DEPLOY_PAGES_V5_SHA='368f82528645a54fb793d4d04e342629a3f51346';
 function pinApprovedActions(source){
  return source
   .replace(/actions\/checkout@[^\s#]+(?:\s*#\s*v[^\n]*)?/g,`actions/checkout@${CHECKOUT_V7_SHA} # v7.0.1`)
   .replace(/actions\/setup-node@[^\s#]+(?:\s*#\s*v[^\n]*)?/g,`actions/setup-node@${SETUP_NODE_V7_SHA} # v7.1.0`)
   .replace(/actions\/upload-artifact@[^\s#]+(?:\s*#\s*v[^\n]*)?/g,`actions/upload-artifact@${UPLOAD_ARTIFACT_V7_SHA} # v7.0.2`)
-  .replace(/actions\/download-artifact@[^\s#]+(?:\s*#\s*v[^\n]*)?/g,`actions/download-artifact@${DOWNLOAD_ARTIFACT_V8_SHA} # v8.0.1`)
+  .replace(/actions\/download-artifact@[^\s#]+(?:\s*#\s*v[^\n]*)?/g,`actions/download-artifact@${DOWNLOAD_ARTIFACT_V8_SHA} # v8.0.2`)
   .replace(/actions\/setup-python@[^\s#]+(?:\s*#\s*v[^\n]*)?/g,`actions/setup-python@${SETUP_PYTHON_V7_SHA} # v7.0.0`)
-  .replace(/github\/codeql-action\/(init|analyze)@[^\s#]+(?:\s*#\s*v[^\n]*)?/g,(_match,action)=>`github/codeql-action/${action}@${CODEQL_V4_SHA} # v4.38.2`)
+  .replace(/github\/codeql-action\/(init|analyze)@[^\s#]+(?:\s*#\s*v[^\n]*)?/g,(_match,action)=>`github/codeql-action/${action}@${CODEQL_V4_SHA} # v4.39.3`)
   .replace(/actions\/deploy-pages@[^\s#]+(?:\s*#\s*v[^\n]*)?/g,`actions/deploy-pages@${DEPLOY_PAGES_V5_SHA} # v5.0.1`);
 }
 
 
-function maintainHistoricalWorkflow(name,source){
- if(name!=='mid-code-revision.yml')return source;
- let next=source;
- // v0.9.19.0 was a one-off bootstrap revision. Keep manual install/all for
- // forensic/recovery use, but never spend a runner on every normal main push.
- next=next.replace(
-  /(^\s*branches:\s*\n)(\s*- main\s*\n)(\s*- mid-stable\s*$)/m,
-  (_match,head,_main,stable)=>`${head}${stable}`
- );
- next=next.replace(
-  /(\s+if:\s*>-\s*\n)\s*\(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'\) \|\|\s*\n\s*\(github\.event_name == 'workflow_dispatch' && \(inputs\.task == 'install' \|\| inputs\.task == 'all'\)\)/,
-  (_match,head)=>`${head}      github.event_name == 'workflow_dispatch' && (inputs.task == 'install' || inputs.task == 'all')`
- );
- return next;
-}
 export const managedFiles=[
+ ['workflows/mid-copilot-intake.yml','workflows/mid-copilot-intake.yml'],
+ ['workflows/mid-d2-ruc-site-union-qa.yml','workflows/mid-d2-ruc-site-union-qa.yml'],
+ ['workflows/mid-p0-p4-consolidated-qa.yml','workflows/mid-p0-p4-consolidated-qa.yml'],
+ ['workflows/mid-d2-native-eight-field-qa.yml','workflows/mid-d2-native-eight-field-qa.yml'],
+ ['workflows/mid-d2-native-original-audit.yml','workflows/mid-d2-native-original-audit.yml'],
+ ['workflows/mid-d2-ruc-three-run-qa.yml','workflows/mid-d2-ruc-three-run-qa.yml'],
+ ['workflows/mid-d2-ruc-full-admission-qa.yml','workflows/mid-d2-ruc-full-admission-qa.yml'],
+ ['workflows/mid-d2-ruc-archive-qa.yml','workflows/mid-d2-ruc-archive-qa.yml'],
  ['workflows/build-parity-qualification.yml','workflows/build-parity-qualification.yml'],
  ['workflows/mid-ecmwf-ifs-0p1-readonly.yml','workflows/mid-ecmwf-ifs-0p1-readonly.yml'],
+ ['workflows/mid-native-d2-full-domain-client-qa.yml','workflows/mid-native-d2-full-domain-client-qa.yml'],
  ['workflows/install-mid.yml','workflows/install-mid.yml'],
  ['workflows/release-timing-audit.yml','workflows/release-timing-audit.yml'],
  ['workflows/release-train-preflight.yml','workflows/release-train-preflight.yml'],
+ ['workflows/mid-pr-intake.yml','workflows/mid-pr-intake.yml'],
  ['workflows/chatgpt-pr-gate.yml','workflows/chatgpt-pr-gate.yml'],
  ['workflows/replit-handoff-gate.yml','workflows/replit-handoff-gate.yml'],
  ['workflows/agent-source-release.yml','workflows/agent-source-release.yml'],
@@ -52,10 +47,7 @@ export const managedFiles=[
  ['workflows/deploy.yml','workflows/deploy.yml'],
  ['workflows/dependency-audit.yml','workflows/dependency-audit.yml'],
  ['workflows/mid-code-revision.yml','workflows/mid-code-revision.yml'],
- ['workflows/apply-private-analytics.yml','workflows/apply-private-analytics.yml'],
  ['workflows/branch-cleanup.yml','workflows/branch-cleanup.yml'],
- ['workflows/mid-knmi-eps-rolling-manifest.yml','workflows/mid-knmi-eps-rolling-manifest.yml'],
- ['workflows/mid-knmi-eps-rolling-offset-smoke.yml','workflows/mid-knmi-eps-rolling-offset-smoke.yml'],
  ['workflows/unit-coverage.yml','workflows/unit-coverage.yml'],
  ['workflows/widget-export.yml','workflows/widget-export.yml'],
  ['workflows/mid-ruc-preprocess.yml','workflows/mid-ruc-preprocess.yml'],
@@ -97,7 +89,7 @@ export async function syncGithubConfiguration({root=defaultRoot,sourceRoot=path.
  try{workflowNames=(await readdir(workflowsRoot)).filter(name=>/\.ya?ml$/i.test(name))}catch{}
  for(const name of workflowNames){
   const targetRelative=path.join('workflows',name),targetPath=path.join(githubRoot,targetRelative);
-  const current=await readFile(targetPath,'utf8'),next=maintainHistoricalWorkflow(name,pinApprovedActions(current));
+  const current=await readFile(targetPath,'utf8'),next=pinApprovedActions(current);
   validateWorkflow(targetRelative,next);
   if(current===next)continue;
   await writeFile(targetPath,next);

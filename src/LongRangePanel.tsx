@@ -1,3 +1,4 @@
+import {ModuleLoadingState} from './ModuleLoadingState';
 import {readDurableStorageValue} from './storageSafety';
 import {useDisplayPreference,displayChoice,displayBoolean} from './useDisplayPreference';
 import {CalendarMonthAxisLabel} from './CalendarMonthAxisLabel';
@@ -5,7 +6,7 @@ import './horizonInstruments.css';
 import './midC16OutlookCharts.css';
 import {niceChartScale} from './chartScale';
 import {relativeSeasonalModels} from './seasonalAnomalies';
-import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {CloudRain,Info,RefreshCw,ThermometerSun} from 'lucide-react';
 import {formatDecimalFixed} from './format';
 import {loadSeasonalForecast,type SeasonalForecastBundle,type SeasonalMonth,type SeasonalPointModel} from './seasonalForecast';
@@ -14,6 +15,8 @@ import LongRangeModelComparison from './LongRangeModelComparison';
 import {SeasonalMemberPanel} from './SeasonalMemberPanel';
 import {useSignalChartWidth} from './HorizonSignalChart';
 import type {Location,WindUnit} from './weather';
+
+const LazyWeatherRegimePanel=lazy(()=>import('./WeatherRegimePanel'));
 
 type Props={location:Location;locationName:string;advancedMode:boolean;windUnit:WindUnit;initialHorizon?:'46d'|'season'};
 type Metric='temperature'|'precipitation';
@@ -80,10 +83,11 @@ export default function LongRangePanel({location,locationName,advancedMode,windU
   {!seasonSelected?<section ref={weatherTrendRef} className="long-range-subsection weather-trend-subsection">
    <header className="long-range-subsection-head"><div><span>WITTERUNGSTREND</span><h4>Wochenvorhersage</h4></div><small>ECMWF EC46 + NOAA GEFS</small></header>
    <SubseasonalTrendPanel location={location} windUnit={windUnit}/>
+   {advancedMode&&<Suspense fallback={null}><LazyWeatherRegimePanel location={location}/></Suspense>}
   </section>:null}
   {seasonSelected?<section ref={seasonalRef} className="long-range-subsection seasonal-forecast-subsection">
    <header className="long-range-subsection-head"><div><span>SAISONVORHERSAGEN</span><h4>Monats- & 3-Monats-Trends</h4></div><small>inkl. DWD Deutschland-Perspektive</small></header>
-  {loading&&!models.length?<div className="long-range-loading"><RefreshCw className="spin" size={18}/>Saisonmodelle werden geladen …</div>:null}
+  {loading&&!models.length?<ModuleLoadingState label="Saisonmodelle werden geladen …"/>:null}
   {error&&!models.length?<div className="long-range-error"><strong>Langfristdaten derzeit nicht verfügbar</strong><small>{error}</small></div>:null}
   {error&&models.length?<div className="long-range-info"><p><b>Aktualisierung nicht vollständig:</b> {error}</p></div>:null}
   {models.length?<section className="long-range-overview"><header><div><strong>{multiModel?'Saisonvergleich':`Saisontrend · ${singleModel?.family??models[0].family}`}</strong><small>{multiModel?`${models.length} unabhängige Familien · gleich gewichtet`:`Numerischer Monatsausblick · ${singleModel?modelContributionLabel(singleModel):'Modellmittel'}`}</small></div></header><div className="long-range-grid"><article><header><ThermometerSun size={18}/><div><strong>Temperatur · Monatsanomalien</strong><small>{multiModel?combinedSummary(tempCombined,'K'):singleModelSummary(models[0],'temperature','K')}</small></div></header><PlumeChart months={multiModel?tempCombined:models[0].months} metric="temperature" unit="K" combined={multiModel} models={models}/>{showLegendDetails?<footer><span>{multiModel?'Modellstreuung P10–P90 / P25–P75 · keine Eintrittswahrscheinlichkeit':'Band nur bei gelieferten Anomaliewerten; Roh-Mitglieder separat'}</span><span>{multiModel?'Linie = Poor-Man’s-Ensemble-Mittel':'Linie = Modell-/Ensemble-Mittel'}</span></footer>:null}</article><article><header><CloudRain size={18}/><div><strong>Niederschlag · Monatsanomalien</strong><small>{multiModel?combinedSummary(precipCombined,'%'):singleModelSummary(models[0],'precipitation','%')}</small></div></header><PlumeChart months={multiModel?precipCombined:models[0].months} metric="precipitation" unit="%" combined={multiModel} models={models}/><small className="long-range-reference-note">% zum jeweiligen Modellklima; ohne Monatsreferenz nur absolute Werte im Modellvergleich.</small>{showLegendDetails?<footer><span>Abweichung in % zum Monatsmittel des jeweiligen Modellklimas</span><span>{multiModel?'Modellstreuung P10–P90 / P25–P75 · keine Eintrittswahrscheinlichkeit':'Band nur bei tatsächlich gelieferten Anomaliequartilen'}</span></footer>:null}</article></div></section>:null}

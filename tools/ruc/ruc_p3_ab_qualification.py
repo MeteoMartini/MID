@@ -14,6 +14,7 @@ import re
 from pathlib import Path
 
 SHA = re.compile(r'^[a-f0-9]{64}$')
+UTC_HOUR = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:00(?::00)?Z')
 STAGES = ('download', 'decode', 'seal', 'prepare')
 REQUIRED = ('gribHeaders', 'nativeGrid', 'bitmapNoData', 'unitsAndTimes',
             'deterministic27h', 'eps20', 'atomicSnapshot', 'decoderParity')
@@ -25,14 +26,14 @@ def _sha(value):
 
 
 def _utc(value):
-    if type(value) is not str or not value.endswith('Z'):
-        raise ValueError('run must be a UTC RFC3339 timestamp ending Z')
+    if type(value) is not str or UTC_HOUR.fullmatch(value) is None:
+        raise ValueError('run must identify an exact UTC hour (YYYY-MM-DDTHH:00[:00]Z)')
     try:
         parsed = datetime.fromisoformat(value.replace('Z', '+00:00'))
     except ValueError as exc:
         raise ValueError('invalid UTC run') from exc
     if parsed.utcoffset() != timedelta(0) or parsed.minute or parsed.second or parsed.microsecond:
-        raise ValueError('RUC run must be an exact UTC minute')
+        raise ValueError('RUC run must be an exact UTC hour')
     return parsed
 
 
@@ -72,17 +73,20 @@ def compare(baseline, candidate):
     left, right = inspect(baseline), inspect(candidate)
     if left['variant'] != 'baseline' or right['variant'] != 'candidate':
         raise ValueError('baseline/candidate input order mismatch')
-    same = ('run', 'sourceTreeSha256', 'inputInventorySha256', 'contractSha256',
+    same = ('sourceTreeSha256', 'inputInventorySha256', 'contractSha256',
             'outputInventorySha256', 'gridSha256', 'epsMembers', 'hourlyLeadCount',
             'physicalBytes')
     mismatched = [k for k in same if left[k] != right[k]]
+    if _utc(left['run']) != _utc(right['run']):
+        mismatched.insert(0, 'run')
     if mismatched:
         raise ValueError('different input, source, output or native contract: ' + ','.join(mismatched))
     earlier, later = [], []
     for key in STAGES:
         earlier.append(left['stageSeconds'][key]); later.append(right['stageSeconds'][key])
     baseline_seconds, candidate_seconds = sum(earlier), sum(later)
-    return {'run': left['run'], 'inputInventorySha256': left['inputInventorySha256'],
+    return {'run': _utc(left['run']).isoformat(timespec='minutes').replace('+00:00', 'Z'),
+            'inputInventorySha256': left['inputInventorySha256'],
             'contractSha256': left['contractSha256'],
             'baselineSeconds': round(baseline_seconds, 6),
             'candidateSeconds': round(candidate_seconds, 6),
@@ -98,7 +102,7 @@ def report(rows):
     by_run = {}
     for row in rows:
         inspect(row)
-        key = (row['run'], row['variant'])
+        key = (_utc(row['run']), row['variant'])
         if key in by_run:
             raise ValueError('duplicate trial for run/variant')
         by_run[key] = row
@@ -111,14 +115,16 @@ def report(rows):
     ratios = sorted(p['ratio'] for p in pairs)
     def nearest_rank(p):
         return ratios[max(0, math.ceil(len(ratios)*p)-1)]
+    span_hours = (runs[-1]-runs[0]) // timedelta(hours=1) + 1
     # Even many paired runs do not independently authenticate the receipts or
     # prove Pages/Worker/client adoption. No production SLO can follow here.
     return {'schema': 'mid.ruc.p3-ab-report.v1', 'publicationAuthorized': False,
             'productionSloAuthorized': False, 'sourceReceiptsIndependentlyVerified': False,
             'pairedRuns': len(pairs), 'observedPairedHours': len(pairs),
-            'observationSpanHours': int((_utc(runs[-1])-_utc(runs[0])).total_seconds()/3600)+1,
-            'missingHourlySlots': int((_utc(runs[-1])-_utc(runs[0])).total_seconds()/3600)+1-len(pairs),
-            'descriptiveP95Only': len(pairs) < 20,
+            'observationSpanHours': span_hours,
+            'missingHourlySlots': span_hours-len(pairs),
+            'descriptiveP95Only': True,
+            'timingBasis': 'sum-of-reported-stage-durations-not-wall-clock',
             'medianCandidateToBaselineRatio': nearest_rank(.5),
             'p95CandidateToBaselineRatio': nearest_rank(.95), 'pairs': pairs,
             'note': 'Read-only self-declared receipt comparison; independently verify DWD SHA, elapsed time, output bytes, worker and client before any release.'}

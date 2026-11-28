@@ -6,6 +6,7 @@ const weather=fs.readFileSync('src/weather.ts','utf8');
 const fusion=fs.readFileSync('src/forecastFusion.ts','utf8');
 const worker=fs.readFileSync('worker/metar-proxy.js','utf8');
 const mountain=fs.readFileSync('src/mountainSports.ts','utf8');
+const mountainCombiner=fs.readFileSync('src/mountainSnowLineCombine.ts','utf8');
 const seasonal=fs.readFileSync('src/seasonalForecast.ts','utf8');
 
 // Wetterplaner darf keine eigene rohe Wetterlogik führen, sondern nutzt denselben
@@ -32,7 +33,7 @@ assert.ok(worker.includes('fusionDailyPrecipitation'),'Teilweise verfügbare Glo
 assert.ok(worker.includes('weatherBundleReady:hours.length>=12'),'Tageskonsens und Wetterbündel-Reparatur müssen getrennte Verfügbarkeitskriterien haben.');
 
 // Frontend Ensemble: mehrere Auflösungen derselben Familie dürfen die Verteilung nicht vervielfachen.
-assert.ok(weather.includes("const ENSEMBLE_CACHE_PREFIX='mid:ensemble:v19:'"),'Ensemblecache muss nach Familien-/Frischegewichtungsänderung invalidiert werden.');
+assert.ok(weather.includes("const ENSEMBLE_CACHE_PREFIX='mid:ensemble:v20:'"),'Ensemblecache muss nach Familien-/Frischegewichtungsänderung invalidiert werden.');
 assert.ok(weather.includes('representativeResultsForDate')&&weather.includes('groupDivisor=Math.max(1,groupCounts.get(r.model.independenceGroup)'), 'Ensemble-Member müssen zuerst je Architektur/Horizont dedupliziert und danach innerhalb einer Unabhängigkeitsgruppe geteilt gewichtet werden.');
 assert.ok(weather.includes('representativeResultsForDate')&&weather.includes('modelSummaries.push({id:r.model.id'), 'Ensemble-Modellübersicht muss horizonweise Familienvertreter verwenden.');
 assert.ok(weather.includes('modelId:`${result.model.independenceGroup}::${result.model.family}`'), 'Szenario-Clustering muss Modellanteile gruppen- und architekturbasiert ausweisen.');
@@ -40,8 +41,9 @@ for(const token of ['ncep_aigefs025','ecmwf_aifs_europe_ensemble','google_weathe
 
 // Schneefallgrenze: IFS/AIFS bleiben sichtbar, ECMWF bekommt aber nur ein Familiengewicht.
 assert.ok(mountain.includes("independenceGroup:'ecmwf'"),'Schneefallgrenze muss ECMWF-Varianten gruppieren.');
-assert.ok(mountain.includes("const grouped=new Map<string,typeof rows>()"),'Schneefallgrenzen-Konsens muss familienweise aggregieren.');
-assert.ok(mountain.includes('unabhängige Modellfamilien gleich gewichtet'),'Schneefallgrenzen-Methodik muss Familiengewichtung transparent machen.');
+assert.ok(mountain.includes("import('./mountainSnowLineCombine')"),'Schneefallgrenzen-Konsens muss das überprüfte familienweise Lazy-Modul laden.');
+assert.ok(mountainCombiner.includes("const grouped=new Map<string,typeof rows>()")&&mountainCombiner.includes('completeBounds=familyRows.every'),'Schneefallgrenzen-Konsens muss gruppieren und Missing-Unsicherheiten nicht als Nullwerte ausgeben.');
+assert.ok(mountainCombiner.includes('unabhängige Modellfamilien gleich gewichtet'),'Schneefallgrenzen-Methodik muss Familiengewichtung im ausgelagerten echten Aggregator transparent machen.');
 
 // Langfrist ist bereits familien-dedupliziert und darf nicht regressieren.
 assert.ok(seasonal.includes('freshDeduped=preferredIndependentModels(freshModels)')&&seasonal.includes('model.independenceKey||model.modelKey||model.family'),'Saisonmodelle müssen über kanonische Unabhängigkeits-IDs dedupliziert bleiben.');

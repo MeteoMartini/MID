@@ -13,6 +13,8 @@ assert.match(pkg.version,/^0\.9\.85\.\d+$/);
 assert.ok(Number(pkg.version.split('.').at(-1))>=296);
 for(const key of ['requiredRegressionTests','regressionTests'])assert.ok(baseline[key].includes(test),test+' fehlt in '+key);
 assert.ok(panel.includes('isExtremeChunkLoadError(error)')&&panel.includes('window.location.reload()'),'Explizite Wiederherstellung fehlt');
+assert.ok(panel.includes('previewExtremeWeatherOutlook(range)')&&panel.includes('setSlowStart(true)'),'Sichtbarer Cache-Kaltstart mit begrenztem Wartezustand fehlt');
+assert.ok(source.includes('age<=maxAgeMs')&&source.includes('SHORT_WORKER_TIMEOUT_MS=18000'),'Berechnungszeit und kurzes Worker-Zeitfenster fehlen');
 assert.ok(source.includes('validExtendedOutlook(data)')&&!source.includes("import('./extremeWeatherOutlookExtendedFallback')"),'Worker muss unabhängig vom Zusatzmodul starten');
 
 // Run the real loader code after replacing only the two service interfaces and
@@ -44,7 +46,7 @@ globalThis.__midTestCacheRead=(s,k,ttl)=>{
 globalThis.__midTestCacheWrite=(s,k,v)=>{s.setItem(k,JSON.stringify({at:Date.now(),value:v}));return true};
 let calls=0,imports=0,workerResult,workerError,importError,directResult;
 globalThis.__midTestFetchWorker=async()=>{calls++;if(workerError)throw workerError;return workerResult};
-globalThis.__midTestDirectImport=async()=>{imports++;if(importError)throw importError;return{loadDirectDachExtendedExtremeOutlook:async()=>directResult}};
+globalThis.__midTestDirectImport=async()=>{imports++;if(importError)throw importError;return{loadDirectDachExtendedExtremeOutlook:async()=>directResult,loadDirectDachExtremeOutlook:async()=>directResult}};
 const dates=[48,72,96,120,144,168],ids=['48-72','72-96','96-120','120-144','144-168'];
 const base=Date.parse('2026-10-18T00:00:00Z');
 const periods=ids.map((id,i)=>({id,label:id,startHour:dates[i],endHour:dates[i+1],start:new Date(base+dates[i]*3600000).toISOString(),end:new Date(base+dates[i+1]*3600000).toISOString()}));
@@ -59,9 +61,15 @@ try{
  assert.equal(result.delivery,'local-cache');assert.equal(calls,1,'Frischer Cache vermeidet Worker-Doppelabruf');
  dataMap.clear();calls=0;imports=0;
  workerResult={...forecast(),periods:[periods[0]]};
+ result=await module.loadExtendedExtremeWeatherOutlook();
+ assert.equal(result.delivery,'worker','Ein lückenloser echter Tag-3-Teilhorizont ist ein gültiger Worker-Ausblick.');
+ assert.equal(calls,1);assert.equal(imports,0,'Ein gültiger Teilhorizont darf keinen unnötigen Direktabruf verursachen.');
+ dataMap.clear();calls=0;imports=0;
+ workerResult={...forecast(),periods:[periods[1]]};
  directResult=forecast();
  result=await module.loadExtendedExtremeWeatherOutlook();
- assert.equal(result.delivery,'browser-direct');assert.equal(calls,1);assert.equal(imports,1,'Ungültige Worker-Daten aktivieren genau einen Direktversuch');
+ assert.equal(result.delivery,'browser-direct','Ein ohne Tag 3 beginnender Abschnitt ist kein gültiger zusammenhängender Teilhorizont.');
+ assert.equal(calls,1);assert.equal(imports,1,'Ungültige Worker-Daten aktivieren genau einen Direktversuch');
  dataMap.clear();calls=0;imports=0;workerError=new Error('Worker offline');importError=new TypeError('Importing a module script failed.');
  await assert.rejects(()=>module.loadExtendedExtremeWeatherOutlook(),error=>module.isExtremeChunkLoadError(error)&&/App einmal neu laden/.test(error.message));
  assert.equal(calls,1);assert.equal(imports,1,'Kein erneuter Import in Fehler-Schleife');
@@ -70,9 +78,10 @@ try{
  assert.equal(result.delivery,'local-cache');assert.equal(result.stale,true);
  assert.ok(result.staleReason?.length>20);assert.equal(result.officialWarning,false);
  dataMap.clear();
+ const importsBeforeAbort=imports;
  const aborted=new AbortController();aborted.abort();
  await assert.rejects(()=>module.loadExtendedExtremeWeatherOutlook(aborted.signal),error=>error?.name==='AbortError');
- assert.equal(imports,2,'Abbruch darf keine weiteren Importe erzeugen');
+ assert.equal(imports,importsBeforeAbort,'Abbruch darf keine weiteren Importe erzeugen');
  dataMap.clear();workerError=undefined;importError=undefined;calls=0;imports=0;
  storage.setItem('mid:extreme-outlook:worker-limit-until:v1',String(Date.now()+3600000));directResult=forecast();
  result=await module.loadExtendedExtremeWeatherOutlook();
@@ -91,7 +100,21 @@ try{
   result=await module.loadExtendedExtremeWeatherOutlook();
   assert.equal(result.delivery,'worker');assert.equal(calls,1);assert.equal(imports,0);
  }
- console.log('MID .296: erweitertes Worker-first-Laden, Fachschema, Importausfall, Stale-Cache, Tageslimit und Abort dynamisch bestanden.');
+ // Short range: cached forecasts display immediately but do not acquire a fresh status from a new storage timestamp.
+ dataMap.clear();workerError=undefined;importError=undefined;calls=0;imports=0;workerResult=forecast();
+ let shortResult=await module.loadExtremeWeatherOutlook();
+ assert.equal(shortResult.delivery,'worker');assert.equal(calls,1);assert.equal(imports,0);
+ assert.equal(module.previewExtremeWeatherOutlook('short')?.delivery,'local-cache');
+ dataMap.clear();calls=0;imports=0;workerError=new Error('Zeitüberschreitung beim MID-Datendienst');directResult=forecast();
+ shortResult=await module.loadExtremeWeatherOutlook();
+ assert.equal(shortResult.delivery,'browser-direct');assert.match(shortResult.fallbackReason,/Zeitfenster überschritten/);assert.equal(calls,1);assert.equal(imports,1);
+ const oldShort={...forecast(),checkedAt:new Date(Date.now()-21*60*1000).toISOString()};
+ dataMap.clear();storage.setItem('mid:extreme-outlook:payload:v6',JSON.stringify({at:Date.now(),value:oldShort}));
+ assert.equal(module.previewExtremeWeatherOutlook('short')?.stale,true,'Cache-Schreibzeit ist keine Prognosefrische');
+ workerError=undefined;workerResult=forecast();calls=0;imports=0;
+ shortResult=await module.loadExtremeWeatherOutlook();
+ assert.equal(shortResult.delivery,'worker');assert.equal(calls,1,'20-Minuten-alter Modellstand erfordert Wiedervalidierung');
+ console.log('MID .476: Kurzfrist-Vorschau, Frischevertrag und Fallback geprüft; bisherige .296-Regression bleibt bestehen.');
 }finally{
  for(const [k,v] of Object.entries({localStorage:saved.storage,__midTestFetchWorker:saved.fetch,__midTestDirectImport:saved.importer,__midTestCacheRead:saved.read,__midTestCacheWrite:saved.write})){if(v===undefined)delete globalThis[k];else globalThis[k]=v}
 }

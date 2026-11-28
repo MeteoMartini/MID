@@ -54,6 +54,7 @@ async function px250FileResponse(request){
  let upstream,lastStatus=502;for(const root of DWD_PX250_ROOTS){upstream=await fetch(`${root}/${site.code}/${file}`,{headers:{Accept:'application/octet-stream,*/*'},cf:{cacheTtl:180,cacheEverything:true}});lastStatus=upstream.status;if(upstream.ok)break}if(!upstream?.ok)return json({error:`DWD-PX250-Datei HTTP ${lastStatus}`,version:WORKER_VERSION},lastStatus,{'cache-control':'no-store'});const headers=new Headers();headers.set('content-type',upstream.headers.get('content-type')||'application/x-hdf5');headers.set('cache-control','public, max-age=180');headers.set('access-control-allow-origin','*');headers.set('access-control-allow-methods','GET,OPTIONS');const length=upstream.headers.get('content-length');if(length)headers.set('content-length',length);return new Response(upstream.body,{status:200,headers});
 }
 const OPERA_S3_ROOT='https://s3.waw3-1.cloudferro.com/openradar-24h';
+const OPERA_BACKUP_ROOT='https://object-store.os-api.cci1.ecmwf.int/openradar-24h-backup';
 function operaNominalTime(value=Date.now()){const date=new Date(value);date.setUTCSeconds(0,0);date.setUTCMinutes(Math.floor(date.getUTCMinutes()/5)*5);return date.getTime()}
 function operaStamp(value){const date=new Date(value),pad=number=>String(number).padStart(2,'0');return`${date.getUTCFullYear()}${pad(date.getUTCMonth()+1)}${pad(date.getUTCDate())}T${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}`}
 function operaObjectKey(value){const date=new Date(value),pad=number=>String(number).padStart(2,'0');return`${date.getUTCFullYear()}/${pad(date.getUTCMonth()+1)}/${pad(date.getUTCDate())}/OPERA/COMP/OPERA@${operaStamp(value)}@0@DBZH.h5`}
@@ -69,17 +70,57 @@ function operaOrdWindow(reference=Date.now()){const end=operaNominalTime(referen
 async function operaOrdFrames(reference=Date.now()){
  const url=new URL(OPERA_ORD_API);url.searchParams.set('datetime',operaOrdWindow(reference));url.searchParams.set('f','CoverageJSON');url.searchParams.set('standard_name','DBZH');url.searchParams.set('format','ODIM');
  const response=await fetch(url.toString(),{headers:{Accept:'application/prs.coverage+json,application/json,*/*'},cf:{cacheTtl:90,cacheEverything:true}});if(response.status===204)throw new Error('OPERA-ORD-API meldet für das aktuelle Zeitfenster keine Daten.');if(!response.ok)throw new Error(`OPERA-ORD-API HTTP ${response.status}`);
- const body=await response.text(),decoded=body.replace(/\u002F/gi,'/').replace(/\\\//g,'/'),urls=[...decoded.matchAll(/https?:[^\s"'<>]+OPERA@\d{8}T\d{4}@0@DBZH\.h5/gi)].map(match=>match[0].replace(/\\u0026/gi,'&')),keys=[];
- for(const value of urls){try{const parsed=new URL(value),marker='/openradar-24h/',index=parsed.pathname.indexOf(marker);if(index>=0)keys.push(decodeURIComponent(parsed.pathname.slice(index+marker.length)))}catch{}}
- const directKeys=[...decoded.matchAll(/(?:^|["'\s])((?:\d{4}\/\d{2}\/\d{2}\/OPERA\/COMP\/)?OPERA@\d{8}T\d{4}@0@DBZH\.h5)/g)].map(match=>match[1]).map(key=>key.includes('/')?key:`${new Date(reference).toISOString().slice(0,10).replace(/-/g,'/')}\/OPERA/COMP/${key}`.replace('\\/','/'));
- const unique=[...new Set([...keys,...directKeys])].filter(key=>validOperaKey(key,reference));if(!unique.length)throw new Error('OPERA-ORD-API enthielt keine direkt nutzbaren DBZH-HDF5-Links.');return unique.map(key=>({key,time:operaTimeFromKey(key)})).filter(frame=>Number.isFinite(frame.time)).sort((a,b)=>a.time-b.time)
+ const body=await response.text();
+ const decoded=body.replace(/\\u002F/gi,'/').replace(/\\\//g,'/');
+ const urls=decoded.match(/https?:[^\s"'<>]+?DBZH\.h5/gi)||[];
+ const frames=new Map();
+ for(const value of urls){
+  try{
+   const parsed=new URL(value);
+   if(parsed.username||parsed.password)continue;
+   for(const [root,storage] of [[OPERA_S3_ROOT,'primary'],[OPERA_BACKUP_ROOT,'backup']]){
+    const prefix=new URL(root);
+    if(parsed.origin!==prefix.origin||!parsed.pathname.startsWith(prefix.pathname+'/'))continue;
+    const key=decodeURIComponent(parsed.pathname.slice(prefix.pathname.length+1));
+    if(validOperaKey(key,reference))frames.set(key,{key,time:operaTimeFromKey(key),storage});
+   }
+  }catch{}
+ }
+ if(!frames.size)throw new Error('OPERA-ORD-API enthielt keine direkt nutzbaren DBZH-HDF5-Links.');
+ return [...frames.values()].sort((a,b)=>a.time-b.time)
 }
-async function operaListedFrames(reference=Date.now()){const results=await Promise.allSettled([operaOrdFrames(reference),(async()=>{const days=[operaNominalTime(reference),operaNominalTime(reference-24*60*60000)],listed=await Promise.allSettled(days.map(operaListDay)),errors=listed.filter(result=>result.status==='rejected').map(result=>result.reason instanceof Error?result.reason.message:String(result.reason)),keys=[...new Set(listed.flatMap(result=>result.status==='fulfilled'?result.value:[]))];if(!keys.length)throw new Error(errors.join(' | ')||'OPERA-S3-Index lieferte keine verwertbaren Frames.');return keys.map(key=>({key,time:operaTimeFromKey(key)})).filter(frame=>Number.isFinite(frame.time)).sort((a,b)=>a.time-b.time)})()]),errors=results.filter(result=>result.status==='rejected').map(result=>result.reason instanceof Error?result.reason.message:String(result.reason)),frames=[...new Map(results.flatMap(result=>result.status==='fulfilled'?result.value:[]).map(frame=>[frame.key,frame])).values()].sort((a,b)=>a.time-b.time);if(!frames.length)throw new Error(errors.join(' | ')||'OPERA-Datenermittlung lieferte keine verwertbaren Frames.');return frames}
+async function operaListedFrames(reference=Date.now()){const results=await Promise.allSettled([operaOrdFrames(reference),(async()=>{const days=[operaNominalTime(reference),operaNominalTime(reference-24*60*60000)],listed=await Promise.allSettled(days.map(operaListDay)),errors=listed.filter(result=>result.status==='rejected').map(result=>result.reason instanceof Error?result.reason.message:String(result.reason)),keys=[...new Set(listed.flatMap(result=>result.status==='fulfilled'?result.value:[]))];if(!keys.length)throw new Error(errors.join(' | ')||'OPERA-S3-Index lieferte keine verwertbaren Frames.');return keys.map(key=>({key,time:operaTimeFromKey(key)})).filter(frame=>Number.isFinite(frame.time)).sort((a,b)=>a.time-b.time)})()]),errors=results.filter(result=>result.status==='rejected').map(result=>result.reason instanceof Error?result.reason.message:String(result.reason)),frames=[...new Map([...results].reverse().flatMap(result=>result.status==='fulfilled'?result.value:[]).map(frame=>[frame.key,frame])).values()].sort((a,b)=>a.time-b.time);if(!frames.length)throw new Error(errors.join(' | ')||'OPERA-Datenermittlung lieferte keine verwertbaren Frames.');return frames}
 async function operaFrameExists(value){const upstream=operaS3Url(value);try{const probe=await fetch(upstream,{headers:{Accept:'application/octet-stream,*/*','Range':'bytes=0-7'},cf:{cacheTtl:120,cacheEverything:true}}),ok=probe.ok||probe.status===206;try{await probe.body?.cancel()}catch{}return ok}catch{return false}}
 async function operaProbedFrames(reference=Date.now()){const start=operaNominalTime(reference),candidates=Array.from({length:19},(_,index)=>start-index*5*60000),frames=[];for(let offset=0;offset<candidates.length;offset+=6){const batch=candidates.slice(offset,offset+6),results=await Promise.all(batch.map(async time=>({time,exists:await operaFrameExists(time)})));for(const result of results)if(result.exists)frames.push({time:result.time,key:operaObjectKey(result.time)})}return frames.sort((a,b)=>a.time-b.time)}
-function operaProxyFileUrl(request,frame){const url=new URL(request.url);url.search='';url.searchParams.set('mode','opera-raster-file');url.searchParams.set('key',frame.key);return url.toString()}
-async function operaRasterMetadata(request){let frames=[],discovery='ORD API + S3 ListObjectsV2',diagnostics=[];try{frames=await operaListedFrames()}catch(error){diagnostics.push(error instanceof Error?error.message:String(error))}if(!frames.length){discovery='HDF5 Range-Probe';frames=await operaProbedFrames()}if(!frames.length)throw new Error(`EUMETNET OPERA CIRRUS liefert im aktuellen Zeitfenster keine erreichbare HDF5-Datei.${diagnostics.length?` ${diagnostics.join(' | ')}`:''}`);const selected=frames.slice(-13),latest=selected.at(-1).time;return{frames:selected.map(frame=>({time:new Date(frame.time).toISOString(),fileUrl:operaProxyFileUrl(request,frame),product:'DBZH',nativeResolutionKm:1,temporalResolutionMinutes:5})),provider:'EUMETNET OPERA CIRRUS / ORD',product:'DBZH',observedAt:new Date(latest).toISOString(),nativeResolutionKm:1,temporalResolutionMinutes:5,coverage:`Europa · echtes CIRRUS-Maximalreflektivitätskomposit · 1-km-Raster · ${selected.length} reale Produktstände`,license:'CC BY 4.0',discovery,diagnostics}}
-async function operaRasterFileResponse(request){const url=new URL(request.url),key=String(url.searchParams.get('key')||''),legacyTime=Date.parse(String(url.searchParams.get('time')||'')),resolvedKey=key||(Number.isFinite(legacyTime)?operaObjectKey(legacyTime):'');if(!resolvedKey||!validOperaKey(resolvedKey))return json({error:'Ungültiger oder veralteter OPERA-Objektschlüssel.',version:WORKER_VERSION},400,{'cache-control':'no-store'});const time=operaTimeFromKey(resolvedKey),upstream=await fetch(operaS3UrlFromKey(resolvedKey),{headers:{Accept:'application/octet-stream,*/*'},cf:{cacheTtl:300,cacheEverything:true}});if(!upstream.ok)return json({error:`OPERA-HDF5 HTTP ${upstream.status}`,version:WORKER_VERSION,requestedTime:new Date(time).toISOString(),key:resolvedKey},upstream.status,{'cache-control':'no-store'});const headers=new Headers();headers.set('content-type',upstream.headers.get('content-type')||'application/x-hdf5');headers.set('cache-control','public, max-age=300, stale-while-revalidate=120');headers.set('access-control-allow-origin','*');headers.set('access-control-allow-methods','GET,OPTIONS');headers.set('x-mid-radar-provider','EUMETNET OPERA CIRRUS');headers.set('x-mid-radar-product','DBZH');headers.set('x-mid-opera-key',resolvedKey);headers.set('x-mid-worker-version',WORKER_VERSION);const length=upstream.headers.get('content-length');if(length)headers.set('content-length',length);return new Response(upstream.body,{status:200,headers})}
+function operaProxyFileUrl(request,frame){const url=new URL(request.url);url.search='';url.searchParams.set('mode','opera-raster-file');url.searchParams.set('key',frame.key);if(frame.storage==='backup')url.searchParams.set('storage','backup');return url.toString()}
+async function operaRasterMetadata(request){let frames=[],discovery='ORD API + S3 ListObjectsV2',diagnostics=[];try{frames=await operaListedFrames()}catch(error){diagnostics.push(error instanceof Error?error.message:String(error))}const hasFresh=()=>frames.some(frame=>frame.time>=Date.now()-45*60000&&frame.time<=Date.now()+90000);if(!hasFresh()){discovery='HDF5 Range-Probe';frames=await operaProbedFrames()}if(!hasFresh())throw new Error(`EUMETNET OPERA CIRRUS liefert im aktuellen Zeitfenster keine erreichbare HDF5-Datei.${diagnostics.length?` ${diagnostics.join(' | ')}`:''}`);const selected=frames.filter(frame=>frame.time>=Date.now()-90*60000&&frame.time<=Date.now()+90000).slice(-13),latest=selected.at(-1).time;return{frames:selected.map(frame=>({time:new Date(frame.time).toISOString(),fileUrl:operaProxyFileUrl(request,frame),product:'DBZH',nativeResolutionKm:1,temporalResolutionMinutes:5})),provider:'EUMETNET OPERA CIRRUS / ORD',product:'DBZH',observedAt:new Date(latest).toISOString(),nativeResolutionKm:1,temporalResolutionMinutes:5,coverage:`Europa · echtes CIRRUS-Maximalreflektivitätskomposit · 1-km-Raster · ${selected.length} reale Produktstände`,license:'CC BY 4.0',discovery,diagnostics}}
+async function operaRasterFileResponse(request){const url=new URL(request.url),key=String(url.searchParams.get('key')||''),legacyTime=Date.parse(String(url.searchParams.get('time')||'')),resolvedKey=key||(Number.isFinite(legacyTime)?operaObjectKey(legacyTime):'');if(!resolvedKey||!validOperaKey(resolvedKey))return json({error:'Ungültiger oder veralteter OPERA-Objektschlüssel.',version:WORKER_VERSION},400,{'cache-control':'no-store'});const time=operaTimeFromKey(resolvedKey);
+ const roots=url.searchParams.get('storage')==='backup'?[OPERA_BACKUP_ROOT,OPERA_S3_ROOT]:[OPERA_S3_ROOT,OPERA_BACKUP_ROOT];
+ let upstream,usedRoot;
+ const diagnostics=[];
+ for(const root of roots){
+  const mirror=root===OPERA_BACKUP_ROOT?'backup':'primary';
+  try{
+   const response=await fetchWithDeadline(`${root}/${resolvedKey}`,{
+    // Workers reject redirect:'error' before sending the request. Only HTTP 200 is accepted below.
+    redirect:'manual',
+    headers:{Accept:'application/octet-stream,*/*','Cache-Control':'no-cache'},
+    cf:{cacheTtlByStatus:{'200-599':-1}}
+   },5500);
+   const type=response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+   if(response.status===200&&response.body&&['application/x-hdf5','application/hdf5','application/octet-stream','binary/octet-stream'].includes(type)){
+    upstream=response;
+    usedRoot=root;
+    break;
+   }
+   diagnostics.push({mirror,status:response.status,reason:response.status===200?'invalid-response':'http'});
+   await response.body?.cancel().catch(()=>undefined);
+  }catch(error){
+   diagnostics.push({mirror,reason:error==='timeout'||error?.name==='AbortError'?'timeout':'transport'});
+  }
+ }
+ if(!upstream)return json({error:'OPERA-HDF5 auf beiden offiziellen Speichern nicht verfügbar.',version:WORKER_VERSION,requestedTime:new Date(time).toISOString(),key:resolvedKey,diagnostics},502,{'cache-control':'no-store'});
+ const headers=new Headers();headers.set('content-type',upstream.headers.get('content-type')||'application/x-hdf5');headers.set('cache-control','public, max-age=300, stale-while-revalidate=120');headers.set('access-control-allow-origin','*');headers.set('access-control-allow-methods','GET,OPTIONS');headers.set('x-mid-radar-provider','EUMETNET OPERA CIRRUS');headers.set('x-mid-radar-product','DBZH');headers.set('x-mid-opera-key',resolvedKey);headers.set('x-mid-opera-storage',usedRoot===OPERA_BACKUP_ROOT?'backup':'primary');headers.set('x-mid-worker-version',WORKER_VERSION);const length=upstream.headers.get('content-length');if(length)headers.set('content-length',length);return new Response(upstream.body,{status:200,headers})}
 
 function eeaStationQuery(endpoint,lat,lon,strategy='distance'){
  const url=new URL(endpoint),latRadius=75/111,lonRadius=75/(111*Math.max(.25,Math.cos(lat*Math.PI/180)));
@@ -182,7 +223,7 @@ const SATELLITE_PRECIP_CANDIDATES=[
  {provider:'eumetsat',layer:'mtg_fd:precipitation_rate',label:'MTG FCI Niederschlagsrate',resolutionKm:2},
  {provider:'eumetsat',layer:'msg_fes:h60b',label:'H SAF Satelliten-Niederschlagsrate',resolutionKm:3}
 ];
-async function wmsCapabilitiesText(base,label){const cacheTtl=base===EUMETSAT_WMS?60:180,response=await fetchWithDeadline(dwdCapabilitiesUrl(base),{headers:{Accept:'application/xml,text/xml,*/*','Cache-Control':'no-cache'},cf:{cacheTtl,cacheEverything:true}},6000);if(!response.ok)throw new Error(`${label} Capabilities HTTP ${response.status}`);return response.text()}
+async function wmsCapabilitiesText(base,label,version='1.3.0'){const url=new URL(dwdCapabilitiesUrl(base));url.searchParams.set('version',version);const cacheTtl=base===EUMETSAT_WMS?60:180,response=await fetchWithDeadline(url.toString(),{headers:{Accept:'application/xml,text/xml,*/*','Cache-Control':'no-cache'},cf:{cacheTtl,cacheEverything:true}},6000);if(!response.ok)throw new Error(`${label} Capabilities HTTP ${response.status}`);return response.text()}
 async function firstWmsCapabilities(bases,label){const errors=[];for(const base of bases){try{return await wmsCapabilitiesText(base,label)}catch(error){errors.push(error instanceof Error?error.message:String(error))}}throw new Error(errors.join(' | ')||`${label} Capabilities nicht verfügbar`)}
 function recentObservedTimes(times,now=Date.now(),historyMinutes=135,maxFrames=28,futureMinutes=10){const unique=[...new Set((times||[]).filter(Number.isFinite).filter(time=>time>=now-historyMinutes*60000&&time<=now+futureMinutes*60000))].sort((a,b)=>a-b);if(unique.length<=maxFrames)return unique;const step=Math.max(1,Math.ceil(unique.length/maxFrames)),selected=unique.filter((_,index)=>index%step===0);if(selected.at(-1)!==unique.at(-1))selected.push(unique.at(-1));return selected.slice(-maxFrames)}
 function hasWmsLayer(xml,layer){return tagValues(xml,'Name').some(value=>wmsLayerNameMatches(value,layer))}
@@ -212,25 +253,38 @@ async function latestDwdSatelliteProductTime(){
 }
 function enrichUntimedDwdSatellite(product,sourceTime){if(!product||product.provider!=='dwd'||!product.latestOnly||!Number.isFinite(sourceTime))return product;const frameTime=sourceTime;return{...product,latestTime:new Date(frameTime).toISOString(),sourceSatelliteTime:new Date(sourceTime).toISOString(),timeVerified:true,snapshotRevision:new Date(frameTime).toISOString()}}
 async function compositeTimes(lat,lon){
- const now=Date.now(),serverTime=new Date(now).toISOString(),result={satelliteDay:[],satelliteIr:[],satellitePrecip:[],mtgLightning:[],dwdLightning:[],dwdRadar:[],dwdRadarLayer:'',dwdRadarLatestOnly:false,dwdReferenceSatelliteProduct:undefined,mtgLightningLatestOnly:false,checkedAt:serverTime,serverTime,errors:[]},capabilities={};
+ const now=Date.now(),serverTime=new Date(now).toISOString(),result={satelliteDay:[],satelliteIr:[],satellitePrecip:[],mtgLightning:[],dwdLightning:[],dwdRadar:[],dwdRadarNowcast:[],dwdRadarLayer:'',dwdRadarLatestOnly:false,dwdReferenceSatelliteProduct:undefined,mtgLightningLatestOnly:false,checkedAt:serverTime,serverTime,errors:[]},capabilities={};
  const tasks=[];
  if(mtgLightningApplies(lat,lon))tasks.push(firstWmsCapabilities([EUMETSAT_WMS],'EUMETSAT Satellit').then(xml=>{capabilities.eumetsat=xml}).catch(error=>{result.errors.push(`EUMETSAT: ${error instanceof Error?error.message:String(error)}`)}));
- if(inGermanyBounds(lat,lon)||mtgLightningApplies(lat,lon))tasks.push(firstWmsCapabilities(DWD_RADAR_WMS_BASES,'DWD Geodienst').then(xml=>{capabilities.dwd=xml}).catch(error=>{result.errors.push(`DWD: ${error instanceof Error?error.message:String(error)}`)}));
+ if(mtgLightningApplies(lat,lon))tasks.push(wmsCapabilitiesText(DWD_RADAR_WMS_WORKSPACE,'DWD Satellit').then(xml=>{capabilities.dwd=xml}).catch(()=>{}));
+ let dwdRvXml='';
+ if(inGermanyBounds(lat,lon))tasks.push(Promise.any([DWD_RADAR_WMS_WORKSPACE,DWD_RADAR_WMS_BACKUP_WORKSPACE].map(async base=>{
+  const endpoint=base.replace(/\/wms$/,`/${DWD_RADAR_LAYERS[0].split(':')[1]}/wms`);
+  const xml=await wmsCapabilitiesText(endpoint,'DWD Radar RV','1.1.1');
+  if(!dwdTimesFromCapabilities(xml,DWD_RADAR_LAYERS[0]).some(time=>time>=now-45*60000&&time<=now+90000))
+   throw new Error('Keine aktuelle DWD-RV-Zeitdimension.');
+  return xml;
+ })).then(xml=>{dwdRvXml=xml}).catch(()=>{result.errors.push('DWD: Radar-Zeitdaten derzeit nicht verfügbar.')}));
  if(tasks.length)await Promise.all(tasks);
  if(mtgLightningApplies(lat,lon)){
   result.satelliteDayProduct=satelliteProduct(capabilities,SATELLITE_DAY_CANDIDATES,now);
+  result.satelliteRgbProduct=satelliteProduct(capabilities,SATELLITE_DAY_CANDIDATES.filter(candidate=>candidate.layer==='mtg_fd:rgb_geocolour'),now);
   result.satelliteIrProduct=satelliteProduct(capabilities,SATELLITE_IR_CANDIDATES,now);
   result.dwdReferenceSatelliteProduct=satelliteProduct(capabilities,DWD_REFERENCE_SATELLITE_CANDIDATES,now)||result.satelliteDayProduct;
   if([result.satelliteDayProduct,result.satelliteIrProduct,result.dwdReferenceSatelliteProduct].some(product=>product?.provider==='dwd'&&product?.latestOnly))try{const sourceTime=await latestDwdSatelliteProductTime();result.satelliteDayProduct=enrichUntimedDwdSatellite(result.satelliteDayProduct,sourceTime);result.satelliteIrProduct=enrichUntimedDwdSatellite(result.satelliteIrProduct,sourceTime);result.dwdReferenceSatelliteProduct=enrichUntimedDwdSatellite(result.dwdReferenceSatelliteProduct,sourceTime)}catch(error){result.errors.push(`DWD Satellitenzeit: ${error instanceof Error?error.message:String(error)}`)}
   const liTimes=recentObservedTimes(dwdTimesFromCapabilities(capabilities.eumetsat||'','mtg_fd:li_afa'),now,135,28,10);result.satelliteDay=result.satelliteDayProduct?.times||[];result.satelliteIr=result.satelliteIrProduct?.times||[];result.mtgLightning=liTimes.map(time=>new Date(time).toISOString());result.mtgLightningLatestOnly=!liTimes.length;
  }
  if(inGermanyBounds(lat,lon)){
-  const dwdXml=capabilities.dwd||'',alias='dwd:Niederschlagsradar',timingLayer=hasWmsLayer(dwdXml,'dwd:Radar_rv_product_1x1km_ger')?'dwd:Radar_rv_product_1x1km_ger':hasWmsLayer(dwdXml,alias)?alias:'',all=timingLayer?dwdTimesFromCapabilities(dwdXml,timingLayer):[],observed=recentObservedTimes(all.filter(time=>time<=now+90000),now,75,20,2);
+  const dwdXml=dwdRvXml||'',alias='dwd:Niederschlagsradar',timingLayer=hasWmsLayer(dwdXml,'dwd:Radar_rv_product_1x1km_ger')?'dwd:Radar_rv_product_1x1km_ger':hasWmsLayer(dwdXml,alias)?alias:'',all=timingLayer?dwdTimesFromCapabilities(dwdXml,timingLayer):[],observed=recentObservedTimes(all.filter(time=>time<=now+90000),now,75,20,2);
   // Der DWD empfiehlt den stabilen Alias Niederschlagsradar ausdrücklich für Anwendungen.
   // Er rendert immer das aktuell nutzerfreundlichste Radarprodukt (derzeit RV). Die
   // explizite RV-Zeitdimension dient nur zur Zeitangabe; beim Alias wird bewusst kein
   // TIME-Parameter erzwungen, damit der aktuelle Default-Frame sicher sichtbar bleibt.
-  result.dwdRadarLayer=hasWmsLayer(dwdXml,alias)?alias:(timingLayer||alias);result.dwdRadar=observed.map(time=>new Date(time).toISOString());result.dwdRadarLatestOnly=result.dwdRadarLayer===alias||!observed.length;
+  result.dwdRadarLayer=alias;result.dwdRadar=observed.map(time=>new Date(time).toISOString());result.dwdRadarLatestOnly=result.dwdRadarLayer===alias||!observed.length;
+  // Only the explicit RV layer qualifies forecast terms for the radar map.
+  if(timingLayer===DWD_RADAR_LAYERS[0]){
+   result.dwdRadarNowcast=all.filter(time=>time>now+90000&&time<=now+120*60000).map(time=>new Date(time).toISOString());
+  }
  }
  return result;
 }
@@ -300,9 +354,8 @@ async function weatherMapGridData(lat,lon,modelId){
 const precipitationPhaseGridCache=new Map();
 const precipitationPhaseModelMetaCache=new Map();
 const RAPID_PHASE_MODELS=[
- // Open-Meteo integriert derzeit kein ICON-D2-RUC. Für das räumliche Phasenraster
- // verwenden wir deshalb nur tatsächlich veröffentlichte Open-Meteo-Modelle. Der echte
- // DWD ICON-D2-RUC bleibt separat im MID-Punkt-/Rapidpfad (DWD→Pages/R2) aktiv.
+ // Open-Meteo-Modelle werden anhand ihrer eigenen Metadaten ausgewählt.
+ // Die authentifizierten DWD-Originalzellen bleiben im MID-Punkt-/Rapidpfad.
  {id:'arome-france-hd-ruc',label:'Météo-France AROME HD 15 min',apiIds:['meteofrance_arome_france_hd_15min'],metaIds:['meteofrance_arome_france_hd_15min','meteofrance_arome_france_hd'],endpoint:'https://api.open-meteo.com/v1/meteofrance',bbox:[-8,40,13,53],resolutionKm:1.5,rapidUpdate:true,native15:true,maxHours:6},
  {id:'arome-france-ruc',label:'Météo-France AROME 15 min',apiIds:['meteofrance_arome_france_15min'],metaIds:['meteofrance_arome_france_15min','meteofrance_arome_france'],endpoint:'https://api.open-meteo.com/v1/meteofrance',bbox:[-8,40,13,53],resolutionKm:2.5,rapidUpdate:true,native15:true,maxHours:6},
  {id:'hrrr-ruc',label:'NOAA HRRR Rapid Refresh 15 min',apiIds:['ncep_hrrr_conus_15min','ncep_hrrr_conus'],metaIds:['ncep_hrrr_conus_15min','ncep_hrrr_conus'],bbox:[-130,20,-60,55],resolutionKm:3,rapidUpdate:true,native15:true,maxHours:18},
@@ -311,7 +364,7 @@ const RAPID_PHASE_MODELS=[
  {id:'met-nordic-ruc',label:'MET Nordic PP',apiIds:['metno_nordic','metno_nordic_pp'],metaIds:['metno_nordic_pp','metno_nordic'],bbox:[0,53,32,72],resolutionKm:1,rapidUpdate:true,native15:false,maxHours:60},
  {id:'ukv-ruc',label:'UKMO UKV / Seamless',apiIds:['ukmo_uk_deterministic_2km','ukmo_seamless'],metaIds:['ukmo_uk_deterministic_2km','ukmo_seamless'],bbox:[-12,48,4,62],resolutionKm:2,rapidUpdate:true,native15:false,maxHours:48,latencyHours:4},
  {id:'icon-d2',label:'DWD ICON-D2 15 min (Open-Meteo)',apiIds:['dwd_icon_d2','icon_d2'],metaIds:['dwd_icon_d2_15min','dwd_icon_d2','icon_d2'],bbox:[-6,43,26,58],resolutionKm:2,rapidUpdate:false,native15:true,maxHours:48},
- {id:'geosphere-arome',label:'GeoSphere AROME Austria',apiIds:['geosphere_arome_austria'],metaIds:['geosphere_arome_austria'],bbox:[8,45,18,50],resolutionKm:2.5,rapidUpdate:false,native15:false,maxHours:60},
+ {id:'geosphere-arome',label:'GeoSphere AROME Austria',apiIds:['geosphere_arome_austria'],metaIds:['geosphere_arome_austria'],bbox:[8,45,18,50],resolutionKm:2.5,rapidUpdate:false,native15:false,maxHours:60,retired:true},
  {id:'dmi-harmonie',label:'DMI HARMONIE Europe',apiIds:['dmi_harmonie_arome_europe'],metaIds:['dmi_harmonie_arome_europe'],bbox:[-15,35,32,72],resolutionKm:2,rapidUpdate:false,native15:false,maxHours:60}
 ];
 function precipitationPhaseGridCacheKey(lat,lon,roundedMs){return`${lat.toFixed(2)}:${lon.toFixed(2)}:${roundedMs}`}
@@ -320,10 +373,42 @@ function precipitationPhaseStale(lat,lon,targetMs){
  const prefix=`${lat.toFixed(2)}:${lon.toFixed(2)}:`,now=Date.now(),candidates=[...precipitationPhaseGridCache.entries()].filter(([key,item])=>key.startsWith(prefix)&&item&&now-item.storedAt<=60*60000&&Math.abs(Date.parse(item.data?.frame?.time||'')-targetMs)<=45*60000).map(([,item])=>item).sort((a,b)=>Math.abs(Date.parse(a.data.frame.time)-targetMs)-Math.abs(Date.parse(b.data.frame.time)-targetMs));return candidates[0]?.data;
 }
 function rememberPrecipitationPhase(key,data){precipitationPhaseGridCache.set(key,{storedAt:Date.now(),data});if(precipitationPhaseGridCache.size>18){const oldest=[...precipitationPhaseGridCache.entries()].sort((a,b)=>a[1].storedAt-b[1].storedAt).slice(0,precipitationPhaseGridCache.size-18);for(const[item]of oldest)precipitationPhaseGridCache.delete(item)}}
-function phaseModelApplies(model,lat,lon){const[minLon,minLat,maxLon,maxLat]=model.bbox;return lon>=minLon&&lon<=maxLon&&lat>=minLat&&lat<=maxLat}
-async function phaseModelMetadata(model){
+function phaseModelApplies(model,lat,lon){if(model.retired||model.id==='geosphere-arome')return false;const[minLon,minLat,maxLon,maxLat]=model.bbox;return lon>=minLon&&lon<=maxLon&&lat>=minLat&&lat<=maxLat}
+function midPhaseProviderEnvelope(wkt){
+ // Open-Meteo WGS84 model-grid CRS WKT BBOX is south,west,north,east.
+ // This is only a request SHORTLIST, never a valid original-cell bitmap.
+ if(typeof wkt!=='string'||!wkt.includes('GEOGCRS'))return null;
+ const m=wkt.match(/BBOX\[\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\]/);
+ if(!m)return null;
+ const [south,west,north,east]=m.slice(1).map(Number);
+ if(![south,west,north,east].every(Number.isFinite)||south < -90||north > 90||west < -180||east > 180||south>=north||west>=east)return null;
+ return [west,south,east,north];
+}
+// Phase-only response helper: the same abort signal covers BOTH HTTP headers
+// and JSON body. fetchWithDeadline elsewhere intentionally returns a Response;
+// its header-only timer must not be treated as a complete phase-field deadline.
+async function midPhaseJsonResponse(input,init={},timeoutMs=6000,budget=null){
+ const origin=openMeteoQuotaOrigin(input),now=Date.now(),retryAt=origin?openMeteoQuotaCooldownByOrigin.get(origin)||0:0;
+ if(retryAt>now){
+  const reason='Open-Meteo rate limit: Kontingent vorübergehend erschöpft.';
+  return{response:new Response(JSON.stringify({error:true,reason}),{status:429,headers:{'content-type':'application/json','cache-control':'no-store','retry-after':String(Math.ceil((retryAt-now)/1000))}}),payload:{error:true,reason}};
+ }
+ if(origin)openMeteoQuotaCooldownByOrigin.delete(origin);
+ const ms=budget?budget.remaining(timeoutMs,'provider'):timeoutMs;
+ if(budget&&(ms<250||!budget.claim('provider')))throw Error('Phasen-Subrequestbudget erreicht; unbestätigte Zellen bleiben NoData');
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(new DOMException('Phase JSON body deadline','TimeoutError')),ms);
+ try{
+  const response=await fetch(input,{...init,redirect:budget?'manual':init.redirect,signal:controller.signal});
+  rememberOpenMeteoQuota(response,origin);
+  let payload={};
+  try{payload=await response.json()}catch(error){if(controller.signal.aborted)throw error}
+  return{response,payload};
+ }finally{clearTimeout(timer)}
+}
+async function phaseModelMetadata(model,deadlineMs=Infinity,budget=null){
+ if(model.retired||model.id==='geosphere-arome'||model.apiIds?.includes('geosphere_arome_austria'))return null;
  const cached=precipitationPhaseModelMetaCache.get(model.id);if(cached&&Date.now()-cached.storedAt<10*60000)return cached.value;
- let value=null;for(const metaId of model.metaIds||model.apiIds){try{const response=await fetchWithDeadline(`https://api.open-meteo.com/data/${metaId}/static/meta.json?cache_buster=${Math.floor(Date.now()/300000)}`,{headers:{Accept:'application/json','User-Agent':`MID-weather-dashboard/${WORKER_VERSION}`},cf:{cacheTtl:300,cacheEverything:true}},6000);if(!response.ok)continue;const meta=await response.json(),raw=number(meta?.last_run_initialisation_time),available=number(meta?.last_run_availability_time),initMs=Number.isFinite(raw)?raw*(raw>1e12?1:1000):NaN,availableMs=Number.isFinite(available)?available*(available>1e12?1:1000):NaN,updateSeconds=Math.max(3600,number(meta?.update_interval_seconds)||Number(model.rapidUpdate?3600:10800)),maxRunAgeMs=model.rapidUpdate?Math.max(5*3600000,(Math.max(0,Number(model.latencyHours)||0)+5)*3600000):Math.max(8*3600000,updateSeconds*2.5*1000);if(!Number.isFinite(initMs)||Date.now()-initMs>maxRunAgeMs)continue;value={...model,metaId,initialisationTime:new Date(initMs).toISOString(),availabilityTime:Number.isFinite(availableMs)?new Date(availableMs).toISOString():undefined,updateIntervalSeconds:updateSeconds,ageHours:Math.max(0,(Date.now()-(Number.isFinite(availableMs)?availableMs:initMs))/3600000)};break}catch{}}
+ let value=null;for(const metaId of model.metaIds||model.apiIds){try{const timeoutMs=Number.isFinite(deadlineMs)?Math.min(6000,deadlineMs-Date.now()-750):6000;if(timeoutMs<1200)return null;const {response,payload:meta}=await midPhaseJsonResponse(`https://api.open-meteo.com/data/${metaId}/static/meta.json?cache_buster=${Math.floor(Date.now()/300000)}`,{headers:{Accept:'application/json','User-Agent':`MID-weather-dashboard/${WORKER_VERSION}`},cf:{cacheTtl:300,cacheEverything:true}},timeoutMs,budget);if(!response.ok)continue;const raw=number(meta?.last_run_initialisation_time),available=number(meta?.last_run_availability_time),initMs=Number.isFinite(raw)?raw*(raw>1e12?1:1000):NaN,availableMs=Number.isFinite(available)?available*(available>1e12?1:1000):NaN,updateSeconds=Math.max(3600,number(meta?.update_interval_seconds)||Number(model.rapidUpdate?3600:10800)),maxRunAgeMs=model.rapidUpdate?Math.max(5*3600000,(Math.max(0,Number(model.latencyHours)||0)+5)*3600000):Math.max(8*3600000,updateSeconds*2.5*1000);if(!Number.isFinite(initMs)||Date.now()-initMs>maxRunAgeMs)continue;value={...model,metaId,providerEnvelope:midPhaseProviderEnvelope(meta?.crs_wkt),initialisationTime:new Date(initMs).toISOString(),availabilityTime:Number.isFinite(availableMs)?new Date(availableMs).toISOString():undefined,updateIntervalSeconds:updateSeconds,ageHours:Math.max(0,(Date.now()-(Number.isFinite(availableMs)?availableMs:initMs))/3600000)};break}catch{}}
  precipitationPhaseModelMetaCache.set(model.id,{storedAt:Date.now(),value});return value;
 }
 function phaseModelScore(model){const age=Math.max(0,Number(model.ageHours)||0)+Math.max(0,Number(model.latencyHours)||0),resolution=Math.max(.8,Number(model.resolutionKm)||8),rapid=Boolean(model.rapidUpdate),native15=Boolean(model.native15);return 100-age*15-Math.log2(resolution)*9+(rapid?12:0)+(native15?5:0)}
@@ -338,27 +423,178 @@ async function orderedPhaseModels(lat,lon){
 // Preserve absent/invalid model values through JSON (NaN -> null); real zero remains zero.
 function phaseGridAmount(value){return typeof value==='number'&&Number.isFinite(value)&&value>=0?value:NaN}
 function phaseGridWeatherCode(value){return typeof value==='number'&&Number.isInteger(value)&&value>=0&&value<=99?value:NaN}
+// #683: per-cell original RUC first, then Open-Meteo RUC, D2 -> EU -> ICON global.
+// A geographic model BBOX is a shortlist only, never a valid-cell bitmap.
+const MID_ICON_PHASE_FALLBACKS=[
+ {id:'icon-d2-ruc-open-meteo',label:'DWD ICON-D2-RUC (Open-Meteo)',apiIds:['dwd_icon_d2_ruc_native'],metaIds:['dwd_icon_d2_ruc_native'],bbox:[-3.85,43.18,20.22,58.05],resolutionKm:2,maxHours:27,intervalMinutes:15},
+ {id:'icon-d2',label:'DWD ICON-D2',apiIds:['dwd_icon_d2_15min'],metaIds:['dwd_icon_d2_15min'],bbox:[-6,42.9,26,58.5],resolutionKm:2,maxHours:48,intervalMinutes:15},
+ {id:'icon-eu',label:'DWD ICON-EU',apiIds:['dwd_icon_eu'],metaIds:['dwd_icon_eu'],bbox:[-25,30,45,75],resolutionKm:7,maxHours:120,intervalMinutes:60},
+ {id:'icon-global',label:'DWD ICON Global',apiIds:['dwd_icon'],metaIds:['dwd_icon'],bbox:[-180,-90,180,90],resolutionKm:11,maxHours:180,intervalMinutes:60}
+];
+function midPhaseMs(s){if(typeof s!=='string'||!s)return NaN;return Date.parse(/Z$|[+-]\d\d:\d\d$/.test(s)?s:s+'Z')}
+function midPhaseNumber(v){return typeof v==='number'&&Number.isFinite(v)?v:NaN}
+function midPhaseAmount(v){const n=midPhaseNumber(v);return n>=0?n:NaN}
+function midPhaseIndex(group,targetMs,minutes){
+ const times=group?.time;if(!Array.isArray(times))return null;
+ let best=null,deltaBest=Infinity;
+ for(let i=0;i<times.length;i++){
+  const stamp=midPhaseMs(times[i]);
+  // Open-Meteo precipitation/rain/snowfall is END-stamped, not instantaneous:
+  // at 17:15 the hourly value 18:00 covers [17:00,18:00], whereas 17:00
+  // covers the already elapsed [16:00,17:00] and MUST NOT be borrowed.
+  // RUC and D2 15min still require their exact native valid time (<=90s).
+  const delta=minutes===15?targetMs-stamp:stamp-targetMs;
+  if(!Number.isFinite(stamp)||!(minutes===15?Math.abs(delta)<=90000:delta>0&&delta<=3600000))continue;
+  if(Math.abs(delta)<deltaBest){deltaBest=Math.abs(delta);best={index:i,time:new Date(stamp).toISOString(),stamp}}
+ }
+ return best;
+}
+function midRucPhaseEnough(rain,snow,graupel){
+ // Positive original rain/snow/graupel is valid independent evidence.
+ // A dry cell is proven ONLY when all three original phase fields are 0;
+ // missing graupel or any other sibling cannot certify a dry RUC cell.
+ const liquid=Number.isFinite(rain)&&rain>=0,solid=Number.isFinite(snow)&&snow>=0;
+ return(liquid&&rain>0)||(solid&&snow>0)||
+       (Number.isFinite(graupel)&&graupel>0)||
+       (rain===0&&snow===0&&graupel===0);
+}
 async function precipitationPhaseGridData(lat,lon,target,env){
- const requestedMs=Date.parse(String(target||'')),targetMs=Number.isFinite(requestedMs)?requestedMs:Date.now(),quarterMs=15*60000,roundedMs=Math.round(targetMs/quarterMs)*quarterMs,centerLat=Math.round(lat*20)/20,centerLon=Math.round(lon*20)/20,cacheKey=precipitationPhaseGridCacheKey(centerLat,centerLon,roundedMs),cached=precipitationPhaseGridCache.get(cacheKey);
- if(cached&&Date.now()-cached.storedAt<=12*60000)return{...cached.data,cache:'worker-memory'};
- const modelOrder=await orderedPhaseModels(centerLat,centerLon);if(!modelOrder.length)throw new Error('Für diesen Standort ist derzeit kein geeignetes hochauflösendes Rapid-/Regionalmodell für die Radar-Niederschlagsart verfügbar.');
- const startIso=new Date(roundedMs-quarterMs).toISOString().slice(0,16),endIso=new Date(roundedMs+quarterMs).toISOString().slice(0,16);
- // Höchstens 247 Modellpunkte pro Versuch. Die Auswahl eines einzigen, nach Frische
- // und Auflösung bewerteten Modells verhindert den früheren RUC-/Raster-Requeststurm.
- const rows=13,cols=19,bbox=modelOrder[0].bbox,south=Math.max(bbox[1],centerLat-.65),north=Math.min(bbox[3],centerLat+.65),west=Math.max(bbox[0],centerLon-.95),east=Math.min(bbox[2],centerLon+.95),lats=Array.from({length:rows},(_,index)=>north-index*(north-south)/(rows-1)),lons=Array.from({length:cols},(_,index)=>west+index*(east-west)/(cols-1)),coordinates=[];
- for(let row=0;row<rows;row++)for(let col=0;col<cols;col++)coordinates.push({lat:lats[row],lon:lons[col]});
- const fields='temperature_2m,relative_humidity_2m,wet_bulb_temperature_2m,weather_code,precipitation,rain,snowfall,snowfall_height,freezing_level_height',batchSize=120;
- const fetchBatch=async(batch,apiId,label,endpoint=OPEN_METEO_FORECAST)=>{const url=new URL(endpoint);url.searchParams.set('latitude',batch.map(point=>point.lat.toFixed(4)).join(','));url.searchParams.set('longitude',batch.map(point=>point.lon.toFixed(4)).join(','));url.searchParams.set('minutely_15',fields);url.searchParams.set('start_minutely_15',startIso);url.searchParams.set('end_minutely_15',endIso);url.searchParams.set('models',apiId);url.searchParams.set('timezone','GMT');url.searchParams.set('cell_selection','nearest');url.searchParams.set('temperature_unit','celsius');url.searchParams.set('precipitation_unit','mm');const response=await fetchWithDeadline(url.toString(),{headers:{Accept:'application/json','User-Agent':`MID-weather-dashboard/${WORKER_VERSION}`},cf:{cacheTtl:900,cacheEverything:true}},18000),body=await response.text();let payload={};try{payload=JSON.parse(body)}catch{}if(!response.ok||payload?.error){const message=payload?.reason||payload?.error||`Open-Meteo ${label} Phasenraster HTTP ${response.status}`;const error=new Error(String(message));error.status=response.status;throw error}const points=openMeteoRows(payload);if(points.length!==batch.length)throw new Error(`${label} Phasenraster: ${points.length} statt ${batch.length} Punkte.`);return points};
- let selected=null,selectedApiId='',points=[],lastError='';
- for(const model of modelOrder){for(const apiId of model.apiIds){try{const next=[];for(let start=0;start<coordinates.length;start+=batchSize){const batch=coordinates.slice(start,start+batchSize),set=await fetchBatch(batch,apiId,model.label,model.endpoint||OPEN_METEO_FORECAST);next.push(...set)}points=next;selected=model;selectedApiId=apiId;break}catch(error){lastError=error instanceof Error?error.message:String(error);if(precipitationPhaseRateLimited(lastError))break}}if(selected||precipitationPhaseRateLimited(lastError))break}
- if(!selected||points.length!==coordinates.length){if(precipitationPhaseRateLimited(lastError)){const stale=precipitationPhaseStale(centerLat,centerLon,targetMs);if(stale)return{...stale,targetTime:new Date(targetMs).toISOString(),stale:true,fallbackReason:'Temporäres Modell-API-Limit: letztes belastbares Radar-Phasenfeld wird vorübergehend weiterverwendet.'}}throw new Error(`Rapid-/Regionalmodell-Phasenraster nicht verfügbar${lastError?`: ${lastError}`:''}`)}
- const frame={time:new Date(roundedMs).toISOString(),temperature2m:[],relativeHumidity2m:[],wetBulbTemperature2m:[],weatherCode:[],precipitation:[],rain:[],showers:[],snowfall:[],snowfallHeight:[],freezingLevelHeight:[],elevation:[],rucRain:[],rucSnowfallWaterEquivalent:[],graupelWaterEquivalent:[]};let valid=0,actualTimes=[];
- for(const point of points){const minute=point?.minutely_15||{},times=Array.isArray(minute.time)?minute.time:[],parsed=times.map(value=>Date.parse(String(value))),index=parsed.reduce((best,value,current)=>Number.isFinite(value)&&Math.abs(value-targetMs)<Math.abs((parsed[best]??Infinity)-targetMs)?current:best,0),actual=parsed[index],usable=Number.isFinite(actual)&&Math.abs(actual-targetMs)<=20*60000;if(usable){valid++;actualTimes.push(actual)}const value=name=>{const raw=minute?.[name]?.[index];return usable&&typeof raw!=='boolean'&&!(typeof raw==='string'&&!raw.trim())?(number(raw)??NaN):NaN};frame.temperature2m.push(value('temperature_2m'));frame.relativeHumidity2m.push(value('relative_humidity_2m'));frame.wetBulbTemperature2m.push(value('wet_bulb_temperature_2m'));frame.weatherCode.push(phaseGridWeatherCode(value('weather_code')));frame.precipitation.push(phaseGridAmount(value('precipitation')));frame.rain.push(phaseGridAmount(value('rain')));frame.showers.push(NaN);frame.snowfall.push(phaseGridAmount(value('snowfall')));frame.snowfallHeight.push(value('snowfall_height'));frame.freezingLevelHeight.push(value('freezing_level_height'));frame.elevation.push(number(point?.elevation)??NaN)}
- if(valid<coordinates.length*.9)throw new Error(`${selected.label}-Phasenraster zeitlich unvollständig (${valid}/${coordinates.length} Punkte).`);if(actualTimes.length)frame.time=new Date(actualTimes.sort((a,b)=>a-b)[Math.floor(actualTimes.length/2)]).toISOString();
- let rucPhase=null;try{rucPhase=await dwdRucStaticPhaseGrid(lats,lons,targetMs,env)}catch{}if(rucPhase){frame.rucRain=rucPhase.rain;frame.rucSnowfallWaterEquivalent=rucPhase.snowfallWaterEquivalent;frame.graupelWaterEquivalent=rucPhase.graupelWaterEquivalent}else{frame.rucRain=Array(coordinates.length).fill(NaN);frame.rucSnowfallWaterEquivalent=Array(coordinates.length).fill(NaN);frame.graupelWaterEquivalent=Array(coordinates.length).fill(NaN)}
- const referenceTime=selected.initialisationTime,modelTimeMs=Date.parse(frame.time),referenceMs=Date.parse(referenceTime||'');if(Number.isFinite(referenceMs)&&Number.isFinite(modelTimeMs)&&modelTimeMs-referenceMs>Math.max(5*60*60000,(selected.maxHours||48)*3600000+30*60000))throw new Error(`Der verfügbare ${selected.label}-Lauf ist für eine belastbare Radarphase zu alt.`);
- const latStep=Math.abs((north-south)/(rows-1)),lonStep=Math.abs((east-west)/(cols-1)),gridSpacingKm=Math.round(Math.max(latStep*111.2,lonStep*111.2*Math.max(.3,Math.cos(centerLat*Math.PI/180)))*10)/10,data={modelId:selected.id,modelLabel:selected.label,targetTime:new Date(targetMs).toISOString(),referenceTime,lats,lons,frame,provider:`${selected.label} · Open-Meteo (${selectedApiId})${rucPhase?' · Phase: DWD ICON-D2-RUC':''}`,phaseSource:rucPhase?.source,checkedAt:new Date().toISOString(),gridSpacingKm,coverage:`lokales Radar-Phasenraster ${rows}×${cols} · ca. ${gridSpacingKm} km Modellstichpunkte · OPERA-Echomaske 1 km${rucPhase?` · RUC-Phase ${rucPhase.valid}/${rucPhase.total}`:''}`,rapidUpdate:Boolean(selected.rapidUpdate)||Boolean(rucPhase),native15:Boolean(selected.native15)||Boolean(rucPhase),updateIntervalSeconds:rucPhase?900:selected.updateIntervalSeconds,modelAgeHours:Number((selected.ageHours||0).toFixed(2)),selectionScore:Number(phaseModelScore(selected).toFixed(1)),candidateModels:modelOrder.map(model=>({id:model.id,label:model.label,rapidUpdate:Boolean(model.rapidUpdate),resolutionKm:model.resolutionKm,initialisationTime:model.initialisationTime,ageHours:Number((model.ageHours||0).toFixed(2)),score:Number(phaseModelScore(model).toFixed(1))})),requestBudget:{locations:coordinates.length,batches:Math.ceil(coordinates.length/batchSize),variables:fields.split(',').length}};
- rememberPrecipitationPhase(cacheKey,data);return data;
+ // A 28s browser deadline cannot tolerate 48 sequential 18s provider calls.
+ const phaseWallDeadlineMs=Date.now()+24000;
+ const phaseFetchBudget=midPhaseRequestBudget(phaseWallDeadlineMs);
+ const requested=Date.parse(String(target||'')),targetMs=Number.isFinite(requested)?requested:Date.now(),roundedMs=Math.round(targetMs/900000)*900000;
+ const centerLat=Math.round(lat*20)/20,centerLon=Math.round(lon*20)/20,key=precipitationPhaseGridCacheKey(centerLat,centerLon,roundedMs);
+ const existing=precipitationPhaseGridCache.get(key);if(existing&&Date.now()-existing.storedAt<=720000)return{...existing.data,cache:'worker-memory'};
+ const rows=13,cols=19,south=Math.max(-89.95,centerLat-.65),north=Math.min(89.95,centerLat+.65),west=Math.max(-179.95,centerLon-.95),east=Math.min(179.95,centerLon+.95);
+ if(!(south<north&&west<east))throw new Error('Kartenregion ist keine gueltige WGS84-Flaeche.');
+ const lats=Array.from({length:rows},(_,r)=>north-r*(north-south)/(rows-1)),lons=Array.from({length:cols},(_,c)=>west+c*(east-west)/(cols-1));
+ const coordinates=[];for(const latitude of lats)for(const longitude of lons)coordinates.push({lat:latitude,lon:longitude});
+ const count=coordinates.length,blank=()=>Array(count).fill(NaN);
+ const frame={time:new Date(roundedMs).toISOString(),temperature2m:blank(),relativeHumidity2m:blank(),wetBulbTemperature2m:blank(),weatherCode:blank(),precipitation:blank(),rain:blank(),showers:blank(),snowfall:blank(),snowfallHeight:blank(),freezingLevelHeight:blank(),elevation:blank(),rucRain:blank(),rucSnowfallWaterEquivalent:blank(),graupelWaterEquivalent:blank()};
+ const phaseSourceByCell=Array(count).fill(null),phaseValidTimeByCell=Array(count).fill(null),phaseRunByCell=Array(count).fill(null),phaseIntervalMinutesByCell=Array(count).fill(null);
+ const candidateModels=[],errors=[];let ruc=null;
+ try{ruc=await dwdRucStaticPhaseGrid(lats,lons,roundedMs,env,phaseFetchBudget)}catch(error){errors.push('RUC nicht verfuegbar: '+String(error))}
+ if(ruc){
+  const valid=midPhaseMs(ruc.time),run=midPhaseMs(ruc.run);
+  if(Number.isFinite(valid)&&Math.abs(valid-roundedMs)<=90000&&Number.isFinite(run)&&run<=valid&&Date.now()-run<=4*3600000){
+   for(let i=0;i<count;i++){
+    const rain=midPhaseAmount(ruc.rain?.[i]),snow=midPhaseAmount(ruc.snowfallWaterEquivalent?.[i]),graupel=midPhaseAmount(ruc.graupelWaterEquivalent?.[i]);
+    if(!midRucPhaseEnough(rain,snow,graupel))continue;
+    frame.rucRain[i]=rain;frame.rucSnowfallWaterEquivalent[i]=snow;frame.graupelWaterEquivalent[i]=graupel;
+    phaseSourceByCell[i]='dwd-icon-d2-ruc';phaseValidTimeByCell[i]=ruc.time;phaseRunByCell[i]=ruc.run;phaseIntervalMinutesByCell[i]=15;
+   }
+  }else errors.push('RUC Phase15 ausserhalb gepruefter Lauf-/Feldzeit');
+ }
+ let batches=0,modelPointRequests=0,rateLimited=false;
+ const fetchBatch=async(model,apiId,indices)=>{
+  const interval=model.intervalMinutes,isQuarter=interval===15,url=new URL(OPEN_METEO_FORECAST),begin=new Date(roundedMs-(isQuarter?900000:7200000)).toISOString().slice(0,16),finish=new Date(roundedMs+(isQuarter?900000:3600000)).toISOString().slice(0,16);
+  url.searchParams.set('latitude',indices.map(i=>coordinates[i].lat.toFixed(4)).join(','));url.searchParams.set('longitude',indices.map(i=>coordinates[i].lon.toFixed(4)).join(','));
+  if(isQuarter){
+   url.searchParams.set('minutely_15','precipitation,rain,snowfall,snowfall_height,freezing_level_height,weather_code');
+   url.searchParams.set('start_minutely_15',begin);url.searchParams.set('end_minutely_15',finish);
+   // The native D2 15-min dataset does not contain hourly thermodynamics.
+   // Do not silently borrow an unverified different run or source here.
+  }else{
+   url.searchParams.set('hourly',model.id==='icon-global'?'temperature_2m,relative_humidity_2m,weather_code,precipitation,rain,snowfall,freezing_level_height':'temperature_2m,relative_humidity_2m,weather_code,precipitation,rain,snowfall,snowfall_height,freezing_level_height');
+   url.searchParams.set('start_hour',begin);url.searchParams.set('end_hour',finish);
+  }
+  url.searchParams.set('models',apiId);url.searchParams.set('timezone','GMT');url.searchParams.set('cell_selection','nearest');
+  url.searchParams.set('temperature_unit','celsius');url.searchParams.set('precipitation_unit','mm');
+  const perRequestMs=Math.min(18000,Math.max(0,phaseWallDeadlineMs-Date.now()-750));
+  if(perRequestMs<1200)throw new Error('Phasen-Gesamtbudget erreicht; keine weiteren Provider-Requests');
+  const {response,payload}=await midPhaseJsonResponse(url.toString(),{headers:{Accept:'application/json','User-Agent':'MID-weather-dashboard/'+WORKER_VERSION},cf:{cacheTtl:900,cacheEverything:true}},perRequestMs,phaseFetchBudget);
+  if(!response.ok||payload?.error){const error=new Error(String(payload?.reason||payload?.error||'ICON phase HTTP '+response.status));error.status=response.status;throw error}
+  const points=openMeteoRows(payload);if(points.length!==indices.length)throw new Error('ICON model phase missing requested cell records');
+  return points;
+ };
+ for(const model of MID_ICON_PHASE_FALLBACKS){
+  const shortlisted=coordinates.map((point,i)=>!phaseSourceByCell[i]&&phaseModelApplies(model,point.lat,point.lon)?i:null).filter(Number.isInteger);
+  if(!shortlisted.length)continue;
+  const meta=await phaseModelMetadata(model,phaseWallDeadlineMs,phaseFetchBudget);
+  if(!meta){errors.push(model.label+': keine verifizierten aktuellen Metadaten');continue}
+  // Respect the provider's current grid envelope, including D2's actual
+  // northern latitude >58N. Small nearest-cell tolerance avoids false crops.
+  // A point inside this envelope is NOT proven valid until its field response.
+  const envelope=meta.providerEnvelope,margin=model.intervalMinutes===15?.02:.05;
+  const remaining=shortlisted.filter(i=>!envelope||
+   (coordinates[i].lon>=envelope[0]-margin&&coordinates[i].lon<=envelope[2]+margin&&
+    coordinates[i].lat>=envelope[1]-margin&&coordinates[i].lat<=envelope[3]+margin));
+  if(!remaining.length)continue;
+  const modelRun=midPhaseMs(meta.initialisationTime);
+  if(!Number.isFinite(modelRun)||modelRun>roundedMs||roundedMs-modelRun>model.maxHours*3600000){errors.push(model.label+': ungueltige Lauf-/Geltungszeit');continue}
+  // Provider metadata selects eligible model domains; it does not authenticate
+  // the individual Forecast API response's run on eventually consistent servers.
+  const item={id:model.id,label:model.label,initialisationTime:meta.initialisationTime,intervalMinutes:model.intervalMinutes,source:'Open-Meteo ('+meta.metaId+')',verifiedNativeOriginalCells:false};
+  candidateModels.push(item);
+  let points=null;
+  for(const apiId of model.apiIds){
+   const rowsOut=[];let modelBatches=0;
+   // Open-Meteo rejects a whole multi-point request if ONE coordinate is outside its
+   // native model domain. Isolate confirmed 400/NoData holes, preserve valid cells,
+   // and cap all retries: no blind replay on 429/5xx or unlimited API fan-out.
+   const requestValid=async(indices)=>{
+    if(rateLimited||!indices.length)return[];
+    if(Date.now()>=phaseWallDeadlineMs-1200){errors.push(model.label+': Phasen-Gesamtbudget erreicht; fehlende Zellen bleiben NoData');return[]}
+    if(batches>=48||modelBatches>=28){errors.push(model.label+': Phasenrequest-Budget erreicht; fehlende Zellen bleiben NoData');return[]}
+    modelPointRequests+=indices.length;batches++;modelBatches++;
+    try{
+     const results=await fetchBatch(model,apiId,indices);
+     return results.map((point,j)=>({i:indices[j],point}));
+    }catch(error){
+     const reason=error instanceof Error?error.message:String(error);
+     if(precipitationPhaseRateLimited(reason)){rateLimited=true;errors.push(model.label+': '+reason);return[]}
+     const cellOutside=error?.status===400&&/no data is available for this location/i.test(reason);
+     if(!cellOutside){errors.push(model.label+': '+reason);return[]}
+     if(indices.length===1)return[];
+     const half=Math.floor(indices.length/2);
+     const left=await requestValid(indices.slice(0,half));
+     const right=await requestValid(indices.slice(half));
+     return left.concat(right);
+    }
+   };
+   for(let offset=0;offset<remaining.length;offset+=120){
+    const part=remaining.slice(offset,offset+120);if(part.length>120||remaining.length>247)throw new Error('Phasen-Raster zu gross');
+    rowsOut.push(...await requestValid(part));
+    if(rateLimited||batches>=48)break;
+   }
+   if(rateLimited)break;
+   if(rowsOut.length){points=rowsOut;item.apiId=apiId;break}
+  }
+  if(rateLimited)break;
+  if(!points?.length)continue;
+  for(const {i,point} of points){
+   const interval=model.intervalMinutes,values=interval===15?point?.minutely_15:point?.hourly,choice=midPhaseIndex(values,roundedMs,interval);
+   if(!choice)continue;
+   const get=name=>values?.[name]?.[choice.index],code=phaseGridWeatherCode(midPhaseNumber(get('weather_code')));
+   const precip=midPhaseAmount(get('precipitation')),rain=midPhaseAmount(get('rain')),snow=midPhaseAmount(get('snowfall'));
+   // Derived Open-Meteo weather_code alone is not a native rain/snow field:
+   // even weather_code=0/71 with all phase amounts Missing is NO DATA, not
+   // verified dry/snow coverage. Continue to the next source for this cell.
+   // Actual finite zeros remain valid dry-model evidence (never convert null to 0).
+   if(![precip,rain,snow].some(Number.isFinite))continue;
+   const thermal=interval===15?point?.hourly:values,thermalPick=interval===15?midPhaseIndex(thermal,roundedMs,60):choice,sameTime=thermalPick?.stamp===choice.stamp;
+   frame.temperature2m[i]=sameTime?midPhaseNumber(thermal?.temperature_2m?.[thermalPick.index]):NaN;
+   frame.relativeHumidity2m[i]=sameTime?midPhaseAmount(thermal?.relative_humidity_2m?.[thermalPick.index]):NaN;
+   frame.weatherCode[i]=code;frame.precipitation[i]=precip;frame.rain[i]=rain;frame.snowfall[i]=snow;
+   frame.snowfallHeight[i]=midPhaseNumber(get('snowfall_height'));frame.freezingLevelHeight[i]=midPhaseNumber(get('freezing_level_height'));frame.elevation[i]=midPhaseNumber(point?.elevation);
+   phaseSourceByCell[i]='dwd-'+model.id;
+   phaseValidTimeByCell[i]=choice.time;phaseRunByCell[i]=null;phaseIntervalMinutesByCell[i]=interval;
+  }
+ }
+ if(phaseFetchBudget.denied)errors.push('Gemeinsames Phasen-Subrequest-/Zeitbudget erreicht; unbestätigte Zellen bleiben NoData');
+ const usable=phaseSourceByCell.filter(Boolean).length;
+ if(!usable){
+  if(rateLimited){const stale=precipitationPhaseStale(centerLat,centerLon,roundedMs);if(stale)return{...stale,stale:true,targetTime:new Date(roundedMs).toISOString(),fallbackReason:'Open-Meteo-Minutenlimit: gekennzeichnetes frueheres Phasenfeld'}}
+  throw new Error('Keine mit Originalmaske / Modelllauf / Feldzeit gepruefte Phasenzelle: '+errors.slice(0,3).join('; '));
+ }
+ const sourceCounts=Object.fromEntries(['dwd-icon-d2-ruc',...MID_ICON_PHASE_FALLBACKS.map(model=>'dwd-'+model.id)].map(id=>[id,phaseSourceByCell.filter(s=>s===id).length]));
+ const gridSpacingKm=Math.round(Math.max(Math.abs((north-south)/(rows-1))*111.2,Math.abs((east-west)/(cols-1))*111.2*Math.max(.3,Math.cos(centerLat*Math.PI/180)))*10)/10;
+ // Only original RUC cells carry authenticated per-cell model runs. Provider
+ // metadata never certifies an individual Forecast API response's run.
+ const verifiedRunAges=phaseRunByCell.filter(Boolean).map(midPhaseMs).filter(Number.isFinite).map(ms=>Math.max(0,(Date.now()-ms)/3600000));
+ const verifiedModelAgeHours=verifiedRunAges.length?Math.round(Math.max(...verifiedRunAges)*100)/100:null;
+ const data={modelId:'icon-phase-priority',modelLabel:'ICON-D2-RUC (Originale → Open-Meteo) → ICON-D2 → ICON-EU → ICON Global',targetTime:new Date(roundedMs).toISOString(),referenceTime:phaseRunByCell.find(Boolean),lats,lons,frame,phaseSourceByCell,phaseValidTimeByCell,phaseRunByCell,phaseIntervalMinutesByCell,sourceCounts,provider:'DWD-RUC-Originalzellen via MID Pages; ICON-D2-RUC/D2/EU/Global via Open-Meteo',phaseSource:sourceCounts['dwd-icon-d2-ruc']?ruc?.source:undefined,checkedAt:new Date().toISOString(),gridSpacingKm,coverage:usable+'/'+count+' gueltige Zellen; Maskenluecken bleiben NoData',rapidUpdate:sourceCounts['dwd-icon-d2-ruc']>0,native15:phaseIntervalMinutesByCell.includes(15),updateIntervalSeconds:undefined,modelAgeHours:verifiedModelAgeHours,candidateModels,requestBudget:{locations:count,batches,variables:8,modelPointRequests},phaseFetchBudget:{limit:phaseFetchBudget.limit,used:phaseFetchBudget.used,native:phaseFetchBudget.nativeUsed,lookup:phaseFetchBudget.lookupUsed,provider:phaseFetchBudget.providerUsed,denied:phaseFetchBudget.denied},sourceErrors:errors.slice(0,7),modelLimitWarning:rateLimited};
+ rememberPrecipitationPhase(key,data);return data;
 }
 
 const METEOGRAM_LEVELS=[1000,975,950,925,900,850,800,700,600,500,400,300,250,200,150,100];
@@ -584,14 +820,46 @@ async function weatherMapWmsResponse(request){
  const attempt=async base=>{const upstream=new URL(base);for(const[key,value]of url.searchParams){const normalized=key.toLowerCase();if(!allowed.has(normalized))continue;const outgoing=normalized==='layers'?String(value).split(',').map(layer=>dwdLayerForEndpoint(layer,base)).join(','):provider==='geomet'&&['time','dim_reference_time'].includes(normalized)?new Date(Date.parse(value)).toISOString().replace(/\.000Z$/,'Z'):value;upstream.searchParams.set(normalized,outgoing)}if(provider==='geomet')upstream.searchParams.set('interpolation',layers.some(layer=>WEATHER_MAP_LAYER_CONFIG.get(layer)?.categorical)?'false':'true');if(!upstream.searchParams.has('service'))upstream.searchParams.set('service','WMS');if(!upstream.searchParams.has('request'))upstream.searchParams.set('request','GetMap');if(String(upstream.searchParams.get('request')).toLowerCase()==='getlegendgraphic'){upstream.searchParams.set('layer',dwdLayerForEndpoint(layers[0],base));upstream.searchParams.set('style',url.searchParams.get('styles')||'');upstream.searchParams.delete('layers');upstream.searchParams.delete('styles')}const response=await fetchWithDeadline(upstream.toString(),{headers:{Accept:'image/png,image/webp,image/jpeg,*/*','User-Agent':`MID-weather-dashboard/${WORKER_VERSION}`,'Cache-Control':'no-cache'},cache:'no-store'},9000),type=String(response.headers.get('content-type')||'').toLowerCase();if(!response.ok)throw new Error(`${new URL(base).hostname}${new URL(base).pathname} HTTP ${response.status}`);if(!type.startsWith('image/')){await response.body?.cancel().catch(()=>undefined);throw new Error(`WMS_UPSTREAM_CONTENT_TYPE_${response.status}`)}return{response,type,base}};
  try{const{response,type,base}=await Promise.any((provider==='geomet'?[GEOMET_WEATHER_WMS]:DWD_RADAR_WMS_BASES).map(attempt));return new Response(response.body,{status:200,headers:{'content-type':type,'access-control-allow-origin':'*','cache-control':'public, max-age=120, stale-while-revalidate=300','x-mid-wms-provider':provider,'x-mid-wms-layer':layers[0],'x-mid-wms-endpoint':new URL(base).pathname,'x-mid-worker-version':WORKER_VERSION}})}catch{return new Response('Wetterkarte derzeit nicht verfügbar.',{status:502,headers:{'content-type':'text/plain; charset=utf-8','access-control-allow-origin':'*','cache-control':'no-store','x-mid-worker-version':WORKER_VERSION}})}
 }
+
+/** Validate bounded OGC WMS GetMap syntax before any upstream fetch.
+ * This only admits request geometry; it never proves weather/source coverage. */
+function compositeWmsRequestGeometryError(url){
+ const protectedKeys=new Set(['service','request','version','provider','layers','styles','format','transparent','crs','srs','bbox','width','height','time','elevation','dim_reference_time','exceptions','bgcolor','tiled']);
+ const values=new Map();
+ for(const [name,value]of url.searchParams){
+  const key=name.toLowerCase();
+  if(!protectedKeys.has(key))continue;
+  if(values.has(key))return'DUPLICATE_WMS_PARAMETER';
+  values.set(key,value);
+ }
+ if(values.has('service')&&String(values.get('service')).toUpperCase()!=='WMS')return'INVALID_WMS_SERVICE';
+ if(values.has('request')&&String(values.get('request')).toLowerCase()!=='getmap')return'INVALID_WMS_OPERATION';
+ const version=values.get('version');
+ if(version&&version!=='1.1.1'&&version!=='1.3.0')return'INVALID_WMS_VERSION';
+ const rawWidth=values.get('width'),rawHeight=values.get('height');
+ if(!/^\d{1,4}$/.test(rawWidth||'')||!/^\d{1,4}$/.test(rawHeight||''))return'INVALID_WMS_PIXELS';
+ const width=Number(rawWidth),height=Number(rawHeight);
+ if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||
+    width>4096||height>4096||width*height>8388608)return'WMS_PIXEL_BUDGET';
+ const rawBbox=values.get('bbox');
+ if(typeof rawBbox!=='string'||rawBbox.length>160)return'INVALID_WMS_BBOX';
+ const parts=rawBbox.split(',');
+ if(parts.length!==4||parts.some(value=>!/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?$/.test(value.trim())))return'INVALID_WMS_BBOX';
+ const [west,south,east,north]=parts.map(Number);
+ if(![west,south,east,north].every(Number.isFinite)||west>=east||south>=north||
+    [west,south,east,north].some(value=>Math.abs(value)>100000000))return'INVALID_WMS_BBOX';
+ return'';
+}
 async function compositeWmsResponse(request){
- const url=new URL(request.url),provider=String(url.searchParams.get('provider')||'').toLowerCase(),bases=provider==='dwd'?DWD_RADAR_WMS_BASES:provider==='eumetsat'?[EUMETSAT_WMS]:[];
+ const url=new URL(request.url),paramsByKey=new Map([...url.searchParams].map(([name,value])=>[name.toLowerCase(),value])),provider=String(paramsByKey.get('provider')||'').toLowerCase(),bases=provider==='dwd'?DWD_RADAR_WMS_BASES:provider==='eumetsat'?[EUMETSAT_WMS]:[];
  if(!bases.length)return json({error:'Ungültiger WMS-Provider',version:WORKER_VERSION},400,{'cache-control':'no-store'});
- const layers=String(url.searchParams.get('layers')||'').split(',').map(value=>value.trim()).filter(Boolean),allowedLayers=WMS_ALLOWED_LAYERS[provider];
+ const layers=String(paramsByKey.get('layers')||'').split(',').map(value=>value.trim()).filter(Boolean),allowedLayers=WMS_ALLOWED_LAYERS[provider];
  if(!layers.length||layers.some(layer=>!allowedLayers?.has(layer)))return json({error:'Nicht freigegebener WMS-Layer',version:WORKER_VERSION},400,{'cache-control':'no-store'});
- const requestedTime=url.searchParams.get('time'),requestedMs=requestedTime?Date.parse(requestedTime):NaN;if(requestedTime&&!Number.isFinite(requestedMs))return json({error:'Ungültiger WMS-Zeitpunkt',version:WORKER_VERSION},400,{'cache-control':'no-store'});
+ const requestedTime=paramsByKey.get('time'),requestedMs=requestedTime?Date.parse(requestedTime):NaN;if(requestedTime&&!Number.isFinite(requestedMs))return json({error:'Ungültiger WMS-Zeitpunkt',version:WORKER_VERSION},400,{'cache-control':'no-store'});
  if(Number.isFinite(requestedMs)){const now=Date.now(),isRadar=layers.some(layer=>DWD_RADAR_LAYERS.includes(layer)),isSynoptic=layers.every(layer=>Object.values(SYNOPTIC_WMS_PRODUCTS).some(product=>product.layer===layer)),isLightning=layers.some(layer=>layer==='dwd:Blitzdichte'||layer==='mtg_fd:li_afa'),isSatellitePrecip=layers.some(layer=>SATELLITE_PRECIP_CANDIDATES.some(item=>item.layer===layer)),isDwdSatellite=provider==='dwd'&&layers.some(layer=>SATELLITE_DAY_CANDIDATES.concat(SATELLITE_IR_CANDIDATES).some(item=>item.layer===layer)),minimum=now-(isRadar?70:isLightning?135:isSatellitePrecip?195:isDwdSatellite?240:195)*60000,maximum=now+(isRadar?125:isSynoptic?180:15)*60000;if(requestedMs<minimum||requestedMs>maximum)return json({error:'Der angeforderte WMS-Zeitpunkt liegt außerhalb des zulässigen Live-/Nowcast-Fensters.',version:WORKER_VERSION,serverTime:new Date(now).toISOString()},409,{'cache-control':'no-store'})}
  const allowed=new Set(['service','request','version','layers','styles','format','transparent','crs','srs','bbox','width','height','time','elevation','dim_reference_time','exceptions','bgcolor','tiled']);
+ const requestGeometryError=compositeWmsRequestGeometryError(url);
+ if(requestGeometryError)return json({error:requestGeometryError,version:WORKER_VERSION},400,{'cache-control':'no-store'});
  const attempt=async base=>{const upstream=new URL(base);for(const[key,value]of url.searchParams){const normalized=key.toLowerCase();if(!allowed.has(normalized))continue;const outgoing=provider==='dwd'&&normalized==='layers'?String(value).split(',').map(layer=>dwdLayerForEndpoint(layer,base)).join(','):value;upstream.searchParams.set(normalized,outgoing)}if(!upstream.searchParams.has('service'))upstream.searchParams.set('service','WMS');if(!upstream.searchParams.has('request'))upstream.searchParams.set('request','GetMap');const response=await fetchWithDeadline(upstream.toString(),{headers:{Accept:'image/png,image/webp,image/jpeg,*/*','User-Agent':`MID-weather-dashboard/${WORKER_VERSION}`,'Cache-Control':'no-cache'},cache:'no-store'},7000),type=String(response.headers.get('content-type')||'').toLowerCase();if(!response.ok)throw new Error(`${new URL(base).hostname}${new URL(base).pathname} HTTP ${response.status}`);if(!type.startsWith('image/')){await response.body?.cancel().catch(()=>undefined);throw new Error(`WMS_UPSTREAM_CONTENT_TYPE_${response.status}`)}return{response,type,base}};
  try{const{response,type,base}=await Promise.any(bases.map(attempt));return new Response(response.body,{status:200,headers:{'content-type':type,'access-control-allow-origin':'*','cache-control':'no-store, no-cache, must-revalidate','pragma':'no-cache','expires':'0','x-mid-wms-provider':provider,'x-mid-wms-layer':layers.join(','),'x-mid-wms-endpoint':new URL(base).pathname,'x-mid-worker-version':WORKER_VERSION}})}catch{return new Response('WMS-Karte derzeit nicht verfügbar.',{status:502,headers:{'content-type':'text/plain; charset=utf-8','access-control-allow-origin':'*','cache-control':'no-store','x-mid-worker-version':WORKER_VERSION}})};
 }
@@ -602,3 +870,45 @@ const PUSH_DEFAULT_ORIGIN=PUSH_DEFAULT_ORIGINS[0];
 const PUSH_ENCODER=new TextEncoder();
 const PUSH_SCHEDULER_HEARTBEAT_KEY='meta:push-scheduler:v1';
 const PUSH_SCHEDULER_HEALTH_MS=41*60*1000;
+
+// DWD objective weather classification: regional circulation context only.
+// Original 12 UTC analysis and native forecast leads; never a local MID forecast.
+const DWD_WEATHER_REGIME_URL='https://www.dwd.de/DE/leistungen/wetterlagenklassifikation/online_wlkvorhersage.txt?view=nasPublication&nn=16102';
+const DWD_WEATHER_REGIME_LEADS=[0,12,24,36,48,60,72,96,120,144,168];
+const dwdWeatherRegimeMemory={at:0,value:null,inflight:null};
+function dwdWeatherRegimeCode(classId){
+ if(!Number.isInteger(classId)||classId<1||classId>40)return null;
+ const pressure=Math.floor((classId-1)/10);
+ return ['XX','NO','SO','SW','NW'][(classId-1)%5]+(pressure>=2?'Z':'A')+(pressure%2?'Z':'A')+(Math.floor((classId-1)/5)%2?'F':'T');
+}
+function parseDwdWeatherRegimes(text,now=Date.now()){
+ if(typeof text!=='string'||text.length>4000000)throw Error('DWD WLK size limit');
+ const rows=text.split(/\r?\n/).filter(line=>/^\s*\d{8}\s/.test(line));
+ if(!rows.length)throw Error('DWD WLK has no dated rows');
+ const cells=rows.at(-1).trim().split(/\s+/),date=cells[0];
+ if(cells.length!==23)throw Error('DWD WLK lead count');
+ const stamp=`${date.slice(0,4)}-${date.slice(4,6)}-${date.slice(6,8)}T12:00:00.000Z`,base=Date.parse(stamp);
+ if(!Number.isFinite(base)||new Date(base).toISOString()!==stamp||base>now+600000||now-base>48*3600000)throw Error('DWD WLK analysis freshness');
+ const frames=DWD_WEATHER_REGIME_LEADS.map((leadHours,index)=>{
+  const raw=cells[1+index*2],code=cells[2+index*2],missing=raw==='--'&&code==='-----',classId=missing?null:/^\d{1,2}$/.test(raw)?Number(raw):NaN;
+  if(!missing&&dwdWeatherRegimeCode(classId)!==code)throw Error('DWD WLK class/code mismatch');
+  return{leadHours,validAt:new Date(base+leadHours*3600000).toISOString(),classId,code:missing?null:code};
+ });
+ if(!frames.some(frame=>frame.classId!==null&&Date.parse(frame.validAt)>=now))throw Error('DWD WLK has no usable forecast');
+ return{schema:'mid.dwd.weather-regimes.v1',available:true,analysisAt:stamp,checkedAt:new Date(now).toISOString(),scope:'Deutschland und benachbarte Gebiete · großräumiger Index',sourceUrl:DWD_WEATHER_REGIME_URL,frames};
+}
+async function dwdWeatherRegimeData(){
+ const now=Date.now();
+ if(dwdWeatherRegimeMemory.value&&now-dwdWeatherRegimeMemory.at<3600000&&now-Date.parse(dwdWeatherRegimeMemory.value.analysisAt)<=48*3600000)return dwdWeatherRegimeMemory.value;
+ if(dwdWeatherRegimeMemory.inflight)return dwdWeatherRegimeMemory.inflight;
+ const pending=(async()=>{
+  const response=await fetchWithDeadline(DWD_WEATHER_REGIME_URL,{headers:{Accept:'text/plain','User-Agent':`MID-weather-dashboard/${WORKER_VERSION}`},cf:{cacheEverything:true,cacheTtl:3600}},14000);
+  if(!response.ok)throw Error(`DWD WLK HTTP ${response.status}`);
+  if(Number(response.headers.get('content-length'))>4000000){await response.body?.cancel();throw Error('DWD WLK size limit')}
+  const text=await response.text(),value=parseDwdWeatherRegimes(text);
+  value.sourceSha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),byte=>byte.toString(16).padStart(2,'0')).join('');
+  dwdWeatherRegimeMemory.at=Date.now();dwdWeatherRegimeMemory.value=value;return value;
+ })();
+ dwdWeatherRegimeMemory.inflight=pending;
+ try{return await pending}finally{if(dwdWeatherRegimeMemory.inflight===pending)dwdWeatherRegimeMemory.inflight=null}
+}

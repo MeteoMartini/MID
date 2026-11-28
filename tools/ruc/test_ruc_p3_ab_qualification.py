@@ -84,6 +84,48 @@ class RucP3ABTests(unittest.TestCase):
         self.assertEqual(result['observationSpanHours'],4)
         self.assertEqual(result['missingHourlySlots'],2)
 
+    def test_equivalent_utc_spellings_pair_as_one_hour(self):
+        a,b=fixture(),fixture('candidate')
+        b['run']=b['run'][:-1]+':00Z'
+        self.assertEqual(compare(a,b)['run'],a['run'])
+        result=report([b,a])
+        self.assertEqual(result['pairedRuns'],1)
+        self.assertEqual(result['missingHourlySlots'],0)
+
+    def test_duplicate_utc_hour_aliases_rejected(self):
+        a,b=fixture(),fixture('candidate')
+        c,d=fixture(),fixture('candidate')
+        c['run']=c['run'][:-1]+':00Z'
+        d['run']=d['run'][:-1]+':00Z'
+        for rows in ([a,b,c],[a,b,d],[a,b,c,d]):
+            with self.assertRaisesRegex(ValueError,'duplicate trial'):report(rows)
+
+    def test_noncanonical_run_spellings_rejected(self):
+        for run in ('20261101T0000Z','2026-W44-7T00:00Z','2026-11-01 00:00Z',
+                    '2026-11-01T00:00:00.000Z','2026-02-30T00:00Z','2026-11-01T24:00Z'):
+            r=fixture();r['run']=run
+            with self.subTest(run=run),self.assertRaises(ValueError):inspect(r)
+
+    def test_normalized_chronology_across_midnight(self):
+        rows=[fixture(v,h) for h in (25,23) for v in ('baseline','candidate')]
+        rows[0]['run']=rows[0]['run'][:-1]+':00Z'
+        result=report(rows)
+        self.assertEqual(result['observationSpanHours'],3)
+        self.assertEqual(result['missingHourlySlots'],1)
+        self.assertEqual([x['run'] for x in result['pairs']],
+                         ['2026-11-01T23:00Z','2026-11-02T01:00Z'])
+
+    def test_large_sample_does_not_authorize_slo_or_wall_clock(self):
+        for stride in (1,2):
+            rows=[fixture(v,h*stride) for h in range(20) for v in ('baseline','candidate')]
+            result=report(rows)
+            self.assertEqual(result['pairedRuns'],20)
+            self.assertEqual(result['missingHourlySlots'],19*(stride-1))
+            self.assertTrue(result['descriptiveP95Only'])
+            self.assertFalse(result['productionSloAuthorized'])
+            self.assertFalse(result['sourceReceiptsIndependentlyVerified'])
+            self.assertEqual(result['timingBasis'],'sum-of-reported-stage-durations-not-wall-clock')
+
 
 if __name__=='__main__':
     unittest.main()

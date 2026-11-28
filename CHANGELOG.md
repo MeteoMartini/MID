@@ -1,3 +1,886 @@
+# MID v0.9.85.529
+
+- Reiseplanung: Nur vollständig belegte Wetterparameter fließen in Zeitraumkennzahlen und passende Bewertungen ein. Datenlücken bleiben sichtbar; gespeicherte Reisen ohne Abdeckungsnachweis können neu ausgewertet werden.
+- Die technische Beobachtung der Veröffentlichungskette unterscheidet vollständig nachgewiesene Prüfungen von unvollständigen oder fehlerhaften Jobinventaren.
+
+# MID v0.9.85.528
+
+- Modellkarten: Wolken, signifikantes Wetter und zugehörige Druckkonturen sollen beim Terminwechsel gemeinsam und ohne irreführende Zwischenzustände dargestellt werden.
+- Die technische Prüfung kurzer RUC-Originaldatenläufe wird durch verlässlichere Diagnoseartefakte verbessert.
+
+# MID v0.9.85.527
+
+- Die technischen Qualitätsprüfungen für kommende MID-Updates wurden erweitert.
+
+# MID v0.9.85.526
+
+- Karten und Umfeldkarte: Nach einer unterbrochenen Bildüberblendung können weitere Kartenbilder wieder geladen werden.
+- Umfeldkarte: Die Zeitanzeige pausiert im Hintergrund und aktualisiert sich beim Wiederöffnen unmittelbar.
+
+# MID v0.9.85.525
+
+- Wetterzwilling: Statt einer vermeintlichen Systemgüte in Prozent werden unabhängige Vergleichstage angezeigt.
+- Die Quellenübersicht zeigt bis zu sechs unterschiedliche Referenzquellen; das Quellvertrauen ist ein heuristischer Hinweis.
+- Bei offenen Defiziten wird auch ein intern bereiter Wetterzwilling weiterhin als lernend angezeigt.
+
+# MID v0.9.85.524
+
+- Karten: Niederschlag, Windgeschwindigkeit und Böen zeigen nur das Maximum; Temperatur, Luftdruck, Theta-E und Bewölkung behalten Minimum und Maximum. Einheitliche Felder erhalten eine neutrale Kennzeichnung. Native Einzelfeld-Exporte verwenden dieselbe Auswahlregel.
+
+# MID v0.9.85.523
+
+- Wartung: Verbesserte interne Priorisierung und Nachvollziehbarkeit der MID-Weiterentwicklung; Wetterdaten und Darstellung bleiben unverändert.
+
+# MID v0.9.85.522
+
+- Technisches Wartungsupdate: zusätzliche interne Sicherheits- und Datenqualitätsprüfungen. Keine neue aktive Datenquelle oder Schreibfreigabe.
+
+# MID v0.9.85.521
+
+- Technisches Wartungsupdate für den Veröffentlichungsprozess.
+
+# MID v0.9.85.520
+
+- Technisches Wartungsupdate: Die GitHub-Release-Katalogabfragen unterscheiden bestätigte fehlende Einträge, temporäre Serverfehler und andere HTTP-Fehler zuverlässiger.
+- Interne Diagnosewerkzeuge für Logicc-Ergebnisse und DWD-RUC-Verzeichnisdaten wurden ergänzt. Keine neue aktive Datenversorgung oder Logicc-Schreibfreigabe.
+
+# MID v0.9.85.519
+
+- Technisches Wartungsupdate zur Prüfung des Release-Katalogs und der veröffentlichten Pages-Ausgangsbasis. Die tatsächliche Aktualität der Wetterdaten wird separat geprüft.
+
+# MID v0.9.85.518
+
+- Technisches Wartungs- und Sicherheitsupdate ohne sichtbare Funktionsänderungen der Wetter-App.
+
+# MID v0.9.85.517
+
+- Bei vorübergehenden HTTP-Fehlern wiederholt der Installer den Abgleich mit dem bestehenden Pages-Archiv begrenzt. Die Prüfung auf identische Inhalte bleibt verpflichtend.
+
+# MID v0.9.85.516
+
+- Die bereits geprüften Änderungen für Reiseplaner, Karten und Bergwetter aus den unveröffentlichten Ständen .514 und .515 sind im Release-Kandidaten enthalten.
+- Bei aktiviertem Fast-Pages-Modus prüft der Installer ausgewählte Dateien des bisherigen Pages-Stands, bevor er verfügbare Fast-Daten übernimmt.
+
+# MID v0.9.85.515
+
+- **Reiseplaner (mitgeführter, bislang unveröffentlichter .514-Quellstand):** GEFS-24h-Originalintervalle und EC46-Wochenanomalien erhalten korrekte UTC-Gültigkeit und vollständige Belegschwellen. Missing Data werden nicht zu 0 und Wochenregen nicht zu Tageswahrscheinlichkeiten umgerechnet.
+- **Karten (mitgeführter .514-Quellstand):** der lesende WMS-Audit prüft Original-Lauf-, Zeit- und Akkumulationsfenster sowie vollständige PNG-Transporte; ein gültiges PNG allein ist keine meteorologische Freigabe.
+- **Berg- und Wintersport:** Sommer-, Winter- und Automatikansicht verwenden denselben gültigen Höhenwetter-Originaldatensatz, statt beim reinen Profilwechsel einen identischen Core-Abruf zu wiederholen. Später eintreffende Bergdiagnostik wird in die jeweils aktive Saisonansicht projiziert; vorhandene Schnee-, UTC-, NoData-, Höhen- und Quellenverträge bleiben erhalten.
+- **Qualität:** unveränderte 60-Sekunden-Akzeptanz für die tatsächliche Bergwetter-Ansicht, zusätzliche Profil-/ARIA- und unnötige-Core-Request-Prüfung sowie begrenzte Browserdiagnose. Keine abgeschwächten Release- oder meteorologischen Gates.
+- **Governance (mitgeführter .514-Quellstand):** dynamische Auswahl bestehender Plugins ohne neue autonome Agenten, Abonnements oder Release-Berechtigungen.
+- **Status:** Source-Recovery-Kandidat aus dem Original-.514-Source-Merge mit nachweisbar fehlgeschlagenem Installer; Veröffentlichung erst nach regulärem Source-PR-Gate, Review, kontrolliertem Bot-ZIP, Installer, Worker/Pages und Stable-Promotion.
+
+# MID v0.9.85.514
+
+- Reiseplaner: GEFS-Niederschlagsstunden werden dem korrekten UTC-Tag zugeordnet und nur bei vollständigen 24-Stunden-Belegen aggregiert. Fehlende Mess- oder Modellwerte gelten nie als 0 mm; extreme Originalwerte werden nicht ungeprüft verworfen.
+- Reiseplaner: EC46-Wochenanomalien werden nur auf fachlich vollständige Kalenderwochen und belegbare Tagesparameter angewandt. Unzulässige Tages-Niederschlagswahrscheinlichkeiten werden nicht aus Wochenwerten abgeleitet.
+- Kartenaudit: Der lesende WMS-Prüfpfad prüft Modelllauf, Gültigkeitszeit, Akkumulationsfenster und die Integrität vollständiger PNG-Transporte; ein gültiges PNG gilt nicht automatisch als meteorologischer Datenbeleg.
+- Amtliche DWD-/WMO-Warnungen, bestehende RUC-/EPS-Schranken sowie alle Source-/Release-/Worker-/Pages-/Stable-Gates bleiben unverändert.
+
+# MID v0.9.85.513
+
+- 14-Tage-Prognose: Die bestehende Ensemble-Hauptgrafik ist in der 14-Tage-Ansicht unmittelbar sichtbar. Die redundante obere Temperaturgrafik und der doppelte Analyse-Aufklapper entfallen; originale Tageswerte, Modellinfos, Unsicherheitsbereiche und Detailmodi bleiben verfügbar.
+- GitHub-Release-Katalog: Der nach erfolgreicher Stable-Promotion vorgesehene Katalogjob wird nicht länger durch regulär übersprungene, optionale Installer-Vorgänger unterdrückt. Release-Core und Stable-Finalizer müssen weiterhin ausdrücklich erfolgreich sein; abgebrochene Workflows bleiben gesperrt.
+- Keine Änderung der amtlichen Warnungen, RUC-/EPS-Frischeprüfung, Datenherkunft, WMO-/DWD-Zeitsemantik oder produktiven Worker-/Pages-Freigabegates.
+
+# MID v0.9.85.512
+
+- GitHub-Release-Katalog: Nach einem vollständig geprüften Installer-/Worker-/Pages-Release und der erfolgreichen Stable-Promotion wird die aktuelle MID-Version zusätzlich als SHA-gebundener GitHub-Release-Eintrag mit Tag und Änderungsnotizen aufgeführt.
+- Bestehender Release-Bot mit minimalem Schreibumfang und Original-Installer-Gates; keine automatische Nachdatierung älterer Versionen, keine erfundenen ZIP- oder Recovery-Assets.
+- DWD-/WMO-Verträge, amtliche Warnungen, RUC-/EPS-Frische-/NoData-Prüfungen sowie alle bestehenden Source-/Core-/Heavy-/Installer-/Worker-/Pages-/Stable-Gates bleiben unverändert.
+
+# MID v0.9.85.511
+
+- Release-Selbstheilung: Abgebrochene GitHub-Installerjobs werden mit Original-Run-Link ausdrücklich als nicht automatisch retry-fähig diagnostiziert. Unbekannte Abbruchursachen und manuell abgebrochene Workflows werden weiterhin nicht blind wiederholt.
+- Karten-QA: Nach simuliertem ECCC-GDPS-502 erkennt die Browserprüfung eine bereits erfolgte automatische Wiederherstellung nur bei belegtem neuen Original-GetMap und gültigem INIT; ein ausgebliebener Recovery-Nachweis bleibt Releaseblocker.
+- DWD-/WMO-Datenverträge, amtliche Warnungen, NoData, Modelllaufzeiten und sämtliche Source-/Core-/Heavy-/ZIP-/Installer-/Worker-/Pages-/Stable-Gates bleiben unverändert geschützt.
+
+# MID v0.9.85.510
+
+- ICON-D2-RUC-Fast-Lane: Zusätzlich zu den bestehenden :13/:43-UTC-Terminen prüft ein geschützter Nachholpfad um :28/:58 UTC, ob die Fast-Veröffentlichung zuletzt bereits erfolgreich war oder noch läuft. Nur bei tatsächlichem Nachholbedarf setzt er die bisherigen DWD-Originaldaten-, Qualitäts- und Pages-Gates fort. Der reguläre DWD-RUC/EPS-Vollpfad bleibt unverändert; fehlende EPS-/Originaldaten werden nicht durch Ersatzwerte ersetzt.
+# MID v0.9.85.509
+
+- UV-Index in Stunden- und Tagesprognosen: Echte Stundenmittel bleiben an Dämmerungsgrenzen erhalten; fehlende Werte werden nicht als 0 ausgegeben. Fehlt UVI in der Stundenprognose, bleibt für die gefühlte Temperatur der vorhandene Anbieter-Fallback verfügbar.
+- Karten: Canvas-Überblendungen mit großem Backing-Store werden übersprungen, um zusätzlichen Speicherbedarf zu vermeiden; bei der Rückkehr aus dem Hintergrund wird die aktuelle Ebene nur einmal gezeichnet. Bei einem Fehler während einer Canvas-Überblendung wird das vorherige Canvas-Bild wiederhergestellt. Original-Wetterdaten und Warnungen bleiben unverändert.
+# MID v0.9.85.508
+
+- Der Wetter-Worker prüft die GitHub-Signaturschlüssel für die DWD-Fast-Lane über den festen Herausgeber-Endpunkt.
+
+# MID v0.9.85.507
+
+- Der signierte DWD-Fast-Lane-Beleg wird über den etablierten Pages-Einstieg für RUC abgerufen.
+
+# MID v0.9.85.506
+
+- Die Fast-Lane-Diagnose zeigt, an welcher Stelle der produktive Worker den signierten Datenbeleg verwirft. Der Produktionsnachweis steht aus.
+
+# MID v0.9.85.505
+
+- Der Wetter-Worker erhält mehr Zeit für den Abruf signierter Fast-Lane-Daten. Der Produktionsnachweis steht aus.
+
+# MID v0.9.85.504
+
+- Das Niederschlagsphasenraster nutzt natives ICON-D2-RUC über Open-Meteo, wenn an einer Zelle geprüfte DWD-Originaldaten fehlen. Die Zellquelle bleibt sichtbar. Produktivabnahme nach Stable-Promotion.
+
+# MID v0.9.85.503
+
+- Behebt einen Abbruch beim Erhalt vorhandener RUC-Daten während der GitHub-Pages-Veröffentlichung. Die Prüfung erkennt den laufenden Job anhand seiner GitHub-Identität.
+
+# MID v0.9.85.502
+
+- Die RUC-Fast-Lane kann die aktuelle Pages-Auslieferung auch bei einer vollen GitHub-Deploymentliste prüfen und für neue DWD-Daten verwenden.
+
+# MID v0.9.85.501
+
+- Die unabhängige DWD-ICON-D2-RUC-Fast-Lane wird für einen SHA-authentifizierten, R2-freien GitHub-Pages-Vertrauenspfad vorbereitet. Neue zusätzliche Cloudflare-R2-Kosten oder Abonnements sind dafür nicht vorgesehen.
+- Die geplante Fast-Versorgung prüft originale 0–6-Stunden-DWD-Daten, veröffentlicht einen kryptografisch gebundenen Herkunftsbeleg und verwendet nur nach erfolgreicher Worker-Prüfung gültige Wetterwerte; fehlende EPS-Daten bleiben nicht verfügbar.
+- Das bisherige 27-Stunden-RUC/EPS-Produkt, amtliche Warnungen und die Unterscheidung zwischen fehlenden und tatsächlichen Nullwerten bleiben geschützt. Die produktive Fast-Lane gilt erst nach den vorgeschriebenen Release- und echten End-to-End-Prüfungen als aktiv.
+
+# MID v0.9.85.500
+
+- Die Einstellungen laden die Bedienbereiche Ansicht, Wetter, Navigation und Einheiten erst beim Öffnen des jeweiligen Bereichs. Alle neun Einstellungsregister und gespeicherten Präferenzen bleiben erhalten.
+- Beim Umordnen der Dashboard-Module werden Status und Änderungen für Tastatur, Maus und Touch einheitlicher zugänglich angesagt. Die bestehende Modulreihenfolge bleibt gespeichert.
+- Wetterprognosen, Originalwerte, amtliche Warnungen sowie die getrennten RUC-Voll- und Fast-Lane-Produktionswege bleiben unverändert; fehlende Werte werden nicht zu Null umgedeutet.
+
+# MID v0.9.85.499
+
+- Der Prognose-Cache unterscheidet jetzt exakt passende Ortsdaten von Daten aus nahegelegenen Orten. Ein räumlich abweichender Cache-Eintrag wird nicht länger als ortsgenaue frische Vorhersage dargestellt.
+- Das Ensemble-Temperaturdiagramm trennt Wetter- und Gefahrenstreifen vom eigentlichen Datenplot und schützt Beschriftungen sowie Best-Match-Werte vor Überlagerung auf schmalen Displays.
+- Der WMS-Kartenproxy begrenzt große Rasteranfragen und prüft Bounding-Boxen, Bildabmessungen und doppelte Parameter, bevor externe Kartendienste angesprochen werden.
+- Die Taupunkt-Legende verwendet wieder das gleiche gestrichelte Linienmuster wie die zugehörige Kurve.
+- Die vorhandenen DWD-RUC-Fast-Lane-Funktionen, amtlichen Warnungen und meteorologischen Originalwerte bleiben erhalten. Fehlende Daten werden nicht als gemessene Nullwerte ausgegeben.
+
+# MID v0.9.85.498
+
+- Die DWD-ICON-D2-RUC-Fast-Lane kann qualifizierte, eigenständige Prognosen für die nächsten sechs Stunden bereitstellen, ohne auf einen vollständigen 27h-Ensemble-Lauf zu warten.
+- Originale Temperatur-, Wind-, Wolken- und Niederschlagswerte bleiben mit Laufzeit und Herkunft erkennbar; schnelle Niederschlagsdaten verwenden echte 5-Minuten-Schritte, Konvektionsdaten echte 15-Minuten-Schritte.
+- Fehlende EPS-Ensemblewerte bleiben ausdrücklich nicht verfügbar und werden nicht als null Prozent Regenwahrscheinlichkeit oder Trockenheit ausgegeben.
+- Die Fast-Pages-Veröffentlichung erhält den bisherigen Voll-RUC-Stand und kann bei fehlgeschlagener Prüfung zurückrollen.
+- Bei einem neueren authentifizierten Modelllauf nutzt MID die eigenständige 0–6h-Fast-Lane; ein gleich aktueller oder neuerer Voll-RUC-Lauf behält seinen 27h-Horizont. Unbestätigte Fast-Daten verdrängen nie einen geprüften Voll-Lauf.
+- Der Worker akzeptiert Fast-Daten ausschließlich mit einem extern gesetzten, SHA-geprüften Manifest-Digest: entweder über die ausdrücklich konfigurierte administrative Bindung oder über den nach erfolgreicher Pages-Prüfung gesicherten R2-Publisher-Beleg. Der unveränderte Datenpfad bleibt als Rückfall erhalten.
+
+# MID v0.9.85.497
+
+- Lange Ladehinweise bleiben auch auf schmalen Displays und bei vergrößerter Schrift vollständig lesbar.
+- Ensemble-Detailinformationen umbrechen besser und die Erklärung der Methodik lässt sich leichter per Touch öffnen.
+- Die 7-Tage-Kurve unterscheidet Tageslicht und Nacht deutlicher. Sonnenzeiten und Wetterprognosen bleiben unverändert.
+- Nachtbänder behalten im Widget-SVG-Export eine ausfallsichere Ersatzfarbe.
+
+# MID v0.9.85.496
+
+- Eine rein lesende Eingangsprüfung für neue Pull Requests ist vorbereitet. Ihr aktiver Einsatz gilt erst nach erfolgreicher Stable-Veröffentlichung und geprüftem Echt-PR-Ereignis als nachgewiesen; sie erteilt selbst keine Merge- oder Releasefreigabe.
+- Hyperlokale Stationsanalysen verwenden nur belegte ursprüngliche Messzeiten und unterscheiden fehlende Messwerte zuverlässig von tatsächlich gemessenen Nullwerten.
+- Beim Wiederherstellen von RUC-Datensnapshots werden doppelte oder nichtkanonische Manifest-Schlüssel vor parallelen Schreibvorgängen zurückgewiesen.
+
+# MID v0.9.85.495
+
+- Aufsummierte Ensemble-Niederschlagsmengen verwenden nur vollständig belegte aufeinanderfolgende Tageswerte. Fehlende Werte erscheinen nicht mehr als 0 mm oder vermeintliche Trockenheit.
+- Stationswerte ohne gültige Angaben zu Messalter, Entfernung oder Höhenunterschied werden nicht mehr als frische hyperlokale Messanker gewertet.
+- Negative Rohwerte einer Niederschlagsmessung gelten als nicht verfügbar; tatsächlich gemessene 0 mm bleiben erhalten.
+
+# MID v0.9.85.494
+
+- Lange Orts- und Favoritennamen brechen auf kleinen Bildschirmen um und bleiben vollständig lesbar.
+- Die Quellenangaben lassen sich leichter antippen. Die Bezeichnungen der Prognosereihen sind verständlicher.
+- Schaltflächen für Wetterinfos sind für assistive Technik eindeutig mit ihrem jeweiligen Dialog verbunden.
+
+# MID v0.9.85.492
+
+- Wenn der neueste gemeinsame DWD-RUC- und RUC-EPS-Lauf nachweislich zu alt ist, bricht MID die Aufbereitung frühzeitig ab. Der zuletzt veröffentlichte Datenstand bleibt erhalten.
+
+# MID v0.9.85.491
+
+- Die Prognosespannen der Ensemble-Ansicht werden einmal je Darstellung skaliert. Fehlende oder ungültige Quantile fließen nicht als Nullwerte in die Skala ein.
+- Die Legende nativer Modellkarten passt sich der Breite ihres Kartenbereichs an und ordnet ihre Bedienelemente bei wenig Platz untereinander an.
+- EC46- und GEFS-Wochenwerte und ihr Klimavergleich verwenden vollständige Sieben-Tage-Zeiträume. Fehlende Tage und unvollständige Randwochen werden nicht als vollständige Wochensummen ausgegeben.
+
+# MID v0.9.85.490
+
+- Auf Touch-Geräten wird die neue Reihenfolge beim Loslassen über einem anderen gültigen Modul gespeichert. Ein ungültiges Loslassen oder ein Abbruch verwirft die Vorschau.
+- Der Wetterzwilling zeigt fehlende Temperatur- und Niederschlagsmessungen ausdrücklich als fehlend an. Tatsächlich gemessene 0 mm bleiben als Messwert sichtbar.
+
+# MID v0.9.85.489
+
+- Der Wetterzwilling wertet archivierte Modellvorläufe nur aus, wenn Ausgabezeit, örtlicher Zielmittag und tatsächliche Zeitdifferenz zusammenpassen. Unplausible Horizonte beeinflussen die Prognosegüte nicht.
+- Sicherheitswartung im vorbereiteten Build: Für GHSA-fc5q-39xc-vjpf / CVE-2026-112366 wird die betroffene Build-Abhängigkeit durch das gepinnte Community-Fork-Paket `@ryotsu/picomatch@4.0.7-a` ersetzt. Dies ist kein offizieller Upstream-Fix; Prognosewerte und amtliche Warnungen bleiben unverändert.
+
+# MID v0.9.85.488
+
+- Fehlende, fehlerhafte oder negative beobachtete Niederschlagsmengen zählen bei der Verifikation weder als trockene Tage noch als gültige Brier- oder Kalibrationsbelege.
+- Wetterzwilling-Vergleiche verwenden für Temperatur, Windböen und Sonnenschein nur tatsächlich gültige Messwerte; fehlende Beobachtungen bleiben fehlend.
+- Die mobile Bottom-Navigation vermeidet redundante Style-Änderungen bei unveränderter Bildschirmtastatur-Geometrie und bewahrt fremde Inline-Einstellungen.
+
+# MID v0.9.85.487
+
+- Die Wetterzwilling-Auswertung berücksichtigt für den Volltagesvergleich nur Prognosen, die spätestens zu Beginn des Zielorts-Tages vorlagen.
+- Ungültige archivierte Regenwahrscheinlichkeiten zählen weder als 0 % noch für Brier-Score oder Kalibrierung. Die Anzeige nennt den Brier-Score und die Vergleichstage ohne unbelegte Güteklasse.
+- Die Anzeige der Modellfrische fasst fehlende Zeitnachweise kompakter zusammen. Die ausführliche Modellliste bleibt verfügbar.
+
+# MID v0.9.85.486
+
+- Die Kartenzeitachse verarbeitet Home/End auch nach neu eingetroffenen Modell- und Zeitdaten zuverlässiger.
+- Die 14-Tage-Prognose ordnet Wetterbeschreibung und Kennwerte auf Smartphones bis 430 CSS px klarer an, ohne Wettertext abzuschneiden.
+- Lesbarkeit und Textvergrößerung sind für zusätzliche Bildschirmgrößen im Chromium-Browser geprüft; eine native iOS-/VoiceOver-Abnahme ist damit nicht ersetzt.
+
+# MID v0.9.85.485
+
+- 14-Tage-Vorhersage: Wetterbeschreibungen werden in der kompakten Ansicht vollständig umbrochen statt mit Auslassungspunkten abgeschnitten.
+- Die kompakte 14-Tage-Darstellung nutzt besser lesbare Zahlen und Beschriftungen; kleine Smartphones erhalten eine geordnetere Kopfzeile.
+- Die technische CSS-Prüfung erkennt gemeinsame Navigations-, Berg- und Vorhersageregeln, bevor eine spätere Lazy-Auslagerung diese versehentlich entfernt.
+
+# MID v0.9.85.484
+
+- **Schonendere Kartenbedienung:** Gleichzeitige Kartenlayer werden in einem Sortierdurchlauf geordnet, statt wiederholt neu angeordnet. Optionale Kartensprünge respektieren die Einstellung für reduzierte Bewegung.
+- **Verlässliche Kartenzeiten:** Die Zeitregler der Wetter- und Kompositkarten geben ihren tatsächlichen Gültigkeitszeitpunkt und die Phase (Beobachtung, Nowcast oder Modellprognose) auch für Screenreader verständlich an. Die sichtbare Kartenzeit bleibt kompakt.
+- **Korrekte Temperatur am gewählten Termin:** Beim schnellen Wechsel zwischen Viertelstunden und Orten blendet die Umfeldkarte keine Temperatur mehr ein, die noch zu einer vorherigen Anfrage gehört. Modellherkunft und Original- beziehungsweise Zwischenwert bleiben unterscheidbar; fehlende Daten werden nicht als null angezeigt.
+- **Flüssigeres PseudoSat-Bedienen:** Schnell überstrichene Zeitpunkte lösen erst nach einer kurzen Ruhephase teure Wolken-/Wetterbild-Abrufe aus. Die tatsächlichen Originalfelder und die fachlichen Grenzen ihrer Darstellung bleiben bestehen.
+- **Sicherere Wartung:** GitHub-Checkout-Schritte speichern in 13 weiteren Fällen keine Zugangsdaten dauerhaft. Der Codeprüfer protokolliert Sicherheitsbefunde vollständig statt sie zu verkürzen, ohne daraus eine Freigabe abzuleiten.
+
+# MID v0.9.85.483
+
+- **Startmodule entlastet:** Benachrichtigungen, iCloud-Sicherheitskopie, Wetterzwilling und Verbindungsdiagnose laden ihre Einstellungsoberflächen erst bei Bedarf. Bestehende Bedienung, Push-/Datenfachlogik und gespeicherte Einstellungen bleiben erhalten.
+- **Performancebudgets erweitert:** SHA-gebundene Produktionsbuild-Messung für Start-CSS und HTML-referenziertes JavaScript, mit zusätzlichen Obergrenzen und Negativtests. Fehlende Mess- und Herkunftsdaten gelten nicht als bestanden.
+- **Responsive und Wetterdaten unverändert:** Keine unqualifizierte Verschiebung globaler CSS-Regeln und keine Änderungen an Wettermodellen, amtlichen Warnungen, Niederschlags-/Zeiteinheiten oder Originaldaten.
+- **Umfeldwetter im Viertelstundentakt:** Die Wolken-/SigWx-Karte wählt feste UTC-Viertelstunden-Ziele mit gültigem Originalfeld-Vorrang, kompakter Quellenzeit und konsistenter Übergabe in die große Karte; Wettercodes und extreme Werte werden nicht künstlich interpoliert. Die ortsbezogene Temperatur wird von eigenen Best-Match-Stundenwerten abgeleitet und ist nicht als natives 15-Minuten-Original ausgewiesen.
+
+# MID v0.9.85.482
+
+- **Wetterdatenqualität verständlicher prüfen:** Die interne Datenquellenkontrolle unterscheidet jetzt technische Verbindungsprobleme von HTTP-Störungen des Wetterdienstes und tatsächlich fehlerhaften API-Antworten. Ein nicht erreichbarer Anbieter wird nicht länger fälschlich als geändertes Datenformat bezeichnet.
+- **Keine falschen Erfolgsmeldungen:** Fällt ein erforderlicher Datenabruf aus, bleibt der Qualitätscheck fehlgeschlagen. Fehlende Werte bleiben fehlend; die vorhandenen begrenzten Wiederholungsversuche bleiben unverändert.
+- **Datensparsame Diagnose:** Netzwerkfehler werden ohne sensible URL- oder Tokeninhalte protokolliert. Prognosemodelle, Wetterkarten, Warnungen und Bedienoberfläche sind unverändert.
+
+# MID v0.9.85.481
+
+- **Wetter im Umfeld:** Im Wolken-/SigWx-Modus sind „Jetzt“ sowie +15, +30, +45, +60, +75, +90, +105 und +120 Minuten auf einer kompakten, gut bedienbaren Zeitachse auswählbar. Die absolute Zielzeit wird nur einmal sichtbar angegeben und beim Öffnen der großen Karte übergeben.
+- **Meteorologisch nachvollziehbar:** 15-Minuten-Zwischenbilder der Wolkendecke entstehen ausschließlich zwischen zwei zeitlich höchstens eine Stunde getrennten, SHA-geprüften Originalfeldern desselben Modelllaufs auf identischem Raster. Die kategorischen WMO-SigWx-Codes werden nicht interpoliert; rasche Wolkenwechsel, fehlende Zellen und nicht passende Originalfelder werden nicht künstlich geglättet. Modell- und Originalgültigkeiten sowie Zwischenberechnung werden kenntlich gemacht.
+- **Temperaturen:** Die farbigen 2-m-Zahlen sind klarer konturiert, größer und weiterhin ohne deckende Hintergrundplatten. Die Basiskarte zeigt Ortsnamen nur einmal. Orts- und zukünftige Standorttemperaturen stammen aus realem Open-Meteo-Best-Match-Abruf; Zwischenwerte erfordern vollständige Stundenoriginale und plausible Änderungen. Fehlende Daten werden nicht als 0 dargestellt.
+- **Responsive und sicher:** Touchbedienung und Zeitanzeige auf schmalen Smartphone-, Tablet- und Desktopansichten berücksichtigt; Radar/Satellit bleiben ausschließlich nach ausdrücklicher Auswahl aktiv. Kein neuer kostenpflichtiger Dienst, keine Anpassung amtlicher Warnstufen oder Schutzregeln.
+
+# MID v0.9.85.480
+
+- Umfeldwetter startet mit der hochwertigen MID-Kartenbasis und einer geprüften Modellkarte für Wolken + signifikantes Wetter (SigWx) statt langsamer Radar-/Satelliten-Vorababrufe. Beobachtungsradar und Satellit bleiben auf Wunsch über eine separate Ansicht erreichbar.
+- Gut erkennbare Temperaturzahlen mit der appweiten ECMWF-orientierten Farbskala werden direkt an geografisch belegten Orten gezeigt; der ausgewählte Standort ist zusätzlich markiert. Farbige und schwarze Hintergrundplatten um die Zahlen entfallen.
+- Karten-Zeitleiste: Der relative Zeitschritt und die absolute Gültigkeitszeit stehen gemeinsam im Zeitband, auch auf schmalen Displays. Überflüssige doppelte Zeitangaben und eine zusätzliche Karten-Pille werden vermieden.
+- MID unterscheidet Modellvorhersage, Beobachtung, Modelllauf und Gültigkeitszeit eindeutig. Fehlende Wolken-/SigWx-Felder werden nicht als wolkenfrei oder als amtliche Warnungen ausgegeben.
+
+- Ortsbezogener Modell-Fallback: Fehlt ein brauchbares, zeitlich gültiges ICON-D2-Wolken-/SigWx-Feld, werden weitere SHA-überprüfte regionale und überregionale Modelle geprüft. Unbekannte Daten bleiben als solche gekennzeichnet.
+- Widget-PNG-Export robuster: Eine vollständig überprüfte neue PNG-Datei ersetzt die vorherige atomar. Fehlgeschlagene Schreibvorgänge oder Wiederholungsversuche löschen die bisher gültige Ausgabe nicht.
+
+# MID v0.9.85.479
+
+- Changelog direkt in MID öffnen und über „Zurück zu MID“ zur bisherigen App-Ansicht zurückkehren – ohne neuen Browser-Tab oder PWA-Fenster.
+- Bedienbarkeit: Schließen über Escape, Wiederherstellung des Fokus, mobile Safe Areas, Light/Dark-Modus und verständliche Fehlermeldung mit weiterhin nutzbarem Rückweg.
+- Codequalität: Bestehende Prüfwerkzeuge, deren Status und deren Grenzen verbindlich dokumentiert. actionlint, zizmor, Biome und axe bleiben optionale Diagnosen mit nachvollziehbarer Befundpflicht; alle bisherigen Release- und Schutzgates bleiben erhalten.
+
+# MID v0.9.85.478
+
+- Wetter im Umfeld: dieselbe hochwertige OpenFreeMap-/MapLibre-Kartengrundlage wie im MID-Kartenbereich mit Wasser, Länder- und Regionalgrenzen sowie Orts- und Flussbeschriftungen statt schematischer SVG-Grenzlinien.
+- Temperaturwerte erscheinen bei bis zu vier tatsächlich benannten, nach regionaler Bedeutung ausgewählten Städten bzw. Orten. Die bisherigen frei gewählten Modellrasterpositionen entfallen. Werte stammen aus echten ortsbezogenen Open-Meteo-Best-Match-Abfragen; fehlende und unplausible Werte werden nicht als 0 dargestellt.
+- Niederschlagsradar und Satellitenbilder liegen georeferenziert auf der Kartenbasis. Der gewählte Ort bleibt als dezente Standortmarkierung mit seinem eigenen aktuellen Temperaturwert erkennbar.
+
+# MID v0.9.85.477
+
+- Die Übertragung von GitHub-Actions-Artefakten wird bei temporärer HTTP-429-Drosselung robuster. Die offizielle Action `actions/download-artifact v8.0.2` berücksichtigt `Retry-After`.
+- Zehn aktive und kanonische Workflow-Paare, Installer-Vorlage und Workflow-Synchronisierung werden auf denselben upstream-verifizierten SHA aktualisiert. Sicherheits-, Review-, Digest-/Herkunfts- und Release-Gates bleiben erhalten.
+- Kein Eingriff in Wetterdaten, Warnungen, Karten oder Bedienoberfläche.
+
+# MID v0.9.85.476
+
+- Extremwetter-Ausblick: Kurz- und Mittelfrist können mit einer validierten lokalen Vorschau sofort geöffnet werden. Kürzere begrenzte zentrale Abruffristen und kontrollierter serieller Direkt-Fallback vermeiden doppelte Datenanforderungen; fehlende Modelllauf-Metadaten und unvollständige Gefahrenfelder bleiben ausdrücklich gekennzeichnet. Eigene MID-Diagnostik ist keine amtliche Warnung.
+- Wetter im Umfeld: vier echte, georeferenzierte Modelltemperaturen rund um den gewählten Ort, ergänzt durch Kartengrenzen und Ortsnamen. Bei fehlenden Daten erscheinen keine erfundenen Nullwerte.
+- Open-Meteo Best Match als eigenständiger, begrenzter Vierpunktabruf: Quelle, tatsächliche UTC-Gültigkeitszeit und verfügbare Punkte werden ausgewiesen; ein unbekannter individueller Modelllauf wird nicht behauptet. Radar und Niederschlagsphase beeinflussen die Temperaturabfrage nicht.
+- Dezente, kontrastgesicherte Orts- und Temperaturbeschriftungen auf heller und dunkler Karte, einschließlich Schnee- und Wolkenbildern.
+- Kostenneutrale, optionale P1-Qualitätsprüfungen für actionlint, zizmor und Biome sowie axe-core/Playwright im Revisionsworkflow. Die neuen Piloten verändern oder ersetzen keine bestehenden Source-/Review-/Release-Gates; ihre Findings sind unabhängig zu bewerten.
+
+# MID v0.9.85.475
+
+- Sicherheits-/Qualitätswartung: CodeQL-Workflow auf die offiziell verifizierte GitHub-Action v4.39.3 aktualisiert. Initialisierung und Analyse verwenden denselben festgeschriebenen Commit.
+- MID hält beide GitHub-Workflowspiegel und den Pin-Generator synchron. Eine neue Pflichtregression schützt vor einem erneuten Rückfall auf die alte Action-Version.
+- Wetterdaten, Warnungen, Bedienoberfläche und bestehende Funktionen bleiben unverändert.
+
+# MID v0.9.85.474
+
+Der Release-Bot kann nach einem nachgewiesenen Installerfehler vor dem Deployment einen vollständig geprüften Folge-PR übernehmen.
+
+# MID v0.9.85.473
+
+- „Wetter im Umfeld“ ergänzt die Startseite um Radar, Satellit und zeitlich passende Temperaturwerte.
+- MID lädt den Systemstatus erst beim Öffnen des Einstellungsbereichs, um das Startpaket zu verkleinern.
+
+# MID v0.9.85.472
+
+- Unter Aktuell zeigt „Wetter im Umfeld“ eine kompakte Radar- und Satellitenvorschau. Bestätigte DWD-Nowcast-Termine sind auswählbar.
+
+# MID v0.9.85.473
+
+- „Wetter im Umfeld“ ergänzt die Startseite um Radar, Satellit und zeitlich passende Temperaturwerte.
+- MID lädt den Systemstatus erst beim Öffnen des Einstellungsbereichs, um das Startpaket zu verkleinern.
+
+# MID v0.9.85.472
+
+- Unter Aktuell zeigt „Wetter im Umfeld“ eine kompakte Radar- und Satellitenvorschau. Bestätigte DWD-Nowcast-Termine sind auswählbar.
+
+# MID v0.9.85.471
+
+- Niederschlagsarten erscheinen bei vorhandenen, zeitlich passenden OPERA-Radarechos zusätzlich als farbige Flächen. Unklare Phasen bleiben grau; die bestehenden Symbole und die Legende bleiben erhalten.
+- Die Phasenanzeige unterscheidet Beobachtung und Nowcast: Ohne gültige Phasenfelder wird keine zukünftige Niederschlagsart erfunden.
+- Vorübergehende HTTP-520-Störungen beim Erhalt des RUC-Snapshots werden begrenzt erneut versucht. Größe und SHA-256-Prüfung sowie die letzte gültige Veröffentlichung bleiben geschützt.
+
+# MID v0.9.85.470
+
+- MID lädt die Zeitliste des DWD-Radarprodukts direkt vom produktspezifischen Dienst. Dadurch kann die Karte bestätigte Radar-Nowcast-Termine auch dann laden, wenn das vollständige DWD-Dienstverzeichnis zu langsam antwortet.
+
+# MID v0.9.85.469
+
+- Die Wetterkarte bietet bestätigte DWD-Radar-Nowcasts wieder zur Auswahl an. Die Vorhersagetermine reichen je nach Datenlage bis zu zwei Stunden und bleiben von Radar-Beobachtungen getrennt.
+
+# MID v0.9.85.468
+
+- Der Wetter-Worker verwendet beim Abruf des europäischen OPERA-Radars einen von Cloudflare unterstützten Weiterleitungsmodus. Die beiden offiziellen Speicher bleiben die einzigen zulässigen Quellen.
+
+# MID v0.9.85.467
+
+- Der Radar-Worker verwendet für OPERA mit älteren Cloudflare-Laufzeitprofilen kompatible Abrufoptionen. Beide offiziellen Speicher bleiben als Quellen verfügbar.
+
+# MID v0.9.85.466
+
+- Die Karte wählt Radar- und Satellitenquellen anhand ihrer Mitte. Der Favorit bleibt der Rücksprungpunkt.
+- Für Meteosat haben verfügbare GeoColour-Aufnahmen Vorrang. Bei Ausfällen prüft MID zeitlich passende Ersatzbilder.
+
+# MID v0.9.85.465
+
+## Änderungen
+- Die gemeinsame Wetterkarte zeigt bei einem Beobachtungs- oder Nowcast-Termin an, wann der Wolken- und Wetterlayer verfügbar ist. „Zum Modelltermin“ springt zum nächstgelegenen bestätigten Modelltermin.
+- Schlägt beim Modelltermin eine ECCC-Kachelanfrage fehl, kann das Wolken- und Wetterbild erneut geladen werden.
+
+# MID v0.9.85.464
+
+## Änderungen
+- Der MID-Release-Train kann den offiziellen Installer auch beim zulässigen SHA-geprüften Wiederanlauf ohne lokalen Git-Checkout starten. Der GitHub-Workflow benennt das Ziel-Repository nun ausdrücklich.
+- Die Schutzprüfungen für das exakte Release-ZIP, die geprüfte PR und den Bot, die Branchstände sowie bereits laufende Installer bleiben vollständig erhalten. Es gibt keine Lockerung von Branchschutz, Reviews oder Release-Gates.
+- Wettermodelle, Radar- und Satellitendaten, Warnungen und Anzeigeeinstellungen werden durch dieses Wartungsupdate nicht verändert.
+
+## Qualität und Abgrenzung
+- Der vier Dateien umfassende Fix des Spezial-Drafts #784 wurde auf der zuletzt veröffentlichten Stable-Basis integriert; beide Workflow-Spiegel sowie Release-Train- und Vitest-Prüfungen wurden angepasst.
+- Vollständiges Source-Gate, kontrollierter SHA-Bot-Merge, serverseitiges ZIP, Installer, Worker/Pages und Stable-Promotion sind weiterhin Voraussetzung für die Veröffentlichung.
+
+# MID v0.9.85.463
+
+## Änderungen
+- Das europäische OPERA-Radar kann ein echtes DBZH-HDF5-Bild auch dann laden, wenn einer der beiden offiziellen Speicher vorübergehend HTTP 500 oder andere Netzwerk-/Inhaltstypfehler liefert. MID versucht denselben originalen Zeit-/Objektschlüssel am zweiten Speicher und zeigt die tatsächliche Quelle an.
+- Fallen beide offiziellen Speicher aus, zeigt MID die Radardaten korrekt als derzeit nicht verfügbar an. Es wird kein Regenbild, keine Niederschlagsart und kein Nullniederschlag erfunden.
+- Ein nachweislich signiertes, aber überaltertes optionales DWD-ICON-D2-Vollgebietsartefakt kann die gesonderte 27-h-RUC-Kernveröffentlichung nicht mehr allein blockieren. Das abgelaufene Kartenartefakt wird ausdrücklich ausgelassen; ein neuer gültiger, SHA-gebundener DWD-Signer bleibt Voraussetzung für volle native ICON-D2-Karten.
+- Signatur-/SHA-/Inventarfehler, Manipulationen, Zukunftszeitstempel und ausdrücklich ausgewählte Originaldatensätze bleiben harte Fehler. WMO/DWD-Daten-, NoData- und Warnverträge bleiben unverändert.
+
+## Qualität und Abgrenzung
+Erweitert sind die OPERA-Integrationstests für Primär-500, Ersatzquelle und Ausfall beider Spiegel sowie die RUC-Negativtests für echte Ablauffälle, explizit gepinnte Freigaben, Zukunftszeiten und manipulierte Originalindizes. Der optionale Auslassungspfad ändert keine Snapshots und behauptet keine native D2-Verfügbarkeit.
+
+Dies ist zunächst ein **Source-/Release-Kandidat**. Erst der vollständige Source-PR-Gate, SHA-gebundene Bot-Merge, serverseitiges Release-ZIP, install-mid.yml, Worker-/Pages-Gates und die erfolgreiche Stable-Promotion erlauben eine Veröffentlichungsmeldung. Die offene browserseitige FullDomain-Abnahme für Sölden (#446), RUC-P1–P5 (#541), Multimodellkomposite (#724), Review-Schutz (#740) und realer iOS-/VoiceOver-Gerätetest sind dadurch nicht vorweggenommen.
+
+# MID v0.9.85.462
+
+## Änderungen
+- Wissenschaftlicher Feuchtecheck auf „Aktuell“: Temperatur, Taupunkt und relative Luftfeuchte werden als gemeinsame, DWD-konforme Zustandsgröße überprüft. Der zuvor mögliche Widerspruch –1 °C Lufttemperatur / +1 °C Taupunkt / 95 % RH wird verhindert.
+- Bei widersprüchlichen oder gemischten Quellen berechnet MID den Taupunkt aus der tatsächlich angezeigten Lufttemperatur und relativen Feuchte (mit sichtbarem ≈ und der Kennzeichnung „berechnet“). Bei unzureichenden, über 30 Minuten auseinanderliegenden oder fehlenden Eingangsdaten zeigt MID „–“ statt eines erfundenen Taupunkts.
+- Der lokale Prognoseanker nutzt dieselbe Feuchteprüfung und kennzeichnet rechnerisch abgeleitete Taupunkte nicht als Messwerte.
+- Die amtliche DWD-Formel unterscheidet 0 °C als Schwelle und verwendet unter dem Gefrierpunkt eigene Konstanten; bei über 0 °C mit errechnetem Taupunkt unter null erfolgt eine zweite Inversion. Relative Feuchte ist auch bei Frost über Wasser definiert.
+- Neue verbindliche Fach-/UI-Regressionen für Rheidt, Sättigung, Quellenmix, Messzeitversatz, extreme Feuchte, NoData und Rundung.
+
+## Fachliche Quellen und Abgrenzung
+Deutscher Wetterdienst, Handbuch Flugwetterdienste, Band Tech v4.0, Abschnitt 6.3, S. 43: https://www.dwd.de/DE/leistungen/lf_11_flugwetterbetriebsdienste/handbuch_band_tech_v4.0_mod.pdf. MID führt eine eigene Qualitätskorrektur auf ausgewählten Daten durch; Originalbeobachtungen, Modellraster, amtliche Warnungen und Rohdaten bleiben unverändert. Ein abgeleiteter Taupunkt ist weder eine gemessene Stationsgröße noch eine amtliche Warnung.
+
+## Freigabe und offene Themen
+Dies ist zunächst ein versionierter Source-Kandidat, keine neue Stable-Veröffentlichung. Vollständiger Source-PR-Gate → SHA-gebundener Bot-Merge → serverseitiges Release-ZIP → install-mid.yml → Worker/Pages → Stable-Promotion bleibt verpflichtend. P0 #446 (geschütztes originales DWD-ICON-D2-Vollgebiet/SLSA/73 Objekte), #541 (RUC-Fast-Lane), #740 (Review-Policy), AI Router und Karten-Mehrmodellqualifikation bleiben getrennte, prüfpflichtige Arbeitsstränge. Keine echte iOS-/VoiceOver-Geräteabnahme behauptet.
+
+# MID v0.9.85.461
+
+## Änderungen
+- Europäisches OPERA-Radar: Die aktuellen EUMETNET-Originalkomposite werden bei Ausfall des primären Speichers über den in der offiziellen MeteoGate-Antwort benannten ECMWF-Ersatzspeicher bezogen. Fremde Speicherhosts, ungültige DBZH-Dateischlüssel und Weiterleitungen werden abgelehnt.
+- Radar-Karten: Der Live-Zeitpunkt orientiert sich an tatsächlichen Beobachtungen. Ein bereits korrekt geladener Radarstand kann bei einem kurzzeitigen Fehler des Nachfolgeframes begrenzt sichtbar bleiben, statt abrupt zu verschwinden.
+- Niederschlagsart: Fehlende passende Radarechos bleiben als fehlende Beobachtung kenntlich und werden von Modellprognosen unterschieden.
+- RUC: Vor dem GitHub-Pages-Deployment wird das aktuelle Pages-Artefakt zweimal zeitversetzt SHA-256-/Run-gebunden sichtbar geprüft. Diese Prüfung gilt auch für zulässige Rohdaten-Rollbacks; Main-/Stable-SHAs werden unmittelbar davor erneut verglichen.
+
+## Quellen, Sicherheit und Qualität
+EUMETNET-OPERA-Kompositprodukte: CC BY 4.0 (https://www.eumetnet.eu/data-access/; https://creativecommons.org/licenses/by/4.0/). MID-Darstellungen und abgeleitete Niederschlagsraten sind keine amtlichen Warnungen. Keine neuen kostenpflichtigen Dienste, Secrets oder Produktionsrechte; bestehende DWD-/WMO-, 27h/EPS20-, NoData-, Akkumulations-, Frische- und Release-Gates bleiben bestehen.
+
+## Freigabe und Einschränkungen
+Erst nach dem regulären Source-PR-Gate, SHA-gebundenem Bot-Merge, serverseitigem Release-ZIP, Installer, Worker-/Pages-Checks und Stable-Promotion veröffentlicht. Native ICON-D2-Vollgebietsdaten (#446) benötigen weiterhin echte geschützte SLSA-/73-Objekt-/NoData-Publikationsnachweise. OPERA-Radar ersetzt keine getrennt fehlschlagenden EUMETSAT-Satellitenbilder. Keine reale iOS-/VoiceOver-Abnahme behauptet.
+
+# MID v0.9.85.460
+
+## Änderungen
+- RUC: Für die sichere Produktivverarbeitung werden die native Vierstunden-Frischeprüfung, nachvollziehbarer Rollback/Health-Status und identische geschützte main-/mid-stable-SHAs vor einer Veröffentlichung geprüft.
+- Der offizielle Python-ecCodes-Decoder wird in beiden RUC-Jobs über seinen nativen Selbsttest verifiziert. Der bisherige zusätzliche Ubuntu-apt-Netzabruf entfällt; die Meteorologiedaten bleiben unverändert.
+- Die rein diagnostische GitHub-Laufzeitmessung fängt vorübergehende HTTP 502/503/504 mit höchstens zwei begrenzten Wiederholungen ab. Fehlende Daten sowie Berechtigungs- und andere HTTP-Fehler bleiben Fehler.
+- Der historisch belegte Veröffentlichungsstand v0.9.85.459 ist in der Source-of-Truth-Dokumentation nachgetragen.
+
+## Unverändert
+Keine zusätzliche kostenpflichtige Infrastruktur, keine Änderung an den amtlichen Wetterwarnungen, NoData, Zeit-/Einheiten-/Akkumulationssemantik, erlaubten Lizenzen oder bestehenden Source-/Bot-/Installer-/Worker-/Pages-/Stable-Gates.
+
+## Freigabe und noch offene Punkte
+Aus den SHA-verifizierten QA-Drafts #750 (RUC P4) und #771 (Release-Diagnostik) auf Basis der veröffentlichten .459 zusammengestellt. Vollständig native ICON-D2-Vollgebietsdaten erfordern weiterhin einen echten geschützten DWD-SLSA-Signer-Lauf, 73 SHA-geprüfte Dateien, öffentliche Pages-/Kartenabnahme und Sölden/Köln/NoData-Verifikation. Keine reale iOS-/VoiceOver-Abnahme behauptet. Veröffentlichung erst nach sämtlichen Release-Gates.
+
+# MID v0.9.85.459
+
+## Änderungen
+- GeoSphere Austria INCA wird als eigenständig gekennzeichnete 15-Minuten-Niederschlags-Punktprognose für Österreich ergänzt (kg/m² Wasseräquivalent = mm). Modelllauf, UTC-Gültigkeit, Rasterpunkt und Quellen-/CC-BY-4.0-Namensnennung sind getrennt von Radar-Beobachtungen und amtlichen Warnungen angegeben.
+- Die vollständige ICON-D2-Abdeckung wird mit 542.040 nativen Rasterzellen und 72 Originalfeldern über einen geschützten DWD-SLSA-Signaturpfad technisch vorbereitet. Sie wird erst nach echter Original-, Pages- und Client-Abnahme aktiviert.
+- Radar und Satellit im Alpenraum unterscheiden frische DWD-/OPERA-Beobachtungen von überalterten Bildern; ein gültiges IR-Produkt kann bei ausgefallenem VIS-Produkt einspringen.
+- RainViewer bleibt ohne dokumentierte Betreiberfreigabe für öffentliche MID-Proxy-Nutzung gesperrt, einschließlich Kacheln und Punktauswertung.
+- Die RUC-Dispatch-Protokollierung ist vor Shell-Einschleusung über frei eingegebene Parameter geschützt.
+
+## Unverändert
+WMO-/DWD-Warnungen, NoData und echte Null, Quellenherkunft, Modelllauf- und UTC-Termine sowie physikalische Originalwerte bleiben geschützt. Keine weiteren kostenpflichtigen Dienste oder Berechtigungen.
+
+## Qualität und Freigabe
+Der gemeinsame QA-Kandidat übernimmt #765, #766, #767, #768 und #769. Die RUC-P4-Arbeit #750 bleibt ausgenommen, bis ihre separaten Originaldaten-/Rollback-Gates nachgewiesen sind. Erst die vollständigen Source-/Bot-/ZIP-/Installer-/Worker-/Pages-/Stable-Gates und der echte signierte öffentliche Vollgebiets-Readback erlauben eine Freigabe.
+
+# MID v0.9.85.458
+
+## Änderungen
+- Die GitHub-CodeQL-Sicherheitsanalyse verwendet jetzt einheitlich die verifizierte Action v4.39.1 für Initialisierung und Auswertung. Beide Aufrufe sind auf denselben unveränderlichen Commit-SHA festgelegt.
+- Der Quellstand dokumentiert die inzwischen tatsächlich veröffentlichte Vorgängerversion v0.9.85.457 mit ihrer vollständigen Source-/Installer-/Worker-/Pages-Provenienz korrekt.
+
+## Unverändert
+Wettermodelle, DWD-/WMO-Warnungen, Niederschlagswerte, Karten, Benutzeroberfläche und Nutzerdatenverarbeitung bleiben funktional unverändert. Es entstehen keine zusätzlichen kostenpflichtigen Dienste, Secrets, Rechte oder verpflichtenden Freigabeschritte.
+
+## Qualität und Freigabe
+Der CodeQL-Pin aus QA-Draft #759 ist gegenüber der unveränderten Stable-Dateibasis übernommen und hatte im Original-PR einen erfolgreichen echten CodeQL-JavaScript/TypeScript-Lauf sowie die vorhandene Revisionsmatrix. Die vollständigen neuen MID Source-, Bot-, ZIP-, Installer-, Worker-, Pages- und Stable-Gates bleiben Voraussetzung. Diese Release-Notiz allein belegt keine Veröffentlichung.
+
+# MID v0.9.85.457
+
+- Winter- und Sommerkarten: Ein gemeinsames Karten-Popup zeigt für denselben Punkt mehrere aktive Modellfelder getrennt an, beispielsweise Niederschlag und Temperatur beziehungsweise Böen. Einheit, Quelle, fehlende Werte und gültige Nullwerte bleiben unterscheidbar.
+- Die Modellwahl der Karten ist nach Modellfamilie und – soweit fachlich belegt – nach Rasterauflösung geordnet. Länder- und EU-Kennzeichen erscheinen nur bei bekannter Herkunft; ungesicherte Rasterangaben werden nicht erfunden.
+- Neue ausschließlich beratende Werkzeuge unterstützen die Priorisierung paralleler Pull Requests und empfehlen höchstens zwei automatische Review-Nachbesserungsrunden. Sie setzen selbst keine Durchsetzung oder Freigabe um; Sicherheits- und Fachmängel sowie echte GitHub-Reviews bleiben verbindlich.
+- Amtliche Warnungen und Datenquellen bleiben unverändert. Wettermodell-Originalwerte und Niederschlagsakkumulationen werden durch diese Darstellungsänderungen nicht neu berechnet.
+- Für künftige Spezial- und Sammeländerungen gibt es eine gezielte, SHA-gebundene Vorprüfung der betroffenen Regressionen bereits im Draft. Sie ergänzt, ersetzt aber nicht die vollständigen Veröffentlichungstests.
+
+# MID v0.9.85.456
+
+- Der DWD-Pollenflug weist unvollständige Angaben im 3-Tage-Ausblick auch dann aus, wenn andere Pollenarten gleichzeitig bekannte Belastungswerte zeigen. Fehlende Angaben werden nicht als Null dargestellt.
+- Bestehende Funktionen bleiben erhalten. Zusätzliche Regressionstests schützen den Sonnenverlauf, die Pollenbeschriftung und das verzögerte Laden des optionalen Pollenmoduls.
+- Die ausschließlich lesende Release-Train-Vorprüfung zeigt bei einer Ablehnung die Gründe an. Die Ablehnung bleibt verbindlich und kann keine Veröffentlichung auslösen.
+- Die Versionshinweise unterscheiden den tatsächlich vorhandenen Review-Schutz von einer noch nicht freigegebenen Erweiterung. Die freiwillige Web-/PWA-Diagnostik nutzt nach Einwilligung eine kurzlebige Sitzungskennung statt einer dauerhaften Nutzerkennung.
+- Die 15-Minuten-Prognose kann unabhängig belegte RUC-Gewittersignale berücksichtigen, auch wenn die native Niederschlagsmenge fehlt. Fehlende Regen- und Schneemengen bleiben unbekannt; dies ist keine amtliche Gewitterwarnung.
+- Der Release-Self-Heal ergänzt einen eng begrenzten Wiederholungsversuch für einen belegten Browser-Zeitüberschreitungsfall. Die bestehenden sicheren Retries bei temporären Transportfehlern bleiben erhalten; deterministische Test- und Sicherheitsfehler sperren weiterhin.
+- Der Kandidat ergänzt einen SHA-gebundenen Review-Readback im Release-Bot. Er wird erst nach Stable-Promotion aktiv; die erforderliche merge-zeitliche GitHub-Schutzregel und die Release-App-/ZIP-Kompatibilität müssen unabhängig bestätigt werden.
+
+# MID v0.9.85.455
+
+- Die Stunden- und 3-Stunden-Ansichten berücksichtigen fehlende Daten, unvollständige Sonnenscheindauer und lokale Kalender-/Sommerzeitwechsel genauer. Fehlende Werte werden nicht als Null oder als sichere Entwarnung dargestellt.
+- Die Skybar behandelt ungültige Zeitangaben ausdrücklich als Datenlücke; die Darstellung folgt weiterhin den verifizierten Niederschlags- und Bewölkungswerten.
+- Im Meteogramm bleibt die gewählte Modellansicht bei Ortswechseln und vorübergehend nicht verfügbaren Modellen erhalten. Verspätete Antworten anderer Orte dürfen die aktuelle Anzeige nicht überschreiben.
+- Im DWD-Pollenflug werden fehlende oder ungültige Belastungswerte erkennbar als unvollständige Angaben dargestellt, statt unbegründet „keine Belastung“ zu melden.
+- Das Pollenmodul lädt seine Styles erst bei Bedarf; die optionale Darstellung bleibt im Offline-Paket enthalten. Die bestehenden JS-/CSS-Grenzen werden nicht angehoben.
+- Die freiwillige Web-/PWA-Diagnostik erhält verständlichere Hinweise bei Speicherproblemen. Ohne wirksame Einwilligung findet keine PostHog-Übertragung statt.
+- Der GitHub-Release-Train hat eine rein lesende SHA-/Diff-/Versions-Vorprüfung erhalten. Eine zusätzliche technisch erzwungene Prüfung offener Reviewthreads unmittelbar vor dem Bot-Merge ist in dieser Version ausdrücklich **nicht** aktiviert; bestehende Review-Verträge und der bewährte Source-/Installer-/Stable-Pfad bleiben verbindlich.
+- Die eigenständigen DWD-ICON-D2-Saisonkarten „Winter & Berge“ und „Sommer“ stellen den 1-h-Gesamtniederschlag mit 2-m-Temperatur-Isothermen beziehungsweise 10-m-Böen desselben Modelllaufs und Gültigkeitstermins zusammen.
+- NoData in einem der beiden Originalfelder bleibt in der gemeinsamen Karte und beim SVG-/PNG-Export transparent; wirkliche Nullwerte werden erhalten, Böenintervalle nur mit nachgewiesener Quelleninformation bezeichnet. Keine eigenständigen Schnee-/Glätte-, Gewitter- oder amtlichen Warnprodukte.
+
+# MID v0.9.85.454
+
+- RUC-Veröffentlichungen lassen sich jetzt bei verzögerten GitHub-Pages-Umstellungen genauer unterscheiden: Die Diagnose zeigt den tatsächlich beobachteten Modelllauf und das Speicherprofil statt nur der erwarteten Werte.
+- Die Diagnosewerte sind auf geprüfte öffentliche UTC-Zeitangaben und bekannte Speicherprofile beschränkt. Unbekannte Angaben werden nicht übernommen; Zugangsdaten und fremde Inhalte gelangen nicht in das Diagnoseprotokoll.
+- Bestehende Vorhersagewerte, DWD-Originaldaten, 27-Stunden-/EPS20-Produkte, amtliche Warnungen und der gesicherte Rückfallpfad bleiben unverändert. Die separate 0–6-Stunden-Fast-Lane und eine neue Cloud-Speicherung werden mit diesem Wartungsrelease nicht aktiviert.
+
+# MID v0.9.85.453
+
+- Zwei eigenständige Saisonkarten ergänzen den bestehenden Karten-Parameterselektor ohne zusätzliche Navigation: **Winter & Berge** kombiniert stündlichen DWD-ICON-D2-Gesamtniederschlag mit 2-m-Temperatur-Isothermen, **Sommer** denselben Niederschlag mit 10-m-Böen-Isolinien.
+- Beide Originalfelder werden per SHA-256, Modelllauf, Gültigkeitszeit, Raster und Einheit geprüft. Fehlende Rasterzellen bleiben fehlend, auch in der Karte, den Ortswerten und dem gemeinsamen PNG-/SVG-Export.
+- Die Darstellungen sind keine Schneehöhen-, Schnee-/Eisregen-, Glätte-, CAPE-, Windscherungs-, Blitz- oder amtliche Gewitterwarnkarten. Solche Parameter sind erst nach eigenständiger DWD-Originaldatenprüfung verfügbar.
+- Der WXCharts-Vergleich diente ausschließlich als fachliche Orientierung: Es werden keinerlei MetDesk-/WXCharts-Inhalte, APIs oder Karten übernommen. DWD Open Data · CC BY 4.0; bestehende Radar-, Satelliten-, Karten-, Light-/Dark- und Mobilfunktionen bleiben erhalten.
+
+# MID v0.9.85.451
+
+- Die Wetter-App startet mit einer kompakteren JavaScript-Ausgabe: Wiederkehrende SVG- und CSS-Klassenattribute verwenden gemeinsame Konstanten. Farben, Muster, Beschriftungen, meteorologische Werte und Bedienung bleiben unverändert.
+- Die Korrektur behebt die beim Installationslauf für v0.9.85.450 erkannte Überschreitung des Haupt-JavaScript-Größenbudgets, ohne dessen Grenzwert zu erhöhen. Die vollständige Bestätigung erfolgt erst mit erfolgreich absolviertem GitHub-Source- und Installer-Gate.
+- Die in .450 integrierten Langfrist-Modellpräferenzen und die Bergwetter-NoData-/UTC-Korrekturen bleiben erhalten.
+
+# MID v0.9.85.450
+
+- Die persönliche Modellwahl im Witterungstrend bleibt erhalten, auch wenn ECMWF EC46 oder NOAA GEFS vorübergehend keine nutzbaren Daten liefern. MID zeigt einen gekennzeichneten Multi-Modell-Ersatz und stellt die ursprüngliche Auswahl automatisch wieder her, sobald das Modell zurückkehrt.
+- Bergwetter verwendet unvollständige oder fehlerhafte lokale Anbieterzeiten und fehlende UTC-Offsets nicht mehr zur Berechnung scheinbar gültiger Stunden- und Tageswerte. Gültige Original-Null-Offsets bleiben ausdrücklich erhalten.
+- Amtliche Warnungen, Niederschlagsmodelle, RUC-Daten und bestehende Karten bleiben inhaltlich unverändert.
+
+# MID v0.9.85.449
+
+- Bergwetter: Die Schneefallgrenzen-Ensembles erhalten korrekt zugeordnete UTC-Prognosezeiten und gültige, modellabhängige Prognosehorizonte.
+- Fehlende Modell- und Unsicherheitsdaten werden als Datenlücke behandelt und nicht als Null oder scheinbar präzises Intervall dargestellt.
+- Die grafische Modellspanne ist ausdrücklich als Näherung erkennbar; sie wird nicht als direkt aus Einzelmitgliedern berechnetes Perzentil ausgegeben.
+- Amtliche Wetterwarnungen, die übrigen Wettermodelle und bestehende Kartendarstellungen bleiben unverändert.
+
+# MID v0.9.85.448
+
+- RUC-Datenaktualisierungen können eindeutig inkompatible vorbereitete Pakete bereits vor dem großen Datendownload sicher überspringen. Der zuletzt geprüfte Wetterdatenstand bleibt erhalten.
+- Die bestehenden vollständigen Prüfungen von Wetterdaten, Prognosezeiten und fehlenden Werten sowie die Rückfallsicherung bleiben unverändert.
+
+# MID v0.9.85.447
+
+- Verlässlicher Releaseablauf: Der Übergang vom geprüften Entwurfs-PR zum vollständigen Source-Gate ist verständlich dokumentiert. Bestehende Sicherheits-, Test- und Veröffentlichungsschranken bleiben erhalten.
+- Die Zusammenarbeit zwischen ChatGPT, GitHub, Copilot und Kilo wird klarer und effizienter: eindeutige Zuständigkeiten, weniger doppelte Arbeit und nachvollziehbare GitHub-Rückmeldungen innerhalb ausdrücklich beauftragter Aufgaben.
+- Keine Änderungen an Wetterprognosen, amtlichen Warnungen, Karten, Radar, Standortdaten oder an der optischen Darstellung der App.
+
+# MID v0.9.85.446
+
+- Niederschlagsart auf Modellkarten: Die Quellen werden zell- und gültigkeitszeitbezogen nach echten RUC-Phasenwerten, ICON-D2, ICON-EU und ICON global gewählt. Fehlende Modellwerte bleiben als fehlend erkennbar; amtliche Wetterwarnungen bleiben eigenständig.
+- RUC: Ein gerade erst angekündigter, nachweislich unvollständiger DWD-Ensemblelauf führt bei einem ausreichend aktuellen und gültigen vorherigen Pages-Lauf nicht mehr unnötig zu identischen Neubauten. Der Originaldaten- und Nachholpfad bleibt bei Unsicherheit aktiv.
+- Stabilere RUC-Status- und Diagnostikprüfung. Zusätzliche qualitätsgesicherte Originaldaten-Prüfungen für RUC und ICON-D2 ohne Veränderung amtlicher Warnungen.
+- Verbesserte Prüfungen für Karten, verschiedene Displaygrößen, Widgets und Bedienung; diese Aussage ersetzt keine reale iOS-Hardwareabnahme.
+
+# MID v0.9.85.445
+
+- Kartenbilder wechseln auch bei verzögerter Grafikausgabe zuverlässig, ohne alte Rasterebenen zurückzulassen.
+- Die geprüfte Copilot-Übergabe aus .444 bleibt enthalten. Wetterdaten und amtliche Warnungen bleiben unverändert.
+
+# MID v0.9.85.444
+
+- Geprüfte Übergabe der vorbereiteten RUC-Prüfwerkzeuge aus Copilot ergänzt; automatische Empfangsprüfung ohne Ausführung fremden Codes.
+- Wetterdaten und fachliche RUC-Freigaben bleiben unverändert; drei echte DWD-Prüfläufe weiterhin offen.
+
+# MID v0.9.85.443
+
+- Repository-Anweisungen, lesender Audit-Agent und prüfbare Übergaben für ausdrücklich beauftragte GitHub-Copilot-Arbeiten ergänzt. Wetterdaten, Oberfläche und Diagnoseauswahl unverändert.
+
+# MID v0.9.85.442
+
+- Markantere 0-°C-Linie im Kurzfristprofil, Temperaturfaden, Meteogramm und Klimadiagramm; bestehende Ensemble-/14-Tage-Hervorhebung bleibt erhalten.
+- Freiwillige Diagnoseauswahl ist auch ohne verfügbare Versandkonfiguration bedienbar. Die Konfigurations-, Web-/Native- und Einwilligungsprüfung vor jedem Versand bleibt erhalten.
+
+# MID v0.9.85.441
+
+- Wolken- und Signifikantwetterkarten zeigen beim Wechsel zwischen Modellzeitschritten das zuletzt vollständig dargestellte Bild, bis der neue Stand wirklich gerendert ist.
+- Erst wenn die nächste Karte sichtbar bereitsteht, erfolgt eine sanfte Überblendung. Bei Ladefehlern bleibt das letzte gültige Modellbild erhalten; die Wetterdaten und Warnungen bleiben unverändert.
+
+# MID v0.9.85.440
+
+- Die automatische MID-Qualitätsprüfung verwendet wieder eine unterstützte Browserumgebung. Die App und ihre Wetterdaten bleiben funktional unverändert.
+
+# MID v0.9.85.439
+
+- Wolken- und Signifikantwetterkarten behalten beim Wechsel desselben Modells über einen neuen Lauf den letzten geprüften Frame, bis der neue Frame bereitsteht.
+- Die 0-Grad-Referenz und ihre Achsenbeschriftung sind in Temperaturdiagrammen deutlicher hervorgehoben.
+
+# MID v0.9.85.438 · Ruhige Karten und Wetterlagen im erweiterten Trend
+
+Der Kartenrand ist dezenter; Touch und Maus hinterlassen keinen blauen Fokusrahmen. Tastaturbedienung bleibt erkennbar. Die Kurzfristzeile verzichtet auf den langen 24-Stunden-Abdeckungshinweis.
+
+Die erweiterte Witterungstrend-Ansicht ergänzt für Mitteleuropa eine grafische DWD-Wetterlagenvorhersage bis sieben Tage. Außerhalb dieses Kontexts wird nur der passende euro-atlantische ECMWF-Originalzugang angeboten; für andere Regionen erscheint kein unpassender Block. Großräumige Klassifikation und lokale MID-Prognose bleiben getrennt. Die Basisansicht lädt keine zusätzlichen Regimedaten.
+
+# MID v0.9.85.437 · Ruhige Kartenwechsel und klare Radarphasen
+
+Beim Wechsel des Kartentermins bleibt das bisherige Bild sichtbar, bis der Nachfolger geladen ist. Modell- und Wolkenbilder wechseln mit einer kurzen Überblendung; schnelle Mehrfachwechsel und Ladefehler erhalten den letzten gültigen Stand. Die angezeigte Gültigkeitszeit bleibt dem tatsächlich sichtbaren Feld zugeordnet.
+
+Niederschlagsart-Zeichen erhalten einen deckenden hellen Hintergrund und klare meteorologische Grundformen. Sie kennzeichnen ausschließlich feste, gemischte und gefrierende Niederschläge über dem aktivierten Radar. Reiner Regen und Wolken-/Modellkarten erhalten keine solchen Marker. Die zeitliche und räumliche OPERA-Echoprüfung bleibt erhalten. Modellgestützte Klassifikation ist keine amtliche Stationsmeldung oder Warnung.
+
+# MID v0.9.85.436
+
+- Bottom-Bar auf iOS: feste Bildschirmverankerung statt scrollabhängiger Dokumentposition; Tastatur und Zoom werden getrennt behandelt.
+- Einstellungsgruppen besitzen klar getrennte, semantische Überschriften und Beschreibungen.
+- Fehlgeschlagene DWD-Bilddarstellung zeigt eine Meldung mit erneutem Ladeversuch.
+
+# MID v0.9.85.437 · Ruhige Kartenwechsel und klare Radarphasen
+
+Beim Wechsel des Kartentermins bleibt das bisherige Bild sichtbar, bis der Nachfolger geladen ist. Modell- und Wolkenbilder wechseln mit einer kurzen Überblendung; schnelle Mehrfachwechsel und Ladefehler erhalten den letzten gültigen Stand. Die angezeigte Gültigkeitszeit bleibt dem tatsächlich sichtbaren Feld zugeordnet.
+
+Niederschlagsart-Zeichen erhalten einen deckenden hellen Hintergrund und klare meteorologische Grundformen. Sie kennzeichnen ausschließlich feste, gemischte und gefrierende Niederschläge über dem aktivierten Radar. Reiner Regen und Wolken-/Modellkarten erhalten keine solchen Marker. Die zeitliche und räumliche OPERA-Echoprüfung bleibt erhalten. Modellgestützte Klassifikation ist keine amtliche Stationsmeldung oder Warnung.
+
+# MID v0.9.85.436
+
+- Bottom-Bar auf iOS: feste Bildschirmverankerung statt scrollabhängiger Dokumentposition; Tastatur und Zoom werden getrennt behandelt.
+- Einstellungsgruppen besitzen klar getrennte, semantische Überschriften und Beschreibungen.
+- Fehlgeschlagene DWD-Bilddarstellung zeigt eine Meldung mit erneutem Ladeversuch.
+
+# MID v0.9.85.436
+
+- Bottom-Bar auf iOS: feste Bildschirmverankerung statt scrollabhängiger Dokumentposition; Tastatur und Zoom werden getrennt behandelt.
+- Einstellungsgruppen besitzen klar getrennte, semantische Überschriften und Beschreibungen.
+- Fehlgeschlagene DWD-Bilddarstellung zeigt eine Meldung mit erneutem Ladeversuch.
+
+# MID v0.9.85.435
+
+- Kurzfristtexte kennzeichnen unvollständige24-Stunden-Abdeckung ausdrücklich. Fehlende Niederschlags- oder Böenwerte gelten nicht als ereignisfreie Stunden.
+- Vorhandene Niederschlags- und Böensignale bleiben auch bei unvollständigen Daten sichtbar.
+
+# MID v0.9.85.434
+
+- Bessere Bedienung der Modulreihenfolge mit gleich großen Griffen und Pfeiltasten, Screenreader-Rückmeldung und sauberem Abbruch von Ziehgesten.
+- Ruhige einheitliche Ladeflächen für Karten, Ensemblegrafiken und Saisonmodelle sowie eindeutiger Aktivstatus der Navigation.
+- Kleineres Webpaket bei unveränderter Darstellung und unveränderten App-/PWA-Icons.
+- Geprüfter Standard-Handoff für ausdrücklich beauftragte Kilo-Codeänderungen; Prüfung und Veröffentlichung bleiben getrennt.
+
+# MID v0.9.85.433
+
+- Die bereits integrierte freiwillige MID-Systemdiagnose für Web/PWA wird mit der nachträglich eingerichteten europäischen PostHog-Projektkonfiguration neu gebaut. Im zuvor veröffentlichten Build fehlten die Projektvariablen noch.
+- Die Funktion bleibt standardmäßig ausgeschaltet und wird ausschließlich nach aktiver Zustimmung unter Einstellungen → Systemstatus verwendet. Ohne Projektkonfiguration oder Einwilligung werden keine PostHog-Ereignisse gesendet.
+- Es werden nur festgelegte technische Start-, Navigations- und Fehlerkategorien verarbeitet; keine Orts- oder Favoritendaten, Texteingaben, Sitzungsaufzeichnungen oder dauerhaften Nutzerkennungen.
+- Keine fachlichen Änderungen an Prognosen, amtlichen Warnungen, RUC, Karten, iOS oder vorhandenen Datendiensten.
+
+# MID v0.9.85.432
+
+- Freiwillige technische Diagnose für Web und PWA im Systembereich. Die Erfassung ist standardmäßig ausgeschaltet und jederzeit abschaltbar.
+- Bei Einwilligung nur allgemeine Startzeiten, fest definierte Hauptnavigation und technische Fehlerkategorien – ohne Koordinaten, Orte, Favoriten, Suchtexte, Fehlermeldungen oder dauerhafte Nutzerkennungen.
+- Ausschließlich europäischer PostHog-Endpunkt, maximal 30 Ereignisse je Seitenaufruf. Ohne konfigurierte öffentliche PostHog-Buildvariablen werden keine Daten gesendet.
+- Keine Wettermodell- oder Warnänderungen, keine zusätzlichen nativen iOS-Daten, keine Sitzungsaufzeichnungen. Bestehende Cloudflare-Statistik unverändert.
+
+# MID v0.9.85.431
+
+- Keine unnötigen aktuellen Wetterabrufe mehr beim offiziell eingestellten GeoSphere-AROME-Modell. Vorhandene Regional- und Globalprognosen bleiben verfügbar.
+- Bessere Rücksicht auf zeitweilig ausgeschöpfte Open-Meteo-Kontingente: bereits gelieferte Wetterdaten bleiben nutzbar, weitere Abrufe warten bis zur bestätigten Freigabe oder nutzen den vorhandenen Cache.
+- Die Verbesserungen an mobiler Navigation, Touchzielen und Karten-Cache aus v0.9.85.430 bleiben erhalten.
+- Verbesserte technische Projektübergaben mit überprüfbaren Quellständen, Dateinachweisen und klar getrennten Prüf- und Veröffentlichungsstufen.
+
+# MID v0.9.85.430
+
+- Verbesserte mobile Navigation, größere Touchziele für Favoriten und Warnstatus sowie korrigierte Safe-Areas aus der UI-P0-Integration.
+- Zuverlässige Cache-Budget-Prüfung mit bytebasierter Testattrappe; unveränderte 24-MiB-Grenze und unveränderte meteorologische Datenlogik.
+
+# MID v0.9.85.429
+
+- Verbesserte mobile Navigation mit deutlichem Aktivindikator und mindestens 52 Pixel hohen Touchzielen.
+- Größere Bedienelemente für Favoriten, Warnstatus, Diagrammlegende und Menü „Mehr“.
+- Korrekte seitliche Safe-Areas; bestehende Diagrammhöhen und Textumbrüche bleiben erhalten.
+
+# MID v0.9.85.428
+
+- Karten verwenden beim erneuten Öffnen kurzzeitig gespeicherte, SHA-geprüfte Originalfelder nach erneuter Prüfung des aktuellen Katalogs; Datenfehler, Offline-Zustand und fehlende Felder bleiben getrennt.
+- Wolken und Wetter nutzen die schematische Modell-Wolkenansicht mit modellgebundenen Wetterzeichen und gemeinsamer Legende sowie SVG-/PNG-Darstellung.
+- Isobaren und Isohypsen bewahren ihre bisherigen Auswahlkeys, synchronisieren offene Karten und verwenden ausschließlich denselben Modelllauf und Gültigkeitszeitpunkt.
+
+# MID v0.9.85.427
+
+- PWA-Installation lädt byteidentische Markenbilder einmal; alle bisherigen URLs bleiben offline verfügbar und SHA-/Build-geprüft.
+- Kontrollierte Updates aktivieren die neue Shell ohne gegenseitiges Warten zwischen Worker-Aktivierung und Navigation; Healthy-Bestätigung und Rückfall bleiben erhalten.
+- Der bestehende Revisionsworkflow sichert dateigenaue Budgetberichte mit Größen, Kategorien und SHA-256, auch bei Budgetfehlern. Die unveränderte Gesamt-gzip-Grenze bleibt separat überschritten.
+
+# MID v0.9.85.425 · Niederschlagsintervalle konsistent dargestellt
+
+Skybar und Profildetails verwenden dieselben tatsächlichen Akkumulationsintervalle. Beispielsweise werden 0,2 mm in 15 Minuten in beiden Ansichten mit 0,8 mm/h ausgewertet. Der Release enthält außerdem die Zielzeitzonen-Korrektur der Regionalensembles aus .424.
+
+# MID v0.9.85.424 · Ortszeit für Regionalensembles
+
+Regionalensemble-Prognosen werden nach dem verifizierten Kalender des Zielorts ausgewertet. Die Tagesmengen berücksichtigen Zeitumstellungen mit 23 bzw. 25 Stunden. Die ursprünglichen UTC-Zeitpunkte und die Datenherkunft bleiben nachvollziehbar. Abgeleitete Caches berücksichtigen die Zielzeitzone.
+
+# MID v0.9.85.423 – Karten und 7-Tage-Vergleich
+
+Kartenexporte werden erst bei Bedarf geladen. Die Karte hält beim Laden ihren Platz. Der 7-Tage-Vergleich lässt sich per Tastatur horizontal scrollen.
+
+# MID v0.9.85.417 – Schnee-Hinweise und Skybar nachvollziehbar
+
+- Schneefall-Signale nach Ablauf der ersten sieben Tage werden nicht mehr durch 72-h-Akkumulations-Vorausschau als MID-Warnhinweise hervorgehoben. Schwache Schnee-Signale bei fünf oder mehr Tagen Vorlauf bleiben in der normalen 7-/14-Tage-Prognose, nicht in der Warnlage; amtliche DWD-Warnungen und relevante Schneeereignisse bleiben erhalten.
+- Weniger als 1 cm Neuschnee werden als „unter 1 cm“ statt künstlich „bis zu 3 cm“ oder „0 cm“ angezeigt. Größere Mengen werden ohne pauschale Sicherheitsaufschläge aufgerundet. Der tatsächlich geprüfte Akkumulationszeitraum bleibt kenntlich, die Prognosetagsangabe wird aus dem Ereignisdatum berechnet.
+- Die vier Dickenklassen der Skybar beruhen bei bekannter Bewölkung allein auf deren Anteil: grau ab 50 %, gelb darunter bei Tageslicht als Wolkenlücken (100 % minus Bewölkung). 45 % Wolken ⇒ 55 % Lücken ⇒ 1/4 gelb, selbst bei 100 % tatsächlich ausgewiesener Sonnenscheindauer. Sonnenscheindauer, Regen, Wetterpiktogramme, UTC, Modellzeiten, Warnstatus und Missing bleiben unabhängige physikalische Größen.
+- Appweit zentrale Skybar für 12h/90min/Heute/7d/14d, Stundenquadrate, Widgets und Exporte; aktualisierte Schwellen-, Solarepoch-, Warnfenster- und Aggregationsregressionen, 1.065 Pflichtprüfungen. Release ausschließlich nach vollständiger neuer geschützter GitHub-PR-/Installer-Kette.
+
+# MID v0.9.85.416 – Vorlagentreues 7-/14-Tage-Prognosedesign
+
+- **7 Tage:** Durchgehende originale Skybar unverändert. Übersicht als kompakte horizontale Wetterzeilen mit Datum, Symbol, Temperatur, Niederschlag sowie Wind/Böen. Sonnenschein/UVI und sämtliche Stunden-/Ensembledetails bleiben über Tagesdetails beziehungsweise Diagramme erreichbar.
+- **Diagramme:** Fünf 7d- und vier 14d-Parameterdiagramme untereinander, mit originalen Vorhersagewerten und echten Ensemble-Unsicherheiten.
+- **Tabelle:** Auch auf Smartphones vergleichbare, horizontal scrollbare Tabellenzeilen mit fixierter Datumsspalte, statt einzelner mehrzeiliger Karten.
+- **14 Tage:** Temperatur- und Ensemble-Unsicherheitsverlauf zuerst; kompakte zwei Wochenstreifen danach und Wetterphasen als sekundäre Orientierung. Vollständige 14 Tageskarten und Prognose-Kompass bleiben.
+- **Design:** Einheitliche MID-Typografie, Fokuszustände, Touchziele, Farben, Flächen und die klaren Ansichtsbezeichnungen „Übersicht“, „Diagramme“ und „Tabelle“. Keine A/B/C-Entwurfsbuchstaben.
+- **Wetterdaten:** Keine Änderungen an amtlichen Warnungen, Modell- und Gültigkeitszeiten, Mengen, PoP, NoData, RUC/DWD oder Ensemble-Originalen.
+
+# MID v0.9.85.415 – 7- und 14-Tage-Design sofort sichtbar
+
+- **7 Tage: A/B/C ohne Suchen:** Die Auswahl „A · Standard“, „B · Grafik“ und „C · Tabelle“ steht jetzt unmittelbar unter der 7-Tage-Überschrift und damit vor der bisherigen, unveränderten durchgehenden Skybar. Die gewählte Darstellung erscheint weiterhin **unterhalb** der Skybar, wie vorgesehen.
+- **7 Tage: Wirklich kompakte Standardansicht:** Die sieben Tageskarten zeigen weiterhin Wetterpiktogramme, Tag-/Nacht-Skybar, Tmin/Tmax, Niederschlagsmenge und -wahrscheinlichkeit, Sonne/UVI, Wind und Böen. Die umfangreichen Ensemble-Spannen und das vollständige Stundenprofil werden erst auf Antippen einer Tageskarte aufgeklappt – kein automatisch geöffneter 900-px-Stundenblock beim Einstieg. Erneutes Antippen klappt die Details ein; die Tabellenansicht kann weiterhin gezielt einen Tag öffnen.
+- **14 Tage: Übersicht und Diagramme direkt erreichbar:** Die 14-Tage-A/B/C-Auswahl und die gewählte Kompakt-, Diagramm- oder Tabellenansicht folgen jetzt sofort auf den Bereichskopf. Der große Prognose-Kompass bleibt vollständig vorhanden, wird aber **unterhalb** der eigentlichen Wetterdarstellung eingeordnet.
+- **Barrierearme und responsive Bedienung:** Die Bedienelemente bleiben mindestens 44 px hoch, geben ihre Auswahl per ARIA bekannt und unterstützen Tastaturbedienung. Die neuen Ansichten sind für schmale Smartphones, Tablets sowie Desktop angepasst; die vollständigen Tagesinformationen werden nicht entfernt.
+- **Meteorologische Integrität:** Amtliche Warnungen, Best-Match-Prognosen, Ensemblewerte, Modellläufe und RUC-/DWD-Produktionsdaten bleiben unverändert. Fehlende Daten werden niemals in trockene Nullen umgewandelt; echte Extremwerte werden nicht geglättet. Native D2-/Fast-Liveprodukte bleiben gesondert freigabepflichtig.
+
+
+# MID v0.9.85.414 – Wettervorhersage neu erleben: Heute, 7 und 14 Tage
+
+- **Heute: gezielt und intuitiv:** Die Schaltflächen Temperatur, Regen und Wind betonen die jeweilige Kurve sichtbar, ohne Wetter-, Wolken-, Warn- oder andere Originalinformationen zu verbergen. Der ausgewählte Viertelstundenwert im 90-Minuten-Bereich lässt sich durch erneutes Tippen wieder einklappen.
+- **Sieben Tage in drei Ansichten:** A – kompakte Standardansicht mit der bestehenden durchgehenden Skybar und Tagesgrafik; B – zusätzliche, getrennte Diagramme für Temperatur, Niederschlagsmenge, Wahrscheinlichkeit, Wind/Böen und Sonnenscheindauer; C – vergleichbare tabellarische Tagesdetails mit direktem Zugang zum Stundenverlauf.
+- **14 Tage übersichtlicher:** A – kompakte Wetterentwicklung als Standard; B – erweiterte, parameterbezogene Diagramme; C – detaillierte Tagesübersicht. Ensemble-Spannen und Quantile werden nur bei vorhandenen echten Daten gezeigt.
+- **Responsive und zugänglich:** Mobile, Tablet- und Desktop-Layouts erhalten fokussierbare Ansichtsschalter, mindestens 44-px-Touchziele und horizontal zugängliche Detailtabellen. Die bestehenden Einstellungen und Light-/Dark-Modi werden berücksichtigt.
+- **Meteorologische Integrität:** Fehlende Mengen/Wahrscheinlichkeiten werden nicht als Null ausgegeben; Tagesakkumulation, Zeitachse, echte Ensembleunsicherheit, Extremwerte, vorhandene Modellkarten und amtliche DWD-Warnungen bleiben fachlich getrennt.
+- **DWD-Originaldaten-Sicherheit:** Der geschützte ICON-D2-Signer kontrolliert main und mid-stable vor und nach der kryptografischen Signatur und bewahrt den unveränderten Originaldatenvertrag. Dieser Software-Release aktiviert keine ungeprüften D2-/Fast-Lane-Produktivdaten.
+- **Freigabevorbehalt:** Native D2-/RUC-Vollgebietsveröffentlichung, atomare Pages-/R2-Aktivierung und reale Web-/iOS-/Widget-/Export-Endkunden-Frische benötigen weiterhin ihre unabhängigen Daten- und Geräte-Gates. Keine vorgezogene Behauptung einer Live-Datenfreigabe.
+
+# MID v0.9.85.413 – Geschützter nativer ICON-D2-/RUC-Quellpfad
+
+- **ICON-D2-Vollgebiet zur sicheren Aktivierung vorbereitet:** 542.040 native DWD-Gitterpunkte und 72 Originalfelder aus acht Wetterparametern und neun Vorhersagezeiten werden mit Modelllauf, UTC-Gültigkeit, Original-Prüfsumme, Bitmap, Einheiten, Akkumulationszeit und physikalischen Wertebereichen geprüft; Missing bleibt Missing, echte Nullen bleiben 0.
+- **Bestehender RUC-Kern geschützt:** Vollständiger 27-Stunden-RUC und 20 EPS-Mitglieder bleiben erhalten. Eine getrennte native 0–6h-Fast-Lane, SHA-gebundene Datenursprünge, atomare R2-CAS-/Rollback-Bausteine und ein verlustfreier Kompressionskandidat werden als weiterhin gesondert freigabepflichtige Komponenten bereitgestellt.
+- **Unabhängige Freigabesignatur:** Eine nur auf geschütztem `main` ausführbare DWD-Originaldatenprüfung kann nach drei Originalläufen eine kryptografische Signatur für den D2-Index erzeugen. Ein manuell geändertes `productionApproved` oder eine selbstberechnete Prüfsumme reicht ausdrücklich nicht aus.
+- **Karten, Quellen und Qualitätsregressionen:** Die vorhandenen Modell- und Radarkarten, ursprünglichen Vorhersageprodukte, amtlichen Warnungen, UTC-/NoData-/EPS-Verträge und App-Ansichten bleiben bei fehlender signierter Datenfreigabe rückwärtskompatibel. Keine pauschale NoData-Nullsetzung, extreme Werte werden nicht ungeprüft geglättet.
+- **Grenze der Veröffentlichung:** Dieser Software-Release schaltet NICHT automatisch native D2-, Fast-, Pages-/R2- oder iOS-/Widget-/Export-Liveprodukte frei. Vor jeder Datenaktivierung sind der unabhängige Originaldaten-Signer, global gefencetes Pages-/R2-Publishing samt Rückfallpfad, echte Web-/iOS-/Widget-/Export-Readbacks und eine belegte 168-Stunden-Frischeprüfung erforderlich. Keine kostenpflichtigen Dienste oder neuen Produktionsberechtigungen.
+
+# MID v0.9.85.412 – „Heute“: Kompaktes Wetterprofil mit mehr Überblick
+
+- **Skybar und Bewölkung oben:** Die intuitive Reihenfolge bleibt: Wetterstreifen und Wolkenschichten stehen oberhalb von Temperatur und UTCI, anschließend folgen Niederschlag, Wind/Böen, Luftdruck und Gefahren.
+- **Kompakterer Tagesverlauf:** Das 24-Stunden-Diagramm erhält eine ruhigere Informationshierarchie und eine auf einen Blick lesbare Zusammenfassung zur ausgewählten Stunde. Die vollständigen Wetterparameter bleiben erhalten.
+- **90 Minuten im Blick:** Sechs 15-Minuten-Abschnitte bleiben direkt anwählbar. Auf Smartphones zeigt die ausgewählte Viertelstunde zusätzlich Niederschlagsmenge, Wahrscheinlichkeit, Wind und Böen, ohne die einzelnen Kacheln zu überladen.
+- **Gezielter Diagrammfokus:** Temperatur, Niederschlag und Wind lassen sich hervorheben. Andere Werte werden nicht herausgefiltert; vollständige Einzeldaten mit Wolken, Sonnenschein, Sichtweite, Taupunkt, UTCI und Gefahren bleiben aufklappbar.
+- **Bedienung:** Überarbeitete Abstände, Oberflächen, mobile Steuerung, Touchziele und Tastaturfokus sowie Light-/Dark-Anpassungen. Die bestehenden Einstellungen bleiben erhalten.
+- **Meteorologische Integrität:** Wettermodelle, WMO-/DWD-Warnungen, Niederschlagsintervalle, Quellfelder und RUC-Produktion bleiben unverändert; fehlende Werte werden nicht als 0 dargestellt. Die separate ICON-D2-/RUC-Vollgebietsfreigabe ist nicht Bestandteil dieses Design-Builds.
+
+# MID v0.9.85.411 – Nachvollziehbare Wetterprognose und robuste Datenlückenanzeige
+
+- **Ensembleübereinstimmung und Datenbasis getrennt:** Die Überschrift bewertet die meteorologische Ensembleübereinstimmung und die schwächste Datenqualität im gleichen Zeitraum. Modellgruppen-Abdeckung und Laufaktualität sind separat dokumentiert; der Index ist keine Trefferwahrscheinlichkeit.
+- **SEAS5-Datenlücken:** Monate ohne auswertbare Mitglieder sind sichtbar als Lücke statt als interpolierter Wert oder Nullanomalie markiert. Wenn überhaupt keine auswertbare Anomalie existiert, werden sowohl fehlende Modellklimareferenz als auch fehlende Mitgliedswerte als mögliche Ursachen genannt.
+- **Aktuelles Niederschlagsrisiko:** Die Prozentangabe zeigt das konkrete Modellzeitfenster und kennzeichnet einen Radar-/Modellabgleich; fehlende Wahrscheinlichkeiten bleiben „–“ statt 0 %.
+- **Herkunft und Zeitfenster auditierbar:** Die stündliche und 15-Minuten-Darstellung führt Eingangscode nach eventueller MID-Fusion, tatsächlichen Darstellungscode sowie die zugehörigen Intervallgrenzen getrennt als Diagnose. Im 1-Stunden-Detail ist die Gegenüberstellung zugänglich. Diese Eingangscodes werden ausdrücklich nicht als unbearbeitete Provider-Originalcodes ausgegeben.
+- **Ergonomie und Regressionen:** Schmale Bildschirme können die Bezugszeit umbrochen darstellen. Erweiterte Tests prüfen echtes Nullsignal gegenüber Missing, 15-/60-Minuten-Endzeitstempel, Datenlücken, Codeherkunft, Ensemble-Zeitfenstergrenzen und fehlende SEAS5-Mitglieder. Die 1.061 Pflichtregressionen bleiben im regulären Source- und Installer-Gate enthalten.
+- **Unverändert und ausstehend:** Keine Änderung an DWD-Warnungen, Wettermodellfusion, Niederschlagssummen, Intensitätsableitung oder RUC-Pipeline. Der vollständige Geräte-/WCAG-/VoiceOver- und Export-/Widget-Audit von Issue #523 bleibt offen.
+
+# MID v0.9.85.410 – GeoSphere-Ausfallschutz und belastbare Prognoseherkunft
+
+- **AROME-Auslauf abgesichert:** Die GeoSphere-AROME-Quelle wird nachweisgebunden statt allein anhand einer HTTP-Antwort verwendet. Erst ein plausibler Original-Modelllauf mit Initialisierungszeit innerhalb von 12 Stunden zählt in der MID-Modellfusion. Ohne frische Laufmetadaten wird AROME als nicht verfügbar ausgewiesen; ICON, ECMWF, Best Match und weitere gültige Quellen bleiben erhalten.
+- **Robustere API-Abfragen:** AROME wird einzeln statt in der gemeinsamen Multi-Modell-Anfrage geprüft. Ein nach dem angekündigten Quellende am 4. November auftretender Modellfehler darf die übrigen Prognosen nicht blockieren; ungültige Modellkennungen werden vorübergehend von wiederholten Fehlanfragen ausgeschlossen.
+- **C-LAEF wissenschaftlich vorsichtig:** Die upstream integrierte Modellkennung `geosphere_claef_austria` antwortete am 2. November für Wien und Innsbruck öffentlich noch mit HTTP 400. C-LAEF wird deshalb **nicht** als produktive Datenquelle aktiviert, bis Modelllauf, Gültigkeitszeiten, Felder, Abdeckung, Niederschlag und NoData belegt sind.
+- **Schnee und Taupunkt:** Ein gemeldeter Upstream-Fehler bei AROME-`snowfall_height` wird nicht durch eine unbelegte Höhenkorrektur kaschiert. Die geänderte Taupunktberechnung bei 0 % relativer Luftfeuchte wird fachlich beobachtet; fehlende Werte bleiben fehlend.
+- **Qualitätsprüfungen:** Neuer adversarieller Regressionstest prüft Original-Laufalter, fehlende Metadaten, Zeitversatz, fehlerisolierte Modellanfragen und sichere Fusion. Insgesamt 1.061 verpflichtende Regressionen; bestehende WMO-/DWD-Warnungen bleiben unverändert.
+- **Geltungsbereich:** Dieser Release schaltet C-LAEF, D2-RUC-Vollgebiet und neue kostenpflichtige Dienste nicht frei. Reale Hardware-/VoiceOver- und C-LAEF-Produktionsabnahmen erfordern gesonderte Nachweise.
+
+# MID v0.9.85.409 – Kartenbereitschaft, nachvollziehbare 14-Tage-Modelle und Einstellungen
+
+- **Kartenstatus ohne falsches Grün:** MID trennt die Verfügbarkeit von Kartendaten von der tatsächlichen MapLibre-/WebGL-Darstellung. Bei fehlender Grafikunterstützung oder Kontextverlust erscheint „Karte nicht darstellbar“ mit Wiederholungsmöglichkeit, selbst wenn Kartendaten vorliegen. Erst mit aktivem Renderer und geladener Hauptebene wird „Karte und Daten bereit“ angezeigt.
+- **14-Tage-Prognose verständlicher:** Der Konfidenzindex ist ausdrücklich keine Trefferwahrscheinlichkeit. MID erläutert die Anzahl verfügbarer und erwarteter Modellgruppen sowie die Aktualität des zugrunde liegenden Parameters, ohne fehlende Modelle als 0 zu bewerten.
+- **Einstellungen auf schmalen Displays erreichbar:** Eine zusätzliche direkte Bereichsauswahl erschließt alle neun Einstellungsbereiche ohne verborgenes horizontales Scrollen. Die bisherige Navigation und gespeicherten Einstellungen bleiben erhalten.
+- **Qualitätsnachweis:** Ein neuer verpflichtender Negativ- und Zustandsregressionstest kontrolliert Renderer-/Datenbereitschaft, Quellabdeckung und Einstellungswechsel. 1.060 Pflichttests inventarisiert; WMO-/DWD-Warnlogik und Wetterwerte unverändert.
+- **Transparenz:** Diese Version ist keine Freigabe für das native ICON-D2-/RUC-Vollgebiet. Dessen originaldatengebundene TOT_PREC-Akkumulationsprüfung sowie echte Geräte-, WCAG- und vollständige MapLibre-Pixel-Abnahmen bleiben separat offen.
+
+# MID v0.9.85.408 – Niederschlagswerte, Wetterdatenlücken und mobile Bedienung
+
+- Niederschlagswahrscheinlichkeiten in „Aktuell“ bleiben originalgetreu: 1–5 % werden nicht länger als 0 % ausgegeben. Echte 0 % und unbekannte Werte bleiben klar unterscheidbar.
+- Fehlende Wetterwerte in der Kurzfrist-, 24-Stunden- und Eventvorhersage werden als nicht verfügbar dargestellt, statt fälschlich 0 %, Windstille, Nordwind oder wolkenfreien Himmel zu erzeugen.
+- In der Eventplanung werden fehlende Temperatur, Niederschlagsmenge und -wahrscheinlichkeit ohne falsche Einheiten wie „–°“ oder „–mm“ angezeigt.
+- Bergwetter und Schneefallgrenze unterscheiden fehlende Originalparameter und unbestimmte Niederschlagsfenster von tatsächlicher Trockenheit; vorhandene echte Nullwerte bleiben gültig.
+- Der mobile Vorhersagebereich nutzt den natürlichen vertikalen Seitenscroll statt eines eingeengten eigenen Scrollfensters. Horizontale Zeitreihen bleiben bedienbar; Bottom-Bar- und Safe-Area-Abstände bleiben erhalten.
+- Die Theme-Option heißt nun „Hoher Kontrast“; eine vollständige WCAG-AA-Konformität wird ohne umfassende Abnahme nicht behauptet.
+- Die Projektdokumentation verweist auf den aktuellen veröffentlichten MID-Versionsstand statt einer veralteten festen Versionsnummer.
+
+**Unverändert:** Alle amtlichen DWD-Warnungen, Originalwettermodelle und Vorhersagegewichtungen, die produktive RUC-Pipeline, vorhandene Favoriten sowie Modellkarten. Vollständige Originaldaten-/VoiceOver-/Echtgeräte- und D2-Vollgebietsabnahmen sind weiterhin offen.
+
+# MID v0.9.85.407 – Datenlücken und Favoriten zuverlässig darstellen
+
+- Niederschlagsrisiko in „Aktuell“ ist bei fehlenden oder nicht auswertbaren Prognosewerten ausdrücklich unbekannt (–), statt fälschlich 0 % oder trocken zu melden. Echte 0-%-Werte bleiben erhalten.
+- Individuelle Favoriten-Wetterregeln ignorieren ungültige oder fehlende Wahrscheinlichkeiten, Böen und Temperaturen; ausdrücklich ausgeschaltete Regeln bleiben deaktiviert.
+- Die Wetter-Eckdaten der Eventplanung und gespeicherte Wasserprofile unterscheiden fehlende Angaben von echten Nullwerten; fehlende UV-Index-Werte erzeugen keine künstliche UVI-0-Aussage.
+- Der Menübereich „Mehr“ erhält eine semantische Überschriftenstruktur für assistive Technologien, ohne Navigation oder bestehende Interaktionen zu verändern.
+
+**Unverändert:** Amtliche DWD-Warnungen, Modellwerte und -gewichtung, Radar-/RUC-Daten, ICON-D2-Vollgebietsstatus und gespeicherte Favoriten. Vollständige Geräte-, Screenreader- und Vollgebietsprüfungen bleiben offen.
+
+# MID v0.9.85.406 – verlässlichere RUC-Datenfreigabe und Beobachtungsarchiv
+
+- RUC-Datenaktualisierung robuster: Bereits verifizierte und unveränderte DWD-Daten können über reine Test- und Log-Audit-Updates hinweg sicher wiederverwendet werden, ohne die Originaldatenprüfung zu lockern.
+- 7-Tage-Verfügbarkeitsarchiv vollständiger: Auch nach mehr als 6.400 GitHub-Artefakten findet MID die echten RUC-Originalbelege über exakt zugeordnete, SHA-geprüfte Workflow-Artefakte; ausbleibende Beobachtungen bleiben unbekannt statt Null.
+- RUC-Pages und MID-App-Deployment behalten die gemeinsame Veröffentlichungssperre. Neue Negativtests überwachen Source-SHA, Rollback-Prüfung, unveränderliche Artefakte und Publish-Reihenfolge.
+- Keine Änderung an Wetterwerten, amtlichen Warnungen, Modellgewichtung, +27h-RUC/20-EPS-Produkt oder fehlenden Daten. Eine separate 0–6h-Fast-Lane bleibt bis zur echten Abnahme deaktiviert.
+
+**Messgrenzen:** Die vollständige 168-Stunden-DWD-Messung, eine aktivierte Fast-Lane, echter A/B-Produktiv-Speedup, globales CAS/Fencing sowie reale 60-Minuten-P95-Frische bis zu App, Widgets und Export sind mit diesem Release nicht belegt.
+
+# MID v0.9.85.405 – Extremwetter-Vorhinweise Tag 3–7 zuverlässiger laden
+
+- **Schneller verfügbare Langfristdaten:** Die vorhandenen regionalen ICON-EPS-Raster werden mit höchstens zwei gleichzeitigen, begrenzten Abrufen statt vollständig nacheinander geladen. Die optionale ECMWF-Böenergänzung bleibt getrennt; Modelle werden nicht künstlich zu einem Ensemble vermischt.
+- **Vorschau bleibt bei Aktualisierungsfehlern sichtbar:** Bereits geprüfte Ergebnisse werden während einer erneuten Datenabfrage nicht mehr ausgeblendet. Gesicherte Daten zwischen drei und 24 Stunden Alter erscheinen mit deutlich erkennbarem Hinweis auf den älteren Stand; bei Fehlern bleibt ein Wiederholen-Knopf erreichbar.
+- **Echte Vorhersagezeiträume statt falscher Entwarnung:** Datenlücken für Regen, Wind oder Schnee bleiben „nicht auswertbar“. Auch wenn nur ein tatsächlich vorhandener zusammenhängender Abschnitt von Tag 3–7 vorliegt, wird dieser als Teilhorizont ausgewiesen; fehlende spätere Tage werden nicht erfunden oder zu 0 erklärt.
+- **Modelllauf-Konsistenz:** Unterschiedliche Startzeiten und unvollständige Stundenachsen in parallel eintreffenden Rasterpaketen werden geprüft. Unvereinbare Daten dürfen nicht unbemerkt zusammengeführt werden.
+- **Mobile Bedienung:** Lade- und Fehlermeldungen erhalten eine umbruchfähige Darstellung und einen gut erreichbaren Wiederholen-Button.
+
+**Fachliche Abgrenzung:** MID-Vorhinweise sind keine amtlichen Warnungen. Quellen, Wahrscheinlichkeits-/Ensemblesemantik, Schwellen, akkumulierte 24-Stunden-Mengen und die 65-%-Datenabdeckungsgrenze bleiben erhalten. Eine bestimmte reale Ladezeitverkürzung oder vollständige iOS-/VoiceOver-Abnahme ist ohne entsprechende Endgerätebelege nicht bestätigt.
+
+# MID v0.9.85.404 – schnellere Karten und effizienterer Extremwetter-Ausblick
+
+- **Kartenstart vorbereiten:** MID lädt die bestehenden Kartenmodule nach dem ersten vollständigen Ortswetter im freien Browser-Leerlauf vor. Beim späteren Kartenwechsel kann der Code dadurch bereits verfügbar sein. Bei langsamer 2G-Verbindung, Datensparen, Offline oder im Hintergrund startet kein automatisches Vorladen.
+- **Aufgeräumter Kartenarbeitsraum:** Die interaktive Karte steht vor der ausführlichen Zeit- und Ebenenauswahl. Relative und absolute Gültigkeitszeit erscheinen gemeinsam im vorhandenen Zeit-/Legendenfeld statt in zwei überlagerten Anzeigen. Beobachtungen, Parameter und Modell lassen sich mit weniger permanent sichtbaren Steuerelementen auswählen; zusätzliche Optionen bleiben erreichbar.
+- **Extremwetter-Ausblick entlasten:** Vorhandene Gefahrensignale und Datenabdeckung werden gemeinsam statt mehrfach ausgewertet. Ist ein Ensemble-Raster unvollständig, werden unnötige Gefahrenpolygone nicht berechnet. Fehlende Daten bleiben ausdrücklich unbekannt; eine echte Null bleibt eine echte Null.
+- **Unveränderte Wettergrundlage:** Warnstufen, amtliche DWD-Warnungen, Vorhersagemodelle, Niederschlagsakkumulationen, Messwerte, Quellen und die gespeicherten Kartenpräferenzen bleiben unverändert.
+- **Datenlücken korrekt anzeigen:** Unvollständige, ungültige oder nicht endliche vierstufige Wahrscheinlichkeitsfelder werden nicht als vorhandene Nullwerte gezählt. Die interaktive Extremwetterkarte ist für assistive Technologien als benannter Kartenbereich statt als unzugängliches Gesamtbild gekennzeichnet.
+- **Technische Datenqualität:** Die Diagnostik der RUC-Ensembleverarbeitung wird um eine lesende Auswertung echter Protokollphasen ergänzt. Sie aktiviert keine neue Fast-Lane und verändert weder Prognosewerte noch die Veröffentlichung der Daten.
+
+**Messgrenze:** Eine bestimmte Verkürzung der vollständigen Kartenladezeit wurde nicht nachgewiesen; Realgerät, Netzprofil, WebGL-Kartenaufbau und der Extremwetter-End-to-End-Pfad müssen separat verglichen werden.
+
+# MID v0.9.85.403 – Robustere RUC-Datenbeobachtung und messbare Ensemble-Verarbeitung
+
+- **RUC-Datenbeobachtung zuverlässiger:** Die ausschließlich lesende DWD-Verfügbarkeitsprüfung wird auch nach einem erfolgreichen vertrauenswürdigen Release-Watchdog wieder ausgeführt. Ausgefallene oder übersprungene Beobachtungen gelten ausdrücklich nicht als gültige Wetterdaten.
+- **RUC-Performance transparent messen:** Die vorhandene Verarbeitung des DWD-RUC-Ensembles erfasst getrennte Laufzeiten für Mitgliederdaten-Packing, Ensemble-Zusammenfassung und Binär-Packing. Das dient gezielter Beschleunigung ohne Änderung der Wetterwerte.
+- **Vorhersagedaten unverändert:** Gemeinsamer vollständiger DWD-Lauf mit bis zu 27 Stunden und 20 Ensemblemitgliedern, korrekte Datenlücken, Zeit-/Einheitensemantik und amtliche Warnungen bleiben erhalten. Eine eigenständige produktive 0–6-h-Fast-Lane und die alternative EPS-Quantilberechnung sind weiterhin nicht freigeschaltet.
+
+**Nachweisgrenzen:** Weder ein repräsentativer 168-h-DWD-Echtwert-Zeitraum noch ein 60-Minuten-P95 bis zu realen App-/Widget-/Export-Nutzern oder ein belastbarer EPS20-Produktions-Speedup sind mit dieser Version bewiesen.
+
+# MID v0.9.85.402 – Wetterhinweise belastbarer, Kartenbedienung kompakter
+
+- **Verlässlichere MID-Prognosehinweise:** Regen-, Schnee-, Frost-, Hitze- und Schneeverwehungshinweise berücksichtigen nur vollständig belegte Zeitfenster. Unbekannte Teilwerte werden nicht als trockene oder windstille Stunden ausgegeben; gültige Nullwerte bleiben erhalten.
+- **Nachvollziehbare Windrichtung:** Fehlende Windrichtungen werden nicht mit Norden gleichgesetzt. Eine echte Nordrichtung von 0° bleibt erhalten.
+- **Bessere Kartenbedienung:** Beobachtungs- und Modelleinstellungen sind übersichtlicher gruppiert, ohne Funktionen zu entfernen. Der Komposit-Kartenbereich ergänzt zur relativen Zeit die lokale absolute Gültigkeitszeit, soweit ein bestätigter Datenframe vorliegt.
+- **Kartenladeweg vorbereitet:** Wetterkarten-Code wird beim sichtbarkeitsabhängigen Öffnen vorgewärmt. Eine konkrete Beschleunigung wird erst nach vergleichbaren Browsermessungen beansprucht.
+- **Einstellungen erhalten:** Die Migration älterer Kartenansichten erhält gültige Zoom-/Darstellungswünsche und überschreibt beschädigte Browser-Speicherwerte nicht mit scheinbar gültigen Defaults.
+- **Extremwetterkarte effizienter:** Identische, bereits berechnete Gefahrenkonturen werden innerhalb eines unveränderten Datensatzes gemeinsam für Karte und Regionalübersicht verwendet. Modellwerte, Warnstufen und Quellen bleiben unverändert.
+
+**Hinweis:** MID-Prognosehinweise sind eigene Modellbewertungen und keine amtlichen DWD-Warnungen. Amtliche Warnungen bleiben vorrangig. Weder unbekannte Daten noch fehlende Kartenausgaben gelten als Nullwerte. Browser-/iOS-/VoiceOver-Gesamtabnahme ist nicht Teil dieser Behauptung.
+
+# MID v0.9.85.401 – RUC-Datenherkunft und Datenlücken besser nachvollziehen
+
+- **RUC-Beobachtungen transparent prüfen:** Ein ausschließlich lesender Archivbericht sammelt vorhandene GitHub-Originalbelege zu DWD-Verzeichnisständen und öffentlichen Pages-/Worker-Rückmeldungen. Fehlende oder übersprungene Messungen werden ausdrücklich als unbekannt ausgewiesen – niemals als Null.
+- **Sicherere Prüfkette:** Ein ergänzender lesender Beobachtungsanlass kann ausgefallene GitHub-Zeitpläne teilweise abfedern. SHA-Abgleich, begrenzte Artefakte und ursprüngliche Zeitstempel schützen die Herkunft der Daten; die bestehende vollständige RUC-/EPS20-Vorhersage bleibt unverändert.
+- **Performance fachlich vorbereitet:** Die alternative Berechnung der EPS20-Niederschlagsquantile wurde mit Original-Quellcode und identischen Binärdaten gegen die bisherige Methode geprüft. Sie ist noch **nicht für die produktive Berechnung aktiviert**; eine allgemeine RUC-Beschleunigung wird nicht behauptet.
+
+**Nachweisgrenzen:** Die neue Auswertung ermittelt weder den exakten ersten DWD-GRIB-Veröffentlichungszeitpunkt noch eine bestätigte 60-Minuten-Endgeräte-Frische. Die unabhängige 0–6h-Fast-Lane bleibt deaktiviert. Amtliche DWD-Warnungen und die bestehenden Prognose-/NoData-Verträge bleiben unverändert.
+
+# MID v0.9.85.400 – Prognoseansicht behalten und Datenlücken klar anzeigen
+
+- **Vorhersage-Auswahl bleibt bestehen:** Ist die gewählte 7- oder 14-Tage-Prognose vorübergehend nicht verfügbar, zeigt MID eine verfügbare Ansicht, ohne die gespeicherte Auswahl zu überschreiben. Sobald die Daten wieder vorhanden sind, kehrt die gewählte Ansicht zurück; eine ausdrücklich ausgewählte Navigation hat Vorrang.
+- **Temperaturlücken werden nicht mehr verbunden:** In den kleinen Kurzfrist- und 7-Tage-Prognosekurven unterbricht eine fehlende Temperatur die Linie. Ungültige SVG-Werte und „NaN °C“ in den zugehörigen Hinweisen werden vermieden. Tatsächliche Werte bleiben unverändert.
+- **Saisonmodelle mit ehrlicher Herkunft:** Sind die Ensemble-Mitglieder eines numerischen Saisonmodells nicht ausgewiesen, behauptet die Legende kein Ensemble-Mittel mehr. Bei exakt einem Member wird „1 Member“ ausgewiesen.
+
+# MID v0.9.85.399 – Datenlücken korrekt anzeigen, Modelllinien besser unterscheiden und Tagesdetails stabilisieren
+
+- **Wasserwetter ohne falsche Nullwerte:** Fehlt in einer einstündigen oder dreistündigen Prognoseperiode ein erforderlicher Niederschlagswert, zeigt MID die Menge als nicht verfügbar statt fälschlich „0 mm“ an. Das gilt auch für Regen, Schauer und Schneezuwachs. Tatsächlich gemessene oder prognostizierte 0 mm bleiben erhalten.
+- **Saisonmodelle eindeutig vergleichen:** Die Legende zeigt jetzt exakt dieselben Strichmuster wie die Modellkurven. Mehrere Wettermodelle sind damit auch ohne alleinige Farbunterscheidung leichter zuzuordnen.
+- **Tagesdetail auch bei eingeschränktem Speicher:** Verweigert ein Browser den Zugriff auf gespeicherte Darstellungseinstellungen, bleibt die Tagesdetailansicht benutzbar. Vorhandene gespeicherte Aufklappzustände bleiben erhalten. Auch die gespeicherte Layoutwahl und Favoritenreihenfolge werden bei blockiertem Browser-Speicher sicher eingelesen.
+
+# MID v0.9.85.398 – RUC-Verfügbarkeit transparent messen und native Kurzfristqualifikation vorbereiten
+
+- **RUC-Beobachtungen eindeutig kennzeichnen:** Jede DWD-Verfügbarkeitsprüfung unterscheidet tatsächlich gemessene Verzeichnisstände, unvollständige Pages-/Worker-Prüfungen und wegen eines Releasewechsels ausgelassene Messungen. Ein grüner CI-Lauf ohne Stichprobe ist kein Datenbeleg. Fehlerhafte oder fehlende Messwerte werden niemals zu 0.
+- **0–6h-RUC nativ prüfen:** Eine neue, bewusst inaktive manuelle DWD-Qualifikation bereitet die originalen stündlichen Prognosefelder, 5-min-Niederschlags- und 15-min-Konvektionsdaten vor. Native Gitter, Quelllauf, GRIB/Bitmap, Feld-/Einheitenvertrag, Akkumulation, SHA-Identität, Datenlücken und Budget werden geprüft; ohne Echtdaten-Probelauf keine Produktionsfreigabe.
+- **Doppelläufe vermeiden und Laufzeiten ehrlich bewerten:** Die zusätzliche *rein lesende* Entscheidung verwirft unter anderem veraltete Angebote, ungültige DWD-Fingerprints und bereits laufende Produktionen. Zeitmessungen trennen belegte Schritte von nicht zugeordneter Laufzeit. Ein produktiver, gemeinsamer Single-Flight-Lock und echte A/B-Beschleunigung bleiben ausdrücklich offen.
+- **Bestehende Prognose und Warnungen unverändert:** Die 27-Stunden-RUC mit 20 EPS-Mitgliedern, App-Fusion, amtliche Warnungen, Widgets, Karten und Exporte verwenden weiterhin ausschließlich den bisherigen freigegebenen Datenpfad. Kein Fast-Publisher und keine zusätzliche kostenpflichtige Infrastruktur werden aktiviert. Ein 60-Minuten-P95- oder 168-Stunden-Clientnachweis wird nicht behauptet.
+
+# MID v0.9.85.397 – Extremwetter-Datenlücken nicht mehr als Nullwerte anzeigen
+
+- Fehlende Extremwetter- und RUC-/EPS-Modellkennwerte werden als „nicht verfügbar“ statt etwa als 0 mm, 0 cm, 0 km/h oder 0 J/kg angezeigt. Echte Nullwerte bleiben erhalten.
+- Die Menge von Niederschlag und Neuschnee wird nur mit einem Zeitfenster bezeichnet, wenn die Akkumulationsdauer tatsächlich bekannt ist. Auch fehlende Geländehöhen und Geländearten bleiben als Datenlücke sichtbar.
+- Wettermodelle, vorhergesagte Gefahrenwahrscheinlichkeiten, DWD-Warnungen, Wetterkarten und bestehende Nutzerfunktionen bleiben unverändert.
+
+# MID v0.9.85.396 – Original-WMS-Kartenexport und dauerhaft gespeicherte Widget-/Kartenansichten
+
+- Die klassischen und vereinheitlichten Modellkarten können den bestätigten DWD-/ECCC-WMS-Wetterausschnitt zusammen mit der originalen Anbieterlegende als **PNG** exportieren. Das Bild nennt Modelllauf, gültigen Termin, Niveau, Stil und Quelle. Basiskarte, Radar, Satellit und amtliche Warnungen sind nicht Teil dieses Original-WMS-Bildes.
+- Der Export prüft Kartenlayer, Modellzeit, Kartenausschnitt und Originalbild, begrenzt Anfragegröße und Zeit und zeigt verständliche Fehler, wenn der Anbieter die Ausgabe nicht liefern kann. Transparente Bildbereiche bedeuten keine gemessenen Nullwerte. Native Raster-PNG/SVG bleiben eigenständige Exportprodukte.
+- Der Widgetgenerator speichert zehn Darstellungsoptionen unmittelbar beim Ändern statt beim späteren Laden oder Verlassen. Einstellungen werden zwischen geöffneten Tabs synchronisiert; bewusst deaktivierte Optionen und ältere Nutzerwerte bleiben erhalten. Automatische URL-Widgetexports ändern keine persönlichen Einstellungen.
+- Die klassischen Wetterkarten merken sich Modell, Parameter, Druckniveau, Kartenbasis und Deckkraft zuverlässig und synchronisieren geänderte Einstellungen. Fehlende Niveaus werden nicht als 0 interpretiert.
+- Meteorologische Daten, Modelllauf- und Warnungssemantik, RUC, bestehende Vorhersagen und die 1.059 verpflichtenden Regressionen bleiben erhalten.
+
+# MID v0.9.85.395 – Einstellungen bewahren, alte Wartungspfade sicher entfernen
+
+- Im Klimabereich bleibt die Wahl für die Verwendung des Favoritennamens beim Ortswechsel erhalten. Bereits ausdrücklich ausgeschaltete Optionen werden nicht versehentlich wieder aktiviert.
+- Der Saisonmodellvergleich speichert die Auswahl von Temperatur oder Niederschlag unmittelbar; verschiedene Ansichten und Browser-Tabs sehen konsistente Einstellungen.
+- Routenwetter-Modi und Saisonparameter kennzeichnen ihre Auswahl für Tastatur und Screenreader eindeutiger.
+- Veraltete, eigenständig schreibende Analytics-/Installationsworkflows und reine KNMI-Experiment-/Diagnoseworkflows werden aus dem aktiven Repository entfernt. Die genutzten KNMI-Prognosewege bleiben bestehen.
+- Die Branch-Bereinigung prüft Schutzstatus vor weiteren Aktionen; ungesicherte oder nicht eindeutig freigegebene Branches werden nicht gelöscht.
+- RUC-Vollgebiet, Vorhersagedaten, amtliche Warnungen und Modellläufe werden durch diesen Build nicht verändert.
+
+# MID v0.9.85.394 – RUC-Downloads mit Wiederverwendung und begrenzter Parallelisierung
+
+- MID verarbeitet zusätzliche optionale DWD-RUC-Modellfelder jetzt in zwei begrenzten Gruppen, statt sämtliche Felder nacheinander herunterzuladen. Die bisherige Obergrenze gleichzeitiger DWD-Downloads bleibt unverändert.
+- Die RUC-Aufbereitung nutzt HTTP-Verbindungen pro Download-Thread erneut und schließt sie auch nach Fehlern zuverlässig. Fehlgeschlagene optionale Dateien werden vollständig aus dem Zwischenstand entfernt.
+- Die Laufzeit von Download, optionalen Feldern und nativer Aufbereitung wird getrennt protokolliert, damit echte Leistungsverbesserungen überprüfbar werden. Die vollständige 27-Stunden-RUC-Prognose, 20 Ensemblemitglieder, NoData- und Messwertprüfung, amtliche Warnungen sowie bestehende Verbraucher bleiben unverändert.
+- Eine eigene 0–6h-Fast-Lane und eine garantierte RUC-Aktualität innerhalb einer Stunde sind damit noch nicht freigegeben.
+
+# MID v0.9.85.393 – Bergwetter: echte Schneehöhe statt fehlendem Nullwert
+
+- GeoSphere-Schneehöhen mit fehlendem Originalwert werden nicht mehr als „0 cm“ angezeigt. Ein tatsächlich gemessener Wert von 0 cm bleibt gültig.
+- MID prüft Stationshöhe, Entfernung, Höhendifferenz, Messzeit und Wertebereich der Schneemessung strenger. Ohne verlässliche Stationsdaten wird keine scheinbar aktuelle Messung ausgegeben.
+- Alle bisherigen Prognosen, amtlichen Warnungen, Karten, RUC- und Modellfunktionen bleiben erhalten; die vorherige .392-Kartenlegendenverbesserung bleibt unverändert.
+
+# MID v0.9.85.392 – Anbieterlegenden besser zugänglich und Exportgrenzen eindeutig
+
+- Die originalen WMS-Farblegenden von DWD und ECCC können jetzt in der gemeinsamen und klassischen Kartenansicht zusätzlich in voller Größe geöffnet werden. Dafür gibt es ein großes Berührungsziel, sichtbaren Tastaturfokus und responsiven Textumbruch.
+- MID erklärt, dass ein Anbieterbild keine numerisch barrierefreie Texttabelle ersetzt. Ein fehlendes Anbieterbild wird weiterhin ausdrücklich als nicht verfügbar behandelt.
+- Externe WMS-Karten besitzen derzeit noch keinen verifizierten MID-PNG-/SVG-Kartenexport; native Rasterexporte bleiben eigenständig. Wetterwerte, Modellzeiten, DWD-Warnungen und bestehende Funktionen bleiben unverändert.
+
 # MID v0.9.85.391 – Originalfarblegenden für DWD-/ECCC-Modellkarten
 
 - Externe DWD- und ECCC-Modellkarten bieten nun in der vereinheitlichten und in der klassischen Wetterkartenansicht ihre unveränderte Anbieterfarblegende an. Die Originallegende wird erst bei bestätigter WMS-Kartendarstellung eingeblendet.

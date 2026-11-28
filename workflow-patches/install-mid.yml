@@ -8,6 +8,11 @@ on:
     paths:
       - MID-professional-replacement.zip
   workflow_dispatch:
+    inputs:
+      expected_package_sha:
+        description: "Optionale SHA-Bindung der Bot-ZIP-Veröffentlichung; bisheriger manueller Installer bleibt möglich"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -16,13 +21,17 @@ concurrency:
   # Interne Release-Bot-Pushes werden vom Job ohnehin übersprungen und dürfen
   # einen ausdrücklich gestarteten Installerlauf nicht per Concurrency abbrechen.
   group: mid-install-${{ github.ref }}-${{ github.event_name == 'push' && github.actor == 'mid-release-bot-meteomartini[bot]' && 'internal-bot-push' || 'release' }}
-  cancel-in-progress: true
+  # Serialize installer events without canceling an active verified ZIP.
+  # Stale queued snapshots fail against current main before deployment.
+  # GitHub forbids queue:max together with cancel-in-progress:true.
+  queue: max
+  cancel-in-progress: false
 
 jobs:
   prepare_release:
     name: Release-ZIP prüfen und immutable Snapshot vorbereiten
     if: github.event_name == 'workflow_dispatch' || (github.actor != 'github-actions[bot]' && github.actor != 'mid-release-bot-meteomartini[bot]')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read
@@ -30,6 +39,32 @@ jobs:
       snapshot_sha: ${{ steps.snapshot.outputs.snapshot_sha }}
       snapshot_id: ${{ steps.snapshot_upload.outputs.artifact-id }}
     steps:
+      - name: Ereignis-SHA gegen aktuelles main verifizieren
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          current_main="$(gh api --method GET "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha)"
+          if [[ ! "$EVENT_SHA" =~ ^[0-9a-f]{40}$ ]] || [ "$EVENT_SHA" != "$current_main" ]; then
+            echo "::error::Stale queued installer event: current main differs from immutable event SHA."
+            exit 1
+          fi
+
+      - name: Bot-Installer gegen eventgebundene ZIP-Commit-SHA prüfen
+        if: github.event_name == 'workflow_dispatch' && inputs.expected_package_sha != ''
+        shell: bash
+        env:
+          EXPECTED_PACKAGE_SHA: ${{ inputs.expected_package_sha }}
+          EVENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$EXPECTED_PACKAGE_SHA" =~ ^[0-9a-f]{40}$ ]] || [ "$EXPECTED_PACKAGE_SHA" != "$EVENT_SHA" ]; then
+            echo "::error::Installer-Ereignis-SHA stimmt nicht mit dem geprüften ZIP-Paket überein."
+            exit 1
+          fi
+
       - name: Repository laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -149,10 +184,12 @@ jobs:
   verify_core:
     name: Release-Core, Build, Audit und iOS prüfen
     needs: prepare_release
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
+      actions: read
+      deployments: read
     outputs:
       snapshot_sha: ${{ steps.snapshot.outputs.snapshot_sha }}
       snapshot_id: ${{ steps.snapshot_upload.outputs.artifact-id }}
@@ -169,7 +206,7 @@ jobs:
           MID_ARTIFACT_ID: ${{ needs.prepare_release.outputs.snapshot_id }}
         run: node -e "if(!/^[1-9][0-9]*$/.test(process.env.MID_ARTIFACT_ID||''))throw Error('Missing producer artifact ID')"
       - name: Snapshot dieses Laufs laden
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.prepare_release.outputs.snapshot_id }}
           merge-multiple: true
@@ -180,6 +217,22 @@ jobs:
         env:
           MID_SNAPSHOT_SHA: ${{ needs.prepare_release.outputs.snapshot_sha }}
         run: node tools/ci/release-snapshot.mjs restore /tmp/mid-snapshot
+      - name: Pages-Ausgangsstand vor Installationscommit verifizieren
+        if: vars.MID_RUC_FAST_PAGES_ENABLED == 'true'
+        shell: bash
+        timeout-minutes: 12
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MID_RUC_PAGES_BASE_URL: ${{ vars.MID_RUC_PAGES_BASE_URL }}
+          MID_EXPECTED_PACKAGE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          PYTHONPATH=tools/ruc python3 -B - "$MID_EXPECTED_PACKAGE_SHA" <<'PY'
+          import sys
+          from install_fast_pages import active_pages
+          active_pages(sys.argv[1])
+          PY
+
       - name: Node.js 22 mit npm-Cache einrichten
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -280,21 +333,28 @@ jobs:
         timeout-minutes: 5
         run: python -m pip install --disable-pip-version-check -r tools/ruc/requirements-pages.txt
 
+      - name: Gemeinsame MID-Build-Eingaben laden
+        shell: bash
+        env:
+          VITE_METAR_PROXY_URL: ${{ vars.VITE_METAR_PROXY_URL }}
+          VITE_ALERT_PROXY_URL: ${{ vars.VITE_ALERT_PROXY_URL }}
+          VITE_RADAR_PROXY_URL: ${{ vars.VITE_RADAR_PROXY_URL }}
+          VITE_WORKER_SAME_ORIGIN_PATH: ${{ vars.VITE_WORKER_SAME_ORIGIN_PATH }}
+          VITE_WORKER_FALLBACK_URLS: ${{ vars.VITE_WORKER_FALLBACK_URLS }}
+          VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN: ${{ vars.VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN }}
+          VITE_POSTHOG_PROJECT_TOKEN: ${{ vars.VITE_POSTHOG_PROJECT_TOKEN }}
+          VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
+        run: node tools/ci/release-build-inputs.mjs
+
       - name: Produktionsbuild und Worker-Syntax verifizieren
         shell: bash
         # Der unveränderte Produktionsbuild bleibt eigener verpflichtender Gate-Job.
         # Alle Core-Regressionen laufen vollständig in vier obligatorischen disjunkten Matrix-Shards.
         timeout-minutes: 8
-        env:
-          VITE_METAR_PROXY_URL: ${{ vars.VITE_METAR_PROXY_URL }}
-          VITE_ALERT_PROXY_URL: ${{ vars.VITE_ALERT_PROXY_URL || vars.VITE_METAR_PROXY_URL }}
-          VITE_RADAR_PROXY_URL: ${{ vars.VITE_RADAR_PROXY_URL || vars.VITE_METAR_PROXY_URL }}
-          VITE_WORKER_SAME_ORIGIN_PATH: ${{ vars.VITE_WORKER_SAME_ORIGIN_PATH || '/api/mid-worker' }}
-          VITE_WORKER_FALLBACK_URLS: ${{ vars.VITE_WORKER_FALLBACK_URLS }}
-          VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN: ${{ vars.VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN }}
         run: |
           set -euo pipefail
           npm run build
+          node scripts/test-bundle-budget-098594.mjs
           node --check worker/metar-proxy.js
 
 
@@ -337,7 +397,7 @@ jobs:
   verify_core_shards:
     name: Release-Core-Regression · ${{ matrix.shard }}
     needs: prepare_release
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: read
@@ -362,7 +422,7 @@ jobs:
           MID_ARTIFACT_ID: ${{ needs.prepare_release.outputs.snapshot_id }}
         run: node -e "if(!/^[1-9][0-9]*$/.test(process.env.MID_ARTIFACT_ID||''))throw Error('Missing producer artifact ID')"
       - name: Snapshot dieses Laufs laden
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.prepare_release.outputs.snapshot_id }}
           merge-multiple: true
@@ -454,18 +514,25 @@ jobs:
         timeout-minutes: 5
         run: python -m pip install --disable-pip-version-check -r tools/ruc/requirements-pages.txt
 
+      - name: Gemeinsame MID-Build-Eingaben laden
+        shell: bash
+        env:
+          VITE_METAR_PROXY_URL: ${{ vars.VITE_METAR_PROXY_URL }}
+          VITE_ALERT_PROXY_URL: ${{ vars.VITE_ALERT_PROXY_URL }}
+          VITE_RADAR_PROXY_URL: ${{ vars.VITE_RADAR_PROXY_URL }}
+          VITE_WORKER_SAME_ORIGIN_PATH: ${{ vars.VITE_WORKER_SAME_ORIGIN_PATH }}
+          VITE_WORKER_FALLBACK_URLS: ${{ vars.VITE_WORKER_FALLBACK_URLS }}
+          VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN: ${{ vars.VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN }}
+          VITE_POSTHOG_PROJECT_TOKEN: ${{ vars.VITE_POSTHOG_PROJECT_TOKEN }}
+          VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
+        run: node tools/ci/release-build-inputs.mjs
+
       - name: Disjunkten Core-Regressionsanteil ohne Testsprung prüfen
         shell: bash
         timeout-minutes: 15
         env:
           MID_REGRESSION_SHARD: ${{ matrix.shard }}
           MID_REGRESSION_JOBS: '2'
-          VITE_METAR_PROXY_URL: ${{ vars.VITE_METAR_PROXY_URL }}
-          VITE_ALERT_PROXY_URL: ${{ vars.VITE_ALERT_PROXY_URL || vars.VITE_METAR_PROXY_URL }}
-          VITE_RADAR_PROXY_URL: ${{ vars.VITE_RADAR_PROXY_URL || vars.VITE_METAR_PROXY_URL }}
-          VITE_WORKER_SAME_ORIGIN_PATH: ${{ vars.VITE_WORKER_SAME_ORIGIN_PATH || '/api/mid-worker' }}
-          VITE_WORKER_FALLBACK_URLS: ${{ vars.VITE_WORKER_FALLBACK_URLS }}
-          VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN: ${{ vars.VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN }}
         run: |
           set -euo pipefail
           npm run build
@@ -482,7 +549,7 @@ jobs:
   verify_heavy:
     name: Release-Heavy · ${{ matrix.shard }} · ${{ matrix.map_group }}
     needs: prepare_release
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: read
@@ -515,7 +582,7 @@ jobs:
           MID_ARTIFACT_ID: ${{ needs.prepare_release.outputs.snapshot_id }}
         run: node -e "if(!/^[1-9][0-9]*$/.test(process.env.MID_ARTIFACT_ID||''))throw Error('Missing producer artifact ID')"
       - name: Snapshot dieses Laufs laden
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.prepare_release.outputs.snapshot_id }}
           merge-multiple: true
@@ -600,6 +667,19 @@ jobs:
         timeout-minutes: 10
         run: node scripts/prepare-browser-runtimes.mjs
 
+      - name: Gemeinsame MID-Build-Eingaben laden
+        shell: bash
+        env:
+          VITE_METAR_PROXY_URL: ${{ vars.VITE_METAR_PROXY_URL }}
+          VITE_ALERT_PROXY_URL: ${{ vars.VITE_ALERT_PROXY_URL }}
+          VITE_RADAR_PROXY_URL: ${{ vars.VITE_RADAR_PROXY_URL }}
+          VITE_WORKER_SAME_ORIGIN_PATH: ${{ vars.VITE_WORKER_SAME_ORIGIN_PATH }}
+          VITE_WORKER_FALLBACK_URLS: ${{ vars.VITE_WORKER_FALLBACK_URLS }}
+          VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN: ${{ vars.VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN }}
+          VITE_POSTHOG_PROJECT_TOKEN: ${{ vars.VITE_POSTHOG_PROJECT_TOKEN }}
+          VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
+        run: node tools/ci/release-build-inputs.mjs
+
       - name: Vollständigen Heavy-Anteil des gleichen Releases prüfen
         shell: bash
         timeout-minutes: 15
@@ -607,12 +687,6 @@ jobs:
           MID_REGRESSION_SHARD: ${{ matrix.shard }}
           MID_MAP_QA_SHARD: ${{ matrix.map_group }}
           MID_REGRESSION_VERBOSE: '1'
-          VITE_METAR_PROXY_URL: ${{ vars.VITE_METAR_PROXY_URL }}
-          VITE_ALERT_PROXY_URL: ${{ vars.VITE_ALERT_PROXY_URL || vars.VITE_METAR_PROXY_URL }}
-          VITE_RADAR_PROXY_URL: ${{ vars.VITE_RADAR_PROXY_URL || vars.VITE_METAR_PROXY_URL }}
-          VITE_WORKER_SAME_ORIGIN_PATH: ${{ vars.VITE_WORKER_SAME_ORIGIN_PATH || '/api/mid-worker' }}
-          VITE_WORKER_FALLBACK_URLS: ${{ vars.VITE_WORKER_FALLBACK_URLS }}
-          VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN: ${{ vars.VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN }}
         run: |
           set -euo pipefail
           npm run build
@@ -630,12 +704,13 @@ jobs:
     name: Vollständig geprüften Release sammeln und committen
     needs: [prepare_release, verify_core, verify_core_shards, verify_heavy]
     if: needs.prepare_release.result == 'success' && needs.verify_core.result == 'success' && needs.verify_core_shards.result == 'success' && needs.verify_heavy.result == 'success'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:
       contents: read
     outputs:
       commit_sha: ${{ steps.commit.outputs.commit_sha }}
+      release_noop: ${{ steps.commit.outputs.release_noop }}
       version: ${{ steps.release_meta.outputs.version }}
       worker_changed: ${{ steps.worker_diff.outputs.changed }}
     steps:
@@ -651,7 +726,7 @@ jobs:
           MID_ARTIFACT_ID: ${{ needs.verify_core.outputs.snapshot_id }}
         run: node -e "if(!/^[1-9][0-9]*$/.test(process.env.MID_ARTIFACT_ID||''))throw Error('Missing producer artifact ID')"
       - name: Snapshot dieses Laufs laden
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.verify_core.outputs.snapshot_id }}
           merge-multiple: true
@@ -724,6 +799,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "::notice::Das Release-ZIP ist fachlich identisch zum bereits installierten Stand; der Workflow endet erfolgreich als No-op."
             echo "commit_sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+            echo "release_noop=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -772,13 +848,14 @@ jobs:
           fi
 
           echo "commit_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "release_noop=false" >> "$GITHUB_OUTPUT"
 
 
   deploy_worker:
     name: Geprüften MID-Worker sicher automatisch veröffentlichen
     needs: install_build
     if: needs.install_build.result == 'success'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read
@@ -823,6 +900,7 @@ jobs:
       - name: Geprüften Release-Commit laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.install_build.outputs.commit_sha }}
           fetch-depth: 1
 
@@ -860,8 +938,28 @@ jobs:
           print('RUC-R2-Binding im geplanten Deployment:', meta['rucBindingPresent'])
           PY
 
-      - name: Neue Worker-Version nur hochladen, noch nicht live schalten
+      - name: Unverändertes main vor Worker-Upload verifizieren
+        id: main_fence_worker_upload
         if: needs.install_build.outputs.worker_changed == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ needs.install_build.outputs.commit_sha }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Fehlende/ungültige Release-SHA vor Produktiv-Publish."
+            exit 1
+          fi
+          current_main="$(gh api --method GET "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha)"
+          if [ "$current_main" != "$RELEASE_SHA" ]; then
+            echo "::error::main drifted before production publish; stale release must not deploy."
+            exit 1
+          fi
+          echo 'valid=true' >> "$GITHUB_OUTPUT"
+
+      - name: Neue Worker-Version nur hochladen, noch nicht live schalten
+        if: needs.install_build.outputs.worker_changed == 'true' && steps.main_fence_worker_upload.outputs.valid == 'true'
         id: worker_upload
         uses: cloudflare/wrangler-action@ebbaa1584979971c8614a24965b4405ff95890e0 # v4.0.0
         with:
@@ -915,8 +1013,28 @@ jobs:
           if [ "$REQUIRE_RUC" = "true" ]; then args+=(--require-ruc-ready); fi
           node tools/cloudflare/check_worker_health.mjs "${args[@]}"
 
-      - name: Geprüfte Worker-Version auf 100 Prozent promoten
+      - name: Unverändertes main unmittelbar vor Worker-Live-Promotion prüfen
+        id: main_fence_worker_live
         if: needs.install_build.outputs.worker_changed == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ needs.install_build.outputs.commit_sha }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Fehlende/ungültige Release-SHA vor Produktiv-Publish."
+            exit 1
+          fi
+          current_main="$(gh api --method GET "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha)"
+          if [ "$current_main" != "$RELEASE_SHA" ]; then
+            echo "::error::main drifted before production publish; stale release must not deploy."
+            exit 1
+          fi
+          echo 'valid=true' >> "$GITHUB_OUTPUT"
+
+      - name: Geprüfte Worker-Version auf 100 Prozent promoten
+        if: needs.install_build.outputs.worker_changed == 'true' && steps.main_fence_worker_live.outputs.valid == 'true'
         id: promoted_worker
         uses: cloudflare/wrangler-action@ebbaa1584979971c8614a24965b4405ff95890e0 # v4.0.0
         with:
@@ -1002,8 +1120,8 @@ jobs:
       ruc_run: ${{ steps.ruc_snapshot.outputs.run }}
     name: GitHub-Pages-Artefakt parallel vorbereiten
     needs: install_build
-    if: needs.install_build.result == 'success'
-    runs-on: ubuntu-latest
+    if: needs.install_build.result == 'success' && vars.MID_RUC_FAST_PAGES_ENABLED != 'true'
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     permissions:
       contents: read
@@ -1076,8 +1194,8 @@ jobs:
       - install_build
       - deploy_worker
       - prepare_pages_artifact
-    if: always() && needs.install_build.result == 'success' && needs.deploy_worker.result == 'success'
-    runs-on: ubuntu-latest
+    if: always() && vars.MID_RUC_FAST_PAGES_ENABLED != 'true' && needs.install_build.result == 'success' && needs.deploy_worker.result == 'success'
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read
@@ -1104,9 +1222,28 @@ jobs:
           RUC_ENABLED: ${{ vars.MID_RUC_PIPELINE_ENABLED }}
           RUC_EXPECTED: ${{ needs.prepare_pages_artifact.outputs.ruc_run }}
         run: python3 tools/ruc/check_ruc_snapshot_current.py --base "$RUC_BASE" --enabled "$RUC_ENABLED" --expected "$RUC_EXPECTED"
+      - name: Unverändertes main unmittelbar vor Pages-Versuch 1 prüfen
+        id: main_fence_pages
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ needs.install_build.outputs.commit_sha }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Fehlende/ungültige Release-SHA vor Produktiv-Publish."
+            exit 1
+          fi
+          current_main="$(gh api --method GET "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha)"
+          if [ "$current_main" != "$RELEASE_SHA" ]; then
+            echo "::error::main drifted before production publish; stale release must not deploy."
+            exit 1
+          fi
+          echo 'valid=true' >> "$GITHUB_OUTPUT"
+
       - name: GitHub-Pages-Deployment · Versuch 1
         id: deployment
-        if: needs.prepare_pages_artifact.outputs.artifact_ready == 'true' && steps.ruc_guard.outputs.current == 'true'
+        if: needs.prepare_pages_artifact.outputs.artifact_ready == 'true' && steps.ruc_guard.outputs.current == 'true' && steps.main_fence_pages.outputs.valid == 'true'
         continue-on-error: true
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         with:
@@ -1124,12 +1261,20 @@ jobs:
       - deploy_worker
       - deploy_pages_1
     if: always() && needs.install_build.result == 'success' && needs.deploy_worker.result == 'success' && needs.deploy_pages_1.outputs.deployed != 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
       - name: Backoff vor zweitem Pages-Versuch
         shell: bash
+        env:
+          FAST_ENABLED: ${{ vars.MID_RUC_FAST_PAGES_ENABLED }}
+          FIRST_RESULT: ${{ needs.deploy_pages_1.result }}
         run: |
+          set -euo pipefail
+          if [ "$FAST_ENABLED" = "true" ] && [ "$FIRST_RESULT" = "skipped" ]; then
+            echo "Fast Pages: erster regulärer Pages-Deploy absichtlich übersprungen; keine künstliche Retry-Verzögerung."
+            exit 0
+          fi
           echo "Erster Pages-Versuch scheiterte. 75 s Backoff; ein bereits hochgeladenes Artefakt wird wiederverwendet."
           sleep 75
 
@@ -1147,10 +1292,12 @@ jobs:
       - pages_cooldown_1
       - prepare_pages_artifact
     if: always() && needs.install_build.result == 'success' && needs.deploy_worker.result == 'success' && needs.deploy_pages_1.outputs.deployed != 'true' && needs.pages_cooldown_1.result == 'success'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 18
     permissions:
       contents: read
+      actions: read
+      deployments: read
       pages: write
       id-token: write
     concurrency:
@@ -1166,11 +1313,12 @@ jobs:
         id: artifact_plan
         shell: bash
         env:
+          FAST_ENABLED: ${{ vars.MID_RUC_FAST_PAGES_ENABLED }}
           PREVIOUS_READY: ${{ needs.deploy_pages_1.outputs.artifact_ready }}
           PREVIOUS_NAME: ${{ needs.deploy_pages_1.outputs.artifact_name }}
         run: |
           set -euo pipefail
-          if [ "$PREVIOUS_READY" = "true" ] && [ -n "$PREVIOUS_NAME" ]; then
+          if [ "$FAST_ENABLED" != "true" ] && [ "$PREVIOUS_READY" = "true" ] && [ -n "$PREVIOUS_NAME" ]; then
             echo 'needs_upload=false' >> "$GITHUB_OUTPUT"
             echo "name=$PREVIOUS_NAME" >> "$GITHUB_OUTPUT"
           else
@@ -1205,6 +1353,14 @@ jobs:
           args=(--base "$base" --target dist/ruc --workers 16)
           if [ "$MID_RUC_PIPELINE_ENABLED" = "true" ]; then args+=(--required); fi
           python tools/ruc/restore_ruc_pages_snapshot.py "${args[@]}"
+
+      - name: Frischen Fast-Snapshot aus dem aktiven Pages-Artefakt erhalten
+        if: vars.MID_RUC_FAST_PAGES_ENABLED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MID_RUC_PAGES_BASE_URL: ${{ vars.MID_RUC_PAGES_BASE_URL }}
+          RELEASE_SHA: ${{ needs.install_build.outputs.commit_sha }}
+        run: python3 tools/ruc/install_fast_pages.py retain --release-sha "$RELEASE_SHA" --dist dist --proof installer-fast-proof.json
 
       - name: Pages-Artefakt nur bei Bedarf hochladen · Versuch 2
         id: upload_artifact
@@ -1246,9 +1402,37 @@ jobs:
           fi
           python3 tools/ruc/check_ruc_snapshot_current.py --base "$RUC_BASE" --enabled "$RUC_ENABLED" --expected "$RUC_EXPECTED"
 
+      - name: Aktiven Fast-Stand unmittelbar vor Installer-Deploy bestätigen
+        id: installer_fast_guard
+        if: vars.MID_RUC_FAST_PAGES_ENABLED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MID_RUC_PAGES_BASE_URL: ${{ vars.MID_RUC_PAGES_BASE_URL }}
+          RELEASE_SHA: ${{ needs.install_build.outputs.commit_sha }}
+        run: python3 tools/ruc/install_fast_pages.py verify --release-sha "$RELEASE_SHA" --dist dist --proof installer-fast-proof.json
+
+      - name: Unverändertes main unmittelbar vor Pages-Versuch 2 prüfen
+        id: main_fence_pages
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ needs.install_build.outputs.commit_sha }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Fehlende/ungültige Release-SHA vor Produktiv-Publish."
+            exit 1
+          fi
+          current_main="$(gh api --method GET "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha)"
+          if [ "$current_main" != "$RELEASE_SHA" ]; then
+            echo "::error::main drifted before production publish; stale release must not deploy."
+            exit 1
+          fi
+          echo 'valid=true' >> "$GITHUB_OUTPUT"
+
       - name: GitHub-Pages-Deployment · Versuch 2
         id: deployment
-        if: always() && steps.artifact_state.outputs.ready == 'true' && steps.ruc_guard.outputs.current == 'true'
+        if: always() && steps.artifact_state.outputs.ready == 'true' && steps.ruc_guard.outputs.current == 'true' && steps.main_fence_pages.outputs.valid == 'true' && (vars.MID_RUC_FAST_PAGES_ENABLED != 'true' || steps.installer_fast_guard.outcome == 'success')
         continue-on-error: true
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         with:
@@ -1268,7 +1452,7 @@ jobs:
       - deploy_pages_1
       - deploy_pages_2
     if: always() && needs.install_build.result == 'success' && needs.deploy_worker.result == 'success' && needs.deploy_pages_1.outputs.deployed != 'true' && needs.deploy_pages_2.outputs.deployed != 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Längerer Backoff vor letztem Pages-Versuch
@@ -1288,10 +1472,12 @@ jobs:
       - deploy_pages_2
       - pages_cooldown_2
     if: always() && needs.install_build.result == 'success' && needs.deploy_worker.result == 'success' && needs.deploy_pages_1.outputs.deployed != 'true' && needs.deploy_pages_2.outputs.deployed != 'true' && needs.pages_cooldown_2.result == 'success'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 18
     permissions:
       contents: read
+      actions: read
+      deployments: read
       pages: write
       id-token: write
     concurrency:
@@ -1307,11 +1493,12 @@ jobs:
         id: artifact_plan
         shell: bash
         env:
+          FAST_ENABLED: ${{ vars.MID_RUC_FAST_PAGES_ENABLED }}
           PREVIOUS_READY: ${{ needs.deploy_pages_2.outputs.artifact_ready }}
           PREVIOUS_NAME: ${{ needs.deploy_pages_2.outputs.artifact_name }}
         run: |
           set -euo pipefail
-          if [ "$PREVIOUS_READY" = "true" ] && [ -n "$PREVIOUS_NAME" ]; then
+          if [ "$FAST_ENABLED" != "true" ] && [ "$PREVIOUS_READY" = "true" ] && [ -n "$PREVIOUS_NAME" ]; then
             echo 'needs_upload=false' >> "$GITHUB_OUTPUT"
             echo "name=$PREVIOUS_NAME" >> "$GITHUB_OUTPUT"
           else
@@ -1347,6 +1534,14 @@ jobs:
           if [ "$MID_RUC_PIPELINE_ENABLED" = "true" ]; then args+=(--required); fi
           python tools/ruc/restore_ruc_pages_snapshot.py "${args[@]}"
 
+      - name: Frischen Fast-Snapshot aus dem aktiven Pages-Artefakt erhalten
+        if: vars.MID_RUC_FAST_PAGES_ENABLED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MID_RUC_PAGES_BASE_URL: ${{ vars.MID_RUC_PAGES_BASE_URL }}
+          RELEASE_SHA: ${{ needs.install_build.outputs.commit_sha }}
+        run: python3 tools/ruc/install_fast_pages.py retain --release-sha "$RELEASE_SHA" --dist dist --proof installer-fast-proof.json
+
       - name: Pages-Artefakt nur bei Bedarf hochladen · Versuch 3
         if: steps.artifact_plan.outputs.needs_upload == 'true'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
@@ -1368,8 +1563,36 @@ jobs:
           fi
           python3 tools/ruc/check_ruc_snapshot_current.py --base "$RUC_BASE" --enabled "$RUC_ENABLED" --expected "$RUC_EXPECTED"
 
+      - name: Aktiven Fast-Stand unmittelbar vor Installer-Deploy bestätigen
+        id: installer_fast_guard
+        if: vars.MID_RUC_FAST_PAGES_ENABLED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MID_RUC_PAGES_BASE_URL: ${{ vars.MID_RUC_PAGES_BASE_URL }}
+          RELEASE_SHA: ${{ needs.install_build.outputs.commit_sha }}
+        run: python3 tools/ruc/install_fast_pages.py verify --release-sha "$RELEASE_SHA" --dist dist --proof installer-fast-proof.json
+
+      - name: Unverändertes main unmittelbar vor Pages-Versuch 3 prüfen
+        id: main_fence_pages
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ needs.install_build.outputs.commit_sha }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Fehlende/ungültige Release-SHA vor Produktiv-Publish."
+            exit 1
+          fi
+          current_main="$(gh api --method GET "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha)"
+          if [ "$current_main" != "$RELEASE_SHA" ]; then
+            echo "::error::main drifted before production publish; stale release must not deploy."
+            exit 1
+          fi
+          echo 'valid=true' >> "$GITHUB_OUTPUT"
+
       - name: GitHub-Pages-Deployment · Versuch 3
-        if: steps.ruc_guard.outputs.current == 'true'
+        if: steps.ruc_guard.outputs.current == 'true' && steps.main_fence_pages.outputs.valid == 'true' && (vars.MID_RUC_FAST_PAGES_ENABLED != 'true' || steps.installer_fast_guard.outcome == 'success')
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         with:
@@ -1390,7 +1613,7 @@ jobs:
       - deploy_pages_2
       - deploy_pages_3
     if: always() && needs.install_build.result == 'success' && needs.deploy_worker.result == 'success' && (needs.deploy_pages_1.outputs.deployed == 'true' || needs.deploy_pages_2.outputs.deployed == 'true' || needs.deploy_pages_3.outputs.deployed == 'true')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     permissions:
       contents: read
@@ -1429,6 +1652,11 @@ jobs:
           commit_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/commits/${release_sha}" --jq .sha)"
           if [ "$commit_sha" != "$release_sha" ]; then
             echo "::error::Release-Commit konnte nicht SHA-genau verifiziert werden."
+            exit 1
+          fi
+          current_main="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha)"
+          if [ "$current_main" != "$release_sha" ]; then
+            echo "::error::main drifted during Installer; refuse stale Stable promotion."
             exit 1
           fi
           stable_before="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/mid-stable" --jq .object.sha)"
@@ -1491,6 +1719,11 @@ jobs:
         run: |
           set -euo pipefail
           release_sha="$RELEASE_SHA"
+          current_main="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha)"
+          if [ "$current_main" != "$release_sha" ]; then
+            echo "::error::main drifted during Installer; refuse stale Stable promotion."
+            exit 1
+          fi
           stable_before="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/mid-stable" --jq .object.sha)"
           if [ "$stable_before" = "$release_sha" ]; then
             echo "mid-stable zeigt bereits auf den geprüften Release ${release_sha}."
@@ -1573,3 +1806,51 @@ jobs:
           if [ "$status_written" != true ]; then
             echo "::warning::GitHub Status API blieb nach fünf Versuchen temporär nicht verfügbar. Build, Regressionen, Pages-Deployment und finaler mid-stable-SHA sind dennoch erfolgreich verifiziert; der Release bleibt gültig."
           fi
+
+  catalog_release:
+    name: SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren
+    needs:
+      - install_build
+      - finalize_release
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && needs.install_build.result == 'success' && needs.finalize_release.result == 'success' }}
+    concurrency:
+      # Source release bot uses the same bounded group. No Source merge/main
+      # ZIP update may race this metadata publication after Stable promotion.
+      group: mid-agent-source-release
+      queue: max
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - name: Genau den erfolgreich promotierten Installer-Release-Commit laden
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.install_build.outputs.commit_sha }}
+          persist-credentials: false
+
+      - name: Node.js 22 für den isolierten Katalog-Prüfkern
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.16.0
+          package-manager-cache: false
+
+      - name: Bestehenden MID Release Bot auf Release-Metadaten begrenzen
+        id: catalog_token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
+        with:
+          client-id: ${{ vars.MID_RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.MID_RELEASE_APP_PRIVATE_KEY }}
+          permission-actions: read
+          permission-contents: write
+
+      - name: SHA-/Job-/Pages-/Worker-/Tag-Provenienz verifizieren und GitHub Release erzeugen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.catalog_token.outputs.token }}
+          STABLE_SHA: ${{ needs.install_build.outputs.commit_sha }}
+          MID_CATALOG_RELEASE_NOOP: ${{ needs.install_build.outputs.release_noop }}
+        run: |
+          set -euo pipefail
+          node tools/release/publish-verified-release-catalog.mjs

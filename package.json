@@ -1,9 +1,10 @@
 {
   "name": "open-meteo-weather-dashboard",
   "private": true,
-  "version": "0.9.85.391",
+  "version": "0.9.85.529",
   "type": "module",
   "scripts": {
+    "test:warning-snow-horizon-coherence": "node scripts/test-warning-snow-horizon-coherence-0985417.mjs",
     "test:skybar-short-sunshine": "node scripts/test-skybar-short-sunshine-0985268.mjs",
     "dev": "vite",
     "sync-version": "node scripts/sync-version.mjs",
@@ -570,7 +571,13 @@
     "test:release-train-ci": "node --test scripts/test-release-train-plan-0985376.mjs",
     "test:source-gate-evidence-ci": "node --test scripts/test-source-gate-evidence-0985376.mjs",
     "test:build-parity-ci": "node --test scripts/test-build-parity-0985377.mjs",
-    "test:design-a3-nodata": "node scripts/test-design-a3-precipitation-integrity-0985387.mjs"
+    "test:design-a3-nodata": "node scripts/test-design-a3-precipitation-integrity-0985387.mjs",
+    "test:design-we-forecast": "node scripts/test-design-we-forecast-modes-0985414.mjs",
+    "test:posthog-telemetry": "node scripts/test-posthog-telemetry-0985432.mjs",
+    "test:native-only-web-assets": "node scripts/test-native-only-web-assets-0985433.mjs",
+    "verify:native-only-web-assets": "node scripts/verify-native-only-web-assets.mjs",
+    "test:mountain-snowline-dst": "node scripts/test-mountain-snowline-dst-nodata-0985415.mjs",
+    "test:current-moisture-consistency": "node scripts/test-current-moisture-0985462.mjs"
   },
   "dependencies": {
     "@capacitor/app": "8.1.2",
@@ -608,5 +615,8 @@
   "engines": {
     "node": ">=22.12 <25",
     "npm": ">=10 <12"
+  },
+  "overrides": {
+    "picomatch": "npm:@ryotsu/picomatch@4.0.7-a"
   }
 }

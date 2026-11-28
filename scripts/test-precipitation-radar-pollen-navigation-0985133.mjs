@@ -19,6 +19,57 @@ const weatherSource=readFileSync(new URL('../src/weather.ts',import.meta.url),'u
 assert.ok(precipitationSource.includes('precipitationSampleIntervalSeconds(h)/3600'),'Sprühregen-Plausibilität muss die tatsächliche Intervalllänge berücksichtigen.');
 assert.ok(precipitationSource.includes("rate<=.5&&showerRate<.08"),'Sprühregen darf nur bei schwachem stratiformem Niederschlag bestehen bleiben.');
 assert.ok(appSource.includes('canonicalPrecipitationTimeline(minutes,hours,now,24)'),'Aktuell und 24-h-Profil brauchen denselben 24-h-Niederschlagshorizont.');
+
+const begin=appSource.indexOf('function precipitationNowSummary('),end=appSource.indexOf('\n}',begin);
+assert.ok(begin>=0&&end>begin,'Actual precipitation status function must be present');
+const executable=appSource.slice(begin,end+2)+'\nglobalThis.__midPrecipNow=precipitationNowSummary;';
+const {transformSync}=await import('esbuild'),vm=await import('node:vm');
+const context={canonicalPrecipitationTimeline:()=>({slots:[],periods:[],source:'15-min'}),currentIndex:()=>0,precipitationBeyondTwoHours:()=>''};
+vm.runInNewContext(transformSync(executable,{loader:'ts',format:'iife',target:'es2022'}).code,context);
+const getPrecip=context.__midPrecipNow;
+const empty=getPrecip([],[]);
+assert.equal(empty.probability,null,'Absent precipitation timeline must not display 0%.');
+assert.equal(empty.probabilityWindow,undefined,'missing forecast slots must not invent a reference interval');
+assert.match(empty.summary,/nicht auswertbar/);
+const now=Date.now(),slot=(probability)=>({startEpoch:now-60000,endEpoch:now+60000,sample:{probability}});
+context.canonicalPrecipitationTimeline=()=>({slots:[slot(null)],periods:[],source:'15-min'});
+const missing=getPrecip([],[]);
+assert.equal(missing.probability,null,'Missing precipitation probability in an existing interval is unknown, not zero.');
+context.canonicalPrecipitationTimeline=()=>({slots:[slot(null),{startEpoch:now+15*60000,endEpoch:now+30*60000,sample:{probability:4}}],periods:[],source:'15-min'});
+assert.equal(getPrecip([],[]).probability,null,'Low risk in another hour must never make a missing current hour appear 0% dry.');
+context.canonicalPrecipitationTimeline=()=>({slots:[slot(0)],periods:[],source:'15-min'});
+const realZero=getPrecip([],[]);
+assert.equal(realZero.probability,0,'A genuine zero probability must stay zero.');
+assert.equal(realZero.probabilityWindow.startEpoch,slot(0).startEpoch,'visible PoP time window must use the exact nearest canonical slot start');
+assert.equal(realZero.probabilityWindow.endEpoch,slot(0).endEpoch,'visible PoP time window must use exact canonical slot end');
+assert.ok(appSource.includes('Modellfenster ${localTimeLabel(precipNow.probabilityWindow.startEpoch,timezone)}–${localTimeLabel(precipNow.probabilityWindow.endEpoch,timezone)}'),'current nowcard must expose its actual reference interval on the first information level');
+assert.ok(appSource.includes("precipNow.source.startsWith('Radar- und Modellabgleich')"),'radar assimilation must be explicitly distinguished from raw model interval');
+for(const genuine of [1,4,5,9,100]){
+ context.canonicalPrecipitationTimeline=()=>({slots:[slot(genuine)],periods:[],source:'15-min'});
+ assert.equal(getPrecip([],[]).probability,genuine,'Original 1–100% precipitation probability must not be flattened to 0%: '+genuine);
+}
+context.canonicalPrecipitationTimeline=()=>({slots:[slot(87)],periods:[],source:'15-min'});
+assert.equal(getPrecip([],[]).probability,87,'Available high probability must remain unchanged.');
+assert.ok(appSource.includes("type PrecipNowResult={probability:number|null"),'Missing PoP must propagate into the explicit UI type.');
+assert.ok(appSource.includes("risk===null?'–'"),'Current location header must show a missing marker.');
+assert.ok(appSource.includes("probability===null?'–'"),'Current rain card must show a missing marker.');
+assert.ok(appSource.includes("Modellwahrscheinlichkeit fehlt; kein Prozentwert verfügbar."),'Radar cannot fabricate a combined model probability when model PoP is missing.');
+
+// The original MID rendering predicate must not coerce missing PoP to a dry forecast.
+const lowStart=appSource.indexOf('function confirmedLowPrecipitationProbability(');
+const lowEnd=appSource.indexOf('\n}',lowStart);
+assert.ok(lowStart>=0&&lowEnd>lowStart,'Original explicit dry-classification predicate missing');
+const lowCode=appSource.slice(lowStart,lowEnd+2)+'\nglobalThis.__midIsDry=confirmedLowPrecipitationProbability;';
+const lowContext={};
+vm.runInNewContext(transformSync(lowCode,{loader:'ts',format:'iife',target:'es2022'}).code,lowContext);
+const isDry=lowContext.__midIsDry;
+for(const invalid of [null,undefined,Number.NaN,Number.POSITIVE_INFINITY,-1,10,100]){
+ assert.equal(isDry(invalid),false,'Missing, invalid or non-low PoP cannot show a dry nowcard: '+String(invalid));
+}
+for(const knownDry of [0,1,9,9.99]){
+ assert.equal(isDry(knownDry),true,'Genuine finite low PoP is a permissible dry classification');
+}
+assert.ok(appSource.includes('dryNow=confirmedLowPrecipitationProbability(probability)&&!radarSignalDetected(radar)'),'CurrentNowcards must not use JS null<10 coercion');
 assert.ok(appSource.includes('periods=timeline.periods.filter')&&appSource.includes('last=periods.at(-1)!'),'Fortsetzungstext muss alle relevanten Niederschlagsphasen statt nur der ersten berücksichtigen.');
 assert.ok(radarWorker.includes("rateSource:'missing',dataAvailable:false"),'Fehlende DWD-RV-Zeitschritte müssen explizit als Datenlücke erhalten bleiben.');
 assert.ok(radarWorker.includes("hitClass:!available?'missing'"),'Radar-Datenlücke darf nicht als trocken klassifiziert werden.');
@@ -68,3 +119,25 @@ try{
 }finally{rmSync(temp,{recursive:true,force:true})}
 
 console.log('MID v0.9.85.133: Radar-Datenlücken, 24-h-Niederschlagsphasen, Intervallintensität, Pollen-Datum und Startnavigation konsistent.');
+
+// DA19-21: original post-fusion code, end time and missing amount are distinct from display.
+{
+ const {build}=await import('esbuild');
+ const bundle=await build({entryPoints:['src/precipitationIntervals.ts'],bundle:true,platform:'node',format:'esm',write:false,logLevel:'silent'});
+ const {precipitationPresentationHours,precipitationPresentationMinutes15,precipitationPresentationProvenance}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+ const start=Date.UTC(2026,10,2,8),hour={epoch:start,time:'2026-11-02T08:00',temperature:12,humidity:85,cloud:60,code:2,precipitation:0,rain:0,showers:0,snowfall:0,probability:0,precipitationAvailable:true,probabilityAvailable:true};
+ const sampled={...hour,epoch:start+3600000,time:'2026-11-02T09:00',code:65,precipitation:.2,rain:.2,probability:93,weatherSourceLabel:'MID Kurzfristfusion'};
+ const shown=precipitationPresentationHours([hour,sampled]),trace=precipitationPresentationProvenance(shown[0]);
+ assert.ok(trace);assert.equal(trace.inputCode,65);assert.equal(trace.displayCode,shown[0].code);assert.equal(trace.sourceEndEpoch,start+3600000);assert.equal(trace.startEpoch,start);assert.equal(trace.endEpoch,start+3600000);assert.equal(trace.amountMm,.2);assert.equal(trace.sourceLabel,'MID Kurzfristfusion');
+ assert.ok(['retained','derived'].includes(trace.origin));
+ const missing=precipitationPresentationHours([hour,{...sampled,precipitationAvailable:false}])[0],missingTrace=precipitationPresentationProvenance(missing);
+ assert.equal(missing.precipitationAvailable,false);assert.equal(missingTrace.amountMm,null);assert.equal(missingTrace.origin,'missing');
+ const dry=precipitationPresentationHours([hour,{...sampled,code:0,precipitation:0,rain:0,probability:0}])[0],dryTrace=precipitationPresentationProvenance(dry);
+ assert.equal(dryTrace.amountMm,0);assert.equal(dryTrace.origin,'dry-sky');
+ const gap=precipitationPresentationHours([hour,{...sampled,epoch:start+7200000}])[0],gapTrace=precipitationPresentationProvenance(gap);
+ assert.equal(gapTrace.sourceEndEpoch,null);assert.equal(gapTrace.amountMm,null);
+ const quarter={...hour,epoch:start+900000,time:'2026-11-02T08:15',precipitation:.03,rain:.03,code:61},quarterShown=precipitationPresentationMinutes15([hour,quarter]);
+ assert.equal(precipitationPresentationProvenance(quarterShown[0]).endEpoch,start+900000);
+ assert.equal(precipitationPresentationProvenance(quarterShown[0]).amountMm,.03);
+ assert.ok(appSource.includes('precipitationPresentationProvenance(hour)')&&appSource.includes('title={weatherProvenance}'));
+}

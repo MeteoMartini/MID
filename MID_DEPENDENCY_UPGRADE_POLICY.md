@@ -1,5 +1,11 @@
 # MID Dependency Upgrade Policy
 
+## Aktueller CodeQL-Pin · v0.9.85.475 (Source-PR-Kandidat, 14.11.2026)
+
+- **CodeQL: 4.39.3**. Offizielles GitHub-Tag `github/codeql-action/v4.39.3` wurde durch das annotierte Tagobjekt `f3bbb05694c2f74569081c28664c0866d64dec21` auf den festgeschriebenen Commit `33d7b85da1a04171e211befe2c739303b9a4c066` aufgelöst. `init` und `analyze` verwenden identisch diesen SHA in kanonischem und installiertem Revisionsworkflow; der Workflow-Sync-Generator pinnt denselben Wert. Keine neuen Berechtigungen oder Queries.
+- Vorherige Einträge und SHA-Angaben der v4.38.2-/v4.39.1-Verträge bleiben **historisch dokumentiert**, sind jedoch keine aktuelle Freigabe. Bestehende Tests der Action-Pins werden auf die neue freigegebene Version migriert; die negative Regression gegen Rückfall auf v4.39.1 bleibt separat verpflichtend.
+- Der Kandidat ist noch nicht veröffentlicht. Vollständiges Source-/Core-/Heavy-/CodeQL-/Bot-/Installer-/Stable-Gate sowie Versions-/iOS-Paketspiegel sind weiterhin verpflichtend.
+
 Stand: MID 18.2.9 Wartungsreview 25.10.2026 / Ziel v0.9.85.332
 
 Der Stable-Channel übernimmt Abhängigkeits- und Toolchain-Sprünge nur als zusammenhängend geprüfte Verträge. Für v0.9.85.332 gilt:
@@ -92,3 +98,10 @@ Vite8.2.2 wird innerhalb derselben8.2-Reihe auf8.2.4 aktualisiert. Die offiziell
 Selektiver zusammenhängender Teil aus #474 auf freigegebenem Stable .361 `3b158eaf9634faa70c5c290da2171248dbf923bc`: App 8.1.2, Browser 8.0.5, Filesystem 8.1.5, Geolocation 8.2.4, Share 8.0.3, StatusBar 8.0.4. Exakte npm-Pins, regulär neu aufgelöstes Lockfile; keine Overrides. Die sechs Plugins akzeptieren Capacitor Core >=8.0.0; Core/iOS/CLI bleiben synchron auf 8.5.3, SplashScreen 8.0.2. Filesystem 8.1.4 enthält die Directory-Pfadbegrenzung, 8.1.5 die nachfolgende Temporary-Korrektur; MID teilt weiterhin ausschließlich eine bereinigte Datei unter Directory.Cache mit Cleanup. Native Plugin-APIs und SPM-Abhängigkeiten werden nach Sync geprüft; physisches Xcode-/WKWebView-/VoiceOver- und Android-Geräteverhalten ist kein aus Node- oder Webtests ableitbarer Nachweis.
 
 React 19.3.1 und MapLibre GL JS 6.15.0 bleiben deshalb zurückgestellt; ihre bereits nachgewiesenen Budgetverletzungen werden nicht durch dieses Paket gelockert. Auch Lucide bleibt 1.40.0. #474 bleibt für diese offenen Kandidaten bestehen. Alle bestehenden Source-, Core-, Heavy-, Budget-, Audit-, Installer- und Worker/Pages-Gates bleiben erforderlich.
+
+
+## Isolierte CodeQL-v4.39.1-QA · 11.11.2026 (noch kein Stable-Release)
+
+- **CodeQL: 4.39.1**: Die bisherigen v4.38.2-Einträge im historischen .332-Vertrag oben bleiben als damals gültige Angaben erhalten. Der aktuelle QA-Draft #759 qualifiziert die gepinnten Actions `init` und `analyze` gemeinsam unter `9b3254085494b55a0f7c4c2b3d2d52cc712ce370` (offizielles, SHA-verifiziertes Ziel des annotierten Tags `v4.39.1`).
+- Das bestehende explizite `scripts/sync-github-workflows.mjs` verwendet denselben Pin und dieselbe Versionskommentierung wie aktiver und kanonischer `mid-code-revision.yml`-Workflow; Core-Regressionsprüfungen überwachen die Synchronisierung, vollständigen SHA-Pins und das Ausbleiben unbeabsichtigter Installer- oder Privilegänderungen.
+- Diese QA ist **keine Freigabe**, kein CI-/CodeQL-Alert-Nachweis für `main` und kein Update der X/Y/Z/W-Version. Selektiver Import erst nach vollständiger exact-HEAD-Regression, unabhängiger Review-Triage und über den etablierten versionierten MID-Source→Bot→ZIP→Installer→Worker/Pages→Stable-Pfad. Ohne verifizierten Release behalten produktive Stable-Pins ihren bisherigen Status.

@@ -36,6 +36,7 @@ Primary references checked 2026-10-12:
 | CAPE/CIN, radiation | whole J/kg or W/m² | MID rule |
 | UV index | whole, nonnegative | established MID UVI convention |
 | Waves, period, marine level, current speed | at most 0.1 of displayed unit; official gauge source retains its reporting unit | MID rule, outside land SYNOP |
+| DWD objective weather classification | original category 1–40 and five-letter code; native UTC analysis/forecast validity | separate regional circulation index, not a local MID forecast, warning or calibrated probability; missing class remains unavailable |
 | Climate/seasonal anomalies | at most 0.1 K or mm/day; whole % | MID rule; signed anomalies are not precipitation accumulations |
 
 Trailing zeroes are optional; no negative zero. Charts may retain smaller numeric tick spacing for low positive quantities so the axis remains meaningful; this is not a displayed sample precision. Scientific verification scores, coordinates, spatial resolution, weights, timestamps and SVG coordinates are outside this parameter matrix and may need their own meaningful precision.
@@ -53,3 +54,7 @@ Boundary fixtures must cover missing, positive trace, signed temperature, equal 
 ## MID v0.9.85.317 · Extrema display precision amendment (source candidate)
 
 This additive presentation rule is the user's explicit viewport-number requirement, not a change to source meteorological data or WMO/SYNOP coding conventions. Every model/parameter with a **complete trusted numeric scalar field** uses the common native renderer; categorical WMO weather codes and image-only WMS products cannot claim independently verified extrema. Verify 320/390/844/1024/1440-pixel viewports, both themes, pan/zoom/resize, masked and genuine zero cells, ties, unit conversion, keyboard focus, lossless full-field exports and pressure-center coexistence before release. No actual iOS/WKWebView/VoiceOver-device approval is implied.
+
+## MID v0.9.85.524 · Parameterbezogene Auswahl sichtbarer Extremwertmarker (Source-Kandidat)
+
+Die Auswahl der **angezeigten** nativen Rasterextrema folgt einer gemeinsamen Policy für Karte und native PNG-/SVG-Ausgabe: Niederschlag, Windgeschwindigkeit und Böen ausschließlich Maximum; Temperatur, Luftdruck, Theta-E und Bewölkung Minimum und Maximum. Einheitliche bidirektionale Felder erhalten einen neutralen Marker, echte Nullmaxima bleiben gültig. Signifikantes Wetter ist kategorial und erhält keine numerische Extremwertmarkierung. Diese Regel konkretisiert ausschließlich die Marker-Auswahl; mathematische Original-Minima/-Maxima, Isolinien, Skalen, Einheiten, Zeit-/Quellenprovenienz und NoData-Semantik bleiben unverändert. Der sichtbare Kartenausschnitt und die volle Exportausdehnung sind jeweils eigenständige Bezugsflächen. Keine neue Extremwertbehauptung für bildbasierte WMS-Produkte. Sämtliche bisherigen Geräte-, Theme-, Pan-/Zoom-, Export- und Accessibility-Abnahmen bleiben verpflichtend.
