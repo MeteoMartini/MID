@@ -1,0 +1,51 @@
+import {describe,it,expect} from 'vitest';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {TextEncoder} from 'node:util';
+const worker=readFileSync(new URL('../../worker/metar-proxy.js',import.meta.url),'utf8');
+const code=worker.replace(/^export \{[^\n]*\};?\s*$/gm,'').replace(/^export default/m,'const midWorkerDefault =');
+const api=runInNewContext(code+'\n;({parseForecastFusionModelPayload,repairAuthorityCandidates,independentFusionRows,FORECAST_FUSION_MODELS,weatherBundleIssues})',{TextEncoder},{timeout:5000});
+function fixture(n:number){const h:Record<string,any>={time:Array.from({length:n+2},(_,i)=>new Date(Date.UTC(2026,10,29,i)).toISOString())};for(const [k,v]of Object.entries({temperature_2m:10,dew_point_2m:5,pressure_msl:1010,wind_speed_10m:5,wind_gusts_10m:8,wind_direction_10m:359,precipitation:.3/n,precipitation_probability:100,rain:.3/n,showers:0,snowfall:0,weather_code:61,cloud_cover:100,cloud_cover_low:100,relative_humidity_2m:90,cape:0,lifted_index:0,convective_inhibition:0,sunshine_duration:0,is_day:1}))h[k]=Array(n+2).fill(v);h.precipitation[n]=0;h.rain[n]=0;h.precipitation[n+1]=null;h.rain[n+1]=null;return{utc_offset_seconds:0,timezone:"UTC",daily:{time:["2026-11-29"],temperature_2m_max:[10],temperature_2m_min:[5]},hourly:h};}
+const model={id:'knmi_harmonie_europe',apiIds:['knmi_harmonie_arome_europe']};
+const parse=(p:ReturnType<typeof fixture>)=>api.parseForecastFusionModelPayload(p,model,'knmi_harmonie_arome_europe');
+describe('Open-Meteo watch findings: actual generated Worker paths',()=>{
+ it.each([3,6])('retains fractional %sh totals before presentation and trace-rain phase',n=>{
+  const rows=parse(fixture(n)).hours;
+  expect(rows).toHaveLength(n+2);
+  expect(rows.slice(0,n).reduce((s:number,h:any)=>s+h.precipitation,0)).toBeCloseTo(.3,12);
+  expect(rows.slice(0,n).reduce((s:number,h:any)=>s+h.rain,0)).toBeCloseTo(.3,12);
+  expect(rows[0].precipitation).toBe(.3/n);
+  expect(rows[0].code).toBe(61);
+  expect(rows[n].precipitation).toBe(0);
+  expect(rows[n+1].precipitation).toBeNaN();
+  expect(rows[n+1].rain).toBeNaN();
+ });
+ it('rejects missing, invalid and negative hourly amounts instead of manufacturing zero',()=>{
+  for(const missing of [null,undefined,NaN,Infinity,-1,false,'']){
+   const p=fixture(3);
+   for(const key of ['precipitation','rain','showers','snowfall'])p.hourly[key][0]=missing;
+   const row=parse(p).hours[0];
+   for(const key of ['precipitation','rain','showers','snowfall'])expect(row[key]).toBeNaN();
+   expect(api.weatherBundleIssues(row)).toContain('Niederschlagsmenge fehlt');
+  }
+ });
+ it('passes geographic KNMI bearings through unchanged without a second grid rotation',()=>{
+  const p=fixture(6),bearings=[0,90,180,270,359,1,null,0];
+  p.hourly.wind_direction_10m=bearings;
+  p.hourly.wind_speed_10m[7]=0;
+  const rows=parse(p).hours;
+  bearings.slice(0,6).forEach((value,index)=>expect(rows[index].direction).toBe(value));
+  expect(rows[6].direction).toBeNaN();
+  expect(rows[7].wind).toBe(0);
+ });
+ it('keeps AIFS deterministic consensus but prevents reuse of ensemble PoP as weather repair',()=>{
+  const aifs=api.FORECAST_FUSION_MODELS.find((m:any)=>m.id==='ecmwf_aifs');
+  expect(aifs.precipitationProbabilitySource).toBe('ecmwf_aifs025_ensemble');
+  expect(aifs.precipitationProbabilityIndependenceGroup).toBe('ecmwf-ensemble');
+  expect(aifs.weatherRepairEligible).toBe(false);
+  expect(api.repairAuthorityCandidates([{...aifs,successful:true}],1,'DE')).toHaveLength(0);
+  const rows=api.independentFusionRows([{model:aifs,weight:1,day:{max:10,min:5}}],1);
+  expect(rows).toHaveLength(1);
+  expect(rows[0].model.id).toBe('ecmwf_aifs');
+ });
+});
