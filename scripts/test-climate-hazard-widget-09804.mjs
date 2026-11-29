@@ -72,9 +72,9 @@ need('Klimatologie speichert mittlere Tageshöchstböe',travel,'gustMaxMean:gust
 need('Klimatologie speichert stärkste Böe',travel,'gustRecordMax:gust.length?Math.max(...gust):undefined');
 need('Windrose bietet Böenumschalter',climate,'aria-label="Darstellung der Windrose"');
 need('Böenumschalter verschwindet ohne Daten',climate,"gustAvailable?<div className=\"climate-wind-switch\"");
-need('Niederschlagstage ganzzahlig',climate,'Math.round(summary.wetDays)');
-need('Schneefalltage ganzzahlig',climate,'Math.round(summary.snowDays)');
-need('Klima-Temperaturachse nutzt runde Skala',climate,'niceTemperatureScale(rows.flatMap(row=>[row.min,row.max]))');
+need('Niederschlagstage ganzzahlig ohne NaN-Anzeige',climate,'formatDecimal(summary.wetDays,0,0)');
+need('Schneefalltage ganzzahlig ohne NaN-Anzeige',climate,'formatDecimal(summary.snowDays,0,0)');
+need('Klima-Temperaturachse nutzt runde Skala',climate,'niceTemperatureScale(rows.flatMap(row=>[row.min,row.mean,row.max]))');
 need('Klima-Temperaturachse nutzt runde Tickwerte',climate,'scale.ticks.map(tick=>');
 need('Klima-Windwerte ganzzahlig',climate,'const wholeWind=(knots:number,unit:WindUnit)=>formatDecimal(windDisplay(knots,unit),0,0)');
 assert.ok(!climate.includes('formatDecimal(windDisplay(summary.wind,unit),1,1)'),'Klima-Zusammenfassung zeigt Wind weiterhin mit Nachkommastelle.');
@@ -83,4 +83,8 @@ for(const token of ['className="max"','className="mean"','className="min"','clas
 need('Klima-Tooltip mit deckendem Hintergrund',modern,'.climate-value-overlay>rect{fill:var(--surface);fill-opacity:.985');
 assert.ok(pkg.scripts?.['test:climate-hazard-widget']==='node scripts/test-climate-hazard-widget-09804.mjs','Package-Testeintrag fehlt.');
 assert.ok(JSON.stringify(baseline).includes('scripts/test-climate-hazard-widget-09804.mjs'),'Baseline schützt die v0.9.80.4-Regression nicht.');
+need('Klima nutzt erwartete Kalendertage und feldbezogene Evidenz',climate,'aggregateClimateMonths(data)');
+need('Klima-Niederschlag skaliert ohne feste Kappung',climate,'climateRainHeight(item.precipitation,rainScale)');
+need('Klima-Temperaturpfad segmentiert Datenlücken',climate,'climateTemperatureGeometry(rows.map(item=>item.max),min,max)');
+assert.ok(!climate.includes('Math.min(46,item.precipitation/4)'), 'Klimaniederschlag nicht abschneiden');
 console.log(`MID v${pkg.version} Klima-/Hazard-/Widget-Vertrag inklusive v0.9.80.6-Lesbarkeit geprüft.`);
