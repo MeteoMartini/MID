@@ -1,3 +1,11 @@
+# MID v0.9.85.530 · Laufgleiche saisonale Karten und vorbereitete OPERA-Rasterprojektion
+
+- Vorbereitungsbasis Stable .528 011bdbfe1ccf35a1ddf4aa85b949213ec4dbce91. Vorgängerrelease .529 #1041 muss zuerst vollständig promotet sein.
+- Vorbereiteter Code-HEAD eda515fb68e4d9cdd4c87d84d12ba80b8f94879c: kombinierte Draft-QA 46122806392 und SHA 46122828053 success; nur dieser historische HEAD ist dadurch belegt.
+- Vor Produktivstart frische .529 Stable-/Main-/Version-/Vertrags-/Review-/Overlap-Prüfung; aktuellen Stable vollständig bewahren. Source-, Bot-, Installer-, Worker-/Pages-, Stable- und Kataloggates obligatorisch.
+- #1047 Draft46135665944, SHA46135682071, Python46135665940 success nur für Original-HEAD. #1047 erst nach vollständiger Scope-/Releasebestätigung schließen; historische Reste #993/#554/#541 bleiben offen.
+- Source-Gate 46197942396 success einschließlich drei DWD-Originaldatenläufen nur für df860498412de50d8c59614240c300a159ed8604; Reviewkorrekturen erfordern neue vollständige SHA-gebundene QA.
+
 # MID v0.9.85.529 · Verlässlichere Reisezeitraum-Bewertungen und technische Veröffentlichungsnachweise
 
 - Live Stable .528 @ 011bdbfe1ccf35a1ddf4aa85b949213ec4dbce91; Source 46019356432, Bot 46020704027, Installer 46020789013 einschließlich Worker, Pages Versuch 2, Stable und Katalog success.
