@@ -305,3 +305,6 @@ test('Source persists all ten timing observations without changing gate outcomes
  assert.equal(s,m);assert.equal(inspectSourceTimingUploads(s,i),true);
  for(const [a,b] of sourceTimingNegativeCases(s,i))assert.throws(()=>inspectSourceTimingUploads(a,b),/Source timing observation:/);
 });
+
+// Diagnostic execution evidence; never a source or installer admission decision.
+await import('./lib/regression-execution-observation.test.mjs');
