@@ -10,6 +10,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
 from ruc_p3_eps_quantile_candidate import candidate_eps_linear_quantiles, reference_eps_linear_quantiles
+# Discover the full-summary parity cases in the established offline QA runner.
+from test_ruc_p3_full_summary_ab import FullSummaryAB
 
 
 def compare(source):
