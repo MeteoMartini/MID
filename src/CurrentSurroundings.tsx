@@ -225,7 +225,7 @@ export default function CurrentSurroundings(props:Props){
     return time>=reference-45*60000&&time<=reference+90000;
    }).sort((a,b)=>Date.parse(b.time)-Date.parse(a.time))[0];
    if(!frame)return;
-   const {loadOperaRasterData,operaRasterPoint}=await import('./OperaRasterSource');
+   const {loadOperaRasterData,createOperaRasterPointSampler}=await import('./OperaRasterSource');
    const raster=await loadOperaRasterData(frame.fileUrl,controller.signal);
    if(controller.signal.aborted)return;
    const canvas=document.createElement('canvas');
@@ -234,11 +234,18 @@ export default function CurrentSurroundings(props:Props){
    if(!context)return;
    const [west,south,east,north]=bounds.split(',').map(Number);
    const image=context.createImageData(canvas.width,canvas.height);
+   // The exact .530 projection sampler is prepared once per synchronous pass.
+   // Preserve the original pixel-centre formula, flooring, coverage and colors.
+   const samplePoint=createOperaRasterPointSampler(raster);
+   const longitudes=Float64Array.from({length:canvas.width},(_,x)=>west+(x+.5)*(east-west)/canvas.width);
    let covered=false;
-   for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++){
-    const point=operaRasterPoint(raster,north-(y+.5)*(north-south)/canvas.height,west+(x+.5)*(east-west)/canvas.width);
-    covered ||= point.covered;
-    if(point.dbz!==undefined)image.data.set(radarDbzColor(point.dbz),(y*canvas.width+x)*4);
+   for(let y=0;y<canvas.height;y++){
+    const latitude=north-(y+.5)*(north-south)/canvas.height;
+    for(let x=0;x<canvas.width;x++){
+     const point=samplePoint(latitude,longitudes[x]);
+     covered ||= point.covered;
+     if(point.dbz!==undefined)image.data.set(radarDbzColor(point.dbz),(y*canvas.width+x)*4);
+    }
    }
    if(!covered)return;
    context.putImageData(image,0,0);
