@@ -129,3 +129,11 @@ test('canary exposes the same coverage without additional provider requests',asy
  assert.deepEqual(r.hourlyWindowEvidence,qualifyRunPinnedRuc(x).hourlyWindowEvidence);
  assert.equal(r.publicationAuthorized,false);
 });
+
+test('same-hour dew point above temperature by more than 0.5 K rejects the shadow snapshot',()=>{
+ for(const lead of [0,6,27]){const x=fixture();x.payload.hourly.dew_point_2m[lead]=1.501;assert.throws(()=>qualifyRunPinnedRuc(x),/dew point exceeds temperature/)}
+ const edge=fixture();edge.payload.hourly.dew_point_2m[6]=1.5;assert.equal(qualifyRunPinnedRuc(edge).hours[6].dewPoint,1.5);
+ const missing=fixture();missing.payload.hourly.temperature_2m[27]=null;missing.payload.hourly.dew_point_2m[27]=3;assert.equal(qualifyRunPinnedRuc(missing).hours[27].temperature,null);
+ const missingDew=fixture();missingDew.payload.hourly.dew_point_2m[27]=null;assert.equal(qualifyRunPinnedRuc(missingDew).hours[27].dewPoint,null);
+ const zero=fixture();zero.payload.hourly.temperature_2m[6]=0;zero.payload.hourly.dew_point_2m[6]=0;assert.equal(qualifyRunPinnedRuc(zero).hours[6].dewPoint,0);
+});

@@ -1,5 +1,5 @@
 /**
- * Lossless pairing of existing DWD ICON-D2 product fields for SVG/PNG export.
+ * Lossless pairing of existing DWD ICON-D2 / ICON-D2-RUC product fields for SVG/PNG export.
  * Weather field and companion isolines share the EXACT validated native grid,
  * model run, valid time and NoData intersection. Never export an unpaired field.
  */

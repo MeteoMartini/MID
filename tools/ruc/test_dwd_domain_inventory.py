@@ -217,6 +217,11 @@ class NativeSnowHeaderTests(__import__('unittest').TestCase):
         snow={'model':'icon-d2','parameter':'snow_gsp','wmoParameter':[0,1,56],'stepType':'accum','leadHours':6}
         assert_dwd_native_snow(depth,78,'m','surface',0,6,6,None)
         assert_dwd_native_snow(snow,78,'kg m**-2','surface',0,0,6,1)
+        convective={**snow,'parameter':'snow_con','wmoParameter':[0,1,55]}
+        assert_dwd_native_snow(convective,78,'kg m**-2','surface',0,0,6,1)
+        for invalid in ({**convective,'wmoParameter':[0,1,56]},{**convective,'stepType':'instant'}):
+            with self.subTest(invalid=invalid),self.assertRaises(ValueError):
+                assert_dwd_native_snow(invalid,78,'kg m**-2','surface',0,0,6,1)
         for args in [(depth,78,'kg m**-2','surface',0,6,6,None),(snow,78,'m','surface',0,0,6,1),(snow,78,'kg m**-2','surface',0,3,6,1),(snow,78,'kg m**-2','surface',0,0,6,0),(depth,78,'m','heightAboveGround',2,6,6,None)]:
             with self.subTest(args=args),self.assertRaises(ValueError):assert_dwd_native_snow(*args)
 

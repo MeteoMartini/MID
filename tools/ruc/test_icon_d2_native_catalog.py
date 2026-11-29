@@ -1,6 +1,6 @@
 import unittest
 from pilot_icon_d2_native_catalog import (
- FIELDS,LEADS,TOT_PREC_PREVIOUS,SNOW_FIELDS,field_leads,Hrefs,catalogue,cycles,select_name,select_coordinate,parse_last_run,pin_original_inventory
+ FIELDS,LEADS,TOT_PREC_PREVIOUS,SNOW_FIELDS,Hrefs,catalogue,cycles,select_name,select_coordinate,parse_last_run,pin_original_inventory
 )
 
 def html_for(url):
@@ -12,7 +12,10 @@ def html_for(url):
  if field in ("clat","clon"):
   names=[prefix+"time-invariant_"+stamp+"_000_0_"+field+".grib2.bz2"]
  else:
-  requested=field_leads(field)
+  # Independent fixture: never derive the oracle from the production lead helper.
+  offered=(1,2,3,4,5,6,12,24,48)
+  previous=(11,23,47)
+  requested=(0,*offered,*previous) if field in ('tot_prec','snow_gsp','snow_con') else (0,*offered) if field=='h_snow' else offered
   kind="pressure-level" if field in ("t","relhum") else "single-level"
   level="850" if field in ("t","relhum") else "2d"
   names=[prefix+kind+"_"+stamp+"_"+str(h).zfill(3)+"_"+level+"_"+field+".grib2.bz2" for h in requested]
@@ -58,7 +61,9 @@ class NativeD2CatalogTests(unittest.TestCase):
   self.assertEqual(report["expectedParameters"],{"icon-d2":list(SNOW_FIELDS)})
   self.assertEqual(report["expectedLeads"]["icon-d2/h_snow"],[0,*LEADS])
   self.assertEqual(report["expectedLeads"]["icon-d2/snow_con"],[0,*LEADS,*TOT_PREC_PREVIOUS])
-  self.assertEqual({tuple(r["wmoParameter"]) for r in report["records"]},{(0,1,11),(0,1,55),(0,1,56)})
+  expected={'h_snow':((0,1,11),'instant'),'snow_gsp':((0,1,56),'accum'),'snow_con':((0,1,55),'accum')}
+  for row in report['records']:
+   self.assertEqual((tuple(row['wmoParameter']),row['stepType']),expected[row['parameter']])
   self.assertFalse(report["productionApproved"])
   catalog["files"].pop()
   with self.assertRaises(ValueError):pin_original_inventory(catalog)

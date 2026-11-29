@@ -131,6 +131,8 @@ class Tests(unittest.TestCase):
             result=capture('https://midwx.app/ruc/','https://api.midwx.app/',
                            fetcher=lambda url:worker() if 'ruc-health' in url else pages())
         self.assertFalse(result['sameRun']);self.assertTrue(result['pagesValid'])
+        self.assertFalse(result['workerValid'])
+        self.assertEqual(result['workerReadbackIssue'],'model run older than four hours at readback completion')
     def test_backwards_clock_fails_closed(self):
         times=iter([T+timedelta(minutes=1),T])
         with self.assertRaisesRegex(ValueError,'clock moved backwards'):

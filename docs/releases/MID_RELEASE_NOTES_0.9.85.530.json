@@ -12,12 +12,14 @@
     "Statische Phasenflächenregression auf vorbereiteten Sampler aktualisiert; Quellen-, NoData- und Zukunftsgates erhalten. Unabhängiger eingefrorener Projektionsreferenztest bleibt erhalten.",
     "Schnee-Pilot ausschließlich Header-/Quellen-QA; keine produktive Freigabe geometrischer Schneehöhe oder neuer Datenversorgung.",
     "Keine gemessene Leistungsverbesserung oder physische iOS-Abnahme behauptet. #937 Restumfang, #889, #1043, #1038 und #541 bleiben separat.",
-    "Zusätzlich konsolidierter read-only RUC-Evidenzintake #1047 @9d643ee08391c12a1c85061fc00b2ff21a036878 aus aktuellen #993/#554-Handoffs: fünf disjunkte Originalblobs, keine neue Produktionsquelle oder Publisheränderung. Lokale Node22/22 und Python32/32, separate Draft-/SHA-/Python-QA grün; neue gemeinsame QA erforderlich."
+    "Zusätzlich konsolidierter read-only RUC-Evidenzintake #1047 @9d643ee08391c12a1c85061fc00b2ff21a036878 aus aktuellen #993/#554-Handoffs: fünf disjunkte Originalblobs, keine neue Produktionsquelle oder Publisheränderung. Lokale Node22/22 und Python32/32, separate Draft-/SHA-/Python-QA grün; neue gemeinsame QA erforderlich.",
+    "Cubic-Reviewkorrekturen nach grünem Source-Gate 46197942396: finite gleichzeitige Taupunkt-/Temperaturpaare mit 0,5 K Toleranz, verbindliche Offline-Canary-Regression, unabhängige Schnee-Lead-/WMO-/Header-Orakel und konkrete Readback-Ablaufursache, unveränderte direkte OPERA-Einzelpunktarithmetik plus vorbereiteter Batch-Sampler. Scope #1047 explizit dokumentiert. Keine neuen Produktionsquellen, kein Wegfall von Gates."
   ],
   "sourceOfTruth": [
     "Vorbereitungsbasis Stable .528 011bdbfe1ccf35a1ddf4aa85b949213ec4dbce91. Vorgängerrelease .529 #1041 muss zuerst vollständig promotet sein.",
     "Vorbereiteter Code-HEAD eda515fb68e4d9cdd4c87d84d12ba80b8f94879c: kombinierte Draft-QA 46122806392 und SHA 46122828053 success; nur dieser historische HEAD ist dadurch belegt.",
     "Vor Produktivstart frische .529 Stable-/Main-/Version-/Vertrags-/Review-/Overlap-Prüfung; aktuellen Stable vollständig bewahren. Source-, Bot-, Installer-, Worker-/Pages-, Stable- und Kataloggates obligatorisch.",
-    "#1047 Draft46135665944, SHA46135682071, Python46135665940 success nur für Original-HEAD. #1047 erst nach vollständiger Scope-/Releasebestätigung schließen; historische Reste #993/#554/#541 bleiben offen."
+    "#1047 Draft46135665944, SHA46135682071, Python46135665940 success nur für Original-HEAD. #1047 erst nach vollständiger Scope-/Releasebestätigung schließen; historische Reste #993/#554/#541 bleiben offen.",
+    "Source-Gate 46197942396 success einschließlich drei DWD-Originaldatenläufen nur für df860498412de50d8c59614240c300a159ed8604; Reviewkorrekturen erfordern neue vollständige SHA-gebundene QA."
   ]
 }

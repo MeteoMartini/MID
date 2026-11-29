@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {createOperaLaeaProjector,createOperaRasterPointSampler,operaRasterPoint,type OperaProjection,type OperaRaster} from '../../src/OperaRasterSource';
+import {createOperaLaeaProjector,createOperaRasterPointSampler,operaRasterPoint,forwardOperaLaea,type OperaProjection,type OperaRaster} from '../../src/OperaRasterSource';
 // Frozen pre-optimization reference (Stable .528). Do not use the candidate as its own oracle.
 function q(phi:number,e2:number){if(e2<=0)return 2*Math.sin(phi);const e=Math.sqrt(e2),sin=Math.sin(phi),denominator=1-e2*sin*sin;return(1-e2)*(sin/denominator-(1/(2*e))*Math.log((1-e*sin)/(1+e*sin)))}
 function legacy(latDegrees:number,lonDegrees:number,projection:OperaProjection):[number,number]|null{
@@ -12,7 +12,7 @@ const base:OperaProjection={lat0:55,lon0:10,x0:1950000,y0:-2100000,a:6378137,e2:
 describe('prepared original OPERA projection – exact operation preservation',()=>{
  it('matches the independent legacy coordinate oracle, including antipodes and both ellipsoidal/spherical branches',()=>{
   const projections=[base,{...base,e2:0.00669438002290},{...base,e2:0,authalicRadius:6371007.181},{...base,lat0:0,lon0:0,e2:0}];
-  for(const p of projections){const project=createOperaLaeaProjector(p);for(let lat=-90;lat<=90;lat+=2)for(let lon=-180;lon<=180;lon+=3){const old=legacy(lat,lon,p),next=project(lat,lon);if(old===null||next===null){if(old!==next)throw Error('null mismatch')}else if(!Object.is(old[0],next[0])||!Object.is(old[1],next[1]))throw Error('coordinate mismatch '+lat+'/'+lon)}expect(project(-p.lat0,p.lon0+180)).toEqual(legacy(-p.lat0,p.lon0+180,p))}
+  for(const p of projections){const project=createOperaLaeaProjector(p);for(let lat=-90;lat<=90;lat+=2)for(let lon=-180;lon<=180;lon+=3){const old=legacy(lat,lon,p),next=project(lat,lon),single=forwardOperaLaea(lat,lon,p);if(old===null||single===null){if(old!==single)throw Error('single null mismatch')}else if(!Object.is(old[0],single[0])||!Object.is(old[1],single[1]))throw Error('single coordinate mismatch '+lat+'/'+lon);if(old===null||next===null){if(old!==next)throw Error('null mismatch')}else if(!Object.is(old[0],next[0])||!Object.is(old[1],next[1]))throw Error('coordinate mismatch '+lat+'/'+lon)}expect(project(-p.lat0,p.lon0+180)).toEqual(legacy(-p.lat0,p.lon0+180,p))}
  });
  it('preserves nodata, undetect, wet original cells and outside coverage',()=>{
   const projection={...base,lat0:0,lon0:0,x0:0,y0:0,e2:0,authalicRadius:6371000};

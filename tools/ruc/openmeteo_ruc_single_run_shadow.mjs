@@ -74,6 +74,11 @@ export function qualifyRunPinnedRuc({requestedRun,lat,lon,metadata,payload,nowMs
   }
   missing[name]=holes;valid[name]=finite;
  }
+ // Same valid instant and units; preserve missing pairs, reject impossible finite pairs.
+ for(let i=0;i<28;i++){
+  const t=payload.hourly.temperature_2m[i],td=payload.hourly.dew_point_2m[i];
+  if(t!==null&&td!==null&&td-t>0.5)throw Error('dew point exceeds temperature at lead '+i);
+ }
  let lastCoreLead=-1;
  for(let i=0;i<28;i++){
   if(CORE.some(name=>payload.hourly[name][i]===null))break;

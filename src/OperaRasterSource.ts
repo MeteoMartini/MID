@@ -81,7 +81,10 @@ export function createOperaLaeaProjector(projection:Projection):(latDegrees:numb
  };
 }
 export function forwardOperaLaea(latDegrees:number,lonDegrees:number,projection:Projection):[number,number]|null{
- return createOperaLaeaProjector(projection)(latDegrees,lonDegrees);
+ const radians=Math.PI/180,phi=latDegrees*radians,lambda=lonDegrees*radians,phi0=projection.lat0*radians,lambda0=projection.lon0*radians,delta=lambda-lambda0;
+ if(Number.isFinite(projection.authalicRadius)){const radius=projection.authalicRadius!,denominator=1+Math.sin(phi0)*Math.sin(phi)+Math.cos(phi0)*Math.cos(phi)*Math.cos(delta);if(denominator<=1e-12)return null;const k=Math.sqrt(2/denominator);return[projection.x0+radius*k*Math.cos(phi)*Math.sin(delta),projection.y0+radius*k*(Math.cos(phi0)*Math.sin(phi)-Math.sin(phi0)*Math.cos(phi)*Math.cos(delta))]}
+ const qp=q(Math.PI/2,projection.e2),beta=Math.asin(Math.max(-1,Math.min(1,q(phi,projection.e2)/qp))),beta0=Math.asin(Math.max(-1,Math.min(1,q(phi0,projection.e2)/qp))),rq=projection.a*Math.sqrt(qp/2),m0=Math.cos(phi0)/Math.sqrt(1-projection.e2*Math.sin(phi0)**2),d=projection.a*m0/(rq*Math.cos(beta0)),denominator=1+Math.sin(beta0)*Math.sin(beta)+Math.cos(beta0)*Math.cos(beta)*Math.cos(delta);
+ if(denominator<=1e-12)return null;const b=rq*Math.sqrt(2/denominator);return[projection.x0+b*d*Math.cos(beta)*Math.sin(delta),projection.y0+(b/d)*(Math.cos(beta0)*Math.sin(beta)-Math.sin(beta0)*Math.cos(beta)*Math.cos(delta))];
 }
 export function operaRateFromDbz(dbz:number){if(!Number.isFinite(dbz)||dbz<5)return 0;const z=10**(dbz/10);return Math.max(0,Math.min(400,(z/200)**(1/1.6)))}
 function decodedValue(raster:OperaRaster,column:number,row:number):{covered:boolean;dbz?:number;rate:number}{
