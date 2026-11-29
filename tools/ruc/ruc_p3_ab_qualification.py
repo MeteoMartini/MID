@@ -61,7 +61,7 @@ def inspect(row):
         raise ValueError('missing or unrecognized timing stage')
     for key in STAGES:
         value = stages[key]
-        if type(value) not in (float, int) or not math.isfinite(value) or value <= 0:
+        if type(value) not in (float, int) or not 0 < value <= 3600 * 4 or not math.isfinite(value):
             raise ValueError('missing/invalid stage duration: ' + key)
     total = sum(stages.values())
     if total > 3600 * 4:
@@ -85,13 +85,19 @@ def compare(baseline, candidate):
     for key in STAGES:
         earlier.append(left['stageSeconds'][key]); later.append(right['stageSeconds'][key])
     baseline_seconds, candidate_seconds = sum(earlier), sum(later)
+    # Keep the existing report precision but never publish a fabricated zero,
+    # non-finite ratio or a duration below its representable precision.
+    ratio = candidate_seconds / baseline_seconds
+    if (not math.isfinite(ratio) or round(ratio, 8) <= 0
+            or round(baseline_seconds, 6) <= 0 or round(candidate_seconds, 6) <= 0):
+        raise ValueError('timing evidence outside report precision')
     return {'run': _utc(left['run']).isoformat(timespec='minutes').replace('+00:00', 'Z'),
             'inputInventorySha256': left['inputInventorySha256'],
             'contractSha256': left['contractSha256'],
             'baselineSeconds': round(baseline_seconds, 6),
             'candidateSeconds': round(candidate_seconds, 6),
             'deltaSeconds': round(candidate_seconds-baseline_seconds, 6),
-            'ratio': round(candidate_seconds/baseline_seconds, 8),
+            'ratio': round(ratio, 8),
             'stageDeltasSeconds': {k:round(right['stageSeconds'][k]-left['stageSeconds'][k],6)
                                    for k in STAGES}}
 
@@ -138,7 +144,7 @@ def main():
     if args.output.exists():
         ap.error('refusing to overwrite any pre-existing report')
     result = report(json.loads(args.trials.read_text(encoding='utf-8')))
-    args.output.write_text(json.dumps(result, indent=2, sort_keys=True)+'\n', encoding='utf-8')
+    args.output.write_text(json.dumps(result, indent=2, sort_keys=True, allow_nan=False)+'\n', encoding='utf-8')
 
 
 if __name__ == '__main__':

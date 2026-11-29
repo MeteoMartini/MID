@@ -44,6 +44,22 @@ class RucP3ABTests(unittest.TestCase):
         for duration in (None,0,-1,True,float('nan'),float('inf'),'1'):
             r=fixture();r['stageSeconds']['decode']=duration
             with self.subTest(duration=str(duration)),self.assertRaises(ValueError):inspect(r)
+    def test_unrepresentable_durations_and_ratios_rejected(self):
+        for left,right in ((1e-320,1.0),(1.0,1e-320),(1e-10,1e-10),(1000,1e-6)):
+            a,b=fixture(),fixture('candidate')
+            a['stageSeconds']=dict.fromkeys(STAGES,left)
+            b['stageSeconds']=dict.fromkeys(STAGES,right)
+            with self.subTest(left=left,right=right),self.assertRaisesRegex(ValueError,'outside report precision'):
+                compare(a,b)
+        a,b=fixture(),fixture('candidate')
+        b['stageSeconds']=dict.fromkeys(STAGES,0.000001)
+        self.assertGreater(compare(a,b)['ratio'],0)
+        self.assertGreater(compare(a,b)['candidateSeconds'],0)
+
+    def test_huge_integer_duration_rejected_as_invalid_evidence(self):
+        row=fixture();row['stageSeconds']['download']=10**1000
+        with self.assertRaisesRegex(ValueError,'stage duration'):inspect(row)
+
     def test_false_or_missing_gates_rejected(self):
         for name in REQUIRED:
             r=fixture();r['gates'][name]=False
