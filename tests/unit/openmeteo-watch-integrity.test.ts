@@ -2,9 +2,11 @@ import {describe,it,expect} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {TextEncoder} from 'node:util';
+import {applyForecastFusionHours,type ForecastFusionResult} from '../../src/forecastFusion';
+import type {Hour} from '../../src/weather';
 const worker=readFileSync(new URL('../../worker/metar-proxy.js',import.meta.url),'utf8');
 const code=worker.replace(/^export \{[^\n]*\};?\s*$/gm,'').replace(/^export default/m,'const midWorkerDefault =');
-const api=runInNewContext(code+'\n;({parseForecastFusionModelPayload,repairAuthorityCandidates,independentFusionRows,FORECAST_FUSION_MODELS,weatherBundleIssues})',{TextEncoder},{timeout:5000});
+const api=runInNewContext(code+'\n;({parseForecastFusionModelPayload,repairAuthorityCandidates,independentFusionRows,FORECAST_FUSION_MODELS,weatherBundleIssues,coherentWeatherHours})',{TextEncoder},{timeout:5000});
 function fixture(n:number){const h:Record<string,any>={time:Array.from({length:n+2},(_,i)=>new Date(Date.UTC(2026,10,29,i)).toISOString())};for(const [k,v]of Object.entries({temperature_2m:10,dew_point_2m:5,pressure_msl:1010,wind_speed_10m:5,wind_gusts_10m:8,wind_direction_10m:359,precipitation:.3/n,precipitation_probability:100,rain:.3/n,showers:0,snowfall:0,weather_code:61,cloud_cover:100,cloud_cover_low:100,relative_humidity_2m:90,cape:0,lifted_index:0,convective_inhibition:0,sunshine_duration:0,is_day:1}))h[k]=Array(n+2).fill(v);h.precipitation[n]=0;h.rain[n]=0;h.precipitation[n+1]=null;h.rain[n+1]=null;return{utc_offset_seconds:0,timezone:"UTC",daily:{time:["2026-11-29"],temperature_2m_max:[10],temperature_2m_min:[5]},hourly:h};}
 const model={id:'knmi_harmonie_europe',apiIds:['knmi_harmonie_arome_europe']};
 const parse=(p:ReturnType<typeof fixture>)=>api.parseForecastFusionModelPayload(p,model,'knmi_harmonie_arome_europe');
@@ -71,5 +73,35 @@ describe('Combined ICON response ownership and Open-Meteo amount integrity',()=>
   hourly['precipitation_other_'+id]=hourly['precipitation_'+id];
   delete hourly['precipitation_'+id];
   expect(api.parseForecastFusionModelPayload({...p,hourly,daily:suffix(p.daily,id)},icon,id,true).successful).toBe(false);
+ });
+});
+
+
+describe('Worker to canonical forecast: incomplete weather bundle admission',()=>{
+ const epoch=Date.now()+3600000,time=new Date(epoch).toISOString();
+ const valid={epoch,time,precipitation:0,rain:0,showers:0,snowfall:0,probability:0,code:3,cloud:100,sunshineDuration:0,sourceId:'best_match',sourceLabel:'Best Match',sourceFamily:'best'};
+ const base={epoch,time,precipitation:2,rain:2,showers:0,snowfall:0,probability:85,code:61,cloud:90,lowCloud:80,humidity:90,isDay:true,sunshineDuration:0,weatherSourceId:'local-original',precipitationAvailable:true,probabilityAvailable:true} as Hour;
+ const anchor=(hour:unknown)=>({id:'best_match',label:'Best Match',family:'best',anchor:true,hours:[hour]});
+ const consume=(row:unknown,hour:Hour=base)=>applyForecastFusionHours([hour],[],[],{active:true,weatherHours:[JSON.parse(JSON.stringify(row))]} as ForecastFusionResult)[0];
+ it.each(['precipitation','rain','showers','snowfall'])('does not publish an incomplete %s bundle or overwrite the canonical base',field=>{
+  for(const missing of [null,undefined,NaN,Infinity,-1,false,'','0']){
+   const row={...valid,[field]:missing};
+   expect(api.coherentWeatherHours([],anchor(row),'DE')).toEqual([]);
+   expect(consume(row)).toBe(base);
+   const unavailable={...base,precipitationAvailable:false,probabilityAvailable:false};
+   expect(consume(row,unavailable)).toBe(unavailable);
+  }
+ });
+ it.each(['probability','code'])('rejects invalid %s at the consumer boundary',field=>{
+  for(const missing of [null,undefined,NaN,Infinity,-1,false,'','0',101])expect(consume({...valid,[field]:missing})).toBe(base);
+ });
+ it('retains a complete repair and genuine zero, including recovered availability',()=>{
+  const result={id:'ecmwf_ifs',label:'IFS',family:'ecmwf',maxDays:15,tier:2,hours:[valid]};
+  const repaired=api.coherentWeatherHours([result],anchor({...valid,precipitation:NaN}),'DE');
+  expect(repaired).toHaveLength(1);
+  expect(repaired[0].sourceId).toBe('ecmwf_ifs');
+  const hour=consume(repaired[0],{...base,precipitationAvailable:false,probabilityAvailable:false});
+  expect(hour.precipitation).toBe(0);expect(hour.precipitationAvailable).toBe(true);expect(hour.probabilityAvailable).toBe(true);expect(hour.precipitationComponentsAvailable).toEqual({rain:true,showers:true,snowfall:true});
+  expect(hour.weatherSourceId).toBe('ecmwf_ifs');
  });
 });
