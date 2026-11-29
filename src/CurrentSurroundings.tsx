@@ -343,7 +343,8 @@ export default function CurrentSurroundings(props:Props){
    {mapPaused?<p className="current-surroundings-map-paused current-surroundings-data-status" role="status">Umfeldkarte pausiert · zur Ansicht „Aktuell“ wechseln, um die Vorschau wieder anzuzeigen.</p>:<MidMapLibre center={[lat,lon]} zoom={7} scrollZoom={false} interactive={false} navigationControl={false} className="current-surroundings-maplibre"
     onStatus={status=>{if(status!=='ready')setCloudPaint(undefined)}}>
     <MapFitBounds south={south} west={west} north={north} east={east} padding={8} maxZoom={7}/>
-    <UnifiedVectorBasemap dark={darkMap}/>
+    {/* PseudoSat is a geographic style, not evidence of cloud coverage. Keep it stable while original frames load; radar retains its own base. */}
+    <UnifiedVectorBasemap dark={darkMap} cloudContrast={mode==='cloud'}/>
     {mode==='cloud'&&cloudForecast.image&&<ImageQuadLayer id="surroundings-model-cloud-weather" url={cloudForecast.image.url}
      bounds={cloudForecast.image.bounds} resampling="nearest" zIndex={270} frameKey={`${cloudForecast.image.model}:${cloudForecast.image.run}:${cloudForecast.image.validTime}:pseudo`}
      onReady={()=>{const image=cloudForecast.image;if(image&&cloudImageRef.current===image)setCloudPaint({image,status:'ready'})}}

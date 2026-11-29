@@ -695,6 +695,27 @@ async function verifySurroundings(width,theme){
   const cloudPrev=page.getByRole('button',{name:'Wolkenprognose vorheriger Originaltermin',exact:true});
   const cloudNext=page.getByRole('button',{name:'Wolkenprognose nächster Originaltermin',exact:true});
   const timeFormat=new Intl.DateTimeFormat('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'});
+  // Inspect the actual MapLibre paint state. The same canonical palette is
+  // used by both view sizes; mode/time changes must not recreate its source.
+  async function waitBasemap(cloud){
+   const palette=await page.evaluate(async()=> (await import('/src/pseudoSatelliteBasemap.ts')).PSEUDO_SAT_BASEMAP);
+   const expected=theme==='dark'?{land:'#26343f',landcover:'#263842',water:'#132a39',opacity:.7}:
+    cloud?{...palette,opacity:.35}:{land:'#e9eef0',landcover:'#e9eef0',water:'#c9e1ec',opacity:.7};
+   await page.waitForFunction(expected=>{
+    const map=window.__qaMap;
+    if(!map?.getLayer('unified-vector-base-land')||!map.getLayer('unified-vector-base-water'))return false;
+    return map.getPaintProperty('mid-map-background','background-color')===expected.land&&
+     map.getPaintProperty('unified-vector-base-land','fill-color')===expected.landcover&&
+     map.getPaintProperty('unified-vector-base-land','fill-opacity')===expected.opacity&&
+     map.getPaintProperty('unified-vector-base-water','fill-color')===expected.water&&
+     map.getStyle().layers.filter(layer=>layer.id==='unified-vector-base-land'||layer.id==='unified-vector-base-water').length===2;
+   },expected,{timeout:15000});
+  }
+  await waitBasemap(true);
+  await page.evaluate(()=>{window.__qaCompactBasemap=window.__qaMap.getSource('unified-vector-base-source');window.__qaCompactMap=window.__qaMap});
+  async function sameBasemap(){
+   assert.equal(await page.evaluate(()=>window.__qaMap===window.__qaCompactMap&&window.__qaMap.getSource('unified-vector-base-source')===window.__qaCompactBasemap),true,'No new map or vector source for mode or forecast change');
+  }
   async function waitOriginal(index){
    const stamp=timeFormat.format(validTimes[index]);
    await page.waitForFunction(({stamp,index})=>{
@@ -735,6 +756,8 @@ async function verifySurroundings(width,theme){
   await waitOriginal(1);
   await quarter.fill('0');
   await waitOriginal(0);
+  await waitBasemap(true);
+  await sameBasemap();
   // One independent negative real-browser profile; the full matrix above
   // covers genuine originals and the sparse selector on all viewports/themes.
   if(width===390&&theme==='dark'){
@@ -746,11 +769,18 @@ async function verifySurroundings(width,theme){
    assert.equal(await cloudNext.isDisabled(),true);
    assert.equal(await page.locator('.current-surroundings-city-marker').count(),0,'No temperature-only frame is shown');
    assert.ok(!(await page.locator('.current-surroundings-center-dot').innerText()).includes('°'),'No stale current site temperature on a missing cloud frame');
+   await waitBasemap(true);
+   // Geography is allowed while NoData is explicit; it must never be treated
+   // as an admitted weather raster.
+   assert.equal(await page.evaluate(()=>window.__qaMap.getStyle().layers.some(l=>l.id.startsWith('surroundings-model-cloud-weather-'))),false);
    noCloudCatalogue=false;
+   await page.evaluate(()=>{window.__qaCompactBasemap=window.__qaMap.getSource('unified-vector-base-source');window.__qaCompactMap=window.__qaMap});
   }
   assert.equal(requests.some(v=>new URL(v).searchParams.get('mode')==='composite-times'),false,'No eager radar network even while browsing future cloud frames');
   await page.getByRole('button',{name:'Radar / Satellit',exact:true}).click();
   assert.equal(await page.getByRole('button',{name:'Radar / Satellit',exact:true}).getAttribute('aria-pressed'),'true','Explicit radar selection activated');
+  await waitBasemap(false);
+  await sameBasemap();
   const radarObserved=page.getByRole('status').filter({hasText:'DWD-Radar · Beobachtung'});
   try{await radarObserved.waitFor({timeout:60000})}catch(error){
    const state=await page.evaluate(()=>({
