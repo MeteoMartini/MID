@@ -3,14 +3,15 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {inspectSignedObservation,verificationArgs} from './verify-protected-source-pilot.mjs';
+import {PROTECTED_SOURCE_REQUIRED_JOBS} from './protected-source-attestation.mjs';
 
 const SIGNER='a'.repeat(40),SOURCE='b'.repeat(40);
 const NOW=Date.parse('2026-10-30T20:20:00.000Z');
 const H=x=>createHash('sha256').update(x).digest('hex');
 const clone=x=>structuredClone(x);
 function fixture(){
- const mandatoryJobs=Array.from({length:12},(_,i)=>({name:'required-'+i,id:100+i,conclusion:'success'}));
- const report={schema:'mid.protected-source-observation.v1',
+ const mandatoryJobs=PROTECTED_SOURCE_REQUIRED_JOBS.map((name,i)=>({name,id:100+i,conclusion:'success'}));
+ const report={schema:'mid.protected-source-observation.v2',
   producerWorkflow:'MeteoMartini/MID/.github/workflows/attested-source-qualification.yml',
   repo:'MeteoMartini/MID',repoId:1305110795,signerSourceSha:SIGNER,
   sourceSha:SOURCE,sourceTreeSha:'c'.repeat(40),originalBaseSha:'d'.repeat(40),
@@ -42,7 +43,7 @@ test('synthetic signed-source observation verifies but grants zero production pe
  const f=fixture(),result=inspectSignedObservation(f,f.expected);
  assert.equal(result.signatureVerified,true);
  assert.equal(result.sourceReverified,true);
- assert.equal(result.mandatoryJobs,12);
+ assert.equal(result.mandatoryJobs,13);
  assert.equal(result.reuseAuthorized,false);
  assert.equal(result.releaseAuthorized,false);
 });

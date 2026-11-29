@@ -11,9 +11,12 @@ const REPO='MeteoMartini/MID',REPO_ID=1305110795;
 const SOURCE_WORKFLOW='.github/workflows/chatgpt-pr-gate.yml';
 const PRODUCER='MeteoMartini/MID/.github/workflows/attested-source-qualification.yml';
 const AGGREGATOR='Agent-Quellstand vollständig prüfen';
+const NATIVE_DETECTION='Determine whether complete original RUC admission is required';
+export const PROTECTED_SOURCE_REQUIRED_JOBS=Object.freeze([...SOURCE_JOBS,AGGREGATOR,NATIVE_DETECTION]);
 const OPTIONAL=new Map([
  ['RUC +27h Kern, EPS und Gesamtpaket',new Set(['success','skipped'])],
- ['Extremwetterpolygone · echte Browserpixel',new Set(['success','skipped'])]
+ ['Extremwetterpolygone · echte Browserpixel',new Set(['success','skipped'])],
+ ['Admit three genuine DWD 27h original runs, codec and contour (read-only)',new Set(['success','skipped'])]
 ]);
 const sha=x=>typeof x==='string'&&/^[a-f0-9]{40}$/.test(x);
 const number=x=>Number.isSafeInteger(x)&&x>0;
@@ -41,9 +44,9 @@ export function inspectProtectedSource({run,pr,jobs,sourceCommit,main,stable},{r
  if(!object(sourceCommit)||sourceCommit.sha!==run.head_sha||!sha(sourceCommit.tree?.sha))
   fail('independent git tree mismatch');
  if(!object(jobs)||!number(jobs.total_count)||!Array.isArray(jobs.jobs)||
-    jobs.jobs.length!==jobs.total_count||jobs.jobs.length>SOURCE_JOBS.length+3)
+    jobs.jobs.length!==jobs.total_count||jobs.jobs.length!==PROTECTED_SOURCE_REQUIRED_JOBS.length+OPTIONAL.size)
   fail('partial job page or unknown inventory');
- const required=[...SOURCE_JOBS,AGGREGATOR];
+ const required=PROTECTED_SOURCE_REQUIRED_JOBS;
  const allowed=new Set([...required,...OPTIONAL.keys()]);
  const indexed=new Map(),ids=new Set();
  for(const job of jobs.jobs){
@@ -57,12 +60,15 @@ export function inspectProtectedSource({run,pr,jobs,sourceCommit,main,stable},{r
   indexed.set(job.name,job);ids.add(job.id);
  }
  for(const name of required)if(!indexed.has(name))fail('missing mandatory '+name);
+ // A skipped conditional gate is a distinct outcome, not a PASS. The exact
+ // Source aggregator must also be green; it enforces path-dependent admission.
+ for(const name of OPTIONAL.keys())if(!indexed.has(name))fail('missing conditional '+name);
  if(!Number.isFinite(Date.parse(run.created_at))||
     Date.parse(run.created_at)>now||
     !Number.isFinite(Date.parse(run.updated_at))||
     Date.parse(run.updated_at)>now+60000)fail('untrustworthy run chronology');
  return Object.freeze({
-  schema:'mid.protected-source-observation.v1',producerWorkflow:PRODUCER,
+  schema:'mid.protected-source-observation.v2',producerWorkflow:PRODUCER,
   repo:REPO,repoId:REPO_ID,signerSourceSha:signerSha,
   sourceSha:run.head_sha,sourceTreeSha:sourceCommit.tree.sha,
   originalBaseSha:pr.base.sha,sourceRunId:runId,runAttempt:run.run_attempt,
@@ -85,8 +91,8 @@ export function observeProtectedSource({runId,prNumber,signerSha,now=Date.now(),
  };
  const runPath='actions/runs/'+runId,prPath='pulls/'+prNumber;
  const run=api(runPath),pr=api(prPath);
- if(!sha(run?.head_sha))fail('invalid Source-run HEAD');
- const jobs=api(runPath+'/jobs?filter=latest&per_page=100');
+ if(!sha(run?.head_sha)||!number(run?.run_attempt))fail('invalid Source-run HEAD or attempt');
+ const jobs=api(runPath+'/attempts/'+run.run_attempt+'/jobs?per_page=100');
  const sourceCommit=api('git/commits/'+run.head_sha);
  const main=api('git/ref/heads/main'),stable=api('git/ref/heads/mid-stable');
  const report=inspectProtectedSource({run,pr,jobs,sourceCommit,main,stable},
