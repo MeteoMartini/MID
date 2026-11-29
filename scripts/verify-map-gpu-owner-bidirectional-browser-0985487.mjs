@@ -5,6 +5,7 @@ import {execFileSync} from 'node:child_process';
 import {dirname,join} from 'node:path';
 import {realpathSync} from 'node:fs';
 import {createServer} from 'vite';
+import {profileMapCycles} from './lib/mapMemoryProfile.mjs';
 const require=createRequire(import.meta.url);
 const cli=realpathSync(execFileSync('npm',['exec','--yes','--package=playwright@1.56.1','--','which','playwright'],
  {encoding:'utf8',timeout:90000,stdio:['ignore','pipe','inherit']}).trim());
@@ -56,7 +57,7 @@ async function check(page,owner,width,theme){
  assert.equal(await page.locator('.current-surroundings-maplibre').count(),owner==='compact'?1:0);
  assert.equal(await page.locator('.composite-maplibre').count(),owner==='workspace'?1:0);
 }
-async function verify(width,theme,iterations){
+async function verify(width,theme,iterations,profileMemory=false){
  const page=await browser.newPage({viewport:{width,height:850},colorScheme:theme});
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
@@ -65,7 +66,7 @@ async function verify(width,theme,iterations){
    route.continue():route.abort('blockedbyclient'));
   await page.goto(base+'/__mid_bidirectional_map_qa',{waitUntil:'domcontentloaded',timeout:45000});
   await check(page,'compact',width,theme);
-  for(let i=0;i<iterations;i++){
+  const roundTrip=async()=>{
    await page.getByRole('button',{name:'Karte öffnen',exact:true}).click();
    await check(page,'workspace',width,theme);
    // Both panels are mounted: a deliberate pause is not a meteorological NoData result.
@@ -80,12 +81,22 @@ async function verify(width,theme,iterations){
    await check(page,'none',width,theme);
    await page.getByTestId('qa-current').click();
    await check(page,'compact',width,theme);
-  }
+  };
+  let memoryProfile=null;
+  if(profileMemory){
+   const session=await page.context().newCDPSession(page);
+   try{
+    // Same exact owner transitions and assertions, with two warmups and 20 measured cycles.
+    memoryProfile=await profileMapCycles(session,roundTrip);
+    assert.equal(memoryProfile.completedCycles,20);
+    assert.deepEqual(memoryProfile.samples.map(row=>row.cycle),[0,5,10,15,20]);
+   }finally{await session.detach()}
+  }else for(let i=0;i<iterations;i++)await roundTrip();
   assert.equal(await page.getByTestId('qa-app-alive').count(),1);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1),false,
    'No horizontal overflow at '+width+'/'+theme);
   assert.deepEqual(errors,[],'Unexpected actual React/MapLibre errors');
-  contexts.push({width,theme,cycles:iterations,owners:['compact','workspace','none'],
+  contexts.push({width,theme,cycles:profileMemory?22:iterations,memoryProfile,owners:['compact','workspace','none'],
    bothPanelsMounted:true,atMostOneWebglMap:true});
  }finally{await page.close()}
 }
@@ -192,7 +203,8 @@ async function verifyUnacknowledgedNavigation(){
 }
 try{
  for(const width of [320,390,430,834,1024,1440])
-  for(const theme of ['light','dark'])await verify(width,theme,width===390&&theme==='dark'?16:2);
+  for(const theme of ['light','dark'])await verify(width,theme,2,width===390&&theme==='dark');
+ assert.equal(contexts.filter(row=>row.memoryProfile!==null).length,1,'One measured owner round-trip profile required');
  const resize=await verifyLiveContainerResize();
  const recovery=await verifyWebglContextRecovery();
  const navigation=await verifyUnacknowledgedNavigation();

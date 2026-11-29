@@ -58,6 +58,11 @@ describe('MID Karten 1.14 · bidirektionaler GPU-Eigentümer für Umfeld-/Großk
   expect(runner).toContain("document.querySelectorAll('.maplibregl-map')");
   expect(runner).toContain('for(const width of [320,390,430,834,1024,1440])');
   expect(runner).toContain('nativeIos:false');
+  expect(runner).toContain('await profileMapCycles(session,roundTrip)');
+  expect(runner).toContain('assert.equal(memoryProfile.completedCycles,20)');
+  expect(runner).toContain('memoryProfile.samples.map(row=>row.cycle),[0,5,10,15,20]');
+  expect(runner).toContain("await verify(width,theme,2,width===390&&theme==='dark')");
+  expect(runner).toContain('await session.detach()');
   expect(runner).toContain('extension.loseContext()');
   expect(runner).toContain('window.__midQaContextExtension.restoreContext()');
   expect(runner).toContain('midLayersRemountedAfterStyleLoad:true');
