@@ -14,3 +14,6 @@ Basis Stable .531 `85562f05835b5436dc93d6e0c1721f483e2e70ab`; Installer 46244567
 
 ## Nachprüfung nach erster grüner Draft-QA
 - 46248520219 und 46248540851 success auf `41127df4ac8291db7f6e90cfb40526c7383ac78c`; keine offenen Reviewthreads. Neuer Consumer-/Worker-NoData-Guard, vollständige Ersatzquelle zulässig, unvollständige fusionierte Stunde ausgelassen, lokale Basis erhalten. RUC-/EPS-Reconciliation erhält keine unvollständige Anchor-Stunde aus diesem Pfad. 119 isolierte Assertions am tatsächlichen Worker und extrahierten Guard, zusätzliche echte Consumer-/Worker-Vitest-Fälle, neue Runner-Abnahme erforderlich. Keine Änderung der RUC-Publisher/Schutz-/CI-Gates. Originalpayload-/Cutover-/E2E-Abnahme bleibt offen.
+
+## Leit-Ergänzung: Aktuell – Taupunkt
+- Nutzerauftrag 29.11.2026: ausschließlich das ≈-Präfix des gemeinsamen Taupunkt-Labels entfernen; berechnet-Kennzeichnung, Detail-/Screenreader-Provenienz, Rundung, Einheit und NoData unverändert. Bestehende Pflichtregression `scripts/test-current-moisture-0985462.mjs` erweitert. Änderungen an `src/App.tsx` in #889 und #1038 liegen in anderen Hunks; bei späterer Integration den neuen Stable-Labelvertrag bewahren. Keine neue Modelllogik, kein weiterer Release-Owner. Neue kombinierte QA erforderlich.
