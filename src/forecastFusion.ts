@@ -11,8 +11,8 @@ export type ForecastFusionTier=1|2|3|4;
 
 function withCanonicalUtci(hour:Hour):Hour{
  // A derived UTCI requires actual numeric state; null/blank/Boolean must never become zero.
- if(!Number.isFinite(hour.temperature)||!Number.isFinite(hour.wind)||!Number.isFinite(hour.humidity)||!Number.isFinite(hour.cloud))return hour;
- const result=utciFromOutdoorState({temperatureC:hour.temperature,windKnots:hour.wind,humidityPercent:hour.humidity,cloudPercent:hour.cloud,uvIndex:Number(hour.uvIndex)||0,isDay:Boolean(hour.isDay),elevationM:Number(hour.elevation)||0});
+ if(!Number.isFinite(hour.temperature)||!Number.isFinite(hour.wind)||!Number.isFinite(hour.humidity)||!Number.isFinite(hour.cloud)||!Number.isFinite(hour.uvIndex)||hour.uvIndex<0)return hour;
+ const result=utciFromOutdoorState({temperatureC:hour.temperature,windKnots:hour.wind,humidityPercent:hour.humidity,cloudPercent:hour.cloud,uvIndex:hour.uvIndex,isDay:Boolean(hour.isDay),elevationM:Number(hour.elevation)||0});
  return result?{...hour,apparent:result.utci,apparentKind:'utci'}:hour;
 }
 
@@ -460,7 +460,7 @@ function localAnchorFinite(value:unknown){return typeof value==='number'&&Number
 function localAnchorField(anchor:ForecastLocalAnchor|undefined,key:ForecastLocalAnchorField){if(!anchor||anchor.active===false)return undefined;if(anchor.observed)return anchor.observed[key]?localAnchorFinite(anchor[key]):undefined;return localAnchorFinite(anchor[key])}
 function localAdjustmentWeight(offsetMinutes:number,horizonMinutes:number){return clamp(1-offsetMinutes/Math.max(1,horizonMinutes),0,1)}
 function localAssimilatedValue(observed:number|undefined,modelNow:number|undefined,base:number,offsetMinutes:number,horizonMinutes:number,minimum:number,maximum:number,maxCorrection=Infinity){
- const anchor=localAnchorFinite(observed),model=localAnchorFinite(modelNow);if(anchor===undefined||model===undefined||!Number.isFinite(base))return base;const correction=clamp(anchor-model,-maxCorrection,maxCorrection);return clamp(base+correction*localAdjustmentWeight(offsetMinutes,horizonMinutes),minimum,maximum)
+ const anchor=localAnchorFinite(observed),model=localAnchorFinite(modelNow);if(!Number.isFinite(base))return base;if(anchor===undefined||model===undefined)return clamp(base,minimum,maximum);const correction=clamp(anchor-model,-maxCorrection,maxCorrection);return clamp(base+correction*localAdjustmentWeight(offsetMinutes,horizonMinutes),minimum,maximum)
 }
 /** Strict point-state reference: no coercion, nearest fallback or bridging a missing native slot. */
 function interpolatedForecastTemperature(hours:Hour[],epoch:number,maxSpan=90*60000){

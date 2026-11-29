@@ -1,6 +1,6 @@
 # MID .531 – gemeinsamer vorbereiteter Meteorologie-Train
 
-Owner bleibt #1046 (historischer Branchname .528). **DRAFT, SHA-gebundenes Release-Target .530→.531, keine Freigabe.**
+Owner bleibt #1046 (historischer Branchname .528). **Autorisierter Ready-Leit-Kandidat .530→.531; Veröffentlichung ausschließlich nach vollständiger Gate-Kette.**
 
 ## Provenienz und Scope
 - Stable .529 ccc52892029f5e198ba950c4a34b377a223466f3; bisheriger Owner df52b51626b2812a00da6152a1f17699cb604129 bewahrt; Temperatur-Ergänzung 6e9cc54c3568f7a2a59b10b58c703b76fa6b940e als Parent; Hintergrund-/Cache-Paket #1048 3112b92d68d9a389a166f15fe90526623d71bcd3 als zweiter Parent. Sieben exakte geänderte Originalblobs (2 + 5), plus aktualisierte Notes/Plan. Alle Originalmodi 100644. Kein alter Vollbaum über Stable; .530-Delta ist nach Pfadinventur disjunkt.
@@ -18,3 +18,7 @@ Run 46198242267 / Job 141144265533: 798 passed, 1 failed, 3 skipped; gezielte Re
 ## Aktivierungsnachweis 29.11.2026
 - Stable/main/latest/tag .530 `1e1ddd0e412b72e138530b4146257725ccedda69`; Source 46235943522, Bot 46237187613, Installer 46237228790 einschließlich Worker/Pages Versuch 2/Stable/Katalog erfolgreich. #1042 und #1047 vollständig übernommen und geschlossen, Restumfang bleibt offen.
 - Vorheriger gemeinsamer HEAD `a9600d23d294659fb3286e607d8c9e0d18aeeb06`: 832 passed, 3 skipped, gezielte Regressionen und SHA-Prüfung grün. Vollständiger .530-Baum als Basis; alle zehn Delta-Pfade unverändert gegenüber .529. Alter HEAD als erster Parent, neuer Stable als zweiter Parent, kein Force-Push. Neue kombinierte Draft-QA erforderlich.
+
+## Review- und Source-Nachweis 29.11.2026
+- Exakter .530-basierter HEAD c878338b85d08598457782e7f7428d2306642987: Draft 46241238323 (837 passed, 3 skipped), SHA 46241267524 success. Source 46241503841 failure: Heavy-browser-state 141279113402 APT-Timeout Exit 124, kein Browserergebnis; neun andere Core/Heavy-Gruppen sowie Source-Kern grün.
+- Sechs Reviewbefunde: Autorisierung/PR-Metadaten aktualisiert, externe Release-Inhalte erst mit bestätigter Veröffentlichung, historische Basis eindeutig gekennzeichnet, bestehende finite Feldgrenzen erhalten, fehlendes/negatives UV nicht als 0 einsetzen, Interpolationstest mit nichtnulligem Bias. Neue QA für neuen HEAD; keine Browser-/Gate-Ausnahme.

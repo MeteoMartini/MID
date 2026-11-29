@@ -52,13 +52,13 @@ describe('hyperlocal temperature time support (#1045)',()=>{
  const pair=[at(now,10),at(now+h,14)];
  const temperatureAnchor=(temperatureObservedAt:unknown):ForecastLocalAnchor=>({active:true,observed:{temperature:true},temperature:12,temperatureObservedAt:temperatureObservedAt as number});
  it('uses the actual observation epoch between adjacent hours',()=>{
-  expect(hyperlocalTemperatureTrendValues(pair,12,now+half)).toEqual([10,14]);
+  expect(hyperlocalTemperatureTrendValues(pair,13,now+half)).toEqual([11,15]);
  });
  it('does not extrapolate a single neighbouring model hour',()=>{
   expect(hyperlocalTemperatureTrendValues(pair,12,now+half,[pair[0]])).toEqual([10,14]);
  });
  it('does not bridge an absent native hour',()=>{
-  expect(hyperlocalTemperatureTrendValues(pair,12,now+h,[at(now,10),at(now+2*h,14)])).toEqual([10,14]);
+  expect(hyperlocalTemperatureTrendValues(pair,13,now+h,[at(now,10),at(now+2*h,14)])).toEqual([10,14]);
  });
  it('does not bypass missing immediate support via a farther valid hour',()=>{
   expect(hyperlocalTemperatureTrendValues(pair,12,now+half,[pair[0],at(now+h,null as unknown as number),at(now+2*h,14)])).toEqual([10,14]);
@@ -91,7 +91,7 @@ describe('hyperlocal temperature time support (#1045)',()=>{
 });
 
 describe('canonical UTCI input admission during hyperlocal correction (#1045)',()=>{
- const required=['temperature','wind','humidity','cloud'] as const;
+ const required=['temperature','wind','humidity','cloud','uvIndex'] as const;
  const invalid=[null,undefined,'0','',false,NaN,Infinity,-Infinity];
  for(const field of required)it.each(invalid)('does not derive UTCI with missing '+field+' (%s)',value=>{
   const base=hour({[field]:value,apparent:13,apparentKind:undefined} as unknown as Partial<Hour>);
@@ -100,6 +100,18 @@ describe('canonical UTCI input admission during hyperlocal correction (#1045)',(
   expect(result.apparent).toBe(13);
   expect(result.apparentKind).toBe(base.apparentKind);
   expect(result.pressure).toBeCloseTo(1015);
+ });
+ it('preserves the provider apparent value when UV is negative',()=>{
+  const base=hour({uvIndex:-1,apparent:13,apparentKind:undefined});
+  const result=applyHyperlocalForecastHours([base],anchor('pressure',1015),now,[hour()])[0];
+  expect(result.uvIndex).toBe(-1);expect(result.apparent).toBe(13);expect(result.apparentKind).toBe(base.apparentKind);
+ });
+ it('retains existing finite base bounds without inventing a missing field',()=>{
+  const base=hour({humidity:110,lowCloud:-2,gust:null as unknown as number});
+  const result=applyHyperlocalForecastHours([base],anchor('pressure',1015),now,[hour()])[0];
+  expect(result.humidity).toBe(100);expect(result.lowCloud).toBe(0);expect(result.gust).toBeNull();
+  const missingRef=hour({humidity:null as unknown as number});
+  expect(applyHyperlocalForecastHours([base],anchor('humidity',70),now,[missingRef])[0].humidity).toBe(100);
  });
  it('continues computing UTCI with genuine numeric zero temperature, calm wind and clear sky',()=>{
   const base=hour({temperature:0,wind:0,cloud:0,humidity:60,apparent:13});
