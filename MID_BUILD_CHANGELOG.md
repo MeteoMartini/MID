@@ -1,3 +1,12 @@
+## MID v0.9.85.530 · 2026-11-28 · Laufgleiche saisonale Karten und vorbereitete OPERA-Rasterprojektion
+
+- Selektiver Intake: #1042 @ 8a771eee693211f9201b919386aa27da5b59bb90 (12 Pfade) und OPERA-A d7057c1cad6a5c6e311ae451f82680b8e686a8a3 aus #937 (4 disjunkte Pfade). Keine Vollübernahme von #937.
+- Statische Phasenflächenregression auf vorbereiteten Sampler aktualisiert; Quellen-, NoData- und Zukunftsgates erhalten. Unabhängiger eingefrorener Projektionsreferenztest bleibt erhalten.
+- Schnee-Pilot ausschließlich Header-/Quellen-QA; keine produktive Freigabe geometrischer Schneehöhe oder neuer Datenversorgung.
+- Keine gemessene Leistungsverbesserung oder physische iOS-Abnahme behauptet. #937 Restumfang, #889, #1043, #1038 und #541 bleiben separat.
+- Zusätzlich konsolidierter read-only RUC-Evidenzintake #1047 @9d643ee08391c12a1c85061fc00b2ff21a036878 aus aktuellen #993/#554-Handoffs: fünf disjunkte Originalblobs, keine neue Produktionsquelle oder Publisheränderung. Lokale Node22/22 und Python32/32, separate Draft-/SHA-/Python-QA grün; neue gemeinsame QA erforderlich.
+- Cubic-Reviewkorrekturen nach grünem Source-Gate 46197942396: finite gleichzeitige Taupunkt-/Temperaturpaare mit 0,5 K Toleranz, verbindliche Offline-Canary-Regression, unabhängige Schnee-Lead-/WMO-/Header-Orakel und konkrete Readback-Ablaufursache, unveränderte direkte OPERA-Einzelpunktarithmetik plus vorbereiteter Batch-Sampler. Scope #1047 explizit dokumentiert. Keine neuen Produktionsquellen, kein Wegfall von Gates.
+
 ## MID v0.9.85.529 · 2026-11-27 · Verlässlichere Reisezeitraum-Bewertungen und technische Veröffentlichungsnachweise
 
 - Selektiver vollständiger Intake von #1036: 11 Originalblobs einschließlich Tests; echte Null und Extreme erhalten, feldbezogene n/N-Abdeckung, keine scheinbare Bewertung unvollständiger Präferenzen, klimatologische Regentage ≥ 1 mm/Tag getrennt von operativer Modellwahrscheinlichkeit; keine zusätzlichen Wetterrequests.
