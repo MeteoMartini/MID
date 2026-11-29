@@ -1,6 +1,7 @@
 import {spawnSync} from 'node:child_process';
 import {access,readdir,readFile as readRepositoryFile} from 'node:fs/promises';
 import {classifyReleaseFailure} from '../tools/ci/release-self-heal-classify.mjs';
+import {inspectRetryEvidence} from '../tools/ci/release-self-heal-evidence.mjs';
 import {parseMidVersion,makeProposedVersion,analyzeReleaseVersion,analyzeVerifiedReleaseVersion,verifyProposedTarget} from '../tools/ci/mid-release-version-proposal.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -909,3 +910,143 @@ test('queue workflow uses only existing manual preflight and mirrored read-only 
  assert.ok(canonical.includes('plan=--discover'));
  assert.ok(canonical.includes('manifest mode requires a manifest'));
 });
+
+test('retry evidence shadow: exact attempt-specific inventory, one predeploy failure, no authority',()=>{
+ const r={id:123,run_attempt:1,repository:{full_name:'example/project'},head_repository:{full_name:'example/project'},path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',head_branch:'main',head_sha:'a'.repeat(40),status:'completed',conclusion:'failure',updated_at:'2026-11-28T10:00:00Z'};
+ const names=["Erfolgreichen Pages-/Worker-Release finalisieren","Geprüften MID-Worker sicher automatisch veröffentlichen","GitHub-Pages-Artefakt parallel vorbereiten","MID auf GitHub Pages veröffentlichen · Versuch 1","MID auf GitHub Pages veröffentlichen · Versuch 2","MID auf GitHub Pages veröffentlichen · Versuch 3","Pages-Retry abkühlen · 1","Pages-Retry abkühlen · 2","Release-Core, Build, Audit und iOS prüfen","Release-Core-Regression · core-1/4","Release-Core-Regression · core-2/4","Release-Core-Regression · core-3/4","Release-Core-Regression · core-4/4","Release-Heavy · heavy-browser-state ·","Release-Heavy · heavy-mountain-visual ·","Release-Heavy · heavy-native-map ·","Release-Heavy · heavy-unified-map · 1/3","Release-Heavy · heavy-unified-map · 2/3","Release-Heavy · heavy-unified-map · 3/3","Release-ZIP prüfen und immutable Snapshot vorbereiten","SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren","Vollständig geprüften Release sammeln und committen"];
+ const early=name=>name.startsWith('Release-ZIP')||name.startsWith('Release-Core')||name.startsWith('Release-Heavy');
+ const failedName='Release-Heavy · heavy-unified-map · 2/3';
+ const jobs=names.map((name,i)=>({id:i+1,name,run_id:r.id,run_attempt:1,head_sha:r.head_sha,status:'completed',conclusion:name===failedName?'failure':early(name)?'success':'skipped',steps:[]}));
+ const f=jobs.find(j=>j.name===failedName);
+ const fixture={repository:'example/project',expectedRunId:123,expectedAttempt:1,before:r,after:{...r},refsBefore:{main:r.head_sha,stable:'b'.repeat(40)},refsAfter:{main:r.head_sha,stable:'b'.repeat(40)},inventory:{total_count:22,jobs},log:{runId:123,attempt:1,jobId:f.id,headSha:r.head_sha,retrievalSucceeded:true,complete:true,text:'HTTP 503 upstream temporarily unavailable'}};
+ const inspect=inspectRetryEvidence;
+ const result=inspect(fixture);
+ assert.equal(result.eligibleForReview,true);
+ assert.equal(result.retryAuthorized,false);assert.equal(result.writeAuthorized,false);assert.equal(result.releaseAuthorized,false);
+ const mutations=[
+  x=>{x.expectedAttempt=2},x=>{x.after.run_attempt=2},x=>{x.before.status='in_progress';x.after.status='in_progress'},
+  x=>{x.before.conclusion='success';x.after.conclusion='success'},x=>{x.before.repository.full_name='foreign/repo';x.after.repository.full_name='foreign/repo'},
+  x=>{x.before.path='.github/workflows/other.yml';x.after.path=x.before.path},x=>{x.refsAfter.main='c'.repeat(40)},
+  x=>{x.refsAfter.stable='c'.repeat(40)},x=>{x.refsBefore.stable=x.refsBefore.main;x.refsAfter.stable=x.refsAfter.main},
+  x=>{x.inventory.total_count=23},x=>{x.inventory.jobs.pop()},x=>{x.inventory.jobs[0].run_attempt=2},x=>{x.inventory.jobs[0].run_id=456},
+  x=>{x.inventory.jobs[0].head_sha='d'.repeat(40)},x=>{x.inventory.jobs[0].status='in_progress'},
+  x=>{x.inventory.jobs[0].name='Unknown job'},x=>{x.inventory.jobs[0].id=x.inventory.jobs[1].id},
+  x=>{x.inventory.jobs[0].name=x.inventory.jobs[1].name},x=>{x.inventory.jobs.find(j=>j.name===failedName).conclusion='cancelled'},
+  x=>{x.inventory.jobs.find(j=>j.conclusion==='success').conclusion='failure'},x=>{x.inventory.jobs.find(j=>j.conclusion==='success').conclusion='skipped'},
+  x=>{x.inventory.jobs.find(j=>j.conclusion==='skipped').conclusion='success'},x=>{x.inventory.jobs.find(j=>j.conclusion==='skipped').steps=[{name:'unexpected'}]},
+  x=>{x.log.jobId=999},x=>{x.log.attempt=2},x=>{x.log.complete=false},x=>{x.log.retrievalSucceeded=false},
+  x=>{x.log.text='TypeError: HTTP 503'},x=>{x.log.text=''},x=>{x.log=null}
+ ];
+ for(const mutate of mutations){const x=JSON.parse(JSON.stringify(fixture));mutate(x);const y=inspect(x);assert.equal(y.eligibleForReview,false);assert.equal(y.retryAuthorized,false);assert.equal(y.writeAuthorized,false);assert.equal(y.releaseAuthorized,false);}
+});
+
+import '../tools/ci/release-self-heal-collector.test.mjs';
+
+// Proposed native publication fence: structural tests do not certify live lock semantics.
+function checkNativePublicationFence(source,install,ruc,manual){
+ const uncomment=doc=>doc.replace(/^ *#.*\n/gm,'');
+ const splitJobs=doc=>{
+  const start=doc.indexOf('\njobs:\n');
+  if(start<0)throw Error('Missing workflow jobs');
+  const body=doc.slice(start+7),matches=[...body.matchAll(/^  ([a-z][a-z0-9_]*):[ \t]*$/gm)];
+  if(!matches.length||new Set(matches.map(x=>x[1])).size!==matches.length)throw Error('Unknown or duplicate jobs');
+  return Object.fromEntries(matches.map((m,i)=>[m[1],body.slice(m.index,matches[i+1]?.index??body.length)]));
+ };
+ const locked=(job,group)=>typeof job==='string'&&uncomment(job).includes('\n    concurrency:\n      group: '+group+'\n      queue: max\n      cancel-in-progress: false\n')&&(job.match(/^    concurrency:/gm)||[]).length===1;
+ const must=(condition,why)=>{if(!condition)throw Error('Publication fence: '+why)};
+ const s=splitJobs(source),i=splitJobs(install),r=splitJobs(ruc),m=splitJobs(manual);
+ const broker=s.merge_package_dispatch;
+ const outer=uncomment(source.slice(0,source.indexOf('\njobs:\n')));
+ must(outer.includes('\nconcurrency:\n  group: mid-agent-source-release\n  queue: max\n  cancel-in-progress: false\n'),'outer broker lock');
+ must(Object.keys(s).length===1&&locked(broker,'mid-pages'),'inner Pages lock');
+ must(broker.indexOf('group: mid-pages')<broker.indexOf('    steps:')&&broker.indexOf('    steps:')<broker.indexOf('MID Release Bot Token erzeugen'),'lock precedes privileged work');
+ must(broker.includes('node tools/ci/mid-review-premerge-guard.mjs')&&broker.includes('merge_method=squash')&&broker.includes('sha="${EXPECTED_HEAD_SHA}"'),'exact-HEAD merge guard');
+ must(broker.includes('gh workflow run install-mid.yml')&&!/gh\s+run\s+watch|gh\s+run\s+wait/.test(broker),'dispatch only, no wait while holding locks');
+ for(const [jobs,names,scope] of [[r,['publish','publish_fast'],'RUC'],[i,['deploy_pages_1','deploy_pages_2','deploy_pages_3'],'Installer'],[m,['deploy_pages_1','deploy_pages_2','deploy_pages_3'],'manual']]){
+  const publishers=Object.entries(jobs).filter(([,body])=>body.includes('uses: actions/deploy-pages@')).map(([name])=>name).sort();
+  must(JSON.stringify(publishers)===JSON.stringify([...names].sort()),scope+' publisher inventory');
+  for(const name of names)must(locked(jobs[name],'mid-pages'),scope+' lock '+name);
+ }
+ must(locked(i.finalize_release,'mid-pages'),'Stable finalizer lock');
+ must(locked(i.catalog_release,'mid-agent-source-release')&&!locked(i.catalog_release,'mid-pages'),'catalog lock');
+ const catalogHeader=uncomment(i.catalog_release.split('\n    steps:')[0]);
+ must(/needs:\s*\n(?:      - [^\n]+\n)*      - finalize_release[ \t]*\n/.test(catalogHeader)||/needs: \[[^\]\n]*\bfinalize_release\b[^\]\n]*\]/.test(catalogHeader),'catalog waits for finalizer after Pages lock released');
+ for(const name of ['calculate','prepare','qualify_fast','prepare_fast'])must(r[name]&&!r[name].includes('group: mid-pages'),'RUC compute must not hold publication lock');
+ for(const name of ['prepare_release','verify_core','verify_core_shards','verify_heavy'])must(i[name]&&!i[name].includes('group: mid-pages'),'Installer QA must not hold publication lock');
+ return true;
+}
+test('native publication fence serializes only production transition and Pages publishers',async()=>{
+ const read=p=>readRepositoryFile(new URL('../'+p,import.meta.url),'utf8');
+ const [s,mirror,i,r,m]=await Promise.all(['.github/workflows/agent-source-release.yml','ci/github/workflows/agent-source-release.yml','.github/workflows/install-mid.yml','.github/workflows/mid-ruc-preprocess.yml','.github/workflows/deploy.yml'].map(read));
+ assert.equal(s,mirror);assert.equal(checkNativePublicationFence(s,i,r,m),true);
+ for(const args of [[s.replace('      group: mid-pages','      group: wrong'),i,r,m],[s.replace('      queue: max\n      cancel-in-progress: false','      queue: max\n      cancel-in-progress: true'),i,r,m],[s.replace('gh workflow run install-mid.yml','gh run watch 123; gh workflow run install-mid.yml'),i,r,m],[s.replace('node tools/ci/mid-review-premerge-guard.mjs','echo skipped'),i,r,m],[s,i,r.replace('      group: mid-pages','      group: wrong'),m],[s,i,r,m.replace('      group: mid-pages','      group: wrong')],[s,i.replace('      group: mid-pages','      group: wrong'),r,m],[s,i.replace('      group: mid-agent-source-release','      group: mid-pages'),r,m],[s,i,r+'\n  unexpected:\n    steps:\n      - uses: actions/deploy-pages@fake\n',m]])assert.throws(()=>checkNativePublicationFence(...args),/Publication fence:/);
+});
+
+import {collectClosedPredecessor} from '../tools/ci/release-reservation-observation.mjs';
+import {inspectInstallerJobObservation} from '../tools/ci/release-chain-integrity.mjs';
+test('normal premerge requires complete predecessor, rejects missing/mixed gates and never waits on the catalogue',async()=>{
+ const base='b'.repeat(40),pack='a'.repeat(40),version='0.9.85.532',repo={id:1305110795,full_name:'MeteoMartini/MID'},ts='2026-11-29T12:12:18Z';
+ const run={id:42,name:'MID-Release aus ZIP installieren und veröffentlichen',workflow_id:315863138,path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',head_branch:'main',head_sha:pack,repository:repo,head_repository:repo,run_attempt:1,status:'completed',conclusion:'success',created_at:ts,updated_at:ts};
+ const names=['Release-ZIP prüfen und immutable Snapshot vorbereiten','Release-Core, Build, Audit und iOS prüfen',...[1,2,3,4].map(n=>'Release-Core-Regression · core-'+n+'/4'),...[1,2,3].map(n=>'Release-Heavy · heavy-unified-map · '+n+'/3'),'Release-Heavy · heavy-mountain-visual ·','Release-Heavy · heavy-native-map ·','Release-Heavy · heavy-browser-state ·','Vollständig geprüften Release sammeln und committen','GitHub-Pages-Artefakt parallel vorbereiten','Geprüften MID-Worker sicher automatisch veröffentlichen','Erfolgreichen Pages-/Worker-Release finalisieren','SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren',...[1,2,3].map(n=>'MID auf GitHub Pages veröffentlichen · Versuch '+n),...[1,2].map(n=>'Pages-Retry abkühlen · '+n)];
+ const inv='actions/runs?head_sha='+pack+'&per_page=100',runPath='actions/runs/42',attempt=runPath+'/attempts/1',jobs=attempt+'/jobs?per_page=100',tag='git/ref/tags/v'+version,release='releases/latest';
+ const table={'branches/main':{name:'main',protected:true,commit:{sha:base}},'branches/mid-stable':{name:'mid-stable',protected:true,commit:{sha:base}},[release]:{id:7,tag_name:'v'+version,target_commitish:base,draft:false,prerelease:false},[tag]:{ref:'refs/tags/v'+version,object:{type:'commit',sha:base}},['git/commits/'+base]:{sha:base,parents:[{sha:pack}]},[inv]:{total_count:2,workflow_runs:[run,{...run,id:43,event:'push',conclusion:'skipped'}]},[runPath]:run,[attempt]:run,[jobs]:{total_count:names.length,jobs:names.map((name,i)=>({name,id:100+i,run_id:42,run_attempt:1,head_sha:pack,status:'completed',conclusion:['MID auf GitHub Pages veröffentlichen · Versuch 1','MID auf GitHub Pages veröffentlichen · Versuch 3','Pages-Retry abkühlen · 2','GitHub-Pages-Artefakt parallel vorbereiten'].includes(name)?'skipped':'success'}))}};
+ const cases=[
+  [()=>{},()=>{},'PREDECESSOR_CATALOG_CLOSURE_OBSERVED'],
+  [d=>d[release].target_commitish=pack,()=>{},'HOLD_CATALOG_NOT_CONFIRMED'],
+  [d=>d[tag].object.sha=pack,()=>{},'HOLD_CATALOG_NOT_CONFIRMED'],
+  [d=>{d[inv].workflow_runs[0].status='in_progress'},()=>{},'HOLD_INSTALLER_INVENTORY'],
+  [d=>{d[inv].workflow_runs.push({...run,id:44});d[inv].total_count++},()=>{},'HOLD_INSTALLER_INVENTORY'],
+  [d=>{d[jobs].jobs.find(x=>x.name.includes('core-1/4')).conclusion='failure'},()=>{},'HOLD_INSTALLER_GATES_UNVERIFIED'],
+  [d=>{d[jobs].jobs[0].run_attempt=2},()=>{},'HOLD_INSTALLER_INVENTORY'],
+  [()=>{},(x,p,n)=>{if(p==='branches/main'&&n===2)x.commit.sha=pack},'HOLD_RELEASE_REF_DRIFT'],
+  [()=>{},(x,p,n)=>{if(p===inv&&n===2){x.workflow_runs.push({...run,id:44});x.total_count++}},'HOLD_INSTALLER_INVENTORY_DRIFT'],
+  [()=>{},(x,p,n)=>{if(p===runPath&&n===2)x.run_attempt=2},'HOLD_INSTALLER_ATTEMPT'],
+  [()=>{},(x,p,n)=>{if(p===release&&n===2)x.id++},'HOLD_CATALOG_NOT_CONFIRMED']
+ ];
+ for(const [mut,drift,state] of cases){
+  const d=structuredClone(table),calls={};mut(d);
+  const r=await collectClosedPredecessor({baseSha:base,version,get:async p=>{calls[p]=(calls[p]||0)+1;assert.ok(Object.hasOwn(d,p));const x=structuredClone(d[p]);drift(x,p,calls[p]);return x;},inspectInstaller:inspectInstallerJobObservation});
+  assert.equal(r.state,state);assert.equal(r.mergeAuthorized,false);assert.equal(r.releaseAuthorized,false);assert.ok(Object.values(calls).reduce((a,b)=>a+b,0)<=15);
+ }
+ const guard=await readRepositoryFile(new URL('../tools/ci/mid-review-premerge-guard.mjs',import.meta.url),'utf8');
+ assert.ok(guard.includes('if(main.commit.sha===sourceBaseSha&&stable.commit.sha===sourceBaseSha)'));
+ assert.ok(guard.indexOf('await collectClosedPredecessor')<guard.indexOf('const data=await collectMidReviews'));
+ assert.ok(guard.includes("return block('PREDECESSOR_NOT_CLOSED')"));
+ assert.ok(guard.includes('if(main.commit.sha!==stable.commit.sha&&main.commit.sha===sourceBaseSha)'));
+ assert.ok(guard.includes('await auditFailedRelease('));
+});
+
+test('release App identity and restricted token scope fail closed before every Source Bot write',async()=>{
+ const {mkdtemp,writeFile,rm}=await import('node:fs/promises');
+ const {tmpdir}=await import('node:os');const {join,delimiter}=await import('node:path');
+ const read=p=>readRepositoryFile(new URL('../'+p,import.meta.url),'utf8');
+ const w=await read('.github/workflows/agent-source-release.yml');assert.equal(w,await read('ci/github/workflows/agent-source-release.yml'));
+ const start=w.indexOf('      - name: Release-App und exakten Repository-Scope lesend verifizieren\n');
+ const end=w.indexOf('      - name: Geprüften PR robust identifizieren\n',start);
+ assert.ok(start>w.indexOf('      - name: MID Release Bot Token erzeugen')&&end>start&&end<w.indexOf('      - name: Geprüften Agent-PR automatisch zusammenführen'));
+ const step=w.slice(start,end);assert.ok(step.includes('timeout-minutes: 1'));assert.ok(step.includes('GH_TOKEN: ${{ steps.release_app_token.outputs.token }}'));assert.ok(step.includes('MID_APP_SLUG: ${{ steps.release_app_token.outputs.app-slug }}'));assert.ok(step.includes('MID_APP_INSTALLATION_ID: ${{ steps.release_app_token.outputs.installation-id }}'));assert.doesNotMatch(step,/continue-on-error|if:|POST|PATCH|PUT|DELETE/);
+ const script=step.split('        run: |\n')[1].trimEnd().split('\n').map(l=>l.slice(10)).join('\n')+'\n';
+ const base={GITHUB_REPOSITORY:'MeteoMartini/MID',GITHUB_REPOSITORY_ID:'1305110795',MID_APP_SLUG:'mid-release-bot-meteomartini',MID_APP_INSTALLATION_ID:'123',GH_TOKEN:'test-nonsecret-placeholder',APP:JSON.stringify({id:5059236,slug:'mid-release-bot-meteomartini',owner:{id:75040651,login:'MeteoMartini'}}),REPOS:JSON.stringify({total_count:1,repositories:[{id:1305110795,full_name:'MeteoMartini/MID'}]}),BOT:JSON.stringify({id:333327823,login:'mid-release-bot-meteomartini[bot]',type:'Bot'}),FAIL_PATH:''};
+ const dir=await mkdtemp(join(tmpdir(),'mid-release-app-test-'));
+ try{
+  await writeFile(join(dir,'gh'),['#!/bin/bash','set -eu','[[ "$#" == 4 && "$1" == api && "$2" == --method && "$3" == GET ]] || exit 99','[[ "$4" != "$FAIL_PATH" ]] || exit 1','case "$4" in',' /apps/mid-release-bot-meteomartini) printf "%s" "$APP";;'," '/installation/repositories?per_page=100') printf '%s' \"$REPOS\";;"," '/users/mid-release-bot-meteomartini%5Bbot%5D') printf '%s' \"$BOT\";;",' *) exit 98;;','esac',''].join('\n'),{mode:0o700});
+  const cases=[
+   ['positive',{},true],
+   ['foreign repository',{GITHUB_REPOSITORY:'other/MID'}],['foreign repository ID',{GITHUB_REPOSITORY_ID:'1'}],['foreign slug',{MID_APP_SLUG:'foreign'}],['missing token',{GH_TOKEN:''}],['invalid installation ID',{MID_APP_INSTALLATION_ID:'0'}],
+   ['malformed app',{APP:'{bad'}],['multiple app objects',{APP:'{} '+base.APP}],['multiple scope objects',{REPOS:'{} '+base.REPOS}],['multiple bot objects',{BOT:'{} '+base.BOT}],
+   ['foreign app ID',{APP:base.APP.replace('5059236','123')}],['foreign app slug',{APP:base.APP.replace('mid-release-bot-meteomartini','other')}],['wrong owner ID',{APP:base.APP.replace('75040651','1')}],['wrong owner login',{APP:base.APP.replace('MeteoMartini','other')}],
+   ['broad scope',{REPOS:base.REPOS.replace('"total_count":1','"total_count":2')}],['wrong repository ID',{REPOS:base.REPOS.replace('1305110795','1')}],['wrong repository name',{REPOS:base.REPOS.replace('MeteoMartini/MID','other/MID')}],['extra repo',{REPOS:JSON.stringify({total_count:1,repositories:[{id:1305110795,full_name:'MeteoMartini/MID'},{id:1,full_name:'other/MID'}]})}],['missing inventory',{REPOS:'{}'}],
+   ['wrong bot ID',{BOT:base.BOT.replace('333327823','1')}],['wrong bot type',{BOT:base.BOT.replace('"Bot"','"User"')}],['wrong bot login',{BOT:base.BOT.replace('mid-release-bot-meteomartini','other')}],
+   ['app read denied',{FAIL_PATH:'/apps/mid-release-bot-meteomartini'}],['scope read denied',{FAIL_PATH:'/installation/repositories?per_page=100'}],['bot read denied',{FAIL_PATH:'/users/mid-release-bot-meteomartini%5Bbot%5D'}]
+  ];
+  for(const [name,patch,ok] of cases){
+   const r=spawnSync('bash',['-c',script],{env:{...process.env,...base,...patch,PATH:dir+delimiter+process.env.PATH},encoding:'utf8',timeout:5000,maxBuffer:16384});
+   if(r.error)throw r.error;
+   assert.equal(r.status,ok?0:1,name);assert.equal(r.stdout.includes('scope verified'),Boolean(ok),name);
+   assert.ok(!(r.stdout+r.stderr).includes(base.GH_TOKEN),name);
+  }
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+// Structured guard halt evidence is diagnostic, never a mitigation permit.
+await import('../tools/ci/review-halt-receipt.test.mjs');

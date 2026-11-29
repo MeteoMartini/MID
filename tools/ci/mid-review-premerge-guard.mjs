@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 /** MID premerge evidence readback only; native GitHub rules close TOCTOU. */
 import {auditFailedRelease} from './audit-failed-release.mjs';
+import {collectClosedPredecessor} from './release-reservation-observation.mjs';
+import {inspectInstallerJobObservation} from './release-chain-integrity.mjs';
 import {execFileSync} from 'node:child_process';
+import {reviewInventoryDigest,writeReviewHaltReceipt} from './review-halt-receipt.mjs';
 import {pathToFileURL} from 'node:url';
 const REPO='MeteoMartini/MID',SHA=/^[a-f0-9]{40}$/;
 const BRANCH=/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/;
@@ -132,6 +135,22 @@ export async function runMidReviewGuard(env=process.env){
  const get=path=>gh(['--method','GET',path]);
  const before=get('repos/'+REPO+'/pulls/'+number);
  const main=get('repos/'+REPO+'/branches/main'),stable=get('repos/'+REPO+'/branches/mid-stable');
+ // A promoted Stable alone is not a completed predecessor; its catalogue
+ // may still be queued on the outer broker lock. Fail immediately, never wait.
+ // This additional condition is for the regular path only; the established
+ // failed-release recovery path below retains its exact existing audit.
+ if(main.commit.sha===sourceBaseSha&&stable.commit.sha===sourceBaseSha){
+  const read=path=>get('repos/'+REPO+'/'+path);
+  const immutableJson=path=>{
+   const blob=read('contents/'+path+'?ref='+sourceBaseSha);
+   if(blob?.type!=='file'||blob.path!==path||blob.encoding!=='base64'||!SHA.test(blob.sha??'')||typeof blob.content!=='string'||blob.content.length>1024*1024)throw Error('IMMUTABLE_VERSION_UNVERIFIED');
+   return JSON.parse(Buffer.from(blob.content.replace(/\s/g,''),'base64').toString('utf8'));
+  };
+  const pkg=immutableJson('package.json'),baseline=immutableJson('MID_BASELINE.json'),contracts=immutableJson('contracts/index.json');
+  if(pkg.version!==baseline.version||pkg.version!==baseline.releaseVersion||pkg.version!==contracts.releaseVersion)return block('PREDECESSOR_VERSION_MISMATCH');
+  const closure=await collectClosedPredecessor({baseSha:sourceBaseSha,version:pkg.version,get:read,inspectInstaller:inspectInstallerJobObservation});
+  if(closure.state!=='PREDECESSOR_CATALOG_CLOSURE_OBSERVED')return block('PREDECESSOR_NOT_CLOSED');
+ }
  const data=await collectMidReviews(async({threadAfter,reviewAfter})=>{
   const args=['graphql','-f','query='+QUERY,'-f','owner=MeteoMartini','-f','name=MID','-F','number='+number];
   if(threadAfter!==null)args.push('-f','threadAfter='+threadAfter);
@@ -152,12 +171,17 @@ export async function runMidReviewGuard(env=process.env){
  const after=get('repos/'+REPO+'/pulls/'+number);
  const finalMain=get('repos/'+REPO+'/branches/main'),finalStable=get('repos/'+REPO+'/branches/mid-stable');
  if(finalMain.commit.sha!==main.commit.sha||finalStable.commit.sha!==stable.commit.sha)return block('SOURCE_DRIFT');
- return assessMidPremerge({before,after,main,stable,data,number,sha,branch,sourceBaseSha,recovery});
+ const result=assessMidPremerge({before,after,main,stable,data,number,sha,branch,sourceBaseSha,recovery});
+ if(!result.ok&&['MID_REVIEW_OPEN_THREAD','MID_REVIEW_CHANGES_REQUESTED'].includes(result.reason)&&main.commit.sha===stable.commit.sha)return {...result,reviewInventorySha256:reviewInventoryDigest(data),observedMainSha:main.commit.sha,observedStableSha:stable.commit.sha};
+ return result;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{
   const d=await runMidReviewGuard();
-  if(!d.ok){process.stderr.write('::error::'+formatMidReviewBlock(d)+'\n');process.exitCode=1;}
+  if(!d.ok){
+   if(process.env.MID_REVIEW_HALT_DIR)try{writeReviewHaltReceipt(d);}catch{process.stderr.write('::warning::Review halt receipt unavailable; no mitigation authorization.\n');}
+   process.stderr.write('::error::'+formatMidReviewBlock(d)+'\n');process.exitCode=1;
+  }
   else process.stdout.write('MID review readback verified ('+d.threadCount+' threads, '+d.reviewCount+' reviews). Native merge-time rule still mandatory.\n');
  }catch{
   process.stderr.write('::error::'+formatMidReviewBlock(block('UNAVAILABLE_OR_INCONSISTENT_GITHUB_EVIDENCE'))+'\n');
