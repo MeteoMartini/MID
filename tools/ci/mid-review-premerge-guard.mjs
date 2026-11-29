@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /** MID premerge evidence readback only; native GitHub rules close TOCTOU. */
 import {auditFailedRelease} from './audit-failed-release.mjs';
+import {collectClosedPredecessor} from './release-reservation-observation.mjs';
+import {inspectInstallerJobObservation} from './release-chain-integrity.mjs';
 import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 const REPO='MeteoMartini/MID',SHA=/^[a-f0-9]{40}$/;
@@ -132,6 +134,22 @@ export async function runMidReviewGuard(env=process.env){
  const get=path=>gh(['--method','GET',path]);
  const before=get('repos/'+REPO+'/pulls/'+number);
  const main=get('repos/'+REPO+'/branches/main'),stable=get('repos/'+REPO+'/branches/mid-stable');
+ // A promoted Stable alone is not a completed predecessor; its catalogue
+ // may still be queued on the outer broker lock. Fail immediately, never wait.
+ // This additional condition is for the regular path only; the established
+ // failed-release recovery path below retains its exact existing audit.
+ if(main.commit.sha===sourceBaseSha&&stable.commit.sha===sourceBaseSha){
+  const read=path=>get('repos/'+REPO+'/'+path);
+  const immutableJson=path=>{
+   const blob=read('contents/'+path+'?ref='+sourceBaseSha);
+   if(blob?.type!=='file'||blob.path!==path||blob.encoding!=='base64'||!SHA.test(blob.sha??'')||typeof blob.content!=='string'||blob.content.length>1024*1024)throw Error('IMMUTABLE_VERSION_UNVERIFIED');
+   return JSON.parse(Buffer.from(blob.content.replace(/\s/g,''),'base64').toString('utf8'));
+  };
+  const pkg=immutableJson('package.json'),baseline=immutableJson('MID_BASELINE.json'),contracts=immutableJson('contracts/index.json');
+  if(pkg.version!==baseline.version||pkg.version!==baseline.releaseVersion||pkg.version!==contracts.releaseVersion)return block('PREDECESSOR_VERSION_MISMATCH');
+  const closure=await collectClosedPredecessor({baseSha:sourceBaseSha,version:pkg.version,get:read,inspectInstaller:inspectInstallerJobObservation});
+  if(closure.state!=='PREDECESSOR_CATALOG_CLOSURE_OBSERVED')return block('PREDECESSOR_NOT_CLOSED');
+ }
  const data=await collectMidReviews(async({threadAfter,reviewAfter})=>{
   const args=['graphql','-f','query='+QUERY,'-f','owner=MeteoMartini','-f','name=MID','-F','number='+number];
   if(threadAfter!==null)args.push('-f','threadAfter='+threadAfter);
