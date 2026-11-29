@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "0.9.85.533",
+  "title": "Verlässliche Modellantworten und Niederschlagsdaten",
+  "date": "2026-11-29",
+  "external": [
+    "Modellantworten werden eindeutiger ihrer tatsächlichen Quelle zugeordnet. Fehlende Niederschlagswerte werden nicht als trockene Stunden ausgegeben; vorhandene gültige Werte und Quellen bleiben erhalten."
+  ],
+  "internal": [
+    "Selektiver gemeinsamer Intake #1049/#1051 plus Consumer-Härtung aus gesichertem 749d79a73f9c3ebdfb04d8cb314d362af8bd9319. Vier unveränderte Fach-/Testblobs; drei Workerpfade ausschließlich mit neuer Basisversion .532 abgeglichen. Keine neuen Modellkennungen, kein unabhängiger Native-Grid-/Run-Nachweis, keine zusätzlichen Provideranfragen oder Budgets.",
+    "Echte Originalantworten vor/nach ICON-Cutover am 30.11.2026, KNMI-Richtungs- und AIFS-PoP-Provenienz sowie kanonischer Worker/Consumer und RUC-Originaldaten-Gates müssen separat qualifiziert werden. Keine Produktivfreigabe aus Draft-QA."
+  ],
+  "sourceOfTruth": [
+    "main=mid-stable=latest/tag v0.9.85.532 b1f1f4f194699a4ca80cdc872d338ce8db42b04d; Installer 46259761627 success.",
+    "Gesicherter ursprünglicher kombinierter Kandidat 749d79a73f9c3ebdfb04d8cb314d362af8bd9319; historischer Draft 46250476858/SHA 46250493271 success, keine Übertragung auf neuen HEAD.",
+    "Taupunkt-Fix .532 bleibt Stable-identisch; #1038/#1053 bleiben separate Draft-QA-Owner; keine konkurrierende Aktivierung #1049/#1051."
+  ]
+}
