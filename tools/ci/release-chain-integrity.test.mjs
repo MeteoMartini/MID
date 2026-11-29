@@ -132,3 +132,4 @@ test('valid leap day and sub-millisecond UTC precision are accepted',()=>{
 await import('./release-train-wakeup.test.mjs');
 await import('./release-resource-observation.test.mjs');
 await import('./release-reservation-observation.test.mjs');
+await import('./release-broker-shadow.test.mjs');
