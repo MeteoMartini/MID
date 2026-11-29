@@ -117,28 +117,50 @@ export function readCloudWeatherIsoheights():boolean{
 export function writeCloudWeatherIsoheights(enabled:boolean){
  try{writeDurableStorageValue(CLOUD_WEATHER_ISOHEIGHTS_KEY,String(enabled))}catch{/* unavailable storage: retain visible in-memory selection */ }
 }
+type WeatherPixelPaint={red:number;green:number;blue:number;alpha:number};
+function prepareWeatherPixelPaint(style:ReturnType<typeof significantWeatherStyle>):WeatherPixelPaint|undefined{
+ if(!style)return undefined;
+ return {red:parseInt(style.color.slice(1,3),16),green:parseInt(style.color.slice(3,5),16),blue:parseInt(style.color.slice(5,7),16),
+  alpha:(style.codes.some(code=>code>=40&&code<=49)?200:231)/255};
+}
+/** A synchronous raster owns its palette snapshot. First matching category wins,
+ * as in significantWeatherStyle. No cloud quantization or cross-frame cache. */
+function prepareRasterWeatherPaint(){
+ const palette=new Map<number,WeatherPixelPaint>();
+ for(const style of SIGNIFICANT_WEATHER_STYLES){
+  const paint=prepareWeatherPixelPaint(style)!;
+  for(const code of style.codes)if(Number.isInteger(code)&&!palette.has(code))palette.set(code,paint);
+ }
+ return palette;
+}
+function writeCloudWeatherPixel(out:number[]|Uint8ClampedArray,p:number,cloud:number|null|undefined,style:WeatherPixelPaint|undefined){
+ const cover=typeof cloud==='number'&&Number.isFinite(cloud)?Math.max(0,Math.min(100,cloud)):null;
+ // Explicit writes preserve the standalone point API and transparent NoData.
+ if(!style&&(cover===null||cover===0)){out[p]=0;out[p+1]=0;out[p+2]=0;out[p+3]=0;return}
+ const baseAlpha=cover===null?0:Math.round(2.15*cover);
+ const shade=cover===null?231:Math.round(227+cover*.21);
+ const green=Math.min(255,shade+3),blue=Math.min(255,shade+7);
+ if(!style){out[p]=shade;out[p+1]=green;out[p+2]=blue;out[p+3]=baseAlpha;return}
+ const a=style.alpha,b=baseAlpha/255,total=a+b*(1-a);
+ // Preserve explicit Math.round before Uint8ClampedArray assignment.
+ out[p]=Math.round((style.red*a+shade*b*(1-a))/total);
+ out[p+1]=Math.round((style.green*a+green*b*(1-a))/total);
+ out[p+2]=Math.round((style.blue*a+blue*b*(1-a))/total);
+ out[p+3]=Math.round(total*255);
+}
 /** Display-only RGBA. No radiometry, inferred intensity or categorical interpolation. */
 export function cloudWeatherPixel(cloud:number|null,weather:number|null,mode:CloudWeatherRenderMode='pseudo'):[number,number,number,number]{
  if(mode!=='pseudo')throw new Error('Nur das schematische Modell-Wolkenbild ist freigegeben.');
- const style=significantWeatherStyle(weather);
- // White cloud cover over any basemap; categorical WW paint on top. No fake image detail.
- const cover=cloud===null||!Number.isFinite(cloud)?null:Math.max(0,Math.min(100,cloud));
- // Canonical fully transparent pixel: missing fields and confirmed clear sky are never white cloud pixels.
- if(!style&&(cover===null||cover===0))return [0,0,0,0];
- const baseAlpha=cover===null?0:Math.round(2.15*cover);
- const shade=cover===null?231:Math.round(227+cover*.21);
- const base:[number,number,number]=[shade,Math.min(255,shade+3),Math.min(255,shade+7)];
- if(!style)return [base[0],base[1],base[2],baseAlpha];
- const rgb=[1,3,5].map(j=>parseInt(style.color.slice(j,j+2),16));
- const phenomenonAlpha=style.codes.some(code=>code>=40&&code<=49)?200:231;
- const a=phenomenonAlpha/255,b=baseAlpha/255,total=a+b*(1-a);
- const mixed=rgb.map((v,j)=>Math.round((v*a+base[j]*b*(1-a))/total));
- return [mixed[0],mixed[1],mixed[2],Math.round(total*255)];
+ const result:[number,number,number,number]=[0,0,0,0];
+ writeCloudWeatherPixel(result,0,cloud,prepareWeatherPixelPaint(significantWeatherStyle(weather)));
+ return result;
 }
 
 export function cloudWeatherRaster(data:CloudWeatherData,mode:CloudWeatherRenderMode='pseudo'){
  const canvas=document.createElement('canvas');canvas.width=Math.min(1600,data.lons.length);canvas.height=Math.min(1600,data.lats.length);const c=canvas.getContext('2d');if(!c)throw Error('Wolken-/Wetterdarstellung nicht verfügbar.');
  const image=c.createImageData(canvas.width,canvas.height),north=mercatorY(data.lats.at(-1)!),south=mercatorY(data.lats[0]);
+ if(mode!=='pseudo')throw new Error('Nur das schematische Modell-Wolkenbild ist freigegeben.');
+ const palette=prepareRasterWeatherPaint();
  // Separable Mercator raster mapping: the exact old pixel-centre formula
  // depends on y for latitude and x for longitude. Prepare indices once, with
  // identical nearest-cell rounding and bounds; no interpolation or new cache.
@@ -152,9 +174,9 @@ export function cloudWeatherRaster(data:CloudWeatherData,mode:CloudWeatherRender
   const rowOffset=Math.round((lat-data.lats[0])/(data.lats[1]-data.lats[0]))*data.lons.length;
   for(let x=0;x<canvas.width;x++){
    const col=columns[x];if(col===undefined)continue;
-   const point=cloudWeatherCell(data,rowOffset+col);
-   const p=(y*canvas.width+x)*4,rgba=cloudWeatherPixel(point.cloud,point.weather,mode);
-   for(let j=0;j<4;j++)image.data[p+j]=rgba[j];
+   const cell=rowOffset+col,weather=data.weather[cell];
+   const style=typeof weather==='number'&&Number.isInteger(weather)?palette.get(weather):undefined;
+   writeCloudWeatherPixel(image.data,(y*canvas.width+x)*4,data.cloud[cell],style);
   }
  }
  c.putImageData(image,0,0);return canvas.toDataURL('image/png');

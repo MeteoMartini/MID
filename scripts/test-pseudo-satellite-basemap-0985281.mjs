@@ -21,7 +21,7 @@ assert.match(unified,/cloudContrast:settings\.enabled&&isCloudWeather&&Boolean\(
 assert.match(exporter,/geography\.countries/,'Natural Earth countries must provide exported land mask');
 assert.match(exporter,/states\.flatMap\(s=>s\.rings\)/,'German state polygons must prevent Germany being painted as water');
 assert.match(exporter,/PSEUDO_SAT_BASEMAP.water/);
-assert.match(cloud,/if\(!style&&\(cover===null\|\|cover===0\)\)return \[0,0,0,0\]/,'Missing/cloud-free pixels remain transparent');
+assert.match(cloud,/if\(!style&&\(cover===null\|\|cover===0\)\)\{out\[p\]=0;out\[p\+1\]=0;out\[p\+2\]=0;out\[p\+3\]=0;return\}/,'Missing/cloud-free pixels remain transparent in the shared direct writer');
 const temp=mkdtempSync(path.resolve('.mid-map-basemap-'));
 try{
  await build({entryPoints:['src/pseudoSatelliteBasemap.ts'],outfile:path.join(temp,'palette.mjs'),bundle:true,platform:'node',format:'esm',logLevel:'silent'});

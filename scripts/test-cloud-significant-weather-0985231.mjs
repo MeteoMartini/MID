@@ -50,6 +50,30 @@ try{
   assert.ok(image instanceof Uint8ClampedArray);
   return image;
  }
+ // Frozen pre-optimization compositing arithmetic. Do not use the new
+ // cloudWeatherPixel implementation as its own color oracle.
+ function previousPixel(cloud,weather){
+  const style=typeof weather==='number'&&Number.isInteger(weather)?m.SIGNIFICANT_WEATHER_STYLES.find(s=>s.codes.includes(weather)):undefined;
+  const cover=cloud===null||!Number.isFinite(cloud)?null:Math.max(0,Math.min(100,cloud));
+  if(!style&&(cover===null||cover===0))return [0,0,0,0];
+  const baseAlpha=cover===null?0:Math.round(2.15*cover);
+  const shade=cover===null?231:Math.round(227+cover*.21);
+  const base=[shade,Math.min(255,shade+3),Math.min(255,shade+7)];
+  if(!style)return [base[0],base[1],base[2],baseAlpha];
+  const rgb=[1,3,5].map(j=>parseInt(style.color.slice(j,j+2),16));
+  const phenomenonAlpha=style.codes.some(code=>code>=40&&code<=49)?200:231;
+  const a=phenomenonAlpha/255,b=baseAlpha/255,total=a+b*(1-a);
+  const mixed=rgb.map((v,j)=>Math.round((v*a+base[j]*b*(1-a))/total));
+  return [mixed[0],mixed[1],mixed[2],Math.round(total*255)];
+ }
+ const weatherCases=[...Array.from({length:100},(_,i)=>i),null,undefined,NaN,Infinity,-1,100,255,61.5];
+ const cloudCases=[...Array.from({length:1001},(_,i)=>i/10),null,undefined,NaN,Infinity,-Infinity,-.1,100.1,.5,50.25,99.999];
+ let checkedPairs=0;
+ for(const cover of cloudCases)for(const weather of weatherCases){
+  assert.deepEqual(m.cloudWeatherPixel(cover,weather),previousPixel(cover,weather),'Point color parity '+cover+'/'+weather);
+  checkedPairs++;
+ }
+ assert.equal(checkedPairs,109188);
  const mercator=lat=>Math.log(Math.tan(Math.PI/4+lat*Math.PI/360));
  function previousRaster(data){
   const width=Math.min(1600,data.lons.length),height=Math.min(1600,data.lats.length);
@@ -57,11 +81,11 @@ try{
   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
    const lat=(2*Math.atan(Math.exp(north-(y+.5)/height*(north-south)))-Math.PI/2)*180/Math.PI;
    const lon=data.lons[0]+(x+.5)/width*(data.lons.at(-1)-data.lons[0]),point=m.cloudWeatherAt(data,lat,lon);
-   if(point)bytes.set(m.cloudWeatherPixel(point.cloud,point.weather,'pseudo'),(y*width+x)*4);
+   if(point)bytes.set(previousPixel(point.cloud,point.weather),(y*width+x)*4);
   }
   return bytes;
  }
- const cloudClasses=[null,NaN,0,.1,10.3,25,50,80,99.9,100];
+ const cloudClasses=cloudCases;
  let checkedPixels=0;
  try{
   for(const g of [{w:2,h:2,lat:47,lon:6,dy:1,dx:1},{w:256,h:128,lat:29.5,lon:-23.5,dy:.3,dx:.3},
@@ -69,14 +93,23 @@ try{
    {w:180,h:210,lat:65,lon:-40,dy:.1,dx:.3}]){
    const n=g.w*g.h,data={...pair,lats:Array.from({length:g.h},(_,i)=>g.lat+i*g.dy),
     lons:Array.from({length:g.w},(_,i)=>g.lon+i*g.dx),cloud:Array.from({length:n},(_,i)=>cloudClasses[i%cloudClasses.length]),
-    weather:Array.from({length:n},(_,i)=>i%103===100?null:i%103===101?NaN:i%103===102?61.5:i%103)};
+    weather:Array.from({length:n},(_,i)=>weatherCases[i%weatherCases.length])};
    const actual=mockRaster(data),old=previousRaster(data);
    assert.deepEqual(actual,old,'Every RGBA channel, including NoData, clear and WMO categories, must remain bit-identical');
    checkedPixels+=actual.length/4;
   }
+  // A new synchronous raster must observe current style definitions, including
+  // first-match precedence and a category outside the established 0–99 range.
+  const mutation={label:'synthetic duplicate',color:'#123456',codes:[61,100]};
+  const data={...pair,cloud:[25,50,100,null],weather:[61,61,61,100]};
+  m.SIGNIFICANT_WEATHER_STYLES.unshift(mutation);
+  try{assert.deepEqual(mockRaster(data),previousRaster(data));checkedPixels+=4}
+  finally{assert.equal(m.SIGNIFICANT_WEATHER_STYLES.shift(),mutation)}
+  assert.deepEqual(mockRaster(data),previousRaster(data),'No stale cross-raster palette cache');
+  checkedPixels+=4;
  }finally{if(originalDocument===undefined)delete globalThis.document;else globalThis.document=originalDocument}
- assert.equal(checkedPixels,124972);
- console.log('Shared Cloud/SigWx renderer: '+checkedPixels+' exact RGBA pixel comparisons; capped dimensions and both hemispheres preserved (synthetic canvas).');
+ assert.equal(checkedPixels,124980);
+ console.log('Shared Cloud/SigWx renderer: '+checkedPixels+' exact RGBA raster pixels and '+checkedPairs+' point-color pairs; frozen compositing oracle, palette precedence and geometry preserved (synthetic canvas).');
  const nextRun={...pair,run:new Date(Date.parse(run)+6*3600000).toISOString()};assert.equal(m.retainSameModelCloudWeatherFrame(pair,'icon-d2'),pair);assert.equal(m.retainSameModelCloudWeatherFrame(nextRun,'icon-d2'),nextRun,'A prior same-model frame remains eligible during a run change');assert.equal(m.retainSameModelCloudWeatherFrame(pair,'icon-eu'),null,'Frames from a different model must never bridge');
  for(const patch of [{run:'2026-01-01T00:00:00Z'},{time:run},{lats:[46,48]},{lons:[6,8]},{kind:'pressure'}])assert.throws(()=>m.nativeCloudWeatherPair(cloud,{...weather,...patch}));
  assert.equal(m.significantWeatherStyle(null),undefined);assert.equal(m.significantWeatherStyle(61.5),undefined);assert.equal(m.significantWeatherStyle(61).color,'#39ed24');assert.match(m.significantWeatherStyle(36).label,/Schneetreiben/);for(const code of [57,59,67,69,81,84,86])assert.match(m.significantWeatherStyle(code).label,/mäßig.*stark/);
