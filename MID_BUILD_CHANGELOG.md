@@ -1,3 +1,9 @@
+## MID v0.9.85.532 · 2026-11-29 · Klarere Taupunktanzeige unter Aktuell
+
+- Nur die gemeinsame Taupunkt-Darstellungsvariable in src/App.tsx geändert; kompakte und erweiterte Darstellung sowie zugängliche Quellen-/Detailinformation erhalten. Einheit, Rundung, Temperatur-/Feuchtelogik, NoData und amtliche Warnungen unverändert.
+- Bestehende Pflichtregression scripts/test-current-moisture-0985462.mjs um fünf Darstellungs-/Provenienzassertions erweitert. Beide Blobs exakt aus dem vorqualifizierten früheren #1052-HEAD übernommen; neue kombinierte Draft-/SHA-/Review-/Source-/Installer-/Pages-/Stable-/Katalogprüfung erforderlich.
+- Der unabhängige Modellscope #1049/#1051 inklusive gemeinsamer Consumer-Härtung bleibt unveröffentlicht und vollständig SHA-gesichert im direkten Parent 749d79a73f9c3ebdfb04d8cb314d362af8bd9319. Keine Worker-/Daten-/Modelländerung in diesem Release; kein neues Providerbudget. Original-PRs nicht schließen; bei späterem Intake frische Stable-Basis und echte Originalpayloads/KNMI/AIFS/ICON-Cutover qualifizieren.
+
 ## MID v0.9.85.531 · 2026-11-29 · Verlässliche hyperlokale Einzelparameter und zeitkohärente Temperaturreferenzen
 
 - Vorbereiteter gemeinsamer P0-Train auf .529: #1046 @ df52b51626b2812a00da6152a1f17699cb604129; ref-freie Temperaturergänzung 6e9cc54c3568f7a2a59b10b58c703b76fa6b940e (2 Originalblobs); #1048 @ 3112b92d68d9a389a166f15fe90526623d71bcd3 (5 disjunkte Originalblobs). Historische Vorbereitung: Owner #1046, damals ohne Release-Target.

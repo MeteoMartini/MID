@@ -1,3 +1,7 @@
+# MID v0.9.85.532
+
+- Unter Aktuell wird der Taupunkt ohne Ungefähr-Zeichen angezeigt. Berechnete Taupunkte bleiben als solche gekennzeichnet; fehlende Werte bleiben unbekannt.
+
 # MID v0.9.85.531
 
 - Erhalt unabhängiger hyperlokaler Beobachtungskorrekturen für Luftfeuchte, Taupunkt, Druck, Böen, Windrichtung und tiefe Bewölkung.

@@ -1,3 +1,9 @@
+# MID v0.9.85.532 · Klarere Taupunktanzeige unter Aktuell
+
+- Main=mid-stable=latest v0.9.85.531 85562f05835b5436dc93d6e0c1721f483e2e70ab; .531 Installer 46244567714 Attempt 2 erfolgreich.
+- Früherer #1052 HEAD 749d79a73f9c3ebdfb04d8cb314d362af8bd9319 mit Draft 46250476858 und SHA 46250493271 success; diese QA ist historisch und nicht auf den neuen HEAD übertragbar.
+- Einziger produktiver Release-Owner bleibt #1052; .532 Target unverändert, #1053 und #1038 bleiben Draft. Keine erzwungene Bündelung unabhängiger fachlicher Blocker.
+
 # MID v0.9.85.531 · Verlässliche hyperlokale Einzelparameter und zeitkohärente Temperaturreferenzen
 
 - Vorbereitungsbasis .529 ccc52892029f5e198ba950c4a34b377a223466f3. #1044 .530 ist einziger produktiver Ready-Train; nach dessen vollständig verifizierter Promotion frische Stable-Basis und neues Target .530→.531.
