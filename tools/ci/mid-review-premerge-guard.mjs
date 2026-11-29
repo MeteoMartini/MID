@@ -4,6 +4,7 @@ import {auditFailedRelease} from './audit-failed-release.mjs';
 import {collectClosedPredecessor} from './release-reservation-observation.mjs';
 import {inspectInstallerJobObservation} from './release-chain-integrity.mjs';
 import {execFileSync} from 'node:child_process';
+import {reviewInventoryDigest,writeReviewHaltReceipt} from './review-halt-receipt.mjs';
 import {pathToFileURL} from 'node:url';
 const REPO='MeteoMartini/MID',SHA=/^[a-f0-9]{40}$/;
 const BRANCH=/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/;
@@ -170,12 +171,17 @@ export async function runMidReviewGuard(env=process.env){
  const after=get('repos/'+REPO+'/pulls/'+number);
  const finalMain=get('repos/'+REPO+'/branches/main'),finalStable=get('repos/'+REPO+'/branches/mid-stable');
  if(finalMain.commit.sha!==main.commit.sha||finalStable.commit.sha!==stable.commit.sha)return block('SOURCE_DRIFT');
- return assessMidPremerge({before,after,main,stable,data,number,sha,branch,sourceBaseSha,recovery});
+ const result=assessMidPremerge({before,after,main,stable,data,number,sha,branch,sourceBaseSha,recovery});
+ if(!result.ok&&['MID_REVIEW_OPEN_THREAD','MID_REVIEW_CHANGES_REQUESTED'].includes(result.reason)&&main.commit.sha===stable.commit.sha)return {...result,reviewInventorySha256:reviewInventoryDigest(data),observedMainSha:main.commit.sha,observedStableSha:stable.commit.sha};
+ return result;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{
   const d=await runMidReviewGuard();
-  if(!d.ok){process.stderr.write('::error::'+formatMidReviewBlock(d)+'\n');process.exitCode=1;}
+  if(!d.ok){
+   if(process.env.MID_REVIEW_HALT_DIR)try{writeReviewHaltReceipt(d);}catch{process.stderr.write('::warning::Review halt receipt unavailable; no mitigation authorization.\n');}
+   process.stderr.write('::error::'+formatMidReviewBlock(d)+'\n');process.exitCode=1;
+  }
   else process.stdout.write('MID review readback verified ('+d.threadCount+' threads, '+d.reviewCount+' reviews). Native merge-time rule still mandatory.\n');
  }catch{
   process.stderr.write('::error::'+formatMidReviewBlock(block('UNAVAILABLE_OR_INCONSISTENT_GITHUB_EVIDENCE'))+'\n');

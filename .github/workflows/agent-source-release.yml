@@ -223,7 +223,17 @@ jobs:
           fi
           # Native conversation/review enforcement, if configured, closes the
           # final readback-to-merge race. The readback itself cannot do so.
-          node tools/ci/mid-review-premerge-guard.mjs
+          receipt_dir="$(mktemp -d "$RUNNER_TEMP/mid-review-halt.XXXXXXXX")"
+          export MID_REVIEW_HALT_DIR="$receipt_dir"
+          if node tools/ci/mid-review-premerge-guard.mjs; then
+            :
+          else
+            rc=$?
+            if [[ -f "$receipt_dir/receipt.json" && ! -L "$receipt_dir/receipt.json" ]]; then
+              echo "review_halt_path=$receipt_dir/receipt.json" >> "$GITHUB_OUTPUT"
+            fi
+            exit "$rc"
+          fi
           response="$(gh api --method PUT "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/merge" -f merge_method=squash -f sha="${EXPECTED_HEAD_SHA}" -f commit_title="MID Agent-Release PR #${PR_NUMBER}")"
           if [ "$(jq -r '.merged' <<<"$response")" != "true" ]; then
             echo "::error::GitHub hat den geprüften Agent-PR nicht zusammengeführt."
@@ -231,6 +241,18 @@ jobs:
             exit 1
           fi
           echo "merge_sha=$(jq -r '.sha' <<<"$response")" >> "$GITHUB_OUTPUT"
+
+      # A blocked guard remains a failed job. Only the exact private receipt
+      # from that guard is uploaded; no token, raw review text or retries.
+      - name: Strukturierte Review-Halt-Quittung archivieren
+        if: failure() && steps.merge.outcome == 'failure' && steps.merge.outputs.review_halt_path != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-review-halt-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.merge.outputs.review_halt_path }}
+          retention-days: 7
+          if-no-files-found: error
+          include-hidden-files: false
 
       - name: Zusammengeführten main-Stand laden
         if: steps.pr.outputs.eligible == 'true' && steps.pr.outputs.package_recovered != 'true'

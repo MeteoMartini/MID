@@ -1047,3 +1047,6 @@ test('release App identity and restricted token scope fail closed before every S
   }
  }finally{await rm(dir,{recursive:true,force:true});}
 });
+
+// Structured guard halt evidence is diagnostic, never a mitigation permit.
+await import('../tools/ci/review-halt-receipt.test.mjs');
