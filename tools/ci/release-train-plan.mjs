@@ -155,11 +155,11 @@ export function prioritizeBacklog(items) {
 
 // Discovery is a read-only inventory, never a release-eligible manifest.
 // Pin main/stable refs across two complete inventories and fail on drift or malformed items.
-export async function discoverBacklog(repository,token,read=path=>api(repository,path,token)) {
-  if (!validRepo(repository)||typeof read!=='function') throw Error('Invalid repository or read transport');
+export async function discoverBacklog(repository,token) {
+  if (!validRepo(repository)) throw Error('Invalid repository');
   const readRefs=async()=>Promise.all([
-    read('git/ref/heads/main'),
-    read('git/ref/heads/mid-stable'),
+    api(repository,'git/ref/heads/main',token),
+    api(repository,'git/ref/heads/mid-stable',token),
   ]);
   const getShas=refs=>refs.map(x=>x?.object?.sha);
   const start=getShas(await readRefs());
@@ -176,7 +176,7 @@ export async function discoverBacklog(repository,token,read=path=>api(repository
     // At the 1,000-item cap, one empty sentinel page proves exact completion.
     // A nonempty sentinel is overflow, not permission to exceed the cap.
     for (let page=1; page<=11; page++) {
-      const batch=await read('issues?state=open&sort=created&direction=asc&per_page=100&page='+page);
+      const batch=await api(repository,'issues?state=open&sort=created&direction=asc&per_page=100&page='+page,token);
       if (!Array.isArray(batch)||batch.length>100) throw Error('Incomplete backlog inventory');
       if(page===11&&batch.length)throw Error('Incomplete backlog inventory (10 pages exceeded)');
       for (const item of batch) {

@@ -157,19 +157,6 @@ jobs:
         with:
           node-version: 22.16.0
 
-      # Observe the existing broker lock only; this step cannot grant or deny
-      # the existing release path. No new token, scope, trigger or job.
-      - name: Native Broker- und Vorgängerkatalog-Evidenz beobachten (Shadow)
-        if: steps.pr.outputs.eligible == 'true' && steps.pr.outputs.already_merged != 'true'
-        continue-on-error: true
-        timeout-minutes: 1
-        shell: bash
-        env:
-          EXPECTED_SOURCE_BASE_SHA: ${{ github.event.workflow_run.pull_requests[0].base.sha }}
-        run: |
-          set -euo pipefail
-          node tools/ci/release-broker-shadow.mjs | tee -a "$GITHUB_STEP_SUMMARY"
-
       - name: Geprüften Agent-PR automatisch zusammenführen
         if: steps.pr.outputs.eligible == 'true' && steps.pr.outputs.already_merged != 'true'
         id: merge

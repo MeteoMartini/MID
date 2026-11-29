@@ -112,15 +112,3 @@ export function inspectPublishedChain(e){
  if(installer.first<source.first||installer.first<bot.first||installer.last<bot.last)fail('Impossible installer order');
  return Object.freeze({schema:current?'mid.readonly-release-chain-result.v2':'mid.readonly-release-chain-result.v1',...(current?{pagesAttempt,jobProfile:'mid-527',sourceJobCount:sourceMap.size,botJobCount:e.botJobCount,installerJobCount:installMap.size}:{}),version:e.version,prNumber:pr.number,sourceHeadSha:pr.headSha,packageSha:packageCommit.sha,stableSha:mainSha,sourceSeconds:Math.round((source.last-source.first)/1000),botSeconds:Math.round((bot.last-bot.first)/1000),installerSeconds:Math.round((installer.last-installer.first)/1000),sourceToInstallerEndSeconds:Math.round((installer.last-source.first)/1000),releaseAuthorized:false,reuseAuthorized:false,signatureVerified:false,interpretation:'Descriptive read-only job and SHA lineage. Independently validated signature, A/B artifact parity and release authorization NOT provided.'});
 }
-
-// A narrow read-only view of the existing Installer topology for event wakeups.
-// This is not a full Source/Bot/Installer lineage or authorization check.
-export function inspectInstallerJobObservation(run,inventory){
- if(run?.repository?.full_name!=='MeteoMartini/MID'||run?.head_repository?.full_name!=='MeteoMartini/MID')fail('Installer repository identity');
- const head=sha(run.head_sha,'Installer');
- checkRun(run,'MID-Release aus ZIP installieren und veröffentlichen','.github/workflows/install-mid.yml','workflow_dispatch',head);
- completeInventory(inventory?.jobs,inventory?.total_count,'Installer');
- const required=[...installerRequired.filter(n=>n!==prep),catalog];
- const map=requiredJobs(inventory.jobs,required,run,'Installer');
- return Object.freeze({pagesAttempt:observeCurrentInstaller(map),jobCount:map.size,releaseAuthorized:false});
-}
