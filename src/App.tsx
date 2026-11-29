@@ -1160,7 +1160,7 @@ function Current({w,hours,days,minutes15,anchor,air,airStation,st,stationLoading
  const moistureDetail=moisture.source==='calculated'
   ?moisture.mixedSources?'Rechnerischer Taupunkt-Näherungswert aus angezeigter Temperatur und relativer Feuchte; unterschiedliche Quellen (keine Taupunktmessung).':'Taupunkt gemäß DWD aus angezeigter Lufttemperatur und relativer Feuchte berechnet (kein direkt gemessener Taupunkt).'
   :moisture.source==='unavailable'?'Kein zeitlich und physikalisch konsistenter Taupunkt verfügbar; fehlende Werte bleiben unbekannt.':'Taupunkt und Lufttemperatur sind physikalisch konsistent.';
- const moistureDewLabel=Number.isFinite(dew)?`${moisture.source==='calculated'?'≈ ':''}${Math.round(dew)} °C`:'–';
+ const moistureDewLabel=Number.isFinite(dew)?`${Math.round(dew)} °C`:'–';
  const moistureHumidityLabel=Number.isFinite(hum)?`${Math.round(hum)} %`:'–';
  const cards:MetricCard[]=[
   {icon:<span className={METRIC_ICON_CLASS}><Droplets size={15}/></span>,label:'Taupunkt',value:moistureDewLabel,detail:`Feuchte ${moistureHumidityLabel}${moisture.source==='calculated'?' · berechnet':''}`,checked:moisture.source==='reported'&&fieldFresh('dewPoint')&&Number.isFinite(st?.dewPoint),info:metricMore(`${moistureDetail} · Relative Feuchte ${moistureHumidityLabel} · ${sourceFor(['temperature','dewPoint','humidity'],moisture.source==='reported'&&Number.isFinite(st?.dewPoint),'Best Match')}`,fieldSourceInfo([{label:'Lufttemperatur',fields:['temperature']},{label:'Taupunkt',fields:['dewPoint']},{label:'Relative Feuchte',fields:['humidity']}]))},
