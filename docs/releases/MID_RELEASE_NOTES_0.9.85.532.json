@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "version": "0.9.85.532",
+  "title": "Verlässliche Modellantworten und Niederschlagsprovenienz",
+  "date": "2026-11-29",
+  "external": [
+    "Vorgesehen: eindeutig zugeordnete ICON-Modellantworten statt vermischter Feldkennungen.",
+    "Vorgesehen: Erhalt kleiner Niederschlagsmengen und Unterscheidung fehlender Werte von echten Nullwerten.",
+    "Vorgesehen: getrennte Herkunft der AIFS-Niederschlagswahrscheinlichkeit und Schutz vor erneuter KNMI-Windrotation."
+  ],
+  "internal": [
+    "Selektiver gemeinsamer Intake #1049 und #1051 auf .531, keine neue Modellkennung, kein zusätzliches Providerbudget, keine Änderung amtlicher Warnungen. #1049: ausschließlich exakte Legacy-ICON-Response-Owner; unbekannte Native-ID nicht als freigegeben behandeln. #1051: stündliche Mengen/Komponenten strikt numerisch, NoData erhalten, AIFS Single als deterministischer Konsens, Ensemble-PoP nicht als unabhängige Wetterreparaturautorität.",
+    "Sieben Originalhunks (1+6) eindeutig auf Stable-Worker angewendet und gegen die Original-HEADs reproduziert. Stable-Worker-Aggregate byteidentisch, Stable-Kern exakt einmal als Präfix; neuer Kern plus unveränderter Rest ergibt beide identischen Aggregate. 63 isolierte V8-Assertions am kombinierten vollständigen Worker, insbesondere suffizierte und plain Parser, 3/6h, Phase, NoData, fremde Owner und AIFS. Zusätzliche integrierte Cross-Tests noch nicht durch Runner ausgeführt.",
+    "#1049 Draft/Vitest 46189637094 und SHA 46189662998 success auf Original-HEAD; #1051 Draft 46247351983 success, SHA 46247376053 stoppte MID_CLEANER_STABLE_DRIFT während .531. Keine Übertragung auf kombinierten HEAD. Reale Open-Meteo-API-Auslieferung, Vor-/Nach-Cutover, originale KNMI-Georeferenz, zeit-/laufgleiche Niederschlags- und AIFS-PoP-Provenienz noch nicht nachgewiesen. Keine Client-/WMO-/DWD-Freigabe daraus ableiten.",
+    "Noch keine Veröffentlichung: vollständige kombinierte Draft-/SHA-/Review-, Source-, Bot-, Installer-, Worker-/Pages-, Stable-/Katalogprüfung; betroffene Consumer-/Widget-/Phasenregressionen und NoData-Fallbacks. #405 bleibt offen, #541/RUC und #914 Feldprovenienz separat."
+  ],
+  "sourceOfTruth": [
+    "Live .531 main=mid-stable=latest=tag 85562f05835b5436dc93d6e0c1721f483e2e70ab; .531 Installer 46244567714 Attempt 2 success inkl. Worker, Pages Versuch 2, Stable und Katalog.",
+    "Original #1049 e712fa6eeaf66cef0f5c59246e9852287f205c37; #1051 29334d1fc2af83da62dc56113c572f93625b0201. Gemeinsamer Worker-Kern 2f2fd4b0605c6d8d7313de3ecf654f7d8a711442, beide Aggregate bc7b65c7a9e41bb181914cddd62b4d03cb050fa9. Keine alten Gesamtworker.",
+    "Gates auf gemeinsamem HEAD und reale Provider-/Consumer-Nachweise erforderlich; #1049/#1051 erst nach veröffentlichter vollständiger Scope-Übernahme schließen."
+  ]
+}
