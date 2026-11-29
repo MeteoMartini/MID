@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
-import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {runBounded} from '../tools/ci/bounded-process.mjs';
+import {planMidUbuntuMirrorList} from '../tools/ci/browser-runtime-admission.mjs';
+import {execFileSync} from 'node:child_process';
 assert.equal((await runBounded(process.execPath,['-e','process.exit(0)'],{timeoutMs:2000})).reason,'success');
 await assert.rejects(runBounded(process.execPath,['-e','process.exit(7)'],{timeoutMs:2000}),e=>e.report.code===7&&e.report.reason==='nonzero-exit');
 await assert.rejects(runBounded('/nonexistent-mid-command',[],{timeoutMs:2000}),e=>e.report.reason==='ENOENT');
@@ -25,3 +27,52 @@ if(process.platform!=='win32'){
  }finally{await rm(root,{recursive:true,force:true})}
 }
 console.log('Bounded process: exit, spawn error, deadline, inherited descriptors and TERM-resistant descendant verified.');
+
+// Actual GNU sed execution against disposable files, never system APT.
+const primary='https://mirrors.edge.kernel.org/ubuntu/\tpriority:1';
+const secondary='https://archive.ubuntu.com/ubuntu/\tpriority:2';
+const security='https://security.ubuntu.com/ubuntu/\tpriority:3';
+const profile=(...lines)=>lines.join('\n')+'\n';
+const target=profile(primary,secondary,security);
+const positive=[
+ ['azure runner',profile('http://azure.archive.ubuntu.com/ubuntu/\tpriority:1',secondary,security),target],
+ ['AWS runner',profile('http://us-east-2.ec2.archive.ubuntu.com/ubuntu/\tpriority:1',secondary,security),target],
+ ['canonical collapse',profile(secondary.replace('priority:2','priority:1'),secondary,security),target],
+ ['kernel collapse',profile(primary,primary.replace('priority:1','priority:2'),security),target],
+ ['no cloud-specific mirror',profile(secondary,security),target],
+ ['optional slash',profile(primary.replace('/\t','\t'),secondary,security),target],
+ ['comments and blank lines',profile('# runner mirrors',primary,primary.replace('priority:1','priority:2'),'',security),profile('# runner mirrors',primary,secondary,'',security)],
+];
+const negative=[
+ ['restricted suite',profile(primary+' suite:noble',secondary,security)],
+ ['restricted architecture',profile(primary,secondary+' arch:amd64',security)],
+ ['restricted type',profile(primary,secondary+' type:deb',security)],
+ ['unknown host',profile('https://archive.ubuntu.com.evil.example/ubuntu/\tpriority:1',secondary,security)],
+ ['unknown path',profile(primary.replace('/ubuntu/','/ubuntu/extra/'),secondary,security)],
+ ['unrecognized third-party mirror',profile(primary,secondary,security,'https://other.example/ubuntu/')],
+ ['missing security',profile(primary,secondary)],
+ ['modified security',profile(primary,secondary,security.replace('priority:3','priority:4'))],
+ ['duplicate priority',profile(primary,primary,secondary,security)],
+ ['untagged',profile('https://archive.ubuntu.com/ubuntu/',security)],
+ ['nonstandard metadata separator',profile(primary.replace('\t',' '),secondary,security)],
+ ['injection-like URI',profile('https://archive.ubuntu.com/ubuntu/;echo\tpriority:1',secondary,security)],
+ ['unknown EC2 region',profile('http://us-east-1.ec2.archive.ubuntu.com/ubuntu/\tpriority:1',secondary,security)],
+];
+for(const [name,input] of negative)assert.deepEqual(planMidUbuntuMirrorList(input),{status:'RETAIN_UNRECOGNIZED',sedArgs:[]},name);
+for(const value of [null,'x'.repeat(65537),'a\0b',target.replaceAll('\n','\r\n')])assert.throws(()=>planMidUbuntuMirrorList(value),/MID_APT_MIRRORLIST_UNSUPPORTED/);
+assert.deepEqual(planMidUbuntuMirrorList(target),{status:'ALREADY_REDUNDANT',sedArgs:[]});
+for(const [name,input,expected] of positive){
+ const plan=planMidUbuntuMirrorList(input);
+ assert.equal(plan.status,'RESTORE_INDEPENDENT_ARCHIVES',name);
+ if(process.platform==='linux'){
+  const root=await mkdtemp(join(tmpdir(),'mid-apt-mirror-test-')),file=join(root,'mirrors.txt');
+  try{
+   await writeFile(file,input);
+   execFileSync('sed',['-E','-i',...plan.sedArgs,file],{timeout:5000});
+   const actual=await readFile(file,'utf8');
+   assert.equal(actual,expected,name);
+   assert.deepEqual(planMidUbuntuMirrorList(actual),{status:'ALREADY_REDUNDANT',sedArgs:[]},name+' idempotence');
+  }finally{await rm(root,{recursive:true,force:true})}
+ }
+}
+console.log(`APT mirror profile: ${positive.length} plan cases, ${negative.length} retain cases, 4 invalid inputs, idempotence; GNU sed ${process.platform==='linux'?'executed':'not executed (non-Linux)'}.`);

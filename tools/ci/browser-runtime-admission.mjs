@@ -29,3 +29,30 @@ export function midBrowserNeedsHostDependencies(error){
   /error while loading shared libraries:\s*lib[\w.+-]+\.so/i.test(message)||
   /lib[\w.+-]+\.so(?:\.\d+)*:\s*cannot open shared object file/i.test(message);
 }
+
+// Exact runner-images Ubuntu 24.04 priority-only profile. The native APT
+// transport tries the next eligible mirror after failure. Never widen tagged
+// restrictions, change the security entry, or edit an unknown list profile.
+const ubuntuArchiveHost=String.raw`(((azure|us-east-2\.ec2)\.)?archive\.ubuntu\.com|mirrors\.edge\.kernel\.org)`;
+const ubuntuArchiveUri=String.raw`https?://${ubuntuArchiveHost}/ubuntu/?`;
+const priorityArchive=new RegExp(`^${ubuntuArchiveUri}\tpriority:([12])$`);
+const securityEntry='https://security.ubuntu.com/ubuntu/\tpriority:3';
+const primary='https://mirrors.edge.kernel.org/ubuntu/\tpriority:1';
+const secondary='https://archive.ubuntu.com/ubuntu/\tpriority:2';
+
+export function planMidUbuntuMirrorList(text){
+ if(typeof text!=='string'||text.length>65536||/[\0\r]/.test(text))throw Error('MID_APT_MIRRORLIST_UNSUPPORTED');
+ const active=text.split('\n').filter(line=>line!==''&&!line.startsWith('#'));
+ const archives=active.map(line=>({line,priority:priorityArchive.exec(line)?.at(-1)}));
+ const first=archives.filter(row=>row.priority==='1');
+ const second=archives.filter(row=>row.priority==='2');
+ const security=active.filter(line=>line===securityEntry);
+ if(first.length>1||second.length!==1||security.length!==1||active.length!==first.length+2)return {status:'RETAIN_UNRECOGNIZED',sedArgs:[]};
+ if(first[0]?.line===primary&&second[0].line===secondary)return {status:'ALREADY_REDUNDANT',sedArgs:[]};
+ // All privileged sed arguments are constructed solely from constants, not
+ // from input lines. Each exact priority slot keeps its original meaning.
+ const replace=(priority,uri)=>String.raw`s#^${ubuntuArchiveUri}\tpriority:${priority}$#${uri}#`;
+ const sedArgs=first.length?['-e',replace('1',primary)]:['-e',`1i\\${primary}`];
+ sedArgs.push('-e',replace('2',secondary));
+ return {status:'RESTORE_INDEPENDENT_ARCHIVES',sedArgs};
+}

@@ -1,3 +1,8 @@
+## MID v0.9.85.533 · 2026-11-29 · Robustere technische Veröffentlichungsprüfungen
+
+- Isolierter APT-/Browser-Runtime-Scope aus #1055: vier unveränderte Fach- und Testblobs aus 3d700c052e9653c2f4c4e4853a6eaf08349df74e. Bekannte Ubuntu-Mirrorprofile erhalten zwei getrennte HTTPS-Archive; Security-Quelle, Signaturen, Zeitlimits, Browserprüfungen und alle Releasegates bleiben unverändert. Unbekannte Profile unverändert; tatsächliche Runner-Transportverfügbarkeit bleibt zu prüfen.
+- Historische kombinierte Draft-QA 46282117868 und SHA-QA 46282178067 gelten ausschließlich für 3d700c052e9653c2f4c4e4853a6eaf08349df74e. Neue exakte Draft-/SHA-QA und vollständige Source-/Installer-Pflichtkette erforderlich. Kein Broker-/Workflow-/Release-Autoritätswechsel.
+
 ## MID v0.9.85.532 · 2026-11-29 · Klarere Taupunktanzeige unter Aktuell
 
 - Nur die gemeinsame Taupunkt-Darstellungsvariable in src/App.tsx geändert; kompakte und erweiterte Darstellung sowie zugängliche Quellen-/Detailinformation erhalten. Einheit, Rundung, Temperatur-/Feuchtelogik, NoData und amtliche Warnungen unverändert.

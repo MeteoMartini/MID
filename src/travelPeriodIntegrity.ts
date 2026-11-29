@@ -2,17 +2,12 @@
 export type TravelFieldRule = 'finite' | 'nonnegative' | 'percentage';
 export type TravelFieldCoverage = { valid: number; total: number };
 export type TravelFieldStats = TravelFieldCoverage & { sum: number; mean: number };
-/** Strict numeric admission shared by travel and climate consumers; no JS coercion. */
-export function travelFieldValue(value: unknown, rule: TravelFieldRule = 'finite'): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return NaN;
-  if ((rule !== 'finite' && value < 0) || (rule === 'percentage' && value > 100)) return NaN;
-  return value;
-}
 export function travelFieldStats<T extends object>(points: readonly T[], key: keyof T, rule: TravelFieldRule = 'finite'): TravelFieldStats {
   let valid = 0, sum = 0;
   for (const point of points) {
-    const value = travelFieldValue(point[key], rule);
-    if (!Number.isFinite(value)) continue;
+    const value = point[key];
+    if (typeof value !== 'number' || !Number.isFinite(value)) continue;
+    if (rule !== 'finite' && value < 0 || rule === 'percentage' && value > 100) continue;
     valid++;
     sum += value;
   }

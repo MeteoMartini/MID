@@ -1,3 +1,7 @@
+# MID v0.9.85.533
+
+- Die technische Browser-Prüfumgebung wird widerstandsfähiger gegen Ausfälle einzelner Ubuntu-Paketserver. Wetterfunktionen und Datenquellen bleiben unverändert.
+
 # MID v0.9.85.532
 
 - Unter Aktuell wird der Taupunkt ohne Ungefähr-Zeichen angezeigt. Berechnete Taupunkte bleiben als solche gekennzeichnet; fehlende Werte bleiben unbekannt.

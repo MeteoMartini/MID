@@ -4,10 +4,7 @@ import {fetchWorkerJson} from './workerClient';
 import {travelFieldStats,type TravelFieldRule,type TravelFieldCoverage} from './travelPeriodIntegrity';
 export type TravelPreference='balanced'|'dry'|'warm'|'cold'|'sunny'|'snow'|'calm';
 
-export type TravelReferenceCoverage={expectedYears:number;minimumYears:number;duplicateYears:number;valid:Record<string,number>};
 export type TravelClimateDay={
- /** Historical daily-field sample counts, distinct from travel interval coverage. */
- referenceCoverage?:TravelReferenceCoverage;
  key:string;
  maxMean:number;
  minMean:number;
@@ -41,7 +38,6 @@ export type TravelClimateDay={
 };
 
 export type TravelClimateDataset={
- dailyReferenceSchema?:'mid-reference-years-v1';
  createdAt:number;
  latitude:number;
  longitude:number;
@@ -175,7 +171,7 @@ type Bucket={
  codes:Map<number,number>;
 };
 
-const BASE_CACHE_PREFIX='mid:travel-climate:1991-2020:v8:';
+const BASE_CACHE_PREFIX='mid:travel-climate:1991-2020:v7:';
 const SNOW_CACHE_PREFIX='mid:travel-snow-depth:1991-2020:v3:';
 const WATER_CACHE_PREFIX='mid:travel-water-climate:noaa-oisst-1991-2020:v5:';
 const CACHE_MAX_AGE=3*365*86400000;
@@ -191,7 +187,7 @@ const memoryCache=new Map<string,unknown>();
 const inFlightRequests=new Map<string,Promise<unknown>>();
 const TRAVEL_MEMORY_CACHE_LIMIT=32;
 const TRAVEL_STORAGE_CACHE_LIMIT=24;
-const TRAVEL_CACHE_PREFIXES=[BASE_CACHE_PREFIX,'mid:travel-climate:1991-2020:v7:',SNOW_CACHE_PREFIX,WATER_CACHE_PREFIX];
+const TRAVEL_CACHE_PREFIXES=[BASE_CACHE_PREFIX,SNOW_CACHE_PREFIX,WATER_CACHE_PREFIX];
 let storagePruned=false;
 
 function rounded(value:number,step:number){return Math.round(value/step)*step}
@@ -204,7 +200,7 @@ function readCache<T>(key:string):T|null{prepareStorage();const memory=touchMapE
 function writeCache(key:string,value:unknown){writeBoundedMapEntry(memoryCache,key,value,TRAVEL_MEMORY_CACHE_LIMIT);try{writeBoundedStorage(localStorage,key,value,TRAVEL_CACHE_PREFIXES,TRAVEL_STORAGE_CACHE_LIMIT,CACHE_MAX_AGE)}catch{}}
 async function sharedRequest<T>(key:string,load:()=>Promise<T>):Promise<T>{const active=touchMapEntry(inFlightRequests,key) as Promise<T>|undefined;if(active)return active;const request=load().finally(()=>inFlightRequests.delete(key));writeBoundedMapEntry(inFlightRequests,key,request,TRAVEL_MEMORY_CACHE_LIMIT);return request}
 async function waitForShared<T>(promise:Promise<T>,signal?:AbortSignal):Promise<T>{if(!signal)return promise;if(signal.aborted)throw abortError();return new Promise<T>((resolve,reject)=>{const abort=()=>reject(abortError());signal.addEventListener('abort',abort,{once:true});promise.then(value=>{signal.removeEventListener('abort',abort);resolve(value)},error=>{signal.removeEventListener('abort',abort);reject(error)})})}
-function numberAt(values:unknown[],index:number){const raw=values[index];if(raw===null||raw===undefined||raw==='')return Number.NaN;return typeof raw==='number'&&Number.isFinite(raw)?raw:Number.NaN}
+function numberAt(values:unknown[],index:number){const raw=values[index];if(raw===null||raw===undefined||raw==='')return Number.NaN;const value=Number(raw);return Number.isFinite(value)?value:Number.NaN}
 function mean(values:number[]){const finite=values.filter(Number.isFinite);return finite.length?finite.reduce((sum,value)=>sum+value,0)/finite.length:Number.NaN}
 function circularMean(values:number[]){const finite=values.filter(Number.isFinite);if(!finite.length)return Number.NaN;const vector=finite.reduce((sum,value)=>({x:sum.x+Math.sin(value*Math.PI/180),y:sum.y+Math.cos(value*Math.PI/180)}),{x:0,y:0});return(Math.atan2(vector.x,vector.y)*180/Math.PI+360)%360}
 function quantile(values:number[],q:number){const finite=values.filter(Number.isFinite).sort((a,b)=>a-b);if(!finite.length)return Number.NaN;const position=(finite.length-1)*q,lower=Math.floor(position),upper=Math.ceil(position);return lower===upper?finite[lower]:finite[lower]+(finite[upper]-finite[lower])*(position-lower)}
@@ -216,7 +212,7 @@ function abortError(){return new DOMException('Abgebrochen','AbortError')}
 async function fetchJson<T>(url:string):Promise<T>{const controller=new AbortController(),timer=globalThis.setTimeout(()=>controller.abort(new DOMException('Historische Wetterdaten haben das Zeitlimit überschritten.','TimeoutError')),30000);try{const response=await guardedOpenMeteoFetch(url,{signal:controller.signal,cache:'force-cache',headers:{Accept:'application/json'}},{priority:'normal'}),payload=await response.json().catch(()=>({}));if(!response.ok||(payload as {error?:boolean}).error)throw new Error(String((payload as {reason?:string}).reason||`Open-Meteo HTTP ${response.status}`));return payload as T}finally{globalThis.clearTimeout(timer)}}
 
 const REQUIRED_DAILY_FIELDS=['weather_code','temperature_2m_max','temperature_2m_min','precipitation_sum','sunshine_duration','daylight_duration','wind_speed_10m_max','snowfall_sum'] as const;
-function finiteShare(values:unknown[],count:number){if(!count)return 0;let finite=0;for(let index=0;index<count;index++){const raw=values[index];if(typeof raw==='number'&&Number.isFinite(raw))finite++}return finite/count}
+function finiteShare(values:unknown[],count:number){if(!count)return 0;let finite=0;for(let index=0;index<count;index++){const raw=values[index];if(raw!==null&&raw!==undefined&&raw!==''&&Number.isFinite(Number(raw)))finite++}return finite/count}
 function assertTravelHistoricalPayload(payload:HistoricalDailyPayload){
  const daily=payload.daily??{},times=(daily.time??[]) as unknown[],count=times.length;if(count<9000)throw new Error('Die historische Klimareihe ist unvollständig. Bitte später erneut versuchen.');
  for(const field of REQUIRED_DAILY_FIELDS){const values=(daily[field]??[]) as unknown[];if(values.length<count*.95||finiteShare(values,count)<.9)throw new Error(`Historische Klimadaten unvollständig (${field}).`)}
@@ -227,39 +223,23 @@ function assertTravelHistoricalPayload(payload:HistoricalDailyPayload){
 }
 
 export function aggregateTravelClimate(payload:HistoricalDailyPayload):TravelClimateDataset{
- const daily=payload.daily??{},times=daily.time??[],indices=new Map<string,number>(),duplicates=new Map<string,number>(),buckets=new Map<string,Bucket>();
+ const daily=payload.daily??{},times=(daily.time??[]) as string[],buckets=new Map<string,Bucket>();
  for(let index=0;index<times.length;index++){
-  const date=times[index];
-  if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<'1991-01-01'||date>'2020-12-31')continue;
-  const epoch=Date.parse(date+'T00:00:00Z');
-  if(!Number.isFinite(epoch)||new Date(epoch).toISOString().slice(0,10)!==date)continue;
-  if(indices.has(date)){if(indices.get(date)!==-1){const key=dateKey(date);duplicates.set(key,(duplicates.get(key)??0)+1)}indices.set(date,-1)}
-  else indices.set(date,index);
- }
- const nonnegative=(value:number)=>value>=0?value:NaN;
- const percentage=(value:number)=>value>=0&&value<=100?value:NaN;
- for(const [date,index] of indices){
-  if(index<0)continue;
-  const key=dateKey(date),bucket=buckets.get(key)??emptyBucket();
-  let max=numberAt(daily.temperature_2m_max??[],index),min=numberAt(daily.temperature_2m_min??[],index);
-  if(Number.isFinite(max)&&Number.isFinite(min)&&max<min){max=NaN;min=NaN}
-  const precipitation=nonnegative(numberAt(daily.precipitation_sum??[],index)),sunshine=nonnegative(numberAt(daily.sunshine_duration??[],index)),daylight=nonnegative(numberAt(daily.daylight_duration??[],index)),wind=nonnegative(numberAt(daily.wind_speed_10m_max??[],index)),windMean=nonnegative(numberAt(daily.wind_speed_10m_mean??[],index)),gust=nonnegative(numberAt(daily.wind_gusts_10m_max??[],index)),windDirection=numberAt(daily.wind_direction_10m_dominant??[],index),cloud=percentage(numberAt(daily.cloud_cover_mean??[],index)),snowfall=nonnegative(numberAt(daily.snowfall_sum??[],index)),code=numberAt(daily.weather_code??[],index),meanValue=Number.isFinite(max)&&Number.isFinite(min)?max/2+min/2:NaN;
-  addFinite(bucket.max,max);addFinite(bucket.min,min);addFinite(bucket.mean,meanValue);addFinite(bucket.precipitation,precipitation);addFinite(bucket.sunshine,sunshine/3600);addFinite(bucket.daylight,daylight/3600);addFinite(bucket.wind,wind);addFinite(bucket.windMean,windMean);addFinite(bucket.gust,gust);addFinite(bucket.windDirection,windDirection>=0&&windDirection<=360?windDirection:NaN);addFinite(bucket.snowfall,snowfall);addFinite(bucket.cloud,cloud);
+  const key=dateKey(times[index]),bucket=buckets.get(key)??emptyBucket();
+  const max=numberAt(daily.temperature_2m_max??[],index),min=numberAt(daily.temperature_2m_min??[],index),precipitation=numberAt(daily.precipitation_sum??[],index),sunshine=numberAt(daily.sunshine_duration??[],index),daylight=numberAt(daily.daylight_duration??[],index),wind=numberAt(daily.wind_speed_10m_max??[],index),windMean=numberAt(daily.wind_speed_10m_mean??[],index),gust=numberAt(daily.wind_gusts_10m_max??[],index),windDirection=numberAt(daily.wind_direction_10m_dominant??[],index),cloud=numberAt(daily.cloud_cover_mean??[],index),snowfall=numberAt(daily.snowfall_sum??[],index),code=Math.round(numberAt(daily.weather_code??[],index)),meanValue=Number.isFinite(max)&&Number.isFinite(min)?(max+min)/2:Number.NaN,cloudProxy=Number.isFinite(cloud)?cloud:Number.isFinite(sunshine)&&Number.isFinite(daylight)&&daylight>0?Math.max(0,Math.min(100,100*(1-sunshine/daylight))):Number.NaN;
+  addFinite(bucket.max,max);addFinite(bucket.min,min);addFinite(bucket.mean,meanValue);addFinite(bucket.precipitation,precipitation);addFinite(bucket.sunshine,sunshine/3600);addFinite(bucket.daylight,daylight/3600);addFinite(bucket.wind,wind);addFinite(bucket.windMean,windMean);addFinite(bucket.gust,gust);addFinite(bucket.windDirection,windDirection);addFinite(bucket.snowfall,snowfall);addFinite(bucket.cloud,cloudProxy);
   if(Number.isFinite(precipitation)&&precipitation>=1)bucket.wet++;
   if(Number.isFinite(snowfall)&&snowfall>=.1)bucket.snow++;
-  if(Number.isInteger(code)&&code>=0&&code<=99)bucket.codes.set(code,(bucket.codes.get(code)??0)+1);
+  if(Number.isFinite(code))bucket.codes.set(code,(bucket.codes.get(code)??0)+1);
   buckets.set(key,bucket);
  }
  const days:Record<string,TravelClimateDay>={};
  for(const[key,bucket]of buckets){
-  const expectedYears=key==='02-29'?8:30,minimumYears=Math.ceil(expectedYears*.8),codeYears=[...bucket.codes.values()].reduce((sum,n)=>sum+n,0);
-  const valid={max:bucket.max.length,min:bucket.min.length,pairedMean:bucket.mean.length,precipitation:bucket.precipitation.length,sunshine:bucket.sunshine.length,daylight:bucket.daylight.length,wind:bucket.wind.length,windMean:bucket.windMean.length,gust:bucket.gust.length,windDirection:bucket.windDirection.length,snowfall:bucket.snowfall.length,cloud:bucket.cloud.length,weatherCode:codeYears};
-  const admitted=(values:number[])=>values.length>=minimumYears?values:[];
-  const amount=admitted(bucket.precipitation),snow=admitted(bucket.snowfall),max=admitted(bucket.max),min=admitted(bucket.min),gust=admitted(bucket.gust);
-  const years=Math.max(...Object.values(valid));
-  days[key]={key,maxMean:mean(max),minMean:mean(min),meanMean:mean(admitted(bucket.mean)),maxP25:quantile(max,.25),maxP75:quantile(max,.75),minP25:quantile(min,.25),minP75:quantile(min,.75),precipitationMean:mean(amount),wetProbability:amount.length?bucket.wet/amount.length*100:NaN,sunshineMeanHours:mean(admitted(bucket.sunshine)),daylightMeanHours:mean(admitted(bucket.daylight)),windMaxMean:mean(admitted(bucket.wind)),windMean:mean(admitted(bucket.windMean)),gustMaxMean:gust.length?mean(gust):undefined,gustRecordMax:gust.length?Math.max(...gust):undefined,windDirection:circularMean(admitted(bucket.windDirection)),snowfallMean:mean(snow),snowProbability:snow.length?bucket.snow/snow.length*100:NaN,cloudMean:mean(admitted(bucket.cloud)),weatherCode:codeYears>=minimumYears?mode(bucket.codes):NaN,years,referenceCoverage:{expectedYears,minimumYears,duplicateYears:duplicates.get(key)??0,valid}};
+  const years=Math.max(bucket.max.length,bucket.min.length,bucket.precipitation.length);
+  if(years<20)continue;
+  days[key]={key,maxMean:mean(bucket.max),minMean:mean(bucket.min),meanMean:mean(bucket.mean),maxP25:quantile(bucket.max,.25),maxP75:quantile(bucket.max,.75),minP25:quantile(bucket.min,.25),minP75:quantile(bucket.min,.75),precipitationMean:mean(bucket.precipitation),wetProbability:bucket.precipitation.length?bucket.wet/bucket.precipitation.length*100:NaN,sunshineMeanHours:mean(bucket.sunshine),daylightMeanHours:mean(bucket.daylight),windMaxMean:mean(bucket.wind),windMean:mean(bucket.windMean),gustMaxMean:bucket.gust.length?mean(bucket.gust):undefined,gustRecordMax:bucket.gust.length?Math.max(...bucket.gust):undefined,windDirection:circularMean(bucket.windDirection),snowfallMean:mean(bucket.snowfall),snowProbability:bucket.snowfall.length?bucket.snow/bucket.snowfall.length*100:NaN,cloudMean:mean(bucket.cloud),weatherCode:mode(bucket.codes),years};
  }
- return{createdAt:Date.now(),latitude:Number(payload.latitude),longitude:Number(payload.longitude),elevation:Number.isFinite(Number(payload.elevation))?Number(payload.elevation):undefined,timezone:String(payload.timezone||'auto'),source:'Open-Meteo ERA5-Seamless · ERA5-Land + ERA5',referencePeriod:'1991–2020',dailyReferenceSchema:'mid-reference-years-v1',days,snowDepthIncluded:false};
+ return{createdAt:Date.now(),latitude:Number(payload.latitude),longitude:Number(payload.longitude),elevation:Number.isFinite(Number(payload.elevation))?Number(payload.elevation):undefined,timezone:String(payload.timezone||'auto'),source:'Open-Meteo ERA5-Seamless · ERA5-Land + ERA5',referencePeriod:'1991–2020',days,snowDepthIncluded:false};
 }
 
 function aggregateSnowDepth(payload:HistoricalHourlyPayload){
@@ -272,17 +252,10 @@ function aggregateSnowDepth(payload:HistoricalHourlyPayload){
  return result;
 }
 
-function readBaseClimateCache(key:string):TravelClimateDataset|null{
- const dataset=readCache<TravelClimateDataset>(key);
- if(!dataset||dataset.dailyReferenceSchema!=='mid-reference-years-v1'||!dataset.days||typeof dataset.days!=='object'||Array.isArray(dataset.days))return null;
- const entries=Object.entries(dataset.days);
- if(!entries.length||entries.length>366||!entries.every(([key,day])=>day?.key===key)||!travelReferenceCoverageValid(entries.map(([,day])=>day)))return null;
- return dataset;
-}
 export async function fetchTravelClimatology(location:{latitude:number;longitude:number;elevation?:number},includeSnowDepth:boolean,signal?:AbortSignal):Promise<TravelClimateDataset>{
- const climateLocation=normalizedClimateLocation(location),baseKey=cacheKey(BASE_CACHE_PREFIX,climateLocation.latitude,climateLocation.longitude,climateLocation.elevation);let dataset=readBaseClimateCache(baseKey);
+ const climateLocation=normalizedClimateLocation(location),baseKey=cacheKey(BASE_CACHE_PREFIX,climateLocation.latitude,climateLocation.longitude,climateLocation.elevation);let dataset=readCache<TravelClimateDataset>(baseKey);
  if(!dataset){
-  const request=sharedRequest<TravelClimateDataset>(baseKey,async()=>{const cached=readBaseClimateCache(baseKey);if(cached)return cached;const makeParams=(daily:string)=>{const params=new URLSearchParams({latitude:String(climateLocation.latitude),longitude:String(climateLocation.longitude),start_date:'1991-01-01',end_date:'2020-12-31',daily,timezone:'auto',models:'era5_seamless',cell_selection:'land',temperature_unit:'celsius',precipitation_unit:'mm',wind_speed_unit:'kn'});if(Number.isFinite(climateLocation.elevation))params.set('elevation',String(climateLocation.elevation));return params};let payload:HistoricalDailyPayload;try{payload=await fetchJson<HistoricalDailyPayload>(`https://archive-api.open-meteo.com/v1/archive?${makeParams(DAILY_VARIABLES)}`)}catch{payload=await fetchJson<HistoricalDailyPayload>(`https://archive-api.open-meteo.com/v1/archive?${makeParams(DAILY_VARIABLES_WITHOUT_GUST)}`)}assertTravelHistoricalPayload(payload);const result=aggregateTravelClimate(payload);writeCache(baseKey,result);return result});
+  const request=sharedRequest<TravelClimateDataset>(baseKey,async()=>{const cached=readCache<TravelClimateDataset>(baseKey);if(cached)return cached;const makeParams=(daily:string)=>{const params=new URLSearchParams({latitude:String(climateLocation.latitude),longitude:String(climateLocation.longitude),start_date:'1991-01-01',end_date:'2020-12-31',daily,timezone:'auto',models:'era5_seamless',cell_selection:'land',temperature_unit:'celsius',precipitation_unit:'mm',wind_speed_unit:'kn'});if(Number.isFinite(climateLocation.elevation))params.set('elevation',String(climateLocation.elevation));return params};let payload:HistoricalDailyPayload;try{payload=await fetchJson<HistoricalDailyPayload>(`https://archive-api.open-meteo.com/v1/archive?${makeParams(DAILY_VARIABLES)}`)}catch{payload=await fetchJson<HistoricalDailyPayload>(`https://archive-api.open-meteo.com/v1/archive?${makeParams(DAILY_VARIABLES_WITHOUT_GUST)}`)}assertTravelHistoricalPayload(payload);const result=aggregateTravelClimate(payload);writeCache(baseKey,result);return result});
   dataset=await waitForShared(request,signal);
  }
  if(!includeSnowDepth)return dataset;
@@ -320,34 +293,12 @@ export function addDays(value:string,days:number){const date=parseIsoDate(value)
 export function daysBetween(start:string,end:string){const a=parseIsoDate(start),b=parseIsoDate(end);if(!Number.isFinite(a.getTime())||!Number.isFinite(b.getTime()))return Number.NaN;return Math.round((b.getTime()-a.getTime())/86400000)}
 export function dateRange(start:string,end:string){const span=daysBetween(start,end);if(!Number.isFinite(span)||span<0||span>366)return[];return Array.from({length:span+1},(_,index)=>addDays(start,index))}
 function interpolatedLeapDay(dataset:TravelClimateDataset):TravelClimateDay|undefined{const before=dataset.days['02-28'],after=dataset.days['03-01'];if(!before||!after)return undefined;const mix=(a:number|undefined,b:number|undefined)=>Number.isFinite(a)&&Number.isFinite(b)?(Number(a)+Number(b))/2:undefined;return{...before,key:'02-29',maxMean:mix(before.maxMean,after.maxMean)??NaN,minMean:mix(before.minMean,after.minMean)??NaN,meanMean:mix(before.meanMean,after.meanMean)??NaN,maxP25:mix(before.maxP25,after.maxP25)??NaN,maxP75:mix(before.maxP75,after.maxP75)??NaN,minP25:mix(before.minP25,after.minP25)??NaN,minP75:mix(before.minP75,after.minP75)??NaN,precipitationMean:mix(before.precipitationMean,after.precipitationMean)??NaN,wetProbability:mix(before.wetProbability,after.wetProbability)??NaN,sunshineMeanHours:mix(before.sunshineMeanHours,after.sunshineMeanHours)??NaN,daylightMeanHours:mix(before.daylightMeanHours,after.daylightMeanHours)??NaN,windMaxMean:mix(before.windMaxMean,after.windMaxMean)??NaN,windMean:mix(before.windMean,after.windMean),gustMaxMean:mix(before.gustMaxMean,after.gustMaxMean),gustRecordMax:Number.isFinite(before.gustRecordMax)||Number.isFinite(after.gustRecordMax)?Math.max(Number(before.gustRecordMax??Number.NEGATIVE_INFINITY),Number(after.gustRecordMax??Number.NEGATIVE_INFINITY)):undefined,windDirection:Number.isFinite(before.windDirection)&&Number.isFinite(after.windDirection)?circularMean([Number(before.windDirection),Number(after.windDirection)]):before.windDirection??after.windDirection,snowfallMean:mix(before.snowfallMean,after.snowfallMean)??NaN,snowProbability:mix(before.snowProbability,after.snowProbability),snowDepthMean:mix(before.snowDepthMean,after.snowDepthMean),snowCoverProbability:mix(before.snowCoverProbability,after.snowCoverProbability),cloudMean:mix(before.cloudMean,after.cloudMean)??NaN,weatherCode:before.weatherCode,years:Math.min(before.years,after.years)};}
-export function travelClimateForDate(dataset:TravelClimateDataset,date:string):TravelDatePoint|undefined{const key=dateKey(date),value=dataset.days[key]??(key==='02-29'&&dataset.dailyReferenceSchema!=='mid-reference-years-v1'?interpolatedLeapDay(dataset):undefined);return value?{...value,date}:undefined}
+export function travelClimateForDate(dataset:TravelClimateDataset,date:string):TravelDatePoint|undefined{const key=dateKey(date),value=dataset.days[key]??(key==='02-29'?interpolatedLeapDay(dataset):undefined);return value?{...value,date}:undefined}
 export function travelPeriod(dataset:TravelClimateDataset,start:string,end:string){return dateRange(start,end).map(date=>travelClimateForDate(dataset,date)).filter((value):value is TravelDatePoint=>Boolean(value))}
 
 /** Overview cards require complete interval evidence for their displayed metrics. */
 const TRAVEL_SUMMARY_REQUIRED_FIELDS=['avgMax','avgMin','avgMean','avgMaxP25','avgMaxP75','precipitationTotal','wetDaysExpected','sunshineTotal','sunshinePerDay','daylightPerDay','windMaxMean','snowfallTotal','cloudMean'];
 function travelSummaryFields(snowDepthIncluded:boolean){return snowDepthIncluded?[...TRAVEL_SUMMARY_REQUIRED_FIELDS,'snowDepthMean','snowCoverDaysExpected']:TRAVEL_SUMMARY_REQUIRED_FIELDS}
-const REFERENCE_FIELDS=['max','min','pairedMean','precipitation','sunshine','daylight','wind','windMean','gust','windDirection','snowfall','cloud','weatherCode'];
-export function travelReferenceCoverageValid(value:unknown):boolean{
- if(!Array.isArray(value)||!value.length)return false;
- return value.every(point=>{
-  if(!point||typeof point!=='object'||Array.isArray(point)||typeof point.key!=='string'||!/^\d{2}-\d{2}$/.test(point.key))return false;
-  const epoch=Date.parse('2000-'+point.key+'T00:00:00Z');
-  if(!Number.isFinite(epoch)||new Date(epoch).toISOString().slice(5,10)!==point.key)return false;
-  if('date' in point&&(typeof point.date!=='string'||point.date.slice(5,10)!==point.key))return false;
-  const row=point.referenceCoverage,expected=point.key==='02-29'?8:30;
-  if(!row||typeof row!=='object'||Array.isArray(row)||row.expectedYears!==expected||row.minimumYears!==Math.ceil(expected*.8)||!Number.isInteger(row.duplicateYears)||row.duplicateYears<0||row.duplicateYears>expected)return false;
-  return row.valid&&typeof row.valid==='object'&&!Array.isArray(row.valid)&&REFERENCE_FIELDS.every(field=>Number.isInteger(row.valid[field])&&row.valid[field]>=0&&row.valid[field]<=expected-row.duplicateYears);
- });
-}
-export function travelReferenceCoverageText(points:readonly TravelClimateDay[],field:string):string{
- if(!travelReferenceCoverageValid(points)||!REFERENCE_FIELDS.includes(field))return '–';
- const groups=[30,8].map(expected=>{
-  const rows=points.filter(point=>point.referenceCoverage!.expectedYears===expected);
-  return rows.length?Math.min(...rows.map(point=>point.referenceCoverage!.valid[field]))+'/'+expected:null;
- }).filter(Boolean);
- return groups.join(' · ');
-}
-
 export function travelSummaryCoverageValid(summary:TravelSummary,snowDepthIncluded=false):boolean{
  if(!summary||typeof summary!=='object'||Array.isArray(summary))return false;
  const coverage=summary.coverage;
