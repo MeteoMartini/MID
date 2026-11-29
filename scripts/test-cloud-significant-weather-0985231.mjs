@@ -38,6 +38,45 @@ try{
  assert.deepEqual(pairedTimes,[time],'Native cloud/WW availability is the exact intersection, not a single upstream list');
  assert.deepEqual(m.pairedNativeCloudWeatherTimes({products:{cloud:{frames:[{time}]},sigwx:{frames:[]}}}),[]);
  const pair=m.nativeCloudWeatherPair(cloud,weather);assert.deepEqual(pair.cloud,[0,100,null,50]);assert.deepEqual(pair.weather,[0,61,null,86]);assert.deepEqual(m.cloudWeatherAt(pair,47,6),{cloud:0,weather:0});assert.deepEqual(m.cloudWeatherAt(pair,48,6),{cloud:null,weather:null});assert.equal(m.cloudWeatherAt(pair,46,6),null);
+ // Compare the actual shared renderer against the original per-pixel geometry
+ // and canonical point/palette routines. Only the DOM canvas is simulated.
+ const originalDocument=globalThis.document;
+ function mockRaster(data){
+  let image;
+  globalThis.document={createElement:()=>({width:0,height:0,getContext:()=>({
+   createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:value=>{image=value.data}
+  }),toDataURL:()=> 'data:image/png;base64,fixture'})};
+  assert.equal(m.cloudWeatherRaster(data),'data:image/png;base64,fixture');
+  assert.ok(image instanceof Uint8ClampedArray);
+  return image;
+ }
+ const mercator=lat=>Math.log(Math.tan(Math.PI/4+lat*Math.PI/360));
+ function previousRaster(data){
+  const width=Math.min(1600,data.lons.length),height=Math.min(1600,data.lats.length);
+  const bytes=new Uint8ClampedArray(width*height*4),north=mercator(data.lats.at(-1)),south=mercator(data.lats[0]);
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+   const lat=(2*Math.atan(Math.exp(north-(y+.5)/height*(north-south)))-Math.PI/2)*180/Math.PI;
+   const lon=data.lons[0]+(x+.5)/width*(data.lons.at(-1)-data.lons[0]),point=m.cloudWeatherAt(data,lat,lon);
+   if(point)bytes.set(m.cloudWeatherPixel(point.cloud,point.weather,'pseudo'),(y*width+x)*4);
+  }
+  return bytes;
+ }
+ const cloudClasses=[null,NaN,0,.1,10.3,25,50,80,99.9,100];
+ let checkedPixels=0;
+ try{
+  for(const g of [{w:2,h:2,lat:47,lon:6,dy:1,dx:1},{w:256,h:128,lat:29.5,lon:-23.5,dy:.3,dx:.3},
+   {w:1601,h:17,lat:49,lon:-15,dy:.25,dx:.04},{w:17,h:1601,lat:-80,lon:6,dy:.1,dx:.5},
+   {w:180,h:210,lat:65,lon:-40,dy:.1,dx:.3}]){
+   const n=g.w*g.h,data={...pair,lats:Array.from({length:g.h},(_,i)=>g.lat+i*g.dy),
+    lons:Array.from({length:g.w},(_,i)=>g.lon+i*g.dx),cloud:Array.from({length:n},(_,i)=>cloudClasses[i%cloudClasses.length]),
+    weather:Array.from({length:n},(_,i)=>i%103===100?null:i%103===101?NaN:i%103===102?61.5:i%103)};
+   const actual=mockRaster(data),old=previousRaster(data);
+   assert.deepEqual(actual,old,'Every RGBA channel, including NoData, clear and WMO categories, must remain bit-identical');
+   checkedPixels+=actual.length/4;
+  }
+ }finally{if(originalDocument===undefined)delete globalThis.document;else globalThis.document=originalDocument}
+ assert.equal(checkedPixels,124972);
+ console.log('Shared Cloud/SigWx renderer: '+checkedPixels+' exact RGBA pixel comparisons; capped dimensions and both hemispheres preserved (synthetic canvas).');
  const nextRun={...pair,run:new Date(Date.parse(run)+6*3600000).toISOString()};assert.equal(m.retainSameModelCloudWeatherFrame(pair,'icon-d2'),pair);assert.equal(m.retainSameModelCloudWeatherFrame(nextRun,'icon-d2'),nextRun,'A prior same-model frame remains eligible during a run change');assert.equal(m.retainSameModelCloudWeatherFrame(pair,'icon-eu'),null,'Frames from a different model must never bridge');
  for(const patch of [{run:'2026-01-01T00:00:00Z'},{time:run},{lats:[46,48]},{lons:[6,8]},{kind:'pressure'}])assert.throws(()=>m.nativeCloudWeatherPair(cloud,{...weather,...patch}));
  assert.equal(m.significantWeatherStyle(null),undefined);assert.equal(m.significantWeatherStyle(61.5),undefined);assert.equal(m.significantWeatherStyle(61).color,'#39ed24');assert.match(m.significantWeatherStyle(36).label,/Schneetreiben/);for(const code of [57,59,67,69,81,84,86])assert.match(m.significantWeatherStyle(code).label,/mäßig.*stark/);

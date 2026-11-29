@@ -91,7 +91,10 @@ export function gdpsCloudWeatherPlan(metadata:WeatherMapMetadata[],target:number
 }
 export function cloudWeatherAt(data:CloudWeatherData,lat:number,lon:number){
  if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<data.lats[0]||lat>data.lats.at(-1)!||lon<data.lons[0]||lon>data.lons.at(-1)!)return null;
- const row=Math.round((lat-data.lats[0])/(data.lats[1]-data.lats[0])),col=Math.round((lon-data.lons[0])/(data.lons[1]-data.lons[0])),i=row*data.lons.length+col;
+ const row=Math.round((lat-data.lats[0])/(data.lats[1]-data.lats[0])),col=Math.round((lon-data.lons[0])/(data.lons[1]-data.lons[0]));
+ return cloudWeatherCell(data,row*data.lons.length+col);
+}
+function cloudWeatherCell(data:CloudWeatherData,i:number){
  const cloud=data.cloud[i],weather=data.weather[i];return {cloud:typeof cloud==='number'&&Number.isFinite(cloud)?cloud:null,weather:typeof weather==='number'&&Number.isFinite(weather)?weather:null};
 }
 
@@ -136,10 +139,23 @@ export function cloudWeatherPixel(cloud:number|null,weather:number|null,mode:Clo
 export function cloudWeatherRaster(data:CloudWeatherData,mode:CloudWeatherRenderMode='pseudo'){
  const canvas=document.createElement('canvas');canvas.width=Math.min(1600,data.lons.length);canvas.height=Math.min(1600,data.lats.length);const c=canvas.getContext('2d');if(!c)throw Error('Wolken-/Wetterdarstellung nicht verfügbar.');
  const image=c.createImageData(canvas.width,canvas.height),north=mercatorY(data.lats.at(-1)!),south=mercatorY(data.lats[0]);
- for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++){
-  const lat=(2*Math.atan(Math.exp(north-(y+.5)/canvas.height*(north-south)))-Math.PI/2)*180/Math.PI,lon=data.lons[0]+(x+.5)/canvas.width*(data.lons.at(-1)!-data.lons[0]),point=cloudWeatherAt(data,lat,lon);if(!point)continue;
-  const p=(y*canvas.width+x)*4,rgba=cloudWeatherPixel(point.cloud,point.weather,mode);
-  for(let j=0;j<4;j++)image.data[p+j]=rgba[j];
+ // Separable Mercator raster mapping: the exact old pixel-centre formula
+ // depends on y for latitude and x for longitude. Prepare indices once, with
+ // identical nearest-cell rounding and bounds; no interpolation or new cache.
+ const columns=Array.from({length:canvas.width},(_,x)=>{
+  const lon=data.lons[0]+(x+.5)/canvas.width*(data.lons.at(-1)!-data.lons[0]);
+  return !Number.isFinite(lon)||lon<data.lons[0]||lon>data.lons.at(-1)!?undefined:Math.round((lon-data.lons[0])/(data.lons[1]-data.lons[0]));
+ });
+ for(let y=0;y<canvas.height;y++){
+  const lat=(2*Math.atan(Math.exp(north-(y+.5)/canvas.height*(north-south)))-Math.PI/2)*180/Math.PI;
+  if(!Number.isFinite(lat)||lat<data.lats[0]||lat>data.lats.at(-1)!)continue;
+  const rowOffset=Math.round((lat-data.lats[0])/(data.lats[1]-data.lats[0]))*data.lons.length;
+  for(let x=0;x<canvas.width;x++){
+   const col=columns[x];if(col===undefined)continue;
+   const point=cloudWeatherCell(data,rowOffset+col);
+   const p=(y*canvas.width+x)*4,rgba=cloudWeatherPixel(point.cloud,point.weather,mode);
+   for(let j=0;j<4;j++)image.data[p+j]=rgba[j];
+  }
  }
  c.putImageData(image,0,0);return canvas.toDataURL('image/png');
 }
