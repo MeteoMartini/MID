@@ -1,26 +1,19 @@
 {
   "schema": 1,
   "version": "0.9.85.532",
-  "title": "Verlässliche Modellantworten und Niederschlagsprovenienz",
+  "title": "Klarere Taupunktanzeige unter Aktuell",
   "date": "2026-11-29",
   "external": [
-    "Vorgesehen: eindeutig zugeordnete ICON-Modellantworten statt vermischter Feldkennungen.",
-    "Vorgesehen: Erhalt kleiner Niederschlagsmengen und Unterscheidung fehlender Werte von echten Nullwerten.",
-    "Vorgesehen: getrennte Herkunft der AIFS-Niederschlagswahrscheinlichkeit und Schutz vor erneuter KNMI-Windrotation.",
-    "Unter Aktuell wird der Taupunkt ohne Ungefähr-Zeichen angezeigt; berechnete Werte bleiben als solche gekennzeichnet."
+    "Unter Aktuell wird der Taupunkt ohne Ungefähr-Zeichen angezeigt. Berechnete Taupunkte bleiben als solche gekennzeichnet; fehlende Werte bleiben unbekannt."
   ],
   "internal": [
-    "Selektiver gemeinsamer Intake #1049 und #1051 auf .531, keine neue Modellkennung, kein zusätzliches Providerbudget, keine Änderung amtlicher Warnungen. #1049: ausschließlich exakte Legacy-ICON-Response-Owner; unbekannte Native-ID nicht als freigegeben behandeln. #1051: stündliche Mengen/Komponenten strikt numerisch, NoData erhalten, AIFS Single als deterministischer Konsens, Ensemble-PoP nicht als unabhängige Wetterreparaturautorität.",
-    "Sieben Originalhunks (1+6) eindeutig auf Stable-Worker angewendet und gegen die Original-HEADs reproduziert. Stable-Worker-Aggregate byteidentisch, Stable-Kern exakt einmal als Präfix; neuer Kern plus unveränderter Rest ergibt beide identischen Aggregate. 63 isolierte V8-Assertions am kombinierten vollständigen Worker, insbesondere suffizierte und plain Parser, 3/6h, Phase, NoData, fremde Owner und AIFS. Zusätzliche integrierte Cross-Tests noch nicht durch Runner ausgeführt.",
-    "#1049 Draft/Vitest 46189637094 und SHA 46189662998 success auf Original-HEAD; #1051 Draft 46247351983 success, SHA 46247376053 stoppte MID_CLEANER_STABLE_DRIFT während .531. Keine Übertragung auf kombinierten HEAD. Reale Open-Meteo-API-Auslieferung, Vor-/Nach-Cutover, originale KNMI-Georeferenz, zeit-/laufgleiche Niederschlags- und AIFS-PoP-Provenienz noch nicht nachgewiesen. Keine Client-/WMO-/DWD-Freigabe daraus ableiten.",
-    "Noch keine Veröffentlichung: vollständige kombinierte Draft-/SHA-/Review-, Source-, Bot-, Installer-, Worker-/Pages-, Stable-/Katalogprüfung; betroffene Consumer-/Widget-/Phasenregressionen und NoData-Fallbacks. #405 bleibt offen, #541/RUC und #914 Feldprovenienz separat.",
-    "Leit-Consumer-Nachprüfung: unvollständiges Worker-Niederschlagsbündel wird auch nach erfolgloser Ersatzquellensuche nicht als fusionierte Stunde ausgeliefert; damit kein Eintritt in RUC-/EPS-Reconciliation, die fehlende Mengen zuvor als 0 interpretieren konnte. Vollständige Ersatzbündel und echte Nullwerte bleiben zulässig. Kanonischer Consumer verwirft auch zwischengespeicherte oder sonstige unvollständige Bündel vor Reconciliation, erhält Basis und Availability-Flags; bei vollständiger Übernahme werden die belegten Flags gesetzt. 119 isolierte Assertions inklusive Gegenbeispiel am alten Worker, neuer realer Worker und extrahierter Consumer-Guard; integrierte Vitest-/Source-/Originaldatenprüfung erforderlich. Keine allgemeine NoData- oder RUC-Produktivfreigabe.",
-    "Leit-Auftrag: ausschließlich das Präfix im gemeinsamen moistureDewLabel entfernt; kompakte und erweiterte Aktuell-Ansicht sowie aria-label verwenden dasselbe Label. Rundung, Einheit, NoData-Strich, berechnet-Kennzeichnung, Quellendetails und gesamte Thermodynamik unverändert. Bestehende verpflichtende current-moisture-Regression um Darstellungs- und Provenienzvertrag ergänzt. Neue kombinierte Draft-/SHA-/Review-/Source-QA erforderlich."
+    "Nur die gemeinsame Taupunkt-Darstellungsvariable in src/App.tsx geändert; kompakte und erweiterte Darstellung sowie zugängliche Quellen-/Detailinformation erhalten. Einheit, Rundung, Temperatur-/Feuchtelogik, NoData und amtliche Warnungen unverändert.",
+    "Bestehende Pflichtregression scripts/test-current-moisture-0985462.mjs um fünf Darstellungs-/Provenienzassertions erweitert. Beide Blobs exakt aus dem vorqualifizierten früheren #1052-HEAD übernommen; neue kombinierte Draft-/SHA-/Review-/Source-/Installer-/Pages-/Stable-/Katalogprüfung erforderlich.",
+    "Der unabhängige Modellscope #1049/#1051 inklusive gemeinsamer Consumer-Härtung bleibt unveröffentlicht und vollständig SHA-gesichert im direkten Parent 749d79a73f9c3ebdfb04d8cb314d362af8bd9319. Keine Worker-/Daten-/Modelländerung in diesem Release; kein neues Providerbudget. Original-PRs nicht schließen; bei späterem Intake frische Stable-Basis und echte Originalpayloads/KNMI/AIFS/ICON-Cutover qualifizieren."
   ],
   "sourceOfTruth": [
-    "Live .531 main=mid-stable=latest=tag 85562f05835b5436dc93d6e0c1721f483e2e70ab; .531 Installer 46244567714 Attempt 2 success inkl. Worker, Pages Versuch 2, Stable und Katalog.",
-    "Original #1049 e712fa6eeaf66cef0f5c59246e9852287f205c37; #1051 29334d1fc2af83da62dc56113c572f93625b0201. Gemeinsamer Worker-Kern 2f2fd4b0605c6d8d7313de3ecf654f7d8a711442, beide Aggregate bc7b65c7a9e41bb181914cddd62b4d03cb050fa9. Keine alten Gesamtworker.",
-    "Gates auf gemeinsamem HEAD und reale Provider-/Consumer-Nachweise erforderlich; #1049/#1051 erst nach veröffentlichter vollständiger Scope-Übernahme schließen.",
-    "Draft 41127df4ac8291db7f6e90cfb40526c7383ac78c: 46248520219 Vitest/gezielte Regressionen success, 46248540851 SHA/Peer success, keine offenen Reviewthreads. Neue Consumer-Korrektur verlangt neue kombinierte QA. Zwei öffentliche API-Proben im verfügbaren Webzugriff nicht abrufbar; kein Originaldaten-PASS behauptet."
+    "Main=mid-stable=latest v0.9.85.531 85562f05835b5436dc93d6e0c1721f483e2e70ab; .531 Installer 46244567714 Attempt 2 erfolgreich.",
+    "Früherer #1052 HEAD 749d79a73f9c3ebdfb04d8cb314d362af8bd9319 mit Draft 46250476858 und SHA 46250493271 success; diese QA ist historisch und nicht auf den neuen HEAD übertragbar.",
+    "Einziger produktiver Release-Owner bleibt #1052; .532 Target unverändert, #1053 und #1038 bleiben Draft. Keine erzwungene Bündelung unabhängiger fachlicher Blocker."
   ]
 }
