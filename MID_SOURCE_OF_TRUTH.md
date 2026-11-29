@@ -1,3 +1,11 @@
+# MID v0.9.85.531 · Verlässliche hyperlokale Einzelparameter und zeitkohärente Temperaturreferenzen
+
+- Vorbereitungsbasis .529 ccc52892029f5e198ba950c4a34b377a223466f3. #1044 .530 ist einziger produktiver Ready-Train; nach dessen vollständig verifizierter Promotion frische Stable-Basis und neues Target .530→.531.
+- #1046 Draft 46149632947 und SHA 46149662431 success; #1048 Draft 46178288474 und SHA 46178314848 success, jeweils ausschließlich auf Original-HEAD. Temperaturkandidat laut Spezial-Handoff 64/64 lokale isolierte Tests, 6000 Gegenproben und zusätzliche tatsächliche Modul-Vitest-Fälle; kein vollständiger Runner-PASS dieses Kandidaten.
+- Kombinierte Draft-/Review-/Source-/Installer-/Worker-/Pages-/Stable-/Katalogprüfung noch erforderlich. Keine physische iOS-Abnahme oder gemessene Forecast-Skill-Verbesserung behaupten.
+- Verifizierte Promotion .530: main=mid-stable=latest=tag 1e1ddd0e412b72e138530b4146257725ccedda69; Source 46235943522, Bot 46237187613, Installer 46237228790 mit Core/Heavy/Worker/Pages Versuch 2/Stable/Katalog success. Release-Target .530→.531 ausschließlich im gemeinsamen Draft #1046.
+- Draft 46241238323 (837 passed, 3 skipped) und SHA 46241267524 grün auf c878338b85d08598457782e7f7428d2306642987. Source 46241503841 failure: Heavy-browser-state 141279113402 APT-Mirror-Timeout, Exit 124 vor Browserausführung; neun andere Core/Heavy-Gruppen und Source-Kern grün. Neue vollständige Source-/Review-QA nach Korrektur erforderlich; keinerlei Gate-Ausnahme.
+
 # MID v0.9.85.530 · Laufgleiche saisonale Karten und vorbereitete OPERA-Rasterprojektion
 
 - Vorbereitungsbasis Stable .528 011bdbfe1ccf35a1ddf4aa85b949213ec4dbce91. Vorgängerrelease .529 #1041 muss zuerst vollständig promotet sein.

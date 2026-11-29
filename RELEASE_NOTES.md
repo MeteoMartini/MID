@@ -1,3 +1,9 @@
+# MID v0.9.85.531
+
+- Erhalt unabhängiger hyperlokaler Beobachtungskorrekturen für Luftfeuchte, Taupunkt, Druck, Böen, Windrichtung und tiefe Bewölkung.
+- Unterscheidung fehlender Modellhintergründe und Beobachtungswerte von echten Nullwerten.
+- Zeitkohärente Temperaturreferenzen und belastbare Eingaben für die gefühlte Temperatur.
+
 # MID v0.9.85.530
 
 - Saisonale Begleitfelder für ICON-D2-RUC werden nur bei passendem Modelllauf, Gültigkeitszeitpunkt und identischem Raster kombiniert. Fehlende Daten bleiben erkennbar.

@@ -118,5 +118,97 @@ class FullSummaryAB(unittest.TestCase):
             self.compare(cube[:, order, :], chunk_points=8)
 
 
+    def test_exact_production_writer_full_chunk_and_tail(self):
+        """Actual production writer and packers; only summary callable differs."""
+        import contextlib
+        import io
+        import json
+        import tempfile
+        from ruc_pack import pack_eps_members
+        from test_ruc_p3_phase_profile import load_subject
+
+        # A real 4096-point block and a one-cell tail. Distinct values at
+        # both sides of the boundary prevent a silent skip or duplicate.
+        source = np.random.default_rng(20261129).gamma(1.7, 3.2, (28, 20, 4097))
+        source[:, :, 0] = np.nan
+        source[:, :, 1] = 0.0
+        source[:, :, 2] = .2
+        source[:, :, 3] = 5.0
+        source[:, :, 4095] = 3.0
+        source[:, :, 4096] = 9.0
+        source[7, 0, 4096] = np.nan
+        source[8, 1, 4096] = np.inf
+        source[9, 2, 4096] = -np.inf
+        before = hashlib.sha256(source.tobytes()).hexdigest()
+
+        def run_writer(summarize, root, label):
+            # Two independent AST namespaces, no production module mutation.
+            writer = load_subject(pack_eps_members, summarize, pack_cell_major,
+                                  EPS_SUMMARY_FIELDS)
+            members = root / (label + '-members.bin')
+            summary = root / (label + '-summary.bin')
+            with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()) as log:
+                warnings.simplefilter('ignore', RuntimeWarning)
+                writer(source, members, summary, 4096)
+            rows = [line for line in log.getvalue().splitlines()
+                    if line.startswith('RUC_P3_EPS_TIMINGS ')]
+            self.assertEqual(len(rows), 1)
+            timing = json.loads(rows[0].split(' ', 1)[1])
+            self.assertEqual((timing['chunks'], timing['points'], timing['validTimes'],
+                              timing['members']), (2, 4097, 28, 20))
+            return members, summary
+
+        def same_file(left, right, expected_bytes):
+            self.assertEqual(left.stat().st_size, expected_bytes)
+            self.assertEqual(right.stat().st_size, expected_bytes)
+            with left.open('rb') as a, right.open('rb') as b:
+                while True:
+                    block = a.read(1024 * 1024)
+                    self.assertEqual(block, b.read(1024 * 1024))
+                    if not block:
+                        break
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            ref_members, ref_summary = run_writer(self.ref, root, 'reference')
+            new_members, new_summary = run_writer(candidate_full_summary, root, 'candidate')
+            same_file(ref_members, new_members, 4097 * 28 * 20 * 2)
+            same_file(ref_summary, new_summary, 4097 * 28 * 6 * 2)
+
+            # Decode independent point-time-member/field offsets, not just
+            # matching hashes. NoData wire sentinel must differ from zero.
+            members = np.memmap(new_members, dtype='<u2', mode='r',
+                                shape=(4097, 28, 20))
+            summary = np.memmap(new_summary, dtype='<i2', mode='r',
+                                shape=(4097, 28, 6))
+            self.assertTrue((members[0] == 65535).all())
+            self.assertTrue((summary[0] == -32768).all())
+            self.assertTrue((members[1] == 0).all())
+            self.assertTrue((summary[1] == 0).all())
+            self.assertTrue((summary[2, :, 0] == 0).all())
+            self.assertTrue((summary[3, :, 1] == 0).all())
+            self.assertTrue((members[4095] == 300).all())
+            self.assertTrue((summary[4095, :, 2:] == 300).all())
+            self.assertEqual(int(members[4096, 7, 0]), 65535)
+            self.assertEqual(int(members[4096, 8, 1]), 65535)
+            self.assertEqual(int(members[4096, 9, 2]), 65535)
+            self.assertTrue((summary[4096, :, :2] == 1000).all())
+            self.assertTrue((summary[4096, :, 2:] == 900).all())
+            del members, summary
+
+            # Negative control: alter one non-quantile field only in the tail.
+            def wrong_tail(block):
+                data = candidate_full_summary(block)
+                if block.shape[2] == 1:
+                    data['precipitation_mean'] = data['precipitation_mean'] + 1
+                return data
+            bad_members, bad_summary = run_writer(wrong_tail, root, 'tampered')
+            same_file(ref_members, bad_members, 4097 * 28 * 20 * 2)
+            with self.assertRaises(AssertionError):
+                same_file(ref_summary, bad_summary, 4097 * 28 * 6 * 2)
+            self.assertEqual(hashlib.sha256(source.tobytes()).hexdigest(), before)
+
+
+
 if __name__ == '__main__':
     unittest.main()
