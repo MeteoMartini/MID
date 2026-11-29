@@ -1050,3 +1050,6 @@ test('release App identity and restricted token scope fail closed before every S
 
 // Structured guard halt evidence is diagnostic, never a mitigation permit.
 await import('../tools/ci/review-halt-receipt.test.mjs');
+
+// Independent read-only consumer; only bounded real ZIP bytes and fresh metadata qualify diagnostic evidence.
+await import('../tools/ci/review-halt-consumer.test.mjs');
