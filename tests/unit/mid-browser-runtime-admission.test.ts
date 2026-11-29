@@ -1,5 +1,6 @@
 import {describe,it,expect,vi} from 'vitest';
 import {readFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
 import {verifyMidBrowserEngines,midBrowserNeedsHostDependencies} from '../../tools/ci/browser-runtime-admission.mjs';
 
 const make=(broken?:'chromium'|'webkit'|'dom')=>{
@@ -50,6 +51,19 @@ describe('MID pinned Chromium + WebKit smoke-before-apt',()=>{
   ['AssertionError: DOM regression',false],
  ])('classifies missing native dependencies but not other errors: %s',(message,expected)=>{
   expect(midBrowserNeedsHostDependencies(Error(message))).toBe(expected);
+ });
+ it('limits alternate Ubuntu archive rewriting to known hosts, preserving security, metadata and unknown sources',()=>{
+  const code=readFileSync('scripts/prepare-browser-runtimes.mjs','utf8');
+  const rule=code.match(/const ubuntuMirrorRule=String\.raw`([^`]+)`;/)?.[1];
+  expect(rule).toBeTruthy();
+  const source=['https://azure.archive.ubuntu.com/ubuntu/','http://us-east-1.ec2.archive.ubuntu.com/ubuntu priority:2','https://archive.ubuntu.com/ubuntu/','https://security.ubuntu.com/ubuntu/','https://archive.ubuntu.com.evil.example/ubuntu/','https://other.example/ubuntu/','# https://archive.ubuntu.com/ubuntu/'].join('\n')+'\n';
+  const expected=['https://mirrors.edge.kernel.org/ubuntu/','https://mirrors.edge.kernel.org/ubuntu priority:2','https://mirrors.edge.kernel.org/ubuntu/','https://security.ubuntu.com/ubuntu/','https://archive.ubuntu.com.evil.example/ubuntu/','https://other.example/ubuntu/','# https://archive.ubuntu.com/ubuntu/'].join('\n')+'\n';
+  expect(execFileSync('sed',['-E',rule!],{input:source,encoding:'utf8'})).toBe(expected);
+  expect(code).toContain('APT::Update::Error-Mode "any"');
+  expect(code).toContain('Acquire::https::Timeout "20"');
+  expect(code).toContain('Acquire::Retries "1"');
+  expect(code).toContain("'APT_CONFIG='+aptConfig");
+  expect(code).not.toMatch(/allow-unauthenticated|AllowInsecureRepositories|Check-Valid-Until\s+\"false\"|Verify-Peer\s+\"false\"/i);
  });
  it('retains pinned versions and mandatory browser test contract',()=>{
   const code=readFileSync('scripts/prepare-browser-runtimes.mjs','utf8');
