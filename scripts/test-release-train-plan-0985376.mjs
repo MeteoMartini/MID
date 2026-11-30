@@ -1053,3 +1053,6 @@ await import('../tools/ci/review-halt-receipt.test.mjs');
 
 // Independent read-only consumer; only bounded real ZIP bytes and fresh metadata qualify diagnostic evidence.
 await import('../tools/ci/review-halt-consumer.test.mjs');
+
+// Published-Stable first-parent budget observation; never a reservation.
+await import('../tools/ci/review-mitigation-budget.test.mjs');
