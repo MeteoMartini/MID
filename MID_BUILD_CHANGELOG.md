@@ -1,3 +1,9 @@
+## MID v0.9.85.535 · 2026-11-30 · Veröffentlichungsabläufe transparenter beobachten
+
+- Isolierter P0-Intake #526 aus #1056 f1789d9362299f4c96f2c5637394263b84e6994c: 13 exakte Diagnose-/Test-/Workflowblobs. Bestehendes Timing-Audit um rein lesende, SHA-gebundene Wakeup-Beobachtung erweitern; keine Änderung an Source-Bot, Installer, Review-Gate, Freigaben, Publikationslock oder Recovery-Autorität.
+- Die lesende Backlog-Abfrage nutzt eine enge GET-Allowlist; der bestehende Preflight besitzt bereits issues:read. Keine neuen Secrets, Schreibrechte, Scheduler oder Gebühren. Beobachtung ist keine atomare Reservierung und autorisiert keinen Release.
+- Historische kombinierte Draft-, SHA- und Buildparitätsläufe des Quell-PR sind keine Abnahme dieses selektiven HEAD; neue vollständige Draft-/Source-/Installer-/Stable-QA erforderlich.
+
 ## MID v0.9.85.534 · 2026-11-29 · Verlässlichere RUC-Datenevidenz
 
 - Isolierter RUC-Diagnose-/Observer-Scope aus dem gesicherten #1053 HEAD f648500d8fab8d0a11e2364b65228669b05fee2e: acht unveränderte Fach- und Testblobs. Vollständige erneute Einzelrun-Inventur nur bei nachgewiesenem API-Restbudget und unveränderter Artefakt-/SHA-/Parent-Prüfung. Bei unklarer Provenienz oder ausgeschöpftem Budget fail-closed.
