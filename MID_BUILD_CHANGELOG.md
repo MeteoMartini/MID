@@ -1,3 +1,8 @@
+## MID v0.9.85.539 · 2026-11-30 · Veröffentlichungsnachweise einheitlicher prüfen
+
+- Selektiver Intake von sechs exakt geprüften Code-/Testblobs aus #1056; gemeinsame Installer- und Katalogidentität für Broker-, Vorgänger- und Wakeup-Beobachtung; Regressionen gegen doppelte Dispatches, fehlende oder driftende Zeitstempel sowie fremde Runs.
+- Nur lesende Beobachtungen, keine neue Freigabe-, Retry-, Schreib- oder Reservierungsautorität. Keine Workflow-, App-Identitäts-, Review-Guard- oder Build-Paritätsänderungen. #526/#983 bleiben offen.
+
 ## MID v0.9.85.538 · 2026-11-30 · Unabhängige Build-Vergleiche präzisieren
 
 - Isolierter diagnostischer Paritäts-Intake aus #1056 a96adc3209ad229c4e594319ca67c636b39ee1ea: fünf exakte Workflow-/Code-/Testblobs und selektiver Testaggregator, kanonischer Build-Input-Resolver unverändert.

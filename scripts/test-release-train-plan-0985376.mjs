@@ -942,6 +942,11 @@ test('retry evidence shadow: exact attempt-specific inventory, one predeploy fai
 
 import '../tools/ci/release-self-heal-collector.test.mjs';
 
+// Shared read-only Installer/catalogue observations: selected #1056 regression suites.
+import '../tools/ci/release-broker-shadow.test.mjs';
+import '../tools/ci/release-reservation-observation.test.mjs';
+import '../tools/ci/release-train-wakeup.test.mjs';
+
 // Proposed native publication fence: structural tests do not certify live lock semantics.
 function checkNativePublicationFence(source,install,ruc,manual){
  const uncomment=doc=>doc.replace(/^ *#.*\n/gm,'');
@@ -1059,12 +1064,3 @@ await import('../tools/ci/review-halt-consumer.test.mjs');
 
 // Published-Stable first-parent budget observation; never a reservation.
 await import('../tools/ci/review-mitigation-budget.test.mjs');
-
-// Promotion wakeup must reject duplicate dispatches and catalogue identity drift.
-await import('../tools/ci/release-train-wakeup.test.mjs');
-
-// Broker shadow must use the same complete Installer inventory as the wakeup.
-await import('../tools/ci/release-broker-shadow.test.mjs');
-
-// Exercise the shared catalogue contract independently of broker and wakeup transport.
-await import('../tools/ci/release-reservation-observation.test.mjs');
