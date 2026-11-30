@@ -128,3 +128,8 @@ test('valid leap day and sub-millisecond UTC precision are accepted',()=>{
  const g=original527();g.sourceRun.created_at='2026-11-27T09:17:31.123456Z';
  assert.equal(inspectPublishedChain(g).sourceSeconds,589);
 });
+
+await import('./release-train-wakeup.test.mjs');
+await import('./release-resource-observation.test.mjs');
+await import('./release-reservation-observation.test.mjs');
+await import('./release-broker-shadow.test.mjs');
