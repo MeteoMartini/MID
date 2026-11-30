@@ -1,4 +1,5 @@
-// Read-only evidence collection. No logs, writes, retry or release authority.
+// Read-only evidence collection. Optional exact-job log capture; no writes, retry or release authority.
+import {inspectRetryEvidence} from './release-self-heal-evidence.mjs';
 const repo='MeteoMartini/MID',repoId=1305110795,installerWorkflowId=315863138;
 const api='https://api.github.com/repos/'+repo+'/';
 const maxBytes=4*1024*1024;
@@ -29,8 +30,8 @@ function jobInventory(inventory,runId,attempt,head){
 
 // The injected GET is an evidence source, not a proof of authentication.
 // A successful snapshot is observational, not atomic and never a permit.
-export async function collectReleaseRetrySnapshot({runId,attempt,get}={}){
- if(!valid(runId,attempt)||typeof get!=='function')return hold('INVALID_INPUT');
+export async function collectReleaseRetrySnapshot({runId,attempt,get,captureFailureLog}={}){
+ if(!valid(runId,attempt)||typeof get!=='function'||(captureFailureLog!==undefined&&typeof captureFailureLog!=='function'))return hold('INVALID_INPUT');
  const p=paths(runId,attempt);
  const refs=async()=>{const [m,s]=await Promise.all(refPaths.map(get));if(m?.name!=='main'||s?.name!=='mid-stable'||m.protected!==true||s.protected!==true||!sha(m.commit?.sha)||!sha(s.commit?.sha))throw Error('REF_UNVERIFIED');return {main:m.commit.sha,stable:s.commit.sha};};
  try{
@@ -43,6 +44,23 @@ export async function collectReleaseRetrySnapshot({runId,attempt,get}={}){
   const first=jobInventory(inventory,runId,attempt,original.head_sha);
   if(first.error)return hold(first.error);
   const jobs=first.jobs;
+  // Only an exact, current, single pre-deploy failed job can reach log capture.
+  // The readback below surrounds capture; neither a successful CLI exit nor two GET snapshots are a CAS.
+  const input={repository:repo,expectedRunId:runId,expectedAttempt:attempt,before:original,after:original,refsBefore:before,refsAfter:before,inventory};
+  let captured=null,logCaptureState='NOT_REQUESTED';
+  if(captureFailureLog){
+   logCaptureState='NOT_CURRENT_OR_UNQUALIFIED';
+   if(attempt===1&&latestFingerprint===originalFingerprint&&before.main===original.head_sha&&before.main!==before.stable&&inspectRetryEvidence(input).reason==='LOG_PROVENANCE_MISSING'){
+    const failed=jobs.find(j=>j.conclusion==='failure');
+    const binding=Object.freeze({runId,attempt,jobId:failed.id,headSha:original.head_sha});
+    try{
+     const c=await captureFailureLog(binding);
+     if(c?.runId===runId&&c.attempt===attempt&&c.jobId===failed.id&&c.headSha===original.head_sha&&c.exitCode===0&&c.signal===null&&c.stderr===''&&c.retrievalSucceeded===true&&c.complete===true&&typeof c.text==='string'&&c.text.trim()&&c.text.length<=8000000&&!c.text.includes('UNKNOWN STEP')){
+      captured={...binding,retrievalSucceeded:true,complete:true,text:c.text};logCaptureState='CAPTURE_REPORTED_COMPLETE';
+     }else logCaptureState='CAPTURE_UNQUALIFIED';
+    }catch{logCaptureState='CAPTURE_FAILED';}
+   }
+  }
   const [after,latestAfter,originalAfter,inventoryAfter]=await Promise.all([refs(),get(p.run),get(p.original),get(p.jobs)]);
   const last=jobInventory(inventoryAfter,runId,attempt,original.head_sha);
   if(last.error||first.fingerprint!==last.fingerprint)return hold('JOB_INVENTORY_DRIFT');
@@ -50,13 +68,29 @@ export async function collectReleaseRetrySnapshot({runId,attempt,get}={}){
   if(!identity(latestAfter,runId)||!identity(originalAfter,runId)||latestFingerprint!==fingerprint(latestAfter)||originalFingerprint!==fingerprint(originalAfter))return hold('RUN_DRIFT');
   const historical=latestAfter.run_attempt!==attempt||latestAfter.status!=='completed'||latestAfter.conclusion!=='failure'||after.main!==original.head_sha||after.main===after.stable;
   if(!historical&&originalFingerprint!==fingerprint(latestAfter))return hold('LATEST_ATTEMPT_MISMATCH');
-  return result(historical?'HISTORICAL_ONLY':'CURRENT_METADATA_ONLY',{metadataQualified:true,originalAttempt:attempt,latestAttempt:latestAfter.run_attempt,latestStatus:latestAfter.status,latestConclusion:latestAfter.conclusion,head:original.head_sha,refs:after,totalJobs:jobs.length,failed:jobs.filter(j=>j.conclusion==='failure'||j.conclusion==='cancelled').map(j=>({id:j.id,name:j.name,conclusion:j.conclusion}))});
+  const decision=captureFailureLog&&!historical?inspectRetryEvidence({...input,after:originalAfter,refsAfter:after,inventory:inventoryAfter,log:captured}):null;
+  // Never emit raw logs or claim authenticated log completeness, even on a reported complete capture.
+  return result(historical?'HISTORICAL_ONLY':'CURRENT_METADATA_ONLY',{metadataQualified:true,originalAttempt:attempt,latestAttempt:latestAfter.run_attempt,latestStatus:latestAfter.status,latestConclusion:latestAfter.conclusion,head:original.head_sha,refs:after,totalJobs:jobs.length,failed:jobs.filter(j=>j.conclusion==='failure'||j.conclusion==='cancelled').map(j=>({id:j.id,name:j.name,conclusion:j.conclusion})),...(captureFailureLog?{logCaptureState,decisionReason:decision?.reason??null,classification:decision?.classification??null,eligibleForReview:decision?.eligibleForReview===true}: {})});
  }catch{return hold('READ_FAILED');}
+}
+
+// Qualification of the real GitHub CLI argv, but no automatic live invocation.
+// The caller supplies exec transport; no shell, stderr concatenation, retry or POST.
+export function exactRetryLogCapture(exec){
+ if(typeof exec!=='function')throw Error('Missing log transport');
+ return async binding=>{
+  if(!id(binding?.runId)||binding.attempt!==1||!id(binding.jobId)||!sha(binding.headSha))throw Error('Invalid log binding');
+  const args=['run','view',String(binding.runId),'--repo','github.com/'+repo,'--attempt',String(binding.attempt),'--job',String(binding.jobId),'--log'];
+  const r=await exec('gh',args,{timeout:15000,maxBuffer:8000000,encoding:'utf8',shell:false});
+  // Successful CLI transport is not proof GitHub retained every log line.
+  const complete=r?.status===0&&r.signal===null&&r.error==null&&r.stderr===''&&typeof r.stdout==='string'&&r.stdout.trim().length>0&&r.stdout.length<=8000000&&!r.stdout.includes('UNKNOWN STEP')&&!r.stdout.includes('\ufffd');
+  return {...binding,exitCode:r?.status??null,signal:r?.signal??null,stderr:complete?'':'UNQUALIFIED',retrievalSucceeded:complete,complete,text:complete?r.stdout:''};
+ };
 }
 
 // Fixed GitHub host, exact generated GET endpoints, no redirects or retries.
 // The production caller must separately establish token scope and identity.
-export async function collectLiveReleaseRetrySnapshot({runId,attempt,token,fetchImpl=globalThis.fetch}={}){
+export async function collectLiveReleaseRetrySnapshot({runId,attempt,token,fetchImpl=globalThis.fetch,captureFailureLog}={}){
  if(!valid(runId,attempt)||typeof token!=='string'||!token||token.length>4096||/\s/.test(token)||typeof fetchImpl!=='function')return hold('INVALID_INPUT');
  const p=paths(runId,attempt),allowed=new Set([...refPaths,p.run,p.original,p.jobs]);
  const signal=AbortSignal.timeout(20000);
@@ -76,5 +110,5 @@ export async function collectLiveReleaseRetrySnapshot({runId,attempt,token,fetch
    }finally{try{await reader.cancel();}catch{}reader.releaseLock();}
   }finally{if(!response.bodyUsed)try{await response.body?.cancel();}catch{}}
  };
- return collectReleaseRetrySnapshot({runId,attempt,get});
+ return collectReleaseRetrySnapshot({runId,attempt,get,captureFailureLog});
 }

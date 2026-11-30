@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {collectReleaseRetrySnapshot,collectLiveReleaseRetrySnapshot} from './release-self-heal-collector.mjs';
+import {collectReleaseRetrySnapshot,collectLiveReleaseRetrySnapshot,exactRetryLogCapture} from './release-self-heal-collector.mjs';
 const repo='MeteoMartini/MID',runId=42,attempt=1,head='a'.repeat(40),stable='b'.repeat(40),time='2026-11-29T08:51:21Z';
 const run='actions/runs/42',original=run+'/attempts/1',jobs=original+'/jobs?per_page=100';
 const root='https://api.github.com/repos/'+repo+'/';
@@ -47,6 +47,29 @@ test('second complete inventory rejects job/step drift and incomplete readback; 
  const {r,calls}=await replay(setup,(v,p,n)=>{if(p===jobs&&n===2){v.jobs.reverse();v.jobs.find(j=>j.id===10).steps.reverse();}});
  assert.equal(r.reason,'CURRENT_METADATA_ONLY');assert.equal(calls.filter(p=>p===jobs).length,2);
 });
+const profileNames=['Release-ZIP prüfen und immutable Snapshot vorbereiten','Release-Core, Build, Audit und iOS prüfen',...[1,2,3,4].map(n=>'Release-Core-Regression · core-'+n+'/4'),'Release-Heavy · heavy-browser-state ·','Release-Heavy · heavy-mountain-visual ·','Release-Heavy · heavy-native-map ·',...[1,2,3].map(n=>'Release-Heavy · heavy-unified-map · '+n+'/3'),'Vollständig geprüften Release sammeln und committen','GitHub-Pages-Artefakt parallel vorbereiten','Geprüften MID-Worker sicher automatisch veröffentlichen',...[1,2,3].map(n=>'MID auf GitHub Pages veröffentlichen · Versuch '+n),...[1,2].map(n=>'Pages-Retry abkühlen · '+n),'Erfolgreichen Pages-/Worker-Release finalisieren','SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren'];
+function candidate(){const d=base();d[jobs]={total_count:profileNames.length,jobs:profileNames.map((name,i)=>({id:100+i,name,run_id:runId,run_attempt:1,head_sha:head,head_branch:'main',status:'completed',conclusion:i===11?'failure':i<12?'success':'skipped',steps:[]}))};return d;}
+const captureOk=b=>({...b,exitCode:0,signal:null,stderr:'',retrievalSucceeded:true,complete:true,text:'HTTP 503 upstream temporarily unavailable'});
+async function captureReplay({mutate=()=>{},capture=captureOk,drift=()=>{}}={}){
+ const d=candidate(),calls=[],captures=[];mutate(d);
+ const r=await collectReleaseRetrySnapshot({runId,attempt,get:async p=>{calls.push(p);const v=structuredClone(d[p]);drift(v,p,calls.filter(x=>x===p).length);return v;},captureFailureLog:async binding=>{captures.push(binding);return capture(binding);}});
+ readonly(r);assert.ok(calls.length<=10);assert.ok(captures.length<=1);return {r,captures,calls};
+}
+test('exact failed-job capture is enclosed by full inventory and ref readback; diagnostic only',async()=>{
+ const {r,captures,calls}=await captureReplay();assert.equal(r.eligibleForReview,true);assert.equal(r.decisionReason,'PRE_DEPLOY_CANDIDATE_UNAUTHENTICATED');assert.equal(r.logCaptureState,'CAPTURE_REPORTED_COMPLETE');assert.equal(captures[0].jobId,111);assert.equal(captures[0].headSha,head);assert.equal(calls.length,10);assert.ok(!JSON.stringify(r).includes('HTTP 503'));
+});
+for(const [name,patch] of [['nonzero exit',{exitCode:1}],['signal',{signal:'SIGTERM'}],['stderr is not a failed-job log',{stderr:'HTTP 503'}],['incomplete',{complete:false}],['failed retrieval',{retrievalSucceeded:false}],['wrong job',{jobId:110}],['wrong attempt',{attempt:2}],['wrong SHA',{headSha:stable}],['unknown step',{text:'UNKNOWN STEP HTTP 503'}],['deterministic',{text:'TypeError HTTP 503'}]])test('capture fail closed: '+name,async()=>assert.equal((await captureReplay({capture:b=>({...captureOk(b),...patch})})).r.eligibleForReview,false));
+test('capture transport failure does not classify transport stderr',async()=>{const {r}=await captureReplay({capture:()=>{throw Error('HTTP 503');}});assert.equal(r.logCaptureState,'CAPTURE_FAILED');assert.equal(r.eligibleForReview,false);});
+for(const [name,mutate] of [['historical',d=>{d[run].run_attempt=2;d[run].conclusion='success';}],['cancelled',d=>d[jobs].jobs[11].conclusion='cancelled'],['second failure',d=>d[jobs].jobs[10].conclusion='failure'],['downstream side effect',d=>d[jobs].jobs[12].conclusion='success'],['incomplete profile',d=>{d[jobs].jobs.pop();d[jobs].total_count--;}],['already promoted',d=>d['branches/mid-stable'].commit.sha=head]])test('no log retrieval: '+name,async()=>{const {r,captures}=await captureReplay({mutate});assert.equal(captures.length,0);assert.ok(r.eligibleForReview!==true);});
+test('drift during capture blocks all authority and eligibility',async()=>{for(const [path,change,reason] of [[run,v=>v.run_attempt=2,'RUN_DRIFT'],['branches/main',v=>v.commit.sha='c'.repeat(40),'REF_DRIFT'],[jobs,v=>v.jobs[11].conclusion='success','JOB_INVENTORY_DRIFT']]){const {r,captures}=await captureReplay({drift:(v,p,n)=>{if(p===path&&n===2)change(v);}});assert.equal(captures.length,1);assert.equal(r.reason,reason);assert.ok(r.eligibleForReview!==true);}});
+test('exact CLI capture pins argv, limits and no shell; failed transport cannot qualify',async()=>{
+ const binding={runId,attempt,jobId:111,headSha:head};
+ let calls=0;const good=exactRetryLogCapture(async(command,args,opts)=>{calls++;assert.equal(command,'gh');assert.deepEqual(args,['run','view','42','--repo','github.com/MeteoMartini/MID','--attempt','1','--job','111','--log']);assert.equal(opts.shell,false);assert.equal(opts.timeout,15000);assert.equal(opts.maxBuffer,8000000);return {status:0,signal:null,stderr:'',stdout:'HTTP 503'};});
+ assert.equal((await good(binding)).complete,true);assert.equal(calls,1);
+ for(const patch of [{status:1},{signal:'SIGTERM'},{stderr:'HTTP 503'},{stdout:'UNKNOWN STEP HTTP 503'},{stdout:'\ufffd'},{stdout:''},{error:new Error('timeout')}]){const bad=exactRetryLogCapture(async()=>({status:0,signal:null,stderr:'',stdout:'HTTP 503',...patch}));const r=await bad(binding);assert.equal(r.complete,false);assert.equal(r.text,'');}
+ await assert.rejects(()=>good({...binding,attempt:2}));assert.equal(calls,1);
+});
+
 function response(url,body,init={}){const r=new Response(body,{status:200,headers:{'content-type':'application/json'},...init});Object.defineProperty(r,'url',{value:url});return r;}
 async function transport(change=()=>undefined){const d=base(),calls=[];const r=await collectLiveReleaseRetrySnapshot({runId,attempt,token:'synthetic-token',fetchImpl:async(url,options)=>{calls.push(url);assert.ok(url.startsWith(root));assert.equal(options.method,'GET');assert.equal(options.redirect,'error');assert.equal(options.headers.Authorization,'Bearer synthetic-token');assert.equal(options.headers['X-GitHub-Api-Version'],'2022-11-28');assert.ok(options.signal instanceof AbortSignal);const path=url.slice(root.length);assert.ok(Object.hasOwn(d,path));return change(url,path,options)??response(url,JSON.stringify(d[path]));}});readonly(r);assert.ok(calls.length<=10);return {r,calls};}
 test('transport success uses only fixed GET paths',async()=>{const {r,calls}=await transport();assert.equal(r.reason,'CURRENT_METADATA_ONLY');assert.equal(calls.length,10);});
