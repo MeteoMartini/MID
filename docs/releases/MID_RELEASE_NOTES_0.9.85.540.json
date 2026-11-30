@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "version": "0.9.85.540",
+  "title": "Review-Nachweise nachvollziehbarer prüfen",
+  "date": "2026-11-30",
+  "external": [
+    "Technische Prüfmodule für spätere automatisierte Review-Wiederaufnahme werden ergänzt. Wetterdaten, Warnungen und Bedienung bleiben unverändert."
+  ],
+  "internal": [
+    "Sechs exakte Review-Halt-/Consumer-/Budget-Blobs aus #1056 mit strikt gemeinsamer Katalogprüfung und realen synthetischen ZIP-Gegenproben. Bestehende Release-Train-Regressionen vollständig erhalten.",
+    "Diagnostik ohne Workflow-Aktivierung, keine produktive Review-Mitigationsberechtigung, keine atomare Budgetreservierung, keine App-/Guard-/Triggeränderung. Der aktuelle produktive Guard liefert die neuen Receipt-Felder noch nicht; Live-Konsum bleibt fail-closed. #526/#983/#1024 offen."
+  ],
+  "sourceOfTruth": [
+    "main=mid-stable=latest/tag v0.9.85.539 b9644b1c29ab1ac9a57cd61ab723dce24c77e5a4; Source 46487560495, Bot 46489692527, Installer 46489809772 success inklusive Katalog.",
+    "Original #1056 2c015e4229e2c079cec8140f311054d0b8bddac0; SHA 46489418541, Vitest 46489342247, Doppelbuild 46489342263 success nur auf Original-HEAD. Neue kombinierte QA erforderlich."
+  ]
+}

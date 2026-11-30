@@ -946,3 +946,8 @@ import '../tools/ci/release-self-heal-collector.test.mjs';
 import '../tools/ci/release-broker-shadow.test.mjs';
 import '../tools/ci/release-reservation-observation.test.mjs';
 import '../tools/ci/release-train-wakeup.test.mjs';
+
+// Review-halt and budget evidence: diagnostic suites, no workflow activation.
+import '../tools/ci/review-halt-receipt.test.mjs';
+import '../tools/ci/review-halt-consumer.test.mjs';
+import '../tools/ci/review-mitigation-budget.test.mjs';
