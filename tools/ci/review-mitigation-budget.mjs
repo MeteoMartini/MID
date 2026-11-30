@@ -1,3 +1,4 @@
+import {publishedCatalogue} from './release-reservation-observation.mjs';
 // Diagnostic first-parent history with verified published Stable integrations.
 // No signed checkpoint, reservation, model call, write or release authority.
 const REPO='MeteoMartini/MID', RID=1305110795, SHA=/^[a-f0-9]{40}$/, VERSION=/^0\.\d+\.\d+\.\d+$/, BRANCH=/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/;
@@ -13,7 +14,7 @@ const ancestry=(c,from,to)=>from!==to&&c?.status==='ahead'&&c.base_commit?.sha==
 const match=(p,n,head,base,branch)=>p?.number===n&&p.state==='open'&&p.draft===false&&p.head?.sha===head&&p.head?.ref===branch&&sameRepo(p.head?.repo)&&p.base?.sha===base&&p.base?.ref==='main'&&sameRepo(p.base?.repo);
 function publication(p,sha){
  const version=p?.version,tag=p?.tag,release=p?.release;
- return VERSION.test(version??'')&&tag?.ref==='refs/tags/v'+version&&tag.object?.type==='commit'&&tag.object?.sha===sha&&release?.tag_name==='v'+version&&release.target_commitish===sha&&release.draft===false&&release.prerelease===false&&positive(release.id)&&typeof release.published_at==='string'&&Number.isFinite(Date.parse(release.published_at));
+ return VERSION.test(version??'')&&publishedCatalogue(release,tag,sha,version);
 }
 export function inspectReviewBudget({pr,main,stable,comparison,prCommits,publications,relations,target,checkpoint=null,final}={}){
  const n=pr?.number,head=pr?.head?.sha,base=pr?.base?.sha,branch=pr?.head?.ref;
