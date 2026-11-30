@@ -1,3 +1,7 @@
+# MID v0.9.85.534
+
+- Die technischen Prüfungen der RUC-Datenversorgung werden robuster gegen unvollständige GitHub-Artefaktlisten. Meteorologische Werte, Warnungen und Datenformate bleiben unverändert.
+
 # MID v0.9.85.533
 
 - Die technische Browser-Prüfumgebung wird widerstandsfähiger gegen Ausfälle einzelner Ubuntu-Paketserver. Wetterfunktionen und Datenquellen bleiben unverändert.

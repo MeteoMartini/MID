@@ -1,3 +1,8 @@
+## MID v0.9.85.534 · 2026-11-29 · Verlässlichere RUC-Datenevidenz
+
+- Isolierter RUC-Diagnose-/Observer-Scope aus dem gesicherten #1053 HEAD f648500d8fab8d0a11e2364b65228669b05fee2e: acht unveränderte Fach- und Testblobs. Vollständige erneute Einzelrun-Inventur nur bei nachgewiesenem API-Restbudget und unveränderter Artefakt-/SHA-/Parent-Prüfung. Bei unklarer Provenienz oder ausgeschöpftem Budget fail-closed.
+- P3 gepaarte Offline-A/B- und Wire-Paritätsdiagnose; keine produktive Kompression, keine geänderte EPS-Quantilberechnung oder Publisher-Autorität, kein behaupteter Speedup oder 168h-SLO-PASS.
+
 ## MID v0.9.85.533 · 2026-11-29 · Robustere technische Veröffentlichungsprüfungen
 
 - Isolierter APT-/Browser-Runtime-Scope aus #1055: vier unveränderte Fach- und Testblobs aus 3d700c052e9653c2f4c4e4853a6eaf08349df74e. Bekannte Ubuntu-Mirrorprofile erhalten zwei getrennte HTTPS-Archive; Security-Quelle, Signaturen, Zeitlimits, Browserprüfungen und alle Releasegates bleiben unverändert. Unbekannte Profile unverändert; tatsächliche Runner-Transportverfügbarkeit bleibt zu prüfen.
