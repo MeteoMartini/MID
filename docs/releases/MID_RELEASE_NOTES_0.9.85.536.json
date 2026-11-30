@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "0.9.85.536",
+  "title": "Veröffentlichungsfehler nachvollziehbarer einordnen",
+  "date": "2026-11-30",
+  "external": [
+    "Technische Fehler bei Veröffentlichungen lassen sich anhand des exakten Prüflaufs und seiner vollständigen Jobübersicht besser nachvollziehen. Wetterdaten, Warnungen und Bedienung bleiben unverändert."
+  ],
+  "internal": [
+    "Isolierter read-only Recovery-Intake aus #1056 d7a29709b1c1c14d8f69853e49865c0c3e3124e4: drei exakte Diagnose-/Testblobs und ausschließlich die zugehörigen Regressionen in der bestehenden Testsuite.",
+    "Run-/Attempt-/Job-/SHA-Bindung, wiederholte Inventar- und Ref-Prüfung, begrenzte optionale CLI-Logerfassung mit separater stderr-/Exit-/Signalprüfung. Keine Rohlogs im Ergebnis, keine automatische Ausführung, kein Retry-, Schreib- oder Release-Permit.",
+    "Keine Änderungen an Source-Bot, Installer, Workflows, Produktionsfence, App-Identität, Reviews oder Artefakt-Wiederverwendung. #526/#983 bleiben offen."
+  ],
+  "sourceOfTruth": [
+    "main=mid-stable=latest/tag v0.9.85.535 55094a084d5ce5dffe24287c1f24ce088203f606; Installer 46377930988 success.",
+    "Original #1056 d7a29709b1c1c14d8f69853e49865c0c3e3124e4 erhalten; SHA 46380374515, Draft 46380313223, Parität 46380313023 success auf Original, keine Übertragung auf selektiven HEAD."
+  ]
+}
