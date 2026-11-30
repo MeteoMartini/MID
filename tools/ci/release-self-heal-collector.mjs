@@ -1,5 +1,5 @@
 // Read-only evidence collection. No logs, writes, retry or release authority.
-const repo='MeteoMartini/MID';
+const repo='MeteoMartini/MID',repoId=1305110795,installerWorkflowId=315863138;
 const api='https://api.github.com/repos/'+repo+'/';
 const maxBytes=4*1024*1024;
 const id=x=>Number.isSafeInteger(x)&&x>0;
@@ -10,12 +10,22 @@ const result=(reason,metadata={})=>Object.freeze({reason,...metadata,retryAuthor
 const hold=reason=>result(reason,{metadataQualified:false});
 const refPaths=['branches/main','branches/mid-stable'];
 const paths=(runId,attempt)=>{const run='actions/runs/'+runId,original=run+'/attempts/'+attempt;return {run,original,jobs:original+'/jobs?per_page=100'};};
-const identity=(r,runId)=>r?.id===runId&&id(r.workflow_id)&&id(r.run_number)&&id(r.repository?.id)&&r.repository.full_name===repo&&r.head_repository?.id===r.repository.id&&r.head_repository.full_name===repo&&r.path==='.github/workflows/install-mid.yml'&&r.event==='workflow_dispatch'&&r.head_branch==='main'&&sha(r.head_sha)&&id(r.actor?.id)&&id(r.triggering_actor?.id)&&valid(runId,r.run_attempt)&&stamp(r.created_at)&&stamp(r.run_started_at)&&stamp(r.updated_at)&&r.created_at<=r.run_started_at&&r.run_started_at<=r.updated_at;
+const identity=(r,runId)=>r?.id===runId&&r.workflow_id===installerWorkflowId&&id(r.run_number)&&r.repository?.id===repoId&&r.repository.full_name===repo&&r.head_repository?.id===repoId&&r.head_repository.full_name===repo&&r.path==='.github/workflows/install-mid.yml'&&r.event==='workflow_dispatch'&&r.head_branch==='main'&&sha(r.head_sha)&&id(r.actor?.id)&&id(r.triggering_actor?.id)&&valid(runId,r.run_attempt)&&stamp(r.created_at)&&stamp(r.run_started_at)&&stamp(r.updated_at)&&r.created_at<=r.run_started_at&&r.run_started_at<=r.updated_at;
 const lineage=r=>JSON.stringify([r.id,r.workflow_id,r.run_number,r.repository.id,r.head_repository.id,r.path,r.event,r.head_branch,r.head_sha,r.actor.id,r.created_at]);
 const fingerprint=r=>JSON.stringify([lineage(r),r.run_attempt,r.triggering_actor.id,r.status,r.conclusion,r.run_started_at,r.updated_at]);
 const terminal=new Set(['success','failure','cancelled','skipped','timed_out','action_required','neutral','stale','startup_failure']);
 const latestState=r=>r.status==='completed'?terminal.has(r.conclusion):['queued','in_progress','waiting','pending','requested'].includes(r.status)&&r.conclusion===null;
 const same=(a,b)=>a.main===b.main&&a.stable===b.stable;
+// A second complete, attempt-bound inventory prevents stale/mixed API observations.
+// Compare exposed evidence only; step metadata does not prove command or log bytes.
+function jobInventory(inventory,runId,attempt,head){
+ const jobs=inventory?.jobs;
+ if(!Array.isArray(jobs)||!id(inventory.total_count)||inventory.total_count>=100||jobs.length!==inventory.total_count)return {error:'INCOMPLETE_INVENTORY'};
+ const stepOk=s=>id(s?.number)&&typeof s.name==='string'&&s.name.length>0&&s.name.length<=512&&s.status==='completed'&&terminal.has(s.conclusion);
+ if(jobs.some(j=>!id(j?.id)||typeof j.name!=='string'||!j.name||j.name.length>512||j.run_id!==runId||j.run_attempt!==attempt||j.head_sha!==head||j.head_branch!=='main'||j.status!=='completed'||!terminal.has(j.conclusion)||!Array.isArray(j.steps)||j.steps.length>200||!j.steps.every(stepOk)||new Set(j.steps.map(s=>s.number)).size!==j.steps.length)||new Set(jobs.map(j=>j.id)).size!==jobs.length||new Set(jobs.map(j=>j.name)).size!==jobs.length)return {error:'JOB_IDENTITY_MISMATCH'};
+ const evidence=jobs.map(j=>[j.id,j.name,j.run_id,j.run_attempt,j.head_sha,j.head_branch,j.status,j.conclusion,j.started_at??null,j.completed_at??null,j.steps.map(s=>[s.number,s.name,s.status,s.conclusion,s.started_at??null,s.completed_at??null]).sort((a,b)=>a[0]-b[0])]).sort((a,b)=>a[0]-b[0]);
+ return {jobs,fingerprint:JSON.stringify(evidence)};
+}
 
 // The injected GET is an evidence source, not a proof of authentication.
 // A successful snapshot is observational, not atomic and never a permit.
@@ -30,10 +40,12 @@ export async function collectReleaseRetrySnapshot({runId,attempt,get}={}){
   const [original,inventory]=await Promise.all([get(p.original),get(p.jobs)]);
   if(!identity(original,runId)||original.run_attempt!==attempt||original.status!=='completed'||original.conclusion!=='failure'||lineage(original)!==latestLineage)return hold('UNEXPECTED_ORIGINAL_ATTEMPT');
   const originalFingerprint=fingerprint(original);
-  const jobs=inventory?.jobs;
-  if(!Array.isArray(jobs)||!id(inventory.total_count)||inventory.total_count>=100||jobs.length!==inventory.total_count)return hold('INCOMPLETE_INVENTORY');
-  if(jobs.some(j=>!id(j?.id)||typeof j.name!=='string'||!j.name||j.name.length>512||j.run_id!==runId||j.run_attempt!==attempt||j.head_sha!==original.head_sha||j.head_branch!=='main'||j.status!=='completed'||!terminal.has(j.conclusion)||!Array.isArray(j.steps)||j.steps.length>200)||new Set(jobs.map(j=>j.id)).size!==jobs.length||new Set(jobs.map(j=>j.name)).size!==jobs.length)return hold('JOB_IDENTITY_MISMATCH');
-  const [after,latestAfter,originalAfter]=await Promise.all([refs(),get(p.run),get(p.original)]);
+  const first=jobInventory(inventory,runId,attempt,original.head_sha);
+  if(first.error)return hold(first.error);
+  const jobs=first.jobs;
+  const [after,latestAfter,originalAfter,inventoryAfter]=await Promise.all([refs(),get(p.run),get(p.original),get(p.jobs)]);
+  const last=jobInventory(inventoryAfter,runId,attempt,original.head_sha);
+  if(last.error||first.fingerprint!==last.fingerprint)return hold('JOB_INVENTORY_DRIFT');
   if(!same(before,after))return hold('REF_DRIFT');
   if(!identity(latestAfter,runId)||!identity(originalAfter,runId)||latestFingerprint!==fingerprint(latestAfter)||originalFingerprint!==fingerprint(originalAfter))return hold('RUN_DRIFT');
   const historical=latestAfter.run_attempt!==attempt||latestAfter.status!=='completed'||latestAfter.conclusion!=='failure'||after.main!==original.head_sha||after.main===after.stable;
