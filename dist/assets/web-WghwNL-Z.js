@@ -1,0 +1,1 @@
+import{ha as e}from"./index-CIolg3gc.js";var t=class extends e{async show(e){}async hide(e){}};export{t as SplashScreenWeb};
