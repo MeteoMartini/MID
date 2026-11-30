@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {SOURCE_JOBS} from './attested-reuse-policy.mjs';
-import {inspectProtectedSource,observeProtectedSource} from './protected-source-attestation.mjs';
+import {inspectProtectedSource,observeProtectedSource,PROTECTED_SOURCE_REQUIRED_JOBS} from './protected-source-attestation.mjs';
 const NOW=Date.parse('2026-10-30T20:00:00.000Z');
 const HEAD='a'.repeat(40),STABLE='f'.repeat(40),REPO='MeteoMartini/MID';
 const own=()=>({full_name:REPO,id:1305110795});
@@ -15,11 +14,12 @@ function fixture(){
  const pr={number:531,state:'closed',merged:true,draft:false,
   head:{sha:HEAD,ref:run.head_branch,repo:own()},
   base:{ref:'main',sha:'b'.repeat(40),repo:own()}};
- const names=[...SOURCE_JOBS,'Agent-Quellstand vollständig prüfen',
-  'RUC +27h Kern, EPS und Gesamtpaket','Extremwetterpolygone · echte Browserpixel'];
+ const names=[...PROTECTED_SOURCE_REQUIRED_JOBS,
+  'RUC +27h Kern, EPS und Gesamtpaket','Extremwetterpolygone · echte Browserpixel',
+  'Admit three genuine DWD 27h original runs, codec and contour (read-only)'];
  const items=names.map((name,i)=>({name,id:123400+i,run_id:run.id,
   run_attempt:1,head_sha:HEAD,workflow_name:'MID-Agent-Quellstand prüfen',
-  status:'completed',conclusion:i<SOURCE_JOBS.length+1?'success':'skipped'}));
+  status:'completed',conclusion:i<PROTECTED_SOURCE_REQUIRED_JOBS.length?'success':'skipped'}));
  return {run,pr,jobs:{total_count:items.length,jobs:items},
   sourceCommit:{sha:HEAD,tree:{sha:'c'.repeat(40)}},
   main:{object:{sha:STABLE}},stable:{object:{sha:STABLE}}};
@@ -28,9 +28,9 @@ const check=change=>{
  const f=fixture();change?.(f);
  return inspectProtectedSource(f,{runId:f.run.id,prNumber:531,signerSha:STABLE,now:NOW});
 };
-test('protected observation verifies 12 mandatory jobs, never grants reuse or release',()=>{
- const r=check();assert.equal(r.mandatoryJobs.length,12);
- assert.equal(r.optionalJobs.length,2);assert.equal(r.sourceSha,HEAD);
+test('protected observation verifies 13 mandatory jobs, never grants reuse or release',()=>{
+ const r=check();assert.equal(r.mandatoryJobs.length,13);
+ assert.equal(r.optionalJobs.length,3);assert.equal(r.sourceSha,HEAD);
  assert.equal(r.originalBaseSha,'b'.repeat(40));assert.equal(r.releaseAuthorized,false);
  assert.equal(r.reuseAuthorized,false);
  assert.equal(Date.parse(r.expiresAt)-Date.parse(r.issuedAt),86400000);
@@ -61,16 +61,23 @@ for(const [label,change] of [
 ]){
  test('protected pilot rejects '+label,()=>assert.throws(()=>check(change),/Protected Source observation rejected/));
 }
-test('optional gate absence does not imply a successful gate',()=>{
- const x=check(f=>{f.jobs.jobs.pop();f.jobs.total_count--});
- assert.equal(x.mandatoryJobs.length,12);assert.equal(x.optionalJobs.length,1);
+test('conditional gate absence fails closed; explicit skip is not success',()=>{
+ assert.throws(()=>check(f=>{f.jobs.jobs.pop();f.jobs.total_count--}),/Protected Source observation rejected/);
+ const x=check();assert.equal(x.optionalJobs.length,3);
+ assert.equal(x.optionalJobs.at(-1).conclusion,'skipped');
+});
+test('native detector is mandatory and native admission failure rejects',()=>{
+ assert.throws(()=>check(f=>{f.jobs.jobs.find(j=>j.name.startsWith('Determine whether')).conclusion='skipped'}),/Protected Source observation rejected/);
+ assert.throws(()=>check(f=>{f.jobs.jobs.at(-1).conclusion='failure'}),/Protected Source observation rejected/);
+ const x=check(f=>{f.jobs.jobs.at(-1).conclusion='success'});
+ assert.equal(x.optionalJobs.at(-1).conclusion,'success');
 });
 test('the pilot queries fixed authenticated GitHub GET endpoints and rechecks races',()=>{
  const f=fixture(),seen=[];
  const reader=(name,args)=>{
   assert.equal(name,'gh');assert.deepEqual(args.slice(0,3),['api','-X','GET']);
   const endpoint=args[3].replace('repos/MeteoMartini/MID/','');seen.push(endpoint);
-  if(endpoint.includes('/jobs?filter=latest'))return JSON.stringify(f.jobs);
+  if(endpoint.includes('/attempts/1/jobs?per_page=100'))return JSON.stringify(f.jobs);
   if(endpoint.startsWith('actions/runs/'))return JSON.stringify(f.run);
   if(endpoint.startsWith('pulls/'))return JSON.stringify(f.pr);
   if(endpoint.startsWith('git/commits/'))return JSON.stringify(f.sourceCommit);
@@ -79,7 +86,7 @@ test('the pilot queries fixed authenticated GitHub GET endpoints and rechecks ra
   throw Error('unrecognized endpoint');
  };
  const r=observeProtectedSource({runId:f.run.id,prNumber:531,signerSha:STABLE,now:NOW,invoke:reader});
- assert.equal(r.mandatoryJobs.length,12);assert.equal(seen.length,10);
+ assert.equal(r.mandatoryJobs.length,13);assert.equal(seen.length,10);
  assert.equal(seen.filter(s=>s==='git/ref/heads/main').length,2);
  let reads=0;
  assert.throws(()=>observeProtectedSource({runId:f.run.id,prNumber:531,signerSha:STABLE,now:NOW,

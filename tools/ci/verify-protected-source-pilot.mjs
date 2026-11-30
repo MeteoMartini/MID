@@ -7,7 +7,7 @@ import {mkdtemp,readFile,readdir,lstat,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {observeProtectedSource} from './protected-source-attestation.mjs';
+import {observeProtectedSource,PROTECTED_SOURCE_REQUIRED_JOBS} from './protected-source-attestation.mjs';
 
 const REPO='MeteoMartini/MID', REPO_ID=1305110795;
 const WORKFLOW='.github/workflows/attested-source-qualification.yml';
@@ -48,7 +48,7 @@ export function inspectSignedObservation({run,jobs,bytes,verified,independent},e
   'sourceTreeSha','originalBaseSha','sourceRunId','runAttempt','sourcePrNumber',
   'issuedAt','expiresAt','releaseAuthorized','reuseAuthorized','mandatoryJobs','optionalJobs'];
  if(!equal(Object.keys(report).sort(),keys.sort())||
-    report.schema!=='mid.protected-source-observation.v1'||
+    report.schema!=='mid.protected-source-observation.v2'||
     report.producerWorkflow!==SIGNER||report.repo!==REPO||report.repoId!==REPO_ID||
     report.signerSourceSha!==signerSha||report.sourceRunId!==sourceRunId||
     report.sourcePrNumber!==prNumber||report.releaseAuthorized!==false||
@@ -65,7 +65,8 @@ export function inspectSignedObservation({run,jobs,bytes,verified,independent},e
     fail('fresh Source-Gate identity mismatch');
  const omitTime=v=>{const {issuedAt,expiresAt,...rest}=v;return rest};
  if(!equal(omitTime(report),omitTime(independent))||
-    !Array.isArray(report.mandatoryJobs)||report.mandatoryJobs.length!==12)
+    !Array.isArray(report.mandatoryJobs)||report.mandatoryJobs.length!==PROTECTED_SOURCE_REQUIRED_JOBS.length||
+    !equal(report.mandatoryJobs.map(j=>j?.name),PROTECTED_SOURCE_REQUIRED_JOBS))
     fail('signed Source claims not equal to independently observed GitHub evidence');
  if(!Array.isArray(verified)||verified.length!==1)fail('missing or ambiguous Sigstore result');
  const result=verified[0]?.verificationResult,cert=result?.signature?.certificate;
@@ -80,9 +81,9 @@ export function inspectSignedObservation({run,jobs,bytes,verified,independent},e
     !Array.isArray(statement.subject)||statement.subject.length!==1||
     statement.subject[0]?.digest?.sha256!==hash(bytes))
     fail('signed subject digest/predicate mismatch');
- return Object.freeze({schema:'mid.protected-source-verification.v1',
+ return Object.freeze({schema:'mid.protected-source-verification.v2',
   signerSourceSha:signerSha,signingRunId,signingAttempt,sourceRunId,prNumber,
-  subjectSha256:hash(bytes),mandatoryJobs:12,signatureVerified:true,
+  subjectSha256:hash(bytes),mandatoryJobs:PROTECTED_SOURCE_REQUIRED_JOBS.length,signatureVerified:true,
   sourceReverified:true,releaseAuthorized:false,reuseAuthorized:false});
 }
 
@@ -108,7 +109,7 @@ async function main(){
   stdio:['ignore','pipe','pipe']});
  const api=endpoint=>JSON.parse(gh(['api','-X','GET','repos/'+REPO+'/'+endpoint]));
  const run=api('actions/runs/'+signingRunId);
- const jobs=api('actions/runs/'+signingRunId+'/jobs?filter=latest&per_page=100');
+ const jobs=api('actions/runs/'+signingRunId+'/attempts/'+signingAttempt+'/jobs?per_page=100');
  const dir=await mkdtemp(path.join(tmpdir(),'mid-signed-observation-'));
  try{
   gh(['run','download',String(signingRunId),'--repo',REPO,'--name',

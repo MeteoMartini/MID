@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {mkdtemp,mkdir,writeFile,symlink,rm,readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {environmentFingerprint,validateManifest,compareBuilds,buildInventory,captureInputs} from '../tools/ci/build-parity.mjs';
+import {environmentFingerprint,validateManifest,compareBuilds,buildInventory,captureInputs,assertUnchangedInputs} from '../tools/ci/build-parity.mjs';
 const manifest=()=>{const m=({schema:'mid.build-parity.v1',releaseAuthorized:false,inputs:{sourceSha:'a'.repeat(40),treeSha:'b'.repeat(40),lockSha:'c'.repeat(64),environmentSha:'d'.repeat(64),node:'v22.16.0',npm:'10.9.2',platform:'linux',arch:'x64',image:'20261025.353.1'},files:[{path:'index.html',bytes:10,sha256:'e'.repeat(64)},{path:'version.json',bytes:0,sha256:'f'.repeat(64)}]});
   const sha=s=>createHash('sha256').update(s).digest('hex');
   m.identity={schema:'mid.web-build-identity.v1',version:'0.9.85.377',sourceGitSha:m.inputs.sourceSha,builtAtUtc:'2026-10-30T15:00:00.000Z',assetsSha256:sha(m.files.map(f=>f.path+'\0'+f.sha256+'\n').join('')),assetCount:2};
@@ -91,7 +91,8 @@ test('Source optional remote npm cache cannot block exact Node setup or bypass m
  assert.equal(setups.length,requiredSourceJobs.length);
  for(const [,sha,config] of setups){assert.equal(sha,'949feb2413d6458794dcd2491c4babbbce0c15c1');assert.match(config,/node-version: 22.16.0/);assert.match(config,/package-manager-cache: false/);assert.doesNotMatch(config,/\bcache: npm/)}
  for(const token of ['npm ci','npm run audit:dependencies','npm run audit:all','npm run build','npm run test:regressions','fail-fast: false','Agent-Quellstand vollständig prüfen'])assert.ok(source.includes(token),token);
- assert.doesNotMatch(source,/continue-on-error/);
+ // Only the two exact, advisory timing uploads may fail without failing the gate.
+ assert.equal(inspectSourceTimingUploads(source,await read('ci/github/workflows/install-mid.yml')),true);
 });
 
 // Security qualification is executed by the existing mandatory parity test runner;
@@ -211,3 +212,99 @@ test('failed-release reader checks each attempt and rejects a retry racing the a
   assert.deepEqual(await request(2, 'inventory'), jobPaths);
   for (const attempt of [0, 11]) assert.deepEqual(await request(attempt), []);
 });
+
+test('all captured inputs must still match after the independent build',()=>{
+ const inputs=manifest().inputs;
+ assert.doesNotThrow(()=>assertUnchangedInputs(inputs,{...inputs}));
+ for(const key of Object.keys(inputs))assert.throws(()=>assertUnchangedInputs(inputs,{...inputs,[key]:'changed'}),new RegExp(key));
+ const missing={...inputs};delete missing.npm;
+ assert.throws(()=>assertUnchangedInputs(inputs,missing),/inventory/);
+ assert.throws(()=>assertUnchangedInputs(inputs,{...inputs,unknown:'new'}),/inventory/);
+});
+test('only the wall-clock timestamp is excluded from payload parity, not version or unknown metadata',()=>{
+ const a=manifest(),b=manifest();b.identity.version='0.9.85.378';
+ const refresh=m=>{const raw=JSON.stringify(m.identity,null,2)+'\n',f=m.files.find(f=>f.path==='mid-build-identity.json');f.bytes=Buffer.byteLength(raw);f.sha256=createHash('sha256').update(raw).digest('hex')};
+ refresh(b);const result=compareBuilds(a,b);assert.equal(result.equivalent,false);assert.equal(result.payloadEquivalent,false);assert.deepEqual(result.identityDifferences,['version']);
+ b.identity.extra='unknown';refresh(b);assert.throws(()=>validateManifest(b),/metadata/);
+});
+test('independent parity builds use the identical eight canonical release inputs without remote npm cache',async()=>{
+ const {releaseBuildInputs}=await import('../tools/ci/release-build-inputs.mjs');
+ const w=await readFile(new URL('../.github/workflows/build-parity-qualification.yml',import.meta.url),'utf8');
+ const step=w.split('\n      - name: ').find(s=>s.includes('run: node tools/ci/release-build-inputs.mjs'));
+ assert.ok(step);assert.deepEqual([...step.matchAll(/^          VITE_(\w+): .*$/gm)].map(m=>m[1]),releaseBuildInputs);
+ for(const k of releaseBuildInputs)assert.ok(step.includes('VITE_'+k+': ${{ vars.VITE_'+k+' }}'));
+ assert.ok(w.includes('package-manager-cache: false'));assert.doesNotMatch(w,/\bcache: npm/);assert.ok(w.includes('- tools/ci/release-build-inputs.mjs'));
+});
+
+// The independent runner must verify actual transferred bytes, not just manifests.
+await import('../tools/ci/build-transfer-observation.test.mjs');
+test('artifact transfer remains bounded, same-run, diagnostic and nonprivileged',async()=>{
+ const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
+ const w=await read('ci/github/workflows/build-parity-qualification.yml');
+ assert.equal(w,await read('.github/workflows/build-parity-qualification.yml'));
+ assert.match(w,/permissions:\n  contents: read\n/);assert.doesNotMatch(w,/secrets\.|attestations:|id-token:|contents: write|continue-on-error|workflow_run:|pull_request_target:|\n\s+(?:run-id|github-token|overwrite):/);
+ const payload='mid-build-payload-${{ github.run_id }}-${{ github.run_attempt }}-a';
+ assert.equal(w.split('name: '+payload).length-1,2);
+ const upload=w.split('\n      - name: ').find(s=>s.includes('path: dist/'));
+ assert.ok(upload);assert.match(upload,/if: matrix\.copy == 'a'/);assert.match(upload,/retention-days: 1/);assert.match(upload,/include-hidden-files: false/);assert.match(upload,/if-no-files-found: error/);
+ const download=w.split('\n      - name: ').find(s=>s.includes('path: ${{ runner.temp }}/payload-a'));
+ assert.ok(download);assert.ok(download.includes(payload));assert.match(download,/digest-mismatch: error/);
+ const seal=w.indexOf('build-transfer-observation.mjs seal '),transfer=w.indexOf('build-transfer-observation.mjs verify '),compare=w.indexOf('build-parity.mjs compare ');
+ assert.ok(seal>w.indexOf('build-parity.mjs inventory ')&&seal<w.indexOf('path: dist/')&&transfer>w.indexOf('path: ${{ runner.temp }}/payload-a')&&compare>transfer);
+ assert.ok(w.includes('needs: independent_build'));assert.ok(w.includes('copy: [a, b]'));
+ assert.equal((w.match(/path: dist\//g)||[]).length,1);assert.equal((w.match(/node-version: 22\.16\.0/g)||[]).length,2);
+ assert.equal((w.match(/\$RUNNER_TEMP\/payload-a/g)||[]).length,1,'transferred bytes must never be executed or deployed');
+ for(const token of ['- tools/ci/build-transfer-observation.mjs','- tools/ci/build-transfer-observation.test.mjs','"$RUNNER_TEMP/a/transfer.json"','"$RUNNER_TEMP/b/transfer.json"','"$RUNNER_TEMP/transfer-result.json"'])assert.ok(w.includes(token),token);
+});
+
+// Qualification-only: compare exact regression slot and execution evidence; never authorize reuse.
+await import('../tools/ci/gate-parity-observation.test.mjs');
+
+// Source and Installer use identical attempt/shard diagnostic namespaces; upload is not a gate.
+function inspectSourceTimingUploads(source,installer){
+ const fail=s=>{throw Error('Source timing observation: '+s)};
+ const job=(doc,name)=>{const a=doc.indexOf('\n  '+name+':\n');if(a<0)fail('missing '+name);const tail=doc.slice(a+1),next=tail.slice(1).search(/\n  [a-z][a-z0-9_]*:\n/);return next<0?tail:tail.slice(0,next+1)};
+ const inventory=(text)=>[...text.matchAll(/^          - shard: ([^\n]+)(?:\n            map_group: '([^'\n]*)')?$/gm)].map(x=>[x[1],x[2]??null]);
+ const expectedCore=Array.from({length:4},(_,i)=>['core-'+(i+1)+'/4','']);
+ const expectedHeavy=[['heavy-browser-state',''],['heavy-native-map',''],['heavy-mountain-visual',''],...[1,2,3].map(i=>['heavy-unified-map',i+'/3'])];
+ for(const [a,b,prefix,expected] of [['core_regressions','verify_core_shards','core-shard-',expectedCore],['heavy_regressions','verify_heavy','',expectedHeavy]]){
+  const s=job(source,a),i=job(installer,b),raw='mid-timings-'+prefix+'$'+'{{ strategy.job-index }}-$'+'{{ github.run_id }}-$'+'{{ github.run_attempt }}';
+  const installerExpected=prefix?expected.map(([name])=>[name,null]):expected;
+  if(JSON.stringify(inventory(s))!==JSON.stringify(expected)||JSON.stringify(inventory(i))!==JSON.stringify(installerExpected))fail('matrix identity/order '+a);
+  const marker='      - name: Laufzeitbericht ohne Freigabewirkung speichern\n';
+  if(s.split(marker).length!==2||i.split(marker).length!==2)fail('missing or duplicate upload '+a);
+  const step=s.split(marker)[1],prior=s.split(marker)[0];
+  if(!prior.includes('        run: npm run test:regressions\n')||!s.includes('    permissions:\n      contents: read\n'))fail('required tests/read scope '+a);
+  const expectedUpload=['        if: always()','        continue-on-error: true','        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2','        with:','          name: '+raw,'          path: $'+'{{ runner.temp }}/mid-regression-*/timings.json','          if-no-files-found: warn','          retention-days: 7','          include-hidden-files: false'].join('\n');
+  if(step.trimEnd()!==expectedUpload)fail('unsafe upload '+a);
+  if(!i.includes('          name: '+raw)||!i.includes('          path: $'+'{{ runner.temp }}/mid-regression-*/timings.json'))fail('Installer namespace drift');
+  if(/secrets\.|contents: write|id-token:|attestations:|overwrite:|github-token:|run-id:/.test(step))fail('privilege or cross-run transport '+a);
+ }
+ if((source.match(/name: mid-timings-/g)||[]).length!==2)fail('unexpected upload');
+ if((source.match(/continue-on-error/g)||[]).length!==2)fail('soft failure outside the two exact diagnostic uploads');
+ return true;
+}
+function sourceTimingNegativeCases(s,i){
+return [
+ [s.replace('mid-timings-core-shard-$'+'{{ strategy.job-index }}-$'+'{{ github.run_id }}-$'+'{{ github.run_attempt }}','mid-timings-core-shard-$'+'{{ strategy.job-index }}-$'+'{{ github.run_id }}'),i],
+ [s.replace("            map_group: '3/3'","            map_group: '2/3'"),i],
+ [s,i.replace("            map_group: '3/3'","            map_group: '2/3'")],
+ [s.replace('/mid-regression-*/timings.json','/**/*'),i],
+ [s.replace('        continue-on-error: true\n        uses: actions/upload-artifact@','        continue-on-error: false\n        uses: actions/upload-artifact@'),i],
+ [s.replace('          include-hidden-files: false','          include-hidden-files: false\n          github-token: $'+'{{ secrets.TEST }}'),i],
+ [s.replace('        run: npm run test:regressions\n      - name: Laufzeitbericht','        run: echo skipped\n      - name: Laufzeitbericht'),i],
+ [s+'\n# name: mid-timings-extra\n',i],
+ [s.replace('        run: npm run test:regressions\n      - name: Laufzeitbericht','        continue-on-error: true\n        run: npm run test:regressions\n      - name: Laufzeitbericht'),i],
+ [s.replace('  core_regressions:\n','  core_regressions:\n    continue-on-error: true\n'),i],
+ [s.replace('          include-hidden-files: false','          include-hidden-files: false\n        run: echo unsafe'),i],
+ [s.replace('        if: always()\n        continue-on-error: true','        if: success()\n        continue-on-error: true'),i]
+];}
+test('Source persists all ten timing observations without changing gate outcomes',async()=>{
+ const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
+ const [s,m,i]=await Promise.all(['.github/workflows/chatgpt-pr-gate.yml','ci/github/workflows/chatgpt-pr-gate.yml','.github/workflows/install-mid.yml'].map(read));
+ assert.equal(s,m);assert.equal(inspectSourceTimingUploads(s,i),true);
+ for(const [a,b] of sourceTimingNegativeCases(s,i))assert.throws(()=>inspectSourceTimingUploads(a,b),/Source timing observation:/);
+});
+
+// Diagnostic execution evidence; never a source or installer admission decision.
+await import('./lib/regression-execution-observation.test.mjs');
