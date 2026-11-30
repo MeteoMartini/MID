@@ -1,3 +1,9 @@
+## MID v0.9.85.538 · 2026-11-30 · Unabhängige Build-Vergleiche präzisieren
+
+- Isolierter diagnostischer Paritäts-Intake aus #1056 a96adc3209ad229c4e594319ca67c636b39ee1ea: fünf exakte Workflow-/Code-/Testblobs und selektiver Testaggregator, kanonischer Build-Input-Resolver unverändert.
+- Begrenzte Same-run/Attempt-Artefaktübertragung, unabhängige Byteinventur, Metadaten-/Input-Recheck; kein Ausführen oder Deployen des übertragenen Artefakts, kein Signatur-/Reuse-/Release-Permit.
+- Keine Änderungen an produktiven Source-/Installer-Pflichtgates, Broker, Review oder Rechten. #526/#983 bleiben offen; geschützte Attestierung separat.
+
 ## MID v0.9.85.537 · 2026-11-30 · Automatische Fehlerbehandlung präziser absichern
 
 - Exakter Run-/Attempt-/Job-/SHA-gebundener Logtransport, getrennte stdout/stderr, Exitstatus, Timeout und Größenlimit; unvollständige oder mehrdeutige Daten führen zu HOLD.

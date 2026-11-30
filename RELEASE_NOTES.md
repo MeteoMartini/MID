@@ -1,3 +1,7 @@
+# MID v0.9.85.538
+
+- Unabhängige technische Vergleichsbuilds prüfen jetzt auch die tatsächlich übertragenen Web-Dateien und unveränderte Build-Eingaben. Wetterdaten, Warnungen und Bedienung bleiben unverändert.
+
 # MID v0.9.85.537
 
 - Die technische Wiederholung vorübergehend fehlgeschlagener Veröffentlichungsprüfungen wird genauer abgesichert. Wetterdaten, Warnungen und Bedienung bleiben unverändert.

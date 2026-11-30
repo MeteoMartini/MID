@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {mkdtemp,mkdir,writeFile,symlink,rm,readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {environmentFingerprint,validateManifest,compareBuilds,buildInventory,captureInputs,assertUnchangedInputs} from '../tools/ci/build-parity.mjs';
+import {environmentFingerprint,validateManifest,compareBuilds,buildInventory,captureInputs,assertUnchangedInputs,validateReleaseTarget,preparedSnapshot,assertPreparedSnapshot} from '../tools/ci/build-parity.mjs';
 const manifest=()=>{const m=({schema:'mid.build-parity.v1',releaseAuthorized:false,inputs:{sourceSha:'a'.repeat(40),treeSha:'b'.repeat(40),lockSha:'c'.repeat(64),environmentSha:'d'.repeat(64),node:'v22.16.0',npm:'10.9.2',platform:'linux',arch:'x64',image:'20261025.353.1'},files:[{path:'index.html',bytes:10,sha256:'e'.repeat(64)},{path:'version.json',bytes:0,sha256:'f'.repeat(64)}]});
   const sha=s=>createHash('sha256').update(s).digest('hex');
   m.identity={schema:'mid.web-build-identity.v1',version:'0.9.85.377',sourceGitSha:m.inputs.sourceSha,builtAtUtc:'2026-10-30T15:00:00.000Z',assetsSha256:sha(m.files.map(f=>f.path+'\0'+f.sha256+'\n').join('')),assetCount:2};
@@ -255,6 +255,50 @@ test('artifact transfer remains bounded, same-run, diagnostic and nonprivileged'
  assert.equal((w.match(/path: dist\//g)||[]).length,1);assert.equal((w.match(/node-version: 22\.16\.0/g)||[]).length,2);
  assert.equal((w.match(/\$RUNNER_TEMP\/payload-a/g)||[]).length,1,'transferred bytes must never be executed or deployed');
  for(const token of ['- tools/ci/build-transfer-observation.mjs','- tools/ci/build-transfer-observation.test.mjs','"$RUNNER_TEMP/a/transfer.json"','"$RUNNER_TEMP/b/transfer.json"','"$RUNNER_TEMP/transfer-result.json"'])assert.ok(w.includes(token),token);
+});
+
+
+test('target preparation preserves original identity and detects all later source or lock drift',async()=>{
+ const root=await mkdtemp(path.join(tmpdir(),'mid-target-parity-'));
+ const git=(...args)=>execFileSync('git',args,{cwd:root,stdio:'pipe'}),from='0.9.85.537',to='0.9.85.538';
+ const pkg={version:from,dependencies:{fixture:'1.0.0'}},lock={version:from,packages:{'':{version:from,dependencies:pkg.dependencies},'node_modules/fixture':{version:'1.0.0'}}},target={fromVersion:from,toVersion:to,requireSourceOfTruth:true};
+ const write=(p,v)=>writeFile(path.join(root,p),JSON.stringify(v,null,2)+'\n');
+ try{
+  git('init','-q');git('config','user.name','Fixture');git('config','user.email','fixture@example.invalid');
+  await write('package.json',pkg);await write('package-lock.json',lock);await write('MID_RELEASE_TARGET.json',target);
+  await write('MID_IOS_STATUS.json',{releaseVersion:from,updatedAt:'2026-11-29T00:00:00.000Z',other:1});
+  await writeFile(path.join(root,'unrelated.js'),'original');git('add','.');git('commit','-qm','original');
+  const original=await captureInputs(root,{});
+  assert.equal(validateReleaseTarget(target,pkg),to);
+  for(const t of [{...target,fromVersion:to},{...target,toVersion:from},{...target,extra:true},null])assert.throws(()=>validateReleaseTarget(t,pkg),/target/);
+  const preparedLock=structuredClone(lock);preparedLock.version=to;preparedLock.packages[''].version=to;
+  await write('package.json',{...pkg,version:to});await write('package-lock.json',preparedLock);
+  await rm(path.join(root,'MID_RELEASE_TARGET.json'));
+  await write('MID_IOS_STATUS.json',{releaseVersion:to,updatedAt:'2026-11-30T00:00:00.000Z',other:1});
+  const a=await preparedSnapshot(root,to);assert.notEqual(a.lockSha,original.lockSha);
+  assert.equal(git('rev-parse','HEAD').toString().trim(),original.sourceSha);
+  assertPreparedSnapshot(a,await preparedSnapshot(root,to,{allowOutput:true}));
+  await write('MID_IOS_STATUS.json',{releaseVersion:to,updatedAt:'2026-11-30T00:00:01.000Z',other:1});
+  const b=await preparedSnapshot(root,to);assert.equal(a.treeSha256,b.treeSha256);assert.notEqual(a.exactSha256,b.exactSha256);
+  assert.throws(()=>assertPreparedSnapshot(a,b),/changed/);
+  await write('MID_IOS_STATUS.json',{releaseVersion:to,updatedAt:'2026-11-30T00:00:01.000Z',other:2});
+  await assert.rejects(preparedSnapshot(root,to),/iOS/);
+  await write('MID_IOS_STATUS.json',{releaseVersion:to,updatedAt:'2026-11-30T00:00:00.000Z',other:1});
+  await write('package-lock.json',{...preparedLock,extra:true});await assert.rejects(preparedSnapshot(root,to),/lockfile/);
+  await write('package-lock.json',preparedLock);await write('package.json',{...pkg,version:to,extra:true});await assert.rejects(preparedSnapshot(root,to),/package/);
+  await write('package.json',{...pkg,version:to});await writeFile(path.join(root,'unrelated.js'),'changed');await assert.rejects(preparedSnapshot(root,to),/path/);
+  await writeFile(path.join(root,'unrelated.js'),'original');await writeFile(path.join(root,'unexpected.js'),'new');await assert.rejects(preparedSnapshot(root,to),/untracked/);
+  await rm(path.join(root,'unexpected.js'));await write('MID_RELEASE_TARGET.json',target);await assert.rejects(preparedSnapshot(root,to),/not consumed/);
+ }finally{await rm(root,{recursive:true,force:true})}
+});
+test('prepared source identity participates in cross-build comparison',()=>{
+ const a=manifest(),b=manifest();
+ for(const m of [a,b])Object.assign(m.inputs,{preparedVersion:m.identity.version,preparedLockSha:'a'.repeat(64),preparedTreeSha256:'b'.repeat(64)});
+ assert.equal(compareBuilds(a,b).payloadEquivalent,true);
+ b.inputs.preparedTreeSha256='c'.repeat(64);
+ assert.equal(compareBuilds(a,b).payloadEquivalent,false);
+ assert.deepEqual(compareBuilds(a,b).inputDifferences,['preparedTreeSha256']);
+ b.inputs.preparedVersion='0.9.85.999';assert.throws(()=>validateManifest(b),/version/);
 });
 
 // Qualification-only: compare exact regression slot and execution evidence; never authorize reuse.
