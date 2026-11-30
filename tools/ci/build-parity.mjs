@@ -5,6 +5,7 @@ import {readFile,writeFile,readdir,lstat} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {isDeepStrictEqual} from 'node:util';
 
 const SHA=/^[a-f0-9]{40}$/, HASH=/^[a-f0-9]{64}$/;
 const hash=value=>createHash('sha256').update(value).digest('hex');
@@ -18,7 +19,11 @@ export function environmentFingerprint(env) {
 export function validateManifest(m) {
   if(m?.schema!=='mid.build-parity.v1'||m.releaseAuthorized!==false||!m.inputs||
       !SHA.test(m.inputs.sourceSha)||!SHA.test(m.inputs.treeSha)||!HASH.test(m.inputs.lockSha)||!HASH.test(m.inputs.environmentSha)) throw Error('Invalid build provenance');
-  if(Object.keys(m.inputs).sort().join(',')!=='arch,environmentSha,image,lockSha,node,npm,platform,sourceSha,treeSha') throw Error('Unknown or missing build input');
+  const keys=Object.keys(m.inputs).sort().join(',');
+  const legacy='arch,environmentSha,image,lockSha,node,npm,platform,sourceSha,treeSha';
+  const prepared='arch,environmentSha,image,lockSha,node,npm,platform,preparedLockSha,preparedTreeSha256,preparedVersion,sourceSha,treeSha';
+  if(keys!==legacy&&keys!==prepared)throw Error('Unknown or missing build input');
+  if(keys===prepared&&(!HASH.test(m.inputs.preparedLockSha)||!HASH.test(m.inputs.preparedTreeSha256)||!/^\d+\.\d+\.\d+\.\d+$/.test(m.inputs.preparedVersion)))throw Error('Invalid prepared build input');
   for(const key of ['node','npm','platform','arch','image']) if(typeof m.inputs[key]!=='string'||!m.inputs[key]||m.inputs[key].length>200) throw Error('Missing toolchain identity');
   if(!Array.isArray(m.files)||m.files.length<1||m.files.length>30000)throw Error('Incomplete build inventory');
   const names=new Set();let bytes=0;
@@ -33,6 +38,7 @@ export function validateManifest(m) {
   if(identity?.schema!=='mid.web-build-identity.v1'||identity.sourceGitSha!==m.inputs.sourceSha||
      !/^\d+\.\d+\.\d+\.\d+$/.test(identity.version)||!Number.isFinite(Date.parse(identity.builtAtUtc))||
      new Date(identity.builtAtUtc).toISOString()!==identity.builtAtUtc||identity.assetCount!==m.files.length-1)throw Error('Invalid build identity');
+  if(m.inputs.preparedVersion&&identity.version!==m.inputs.preparedVersion)throw Error('Prepared build version mismatch');
   const digest=createHash('sha256');
   for(const file of [...m.files].filter(f=>f.path!=='mid-build-identity.json').sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0))digest.update(file.path+'\0'+file.sha256+'\n');
   const raw=JSON.stringify(identity,null,2)+'\n',entry=m.files.find(f=>f.path==='mid-build-identity.json');
@@ -103,16 +109,99 @@ async function verifyEnvironmentFiles(root){
     execFileSync('git',['ls-files','--error-unmatch','--',name],{cwd:root,stdio:'pipe'});
   }
 }
+
+const targetPath='MID_RELEASE_TARGET.json';
+const versionPattern=/^\d+\.\d+\.\d+\.\d+$/;
+const preparedPaths=new Set([targetPath,'package.json','package-lock.json','CHANGELOG.md','public/CHANGELOG.md',
+  'RELEASE_NOTES.md','MID_SOURCE_OF_TRUTH.md','MID_BUILD_CHANGELOG.md','MID_BASELINE.json','MID_IOS_STATUS.json',
+  'src/version.ts','public/version.json','index.html','worker-src/00-core-observations.js','worker/metar-proxy.js',
+  'worker.js','public/service-worker.js','public/sw.js','ios/App/App.xcodeproj/project.pbxproj','contracts/index.json']);
+const outputPath=p=>p.startsWith('dist/')||p.startsWith('ios/App/App/public/');
+const gitText=(root,...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']});
+const originalJson=(root,p)=>JSON.parse(gitText(root,'show','HEAD:'+p));
+const readJson=async(root,p)=>JSON.parse(await readFile(path.join(root,p),'utf8'));
+export function validateReleaseTarget(target,pkg){
+  if(!target||typeof target!=='object'||Object.keys(target).sort().join(',')!=='fromVersion,requireSourceOfTruth,toVersion'||
+     !versionPattern.test(target.fromVersion)||!versionPattern.test(target.toVersion)||target.fromVersion===target.toVersion||
+     target.fromVersion!==pkg.version||target.requireSourceOfTruth!==true)throw Error('Unqualified release target');
+  return target.toVersion;
+}
+// Canonical prebuild is executed from the clean original commit. Only its known
+// mirrors may differ; exact post-preparation bytes are checked again after build.
+// The sole normalized field is the validated iOS status timestamp (not a build input).
+export async function preparedSnapshot(root,version,{allowOutput=false}={}){
+  const target=originalJson(root,targetPath),originalPkg=originalJson(root,'package.json');
+  if(validateReleaseTarget(target,originalPkg)!==version)throw Error('Prepared target identity changed');
+  const actualPkg=await readJson(root,'package.json');
+  if(!isDeepStrictEqual(actualPkg,{...originalPkg,version}))throw Error('Unexpected package mutation');
+  const expectedLock=originalJson(root,'package-lock.json');
+  expectedLock.version=version;
+  if(!expectedLock.packages?.[''])throw Error('Missing root lock identity');
+  expectedLock.packages[''].version=version;
+  if(!isDeepStrictEqual(await readJson(root,'package-lock.json'),expectedLock))throw Error('Unexpected lockfile mutation');
+  if((await lstat(path.join(root,targetPath)).catch(e=>{if(e.code==='ENOENT')return null;throw e}))!==null)throw Error('Release target not consumed');
+  if(gitText(root,'diff','--cached','--name-only','HEAD','--').trim())throw Error('Unexpected index mutation');
+  const untracked=gitText(root,'ls-files','--others','--exclude-standard','-z').split('\0').filter(Boolean);
+  if(untracked.some(p=>!allowOutput||!outputPath(p)))throw Error('Unexpected untracked source');
+  const changed=gitText(root,'diff','--name-only','--no-renames','-z','HEAD','--').split('\0').filter(Boolean).filter(p=>!allowOutput||!outputPath(p)).sort();
+  if(!changed.includes(targetPath)||!changed.includes('package.json')||!changed.includes('package-lock.json')||changed.some(p=>!preparedPaths.has(p)))throw Error('Unexpected prepared source path');
+  const exact=[],normalized=[];
+  for(const p of changed){
+    if(p===targetPath){exact.push([p,'deleted']);normalized.push([p,'deleted']);continue}
+    const file=path.join(root,p),stat=await lstat(file);
+    const mode=gitText(root,'ls-files','-s','--',p).split(' ')[0];
+    if(!stat.isFile()||stat.isSymbolicLink()||mode!==((stat.mode&0o111)?'100755':'100644'))throw Error('Unexpected prepared file type or mode');
+    const bytes=await readFile(file);
+    exact.push([p,hash(bytes)]);
+    if(p==='MID_IOS_STATUS.json'){
+      const old=originalJson(root,p),now=JSON.parse(bytes.toString('utf8'));
+      if(typeof now.updatedAt!=='string'||!Number.isFinite(Date.parse(now.updatedAt))||new Date(now.updatedAt).toISOString()!==now.updatedAt||
+         !isDeepStrictEqual(now,{...old,releaseVersion:version,updatedAt:now.updatedAt}))throw Error('Unexpected iOS status mutation');
+      normalized.push([p,hash(JSON.stringify({...now,updatedAt:'<preparation-time>'}))]);
+    }else normalized.push([p,hash(bytes)]);
+  }
+  return {version,exactSha256:hash(JSON.stringify(exact)),treeSha256:hash(JSON.stringify(normalized)),lockSha:hash(await readFile(path.join(root,'package-lock.json')))};
+}
+export function assertPreparedSnapshot(before,after){
+  if(!before||!after||!isDeepStrictEqual(before,after))throw Error('Prepared source changed during build');
+}
+async function prepareBuildInputs(root,env){
+  const original=await captureInputs(root,env);
+  const targetFile=path.join(root,targetPath);
+  const stat=await lstat(targetFile).catch(e=>{if(e.code==='ENOENT')return null;throw e});
+  if(!stat)return original;
+  if(!stat.isFile()||stat.isSymbolicLink())throw Error('Unsafe release target');
+  const version=validateReleaseTarget(await readJson(root,targetPath),await readJson(root,'package.json'));
+  // No alternative versioning algorithm: run the existing prebuild exactly.
+  execFileSync('npm',['run','prebuild'],{cwd:root,env,stdio:['ignore','pipe','pipe'],timeout:120000});
+  const preparation=await preparedSnapshot(root,version);
+  const after=await captureBuildState(root,env);
+  assertUnchangedInputs(original,{...after,lockSha:original.lockSha});
+  return {original,preparation};
+}
+async function verifyBuildInputs(record,root,env){
+  if(record?.original&&record?.preparation){
+    const {original,preparation}=record;
+    const after=await preparedSnapshot(root,preparation.version,{allowOutput:true});
+    assertPreparedSnapshot(preparation,after);
+    const state=await captureBuildState(root,env);
+    assertUnchangedInputs(original,{...state,lockSha:original.lockSha});
+    if(state.lockSha!==preparation.lockSha)throw Error('Prepared lockfile changed');
+    return {...original,preparedVersion:preparation.version,preparedLockSha:preparation.lockSha,preparedTreeSha256:preparation.treeSha256};
+  }
+  // Existing no-target diagnostics still require an unchanged source.
+  gitText(root,'diff','--quiet','HEAD','--','.',':(exclude)dist/**',':(exclude)ios/App/App/public/**');
+  if(gitText(root,'ls-files','--others','--exclude-standard','-z').split('\0').filter(Boolean).some(p=>!outputPath(p)))throw Error('Unexpected untracked source');
+  assertUnchangedInputs(record,await captureBuildState(root,env));
+  return record;
+}
+
 async function main(){
   const [mode,...args]=process.argv.slice(2);
   if(mode==='inputs'&&args.length===1){
-    await writeFile(args[0],JSON.stringify(await captureInputs(process.cwd()),null,2)+'\n',{flag:'wx'});
+    await writeFile(args[0],JSON.stringify(await prepareBuildInputs(process.cwd(),process.env),null,2)+'\n',{flag:'wx'});
   }else if(mode==='inventory'&&args.length===3){
-    const inputs=JSON.parse(await readFile(args[0],'utf8'));
-    // Prebuild is allowed to generate version mirrors; no VITE/toolchain change is allowed.
-    // Reject any source mutation during the build; generated output alone may differ.
-    execFileSync('git',['diff','--quiet','HEAD','--','.',':(exclude)dist/**',':(exclude)ios/App/App/public/**']);
-    assertUnchangedInputs(inputs,await captureBuildState(process.cwd(),process.env));
+    const inputs=await verifyBuildInputs(JSON.parse(await readFile(args[0],'utf8')),process.cwd(),process.env);
     const report={schema:'mid.build-parity.v1',releaseAuthorized:false,inputs,files:await buildInventory(args[1]),
       identity:JSON.parse(await readFile(path.join(args[1],'mid-build-identity.json'),'utf8'))};
     validateManifest(report);
