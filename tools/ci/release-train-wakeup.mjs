@@ -1,7 +1,7 @@
 // Promotion events are wakeups, not authorization. No mutation or retry API.
 import {pathToFileURL} from 'node:url';
 import {inspectInstallerJobObservation} from './release-chain-integrity.mjs';
-import {selectUniqueCompletedInstaller} from './release-reservation-observation.mjs';
+import {selectUniqueCompletedInstaller,publishedCatalogue,samePublishedCatalogue} from './release-reservation-observation.mjs';
 const repo='MeteoMartini/MID',repoId=1305110795,workflowId=315863138;
 const id=x=>Number.isSafeInteger(x)&&x>0;
 const sha=x=>typeof x==='string'&&x.length===40&&/^[a-f0-9]{40}$/.test(x);
@@ -13,8 +13,6 @@ const sameRepo=r=>r?.id===repoId&&r.full_name===repo;
 const matches=(r,e)=>r?.id===e.runId&&r.workflow_id===workflowId&&r.path==='.github/workflows/install-mid.yml'&&r.event==='workflow_dispatch'&&r.head_branch==='main'&&r.head_sha===e.packageSha&&r.run_attempt===e.attempt&&r.status==='completed'&&r.conclusion==='success'&&sameRepo(r.repository)&&sameRepo(r.head_repository)&&stamp(r.created_at)&&stamp(r.updated_at)&&r.created_at<=r.updated_at;
 const fp=r=>JSON.stringify([r.id,r.workflow_id,r.path,r.event,r.head_branch,r.head_sha,r.run_attempt,r.status,r.conclusion,r.repository.id,r.head_repository.id,r.created_at,r.updated_at]);
 const protectedRef=(r,name,head)=>r?.name===name&&r.protected===true&&r.commit?.sha===head;
-const published=(release,tag,head,v)=>id(release?.id)&&stamp(release.published_at)&&release.tag_name==='v'+v&&release.target_commitish===head&&release.draft===false&&release.prerelease===false&&tag?.ref==='refs/tags/v'+v&&tag.object?.type==='commit'&&tag.object.sha===head;
-const releaseFp=r=>JSON.stringify([r.id,r.tag_name,r.target_commitish,r.draft,r.prerelease,r.published_at]);
 // get and discover are observation inputs, never authentication or a release permit.
 export async function observePromotionWakeup({event,stableVersion,get,discover}={}){
  if(!valid(event)||!version(stableVersion)||typeof get!=='function'||typeof discover!=='function')return out('HOLD_INVALID_INPUT');
@@ -34,12 +32,12 @@ export async function observePromotionWakeup({event,stableVersion,get,discover}=
   let installer;
   try{installer=inspectInstallerJobObservation(original,inventory);}catch{return out('HOLD_INSTALLER_GATES_UNVERIFIED');}
   if(commit?.sha!==e.checkoutSha||!Array.isArray(commit.parents)||commit.parents.length!==1||commit.parents[0]?.sha!==e.packageSha)return out('HOLD_PROMOTION_LINEAGE');
-  if(!published(release,tagRef,e.checkoutSha,v))return out('HOLD_RELEASE_CATALOG');
+  if(!publishedCatalogue(release,tagRef,e.checkoutSha,v))return out('HOLD_RELEASE_CATALOG');
   const backlog=await discover();
   if(backlog?.schema!==1||backlog.repository!==repo||backlog.mainSha!==e.checkoutSha||backlog.stableSha!==e.checkoutSha||backlog.state!=='ADVISORY_STABLE_SNAPSHOT'||backlog.releaseAuthorized!==false||backlog.validForIntegrationReview!==false||!Array.isArray(backlog.blockers)||backlog.blockers.length!==0||!Array.isArray(backlog.backlog))return out('HOLD_BACKLOG_UNVERIFIED');
   const [after,latest,latestRelease,latestTag,latestInventory]=await Promise.all([refs(),get(run),get('releases/latest'),get(tag),get(inventoryPath)]);
   const last=selectUniqueCompletedInstaller(latestInventory,e.packageSha);
-  if(!pinned(after)||!matches(latest,e)||fp(latest)!==fingerprint||!published(latestRelease,latestTag,e.checkoutSha,v)||releaseFp(latestRelease)!==releaseFp(release)||!matches(last,e)||fp(last)!==fingerprint)return out('HOLD_OBSERVATION_DRIFT');
+  if(!pinned(after)||!matches(latest,e)||fp(latest)!==fingerprint||!samePublishedCatalogue({release,tag:tagRef},{release:latestRelease,tag:latestTag},e.checkoutSha,v)||!matches(last,e)||fp(last)!==fingerprint)return out('HOLD_OBSERVATION_DRIFT');
   return out('PROMOTION_OBSERVED_BACKLOG_REFRESHED',{runId:e.runId,attempt:e.attempt,stableSha:e.checkoutSha,version:v,jobCount:installer.jobCount,pagesAttempt:installer.pagesAttempt,backlog:backlog.backlog});
  }catch{return out('HOLD_READ_FAILED');}
 }

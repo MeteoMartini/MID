@@ -989,10 +989,12 @@ test('normal premerge requires complete predecessor, rejects missing/mixed gates
  const run={id:42,name:'MID-Release aus ZIP installieren und veröffentlichen',workflow_id:315863138,path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',head_branch:'main',head_sha:pack,repository:repo,head_repository:repo,run_attempt:1,status:'completed',conclusion:'success',created_at:ts,updated_at:ts};
  const names=['Release-ZIP prüfen und immutable Snapshot vorbereiten','Release-Core, Build, Audit und iOS prüfen',...[1,2,3,4].map(n=>'Release-Core-Regression · core-'+n+'/4'),...[1,2,3].map(n=>'Release-Heavy · heavy-unified-map · '+n+'/3'),'Release-Heavy · heavy-mountain-visual ·','Release-Heavy · heavy-native-map ·','Release-Heavy · heavy-browser-state ·','Vollständig geprüften Release sammeln und committen','GitHub-Pages-Artefakt parallel vorbereiten','Geprüften MID-Worker sicher automatisch veröffentlichen','Erfolgreichen Pages-/Worker-Release finalisieren','SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren',...[1,2,3].map(n=>'MID auf GitHub Pages veröffentlichen · Versuch '+n),...[1,2].map(n=>'Pages-Retry abkühlen · '+n)];
  const inv='actions/runs?head_sha='+pack+'&per_page=100',runPath='actions/runs/42',attempt=runPath+'/attempts/1',jobs=attempt+'/jobs?per_page=100',tag='git/ref/tags/v'+version,release='releases/latest';
- const table={'branches/main':{name:'main',protected:true,commit:{sha:base}},'branches/mid-stable':{name:'mid-stable',protected:true,commit:{sha:base}},[release]:{id:7,tag_name:'v'+version,target_commitish:base,draft:false,prerelease:false},[tag]:{ref:'refs/tags/v'+version,object:{type:'commit',sha:base}},['git/commits/'+base]:{sha:base,parents:[{sha:pack}]},[inv]:{total_count:2,workflow_runs:[run,{...run,id:43,event:'push',conclusion:'skipped'}]},[runPath]:run,[attempt]:run,[jobs]:{total_count:names.length,jobs:names.map((name,i)=>({name,id:100+i,run_id:42,run_attempt:1,head_sha:pack,status:'completed',conclusion:['MID auf GitHub Pages veröffentlichen · Versuch 1','MID auf GitHub Pages veröffentlichen · Versuch 3','Pages-Retry abkühlen · 2','GitHub-Pages-Artefakt parallel vorbereiten'].includes(name)?'skipped':'success'}))}};
+ const table={'branches/main':{name:'main',protected:true,commit:{sha:base}},'branches/mid-stable':{name:'mid-stable',protected:true,commit:{sha:base}},[release]:{id:7,tag_name:'v'+version,target_commitish:base,draft:false,prerelease:false,published_at:ts},[tag]:{ref:'refs/tags/v'+version,object:{type:'commit',sha:base}},['git/commits/'+base]:{sha:base,parents:[{sha:pack}]},[inv]:{total_count:2,workflow_runs:[run,{...run,id:43,event:'push',conclusion:'skipped'}]},[runPath]:run,[attempt]:run,[jobs]:{total_count:names.length,jobs:names.map((name,i)=>({name,id:100+i,run_id:42,run_attempt:1,head_sha:pack,status:'completed',conclusion:['MID auf GitHub Pages veröffentlichen · Versuch 1','MID auf GitHub Pages veröffentlichen · Versuch 3','Pages-Retry abkühlen · 2','GitHub-Pages-Artefakt parallel vorbereiten'].includes(name)?'skipped':'success'}))}};
  const cases=[
   [()=>{},()=>{},'PREDECESSOR_CATALOG_CLOSURE_OBSERVED'],
   [d=>d[release].target_commitish=pack,()=>{},'HOLD_CATALOG_NOT_CONFIRMED'],
+  [d=>delete d[release].published_at,()=>{},'HOLD_CATALOG_NOT_CONFIRMED'],
+  [d=>d[release].published_at='2026-11-31T12:12:18Z',()=>{},'HOLD_CATALOG_NOT_CONFIRMED'],
   [d=>d[tag].object.sha=pack,()=>{},'HOLD_CATALOG_NOT_CONFIRMED'],
   [d=>{d[inv].workflow_runs[0].status='in_progress'},()=>{},'HOLD_INSTALLER_INVENTORY'],
   [d=>{d[inv].workflow_runs.push({...run,id:44});d[inv].total_count++},()=>{},'HOLD_INSTALLER_INVENTORY'],
@@ -1001,7 +1003,8 @@ test('normal premerge requires complete predecessor, rejects missing/mixed gates
   [()=>{},(x,p,n)=>{if(p==='branches/main'&&n===2)x.commit.sha=pack},'HOLD_RELEASE_REF_DRIFT'],
   [()=>{},(x,p,n)=>{if(p===inv&&n===2){x.workflow_runs.push({...run,id:44});x.total_count++}},'HOLD_INSTALLER_INVENTORY_DRIFT'],
   [()=>{},(x,p,n)=>{if(p===runPath&&n===2)x.run_attempt=2},'HOLD_INSTALLER_ATTEMPT'],
-  [()=>{},(x,p,n)=>{if(p===release&&n===2)x.id++},'HOLD_CATALOG_NOT_CONFIRMED']
+  [()=>{},(x,p,n)=>{if(p===release&&n===2)x.id++},'HOLD_CATALOG_NOT_CONFIRMED'],
+  [()=>{},(x,p,n)=>{if(p===release&&n===2)x.published_at='2026-11-29T12:12:19Z'},'HOLD_CATALOG_NOT_CONFIRMED']
  ];
  for(const [mut,drift,state] of cases){
   const d=structuredClone(table),calls={};mut(d);
@@ -1062,3 +1065,6 @@ await import('../tools/ci/release-train-wakeup.test.mjs');
 
 // Broker shadow must use the same complete Installer inventory as the wakeup.
 await import('../tools/ci/release-broker-shadow.test.mjs');
+
+// Exercise the shared catalogue contract independently of broker and wakeup transport.
+await import('../tools/ci/release-reservation-observation.test.mjs');

@@ -1,5 +1,5 @@
 // Native broker observation only. No mutation, retry or admission API.
-import {observeBrokerReservation,selectUniqueCompletedInstaller,sameCompletedInstallerRun} from './release-reservation-observation.mjs';
+import {observeBrokerReservation,selectUniqueCompletedInstaller,sameCompletedInstallerRun,publishedCatalogue} from './release-reservation-observation.mjs';
 import {pathToFileURL} from 'node:url';
 const repo='MeteoMartini/MID',repoId='1305110795',root='https://api.github.com/repos/'+repo+'/';
 const id=x=>Number.isSafeInteger(x)&&x>0;
@@ -8,7 +8,6 @@ const version=x=>typeof x==='string'&&/^0(?:\.(?:0|[1-9]\d*)){3}$/.test(x)&&x.sp
 const result=(state,extra={})=>({schema:'mid.release-broker-shadow.v1',state,...extra,holdsCurrentIdleGate:true,leaseAcquired:false,readyAuthorized:false,mergeAuthorized:false,retryAuthorized:false,writeAuthorized:false,releaseAuthorized:false});
 const valid=e=>sha(e?.baseSha)&&version(e.version)&&id(e.brokerRunId);
 const pinned=(r,n,h)=>r?.name===n&&r.protected===true&&r.commit?.sha===h;
-const catalog=(s,h,v)=>s.release?.tag_name==='v'+v&&s.release.target_commitish===h&&s.release.draft===false&&s.release.prerelease===false&&s.tag?.ref==='refs/tags/v'+v&&s.tag.object?.type==='commit'&&s.tag.object.sha===h;
 const inventoryPath=h=>'actions/runs?head_sha='+h+'&per_page=100';
 // inspectInstaller is the existing full Installer topology checker, NOT a new partial gate.
 export async function collectBrokerShadow({event,get,inspectInstaller}={}){
@@ -18,7 +17,7 @@ export async function collectBrokerShadow({event,get,inspectInstaller}={}){
  try{
   const [before,stableCommit]=await Promise.all([snapshot(),get('git/commits/'+h)]);
   if(!pinned(before.refs.main,'main',h)||!pinned(before.refs.stable,'mid-stable',h))return result('HOLD_RELEASE_REF_DRIFT');
-  if(!catalog(before,h,v))return result('HOLD_CATALOG_NOT_CONFIRMED');
+  if(!publishedCatalogue(before.release,before.tag,h,v))return result('HOLD_CATALOG_NOT_CONFIRMED');
   if(stableCommit?.sha!==h||!Array.isArray(stableCommit.parents)||stableCommit.parents.length!==1||!sha(stableCommit.parents[0]?.sha)||stableCommit.parents[0].sha===h)return result('HOLD_PACKAGE_LINEAGE');
   const packageSha=stableCommit.parents[0].sha,ip=inventoryPath(packageSha),first=selectUniqueCompletedInstaller(await get(ip),packageSha);
   if(!first||first.id===brokerRunId)return result('HOLD_INSTALLER_INVENTORY');

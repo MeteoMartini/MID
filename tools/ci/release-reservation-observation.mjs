@@ -14,15 +14,19 @@ const refs=(r,head)=>r?.main?.name==='main'&&r.stable?.name==='mid-stable'&&r.ma
 const output=(state,extra={})=>Object.freeze({schema:'mid.release-reservation-observation.v1',state,...extra,holdsCurrentIdleGate:true,leaseAcquired:false,readyAuthorized:false,mergeAuthorized:false,retryAuthorized:false,writeAuthorized:false,releaseAuthorized:false});
 const catalogName='SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren';
 const finalizerName='Erfolgreichen Pages-/Worker-Release finalisieren';
-const published=(r,t,head,v)=>id(r?.id)&&r.tag_name==='v'+v&&r.target_commitish===head&&r.draft===false&&r.prerelease===false&&t?.ref==='refs/tags/v'+v&&t.object?.type==='commit'&&t.object.sha===head;
-const releaseFp=r=>JSON.stringify([r.id,r.tag_name,r.target_commitish,r.draft,r.prerelease]);
+// One catalogue identity contract across all read-only observations and the premerge guard.
+export const publishedCatalogue=(r,t,head,v)=>id(r?.id)&&time(r.published_at)&&r.tag_name==='v'+v&&r.target_commitish===head&&r.draft===false&&r.prerelease===false&&t?.ref==='refs/tags/v'+v&&t.object?.type==='commit'&&t.object.sha===head;
+export function samePublishedCatalogue(before,after,head,v){
+ const fingerprint=r=>JSON.stringify([r.id,r.tag_name,r.target_commitish,r.draft,r.prerelease,r.published_at]);
+ return publishedCatalogue(before?.release,before?.tag,head,v)&&publishedCatalogue(after?.release,after?.tag,head,v)&&fingerprint(before.release)===fingerprint(after.release);
+}
 // Deliberately narrow: only predecessor closure observations, not the full gate profile.
 // Use existing release-chain-integrity for the complete independently verified chain.
 export function observePredecessorClosure(e){
  if(!sha(e?.baseSha)||!version(e.version))return output('HOLD_INVALID_INPUT');
  const h=e.baseSha,v=e.version,b=e.before,a=e.after;
  if(!refs(b?.refs,h)||!refs(a?.refs,h))return output('HOLD_RELEASE_REF_DRIFT');
- if(!published(b.release,b.tag,h,v)||!published(a.release,a.tag,h,v)||releaseFp(b.release)!==releaseFp(a.release))return output('HOLD_CATALOG_NOT_CONFIRMED');
+ if(!samePublishedCatalogue(b,a,h,v))return output('HOLD_CATALOG_NOT_CONFIRMED');
  const c=e.stableCommit;
  if(c?.sha!==h||!Array.isArray(c.parents)||c.parents.length!==1||!sha(c.parents[0]?.sha)||c.parents[0].sha===h)return output('HOLD_PACKAGE_LINEAGE');
  const packageSha=c.parents[0].sha;
@@ -84,7 +88,7 @@ export async function collectClosedPredecessor({baseSha,version:v,get,inspectIns
  try{
   const before=await snapshot();
   if(!refs(before.refs,baseSha))return output('HOLD_RELEASE_REF_DRIFT');
-  if(!published(before.release,before.tag,baseSha,v))return output('HOLD_CATALOG_NOT_CONFIRMED');
+  if(!publishedCatalogue(before.release,before.tag,baseSha,v))return output('HOLD_CATALOG_NOT_CONFIRMED');
   const stableCommit=await get('git/commits/'+baseSha);
   if(stableCommit?.sha!==baseSha||!Array.isArray(stableCommit.parents)||stableCommit.parents.length!==1||!sha(stableCommit.parents[0]?.sha)||stableCommit.parents[0].sha===baseSha)return output('HOLD_PACKAGE_LINEAGE');
   const packageSha=stableCommit.parents[0].sha;
