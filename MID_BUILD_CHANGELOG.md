@@ -1,3 +1,9 @@
+## MID v0.9.85.537 · 2026-11-30 · Automatische Fehlerbehandlung präziser absichern
+
+- Exakter Run-/Attempt-/Job-/SHA-gebundener Logtransport, getrennte stdout/stderr, Exitstatus, Timeout und Größenlimit; unvollständige oder mehrdeutige Daten führen zu HOLD.
+- Vor dem unveränderten Retry-POST erneuter Main/Stable/Run/Attempt/Workflow-/Repo-ID-Abgleich; kein atomarer CAS und kein produktiver Live-Retry-E2E behauptet. Keine Änderung von Berechtigungen, Triggern, Retry-Budget, Source-/Installer-Pflichtgates.
+- Zwei identische Workflowblobs und fokussierter Shelltest aus #1056 404a02231a74110cbbe06167e12735abfe1e9312; selektiver Import in unveränderten Stable-Bootstrap-Test. #526/#983 bleiben offen.
+
 ## MID v0.9.85.536 · 2026-11-30 · Veröffentlichungsfehler nachvollziehbarer einordnen
 
 - Isolierter read-only Recovery-Intake aus #1056 d7a29709b1c1c14d8f69853e49865c0c3e3124e4: drei exakte Diagnose-/Testblobs und ausschließlich die zugehörigen Regressionen in der bestehenden Testsuite.

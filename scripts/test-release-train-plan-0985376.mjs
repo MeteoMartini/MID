@@ -1056,3 +1056,6 @@ await import('../tools/ci/review-halt-consumer.test.mjs');
 
 // Published-Stable first-parent budget observation; never a reservation.
 await import('../tools/ci/review-mitigation-budget.test.mjs');
+
+// Promotion wakeup must reject duplicate dispatches and catalogue identity drift.
+await import('../tools/ci/release-train-wakeup.test.mjs');

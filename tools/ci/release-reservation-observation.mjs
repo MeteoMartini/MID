@@ -56,6 +56,19 @@ export function observeBrokerReservation(e){
  return output('BROKER_LOCK_AND_CATALOG_OBSERVED_NO_ADMISSION',{predecessor:closure,brokerRunId:e.brokerRunId});
 }
 
+// Shared strict inventory selection for both predecessor admission and promotion wakeup.
+export function selectUniqueCompletedInstaller(inventory,packageSha){
+ const runs=inventory?.workflow_runs;
+ if(!Array.isArray(runs)||!id(inventory.total_count)||inventory.total_count>=100||runs.length!==inventory.total_count||runs.some(r=>!id(r?.id)||r.head_sha!==packageSha)||new Set(runs.map(r=>r.id)).size!==runs.length)return null;
+ // Ignore unrelated runs, but never a second or mismatched Installer.
+ const candidates=runs.filter(r=>r.workflow_id===315863138||r.path==='.github/workflows/install-mid.yml');
+ if(candidates.some(r=>r.workflow_id!==315863138||r.path!=='.github/workflows/install-mid.yml'||(r.event!=='workflow_dispatch'&&!(r.event==='push'&&r.status==='completed'&&r.conclusion==='skipped'))))return null;
+ const dispatches=candidates.filter(r=>r.event==='workflow_dispatch');
+ if(dispatches.length!==1)return null;
+ const r=dispatches[0];
+ return identity(r,315863138,'.github/workflows/install-mid.yml','workflow_dispatch',packageSha)&&r.status==='completed'&&r.conclusion==='success'?r:null;
+}
+
 /** Check predecessor closure under the existing native release lock.
  * A successful observation is a necessary condition, not a merge permit.
  * Never wait under this lock for a queued catalogue job.
@@ -72,18 +85,7 @@ export async function collectClosedPredecessor({baseSha,version:v,get,inspectIns
   if(stableCommit?.sha!==baseSha||!Array.isArray(stableCommit.parents)||stableCommit.parents.length!==1||!sha(stableCommit.parents[0]?.sha)||stableCommit.parents[0].sha===baseSha)return output('HOLD_PACKAGE_LINEAGE');
   const packageSha=stableCommit.parents[0].sha;
   const inventoryPath='actions/runs?head_sha='+packageSha+'&per_page=100';
-  const select=inventory=>{
-   const runs=inventory?.workflow_runs;
-   if(!Array.isArray(runs)||!id(inventory.total_count)||inventory.total_count>=100||runs.length!==inventory.total_count||runs.some(r=>!id(r?.id)||r.head_sha!==packageSha)||new Set(runs.map(r=>r.id)).size!==runs.length)return null;
-   // Ignore unrelated runs, but never a second or mismatched Installer.
-   const candidates=runs.filter(r=>r.workflow_id===315863138||r.path==='.github/workflows/install-mid.yml');
-   if(candidates.some(r=>r.workflow_id!==315863138||r.path!=='.github/workflows/install-mid.yml'||(r.event!=='workflow_dispatch'&&!(r.event==='push'&&r.status==='completed'&&r.conclusion==='skipped'))))return null;
-   const dispatches=candidates.filter(r=>r.event==='workflow_dispatch');
-   if(dispatches.length!==1)return null;
-   const r=dispatches[0];
-   return identity(r,315863138,'.github/workflows/install-mid.yml','workflow_dispatch',packageSha)&&r.status==='completed'&&r.conclusion==='success'?r:null;
-  };
-  const first=select(await get(inventoryPath));
+  const first=selectUniqueCompletedInstaller(await get(inventoryPath),packageSha);
   if(!first)return output('HOLD_INSTALLER_INVENTORY');
   const runPath='actions/runs/'+first.id,attemptPath=runPath+'/attempts/'+first.run_attempt;
   const [installer,installerAttempt,installerJobs]=await Promise.all([runPath,attemptPath,attemptPath+'/jobs?per_page=100'].map(get));
@@ -93,7 +95,7 @@ export async function collectClosedPredecessor({baseSha,version:v,get,inspectIns
   try{gates=inspectInstaller(installerAttempt,installerJobs);}catch{return output('HOLD_INSTALLER_GATES_UNVERIFIED');}
   if(gates?.releaseAuthorized!==false||gates.jobCount!==installerJobs.total_count||![1,2,3].includes(gates.pagesAttempt))return output('HOLD_INSTALLER_GATES_UNVERIFIED');
   const [lastInventory,latest,after]=await Promise.all([get(inventoryPath),get(runPath),snapshot()]);
-  const last=select(lastInventory);
+  const last=selectUniqueCompletedInstaller(lastInventory,packageSha);
   if(!last||runFp(first)!==runFp(last))return output('HOLD_INSTALLER_INVENTORY_DRIFT');
   const final=observePredecessorClosure({baseSha,version:v,before:{...before,installer},after:{...after,installer:latest},stableCommit,installerAttempt,installerJobs});
   return final.state==='PREDECESSOR_CATALOG_CLOSURE_OBSERVED'?output(final.state,{...final,pagesAttempt:gates.pagesAttempt}):final;
