@@ -1,0 +1,8 @@
+# MID .535 – gemeinsamer Modellintegritäts-Intake (Draft)
+
+Stable .534 71438f090becf7d4cee1db033cacf7e80bc41550, Installer 46359422396 success. Gesicherter gemeinsamer #1054 1ef8f2c21214017f20aa76954f544f827f20fa5a (Tree 6f9e84008a1d124c95474d00bb2c591c07813013) als zusätzlicher Elterncommit erhalten. Vier Fach-/Testblobs exakt unverändert, drei Workerpfade nur .532→.534 Versionszeile. Stable-Kern und Stable-Aggregat unterscheiden sich von .532 ausschließlich durch diese Versionszeile; vollständige Original-/Kandidat-Aggregate exakt auf singulären Kernfragmentaustausch geprüft. Root-/Deploy-Worker bytegleich, neue Blob-SHAs 7795069709d39e504f9f80a5d98a8a93e806b38a (Kern), 16a71650692b3b8cc40206863220bef00519618d (Aggregate). Historische .533-Target-/Notes aus gehaltenem Draft nicht übernommen; produktive .533/.534-Historie unverändert.
+
+- #1049/#1051 Originale offen lassen bis vollständigem Scope-/Originaldaten-/Promotionsnachweis. #405/#541 bleiben offen. #1056/#1038 separate Drafts.
+- Vor Ready: echte Providerantworten/Einheiten/Zeiten/Modellbesitz/Cutover am 30.11., KNMI/AIFS, Draft-/SHA-/Review-QA. Kein neues Grid- oder Laufversprechen, keine Visibility-Erfindung, keine amtliche Warnungsänderung. Keine neue Kosten-/Request-Policy. Bei fehlendem Originalnachweis Draft halten oder fachlich unabhängige Teilpakete nach vollständiger neuer QA isolieren.
+- Vollständige reguläre Source→Bot→Server-ZIP→Installer→betroffene Worker/Pages→Stable/Katalog-Gates, unverändert. Kein Direktmerge, keine native iOS-Abnahme behauptet. Versionsspiegel erst nach etabliertem Release-Target-Vertrag.
+- Rollback/Referenz: vollständig promoteter .534-SHA 71438f090becf7d4cee1db033cacf7e80bc41550, keine manuelle Stable-Promotion.
