@@ -1,3 +1,8 @@
+# MID v0.9.85.536 · Veröffentlichungsfehler nachvollziehbarer einordnen
+
+- main=mid-stable=latest/tag v0.9.85.535 55094a084d5ce5dffe24287c1f24ce088203f606; Installer 46377930988 success.
+- Original #1056 d7a29709b1c1c14d8f69853e49865c0c3e3124e4 erhalten; SHA 46380374515, Draft 46380313223, Parität 46380313023 success auf Original, keine Übertragung auf selektiven HEAD.
+
 # MID v0.9.85.535 · Veröffentlichungsabläufe transparenter beobachten
 
 - main=mid-stable=latest/tag v0.9.85.534 71438f090becf7d4cee1db033cacf7e80bc41550; Installer 46359422396 success.
