@@ -941,3 +941,8 @@ test('retry evidence shadow: exact attempt-specific inventory, one predeploy fai
 });
 
 import '../tools/ci/release-self-heal-collector.test.mjs';
+
+// Shared read-only Installer/catalogue observations: selected #1056 regression suites.
+import '../tools/ci/release-broker-shadow.test.mjs';
+import '../tools/ci/release-reservation-observation.test.mjs';
+import '../tools/ci/release-train-wakeup.test.mjs';

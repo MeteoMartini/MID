@@ -7,7 +7,7 @@ function fixture(){
  const run={id:42,workflow_id:315863138,path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',head_branch:'main',head_sha:pack,repository:repo,head_repository:repo,run_attempt:1,status:'completed',conclusion:'success',created_at:stamp,updated_at:stamp};
  const broker={...run,id:51,workflow_id:358777143,path:'.github/workflows/agent-source-release.yml',event:'workflow_run',head_sha:head,status:'in_progress',conclusion:null};
  const group={group_name:'mid-agent-source-release',group_url:root+'/actions/concurrency_groups/mid-agent-source-release',total_count:2,group_members:[{run_id:51,run_url:root+'/actions/runs/51',status:'in_progress'},{run_id:52,run_url:root+'/actions/runs/52',status:'pending'}]};
- const snap={refs:{main:{name:'main',protected:true,commit:{sha:head}},stable:{name:'mid-stable',protected:true,commit:{sha:head}}},release:{id:5,tag_name:'v0.9.85.532',target_commitish:head,draft:false,prerelease:false},tag:{ref:'refs/tags/v0.9.85.532',object:{type:'commit',sha:head}},installer:run,broker,group};
+ const snap={refs:{main:{name:'main',protected:true,commit:{sha:head}},stable:{name:'mid-stable',protected:true,commit:{sha:head}}},release:{id:5,tag_name:'v0.9.85.532',target_commitish:head,draft:false,prerelease:false,published_at:stamp},tag:{ref:'refs/tags/v0.9.85.532',object:{type:'commit',sha:head}},installer:run,broker,group};
  return {baseSha:head,version:'0.9.85.532',before:structuredClone(snap),after:structuredClone(snap),stableCommit:{sha:head,parents:[{sha:pack}]},installerAttempt:structuredClone(run),installerJobs:{total_count:2,jobs:[catalog,finalizer].map((name,i)=>({name,id:100+i,run_id:42,run_attempt:1,head_sha:pack,status:'completed',conclusion:'success'}))},brokerRunId:51};
 }
 function verify(e,expected,fn=observeBrokerReservation){const r=fn(e);assert.equal(r.state,expected);assert.equal(r.holdsCurrentIdleGate,true);for(const k of ['leaseAcquired','readyAuthorized','mergeAuthorized','retryAuthorized','writeAuthorized','releaseAuthorized'])assert.equal(r[k],false);return r;}
@@ -25,6 +25,9 @@ const cases=[
  ['annotated tag unknown',e=>both(e,s=>s.tag.object.type='tag'),'HOLD_CATALOG_NOT_CONFIRMED'],
  ['draft release',e=>both(e,s=>s.release.draft=true),'HOLD_CATALOG_NOT_CONFIRMED'],
  ['release replaced',e=>e.after.release.id++,'HOLD_CATALOG_NOT_CONFIRMED'],
+ ['publication missing',e=>delete e.before.release.published_at,'HOLD_CATALOG_NOT_CONFIRMED'],
+ ['publication invalid',e=>both(e,s=>s.release.published_at='2026-11-31T12:12:18Z'),'HOLD_CATALOG_NOT_CONFIRMED'],
+ ['publication timestamp drift',e=>e.after.release.published_at='2026-11-29T12:12:19Z','HOLD_CATALOG_NOT_CONFIRMED'],
  ['foreign Stable parent',e=>e.stableCommit.parents.push({sha:head}),'HOLD_PACKAGE_LINEAGE'],
  ['installer still running',e=>both(e,s=>{s.installer.status='in_progress';s.installer.conclusion=null;}),'HOLD_INSTALLER_ATTEMPT'],
  ['installer retry drift',e=>e.after.installer.run_attempt++,'HOLD_INSTALLER_ATTEMPT'],
