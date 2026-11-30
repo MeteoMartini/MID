@@ -63,6 +63,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          EXPECTED_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           TRUSTED_STABLE_SHA: ${{ steps.trusted_stable.outputs.sha }}
         run: |
           set -euo pipefail
@@ -75,7 +76,7 @@ jobs:
           # runs must not cause a privileged rerun, even with a failing log.
           current_main="$(gh api --method GET "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha)"
           installer_run="$(gh api --method GET "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}")"
-          if ! jq -e --arg repo "$GITHUB_REPOSITORY" --arg main "$current_main" \
+          if [[ ! "$EXPECTED_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || [ "$current_main" != "$EXPECTED_HEAD_SHA" ] || ! jq -e --arg repo "$GITHUB_REPOSITORY" --arg main "$current_main" \
               --argjson runId "$RUN_ID" --argjson attempt "$RUN_ATTEMPT" \
               '(.id == $runId) and (.path == ".github/workflows/install-mid.yml") and
                (.event == "workflow_dispatch") and (.head_branch == "main") and
@@ -99,8 +100,41 @@ jobs:
           umask 077
           scratch="$(mktemp -d "${RUNNER_TEMP:-/tmp}/mid-self-heal.XXXXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
-          gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --log-failed > "$scratch/failed.log" 2>&1 || true
-          gh api --method GET "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/jobs?per_page=100" > "$scratch/jobs.json"
+          # MID_RETRY_LOG_CAPTURE_BEGIN
+          hold_evidence() {
+            printf 'retry=false\nreason=%s\n' "$1" >> "$GITHUB_OUTPUT"
+            echo "::notice::Installer retry evidence unavailable or unqualified; no retry."
+            exit 0
+          }
+          if ! gh api --method GET "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/attempts/${RUN_ATTEMPT}/jobs?per_page=100" > "$scratch/jobs.json" 2> "$scratch/jobs.stderr" || [ -s "$scratch/jobs.stderr" ]; then
+            hold_evidence incomplete-job-inventory
+          fi
+          if ! jq -es --argjson run "$RUN_ID" --argjson attempt "$RUN_ATTEMPT" --arg sha "$current_main" '
+              length == 1 and (.[0] | (.total_count | type == "number") and
+              .total_count > 0 and .total_count < 100 and
+              (.jobs | type == "array") and (.jobs | length) == .total_count and
+              ([.jobs[].id] | unique | length) == .total_count and
+              ([.jobs[].name] | unique | length) == .total_count and
+              all(.jobs[]; (.id | type == "number") and .id > 0 and (.name | type == "string") and
+                .run_id == $run and .run_attempt == $attempt and .head_sha == $sha and
+                .head_branch == "main" and .status == "completed" and
+                (.conclusion | IN("success","failure","cancelled","skipped","timed_out","action_required","neutral","stale","startup_failure"))))' "$scratch/jobs.json" >/dev/null; then
+            hold_evidence incomplete-job-inventory
+          fi
+          if jq -e 'any(.jobs[]; .conclusion == "cancelled")' "$scratch/jobs.json" >/dev/null; then
+            hold_evidence cancelled-jobs-require-operator-provenance
+          fi
+          failed_count="$(jq '[.jobs[] | select(.conclusion == "failure")] | length' "$scratch/jobs.json")"
+          if [ "$failed_count" = 0 ]; then hold_evidence no-failed-jobs; fi
+          if [ "$failed_count" != 1 ]; then hold_evidence multiple-failed-jobs; fi
+          failed_id="$(jq -er '.jobs[] | select(.conclusion == "failure") | .id' "$scratch/jobs.json")"
+          if [[ ! "$failed_id" =~ ^[1-9][0-9]{0,15}$ ]]; then hold_evidence failed-job-identity-missing; fi
+          if ! (ulimit -f 8000 && exec timeout 30s gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --attempt "$RUN_ATTEMPT" --job "$failed_id" --log-failed) > "$scratch/failed.log" 2> "$scratch/log.stderr" ||
+             [ -s "$scratch/log.stderr" ] || [ ! -s "$scratch/failed.log" ] ||
+             [ "$(wc -c < "$scratch/failed.log")" -gt 8000000 ] || grep -q 'UNKNOWN STEP' "$scratch/failed.log"; then
+            hold_evidence failed-log-transport-unqualified
+          fi
+          # MID_RETRY_LOG_CAPTURE_END
           # Trusted Stable classifier never approves a release: it only retries
           # exactly the failed jobs on the same SHA, once for one known browser timeout.
           env -u GH_TOKEN node tools/ci/release-self-heal-classify.mjs "$scratch/failed.log" "$scratch/jobs.json" "$RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
@@ -111,8 +145,29 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          EXPECTED_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          TRUSTED_STABLE_SHA: ${{ steps.trusted_stable.outputs.sha }}
         run: |
           set -euo pipefail
+          # MID_RETRY_POST_RECHECK_BEGIN
+          # Readback narrows the race window; it is not an atomic attempt CAS.
+          current_main="$(gh api --method GET "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha)"
+          current_stable="$(gh api --method GET "repos/${GITHUB_REPOSITORY}/git/ref/heads/mid-stable" --jq .object.sha)"
+          installer_run="$(gh api --method GET "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}")"
+          if [ "$current_main" != "$EXPECTED_HEAD_SHA" ] || [ "$current_stable" != "$TRUSTED_STABLE_SHA" ] ||
+             [ "$current_main" = "$current_stable" ] ||
+             ! jq -es --arg repo "$GITHUB_REPOSITORY" --arg sha "$EXPECTED_HEAD_SHA" --argjson run "$RUN_ID" --argjson attempt "$RUN_ATTEMPT" '
+               length == 1 and (.[0] | .id == $run and .workflow_id == 315863138 and
+               .repository.id == 1305110795 and .repository.full_name == $repo and
+               .head_repository.id == 1305110795 and .head_repository.full_name == $repo and
+               .path == ".github/workflows/install-mid.yml" and .event == "workflow_dispatch" and
+               .head_branch == "main" and .head_sha == $sha and .run_attempt == $attempt and
+               .status == "completed" and .conclusion == "failure")' <<<"$installer_run" >/dev/null; then
+            echo "::notice::Installer or protected Stable changed before retry; no POST."
+            exit 0
+          fi
+          # MID_RETRY_POST_RECHECK_END
           gh api --method POST "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/rerun-failed-jobs"
           echo "Temporärer Releasefehler: fehlgeschlagene Jobs werden automatisch erneut ausgeführt." >> "$GITHUB_STEP_SUMMARY"
 

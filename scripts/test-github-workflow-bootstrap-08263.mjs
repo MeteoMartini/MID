@@ -207,4 +207,5 @@ try{
 }finally{await rm(temp,{recursive:true,force:true})}
 
 if(failures.length){console.error('GitHub-Workflow-Paket-Prüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
+await import('../tools/ci/release-self-heal-workflow.test.mjs');
 console.log('Kanonisches GitHub-Workflow-Paket geprüft: Alt-Installer-kompatibel, explizit synchronisierbar, idempotent und ohne Veränderung fremder Workflows.');
