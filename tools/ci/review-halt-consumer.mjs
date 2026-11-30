@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import {runMidReviewGuard} from './mid-review-premerge-guard.mjs';
+import {collectReviewBudget} from './review-mitigation-budget.mjs';
 
 const REPO='MeteoMartini/MID', RID=1305110795, SHA=/^[a-f0-9]{40}$/, HASH=/^[a-f0-9]{64}$/, BRANCH=/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/;
 const LIMIT=65536, RECEIPT_LIMIT=8192;
@@ -96,6 +97,30 @@ export async function collectReviewHaltEvidence({sourceRunId,botRunId,get,downlo
   const last=await snapshot();if(JSON.stringify(first)!==JSON.stringify(last))return hold('FINAL_READBACK_DRIFT');
   return {...first,state:'REVIEW_HALT_EVIDENCE_MATCHED',reason:receipt.reason,openThreads:receipt.openThreads,resolvedThreads:receipt.resolvedThreads,activeChangeRequests:receipt.activeChangeRequests,reviewInventorySha256:receipt.reviewInventorySha256,archiveDigestVerified:true,...flags};
  }catch{return hold('EVIDENCE_UNAVAILABLE');}
+}
+// Compose the existing native evidence collectors, never their caller-supplied summaries.
+// The history is read before the halt consumer's final live review/PR/ref checks.
+// This is an unsigned observation, not an atomic reservation or an execution decision.
+export async function collectReviewMitigationEvidence({number,sourceRunId,botRunId,get,download,freshGuard,readVersion,readTarget,checkpoint=null}={}){
+ const noAuthority={...flags,checkpointAuthenticated:false,budgetReserved:false};
+ const result=(state,reason,extra={})=>({schema:'mid.review-mitigation-evidence.v1',state,reason,...extra,...noAuthority});
+ if(!positive(number)||!positive(sourceRunId)||!positive(botRunId)||sourceRunId===botRunId||
+    [get,download,freshGuard,readVersion,readTarget].some(f=>typeof f!=='function'))return result('HOLD','BAD_INPUT');
+ try{
+  const budget=await collectReviewBudget({number,get,readVersion,readTarget,checkpoint});
+  if(budget.state!=='BUDGET_HISTORY_OBSERVED'||budget.checkpointAuthenticated!==false||budget.budgetReserved!==false||budget.mitigationAuthorized!==false||budget.externalCallsAuthorized!==false||budget.writeAuthorized!==false||budget.releaseAuthorized!==false||!uint(budget.observedRounds)||!positive(budget.remainingObserved)||budget.observedRounds+budget.remainingObserved!==4)return result('HOLD','REVIEW_BUDGET_NOT_AVAILABLE',{budgetReason:budget.reason});
+  const evidence=await collectReviewHaltEvidence({sourceRunId,botRunId,get,download,freshGuard});
+  if(evidence.state!=='REVIEW_HALT_EVIDENCE_MATCHED'||evidence.archiveDigestVerified!==true||Object.keys(flags).some(k=>evidence[k]!==false))return result('HOLD','REVIEW_HALT_NOT_MATCHED',{haltReason:evidence.reason});
+  if(evidence.pr!==number||budget.pr!==number||evidence.headSha!==budget.head||evidence.baseSha!==budget.base||evidence.branch!==budget.branch||evidence.sourceRunId!==sourceRunId||evidence.botRunId!==botRunId)return result('HOLD','HALT_BUDGET_SCOPE_DRIFT');
+  if(evidence.activeChangeRequests!==0)return result('HOLD','FORMAL_CHANGE_REQUEST_REQUIRES_DISPOSITION');
+  if(evidence.reason!=='MID_REVIEW_OPEN_THREAD'||!positive(evidence.openThreads))return result('HOLD','NO_QUALIFIED_OPEN_THREADS');
+  return result('REVIEW_MITIGATION_EVIDENCE_MATCHED_NO_AUTHORITY','AWAIT_AUTHENTICATED_RESERVATION_AND_INTAKE',{
+   pr:number,headSha:evidence.headSha,baseSha:evidence.baseSha,branch:evidence.branch,version:budget.version,
+   sourceRunId,sourceAttempt:evidence.sourceAttempt,botRunId,botAttempt:evidence.botAttempt,artifactId:evidence.artifactId,
+   artifactDigest:evidence.artifactDigest,reviewInventorySha256:evidence.reviewInventorySha256,
+   openThreads:evidence.openThreads,observedRounds:budget.observedRounds,remainingObserved:budget.remainingObserved
+  });
+ }catch{return result('HOLD','EVIDENCE_UNAVAILABLE');}
 }
 // Callable only from a protected, trusted main-workflow checkout. No event/trigger added.
 async function main(){

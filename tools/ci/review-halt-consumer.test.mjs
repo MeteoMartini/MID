@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
-import {inspectReviewHaltMetadata,verifyReviewHaltArchive,collectReviewHaltEvidence} from './review-halt-consumer.mjs';
+import {inspectReviewHaltMetadata,verifyReviewHaltArchive,collectReviewHaltEvidence,collectReviewMitigationEvidence} from './review-halt-consumer.mjs';
 const repo='MeteoMartini/MID',rid=1305110795,identity={id:rid,full_name:repo},base='a'.repeat(40),head='b'.repeat(40),branch='chatgpt/test',t0='2026-11-29T20:00:00Z',t1='2026-11-29T20:01:00Z',t2='2026-11-29T20:02:00Z',t3='2026-11-29T20:03:00Z';
 const authority={signatureVerified:false,mitigationAuthorized:false,externalCallsAuthorized:false,writeAuthorized:false,mergeAuthorized:false,releaseAuthorized:false};
 const receipt=()=>({schema:'mid.review-halt-receipt.v1',repository:repo,repositoryId:rid,pr:42,headSha:head,baseSha:base,branch,sourceRunId:89,sourceAttempt:1,botRunId:90,botAttempt:2,workflowSha:base,jobKey:'merge_package_dispatch',reason:'MID_REVIEW_OPEN_THREAD',openThreads:2,resolvedThreads:1,activeChangeRequests:0,reviewInventorySha256:'c'.repeat(64),...authority});
@@ -30,3 +30,48 @@ test('missing artifact stops before download',async()=>{const f=fixture();f.arti
 test('foreign attempt, actor, PR, artifact or job state fail closed',()=>{for(const mutate of [f=>f.sourceAttempt.run_attempt=2,f=>f.botAttempt.actor.id=456,f=>f.pr.head.sha=base,f=>f.stable.commit.sha=head,f=>f.artifacts.total_count=2,f=>f.artifacts.artifacts[0].workflow_run.id=89,f=>f.artifacts.artifacts[0].expired=true,f=>f.artifacts.artifacts[0].digest='unknown',f=>f.jobs.jobs[0].run_attempt=1,f=>f.jobs.jobs[0].steps[6].conclusion='failure',f=>f.jobs.jobs[0].steps[8].conclusion='success',f=>f.jobs.jobs[0].steps[0].number=2]){const f=fixture();mutate(f);assert.equal(inspectReviewHaltMetadata(f).state,'HOLD');}});
 test('rejects altered, extra, traversing, symlink, oversized and noncanonical receipt bytes',()=>{for(const a of [zip(bytes(receipt()),'extra'),zip(bytes(receipt()),'traversal'),zip(bytes(receipt()),'symlink'),zip(Buffer.alloc(8193,65)),zip(Buffer.from(JSON.stringify(receipt()))),zip(bytes({...receipt(),writeAuthorized:true})),zip(bytes({...receipt(),sourceAttempt:2})),zip(Buffer.from('{"schema":"bad",'+JSON.stringify(receipt()).slice(1)+'\n'))]){const f=fixture(a);assert.equal(verifyReviewHaltArchive(inspectReviewHaltMetadata(f),a),null);}const f=fixture(),a=Buffer.from(f.archive);a[5]^=1;assert.equal(verifyReviewHaltArchive(inspectReviewHaltMetadata(f),a),null);});
 test('fresh review drift or final readback drift stops without writes or retries',async()=>{const f=fixture(),x=input(f);x.freshGuard=async()=>({...guard(),openThreads:1});assert.equal((await collectReviewHaltEvidence(x)).reason,'FRESH_REVIEW_INVENTORY_DRIFT');const y=input(f,v=>v.pr.head.sha=base);assert.equal((await collectReviewHaltEvidence(y)).reason,'FINAL_READBACK_DRIFT');const z=input(fixture());z.download=async()=>{throw Error('transport');};assert.equal((await collectReviewHaltEvidence(z)).reason,'EVIDENCE_UNAVAILABLE');});
+
+function joinedFixture({rounds=1,changeRequests=0,staleScope=false}={}){
+ const r=receipt();r.activeChangeRequests=changeRequests;
+ const f=fixture(zip(bytes(r))),x=input(f),v='0.9.85.534',from='0.9.85.533';
+ const budgetHead=staleScope?'d'.repeat(40):head;
+ const cs=[];let parent=base;
+ for(let i=1;i<=Math.max(1,rounds);i++){
+  const sha=i===Math.max(1,rounds)?budgetHead:String(i).repeat(40);
+  cs.push({sha,parents:[{sha:parent}],commit:{message:rounds?'fix\n\nMID-Review-Mitigation: '+v+'/'+i+'-of-4':'fix'}});parent=sha;
+ }
+ const p={...f.pr,head:{...f.pr.head,sha:budgetHead},commits:cs.length};
+ const tag={ref:'refs/tags/v'+from,object:{type:'commit',sha:base}};
+ const release={id:5,tag_name:'v'+from,target_commitish:base,draft:false,prerelease:false,published_at:t0};
+ const compare={status:'ahead',base_commit:{sha:base},merge_base_commit:{sha:base},behind_by:0,ahead_by:cs.length,total_commits:cs.length,commits:cs};
+ const map={['compare/'+base+'...'+budgetHead]:compare,'pulls/42/commits?per_page=100':cs,['git/ref/tags/v'+from]:tag,['releases/tags/v'+from]:release};
+ let prReads=0,downloads=0,guards=0;
+ const get=async path=>{
+  if(path==='pulls/42'&&++prReads<=3)return structuredClone(p);
+  if(Object.hasOwn(map,path))return structuredClone(map[path]);
+  return x.get(path);
+ };
+ return {number:42,sourceRunId:89,botRunId:90,get,readVersion:async sha=>{assert.equal(sha,base);return from;},
+  readTarget:async sha=>{assert.equal(sha,budgetHead);return {fromVersion:from,toVersion:v,requireSourceOfTruth:true};},
+  download:async id=>{downloads++;return x.download(id);},
+  freshGuard:async()=>{guards++;return {...guard(),activeChangeRequests:changeRequests};},
+  counts:()=>({downloads,guards})};
+}
+test('real halt receipt joins native round history without any execution authority',async()=>{
+ const x=joinedFixture(),r=await collectReviewMitigationEvidence(x);
+ assert.equal(r.state,'REVIEW_MITIGATION_EVIDENCE_MATCHED_NO_AUTHORITY');
+ assert.equal(r.observedRounds,1);assert.equal(r.remainingObserved,3);assert.equal(r.headSha,head);
+ assert.equal(r.artifactId,101);assert.equal(r.sourceAttempt,1);assert.equal(r.botAttempt,2);
+ for(const k of [...Object.keys(authority),'budgetReserved','checkpointAuthenticated','appIdentityVerified','nativeLockVerified'])assert.equal(r[k],false);
+ assert.deepEqual(x.counts(),{downloads:1,guards:1});
+});
+test('exhausted history stops before download, scope drift and formal reviews cannot enter intake',async()=>{
+ const a=joinedFixture({rounds:4}),ar=await collectReviewMitigationEvidence(a);
+ assert.equal(ar.reason,'REVIEW_BUDGET_NOT_AVAILABLE');assert.equal(ar.budgetReason,'BUDGET_EXHAUSTED');assert.deepEqual(a.counts(),{downloads:0,guards:0});
+ assert.equal((await collectReviewMitigationEvidence(joinedFixture({staleScope:true}))).reason,'HALT_BUDGET_SCOPE_DRIFT');
+ assert.equal((await collectReviewMitigationEvidence(joinedFixture({changeRequests:1}))).reason,'FORMAL_CHANGE_REQUEST_REQUIRES_DISPOSITION');
+});
+test('fresh halt drift cannot be masked by valid budget; no repeat download',async()=>{
+ const x=joinedFixture();x.freshGuard=async()=>({...guard(),openThreads:1});
+ const r=await collectReviewMitigationEvidence(x);assert.equal(r.reason,'REVIEW_HALT_NOT_MATCHED');assert.equal(r.haltReason,'FRESH_REVIEW_INVENTORY_DRIFT');assert.equal(r.writeAuthorized,false);assert.equal(x.counts().downloads,1);
+});
