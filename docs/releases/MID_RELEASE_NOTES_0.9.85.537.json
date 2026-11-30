@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "0.9.85.537",
+  "title": "Automatische Fehlerbehandlung präziser absichern",
+  "date": "2026-11-30",
+  "external": [
+    "Die technische Wiederholung vorübergehend fehlgeschlagener Veröffentlichungsprüfungen wird genauer abgesichert. Wetterdaten, Warnungen und Bedienung bleiben unverändert."
+  ],
+  "internal": [
+    "Exakter Run-/Attempt-/Job-/SHA-gebundener Logtransport, getrennte stdout/stderr, Exitstatus, Timeout und Größenlimit; unvollständige oder mehrdeutige Daten führen zu HOLD.",
+    "Vor dem unveränderten Retry-POST erneuter Main/Stable/Run/Attempt/Workflow-/Repo-ID-Abgleich; kein atomarer CAS und kein produktiver Live-Retry-E2E behauptet. Keine Änderung von Berechtigungen, Triggern, Retry-Budget, Source-/Installer-Pflichtgates.",
+    "Zwei identische Workflowblobs und fokussierter Shelltest aus #1056 404a02231a74110cbbe06167e12735abfe1e9312; selektiver Import in unveränderten Stable-Bootstrap-Test. #526/#983 bleiben offen."
+  ],
+  "sourceOfTruth": [
+    "main=mid-stable=latest/tag v0.9.85.536 112fb81a5886f3693d772f45fc3f58861aa4097e; Installer 46383430516 success.",
+    "Original #1056 404a02231a74110cbbe06167e12735abfe1e9312; Draft 46383039801, SHA 46383088917 und Parität 46383039872 success nur auf Original-HEAD."
+  ]
+}
