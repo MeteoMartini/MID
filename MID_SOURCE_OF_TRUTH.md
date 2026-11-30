@@ -1,3 +1,9 @@
+# MID v0.9.85.534 · Verlässlichere RUC-Datenevidenz
+
+- main=mid-stable=latest/tag v0.9.85.533 2c8fa51f98e6a396fbe802dcc88f7b843ae5b1f6; Installer 46300446485 success.
+- Originale #554 und #1053 (historischer vollständiger Daten-Draft f648500d8fab8d0a11e2364b65228669b05fee2e) bleiben als Provenienz; #1050 eigenständiger Klima-Owner. #541/#999 offen. Kein Import von Klima-, Worker-, Workflow-, Dependency- oder Versionsspiegeländerungen.
+- Vorherige QA 46285822662/46285822590/46285822592/46285842792 ausschließlich auf f648500d8fab8d0a11e2364b65228669b05fee2e; neuer SHA-gebundener Draft und vollständiger Source-/Installer-Pfad erforderlich.
+
 # MID v0.9.85.533 · Robustere technische Veröffentlichungsprüfungen
 
 - main=mid-stable=latest/tag v0.9.85.532 b1f1f4f194699a4ca80cdc872d338ce8db42b04d; Installer 46259761627 success.
