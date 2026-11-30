@@ -1,3 +1,7 @@
+# MID v0.9.85.536
+
+- Technische Fehler bei Veröffentlichungen lassen sich anhand des exakten Prüflaufs und seiner vollständigen Jobübersicht besser nachvollziehen. Wetterdaten, Warnungen und Bedienung bleiben unverändert.
+
 # MID v0.9.85.535
 
 - Technische Veröffentlichungsprüfungen erkennen den abgeschlossenen Vorgängerstand zuverlässiger und dokumentieren offene Folgearbeiten. Wetterdaten, Warnungen und Bedienung bleiben unverändert.

@@ -1,3 +1,9 @@
+## MID v0.9.85.536 · 2026-11-30 · Veröffentlichungsfehler nachvollziehbarer einordnen
+
+- Isolierter read-only Recovery-Intake aus #1056 d7a29709b1c1c14d8f69853e49865c0c3e3124e4: drei exakte Diagnose-/Testblobs und ausschließlich die zugehörigen Regressionen in der bestehenden Testsuite.
+- Run-/Attempt-/Job-/SHA-Bindung, wiederholte Inventar- und Ref-Prüfung, begrenzte optionale CLI-Logerfassung mit separater stderr-/Exit-/Signalprüfung. Keine Rohlogs im Ergebnis, keine automatische Ausführung, kein Retry-, Schreib- oder Release-Permit.
+- Keine Änderungen an Source-Bot, Installer, Workflows, Produktionsfence, App-Identität, Reviews oder Artefakt-Wiederverwendung. #526/#983 bleiben offen.
+
 ## MID v0.9.85.535 · 2026-11-30 · Veröffentlichungsabläufe transparenter beobachten
 
 - Isolierter P0-Intake #526 aus #1056 f1789d9362299f4c96f2c5637394263b84e6994c: 13 exakte Diagnose-/Test-/Workflowblobs. Bestehendes Timing-Audit um rein lesende, SHA-gebundene Wakeup-Beobachtung erweitern; keine Änderung an Source-Bot, Installer, Review-Gate, Freigaben, Publikationslock oder Recovery-Autorität.
