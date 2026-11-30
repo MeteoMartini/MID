@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {mkdtemp,mkdir,writeFile,symlink,rm,readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {environmentFingerprint,validateManifest,compareBuilds,buildInventory,captureInputs} from '../tools/ci/build-parity.mjs';
+import {environmentFingerprint,validateManifest,compareBuilds,buildInventory,captureInputs,assertUnchangedInputs,validateReleaseTarget,preparedSnapshot,assertPreparedSnapshot} from '../tools/ci/build-parity.mjs';
 const manifest=()=>{const m=({schema:'mid.build-parity.v1',releaseAuthorized:false,inputs:{sourceSha:'a'.repeat(40),treeSha:'b'.repeat(40),lockSha:'c'.repeat(64),environmentSha:'d'.repeat(64),node:'v22.16.0',npm:'10.9.2',platform:'linux',arch:'x64',image:'20261025.353.1'},files:[{path:'index.html',bytes:10,sha256:'e'.repeat(64)},{path:'version.json',bytes:0,sha256:'f'.repeat(64)}]});
   const sha=s=>createHash('sha256').update(s).digest('hex');
   m.identity={schema:'mid.web-build-identity.v1',version:'0.9.85.377',sourceGitSha:m.inputs.sourceSha,builtAtUtc:'2026-10-30T15:00:00.000Z',assetsSha256:sha(m.files.map(f=>f.path+'\0'+f.sha256+'\n').join('')),assetCount:2};
@@ -210,4 +210,92 @@ test('failed-release reader checks each attempt and rejects a retry racing the a
   assert.deepEqual(await request(2, 'attempt'), jobPaths);
   assert.deepEqual(await request(2, 'inventory'), jobPaths);
   for (const attempt of [0, 11]) assert.deepEqual(await request(attempt), []);
+});
+
+test('all captured inputs must still match after the independent build',()=>{
+ const inputs=manifest().inputs;
+ assert.doesNotThrow(()=>assertUnchangedInputs(inputs,{...inputs}));
+ for(const key of Object.keys(inputs))assert.throws(()=>assertUnchangedInputs(inputs,{...inputs,[key]:'changed'}),new RegExp(key));
+ const missing={...inputs};delete missing.npm;
+ assert.throws(()=>assertUnchangedInputs(inputs,missing),/inventory/);
+ assert.throws(()=>assertUnchangedInputs(inputs,{...inputs,unknown:'new'}),/inventory/);
+});
+test('only the wall-clock timestamp is excluded from payload parity, not version or unknown metadata',()=>{
+ const a=manifest(),b=manifest();b.identity.version='0.9.85.378';
+ const refresh=m=>{const raw=JSON.stringify(m.identity,null,2)+'\n',f=m.files.find(f=>f.path==='mid-build-identity.json');f.bytes=Buffer.byteLength(raw);f.sha256=createHash('sha256').update(raw).digest('hex')};
+ refresh(b);const result=compareBuilds(a,b);assert.equal(result.equivalent,false);assert.equal(result.payloadEquivalent,false);assert.deepEqual(result.identityDifferences,['version']);
+ b.identity.extra='unknown';refresh(b);assert.throws(()=>validateManifest(b),/metadata/);
+});
+test('independent parity builds use the identical eight canonical release inputs without remote npm cache',async()=>{
+ const {releaseBuildInputs}=await import('../tools/ci/release-build-inputs.mjs');
+ const w=await readFile(new URL('../.github/workflows/build-parity-qualification.yml',import.meta.url),'utf8');
+ const step=w.split('\n      - name: ').find(s=>s.includes('run: node tools/ci/release-build-inputs.mjs'));
+ assert.ok(step);assert.deepEqual([...step.matchAll(/^          VITE_(\w+): .*$/gm)].map(m=>m[1]),releaseBuildInputs);
+ for(const k of releaseBuildInputs)assert.ok(step.includes('VITE_'+k+': ${{ vars.VITE_'+k+' }}'));
+ assert.ok(w.includes('package-manager-cache: false'));assert.doesNotMatch(w,/\bcache: npm/);assert.ok(w.includes('- tools/ci/release-build-inputs.mjs'));
+});
+
+// The independent runner must verify actual transferred bytes, not just manifests.
+await import('../tools/ci/build-transfer-observation.test.mjs');
+test('artifact transfer remains bounded, same-run, diagnostic and nonprivileged',async()=>{
+ const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
+ const w=await read('ci/github/workflows/build-parity-qualification.yml');
+ assert.equal(w,await read('.github/workflows/build-parity-qualification.yml'));
+ assert.match(w,/permissions:\n  contents: read\n/);assert.doesNotMatch(w,/secrets\.|attestations:|id-token:|contents: write|continue-on-error|workflow_run:|pull_request_target:|\n\s+(?:run-id|github-token|overwrite):/);
+ const payload='mid-build-payload-${{ github.run_id }}-${{ github.run_attempt }}-a';
+ assert.equal(w.split('name: '+payload).length-1,2);
+ const upload=w.split('\n      - name: ').find(s=>s.includes('path: dist/'));
+ assert.ok(upload);assert.match(upload,/if: matrix\.copy == 'a'/);assert.match(upload,/retention-days: 1/);assert.match(upload,/include-hidden-files: false/);assert.match(upload,/if-no-files-found: error/);
+ const download=w.split('\n      - name: ').find(s=>s.includes('path: ${{ runner.temp }}/payload-a'));
+ assert.ok(download);assert.ok(download.includes(payload));assert.match(download,/digest-mismatch: error/);
+ const seal=w.indexOf('build-transfer-observation.mjs seal '),transfer=w.indexOf('build-transfer-observation.mjs verify '),compare=w.indexOf('build-parity.mjs compare ');
+ assert.ok(seal>w.indexOf('build-parity.mjs inventory ')&&seal<w.indexOf('path: dist/')&&transfer>w.indexOf('path: ${{ runner.temp }}/payload-a')&&compare>transfer);
+ assert.ok(w.includes('needs: independent_build'));assert.ok(w.includes('copy: [a, b]'));
+ assert.equal((w.match(/path: dist\//g)||[]).length,1);assert.equal((w.match(/node-version: 22\.16\.0/g)||[]).length,2);
+ assert.equal((w.match(/\$RUNNER_TEMP\/payload-a/g)||[]).length,1,'transferred bytes must never be executed or deployed');
+ for(const token of ['- tools/ci/build-transfer-observation.mjs','- tools/ci/build-transfer-observation.test.mjs','"$RUNNER_TEMP/a/transfer.json"','"$RUNNER_TEMP/b/transfer.json"','"$RUNNER_TEMP/transfer-result.json"'])assert.ok(w.includes(token),token);
+});
+
+
+test('target preparation preserves original identity and detects all later source or lock drift',async()=>{
+ const root=await mkdtemp(path.join(tmpdir(),'mid-target-parity-'));
+ const git=(...args)=>execFileSync('git',args,{cwd:root,stdio:'pipe'}),from='0.9.85.537',to='0.9.85.538';
+ const pkg={version:from,dependencies:{fixture:'1.0.0'}},lock={version:from,packages:{'':{version:from,dependencies:pkg.dependencies},'node_modules/fixture':{version:'1.0.0'}}},target={fromVersion:from,toVersion:to,requireSourceOfTruth:true};
+ const write=(p,v)=>writeFile(path.join(root,p),JSON.stringify(v,null,2)+'\n');
+ try{
+  git('init','-q');git('config','user.name','Fixture');git('config','user.email','fixture@example.invalid');
+  await write('package.json',pkg);await write('package-lock.json',lock);await write('MID_RELEASE_TARGET.json',target);
+  await write('MID_IOS_STATUS.json',{releaseVersion:from,updatedAt:'2026-11-29T00:00:00.000Z',other:1});
+  await writeFile(path.join(root,'unrelated.js'),'original');git('add','.');git('commit','-qm','original');
+  const original=await captureInputs(root,{});
+  assert.equal(validateReleaseTarget(target,pkg),to);
+  for(const t of [{...target,fromVersion:to},{...target,toVersion:from},{...target,extra:true},null])assert.throws(()=>validateReleaseTarget(t,pkg),/target/);
+  const preparedLock=structuredClone(lock);preparedLock.version=to;preparedLock.packages[''].version=to;
+  await write('package.json',{...pkg,version:to});await write('package-lock.json',preparedLock);
+  await rm(path.join(root,'MID_RELEASE_TARGET.json'));
+  await write('MID_IOS_STATUS.json',{releaseVersion:to,updatedAt:'2026-11-30T00:00:00.000Z',other:1});
+  const a=await preparedSnapshot(root,to);assert.notEqual(a.lockSha,original.lockSha);
+  assert.equal(git('rev-parse','HEAD').toString().trim(),original.sourceSha);
+  assertPreparedSnapshot(a,await preparedSnapshot(root,to,{allowOutput:true}));
+  await write('MID_IOS_STATUS.json',{releaseVersion:to,updatedAt:'2026-11-30T00:00:01.000Z',other:1});
+  const b=await preparedSnapshot(root,to);assert.equal(a.treeSha256,b.treeSha256);assert.notEqual(a.exactSha256,b.exactSha256);
+  assert.throws(()=>assertPreparedSnapshot(a,b),/changed/);
+  await write('MID_IOS_STATUS.json',{releaseVersion:to,updatedAt:'2026-11-30T00:00:01.000Z',other:2});
+  await assert.rejects(preparedSnapshot(root,to),/iOS/);
+  await write('MID_IOS_STATUS.json',{releaseVersion:to,updatedAt:'2026-11-30T00:00:00.000Z',other:1});
+  await write('package-lock.json',{...preparedLock,extra:true});await assert.rejects(preparedSnapshot(root,to),/lockfile/);
+  await write('package-lock.json',preparedLock);await write('package.json',{...pkg,version:to,extra:true});await assert.rejects(preparedSnapshot(root,to),/package/);
+  await write('package.json',{...pkg,version:to});await writeFile(path.join(root,'unrelated.js'),'changed');await assert.rejects(preparedSnapshot(root,to),/path/);
+  await writeFile(path.join(root,'unrelated.js'),'original');await writeFile(path.join(root,'unexpected.js'),'new');await assert.rejects(preparedSnapshot(root,to),/untracked/);
+  await rm(path.join(root,'unexpected.js'));await write('MID_RELEASE_TARGET.json',target);await assert.rejects(preparedSnapshot(root,to),/not consumed/);
+ }finally{await rm(root,{recursive:true,force:true})}
+});
+test('prepared source identity participates in cross-build comparison',()=>{
+ const a=manifest(),b=manifest();
+ for(const m of [a,b])Object.assign(m.inputs,{preparedVersion:m.identity.version,preparedLockSha:'a'.repeat(64),preparedTreeSha256:'b'.repeat(64)});
+ assert.equal(compareBuilds(a,b).payloadEquivalent,true);
+ b.inputs.preparedTreeSha256='c'.repeat(64);
+ assert.equal(compareBuilds(a,b).payloadEquivalent,false);
+ assert.deepEqual(compareBuilds(a,b).inputDifferences,['preparedTreeSha256']);
+ b.inputs.preparedVersion='0.9.85.999';assert.throws(()=>validateManifest(b),/version/);
 });
