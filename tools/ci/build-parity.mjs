@@ -29,6 +29,7 @@ export function validateManifest(m) {
   }
   if(bytes>1000000000||!names.has('index.html')||!names.has('version.json')||!names.has('mid-build-identity.json'))throw Error('Incomplete or oversized web build');
   const identity=m.identity;
+  if(!identity||Object.keys(identity).sort().join(',')!=='assetCount,assetsSha256,builtAtUtc,schema,sourceGitSha,version')throw Error('Unknown or missing build identity metadata');
   if(identity?.schema!=='mid.web-build-identity.v1'||identity.sourceGitSha!==m.inputs.sourceSha||
      !/^\d+\.\d+\.\d+\.\d+$/.test(identity.version)||!Number.isFinite(Date.parse(identity.builtAtUtc))||
      new Date(identity.builtAtUtc).toISOString()!==identity.builtAtUtc||identity.assetCount!==m.files.length-1)throw Error('Invalid build identity');
@@ -46,9 +47,12 @@ export function compareBuilds(left,right) {
   // Keep original execution metadata and its differing bytes visible. This is
   // an additional payload comparison, never a claim of identical full artifacts.
   const payloadChanges=changed.filter(p=>p!=='mid-build-identity.json');
+  // Only the recorded wall-clock build time may differ. Version, source and
+  // asset identity are semantic metadata, not interchangeable timestamps.
+  const identityDifferences=Object.keys(left.identity).filter(k=>k!=='builtAtUtc'&&left.identity[k]!==right.identity[k]);
   return {schema:'mid.build-parity-result.v1',releaseAuthorized:false,reuseAuthorized:false,
     equivalent:inputDifferences.length===0&&changed.length===0,
-    payloadEquivalent:inputDifferences.length===0&&payloadChanges.length===0,inputDifferences,changed,
+    payloadEquivalent:inputDifferences.length===0&&payloadChanges.length===0&&identityDifferences.length===0,inputDifferences,identityDifferences,changed,
     executionMetadataDiffers:changed.includes('mid-build-identity.json'),
     files:left.files.length,bytes:left.files.reduce((n,f)=>n+f.bytes,0),
     warning:'Unsigned diagnostic evidence; not an attestation, regression result or release approval.'};
@@ -71,16 +75,25 @@ export async function buildInventory(root) {
   if(!(await lstat(root)).isDirectory()||(await lstat(root)).isSymbolicLink())throw Error('Unsafe build root');
   await walk(root);return files;
 }
-export async function captureInputs(root,env=process.env) {
+async function captureBuildState(root,env) {
   const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
-  if(git('status','--porcelain','--untracked-files=normal'))throw Error('Fingerprint requires a clean committed source');
   await verifyEnvironmentFiles(root);
   const inputs={sourceSha:git('rev-parse','HEAD'),treeSha:git('rev-parse','HEAD^{tree}'),
     lockSha:hash(await readFile(path.join(root,'package-lock.json'))),
     environmentSha:environmentFingerprint(env),node:process.version,
-    npm:execFileSync('npm',['--version'],{encoding:'utf8'}).trim(),platform:process.platform,arch:process.arch,
+    npm:execFileSync('npm',['--version'],{cwd:root,encoding:'utf8'}).trim(),platform:process.platform,arch:process.arch,
     image:env.ImageVersion||'local-unqualified'};
   return inputs;
+}
+export async function captureInputs(root,env=process.env) {
+  if(execFileSync('git',['status','--porcelain','--untracked-files=normal'],{cwd:root,encoding:'utf8'}).trim())throw Error('Fingerprint requires a clean committed source');
+  return captureBuildState(root,env);
+}
+export function assertUnchangedInputs(before,after){
+  const keys=['arch','environmentSha','image','lockSha','node','npm','platform','sourceSha','treeSha'];
+  if(!before||!after||Object.keys(before).sort().join(',')!==keys.join(',')||Object.keys(after).sort().join(',')!==keys.join(','))throw Error('Build input inventory changed');
+  const differences=keys.filter(k=>before[k]!==after[k]);
+  if(differences.length)throw Error('Build inputs changed: '+differences.join(', '));
 }
 async function verifyEnvironmentFiles(root){
   for(const name of (await readdir(root)).filter(n=>n==='.env'||n.startsWith('.env.'))){
@@ -98,13 +111,15 @@ async function main(){
     const inputs=JSON.parse(await readFile(args[0],'utf8'));
     // Prebuild is allowed to generate version mirrors; no VITE/toolchain change is allowed.
     // Reject any source mutation during the build; generated output alone may differ.
-    await verifyEnvironmentFiles(process.cwd());
     execFileSync('git',['diff','--quiet','HEAD','--','.',':(exclude)dist/**',':(exclude)ios/App/App/public/**']);
-    if(inputs.sourceSha!==execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()||
-       inputs.environmentSha!==environmentFingerprint(process.env)||inputs.lockSha!==hash(await readFile('package-lock.json')))throw Error('Build inputs changed');
+    assertUnchangedInputs(inputs,await captureBuildState(process.cwd(),process.env));
     const report={schema:'mid.build-parity.v1',releaseAuthorized:false,inputs,files:await buildInventory(args[1]),
       identity:JSON.parse(await readFile(path.join(args[1],'mid-build-identity.json'),'utf8'))};
-    validateManifest(report);await writeFile(args[2],JSON.stringify(report,null,2)+'\n',{flag:'wx'});
+    validateManifest(report);
+    const pkg=JSON.parse(await readFile('package.json','utf8'));
+    const version=JSON.parse(await readFile(path.join(args[1],'version.json'),'utf8'));
+    if(report.identity.version!==pkg.version||version.version!==pkg.version)throw Error('Build version mirrors disagree');
+    await writeFile(args[2],JSON.stringify(report,null,2)+'\n',{flag:'wx'});
   }else if(mode==='compare'&&args.length===2){
     const result=compareBuilds(...await Promise.all(args.map(async p=>JSON.parse(await readFile(p,'utf8')))));
     process.stdout.write(JSON.stringify(result,null,2)+'\n');if(!result.payloadEquivalent)process.exitCode=1;
