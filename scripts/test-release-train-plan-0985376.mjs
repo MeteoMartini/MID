@@ -1059,3 +1059,6 @@ await import('../tools/ci/review-mitigation-budget.test.mjs');
 
 // Promotion wakeup must reject duplicate dispatches and catalogue identity drift.
 await import('../tools/ci/release-train-wakeup.test.mjs');
+
+// Broker shadow must use the same complete Installer inventory as the wakeup.
+await import('../tools/ci/release-broker-shadow.test.mjs');

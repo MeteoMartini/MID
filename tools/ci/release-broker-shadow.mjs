@@ -1,5 +1,5 @@
 // Native broker observation only. No mutation, retry or admission API.
-import {observeBrokerReservation} from './release-reservation-observation.mjs';
+import {observeBrokerReservation,selectUniqueCompletedInstaller,sameCompletedInstallerRun} from './release-reservation-observation.mjs';
 import {pathToFileURL} from 'node:url';
 const repo='MeteoMartini/MID',repoId='1305110795',root='https://api.github.com/repos/'+repo+'/';
 const id=x=>Number.isSafeInteger(x)&&x>0;
@@ -9,8 +9,7 @@ const result=(state,extra={})=>({schema:'mid.release-broker-shadow.v1',state,...
 const valid=e=>sha(e?.baseSha)&&version(e.version)&&id(e.brokerRunId);
 const pinned=(r,n,h)=>r?.name===n&&r.protected===true&&r.commit?.sha===h;
 const catalog=(s,h,v)=>s.release?.tag_name==='v'+v&&s.release.target_commitish===h&&s.release.draft===false&&s.release.prerelease===false&&s.tag?.ref==='refs/tags/v'+v&&s.tag.object?.type==='commit'&&s.tag.object.sha===h;
-const inventoryPath=h=>'actions/workflows/install-mid.yml/runs?event=workflow_dispatch&head_sha='+h+'&per_page=100';
-const inventoryId=(i,h)=>i?.total_count===1&&Array.isArray(i.workflow_runs)&&i.workflow_runs.length===1&&id(i.workflow_runs[0]?.id)&&i.workflow_runs[0].head_sha===h&&i.workflow_runs[0].event==='workflow_dispatch'&&i.workflow_runs[0].status==='completed'&&i.workflow_runs[0].conclusion==='success'&&id(i.workflow_runs[0].run_attempt)?i.workflow_runs[0]:null;
+const inventoryPath=h=>'actions/runs?head_sha='+h+'&per_page=100';
 // inspectInstaller is the existing full Installer topology checker, NOT a new partial gate.
 export async function collectBrokerShadow({event,get,inspectInstaller}={}){
  if(!valid(event)||typeof get!=='function'||typeof inspectInstaller!=='function')return result('HOLD_INVALID_INPUT');
@@ -21,16 +20,17 @@ export async function collectBrokerShadow({event,get,inspectInstaller}={}){
   if(!pinned(before.refs.main,'main',h)||!pinned(before.refs.stable,'mid-stable',h))return result('HOLD_RELEASE_REF_DRIFT');
   if(!catalog(before,h,v))return result('HOLD_CATALOG_NOT_CONFIRMED');
   if(stableCommit?.sha!==h||!Array.isArray(stableCommit.parents)||stableCommit.parents.length!==1||!sha(stableCommit.parents[0]?.sha)||stableCommit.parents[0].sha===h)return result('HOLD_PACKAGE_LINEAGE');
-  const packageSha=stableCommit.parents[0].sha,ip=inventoryPath(packageSha),first=inventoryId(await get(ip),packageSha);
+  const packageSha=stableCommit.parents[0].sha,ip=inventoryPath(packageSha),first=selectUniqueCompletedInstaller(await get(ip),packageSha);
   if(!first||first.id===brokerRunId)return result('HOLD_INSTALLER_INVENTORY');
   const run='actions/runs/'+first.id,attempt=run+'/attempts/'+first.run_attempt;
   const [installer,installerAttempt,installerJobs]=await Promise.all([get(run),get(attempt),get(attempt+'/jobs?per_page=100')]);
+  if(!sameCompletedInstallerRun(first,installer,packageSha))return result('HOLD_INSTALLER_INVENTORY_DRIFT');
   let gates;
   try{gates=inspectInstaller(installerAttempt,installerJobs);}catch{return result('HOLD_INSTALLER_GATES_UNVERIFIED');}
   if(gates?.releaseAuthorized!==false||gates.jobCount!==installerJobs?.total_count||![1,2,3].includes(gates.pagesAttempt))return result('HOLD_INSTALLER_GATES_UNVERIFIED');
   const [after,latest,finalInventory]=await Promise.all([snapshot(),get(run),get(ip)]);
-  const last=inventoryId(finalInventory,packageSha);
-  if(!last||last.id!==first.id||last.run_attempt!==first.run_attempt||installer?.id!==first.id||installer.run_attempt!==first.run_attempt)return result('HOLD_INSTALLER_INVENTORY_DRIFT');
+  const last=selectUniqueCompletedInstaller(finalInventory,packageSha);
+  if(!sameCompletedInstallerRun(first,last,packageSha))return result('HOLD_INSTALLER_INVENTORY_DRIFT');
   const observation=observeBrokerReservation({...event,before:{...before,installer},after:{...after,installer:latest},stableCommit,installerAttempt,installerJobs});
   return result(observation.state,{brokerRunId,baseSha:h,version:v,installerRunId:first.id,installerAttempt:first.run_attempt,jobCount:gates.jobCount,pagesAttempt:gates.pagesAttempt});
  }catch{return result('HOLD_READ_FAILED');}
@@ -41,7 +41,7 @@ export function brokerPublicGet(event,fetchImpl=globalThis.fetch){
  const paths=new Set(['branches/main','branches/mid-stable','releases/latest','git/ref/tags/v'+event.version,'git/commits/'+event.baseSha,'actions/runs/'+event.brokerRunId,'actions/concurrency_groups/mid-agent-source-release']);
  const signal=AbortSignal.timeout(10000);let count=0;
  const run=/^actions\/runs\/[1-9]\d{0,15}(?:\/attempts\/[1-9]\d{0,3}(?:\/jobs\?per_page=100)?)?$/;
- const inv=/^actions\/workflows\/install-mid\.yml\/runs\?event=workflow_dispatch&head_sha=[a-f0-9]{40}&per_page=100$/;
+ const inv=/^actions\/runs\?head_sha=[a-f0-9]{40}&per_page=100$/;
  return async path=>{
   if(typeof path!=='string'||(!paths.has(path)&&!run.test(path)&&!inv.test(path))||++count>19)throw Error('Unexpected public read');
   const url=root+path,r=await fetchImpl(url,{method:'GET',redirect:'error',cache:'no-store',signal,headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2026-03-10','User-Agent':'MID-broker-shadow'}});

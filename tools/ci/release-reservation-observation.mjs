@@ -56,7 +56,11 @@ export function observeBrokerReservation(e){
  return output('BROKER_LOCK_AND_CATALOG_OBSERVED_NO_ADMISSION',{predecessor:closure,brokerRunId:e.brokerRunId});
 }
 
-// Shared strict inventory selection for both predecessor admission and promotion wakeup.
+// Shared strict inventory selection for predecessor, broker and promotion wakeup.
+export function sameCompletedInstallerRun(a,b,packageSha){
+ const valid=r=>identity(r,315863138,'.github/workflows/install-mid.yml','workflow_dispatch',packageSha)&&r.status==='completed'&&r.conclusion==='success';
+ return valid(a)&&valid(b)&&runFp(a)===runFp(b);
+}
 export function selectUniqueCompletedInstaller(inventory,packageSha){
  const runs=inventory?.workflow_runs;
  if(!Array.isArray(runs)||!id(inventory.total_count)||inventory.total_count>=100||runs.length!==inventory.total_count||runs.some(r=>!id(r?.id)||r.head_sha!==packageSha)||new Set(runs.map(r=>r.id)).size!==runs.length)return null;
@@ -96,7 +100,7 @@ export async function collectClosedPredecessor({baseSha,version:v,get,inspectIns
   if(gates?.releaseAuthorized!==false||gates.jobCount!==installerJobs.total_count||![1,2,3].includes(gates.pagesAttempt))return output('HOLD_INSTALLER_GATES_UNVERIFIED');
   const [lastInventory,latest,after]=await Promise.all([get(inventoryPath),get(runPath),snapshot()]);
   const last=selectUniqueCompletedInstaller(lastInventory,packageSha);
-  if(!last||runFp(first)!==runFp(last))return output('HOLD_INSTALLER_INVENTORY_DRIFT');
+  if(!sameCompletedInstallerRun(first,last,packageSha))return output('HOLD_INSTALLER_INVENTORY_DRIFT');
   const final=observePredecessorClosure({baseSha,version:v,before:{...before,installer},after:{...after,installer:latest},stableCommit,installerAttempt,installerJobs});
   return final.state==='PREDECESSOR_CATALOG_CLOSURE_OBSERVED'?output(final.state,{...final,pagesAttempt:gates.pagesAttempt}):final;
  }catch{return output('HOLD_READ_FAILED');}
