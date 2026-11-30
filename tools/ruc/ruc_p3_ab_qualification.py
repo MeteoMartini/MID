@@ -12,6 +12,7 @@ import json
 import math
 import re
 from pathlib import Path
+from statistics import median
 
 SHA = re.compile(r'^[a-f0-9]{64}$')
 UTC_HOUR = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:00(?::00)?Z')
@@ -131,7 +132,7 @@ def report(rows):
             'missingHourlySlots': span_hours-len(pairs),
             'descriptiveP95Only': True,
             'timingBasis': 'sum-of-reported-stage-durations-not-wall-clock',
-            'medianCandidateToBaselineRatio': nearest_rank(.5),
+            'medianCandidateToBaselineRatio': median(ratios),
             'p95CandidateToBaselineRatio': nearest_rank(.95), 'pairs': pairs,
             'note': 'Read-only self-declared receipt comparison; independently verify DWD SHA, elapsed time, output bytes, worker and client before any release.'}
 
@@ -141,10 +142,13 @@ def main():
     ap.add_argument('--trials', required=True, type=Path, help='JSON array of paired untrusted trial receipts')
     ap.add_argument('--output', required=True, type=Path)
     args = ap.parse_args()
-    if args.output.exists():
-        ap.error('refusing to overwrite any pre-existing report')
     result = report(json.loads(args.trials.read_text(encoding='utf-8')))
-    args.output.write_text(json.dumps(result, indent=2, sort_keys=True, allow_nan=False)+'\n', encoding='utf-8')
+    serialized = json.dumps(result, indent=2, sort_keys=True, allow_nan=False)+'\n'
+    try:
+        with args.output.open('x', encoding='utf-8') as output:
+            output.write(serialized)
+    except FileExistsError:
+        ap.error('refusing to overwrite any pre-existing report')
 
 
 if __name__ == '__main__':

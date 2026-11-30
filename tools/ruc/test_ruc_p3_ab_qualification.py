@@ -1,6 +1,13 @@
 #!/usr/bin/env python3
 """Adversarial offline P3 receipt comparisons, no DWD network or publisher."""
+import contextlib
+import io
+import json
+from pathlib import Path
+import tempfile
 import unittest
+from unittest.mock import patch
+import ruc_p3_ab_qualification as qualification
 from datetime import datetime, timezone, timedelta
 from ruc_p3_ab_qualification import compare, inspect, report, REQUIRED, STAGES
 
@@ -33,10 +40,20 @@ class RucP3ABTests(unittest.TestCase):
         b['outputInventorySha256']='f'*64
         with self.assertRaisesRegex(ValueError,'different input'):compare(a,b)
     def test_mixed_inputs_or_scientific_contracts(self):
-        for field in ('run','sourceTreeSha256','inputInventorySha256','contractSha256','gridSha256','physicalBytes','epsMembers','hourlyLeadCount'):
+        for field in ('run','sourceTreeSha256','inputInventorySha256','contractSha256','outputInventorySha256','gridSha256','physicalBytes'):
             a,b=fixture(),fixture('candidate')
-            b[field]=a[field]+'0' if type(a[field]) is str else a[field]+1
-            with self.subTest(field=field),self.assertRaises(ValueError):compare(a,b)
+            b[field]=('2026-11-01T01:00Z' if field == 'run' else
+                      'f'*64 if type(a[field]) is str else a[field]+1)
+            with self.subTest(field=field):
+                inspect(a); inspect(b)
+                with self.assertRaisesRegex(ValueError, 'different input.*: '+field+'$'):
+                    compare(a,b)
+        for field, message in (('epsMembers', 'expected 20'),
+                               ('hourlyLeadCount', 'expected 28')):
+            a,b=fixture(),fixture('candidate')
+            b[field]+=1
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError,message):
+                compare(a,b)
     def test_missing_never_zero_and_no_duplicate_runs(self):
         for rows in ([], [fixture()], [fixture(),fixture()], [fixture(),fixture('candidate'),fixture('candidate')]):
             with self.subTest(count=len(rows)),self.assertRaises(ValueError):report(rows)
@@ -77,7 +94,7 @@ class RucP3ABTests(unittest.TestCase):
         for run in ('2026-11-01T01:00+01:00','2026-11-01T01:00','bad','2026-11-01T01:00:01Z','2026-11-01T01:30Z'):
             r=fixture();r['run']=run
             with self.subTest(run=run),self.assertRaises(ValueError):inspect(r)
-    def test_aggregate_nearest_rank(self):
+    def test_aggregate_median_and_nearest_rank_p95(self):
         rows=[]
         for h in range(4):
             a,b=fixture(hour=h),fixture('candidate',hour=h)
@@ -89,8 +106,49 @@ class RucP3ABTests(unittest.TestCase):
         self.assertEqual(result['observedPairedHours'],4)
         self.assertEqual(result['missingHourlySlots'],0)
         self.assertTrue(result['descriptiveP95Only'])
-        self.assertEqual(result['medianCandidateToBaselineRatio'],1.1)
+        self.assertAlmostEqual(result['medianCandidateToBaselineRatio'],1.15)
         self.assertEqual(result['p95CandidateToBaselineRatio'],1.3)
+
+    def test_odd_median(self):
+        rows=[]
+        for h,ratio in enumerate((1.3,1.0,1.2)):
+            a,b=fixture(hour=h),fixture('candidate',hour=h)
+            b['stageSeconds']={k:v*ratio for k,v in a['stageSeconds'].items()}
+            rows.extend((a,b))
+        self.assertAlmostEqual(report(rows)['medianCandidateToBaselineRatio'],1.2)
+
+    def test_report_output_exclusive_creation_and_existing_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            trials=Path(directory)/'trials.json'
+            output=Path(directory)/'report.json'
+            trials.write_text(json.dumps([fixture(),fixture('candidate')]),encoding='utf-8')
+            argv=['qualification','--trials',str(trials),'--output',str(output)]
+            with patch('sys.argv',argv):
+                qualification.main()
+                first=output.read_bytes()
+                self.assertEqual(json.loads(first)['pairedRuns'],1)
+                with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                    qualification.main()
+                self.assertEqual(exc.exception.code,2)
+            self.assertEqual(output.read_bytes(),first)
+
+    def test_report_never_overwrites_concurrent_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            trials=Path(directory)/'trials.json'
+            output=Path(directory)/'report.json'
+            trials.write_text(json.dumps([fixture(),fixture('candidate')]),encoding='utf-8')
+            argv=['qualification','--trials',str(trials),'--output',str(output)]
+            sentinel=b'concurrent-writer\n'
+            def create_competing_file(rows):
+                result=report(rows)
+                with output.open('xb') as competing:
+                    competing.write(sentinel)
+                return result
+            with patch('sys.argv',argv), patch.object(qualification,'report',side_effect=create_competing_file):
+                with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                    qualification.main()
+                self.assertEqual(exc.exception.code,2)
+            self.assertEqual(output.read_bytes(),sentinel)
 
     def test_missing_hourly_pairs_not_covered_by_span(self):
         a,b=fixture(hour=0),fixture('candidate',hour=0)
