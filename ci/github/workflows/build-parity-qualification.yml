@@ -40,7 +40,7 @@ jobs:
       - name: Qualifizierte Node-Version laden
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22.16.0
+          node-version: 22.23.5
           package-manager-cache: false
       - name: Fingerprint-Gegenproben ausführen
         run: node --test scripts/test-build-parity-0985377.mjs
@@ -101,7 +101,7 @@ jobs:
       - name: Qualifizierte Node-Version laden
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22.16.0
+          node-version: 22.23.5
           package-manager-cache: false
       - name: Diagnose a aus demselben Run laden
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
