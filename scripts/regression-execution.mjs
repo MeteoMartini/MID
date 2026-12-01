@@ -19,24 +19,24 @@ function localSpecifiers(source){
  for(const pattern of patterns)for(const match of source.matchAll(pattern))if(match[1]?.startsWith('.'))specs.add(match[1]);
  return [...specs];
 }
-async function resolveLocalModule(fromFile,specifier){
+async function resolveLocalModule(fromFile,specifier,readModule){
  const base=path.resolve(path.dirname(fromFile),specifier),candidates=path.extname(base)?[base]:[base,base+'.mjs',base+'.js',base+'.cjs'];
- for(const candidate of candidates){try{await readFile(candidate,'utf8');return candidate}catch(error){if(error?.code!=='ENOENT'&&error?.code!=='EISDIR')throw error}}
+ for(const candidate of candidates){try{await readModule(candidate,'utf8');return candidate}catch(error){if(error?.code!=='ENOENT'&&error?.code!=='EISDIR')throw error}}
  return null;
 }
-async function scanModule(file,seen,reasons){
+async function scanModule(file,seen,reasons,readModule){
  const absolute=path.resolve(file);if(seen.has(absolute))return;seen.add(absolute);
- let source;try{source=await readFile(absolute,'utf8')}catch{reasons.add('unreadable-local-module');return}
+ let source;try{source=await readModule(absolute,'utf8')}catch{reasons.add('unreadable-local-module');return}
  for(const reason of regressionRiskReasons(source))reasons.add(reason);
- for(const specifier of localSpecifiers(source)){const resolved=await resolveLocalModule(absolute,specifier);if(resolved)await scanModule(resolved,seen,reasons);else reasons.add('unresolved-local-module')}
+ for(const specifier of localSpecifiers(source)){const resolved=await resolveLocalModule(absolute,specifier,readModule);if(resolved)await scanModule(resolved,seen,reasons,readModule);else reasons.add('unresolved-local-module')}
 }
-export async function classifyRegression(root,name){
- const reasons=new Set(),seen=new Set();await scanModule(path.join(root,'scripts',name),seen,reasons);
+export async function classifyRegression(root,name,{readModule=readFile}={}){
+ const reasons=new Set(),seen=new Set();await scanModule(path.join(root,'scripts',name),seen,reasons,readModule);
  return{parallelSafe:reasons.size===0,reasons:[...reasons].sort(),scannedModules:seen.size};
 }
-export async function regressionExecutionPlan(root,tests){
+export async function regressionExecutionPlan(root,tests,options){
  const parallel=[],serial=[],details=new Map();
- for(const name of tests){const classification=await classifyRegression(root,name);details.set(name,classification);(classification.parallelSafe?parallel:serial).push(name)}
+ for(const name of tests){const classification=await classifyRegression(root,name,options);details.set(name,classification);(classification.parallelSafe?parallel:serial).push(name)}
  const all=[...parallel,...serial],unique=new Set(all);
  if(all.length!==tests.length||unique.size!==tests.length||tests.some(name=>!unique.has(name)))throw new Error('Regression execution plan is not a lossless one-to-one partition.');
  return{parallel,serial,details};

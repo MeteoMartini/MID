@@ -1,8 +1,12 @@
+import {mkdtemp,mkdir,readFile,writeFile,rm,symlink} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {regressionExecutionPlan} from '../../scripts/regression-execution.mjs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {observeRegressionGate,compareGateParity,observeExecutionReport,observeExecutionArchive,inspectExecutionSnapshot,collectExecutionEvidence} from './gate-parity-observation.mjs';
+import {observeRegressionGate,compareGateParity,observeExecutionReport,observeExecutionArchive,inspectExecutionSnapshot,collectExecutionEvidence,deriveExecutionExpectations} from './gate-parity-observation.mjs';
 const repo={id:1305110795,full_name:'MeteoMartini/MID'},sha=c=>c.repeat(40),hash=c=>c.repeat(64);
 const groups=[...Array.from({length:4},(_,i)=>[`core-${i+1}/4`,'',`core-shard-${i}`]),...['heavy-browser-state','heavy-native-map','heavy-mountain-visual',...Array(3).fill('heavy-unified-map')].map((s,i)=>[s,i<3?'':`${i-2}/3`,String(i)])];
 const fields=['sourceInputsSha256','buildPayloadSha256','dependencySha256','environmentSha256','runtimeSha256','testConfigSha256'];
@@ -169,4 +173,38 @@ test('collector rejects absent evidence before downloads and stops on a bad arch
  const absent=snapshotFixture(false,false);absent.gate.artifacts.artifacts=[];absent.gate.artifacts.total_count=0;let r=await collectFixture(absent);assert.equal(r.downloads.length,0);assert.equal(r.result.reason,'INITIAL_METADATA_UNVERIFIED');
  const bad=snapshotFixture();r=await collectFixture(bad,()=>{},(f,id)=>id===302?Buffer.from('bad'):f.bytes.get(id));assert.equal(r.downloads.length,3);assert.equal(r.result.reason,'ARCHIVE_OR_REPORT_UNVERIFIED');assert.equal(r.result.slots,undefined);
  const plan=snapshotFixture(false,false);plan.expected[1].workflowSha=sha('f');r=await collectFixture(plan);assert.equal(r.calls.length,0);assert.equal(r.result.reason,'EXPECTATION_UNVERIFIED');
+});
+
+test('independent Git-object plan covers the canonical suite without executing candidate scripts',async()=>{
+ const root=await mkdtemp(path.join(tmpdir(),'mid-pinned-plan-'));
+ try{
+  const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+  git('init','-q','--object-format=sha1');git('config','user.name','Fixture');git('config','user.email','fixture@example.invalid');git('config','commit.gpgsign','false');git('config','core.autocrlf','false');
+  const put=async(name,data)=>{await mkdir(path.dirname(path.join(root,name)),{recursive:true});await writeFile(path.join(root,name),data);};
+  const baseline=JSON.parse(await readFile(new URL('../../MID_BASELINE.json',import.meta.url),'utf8')),names=[...baseline.regressionTests].sort();
+  for(const name of names)await put(name,'throw Error("must never execute");\n');
+  await put('MID_BASELINE.json',JSON.stringify({regressionTests:names,requiredRegressionTests:names}));
+  for(const name of ['scripts/regression-suite.mjs','scripts/regression-shards.mjs','scripts/regression-execution.mjs','scripts/run-regressions.mjs','scripts/lib/regression-execution-observation.mjs'])await put(name,await readFile(new URL('../../'+name,import.meta.url)));
+  await put('.github/workflows/chatgpt-pr-gate.yml','name: Source\n');await put('.github/workflows/install-mid.yml','name: Installer\n');
+  git('add','.');git('commit','-qm','base');const base=git('rev-parse','HEAD');git('commit','--allow-empty','-qm','head');const head=git('rev-parse','HEAD'),tree=git('rev-parse','HEAD^{tree}');
+  const merge=git('commit-tree',tree,'-p',base,'-p',head,'-m','synthetic merge');
+  const opts={root,phase:'source',headSha:head,baseSha:base,eventSha:merge,checkoutSha:merge,workflowSha:merge};
+  const a=await deriveExecutionExpectations(opts);
+  assert.equal(a.status,'PINNED_GIT_PLAN_DERIVED_ONLY');assert.equal(a.expected.length,10);assert.equal(a.suite.length,names.length);assert.equal(a.checkoutTreeSha,tree);
+  assert.equal(new Set(a.expected.flatMap(x=>x.tests.map(t=>t.name))).size,names.length);
+  assert.equal(new Set(a.expected.filter(x=>x.mapGroup).map(x=>x.executionPlanSha256)).size,3);
+  assert.equal(a.suite[0].sha256,createHash('sha256').update('throw Error("must never execute");\n').digest('hex'));
+  for(const k of ['snapshotProvenanceVerified','eventProvenanceVerified','casePlanVerified','inputParityVerified','signatureVerified','reuseAuthorized','releaseAuthorized'])assert.equal(a[k],false);
+  for(const slot of a.expected){const members=slot.tests.map(t=>t.name),disk=await regressionExecutionPlan(root,members);assert.equal(slot.executionPlanSha256,createHash('sha256').update(JSON.stringify({shard:slot.shard,mapGroup:slot.mapGroup,parallel:disk.parallel,serial:disk.serial})).digest('hex'));}
+  await put(names[0],'different uncommitted bytes');assert.deepEqual(await deriveExecutionExpectations(opts),a);
+  const installer=await deriveExecutionExpectations({root,phase:'installer',headSha:head,eventSha:head,checkoutSha:head,workflowSha:head});assert.equal(installer.expected.length,10);
+  await assert.rejects(()=>deriveExecutionExpectations({...opts,baseSha:head}),/Gate parity observation rejected/);
+  await assert.rejects(()=>deriveExecutionExpectations({...opts,eventSha:head}),/Gate parity observation rejected/);
+  await put('scripts/regression-execution.mjs','export {};\n');git('add','scripts/regression-execution.mjs');git('commit','-qm','planner drift');let changed=git('rev-parse','HEAD');
+  await assert.rejects(()=>deriveExecutionExpectations({root,phase:'installer',headSha:changed,eventSha:changed,checkoutSha:changed,workflowSha:changed}),/planner or observer implementation drift/);
+  git('checkout','-f','--detach',head);await put(names[0],'import "../../outside.mjs";\n');git('add',names[0]);git('commit','-qm','escape');changed=git('rev-parse','HEAD');
+  await assert.rejects(()=>deriveExecutionExpectations({root,phase:'installer',headSha:changed,eventSha:changed,checkoutSha:changed,workflowSha:changed}),/Gate parity observation rejected/);
+  git('checkout','-f','--detach',head);await rm(path.join(root,names[0]));await symlink('/etc/passwd',path.join(root,names[0]));git('add',names[0]);git('commit','-qm','symlink');changed=git('rev-parse','HEAD');
+  await assert.rejects(()=>deriveExecutionExpectations({root,phase:'installer',headSha:changed,eventSha:changed,checkoutSha:changed,workflowSha:changed}),/missing or unsafe tracked input/);
+ }finally{await rm(root,{recursive:true,force:true});}
 });
