@@ -63,11 +63,52 @@ assert.equal((heavy.match(/shard: heavy-browser-state/g)||[]).length,1,'Browser-
 assert.equal((heavy.match(/shard: heavy-unified-map/g)||[]).length,3,'All three disjoint map groups must run before source release.');
 for(const group of ['1/3','2/3','3/3'])assert.ok(heavy.includes("map_group: '"+group+"'"));
 assert.ok(heavy.includes('MID_MAP_QA_SHARD: ${'+'{ matrix.map_group }}'));
-assert.ok(!heavy.includes('continue-on-error')&&!heavy.includes('secrets.'),'Source matrix remains read-only and fail-closed.');
+// Only the exact terminal, read-only diagnostic upload may soft-fail.
+// Mandatory build and regression steps, job-level failures and downstream
+// gate logic must remain fail-closed.
+function diagnosticMatrixFailClosed(matrix,artifactPrefix){
+ const exact=[
+  '      - name: Laufzeitbericht ohne Freigabewirkung speichern',
+  '        if: always()',
+  '        continue-on-error: true',
+  '        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2',
+  '        with:',
+  '          name: '+artifactPrefix+'-${{ strategy.job-index }}-${{ github.run_id }}-${{ github.run_attempt }}',
+  '          path: ${{ runner.temp }}/mid-regression-*/timings.json',
+  '          if-no-files-found: warn',
+  '          retention-days: 7',
+  '          include-hidden-files: false'
+ ].join('\n');
+ const parts=matrix.split(exact);
+ return parts.length===2&&parts[1].trim()===''&&!parts[0].includes('continue-on-error')&&!matrix.includes('secrets.')&&parts[0].includes('fail-fast: false');
+}
+const heavyMatrix=heavy.split('  ruc_native_source_detection:')[0];
+assert.ok(diagnosticMatrixFailClosed(heavyMatrix,'mid-timings')&&!heavy.slice(heavyMatrix.length).includes('continue-on-error')&&!heavy.includes('secrets.'),'Source matrix remains read-only and fail-closed; only the terminal timing upload may soft-fail.');
+
 const coreMatrix=canonical.split('  core_regressions:')[1].split('  heavy_regressions:')[0];
 for(const index of [1,2,3,4])assert.ok(coreMatrix.includes('shard: core-'+index+'/4'),'Core Teil '+index+' muss isoliert laufen.');
 assert.equal((coreMatrix.match(/- shard: core-\d\/4/g)||[]).length,4,'Alle vier Core-Teiljobs sind Pflicht.');
-assert.ok(!coreMatrix.includes('continue-on-error')&&coreMatrix.includes('fail-fast: false'),'Keine gescheiterten Core-Teile freigeben.');
+assert.ok(diagnosticMatrixFailClosed(coreMatrix,'mid-timings-core-shard'),'Keine gescheiterten Core-Teile freigeben; nur der abschließende Diagnoseupload darf fehlschlagen.');
+for(const [matrix,prefix] of [[coreMatrix,'mid-timings-core-shard'],[heavyMatrix,'mid-timings']]){
+ const cases=[
+  matrix.replace('    permissions:\n','    continue-on-error: true\n    permissions:\n'),
+  matrix.replace('        run: npm run test:regressions','        continue-on-error: true\n        run: npm run test:regressions'),
+  matrix.replace('        if: always()','        if: success()'),
+  matrix.replace('          path: ${{ runner.temp }}/mid-regression-*/timings.json','          path: .'),
+  matrix.replace('          retention-days: 7','          retention-days: 30'),
+  matrix.replace('          include-hidden-files: false','          include-hidden-files: true'),
+  matrix.replace('        continue-on-error: true','        continue-on-error: false'),
+  matrix.replace('          name: '+prefix+'-','          name: foreign-'),
+  matrix.replace('        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9','        uses: actions/upload-artifact@main'),
+  matrix+'\n      - name: downstream release step\n        run: echo unsafe\n',
+  matrix.replace('        if: always()','        if: always()\n        env:\n          TOKEN: ${{ secrets.TEST }}')
+ ];
+ for(const candidate of cases){
+  assert.notEqual(candidate,matrix,'Effective diagnostic boundary mutation required');
+  assert.equal(diagnosticMatrixFailClosed(candidate,prefix),false,'Diagnostic upload must never soften a mandatory gate or broaden artifact access.');
+ }
+}
+
 assert.ok(canonical.includes('      - core_regressions')&&canonical.includes('needs.core_regressions.result'),'Der finale Freigabegate muss alle Core-Teile abwarten.');
 assert.ok(!canonical.split('  source_core:')[1].split('  core_regressions:')[0].includes('MID_REGRESSION_SHARD=core npm run test:regressions'),'Core-Ausführung muss pro isoliertem Job statt in überlangem Source-Step erfolgen.');
 console.log('MID v0.9.85.171: Regressionsinventar verlustfrei in Core plus drei isolierte Heavy-Shards partitioniert.');
