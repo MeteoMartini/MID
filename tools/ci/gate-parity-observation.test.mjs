@@ -336,3 +336,29 @@ test('native static requests close commented, escaped and nonrelative specifier 
  assert.deepEqual(plan.parallel,['test-a.mjs']);assert.deepEqual(plan.serial,['test-b.mjs','test-c.mjs']);
  await assert.rejects(regressionExecutionPlan(root,['test-a.mjs','test-a.mjs'],{readModule:async()=>''}),/lossless/);
 });
+
+// One bounded real-checkout diagnostic in the existing Unit Coverage job.
+// This does not replace any mandatory regression or establish release authority.
+const livePlanQualification=process.env.GITHUB_ACTIONS==='true'&&
+ process.env.GITHUB_REPOSITORY==='MeteoMartini/MID'&&
+ process.env.GITHUB_WORKFLOW==='MID Unit Coverage'&&
+ process.env.GITHUB_EVENT_NAME==='pull_request'&&
+ process.env.GITHUB_HEAD_REF==='codex/v0.9.85.544-pinned-plan-serial-qa';
+test('real MID checkout and pinned Git plans match every canonical test and timing slot (diagnostic only)',{skip:!livePlanQualification,timeout:310000},async t=>{
+ const event=JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH,'utf8')),pr=event.pull_request,root=process.cwd();
+ assert.equal(event.number,1069);assert.equal(pr.head.ref,process.env.GITHUB_HEAD_REF);
+ assert.equal(pr.head.repo.full_name,'MeteoMartini/MID');assert.equal(pr.base.repo.full_name,'MeteoMartini/MID');
+ assert.equal(pr.base.ref,'main');assert.equal(process.env.GITHUB_REF,'refs/pull/1069/merge');
+ for(const pin of [pr.head.sha,pr.base.sha,process.env.GITHUB_SHA])assert.match(pin,/^[a-f0-9]{40}$/);
+ const report=JSON.parse(execFileSync(process.execPath,[path.join(root,'tools/ci/pinned-plan-live-qualification.mjs'),root,pr.head.sha,pr.base.sha,process.env.GITHUB_SHA],{
+  cwd:root,env:{PATH:process.env.PATH??'/usr/bin:/bin'},encoding:'utf8',timeout:300000,killSignal:'SIGKILL',maxBuffer:256*1024,stdio:['ignore','pipe','pipe']
+ }));
+ t.diagnostic('MID_REAL_PINNED_PLAN '+JSON.stringify(report));
+ assert.equal(report.status,'MATCHED_CHECKOUT_AND_GIT_PLAN_ONLY');
+ assert.equal(report.headSha,pr.head.sha);assert.equal(report.baseSha,pr.base.sha);assert.equal(report.checkoutSha,process.env.GITHUB_SHA);
+ const baseline=JSON.parse(await readFile(path.join(root,'MID_BASELINE.json'),'utf8'));
+ assert.equal(report.testCount,baseline.requiredRegressionTests.length);assert.equal(report.holdCount,0);
+ assert.equal(report.parallelCount+report.serialCount,report.testCount);assert.equal(report.slotCount,10);
+ assert.match(report.partitionSha256,/^[a-f0-9]{64}$/);
+ for(const k of ['snapshotProvenanceVerified','eventProvenanceVerified','signatureVerified','casePlanVerified','inputParityVerified','reuseAuthorized','releaseAuthorized','writeAuthorized'])assert.equal(report[k],false);
+});
