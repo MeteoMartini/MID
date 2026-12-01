@@ -37,10 +37,32 @@ const ubuntuArchiveHost=String.raw`(((azure|us-east-2\.ec2)\.)?archive\.ubuntu\.
 const ubuntuArchiveUri=String.raw`https?://${ubuntuArchiveHost}/ubuntu/?`;
 const priorityArchive=new RegExp(`^${ubuntuArchiveUri}\tpriority:([12])$`);
 const securityEntry='https://security.ubuntu.com/ubuntu/\tpriority:3';
-const primary='https://mirrors.edge.kernel.org/ubuntu/\tpriority:1';
-const secondary='https://archive.ubuntu.com/ubuntu/\tpriority:2';
+const kernelArchive='https://mirrors.edge.kernel.org/ubuntu/';
+const canonicalArchive='https://archive.ubuntu.com/ubuntu/';
 
-export function planMidUbuntuMirrorList(text){
+// A short, HTTPS-only reachability hint for the existing two approved archives.
+// This neither authenticates index contents nor authorizes skipping signed APT.
+// A failed/ambiguous probe retains the existing fallback policy.
+export async function probeMidUbuntuArchivePriority(fetchImpl=globalThis.fetch){
+ const reachable=async archive=>{
+  const results=await Promise.all(['noble','noble-updates','noble-backports'].map(async suite=>{
+   try{
+    const response=await fetchImpl(`${archive}dists/${suite}/InRelease`,{
+     method:'HEAD',redirect:'error',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(6000)
+    });
+    return response.status===200&&!response.redirected;
+   }catch{return false}
+  }));
+  return results.every(Boolean);
+ };
+ const [kernel,canonical]=await Promise.all([reachable(kernelArchive),reachable(canonicalArchive)]);
+ return !kernel&&canonical?'canonical':'kernel';
+}
+
+export function planMidUbuntuMirrorList(text,preferred='kernel'){
+ if(preferred!=='kernel'&&preferred!=='canonical')throw Error('MID_APT_MIRROR_PRIORITY_UNSUPPORTED');
+ const primary=(preferred==='canonical'?canonicalArchive:kernelArchive)+'\tpriority:1';
+ const secondary=(preferred==='canonical'?kernelArchive:canonicalArchive)+'\tpriority:2';
  if(typeof text!=='string'||text.length>65536||/[\0\r]/.test(text))throw Error('MID_APT_MIRRORLIST_UNSUPPORTED');
  const active=text.split('\n').filter(line=>line!==''&&!line.startsWith('#'));
  const archives=active.map(line=>({line,priority:priorityArchive.exec(line)?.at(-1)}));
