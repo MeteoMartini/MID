@@ -33,7 +33,7 @@ export function midBrowserNeedsHostDependencies(error){
 // Exact runner-images Ubuntu 24.04 priority-only profile. The native APT
 // transport tries the next eligible mirror after failure. Never widen tagged
 // restrictions, change the security entry, or edit an unknown list profile.
-const ubuntuArchiveHost=String.raw`(((azure|us-east-2\.ec2)\.)?archive\.ubuntu\.com|mirrors\.edge\.kernel\.org)`;
+const ubuntuArchiveHost=String.raw`(((azure|us-(east-2|west-2)\.ec2)\.)?archive\.ubuntu\.com|mirrors\.edge\.kernel\.org)`;
 const ubuntuArchiveUri=String.raw`https?://${ubuntuArchiveHost}/ubuntu/?`;
 const priorityArchive=new RegExp(`^${ubuntuArchiveUri}\tpriority:([12])$`);
 const securityEntry='https://security.ubuntu.com/ubuntu/\tpriority:3';
@@ -76,5 +76,8 @@ export function planMidUbuntuMirrorList(text,preferred='kernel'){
  const replace=(priority,uri)=>String.raw`s#^${ubuntuArchiveUri}\tpriority:${priority}$#${uri}#`;
  const sedArgs=first.length?['-e',replace('1',primary)]:['-e',`1i\\${primary}`];
  sedArgs.push('-e',replace('2',secondary));
- return {status:'RESTORE_INDEPENDENT_ARCHIVES',sedArgs};
+ // Emit only a fixed profile label after the entire priority-only list passed.
+ // Do not log raw mirror lists, comments, credentials or arbitrary URIs.
+ const west2=archives.some(row=>row.priority&&row.line.includes('us-west-2.ec2.archive.ubuntu.com'));
+ return {status:'RESTORE_INDEPENDENT_ARCHIVES',sedArgs,...(west2?{sourceProfile:'US_WEST_2_PRIORITY_ONLY'}:{})};
 }

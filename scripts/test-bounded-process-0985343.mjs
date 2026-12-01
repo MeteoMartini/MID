@@ -37,6 +37,7 @@ const target=profile(primary,secondary,security);
 const positive=[
  ['azure runner',profile('http://azure.archive.ubuntu.com/ubuntu/\tpriority:1',secondary,security),target],
  ['AWS runner',profile('http://us-east-2.ec2.archive.ubuntu.com/ubuntu/\tpriority:1',secondary,security),target],
+ ['AWS West-2 priority-only runner',profile('http://us-west-2.ec2.archive.ubuntu.com/ubuntu/\tpriority:1',secondary,security),target],
  ['canonical collapse',profile(secondary.replace('priority:2','priority:1'),secondary,security),target],
  ['kernel collapse',profile(primary,primary.replace('priority:1','priority:2'),security),target],
  ['no cloud-specific mirror',profile(secondary,security),target],
@@ -57,6 +58,10 @@ const negative=[
  ['nonstandard metadata separator',profile(primary.replace('\t',' '),secondary,security)],
  ['injection-like URI',profile('https://archive.ubuntu.com/ubuntu/;echo\tpriority:1',secondary,security)],
  ['unknown EC2 region',profile('http://us-east-1.ec2.archive.ubuntu.com/ubuntu/\tpriority:1',secondary,security)],
+ ['unknown West region',profile('http://us-west-1.ec2.archive.ubuntu.com/ubuntu/\tpriority:1',secondary,security)],
+ ['West-2 foreign suffix',profile('http://us-west-2.ec2.archive.ubuntu.com.evil.example/ubuntu/\tpriority:1',secondary,security)],
+ ['West-2 restricted architecture',profile('http://us-west-2.ec2.archive.ubuntu.com/ubuntu/\tpriority:1 arch:amd64',secondary,security)],
+ ['West-2 security drift',profile('http://us-west-2.ec2.archive.ubuntu.com/ubuntu/\tpriority:1',secondary,security.replace('priority:3','priority:4'))],
 ];
 for(const [name,input] of negative)assert.deepEqual(planMidUbuntuMirrorList(input),{status:'RETAIN_UNRECOGNIZED',sedArgs:[]},name);
 for(const value of [null,'x'.repeat(65537),'a\0b',target.replaceAll('\n','\r\n')])assert.throws(()=>planMidUbuntuMirrorList(value),/MID_APT_MIRRORLIST_UNSUPPORTED/);
@@ -75,7 +80,12 @@ for(const [name,input,expected] of positive){
   }finally{await rm(root,{recursive:true,force:true})}
  }
 }
+const west2=profile('http://us-west-2.ec2.archive.ubuntu.com/ubuntu/\tpriority:1',secondary,security);
+assert.equal(planMidUbuntuMirrorList(west2).sourceProfile,'US_WEST_2_PRIORITY_ONLY');
+assert.equal(planMidUbuntuMirrorList(west2,'canonical').sourceProfile,'US_WEST_2_PRIORITY_ONLY');
+assert.equal(planMidUbuntuMirrorList(west2.replace('priority:1','priority:1 arch:amd64')).sourceProfile,undefined);
 const canonicalFirst=profile(secondary.replace('priority:2','priority:1'),primary.replace('priority:1','priority:2'),security);
+if(process.platform==='linux')assert.equal(execFileSync('sed',['-E',...planMidUbuntuMirrorList(west2,'canonical').sedArgs],{input:west2,encoding:'utf8'}),canonicalFirst);
 const canonicalPlan=planMidUbuntuMirrorList(target,'canonical');
 assert.equal(canonicalPlan.status,'RESTORE_INDEPENDENT_ARCHIVES');
 if(process.platform==='linux')assert.equal(execFileSync('sed',['-E',...canonicalPlan.sedArgs],{input:target,encoding:'utf8'}),canonicalFirst);
