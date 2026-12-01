@@ -617,6 +617,9 @@
     "npm": ">=10 <12"
   },
   "overrides": {
-    "picomatch": "npm:@ryotsu/picomatch@4.0.7-a"
+    "picomatch": "npm:@ryotsu/picomatch@4.0.7-a",
+    "@capacitor/cli": {
+      "tar": "8.0.2"
+    }
   }
 }
