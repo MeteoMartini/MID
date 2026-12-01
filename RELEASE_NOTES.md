@@ -1,3 +1,7 @@
+# MID v0.9.85.541
+
+- Die technische Nachvollziehbarkeit der Release-Prüfungen wird verbessert. Wetterdaten, Warnungen und Bedienung bleiben unverändert.
+
 # MID v0.9.85.540
 
 - Technische Prüfmodule für spätere automatisierte Review-Wiederaufnahme werden ergänzt. Wetterdaten, Warnungen und Bedienung bleiben unverändert.
