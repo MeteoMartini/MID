@@ -321,7 +321,7 @@ export async function deriveExecutionExpectations({root,phase,headSha,baseSha=nu
  const plans=new Map(),expected=[];
  for(const slot of slots){
   const {shard,mapGroup}=slot;let p=plans.get(shard);
-  if(!p){const members=core[shard]??REGRESSION_HEAVY_SHARDS[shard];if(!Array.isArray(members)||!members.length)fail('missing shard plan');p=await regressionExecutionPlan(syntheticRoot,members,{readModule});plans.set(shard,p);}
+  if(!p){const members=core[shard]??REGRESSION_HEAVY_SHARDS[shard];if(!Array.isArray(members)||!members.length)fail('missing shard plan');try{p=await regressionExecutionPlan(syntheticRoot,members,{readModule});}catch{fail('unverified module or test bytes');}plans.set(shard,p);}
   const tests=[...p.parallel,...p.serial].sort().map(name=>({name,sha256:hashes.get(name)}));
   if(unsafe||tests.some(t=>!valid(HASH,t.sha256)))fail('unverified module or test bytes');
   expected.push({shard,mapGroup,eventSha,checkoutSha,workflowSha,executionPlanSha256:sha256(JSON.stringify({shard,mapGroup,parallel:p.parallel,serial:p.serial})),tests});
