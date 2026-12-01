@@ -27,7 +27,11 @@ async function resolveLocalModule(fromFile,specifier,readModule){
 async function scanModule(file,seen,reasons,readModule){
  const absolute=path.resolve(file);if(seen.has(absolute))return;seen.add(absolute);
  let source;try{source=await readModule(absolute,'utf8')}catch{reasons.add('unreadable-local-module');return}
- for(const reason of regressionRiskReasons(source))reasons.add(reason);
+ const ownRisks=regressionRiskReasons(source);
+ for(const reason of ownRisks)reasons.add(reason);
+ // Already-serial tests cannot gain parallel permission from dependencies.
+ // Avoid interpreting embedded fixture imports as executable module edges.
+ if(ownRisks.length)return;
  for(const specifier of localSpecifiers(source)){const resolved=await resolveLocalModule(absolute,specifier,readModule);if(resolved)await scanModule(resolved,seen,reasons,readModule);else reasons.add('unresolved-local-module')}
 }
 export async function classifyRegression(root,name,{readModule=readFile}={}){

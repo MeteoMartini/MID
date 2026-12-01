@@ -1,7 +1,7 @@
 import {mkdtemp,mkdir,readFile,writeFile,rm,symlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {regressionExecutionPlan} from '../../scripts/regression-execution.mjs';
+import {regressionExecutionPlan,classifyRegression} from '../../scripts/regression-execution.mjs';
 import {regressionShard} from '../../scripts/regression-shards.mjs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
@@ -9,6 +9,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {observeRegressionGate,compareGateParity,observeExecutionReport,observeExecutionArchive,inspectExecutionSnapshot,collectExecutionEvidence,deriveExecutionExpectations,collectPinnedExecutionEvidence} from './gate-parity-observation.mjs';
 const repo={id:1305110795,full_name:'MeteoMartini/MID'},sha=c=>c.repeat(40),hash=c=>c.repeat(64);
+test('already-serial fixture text never causes external reads or parallel admission',async()=>{
+ const root='/mid-plan-test',seen=[];
+ const r=await classifyRegression(root,'test-fixture.mjs',{readModule:async file=>{seen.push(file);if(file!==root+'/scripts/test-fixture.mjs')throw Error('external read');return `import {writeFile} from 'node:fs/promises'; const fixture="import Panel from '../../outside'";`;}});
+ assert.equal(r.parallelSafe,false);assert.ok(r.reasons.includes('filesystem-write'));assert.deepEqual(seen,[root+'/scripts/test-fixture.mjs']);
+ const checked=[];
+ const dependent=await classifyRegression(root,'test-safe.mjs',{readModule:async file=>{checked.push(file);return file.endsWith('test-safe.mjs')?`import './helper.mjs';`:`process.env.FOO='changed';`;}});
+ assert.equal(dependent.parallelSafe,false);assert.ok(dependent.reasons.includes('process-global-mutation'));assert.ok(checked.includes(root+'/scripts/helper.mjs'));
+});
 const groups=[...Array.from({length:4},(_,i)=>[`core-${i+1}/4`,'',`core-shard-${i}`]),...['heavy-browser-state','heavy-native-map','heavy-mountain-visual',...Array(3).fill('heavy-unified-map')].map((s,i)=>[s,i<3?'':`${i-2}/3`,String(i)])];
 const fields=['sourceInputsSha256','buildPayloadSha256','dependencySha256','environmentSha256','runtimeSha256','testConfigSha256'];
 function phase(source){
