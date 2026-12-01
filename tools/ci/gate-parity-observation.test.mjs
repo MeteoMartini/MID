@@ -2,6 +2,7 @@ import {mkdtemp,mkdir,readFile,writeFile,rm,symlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {regressionExecutionPlan} from '../../scripts/regression-execution.mjs';
+import {regressionShard} from '../../scripts/regression-shards.mjs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import test from 'node:test';
@@ -195,7 +196,7 @@ test('independent Git-object plan covers the canonical suite without executing c
   assert.equal(new Set(a.expected.filter(x=>x.mapGroup).map(x=>x.executionPlanSha256)).size,3);
   assert.equal(a.suite[0].sha256,createHash('sha256').update('throw Error("must never execute");\n').digest('hex'));
   for(const k of ['snapshotProvenanceVerified','eventProvenanceVerified','casePlanVerified','inputParityVerified','signatureVerified','reuseAuthorized','releaseAuthorized'])assert.equal(a[k],false);
-  for(const slot of a.expected){const members=slot.tests.map(t=>t.name),disk=await regressionExecutionPlan(root,members);assert.equal(slot.executionPlanSha256,createHash('sha256').update(JSON.stringify({shard:slot.shard,mapGroup:slot.mapGroup,parallel:disk.parallel,serial:disk.serial})).digest('hex'));}
+  for(const slot of a.expected){const members=await regressionShard(root,slot.shard),disk=await regressionExecutionPlan(root,members);assert.equal(slot.executionPlanSha256,createHash('sha256').update(JSON.stringify({shard:slot.shard,mapGroup:slot.mapGroup,parallel:disk.parallel,serial:disk.serial})).digest('hex'));}
   await put(names[0],'different uncommitted bytes');assert.deepEqual(await deriveExecutionExpectations(opts),a);
   const installer=await deriveExecutionExpectations({root,phase:'installer',headSha:head,eventSha:head,checkoutSha:head,workflowSha:head});assert.equal(installer.expected.length,10);
   await assert.rejects(()=>deriveExecutionExpectations({...opts,baseSha:head}),/Gate parity observation rejected/);
