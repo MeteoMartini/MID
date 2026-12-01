@@ -75,4 +75,11 @@ for(const [name,input,expected] of positive){
   }finally{await rm(root,{recursive:true,force:true})}
  }
 }
+const canonicalFirst=profile(secondary.replace('priority:2','priority:1'),primary.replace('priority:1','priority:2'),security);
+const canonicalPlan=planMidUbuntuMirrorList(target,'canonical');
+assert.equal(canonicalPlan.status,'RESTORE_INDEPENDENT_ARCHIVES');
+if(process.platform==='linux')assert.equal(execFileSync('sed',['-E',...canonicalPlan.sedArgs],{input:target,encoding:'utf8'}),canonicalFirst);
+assert.deepEqual(planMidUbuntuMirrorList(canonicalFirst,'canonical'),{status:'ALREADY_REDUNDANT',sedArgs:[]});
+assert.deepEqual(planMidUbuntuMirrorList(target.replace('priority:1','priority:1 arch:amd64'),'canonical'),{status:'RETAIN_UNRECOGNIZED',sedArgs:[]});
+assert.throws(()=>planMidUbuntuMirrorList(target,'arbitrary'),/MID_APT_MIRROR_PRIORITY_UNSUPPORTED/);
 console.log(`APT mirror profile: ${positive.length} plan cases, ${negative.length} retain cases, 4 invalid inputs, idempotence; GNU sed ${process.platform==='linux'?'executed':'not executed (non-Linux)'}.`);
