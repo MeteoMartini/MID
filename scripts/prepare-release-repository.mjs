@@ -28,6 +28,7 @@ async function applyOneShotReleaseTarget(root){
  const pkg=JSON.parse(await readFile(packageFile,'utf8')),current=String(pkg.version||'').trim();
  if(current!==fromVersion&&current!==toVersion)throw new Error(`Release-Ziel erwartet ${fromVersion} oder ${toVersion}, package.json enthält aber ${current||'keine Version'}.`);
  const notes=JSON.parse(await readFile(noteFile,'utf8'));
+ if(notes.schema!==1)throw new Error('Release-Ziel besitzt kein unterstütztes Release-Notes-Schema (schema: 1 erforderlich).');
  if(String(notes.version)!==toVersion||!Array.isArray(notes.external)||!notes.external.length||
     !Array.isArray(notes.internal)||!notes.internal.length||
     (target.requireSourceOfTruth===true&&(!Array.isArray(notes.sourceOfTruth)||!notes.sourceOfTruth.length)))
