@@ -4,6 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import {runMidReviewGuard} from './mid-review-premerge-guard.mjs';
 import {collectReviewBudget} from './review-mitigation-budget.mjs';
+import {inspectRunAttemptClock,canonicalRunTime} from './run-attempt-clock.mjs';
 
 const REPO='MeteoMartini/MID', RID=1305110795, SHA=/^[a-f0-9]{40}$/, HASH=/^[a-f0-9]{64}$/, BRANCH=/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/;
 const LIMIT=65536, RECEIPT_LIMIT=8192;
@@ -12,10 +13,12 @@ const sameRepo=x=>x?.id===RID&&x.full_name===REPO;
 const keys=(x,expected)=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===[...expected].sort().join('|');
 const flags={signatureVerified:false,appIdentityVerified:false,nativeLockVerified:false,mitigationAuthorized:false,externalCallsAuthorized:false,writeAuthorized:false,mergeAuthorized:false,releaseAuthorized:false};
 const hold=reason=>({schema:'mid.review-halt-consumer.v1',state:'HOLD',reason,...flags});
-const timestamp=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(x)&&Number.isFinite(Date.parse(x));
+const timestamp=canonicalRunTime;
 const runIdentity=(x,role)=>positive(x?.id)&&positive(x.run_attempt)&&SHA.test(x.head_sha??'')&&sameRepo(x.repository)&&sameRepo(x.head_repository)&&positive(x.actor?.id)&&positive(x.triggering_actor?.id)&&timestamp(x.created_at)&&timestamp(x.updated_at)&&Date.parse(x.created_at)<=Date.parse(x.updated_at)&&x.status==='completed'&&(role==='source'?x.workflow_id===358449552&&x.path==='.github/workflows/chatgpt-pr-gate.yml'&&x.event==='pull_request'&&x.conclusion==='success'&&BRANCH.test(x.head_branch??''):x.workflow_id===358777143&&x.path==='.github/workflows/agent-source-release.yml'&&x.event==='workflow_run'&&x.conclusion==='failure'&&x.head_branch==='main');
-const fingerprint=x=>JSON.stringify([x.id,x.run_attempt,x.workflow_id,x.path,x.event,x.status,x.conclusion,x.head_sha,x.head_branch,x.repository.id,x.head_repository.id,x.actor.id,x.triggering_actor.id,x.created_at,x.updated_at,x.pull_requests]);
-const exactAttempt=(run,attempt,role)=>runIdentity(run,role)&&runIdentity(attempt,role)&&fingerprint(run)===fingerprint(attempt);
+// Immutable identity is shared; each endpoint's clock and fingerprint remain separate.
+const commonRunFields=x=>[x.id,x.run_attempt,x.workflow_id,x.path,x.event,x.status,x.conclusion,x.head_sha,x.head_branch,x.repository.id,x.head_repository.id,x.actor.id,x.triggering_actor.id,x.run_started_at,x.check_suite_id,x.name,x.pull_requests];
+const fingerprint=x=>JSON.stringify([...commonRunFields(x),x.created_at,x.updated_at]);
+const exactAttempt=(run,attempt,role)=>runIdentity(run,role)&&runIdentity(attempt,role)&&JSON.stringify(commonRunFields(run))===JSON.stringify(commonRunFields(attempt))&&inspectRunAttemptClock(run,attempt)!==null;
 const page=(p,k)=>uint(p?.total_count)&&p.total_count<100&&Array.isArray(p[k])&&p[k].length===p.total_count;
 const stepsExpected=[
  ['MID Release Bot Token erzeugen','success'],
@@ -30,7 +33,7 @@ const stepsExpected=[
  ['Bewährten MID-Installer explizit starten','skipped']
 ];
 export function inspectReviewHaltMetadata({source,sourceAttempt,bot,botAttempt,jobs,artifacts,pr,main,stable}={}){
- if(!exactAttempt(source,sourceAttempt,'source')||!exactAttempt(bot,botAttempt,'bot')||source.id===bot.id||source.actor.id!==bot.actor.id||source.triggering_actor.id!==bot.triggering_actor.id||Date.parse(source.updated_at)>Date.parse(bot.created_at))return hold('RUN_IDENTITY_UNVERIFIED');
+ if(!exactAttempt(source,sourceAttempt,'source')||!exactAttempt(bot,botAttempt,'bot')||source.id===bot.id||source.actor.id!==bot.actor.id||source.triggering_actor.id!==bot.triggering_actor.id||Date.parse(inspectRunAttemptClock(source,sourceAttempt).completionBound)>Date.parse(bot.created_at))return hold('RUN_IDENTITY_UNVERIFIED');
  const head=source.head_sha,base=bot.head_sha,branch=source.head_branch,link=source.pull_requests?.[0];
  if(!Array.isArray(source.pull_requests)||source.pull_requests.length!==1||!positive(link?.number)||link.head?.sha!==head||link.head?.ref!==branch||link.head?.repo?.id!==RID||link.base?.sha!==base||link.base?.ref!=='main'||link.base?.repo?.id!==RID||head===base||pr?.number!==link.number||pr.state!=='open'||pr.draft!==false||pr.head?.sha!==head||pr.head?.ref!==branch||!sameRepo(pr.head?.repo)||pr.base?.sha!==base||pr.base?.ref!=='main'||!sameRepo(pr.base?.repo)||main?.protected!==true||stable?.protected!==true||main.commit?.sha!==base||stable.commit?.sha!==base)return hold('LIVE_PR_OR_REF_DRIFT');
  if(!page(artifacts,'artifacts'))return hold('ARTIFACT_INVENTORY_UNVERIFIED');
@@ -41,7 +44,7 @@ export function inspectReviewHaltMetadata({source,sourceAttempt,bot,botAttempt,j
  }
  const a=artifacts.artifacts.find(x=>x.name===want);
  if(!a)return hold('MISSING_HALT_ARTIFACT');
- if(a.expired!==false||!positive(a.size_in_bytes)||a.size_in_bytes>LIMIT||!/^sha256:[a-f0-9]{64}$/.test(a.digest??'')||!timestamp(a.created_at)||!timestamp(a.updated_at)||Date.parse(a.created_at)<Date.parse(bot.created_at)||Date.parse(a.updated_at)<Date.parse(a.created_at)||Date.parse(a.updated_at)>Date.parse(bot.updated_at))return hold('ARTIFACT_METADATA_UNVERIFIED');
+ if(a.expired!==false||!positive(a.size_in_bytes)||a.size_in_bytes>LIMIT||!/^sha256:[a-f0-9]{64}$/.test(a.digest??'')||!timestamp(a.created_at)||!timestamp(a.updated_at)||Date.parse(a.created_at)<Date.parse(bot.run_started_at)||Date.parse(a.updated_at)<Date.parse(a.created_at)||Date.parse(a.updated_at)>Math.min(Date.parse(bot.updated_at),Date.parse(botAttempt.updated_at)))return hold('ARTIFACT_METADATA_UNVERIFIED');
  if(!page(jobs,'jobs')||jobs.total_count!==1)return hold('BOT_JOB_INVENTORY_UNVERIFIED');
  const j=jobs.jobs[0];
  if(!positive(j?.id)||j.run_id!==bot.id||j.run_attempt!==bot.run_attempt||j.head_sha!==base||j.workflow_name!==bot.name||j.name!=='PR mergen, Release-ZIP erzeugen und Installer starten'||j.status!=='completed'||j.conclusion!=='failure'||!Array.isArray(j.steps))return hold('BOT_JOB_IDENTITY_UNVERIFIED');
@@ -87,14 +90,18 @@ export async function collectReviewHaltEvidence({sourceRunId,botRunId,get,downlo
   if(source?.id!==sourceRunId||bot?.id!==botRunId||!positive(source.run_attempt)||!positive(bot.run_attempt)||!positive(source.pull_requests?.[0]?.number))return hold('RUN_IDENTITY_UNVERIFIED');
   const src='actions/runs/'+sourceRunId+'/attempts/'+source.run_attempt,b='actions/runs/'+botRunId+'/attempts/'+bot.run_attempt;
   const [sourceAttempt,botAttempt,jobs,artifacts,pr,main,stable]=await Promise.all([src,b,b+'/jobs?per_page=100','actions/runs/'+botRunId+'/artifacts?per_page=100','pulls/'+source.pull_requests[0].number,'branches/main','branches/mid-stable'].map(get));
-  return inspectReviewHaltMetadata({source,sourceAttempt,bot,botAttempt,jobs,artifacts,pr,main,stable});
+  const metadata=inspectReviewHaltMetadata({source,sourceAttempt,bot,botAttempt,jobs,artifacts,pr,main,stable});
+  if(metadata.state!=='HALT_ARTIFACT_METADATA_OBSERVED')return metadata;
+  // Capture endpoint-specific fingerprints privately; never expand receipt schema.
+  return {metadata,runFingerprints:[source,sourceAttempt,bot,botAttempt].map(fingerprint)};
  };
  try{
-  const first=await snapshot();if(first.state!=='HALT_ARTIFACT_METADATA_OBSERVED')return first;
+  const firstSnapshot=await snapshot();if(!firstSnapshot.metadata)return firstSnapshot;
+  const first=firstSnapshot.metadata;
   const receipt=verifyReviewHaltArchive(first,await download(first.artifactId));if(!receipt)return hold('ARTIFACT_BYTES_OR_RECEIPT_UNVERIFIED');
   const guard=await freshGuard(first);
   if(guard?.ok!==false||guard.mergeAuthorized!==false||guard.releaseAuthorized!==false||guard.observedMainSha!==first.baseSha||guard.observedStableSha!==first.baseSha||['reason','openThreads','resolvedThreads','activeChangeRequests','reviewInventorySha256'].some(k=>guard[k]!==receipt[k]))return hold('FRESH_REVIEW_INVENTORY_DRIFT');
-  const last=await snapshot();if(JSON.stringify(first)!==JSON.stringify(last))return hold('FINAL_READBACK_DRIFT');
+  const last=await snapshot();if(JSON.stringify(firstSnapshot)!==JSON.stringify(last))return hold('FINAL_READBACK_DRIFT');
   return {...first,state:'REVIEW_HALT_EVIDENCE_MATCHED',reason:receipt.reason,openThreads:receipt.openThreads,resolvedThreads:receipt.resolvedThreads,activeChangeRequests:receipt.activeChangeRequests,reviewInventorySha256:receipt.reviewInventorySha256,archiveDigestVerified:true,...flags};
  }catch{return hold('EVIDENCE_UNAVAILABLE');}
 }
