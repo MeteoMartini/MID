@@ -1,3 +1,8 @@
+## MID v0.9.85.542 · 2026-12-01 · Aktualisierte Sicherheitsanalyse
+
+- CodeQL init/analyze gemeinsam von 4.39.3 auf 4.39.5, SHA 915412ff23e8b7659517e607487dbeae018f2934, Bundle 2.27.6. Ursprung #1057; kanonischer und aktiver Workflow, Sync-Generator und vorhandene Pin-Regressionen konsistent.
+- Keine Trigger-, Rechte-, Query-, Build-Modus-, App-Dependency- oder Lockfileänderung. .540 cross-spawn-Sicherheitskorrektur erhalten.
+
 ## MID v0.9.85.541 · 2026-12-01 · Release-Prüfungen mit präziseren Ausführungsnachweisen
 
 - Zehn exakte Source-Timing-/Regression-Execution-/Gate-Paritätsblobs aus #1056 einschließlich Digest-gebundener ZIP-Prüfung und lesendem Attempt-Collector.
