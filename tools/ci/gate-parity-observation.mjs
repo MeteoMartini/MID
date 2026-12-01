@@ -328,3 +328,19 @@ export async function deriveExecutionExpectations({root,phase,headSha,baseSha=nu
  }
  return {schema:'mid.execution-expectation.v1',status:'PINNED_GIT_PLAN_DERIVED_ONLY',phase,headSha,baseSha,checkoutTreeSha:checkout.tree,workflowBlobSha:workflowBlob,expected,suite:names.map(name=>({name,sha256:hashes.get(name)})),snapshotProvenanceVerified:false,eventProvenanceVerified:false,casePlanVerified:false,inputParityVerified:false,...authority};
 }
+
+/** Join immutable Git-derived expectations to the bounded collector. Never take
+ * expectations from downloaded reports. Explicit pins still need an independent
+ * provenance check; this diagnostic bridge does not attest or authorize reuse.
+ */
+export async function collectPinnedExecutionEvidence({root,phase,headSha,baseSha=null,eventSha,checkoutSha,workflowSha,runId,attempt,get,download}={}){
+ if(!positive(runId)||!positive(attempt)||typeof get!=='function'||typeof download!=='function')return collectionHold('BAD_INPUT');
+ let plan;
+ try{plan=await deriveExecutionExpectations({root,phase,headSha,baseSha,eventSha,checkoutSha,workflowSha});}
+ catch{return collectionHold('PINNED_PLAN_UNVERIFIED');}
+ const collected=await collectExecutionEvidence({phase,headSha,runId,attempt,expected:plan.expected,get,download});
+ if(collected.status!=='MATCHED_DIGEST_BOUND_RUN_ONLY')return collected;
+ return {...collected,status:'MATCHED_PINNED_PLAN_AND_DIGEST_BOUND_RUN_ONLY',
+  checkoutSha,checkoutTreeSha:plan.checkoutTreeSha,workflowSha,workflowBlobSha:plan.workflowBlobSha,
+  testCount:plan.suite.length,gitPlanDerived:true,snapshotProvenanceVerified:false,eventProvenanceVerified:false};
+}

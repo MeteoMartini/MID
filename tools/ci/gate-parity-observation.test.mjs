@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {observeRegressionGate,compareGateParity,observeExecutionReport,observeExecutionArchive,inspectExecutionSnapshot,collectExecutionEvidence,deriveExecutionExpectations} from './gate-parity-observation.mjs';
+import {observeRegressionGate,compareGateParity,observeExecutionReport,observeExecutionArchive,inspectExecutionSnapshot,collectExecutionEvidence,deriveExecutionExpectations,collectPinnedExecutionEvidence} from './gate-parity-observation.mjs';
 const repo={id:1305110795,full_name:'MeteoMartini/MID'},sha=c=>c.repeat(40),hash=c=>c.repeat(64);
 const groups=[...Array.from({length:4},(_,i)=>[`core-${i+1}/4`,'',`core-shard-${i}`]),...['heavy-browser-state','heavy-native-map','heavy-mountain-visual',...Array(3).fill('heavy-unified-map')].map((s,i)=>[s,i<3?'':`${i-2}/3`,String(i)])];
 const fields=['sourceInputsSha256','buildPayloadSha256','dependencySha256','environmentSha256','runtimeSha256','testConfigSha256'];
@@ -199,6 +199,33 @@ test('independent Git-object plan covers the canonical suite without executing c
   for(const slot of a.expected){const members=await regressionShard(root,slot.shard),disk=await regressionExecutionPlan(root,members);assert.equal(slot.executionPlanSha256,createHash('sha256').update(JSON.stringify({shard:slot.shard,mapGroup:slot.mapGroup,parallel:disk.parallel,serial:disk.serial})).digest('hex'));}
   await put(names[0],'different uncommitted bytes');assert.deepEqual(await deriveExecutionExpectations(opts),a);
   const installer=await deriveExecutionExpectations({root,phase:'installer',headSha:head,eventSha:head,checkoutSha:head,workflowSha:head});assert.equal(installer.expected.length,10);
+  // Full bridge: reports are checked against Git objects, never used to derive
+  // their own expected file bytes. Both real collector phases are exercised.
+  async function bridge(pins,plan,{tamper=false,drift=false}={}){
+   const f=snapshotFixture(pins.phase==='source',false);f.gate.run.head_sha=pins.headSha;f.attemptRun.head_sha=pins.headSha;
+   for(const j of f.gate.jobs.jobs)j.head_sha=pins.headSha;
+   for(let i=0;i<plan.expected.length;i++){
+    const expected=plan.expected[i],{tests,...context}=expected,core=expected.shard.startsWith('core-');
+    const report={schema:1,eventSha:pins.eventSha,shard:expected.shard,mapGroup:expected.mapGroup,tests:tests.length,failures:0,elapsedMs:10,timings:tests.map(t=>({name:t.name,ms:1})),executionObservation:{schema:'mid.regression-execution-observation.v1',state:'EXECUTION_OBSERVED',signatureVerified:false,reuseAuthorized:false,releaseAuthorized:false,phase:pins.phase,runId:f.pinned.runId,attempt:f.pinned.attempt,jobKey:pins.phase==='source'?(core?'core_regressions':'heavy_regressions'):(core?'verify_core_shards':'verify_heavy'),...context,results:tests.map(t=>({...t,exitCode:0}))}};
+    if(tamper&&i===0)report.executionObservation.results[0].sha256=hash('f');
+    const bytes=zipTiming([timingEntry(timingPath,JSON.stringify(report,null,2)+'\n')]),a=f.gate.artifacts.artifacts[i];
+    a.workflow_run.head_sha=pins.headSha;a.digest='sha256:'+createHash('sha256').update(bytes).digest('hex');a.size_in_bytes=bytes.length;f.bytes.set(a.id,bytes);
+   }
+   const runPath='actions/runs/'+f.pinned.runId,attemptPath=runPath+'/attempts/'+f.pinned.attempt;let reads=0,downloads=0,calls=0;
+   const get=async p=>{calls++;if(p===runPath){if(++reads===2&&drift)f.gate.jobs.jobs[0].id++;return copy(f.gate.run);}if(p===attemptPath)return copy(f.attemptRun);if(p===attemptPath+'/jobs?per_page=100')return copy(f.gate.jobs);if(p===runPath+'/artifacts?per_page=100')return copy(f.gate.artifacts);throw Error('unexpected path');};
+   const download=async id=>{downloads++;return f.bytes.get(id);};
+   const result=await collectPinnedExecutionEvidence({...pins,runId:f.pinned.runId,attempt:f.pinned.attempt,get,download,expected:[]});
+   return {result,calls,downloads};
+  }
+  for(const [pins,plan] of [[opts,a],[{root,phase:'installer',headSha:head,eventSha:head,checkoutSha:head,workflowSha:head},installer]]){
+   const {result,calls,downloads}=await bridge(pins,plan);
+   assert.equal(result.status,'MATCHED_PINNED_PLAN_AND_DIGEST_BOUND_RUN_ONLY');assert.equal(calls,8);assert.equal(downloads,10);assert.equal(result.gitPlanDerived,true);assert.equal(result.testCount,names.length);assert.equal(result.checkoutTreeSha,tree);assert.equal(result.workflowSha,pins.workflowSha);
+   for(const k of ['snapshotProvenanceVerified','eventProvenanceVerified','producerAuthenticated','signatureVerified','casePlanVerified','inputParityVerified','reportedParity','reuseAuthorized','releaseAuthorized','writeAuthorized'])assert.equal(result[k],false);
+  }
+  let joined=await bridge(opts,a,{tamper:true});assert.equal(joined.result.reason,'ARCHIVE_OR_REPORT_UNVERIFIED');assert.equal(joined.downloads,1);assert.equal(joined.result.slots,undefined);assert.equal(joined.result.gitPlanDerived,undefined);
+  joined=await bridge(opts,a,{drift:true});assert.equal(joined.result.reason,'FINAL_READBACK_DRIFT');assert.equal(joined.downloads,10);assert.equal(joined.result.slots,undefined);
+  joined=await bridge({...opts,baseSha:head},a);assert.equal(joined.result.reason,'PINNED_PLAN_UNVERIFIED');assert.equal(joined.calls,0);assert.equal(joined.downloads,0);
+  assert.equal((await collectPinnedExecutionEvidence({...opts,runId:0,attempt:1})).reason,'BAD_INPUT');
   await assert.rejects(()=>deriveExecutionExpectations({...opts,baseSha:head}),/Gate parity observation rejected/);
   await assert.rejects(()=>deriveExecutionExpectations({...opts,eventSha:head}),/Gate parity observation rejected/);
   await put('scripts/regression-execution.mjs','export {};\n');git('add','scripts/regression-execution.mjs');git('commit','-qm','planner drift');let changed=git('rev-parse','HEAD');
