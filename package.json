@@ -611,7 +611,7 @@
     "typescript-strada": "npm:typescript@6.0.3",
     "vite": "8.3.5"
   },
-  "packageManager": "npm@10.9.2",
+  "packageManager": "npm@10.9.9",
   "engines": {
     "node": ">=22.12 <25",
     "npm": ">=10 <12"
