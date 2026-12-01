@@ -362,3 +362,19 @@ test('real MID checkout and pinned Git plans match every canonical test and timi
  assert.match(report.partitionSha256,/^[a-f0-9]{64}$/);
  for(const k of ['snapshotProvenanceVerified','eventProvenanceVerified','signatureVerified','casePlanVerified','inputParityVerified','reuseAuthorized','releaseAuthorized','writeAuthorized'])assert.equal(report[k],false);
 });
+
+test('collector accepts endpoint-local rerun clocks and retains zero authority',async()=>{
+ for(const source of [true,false]){
+  const f=snapshotFixture(source);f.attemptRun.created_at=T2;f.attemptRun.updated_at='2026-11-30T18:00:08Z';
+  const {result}=await collectFixture(f);assert.equal(result.status,'MATCHED_DIGEST_BOUND_RUN_ONLY');assert.equal(result.reuseAuthorized,false);assert.equal(result.producerAuthenticated,false);
+ }
+});
+test('collector detects attempt-only clock drift despite unchanged public slot metadata',async()=>{
+ const {result}=await collectFixture(snapshotFixture(),f=>{f.attemptRun.created_at=T2});
+ assert.equal(result.reason,'FINAL_READBACK_DRIFT');assert.equal(result.archiveDigestVerified,false);
+});
+test('collector rejects impossible attempt clocks and uploads after attempt completion',()=>{
+ for(const mutate of [f=>f.attemptRun.created_at='2026-11-30T18:00:09Z',f=>f.attemptRun.run_started_at=T2,f=>f.attemptRun.updated_at=T6]){
+  const f=snapshotFixture(false,false);mutate(f);assert.throws(()=>snap(f));
+ }
+});

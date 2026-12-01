@@ -1,3 +1,8 @@
+## MID v0.9.85.550 · 2026-12-01 · Nachvollziehbare technische Review-Halte
+
+- Vorhandene Review-Halt-Nachweislogik: Run-/Attempt-Chronologie und unabhängig erneuerte Endpunkt-Fingerprints konsolidiert.
+- Strukturierte private Halt-Quittung ausschließlich nach tatsächlich blockierendem Reviewguard, separater App-/Repository-Scope-Prüfung und unverändertem Merge-Verbot. Kein operativer Resume, kein automatisches Review-Approval, keine zusätzliche Berechtigung und keine Reuse-Freigabe.
+
 ## MID v0.9.85.549 · 2026-12-01 · Robustere Browser-Prüfumgebung bei regionalen Paketspiegeln
 
 - Exakter US-West-2-Host ausschließlich innerhalb der bestehenden vollständigen Priority-only-Profilprüfung. Security-Eintrag, erlaubte Zielarchive, APT-Signaturen, Zeitlimits und Chromium/WebKit-Pflicht unverändert.

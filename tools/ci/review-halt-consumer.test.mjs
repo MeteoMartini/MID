@@ -16,7 +16,7 @@ function fixture(archive=zip(bytes(receipt()))){
  const common={repository:{...identity},head_repository:{...identity},actor:{id:123},triggering_actor:{id:123},status:'completed'};
  const source={...common,id:89,run_attempt:1,workflow_id:358449552,name:'MID-Agent-Quellstand prüfen',path:'.github/workflows/chatgpt-pr-gate.yml',event:'pull_request',conclusion:'success',head_sha:head,head_branch:branch,created_at:t0,run_started_at:t0,updated_at:t1,pull_requests:[{number:42,head:{sha:head,ref:branch,repo:{id:rid}},base:{sha:base,ref:'main',repo:{id:rid}}}]};
  const bot={...common,id:90,run_attempt:2,workflow_id:358777143,name:'Geprüften Agent-PR automatisch veröffentlichen',path:'.github/workflows/agent-source-release.yml',event:'workflow_run',conclusion:'failure',head_sha:base,head_branch:'main',created_at:t1,run_started_at:t1,updated_at:t3,pull_requests:[]};
- const steps=[['MID Release Bot Token erzeugen','success'],['Release-App und exakten Repository-Scope lesend verifizieren','success'],['Geprüften PR robust identifizieren','success'],['SHA-gebundenen Reviewguard des ausgeführten Workflows laden','success'],['Node.js 22 für Review-Readback','success'],['Geprüften Agent-PR automatisch zusammenführen','failure'],['Strukturierte Review-Halt-Quittung archivieren','success'],['Zusammengeführten main-Stand laden','skipped'],['Release-ZIP aus dem aktuellen main-Quellstand erzeugen und committen','skipped'],['Bewährten MID-Installer explizit starten','skipped']].map(([name,conclusion],i)=>({name,conclusion,number:i+1,status:'completed'}));
+ const steps=[['MID Release Bot Token erzeugen','success'],['Geprüften PR robust identifizieren','success'],['SHA-gebundenen Reviewguard des ausgeführten Workflows laden','success'],['Node.js 22 für Review-Readback','success'],['Geprüften Agent-PR automatisch zusammenführen','failure'],['Release-App und exakten Repository-Scope lesend verifizieren','success'],['Strukturierte Review-Halt-Quittung archivieren','success'],['Zusammengeführten main-Stand laden','skipped'],['Release-ZIP aus dem aktuellen main-Quellstand erzeugen und committen','skipped'],['Bewährten MID-Installer explizit starten','skipped']].map(([name,conclusion],i)=>({name,conclusion,number:i+1,status:'completed'}));
  const jobs={total_count:1,jobs:[{id:100,run_id:90,run_attempt:2,head_sha:base,workflow_name:bot.name,name:'PR mergen, Release-ZIP erzeugen und Installer starten',status:'completed',conclusion:'failure',steps}]};
  const artifacts={total_count:1,artifacts:[{id:101,name:'mid-review-halt-90-2',size_in_bytes:archive.length,digest:digest(archive),expired:false,created_at:t2,updated_at:t2,workflow_run:{id:90,repository_id:rid,head_repository_id:rid,head_branch:'main',head_sha:base}}]};
  const pr={number:42,state:'open',draft:false,head:{sha:head,ref:branch,repo:{...identity}},base:{sha:base,ref:'main',repo:{...identity}}},ref={protected:true,commit:{sha:base}};
@@ -76,17 +76,16 @@ test('fresh halt drift cannot be masked by valid budget; no repeat download',asy
  const r=await collectReviewMitigationEvidence(x);assert.equal(r.reason,'REVIEW_HALT_NOT_MATCHED');assert.equal(r.haltReason,'FRESH_REVIEW_INVENTORY_DRIFT');assert.equal(r.writeAuthorized,false);assert.equal(x.counts().downloads,1);
 });
 
-// Endpoint-local clocks differ on legitimate retries; identities and final reads remain exact.
-test('rerun clocks accept distinct records without granting authority',async()=>{
- const f=fixture();f.sourceAttempt.created_at='2026-11-29T20:00:20Z';f.sourceAttempt.updated_at='2026-11-29T20:00:59Z';f.botAttempt.created_at=t2;
- const r=await collectReviewHaltEvidence(input(f));assert.equal(r.state,'REVIEW_HALT_EVIDENCE_MATCHED');for(const k of Object.keys(authority))assert.equal(r[k],false);
+test('rerun endpoint-local clocks differ without weakening exact identity or source chronology',()=>{
+ const f=fixture();f.source.run_started_at=f.sourceAttempt.run_started_at='2026-11-29T20:00:20Z';f.sourceAttempt.created_at='2026-11-29T20:00:23Z';
+ f.bot.run_started_at=f.botAttempt.run_started_at='2026-11-29T20:01:20Z';f.botAttempt.created_at='2026-11-29T20:01:23Z';f.botAttempt.updated_at='2026-11-29T20:03:01Z';
+ assert.equal(inspectReviewHaltMetadata(f).state,'HALT_ARTIFACT_METADATA_OBSERVED');
+ for(const mutate of [x=>x.sourceAttempt.updated_at='2026-11-29T20:01:01Z',x=>x.sourceAttempt.run_started_at=t0,x=>x.botAttempt.created_at=t0,x=>x.botAttempt.updated_at=t1,x=>x.botAttempt.created_at='2026-11-31T20:01:23Z',x=>x.botAttempt.head_sha=head,x=>x.artifacts.artifacts[0].created_at=t1,x=>x.botAttempt.updated_at='2026-11-29T20:01:59Z']){
+  const c=structuredClone(f);mutate(c);assert.equal(inspectReviewHaltMetadata(c).state,'HOLD');
+ }
 });
-test('attempt-only creation drift cannot hide behind unchanged public metadata',async()=>{
- const f=fixture(),x=input(f,v=>{v.sourceAttempt.created_at='2026-11-29T20:00:20Z'});
- assert.equal((await collectReviewHaltEvidence(x)).reason,'FINAL_READBACK_DRIFT');
-});
-test('mismatched common start and impossible source completion remain HOLD',()=>{
- for(const mutate of [f=>f.sourceAttempt.run_started_at=t1,f=>f.botAttempt.created_at='2026-11-29T20:04:00Z',f=>f.sourceAttempt.updated_at='2026-11-29T20:01:01Z']){
-  const f=fixture();mutate(f);assert.equal(inspectReviewHaltMetadata(f).state,'HOLD');
+test('endpoint-local attempt-only and root creation drift are detected in final independent readback',async()=>{
+ for(const mutate of [f=>f.botAttempt.updated_at='2026-11-29T20:03:01Z',f=>f.botAttempt.created_at='2026-11-29T20:01:01Z',f=>f.source.created_at='2026-11-29T19:59:59Z']){
+  const f=fixture(),x=input(f,mutate);assert.equal((await collectReviewHaltEvidence(x)).reason,'FINAL_READBACK_DRIFT');
  }
 });
