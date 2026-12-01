@@ -91,7 +91,8 @@ test('Source optional remote npm cache cannot block exact Node setup or bypass m
  assert.equal(setups.length,requiredSourceJobs.length);
  for(const [,sha,config] of setups){assert.equal(sha,'949feb2413d6458794dcd2491c4babbbce0c15c1');assert.match(config,/node-version: 22.16.0/);assert.match(config,/package-manager-cache: false/);assert.doesNotMatch(config,/\bcache: npm/)}
  for(const token of ['npm ci','npm run audit:dependencies','npm run audit:all','npm run build','npm run test:regressions','fail-fast: false','Agent-Quellstand vollständig prüfen'])assert.ok(source.includes(token),token);
- assert.doesNotMatch(source,/continue-on-error/);
+ // Only the two exact, advisory timing uploads may fail without failing the gate.
+ assert.equal(inspectSourceTimingUploads(source,await read('ci/github/workflows/install-mid.yml')),true);
 });
 
 // Security qualification is executed by the existing mandatory parity test runner;
@@ -299,3 +300,55 @@ test('prepared source identity participates in cross-build comparison',()=>{
  assert.deepEqual(compareBuilds(a,b).inputDifferences,['preparedTreeSha256']);
  b.inputs.preparedVersion='0.9.85.999';assert.throws(()=>validateManifest(b),/version/);
 });
+
+// Qualification-only: compare exact regression slot and execution evidence; never authorize reuse.
+await import('../tools/ci/gate-parity-observation.test.mjs');
+
+// Source and Installer use identical attempt/shard diagnostic namespaces; upload is not a gate.
+function inspectSourceTimingUploads(source,installer){
+ const fail=s=>{throw Error('Source timing observation: '+s)};
+ const job=(doc,name)=>{const a=doc.indexOf('\n  '+name+':\n');if(a<0)fail('missing '+name);const tail=doc.slice(a+1),next=tail.slice(1).search(/\n  [a-z][a-z0-9_]*:\n/);return next<0?tail:tail.slice(0,next+1)};
+ const inventory=(text)=>[...text.matchAll(/^          - shard: ([^\n]+)(?:\n            map_group: '([^'\n]*)')?$/gm)].map(x=>[x[1],x[2]??null]);
+ const expectedCore=Array.from({length:4},(_,i)=>['core-'+(i+1)+'/4','']);
+ const expectedHeavy=[['heavy-browser-state',''],['heavy-native-map',''],['heavy-mountain-visual',''],...[1,2,3].map(i=>['heavy-unified-map',i+'/3'])];
+ for(const [a,b,prefix,expected] of [['core_regressions','verify_core_shards','core-shard-',expectedCore],['heavy_regressions','verify_heavy','',expectedHeavy]]){
+  const s=job(source,a),i=job(installer,b),raw='mid-timings-'+prefix+'$'+'{{ strategy.job-index }}-$'+'{{ github.run_id }}-$'+'{{ github.run_attempt }}';
+  const installerExpected=prefix?expected.map(([name])=>[name,null]):expected;
+  if(JSON.stringify(inventory(s))!==JSON.stringify(expected)||JSON.stringify(inventory(i))!==JSON.stringify(installerExpected))fail('matrix identity/order '+a);
+  const marker='      - name: Laufzeitbericht ohne Freigabewirkung speichern\n';
+  if(s.split(marker).length!==2||i.split(marker).length!==2)fail('missing or duplicate upload '+a);
+  const step=s.split(marker)[1],prior=s.split(marker)[0];
+  if(!prior.includes('        run: npm run test:regressions\n')||!s.includes('    permissions:\n      contents: read\n'))fail('required tests/read scope '+a);
+  const expectedUpload=['        if: always()','        continue-on-error: true','        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2','        with:','          name: '+raw,'          path: $'+'{{ runner.temp }}/mid-regression-*/timings.json','          if-no-files-found: warn','          retention-days: 7','          include-hidden-files: false'].join('\n');
+  if(step.trimEnd()!==expectedUpload)fail('unsafe upload '+a);
+  if(!i.includes('          name: '+raw)||!i.includes('          path: $'+'{{ runner.temp }}/mid-regression-*/timings.json'))fail('Installer namespace drift');
+  if(/secrets\.|contents: write|id-token:|attestations:|overwrite:|github-token:|run-id:/.test(step))fail('privilege or cross-run transport '+a);
+ }
+ if((source.match(/name: mid-timings-/g)||[]).length!==2)fail('unexpected upload');
+ if((source.match(/continue-on-error/g)||[]).length!==2)fail('soft failure outside the two exact diagnostic uploads');
+ return true;
+}
+function sourceTimingNegativeCases(s,i){
+return [
+ [s.replace('mid-timings-core-shard-$'+'{{ strategy.job-index }}-$'+'{{ github.run_id }}-$'+'{{ github.run_attempt }}','mid-timings-core-shard-$'+'{{ strategy.job-index }}-$'+'{{ github.run_id }}'),i],
+ [s.replace("            map_group: '3/3'","            map_group: '2/3'"),i],
+ [s,i.replace("            map_group: '3/3'","            map_group: '2/3'")],
+ [s.replace('/mid-regression-*/timings.json','/**/*'),i],
+ [s.replace('        continue-on-error: true\n        uses: actions/upload-artifact@','        continue-on-error: false\n        uses: actions/upload-artifact@'),i],
+ [s.replace('          include-hidden-files: false','          include-hidden-files: false\n          github-token: $'+'{{ secrets.TEST }}'),i],
+ [s.replace('        run: npm run test:regressions\n      - name: Laufzeitbericht','        run: echo skipped\n      - name: Laufzeitbericht'),i],
+ [s+'\n# name: mid-timings-extra\n',i],
+ [s.replace('        run: npm run test:regressions\n      - name: Laufzeitbericht','        continue-on-error: true\n        run: npm run test:regressions\n      - name: Laufzeitbericht'),i],
+ [s.replace('  core_regressions:\n','  core_regressions:\n    continue-on-error: true\n'),i],
+ [s.replace('          include-hidden-files: false','          include-hidden-files: false\n        run: echo unsafe'),i],
+ [s.replace('        if: always()\n        continue-on-error: true','        if: success()\n        continue-on-error: true'),i]
+];}
+test('Source persists all ten timing observations without changing gate outcomes',async()=>{
+ const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
+ const [s,m,i]=await Promise.all(['.github/workflows/chatgpt-pr-gate.yml','ci/github/workflows/chatgpt-pr-gate.yml','.github/workflows/install-mid.yml'].map(read));
+ assert.equal(s,m);assert.equal(inspectSourceTimingUploads(s,i),true);
+ for(const [a,b] of sourceTimingNegativeCases(s,i))assert.throws(()=>inspectSourceTimingUploads(a,b),/Source timing observation:/);
+});
+
+// Diagnostic execution evidence; never a source or installer admission decision.
+await import('./lib/regression-execution-observation.test.mjs');

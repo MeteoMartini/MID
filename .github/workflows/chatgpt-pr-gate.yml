@@ -370,6 +370,16 @@ jobs:
           VITE_WORKER_SAME_ORIGIN_PATH: ${{ vars.VITE_WORKER_SAME_ORIGIN_PATH || '/api/mid-worker' }}
           VITE_WORKER_FALLBACK_URLS: ${{ vars.VITE_WORKER_FALLBACK_URLS }}
         run: npm run test:regressions
+      - name: Laufzeitbericht ohne Freigabewirkung speichern
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-timings-core-shard-${{ strategy.job-index }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mid-regression-*/timings.json
+          if-no-files-found: warn
+          retention-days: 7
+          include-hidden-files: false
 
   heavy_regressions:
     name: Heavy-Regression · ${{ matrix.shard }} · ${{ matrix.map_group }}
@@ -467,6 +477,16 @@ jobs:
           VITE_WORKER_SAME_ORIGIN_PATH: ${{ vars.VITE_WORKER_SAME_ORIGIN_PATH || '/api/mid-worker' }}
           VITE_WORKER_FALLBACK_URLS: ${{ vars.VITE_WORKER_FALLBACK_URLS }}
         run: npm run test:regressions
+      - name: Laufzeitbericht ohne Freigabewirkung speichern
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-timings-${{ strategy.job-index }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mid-regression-*/timings.json
+          if-no-files-found: warn
+          retention-days: 7
+          include-hidden-files: false
 
   ruc_native_source_detection:
     name: Determine whether complete original RUC admission is required
