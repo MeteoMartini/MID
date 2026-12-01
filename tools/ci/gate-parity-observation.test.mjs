@@ -1,7 +1,7 @@
 import {mkdtemp,mkdir,readFile,writeFile,rm,symlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {regressionExecutionPlan,classifyRegression} from '../../scripts/regression-execution.mjs';
+import {regressionExecutionPlan,classifyRegression,proveFixtureOnlyEscape} from '../../scripts/regression-execution.mjs';
 import {regressionShard} from '../../scripts/regression-shards.mjs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
@@ -243,4 +243,45 @@ test('independent Git-object plan covers the canonical suite without executing c
   git('checkout','-f','--detach',head);await rm(path.join(root,names[0]));await symlink('/etc/passwd',path.join(root,names[0]));git('add',names[0]);git('commit','-qm','symlink');changed=git('rev-parse','HEAD');
   await assert.rejects(()=>deriveExecutionExpectations({root,phase:'installer',headSha:changed,eventSha:changed,checkoutSha:changed,workflowSha:changed}),/missing or unsafe tracked input/);
  }finally{await rm(root,{recursive:true,force:true});}
+});
+
+test('native parse-only escape proof distinguishes fixture text, real static and ambiguous dynamic imports',()=>{
+ const root='/mid-plan-test',file=root+'/scripts/test-fixture.mjs';
+ const cases=[
+  ['template',"const fixture=`import X from '../../outside.mjs'`;",true],
+  ['single quote',`const fixture='import X from "../../outside.mjs"';`,true],
+  ['comment',"// import '../../outside.mjs'\nimport './safe.mjs';",true],
+  ['block comment',"/* import '../../outside.mjs' */ export const ok=1;",true],
+  ['regex',String.raw`const fixture=/import '..\/..\/outside.mjs'/;`,true],
+  ['syntax not executed',"throw Error('must never execute'); const fixture=`import '../../outside.mjs'`;",true],
+  ['actual import',"import '../../outside.mjs';",false],
+  ['actual export',"export * from '../../outside.mjs';",false],
+  ['encoded static escape',String.raw`export * from '\x2e\x2e/\x2e\x2e/outside.mjs';`,false],
+  ['template dynamic',"const x=`${import('../../outside.mjs')}`;",false],
+  ['comment-separated dynamic',"import /* comment */ ('../../outside.mjs');",false],
+  ['line comment dynamic',"import // comment\u2028 ('../../outside.mjs');",false],
+  ['dynamic ambiguous',"const x=`import('../../outside.mjs')`;",false],
+  ['percent path',"import './%2e%2e/outside.mjs';",false],
+  ['TS syntax',"const fixture: string = `import '../../outside.mjs'`;",false],
+  ['invalid syntax',"const fixture = `import '../../outside.mjs'",false],
+  ['oversize','x'.repeat(2*1024*1024+1),false],
+  ['ambiguous volume','// import\n'.repeat(4097),false],
+ ];
+ for(const [label,s,want] of cases)assert.equal(proveFixtureOnlyEscape(root,file,s),want,label);
+});
+test('recognized escaping fixture remains serial; genuine and uncertain escapes never reach either reader',async()=>{
+ const root='/mid-plan-test',file=root+'/scripts/test-fixture.mjs',cases=[
+  ["const fixture=`import X from '../../outside.mjs'`;",true],
+  ["import '../../outside.mjs';",false],
+  ["export * from '../../outside.mjs';",false],
+  ["import('../../outside.mjs');",false],
+  ["const fixture: string = `import '../../outside.mjs'`;",false],
+ ];
+ for(const [source,fixture] of cases){
+  const seen=[],readModule=async p=>{seen.push(p);if(p!==file)throw Error('unexpected external read');return source;};
+  const run=()=>classifyRegression(root,'test-fixture.mjs',{readModule});
+  if(fixture){const result=await run();assert.equal(result.parallelSafe,false);assert.ok(result.reasons.includes('unresolved-local-module'));}
+  else await assert.rejects(run,/module escape unverified/);
+  assert.deepEqual(seen,[file]);
+ }
 });

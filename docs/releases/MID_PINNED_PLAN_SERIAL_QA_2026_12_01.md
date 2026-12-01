@@ -25,3 +25,19 @@ reserved, no Ready/merge/production action. Keep #526/#983 open. Remaining full
 architecture estimate4–7 releases after released.543, including actual producer/
 consumer cryptography, operative mitigation/atomic reservation, build-once and
 productive identical-tree A/B acceptance. Do not count this QA as a release.
+
+## Follow-up: bounded native static parse of recognized escape candidates
+
+The already-risky short-circuit is retained. For a recognized local specifier
+whose resolved path escapes the root, never invoke either filesystem or pinned
+Git reader. A bounded child Node process constructs a native SourceTextModule
+from source bytes only; it never links/evaluates the source or loads imports.
+Only a successful parse with no external relative static requests and no
+potential dynamic import qualifies a fixture-only escape, kept serial as
+unresolved-local-module. Real/ambiguous escapes, unsupported syntax, unavailable
+experimental VM module API, encoded/ambiguous relative paths and parser errors
+fail closed. No dependencies or workflows changed. This is a narrow QA candidate,
+not full lexical proof for all imports. Node 22.16.0 standalone helper: 18/18
+native cases passed; complete integrated suite, Node 24 compatibility, complete
+real 1101-script filesystem and pinned Git plans and plan-array parity remain
+required. Do not equate fixture tests with actual artifact or Sigstore proof.
