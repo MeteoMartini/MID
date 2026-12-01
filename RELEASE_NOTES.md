@@ -1,3 +1,7 @@
+# MID v0.9.85.549
+
+- Die technische Browser-Prüfumgebung berücksichtigt ein zusätzliches eng begrenztes regionales Ubuntu-Mirrorprofil.
+
 # MID v0.9.85.548
 
 - Die technische Herkunftsprüfung wiederholter Veröffentlichungsprüfungen wird präzisiert.

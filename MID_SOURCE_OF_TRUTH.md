@@ -1,3 +1,8 @@
+# MID v0.9.85.549 · Robustere Browser-Prüfumgebung bei regionalen Paketspiegeln
+
+- main=mid-stable=latest/tag v0.9.85.548 235711ce47a9b2827e454794888c43ed8cbad1d0; Installer46708590692 Attempt2 vollständig success einschließlich Katalog.
+- Original .548 Job142861732665 West-2 APT code124 nach300012ms; Retry142882411936 erkannte anderes Profil, installierte signierte Abhängigkeiten und startete beide Engines. Vollständige ursprüngliche West-2-Listenbytes nicht verfügbar; rekonstruierte Fixtures sind kein Live-Nachweis.
+
 # MID v0.9.85.548 · Präzisere Prüfung wiederholter Release-Läufe
 
 - main=mid-stable=latest/tag .54732bf514b6995c4cd09882ad568be1b5f9bfcc4ab; Installer46696090154 Attempt2 inklusive Worker/Pages/Stable/Katalog success.
