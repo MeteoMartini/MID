@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {observeRegressionGate,compareGateParity} from './gate-parity-observation.mjs';
+import {observeRegressionGate,compareGateParity,observeExecutionReport} from './gate-parity-observation.mjs';
 const repo={id:1305110795,full_name:'MeteoMartini/MID'},sha=c=>c.repeat(40),hash=c=>c.repeat(64);
 const groups=[...Array.from({length:4},(_,i)=>[`core-${i+1}/4`,'',`core-shard-${i}`]),...['heavy-browser-state','heavy-native-map','heavy-mountain-visual',...Array(3).fill('heavy-unified-map')].map((s,i)=>[s,i<3?'':`${i-2}/3`,String(i)])];
 const fields=['sourceInputsSha256','buildPayloadSha256','dependencySha256','environmentSha256','runtimeSha256','testConfigSha256'];
@@ -32,3 +32,29 @@ reject('different shards cannot claim the same canonical script',f=>{f.plan[1].t
 reject('map groups must describe distinct independently derived case plans',f=>{f.plan[8].casePlanSha256=f.plan[9].casePlanSha256});
 reject('map groups must preserve the same scripts',f=>{f.plan[8].tests=[{name:'test-other.mjs',sha256:hash('f')}];f.suite.push(...f.plan[8].tests)});
 test('unknown phase not accepted',()=>assert.throws(()=>observeRegressionGate('__proto__',phase(true)),/Gate parity observation rejected/));
+
+function executionFixture(source=false,index=0){
+ const gate=phase(source),run=gate.run,[shard,mapGroup,timing]=groups[index],core=shard.startsWith('core-');
+ if(source){gate.artifacts.artifacts=[{id:400,name:`mid-timings-${timing}-${run.id}-${run.run_attempt}`,expired:false,size_in_bytes:100,digest:'sha256:'+hash('a'),workflow_run:{id:run.id,repository_id:repo.id,head_repository_id:repo.id,head_sha:run.head_sha}}];gate.artifacts.total_count=1;}
+ const artifactId=source?400:300+index;
+ const expected={shard,mapGroup,eventSha:source?sha('c'):run.head_sha,checkoutSha:sha('d'),workflowSha:sha('e'),executionPlanSha256:hash('b'),tests:[{name:'test-a.mjs',sha256:hash('a')},{name:'test-b.mjs',sha256:hash('b')}]};
+ const {tests, ...ctx}=expected;
+ const report={schema:1,eventSha:expected.eventSha,shard,mapGroup,tests:2,failures:0,elapsedMs:10,timings:[{name:'test-b.mjs',ms:6},{name:'test-a.mjs',ms:5}],executionObservation:{schema:'mid.regression-execution-observation.v1',state:'EXECUTION_OBSERVED',signatureVerified:false,reuseAuthorized:false,releaseAuthorized:false,phase:source?'source':'installer',runId:run.id,attempt:run.run_attempt,jobKey:source?(core?'core_regressions':'heavy_regressions'):(core?'verify_core_shards':'verify_heavy'),...ctx,results:tests.map(t=>({...t,exitCode:0}))}};
+ return {phase:source?'source':'installer',gate,evidence:{artifactId,expected,report}};
+}
+const inspectActual=x=>observeExecutionReport(x.phase,x.gate,x.evidence);
+test('actual timings format can be matched without converting it into a receipt or authorizing reuse',()=>{
+ for(const source of [true,false])for(let i=0;i<groups.length;i++){
+  const x=executionFixture(source,i),r=inspectActual(x);assert.equal(r.status,'MATCHED_REPORTED_EXECUTION_ONLY');assert.equal(r.testCount,2);assert.equal(r.jobId,(source?100:200)+i);
+  for(const k of ['archiveDigestVerified','casePlanVerified','inputParityVerified','reportedParity','signatureVerified','reuseAuthorized','releaseAuthorized'])assert.equal(r[k],false);
+ }
+});
+for(const [label,mutate] of [
+ ['artifact ID',x=>x.evidence.artifactId++],['missing artifact',x=>{x.gate.artifacts.artifacts=[];x.gate.artifacts.total_count=0}],['expired artifact',x=>x.gate.artifacts.artifacts[0].expired=true],
+ ['wrong event',x=>x.evidence.report.eventSha=sha('f')],['wrong shard',x=>x.evidence.report.shard='core-2/4'],['wrong group',x=>x.evidence.report.mapGroup='1/3'],['wrong test count',x=>x.evidence.report.tests=1],['failed report',x=>x.evidence.report.failures=1],['negative elapsed',x=>x.evidence.report.elapsedMs=-1],
+ ['duplicate timing',x=>x.evidence.report.timings[1]=x.evidence.report.timings[0]],['missing timing',x=>x.evidence.report.timings.pop()],['invalid timing',x=>x.evidence.report.timings[0].ms=Infinity],['timing outside elapsed',x=>x.evidence.report.timings[0].ms=11],
+ ['missing observation',x=>delete x.evidence.report.executionObservation],['hold observation',x=>x.evidence.report.executionObservation.state='HOLD_INCOMPLETE_OR_CHANGED_EXECUTION'],['wrong phase',x=>x.evidence.report.executionObservation.phase='source'],['wrong run',x=>x.evidence.report.executionObservation.runId++],['wrong attempt',x=>x.evidence.report.executionObservation.attempt++],['wrong job',x=>x.evidence.report.executionObservation.jobKey='verify_heavy'],
+ ['wrong event SHA',x=>x.evidence.report.executionObservation.eventSha=sha('f')],['wrong workflow SHA',x=>x.evidence.report.executionObservation.workflowSha=sha('f')],['wrong checkout SHA',x=>x.evidence.report.executionObservation.checkoutSha=sha('f')],['wrong plan digest',x=>x.evidence.report.executionObservation.executionPlanSha256=hash('f')],
+ ['wrong file bytes',x=>x.evidence.report.executionObservation.results[0].sha256=hash('f')],['failed child',x=>x.evidence.report.executionObservation.results[0].exitCode=1],['missing child',x=>x.evidence.report.executionObservation.results.pop()],['fabricated job id',x=>x.evidence.report.executionObservation.jobId=200],['fabricated signature',x=>x.evidence.report.executionObservation.signatureVerified=true],['fabricated input digest',x=>x.evidence.report.executionObservation.sourceInputsSha256=hash('a')],
+ ['mismatched Installer event and Run HEAD',x=>{x.evidence.expected.eventSha=x.evidence.report.eventSha=x.evidence.report.executionObservation.eventSha=sha('f')}],['coerced shard',x=>x.evidence.expected.shard=[x.evidence.expected.shard]]
+])test('actual execution rejects '+label,()=>{const x=executionFixture();mutate(x);assert.throws(()=>inspectActual(x),/Gate parity observation rejected/)});

@@ -98,3 +98,26 @@ export function compareGateParity({source,installer,suite,plan,contexts,receipts
  for(const s of slots){const k=key(s),l=checked.source.get(k),r=checked.installer.get(k);for(const field of inputs)if(l[field]!==r[field])differences.push({shard:s.shard,mapGroup:s.mapGroup,field})}
  return {...base,status:differences.length?'HOLD_EXECUTION_INPUT_DRIFT':'MATCHED_REPORTED_EVIDENCE_ONLY',reportedParity:differences.length===0,differences};
 }
+
+/** Check actual timings.json claims against an independently derived per-slot expectation.
+ * The caller has NOT authenticated the archive bytes here; metadata association is not a signature.
+ * Unlike compareGateParity, this does not accept or manufacture full input or case-plan receipts.
+ */
+export function observeExecutionReport(phase,gate,{artifactId,report,expected}={}){
+ const g=observeRegressionGate(phase,gate);
+ if(!equalKeys(expected,['shard','mapGroup','eventSha','checkoutSha','workflowSha','executionPlanSha256','tests'])||!valid(SHA,expected.eventSha)||!valid(SHA,expected.checkoutSha)||!valid(SHA,expected.workflowSha)||!valid(HASH,expected.executionPlanSha256)||(phase==='installer'&&expected.eventSha!==g.runHeadSha))fail('invalid independent execution expectation');
+ const slot=g.slots.find(s=>s.shard===expected.shard&&s.mapGroup===expected.mapGroup);
+ if(!slot||!positive(artifactId)||slot.timingArtifactId!==artifactId)fail('missing or mismatched timing artifact');
+ const want=testInventory(expected.tests,false),o=report?.executionObservation;
+ if(!equalKeys(report,['schema','eventSha','shard','mapGroup','tests','failures','elapsedMs','timings','executionObservation'])||report.schema!==1||report.eventSha!==expected.eventSha||report.shard!==slot.shard||report.mapGroup!==slot.mapGroup||report.tests!==want.size||report.failures!==0||!Number.isFinite(report.elapsedMs)||report.elapsedMs<0||!Array.isArray(report.timings)||report.timings.length!==want.size)fail('invalid timing report');
+ const seen=new Set();
+ for(const t of report.timings){
+  if(!equalKeys(t,['name','ms'])||!want.has(t.name)||seen.has(t.name)||!Number.isFinite(t.ms)||t.ms<0||t.ms>report.elapsedMs)fail('incomplete or invalid timing rows');
+  seen.add(t.name);
+ }
+ const core=slot.shard.startsWith('core-'),jobKey=phase==='source'?(core?'core_regressions':'heavy_regressions'):(core?'verify_core_shards':'verify_heavy');
+ if(!equalKeys(o,['schema','state','signatureVerified','reuseAuthorized','releaseAuthorized','phase','runId','attempt','eventSha','workflowSha','jobKey','shard','mapGroup','checkoutSha','executionPlanSha256','results'])||o.schema!=='mid.regression-execution-observation.v1'||o.state!=='EXECUTION_OBSERVED'||Object.keys(authority).some(k=>o[k]!==false)||o.phase!==phase||o.runId!==g.runId||o.attempt!==g.attempt||o.eventSha!==expected.eventSha||o.workflowSha!==expected.workflowSha||o.checkoutSha!==expected.checkoutSha||o.executionPlanSha256!==expected.executionPlanSha256||o.jobKey!==jobKey||o.shard!==slot.shard||o.mapGroup!==slot.mapGroup)fail('execution observation context mismatch');
+ const actual=testInventory(o.results,true);
+ if(actual.size!==want.size||[...want].some(([n,d])=>actual.get(n)!==d))fail('execution observation inventory mismatch');
+ return {schema:'mid.execution-report-check.v1',status:'MATCHED_REPORTED_EXECUTION_ONLY',phase,runId:g.runId,attempt:g.attempt,jobId:slot.jobId,artifactId,shard:slot.shard,mapGroup:slot.mapGroup,testCount:want.size,archiveDigestVerified:false,casePlanVerified:false,inputParityVerified:false,reportedParity:false,...authority};
+}
