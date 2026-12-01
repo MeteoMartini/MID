@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "version": "0.9.85.542",
+  "title": "Aktualisierte Sicherheitsanalyse",
+  "date": "2026-12-01",
+  "external": [
+    "Die technische Sicherheitsanalyse wird mit einem aktualisierten CodeQL-Prüfpaket gepflegt."
+  ],
+  "internal": [
+    "CodeQL init/analyze gemeinsam von 4.39.3 auf 4.39.5, SHA 915412ff23e8b7659517e607487dbeae018f2934, Bundle 2.27.6. Ursprung #1057; kanonischer und aktiver Workflow, Sync-Generator und vorhandene Pin-Regressionen konsistent.",
+    "Keine Trigger-, Rechte-, Query-, Build-Modus-, App-Dependency- oder Lockfileänderung. .540 cross-spawn-Sicherheitskorrektur erhalten."
+  ],
+  "sourceOfTruth": [
+    "main=mid-stable=latest/tag v0.9.85.541 aa2b86f256dfba34e5b2d72d9952c54355b99dbf; Installer 46605027551 success inklusive Worker, Pages, Finalizer und Katalog.",
+    "Offizielles Tag v4.39.5 über annotiertes Tag e274593ecfcbcdc39c8f034978d84614cebcb71d auf exakten Commit aufgelöst. Tag unsigned. Neue kombinierte QA und regulärer Releasepfad erforderlich."
+  ]
+}

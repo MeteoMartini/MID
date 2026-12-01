@@ -1,3 +1,11 @@
+# MID v0.9.85.543
+
+- Die technische Nachvollziehbarkeit der Release-Prüfungen wird um unabhängig abgeleitete Prüfpläne und präzisere Herkunftsnachweise erweitert.
+
+# MID v0.9.85.542
+
+- Die technische Sicherheitsanalyse wird mit einem aktualisierten CodeQL-Prüfpaket gepflegt.
+
 # MID v0.9.85.541
 
 - Die technische Nachvollziehbarkeit der Release-Prüfungen wird verbessert. Wetterdaten, Warnungen und Bedienung bleiben unverändert.
