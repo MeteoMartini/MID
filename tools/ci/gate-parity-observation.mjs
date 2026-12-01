@@ -1,4 +1,5 @@
 import {readFile} from 'node:fs/promises';
+import {inspectRunAttemptClock} from './run-attempt-clock.mjs';
 import path from 'node:path';
 import {regressionExecutionPlan} from '../../scripts/regression-execution.mjs';
 import {REGRESSION_HEAVY_SHARDS,regressionCoreSubshards} from '../../scripts/regression-shards.mjs';
@@ -174,26 +175,27 @@ export function observeExecutionArchive(phase,gate,{artifactId,archive,expected}
 const workflowIds={source:358449552,installer:315863138};
 const canonicalTime=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x.replace(/Z$/,'.000Z');
 const ordered=(...xs)=>xs.every(canonicalTime)&&xs.every((x,i)=>i===0||x>=xs[i-1]);
-const runIdentity=x=>[x.id,x.run_attempt,x.workflow_id,x.name,x.path,x.event,x.status,x.conclusion,x.head_sha,x.head_branch,x.repository?.id,x.repository?.full_name,x.head_repository?.id,x.head_repository?.full_name,x.actor?.id,x.triggering_actor?.id,x.check_suite_id,x.created_at,x.run_started_at,x.updated_at];
+const runIdentity=x=>[x.id,x.run_attempt,x.workflow_id,x.name,x.path,x.event,x.status,x.conclusion,x.head_sha,x.head_branch,x.repository?.id,x.repository?.full_name,x.head_repository?.id,x.head_repository?.full_name,x.actor?.id,x.triggering_actor?.id,x.check_suite_id,x.run_started_at];
+const runFingerprint=x=>[...runIdentity(x),x.created_at,x.updated_at];
 const uploadStep='Laufzeitbericht ohne Freigabewirkung speichern';
 /** Validate the current run AND exact attempt against pinned identity. Diagnostic only. */
 export function inspectExecutionSnapshot(phase,{run,attempt:attemptRun,jobs,artifacts},{runId,attempt,headSha}={}){
  const g=observeRegressionGate(phase,{run,jobs,artifacts});
  if(!positive(runId)||!positive(attempt)||!valid(SHA,headSha)||g.runId!==runId||g.attempt!==attempt||g.runHeadSha!==headSha||run.workflow_id!==workflowIds[phase]||!positive(run.actor?.id)||!positive(run.triggering_actor?.id)||!positive(run.check_suite_id)||!ordered(run.created_at,run.run_started_at,run.updated_at)||(phase==='installer'?run.head_branch!=='main':!valid(/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/,run.head_branch)))fail('pinned run identity mismatch');
- if(!isObject(attemptRun)||JSON.stringify(runIdentity(attemptRun))!==JSON.stringify(runIdentity(run)))fail('attempt endpoint identity mismatch');
+ if(!isObject(attemptRun)||JSON.stringify(runIdentity(attemptRun))!==JSON.stringify(runIdentity(run))||!inspectRunAttemptClock(run,attemptRun))fail('attempt endpoint identity mismatch');
  if(g.timingArtifacts!==slots.length)fail('missing timing artifacts');
  const selected=[];
  for(const slot of g.slots){
   const job=jobs.jobs.find(j=>j.id===slot.jobId),a=artifacts.artifacts.find(x=>x.id===slot.timingArtifactId);
   const uploads=job.steps.filter(s=>s.name===uploadStep),regressions=job.steps.filter(s=>s.name===(slot.shard.startsWith('core-')?profiles[phase].coreStep:profiles[phase].heavyStep));
   const u=uploads[0],t=regressions[0];
-  if(uploads.length!==1||regressions.length!==1||u.status!=='completed'||u.conclusion!=='success'||!positive(u.number)||!positive(t.number)||u.number<=t.number||!ordered(run.run_started_at,job.started_at,t.started_at,t.completed_at,u.started_at,a.created_at,a.updated_at,u.completed_at,job.completed_at,run.updated_at)||!canonicalTime(a.expires_at)||a.expires_at<=a.updated_at||a.workflow_run?.head_branch!==run.head_branch||a.size_in_bytes>ARCHIVE_LIMIT)fail('timing artifact upload identity or chronology mismatch');
+  if(uploads.length!==1||regressions.length!==1||u.status!=='completed'||u.conclusion!=='success'||!positive(u.number)||!positive(t.number)||u.number<=t.number||!ordered(run.run_started_at,job.started_at,t.started_at,t.completed_at,u.started_at,a.created_at,a.updated_at,u.completed_at,job.completed_at,run.updated_at)||!ordered(job.completed_at,attemptRun.updated_at)||!canonicalTime(a.expires_at)||a.expires_at<=a.updated_at||a.workflow_run?.head_branch!==run.head_branch||a.size_in_bytes>ARCHIVE_LIMIT)fail('timing artifact upload identity or chronology mismatch');
   selected.push({...slot,artifactDigest:a.digest,artifactBytes:a.size_in_bytes,artifactCreatedAt:a.created_at,artifactUpdatedAt:a.updated_at,artifactExpiresAt:a.expires_at,uploadStepNumber:u.number,jobStartedAt:job.started_at,jobCompletedAt:job.completed_at,regressionStep:[t.number,t.started_at,t.completed_at],uploadWindow:[u.started_at,u.completed_at]});
  }
  // Stable projection of the complete observed inventories; API list ordering is not identity.
  const jobRows=jobs.jobs.map(j=>[j.id,j.name,j.run_id,j.run_attempt,j.head_sha,j.workflow_name,j.status,j.conclusion,j.started_at,j.completed_at]).sort((a,b)=>a[0]-b[0]);
  const artRows=artifacts.artifacts.map(a=>[a.id,a.name,a.digest,a.size_in_bytes,a.expired,a.created_at,a.updated_at,a.expires_at,a.workflow_run?.head_branch]).sort((a,b)=>a[0]-b[0]);
- return {phase,runId,attempt,headSha,runIdentity:runIdentity(run),jobs:jobRows,artifacts:artRows,slots:selected,...authority};
+ return {phase,runId,attempt,headSha,runIdentity:runFingerprint(run),attemptIdentity:runFingerprint(attemptRun),jobs:jobRows,artifacts:artRows,slots:selected,...authority};
 }
 const collectionFlags={...authority,archiveDigestVerified:false,casePlanVerified:false,inputParityVerified:false,reportedParity:false,producerAuthenticated:false,writeAuthorized:false};
 const collectionHold=reason=>({schema:'mid.execution-collection.v1',status:'HOLD',reason,...collectionFlags});
