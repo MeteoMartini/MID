@@ -6,7 +6,7 @@ import {mkdtemp,mkdir,writeFile,symlink,rm,readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {environmentFingerprint,validateManifest,compareBuilds,buildInventory,captureInputs,assertUnchangedInputs,validateReleaseTarget,preparedSnapshot,assertPreparedSnapshot} from '../tools/ci/build-parity.mjs';
-const manifest=()=>{const m=({schema:'mid.build-parity.v1',releaseAuthorized:false,inputs:{sourceSha:'a'.repeat(40),treeSha:'b'.repeat(40),lockSha:'c'.repeat(64),environmentSha:'d'.repeat(64),node:'v22.16.0',npm:'10.9.2',platform:'linux',arch:'x64',image:'20261025.353.1'},files:[{path:'index.html',bytes:10,sha256:'e'.repeat(64)},{path:'version.json',bytes:0,sha256:'f'.repeat(64)}]});
+const manifest=()=>{const m=({schema:'mid.build-parity.v1',releaseAuthorized:false,inputs:{sourceSha:'a'.repeat(40),treeSha:'b'.repeat(40),lockSha:'c'.repeat(64),environmentSha:'d'.repeat(64),node:'v22.23.5',npm:'10.9.9',platform:'linux',arch:'x64',image:'20261025.353.1'},files:[{path:'index.html',bytes:10,sha256:'e'.repeat(64)},{path:'version.json',bytes:0,sha256:'f'.repeat(64)}]});
   const sha=s=>createHash('sha256').update(s).digest('hex');
   m.identity={schema:'mid.web-build-identity.v1',version:'0.9.85.377',sourceGitSha:m.inputs.sourceSha,builtAtUtc:'2026-10-30T15:00:00.000Z',assetsSha256:sha(m.files.map(f=>f.path+'\0'+f.sha256+'\n').join('')),assetCount:2};
   const raw=JSON.stringify(m.identity,null,2)+'\n';m.files.push({path:'mid-build-identity.json',bytes:Buffer.byteLength(raw),sha256:sha(raw)});return m;};
@@ -89,7 +89,7 @@ test('Source optional remote npm cache cannot block exact Node setup or bypass m
  }).map(match=>match[1]);
  assert.deepEqual(actualSetups.sort(),requiredSourceJobs.sort(),'All expected Source jobs including original RUC admission must retain their own pinned Node setup');
  assert.equal(setups.length,requiredSourceJobs.length);
- for(const [,sha,config] of setups){assert.equal(sha,'949feb2413d6458794dcd2491c4babbbce0c15c1');assert.match(config,/node-version: 22.16.0/);assert.match(config,/package-manager-cache: false/);assert.doesNotMatch(config,/\bcache: npm/)}
+ for(const [,sha,config] of setups){assert.equal(sha,'949feb2413d6458794dcd2491c4babbbce0c15c1');assert.match(config,/node-version: 22.23.5/);assert.match(config,/package-manager-cache: false/);assert.doesNotMatch(config,/\bcache: npm/)}
  for(const token of ['npm ci','npm run audit:dependencies','npm run audit:all','npm run build','npm run test:regressions','fail-fast: false','Agent-Quellstand vollständig prüfen'])assert.ok(source.includes(token),token);
  // Only the two exact, advisory timing uploads may fail without failing the gate.
  assert.equal(inspectSourceTimingUploads(source,await read('ci/github/workflows/install-mid.yml')),true);
@@ -252,7 +252,7 @@ test('artifact transfer remains bounded, same-run, diagnostic and nonprivileged'
  const seal=w.indexOf('build-transfer-observation.mjs seal '),transfer=w.indexOf('build-transfer-observation.mjs verify '),compare=w.indexOf('build-parity.mjs compare ');
  assert.ok(seal>w.indexOf('build-parity.mjs inventory ')&&seal<w.indexOf('path: dist/')&&transfer>w.indexOf('path: ${{ runner.temp }}/payload-a')&&compare>transfer);
  assert.ok(w.includes('needs: independent_build'));assert.ok(w.includes('copy: [a, b]'));
- assert.equal((w.match(/path: dist\//g)||[]).length,1);assert.equal((w.match(/node-version: 22\.16\.0/g)||[]).length,2);
+ assert.equal((w.match(/path: dist\//g)||[]).length,1);assert.equal((w.match(/node-version: 22\.23\.5/g)||[]).length,2);
  assert.equal((w.match(/\$RUNNER_TEMP\/payload-a/g)||[]).length,1,'transferred bytes must never be executed or deployed');
  for(const token of ['- tools/ci/build-transfer-observation.mjs','- tools/ci/build-transfer-observation.test.mjs','"$RUNNER_TEMP/a/transfer.json"','"$RUNNER_TEMP/b/transfer.json"','"$RUNNER_TEMP/transfer-result.json"'])assert.ok(w.includes(token),token);
 });

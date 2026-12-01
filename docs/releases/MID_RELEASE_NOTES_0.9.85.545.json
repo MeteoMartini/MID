@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "version": "0.9.85.545",
+  "title": "Sicherheitsupdate der Node.js-Buildumgebung",
+  "date": "2026-12-01",
+  "external": [
+    "Die technische Build- und Veröffentlichungsumgebung erhält ein Sicherheitsupdate. Wetterdaten und Bedienung bleiben unverändert."
+  ],
+  "internal": [
+    "Node.js 22.16.0 → 22.23.5 Security-LTS; deklarierter npm-Pin 10.9.2 → 10.9.9 entsprechend Herstellerbundle. 25 Workflows, deren kanonische Spiegel, zwei Transportspiegel, zwei bestehende Regressionstests und package.json synchronisiert; keine Lockfile-, Berechtigungs- oder Gate-Änderung.",
+    "Neue native Draft-, Source-, Installer-, Worker-/Pages-/Stable-/Katalog-QA und unabhängige Buildparität sind erforderlich. Keine Vorabbehauptung einer erfolgreichen neuen Toolchain-Ausführung."
+  ],
+  "sourceOfTruth": [
+    "Stable .544 8d5d6a662ee903b1a65b745890d4be636b68b740; Source 46639510750, Bot 46640824516, Installer 46640926297 erfolgreich inklusive Katalog. P0-Owner #1065; offizieller Sicherheitsrelease https://nodejs.org/en/blog/release/v22.23.5."
+  ]
+}
