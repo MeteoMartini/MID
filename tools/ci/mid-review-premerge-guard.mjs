@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /** MID premerge evidence readback only; native GitHub rules close TOCTOU. */
 import {auditFailedRelease} from './audit-failed-release.mjs';
+import {reviewInventoryDigest,writeReviewHaltReceipt} from './review-halt-receipt.mjs';
 import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 const REPO='MeteoMartini/MID',SHA=/^[a-f0-9]{40}$/;
@@ -73,8 +74,15 @@ export function assessMidPremerge({before,after,main,stable,data,number,sha,bran
   // outstanding CHANGES_REQUESTED was dismissed. Fail closed without identity.
  }
  const counts={...threadCounts,activeChangeRequests:requests.size};
- if(openThreads)return block('OPEN_THREAD',counts);
- if(requests.size)return block('CHANGES_REQUESTED',counts);
+ // Only complete, validated native review inventory with exact protected
+ // refs and numeric repository identity can become diagnostic halt evidence.
+ // Do not change any existing merge decision for unqualified evidence.
+ const sameRepo=p=>p?.id===1305110795&&p.full_name===REPO;
+ const haltEvidence=(openThreads||requests.size)&&main.protected===true&&stable.protected===true&&main.commit.sha===stable.commit.sha&&[before,after].every(p=>sameRepo(p.head?.repo)&&sameRepo(p.base?.repo))?{
+  reviewInventorySha256:reviewInventoryDigest(data),observedMainSha:main.commit.sha,observedStableSha:stable.commit.sha
+ }:{};
+ if(openThreads)return block('OPEN_THREAD',{...counts,...haltEvidence});
+ if(requests.size)return block('CHANGES_REQUESTED',{...counts,...haltEvidence});
  return {ok:true,reason:'READBACK_CLEAN',threadCount:data.threads.length,reviewCount:data.reviews.length,...counts,
   // GitHub conversation state is not independent reviewer attestation.
   independentlyReviewed:false,reviewDispositionAttested:false,
@@ -157,7 +165,13 @@ export async function runMidReviewGuard(env=process.env){
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{
   const d=await runMidReviewGuard();
-  if(!d.ok){process.stderr.write('::error::'+formatMidReviewBlock(d)+'\n');process.exitCode=1;}
+  if(!d.ok){
+   process.stderr.write('::error::'+formatMidReviewBlock(d)+'\n');
+   process.exitCode=1;
+   if(process.env.MID_REVIEW_HALT_DIR){
+    try{writeReviewHaltReceipt(d)}catch{process.stderr.write('::notice::Review halt receipt unavailable; merge remains blocked.\n');}
+   }
+  }
   else process.stdout.write('MID review readback verified ('+d.threadCount+' threads, '+d.reviewCount+' reviews). Native merge-time rule still mandatory.\n');
  }catch{
   process.stderr.write('::error::'+formatMidReviewBlock(block('UNAVAILABLE_OR_INCONSISTENT_GITHUB_EVIDENCE'))+'\n');
