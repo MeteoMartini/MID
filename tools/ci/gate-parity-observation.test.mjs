@@ -285,3 +285,54 @@ test('recognized escaping fixture remains serial; genuine and uncertain escapes 
   assert.deepEqual(seen,[file]);
  }
 });
+
+test('native static requests close commented, escaped and nonrelative specifier gaps without external reads',async()=>{
+ const root='/mid-plan-test',file=root+'/scripts/test-fixture.mjs',helper=root+'/scripts/helper.mjs';
+ const cases=[
+  ['regular',"import './helper.mjs';",'serial'],
+  ['commented',"import/* comment */ './helper.mjs';",'serial'],
+  ['commented reexport',"export * from/* comment */ './helper.mjs';",'serial'],
+  ['masked relative',String.raw`import '\x2e/helper.mjs';`,'serial'],
+  ['masked escape',String.raw`import '\x2e\x2e/\x2e\x2e/outside.mjs';`,'hold'],
+  ['absolute',"import '/outside.mjs';",'hold'],
+  ['file URL',"import 'file:///outside.mjs';",'hold'],
+  ['fixture',"const fixture=`import X from '../../outside.mjs'`;",'serial'],
+  ['fixture plus absolute',"const fixture=`import X from '../../outside.mjs'`;import '/outside.mjs';",'hold'],
+  ['actual escape',"import '../../outside.mjs';",'hold'],
+  ['pure no import','const x=1;','parallel'],
+  ['pure safe builtin',"import assert from 'node:assert/strict';",'parallel'],
+  ['bare unknown',"import x from 'unknown-module';",'serial'],
+  ['bare child process',"import 'child_process';",'serial'],
+  ['masked child process',String.raw`import 'node:child_\x70rocess';`,'serial'],
+  ['dynamic comment',"import/*comment*/('./helper.mjs');",'serial'],
+  ['dynamic safe literal',"import('./helper.mjs');",'serial'],
+  ['dynamic escape',"import('../../outside.mjs');",'hold'],
+  ['dynamic escaped comment',"import/*comment*/('../../outside.mjs');",'serial'],
+  ['unrecognized URL',"import 'https://example.com/a.js';",'hold'],
+  ['percent path',"import './%2e%2e/outside.mjs';",'hold'],
+  ['invalid syntax','const fixture = `import ../../outside.mjs','serial'],
+  ['CJS require',"const x=require('./helper.mjs');",'serial'],
+  ['already risky',"import {writeFile} from 'node:fs/promises'; const fixture=\"import Panel from '../../outside'\";",'serial'],
+  ['fixture inside path',"const fixture=`import './helper.mjs'`;",'serial'],
+  ['parse failure with recognized escape',"const fixture: string = `import '../../outside.mjs'`;",'hold'],
+  ['read-only relative',"import './pure.mjs';",'parallel'],
+  ['alias',"import '#internal';",'hold']
+ ];
+ for(const [label,source,want] of cases){
+  const readModule=async p=>{
+   assert.ok(p.startsWith(root+'/'),label);
+   if(p===file)return source;
+   if(p===helper)return "process.env.FOO='changed';";
+   if(p===root+'/scripts/pure.mjs')return 'export const x=1;';
+   const e=Error('absent');e.code='ENOENT';throw e;
+  };
+  const run=()=>classifyRegression(root,'test-fixture.mjs',{readModule});
+  if(want==='hold')await assert.rejects(run,/module escape unverified/,label);
+  else assert.equal((await run()).parallelSafe,want==='parallel',label);
+ }
+ assert.equal(proveFixtureOnlyEscape(root,file,"const fixture=`import '../../outside.mjs'`;import '/outside.mjs';"),false);
+ const names=['test-a.mjs','test-b.mjs','test-c.mjs'];
+ const plan=await regressionExecutionPlan(root,names,{readModule:async p=>p.endsWith('test-a.mjs')?'const x=1':p.endsWith('test-b.mjs')?"import 'node:worker_threads'":"const fixture=\"import '../../outside.mjs'\";"});
+ assert.deepEqual(plan.parallel,['test-a.mjs']);assert.deepEqual(plan.serial,['test-b.mjs','test-c.mjs']);
+ await assert.rejects(regressionExecutionPlan(root,['test-a.mjs','test-a.mjs'],{readModule:async()=>''}),/lossless/);
+});

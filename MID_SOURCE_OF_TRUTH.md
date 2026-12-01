@@ -1,3 +1,8 @@
+# MID v0.9.85.544 · Aktualisierte GitHub-App-Token-Komponente
+
+- main=mid-stable=latest/tag v0.9.85.543 ceab5be6568d3c71fea065a5bac679b9d08b3315; Source 46624345925, Bot 46626091578, Installer 46626193048 success inklusive Katalog.
+- Original #986 4d0c40d9f84e946ee1eef6c77debf5e388c6a89d; bestehender QA-Draft #1067 b8cb737acc0238604380bfed3c9506f2aa0b222f mit SHA 46611843499, Vitest 46611792074 success; keine Übertragung dieser Ergebnisse auf neuen HEAD. Acht Code-/Testblobs exakt als Pin-only-Diff auf .543 nachgewiesen; vollständiger alter HEAD als erster, Stable als zweiter Parent erhalten.
+
 # MID v0.9.85.543 · Release-Nachweise mit unabhängigem Prüfplan und geschützter Herkunft
 
 - main=mid-stable v0.9.85.542 41804e6b47444d1ab5ca9c5f820ece1a019b5285; Worker/Pages/Stable success; Installer46613407342 catalog failed RELEASE_NOTES_INVALID (missing schema). Latest catalog remains .541; no historical catalog recovery claimed.

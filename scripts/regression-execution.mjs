@@ -1,6 +1,7 @@
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
+import {isBuiltin} from 'node:module';
 
 const MAX_PARSE_BYTES=2*1024*1024;
 const within=(root,file)=>{const rel=path.relative(root,file);return rel!=='..'&&!rel.startsWith('..'+path.sep)&&!path.isAbsolute(rel)};
@@ -24,17 +25,28 @@ function mayContainDynamicImport(source){
    if(source.startsWith('//',i)){i+=2;while(i<source.length&&!/[\r\n\u2028\u2029]/.test(source[i]))i++;continue;}
    break;
   }
-  if(source[i]==='(')return true;
+  if(source[i]==='('||/^\.\s*(?:source|defer)\b/.test(source.slice(i)))return true;
  }
  return false;
 }
-export function proveFixtureOnlyEscape(root,file,source){
- if(typeof source!=='string'||Buffer.byteLength(source,'utf8')>MAX_PARSE_BYTES||mayContainDynamicImport(source))return false;
+function readStaticRequests(source){
+ if(typeof source!=='string'||Buffer.byteLength(source,'utf8')>MAX_PARSE_BYTES)return null;
  try{
   const raw=execFileSync(process.execPath,['--experimental-vm-modules','--max-old-space-size=96','--input-type=module','-e',staticModuleReader],{input:source,encoding:'utf8',cwd:path.dirname(process.execPath),env:{NODE_NO_WARNINGS:'1'},timeout:2000,maxBuffer:256*1024,stdio:['pipe','pipe','pipe']});
   const requests=JSON.parse(raw);
-  return Array.isArray(requests)&&requests.length<=4096&&requests.every(s=>typeof s==='string'&&!s.includes('\0')&&(!s.startsWith('.')||(!/[%\\?#]/.test(s)&&within(root,path.resolve(path.dirname(file),s)))));
- }catch{return false;}
+  return Array.isArray(requests)&&requests.length<=4096&&requests.every(s=>typeof s==='string')?requests:null;
+ }catch{return null;}
+}
+function classifySpecifier(root,file,s){
+ if(!s||/[\x00-\x1f\x7f%\\?#]/.test(s))return 'unsafe';
+ if(s.startsWith('./')||s.startsWith('../'))return within(root,path.resolve(path.dirname(file),s))?'relative':'unsafe';
+ if(s.startsWith('.')||path.isAbsolute(s)||/^[a-z][a-z0-9+.-]*:/i.test(s)&&!s.startsWith('node:'))return 'unsafe';
+ return isBuiltin(s)?'builtin':'unknown';
+}
+export function proveFixtureOnlyEscape(root,file,source){
+ if(typeof source!=='string'||Buffer.byteLength(source,'utf8')>MAX_PARSE_BYTES||mayContainDynamicImport(source))return false;
+ const requests=readStaticRequests(source);
+ return requests!==null&&requests.every(s=>['relative','builtin'].includes(classifySpecifier(root,file,s)));
 }
 
 
@@ -45,7 +57,7 @@ const riskRules=[
  ['browser-automation',/(?:playwright|puppeteer|chrom(?:e|ium)|remote-debugging-port|Page\.captureScreenshot|\bWebSocket\b)/i],
  ['network-fetch',/(?:\bfetch\s*\(|globalThis\.fetch|XMLHttpRequest)/],
  ['process-global-mutation',/(?:process\.chdir\s*\(|process\.env(?:\.[A-Za-z0-9_]+|\[[^\]]+\])\s*=|delete\s+process\.env)/],
- ['dynamic-loader',/(?:createRequire\s*\(|import\s*\(\s*[^'"])/]
+ ['dynamic-loader',/(?:createRequire\s*\(|\brequire\s*\(|import\s*\(\s*[^'"])/]
 ];
 
 export function regressionRiskReasons(source){
@@ -62,22 +74,37 @@ async function resolveLocalModule(fromFile,specifier,readModule){
  return null;
 }
 async function scanModule(root,file,seen,reasons,readModule){
- const absolute=path.resolve(file);if(seen.has(absolute))return;seen.add(absolute);
+ const absolute=path.resolve(file);if(!within(root,absolute))throw Error('Regression execution module escape unverified');if(seen.has(absolute))return;seen.add(absolute);
  let source;try{source=await readModule(absolute,'utf8')}catch{reasons.add('unreadable-local-module');return}
  const ownRisks=regressionRiskReasons(source);
  for(const reason of ownRisks)reasons.add(reason);
  // Already-serial tests cannot gain parallel permission from dependencies.
  // Avoid interpreting embedded fixture imports as executable module edges.
  if(ownRisks.length)return;
- let fixtureProof;
- for(const specifier of localSpecifiers(source)){
-  const candidate=path.resolve(path.dirname(absolute),specifier);
-  if(!within(root,candidate)){
-   // Never ask even an injected reader to resolve a path outside the root.
-   // Preserve the conservative serial classification for a proven fixture.
-   fixtureProof??=proveFixtureOnlyEscape(root,absolute,source);
-   if(!fixtureProof)throw Error('Regression execution module escape unverified');
-   reasons.add('unresolved-local-module');continue;
+ // Native static requests supplement the legacy detector, which missed valid
+ // commented and escaped imports. Retain legacy fixture edges as SERIAL
+ // evidence, not as real reads; never grant new parallel permission from them.
+ const legacy=localSpecifiers(source),legacyEscape=legacy.some(s=>classifySpecifier(root,absolute,s)==='unsafe');
+ const dynamic=mayContainDynamicImport(source);
+ const requests=/\b(?:import|export)\b/.test(source)?readStaticRequests(source):[];
+ if(requests===null){
+  if(legacyEscape)throw Error('Regression execution module escape unverified');
+  reasons.add('unverified-static-module-parse');return;
+ }
+ for(const specifier of requests){
+  if(classifySpecifier(root,absolute,specifier)==='unsafe')throw Error('Regression execution module escape unverified');
+ }
+ if(legacyEscape&&(dynamic||requests.some(s=>classifySpecifier(root,absolute,s)==='unknown')))throw Error('Regression execution module escape unverified');
+ if(dynamic)reasons.add('dynamic-loader');
+ if(legacy.some(s=>!requests.includes(s)))reasons.add('unresolved-local-module');
+ for(const specifier of requests){
+  const kind=classifySpecifier(root,absolute,specifier);
+  if(kind==='unknown'){reasons.add('unverified-external-module');continue;}
+  if(kind==='builtin'){
+   const canonical=specifier.startsWith('node:')?specifier:'node:'+specifier;
+   for(const reason of regressionRiskReasons(canonical))reasons.add(reason);
+   if(['node:vm','node:module','node:worker_threads','node:cluster','node:process','node:dgram','node:inspector'].includes(canonical))reasons.add('unverified-runtime-module');
+   continue;
   }
   const resolved=await resolveLocalModule(absolute,specifier,readModule);
   if(resolved)await scanModule(root,resolved,seen,reasons,readModule);else reasons.add('unresolved-local-module');

@@ -1,0 +1,7 @@
+# P0 GitHub-App-Token Action: vorbereiteter Nachfolge-Intake
+
+Kein Release-Target/Ready/Deploy. Basis .541 aa2b86f256dfba34e5b2d72d9952c54355b99dbf. Bestehender #986 4d0c40d9f84e946ee1eef6c77debf5e388c6a89d bleibt Originalprovenienz. Einziger .542-Release-Owner #1066 CodeQL; keine Überschneidung in den acht Code-/Testpfaden. Nach dessen Promotion neue Stable-Basis exakt abgleichen und eigene kombinierte QA; keine ungeprüfte Übertragung.
+
+Offizielle Quelle https://github.com/actions/create-github-app-token/releases/tag/v3.4.0; Tag v3.4.0 → f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc direkt als Commit verifiziert. Nutzen: upstream undici-Bugfix innerhalb derselben Action-Major-Reihe. action.yml beider exakter Versionen byteidentisch: Inputs, Outputs, Node24-Runtime und standardmäßiger Token-Widerruf unverändert. Kein neuer Token, Scope, Secret, OIDC-Pfad oder Berechtigungswechsel. Bestehende Least-Privilege-Konfiguration unverändert.
+
+Nur vollständige Pins/Versionskommentare in drei bestehenden Workflows, ihren kanonischen Spiegeln und bestehendem Installer-Transportspiegel aktualisiert; bestehender Widget-Pin-Test mit gleicher Schutzwirkung migriert. Keine produktive Tokenverwendung lokal getestet. Vor Veröffentlichung native Draft-/Review-/Source-/Installer-/Worker-/Pages-/Stable-QA nötig; Token-Action erst nach tatsächlichem Bot-/Installer-Run als operativ geprüft melden. #986 erst nach exakter Stable-Scope-Prüfung schließen.
