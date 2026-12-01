@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "version": "0.9.85.543",
+  "title": "Gültige Metadaten für den Release-Katalog",
+  "date": "2026-12-01",
+  "external": [
+    "Die technischen Release-Metadaten werden für die geprüfte Katalogveröffentlichung korrigiert."
+  ],
+  "internal": [
+    "Fehlendes schema:1 in historischen .542-Release-Notes ergänzt; neue .543-Notes entsprechen demselben bestehenden Katalogvertrag. Keine Lockerung des Validators, keine nachträgliche Tag-/Release-Erzeugung für .542.",
+    "CodeQL4.39.5 und sämtliche .542-Produktivänderungen unverändert erhalten. Keine Workflow-, Rechte-, Token-, App- oder Lockfileänderung."
+  ],
+  "sourceOfTruth": [
+    "main=mid-stable .542 41804e6b47444d1ab5ca9c5f820ece1a019b5285. Installer46613407342: alle Pflichtprüfungen, Worker, Pages und Promotion erfolgreich; ausschließlich Katalog RELEASE_NOTES_INVALID. Latest bleibt .541, deshalb .542 nicht als vollständiger Releaseabschluss gemeldet.",
+    "Tatsächliche .542-CodeQL-Analyse142530913105 und komplette Revisionsmatrix46615354854 success. .543 durchläuft erneut sämtliche regulären Source-/Installer-/Stable-/Kataloggates."
+  ]
+}
