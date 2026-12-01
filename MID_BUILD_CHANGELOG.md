@@ -1,3 +1,10 @@
+## MID v0.9.85.543 · 2026-12-01 · Release-Nachweise mit unabhängigem Prüfplan und geschützter Herkunft
+
+- Git-Objekt-basierte Sollwertableitung mit vollständigem Regressionstestbestand, unveränderten Default-Plannern und direktem Anschluss an den begrenzten Attempt-/Digest-/ZIP-Collector.
+- Geschützte Source-Beobachtung und unabhängiger Sigstore-Verifier v3 binden die aktuellen 13 Pflichtjobs, drei bedingten Jobs und die exakte Source-/Squash-/Paket-/Stable-Linie. Keine Wiederverwendungs- oder Release-Autorität, keine Signatur-/Live-Abnahme vorweggenommen.
+- Keine Workflow-/Trigger-/Berechtigungs-, Lockfile-, Installer-, Bot- oder Wetterlogikänderung. Broker-/Review-Mitigation-Restkandidaten bleiben im gesicherten Herkunfts-SHA für getrennten Intake erhalten.
+- Repair missing schema:1 in historical .542 notes; no retroactive .542 catalog or tag mutation. .543 notes carry valid schema1.
+
 ## MID v0.9.85.542 · 2026-12-01 · Aktualisierte Sicherheitsanalyse
 
 - CodeQL init/analyze gemeinsam von 4.39.3 auf 4.39.5, SHA 915412ff23e8b7659517e607487dbeae018f2934, Bundle 2.27.6. Ursprung #1057; kanonischer und aktiver Workflow, Sync-Generator und vorhandene Pin-Regressionen konsistent.
