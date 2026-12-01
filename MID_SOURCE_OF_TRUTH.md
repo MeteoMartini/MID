@@ -1,3 +1,8 @@
+# MID v0.9.85.547 · Robustere Browser-Prüfumgebung und Release-Nachweise
+
+- main=mid-stable=latest/tag .546 ea59db1c0fcee2306efc1d5a29ef5fe906a978f2; Installer46684566247 vollständig success einschließlich Katalog.
+- Kombinierter Herkunfts-HEAD eec605ebfed624e72cc2c1f88c5c060946e9cadb; SHA46689496595 und Vitest/Draft46689380332 success. Neue Metadaten benötigen eigene SHA-/Draft-QA. Geschützte Sigstore-Liveabnahme und produktive APT-/Browser-Abnahme weiterhin erforderlich.
+
 # MID v0.9.85.546 · Verlässliche Prüfpläne und präzise Herkunftsprüfung
 
 - main=mid-stable=latest/tag .545 05220412c39ffab146af3bdf3d4c5c0d9438f60f; Installer46664998067 Attempt2 vollständig success inklusive Katalog.

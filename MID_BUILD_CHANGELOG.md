@@ -1,3 +1,8 @@
+## MID v0.9.85.547 · 2026-12-01 · Robustere Browser-Prüfumgebung und Release-Nachweise
+
+- Vorhandener #1071 auf .546 synchronisiert. APT-Priorität nur bei positiv belegter Erreichbarkeit ändern. Signaturen, TLS, Security-Pocket, Retrygrenzen und Chromium-/WebKit-Gates unverändert.
+- Exakte gemeinsame Run-/Attempt-Identität beibehalten. Separate UTC-Chronologien und vollständige doppelte Readbacks. Kein Reuse, keine neue Release-Autorität, keine Workflow-/Lockfile-/Rechteänderung.
+
 ## MID v0.9.85.546 · 2026-12-01 · Verlässliche Prüfpläne und präzise Herkunftsprüfung
 
 - Vorqualifizierter #1069-Intake auf vollständig erhaltener .545: konservativer nativer parse-only Prüfplan und exaktes Fulcio-Feld sourceRepositoryURI; keine Reuse-/Release-Autorität.

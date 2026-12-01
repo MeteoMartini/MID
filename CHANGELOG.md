@@ -1,3 +1,8 @@
+# MID v0.9.85.547
+
+- Die technische Browser-Prüfumgebung erhält eine zusätzliche Erreichbarkeitsprüfung für Paketarchive.
+- Die Herkunftsprüfung berücksichtigt die unterschiedlichen Zeitangaben regulärer CI-Wiederholungsversuche.
+
 # MID v0.9.85.546
 
 - Die technischen Release-Prüfungen erhalten robustere Prüfpläne und eine korrigierte Prüfung der Zertifikatsherkunft.
