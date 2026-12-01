@@ -234,13 +234,29 @@ export async function collectExecutionEvidence({phase,runId,attempt,headSha,expe
 /** Native adapter for a protected main checkout. No workflow trigger or permission change.
  * All paths come from the collector; stdout/stderr from failures are not emitted.
  */
-export async function collectNativeExecutionEvidence(options={}){
+function nativeExecutionAdapter(){
  const env=process.env;
  try{
-  if(env.GITHUB_ACTIONS!=='true'||env.GITHUB_REPOSITORY!==REPO||env.GITHUB_REPOSITORY_ID!==String(RID)||env.GITHUB_REF!=='refs/heads/main'||env.GITHUB_REF_PROTECTED!=='true'||!valid(SHA,env.GITHUB_WORKFLOW_SHA)||env.GITHUB_SHA!==env.GITHUB_WORKFLOW_SHA||typeof env.GH_TOKEN!=='string'||env.GH_TOKEN.length<12||execFileSync('git',['rev-parse','--verify','HEAD'],{encoding:'utf8',timeout:2000,stdio:['ignore','pipe','ignore']}).trim()!==env.GITHUB_WORKFLOW_SHA)return collectionHold('CONSUMER_HOST_UNVERIFIED');
+  if(env.GITHUB_ACTIONS!=='true'||env.GITHUB_REPOSITORY!==REPO||env.GITHUB_REPOSITORY_ID!==String(RID)||env.GITHUB_REF!=='refs/heads/main'||env.GITHUB_REF_PROTECTED!=='true'||!valid(SHA,env.GITHUB_WORKFLOW_SHA)||env.GITHUB_SHA!==env.GITHUB_WORKFLOW_SHA||typeof env.GH_TOKEN!=='string'||env.GH_TOKEN.length<12||execFileSync('git',['rev-parse','--verify','HEAD'],{encoding:'utf8',timeout:2000,stdio:['ignore','pipe','ignore']}).trim()!==env.GITHUB_WORKFLOW_SHA)return null;
   const api=(p,limit)=>execFileSync('gh',['api','--method','GET','repos/'+REPO+'/'+p],{timeout:20000,maxBuffer:limit,stdio:['ignore','pipe','pipe']});
-  return await collectExecutionEvidence({...options,get:async p=>JSON.parse(api(p,10*1024*1024).toString('utf8')),download:async id=>api('actions/artifacts/'+id+'/zip',ARCHIVE_LIMIT)});
- }catch{return collectionHold('EVIDENCE_UNAVAILABLE');}
+  return {get:async p=>JSON.parse(api(p,10*1024*1024).toString('utf8')),download:async id=>api('actions/artifacts/'+id+'/zip',ARCHIVE_LIMIT)};
+ }catch{return null;}
+}
+export async function collectNativeExecutionEvidence(options={}){
+ const adapter=nativeExecutionAdapter();
+ if(!adapter)return collectionHold('CONSUMER_HOST_UNVERIFIED');
+ try{return await collectExecutionEvidence({...options,...adapter});}
+ catch{return collectionHold('EVIDENCE_UNAVAILABLE');}
+}
+/** Protected-host bridge to immutable Git planning and digest-bound archive reads.
+ * Explicit event/snapshot pins still need independent provenance. No reuse authority.
+ * Caller-provided root, expected reports and IO adapters cannot replace native inputs.
+ */
+export async function collectNativePinnedExecutionEvidence(options={}){
+ const adapter=nativeExecutionAdapter();
+ if(!adapter)return collectionHold('CONSUMER_HOST_UNVERIFIED');
+ try{return await collectPinnedExecutionEvidence({...options,root:process.cwd(),...adapter});}
+ catch{return collectionHold('EVIDENCE_UNAVAILABLE');}
 }
 
 const PLAN_MODULES=['scripts/regression-suite.mjs','scripts/regression-shards.mjs','scripts/regression-execution.mjs','scripts/run-regressions.mjs','scripts/lib/regression-execution-observation.mjs'];
