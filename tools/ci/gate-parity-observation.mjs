@@ -1,3 +1,7 @@
+import {readFile} from 'node:fs/promises';
+import path from 'node:path';
+import {regressionExecutionPlan} from '../../scripts/regression-execution.mjs';
+import {REGRESSION_HEAVY_SHARDS,regressionCoreSubshards} from '../../scripts/regression-shards.mjs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 // Qualification-only. Reported parity is not trusted execution evidence or reuse authority.
@@ -235,4 +239,108 @@ export async function collectNativeExecutionEvidence(options={}){
   const api=(p,limit)=>execFileSync('gh',['api','--method','GET','repos/'+REPO+'/'+p],{timeout:20000,maxBuffer:limit,stdio:['ignore','pipe','pipe']});
   return await collectExecutionEvidence({...options,get:async p=>JSON.parse(api(p,10*1024*1024).toString('utf8')),download:async id=>api('actions/artifacts/'+id+'/zip',ARCHIVE_LIMIT)});
  }catch{return collectionHold('EVIDENCE_UNAVAILABLE');}
+}
+
+const PLAN_MODULES=['scripts/regression-suite.mjs','scripts/regression-shards.mjs','scripts/regression-execution.mjs','scripts/run-regressions.mjs','scripts/lib/regression-execution-observation.mjs'];
+const gitHash=(kind,raw)=>createHash('sha1').update(kind+' '+raw.length+'\0').update(raw).digest('hex');
+const sha256=raw=>createHash('sha256').update(raw).digest('hex');
+const safeTreePath=name=>typeof name==='string'&&name.length>0&&name.length<=4096&&!name.includes('\\')&&!name.includes('\0')&&!name.split('/').some(s=>!s||s==='.'||s==='..'||s.toLowerCase()==='.git');
+function pinnedGit(root){
+ if(typeof root!=='string'||!path.isAbsolute(root))fail('absolute git repository required');
+ const env={...Object.fromEntries(Object.entries(process.env).filter(([k])=>!k.startsWith('GIT_'))),GIT_NO_REPLACE_OBJECTS:'1',GIT_NO_LAZY_FETCH:'1',GIT_TERMINAL_PROMPT:'0',GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null'};
+ const git=args=>execFileSync('git',['--no-replace-objects',...args],{cwd:root,env,timeout:10000,maxBuffer:2*1024*1024,stdio:['ignore','pipe','pipe']});
+ if(git(['rev-parse','--show-object-format']).toString('utf8').trim()!=='sha1')fail('unsupported git object format');
+ const cache=new Map();let total=0;
+ function object(kind,sha){
+  if(!valid(SHA,sha))fail('invalid git object ID');
+  const k=kind+':'+sha;if(cache.has(k))return cache.get(k);
+  if(cache.size>=12000)fail('git object inventory limit');
+  const raw=git(['cat-file',kind,sha]);total+=raw.length;
+  if(total>128*1024*1024||gitHash(kind,raw)!==sha)fail('git object digest or size');
+  cache.set(k,raw);return raw;
+ }
+ function commit(sha){
+  const header=object('commit',sha).toString('utf8').split('\n\n',1)[0].split('\n'),trees=header.filter(l=>l.startsWith('tree ')),parents=header.filter(l=>l.startsWith('parent ')).map(l=>l.slice(7));
+  if(trees.length!==1||!valid(SHA,trees[0].slice(5))||parents.some(p=>!valid(SHA,p)))fail('invalid commit identity');
+  return {tree:trees[0].slice(5),parents};
+ }
+ function tree(sha){
+  const map=new Map();
+  function walk(id,prefix,depth){
+   if(depth>64)fail('git tree depth');
+   const raw=object('tree',id);let i=0;
+   while(i<raw.length){
+    const space=raw.indexOf(32,i),nul=raw.indexOf(0,space+1);
+    if(space<=i||nul<=space+1||nul+21>raw.length)fail('malformed git tree');
+    const mode=raw.subarray(i,space).toString('ascii'),name=new TextDecoder('utf-8',{fatal:true}).decode(raw.subarray(space+1,nul)),oid=raw.subarray(nul+1,nul+21).toString('hex'),relative=prefix+name;
+    if(name.includes('/')||!safeTreePath(relative)||!['40000','100644','100755','120000','160000'].includes(mode)||map.has(relative)||map.size>=50000)fail('unsafe or duplicate git tree entry');
+    map.set(relative,{mode,sha:oid});i=nul+21;
+    if(mode==='40000')walk(oid,relative+'/',depth+1);
+   }
+  }
+  walk(sha,'',0);return map;
+ }
+ return {commit,tree,blob:sha=>object('blob',sha)};
+}
+/** Reconstruct expected execution from immutable Git objects, without executing
+ * candidate code. Caller must independently establish event and snapshot pins.
+ */
+export async function deriveExecutionExpectations({root,phase,headSha,baseSha=null,eventSha,checkoutSha,workflowSha}={}){
+ if(!['source','installer'].includes(phase)||[headSha,eventSha,checkoutSha,workflowSha].some(s=>!valid(SHA,s))||eventSha!==checkoutSha||(phase==='source'?!valid(SHA,baseSha)||baseSha===headSha:baseSha!==null||headSha!==checkoutSha))fail('independent commit pins');
+ const git=pinnedGit(root),checkout=git.commit(checkoutSha),workflow=git.commit(workflowSha);
+ if(phase==='source'&&(checkout.parents.length!==2||checkout.parents[0]!==baseSha||checkout.parents[1]!==headSha))fail('synthetic merge parent mismatch');
+ const entries=git.tree(checkout.tree),workflowEntries=workflow.tree===checkout.tree?entries:git.tree(workflow.tree);
+ function regular(name,map=entries){const e=map.get(name);if(!safeTreePath(name)||!e||!['100644','100755'].includes(e.mode))fail('missing or unsafe tracked input');return e;}
+ const workflowPath=profiles[phase].path,workflowBlob=regular(workflowPath,workflowEntries).sha;
+ if(regular(workflowPath).sha!==workflowBlob)fail('workflow definition differs from checked out tree');
+ for(const name of PLAN_MODULES){
+  const raw=git.blob(regular(name).sha),trusted=await readFile(new URL('../../'+name,import.meta.url));
+  if(!raw.equals(trusted))fail('planner or observer implementation drift');
+ }
+ const baseline=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(git.blob(regular('MID_BASELINE.json').sha)));
+ const names=[...entries.keys()].filter(n=>/^scripts\/test-[^/]*\.mjs$/i.test(n)).map(n=>n.slice(8)).sort();
+ if(!names.length||names.length>3000||names.some(n=>!/^test-[a-zA-Z0-9._-]+\.mjs$/.test(n)))fail('invalid tracked test inventory');
+ const expectedPaths=names.map(n=>'scripts/'+n);
+ for(const k of ['requiredRegressionTests','regressionTests']){
+  const list=baseline[k];if(!Array.isArray(list)||list.length!==names.length||new Set(list).size!==names.length||JSON.stringify([...list].sort())!==JSON.stringify(expectedPaths))fail('baseline test inventory mismatch');
+ }
+ const hashes=new Map(names.map(n=>[n,sha256(git.blob(regular('scripts/'+n).sha))]));
+ const heavy=Object.values(REGRESSION_HEAVY_SHARDS).flat(),heavySet=new Set(heavy);
+ if(heavySet.size!==heavy.length||heavy.some(n=>!hashes.has(n)))fail('heavy test inventory mismatch');
+ const core=regressionCoreSubshards(names.filter(n=>!heavySet.has(n)));
+ const syntheticRoot=path.resolve('/mid-pinned-tree');let unsafe=false;
+ const readModule=async file=>{
+  const relative=path.relative(syntheticRoot,file);
+  if(path.isAbsolute(relative)||!safeTreePath(relative)){unsafe=true;fail('module path escapes pinned tree');}
+  const segments=relative.split('/');
+  for(let i=1;i<segments.length;i++){const ancestor=entries.get(segments.slice(0,i).join('/'));if(ancestor&&ancestor.mode!=='40000'){unsafe=true;fail('unsafe module ancestor');}}
+  const e=entries.get(relative);
+  if(!e||e.mode==='40000'){const error=Error('module absent or directory in pinned tree');error.code=e?'EISDIR':'ENOENT';throw error;}
+  try{return git.blob(regular(relative).sha).toString('utf8');}catch(error){unsafe=true;throw error;}
+ };
+ const plans=new Map(),expected=[];
+ for(const slot of slots){
+  const {shard,mapGroup}=slot;let p=plans.get(shard);
+  if(!p){const members=core[shard]??REGRESSION_HEAVY_SHARDS[shard];if(!Array.isArray(members)||!members.length)fail('missing shard plan');p=await regressionExecutionPlan(syntheticRoot,members,{readModule});plans.set(shard,p);}
+  const tests=[...p.parallel,...p.serial].sort().map(name=>({name,sha256:hashes.get(name)}));
+  if(unsafe||tests.some(t=>!valid(HASH,t.sha256)))fail('unverified module or test bytes');
+  expected.push({shard,mapGroup,eventSha,checkoutSha,workflowSha,executionPlanSha256:sha256(JSON.stringify({shard,mapGroup,parallel:p.parallel,serial:p.serial})),tests});
+ }
+ return {schema:'mid.execution-expectation.v1',status:'PINNED_GIT_PLAN_DERIVED_ONLY',phase,headSha,baseSha,checkoutTreeSha:checkout.tree,workflowBlobSha:workflowBlob,expected,suite:names.map(name=>({name,sha256:hashes.get(name)})),snapshotProvenanceVerified:false,eventProvenanceVerified:false,casePlanVerified:false,inputParityVerified:false,...authority};
+}
+
+/** Join immutable Git-derived expectations to the bounded collector. Never take
+ * expectations from downloaded reports. Explicit pins still need an independent
+ * provenance check; this diagnostic bridge does not attest or authorize reuse.
+ */
+export async function collectPinnedExecutionEvidence({root,phase,headSha,baseSha=null,eventSha,checkoutSha,workflowSha,runId,attempt,get,download}={}){
+ if(!positive(runId)||!positive(attempt)||typeof get!=='function'||typeof download!=='function')return collectionHold('BAD_INPUT');
+ let plan;
+ try{plan=await deriveExecutionExpectations({root,phase,headSha,baseSha,eventSha,checkoutSha,workflowSha});}
+ catch{return collectionHold('PINNED_PLAN_UNVERIFIED');}
+ const collected=await collectExecutionEvidence({phase,headSha,runId,attempt,expected:plan.expected,get,download});
+ if(collected.status!=='MATCHED_DIGEST_BOUND_RUN_ONLY')return collected;
+ return {...collected,status:'MATCHED_PINNED_PLAN_AND_DIGEST_BOUND_RUN_ONLY',
+  checkoutSha,checkoutTreeSha:plan.checkoutTreeSha,workflowSha,workflowBlobSha:plan.workflowBlobSha,
+  testCount:plan.suite.length,gitPlanDerived:true,snapshotProvenanceVerified:false,eventProvenanceVerified:false};
 }
