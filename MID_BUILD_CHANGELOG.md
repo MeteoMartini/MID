@@ -1,3 +1,8 @@
+## MID v0.9.85.545 · 2026-12-01 · Sicherheitsupdate der Node.js-Buildumgebung
+
+- Node.js 22.16.0 → 22.23.5 Security-LTS; deklarierter npm-Pin 10.9.2 → 10.9.9 entsprechend Herstellerbundle. 25 Workflows, deren kanonische Spiegel, zwei Transportspiegel, zwei bestehende Regressionstests und package.json synchronisiert; keine Lockfile-, Berechtigungs- oder Gate-Änderung.
+- Neue native Draft-, Source-, Installer-, Worker-/Pages-/Stable-/Katalog-QA und unabhängige Buildparität sind erforderlich. Keine Vorabbehauptung einer erfolgreichen neuen Toolchain-Ausführung.
+
 ## MID v0.9.85.544 · 2026-12-01 · Aktualisierte GitHub-App-Token-Komponente
 
 - actions/create-github-app-token 3.3.0 → 3.4.0: offizieller Commit f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc, undici-Bugfix; action.yml alt/neu byteidentisch. Drei Workflows mit allen bestehenden Spiegeln und Widget-Pin-Regression synchron.
