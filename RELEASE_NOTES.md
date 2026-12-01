@@ -1,3 +1,7 @@
+# MID v0.9.85.548
+
+- Die technische Herkunftsprüfung wiederholter Veröffentlichungsprüfungen wird präzisiert.
+
 # MID v0.9.85.547
 
 - Die technische Browser-Prüfumgebung erhält eine zusätzliche Erreichbarkeitsprüfung für Paketarchive.

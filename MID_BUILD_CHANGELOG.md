@@ -1,3 +1,8 @@
+## MID v0.9.85.548 · 2026-12-01 · Präzisere Prüfung wiederholter Release-Läufe
+
+- Run-/Attempt-Zeitsemantik für Installer-Closure, Broker-Beobachtung und Promotion-Wakeup konsolidiert. Exakte gemeinsame Identität und unabhängige kanonische Chronologie, zusätzlicher zweiter Attempt-Readback; keine Uhrtoleranz.
+- Acht vorqualifizierte Originalblobs aus #1072 auf vollständig erhaltener .547. Nur begrenzte lesende Zusatzabfragen, keine Retry-/Merge-/Schreib-/Release-Autorität oder Workflowänderung.
+
 ## MID v0.9.85.547 · 2026-12-01 · Robustere Browser-Prüfumgebung und Release-Nachweise
 
 - Vorhandener #1071 auf .546 synchronisiert. APT-Priorität nur bei positiv belegter Erreichbarkeit ändern. Signaturen, TLS, Security-Pocket, Retrygrenzen und Chromium-/WebKit-Gates unverändert.
