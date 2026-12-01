@@ -166,3 +166,73 @@ export function observeExecutionArchive(phase,gate,{artifactId,archive,expected}
  const observed=observeExecutionReport(phase,gate,{artifactId,report,expected});
  return {...observed,status:'MATCHED_DIGEST_BOUND_EXECUTION_ONLY',archiveDigestVerified:true,artifactDigest:metadata.digest,artifactBytes:metadata.size_in_bytes};
 }
+
+const workflowIds={source:358449552,installer:315863138};
+const canonicalTime=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x.replace(/Z$/,'.000Z');
+const ordered=(...xs)=>xs.every(canonicalTime)&&xs.every((x,i)=>i===0||x>=xs[i-1]);
+const runIdentity=x=>[x.id,x.run_attempt,x.workflow_id,x.name,x.path,x.event,x.status,x.conclusion,x.head_sha,x.head_branch,x.repository?.id,x.repository?.full_name,x.head_repository?.id,x.head_repository?.full_name,x.actor?.id,x.triggering_actor?.id,x.check_suite_id,x.created_at,x.run_started_at,x.updated_at];
+const uploadStep='Laufzeitbericht ohne Freigabewirkung speichern';
+/** Validate the current run AND exact attempt against pinned identity. Diagnostic only. */
+export function inspectExecutionSnapshot(phase,{run,attempt:attemptRun,jobs,artifacts},{runId,attempt,headSha}={}){
+ const g=observeRegressionGate(phase,{run,jobs,artifacts});
+ if(!positive(runId)||!positive(attempt)||!valid(SHA,headSha)||g.runId!==runId||g.attempt!==attempt||g.runHeadSha!==headSha||run.workflow_id!==workflowIds[phase]||!positive(run.actor?.id)||!positive(run.triggering_actor?.id)||!positive(run.check_suite_id)||!ordered(run.created_at,run.run_started_at,run.updated_at)||(phase==='installer'?run.head_branch!=='main':!valid(/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/,run.head_branch)))fail('pinned run identity mismatch');
+ if(!isObject(attemptRun)||JSON.stringify(runIdentity(attemptRun))!==JSON.stringify(runIdentity(run)))fail('attempt endpoint identity mismatch');
+ if(g.timingArtifacts!==slots.length)fail('missing timing artifacts');
+ const selected=[];
+ for(const slot of g.slots){
+  const job=jobs.jobs.find(j=>j.id===slot.jobId),a=artifacts.artifacts.find(x=>x.id===slot.timingArtifactId);
+  const uploads=job.steps.filter(s=>s.name===uploadStep),regressions=job.steps.filter(s=>s.name===(slot.shard.startsWith('core-')?profiles[phase].coreStep:profiles[phase].heavyStep));
+  const u=uploads[0],t=regressions[0];
+  if(uploads.length!==1||regressions.length!==1||u.status!=='completed'||u.conclusion!=='success'||!positive(u.number)||!positive(t.number)||u.number<=t.number||!ordered(run.run_started_at,job.started_at,t.started_at,t.completed_at,u.started_at,a.created_at,a.updated_at,u.completed_at,job.completed_at,run.updated_at)||!canonicalTime(a.expires_at)||a.expires_at<=a.updated_at||a.workflow_run?.head_branch!==run.head_branch||a.size_in_bytes>ARCHIVE_LIMIT)fail('timing artifact upload identity or chronology mismatch');
+  selected.push({...slot,artifactDigest:a.digest,artifactBytes:a.size_in_bytes,artifactCreatedAt:a.created_at,artifactUpdatedAt:a.updated_at,artifactExpiresAt:a.expires_at,uploadStepNumber:u.number,jobStartedAt:job.started_at,jobCompletedAt:job.completed_at,regressionStep:[t.number,t.started_at,t.completed_at],uploadWindow:[u.started_at,u.completed_at]});
+ }
+ // Stable projection of the complete observed inventories; API list ordering is not identity.
+ const jobRows=jobs.jobs.map(j=>[j.id,j.name,j.run_id,j.run_attempt,j.head_sha,j.workflow_name,j.status,j.conclusion,j.started_at,j.completed_at]).sort((a,b)=>a[0]-b[0]);
+ const artRows=artifacts.artifacts.map(a=>[a.id,a.name,a.digest,a.size_in_bytes,a.expired,a.created_at,a.updated_at,a.expires_at,a.workflow_run?.head_branch]).sort((a,b)=>a[0]-b[0]);
+ return {phase,runId,attempt,headSha,runIdentity:runIdentity(run),jobs:jobRows,artifacts:artRows,slots:selected,...authority};
+}
+const collectionFlags={...authority,archiveDigestVerified:false,casePlanVerified:false,inputParityVerified:false,reportedParity:false,producerAuthenticated:false,writeAuthorized:false};
+const collectionHold=reason=>({schema:'mid.execution-collection.v1',status:'HOLD',reason,...collectionFlags});
+/** Fixed read-only API paths, one download per exact slot, complete before/after readback.
+ * expected MUST originate independently of the untrusted reports; this collector cannot authenticate that origin.
+ */
+export async function collectExecutionEvidence({phase,runId,attempt,headSha,expected,get,download}={}){
+ if(!['source','installer'].includes(phase)||!positive(runId)||!positive(attempt)||!valid(SHA,headSha)||typeof get!=='function'||typeof download!=='function')return collectionHold('BAD_INPUT');
+ const pinned={runId,attempt,headSha},root='actions/runs/'+runId,at=root+'/attempts/'+attempt;
+ let plan;
+ try{
+  plan=inventory(expected,'independent execution expectation');
+  const first=expected[0];
+  for(const p of plan.values()){
+   if(!equalKeys(p,['shard','mapGroup','eventSha','checkoutSha','workflowSha','executionPlanSha256','tests'])||!valid(SHA,p.eventSha)||!valid(SHA,p.checkoutSha)||!valid(SHA,p.workflowSha)||!valid(HASH,p.executionPlanSha256)||['eventSha','checkoutSha','workflowSha'].some(k=>p[k]!==first[k])||(phase==='installer'&&p.eventSha!==headSha))fail('invalid independent execution expectation');
+   testInventory(p.tests,false);
+  }
+ }catch{return collectionHold('EXPECTATION_UNVERIFIED');}
+ const snapshot=async()=>{
+  const [run,attemptRun,jobs,artifacts]=await Promise.all([root,at,at+'/jobs?per_page=100',root+'/artifacts?per_page=100'].map(get));
+  const gate={run,jobs,artifacts};
+  return {gate,identity:inspectExecutionSnapshot(phase,{...gate,attempt:attemptRun},pinned)};
+ };
+ let first;
+ try{first=await snapshot();}catch{return collectionHold('INITIAL_METADATA_UNVERIFIED');}
+ const observations=[];
+ try{
+  for(const s of first.identity.slots)observations.push(observeExecutionArchive(phase,first.gate,{artifactId:s.timingArtifactId,archive:await download(s.timingArtifactId),expected:plan.get(key(s))}));
+ }catch{return collectionHold('ARCHIVE_OR_REPORT_UNVERIFIED');}
+ try{
+  const final=await snapshot();
+  if(JSON.stringify(first.identity)!==JSON.stringify(final.identity))return collectionHold('FINAL_READBACK_DRIFT');
+ }catch{return collectionHold('FINAL_READBACK_DRIFT');}
+ return {schema:'mid.execution-collection.v1',status:'MATCHED_DIGEST_BOUND_RUN_ONLY',phase,runId,attempt,headSha,slots:observations,...collectionFlags,archiveDigestVerified:true};
+}
+/** Native adapter for a protected main checkout. No workflow trigger or permission change.
+ * All paths come from the collector; stdout/stderr from failures are not emitted.
+ */
+export async function collectNativeExecutionEvidence(options={}){
+ const env=process.env;
+ try{
+  if(env.GITHUB_ACTIONS!=='true'||env.GITHUB_REPOSITORY!==REPO||env.GITHUB_REPOSITORY_ID!==String(RID)||env.GITHUB_REF!=='refs/heads/main'||!valid(SHA,env.GITHUB_WORKFLOW_SHA)||env.GITHUB_SHA!==env.GITHUB_WORKFLOW_SHA||typeof env.GH_TOKEN!=='string'||env.GH_TOKEN.length<12||execFileSync('git',['rev-parse','--verify','HEAD'],{encoding:'utf8',timeout:2000,stdio:['ignore','pipe','ignore']}).trim()!==env.GITHUB_WORKFLOW_SHA)return collectionHold('CONSUMER_HOST_UNVERIFIED');
+  const api=(p,limit)=>execFileSync('gh',['api','--method','GET','repos/'+REPO+'/'+p],{timeout:20000,maxBuffer:limit,stdio:['ignore','pipe','pipe']});
+  return await collectExecutionEvidence({...options,get:async p=>JSON.parse(api(p,10*1024*1024).toString('utf8')),download:async id=>api('actions/artifacts/'+id+'/zip',ARCHIVE_LIMIT)});
+ }catch{return collectionHold('EVIDENCE_UNAVAILABLE');}
+}

@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {observeRegressionGate,compareGateParity,observeExecutionReport,observeExecutionArchive} from './gate-parity-observation.mjs';
+import {observeRegressionGate,compareGateParity,observeExecutionReport,observeExecutionArchive,inspectExecutionSnapshot,collectExecutionEvidence} from './gate-parity-observation.mjs';
 const repo={id:1305110795,full_name:'MeteoMartini/MID'},sha=c=>c.repeat(40),hash=c=>c.repeat(64);
 const groups=[...Array.from({length:4},(_,i)=>[`core-${i+1}/4`,'',`core-shard-${i}`]),...['heavy-browser-state','heavy-native-map','heavy-mountain-visual',...Array(3).fill('heavy-unified-map')].map((s,i)=>[s,i<3?'':`${i-2}/3`,String(i)])];
 const fields=['sourceInputsSha256','buildPayloadSha256','dependencySha256','environmentSha256','runtimeSha256','testConfigSha256'];
@@ -108,4 +108,65 @@ test('digest-bound ZIP cannot replace independently expected execution identity'
  const x=executionFixture();x.evidence.report.executionObservation.runId++;
  const a=bindArchive(x,zipTiming([timingEntry(timingPath,timingBytes(x))]));
  assert.throws(()=>inspectZip(x,a),/execution observation context mismatch/);
+});
+
+const T0='2026-11-30T18:00:00Z',T1='2026-11-30T18:00:01Z',T2='2026-11-30T18:00:02Z',T3='2026-11-30T18:00:03Z',T4='2026-11-30T18:00:04Z',T5='2026-11-30T18:00:05Z',T6='2026-11-30T18:00:06Z',T7='2026-11-30T18:00:07Z',EXP='2026-12-07T18:00:05Z';
+const copy=x=>JSON.parse(JSON.stringify(x));
+function snapshotFixture(source=false,withBytes=true){
+ const gate=phase(source),run=gate.run,branch=source?'chatgpt/v0.9.85.540-qa':'main';
+ Object.assign(run,{workflow_id:source?358449552:315863138,head_branch:branch,actor:{id:123},triggering_actor:{id:123},check_suite_id:456,created_at:T0,run_started_at:T1,updated_at:T7});
+ const bytes=new Map(),expected=[];
+ gate.artifacts={total_count:groups.length,artifacts:[]};
+ for(let i=0;i<groups.length;i++){
+  const x=executionFixture(source,i),j=gate.jobs.jobs[i],a=copy(x.gate.artifacts.artifacts.find(v=>v.id===x.evidence.artifactId));
+  a.id=300+i;Object.assign(a,{created_at:T5,updated_at:T5,expires_at:EXP});a.workflow_run.head_branch=branch;
+  j.started_at=T2;j.completed_at=T7;Object.assign(j.steps[0],{number:8,started_at:T2,completed_at:T3});j.steps.push({name:'Laufzeitbericht ohne Freigabewirkung speichern',status:'completed',conclusion:'success',number:9,started_at:T4,completed_at:T6});
+  if(withBytes){const raw=zipTiming([timingEntry(timingPath,timingBytes(x))]);a.digest='sha256:'+createHash('sha256').update(raw).digest('hex');a.size_in_bytes=raw.length;bytes.set(a.id,raw);}
+  gate.artifacts.artifacts.push(a);expected.push(x.evidence.expected);
+ }
+ return {gate,attemptRun:copy(run),pinned:{runId:run.id,attempt:run.run_attempt,headSha:run.head_sha},phase:source?'source':'installer',expected,bytes};
+}
+const snap=f=>inspectExecutionSnapshot(f.phase,{...f.gate,attempt:f.attemptRun},f.pinned);
+test('complete run/attempt and upload chronology match all ten exact slots',()=>{
+ for(const source of [true,false]){
+  const f=snapshotFixture(source,false),r=snap(f);assert.equal(r.slots.length,10);assert.equal(r.reuseAuthorized,false);
+  f.gate.jobs.jobs.reverse();f.gate.artifacts.artifacts.reverse();assert.deepEqual(snap(f),r);
+ }
+});
+for(const [label,mutate] of [
+ ['pinned run',f=>f.pinned.runId++],['pinned attempt',f=>f.pinned.attempt++],['pinned HEAD',f=>f.pinned.headSha=sha('f')],
+ ['wrong workflow ID',f=>{f.gate.run.workflow_id=1;f.attemptRun.workflow_id=1}],['wrong branch',f=>{f.gate.run.head_branch='other';f.attemptRun.head_branch='other'}],
+ ['different attempt endpoint',f=>f.attemptRun.run_attempt++],['different actor',f=>f.attemptRun.actor.id++],['different check suite',f=>f.attemptRun.check_suite_id++],
+ ['invalid calendar date',f=>{f.gate.run.created_at='2026-02-30T18:00:00Z';f.attemptRun.created_at=f.gate.run.created_at}],
+ ['artifact before upload',f=>f.gate.artifacts.artifacts[0].created_at=T3],['artifact after upload',f=>f.gate.artifacts.artifacts[0].updated_at=T7],
+ ['expired chronology',f=>f.gate.artifacts.artifacts[0].expires_at=T5],['foreign artifact branch',f=>f.gate.artifacts.artifacts[0].workflow_run.head_branch='other'],
+ ['missing upload',f=>f.gate.jobs.jobs[0].steps.pop()],['duplicate upload',f=>f.gate.jobs.jobs[0].steps.push({...f.gate.jobs.jobs[0].steps[1]})],
+ ['failed upload',f=>f.gate.jobs.jobs[0].steps[1].conclusion='failure'],['upload before regression',f=>f.gate.jobs.jobs[0].steps[1].number=7],
+ ['missing artifact',f=>{f.gate.artifacts.artifacts.pop();f.gate.artifacts.total_count--}],['oversized archive',f=>f.gate.artifacts.artifacts[0].size_in_bytes=2097153]
+])test('snapshot rejects '+label,()=>{const f=snapshotFixture(false,false);mutate(f);assert.throws(()=>snap(f),/Gate parity observation rejected/)});
+async function collectFixture(f,mutateFinal=()=>{},mutateDownload=null){
+ const root='actions/runs/'+f.pinned.runId,at=root+'/attempts/'+f.pinned.attempt,calls=[],downloads=[];let reads=0;
+ const get=async p=>{
+  calls.push(p);if(p===root&&++reads===2)mutateFinal(f);
+  if(p===root)return copy(f.gate.run);if(p===at)return copy(f.attemptRun);if(p===at+'/jobs?per_page=100')return copy(f.gate.jobs);if(p===root+'/artifacts?per_page=100')return copy(f.gate.artifacts);throw Error('unexpected path');
+ };
+ const download=async id=>{downloads.push(id);return mutateDownload?mutateDownload(f,id):f.bytes.get(id)};
+ const result=await collectExecutionEvidence({phase:f.phase,...f.pinned,expected:f.expected,get,download});return {result,calls,downloads};
+}
+test('collector reads exact attempt twice and downloads ten digest-bound archives only',async()=>{
+ for(const source of [true,false]){
+  const f=snapshotFixture(source),{result,calls,downloads}=await collectFixture(f);
+  assert.equal(result.status,'MATCHED_DIGEST_BOUND_RUN_ONLY');assert.equal(result.archiveDigestVerified,true);assert.equal(result.slots.length,10);assert.equal(new Set(downloads).size,10);assert.equal(calls.length,8);
+  for(const k of ['producerAuthenticated','signatureVerified','casePlanVerified','inputParityVerified','reportedParity','reuseAuthorized','releaseAuthorized','writeAuthorized'])assert.equal(result[k],false);
+ }
+});
+for(const [label,mutate] of [
+ ['attempt changes',f=>f.gate.run.run_attempt++],['HEAD changes',f=>f.gate.run.head_sha=sha('f')],['artifact digest changes',f=>f.gate.artifacts.artifacts[0].digest='sha256:'+hash('f')],
+ ['artifact ID changes',f=>f.gate.artifacts.artifacts[0].id++],['artifact expires',f=>f.gate.artifacts.artifacts[0].expired=true],['job changes',f=>f.gate.jobs.jobs[0].id+=500],
+ ['job inventory grows',f=>{f.gate.jobs.jobs.push({...f.gate.jobs.jobs[0],id:999,name:'other'});f.gate.jobs.total_count++}]
+])test('collector rejects final drift: '+label,async()=>{const {result,downloads}=await collectFixture(snapshotFixture(),mutate);assert.equal(downloads.length,10);assert.equal(result.reason,'FINAL_READBACK_DRIFT');assert.equal(result.slots,undefined);assert.equal(result.archiveDigestVerified,false)});
+test('collector rejects absent evidence before downloads and stops on a bad archive without partial success',async()=>{
+ const absent=snapshotFixture(false,false);absent.gate.artifacts.artifacts=[];absent.gate.artifacts.total_count=0;let r=await collectFixture(absent);assert.equal(r.downloads.length,0);assert.equal(r.result.reason,'INITIAL_METADATA_UNVERIFIED');
+ const bad=snapshotFixture();r=await collectFixture(bad,()=>{},(f,id)=>id===302?Buffer.from('bad'):f.bytes.get(id));assert.equal(r.downloads.length,3);assert.equal(r.result.reason,'ARCHIVE_OR_REPORT_UNVERIFIED');assert.equal(r.result.slots,undefined);
+ const plan=snapshotFixture(false,false);plan.expected[1].workflowSha=sha('f');r=await collectFixture(plan);assert.equal(r.calls.length,0);assert.equal(r.result.reason,'EXPECTATION_UNVERIFIED');
 });
