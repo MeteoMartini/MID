@@ -1,5 +1,6 @@
 // Read-only evidence for the existing MID broker; no lease acquisition or mutation.
 // A GET snapshot is not a CAS. Full Source/Installer/Review gates remain mandatory.
+import {inspectRunAttemptClock} from './run-attempt-clock.mjs';
 const repo='MeteoMartini/MID',repoId=1305110795;
 const root='https://api.github.com/repos/'+repo;
 const groupName='mid-agent-source-release';
@@ -9,7 +10,8 @@ const version=x=>typeof x==='string'&&/^0(?:\.(?:0|[1-9]\d*)){3}$/.test(x)&&x.sp
 const time=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(Date.parse(x)).toISOString()===x.slice(0,-1)+'.000Z';
 const sameRepo=x=>x?.id===repoId&&x.full_name===repo;
 const identity=(r,workflow,path,event,head)=>id(r?.id)&&id(r.run_attempt)&&r.workflow_id===workflow&&r.path===path&&r.event===event&&r.head_branch==='main'&&r.head_sha===head&&sameRepo(r.repository)&&sameRepo(r.head_repository)&&time(r.created_at)&&time(r.updated_at)&&r.created_at<=r.updated_at;
-const runFp=r=>JSON.stringify([r.id,r.workflow_id,r.path,r.event,r.head_branch,r.head_sha,r.run_attempt,r.repository.id,r.head_repository.id,r.created_at,r.updated_at,r.status,r.conclusion]);
+const commonRunFields=r=>[r.id,r.workflow_id,r.path,r.event,r.head_branch,r.head_sha,r.run_attempt,r.repository.id,r.head_repository.id,r.status,r.conclusion,r.run_started_at,r.check_suite_id,r.actor?.id,r.triggering_actor?.id];
+const runFp=r=>JSON.stringify([...commonRunFields(r),r.created_at,r.updated_at]);
 const refs=(r,head)=>r?.main?.name==='main'&&r.stable?.name==='mid-stable'&&r.main.protected===true&&r.stable.protected===true&&r.main.commit?.sha===head&&r.stable.commit?.sha===head;
 const output=(state,extra={})=>Object.freeze({schema:'mid.release-reservation-observation.v1',state,...extra,holdsCurrentIdleGate:true,leaseAcquired:false,readyAuthorized:false,mergeAuthorized:false,retryAuthorized:false,writeAuthorized:false,releaseAuthorized:false});
 const catalogName='SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren';
@@ -30,9 +32,8 @@ export function observePredecessorClosure(e){
  const c=e.stableCommit;
  if(c?.sha!==h||!Array.isArray(c.parents)||c.parents.length!==1||!sha(c.parents[0]?.sha)||c.parents[0].sha===h)return output('HOLD_PACKAGE_LINEAGE');
  const packageSha=c.parents[0].sha;
- const runs=[b.installer,a.installer,e.installerAttempt];
- if(runs.some(r=>!identity(r,315863138,'.github/workflows/install-mid.yml','workflow_dispatch',packageSha)||r.status!=='completed'||r.conclusion!=='success')||runs.some(r=>runFp(r)!==runFp(runs[0])))return output('HOLD_INSTALLER_ATTEMPT');
- const r=runs[0],inv=e.installerJobs,j=inv?.jobs;
+ if(!sameCompletedInstallerRun(b.installer,a.installer,packageSha)||!sameCompletedInstallerAttempt(b.installer,e.installerAttempt,packageSha))return output('HOLD_INSTALLER_ATTEMPT');
+ const r=b.installer,inv=e.installerJobs,j=inv?.jobs;
  if(!Array.isArray(j)||!id(inv.total_count)||inv.total_count>=100||j.length!==inv.total_count||j.some(x=>!id(x?.id)||x.run_id!==r.id||x.run_attempt!==r.run_attempt||x.head_sha!==packageSha||x.status!=='completed'||typeof x.name!=='string')||new Set(j.map(x=>x.id)).size!==j.length||new Set(j.map(x=>x.name)).size!==j.length)return output('HOLD_INSTALLER_INVENTORY');
  if([catalogName,finalizerName].some(name=>j.find(x=>x.name===name)?.conclusion!=='success'))return output('HOLD_CATALOG_OR_FINALIZER_JOB');
  return output('PREDECESSOR_CATALOG_CLOSURE_OBSERVED',{baseSha:h,version:v,packageSha,installerRunId:r.id,installerAttempt:r.run_attempt,jobCount:j.length});
@@ -64,6 +65,11 @@ export function observeBrokerReservation(e){
 export function sameCompletedInstallerRun(a,b,packageSha){
  const valid=r=>identity(r,315863138,'.github/workflows/install-mid.yml','workflow_dispatch',packageSha)&&r.status==='completed'&&r.conclusion==='success';
  return valid(a)&&valid(b)&&runFp(a)===runFp(b);
+}
+// Compare cross-endpoint identity separately from per-record clocks.
+export function sameCompletedInstallerAttempt(run,attempt,packageSha){
+ const valid=r=>identity(r,315863138,'.github/workflows/install-mid.yml','workflow_dispatch',packageSha)&&r.status==='completed'&&r.conclusion==='success';
+ return valid(run)&&valid(attempt)&&JSON.stringify(commonRunFields(run))===JSON.stringify(commonRunFields(attempt))&&inspectRunAttemptClock(run,attempt)!==null;
 }
 export function selectUniqueCompletedInstaller(inventory,packageSha){
  const runs=inventory?.workflow_runs;
@@ -102,7 +108,8 @@ export async function collectClosedPredecessor({baseSha,version:v,get,inspectIns
   let gates;
   try{gates=inspectInstaller(installerAttempt,installerJobs);}catch{return output('HOLD_INSTALLER_GATES_UNVERIFIED');}
   if(gates?.releaseAuthorized!==false||gates.jobCount!==installerJobs.total_count||![1,2,3].includes(gates.pagesAttempt))return output('HOLD_INSTALLER_GATES_UNVERIFIED');
-  const [lastInventory,latest,after]=await Promise.all([get(inventoryPath),get(runPath),snapshot()]);
+  const [lastInventory,latest,after,lastAttempt]=await Promise.all([get(inventoryPath),get(runPath),snapshot(),get(attemptPath)]);
+  if(!sameCompletedInstallerRun(installerAttempt,lastAttempt,packageSha))return output('HOLD_INSTALLER_ATTEMPT');
   const last=selectUniqueCompletedInstaller(lastInventory,packageSha);
   if(!sameCompletedInstallerRun(first,last,packageSha))return output('HOLD_INSTALLER_INVENTORY_DRIFT');
   const final=observePredecessorClosure({baseSha,version:v,before:{...before,installer},after:{...after,installer:latest},stableCommit,installerAttempt,installerJobs});

@@ -27,7 +27,8 @@ export async function collectBrokerShadow({event,get,inspectInstaller}={}){
   let gates;
   try{gates=inspectInstaller(installerAttempt,installerJobs);}catch{return result('HOLD_INSTALLER_GATES_UNVERIFIED');}
   if(gates?.releaseAuthorized!==false||gates.jobCount!==installerJobs?.total_count||![1,2,3].includes(gates.pagesAttempt))return result('HOLD_INSTALLER_GATES_UNVERIFIED');
-  const [after,latest,finalInventory]=await Promise.all([snapshot(),get(run),get(ip)]);
+  const [after,latest,finalInventory,lastAttempt]=await Promise.all([snapshot(),get(run),get(ip),get(attempt)]);
+  if(!sameCompletedInstallerRun(installerAttempt,lastAttempt,packageSha))return result('HOLD_INSTALLER_ATTEMPT');
   const last=selectUniqueCompletedInstaller(finalInventory,packageSha);
   if(!sameCompletedInstallerRun(first,last,packageSha))return result('HOLD_INSTALLER_INVENTORY_DRIFT');
   const observation=observeBrokerReservation({...event,before:{...before,installer},after:{...after,installer:latest},stableCommit,installerAttempt,installerJobs});
@@ -42,7 +43,7 @@ export function brokerPublicGet(event,fetchImpl=globalThis.fetch){
  const run=/^actions\/runs\/[1-9]\d{0,15}(?:\/attempts\/[1-9]\d{0,3}(?:\/jobs\?per_page=100)?)?$/;
  const inv=/^actions\/runs\?head_sha=[a-f0-9]{40}&per_page=100$/;
  return async path=>{
-  if(typeof path!=='string'||(!paths.has(path)&&!run.test(path)&&!inv.test(path))||++count>19)throw Error('Unexpected public read');
+  if(typeof path!=='string'||(!paths.has(path)&&!run.test(path)&&!inv.test(path))||++count>20)throw Error('Unexpected public read');
   const url=root+path,r=await fetchImpl(url,{method:'GET',redirect:'error',cache:'no-store',signal,headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2026-03-10','User-Agent':'MID-broker-shadow'}});
   try{
    if(r.status!==200||r.url!==url||r.redirected||!/^(application\/json|application\/vnd\.github\+json)(\s*;|$)/i.test(r.headers.get('content-type')||'')||/rel\s*=\s*"?next\b/i.test(r.headers.get('link')||''))throw Error('Unverified public response');
