@@ -71,7 +71,9 @@ export function inspectSignedObservation({run,jobs,bytes,verified,independent},e
     fail('signed Source claims not equal to independently observed GitHub evidence');
  if(!Array.isArray(verified)||verified.length!==1)fail('missing or ambiguous Sigstore result');
  const result=verified[0]?.verificationResult,cert=result?.signature?.certificate;
- if(!object(cert)||cert.sourceRepository!==REPO||
+ // sigstore-go certificate.Summary embeds Fulcio Extensions.sourceRepositoryURI.
+ // Require the exact signed URI; a bare repository name or legacy alias is insufficient.
+ if(!object(cert)||cert.sourceRepositoryURI!=='https://github.com/'+REPO||
     String(cert.sourceRepositoryIdentifier)!==String(REPO_ID)||
     cert.sourceRepositoryDigest!==signerSha||cert.sourceRepositoryRef!=='refs/heads/main'||
     !Array.isArray(result.verifiedTimestamps)||!result.verifiedTimestamps.length)

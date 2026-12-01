@@ -29,7 +29,7 @@ function fixture(){
   {name:'Verifizierte Source-Signatur unabhängig gegenprüfen',id:2,run_id:5001,
    run_attempt:1,head_sha:SIGNER,status:'in_progress',conclusion:null}]};
  const verified=[{verificationResult:{signature:{certificate:{
-  sourceRepository:'MeteoMartini/MID',sourceRepositoryIdentifier:'1305110795',
+  sourceRepositoryURI:'https://github.com/MeteoMartini/MID',sourceRepositoryIdentifier:'1305110795',
   sourceRepositoryDigest:SIGNER,sourceRepositoryRef:'refs/heads/main'}},
   verifiedTimestamps:[{timestamp:'2026-10-30T20:03:00Z'}],
   statement:{_type:'https://in-toto.io/Statement/v1',
@@ -92,7 +92,7 @@ test('signed JSON must match fresh GitHub evidence, timestamps and immutable per
 test('fake, mismatched or ambiguous Sigstore certificates fail closed',()=>{
  const mutations=[
   f=>f.verified=[],f=>f.verified.push(clone(f.verified[0])),
-  f=>f.verified[0].verificationResult.signature.certificate.sourceRepository='other/repo',
+  f=>f.verified[0].verificationResult.signature.certificate.sourceRepositoryURI='https://github.com/other/repo',
   f=>f.verified[0].verificationResult.signature.certificate.sourceRepositoryIdentifier='5',
   f=>f.verified[0].verificationResult.signature.certificate.sourceRepositoryDigest=SOURCE,
   f=>f.verified[0].verificationResult.signature.certificate.sourceRepositoryRef='refs/heads/dev',
@@ -102,6 +102,14 @@ test('fake, mismatched or ambiguous Sigstore certificates fail closed',()=>{
  ];
  for(const mutate of mutations){
   const f=fixture();mutate(f);assert.throws(()=>inspectSignedObservation(f,f.expected));
+ }
+});
+test('Fulcio repository URI must be exact; invented certificate aliases never substitute',()=>{
+ for(const uri of [undefined,'MeteoMartini/MID','http://github.com/MeteoMartini/MID','https://github.com/MeteoMartini/MID/','https://github.com.evil.example/MeteoMartini/MID']){
+  const f=fixture(),cert=f.verified[0].verificationResult.signature.certificate;
+  cert.sourceRepository='MeteoMartini/MID';
+  if(uri===undefined)delete cert.sourceRepositoryURI;else cert.sourceRepositoryURI=uri;
+  assert.throws(()=>inspectSignedObservation(f,f.expected),/certificate identity/);
  }
 });
 test('canonical bytes reject whitespace aliases and JSON key duplicates',()=>{

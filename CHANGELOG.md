@@ -1,3 +1,7 @@
+# MID v0.9.85.546
+
+- Die technischen Release-Prüfungen erhalten robustere Prüfpläne und eine korrigierte Prüfung der Zertifikatsherkunft.
+
 # MID v0.9.85.545
 
 - Die technische Build- und Veröffentlichungsumgebung erhält ein Sicherheitsupdate. Wetterdaten und Bedienung bleiben unverändert.

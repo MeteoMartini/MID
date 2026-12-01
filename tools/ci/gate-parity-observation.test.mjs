@@ -1,7 +1,7 @@
 import {mkdtemp,mkdir,readFile,writeFile,rm,symlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {regressionExecutionPlan} from '../../scripts/regression-execution.mjs';
+import {regressionExecutionPlan,classifyRegression,proveFixtureOnlyEscape} from '../../scripts/regression-execution.mjs';
 import {regressionShard} from '../../scripts/regression-shards.mjs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
@@ -9,6 +9,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {observeRegressionGate,compareGateParity,observeExecutionReport,observeExecutionArchive,inspectExecutionSnapshot,collectExecutionEvidence,deriveExecutionExpectations,collectPinnedExecutionEvidence} from './gate-parity-observation.mjs';
 const repo={id:1305110795,full_name:'MeteoMartini/MID'},sha=c=>c.repeat(40),hash=c=>c.repeat(64);
+test('already-serial fixture text never causes external reads or parallel admission',async()=>{
+ const root='/mid-plan-test',seen=[];
+ const r=await classifyRegression(root,'test-fixture.mjs',{readModule:async file=>{seen.push(file);if(file!==root+'/scripts/test-fixture.mjs')throw Error('external read');return `import {writeFile} from 'node:fs/promises'; const fixture="import Panel from '../../outside'";`;}});
+ assert.equal(r.parallelSafe,false);assert.ok(r.reasons.includes('filesystem-write'));assert.deepEqual(seen,[root+'/scripts/test-fixture.mjs']);
+ const checked=[];
+ const dependent=await classifyRegression(root,'test-safe.mjs',{readModule:async file=>{checked.push(file);return file.endsWith('test-safe.mjs')?`import './helper.mjs';`:`process.env.FOO='changed';`;}});
+ assert.equal(dependent.parallelSafe,false);assert.ok(dependent.reasons.includes('process-global-mutation'));assert.ok(checked.includes(root+'/scripts/helper.mjs'));
+});
 const groups=[...Array.from({length:4},(_,i)=>[`core-${i+1}/4`,'',`core-shard-${i}`]),...['heavy-browser-state','heavy-native-map','heavy-mountain-visual',...Array(3).fill('heavy-unified-map')].map((s,i)=>[s,i<3?'':`${i-2}/3`,String(i)])];
 const fields=['sourceInputsSha256','buildPayloadSha256','dependencySha256','environmentSha256','runtimeSha256','testConfigSha256'];
 function phase(source){
@@ -235,4 +243,122 @@ test('independent Git-object plan covers the canonical suite without executing c
   git('checkout','-f','--detach',head);await rm(path.join(root,names[0]));await symlink('/etc/passwd',path.join(root,names[0]));git('add',names[0]);git('commit','-qm','symlink');changed=git('rev-parse','HEAD');
   await assert.rejects(()=>deriveExecutionExpectations({root,phase:'installer',headSha:changed,eventSha:changed,checkoutSha:changed,workflowSha:changed}),/missing or unsafe tracked input/);
  }finally{await rm(root,{recursive:true,force:true});}
+});
+
+test('native parse-only escape proof distinguishes fixture text, real static and ambiguous dynamic imports',()=>{
+ const root='/mid-plan-test',file=root+'/scripts/test-fixture.mjs';
+ const cases=[
+  ['template',"const fixture=`import X from '../../outside.mjs'`;",true],
+  ['single quote',`const fixture='import X from "../../outside.mjs"';`,true],
+  ['comment',"// import '../../outside.mjs'\nimport './safe.mjs';",true],
+  ['block comment',"/* import '../../outside.mjs' */ export const ok=1;",true],
+  ['regex',String.raw`const fixture=/import '..\/..\/outside.mjs'/;`,true],
+  ['syntax not executed',"throw Error('must never execute'); const fixture=`import '../../outside.mjs'`;",true],
+  ['actual import',"import '../../outside.mjs';",false],
+  ['actual export',"export * from '../../outside.mjs';",false],
+  ['encoded static escape',String.raw`export * from '\x2e\x2e/\x2e\x2e/outside.mjs';`,false],
+  ['template dynamic',"const x=`${import('../../outside.mjs')}`;",false],
+  ['comment-separated dynamic',"import /* comment */ ('../../outside.mjs');",false],
+  ['line comment dynamic',"import // comment\u2028 ('../../outside.mjs');",false],
+  ['dynamic ambiguous',"const x=`import('../../outside.mjs')`;",false],
+  ['percent path',"import './%2e%2e/outside.mjs';",false],
+  ['TS syntax',"const fixture: string = `import '../../outside.mjs'`;",false],
+  ['invalid syntax',"const fixture = `import '../../outside.mjs'",false],
+  ['oversize','x'.repeat(2*1024*1024+1),false],
+  ['ambiguous volume','// import\n'.repeat(4097),false],
+ ];
+ for(const [label,s,want] of cases)assert.equal(proveFixtureOnlyEscape(root,file,s),want,label);
+});
+test('recognized escaping fixture remains serial; genuine and uncertain escapes never reach either reader',async()=>{
+ const root='/mid-plan-test',file=root+'/scripts/test-fixture.mjs',cases=[
+  ["const fixture=`import X from '../../outside.mjs'`;",true],
+  ["import '../../outside.mjs';",false],
+  ["export * from '../../outside.mjs';",false],
+  ["import('../../outside.mjs');",false],
+  ["const fixture: string = `import '../../outside.mjs'`;",false],
+ ];
+ for(const [source,fixture] of cases){
+  const seen=[],readModule=async p=>{seen.push(p);if(p!==file)throw Error('unexpected external read');return source;};
+  const run=()=>classifyRegression(root,'test-fixture.mjs',{readModule});
+  if(fixture){const result=await run();assert.equal(result.parallelSafe,false);assert.ok(result.reasons.includes('unresolved-local-module'));}
+  else await assert.rejects(run,/module escape unverified/);
+  assert.deepEqual(seen,[file]);
+ }
+});
+
+test('native static requests close commented, escaped and nonrelative specifier gaps without external reads',async()=>{
+ const root='/mid-plan-test',file=root+'/scripts/test-fixture.mjs',helper=root+'/scripts/helper.mjs';
+ const cases=[
+  ['regular',"import './helper.mjs';",'serial'],
+  ['commented',"import/* comment */ './helper.mjs';",'serial'],
+  ['commented reexport',"export * from/* comment */ './helper.mjs';",'serial'],
+  ['masked relative',String.raw`import '\x2e/helper.mjs';`,'serial'],
+  ['masked escape',String.raw`import '\x2e\x2e/\x2e\x2e/outside.mjs';`,'hold'],
+  ['absolute',"import '/outside.mjs';",'hold'],
+  ['file URL',"import 'file:///outside.mjs';",'hold'],
+  ['fixture',"const fixture=`import X from '../../outside.mjs'`;",'serial'],
+  ['fixture plus absolute',"const fixture=`import X from '../../outside.mjs'`;import '/outside.mjs';",'hold'],
+  ['actual escape',"import '../../outside.mjs';",'hold'],
+  ['pure no import','const x=1;','parallel'],
+  ['pure safe builtin',"import assert from 'node:assert/strict';",'parallel'],
+  ['bare unknown',"import x from 'unknown-module';",'serial'],
+  ['bare child process',"import 'child_process';",'serial'],
+  ['masked child process',String.raw`import 'node:child_\x70rocess';`,'serial'],
+  ['dynamic comment',"import/*comment*/('./helper.mjs');",'serial'],
+  ['dynamic safe literal',"import('./helper.mjs');",'serial'],
+  ['dynamic escape',"import('../../outside.mjs');",'hold'],
+  ['dynamic escaped comment',"import/*comment*/('../../outside.mjs');",'serial'],
+  ['unrecognized URL',"import 'https://example.com/a.js';",'hold'],
+  ['percent path',"import './%2e%2e/outside.mjs';",'hold'],
+  ['invalid syntax','const fixture = `import ../../outside.mjs','serial'],
+  ['CJS require',"const x=require('./helper.mjs');",'serial'],
+  ['already risky',"import {writeFile} from 'node:fs/promises'; const fixture=\"import Panel from '../../outside'\";",'serial'],
+  ['fixture inside path',"const fixture=`import './helper.mjs'`;",'serial'],
+  ['parse failure with recognized escape',"const fixture: string = `import '../../outside.mjs'`;",'hold'],
+  ['read-only relative',"import './pure.mjs';",'parallel'],
+  ['alias',"import '#internal';",'hold']
+ ];
+ for(const [label,source,want] of cases){
+  const readModule=async p=>{
+   assert.ok(p.startsWith(root+'/'),label);
+   if(p===file)return source;
+   if(p===helper)return "process.env.FOO='changed';";
+   if(p===root+'/scripts/pure.mjs')return 'export const x=1;';
+   const e=Error('absent');e.code='ENOENT';throw e;
+  };
+  const run=()=>classifyRegression(root,'test-fixture.mjs',{readModule});
+  if(want==='hold')await assert.rejects(run,/module escape unverified/,label);
+  else assert.equal((await run()).parallelSafe,want==='parallel',label);
+ }
+ assert.equal(proveFixtureOnlyEscape(root,file,"const fixture=`import '../../outside.mjs'`;import '/outside.mjs';"),false);
+ const names=['test-a.mjs','test-b.mjs','test-c.mjs'];
+ const plan=await regressionExecutionPlan(root,names,{readModule:async p=>p.endsWith('test-a.mjs')?'const x=1':p.endsWith('test-b.mjs')?"import 'node:worker_threads'":"const fixture=\"import '../../outside.mjs'\";"});
+ assert.deepEqual(plan.parallel,['test-a.mjs']);assert.deepEqual(plan.serial,['test-b.mjs','test-c.mjs']);
+ await assert.rejects(regressionExecutionPlan(root,['test-a.mjs','test-a.mjs'],{readModule:async()=>''}),/lossless/);
+});
+
+// One bounded real-checkout diagnostic in the existing Unit Coverage job.
+// This does not replace any mandatory regression or establish release authority.
+const livePlanQualification=process.env.GITHUB_ACTIONS==='true'&&
+ process.env.GITHUB_REPOSITORY==='MeteoMartini/MID'&&
+ process.env.GITHUB_WORKFLOW==='MID Unit Coverage'&&
+ process.env.GITHUB_EVENT_NAME==='pull_request'&&
+ process.env.GITHUB_HEAD_REF==='codex/v0.9.85.544-pinned-plan-serial-qa';
+test('real MID checkout and pinned Git plans match every canonical test and timing slot (diagnostic only)',{skip:!livePlanQualification,timeout:310000},async t=>{
+ const event=JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH,'utf8')),pr=event.pull_request,root=process.cwd();
+ assert.equal(event.number,1069);assert.equal(pr.head.ref,process.env.GITHUB_HEAD_REF);
+ assert.equal(pr.head.repo.full_name,'MeteoMartini/MID');assert.equal(pr.base.repo.full_name,'MeteoMartini/MID');
+ assert.equal(pr.base.ref,'main');assert.equal(process.env.GITHUB_REF,'refs/pull/1069/merge');
+ for(const pin of [pr.head.sha,pr.base.sha,process.env.GITHUB_SHA])assert.match(pin,/^[a-f0-9]{40}$/);
+ const report=JSON.parse(execFileSync(process.execPath,[path.join(root,'tools/ci/pinned-plan-live-qualification.mjs'),root,pr.head.sha,pr.base.sha,process.env.GITHUB_SHA],{
+  cwd:root,env:{PATH:process.env.PATH??'/usr/bin:/bin'},encoding:'utf8',timeout:300000,killSignal:'SIGKILL',maxBuffer:256*1024,stdio:['ignore','pipe','pipe']
+ }));
+ t.diagnostic('MID_REAL_PINNED_PLAN '+JSON.stringify(report));
+ assert.equal(report.status,'MATCHED_CHECKOUT_AND_GIT_PLAN_ONLY');
+ assert.equal(report.headSha,pr.head.sha);assert.equal(report.baseSha,pr.base.sha);assert.equal(report.checkoutSha,process.env.GITHUB_SHA);
+ const baseline=JSON.parse(await readFile(path.join(root,'MID_BASELINE.json'),'utf8'));
+ assert.equal(report.testCount,baseline.requiredRegressionTests.length);assert.equal(report.holdCount,0);
+ assert.equal(report.parallelCount+report.serialCount,report.testCount);assert.equal(report.slotCount,10);
+ assert.match(report.partitionSha256,/^[a-f0-9]{64}$/);
+ for(const k of ['snapshotProvenanceVerified','eventProvenanceVerified','signatureVerified','casePlanVerified','inputParityVerified','reuseAuthorized','releaseAuthorized','writeAuthorized'])assert.equal(report[k],false);
 });

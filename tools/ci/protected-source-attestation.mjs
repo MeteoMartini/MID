@@ -82,7 +82,11 @@ export function inspectProtectedSource({run,pr,jobs,sourceCommit,main,stable},{r
 }
 const sourceWorkflowId=358449552;
 const canonicalUtc=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.000)?Z$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString()===v.replace(/(?<!\.000)Z$/,'.000Z');
-const runIdentity=r=>[r?.id,r?.run_attempt,r?.workflow_id,r?.check_suite_id,r?.head_sha,r?.head_branch,r?.name,r?.status,r?.conclusion,r?.event,r?.path,r?.repository?.id,r?.repository?.full_name,r?.head_repository?.id,r?.head_repository?.full_name,r?.actor?.id,r?.triggering_actor?.id,r?.created_at,r?.run_started_at,r?.updated_at];
+const runIdentity=r=>[r?.id,r?.run_attempt,r?.workflow_id,r?.check_suite_id,r?.head_sha,r?.head_branch,r?.name,r?.status,r?.conclusion,r?.event,r?.path,r?.repository?.id,r?.repository?.full_name,r?.head_repository?.id,r?.head_repository?.full_name,r?.actor?.id,r?.triggering_actor?.id,r?.run_started_at];
+// The run and attempt endpoints describe different creation/update events on reruns.
+// Compare common identity across endpoints, but require each full fingerprint to
+// remain independently unchanged between the two authenticated observations.
+const runFingerprint=r=>[...runIdentity(r),r?.created_at,r?.updated_at];
 const identical=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const exactParent=(commit,id,parent)=>object(commit)&&commit.sha===id&&sha(commit.tree?.sha)&&Array.isArray(commit.parents)&&commit.parents.length===1&&commit.parents[0]?.sha===parent;
 // Current promoted train only. A Squash merge is NOT the synthetic PR checkout;
@@ -90,12 +94,19 @@ const exactParent=(commit,id,parent)=>object(commit)&&commit.sha===id&&sha(commi
 export function inspectPromotedSourceLineage({run,attemptRun,pr,sourceCommit,mergedCommit,packageCommit,stableCommit},signerSha){
  if(!object(run)||!object(attemptRun)||!sha(signerSha)||!sha(run.head_sha)||!number(run.id)||!number(run.run_attempt)||run.workflow_id!==sourceWorkflowId||run.name!=='MID-Agent-Quellstand prüfen'||run.event!=='pull_request'||run.path!==SOURCE_WORKFLOW||run.status!=='completed'||run.conclusion!=='success'||run.repository?.id!==REPO_ID||run.repository?.full_name!==REPO||run.head_repository?.id!==REPO_ID||run.head_repository?.full_name!==REPO||!number(run.check_suite_id)||!number(run.actor?.id)||!number(run.triggering_actor?.id)||!identical(runIdentity(run),runIdentity(attemptRun)))fail('exact Source workflow/attempt identity');
  if(!object(pr)||pr.state!=='closed'||pr.merged!==true||pr.draft!==false||pr.head?.sha!==run.head_sha||pr.head?.ref!==run.head_branch||pr.base?.ref!=='main'||pr.head?.repo?.id!==REPO_ID||pr.base?.repo?.id!==REPO_ID||!sha(pr.base?.sha)||!sha(pr.merge_commit_sha)||!object(sourceCommit)||sourceCommit.sha!==run.head_sha||!sha(sourceCommit.tree?.sha))fail('merged Source identity');
- const times=[run.created_at,run.run_started_at,run.updated_at,pr.merged_at];
- if(!times.every(canonicalUtc)||times.some((v,i)=>i>0&&Date.parse(v)<Date.parse(times[i-1])))fail('Source/merge chronology');
+ const times=[run.created_at,run.run_started_at,run.updated_at,attemptRun.created_at,attemptRun.updated_at,pr.merged_at];
+ if(!times.every(canonicalUtc))fail('Source/merge chronology');
+ const [created,started,updated,attemptCreated,attemptUpdated,merged]=times.map(Date.parse);
+ // An attempt record can be created after execution starts (observed on a
+ // genuine rerun). No arbitrary clock tolerance or timestamp equality across
+ // endpoints: both endpoint updates must precede the controlled merge.
+ if(created>started||started>updated||created>attemptCreated||attemptCreated>attemptUpdated||started>attemptUpdated||updated>merged||attemptUpdated>merged)
+  fail('Source/merge chronology');
+ const completionBound=attemptUpdated>updated?attemptRun.updated_at:run.updated_at;
  if(!sha(packageCommit?.sha)||new Set([pr.base.sha,run.head_sha,pr.merge_commit_sha,packageCommit.sha,signerSha]).size!==5||
     !exactParent(mergedCommit,pr.merge_commit_sha,pr.base.sha)||!exactParent(packageCommit,packageCommit.sha,mergedCommit.sha)||!exactParent(stableCommit,signerSha,packageCommit.sha))
   fail('current promoted Squash/package/Stable ancestry');
- return Object.freeze({schema:'mid.promoted-source-lineage.v1',sourceWorkflowId,sourceCheckSuiteId:run.check_suite_id,sourceActorId:run.actor.id,sourceTriggeringActorId:run.triggering_actor.id,sourceRunStartedAt:run.run_started_at,sourceRunCompletedAt:run.updated_at,mergedAt:pr.merged_at,
+ return Object.freeze({schema:'mid.promoted-source-lineage.v1',sourceWorkflowId,sourceCheckSuiteId:run.check_suite_id,sourceActorId:run.actor.id,sourceTriggeringActorId:run.triggering_actor.id,sourceRunStartedAt:run.run_started_at,sourceRunCompletedAt:completionBound,mergedAt:pr.merged_at,
   mergedSourceSha:mergedCommit.sha,mergedSourceTreeSha:mergedCommit.tree.sha,packageCommitSha:packageCommit.sha,packageTreeSha:packageCommit.tree.sha,promotedTreeSha:stableCommit.tree.sha,
   sourceHeadMatchesMergedTree:sourceCommit.tree.sha===mergedCommit.tree.sha,testedMergeTreeVerified:false,installerEvidenceVerified:false,reuseAuthorized:false,releaseAuthorized:false});
 }
@@ -119,7 +130,7 @@ export function observeProtectedSource({runId,prNumber,signerSha,now=Date.now(),
   const report=inspectProtectedSource({run,pr,jobs,sourceCommit,main,stable},{runId,prNumber,signerSha,now});
   const lineage=inspectPromotedSourceLineage({run,attemptRun,pr,sourceCommit,mergedCommit,packageCommit,stableCommit},signerSha);
   const identity=jobs.jobs.map(j=>[j.id,j.name,j.run_id,j.run_attempt,j.head_sha,j.workflow_name,j.status,j.conclusion,j.started_at,j.completed_at]).sort((a,b)=>a[0]-b[0]);
-  return {report:Object.freeze({...report,schema:'mid.protected-source-observation.v3',lineage}),identity,runIdentity:runIdentity(run)};
+  return {report:Object.freeze({...report,schema:'mid.protected-source-observation.v3',lineage}),identity,runIdentity:runFingerprint(run),attemptIdentity:runFingerprint(attemptRun)};
  }
  const first=snapshot(),last=snapshot();
  if(!identical(first,last))fail('run, PR, jobs or protected Stable changed while observing');

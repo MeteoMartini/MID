@@ -87,6 +87,38 @@ for(const [label,mutate] of [
  ['package parent',f=>f.packageCommit.parents[0].sha=HEAD],['stable parent',f=>f.stableCommit.parents[0].sha=HEAD],['wrong stable tree',f=>f.stableCommit.tree.sha='invalid'],
  ['previous release signer',f=>f.stableCommit.sha=HEAD],['foreign source commit',f=>f.sourceCommit.sha=MERGE]
 ])test('promoted lineage rejects '+label,()=>{const f=fixture();mutate(f);assert.throws(()=>inspectPromotedSourceLineage(f,STABLE),/Protected Source observation rejected/)});
+function retryFixture(){
+ const f=fixture();
+ f.run.run_attempt=2;
+ f.run.run_started_at='2026-10-30T18:05:00Z';
+ f.run.updated_at='2026-10-30T18:15:00Z';
+ f.attemptRun=JSON.parse(JSON.stringify(f.run));
+ f.attemptRun.created_at='2026-10-30T18:05:03Z';
+ f.attemptRun.updated_at='2026-10-30T18:15:01Z';
+ for(const job of f.jobs.jobs)job.run_attempt=2;
+ return f;
+}
+test('rerun endpoints have distinct creation/update clocks, with conservative completion bound',()=>{
+ const f=retryFixture(),x=inspectPromotedSourceLineage(f,STABLE);
+ assert.equal(x.sourceRunCompletedAt,f.attemptRun.updated_at);
+ assert.equal(x.sourceRunStartedAt,f.run.run_started_at);
+ assert.equal(x.releaseAuthorized,false);assert.equal(x.reuseAuthorized,false);
+ f.attemptRun.updated_at='2026-10-30T18:14:59Z';
+ assert.equal(inspectPromotedSourceLineage(f,STABLE).sourceRunCompletedAt,f.run.updated_at);
+});
+for(const [label,mutate] of [
+ ['attempt number',f=>f.attemptRun.run_attempt=1],
+ ['head SHA',f=>f.attemptRun.head_sha='0'.repeat(40)],
+ ['attempt start drift',f=>f.attemptRun.run_started_at='2026-10-30T18:05:01Z'],
+ ['attempt invalid creation',f=>f.attemptRun.created_at='2026-02-30T18:05:03Z'],
+ ['attempt created before original run',f=>f.attemptRun.created_at='2026-10-30T17:59:59Z'],
+ ['attempt updated before creation',f=>f.attemptRun.updated_at='2026-10-30T18:05:02Z'],
+ ['attempt updated before start',f=>{f.attemptRun.created_at='2026-10-30T18:00:00Z';f.attemptRun.updated_at='2026-10-30T18:04:59Z'}],
+ ['attempt updated after merge',f=>f.attemptRun.updated_at='2026-10-30T18:16:01Z'],
+ ['run updated after merge',f=>f.run.updated_at='2026-10-30T18:16:01Z'],
+ ['attempt actor mismatch',f=>f.attemptRun.triggering_actor.id++],
+ ['attempt failure',f=>f.attemptRun.conclusion='failure']
+])test('rerun chronology rejects '+label,()=>{const f=retryFixture();mutate(f);assert.throws(()=>inspectPromotedSourceLineage(f,STABLE),/Protected Source observation rejected/)});
 test('the pilot queries fixed authenticated GitHub GET endpoints and rechecks complete evidence',()=>{
  const f=fixture(),seen=[];
  const reader=(name,args)=>{
@@ -104,7 +136,7 @@ test('the pilot queries fixed authenticated GitHub GET endpoints and rechecks co
  const call=invoke=>observeProtectedSource({runId:f.run.id,prNumber:531,signerSha:STABLE,now:NOW,invoke});
  const r=call(reader);assert.equal(r.mandatoryJobs.length,13);assert.equal(r.schema,'mid.protected-source-observation.v3');assert.equal(seen.length,20);
  assert.equal(seen.filter(s=>s==='git/ref/heads/main').length,2);
- for(const mutate of [()=>{f.run.run_attempt=2},()=>{f.jobs.jobs[0].id++},()=>{f.pr.merge_commit_sha=HEAD},()=>{f.stable.object.sha=HEAD}]){
+ for(const mutate of [()=>{f.run.run_attempt=2},()=>{f.jobs.jobs[0].id++},()=>{f.pr.merge_commit_sha=HEAD},()=>{f.stable.object.sha=HEAD},()=>{f.attemptRun.created_at='2026-10-30T18:00:01.000Z'},()=>{f.attemptRun.updated_at='2026-10-30T18:14:59.000Z'}]){
   const before=JSON.stringify(f);let reads=0;
   assert.throws(()=>call((name,args)=>{if(++reads===11)mutate();return reader(name,args)}));
   Object.assign(f,JSON.parse(before));
