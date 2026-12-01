@@ -80,33 +80,50 @@ export function inspectProtectedSource({run,pr,jobs,sourceCommit,main,stable},{r
    .map(name=>({name,id:indexed.get(name).id,conclusion:indexed.get(name).conclusion}))
  });
 }
+const sourceWorkflowId=358449552;
+const canonicalUtc=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.000)?Z$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString()===v.replace(/(?<!\.000)Z$/,'.000Z');
+const runIdentity=r=>[r?.id,r?.run_attempt,r?.workflow_id,r?.check_suite_id,r?.head_sha,r?.head_branch,r?.name,r?.status,r?.conclusion,r?.event,r?.path,r?.repository?.id,r?.repository?.full_name,r?.head_repository?.id,r?.head_repository?.full_name,r?.actor?.id,r?.triggering_actor?.id,r?.created_at,r?.run_started_at,r?.updated_at];
+const identical=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const exactParent=(commit,id,parent)=>object(commit)&&commit.sha===id&&sha(commit.tree?.sha)&&Array.isArray(commit.parents)&&commit.parents.length===1&&commit.parents[0]?.sha===parent;
+// Current promoted train only. A Squash merge is NOT the synthetic PR checkout;
+// a signed observation of GitHub metadata must never claim execution-tree equality.
+export function inspectPromotedSourceLineage({run,attemptRun,pr,sourceCommit,mergedCommit,packageCommit,stableCommit},signerSha){
+ if(!object(run)||!object(attemptRun)||!sha(signerSha)||!sha(run.head_sha)||!number(run.id)||!number(run.run_attempt)||run.workflow_id!==sourceWorkflowId||run.name!=='MID-Agent-Quellstand prüfen'||run.event!=='pull_request'||run.path!==SOURCE_WORKFLOW||run.status!=='completed'||run.conclusion!=='success'||run.repository?.id!==REPO_ID||run.repository?.full_name!==REPO||run.head_repository?.id!==REPO_ID||run.head_repository?.full_name!==REPO||!number(run.check_suite_id)||!number(run.actor?.id)||!number(run.triggering_actor?.id)||!identical(runIdentity(run),runIdentity(attemptRun)))fail('exact Source workflow/attempt identity');
+ if(!object(pr)||pr.state!=='closed'||pr.merged!==true||pr.draft!==false||pr.head?.sha!==run.head_sha||pr.head?.ref!==run.head_branch||pr.base?.ref!=='main'||pr.head?.repo?.id!==REPO_ID||pr.base?.repo?.id!==REPO_ID||!sha(pr.base?.sha)||!sha(pr.merge_commit_sha)||!object(sourceCommit)||sourceCommit.sha!==run.head_sha||!sha(sourceCommit.tree?.sha))fail('merged Source identity');
+ const times=[run.created_at,run.run_started_at,run.updated_at,pr.merged_at];
+ if(!times.every(canonicalUtc)||times.some((v,i)=>i>0&&Date.parse(v)<Date.parse(times[i-1])))fail('Source/merge chronology');
+ if(!sha(packageCommit?.sha)||new Set([pr.base.sha,run.head_sha,pr.merge_commit_sha,packageCommit.sha,signerSha]).size!==5||
+    !exactParent(mergedCommit,pr.merge_commit_sha,pr.base.sha)||!exactParent(packageCommit,packageCommit.sha,mergedCommit.sha)||!exactParent(stableCommit,signerSha,packageCommit.sha))
+  fail('current promoted Squash/package/Stable ancestry');
+ return Object.freeze({schema:'mid.promoted-source-lineage.v1',sourceWorkflowId,sourceCheckSuiteId:run.check_suite_id,sourceActorId:run.actor.id,sourceTriggeringActorId:run.triggering_actor.id,sourceRunStartedAt:run.run_started_at,sourceRunCompletedAt:run.updated_at,mergedAt:pr.merged_at,
+  mergedSourceSha:mergedCommit.sha,mergedSourceTreeSha:mergedCommit.tree.sha,packageCommitSha:packageCommit.sha,packageTreeSha:packageCommit.tree.sha,promotedTreeSha:stableCommit.tree.sha,
+  sourceHeadMatchesMergedTree:sourceCommit.tree.sha===mergedCommit.tree.sha,testedMergeTreeVerified:false,installerEvidenceVerified:false,reuseAuthorized:false,releaseAuthorized:false});
+}
 export function observeProtectedSource({runId,prNumber,signerSha,now=Date.now(),invoke=execFileSync}){
  if(!number(runId)||!number(prNumber)||!sha(signerSha))fail('invalid dispatch input');
  const api=endpoint=>{
   const raw=invoke('gh',['api','-X','GET','repos/'+REPO+'/'+endpoint],{
-   encoding:'utf8',maxBuffer:4194304,stdio:['ignore','pipe','pipe']
+   encoding:'utf8',timeout:20000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']
   });
   if(typeof raw!=='string'||raw.length>4194304)fail('invalid GitHub response');
   return JSON.parse(raw);
  };
- const runPath='actions/runs/'+runId,prPath='pulls/'+prNumber;
- const run=api(runPath),pr=api(prPath);
- if(!sha(run?.head_sha)||!number(run?.run_attempt))fail('invalid Source-run HEAD or attempt');
- const jobs=api(runPath+'/attempts/'+run.run_attempt+'/jobs?per_page=100');
- const sourceCommit=api('git/commits/'+run.head_sha);
- const main=api('git/ref/heads/main'),stable=api('git/ref/heads/mid-stable');
- const report=inspectProtectedSource({run,pr,jobs,sourceCommit,main,stable},
-  {runId,prNumber,signerSha,now});
- const afterRun=api(runPath),afterPr=api(prPath);
- const afterMain=api('git/ref/heads/main'),afterStable=api('git/ref/heads/mid-stable');
- const runIdentity=r=>JSON.stringify([r?.id,r?.run_attempt,r?.head_sha,r?.head_branch,
-  r?.status,r?.conclusion,r?.event,r?.path,r?.repository?.id,r?.head_repository?.id]);
- const prIdentity=p=>JSON.stringify([p?.number,p?.state,p?.merged,p?.draft,
-  p?.head?.sha,p?.head?.ref,p?.head?.repo?.id,p?.base?.sha,p?.base?.ref,p?.base?.repo?.id]);
- if(runIdentity(run)!==runIdentity(afterRun)||prIdentity(pr)!==prIdentity(afterPr)||
-    afterMain?.object?.sha!==signerSha||afterStable?.object?.sha!==signerSha)
-  fail('run, PR or protected Stable changed while observing');
- return report;
+ const root='actions/runs/'+runId,prPath='pulls/'+prNumber;
+ function snapshot(){
+  const run=api(root),pr=api(prPath);
+  if(!sha(run?.head_sha)||!number(run?.run_attempt)||!sha(pr?.merge_commit_sha))fail('invalid Source-run or merged identity');
+  const attemptPath=root+'/attempts/'+run.run_attempt,attemptRun=api(attemptPath),jobs=api(attemptPath+'/jobs?per_page=100');
+  const sourceCommit=api('git/commits/'+run.head_sha),mergedCommit=api('git/commits/'+pr.merge_commit_sha),stableCommit=api('git/commits/'+signerSha);
+  const packageSha=stableCommit?.parents?.[0]?.sha;if(!sha(packageSha))fail('missing package parent');
+  const packageCommit=api('git/commits/'+packageSha),main=api('git/ref/heads/main'),stable=api('git/ref/heads/mid-stable');
+  const report=inspectProtectedSource({run,pr,jobs,sourceCommit,main,stable},{runId,prNumber,signerSha,now});
+  const lineage=inspectPromotedSourceLineage({run,attemptRun,pr,sourceCommit,mergedCommit,packageCommit,stableCommit},signerSha);
+  const identity=jobs.jobs.map(j=>[j.id,j.name,j.run_id,j.run_attempt,j.head_sha,j.workflow_name,j.status,j.conclusion,j.started_at,j.completed_at]).sort((a,b)=>a[0]-b[0]);
+  return {report:Object.freeze({...report,schema:'mid.protected-source-observation.v3',lineage}),identity,runIdentity:runIdentity(run)};
+ }
+ const first=snapshot(),last=snapshot();
+ if(!identical(first,last))fail('run, PR, jobs or protected Stable changed while observing');
+ return first.report;
 }
 async function main(){
  const e=process.env;

@@ -1,17 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {inspectProtectedSource,observeProtectedSource,PROTECTED_SOURCE_REQUIRED_JOBS} from './protected-source-attestation.mjs';
+import {inspectProtectedSource,observeProtectedSource,inspectPromotedSourceLineage,PROTECTED_SOURCE_REQUIRED_JOBS} from './protected-source-attestation.mjs';
 const NOW=Date.parse('2026-10-30T20:00:00.000Z');
-const HEAD='a'.repeat(40),STABLE='f'.repeat(40),REPO='MeteoMartini/MID';
+const HEAD='a'.repeat(40),STABLE='f'.repeat(40),MERGE='d'.repeat(40),PACKAGE='e'.repeat(40),REPO='MeteoMartini/MID';
 const own=()=>({full_name:REPO,id:1305110795});
 function fixture(){
- const run={id:41104670773,run_attempt:1,event:'pull_request',
+ const run={id:41104670773,run_attempt:1,workflow_id:358449552,check_suite_id:777,name:'MID-Agent-Quellstand prüfen',actor:{id:123},triggering_actor:{id:123},run_started_at:'2026-10-30T18:00:00Z',event:'pull_request',
   path:'.github/workflows/chatgpt-pr-gate.yml',status:'completed',conclusion:'success',
   head_sha:HEAD,head_branch:'chatgpt/v0.9.85.378-diagram-lines',
   repository:own(),head_repository:own(),pull_requests:[],
   created_at:'2026-10-30T18:00:00.000Z',updated_at:'2026-10-30T18:15:00.000Z'};
- const pr={number:531,state:'closed',merged:true,draft:false,
+ const pr={number:531,state:'closed',merged:true,draft:false,merge_commit_sha:MERGE,merged_at:'2026-10-30T18:16:00Z',
   head:{sha:HEAD,ref:run.head_branch,repo:own()},
   base:{ref:'main',sha:'b'.repeat(40),repo:own()}};
  const names=[...PROTECTED_SOURCE_REQUIRED_JOBS,
@@ -22,6 +22,7 @@ function fixture(){
   status:'completed',conclusion:i<PROTECTED_SOURCE_REQUIRED_JOBS.length?'success':'skipped'}));
  return {run,pr,jobs:{total_count:items.length,jobs:items},
   sourceCommit:{sha:HEAD,tree:{sha:'c'.repeat(40)}},
+  attemptRun:JSON.parse(JSON.stringify(run)),mergedCommit:{sha:MERGE,tree:{sha:'c'.repeat(40)},parents:[{sha:pr.base.sha}]},packageCommit:{sha:PACKAGE,tree:{sha:'7'.repeat(40)},parents:[{sha:MERGE}]},stableCommit:{sha:STABLE,tree:{sha:'8'.repeat(40)},parents:[{sha:PACKAGE}]},
   main:{object:{sha:STABLE}},stable:{object:{sha:STABLE}}};
 }
 const check=change=>{
@@ -72,26 +73,42 @@ test('native detector is mandatory and native admission failure rejects',()=>{
  const x=check(f=>{f.jobs.jobs.at(-1).conclusion='success'});
  assert.equal(x.optionalJobs.at(-1).conclusion,'success');
 });
-test('the pilot queries fixed authenticated GitHub GET endpoints and rechecks races',()=>{
+test('promoted Source lineage records exact attempt and Squash ancestry without claiming a tested tree',()=>{
+ const f=fixture(),x=inspectPromotedSourceLineage(f,STABLE);
+ assert.equal(x.mergedSourceSha,MERGE);assert.equal(x.packageCommitSha,PACKAGE);assert.equal(x.sourceHeadMatchesMergedTree,true);
+ for(const k of ['testedMergeTreeVerified','installerEvidenceVerified','reuseAuthorized','releaseAuthorized'])assert.equal(x[k],false);
+ f.mergedCommit.tree.sha='9'.repeat(40);assert.equal(inspectPromotedSourceLineage(f,STABLE).sourceHeadMatchesMergedTree,false);
+});
+for(const [label,mutate] of [
+ ['workflow ID',f=>{f.run.workflow_id=1;f.attemptRun.workflow_id=1}],
+ ['attempt identity',f=>f.attemptRun.run_attempt++],['check suite',f=>f.attemptRun.check_suite_id++],['actor',f=>f.attemptRun.actor.id++],
+ ['invalid timestamp',f=>{f.run.created_at='2026-02-30T18:00:00Z';f.attemptRun.created_at=f.run.created_at}],['merge before completion',f=>f.pr.merged_at='2026-10-30T18:01:00Z'],
+ ['merge ID',f=>f.pr.merge_commit_sha=HEAD],['Squash parent',f=>f.mergedCommit.parents[0].sha=HEAD],['extra merge parent',f=>f.mergedCommit.parents.push({sha:HEAD})],
+ ['package parent',f=>f.packageCommit.parents[0].sha=HEAD],['stable parent',f=>f.stableCommit.parents[0].sha=HEAD],['wrong stable tree',f=>f.stableCommit.tree.sha='invalid'],
+ ['previous release signer',f=>f.stableCommit.sha=HEAD],['foreign source commit',f=>f.sourceCommit.sha=MERGE]
+])test('promoted lineage rejects '+label,()=>{const f=fixture();mutate(f);assert.throws(()=>inspectPromotedSourceLineage(f,STABLE),/Protected Source observation rejected/)});
+test('the pilot queries fixed authenticated GitHub GET endpoints and rechecks complete evidence',()=>{
  const f=fixture(),seen=[];
  const reader=(name,args)=>{
   assert.equal(name,'gh');assert.deepEqual(args.slice(0,3),['api','-X','GET']);
   const endpoint=args[3].replace('repos/MeteoMartini/MID/','');seen.push(endpoint);
   if(endpoint.includes('/attempts/1/jobs?per_page=100'))return JSON.stringify(f.jobs);
+  if(endpoint.endsWith('/attempts/1'))return JSON.stringify(f.attemptRun);
   if(endpoint.startsWith('actions/runs/'))return JSON.stringify(f.run);
   if(endpoint.startsWith('pulls/'))return JSON.stringify(f.pr);
-  if(endpoint.startsWith('git/commits/'))return JSON.stringify(f.sourceCommit);
+  if(endpoint.startsWith('git/commits/')){const sha=endpoint.split('/').at(-1);return JSON.stringify([f.sourceCommit,f.mergedCommit,f.packageCommit,f.stableCommit].find(c=>c.sha===sha));}
   if(endpoint==='git/ref/heads/main')return JSON.stringify(f.main);
   if(endpoint==='git/ref/heads/mid-stable')return JSON.stringify(f.stable);
   throw Error('unrecognized endpoint');
  };
- const r=observeProtectedSource({runId:f.run.id,prNumber:531,signerSha:STABLE,now:NOW,invoke:reader});
- assert.equal(r.mandatoryJobs.length,13);assert.equal(seen.length,10);
+ const call=invoke=>observeProtectedSource({runId:f.run.id,prNumber:531,signerSha:STABLE,now:NOW,invoke});
+ const r=call(reader);assert.equal(r.mandatoryJobs.length,13);assert.equal(r.schema,'mid.protected-source-observation.v3');assert.equal(seen.length,20);
  assert.equal(seen.filter(s=>s==='git/ref/heads/main').length,2);
- let reads=0;
- assert.throws(()=>observeProtectedSource({runId:f.run.id,prNumber:531,signerSha:STABLE,now:NOW,
-  invoke:(name,args)=>{reads++;if(reads===7)return JSON.stringify({...f.run,run_attempt:2});
-   return reader(name,args);}}),/Protected Source observation rejected/);
+ for(const mutate of [()=>{f.run.run_attempt=2},()=>{f.jobs.jobs[0].id++},()=>{f.pr.merge_commit_sha=HEAD},()=>{f.stable.object.sha=HEAD}]){
+  const before=JSON.stringify(f);let reads=0;
+  assert.throws(()=>call((name,args)=>{if(++reads===11)mutate();return reader(name,args)}));
+  Object.assign(f,JSON.parse(before));
+ }
 });
 test('protected signer workflow is manual-only, pinned, least privilege and cannot deploy',async()=>{
  const a=await readFile(new URL('../../ci/github/workflows/attested-source-qualification.yml',import.meta.url),'utf8');
