@@ -1,3 +1,8 @@
+## MID v0.9.85.544 · 2026-12-01 · Aktualisierte GitHub-App-Token-Komponente
+
+- actions/create-github-app-token 3.3.0 → 3.4.0: offizieller Commit f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc, undici-Bugfix; action.yml alt/neu byteidentisch. Drei Workflows mit allen bestehenden Spiegeln und Widget-Pin-Regression synchron.
+- Keine Änderung von Token-Scope, Secret, OIDC, Berechtigungen, Triggern, Lockfile oder bestehenden Gate-Anforderungen. CodeQL 4.39.5 und cross-spawn 7.1.0 unverändert. Tatsächlicher operativer Token-Nachweis erst mit regulären Bot-/Installer-/Widget-Runs.
+
 ## MID v0.9.85.543 · 2026-12-01 · Release-Nachweise mit unabhängigem Prüfplan und geschützter Herkunft
 
 - Git-Objekt-basierte Sollwertableitung mit vollständigem Regressionstestbestand, unveränderten Default-Plannern und direktem Anschluss an den begrenzten Attempt-/Digest-/ZIP-Collector.

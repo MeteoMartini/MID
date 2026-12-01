@@ -1,3 +1,7 @@
+# MID v0.9.85.544
+
+- Die technische Release- und Widget-Publikationsinfrastruktur erhält ein geprüftes Wartungsupdate. Wetterdaten, Warnungen und Bedienung bleiben unverändert.
+
 # MID v0.9.85.543
 
 - Die technische Nachvollziehbarkeit der Release-Prüfungen wird um unabhängig abgeleitete Prüfpläne und präzisere Herkunftsnachweise erweitert.
