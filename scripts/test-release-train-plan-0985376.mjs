@@ -947,6 +947,11 @@ import '../tools/ci/release-broker-shadow.test.mjs';
 import '../tools/ci/release-reservation-observation.test.mjs';
 import '../tools/ci/release-train-wakeup.test.mjs';
 
+// Review-halt and budget evidence: diagnostic suites, no workflow activation.
+import '../tools/ci/review-halt-receipt.test.mjs';
+import '../tools/ci/review-halt-consumer.test.mjs';
+import '../tools/ci/review-mitigation-budget.test.mjs';
+
 // Proposed native publication fence: structural tests do not certify live lock semantics.
 function checkNativePublicationFence(source,install,ruc,manual){
  const uncomment=doc=>doc.replace(/^ *#.*\n/gm,'');
@@ -1055,12 +1060,3 @@ test('release App identity and restricted token scope fail closed before every S
   }
  }finally{await rm(dir,{recursive:true,force:true});}
 });
-
-// Structured guard halt evidence is diagnostic, never a mitigation permit.
-await import('../tools/ci/review-halt-receipt.test.mjs');
-
-// Independent read-only consumer; only bounded real ZIP bytes and fresh metadata qualify diagnostic evidence.
-await import('../tools/ci/review-halt-consumer.test.mjs');
-
-// Published-Stable first-parent budget observation; never a reservation.
-await import('../tools/ci/review-mitigation-budget.test.mjs');

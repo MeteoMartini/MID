@@ -1,3 +1,8 @@
+# MID v0.9.85.540
+
+- Technische Prüfmodule für spätere automatisierte Review-Wiederaufnahme werden ergänzt. Wetterdaten, Warnungen und Bedienung bleiben unverändert.
+- Eine Sicherheitslücke in einer Build-Abhängigkeit wird durch das offizielle Herstellerupdate geschlossen.
+
 # MID v0.9.85.539
 
 - Die technischen Freigabebeobachtungen prüfen Vorgängerveröffentlichungen und Veröffentlichungszeitpunkte einheitlicher. Wetterdaten, Warnungen und Bedienung bleiben unverändert.

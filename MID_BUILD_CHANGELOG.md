@@ -1,3 +1,9 @@
+## MID v0.9.85.540 · 2026-12-01 · Review-Nachweise nachvollziehbarer prüfen
+
+- Sechs exakte Review-Halt-/Consumer-/Budget-Blobs aus #1056 mit strikt gemeinsamer Katalogprüfung und realen synthetischen ZIP-Gegenproben. Bestehende Release-Train-Regressionen vollständig erhalten.
+- Diagnostik ohne Workflow-Aktivierung, keine produktive Review-Mitigationsberechtigung, keine atomare Budgetreservierung, keine App-/Guard-/Triggeränderung. Der aktuelle produktive Guard liefert die neuen Receipt-Felder noch nicht; Live-Konsum bleibt fail-closed. #526/#983/#1024 offen.
+- Source-Gate 46579681247, Job 142410795211: neues CRITICAL GHSA-ghv9-86vm-4v8m/CVE-2026-137199 in cross-spawn 7.0.6. Minimaler transitive Lockfile-Fix 7.1.0 innerhalb @ionic/utils-subprocess ^7.0.3; Registry-Integrität und Hersteller-Tag/Git-HEAD 515dc55a97592a3d96745b8ed47d084baff00f1f exakt abgeglichen. Dependencies/Engines/License unverändert; keine pauschalen Upgrades oder Audit-Ausnahmen. Neue QA, npm ci und vollständiger Audit erforderlich.
+
 ## MID v0.9.85.539 · 2026-11-30 · Veröffentlichungsnachweise einheitlicher prüfen
 
 - Selektiver Intake von sechs exakt geprüften Code-/Testblobs aus #1056; gemeinsame Installer- und Katalogidentität für Broker-, Vorgänger- und Wakeup-Beobachtung; Regressionen gegen doppelte Dispatches, fehlende oder driftende Zeitstempel sowie fremde Runs.
