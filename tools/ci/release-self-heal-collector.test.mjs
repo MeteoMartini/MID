@@ -77,3 +77,25 @@ for(const [name,change] of [
  ['HTTP 429',u=>response(u,'{}',{status:429})],['HTTP 503',u=>response(u,'{}',{status:503})],['redirect status',u=>response(u,'{}',{status:302})],['foreign final URL',()=>response('https://other.invalid/','{}')],['wrong content type',u=>response(u,'{}',{headers:{'content-type':'text/html'}})],['pagination next',u=>response(u,'{}',{headers:{'content-type':'application/json',link:'<https://other.invalid>; rel="next"'}})],['declared oversize',u=>response(u,'{}',{headers:{'content-type':'application/json','content-length':'4194305'}})],['streamed oversize',u=>response(u,new Uint8Array(4194305))],['invalid UTF-8',u=>response(u,new Uint8Array([0xff]))],['invalid JSON',u=>response(u,'{')],['fetch rejection',()=>{throw Error('synthetic transport failure');}],['stream error',u=>response(u,new ReadableStream({start(c){c.error(Error('broken stream'));}}))],
 ])test('transport fails closed: '+name,async()=>assert.equal((await transport(change)).r.reason,'READ_FAILED'));
 test('invalid arguments never fetch',async()=>{for(const opts of [{runId:0},{attempt:11},{token:'bad token'},{token:''}]){const r=await collectLiveReleaseRetrySnapshot({runId,attempt,token:'synthetic-token',fetchImpl:()=>assert.fail('network called'),...opts});readonly(r);assert.equal(r.reason,'INVALID_INPUT');}});
+
+// Rerun API record clocks are endpoint-local, not a byte-equality identity.
+test('same failed attempt accepts coherent endpoint-local updates, not identity drift',async()=>{
+ const good=await replay(d=>{d[original].updated_at='2026-11-29T08:51:22Z';});
+ assert.equal(good.r.reason,'CURRENT_METADATA_ONLY');
+ for(const patch of [r=>r.run_started_at='2026-11-29T08:51:20Z',r=>r.created_at='2026-11-29T08:51:20Z',r=>r.check_suite_id=123,r=>r.updated_at='2026-11-29T08:51:20Z']){
+  const x=await replay(d=>patch(d[original]));assert.notEqual(x.r.reason,'CURRENT_METADATA_ONLY');
+ }
+ const drift=await replay(d=>{d[original].updated_at='2026-11-29T08:51:22Z';},(v,p,n)=>{if(p===original&&n===2)v.updated_at='2026-11-29T08:51:23Z';});
+ assert.equal(drift.r.reason,'RUN_DRIFT');
+});
+test('historical failed rerun may have been created after its start; no log capture or authority',async()=>{
+ const d=base(),p2=run+'/attempts/2',j2=p2+'/jobs?per_page=100';
+ d[p2]={...d[original],run_attempt:2,created_at:'2026-11-29T08:52:03Z',run_started_at:'2026-11-29T08:52:00Z',updated_at:'2026-11-29T08:53:00Z'};
+ d[j2]={...d[jobs],jobs:d[jobs].jobs.map(j=>({...j,run_attempt:2}))};
+ d[run]={...d[run],run_attempt:3,run_started_at:'2026-11-29T08:54:00Z',updated_at:'2026-11-29T08:55:00Z',conclusion:'success'};
+ const collect=()=>collectReleaseRetrySnapshot({runId,attempt:2,get:async p=>structuredClone(d[p]),captureFailureLog:async()=>{throw Error('unexpected capture')}});
+ const good=await collect();readonly(good);assert.equal(good.reason,'HISTORICAL_ONLY');assert.equal(good.logCaptureState,'NOT_CURRENT_OR_UNQUALIFIED');
+ for(const patch of [r=>r.created_at='2026-11-29T08:50:00Z',r=>r.updated_at='2026-11-29T08:54:01Z',r=>r.actor.id=99,r=>r.head_sha=stable]){
+  const old=structuredClone(d[p2]);patch(d[p2]);const bad=await collect();readonly(bad);assert.equal(bad.reason,'UNEXPECTED_ORIGINAL_ATTEMPT');d[p2]=old;
+ }
+});
