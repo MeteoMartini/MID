@@ -1,3 +1,9 @@
+## MID v0.9.85.551 · 2026-12-01 · Präzisere Ausführungsnachweise bei wiederholten Prüfungen
+
+- Der Execution-Collector verwendet den bestehenden Run-/Attempt-Uhrvertrag und bewahrt die gemeinsame Workflow-, Repository-, Actor- und Attempt-Identität.
+- Job-/Upload-Chronologie wird gegen beide Endpunktabschlüsse geprüft; unabhängige Fingerprints erkennen auch Attempt-only-Drift. Keine Änderung an Triggern, Gate-Urteilen, Berechtigungen oder Wiederverwendungsautorität.
+- P0: ausschließlich @capacitor/cli auf tar8.0.2 begrenzt; npm-generiertes Registry-/SRI-Lockfile, alte unabhängige Typ-Pins und cross-spawn7.1.0 erhalten. Tatsächliche Capacitor-Extraktions-/SPM-Kompatibilität acht Tests PASS lokal Node24.22.3; npm audit HIGH0/CRITICAL0/moderate5. Native Node22-/vollständige Source-/Installer-QA noch erforderlich.
+
 ## MID v0.9.85.550 · 2026-12-01 · Nachvollziehbare technische Review-Halte
 
 - Vorhandene Review-Halt-Nachweislogik: Run-/Attempt-Chronologie und unabhängig erneuerte Endpunkt-Fingerprints konsolidiert.
