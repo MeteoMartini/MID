@@ -1,5 +1,11 @@
 # MID Dependency Upgrade Policy
 
+## Setup Python 7.1.0 · v0.9.85.552 (QA-Draft, 01.12.2026)
+
+- **setup-python 7.1.0**: offizielles Release vom 22.10.2026, direktes Tag auf Commit `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`, GitHub-Commit-Signatur als valid verifiziert. Ursprung #837 bleibt bis belegter Promotion offen.
+- Unveränderte Action-Major-Reihe und Node24-Runtime; Python 3.12, pip-Caches, übrige Actions, Trigger, RUC-Schedules, Berechtigungen und native Gate-Pflicht bleiben unverändert. Neue optionale mirror/mirror-token-Inputs werden nicht verwendet; keine neue Quelle und kein Secret. Upstream: https://github.com/actions/setup-python/releases/tag/v7.1.0 (Cache-/Dependency-Updates und Audit-Korrekturen).
+- Kanonische Quellen und zu prüfende aktive und Legacy-Spiegel auf exakt gleiche, aus #837 stammende Pin-only-Blobs gebracht; registrierte Pin-Regressionen gemeinsam migriert. Der historische v5→v7.0.0-Sync-Ausnahmevertrag bleibt eng und unverändert. Vor Ready native `npm run sync:github-workflows`-Idempotenzprüfung und exakte Draft-/Review-QA erforderlich. Vollständige Source-/Installer-/Stable-Gates unverändert. Die nachfolgenden v7.0.0-Pins sind historische Nachweise, nicht die Zielversion.
+
 ## Aktueller CodeQL-Pin · v0.9.85.542 (Source-PR-Kandidat, 01.12.2026)
 
 - **CodeQL: 4.39.5**. Offizielles annotiertes Tagobjekt `e274593ecfcbcdc39c8f034978d84614cebcb71d` löst auf Commit `915412ff23e8b7659517e607487dbeae018f2934` auf. Das Tag ist unsigned; keine Signaturattestierung behauptet. GitHubs Release aktualisiert das Standard-CodeQL-Bundle auf 2.27.6. `init` und `analyze`, beide Workflowspiegel und der explizite Sync-Generator verwenden denselben vollständigen SHA. Ursprung #1057 bleibt bis verifizierter Stable-Promotion offen.
