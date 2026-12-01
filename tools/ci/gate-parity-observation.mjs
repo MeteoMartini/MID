@@ -237,7 +237,7 @@ export async function collectExecutionEvidence({phase,runId,attempt,headSha,expe
 export async function collectNativeExecutionEvidence(options={}){
  const env=process.env;
  try{
-  if(env.GITHUB_ACTIONS!=='true'||env.GITHUB_REPOSITORY!==REPO||env.GITHUB_REPOSITORY_ID!==String(RID)||env.GITHUB_REF!=='refs/heads/main'||!valid(SHA,env.GITHUB_WORKFLOW_SHA)||env.GITHUB_SHA!==env.GITHUB_WORKFLOW_SHA||typeof env.GH_TOKEN!=='string'||env.GH_TOKEN.length<12||execFileSync('git',['rev-parse','--verify','HEAD'],{encoding:'utf8',timeout:2000,stdio:['ignore','pipe','ignore']}).trim()!==env.GITHUB_WORKFLOW_SHA)return collectionHold('CONSUMER_HOST_UNVERIFIED');
+  if(env.GITHUB_ACTIONS!=='true'||env.GITHUB_REPOSITORY!==REPO||env.GITHUB_REPOSITORY_ID!==String(RID)||env.GITHUB_REF!=='refs/heads/main'||env.GITHUB_REF_PROTECTED!=='true'||!valid(SHA,env.GITHUB_WORKFLOW_SHA)||env.GITHUB_SHA!==env.GITHUB_WORKFLOW_SHA||typeof env.GH_TOKEN!=='string'||env.GH_TOKEN.length<12||execFileSync('git',['rev-parse','--verify','HEAD'],{encoding:'utf8',timeout:2000,stdio:['ignore','pipe','ignore']}).trim()!==env.GITHUB_WORKFLOW_SHA)return collectionHold('CONSUMER_HOST_UNVERIFIED');
   const api=(p,limit)=>execFileSync('gh',['api','--method','GET','repos/'+REPO+'/'+p],{timeout:20000,maxBuffer:limit,stdio:['ignore','pipe','pipe']});
   return await collectExecutionEvidence({...options,get:async p=>JSON.parse(api(p,10*1024*1024).toString('utf8')),download:async id=>api('actions/artifacts/'+id+'/zip',ARCHIVE_LIMIT)});
  }catch{return collectionHold('EVIDENCE_UNAVAILABLE');}

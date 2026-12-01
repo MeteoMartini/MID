@@ -1,7 +1,7 @@
 {
   "name": "open-meteo-weather-dashboard",
   "private": true,
-  "version": "0.9.85.550",
+  "version": "0.9.85.551",
   "type": "module",
   "scripts": {
     "test:warning-snow-horizon-coherence": "node scripts/test-warning-snow-horizon-coherence-0985417.mjs",
@@ -617,6 +617,9 @@
     "npm": ">=10 <12"
   },
   "overrides": {
-    "picomatch": "npm:@ryotsu/picomatch@4.0.7-a"
+    "picomatch": "npm:@ryotsu/picomatch@4.0.7-a",
+    "@capacitor/cli": {
+      "tar": "8.0.2"
+    }
   }
 }

@@ -14,3 +14,5 @@ assert.ok(syncSource.includes('github/codeql-action/${action}@${CODEQL_V4_SHA} #
 for(const key of ['requiredRegressionTests','regressionTests','requiredFiles','protectedFiles'])assert.ok(baseline[key]?.includes(test),`${test} fehlt in ${key}.`);
 for(const token of ['Lucide React: 1.40.0','MapLibre GL JS: 6.7.0','CodeQL: 4.39.5','deploy-pages 5.0.1','setup-python 7.0.0','upload-artifact 7.0.2'])assert.ok(policy.includes(token),`Dependency-Policy fehlt: ${token}`);
 console.log(`MID v${pkg.version}: Dependency- und Actions-Verträge sind auf dem aktuellen migrationsfähigen Stable-Stand synchron.`);
+
+await import('../tools/ci/tar-capacitor-compatibility.test.mjs');

@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {observeRegressionGate,compareGateParity,observeExecutionReport,observeExecutionArchive,inspectExecutionSnapshot,collectExecutionEvidence,deriveExecutionExpectations,collectPinnedExecutionEvidence} from './gate-parity-observation.mjs';
+import {observeRegressionGate,compareGateParity,observeExecutionReport,observeExecutionArchive,inspectExecutionSnapshot,collectNativeExecutionEvidence,collectExecutionEvidence,deriveExecutionExpectations,collectPinnedExecutionEvidence} from './gate-parity-observation.mjs';
 const repo={id:1305110795,full_name:'MeteoMartini/MID'},sha=c=>c.repeat(40),hash=c=>c.repeat(64);
 test('already-serial fixture text never causes external reads or parallel admission',async()=>{
  const root='/mid-plan-test',seen=[];
@@ -377,4 +377,20 @@ test('collector rejects impossible attempt clocks and uploads after attempt comp
  for(const mutate of [f=>f.attemptRun.created_at='2026-11-30T18:00:09Z',f=>f.attemptRun.run_started_at=T2,f=>f.attemptRun.updated_at=T6]){
   const f=snapshotFixture(false,false);mutate(f);assert.throws(()=>snap(f));
  }
+});
+
+test('native collector requires explicit protected-main evidence before admission',async()=>{
+ const keys=['GITHUB_ACTIONS','GITHUB_REPOSITORY','GITHUB_REPOSITORY_ID','GITHUB_REF','GITHUB_REF_PROTECTED','GITHUB_WORKFLOW_SHA','GITHUB_SHA','GH_TOKEN'];
+ const before=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
+ try {
+  const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+  Object.assign(process.env,{GITHUB_ACTIONS:'true',GITHUB_REPOSITORY:'MeteoMartini/MID',GITHUB_REPOSITORY_ID:'1305110795',GITHUB_REF:'refs/heads/main',GITHUB_WORKFLOW_SHA:head,GITHUB_SHA:head,GH_TOKEN:'synthetic-noncredential'});
+  for(const flag of [undefined,'false','TRUE','1']){
+   if(flag===undefined)delete process.env.GITHUB_REF_PROTECTED;else process.env.GITHUB_REF_PROTECTED=flag;
+   const r=await collectNativeExecutionEvidence({});assert.equal(r.reason,'CONSUMER_HOST_UNVERIFIED');assert.equal(r.reuseAuthorized,false);assert.equal(r.writeAuthorized,false);
+  }
+  process.env.GITHUB_REF_PROTECTED='true';
+  // Valid host proceeds only to input validation: no GET/download without a plan.
+  assert.equal((await collectNativeExecutionEvidence({})).reason,'BAD_INPUT');
+ } finally {for(const k of keys){if(before[k]===undefined)delete process.env[k];else process.env[k]=before[k];}}
 });

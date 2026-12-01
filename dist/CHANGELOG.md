@@ -1,3 +1,8 @@
+# MID v0.9.85.551
+
+- Die technische Zuverlässigkeit der Veröffentlichungsprüfung bei wiederholten Prüfabläufen wird verbessert.
+- Die Entwicklungsumgebung erhält einen geprüften Sicherheitsfix für die Archivverarbeitung.
+
 # MID v0.9.85.550
 
 - Die technische Nachvollziehbarkeit blockierter Veröffentlichungsprüfungen wird verbessert.
