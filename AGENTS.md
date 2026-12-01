@@ -172,3 +172,7 @@ Fortschritt mit nachweisbaren Zuständen wie verifiziert, getestet, in Arbeit, o
 
 ## Parallel preparation of authorized release trains
 Follow `docs/releases/MID_RELEASE_TRAIN_PREPARATION.md` for user-authorized release work. While one protected release chain is running, prepare and qualify coherent successor Drafts with exact provenance, combined QA, release notes and issue-closure disposition. Keep only one productive Ready candidate; requalify each successor against freshly promoted Stable before activation. This creates no independent tasks, schedule, wider permissions or gate bypass.
+
+
+## P0 useful software, runtime and language updates
+For user-authorized MID work, classify beneficial software, dependency, runtime, compiler and language/toolchain updates as P0. Record the concrete benefit and compatibility/security evidence, keep existing update PRs as provenance, and qualify the smallest coherent integration promptly. Preserve protected release gates, pinned action SHAs, workflow mirrors, lockfile integrity, security overrides and regression coverage. Urgency does not authorize an untested upgrade, a new paid service, or a parallel production publisher.

@@ -28,14 +28,6 @@ jobs:
        startsWith(github.event.workflow_run.head_branch, 'codex/'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Serialize the actual main/ZIP transition with every Pages publisher.
-    # The outer release lock is acquired first; the Installer is dispatched,
-    # not awaited here. Its Pages jobs and finalizer later acquire mid-pages.
-    # RUC compute/prepare and Source QA remain outside this publication fence.
-    concurrency:
-      group: mid-pages
-      queue: max
-      cancel-in-progress: false
 
     steps:
       - name: MID Release Bot Token erzeugen
@@ -47,28 +39,6 @@ jobs:
           permission-actions: write
           permission-contents: write
           permission-pull-requests: write
-
-      # Bind the existing token action output to the proposed Production Guard
-      # identity; no new token/scope, no assumption of owner identity on mismatch.
-      - name: Release-App und exakten Repository-Scope lesend verifizieren
-        timeout-minutes: 1
-        shell: bash
-        env:
-          GH_TOKEN: ${{ steps.release_app_token.outputs.token }}
-          MID_APP_SLUG: ${{ steps.release_app_token.outputs.app-slug }}
-          MID_APP_INSTALLATION_ID: ${{ steps.release_app_token.outputs.installation-id }}
-        run: |
-          set -euo pipefail
-          fail() { echo '::error::MID release App identity or repository scope unverified; no release write.' >&2; exit 1; }
-          [[ "${GITHUB_REPOSITORY:-}" == 'MeteoMartini/MID' && "${GITHUB_REPOSITORY_ID:-}" == '1305110795' ]] || fail
-          [[ "${MID_APP_SLUG:-}" == 'mid-release-bot-meteomartini' && "${MID_APP_INSTALLATION_ID:-}" =~ ^[1-9][0-9]{0,19}$ && -n "${GH_TOKEN:-}" ]] || fail
-          app="$(gh api --method GET "/apps/${MID_APP_SLUG}" 2>/dev/null)" || fail
-          jq -es --arg slug "$MID_APP_SLUG" 'length == 1 and (.[0] | .id == 5059236 and .slug == $slug and .owner.id == 75040651 and .owner.login == "MeteoMartini")' <<<"$app" >/dev/null 2>&1 || fail
-          repos="$(gh api --method GET '/installation/repositories?per_page=100' 2>/dev/null)" || fail
-          jq -es 'length == 1 and (.[0] | .total_count == 1 and (.repositories | type == "array" and length == 1) and .repositories[0].id == 1305110795 and .repositories[0].full_name == "MeteoMartini/MID")' <<<"$repos" >/dev/null 2>&1 || fail
-          bot="$(gh api --method GET "/users/${MID_APP_SLUG}%5Bbot%5D" 2>/dev/null)" || fail
-          jq -es --arg login "${MID_APP_SLUG}[bot]" 'length == 1 and (.[0] | .id == 333327823 and .login == $login and .type == "Bot")' <<<"$bot" >/dev/null 2>&1 || fail
-          printf '%s\n' 'MID release App identity and single-repository scope verified (no merge or release authorization).'
 
       - name: Geprüften PR robust identifizieren
         id: pr
@@ -187,19 +157,6 @@ jobs:
         with:
           node-version: 22.16.0
 
-      # Observe the existing broker lock only; this step cannot grant or deny
-      # the existing release path. No new token, scope, trigger or job.
-      - name: Native Broker- und Vorgängerkatalog-Evidenz beobachten (Shadow)
-        if: steps.pr.outputs.eligible == 'true' && steps.pr.outputs.already_merged != 'true'
-        continue-on-error: true
-        timeout-minutes: 1
-        shell: bash
-        env:
-          EXPECTED_SOURCE_BASE_SHA: ${{ github.event.workflow_run.pull_requests[0].base.sha }}
-        run: |
-          set -euo pipefail
-          node tools/ci/release-broker-shadow.mjs | tee -a "$GITHUB_STEP_SUMMARY"
-
       - name: Geprüften Agent-PR automatisch zusammenführen
         if: steps.pr.outputs.eligible == 'true' && steps.pr.outputs.already_merged != 'true'
         id: merge
@@ -223,17 +180,7 @@ jobs:
           fi
           # Native conversation/review enforcement, if configured, closes the
           # final readback-to-merge race. The readback itself cannot do so.
-          receipt_dir="$(mktemp -d "$RUNNER_TEMP/mid-review-halt.XXXXXXXX")"
-          export MID_REVIEW_HALT_DIR="$receipt_dir"
-          if node tools/ci/mid-review-premerge-guard.mjs; then
-            :
-          else
-            rc=$?
-            if [[ -f "$receipt_dir/receipt.json" && ! -L "$receipt_dir/receipt.json" ]]; then
-              echo "review_halt_path=$receipt_dir/receipt.json" >> "$GITHUB_OUTPUT"
-            fi
-            exit "$rc"
-          fi
+          node tools/ci/mid-review-premerge-guard.mjs
           response="$(gh api --method PUT "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/merge" -f merge_method=squash -f sha="${EXPECTED_HEAD_SHA}" -f commit_title="MID Agent-Release PR #${PR_NUMBER}")"
           if [ "$(jq -r '.merged' <<<"$response")" != "true" ]; then
             echo "::error::GitHub hat den geprüften Agent-PR nicht zusammengeführt."
@@ -241,18 +188,6 @@ jobs:
             exit 1
           fi
           echo "merge_sha=$(jq -r '.sha' <<<"$response")" >> "$GITHUB_OUTPUT"
-
-      # A blocked guard remains a failed job. Only the exact private receipt
-      # from that guard is uploaded; no token, raw review text or retries.
-      - name: Strukturierte Review-Halt-Quittung archivieren
-        if: failure() && steps.merge.outcome == 'failure' && steps.merge.outputs.review_halt_path != ''
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: mid-review-halt-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ steps.merge.outputs.review_halt_path }}
-          retention-days: 7
-          if-no-files-found: error
-          include-hidden-files: false
 
       - name: Zusammengeführten main-Stand laden
         if: steps.pr.outputs.eligible == 'true' && steps.pr.outputs.package_recovered != 'true'

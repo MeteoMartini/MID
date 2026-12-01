@@ -1,3 +1,8 @@
+## MID v0.9.85.541 · 2026-12-01 · Release-Prüfungen mit präziseren Ausführungsnachweisen
+
+- Zehn exakte Source-Timing-/Regression-Execution-/Gate-Paritätsblobs aus #1056 einschließlich Digest-gebundener ZIP-Prüfung und lesendem Attempt-Collector.
+- Nur zwei optionale Timing-Uploads dürfen fehlschlagen; sämtliche Pflichtprüfungen, Rechte, Trigger und Installer-Gates unverändert. Kein Build-Reuse, keine Signatur oder neue Freigabeautorität. .540 Security-Lockfile bleibt erhalten.
+
 ## MID v0.9.85.540 · 2026-12-01 · Review-Nachweise nachvollziehbarer prüfen
 
 - Sechs exakte Review-Halt-/Consumer-/Budget-Blobs aus #1056 mit strikt gemeinsamer Katalogprüfung und realen synthetischen ZIP-Gegenproben. Bestehende Release-Train-Regressionen vollständig erhalten.

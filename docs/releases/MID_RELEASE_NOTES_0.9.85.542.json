@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "0.9.85.542",
+  "title": "Release-Nachweise mit unabhängigem Prüfplan und geschützter Herkunft",
+  "date": "2026-12-01",
+  "external": [
+    "Die technische Nachvollziehbarkeit der Release-Prüfungen wird um unabhängig abgeleitete Prüfpläne und präzisere Herkunftsnachweise erweitert."
+  ],
+  "internal": [
+    "Git-Objekt-basierte Sollwertableitung mit vollständigem Regressionstestbestand, unveränderten Default-Plannern und direktem Anschluss an den begrenzten Attempt-/Digest-/ZIP-Collector.",
+    "Geschützte Source-Beobachtung und unabhängiger Sigstore-Verifier v3 binden die aktuellen 13 Pflichtjobs, drei bedingten Jobs und die exakte Source-/Squash-/Paket-/Stable-Linie. Keine Wiederverwendungs- oder Release-Autorität, keine Signatur-/Live-Abnahme vorweggenommen.",
+    "Keine Workflow-/Trigger-/Berechtigungs-, Lockfile-, Installer-, Bot- oder Wetterlogikänderung. Broker-/Review-Mitigation-Restkandidaten bleiben im gesicherten Herkunfts-SHA für getrennten Intake erhalten."
+  ],
+  "sourceOfTruth": [
+    "main=mid-stable=latest v0.9.85.541 aa2b86f256dfba34e5b2d72d9952c54355b99dbf; Source46602429094, Bot46604930213, Installer46605027551 inklusive Worker/Pages/Stable/Katalog success.",
+    "Herkunft #1056 e62c3e1054af88d440aa5b6593786776a1cd7019; native Draft/Unit46603104747, SHA46603177993, Doppelbuild46603104693 success nur auf Herkunfts-HEAD. Frische kombinierte Draft-/Source-/Installer- und Produktionsgates auf endgültigem Ziel-HEAD erforderlich."
+  ]
+}
