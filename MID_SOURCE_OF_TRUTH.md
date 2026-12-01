@@ -1,3 +1,8 @@
+# MID v0.9.85.546 · Verlässliche Prüfpläne und präzise Herkunftsprüfung
+
+- main=mid-stable=latest/tag .545 05220412c39ffab146af3bdf3d4c5c0d9438f60f; Installer46664998067 Attempt2 vollständig success inklusive Katalog.
+- Herkunft0dc995207edaf2a95cc9bcba3435851c1fe85b76: SHA46674286506/46674519071 und Unit/Draft46674285999 success. Neuer kombinierter HEAD braucht eigene QA vor Ready. Echte geschützte Producer/Consumer-Signaturabnahme nach Veröffentlichung weiterhin offen.
+
 # MID v0.9.85.545 · Sicherheitsupdate der Node.js-Buildumgebung
 
 - Stable .544 8d5d6a662ee903b1a65b745890d4be636b68b740; Source 46639510750, Bot 46640824516, Installer 46640926297 erfolgreich inklusive Katalog. P0-Owner #1065; offizieller Sicherheitsrelease https://nodejs.org/en/blog/release/v22.23.5.
