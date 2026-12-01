@@ -22,11 +22,11 @@ const exactAttempt=(run,attempt,role)=>runIdentity(run,role)&&runIdentity(attemp
 const page=(p,k)=>uint(p?.total_count)&&p.total_count<100&&Array.isArray(p[k])&&p[k].length===p.total_count;
 const stepsExpected=[
  ['MID Release Bot Token erzeugen','success'],
- ['Release-App und exakten Repository-Scope lesend verifizieren','success'],
  ['Geprüften PR robust identifizieren','success'],
  ['SHA-gebundenen Reviewguard des ausgeführten Workflows laden','success'],
  ['Node.js 22 für Review-Readback','success'],
  ['Geprüften Agent-PR automatisch zusammenführen','failure'],
+ ['Release-App und exakten Repository-Scope lesend verifizieren','success'],
  ['Strukturierte Review-Halt-Quittung archivieren','success'],
  ['Zusammengeführten main-Stand laden','skipped'],
  ['Release-ZIP aus dem aktuellen main-Quellstand erzeugen und committen','skipped'],

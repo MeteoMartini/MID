@@ -180,7 +180,18 @@ jobs:
           fi
           # Native conversation/review enforcement, if configured, closes the
           # final readback-to-merge race. The readback itself cannot do so.
-          node tools/ci/mid-review-premerge-guard.mjs
+          # Private diagnostic output, not a change to the merge decision.
+          umask 077
+          export MID_REVIEW_HALT_DIR="$(mktemp -d "$RUNNER_TEMP/mid-review-halt.XXXXXXXX")"
+          if node tools/ci/mid-review-premerge-guard.mjs; then
+            :
+          else
+            guard_rc=$?
+            if [ -f "$MID_REVIEW_HALT_DIR/receipt.json" ] && [ ! -L "$MID_REVIEW_HALT_DIR/receipt.json" ]; then
+              printf 'review_halt_receipt=%s\n' "$MID_REVIEW_HALT_DIR/receipt.json" >> "$GITHUB_OUTPUT"
+            fi
+            exit "$guard_rc"
+          fi
           response="$(gh api --method PUT "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/merge" -f merge_method=squash -f sha="${EXPECTED_HEAD_SHA}" -f commit_title="MID Agent-Release PR #${PR_NUMBER}")"
           if [ "$(jq -r '.merged' <<<"$response")" != "true" ]; then
             echo "::error::GitHub hat den geprüften Agent-PR nicht zusammengeführt."
@@ -188,6 +199,34 @@ jobs:
             exit 1
           fi
           echo "merge_sha=$(jq -r '.sha' <<<"$response")" >> "$GITHUB_OUTPUT"
+
+      # Scope evidence is collected only for an already failed review guard.
+      # No change to token permissions; a failed check cannot unblock the merge.
+      - name: Release-App und exakten Repository-Scope lesend verifizieren
+        id: review_halt_scope
+        if: failure() && steps.merge.outcome == 'failure' && steps.merge.outputs.review_halt_receipt != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.release_app_token.outputs.token }}
+          RELEASE_BOT_SLUG: ${{ steps.release_app_token.outputs.app-slug }}
+          RELEASE_APP_CLIENT_ID: ${{ vars.MID_RELEASE_APP_CLIENT_ID }}
+        run: |
+          set -euo pipefail
+          [ "$RELEASE_BOT_SLUG" = "mid-release-bot-meteomartini" ]
+          [ -n "$RELEASE_APP_CLIENT_ID" ]
+          app="$(gh api --method GET "/apps/$RELEASE_BOT_SLUG")"
+          jq -e --arg slug "$RELEASE_BOT_SLUG" --arg client "$RELEASE_APP_CLIENT_ID" '.id == 5059236 and .slug == $slug and .client_id == $client' <<<"$app" >/dev/null
+          scope="$(gh api --method GET /installation/repositories -f per_page=100)"
+          jq -e '(.total_count == 1) and ((.repositories | length) == 1) and (.repositories[0].id == 1305110795) and (.repositories[0].full_name == "MeteoMartini/MID")' <<<"$scope" >/dev/null
+
+      - name: Strukturierte Review-Halt-Quittung archivieren
+        if: failure() && steps.merge.outcome == 'failure' && steps.merge.outputs.review_halt_receipt != '' && steps.review_halt_scope.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-review-halt-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.merge.outputs.review_halt_receipt }}
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Zusammengeführten main-Stand laden
         if: steps.pr.outputs.eligible == 'true' && steps.pr.outputs.package_recovered != 'true'
