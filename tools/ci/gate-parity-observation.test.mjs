@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {observeRegressionGate,compareGateParity,observeExecutionReport,observeExecutionArchive,inspectExecutionSnapshot,collectNativeExecutionEvidence,collectNativePinnedExecutionEvidence,collectExecutionEvidence,deriveExecutionExpectations,collectPinnedExecutionEvidence} from './gate-parity-observation.mjs';
+import {observeRegressionGate,compareGateParity,observeExecutionReport,observeExecutionArchive,inspectExecutionSnapshot,collectNativeExecutionEvidence,collectNativePinnedExecutionEvidence,collectExecutionEvidence,deriveExecutionExpectations,collectPinnedExecutionEvidence,deriveMergePackageTreeLineage} from './gate-parity-observation.mjs';
 const repo={id:1305110795,full_name:'MeteoMartini/MID'},sha=c=>c.repeat(40),hash=c=>c.repeat(64);
 test('already-serial fixture text never causes external reads or parallel admission',async()=>{
  const root='/mid-plan-test',seen=[];
@@ -393,4 +393,23 @@ test('native collector requires explicit protected-main evidence before admissio
   // Valid host proceeds only to input validation: no GET/download without a plan.
   for(const collect of [collectNativeExecutionEvidence,collectNativePinnedExecutionEvidence])assert.equal((await collect({})).reason,'BAD_INPUT');
  } finally {for(const k of keys){if(before[k]===undefined)delete process.env[k];else process.env[k]=before[k];}}
+});
+
+test('native Git object lineage: exact synthetic merge tree, squash parent, ZIP-only package delta',async()=>{
+ const root=await mkdtemp(path.join(tmpdir(),'mid-merge-package-'));
+ try{
+  const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+  git('init','-q','--object-format=sha1');git('config','user.name','Fixture');git('config','user.email','fixture@example.invalid');git('config','commit.gpgsign','false');
+  await writeFile(path.join(root,'file.txt'),'base');git('add','.');git('commit','-qm','base');const baseSha=git('rev-parse','HEAD');
+  await writeFile(path.join(root,'file.txt'),'changed');git('add','.');git('commit','-qm','head');const headSha=git('rev-parse','HEAD'),tree=git('rev-parse','HEAD^{tree}');
+  const checkoutSha=git('commit-tree',tree,'-p',baseSha,'-p',headSha,'-m','synthetic merge'),mergeSha=git('commit-tree',tree,'-p',baseSha,'-m','squash');
+  git('checkout','-q','--detach',mergeSha);await writeFile(path.join(root,'MID-professional-replacement.zip'),'fixture only, no ZIP content proof');git('add','.');git('commit','-qm','package');const packageSha=git('rev-parse','HEAD');
+  const pins={root,baseSha,headSha,checkoutSha,mergeSha,packageSha},good=deriveMergePackageTreeLineage(pins);
+  assert.equal(good.status,'PINNED_GIT_TREES_MATCH_ONLY');assert.equal(good.checkoutTreeSha,tree);assert.equal(good.zipBlobSha,git('rev-parse','HEAD:MID-professional-replacement.zip'));assert.equal(good.zipOnlyDelta,true);
+  for(const k of ['testedMergeTreeVerified','eventProvenanceVerified','zipBytesVerified','producerAuthenticated','inputParityVerified','signatureVerified','reuseAuthorized','releaseAuthorized','writeAuthorized'])assert.equal(good[k],false);
+  for(const patch of [{headSha:baseSha},{checkoutSha:headSha},{mergeSha:checkoutSha},{packageSha:headSha},{baseSha:'f'.repeat(40)}])assert.throws(()=>deriveMergePackageTreeLineage({...pins,...patch}));
+  git('checkout','-q','--detach',mergeSha);await writeFile(path.join(root,'MID-professional-replacement.zip'),'fixture');await writeFile(path.join(root,'file.txt'),'unexpected');git('add','.');git('commit','-qm','bad content');assert.throws(()=>deriveMergePackageTreeLineage({...pins,packageSha:git('rev-parse','HEAD')}),/non-ZIP/);
+  git('checkout','-q','--detach',mergeSha);await writeFile(path.join(root,'MID-professional-replacement.zip'),'fixture');await writeFile(path.join(root,'extra'),'unexpected');git('add','.');git('commit','-qm','bad inventory');assert.throws(()=>deriveMergePackageTreeLineage({...pins,packageSha:git('rev-parse','HEAD')}),/non-ZIP/);
+  git('checkout','-q','--detach',mergeSha);await symlink('file.txt',path.join(root,'MID-professional-replacement.zip'));git('add','.');git('commit','-qm','unsafe ZIP');assert.throws(()=>deriveMergePackageTreeLineage({...pins,packageSha:git('rev-parse','HEAD')}),/unsafe/);
+ }finally{await rm(root,{recursive:true,force:true});}
 });

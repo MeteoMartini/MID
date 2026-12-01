@@ -300,6 +300,36 @@ function pinnedGit(root){
  }
  return {commit,tree,blob:sha=>object('blob',sha)};
 }
+// Match the exact pinned Git objects, not a reported build hash or PR title.
+// Independent run/checkout provenance remains a separate requirement.
+function inspectMergePackageTrees(git,{baseSha,headSha,checkoutSha,mergeSha,packageSha}={}){
+ const pins=[baseSha,headSha,checkoutSha,mergeSha,packageSha];
+ if(pins.some(s=>!valid(SHA,s))||new Set(pins).size!==pins.length)fail('invalid merge/package pins');
+ const base=git.commit(baseSha),head=git.commit(headSha),checkout=git.commit(checkoutSha),merge=git.commit(mergeSha),pack=git.commit(packageSha);
+ if([base,head,checkout,merge,pack].some(c=>!c||!valid(SHA,c.tree)||!Array.isArray(c.parents)))fail('invalid pinned commit objects');
+ if(checkout.parents.length!==2||checkout.parents[0]!==baseSha||checkout.parents[1]!==headSha||
+    merge.parents.length!==1||merge.parents[0]!==baseSha||
+    pack.parents.length!==1||pack.parents[0]!==mergeSha)fail('merge/package parent mismatch');
+ if(checkout.tree!==merge.tree)fail('tested checkout and squash tree differ');
+ const old=git.tree(merge.tree),next=git.tree(pack.tree),zipPath='MID-professional-replacement.zip';
+ const zip=next.get(zipPath),prior=old.get(zipPath);
+ if(!zip||zip.mode!=='100644'||!valid(SHA,zip.sha)||(prior&&(prior.mode!=='100644'||prior.sha===zip.sha)))fail('missing, unsafe or unchanged release ZIP');
+ if(next.size!==old.size+(prior?0:1))fail('non-ZIP tree inventory drift');
+ for(const [name,entry] of old){
+  if(name===zipPath)continue;
+  const newer=next.get(name);
+  if(!newer||entry.mode!==newer.mode||entry.sha!==newer.sha)fail('non-ZIP tree content or mode drift');
+ }
+ return Object.freeze({schema:'mid.merge-package-tree-observation.v1',status:'PINNED_GIT_TREES_MATCH_ONLY',
+  baseSha,headSha,checkoutSha,mergeSha,packageSha,checkoutTreeSha:checkout.tree,packageTreeSha:pack.tree,zipBlobSha:zip.sha,
+  pinnedTreeMatch:true,zipOnlyDelta:true,eventProvenanceVerified:false,testedMergeTreeVerified:false,zipBytesVerified:false,
+  snapshotProvenanceVerified:false,producerAuthenticated:false,inputParityVerified:false,writeAuthorized:false,...authority});
+}
+/** Reuse the bounded SHA-1 object reader. Caller pins are NOT authority. */
+export function deriveMergePackageTreeLineage({root,...pins}={}){
+ return inspectMergePackageTrees(pinnedGit(root),pins);
+}
+
 /** Reconstruct expected execution from immutable Git objects, without executing
  * candidate code. Caller must independently establish event and snapshot pins.
  */
