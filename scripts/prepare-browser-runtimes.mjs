@@ -43,6 +43,7 @@ if(needsApt){
   assert.equal(planMidUbuntuMirrorList(await readFile(mirrorPath,'utf8'),preferred).status,'ALREADY_REDUNDANT','MID_APT_MIRRORLIST_READBACK_FAILED');
  }
  console.log('[browser-setup] APT mirror plan: '+mirrorPlan.status+'; preferred archive: '+preferred);
+ if(mirrorPlan.sourceProfile==='US_WEST_2_PRIORITY_ONLY')console.log('[browser-setup] APT source profile: US_WEST_2_PRIORITY_ONLY');
  // Per-command configuration: no stale-index success or unbounded network waits.
  // No changes to authentication, TLS, Valid-Until, suites or keyrings.
  const aptDir=await mkdtemp(join(tmpdir(),'mid-browser-apt-'));

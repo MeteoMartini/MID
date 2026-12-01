@@ -103,6 +103,24 @@ describe('MID pinned Chromium + WebKit smoke-before-apt',()=>{
   expect(planMidUbuntuMirrorList(input.replace('priority:1','priority:1 arch:amd64'),'canonical')).toEqual({status:'RETAIN_UNRECOGNIZED',sedArgs:[]});
   expect(()=>planMidUbuntuMirrorList(input,'arbitrary')).toThrow('MID_APT_MIRROR_PRIORITY_UNSUPPORTED');
  });
+ it('recognizes only exact West-2 priority-only profiles and records a fixed non-sensitive label',()=>{
+  const west='http://us-west-2.ec2.archive.ubuntu.com/ubuntu/\tpriority:1\nhttps://archive.ubuntu.com/ubuntu/\tpriority:2\nhttps://security.ubuntu.com/ubuntu/\tpriority:3\n';
+  const kernel='https://mirrors.edge.kernel.org/ubuntu/';
+  const canonical='https://archive.ubuntu.com/ubuntu/';
+  for(const preferred of ['kernel','canonical'] as const){
+   const plan=planMidUbuntuMirrorList(west,preferred);
+   expect(plan.status).toBe('RESTORE_INDEPENDENT_ARCHIVES');
+   expect(plan.sourceProfile).toBe('US_WEST_2_PRIORITY_ONLY');
+   if(process.platform==='linux'){
+    const actual=execFileSync('sed',['-E',...plan.sedArgs],{input:west,encoding:'utf8'});
+    expect(actual).toBe((preferred==='kernel'?kernel:canonical)+'\tpriority:1\n'+(preferred==='kernel'?canonical:kernel)+'\tpriority:2\nhttps://security.ubuntu.com/ubuntu/\tpriority:3\n');
+    expect(planMidUbuntuMirrorList(actual,preferred)).toEqual({status:'ALREADY_REDUNDANT',sedArgs:[]});
+   }
+  }
+  for(const unknown of [west.replace('west-2','west-1'),west.replace('ubuntu.com/','ubuntu.com.evil.example/'),west.replace('priority:1','priority:1 arch:amd64'),west.replace('priority:3','priority:4'),west+'https://other.example/ubuntu/\n',west.replace('priority:2','priority:1')]){
+   expect(planMidUbuntuMirrorList(unknown)).toEqual({status:'RETAIN_UNRECOGNIZED',sedArgs:[]});
+  }
+ });
  it('retains pinned versions and mandatory browser test contract',()=>{
   const code=readFileSync('scripts/prepare-browser-runtimes.mjs','utf8');
   expect(code).toContain('playwright@1.56.1');
