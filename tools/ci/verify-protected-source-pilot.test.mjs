@@ -3,20 +3,21 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {inspectSignedObservation,verificationArgs} from './verify-protected-source-pilot.mjs';
+import {PROTECTED_SOURCE_REQUIRED_JOBS} from './protected-source-attestation.mjs';
 
 const SIGNER='a'.repeat(40),SOURCE='b'.repeat(40);
 const NOW=Date.parse('2026-10-30T20:20:00.000Z');
 const H=x=>createHash('sha256').update(x).digest('hex');
 const clone=x=>structuredClone(x);
 function fixture(){
- const mandatoryJobs=Array.from({length:12},(_,i)=>({name:'required-'+i,id:100+i,conclusion:'success'}));
- const report={schema:'mid.protected-source-observation.v1',
+ const mandatoryJobs=PROTECTED_SOURCE_REQUIRED_JOBS.map((name,i)=>({name,id:100+i,conclusion:'success'}));
+ const report={schema:'mid.protected-source-observation.v3',
   producerWorkflow:'MeteoMartini/MID/.github/workflows/attested-source-qualification.yml',
   repo:'MeteoMartini/MID',repoId:1305110795,signerSourceSha:SIGNER,
   sourceSha:SOURCE,sourceTreeSha:'c'.repeat(40),originalBaseSha:'d'.repeat(40),
   sourceRunId:41116474513,runAttempt:1,sourcePrNumber:532,
   issuedAt:'2026-10-30T20:02:00.000Z',expiresAt:'2026-10-31T20:02:00.000Z',
-  releaseAuthorized:false,reuseAuthorized:false,mandatoryJobs,optionalJobs:[]};
+  releaseAuthorized:false,reuseAuthorized:false,mandatoryJobs,optionalJobs:[],lineage:{schema:'mid.promoted-source-lineage.v1',mergedSourceSha:'e'.repeat(40),testedMergeTreeVerified:false,installerEvidenceVerified:false,reuseAuthorized:false,releaseAuthorized:false}};
  const bytes=Buffer.from(JSON.stringify(report,null,2)+'\n');
  const run={id:5001,run_attempt:1,head_sha:SIGNER,head_branch:'main',
   path:'.github/workflows/attested-source-qualification.yml',event:'workflow_dispatch',
@@ -28,7 +29,7 @@ function fixture(){
   {name:'Verifizierte Source-Signatur unabhängig gegenprüfen',id:2,run_id:5001,
    run_attempt:1,head_sha:SIGNER,status:'in_progress',conclusion:null}]};
  const verified=[{verificationResult:{signature:{certificate:{
-  sourceRepository:'MeteoMartini/MID',sourceRepositoryIdentifier:'1305110795',
+  sourceRepositoryURI:'https://github.com/MeteoMartini/MID',sourceRepositoryIdentifier:'1305110795',
   sourceRepositoryDigest:SIGNER,sourceRepositoryRef:'refs/heads/main'}},
   verifiedTimestamps:[{timestamp:'2026-10-30T20:03:00Z'}],
   statement:{_type:'https://in-toto.io/Statement/v1',
@@ -41,8 +42,8 @@ function fixture(){
 test('synthetic signed-source observation verifies but grants zero production permission',()=>{
  const f=fixture(),result=inspectSignedObservation(f,f.expected);
  assert.equal(result.signatureVerified,true);
- assert.equal(result.sourceReverified,true);
- assert.equal(result.mandatoryJobs,12);
+ assert.equal(result.sourceReverified,true);assert.equal(result.promotedLineageReverified,true);assert.equal(result.testedMergeTreeVerified,false);
+ assert.equal(result.mandatoryJobs,13);
  assert.equal(result.reuseAuthorized,false);
  assert.equal(result.releaseAuthorized,false);
 });
@@ -80,6 +81,8 @@ test('signed JSON must match fresh GitHub evidence, timestamps and immutable per
   f=>{const r=JSON.parse(f.bytes);r.expiresAt='2026-10-31T21:02:00.000Z';f.bytes=Buffer.from(JSON.stringify(r,null,2)+'\n')},
   f=>f.independent.mandatoryJobs[0].id=999,
   f=>f.independent.sourceSha='f'.repeat(40),
+  f=>f.independent.lineage.mergedSourceSha='f'.repeat(40),
+  f=>{const r=JSON.parse(f.bytes);r.lineage.testedMergeTreeVerified=true;f.bytes=Buffer.from(JSON.stringify(r,null,2)+'\n')},
   f=>f.expected.prNumber=533
  ];
  for(const mutate of mutations){
@@ -89,7 +92,7 @@ test('signed JSON must match fresh GitHub evidence, timestamps and immutable per
 test('fake, mismatched or ambiguous Sigstore certificates fail closed',()=>{
  const mutations=[
   f=>f.verified=[],f=>f.verified.push(clone(f.verified[0])),
-  f=>f.verified[0].verificationResult.signature.certificate.sourceRepository='other/repo',
+  f=>f.verified[0].verificationResult.signature.certificate.sourceRepositoryURI='https://github.com/other/repo',
   f=>f.verified[0].verificationResult.signature.certificate.sourceRepositoryIdentifier='5',
   f=>f.verified[0].verificationResult.signature.certificate.sourceRepositoryDigest=SOURCE,
   f=>f.verified[0].verificationResult.signature.certificate.sourceRepositoryRef='refs/heads/dev',
@@ -99,6 +102,14 @@ test('fake, mismatched or ambiguous Sigstore certificates fail closed',()=>{
  ];
  for(const mutate of mutations){
   const f=fixture();mutate(f);assert.throws(()=>inspectSignedObservation(f,f.expected));
+ }
+});
+test('Fulcio repository URI must be exact; invented certificate aliases never substitute',()=>{
+ for(const uri of [undefined,'MeteoMartini/MID','http://github.com/MeteoMartini/MID','https://github.com/MeteoMartini/MID/','https://github.com.evil.example/MeteoMartini/MID']){
+  const f=fixture(),cert=f.verified[0].verificationResult.signature.certificate;
+  cert.sourceRepository='MeteoMartini/MID';
+  if(uri===undefined)delete cert.sourceRepositoryURI;else cert.sourceRepositoryURI=uri;
+  assert.throws(()=>inspectSignedObservation(f,f.expected),/certificate identity/);
  }
 });
 test('canonical bytes reject whitespace aliases and JSON key duplicates',()=>{

@@ -1,5 +1,6 @@
 import {mkdir,mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
+import assert from 'node:assert/strict';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {prepareReleaseRepository} from './prepare-release-repository.mjs';
@@ -19,6 +20,19 @@ for(const [label,workflow] of [['ci/github',canonicalWorkflow],['workflow-patche
 }
 
 const temp=await mkdtemp(path.join(tmpdir(),'mid-no-workflow-selfmod-'));
+// Reject catalog-invalid notes before touching version, notes, target or cleanup.
+for(const schema of [undefined,0,'1',1]){
+ const fixture=await mkdtemp(path.join(tmpdir(),'mid-notes-schema-'));
+ try{
+  const pkg=JSON.stringify({version:'0.9.85.543'}),target=JSON.stringify({fromVersion:'0.9.85.543',toVersion:'0.9.85.544'});
+  await writeFile(path.join(fixture,'package.json'),pkg);await writeFile(path.join(fixture,'MID_RELEASE_TARGET.json'),target);
+  await writeFile(path.join(fixture,'RELEASE_NOTES.md'),'unchanged\n');
+  await writeFile(path.join(fixture,'MID_RELEASE_NOTES_0.9.85.544.json'),JSON.stringify({schema,version:'0.9.85.544',external:['visible'],internal:['technical']}));
+  let calls=0;const run=()=>prepareReleaseRepository({root:fixture,githubActions:true,runGitCleanup:()=>{calls++;return {status:0}}});
+  if(schema===1){await run();assert.equal(JSON.parse(await readFile(path.join(fixture,'package.json'),'utf8')).version,'0.9.85.544');assert.equal(calls,1);}
+  else{await assert.rejects(run,/schema: 1 erforderlich/);assert.equal(calls,0);assert.equal(await readFile(path.join(fixture,'package.json'),'utf8'),pkg);assert.equal(await readFile(path.join(fixture,'MID_RELEASE_TARGET.json'),'utf8'),target);assert.equal(await readFile(path.join(fixture,'RELEASE_NOTES.md'),'utf8'),'unchanged\n');}
+ }finally{await rm(fixture,{recursive:true,force:true});}
+}
 try{
  await mkdir(path.join(temp,'.github','workflows'),{recursive:true});
  for(const [sourceRelative] of managedFiles){

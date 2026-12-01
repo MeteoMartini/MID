@@ -20,7 +20,7 @@ describe('review mitigation shadow, no authority',()=>{
   expect(planReviewMitigation(fixture({guard:{ok:false,reason:'MID_REVIEW_OPEN_THREAD'}}))).toMatchObject({state:'HOLD',openThreads:null,reason:'REVIEW_EVIDENCE_UNKNOWN'});
   expect(planReviewMitigation(fixture({guard:{...guard,openThreads:0}}))).toMatchObject({state:'HOLD',reason:'REVIEW_EVIDENCE_INCONSISTENT'});
   expect(planReviewMitigation(fixture({guard:{...guard,activeChangeRequests:1}}))).toMatchObject({state:'HOLD',reason:'FORMAL_CHANGE_REQUEST_REQUIRES_DISPOSITION'});
-  expect(planReviewMitigation(fixture({guard:{ok:true,reason:'READBACK_CLEAN',openThreads:0,resolvedThreads:12,activeChangeRequests:0}}))).toMatchObject({state:'CLEAN_OBSERVATION',releaseAuthorized:false});
+  expect(planReviewMitigation(fixture({guard:{ok:true,reason:'READBACK_CLEAN',openThreads:0,resolvedThreads:12,activeChangeRequests:0}}))).toMatchObject({state:'HOLD',reason:'CLEAN_COUNTS_UNVERIFIED',reviewEvidenceVerified:false,releaseAuthorized:false});
  });
  it('counts linear history across HEAD changes and refuses resets, duplicates, malformed trailers and overflow',()=>{
   const chain=[];let prev=base;
@@ -32,12 +32,20 @@ describe('review mitigation shadow, no authority',()=>{
    expect(countMitigationRounds({base,head,version,commits})).toBeNull();
  });
  it('never permits a provider, unknown model or paid fallback without separate verified routing',()=>{
-  for(const provider of ['openai','groq','openrouter','other','constructor','__proto__'])expect(planProvider(provider)).toMatchObject({state:'HOLD',maxCalls:0,externalCallsAuthorized:false});
+  const expected = [
+   ['openai',null,'API_BUDGET_AND_ENTITLEMENT_UNVERIFIED'],
+   ['groq','openai/gpt-oss-20b','VERIFIED_ROUTER_BINDING_REQUIRED'],
+   ['openrouter','google/gemma-4-26b-a4b-it:free','VERIFIED_ROUTER_BINDING_REQUIRED'],
+  ] as const;
+  for(const [provider,model,reason] of expected)
+   expect(planProvider(provider)).toEqual({state:'HOLD',provider,model,reason,maxCalls:0,externalCallsAuthorized:false,paidFallback:false});
+  for(const provider of ['other','constructor','__proto__'])
+   expect(planProvider(provider)).toEqual({state:'HOLD',reason:'PROVIDER_NOT_ALLOWLISTED',maxCalls:0,externalCallsAuthorized:false});
  });
  it('only prepares lossless notes split as a ref-free untrusted proposal',()=>{
-  const raw=JSON.stringify({schema:1,version,internal:['Alpha; Beta','Gamma'],external:['Keep']});
+  const raw=JSON.stringify({schema:1,version,internal:['Alpha; Beta','Gamma'],external:['Keep'],sourceOfTruth:['Pinned evidence']});
   const p=proposeNotesSplit({raw,index:0,segments:['Alpha','Beta']});
-  expect(JSON.parse(p.content)).toEqual({schema:1,version,internal:['Alpha','Beta','Gamma'],external:['Keep']});
+  expect(JSON.parse(p.content)).toEqual({schema:1,version,internal:['Alpha','Beta','Gamma'],external:['Keep'],sourceOfTruth:['Pinned evidence']});
   expect(p).toMatchObject({writeAuthorized:false,releaseAuthorized:false,state:'UNTRUSTED_PROPOSAL_ONLY'});
   for(const segments of [['Alpha','Changed'],['Alpha'],[' Alpha','Beta']])expect(()=>proposeNotesSplit({raw,index:0,segments})).toThrow();
  });

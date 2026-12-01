@@ -1,3 +1,182 @@
+## MID v0.9.85.549 · 2026-12-01 · Robustere Browser-Prüfumgebung bei regionalen Paketspiegeln
+
+- Exakter US-West-2-Host ausschließlich innerhalb der bestehenden vollständigen Priority-only-Profilprüfung. Security-Eintrag, erlaubte Zielarchive, APT-Signaturen, Zeitlimits und Chromium/WebKit-Pflicht unverändert.
+- Fester Diagnosewert für tatsächlich vollständig erkanntes West-2-Profil; keine Ausgabe unbekannter Listen oder URLs. Positive und negative GNU-sed-/Unit-Fixtures, native Draft-QA erforderlich.
+
+## MID v0.9.85.548 · 2026-12-01 · Präzisere Prüfung wiederholter Release-Läufe
+
+- Run-/Attempt-Zeitsemantik für Installer-Closure, Broker-Beobachtung und Promotion-Wakeup konsolidiert. Exakte gemeinsame Identität und unabhängige kanonische Chronologie, zusätzlicher zweiter Attempt-Readback; keine Uhrtoleranz.
+- Acht vorqualifizierte Originalblobs aus #1072 auf vollständig erhaltener .547. Nur begrenzte lesende Zusatzabfragen, keine Retry-/Merge-/Schreib-/Release-Autorität oder Workflowänderung.
+
+## MID v0.9.85.547 · 2026-12-01 · Robustere Browser-Prüfumgebung und Release-Nachweise
+
+- Vorhandener #1071 auf .546 synchronisiert. APT-Priorität nur bei positiv belegter Erreichbarkeit ändern. Signaturen, TLS, Security-Pocket, Retrygrenzen und Chromium-/WebKit-Gates unverändert.
+- Exakte gemeinsame Run-/Attempt-Identität beibehalten. Separate UTC-Chronologien und vollständige doppelte Readbacks. Kein Reuse, keine neue Release-Autorität, keine Workflow-/Lockfile-/Rechteänderung.
+
+## MID v0.9.85.546 · 2026-12-01 · Verlässliche Prüfpläne und präzise Herkunftsprüfung
+
+- Vorqualifizierter #1069-Intake auf vollständig erhaltener .545: konservativer nativer parse-only Prüfplan und exaktes Fulcio-Feld sourceRepositoryURI; keine Reuse-/Release-Autorität.
+- Branchgebundener lesender Plan-Diagnosetest ausdrücklich als QA beibehalten: nur exakter #1069-PR-Kontext, keine Ausführung der Kandidatenregressionen, maximal300s und begrenzte Ausgabe. Im geschützten Release/Installer nicht aktiviert. Keine Workflow-/Rechte-/Lockfileänderung.
+
+## MID v0.9.85.545 · 2026-12-01 · Sicherheitsupdate der Node.js-Buildumgebung
+
+- Node.js 22.16.0 → 22.23.5 Security-LTS; deklarierter npm-Pin 10.9.2 → 10.9.9 entsprechend Herstellerbundle. 25 Workflows, deren kanonische Spiegel, zwei Transportspiegel, zwei bestehende Regressionstests und package.json synchronisiert; keine Lockfile-, Berechtigungs- oder Gate-Änderung.
+- Neue native Draft-, Source-, Installer-, Worker-/Pages-/Stable-/Katalog-QA und unabhängige Buildparität sind erforderlich. Keine Vorabbehauptung einer erfolgreichen neuen Toolchain-Ausführung.
+
+## MID v0.9.85.544 · 2026-12-01 · Aktualisierte GitHub-App-Token-Komponente
+
+- actions/create-github-app-token 3.3.0 → 3.4.0: offizieller Commit f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc, undici-Bugfix; action.yml alt/neu byteidentisch. Drei Workflows mit allen bestehenden Spiegeln und Widget-Pin-Regression synchron.
+- Keine Änderung von Token-Scope, Secret, OIDC, Berechtigungen, Triggern, Lockfile oder bestehenden Gate-Anforderungen. CodeQL 4.39.5 und cross-spawn 7.1.0 unverändert. Tatsächlicher operativer Token-Nachweis erst mit regulären Bot-/Installer-/Widget-Runs.
+
+## MID v0.9.85.543 · 2026-12-01 · Release-Nachweise mit unabhängigem Prüfplan und geschützter Herkunft
+
+- Git-Objekt-basierte Sollwertableitung mit vollständigem Regressionstestbestand, unveränderten Default-Plannern und direktem Anschluss an den begrenzten Attempt-/Digest-/ZIP-Collector.
+- Geschützte Source-Beobachtung und unabhängiger Sigstore-Verifier v3 binden die aktuellen 13 Pflichtjobs, drei bedingten Jobs und die exakte Source-/Squash-/Paket-/Stable-Linie. Keine Wiederverwendungs- oder Release-Autorität, keine Signatur-/Live-Abnahme vorweggenommen.
+- Keine Workflow-/Trigger-/Berechtigungs-, Lockfile-, Installer-, Bot- oder Wetterlogikänderung. Broker-/Review-Mitigation-Restkandidaten bleiben im gesicherten Herkunfts-SHA für getrennten Intake erhalten.
+- Repair missing schema:1 in historical .542 notes; no retroactive .542 catalog or tag mutation. .543 notes carry valid schema1.
+
+## MID v0.9.85.542 · 2026-12-01 · Aktualisierte Sicherheitsanalyse
+
+- CodeQL init/analyze gemeinsam von 4.39.3 auf 4.39.5, SHA 915412ff23e8b7659517e607487dbeae018f2934, Bundle 2.27.6. Ursprung #1057; kanonischer und aktiver Workflow, Sync-Generator und vorhandene Pin-Regressionen konsistent.
+- Keine Trigger-, Rechte-, Query-, Build-Modus-, App-Dependency- oder Lockfileänderung. .540 cross-spawn-Sicherheitskorrektur erhalten.
+
+## MID v0.9.85.541 · 2026-12-01 · Release-Prüfungen mit präziseren Ausführungsnachweisen
+
+- Zehn exakte Source-Timing-/Regression-Execution-/Gate-Paritätsblobs aus #1056 einschließlich Digest-gebundener ZIP-Prüfung und lesendem Attempt-Collector.
+- Nur zwei optionale Timing-Uploads dürfen fehlschlagen; sämtliche Pflichtprüfungen, Rechte, Trigger und Installer-Gates unverändert. Kein Build-Reuse, keine Signatur oder neue Freigabeautorität. .540 Security-Lockfile bleibt erhalten.
+
+## MID v0.9.85.540 · 2026-12-01 · Review-Nachweise nachvollziehbarer prüfen
+
+- Sechs exakte Review-Halt-/Consumer-/Budget-Blobs aus #1056 mit strikt gemeinsamer Katalogprüfung und realen synthetischen ZIP-Gegenproben. Bestehende Release-Train-Regressionen vollständig erhalten.
+- Diagnostik ohne Workflow-Aktivierung, keine produktive Review-Mitigationsberechtigung, keine atomare Budgetreservierung, keine App-/Guard-/Triggeränderung. Der aktuelle produktive Guard liefert die neuen Receipt-Felder noch nicht; Live-Konsum bleibt fail-closed. #526/#983/#1024 offen.
+- Source-Gate 46579681247, Job 142410795211: neues CRITICAL GHSA-ghv9-86vm-4v8m/CVE-2026-137199 in cross-spawn 7.0.6. Minimaler transitive Lockfile-Fix 7.1.0 innerhalb @ionic/utils-subprocess ^7.0.3; Registry-Integrität und Hersteller-Tag/Git-HEAD 515dc55a97592a3d96745b8ed47d084baff00f1f exakt abgeglichen. Dependencies/Engines/License unverändert; keine pauschalen Upgrades oder Audit-Ausnahmen. Neue QA, npm ci und vollständiger Audit erforderlich.
+
+## MID v0.9.85.539 · 2026-11-30 · Veröffentlichungsnachweise einheitlicher prüfen
+
+- Selektiver Intake von sechs exakt geprüften Code-/Testblobs aus #1056; gemeinsame Installer- und Katalogidentität für Broker-, Vorgänger- und Wakeup-Beobachtung; Regressionen gegen doppelte Dispatches, fehlende oder driftende Zeitstempel sowie fremde Runs.
+- Nur lesende Beobachtungen, keine neue Freigabe-, Retry-, Schreib- oder Reservierungsautorität. Keine Workflow-, App-Identitäts-, Review-Guard- oder Build-Paritätsänderungen. #526/#983 bleiben offen.
+
+## MID v0.9.85.538 · 2026-11-30 · Unabhängige Build-Vergleiche präzisieren
+
+- Isolierter diagnostischer Paritäts-Intake aus #1056 a96adc3209ad229c4e594319ca67c636b39ee1ea: fünf exakte Workflow-/Code-/Testblobs und selektiver Testaggregator, kanonischer Build-Input-Resolver unverändert.
+- Begrenzte Same-run/Attempt-Artefaktübertragung, unabhängige Byteinventur, Metadaten-/Input-Recheck; kein Ausführen oder Deployen des übertragenen Artefakts, kein Signatur-/Reuse-/Release-Permit.
+- Keine Änderungen an produktiven Source-/Installer-Pflichtgates, Broker, Review oder Rechten. #526/#983 bleiben offen; geschützte Attestierung separat.
+
+## MID v0.9.85.537 · 2026-11-30 · Automatische Fehlerbehandlung präziser absichern
+
+- Exakter Run-/Attempt-/Job-/SHA-gebundener Logtransport, getrennte stdout/stderr, Exitstatus, Timeout und Größenlimit; unvollständige oder mehrdeutige Daten führen zu HOLD.
+- Vor dem unveränderten Retry-POST erneuter Main/Stable/Run/Attempt/Workflow-/Repo-ID-Abgleich; kein atomarer CAS und kein produktiver Live-Retry-E2E behauptet. Keine Änderung von Berechtigungen, Triggern, Retry-Budget, Source-/Installer-Pflichtgates.
+- Zwei identische Workflowblobs und fokussierter Shelltest aus #1056 404a02231a74110cbbe06167e12735abfe1e9312; selektiver Import in unveränderten Stable-Bootstrap-Test. #526/#983 bleiben offen.
+
+## MID v0.9.85.536 · 2026-11-30 · Veröffentlichungsfehler nachvollziehbarer einordnen
+
+- Isolierter read-only Recovery-Intake aus #1056 d7a29709b1c1c14d8f69853e49865c0c3e3124e4: drei exakte Diagnose-/Testblobs und ausschließlich die zugehörigen Regressionen in der bestehenden Testsuite.
+- Run-/Attempt-/Job-/SHA-Bindung, wiederholte Inventar- und Ref-Prüfung, begrenzte optionale CLI-Logerfassung mit separater stderr-/Exit-/Signalprüfung. Keine Rohlogs im Ergebnis, keine automatische Ausführung, kein Retry-, Schreib- oder Release-Permit.
+- Keine Änderungen an Source-Bot, Installer, Workflows, Produktionsfence, App-Identität, Reviews oder Artefakt-Wiederverwendung. #526/#983 bleiben offen.
+
+## MID v0.9.85.535 · 2026-11-30 · Veröffentlichungsabläufe transparenter beobachten
+
+- Isolierter P0-Intake #526 aus #1056 f1789d9362299f4c96f2c5637394263b84e6994c: 13 exakte Diagnose-/Test-/Workflowblobs. Bestehendes Timing-Audit um rein lesende, SHA-gebundene Wakeup-Beobachtung erweitern; keine Änderung an Source-Bot, Installer, Review-Gate, Freigaben, Publikationslock oder Recovery-Autorität.
+- Die lesende Backlog-Abfrage nutzt eine enge GET-Allowlist; der bestehende Preflight besitzt bereits issues:read. Keine neuen Secrets, Schreibrechte, Scheduler oder Gebühren. Beobachtung ist keine atomare Reservierung und autorisiert keinen Release.
+- Historische kombinierte Draft-, SHA- und Buildparitätsläufe des Quell-PR sind keine Abnahme dieses selektiven HEAD; neue vollständige Draft-/Source-/Installer-/Stable-QA erforderlich.
+
+## MID v0.9.85.534 · 2026-11-29 · Verlässlichere RUC-Datenevidenz
+
+- Isolierter RUC-Diagnose-/Observer-Scope aus dem gesicherten #1053 HEAD f648500d8fab8d0a11e2364b65228669b05fee2e: acht unveränderte Fach- und Testblobs. Vollständige erneute Einzelrun-Inventur nur bei nachgewiesenem API-Restbudget und unveränderter Artefakt-/SHA-/Parent-Prüfung. Bei unklarer Provenienz oder ausgeschöpftem Budget fail-closed.
+- P3 gepaarte Offline-A/B- und Wire-Paritätsdiagnose; keine produktive Kompression, keine geänderte EPS-Quantilberechnung oder Publisher-Autorität, kein behaupteter Speedup oder 168h-SLO-PASS.
+
+## MID v0.9.85.533 · 2026-11-29 · Robustere technische Veröffentlichungsprüfungen
+
+- Isolierter APT-/Browser-Runtime-Scope aus #1055: vier unveränderte Fach- und Testblobs aus 3d700c052e9653c2f4c4e4853a6eaf08349df74e. Bekannte Ubuntu-Mirrorprofile erhalten zwei getrennte HTTPS-Archive; Security-Quelle, Signaturen, Zeitlimits, Browserprüfungen und alle Releasegates bleiben unverändert. Unbekannte Profile unverändert; tatsächliche Runner-Transportverfügbarkeit bleibt zu prüfen.
+- Historische kombinierte Draft-QA 46282117868 und SHA-QA 46282178067 gelten ausschließlich für 3d700c052e9653c2f4c4e4853a6eaf08349df74e. Neue exakte Draft-/SHA-QA und vollständige Source-/Installer-Pflichtkette erforderlich. Kein Broker-/Workflow-/Release-Autoritätswechsel.
+
+## MID v0.9.85.532 · 2026-11-29 · Klarere Taupunktanzeige unter Aktuell
+
+- Nur die gemeinsame Taupunkt-Darstellungsvariable in src/App.tsx geändert; kompakte und erweiterte Darstellung sowie zugängliche Quellen-/Detailinformation erhalten. Einheit, Rundung, Temperatur-/Feuchtelogik, NoData und amtliche Warnungen unverändert.
+- Bestehende Pflichtregression scripts/test-current-moisture-0985462.mjs um fünf Darstellungs-/Provenienzassertions erweitert. Beide Blobs exakt aus dem vorqualifizierten früheren #1052-HEAD übernommen; neue kombinierte Draft-/SHA-/Review-/Source-/Installer-/Pages-/Stable-/Katalogprüfung erforderlich.
+- Der unabhängige Modellscope #1049/#1051 inklusive gemeinsamer Consumer-Härtung bleibt unveröffentlicht und vollständig SHA-gesichert im direkten Parent 749d79a73f9c3ebdfb04d8cb314d362af8bd9319. Keine Worker-/Daten-/Modelländerung in diesem Release; kein neues Providerbudget. Original-PRs nicht schließen; bei späterem Intake frische Stable-Basis und echte Originalpayloads/KNMI/AIFS/ICON-Cutover qualifizieren.
+
+## MID v0.9.85.531 · 2026-11-29 · Verlässliche hyperlokale Einzelparameter und zeitkohärente Temperaturreferenzen
+
+- Vorbereiteter gemeinsamer P0-Train auf .529: #1046 @ df52b51626b2812a00da6152a1f17699cb604129; ref-freie Temperaturergänzung 6e9cc54c3568f7a2a59b10b58c703b76fa6b940e (2 Originalblobs); #1048 @ 3112b92d68d9a389a166f15fe90526623d71bcd3 (5 disjunkte Originalblobs). Historische Vorbereitung: Owner #1046, damals ohne Release-Target.
+- Strikte Hintergrundwerte, exakte Batchgröße, Cachegeneration v2 mit begrenzter v1-Eviction; unveränderte Cachefristen, keine zusätzlichen Requests, CSS, Abhängigkeiten oder Publisher. Vier kanonische Wetterfragmente ergeben exakt weather.ts.
+- Zeitanker- und Interpolationssupport für Momentanwerte, kein Nearest-/Extrapolationsfallback. 90-min maximale Stützstellenspanne als konservative MID-Regel, keine neue amtliche Norm oder kalibrierte Vorhersagegüte.
+- #1045 verbleibend: Feld-/Lauf-/Intervallprovenienz, tatsächliche Stationszeit, native Herkunft, thermodynamische und empirische Qualifikation. #914 nicht duplizieren. #1049 separater dringlicher P1 Cutover-Kandidat; echte Antwortform vor/nach Umstellung nachweisen, P0-Train nicht durch ungeklärten Provider-Scope blockieren.
+- Kombinierte Draft-QA 46198242267: 798 bestanden, 1 fehlgeschlagen, 3 skipped. Ursache: withCanonicalUtci koerzierte fehlende Eingaben zu 0. Kanonischer Forecast-Fusionspfad verlangt finite numerische Temperatur/Wind/Feuchte/Bewölkung, erhält bisherigen apparent-Wert/Kind bei fehlender Eingabe; echte Null zulässig. Originaltest unverändert, zusätzliche 33 Fälle. Keine Änderung der UTCI-Formel, Höhen-Fallbacks oder Warnlogik; damaliger UV-Fallback wird im folgenden Review-Fix präzisiert.
+- Kombinierte Draft-QA 46199277207 auf a9600d23d294659fb3286e607d8c9e0d18aeeb06: 832 passed, 3 skipped, 0 failed; gezielte Regression und SHA-Prüfung success. Neue Stable .530 vollständig übernommen; keine Überschneidung der zehn Kandidatenpfade mit Stable-Änderungen. Neuer HEAD benötigt eigenständige QA.
+- Release-Inhalte sind bis zum erfolgreichen Installer/Stable/Katalog nur vorgesehen. Reviewkorrektur: finite bestehende Feldgrenzen ohne Anker/Referenz erhalten; fehlende oder negative UV-Werte nicht als echte Null für UTCI einsetzen; nichtnulliger Interpolationsbias als unabhängige Testoracle. Keine neue Feldgrenze, keine Änderung der UTCI-Formel oder amtlichen Warnlogik.
+- Zweiter Source-Lauf 46242617475: Vitest 847 passed, 3 skipped, SHA 46242635830 success und sechs Reviewthreads aufgelöst, aber Heavy-browser-state 141282615059 erneut APT-Mirror Exit 124 (300016 ms) vor WebKit-Abnahme. Browser-Setup verwendet bei tatsächlich fehlenden Hostbibliotheken einen separaten HTTPS-Ubuntu-Archivmirror (Linux Kernel Archives), unveränderte Suites/Keyrings/Security-Quellen; befristete APT-Konfiguration mit 20s Verbindungs-/Transfer-Timeout, einem Acquire-Retry und strengem Update-Fehlermodus; beide realen Engine-Starts, gepinnte Playwright-Version und vollständige Browserregression bleiben zwingend. Keine Signatur-/TLS-/Valid-Until-Ausnahme. Neue Runner-Abnahme erforderlich.
+
+## MID v0.9.85.530 · 2026-11-28 · Laufgleiche saisonale Karten und vorbereitete OPERA-Rasterprojektion
+
+- Selektiver Intake: #1042 @ 8a771eee693211f9201b919386aa27da5b59bb90 (12 Pfade) und OPERA-A d7057c1cad6a5c6e311ae451f82680b8e686a8a3 aus #937 (4 disjunkte Pfade). Keine Vollübernahme von #937.
+- Statische Phasenflächenregression auf vorbereiteten Sampler aktualisiert; Quellen-, NoData- und Zukunftsgates erhalten. Unabhängiger eingefrorener Projektionsreferenztest bleibt erhalten.
+- Schnee-Pilot ausschließlich Header-/Quellen-QA; keine produktive Freigabe geometrischer Schneehöhe oder neuer Datenversorgung.
+- Keine gemessene Leistungsverbesserung oder physische iOS-Abnahme behauptet. #937 Restumfang, #889, #1043, #1038 und #541 bleiben separat.
+- Zusätzlich konsolidierter read-only RUC-Evidenzintake #1047 @9d643ee08391c12a1c85061fc00b2ff21a036878 aus aktuellen #993/#554-Handoffs: fünf disjunkte Originalblobs, keine neue Produktionsquelle oder Publisheränderung. Lokale Node22/22 und Python32/32, separate Draft-/SHA-/Python-QA grün; neue gemeinsame QA erforderlich.
+- Cubic-Reviewkorrekturen nach grünem Source-Gate 46197942396: finite gleichzeitige Taupunkt-/Temperaturpaare mit 0,5 K Toleranz, verbindliche Offline-Canary-Regression, unabhängige Schnee-Lead-/WMO-/Header-Orakel und konkrete Readback-Ablaufursache, unveränderte direkte OPERA-Einzelpunktarithmetik plus vorbereiteter Batch-Sampler. Scope #1047 explizit dokumentiert. Keine neuen Produktionsquellen, kein Wegfall von Gates.
+
+## MID v0.9.85.529 · 2026-11-27 · Verlässlichere Reisezeitraum-Bewertungen und technische Veröffentlichungsnachweise
+
+- Selektiver vollständiger Intake von #1036: 11 Originalblobs einschließlich Tests; echte Null und Extreme erhalten, feldbezogene n/N-Abdeckung, keine scheinbare Bewertung unvollständiger Präferenzen, klimatologische Regentage ≥ 1 mm/Tag getrennt von operativer Modellwahrscheinlichkeit; keine zusätzlichen Wetterrequests.
+- Selektiver Intake von #1040 einschließlich ref-freier Reviewkorrektur: zwei Originalblobs aus 90157f0b44a9abbf84f1d75352ca94ca778817b4; vollständige Source/Bot/Installer-Inventare, SHA-/Attempt-/Versionsbindung und konservative Zeitordnung. Rein lesend, keine Änderung der Releaseautorisierung oder Publisherlogik.
+- Keine Änderungen an Abhängigkeiten, CSS, Worker, RUC-Produktion, amtlichen Warnungen, Workflows oder Berechtigungen. Keine manuelle Versionsspiegelung; etablierter Release-Target-Vertrag.
+- #541, #999 Phase 2, #1038, #889 und #1027 bleiben eigenständig offen; keine vorzeitige produktive oder physische iOS-Abnahme.
+- Zusätzliche lesende UTC-Validierung: Date.parse-Normalisierung unmöglicher Kalenderdaten und 24:00 wird verworfen; gültige Schalt- und Sekundenbruchteile bleiben zulässig. Keine Änderung der Releaseautorisierung.
+
+## MID v0.9.85.528 · 2026-11-27 · Flüssigere Modellkarten und zuverlässige RUC-Diagnoseartefakte
+
+- Selektiver vollständiger 15-Pfad-Intake #1021: gemeinsame visuelle Präsentation exakter Modell-/Lauf-/Gültigkeitszeitframes; maximal zwei Generationen; Rollback bei Fehlern; Reduced Motion; konsistente Druckfeld- und Export-Evidenz. Keine Interpolation meteorologischer Werte.
+- Selektiver #945-Intake: ausschließlich drei bereits vorbereitete Originalblobs. Kanonischer und aktiver isolierter manueller Diagnoseworkflow verwenden exakt denselben sichtbaren SHA-/Budget-geprüften Stagingbaum; keine hidden-files-Freigabe, keine Produktionspublikation, keine Veränderung von Datenwerten, EPS, Warnungen oder Berechtigungen.
+- Additive Pflichtregression in bestehendem Workflow-Bootstrap-Test; unveränderte Testregistrierung und Shard-Zuordnungen. Keine neue Workflowdatei, kein neuer Produktionsdispatch.
+- Design Evolution #1038, Reisezeitraum #1036, AQI #1027 und weitere Spezialkandidaten bleiben separat qualifiziert; keine vorzeitige Schließung.
+- Cubic-Reviewkorrekturen: Datenlade- und Darstellungsfehler getrennt, ACK nur für aktuelle verifizierte Wolken-/Wetterbytes; Wolken-/Wetter-/Kontur-Frame-Key an Feldidentität gebunden. Native Feldcache-/Anzeige-/Export-Evidenz an SHA256, Byte-/Zeit-/Einheiten-/Katalogmetadaten gebunden; WeakMap ohne zusätzliche Rasterkopien. Vollständiges strukturell validiertes 8×9-ICON-D2-Testfixture (synthetisch), echter SHA-Prüfpfad im Unit-Test. Artefakt-Upload-Schritt mit negativer Relocation-Mutation abgesichert.
+- Bestehende Cloud-Wetter-Regressionsassertion an strengeren Frame-Identitätsvertrag angepasst: ursprüngliche unabhängige Quellenpriorität und echte native Paare weiter explizit geprüft; Frame-Acknowledgement jetzt zusätzlich SHA-/Katalog-/Byte-gebunden. Keine meteorologische Regression entfernt.
+- Zweite Cubic-Runde: exakt geprüfter Staging-/Validierungsschritt unmittelbar vor Upload, Guard und unveränderlicher Action-Pin plus negative Mutationen; getrennte native/synoptische Konturfehlermeldungen, inaktive Quellen unterdrückt; ausführbarer React-Hook-Browserfall mit echten SHA-geprüften synthetischen Wolkenfeldern und alten/aktuellen ACK-/Fehlercallbacks. Runnerabnahme ausstehend.
+- Dritte Cubic-Runde: gesamter geprüfter Upload-Schritt einschließlich exakter zweitägiger Aufbewahrung, Run-/Attempt-gebundener Identität, unveränderlichem Action-Pin, Kompression, Ready-Guard und erlaubten Inputs als zusammenhängender Vertrag; additive Negativmutationen. Keine Änderung des produktiven Workflows.
+
+## MID v0.9.85.527 · 2026-11-26 · Zuverlässigere technische Qualitäts- und Übernahmenachweise
+
+- Selektiver Intake #1029: rein lesende, SHA-gebundene Datei- und Abstammungsprüfung mit begrenzter First-Parent-Kette. Keine automatische PR-Schließung oder Release-Autorisierung.
+- Selektiver Intake #1024: nur deterministischer, rein beobachtender Review-Planer mit strikt konsistenten Statuswerten und gültigen numerisch aufsteigenden Versionszielen. Keine Shadow-Workflow-Aktivierung, keine Bot-Halt-/Resume-Autorisierung, keine Modellinferenz.
+- Vier Node-Testsuiten an die bestehende Pflichtregression angebunden. Keine zusätzliche Workflowdatei, kein neuer Testpfad im Pflichtinventar, keine veränderte Shard-Zuordnung.
+- Keine Änderungen an der Wetterdatenversorgung, meteorologischen Darstellung, UI oder produktiven Veröffentlichungslogik. Unabhängiger GitHub-Evidenzcollector und aktive Shadow-Qualifikation bleiben gesondert offen.
+- Review-Härtung: Nur kanonische terminale Trailer zählen. Nicht unabhängig gebundene Review-Zählwerte werden nicht als sauber bestätigt; Notes-Vorschläge benötigen nichtleere externe, interne und Herkunftseinträge. Alle Autorisierungen bleiben false.
+- Review-QA: Exakte Modellzuordnung, HOLD, Null-Aufrufbudget und paidFallback=false für erlaubte Provider sowie Ablehnung unbekannter Provider ausdrücklich geprüft.
+
+## MID v0.9.85.526 · 2026-11-26 · Stabilere Kartenübergänge und ressourcenschonende Umfeldkarte
+
+- Selektiver Intake #1030 und #1031 auf identischer Stable-Basis; kein vollständiger Intake #937 oder #904 ohne gesonderten Nachweis.
+- Bei abgebrochenem aktiven Raster-Fade meldet der vorhandene Fehlercallback den Darstellungsverlust, sofern vorhanden. Keine Erfolgsmeldung, keine falsche Aussage über weiter sichtbaren Altstand, kein meteorologischer NoData-/Trockenheitsnachweis. Veraltete Generationen lösen keine neue Fehlermeldung aus.
+- Nur sichtbarkeitsgebundener Anzeigeclock und wiederverwendete IANA-Zeitformatierer; keine Veränderung meteorologischer Werte, Akkumulation, Quellen, Modellgültigkeit oder Refresh-Verträge.
+- #1027 AQI-Quellenregression, #1029 Intake-Provenienz und #1024 Review-Mitigation bleiben getrennt. #541 Fast-Lane-/Langzeitnachweis bleibt offen. Keine gemessene FPS-/Energieverbesserung oder physische iOS-Abnahme behauptet.
+- Review: Fehler aus Verbraucher-Callbacks werden nicht als Rendererfehler verschluckt; beobachtbare Frame-Disposal- und inklusive Intervallgrenztests ergänzen die Wiring-Prüfung. Keine reale GPU-Fehlerinjektion behauptet.
+
+## MID v0.9.85.525 · 2026-11-26 · Verständlicher Wetterzwilling und effizientere RUC-Laufprüfung
+
+- Abgeschlossene, gültige und eindeutige unabhängige Referenztage; Reanalyse und Modellrückblick zählen nicht als unabhängige Messungen. Aktivierungslogik und Prognosegewichte bleiben unverändert.
+- RUC-Scheduler: begrenzte parallele Indexabfragen mit vier Requests je Batch und unveränderter geordneter Schnittmenge. Keine Änderung an GRIB-, EPS-, Daten- oder Publish-Gates.
+- Kein Nachweis einer Behebung des DWD-Transporttimeouts oder einer gemessenen Latenzverbesserung. #541 bleibt offen.
+- AQI #1027, Review-Mitigation #1024 und Kartenübergänge #1021 bleiben separate Kandidaten.
+
+## MID v0.9.85.524 · 2026-11-26 · Meteorologisch sinnvolle Kartenextrema und präzisere Klima-QA
+
+- Gemeinsame parameterabhängige Anzeige-Policy für native Karten und Exporte; numerische Originalwerte, mathematische Rastergrenzen, Isolinien und Farbskalen bleiben unverändert.
+- Echte Nullwerte und NoData bleiben getrennt; Wettercodes werden nicht numerisch gerankt. Sichtbarer Ausschnitt und vollständiger Export behalten ihre jeweiligen räumlichen Bezugsflächen.
+- Isolierter Klima-QA-Oracle für feldbezogene Vollständigkeit und eindeutige Referenzjahre 1991–2020; keine produktive Klima-Adapter-, Cache- oder UI-Änderung.
+- Erneute Prüfung von travelPlanner.ts auf .523 bestätigt offene Risiken bei fehlenden Werten, Klimajahresabdeckung und leeren Wettercode-Verteilungen; #999 bleibt offen.
+- Separat: Kartenübergänge #1021, Review-Mitigation #1024, RUC #541 und Open-Meteo #405 nicht Bestandteil dieses Kandidaten.
+
+## MID v0.9.85.523 · 2026-11-25 · Zuverlässigere Priorisierung der MID-Entwicklungswarteschlange
+
+- Lesende PR-/Issue-Inventur: Prioritätslabels vor eindeutigen führenden Titel-Tags; unbekannte oder widersprüchliche Prioritäten getrennt.
+- Titel und sortierte Labelnamen als prüfbare Einstufungsgrundlage.
+- SHA-/Paginierungs- und Negativtests: exakt 1.000 Einträge mit leerer Prüfseite; case-insensitive Repositorynamen bei strikt gebundener PR-Identität.
+- Zwei vollständige übereinstimmende Inventuren mit Abbruch bei Bestands- oder Metadatendrift.
+- Vorhandener manueller Preflight mit festem Manifest-Default, exakt lesenden Rechten und erweiterten Tests ungültiger Issue-Identitäten; kein zusätzlicher Scheduler.
+- SHA-gebundener Review-Guard meldet vollständige offene und aufgelöste Threadzahlen sowie separate aktive Änderungsanforderungen direkt als Workflow-Fehler.
+- Unvollständige Review-Evidenz bleibt unbekannt; alle Sperren unverändert.
+
 ## MID v0.9.85.522 · 2026-11-25 · Isolierte Logicc- und EPS-Diagnoseintegrität
 
 - #1017: fest gebundener, noch nicht aktivierter Rückgabetransport und SQLite-Quittungsledger; begrenzte UTF-8-JSON-Antworten und negative Transporttests; keine neue Ressource, kein Token, kein Live-POST.

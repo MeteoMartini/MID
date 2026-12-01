@@ -1,0 +1,12 @@
+# MID – protected Source attempt timestamp semantics (2026-12-01)
+
+QA-only continuation of #526/#983 in existing Draft #1071. Verified promoted base v0.9.85.546 ea59db1c0fcee2306efc1d5a29ef5fe906a978f2, Installer 46684566247 success including Worker, Pages attempt 2, Stable finalizer and catalogue. Existing five APT candidate blobs from 0e40f0300dd553fa306c50421e1b5d467cbd45ea retained unchanged, with the old candidate as first parent and newly promoted Stable as second parent.
+
+## Reproduced failure
+Source #1069 run 46676302615 attempt 2 was successful with 13 mandatory and 3 explicitly conditional skipped jobs. GitHub run/attempt endpoints agree on all non-clock identity fields and start time, but report original run creation 15:12:26Z versus attempt creation 15:40:45Z, and run update 15:52:57Z versus attempt update 15:52:58Z (2026-12-01). Both precede the controlled merge at 15:53:24Z. Attempt creation can be after attempt start 15:40:42Z. The previous cross-endpoint full equality rejects this legitimate rerun.
+
+## Correction
+Keep the exact common workflow/check-suite/repo/actor/attempt/ref/SHA/status/conclusion/start identity. Require canonical UTC and endpoint-specific chronology: original creation <= start <= run update; original creation <= attempt creation <= attempt update; start <= attempt update; both updates <= merge. No clock tolerance or equality assumption about endpoint-specific creation/update. Keep the existing report schema and use the later observed update as a conservative completion bound, not a measured job execution end. Both full endpoint fingerprints are independently rechecked in the authenticated double snapshot. Negative tests cover mismatched identity, invalid dates, future merge-relative dates, and changes solely in the attempt endpoint between readbacks. No permission, workflow, signature verification, time-to-live, job inventory, Git ancestry, deployment or reuse-authority change.
+
+## Evidence and limits
+56/56 isolated V8 test cases passed on the actual fetched helper/test code with injected read-only adapters (not native Node CI). Includes the original rejection, corrected actual .546 lineage and 13 mandatory/3 conditional job inventory. Full fresh native Draft QA, combined Source Gate, Installer and protected signer/independent verifier with actual Sigstore remain required. No test or artifact reuse, release target, Ready transition or direct production write authorized by this QA. Rollback reference: original candidate 0e40f0300dd553fa306c50421e1b5d467cbd45ea preserved.

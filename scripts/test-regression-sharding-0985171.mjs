@@ -63,11 +63,21 @@ assert.equal((heavy.match(/shard: heavy-browser-state/g)||[]).length,1,'Browser-
 assert.equal((heavy.match(/shard: heavy-unified-map/g)||[]).length,3,'All three disjoint map groups must run before source release.');
 for(const group of ['1/3','2/3','3/3'])assert.ok(heavy.includes("map_group: '"+group+"'"));
 assert.ok(heavy.includes('MID_MAP_QA_SHARD: ${'+'{ matrix.map_group }}'));
-assert.ok(!heavy.includes('continue-on-error')&&!heavy.includes('secrets.'),'Source matrix remains read-only and fail-closed.');
+// Exactly one pinned advisory upload per matrix may soft-fail; test steps may not.
+function matrixRemainsFailClosed(text,kind){
+ const artifactName=kind==='core'?'mid-timings-core-shard':'mid-timings';
+ const exactUpload="      - name: Laufzeitbericht ohne Freigabewirkung speichern\n        if: always()\n        continue-on-error: true\n        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2\n        with:\n          name: "+artifactName+"-${{ strategy.job-index }}-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/mid-regression-*/timings.json\n          if-no-files-found: warn\n          retention-days: 7\n          include-hidden-files: false";
+ const parts=text.split(exactUpload);
+ return parts.length===2&&!parts.join('').includes('continue-on-error')&&!text.includes('secrets.')&&text.includes('fail-fast: false');
+}
+assert.ok(matrixRemainsFailClosed(heavy,'heavy'),'Source matrix remains read-only and fail-closed; only the exact advisory timing upload may soft-fail.');
 const coreMatrix=canonical.split('  core_regressions:')[1].split('  heavy_regressions:')[0];
 for(const index of [1,2,3,4])assert.ok(coreMatrix.includes('shard: core-'+index+'/4'),'Core Teil '+index+' muss isoliert laufen.');
 assert.equal((coreMatrix.match(/- shard: core-\d\/4/g)||[]).length,4,'Alle vier Core-Teiljobs sind Pflicht.');
-assert.ok(!coreMatrix.includes('continue-on-error')&&coreMatrix.includes('fail-fast: false'),'Keine gescheiterten Core-Teile freigeben.');
+assert.ok(matrixRemainsFailClosed(coreMatrix,'core'),'Keine gescheiterten Core-Teile freigeben.');
+for(const [matrix,kind] of [[coreMatrix,'core'],[heavy,'heavy']]){
+ for(const mutation of [matrix.replace('fail-fast: false','fail-fast: true'),matrix.replace('        run: npm run test:regressions','        continue-on-error: true\n        run: npm run test:regressions'),matrix.replace('retention-days: 7','retention-days: 8'),matrix.replace('include-hidden-files: false','include-hidden-files: true'),matrix.replace('if-no-files-found: warn','if-no-files-found: ignore'),matrix+'\n    continue-on-error: true'])assert.equal(matrixRemainsFailClosed(mutation,kind),false,'No soft-fail or drift outside the exact diagnostic block');
+}
 assert.ok(canonical.includes('      - core_regressions')&&canonical.includes('needs.core_regressions.result'),'Der finale Freigabegate muss alle Core-Teile abwarten.');
 assert.ok(!canonical.split('  source_core:')[1].split('  core_regressions:')[0].includes('MID_REGRESSION_SHARD=core npm run test:regressions'),'Core-Ausführung muss pro isoliertem Job statt in überlangem Source-Step erfolgen.');
 console.log('MID v0.9.85.171: Regressionsinventar verlustfrei in Core plus drei isolierte Heavy-Shards partitioniert.');
