@@ -1,5 +1,12 @@
 # MID Dependency Upgrade Policy
 
+## Aktueller CodeQL-Pin · v0.9.85.542 (Source-PR-Kandidat, 01.12.2026)
+
+- **CodeQL: 4.39.5**. Offizielles annotiertes Tagobjekt `e274593ecfcbcdc39c8f034978d84614cebcb71d` löst auf Commit `915412ff23e8b7659517e607487dbeae018f2934` auf. Das Tag ist unsigned; keine Signaturattestierung behauptet. GitHubs Release aktualisiert das Standard-CodeQL-Bundle auf 2.27.6. `init` und `analyze`, beide Workflowspiegel und der explizite Sync-Generator verwenden denselben vollständigen SHA. Ursprung #1057 bleibt bis verifizierter Stable-Promotion offen.
+- Nutzen: aktueller Sicherheitsanalyse-Bundle im vorhandenen JavaScript-/TypeScript-Scan. Unveränderte Action-Major-Reihe und Node24-Action-Runtime; MID Node22, Queries, Trigger, Berechtigungen und Build-Modus bleiben erhalten. Keine Änderung von App-Abhängigkeiten, Lockfile oder cross-spawn-7.1.0-Sicherheitskorrektur.
+- Die nachfolgenden CodeQL-Angaben sind historisch, keine aktuelle Freigabe. Bestehende Pin-, Spiegel-, Regenerations- und Installergrenzen-Tests werden mit gleicher Schutzwirkung migriert. Neuer exakter HEAD benötigt kombinierte Draft-/Review-/Source-/Installer-/Stable-QA; ein erfolgreicher MID-Build ist keine ausgeführte CodeQL-Analyse.
+
+
 ## Aktueller CodeQL-Pin · v0.9.85.475 (Source-PR-Kandidat, 14.11.2026)
 
 - **CodeQL: 4.39.3**. Offizielles GitHub-Tag `github/codeql-action/v4.39.3` wurde durch das annotierte Tagobjekt `f3bbb05694c2f74569081c28664c0866d64dec21` auf den festgeschriebenen Commit `33d7b85da1a04171e211befe2c739303b9a4c066` aufgelöst. `init` und `analyze` verwenden identisch diesen SHA in kanonischem und installiertem Revisionsworkflow; der Workflow-Sync-Generator pinnt denselben Wert. Keine neuen Berechtigungen oder Queries.
