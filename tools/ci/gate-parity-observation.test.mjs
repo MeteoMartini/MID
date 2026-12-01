@@ -1,6 +1,8 @@
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {observeRegressionGate,compareGateParity,observeExecutionReport} from './gate-parity-observation.mjs';
+import {observeRegressionGate,compareGateParity,observeExecutionReport,observeExecutionArchive} from './gate-parity-observation.mjs';
 const repo={id:1305110795,full_name:'MeteoMartini/MID'},sha=c=>c.repeat(40),hash=c=>c.repeat(64);
 const groups=[...Array.from({length:4},(_,i)=>[`core-${i+1}/4`,'',`core-shard-${i}`]),...['heavy-browser-state','heavy-native-map','heavy-mountain-visual',...Array(3).fill('heavy-unified-map')].map((s,i)=>[s,i<3?'':`${i-2}/3`,String(i)])];
 const fields=['sourceInputsSha256','buildPayloadSha256','dependencySha256','environmentSha256','runtimeSha256','testConfigSha256'];
@@ -58,3 +60,52 @@ for(const [label,mutate] of [
  ['wrong file bytes',x=>x.evidence.report.executionObservation.results[0].sha256=hash('f')],['failed child',x=>x.evidence.report.executionObservation.results[0].exitCode=1],['missing child',x=>x.evidence.report.executionObservation.results.pop()],['fabricated job id',x=>x.evidence.report.executionObservation.jobId=200],['fabricated signature',x=>x.evidence.report.executionObservation.signatureVerified=true],['fabricated input digest',x=>x.evidence.report.executionObservation.sourceInputsSha256=hash('a')],
  ['mismatched Installer event and Run HEAD',x=>{x.evidence.expected.eventSha=x.evidence.report.eventSha=x.evidence.report.executionObservation.eventSha=sha('f')}],['coerced shard',x=>x.evidence.expected.shard=[x.evidence.expected.shard]]
 ])test('actual execution rejects '+label,()=>{const x=executionFixture();mutate(x);assert.throws(()=>inspectActual(x),/Gate parity observation rejected/)});
+
+const zipTimingScript=[
+ 'import io,json,sys,zipfile,base64',
+ 'p=json.load(sys.stdin)',
+ 'out=io.BytesIO()',
+ 'with zipfile.ZipFile(out,"w",compression=zipfile.ZIP_DEFLATED) as z:',
+ ' for item in p:',
+ '  i=zipfile.ZipInfo(item["name"]); i.compress_type=zipfile.ZIP_DEFLATED; i.create_system=3; i.external_attr=item["mode"]<<16',
+ '  z.writestr(i,base64.b64decode(item["data"]))',
+ 'sys.stdout.buffer.write(out.getvalue())'
+].join('\n');
+const zipTiming=entries=>execFileSync('python3',['-I','-S','-c',zipTimingScript],{input:JSON.stringify(entries),timeout:3000,maxBuffer:3*1024*1024,stdio:['pipe','pipe','pipe']});
+const timingPath='mid-regression-aB12Cd/timings.json';
+const timingEntry=(name,data,mode=0o100600)=>({name,data:Buffer.from(data).toString('base64'),mode});
+const timingBytes=x=>JSON.stringify(x.evidence.report,null,2)+'\n';
+function bindArchive(x,archive){
+ const m=x.gate.artifacts.artifacts.find(a=>a.id===x.evidence.artifactId);
+ m.size_in_bytes=archive.length;m.digest='sha256:'+createHash('sha256').update(archive).digest('hex');
+ return archive;
+}
+function inspectZip(x,archive){return observeExecutionArchive(x.phase,x.gate,{artifactId:x.evidence.artifactId,expected:x.evidence.expected,archive});}
+test('real compressed timing ZIP binds exact bytes but not signatures, input parity or reuse',()=>{
+ for(const source of [true,false]){
+  const x=executionFixture(source,9),a=bindArchive(x,zipTiming([timingEntry(timingPath,timingBytes(x))])),r=inspectZip(x,a);
+  assert.equal(r.status,'MATCHED_DIGEST_BOUND_EXECUTION_ONLY');assert.equal(r.archiveDigestVerified,true);
+  assert.equal(r.artifactBytes,a.length);assert.equal(r.artifactDigest,'sha256:'+createHash('sha256').update(a).digest('hex'));
+  for(const k of ['casePlanVerified','inputParityVerified','reportedParity','signatureVerified','reuseAuthorized','releaseAuthorized'])assert.equal(r[k],false);
+ }
+});
+for(const [label,entries] of [
+ ['foreign path',raw=>[timingEntry('timings.json',raw)]],['traversal',raw=>[timingEntry('../'+timingPath,raw)]],['foreign directory',raw=>[timingEntry('other/timings.json',raw)]],
+ ['extra member',raw=>[timingEntry(timingPath,raw),timingEntry('other.json',raw)]],['duplicate member',raw=>[timingEntry(timingPath,raw),timingEntry(timingPath,raw)]],
+ ['symlink',raw=>[timingEntry(timingPath,raw,0o120777)]],['oversized JSON',()=>[timingEntry(timingPath,' '.repeat(4194305))]],['invalid UTF8',()=>[timingEntry(timingPath,Buffer.from([255]))]],
+ ['duplicate JSON key',()=>[timingEntry(timingPath,'{"schema":1,"schema":1}\n')]],['noncanonical JSON',raw=>[timingEntry(timingPath,raw.trim())]],['invalid JSON',()=>[timingEntry(timingPath,'{')]]
+])test('timing ZIP rejects '+label,()=>{const x=executionFixture(),a=bindArchive(x,zipTiming(entries(timingBytes(x))));assert.throws(()=>inspectZip(x,a),/Gate parity observation rejected/)});
+test('timing ZIP rejects digest, size, expiry, corrupt archive, invalid buffer and oversized ZIP',()=>{
+ const x=executionFixture(),a=bindArchive(x,zipTiming([timingEntry(timingPath,timingBytes(x))])),m=x.gate.artifacts.artifacts[0],digest=m.digest;
+ m.digest='sha256:'+hash('f');assert.throws(()=>inspectZip(x,a),/Gate parity observation rejected/);m.digest=digest;
+ m.size_in_bytes++;assert.throws(()=>inspectZip(x,a),/Gate parity observation rejected/);m.size_in_bytes--;
+ m.expired=true;assert.throws(()=>inspectZip(x,a),/Gate parity observation rejected/);m.expired=false;
+ assert.throws(()=>inspectZip(x,new Uint8Array(a)),/Gate parity observation rejected/);
+ assert.throws(()=>inspectZip(x,bindArchive(x,Buffer.from('bad ZIP'))),/Gate parity observation rejected/);
+ assert.throws(()=>inspectZip(x,bindArchive(x,Buffer.alloc(2097153))),/Gate parity observation rejected/);
+});
+test('digest-bound ZIP cannot replace independently expected execution identity',()=>{
+ const x=executionFixture();x.evidence.report.executionObservation.runId++;
+ const a=bindArchive(x,zipTiming([timingEntry(timingPath,timingBytes(x))]));
+ assert.throws(()=>inspectZip(x,a),/execution observation context mismatch/);
+});

@@ -1,3 +1,5 @@
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
 // Qualification-only. Reported parity is not trusted execution evidence or reuse authority.
 const REPO='MeteoMartini/MID', RID=1305110795;
 const SHA=/^[a-f0-9]{40}$/, HASH=/^[a-f0-9]{64}$/;
@@ -120,4 +122,47 @@ export function observeExecutionReport(phase,gate,{artifactId,report,expected}={
  const actual=testInventory(o.results,true);
  if(actual.size!==want.size||[...want].some(([n,d])=>actual.get(n)!==d))fail('execution observation inventory mismatch');
  return {schema:'mid.execution-report-check.v1',status:'MATCHED_REPORTED_EXECUTION_ONLY',phase,runId:g.runId,attempt:g.attempt,jobId:slot.jobId,artifactId,shard:slot.shard,mapGroup:slot.mapGroup,testCount:want.size,archiveDigestVerified:false,casePlanVerified:false,inputParityVerified:false,reportedParity:false,...authority};
+}
+
+const ARCHIVE_LIMIT=2*1024*1024, REPORT_LIMIT=4*1024*1024;
+// upload-artifact preserves the hierarchy after the first wildcard. The producer
+// writes one file under a private mkdtemp directory. Never extract archive paths.
+const readTimingZip=[
+ 'import io,re,stat,sys,zipfile',
+ 'raw=sys.stdin.buffer.read(2097153)',
+ 'assert 0<len(raw)<=2097152',
+ 'with zipfile.ZipFile(io.BytesIO(raw)) as z:',
+ ' infos=z.infolist()',
+ ' assert len(infos)==1',
+ ' i=infos[0]',
+ ' assert i.filename==i.orig_filename and re.fullmatch(r"mid-regression-[A-Za-z0-9]{6}/timings[.]json",i.filename) and not i.is_dir()',
+ ' assert not (i.flag_bits & 1) and stat.S_IFMT(i.external_attr >> 16) in (0,stat.S_IFREG)',
+ ' assert i.compress_type in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED) and 0<i.file_size<=4194304',
+ ' with z.open(i) as f: data=f.read(4194305)',
+ ' assert len(data)==i.file_size and len(data)<=4194304',
+ ' sys.stdout.buffer.write(data)'
+].join('\n');
+function parseTimingArchive(metadata,archive){
+ if(!Buffer.isBuffer(archive)||archive.length<1||archive.length>ARCHIVE_LIMIT||metadata?.expired!==false||metadata.size_in_bytes!==archive.length||'sha256:'+createHash('sha256').update(archive).digest('hex')!==metadata.digest)throw Error('archive bytes or digest mismatch');
+ try{
+  const raw=execFileSync('python3',['-I','-S','-c',readTimingZip],{input:archive,timeout:3000,maxBuffer:REPORT_LIMIT+1,stdio:['pipe','pipe','pipe']});
+  if(!raw.length||raw.length>REPORT_LIMIT)throw Error('invalid report size');
+  const report=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw));
+  if(!raw.equals(Buffer.from(JSON.stringify(report,null,2)+'\n')))throw Error('noncanonical report');
+  return report;
+ }catch{throw Error('invalid timing ZIP or JSON');}
+}
+/** Bind the exact archive bytes to the validated attempt/slot metadata and report.
+ * Caller must independently obtain the run metadata and expected execution plan.
+ * This is digest binding, not authenticated producer provenance or reuse authority.
+ */
+export function observeExecutionArchive(phase,gate,{artifactId,archive,expected}={}){
+ const g=observeRegressionGate(phase,gate);
+ const slot=g.slots.find(s=>s.shard===expected?.shard&&s.mapGroup===expected?.mapGroup);
+ if(!slot||!positive(artifactId)||slot.timingArtifactId!==artifactId)fail('missing or mismatched timing artifact');
+ const metadata=gate.artifacts.artifacts.find(a=>a.id===artifactId);
+ let report;
+ try{report=parseTimingArchive(metadata,archive);}catch{fail('timing archive bytes or format rejected');}
+ const observed=observeExecutionReport(phase,gate,{artifactId,report,expected});
+ return {...observed,status:'MATCHED_DIGEST_BOUND_EXECUTION_ONLY',archiveDigestVerified:true,artifactDigest:metadata.digest,artifactBytes:metadata.size_in_bytes};
 }
