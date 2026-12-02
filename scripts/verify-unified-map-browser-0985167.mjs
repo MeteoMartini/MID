@@ -145,6 +145,17 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
   const value=typeof choice==='string'?choice:
    await direct.locator('option').evaluateAll((options,label)=>options.find(option=>option.label===label)?.value??null,choice.label);
   assert.match(value??'',/^\d+$/,'Term must exist in the real product timeline');
+  await page.evaluate(()=>{
+   if(window.__qaTimelineSyncInstalled)return;
+   window.__qaTimelineSyncInstalled=true;window.__qaTimelineSyncEvents=[];
+   for(const type of ['input','change'])document.addEventListener(type,event=>{
+    if(!event.target.matches?.('select[aria-label="Kartentermin auswählen"],.composite-timeline-range input[type="range"]'))return;
+    const select=document.querySelector('select[aria-label="Kartentermin auswählen"]');
+    const range=document.querySelector('.composite-timeline-range input[type="range"]');
+    window.__qaTimelineSyncEvents.push({type,target:event.target.tagName,value:event.target.value,select:select?.value,range:range?.value,max:range?.max,validTime:select?.selectedOptions[0]?.dataset.validTime,at:performance.now()});
+    window.__qaTimelineSyncEvents=window.__qaTimelineSyncEvents.slice(-32);
+   },true);
+  });
   if(compactTimeline){
    // Exercise the accessible native range control like a real user; Playwright's
    // value-only fill can lose the React input/change sequence after model rerenders.
@@ -184,7 +195,19 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
    const select=document.querySelector('select[aria-label="Kartentermin auswählen"]');
    const range=document.querySelector('.composite-timeline-range input[type="range"]');
    return select?.value===expected&&range?.value===expected;
-  },value,{timeout:5000});
+  },value,{timeout:5000}).catch(async error=>{
+   const detail=await page.evaluate(()=>({
+    selects:[...document.querySelectorAll('select[aria-label="Kartentermin auswählen"]')].map(select=>({value:select.value,disabled:select.disabled,options:[...select.options].map(option=>({value:option.value,validTime:option.dataset.validTime,selected:option.selected})).slice(0,200)})),
+    ranges:[...document.querySelectorAll('.composite-timeline-range input[type="range"]')].map(range=>({value:range.value,min:range.min,max:range.max,disabled:range.disabled,valueText:range.getAttribute('aria-valuetext')})),
+    events:window.__qaTimelineSyncEvents||[],
+    time:document.querySelector('.composite-timeline-time')?.textContent,
+    live:document.querySelector('.composite-live-button')?.className,
+    status:document.querySelector('.unified-layer-status')?.textContent?.slice(0,400),
+    now:new Date().toISOString()
+   }));
+   console.error('MID_TIMELINE_SYNC_FAILURE',{width,theme,design,expected:value,detail});
+   throw error;
+  });
   assert.equal(await timelineRange.inputValue(),value,'Visible range and exact source term stay synchronized');
  }
  await chooseTerm('0');

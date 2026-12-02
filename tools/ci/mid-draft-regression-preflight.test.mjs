@@ -11,6 +11,7 @@ test('maps select the pre-build and the actual narrow browser regressions',()=>{
  assert.ok(plan.selected.includes('scripts/test-adaptive-native-maps-0985141.mjs'));
  assert.ok(plan.selected.includes('scripts/test-unified-map-layers-0985167.mjs'));
  assert.ok(plan.browserPilot.cases.includes('320/light/classic'));
+ assert.ok(plan.browserPilot.cases.split(',').includes('844/dark/classic'),'Installer .557 timeline synchronization failure must be exercised before Ready');
  assert.match(plan.browserPilot.native,/verify-native-model-browser/);
  assert.equal(plan.releaseAuthorized,false);
 });
@@ -191,4 +192,17 @@ test('toolchain pin, native binding integrity and record additions select target
  assert.equal(versionOnly.requiresDependencyAudit,false);
  assert.equal(versionOnly.toolchainChanged,false);
  assert.equal(versionOnly.requiresBudgetBuild,false);
+});
+
+
+test('CSS toolchain lock-only changes select the actual maintenance and built-asset QA',()=>{
+ const snapshot=(version,integrity)=>({manifest:{devDependencies:{postcss:'8.5.34'}},lock:{packages:{'node_modules/source-map-js':{version,integrity}}}});
+ const original=snapshot('1.3.0','sha512-original');
+ assert.equal(buildToolchainChanged(original,snapshot('1.3.0','sha512-original')),false);
+ assert.equal(buildToolchainChanged(original,snapshot('1.3.0','sha512-changed')),true);
+ const plan=planDraftRegression(['package-lock.json'],[],{toolchainChanged:true,dependenciesChanged:true});
+ assert.ok(plan.selected.includes('scripts/test-dependency-actions-maintenance-096673.mjs'));
+ assert.ok(plan.selected.includes('scripts/test-fourteen-css-lazy-0985339.mjs'));
+ assert.equal(plan.requiresDependencyAudit,true);
+ assert.equal(plan.releaseAuthorized,false);
 });

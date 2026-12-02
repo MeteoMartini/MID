@@ -59,9 +59,9 @@ const TOOLCHAIN_REGRESSIONS=Object.freeze([
 ]);
 export function buildToolchainChanged(before,after){
  const project=({manifest,lock})=>[
-  manifest.devDependencies?.vite??null,manifest.devDependencies?.['@vitejs/plugin-react']??null,
+  manifest.devDependencies?.vite??null,manifest.devDependencies?.['@vitejs/plugin-react']??null,manifest.devDependencies?.postcss??null,
   Object.entries(lock.packages??{}).filter(([key])=>
-   /(?:^|\/)node_modules\/(?:vite|rolldown|@vitejs\/plugin-react|@rolldown\/binding-[^/]+|@oxc-project\/types|napi-windows-process-start-time)$/.test(key))
+   /(?:^|\/)node_modules\/(?:vite|rolldown|postcss|source-map-js|@vitejs\/plugin-react|@rolldown\/binding-[^/]+|@oxc-project\/types|napi-windows-process-start-time)$/.test(key))
    .sort(([a],[b])=>a<b?-1:a>b?1:0)
  ];
  return JSON.stringify(project(before))!==JSON.stringify(project(after));
@@ -119,7 +119,7 @@ export function planDraftRegression(paths, directMatches=[],{rechartsChanged=fal
   browserPilot:map?{
    file:'scripts/verify-unified-map-browser-0985167.mjs',
    native:'scripts/verify-native-model-browser-0985141.mjs',
-   cases:'390/light/next,320/light/classic,844/light/next'
+   cases:'390/light/next,320/light/classic,844/light/next,844/dark/classic'
   }:null,
   coverage:selected.length?'TARGETED_ONLY':'MANUAL_SELECTION_REQUIRED'
  };

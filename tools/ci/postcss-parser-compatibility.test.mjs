@@ -45,3 +45,13 @@ test('long-line tokenizer errors keep visible source context',()=>{
  let caught;try{postcss.parse(css)}catch(error){caught=error}
  assert.ok(caught);assert.match(caught.showSourceCode(false),/content:"/);
 });
+
+
+test('long declaration preserves value and important flag',()=>{
+ const value='x '.repeat(4000)+'tail';
+ const css='a{--long:'+value+' !important}';
+ const decl=postcss.parse(css).first.first;
+ assert.equal(decl.value,value);
+ assert.equal(decl.important,true);
+ assert.equal(decl.parent.parent.toString(),css);
+});
