@@ -1,3 +1,7 @@
+# MID v0.9.85.552
+
+- Die technische Prüf- und Veröffentlichungsumgebung erhält eine aktualisierte, festgeschriebene Python-Setup-Komponente.
+
 # MID v0.9.85.551
 
 - Die technische Zuverlässigkeit der Veröffentlichungsprüfung bei wiederholten Prüfabläufen wird verbessert.

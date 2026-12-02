@@ -1,3 +1,8 @@
+## MID v0.9.85.552 · 2026-12-01 · Aktualisierte Python-Prüfumgebung
+
+- actions/setup-python v7.1.0 @ 6d4fd22b20465ccc0f7354476588e8df7c9ca0e0; 30 kanonische Workflows mit 45 Pin-Vorkommen, insgesamt 62 Workflow-/Legacy-Dateien ausschließlich Pin/Kommentar geändert. Python 3.12, Cache-Inputs, Trigger, Rechte, übrige Pins und RUC-Fachlogik unverändert.
+- Vier registrierte Pin-/Sync-Regressionen auf Zielstand migriert; historischer v5→v7.0.0-Ausnahmevertrag unverändert; veralteter aktueller Pin und zusätzliche Drift fail-closed zu prüfen. Native Draft- und Source-/Installer-/Stable-QA noch offen.
+
 ## MID v0.9.85.551 · 2026-12-01 · Präzisere Ausführungsnachweise bei wiederholten Prüfungen
 
 - Der Execution-Collector verwendet den bestehenden Run-/Attempt-Uhrvertrag und bewahrt die gemeinsame Workflow-, Repository-, Actor- und Attempt-Identität.
