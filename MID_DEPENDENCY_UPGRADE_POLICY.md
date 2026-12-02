@@ -1,3 +1,8 @@
+# PostCSS 8.5.33 · v0.9.85.553 (QA-Kandidat, 02.12.2026)
+
+- Isolierter kompatibler Patch8.5.31→8.5.33 aus#985: konkrete URL-/SourceMap-/Finally-Parserkorrekturen. Exakter npm-Pin und tatsächlich neu erzeugtes Lockfile; nur PostCSS-Knoten/Rootpin geändert. Kein Graph-/Frameworkwechsel. Node22/24 innerhalb unveränderter Engine.
+- Alte PostCSS8.5.31-Einträge unten sind historische Evidenz. Sicherheitsuntergrenzen nanoid/source-map-js und bestehende Tar-/cross-spawn-/picomatch-Korrekturen bleiben. Konkrete neue Parserregressionen im bestehenden Wartungsgate; frische vollständige Source-/Installer-/Stable-QA vor Freigabe. Nachweis: docs/implementation/MID_POSTCSS_8_5_33_2026_12_02.md.
+
 # MID Dependency Upgrade Policy
 
 ## Setup Python 7.1.0 · v0.9.85.552 (QA-Draft, 01.12.2026)

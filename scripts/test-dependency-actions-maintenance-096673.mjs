@@ -16,3 +16,5 @@ for(const token of ['Lucide React: 1.40.0','MapLibre GL JS: 6.7.0','CodeQL: 4.39
 console.log(`MID v${pkg.version}: Dependency- und Actions-Verträge sind auf dem aktuellen migrationsfähigen Stable-Stand synchron.`);
 
 await import('../tools/ci/tar-capacitor-compatibility.test.mjs');
+
+await import('../tools/ci/postcss-parser-compatibility.test.mjs');
