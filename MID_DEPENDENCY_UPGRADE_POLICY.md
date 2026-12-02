@@ -1,3 +1,11 @@
+# Capacitor 8.6.3 / Geolocation 8.2.5 · v0.9.85.554 (QA-Kandidat, 02.12.2026)
+
+- Capacitor Core / iOS / CLI 8.6.3 bilden eine gemeinsam aktualisierte Familie; Geolocation 8.2.5 akzeptiert weiterhin Core >=8.0.0. Exakte Registry-Pins, frisch auf .553 npm-generiertes Lockfile und echte CLI-generierte App-SPM-Referenz müssen übereinstimmen.
+- @capacitor/cli 8.6.3 -> xcode 4.0.0: kein UUID-Knoten mehr. Das bisherige UUID/Xcode-Problem ist hier durch die reguläre Upstream-Auflösung beseitigt; kein inkompatibles UUID-Override. Die folgenden 8.5.3/UUID-Einträge sind historische Nachweise.
+- Tar8.0.2 bleibt ausschließlich unter dem vorhandenen CLI-Override qualifiziert, weil CLI8.6.3 weiterhin Tar^7.5.3 anfordert. cross-spawn7.1.0, picomatch-Override, PostCSS8.5.33 und sämtliche übrigen Abhängigkeiten bleiben erhalten.
+- Native Proxy-Härtung und Geolocation-iOS-QoS-Patch; aktuelle Kopplungspins und bisherige JSX/Permission/Share-Cleanup-Tests erhalten bzw. auf neue Versionsfamilie migrieren. CLI-SPM-Regeneration gegen echte App-Konfiguration/PBXproj, xcode4-Parser/Identifier und Tar-Template-Kompatibilität regressionsgeschützt. Physische iOS-/Xcode-/VoiceOver-Abnahme folgt daraus nicht. Vollständige aktuelle Source-/Installer-/Stable-Gates bleiben nötig.
+- Nachweis: docs/implementation/MID_CAPACITOR_8_6_3_2026_12_02.md. #985 bleibt für weitere Kandidaten offen.
+
 # PostCSS 8.5.33 · v0.9.85.553 (QA-Kandidat, 02.12.2026)
 
 - Isolierter kompatibler Patch8.5.31→8.5.33 aus#985: konkrete URL-/SourceMap-/Finally-Parserkorrekturen. Exakter npm-Pin und tatsächlich neu erzeugtes Lockfile; nur PostCSS-Knoten/Rootpin geändert. Kein Graph-/Frameworkwechsel. Node22/24 innerhalb unveränderter Engine.
