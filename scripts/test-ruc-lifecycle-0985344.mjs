@@ -3,7 +3,7 @@ import {readFileSync,mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-for(const pattern of ['test_prepared_snapshot.py','test_timed_command.py']){
+for(const pattern of ['test_prepared_snapshot.py','test_timed_command.py','test_resolve_fast_pages_base.py','test_ruc_gzip_transport.py']){
  const result=spawnSync('python',['-m','unittest','discover','-s','tools/ruc','-p',pattern],{encoding:'utf8',timeout:60000});
  assert.equal(result.status,0,result.stdout+result.stderr);
 }

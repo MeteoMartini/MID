@@ -27,6 +27,11 @@ test('offline RUC ecCodes regressions request Python scientific preparation only
  assert.equal(scientific.releaseAuthorized,false);
  const numeric=planDraftRegression(['src/unknown.ts'],['scripts/test-ruc-map-pipeline-0985305.mjs']);
  assert.equal(numeric.requiresScientificPython,true, 'RUC original map pipeline also imports numpy in Python');
+ const lifecycle=planDraftRegression(['tools/ruc/test_ruc_gzip_transport.py'],
+  ['scripts/test-ruc-lifecycle-0985344.mjs']);
+ assert.ok(lifecycle.selected.includes('scripts/test-ruc-lifecycle-0985344.mjs'));
+ assert.equal(lifecycle.requiresScientificPython,true, 'lifecycle now executes real numpy/ecCodes gzip transport fixtures');
+ assert.equal(lifecycle.releaseAuthorized,false);
  const basic=planDraftRegression(['ci/github/workflows/unit-coverage.yml']);
  assert.equal(basic.requiresScientificPython,false);
 });
