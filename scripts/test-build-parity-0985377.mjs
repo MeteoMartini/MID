@@ -426,5 +426,5 @@ test('pinned A/B container fingerprints actual OS packages across host rollout a
 test('all A/B build consumers declare the same immutable official Ubuntu container and bootstrap',async()=>{
  const s=await readFile(new URL('../ci/github/workflows/build-parity-qualification.yml',import.meta.url),'utf8'),pins=[...s.matchAll(/image: (ubuntu@sha256:[a-f0-9]{64})/g)].map(m=>m[1]);
  assert.equal(pins.length,4);assert.equal(new Set(pins).size,1);assert.equal((s.match(/MID_BUILD_CONTAINER_IMAGE:/g)||[]).length,4);assert.equal((s.match(/Identische Container-Systemabhängigkeiten bereitstellen/g)||[]).length,4);
- assert.match(s,/libnss3/);assert.doesNotMatch(s,/container:\n      image: ubuntu:(?:latest|24.04)/);
+ assert.equal((s.match(/Eigentümer des isolierten Container-Checkouts prüfen/g)||[]).length,4);assert.match(s,/realpath/);assert.match(s,/chown --/);assert.doesNotMatch(s,/safe\.directory/);assert.match(s,/libnss3/);assert.doesNotMatch(s,/container:\n      image: ubuntu:(?:latest|24.04)/);
 });

@@ -93,6 +93,14 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Eigentümer des isolierten Container-Checkouts prüfen
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = MeteoMartini/MID
+          test "$(realpath "$GITHUB_WORKSPACE")" = /__w/MID/MID
+          test -d "$GITHUB_WORKSPACE/.git"
+          chown -- "$(id -u):$(id -g)" "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.git"
+          git rev-parse --verify HEAD
       - name: Qualifizierte Node-Version laden
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -167,6 +175,14 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Eigentümer des isolierten Container-Checkouts prüfen
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = MeteoMartini/MID
+          test "$(realpath "$GITHUB_WORKSPACE")" = /__w/MID/MID
+          test -d "$GITHUB_WORKSPACE/.git"
+          chown -- "$(id -u):$(id -g)" "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.git"
+          git rev-parse --verify HEAD
       - name: Qualifizierte Node-Version laden
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -247,6 +263,14 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Eigentümer des isolierten Container-Checkouts prüfen
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = MeteoMartini/MID
+          test "$(realpath "$GITHUB_WORKSPACE")" = /__w/MID/MID
+          test -d "$GITHUB_WORKSPACE/.git"
+          chown -- "$(id -u):$(id -g)" "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.git"
+          git rev-parse --verify HEAD
       - name: Identisches Node bereitstellen
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -361,6 +385,14 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Eigentümer des isolierten Container-Checkouts prüfen
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = MeteoMartini/MID
+          test "$(realpath "$GITHUB_WORKSPACE")" = /__w/MID/MID
+          test -d "$GITHUB_WORKSPACE/.git"
+          chown -- "$(id -u):$(id -g)" "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.git"
+          git rev-parse --verify HEAD
       - name: Identisches Node bereitstellen
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
