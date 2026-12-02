@@ -24,6 +24,7 @@ const {getPlugins}=require('../node_modules/@capacitor/cli/dist/plugin.js');
 const {getIOSPlugins}=require('../node_modules/@capacitor/cli/dist/ios/common.js');
 const {checkPluginsForPackageSwift,generatePackageText}=require('../node_modules/@capacitor/cli/dist/util/spm.js');
 const xcode=require('xcode');
+assert.ok((await read('ios/App/App.xcodeproj/project.pbxproj')).endsWith('\n'),'Canonical PBX project must retain its final line ending for the Xcode parser');
 const nativeProject=xcode.project(new URL('../ios/App/App.xcodeproj/project.pbxproj',import.meta.url).pathname);
 nativeProject.parseSync();
 assert.equal(nativeProject.getFirstTarget().firstTarget.name,'App');
