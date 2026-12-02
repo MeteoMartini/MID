@@ -132,3 +132,12 @@ test('protected signer and read-only verifier are separate with no release/deplo
  assert.match(workflow,/verify-protected-source-pilot\.mjs/);
  assert.doesNotMatch(workflow,/continue-on-error|contents: write|deployments: write|pages: write|secrets\./);
 });
+
+test('event-bound Source signature must match independently resolved promotion, never a manual event',()=>{
+ const f=fixture(),trigger={schema:'mid.protected-promotion-trigger.v1',installerRunId:12345,installerAttempt:1,packageSha:'e'.repeat(40),stableSha:f.expected.signerSha,sourceAttempt:1};
+ const report={...JSON.parse(f.bytes),schema:'mid.protected-source-observation.v4',promotionTrigger:trigger};
+ f.expected.trigger=trigger;f.run.event='workflow_run';f.independent=report;f.bytes=Buffer.from(JSON.stringify(report,null,2)+'\n');
+ f.verified[0].verificationResult.statement.subject[0].digest.sha256=H(f.bytes);
+ const v=inspectSignedObservation(f,f.expected);assert.equal(v.schema,'mid.protected-source-verification.v4');assert.equal(v.reuseAuthorized,false);assert.equal(v.releaseAuthorized,false);
+ f.expected.trigger={...trigger,installerAttempt:2};assert.throws(()=>inspectSignedObservation(f,f.expected));
+});

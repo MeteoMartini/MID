@@ -1,7 +1,10 @@
 name: MID Protected Source Attestation Qualification
-run-name: Geschützte Source-Gates attestieren (nur Diagnose)
+run-name: Geschützte Source-Gates attestieren (nur Qualifikation)
 
 on:
+  workflow_run:
+    workflows: [Install MID release and deploy]
+    types: [completed]
   workflow_dispatch:
     inputs:
       source_run_id:
@@ -18,13 +21,19 @@ permissions:
   contents: read
 
 concurrency:
-  group: mid-source-attestation-${{github.ref}}-${{inputs.source_run_id}}
+  group: mid-source-attestation-${{github.ref}}-${{inputs.source_run_id || github.event.workflow_run.id}}
   cancel-in-progress: false
 
 jobs:
   attest_source:
     name: GitHub-Quellgates unabhängig prüfen und Beobachtung attestieren
-    if: github.repository == 'MeteoMartini/MID' && github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'MeteoMartini/MID' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.path == '.github/workflows/install-mid.yml'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Only this single protected signer job has the minimal OIDC/attest scope.
@@ -49,7 +58,9 @@ jobs:
         run: |
           set -euo pipefail
           # The script verifies GITHUB_REF_PROTECTED=true, exact main/stable SHA
-          # and all mandatory GitHub API jobs. It never executes PR code.
+          # and all mandatory GitHub API jobs. For workflow_run it independently
+          # resolves the exact promoted installer, merged PR and Source run.
+          # It never executes PR code and grants no release or reuse authority.
           node tools/ci/protected-source-attestation.mjs
       - name: Nur die authentifiziert geprüfte Beobachtung signieren
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
