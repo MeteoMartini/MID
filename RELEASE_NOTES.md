@@ -1,3 +1,10 @@
+# MID v0.9.85.560
+
+- Die Veröffentlichung prüft die Vollständigkeit ihrer Release-Informationen bereits vor dem Build.
+- Enthält die in v0.9.85.558 erfolgreich veröffentlichte Korrektur der Kartenzeitprüfung.
+- Der Veröffentlichungsprozess erkennt die geprüfte Installer-Version auch nach Aktualisierungen seiner Build-Werkzeuge zuverlässig.
+- Die verlustfreie Transportaufbereitung der vollständigen RUC-Prüfdaten benötigt weniger Rechenzeit.
+
 # MID v0.9.85.558
 
 - Die Qualitätsprüfung der Kartenzeitsteuerung berücksichtigt verspätet eintreffende Originaldaten und bewahrt den gewählten Gültigkeitszeitpunkt.
