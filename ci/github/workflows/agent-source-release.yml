@@ -169,6 +169,7 @@ jobs:
           # Compare current main/Stable against the Source-PR gate's PR base.
           EXPECTED_SOURCE_BASE_SHA: ${{ github.event.workflow_run.pull_requests[0].base.sha }}
           EXPECTED_WORKFLOW_SHA: ${{ github.workflow_sha }}
+          RELEASE_BOT_SLUG: ${{ steps.release_app_token.outputs.app-slug }}
         run: |
           set -euo pipefail
           # The trusted checker must match the immutable workflow code actually
@@ -192,13 +193,25 @@ jobs:
             fi
             exit "$guard_rc"
           fi
-          response="$(gh api --method PUT "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/merge" -f merge_method=squash -f sha="${EXPECTED_HEAD_SHA}" -f commit_title="MID Agent-Release PR #${PR_NUMBER}")"
-          if [ "$(jq -r '.merged' <<<"$response")" != "true" ]; then
-            echo "::error::GitHub hat den geprüften Agent-PR nicht zusammengeführt."
-            jq . <<<"$response"
-            exit 1
+          # Bind the one existing PUT to an independently read synthetic tree.
+          # After an ambiguous transport failure, resolve state by GET only.
+          MID_MERGE_SNAPSHOT="$(node tools/ci/mid-merge-outcome.mjs prepare)"
+          export MID_MERGE_SNAPSHOT
+          # One persistent create-only reservation; never continue on unknown.
+          node tools/ci/mid-source-claim.mjs
+          if response="$(gh api --method PUT "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/merge" -f merge_method=squash -f sha="${EXPECTED_HEAD_SHA}" -f commit_title="MID Agent-Release PR #${PR_NUMBER}" 2>/dev/null)"; then
+            if [ "$(jq -r '.merged' <<<"$response")" != "true" ]; then
+              echo "::error::GitHub hat den geprüften Agent-PR nicht zusammengeführt; kein weiterer Mergeversuch."
+              exit 1
+            fi
+            MID_MERGE_RESPONSE_SHA="$(jq -r '.sha' <<<"$response")"
+            export MID_MERGE_RESPONSE_SHA
+          else
+            unset MID_MERGE_RESPONSE_SHA
+            echo "::notice::Merge-Antwort unbestätigt; ausschließlich lesende Zustandsauflösung, kein weiterer PUT."
           fi
-          echo "merge_sha=$(jq -r '.sha' <<<"$response")" >> "$GITHUB_OUTPUT"
+          resolution="$(node tools/ci/mid-merge-outcome.mjs resolve)"
+          echo "merge_sha=$(jq -r '.mergeSha' <<<"$resolution")" >> "$GITHUB_OUTPUT"
 
       # Scope evidence is collected only for an already failed review guard.
       # No change to token permissions; a failed check cannot unblock the merge.

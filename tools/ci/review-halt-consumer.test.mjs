@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {execFileSync} from 'node:child_process';
+import {execFileSync,spawn} from 'node:child_process';
 import {inspectReviewHaltMetadata,verifyReviewHaltArchive,collectReviewHaltEvidence,collectReviewMitigationEvidence} from './review-halt-consumer.mjs';
+import {executeReviewRepair,validateRepairPatch,githubConnectorRepairTransport} from './review-repair-executor.mjs';
 const repo='MeteoMartini/MID',rid=1305110795,identity={id:rid,full_name:repo},base='a'.repeat(40),head='b'.repeat(40),branch='chatgpt/test',t0='2026-11-29T20:00:00Z',t1='2026-11-29T20:01:00Z',t2='2026-11-29T20:02:00Z',t3='2026-11-29T20:03:00Z';
 const authority={signatureVerified:false,mitigationAuthorized:false,externalCallsAuthorized:false,writeAuthorized:false,mergeAuthorized:false,releaseAuthorized:false};
 const receipt=()=>({schema:'mid.review-halt-receipt.v1',repository:repo,repositoryId:rid,pr:42,headSha:head,baseSha:base,branch,sourceRunId:89,sourceAttempt:1,botRunId:90,botAttempt:2,workflowSha:base,jobKey:'merge_package_dispatch',reason:'MID_REVIEW_OPEN_THREAD',openThreads:2,resolvedThreads:1,activeChangeRequests:0,reviewInventorySha256:'c'.repeat(64),...authority});
@@ -88,4 +89,62 @@ test('endpoint-local attempt-only and root creation drift are detected in final 
  for(const mutate of [f=>f.botAttempt.updated_at='2026-11-29T20:03:01Z',f=>f.botAttempt.created_at='2026-11-29T20:01:01Z',f=>f.source.created_at='2026-11-29T19:59:59Z']){
   const f=fixture(),x=input(f,mutate);assert.equal((await collectReviewHaltEvidence(x)).reason,'FINAL_READBACK_DRIFT');
  }
+});
+
+function repairFixture(options={}){
+ let current=joinedFixture(options),prReads=0;
+ const inputs={...current,get:async p=>{if(p==='pulls/42'&&prReads++%5===0)current=joinedFixture(options);return current.get(p);},download:id=>current.download(id),freshGuard:()=>current.freshGuard()};
+ const old='d'.repeat(40),newBlob=content=>createHash('sha1').update('blob '+Buffer.byteLength(content)+'\0'+content).digest('hex'),oldTree='e'.repeat(40),newTree='f'.repeat(40),newCommit='9'.repeat(40);
+ const changes=[{path:'src/weather.ts',beforeBlobSha:old,content:'export const corrected = true;\n'}];
+ const patch={schema:'mid.review-repair-patch.v1',pr:42,headSha:head,baseSha:base,version:'0.9.85.534',reviewInventorySha256:'c'.repeat(64),changes};
+ const records=[],calls=[];let ref=head,commit;
+ const transport={authorize:async()=>({id:75040651,login:'MeteoMartini',permission:'admin'}),get:async p=>{
+  if(p==='git/ref/heads/'+branch)return {ref:'refs/heads/'+branch,object:{type:'commit',sha:ref}};
+  if(p==='git/commits/'+head)return {sha:head,tree:{sha:oldTree}};
+  if(p==='git/commits/'+newCommit)return commit;
+  if(p==='git/trees/'+oldTree+'?recursive=1')return {sha:oldTree,truncated:false,tree:[{path:changes[0].path,type:'blob',mode:'100644',sha:old},{path:'AGENTS.md',mode:'100644',type:'blob',sha:old}]};
+  if(p==='git/trees/'+newTree+'?recursive=1')return {sha:newTree,truncated:false,tree:[{path:changes[0].path,type:'blob',mode:'100644',sha:newBlob(changes[0].content)},{path:'AGENTS.md',mode:'100644',type:'blob',sha:old}]};
+  throw Error('unexpected GET');
+ },createBlob:async content=>{calls.push('blob');return newBlob(content);},createTree:async(b,entries)=>{calls.push('tree');assert.equal(b,oldTree);records.push(entries);return newTree;},createCommit:async(t,parent,message)=>{calls.push('commit');commit={sha:newCommit,tree:{sha:t},parents:[{sha:parent}],message};return newCommit;},updateRef:async(b,expected,id)=>{calls.push('ref');assert.equal(b,branch);assert.equal(expected,head);if(ref!==expected)return false;ref=id;return true;}};
+ return {args:{evidenceInputs:inputs,patch,approvedPaths:['src/weather.ts'],transport},calls,records,get commit(){return commit;}};
+}
+test('operative connector repair atomically writes exact one-parent fix and next round, then requires all new Source gates',async()=>{
+ const f=repairFixture(),r=await executeReviewRepair(f.args);
+ assert.equal(r.state,'REPAIR_APPLIED_SOURCE_REQUALIFICATION_REQUIRED');assert.equal(r.round,2);assert.equal(r.mergeAuthorized,false);assert.equal(r.releaseAuthorized,false);assert.equal(r.autoCloseThreads,false);assert.deepEqual(f.calls,['blob','tree','commit','ref']);assert.deepEqual(f.commit.parents,[{sha:head}]);assert.match(f.commit.message,/MID-Review-Mitigation: 0\.9\.85\.534\/2-of-4/);assert.equal(f.records[0].length,1);
+});
+test('repair rejects formal CR, exhausted budget, wrong actor and governance scope before object writes',async()=>{
+ for(const options of [{rounds:4},{changeRequests:1}]){const f=repairFixture(options),r=await executeReviewRepair(f.args);assert.equal(r.state,'HOLD');assert.equal(f.calls.length,0);}
+ const f=repairFixture();f.args.transport.authorize=async()=>({id:333327823,login:'mid-release-bot-meteomartini[bot]',permission:'write'});assert.equal((await executeReviewRepair(f.args)).state,'HOLD');assert.equal(f.calls.length,0);
+ const g=repairFixture();g.args.patch.changes[0].path='AGENTS.md';g.args.approvedPaths=['AGENTS.md'];assert.equal((await executeReviewRepair(g.args)).state,'HOLD');assert.equal(g.calls.length,0);
+});
+test('unrelated tree edits and wrong commit parent block before the branch write',async()=>{
+ for(const which of ['tree','parent']){const f=repairFixture(),original=f.args.transport.get;f.args.transport.get=async p=>{const r=await original(p);if(which==='parent'&&p==='git/commits/'+'9'.repeat(40))r.parents=[{sha:base}];if(which==='tree'&&p==='git/trees/'+'f'.repeat(40)+'?recursive=1')r.tree[1].sha='1'.repeat(40);return r;};assert.equal((await executeReviewRepair(f.args)).state,'HOLD');assert.equal(f.calls.includes('ref'),false);}
+});
+test('a lost branch-write response is terminal: no retry, refund, review closure or second mutation',async()=>{const f=repairFixture();f.args.transport.updateRef=async()=>{f.calls.push('ref');throw Error('response lost');};const r=await executeReviewRepair(f.args);assert.equal(r.reason,'REF_OUTCOME_UNKNOWN');assert.equal(r.candidateSha,'9'.repeat(40));assert.equal(f.calls.filter(x=>x==='ref').length,1);});
+test('repair connector adapter always leases non-force updates and never accepts credentials',async()=>{
+ const calls=[],adapter=githubConnectorRepairTransport({mcp__codex_apps__github_update_ref:async args=>{calls.push(args);return {structuredContent:{success:true}};}});
+ assert.equal(await adapter.updateRef(branch,head,base),true);assert.deepEqual(calls,[{repository_full_name:repo,branch_name:branch,expected_sha:head,sha:base,force:false}]);
+ await assert.rejects(adapter.get('https://other.invalid/token'));await assert.rejects(adapter.get('../secrets'));
+});
+
+test('secret-free RPC bridge executes native connector-shaped readback and cannot mutate an ineligible Draft',async()=>{
+ const {mkdtemp,writeFile,rm}=await import('node:fs/promises'),{tmpdir}=await import('node:os'),path=await import('node:path');
+ const dir=await mkdtemp(path.join(tmpdir(),'mid-repair-rpc-')),file=path.join(dir,'task.json'),calls=[];
+ try{
+  await writeFile(file,JSON.stringify({schema:'mid.review-repair-task.v1',number:42,sourceRunId:89,botRunId:90,approvedPaths:['src/weather.ts'],patch:null}));
+  const child=spawn(process.execPath,[new URL('./review-repair-rpc.mjs',import.meta.url).pathname,file],{stdio:['pipe','pipe','pipe']});
+  let pending='',result,stderr='';child.stderr.on('data',x=>stderr+=x.toString());
+  child.stdout.on('data',x=>{
+   pending+=x.toString();let i;
+   while((i=pending.indexOf('\n'))>=0){const line=pending.slice(0,i);pending=pending.slice(i+1);const q=JSON.parse(line);assert.equal(q.protocol,'mid.review-repair.rpc.v1');if(q.kind==='result'){result=q.result;continue;}
+    calls.push(q.name);let data;
+    if(q.name==='mcp__codex_apps__github_get_user_login')data={id:75040651,login:'MeteoMartini'};
+    else if(q.name==='mcp__codex_apps__github_get_repo_collaborator_permission')data={permission:'admin'};
+    else{assert.equal(q.name,'mcp__codex_apps__github_fetch');const p=q.args.url.split('/MeteoMartini/MID/')[1];assert.ok(['pulls/42','branches/main','branches/mid-stable'].includes(p));const f=fixture();data={content:JSON.stringify(p==='pulls/42'?{...f.pr,draft:true}:p==='branches/main'?f.main:f.stable)};}
+    child.stdin.write(JSON.stringify({id:q.id,result:{structuredContent:data}})+'\n');
+   }
+  });
+  const exit=await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>{child.kill();reject(Error('RPC test timeout'));},10000);child.on('error',reject);child.on('close',code=>{clearTimeout(timeout);resolve(code);});});
+  assert.equal(exit,0,stderr);assert.equal(result?.state,'HOLD');assert.equal(result.releaseAuthorized,false);assert.equal(calls.length,5);assert.equal(calls.some(n=>/create|update/.test(n)),false);
+ }finally{await rm(dir,{recursive:true,force:true});}
 });

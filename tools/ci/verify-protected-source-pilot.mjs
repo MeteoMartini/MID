@@ -7,7 +7,7 @@ import {mkdtemp,readFile,readdir,lstat,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {observeProtectedSource,PROTECTED_SOURCE_REQUIRED_JOBS} from './protected-source-attestation.mjs';
+import {observeProtectedSource,PROTECTED_SOURCE_REQUIRED_JOBS,resolveProtectedSourceRequest,bindPromotionObservation} from './protected-source-attestation.mjs';
 
 const REPO='MeteoMartini/MID', REPO_ID=1305110795;
 const WORKFLOW='.github/workflows/attested-source-qualification.yml';
@@ -21,12 +21,13 @@ const hash=b=>createHash('sha256').update(b).digest('hex');
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 
 export function inspectSignedObservation({run,jobs,bytes,verified,independent},expected){
- const {signerSha,signingRunId,signingAttempt,sourceRunId,prNumber,now=Date.now()}=expected;
+ const {signerSha,signingRunId,signingAttempt,sourceRunId,prNumber,now=Date.now(),trigger=null}=expected;
+ const eventName=trigger===null?'workflow_dispatch':'workflow_run';
  if(!SHA.test(signerSha)||![signingRunId,signingAttempt,sourceRunId,prNumber].every(positive)||
     !Number.isFinite(now))fail('invalid expected identity');
  if(!object(run)||run.id!==signingRunId||run.run_attempt!==signingAttempt||
     run.head_sha!==signerSha||run.head_branch!=='main'||run.path!==WORKFLOW||
-    run.event!=='workflow_dispatch'||!['in_progress','completed'].includes(run.status)||
+    run.event!==eventName||!['in_progress','completed'].includes(run.status)||
     (run.conclusion!==null&&run.conclusion!=='success')||
     run.repository?.id!==REPO_ID||run.repository?.full_name!==REPO||
     run.head_repository?.id!==REPO_ID||run.head_repository?.full_name!==REPO)
@@ -46,9 +47,10 @@ export function inspectSignedObservation({run,jobs,bytes,verified,independent},e
     fail('noncanonical signed JSON');
  const keys=['schema','producerWorkflow','repo','repoId','signerSourceSha','sourceSha',
   'sourceTreeSha','originalBaseSha','sourceRunId','runAttempt','sourcePrNumber',
-  'issuedAt','expiresAt','releaseAuthorized','reuseAuthorized','mandatoryJobs','optionalJobs','lineage'];
+  'issuedAt','expiresAt','releaseAuthorized','reuseAuthorized','mandatoryJobs','optionalJobs','lineage',...(trigger===null?[]:['promotionTrigger'])];
  if(!equal(Object.keys(report).sort(),keys.sort())||
-    report.schema!=='mid.protected-source-observation.v3'||
+    report.schema!==(trigger===null?'mid.protected-source-observation.v3':'mid.protected-source-observation.v4')||
+    (trigger!==null&&!equal(report.promotionTrigger,trigger))||
     report.producerWorkflow!==SIGNER||report.repo!==REPO||report.repoId!==REPO_ID||
     report.signerSourceSha!==signerSha||report.sourceRunId!==sourceRunId||
     report.sourcePrNumber!==prNumber||report.releaseAuthorized!==false||
@@ -84,7 +86,7 @@ export function inspectSignedObservation({run,jobs,bytes,verified,independent},e
     !Array.isArray(statement.subject)||statement.subject.length!==1||
     statement.subject[0]?.digest?.sha256!==hash(bytes))
     fail('signed subject digest/predicate mismatch');
- return Object.freeze({schema:'mid.protected-source-verification.v3',
+ return Object.freeze({schema:trigger===null?'mid.protected-source-verification.v3':'mid.protected-source-verification.v4',...(trigger===null?{}:{promotionTrigger:trigger}),
   signerSourceSha:signerSha,signingRunId,signingAttempt,sourceRunId,prNumber,
   subjectSha256:hash(bytes),mandatoryJobs:PROTECTED_SOURCE_REQUIRED_JOBS.length,signatureVerified:true,
   sourceReverified:true,promotedLineageReverified:true,testedMergeTreeVerified:false,installerEvidenceVerified:false,releaseAuthorized:false,reuseAuthorized:false});
@@ -99,15 +101,12 @@ export function verificationArgs(file,signerSha){
 }
 async function main(){
  const e=process.env;
- if(e.GITHUB_ACTIONS!=='true'||e.GITHUB_REPOSITORY!==REPO||
-    e.GITHUB_EVENT_NAME!=='workflow_dispatch'||e.GITHUB_REF!=='refs/heads/main'||
-    e.GITHUB_REF_PROTECTED!=='true'||!SHA.test(e.GITHUB_SHA||''))
-    fail('not a verified protected-main dispatch');
- for(const field of ['GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','MID_SOURCE_RUN_ID','MID_SOURCE_PR_NUMBER'])
+ const request=await resolveProtectedSourceRequest(e);
+ for(const field of ['GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT'])
    if(!/^[1-9][0-9]{0,14}$/.test(e[field]||''))fail('invalid run/PR input: '+field);
  const signerSha=e.GITHUB_SHA,signingRunId=Number(e.GITHUB_RUN_ID),
   signingAttempt=Number(e.GITHUB_RUN_ATTEMPT),
-  sourceRunId=Number(e.MID_SOURCE_RUN_ID),prNumber=Number(e.MID_SOURCE_PR_NUMBER);
+  sourceRunId=request.runId,prNumber=request.prNumber;
  const gh=args=>execFileSync('gh',args,{encoding:'utf8',maxBuffer:4194304,
   stdio:['ignore','pipe','pipe']});
  const api=endpoint=>JSON.parse(gh(['api','-X','GET','repos/'+REPO+'/'+endpoint]));
@@ -126,9 +125,10 @@ async function main(){
   const bytes=await readFile(file);
   // Only a real zero-exit gh attestation verify result is accepted.
   const verified=JSON.parse(gh(verificationArgs(file,signerSha)));
-  const independent=observeProtectedSource({runId:sourceRunId,prNumber,signerSha});
+  const independent=bindPromotionObservation(observeProtectedSource({runId:sourceRunId,prNumber,signerSha}),request);
+  if(request.trigger!==null&&!equal(request,await resolveProtectedSourceRequest(e)))fail('promotion changed during independent verification');
   const verdict=inspectSignedObservation({run,jobs,bytes,verified,independent},
-    {signerSha,signingRunId,signingAttempt,sourceRunId,prNumber});
+    {signerSha,signingRunId,signingAttempt,sourceRunId,prNumber,trigger:request.trigger});
   const after=api('actions/runs/'+signingRunId);
   for(const field of ['id','run_attempt','head_sha','head_branch','path','event'])
     if(after?.[field]!==run[field])fail('signer run race');

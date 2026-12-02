@@ -13,12 +13,13 @@ function context(env,shard,mapGroup){
  if(env.GITHUB_ACTIONS!=='true'||env.GITHUB_REPOSITORY!=='MeteoMartini/MID'||env.GITHUB_REPOSITORY_ID!=='1305110795'||!positive(env.GITHUB_RUN_ID)||!positive(env.GITHUB_RUN_ATTEMPT)||!SHA.test(env.GITHUB_SHA??'')||!SHA.test(env.GITHUB_WORKFLOW_SHA??''))return null;
  const source=env.GITHUB_EVENT_NAME==='pull_request'&&/^MeteoMartini\/MID\/\.github\/workflows\/chatgpt-pr-gate\.yml@refs\/(?:pull\/\d+\/merge|heads\/main)$/.test(env.GITHUB_WORKFLOW_REF??'');
  const installer=env.GITHUB_EVENT_NAME==='workflow_dispatch'&&env.GITHUB_WORKFLOW_REF==='MeteoMartini/MID/.github/workflows/install-mid.yml@refs/heads/main';
- if(!source&&!installer)return null;
+ const ab=['pull_request','workflow_dispatch'].includes(env.GITHUB_EVENT_NAME)&&/^MeteoMartini\/MID\/\.github\/workflows\/build-parity-qualification\.yml@refs\/(?:pull\/\d+\/merge|heads\/[A-Za-z0-9._/-]+)$/.test(env.GITHUB_WORKFLOW_REF??'')&&env.GITHUB_JOB==='ab_regression'&&['a','b'].includes(env.MID_AB_ARM);
+ if(!source&&!installer&&!ab)return null;
  const core=/^core-[1-4]\/4$/.test(shard),unified=shard==='heavy-unified-map',heavy=unified||['heavy-browser-state','heavy-native-map','heavy-mountain-visual'].includes(shard);
  if(!(core||heavy)||(unified?!/^[1-3]\/3$/.test(mapGroup):mapGroup!==''))return null;
- const jobKey=core?(source?'core_regressions':'verify_core_shards'):(source?'heavy_regressions':'verify_heavy');
+ const jobKey=ab?'ab_regression':core?(source?'core_regressions':'verify_core_shards'):(source?'heavy_regressions':'verify_heavy');
  if(env.GITHUB_JOB!==jobKey)return null;
- return {phase:source?'source':'installer',runId:Number(env.GITHUB_RUN_ID),attempt:Number(env.GITHUB_RUN_ATTEMPT),eventSha:env.GITHUB_SHA,workflowSha:env.GITHUB_WORKFLOW_SHA,jobKey,shard,mapGroup};
+ return {phase:ab?'ab-'+env.MID_AB_ARM:source?'source':'installer',runId:Number(env.GITHUB_RUN_ID),attempt:Number(env.GITHUB_RUN_ATTEMPT),eventSha:env.GITHUB_SHA,workflowSha:env.GITHUB_WORKFLOW_SHA,jobKey,shard,mapGroup};
 }
 async function testDigest(directory,name){
  if(!NAME.test(name)||await realpath(directory)!==directory)throw Error('Unsafe test path');

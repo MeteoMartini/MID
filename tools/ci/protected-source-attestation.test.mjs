@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {inspectProtectedSource,observeProtectedSource,inspectPromotedSourceLineage,PROTECTED_SOURCE_REQUIRED_JOBS} from './protected-source-attestation.mjs';
+import {inspectProtectedSource,observeProtectedSource,inspectPromotedSourceLineage,PROTECTED_SOURCE_REQUIRED_JOBS,resolvePromotionSource,bindPromotionObservation} from './protected-source-attestation.mjs';
 const NOW=Date.parse('2026-10-30T20:00:00.000Z');
 const HEAD='a'.repeat(40),STABLE='f'.repeat(40),MERGE='d'.repeat(40),PACKAGE='e'.repeat(40),REPO='MeteoMartini/MID';
 const own=()=>({full_name:REPO,id:1305110795});
@@ -142,7 +142,7 @@ test('the pilot queries fixed authenticated GitHub GET endpoints and rechecks co
   Object.assign(f,JSON.parse(before));
  }
 });
-test('protected signer workflow is manual-only, pinned, least privilege and cannot deploy',async()=>{
+test('protected signer workflow accepts only manual or successful protected installer events and cannot deploy',async()=>{
  const a=await readFile(new URL('../../ci/github/workflows/attested-source-qualification.yml',import.meta.url),'utf8');
  const b=await readFile(new URL('../../.github/workflows/attested-source-qualification.yml',import.meta.url),'utf8');
  assert.equal(a,b);
@@ -153,6 +153,32 @@ test('protected signer workflow is manual-only, pinned, least privilege and cann
   'node tools/ci/protected-source-attestation.mjs','subject-path:'])
   assert.ok(a.includes(token),token);
  assert.match(a,/uses: actions\/attest@[0-9a-f]{40}/);
- assert.doesNotMatch(a,/pull_request_target:|pull_request:|workflow_run:|contents: write|pages: write|MID-professional-replacement\.zip|continue-on-error/);
- assert.ok(!a.includes('secrets.')&&!a.includes('ref: $'+'{{ inputs.'));
+ assert.match(a,/workflow_run:\n    workflows: \[Install MID release and deploy\]\n    types: \[completed\]/);
+ for(const term of ["github.event.workflow_run.conclusion == 'success'","github.event.workflow_run.event == 'workflow_dispatch'","github.event.workflow_run.head_branch == 'main'","github.event.workflow_run.path == '.github/workflows/install-mid.yml'"])assert.ok(a.includes(term));
+ assert.doesNotMatch(a,/pull_request_target:|pull_request:|pages: write|actions: write|MID-professional-replacement\.zip|continue-on-error/);
+ const signerAndVerifier=a.split('\n  activate_successor:')[0];
+ assert.doesNotMatch(signerAndVerifier,/contents: write|pull-requests: write|secrets\./);
+ assert.ok(!a.includes('ref: $'+'{{ inputs.'));
+});
+
+function promotionFixture(){
+ const f=fixture(),installer={id:12345,run_attempt:1,workflow_id:315863138,path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',head_branch:'main',status:'completed',conclusion:'success',head_sha:PACKAGE,repository:own(),head_repository:own()};
+ const closure={state:'PREDECESSOR_CATALOG_CLOSURE_OBSERVED',baseSha:STABLE,version:'0.9.85.378',packageSha:PACKAGE,installerRunId:installer.id,installerAttempt:installer.run_attempt,writeAuthorized:false,releaseAuthorized:false};
+ const data={['git/commits/'+PACKAGE]:f.packageCommit,['commits/'+MERGE+'/pulls?per_page=100&page=1']:[f.pr],'pulls/531':f.pr,['actions/runs?head_sha='+HEAD+'&per_page=100']:{total_count:1,workflow_runs:[f.run]}};
+ const event={repository:own(),workflow_run:installer};
+ const input={event,signerSha:STABLE,version:'0.9.85.378',get:async k=>JSON.parse(JSON.stringify(data[k])),closePredecessor:async()=>JSON.parse(JSON.stringify(closure)),inspectInstaller:()=>{}};
+ return {f,installer,closure,data,event,input};
+}
+test('automatic promotion resolves unique exact Source and never replaces full gate observation',async()=>{
+ const q=promotionFixture(),request=await resolvePromotionSource(q.input);
+ assert.equal(request.runId,q.f.run.id);assert.equal(request.prNumber,531);assert.equal(request.trigger.installerRunId,12345);
+ const report={sourceRunId:request.runId,sourcePrNumber:request.prNumber,runAttempt:request.sourceAttempt,sourceSha:HEAD,originalBaseSha:q.f.pr.base.sha,signerSourceSha:STABLE,lineage:{mergedSourceSha:MERGE,packageCommitSha:PACKAGE,packageTreeSha:q.f.packageCommit.tree.sha},reuseAuthorized:false,releaseAuthorized:false};
+ const bound=bindPromotionObservation(report,request);assert.equal(bound.schema,'mid.protected-source-observation.v4');assert.deepEqual(bound.promotionTrigger,request.trigger);assert.equal(bound.releaseAuthorized,false);assert.equal(bound.reuseAuthorized,false);
+ assert.throws(()=>bindPromotionObservation({...report,runAttempt:2},request));
+});
+test('automatic promotion blocks stale event, unsuccessful/foreign installer, ambiguous PR/source, failed closure and drift',async()=>{
+ for(const mutate of [q=>q.installer.conclusion='failure',q=>q.installer.head_repository= {id:2,full_name:'other/MID'},q=>q.installer.event='push',q=>q.installer.run_attempt=2,q=>q.event.repository.id=2,q=>q.closure.state='HOLD_REF_DRIFT',q=>q.closure.packageSha=HEAD,q=>q.closure.writeAuthorized=true,q=>q.data['commits/'+MERGE+'/pulls?per_page=100&page=1'].push(q.f.pr),q=>q.f.pr.merged=false,q=>q.f.pr.draft=true,q=>q.f.run.updated_at='2026-10-30T18:17:00Z',q=>{const x=q.data['actions/runs?head_sha='+HEAD+'&per_page=100'];x.workflow_runs.push({...q.f.run,id:q.f.run.id+1});x.total_count=2;},q=>q.data['actions/runs?head_sha='+HEAD+'&per_page=100'].total_count=100]){
+  const q=promotionFixture();mutate(q);await assert.rejects(resolvePromotionSource(q.input));
+ }
+ const q=promotionFixture();let n=0;q.input.closePredecessor=async()=>({...q.closure,jobCount:++n});await assert.rejects(resolvePromotionSource(q.input),/readback changed/);
 });

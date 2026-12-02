@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {observeRegressionGate,compareGateParity,observeExecutionReport,observeExecutionArchive,inspectExecutionSnapshot,collectExecutionEvidence,deriveExecutionExpectations,collectPinnedExecutionEvidence} from './gate-parity-observation.mjs';
+import {observeRegressionGate,compareGateParity,observeExecutionReport,observeExecutionArchive,inspectExecutionSnapshot,collectNativeExecutionEvidence,collectNativePinnedExecutionEvidence,collectExecutionEvidence,deriveExecutionExpectations,collectPinnedExecutionEvidence,parseGitBlobBatch,deriveMergePackageTreeLineage,collectPackagedSourceExecutionEvidence,collectNativePackagedSourceExecutionEvidence} from './gate-parity-observation.mjs';
 const repo={id:1305110795,full_name:'MeteoMartini/MID'},sha=c=>c.repeat(40),hash=c=>c.repeat(64);
 test('already-serial fixture text never causes external reads or parallel admission',async()=>{
  const root='/mid-plan-test',seen=[];
@@ -209,7 +209,7 @@ test('independent Git-object plan covers the canonical suite without executing c
   const installer=await deriveExecutionExpectations({root,phase:'installer',headSha:head,eventSha:head,checkoutSha:head,workflowSha:head});assert.equal(installer.expected.length,10);
   // Full bridge: reports are checked against Git objects, never used to derive
   // their own expected file bytes. Both real collector phases are exercised.
-  async function bridge(pins,plan,{tamper=false,drift=false}={}){
+  async function bridge(pins,plan,{tamper=false,drift=false,collect=collectPinnedExecutionEvidence}={}){
    const f=snapshotFixture(pins.phase==='source',false);f.gate.run.head_sha=pins.headSha;f.attemptRun.head_sha=pins.headSha;
    for(const j of f.gate.jobs.jobs)j.head_sha=pins.headSha;
    for(let i=0;i<plan.expected.length;i++){
@@ -222,7 +222,7 @@ test('independent Git-object plan covers the canonical suite without executing c
    const runPath='actions/runs/'+f.pinned.runId,attemptPath=runPath+'/attempts/'+f.pinned.attempt;let reads=0,downloads=0,calls=0;
    const get=async p=>{calls++;if(p===runPath){if(++reads===2&&drift)f.gate.jobs.jobs[0].id++;return copy(f.gate.run);}if(p===attemptPath)return copy(f.attemptRun);if(p===attemptPath+'/jobs?per_page=100')return copy(f.gate.jobs);if(p===runPath+'/artifacts?per_page=100')return copy(f.gate.artifacts);throw Error('unexpected path');};
    const download=async id=>{downloads++;return f.bytes.get(id);};
-   const result=await collectPinnedExecutionEvidence({...pins,runId:f.pinned.runId,attempt:f.pinned.attempt,get,download,expected:[]});
+   const result=await collect({...pins,runId:f.pinned.runId,attempt:f.pinned.attempt,get,download,expected:[]});
    return {result,calls,downloads};
   }
   for(const [pins,plan] of [[opts,a],[{root,phase:'installer',headSha:head,eventSha:head,checkoutSha:head,workflowSha:head},installer]]){
@@ -234,6 +234,33 @@ test('independent Git-object plan covers the canonical suite without executing c
   joined=await bridge(opts,a,{drift:true});assert.equal(joined.result.reason,'FINAL_READBACK_DRIFT');assert.equal(joined.downloads,10);assert.equal(joined.result.slots,undefined);
   joined=await bridge({...opts,baseSha:head},a);assert.equal(joined.result.reason,'PINNED_PLAN_UNVERIFIED');assert.equal(joined.calls,0);assert.equal(joined.downloads,0);
   assert.equal((await collectPinnedExecutionEvidence({...opts,runId:0,attempt:1})).reason,'BAD_INPUT');
+  // The packaged-source collector joins actual Git objects to all ten archives.
+  // Package bytes are intentionally not a ZIP: lineage must never claim ZIP QA.
+  const gitInput=(input,...args)=>execFileSync('git',args,{cwd:root,input,encoding:'utf8',stdio:['pipe','pipe','pipe']}).trim();
+  const mergeSha=git('commit-tree',tree,'-p',base,'-m','squash');
+  const zipBlob=gitInput('fixture only','hash-object','-w','--stdin');
+  const packageTree=gitInput(git('ls-tree',tree)+'\n100644 blob '+zipBlob+'\tMID-professional-replacement.zip\n','mktree');
+  const packageSha=git('commit-tree',packageTree,'-p',mergeSha,'-m','package');
+  const packaged={...opts,mergeSha,packageSha};
+  joined=await bridge({...packaged,phase:'installer',expected:[]},a,{collect:collectPackagedSourceExecutionEvidence});
+  // Supplying an installer phase cannot redirect a source-only entry point.
+  assert.equal(joined.result.reason,'INITIAL_METADATA_UNVERIFIED');
+  joined=await bridge(packaged,a,{collect:collectPackagedSourceExecutionEvidence});
+  assert.equal(joined.result.status,'MATCHED_PACKAGED_SOURCE_EXECUTION_ONLY');assert.equal(joined.calls,8);assert.equal(joined.downloads,10);
+  assert.equal(joined.result.phase,'source');assert.equal(joined.result.mergePackageLineage.mergeSha,mergeSha);
+  assert.equal(joined.result.mergePackageLineage.packageSha,packageSha);assert.equal(joined.result.mergePackageLineage.checkoutTreeSha,joined.result.checkoutTreeSha);
+  for(const record of [joined.result,joined.result.mergePackageLineage])for(const k of ['snapshotProvenanceVerified','eventProvenanceVerified','producerAuthenticated','signatureVerified','inputParityVerified','reuseAuthorized','releaseAuthorized','writeAuthorized'])assert.equal(record[k],false);
+  assert.equal(joined.result.mergePackageLineage.zipBytesVerified,false);assert.equal(joined.result.mergePackageLineage.testedMergeTreeVerified,false);
+  for(const patch of [{mergeSha:merge},{packageSha:head},{baseSha:head},{checkoutSha:head}]){
+   joined=await bridge({...packaged,...patch},a,{collect:collectPackagedSourceExecutionEvidence});
+   assert.equal(joined.result.reason,'MERGE_PACKAGE_LINEAGE_UNVERIFIED');assert.equal(joined.calls,0);assert.equal(joined.downloads,0);assert.equal(joined.result.mergePackageLineage,undefined);
+  }
+  joined=await bridge({...packaged,eventSha:head},a,{collect:collectPackagedSourceExecutionEvidence});assert.equal(joined.result.reason,'PINNED_PLAN_UNVERIFIED');assert.equal(joined.calls,0);
+  for(const options of [{tamper:true},{drift:true}]){
+   joined=await bridge(packaged,a,{...options,collect:collectPackagedSourceExecutionEvidence});
+   assert.equal(joined.result.reason,options.tamper?'ARCHIVE_OR_REPORT_UNVERIFIED':'FINAL_READBACK_DRIFT');assert.equal(joined.result.mergePackageLineage,undefined);assert.equal(joined.result.slots,undefined);
+  }
+  assert.equal((await collectPackagedSourceExecutionEvidence({})).reason,'BAD_INPUT');
   await assert.rejects(()=>deriveExecutionExpectations({...opts,baseSha:head}),/Gate parity observation rejected/);
   await assert.rejects(()=>deriveExecutionExpectations({...opts,eventSha:head}),/Gate parity observation rejected/);
   await put('scripts/regression-execution.mjs','export {};\n');git('add','scripts/regression-execution.mjs');git('commit','-qm','planner drift');let changed=git('rev-parse','HEAD');
@@ -377,4 +404,57 @@ test('collector rejects impossible attempt clocks and uploads after attempt comp
  for(const mutate of [f=>f.attemptRun.created_at='2026-11-30T18:00:09Z',f=>f.attemptRun.run_started_at=T2,f=>f.attemptRun.updated_at=T6]){
   const f=snapshotFixture(false,false);mutate(f);assert.throws(()=>snap(f));
  }
+});
+
+test('native collector requires explicit protected-main evidence before admission',async()=>{
+ const keys=['GITHUB_ACTIONS','GITHUB_REPOSITORY','GITHUB_REPOSITORY_ID','GITHUB_REF','GITHUB_REF_PROTECTED','GITHUB_WORKFLOW_SHA','GITHUB_SHA','GH_TOKEN'];
+ const before=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
+ try {
+  const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+  Object.assign(process.env,{GITHUB_ACTIONS:'true',GITHUB_REPOSITORY:'MeteoMartini/MID',GITHUB_REPOSITORY_ID:'1305110795',GITHUB_REF:'refs/heads/main',GITHUB_WORKFLOW_SHA:head,GITHUB_SHA:head,GH_TOKEN:'synthetic-noncredential'});
+  for(const flag of [undefined,'false','TRUE','1']){
+   if(flag===undefined)delete process.env.GITHUB_REF_PROTECTED;else process.env.GITHUB_REF_PROTECTED=flag;
+   for(const collect of [collectNativeExecutionEvidence,collectNativePinnedExecutionEvidence,collectNativePackagedSourceExecutionEvidence]){const r=await collect({});assert.equal(r.reason,'CONSUMER_HOST_UNVERIFIED');assert.equal(r.reuseAuthorized,false);assert.equal(r.writeAuthorized,false);}
+  }
+  process.env.GITHUB_REF_PROTECTED='true';
+  // Valid host proceeds only to input validation: no GET/download without a plan.
+  for(const collect of [collectNativeExecutionEvidence,collectNativePinnedExecutionEvidence,collectNativePackagedSourceExecutionEvidence])assert.equal((await collect({})).reason,'BAD_INPUT');
+ } finally {for(const k of keys){if(before[k]===undefined)delete process.env[k];else process.env[k]=before[k];}}
+});
+
+test('native Git object lineage: exact synthetic merge tree, squash parent, ZIP-only package delta',async()=>{
+ const root=await mkdtemp(path.join(tmpdir(),'mid-merge-package-'));
+ try{
+  const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+  git('init','-q','--object-format=sha1');git('config','user.name','Fixture');git('config','user.email','fixture@example.invalid');git('config','commit.gpgsign','false');
+  await writeFile(path.join(root,'file.txt'),'base');git('add','.');git('commit','-qm','base');const baseSha=git('rev-parse','HEAD');
+  await writeFile(path.join(root,'file.txt'),'changed');git('add','.');git('commit','-qm','head');const headSha=git('rev-parse','HEAD'),tree=git('rev-parse','HEAD^{tree}');
+  const checkoutSha=git('commit-tree',tree,'-p',baseSha,'-p',headSha,'-m','synthetic merge'),mergeSha=git('commit-tree',tree,'-p',baseSha,'-m','squash');
+  git('checkout','-q','--detach',mergeSha);await writeFile(path.join(root,'MID-professional-replacement.zip'),'fixture only, no ZIP content proof');git('add','.');git('commit','-qm','package');const packageSha=git('rev-parse','HEAD');
+  const pins={root,baseSha,headSha,checkoutSha,mergeSha,packageSha},good=deriveMergePackageTreeLineage(pins);
+  assert.equal(good.status,'PINNED_GIT_TREES_MATCH_ONLY');assert.equal(good.checkoutTreeSha,tree);assert.equal(good.zipBlobSha,git('rev-parse','HEAD:MID-professional-replacement.zip'));assert.equal(good.zipOnlyDelta,true);
+  for(const k of ['testedMergeTreeVerified','eventProvenanceVerified','zipBytesVerified','producerAuthenticated','inputParityVerified','signatureVerified','reuseAuthorized','releaseAuthorized','writeAuthorized'])assert.equal(good[k],false);
+  for(const patch of [{headSha:baseSha},{checkoutSha:headSha},{mergeSha:checkoutSha},{packageSha:headSha},{baseSha:'f'.repeat(40)}])assert.throws(()=>deriveMergePackageTreeLineage({...pins,...patch}));
+  git('checkout','-q','--detach',mergeSha);await writeFile(path.join(root,'MID-professional-replacement.zip'),'fixture');await writeFile(path.join(root,'file.txt'),'unexpected');git('add','.');git('commit','-qm','bad content');assert.throws(()=>deriveMergePackageTreeLineage({...pins,packageSha:git('rev-parse','HEAD')}),/non-ZIP/);
+  git('checkout','-q','--detach',mergeSha);await writeFile(path.join(root,'MID-professional-replacement.zip'),'fixture');await writeFile(path.join(root,'extra'),'unexpected');git('add','.');git('commit','-qm','bad inventory');assert.throws(()=>deriveMergePackageTreeLineage({...pins,packageSha:git('rev-parse','HEAD')}),/non-ZIP/);
+  git('checkout','-q','--detach',mergeSha);await symlink('file.txt',path.join(root,'MID-professional-replacement.zip'));git('add','.');git('commit','-qm','unsafe ZIP');assert.throws(()=>deriveMergePackageTreeLineage({...pins,packageSha:git('rev-parse','HEAD')}),/unsafe/);
+ }finally{await rm(root,{recursive:true,force:true});}
+});
+
+
+test('native blob batch binds exact binary framing, order, bytes and SHA-1',async()=>{
+ const root=await mkdtemp(path.join(tmpdir(),'mid-blob-batch-'));
+ try{
+  const git=(args,input)=>execFileSync('git',args,{cwd:root,input,stdio:['pipe','pipe','pipe']});
+  git(['init','-q','--object-format=sha1']);
+  const blobs=[Buffer.from([0,10,255,1]),Buffer.alloc(0),Buffer.from('content\nwith framing')];
+  const ids=blobs.map(b=>git(['hash-object','-w','--stdin'],b).toString().trim());
+  const raw=git(['cat-file','--batch'],ids.join('\n')+'\n'),rows=parseGitBlobBatch(raw,ids);
+  assert.deepEqual([...rows.values()],blobs);
+  for(const candidate of [raw.subarray(0,-1),Buffer.concat([raw,Buffer.from('x')]),Buffer.from(raw.toString('latin1').replace(' blob ',' tree '),'latin1')])assert.throws(()=>parseGitBlobBatch(candidate,ids));
+  const corrupt=Buffer.from(raw);corrupt[raw.indexOf(10)+1]^=1;assert.throws(()=>parseGitBlobBatch(corrupt,ids));
+  assert.throws(()=>parseGitBlobBatch(raw,[...ids].reverse()));assert.throws(()=>parseGitBlobBatch(raw,[ids[0],ids[0]]));
+  for(const size of ['-1','01','2097153','999999999999999999999'])assert.throws(()=>parseGitBlobBatch(Buffer.from(ids[0]+' blob '+size+'\n'),[ids[0]]));
+  assert.throws(()=>parseGitBlobBatch(Buffer.from(ids[0]+' missing\n'),[ids[0]]));
+ }finally{await rm(root,{recursive:true,force:true});}
 });

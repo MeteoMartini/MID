@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {assessMidCleanerIntake,inspectMidCleanerRemote,pages} from './mid-pr-intake.mjs';
+import {assessMidCleanerIntake,inspectMidCleanerRemote,pages,cleanerListFingerprint} from './mid-pr-intake.mjs';
 const a='a'.repeat(40),b='b'.repeat(40),c='c'.repeat(40),d='d'.repeat(40);
 const core=()=>({mainSha:a,stableSha:a,checkoutSha:a,
   versionMirrors:['0.9.85.495','0.9.85.495','0.9.85.495'],
@@ -176,4 +176,46 @@ test('workflow mirrors match exactly and never execute the triggering PR', async
   const checkout=canonical.slice(canonical.indexOf('uses: actions/checkout@'),canonical.indexOf('- name: Node.js'));
   assert.ok(!checkout.includes('github.event.pull_request.head.sha'));
   assert.ok(!checkout.includes('github.head_ref'));
+});
+
+test('prefix replacement and rename-source conflicts are not false disjoint candidates',()=>{
+ for(const file of [{filename:'src/foo.ts/child',sha:d,status:'added'},{filename:'src',sha:d,status:'modified'},{filename:'unrelated',previous_filename:'src/foo.ts/old',sha:d,status:'renamed'}]){
+ const x=core();x.peers=[{number:42,headSha:b,changedFiles:1,files:[file]}];
+ const r=assessMidCleanerIntake(x);assert.equal(r.overlaps.length,1);assert.ok(r.overlaps[0].paths.every(v=>v.relation==='CONFLICT_OR_RENAME_REVIEW'));assert.equal(r.releaseAuthorized,false);
+ }
+});
+test('complete list fingerprint is order-independent but rejects membership, identity and duplicate drift',()=>{
+ const make=n=>({number:n,state:'open',draft:true,head:{sha:b,ref:'chatgpt/test-'+n,repo:{full_name:'MeteoMartini/MID'}},base:{sha:a,ref:'main',repo:{full_name:'MeteoMartini/MID'}}});
+ const x=[make(1),make(2)],fp=cleanerListFingerprint(x);assert.equal(fp,cleanerListFingerprint([...x].reverse()));
+ assert.notEqual(fp,cleanerListFingerprint([make(1)]));
+ for(const mutate of [v=>v.draft=false,v=>v.head.sha=c,v=>v.head.ref='chatgpt/other',v=>v.base.sha=d,v=>v.base.repo.full_name='other/MID']){
+ const y=structuredClone(x);mutate(y[1]);assert.notEqual(fp,cleanerListFingerprint(y));
+ }
+ assert.throws(()=>cleanerListFingerprint([make(1),make(1)]),/OPEN_LIST_INVALID/);
+});
+test('batch peer readback saves one detail request per peer and rejects changed inventory',async()=>{
+ const original=globalThis.fetch;
+ const own={full_name:'MeteoMartini/MID'};
+ const make=(n,sha)=>({number:n,state:'open',draft:true,merged:false,changed_files:n===999?2:1,head:{sha,ref:'chatgpt/test-'+n,repo:own},base:{sha:a,ref:'main',repo:own}});
+ const pr=make(999,b),peer=make(42,c),calls=[];
+ const b64=val=>Buffer.from(JSON.stringify(val)).toString('base64');
+ const contents={'package.json':{type:'file',sha:c,encoding:'base64',content:b64({version:'0.9.85.495'})},'MID_BASELINE.json':{type:'file',sha:c,encoding:'base64',content:b64({releaseVersion:'0.9.85.495'})},'contracts/index.json':{type:'file',sha:c,encoding:'base64',content:b64({releaseVersion:'0.9.85.495'})},'src/foo.ts':{type:'file',sha:c},'tests/foo.test.ts':{type:'file',sha:d}};
+ let drift=false,lists=0;
+ globalThis.fetch=async url=>{
+ const p=new URL(url).pathname.split('/repos/MeteoMartini/MID/')[1];calls.push(p);let data;
+ if(p.startsWith('git/ref/heads/'))data={object:{sha:a}};
+ else if(p==='pulls')data=++lists===2&&drift?[pr]:[pr,peer];
+ else if(p==='pulls/999')data=pr;
+ else if(p==='pulls/42')data=peer;
+ else if(p==='pulls/999/files')data=core().target.files;
+ else if(p==='pulls/42/files')data=[{filename:'unrelated',status:'modified',sha:c}];
+ else if(p.startsWith('contents/'))data=contents[decodeURIComponent(p.slice('contents/'.length))];
+ if(!data)throw Error('Unexpected '+p);
+ return {ok:true,status:200,json:async()=>structuredClone(data)};
+ };
+ try{
+ const result=await inspectMidCleanerRemote({number:999,checkoutSha:a,expectedHeadSha:b});
+ assert.equal(result.verifiedPeerCount,1);assert.equal(result.releaseAuthorized,false);assert.equal(calls.filter(p=>p==='pulls/42').length,1);assert.equal(calls.filter(p=>p==='pulls').length,2);
+ drift=true;lists=0;await assert.rejects(inspectMidCleanerRemote({number:999,checkoutSha:a,expectedHeadSha:b}),/OPEN_LIST_READBACK_DRIFT/);
+ }finally{globalThis.fetch=original;}
 });

@@ -234,23 +234,64 @@ export async function collectExecutionEvidence({phase,runId,attempt,headSha,expe
 /** Native adapter for a protected main checkout. No workflow trigger or permission change.
  * All paths come from the collector; stdout/stderr from failures are not emitted.
  */
-export async function collectNativeExecutionEvidence(options={}){
+function nativeExecutionAdapter(){
  const env=process.env;
  try{
-  if(env.GITHUB_ACTIONS!=='true'||env.GITHUB_REPOSITORY!==REPO||env.GITHUB_REPOSITORY_ID!==String(RID)||env.GITHUB_REF!=='refs/heads/main'||!valid(SHA,env.GITHUB_WORKFLOW_SHA)||env.GITHUB_SHA!==env.GITHUB_WORKFLOW_SHA||typeof env.GH_TOKEN!=='string'||env.GH_TOKEN.length<12||execFileSync('git',['rev-parse','--verify','HEAD'],{encoding:'utf8',timeout:2000,stdio:['ignore','pipe','ignore']}).trim()!==env.GITHUB_WORKFLOW_SHA)return collectionHold('CONSUMER_HOST_UNVERIFIED');
+  if(env.GITHUB_ACTIONS!=='true'||env.GITHUB_REPOSITORY!==REPO||env.GITHUB_REPOSITORY_ID!==String(RID)||env.GITHUB_REF!=='refs/heads/main'||env.GITHUB_REF_PROTECTED!=='true'||!valid(SHA,env.GITHUB_WORKFLOW_SHA)||env.GITHUB_SHA!==env.GITHUB_WORKFLOW_SHA||typeof env.GH_TOKEN!=='string'||env.GH_TOKEN.length<12||execFileSync('git',['rev-parse','--verify','HEAD'],{encoding:'utf8',timeout:2000,stdio:['ignore','pipe','ignore']}).trim()!==env.GITHUB_WORKFLOW_SHA)return null;
   const api=(p,limit)=>execFileSync('gh',['api','--method','GET','repos/'+REPO+'/'+p],{timeout:20000,maxBuffer:limit,stdio:['ignore','pipe','pipe']});
-  return await collectExecutionEvidence({...options,get:async p=>JSON.parse(api(p,10*1024*1024).toString('utf8')),download:async id=>api('actions/artifacts/'+id+'/zip',ARCHIVE_LIMIT)});
- }catch{return collectionHold('EVIDENCE_UNAVAILABLE');}
+  return {get:async p=>JSON.parse(api(p,10*1024*1024).toString('utf8')),download:async id=>api('actions/artifacts/'+id+'/zip',ARCHIVE_LIMIT)};
+ }catch{return null;}
+}
+export async function collectNativeExecutionEvidence(options={}){
+ const adapter=nativeExecutionAdapter();
+ if(!adapter)return collectionHold('CONSUMER_HOST_UNVERIFIED');
+ try{return await collectExecutionEvidence({...options,...adapter});}
+ catch{return collectionHold('EVIDENCE_UNAVAILABLE');}
+}
+/** Protected-host bridge to immutable Git planning and digest-bound archive reads.
+ * Explicit event/snapshot pins still need independent provenance. No reuse authority.
+ * Caller-provided root, expected reports and IO adapters cannot replace native inputs.
+ */
+export async function collectNativePinnedExecutionEvidence(options={}){
+ const adapter=nativeExecutionAdapter();
+ if(!adapter)return collectionHold('CONSUMER_HOST_UNVERIFIED');
+ try{return await collectPinnedExecutionEvidence({...options,root:process.cwd(),...adapter});}
+ catch{return collectionHold('EVIDENCE_UNAVAILABLE');}
+}
+
+/** Native source collector additionally bound to exact squash/package trees.
+ * Protected-host admission does not authenticate caller-supplied event pins.
+ */
+export async function collectNativePackagedSourceExecutionEvidence(options={}){
+ const adapter=nativeExecutionAdapter();
+ if(!adapter)return collectionHold('CONSUMER_HOST_UNVERIFIED');
+ try{return await collectPackagedSourceExecutionEvidence({...options,root:process.cwd(),...adapter});}
+ catch{return collectionHold('EVIDENCE_UNAVAILABLE');}
 }
 
 const PLAN_MODULES=['scripts/regression-suite.mjs','scripts/regression-shards.mjs','scripts/regression-execution.mjs','scripts/run-regressions.mjs','scripts/lib/regression-execution-observation.mjs'];
 const gitHash=(kind,raw)=>createHash('sha1').update(kind+' '+raw.length+'\0').update(raw).digest('hex');
 const sha256=raw=>createHash('sha256').update(raw).digest('hex');
 const safeTreePath=name=>typeof name==='string'&&name.length>0&&name.length<=4096&&!name.includes('\\')&&!name.includes('\0')&&!name.split('/').some(s=>!s||s==='.'||s==='..'||s.toLowerCase()==='.git');
+// Parse the exact native cat-file protocol; reported object IDs are never trusted.
+export function parseGitBlobBatch(bytes,ids){
+ if(!Buffer.isBuffer(bytes)||bytes.length>32*1024*1024+4096||!Array.isArray(ids)||ids.length<1||ids.length>16||new Set(ids).size!==ids.length||ids.some(id=>!valid(SHA,id)))fail('invalid git batch');
+ const result=new Map();let offset=0;
+ for(const id of ids){
+  const end=bytes.indexOf(10,offset);if(end<offset||end-offset>80)fail('invalid git batch header');
+  const header=bytes.subarray(offset,end).toString('ascii'),m=/^([a-f0-9]{40}) blob (0|[1-9][0-9]*)$/.exec(header);
+  if(!m||m[1]!==id||!bytes.subarray(offset,end).equals(Buffer.from(header,'ascii')))fail('git batch identity or type');
+  const size=Number(m[2]);offset=end+1;
+  if(!Number.isSafeInteger(size)||size>2*1024*1024||offset+size>=bytes.length||bytes[offset+size]!==10)fail('git batch size or framing');
+  const raw=bytes.subarray(offset,offset+size);if(gitHash('blob',raw)!==id)fail('git batch digest');
+  result.set(id,raw);offset+=size+1;
+ }
+ if(offset!==bytes.length)fail('git batch trailing bytes');return result;
+}
 function pinnedGit(root){
  if(typeof root!=='string'||!path.isAbsolute(root))fail('absolute git repository required');
  const env={...Object.fromEntries(Object.entries(process.env).filter(([k])=>!k.startsWith('GIT_'))),GIT_NO_REPLACE_OBJECTS:'1',GIT_NO_LAZY_FETCH:'1',GIT_TERMINAL_PROMPT:'0',GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null'};
- const git=args=>execFileSync('git',['--no-replace-objects',...args],{cwd:root,env,timeout:10000,maxBuffer:2*1024*1024,stdio:['ignore','pipe','pipe']});
+ const git=(args,options={})=>execFileSync('git',['--no-replace-objects',...args],{cwd:root,env,timeout:10000,maxBuffer:2*1024*1024,stdio:['pipe','pipe','pipe'],...options});
  if(git(['rev-parse','--show-object-format']).toString('utf8').trim()!=='sha1')fail('unsupported git object format');
  const cache=new Map();let total=0;
  function object(kind,sha){
@@ -282,8 +323,49 @@ function pinnedGit(root){
   }
   walk(sha,'',0);return map;
  }
- return {commit,tree,blob:sha=>object('blob',sha)};
+ function prefetchBlobs(ids){
+  if(!Array.isArray(ids)||ids.some(id=>!valid(SHA,id)))fail('invalid blob inventory');
+  const missing=[...new Set(ids)].filter(id=>!cache.has('blob:'+id));
+  if(cache.size+missing.length>12000)fail('git object inventory limit');
+  for(let i=0;i<missing.length;i+=16){
+   const chunk=missing.slice(i,i+16),rows=parseGitBlobBatch(git(['cat-file','--batch'],{input:chunk.join('\n')+'\n',maxBuffer:32*1024*1024+4096}),chunk);
+   const size=[...rows.values()].reduce((n,b)=>n+b.length,0);
+   if(total+size>128*1024*1024)fail('git object digest or size');
+   total+=size;for(const [id,raw] of rows)cache.set('blob:'+id,raw);
+  }
+ }
+ return {commit,tree,blob:sha=>object('blob',sha),prefetchBlobs};
 }
+// Match the exact pinned Git objects, not a reported build hash or PR title.
+// Independent run/checkout provenance remains a separate requirement.
+function inspectMergePackageTrees(git,{baseSha,headSha,checkoutSha,mergeSha,packageSha}={}){
+ const pins=[baseSha,headSha,checkoutSha,mergeSha,packageSha];
+ if(pins.some(s=>!valid(SHA,s))||new Set(pins).size!==pins.length)fail('invalid merge/package pins');
+ const base=git.commit(baseSha),head=git.commit(headSha),checkout=git.commit(checkoutSha),merge=git.commit(mergeSha),pack=git.commit(packageSha);
+ if([base,head,checkout,merge,pack].some(c=>!c||!valid(SHA,c.tree)||!Array.isArray(c.parents)))fail('invalid pinned commit objects');
+ if(checkout.parents.length!==2||checkout.parents[0]!==baseSha||checkout.parents[1]!==headSha||
+    merge.parents.length!==1||merge.parents[0]!==baseSha||
+    pack.parents.length!==1||pack.parents[0]!==mergeSha)fail('merge/package parent mismatch');
+ if(checkout.tree!==merge.tree)fail('tested checkout and squash tree differ');
+ const old=git.tree(merge.tree),next=git.tree(pack.tree),zipPath='MID-professional-replacement.zip';
+ const zip=next.get(zipPath),prior=old.get(zipPath);
+ if(!zip||zip.mode!=='100644'||!valid(SHA,zip.sha)||(prior&&(prior.mode!=='100644'||prior.sha===zip.sha)))fail('missing, unsafe or unchanged release ZIP');
+ if(next.size!==old.size+(prior?0:1))fail('non-ZIP tree inventory drift');
+ for(const [name,entry] of old){
+  if(name===zipPath)continue;
+  const newer=next.get(name);
+  if(!newer||entry.mode!==newer.mode||entry.sha!==newer.sha)fail('non-ZIP tree content or mode drift');
+ }
+ return Object.freeze({schema:'mid.merge-package-tree-observation.v1',status:'PINNED_GIT_TREES_MATCH_ONLY',
+  baseSha,headSha,checkoutSha,mergeSha,packageSha,checkoutTreeSha:checkout.tree,packageTreeSha:pack.tree,zipBlobSha:zip.sha,
+  pinnedTreeMatch:true,zipOnlyDelta:true,eventProvenanceVerified:false,testedMergeTreeVerified:false,zipBytesVerified:false,
+  snapshotProvenanceVerified:false,producerAuthenticated:false,inputParityVerified:false,writeAuthorized:false,...authority});
+}
+/** Reuse the bounded SHA-1 object reader. Caller pins are NOT authority. */
+export function deriveMergePackageTreeLineage({root,...pins}={}){
+ return inspectMergePackageTrees(pinnedGit(root),pins);
+}
+
 /** Reconstruct expected execution from immutable Git objects, without executing
  * candidate code. Caller must independently establish event and snapshot pins.
  */
@@ -306,6 +388,7 @@ export async function deriveExecutionExpectations({root,phase,headSha,baseSha=nu
  for(const k of ['requiredRegressionTests','regressionTests']){
   const list=baseline[k];if(!Array.isArray(list)||list.length!==names.length||new Set(list).size!==names.length||JSON.stringify([...list].sort())!==JSON.stringify(expectedPaths))fail('baseline test inventory mismatch');
  }
+ git.prefetchBlobs(names.map(n=>regular('scripts/'+n).sha));
  const hashes=new Map(names.map(n=>[n,sha256(git.blob(regular('scripts/'+n).sha))]));
  const heavy=Object.values(REGRESSION_HEAVY_SHARDS).flat(),heavySet=new Set(heavy);
  if(heavySet.size!==heavy.length||heavy.some(n=>!hashes.has(n)))fail('heavy test inventory mismatch');
@@ -345,4 +428,17 @@ export async function collectPinnedExecutionEvidence({root,phase,headSha,baseSha
  return {...collected,status:'MATCHED_PINNED_PLAN_AND_DIGEST_BOUND_RUN_ONLY',
   checkoutSha,checkoutTreeSha:plan.checkoutTreeSha,workflowSha,workflowBlobSha:plan.workflowBlobSha,
   testCount:plan.suite.length,gitPlanDerived:true,snapshotProvenanceVerified:false,eventProvenanceVerified:false};
+}
+
+/** Bind the same source run/plan pins to the tested tree, squash and ZIP-only
+ * package before any API read. This remains observation, not promotion proof.
+ */
+export async function collectPackagedSourceExecutionEvidence({root,headSha,baseSha,eventSha,checkoutSha,workflowSha,mergeSha,packageSha,runId,attempt,get,download}={}){
+ if(!positive(runId)||!positive(attempt)||typeof get!=='function'||typeof download!=='function')return collectionHold('BAD_INPUT');
+ let lineage;
+ try{lineage=deriveMergePackageTreeLineage({root,baseSha,headSha,checkoutSha,mergeSha,packageSha});}
+ catch{return collectionHold('MERGE_PACKAGE_LINEAGE_UNVERIFIED');}
+ const collected=await collectPinnedExecutionEvidence({root,phase:'source',headSha,baseSha,eventSha,checkoutSha,workflowSha,runId,attempt,get,download});
+ if(collected.status!=='MATCHED_PINNED_PLAN_AND_DIGEST_BOUND_RUN_ONLY')return collected;
+ return {...collected,status:'MATCHED_PACKAGED_SOURCE_EXECUTION_ONLY',mergePackageLineage:lineage};
 }

@@ -1,8 +1,11 @@
 #!/usr/bin/env node
-// Protected-main ONLY, manual pilot: sign independent read-only Source-PR gate
+// Protected-main ONLY: sign independent read-only Source-PR gate
 // observations. NO build/test reuse or release authority is implied.
 import {execFileSync} from 'node:child_process';
 import {writeFile} from 'node:fs/promises';
+import {readFileSync} from 'node:fs';
+import {collectClosedPredecessor} from './release-reservation-observation.mjs';
+import {inspectInstallerJobObservation} from './release-chain-integrity.mjs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {SOURCE_JOBS} from './attested-reuse-policy.mjs';
@@ -136,18 +139,64 @@ export function observeProtectedSource({runId,prNumber,signerSha,now=Date.now(),
  if(!identical(first,last))fail('run, PR, jobs or protected Stable changed while observing');
  return first.report;
 }
+
+export async function resolvePromotionSource({event,signerSha,version,get,closePredecessor,inspectInstaller}){
+ const own=v=>v?.id===REPO_ID&&v?.full_name===REPO;
+ const run=event?.workflow_run;
+ if(!own(event?.repository)||!own(run?.repository)||!own(run?.head_repository)||!number(run?.id)||!number(run?.run_attempt)||run.workflow_id!==315863138||run.path!=='.github/workflows/install-mid.yml'||run.event!=='workflow_dispatch'||run.head_branch!=='main'||run.status!=='completed'||run.conclusion!=='success'||!sha(run.head_sha)||!sha(signerSha)||run.head_sha===signerSha||typeof version!=='string'||!/^0(?:\.(?:0|[1-9]\d*)){3}$/.test(version))fail('foreign or unsuccessful promotion event');
+ const closure=async()=>{
+  const result=await closePredecessor({baseSha:signerSha,version,get,inspectInstaller});
+  if(result?.state!=='PREDECESSOR_CATALOG_CLOSURE_OBSERVED'||result.baseSha!==signerSha||result.version!==version||result.packageSha!==run.head_sha||result.installerRunId!==run.id||result.installerAttempt!==run.run_attempt||result.releaseAuthorized!==false||result.writeAuthorized!==false)fail('current installer/catalogue not independently confirmed');
+  return result;
+ };
+ const before=await closure();
+ const getSource=async()=>{
+  const pkg=await get('git/commits/'+run.head_sha);
+  if(pkg?.sha!==run.head_sha||!sha(pkg.tree?.sha)||!Array.isArray(pkg.parents)||pkg.parents.length!==1||!sha(pkg.parents[0]?.sha))fail('package parent identity');
+  const mergeSha=pkg.parents[0].sha,associated=await get('commits/'+mergeSha+'/pulls?per_page=100&page=1');
+  if(!Array.isArray(associated)||associated.length!==1||!number(associated[0]?.number))fail('ambiguous merged PR association');
+  const pr=await get('pulls/'+associated[0].number),a=associated[0];
+  if(pr?.number!==a.number||a.merge_commit_sha!==mergeSha||a.head?.sha!==pr.head?.sha||a.base?.sha!==pr.base?.sha||pr.merge_commit_sha!==mergeSha||pr.state!=='closed'||pr.merged!==true||pr.draft!==false||!sha(pr.head?.sha)||!sha(pr.base?.sha)||!own(pr.head?.repo)||!own(pr.base?.repo)||pr.base?.ref!=='main'||!/^(chatgpt|codex)\/v\d+\.\d+\.\d+\.\d+-[a-zA-Z0-9._-]+$/.test(pr.head?.ref??'')||!canonicalUtc(pr.merged_at))fail('untrusted merged PR');
+  const list=await get('actions/runs?head_sha='+pr.head.sha+'&per_page=100');
+  if(!number(list?.total_count)||list.total_count>=100||!Array.isArray(list.workflow_runs)||list.workflow_runs.length!==list.total_count||list.workflow_runs.some(v=>!number(v?.id)||v.head_sha!==pr.head.sha)||new Set(list.workflow_runs.map(v=>v.id)).size!==list.total_count)fail('incomplete Source run inventory');
+  const candidates=list.workflow_runs.filter(v=>v.workflow_id===358449552||v.path===SOURCE_WORKFLOW);
+  if(candidates.some(v=>v.workflow_id!==358449552||v.path!==SOURCE_WORKFLOW||v.event!=='pull_request'||v.head_branch!==pr.head.ref||!own(v.repository)||!own(v.head_repository)||!number(v.run_attempt)))fail('foreign Source run');
+  const success=candidates.filter(v=>v.status==='completed'&&v.conclusion==='success');
+  if(success.length!==1||!canonicalUtc(success[0].updated_at)||Date.parse(success[0].updated_at)>Date.parse(pr.merged_at))fail('missing, ambiguous or late Source success');
+  return {runId:success[0].id,sourceAttempt:success[0].run_attempt,prNumber:pr.number,sourceSha:pr.head.sha,originalBaseSha:pr.base.sha,mergeSha,packageTree:pkg.tree.sha,mergedAt:pr.merged_at};
+ };
+ const first=await getSource(),second=await getSource(),after=await closure();
+ if(!identical(first,second)||!identical(before,after))fail('promotion/source readback changed');
+ return Object.freeze({...first,trigger:Object.freeze({schema:'mid.protected-promotion-trigger.v1',installerRunId:run.id,installerAttempt:run.run_attempt,packageSha:run.head_sha,stableSha:signerSha,sourceAttempt:first.sourceAttempt})});
+}
+
+export async function resolveProtectedSourceRequest(e=process.env,invoke=execFileSync,load=readFileSync){
+ if(e.GITHUB_ACTIONS!=='true'||e.GITHUB_REPOSITORY!==REPO||e.GITHUB_REF!=='refs/heads/main'||e.GITHUB_REF_PROTECTED!=='true'||!sha(e.GITHUB_SHA)||!['workflow_dispatch','workflow_run'].includes(e.GITHUB_EVENT_NAME))fail('not on protected main via authorized trigger');
+ if(e.GITHUB_EVENT_NAME==='workflow_dispatch'){
+  if(!/^[1-9][0-9]{0,14}$/.test(e.MID_SOURCE_RUN_ID||'')||!/^[1-9][0-9]{0,6}$/.test(e.MID_SOURCE_PR_NUMBER||''))fail('unsafe dispatch input');
+  return Object.freeze({runId:Number(e.MID_SOURCE_RUN_ID),prNumber:Number(e.MID_SOURCE_PR_NUMBER),trigger:null});
+ }
+ if(e.MID_SOURCE_RUN_ID||e.MID_SOURCE_PR_NUMBER||!path.isAbsolute(e.GITHUB_EVENT_PATH||'')||e.GITHUB_WORKFLOW_SHA!==e.GITHUB_SHA||invoke('git',['rev-parse','HEAD'],{encoding:'utf8',timeout:10000}).trim()!==e.GITHUB_SHA)fail('unsafe promotion host input');
+ const eventBytes=load(e.GITHUB_EVENT_PATH,'utf8');
+ if(typeof eventBytes!=='string'||eventBytes.length>4194304)fail('invalid event size');
+ const [pkg,baseline,contracts]=['package.json','MID_BASELINE.json','contracts/index.json'].map(f=>JSON.parse(load(f,'utf8')));
+ const version=pkg.version;
+ if(version!==baseline.version||version!==baseline.releaseVersion||version!==contracts.releaseVersion||!load('MID_SOURCE_OF_TRUTH.md','utf8').startsWith('# MID v'+version+' '))fail('version mirror drift');
+ const get=async endpoint=>JSON.parse(invoke('gh',['api','-X','GET','repos/'+REPO+'/'+endpoint],{encoding:'utf8',timeout:20000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']}));
+ return resolvePromotionSource({event:JSON.parse(eventBytes),signerSha:e.GITHUB_SHA,version,get,closePredecessor:collectClosedPredecessor,inspectInstaller:inspectInstallerJobObservation});
+}
+export function bindPromotionObservation(report,request){
+ if(request.trigger===null)return report;
+ if(report.sourceRunId!==request.runId||report.sourcePrNumber!==request.prNumber||report.runAttempt!==request.sourceAttempt||report.sourceSha!==request.sourceSha||report.originalBaseSha!==request.originalBaseSha||report.signerSourceSha!==request.trigger.stableSha||report.lineage?.mergedSourceSha!==request.mergeSha||report.lineage?.packageCommitSha!==request.trigger.packageSha||report.lineage?.packageTreeSha!==request.packageTree)fail('promotion and Source observation mismatch');
+ return Object.freeze({...report,schema:'mid.protected-source-observation.v4',promotionTrigger:request.trigger});
+}
+
 async function main(){
  const e=process.env;
- if(e.GITHUB_ACTIONS!=='true'||e.GITHUB_REPOSITORY!==REPO||
-    e.GITHUB_EVENT_NAME!=='workflow_dispatch'||e.GITHUB_REF!=='refs/heads/main'||
-    e.GITHUB_REF_PROTECTED!=='true'||!sha(e.GITHUB_SHA))
-   fail('not on protected main via manual dispatch');
- if(!/^[1-9][0-9]{0,14}$/.test(e.MID_SOURCE_RUN_ID||'')||
-    !/^[1-9][0-9]{0,6}$/.test(e.MID_SOURCE_PR_NUMBER||'')||
-    !path.isAbsolute(e.MID_OBSERVATION_OUTPUT||''))
-   fail('unsafe dispatch or output path');
- const report=observeProtectedSource({runId:Number(e.MID_SOURCE_RUN_ID),
-  prNumber:Number(e.MID_SOURCE_PR_NUMBER),signerSha:e.GITHUB_SHA});
+ if(!path.isAbsolute(e.MID_OBSERVATION_OUTPUT||''))fail('unsafe output path');
+ const request=await resolveProtectedSourceRequest(e);
+ const report=bindPromotionObservation(observeProtectedSource({runId:request.runId,prNumber:request.prNumber,signerSha:e.GITHUB_SHA}),request);
+ if(request.trigger!==null&&!identical(request,await resolveProtectedSourceRequest(e)))fail('promotion changed before signing');
  await writeFile(e.MID_OBSERVATION_OUTPUT,JSON.stringify(report,null,2)+'\n',
   {flag:'wx',mode:0o600});
  console.log('Source PR '+report.sourcePrNumber+', '+report.mandatoryJobs.length+
