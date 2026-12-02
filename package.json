@@ -1,7 +1,7 @@
 {
   "name": "open-meteo-weather-dashboard",
   "private": true,
-  "version": "0.9.85.554",
+  "version": "0.9.85.555",
   "type": "module",
   "scripts": {
     "test:warning-snow-horizon-coherence": "node scripts/test-warning-snow-horizon-coherence-0985417.mjs",
@@ -598,7 +598,7 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "react-is": "19.2.8",
-    "recharts": "3.10.1"
+    "recharts": "3.11.3"
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.3",

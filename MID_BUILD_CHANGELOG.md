@@ -1,3 +1,9 @@
+## MID v0.9.85.555 · 2026-12-02 · Robustere Wetterdiagramme und messwertbasierte Performance-Prüfung
+
+- Recharts 3.10.1 → 3.11.3, victory-vendor 37.3.6 → 38.1.1, clsx entfällt; ursprüngliche exakt verifizierte Upgrade-/Lock-/Pin-Blobs wiederhergestellt. Andere Paketversionen unverändert.
+- Explizite Nutzerentscheidung 02.12.2026: adaptive Performance-Policy in AGENTS.md, ChartsVendor aggregiert 472000 roh / 130000 gzip-9 / 108000 Brotli-11 B, alte übrige Budgets und vollständige Gates unverändert. Grundlage tatsächlicher Source-Fail 46843420158; keine reale Laufzeitverbesserung behauptet.
+- Frischer SHA-/Versions-gebundener Draft-Build prüft früh Main-, Feature-, Gesamt-/Startbudgets; reale Chart-/Touch-/Keyboard-/Resize-Regressionen. Neue Native QA und vollständiger Releasepfad erforderlich. Kontinuierliche Netto-Verschlankung mit bestehenden Ownern #985/#1038 (#474 nur historische Referenz).
+
 ## MID v0.9.85.554 · 2026-12-02 · Gehärtete native App-Hülle
 
 - CapacitorCore/iOS/CLI8.6.3+Geolocation8.2.5 gemeinsam aus#985, npm-generierter LockgraphändertnurvierCapacitor-Knoten+xcodeundentferntUUID. Tar8.0.2-ScopedOverride,cross-spawn7.1.0,picomatch,PostCSS8.5.33undsonstigePaketeerhalten.
