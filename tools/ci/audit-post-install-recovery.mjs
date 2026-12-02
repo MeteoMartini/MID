@@ -1,7 +1,7 @@
 // Read the original installer attempt without changing release or GitHub state.
 import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
-import {assessPostInstallEvidence} from './post-install-recovery-evidence.mjs';
+import {assessPostInstallEvidence, isMidReleaseBot} from './post-install-recovery-evidence.mjs';
 import {canonicalRunTime, inspectRunAttemptClock} from './run-attempt-clock.mjs';
 
 const sha = /^[a-f0-9]{40}$/;
@@ -23,7 +23,7 @@ const runFingerprint = run => JSON.stringify([runIdentity(run), run.created_at, 
 const validRun = (run, installerId, packetSha) =>
   id(run?.id) && String(run.id) === installerId && run.workflow_id === 315863138 &&
   id(run.run_number) && id(run.check_suite_id) && sameRepo(run.repository) &&
-  sameRepo(run.head_repository) && id(run.actor?.id) && id(run.triggering_actor?.id) &&
+  sameRepo(run.head_repository) && isMidReleaseBot(run.actor) && isMidReleaseBot(run.triggering_actor) &&
   run.path === '.github/workflows/install-mid.yml' && run.event === 'workflow_dispatch' &&
   run.head_branch === 'main' && run.head_sha === packetSha && run.run_attempt === 1 &&
   run.status === 'completed' && run.conclusion === 'failure' &&
@@ -89,7 +89,11 @@ export async function auditPostInstallRecovery({main, stable, installerId}, get 
       !sameAttempt(run, attempt, installerId, packetSha)) throw Error('Original installer or package identity does not match');
   const firstInventory = inventoryFingerprint(inventory, run);
   const packet = await get('commits/' + packetSha);
-  if (packet?.sha !== packetSha) throw Error('Package identity changed');
+  if (packet?.sha !== packetSha || !Array.isArray(packet.parents) || packet.parents.length !== 1 ||
+      !sha.test(packet.parents[0]?.sha ?? '')) throw Error('Package identity changed');
+  const mergedSha = packet.parents[0].sha;
+  const merged = await get('commits/' + mergedSha);
+  if (merged?.sha !== mergedSha) throw Error('Source merge identity changed');
   const [latest, latestAttempt, latestInventory] = await Promise.all([
     get(runPath), get(attemptPath), get(jobsPath),
   ]);
@@ -97,7 +101,7 @@ export async function auditPostInstallRecovery({main, stable, installerId}, get 
       runFingerprint(latest) !== runFingerprint(run) ||
       runFingerprint(latestAttempt) !== runFingerprint(attempt) ||
       inventoryFingerprint(latestInventory, latest) !== firstInventory) throw Error('Installer attempt or job inventory changed during audit');
-  return assessPostInstallEvidence({installed, packet, stable, lineage, run: latestAttempt,
+  return assessPostInstallEvidence({installed, packet, merged, stable, lineage, run: latestAttempt,
     inventory: latestInventory, finalRefs: await refs()});
 }
 
