@@ -13,12 +13,13 @@ assert.equal(pkg.dependencies?.['maplibre-gl'],'6.7.0');
 assert.equal(lock.packages?.['node_modules/maplibre-gl']?.version,'6.7.0');
 assert.equal(lock.packages?.['node_modules/@maplibre/maplibre-gl-style-spec']?.version,'26.4.1');
 assert.equal(lock.packages?.['node_modules/maplibre-gl']?.dependencies?.['@maplibre/maplibre-gl-style-spec'],'^26.4.1');
-assert.equal(pkg.devDependencies?.['@capacitor/cli'],'8.5.3');
-assert.equal(lock.packages?.['node_modules/@capacitor/cli']?.dependencies?.xcode,'^3.0.1');
-assert.equal(lock.packages?.['node_modules/xcode']?.version,'3.0.1');
-assert.equal(lock.packages?.['node_modules/xcode']?.dependencies?.uuid,'^7.0.3');
-assert.equal(lock.packages?.['node_modules/uuid']?.version,'7.0.3');
-assert.ok(policy.includes('@capacitor/cli 8.5.3 -> xcode 3.0.1 -> uuid ^7.0.3'));
+assert.equal(pkg.devDependencies?.['@capacitor/cli'],'8.6.3');
+assert.equal(lock.packages?.['node_modules/@capacitor/cli']?.dependencies?.xcode,'^4.0.0');
+assert.equal(lock.packages?.['node_modules/xcode']?.version,'4.0.0');
+assert.equal(lock.packages?.['node_modules/xcode']?.dependencies?.uuid,undefined);
+assert.ok(!Object.keys(lock.packages??{}).some(path=>path.endsWith('/uuid')),'Retired vulnerable UUID dependency must not return');
+assert.equal(pkg.overrides?.uuid,undefined,'No incompatible UUID override');
+assert.ok(policy.includes('@capacitor/cli 8.6.3 -> xcode 4.0.0'));
 assert.ok(policy.includes('kein')&&policy.includes('inkompatibles UUID-Override'));
 assert.equal(branch.target,'mid-stable');
 if(versionAtLeast(pkg.version,'0.9.76.20')){
@@ -32,4 +33,4 @@ if(versionAtLeast(pkg.version,'0.9.76.20')){
 assert.equal(branch.releaseEvidenceStatus,'MID / stable-release-quality');
 for(const key of ['requiredRegressionTests','regressionTests','requiredFiles','protectedFiles'])assert.ok(baseline[key]?.includes(test),`${test} fehlt in ${key}.`);
 assert.ok(implementation.includes('MapLibre GL JS 6.7.0')&&implementation.includes('uuid@7.0.3')&&implementation.includes('Branch-Schutz'));
-console.log(`MID v${pkg.version}: MapLibre 6.7.0, transitive UUID-Upstreamgrenze und Stable-Branch-Schutzvorlage geprüft.`);
+console.log(`MID v${pkg.version}: MapLibre 6.7.0, UUID-freier CLI/Xcode-Graph und Stable-Branch-Schutzvorlage geprüft.`);

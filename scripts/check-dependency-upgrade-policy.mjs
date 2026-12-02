@@ -4,10 +4,12 @@ const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'
 const lock=JSON.parse(await readFile(new URL('../package-lock.json',import.meta.url),'utf8'));
 const failures=[];
 const expected={
+ '@capacitor/core':'8.6.3',
+ '@capacitor/ios':'8.6.3',
  '@capacitor/app':'8.1.2',
  '@capacitor/browser':'8.0.5',
  '@capacitor/filesystem':'8.1.5',
- '@capacitor/geolocation':'8.2.4',
+ '@capacitor/geolocation':'8.2.5',
  '@capacitor/share':'8.0.3',
  '@capacitor/status-bar':'8.0.4',
 
@@ -19,6 +21,7 @@ const expected={
  'maplibre-gl':'6.7.0',
 };
 const expectedDev={
+ '@capacitor/cli':'8.6.3',
  '@types/react':'^19.2.18',
  '@types/react-dom':'^19.2.5',
  typescript:'7.0.2',
