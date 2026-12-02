@@ -82,3 +82,14 @@ test('native adapter rechecks policy after record creation and stops before ref 
  const result=await acquireAtomicClaim({scope,owner:'native-drift',...githubClaimTransport({token:'synthetic-noncredential',baseSha:sha('a'),fetchImpl})});
  assert.equal(result.acquired,false);assert.equal(policyReads,2);assert.equal(writes.length,3);assert.equal(writes.some(p=>p.endsWith('/git/refs')),false);
 });
+test('native policy compatibility probe is bounded GET-only even with hidden actors and an empty successor queue',async()=>{
+ const calls=[];
+ const t=githubClaimTransport({token:'synthetic-noncredential',baseSha:sha('a'),fetchImpl:async(url,o)=>{
+  calls.push([url,o.method]);let data;
+  if(url.endsWith('/rulesets?per_page=100'))data=guardRows;
+  else{data=structuredClone(guardRows.find(r=>url.endsWith('/'+r.id)));delete data.bypass_actors;}
+  const r=new Response(JSON.stringify(data),{status:200,headers:{'content-type':'application/json'}});Object.defineProperty(r,'url',{value:url});return r;
+ }});
+ assert.equal(await t.verifyPolicy(),true);assert.equal(await t.verifyPolicy(),true);
+ assert.equal(calls.length,3);assert.equal(calls.every(([,method])=>method==='GET'),true);
+});

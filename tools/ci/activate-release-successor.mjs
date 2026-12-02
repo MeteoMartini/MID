@@ -72,17 +72,22 @@ export async function runSuccessorActivation(env=process.env,invoke=execFileSync
  const api=args=>JSON.parse(invoke('gh',['api',...args],{env,encoding:'utf8',timeout:20000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']}));
  const get=path=>Promise.resolve(api(['--method','GET','repos/'+REPO+'/'+path]));
  const version=JSON.parse(load('package.json','utf8')).version;
+ const transport=githubClaimTransport({token:env.GH_TOKEN,baseSha:env.GITHUB_SHA});
  const inspect=async()=>{
   const origin=await resolveProtectedSourceRequest(env,invoke,load);
   if(origin.trigger?.stableSha!==env.GITHUB_SHA)fail('PROMOTION_UNVERIFIED');
+  // Verify actual App visibility even when no successor is enrolled. This is
+  // a read-only native compatibility probe, never a synthetic claim/write.
+  await transport.verifyPolicy();
   return inspectReleaseSuccessor({stableSha:env.GITHUB_SHA,version,get});
  };
- return activateReleaseSuccessor({inspect,
-  claim:s=>acquireAtomicClaim({scope:{kind:'successor-ready',pr:s.pr,version:s.version,epochSha:env.GITHUB_SHA,baseSha:s.baseSha,headSha:s.headSha,round:0},owner:'successor:'+env.GITHUB_RUN_ID+':'+env.GITHUB_RUN_ATTEMPT,...githubClaimTransport({token:env.GH_TOKEN,baseSha:env.GITHUB_SHA})}),
+ const result=await activateReleaseSuccessor({inspect,
+  claim:s=>acquireAtomicClaim({scope:{kind:'successor-ready',pr:s.pr,version:s.version,epochSha:env.GITHUB_SHA,baseSha:s.baseSha,headSha:s.headSha,round:0},owner:'successor:'+env.GITHUB_RUN_ID+':'+env.GITHUB_RUN_ATTEMPT,...transport}),
   markReady:async s=>{
    const r=api(['graphql','-f','query=mutation($id:ID!){markPullRequestReadyForReview(input:{pullRequestId:$id}){pullRequest{id isDraft headRefOid}}}','-f','id='+s.nodeId]);
    if(r.errors?.length)fail('READY_OUTCOME_UNVERIFIED');return r.data?.markPullRequestReadyForReview?.pullRequest;
   },readback:s=>get('pulls/'+s.pr)});
+ return {...result,claimPolicyVerified:true};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{console.log(JSON.stringify(await runSuccessorActivation()));}

@@ -79,6 +79,7 @@ export function githubClaimTransport({token,baseSha,fetchImpl=globalThis.fetch}=
   if(!claimPolicyMatchesSnapshot(...rules))throw Error('MID_CLAIM_POLICY_UNVERIFIED');policy=true;
  };
  return {
+  verifyPolicy:async()=>{await ensurePolicy();return true;},
   createRecord:async bytes=>{
    if(typeof bytes!=='string'||Buffer.byteLength(bytes)>8192)fail();
    const record=JSON.parse(bytes),identity=claimIdentity(record.scope);
