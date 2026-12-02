@@ -1,6 +1,6 @@
 // Full same-tree regression A/B pilot. Qualifies real reuse INSIDE this read-only
 // workflow; no test result, production artifact or release gate is reused.
-import {readFile,readdir,lstat,writeFile,realpath,rm,rename} from 'node:fs/promises';
+import {readFile,readdir,lstat,writeFile,realpath,rm,rename,cp,mkdtemp} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
@@ -47,8 +47,15 @@ export async function activateVerifiedPayload(root,staging,manifest){
  await verifyArtifactDirectory(staging,manifest); // before touching the checkout
  let previous;try{previous=await lstat(target);}catch(e){if(e.code!=='ENOENT')throw e;}
  if(previous&&(!previous.isDirectory()||previous.isSymbolicLink()))fail('PAYLOAD_TARGET_TYPE');
- await rm(target,{recursive:true,force:true});await rename(staging,target);
- await verifyArtifactDirectory(target,manifest);
+ // RUNNER_TEMP is a separate Docker bind mount. Copy into a private sibling
+ // on the checkout filesystem, verify again, then rename only within it.
+ const privateRoot=await mkdtemp(path.join(root,'.mid-ab-payload-')),prepared=path.join(privateRoot,'payload');
+ try{
+  await cp(staging,prepared,{recursive:true,force:false,errorOnExist:true,dereference:false,verbatimSymlinks:true});
+  await verifyArtifactDirectory(prepared,manifest);
+  await rm(target,{recursive:true,force:true});await rename(prepared,target);
+  await verifyArtifactDirectory(target,manifest);
+ }finally{await rm(privateRoot,{recursive:true,force:true});}
  return {state:'VERIFIED_PAYLOAD_INSTALLED_FOR_REGRESSION',...noAuthority};
 }
 async function json(file,max=8388608){const st=await lstat(file);if(!st.isFile()||st.isSymbolicLink()||st.size<1||st.size>max)fail('UNSAFE_FILE');const bytes=await readFile(file);if(bytes.length!==st.size)fail('CHANGED_FILE');const v=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));if(canonical(v)!==bytes.toString('utf8'))fail('NONCANONICAL_JSON');return {value:v,bytes};}

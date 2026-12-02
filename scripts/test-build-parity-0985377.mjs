@@ -2,7 +2,7 @@ import test from 'node:test';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,writeFile,symlink,rm,readFile} from 'node:fs/promises';
+import {mkdtemp,mkdir,writeFile,symlink,rm,readFile,cp,rename} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {environmentFingerprint,validateManifest,compareBuilds,buildInventory,captureInputs,assertUnchangedInputs,validateReleaseTarget,preparedSnapshot,assertPreparedSnapshot} from '../tools/ci/build-parity.mjs';
@@ -442,3 +442,14 @@ async function payloadActivationFixture(){
 test('B installs only verified staging bytes and removes stale tracked dist assets',async()=>{const f=await payloadActivationFixture();try{const r=await activateVerifiedPayload(f.root,f.stage,f.m);assert.equal(r.reuseAuthorized,false);assert.equal(await readFile(path.join(f.target,'index.html'),'utf8'),'0123456789');await assert.rejects(readFile(path.join(f.target,'old-asset.js')),{code:'ENOENT'});}finally{await rm(f.root,{recursive:true,force:true});}});
 test('B corrupt staging cannot remove the existing checkout bundle',async()=>{const f=await payloadActivationFixture();try{await writeFile(path.join(f.stage,'index.html'),'corrupt');await assert.rejects(activateVerifiedPayload(f.root,f.stage,f.m));assert.equal(await readFile(path.join(f.target,'old-asset.js'),'utf8'),'old');}finally{await rm(f.root,{recursive:true,force:true});}});
 test('B rejects a symlink target and overlapping staging without following or deleting it',async()=>{const f=await payloadActivationFixture();try{await assert.rejects(activateVerifiedPayload(f.root,f.target,f.m));await rm(f.target,{recursive:true});await symlink(f.stage,f.target);await assert.rejects(activateVerifiedPayload(f.root,f.stage,f.m));assert.equal(await readFile(path.join(f.stage,'index.html'),'utf8'),'0123456789');}finally{await rm(f.root,{recursive:true,force:true});}});
+
+test('B activates verified payload across the separate Linux temp bind mount without EXDEV', {skip:process.platform!=='linux'},async()=>{
+ const f=await payloadActivationFixture(),cross=await mkdtemp('/dev/shm/mid-ab-cross-');
+ try{
+  await cp(f.stage,cross,{recursive:true});
+  await assert.rejects(rename(cross,path.join(f.root,'cross-mount-probe')),{code:'EXDEV'});
+  await activateVerifiedPayload(f.root,cross,f.m);
+  assert.equal(await readFile(path.join(f.target,'index.html'),'utf8'),'0123456789');
+  assert.equal(await readFile(path.join(cross,'index.html'),'utf8'),'0123456789');
+ }finally{await rm(cross,{recursive:true,force:true});await rm(f.root,{recursive:true,force:true});}
+});

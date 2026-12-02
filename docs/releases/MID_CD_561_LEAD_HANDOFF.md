@@ -25,4 +25,4 @@ Produktive Build-Wiederverwendung bleibt bis zur erfolgreichen tatsächlichen A/
 
 ## Belege
 
-Technische Chronik und Originalfehler: MID_CD_CLOSURE_BUNDLE_QA_2026_12_01.md. Vorheriger HEAD78681b1d: native Unit/Draft46945967476 und SHA46945967233/46946303783 SUCCESS, A/B46945967106 echter Teilnachweis mit roter Gesamtmatrix. Historische Ergebnisse sind niemals grüne Gates des Folge-HEADs. Lokale kombinierte Vorqualifikation:1206PASS/0FAIL/1historischerSKIP, Node24.22.3; vorgeschriebene native Node22.23.5-QA folgt auf dem finalen HEAD.
+Technische Chronik und Originalfehler: MID_CD_CLOSURE_BUNDLE_QA_2026_12_01.md. Vorheriger HEAD78681b1d: native Unit/Draft46945967476 und SHA46945967233/46946303783 SUCCESS, A/B46945967106 echter Teilnachweis mit roter Gesamtmatrix. Historische Ergebnisse sind niemals grüne Gates des Folge-HEADs. Lokale kombinierte Vorqualifikation:1207PASS/0FAIL/1historischerSKIP, Node24.22.3; vorgeschriebene native Node22.23.5-QA folgt auf dem finalen HEAD.
