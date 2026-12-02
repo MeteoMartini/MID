@@ -76,3 +76,10 @@ sourceHEAD; never rewrite Main or Stable. New notes and target are materialized 
 the established release preparation. Fresh exactHEAD Draft QA and full Source
 Gate must pass, then only the protected bot may merge, make a new ZIP and launch
 the complete Installer. Old .557is not retried. #1024remains the separate CDowner.
+
+The delayed-arrival profile pins Date only to its synthetic run's +80min
+(reference hour +20min), and its synthetic serverTime uses the same value.
+Real timers, RAF, browser action deadlines and all5000ms assertions keep running.
+This isolates reindexing from the unrelated45min source-freshness boundary and
+hour rollover, including late or slow CI starts. All other profiles retain their
+existing clock behavior. API: Playwright Clock.setFixedTime (official docs).
