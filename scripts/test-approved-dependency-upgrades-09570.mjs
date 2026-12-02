@@ -21,7 +21,8 @@ assert.equal(pkg.overrides?.picomatch,'npm:@ryotsu/picomatch@4.0.7-a');
 assert.equal(lock.packages?.['node_modules/tar']?.version,'8.0.2');
 assert.equal(lock.packages?.['node_modules/cross-spawn']?.version,'7.1.0');
 assert.equal(pkg.dependencies?.['lucide-react'],'^1.40.0');assert.equal(lock.packages?.['node_modules/lucide-react']?.version,'1.40.0');
-assert.equal(lock.packages?.['node_modules/source-map-js']?.version,'1.2.2','Source-map HIGH-Patch muss im qualifizierten Lockfile erhalten bleiben.');
+assert.equal(lock.packages?.['node_modules/source-map-js']?.version,'1.3.0','Source-map HIGH-Patch muss im qualifizierten Lockfile erhalten bleiben.');
+assert.equal(lock.packages?.['node_modules/source-map-js']?.integrity,"sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==");
 assert.equal(pkg.devDependencies?.typescript,'7.0.2');assert.equal(pkg.devDependencies?.['typescript-strada'],'npm:typescript@6.0.3');assert.equal(lock.packages?.['node_modules/typescript-strada']?.version,'6.0.3');
 assert.equal(pkg.devDependencies?.vite,'8.4.0');assert.equal(pkg.devDependencies?.['@vitejs/plugin-react'],'6.3.0');
 // Vite 8.4.0: isolated exact Dependabot #1080 toolchain graph, retained security pins.
@@ -119,7 +120,9 @@ assert.equal(lock.packages?.['']?.devDependencies?.['@vitejs/plugin-react'],'6.3
 const rolldownBindings=lock.packages?.['node_modules/rolldown']?.optionalDependencies;
 assert.equal(Object.keys(rolldownBindings??{}).length,16);
 for(const [name,version] of Object.entries(rolldownBindings)){assert.equal(version,'1.3.4');assert.equal(lock.packages?.['node_modules/'+name]?.version,version);assert.equal(lock.packages?.['node_modules/'+name]?.optional,true);}
-assert.equal(pkg.devDependencies?.postcss,'8.5.33');assert.equal(lock.packages?.['node_modules/postcss']?.version,'8.5.33');
+assert.equal(pkg.devDependencies?.postcss,'8.5.34');assert.equal(lock.packages?.['']?.devDependencies?.postcss,'8.5.34');assert.equal(lock.packages?.['node_modules/postcss']?.version,'8.5.34');
+assert.equal(lock.packages?.['node_modules/postcss']?.integrity,"sha512-P1Qzj0XXZjMda74C7qiVnBG90UKNbyNUAOeQRBW8X63RsIMV57gevRqjnkELdwtZ/S2/uQFksJhmwuN8xShLPw==");
+assert.equal(lock.packages?.['node_modules/postcss']?.dependencies?.['source-map-js'],'^1.2.4');
 assert.equal(lock.packages?.['node_modules/picomatch']?.version,'4.0.7-a');
 assert.equal(pkg.devDependencies?.esbuild,'0.28.2');assert.equal(lock.packages?.['node_modules/esbuild']?.version,'0.28.2');
 assert.equal(pkg.devDependencies?.['@types/react'],'^19.2.18');assert.equal(pkg.devDependencies?.['@types/react-dom'],'^19.2.5');

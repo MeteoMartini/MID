@@ -59,9 +59,9 @@ const TOOLCHAIN_REGRESSIONS=Object.freeze([
 ]);
 export function buildToolchainChanged(before,after){
  const project=({manifest,lock})=>[
-  manifest.devDependencies?.vite??null,manifest.devDependencies?.['@vitejs/plugin-react']??null,
+  manifest.devDependencies?.vite??null,manifest.devDependencies?.['@vitejs/plugin-react']??null,manifest.devDependencies?.postcss??null,
   Object.entries(lock.packages??{}).filter(([key])=>
-   /(?:^|\/)node_modules\/(?:vite|rolldown|@vitejs\/plugin-react|@rolldown\/binding-[^/]+|@oxc-project\/types|napi-windows-process-start-time)$/.test(key))
+   /(?:^|\/)node_modules\/(?:vite|rolldown|postcss|source-map-js|@vitejs\/plugin-react|@rolldown\/binding-[^/]+|@oxc-project\/types|napi-windows-process-start-time)$/.test(key))
    .sort(([a],[b])=>a<b?-1:a>b?1:0)
  ];
  return JSON.stringify(project(before))!==JSON.stringify(project(after));
