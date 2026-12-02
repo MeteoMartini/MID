@@ -124,3 +124,5 @@ import '../tools/ci/mid-merge-outcome.test.mjs';
 import '../tools/ci/post-install-recovery-evidence.test.mjs';
 
 import '../tools/ci/cd-atomic-claim.test.mjs';
+
+import '../tools/ci/activate-release-successor.test.mjs';

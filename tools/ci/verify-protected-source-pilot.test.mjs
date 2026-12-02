@@ -130,7 +130,9 @@ test('protected signer and read-only verifier are separate with no release/deplo
  assert.match(workflow,/id-token: write/);
  assert.match(workflow,/attestations: write/);
  assert.match(workflow,/verify-protected-source-pilot\.mjs/);
- assert.doesNotMatch(workflow,/continue-on-error|contents: write|deployments: write|pages: write|secrets\./);
+ assert.doesNotMatch(workflow,/continue-on-error|deployments: write|pages: write/);
+ const signerAndVerifier=workflow.split('\n  activate_successor:')[0];
+ assert.doesNotMatch(signerAndVerifier,/contents: write|secrets\./);
 });
 
 test('event-bound Source signature must match independently resolved promotion, never a manual event',()=>{

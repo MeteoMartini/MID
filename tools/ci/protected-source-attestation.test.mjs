@@ -155,8 +155,10 @@ test('protected signer workflow accepts only manual or successful protected inst
  assert.match(a,/uses: actions\/attest@[0-9a-f]{40}/);
  assert.match(a,/workflow_run:\n    workflows: \[Install MID release and deploy\]\n    types: \[completed\]/);
  for(const term of ["github.event.workflow_run.conclusion == 'success'","github.event.workflow_run.event == 'workflow_dispatch'","github.event.workflow_run.head_branch == 'main'","github.event.workflow_run.path == '.github/workflows/install-mid.yml'"])assert.ok(a.includes(term));
- assert.doesNotMatch(a,/pull_request_target:|pull_request:|contents: write|pages: write|actions: write|pull-requests: write|MID-professional-replacement\.zip|continue-on-error/);
- assert.ok(!a.includes('secrets.')&&!a.includes('ref: $'+'{{ inputs.'));
+ assert.doesNotMatch(a,/pull_request_target:|pull_request:|pages: write|actions: write|MID-professional-replacement\.zip|continue-on-error/);
+ const signerAndVerifier=a.split('\n  activate_successor:')[0];
+ assert.doesNotMatch(signerAndVerifier,/contents: write|pull-requests: write|secrets\./);
+ assert.ok(!a.includes('ref: $'+'{{ inputs.'));
 });
 
 function promotionFixture(){

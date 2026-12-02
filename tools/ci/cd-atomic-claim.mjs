@@ -2,6 +2,9 @@
 // Backend MUST implement GitHub POST /git/refs (create only), never upsert/PATCH.
 // A claim is not permission to repair, mark Ready, skip QA, merge or deploy.
 import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {isDeepStrictEqual} from 'node:util';
+const policySnapshot=JSON.parse(readFileSync(new URL('../../ci/github/rulesets/mid-cd-claim-observed.json',import.meta.url),'utf8'));
 const SHA=/^[a-f0-9]{40}$/,hash=s=>createHash('sha256').update(s).digest('hex');
 const keys=['kind','pr','version','epochSha','baseSha','headSha','round'];
 const fail=()=>{throw Error('MID_CLAIM_SCOPE_INVALID')};
@@ -38,6 +41,19 @@ export function claimStoreProtected(creation,immutable){
  const check=(r,name,rules,actors)=>r?.target==='tag'&&r.enforcement==='active'&&r.name===name&&r.source_type==='Repository'&&r.source==='MeteoMartini/MID'&&JSON.stringify(r.conditions?.ref_name?.include)===JSON.stringify(['refs/tags/mid-cd-claims/**'])&&Array.isArray(r.conditions?.ref_name?.exclude)&&r.conditions.ref_name.exclude.length===0&&Array.isArray(r.rules)&&JSON.stringify(r.rules.map(v=>v.type).sort())===JSON.stringify([...rules].sort())&&Array.isArray(r.bypass_actors)&&JSON.stringify(r.bypass_actors.map(v=>v.actor_type+':'+v.actor_id+':'+v.bypass_mode).sort())===JSON.stringify([...actors].sort());
  return check(creation,'MID CD claim creation',['creation'],['Integration:5059236:always','Integration:1144995:always','User:75040651:always'])&&check(immutable,'MID CD claim immutable',['update','deletion'],['User:75040651:always']);
 }
+// Installation tokens cannot necessarily see bypass_actors. The repository
+// owner's independently read snapshot becomes trusted only with this reviewed
+// protected-main checkout. Pin immutable rule IDs and both server timestamps;
+// any later policy update/recreation requires a newly reviewed snapshot. Never
+// interpret an absent actor list as empty, or accept an arbitrary caller pin.
+export function claimPolicyMatchesSnapshot(creation,immutable){
+ const rows=[creation,immutable],pins=policySnapshot.rules;
+ if(policySnapshot.schema!=='mid.claim-policy-snapshot.v1'||policySnapshot.repository!=='MeteoMartini/MID'||!Array.isArray(pins)||pins.length!==2||!claimStoreProtected(...pins))return false;
+ const fields=['id','name','target','source_type','source','enforcement','conditions','rules','created_at','updated_at'];
+ const project=r=>Object.fromEntries(fields.map(k=>[k,r?.[k]]));
+ if(rows.some((r,i)=>!isDeepStrictEqual(project(r),project(pins[i]))))return false;
+ return claimStoreProtected(...rows.map((r,i)=>Object.hasOwn(r,'bypass_actors')?r:{...r,bypass_actors:pins[i].bypass_actors}));
+}
 // Transport for the already authorized coordinator's existing token. GitHub
 // branch rules, not caller booleans, enforce its right to create the claim ref.
 export function githubClaimTransport({token,baseSha,fetchImpl=globalThis.fetch}={}){
@@ -53,14 +69,14 @@ export function githubClaimTransport({token,baseSha,fetchImpl=globalThis.fetch}=
   finally{try{await reader.cancel()}catch{}reader.releaseLock()}
   return {status:r.status,data:JSON.parse(text)};
  };
- const ensurePolicy=async()=>{
-  if(policy)return;
-  const list=await api('GET','rulesets');
+ const ensurePolicy=async(fresh=false)=>{
+  if(policy&&!fresh)return;
+  const list=await api('GET','rulesets?per_page=100');
   if(list.status!==200||!Array.isArray(list.data)||list.data.length>=100)throw Error('MID_CLAIM_POLICY_UNVERIFIED');
   const matches=['MID CD claim creation','MID CD claim immutable'].map(name=>list.data.filter(r=>r.name===name&&r.target==='tag'));
   if(matches.some(rows=>rows.length!==1||!Number.isSafeInteger(rows[0].id)||rows[0].id<1))throw Error('MID_CLAIM_POLICY_MISSING');
   const rules=[];for(const rows of matches){const r=await api('GET','rulesets/'+rows[0].id);if(r.status!==200)throw Error('MID_CLAIM_POLICY_UNVERIFIED');rules.push(r.data);}
-  if(!claimStoreProtected(...rules))throw Error('MID_CLAIM_POLICY_UNVERIFIED');policy=true;
+  if(!claimPolicyMatchesSnapshot(...rules))throw Error('MID_CLAIM_POLICY_UNVERIFIED');policy=true;
  };
  return {
   createRecord:async bytes=>{
@@ -82,7 +98,7 @@ export function githubClaimTransport({token,baseSha,fetchImpl=globalThis.fetch}=
   },
   createRef:async(ref,sha)=>{
    if(!/^refs\/tags\/mid-cd-claims\/v0(?:\.(?:0|[1-9][0-9]*)){3}\/[a-f0-9]{64}$/.test(ref??'')||!SHA.test(sha??''))fail();
-   await ensurePolicy();
+   await ensurePolicy(true);
    const r=await api('POST','git/refs',{ref,sha});return {...r.data,status:r.status};
   },
   readRef:async ref=>{
