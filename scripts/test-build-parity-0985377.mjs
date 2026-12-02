@@ -247,10 +247,10 @@ test('artifact transfer remains bounded, same-run, diagnostic and nonprivileged'
  assert.equal(w.split('name: '+payload).length-1,3,'one producer, independent transfer check and explicitly gated B consumer');
  const upload=w.split('\n      - name: ').find(s=>s.includes('path: dist/'));
  assert.ok(upload);assert.match(upload,/if: matrix\.copy == 'a'/);assert.match(upload,/retention-days: 1/);assert.match(upload,/include-hidden-files: false/);assert.match(upload,/if-no-files-found: error/);
- const download=w.split('\n      - name: ').find(s=>s.includes('path: ${{ runner.temp }}/payload-a'));
+ const download=w.split('\n      - name: ').find(s=>s.includes('path: ${{ env.MID_AB_TEMP }}/payload-a'));
  assert.ok(download);assert.ok(download.includes(payload));assert.match(download,/digest-mismatch: error/);
  const seal=w.indexOf('build-transfer-observation.mjs seal '),transfer=w.indexOf('build-transfer-observation.mjs verify '),compare=w.indexOf('build-parity.mjs compare ');
- assert.ok(seal>w.indexOf('build-parity.mjs inventory ')&&seal<w.indexOf('path: dist/')&&transfer>w.indexOf('path: ${{ runner.temp }}/payload-a')&&compare>transfer);
+ assert.ok(seal>w.indexOf('build-parity.mjs inventory ')&&seal<w.indexOf('path: dist/')&&transfer>w.indexOf('path: ${{ env.MID_AB_TEMP }}/payload-a')&&compare>transfer);
  assert.ok(w.includes('needs: independent_build'));assert.ok(w.includes('copy: [a, b]'));
  assert.equal((w.match(/path: dist\//g)||[]).length,1);assert.equal((w.match(/node-version: 22\.23\.5/g)||[]).length,4,'independent producer, byte verifier, A/B workers and acceptance share the pinned Node');
  assert.equal((w.match(/\$RUNNER_TEMP\/payload-a/g)||[]).length,1,'initial byte-only comparator has one payload read; A/B execution is separately bounded');
@@ -426,5 +426,5 @@ test('pinned A/B container fingerprints actual OS packages across host rollout a
 test('all A/B build consumers declare the same immutable official Ubuntu container and bootstrap',async()=>{
  const s=await readFile(new URL('../ci/github/workflows/build-parity-qualification.yml',import.meta.url),'utf8'),pins=[...s.matchAll(/image: (ubuntu@sha256:[a-f0-9]{64})/g)].map(m=>m[1]);
  assert.equal(pins.length,4);assert.equal(new Set(pins).size,1);assert.equal((s.match(/MID_BUILD_CONTAINER_IMAGE:/g)||[]).length,4);assert.equal((s.match(/Identische Container-Systemabhängigkeiten bereitstellen/g)||[]).length,4);
- assert.equal((s.match(/Eigentümer des isolierten Container-Checkouts prüfen/g)||[]).length,4);assert.match(s,/realpath/);assert.match(s,/chown --/);assert.doesNotMatch(s,/safe\.directory/);assert.match(s,/libnss3/);assert.doesNotMatch(s,/container:\n      image: ubuntu:(?:latest|24.04)/);
+ assert.equal((s.match(/Eigentümer des isolierten Container-Checkouts prüfen/g)||[]).length,4);assert.match(s,/realpath/);assert.match(s,/chown --/);assert.doesNotMatch(s,/safe\.directory/);assert.equal((s.match(/MID_AB_TEMP: \/__w\/_temp/g)||[]).length,4);assert.doesNotMatch(s,/runner\.temp/);assert.match(s,/test \"\$RUNNER_TEMP\" = \"\$MID_AB_TEMP\"/);assert.equal((s.match(/playwright@1\.56\.1 -- playwright install-deps chromium webkit/g)||[]).length,4);assert.match(s,/libnss3/);assert.doesNotMatch(s,/container:\n      image: ubuntu:(?:latest|24.04)/);
 });
