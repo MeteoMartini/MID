@@ -1,3 +1,8 @@
+# MID v0.9.85.555 · Robustere Wetterdiagramme und messwertbasierte Performance-Prüfung
+
+- main=mid-stable=latest/tag v0.9.85.554 d4f3373becacf58f079559cdd839aecd15be19d8; Source46833213730 und Installer46834819941 vollständig success. Historische Kandidaten 02d5dad1fd1965a1a337f07a54e8dd8b2d926f3e und a2701e576b69dd44d9396f6b22c872031973c979 bleiben erhalten.
+- #985 bleibt für weitere Kandidaten offen; #1024 bleibt eigenständiger CD-Abschluss-Draft.
+
 # MID v0.9.85.554 · Gehärtete native App-Hülle
 
 - main=mid-stable=latest/tag v0.9.85.553 9dd83238e2b41c7e166afc3d916b2fa49d5c9ab2; Source46823621023undInstaller46825241711Core4/Heavy6/Worker/Pages2/Finalizer/Katalogsuccess.
