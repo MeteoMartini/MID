@@ -122,3 +122,5 @@ import '../tools/ci/mid-merge-outcome.test.mjs';
 // Keep the exact post-install diagnostic and audit negatives in the existing
 // mandatory regression; no retry or release authority is implied.
 import '../tools/ci/post-install-recovery-evidence.test.mjs';
+
+import '../tools/ci/cd-atomic-claim.test.mjs';
