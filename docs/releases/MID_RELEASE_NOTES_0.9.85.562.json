@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "0.9.85.562",
+  "date": "2026-12-02",
+  "title": "Verlässliche Herkunftsprüfung bestehender Release-Trains",
+  "external": [
+    "Die geschützte Nachprüfung erkennt den bereits veröffentlichten älteren CD-Integrationsbranch anhand seiner exakten Herkunft.",
+    "Alle regulären Release- und Sicherheitsprüfungen bleiben verpflichtend."
+  ],
+  "internal": [
+    "Exakte unveränderliche PR1024-/Source-/Basis-/Merge-/Repositorybindung statt pauschaler Freigabe alter Branchnamen; gemeinsamer Prädikatpfad in Promotionresolver und Source-Beobachtung.",
+    "Neue Positiv- und Negativregression prüft echte historische Bindung und veränderte PR-,SHA-,Repository- und Branchdaten; Autoritätsflags bleiben false.",
+    "Keine historische Neuetikettierung, kein Direktmerge, keine neuen Rechte oder vorzeitige produktive Build-Wiederverwendung."
+  ],
+  "sourceOfTruth": [
+    "Basis Main=Stable=Tag/latest .561 ca8924e75a2e7d2d004eee369e62f9b9341a8a69, Installer46962960123 vollständig SUCCESS.",
+    "Nachgelagerte Attestierung46966185976/143767650314 scheitert mit untrusted merged PR am historischen QA-Branchnamen; deterministische Ursache wird behoben, nicht erneut unverändert gestartet.",
+    "#526/#983 bleiben bis echten Signatur-/Consumer-/Claim-/Repair-/Nachfolgernachweisen offen."
+  ]
+}

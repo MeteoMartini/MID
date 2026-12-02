@@ -6,6 +6,8 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - tools/ci/protected-source-attestation.mjs
+      - tools/ci/protected-source-attestation.test.mjs
       - tools/ci/build-once-ab.mjs
       - scripts/lib/regression-execution-observation.mjs
       - tools/ci/build-parity.mjs

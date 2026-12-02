@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {inspectProtectedSource,observeProtectedSource,inspectPromotedSourceLineage,PROTECTED_SOURCE_REQUIRED_JOBS,resolvePromotionSource,bindPromotionObservation} from './protected-source-attestation.mjs';
+import {inspectProtectedSource,observeProtectedSource,inspectPromotedSourceLineage,PROTECTED_SOURCE_REQUIRED_JOBS,resolvePromotionSource,bindPromotionObservation,isTrustedAttestedBranch} from './protected-source-attestation.mjs';
 const NOW=Date.parse('2026-10-30T20:00:00.000Z');
 const HEAD='a'.repeat(40),STABLE='f'.repeat(40),MERGE='d'.repeat(40),PACKAGE='e'.repeat(40),REPO='MeteoMartini/MID';
 const own=()=>({full_name:REPO,id:1305110795});
@@ -181,4 +181,25 @@ test('automatic promotion blocks stale event, unsuccessful/foreign installer, am
   const q=promotionFixture();mutate(q);await assert.rejects(resolvePromotionSource(q.input));
  }
  const q=promotionFixture();let n=0;q.input.closePredecessor=async()=>({...q.closure,jobCount:++n});await assert.rejects(resolvePromotionSource(q.input),/readback changed/);
+});
+
+test('only the exact already released legacy owner matches the attestation branch pin',()=>{
+ const f=fixture(),p=f.pr;
+ p.number=1024;p.head.ref='chatgpt/qa-review-mitigation-shadow-20261126';
+ p.head.sha='7176ab6b079bfba155dce5033d53effd9af10311';
+ p.base.sha='d004e16e994612f730328ef4c8106bab4dcb32e3';
+ p.merge_commit_sha='917dedcf2193c188b9fd3456378f775e58a63777';
+ assert.equal(isTrustedAttestedBranch(p.head.ref,p),true);
+ for(const mutate of [x=>x.number++,x=>x.head.sha=HEAD,x=>x.base.sha=HEAD,
+  x=>x.merge_commit_sha=HEAD,x=>x.head.repo.id=1,x=>x.base.repo.full_name='foreign/MID',
+  x=>x.head.ref+='-copy']){
+  const bad=structuredClone(p);mutate(bad);assert.equal(isTrustedAttestedBranch(bad.head.ref,bad),false);
+ }
+ assert.equal(isTrustedAttestedBranch('chatgpt/other-legacy',p),false);
+ assert.equal(isTrustedAttestedBranch('codex/v0.9.85.562-attestation',null),true);
+ assert.equal(isTrustedAttestedBranch('main',p),false);
+ f.run.head_branch=p.head.ref;f.run.head_sha=p.head.sha;f.sourceCommit.sha=p.head.sha;
+ for(const j of f.jobs.jobs)j.head_sha=p.head.sha;
+ const result=inspectProtectedSource(f,{runId:f.run.id,prNumber:1024,signerSha:STABLE,now:NOW});
+ assert.equal(result.reuseAuthorized,false);assert.equal(result.releaseAuthorized,false);
 });
