@@ -4,7 +4,7 @@ import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {test} from 'node:test';
-import {inspectDraftRegression,planDraftRegression} from './mid-draft-regression-preflight.mjs';
+import {inspectDraftRegression,planDraftRegression,rechartsDependencyChanged} from './mid-draft-regression-preflight.mjs';
 
 test('maps select the pre-build and the actual narrow browser regressions',()=>{
  const plan=planDraftRegression(['src/ModelMapProbe.tsx','src/styles-src/28-maps.css']);
@@ -79,4 +79,49 @@ test('the mountain preview requires a fresh candidate build only when selected',
  const browser='scripts/test-mountain-visual-acceptance-18213.mjs';
  assert.equal(planDraftRegression(['src/MountainWeather.tsx'],[browser]).requiresMountainBrowserBuild,true);
  assert.equal(planDraftRegression(['src/MountainWeather.tsx']).requiresMountainBrowserBuild,false);
+});
+
+test('Recharts and vendor lock changes select real registered chart QA, unrelated changes do not',()=>{
+ const snapshot=(recharts='3.10.1',vendor='38.1.0',other='1',integrity='sha512-example')=>({
+  manifest:{dependencies:{recharts,other}},
+  lock:{packages:{'':{dependencies:{recharts,other}},
+   'node_modules/recharts':{version:recharts,integrity},
+   'node_modules/victory-vendor':{version:vendor},
+   'node_modules/other':{version:other}}}
+ });
+ const base=snapshot();
+ assert.equal(rechartsDependencyChanged(base,snapshot('3.10.1','38.1.0','2')),false);
+ for(const changed of [snapshot('3.11.3'),snapshot('3.10.1','38.1.1'),snapshot('3.10.1','38.1.0','1','sha512-changed')]){
+  assert.equal(rechartsDependencyChanged(base,changed),true);
+  const plan=planDraftRegression(['package-lock.json'],[],{rechartsChanged:true});
+  for(const test of ["scripts/test-chart-layout-079.mjs","scripts/test-ensemble-axis-alignment.mjs","scripts/test-ensemble-nullability-07831.mjs","scripts/test-ensemble-weather-overlay-tooltip-08268.mjs","scripts/test-ensemble-mobile-temperature-tooltip-09412.mjs","scripts/test-ensemble-tooltip-axis-device-layout-08309.mjs","scripts/test-ensemble-export-fixed-geometry-071062.mjs","scripts/test-recharts3-reference-dot-buildfix-08261.mjs","scripts/test-ensemble-plot-browser-0952.mjs"])assert.ok(plan.selected.includes(test),test);
+  assert.equal(plan.rechartsChanged,true);
+  assert.equal(plan.releaseAuthorized,false);
+ }
+ assert.equal(planDraftRegression(['package.json']).rechartsChanged,false);
+ assert.equal(planDraftRegression(['package.json']).selected.includes('scripts/test-ensemble-plot-browser-0952.mjs'),false);
+});
+test('immutable package-only delta selects real browser QA and rejects missing registered scripts',()=>{
+ const repo=mkdtempSync(join(tmpdir(),'mid-recharts-qa-'));
+ const git=(...args)=>execFileSync('git',['-C',repo,...args],{encoding:'utf8'}).trim();
+ try{
+  git('init','-q');git('config','user.name','MID QA');git('config','user.email','qa@example.invalid');
+  mkdirSync(join(repo,'scripts'));
+  const scripts=['scripts/test-versioning.mjs',...["scripts/test-chart-layout-079.mjs","scripts/test-ensemble-axis-alignment.mjs","scripts/test-ensemble-nullability-07831.mjs","scripts/test-ensemble-weather-overlay-tooltip-08268.mjs","scripts/test-ensemble-mobile-temperature-tooltip-09412.mjs","scripts/test-ensemble-tooltip-axis-device-layout-08309.mjs","scripts/test-ensemble-export-fixed-geometry-071062.mjs","scripts/test-recharts3-reference-dot-buildfix-08261.mjs","scripts/test-ensemble-plot-browser-0952.mjs"]];
+  const writePackages=version=>{
+   writeFileSync(join(repo,'package.json'),JSON.stringify({dependencies:{recharts:version}}));
+   writeFileSync(join(repo,'package-lock.json'),JSON.stringify({packages:{'':{dependencies:{recharts:version}},'node_modules/recharts':{version}}}));
+  };
+  writePackages('3.10.1');
+  for(const file of scripts)writeFileSync(join(repo,file),'// fixture only\n');
+  writeFileSync(join(repo,'MID_BASELINE.json'),JSON.stringify({requiredRegressionTests:scripts}));
+  git('add','.');git('commit','-qm','base');const base=git('rev-parse','HEAD');
+  writePackages('3.11.3');git('add','.');git('commit','-qm','candidate');const head=git('rev-parse','HEAD');
+  const plan=inspectDraftRegression(repo,base,head);
+  assert.equal(plan.rechartsChanged,true);assert.deepEqual(plan.unavailable,[]);
+  assert.ok(plan.selected.includes('scripts/test-ensemble-plot-browser-0952.mjs'));
+  rmSync(join(repo,'scripts/test-ensemble-plot-browser-0952.mjs'));
+  git('add','-u');git('commit','-qm','missing browser');
+  assert.ok(inspectDraftRegression(repo,base,git('rev-parse','HEAD')).unavailable.includes('scripts/test-ensemble-plot-browser-0952.mjs'));
+ }finally{rmSync(repo,{force:true,recursive:true})}
 });
