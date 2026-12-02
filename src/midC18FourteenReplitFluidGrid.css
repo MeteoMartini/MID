@@ -1,0 +1,374 @@
+/* MID 18.2.9 · kompakte 14-Tage-Liste
+   Eine Tageszeile, eine Skybar, keine gedoppelten Primärwerte.
+   Zusatzinformationen erscheinen nur im Inline-Detail des ausgewählten Tages. */
+
+html[data-mid-design='next'] .cockpit-fourteen-day{
+ box-sizing:border-box!important;
+ width:100%!important;
+ min-width:0!important;
+ max-width:100%!important;
+ overflow-x:clip!important;
+}
+html[data-mid-design='next'] .cockpit-fourteen-grid[data-mid-forecast-list='fourteen']{
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr)!important;
+ grid-auto-flow:row!important;
+ grid-auto-columns:unset!important;
+ gap:6px!important;
+ width:100%!important;
+ min-width:0!important;
+ max-width:100%!important;
+ padding:0!important;
+ overflow:visible!important;
+ scroll-snap-type:none!important;
+}
+html[data-mid-design='next'] .cockpit-fourteen-grid[data-mid-forecast-list='fourteen']>.mid-forecast-row-shell{
+ min-width:0!important;
+ max-width:100%!important;
+}
+html[data-mid-design='next'] .cockpit-fourteen-card.mid-forecast-row{
+ box-sizing:border-box!important;
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr)!important;
+ grid-template-areas:"head" "sky" "meta"!important;
+ gap:6px!important;
+ width:100%!important;
+ min-width:0!important;
+ max-width:100%!important;
+ min-height:0!important;
+ margin:0!important;
+ padding:9px 11px!important;
+ border-radius:14px!important;
+ overflow:hidden!important;
+ scroll-snap-align:none!important;
+}
+html[data-mid-design='next'] .cockpit-fourteen-card.mid-forecast-row>header{
+ grid-area:head!important;
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr) auto auto!important;
+ grid-template-areas:"heading temps confidence"!important;
+ align-items:center!important;
+ gap:8px 10px!important;
+ min-width:0!important;
+}
+html[data-mid-design='next'] .cockpit-fourteen-heading{
+ grid-area:heading!important;
+ display:grid!important;
+ grid-template-columns:30px minmax(0,1fr)!important;
+ align-items:center!important;
+ gap:8px!important;
+ min-width:0!important;
+}
+html[data-mid-design='next'] .cockpit-fourteen-heading>.mid-weather-pictogram{
+ width:30px!important;
+ height:30px!important;
+}
+html[data-mid-design='next'] .cockpit-fourteen-heading-copy{
+ display:grid!important;
+ grid-template-columns:max-content minmax(0,1fr)!important;
+ align-items:baseline!important;
+ gap:2px 8px!important;
+ min-width:0!important;
+}
+html[data-mid-design='next'] .cockpit-fourteen-heading-copy>b{
+ color:var(--text)!important;
+ font-size:12.5px!important;
+ line-height:1.15!important;
+ white-space:nowrap!important;
+}
+html[data-mid-design='next'] .cockpit-fourteen-weather-label{
+ min-width:0!important;
+ color:var(--muted)!important;
+ font-size:11px!important;
+ line-height:1.25!important;
+ white-space:normal!important;
+ overflow:visible!important;
+ overflow-wrap:anywhere!important;
+ text-overflow:clip!important;
+}
+html[data-mid-design='next'] .cockpit-fourteen-temps{
+ grid-area:temps!important;
+ display:inline-flex!important;
+ align-items:center!important;
+ gap:4px!important;
+ white-space:nowrap!important;
+}
+html[data-mid-design='next'] .cockpit-fourteen-temps>b,
+html[data-mid-design='next'] .cockpit-fourteen-temps>strong{
+ min-width:38px!important;
+ padding:4px 7px!important;
+ border-radius:10px!important;
+ font-size:15px!important;
+ line-height:1!important;
+ text-align:center!important;
+}
+html[data-mid-design='next'] .cockpit-fourteen-temps>em{
+ color:var(--muted)!important;
+ font-size:11px!important;
+ font-style:normal!important;
+}
+html[data-mid-design='next'] .cockpit-fourteen-card.mid-forecast-row>.cockpit-fourteen-skybar{
+ grid-area:sky!important;
+ display:block!important;
+ width:100%!important;
+ min-width:0!important;
+ height:16px!important;
+ margin:0!important;
+}
+html[data-mid-design='next'] .cockpit-fourteen-card.mid-forecast-row>.cockpit-fourteen-skybar>svg{
+ display:block!important;
+ width:100%!important;
+ height:16px!important;
+}
+html[data-mid-design='next'] .cockpit-fourteen-card.mid-forecast-row .cockpit-consistency-pill,
+html[data-mid-design='next'] .cockpit-fourteen-card.mid-forecast-row .cockpit-fourteen-ensemble-badge{
+ grid-area:confidence!important;
+ justify-self:end!important;
+ align-self:center!important;
+ min-height:28px!important;
+ max-width:72px!important;
+ margin:0!important;
+}
+html[data-mid-design='next'] .cockpit-fourteen-compact-meta{
+ grid-area:meta!important;
+ display:grid!important;
+ grid-template-columns:minmax(0,1.7fr) minmax(0,1.05fr) max-content!important;
+ align-items:center!important;
+ gap:4px 7px!important;
+ min-width:0!important;
+ color:var(--muted)!important;
+}
+.cockpit-fourteen-compact-meta>.precipitation,
+.cockpit-fourteen-compact-meta>.wind{
+ display:inline-flex!important;
+ align-items:center!important;
+ flex-wrap:wrap!important;
+ gap:5px!important;
+ min-width:0!important;
+ white-space:normal!important;
+}
+.cockpit-fourteen-compact-meta>.precipitation{
+ overflow:visible!important;
+}
+.cockpit-fourteen-precip-values{
+ display:grid!important;
+ min-width:max-content!important;
+ line-height:1.02!important;
+}
+.cockpit-fourteen-precip-values>b{
+ overflow:visible!important;
+ font-size:10.5px!important;
+ white-space:nowrap!important;
+}
+.cockpit-fourteen-compact-meta>.wind{
+ white-space:nowrap!important;
+}
+html[data-mid-design='next'] .cockpit-fourteen-precip-values>small{
+ font-size:10.5px!important;
+}
+html[data-mid-design='next'] .cockpit-fourteen-sun-uvi{
+ display:inline-flex!important;
+ align-items:center!important;
+ gap:4px!important;
+ min-width:max-content!important;
+ white-space:nowrap!important;
+}
+html[data-mid-design='next'] .cockpit-fourteen-sun-uvi>b{
+ font-size:10.5px!important;
+ line-height:1.1!important;
+ font-variant-numeric:tabular-nums!important;
+}
+html[data-mid-design='next'] .cockpit-fourteen-sun-uvi>small{
+ font-size:10.5px!important;
+ line-height:1.1!important;
+ color:var(--muted)!important;
+}
+html[data-mid-design='next'] .cockpit-fourteen-compact-meta svg{
+ flex:0 0 auto!important;
+}
+html[data-mid-design='next'] .cockpit-fourteen-compact-meta b{
+ color:var(--text)!important;
+ font-size:11.5px!important;
+ line-height:1.15!important;
+}
+html[data-mid-design='next'] .cockpit-fourteen-compact-meta small{
+ color:var(--muted)!important;
+ font-size:10.5px!important;
+ line-height:1.15!important;
+}
+html[data-mid-design='next'] .cockpit-fourteen-inline-cue{
+ display:inline-flex!important;
+ align-items:center!important;
+ justify-content:flex-end!important;
+ gap:4px!important;
+ min-width:0!important;
+ color:var(--muted)!important;
+ font-size:10.5px!important;
+ font-weight:750!important;
+ white-space:nowrap!important;
+}
+html[data-mid-design='next'] .cockpit-fourteen-card.mid-forecast-row :where(.cockpit-fourteen-regime,.cockpit-fourteen-temp-track,.cockpit-fourteen-row,.cockpit-fourteen-sunshine){
+ display:none!important;
+}
+
+/* Inline-Detail: nur Sekundärinformationen, keine zweite Skybar und keine Wiederholung
+   von Datum, Tmin/Tmax, Niederschlag oder Wind. */
+html[data-mid-design='next'] .cockpit-focus-card.fourteen.mid-forecast-row-detail.compact{
+ display:grid!important;
+ grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ gap:0!important;
+ width:100%!important;
+ min-width:0!important;
+ max-width:100%!important;
+ margin:0!important;
+ padding:0!important;
+ overflow:hidden!important;
+ border-radius:0 0 14px 14px!important;
+}
+html[data-mid-design='next'] .cockpit-focus-card.fourteen.mid-forecast-row-detail.compact>span{
+ display:grid!important;
+ gap:3px!important;
+ min-width:0!important;
+ padding:8px 10px!important;
+ border-right:1px solid var(--c8-line)!important;
+ border-bottom:0!important;
+}
+html[data-mid-design='next'] .cockpit-focus-card.fourteen.mid-forecast-row-detail.compact>span:last-child{
+ border-right:0!important;
+}
+html[data-mid-design='next'] .cockpit-focus-card.fourteen.mid-forecast-row-detail.compact small{
+ color:var(--muted)!important;
+ font-size:10.5px!important;
+ font-weight:750!important;
+ letter-spacing:.03em!important;
+}
+html[data-mid-design='next'] .cockpit-focus-card.fourteen.mid-forecast-row-detail.compact b{
+ display:flex!important;
+ align-items:center!important;
+ gap:5px!important;
+ color:var(--text)!important;
+ font-size:11.5px!important;
+ line-height:1.2!important;
+}
+html[data-mid-design='next'] .cockpit-focus-card.fourteen.mid-forecast-row-detail.compact em{
+ color:var(--muted)!important;
+ font-size:10.5px!important;
+ line-height:1.25!important;
+ font-style:normal!important;
+}
+
+/* Smartphone: Tageszeile bleibt scanbar und ungefähr eine Handbreit hoch. */
+@media(max-width:720px){
+ html[data-mid-design='next'] .cockpit-fourteen-grid[data-mid-forecast-list='fourteen']{gap:5px!important}
+ html[data-mid-design='next'] .cockpit-fourteen-card.mid-forecast-row{
+  padding:8px 9px!important;
+  gap:5px!important;
+ }
+ html[data-mid-design='next'] .cockpit-fourteen-card.mid-forecast-row>header{
+  grid-template-columns:minmax(0,1fr) auto!important;
+  grid-template-areas:
+   "heading temps"
+   "heading confidence"!important;
+  gap:4px 8px!important;
+ }
+ html[data-mid-design='next'] .cockpit-fourteen-heading{grid-template-columns:28px minmax(0,1fr)!important;gap:7px!important}
+ html[data-mid-design='next'] .cockpit-fourteen-heading>.mid-weather-pictogram{width:28px!important;height:28px!important}
+ html[data-mid-design='next'] .cockpit-fourteen-heading-copy{
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:2px!important;
+ }
+ html[data-mid-design='next'] .cockpit-fourteen-heading-copy>b{font-size:11.5px!important}
+ html[data-mid-design='next'] .cockpit-fourteen-weather-label{
+  font-size:11px!important;
+  max-width:28ch!important;
+ }
+ html[data-mid-design='next'] .cockpit-fourteen-temps>b,
+ html[data-mid-design='next'] .cockpit-fourteen-temps>strong{min-width:34px!important;padding:4px 6px!important;font-size:14px!important}
+ html[data-mid-design='next'] .cockpit-fourteen-card.mid-forecast-row .cockpit-consistency-pill,
+ html[data-mid-design='next'] .cockpit-fourteen-card.mid-forecast-row .cockpit-fourteen-ensemble-badge{justify-self:end!important;min-height:24px!important}
+ html[data-mid-design='next'] .cockpit-fourteen-compact-meta{
+  grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) max-content!important;
+  gap:4px 7px!important;
+ }
+ html[data-mid-design='next'] .cockpit-fourteen-compact-meta b{font-size:10.5px!important}
+ html[data-mid-design='next'] .cockpit-fourteen-compact-meta small{font-size:10.5px!important}
+ html[data-mid-design='next'] .cockpit-fourteen-sun-uvi>b{font-size:10.5px!important}
+ html[data-mid-design='next'] .cockpit-fourteen-sun-uvi>small{font-size:10.5px!important}
+ html[data-mid-design='next'] .cockpit-fourteen-inline-cue{font-size:10.5px!important}
+ html[data-mid-design='next'] .cockpit-focus-card.fourteen.mid-forecast-row-detail.compact{
+  grid-template-columns:minmax(0,1fr)!important;
+ }
+ html[data-mid-design='next'] .cockpit-focus-card.fourteen.mid-forecast-row-detail.compact>span{
+  grid-template-columns:minmax(100px,.7fr) minmax(0,1fr)!important;
+  align-items:baseline!important;
+  gap:3px 8px!important;
+  padding:7px 9px!important;
+  border-right:0!important;
+  border-bottom:1px solid var(--c8-line)!important;
+ }
+ html[data-mid-design='next'] .cockpit-focus-card.fourteen.mid-forecast-row-detail.compact>span:last-child{border-bottom:0!important}
+ html[data-mid-design='next'] .cockpit-focus-card.fourteen.mid-forecast-row-detail.compact>span>em{grid-column:2!important}
+}
+@media(max-width:390px){
+ html[data-mid-design='next'] .cockpit-fourteen-compact-meta{
+  grid-template-columns:minmax(0,1fr) max-content!important;
+ }
+ html[data-mid-design='next'] .cockpit-fourteen-compact-meta>.precipitation{grid-column:1/-1!important}
+ html[data-mid-design='next'] .cockpit-fourteen-sun-uvi{justify-self:end!important}
+ html[data-mid-design='next'] .cockpit-fourteen-inline-cue{
+  grid-column:1/-1!important;
+  justify-self:end!important;
+ }
+}
+
+/* MID Design 1.4: narrow phones give the complete weather description a full row. */
+@media(max-width:430px){
+ html[data-mid-design='next'] .cockpit-fourteen-card.mid-forecast-row>header{
+  grid-template-columns:minmax(0,1fr) auto!important;
+  grid-template-areas:
+   "heading heading"
+   "temps confidence"!important;
+  align-items:start!important;
+ }
+ html[data-mid-design='next'] .cockpit-fourteen-heading{
+  min-width:0!important;
+  align-items:start!important;
+ }
+ html[data-mid-design='next'] .cockpit-fourteen-temps{
+  justify-self:start!important;
+  align-self:center!important;
+ }
+ html[data-mid-design='next'] .cockpit-fourteen-card.mid-forecast-row .cockpit-consistency-pill,
+ html[data-mid-design='next'] .cockpit-fourteen-card.mid-forecast-row .cockpit-fourteen-ensemble-badge{
+  justify-self:end!important;
+  align-self:center!important;
+ }
+}
+
+/* Keep forecast navigation inside the safe viewport and separate from its first heading. */
+@media(max-width:850px){
+ html[data-mid-design='next'] .navigation-bottom-tabs .modern-forecast-horizons{
+  scroll-margin-top:calc(max(var(--mid-safe-top),env(safe-area-inset-top,0px)) + 12px)!important;
+ }
+ html[data-mid-design='next'] .navigation-bottom-tabs .modern-forecast-horizons + .modern-forecast-section{
+  margin-top:16px!important;
+  scroll-margin-top:calc(max(var(--mid-safe-top),env(safe-area-inset-top,0px)) + 12px)!important;
+ }
+}
+
+/* MID mountain forecast controls retain usable touch targets on narrow screens. */
+@media(max-width:850px){
+ html[data-mid-design='next'] .mountain-ski :is(
+  .mountain-season-control button,
+  .mountain-level-picker button,
+  .mountain-day-toggle,
+  .mountain-forecast-summary,
+  .mountain-matrix-controls button,
+  .mountain-snowline-summary,
+  .mountain-snowline-horizons button
+ ){
+  box-sizing:border-box!important;
+  min-width:44px!important;
+  min-height:44px!important;
+ }
+}

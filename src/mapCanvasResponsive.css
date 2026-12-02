@@ -1,0 +1,127 @@
+/* MID .284 · Mehr nutzbare Wetterkartenfläche; Zeit, Quelle und Modell bleiben erreichbar. */
+html[data-mid-design='next'] .composite-primary-layers{min-width:0}
+html[data-mid-design='next'] .composite-primary-layers>summary{display:flex;align-items:center;gap:9px;min-height:44px;padding:7px 10px;border:1px solid var(--border);border-radius:12px;background:var(--s2);color:var(--text);cursor:pointer;list-style:none}
+html[data-mid-design='next'] .composite-primary-layers>summary::-webkit-details-marker{display:none}
+html[data-mid-design='next'] .composite-primary-layers>summary span{display:grid;min-width:0;flex:1;gap:2px}
+html[data-mid-design='next'] .composite-primary-layers>summary small{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-mid-design='next'] .composite-primary-layers>summary>svg:last-child{transition:transform .15s ease}
+html[data-mid-design='next'] .composite-primary-layers[open]>summary>svg:last-child{transform:rotate(180deg)}
+html[data-mid-design='next'] .composite-primary-layers-content{min-width:0}
+html[data-mid-design='next'] .composite-line-toolbar>summary{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;padding:7px 10px;font-size:13px;font-weight:700;cursor:pointer;list-style:none}
+html[data-mid-design='next'] .composite-line-toolbar>summary::-webkit-details-marker{display:none}
+html[data-mid-design='next'] .composite-primary-layers>summary:focus-visible,.composite-line-toolbar>summary:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+@media(max-width:850px){
+ html[data-mid-design='next'] .unified-weather-map .composite-primary-layers{margin:4px 0 7px}
+ html[data-mid-design='next'] .unified-weather-map .composite-primary-layers-content{padding-top:5px}
+ html[data-mid-design='next'] .unified-weather-map .radarmap{height:min(74svh,790px)!important;min-height:420px!important}
+ html[data-mid-design='next'] .composite-focus-mode .composite-maplibre{height:min(74svh,790px)!important;min-height:420px!important;max-height:none!important}
+ html[data-mid-design='next'] .composite-map-status{max-width:min(56vw,230px)!important;padding:5px 7px!important}
+ html[data-mid-design='next'] .composite-map-status small{display:none!important}
+ html[data-mid-design='next'] .composite-map-status b{font-size:12px!important;line-height:1.2!important;overflow-wrap:anywhere}
+ html[data-mid-design='next'] .radarmap .composite-line-toolbar{max-width:min(48vw,190px)!important;max-height:min(55svh,360px)!important;overflow-y:auto!important;overscroll-behavior:contain}
+ html[data-mid-design='next'] .radarmap .composite-line-toolbar:not([open]){width:auto!important;min-width:104px!important;max-height:44px!important;overflow:hidden!important}
+ html[data-mid-design='next'] .radarmap .composite-line-toolbar:not([open])>summary{min-height:44px!important}
+ html[data-mid-design='next'] .weather-maps-primary-controls{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ html[data-mid-design='next'] .weather-maps-primary-controls select{min-height:44px!important;font-size:16px!important}
+ html[data-mid-design='next'] .c14-map-workspace .weather-maps-map-stage{display:flex!important;flex-direction:column!important;gap:4px!important}
+ html[data-mid-design='next'] .c14-map-workspace .weather-maps-map-shell{height:min(74svh,790px)!important;min-height:420px!important;max-height:none!important}
+ html[data-mid-design='next'] .c14-map-workspace .weather-maps-map-status{position:static!important;inset:auto!important;width:100%!important;max-width:100%!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px!important;pointer-events:auto!important}
+ html[data-mid-design='next'] .c14-map-workspace .weather-maps-map-status>span{min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important}
+ html[data-mid-design='next'] .c14-map-workspace .weather-maps-map-status b{font-size:12px!important}
+ html[data-mid-design='next'] .c14-map-workspace .weather-maps-map-status small{font-size:10px!important;line-height:1.2!important}
+ html[data-mid-design='next'] .c14-map-workspace .weather-maps-advanced .weather-maps-toolbar label:first-child select{min-height:44px!important}
+}
+@media(max-width:430px){
+ html[data-mid-design='next'] .unified-weather-map .radarmap{height:72svh!important;min-height:390px!important}
+ html[data-mid-design='next'] .composite-focus-mode .composite-maplibre{height:72svh!important;min-height:390px!important}
+ html[data-mid-design='next'] .c14-map-workspace .weather-maps-map-shell{height:72svh!important;min-height:390px!important}
+ html[data-mid-design='next'] .c14-map-workspace .weather-maps-map-status small{display:none!important}
+ html[data-mid-design='next'] .weather-maps-primary-controls{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:850px) and (orientation:landscape){
+ html[data-mid-design='next'] .unified-weather-map .radarmap,
+ html[data-mid-design='next'] .composite-focus-mode .composite-maplibre,
+ html[data-mid-design='next'] .c14-map-workspace .weather-maps-map-shell{height:76svh!important;min-height:260px!important;max-height:none!important}
+}
+@media(prefers-reduced-motion:reduce){html[data-mid-design='next'] .composite-primary-layers>summary>svg:last-child{transition:none}}
+
+/* MID C39 · kompakte Kartenüberlagerungen: Quellen bleiben über Status/Details abrufbar,
+ * Copyright-Attribution und 44px-Bedienziele bleiben sichtbar. */
+@media(max-width:600px){
+ html[data-mid-design='next'] .unified-weather-map .composite-map-status{
+  width:auto!important;max-width:min(57vw,226px)!important;min-height:38px!important;max-height:44px!important;
+  display:flex!important;align-items:center!important;gap:5px!important;padding:4px 7px!important;
+  overflow:hidden!important;border-radius:11px!important;
+ }
+ html[data-mid-design='next'] .unified-weather-map .composite-map-status>span{
+  flex:0 1 auto!important;max-width:91px!important;min-width:0!important;overflow:hidden!important;
+  text-overflow:ellipsis!important;white-space:nowrap!important;line-height:1.2!important;font-size:10px!important;
+ }
+ html[data-mid-design='next'] .unified-weather-map .composite-map-status>b{
+  flex:1 1 auto!important;min-width:0!important;overflow:hidden!important;
+  text-overflow:ellipsis!important;overflow-wrap:normal!important;white-space:nowrap!important;
+  font-size:11px!important;line-height:1.3!important;
+ }
+ html[data-mid-design='next'] .unified-weather-map .radarlegend.compact.collapsed{
+  width:auto!important;max-width:min(43vw,175px)!important;min-width:0!important;box-sizing:border-box!important;
+ }
+ html[data-mid-design='next'] .unified-weather-map .radarlegend.compact.collapsed .radarlegend-toggle{
+  min-height:44px!important;max-width:100%!important;padding:5px 8px!important;gap:5px!important;box-sizing:border-box!important;
+ }
+ html[data-mid-design='next'] .unified-weather-map .radarlegend.compact.collapsed .radarlegend-toggle>span{
+  min-width:0!important;display:flex!important;align-items:center!important;gap:5px!important;white-space:nowrap!important;
+ }
+ html[data-mid-design='next'] .unified-weather-map .radarlegend.compact.collapsed .radarlegend-toggle>span :is(strong,small){
+  display:block!important;min-width:0!important;overflow:hidden!important;
+  text-overflow:ellipsis!important;white-space:nowrap!important;line-height:1.2!important;font-size:11px!important;
+ }
+ html[data-mid-design='next'] .unified-weather-map .composite-advanced:not([open])>summary{
+  min-height:44px!important;padding-block:6px!important;
+ }
+ html[data-mid-design='next'] .unified-weather-map .composite-advanced:not([open])>summary small{
+  display:none!important;
+ }
+}
+
+/* .438: quiet image boundary; pointer focus must not paint a blue frame over radar. */
+html .unified-weather-map .composite-card .radarmap{border-color:color-mix(in srgb,var(--muted,#677b8b) 24%,transparent)!important;box-shadow:none!important}
+.maplibregl-map .maplibregl-canvas{-webkit-tap-highlight-color:transparent}
+.maplibregl-map .maplibregl-canvas:focus:not(:focus-visible),.composite-card:focus:not(:focus-visible){outline:none}
+.maplibregl-map .maplibregl-canvas:focus-visible{outline:2px solid var(--text,#172b40);outline-offset:-2px}
+
+/* MID .480: one canonical relative/absolute clock in the timeline, not another on-map pill.
+   Keep the full valid date/clock readable at 320–850 px and in Dynamic Type. */
+@media(max-width:850px){
+ html[data-mid-design='next'] .composite-card .composite-timeline-controls>.composite-timeline-time{
+  display:flex!important;flex-flow:row wrap!important;align-items:baseline!important;gap:1px 9px!important;
+  grid-row:3!important;grid-column:1/3!important;min-width:0!important;max-width:100%!important;
+  overflow:visible!important;text-align:left!important;white-space:normal!important;line-height:1.32!important;
+ }
+ html[data-mid-design='next'] .composite-card .composite-timeline-controls>.composite-timeline-time>span{
+  flex:0 0 auto!important;min-width:0!important;max-width:100%!important;
+  font-size:clamp(13px,3.6vw,17px)!important;font-weight:800!important;line-height:1.3!important;
+  text-overflow:clip!important;overflow:visible!important;white-space:normal!important;
+ }
+ html[data-mid-design='next'] .composite-card .composite-timeline-controls>.composite-timeline-time>small{
+  flex:0 1 auto!important;display:inline-flex!important;align-items:baseline!important;min-width:0!important;
+  max-width:100%!important;margin:0!important;font-size:clamp(12px,3.25vw,15px)!important;
+  font-weight:680!important;line-height:1.3!important;color:var(--text,CanvasText)!important;
+  opacity:.86!important;overflow:visible!important;text-overflow:clip!important;white-space:normal!important;
+ }
+ html[data-mid-design='next'] .composite-card .composite-timeline-valid-at{
+  display:inline!important;overflow-wrap:normal!important;white-space:nowrap!important;
+  font-variant-numeric:tabular-nums!important;
+ }
+}
+@media(max-width:850px){
+ /* The slider is the accessible time selector; the separate drop-down repeats the current date. */
+ html[data-mid-design='next'] .composite-card .composite-direct-time{display:none!important}
+}
+@media(max-width:380px){
+ html[data-mid-design='next'] .composite-card .composite-timeline-controls>.composite-timeline-time{
+  gap:0 7px!important;
+ }
+ html[data-mid-design='next'] .composite-card .composite-timeline-controls>.composite-timeline-time>small{
+  font-size:12px!important;
+ }
+}

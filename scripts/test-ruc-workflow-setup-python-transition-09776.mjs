@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {rucWorkflowSyncState,isProtectedSetupPythonV5ToV7Transition} from './ruc-workflow-sync-contract.mjs';
+const canonical=fs.readFileSync('ci/github/workflows/mid-ruc-preprocess.yml','utf8');
+const active=fs.readFileSync('.github/workflows/mid-ruc-preprocess.yml','utf8');
+const v71='actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0';
+const v70='actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0';
+const v5='actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5';
+assert.ok(canonical.includes(v71),'canonical RUC workflow must use exact approved setup-python v7.1.0');
+assert.ok(!canonical.includes(v70),'old pin must not remain in the canonical RUC workflow');
+assert.equal(active,canonical,'current active RUC mirror must be byte-identical');
+assert.equal(rucWorkflowSyncState(active,canonical).state,'synced');
+// Preserve the original narrow v5 -> v7.0.0 historical exception; do not extend it to v7.1.0.
+const historical=canonical.replaceAll(v71,v70);
+const historicalActive=historical.replace(v70,v5);
+assert.equal(isProtectedSetupPythonV5ToV7Transition(historicalActive,historical),true);
+assert.equal(rucWorkflowSyncState(historicalActive,historical).state,'pending-admin-sync');
+const drift=historicalActive.replace("cron: '11 * * * *'","cron: '12 * * * *'");
+assert.equal(isProtectedSetupPythonV5ToV7Transition(drift,historical),false);
+assert.equal(rucWorkflowSyncState(drift,historical).ok,false,'any additional drift must remain fail-closed');
+assert.equal(isProtectedSetupPythonV5ToV7Transition(canonical.replace(v71,v5),canonical),false,'historical exception must not expand to v7.1.0');
+assert.equal(rucWorkflowSyncState(historical,canonical).ok,false,'stale v7.0.0 active pin is unsafe drift');
+console.log('RUC setup-python v7.1.0 sync and historical bounded v5→v7.0.0 exception OK.');

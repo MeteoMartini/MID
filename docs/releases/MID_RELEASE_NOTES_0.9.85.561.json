@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "version": "0.9.85.561",
+  "title": "Geschützte Release-Fortsetzung und vollständige Vergleichsprüfungen",
+  "date": "2026-12-02",
+  "external": [
+    "Der Veröffentlichungsprozess erhält eine geschützte Reservierung gegen doppelte Verarbeitung.",
+    "Vorbereitete Folgeversionen können nach belegter erfolgreicher Veröffentlichung über den bestehenden vollständigen Prüfpfad aktiviert werden.",
+    "Zusätzliche vollständige Vergleichsprüfungen prüfen die Gleichwertigkeit unabhängig gebauter und wiederverwendeter Web-Artefakte."
+  ],
+  "internal": [
+    "Vorhandener gemeinsamer CD-Abschluss-Draft #1024, OriginalHEAD9c61c79027b08f64543f3c8088e44348ed7a6ad6, unverändert in der Historie bewahrt und nur sein konfliktfreies47-Pfade-Delta auf die frisch veröffentlichte Stable.560 übernommen. Keine neue parallele Implementierung.",
+    "Create-only Metadatenclaims mit exakter bestehender Ruleset-/App-/SHA-Bindung; keine Same-owner-Neuvergabe oder automatischen Wiederholungen unklarer Schreibvorgänge.",
+    "Bestehender Koordinator erhält begrenzte operative Review-Reparatur mit atomarem Fix-/Vier-Runden-Budgetcommit und voller erneuter Source-/Reviewqualifikation. Positiver tatsächlicher Reparaturfall bleibt bis zum realen Nachweis offen.",
+    "Bestehender Paritätsworkflow umfasst25 Jobs mit zwei unabhängigen Seeds, Bytevergleich,20 vollständigen Core-/Heavy-Ausführungen und unabhängiger Abnahme. Geschützte Signatur-/Consumer-/Produktionsbelege nach Promotion bleiben zusätzlich erforderlich.",
+    "Keine vorzeitige produktive Build-Wiederverwendung und keine verkürzten Source-/Installer-/Worker-/Pages-Gates. #526/#983 bleiben bis zur tatsächlichen vollständigen Abnahme offen; kein Gesamtabschluss aus alten Drafttests.",
+    "Ohne lokale Ausführungsumgebung erfolgt diese reine SHA-/Tree-verifizierte Synchronisation über den vorhandenen GitHub-Anschluss. Exakte neue native Draft-/A-B-/Sourceprüfungen sind erforderlich; historische1190PASS sind keine Freigabe des neuen HEAD."
+  ],
+  "sourceOfTruth": [
+    "Main=mid-stable=Tagv0.9.85.560=latestTarget d004e16e994612f730328ef4c8106bab4dcb32e3, Source46925661135, geschützterBot46932080722 und Installer46932235777: Core4/Heavy6/Build/Audit/iOS/Worker/Pages2/Finalizer/Katalog tatsächlich SUCCESS; Release466661237 publiziert2026-12-02T17:31:59Z.",
+    "Genau ein produktiver Release-Train. Vor Ready aktuelle Main-/Stable-/Versionsspiegel, vollständige parallelePRs/Branches, Reviews und neue native QA prüfen. Bestehende stündliche Leit-Integration weiterverwenden."
+  ]
+}

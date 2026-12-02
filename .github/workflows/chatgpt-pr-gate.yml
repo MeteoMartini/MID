@@ -1,0 +1,806 @@
+name: MID ChatGPT/Codex Source-PR Gate
+run-name: MID-Agent-Quellstand prüfen
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mid-agent-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  source_core:
+    name: Source-Kern vollständig prüfen
+    if: >-
+      (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/')) &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.draft == false
+    runs-on: ubuntu-24.04
+    # RUC admission and source build/iOS/packaging stay here; disjoint
+    # regression tests run in four independent, required core_regressions jobs.
+    timeout-minutes: 45
+    permissions:
+      contents: read
+
+    steps:
+      - name: PR-Mergezustand laden
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Zwei Ebenen erlauben den Vergleich des SHA-genauen Merge-Snapshots mit dessen Basis.
+          fetch-depth: 2
+
+      - name: MID-Quellstruktur und PR-ZIP-Provenienz prüfen
+        shell: bash
+        env:
+          EXPECTED_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          EXPECTED_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          for required in package.json package-lock.json MID_BASELINE.json MID_SOURCE_OF_TRUTH.md src worker public ios; do
+            if [ ! -e "$required" ]; then
+              echo "::error::Im Agent-Quellstand fehlt: ${required}"
+              exit 1
+            fi
+          done
+          # GitHub checks out the synthetic merge commit. A failed previous
+          # installer may leave a ZIP solely on main; never confuse this base
+          # artifact with a ZIP contributed by the agent's source branch.
+          actual_pr_head="$(git rev-parse 'HEAD^2')"
+          if [ "$actual_pr_head" != "$EXPECTED_PR_HEAD_SHA" ]; then
+            echo "::error::PR-HEAD stimmt nicht mit dem SHA-gebundenen GitHub-Ereignis überein."
+            exit 1
+          fi
+          # Freeze the actual tested synthetic merge parent against the PR event.
+          actual_tested_base="$(git rev-parse 'HEAD^1')"
+          if [[ ! "$EXPECTED_PR_BASE_SHA" =~ ^[0-9a-f]{40}$ ]] || [ "$actual_tested_base" != "$EXPECTED_PR_BASE_SHA" ]; then
+            echo "::error::Source-PR tested base differs from triggering PR event."
+            exit 1
+          fi
+          if git cat-file -e 'HEAD^2:MID-professional-replacement.zip' 2>/dev/null; then
+            echo "::error::Agent-PRs dürfen kein Release-ZIP transportieren (PR-HEAD enthält ZIP)."
+            exit 1
+          fi
+          if [ -e MID-professional-replacement.zip ] || [ -L MID-professional-replacement.zip ]; then
+            if ! git cat-file -e 'HEAD^1:MID-professional-replacement.zip' 2>/dev/null; then
+              echo "::error::Release-ZIP stammt weder aus PR-HEAD noch nachweislich aus der Main-Basis."
+              exit 1
+            fi
+            if [ -L MID-professional-replacement.zip ] || ! git diff --quiet 'HEAD^1' HEAD -- MID-professional-replacement.zip; then
+              echo "::error::Release-ZIP im Merge-Snapshot wurde verändert oder ist ein Symlink."
+              exit 1
+            fi
+            # Nur die vorbestehende Main-Kopie aus dem temporären Runner-Worktree
+            # ausklammern; weder PR noch geschützte Refs werden verändert.
+            rm -f -- MID-professional-replacement.zip
+            echo "::notice::Geprüftes Main-Alt-ZIP nur aus temporärem Source-Test-Worktree entfernt."
+          fi
+
+      - name: Node.js 22 ohne blockierenden Remote-npm-Cache einrichten
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+          package-manager-cache: false
+
+      - name: Lockfile und npm-Registry prüfen
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm config set registry https://registry.npmjs.org/
+          npm config set fetch-retries 2
+          npm config set fetch-retry-factor 2
+          npm config set fetch-retry-mintimeout 3000
+          npm config set fetch-retry-maxtimeout 15000
+          npm config set fetch-timeout 60000
+          node <<'NODE'
+          const fs = require('node:fs');
+          const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
+          const invalid = [];
+          for (const [name, entry] of Object.entries(lock.packages ?? {})) {
+            const resolved = entry && typeof entry === 'object' ? entry.resolved : undefined;
+            if (typeof resolved !== 'string') continue;
+            if (/internal\.api\.openai\.org|applied-caas-gateway|localhost|127\.0\.0\.1/i.test(resolved)) invalid.push(`${name || '(root)'}: ${resolved}`);
+          }
+          if (invalid.length) {
+            console.error('Nicht öffentlich erreichbare Paket-URLs im Lockfile:\n' + invalid.join('\n'));
+            process.exit(1);
+          }
+          NODE
+
+      - name: Abhängigkeiten reproduzierbar installieren
+        shell: bash
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          installed=false
+          for attempt in 1 2 3; do
+            if npm ci --no-audit --no-fund --prefer-offline --legacy-peer-deps --loglevel=notice; then
+              installed=true
+              break
+            fi
+            echo "::warning::npm ci fehlgeschlagen (Versuch ${attempt}/3); temporärer Fehler wird automatisch erneut versucht."
+            rm -rf node_modules
+            npm cache verify || true
+            sleep $((attempt * 3))
+          done
+          if [ "$installed" != true ]; then
+            echo "::error::npm ci konnte nach drei Versuchen nicht erfolgreich abgeschlossen werden."
+            exit 1
+          fi
+
+      - name: Produktionsabhängigkeiten prüfen
+        shell: bash
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          npm run audit:dependencies
+          npm run audit:all
+
+      - name: Python für echte RUC-GRIB-Regressionen einrichten
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: tools/ruc/requirements-pages.txt
+
+      - name: RUC-Download und komprimierte GRIB-Dateien offline prüfen
+        shell: bash
+        timeout-minutes: 5
+        run: |
+          python -m pip install --disable-pip-version-check -r tools/ruc/requirements-pages.txt
+          python tools/ruc/test_fetch_resilience.py
+          python tools/ruc/test_ruc_health_check.py
+          python tools/ruc/test_ruc_native_sidecar.py
+          python -m unittest discover -s tools/ruc -p test_ruc_horizon_probe.py
+
+      - name: Änderungen am nativen RUC-Kartenpfad erkennen
+        id: ruc_native_changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          changed="$(git diff --name-only HEAD^1 HEAD -- tools/ruc/)"
+          if [ -n "$changed" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Drei native RUC-Läufe und Kartenaufnahme bis +27 h prüfen
+        if: steps.ruc_native_changes.outputs.enabled == 'true'
+        # Bounded three-run original GRIB/full-map/composite proof. The extra
+        # native codec/contour admission runs as an additional, required
+        # parallel source-gate job; it is never removed or treated as optional.
+        timeout-minutes: 20
+        run: |
+          python tools/ruc/ruc_horizon_probe.py --output ruc-horizon-evidence --runs 3 --candidate-count 6
+          node scripts/verify-ruc-composites.mjs ruc-horizon-evidence
+
+      - name: Numerische RUC-Prüfnachweise sichern
+        if: always() && steps.ruc_native_changes.outputs.enabled == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-ruc-horizon-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ruc-horizon-evidence/
+          if-no-files-found: error
+          retention-days: 2
+
+      - name: Gemeinsame MID-Build-Eingaben laden
+        shell: bash
+        env:
+          VITE_METAR_PROXY_URL: ${{ vars.VITE_METAR_PROXY_URL }}
+          VITE_ALERT_PROXY_URL: ${{ vars.VITE_ALERT_PROXY_URL }}
+          VITE_RADAR_PROXY_URL: ${{ vars.VITE_RADAR_PROXY_URL }}
+          VITE_WORKER_SAME_ORIGIN_PATH: ${{ vars.VITE_WORKER_SAME_ORIGIN_PATH }}
+          VITE_WORKER_FALLBACK_URLS: ${{ vars.VITE_WORKER_FALLBACK_URLS }}
+          VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN: ${{ vars.VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN }}
+          VITE_POSTHOG_PROJECT_TOKEN: ${{ vars.VITE_POSTHOG_PROJECT_TOKEN }}
+          VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
+        run: node tools/ci/release-build-inputs.mjs
+
+      - name: Produktionsbuild und Runtime-Prüfungen durchführen
+        shell: bash
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          npm run build
+          node scripts/test-bundle-budget-098594.mjs
+          node --check worker/metar-proxy.js
+          # Das vollständige Core-Inventar läuft in vier separat isolierten
+          # Core-Regressionsjobs; ihre Gesamtfreigabe ist zwingend.
+
+      - name: Geprüften Web-Build in die iOS-Hülle übernehmen und prüfen
+        shell: bash
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          ./node_modules/.bin/cap copy ios
+          node scripts/test-cross-platform-ios-shell-09670.mjs
+          node scripts/test-runtime-lifecycle-offline-resume-09701.mjs
+          package_version="$(node -p "require('./package.json').version")"
+          ios_web_version="$(node -p "require('./ios/App/App/public/version.json').version")"
+          if [ "$ios_web_version" != "$package_version" ]; then
+            echo "::error::Capacitor-iOS-Web-Bundle ${ios_web_version} != Release ${package_version}."
+            exit 1
+          fi
+
+      - name: Server-seitige Release-Paketierung vorprüfen
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 <<'PY'
+          import subprocess
+          from pathlib import Path
+          from zipfile import ZIP_DEFLATED, ZipFile, is_zipfile
+
+          out = Path('/tmp/MID-professional-replacement.zip')
+          excluded_roots = {'.github', '.git', 'node_modules', 'dist'}
+          excluded_files = {'MID-professional-replacement.zip'}
+          tracked = subprocess.check_output(['git', 'ls-files', '-z']).decode().split('\0')
+          with ZipFile(out, 'w', ZIP_DEFLATED, compresslevel=9) as zf:
+              for raw in tracked:
+                  if not raw:
+                      continue
+                  path = Path(raw)
+                  if path.parts and path.parts[0] in excluded_roots:
+                      continue
+                  if path.name in excluded_files:
+                      continue
+                  if path.is_symlink():
+                      raise SystemExit(f'Symlink im Release-Quellstand unzulässig: {path}')
+                  if path.is_file():
+                      zf.write(path, path.as_posix())
+          if not is_zipfile(out):
+              raise SystemExit('Serverseitige Release-Paketierung ergab kein gültiges ZIP')
+          with ZipFile(out) as zf:
+              names = set(zf.namelist())
+              for required in ('package.json', 'package-lock.json', 'MID_BASELINE.json', 'MID_SOURCE_OF_TRUTH.md'):
+                  if required not in names:
+                      raise SystemExit(f'Release-Paketierung fehlt: {required}')
+              for required_prefix in ('src/', 'worker/', 'public/', 'ios/'):
+                  if not any(name.startswith(required_prefix) for name in names):
+                      raise SystemExit(f'Release-Paketierung fehlt: {required_prefix}')
+              corrupt = zf.testzip()
+              if corrupt is not None:
+                  raise SystemExit(f'Beschädigter ZIP-Eintrag: {corrupt}')
+          print(f'Release-Paketierung vorgeprüft: {out.stat().st_size} Byte')
+          PY
+  core_regressions:
+    name: Core-Regression · ${{ matrix.shard }}
+    if: >-
+      (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/')) &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.draft == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: core-1/4
+            map_group: ''
+          - shard: core-2/4
+            map_group: ''
+          - shard: core-3/4
+            map_group: ''
+          - shard: core-4/4
+            map_group: ''
+
+    steps:
+      - name: PR-Mergezustand laden
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Node.js 22 ohne blockierenden Remote-npm-Cache einrichten
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+          package-manager-cache: false
+
+      - name: Abhängigkeiten reproduzierbar installieren
+        shell: bash
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          npm config set registry https://registry.npmjs.org/
+          installed=false
+          for attempt in 1 2 3; do
+            if npm ci --no-audit --no-fund --prefer-offline --legacy-peer-deps --loglevel=notice; then
+              installed=true
+              break
+            fi
+            echo "::warning::npm ci für ${{ matrix.shard }} fehlgeschlagen (Versuch ${attempt}/3)."
+            rm -rf node_modules
+            npm cache verify || true
+            sleep $((attempt * 3))
+          done
+          [ "$installed" = true ] || { echo "::error::npm ci konnte nicht erfolgreich abgeschlossen werden."; exit 1; }
+
+      - name: Python für fachliche RUC-/GRIB-Core-Tests einrichten
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: tools/ruc/requirements-pages.txt
+
+      - name: Reproduzierbare Python-Core-Abhängigkeiten installieren
+        timeout-minutes: 5
+        run: python -m pip install --disable-pip-version-check -r tools/ruc/requirements-pages.txt
+
+      - name: Gemeinsame MID-Build-Eingaben laden
+        shell: bash
+        env:
+          VITE_METAR_PROXY_URL: ${{ vars.VITE_METAR_PROXY_URL }}
+          VITE_ALERT_PROXY_URL: ${{ vars.VITE_ALERT_PROXY_URL }}
+          VITE_RADAR_PROXY_URL: ${{ vars.VITE_RADAR_PROXY_URL }}
+          VITE_WORKER_SAME_ORIGIN_PATH: ${{ vars.VITE_WORKER_SAME_ORIGIN_PATH }}
+          VITE_WORKER_FALLBACK_URLS: ${{ vars.VITE_WORKER_FALLBACK_URLS }}
+          VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN: ${{ vars.VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN }}
+          VITE_POSTHOG_PROJECT_TOKEN: ${{ vars.VITE_POSTHOG_PROJECT_TOKEN }}
+          VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
+        run: node tools/ci/release-build-inputs.mjs
+
+      - name: SHA-identischen Produktionsbuild für Core-Regression erzeugen
+        shell: bash
+        timeout-minutes: 6
+        run: npm run build
+
+      - name: Disjunkten Core-Regressionsteil vollständig ausführen
+        shell: bash
+        timeout-minutes: 13
+        env:
+          MID_REGRESSION_SHARD: ${{ matrix.shard }}
+          MID_REGRESSION_JOBS: '2'
+          VITE_METAR_PROXY_URL: ${{ vars.VITE_METAR_PROXY_URL }}
+          VITE_ALERT_PROXY_URL: ${{ vars.VITE_ALERT_PROXY_URL || vars.VITE_METAR_PROXY_URL }}
+          VITE_RADAR_PROXY_URL: ${{ vars.VITE_RADAR_PROXY_URL || vars.VITE_METAR_PROXY_URL }}
+          VITE_WORKER_SAME_ORIGIN_PATH: ${{ vars.VITE_WORKER_SAME_ORIGIN_PATH || '/api/mid-worker' }}
+          VITE_WORKER_FALLBACK_URLS: ${{ vars.VITE_WORKER_FALLBACK_URLS }}
+        run: npm run test:regressions
+      - name: Laufzeitbericht ohne Freigabewirkung speichern
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-timings-core-shard-${{ strategy.job-index }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mid-regression-*/timings.json
+          if-no-files-found: warn
+          retention-days: 7
+          include-hidden-files: false
+
+  heavy_regressions:
+    name: Heavy-Regression · ${{ matrix.shard }} · ${{ matrix.map_group }}
+    if: >-
+      (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/')) &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.draft == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: heavy-browser-state
+            map_group: ''
+          - shard: heavy-native-map
+            map_group: ''
+          - shard: heavy-mountain-visual
+            map_group: ''
+          - shard: heavy-unified-map
+            map_group: '1/3'
+          - shard: heavy-unified-map
+            map_group: '2/3'
+          - shard: heavy-unified-map
+            map_group: '3/3'
+
+    steps:
+      - name: PR-Mergezustand laden
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Node.js 22 ohne blockierenden Remote-npm-Cache einrichten
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+          package-manager-cache: false
+
+      - name: Abhängigkeiten reproduzierbar installieren
+        shell: bash
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          npm config set registry https://registry.npmjs.org/
+          installed=false
+          for attempt in 1 2 3; do
+            if npm ci --no-audit --no-fund --prefer-offline --legacy-peer-deps --loglevel=notice; then
+              installed=true
+              break
+            fi
+            echo "::warning::npm ci für ${{ matrix.shard }} fehlgeschlagen (Versuch ${attempt}/3)."
+            rm -rf node_modules
+            npm cache verify || true
+            sleep $((attempt * 3))
+          done
+          [ "$installed" = true ] || { echo "::error::npm ci konnte nicht erfolgreich abgeschlossen werden."; exit 1; }
+
+      - name: Gemeinsame MID-Build-Eingaben laden
+        shell: bash
+        env:
+          VITE_METAR_PROXY_URL: ${{ vars.VITE_METAR_PROXY_URL }}
+          VITE_ALERT_PROXY_URL: ${{ vars.VITE_ALERT_PROXY_URL }}
+          VITE_RADAR_PROXY_URL: ${{ vars.VITE_RADAR_PROXY_URL }}
+          VITE_WORKER_SAME_ORIGIN_PATH: ${{ vars.VITE_WORKER_SAME_ORIGIN_PATH }}
+          VITE_WORKER_FALLBACK_URLS: ${{ vars.VITE_WORKER_FALLBACK_URLS }}
+          VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN: ${{ vars.VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN }}
+          VITE_POSTHOG_PROJECT_TOKEN: ${{ vars.VITE_POSTHOG_PROJECT_TOKEN }}
+          VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
+        run: node tools/ci/release-build-inputs.mjs
+
+      - name: SHA-identischen Produktionsbuild für Heavy-Regression erzeugen
+        shell: bash
+        timeout-minutes: 6
+        run: npm run build
+
+      - name: Verpflichtende Browserlaufzeiten separat vorbereiten
+        if: matrix.shard == 'heavy-browser-state'
+        timeout-minutes: 10
+        run: node scripts/prepare-browser-runtimes.mjs
+
+      - name: Isolierten Heavy-Regression-Shard vollständig ausführen
+        shell: bash
+        timeout-minutes: 13
+        env:
+          MID_REGRESSION_SHARD: ${{ matrix.shard }}
+          MID_MAP_QA_SHARD: ${{ matrix.map_group }}
+          MID_REGRESSION_VERBOSE: '1'
+          MID_REGRESSION_JOBS: '1'
+          VITE_METAR_PROXY_URL: ${{ vars.VITE_METAR_PROXY_URL }}
+          VITE_ALERT_PROXY_URL: ${{ vars.VITE_ALERT_PROXY_URL || vars.VITE_METAR_PROXY_URL }}
+          VITE_RADAR_PROXY_URL: ${{ vars.VITE_RADAR_PROXY_URL || vars.VITE_METAR_PROXY_URL }}
+          VITE_WORKER_SAME_ORIGIN_PATH: ${{ vars.VITE_WORKER_SAME_ORIGIN_PATH || '/api/mid-worker' }}
+          VITE_WORKER_FALLBACK_URLS: ${{ vars.VITE_WORKER_FALLBACK_URLS }}
+        run: npm run test:regressions
+      - name: Laufzeitbericht ohne Freigabewirkung speichern
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-timings-${{ strategy.job-index }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mid-regression-*/timings.json
+          if-no-files-found: warn
+          retention-days: 7
+          include-hidden-files: false
+
+  ruc_native_source_detection:
+    name: Determine whether complete original RUC admission is required
+    if: >-
+      (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/')) &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.draft == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    outputs:
+      enabled: ${{ steps.changed.outputs.enabled }}
+    steps:
+      - name: Check out exact synthetic PR merge and parents
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact source SHA and detect RUC change paths
+        id: changed
+        shell: bash
+        env:
+          EXPECTED_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse 'HEAD^2')" = "$EXPECTED_PR_HEAD_SHA"
+          changed="$(git diff --name-only HEAD^1 HEAD -- tools/ruc/ scripts/verify-ruc-composites.mjs src/rucSynopticFields.ts src/nativeSynopticFields.ts src/cloudWeatherData.ts ci/github/workflows/chatgpt-pr-gate.yml .github/workflows/chatgpt-pr-gate.yml)"
+          if [ -n "$changed" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  ruc_native_full_admission:
+    name: Admit three genuine DWD 27h original runs, codec and contour (read-only)
+    needs: [ruc_native_source_detection]
+    if: needs.ruc_native_source_detection.outputs.enabled == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    permissions:
+      contents: read
+    steps:
+      - name: Load SHA-exact synthetic PR merge
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify source head cannot drift
+        shell: bash
+        env:
+          EXPECTED_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse 'HEAD^2')" = "$EXPECTED_PR_HEAD_SHA"
+      - name: Set up pinned Node.js 22
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+          package-manager-cache: false
+      - name: Set up pinned native Python GRIB runtime
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: tools/ruc/requirements-pages.txt
+      - name: Install reproducible native and JS decoder dependencies
+        shell: bash
+        timeout-minutes: 9
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund --prefer-offline --legacy-peer-deps
+          python -m pip install --disable-pip-version-check -r tools/ruc/requirements-pages.txt
+      - name: Verify complete original three-run 27h map and native codec admission
+        shell: bash
+        timeout-minutes: 35
+        run: |
+          set -euo pipefail
+          python tools/ruc/ruc_horizon_probe.py --output ruc-original-admission-evidence --runs 3 --candidate-count 6 --admission
+          node scripts/verify-ruc-composites.mjs ruc-original-admission-evidence
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('ruc-original-admission-evidence/report.json').read_text())
+          assert r.get('pilotVerified') is True and len(r.get('runs',[]))==3
+          assert all(x.get('mapAdmissionFixture') is not None and x.get('nativeHourlyVerified') is True for x in r['runs'])
+          assert all(x.get('readyForProduction') is False and x.get('epsVerified') is False for x in r['runs'])
+          print('Three original DWD 27h + map codec/contour verified; NOT a production publication.')
+          PY
+      - name: Retain SHA-bound numerical original proof
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-ruc-original-admission-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ruc-original-admission-evidence/
+          if-no-files-found: warn
+          retention-days: 2
+
+  ruc27_qualification:
+    name: RUC +27h Kern, EPS und Gesamtpaket
+    # Read-only data qualification; this migration branch must also pass it
+    # in the final Source gate before the existing release bot may proceed.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'chatgpt/v0.9.85.336-ruc27-qualification'
+    runs-on: ubuntu-24.04
+    # 26 Oct verified: full native EPS build ~18 min, independent map/codec
+    # exceeded 25 min; extend EXECUTION ONLY, retain every validation gate.
+    timeout-minutes: 65
+    permissions:
+      contents: read
+    steps:
+      - name: SHA-identischen PR-Mergezustand laden
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Python einrichten
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Bestehende native Testumgebung installieren
+        run: python -m pip install -r tools/ruc/requirements-pages.txt
+      - name: Integrität und vollständigen +27h-Kern einschließlich EPS prüfen
+        shell: bash
+        timeout-minutes: 38
+        run: |
+          set -euo pipefail
+          mkdir -p ruc27-evidence
+          printf '%s\n' "$GITHUB_SHA" > ruc27-evidence/tested-merge-sha.txt
+          python -m unittest discover -s tools/ruc -p test_meteo_integrity.py
+          python tools/ruc/fetch_and_build_ruc.py --hours 27 --candidate-count 4 --stage "$RUNNER_TEMP/ruc27-stage" --output "$RUNNER_TEMP/ruc27-output" 2>&1 | tee ruc27-evidence/build.log
+          cp "$RUNNER_TEMP/ruc27-output/latest.json" ruc27-evidence/latest.json
+          # Manifest is evidence only, never a published data pointer.
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'ruc27-output'
+          meta=json.loads((root/'latest.json').read_text())
+          assert len(meta['deterministic']['times']) == 28
+          assert len(meta['eps']['times']) == 28
+          assert len(meta['epsSummary']['times']) == 28
+          assert meta['eps']['memberCount'] == 20
+          print('Complete 28-term core/EPS snapshot built; codec, prefix, budget and fusion admission remain separate gates.')
+          PY
+      - name: Node für den bestehenden unabhängigen Codec-Nachweis einrichten
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+          package-manager-cache: false
+      - name: Vollständiges Kartenpaket, Rohrollback und Codec unabhängig prüfen
+        shell: bash
+        # Native model maps + full Python/JS/Worker replay need more than 25 min.
+        # No altered 900 MB budget, source identity, checksum or acceptance rule.
+        timeout-minutes: 40
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s tools/ruc -p test_compare_core_prefix.py
+          python -m unittest discover -s tools/ruc -p test_codec_staging.py
+          python -m unittest discover -s tools/ruc -p test_legacy_core_rollback.py
+          python tools/ruc/prepare_ruc_pages.py --codec-staging --source "$RUNNER_TEMP/ruc27-output" --output "$RUNNER_TEMP/ruc27-pages" 2>&1 | tee ruc27-evidence/pages-build.log
+          python tools/ruc/prepare_legacy_core_rollback.py "$RUNNER_TEMP/ruc27-output" "$RUNNER_TEMP/ruc14-projected" "$RUNNER_TEMP/ruc14-rollback" > ruc27-evidence/rollback-proof.json
+          python - <<'PYBUILD'
+          import json, os, re, subprocess, sys
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP']); source=root/'ruc27-output'
+          meta=json.loads((source/'latest.json').read_text());run=meta['run']
+          stage=root/'ruc27-stage'/re.sub(r'[^0-9A-Za-z_-]','',run)
+          with open('ruc27-evidence/independent14-build.log','w') as log:
+              subprocess.run([sys.executable,'tools/ruc/build_ruc_bundle.py','--staging',str(stage),'--output',str(root/'ruc14-independent'),'--run',run,'--hours','14'],stdout=log,stderr=subprocess.STDOUT,check=True)
+          golden=json.loads((root/'ruc14-independent/latest.json').read_text())
+          projected=json.loads((root/'ruc14-projected/latest.json').read_text())
+          for key in ('run','grid','pointCount','sourceGribContract'):
+              assert golden.get(key)==projected.get(key), key
+          for name,info in golden['objects'].items():
+              assert projected['objects'][name]==info, 'Independent14h mismatch: '+name
+          Path('ruc27-evidence/legacy-equivalence.json').write_text(json.dumps({'run':run,'independentObjectsCompared':len(golden['objects']),'allRawObjectsByteIdentical':True,'published':False},indent=2))
+          PYBUILD
+          python tools/ruc/prepare_lossless_snapshot.py "$RUNNER_TEMP/ruc27-pages/ruc" "$RUNNER_TEMP/ruc27-codec" > ruc27-evidence/codec-build.json
+          node tools/ruc/verify_lossless_migration.mjs "$RUNNER_TEMP/ruc27-pages/ruc" "$RUNNER_TEMP/ruc27-codec" > ruc27-evidence/codec-proof.json
+          python tools/ruc/activate_lossless_snapshot.py "$RUNNER_TEMP/ruc27-pages/ruc" "$RUNNER_TEMP/ruc27-codec" ruc27-evidence/codec-proof.json "$RUNNER_TEMP/ruc27-active" > ruc27-evidence/activation-proof.json
+          python - <<'PYMAP'
+          import json,os,sys
+          from pathlib import Path
+          sys.path.insert(0,'tools/ruc')
+          from admit_ruc_map_candidate import admit_optional
+          root=Path(os.environ['RUNNER_TEMP'])
+          report=admit_optional(root/'ruc27-active',root/'ruc27-output',root/'ruc27-map-candidate')
+          assert report['admitted'] is True
+          assert report['sourceRawUnchanged'] is True and report['codecProofUnchanged'] is True
+          assert report['finalPhysicalBytes']<900000000
+          Path('ruc27-evidence/maps-proof.json').write_text(json.dumps(report,indent=2))
+          PYMAP
+          python tools/ruc/build_ruc_synoptic_fields.py --snapshot "$RUNNER_TEMP/ruc27-active" --source "$RUNNER_TEMP/ruc27-output" --staging "$RUNNER_TEMP/ruc27-stage" --candidate "$RUNNER_TEMP/ruc27-synoptic" --report ruc27-evidence/synoptic-proof.json
+      - name: Ausschließlich Diagnose und Manifest sichern
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-ruc27-core-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ruc27-evidence/
+          if-no-files-found: error
+          retention-days: 7
+
+  visual_extreme:
+    name: Extremwetterpolygone · echte Browserpixel
+    # This branch-scoped draft preflight is not a release or a replacement for core/heavy.
+    if: >-
+      (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/')) &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(github.head_ref, 'extreme-polygons-fallback')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - name: SHA-identischen PR-Mergezustand laden
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Node.js 22 ohne blockierenden Remote-npm-Cache einrichten
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+          package-manager-cache: false
+      - name: Abhängigkeiten reproduzierbar installieren
+        shell: bash
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          npm config set registry https://registry.npmjs.org/
+          npm ci --no-audit --no-fund --legacy-peer-deps --loglevel=notice
+      - name: Synthetische Gefahrengeometrie in echtem WebGL und Canvas visuell prüfen
+        shell: bash
+        timeout-minutes: 16
+        env:
+          MID_EXTREME_QA_DIR: artifacts/extreme-browser-qa
+        run: |
+          set -euo pipefail
+          node scripts/verify-extreme-outlook-pixels-browser-0985309.mjs
+      - name: SHA-gebundene Browserbilder und Prüfnachweis sichern
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-extreme-webgl-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/extreme-browser-qa/
+          if-no-files-found: warn
+          retention-days: 7
+
+  validate_source:
+    name: Agent-Quellstand vollständig prüfen
+    needs:
+      - source_core
+      - core_regressions
+      - heavy_regressions
+      - visual_extreme
+      - ruc27_qualification
+      - ruc_native_source_detection
+      - ruc_native_full_admission
+    if: >-
+      always() &&
+      (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/')) &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.draft == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    steps:
+      - name: Vollständige Shard-Gate-Ergebnisse fail-closed zusammenführen
+        shell: bash
+        env:
+          CORE_RESULT: ${{ needs.source_core.result }}
+          CORE_MATRIX_RESULT: ${{ needs.core_regressions.result }}
+          HEAVY_RESULT: ${{ needs.heavy_regressions.result }}
+          VISUAL_RESULT: ${{ needs.visual_extreme.result }}
+          RUC27_RESULT: ${{ needs.ruc27_qualification.result }}
+          RUC_NATIVE_DETECTION_RESULT: ${{ needs.ruc_native_source_detection.result }}
+          RUC_NATIVE_ADMISSION_REQUIRED: ${{ needs.ruc_native_source_detection.outputs.enabled }}
+          RUC_NATIVE_ADMISSION_RESULT: ${{ needs.ruc_native_full_admission.result }}
+          RUC27_REQUIRED: ${{ github.head_ref == 'chatgpt/v0.9.85.336-ruc27-qualification' }}
+          EXTREME_BRANCH: ${{ contains(github.head_ref, 'extreme-polygons-fallback') }}
+        run: |
+          set -euo pipefail
+          if [ "$CORE_RESULT" != success ] || [ "$CORE_MATRIX_RESULT" != success ] || [ "$HEAVY_RESULT" != success ]; then
+            echo "::error::MID-Source-Gate unvollständig: source=${CORE_RESULT}, alle Core-Subshards=${CORE_MATRIX_RESULT}, heavy=${HEAVY_RESULT}."
+            exit 1
+          fi
+          if [ "$EXTREME_BRANCH" = true ] && [ "$VISUAL_RESULT" != success ]; then
+            echo "::error::Echte Extremwetter-WebGL-Pixelabnahme nicht grün: visual=${VISUAL_RESULT}."
+            exit 1
+          fi
+          if [ "$RUC27_REQUIRED" = true ] && [ "$RUC27_RESULT" != success ]; then
+            echo "::error::Vollständiges RUC-27h-Datenpaket nicht abgenommen: ruc27=${RUC27_RESULT}."
+            exit 1
+          fi
+          if [ "$RUC_NATIVE_DETECTION_RESULT" != success ]; then
+            echo "::error::SHA-verifizierte RUC-Änderungserkennung fehlgeschlagen: ${RUC_NATIVE_DETECTION_RESULT}."
+            exit 1
+          fi
+          case "$RUC_NATIVE_ADMISSION_REQUIRED" in
+            true)
+              if [ "$RUC_NATIVE_ADMISSION_RESULT" != success ]; then
+                echo "::error::Original-DWD-27h-Dreiläufe-/Codec-/Konturfreigabe nicht vollständig grün: ${RUC_NATIVE_ADMISSION_RESULT}."
+                exit 1
+              fi
+              ;;
+            false)
+              if [ "$RUC_NATIVE_ADMISSION_RESULT" != skipped ]; then
+                echo "::error::Unerwartete RUC-Volladmission bei unveränderten nativen RUC-Quellen: ${RUC_NATIVE_ADMISSION_RESULT}."
+                exit 1
+              fi
+              ;;
+            *)
+              echo "::error::RUC-Änderungserkennung lieferte keine eindeutige Freigabeentscheidung."
+              exit 1
+              ;;
+          esac
+          echo "MID-Source-Gate vollständig grün: Source-Core, vier Core- und alle Heavy-Shards; erforderliche Original-DWD-Codec-/Konturabnahme abgeschlossen."

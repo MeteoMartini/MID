@@ -1,0 +1,4 @@
+import type {SynopticModel} from './nativeSynopticFields';
+export const SYNOPTIC_COMPONENTS=[{label:'Theta-E · 850 hPa',level:850,fill:true},{label:'Geopotentielle Höhe · 500 hPa',level:500,fill:false},{label:'Bodendruck · MSL',level:undefined,fill:false},{label:'Relative Feuchte · 700 hPa',level:700,fill:false},{label:'Strömung · 300 hPa',level:300,fill:false}] as const;
+/** Every component is loaded from one integrity-checked same-run/same-term object. */
+export function synopticCompositePlan(model:SynopticModel|undefined,target:number){if(!model||!Number.isFinite(target))return null;const frame=model.frames.reduce((best,f)=>Math.abs(Date.parse(f.time)-target)<Math.abs(Date.parse(best.time)-target)?f:best,model.frames[0]);if(!frame||Math.abs(Date.parse(frame.time)-target)>90*60000)return null;return {run:model.run,time:frame.time,times:model.frames.map(f=>f.time),frame,components:SYNOPTIC_COMPONENTS}}

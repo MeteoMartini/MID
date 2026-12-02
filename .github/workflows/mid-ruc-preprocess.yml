@@ -1,0 +1,1292 @@
+name: MID DWD RUC preprocessing
+on:
+  workflow_dispatch:
+    inputs:
+      fast_only:
+        description: Deterministischen 0–6h-Fast-Kandidaten unabhängig von EPS versiegeln
+        required: false
+        default: false
+        type: boolean
+      reuse_run_id:
+        description: Exakte ursprüngliche Producer-Run-ID eines vollständig geprüften Snapshots; keine Neuberechnung
+        required: false
+        default: ''
+        type: string
+      native_d2_approval_run_id:
+        description: Optionaler konkreter geschützter DWD-Originalfreigabelauf; sonst letzter SHA-gebundener Freigabelauf
+        required: false
+        default: ''
+        type: string
+      force:
+        description: Vollständige RUC-Verarbeitung unabhängig vom Freshness-Guard erzwingen
+        required: false
+        default: false
+        type: boolean
+      trigger_source:
+        description: Auslöser des Dispatches (manual, github-watchdog, cloudflare-watchdog)
+        required: false
+        default: manual
+        type: string
+  schedule:
+    # GitHub schedule events are best-effort. Keep the existing :41 slot and a
+    # staggered :11 recovery slot; the freshness guard below makes duplicates cheap.
+    - cron: '11 * * * *'
+    - cron: '41 * * * *'
+    - cron: '13,43 * * * *'
+    - cron: '28,58 * * * *'
+concurrency:
+  group: mid-dwd-ruc-preprocess${{ ((github.event.schedule == '13,43 * * * *' || github.event.schedule == '28,58 * * * *') || (github.event_name == 'workflow_dispatch' && inputs.fast_only == true)) && '-fast' || '' }}
+  # Never cancel a nearly completed delayed RUC preparation. A queued duplicate
+  # self-skips after the first run publishes the current DWD cycle.
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  calculate:
+    # The expensive DWD download/decode deliberately runs without the Pages
+    # lock. Only the short publish job below serializes against MID releases.
+    if: ${{ vars.MID_RUC_PIPELINE_ENABLED == 'true' && !inputs.reuse_run_id && !((github.event.schedule == '13,43 * * * *' || github.event.schedule == '28,58 * * * *') || (github.event_name == 'workflow_dispatch' && inputs.fast_only == true)) }}
+    outputs:
+      should_run: ${{ steps.freshness.outputs.should_run }}
+      stable_sha: ${{ steps.stable_revision.outputs.sha }}
+      core_artifact_id: ${{ steps.core_upload.outputs.artifact-id }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Letzten geprüften MID-Stable-Stand laden
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: mid-stable
+          fetch-depth: 1
+      - name: Verwendeten MID-Stable-Stand festhalten
+        id: stable_revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha="$(git rev-parse HEAD)"
+          test "${#sha}" -eq 40
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+          echo "RUC-Basis: ${sha}"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: tools/ruc/requirements*.txt
+      # Check every Python source before the expensive DWD download/decode.
+      # ast.parse does not import modules or require eccodes/numpy.
+      - name: RUC-Python-Syntax vor dem DWD-Download prüfen
+        shell: bash
+        run: |
+          python - <<'PY'
+          import ast
+          from pathlib import Path
+          sources = sorted(Path('tools/ruc').glob('*.py'))
+          if not sources:
+              raise SystemExit('Keine RUC-Python-Quellen gefunden')
+          for source in sources:
+              ast.parse(source.read_text(encoding='utf-8'), filename=str(source))
+          print(f'RUC-Syntax geprüft: {len(sources)} Python-Dateien')
+          PY
+      - name: RUC-Auslöser protokollieren
+        shell: bash
+        env:
+          RUC_TRIGGER_SOURCE: ${{ inputs.trigger_source || 'manual' }}
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            printf 'RUC trigger source: %q\n' "$RUC_TRIGGER_SOURCE"
+          else
+            echo "RUC trigger source: schedule"
+          fi
+      - name: Geprüfte Stable-Fähigkeit für den neuen Datenübergabevertrag prüfen
+        id: capability
+        shell: bash
+        run: |
+          if [ -f tools/ruc/prepared_snapshot.py ]; then
+            echo 'supported=true' >> "$GITHUB_OUTPUT"
+          else
+            echo '::notice::Der neue RUC-Datenübergabevertrag ist noch nicht nach Stable promotet; letzter geprüfter Snapshot bleibt erhalten.'
+          fi
+      - name: RUC-Schedulerlücke und Aktualität vorab prüfen
+        id: freshness
+        if: steps.capability.outputs.supported == 'true'
+        env:
+          MID_RUC_PAGES_BASE_URL: ${{ vars.MID_RUC_PAGES_BASE_URL || 'https://midwx.app/ruc/' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ] && [ "${{ inputs.force }}" != "false" ]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            echo "reason=manueller Lauf erzwingt vollständige Verarbeitung" >> "$GITHUB_OUTPUT"
+            echo "RUC schedule guard: forced manual dispatch -> process"
+          else
+            python tools/ruc/check_ruc_schedule_guard.py --pages-base "$MID_RUC_PAGES_BASE_URL" --github-output "$GITHUB_OUTPUT"
+          fi
+      - name: Native Python-ecCodes-Wheel vor DWD-Decode prüfen
+        if: ${{ steps.freshness.outputs.should_run == 'true' }}
+        run: |
+          set -euo pipefail
+          # Python ecCodes ships the native ECMWF library; no CLI tools needed.
+          # Fail closed on an unavailable wheel or native decoder.
+          requirements='tools/ruc/requirements-pages.txt'
+          if [ ! -f "$requirements" ]; then
+            echo '::notice::Lean Pages requirements not present on this older stable source; using compatible full RUC requirements once.'
+            requirements='tools/ruc/requirements.txt'
+          fi
+          python -m pip install --disable-pip-version-check -r "$requirements"
+          python -m eccodes selfcheck
+      - name: RUC-Downloadfehler und frühe Vollständigkeitsprüfung offline testen
+        if: ${{ steps.freshness.outputs.should_run == 'true' }}
+        run: python tools/ruc/timed_command.py download-tests -- python tools/ruc/test_fetch_resilience.py
+      - name: Neuesten vollständigen RUC/RUC-EPS-Lauf laden und dekodieren
+        if: ${{ steps.freshness.outputs.should_run == 'true' }}
+        env:
+          MID_RUC_FORECAST_HOURS: '27'
+          MID_RUC_EPS_DECODE_WORKERS: '2'
+        run: python tools/ruc/timed_command.py --timeout 2400 core-download-decode -- python tools/ruc/fetch_and_build_ruc.py --output .ruc-out
+      - name: Vollständige RUC-Kernbytes vor dem Jobwechsel SHA-gebunden prüfen
+        if: steps.freshness.outputs.should_run == 'true'
+        run: |
+          python tools/ruc/timed_command.py preserve-map-grib-cache -- python tools/ruc/prepared_snapshot.py stage-core-cache --snapshot .ruc-out --grib-source .ruc-stage
+          python tools/ruc/timed_command.py core-checkpoint -- python tools/ruc/prepared_snapshot.py seal-core --snapshot .ruc-out
+          mv .ruc-out ruc-core-checkpoint
+      - name: Unveränderlichen RUC-Kern für getrennte Aufbereitung sichern
+        id: core_upload
+        if: steps.freshness.outputs.should_run == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-ruc-core-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ./ruc-core-checkpoint
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 1
+      - name: Bereits aktuellen RUC-Lauf ohne Neubau bestätigen
+        if: steps.freshness.outputs.should_run != 'true'
+        run: echo "RUC ohne Neubau; Freshness-Ergebnis oder noch nicht promoteter Übergabevertrag" >> "$GITHUB_STEP_SUMMARY"
+      - name: Berechnungslaufzeiten auch bei Fehlern sichern
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-ruc-calculation-timings-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ruc-timings.jsonl
+          if-no-files-found: ignore
+          retention-days: 2
+
+  prepare:
+    needs: calculate
+    if: ${{ always() && !((github.event.schedule == '13,43 * * * *' || github.event.schedule == '28,58 * * * *') || (github.event_name == 'workflow_dispatch' && inputs.fast_only == true)) && vars.MID_RUC_PIPELINE_ENABLED == 'true' && ((needs.calculate.result == 'success' && needs.calculate.outputs.should_run == 'true') || inputs.reuse_run_id != '') }}
+    outputs:
+      should_run: ${{ steps.ready.outputs.ready }}
+      stable_sha: ${{ steps.stable_revision.outputs.sha }}
+      producer_run_id: ${{ inputs.reuse_run_id || github.run_id }}
+      producer_event_sha: ${{ steps.reuse.outputs.producer_event_sha || github.sha }}
+      producer_run_attempt: ${{ steps.reuse.outputs.producer_run_attempt || github.run_attempt }}
+      data_artifact_id: ${{ steps.reuse.outputs.data_artifact_id || steps.data_upload.outputs.artifact-id }}
+      rollback_artifact_id: ${{ steps.reuse.outputs.rollback_artifact_id || steps.rollback_upload.outputs.artifact-id }}
+      compatibility_sha: ${{ steps.snapshot_fingerprint.outputs.compatibility_sha }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+      attestations: read # Only verify the protected DWD SLSA artifact; no signing/deploy rights.
+    steps:
+      - name: Producer-Stable oder aktuellen Stable für explizite Wiederverwendung laden
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.calculate.outputs.stable_sha || 'mid-stable' }}
+          fetch-depth: 1
+      - name: Aufbereitungsquelle festhalten
+        id: stable_revision
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: tools/ruc/requirements*.txt
+      - name: Exakten geprüften Producer und unveränderliche Artefaktpaare ermitteln
+        id: reuse
+        if: inputs.reuse_run_id != ''
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUC_REUSE_RUN_ID: ${{ inputs.reuse_run_id }}
+          MID_RUC_FORCE_REBUILD: ${{ inputs.force }}
+        run: python tools/ruc/prepared_snapshot.py resolve --run-id "$RUC_REUSE_RUN_ID"
+      - name: Bereits geprüften Snapshot ohne fachliche Neuberechnung laden
+        if: inputs.reuse_run_id != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ steps.reuse.outputs.data_artifact_id }}
+          run-id: ${{ inputs.reuse_run_id }}
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          digest-mismatch: error
+          path: ./.ruc-pages/ruc
+      - name: Producer-Linie, Vertrag, Frische und alle Snapshotbytes erneut zulassen
+        if: inputs.reuse_run_id != ''
+        env:
+          RUC_REUSE_RUN_ID: ${{ inputs.reuse_run_id }}
+          RUC_PRODUCER_EVENT_SHA: ${{ steps.reuse.outputs.producer_event_sha }}
+          RUC_PRODUCER_ATTEMPT: ${{ steps.reuse.outputs.producer_run_attempt }}
+        run: |
+          git fetch --no-tags --filter=blob:none --deepen=128 origin mid-stable
+          python tools/ruc/timed_command.py readmission -- python tools/ruc/prepared_snapshot.py admit --snapshot .ruc-pages/ruc --run-id "$RUC_REUSE_RUN_ID" --event-sha "$RUC_PRODUCER_EVENT_SHA" --attempt "$RUC_PRODUCER_ATTEMPT"
+      - name: Exakten Kern-Checkpoint dieser Berechnung laden
+        if: inputs.reuse_run_id == ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.calculate.outputs.core_artifact_id }}
+          merge-multiple: true
+          digest-mismatch: error
+          path: ./.ruc-out
+      - name: Kernbytes und Berechnungsquelle nach dem Jobwechsel erneut prüfen
+        if: inputs.reuse_run_id == ''
+        run: |
+          python tools/ruc/timed_command.py check-core-handoff -- python tools/ruc/prepared_snapshot.py admit-core --snapshot .ruc-out --run-id "$GITHUB_RUN_ID" --require-fresh
+          test ! -e .ruc-stage
+          mv .ruc-out/prepared-map-grib .ruc-stage
+      - name: Explizite native DWD-Freigabe mit altem RUC-Reuse-Modus verbieten
+        if: inputs.reuse_run_id != '' && inputs.native_d2_approval_run_id != ''
+        run: |
+          echo '::error::Eine neue DWD-Originalfreigabe erfordert neue Snapshot-Vorbereitung, kein altes RUC-Reuse-Artefakt.'
+          exit 1
+      - name: Native Python-ecCodes-Wheel vor RUC-Aufbereitung prüfen
+        if: inputs.reuse_run_id == ''
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check -r tools/ruc/requirements-pages.txt
+          python -m eccodes selfcheck
+      - name: RUC-Wire- und Pages-Free-Profil prüfen
+        env:
+          PYTHONFAULTHANDLER: '1'
+          MID_RUC_TIMINGS_FILE: ruc-timings.jsonl
+        if: ${{ inputs.reuse_run_id == '' }}
+        run: |
+          python tools/ruc/timed_command.py strict-health-tests -- python tools/ruc/test_ruc_health_check.py
+          python tools/ruc/timed_command.py wire-tests -- python tools/ruc/test_ruc_pack.py
+          python tools/ruc/timed_command.py native-isolation-tests -- python tools/ruc/test_ruc_native_sidecar.py
+          python tools/ruc/timed_command.py pages-tests -- python tools/ruc/test_prepare_ruc_pages.py
+          python -m unittest discover -s tools/ruc -p test_augment_compressed_native_d2.py -v
+          python -m unittest discover -s tools/ruc -p test_select_protected_d2_approval.py -v
+          # The preparer preserves the verified index after DWD build_synoptic
+          # and directly before the legacy raw-budget projection.
+          # This raw staging profile is never uploaded/published as a fallback.
+          python tools/ruc/timed_command.py sidecars-and-pages -- python tools/ruc/prepare_ruc_pages.py --codec-staging --source .ruc-out --output .ruc-pages
+          # Keep the established raw decoder recovery independent of the codec.
+          # Byte-project the same run's first 15 terms; rapid/extreme axes stay unchanged.
+          python tools/ruc/timed_command.py legacy-rollback -- python tools/ruc/prepare_legacy_core_rollback.py .ruc-out .ruc14-reference .ruc14-rollback > .ruc-legacy-rollback-proof.json
+      - name: Node.js 22 für vollständigen RUC-Python/JS-Abgleich laden
+        if: ${{ inputs.reuse_run_id == '' }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+      - name: SHA-gebundenen RUC-Rohsnapshot als rollbackfähiges Artefakt sichern
+        if: ${{ inputs.reuse_run_id == '' }}
+        id: rollback_upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-ruc-rollback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ./.ruc14-rollback/ruc
+          if-no-files-found: error
+          retention-days: 2
+          compression-level: 6
+      - name: Vollständig verlustfreie RUC-Daten byte- und meteorologisch unabhängig prüfen
+        if: ${{ inputs.reuse_run_id == '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/ruc/test_activate_lossless_snapshot.py
+          python tools/ruc/timed_command.py codec-build -- python tools/ruc/prepare_lossless_snapshot.py .ruc-pages/ruc .ruc-codec-candidate
+          python tools/ruc/timed_command.py full-js-byte-proof -- node tools/ruc/verify_lossless_migration.mjs .ruc-pages/ruc .ruc-codec-candidate > .ruc-codec-proof.json
+          python tools/ruc/timed_command.py activate-verified-codec -- python tools/ruc/activate_lossless_snapshot.py .ruc-pages/ruc .ruc-codec-candidate .ruc-codec-proof.json .ruc-compressed/ruc > .ruc-activation-proof.json
+          python - <<'PY'
+          import json
+          proof=json.load(open('.ruc-activation-proof.json'))
+          assert proof['schema']=='mid.ruc.activation-proof.v1'
+          assert proof['sourceRollbackIntact'] is True
+          assert proof['physicalBytes']<proof['budgetBytes']==900000000
+          print('RUC: lossless full replacement prepared, verified '+str(proof['fullDecodedParts'])+' parts, '+str(proof['physicalBytes'])+' bytes.')
+          PY
+          # Optional real DWD ICON-D2 CW/WW +13/+14/+16/+17h, only when source
+          # time, model, native grid and SHA were independently verified.
+          # Keep previously archived raw recovery exactly unchanged.
+          if [ -f .ruc-out/synoptic-fields-full-index.json ] && [ -d .ruc-out/synoptic-fields ]; then
+            python tools/ruc/augment_compressed_synoptic.py .ruc-compressed/ruc .ruc-out/synoptic-fields-full-index.json .ruc-out/synoptic-fields > .ruc-extra-synoptic-proof.json
+            python - <<'PY'
+          import json
+          report=json.load(open('.ruc-extra-synoptic-proof.json'))
+          assert report['schema']=='mid.ruc.optional-synoptic.v1'
+          if report.get('admittedHours'):
+              assert report['sourceRawUnchanged'] is True
+              assert set(report['admittedHours']).issubset({13,14,16,17})
+              assert report['finalPhysicalBytes']<900000000
+              print('RUC Zusatzkarten: geprüfte ICON-D2 CW/WW-Termina '+str(report['admittedHours'])+' im komprimierten Paket')
+          else:
+              print('RUC Zusatzkarten: keine belegten zusätzlichen ICON-D2-Termine, altes Quellenangebot bleibt erhalten')
+          PY
+          else
+            echo '::notice::Keine vollständige synoptische Quelle vorhanden; RUC und Raw-Rollback bleiben unverändert'
+          fi
+          # Optional native RUC map horizon, strictly separate from core/EPS.
+          # Never change the immutable raw rollback or the codec proof.
+          python - <<'PYMAP'
+          import json,shutil,subprocess,sys,time
+          from pathlib import Path
+          sys.path.insert(0,'tools/ruc')
+          from admit_ruc_map_candidate import admit_optional
+          map_started=time.monotonic()
+          source=Path('.ruc-out')
+          try:
+              from datetime import datetime,timedelta
+              core=json.loads((source/'latest.json').read_text())
+              if len(core['deterministic']['times'])==28:
+                  run=datetime.fromisoformat(core['run'].replace('Z','+00:00'))
+                  expected=[run+timedelta(hours=i) for i in range(28)]
+                  for name in ('deterministic','epsSummary','eps'):
+                      if [datetime.fromisoformat(t.replace('Z','+00:00')) for t in core[name]['times']]!=expected:
+                          raise ValueError('invalid native 27h map/core axis: '+name)
+                  print('RUC maps reuse the already validated native 27h core; no duplicate download')
+              else:
+                  subprocess.run([sys.executable,'tools/ruc/prepare_ruc_map_source.py','--core',str(source),'--staging','.ruc-stage','--output','.ruc-map-source'],check=True,timeout=180)
+                  source=Path('.ruc-map-source')
+          except (subprocess.SubprocessError,OSError) as error:
+              shutil.rmtree('.ruc-map-source',ignore_errors=True)
+              print('::notice::RUC +27h map-only source unavailable; verified core horizon retained: '+str(error))
+          # Existing snapshot corruption is fatal. Optional map failure must
+          # not block the independently verified RUC core/point forecast (#350).
+          proof=admit_optional(Path('.ruc-compressed/ruc'),source,Path('.ruc-map-candidate'))
+          proof['mapPreparationSeconds']=round(time.monotonic()-map_started,2)
+          if proof['admitted']:
+              assert proof['sourceRawUnchanged'] is True and proof['codecProofUnchanged'] is True
+              assert proof['finalPhysicalBytes']<900000000
+          else:
+              assert proof['coreRetained'] is True
+              print('::notice::Optional RUC maps skipped; verified core retained: '+proof['reason'])
+          Path('.ruc-map-admission-proof.json').write_text(json.dumps(proof)+'\n')
+          print('RUC_MAP_ADMISSION '+json.dumps(proof))
+          PYMAP
+          # Same native run, nine checked pressure/surface components, full hourly axis.
+          # Isolated timeout: preserve the independently verified core on optional failure.
+          ruc_composite_source=.ruc-out
+          if [ -d .ruc-map-source ]; then ruc_composite_source=.ruc-map-source; fi
+          ruc_composite_status=0
+          timeout 300 python tools/ruc/build_ruc_synoptic_fields.py --snapshot .ruc-compressed/ruc --source "$ruc_composite_source" --staging .ruc-stage --candidate .ruc-synoptic --report .ruc-synoptic-proof.json || ruc_composite_status=$?
+          if [ "$ruc_composite_status" -eq 3 ]; then
+            echo '::error::RUC Snapshot-Integrität verletzt'; exit 1
+          elif [ "$ruc_composite_status" -ne 0 ]; then
+            echo '::notice::RUC Synoptik/Wetter nicht vollständig; geprüfter Kern bleibt erhalten'
+          else
+            cat .ruc-synoptic-proof.json
+          fi
+          mv .ruc-pages/ruc .ruc-raw
+          mv .ruc-compressed/ruc .ruc-pages/ruc
+      - name: Bestehende echte, unabhängig signierte DWD-Originalfreigabe auswählen
+        id: native_d2_approval
+        if: inputs.reuse_run_id == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MID_SIGNED_D2_REQUESTED_RUN: ${{ inputs.native_d2_approval_run_id || '' }}
+          MID_EXPECTED_SIGNER_SHA: ${{ steps.stable_revision.outputs.sha }}
+        run: |
+          python tools/ruc/select_protected_d2_approval.py \
+            --source-sha "$MID_EXPECTED_SIGNER_SHA" \
+            --requested-run-id "$MID_SIGNED_D2_REQUESTED_RUN" \
+            --github-output "$GITHUB_OUTPUT"
+      - name: Nur kryptografisch freigegebene originale 73 DWD-Dateien laden
+        if: steps.native_d2_approval.outputs.available == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ steps.native_d2_approval.outputs.artifact_id }}
+          run-id: ${{ steps.native_d2_approval.outputs.run_id }}
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+          path: ./.d2-approved
+      - name: Nach RUC-Lossless-Codec vollständige DWD-Originalraster atomar zulassen
+        if: steps.native_d2_approval.outputs.available == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MID_EXPECTED_SIGNER_SHA: ${{ steps.native_d2_approval.outputs.source_sha }}
+          MID_EXPLICIT_D2_RUN: ${{ inputs.native_d2_approval_run_id || '' }}
+        run: |
+          set -euo pipefail
+          native_options=()
+          # Never silently skip an explicitly pinned original-signature request.
+          if [[ -z "$MID_EXPLICIT_D2_RUN" ]]; then native_options+=(--skip-stale); fi
+          python tools/ruc/augment_compressed_native_d2.py \
+            --snapshot .ruc-pages/ruc \
+            --approval .d2-approved \
+            --source-commit-sha "$MID_EXPECTED_SIGNER_SHA" "${native_options[@]}" > .d2-native-pages-admission.json
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          proof=json.loads(Path('.d2-native-pages-admission.json').read_text())
+          latest=json.loads(Path('.ruc-pages/ruc/latest.json').read_text())
+          if proof.get('status')=='skipped-stale-attestation':
+              assert proof.get('nativeAdmitted') is False
+              assert proof['sourceReleaseSha']==os.environ['MID_EXPECTED_SIGNER_SHA']
+              assert 'modelFieldsNative' not in latest
+              assert latest['storageProfile']=='pages-lossless-v1'
+              print('::notice::Authentic DWD native model expired; validated 27h RUC core continues without native D2')
+          else:
+              native=latest.get('modelFieldsNative',{})
+              assert proof['schema']=='mid.d2.native-publisher-admission.v1'
+              assert proof['nativePoints']==native['nativePoints']==542040
+              assert proof['frames']==native['frameCount']==72
+              assert proof['nativeObjectCount']==73
+              assert proof['sha256']==native['indexSha256']
+              assert proof['totalRucBytes']==latest['pages']['publishedBytes']<900000000
+              assert native['productionApproved'] is True
+              print('SIGNED_DWD_72_NATIVE_MAPS_ADMITTED_TO_UNPUBLISHED_SNAPSHOT')
+          PY
+      - name: Geprüften Snapshot für spätere kompatible Releasewechsel versiegeln
+        if: inputs.reuse_run_id == ''
+        run: python tools/ruc/timed_command.py seal-prepared-snapshot -- python tools/ruc/prepared_snapshot.py seal --snapshot .ruc-pages/ruc
+      - name: Authentifizierten RUC-Contract im ursprünglichen Prepare-Job exportieren
+        id: snapshot_fingerprint
+        if: inputs.reuse_run_id == ''
+        run: python tools/ruc/predownload_contract.py export --snapshot .ruc-pages/ruc
+      - name: Vorbereiteten RUC-Snapshot als unveränderliches Übergabeartefakt sichern
+        id: data_upload
+        if: ${{ inputs.reuse_run_id == '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-ruc-data-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ./.ruc-pages/ruc
+          if-no-files-found: error
+          retention-days: 2
+          # RUC-Binärdaten sind bereits kompakt; kein zusätzlicher CPU-intensiver
+          # Kompressionslauf vor dem kurzen Publish-Lock.
+          compression-level: 0
+      - name: Erfolgreiche Aufbereitung oder Wiederzulassung bestätigen
+        id: ready
+        run: echo 'ready=true' >> "$GITHUB_OUTPUT"
+      - name: Aufbereitungslaufzeiten auch bei Fehlern sichern
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-ruc-preparation-timings-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ruc-timings.jsonl
+          if-no-files-found: ignore
+          retention-days: 2
+
+  publish_admission:
+    name: Live-Refs vor Vollstand prüfen
+    needs: [prepare]
+    if: ${{ always() && needs.prepare.result == 'success' && needs.prepare.outputs.should_run == 'true' && github.sha == needs.prepare.outputs.stable_sha }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    steps:
+      - name: Main und Stable an den Producer binden
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ needs.prepare.outputs.stable_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          for branch in main mid-stable; do
+            test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" --jq .object.sha)" = "$EXPECTED_SHA"
+          done
+
+  publish:
+    name: MID + RUC kostenfrei auf GitHub Pages veröffentlichen
+    needs: [prepare, publish_admission]
+    if: ${{ always() && needs.prepare.result == 'success' && needs.prepare.outputs.should_run == 'true' && github.sha == needs.prepare.outputs.stable_sha && needs.publish_admission.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      deployments: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: mid-pages
+      queue: max
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Aktuellen MID-Stable-Stand erst im Publish-Lock laden
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.prepare.outputs.stable_sha }}
+          fetch-depth: 1
+      - name: RUC-Basis und laufendes Release gegen aktuellen MID-Stable-Stand prüfen
+        id: stable_guard
+        env:
+          EXPECTED_STABLE_SHA: ${{ needs.prepare.outputs.stable_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual_sha="$(git rev-parse HEAD)"
+          echo "consumer_sha=${actual_sha}" >> "$GITHUB_OUTPUT"
+          echo "Producer source: ${EXPECTED_STABLE_SHA}; current Stable shell: ${actual_sha}"
+          git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+          stable_version="$(python3 -c 'import json; print(json.load(open("package.json"))["version"])')"
+          main_version="$(git show refs/remotes/origin/main:package.json | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')"
+          main_sha="$(git rev-parse refs/remotes/origin/main)"
+          if [ "${main_sha}" != "${actual_sha}" ]; then
+            echo "allowed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::MID main/mid-stable SHA drift (${main_sha} != ${actual_sha}); RUC-Publish übersprungen, um einen parallelen Release nicht zu überschreiben."
+            exit 1
+          fi
+          if [ -z "${stable_version}" ] || [ -z "${main_version}" ]; then
+            echo "allowed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::MID-Releaseversion konnte für den RUC-Publish nicht eindeutig bestimmt werden; Publish wird fail-closed übersprungen."
+            exit 1
+          fi
+          if [ "${main_version}" != "${stable_version}" ]; then
+            echo "allowed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Ein neuer MID-Release ist noch nicht nach mid-stable promotet (${stable_version} → ${main_version}). Der RUC-Publish darf die bereits laufende neue App-Shell nicht mit dem älteren Stable-Stand überschreiben."
+            {
+              echo "### RUC-Publish wegen laufendem MID-Release übersprungen"
+              echo
+              echo "mid-stable: ${stable_version}"
+              echo
+              echo "main: ${main_version}"
+              echo
+              echo "Der nächste RUC-Lauf baut nach Stable-Promotion automatisch auf der neuen App-Version auf."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "allowed=true" >> "$GITHUB_OUTPUT"
+          echo "Aktuelle Stable-App-Shell: ${actual_sha} · MID v${stable_version}; Snapshot-Zulassung folgt separat"
+      - name: Exakte Producer-Artefakt-ID prüfen
+        if: steps.stable_guard.outputs.allowed == 'true'
+        env:
+          RUC_DATA_ARTIFACT_ID: ${{ needs.prepare.outputs.data_artifact_id }}
+          RUC_ROLLBACK_ARTIFACT_ID: ${{ needs.prepare.outputs.rollback_artifact_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RUC_DATA_ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]] || { echo "::error::Missing or invalid prepared snapshot artifact ID"; exit 1; }
+          [[ "$RUC_ROLLBACK_ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]] || { echo "::error::Missing immutable raw rollback artifact ID"; exit 1; }
+      - name: Vor dem großen Snapshot-Download authentifizierten Contract-Hash prüfen
+        id: predownload_guard
+        if: steps.stable_guard.outputs.allowed == 'true'
+        env:
+          RUC_PREPARED_COMPAT_SHA: ${{ needs.prepare.outputs.compatibility_sha }}
+          RUC_PREPARED_STABLE_SHA: ${{ needs.prepare.outputs.stable_sha }}
+          RUC_PREPARED_EVENT_SHA: ${{ needs.prepare.outputs.producer_event_sha }}
+          RUC_PREPARED_RUN_ID: ${{ needs.prepare.outputs.producer_run_id }}
+          RUC_PREPARED_ATTEMPT: ${{ needs.prepare.outputs.producer_run_attempt }}
+          RUC_REUSE_RUN_ID: ${{ inputs.reuse_run_id }}
+        run: python tools/ruc/predownload_contract.py check
+      - name: Vorbereiteten RUC-Snapshot laden
+        if: steps.predownload_guard.outputs.allowed == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.data_artifact_id }}
+          run-id: ${{ needs.prepare.outputs.producer_run_id }}
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+          merge-multiple: true
+          path: ./.ruc-pages/ruc
+      - name: Aktuellen JS-Decoder für Snapshot-Zulassung laden
+        if: steps.predownload_guard.outputs.allowed == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+      - name: Vollständige Snapshot-Wiederzulassung mit aktuellem Stable-Datenvertrag
+        if: steps.predownload_guard.outputs.allowed == 'true'
+        env:
+          RUC_PRODUCER_RUN_ID: ${{ needs.prepare.outputs.producer_run_id }}
+          RUC_PRODUCER_EVENT_SHA: ${{ needs.prepare.outputs.producer_event_sha }}
+          RUC_PRODUCER_ATTEMPT: ${{ needs.prepare.outputs.producer_run_attempt }}
+          MID_RUC_PAGES_BASE_URL: ${{ vars.MID_RUC_PAGES_BASE_URL || 'https://midwx.app/ruc/' }}
+        run: |
+          git fetch --no-tags --filter=blob:none --deepen=128 origin mid-stable
+          python tools/ruc/timed_command.py publish-readmission -- python tools/ruc/prepared_snapshot.py admit --snapshot .ruc-pages/ruc --run-id "$RUC_PRODUCER_RUN_ID" --event-sha "$RUC_PRODUCER_EVENT_SHA" --attempt "$RUC_PRODUCER_ATTEMPT" --pages-base "$MID_RUC_PAGES_BASE_URL"
+          python tools/ruc/timed_command.py publish-js-decoder -- node tools/ruc/verify_prepared_snapshot.mjs .ruc-pages/ruc
+      - name: MID-Seite mit aktuellem Stable-Stand und RUC-Snapshot zusammensetzen
+        if: steps.predownload_guard.outputs.allowed == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f dist/index.html
+          test -f .ruc-pages/ruc/latest.json
+          rm -rf .ruc-site
+          cp -a dist .ruc-site
+          cp -a .ruc-pages/ruc .ruc-site/ruc
+          # GitHub Pages currently allows a published site up to 1 GB. Keep a
+          # safety margin so normal MID assets never push the deployment over it.
+          bytes="$(du -sb .ruc-site | awk '{print $1}')"
+          echo "Pages site bytes: ${bytes}"
+          if [ "$bytes" -ge 950000000 ]; then
+            echo "::error::MID + RUC Pages site exceeds the 950 MB safety ceiling."
+            exit 1
+          fi
+          test ! -e .ruc-site/ruc/eps-members.bin
+          find .ruc-site/ruc -type f -name 'eps-members.bin' -print -quit | grep -q . && { echo '::error::Native EPS member cube must not be published by the free Pages profile.'; exit 1; } || true
+      - name: Aktives Pages-Artefakt für die Fast-Übernahme ermitteln
+        id: retained_fast_source
+        if: steps.predownload_guard.outputs.allowed == 'true' && vars.MID_RUC_FAST_PAGES_ENABLED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STABLE_SHA: ${{ steps.stable_guard.outputs.consumer_sha }}
+        run: |
+          set -euo pipefail
+          python tools/ruc/resolve_fast_pages_base.py --stable-sha "$STABLE_SHA" > retained-fast-base.json
+          jq -r '"artifact_id=\(.artifact_id)\nrun_id=\(.run_id)"' retained-fast-base.json >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.retained_fast_source.outcome == 'success'
+        with:
+          artifact-ids: ${{ steps.retained_fast_source.outputs.artifact_id }}
+          run-id: ${{ steps.retained_fast_source.outputs.run_id }}
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+          merge-multiple: true
+          path: active-pages-for-fast
+      - name: Noch frische Fast-Daten beim Voll-RUC-Deploy erhalten
+        if: steps.retained_fast_source.outcome == 'success'
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,sys
+          from pathlib import Path
+          sys.path.insert(0,'tools/ruc')
+          from prepare_fast_pages_delivery import carry_fresh_fast_archive
+          archives=[p for p in Path('active-pages-for-fast').rglob('*') if p.is_file()]
+          if len(archives)!=1:
+              raise ValueError('unexpected active Pages archive inventory')
+          print(json.dumps(carry_fresh_fast_archive(archives[0],Path('.ruc-site')),sort_keys=True))
+          PY
+      - name: MID-Stable und Releasefenster unmittelbar vor dem Pages-Publish erneut prüfen
+        id: publish_guard
+        if: steps.predownload_guard.outputs.allowed == 'true'
+        env:
+          EXPECTED_STABLE_SHA: ${{ steps.stable_guard.outputs.consumer_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin \
+            +refs/heads/mid-stable:refs/remotes/origin/mid-stable \
+            +refs/heads/main:refs/remotes/origin/main
+          actual_sha="$(git rev-parse refs/remotes/origin/mid-stable)"
+          stable_version="$(python3 -c 'import json; print(json.load(open("package.json"))["version"])')"
+          main_version="$(git show refs/remotes/origin/main:package.json | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')"
+          main_sha="$(git rev-parse refs/remotes/origin/main)"
+          if [ "${actual_sha}" != "${EXPECTED_STABLE_SHA}" ]; then
+            echo "allowed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::MID-Stable änderte sich während der RUC-Publish-Vorbereitung (${EXPECTED_STABLE_SHA} → ${actual_sha}). Kein veraltetes RUC-Artefakt wird veröffentlicht."
+            exit 0
+          fi
+          if [ "${main_sha}" != "${actual_sha}" ]; then
+            echo "allowed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::MID main/mid-stable SHA drift unmittelbar vor RUC-Publish (${main_sha} != ${actual_sha}); Veröffentlichung unterdrückt."
+            exit 0
+          fi
+          if [ -z "${stable_version}" ] || [ -z "${main_version}" ] || [ "${main_version}" != "${stable_version}" ]; then
+            echo "allowed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::MID-Releasefenster wurde unmittelbar vor dem RUC-Publish erkannt (stable=${stable_version:-?}, main=${main_version:-?}). Kein älterer App-Shell-Stand wird auf Pages veröffentlicht."
+            exit 0
+          fi
+          echo "allowed=true" >> "$GITHUB_OUTPUT"
+          echo "MID-Stable unmittelbar vor Publish unverändert: ${actual_sha} · MID v${stable_version}"
+      - name: Produktives RUC-Healthgate vor komprimiertem Pages-Publish verpflichtend prüfen
+        if: steps.predownload_guard.outputs.allowed == 'true' && steps.publish_guard.outputs.allowed == 'true'
+        env:
+          MID_RUC_WORKER_HEALTH_URL: ${{ vars.MID_RUC_WORKER_HEALTH_URL || vars.MID_WORKER_HEALTH_URL || vars.VITE_METAR_PROXY_URL }}
+        run: |
+          test -n "$MID_RUC_WORKER_HEALTH_URL" || { echo "::error::Ohne produktiven Worker-Health-Endpunkt keine RUC-Vollkompression."; exit 1; }
+      - name: GitHub-Pages-Artefakt hochladen
+        if: steps.predownload_guard.outputs.allowed == 'true' && steps.publish_guard.outputs.allowed == 'true'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          name: mid-ruc-pages-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ./.ruc-site
+      - name: Hochgeladenes Pages-Artefakt SHA-/Run-gebunden zweimal sichtbar prüfen
+        if: steps.predownload_guard.outputs.allowed == 'true' && steps.publish_guard.outputs.allowed == 'true'
+        id: pages_artifact_readiness
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_STABLE_SHA: ${{ steps.stable_guard.outputs.consumer_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tools/ci/ruc-pages-artifact-readiness.mjs normal
+          stable="$(gh api --method GET "repos/${GITHUB_REPOSITORY}/git/ref/heads/mid-stable" --jq .object.sha)"
+          main="$(gh api --method GET "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha)"
+          if [ "$stable" != "$EXPECTED_STABLE_SHA" ] || [ "$main" != "$EXPECTED_STABLE_SHA" ]; then
+            echo "::error::Stable/main drift after artifact visibility preflight; RUC publish remains blocked."
+            exit 1
+          fi
+      - name: MID + RUC kostenfrei auf GitHub Pages veröffentlichen
+        if: steps.predownload_guard.outputs.allowed == 'true' && steps.publish_guard.outputs.allowed == 'true' && steps.pages_artifact_readiness.outcome == 'success'
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: mid-ruc-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Produktiven Worker gegen den veröffentlichten RUC-Lauf prüfen
+        id: worker_health
+        if: ${{ steps.predownload_guard.outputs.allowed == 'true' && steps.publish_guard.outputs.allowed == 'true' }}
+        env:
+          MID_RUC_PAGES_BASE_URL: ${{ vars.MID_RUC_PAGES_BASE_URL }}
+          MID_RUC_WORKER_HEALTH_URL: ${{ vars.MID_RUC_WORKER_HEALTH_URL || vars.MID_WORKER_HEALTH_URL || vars.VITE_METAR_PROXY_URL }}
+        run: python tools/ruc/check_ruc_health.py --url "$MID_RUC_WORKER_HEALTH_URL" --meta ./.ruc-pages/ruc/latest.json --pages-base "${MID_RUC_PAGES_BASE_URL:-https://midwx.app/ruc/}"
+
+      - name: RUC-Rohsnapshot bei Codec-Ausfall wiederherstellen
+        if: ${{ failure() && steps.deployment.outcome == 'success' && steps.worker_health.outcome == 'failure' && steps.worker_health.outputs.rollback_admitted == 'true' }}
+        id: rollback_raw
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.rollback_artifact_id }}
+          run-id: ${{ needs.prepare.outputs.producer_run_id }}
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+          merge-multiple: true
+          path: ./.ruc-rollback/ruc
+      - name: Vorherige unveränderte RUC-Rohbytes für sichere Rücknahme bereitstellen
+        if: ${{ failure() && steps.rollback_raw.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f .ruc-rollback/ruc/latest.json
+          python - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          root=Path('.ruc-rollback/ruc')
+          m=json.loads((root/'latest.json').read_text())
+          assert m.get('schema')=='mid.dwd.ruc.grid.v2' and m.get('storageProfile')=='pages-free-v1'
+          objects=m['pages']['objects']
+          assert sum(int(o['bytes']) for o in objects)==m['pages']['publishedBytes']
+          for o in objects:
+              key=o['key']
+              assert key.startswith('runs/') and all(x not in ('','..','.') for x in key.split('/'))
+              p=root/key
+              assert p.is_file() and p.stat().st_size==o['bytes']
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==o['sha256']
+          assert m['pages']['publishedBytes']+len((root/'latest.json').read_bytes())<900000000
+          print('RUC rollback immutable original verified: '+str(len(objects))+' objects')
+          PY
+          cp -a .ruc-site .ruc-rollback-site
+          rm -rf .ruc-rollback-site/ruc
+          cp -a .ruc-rollback/ruc .ruc-rollback-site/ruc
+          if [ -d .ruc-site/ruc/fast ]; then cp -a .ruc-site/ruc/fast .ruc-rollback-site/ruc/fast; fi
+          bytes="$(du -sb .ruc-rollback-site | awk '{print $1}')"
+          test "$bytes" -lt 950000000
+      - name: Rollback-Rohdaten als GitHub-Pages-Artefakt hochladen
+        if: ${{ failure() && steps.rollback_raw.outcome == 'success' }}
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          name: mid-ruc-pages-rollback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ./.ruc-rollback-site
+      - name: Hochgeladenen Rohdaten-Rollback SHA-/Run-gebunden sichtbar prüfen
+        if: ${{ failure() && steps.rollback_raw.outcome == 'success' }}
+        id: rollback_artifact_readiness
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_STABLE_SHA: ${{ steps.stable_guard.outputs.consumer_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tools/ci/ruc-pages-artifact-readiness.mjs rollback
+          stable="$(gh api --method GET "repos/${GITHUB_REPOSITORY}/git/ref/heads/mid-stable" --jq .object.sha)"
+          main="$(gh api --method GET "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha)"
+          if [ "$stable" != "$EXPECTED_STABLE_SHA" ] || [ "$main" != "$EXPECTED_STABLE_SHA" ]; then
+            echo "::error::Stable/main drift after rollback artifact visibility; no stale raw overwrite."
+            exit 1
+          fi
+      - name: Nach fehlgeschlagenem Codec-Healthcheck RUC-Rohsnapshot zurückveröffentlichen
+        if: ${{ failure() && steps.rollback_raw.outcome == 'success' && steps.rollback_artifact_readiness.outcome == 'success' }}
+        id: rollback_pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: mid-ruc-pages-rollback-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Rollback-Worker/Pages mit derselben Run-ID nachweisen
+        if: ${{ failure() && steps.rollback_pages.outcome == 'success' }}
+        env:
+          MID_RUC_PAGES_BASE_URL: ${{ vars.MID_RUC_PAGES_BASE_URL }}
+          MID_RUC_WORKER_HEALTH_URL: ${{ vars.MID_RUC_WORKER_HEALTH_URL || vars.MID_WORKER_HEALTH_URL || vars.VITE_METAR_PROXY_URL }}
+        run: python tools/ruc/check_ruc_health.py --url "$MID_RUC_WORKER_HEALTH_URL" --meta ./.ruc-rollback/ruc/latest.json --pages-base "${MID_RUC_PAGES_BASE_URL:-https://midwx.app/ruc/}" --legacy-rollback
+      - name: RUC-Ergebnis eindeutig zusammenfassen
+        if: always()
+        env:
+          PREPARED: ${{ needs.prepare.outputs.should_run }}
+          STABLE_ALLOWED: ${{ steps.stable_guard.outputs.allowed }}
+          PRE_DOWNLOAD_ALLOWED: ${{ steps.predownload_guard.outputs.allowed }}
+          PUBLISH_ALLOWED: ${{ steps.publish_guard.outputs.allowed }}
+          DEPLOYED: ${{ steps.deployment.outcome }}
+          WORKER_HEALTH: ${{ steps.worker_health.outcome }}
+          ROLLBACK_DEPLOYED: ${{ steps.rollback_pages.outcome }}
+        run: |
+          if [ "$DEPLOYED" = success ] && [ "$WORKER_HEALTH" = success ]; then result='vollständig komprimiert veröffentlicht und Worker/Pages geprüft';
+          elif [ "$ROLLBACK_DEPLOYED" = success ]; then result='Codec-Publish fehlgeschlagen; RUC-Rohsnapshot nachveröffentlicht';
+          elif [ "$PRE_DOWNLOAD_ALLOWED" = false ]; then result='aufbereitet, authentifizierter Contract abgelöst; Download sicher übersprungen';
+          elif [ "$STABLE_ALLOWED" = false ] || [ "$PUBLISH_ALLOWED" = false ]; then result='aufbereitet, wegen Releasewechsel übersprungen';
+          elif [ "$DEPLOYED" = success ]; then result='Codec veröffentlicht, Worker-Übernahme NICHT bestätigt; sofortige Fehlerprüfung erforderlich';
+          else result='nicht veröffentlicht; vorherige Schritte prüfen'; fi
+          echo "RUC-Ergebnis: $result · Worker-Übernahme: ${WORKER_HEALTH:-nicht geprüft}" >> "$GITHUB_STEP_SUMMARY"
+
+  diagnostics:
+    if: always()
+    needs: [calculate, prepare, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Sämtliche GitHub-Schrittzeiten und unveränderte Abbruchkonklusionen sichern
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/ruc/report_workflow_timings.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mid-ruc-workflow-timings-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ruc-workflow-timings.json
+          if-no-files-found: error
+          retention-days: 2
+
+  qualify_fast:
+    name: Native Fast Lane unabhängig von EPS qualifizieren
+    if: ${{ ((github.event.schedule == '13,43 * * * *' || github.event.schedule == '28,58 * * * *') || (github.event_name == 'workflow_dispatch' && inputs.fast_only == true)) && (github.event_name != 'schedule' || vars.MID_RUC_FAST_PAGES_ENABLED == 'true') && github.ref == 'refs/heads/main' && vars.MID_RUC_PIPELINE_ENABLED == 'true' && !inputs.reuse_run_id && !inputs.force && !inputs.native_d2_approval_run_id }}
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      stable_sha: ${{ steps.lineage.outputs.sha }}
+      model_run: ${{ steps.choice.outputs.run }}
+      artifact_id: ${{ steps.native_archive.outputs.artifact-id }}
+      artifact_digest: ${{ steps.native_archive.outputs.artifact-digest }}
+    steps:
+      - name: Released MID Stable source only
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: mid-stable
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Verify exact Stable/Main lineage before real DWD work
+        id: lineage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          checked="$(git rev-parse HEAD)"
+          main="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha)"
+          stable="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/mid-stable" --jq .object.sha)"
+          if [ "$checked" != "$stable" ] || [ "$checked" != "$main" ]; then
+            echo '::error::MID Stable/Main drift. No provider downloads permitted.'
+            exit 1
+          fi
+          echo "sha=$checked" >> "$GITHUB_OUTPUT"
+      - name: Fast-Nachholbedarf vor DWD-Downloads prüfen
+        id: fast_recovery
+        if: github.event.schedule == '28,58 * * * *'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_STABLE_SHA: ${{ steps.lineage.outputs.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$EXPECTED_STABLE_SHA" =~ ^[a-f0-9]{40}$ ]]; then
+            echo '::error::Missing verified Stable SHA for Fast recovery.'
+            exit 1
+          fi
+          # Cover the 45m native timeout and delayed concurrency, without unbounded API scans.
+          since="$(date -u -d '90 minutes ago' +%FT%TZ)"
+          recently_published_since="$(date -u -d '25 minutes ago' +%FT%TZ)"
+          runs="$(gh api --method GET "repos/${GITHUB_REPOSITORY}/actions/workflows/mid-ruc-preprocess.yml/runs" -f branch=main -f "created=>=$since" -F per_page=100)"
+          if ! jq -e '(.total_count <= 100) and ((.workflow_runs|type) == "array")' <<<"$runs" >/dev/null; then
+            echo '::error::Fast recovery history incomplete; no DWD downloads.'
+            exit 1
+          fi
+          # Inspect only the most recent actual Fast attempt on this immutable Stable lineage.
+          # A newer failed Fast run must never be hidden by an older successful run.
+          candidate_runs="$(jq -r --arg sha "$EXPECTED_STABLE_SHA" --arg self "$GITHUB_RUN_ID" '.workflow_runs | sort_by(.created_at) | reverse | .[] | select(.head_sha == $sha and (.id | tostring) != $self) | .id' <<<"$runs")"
+          while IFS= read -r run; do
+            [ -n "$run" ] || continue
+            jobs="$(gh api --method GET "repos/${GITHUB_REPOSITORY}/actions/runs/$run/jobs" -F per_page=100)"
+            if ! jq -e '(.total_count <= 100) and ((.jobs|type) == "array")' <<<"$jobs" >/dev/null; then
+              echo '::error::Fast recovery job history incomplete; no DWD downloads.'
+              exit 1
+            fi
+            if ! jq -e '.jobs[] | select(.name == "Native Fast Lane unabhängig von EPS qualifizieren" and .conclusion != "skipped")' <<<"$jobs" >/dev/null; then
+              continue
+            fi
+            # Pending qualification/preparation/publication or an actually successful
+            # newest publisher means no duplicate native Fast download is necessary.
+            if jq -e '.jobs[] | select((.name == "Native Fast Lane unabhängig von EPS qualifizieren" or .name == "Aktuelle Stable-Site und geprüfte Fast Lane für Pages vorbereiten" or .name == "Unabhängige Fast Lane geschützt auf Pages veröffentlichen") and (.status == "queued" or .status == "pending" or .status == "in_progress"))' <<<"$jobs" >/dev/null ||
+               jq -e --arg after "$recently_published_since" '.jobs[] | select(.name == "Unabhängige Fast Lane geschützt auf Pages veröffentlichen" and .conclusion == "success" and .completed_at != null and .completed_at >= $after)' <<<"$jobs" >/dev/null; then
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              echo 'Newest same-SHA Fast publisher is active or successful. No redundant recovery.'
+              exit 0
+            fi
+            echo 'Newest same-SHA Fast publisher did not succeed; perform bounded recovery.'
+            break
+          done <<<"$candidate_runs"
+      - name: Set up native Python and ecCodes
+        if: steps.fast_recovery.outputs.skip != 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install pinned MID native RUC dependencies
+        if: steps.fast_recovery.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check -r tools/ruc/requirements-pages.txt
+          python -m eccodes selfcheck
+      - name: Fail-closed offline fast producer, pointer and selector tests
+        if: steps.fast_recovery.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/ruc/test_ruc_fast_run_selector.py -v
+          python tools/ruc/test_ruc_fast_lane_producer.py -v
+          python tools/ruc/test_ruc_fast_pointer_staging.py -v
+      - name: Select exact run independently of EPS availability
+        if: steps.fast_recovery.outputs.skip != 'true'
+        id: choice
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/ruc/ruc_fast_run_selector.py --github-output "$GITHUB_OUTPUT"
+      - name: Build authentic 0-6h deterministic and 5/15min native GRIBs
+        if: steps.choice.outputs.ready == 'true'
+        shell: bash
+        env:
+          FAST_RUN: ${{ steps.choice.outputs.run }}
+          MID_RUC_DOWNLOAD_WORKERS: '4'
+        run: |
+          set -euo pipefail
+          python tools/ruc/ruc_fast_lane_producer.py --run "$FAST_RUN" --stage .ruc-fast-grib-staging --output .ruc-fast-candidate
+          python tools/ruc/ruc_fast_pointer_staging.py --candidate .ruc-fast-candidate --output ruc-fast-shadow
+          python - <<'PY'
+          import json,sys
+          from pathlib import Path
+          sys.path.insert(0,'tools/ruc')
+          from ruc_fast_lane_producer import verify_candidate_manifest
+          from ruc_fast_pointer_staging import strict_budget,count_files
+          root=Path('.ruc-fast-candidate')
+          meta=json.loads((root/'fast-candidate.json').read_text())
+          assert verify_candidate_manifest(meta,root)=={'verifiedLocalBytes':True,'publicationAuthorized':False}
+          pointer=json.loads(next(Path('ruc-fast-shadow').rglob('latest.json')).read_text())
+          assert pointer['publicationAuthorized'] is False
+          assert pointer['productionEnabled'] is False
+          assert pointer['realtimeConsumerEnabled'] is False
+          assert pointer['consumerAdoptionVerified'] is False
+          assert strict_budget(0,count_files(Path('ruc-fast-shadow')))>0
+          print('Verified immutable 0-6h fast shadow; not published, not an app consumer.')
+          PY
+      - name: Store ONLY immutable inactive short-lived diagnostic artifact
+        id: native_archive
+        if: steps.choice.outputs.ready == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-ruc-fast-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ruc-fast-shadow/
+          retention-days: 2
+          if-no-files-found: error
+          compression-level: 1
+      - name: Confirm no publish when no complete candidate is available
+        if: steps.choice.outputs.ready != 'true'
+        run: echo 'No complete native 0-6h directory candidate; no staging, no missing-to-zero, no publication.' >> "$GITHUB_STEP_SUMMARY"
+
+  prepare_fast:
+    name: Aktuelle Stable-Site und geprüfte Fast Lane für Pages vorbereiten
+    needs: qualify_fast
+    outputs:
+      artifact_id: ${{ steps.fast_candidate_archive.outputs.artifact-id }}
+      artifact_digest: ${{ steps.fast_candidate_archive.outputs.artifact-digest }}
+    if: ${{ needs.qualify_fast.result == 'success' && needs.qualify_fast.outputs.artifact_id != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+      deployments: read
+      id-token: write # GitHub SHA-audience signature without a MID secret
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.qualify_fast.outputs.stable_sha }}
+          persist-credentials: false
+      - name: Aktuellen Pages-Bestand und versiegeltes Fast-Artefakt an diesen Lauf binden
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STABLE_SHA: ${{ needs.qualify_fast.outputs.stable_sha }}
+          FAST_ARTIFACT: ${{ needs.qualify_fast.outputs.artifact_id }}
+          FAST_DIGEST: ${{ needs.qualify_fast.outputs.artifact_digest }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$STABLE_SHA"
+          [[ "$FAST_ARTIFACT" =~ ^[1-9][0-9]*$ ]]
+          [[ "$FAST_DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$FAST_ARTIFACT" |
+            jq -e --argjson run "$GITHUB_RUN_ID" --arg sha "$STABLE_SHA" --arg digest "sha256:$FAST_DIGEST"               '.workflow_run.id == $run and .workflow_run.head_sha == $sha and .digest == $digest and .expired == false' >/dev/null
+          python tools/ruc/resolve_fast_pages_base.py --stable-sha "$STABLE_SHA" > pages-base.json
+          jq -r '"artifact_id=\(.artifact_id)\nrun_id=\(.run_id)"' pages-base.json >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ steps.source.outputs.artifact_id }}
+          run-id: ${{ steps.source.outputs.run_id }}
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+          merge-multiple: true
+          path: pages-baseline
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.qualify_fast.outputs.artifact_id }}
+          digest-mismatch: error
+          merge-multiple: true
+          path: fast-native
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+      - name: Frische Fast Lane in echte Pages-Site einbauen und verifizieren
+        id: fast_assembly
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STABLE_SHA: ${{ needs.qualify_fast.outputs.stable_sha }}
+          FAST_RUN: ${{ needs.qualify_fast.outputs.model_run }}
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check 'numpy>=2.0,<3'
+          test "$(find pages-baseline -type f | wc -l)" -eq 1
+          pages_tar="$(find pages-baseline -type f)"
+          python tools/ruc/prepare_fast_pages_delivery.py             --pages-tar "$pages_tar" --native-shadow fast-native --output candidate-site --skip-current             | tee fast-delivery-proof.json
+          if jq -e '.skipped == true' fast-delivery-proof.json >/dev/null; then
+            echo 'candidate=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          jq -e --arg run "$FAST_RUN" '.run == $run and .publicationAuthorized == false' fast-delivery-proof.json
+          node --input-type=module <<'JS'
+          import {readFile} from 'node:fs/promises';
+          import {readPagedFastPointShadow} from './tools/ruc/ruc_fast_paged_point_shadow.mjs';
+          const proof=JSON.parse(await readFile('fast-delivery-proof.json','utf8'));
+          const ruc='candidate-site/ruc/';
+          const manifest=await readFile(ruc+'fast/paged-shadow.json');
+          const cell=await readPagedFastPointShadow(manifest,proof.fastManifestSha256,key=>readFile(ruc+key),294442);
+          if(!cell.available||cell.epsAvailable!==false||cell.hours.length!==7||
+             cell.rapid5Minutes.length!==73||cell.rapid15Minutes.length!==25||
+             cell.modelRunUtc.slice(0,16)!==proof.run)throw Error('Fast Pages point readback failed');
+          JS
+          python tools/ruc/resolve_fast_pages_base.py --stable-sha "$STABLE_SHA" > pages-base-after.json
+          cmp pages-base.json pages-base-after.json
+          echo 'candidate=true' >> "$GITHUB_OUTPUT"
+      - name: GitHub-signierten Fast-Vertrauensbeleg ohne R2 im Pages-Baum versiegeln
+        if: steps.fast_assembly.outputs.candidate == 'true'
+        env:
+          STABLE_SHA: ${{ needs.qualify_fast.outputs.stable_sha }}
+        run: node tools/ruc/build_fast_oidc_proof.mjs fast-delivery-proof.json candidate-site/ruc/fast/publisher-proof.v2.json
+      - name: Gebauten Kandidaten mit zugehörigem Herkunftsnachweis versiegeln
+        id: fast_candidate_archive
+        if: steps.fast_assembly.outputs.candidate == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-ruc-fast-pages-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            candidate-site/
+            pages-base.json
+            fast-delivery-proof.json
+          retention-days: 2
+          if-no-files-found: error
+
+  publish_fast_admission:
+    name: Live-Refs vor Fast Lane prüfen
+    needs: [qualify_fast, prepare_fast]
+    if: ${{ ((github.event.schedule == '13,43 * * * *' || github.event.schedule == '28,58 * * * *') || (github.event_name == 'workflow_dispatch' && inputs.fast_only == true)) && github.ref == 'refs/heads/main' && vars.MID_RUC_FAST_PAGES_ENABLED == 'true' && needs.prepare_fast.result == 'success' && needs.prepare_fast.outputs.artifact_id != '' && github.sha == needs.qualify_fast.outputs.stable_sha }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    steps:
+      - name: Main und Stable an den Producer binden
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ needs.qualify_fast.outputs.stable_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          for branch in main mid-stable; do
+            test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" --jq .object.sha)" = "$EXPECTED_SHA"
+          done
+
+  publish_fast:
+    name: Unabhängige Fast Lane geschützt auf Pages veröffentlichen
+    needs: [qualify_fast, prepare_fast, publish_fast_admission]
+    if: ${{ ((github.event.schedule == '13,43 * * * *' || github.event.schedule == '28,58 * * * *') || (github.event_name == 'workflow_dispatch' && inputs.fast_only == true)) && github.ref == 'refs/heads/main' && vars.MID_RUC_FAST_PAGES_ENABLED == 'true' && needs.prepare_fast.result == 'success' && needs.prepare_fast.outputs.artifact_id != '' && github.sha == needs.qualify_fast.outputs.stable_sha && needs.publish_fast_admission.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+      deployments: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: mid-pages
+      queue: max
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.fast_deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.qualify_fast.outputs.stable_sha }}
+          persist-credentials: false
+      - name: Versiegelten Kandidaten und unverändertes Stable-Deployment im Pages-Lock prüfen
+        id: fast_baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STABLE_SHA: ${{ needs.qualify_fast.outputs.stable_sha }}
+          CANDIDATE_ID: ${{ needs.prepare_fast.outputs.artifact_id }}
+          CANDIDATE_DIGEST: ${{ needs.prepare_fast.outputs.artifact_digest }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$STABLE_SHA"
+          test "$GITHUB_SHA" = "$STABLE_SHA"
+          [[ "$CANDIDATE_ID" =~ ^[1-9][0-9]*$ && "$CANDIDATE_DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$CANDIDATE_ID" |
+            jq -e --argjson run "$GITHUB_RUN_ID" --arg sha "$STABLE_SHA" --arg digest "sha256:$CANDIDATE_DIGEST" '.workflow_run.id == $run and .workflow_run.head_sha == $sha and .digest == $digest and .expired == false' >/dev/null
+          python tools/ruc/resolve_fast_pages_base.py --stable-sha "$STABLE_SHA" > active-pages-base.json
+          jq -r '"artifact_id=\(.artifact_id)\nrun_id=\(.run_id)"' active-pages-base.json >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.prepare_fast.outputs.artifact_id }}
+          merge-multiple: true
+          digest-mismatch: error
+          path: bundle
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ steps.fast_baseline.outputs.artifact_id }}
+          run-id: ${{ steps.fast_baseline.outputs.run_id }}
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          digest-mismatch: error
+          path: original-pages
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+      - name: Rückfallsite und ausschließlich Fast-spezifische Änderung verifizieren
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STABLE_SHA: ${{ needs.qualify_fast.outputs.stable_sha }}
+        run: |
+          set -euo pipefail
+          cmp active-pages-base.json bundle/pages-base.json
+          python -m pip install --disable-pip-version-check 'numpy>=2.0,<3'
+          python - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, 'tools/ruc')
+          from prepare_fast_pages_delivery import extract_pages_tar
+          archives=[p for p in Path('original-pages').rglob('*') if p.is_file()]
+          if len(archives)!=1:
+              raise ValueError('unexpected rollback archive inventory')
+          target=Path('rollback-site')
+          target.mkdir()
+          extract_pages_tar(archives[0], target)
+          PY
+          python tools/ruc/verify_fast_pages_publish.py --bundle bundle --rollback-site rollback-site --stable-sha "$STABLE_SHA"
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+        with:
+          name: mid-fast-pages-${{ github.run_id }}-${{ github.run_attempt }}
+          path: bundle/candidate-site
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+        with:
+          name: mid-fast-rollback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: rollback-site
+      - name: Stable, aktives Deployment und Frische unmittelbar vor Release erneut prüfen
+        id: fast_publish_guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STABLE_SHA: ${{ needs.qualify_fast.outputs.stable_sha }}
+        run: python tools/ruc/verify_fast_pages_publish.py --bundle bundle --rollback-site rollback-site --stable-sha "$STABLE_SHA"
+      - name: Fast-Pages-Kandidat veröffentlichen
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        id: fast_deployment
+        if: steps.fast_publish_guard.outcome == 'success'
+        with:
+          artifact_name: mid-fast-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Exakten Fast-Punkt und unveränderten Vollpointer öffentlich abfragen
+        id: fast_readback
+        if: steps.fast_deployment.outcome == 'success'
+        env:
+          MID_RUC_PAGES_BASE_URL: ${{ vars.MID_RUC_PAGES_BASE_URL || 'https://midwx.app/ruc/' }}
+        run: |
+          set -euo pipefail
+          fast_sha="$(jq -er .fastManifestSha256 bundle/fast-delivery-proof.json)"
+          full_sha="$(jq -er .primaryManifestSha256 bundle/fast-delivery-proof.json)"
+          run="$(jq -er .run bundle/fast-delivery-proof.json)"
+          configured="${MID_RUC_PAGES_BASE_URL%/}"
+          [[ "$configured" =~ ^https://[^[:space:]?#]+/ruc$ ]] || { echo '::error::Invalid configured HTTPS RUC Pages base'; exit 1; }
+          site_root="${configured%/ruc}/"
+          if [ "$site_root" = 'https://midwx.app/' ]; then site_root='https://www.midwx.app/'; fi
+          for attempt in 1 2 3 4 5; do
+            if node tools/ruc/ruc_fast_pages_readback.mjs "$site_root" "$fast_sha" "${run}:00.000Z" 294442 &&
+               curl --proto-redir =https --location --max-time 15 --max-filesize 3000000 -fsS "${site_root}ruc/latest.json" -o live-full.json &&
+               printf '%s  live-full.json\n' "$full_sha" | sha256sum --check --status; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 5 ]; then sleep 10; fi
+          done
+          exit 1
+      - name: Öffentlichen GitHub-OIDC-SHA-Beleg nach Pages-Deploy unabhängig prüfen
+        id: fast_oidc_readback
+        if: steps.fast_readback.outcome == 'success'
+        env:
+          MID_RUC_PAGES_BASE_URL: ${{ vars.MID_RUC_PAGES_BASE_URL || 'https://midwx.app/ruc/' }}
+        run: |
+          set -euo pipefail
+          configured="${MID_RUC_PAGES_BASE_URL%/}"
+          [[ "$configured" =~ ^https://[^[:space:]?#]+/ruc$ ]] || exit 1
+          site_root="${configured%/ruc}/"
+          if [ "$site_root" = 'https://midwx.app/' ]; then site_root='https://www.midwx.app/'; fi
+          fast_sha="$(jq -er .fastManifestSha256 bundle/fast-delivery-proof.json)"
+          node tools/ruc/ruc_fast_oidc_readback.mjs "$site_root" bundle/candidate-site/ruc/fast/publisher-proof.v2.json "$fast_sha"
+      - name: Fast-Pages-Rückfall veröffentlichen
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        id: fast_rollback
+        if: ${{ failure() && steps.fast_deployment.outcome == 'success' && (steps.fast_readback.outcome == 'failure' || steps.fast_oidc_readback.outcome == 'failure') }}
+        with:
+          artifact_name: mid-fast-rollback-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Rückkehr des originalen Vollpointers prüfen
+        id: fast_rollback_readback
+        if: ${{ failure() && steps.fast_rollback.outcome == 'success' }}
+        env:
+          MID_RUC_PAGES_BASE_URL: ${{ vars.MID_RUC_PAGES_BASE_URL || 'https://midwx.app/ruc/' }}
+        run: |
+          set -euo pipefail
+          full_sha="$(jq -er .primaryManifestSha256 bundle/fast-delivery-proof.json)"
+          configured="${MID_RUC_PAGES_BASE_URL%/}"
+          [[ "$configured" =~ ^https://[^[:space:]?#]+/ruc$ ]] || { echo '::error::Invalid configured HTTPS RUC Pages base'; exit 1; }
+          site_root="${configured%/ruc}/"
+          if [ "$site_root" = 'https://midwx.app/' ]; then site_root='https://www.midwx.app/'; fi
+          curl --proto-redir =https --location --max-time 15 --max-filesize 3000000 -fsS "${site_root}ruc/latest.json" -o restored-full.json
+          printf '%s  restored-full.json\n' "$full_sha" | sha256sum --check --status
+          previous_sha="$(jq -r '.previousFastManifestSha256 // empty' bundle/fast-delivery-proof.json)"
+          for attempt in 1 2 3 4 5; do
+            status="$(curl --max-time 15 --max-filesize 3000000 -sS -w '%{http_code}' "${site_root}ruc/fast/paged-shadow.json?verify=${GITHUB_RUN_ID}-${attempt}" -o restored-fast.json || true)"
+            if [ -z "$previous_sha" ] && [ "$status" = 404 ]; then exit 0; fi
+            if [ -n "$previous_sha" ] && [ "$status" = 200 ] &&
+               printf '%s  restored-fast.json\n' "$previous_sha" | sha256sum --check --status; then exit 0; fi
+            if [ "$attempt" -lt 5 ]; then sleep 10; fi
+          done
+          exit 1
