@@ -83,3 +83,11 @@ Real timers, RAF, browser action deadlines and all5000ms assertions keep running
 This isolates reindexing from the unrelated45min source-freshness boundary and
 hour rollover, including late or slow CI starts. All other profiles retain their
 existing clock behavior. API: Playwright Clock.setFixedTime (official docs).
+
+Native00180de3/46890842829: Unit/Coverage SUCCESS; the delayed-reindex assertion
+passes, but the existing immediate post-click next-term read observed the old
+term before a React acknowledgement. This is not a qualified final HEAD.
+The next-term test now waits for the exact validity captured by its one original
+click, both controls and the ISO clock within5000ms, then repeats the original
+strict equality assertion. No extra click, no synthetic event and no accepted
+wrong/stuck term. A failure to acknowledge within that bound remains a failure.

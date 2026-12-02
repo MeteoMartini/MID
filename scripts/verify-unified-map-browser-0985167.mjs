@@ -261,6 +261,12 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
  await nextTerm.click();
  const expectedValidTime=await nextTerm.getAttribute('data-qa-next-valid-time');
  assert.ok(expectedValidTime,'A next confirmed term exists when the button is clicked');
+ await page.waitForFunction(expected=>{
+  const select=document.querySelector('select[aria-label="Kartentermin auswählen"]');
+  const range=document.querySelector('.composite-timeline-range input[type="range"]');
+  return select?.selectedOptions[0]?.dataset.validTime===expected&&range?.value===select?.value&&
+   document.querySelector('time.composite-timeline-time')?.dateTime===new Date(Number(expected)*1000).toISOString();
+ },expectedValidTime,{timeout:5000});
  assert.equal(await direct.locator('option:checked').getAttribute('data-valid-time'),expectedValidTime,
   'One click selects the next valid time even if metadata inserts earlier entries');
  await page.getByRole('button',{name:compactTimeline?'Jetzt':'Aktuell',exact:true}).click();
