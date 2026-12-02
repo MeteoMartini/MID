@@ -11,6 +11,7 @@ test('maps select the pre-build and the actual narrow browser regressions',()=>{
  assert.ok(plan.selected.includes('scripts/test-adaptive-native-maps-0985141.mjs'));
  assert.ok(plan.selected.includes('scripts/test-unified-map-layers-0985167.mjs'));
  assert.ok(plan.browserPilot.cases.includes('320/light/classic'));
+ assert.ok(plan.browserPilot.cases.split(',').includes('844/dark/classic'),'Installer .557 timeline synchronization failure must be exercised before Ready');
  assert.match(plan.browserPilot.native,/verify-native-model-browser/);
  assert.equal(plan.releaseAuthorized,false);
 });

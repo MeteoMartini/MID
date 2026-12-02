@@ -119,7 +119,7 @@ export function planDraftRegression(paths, directMatches=[],{rechartsChanged=fal
   browserPilot:map?{
    file:'scripts/verify-unified-map-browser-0985167.mjs',
    native:'scripts/verify-native-model-browser-0985141.mjs',
-   cases:'390/light/next,320/light/classic,844/light/next'
+   cases:'390/light/next,320/light/classic,844/light/next,844/dark/classic'
   }:null,
   coverage:selected.length?'TARGETED_ONLY':'MANUAL_SELECTION_REQUIRED'
  };
