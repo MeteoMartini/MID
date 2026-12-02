@@ -1,3 +1,10 @@
+## MID v0.9.85.558 · 2026-12-02 · Zuverlässige Kartenzeitprüfung und kontrollierte Release-Wiederaufnahme
+
+- Recovery für den vor jeder Veröffentlichung fehlgeschlagenen .557-Installer46872395911; keine Wiederholung oder Veränderung seines Archivs.
+- #1083: kontrollierter RED-Nachweis77620bcd/46886384300 und GREENf8921532/46887913737 für nachlaufenden Radarvorgänger; exakte UTC-Gültigkeit, gleiche aktuelle Select/Range-Indizes und sichtbare ISO-Zeit innerhalb unveränderter5000ms.
+- Vorhandener Draft-Kartenpilot um844/dark/classic erweitert; echte Produktionszeitachsenfunktionen und alle bestehenden Browser-/Grenz-/Tastaturprüfungen erhalten.
+- Kein meteorologischer Produktcode und keine Gate-/Rechteänderung. Neuer vollständiger Source-/Installer-/Worker-/Pages-/Stable-Pfad erforderlich.
+
 ## MID v0.9.85.556 · 2026-12-02 · Aktualisierte Build-Werkzeuge und robustere CSS-Ladevorgänge
 
 - Isolierter Vite 8.3.5 → 8.4.0 / React-Plugin 6.1.2 → 6.3.0 / Rolldown 1.2.15 → 1.3.4 Kandidat mit 21 originalen Lock-Knoten aus #1080. Andere Paketversionen, Security-Overrides und Budgets bleiben unverändert.

@@ -1,3 +1,9 @@
+# MID v0.9.85.558 · Zuverlässige Kartenzeitprüfung und kontrollierte Release-Wiederaufnahme
+
+- Verifizierte Stable-Basis .556c7460a6d147fd0e9415f118c321f98126cfaf69b, eingefrorener .557-Main62788dbeaafc1a5870ebd3bf0cc118ddaa18060f. Source- und ZIP-Lineage bleiben unverändert in den Eltern erhalten.
+- Das alte ZIP fehlt im Recovery-Quell-HEAD; neues serverseitiges ZIP ausschließlich nach vollständigem Source-Gate und bestehendem kontrolliertem Bot-Merge.
+- Audit des fehlgeschlagenen Installers muss alle Versuche, unveränderteRefs und nicht gestartete Deployments bestätigen. Draft-Nachweise sind keine Releasefreigabe.
+
 # MID v0.9.85.556 · Aktualisierte Build-Werkzeuge und robustere CSS-Ladevorgänge
 
 - main=mid-stable=latest/tag v0.9.85.555 146d513eb6799480893b690719cc91f7c0ac3a42; Installer46851527779 und Source46849515330 success.
