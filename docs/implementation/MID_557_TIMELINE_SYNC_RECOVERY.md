@@ -91,3 +91,12 @@ The next-term test now waits for the exact validity captured by its one original
 click, both controls and the ISO clock within5000ms, then repeats the original
 strict equality assertion. No extra click, no synthetic event and no accepted
 wrong/stuck term. A failure to acknowledge within that bound remains a failure.
+
+The fixed-Date experiment98eaec53/46892150482 remains unqualified: the strict
+post-return validity check caught a changed term. Final qualification instead
+uses a Date-only offset into the same synthetic +80min fixture window: Date
+continues advancing with real elapsed time, preserving distinct application
+state timestamps. Native timers/RAF/performance/deadlines are never replaced.
+Synthetic serverTime and totals generatedAt share the same offset, preventing
+clock-incoherent future metadata. The unchanged strict validity/indices/clock
+checks still decide success; no failed experiment is relabeled PASS.
