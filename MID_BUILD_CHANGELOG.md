@@ -1,3 +1,9 @@
+## MID v0.9.85.553 · 2026-12-02 · Robustere Verarbeitung von Stylesheets
+
+- Isolierter PostCSS-Patch 8.5.31→8.5.33 aus #985; npm-generiertes Lockfile ändert ausschließlich Root-Dev-Pin und PostCSS-Knoten. Bestehende Tar-/cross-spawn-/picomatch-Sicherungen und sämtliche übrigen Abhängigkeiten bleiben erhalten.
+- Sieben konkrete Parser-/SourceMap-/Promise-/Fehlerkontext-Regressionen über bestehende registrierte Wartungsprüfung eingebunden. Lokal Node24.22.3: 7/7 PASS, alte8.5.31 reproduziert6/7 Fehler; vier echte Stable-CSS-Dateien mit1034Deklarationen byteidentisch durch beide Parser. Native vollständige kombinierte CI vor Freigabe erforderlich.
+- Vollständiger lokaler npm audit:0HIGH/0CRITICAL,5bekannteModerate(Glob/Minimatch/UUID/Xcode/CLI). Keine pauschale Befundfreiheit und keine physische iOS-Abnahme behauptet.
+
 ## MID v0.9.85.552 · 2026-12-01 · Aktualisierte Python-Prüfumgebung
 
 - actions/setup-python v7.1.0 @ 6d4fd22b20465ccc0f7354476588e8df7c9ca0e0; 30 kanonische Workflows mit 45 Pin-Vorkommen, insgesamt 62 Workflow-/Legacy-Dateien ausschließlich Pin/Kommentar geändert. Python 3.12, Cache-Inputs, Trigger, Rechte, übrige Pins und RUC-Fachlogik unverändert.
