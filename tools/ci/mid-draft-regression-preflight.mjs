@@ -47,7 +47,15 @@ const TOOLCHAIN_REGRESSIONS=Object.freeze([
  'scripts/test-pwa-waiting-update-098524.mjs',
  'scripts/test-widget-export-browser-runtime-0985181.mjs',
  'scripts/test-ensemble-export-fixed-geometry-071062.mjs',
- 'scripts/test-ensemble-plot-browser-0952.mjs'
+ 'scripts/test-ensemble-plot-browser-0952.mjs',
+ // Historical maintenance contracts also enforce exact live toolchain pins.
+ 'scripts/test-dependency-actions-maintenance-096673.mjs',
+ 'scripts/test-dependency-review-098595.mjs',
+ 'scripts/test-lucide-135-maintenance-097616.mjs',
+ 'scripts/test-maintenance-recharts3-cache-ci-08260.mjs',
+ 'scripts/test-github-pr-maintenance-09773.mjs',
+ 'scripts/test-lockfile-audit-tree-097830.mjs',
+ 'scripts/test-typescript-7-compatibility-09760.mjs'
 ]);
 export function buildToolchainChanged(before,after){
  const project=({manifest,lock})=>[

@@ -179,6 +179,7 @@ test('toolchain pin, native binding integrity and record additions select target
   const plan=planDraftRegression(['package-lock.json'],[],{dependenciesChanged:true,toolchainChanged:true});
   for(const name of ['test-ensemble-plot-browser-0952','test-fourteen-css-lazy-0985339','test-pwa-install','test-pwa-waiting-update-098524','test-runtime-lifecycle-offline-resume-09701','test-widget-export-browser-runtime-0985181','test-startup-asset-evidence-0985482'])
    assert.ok(plan.selected.includes('scripts/'+name+'.mjs'),name);
+  for(const name of ["scripts/test-dependency-actions-maintenance-096673.mjs","scripts/test-dependency-review-098595.mjs","scripts/test-lucide-135-maintenance-097616.mjs","scripts/test-maintenance-recharts3-cache-ci-08260.mjs","scripts/test-github-pr-maintenance-09773.mjs","scripts/test-lockfile-audit-tree-097830.mjs","scripts/test-typescript-7-compatibility-09760.mjs"])assert.ok(plan.selected.includes(name),name);
   assert.equal(plan.requiresDependencyAudit,true);
   assert.equal(plan.requiresBudgetBuild,true);
   assert.equal(plan.releaseAuthorized,false);
