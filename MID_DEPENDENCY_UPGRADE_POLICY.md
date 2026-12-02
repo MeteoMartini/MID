@@ -1,10 +1,3 @@
-# Recharts 3.11.3 · v0.9.85.555 (QA-Draft, 02.12.2026)
-
-- Ursprünglicher #985 schlug 3.11.1 vor. Offizielle aktuelle Patchfolge 3.11.1–3.11.3 geprüft: Null-/Nichtendlich-Koordinaten, Tooltip-/Brush-Interaktion, Responsive-Messung, Touch und Tastatur. 3.11.3 ist laut offiziellem GitHub-Release vom 29.11. die aktuelle stabile Patchversion; React 19.2.8/DOM/is und Typepakete bleiben unverändert.
-- Recharts 3.11.3 und victory-vendor 38.1.1: exakte npm-Registry-URLs und Integrities bestätigt; 14 D3-/Typ-Dependency-Ranges des Vendors unverändert. Einziger clsx-Referent war Recharts; der nun unbenötigte Knoten entfällt. Ausschließlich Rootpin und diese drei Lock-Knoten geändert, alle anderen Pakete/Overrides erhalten.
-- Reproduzierbarer Offline-Lock-Abgleich auf exakten .554-Blobkopien: npm 10.9.2, Node 22.16.0, aus öffentlich gelesenen Registry-Metadaten vorbefüllter Lock; `npm install --package-lock-only --offline --ignore-scripts --no-audit --fund=false` erfolgreich, Ergebnis bytegleich zum Seed. Kein online neu aufgelöster Paketgraph, keine tatsächliche Tarball-Installation oder Audit aus diesem Lauf ableiten. Native npm-ci, aktuelle Audits, Typ-/Diagramm-/Tooltip-/Export-/Responsive-/Browser- und Review-QA bleiben Voraussetzung vor Ready; vollständiger Source-/Installer-Pfad unverändert.
-- Vorherige Recharts-Pins in historischen Dokumentationsabschnitten sind keine aktuelle Zielversion. Keine React-, Vite-, MapLibre-, Design- oder Meteorologiemigration in diesem Paket.
-
 # Capacitor 8.6.3 / Geolocation 8.2.5 · v0.9.85.554 (QA-Kandidat, 02.12.2026)
 
 - Capacitor Core / iOS / CLI 8.6.3 bilden eine gemeinsam aktualisierte Familie; Geolocation 8.2.5 akzeptiert weiterhin Core >=8.0.0. Exakte Registry-Pins, frisch auf .553 npm-generiertes Lockfile und echte CLI-generierte App-SPM-Referenz müssen übereinstimmen.

@@ -4,7 +4,7 @@ import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {test} from 'node:test';
-import {inspectDraftRegression,planDraftRegression,rechartsDependencyChanged} from './mid-draft-regression-preflight.mjs';
+import {inspectDraftRegression,planDraftRegression,rechartsDependencyChanged,dependencyInputsChanged,assertBudgetBuildIdentity} from './mid-draft-regression-preflight.mjs';
 
 test('maps select the pre-build and the actual narrow browser regressions',()=>{
  const plan=planDraftRegression(['src/ModelMapProbe.tsx','src/styles-src/28-maps.css']);
@@ -107,7 +107,7 @@ test('immutable package-only delta selects real browser QA and rejects missing r
  try{
   git('init','-q');git('config','user.name','MID QA');git('config','user.email','qa@example.invalid');
   mkdirSync(join(repo,'scripts'));
-  const scripts=['scripts/test-versioning.mjs',...["scripts/test-chart-layout-079.mjs","scripts/test-ensemble-axis-alignment.mjs","scripts/test-ensemble-nullability-07831.mjs","scripts/test-ensemble-weather-overlay-tooltip-08268.mjs","scripts/test-ensemble-mobile-temperature-tooltip-09412.mjs","scripts/test-ensemble-tooltip-axis-device-layout-08309.mjs","scripts/test-ensemble-export-fixed-geometry-071062.mjs","scripts/test-recharts3-reference-dot-buildfix-08261.mjs","scripts/test-ensemble-plot-browser-0952.mjs"]];
+  const scripts=['scripts/test-versioning.mjs','scripts/test-bundle-budget-098594.mjs','scripts/test-feature-chunk-budget-098595.mjs',...["scripts/test-chart-layout-079.mjs","scripts/test-ensemble-axis-alignment.mjs","scripts/test-ensemble-nullability-07831.mjs","scripts/test-ensemble-weather-overlay-tooltip-08268.mjs","scripts/test-ensemble-mobile-temperature-tooltip-09412.mjs","scripts/test-ensemble-tooltip-axis-device-layout-08309.mjs","scripts/test-ensemble-export-fixed-geometry-071062.mjs","scripts/test-recharts3-reference-dot-buildfix-08261.mjs","scripts/test-ensemble-plot-browser-0952.mjs"]];
   const writePackages=version=>{
    writeFileSync(join(repo,'package.json'),JSON.stringify({dependencies:{recharts:version}}));
    writeFileSync(join(repo,'package-lock.json'),JSON.stringify({packages:{'':{dependencies:{recharts:version}},'node_modules/recharts':{version}}}));
@@ -124,4 +124,41 @@ test('immutable package-only delta selects real browser QA and rejects missing r
   git('add','-u');git('commit','-qm','missing browser');
   assert.ok(inspectDraftRegression(repo,base,git('rev-parse','HEAD')).unavailable.includes('scripts/test-ensemble-plot-browser-0952.mjs'));
  }finally{rmSync(repo,{force:true,recursive:true})}
+});
+
+test('real feature budgets are selected for dependency, bundler and preflight code changes only',()=>{
+ const budgets=['scripts/test-bundle-budget-098594.mjs','scripts/test-feature-chunk-budget-098595.mjs'];
+ for(const [paths,options] of [
+  [['package-lock.json'],{dependenciesChanged:true}],
+  [['package-lock.json'],{rechartsChanged:true}],
+  [['vite.config.ts'],{}],
+  [['tools/ci/mid-draft-regression-preflight.mjs'],{}],
+  [[budgets[1]],{}]
+ ]){
+  const plan=planDraftRegression(paths,[],options);
+  assert.equal(plan.requiresBudgetBuild,true);
+  for(const file of budgets)assert.ok(plan.selected.includes(file),file);
+  assert.equal(plan.releaseAuthorized,false);
+ }
+ for(const paths of [['package.json'],['docs/readme.md'],['tools/ci/unrelated.mjs']])
+  assert.equal(planDraftRegression(paths).requiresBudgetBuild,false);
+ assert.ok(planDraftRegression(['scripts/verify-ensemble-plot-browser-0952.mjs']).selected.includes('scripts/test-ensemble-plot-browser-0952.mjs'));
+});
+test('immutable dependency projection ignores version-only bumps but captures package and lock changes',()=>{
+ const snapshot=(app='0.9.85.554',vendor='1',dev='1',integrity='sha512-original')=>({
+  manifest:{version:app,dependencies:{vendor},devDependencies:{dev}},
+  lock:{version:app,lockfileVersion:3,packages:{'':{version:app,dependencies:{vendor},devDependencies:{dev}},
+   'node_modules/vendor':{version:vendor,integrity},'node_modules/dev':{version:dev}}}
+ });
+ const original=snapshot();
+ assert.equal(dependencyInputsChanged(original,snapshot('0.9.85.555')),false);
+ for(const changed of [snapshot('0.9.85.554','2'),snapshot('0.9.85.554','1','2'),snapshot('0.9.85.554','1','1','sha512-changed')])
+  assert.equal(dependencyInputsChanged(original,changed),true);
+});
+test('budget evidence fails closed for stale SHA, version, missing or malformed identity',()=>{
+ const head='a'.repeat(40),version='0.9.85.554';
+ const identity={schema:'mid.web-build-identity.v1',sourceGitSha:head,version,assetsSha256:'b'.repeat(64),assetCount:10};
+ assert.doesNotThrow(()=>assertBudgetBuildIdentity(identity,head,version));
+ for(const bad of [null,{}, {...identity,sourceGitSha:'c'.repeat(40)}, {...identity,version:'0.9.85.555'}, {...identity,assetsSha256:'x'.repeat(64)}, {...identity,assetCount:0}])
+  assert.throws(()=>assertBudgetBuildIdentity(bad,head,version),/exact Draft HEAD/);
 });

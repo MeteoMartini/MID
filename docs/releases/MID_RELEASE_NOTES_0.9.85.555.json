@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "version": "0.9.85.555",
-  "title": "Robustere Wetterdiagramme",
+  "title": "Verlässlicherer Software-Update-Vorcheck",
   "date": "2026-12-02",
   "external": [
-    "Die Diagramm-Bibliothek erhält Korrekturen für Größenänderungen, Tooltip-Positionen, Touch- und Tastaturbedienung sowie nicht darstellbare Koordinaten. Wetterwerte, NoData-Verträge und fachliche Diagrammlogik bleiben unverändert."
+    "Wartungsupdate: zusätzliche automatische Prüfungen vor Veröffentlichung verhindern, dass Bibliotheksupdates bestehende Größen- und Diagrammverträge verletzen. Wetterdaten, Darstellung und Funktionen bleiben unverändert."
   ],
   "internal": [
-    "Recharts 3.10.1 → 3.11.3 (aktuelle Patchfolge über ursprünglichen #985 hinaus), victory-vendor 37.3.6 → 38.1.1, clsx entfällt. Exakte Registry-Integrities und Peer-/D3-Verträge geprüft.",
-    "Offline npm 10.9.2 package-lock-only auf SHA-geprüftem .554-Quellstand mit Registry-Metadaten vorbefüllt und erfolgreich reproduziert. Native npm-ci, Audit, Typecheck, Diagramm-/Browser- und vollständige Gates ausstehend; keine physische Geräteabnahme behauptet.",
-    "React-, Vite-, MapLibre-, Lucide-, Capacitor-, PostCSS-, TAR- und cross-spawn-Pins unverändert."
+    "Vorqualifikation für reale Dependency- und Buildänderungen: frischer Vite-Build mit geprüftem Draft-SHA und Version, bestehende Main-/Feature-Chunk-Budgets unverändert, frühe Prüfungen vor teuren Browserregressionen.",
+    "Recharts 3.11.3 wegen tatsächlicher Überschreitung des ChartsVendor-Rohbytebudgets im Source-Gate 46843420158 zurückgestellt. Sämtliche Paket- und Pin-Blobs exakt auf veröffentlichtem .554-Stand; bisheriger Kandidat 02d5dad1fd1965a1a337f07a54e8dd8b2d926f3e historisch gesichert. #985 bleibt offen.",
+    "Zusätzliche registrierte Chart-/Tooltip-/Null-/Exportprüfungen sowie reale SVG-Finitheit, Tastatur, Touch und Resize; native QA des neuen HEAD und vollständige reguläre Gates erforderlich. Keine physische Geräteabnahme behauptet."
   ],
   "sourceOfTruth": [
-    "main=mid-stable=latest/tag v0.9.85.554 d4f3373becacf58f079559cdd839aecd15be19d8; Source46833213730 und Installer46834819941 vollständig success einschließlich Worker, Pages2, Finalizer, Katalog.",
-    "#985 bleibt für übrige Softwarekandidaten offen; #1024 bleibt eigenständiger CD-Abschluss-Draft, #1054 ICON-Owner, #405 Cache-Qualifikation separat."
+    "main=mid-stable=latest/tag v0.9.85.554 d4f3373becacf58f079559cdd839aecd15be19d8; Source46833213730 und Installer46834819941 vollständig success.",
+    "Voriger Kandidat Source46843420158 Core-3/4 failure: 471150 B > 460000 B. Kein Merge/Deployment. #1024 bleibt eigenständiger CD-Draft."
   ]
 }
