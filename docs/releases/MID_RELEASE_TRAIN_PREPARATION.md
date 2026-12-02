@@ -18,3 +18,7 @@ Diese Arbeitsregel gilt für vom Nutzer autorisierte Folge-Releases. Sie schafft
 
 ## Effiziente Begleitung
 Automatische Gates ohne Eingriffsgrund laufen lassen; währenddessen konkret nächste Pakete vorbereiten. Bei Fehler anhand originaler Logs eingreifen. Kein blindes Wiederholen unklarer Aktionen, keine Retry-Schleife, keine Schutz-/Timeout-/Testlockerung zur Beschleunigung. Keine Hintergrundüberwachung, automatische Folgeinferenz oder Zeitplanung behaupten, die nicht tatsächlich eingerichtet wurde.
+
+## Explizite maschinenlesbare Parallelvorbereitung (CD-Abschluss-QA)
+
+Der bestehende read-only Manifest-Preflight unterstützt `candidateMode: parallel-preparation` mit Schema 1, exakten `mainSha`, `stableSha`, `predecessor: {pr, headSha}` und `changes: [{pr, headSha}]`. Nur offene Draft-Nachfolger; Vorgänger ist ein exakter Ready-PR vor Merge oder ein gemergter PR mit begrenzter Stable→Main-First-Parent-Kette während der Veröffentlichung. Zweifache vollständige SHA-gebundene Compare-Inventare und Ref-/PR-Readbacks prüfen Pfadüberschneidungen inklusive Rename-Quellen. Der Modus bleibt rein beratend, `validForIntegrationReview`, `readyAuthorized`, `writeAuthorized` und `releaseAuthorized` sind immer false; keine Versionsreservierung. Nach Promotion frische Stable-Integration und erneute vollständige QA erforderlich. Keine neue Automation, kein zusätzlicher produktiver Train, keine Änderung der bisherigen Freigabepfade. Native exakte Draft-QA vor jeder Aufnahme.
