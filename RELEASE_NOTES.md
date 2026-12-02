@@ -1,3 +1,9 @@
+# MID v0.9.85.561
+
+- Der Veröffentlichungsprozess erhält eine geschützte Reservierung gegen doppelte Verarbeitung.
+- Vorbereitete Folgeversionen können nach belegter erfolgreicher Veröffentlichung über den bestehenden vollständigen Prüfpfad aktiviert werden.
+- Zusätzliche vollständige Vergleichsprüfungen prüfen die Gleichwertigkeit unabhängig gebauter und wiederverwendeter Web-Artefakte.
+
 # MID v0.9.85.560
 
 - Die Veröffentlichung prüft die Vollständigkeit ihrer Release-Informationen bereits vor dem Build.

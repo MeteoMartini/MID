@@ -1,8 +1,8 @@
 {
   "schema": "mid.web-build-identity.v1",
-  "version": "0.9.85.560",
-  "sourceGitSha": "ab1756e2534312e022263e104c74c7d415e70d42",
-  "builtAtUtc": "2026-12-02T17:12:10.671Z",
-  "assetsSha256": "6a1173fee28767576dac972028c71a84ab64e3fb47de29fb3ad165b81962baa3",
+  "version": "0.9.85.561",
+  "sourceGitSha": "9a4d61f1f3c0c26d5f64762c8d1247941248d9a1",
+  "builtAtUtc": "2026-12-02T20:25:50.530Z",
+  "assetsSha256": "1a8e67ce47b07544ff90b4dbe0f6fbeace3b4be3b7142d828dc24c6286e13b43",
   "assetCount": 150
 }

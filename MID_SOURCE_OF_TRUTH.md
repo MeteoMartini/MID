@@ -1,3 +1,8 @@
+# MID v0.9.85.561 · Geschützte Release-Fortsetzung und vollständige Vergleichsprüfungen
+
+- Main=mid-stable=Tagv0.9.85.560=latestTarget d004e16e994612f730328ef4c8106bab4dcb32e3, Source46925661135, geschützterBot46932080722 und Installer46932235777: Core4/Heavy6/Build/Audit/iOS/Worker/Pages2/Finalizer/Katalog tatsächlich SUCCESS; Release466661237 publiziert2026-12-02T17:31:59Z.
+- Genau ein produktiver Release-Train. Vor Ready aktuelle Main-/Stable-/Versionsspiegel, vollständige parallelePRs/Branches, Reviews und neue native QA prüfen. Bestehende stündliche Leit-Integration weiterverwenden.
+
 # MID v0.9.85.560 · Verlässliche Herkunftsprüfung und vollständige Release-Informationen
 
 - Main=mid-stable v0.9.85.558 b822ec414aae25ed5bd16b541abc6f669718017d; Source46895385341 und Installer46897564624 Core4/Heavy6/Worker/Pages2/Finalizer SUCCESS; Katalog143529655139 FAILURE RELEASE_NOTES_INVALID.

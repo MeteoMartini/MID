@@ -1,3 +1,12 @@
+## MID v0.9.85.561 · 2026-12-02 · Geschützte Release-Fortsetzung und vollständige Vergleichsprüfungen
+
+- Vorhandener gemeinsamer CD-Abschluss-Draft #1024, OriginalHEAD9c61c79027b08f64543f3c8088e44348ed7a6ad6, unverändert in der Historie bewahrt und nur sein konfliktfreies47-Pfade-Delta auf die frisch veröffentlichte Stable.560 übernommen. Keine neue parallele Implementierung.
+- Create-only Metadatenclaims mit exakter bestehender Ruleset-/App-/SHA-Bindung; keine Same-owner-Neuvergabe oder automatischen Wiederholungen unklarer Schreibvorgänge.
+- Bestehender Koordinator erhält begrenzte operative Review-Reparatur mit atomarem Fix-/Vier-Runden-Budgetcommit und voller erneuter Source-/Reviewqualifikation. Positiver tatsächlicher Reparaturfall bleibt bis zum realen Nachweis offen.
+- Bestehender Paritätsworkflow umfasst25 Jobs mit zwei unabhängigen Seeds, Bytevergleich,20 vollständigen Core-/Heavy-Ausführungen und unabhängiger Abnahme. Geschützte Signatur-/Consumer-/Produktionsbelege nach Promotion bleiben zusätzlich erforderlich.
+- Keine vorzeitige produktive Build-Wiederverwendung und keine verkürzten Source-/Installer-/Worker-/Pages-Gates. #526/#983 bleiben bis zur tatsächlichen vollständigen Abnahme offen; kein Gesamtabschluss aus alten Drafttests.
+- Ohne lokale Ausführungsumgebung erfolgt diese reine SHA-/Tree-verifizierte Synchronisation über den vorhandenen GitHub-Anschluss. Exakte neue native Draft-/A-B-/Sourceprüfungen sind erforderlich; historische1190PASS sind keine Freigabe des neuen HEAD.
+
 ## MID v0.9.85.560 · 2026-12-02 · Verlässliche Herkunftsprüfung und vollständige Release-Informationen
 
 - Ein gemeinsamer reiner Validator schützt Release-Vorbereitung und den vorhandenen Katalog mit denselben unveränderten Metadatenanforderungen, einschließlich Datum und Textgrenzen.
