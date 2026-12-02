@@ -4,7 +4,7 @@ import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {test} from 'node:test';
-import {inspectDraftRegression,planDraftRegression,rechartsDependencyChanged,dependencyInputsChanged,assertBudgetBuildIdentity} from './mid-draft-regression-preflight.mjs';
+import {inspectDraftRegression,planDraftRegression,rechartsDependencyChanged,dependencyInputsChanged,buildToolchainChanged,assertBudgetBuildIdentity} from './mid-draft-regression-preflight.mjs';
 
 test('maps select the pre-build and the actual narrow browser regressions',()=>{
  const plan=planDraftRegression(['src/ModelMapProbe.tsx','src/styles-src/28-maps.css']);
@@ -161,4 +161,33 @@ test('budget evidence fails closed for stale SHA, version, missing or malformed 
  assert.doesNotThrow(()=>assertBudgetBuildIdentity(identity,head,version));
  for(const bad of [null,{}, {...identity,sourceGitSha:'c'.repeat(40)}, {...identity,version:'0.9.85.555'}, {...identity,assetsSha256:'x'.repeat(64)}, {...identity,assetCount:0}])
   assert.throws(()=>assertBudgetBuildIdentity(bad,head,version),/exact Draft HEAD/);
+});
+
+test('toolchain pin, native binding integrity and record additions select targeted real browser and built-asset QA; version-only does not',()=>{
+ const snapshot=(app='0.9.85.555',vite='8.3.5',binding='sha512-original',extra=false,other='1')=>({
+  manifest:{version:app,devDependencies:{vite,'@vitejs/plugin-react':'6.1.2',other}},
+  lock:{packages:{'':{version:app,devDependencies:{vite,'@vitejs/plugin-react':'6.1.2',other}},
+   'node_modules/vite':{version:vite},'node_modules/rolldown':{version:'1.2.15'},
+   'node_modules/@rolldown/binding-linux-x64-gnu':{version:'1.2.15',integrity:binding},
+   ...(extra?{'node_modules/@rolldown/binding-wasm32-wasi':{version:'1.3.4'}}:{})}}
+ });
+ const original=snapshot();
+ assert.equal(buildToolchainChanged(original,snapshot('0.9.85.556')),false);
+ assert.equal(buildToolchainChanged(original,snapshot('0.9.85.555','8.3.5','sha512-original',false,'2')),false);
+ for(const changed of [snapshot('0.9.85.555','8.4.0'),snapshot('0.9.85.555','8.3.5','sha512-changed'),snapshot('0.9.85.555','8.3.5','sha512-original',true)]){
+  assert.equal(buildToolchainChanged(original,changed),true);
+  const plan=planDraftRegression(['package-lock.json'],[],{dependenciesChanged:true,toolchainChanged:true});
+  for(const name of ['test-ensemble-plot-browser-0952','test-fourteen-css-lazy-0985339','test-pwa-install','test-pwa-waiting-update-098524','test-runtime-lifecycle-offline-resume-09701','test-widget-export-browser-runtime-0985181','test-startup-asset-evidence-0985482'])
+   assert.ok(plan.selected.includes('scripts/'+name+'.mjs'),name);
+  assert.equal(plan.requiresDependencyAudit,true);
+  assert.equal(plan.requiresBudgetBuild,true);
+  assert.equal(plan.releaseAuthorized,false);
+ }
+ const unrelated=planDraftRegression(['package-lock.json'],[],{dependenciesChanged:true});
+ assert.equal(unrelated.requiresDependencyAudit,true);
+ assert.equal(unrelated.selected.includes('scripts/test-ensemble-plot-browser-0952.mjs'),false);
+ const versionOnly=planDraftRegression(['package.json']);
+ assert.equal(versionOnly.requiresDependencyAudit,false);
+ assert.equal(versionOnly.toolchainChanged,false);
+ assert.equal(versionOnly.requiresBudgetBuild,false);
 });
