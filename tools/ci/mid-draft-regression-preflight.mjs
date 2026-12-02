@@ -173,6 +173,8 @@ function runPlan(repo,plan){
   // Existing mandatory thresholds, not a new allowance or a chunk relocation.
   // Run these immediately; the older budget scripts can skip without dist.
   for(const file of BUILD_BUDGET_REGRESSIONS)run(process.execPath,[file]);
+  // Preserve all existing total and HTML-startup limits as an early check too.
+  run(process.execPath,['scripts/check-build-budget.mjs']);
  }
  // Existing complete npm audit with its HIGH threshold; do not report an
  // advisory outage or a nonzero result as a successful prequalification.

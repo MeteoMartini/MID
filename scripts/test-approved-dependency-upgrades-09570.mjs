@@ -5,7 +5,21 @@ const [pkgText,lockText,policy,deploy,install,audit,patchDeploy,patchInstall,bas
  read('package.json'),read('package-lock.json'),read('MID_DEPENDENCY_UPGRADE_POLICY.md'),read('ci/github/workflows/deploy.yml'),read('ci/github/workflows/install-mid.yml'),read('ci/github/workflows/dependency-audit.yml'),read('workflow-patches/deploy.yml'),read('workflow-patches/install-mid.yml'),read('MID_BASELINE.json'),read('vite.config.ts')
 ]);
 const pkg=JSON.parse(pkgText),lock=JSON.parse(lockText),baseline=JSON.parse(baselineText);
-for(const [name,value] of [['react','19.2.8'],['react-dom','19.2.8'],['react-is','19.2.8'],['recharts','3.10.1']]){assert.equal(pkg.dependencies?.[name],value);assert.equal(lock.packages?.[`node_modules/${name}`]?.version,value)}
+for(const [name,value] of [['react','19.2.8'],['react-dom','19.2.8'],['react-is','19.2.8'],['recharts','3.11.3']]){assert.equal(pkg.dependencies?.[name],value);assert.equal(lock.packages?.[`node_modules/${name}`]?.version,value)}
+// Recharts 3.11.3: registry-pinned rendering family and unchanged security fixes.
+const recharts=lock.packages?.['node_modules/recharts'],vendor=lock.packages?.['node_modules/victory-vendor'];
+assert.equal(lock.packages?.['']?.dependencies?.recharts,'3.11.3');
+assert.equal(recharts?.dependencies?.['victory-vendor'],'^38.1.1');
+assert.equal(recharts?.integrity,'sha512-W/ofl60Bw7Catpq1RkAHqHTbYCddYj4zDno/ay4HOy4vYd3rvD+RmwFifNbs3XaU5s8Exbv2w5iLERBeCCrLeQ==');
+assert.equal(vendor?.version,'38.1.1');
+assert.equal(vendor?.integrity,'sha512-noEFohUwHCd21U8wbPsUqPk1K3w3N1XvdH9UNffEvI3gQdZb6JTKhILbCXLPRorGGubk0C6Da3yXbc2xUEWYgg==');
+assert.equal(recharts?.peerDependenciesMeta?.['@types/react']?.optional,true);
+assert.equal(recharts?.dependencies?.clsx,undefined);
+assert.equal(lock.packages?.['node_modules/clsx'],undefined);
+assert.equal(pkg.overrides?.['@capacitor/cli']?.tar,'8.0.2');
+assert.equal(pkg.overrides?.picomatch,'npm:@ryotsu/picomatch@4.0.7-a');
+assert.equal(lock.packages?.['node_modules/tar']?.version,'8.0.2');
+assert.equal(lock.packages?.['node_modules/cross-spawn']?.version,'7.1.0');
 assert.equal(pkg.dependencies?.['lucide-react'],'^1.40.0');assert.equal(lock.packages?.['node_modules/lucide-react']?.version,'1.40.0');
 assert.equal(lock.packages?.['node_modules/source-map-js']?.version,'1.2.2','Source-map HIGH-Patch muss im qualifizierten Lockfile erhalten bleiben.');
 assert.equal(pkg.devDependencies?.typescript,'7.0.2');assert.equal(pkg.devDependencies?.['typescript-strada'],'npm:typescript@6.0.3');assert.equal(lock.packages?.['node_modules/typescript-strada']?.version,'6.0.3');

@@ -1,18 +1,19 @@
 {
   "schema": 1,
   "version": "0.9.85.555",
-  "title": "Verlässlicherer Software-Update-Vorcheck",
+  "title": "Robustere Wetterdiagramme und messwertbasierte Performance-Prüfung",
   "date": "2026-12-02",
   "external": [
-    "Wartungsupdate: zusätzliche automatische Prüfungen vor Veröffentlichung verhindern, dass Bibliotheksupdates bestehende Größen- und Diagrammverträge verletzen. Wetterdaten, Darstellung und Funktionen bleiben unverändert."
+    "Die Diagramm-Bibliothek erhält Korrekturen für Größenänderungen, Tooltip-Positionen, Touch- und Tastaturbedienung sowie nicht darstellbare Koordinaten. Wetterwerte, NoData-Verträge und fachliche Diagrammlogik bleiben unverändert.",
+    "Softwareupdates werden zusätzlich mit einer frühen, tatsächlichen Build- und Größenprüfung abgesichert."
   ],
   "internal": [
-    "Vorqualifikation für reale Dependency- und Buildänderungen: frischer Vite-Build mit geprüftem Draft-SHA und Version, bestehende Main-/Feature-Chunk-Budgets unverändert, frühe Prüfungen vor teuren Browserregressionen.",
-    "Recharts 3.11.3 wegen tatsächlicher Überschreitung des ChartsVendor-Rohbytebudgets im Source-Gate 46843420158 zurückgestellt. Sämtliche Paket- und Pin-Blobs exakt auf veröffentlichtem .554-Stand; bisheriger Kandidat 02d5dad1fd1965a1a337f07a54e8dd8b2d926f3e historisch gesichert. #985 bleibt offen.",
-    "Zusätzliche registrierte Chart-/Tooltip-/Null-/Exportprüfungen sowie reale SVG-Finitheit, Tastatur, Touch und Resize; native QA des neuen HEAD und vollständige reguläre Gates erforderlich. Keine physische Geräteabnahme behauptet."
+    "Recharts 3.10.1 → 3.11.3, victory-vendor 37.3.6 → 38.1.1, clsx entfällt; ursprüngliche exakt verifizierte Upgrade-/Lock-/Pin-Blobs wiederhergestellt. Andere Paketversionen unverändert.",
+    "Explizite Nutzerentscheidung 02.12.2026: adaptive Performance-Policy in AGENTS.md, ChartsVendor aggregiert 472000 roh / 130000 gzip-9 / 108000 Brotli-11 B, alte übrige Budgets und vollständige Gates unverändert. Grundlage tatsächlicher Source-Fail 46843420158; keine reale Laufzeitverbesserung behauptet.",
+    "Frischer SHA-/Versions-gebundener Draft-Build prüft früh Main-, Feature-, Gesamt-/Startbudgets; reale Chart-/Touch-/Keyboard-/Resize-Regressionen. Neue Native QA und vollständiger Releasepfad erforderlich. Kontinuierliche Netto-Verschlankung mit bestehenden Ownern #985/#1038 (#474 nur historische Referenz)."
   ],
   "sourceOfTruth": [
-    "main=mid-stable=latest/tag v0.9.85.554 d4f3373becacf58f079559cdd839aecd15be19d8; Source46833213730 und Installer46834819941 vollständig success.",
-    "Voriger Kandidat Source46843420158 Core-3/4 failure: 471150 B > 460000 B. Kein Merge/Deployment. #1024 bleibt eigenständiger CD-Draft."
+    "main=mid-stable=latest/tag v0.9.85.554 d4f3373becacf58f079559cdd839aecd15be19d8; Source46833213730 und Installer46834819941 vollständig success. Historische Kandidaten 02d5dad1fd1965a1a337f07a54e8dd8b2d926f3e und a2701e576b69dd44d9396f6b22c872031973c979 bleiben erhalten.",
+    "#985 bleibt für weitere Kandidaten offen; #1024 bleibt eigenständiger CD-Abschluss-Draft."
   ]
 }
