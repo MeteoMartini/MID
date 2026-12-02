@@ -1,0 +1,55 @@
+# MID .557 timeline synchronization recovery
+
+User-authorized P0 recovery in #1083 for installer #1082.
+Stable: c7460a6d147fd0e9415f118c321f98126cfaf69b (.556).
+Frozen pending Main: 62788dbeaafc1a5870ebd3bf0cc118ddaa18060f.
+Both original parents preserved; no reset, force-update or promotion.
+
+## Proven failure mechanism
+
+`RadarPanel` preserves `previousTimeline.current` as an original UTC validity and
+uses `nearestAvailableFrameIndex` when source-confirmed frames arrive. Inserting
+an earlier observation correctly moves the selected original term from index 0
+to index 1. Index stability is not the physical-time selection contract.
+
+The original browser helper required both DOM control values to remain equal to
+the numeric index captured before the asynchronous source response. That can fail
+even when both controls and the displayed validity are correct.
+
+Native baseline 6f0d9182d295533dec27c560ac4e74ba43979748:
+run 46885250794, job143474578976 SUCCESS; all four browser profiles, including
+844/dark/classic, pass without changes to production code.
+
+Controlled negative 77620bcd31c3ed0b150f080a8184f74026d99bf4:
+run46886384300, job143478564085 FAILURE. The existing original composite-times
+response is held until the first selection, then delivers its earlier original
+radar timestamp. In 844/dark/classic the original numeric-index assertion fails
+after exactly5000ms while the displayed requested validity is retained. The other
+three profiles pass. This reproduces the failure mechanism and assertion site;
+it does not retrospectively supply DOM telemetry missing from installer46872395911.
+
+## Correction and permanent regression
+
+Capture the exact selected option's `data-valid-time` before dispatch. Within the
+same5000ms require that exact original UTC validity, equal current select/range
+indices, valid range bounds, and the same displayed ISO UTC time. Wrong validity,
+missing options, range/select disagreement or a stale visible timestamp still
+fail. Never accept a nearest different term as success.
+
+The delayed original-data arrival remains a permanent 844/dark/classic case.
+It must demonstrate index0->1 while retaining the exact requested validity. Then
+explicitly select the newly available earliest term and execute the unchanged
+first/previous/next/keyboard boundary checks. Existing three Draft profiles remain;
+844/dark/classic is added. No timeout increase, repeated seek, synthetic extra
+input event, skip, snapshot mutation or product-data workaround.
+
+The existing map contract regression also executes the actual production timeline
+functions for predecessor insertion and proves that a stale index would select
+the wrong original observation. The preflight test requires the affected profile.
+
+Local Node24: syntax, map contract and14preflight tests pass. Local dependencies
+are a diagnostic installation, not lockfile parity or a native browser acceptance;
+Chromium's wrapper lacks its executable. Exact-head native CI remains required.
+No runtime code, warning/data semantics, workflow permissions or release gates
+are changed. Draft evidence is not Source/Installer/Stable authorization. The
+current fix HEAD's native evidence and full release integration remain to verify.

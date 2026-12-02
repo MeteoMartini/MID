@@ -150,6 +150,7 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
    await direct.locator('option').evaluateAll((options,label)=>options.find(option=>option.label===label)?.value??null,choice.label);
   assert.match(value??'',/^\d+$/,'Term must exist in the real product timeline');
   const requestedValidTime=await direct.locator(`option[value="${value}"]`).getAttribute('data-valid-time');
+  assert.match(requestedValidTime??'',/^\d+$/,'The requested source term has an exact UTC validity');
   await page.evaluate(()=>{
    if(window.__qaTimelineSyncInstalled)return;
    window.__qaTimelineSyncInstalled=true;window.__qaTimelineSyncEvents=[];
@@ -178,7 +179,7 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
    else if(target===max)await timelineRange.press('End');
    else await timelineRange.fill(value);
   }else await direct.selectOption(value);
-  await page.waitForFunction(expected=>document.querySelector('select[aria-label="Kartentermin auswählen"]')?.value===expected,value).catch(async error=>{
+  await page.waitForFunction(expected=>document.querySelector('select[aria-label="Kartentermin auswählen"] option:checked')?.dataset.validTime===expected,requestedValidTime).catch(async error=>{
    const detail=await page.evaluate(()=>({
     timeline:{rangeCount:document.querySelectorAll('.composite-timeline-range input[type="range"]').length,rangeDisabled:document.querySelector('.composite-timeline-range input[type="range"]')?.disabled,rangeMin:document.querySelector('.composite-timeline-range input[type="range"]')?.min,rangeAria:document.querySelector('.composite-timeline-range input[type="range"]')?.getAttribute('aria-label'),selectDisabled:document.querySelector('select[aria-label="Kartentermin auswählen"]')?.disabled,options:[...document.querySelectorAll('select[aria-label="Kartentermin auswählen"] option')].map(option=>({value:option.value,validTime:option.dataset.validTime,disabled:option.disabled})).slice(0,12),focused:document.activeElement?.outerHTML?.slice(0,320)},
     model:document.querySelector('select[aria-label="Modell für Parameter"]')?.value,
@@ -195,7 +196,8 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
    throw error;
   });
   // The React source-select can commit before the visible native range.
-  // Wait for both controls to reflect the exact same selected source term.
+  // Confirm the exact source validity, synchronized controls and displayed UTC time.
+  // A later original observation may insert a predecessor and change its numeric index.
   if(timelineArrivalProbe&&!timelineArrivalReleased){
    timelineArrivalReleased=true;releaseTimelineArrival();
    await page.waitForFunction(time=>[...document.querySelectorAll('select[aria-label="Kartentermin auswählen"] option')].some(option=>option.dataset.validTime===time),String(Date.parse(observedTime)/1000));
@@ -204,8 +206,12 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
   await page.waitForFunction(expected=>{
    const select=document.querySelector('select[aria-label="Kartentermin auswählen"]');
    const range=document.querySelector('.composite-timeline-range input[type="range"]');
-   return select?.value===expected&&range?.value===expected;
-  },value,{timeout:5000}).catch(async error=>{
+   const chosen=select?.selectedOptions[0];
+   const time=document.querySelector('.composite-timeline-time time')||document.querySelector('time.composite-timeline-time');
+   return chosen?.dataset.validTime===expected&&range?.value===select?.value&&
+    Number(range.value)>=Number(range.min)&&Number(range.value)<=Number(range.max)&&
+    time?.dateTime===new Date(Number(expected)*1000).toISOString();
+  },requestedValidTime,{timeout:5000}).catch(async error=>{
    const detail=await page.evaluate(()=>({
     selects:[...document.querySelectorAll('select[aria-label="Kartentermin auswählen"]')].map(select=>({value:select.value,disabled:select.disabled,options:[...select.options].map(option=>({value:option.value,validTime:option.dataset.validTime,selected:option.selected})).slice(0,200)})),
     ranges:[...document.querySelectorAll('.composite-timeline-range input[type="range"]')].map(range=>({value:range.value,min:range.min,max:range.max,disabled:range.disabled,valueText:range.getAttribute('aria-valuetext')})),
@@ -215,12 +221,20 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
     status:document.querySelector('.unified-layer-status')?.textContent?.slice(0,400),
     now:new Date().toISOString()
    }));
-   console.error('MID_TIMELINE_SYNC_FAILURE',{width,theme,design,expected:value,detail});
+   console.error('MID_TIMELINE_SYNC_FAILURE',JSON.stringify({width,theme,design,requestedIndex:value,expectedValidTime:requestedValidTime,detail}));
    throw error;
   });
-  assert.equal(await timelineRange.inputValue(),value,'Visible range and exact source term stay synchronized');
+  assert.equal(await timelineRange.inputValue(),await direct.inputValue(),'Visible range and source select acknowledge the same current index');
+  assert.equal(await direct.locator('option:checked').getAttribute('data-valid-time'),requestedValidTime,'The exact requested source validity survives timeline insertion');
  }
  await chooseTerm('0');
+ if(timelineArrivalProbe){
+  const selected=await direct.locator('option:checked').getAttribute('data-valid-time');
+  assert.equal(selected,String(runMs/1000+3600),'Delayed earlier radar must not change the requested validity');
+  assert.equal(await direct.inputValue(),'1','The selected source term is reindexed after earlier radar arrival');
+  console.log('MID_TIMELINE_REINDEX_PRESERVED',{selected,index:await direct.inputValue()});
+  await chooseTerm('0'); // Explicitly select the newly available earliest source term for boundary checks.
+ }
  // Selecting a native <select> changes its DOM value before React necessarily
  // commits the prev-button disabled state. The contract remains strict:
  // verify selected value AND disabled state, then repeat the original assertion.
