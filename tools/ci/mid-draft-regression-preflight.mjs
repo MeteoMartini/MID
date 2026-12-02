@@ -112,7 +112,8 @@ export function planDraftRegression(paths, directMatches=[],{rechartsChanged=fal
  // a missing decoder is not a weather-code regression or an authorized skip.
  const requiresScientificPython=selected.some(file=>
   file==='scripts/test-ruc-composites-horizons-0985308.mjs'||
-  file==='scripts/test-ruc-map-pipeline-0985305.mjs');
+  file==='scripts/test-ruc-map-pipeline-0985305.mjs'||
+  file==='scripts/test-ruc-lifecycle-0985344.mjs');
  return {
   schema:1,selected,requiresScientificPython,releaseAuthorized:false,rechartsChanged,dependenciesChanged,toolchainChanged,requiresDependencyAudit,requiresBudgetBuild,
   requiresMountainBrowserBuild:selected.includes('scripts/test-mountain-visual-acceptance-18213.mjs'),
