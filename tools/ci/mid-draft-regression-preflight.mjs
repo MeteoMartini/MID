@@ -36,6 +36,36 @@ const BUILD_BUDGET_REGRESSIONS=Object.freeze([
  'scripts/test-bundle-budget-098594.mjs',
  'scripts/test-feature-chunk-budget-098595.mjs'
 ]);
+const TOOLCHAIN_REGRESSIONS=Object.freeze([
+ 'scripts/test-build-identity-0985207.mjs',
+ 'scripts/test-fourteen-css-lazy-0985339.mjs',
+ 'scripts/test-initial-css-budget-contract-0985351.mjs',
+ 'scripts/test-startup-asset-evidence-0985482.mjs',
+ 'scripts/test-startup-js-gate-0985482.mjs',
+ 'scripts/test-runtime-lifecycle-offline-resume-09701.mjs',
+ 'scripts/test-pwa-install.mjs',
+ 'scripts/test-pwa-waiting-update-098524.mjs',
+ 'scripts/test-widget-export-browser-runtime-0985181.mjs',
+ 'scripts/test-ensemble-export-fixed-geometry-071062.mjs',
+ 'scripts/test-ensemble-plot-browser-0952.mjs',
+ // Historical maintenance contracts also enforce exact live toolchain pins.
+ 'scripts/test-dependency-actions-maintenance-096673.mjs',
+ 'scripts/test-dependency-review-098595.mjs',
+ 'scripts/test-lucide-135-maintenance-097616.mjs',
+ 'scripts/test-maintenance-recharts3-cache-ci-08260.mjs',
+ 'scripts/test-github-pr-maintenance-09773.mjs',
+ 'scripts/test-lockfile-audit-tree-097830.mjs',
+ 'scripts/test-typescript-7-compatibility-09760.mjs'
+]);
+export function buildToolchainChanged(before,after){
+ const project=({manifest,lock})=>[
+  manifest.devDependencies?.vite??null,manifest.devDependencies?.['@vitejs/plugin-react']??null,
+  Object.entries(lock.packages??{}).filter(([key])=>
+   /(?:^|\/)node_modules\/(?:vite|rolldown|@vitejs\/plugin-react|@rolldown\/binding-[^/]+|@oxc-project\/types|napi-windows-process-start-time)$/.test(key))
+   .sort(([a],[b])=>a<b?-1:a>b?1:0)
+ ];
+ return JSON.stringify(project(before))!==JSON.stringify(project(after));
+}
 export function dependencyInputsChanged(before,after){
  const project=({manifest,lock})=>{
   const packages=Object.fromEntries(Object.entries(lock.packages??{}).map(([key,value])=>{
@@ -55,12 +85,14 @@ export function assertBudgetBuildIdentity(identity,head,version){
     !Number.isInteger(identity.assetCount)||identity.assetCount<=0)
   throw Error('Budget build must be attributable to exact Draft HEAD and version');
 }
-export function planDraftRegression(paths, directMatches=[],{rechartsChanged=false,dependenciesChanged=false}={}){
+export function planDraftRegression(paths, directMatches=[],{rechartsChanged=false,dependenciesChanged=false,toolchainChanged=false}={}){
  const tests=new Set(directMatches);
  // A change to the real browser runner itself must also execute it.
  if(rechartsChanged||paths.includes('scripts/verify-ensemble-plot-browser-0952.mjs'))
   for(const test of RECHARTS_REGRESSIONS)tests.add(test);
- const requiresBudgetBuild=dependenciesChanged||rechartsChanged||
+ if(toolchainChanged)for(const test of TOOLCHAIN_REGRESSIONS)tests.add(test);
+ const requiresDependencyAudit=dependenciesChanged||rechartsChanged||toolchainChanged;
+ const requiresBudgetBuild=dependenciesChanged||rechartsChanged||toolchainChanged||
   paths.includes('vite.config.ts')||paths.includes('tools/ci/mid-draft-regression-preflight.mjs')||
   BUILD_BUDGET_REGRESSIONS.some(test=>tests.has(test)||paths.includes(test));
  if(requiresBudgetBuild)for(const test of BUILD_BUDGET_REGRESSIONS)tests.add(test);
@@ -82,7 +114,7 @@ export function planDraftRegression(paths, directMatches=[],{rechartsChanged=fal
   file==='scripts/test-ruc-composites-horizons-0985308.mjs'||
   file==='scripts/test-ruc-map-pipeline-0985305.mjs');
  return {
-  schema:1,selected,requiresScientificPython,releaseAuthorized:false,rechartsChanged,dependenciesChanged,requiresBudgetBuild,
+  schema:1,selected,requiresScientificPython,releaseAuthorized:false,rechartsChanged,dependenciesChanged,toolchainChanged,requiresDependencyAudit,requiresBudgetBuild,
   requiresMountainBrowserBuild:selected.includes('scripts/test-mountain-visual-acceptance-18213.mjs'),
   browserPilot:map?{
    file:'scripts/verify-unified-map-browser-0985167.mjs',
@@ -131,7 +163,8 @@ export function inspectDraftRegression(repo,base,head){
  const before=packageChanged?readDependencies(base):null,after=packageChanged?readDependencies(head):null;
  const rechartsChanged=packageChanged&&rechartsDependencyChanged(before,after);
  const dependenciesChanged=packageChanged&&dependencyInputsChanged(before,after);
- const plan=planDraftRegression(paths,[...matches,...paths.filter(path=>registered.has(path))],{rechartsChanged,dependenciesChanged});
+ const toolchainChanged=packageChanged&&buildToolchainChanged(before,after);
+ const plan=planDraftRegression(paths,[...matches,...paths.filter(path=>registered.has(path))],{rechartsChanged,dependenciesChanged,toolchainChanged});
  const files=new Set(git(repo,['ls-tree','-r','--name-only','-z',head,'--','scripts']).split('\0'));
  const unavailable=plan.selected.filter(file=>!registered.has(file)||!files.has(file));
  if(plan.browserPilot)for(const file of [plan.browserPilot.file,plan.browserPilot.native]){
@@ -178,7 +211,7 @@ function runPlan(repo,plan){
  }
  // Existing complete npm audit with its HIGH threshold; do not report an
  // advisory outage or a nonzero result as a successful prequalification.
- if(plan.rechartsChanged)run('npm',['run','audit:all']);
+ if(plan.requiresDependencyAudit)run('npm',['run','audit:all']);
  for(const file of plan.selected)
   if(!(plan.requiresBudgetBuild&&BUILD_BUDGET_REGRESSIONS.includes(file)))run(process.execPath,[file]);
  if(plan.browserPilot){

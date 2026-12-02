@@ -1,3 +1,8 @@
+# MID v0.9.85.556 · Aktualisierte Build-Werkzeuge und robustere CSS-Ladevorgänge
+
+- main=mid-stable=latest/tag v0.9.85.555 146d513eb6799480893b690719cc91f7c0ac3a42; Installer46851527779 und Source46849515330 success.
+- Ursprung #1080 HEAD a21d40ec03da46721e2b23346f629f01cf397ce3; #1024 bleibt eigenständiger CD-Abschluss-Draft.
+
 # MID v0.9.85.555 · Robustere Wetterdiagramme und messwertbasierte Performance-Prüfung
 
 - main=mid-stable=latest/tag v0.9.85.554 d4f3373becacf58f079559cdd839aecd15be19d8; Source46833213730 und Installer46834819941 vollständig success. Historische Kandidaten 02d5dad1fd1965a1a337f07a54e8dd8b2d926f3e und a2701e576b69dd44d9396f6b22c872031973c979 bleiben erhalten.
