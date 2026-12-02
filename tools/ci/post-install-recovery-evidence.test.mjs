@@ -85,3 +85,88 @@ for (const [label, mutate, reason] of [
     });
   });
 }
+
+import {auditPostInstallRecovery} from './audit-post-install-recovery.mjs';
+
+function auditFixture() {
+  const data = fixture();
+  const time = '2026-11-23T20:11:17Z';
+  const repo = {id: 1305110795, full_name: 'MeteoMartini/MID'};
+  Object.assign(data.run, {workflow_id: 315863138, run_number: 2392,
+    check_suite_id: 122467146452, repository: repo, head_repository: repo,
+    actor: {id: 333327823}, triggering_actor: {id: 333327823},
+    created_at: time, run_started_at: time, updated_at: time});
+  for (const job of data.inventory.jobs) {
+    Object.assign(job, {head_branch: 'main', started_at: time, completed_at: time});
+    job.steps.forEach((step, index) => Object.assign(step, {
+      number: index + 1, status: 'completed', started_at: time, completed_at: time,
+    }));
+  }
+  const opts = {main: installedSha, stable, installerId: String(data.run.id)};
+  const rootPath = 'actions/runs/' + opts.installerId;
+  const attemptPath = rootPath + '/attempts/1';
+  const jobsPath = attemptPath + '/jobs?per_page=100';
+  const records = {
+    'branches/main': {name: 'main', protected: true, commit: {sha: installedSha}},
+    'branches/mid-stable': {name: 'mid-stable', protected: true, commit: {sha: stable}},
+    ['commits/' + installedSha]: data.installed,
+    ['commits/' + packetSha]: data.packet,
+    ['compare/' + stable + '...' + installedSha]: data.lineage,
+    [rootPath]: data.run, [attemptPath]: data.run, [jobsPath]: data.inventory,
+  };
+  const counts = {};
+  const get = async (path, mutate) => {
+    if (!Object.hasOwn(records, path)) throw Error('Unexpected endpoint');
+    counts[path] = (counts[path] ?? 0) + 1;
+    const value = JSON.parse(JSON.stringify(records[path]));
+    mutate?.(path, counts[path], value);
+    return value;
+  };
+  return {opts, rootPath, attemptPath, jobsPath, counts, get};
+}
+
+test('post-install audit confirms exact run, attempt and double job inventory; no authority', async () => {
+  const f = auditFixture();
+  const result = await auditPostInstallRecovery(f.opts, path => f.get(path));
+  assert.equal(result.reason, 'POST_INSTALL_PRE_PAGES_FAILURE');
+  assert.equal(result.evidenceComplete, true);
+  assert.equal(result.mergeAuthorized, false);
+  assert.equal(result.releaseAuthorized, false);
+  for (const path of ['branches/main','branches/mid-stable',f.rootPath,f.attemptPath,f.jobsPath]) {
+    assert.equal(f.counts[path], 2);
+  }
+});
+
+for (const [label, target, occurrence, mutate] of [
+  ['foreign repository ID', 'attemptPath', 1, value => {value.repository.id = 1;}],
+  ['foreign workflow', 'rootPath', 1, value => {value.workflow_id++;}],
+  ['different triggering actor', 'attemptPath', 1, value => {value.triggering_actor.id++;}],
+  ['different check suite', 'attemptPath', 1, value => {value.check_suite_id++;}],
+  ['invalid clock', 'attemptPath', 1, value => {value.created_at = '2027-01-01T00:00:00Z';}],
+  ['new attempt', 'rootPath', 2, value => {value.run_attempt = 2;}],
+  ['changed root update', 'rootPath', 2, value => {value.updated_at = '2026-11-23T20:12:00Z';}],
+  ['changed attempt update', 'attemptPath', 2, value => {value.updated_at = '2026-11-23T20:12:00Z';}],
+  ['job drift', 'jobsPath', 2, value => {value.jobs[0].id += 1000;}],
+  ['step drift', 'jobsPath', 2, value => {value.jobs.find(j => j.steps.length).steps[0].name += ' changed';}],
+  ['truncated job inventory', 'jobsPath', 1, value => {value.jobs.pop();}],
+  ['foreign job branch', 'jobsPath', 1, value => {value.jobs[0].head_branch = 'other';}],
+  ['duplicate step number', 'jobsPath', 1, value => {const j = value.jobs.find(j => j.steps.length > 1); j.steps[1].number = j.steps[0].number;}],
+  ['lost branch protection', 'branches/main', 2, value => {value.protected = false;}],
+  ['branch drift', 'branches/mid-stable', 2, value => {value.commit.sha = packetSha;}],
+]) {
+  test('post-install audit rejects ' + label, async () => {
+    const f = auditFixture();
+    await assert.rejects(auditPostInstallRecovery(f.opts, path => f.get(path, (p, count, value) => {
+      if (p === (f[target] ?? target) && count === occurrence) mutate(value);
+    })));
+  });
+}
+
+test('post-install audit tolerates reordered jobs and steps without ignoring content drift', async () => {
+  const f = auditFixture();
+  const result = await auditPostInstallRecovery(f.opts, path => f.get(path, (p, count, value) => {
+    if (p === f.jobsPath && count === 2) {value.jobs.reverse(); for (const j of value.jobs) j.steps.reverse();}
+  }));
+  assert.equal(result.evidenceComplete, true);
+  assert.equal(result.releaseAuthorized, false);
+});

@@ -1,7 +1,7 @@
 {
   "name": "open-meteo-weather-dashboard",
   "private": true,
-  "version": "0.9.85.553",
+  "version": "0.9.85.554",
   "type": "module",
   "scripts": {
     "test:warning-snow-horizon-coherence": "node scripts/test-warning-snow-horizon-coherence-0985417.mjs",
@@ -582,10 +582,10 @@
   "dependencies": {
     "@capacitor/app": "8.1.2",
     "@capacitor/browser": "8.0.5",
-    "@capacitor/core": "8.5.3",
+    "@capacitor/core": "8.6.3",
     "@capacitor/filesystem": "8.1.5",
-    "@capacitor/geolocation": "8.2.4",
-    "@capacitor/ios": "8.5.3",
+    "@capacitor/geolocation": "8.2.5",
+    "@capacitor/ios": "8.6.3",
     "@capacitor/share": "8.0.3",
     "@capacitor/splash-screen": "8.0.2",
     "@capacitor/status-bar": "8.0.4",
@@ -601,7 +601,7 @@
     "recharts": "3.10.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "8.5.3",
+    "@capacitor/cli": "8.6.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
     "@vitejs/plugin-react": "6.1.2",

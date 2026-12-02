@@ -11,6 +11,10 @@ const identity=c=>({sha:c.sha,parents:c.parents.map(p=>p.sha),message:c.commit.m
 const validCommit=c=>SHA.test(c?.sha??'')&&Array.isArray(c.parents)&&c.parents.length>=1&&c.parents.length<=2&&c.parents.every(p=>SHA.test(p?.sha??''))&&new Set(c.parents.map(p=>p.sha)).size===c.parents.length&&typeof c.commit?.message==='string'&&c.commit.message.length<=65536;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);if([...x,...y].some(v=>!Number.isSafeInteger(v)))return false;for(let i=0;i<4;i++){if(x[i]!==y[i])return x[i]>y[i];}return false;};
 const ancestry=(c,from,to)=>from!==to&&c?.status==='ahead'&&c.base_commit?.sha===from&&c.merge_base_commit?.sha===from&&c.behind_by===0&&positive(c.ahead_by)&&c.ahead_by<=LIMIT&&c.ahead_by===c.total_commits&&Array.isArray(c.commits)&&c.commits.length===c.ahead_by&&c.commits.at(-1)?.sha===to&&c.commits.every(v=>SHA.test(v?.sha??''))&&new Set(c.commits.map(v=>v.sha)).size===c.commits.length;
+// Compare the complete relevant commit identity, not incidental API list order.
+// Reject incomplete, duplicate, or changed histories before returning a budget observation.
+const commitInventoryFingerprint=cs=>Array.isArray(cs)&&cs.length>0&&cs.length<=LIMIT&&cs.every(validCommit)&&new Set(cs.map(c=>c.sha)).size===cs.length?JSON.stringify(cs.map(identity).sort((a,b)=>a.sha.localeCompare(b.sha))):null;
+const comparisonFingerprint=(c,from,to)=>ancestry(c,from,to)?commitInventoryFingerprint(c.commits):null;
 const match=(p,n,head,base,branch)=>p?.number===n&&p.state==='open'&&p.draft===false&&p.head?.sha===head&&p.head?.ref===branch&&sameRepo(p.head?.repo)&&p.base?.sha===base&&p.base?.ref==='main'&&sameRepo(p.base?.repo);
 function publication(p,sha){
  const version=p?.version,tag=p?.tag,release=p?.release;
@@ -72,10 +76,13 @@ export async function collectReviewBudget({number,get,readVersion,readTarget,che
    const p={version,tag,release};if(!publication(p,sha))return hold('STABLE_PUBLICATION_UNVERIFIED');publications.push(p);
    if(i>0){const c=await get('compare/'+boundaries[i-1]+'...'+sha);if(!ancestry(c,boundaries[i-1],sha))return hold('STABLE_ANCESTRY_UNVERIFIED');relations.push(c);}
   }
-  const [p,m,st]=await Promise.all([get('pulls/'+number),get('branches/main'),get('branches/mid-stable')]);
+  const firstComparison=comparisonFingerprint(comparison,base,head),firstCommits=commitInventoryFingerprint(prCommits);
+  if(firstComparison===null||firstCommits===null||firstComparison!==firstCommits)return hold('PR_COMPARE_MISMATCH');
+  const [p,m,st,lastComparison,lastCommits]=await Promise.all([get('pulls/'+number),get('branches/main'),get('branches/mid-stable'),get('compare/'+base+'...'+head),get('pulls/'+number+'/commits?per_page=100')]);
+  if(comparisonFingerprint(lastComparison,base,head)!==firstComparison||commitInventoryFingerprint(lastCommits)!==firstCommits)return hold('COMMIT_HISTORY_READBACK_DRIFT');
   for(let i=0;i<boundaries.length;i++){const {version,tag,release}=publications[i], [t,l]=await Promise.all([get('git/ref/tags/v'+version),get('releases/tags/v'+version)]);if(JSON.stringify([t,l])!==JSON.stringify([tag,release]))return hold('PUBLICATION_READBACK_DRIFT');}
   const [fp,fm,fs]=await Promise.all([get('pulls/'+number),get('branches/main'),get('branches/mid-stable')]);
-  if(!match(p,number,head,base,pr.head.ref)||m.commit?.sha!==base||st.commit?.sha!==base||fp.commits!==pr.commits||fm.protected!==true||fs.protected!==true)return hold('LIVE_REF_OR_PR_DRIFT');
+  if(!match(p,number,head,base,pr.head.ref)||p.commits!==pr.commits||m.protected!==true||st.protected!==true||m.commit?.sha!==base||st.commit?.sha!==base||fp?.commits!==pr.commits||fm.protected!==true||fs.protected!==true)return hold('LIVE_REF_OR_PR_DRIFT');
   return inspectReviewBudget({pr,main,stable,comparison,prCommits,publications,relations,target,checkpoint,final:{pr:fp,main:fm.commit?.sha,stable:fs.commit?.sha}});
  }catch{return hold('EVIDENCE_UNAVAILABLE');}
 }

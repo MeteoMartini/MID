@@ -1,3 +1,7 @@
+# MID v0.9.85.554
+
+- Die technische App-Hülle erhält Sicherheits- und Stabilitätskorrekturen. Die Standortfreigabe unter iOS wird zuverlässiger angefordert; Browser-Fallback und bestehende Berechtigungsregeln bleiben erhalten.
+
 # MID v0.9.85.553
 
 - Die technische Stylesheet-Verarbeitung wird aktualisiert. URL-Schreibweisen, CSS-Quellverweise und Fehlermeldungen werden zuverlässiger verarbeitet.

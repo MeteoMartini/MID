@@ -15,3 +15,31 @@ test('four rounds exhaust budget and fifth round is rejected',()=>{const x=fixtu
 test('GET-only collector reads exact evidence twice and refuses publication drift',async()=>{const f=fixture(),map={'pulls/42':f.pr,'branches/main':f.main,'branches/mid-stable':f.stable,['compare/'+c+'...'+g]:f.comparison,'pulls/42/commits?per_page=100':f.prCommits,['compare/'+a+'...'+b]:f.relations[0],['compare/'+b+'...'+c]:f.relations[1]};for(const p of f.publications){map['git/ref/tags/v'+p.version]=p.tag;map['releases/tags/v'+p.version]=p.release;}const counts=new Map(),get=async p=>{assert.ok(Object.hasOwn(map,p));counts.set(p,(counts.get(p)??0)+1);return structuredClone(map[p]);};const input={number:42,get,readVersion:async sha=>f.publications.find(p=>p.tag.object.sha===sha).version,readTarget:async sha=>{assert.equal(sha,g);return f.target;}};assert.equal((await collectReviewBudget(input)).observedRounds,2);assert.equal(counts.get('git/ref/tags/v0.9.85.532'),2);let n=0;input.get=async p=>{const x=await get(p);if(p==='git/ref/tags/v0.9.85.532'&&++n===2)x.object.sha=a;return x;};assert.equal((await collectReviewBudget(input)).reason,'PUBLICATION_READBACK_DRIFT');});
 
 test('historical review budget shares strict catalogue timestamp admission',()=>{for(const t of ['2026-11-29','2026-11-29T02:00:00+00:00','2026-11-29T02:00:00.000Z','2026-11-31T02:00:00Z','2026-11-29T24:00:00Z','invalid',null]){const x=fixture();x.publications[1].release.published_at=t;check(x,'STABLE_PUBLICATION_UNVERIFIED');}const x=fixture();assert.equal(inspectReviewBudget(x).state,'BUDGET_HISTORY_OBSERVED');});
+
+for(const [label,target,mutate,expected] of [
+ ['comparison message drift','compare',x=>{x.commits[0].commit.message='changed';},'COMMIT_HISTORY_READBACK_DRIFT'],
+ ['comparison parent drift','compare',x=>{x.commits[0].parents[0].sha=b;},'COMMIT_HISTORY_READBACK_DRIFT'],
+ ['comparison truncation','compare',x=>{x.commits.pop();},'COMMIT_HISTORY_READBACK_DRIFT'],
+ ['PR message drift','commits',x=>{x[0].commit.message='changed';},'COMMIT_HISTORY_READBACK_DRIFT'],
+ ['duplicate PR commit','commits',x=>{x[1]=structuredClone(x[0]);},'COMMIT_HISTORY_READBACK_DRIFT'],
+ ['PR inventory reordering','commits',x=>{x.reverse();},'NO_AUTHENTICATED_CHECKPOINT'],
+ ['intermediate PR count drift','pulls/42',x=>{x.commits++;},'LIVE_REF_OR_PR_DRIFT'],
+ ['intermediate main protection loss','branches/main',x=>{x.protected=false;},'LIVE_REF_OR_PR_DRIFT'],
+ ['intermediate stable protection loss','branches/mid-stable',x=>{x.protected=false;},'LIVE_REF_OR_PR_DRIFT'],
+]){
+ test('budget history readback: '+label,async()=>{
+  const f=fixture(),comparePath='compare/'+c+'...'+g,commitsPath='pulls/42/commits?per_page=100';
+  const map={'pulls/42':f.pr,'branches/main':f.main,'branches/mid-stable':f.stable,[comparePath]:f.comparison,[commitsPath]:f.prCommits,['compare/'+a+'...'+b]:f.relations[0],['compare/'+b+'...'+c]:f.relations[1]};
+  for(const p of f.publications){map['git/ref/tags/v'+p.version]=p.tag;map['releases/tags/v'+p.version]=p.release;}
+  const path=target==='compare'?comparePath:target==='commits'?commitsPath:target;
+  const counts=new Map();
+  const get=async p=>{assert.ok(Object.hasOwn(map,p));counts.set(p,(counts.get(p)??0)+1);const value=structuredClone(map[p]);if(p===path&&counts.get(p)===2)mutate(value);return value;};
+  const result=await collectReviewBudget({number:42,get,readVersion:async sha=>f.publications.find(p=>p.tag.object.sha===sha).version,readTarget:async()=>f.target});
+  assert.equal(result.reason,expected,path);
+  assert.equal(result.budgetReserved,false);
+  assert.equal(result.mitigationAuthorized,false);
+  assert.equal(result.releaseAuthorized,false);
+  assert.equal(counts.get(comparePath),2);
+  assert.equal(counts.get(commitsPath),2);
+ });
+}
