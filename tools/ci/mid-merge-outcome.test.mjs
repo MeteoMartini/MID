@@ -60,12 +60,13 @@ test('real workflow shell never PUTs after failed preparation and never replays 
  const end=workflow.indexOf('\n\n      # Scope evidence',start),script=workflow.slice(start,end).split('\n').map(l=>l.slice(10)).join('\n');
  const dir=await mkdtemp(path.join(tmpdir(),'mid-merge-shell-'));
  try{
-  for(const mode of ['prepare-fails','lost-response-resolved','lost-response-unresolved','merge-rejected','success']){
+  for(const mode of ['prepare-fails','claim-fails','lost-response-resolved','lost-response-unresolved','merge-rejected','success']){
    const log=path.join(dir,mode+'.calls'),output=path.join(dir,mode+'.out');
    const prefix=`git(){ echo "$EXPECTED_WORKFLOW_SHA"; }
 node(){
  case "$1:\${2-}" in
   tools/ci/mid-review-premerge-guard.mjs:) return 0;;
+  tools/ci/mid-source-claim.mjs:) [ "$MODE" != claim-fails ] || return 8; return 0;;
   tools/ci/mid-merge-outcome.mjs:prepare) [ "$MODE" != prepare-fails ] || return 7; echo '{}';;
   tools/ci/mid-merge-outcome.mjs:resolve) [ "$MODE" != lost-response-unresolved ] || return 8; echo '{"mergeSha":"${sha('e')}"}';;
   *) return 9;;
@@ -83,7 +84,7 @@ gh(){
 `;
    const r=spawnSync('bash',['-c',prefix+script],{cwd:new URL('../../',import.meta.url),env:{PATH:process.env.PATH??'/usr/bin:/bin',MODE:mode,CALL_LOG:log,GITHUB_OUTPUT:output,RUNNER_TEMP:dir,EXPECTED_WORKFLOW_SHA:sha('a'),EXPECTED_HEAD_SHA:sha('b'),PR_NUMBER:'1076',GITHUB_REPOSITORY:repo.full_name},encoding:'utf8',timeout:5000});
    assert.ifError(r.error);let calls='';try{calls=await readFile(log,'utf8')}catch{}
-   assert.equal(calls,mode==='prepare-fails'?'':'PUT\n',mode);
+   assert.equal(calls,['prepare-fails','claim-fails'].includes(mode)?'':'PUT\n',mode);
    const success=['lost-response-resolved','success'].includes(mode);assert.equal(r.status===0,success,mode+' '+r.stderr);
    let result='';try{result=await readFile(output,'utf8')}catch{}
    assert.equal(result,success?'merge_sha='+sha('e')+'\n':'',mode);

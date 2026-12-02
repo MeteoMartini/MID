@@ -197,6 +197,8 @@ jobs:
           # After an ambiguous transport failure, resolve state by GET only.
           MID_MERGE_SNAPSHOT="$(node tools/ci/mid-merge-outcome.mjs prepare)"
           export MID_MERGE_SNAPSHOT
+          # One persistent create-only reservation; never continue on unknown.
+          node tools/ci/mid-source-claim.mjs
           if response="$(gh api --method PUT "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/merge" -f merge_method=squash -f sha="${EXPECTED_HEAD_SHA}" -f commit_title="MID Agent-Release PR #${PR_NUMBER}" 2>/dev/null)"; then
             if [ "$(jq -r '.merged' <<<"$response")" != "true" ]; then
               echo "::error::GitHub hat den geprüften Agent-PR nicht zusammengeführt; kein weiterer Mergeversuch."

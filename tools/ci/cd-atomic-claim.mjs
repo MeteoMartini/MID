@@ -6,20 +6,20 @@ const SHA=/^[a-f0-9]{40}$/,hash=s=>createHash('sha256').update(s).digest('hex');
 const keys=['kind','pr','version','epochSha','baseSha','headSha','round'];
 const fail=()=>{throw Error('MID_CLAIM_SCOPE_INVALID')};
 export function claimIdentity(scope){
- if(!scope||Object.keys(scope).sort().join('|')!==[...keys].sort().join('|')||!['review-round','successor-ready','build-ab'].includes(scope.kind)||!Number.isSafeInteger(scope.pr)||scope.pr<1||typeof scope.version!=='string'||!/^0(?:\.(?:0|[1-9][0-9]*)){3}$/.test(scope.version)||!scope.version.split('.').every(p=>Number.isSafeInteger(Number(p)))||['epochSha','baseSha','headSha'].some(k=>typeof scope[k]!=='string'||!SHA.test(scope[k]))||scope.headSha===scope.baseSha||!Number.isSafeInteger(scope.round)||(scope.kind==='review-round'?scope.round<1||scope.round>4:scope.round!==0))fail();
+ if(!scope||Object.keys(scope).sort().join('|')!==[...keys].sort().join('|')||!['review-round','successor-ready','build-ab','source-merge'].includes(scope.kind)||!Number.isSafeInteger(scope.pr)||scope.pr<1||typeof scope.version!=='string'||!/^0(?:\.(?:0|[1-9][0-9]*)){3}$/.test(scope.version)||!scope.version.split('.').every(p=>Number.isSafeInteger(Number(p)))||['epochSha','baseSha','headSha'].some(k=>typeof scope[k]!=='string'||!SHA.test(scope[k]))||scope.headSha===scope.baseSha||!Number.isSafeInteger(scope.round)||(scope.kind==='review-round'?scope.round<1||scope.round>4:scope.round!==0))fail();
  const canonical=Object.fromEntries(keys.map(k=>[k,scope[k]]));
  // A new repair head/base must not replenish the same epoch/version budget.
- const key=scope.kind==='review-round'?[scope.kind,scope.pr,scope.version,scope.epochSha,scope.round]:keys.map(k=>canonical[k]);
- return {scope:canonical,ref:'refs/heads/codex/v'+scope.version+'-cd-claim-'+hash(JSON.stringify(key))};
+ const key=scope.kind==='review-round'?[scope.kind,scope.pr,scope.version,scope.round]:keys.map(k=>canonical[k]);
+ return {scope:canonical,ref:'refs/tags/mid-cd-claims/v'+scope.version+'/'+hash(JSON.stringify(key))};
 }
-const hold=reason=>({schema:'mid.atomic-claim.v1',state:'HOLD',reason,acquired:false,actionAuthorized:false,releaseAuthorized:false});
+const hold=reason=>({schema:'mid.atomic-claim.v2',state:'HOLD',reason,acquired:false,actionAuthorized:false,releaseAuthorized:false});
 export async function acquireAtomicClaim({scope,owner,createRecord,createRef,readRef}={}){
  let identity;try{identity=claimIdentity(scope)}catch{return hold('INVALID_SCOPE')}
  if(typeof owner!=='string'||!/^[A-Za-z0-9._:-]{1,160}$/.test(owner)||[createRecord,createRef,readRef].some(f=>typeof f!=='function'))return hold('INVALID_ADAPTER_OR_OWNER');
- const record={schema:'mid.atomic-claim-record.v1',repository:'MeteoMartini/MID',...identity,owner,actionAuthorized:false,releaseAuthorized:false};
+ const record={schema:'mid.atomic-claim-record.v2',repository:'MeteoMartini/MID',...identity,owner,actionAuthorized:false,releaseAuthorized:false};
  let commit;
  try{commit=await createRecord(JSON.stringify(record,null,2)+'\n');if(typeof commit!=='string'||!SHA.test(commit))return hold('RECORD_UNVERIFIED')}
- catch{return hold('RECORD_UNVERIFIED')}
+ catch(error){return hold(['MID_CLAIM_POLICY_MISSING','MID_CLAIM_POLICY_UNVERIFIED'].includes(error?.message)?error.message:'RECORD_UNVERIFIED')}
  // Exactly ONE create attempt. Existing/uncertain claims are never reacquired,
  // even by the same owner. No lease expiry, refund, deletion or write retry.
  let created;
@@ -29,16 +29,22 @@ export async function acquireAtomicClaim({scope,owner,createRecord,createRef,rea
   const observed=await readRef(identity.ref);
   if(observed?.ref!==identity.ref||observed.object?.type!=='commit'||observed.object.sha!==commit)return hold('READBACK_DRIFT');
  }catch{return hold('READBACK_UNAVAILABLE')}
- return {schema:'mid.atomic-claim.v1',state:'CLAIM_ACQUIRED_ONCE',acquired:true,ref:identity.ref,commitSha:commit,scope:identity.scope,owner,actionAuthorized:false,releaseAuthorized:false};
+ return {schema:'mid.atomic-claim.v2',state:'CLAIM_ACQUIRED_ONCE',acquired:true,ref:identity.ref,commitSha:commit,scope:identity.scope,owner,actionAuthorized:false,releaseAuthorized:false};
 }
 
+// Two separate guards: create is allowed to known controllers; updates/deletes
+// are NOT bypassable by either App. Only the repository owner retains recovery.
+export function claimStoreProtected(creation,immutable){
+ const check=(r,name,rules,actors)=>r?.target==='tag'&&r.enforcement==='active'&&r.name===name&&r.source_type==='Repository'&&r.source==='MeteoMartini/MID'&&JSON.stringify(r.conditions?.ref_name?.include)===JSON.stringify(['refs/tags/mid-cd-claims/**'])&&Array.isArray(r.conditions?.ref_name?.exclude)&&r.conditions.ref_name.exclude.length===0&&Array.isArray(r.rules)&&JSON.stringify(r.rules.map(v=>v.type).sort())===JSON.stringify([...rules].sort())&&Array.isArray(r.bypass_actors)&&JSON.stringify(r.bypass_actors.map(v=>v.actor_type+':'+v.actor_id+':'+v.bypass_mode).sort())===JSON.stringify([...actors].sort());
+ return check(creation,'MID CD claim creation',['creation'],['Integration:5059236:always','Integration:1144995:always','User:75040651:always'])&&check(immutable,'MID CD claim immutable',['update','deletion'],['User:75040651:always']);
+}
 // Transport for the already authorized coordinator's existing token. GitHub
 // branch rules, not caller booleans, enforce its right to create the claim ref.
 export function githubClaimTransport({token,baseSha,fetchImpl=globalThis.fetch}={}){
  if(typeof token!=='string'||token.length<12||token.length>4096||/\s/.test(token)||typeof baseSha!=='string'||!SHA.test(baseSha)||typeof fetchImpl!=='function')fail();
- const root='https://api.github.com/repos/MeteoMartini/MID/';let calls=0;
+ const root='https://api.github.com/repos/MeteoMartini/MID/';let calls=0,policy=false;
  const api=async(method,path,body)=>{
-  if(++calls>6)throw Error('MID_CLAIM_REQUEST_LIMIT');
+  if(++calls>12)throw Error('MID_CLAIM_REQUEST_LIMIT');
   const r=await fetchImpl(root+path,{method,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(20000),headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2026-03-10',Authorization:'Bearer '+token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
   if(r.redirected||r.url!==root+path||!/^application\/(?:json|vnd\.github\+json)(?:\s*;|$)/i.test(r.headers.get('content-type')??''))throw Error('MID_CLAIM_RESPONSE_UNVERIFIED');
   const reader=r.body?.getReader();if(!reader)throw Error('MID_CLAIM_RESPONSE_UNVERIFIED');
@@ -47,12 +53,22 @@ export function githubClaimTransport({token,baseSha,fetchImpl=globalThis.fetch}=
   finally{try{await reader.cancel()}catch{}reader.releaseLock()}
   return {status:r.status,data:JSON.parse(text)};
  };
+ const ensurePolicy=async()=>{
+  if(policy)return;
+  const list=await api('GET','rulesets');
+  if(list.status!==200||!Array.isArray(list.data)||list.data.length>=100)throw Error('MID_CLAIM_POLICY_UNVERIFIED');
+  const matches=['MID CD claim creation','MID CD claim immutable'].map(name=>list.data.filter(r=>r.name===name&&r.target==='tag'));
+  if(matches.some(rows=>rows.length!==1||!Number.isSafeInteger(rows[0].id)||rows[0].id<1))throw Error('MID_CLAIM_POLICY_MISSING');
+  const rules=[];for(const rows of matches){const r=await api('GET','rulesets/'+rows[0].id);if(r.status!==200)throw Error('MID_CLAIM_POLICY_UNVERIFIED');rules.push(r.data);}
+  if(!claimStoreProtected(...rules))throw Error('MID_CLAIM_POLICY_UNVERIFIED');policy=true;
+ };
  return {
   createRecord:async bytes=>{
    if(typeof bytes!=='string'||Buffer.byteLength(bytes)>8192)fail();
    const record=JSON.parse(bytes),identity=claimIdentity(record.scope);
-   const expected={schema:'mid.atomic-claim-record.v1',repository:'MeteoMartini/MID',...identity,owner:record.owner,actionAuthorized:false,releaseAuthorized:false};
+   const expected={schema:'mid.atomic-claim-record.v2',repository:'MeteoMartini/MID',...identity,owner:record.owner,actionAuthorized:false,releaseAuthorized:false};
    if(typeof record.owner!=='string'||!/^[A-Za-z0-9._:-]{1,160}$/.test(record.owner)||JSON.stringify(expected,null,2)+'\n'!==bytes)fail();
+   await ensurePolicy();
    const base=await api('GET','git/commits/'+baseSha);
    if(base.status!==200||base.data.sha!==baseSha||!SHA.test(base.data.tree?.sha??''))throw Error('MID_CLAIM_BASE_UNVERIFIED');
    const blob=await api('POST','git/blobs',{content:bytes,encoding:'utf-8'});
@@ -65,11 +81,12 @@ export function githubClaimTransport({token,baseSha,fetchImpl=globalThis.fetch}=
    return commit.data.sha;
   },
   createRef:async(ref,sha)=>{
-   if(!/^refs\/heads\/codex\/v0(?:\.(?:0|[1-9][0-9]*)){3}-cd-claim-[a-f0-9]{64}$/.test(ref??'')||!SHA.test(sha??''))fail();
+   if(!/^refs\/tags\/mid-cd-claims\/v0(?:\.(?:0|[1-9][0-9]*)){3}\/[a-f0-9]{64}$/.test(ref??'')||!SHA.test(sha??''))fail();
+   await ensurePolicy();
    const r=await api('POST','git/refs',{ref,sha});return {...r.data,status:r.status};
   },
   readRef:async ref=>{
-   if(!/^refs\/heads\/codex\/v0(?:\.(?:0|[1-9][0-9]*)){3}-cd-claim-[a-f0-9]{64}$/.test(ref??''))fail();
+   if(!/^refs\/tags\/mid-cd-claims\/v0(?:\.(?:0|[1-9][0-9]*)){3}\/[a-f0-9]{64}$/.test(ref??''))fail();
    const r=await api('GET','git/ref/'+ref.slice(5));if(r.status!==200)throw Error('MID_CLAIM_REF_UNVERIFIED');return r.data;
   }
  };
