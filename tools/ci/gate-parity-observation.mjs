@@ -273,10 +273,25 @@ const PLAN_MODULES=['scripts/regression-suite.mjs','scripts/regression-shards.mj
 const gitHash=(kind,raw)=>createHash('sha1').update(kind+' '+raw.length+'\0').update(raw).digest('hex');
 const sha256=raw=>createHash('sha256').update(raw).digest('hex');
 const safeTreePath=name=>typeof name==='string'&&name.length>0&&name.length<=4096&&!name.includes('\\')&&!name.includes('\0')&&!name.split('/').some(s=>!s||s==='.'||s==='..'||s.toLowerCase()==='.git');
+// Parse the exact native cat-file protocol; reported object IDs are never trusted.
+export function parseGitBlobBatch(bytes,ids){
+ if(!Buffer.isBuffer(bytes)||bytes.length>32*1024*1024+4096||!Array.isArray(ids)||ids.length<1||ids.length>16||new Set(ids).size!==ids.length||ids.some(id=>!valid(SHA,id)))fail('invalid git batch');
+ const result=new Map();let offset=0;
+ for(const id of ids){
+  const end=bytes.indexOf(10,offset);if(end<offset||end-offset>80)fail('invalid git batch header');
+  const header=bytes.subarray(offset,end).toString('ascii'),m=/^([a-f0-9]{40}) blob (0|[1-9][0-9]*)$/.exec(header);
+  if(!m||m[1]!==id||!bytes.subarray(offset,end).equals(Buffer.from(header,'ascii')))fail('git batch identity or type');
+  const size=Number(m[2]);offset=end+1;
+  if(!Number.isSafeInteger(size)||size>2*1024*1024||offset+size>=bytes.length||bytes[offset+size]!==10)fail('git batch size or framing');
+  const raw=bytes.subarray(offset,offset+size);if(gitHash('blob',raw)!==id)fail('git batch digest');
+  result.set(id,raw);offset+=size+1;
+ }
+ if(offset!==bytes.length)fail('git batch trailing bytes');return result;
+}
 function pinnedGit(root){
  if(typeof root!=='string'||!path.isAbsolute(root))fail('absolute git repository required');
  const env={...Object.fromEntries(Object.entries(process.env).filter(([k])=>!k.startsWith('GIT_'))),GIT_NO_REPLACE_OBJECTS:'1',GIT_NO_LAZY_FETCH:'1',GIT_TERMINAL_PROMPT:'0',GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null'};
- const git=args=>execFileSync('git',['--no-replace-objects',...args],{cwd:root,env,timeout:10000,maxBuffer:2*1024*1024,stdio:['ignore','pipe','pipe']});
+ const git=(args,options={})=>execFileSync('git',['--no-replace-objects',...args],{cwd:root,env,timeout:10000,maxBuffer:2*1024*1024,stdio:['pipe','pipe','pipe'],...options});
  if(git(['rev-parse','--show-object-format']).toString('utf8').trim()!=='sha1')fail('unsupported git object format');
  const cache=new Map();let total=0;
  function object(kind,sha){
@@ -308,7 +323,18 @@ function pinnedGit(root){
   }
   walk(sha,'',0);return map;
  }
- return {commit,tree,blob:sha=>object('blob',sha)};
+ function prefetchBlobs(ids){
+  if(!Array.isArray(ids)||ids.some(id=>!valid(SHA,id)))fail('invalid blob inventory');
+  const missing=[...new Set(ids)].filter(id=>!cache.has('blob:'+id));
+  if(cache.size+missing.length>12000)fail('git object inventory limit');
+  for(let i=0;i<missing.length;i+=16){
+   const chunk=missing.slice(i,i+16),rows=parseGitBlobBatch(git(['cat-file','--batch'],{input:chunk.join('\n')+'\n',maxBuffer:32*1024*1024+4096}),chunk);
+   const size=[...rows.values()].reduce((n,b)=>n+b.length,0);
+   if(total+size>128*1024*1024)fail('git object digest or size');
+   total+=size;for(const [id,raw] of rows)cache.set('blob:'+id,raw);
+  }
+ }
+ return {commit,tree,blob:sha=>object('blob',sha),prefetchBlobs};
 }
 // Match the exact pinned Git objects, not a reported build hash or PR title.
 // Independent run/checkout provenance remains a separate requirement.
@@ -362,6 +388,7 @@ export async function deriveExecutionExpectations({root,phase,headSha,baseSha=nu
  for(const k of ['requiredRegressionTests','regressionTests']){
   const list=baseline[k];if(!Array.isArray(list)||list.length!==names.length||new Set(list).size!==names.length||JSON.stringify([...list].sort())!==JSON.stringify(expectedPaths))fail('baseline test inventory mismatch');
  }
+ git.prefetchBlobs(names.map(n=>regular('scripts/'+n).sha));
  const hashes=new Map(names.map(n=>[n,sha256(git.blob(regular('scripts/'+n).sha))]));
  const heavy=Object.values(REGRESSION_HEAVY_SHARDS).flat(),heavySet=new Set(heavy);
  if(heavySet.size!==heavy.length||heavy.some(n=>!hashes.has(n)))fail('heavy test inventory mismatch');

@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {observeRegressionGate,compareGateParity,observeExecutionReport,observeExecutionArchive,inspectExecutionSnapshot,collectNativeExecutionEvidence,collectNativePinnedExecutionEvidence,collectExecutionEvidence,deriveExecutionExpectations,collectPinnedExecutionEvidence,deriveMergePackageTreeLineage,collectPackagedSourceExecutionEvidence,collectNativePackagedSourceExecutionEvidence} from './gate-parity-observation.mjs';
+import {observeRegressionGate,compareGateParity,observeExecutionReport,observeExecutionArchive,inspectExecutionSnapshot,collectNativeExecutionEvidence,collectNativePinnedExecutionEvidence,collectExecutionEvidence,deriveExecutionExpectations,collectPinnedExecutionEvidence,parseGitBlobBatch,deriveMergePackageTreeLineage,collectPackagedSourceExecutionEvidence,collectNativePackagedSourceExecutionEvidence} from './gate-parity-observation.mjs';
 const repo={id:1305110795,full_name:'MeteoMartini/MID'},sha=c=>c.repeat(40),hash=c=>c.repeat(64);
 test('already-serial fixture text never causes external reads or parallel admission',async()=>{
  const root='/mid-plan-test',seen=[];
@@ -438,5 +438,23 @@ test('native Git object lineage: exact synthetic merge tree, squash parent, ZIP-
   git('checkout','-q','--detach',mergeSha);await writeFile(path.join(root,'MID-professional-replacement.zip'),'fixture');await writeFile(path.join(root,'file.txt'),'unexpected');git('add','.');git('commit','-qm','bad content');assert.throws(()=>deriveMergePackageTreeLineage({...pins,packageSha:git('rev-parse','HEAD')}),/non-ZIP/);
   git('checkout','-q','--detach',mergeSha);await writeFile(path.join(root,'MID-professional-replacement.zip'),'fixture');await writeFile(path.join(root,'extra'),'unexpected');git('add','.');git('commit','-qm','bad inventory');assert.throws(()=>deriveMergePackageTreeLineage({...pins,packageSha:git('rev-parse','HEAD')}),/non-ZIP/);
   git('checkout','-q','--detach',mergeSha);await symlink('file.txt',path.join(root,'MID-professional-replacement.zip'));git('add','.');git('commit','-qm','unsafe ZIP');assert.throws(()=>deriveMergePackageTreeLineage({...pins,packageSha:git('rev-parse','HEAD')}),/unsafe/);
+ }finally{await rm(root,{recursive:true,force:true});}
+});
+
+
+test('native blob batch binds exact binary framing, order, bytes and SHA-1',async()=>{
+ const root=await mkdtemp(path.join(tmpdir(),'mid-blob-batch-'));
+ try{
+  const git=(args,input)=>execFileSync('git',args,{cwd:root,input,stdio:['pipe','pipe','pipe']});
+  git(['init','-q','--object-format=sha1']);
+  const blobs=[Buffer.from([0,10,255,1]),Buffer.alloc(0),Buffer.from('content\nwith framing')];
+  const ids=blobs.map(b=>git(['hash-object','-w','--stdin'],b).toString().trim());
+  const raw=git(['cat-file','--batch'],ids.join('\n')+'\n'),rows=parseGitBlobBatch(raw,ids);
+  assert.deepEqual([...rows.values()],blobs);
+  for(const candidate of [raw.subarray(0,-1),Buffer.concat([raw,Buffer.from('x')]),Buffer.from(raw.toString('latin1').replace(' blob ',' tree '),'latin1')])assert.throws(()=>parseGitBlobBatch(candidate,ids));
+  const corrupt=Buffer.from(raw);corrupt[raw.indexOf(10)+1]^=1;assert.throws(()=>parseGitBlobBatch(corrupt,ids));
+  assert.throws(()=>parseGitBlobBatch(raw,[...ids].reverse()));assert.throws(()=>parseGitBlobBatch(raw,[ids[0],ids[0]]));
+  for(const size of ['-1','01','2097153','999999999999999999999'])assert.throws(()=>parseGitBlobBatch(Buffer.from(ids[0]+' blob '+size+'\n'),[ids[0]]));
+  assert.throws(()=>parseGitBlobBatch(Buffer.from(ids[0]+' missing\n'),[ids[0]]));
  }finally{await rm(root,{recursive:true,force:true});}
 });
