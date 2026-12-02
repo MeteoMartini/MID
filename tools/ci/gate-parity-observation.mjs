@@ -259,6 +259,16 @@ export async function collectNativePinnedExecutionEvidence(options={}){
  catch{return collectionHold('EVIDENCE_UNAVAILABLE');}
 }
 
+/** Native source collector additionally bound to exact squash/package trees.
+ * Protected-host admission does not authenticate caller-supplied event pins.
+ */
+export async function collectNativePackagedSourceExecutionEvidence(options={}){
+ const adapter=nativeExecutionAdapter();
+ if(!adapter)return collectionHold('CONSUMER_HOST_UNVERIFIED');
+ try{return await collectPackagedSourceExecutionEvidence({...options,root:process.cwd(),...adapter});}
+ catch{return collectionHold('EVIDENCE_UNAVAILABLE');}
+}
+
 const PLAN_MODULES=['scripts/regression-suite.mjs','scripts/regression-shards.mjs','scripts/regression-execution.mjs','scripts/run-regressions.mjs','scripts/lib/regression-execution-observation.mjs'];
 const gitHash=(kind,raw)=>createHash('sha1').update(kind+' '+raw.length+'\0').update(raw).digest('hex');
 const sha256=raw=>createHash('sha256').update(raw).digest('hex');
@@ -391,4 +401,17 @@ export async function collectPinnedExecutionEvidence({root,phase,headSha,baseSha
  return {...collected,status:'MATCHED_PINNED_PLAN_AND_DIGEST_BOUND_RUN_ONLY',
   checkoutSha,checkoutTreeSha:plan.checkoutTreeSha,workflowSha,workflowBlobSha:plan.workflowBlobSha,
   testCount:plan.suite.length,gitPlanDerived:true,snapshotProvenanceVerified:false,eventProvenanceVerified:false};
+}
+
+/** Bind the same source run/plan pins to the tested tree, squash and ZIP-only
+ * package before any API read. This remains observation, not promotion proof.
+ */
+export async function collectPackagedSourceExecutionEvidence({root,headSha,baseSha,eventSha,checkoutSha,workflowSha,mergeSha,packageSha,runId,attempt,get,download}={}){
+ if(!positive(runId)||!positive(attempt)||typeof get!=='function'||typeof download!=='function')return collectionHold('BAD_INPUT');
+ let lineage;
+ try{lineage=deriveMergePackageTreeLineage({root,baseSha,headSha,checkoutSha,mergeSha,packageSha});}
+ catch{return collectionHold('MERGE_PACKAGE_LINEAGE_UNVERIFIED');}
+ const collected=await collectPinnedExecutionEvidence({root,phase:'source',headSha,baseSha,eventSha,checkoutSha,workflowSha,runId,attempt,get,download});
+ if(collected.status!=='MATCHED_PINNED_PLAN_AND_DIGEST_BOUND_RUN_ONLY')return collected;
+ return {...collected,status:'MATCHED_PACKAGED_SOURCE_EXECUTION_ONLY',mergePackageLineage:lineage};
 }
