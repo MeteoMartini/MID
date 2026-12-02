@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import {spawnSync} from 'node:child_process';
+import {readFileSync,statSync} from 'node:fs';
 import {basename, delimiter, join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {parseArgs} from 'node:util';
@@ -10,8 +11,59 @@ const MAP_TEST=/^scripts\/(?:test|verify)-[^/]*(?:map|radar)[^/]*\.mjs$/i;
 const WORKFLOW=/^(?:\.github\/workflows\/|ci\/github\/workflows\/|scripts\/sync-github-workflows\.mjs$)/;
 const RELEASE=/^(?:tools\/ci\/|MID_(?:BASELINE\.json|SOURCE_OF_TRUTH\.md)$|package(?:-lock)?\.json$)/;
 
-export function planDraftRegression(paths, directMatches=[]){
+// A library-only update can alter real chart behavior without touching src/.
+const RECHARTS_REGRESSIONS=Object.freeze([
+ "scripts/test-chart-layout-079.mjs",
+ "scripts/test-ensemble-axis-alignment.mjs",
+ "scripts/test-ensemble-nullability-07831.mjs",
+ "scripts/test-ensemble-weather-overlay-tooltip-08268.mjs",
+ "scripts/test-ensemble-mobile-temperature-tooltip-09412.mjs",
+ "scripts/test-ensemble-tooltip-axis-device-layout-08309.mjs",
+ "scripts/test-ensemble-export-fixed-geometry-071062.mjs",
+ "scripts/test-recharts3-reference-dot-buildfix-08261.mjs",
+ "scripts/test-ensemble-plot-browser-0952.mjs"
+]);
+export function rechartsDependencyChanged(before,after){
+ const project=({manifest,lock})=>[
+  manifest.dependencies?.recharts??null,
+  lock.packages?.['']?.dependencies?.recharts??null,
+  lock.packages?.['node_modules/recharts']??null,
+  lock.packages?.['node_modules/victory-vendor']??null
+ ];
+ return JSON.stringify(project(before))!==JSON.stringify(project(after));
+}
+const BUILD_BUDGET_REGRESSIONS=Object.freeze([
+ 'scripts/test-bundle-budget-098594.mjs',
+ 'scripts/test-feature-chunk-budget-098595.mjs'
+]);
+export function dependencyInputsChanged(before,after){
+ const project=({manifest,lock})=>{
+  const packages=Object.fromEntries(Object.entries(lock.packages??{}).map(([key,value])=>{
+   if(key!=='')return [key,value];
+   const {version,...rest}=value;
+   return [key,rest];
+  }));
+  return [manifest.dependencies??{},manifest.devDependencies??{},manifest.optionalDependencies??{},
+   manifest.peerDependencies??{},manifest.overrides??{},manifest.engines??{},
+   lock.lockfileVersion??null,packages,lock.dependencies??{}];
+ };
+ return JSON.stringify(project(before))!==JSON.stringify(project(after));
+}
+export function assertBudgetBuildIdentity(identity,head,version){
+ if(identity?.schema!=='mid.web-build-identity.v1'||identity.sourceGitSha!==head||
+    identity.version!==version||!/^([a-f0-9]{64})$/.test(identity.assetsSha256??'')||
+    !Number.isInteger(identity.assetCount)||identity.assetCount<=0)
+  throw Error('Budget build must be attributable to exact Draft HEAD and version');
+}
+export function planDraftRegression(paths, directMatches=[],{rechartsChanged=false,dependenciesChanged=false}={}){
  const tests=new Set(directMatches);
+ // A change to the real browser runner itself must also execute it.
+ if(rechartsChanged||paths.includes('scripts/verify-ensemble-plot-browser-0952.mjs'))
+  for(const test of RECHARTS_REGRESSIONS)tests.add(test);
+ const requiresBudgetBuild=dependenciesChanged||rechartsChanged||
+  paths.includes('vite.config.ts')||paths.includes('tools/ci/mid-draft-regression-preflight.mjs')||
+  BUILD_BUDGET_REGRESSIONS.some(test=>tests.has(test)||paths.includes(test));
+ if(requiresBudgetBuild)for(const test of BUILD_BUDGET_REGRESSIONS)tests.add(test);
  const map=paths.some(path=>MAP.test(path)||MAP_TEST.test(path));
  if(map){
   tests.add('scripts/test-adaptive-native-maps-0985141.mjs');
@@ -30,7 +82,7 @@ export function planDraftRegression(paths, directMatches=[]){
   file==='scripts/test-ruc-composites-horizons-0985308.mjs'||
   file==='scripts/test-ruc-map-pipeline-0985305.mjs');
  return {
-  schema:1,selected,requiresScientificPython,releaseAuthorized:false,
+  schema:1,selected,requiresScientificPython,releaseAuthorized:false,rechartsChanged,dependenciesChanged,requiresBudgetBuild,
   requiresMountainBrowserBuild:selected.includes('scripts/test-mountain-visual-acceptance-18213.mjs'),
   browserPilot:map?{
    file:'scripts/verify-unified-map-browser-0985167.mjs',
@@ -69,7 +121,17 @@ export function inspectDraftRegression(repo,base,head){
  const matches=terms.length?git(repo,['grep','-l','-z','-F','-f','-',head,'--','scripts/test-*.mjs'],{
   input:[...new Set(terms)].join('\n')+'\n',allowNoMatch:true
  }).split('\0').filter(Boolean).map(path=>path.slice(head.length+1)):[];
- const plan=planDraftRegression(paths,[...matches,...paths.filter(path=>registered.has(path))]);
+ // Compare immutable package snapshots, not the branch name or merely the
+ // presence of package.json. Unrelated dependency upgrades need no chart pilot.
+ const packageChanged=paths.some(path=>path==='package.json'||path==='package-lock.json');
+ const readDependencies=sha=>({
+  manifest:JSON.parse(git(repo,['show',sha+':package.json'])),
+  lock:JSON.parse(git(repo,['show',sha+':package-lock.json']))
+ });
+ const before=packageChanged?readDependencies(base):null,after=packageChanged?readDependencies(head):null;
+ const rechartsChanged=packageChanged&&rechartsDependencyChanged(before,after);
+ const dependenciesChanged=packageChanged&&dependencyInputsChanged(before,after);
+ const plan=planDraftRegression(paths,[...matches,...paths.filter(path=>registered.has(path))],{rechartsChanged,dependenciesChanged});
  const files=new Set(git(repo,['ls-tree','-r','--name-only','-z',head,'--','scripts']).split('\0'));
  const unavailable=plan.selected.filter(file=>!registered.has(file)||!files.has(file));
  if(plan.browserPilot)for(const file of [plan.browserPilot.file,plan.browserPilot.native]){
@@ -101,10 +163,25 @@ function runPlan(repo,plan){
   ...plan.pythonFiles]);
  // The mountain acceptance test serves dist using vite.preview. Rebuild from this
  // checkout so tracked or previously generated assets cannot mask source changes.
- if(plan.requiresMountainBrowserBuild)run('npm',['run','verify:vite']);
- for(const file of plan.selected)run(process.execPath,[file]);
+ const needsBuild=plan.requiresMountainBrowserBuild||plan.requiresBudgetBuild||!!plan.browserPilot;
+ if(needsBuild)run('npm',['run','verify:vite'],{GITHUB_SHA:plan.head});
+ if(plan.requiresBudgetBuild){
+  const pkg=JSON.parse(readFileSync(join(repo,'package.json'),'utf8'));
+  const identity=JSON.parse(readFileSync(join(repo,'dist','mid-build-identity.json'),'utf8'));
+  assertBudgetBuildIdentity(identity,plan.head,pkg.version);
+  if(!statSync(join(repo,'dist','assets')).isDirectory())throw Error('Fresh budget build assets missing');
+  // Existing mandatory thresholds, not a new allowance or a chunk relocation.
+  // Run these immediately; the older budget scripts can skip without dist.
+  for(const file of BUILD_BUDGET_REGRESSIONS)run(process.execPath,[file]);
+  // Preserve all existing total and HTML-startup limits as an early check too.
+  run(process.execPath,['scripts/check-build-budget.mjs']);
+ }
+ // Existing complete npm audit with its HIGH threshold; do not report an
+ // advisory outage or a nonzero result as a successful prequalification.
+ if(plan.rechartsChanged)run('npm',['run','audit:all']);
+ for(const file of plan.selected)
+  if(!(plan.requiresBudgetBuild&&BUILD_BUDGET_REGRESSIONS.includes(file)))run(process.execPath,[file]);
  if(plan.browserPilot){
-  if(!plan.requiresMountainBrowserBuild)run('npm',['run','verify:vite']);
   run(process.execPath,[plan.browserPilot.native]);
   run(process.execPath,[plan.browserPilot.file],{MID_MAP_QA_PILOT_CASE:plan.browserPilot.cases});
  }
