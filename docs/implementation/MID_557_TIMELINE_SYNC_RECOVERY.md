@@ -53,3 +53,26 @@ Chromium's wrapper lacks its executable. Exact-head native CI remains required.
 No runtime code, warning/data semantics, workflow permissions or release gates
 are changed. Draft evidence is not Source/Installer/Stable authorization. The
 current fix HEAD's native evidence and full release integration remain to verify.
+
+## Native direct negative/positive acceptance
+
+Fixf8921532b97194c8ff921a9f4a60adcd2bf0034a: run46887913737,
+job143483853102 SUCCESS, Unit/Coverage SUCCESS. Native log explicitly records
+`MID_TIMELINE_REINDEX_PRESERVED { selected: '1796216400', index: '1' }`.
+All4real-map profiles pass, including the identical delayed844/dark/classic case.
+
+## Controlled recovery integration
+
+The existing trusted `mid-review-premerge-guard.mjs` already calls
+`auditFailedRelease` for exactly one failed Installer when Main differs from
+Stable. This independently binds source/ZIP lineage, immutable references,
+complete attempt/job inventories and never-started deployments. It does not
+permit manual merge, skipped gates or promotion. Historical canonical recovery
+pattern: MID_C53_RELEASE_RECOVERY_0.9.85.355.md.
+
+Same #1083 prepares a new .558 target from the still-materialized .556 source
+mirrors, preserving allpending .557source changes. Remove the failed ZIP from
+sourceHEAD; never rewrite Main or Stable. New notes and target are materialized by
+the established release preparation. Fresh exactHEAD Draft QA and full Source
+Gate must pass, then only the protected bot may merge, make a new ZIP and launch
+the complete Installer. Old .557is not retried. #1024remains the separate CDowner.
