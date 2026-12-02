@@ -371,7 +371,7 @@ test('full A/B workflow executes both complete ten-slot matrices and verifies tr
  assert.doesNotMatch(s,/continue-on-error|secrets\.|contents: write|id-token: write|pages: write/);
 });
 
-const {inspectABRun,verifyProtectedABSignature}=await import('../tools/ci/protected-build-ab.mjs');
+const {inspectABRun,verifyProtectedABSignature,selectABRun,inspectSupersededABJobs}=await import('../tools/ci/protected-build-ab.mjs');
 function nativeABFixture(){
  const own={id:1305110795,full_name:'MeteoMartini/MID'},headSha='a'.repeat(40),run={id:123,name:'Zwei unabhängige MID-Builds ohne Wiederverwendungsfreigabe vergleichen',run_attempt:2,workflow_id:999,path:'.github/workflows/build-parity-qualification.yml',event:'pull_request',status:'completed',conclusion:'success',head_sha:headSha,repository:own,head_repository:own,pull_requests:[{number:42}]};
  const names=['Aktuelle geschützte A/B-Basis prüfen','Unabhängiger Paritätsbuild · a','Unabhängiger Paritätsbuild · b','Vollständige Byte- und Eingabeparität vergleichen','Alle zwanzig A/B-Ausführungen unabhängig vergleichen',...['a','b'].flatMap(a=>AB_SLOTS.map(s=>'Vollständige A/B-Regression · '+a+' · '+s.slot))];
@@ -391,4 +391,40 @@ test('protected A/B cannot receive a deploy token or run on untrusted PR code',a
  const s=await readFile(new URL('../ci/github/workflows/attested-source-qualification.yml',import.meta.url),'utf8'),verifier=s.split('\n  verify_build_ab:')[1].split('\n  activate_successor:')[0];
  assert.match(verifier,/attestations: read/);assert.match(verifier,/ref: \$\{\{github.sha\}\}/);assert.match(verifier,/protected-build-ab\.mjs verify/);assert.doesNotMatch(verifier,/secrets\.|contents: write|id-token: write|attestations: write|continue-on-error/);
  assert.match(s,/needs: \[attest_source, verify_observation, verify_build_ab\]/);assert.match(s,/needs.verify_build_ab.result == 'success'/);assert.match(s,/ab_available == 'false' && needs.verify_build_ab.result == 'skipped'/);
+});
+
+function supersededFixture(){
+ const f=nativeABFixture(),old={...f.run,id:122,run_number:10,conclusion:'cancelled'},latest={...f.run,id:123,run_number:11};
+ return {...f,matches:[latest,old],old,latest};
+}
+test('native reopened pilot selects unique newest success and retains cancelled predecessor',()=>{const f=supersededFixture(),r=selectABRun(f.matches,f.expected);assert.equal(r.latest.id,123);assert.deepEqual(r.superseded.map(r=>r.id),[122]);});
+for(const [name,mutate] of [
+ ['newest failed cannot fall back to old green',f=>{f.old.conclusion='success';f.latest.conclusion='failure';}],
+ ['newest pending',f=>f.latest.status='queued'],
+ ['older still running',f=>f.old.status='in_progress'],
+ ['older failed is not silently discarded',f=>f.old.conclusion='failure'],
+ ['older successful is ambiguous',f=>f.old.conclusion='success'],
+ ['duplicate number',f=>f.old.run_number=f.latest.run_number],
+ ['inverted native ordering',f=>f.old.id=124],
+ ['foreign old PR',f=>{f.old.pull_requests=[{number:99}];}],
+ ['foreign old repository',f=>{f.old.repository={id:1,full_name:'x/y'};}]
+])test('reopened A/B rejects '+name,()=>{const f=supersededFixture();mutate(f);assert.throws(()=>selectABRun(f.matches,f.expected));});
+test('superseded job evidence is complete, terminal and attempt-bound; partial success is no acceptance',()=>{
+ const f=supersededFixture(),jobs={total_count:1,jobs:[{id:500,name:'seed-b',run_id:122,run_attempt:f.old.run_attempt,head_sha:f.old.head_sha,status:'completed',conclusion:'success'}]};
+ assert.equal(inspectSupersededABJobs(f.old,jobs)[0].conclusion,'success');
+ for(const mutate of [j=>j.total_count++,j=>j.jobs[0].status='in_progress',j=>j.jobs[0].run_attempt++,j=>j.jobs[0].conclusion=null]){const j=structuredClone(jobs);mutate(j);assert.throws(()=>inspectSupersededABJobs(f.old,j));}
+});
+
+const {buildExecutionImage}=await import('../tools/ci/build-parity.mjs');
+test('pinned A/B container fingerprints actual OS packages across host rollout and rejects package drift',async()=>{
+ const env={GITHUB_ACTIONS:'true',GITHUB_WORKFLOW_REF:'MeteoMartini/MID/.github/workflows/build-parity-qualification.yml@refs/pull/42/merge',MID_BUILD_CONTAINER_IMAGE:'ubuntu@sha256:'+'a'.repeat(64),ImageVersion:'20261129.15.1'},deps={readOS:async()=> 'ID=ubuntu\nVERSION_ID="24.04"\n',packages:()=> 'git=1\nlibc6=2\n'};
+ const a=await buildExecutionImage(env,deps);assert.equal(a,await buildExecutionImage({...env,ImageVersion:'20261122.9.1'},deps));assert.notEqual(a,await buildExecutionImage(env,{...deps,packages:()=> 'git=2\nlibc6=2\n'}));
+ assert.equal(await buildExecutionImage({ImageVersion:'host-1'}),'host-1');
+ for(const e of [{...env,MID_BUILD_CONTAINER_IMAGE:'ubuntu:latest'},{...env,GITHUB_ACTIONS:'false'},{...env,GITHUB_WORKFLOW_REF:'foreign/workflow'}])await assert.rejects(buildExecutionImage(e,deps));
+ await assert.rejects(buildExecutionImage(env,{...deps,readOS:async()=> 'ID=debian\nVERSION_ID="12"\n'}));await assert.rejects(buildExecutionImage(env,{...deps,packages:()=> ''}));
+});
+test('all A/B build consumers declare the same immutable official Ubuntu container and bootstrap',async()=>{
+ const s=await readFile(new URL('../ci/github/workflows/build-parity-qualification.yml',import.meta.url),'utf8'),pins=[...s.matchAll(/image: (ubuntu@sha256:[a-f0-9]{64})/g)].map(m=>m[1]);
+ assert.equal(pins.length,4);assert.equal(new Set(pins).size,1);assert.equal((s.match(/MID_BUILD_CONTAINER_IMAGE:/g)||[]).length,4);assert.equal((s.match(/Identische Container-Systemabhängigkeiten bereitstellen/g)||[]).length,4);
+ assert.match(s,/libnss3/);assert.doesNotMatch(s,/container:\n      image: ubuntu:(?:latest|24.04)/);
 });

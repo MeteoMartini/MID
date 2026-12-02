@@ -59,20 +59,44 @@ export function verifyProtectedABSignature(bytes,verified,sourceSha){
  if(c?.sourceRepositoryURI!=='https://github.com/'+REPO||String(c.sourceRepositoryIdentifier)!==String(RID)||c.sourceRepositoryDigest!==sourceSha||c.sourceRepositoryRef!=='refs/heads/main'||!v.verifiedTimestamps?.length||v.statement?._type!=='https://in-toto.io/Statement/v1'||v.statement.predicateType!=='https://slsa.dev/provenance/v1'||v.statement.subject?.length!==1||v.statement.subject[0]?.digest?.sha256!==hash(bytes))fail('SIGNATURE');
  return true;
 }
+// Reopened PRs can legitimately supersede a cancelled read-only pilot. Never
+// search for a green run: only the unique newest native run may qualify.
+export function selectABRun(matches,{headSha,prNumber,workflowId}){
+ if(!Array.isArray(matches)||!matches.length||matches.length>8||new Set(matches.map(r=>r.id)).size!==matches.length||new Set(matches.map(r=>r.run_number)).size!==matches.length)fail('AMBIGUOUS_RUN');
+ for(const r of matches)if(!positive(r.id)||!positive(r.run_number)||!positive(r.run_attempt)||r.workflow_id!==workflowId||r.path!==PILOT||r.event!=='pull_request'||r.head_sha!==headSha||!own(r.repository)||!own(r.head_repository)||r.pull_requests?.length!==1||r.pull_requests[0]?.number!==prNumber)fail('RUN_IDENTITY');
+ const ordered=[...matches].sort((a,b)=>a.run_number-b.run_number);
+ if(ordered.some((r,i)=>i>0&&r.id<=ordered[i-1].id))fail('RUN_ORDER');
+ const latest=ordered.at(-1),superseded=ordered.slice(0,-1);
+ if(latest.status!=='completed'||latest.conclusion!=='success')fail('LATEST_RUN_NOT_SUCCESS');
+ if(superseded.some(r=>r.status!=='completed'||r.conclusion!=='cancelled'))fail('NONCANCELLED_PREDECESSOR');
+ return {latest,superseded};
+}
+export function inspectSupersededABJobs(run,jobs){
+ if(!positive(run?.id)||!positive(run.run_attempt)||run.status!=='completed'||run.conclusion!=='cancelled'||!Number.isSafeInteger(jobs?.total_count)||jobs.total_count<1||jobs.total_count>100||jobs.jobs?.length!==jobs.total_count||new Set(jobs.jobs.map(j=>j.id)).size!==jobs.total_count||jobs.jobs.some(j=>!positive(j.id)||j.run_id!==run.id||j.run_attempt!==run.run_attempt||j.head_sha!==run.head_sha||j.status!=='completed'||!['success','failure','cancelled','skipped'].includes(j.conclusion)))fail('SUPERSEDED_JOB_INVENTORY');
+ return jobs.jobs.map(j=>({id:j.id,name:j.name,conclusion:j.conclusion,startedAt:j.started_at,completedAt:j.completed_at}));
+}
 export async function collectProtectedAB({request,signerSha,root,get,download,invoke=execFileSync}){
  const list=await get('actions/runs?head_sha='+request.sourceSha+'&per_page=100');
  if(!Number.isSafeInteger(list?.total_count)||list.total_count>=100||list.workflow_runs?.length!==list.total_count||new Set(list.workflow_runs.map(r=>r.id)).size!==list.total_count)fail('RUN_LIST');
  const matches=list.workflow_runs.filter(r=>r.path===PILOT&&r.event==='pull_request');
  if(matches.length===0)return null;
- if(matches.length!==1)fail('AMBIGUOUS_RUN');
- const id=matches[0].id,at=matches[0].run_attempt,wf=await get('actions/workflows/build-parity-qualification.yml');
+ const wf=await get('actions/workflows/build-parity-qualification.yml');
  if(!positive(wf?.id)||wf.path!==PILOT)fail('WORKFLOW_IDENTITY');
+ const expected={headSha:request.sourceSha,prNumber:request.prNumber,workflowId:wf.id};
+ const chosen=selectABRun(matches,expected),id=chosen.latest.id,at=chosen.latest.run_attempt;
  const snapshot=async()=>{
   const [run,attempt,jobs,artifacts]=await Promise.all(['actions/runs/'+id,'actions/runs/'+id+'/attempts/'+at,'actions/runs/'+id+'/attempts/'+at+'/jobs?per_page=100','actions/runs/'+id+'/artifacts?per_page=100'].map(get));
   const expected={headSha:request.sourceSha,prNumber:request.prNumber,workflowId:wf.id},selected=inspectABRun(run,jobs,artifacts,expected);
   inspectABRun(attempt,jobs,artifacts,expected);
   if(attempt.run_attempt!==at||run.run_attempt!==at||attempt.id!==id||run.id!==id)fail('ATTEMPT_DRIFT');
-  return {run,attempt,jobs,artifacts,selected};
+  const superseded=[];
+  for(const old of chosen.superseded){
+   const prior=await get('actions/runs/'+old.id),priorJobs=await get('actions/runs/'+old.id+'/attempts/'+old.run_attempt+'/jobs?per_page=100');
+   if(prior.id!==old.id||prior.run_attempt!==old.run_attempt||prior.run_number!==old.run_number)fail('SUPERSEDED_RUN_DRIFT');
+   selectABRun([prior,run],expected);
+   superseded.push({runId:prior.id,attempt:prior.run_attempt,runNumber:prior.run_number,jobs:inspectSupersededABJobs(prior,priorJobs)});
+  }
+  return {run,attempt,jobs,artifacts,selected,superseded};
  };
  const before=await snapshot(),records=[],manifests=[];let total=0;
  const payload=before.selected.find(a=>a.name.startsWith('mid-build-payload-'));
@@ -104,8 +128,13 @@ export async function collectProtectedAB({request,signerSha,root,get,download,in
   invoke('python3',['-I','-S','-c',code,dir],{input:raw,timeout:10000,maxBuffer:8192,stdio:['pipe','pipe','pipe']});
   await verifyArtifactDirectory(dir,seed);
  }finally{await rm(dir,{recursive:true,force:true});}
+ const finalList=await get('actions/runs?head_sha='+request.sourceSha+'&per_page=100');
+ if(finalList?.total_count>=100||finalList.workflow_runs?.length!==finalList.total_count)fail('RUN_LIST');
+ const finalChosen=selectABRun(finalList.workflow_runs.filter(r=>r.path===PILOT&&r.event==='pull_request'),expected);
+ const identity=c=>[c.latest,...c.superseded].map(r=>[r.id,r.run_number,r.run_attempt,r.status,r.conclusion]);
+ if(!same(identity(chosen),identity(finalChosen)))fail('RUN_LIST_DRIFT');
  const after=await snapshot();if(!same(before,after))fail('FINAL_NATIVE_DRIFT');
- return {schema:'mid.protected-build-ab.v1',repository:REPO,repositoryId:RID,signerSha,sourceHead:request.sourceSha,sourcePr:request.prNumber,promotion:request.trigger,sourceTree:synthetic.tree.sha,payloadArtifact:payload,observedArtifacts:before.selected,ab,productionChainVerified:true,exactPayloadBytesVerified:true,reuseAuthorized:false,releaseAuthorized:false};
+ return {schema:'mid.protected-build-ab.v1',repository:REPO,repositoryId:RID,signerSha,sourceHead:request.sourceSha,sourcePr:request.prNumber,promotion:request.trigger,sourceTree:synthetic.tree.sha,payloadArtifact:payload,observedArtifacts:before.selected,supersededRuns:before.superseded,ab,productionChainVerified:true,exactPayloadBytesVerified:true,reuseAuthorized:false,releaseAuthorized:false};
 }
 async function main(){
  const env=process.env,mode=process.argv[2];

@@ -68,13 +68,26 @@ jobs:
   independent_build:
     needs: ab_base
     name: Unabhängiger Paritätsbuild · ${{ matrix.copy }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    container:
+      image: ubuntu@sha256:261d8cb462e9e7dba34577fd5e443220b1d9cc650157958bbab4523a5c5124e2
+    env:
+      MID_BUILD_CONTAINER_IMAGE: ubuntu@sha256:261d8cb462e9e7dba34577fd5e443220b1d9cc650157958bbab4523a5c5124e2
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
         copy: [a, b]
     steps:
+      - name: Identische Container-Systemabhängigkeiten bereitstellen
+        shell: bash
+        run: |
+          set -euo pipefail
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git ca-certificates curl python3 python3-pip python3-venv libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
       - name: Exakten Quellstand laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -133,9 +146,22 @@ jobs:
   compare:
     name: Vollständige Byte- und Eingabeparität vergleichen
     needs: independent_build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    container:
+      image: ubuntu@sha256:261d8cb462e9e7dba34577fd5e443220b1d9cc650157958bbab4523a5c5124e2
+    env:
+      MID_BUILD_CONTAINER_IMAGE: ubuntu@sha256:261d8cb462e9e7dba34577fd5e443220b1d9cc650157958bbab4523a5c5124e2
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 5
     steps:
+      - name: Identische Container-Systemabhängigkeiten bereitstellen
+        shell: bash
+        run: |
+          set -euo pipefail
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git ca-certificates curl python3 python3-pip python3-venv libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
       - name: Identischen Vergleichscode laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -194,7 +220,14 @@ jobs:
   ab_regression:
     name: Vollständige A/B-Regression · ${{ matrix.arm }} · ${{ matrix.slot }}
     needs: [independent_build, compare]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    container:
+      image: ubuntu@sha256:261d8cb462e9e7dba34577fd5e443220b1d9cc650157958bbab4523a5c5124e2
+    env:
+      MID_BUILD_CONTAINER_IMAGE: ubuntu@sha256:261d8cb462e9e7dba34577fd5e443220b1d9cc650157958bbab4523a5c5124e2
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -203,6 +236,12 @@ jobs:
         arm: [a, b]
         slot: [core-1, core-2, core-3, core-4, browser-state, native-map, mountain-visual, map-1, map-2, map-3]
     steps:
+      - name: Identische Container-Systemabhängigkeiten bereitstellen
+        shell: bash
+        run: |
+          set -euo pipefail
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git ca-certificates curl python3 python3-pip python3-venv libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
       - name: Exakten gemeinsamen Quellbaum laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -301,9 +340,22 @@ jobs:
   ab_acceptance:
     name: Alle zwanzig A/B-Ausführungen unabhängig vergleichen
     needs: [ab_regression, compare]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    container:
+      image: ubuntu@sha256:261d8cb462e9e7dba34577fd5e443220b1d9cc650157958bbab4523a5c5124e2
+    env:
+      MID_BUILD_CONTAINER_IMAGE: ubuntu@sha256:261d8cb462e9e7dba34577fd5e443220b1d9cc650157958bbab4523a5c5124e2
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 10
     steps:
+      - name: Identische Container-Systemabhängigkeiten bereitstellen
+        shell: bash
+        run: |
+          set -euo pipefail
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git ca-certificates curl python3 python3-pip python3-venv libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
       - name: Identischen unabhängigen Prüfer laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

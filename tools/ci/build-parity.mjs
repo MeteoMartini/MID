@@ -81,6 +81,17 @@ export async function buildInventory(root) {
   if(!(await lstat(root)).isDirectory()||(await lstat(root)).isSymbolicLink())throw Error('Unsafe build root');
   await walk(root);return files;
 }
+// Host-image rollouts must not be hidden. A qualified pinned container has
+// its own actual execution-image identity, including installed OS packages.
+export async function buildExecutionImage(env,{readOS=()=>readFile('/etc/os-release','utf8'),packages=()=>execFileSync('dpkg-query',['-W','-f=${binary:Package}=${Version}\\n'],{encoding:'utf8',timeout:10000,maxBuffer:1048576})}={}){
+ if(!env.MID_BUILD_CONTAINER_IMAGE)return env.ImageVersion||'local-unqualified';
+ const image=env.MID_BUILD_CONTAINER_IMAGE;
+ if(!/^ubuntu@sha256:[a-f0-9]{64}$/.test(image)||env.GITHUB_ACTIONS!=='true'||!/^MeteoMartini\/MID\/\.github\/workflows\/build-parity-qualification\.yml@refs\//.test(env.GITHUB_WORKFLOW_REF??''))throw Error('Unqualified container image');
+ const os=await readOS();if(!/^ID=ubuntu$/m.test(os)||!/^VERSION_ID="24\.04"$/m.test(os))throw Error('Unexpected container OS');
+ const inventory=packages().trim().split('\n').sort().join('\n');
+ if(!inventory||inventory.length>1048576)throw Error('Missing container package identity');
+ return image+';dpkg='+hash(inventory);
+}
 async function captureBuildState(root,env) {
   const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
   await verifyEnvironmentFiles(root);
@@ -88,7 +99,7 @@ async function captureBuildState(root,env) {
     lockSha:hash(await readFile(path.join(root,'package-lock.json'))),
     environmentSha:environmentFingerprint(env),node:process.version,
     npm:execFileSync('npm',['--version'],{cwd:root,encoding:'utf8'}).trim(),platform:process.platform,arch:process.arch,
-    image:env.ImageVersion||'local-unqualified'};
+    image:await buildExecutionImage(env)};
   return inputs;
 }
 export async function captureInputs(root,env=process.env) {
