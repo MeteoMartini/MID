@@ -23,7 +23,104 @@ assert.equal(lock.packages?.['node_modules/cross-spawn']?.version,'7.1.0');
 assert.equal(pkg.dependencies?.['lucide-react'],'^1.40.0');assert.equal(lock.packages?.['node_modules/lucide-react']?.version,'1.40.0');
 assert.equal(lock.packages?.['node_modules/source-map-js']?.version,'1.2.2','Source-map HIGH-Patch muss im qualifizierten Lockfile erhalten bleiben.');
 assert.equal(pkg.devDependencies?.typescript,'7.0.2');assert.equal(pkg.devDependencies?.['typescript-strada'],'npm:typescript@6.0.3');assert.equal(lock.packages?.['node_modules/typescript-strada']?.version,'6.0.3');
-assert.equal(pkg.devDependencies?.vite,'8.3.5');assert.equal(pkg.devDependencies?.['@vitejs/plugin-react'],'6.1.2');
+assert.equal(pkg.devDependencies?.vite,'8.4.0');assert.equal(pkg.devDependencies?.['@vitejs/plugin-react'],'6.3.0');
+// Vite 8.4.0: isolated exact Dependabot #1080 toolchain graph, retained security pins.
+const toolchainPins={
+  "node_modules/@oxc-project/types": {
+    "version": "0.160.0",
+    "integrity": "sha512-gw4k9syEmnckbOgw2A2FU1TBDdX9hfwV9jEn/uio65pguPzwWiXQS3OIJDMEhv9m06tj9XiEe6RoD0YA+LgreA=="
+  },
+  "node_modules/@rolldown/binding-android-arm-eabi": {
+    "version": "1.3.4",
+    "integrity": "sha512-xCW8CkL/ualx/SbYqeG9iK87lJCZGDQ0soE+kaORJ0Bd+pHALyE4qK7BStmEAyYWLEzZ3/biSIpA6/7GDFvzIg=="
+  },
+  "node_modules/@rolldown/binding-android-arm64": {
+    "version": "1.3.4",
+    "integrity": "sha512-5lifIO+b/prcM9sx/bkPN4w6UEToEfQ3gjhx0+0neuL+dkYskI792CfAq03T51jc8JFcaYXs2hi3l8RjiH/VWQ=="
+  },
+  "node_modules/@rolldown/binding-darwin-arm64": {
+    "version": "1.3.4",
+    "integrity": "sha512-RCgxTI4AJQxhVF//BI3ImQOsXTHrF4Eg+f99jBy8WoETA2kSEGFxpnrVmW0leQq/2aBR4R5AC6csmy3rc66e3Q=="
+  },
+  "node_modules/@rolldown/binding-darwin-x64": {
+    "version": "1.3.4",
+    "integrity": "sha512-zNPJVVPUaDEj+L0lImoK3rFv2b+Z5gNijI6DWu/fcD3/1TfmRXKb9ZyxbSN+2AhlctqjbNzUvCsMa+EBhnEM4Q=="
+  },
+  "node_modules/@rolldown/binding-freebsd-x64": {
+    "version": "1.3.4",
+    "integrity": "sha512-upP6g7ZIRy5by1RDQ/EphHIdJ5xK0eUD7sUgfZFWJ49s4XdbYsIvIlAPtrFpayR70Hhf9J22lb4Pm8/9FhrZmg=="
+  },
+  "node_modules/@rolldown/binding-linux-arm-gnueabihf": {
+    "version": "1.3.4",
+    "integrity": "sha512-SAX5C5+poMLCxu8dkPF6h5yst40rkzs+9Y3cbPn2OFSydmHjAEprrGi64zGgnYyPIVZfdGUFqJ2fJbfbnHI+mA=="
+  },
+  "node_modules/@rolldown/binding-linux-arm64-gnu": {
+    "version": "1.3.4",
+    "integrity": "sha512-nwHqdlRZS6GWBef3dG5/pMY6RNTBBUjj7s0Da+m6xsFpe7jx6IC46SLZcCu8f46JOfCovZmwnrz51EzGE+7Fyw=="
+  },
+  "node_modules/@rolldown/binding-linux-arm64-musl": {
+    "version": "1.3.4",
+    "integrity": "sha512-Gr78X2ur/AgLCkmZgHffk/FerIX8S5zb/eII4bCcvJo0ANzeXhTShahdNbpnY6bpiszIAgIfiuKS9ziziWsamw=="
+  },
+  "node_modules/@rolldown/binding-linux-ppc64-gnu": {
+    "version": "1.3.4",
+    "integrity": "sha512-o9Wcn8nWrsQasaBRYM4d//FwhlBsTJYWkPVlhlt6FwzpwEoovY4IopRZjk5Fq3+ntRuSDORJjF/nA8sFeF2q6w=="
+  },
+  "node_modules/@rolldown/binding-linux-s390x-gnu": {
+    "version": "1.3.4",
+    "integrity": "sha512-UDWu4jkVcx2kiBKm3Ec//4lVCbeTWj8gmJ9SyLWCdLWtTlyq7fQVeVV/14nXvRtSLErvJ2+yA/Ux5taS31Y17Q=="
+  },
+  "node_modules/@rolldown/binding-linux-x64-gnu": {
+    "version": "1.3.4",
+    "integrity": "sha512-W9mGtTa0w4fWh8RLMNPyaEhhcuqUfO07Q4I1bBc4PDMNg7gQSw0yPQNQ3D0qwbkXwxbyL4YrIzc8n6k1vuFExQ=="
+  },
+  "node_modules/@rolldown/binding-linux-x64-musl": {
+    "version": "1.3.4",
+    "integrity": "sha512-8B+ofyQZ7/aCmkqnyMonPr5zKLqMVNczhRGFNtdIuItiwNn8iQWJawMq2E58r7bxD1XEbtRRsULY/eCWwZQ01Q=="
+  },
+  "node_modules/@rolldown/binding-openharmony-arm64": {
+    "version": "1.3.4",
+    "integrity": "sha512-TlD0FSZaC7o2B4NCe9V5N11ugTnhzTM9ksj4sgRLvrKosDzjEkvlsTX3ehkw4ZlPv8AADimZZTvJGEa16pfXug=="
+  },
+  "node_modules/@rolldown/binding-wasm32-wasi": {
+    "version": "1.3.4",
+    "integrity": "sha512-jwO8P3o53ygo7b5061B7BeaJ1BGv3BKZ6jroFdw/01qWry7Z+qNBlDvulzbTle5s/A0Fc1FRgsTxrke9DvsSbA=="
+  },
+  "node_modules/@rolldown/binding-win32-arm64-msvc": {
+    "version": "1.3.4",
+    "integrity": "sha512-8adGMrNtrdzi2WD1ozhYapER59gD8Q/DV6SCKJlyG2HqULPdeQUBvMa33lTsiEYwIqTZUaIU2MmvPp5f1wbtXA=="
+  },
+  "node_modules/@rolldown/binding-win32-x64-msvc": {
+    "version": "1.3.4",
+    "integrity": "sha512-rIMjtESdXJCIoOiUTroQ1Y1rjVDZkuUVRUxs3APX2vNv175D7TDWvzdELiIhzGq9cUNUFat+co+PTmPHPqSREg=="
+  },
+  "node_modules/@vitejs/plugin-react": {
+    "version": "6.3.0",
+    "integrity": "sha512-H9E955aVvD2F4zNHCw4eIZbIfF6xKldlh7MNu+hSU7xwQzh65lI/N+CJWqmfhi0PEjDXIt/H7T7J/4wU63KJiw=="
+  },
+  "node_modules/napi-windows-process-start-time": {
+    "version": "0.1.0",
+    "integrity": "sha512-zHxhzKsIFu3elch3eFw69WEUGc79DFhbc3nD/WEOzWL/pFFLZRW13EHnuO0c+0YjncE5uCaS9ICHxOBXkb6vPw=="
+  },
+  "node_modules/rolldown": {
+    "version": "1.3.4",
+    "integrity": "sha512-p2rq4bfBmF0M6yaR8+A89fbkBQynZI2fxUW4G07eq9kpctAkpo7q5BZ4X4Mo4XZ7HHROu33cX9PeopUFN6u+2Q=="
+  },
+  "node_modules/vite": {
+    "version": "8.4.0",
+    "integrity": "sha512-X2nUJg+9cutlz3hzqyO6p+WTwk9H257DjwAEf9EQYUFrQbDItmetadi9gYmb+l7VDy4r3VXLUnmLTwuPmzejDw=="
+  }
+};
+for(const [path,expected] of Object.entries(toolchainPins)){
+ const actual=lock.packages?.[path];assert.equal(actual?.version,expected.version,path);assert.equal(actual?.integrity,expected.integrity,path);assert.equal(actual?.dev,true,path);assert.ok(actual?.resolved?.startsWith('https://registry.npmjs.org/'),path);
+}
+assert.equal(lock.packages?.['']?.devDependencies?.vite,'8.4.0');
+assert.equal(lock.packages?.['']?.devDependencies?.['@vitejs/plugin-react'],'6.3.0');
+const rolldownBindings=lock.packages?.['node_modules/rolldown']?.optionalDependencies;
+assert.equal(Object.keys(rolldownBindings??{}).length,16);
+for(const [name,version] of Object.entries(rolldownBindings)){assert.equal(version,'1.3.4');assert.equal(lock.packages?.['node_modules/'+name]?.version,version);assert.equal(lock.packages?.['node_modules/'+name]?.optional,true);}
+assert.equal(pkg.devDependencies?.postcss,'8.5.33');assert.equal(lock.packages?.['node_modules/postcss']?.version,'8.5.33');
+assert.equal(lock.packages?.['node_modules/picomatch']?.version,'4.0.7-a');
 assert.equal(pkg.devDependencies?.esbuild,'0.28.2');assert.equal(lock.packages?.['node_modules/esbuild']?.version,'0.28.2');
 assert.equal(pkg.devDependencies?.['@types/react'],'^19.2.18');assert.equal(pkg.devDependencies?.['@types/react-dom'],'^19.2.5');
 for(const token of ["minify:'oxc'","cssMinify:'lightningcss'",'rolldownOptions','codeSplitting'])assert.ok(vite.includes(token),`Vite-8-Konfiguration fehlt: ${token}`);
@@ -33,6 +130,6 @@ for(const [label,text] of [['deploy',deploy],['install',install],['dependency-au
  assert.ok(text.includes(checkout),`${label}: checkout v7 SHA fehlt.`);if(label!=='patch-install'||text.includes('setup-node'))assert.ok(text.includes(setup),`${label}: setup-node v7 SHA fehlt.`);
  if(label==='deploy'||label==='install'||label==='patch-deploy'||label==='patch-install')assert.ok(text.includes(deployPages),`${label}: deploy-pages 5.0.1 fehlt.`);
 }
-for(const token of ['React / React DOM / react-is: 19.2.8','Lucide React: 1.40.0','TypeScript: 7.0.2','Vite: 8.3.5','`@vitejs/plugin-react`: 6.1.2','esbuild: 0.28.2'])assert.ok(policy.includes(token),`Policy fehlt: ${token}`);
+for(const token of ['React / React DOM / react-is: 19.2.8','Lucide React: 1.40.0','TypeScript: 7.0.2','Vite: 8.4.0','`@vitejs/plugin-react`: 6.3.0','esbuild: 0.28.2'])assert.ok(policy.includes(token),`Policy fehlt: ${token}`);
 const test='scripts/test-approved-dependency-upgrades-09570.mjs';assert.equal(pkg.scripts?.['test:approved-dependency-upgrades'],`node ${test}`);assert.ok(baseline.requiredRegressionTests?.includes(test));assert.ok(baseline.regressionTests?.includes(test));
-console.log('Freigegebene Dependency-/Action-Migration geprüft: React 19.2.8, Lucide 1.40.0, Vite 8.3.5/plugin-react 6.1.2, TypeScript 7.0.2 und aktuelle Actions-Pins.');
+console.log('Freigegebene Dependency-/Action-Migration geprüft: React 19.2.8, Lucide 1.40.0, Vite 8.4.0/plugin-react 6.3.0, TypeScript 7.0.2 und aktuelle Actions-Pins.');

@@ -1,3 +1,9 @@
+# Vite 8.4.0 / React-Plugin 6.3.0 / Rolldown 1.3.4 · v0.9.85.556 (QA-Draft, 02.12.2026)
+
+- Isolierter Buildwerkzeug-Scope aus dem aktuellen Dependabot #1080. Exakte Basis .555 `146d513eb6799480893b690719cc91f7c0ac3a42`; Original-HEAD `a21d40ec03da46721e2b23346f629f01cf397ce3`. Die vorherige #985-Inventur wurde durch #1080 abgelöst. Vite 8.4.0 unterstützt Fehler-Recovery für CSS-Preloads, weniger unnötige CSS-Ausgabe und Build-Importanalyse-Arbeit. React-Plugin 6.3.0 verlangt Vite ^8; Node-Engines ^20.19 || >=22.12; CI Node 22.23.5 liegt darin. Rolldown 1.3.4 und 16 Plattformbindungen, Oxc types 0.160.0, optionaler Windows-Prozessstart-Knoten. Oxc-/LightningCSS-/codeSplitting-Vertrag unverändert.
+- Kuratierter Lockfile-Seed aus exakt 21 originalen #1080-Paketknoten und zwei Rootpins; keine vollständige npm-Neuauflösung behauptet. Alle anderen Knoten/Overrides unverändert, insbesondere PostCSS 8.5.33, source-map-js 1.2.2, React, MapLibre, Recharts, Lucide, Capacitor, tar, cross-spawn, picomatch. Registry-SRI aus Original-Lock; unabhängige Registry-Abfrage lokal wegen DNS nicht möglich. Vor Ready echte npm-ci/Policy-/Audit-/Build-/Browser- und Budget-QA auf exaktem neuen HEAD; kein Freigabestatus aus dieser Vorbereitung ableiten.
+- Adaptive Performance-Verträge von .555 unverändert; tatsächliche Roh-/gzip-/Brotli- und Start-/Gesamt-/Feature-Budgets messen. Keine behauptete Laufzeitersparnis vor Messung. Referenz: docs/implementation/MID_VITE_8_4_0_2026_12_02.md. Historische frühere Vite-Pins weiter unten sind keine aktiven Zielwerte.
+
 # Recharts 3.11.3 · v0.9.85.555 (QA-Draft, 02.12.2026)
 
 - Ursprünglicher #985 schlug 3.11.1 vor. Offizielle aktuelle Patchfolge 3.11.1–3.11.3 geprüft: Null-/Nichtendlich-Koordinaten, Tooltip-/Brush-Interaktion, Responsive-Messung, Touch und Tastatur. 3.11.3 ist laut offiziellem GitHub-Release vom 29.11. die aktuelle stabile Patchversion; React 19.2.8/DOM/is und Typepakete bleiben unverändert.
@@ -49,8 +55,8 @@ Der Stable-Channel übernimmt Abhängigkeits- und Toolchain-Sprünge nur als zus
 - TypeScript: 7.0.2; App- und Node-Typecheck bleiben artefaktfrei.
 - TypeScript-Strada-Test-API: Alias `typescript-strada` auf 6.0.3, ausschließlich für bestehende Regressionen mit der von TypeScript 7 entfernten JavaScript-Compiler-API; niemals für App-/Node-Typecheck.
 - esbuild: 0.28.2, ausschließlich als direkte Testabhängigkeit für isolierte TypeScript-Fachmodul-Regressionen; nicht als Vite-Minifier oder Produktionsbundler.
-- Vite: 8.3.5.
-- `@vitejs/plugin-react`: 6.1.2, nur zusammen mit Vite 8; dieser Vertrag koppelt @vitejs/plugin-react 6 ausdrücklich an Vite 8.
+- Vite: 8.4.0.
+- `@vitejs/plugin-react`: 6.3.0, nur zusammen mit Vite 8; dieser Vertrag koppelt @vitejs/plugin-react 6 ausdrücklich an Vite 8.
 - Vite-8-Buildkern: Oxc für JavaScript-Minifizierung, Lightning CSS für CSS-Minifizierung und Rolldown `output.codeSplitting` für die auditierte React-/Charts-Vendor-Aufteilung. Der veraltete esbuild-Minify- und Rollup-`manualChunks`-Pfad ist nicht mehr Bestandteil des Stable-Vertrags.
 - Lucide React: 1.40.0.
 - MapLibre GL JS: 6.7.0.
