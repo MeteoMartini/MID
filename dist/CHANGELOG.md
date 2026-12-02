@@ -1,3 +1,7 @@
+# MID v0.9.85.553
+
+- Die technische Stylesheet-Verarbeitung wird aktualisiert. URL-Schreibweisen, CSS-Quellverweise und Fehlermeldungen werden zuverlässiger verarbeitet.
+
 # MID v0.9.85.552
 
 - Die technische Prüf- und Veröffentlichungsumgebung erhält eine aktualisierte, festgeschriebene Python-Setup-Komponente.

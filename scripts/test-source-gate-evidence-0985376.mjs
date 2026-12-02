@@ -115,3 +115,6 @@ import '../tools/ci/mid-intake-checkpoint-evidence.test.mjs';
 import '../tools/ci/mid-intake-checkpoint-lineage.test.mjs';
 import '../tools/ci/mid-intake-checkpoint-limit.test.mjs';
 import '../tools/ci/mid-review-mitigation-strict.test.mjs';
+
+// Operational merge transport resolution remains read-only after one existing PUT.
+import '../tools/ci/mid-merge-outcome.test.mjs';
