@@ -4,6 +4,17 @@ import {execFileSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 import {mapBrowserRunPlan,mapBrowserCaseConcurrency,mapBrowserCases} from './map-browser-shards.mjs';
 const read=p=>readFileSync(p,'utf8'),ts=createRequire(import.meta.url)('typescript-strada');
+// .557: original observations can arrive after a user selection. Preserve the
+// exact physical validity; the same term is allowed to acquire a new index.
+const timelineJs=ts.transpileModule(read('src/CompositeTimeline.ts'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;
+const timeline=await import('data:text/javascript;base64,'+Buffer.from(timelineJs).toString('base64'));
+const selectedTime=Date.parse('2026-12-02T11:00:00Z')/1000,referenceTime=selectedTime+39*60+22;
+const originalFrames=timeline.buildAvailableCompositeTimeline(referenceTime,{source:'QA',observations:[selectedTime],forecasts:[selectedTime,selectedTime+3600]},90,120);
+const expandedFrames=timeline.buildAvailableCompositeTimeline(referenceTime,{source:'QA',observations:[selectedTime-17*60,selectedTime],forecasts:[selectedTime,selectedTime+3600]},90,120);
+const originalIndex=timeline.nearestAvailableFrameIndex(originalFrames,selectedTime),expandedIndex=timeline.nearestAvailableFrameIndex(expandedFrames,selectedTime);
+assert.equal(originalIndex,0);assert.equal(expandedIndex,1);
+assert.equal(expandedFrames[expandedIndex].time,originalFrames[originalIndex].time,'Original validity survives predecessor insertion');
+assert.notEqual(expandedFrames[originalIndex].time,selectedTime,'A stale index would select the wrong original observation');
 const wms=read('src/unifiedWmsCatalog.ts').replace(/^import .*?;\n/m,''),models=[{id:'icon',label:'Global'},{id:'icon-eps',label:'EPS'},{id:'icon-d2',label:'D2'}],products={'icon':[{id:'icon-t2m'},{id:'icon-wind-10m'},{id:'icon-gh'}],'icon-eps':[{id:'icon-eps-gust-12h'}],'icon-d2':[]};
 const js=ts.transpileModule(`const WEATHER_MAP_MODELS=${JSON.stringify(models)};const products=${JSON.stringify(products)};const weatherMapProductsForModel=id=>products[id];const weatherMapCatalogExcludes=()=>false;${wms}`,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText,m=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
 assert.equal(m.unifiedWmsProduct('temperature','icon').id,'icon-t2m');assert.equal(m.unifiedWmsProduct('temperature','icon-eps'),undefined);assert.equal(m.unifiedWmsProduct('gust-probability','icon-eps').id,'icon-eps-gust-12h');assert.equal(m.unifiedWmsProduct('gust','icon-eps'),undefined,'A probability is never a speed');

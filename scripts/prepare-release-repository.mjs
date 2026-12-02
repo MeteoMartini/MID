@@ -2,6 +2,7 @@ import {spawnSync} from 'node:child_process';
 import {access,readFile,unlink,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {validMidCatalogNotes} from '../tools/release/release-notes-schema.mjs';
 
 const modulePath=fileURLToPath(import.meta.url);
 const defaultRoot=path.resolve(path.dirname(modulePath),'..');
@@ -29,6 +30,7 @@ async function applyOneShotReleaseTarget(root){
  if(current!==fromVersion&&current!==toVersion)throw new Error(`Release-Ziel erwartet ${fromVersion} oder ${toVersion}, package.json enthält aber ${current||'keine Version'}.`);
  const notes=JSON.parse(await readFile(noteFile,'utf8'));
  if(notes.schema!==1)throw new Error('Release-Ziel besitzt kein unterstütztes Release-Notes-Schema (schema: 1 erforderlich).');
+ if(!validMidCatalogNotes(notes,toVersion))throw new Error('Release-Ziel besitzt keine katalogfähigen Versionsnotizen (title/date/external).');
  if(String(notes.version)!==toVersion||!Array.isArray(notes.external)||!notes.external.length||
     !Array.isArray(notes.internal)||!notes.internal.length||
     (target.requireSourceOfTruth===true&&(!Array.isArray(notes.sourceOfTruth)||!notes.sourceOfTruth.length)))
@@ -63,6 +65,7 @@ async function syncVersionedReleaseNotes(root){
  if(!noteFile)return {synced:false};
  const notes=JSON.parse(await readFile(noteFile,'utf8'));
  if(String(notes.version)!==version)throw new Error(`Release-Notiz ${path.basename(noteFile)} trägt nicht die Paketversion ${version}.`);
+ if(!validMidCatalogNotes(notes,version))throw new Error('Release-Notiz besitzt keine katalogfähigen Versionsnotizen (title/date/external).');
  const external=(Array.isArray(notes.external)?notes.external:[]).map(item=>`- ${String(item)}`).join('\n');
  const internal=(Array.isArray(notes.internal)?notes.internal:[]).map(item=>`- ${String(item)}`).join('\n');
  if(!external||!internal)throw new Error(`Release-Notiz ${path.basename(noteFile)} muss externe und interne Einträge enthalten.`);

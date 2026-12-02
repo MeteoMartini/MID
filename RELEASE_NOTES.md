@@ -1,3 +1,15 @@
+# MID v0.9.85.560
+
+- Die Veröffentlichung prüft die Vollständigkeit ihrer Release-Informationen bereits vor dem Build.
+- Enthält die in v0.9.85.558 erfolgreich veröffentlichte Korrektur der Kartenzeitprüfung.
+- Der Veröffentlichungsprozess erkennt die geprüfte Installer-Version auch nach Aktualisierungen seiner Build-Werkzeuge zuverlässig.
+- Die verlustfreie Transportaufbereitung der vollständigen RUC-Prüfdaten benötigt weniger Rechenzeit.
+
+# MID v0.9.85.558
+
+- Die Qualitätsprüfung der Kartenzeitsteuerung berücksichtigt verspätet eintreffende Originaldaten und bewahrt den gewählten Gültigkeitszeitpunkt.
+- Enthält die bereits geprüften Verbesserungen der Stylesheet-Verarbeitung aus dem noch nicht veröffentlichten Vorgänger.
+
 # MID v0.9.85.556
 
 - Die App-Buildwerkzeuge erhalten Verbesserungen für das Nachladen von CSS und die Aufbereitung der Web-App. Wetterdaten, Warnungen und die fachliche Darstellung bleiben unverändert.

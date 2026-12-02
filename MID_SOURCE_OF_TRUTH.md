@@ -1,3 +1,16 @@
+# MID v0.9.85.560 · Verlässliche Herkunftsprüfung und vollständige Release-Informationen
+
+- Main=mid-stable v0.9.85.558 b822ec414aae25ed5bd16b541abc6f669718017d; Source46895385341 und Installer46897564624 Core4/Heavy6/Worker/Pages2/Finalizer SUCCESS; Katalog143529655139 FAILURE RELEASE_NOTES_INVALID.
+- Der .558-Notiz wird das tatsächliche Veröffentlichungsdatum ergänzt, ohne den unveränderlichen alten Stable zu verändern oder einen historischen Katalog zu erzeugen. Neues .559-Release ausschließlich durch vollständigen Source-/Installer-Pfad.
+- .559 Source46903194165 und Bot46905183113 erfolgreich; Installer46905278543 scheitert vor Deployment am veralteten Workflowpin. Kein Retry und kein .559-Veröffentlichungsnachweis erfunden. .560 enthält die bereits geprüfte .559-Metadatenkorrektur.
+- Source46908406369 HEAD5306418 attempt1/2: Core4/Heavy6 und unabhängige volle Original-RUC-Abnahme SUCCESS, Source-Kern jeweils20-Minuten-Budgetende. Kein dritter Retry; neuer Quellstand optimiert tatsächliche verlustfreie Transport-CPU, keine Fristerhöhung. OpenRouter-Baidu-Gegenprüfung gen-1796226509-WlNf03BP3GqitvCpBkGC, vollständiger Originaltext/stop und authentifizierter USD0-Beleg verifiziert, nur beratend.
+
+# MID v0.9.85.558 · Zuverlässige Kartenzeitprüfung und kontrollierte Release-Wiederaufnahme
+
+- Verifizierte Stable-Basis .556c7460a6d147fd0e9415f118c321f98126cfaf69b, eingefrorener .557-Main62788dbeaafc1a5870ebd3bf0cc118ddaa18060f. Source- und ZIP-Lineage bleiben unverändert in den Eltern erhalten.
+- Das alte ZIP fehlt im Recovery-Quell-HEAD; neues serverseitiges ZIP ausschließlich nach vollständigem Source-Gate und bestehendem kontrolliertem Bot-Merge.
+- Audit des fehlgeschlagenen Installers muss alle Versuche, unveränderteRefs und nicht gestartete Deployments bestätigen. Draft-Nachweise sind keine Releasefreigabe.
+
 # MID v0.9.85.556 · Aktualisierte Build-Werkzeuge und robustere CSS-Ladevorgänge
 
 - main=mid-stable=latest/tag v0.9.85.555 146d513eb6799480893b690719cc91f7c0ac3a42; Installer46851527779 und Source46849515330 success.

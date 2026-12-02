@@ -27,10 +27,34 @@ for(const schema of [undefined,0,'1',1]){
   const pkg=JSON.stringify({version:'0.9.85.543'}),target=JSON.stringify({fromVersion:'0.9.85.543',toVersion:'0.9.85.544'});
   await writeFile(path.join(fixture,'package.json'),pkg);await writeFile(path.join(fixture,'MID_RELEASE_TARGET.json'),target);
   await writeFile(path.join(fixture,'RELEASE_NOTES.md'),'unchanged\n');
-  await writeFile(path.join(fixture,'MID_RELEASE_NOTES_0.9.85.544.json'),JSON.stringify({schema,version:'0.9.85.544',external:['visible'],internal:['technical']}));
+  await writeFile(path.join(fixture,'MID_RELEASE_NOTES_0.9.85.544.json'),JSON.stringify({schema,version:'0.9.85.544',title:'Release',date:'2026-12-02',external:['visible'],internal:['technical']}));
   let calls=0;const run=()=>prepareReleaseRepository({root:fixture,githubActions:true,runGitCleanup:()=>{calls++;return {status:0}}});
   if(schema===1){await run();assert.equal(JSON.parse(await readFile(path.join(fixture,'package.json'),'utf8')).version,'0.9.85.544');assert.equal(calls,1);}
   else{await assert.rejects(run,/schema: 1 erforderlich/);assert.equal(calls,0);assert.equal(await readFile(path.join(fixture,'package.json'),'utf8'),pkg);assert.equal(await readFile(path.join(fixture,'MID_RELEASE_TARGET.json'),'utf8'),target);assert.equal(await readFile(path.join(fixture,'RELEASE_NOTES.md'),'utf8'),'unchanged\n');}
+ }finally{await rm(fixture,{recursive:true,force:true});}
+}
+// Both one-shot and already-versioned paths must reject missing catalog dates
+// before changing package/target/changelogs or running Git cleanup.
+for(const targeted of [true,false])for(const date of [undefined,'','2026/12/02','2026-12-02']){
+ const fixture=await mkdtemp(path.join(tmpdir(),'mid-notes-date-'));
+ try{
+  const pkg=JSON.stringify({version:targeted?'0.9.85.543':'0.9.85.544'});
+  const target=JSON.stringify({fromVersion:'0.9.85.543',toVersion:'0.9.85.544'});
+  await writeFile(path.join(fixture,'package.json'),pkg);
+  if(targeted)await writeFile(path.join(fixture,'MID_RELEASE_TARGET.json'),target);
+  await writeFile(path.join(fixture,'CHANGELOG.md'),'unchanged\n');
+  await writeFile(path.join(fixture,'RELEASE_NOTES.md'),'unchanged\n');
+  await writeFile(path.join(fixture,'MID_RELEASE_NOTES_0.9.85.544.json'),JSON.stringify({schema:1,version:'0.9.85.544',title:'Release',date,external:['visible'],internal:['technical']}));
+  let calls=0;
+  const run=()=>prepareReleaseRepository({root:fixture,githubActions:true,runGitCleanup:()=>{calls++;return {status:0}}});
+  if(date==='2026-12-02'){await run();assert.equal(calls,1);}
+  else{
+   await assert.rejects(run,/katalogfähigen Versionsnotizen/);
+   assert.equal(calls,0);assert.equal(await readFile(path.join(fixture,'package.json'),'utf8'),pkg);
+   if(targeted)assert.equal(await readFile(path.join(fixture,'MID_RELEASE_TARGET.json'),'utf8'),target);
+   assert.equal(await readFile(path.join(fixture,'CHANGELOG.md'),'utf8'),'unchanged\n');
+   assert.equal(await readFile(path.join(fixture,'RELEASE_NOTES.md'),'utf8'),'unchanged\n');
+  }
  }finally{await rm(fixture,{recursive:true,force:true});}
 }
 try{

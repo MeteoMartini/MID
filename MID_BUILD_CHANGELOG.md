@@ -1,3 +1,18 @@
+## MID v0.9.85.560 · 2026-12-02 · Verlässliche Herkunftsprüfung und vollständige Release-Informationen
+
+- Ein gemeinsamer reiner Validator schützt Release-Vorbereitung und den vorhandenen Katalog mit denselben unveränderten Metadatenanforderungen, einschließlich Datum und Textgrenzen.
+- Fehlendes oder fehlerhaft formatiertes Datum wird sowohl beim einmaligen Versionsziel als auch bei bereits versionierten Notizen vor jeder Mutation und Git-Bereinigung abgewiesen.
+- Der Katalogfehler von .558 war deterministisch: date fehlte. Kein Replay, kein manueller Tag, keine rückwirkend erfundene Katalogfreigabe.
+- Zwei exakt geprüfte Workflowblobs für bestehende catalog-only-Pages-Provenienz. Alle bisherigen Actor-/22-Job-/Core-/Heavy-/Worker-/Pages-/Finalizer-/Stable- und Wiederleseprüfungen bleiben unverändert. Aktueller Workflowblob wird vor dem Build gegen die geprüften Identitäten getestet.
+- RUC gzip-json explizit Level1/mtime0 statt Default9. Wissenschaftliche Nutzdaten, sämtliche SHA-/CRC-/Größenprüfungen, drei vollständige Original27h-Läufe, maximal zwei Prozesse und20-Minuten-Frist unverändert. Andere Modelle behalten gzip9; neue Pflichtregression vergleicht166 Karten- und28 Synoptikframes bytegenau mit Legacy-Ausgabe und liest sie über Python/gzip-CLI/Node/Web-Streams; Korruption und Trunkierung bleiben rot.
+
+## MID v0.9.85.558 · 2026-12-02 · Zuverlässige Kartenzeitprüfung und kontrollierte Release-Wiederaufnahme
+
+- Recovery für den vor jeder Veröffentlichung fehlgeschlagenen .557-Installer46872395911; keine Wiederholung oder Veränderung seines Archivs.
+- #1083: kontrollierter RED-Nachweis77620bcd/46886384300 und GREENf8921532/46887913737 für nachlaufenden Radarvorgänger; exakte UTC-Gültigkeit, gleiche aktuelle Select/Range-Indizes und sichtbare ISO-Zeit innerhalb unveränderter5000ms.
+- Vorhandener Draft-Kartenpilot um844/dark/classic erweitert; echte Produktionszeitachsenfunktionen und alle bestehenden Browser-/Grenz-/Tastaturprüfungen erhalten.
+- Kein meteorologischer Produktcode und keine Gate-/Rechteänderung. Neuer vollständiger Source-/Installer-/Worker-/Pages-/Stable-Pfad erforderlich.
+
 ## MID v0.9.85.556 · 2026-12-02 · Aktualisierte Build-Werkzeuge und robustere CSS-Ladevorgänge
 
 - Isolierter Vite 8.3.5 → 8.4.0 / React-Plugin 6.1.2 → 6.3.0 / Rolldown 1.2.15 → 1.3.4 Kandidat mit 21 originalen Lock-Knoten aus #1080. Andere Paketversionen, Security-Overrides und Budgets bleiben unverändert.

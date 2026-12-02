@@ -1,4 +1,5 @@
 import io
+import hashlib
 import tarfile
 import json
 import os
@@ -10,7 +11,8 @@ from unittest.mock import patch
 import install_fast_pages
 from verify_fast_pages_publish import verify_delivery
 
-from resolve_fast_pages_base import REPOSITORY, resolve_installer_pages
+from resolve_fast_pages_base import (REPOSITORY, resolve_installer_pages,
+                                     CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS)
 
 STABLE = 'a' * 40
 SOURCE = 'b' * 40
@@ -602,7 +604,7 @@ class InstallerPagesResolverTest(unittest.TestCase):
             'parents': [{'sha': SOURCE}], 'commit': {'message': 'Install MID v0.9.85.518'},
         }
         self.manifest['contents/.github/workflows/install-mid.yml?ref=' + SOURCE] = {
-            'sha': 'f524bb0b7eaa9b86c350194472ae56e16b10eac1',
+            'sha': 'e679cb19a517e74ccca7ba57e0008e71b46ba74d',
         }
         job = self.manifest['actions/jobs/3']
         job.update(status='completed')
@@ -642,8 +644,21 @@ class InstallerPagesResolverTest(unittest.TestCase):
         return key, by_name
 
     def test_catalog_only_failure_can_underpin_exact_promoted_pages(self):
-        self.catalog_only_fixture()
-        self.assertEqual(self.resolve()['artifact_id'], 4)
+        for workflow_sha in CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS:
+            with self.subTest(workflow_sha=workflow_sha):
+                self.setUp()
+                self.catalog_only_fixture()
+                self.manifest['contents/.github/workflows/install-mid.yml?ref=' + SOURCE]['sha'] = workflow_sha
+                self.assertEqual(self.resolve()['artifact_id'], 4)
+
+    def test_current_installer_has_an_explicitly_reviewed_catalog_proof(self):
+        # Fail before deployment after future workflow upgrades until their
+        # exact job graph/permissions have been independently reviewed again.
+        workflow = Path(__file__).resolve().parents[2] / '.github/workflows/install-mid.yml'
+        data = workflow.read_bytes()
+        blob = hashlib.sha1(b'blob ' + str(len(data)).encode('ascii') + b'\0' + data).hexdigest()
+        self.assertIn(blob, CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS)
+
 
     def test_catalog_only_never_accepts_a_missing_or_failed_production_gate(self):
         for case in ('worker', 'core', 'heavy', 'final', 'final_step', 'catalog_step',
