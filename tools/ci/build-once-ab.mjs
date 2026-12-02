@@ -1,6 +1,6 @@
 // Full same-tree regression A/B pilot. Qualifies real reuse INSIDE this read-only
 // workflow; no test result, production artifact or release gate is reused.
-import {readFile,readdir,lstat,writeFile} from 'node:fs/promises';
+import {readFile,readdir,lstat,writeFile,realpath,rm,rename} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
@@ -39,6 +39,18 @@ export function verifyABRows({rows,seed,seedSha256,plans,context}){
  if(counts.a!==10||counts.b!==10)fail('MISSING_ARM');
  return {schema:'mid.build-ab-result.v1',state:'FULL_REGRESSION_AB_OBSERVED',...context,seedManifestSha256:seedSha256,slotsPerArm:10,testExecutions:executions,independentConsumerBuilds:10,reusedConsumerBuilds:0,sharedProducerBuilds:1,sharedPayloadConsumers:10,independentReferenceBuilds:1,elapsedRegressionMs:elapsed,...noAuthority};
 }
+// A downloaded artifact must never be merged into the versioned dist tree.
+export async function activateVerifiedPayload(root,staging,manifest){
+ validateManifest(manifest);
+ root=path.resolve(root);staging=path.resolve(staging);const target=path.join(root,'dist');
+ if(await realpath(root)!==root||staging===target||staging.startsWith(target+path.sep)||target.startsWith(staging+path.sep))fail('PAYLOAD_STAGE_SCOPE');
+ await verifyArtifactDirectory(staging,manifest); // before touching the checkout
+ let previous;try{previous=await lstat(target);}catch(e){if(e.code!=='ENOENT')throw e;}
+ if(previous&&(!previous.isDirectory()||previous.isSymbolicLink()))fail('PAYLOAD_TARGET_TYPE');
+ await rm(target,{recursive:true,force:true});await rename(staging,target);
+ await verifyArtifactDirectory(target,manifest);
+ return {state:'VERIFIED_PAYLOAD_INSTALLED_FOR_REGRESSION',...noAuthority};
+}
 async function json(file,max=8388608){const st=await lstat(file);if(!st.isFile()||st.isSymbolicLink()||st.size<1||st.size>max)fail('UNSAFE_FILE');const bytes=await readFile(file);if(bytes.length!==st.size)fail('CHANGED_FILE');const v=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));if(canonical(v)!==bytes.toString('utf8'))fail('NONCANONICAL_JSON');return {value:v,bytes};}
 function nativeContext(env){
  if(env.GITHUB_ACTIONS!=='true'||env.GITHUB_REPOSITORY!=='MeteoMartini/MID'||env.GITHUB_REPOSITORY_ID!=='1305110795'||!['ab_regression','ab_acceptance'].includes(env.GITHUB_JOB)||!['pull_request','workflow_dispatch'].includes(env.GITHUB_EVENT_NAME)||!/^MeteoMartini\/MID\/\.github\/workflows\/build-parity-qualification\.yml@refs\/(?:pull\/\d+\/merge|heads\/[A-Za-z0-9._/-]+)$/.test(env.GITHUB_WORKFLOW_REF??'')||![env.GITHUB_SHA,env.GITHUB_WORKFLOW_SHA].every(x=>SHA.test(x??''))||![env.GITHUB_RUN_ID,env.GITHUB_RUN_ATTEMPT].every(x=>/^[1-9]\d*$/.test(x??'')&&Number.isSafeInteger(Number(x)))||execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()!==env.GITHUB_SHA)fail('NATIVE_HOST');
@@ -47,6 +59,7 @@ function nativeContext(env){
 async function main(){
  const [mode,seedFile,third,out]=process.argv.slice(2),env=process.env,ctx=nativeContext(env),seed=await json(seedFile);validateManifest(seed.value);
  if(mode==='verify-payload'&&env.GITHUB_JOB==='ab_regression'){await verifyArtifactDirectory(third,seed.value);return;}
+ if(mode==='activate-payload'&&env.GITHUB_JOB==='ab_regression'&&env.MID_AB_ARM==='b'){console.log(JSON.stringify(await activateVerifiedPayload(process.cwd(),third,seed.value)));return;}
  if(mode==='seal'&&env.GITHUB_JOB==='ab_regression'){
   const manifest=await json(third),s=AB_SLOTS.find(s=>s.slot===env.MID_AB_SLOT);
   if(!s||!['a','b'].includes(env.MID_AB_ARM)||!compareBuilds(seed.value,manifest.value).payloadEquivalent)fail('LOCAL_PARITY');

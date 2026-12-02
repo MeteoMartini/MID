@@ -353,7 +353,7 @@ test('Source persists all ten timing observations without changing gate outcomes
 // Diagnostic execution evidence; never a source or installer admission decision.
 await import('./lib/regression-execution-observation.test.mjs');
 
-const {AB_SLOTS,verifyABRows}=await import('../tools/ci/build-once-ab.mjs');
+const {AB_SLOTS,verifyABRows,activateVerifiedPayload}=await import('../tools/ci/build-once-ab.mjs');
 function abFixture(){
  const seed=manifest(),context={sourceSha:seed.inputs.sourceSha,workflowSha:'b'.repeat(40),runId:123,attempt:2};
  const plans=AB_SLOTS.map((s,i)=>({...s,executionPlanSha256:createHash('sha256').update(s.slot).digest('hex'),tests:[{name:'test-slot-'+i+'.mjs',sha256:'c'.repeat(64)}]}));
@@ -428,3 +428,17 @@ test('all A/B build consumers declare the same immutable official Ubuntu contain
  assert.equal(pins.length,4);assert.equal(new Set(pins).size,1);assert.equal((s.match(/MID_BUILD_CONTAINER_IMAGE:/g)||[]).length,4);assert.equal((s.match(/Identische Container-Systemabhängigkeiten bereitstellen/g)||[]).length,4);
  assert.equal((s.match(/Eigentümer des isolierten Container-Checkouts prüfen/g)||[]).length,4);assert.match(s,/realpath/);assert.match(s,/chown --/);assert.doesNotMatch(s,/safe\.directory/);assert.equal((s.match(/MID_AB_TEMP: \/__w\/_temp/g)||[]).length,4);assert.doesNotMatch(s,/runner\.temp/);assert.match(s,/test \"\$RUNNER_TEMP\" = \"\$MID_AB_TEMP\"/);assert.equal((s.match(/playwright@1\.56\.1 -- playwright install-deps chromium webkit/g)||[]).length,4);assert.match(s,/libnss3/);assert.doesNotMatch(s,/container:\n      image: ubuntu:(?:latest|24.04)/);
 });
+
+async function payloadActivationFixture(){
+ const root=await mkdtemp(path.join(tmpdir(),'mid-ab-stage-')),stage=path.join(root,'staging'),target=path.join(root,'dist'),m=manifest();
+ await mkdir(stage);await mkdir(target);await writeFile(path.join(target,'old-asset.js'),'old');
+ const bytes={'index.html':Buffer.from('0123456789'),'version.json':Buffer.alloc(0)};
+ for(const e of m.files.filter(e=>e.path!=='mid-build-identity.json')){e.bytes=bytes[e.path].length;e.sha256=createHash('sha256').update(bytes[e.path]).digest('hex');}
+ m.identity.assetsSha256=createHash('sha256').update(m.files.filter(e=>e.path!=='mid-build-identity.json').map(e=>e.path+'\0'+e.sha256+'\n').join('')).digest('hex');
+ bytes['mid-build-identity.json']=Buffer.from(JSON.stringify(m.identity,null,2)+'\n');const e=m.files.find(e=>e.path==='mid-build-identity.json');e.bytes=bytes[e.path].length;e.sha256=createHash('sha256').update(bytes[e.path]).digest('hex');
+ for(const [name,b] of Object.entries(bytes))await writeFile(path.join(stage,name),b);
+ return {root,stage,target,m};
+}
+test('B installs only verified staging bytes and removes stale tracked dist assets',async()=>{const f=await payloadActivationFixture();try{const r=await activateVerifiedPayload(f.root,f.stage,f.m);assert.equal(r.reuseAuthorized,false);assert.equal(await readFile(path.join(f.target,'index.html'),'utf8'),'0123456789');await assert.rejects(readFile(path.join(f.target,'old-asset.js')),{code:'ENOENT'});}finally{await rm(f.root,{recursive:true,force:true});}});
+test('B corrupt staging cannot remove the existing checkout bundle',async()=>{const f=await payloadActivationFixture();try{await writeFile(path.join(f.stage,'index.html'),'corrupt');await assert.rejects(activateVerifiedPayload(f.root,f.stage,f.m));assert.equal(await readFile(path.join(f.target,'old-asset.js'),'utf8'),'old');}finally{await rm(f.root,{recursive:true,force:true});}});
+test('B rejects a symlink target and overlapping staging without following or deleting it',async()=>{const f=await payloadActivationFixture();try{await assert.rejects(activateVerifiedPayload(f.root,f.target,f.m));await rm(f.target,{recursive:true});await symlink(f.stage,f.target);await assert.rejects(activateVerifiedPayload(f.root,f.stage,f.m));assert.equal(await readFile(path.join(f.stage,'index.html'),'utf8'),'0123456789');}finally{await rm(f.root,{recursive:true,force:true});}});
