@@ -48,3 +48,7 @@ test('real spawned Node children return unchanged success and failure codes',()=
  const a=await x.run(name,execute),b=await x.run(other,execute),r=x.finish();
  assert.equal(a.status,0);assert.equal(b.status,7);assert.equal(r.state,'EXECUTION_OBSERVED');assert.deepEqual(r.results.map(v=>v.exitCode),[0,7]);assert.equal(r.reuseAuthorized,false);
 }));
+
+test('A/B observation is a distinct read-only context and cannot impersonate Source or Installer',()=>fixture(async o=>{
+ for(const arm of ['a','b']){const env={...context,GITHUB_JOB:'ab_regression',GITHUB_WORKFLOW_REF:'MeteoMartini/MID/.github/workflows/build-parity-qualification.yml@refs/pull/42/merge',MID_AB_ARM:arm};const x=createExecutionObserver({...o,env});assert.ok(x);await x.run(name,async n=>run(n));await x.run(other,async n=>run(n));const r=x.finish();assert.equal(r.phase,'ab-'+arm);assert.equal(r.jobKey,'ab_regression');assert.equal(r.releaseAuthorized,false);assert.equal(createExecutionObserver({...o,env:{...env,GITHUB_JOB:'core_regressions'}}),null);assert.equal(createExecutionObserver({...o,env:{...env,MID_AB_ARM:'other'}}),null);}
+}));

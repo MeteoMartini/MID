@@ -48,6 +48,6 @@ test('only the isolated post-verifier job receives the existing narrowly scoped 
  const parts=workflow.split('\n  activate_successor:');assert.equal(parts.length,2);
  assert.doesNotMatch(parts[0],/secrets\.|permission-contents: write|permission-pull-requests: write/);
  const controller=parts[1];
- for(const field of ['needs: [attest_source, verify_observation]',"github.event_name == 'workflow_run'","needs.attest_source.result == 'success'","needs.verify_observation.result == 'success'",'ref: ${{github.sha}}','persist-credentials: false','owner: MeteoMartini','repositories: MID','permission-actions: read','permission-contents: write','permission-pull-requests: write','node tools/ci/activate-release-successor.mjs'])assert.ok(controller.includes(field),field);
+ for(const field of ['needs: [attest_source, verify_observation, verify_build_ab]',"github.event_name == 'workflow_run'","needs.attest_source.result == 'success'","needs.verify_observation.result == 'success'",'ref: ${{github.sha}}','persist-credentials: false','owner: MeteoMartini','repositories: MID','permission-actions: read','permission-contents: write','permission-pull-requests: write','node tools/ci/activate-release-successor.mjs'])assert.ok(controller.includes(field),field);
  assert.doesNotMatch(controller,/id-token: write|attestations: write|permission-actions: write|administration:|continue-on-error|inputs\.|deploy-pages|workflow_dispatch/);
 });
