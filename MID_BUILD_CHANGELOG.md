@@ -1,3 +1,8 @@
+## MID v0.9.85.556 · 2026-12-02 · Aktualisierte Build-Werkzeuge und robustere CSS-Ladevorgänge
+
+- Isolierter Vite 8.3.5 → 8.4.0 / React-Plugin 6.1.2 → 6.3.0 / Rolldown 1.2.15 → 1.3.4 Kandidat mit 21 originalen Lock-Knoten aus #1080. Andere Paketversionen, Security-Overrides und Budgets bleiben unverändert.
+- SHA-gebundene native Draft-QA einschließlich tatsächlichem Build, Sicherheitsprüfung, Größen- und Browserregressionen sowie vollständige Source-/Installer-Gates erforderlich. Keine Laufzeitverbesserung oder Release-Abnahme vor Messung behauptet.
+
 ## MID v0.9.85.555 · 2026-12-02 · Robustere Wetterdiagramme und messwertbasierte Performance-Prüfung
 
 - Recharts 3.10.1 → 3.11.3, victory-vendor 37.3.6 → 38.1.1, clsx entfällt; ursprüngliche exakt verifizierte Upgrade-/Lock-/Pin-Blobs wiederhergestellt. Andere Paketversionen unverändert.

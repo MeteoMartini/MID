@@ -1,3 +1,7 @@
+# MID v0.9.85.556
+
+- Die App-Buildwerkzeuge erhalten Verbesserungen für das Nachladen von CSS und die Aufbereitung der Web-App. Wetterdaten, Warnungen und die fachliche Darstellung bleiben unverändert.
+
 # MID v0.9.85.555
 
 - Die Diagramm-Bibliothek erhält Korrekturen für Größenänderungen, Tooltip-Positionen, Touch- und Tastaturbedienung sowie nicht darstellbare Koordinaten. Wetterwerte, NoData-Verträge und fachliche Diagrammlogik bleiben unverändert.
