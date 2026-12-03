@@ -1,6 +1,6 @@
 // Provisioning only: no MID source/app build, no deploy, no mutable consumer tag.
 import {execFileSync as exec} from 'node:child_process';
-import {mkdtemp,cp,writeFile,appendFile,rm} from 'node:fs/promises';
+import {mkdtemp,cp,writeFile,appendFile,realpath,rm} from 'node:fs/promises';
 import path from 'node:path';
 import tls from 'node:tls';
 import {createHash} from 'node:crypto';
@@ -8,6 +8,16 @@ import {client,manifest,preflight} from './controller.mjs';
 const BASE='ubuntu@sha256:261d8cb462e9e7dba34577fd5e443220b1d9cc650157958bbab4523a5c5124e2';
 const SNAPSHOT='20261203T040000Z',NAME='ghcr.io/meteomartini/mid-ab-system';
 export const recipe=`FROM ${BASE}\nCOPY public-roots.pem /tmp/mid-public-roots.pem\nRUN printf 'APT::Snapshot "${SNAPSHOT}";\\n' > /etc/apt/apt.conf.d/50-mid-ab-snapshot && apt-get -o Acquire::https::CaInfo=/tmp/mid-public-roots.pem -o APT::Update::Error-Mode=any update && DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::https::CaInfo=/tmp/mid-public-roots.pem install -y --no-install-recommends git jq rsync diffutils zip unzip ca-certificates curl python3 python3-pip python3-venv libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64\nCOPY node/ /opt/mid-node/\nENV PATH="/opt/mid-node/bin:$PATH"\nRUN test "$(node --version)" = v22.23.5 && npm exec --yes --package=playwright@1.56.1 -- playwright install-deps chromium webkit\nLABEL org.opencontainers.image.source="https://github.com/MeteoMartini/MID"\n`;
+// fs.cp normally rewrites relative symlinks to host-absolute targets.
+// Such npm/npx shims cannot resolve after COPY into the container.
+export async function copyNodeRuntime(source,target){
+ await cp(source,target,{recursive:true,verbatimSymlinks:true});
+ for(const name of ['npm','npx']){
+  const actual=await realpath(path.join(target,'bin',name));
+  const expected=await realpath(path.join(target,'lib','node_modules','npm','bin',name+'-cli.js'));
+  if(actual!==expected||expected!==path.join(await realpath(target),'lib','node_modules','npm','bin',name+'-cli.js'))throw Error('Non-relocatable Node package-manager shim');
+ }
+}
 async function main(env=process.env){
  const m=manifest(env.MID_RECOVERY_MANIFEST??'');if(m.operation!=='prepare-image')throw Error('Image operation required');
  const host={repository:env.GITHUB_REPOSITORY,repositoryId:env.GITHUB_REPOSITORY_ID,ref:env.GITHUB_REF,protected:env.GITHUB_REF_PROTECTED,rootSha:env.GITHUB_SHA,runId:Number(env.GITHUB_RUN_ID),attempt:env.GITHUB_RUN_ATTEMPT,environmentId:env.MID_RECOVERY_ENVIRONMENT_ID};
@@ -20,7 +30,7 @@ async function main(env=process.env){
  try{
   await writeFile(path.join(root,'Dockerfile'),recipe);
   await writeFile(path.join(root,'public-roots.pem'),tls.rootCertificates.join('\n'));
-  await cp(path.dirname(path.dirname(process.execPath)),path.join(root,'node'),{recursive:true});
+  await copyNodeRuntime(path.dirname(path.dirname(process.execPath)),path.join(root,'node'));
   docker(['build','--platform','linux/amd64','--pull','--tag',tag,root],{stdio:['ignore','inherit','inherit']});
   const node=docker(['run','--rm',tag,'node','--version']).trim();if(node!=='v22.23.5')throw Error('Image Node mismatch');
   const packages=docker(['run','--rm',tag,'dpkg-query','-W','-f=${Package}=${Version}\n']).trim().split('\n').sort();
