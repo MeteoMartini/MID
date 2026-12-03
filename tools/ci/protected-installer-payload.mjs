@@ -10,6 +10,14 @@ const fail=s=>{throw Error('MID_PROTECTED_AB_INSTALLER_'+s)};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const pos=n=>Number.isSafeInteger(n)&&n>0;
 const canonicalTime=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(Date.parse(s)).toISOString()===s.replace(/(\d\d:\d\d:\d\d)Z$/,'$1.000Z');
+// GitHub Actions step timestamps are second-resolution. A timestamp ending in
+// Z denotes that entire reported second; explicit millisecond values remain exact.
+export function installerBuildTimeWithinStep(built,start,end){
+ if(!canonicalTime(built)||!canonicalTime(start)||!canonicalTime(end))return false;
+ const t=Date.parse(built),a=Date.parse(start),b=Date.parse(end);
+ if(a>b)return false;
+ return t>=a&&(end.includes('.')?t<=b:t<b+1000);
+}
 export function inspectPromotedInstallerPayload({run,attempt,jobs,artifacts},trigger){
  if(trigger?.schema!=='mid.protected-promotion-trigger.v1'||!SHA.test(trigger.packageSha??'')||!SHA.test(trigger.stableSha??'')||!pos(trigger.installerRunId)||!pos(trigger.installerAttempt)||run?.id!==trigger.installerRunId||attempt?.id!==run.id||run.run_attempt!==trigger.installerAttempt||attempt.run_attempt!==run.run_attempt||!sameCompletedInstallerAttempt(run,attempt,trigger.packageSha))fail('RUN');
  const gates=inspectInstallerJobObservation(attempt,jobs);
@@ -122,7 +130,7 @@ export function comparePromotedInstallerPayload(seed,parsed,meta,version){
  }
  if(actual.size!==expected.size)fail('PAYLOAD_INVENTORY');
  let identity;try{identity=JSON.parse(parsed.identityRaw);}catch{fail('IDENTITY');}
- if(!identity||Object.keys(identity).sort().join(',')!=='assetCount,assetsSha256,builtAtUtc,schema,sourceGitSha,version'||JSON.stringify(identity,null,2)+'\n'!==parsed.identityRaw||identity.schema!=='mid.web-build-identity.v1'||identity.sourceGitSha!==meta.packageSha||identity.version!==version||identity.assetCount!==seed.identity.assetCount||identity.assetsSha256!==seed.identity.assetsSha256||!canonicalTime(identity.builtAtUtc)||new Date(Date.parse(identity.builtAtUtc)).toISOString()!==identity.builtAtUtc||!canonicalTime(meta.buildStartedAt)||!canonicalTime(meta.buildCompletedAt)||Date.parse(identity.builtAtUtc)<Date.parse(meta.buildStartedAt)||Date.parse(identity.builtAtUtc)>Date.parse(meta.buildCompletedAt))fail('IDENTITY');
+ if(!identity||Object.keys(identity).sort().join(',')!=='assetCount,assetsSha256,builtAtUtc,schema,sourceGitSha,version'||JSON.stringify(identity,null,2)+'\n'!==parsed.identityRaw||identity.schema!=='mid.web-build-identity.v1'||identity.sourceGitSha!==meta.packageSha||identity.version!==version||identity.assetCount!==seed.identity.assetCount||identity.assetsSha256!==seed.identity.assetsSha256||!canonicalTime(identity.builtAtUtc)||new Date(Date.parse(identity.builtAtUtc)).toISOString()!==identity.builtAtUtc||!installerBuildTimeWithinStep(identity.builtAtUtc,meta.buildStartedAt,meta.buildCompletedAt))fail('IDENTITY');
  const id=actual.get('mid-build-identity.json'),oldId=expected.get('mid-build-identity.json');
  if(!id||hash(parsed.identityRaw)!==id.sha256||Buffer.byteLength(parsed.identityRaw)!==id.bytes||id.sha256===oldId.sha256)fail('IDENTITY_BYTES');
  return {schema:'mid.protected-installer-payload-observation.v1',artifact:meta,snapshotManifestSha256:parsed.snapshotManifestSha256,snapshotArchiveSha256:parsed.snapshotArchiveSha256,snapshotFiles:parsed.snapshotFiles,comparedFiles:actual.size,identicalPayloadFiles:actual.size-1,sourceIdentity:seed.identity,installerIdentity:identity,sourceIdentitySha256:oldId.sha256,installerIdentitySha256:id.sha256,payloadBytesEquivalent:true,fullArtifactBytesEquivalent:false,inputParityVerified:false,executionReuseAuthorized:false,reuseAuthorized:false,releaseAuthorized:false};
