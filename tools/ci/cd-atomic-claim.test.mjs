@@ -162,7 +162,7 @@ function dispatchFixture({mode='normal',shared=backend()}={}){
   else if(path==='git/commits/'+s.baseSha)d={sha:s.baseSha,parents:[{sha:s.epochSha}],message:'MID Agent-Release PR #1088'};
   else if(path==='actions/workflows/315863138')d={id:315863138,path:'.github/workflows/install-mid.yml',state:'active'};
   else if(path.includes('/runs?head_sha='))d=mode==='existing'?{total_count:1,workflow_runs:[run]}:mode.startsWith('skip')?{total_count:1,workflow_runs:[{...skipped,...(mode==='skipActor'?{actor:{}}:{})}]}:{total_count:0,workflow_runs:[]};
-  else if(path.startsWith('contents/.github/workflows/install-mid.yml?ref='))d={type:'file',path:'.github/workflows/install-mid.yml',sha:mode==='skipBlob'?sha('e'):'e679cb19a517e74ccca7ba57e0008e71b46ba74d'};
+  else if(path.startsWith('contents/.github/workflows/install-mid.yml?ref=')){assert.equal(path,'contents/.github/workflows/install-mid.yml?ref='+s.headSha);d={type:'file',path:'.github/workflows/install-mid.yml',sha:mode==='skipBlob'?sha('e'):'e679cb19a517e74ccca7ba57e0008e71b46ba74d'}}
   else if(path==='actions/runs/444')d=mode==='skipRunId'?{...skipped,id:445}:skipped;
   else if(path==='actions/runs/444/attempts/1/jobs?per_page=100'){const jobs=skippedNames.map((name,i)=>({id:i+1,name,run_id:444,run_attempt:1,status:'completed',conclusion:'skipped',steps:[]}));if(mode==='skipSteps')jobs[0].steps=[{}];if(mode==='skipDuplicate')jobs[1].name=jobs[0].name;if(mode==='skipMissing')jobs.pop();d={total_count:14,jobs}}
   else if(path==='branches/main'){refs++;d={protected:true,commit:{sha:mode==='drift'&&refs>1?sha('e'):s.headSha}}}

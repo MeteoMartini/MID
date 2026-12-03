@@ -14,11 +14,11 @@ const fail=reason=>{throw Error('MID_INSTALL_DISPATCH_'+reason)};
 const SKIP_WORKFLOW_BLOB='e679cb19a517e74ccca7ba57e0008e71b46ba74d';
 const SKIP_JOBS=['Release-ZIP prüfen und immutable Snapshot vorbereiten','Vollständig geprüften Release sammeln und committen','Geprüften MID-Worker sicher automatisch veröffentlichen','GitHub-Pages-Artefakt parallel vorbereiten','MID auf GitHub Pages veröffentlichen · Versuch 1','Pages-Retry abkühlen · 1','MID auf GitHub Pages veröffentlichen · Versuch 2','Pages-Retry abkühlen · 2','MID auf GitHub Pages veröffentlichen · Versuch 3','Erfolgreichen Pages-/Worker-Release finalisieren','SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren','Release-Core, Build, Audit und iOS prüfen','Release-Heavy · ${{ matrix.shard }} · ${{ matrix.map_group }}','Release-Core-Regression · ${{ matrix.shard }}'];
 function exactBotPushSkip(r,zip){return positive(r?.id)&&r.workflow_id===WID&&r.path==='.github/workflows/install-mid.yml'&&r.event==='push'&&r.head_branch==='main'&&r.head_sha===zip&&sameRepo(r.repository)&&sameRepo(r.head_repository)&&bot(r.actor)&&bot(r.triggering_actor)&&r.run_attempt===1&&r.status==='completed'&&r.conclusion==='skipped'}
-export async function requireEmptyOrInertInventory(inventory,zip,workflow,read){
+export async function requireEmptyOrInertInventory(inventory,zip,read){
  if(!Array.isArray(inventory?.workflow_runs)||inventory.total_count!==inventory.workflow_runs.length||inventory.total_count>1)fail('EXISTING_OR_UNKNOWN_RUN');
  if(inventory.total_count===0)return;
  const r=inventory.workflow_runs[0];if(!exactBotPushSkip(r,zip))fail('EXISTING_OR_UNKNOWN_RUN');
- const file=await read('contents/.github/workflows/install-mid.yml?ref='+workflow);
+ const file=await read('contents/.github/workflows/install-mid.yml?ref='+zip);
  if(file?.type!=='file'||file.path!=='.github/workflows/install-mid.yml'||file.sha!==SKIP_WORKFLOW_BLOB)fail('EXISTING_OR_UNKNOWN_RUN');
  const actual=await read('actions/runs/'+r.id);if(actual?.id!==r.id||!exactBotPushSkip(actual,zip))fail('EXISTING_OR_UNKNOWN_RUN');
  const jobs=await read('actions/runs/'+r.id+'/attempts/1/jobs?per_page=100');
@@ -64,7 +64,7 @@ export async function dispatchInstallerOnce({scope,sourceRunId,publisherRunId,pu
   const w=await read('actions/workflows/'+WID);
   if(w.id!==WID||w.path!=='.github/workflows/install-mid.yml'||w.state!=='active')fail('WORKFLOW');
   const inventory=await read('actions/workflows/'+WID+'/runs?head_sha='+zip+'&per_page=100');
-  await requireEmptyOrInertInventory(inventory,zip,workflow,read);
+  await requireEmptyOrInertInventory(inventory,zip,read);
   const main=await read('branches/main'),stable=await read('branches/mid-stable');
   if(main?.protected!==true||stable?.protected!==true||main.commit?.sha!==zip||stable.commit?.sha!==workflow)fail('REF_DRIFT');
  };
