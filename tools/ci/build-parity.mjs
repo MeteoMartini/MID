@@ -83,10 +83,15 @@ export async function buildInventory(root) {
 }
 // Host-image rollouts must not be hidden. A qualified pinned container has
 // its own actual execution-image identity, including installed OS packages.
-export async function buildExecutionImage(env,{readOS=()=>readFile('/etc/os-release','utf8'),packages=()=>execFileSync('dpkg-query',['-W','-f=${binary:Package}=${Version}\\n'],{encoding:'utf8',timeout:10000,maxBuffer:1048576})}={}){
+export async function buildExecutionImage(env,{readOS=()=>readFile('/etc/os-release','utf8'),readImagePin=()=>readFile(new URL('../../ci/github/ab-system-image.json',import.meta.url),'utf8'),packages=()=>execFileSync('dpkg-query',['-W','-f=${binary:Package}=${Version}\\n'],{encoding:'utf8',timeout:10000,maxBuffer:1048576})}={}){
  if(!env.MID_BUILD_CONTAINER_IMAGE)return env.ImageVersion||'local-unqualified';
  const image=env.MID_BUILD_CONTAINER_IMAGE;
- if(!/^ubuntu@sha256:[a-f0-9]{64}$/.test(image)||env.GITHUB_ACTIONS!=='true'||!/^MeteoMartini\/MID\/\.github\/workflows\/build-parity-qualification\.yml@refs\//.test(env.GITHUB_WORKFLOW_REF??''))throw Error('Unqualified container image');
+ const official=/^ubuntu@sha256:[a-f0-9]{64}$/.test(image),prepared=/^ghcr\.io\/meteomartini\/mid-ab-system@sha256:[a-f0-9]{64}$/.test(image);
+ if(prepared){
+  const pin=JSON.parse(await readImagePin());
+  if(pin.schema!=='mid.ab-system-image.v1'||pin.image!==image||pin.qualified!==true||pin.signatureVerified!==true||pin.registryPullVerified!==true||pin.applicationBuildReused!==false||pin.releaseAuthorized!==false||pin.node!=='v22.23.5'||pin.playwright!=='1.56.1'||pin.architecture!=='linux/amd64'||!/^[a-f0-9]{40}$/.test(pin.rootSha)||!Number.isSafeInteger(pin.runId)||pin.runId<=0)throw Error('Unqualified prepared image pin');
+ }
+ if((!official&&!prepared)||env.GITHUB_ACTIONS!=='true'||!/^MeteoMartini\/MID\/\.github\/workflows\/build-parity-qualification\.yml@refs\//.test(env.GITHUB_WORKFLOW_REF??''))throw Error('Unqualified container image');
  const os=await readOS();if(!/^ID=ubuntu$/m.test(os)||!/^VERSION_ID="24\.04"$/m.test(os))throw Error('Unexpected container OS');
  const inventory=packages().trim().split('\n').sort().join('\n');
  if(!inventory||inventory.length>1048576)throw Error('Missing container package identity');
