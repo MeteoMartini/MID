@@ -90,6 +90,9 @@ jobs:
         run: |
           set -euo pipefail
           test "$RUNNER_TEMP" = "$MID_AB_TEMP"
+          # Freeze every APT client, including Playwright's subprocesses.
+          # Refresh this reviewed timestamp explicitly; never relax dpkg identity.
+          echo 'APT::Snapshot "20261203T040000Z";' > /etc/apt/apt.conf.d/50-mid-ab-snapshot
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git jq rsync diffutils zip unzip ca-certificates curl python3 python3-pip python3-venv libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
       - name: Exakten Quellstand laden
@@ -176,6 +179,9 @@ jobs:
         run: |
           set -euo pipefail
           test "$RUNNER_TEMP" = "$MID_AB_TEMP"
+          # Freeze every APT client, including Playwright's subprocesses.
+          # Refresh this reviewed timestamp explicitly; never relax dpkg identity.
+          echo 'APT::Snapshot "20261203T040000Z";' > /etc/apt/apt.conf.d/50-mid-ab-snapshot
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git jq rsync diffutils zip unzip ca-certificates curl python3 python3-pip python3-venv libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
       - name: Identischen Vergleichscode laden
@@ -268,6 +274,9 @@ jobs:
         run: |
           set -euo pipefail
           test "$RUNNER_TEMP" = "$MID_AB_TEMP"
+          # Freeze every APT client, including Playwright's subprocesses.
+          # Refresh this reviewed timestamp explicitly; never relax dpkg identity.
+          echo 'APT::Snapshot "20261203T040000Z";' > /etc/apt/apt.conf.d/50-mid-ab-snapshot
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git jq rsync diffutils zip unzip ca-certificates curl python3 python3-pip python3-venv libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
       - name: Exakten gemeinsamen Quellbaum laden
@@ -410,6 +419,9 @@ jobs:
         run: |
           set -euo pipefail
           test "$RUNNER_TEMP" = "$MID_AB_TEMP"
+          # Freeze every APT client, including Playwright's subprocesses.
+          # Refresh this reviewed timestamp explicitly; never relax dpkg identity.
+          echo 'APT::Snapshot "20261203T040000Z";' > /etc/apt/apt.conf.d/50-mid-ab-snapshot
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git jq rsync diffutils zip unzip ca-certificates curl python3 python3-pip python3-venv libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
       - name: Identischen unabhängigen Prüfer laden

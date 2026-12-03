@@ -453,3 +453,19 @@ test('B activates verified payload across the separate Linux temp bind mount wit
   assert.equal(await readFile(path.join(cross,'index.html'),'utf8'),'0123456789');
  }finally{await rm(cross,{recursive:true,force:true});await rm(f.root,{recursive:true,force:true});}
 });
+
+test('all four A/B consumers pin the same signed APT snapshot before any package fetch',async()=>{
+ const s=await readFile(new URL('../ci/github/workflows/build-parity-qualification.yml',import.meta.url),'utf8');
+ assert.equal(s,await readFile(new URL('../.github/workflows/build-parity-qualification.yml',import.meta.url),'utf8'));
+ const setups=s.split('      - name: Identische Container-Systemabhängigkeiten bereitstellen').slice(1);
+ assert.equal(setups.length,4);
+ for(const setup of setups){
+  const block=setup.split('      - name:')[0];
+  const pin=block.indexOf('APT::Snapshot "20261203T040000Z";');
+  assert.ok(pin>=0&&pin<block.indexOf('apt-get update'));
+  assert.match(block,/\/etc\/apt\/apt.conf.d\/50-mid-ab-snapshot/);
+  assert.doesNotMatch(block,/AllowUnauthenticated|Check-Valid-Until|trusted=yes/);
+ }
+ const module=await readFile(new URL('../tools/ci/build-parity.mjs',import.meta.url),'utf8');
+ assert.match(module,/image:await buildExecutionImage/);
+});
