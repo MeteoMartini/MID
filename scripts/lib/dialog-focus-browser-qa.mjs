@@ -81,6 +81,24 @@ try{
   await key('Escape');await focus('nested');assert(await evaluate("Boolean(document.getElementById('outer'))&&!document.getElementById('inner-first')"),'Escape must close only top layer');
   await key('Escape');await focus('trigger-a');assert(await evaluate("!document.getElementById('outer')"),'outer remained open');
   await click('trigger-a');await focus('start');await evaluate('window.switchDialog();true');await focus('start');await key('Escape');await focus('trigger-b');
+  // Reproduce a pending real parent-scroll event before opening the nested
+  // sheet, then prove that fresh movement after opening still dismisses it.
+  // The original twelve viewport/theme profiles and all assertions above run.
+  if(width===844&&height===390){
+   await click('trigger-a');await focus('start');
+   await evaluate("(()=>{const outer=document.getElementById('outer');outer.style.height='120px';outer.style.maxHeight='120px';outer.scrollTop=0;return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))})()");
+   const moved=await evaluate("(()=>{const outer=document.getElementById('outer'),nested=document.getElementById('nested');const before=outer.scrollTop;outer.scrollTop=outer.scrollHeight;nested.focus({preventScroll:true});nested.click();return outer.scrollTop>before})()");
+   assert.equal(moved,true,'controlled outer scroll really moved before nested opening');
+   await focus('inner-first');
+   await evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))");
+   assert.equal(await evaluate("Boolean(document.getElementById('inner-first'))"),true,'queued pre-open parent scroll must not close newly opened nested layer');
+   const fresh=await evaluate("(()=>{const outer=document.getElementById('outer');const before=outer.scrollTop;outer.scrollTop=0;return outer.scrollTop!==before})()");
+   assert.equal(fresh,true,'fresh external parent scroll really moved after opening');
+   await focus('nested');
+   assert.equal(await evaluate("Boolean(document.getElementById('outer'))&&!document.getElementById('inner-first')"),true,'fresh external scroll closes only top layer');
+   await key('Escape');await focus('trigger-a');
+   console.log('MID nested parent-scroll ordering QA '+theme+': pending pre-open event ignored, fresh external movement dismissed, focus restored PASS');
+  }
   console.log('MID actual React portal component QA '+width+'x'+height+' '+theme+': autofocus, Tab/Shift+Tab, nested Escape/restore, internal scroll, viewport, native-disabled policy and rapid reopen PASS');
  }
  assert.deepEqual(errors,[],'browser exceptions');

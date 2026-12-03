@@ -39,8 +39,33 @@ export function AppPortalPointTooltip({open,onClose,className='',children,x,y,wi
 /** Full-viewport portal for modal sheets. It shares the same outside-tap,
  * Escape and scroll-dismiss contract as anchored MID overlays. */
 export function AppPortalFullscreen({open,onClose,className='',children,ariaLabel}:{open:boolean;onClose:()=>void;className?:string;children:ReactNode;ariaLabel?:string}){
- const layerRef=useRef<HTMLDivElement>(null);useAppLayerFocus(open,layerRef,onClose,true);
- useEffect(()=>{if(!open)return;const closeOnScroll=(event:Event)=>{const layer=layerRef.current;if(!appLayerIsTop(layer))return;if(event.target instanceof Node&&layer?.contains(event.target))return;onClose()};window.addEventListener('scroll',closeOnScroll,{capture:true,passive:true});return()=>window.removeEventListener('scroll',closeOnScroll,true)},[onClose,open]);
+ const layerRef=useRef<HTMLDivElement>(null),closeRef=useRef(onClose);closeRef.current=onClose;
+ useAppLayerFocus(open,layerRef,onClose,true);
+ useEffect(()=>{
+  if(!open)return;
+  const layer=layerRef.current;if(!layer)return;
+  // A Tab-induced scroll may already have changed the parent position before
+  // a nested modal opens, but its event is delivered only on the next frame.
+  // Capture only the opener's ancestry inside pre-existing focus layers;
+  // unchanged positions are not new external scrolling. Actual later movement,
+  // unrelated external scroll, internal scroll and Escape retain their roles.
+  const index=appFocusLayerStack.findIndex(record=>record.layer===layer);
+  const ancestors=index>0?appFocusLayerStack.slice(0,index):[];
+  const initialScroll=new Map<Element,{left:number;top:number}>();
+  for(let target:Element|null=appFocusLayerStack[index]?.trigger??null;target&&ancestors.some(record=>record.layer.contains(target));target=target.parentElement)
+   initialScroll.set(target,{left:target.scrollLeft,top:target.scrollTop});
+  const closeOnScroll=(event:Event)=>{
+   if(!appLayerIsTop(layer))return;
+   if(event.target instanceof Node&&layer?.contains(event.target))return;
+   if(event.target instanceof Element){
+    const initial=initialScroll.get(event.target);
+    if(initial&&initial.left===event.target.scrollLeft&&initial.top===event.target.scrollTop)return;
+   }
+   closeRef.current()
+  };
+  window.addEventListener('scroll',closeOnScroll,{capture:true,passive:true});
+  return()=>window.removeEventListener('scroll',closeOnScroll,true)
+ },[open]);
  if(!open||typeof document==='undefined')return null;
  return createPortal(<div ref={layerRef} className={className} role="presentation" aria-label={ariaLabel} onPointerDown={event=>{if(event.target===event.currentTarget&&appLayerIsTop(layerRef.current))onClose()}}>{children}</div>,document.body);
 }
