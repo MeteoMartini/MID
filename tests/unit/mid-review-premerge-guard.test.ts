@@ -152,3 +152,32 @@ describe('SHA-bound MID merge-time review guard',()=>{
   expect(a.indexOf('git rev-parse HEAD^')).toBeLessThan(a.indexOf('git push origin HEAD:main'));
  });
 });
+
+describe('review-halt receipt evidence is not merge authority',()=>{
+ it('binds only validated review inventory and exact protected repository scope',()=>{
+  const identity={id:1305110795,full_name:'MeteoMartini/MID'};
+  const p={...pr,head:{...pr.head,repo:identity},base:{...pr.base,repo:identity}};
+  const data={meta,threads:[thread(false)],reviews:[review('COMMENTED')],truncated:false};
+  const ref={protected:true,commit:{sha:stable}};
+  const args={before:p,after:p,main:ref,stable:ref,data};
+  const result=check(input(args));
+  expect(result).toMatchObject({ok:false,reason:'MID_REVIEW_OPEN_THREAD',observedMainSha:stable,observedStableSha:stable,mergeAuthorized:false,releaseAuthorized:false});
+  expect(result.reviewInventorySha256).toMatch(/^[a-f0-9]{64}$/);
+  expect(check(input({...args,data:{...data,reviews:[review('CHANGES_REQUESTED')]}})).reviewInventorySha256).not.toBe(result.reviewInventorySha256);
+  for(const patch of [{main:{...ref,protected:false}},{after:{...p,head:{...p.head,repo:{...identity,id:1}}}},{data:{...data,truncated:true}},{data:{...data,reviews:[review('CHANGES_REQUESTED'),review('APPROVED','r2')]}}]){
+   const d=check(input({...args,...patch}));expect(d.ok).toBe(false);expect(d.reviewInventorySha256).toBeUndefined();
+  }
+  expect(check(input({...args,data:{...data,threads:[thread(true)]}})).reviewInventorySha256).toBeUndefined();
+ });
+ it('archives a halt only after the actual merge guard failed and a separate read-only scope check passed',()=>{
+  const workflow=readFileSync('ci/github/workflows/agent-source-release.yml','utf8');
+  expect(workflow).toBe(readFileSync('.github/workflows/agent-source-release.yml','utf8'));
+  expect(workflow).toContain("failure() && steps.merge.outcome == 'failure' && steps.merge.outputs.review_halt_receipt != ''");
+  expect(workflow).toContain("steps.review_halt_scope.outcome == 'success'");
+  expect(workflow).toContain('gh api --method GET /installation/repositories');
+  expect(workflow).toContain('.id == 5059236');
+  expect(workflow).toContain('if-no-files-found: error');
+  expect(workflow).not.toContain('continue-on-error: true');
+  expect(workflow.indexOf('node tools/ci/mid-review-premerge-guard.mjs')).toBeLessThan(workflow.indexOf('gh api --method PUT '));
+ });
+});

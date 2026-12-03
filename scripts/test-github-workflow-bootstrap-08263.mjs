@@ -24,7 +24,11 @@ function sourceTimeBudgetValid(text){
  const sourceBuild=stepLimit('Produktionsbuild und Runtime-Prüfungen durchführen');
  const coreTestStep=Number(matrix.slice(matrix.indexOf('- name: Disjunkten Core-Regressionsteil vollständig ausführen')).match(/timeout-minutes: (\d+)/)?.[1]);
  const shards=(matrix.match(/- shard: core-[1-4]\/4/g)||[]);
- return ruc===20&&sourceBuild===15&&outer>=ruc+sourceBuild+8&&outer<=45&&coreTestStep===13&&shards.length===4&&new Set(shards).size===4&&matrix.includes('fail-fast: false')&&!matrix.includes('continue-on-error');
+ // Only this exact terminal, non-authoritative timing upload may soft-fail.
+ const diagnostic="      - name: Laufzeitbericht ohne Freigabewirkung speichern\n        if: always()\n        continue-on-error: true\n        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2\n        with:\n          name: mid-timings-core-shard-${{ strategy.job-index }}-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/mid-regression-*/timings.json\n          if-no-files-found: warn\n          retention-days: 7\n          include-hidden-files: false";
+ const parts=matrix.split(diagnostic);
+ const diagnosticValid=parts.length===2&&parts[1].trim()===''&&!parts[0].includes('continue-on-error')&&!core.includes('continue-on-error');
+ return ruc===20&&sourceBuild===15&&outer>=ruc+sourceBuild+8&&outer<=45&&coreTestStep===13&&shards.length===4&&new Set(shards).size===4&&matrix.includes('fail-fast: false')&&diagnosticValid;
 }
 if(!sourceTimeBudgetValid(prGate))failures.push('Source-Job muss beide unveränderten Einzelgrenzen plus Setup/iOS/Paketierung innerhalb eines festen 45-Minuten-Rahmens ermöglichen.');
 function rucNativeAdmissionContractValid(text){
@@ -54,6 +58,15 @@ if(sourceTimeBudgetValid(prGate.replace('        timeout-minutes: 20','        t
 if(sourceTimeBudgetValid(prGate.replace('      - name: Produktionsbuild und Runtime-Prüfungen durchführen\n        shell: bash\n        timeout-minutes: 15','      - name: Produktionsbuild und Runtime-Prüfungen durchführen\n        shell: bash\n        timeout-minutes: 16')))failures.push('Source-Build-Einzelgrenze darf nicht erhöht werden.');
 if(sourceTimeBudgetValid(prGate.replace('      - name: Disjunkten Core-Regressionsteil vollständig ausführen\n        shell: bash\n        timeout-minutes: 13','      - name: Disjunkten Core-Regressionsteil vollständig ausführen\n        shell: bash\n        timeout-minutes: 14')))failures.push('Core-Matrix-Einzelgrenze darf nicht erhöht werden.');
 if(sourceTimeBudgetValid(prGate.replace('          - shard: core-4/4\n            map_group: \'\'\n','')))failures.push('Ein fehlender Core-Matrixjob darf nicht durch den Rest freigegeben werden.');
+// Keep the exception exact: never soften a mandatory step, job or different upload.
+const softFailMutations=[
+ prGate.replace('    timeout-minutes: 20\n    permissions:', '    timeout-minutes: 20\n    continue-on-error: true\n    permissions:'),
+ prGate.replace('      - name: Disjunkten Core-Regressionsteil vollständig ausführen\n','      - name: Disjunkten Core-Regressionsteil vollständig ausführen\n        continue-on-error: true\n'),
+ prGate.replace('        if: always()\n        continue-on-error: true\n        uses: actions/upload-artifact@','        if: success()\n        continue-on-error: true\n        uses: actions/upload-artifact@'),
+ prGate.replace('/mid-regression-*/timings.json','/**/*'),
+ prGate.replace('          include-hidden-files: false\n\n  heavy_regressions:', '          include-hidden-files: false\n      - name: Extra\n        run: exit 0\n\n  heavy_regressions:')
+];
+for(const candidate of softFailMutations)if(candidate===prGate||sourceTimeBudgetValid(candidate))failures.push('Unerlaubte oder nicht wirksame Core-Soft-Fail-Mutation.');
 if('preverify' in (pkg.scripts??{}))failures.push('Der reguläre Installationslauf darf aktive Workflowdateien nicht automatisch verändern.');
 if(pkg.scripts?.['sync:github-workflows']!=='node scripts/sync-github-workflows.mjs')failures.push('Explizites Synchronisationsskript fehlt in package.json.');
 if(!baseline.regressionTests?.includes('scripts/test-github-workflow-bootstrap-08263.mjs'))failures.push('Workflow-Paket-Regression fehlt in MID_BASELINE.json.');
@@ -207,4 +220,5 @@ try{
 }finally{await rm(temp,{recursive:true,force:true})}
 
 if(failures.length){console.error('GitHub-Workflow-Paket-Prüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
+await import('../tools/ci/release-self-heal-workflow.test.mjs');
 console.log('Kanonisches GitHub-Workflow-Paket geprüft: Alt-Installer-kompatibel, explizit synchronisierbar, idempotent und ohne Veränderung fremder Workflows.');

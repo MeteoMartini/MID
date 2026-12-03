@@ -1,0 +1,95 @@
+#!/usr/bin/env node
+// Ready requests the original full Source gate; it is never test/merge approval.
+import {execFileSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {pathToFileURL} from 'node:url';
+import {resolveProtectedSourceRequest} from './protected-source-attestation.mjs';
+import {acquireAtomicClaim,githubClaimTransport} from './cd-atomic-claim.mjs';
+const REPO='MeteoMartini/MID',RID=1305110795,SHA=/^[a-f0-9]{40}$/;
+const own=r=>r?.id===RID&&r.full_name===REPO;
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const positive=n=>Number.isSafeInteger(n)&&n>0;
+const fail=reason=>{throw Error('MID_SUCCESSOR_'+reason)};
+const identity=p=>[p?.number,p?.node_id,p?.state,p?.draft,p?.head?.sha,p?.head?.ref,p?.head?.repo?.id,p?.head?.repo?.full_name,p?.base?.sha,p?.base?.ref,p?.base?.repo?.id,p?.base?.repo?.full_name,p?.commits,p?.changed_files,p?.labels?.map(l=>l.name).sort()];
+const listIdentity=list=>JSON.stringify(list.map(identity).sort((a,b)=>a[0]-b[0]));
+const noRelease={mergeAuthorized:false,releaseAuthorized:false,reuseAuthorized:false};
+// Every byte comes from an immutable GitHub contents response, never candidate execution.
+export function successorJson(file,path){
+ if(file?.type!=='file'||file.path!==path||file.encoding!=='base64'||!SHA.test(file.sha??'')||!positive(file.size)||file.size>65536||typeof file.content!=='string')fail('CONTENT_UNVERIFIED');
+ const encoded=file.content.replace(/\n/g,''),bytes=Buffer.from(encoded,'base64');
+ if(bytes.toString('base64')!==encoded||bytes.length!==file.size||createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex')!==file.sha)fail('CONTENT_UNVERIFIED');
+ return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+}
+export async function inspectReleaseSuccessor({stableSha,version,get}={}){
+ if(!SHA.test(stableSha??'')||!/^0(?:\.(?:0|[1-9]\d*)){3}$/.test(version??'')||!version.split('.').every(p=>Number.isSafeInteger(Number(p)))||typeof get!=='function')fail('INPUT');
+ const refs=async()=>{
+  const rows=await Promise.all(['main','mid-stable'].map(b=>get('branches/'+b)));
+  if(rows.some((r,i)=>r?.name!==['main','mid-stable'][i]||r.protected!==true||r.commit?.sha!==stableSha))fail('REF_DRIFT');
+ };
+ const list=async()=>{
+  const rows=await get('pulls?state=open&base=main&per_page=100&page=1');
+  if(!Array.isArray(rows)||rows.length>=100||rows.some(p=>!positive(p?.number)||p.state!=='open'||typeof p.draft!=='boolean'||!SHA.test(p.head?.sha??'')||!Array.isArray(p.labels)||p.labels.some(l=>typeof l?.name!=='string'))||new Set(rows.map(p=>p.number)).size!==rows.length)fail('QUEUE_INCOMPLETE');
+  return rows;
+ };
+ await refs();const first=await list();
+ const queued=first.filter(p=>p.labels.some(l=>l.name==='mid-cd-successor'));
+ if(queued.length===0)return null;
+ if(queued.length!==1)fail('QUEUE_AMBIGUOUS');
+ const selected=queued[0];
+ if(!selected.draft)return null; // Existing Ready is never replayed.
+ if(first.some(p=>!p.draft&&own(p.head?.repo)&&/^(chatgpt|codex)\//.test(p.head?.ref??'')))fail('ACTIVE_SOURCE_PR');
+ const p=await get('pulls/'+selected.number),head=p?.head?.sha;
+ if(!same(identity(selected).slice(0,12),identity(p).slice(0,12))||p.state!=='open'||p.draft!==true||p.merged!==false||!own(p.head?.repo)||!own(p.base?.repo)||p.base.ref!=='main'||p.base.sha!==stableSha||!SHA.test(head??'')||head===stableSha||typeof p.node_id!=='string'||!/^PR_[A-Za-z0-9_-]{1,200}$/.test(p.node_id)||!positive(p.commits)||p.commits>=100||!positive(p.changed_files)||p.changed_files>=300)fail('CANDIDATE_IDENTITY');
+ const target=successorJson(await get('contents/MID_RELEASE_TARGET.json?ref='+head),'MID_RELEASE_TARGET.json');
+ const next=version.split('.').map(Number);next[3]++;
+ if(!Number.isSafeInteger(next[3])||target?.fromVersion!==version||target.toVersion!==next.join('.')||target.requireSourceOfTruth!==true||!new RegExp('^(chatgpt|codex)/v'+target.toVersion.replaceAll('.','\\.')+'-[A-Za-z0-9._-]+$').test(p.head.ref))fail('TARGET_UNVERIFIED');
+ const comparison=await get('compare/'+stableSha+'...'+head+'?per_page=100&page=1');
+ if(comparison?.status!=='ahead'||comparison.base_commit?.sha!==stableSha||comparison.merge_base_commit?.sha!==stableSha||comparison.behind_by!==0||comparison.ahead_by!==p.commits||comparison.total_commits!==p.commits||!Array.isArray(comparison.commits)||comparison.commits.length!==p.commits||comparison.commits.at(-1)?.sha!==head||comparison.commits.some(c=>!SHA.test(c?.sha??''))||new Set(comparison.commits.map(c=>c.sha)).size!==p.commits||!Array.isArray(comparison.files)||comparison.files.length!==p.changed_files)fail('ANCESTRY_UNVERIFIED');
+ const final=await get('pulls/'+p.number),last=await list();await refs();
+ if(!same(identity(p),identity(final))||listIdentity(first)!==listIdentity(last))fail('QUEUE_DRIFT');
+ return {pr:p.number,nodeId:p.node_id,headSha:head,baseSha:stableSha,branch:p.head.ref,version:target.toVersion,queueFingerprint:listIdentity(last)};
+}
+// Each adapter has one concrete responsibility; the production CLI below binds
+// them to the existing protected promotion resolver, App and GitHub endpoints.
+export async function activateReleaseSuccessor({inspect,claim,markReady,readback}={}){
+ if([inspect,claim,markReady,readback].some(f=>typeof f!=='function'))fail('ADAPTER');
+ const selected=await inspect();if(selected===null)return {state:'NO_QUEUED_SUCCESSOR',...noRelease};
+ const reservation=await claim(selected);
+ if(reservation?.acquired!==true)fail('CLAIM_NOT_ACQUIRED');
+ if(!same(selected,await inspect()))fail('PRE_READY_DRIFT');
+ // Exactly one request, including on an ambiguous/failed outcome. No retry,
+ // rollback, thread closure, PR edit, code write, merge or installer dispatch.
+ const mutation=await markReady(selected);
+ if(mutation?.id!==selected.nodeId||mutation.isDraft!==false||mutation.headRefOid!==selected.headSha)fail('READY_OUTCOME_UNVERIFIED');
+ const final=await readback(selected);
+ if(final?.number!==selected.pr||final.draft!==false||final.state!=='open'||final.head?.sha!==selected.headSha||final.base?.sha!==selected.baseSha||final.base?.ref!=='main'||final.head?.ref!==selected.branch||!own(final.head?.repo)||!own(final.base?.repo))fail('READY_READBACK_DRIFT');
+ return {state:'SUCCESSOR_READY_SOURCE_GATES_REQUIRED',pr:selected.pr,headSha:selected.headSha,baseSha:selected.baseSha,version:selected.version,...noRelease};
+}
+export async function runSuccessorActivation(env=process.env,invoke=execFileSync,load=readFileSync){
+ if(env.GITHUB_ACTIONS!=='true'||env.GITHUB_REPOSITORY!==REPO||env.GITHUB_REPOSITORY_ID!==String(RID)||env.GITHUB_EVENT_NAME!=='workflow_run'||env.GITHUB_REF!=='refs/heads/main'||env.GITHUB_REF_PROTECTED!=='true'||env.GITHUB_JOB!=='activate_successor'||env.GITHUB_WORKFLOW_REF!==REPO+'/.github/workflows/attested-source-qualification.yml@refs/heads/main'||!SHA.test(env.GITHUB_SHA??'')||env.GITHUB_WORKFLOW_SHA!==env.GITHUB_SHA||!positive(Number(env.GITHUB_RUN_ID))||!positive(Number(env.GITHUB_RUN_ATTEMPT))||typeof env.GH_TOKEN!=='string'||env.GH_TOKEN.length<12)fail('HOST_UNVERIFIED');
+ if(invoke('git',['rev-parse','HEAD'],{encoding:'utf8',timeout:10000}).trim()!==env.GITHUB_SHA)fail('CHECKOUT_DRIFT');
+ const api=args=>JSON.parse(invoke('gh',['api',...args],{env,encoding:'utf8',timeout:20000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']}));
+ const get=path=>Promise.resolve(api(['--method','GET','repos/'+REPO+'/'+path]));
+ const version=JSON.parse(load('package.json','utf8')).version;
+ const transport=githubClaimTransport({token:env.GH_TOKEN,baseSha:env.GITHUB_SHA});
+ const inspect=async()=>{
+  const origin=await resolveProtectedSourceRequest(env,invoke,load);
+  if(origin.trigger?.stableSha!==env.GITHUB_SHA)fail('PROMOTION_UNVERIFIED');
+  // Verify actual App visibility even when no successor is enrolled. This is
+  // a read-only native compatibility probe, never a synthetic claim/write.
+  await transport.verifyPolicy();
+  return inspectReleaseSuccessor({stableSha:env.GITHUB_SHA,version,get});
+ };
+ const result=await activateReleaseSuccessor({inspect,
+  claim:s=>acquireAtomicClaim({scope:{kind:'successor-ready',pr:s.pr,version:s.version,epochSha:env.GITHUB_SHA,baseSha:s.baseSha,headSha:s.headSha,round:0},owner:'successor:'+env.GITHUB_RUN_ID+':'+env.GITHUB_RUN_ATTEMPT,...transport}),
+  markReady:async s=>{
+   const r=api(['graphql','-f','query=mutation($id:ID!){markPullRequestReadyForReview(input:{pullRequestId:$id}){pullRequest{id isDraft headRefOid}}}','-f','id='+s.nodeId]);
+   if(r.errors?.length)fail('READY_OUTCOME_UNVERIFIED');return r.data?.markPullRequestReadyForReview?.pullRequest;
+  },readback:s=>get('pulls/'+s.pr)});
+ return {...result,claimPolicyVerified:true};
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ try{console.log(JSON.stringify(await runSuccessorActivation()));}
+ catch(e){console.error(/^MID_SUCCESSOR_[A-Z_]{1,80}$/.test(e?.message??'')?e.message:'MID_SUCCESSOR_UNVERIFIED');process.exitCode=1;}
+}

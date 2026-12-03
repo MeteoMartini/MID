@@ -1,3 +1,165 @@
+## MID v0.9.85.561 · 2026-12-02 · Geschützte Release-Fortsetzung und vollständige Vergleichsprüfungen
+
+- Vorhandener gemeinsamer CD-Abschluss-Draft #1024, OriginalHEAD9c61c79027b08f64543f3c8088e44348ed7a6ad6, unverändert in der Historie bewahrt und nur sein konfliktfreies47-Pfade-Delta auf die frisch veröffentlichte Stable.560 übernommen. Keine neue parallele Implementierung.
+- Create-only Metadatenclaims mit exakter bestehender Ruleset-/App-/SHA-Bindung; keine Same-owner-Neuvergabe oder automatischen Wiederholungen unklarer Schreibvorgänge.
+- Bestehender Koordinator erhält begrenzte operative Review-Reparatur mit atomarem Fix-/Vier-Runden-Budgetcommit und voller erneuter Source-/Reviewqualifikation. Positiver tatsächlicher Reparaturfall bleibt bis zum realen Nachweis offen.
+- Bestehender Paritätsworkflow umfasst25 Jobs mit zwei unabhängigen Seeds, Bytevergleich,20 vollständigen Core-/Heavy-Ausführungen und unabhängiger Abnahme. Geschützte Signatur-/Consumer-/Produktionsbelege nach Promotion bleiben zusätzlich erforderlich.
+- Keine vorzeitige produktive Build-Wiederverwendung und keine verkürzten Source-/Installer-/Worker-/Pages-Gates. #526/#983 bleiben bis zur tatsächlichen vollständigen Abnahme offen; kein Gesamtabschluss aus alten Drafttests.
+- Ohne lokale Ausführungsumgebung erfolgt diese reine SHA-/Tree-verifizierte Synchronisation über den vorhandenen GitHub-Anschluss. Exakte neue native Draft-/A-B-/Sourceprüfungen sind erforderlich; historische1190PASS sind keine Freigabe des neuen HEAD.
+
+## MID v0.9.85.560 · 2026-12-02 · Verlässliche Herkunftsprüfung und vollständige Release-Informationen
+
+- Ein gemeinsamer reiner Validator schützt Release-Vorbereitung und den vorhandenen Katalog mit denselben unveränderten Metadatenanforderungen, einschließlich Datum und Textgrenzen.
+- Fehlendes oder fehlerhaft formatiertes Datum wird sowohl beim einmaligen Versionsziel als auch bei bereits versionierten Notizen vor jeder Mutation und Git-Bereinigung abgewiesen.
+- Der Katalogfehler von .558 war deterministisch: date fehlte. Kein Replay, kein manueller Tag, keine rückwirkend erfundene Katalogfreigabe.
+- Zwei exakt geprüfte Workflowblobs für bestehende catalog-only-Pages-Provenienz. Alle bisherigen Actor-/22-Job-/Core-/Heavy-/Worker-/Pages-/Finalizer-/Stable- und Wiederleseprüfungen bleiben unverändert. Aktueller Workflowblob wird vor dem Build gegen die geprüften Identitäten getestet.
+- RUC gzip-json explizit Level1/mtime0 statt Default9. Wissenschaftliche Nutzdaten, sämtliche SHA-/CRC-/Größenprüfungen, drei vollständige Original27h-Läufe, maximal zwei Prozesse und20-Minuten-Frist unverändert. Andere Modelle behalten gzip9; neue Pflichtregression vergleicht166 Karten- und28 Synoptikframes bytegenau mit Legacy-Ausgabe und liest sie über Python/gzip-CLI/Node/Web-Streams; Korruption und Trunkierung bleiben rot.
+
+## MID v0.9.85.558 · 2026-12-02 · Zuverlässige Kartenzeitprüfung und kontrollierte Release-Wiederaufnahme
+
+- Recovery für den vor jeder Veröffentlichung fehlgeschlagenen .557-Installer46872395911; keine Wiederholung oder Veränderung seines Archivs.
+- #1083: kontrollierter RED-Nachweis77620bcd/46886384300 und GREENf8921532/46887913737 für nachlaufenden Radarvorgänger; exakte UTC-Gültigkeit, gleiche aktuelle Select/Range-Indizes und sichtbare ISO-Zeit innerhalb unveränderter5000ms.
+- Vorhandener Draft-Kartenpilot um844/dark/classic erweitert; echte Produktionszeitachsenfunktionen und alle bestehenden Browser-/Grenz-/Tastaturprüfungen erhalten.
+- Kein meteorologischer Produktcode und keine Gate-/Rechteänderung. Neuer vollständiger Source-/Installer-/Worker-/Pages-/Stable-Pfad erforderlich.
+
+## MID v0.9.85.556 · 2026-12-02 · Aktualisierte Build-Werkzeuge und robustere CSS-Ladevorgänge
+
+- Isolierter Vite 8.3.5 → 8.4.0 / React-Plugin 6.1.2 → 6.3.0 / Rolldown 1.2.15 → 1.3.4 Kandidat mit 21 originalen Lock-Knoten aus #1080. Andere Paketversionen, Security-Overrides und Budgets bleiben unverändert.
+- SHA-gebundene native Draft-QA einschließlich tatsächlichem Build, Sicherheitsprüfung, Größen- und Browserregressionen sowie vollständige Source-/Installer-Gates erforderlich. Keine Laufzeitverbesserung oder Release-Abnahme vor Messung behauptet.
+
+## MID v0.9.85.555 · 2026-12-02 · Robustere Wetterdiagramme und messwertbasierte Performance-Prüfung
+
+- Recharts 3.10.1 → 3.11.3, victory-vendor 37.3.6 → 38.1.1, clsx entfällt; ursprüngliche exakt verifizierte Upgrade-/Lock-/Pin-Blobs wiederhergestellt. Andere Paketversionen unverändert.
+- Explizite Nutzerentscheidung 02.12.2026: adaptive Performance-Policy in AGENTS.md, ChartsVendor aggregiert 472000 roh / 130000 gzip-9 / 108000 Brotli-11 B, alte übrige Budgets und vollständige Gates unverändert. Grundlage tatsächlicher Source-Fail 46843420158; keine reale Laufzeitverbesserung behauptet.
+- Frischer SHA-/Versions-gebundener Draft-Build prüft früh Main-, Feature-, Gesamt-/Startbudgets; reale Chart-/Touch-/Keyboard-/Resize-Regressionen. Neue Native QA und vollständiger Releasepfad erforderlich. Kontinuierliche Netto-Verschlankung mit bestehenden Ownern #985/#1038 (#474 nur historische Referenz).
+
+## MID v0.9.85.554 · 2026-12-02 · Gehärtete native App-Hülle
+
+- CapacitorCore/iOS/CLI8.6.3+Geolocation8.2.5 gemeinsam aus#985, npm-generierter LockgraphändertnurvierCapacitor-Knoten+xcodeundentferntUUID. Tar8.0.2-ScopedOverride,cross-spawn7.1.0,picomatch,PostCSS8.5.33undsonstigePaketeerhalten.
+- OriginalCLI-SPMGeneratorliefertidentische7Pluginreferenzenmitexaktem8.6.3-Pin;NativeAdapter-/Permission-/ShareCleanup-/xcode4-Parser-/Identifier- und8Tar-RegressionenlokalNode24.22.3PASS. NeunbestehendeKopplungs-/Versionsprüfungenmitgleicher/strengererSchutzwirkungmigriert;frischekombinierteGitHub-QAerforderlich.
+- VollständigerlokalerAudit0HIGH/0CRITICAL/2ModerateGlob+Minimatch,keineGesamtbefundfreiheit. KeinephysischeiOS-/Xcode-/VoiceOver-Abnahmebehauptet.
+- Exakte GitHub-Draftprüfung deckt fehlenden PBX-EOF-Zeilenumbruch auf. Kanonische PBXproj erhält ausschließlich abschließenden LF; tatsächlicher xcode3/4-Parserfehler reproduziert, keine Testnormalisierung oder Gateabschwächung. Vorherige lokale Transferkopie hatte LF ergänzt; neue unveränderte GitHub-Datei muss eigenständig bestehen.
+
+## MID v0.9.85.553 · 2026-12-02 · Robustere Verarbeitung von Stylesheets
+
+- Isolierter PostCSS-Patch 8.5.31→8.5.33 aus #985; npm-generiertes Lockfile ändert ausschließlich Root-Dev-Pin und PostCSS-Knoten. Bestehende Tar-/cross-spawn-/picomatch-Sicherungen und sämtliche übrigen Abhängigkeiten bleiben erhalten.
+- Sieben konkrete Parser-/SourceMap-/Promise-/Fehlerkontext-Regressionen über bestehende registrierte Wartungsprüfung eingebunden. Lokal Node24.22.3: 7/7 PASS, alte8.5.31 reproduziert6/7 Fehler; vier echte Stable-CSS-Dateien mit1034Deklarationen byteidentisch durch beide Parser. Native vollständige kombinierte CI vor Freigabe erforderlich.
+- Vollständiger lokaler npm audit:0HIGH/0CRITICAL,5bekannteModerate(Glob/Minimatch/UUID/Xcode/CLI). Keine pauschale Befundfreiheit und keine physische iOS-Abnahme behauptet.
+
+## MID v0.9.85.552 · 2026-12-01 · Aktualisierte Python-Prüfumgebung
+
+- actions/setup-python v7.1.0 @ 6d4fd22b20465ccc0f7354476588e8df7c9ca0e0; 30 kanonische Workflows mit 45 Pin-Vorkommen, insgesamt 62 Workflow-/Legacy-Dateien ausschließlich Pin/Kommentar geändert. Python 3.12, Cache-Inputs, Trigger, Rechte, übrige Pins und RUC-Fachlogik unverändert.
+- Vier registrierte Pin-/Sync-Regressionen auf Zielstand migriert; historischer v5→v7.0.0-Ausnahmevertrag unverändert; veralteter aktueller Pin und zusätzliche Drift fail-closed zu prüfen. Native Draft- und Source-/Installer-/Stable-QA noch offen.
+
+## MID v0.9.85.551 · 2026-12-01 · Präzisere Ausführungsnachweise bei wiederholten Prüfungen
+
+- Der Execution-Collector verwendet den bestehenden Run-/Attempt-Uhrvertrag und bewahrt die gemeinsame Workflow-, Repository-, Actor- und Attempt-Identität.
+- Job-/Upload-Chronologie wird gegen beide Endpunktabschlüsse geprüft; unabhängige Fingerprints erkennen auch Attempt-only-Drift. Keine Änderung an Triggern, Gate-Urteilen, Berechtigungen oder Wiederverwendungsautorität.
+- P0: ausschließlich @capacitor/cli auf tar8.0.2 begrenzt; npm-generiertes Registry-/SRI-Lockfile, alte unabhängige Typ-Pins und cross-spawn7.1.0 erhalten. Tatsächliche Capacitor-Extraktions-/SPM-Kompatibilität acht Tests PASS lokal Node24.22.3; npm audit HIGH0/CRITICAL0/moderate5. Native Node22-/vollständige Source-/Installer-QA noch erforderlich.
+
+## MID v0.9.85.550 · 2026-12-01 · Nachvollziehbare technische Review-Halte
+
+- Vorhandene Review-Halt-Nachweislogik: Run-/Attempt-Chronologie und unabhängig erneuerte Endpunkt-Fingerprints konsolidiert.
+- Strukturierte private Halt-Quittung ausschließlich nach tatsächlich blockierendem Reviewguard, separater App-/Repository-Scope-Prüfung und unverändertem Merge-Verbot. Kein operativer Resume, kein automatisches Review-Approval, keine zusätzliche Berechtigung und keine Reuse-Freigabe.
+
+## MID v0.9.85.549 · 2026-12-01 · Robustere Browser-Prüfumgebung bei regionalen Paketspiegeln
+
+- Exakter US-West-2-Host ausschließlich innerhalb der bestehenden vollständigen Priority-only-Profilprüfung. Security-Eintrag, erlaubte Zielarchive, APT-Signaturen, Zeitlimits und Chromium/WebKit-Pflicht unverändert.
+- Fester Diagnosewert für tatsächlich vollständig erkanntes West-2-Profil; keine Ausgabe unbekannter Listen oder URLs. Positive und negative GNU-sed-/Unit-Fixtures, native Draft-QA erforderlich.
+
+## MID v0.9.85.548 · 2026-12-01 · Präzisere Prüfung wiederholter Release-Läufe
+
+- Run-/Attempt-Zeitsemantik für Installer-Closure, Broker-Beobachtung und Promotion-Wakeup konsolidiert. Exakte gemeinsame Identität und unabhängige kanonische Chronologie, zusätzlicher zweiter Attempt-Readback; keine Uhrtoleranz.
+- Acht vorqualifizierte Originalblobs aus #1072 auf vollständig erhaltener .547. Nur begrenzte lesende Zusatzabfragen, keine Retry-/Merge-/Schreib-/Release-Autorität oder Workflowänderung.
+
+## MID v0.9.85.547 · 2026-12-01 · Robustere Browser-Prüfumgebung und Release-Nachweise
+
+- Vorhandener #1071 auf .546 synchronisiert. APT-Priorität nur bei positiv belegter Erreichbarkeit ändern. Signaturen, TLS, Security-Pocket, Retrygrenzen und Chromium-/WebKit-Gates unverändert.
+- Exakte gemeinsame Run-/Attempt-Identität beibehalten. Separate UTC-Chronologien und vollständige doppelte Readbacks. Kein Reuse, keine neue Release-Autorität, keine Workflow-/Lockfile-/Rechteänderung.
+
+## MID v0.9.85.546 · 2026-12-01 · Verlässliche Prüfpläne und präzise Herkunftsprüfung
+
+- Vorqualifizierter #1069-Intake auf vollständig erhaltener .545: konservativer nativer parse-only Prüfplan und exaktes Fulcio-Feld sourceRepositoryURI; keine Reuse-/Release-Autorität.
+- Branchgebundener lesender Plan-Diagnosetest ausdrücklich als QA beibehalten: nur exakter #1069-PR-Kontext, keine Ausführung der Kandidatenregressionen, maximal300s und begrenzte Ausgabe. Im geschützten Release/Installer nicht aktiviert. Keine Workflow-/Rechte-/Lockfileänderung.
+
+## MID v0.9.85.545 · 2026-12-01 · Sicherheitsupdate der Node.js-Buildumgebung
+
+- Node.js 22.16.0 → 22.23.5 Security-LTS; deklarierter npm-Pin 10.9.2 → 10.9.9 entsprechend Herstellerbundle. 25 Workflows, deren kanonische Spiegel, zwei Transportspiegel, zwei bestehende Regressionstests und package.json synchronisiert; keine Lockfile-, Berechtigungs- oder Gate-Änderung.
+- Neue native Draft-, Source-, Installer-, Worker-/Pages-/Stable-/Katalog-QA und unabhängige Buildparität sind erforderlich. Keine Vorabbehauptung einer erfolgreichen neuen Toolchain-Ausführung.
+
+## MID v0.9.85.544 · 2026-12-01 · Aktualisierte GitHub-App-Token-Komponente
+
+- actions/create-github-app-token 3.3.0 → 3.4.0: offizieller Commit f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc, undici-Bugfix; action.yml alt/neu byteidentisch. Drei Workflows mit allen bestehenden Spiegeln und Widget-Pin-Regression synchron.
+- Keine Änderung von Token-Scope, Secret, OIDC, Berechtigungen, Triggern, Lockfile oder bestehenden Gate-Anforderungen. CodeQL 4.39.5 und cross-spawn 7.1.0 unverändert. Tatsächlicher operativer Token-Nachweis erst mit regulären Bot-/Installer-/Widget-Runs.
+
+## MID v0.9.85.543 · 2026-12-01 · Release-Nachweise mit unabhängigem Prüfplan und geschützter Herkunft
+
+- Git-Objekt-basierte Sollwertableitung mit vollständigem Regressionstestbestand, unveränderten Default-Plannern und direktem Anschluss an den begrenzten Attempt-/Digest-/ZIP-Collector.
+- Geschützte Source-Beobachtung und unabhängiger Sigstore-Verifier v3 binden die aktuellen 13 Pflichtjobs, drei bedingten Jobs und die exakte Source-/Squash-/Paket-/Stable-Linie. Keine Wiederverwendungs- oder Release-Autorität, keine Signatur-/Live-Abnahme vorweggenommen.
+- Keine Workflow-/Trigger-/Berechtigungs-, Lockfile-, Installer-, Bot- oder Wetterlogikänderung. Broker-/Review-Mitigation-Restkandidaten bleiben im gesicherten Herkunfts-SHA für getrennten Intake erhalten.
+- Repair missing schema:1 in historical .542 notes; no retroactive .542 catalog or tag mutation. .543 notes carry valid schema1.
+
+## MID v0.9.85.542 · 2026-12-01 · Aktualisierte Sicherheitsanalyse
+
+- CodeQL init/analyze gemeinsam von 4.39.3 auf 4.39.5, SHA 915412ff23e8b7659517e607487dbeae018f2934, Bundle 2.27.6. Ursprung #1057; kanonischer und aktiver Workflow, Sync-Generator und vorhandene Pin-Regressionen konsistent.
+- Keine Trigger-, Rechte-, Query-, Build-Modus-, App-Dependency- oder Lockfileänderung. .540 cross-spawn-Sicherheitskorrektur erhalten.
+
+## MID v0.9.85.541 · 2026-12-01 · Release-Prüfungen mit präziseren Ausführungsnachweisen
+
+- Zehn exakte Source-Timing-/Regression-Execution-/Gate-Paritätsblobs aus #1056 einschließlich Digest-gebundener ZIP-Prüfung und lesendem Attempt-Collector.
+- Nur zwei optionale Timing-Uploads dürfen fehlschlagen; sämtliche Pflichtprüfungen, Rechte, Trigger und Installer-Gates unverändert. Kein Build-Reuse, keine Signatur oder neue Freigabeautorität. .540 Security-Lockfile bleibt erhalten.
+
+## MID v0.9.85.540 · 2026-12-01 · Review-Nachweise nachvollziehbarer prüfen
+
+- Sechs exakte Review-Halt-/Consumer-/Budget-Blobs aus #1056 mit strikt gemeinsamer Katalogprüfung und realen synthetischen ZIP-Gegenproben. Bestehende Release-Train-Regressionen vollständig erhalten.
+- Diagnostik ohne Workflow-Aktivierung, keine produktive Review-Mitigationsberechtigung, keine atomare Budgetreservierung, keine App-/Guard-/Triggeränderung. Der aktuelle produktive Guard liefert die neuen Receipt-Felder noch nicht; Live-Konsum bleibt fail-closed. #526/#983/#1024 offen.
+- Source-Gate 46579681247, Job 142410795211: neues CRITICAL GHSA-ghv9-86vm-4v8m/CVE-2026-137199 in cross-spawn 7.0.6. Minimaler transitive Lockfile-Fix 7.1.0 innerhalb @ionic/utils-subprocess ^7.0.3; Registry-Integrität und Hersteller-Tag/Git-HEAD 515dc55a97592a3d96745b8ed47d084baff00f1f exakt abgeglichen. Dependencies/Engines/License unverändert; keine pauschalen Upgrades oder Audit-Ausnahmen. Neue QA, npm ci und vollständiger Audit erforderlich.
+
+## MID v0.9.85.539 · 2026-11-30 · Veröffentlichungsnachweise einheitlicher prüfen
+
+- Selektiver Intake von sechs exakt geprüften Code-/Testblobs aus #1056; gemeinsame Installer- und Katalogidentität für Broker-, Vorgänger- und Wakeup-Beobachtung; Regressionen gegen doppelte Dispatches, fehlende oder driftende Zeitstempel sowie fremde Runs.
+- Nur lesende Beobachtungen, keine neue Freigabe-, Retry-, Schreib- oder Reservierungsautorität. Keine Workflow-, App-Identitäts-, Review-Guard- oder Build-Paritätsänderungen. #526/#983 bleiben offen.
+
+## MID v0.9.85.538 · 2026-11-30 · Unabhängige Build-Vergleiche präzisieren
+
+- Isolierter diagnostischer Paritäts-Intake aus #1056 a96adc3209ad229c4e594319ca67c636b39ee1ea: fünf exakte Workflow-/Code-/Testblobs und selektiver Testaggregator, kanonischer Build-Input-Resolver unverändert.
+- Begrenzte Same-run/Attempt-Artefaktübertragung, unabhängige Byteinventur, Metadaten-/Input-Recheck; kein Ausführen oder Deployen des übertragenen Artefakts, kein Signatur-/Reuse-/Release-Permit.
+- Keine Änderungen an produktiven Source-/Installer-Pflichtgates, Broker, Review oder Rechten. #526/#983 bleiben offen; geschützte Attestierung separat.
+
+## MID v0.9.85.537 · 2026-11-30 · Automatische Fehlerbehandlung präziser absichern
+
+- Exakter Run-/Attempt-/Job-/SHA-gebundener Logtransport, getrennte stdout/stderr, Exitstatus, Timeout und Größenlimit; unvollständige oder mehrdeutige Daten führen zu HOLD.
+- Vor dem unveränderten Retry-POST erneuter Main/Stable/Run/Attempt/Workflow-/Repo-ID-Abgleich; kein atomarer CAS und kein produktiver Live-Retry-E2E behauptet. Keine Änderung von Berechtigungen, Triggern, Retry-Budget, Source-/Installer-Pflichtgates.
+- Zwei identische Workflowblobs und fokussierter Shelltest aus #1056 404a02231a74110cbbe06167e12735abfe1e9312; selektiver Import in unveränderten Stable-Bootstrap-Test. #526/#983 bleiben offen.
+
+## MID v0.9.85.536 · 2026-11-30 · Veröffentlichungsfehler nachvollziehbarer einordnen
+
+- Isolierter read-only Recovery-Intake aus #1056 d7a29709b1c1c14d8f69853e49865c0c3e3124e4: drei exakte Diagnose-/Testblobs und ausschließlich die zugehörigen Regressionen in der bestehenden Testsuite.
+- Run-/Attempt-/Job-/SHA-Bindung, wiederholte Inventar- und Ref-Prüfung, begrenzte optionale CLI-Logerfassung mit separater stderr-/Exit-/Signalprüfung. Keine Rohlogs im Ergebnis, keine automatische Ausführung, kein Retry-, Schreib- oder Release-Permit.
+- Keine Änderungen an Source-Bot, Installer, Workflows, Produktionsfence, App-Identität, Reviews oder Artefakt-Wiederverwendung. #526/#983 bleiben offen.
+
+## MID v0.9.85.535 · 2026-11-30 · Veröffentlichungsabläufe transparenter beobachten
+
+- Isolierter P0-Intake #526 aus #1056 f1789d9362299f4c96f2c5637394263b84e6994c: 13 exakte Diagnose-/Test-/Workflowblobs. Bestehendes Timing-Audit um rein lesende, SHA-gebundene Wakeup-Beobachtung erweitern; keine Änderung an Source-Bot, Installer, Review-Gate, Freigaben, Publikationslock oder Recovery-Autorität.
+- Die lesende Backlog-Abfrage nutzt eine enge GET-Allowlist; der bestehende Preflight besitzt bereits issues:read. Keine neuen Secrets, Schreibrechte, Scheduler oder Gebühren. Beobachtung ist keine atomare Reservierung und autorisiert keinen Release.
+- Historische kombinierte Draft-, SHA- und Buildparitätsläufe des Quell-PR sind keine Abnahme dieses selektiven HEAD; neue vollständige Draft-/Source-/Installer-/Stable-QA erforderlich.
+
+## MID v0.9.85.534 · 2026-11-29 · Verlässlichere RUC-Datenevidenz
+
+- Isolierter RUC-Diagnose-/Observer-Scope aus dem gesicherten #1053 HEAD f648500d8fab8d0a11e2364b65228669b05fee2e: acht unveränderte Fach- und Testblobs. Vollständige erneute Einzelrun-Inventur nur bei nachgewiesenem API-Restbudget und unveränderter Artefakt-/SHA-/Parent-Prüfung. Bei unklarer Provenienz oder ausgeschöpftem Budget fail-closed.
+- P3 gepaarte Offline-A/B- und Wire-Paritätsdiagnose; keine produktive Kompression, keine geänderte EPS-Quantilberechnung oder Publisher-Autorität, kein behaupteter Speedup oder 168h-SLO-PASS.
+
+## MID v0.9.85.533 · 2026-11-29 · Robustere technische Veröffentlichungsprüfungen
+
+- Isolierter APT-/Browser-Runtime-Scope aus #1055: vier unveränderte Fach- und Testblobs aus 3d700c052e9653c2f4c4e4853a6eaf08349df74e. Bekannte Ubuntu-Mirrorprofile erhalten zwei getrennte HTTPS-Archive; Security-Quelle, Signaturen, Zeitlimits, Browserprüfungen und alle Releasegates bleiben unverändert. Unbekannte Profile unverändert; tatsächliche Runner-Transportverfügbarkeit bleibt zu prüfen.
+- Historische kombinierte Draft-QA 46282117868 und SHA-QA 46282178067 gelten ausschließlich für 3d700c052e9653c2f4c4e4853a6eaf08349df74e. Neue exakte Draft-/SHA-QA und vollständige Source-/Installer-Pflichtkette erforderlich. Kein Broker-/Workflow-/Release-Autoritätswechsel.
+
+## MID v0.9.85.532 · 2026-11-29 · Klarere Taupunktanzeige unter Aktuell
+
+- Nur die gemeinsame Taupunkt-Darstellungsvariable in src/App.tsx geändert; kompakte und erweiterte Darstellung sowie zugängliche Quellen-/Detailinformation erhalten. Einheit, Rundung, Temperatur-/Feuchtelogik, NoData und amtliche Warnungen unverändert.
+- Bestehende Pflichtregression scripts/test-current-moisture-0985462.mjs um fünf Darstellungs-/Provenienzassertions erweitert. Beide Blobs exakt aus dem vorqualifizierten früheren #1052-HEAD übernommen; neue kombinierte Draft-/SHA-/Review-/Source-/Installer-/Pages-/Stable-/Katalogprüfung erforderlich.
+- Der unabhängige Modellscope #1049/#1051 inklusive gemeinsamer Consumer-Härtung bleibt unveröffentlicht und vollständig SHA-gesichert im direkten Parent 749d79a73f9c3ebdfb04d8cb314d362af8bd9319. Keine Worker-/Daten-/Modelländerung in diesem Release; kein neues Providerbudget. Original-PRs nicht schließen; bei späterem Intake frische Stable-Basis und echte Originalpayloads/KNMI/AIFS/ICON-Cutover qualifizieren.
+
 ## MID v0.9.85.531 · 2026-11-29 · Verlässliche hyperlokale Einzelparameter und zeitkohärente Temperaturreferenzen
 
 - Vorbereiteter gemeinsamer P0-Train auf .529: #1046 @ df52b51626b2812a00da6152a1f17699cb604129; ref-freie Temperaturergänzung 6e9cc54c3568f7a2a59b10b58c703b76fa6b940e (2 Originalblobs); #1048 @ 3112b92d68d9a389a166f15fe90526623d71bcd3 (5 disjunkte Originalblobs). Historische Vorbereitung: Owner #1046, damals ohne Release-Target.

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {dirname,join} from 'node:path';
-import {realpath,mkdtemp,writeFile,rm} from 'node:fs/promises';
+import {realpath,mkdtemp,writeFile,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {execFileSync} from 'node:child_process';
 import {runBounded} from '../tools/ci/bounded-process.mjs';
-import {verifyMidBrowserEngines,midBrowserNeedsHostDependencies} from '../tools/ci/browser-runtime-admission.mjs';
+import {verifyMidBrowserEngines,midBrowserNeedsHostDependencies,planMidUbuntuMirrorList,probeMidUbuntuArchivePriority} from '../tools/ci/browser-runtime-admission.mjs';
 
 const cli=await realpath(process.env.MID_PLAYWRIGHT_CLI||execFileSync('npm',['exec','--yes','--package=playwright@1.56.1','--','which','playwright'],{encoding:'utf8',timeout:90000,stdio:['ignore','pipe','inherit']}).trim());
 const require=createRequire(import.meta.url);
@@ -28,12 +28,22 @@ try{
 }
 if(needsApt){
  if(process.platform!=='linux')throw Error('MID_BROWSER_HOST_DEPENDENCIES_MISSING');
- // Two real runs failed at the Canonical mirror before WebKit launch.
- // Keep the existing source suites, signing keys and security mirror intact.
- // Use the independently hosted Linux Kernel Archives Ubuntu mirror for
- // recognized archive hosts only; APT still authenticates all packages.
- const ubuntuMirrorRule=String.raw`s#^([[:space:]]*)https?://((azure|[a-z0-9-]+\.ec2)\.)?archive\.ubuntu\.com/ubuntu([/[:space:]]|$)#\1https://mirrors.edge.kernel.org/ubuntu\4#`;
- await runBounded('sudo',['-n','sed','-E','-i',ubuntuMirrorRule,'/etc/apt/apt-mirrors.txt'],{timeoutMs:15000});
+ // Both Canonical and the Kernel mirror have failed on real runners. Give
+ // native APT two distinct eligible archive entries instead of replacing
+ // one single point of failure with another. Only the exact known runner
+ // priority profile is edited; unknown and restricted lists stay intact.
+ const mirrorPath='/etc/apt/apt-mirrors.txt';
+ const mirrorSnapshot=await readFile(mirrorPath,'utf8');
+ const initialMirrorPlan=planMidUbuntuMirrorList(mirrorSnapshot);
+ const preferred=initialMirrorPlan.status==='RETAIN_UNRECOGNIZED'?'kernel':await probeMidUbuntuArchivePriority();
+ const mirrorPlan=planMidUbuntuMirrorList(mirrorSnapshot,preferred);
+ if(mirrorPlan.sedArgs.length){
+  assert.equal(await readFile(mirrorPath,'utf8'),mirrorSnapshot,'MID_APT_MIRRORLIST_CHANGED_DURING_PROBE');
+  await runBounded('sudo',['-n','sed','-E','-i',...mirrorPlan.sedArgs,mirrorPath],{timeoutMs:15000});
+  assert.equal(planMidUbuntuMirrorList(await readFile(mirrorPath,'utf8'),preferred).status,'ALREADY_REDUNDANT','MID_APT_MIRRORLIST_READBACK_FAILED');
+ }
+ console.log('[browser-setup] APT mirror plan: '+mirrorPlan.status+'; preferred archive: '+preferred);
+ if(mirrorPlan.sourceProfile==='US_WEST_2_PRIORITY_ONLY')console.log('[browser-setup] APT source profile: US_WEST_2_PRIORITY_ONLY');
  // Per-command configuration: no stale-index success or unbounded network waits.
  // No changes to authentication, TLS, Valid-Until, suites or keyrings.
  const aptDir=await mkdtemp(join(tmpdir(),'mid-browser-apt-'));

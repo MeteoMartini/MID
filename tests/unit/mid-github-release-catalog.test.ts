@@ -1,6 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {assessMidCatalogEvidence,renderMidCatalogBody,verifyMidCatalogReadback,verifyMidExistingCatalogLatest,verifyMidTagReservation,verifyMidNoopCatalog} from '../../tools/release/publish-verified-release-catalog.mjs';
+import {validMidCatalogNotes} from '../../tools/release/release-notes-schema.mjs';
 const sha='a'.repeat(40),packageSha='b'.repeat(40),mergeSha='c'.repeat(40),
  version='0.9.85.497',runId=44121560818;
 const green=name=>({name,status:'completed',conclusion:'success'});
@@ -37,6 +38,21 @@ const reject=patch=>expect(evalWith(patch)).toMatchObject({
  state:'BLOCKED',createAllowed:false,recoveryAuthorized:false
 });
 describe('MID post-Stable GitHub Releases catalog eligibility (not recovery authority)',()=>{
+ it('shares the exact metadata gate with prebuild, including mandatory date and size bounds',()=>{
+  const notes=baseline().notes;
+  expect(validMidCatalogNotes(notes,version)).toBe(true);
+  for(const invalid of [
+   {...notes,date:undefined},{...notes,date:''},{...notes,date:'2026/12/02'},
+   {...notes,title:''},{...notes,title:' '.repeat(3)},{...notes,title:'x'.repeat(161)},
+   {...notes,external:[]},{...notes,external:Array(31).fill('x')},
+   {...notes,external:[' ']},{...notes,external:['x'.repeat(1001)]},
+   {...notes,schema:'1'},{...notes,version:'0.9.85.0'}
+  ]){
+   expect(validMidCatalogNotes(invalid,version)).toBe(false);
+   expect(evalWith({notes:invalid})).toMatchObject({state:'BLOCKED',reason:'RELEASE_NOTES_INVALID',createAllowed:false});
+  }
+  expect(validMidCatalogNotes({...notes,title:'x'.repeat(160),external:Array(30).fill('x'.repeat(1000))},version)).toBe(true);
+ });
  it('accepts only exact full Source/Core/Heavy/Worker/Pages/Stable receipts',()=>{
   expect(evalWith({})).toMatchObject({state:'ELIGIBLE_METADATA_ONLY',
    createAllowed:true,recoveryAuthorized:false});
