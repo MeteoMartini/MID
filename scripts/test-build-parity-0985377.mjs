@@ -553,8 +553,9 @@ function installerPayloadFixture(mode='good'){
  Object.assign(seed.files.at(-1),{bytes:Buffer.byteLength(contents['mid-build-identity.json']),sha256:sha(contents['mid-build-identity.json'])});
  contents['mid-build-identity.json']=JSON.stringify({...seed.identity,sourceGitSha:pkg,builtAtUtc:'2026-10-30T15:02:00.000Z'},null,2)+'\n';
  const raw=execFileSync('python3',['-I','-S','-c',[
- 'import hashlib,io,json,sys,tarfile,zipfile',
+ 'import gzip,hashlib,io,json,sys,tarfile,zipfile',
  'v=json.load(sys.stdin); d={"dist/"+p:s.encode() for p,s in v["contents"].items()}; d["package.json"]=b"{}"',
+ 'if v["mode"]=="prefix": d["dist/index.html/child"]=b"x"',
  'manifest={"schema":1,"event":v["pkg"],"files":{p:hashlib.sha256(b).hexdigest() for p,b in d.items()}}',
  'a=io.BytesIO()',
  'with tarfile.open(fileobj=a,mode="w:gz") as t:',
@@ -566,6 +567,7 @@ function installerPayloadFixture(mode='good'){
  '  i=tarfile.TarInfo("./dist/index.html"); i.size=len(d["dist/index.html"]); t.addfile(i,io.BytesIO(d["dist/index.html"]))',
  ' if v["mode"]=="escape":',
  '  i=tarfile.TarInfo("../outside"); i.size=1; t.addfile(i,io.BytesIO(b"x"))',
+ 'if v["mode"]=="trailing": a=io.BytesIO(gzip.compress(gzip.decompress(a.getvalue())+b"X"+bytes(511)))',
  'manifest["archiveSha256"]=hashlib.sha256(a.getvalue()).hexdigest()',
  'if v["mode"]=="wrong-hash": manifest["files"]["package.json"]="0"*64',
  'if v["mode"]=="wrong-event": manifest["event"]="0"*40',
@@ -587,4 +589,4 @@ test('promoted installer snapshot bytes match complete A/B payload without confl
  }
  assert.throws(()=>parseInstallerSnapshot(f.raw,{...f.meta,digest:'sha256:'+'0'.repeat(64)}),/ARCHIVE_DIGEST/);
 });
-for(const mode of ['link','duplicate','escape','wrong-hash','wrong-event','duplicate-json','extra-zip'])test('installer snapshot rejects '+mode,()=>{const f=installerPayloadFixture(mode);assert.throws(()=>parseInstallerSnapshot(f.raw,f.meta),/ARCHIVE_CONTENT/);});
+for(const mode of ['link','duplicate','escape','wrong-hash','wrong-event','duplicate-json','extra-zip','prefix','trailing'])test('installer snapshot rejects '+mode,()=>{const f=installerPayloadFixture(mode);assert.throws(()=>parseInstallerSnapshot(f.raw,f.meta),/ARCHIVE_CONTENT/);});

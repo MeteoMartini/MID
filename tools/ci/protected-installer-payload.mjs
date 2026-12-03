@@ -64,10 +64,11 @@ meta=json.loads(mb.decode('utf-8',errors='strict'),object_pairs_hook=unique)
 assert type(meta) is dict and set(meta)=={'schema','event','archiveSha256','files'} and type(meta['schema']) is int and meta['schema']==1 and meta['event']==sys.argv[1] and meta['archiveSha256']==h(archive)
 expected=meta['files']
 assert type(expected) is dict and 0<len(expected)<=30000 and all(safe(p) and isinstance(v,str) and re.fullmatch('[a-f0-9]{64}',v) for p,v in expected.items())
+assert all(not any('/'.join(p.split('/')[:j]) in expected for j in range(1,len(p.split('/')))) for p in expected)
 seen=set(); dirs=set(); dist=[]; total=0; members=0; distbytes=0; identity=None
 with gzip.GzipFile(fileobj=io.BytesIO(archive)) as gz:
  bounded=Limited(gz)
- with tarfile.open(fileobj=bounded,mode='r|') as t:
+ with tarfile.open(fileobj=bounded,mode='r|',bufsize=512) as t:
   for i in t:
    members+=1; assert members<=60001
    p=i.name[2:] if i.name.startswith('./') else i.name
@@ -94,11 +95,12 @@ with gzip.GzipFile(fileobj=io.BytesIO(archive)) as gz:
     distbytes+=n; assert distbytes<=33554432 and len(dist)<4096
     dist.append({'path':p[5:],'bytes':n,'sha256':digest.hexdigest()})
     if p=='dist/mid-build-identity.json': identity=b''.join(chunks).decode('utf-8',errors='strict')
+ tailbytes=0
  while True:
   tail=bounded.read(min(65536,bounded.remaining))
   if not tail: break
-  assert not any(tail)
- assert bounded.remaining>0
+  assert not any(tail); tailbytes+=len(tail)
+ assert bounded.remaining>0 and tailbytes>=512 and tailbytes%512==0
 assert seen==set(expected) and identity is not None and len(dist)>0
 print(json.dumps({'snapshotManifestSha256':h(mb),'snapshotArchiveSha256':h(archive),'snapshotFiles':len(seen),'files':sorted(dist,key=lambda x:x['path']),'identityRaw':identity},separators=(',',':')))
 `;
