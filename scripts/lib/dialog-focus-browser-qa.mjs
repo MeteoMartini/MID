@@ -1,4 +1,4 @@
-import {readDevToolsPort,browserStartDiagnostics} from './browser-start-diagnostics.mjs';
+import {probeBrowserStartup,browserStartDiagnostics} from './browser-start-diagnostics.mjs';
 import {callCdpFunction} from './cdp-call-function.mjs';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
@@ -40,12 +40,19 @@ try{
   const profile=join(temp,`profile-${attempt}`);
   chrome=spawn(chromePath,['--headless=new','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});
   startup=browserStartDiagnostics(chrome);
+  const stages={};let lastStatus=null;
   try{
-   await wait(async()=>{try{debugPort=await readDevToolsPort(join(profile,'DevToolsActivePort'));if(!debugPort)return false;const r=await fetch('http://127.0.0.1:'+debugPort+'/json/version',{signal:AbortSignal.timeout(2000)});if(r.ok){info=await r.json();return true}}catch{}return false},'Chromium',45000);
+   await wait(async()=>{
+    const probe=await probeBrowserStartup(join(profile,'DevToolsActivePort'));
+    stages[probe.stage]=(stages[probe.stage]??0)+1;
+    if(probe.stage==='VERSION_HTTP_ERROR')lastStatus=probe.status;
+    if(probe.stage!=='READY')return false;
+    debugPort=probe.port;info=probe.info;return true;
+   },'Chromium',45000);
    if(chromeStartupFailures.length)console.warn('Dialog Chromium startup recovered: '+chromeStartupFailures.join(' | '));
    break;
   }catch(error){
-   chromeStartupFailures.push(`Versuch ${attempt}: ${error.message}`);
+   chromeStartupFailures.push(`Versuch ${attempt}: ${error.message} · ${JSON.stringify({stages,lastStatus})}`);
    if(chrome?.pid&&chrome.exitCode===null&&chrome.signalCode===null){
     const closed=once(chrome,'close');chrome.kill('SIGTERM');
     const deadline=setTimeout(()=>chrome.kill('SIGKILL'),2000);deadline.unref();
