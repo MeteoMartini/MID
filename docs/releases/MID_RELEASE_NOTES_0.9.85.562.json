@@ -11,12 +11,14 @@
     "Exakte unveränderliche PR1024-/Source-/Basis-/Merge-/Repositorybindung statt pauschaler Freigabe alter Branchnamen; gemeinsamer Prädikatpfad in Promotionresolver und Source-Beobachtung.",
     "Neue Positiv- und Negativregression prüft echte historische Bindung und veränderte PR-,SHA-,Repository- und Branchdaten; Autoritätsflags bleiben false.",
     "Keine historische Neuetikettierung, kein Direktmerge, keine neuen Rechte oder vorzeitige produktive Build-Wiederverwendung.",
-    "Alle vier bestehenden A/B-Container verwenden denselben aktuellen signierten Ubuntu-APT-Snapshot20261203T040000Z vor jedem apt-Aufruf, einschließlich Playwright-Unterprozessen. Vollständiger dpkg-Fingerprint und Eingabeparität bleiben strikt; keine unsignierten Pakete oder Fallback auf bewegliche Quellen."
+    "Alle vier bestehenden A/B-Container verwenden denselben aktuellen signierten Ubuntu-APT-Snapshot20261203T040000Z vor jedem apt-Aufruf, einschließlich Playwright-Unterprozessen. Vollständiger dpkg-Fingerprint und Eingabeparität bleiben strikt; keine unsignierten Pakete oder Fallback auf bewegliche Quellen.",
+    "Minimalcontainer bootstrappen HTTPS mit den öffentlichen CA-Wurzeln der vorhandenen read-only GitHub-Actions-Node24-Laufzeit. Kein TLS-/Signatur-Bypass; danach installiert derselbe Snapshot ca-certificates. APT-Indexfehler werden sofort fatal."
   ],
   "sourceOfTruth": [
     "Basis Main=Stable=Tag/latest .561 ca8924e75a2e7d2d004eee369e62f9b9341a8a69, Installer46962960123 vollständig SUCCESS.",
     "Nachgelagerte Attestierung46966185976/143767650314 scheitert mit untrusted merged PR am historischen QA-Branchnamen; deterministische Ursache wird behoben, nicht erneut unverändert gestartet.",
     "#526/#983 bleiben bis echten Signatur-/Consumer-/Claim-/Repair-/Nachfolgernachweisen offen.",
-    "A/B46969105885 blockierte korrekt: echte libsqlite3-Paketdrift3.45.1-1ubuntu2.11 gegenüber2.12 zwischen Seeds und späteren Armen. Kein blindesRerun; neuer Source-HEAD pinnt die tatsächliche Paketquelle."
+    "A/B46969105885 blockierte korrekt: echte libsqlite3-Paketdrift3.45.1-1ubuntu2.11 gegenüber2.12 zwischen Seeds und späteren Armen. Kein blindesRerun; neuer Source-HEAD pinnt die tatsächliche Paketquelle.",
+    "Erster nativer Snapshotversuch47040215066 scheiterte früh korrekt am fehlenden initialen CA-Bundle, bevor A/B-Regressionen liefen; kein Retry unveränderten Codes."
   ]
 }

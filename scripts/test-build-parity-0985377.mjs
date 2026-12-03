@@ -462,10 +462,23 @@ test('all four A/B consumers pin the same signed APT snapshot before any package
  for(const setup of setups){
   const block=setup.split('      - name:')[0];
   const pin=block.indexOf('APT::Snapshot "20261203T040000Z";');
-  assert.ok(pin>=0&&pin<block.indexOf('apt-get update'));
+  assert.ok(pin>=0&&pin<block.indexOf('APT::Update::Error-Mode=any update'));
   assert.match(block,/\/etc\/apt\/apt.conf.d\/50-mid-ab-snapshot/);
   assert.doesNotMatch(block,/AllowUnauthenticated|Check-Valid-Until|trusted=yes/);
  }
  const module=await readFile(new URL('../tools/ci/build-parity.mjs',import.meta.url),'utf8');
  assert.match(module,/image:await buildExecutionImage/);
+});
+
+test('snapshot bootstrap verifies TLS using existing runner roots before pinned CA packages',async()=>{
+ const s=await readFile(new URL('../ci/github/workflows/build-parity-qualification.yml',import.meta.url),'utf8');
+ const blocks=s.split('      - name: Identische Container-Systemabhängigkeiten bereitstellen').slice(1);
+ assert.equal(blocks.length,4);
+ for(const tail of blocks){
+  const b=tail.split('      - name:')[0];
+  assert.ok(b.indexOf('rootCertificates')<b.indexOf('APT::Update::Error-Mode=any update'));
+  assert.match(b,/test -x \/__e\/node24\/bin\/node/);
+  assert.equal((b.match(/Acquire::https::CaInfo=/g)||[]).length,2);
+  assert.doesNotMatch(b,/Verify-Peer=false|Verify-Host=false|AllowUnauthenticated|trusted=yes/);
+ }
 });

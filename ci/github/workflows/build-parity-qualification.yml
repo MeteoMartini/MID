@@ -93,8 +93,11 @@ jobs:
           # Freeze every APT client, including Playwright's subprocesses.
           # Refresh this reviewed timestamp explicitly; never relax dpkg identity.
           echo 'APT::Snapshot "20261203T040000Z";' > /etc/apt/apt.conf.d/50-mid-ab-snapshot
-          apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git jq rsync diffutils zip unzip ca-certificates curl python3 python3-pip python3-venv libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
+          # Reuse the runner's already trusted action runtime, mounted read-only.
+          test -x /__e/node24/bin/node
+          /__e/node24/bin/node -e "const t=require('tls').rootCertificates;if(!t.length)throw Error('Missing bootstrap roots');require('fs').writeFileSync('/tmp/mid-ab-bootstrap-ca.pem',t.join(String.fromCharCode(10)))"
+          apt-get -o Acquire::https::CaInfo=/tmp/mid-ab-bootstrap-ca.pem -o APT::Update::Error-Mode=any update
+          DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::https::CaInfo=/tmp/mid-ab-bootstrap-ca.pem install -y --no-install-recommends git jq rsync diffutils zip unzip ca-certificates curl python3 python3-pip python3-venv libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
       - name: Exakten Quellstand laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -182,8 +185,11 @@ jobs:
           # Freeze every APT client, including Playwright's subprocesses.
           # Refresh this reviewed timestamp explicitly; never relax dpkg identity.
           echo 'APT::Snapshot "20261203T040000Z";' > /etc/apt/apt.conf.d/50-mid-ab-snapshot
-          apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git jq rsync diffutils zip unzip ca-certificates curl python3 python3-pip python3-venv libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
+          # Reuse the runner's already trusted action runtime, mounted read-only.
+          test -x /__e/node24/bin/node
+          /__e/node24/bin/node -e "const t=require('tls').rootCertificates;if(!t.length)throw Error('Missing bootstrap roots');require('fs').writeFileSync('/tmp/mid-ab-bootstrap-ca.pem',t.join(String.fromCharCode(10)))"
+          apt-get -o Acquire::https::CaInfo=/tmp/mid-ab-bootstrap-ca.pem -o APT::Update::Error-Mode=any update
+          DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::https::CaInfo=/tmp/mid-ab-bootstrap-ca.pem install -y --no-install-recommends git jq rsync diffutils zip unzip ca-certificates curl python3 python3-pip python3-venv libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
       - name: Identischen Vergleichscode laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -277,8 +283,11 @@ jobs:
           # Freeze every APT client, including Playwright's subprocesses.
           # Refresh this reviewed timestamp explicitly; never relax dpkg identity.
           echo 'APT::Snapshot "20261203T040000Z";' > /etc/apt/apt.conf.d/50-mid-ab-snapshot
-          apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git jq rsync diffutils zip unzip ca-certificates curl python3 python3-pip python3-venv libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
+          # Reuse the runner's already trusted action runtime, mounted read-only.
+          test -x /__e/node24/bin/node
+          /__e/node24/bin/node -e "const t=require('tls').rootCertificates;if(!t.length)throw Error('Missing bootstrap roots');require('fs').writeFileSync('/tmp/mid-ab-bootstrap-ca.pem',t.join(String.fromCharCode(10)))"
+          apt-get -o Acquire::https::CaInfo=/tmp/mid-ab-bootstrap-ca.pem -o APT::Update::Error-Mode=any update
+          DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::https::CaInfo=/tmp/mid-ab-bootstrap-ca.pem install -y --no-install-recommends git jq rsync diffutils zip unzip ca-certificates curl python3 python3-pip python3-venv libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
       - name: Exakten gemeinsamen Quellbaum laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -422,8 +431,11 @@ jobs:
           # Freeze every APT client, including Playwright's subprocesses.
           # Refresh this reviewed timestamp explicitly; never relax dpkg identity.
           echo 'APT::Snapshot "20261203T040000Z";' > /etc/apt/apt.conf.d/50-mid-ab-snapshot
-          apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git jq rsync diffutils zip unzip ca-certificates curl python3 python3-pip python3-venv libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
+          # Reuse the runner's already trusted action runtime, mounted read-only.
+          test -x /__e/node24/bin/node
+          /__e/node24/bin/node -e "const t=require('tls').rootCertificates;if(!t.length)throw Error('Missing bootstrap roots');require('fs').writeFileSync('/tmp/mid-ab-bootstrap-ca.pem',t.join(String.fromCharCode(10)))"
+          apt-get -o Acquire::https::CaInfo=/tmp/mid-ab-bootstrap-ca.pem -o APT::Update::Error-Mode=any update
+          DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::https::CaInfo=/tmp/mid-ab-bootstrap-ca.pem install -y --no-install-recommends git jq rsync diffutils zip unzip ca-certificates curl python3 python3-pip python3-venv libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
       - name: Identischen unabhängigen Prüfer laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
