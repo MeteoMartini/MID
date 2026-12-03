@@ -93,3 +93,21 @@ test('native policy compatibility probe is bounded GET-only even with hidden act
  assert.equal(await t.verifyPolicy(),true);assert.equal(await t.verifyPolicy(),true);
  assert.equal(calls.length,3);assert.equal(calls.every(([,method])=>method==='GET'),true);
 });
+
+
+test('owner snapshot uses exact canonical UTC API timestamps, not localized connector display',()=>{
+ for(const row of guardRows)for(const key of ['created_at','updated_at']){
+  assert.match(row[key],/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+  assert.equal(new Date(row[key]).toISOString(),row[key]);
+ }
+});
+test('original direct GitHub ruleset bytes with hidden actors match the protected owner snapshot',async()=>{
+ const raw=JSON.parse(await readFile(new URL('../../tests/fixtures/github/claim-rulesets-20261203-raw.json',import.meta.url),'utf8'));
+ assert.equal(raw.length,2);
+ assert.equal(raw.every(row=>!Object.hasOwn(row,'bypass_actors')),true);
+ assert.equal(claimPolicyMatchesSnapshot(...raw),true);
+ for(const mutate of [rows=>rows[0].updated_at='2026-12-02T12:27:21.673Z',rows=>rows[1].created_at='2026-12-02T12:24:57.447Z',rows=>rows[0].updated_at='2026-12-02T13:27:21.672+01:00',rows=>rows[1].bypass_actors=[]]){
+  const changed=structuredClone(raw);mutate(changed);
+  assert.equal(claimPolicyMatchesSnapshot(...changed),false);
+ }
+});
