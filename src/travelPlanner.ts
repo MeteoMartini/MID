@@ -32,6 +32,8 @@ export type TravelClimateDay={
  snowProbability?:number;
  snowDepthMean?:number;
  snowCoverProbability?:number;
+ /** Independent reference-year evidence for sampled daily snow-depth maxima. */
+ snowDepthEvidence?:SnowDepthEvidence;
  cloudMean:number;
  weatherCode:number;
  years:number;
@@ -42,6 +44,7 @@ export type TravelClimateDay={
 
 export type TravelClimateDataset={
  dailyReferenceSchema?:'mid-reference-years-v1';
+ dailyTimeBasis?:SnowTimeBasis;
  createdAt:number;
  latitude:number;
  longitude:number;
@@ -109,6 +112,8 @@ type HistoricalDailyPayload={
  longitude?:number;
  elevation?:number;
  timezone?:string;
+ utc_offset_seconds?:number;
+ daily_units?:Record<string,string>;
  daily?:Record<string,(string|number|null)[]>;
  error?:boolean;
  reason?:string;
@@ -118,6 +123,8 @@ type HistoricalHourlyPayload={
  latitude?:number;
  longitude?:number;
  timezone?:string;
+ utc_offset_seconds?:number;
+ hourly_units?:Record<string,string>;
  hourly?:Record<string,(string|number|null)[]>;
  error?:boolean;
  reason?:string;
@@ -175,8 +182,8 @@ type Bucket={
  codes:Map<number,number>;
 };
 
-const BASE_CACHE_PREFIX='mid:travel-climate:1991-2020:v8:';
-const SNOW_CACHE_PREFIX='mid:travel-snow-depth:1991-2020:v3:';
+const BASE_CACHE_PREFIX='mid:travel-climate:1991-2020:v9:';
+const SNOW_CACHE_PREFIX='mid:travel-snow-depth:1991-2020:v4:';
 const WATER_CACHE_PREFIX='mid:travel-water-climate:noaa-oisst-1991-2020:v5:';
 const CACHE_MAX_AGE=3*365*86400000;
 const CLIMATE_GRID_DEGREES=.1;
@@ -191,7 +198,7 @@ const memoryCache=new Map<string,unknown>();
 const inFlightRequests=new Map<string,Promise<unknown>>();
 const TRAVEL_MEMORY_CACHE_LIMIT=32;
 const TRAVEL_STORAGE_CACHE_LIMIT=24;
-const TRAVEL_CACHE_PREFIXES=[BASE_CACHE_PREFIX,'mid:travel-climate:1991-2020:v7:',SNOW_CACHE_PREFIX,WATER_CACHE_PREFIX];
+const TRAVEL_CACHE_PREFIXES=[BASE_CACHE_PREFIX,'mid:travel-climate:1991-2020:v8:','mid:travel-climate:1991-2020:v7:',SNOW_CACHE_PREFIX,'mid:travel-snow-depth:1991-2020:v3:',WATER_CACHE_PREFIX];
 let storagePruned=false;
 
 function rounded(value:number,step:number){return Math.round(value/step)*step}
@@ -259,17 +266,82 @@ export function aggregateTravelClimate(payload:HistoricalDailyPayload):TravelCli
   const years=Math.max(...Object.values(valid));
   days[key]={key,maxMean:mean(max),minMean:mean(min),meanMean:mean(admitted(bucket.mean)),maxP25:quantile(max,.25),maxP75:quantile(max,.75),minP25:quantile(min,.25),minP75:quantile(min,.75),precipitationMean:mean(amount),wetProbability:amount.length?bucket.wet/amount.length*100:NaN,sunshineMeanHours:mean(admitted(bucket.sunshine)),daylightMeanHours:mean(admitted(bucket.daylight)),windMaxMean:mean(admitted(bucket.wind)),windMean:mean(admitted(bucket.windMean)),gustMaxMean:gust.length?mean(gust):undefined,gustRecordMax:gust.length?Math.max(...gust):undefined,windDirection:circularMean(admitted(bucket.windDirection)),snowfallMean:mean(snow),snowProbability:snow.length?bucket.snow/snow.length*100:NaN,cloudMean:mean(admitted(bucket.cloud)),weatherCode:codeYears>=minimumYears?mode(bucket.codes):NaN,years,referenceCoverage:{expectedYears,minimumYears,duplicateYears:duplicates.get(key)??0,valid}};
  }
- return{createdAt:Date.now(),latitude:Number(payload.latitude),longitude:Number(payload.longitude),elevation:Number.isFinite(Number(payload.elevation))?Number(payload.elevation):undefined,timezone:String(payload.timezone||'auto'),source:'Open-Meteo ERA5-Seamless · ERA5-Land + ERA5',referencePeriod:'1991–2020',dailyReferenceSchema:'mid-reference-years-v1',days,snowDepthIncluded:false};
+ return{createdAt:Date.now(),latitude:Number(payload.latitude),longitude:Number(payload.longitude),elevation:Number.isFinite(Number(payload.elevation))?Number(payload.elevation):undefined,timezone:String(payload.timezone||'auto'),source:'Open-Meteo ERA5-Seamless · ERA5-Land + ERA5',referencePeriod:'1991–2020',dailyReferenceSchema:'mid-reference-years-v1',dailyTimeBasis:dailySnowBasis(payload),days,snowDepthIncluded:false};
 }
 
-function aggregateSnowDepth(payload:HistoricalHourlyPayload){
- const hourly=payload.hourly??{},times=(hourly.time??[]) as string[],values=(hourly.snow_depth??[]) as (number|null)[],dailyMax=new Map<string,number>();
- for(let index=0;index<times.length;index++){
-  const raw=values[index];if(raw===null||raw===undefined)continue;const value=Number(raw);if(!Number.isFinite(value))continue;const date=String(times[index]).slice(0,10),centimetres=Math.max(0,value*100),current=dailyMax.get(date);if(current===undefined||centimetres>current)dailyMax.set(date,centimetres);
+type SnowTimeBasis={convention:'fixed-offset-iso8601-v1';timezone:string;utcOffsetSeconds:number};
+export type SnowDepthEvidence={statistic:'hourly-sampled-daily-max-v1';expectedYears:number;minimumYears:number;years:number;invalidDays:number;absentDays:number;mean:number|null;probability:number|null};
+type SnowDepthCache={createdAt:number;basis:SnowTimeBasis;values:Record<string,SnowDepthEvidence>};
+function snowBasisValid(basis:SnowTimeBasis|undefined):basis is SnowTimeBasis{
+ return !!basis&&basis.convention==='fixed-offset-iso8601-v1'&&typeof basis.timezone==='string'&&basis.timezone.length>0&&basis.timezone!=='auto'&&Number.isInteger(basis.utcOffsetSeconds)&&Math.abs(basis.utcOffsetSeconds)<=14*3600&&basis.utcOffsetSeconds%60===0;
+}
+function dailySnowBasis(payload:HistoricalDailyPayload):SnowTimeBasis|undefined{
+ if(payload.daily_units?.time!=='iso8601'||typeof payload.timezone!=='string'||typeof payload.utc_offset_seconds!=='number')return undefined;
+ const basis:SnowTimeBasis={convention:'fixed-offset-iso8601-v1',timezone:payload.timezone,utcOffsetSeconds:payload.utc_offset_seconds};
+ return snowBasisValid(basis)?basis:undefined;
+}
+function snowCalendarKeyValid(key:string):boolean{
+ if(!/^\d{2}-\d{2}$/.test(key))return false;
+ const epoch=Date.parse('2000-'+key+'T00:00:00Z');
+ return Number.isFinite(epoch)&&new Date(epoch).toISOString().slice(5,10)===key;
+}
+export function snowDepthEvidenceValid(row:SnowDepthEvidence|undefined,key:string):boolean{
+ if(!row||!snowCalendarKeyValid(key)||row.statistic!=='hourly-sampled-daily-max-v1')return false;
+ const expected=key==='02-29'?8:30;
+ if(row.expectedYears!==expected||row.minimumYears!==Math.ceil(expected*.8)||![row.years,row.invalidDays,row.absentDays].every(n=>Number.isInteger(n)&&n>=0&&n<=expected)||row.years+row.invalidDays+row.absentDays!==expected)return false;
+ if(row.mean===null&&row.probability===null)return true;
+ return row.years>=row.minimumYears&&typeof row.mean==='number'&&Number.isFinite(row.mean)&&row.mean>=0&&typeof row.probability==='number'&&Number.isFinite(row.probability)&&row.probability>=0&&row.probability<=100;
+}
+export function snowDepthReference(payload:HistoricalHourlyPayload,basis:SnowTimeBasis|undefined):Record<string,SnowDepthEvidence>|null{
+ if(!snowBasisValid(basis)||payload.timezone!==basis.timezone||payload.utc_offset_seconds!==basis.utcOffsetSeconds||payload.hourly_units?.time!=='iso8601'||payload.hourly_units?.snow_depth!=='m')return null;
+ const time=payload.hourly?.time,values=payload.hourly?.snow_depth;
+ // Bound work by the fixed 1991–2020 calendar domain; no coercion or unbounded duplicate data.
+ if(!Array.isArray(time)||!Array.isArray(values)||!time.length||time.length!==values.length||time.length>10958*24)return null;
+ const rows=new Map<string,{seen:number;valid:number;max:number;duplicate:boolean}>(),FULL=(1<<24)-1;
+ for(let i=0;i<time.length;i++){
+  const t=time[i];
+  if(typeof t!=='string'||!/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):00(?::00)?$/.test(t))return null;
+  const date=t.slice(0,10),hour=Number(t.slice(11,13));
+  if(date<'1991-01-01'||date>'2020-12-31')return null;
+  let row=rows.get(date);
+  if(!row){
+   const stamp=Date.parse(date+'T00:00:00Z');
+   if(!Number.isFinite(stamp)||new Date(stamp).toISOString().slice(0,10)!==date)return null;
+   row={seen:0,valid:0,max:0,duplicate:false};rows.set(date,row);
+  }
+  const bit=1<<hour;
+  if(row.seen&bit){row.duplicate=true;continue;}
+  row.seen|=bit;
+  const v=values[i];
+  if(typeof v!=='number'||!Number.isFinite(v)||v<0||!Number.isFinite(v*100))continue;
+  row.valid|=bit;row.max=Math.max(row.max,v*100);
  }
- const buckets=new Map<string,number[]>();for(const[date,value]of dailyMax){const key=dateKey(date),rows=buckets.get(key)??[];rows.push(value);buckets.set(key,rows)}
- const result:Record<string,{mean:number;probability:number;years:number}>={};for(const[key,valuesForDay]of buckets){const finite=valuesForDay.filter(Number.isFinite);if(finite.length<15)continue;result[key]={mean:mean(finite),probability:finite.filter(value=>value>=1).length/finite.length*100,years:finite.length}}
+ const bins:Record<string,{expectedYears:number;years:number;invalidDays:number;sum:number;cover:number}>=Object.create(null);
+ for(let month=1;month<=12;month++){
+  const maxDay=new Date(Date.UTC(2000,month,0)).getUTCDate();
+  for(let day=1;day<=maxDay;day++){
+   const key=String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+   bins[key]={expectedYears:key==='02-29'?8:30,years:0,invalidDays:0,sum:0,cover:0};
+  }
+ }
+ for(const [date,row] of rows){
+  const b=bins[date.slice(5)];
+  if(row.duplicate||row.seen!==FULL||row.valid!==FULL){b.invalidDays++;continue;}
+  b.years++;b.sum+=row.max;if(row.max>=1)b.cover++;
+ }
+ const result:Record<string,SnowDepthEvidence>=Object.create(null);
+ for(const [key,b] of Object.entries(bins)){
+  const minimumYears=Math.ceil(b.expectedYears*.8),qualified=b.years>=minimumYears&&Number.isFinite(b.sum);
+  result[key]={statistic:'hourly-sampled-daily-max-v1',expectedYears:b.expectedYears,minimumYears,years:b.years,invalidDays:b.invalidDays,absentDays:b.expectedYears-b.years-b.invalidDays,mean:qualified?b.sum/b.years:null,probability:qualified?b.cover/b.years*100:null};
+ }
  return result;
+}
+
+function readSnowCache(key:string,basis:SnowTimeBasis):SnowDepthCache|null{
+ const cached=readCache<SnowDepthCache>(key);
+ if(!cached||!snowBasisValid(cached.basis)||cached.basis.timezone!==basis.timezone||cached.basis.utcOffsetSeconds!==basis.utcOffsetSeconds||!cached.values||typeof cached.values!=='object'||Array.isArray(cached.values))return null;
+ const entries=Object.entries(cached.values);
+ return entries.length===366&&entries.every(([key,row])=>snowDepthEvidenceValid(row,key))?cached:null;
 }
 
 function readBaseClimateCache(key:string):TravelClimateDataset|null{
@@ -286,14 +358,31 @@ export async function fetchTravelClimatology(location:{latitude:number;longitude
   dataset=await waitForShared(request,signal);
  }
  if(!includeSnowDepth)return dataset;
- const snowKey=cacheKey(SNOW_CACHE_PREFIX,climateLocation.latitude,climateLocation.longitude,climateLocation.elevation),cachedSnow=readCache<{createdAt:number;values:Record<string,{mean:number;probability:number;years:number}>}>(snowKey);let snow=cachedSnow?.values;
+ const basis=dataset.dailyTimeBasis;
+ if(!snowBasisValid(basis)||basis.timezone!==dataset.timezone)return{...dataset,snowDepthIncluded:false,snowDepthWarning:'Historische Schneehöhe: Zeitbasis der Tagesdaten nicht belegt.'};
+ const snowKey=cacheKey(SNOW_CACHE_PREFIX,climateLocation.latitude,climateLocation.longitude,climateLocation.elevation)+':'+encodeURIComponent(basis.timezone)+':'+basis.utcOffsetSeconds;
+ let snow=readSnowCache(snowKey,basis)?.values;
  if(!snow){
   try{
-   const request=sharedRequest<{createdAt:number;values:Record<string,{mean:number;probability:number;years:number}>}>(snowKey,async()=>{const cached=readCache<{createdAt:number;values:Record<string,{mean:number;probability:number;years:number}>}>(snowKey);if(cached)return cached;const params=new URLSearchParams({latitude:String(climateLocation.latitude),longitude:String(climateLocation.longitude),start_date:'1991-01-01',end_date:'2020-12-31',hourly:'snow_depth',timezone:'auto',models:'era5_land',cell_selection:'land',precipitation_unit:'mm'});if(Number.isFinite(climateLocation.elevation))params.set('elevation',String(climateLocation.elevation));const value={createdAt:Date.now(),values:aggregateSnowDepth(await fetchJson<HistoricalHourlyPayload>(`https://archive-api.open-meteo.com/v1/archive?${params}`))};writeCache(snowKey,value);return value});snow=(await waitForShared(request,signal)).values;
+   const request=sharedRequest<SnowDepthCache>(snowKey,async()=>{
+    const cached=readSnowCache(snowKey,basis);if(cached)return cached;
+    const params=new URLSearchParams({latitude:String(climateLocation.latitude),longitude:String(climateLocation.longitude),start_date:'1991-01-01',end_date:'2020-12-31',hourly:'snow_depth',timezone:'auto',models:'era5_land',cell_selection:'land',precipitation_unit:'mm'});
+    if(Number.isFinite(climateLocation.elevation))params.set('elevation',String(climateLocation.elevation));
+    const values=snowDepthReference(await fetchJson<HistoricalHourlyPayload>(`https://archive-api.open-meteo.com/v1/archive?${params}`),basis);
+    if(!values)throw new Error('Zeitbasis, Einheit oder Stundenstruktur nicht kompatibel.');
+    const value={createdAt:Date.now(),basis,values};writeCache(snowKey,value);return value;
+   });
+   snow=(await waitForShared(request,signal)).values;
   }catch(error){if(signal?.aborted)throw abortError();return{...dataset,snowDepthIncluded:false,snowDepthWarning:error instanceof Error?`Historische Schneehöhe nicht verfügbar: ${error.message}`:'Historische Schneehöhe nicht verfügbar.'}}
  }
- const days={...dataset.days};for(const[key,value]of Object.entries(snow)){const day=days[key];if(day)days[key]={...day,snowDepthMean:value.mean,snowCoverProbability:value.probability,years:Math.min(day.years,value.years)}}
- return{...dataset,days,snowDepthIncluded:true,snowDepthWarning:undefined};
+ const days={...dataset.days};let qualified=0,partial=false;
+ for(const[key,day]of Object.entries(days)){
+  const row=snow[key];
+  if(!row||!snowDepthEvidenceValid(row,key)){partial=true;continue;}
+  if(row.mean!==null&&row.probability!==null)qualified++;else partial=true;
+  days[key]={...day,snowDepthMean:row.mean??undefined,snowCoverProbability:row.probability??undefined,snowDepthEvidence:row};
+ }
+ return{...dataset,days,snowDepthIncluded:qualified>0,snowDepthWarning:partial||!qualified?'Historische Schneehöhe: nicht alle Kalendertage erreichen die erforderliche unabhängige Referenzjahrabdeckung.':undefined};
 }
 
 function validDateParts(value:string){const match=String(value).match(/^\d{4}-(\d{2})-(\d{2})$/);return match?{month:Number(match[1]),day:Number(match[2]),monthDay:`${match[1]}-${match[2]}`}:null}
@@ -327,7 +416,7 @@ export function travelPeriod(dataset:TravelClimateDataset,start:string,end:strin
 const TRAVEL_SUMMARY_REQUIRED_FIELDS=['avgMax','avgMin','avgMean','avgMaxP25','avgMaxP75','precipitationTotal','wetDaysExpected','sunshineTotal','sunshinePerDay','daylightPerDay','windMaxMean','snowfallTotal','cloudMean'];
 function travelSummaryFields(snowDepthIncluded:boolean){return snowDepthIncluded?[...TRAVEL_SUMMARY_REQUIRED_FIELDS,'snowDepthMean','snowCoverDaysExpected']:TRAVEL_SUMMARY_REQUIRED_FIELDS}
 const REFERENCE_FIELDS=['max','min','pairedMean','precipitation','sunshine','daylight','wind','windMean','gust','windDirection','snowfall','cloud','weatherCode'];
-export function travelReferenceCoverageValid(value:unknown):boolean{
+export function travelReferenceCoverageValid(value:unknown,snowDepthIncluded=false):boolean{
  if(!Array.isArray(value)||!value.length)return false;
  return value.every(point=>{
   if(!point||typeof point!=='object'||Array.isArray(point)||typeof point.key!=='string'||!/^\d{2}-\d{2}$/.test(point.key))return false;
@@ -336,10 +425,14 @@ export function travelReferenceCoverageValid(value:unknown):boolean{
   if('date' in point&&(typeof point.date!=='string'||point.date.slice(5,10)!==point.key))return false;
   const row=point.referenceCoverage,expected=point.key==='02-29'?8:30;
   if(!row||typeof row!=='object'||Array.isArray(row)||row.expectedYears!==expected||row.minimumYears!==Math.ceil(expected*.8)||!Number.isInteger(row.duplicateYears)||row.duplicateYears<0||row.duplicateYears>expected)return false;
-  return row.valid&&typeof row.valid==='object'&&!Array.isArray(row.valid)&&REFERENCE_FIELDS.every(field=>Number.isInteger(row.valid[field])&&row.valid[field]>=0&&row.valid[field]<=expected-row.duplicateYears);
+  return row.valid&&typeof row.valid==='object'&&!Array.isArray(row.valid)&&REFERENCE_FIELDS.every(field=>Number.isInteger(row.valid[field])&&row.valid[field]>=0&&row.valid[field]<=expected-row.duplicateYears)&&(!snowDepthIncluded||(snowDepthEvidenceValid(point.snowDepthEvidence,point.key)&&(point.snowDepthEvidence.mean===null?point.snowDepthMean==null:point.snowDepthMean===point.snowDepthEvidence.mean)&&(point.snowDepthEvidence.probability===null?point.snowCoverProbability==null:point.snowCoverProbability===point.snowDepthEvidence.probability)));
  });
 }
 export function travelReferenceCoverageText(points:readonly TravelClimateDay[],field:string):string{
+ if(field==='snowDepth'){
+  if(!travelReferenceCoverageValid(points,true))return '–';
+  return [30,8].map(expected=>{const rows=points.filter(point=>point.snowDepthEvidence?.expectedYears===expected);return rows.length?Math.min(...rows.map(point=>point.snowDepthEvidence!.years))+'/'+expected:null;}).filter(Boolean).join(' · ');
+ }
  if(!travelReferenceCoverageValid(points)||!REFERENCE_FIELDS.includes(field))return '–';
  const groups=[30,8].map(expected=>{
   const rows=points.filter(point=>point.referenceCoverage!.expectedYears===expected);
@@ -406,7 +499,7 @@ function constraintResult(summary:TravelSummary,constraints:TravelConstraints){
  if(Number.isFinite(constraints.minSunHoursPerDay)&&summary.sunshinePerDay<Number(constraints.minSunHoursPerDay))unmet.push(`weniger als ${constraints.minSunHoursPerDay} Sonnenstunden pro Tag`);
  const maxWindKt=Number.isFinite(constraints.maxWindKt)?Number(constraints.maxWindKt):Number.isFinite(constraints.maxWindKmh)?Number(constraints.maxWindKmh)/1.852:Number.NaN;
  if(Number.isFinite(maxWindKt)&&summary.windMaxMean>maxWindKt)unmet.push(`Ø Windmaximum über ${constraints.maxWindLabel||`${Math.round(maxWindKt)} kt`}`);
- if(Number.isFinite(constraints.minSnowDepthCm)&&(!Number.isFinite(summary.snowDepthMean)||Number(summary.snowDepthMean)<Number(constraints.minSnowDepthCm)))unmet.push(`mittlere Schneehöhe unter ${Math.round(Number(constraints.minSnowDepthCm))} cm`);
+ if(Number.isFinite(constraints.minSnowDepthCm)&&(!Number.isFinite(summary.snowDepthMean)||Number(summary.snowDepthMean)<Number(constraints.minSnowDepthCm)))unmet.push(`mittlere Tagesmaximal-Schneehöhe unter ${Math.round(Number(constraints.minSnowDepthCm))} cm`);
  return unmet;
 }
 
@@ -435,7 +528,7 @@ export function travelNarrative(summary:TravelSummary,preference:TravelPreferenc
  if(wind)parts.push(wind[0].toUpperCase()+wind.slice(1)+'.');
  if(Number.isFinite(summary.wetDaysExpected)){const roundedWetDays=Math.round(summary.wetDaysExpected);parts.push('Klimatologisch werden im Mittel rund '+roundedWetDays+' Niederschlagstage (≥ 1 mm/Tag) erwartet.');}
  if(preference==='snow'){
-  if(snowDepthIncluded&&Number.isFinite(summary.snowDepthMean))parts.push(`Die mittlere modellierte Schneehöhe liegt bei rund ${Math.round(Number(summary.snowDepthMean))} cm.`);
+  if(snowDepthIncluded&&Number.isFinite(summary.snowDepthMean))parts.push(`Die mittlere modellierte Tagesmaximal-Schneehöhe aus Stundenwerten liegt bei rund ${Math.round(Number(summary.snowDepthMean))} cm.`);
   else parts.push('Für die Schneehöhenoptimierung fehlen belastbare historische Schneehöhendaten.');
   if(Number.isFinite(summary.snowfallTotal))parts.push('Im Reisezeitraum ergibt sich zusätzlich rund '+Math.round(summary.snowfallTotal)+' cm Schnee.');
  }

@@ -2,7 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {travelFieldStats,travelStrictBlend} from '../../src/travelPeriodIntegrity';
 import {mediumDay} from '../../src/travelForecastFusion';
 import type {Day,EnsembleDay} from '../../src/weather';
-import {aggregateTravelClimate,travelReferenceCoverageValid,travelReferenceCoverageText,summarizeTravelPeriod,travelSummaryComplete,travelSummaryCoverageValid,travelClimateForDate,travelNarrative,bestTravelWindows,type TravelClimateDay,type TravelDatePoint,type TravelClimateDataset} from '../../src/travelPlanner';
+import {aggregateTravelClimate,snowDepthReference,snowDepthEvidenceValid,travelReferenceCoverageValid,travelReferenceCoverageText,summarizeTravelPeriod,travelSummaryComplete,travelSummaryCoverageValid,travelClimateForDate,travelNarrative,bestTravelWindows,type TravelClimateDay,type TravelDatePoint,type TravelClimateDataset} from '../../src/travelPlanner';
 const base:TravelClimateDay={key:'01-01',maxMean:20,minMean:10,meanMean:15,maxP25:15,maxP75:25,minP25:8,minP75:12,precipitationMean:2,wetProbability:80,sunshineMeanHours:6,daylightMeanHours:10,windMaxMean:8,snowfallMean:0,cloudMean:40,weatherCode:3,years:30};
 const point=(day:number,overrides:Partial<TravelClimateDay>={}):TravelDatePoint=>({...base,...overrides,date:'2027-01-'+String(day).padStart(2,'0')});
 describe('Audit 1.6 travel interval integrity',()=>{
@@ -228,5 +228,60 @@ describe('Audit 1.7 snowfall and gust reference admission',()=>{
   const b=fixture(24);b.daily.snowfall_sum[0]=null;
   const z=aggregateTravelClimate(b).days['01-01'];
   expect(z.referenceCoverage?.valid.snowfall).toBe(23);expect(z.snowProbability).toBeNaN();
+ });
+});
+
+describe('Audit 1.7 snow-depth fixed calendar and complete samples',()=>{
+ const basis={convention:'fixed-offset-iso8601-v1' as const,timezone:'Europe/Berlin',utcOffsetSeconds:3600};
+ const fixture=(n:number,leap=false)=>{
+  const years=Array.from({length:30},(_,i)=>1991+i).filter(y=>!leap||y%4===0).slice(0,n);
+  const time=years.flatMap(y=>Array.from({length:24},(_,h)=>String(y)+(leap?'-02-29':'-01-01')+'T'+String(h).padStart(2,'0')+':00'));
+  return{timezone:basis.timezone,utc_offset_seconds:basis.utcOffsetSeconds,hourly_units:{time:'iso8601',snow_depth:'m'},hourly:{time,snow_depth:time.map(()=>0) as (number|null)[]}};
+ };
+ it('admits real zero, independent years, and a late daily maximum in centimetres',()=>{
+  const data=fixture(24);data.hourly.snow_depth[23]=.24;
+  const row=snowDepthReference(data,basis)!['01-01'];
+  expect(row.years).toBe(24);expect(row.mean).toBe(1);expect(row.probability).toBeCloseTo(100/24);
+  expect(snowDepthEvidenceValid(row,'01-01')).toBe(true);
+  expect(snowDepthReference(fixture(23),basis)!['01-01'].mean).toBeNull();
+ });
+ it('rejects duplicate, missing, invalid and negative hourly samples, not the unrelated calendar bins',()=>{
+  for(const value of [null,-1,Infinity,Number.MAX_VALUE,'0',false]){
+   const data=fixture(24);data.hourly.snow_depth[23]=value as number;
+   const row=snowDepthReference(data,basis)!['01-01'];
+   expect(row.years).toBe(23);expect(row.mean).toBeNull();
+  }
+  const duplicate=fixture(24);duplicate.hourly.time.push(duplicate.hourly.time[0]);duplicate.hourly.snow_depth.push(0);
+  expect(snowDepthReference(duplicate,basis)!['01-01'].invalidDays).toBe(1);
+  const missing=fixture(24);missing.hourly.time.pop();missing.hourly.snow_depth.pop();
+  expect(snowDepthReference(missing,basis)!['01-01'].years).toBe(23);
+ });
+ it('uses the seven-of-eight leap-day minimum and a 1 cm inclusive threshold',()=>{
+  const data=fixture(7,true);data.hourly.snow_depth[0]=.01;
+  const row=snowDepthReference(data,basis)!['02-29'];
+  expect(row.years).toBe(7);expect(row.expectedYears).toBe(8);expect(row.probability).toBeCloseTo(100/7);
+  expect(snowDepthReference(fixture(6,true),basis)!['02-29'].mean).toBeNull();
+ });
+ it('requires identical provider time basis, metres and calendar structure',()=>{
+  const data=fixture(24);
+  expect(snowDepthReference(data,undefined)).toBeNull();
+  expect(snowDepthReference({...data,utc_offset_seconds:7200},basis)).toBeNull();
+  expect(snowDepthReference({...data,hourly_units:{time:'iso8601',snow_depth:'cm'}},basis)).toBeNull();
+  const invalid=fixture(24);invalid.hourly.time[0]='1991-02-29T00:00';
+  expect(snowDepthReference(invalid,basis)).toBeNull();
+  const offHour=fixture(24);offHour.hourly.time[0]='1991-01-01T00:30';
+  expect(snowDepthReference(offHour,basis)).toBeNull();
+ });
+ it('rejects malformed or legacy snow evidence while preserving unrelated reference counts',()=>{
+  const daily={time:Array.from({length:30},(_,i)=>String(1991+i)+'-01-01')};
+  const day=aggregateTravelClimate({daily}).days['01-01'];
+  expect(travelReferenceCoverageValid([day])).toBe(true);
+  expect(travelReferenceCoverageValid([day],true)).toBe(false);
+  const row=snowDepthReference(fixture(24),basis)!['01-01'];
+  const snow={...day,snowDepthMean:row.mean!,snowCoverProbability:row.probability!,snowDepthEvidence:row};
+  expect(travelReferenceCoverageValid([snow],true)).toBe(true);
+  expect(travelReferenceCoverageValid([{...snow,snowDepthMean:1}],true)).toBe(false);
+  expect(snowDepthEvidenceValid({...row,absentDays:0},'01-01')).toBe(false);
+  expect(travelReferenceCoverageText([snow],'snowDepth')).toBe('24/30');
  });
 });
