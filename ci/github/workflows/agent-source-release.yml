@@ -358,12 +358,33 @@ jobs:
             exit 1
           fi
 
+      - name: Vertrauenswürdigen Installer-Dispatch-Adapter laden
+        if: steps.pr.outputs.eligible == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: mid-dispatch-trusted
+          persist-credentials: false
+
+      - name: Node.js 22 für Installer-Recovery
+        if: steps.pr.outputs.eligible == 'true' && steps.pr.outputs.already_merged == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+
       - name: Bewährten MID-Installer explizit starten
         if: steps.pr.outputs.eligible == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ steps.release_app_token.outputs.token }}
           EXPECTED_PACKAGE_SHA: ${{ steps.package.outputs.package_sha || steps.pr.outputs.package_sha }}
+          EXPECTED_MERGE_SHA: ${{ steps.merge.outputs.merge_sha || steps.pr.outputs.merge_sha }}
+          EXPECTED_HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
+          EXPECTED_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          RELEASE_BOT_SLUG: ${{ steps.release_app_token.outputs.app-slug }}
+        working-directory: mid-dispatch-trusted
         run: |
           set -euo pipefail
           if [[ ! "$EXPECTED_PACKAGE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
@@ -386,14 +407,15 @@ jobs:
             echo "::error::Installer dispatch refused: GitHub did not confirm the approved main SHA ($EXPECTED_PACKAGE_SHA); last read: ${current_main:-unavailable}." >&2
             exit 1
           fi
-          gh workflow run install-mid.yml --repo "$GITHUB_REPOSITORY" --ref main -f expected_package_sha="$EXPECTED_PACKAGE_SHA"
+          receipt="$(node tools/ci/mid-installer-dispatch.mjs)"
+          installer_run_id="$(jq -er '.runId | select(type == "number" and . > 0)' <<<"$receipt")"
           {
             echo "### Automatischer MID-Release gestartet"
             echo
             echo "- PR: #${{ steps.pr.outputs.number }}"
             echo "- Merge: ${{ steps.merge.outputs.merge_sha || steps.pr.outputs.merge_sha }}"
             echo "- Release-Paket: ${{ steps.package.outputs.package_sha || steps.pr.outputs.package_sha }}"
-            echo "- Installer: install-mid.yml via workflow_dispatch"
+            echo "- Installer: install-mid.yml via workflow_dispatch · Run ${installer_run_id}"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Übersprungenen Run dokumentieren

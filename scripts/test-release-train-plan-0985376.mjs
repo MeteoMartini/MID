@@ -418,9 +418,11 @@ test('trusted bot never repackages another SHA after approved merge or stale Sou
    '  if [ "$MODE" = drift ] && [ "$reads" -gt 0 ]; then return 1; fi',
    '  if [ "$MODE" = converges ] && [ "$reads" -ge 1 ]; then echo "$EXPECTED_PACKAGE_SHA"; else echo "$OTHER_SHA"; fi',
    ' else',
-   '  echo DISPATCH',
+   '  return 1',
    ' fi',
    '}',
+   'node() { echo DISPATCH >&2; echo 123; }',
+   'jq() { echo 123; }',
   ].join('\n');
   const result=spawnSync('bash',['-c',mock+'\n'+script],{
    encoding:'utf8',env:{...process.env,MODE:mode,EXPECTED_PACKAGE_SHA:sha,OTHER_SHA:b,GITHUB_REPOSITORY:'MeteoMartini/MID'},
@@ -428,7 +430,7 @@ test('trusted bot never repackages another SHA after approved merge or stale Sou
   assert.equal(result.status,status,mode+': '+result.stderr);
   if(mode==='invalid') assert.doesNotMatch(result.stderr,/UNEXPECTED_API/);
   if(mode==='drift') assert.ok(result.stderr.includes('('+a+'); last read: '+b+'.'));
-  assert.equal(result.stdout.split('\n').filter(line=>line==='DISPATCH').length,writes,mode);
+  assert.equal(result.stderr.split('\n').filter(line=>line==='DISPATCH').length,writes,mode);
  }
  assert.doesNotMatch(canonical,/Release-Paket wird aus dem neuesten main-Stand neu erzeugt/);
 });
@@ -437,7 +439,9 @@ test('installer dispatch must pin expected release ZIP SHA while manual workflow
  const installer=await readRepositoryFile(new URL('../ci/github/workflows/install-mid.yml',import.meta.url),'utf8');
  const installerActive=await readRepositoryFile(new URL('../.github/workflows/install-mid.yml',import.meta.url),'utf8');
  assert.equal(installer,installerActive,'Installer mirrors must remain byte-identical');
- assert.match(bot,/-f expected_package_sha="\$EXPECTED_PACKAGE_SHA"/);
+ assert.ok(bot.includes('EXPECTED_PACKAGE_SHA: ${{ steps.package.outputs.package_sha || steps.pr.outputs.package_sha }}'));
+ const adapter=await readRepositoryFile(new URL('../tools/ci/mid-installer-dispatch.mjs',import.meta.url),'utf8');
+ assert.match(adapter,/inputs:\{expected_package_sha:zip\}/);
  assert.match(installer,/expected_package_sha:/);
  assert.match(installer,/required: false/);
  assert.match(installer,/if: github\.event_name == 'workflow_dispatch' && inputs\.expected_package_sha != ''/);
@@ -453,7 +457,8 @@ nativeJqTest('failed Installer dispatch can recover only on exact ZIP SHA with i
  const active=await readRepositoryFile(new URL('../.github/workflows/agent-source-release.yml',import.meta.url),'utf8');
  const canonical=await readRepositoryFile(new URL('../ci/github/workflows/agent-source-release.yml',import.meta.url),'utf8');
  assert.equal(active,canonical);
- assert.ok(active.includes('gh workflow run install-mid.yml --repo "$GITHUB_REPOSITORY" --ref main'), 'Installer recovery must dispatch without a local checkout');
+ assert.ok(active.includes('node tools/ci/mid-installer-dispatch.mjs'), 'Installer recovery must use the same immutable claim adapter');
+ assert.ok(active.includes('ref: ${{ github.workflow_sha }}\n          path: mid-dispatch-trusted'));
  for(const marker of ['GITHUB_RUN_ATTEMPT','MID_INSTALL_RECOVERY_PREVIOUS_JOB','MID_INSTALL_RECOVERY_ZIP_PROVENANCE','MID_INSTALL_RECOVERY_NO_DUPLICATE','package_recovered != \'true\'','steps.package.outputs.package_sha || steps.pr.outputs.package_sha'])
   assert.ok(active.includes(marker),'Exact recovery protection missing: '+marker);
  const match=(label,re)=>{const x=active.match(re);assert.ok(x,label+' predicate not found');return x[1];};
@@ -502,7 +507,8 @@ test('established trusted SHA-bound bot release workflow mirrors and source-to-i
  assert.match(canonical,/chatgpt\/\*\|codex\/\*/);
  assert.match(canonical,/gh api --method PUT "repos\/\$\{GITHUB_REPOSITORY\}\/pulls\/\$\{PR_NUMBER\}\/merge"/);
  assert.match(canonical,/-f sha="\$\{EXPECTED_HEAD_SHA\}"/);
- assert.match(canonical,/gh workflow run install-mid\.yml --repo "\$GITHUB_REPOSITORY" --ref main/);
+ assert.match(canonical,/node tools\/ci\/mid-installer-dispatch\.mjs/);
+ assert.doesNotMatch(canonical,/gh workflow run install-mid\.yml/);
  assert.doesNotMatch(canonical,/pull_request_target:/);
 });
 
