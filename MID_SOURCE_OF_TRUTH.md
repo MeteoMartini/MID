@@ -1,3 +1,10 @@
+# MID v0.9.85.563 · Robustere Wetterwarnungs-, Dialog- und Veröffentlichungsprüfungen
+
+- Basis Main=mid-stable=Tag/latest .562 c230bc6a0d512682eff46909f65504dd03ef575f; .562 Installer47121495393 erfolgreich. Post-Promotion-Attestierung47124821776 scheiterte MID_PROTECTED_AB_RUN_IDENTITY; nicht als Gesamtfreigabe werten.
+- Gemeinsamer Draft #1088. Native Vorqualifikation HEAD b17b99ab190950723dc515df697f73b40c102817: SHA47161325313 und Unit/Draft47161226937 SUCCESS, A/B47161226726 vollständig 20/20 plus Aggregator144465668594 SUCCESS, 2212 Testausführungen, Resultat signatureVerified:false/reuseAuthorized:false/releaseAuthorized:false.
+- Kandidat 102850bea88fe23dc2b716ba4cedce4d828744f3 enthält paketgebundene Dispatch-Sicherung mit 101 isolierten Assertions (Mocktransport/synthetischer Hash), noch keine native Gesamtqualifikation dieses HEAD. Versionsziel .563 erst im regulären Release-Prepare synchronisieren.
+- #526/#983 bleiben bis vollständigen nativen Signatur-, Consumer-, Claim-, Nachfolger- und Recovery-Nachweisen offen; acht historische Queue-HOLDs nicht als verwaist klassifiziert. #541 Fast-Pointer-SHA-Kandidat separat gesichert; vollständiger RUC47159397147 erfolgreich. Keine direkte main-/Stable-Mutation.
+
 # MID v0.9.85.562 · Verlässliche Herkunftsprüfung bestehender Release-Trains
 
 - Basis Main=Stable=Tag/latest .561 ca8924e75a2e7d2d004eee369e62f9b9341a8a69, Installer46962960123 vollständig SUCCESS.

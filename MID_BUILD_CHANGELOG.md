@@ -1,3 +1,12 @@
+## MID v0.9.85.563 · 2026-12-03 · Robustere Wetterwarnungs-, Dialog- und Veröffentlichungsprüfungen
+
+- Bündelung der vorhandenen Source-Branch-Filterung #697, Dialog-Fokus #1019 und meteorologischen Warnwertkorrekturen; keine Übernahme älterer Gesamtstände.
+- Exakte geschützte A/B-Zuordnung und Installer-Payload-Vergleich; Ablehnung mehrdeutiger TAR-Pfade und zusätzlicher Archivbytes. Produktive Wiederverwendung erst nach unabhängigen nativen Signatur-/Consumer-Nachweisen.
+- Recovery-Controller: GET-only Fortschrittsabgleich für ZIP/Stable, unveränderlicher Publisher-Continuation-Claim, Fail-closed bei unbekanntem Zustand; keine globale Ausschließung manueller Akteure.
+- Browser-QA: strikte CSS-Evidenz-Checkpoints vor Reload, 45s ausschließlich Kaltstart mit 2s Bereitschaftsprobe, 12s UI/CDP unverändert; stufenbezogene Fehlerdiagnose ohne Rohantworten.
+- RC127-Dispatch: paketglobaler unveränderlicher Claim, exakt ein POST durch den geschützten Adapter, HTTP200-Run-ID und kanonische URLs plus begrenzter GET-Readback. Unklare Ausführung bleibt HOLD; ältere geschützte Workflow-Snapshots und manuelle Starts bleiben getrennte Pfade.
+- Alle bestehenden Source-, Installer-, Worker-, Pages- und Stable-Gates bleiben unverändert verpflichtend; keine neue Berechtigung und keine produktive Wiederverwendungsfreigabe.
+
 ## MID v0.9.85.562 · 2026-12-03 · Verlässliche Herkunftsprüfung bestehender Release-Trains
 
 - Exakte unveränderliche PR1024-/Source-/Basis-/Merge-/Repositorybindung statt pauschaler Freigabe alter Branchnamen; gemeinsamer Prädikatpfad in Promotionresolver und Source-Beobachtung.

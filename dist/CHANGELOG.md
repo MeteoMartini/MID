@@ -1,3 +1,9 @@
+# MID v0.9.85.563
+
+- Fehlende oder ungültige Ensemble-Wetterwerte werden in der eigenen Warnlogik zuverlässiger von echten Nullwerten unterschieden. Amtliche Warnungen bleiben getrennt.
+- Dialoge erhalten eine konsistentere Fokusführung und zuverlässigere Rückkehr zum auslösenden Bedienelement, auch bei verschachtelten Fenstern und Scrollbewegungen.
+- Die technischen Veröffentlichungsprüfungen erhalten zusätzliche Herkunfts-, Signatur-, Paket- und Wiederanlaufsicherungen. Die regulären Qualitätsprüfungen bleiben verpflichtend.
+
 # MID v0.9.85.562
 
 - Die geschützte Nachprüfung erkennt den bereits veröffentlichten älteren CD-Integrationsbranch anhand seiner exakten Herkunft.
