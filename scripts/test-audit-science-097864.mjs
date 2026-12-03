@@ -14,7 +14,7 @@ function load(file,names,deps={}){
 const seasonal=load('src/seasonalForecast.ts',['finite']);
 for(const value of [null,undefined,'',' ',NaN])assert.equal(seasonal.finite(value),null);
 assert.equal(seasonal.finite(0),0);
-const warning=load('src/weather-src/30-ensemble-climate-hazards.tsfrag',['warningEnsembleValue']);
+const warning=load('src/weather-src/30-ensemble-climate-hazards.tsfrag',['warningFiniteNumber','warningEnsembleValue']);
 for(const value of [null,undefined,'',' '])assert.ok(Number.isNaN(warning.warningEnsembleValue({hourly:{temperature_2m:[value]}},'temperature_2m','',0)));
 assert.equal(warning.warningEnsembleValue({hourly:{temperature_2m:[0]}},'temperature_2m','',0),0);
 const intervalSky=load('src/precipitationIntervals.ts',['precipitationCode','drySkyCode']);

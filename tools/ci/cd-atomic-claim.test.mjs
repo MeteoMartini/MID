@@ -130,3 +130,46 @@ test('policy clock rejects invalid calendar, offset, missing precision and silen
  assert.notEqual(claimPolicyInstant('2024-02-29T12:27:21.672Z'),null);
  assert.equal(claimPolicyInstant('2025-02-29T12:27:21.672Z'),null);
 });
+
+import {dispatchInstallerOnce,dispatchReceiptId,exactInstallerRun} from './mid-installer-dispatch.mjs';
+const dispatchScope={kind:'installer-dispatch',pr:1088,version:'0.9.85.563',epochSha:sha('a'),baseSha:sha('b'),headSha:sha('c'),round:0};
+test('Installer claim key is global per package, not PR, version, attempt, or workflow',()=>{
+ const s=dispatchScope;assert.equal(claimIdentity(s).ref,claimIdentity({...s,pr:1090,version:'0.9.85.564',epochSha:sha('d'),baseSha:sha('e')}).ref);
+ assert.notEqual(claimIdentity(s).ref,claimIdentity({...s,headSha:sha('f')}).ref);
+});
+function dispatchFixture({mode='normal',shared=backend()}={}){
+ const s=dispatchScope,repo={id:1305110795,full_name:'MeteoMartini/MID'},bot={id:333327823,login:'mid-release-bot-meteomartini[bot]',type:'Bot'},sourceHead=sha('d'),branch='chatgpt/test',runId=123,receipt={workflow_run_id:runId,run_url:'https://api.github.com/repos/MeteoMartini/MID/actions/runs/123',html_url:'https://github.com/MeteoMartini/MID/actions/runs/123'};
+ let posts=0,refs=0,reads=0;
+ const run={id:runId,workflow_id:315863138,path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',head_branch:'main',head_sha:s.headSha,repository:repo,head_repository:repo,actor:bot,triggering_actor:bot,run_attempt:1};
+ const get=async path=>{
+  let d;
+  if(path==='pulls/1088')d={number:1088,state:'closed',merged:true,draft:false,merged_by:bot,merge_commit_sha:s.baseSha,head:{sha:sourceHead,ref:branch,repo},base:{sha:s.epochSha,ref:'main',repo}};
+  else if(path==='actions/runs/456')d={id:456,workflow_id:358449552,path:'.github/workflows/chatgpt-pr-gate.yml',event:'pull_request',status:'completed',conclusion:'success',head_sha:sourceHead,head_branch:branch,repository:repo,head_repository:repo};
+  else if(path==='actions/runs/789')d={id:789,workflow_id:358777143,path:'.github/workflows/agent-source-release.yml',event:'workflow_run',status:'in_progress',head_sha:s.epochSha,head_branch:'main',run_attempt:1,repository:repo,head_repository:repo};
+  else if(path==='commits/'+s.headSha)d={sha:s.headSha,parents:[{sha:s.baseSha}],author:bot,committer:bot,commit:{message:'Prepare MID agent release from PR #1088'},files:[{filename:'MID-professional-replacement.zip',status:'modified'}]};
+  else if(path==='git/commits/'+s.baseSha)d={sha:s.baseSha,parents:[{sha:s.epochSha}],message:'MID Agent-Release PR #1088'};
+  else if(path==='actions/workflows/315863138')d={id:315863138,path:'.github/workflows/install-mid.yml',state:'active'};
+  else if(path.includes('/runs?head_sha='))d=mode==='existing'?{total_count:1,workflow_runs:[run]}:{total_count:0,workflow_runs:[]};
+  else if(path==='branches/main'){refs++;d={protected:true,commit:{sha:mode==='drift'&&refs>1?sha('e'):s.headSha}}}
+  else if(path==='branches/mid-stable')d={protected:true,commit:{sha:s.epochSha}};
+  else if(path==='actions/runs/123'){reads++;if(mode==='missing'||(mode==='lag'&&reads<3))return {status:404};d={...run,...(mode==='foreign'?{head_sha:sha('e')}:mode==='attempt'?{run_attempt:2}: {})}}
+  else throw Error('unexpected GET '+path);
+  return {status:200,data:d};
+ };
+ const args={scope:s,sourceRunId:456,publisherRunId:789,publisherAttempt:1,sourceHead,branch,get,acquire:(scope,owner)=>acquireAtomicClaim({scope,owner,...shared,...(mode==='claimLost'?{createRef:async(ref,id)=>{await shared.createRef(ref,id);throw Error('lost')}}:{})}),verifyClaim:async c=>{if(mode==='claimDrift')throw Error('claim drift');assert.equal(shared.refs.get(c.ref),c.commitSha)},post:async(path,body)=>{posts++;assert.equal(path,'actions/workflows/315863138/dispatches');assert.deepEqual(body,{ref:'main',inputs:{expected_package_sha:s.headSha}});if(mode==='lost')throw Error('lost');return {status:mode==='noReceipt'?204:200,data:{...receipt,...(mode==='url'?{run_url:'https://else.test'}:{})}}}};
+ return {args,get posts(){return posts},get reads(){return reads}};
+}
+test('exact receipt, delayed GET visibility and package-bound run; no repeated POST',async()=>{
+ for(const mode of ['normal','lag']){const f=dispatchFixture({mode});const r=await dispatchInstallerOnce(f.args);assert.equal(r.runId,123);assert.equal(r.releaseAuthorized,false);assert.equal(f.posts,1);assert.equal(f.reads,mode==='lag'?3:1)}
+});
+test('unknown receipt or execution, foreign run, missing run, attempt drift, claim drift and ref drift cannot replay',async()=>{
+ for(const mode of ['lost','noReceipt','url','foreign','missing','attempt','claimLost','claimDrift','drift','existing']){
+  const f=dispatchFixture({mode});await assert.rejects(dispatchInstallerOnce(f.args));const first=f.posts;assert.equal(first,['lost','noReceipt','url','foreign','missing','attempt'].includes(mode)?1:0);
+  await assert.rejects(dispatchInstallerOnce(f.args));assert.equal(f.posts,first);
+ }
+});
+test('two protocol participants cannot dispatch the same ZIP twice',async()=>{
+ const shared=backend(),a=dispatchFixture({shared}),b=dispatchFixture({shared});
+ const r=await Promise.allSettled([dispatchInstallerOnce(a.args),dispatchInstallerOnce(b.args)]);
+ assert.equal(r.filter(x=>x.status==='fulfilled').length,1);assert.equal(a.posts+b.posts,1);
+});

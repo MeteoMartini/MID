@@ -371,7 +371,7 @@ test('full A/B workflow executes both complete ten-slot matrices and verifies tr
  assert.doesNotMatch(s,/continue-on-error|secrets\.|contents: write|id-token: write|pages: write/);
 });
 
-const {inspectABRun,verifyProtectedABSignature,selectABRun,inspectSupersededABJobs}=await import('../tools/ci/protected-build-ab.mjs');
+const {inspectABRun,verifyProtectedABSignature,selectABRun,inspectSupersededABJobs,collectPromotionABAssociation}=await import('../tools/ci/protected-build-ab.mjs');
 function nativeABFixture(){
  const own={id:1305110795,full_name:'MeteoMartini/MID'},headSha='a'.repeat(40),run={id:123,name:'Zwei unabhängige MID-Builds ohne Wiederverwendungsfreigabe vergleichen',run_attempt:2,workflow_id:999,path:'.github/workflows/build-parity-qualification.yml',event:'pull_request',status:'completed',conclusion:'success',head_sha:headSha,repository:own,head_repository:own,pull_requests:[{number:42}]};
  const names=['Aktuelle geschützte A/B-Basis prüfen','Unabhängiger Paritätsbuild · a','Unabhängiger Paritätsbuild · b','Vollständige Byte- und Eingabeparität vergleichen','Alle zwanzig A/B-Ausführungen unabhängig vergleichen',...['a','b'].flatMap(a=>AB_SLOTS.map(s=>'Vollständige A/B-Regression · '+a+' · '+s.slot))];
@@ -517,3 +517,99 @@ test('prepared A/B image requires exact qualified repository pin and actual pack
  await assert.rejects(buildExecutionImage({...env,MID_BUILD_CONTAINER_IMAGE:image.replace('meteomartini/','foreign/')},deps));
  await assert.rejects(buildExecutionImage(env,{...deps,readImagePin:async()=>{throw Error('missing pin')}}));
 });
+
+
+function promotionAssociationFixture(){
+ const own={id:1305110795,full_name:'MeteoMartini/MID'},sourceSha='a'.repeat(40),originalBaseSha='b'.repeat(40),mergeSha='c'.repeat(40),signerSha='d'.repeat(40),packageSha='e'.repeat(40),mergedAt='2026-12-03T13:53:51Z';
+ const request={sourceSha,originalBaseSha,mergeSha,mergedAt,prNumber:42,sourceAttempt:1,trigger:{schema:'mid.protected-promotion-trigger.v1',stableSha:signerSha,packageSha,installerRunId:33,installerAttempt:1,sourceAttempt:1}};
+ const pr={id:1234,number:42,state:'closed',draft:false,merged:true,merged_at:mergedAt,merge_commit_sha:mergeSha,head:{sha:sourceSha,ref:'chatgpt/v0.9.85.562-example',repo:own},base:{sha:originalBaseSha,ref:'main',repo:own}};
+ const response={head:[structuredClone(pr)],merge:[structuredClone(pr)],pr:structuredClone(pr)};
+ delete response.head[0].merged;delete response.merge[0].merged;
+ const get=async p=>p==='commits/'+sourceSha+'/pulls?per_page=100&page=1'?response.head:p==='commits/'+mergeSha+'/pulls?per_page=100&page=1'?response.merge:p==='pulls/42'?response.pr:Promise.reject(Error('unexpected GET '+p));
+ return {request,signerSha,response,get};
+}
+const associationCases=[
+ ['missing head association',f=>f.response.head=[]],['missing merge association',f=>f.response.merge=[]],['multiple head associations',f=>f.response.head.push(structuredClone(f.response.head[0]))],['wrong PR identity',f=>f.response.merge[0].id++],['foreign head repo',f=>f.response.head[0].head.repo.id=9],['wrong base',f=>f.response.pr.base.sha='f'.repeat(40)],['wrong merge',f=>f.response.merge[0].merge_commit_sha='f'.repeat(40)],['unmerged PR',f=>f.response.pr.merged=false],['open PR',f=>f.response.pr.state='open'],['draft PR',f=>f.response.pr.draft=true],['wrong source attempt',f=>f.request.trigger.sourceAttempt=2],['manual request',f=>f.request.trigger=null],['signer drift',f=>f.request.trigger.stableSha='f'.repeat(40)],['invalid date',f=>f.request.mergedAt='2026-02-31T12:00:00Z'],['changed branch',f=>f.response.head[0].head.ref='chatgpt/other']
+];
+test('historical empty native A/B PR array requires exact protected promotion association and pre-merge timestamps',async()=>{
+ const p=promotionAssociationFixture(),a=await collectPromotionABAssociation(p),f=nativeABFixture(),run={...f.run,run_number:10,head_branch:a.headBranch,created_at:'2026-12-03T11:20:31Z',run_started_at:'2026-12-03T11:20:31Z',updated_at:'2026-12-03T11:54:26Z',pull_requests:[]},expected={...f.expected,association:a};
+ assert.equal(inspectABRun(run,f.jobs,f.artifacts,expected).length,22);
+ assert.equal(selectABRun([run],expected).latest.id,run.id);
+ assert.throws(()=>selectABRun([run],f.expected));
+ assert.throws(()=>inspectABRun(run,f.jobs,f.artifacts,f.expected));
+ for(const mutate of [r=>delete r.pull_requests,r=>r.pull_requests=[{number:999}],r=>r.pull_requests=[{number:42},{number:42}],r=>r.head_branch='chatgpt/foreign',r=>r.updated_at='2026-12-03T13:53:52Z',r=>r.run_started_at='2026-12-03T11:20:30Z',r=>r.created_at='2026-02-31T11:20:31Z',r=>delete r.updated_at,r=>r.pull_requests=[{number:42,head:{sha:'f'.repeat(40),ref:a.headBranch,repo:{id:1305110795}}}]]){
+  const bad=structuredClone(run);mutate(bad);assert.throws(()=>selectABRun([bad],expected));assert.throws(()=>inspectABRun(bad,f.jobs,f.artifacts,expected));
+ }
+});
+for(const [name,mutate] of associationCases)test('protected A/B association rejects '+name,async()=>{const f=promotionAssociationFixture();mutate(f);await assert.rejects(()=>collectPromotionABAssociation(f),/MID_PROTECTED_AB_PROMOTION_ASSOCIATION/);});
+
+const {parseInstallerSnapshot,comparePromotedInstallerPayload}=await import('../tools/ci/protected-installer-payload.mjs');
+function installerPayloadFixture(mode='good'){
+ const seed=manifest(),pkg='9'.repeat(40),sha=v=>createHash('sha256').update(v).digest('hex');
+ const contents={'index.html':'0123456789','version.json':''};
+ for(const f of seed.files.filter(f=>f.path!=='mid-build-identity.json')){f.sha256=sha(contents[f.path]);f.bytes=Buffer.byteLength(contents[f.path]);}
+ seed.identity.assetsSha256=sha(seed.files.filter(f=>f.path!=='mid-build-identity.json').map(f=>f.path+'\0'+f.sha256+'\n').join(''));
+ contents['mid-build-identity.json']=JSON.stringify(seed.identity,null,2)+'\n';
+ Object.assign(seed.files.at(-1),{bytes:Buffer.byteLength(contents['mid-build-identity.json']),sha256:sha(contents['mid-build-identity.json'])});
+ contents['mid-build-identity.json']=JSON.stringify({...seed.identity,sourceGitSha:pkg,builtAtUtc:'2026-10-30T15:02:00.000Z'},null,2)+'\n';
+ const raw=execFileSync('python3',['-I','-S','-c',[
+ 'import gzip,hashlib,io,json,sys,tarfile,zipfile',
+ 'v=json.load(sys.stdin); d={"dist/"+p:s.encode() for p,s in v["contents"].items()}; d["package.json"]=b"{}"',
+ 'if v["mode"]=="prefix": d["dist/index.html/child"]=b"x"',
+ 'manifest={"schema":1,"event":v["pkg"],"files":{p:hashlib.sha256(b).hexdigest() for p,b in d.items()}}',
+ 'a=io.BytesIO()',
+ 'with tarfile.open(fileobj=a,mode="w:gz") as t:',
+ ' for p,b in d.items():',
+ '  i=tarfile.TarInfo("./"+p); i.size=len(b); t.addfile(i,io.BytesIO(b))',
+ ' if v["mode"]=="link":',
+ '  i=tarfile.TarInfo("./extra"); i.type=tarfile.SYMTYPE; i.linkname="dist/index.html"; t.addfile(i)',
+ ' if v["mode"]=="duplicate":',
+ '  i=tarfile.TarInfo("./dist/index.html"); i.size=len(d["dist/index.html"]); t.addfile(i,io.BytesIO(d["dist/index.html"]))',
+ ' if v["mode"]=="escape":',
+ '  i=tarfile.TarInfo("../outside"); i.size=1; t.addfile(i,io.BytesIO(b"x"))',
+ 'if v["mode"]=="trailing": a=io.BytesIO(gzip.compress(gzip.decompress(a.getvalue())+b"X"+bytes(511)))',
+ 'manifest["archiveSha256"]=hashlib.sha256(a.getvalue()).hexdigest()',
+ 'if v["mode"]=="wrong-hash": manifest["files"]["package.json"]="0"*64',
+ 'if v["mode"]=="wrong-event": manifest["event"]="0"*40',
+ 'mb=json.dumps(manifest).encode()',
+ 'if v["mode"]=="duplicate-json": mb=mb[:-1]+b\', "schema": 1}\'',
+ 'z=io.BytesIO()',
+ 'with zipfile.ZipFile(z,"w",compression=zipfile.ZIP_DEFLATED) as out:',
+ ' out.writestr("manifest.json",mb); out.writestr("release.tar.gz",a.getvalue())',
+ ' if v["mode"]=="extra-zip": out.writestr("extra","x")',
+ 'sys.stdout.buffer.write(z.getvalue())'
+ ].join('\n')],{input:JSON.stringify({contents,pkg,mode}),maxBuffer:1048576});
+ return {seed,raw,meta:{size:raw.length,digest:'sha256:'+sha(raw),packageSha:pkg,buildStartedAt:'2026-10-30T15:01:00Z',buildCompletedAt:'2026-10-30T15:03:00Z'},version:seed.identity.version};
+}
+test('promoted installer snapshot bytes match complete A/B payload without conflating build identity or authority',()=>{
+ const f=installerPayloadFixture(),parsed=parseInstallerSnapshot(f.raw,f.meta),r=comparePromotedInstallerPayload(f.seed,parsed,f.meta,f.version);
+ assert.equal(r.identicalPayloadFiles,2);assert.equal(r.comparedFiles,3);assert.equal(r.payloadBytesEquivalent,true);assert.equal(r.fullArtifactBytesEquivalent,false);assert.equal(r.inputParityVerified,false);assert.equal(r.reuseAuthorized,false);assert.equal(r.releaseAuthorized,false);assert.notEqual(r.sourceIdentity.sourceGitSha,r.installerIdentity.sourceGitSha);
+ for(const mutate of [p=>p.files[0].sha256='0'.repeat(64),p=>p.files.pop(),p=>p.files.push(p.files[0]),p=>p.identityRaw=p.identityRaw.replace(f.meta.packageSha,f.seed.inputs.sourceSha),p=>p.identityRaw=p.identityRaw.replace('15:02:00','16:02:00'),p=>p.identityRaw=p.identityRaw.replace(f.version,'0.9.85.999')]){
+  const p=structuredClone(parsed);mutate(p);assert.throws(()=>comparePromotedInstallerPayload(f.seed,p,f.meta,f.version),/MID_PROTECTED_AB_INSTALLER_/);
+ }
+ assert.throws(()=>parseInstallerSnapshot(f.raw,{...f.meta,digest:'sha256:'+'0'.repeat(64)}),/ARCHIVE_DIGEST/);
+});
+for(const mode of ['link','duplicate','escape','wrong-hash','wrong-event','duplicate-json','extra-zip','prefix','trailing'])test('installer snapshot rejects '+mode,()=>{const f=installerPayloadFixture(mode);assert.throws(()=>parseInstallerSnapshot(f.raw,f.meta),/ARCHIVE_CONTENT/);});
+
+// A missing native run must never silently turn a required A/B into an optional gate.
+const {AB_TRIGGER_PATHS,proveABNotApplicable}=await import('../tools/ci/protected-build-ab.mjs');
+test('absence policy matches both exact protected workflow path filters',async()=>{
+ for(const path of ['../ci/github/workflows/build-parity-qualification.yml','../.github/workflows/build-parity-qualification.yml']){
+  const bytes=await readFile(new URL(path,import.meta.url),'utf8');
+  const block=bytes.split('    paths:\n')[1]?.split('\n\n')[0];
+  assert.ok(block);assert.deepEqual(block.split('\n').map(s=>s.trim().replace(/^- /,'')),AB_TRIGGER_PATHS);
+ }
+});
+function absenceFixture(){
+ const repo={id:1305110795,full_name:'MeteoMartini/MID'},head='a'.repeat(40),base='b'.repeat(40),merge='c'.repeat(40),branch='chatgpt/v0.9.85.563-qa';
+ const request={sourceSha:head,originalBaseSha:base,mergeSha:merge,prNumber:42,runId:71,sourceAttempt:1,mergedAt:'2026-12-03T12:00:00Z'},association={id:420,headBranch:branch};
+ const pr={number:42,id:420,state:'closed',merged:true,draft:false,head:{sha:head,ref:branch,repo},base:{sha:base,ref:'main',repo},merge_commit_sha:merge,merged_at:request.mergedAt,changed_files:1};
+ const initial={total_count:1,workflow_runs:[{id:71,workflow_id:358449552,path:'.github/workflows/chatgpt-pr-gate.yml',event:'pull_request',head_sha:head,head_branch:branch,repository:repo,head_repository:repo,run_attempt:1,status:'completed',conclusion:'success'}]};
+ const f={request,association,initial,pr,files:[{filename:'src/ordinary.ts',status:'modified'}],final:structuredClone(initial),calls:[]};
+ f.get=async path=>{f.calls.push(path);if(path==='pulls/42')return f.pr;if(path.startsWith('pulls/42/files?'))return f.files.slice((Number(path.split('page=').at(-1))-1)*100,Number(path.split('page=').at(-1))*100);if(path.startsWith('actions/runs?'))return f.final;throw Error('unexpected GET');};return f;
+}
+test('positive nonapplicability permits ordinary release without A/B',async()=>{const f=absenceFixture();assert.equal(await proveABNotApplicable(f),true);assert.equal(f.calls.length,4);});
+test('complete 101-path inventory is paginated',async()=>{const f=absenceFixture();f.files=Array.from({length:101},(_,i)=>({filename:'src/f'+i,status:'added'}));f.pr.changed_files=101;assert.equal(await proveABNotApplicable(f),true);assert.equal(f.calls.length,5);});
+for(const [name,mutate] of [
+ ['required path',f=>f.files[0].filename=AB_TRIGGER_PATHS[0]],['removed trigger',f=>{f.files[0]={filename:AB_TRIGGER_PATHS[1],status:'removed'};}],['renamed trigger',f=>{f.files[0]={filename:'new.txt',previous_filename:AB_TRIGGER_PATHS[2],status:'renamed'};}],['missing previous filename',f=>f.files[0].status='renamed'],['incomplete paths',f=>f.pr.changed_files=2],['too many paths',f=>f.pr.changed_files=301],['wrong PR head',f=>f.pr.head.sha='d'.repeat(40)],['missing source run',f=>{f.initial={total_count:0,workflow_runs:[]};}],['foreign source run',f=>f.initial.workflow_runs[0].workflow_id=1],['late AB run',f=>{f.final.workflow_runs.push({...f.final.workflow_runs[0],id:72,path:'.github/workflows/build-parity-qualification.yml'});f.final.total_count=2;}],['run inventory drift',f=>{f.final.workflow_runs.push({...f.final.workflow_runs[0],id:72});f.final.total_count=2;}],['duplicate filenames',f=>{f.pr.changed_files=2;f.files.push({...f.files[0]});}],['malformed inventory',f=>f.initial.total_count=2]
+])test('absence guard rejects '+name,async()=>{const f=absenceFixture();mutate(f);await assert.rejects(proveABNotApplicable(f));});
