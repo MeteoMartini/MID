@@ -225,6 +225,26 @@ export async function recoveryPublisherState(api,m){
  if(run.run_attempt===2&&((['queued','in_progress','waiting','requested','pending'].includes(run.status)&&run.conclusion===null)||(run.status==='completed'&&run.conclusion==='success')))return 'track-only';
  fail('PUBLISHER_STATE');
 }
+// Independent create-only continuation reservation. The key is global to the
+// original publisher run, not to the current PR, controller, approval or retry.
+export function publisherContinuationRef(m){
+ if(!positive(m?.failedBotRunId))fail('RESUME_SCOPE');
+ return 'refs/tags/mid-cd-claims/publisher-resume/'+hash(JSON.stringify([RID,358777143,m.failedBotRunId,1]));
+}
+export async function verifyPublisherContinuation(api,ref,recordSha){
+ const observed=await get(api,repo('git/ref/'+ref.slice(5)));
+ if(observed.ref!==ref||observed.object?.sha!==recordSha||observed.object?.type!=='commit')fail('RESUME_CLAIM_READBACK');
+}
+export async function reservePublisherContinuation(api,m,recordSha){
+ if(typeof recordSha!=='string'||!SHA.test(recordSha))fail('RESUME_SCOPE');
+ const ref=publisherContinuationRef(m);
+ // The immutable recovery record already binds the source, publisher run,
+ // source tree and native approval. No duplicate record or mutable lock.
+ const claim=await api('POST',repo('git/refs'),{ref,sha:recordSha});
+ if(claim.status!==201||claim.data?.ref!==ref||claim.data?.object?.sha!==recordSha||claim.data?.object?.type!=='commit')fail('RESUME_CLAIM_UNKNOWN');
+ await verifyPublisherContinuation(api,ref,recordSha);
+ return ref;
+}
 export async function recover(api,m,host,pins){
  const plan=await preflight(api,m,host);if(m.operation!=='recover')fail('OPERATION');
  const scope=await get(api,'installation/repositories?per_page=100');
@@ -249,13 +269,26 @@ export async function recover(api,m,host,pins){
  if(c.trackOnly)return{schema:'mid.recovery-result.v1',mergeSha:c.sha,treeSha:plan.treeSha,claimRef:ref,resumeRequested:false,deliveryStage:c.deliveryStage,releaseAuthorized:false,stablePromoted:false};
  const publisher=await recoveryPublisherState(api,m);
  if(publisher==='track-only')return{schema:'mid.recovery-result.v1',mergeSha:c.sha,treeSha:plan.treeSha,claimRef:ref,resumeRequested:false,releaseAuthorized:false,stablePromoted:false};
- // Reconcile immutable claim, merge and refs again before the only resume request.
+ // Reconcile immutable claim, merge and refs before reserving continuation.
  const current=await readRecoveryMerged(api,m,plan,merge,ref,record.data.sha);
  if(current.sha!==c.sha)fail('MERGE_DRIFT');
- if(await recoveryPublisherState(api,m)!=='resume-once')return{schema:'mid.recovery-result.v1',mergeSha:c.sha,treeSha:plan.treeSha,claimRef:ref,resumeRequested:false,releaseAuthorized:false,stablePromoted:false};
+ if(current.trackOnly||await recoveryPublisherState(api,m)!=='resume-once')return{schema:'mid.recovery-result.v1',mergeSha:c.sha,treeSha:plan.treeSha,claimRef:ref,resumeRequested:false,...(current.deliveryStage?{deliveryStage:current.deliveryStage}:{}),releaseAuthorized:false,stablePromoted:false};
+ // A successful POST /git/refs grants one cooperative continuation only.
+ // A collision, lost response or invalid readback never grants another POST.
+ policies(await Promise.all([28565059,28564924].map(id=>get(api,repo('rulesets/'+id)))),pins);
+ const resumeClaimRef=await reservePublisherContinuation(api,m,record.data.sha);
+ const latest=await readRecoveryMerged(api,m,plan,merge,ref,record.data.sha);
+ if(latest.sha!==c.sha)fail('MERGE_DRIFT');
+ const trackResult={schema:'mid.recovery-result.v1',mergeSha:c.sha,treeSha:plan.treeSha,claimRef:ref,resumeClaimRef,resumeRequested:false,...(latest.deliveryStage?{deliveryStage:latest.deliveryStage}:{}),releaseAuthorized:false,stablePromoted:false};
+ if(latest.trackOnly)return trackResult;
+ policies(await Promise.all([28565059,28564924].map(id=>get(api,repo('rulesets/'+id)))),pins);
+ await verifyPublisherContinuation(api,resumeClaimRef,record.data.sha);
+ if(await recoveryPublisherState(api,m)!=='resume-once')return trackResult;
+ // GitHub has no documented attempt-CAS for rerun-failed-jobs. Native manual
+ // reruns or other callers outside this claim protocol must not run in parallel.
  const resumed=await api('POST',repo('actions/runs/'+m.failedBotRunId+'/rerun-failed-jobs'),{});
  if(resumed.status!==201)fail('RESUME_UNKNOWN');
- return{schema:'mid.recovery-result.v1',mergeSha:c.sha,treeSha:plan.treeSha,claimRef:ref,resumeRequested:true,releaseAuthorized:false,stablePromoted:false};
+ return{...trackResult,resumeRequested:true};
 }
 export async function cli(env=process.env){
  const m=manifest(env.MID_RECOVERY_MANIFEST??'');

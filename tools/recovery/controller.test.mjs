@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
-import {REPO,RID,ROOT,ENVIRONMENT,manifest,challenge,approved,policies,preflight,recover,client,recoveryPrReady,readRecoveryPr,claimPolicyInstant,resolveRecoveryMergeRef,readRecoveryMerged,recoveryPublisherState,readAdvancedRecoveryDelivery} from './controller.mjs';
+import {REPO,RID,ROOT,ENVIRONMENT,manifest,challenge,approved,policies,preflight,recover,client,recoveryPrReady,readRecoveryPr,claimPolicyInstant,resolveRecoveryMergeRef,readRecoveryMerged,recoveryPublisherState,readAdvancedRecoveryDelivery,publisherContinuationRef,reservePublisherContinuation,verifyPublisherContinuation} from './controller.mjs';
 const sha=c=>c.repeat(40),own={id:RID,full_name:REPO};
 const m=manifest(JSON.stringify({operation:'recover',pr:1086,headSha:sha('a'),baseSha:sha('b'),sourceRunId:100,failedBotRunId:200}));
 const h={repository:REPO,repositoryId:String(RID),ref:'refs/heads/'+ROOT,protected:'true',attempt:'1',rootSha:sha('c'),environmentId:'7',runId:300};
@@ -10,7 +10,7 @@ const pins=JSON.parse(await readFile(new URL('../../ci/github/rulesets/mid-cd-cl
 const required=['Source-Kern vollständig prüfen',...[1,2,3,4].map(n=>`Core-Regression · core-${n}/4`),'Heavy-Regression · heavy-browser-state ·','Heavy-Regression · heavy-native-map ·','Heavy-Regression · heavy-mountain-visual ·',...[1,2,3].map(n=>`Heavy-Regression · heavy-unified-map · ${n}/3`),'Agent-Quellstand vollständig prüfen','Determine whether complete original RUC admission is required'];
 const optional=['RUC +27h Kern, EPS und Gesamtpaket','Extremwetterpolygone · echte Browserpixel','Admit three genuine DWD 27h original runs, codec and contour (read-only)'];
 function fixture(change=()=>{},mode='success'){
- const paths={},calls=[];let merged=false,ref,record;
+ const paths={},calls=[],refs=new Map();let merged=false,record;
  const set=(p,v)=>paths['repos/'+REPO+'/'+p]=v;
  set('actions/runs/300',{id:300,event:'workflow_dispatch',head_sha:h.rootSha,head_branch:ROOT,path:'.github/workflows/release-train-preflight.yml',run_attempt:1,repository:own,head_repository:own});
  set('actions/runs/300/approvals',[{state:'approved',user:{id:75040651},comment:challenge(m,h.rootSha),environments:[{id:7,name:ENVIRONMENT}]}]);
@@ -33,7 +33,7 @@ function fixture(change=()=>{},mode='success'){
  const api=async(method,path,body)=>{
   calls.push({method,path,body:structuredClone(body)});
   if(method==='GET'){
-   if(path.includes('/git/ref/tags/mid-cd-claims/'))return {status:200,data:{ref,object:{sha:record,type:'commit'}}};
+   if(path.includes('/git/ref/tags/mid-cd-claims/')){const ref='refs/'+path.split('/git/ref/')[1];return {status:refs.has(ref)?200:404,data:{ref,object:{sha:refs.get(ref),type:'commit'}}};}
    if(path.endsWith('/git/ref/heads/main'))return {status:200,data:{ref:'refs/heads/main',object:{type:'commit',sha:merged?sha('f'):m.baseSha}}};
    if(path.endsWith('/git/ref/heads/mid-stable'))return {status:200,data:{ref:'refs/heads/mid-stable',object:{type:'commit',sha:m.baseSha}}};
    if(merged&&path.endsWith('/pulls/1086'))return {status:200,data:{...pr,state:'closed',merged:true,merge_commit_sha:sha('f'),merged_by:{id:333327823,login:'mid-release-bot-meteomartini[bot]',type:'Bot'}}};
@@ -43,7 +43,7 @@ function fixture(change=()=>{},mode='success'){
   if(path.endsWith('/git/blobs'))return {status:201,data:{sha:createHash('sha1').update('blob '+Buffer.byteLength(body.content)+'\0'+body.content).digest('hex')}};
   if(path.endsWith('/git/trees'))return {status:201,data:{sha:sha('1')}};
   if(path.endsWith('/git/commits')){record=sha('2');return {status:201,data:{sha:record,tree:{sha:body.tree},parents:body.parents.map(sha=>({sha}))}};}
-  if(path.endsWith('/git/refs')){ref=body.ref;return mode==='claim-unknown'?{status:422,data:{}}:{status:201,data:{ref,object:{sha:record,type:'commit'}}};}
+  if(path.endsWith('/git/refs')){const {ref,sha}=body;if(mode==='claim-unknown'||(mode==='resume-claim-conflict'&&ref.includes('/publisher-resume/'))||refs.has(ref))return {status:422,data:{}};refs.set(ref,sha);return {status:201,data:{ref,object:{sha,type:'commit'}}};}
   if(method==='PUT'){if(mode!=='merge-rejected')merged=true;if(mode==='merge-unknown')throw Error('response lost');return mode==='merge-rejected'?{status:405,data:{merged:false}}:{status:200,data:{sha:sha('f'),merged:true}};}
   if(path.endsWith('/rerun-failed-jobs'))return {status:mode==='rerun-unknown'?500:201,data:null};
   throw Error('Unmodelled write');
@@ -80,10 +80,10 @@ for(const [name,mutate] of [
  ['already packaged',p=>p['repos/'+REPO+'/actions/runs/200/jobs?per_page=100'].jobs[0].steps.push({name:'Release-ZIP aus dem aktuellen main-Quellstand erzeugen und committen',conclusion:'success'})],
 ])test(name+' => no write',async()=>{const f=fixture(mutate);await assert.rejects(recover(f.api,m,h,pins));assert.equal(writes(f.calls).length,0)});
 test('unrelated bot log cannot be substituted',async()=>{const f=fixture();f.api.readBotLog=async()=> 'PR_NUMBER: 12\n'+m.headSha;await assert.rejects(recover(f.api,m,h,pins));assert.equal(writes(f.calls).length,0)});
-for(const mode of ['success','merge-unknown'])test(mode+' => one reservation, one merge, exact readback then one existing-bot resume',async()=>{
+for(const mode of ['success','merge-unknown'])test(mode+' => one recovery reservation, one merge, one continuation reservation and one existing-bot resume',async()=>{
  const f=fixture(undefined,mode),r=await recover(f.api,m,h,pins);
  assert.equal(r.stablePromoted,false);assert.equal(r.releaseAuthorized,false);assert.equal(r.mergeSha,sha('f'));
- assert.equal(f.calls.filter(x=>x.method==='PUT').length,1);assert.equal(f.calls.filter(x=>x.path.endsWith('/git/refs')&&x.method==='POST').length,1);assert.equal(f.calls.filter(x=>x.path.endsWith('/rerun-failed-jobs')).length,1);
+ assert.equal(f.calls.filter(x=>x.method==='PUT').length,1);assert.equal(f.calls.filter(x=>x.path.endsWith('/git/refs')&&x.method==='POST').length,2);assert.equal(r.resumeClaimRef,publisherContinuationRef(m));assert.equal(f.calls.filter(x=>x.path.endsWith('/rerun-failed-jobs')).length,1);assert.ok(f.calls.length<100);
 });
 for(const mode of ['claim-unknown','merge-rejected','rerun-unknown'])test(mode+' => no retry/regrant',async()=>{
  const f=fixture(undefined,mode);await assert.rejects(recover(f.api,m,h,pins));assert.equal(f.calls.filter(x=>x.method==='PUT').length,mode==='claim-unknown'?0:1);assert.equal(f.calls.filter(x=>x.path.endsWith('/rerun-failed-jobs')).length,mode==='rerun-unknown'?1:0);
@@ -194,7 +194,7 @@ test('full recovery with missing summary still reserves once and merges only the
  };
  const f=fixture(seed);await recover(f.api,m,h,pins);
  assert.equal(f.calls.filter(x=>x.method==='PUT').length,1);
- assert.equal(f.calls.filter(x=>x.path.endsWith('/git/refs')).length,1);
+ assert.equal(f.calls.filter(x=>x.path.endsWith('/git/refs')).length,2);
  for(const bad of ['parents','tree']){
   const f=fixture((p,pr)=>{seed(p,pr);if(bad==='parents')p['repos/'+REPO+'/git/commits/'+sha('d')].parents.reverse();else p['repos/'+REPO+'/git/commits/'+m.headSha].tree.sha=sha('0')});
   await assert.rejects(recover(f.api,m,h,pins));assert.equal(writes(f.calls).length,0);
@@ -276,4 +276,75 @@ test('ZIP and completed promotion are GET-only track states with exact publisher
   p=>p['actions/runs?head_sha='+zip+'&per_page=100'].workflow_runs[0]={...run,repository:{id:1}},
   p=>p['git/commits/'+installed].parents.push({sha:sha('0')})
  ]){const f=make(true,mutate);await assert.rejects(readAdvancedRecoveryDelivery(f.api,m,c,f.main,f.stable));}
+});
+
+test('publisher continuation claim admits exactly one cooperative concurrent contender',async()=>{
+ const record=sha('2'),refs=new Map(),calls=[];
+ const api=async(method,path,body)=>{
+  calls.push({method,path,body});
+  if(method==='POST'){
+   assert.equal(path,'repos/'+REPO+'/git/refs');
+   if(refs.has(body.ref))return{status:422,data:{}};
+   refs.set(body.ref,body.sha);return{status:201,data:{ref:body.ref,object:{sha:body.sha,type:'commit'}}};
+  }
+  assert.equal(method,'GET');const ref='refs/'+path.split('/git/ref/')[1];
+  return{status:200,data:{ref,object:{sha:refs.get(ref),type:'commit'}}};
+ };
+ assert.equal(publisherContinuationRef(m),publisherContinuationRef({...m,pr:99,headSha:sha('0'),baseSha:sha('1')}));
+ assert.notEqual(publisherContinuationRef(m),publisherContinuationRef({...m,failedBotRunId:201}));
+ assert.throws(()=>publisherContinuationRef({...m,failedBotRunId:'200'}),/RESUME_SCOPE/);
+ const results=await Promise.allSettled([reservePublisherContinuation(api,m,record),reservePublisherContinuation(api,{...m,pr:99},sha('3'))]);
+ assert.equal(results.filter(x=>x.status==='fulfilled').length,1);
+ assert.equal(refs.size,1);assert.equal(calls.filter(x=>x.method==='GET').length,1);
+ await assert.rejects(reservePublisherContinuation(api,m,record),/RESUME_CLAIM_UNKNOWN/);
+ const ref=publisherContinuationRef(m);refs.set(ref,sha('0'));
+ await assert.rejects(verifyPublisherContinuation(api,ref,record),/RESUME_CLAIM_READBACK/);
+});
+test('unknown publisher claim response never permits reacquisition or rerun',async()=>{
+ let posts=0;const api=async(method)=>{assert.equal(method,'POST');if(++posts===1)throw Error('response lost');return{status:422,data:{}}};
+ await assert.rejects(reservePublisherContinuation(api,m,sha('2')),/response lost/);
+ await assert.rejects(reservePublisherContinuation(api,m,sha('2')),/RESUME_CLAIM_UNKNOWN/);
+ assert.equal(posts,2);
+ await assert.rejects(reservePublisherContinuation(api,m,'bad'),/RESUME_SCOPE/);
+ assert.equal(posts,2);
+});
+test('existing publisher claim stops full recovery after verified merge, without rerun',async()=>{
+ const f=fixture(undefined,'resume-claim-conflict');
+ await assert.rejects(recover(f.api,m,h,pins),/RESUME_CLAIM_UNKNOWN/);
+ assert.equal(f.calls.filter(x=>x.method==='PUT').length,1);
+ assert.equal(f.calls.filter(x=>x.method==='POST'&&x.path.endsWith('/git/refs')).length,2);
+ assert.equal(f.calls.filter(x=>x.path.endsWith('/rerun-failed-jobs')).length,0);
+});
+test('publisher advancement immediately after the continuation claim is track-only',async()=>{
+ const f=fixture(),original=f.api;
+ const api=async(method,path,body)=>{
+  const result=await original(method,path,body);
+  if(method==='POST'&&path.endsWith('/git/refs')&&body.ref.includes('/publisher-resume/')){
+   const run=f.paths['repos/'+REPO+'/actions/runs/200'];
+   run.run_attempt=2;run.status='queued';run.conclusion=null;
+   f.paths['repos/'+REPO+'/actions/runs/200/attempts/2']=structuredClone(run);
+  }
+  return result;
+ };
+ api.readBotLog=original.readBotLog;
+ const r=await recover(api,m,h,pins);
+ assert.equal(r.resumeRequested,false);assert.equal(r.resumeClaimRef,publisherContinuationRef(m));
+ assert.equal(f.calls.filter(x=>x.path.endsWith('/rerun-failed-jobs')).length,0);
+});
+test('publisher claim readback drift or later policy drift blocks rerun',async()=>{
+ for(const mode of ['readback','policy']){
+  const f=fixture(),original=f.api;let claimed=false,reads=0;
+  const api=async(method,path,body)=>{
+   const result=await original(method,path,body);
+   if(method==='POST'&&path.endsWith('/git/refs')&&body.ref.includes('/publisher-resume/'))claimed=true;
+   if(claimed&&method==='GET'){
+    if(mode==='readback'&&path.includes('/git/ref/tags/mid-cd-claims/publisher-resume/')&&++reads===2)result.data.object.sha=sha('0');
+    if(mode==='policy'&&path.endsWith('/rulesets/28565059'))result.data.updated_at='2026-12-03T00:00:00.000Z';
+   }
+   return result;
+  };
+  api.readBotLog=original.readBotLog;
+  await assert.rejects(recover(api,m,h,pins));
+  assert.equal(f.calls.filter(x=>x.path.endsWith('/rerun-failed-jobs')).length,0);
+ }
 });
