@@ -1,3 +1,8 @@
+# MID v0.9.85.564 · Zuverlässigere Herkunftsprüfung von Release-Builds
+
+- Basis main=mid-stable v0.9.85.563 e59caa96cb4fabf6655ba0a35c8005cc635660d3; Installer 47184203261 und Katalog success.
+- Signer 47187957985 scheiterte bei MID_PROTECTED_AB_INSTALLER_IDENTITY; Consumer und Nachfolger skipped. Keine historische Signatur nachträglich als erfolgreich ausgeben.
+
 # MID v0.9.85.563 · Robustere Wetterwarnungs-, Dialog- und Veröffentlichungsprüfungen
 
 - Basis Main=mid-stable=Tag/latest .562 c230bc6a0d512682eff46909f65504dd03ef575f; .562 Installer47121495393 erfolgreich. Post-Promotion-Attestierung47124821776 scheiterte MID_PROTECTED_AB_RUN_IDENTITY; nicht als Gesamtfreigabe werten.

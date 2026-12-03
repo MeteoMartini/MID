@@ -1,3 +1,9 @@
+## MID v0.9.85.564 · 2026-12-03 · Zuverlässigere Herkunftsprüfung von Release-Builds
+
+- Ein sekundengenauer Abschlusszeitpunkt bezeichnet die gesamte gemeldete Sekunde; explizite Millisekunden bleiben exakt. Frühere und spätere Buildzeiten bleiben ausgeschlossen.
+- Original .563: Installer 47184203261 Build-Ende 19:23:23Z, Identität 19:23:23.819Z; Original-Snapshot und A/B-Seed lokal geprüft, 150 Nutzdateien gleich, keine Signatur- oder Wiederverwendungsfreigabe.
+- Vor produktiver Nutzung vollständige native A/B-, Source-, Installer-, Signatur- und unabhängige Consumer-Prüfungen; #526 und #983 bleiben offen.
+
 ## MID v0.9.85.563 · 2026-12-03 · Robustere Wetterwarnungs-, Dialog- und Veröffentlichungsprüfungen
 
 - Bündelung der vorhandenen Source-Branch-Filterung #697, Dialog-Fokus #1019 und meteorologischen Warnwertkorrekturen; keine Übernahme älterer Gesamtstände.

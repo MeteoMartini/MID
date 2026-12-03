@@ -1,3 +1,7 @@
+# MID v0.9.85.564
+
+- Die geschützte Nachprüfung erkennt Build-Zeitpunkte innerhalb der von GitHub gemeldeten Abschlusssekunde zuverlässig.
+
 # MID v0.9.85.563
 
 - Fehlende oder ungültige Ensemble-Wetterwerte werden in der eigenen Warnlogik zuverlässiger von echten Nullwerten unterschieden. Amtliche Warnungen bleiben getrennt.
