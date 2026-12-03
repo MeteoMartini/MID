@@ -96,6 +96,16 @@ jobs:
         with:
           node-version: 22.23.5
           package-manager-cache: false
+      - name: Recovery-Controller mit gebundenen Negativfällen prüfen
+        if: inputs.mode == 'recover'
+        run: node --test tools/recovery/controller.test.mjs
+      - name: Vollständige lesende Recovery-Prüfung vor persönlicher Freigabe
+        if: inputs.mode == 'recover'
+        env:
+          MID_RECOVERY_PHASE: observe
+          MID_RECOVERY_MANIFEST: ${{ inputs.manifest }}
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/recovery/controller.mjs
       - name: Native Approval-Challenge für genau diesen SHA und Auftrag
         id: challenge
         env:

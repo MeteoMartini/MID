@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
-import {REPO,RID,ROOT,ENVIRONMENT,manifest,challenge,approved,policies,preflight,recover,client} from './controller.mjs';
+import {REPO,RID,ROOT,ENVIRONMENT,manifest,challenge,approved,policies,preflight,recover,client,recoveryPrReady,readRecoveryPr,claimPolicyInstant,resolveRecoveryMergeRef,readRecoveryMerged,recoveryPublisherState} from './controller.mjs';
 const sha=c=>c.repeat(40),own={id:RID,full_name:REPO};
 const m=manifest(JSON.stringify({operation:'recover',pr:1086,headSha:sha('a'),baseSha:sha('b'),sourceRunId:100,failedBotRunId:200}));
 const h={repository:REPO,repositoryId:String(RID),ref:'refs/heads/'+ROOT,protected:'true',attempt:'1',rootSha:sha('c'),environmentId:'7',runId:300};
@@ -16,13 +16,14 @@ function fixture(change=()=>{},mode='success'){
  set('actions/runs/300/approvals',[{state:'approved',user:{id:75040651},comment:challenge(m,h.rootSha),environments:[{id:7,name:ENVIRONMENT}]}]);
  for(const name of ['main','mid-stable'])set('branches/'+name,{name,protected:true,commit:{sha:m.baseSha}});
  set('branches/'+ROOT,{name:ROOT,protected:true,commit:{sha:h.rootSha}});
- const pr={state:'open',merged:false,draft:false,head:{sha:m.headSha,ref:'chatgpt/v0.9.85.562-example',repo:own},base:{sha:m.baseSha,ref:'main',repo:own},merge_commit_sha:sha('d')};set('pulls/1086',pr);
+ const pr={number:m.pr,state:'open',merged:false,draft:false,mergeable:true,head:{sha:m.headSha,ref:'chatgpt/v0.9.85.562-example',repo:own},base:{sha:m.baseSha,ref:'main',repo:own},merge_commit_sha:sha('d')};set('pulls/1086',pr);
  set('actions/runs/100',{id:100,path:'.github/workflows/chatgpt-pr-gate.yml',event:'pull_request',head_sha:m.headSha,status:'completed',conclusion:'success',repository:own,head_repository:own,run_attempt:1,pull_requests:[{number:m.pr,head:{sha:m.headSha,repo:own},base:{ref:'main',sha:m.baseSha,repo:own}}]});
  set('actions/runs/100/jobs?per_page=100',{total_count:16,jobs:[...required,...optional].map((name,i)=>({name,id:i+1,run_id:100,run_attempt:1,head_sha:m.headSha,status:'completed',conclusion:i<13?'success':'skipped'}))});
  for(const ref of [m.headSha,m.baseSha])set('contents/.github/workflows/chatgpt-pr-gate.yml?ref='+ref,{type:'file',sha:'0b0f19575020e95dd61bd16fe3a6e3b5c265d4a5'});
  set('pulls/1086/reviews?per_page=100',[]);
  set('git/commits/'+sha('d'),{sha:sha('d'),tree:{sha:sha('e')},parents:[{sha:m.baseSha},{sha:m.headSha}]});
- set('actions/runs/200',{path:'.github/workflows/agent-source-release.yml',event:'workflow_run',head_sha:m.baseSha,conclusion:'failure',status:'completed',run_attempt:1,repository:own});
+ set('actions/runs/200',{id:200,workflow_id:358777143,head_branch:'main',head_repository:own,path:'.github/workflows/agent-source-release.yml',event:'workflow_run',head_sha:m.baseSha,conclusion:'failure',status:'completed',run_attempt:1,repository:own});
+ set('actions/runs/200/attempts/1',structuredClone(paths['repos/'+REPO+'/actions/runs/200']));
  set('actions/runs/200/jobs?per_page=100',{total_count:1,jobs:[{id:42,conclusion:'failure',steps:[{name:'Geprüften Agent-PR automatisch zusammenführen',conclusion:'failure'}]}]});
  paths['installation/repositories?per_page=100']={total_count:1,repositories:[own]};paths['apps/mid-release-bot-meteomartini']={id:5059236};
  for(const p of pins)set('rulesets/'+p.id,structuredClone(p));
@@ -33,9 +34,9 @@ function fixture(change=()=>{},mode='success'){
   calls.push({method,path,body:structuredClone(body)});
   if(method==='GET'){
    if(path.includes('/git/ref/tags/mid-cd-claims/'))return {status:200,data:{ref,object:{sha:record,type:'commit'}}};
-   if(path.endsWith('/git/ref/heads/main'))return {status:200,data:{object:{sha:sha('f')}}};
-   if(path.endsWith('/git/ref/heads/mid-stable'))return {status:200,data:{object:{sha:m.baseSha}}};
-   if(merged&&path.endsWith('/pulls/1086'))return {status:200,data:{...pr,merged:true,merge_commit_sha:sha('f'),merged_by:{login:'mid-release-bot-meteomartini[bot]',type:'Bot'}}};
+   if(path.endsWith('/git/ref/heads/main'))return {status:200,data:{ref:'refs/heads/main',object:{type:'commit',sha:merged?sha('f'):m.baseSha}}};
+   if(path.endsWith('/git/ref/heads/mid-stable'))return {status:200,data:{ref:'refs/heads/mid-stable',object:{type:'commit',sha:m.baseSha}}};
+   if(merged&&path.endsWith('/pulls/1086'))return {status:200,data:{...pr,state:'closed',merged:true,merge_commit_sha:sha('f'),merged_by:{id:333327823,login:'mid-release-bot-meteomartini[bot]',type:'Bot'}}};
    assert.ok(Object.hasOwn(paths,path),'Unmodelled read: '+path);return {status:200,data:structuredClone(paths[path])};
   }
   if(path==='graphql')return {status:200,data:structuredClone(paths.graphql)};
@@ -99,9 +100,7 @@ test('fixed-host adapter rejects redirects, non-JSON responses and unknown trans
 });
 import {prepareConsumers} from './prepare-ab-consumers.mjs';
 test('image consumer preparation rejects unsigned/unpulled receipts and preserves all job identities/deadlines',async()=>{
- // Frozen genuine pre-activation workflow from Source 242ae83a012d29b746f4c552b30fa8ce539a9a39.
- const s=await readFile(new URL('../../tests/fixtures/github/build-parity-pre-image-242ae83.yml',import.meta.url),'utf8');
- assert.equal(createHash('sha256').update(s).digest('hex'),'b1f28e16e700c61127fba161c99b8969bdae1e29fa03977faff4dbffb5683a22');
+ const s=await readFile(new URL('../../ci/github/workflows/build-parity-qualification.yml',import.meta.url),'utf8');
  const r={schema:'mid.ab-system-image.v1',qualified:true,signatureVerified:true,registryPullVerified:true,applicationBuildReused:false,releaseAuthorized:false,node:'v22.23.5',playwright:'1.56.1',architecture:'linux/amd64',rootSha:sha('c'),runId:4,image:'ghcr.io/meteomartini/mid-ab-system@sha256:'+'1'.repeat(64)};
  for(const field of ['qualified','signatureVerified','registryPullVerified'])assert.throws(()=>prepareConsumers(s,{...r,[field]:false}));
  assert.throws(()=>prepareConsumers(s,{...r,image:'ghcr.io/foreign/image@sha256:'+'1'.repeat(64)}));
@@ -115,4 +114,137 @@ test('base drift after reservation stops before PUT and never creates another cl
  const f=fixture(),original=f.api;let after=false;
  const api=async(method,path,body)=>{const r=await original(method,path,body);if(path.endsWith('/git/refs'))after=true;if(after&&path.endsWith('/branches/main'))r.data.commit.sha=sha('0');return r};api.readBotLog=original.readBotLog;
  await assert.rejects(recover(api,m,h,pins));assert.equal(f.calls.filter(x=>x.method==='PUT').length,0);assert.equal(f.calls.filter(x=>x.path.endsWith('/git/refs')).length,1);
+});
+
+
+test('PR guard only polls documented asynchronous mergeability; all identity mismatches fail immediately',async()=>{
+ const good={number:m.pr,state:'open',merged:false,draft:false,mergeable:true,head:{sha:m.headSha,ref:'chatgpt/v0.9.85.562-example',repo:own},base:{sha:m.baseSha,ref:'main',repo:own},merge_commit_sha:sha('d')};
+ assert.equal(recoveryPrReady(good,m),true);
+ assert.equal(recoveryPrReady({...good,mergeable:null,merge_commit_sha:null},m),false);
+ assert.equal(recoveryPrReady({...good,mergeable:null},m),false);
+ const cases=[['PR_NUMBER',p=>p.number++],['PR_STATE',p=>p.state='closed'],['PR_STATE',p=>p.draft=true],['PR_STATE',p=>p.merged=true],['PR_HEAD',p=>p.head.sha=sha('0')],['PR_BASE',p=>p.base.sha=sha('0')],['PR_BASE',p=>p.base.ref='other'],['PR_REPOSITORY',p=>p.head.repo={id:1,full_name:REPO}],['PR_REPOSITORY',p=>p.base.repo={id:RID,full_name:'foreign/MID'}],['PR_BRANCH',p=>p.head.ref='copilot/v0.9.85.562-example'],['PR_CONFLICT',p=>p.mergeable=false],['PR_MERGEABILITY',p=>delete p.mergeable],['PR_SYNTHETIC_SHA',p=>p.merge_commit_sha=[sha('d')]],['PR_SYNTHETIC_SHA',p=>{p.mergeable=null;p.merge_commit_sha='bad'}]];
+ for(const [code,mutate] of cases){
+  const bad=structuredClone(good);mutate(bad);let reads=0,waits=0;
+  await assert.rejects(readRecoveryPr(async(method)=>{assert.equal(method,'GET');reads++;return{status:200,data:bad}},m,async()=>{waits++}),new RegExp('MID_RECOVERY_'+code+'$'));
+  assert.equal(reads,1);assert.equal(waits,0);
+ }
+ const pending={...good,mergeable:null,merge_commit_sha:null};
+ for(const n of [0,1,2,3]){
+  let reads=0;const delays=[];
+  const observed=await readRecoveryPr(async(method)=>{assert.equal(method,'GET');return{status:200,data:reads++<n?pending:good}},m,async ms=>delays.push(ms));
+  assert.deepEqual(observed,good);assert.equal(reads,n+1);assert.deepEqual(delays,[1000,2000,4000].slice(0,n));
+ }
+ let reads=0;const delays=[];
+ await assert.rejects(readRecoveryPr(async()=>{reads++;return{status:200,data:pending}},m,async ms=>delays.push(ms)),/MID_RECOVERY_PR_MERGEABILITY_PENDING$/);
+ assert.equal(reads,4);assert.deepEqual(delays,[1000,2000,4000]);
+ reads=0;
+ await assert.rejects(readRecoveryPr(async()=>({status:200,data:reads++===0?pending:{...good,head:{...good.head,sha:sha('0')}}}),m,async()=>{}),/MID_RECOVERY_PR_HEAD$/);
+ assert.equal(reads,2);
+});
+test('native GitHub offset spelling matches canonical UTC pins without relaxing policy identity',()=>{
+ const live=structuredClone(pins);
+ live[0].created_at='2026-12-02T13:27:21.452+01:00';live[0].updated_at='2026-12-02T13:27:21.672+01:00';
+ live[1].created_at='2026-12-02T13:24:57.446+01:00';live[1].updated_at='2026-12-02T13:24:57.500+01:00';
+ assert.doesNotThrow(()=>policies(live,pins));
+ for(const bad of ['2026-12-02T13:27:21.453+01:00','2026-12-02T12:27:21.452-00:00','2026-02-30T12:27:21.452Z','2026-12-02T12:27:21Z','2026-12-02T13:27:21.452+24:00',null]){
+  const q=structuredClone(live);q[0].created_at=bad;assert.throws(()=>policies(q,pins),/MID_RECOVERY_POLICY_TIME$/);
+ }
+ const nonCanonical=structuredClone(pins);nonCanonical[0].created_at=live[0].created_at;assert.throws(()=>policies(live,nonCanonical),/MID_RECOVERY_POLICY_TIME$/);
+ const changed=structuredClone(live);changed[0].bypass_actors[0].actor_id++;assert.throws(()=>policies(changed,pins),/MID_RECOVERY_POLICY_ACTORS$/);
+ assert.equal(claimPolicyInstant('2026-12-02T13:27:21.452+01:00'),claimPolicyInstant('2026-12-02T12:27:21.452Z'));
+});
+
+test('absent PR merge summary requires exact native merge ref, immutable parents and source tree',async()=>{
+ const good={number:m.pr,state:'open',merged:false,draft:false,mergeable:true,head:{sha:m.headSha,ref:'chatgpt/v0.9.85.562-example',repo:own},base:{sha:m.baseSha,ref:'main',repo:own},merge_commit_sha:null};
+ const merge=sha('d'),tree=sha('e');
+ const fixture=()=>new Map([
+  ['git/ref/pull/1086/merge',{ref:'refs/pull/1086/merge',object:{type:'commit',sha:merge}}],
+  ['git/commits/'+merge,{sha:merge,parents:[{sha:m.baseSha},{sha:m.headSha}],tree:{sha:tree}}],
+  ['git/commits/'+m.headSha,{sha:m.headSha,tree:{sha:tree}}]
+ ]);
+ const api=rows=>async(method,path)=>{assert.equal(method,'GET');const key=path.replace('repos/'+REPO+'/','');assert(rows.has(key));return{status:200,data:rows.get(key)}};
+ await assert.rejects(resolveRecoveryMergeRef(async()=>({status:404,data:{}}),good,m),/MID_RECOVERY_READ$/);
+ for(const value of [null,undefined]){
+  const result=await resolveRecoveryMergeRef(api(fixture()),{...good,merge_commit_sha:value},m);
+  assert.equal(result.merge_commit_sha,merge);assert.equal(good.merge_commit_sha,null);
+ }
+ for(const change of [
+  rows=>rows.get('git/ref/pull/1086/merge').ref='refs/pull/1/merge',
+  rows=>rows.get('git/ref/pull/1086/merge').object.type='tag',
+  rows=>rows.get('git/commits/'+merge).parents.reverse(),
+  rows=>rows.get('git/commits/'+merge).parents[1].sha=sha('0'),
+  rows=>rows.get('git/commits/'+m.headSha).tree.sha=sha('0'),
+  rows=>rows.get('git/commits/'+merge).sha=sha('0')
+ ]){const rows=fixture();change(rows);await assert.rejects(resolveRecoveryMergeRef(api(rows),good,m),/MID_RECOVERY_PR_MERGE_REF/)}
+ let reads=0;
+ const noRead=async()=>{reads++;throw Error('unexpected read')};
+ assert.equal(await resolveRecoveryMergeRef(noRead,{...good,mergeable:null},m) instanceof Object,true);
+ assert.equal(await resolveRecoveryMergeRef(noRead,{...good,merge_commit_sha:'invalid'},m) instanceof Object,true);
+ assert.equal(reads,0);
+ await assert.rejects(resolveRecoveryMergeRef(noRead,{...good,head:{...good.head,sha:sha('0')}},m),/MID_RECOVERY_PR_HEAD$/);
+ assert.equal(reads,0);
+});
+
+test('full recovery with missing summary still reserves once and merges only the verified tree',async()=>{
+ const seed=(paths,pr)=>{
+  pr.merge_commit_sha=null;
+  paths['repos/'+REPO+'/git/ref/pull/1086/merge']={ref:'refs/pull/1086/merge',object:{type:'commit',sha:sha('d')}};
+  paths['repos/'+REPO+'/git/commits/'+m.headSha]={sha:m.headSha,tree:{sha:sha('e')}};
+ };
+ const f=fixture(seed);await recover(f.api,m,h,pins);
+ assert.equal(f.calls.filter(x=>x.method==='PUT').length,1);
+ assert.equal(f.calls.filter(x=>x.path.endsWith('/git/refs')).length,1);
+ for(const bad of ['parents','tree']){
+  const f=fixture((p,pr)=>{seed(p,pr);if(bad==='parents')p['repos/'+REPO+'/git/commits/'+sha('d')].parents.reverse();else p['repos/'+REPO+'/git/commits/'+m.headSha].tree.sha=sha('0')});
+  await assert.rejects(recover(f.api,m,h,pins));assert.equal(writes(f.calls).length,0);
+ }
+});
+
+test('read-only observation runs complete evidence checks without approval and cannot grant write authority',async()=>{
+ const f=fixture(p=>{delete p['repos/'+REPO+'/actions/runs/300/approvals']});
+ const result=await preflight(f.api,m,h,{readOnlyObservation:true});
+ assert.equal(result.treeSha,sha('e'));assert.equal(writes(f.calls).length,0);
+ assert(f.calls.some(x=>x.path.endsWith('/actions/runs/200/jobs?per_page=100')));
+ await assert.rejects(recover(f.api,m,h,pins));assert.equal(writes(f.calls).length,0);
+ const bad=fixture();bad.api.readBotLog=async()=>{throw Error('log unavailable')};
+ await assert.rejects(preflight(bad.api,m,h,{readOnlyObservation:true}));assert.equal(writes(bad.calls).length,0);
+});
+
+test('bot log transport admits escaped raw bytes only into a bounded internal pipe',async()=>{
+ let seen;
+ const token='test-token-value-not-real';
+ const api=client(token,async()=>{throw Error('unexpected fetch')},(command,args,options)=>{seen={command,args,options};return '\\x1b[31mEXPECTED_HEAD_SHA: '+m.headSha+'\\x1b[0m'});
+ const text=await api.readBotLog(42);
+ assert.equal(seen.command,'gh');assert.deepEqual(seen.args,['api','repos/'+REPO+'/actions/jobs/42/logs','--allow-escape-sequences']);
+ assert.deepEqual(seen.options.stdio,['ignore','pipe','pipe']);assert.equal(seen.options.timeout,30000);assert.equal(seen.options.maxBuffer,4*1024*1024);
+ assert.equal(seen.options.env.GH_TOKEN,token);assert(!seen.args.includes(token));
+ assert(text.includes(m.headSha));await assert.rejects(api.readBotLog(-1),/MID_RECOVERY_BOT_LOG_ID$/);
+});
+
+
+test('postmerge reconciliation uses GET only, bounded pending reads and immutable reservation',async()=>{
+ const plan={treeSha:sha('e')},ref='refs/tags/mid-cd-claims/recovery/'+sha('1'),record=sha('2');
+ const pending={number:m.pr,state:'open',merged:false,draft:false,head:{sha:m.headSha,ref:'chatgpt/v0.9.85.562-example',repo:own},base:{sha:m.baseSha,ref:'main',repo:own}},closed={...pending,state:'closed',merged:true,merge_commit_sha:sha('f'),merged_by:{id:333327823,login:'mid-release-bot-meteomartini[bot]',type:'Bot'}};
+ const make=(count,mutate=()=>{})=>{let reads=0;const delays=[];return{delays,api:async(method,path)=>{assert.equal(method,'GET');const pr=reads<=count?pending:closed;let v;
+ if(path.endsWith('/pulls/1086')){reads++;v=structuredClone(reads<=count?pending:closed);}
+ else if(path.endsWith('/git/ref/heads/main'))v={ref:'refs/heads/main',object:{type:'commit',sha:reads<=count?m.baseSha:sha('f')}};
+ else if(path.endsWith('/git/ref/heads/mid-stable'))v={ref:'refs/heads/mid-stable',object:{type:'commit',sha:m.baseSha}};
+ else if(path.includes('/git/ref/tags/'))v={ref,object:{type:'commit',sha:record}};
+ else if(path.endsWith('/git/commits/'+sha('f')))v={sha:sha('f'),tree:{sha:plan.treeSha},parents:[{sha:m.baseSha}]};
+ else throw Error('unexpected GET');mutate(path,v);return{status:200,data:v};}}};
+ for(const n of [0,1,2,3]){const f=make(n),r=await readRecoveryMerged(f.api,m,plan,undefined,ref,record,async ms=>f.delays.push(ms));assert.equal(r.sha,sha('f'));assert.deepEqual(f.delays,[1000,2000,4000].slice(0,n));}
+ const f=make(4);await assert.rejects(readRecoveryMerged(f.api,m,plan,undefined,ref,record,async ms=>f.delays.push(ms)),/MERGE_UNCONFIRMED/);assert.equal(f.delays.length,3);
+ for(const mutate of [(p,v)=>{if(p.includes('/git/ref/tags/'))v.object.sha=sha('0')},(p,v)=>{if(p.endsWith('/pulls/1086'))v.merged_by.id++},(p,v)=>{if(p.includes('/git/commits/'))v.tree.sha=sha('0')},(p,v)=>{if(p.endsWith('/git/ref/heads/main'))v.object.sha=sha('0')},(p,v)=>{if(p.endsWith('/pulls/1086'))v.base.repo.id++}]){
+  const f=make(0,mutate);await assert.rejects(readRecoveryMerged(f.api,m,plan,undefined,ref,record,async ms=>f.delays.push(ms)));assert.equal(f.delays.length,0);
+ }
+});
+test('existing native publisher second attempt is observed, never eligible for another resume',async()=>{
+ const row={id:m.failedBotRunId,workflow_id:358777143,path:'.github/workflows/agent-source-release.yml',event:'workflow_run',head_branch:'main',head_sha:m.baseSha,repository:own,head_repository:own,run_attempt:1,status:'completed',conclusion:'failure'};
+ const api=(r,a=r)=>async(method,path)=>{assert.equal(method,'GET');return{status:200,data:path.includes('/attempts/')?a:r}};
+ assert.equal(await recoveryPublisherState(api(row),m),'resume-once');
+ for(const [status,conclusion] of [['queued',null],['in_progress',null],['completed','success']]){
+  const r={...row,run_attempt:2,status,conclusion};assert.equal(await recoveryPublisherState(api(r),m),'track-only');
+ }
+ for(const r of [{...row,id:7},{...row,head_sha:sha('0')},{...row,run_attempt:3},{...row,run_attempt:2},{...row,status:'queued',conclusion:null}])await assert.rejects(recoveryPublisherState(api(r),m));
+ await assert.rejects(recoveryPublisherState(api(row,{...row,run_attempt:2}),m),/PUBLISHER_DRIFT/);
 });
