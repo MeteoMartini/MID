@@ -20,7 +20,7 @@ if(!chromePath){
 }else{
 const temp=await mkdtemp(join(tmpdir(),'mid-dialog-ui-')),pending=new Map(),errors=[];let server,chrome,socket,sessionId,seq=0;
 let startup;
-const wait=async(check,label)=>{const end=Date.now()+12000;while(Date.now()<end){startup?.assertRunning();if(await check())return;await new Promise(r=>setTimeout(r,80))}throw new Error('Timeout: '+label+(label==='Chromium'?' · '+startup?.describe():''))};
+const wait=async(check,label,timeoutMs=12000)=>{const end=Date.now()+timeoutMs;while(Date.now()<end){startup?.assertRunning();if(await check())return;await new Promise(r=>setTimeout(r,80))}throw new Error('Timeout: '+label+(label==='Chromium'?' · '+startup?.describe():''))};
 const cdp=(method,params={},session=sessionId)=>new Promise((resolve,reject)=>{const id=++seq,timer=setTimeout(()=>{pending.delete(id);reject(new Error('CDP timeout: '+method))},12000);pending.set(id,{resolve,reject,timer});socket.send(JSON.stringify({id,method,params,...(session?{sessionId:session}:{})}))});
 const evaluate=async expression=>{const p=await cdp('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(p.result.exceptionDetails)throw new Error(JSON.stringify(p.result.exceptionDetails));return p.result.result?.value};
 const call=(declaration,...values)=>callCdpFunction(cdp,declaration,values);
@@ -35,12 +35,14 @@ try{
  const js=await readFile(join(temp,'fixture.js')),css=await readFile('src/midPresentation.css');
  server=createServer((req,res)=>{if(req.url==='/fixture.js'){res.setHeader('Content-Type','text/javascript');res.end(js)}else if(req.url==='/presentation.css'){res.setHeader('Content-Type','text/css');res.end(css)}else if(req.url==='/'){res.setHeader('Content-Type','text/html');res.end('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/presentation.css"><style>.qa-sheet{position:fixed;inset:0;z-index:100000;background:Canvas;padding:12px}#outer{box-sizing:border-box;max-height:var(--mid-popover-viewport-max-height);overflow:auto}button{min-height:44px}</style><div id="root"></div><script type="module" src="/fixture.js"></script>')}else{res.statusCode=404;res.end()}});await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';
  let debugPort,info;const chromeStartupFailures=[];
+ // Same bounded cold-start budget as Search/Mountain/Push; UI/CDP waits stay 12s.
  for(let attempt=1;attempt<=2;attempt++){
   const profile=join(temp,`profile-${attempt}`);
   chrome=spawn(chromePath,['--headless=new','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});
   startup=browserStartDiagnostics(chrome);
   try{
-   await wait(async()=>{try{debugPort=await readDevToolsPort(join(profile,'DevToolsActivePort'));if(!debugPort)return false;const r=await fetch('http://127.0.0.1:'+debugPort+'/json/version',{signal:AbortSignal.timeout(1000)});if(r.ok){info=await r.json();return true}}catch{}return false},'Chromium');
+   await wait(async()=>{try{debugPort=await readDevToolsPort(join(profile,'DevToolsActivePort'));if(!debugPort)return false;const r=await fetch('http://127.0.0.1:'+debugPort+'/json/version',{signal:AbortSignal.timeout(2000)});if(r.ok){info=await r.json();return true}}catch{}return false},'Chromium',45000);
+   if(chromeStartupFailures.length)console.warn('Dialog Chromium startup recovered: '+chromeStartupFailures.join(' | '));
    break;
   }catch(error){
    chromeStartupFailures.push(`Versuch ${attempt}: ${error.message}`);
@@ -50,7 +52,7 @@ try{
     try{await closed}finally{clearTimeout(deadline)}
    }
    await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100});
-   if(attempt===2)throw new Error(`Isolierter Chromium-Start zweimal fehlgeschlagen (jeweils 12s, keine UI-Assertion übersprungen): ${chromeStartupFailures.join(' | ')}`);
+   if(attempt===2)throw new Error(`Isolierter Chromium-Start zweimal fehlgeschlagen (jeweils 45s, keine UI-Assertion übersprungen): ${chromeStartupFailures.join(' | ')}`);
   }
  }
  socket=new WebSocket(localCdpEndpoint(info.webSocketDebuggerUrl,debugPort));socket.addEventListener('message',event=>{const p=JSON.parse(String(event.data));if(p.id){const q=pending.get(p.id);if(!q)return;clearTimeout(q.timer);pending.delete(p.id);p.error?q.reject(new Error(p.error.message)):q.resolve(p)}else if(p.method==='Runtime.exceptionThrown')errors.push(p.params.exceptionDetails)});await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true})});

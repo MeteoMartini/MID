@@ -4,7 +4,17 @@ import {describe,expect,it} from 'vitest';
 
 const portal=readFileSync(new URL('../../src/AppPortalPopover.tsx',import.meta.url),'utf8');
 const policy=readFileSync(new URL('../../src/appLayerFocusEligibility.ts',import.meta.url),'utf8');
+const dialogBrowser=readFileSync(new URL('../../scripts/lib/dialog-focus-browser-qa.mjs',import.meta.url),'utf8');
 describe('MID Design 1.13 shared dialog focus wiring',()=>{
+ it('isolates the bounded cold-start budget from the unchanged UI and CDP deadlines',()=>{
+  expect(dialogBrowser).toContain('const wait=async(check,label,timeoutMs=12000)');
+  expect(dialogBrowser).toContain("'Chromium',45000)");
+  expect(dialogBrowser).toContain('for(let attempt=1;attempt<=2;attempt++)');
+  expect(dialogBrowser).toContain('12000);pending.set(id');
+  expect(dialogBrowser).toContain("'focus '+id)");
+  expect(dialogBrowser).toContain("join(temp,`profile-${attempt}`)");
+  expect(dialogBrowser).toContain('keine UI-Assertion übersprungen');
+ });
  it('uses the shared predicate for natural tab order, not a permissive rect-count test',()=>{
   expect(portal).toContain("import {appLayerFocusEligibleElement,tabCandidates,moveTab} from './appLayerFocusEligibility'");
   expect(portal).toContain('return tabCandidates(layer)');
