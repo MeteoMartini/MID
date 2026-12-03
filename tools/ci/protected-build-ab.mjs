@@ -1,0 +1,169 @@
+#!/usr/bin/env node
+// Protected-main producer and independent consumer for actual full A/B tests,
+// actual payload bytes and the real promoted Installer/Worker/Pages chain.
+import {execFileSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {mkdtemp,readFile,writeFile,rm,appendFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
+import {pathToFileURL} from 'node:url';
+import {resolveProtectedSourceRequest} from './protected-source-attestation.mjs';
+import {deriveExecutionExpectations} from './gate-parity-observation.mjs';
+import {AB_SLOTS,verifyABRows} from './build-once-ab.mjs';
+import {validateManifest} from './build-parity.mjs';
+import {verifyArtifactDirectory} from './build-transfer-observation.mjs';
+import {verificationArgs} from './verify-protected-source-pilot.mjs';
+const REPO='MeteoMartini/MID',RID=1305110795,SHA=/^[a-f0-9]{40}$/;
+const PILOT='.github/workflows/build-parity-qualification.yml',SIGNER='.github/workflows/attested-source-qualification.yml';
+const hash=b=>createHash('sha256').update(b).digest('hex'),canonical=v=>JSON.stringify(v,null,2)+'\n';
+const fail=s=>{throw Error('MID_PROTECTED_AB_'+s)};
+const own=r=>r?.id===RID&&r.full_name===REPO;
+const positive=n=>Number.isSafeInteger(n)&&n>0;
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+export function inspectABRun(run,jobs,artifacts,{headSha,prNumber,workflowId}){
+ if(!positive(run?.id)||!positive(run.run_attempt)||run.workflow_id!==workflowId||run.path!==PILOT||run.event!=='pull_request'||run.name!=='Zwei unabhängige MID-Builds ohne Wiederverwendungsfreigabe vergleichen'||run.status!=='completed'||run.conclusion!=='success'||run.head_sha!==headSha||!own(run.repository)||!own(run.head_repository)||run.pull_requests?.length!==1||run.pull_requests[0]?.number!==prNumber)fail('RUN_IDENTITY');
+ const names=['Aktuelle geschützte A/B-Basis prüfen','Unabhängiger Paritätsbuild · a','Unabhängiger Paritätsbuild · b','Vollständige Byte- und Eingabeparität vergleichen','Alle zwanzig A/B-Ausführungen unabhängig vergleichen',...['a','b'].flatMap(a=>AB_SLOTS.map(s=>'Vollständige A/B-Regression · '+a+' · '+s.slot))];
+ if(jobs?.total_count!==25||jobs.jobs?.length!==25||new Set(jobs.jobs.map(j=>j.id)).size!==25||new Set(jobs.jobs.map(j=>j.name)).size!==25||jobs.jobs.some(j=>!positive(j.id)||!names.includes(j.name)||j.workflow_name!==run.name||j.status!=='completed'||j.conclusion!=='success'||j.run_id!==run.id||j.run_attempt!==run.run_attempt||j.head_sha!==headSha))fail('JOB_INVENTORY');
+ for(const arm of ['a','b'])for(const slot of AB_SLOTS){
+  const j=jobs.jobs.find(j=>j.name==='Vollständige A/B-Regression · '+arm+' · '+slot.slot),steps=j?.steps;
+  const required=['Kanonische lokale Eingaben vorbereiten','Alle lokalen Eingaben und das wirklich verwendete Bundle erfassen','Unabhängige Build-Eingaben und Nutzbytes vergleichen','Alle obligatorischen Regressionen des unveränderten Shards ausführen','Tatsächliche Testausführung und verwendete Bytes versiegeln','Eigenständigen SHA-/Run-/Attempt-Beleg speichern'];
+  if(!Array.isArray(steps)||new Set(steps.map(s=>s.name)).size!==steps.length||new Set(steps.map(s=>s.number)).size!==steps.length)fail('STEP_INVENTORY');
+  let last=0;for(const name of required){const s=steps.find(s=>s.name===name);if(s?.status!=='completed'||s.conclusion!=='success'||!positive(s.number)||s.number<=last)fail('REGRESSION_STEP');last=s.number;}
+  for(const [name,outcome] of [['A · eigenen Produktionsbuild vollständig erzeugen',arm==='a'?'success':'skipped'],['B · einmal erzeugtes Bundle desselben Runs laden',arm==='b'?'success':'skipped'],['B · sämtliche übertragenen Bytes vor Testausführung verifizieren',arm==='b'?'success':'skipped']])if(steps.find(s=>s.name===name)?.conclusion!==outcome)fail('BUILD_MODE_STEP');
+ }
+ if(!Number.isSafeInteger(artifacts?.total_count)||artifacts.total_count<25||artifacts.total_count>=100||artifacts.artifacts?.length!==artifacts.total_count||new Set(artifacts.artifacts.map(a=>a.id)).size!==artifacts.total_count||new Set(artifacts.artifacts.map(a=>a.name)).size!==artifacts.total_count||artifacts.artifacts.some(a=>!positive(a.id)||a.expired!==false||a.workflow_run?.id!==run.id||a.workflow_run?.repository_id!==RID||a.workflow_run?.head_repository_id!==RID||a.workflow_run?.head_sha!==headSha||!/^sha256:[a-f0-9]{64}$/.test(a.digest??'')||!positive(a.size_in_bytes)||a.size_in_bytes>40*1024*1024))fail('ARTIFACT_INVENTORY');
+ const want=['mid-build-parity-'+run.id+'-'+run.run_attempt+'-a','mid-build-payload-'+run.id+'-'+run.run_attempt+'-a',...['a','b'].flatMap(a=>AB_SLOTS.map(s=>'mid-build-ab-'+run.id+'-'+run.run_attempt+'-'+a+'-'+s.slot))];
+ if(want.some(n=>artifacts.artifacts.filter(a=>a.name===n).length!==1))fail('MISSING_ARTIFACT');
+ return artifacts.artifacts.filter(a=>want.includes(a.name)).map(a=>({id:a.id,name:a.name,digest:a.digest,size:a.size_in_bytes})).sort((a,b)=>a.id-b.id);
+}
+const zipJsonScript=[
+ 'import io,json,stat,sys,zipfile',
+ 'raw=sys.stdin.buffer.read(8388609); assert 0<len(raw)<=8388608',
+ 'with zipfile.ZipFile(io.BytesIO(raw)) as z:',
+ ' infos=z.infolist(); assert 0<len(infos)<=2 and len({i.filename for i in infos})==len(infos)',
+ ' out={}',
+ ' for i in infos:',
+ '  assert i.filename==i.orig_filename and i.filename in ("build.json","transfer.json","receipt.json") and not i.is_dir() and not (i.flag_bits&1)',
+ '  assert stat.S_IFMT(i.external_attr>>16) in (0,stat.S_IFREG) and i.compress_type in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED) and 0<i.file_size<=4194304',
+ '  data=z.read(i); assert len(data)==i.file_size; out[i.filename]=data.decode("utf-8",errors="strict")',
+ ' print(json.dumps(out))'
+].join('\n');
+function parseArchive(meta,raw){
+ if(!Buffer.isBuffer(raw)||raw.length!==meta.size||'sha256:'+hash(raw)!==meta.digest||raw.length>8388608)fail('ARCHIVE_DIGEST');
+ const members=JSON.parse(execFileSync('python3',['-I','-S','-c',zipJsonScript],{input:raw,timeout:3000,maxBuffer:12582912,stdio:['pipe','pipe','pipe']}));
+ return Object.fromEntries(Object.entries(members).map(([k,s])=>{const v=JSON.parse(s);if(canonical(v)!==s)fail('NONCANONICAL_ARCHIVE');return [k,v];}));
+}
+export function verifyProtectedABSignature(bytes,verified,sourceSha){
+ const v=verified?.length===1?verified[0].verificationResult:null,c=v?.signature?.certificate;
+ if(c?.sourceRepositoryURI!=='https://github.com/'+REPO||String(c.sourceRepositoryIdentifier)!==String(RID)||c.sourceRepositoryDigest!==sourceSha||c.sourceRepositoryRef!=='refs/heads/main'||!v.verifiedTimestamps?.length||v.statement?._type!=='https://in-toto.io/Statement/v1'||v.statement.predicateType!=='https://slsa.dev/provenance/v1'||v.statement.subject?.length!==1||v.statement.subject[0]?.digest?.sha256!==hash(bytes))fail('SIGNATURE');
+ return true;
+}
+// Reopened PRs can legitimately supersede a cancelled read-only pilot. Never
+// search for a green run: only the unique newest native run may qualify.
+export function selectABRun(matches,{headSha,prNumber,workflowId}){
+ if(!Array.isArray(matches)||!matches.length||matches.length>8||new Set(matches.map(r=>r.id)).size!==matches.length||new Set(matches.map(r=>r.run_number)).size!==matches.length)fail('AMBIGUOUS_RUN');
+ for(const r of matches)if(!positive(r.id)||!positive(r.run_number)||!positive(r.run_attempt)||r.workflow_id!==workflowId||r.path!==PILOT||r.event!=='pull_request'||r.head_sha!==headSha||!own(r.repository)||!own(r.head_repository)||r.pull_requests?.length!==1||r.pull_requests[0]?.number!==prNumber)fail('RUN_IDENTITY');
+ const ordered=[...matches].sort((a,b)=>a.run_number-b.run_number);
+ if(ordered.some((r,i)=>i>0&&r.id<=ordered[i-1].id))fail('RUN_ORDER');
+ const latest=ordered.at(-1),superseded=ordered.slice(0,-1);
+ if(latest.status!=='completed'||latest.conclusion!=='success')fail('LATEST_RUN_NOT_SUCCESS');
+ if(superseded.some(r=>r.status!=='completed'||r.conclusion!=='cancelled'))fail('NONCANCELLED_PREDECESSOR');
+ return {latest,superseded};
+}
+export function inspectSupersededABJobs(run,jobs){
+ if(!positive(run?.id)||!positive(run.run_attempt)||run.status!=='completed'||run.conclusion!=='cancelled'||!Number.isSafeInteger(jobs?.total_count)||jobs.total_count<1||jobs.total_count>100||jobs.jobs?.length!==jobs.total_count||new Set(jobs.jobs.map(j=>j.id)).size!==jobs.total_count||jobs.jobs.some(j=>!positive(j.id)||j.run_id!==run.id||j.run_attempt!==run.run_attempt||j.head_sha!==run.head_sha||j.status!=='completed'||!['success','failure','cancelled','skipped'].includes(j.conclusion)))fail('SUPERSEDED_JOB_INVENTORY');
+ return jobs.jobs.map(j=>({id:j.id,name:j.name,conclusion:j.conclusion,startedAt:j.started_at,completedAt:j.completed_at}));
+}
+export async function collectProtectedAB({request,signerSha,root,get,download,invoke=execFileSync}){
+ const list=await get('actions/runs?head_sha='+request.sourceSha+'&per_page=100');
+ if(!Number.isSafeInteger(list?.total_count)||list.total_count>=100||list.workflow_runs?.length!==list.total_count||new Set(list.workflow_runs.map(r=>r.id)).size!==list.total_count)fail('RUN_LIST');
+ const matches=list.workflow_runs.filter(r=>r.path===PILOT&&r.event==='pull_request');
+ if(matches.length===0)return null;
+ const wf=await get('actions/workflows/build-parity-qualification.yml');
+ if(!positive(wf?.id)||wf.path!==PILOT)fail('WORKFLOW_IDENTITY');
+ const expected={headSha:request.sourceSha,prNumber:request.prNumber,workflowId:wf.id};
+ const chosen=selectABRun(matches,expected),id=chosen.latest.id,at=chosen.latest.run_attempt;
+ const snapshot=async()=>{
+  const [run,attempt,jobs,artifacts]=await Promise.all(['actions/runs/'+id,'actions/runs/'+id+'/attempts/'+at,'actions/runs/'+id+'/attempts/'+at+'/jobs?per_page=100','actions/runs/'+id+'/artifacts?per_page=100'].map(get));
+  const expected={headSha:request.sourceSha,prNumber:request.prNumber,workflowId:wf.id},selected=inspectABRun(run,jobs,artifacts,expected);
+  inspectABRun(attempt,jobs,artifacts,expected);
+  if(attempt.run_attempt!==at||run.run_attempt!==at||attempt.id!==id||run.id!==id)fail('ATTEMPT_DRIFT');
+  const superseded=[];
+  for(const old of chosen.superseded){
+   const prior=await get('actions/runs/'+old.id),priorJobs=await get('actions/runs/'+old.id+'/attempts/'+old.run_attempt+'/jobs?per_page=100');
+   if(prior.id!==old.id||prior.run_attempt!==old.run_attempt||prior.run_number!==old.run_number)fail('SUPERSEDED_RUN_DRIFT');
+   selectABRun([prior,run],expected);
+   superseded.push({runId:prior.id,attempt:prior.run_attempt,runNumber:prior.run_number,jobs:inspectSupersededABJobs(prior,priorJobs)});
+  }
+  return {run,attempt,jobs,artifacts,selected,superseded};
+ };
+ const before=await snapshot(),records=[],manifests=[];let total=0;
+ const payload=before.selected.find(a=>a.name.startsWith('mid-build-payload-'));
+ for(const a of before.selected.filter(a=>a!==payload)){
+  if((total+=a.size)>48*1024*1024)fail('TOTAL_DOWNLOAD_LIMIT');
+  const members=parseArchive(a,await download(a.id));
+  if(a.name.startsWith('mid-build-parity-')){if(!members['build.json']||members['receipt.json'])fail('SEED_MEMBERS');manifests.push(members['build.json']);}
+  else{if(Object.keys(members).join()!=='receipt.json')fail('SLOT_MEMBERS');records.push(members['receipt.json']);}
+ }
+ if(manifests.length!==1||records.length!==20)fail('RECORD_INVENTORY');
+ const seed=manifests[0];validateManifest(seed);const observation=records[0]?.execution;
+ if(!SHA.test(observation?.eventSha??'')||!SHA.test(observation.workflowSha??'')||seed.inputs.sourceSha!==observation.eventSha)fail('SOURCE_CONTEXT');
+ const synthetic=await get('git/commits/'+observation.eventSha);
+ if(synthetic?.sha!==observation.eventSha||!same(synthetic.parents?.map(p=>p.sha),[request.originalBaseSha,request.sourceSha]))fail('SYNTHETIC_ANCESTRY');
+ for(const sha of [...new Set([observation.eventSha,observation.workflowSha,request.originalBaseSha,request.sourceSha])])invoke('git',['fetch','--no-tags','--depth=2','origin',sha],{cwd:root,timeout:60000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']});
+ for(const file of [PILOT,'ci/github/workflows/build-parity-qualification.yml','tools/ci/build-once-ab.mjs','tools/ci/build-parity.mjs','tools/ci/build-transfer-observation.mjs','scripts/run-regressions.mjs']){
+  const bytes=invoke('git',['show',observation.workflowSha+':'+file],{cwd:root,timeout:10000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']});
+  if(!Buffer.from(bytes).equals(readFileSync(path.join(root,file))))fail('PRODUCER_CODE_DRIFT');
+ }
+ const derived=await deriveExecutionExpectations({root,phase:'source',headSha:request.sourceSha,baseSha:request.originalBaseSha,eventSha:observation.eventSha,checkoutSha:observation.eventSha,workflowSha:observation.eventSha});
+ const plans=AB_SLOTS.map(s=>({...s,...derived.expected.find(p=>p.shard===s.shard&&p.mapGroup===s.mapGroup)}));
+ const context={sourceSha:observation.eventSha,workflowSha:observation.workflowSha,runId:id,attempt:at};
+ const ab=verifyABRows({rows:records,seed,seedSha256:hash(canonical(seed)),plans,context});
+ if((total+=payload.size)>64*1024*1024)fail('TOTAL_DOWNLOAD_LIMIT');
+ const raw=await download(payload.id);if(!Buffer.isBuffer(raw)||raw.length!==payload.size||'sha256:'+hash(raw)!==payload.digest)fail('PAYLOAD_ARCHIVE');
+ const dir=await mkdtemp(path.join(tmpdir(),'mid-protected-ab-'));
+ try{
+  const code=['import io,os,stat,sys,zipfile','raw=sys.stdin.buffer.read(41943041); assert 0<len(raw)<=41943040','total=0; seen=set()','with zipfile.ZipFile(io.BytesIO(raw)) as z:',' infos=z.infolist(); assert 0<len(infos)<=4096',' for i in infos:','  p=i.filename; parts=p.split("/"); assert p==i.orig_filename and not i.is_dir() and not(i.flag_bits&1) and p not in seen and all(s and s not in (".","..") and not s.startswith(".") for s in parts) and "\\\\" not in p','  assert stat.S_IFMT(i.external_attr>>16) in (0,stat.S_IFREG) and i.compress_type in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED)','  total+=i.file_size; assert 0<=i.file_size<=33554432 and total<=33554432; seen.add(p)','  dest=os.path.join(sys.argv[1],*parts); os.makedirs(os.path.dirname(dest),exist_ok=True)','  with z.open(i) as src, open(dest,"xb") as dst:','   data=src.read(i.file_size+1); assert len(data)==i.file_size; dst.write(data)'].join('\n');
+  invoke('python3',['-I','-S','-c',code,dir],{input:raw,timeout:10000,maxBuffer:8192,stdio:['pipe','pipe','pipe']});
+  await verifyArtifactDirectory(dir,seed);
+ }finally{await rm(dir,{recursive:true,force:true});}
+ const finalList=await get('actions/runs?head_sha='+request.sourceSha+'&per_page=100');
+ if(finalList?.total_count>=100||finalList.workflow_runs?.length!==finalList.total_count)fail('RUN_LIST');
+ const finalChosen=selectABRun(finalList.workflow_runs.filter(r=>r.path===PILOT&&r.event==='pull_request'),expected);
+ const identity=c=>[c.latest,...c.superseded].map(r=>[r.id,r.run_number,r.run_attempt,r.status,r.conclusion]);
+ if(!same(identity(chosen),identity(finalChosen)))fail('RUN_LIST_DRIFT');
+ const after=await snapshot();if(!same(before,after))fail('FINAL_NATIVE_DRIFT');
+ return {schema:'mid.protected-build-ab.v1',repository:REPO,repositoryId:RID,signerSha,sourceHead:request.sourceSha,sourcePr:request.prNumber,promotion:request.trigger,sourceTree:synthetic.tree.sha,payloadArtifact:payload,observedArtifacts:before.selected,supersededRuns:before.superseded,ab,productionChainVerified:true,exactPayloadBytesVerified:true,reuseAuthorized:false,releaseAuthorized:false};
+}
+async function main(){
+ const env=process.env,mode=process.argv[2];
+ if(env.GITHUB_ACTIONS!=='true'||env.GITHUB_REPOSITORY!==REPO||env.GITHUB_REPOSITORY_ID!==String(RID)||env.GITHUB_REF_PROTECTED!=='true'||env.GITHUB_EVENT_NAME!=='workflow_run'||env.GITHUB_WORKFLOW_REF!==REPO+'/'+SIGNER+'@refs/heads/main'||env.GITHUB_WORKFLOW_SHA!==env.GITHUB_SHA||!SHA.test(env.GITHUB_SHA??'')||env.GITHUB_JOB!==(mode==='observe'?'attest_source':'verify_build_ab')||!['observe','verify'].includes(mode))fail('HOST');
+ const api=(args,max=8388608)=>execFileSync('gh',['api',...args],{encoding:null,timeout:30000,maxBuffer:max,stdio:['ignore','pipe','pipe']});
+ const get=async p=>JSON.parse(api(['-X','GET','repos/'+REPO+'/'+p]).toString('utf8')),download=async id=>api(['-X','GET','repos/'+REPO+'/actions/artifacts/'+id+'/zip'],41943041);
+ const request=await resolveProtectedSourceRequest(env);if(!request.trigger)fail('PROMOTION');
+ const report=await collectProtectedAB({request,signerSha:env.GITHUB_SHA,root:process.cwd(),get,download});
+ if(!same(request,await resolveProtectedSourceRequest(env)))fail('PROMOTION_DRIFT');
+ if(mode==='observe'){
+  if(report===null){await appendFile(env.GITHUB_OUTPUT,'available=false\n');return;}
+  await writeFile(path.join(env.RUNNER_TEMP,'mid-protected-ab.json'),canonical(report),{flag:'wx',mode:0o600});await appendFile(env.GITHUB_OUTPUT,'available=true\n');return;
+ }
+ if(report===null)fail('NO_AB_RUN');
+ const inventory=await get('actions/runs/'+env.GITHUB_RUN_ID+'/artifacts?per_page=100');
+ if(inventory?.total_count>=100||inventory.artifacts?.length!==inventory.total_count)fail('SIGNER_ARTIFACT_LIST');
+ const artifacts=inventory.artifacts.filter(a=>a.name==='mid-protected-ab-'+env.GITHUB_RUN_ID+'-'+env.GITHUB_RUN_ATTEMPT);
+ if(artifacts.length!==1)fail('SIGNER_ARTIFACT');
+ const dir=await mkdtemp(path.join(tmpdir(),'mid-ab-signature-'));
+ try{
+  const a=artifacts[0],meta={size:a.size_in_bytes,digest:a.digest};
+  // The signed subject has its own single fixed ZIP member.
+  const raw=await download(a.id);if(raw.length!==meta.size||'sha256:'+hash(raw)!==meta.digest||raw.length>8388608)fail('SIGNED_ARCHIVE');
+  const code='import io,sys,zipfile\nwith zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read(8388609))) as z:\n i=z.infolist(); assert len(i)==1 and i[0].filename==i[0].orig_filename=="mid-protected-ab.json" and i[0].file_size<=4194304\n sys.stdout.buffer.write(z.read(i[0]))';
+  const bytes=execFileSync('python3',['-I','-S','-c',code],{input:raw,timeout:3000,maxBuffer:4194305});
+  if(bytes.toString('utf8')!==canonical(report))fail('INDEPENDENT_REPORT_DRIFT');
+  const file=path.join(dir,'subject.json');await writeFile(file,bytes,{flag:'wx',mode:0o600});
+  const verified=JSON.parse(execFileSync('gh',verificationArgs(file,env.GITHUB_SHA),{encoding:'utf8',timeout:60000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']}));
+  verifyProtectedABSignature(bytes,verified,env.GITHUB_SHA);console.log('Native full A/B, actual payload bytes, promoted chain and independent Sigstore verification passed; no production reuse enabled.');
+ }finally{await rm(dir,{recursive:true,force:true});}
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error(/^MID_PROTECTED_AB_[A-Z_]+$/.test(e?.message??'')?e.message:'MID_PROTECTED_AB_UNVERIFIED');process.exitCode=1;});

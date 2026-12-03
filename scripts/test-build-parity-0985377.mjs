@@ -2,11 +2,11 @@ import test from 'node:test';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,writeFile,symlink,rm,readFile} from 'node:fs/promises';
+import {mkdtemp,mkdir,writeFile,symlink,rm,readFile,cp,rename} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {environmentFingerprint,validateManifest,compareBuilds,buildInventory,captureInputs} from '../tools/ci/build-parity.mjs';
-const manifest=()=>{const m=({schema:'mid.build-parity.v1',releaseAuthorized:false,inputs:{sourceSha:'a'.repeat(40),treeSha:'b'.repeat(40),lockSha:'c'.repeat(64),environmentSha:'d'.repeat(64),node:'v22.16.0',npm:'10.9.2',platform:'linux',arch:'x64',image:'20261025.353.1'},files:[{path:'index.html',bytes:10,sha256:'e'.repeat(64)},{path:'version.json',bytes:0,sha256:'f'.repeat(64)}]});
+import {environmentFingerprint,validateManifest,compareBuilds,buildInventory,captureInputs,assertUnchangedInputs,validateReleaseTarget,preparedSnapshot,assertPreparedSnapshot} from '../tools/ci/build-parity.mjs';
+const manifest=()=>{const m=({schema:'mid.build-parity.v1',releaseAuthorized:false,inputs:{sourceSha:'a'.repeat(40),treeSha:'b'.repeat(40),lockSha:'c'.repeat(64),environmentSha:'d'.repeat(64),node:'v22.23.5',npm:'10.9.9',platform:'linux',arch:'x64',image:'20261025.353.1'},files:[{path:'index.html',bytes:10,sha256:'e'.repeat(64)},{path:'version.json',bytes:0,sha256:'f'.repeat(64)}]});
   const sha=s=>createHash('sha256').update(s).digest('hex');
   m.identity={schema:'mid.web-build-identity.v1',version:'0.9.85.377',sourceGitSha:m.inputs.sourceSha,builtAtUtc:'2026-10-30T15:00:00.000Z',assetsSha256:sha(m.files.map(f=>f.path+'\0'+f.sha256+'\n').join('')),assetCount:2};
   const raw=JSON.stringify(m.identity,null,2)+'\n';m.files.push({path:'mid-build-identity.json',bytes:Buffer.byteLength(raw),sha256:sha(raw)});return m;};
@@ -89,9 +89,10 @@ test('Source optional remote npm cache cannot block exact Node setup or bypass m
  }).map(match=>match[1]);
  assert.deepEqual(actualSetups.sort(),requiredSourceJobs.sort(),'All expected Source jobs including original RUC admission must retain their own pinned Node setup');
  assert.equal(setups.length,requiredSourceJobs.length);
- for(const [,sha,config] of setups){assert.equal(sha,'949feb2413d6458794dcd2491c4babbbce0c15c1');assert.match(config,/node-version: 22.16.0/);assert.match(config,/package-manager-cache: false/);assert.doesNotMatch(config,/\bcache: npm/)}
+ for(const [,sha,config] of setups){assert.equal(sha,'949feb2413d6458794dcd2491c4babbbce0c15c1');assert.match(config,/node-version: 22.23.5/);assert.match(config,/package-manager-cache: false/);assert.doesNotMatch(config,/\bcache: npm/)}
  for(const token of ['npm ci','npm run audit:dependencies','npm run audit:all','npm run build','npm run test:regressions','fail-fast: false','Agent-Quellstand vollständig prüfen'])assert.ok(source.includes(token),token);
- assert.doesNotMatch(source,/continue-on-error/);
+ // Only the two exact, advisory timing uploads may fail without failing the gate.
+ assert.equal(inspectSourceTimingUploads(source,await read('ci/github/workflows/install-mid.yml')),true);
 });
 
 // Security qualification is executed by the existing mandatory parity test runner;
@@ -103,3 +104,352 @@ await import('../tools/ci/protected-source-attestation.test.mjs');
 
 // Verify protected Sigstore observations under the existing mandatory parity regression.
 await import('../tools/ci/verify-protected-source-pilot.test.mjs');
+
+test('Source and Installer derive release build inputs from the same code', async () => {
+  const {releaseBuildInputs, resolveReleaseBuildInputs} = await import('../tools/ci/release-build-inputs.mjs');
+  const defaults = resolveReleaseBuildInputs({VITE_METAR_PROXY_URL: 'https://example.invalid'});
+  assert.equal(defaults.VITE_RADAR_PROXY_URL, defaults.VITE_METAR_PROXY_URL);
+  assert.equal(defaults.VITE_ALERT_PROXY_URL, defaults.VITE_METAR_PROXY_URL);
+  assert.equal(defaults.VITE_WORKER_SAME_ORIGIN_PATH, '/api/mid-worker');
+  for (const name of ['chatgpt-pr-gate.yml', 'install-mid.yml']) {
+    const active = await readFile(new URL('../.github/workflows/' + name, import.meta.url), 'utf8');
+    assert.equal(active, await readFile(new URL('../ci/github/workflows/' + name, import.meta.url), 'utf8'));
+    const steps = active.split('\n      - name: ');
+    const builds = steps.filter(step => step.includes('npm run build'));
+    assert.equal(builds.length, 3);
+    for (const build of builds) {
+      const inputStep = steps[steps.indexOf(build) - 1];
+      assert.match(inputStep, /run: node tools\/ci\/release-build-inputs\.mjs/);
+      assert.deepEqual([...inputStep.matchAll(/^          VITE_(\w+): .*$/gm)].map(match => match[1]), releaseBuildInputs);
+      for (const key of releaseBuildInputs) assert.ok(inputStep.includes('VITE_' + key + ': ${{ vars.VITE_' + key + ' }}'));
+      assert.doesNotMatch(build, /^ +VITE_\w+:/m);
+    }
+  }
+});
+
+test('failed installer evidence refuses false lineage, retries, deployment and stale refs', async () => {
+  const {assessFailedReleaseEvidence} = await import('../tools/ci/failed-release-evidence.mjs');
+  const main = 'a'.repeat(40), stable = 'b'.repeat(40), source = 'c'.repeat(40);
+  const bot = {login: 'mid-release-bot-meteomartini[bot]'};
+  const run = {id: 1, run_attempt: 1, path: '.github/workflows/install-mid.yml', head_branch: 'main',
+    head_sha: main, event: 'workflow_dispatch', status: 'completed', conclusion: 'failure'};
+  const names = ['Vollständig geprüften Release sammeln und committen', 'Geprüften MID-Worker sicher automatisch veröffentlichen',
+    ...[1, 2, 3].map(i => 'MID auf GitHub Pages veröffentlichen · Versuch ' + i),
+    'Erfolgreichen Pages-/Worker-Release finalisieren'];
+  const jobs = names.map((name, i) => ({name, id: i+1, run_id: 1, status: 'completed', conclusion: 'skipped'}));
+  jobs.push({name: 'Release-Core-Regression · core-3/4', id: 7, run_id: 1, status: 'completed', conclusion: 'failure'});
+  const evidence = {main, stable, finalRefs: {main, stable}, source: {sha: source, parents: [{sha: stable}]},
+    packet: {sha: main, parents: [{sha: source}], author: bot, committer: bot,
+      files: [{filename: 'MID-professional-replacement.zip', status: 'added'}]},
+    run, jobs: {total_count: jobs.length, jobs}, installerRuns: {total_count: 1, workflow_runs: [run]}};
+  assert.deepEqual(assessFailedReleaseEvidence(evidence), {eligibleForReview: true,
+    reason: 'PREDEPLOY_FAILURE_CONFIRMED', mergeAuthorized: false, releaseAuthorized: false});
+  for (const change of [
+    e => e.finalRefs.main = stable,
+    e => e.packet.files.push({filename: 'src/App.tsx'}),
+    e => e.source.parents[0].sha = main,
+    e => e.run.run_attempt = 2,
+    e => {e.installerRuns.workflow_runs.push({id: 99, status: 'in_progress'}); e.installerRuns.total_count++;},
+    e => e.jobs.jobs.pop(),
+    e => e.jobs.jobs[1].conclusion = 'failure',
+    e => e.jobs.jobs[1].steps = [{conclusion: 'success'}],
+  ]) {
+    const altered = structuredClone(evidence);
+    change(altered);
+    assert.equal(assessFailedReleaseEvidence(altered).eligibleForReview, false);
+  }
+});
+
+test('failed-release reader rejects a stale ref before requesting any installer evidence', async () => {
+  const {auditFailedRelease} = await import('../tools/ci/audit-failed-release.mjs');
+  const main = 'a'.repeat(40), stable = 'b'.repeat(40);
+  const requested = [];
+  const get = path => {
+    requested.push(path);
+    return {object: {sha: stable}};
+  };
+  await assert.rejects(auditFailedRelease({expectedMain: main, expectedStable: stable, installerId: '43522922451'}, get), /Live refs differ/);
+  assert.deepEqual(requested, ['git/ref/heads/main', 'git/ref/heads/mid-stable']);
+  await assert.rejects(auditFailedRelease({expectedMain: main, expectedStable: stable, installerId: '../2'}, get), /installer run ID/);
+  assert.equal(requested.length, 2);
+});
+
+test('failed-release reader checks each attempt and rejects a retry racing the audit', async () => {
+  const {auditFailedRelease} = await import('../tools/ci/audit-failed-release.mjs');
+  const main = 'a'.repeat(40), stable = 'b'.repeat(40), source = 'c'.repeat(40);
+  const runPath = 'actions/runs/42';
+  const input = {expectedMain: main, expectedStable: stable, installerId: '42'};
+  const jobPaths = [1, 2].map(i => runPath + '/attempts/' + i + '/jobs?per_page=100');
+  const request = async (attempt, race = '') => {
+    const requested = [];
+    let runReads = 0;
+    let inventoryReads = 0;
+    const get = async path => {
+      requested.push(path);
+      if (path === 'git/ref/heads/main') return {object: {sha: main}};
+      if (path === 'git/ref/heads/mid-stable') return {object: {sha: stable}};
+      if (path === runPath) {
+        const run_attempt = ++runReads === 2 && race === 'attempt' ? attempt + 1 : attempt;
+        return {id: 42, run_attempt, status: 'completed', conclusion: 'failure'};
+      }
+      if (path === 'commits/' + main) return {sha: main, parents: [{sha: source}]};
+      if (path.startsWith('actions/workflows/install-mid.yml/runs?')) {
+        const total_count = ++inventoryReads === 2 && race === 'inventory' ? 2 : 1;
+        return {total_count};
+      }
+      return {};
+    };
+    if (race === 'attempt') await assert.rejects(auditFailedRelease(input, get), /run changed during audit/);
+    else if (race === 'inventory') await assert.rejects(auditFailedRelease(input, get), /inventory changed during audit/);
+    else if (attempt === 2) {
+      assert.equal((await auditFailedRelease(input, get)).eligibleForReview, false);
+      assert.equal(runReads, 2);
+    } else await assert.rejects(auditFailedRelease(input, get), /history outside audit bounds/);
+    return requested.filter(path => path.includes('/attempts/'));
+  };
+  assert.deepEqual(await request(2), jobPaths);
+  assert.deepEqual(await request(2, 'attempt'), jobPaths);
+  assert.deepEqual(await request(2, 'inventory'), jobPaths);
+  for (const attempt of [0, 11]) assert.deepEqual(await request(attempt), []);
+});
+
+test('all captured inputs must still match after the independent build',()=>{
+ const inputs=manifest().inputs;
+ assert.doesNotThrow(()=>assertUnchangedInputs(inputs,{...inputs}));
+ for(const key of Object.keys(inputs))assert.throws(()=>assertUnchangedInputs(inputs,{...inputs,[key]:'changed'}),new RegExp(key));
+ const missing={...inputs};delete missing.npm;
+ assert.throws(()=>assertUnchangedInputs(inputs,missing),/inventory/);
+ assert.throws(()=>assertUnchangedInputs(inputs,{...inputs,unknown:'new'}),/inventory/);
+});
+test('only the wall-clock timestamp is excluded from payload parity, not version or unknown metadata',()=>{
+ const a=manifest(),b=manifest();b.identity.version='0.9.85.378';
+ const refresh=m=>{const raw=JSON.stringify(m.identity,null,2)+'\n',f=m.files.find(f=>f.path==='mid-build-identity.json');f.bytes=Buffer.byteLength(raw);f.sha256=createHash('sha256').update(raw).digest('hex')};
+ refresh(b);const result=compareBuilds(a,b);assert.equal(result.equivalent,false);assert.equal(result.payloadEquivalent,false);assert.deepEqual(result.identityDifferences,['version']);
+ b.identity.extra='unknown';refresh(b);assert.throws(()=>validateManifest(b),/metadata/);
+});
+test('independent parity builds use the identical eight canonical release inputs without remote npm cache',async()=>{
+ const {releaseBuildInputs}=await import('../tools/ci/release-build-inputs.mjs');
+ const w=await readFile(new URL('../.github/workflows/build-parity-qualification.yml',import.meta.url),'utf8');
+ const step=w.split('\n      - name: ').find(s=>s.includes('run: node tools/ci/release-build-inputs.mjs'));
+ assert.ok(step);assert.deepEqual([...step.matchAll(/^          VITE_(\w+): .*$/gm)].map(m=>m[1]),releaseBuildInputs);
+ for(const k of releaseBuildInputs)assert.ok(step.includes('VITE_'+k+': ${{ vars.VITE_'+k+' }}'));
+ assert.ok(w.includes('package-manager-cache: false'));assert.doesNotMatch(w,/\bcache: npm/);assert.ok(w.includes('- tools/ci/release-build-inputs.mjs'));
+});
+
+// The independent runner must verify actual transferred bytes, not just manifests.
+await import('../tools/ci/build-transfer-observation.test.mjs');
+test('artifact transfer remains bounded, same-run, diagnostic and nonprivileged',async()=>{
+ const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
+ const w=await read('ci/github/workflows/build-parity-qualification.yml');
+ assert.equal(w,await read('.github/workflows/build-parity-qualification.yml'));
+ assert.match(w,/permissions:\n  contents: read\n/);assert.doesNotMatch(w,/secrets\.|attestations:|id-token:|contents: write|continue-on-error|workflow_run:|pull_request_target:|\n\s+(?:run-id|github-token|overwrite):/);
+ const payload='mid-build-payload-${{ github.run_id }}-${{ github.run_attempt }}-a';
+ assert.equal(w.split('name: '+payload).length-1,3,'one producer, independent transfer check and explicitly gated B consumer');
+ const upload=w.split('\n      - name: ').find(s=>s.includes('path: dist/'));
+ assert.ok(upload);assert.match(upload,/if: matrix\.copy == 'a'/);assert.match(upload,/retention-days: 1/);assert.match(upload,/include-hidden-files: false/);assert.match(upload,/if-no-files-found: error/);
+ const download=w.split('\n      - name: ').find(s=>s.includes('path: ${{ env.MID_AB_TEMP }}/payload-a'));
+ assert.ok(download);assert.ok(download.includes(payload));assert.match(download,/digest-mismatch: error/);
+ const seal=w.indexOf('build-transfer-observation.mjs seal '),transfer=w.indexOf('build-transfer-observation.mjs verify '),compare=w.indexOf('build-parity.mjs compare ');
+ assert.ok(seal>w.indexOf('build-parity.mjs inventory ')&&seal<w.indexOf('path: dist/')&&transfer>w.indexOf('path: ${{ env.MID_AB_TEMP }}/payload-a')&&compare>transfer);
+ assert.ok(w.includes('needs: independent_build'));assert.ok(w.includes('copy: [a, b]'));
+ assert.equal((w.match(/path: dist\//g)||[]).length,1);assert.equal((w.match(/node-version: 22\.23\.5/g)||[]).length,4,'independent producer, byte verifier, A/B workers and acceptance share the pinned Node');
+ assert.equal((w.match(/\$RUNNER_TEMP\/payload-a/g)||[]).length,1,'initial byte-only comparator has one payload read; A/B execution is separately bounded');
+ for(const token of ['- tools/ci/build-transfer-observation.mjs','- tools/ci/build-transfer-observation.test.mjs','"$RUNNER_TEMP/a/transfer.json"','"$RUNNER_TEMP/b/transfer.json"','"$RUNNER_TEMP/transfer-result.json"'])assert.ok(w.includes(token),token);
+});
+
+
+test('target preparation preserves original identity and detects all later source or lock drift',async()=>{
+ const root=await mkdtemp(path.join(tmpdir(),'mid-target-parity-'));
+ const git=(...args)=>execFileSync('git',args,{cwd:root,stdio:'pipe'}),from='0.9.85.537',to='0.9.85.538';
+ const pkg={version:from,dependencies:{fixture:'1.0.0'}},lock={version:from,packages:{'':{version:from,dependencies:pkg.dependencies},'node_modules/fixture':{version:'1.0.0'}}},target={fromVersion:from,toVersion:to,requireSourceOfTruth:true};
+ const write=(p,v)=>writeFile(path.join(root,p),JSON.stringify(v,null,2)+'\n');
+ try{
+  git('init','-q');git('config','user.name','Fixture');git('config','user.email','fixture@example.invalid');
+  await write('package.json',pkg);await write('package-lock.json',lock);await write('MID_RELEASE_TARGET.json',target);
+  await write('MID_IOS_STATUS.json',{releaseVersion:from,updatedAt:'2026-11-29T00:00:00.000Z',other:1});
+  await writeFile(path.join(root,'unrelated.js'),'original');git('add','.');git('commit','-qm','original');
+  const original=await captureInputs(root,{});
+  assert.equal(validateReleaseTarget(target,pkg),to);
+  for(const t of [{...target,fromVersion:to},{...target,toVersion:from},{...target,extra:true},null])assert.throws(()=>validateReleaseTarget(t,pkg),/target/);
+  const preparedLock=structuredClone(lock);preparedLock.version=to;preparedLock.packages[''].version=to;
+  await write('package.json',{...pkg,version:to});await write('package-lock.json',preparedLock);
+  await rm(path.join(root,'MID_RELEASE_TARGET.json'));
+  await write('MID_IOS_STATUS.json',{releaseVersion:to,updatedAt:'2026-11-30T00:00:00.000Z',other:1});
+  const a=await preparedSnapshot(root,to);assert.notEqual(a.lockSha,original.lockSha);
+  assert.equal(git('rev-parse','HEAD').toString().trim(),original.sourceSha);
+  assertPreparedSnapshot(a,await preparedSnapshot(root,to,{allowOutput:true}));
+  await write('MID_IOS_STATUS.json',{releaseVersion:to,updatedAt:'2026-11-30T00:00:01.000Z',other:1});
+  const b=await preparedSnapshot(root,to);assert.equal(a.treeSha256,b.treeSha256);assert.notEqual(a.exactSha256,b.exactSha256);
+  assert.throws(()=>assertPreparedSnapshot(a,b),/changed/);
+  await write('MID_IOS_STATUS.json',{releaseVersion:to,updatedAt:'2026-11-30T00:00:01.000Z',other:2});
+  await assert.rejects(preparedSnapshot(root,to),/iOS/);
+  await write('MID_IOS_STATUS.json',{releaseVersion:to,updatedAt:'2026-11-30T00:00:00.000Z',other:1});
+  await write('package-lock.json',{...preparedLock,extra:true});await assert.rejects(preparedSnapshot(root,to),/lockfile/);
+  await write('package-lock.json',preparedLock);await write('package.json',{...pkg,version:to,extra:true});await assert.rejects(preparedSnapshot(root,to),/package/);
+  await write('package.json',{...pkg,version:to});await writeFile(path.join(root,'unrelated.js'),'changed');await assert.rejects(preparedSnapshot(root,to),/path/);
+  await writeFile(path.join(root,'unrelated.js'),'original');await writeFile(path.join(root,'unexpected.js'),'new');await assert.rejects(preparedSnapshot(root,to),/untracked/);
+  await rm(path.join(root,'unexpected.js'));await write('MID_RELEASE_TARGET.json',target);await assert.rejects(preparedSnapshot(root,to),/not consumed/);
+ }finally{await rm(root,{recursive:true,force:true})}
+});
+test('prepared source identity participates in cross-build comparison',()=>{
+ const a=manifest(),b=manifest();
+ for(const m of [a,b])Object.assign(m.inputs,{preparedVersion:m.identity.version,preparedLockSha:'a'.repeat(64),preparedTreeSha256:'b'.repeat(64)});
+ assert.equal(compareBuilds(a,b).payloadEquivalent,true);
+ b.inputs.preparedTreeSha256='c'.repeat(64);
+ assert.equal(compareBuilds(a,b).payloadEquivalent,false);
+ assert.deepEqual(compareBuilds(a,b).inputDifferences,['preparedTreeSha256']);
+ b.inputs.preparedVersion='0.9.85.999';assert.throws(()=>validateManifest(b),/version/);
+});
+
+// Qualification-only: compare exact regression slot and execution evidence; never authorize reuse.
+await import('../tools/ci/gate-parity-observation.test.mjs');
+
+// Source and Installer use identical attempt/shard diagnostic namespaces; upload is not a gate.
+function inspectSourceTimingUploads(source,installer){
+ const fail=s=>{throw Error('Source timing observation: '+s)};
+ const job=(doc,name)=>{const a=doc.indexOf('\n  '+name+':\n');if(a<0)fail('missing '+name);const tail=doc.slice(a+1),next=tail.slice(1).search(/\n  [a-z][a-z0-9_]*:\n/);return next<0?tail:tail.slice(0,next+1)};
+ const inventory=(text)=>[...text.matchAll(/^          - shard: ([^\n]+)(?:\n            map_group: '([^'\n]*)')?$/gm)].map(x=>[x[1],x[2]??null]);
+ const expectedCore=Array.from({length:4},(_,i)=>['core-'+(i+1)+'/4','']);
+ const expectedHeavy=[['heavy-browser-state',''],['heavy-native-map',''],['heavy-mountain-visual',''],...[1,2,3].map(i=>['heavy-unified-map',i+'/3'])];
+ for(const [a,b,prefix,expected] of [['core_regressions','verify_core_shards','core-shard-',expectedCore],['heavy_regressions','verify_heavy','',expectedHeavy]]){
+  const s=job(source,a),i=job(installer,b),raw='mid-timings-'+prefix+'$'+'{{ strategy.job-index }}-$'+'{{ github.run_id }}-$'+'{{ github.run_attempt }}';
+  const installerExpected=prefix?expected.map(([name])=>[name,null]):expected;
+  if(JSON.stringify(inventory(s))!==JSON.stringify(expected)||JSON.stringify(inventory(i))!==JSON.stringify(installerExpected))fail('matrix identity/order '+a);
+  const marker='      - name: Laufzeitbericht ohne Freigabewirkung speichern\n';
+  if(s.split(marker).length!==2||i.split(marker).length!==2)fail('missing or duplicate upload '+a);
+  const step=s.split(marker)[1],prior=s.split(marker)[0];
+  if(!prior.includes('        run: npm run test:regressions\n')||!s.includes('    permissions:\n      contents: read\n'))fail('required tests/read scope '+a);
+  const expectedUpload=['        if: always()','        continue-on-error: true','        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2','        with:','          name: '+raw,'          path: $'+'{{ runner.temp }}/mid-regression-*/timings.json','          if-no-files-found: warn','          retention-days: 7','          include-hidden-files: false'].join('\n');
+  if(step.trimEnd()!==expectedUpload)fail('unsafe upload '+a);
+  if(!i.includes('          name: '+raw)||!i.includes('          path: $'+'{{ runner.temp }}/mid-regression-*/timings.json'))fail('Installer namespace drift');
+  if(/secrets\.|contents: write|id-token:|attestations:|overwrite:|github-token:|run-id:/.test(step))fail('privilege or cross-run transport '+a);
+ }
+ if((source.match(/name: mid-timings-/g)||[]).length!==2)fail('unexpected upload');
+ if((source.match(/continue-on-error/g)||[]).length!==2)fail('soft failure outside the two exact diagnostic uploads');
+ return true;
+}
+function sourceTimingNegativeCases(s,i){
+return [
+ [s.replace('mid-timings-core-shard-$'+'{{ strategy.job-index }}-$'+'{{ github.run_id }}-$'+'{{ github.run_attempt }}','mid-timings-core-shard-$'+'{{ strategy.job-index }}-$'+'{{ github.run_id }}'),i],
+ [s.replace("            map_group: '3/3'","            map_group: '2/3'"),i],
+ [s,i.replace("            map_group: '3/3'","            map_group: '2/3'")],
+ [s.replace('/mid-regression-*/timings.json','/**/*'),i],
+ [s.replace('        continue-on-error: true\n        uses: actions/upload-artifact@','        continue-on-error: false\n        uses: actions/upload-artifact@'),i],
+ [s.replace('          include-hidden-files: false','          include-hidden-files: false\n          github-token: $'+'{{ secrets.TEST }}'),i],
+ [s.replace('        run: npm run test:regressions\n      - name: Laufzeitbericht','        run: echo skipped\n      - name: Laufzeitbericht'),i],
+ [s+'\n# name: mid-timings-extra\n',i],
+ [s.replace('        run: npm run test:regressions\n      - name: Laufzeitbericht','        continue-on-error: true\n        run: npm run test:regressions\n      - name: Laufzeitbericht'),i],
+ [s.replace('  core_regressions:\n','  core_regressions:\n    continue-on-error: true\n'),i],
+ [s.replace('          include-hidden-files: false','          include-hidden-files: false\n        run: echo unsafe'),i],
+ [s.replace('        if: always()\n        continue-on-error: true','        if: success()\n        continue-on-error: true'),i]
+];}
+test('Source persists all ten timing observations without changing gate outcomes',async()=>{
+ const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
+ const [s,m,i]=await Promise.all(['.github/workflows/chatgpt-pr-gate.yml','ci/github/workflows/chatgpt-pr-gate.yml','.github/workflows/install-mid.yml'].map(read));
+ assert.equal(s,m);assert.equal(inspectSourceTimingUploads(s,i),true);
+ for(const [a,b] of sourceTimingNegativeCases(s,i))assert.throws(()=>inspectSourceTimingUploads(a,b),/Source timing observation:/);
+});
+
+// Diagnostic execution evidence; never a source or installer admission decision.
+await import('./lib/regression-execution-observation.test.mjs');
+
+const {AB_SLOTS,verifyABRows,activateVerifiedPayload}=await import('../tools/ci/build-once-ab.mjs');
+function abFixture(){
+ const seed=manifest(),context={sourceSha:seed.inputs.sourceSha,workflowSha:'b'.repeat(40),runId:123,attempt:2};
+ const plans=AB_SLOTS.map((s,i)=>({...s,executionPlanSha256:createHash('sha256').update(s.slot).digest('hex'),tests:[{name:'test-slot-'+i+'.mjs',sha256:'c'.repeat(64)}]}));
+ const seedSha256='d'.repeat(64),rows=['a','b'].flatMap(arm=>plans.map(p=>({schema:'mid.build-ab-slot.v1',arm,slot:p.slot,builtHere:arm==='a',buildMs:arm==='a'?1500:0,elapsedMs:500,seedManifestSha256:seedSha256,manifest:structuredClone(seed),execution:{schema:'mid.regression-execution-observation.v1',state:'EXECUTION_OBSERVED',phase:'ab-'+arm,jobKey:'ab_regression',shard:p.shard,mapGroup:p.mapGroup,runId:context.runId,attempt:context.attempt,eventSha:context.sourceSha,checkoutSha:context.sourceSha,workflowSha:context.workflowSha,executionPlanSha256:p.executionPlanSha256,results:p.tests.map(t=>({...t,exitCode:0})),signatureVerified:false,reuseAuthorized:false,releaseAuthorized:false}})));
+ return {rows,seed,seedSha256,plans,context};
+}
+test('full A/B requires actual exact execution in all twenty slots and complete payload/input parity',()=>{const r=verifyABRows(abFixture());assert.equal(r.state,'FULL_REGRESSION_AB_OBSERVED');assert.equal(r.testExecutions,20);assert.equal(r.independentConsumerBuilds,10);assert.equal(r.reusedConsumerBuilds,0);assert.equal(r.signatureVerified,false);assert.equal(r.reuseAuthorized,false);assert.equal(r.releaseAuthorized,false);});
+for(const [name,mutate] of [
+ ['missing slot',f=>f.rows.pop()],['duplicate slot',f=>f.rows[1]=f.rows[0]],['foreign arm',f=>f.rows[0].arm='c'],['mixed attempt',f=>f.rows[0].execution.attempt++],['foreign checkout',f=>f.rows[0].execution.checkoutSha='e'.repeat(40)],['different plan',f=>f.rows[0].execution.executionPlanSha256='e'.repeat(64)],['omitted test',f=>f.rows[0].execution.results=[]],['failed test',f=>f.rows[0].execution.results[0].exitCode=1],['changed test bytes',f=>f.rows[0].execution.results[0].sha256='f'.repeat(64)],['changed Node',f=>f.rows[0].manifest.inputs.node='other'],['changed VITE inputs',f=>f.rows[0].manifest.inputs.environmentSha='f'.repeat(64)],['changed dependency lock',f=>f.rows[0].manifest.inputs.lockSha='f'.repeat(64)],['foreign producer manifest',f=>f.rows[0].seedManifestSha256='f'.repeat(64)],['B rebuilds secretly',f=>f.rows[10].builtHere=true],['unverified signature claim',f=>f.rows[0].execution.signatureVerified=true]
+])test('full A/B rejects '+name,()=>{const f=abFixture();mutate(f);assert.throws(()=>verifyABRows(f));});
+test('full A/B workflow executes both complete ten-slot matrices and verifies transferred bytes before reused tests',async()=>{
+ const s=await readFile(new URL('../ci/github/workflows/build-parity-qualification.yml',import.meta.url),'utf8');
+ assert.match(s,/arm: \[a, b\]/);for(const slot of AB_SLOTS)assert.ok(s.includes(slot.slot));
+ assert.match(s,/needs: \[ab_regression, compare\]/);assert.ok(s.indexOf('verify-payload')<s.indexOf('run: npm run test:regressions'));assert.match(s,/merge-multiple: false/);assert.match(s,/if: matrix.arm == 'a'/);assert.match(s,/if: matrix.arm == 'b'/);
+ assert.doesNotMatch(s,/continue-on-error|secrets\.|contents: write|id-token: write|pages: write/);
+});
+
+const {inspectABRun,verifyProtectedABSignature,selectABRun,inspectSupersededABJobs}=await import('../tools/ci/protected-build-ab.mjs');
+function nativeABFixture(){
+ const own={id:1305110795,full_name:'MeteoMartini/MID'},headSha='a'.repeat(40),run={id:123,name:'Zwei unabhängige MID-Builds ohne Wiederverwendungsfreigabe vergleichen',run_attempt:2,workflow_id:999,path:'.github/workflows/build-parity-qualification.yml',event:'pull_request',status:'completed',conclusion:'success',head_sha:headSha,repository:own,head_repository:own,pull_requests:[{number:42}]};
+ const names=['Aktuelle geschützte A/B-Basis prüfen','Unabhängiger Paritätsbuild · a','Unabhängiger Paritätsbuild · b','Vollständige Byte- und Eingabeparität vergleichen','Alle zwanzig A/B-Ausführungen unabhängig vergleichen',...['a','b'].flatMap(a=>AB_SLOTS.map(s=>'Vollständige A/B-Regression · '+a+' · '+s.slot))];
+ const required=['Kanonische lokale Eingaben vorbereiten','Alle lokalen Eingaben und das wirklich verwendete Bundle erfassen','Unabhängige Build-Eingaben und Nutzbytes vergleichen','Alle obligatorischen Regressionen des unveränderten Shards ausführen','Tatsächliche Testausführung und verwendete Bytes versiegeln','Eigenständigen SHA-/Run-/Attempt-Beleg speichern'];
+ const jobs={total_count:25,jobs:names.map((name,i)=>({id:i+1,name,workflow_name:'Zwei unabhängige MID-Builds ohne Wiederverwendungsfreigabe vergleichen',run_id:123,run_attempt:2,head_sha:headSha,status:'completed',conclusion:'success',steps:[...required.map((name,i)=>({name,number:i+1,status:'completed',conclusion:'success'})),...['A · eigenen Produktionsbuild vollständig erzeugen','B · einmal erzeugtes Bundle desselben Runs laden','B · sämtliche übertragenen Bytes vor Testausführung verifizieren'].map((step,k)=>({name:step,number:10+k,status:'completed',conclusion:name.includes(' · a · ')?k===0?'success':'skipped':k===0?'skipped':'success'}))]}))};
+ const artifactNames=['mid-build-parity-123-2-a','mid-build-payload-123-2-a',...['a','b'].flatMap(a=>AB_SLOTS.map(s=>'mid-build-ab-123-2-'+a+'-'+s.slot)),...['extra1','extra2','extra3']];
+ const artifacts={total_count:25,artifacts:artifactNames.map((name,i)=>({id:i+1,name,expired:false,size_in_bytes:100,digest:'sha256:'+'c'.repeat(64),workflow_run:{id:123,repository_id:1305110795,head_repository_id:1305110795,head_sha:headSha}}))};
+ return {run,jobs,artifacts,expected:{headSha,prNumber:42,workflowId:999}};
+}
+test('protected A/B signer requires all25 native jobs, exact A/build and B/transfer steps and22 artifact identities',()=>{const f=nativeABFixture();assert.equal(inspectABRun(f.run,f.jobs,f.artifacts,f.expected).length,22);});
+for(const [name,mutate] of [['wrong native run name',f=>f.run.name='MID Build Parity Qualification'],['workflow definition name substituted for native job run name',f=>f.jobs.jobs[0].workflow_name='MID Build Parity Qualification'],['missing native job',f=>f.jobs.jobs.pop()],['failed native job',f=>f.jobs.jobs[4].conclusion='failure'],['skipped actual regression',f=>f.jobs.jobs[5].steps[3].conclusion='skipped'],['B actually rebuilt',f=>f.jobs.jobs.find(j=>j.name.includes(' · b · ')).steps[6].conclusion='success'],['mixed artifact head',f=>f.artifacts.artifacts[0].workflow_run.head_sha='e'.repeat(40)],['expired artifact',f=>f.artifacts.artifacts[0].expired=true],['duplicate artifact',f=>f.artifacts.artifacts[1].id=1],['foreign repository',f=>f.run.repository.id=1],['incomplete artifact page',f=>f.artifacts.total_count++]])test('protected A/B rejects '+name,()=>{const f=nativeABFixture();mutate(f);assert.throws(()=>inspectABRun(f.run,f.jobs,f.artifacts,f.expected));});
+test('protected A/B certificate binds the exact digest, repo, signer SHA, ref and verified timestamp',()=>{
+ const bytes=Buffer.from('subject'),sha='a'.repeat(40),verified=[{verificationResult:{signature:{certificate:{sourceRepositoryURI:'https://github.com/MeteoMartini/MID',sourceRepositoryIdentifier:'1305110795',sourceRepositoryDigest:sha,sourceRepositoryRef:'refs/heads/main'}},verifiedTimestamps:[{}],statement:{_type:'https://in-toto.io/Statement/v1',predicateType:'https://slsa.dev/provenance/v1',subject:[{digest:{sha256:createHash('sha256').update(bytes).digest('hex')}}]}}}];
+ assert.equal(verifyProtectedABSignature(bytes,verified,sha),true);for(const mutate of [v=>v[0].verificationResult.verifiedTimestamps=[],v=>v[0].verificationResult.signature.certificate.sourceRepositoryRef='refs/pull/42/merge',v=>v[0].verificationResult.statement.subject[0].digest.sha256='b'.repeat(64)]){const v=structuredClone(verified);mutate(v);assert.throws(()=>verifyProtectedABSignature(bytes,v,sha));}
+});
+test('protected A/B cannot receive a deploy token or run on untrusted PR code',async()=>{
+ const s=await readFile(new URL('../ci/github/workflows/attested-source-qualification.yml',import.meta.url),'utf8'),verifier=s.split('\n  verify_build_ab:')[1].split('\n  activate_successor:')[0];
+ assert.match(verifier,/attestations: read/);assert.match(verifier,/ref: \$\{\{github.sha\}\}/);assert.match(verifier,/protected-build-ab\.mjs verify/);assert.doesNotMatch(verifier,/secrets\.|contents: write|id-token: write|attestations: write|continue-on-error/);
+ assert.match(s,/needs: \[attest_source, verify_observation, verify_build_ab\]/);assert.match(s,/needs.verify_build_ab.result == 'success'/);assert.match(s,/ab_available == 'false' && needs.verify_build_ab.result == 'skipped'/);
+});
+
+function supersededFixture(){
+ const f=nativeABFixture(),old={...f.run,id:122,run_number:10,conclusion:'cancelled'},latest={...f.run,id:123,run_number:11};
+ return {...f,matches:[latest,old],old,latest};
+}
+test('native reopened pilot selects unique newest success and retains cancelled predecessor',()=>{const f=supersededFixture(),r=selectABRun(f.matches,f.expected);assert.equal(r.latest.id,123);assert.deepEqual(r.superseded.map(r=>r.id),[122]);});
+for(const [name,mutate] of [
+ ['newest failed cannot fall back to old green',f=>{f.old.conclusion='success';f.latest.conclusion='failure';}],
+ ['newest pending',f=>f.latest.status='queued'],
+ ['older still running',f=>f.old.status='in_progress'],
+ ['older failed is not silently discarded',f=>f.old.conclusion='failure'],
+ ['older successful is ambiguous',f=>f.old.conclusion='success'],
+ ['duplicate number',f=>f.old.run_number=f.latest.run_number],
+ ['inverted native ordering',f=>f.old.id=124],
+ ['foreign old PR',f=>{f.old.pull_requests=[{number:99}];}],
+ ['foreign old repository',f=>{f.old.repository={id:1,full_name:'x/y'};}]
+])test('reopened A/B rejects '+name,()=>{const f=supersededFixture();mutate(f);assert.throws(()=>selectABRun(f.matches,f.expected));});
+test('superseded job evidence is complete, terminal and attempt-bound; partial success is no acceptance',()=>{
+ const f=supersededFixture(),jobs={total_count:1,jobs:[{id:500,name:'seed-b',run_id:122,run_attempt:f.old.run_attempt,head_sha:f.old.head_sha,status:'completed',conclusion:'success'}]};
+ assert.equal(inspectSupersededABJobs(f.old,jobs)[0].conclusion,'success');
+ for(const mutate of [j=>j.total_count++,j=>j.jobs[0].status='in_progress',j=>j.jobs[0].run_attempt++,j=>j.jobs[0].conclusion=null]){const j=structuredClone(jobs);mutate(j);assert.throws(()=>inspectSupersededABJobs(f.old,j));}
+});
+
+const {buildExecutionImage}=await import('../tools/ci/build-parity.mjs');
+test('pinned A/B container fingerprints actual OS packages across host rollout and rejects package drift',async()=>{
+ const env={GITHUB_ACTIONS:'true',GITHUB_WORKFLOW_REF:'MeteoMartini/MID/.github/workflows/build-parity-qualification.yml@refs/pull/42/merge',MID_BUILD_CONTAINER_IMAGE:'ubuntu@sha256:'+'a'.repeat(64),ImageVersion:'20261129.15.1'},deps={readOS:async()=> 'ID=ubuntu\nVERSION_ID="24.04"\n',packages:()=> 'git=1\nlibc6=2\n'};
+ const a=await buildExecutionImage(env,deps);assert.equal(a,await buildExecutionImage({...env,ImageVersion:'20261122.9.1'},deps));assert.notEqual(a,await buildExecutionImage(env,{...deps,packages:()=> 'git=2\nlibc6=2\n'}));
+ assert.equal(await buildExecutionImage({ImageVersion:'host-1'}),'host-1');
+ for(const e of [{...env,MID_BUILD_CONTAINER_IMAGE:'ubuntu:latest'},{...env,GITHUB_ACTIONS:'false'},{...env,GITHUB_WORKFLOW_REF:'foreign/workflow'}])await assert.rejects(buildExecutionImage(e,deps));
+ await assert.rejects(buildExecutionImage(env,{...deps,readOS:async()=> 'ID=debian\nVERSION_ID="12"\n'}));await assert.rejects(buildExecutionImage(env,{...deps,packages:()=> ''}));
+});
+test('all A/B build consumers declare the same immutable official Ubuntu container and bootstrap',async()=>{
+ const s=await readFile(new URL('../ci/github/workflows/build-parity-qualification.yml',import.meta.url),'utf8'),pins=[...s.matchAll(/image: (ubuntu@sha256:[a-f0-9]{64})/g)].map(m=>m[1]);
+ assert.equal(pins.length,4);assert.equal(new Set(pins).size,1);assert.equal((s.match(/MID_BUILD_CONTAINER_IMAGE:/g)||[]).length,4);assert.equal((s.match(/Identische Container-Systemabhängigkeiten bereitstellen/g)||[]).length,4);
+ assert.equal((s.match(/Eigentümer des isolierten Container-Checkouts prüfen/g)||[]).length,4);assert.match(s,/realpath/);assert.match(s,/chown --/);assert.doesNotMatch(s,/safe\.directory/);assert.equal((s.match(/MID_AB_TEMP: \/__w\/_temp/g)||[]).length,4);assert.doesNotMatch(s,/runner\.temp/);assert.match(s,/test \"\$RUNNER_TEMP\" = \"\$MID_AB_TEMP\"/);assert.equal((s.match(/playwright@1\.56\.1 -- playwright install-deps chromium webkit/g)||[]).length,4);assert.match(s,/libnss3/);assert.doesNotMatch(s,/container:\n      image: ubuntu:(?:latest|24.04)/);
+});
+
+async function payloadActivationFixture(){
+ const root=await mkdtemp(path.join(tmpdir(),'mid-ab-stage-')),stage=path.join(root,'staging'),target=path.join(root,'dist'),m=manifest();
+ await mkdir(stage);await mkdir(target);await writeFile(path.join(target,'old-asset.js'),'old');
+ const bytes={'index.html':Buffer.from('0123456789'),'version.json':Buffer.alloc(0)};
+ for(const e of m.files.filter(e=>e.path!=='mid-build-identity.json')){e.bytes=bytes[e.path].length;e.sha256=createHash('sha256').update(bytes[e.path]).digest('hex');}
+ m.identity.assetsSha256=createHash('sha256').update(m.files.filter(e=>e.path!=='mid-build-identity.json').map(e=>e.path+'\0'+e.sha256+'\n').join('')).digest('hex');
+ bytes['mid-build-identity.json']=Buffer.from(JSON.stringify(m.identity,null,2)+'\n');const e=m.files.find(e=>e.path==='mid-build-identity.json');e.bytes=bytes[e.path].length;e.sha256=createHash('sha256').update(bytes[e.path]).digest('hex');
+ for(const [name,b] of Object.entries(bytes))await writeFile(path.join(stage,name),b);
+ return {root,stage,target,m};
+}
+test('B installs only verified staging bytes and removes stale tracked dist assets',async()=>{const f=await payloadActivationFixture();try{const r=await activateVerifiedPayload(f.root,f.stage,f.m);assert.equal(r.reuseAuthorized,false);assert.equal(await readFile(path.join(f.target,'index.html'),'utf8'),'0123456789');await assert.rejects(readFile(path.join(f.target,'old-asset.js')),{code:'ENOENT'});}finally{await rm(f.root,{recursive:true,force:true});}});
+test('B corrupt staging cannot remove the existing checkout bundle',async()=>{const f=await payloadActivationFixture();try{await writeFile(path.join(f.stage,'index.html'),'corrupt');await assert.rejects(activateVerifiedPayload(f.root,f.stage,f.m));assert.equal(await readFile(path.join(f.target,'old-asset.js'),'utf8'),'old');}finally{await rm(f.root,{recursive:true,force:true});}});
+test('B rejects a symlink target and overlapping staging without following or deleting it',async()=>{const f=await payloadActivationFixture();try{await assert.rejects(activateVerifiedPayload(f.root,f.target,f.m));await rm(f.target,{recursive:true});await symlink(f.stage,f.target);await assert.rejects(activateVerifiedPayload(f.root,f.stage,f.m));assert.equal(await readFile(path.join(f.stage,'index.html'),'utf8'),'0123456789');}finally{await rm(f.root,{recursive:true,force:true});}});
+
+test('B activates verified payload across the separate Linux temp bind mount without EXDEV', {skip:process.platform!=='linux'},async()=>{
+ const f=await payloadActivationFixture(),cross=await mkdtemp('/dev/shm/mid-ab-cross-');
+ try{
+  await cp(f.stage,cross,{recursive:true});
+  await assert.rejects(rename(cross,path.join(f.root,'cross-mount-probe')),{code:'EXDEV'});
+  await activateVerifiedPayload(f.root,cross,f.m);
+  assert.equal(await readFile(path.join(f.target,'index.html'),'utf8'),'0123456789');
+  assert.equal(await readFile(path.join(cross,'index.html'),'utf8'),'0123456789');
+ }finally{await rm(cross,{recursive:true,force:true});await rm(f.root,{recursive:true,force:true});}
+});

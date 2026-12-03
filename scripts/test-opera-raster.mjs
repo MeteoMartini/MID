@@ -43,7 +43,7 @@ need('weather','loadOperaRaster','OPERA-Rastermetadaten werden nicht für den No
 need('weather','mergeDwdOperaNowcast','DWD-Ergebnis wird nicht mit OPERA CIRRUS gegengeprüft.');
 need('weather','Promise.allSettled','DWD und OPERA werden für die aktuelle Niederschlagswahrscheinlichkeit nicht parallel geprüft.');
 need('weather','operaCrossCheck','OPERA-Kontrollsignal wird nicht im Radarergebnis dokumentiert.');
-need('panel','loadOperaRasterData(latest.fileUrl','Kompositbild prüft die tatsächliche OPERA-HDF5-Datei nicht vor Verwendung.');
+need('panel','loadOperaRasterData(frame.fileUrl','Kompositbild prüft die tatsächliche OPERA-HDF5-Datei nicht vor Verwendung.');
 need('panel',"if(!raster.width||!raster.height||!raster.values?.length)",'Kompositbild validiert das reale OPERA-HDF5-Raster nicht.');
 if(files.panel.includes('sampleOperaRaster(raster,lat,lon,3)'))failures.push('Kompositbild verwirft OPERA weiterhin fälschlich wegen einer lokalen NoData-/Trockenstichprobe.');
 need('panel',"activeSource==='opera'&&operaDisplayFrame",'OPERA wird nicht ausschließlich dann sichtbar gerendert, wenn es selbst die aktive Radarquelle ist.');
@@ -115,3 +115,69 @@ try{
  }
  console.log('OPERA-Fallback geprüft: S3-Indexausfall wird durch bestätigte HDF5-Range-Probes aufgefangen.');
 }finally{globalThis.fetch=fallbackFetch}
+
+const backupHost='object-store.os-api.cci1.ecmwf.int';
+const liveKey=objectKey(nominal-5*60_000);
+const expiredKey=objectKey(nominal-25*3600_000);
+let onlyExpired=false, primaryFails=false, backupFails=false, backupRedirects=false;
+globalThis.fetch=async (input,init={})=>{
+ const url=new URL(input);
+ if(url.pathname.endsWith('.h5')){
+  if('cache' in init)throw new TypeError('Request cache option unavailable on this runtime');
+  if(init.redirect==='error')throw new TypeError('Workers do not implement redirect mode error');
+  if(backupRedirects&&url.hostname===backupHost){
+   if(init.redirect!=='manual')throw new Error('OPERA subrequest would follow an untrusted redirect');
+   return Response.redirect('https://untrusted.example/radar.h5',302);
+  }
+ }
+ if(url.hostname==='api.meteogate.eu'){
+  const links=[{href:`https://${backupHost}/openradar-24h-backup/${onlyExpired?expiredKey:liveKey}`},
+   {href:`https://untrusted.example/openradar-24h-backup/${objectKey(nominal)}`}];
+  return Response.json({type:'Coverage',links});
+ }
+ if(url.hostname==='s3.waw3-1.cloudferro.com'){
+  if(url.searchParams.has('list-type'))return new Response(`<ListBucketResult><Key>${onlyExpired?expiredKey:liveKey}</Key></ListBucketResult>`);
+  if(primaryFails)return new Response('storage error',{status:500});
+  return new Response(null,{status:404});
+ }
+ if(url.hostname===backupHost&&decodeURIComponent(url.pathname)===`/openradar-24h-backup/${liveKey}`)
+  return backupFails?new Response('<Error/>',{headers:{'content-type':'application/xml'}}):new Response(Uint8Array.of(137,72,68,70,13,10,26,10),{headers:{'content-type':'application/x-hdf5'}});
+ throw new Error('Unexpected OPERA request: '+url);
+};
+try{
+ const {default:worker}=await import('../worker/metar-proxy.js?opera-backup-test');
+ const request=new Request('https://mid.test/?mode=opera-raster-meta&lat=46.969&lon=11.01');
+ const response=await worker.fetch(request,{}),catalog=await response.json();
+ if(!response.ok||catalog.frames.length!==1)throw new Error('Only official fresh backup frame expected: '+JSON.stringify(catalog));
+ const fileUrl=new URL(catalog.frames[0].fileUrl);
+ if(fileUrl.hostname!=='mid.test'||fileUrl.searchParams.get('storage')!=='backup'||fileUrl.searchParams.get('key')!==liveKey)
+  throw new Error('OPERA backup must be proxied using its verified key and storage');
+ const file=await worker.fetch(new Request(fileUrl),{});
+ if(!file.ok||(await file.arrayBuffer()).byteLength!==8)throw new Error('Backup HDF5 did not pass through');
+ fileUrl.searchParams.delete('storage');
+ primaryFails=true;
+ const mirror=await worker.fetch(new Request(fileUrl),{});
+ if(!mirror.ok||mirror.headers.get('x-mid-opera-storage')!=='backup'||(await mirror.arrayBuffer()).byteLength!==8)
+  throw new Error('Primary HTTP 500 must fall back to the exact backup object');
+ backupFails=true;
+ const unavailable=await worker.fetch(new Request(fileUrl),{});
+ if(unavailable.status!==502||unavailable.headers.get('cache-control')!=='no-store')
+  throw new Error('Both mirrors failed but proxy advertised a usable image');
+ const {diagnostics}=await unavailable.json();
+ if(JSON.stringify(diagnostics)!==JSON.stringify([
+  {mirror:'primary',status:500,reason:'http'},
+  {mirror:'backup',status:200,reason:'invalid-response'}
+ ]))throw new Error('OPERA error must distinguish upstream failure from invalid HTTP 200');
+
+ backupRedirects=true;
+ const redirected=await worker.fetch(new Request(fileUrl),{});
+ const redirectError=await redirected.json();
+ if(redirected.status!==502||redirected.headers.has('location')||
+    !redirectError.diagnostics?.some(entry=>entry.mirror==='backup'&&entry.status===302&&entry.reason==='http'))
+  throw new Error('A storage redirect must be rejected without leaving the official mirrors');
+
+ onlyExpired=true;
+ const expired=await worker.fetch(request,{});
+ if(expired.ok)throw new Error('An expired OPERA catalogue must not report live radar');
+ console.log('OPERA backup: official ECMWF links accepted, arbitrary hosts and stale-only catalogues rejected.');
+}finally{globalThis.fetch=originalFetch}

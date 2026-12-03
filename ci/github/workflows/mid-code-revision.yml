@@ -105,13 +105,13 @@ jobs:
       - name: Node.js 22 einrichten
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22.16.0
+          node-version: 22.23.5
           cache: npm
           cache-dependency-path: package-lock.json
       - name: Unveränderte Abhängigkeiten aus Lockfile installieren
         run: npm ci --no-audit --no-fund --prefer-offline --legacy-peer-deps
       - name: Python für RUC-Regressionen einrichten
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
           cache: 'pip'
@@ -169,6 +169,7 @@ jobs:
       - name: Zu prüfenden MID-Stand laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.revision_source.outputs.sha }}
       - name: Installationsstand erkennen
         id: revision_ready
@@ -184,7 +185,7 @@ jobs:
         if: steps.revision_ready.outputs.ready == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22.16.0
+          node-version: 22.23.5
           cache: npm
           cache-dependency-path: package-lock.json
       - name: Abhängigkeiten reproduzierbar installieren
@@ -192,7 +193,7 @@ jobs:
         run: npm ci --no-audit --no-fund --prefer-offline --legacy-peer-deps
       - name: Python für die vollständigen RUC-Regressionen einrichten
         if: steps.revision_ready.outputs.ready == 'true'
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
           cache: 'pip'
@@ -254,11 +255,12 @@ jobs:
       - name: MID Stable laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.revision_source.outputs.sha }}
       - name: Node.js 22 einrichten
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22.16.0
+          node-version: 22.23.5
           cache: npm
           cache-dependency-path: package-lock.json
       - id: install
@@ -267,7 +269,7 @@ jobs:
         run: npm ci --no-audit --no-fund --prefer-offline --legacy-peer-deps
       - name: Python für die vollständigen RUC-Regressionen einrichten
         if: steps.install.outcome == 'success'
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
           cache: 'pip'
@@ -360,11 +362,12 @@ jobs:
       - name: MID Stable laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: mid-stable
       - name: Node.js 22 einrichten
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22.16.0
+          node-version: 22.23.5
       - id: site
         name: www.midwx.app und Weiterleitung prüfen
         continue-on-error: true
@@ -412,10 +415,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: mid-stable
+          persist-credentials: false
       - name: Node.js 22 einrichten
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22.16.0
+          node-version: 22.23.5
           cache: npm
           cache-dependency-path: package-lock.json
       - id: install
@@ -464,6 +468,22 @@ jobs:
         env:
           MID_SITE_URL: https://www.midwx.app/
         run: npx lhci autorun --config=./lighthouserc.cjs
+      # Optional P1 browser accessibility scan, intentionally not a release gate.
+      # Mandatory Playwright and Lighthouse have already completed before installation.
+      - name: MID P1 · axe-core/Playwright WCAG 2.2 AA (diagnostisch)
+        if: steps.tools.outcome == 'success' && steps.browser_install.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        env:
+          MID_SITE_URL: https://www.midwx.app/
+          MID_AXE_P1_PILOT: '1'
+          GITHUB_TOKEN: ''
+          GH_TOKEN: ''
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock --ignore-scripts --legacy-peer-deps --no-audit --no-fund @playwright/test@1.54.2 @lhci/cli@0.15.1 @axe-core/playwright@4.14.0
+          npx playwright test tests/smoke/mid-axe-p1-audit.spec.mjs --config=playwright.config.mjs --reporter=list
+
       - name: Befund als dedupliziertes Issue melden
         if: always() && (steps.install.outcome != 'success' || steps.tools.outcome != 'success' || steps.build.outcome != 'success' || steps.budget.outcome != 'success' || steps.browser_install.outcome != 'success' || steps.playwright.outcome != 'success' || steps.lighthouse.outcome != 'success')
         env:
@@ -502,14 +522,15 @@ jobs:
       - name: Zu analysierenden MID-Stand laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'mid-stable' || github.sha }}
       - name: CodeQL initialisieren
-        uses: github/codeql-action/init@2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2 # v4.38.2
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: javascript-typescript
           build-mode: none
           queries: security-extended
       - name: CodeQL auswerten
-        uses: github/codeql-action/analyze@2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2 # v4.38.2
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: /language:javascript-typescript

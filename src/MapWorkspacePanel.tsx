@@ -1,9 +1,11 @@
+import type {SurroundingsBounds} from './CurrentSurroundings';
 import {ModuleLoadingState} from './ModuleLoadingState';
 import {lazy,memo,Suspense,useEffect,useState} from 'react';
 import {type WeatherMapFavoriteLocation} from './PrecipitationTotalsMap';
 import {MAP_WORKSPACE_VIEW_KEY,readMapWorkspaceView,saveMapWorkspaceView} from './mapWorkspaceState';
 import type {RadarNowcast,ThunderstormNowcast,WindUnit} from './weather';
 import './MapWorkspace.css';
+import GeoSphereIncaNowcast from './GeoSphereIncaNowcast';
 
 const LazyUnifiedWeatherMap=lazy(()=>import('./UnifiedWeatherMap'));
 const MemoLazyUnifiedWeatherMap=memo(LazyUnifiedWeatherMap);
@@ -19,6 +21,7 @@ type MapWorkspacePanelProps={
  actualLocation:boolean;
  focusMode:boolean;
  favorites:WeatherMapFavoriteLocation[];
+ observationRequest?:{lat:number;lon:number;time?:number;id:number;bounds:SurroundingsBounds};
  unit?:WindUnit;
 };
 
@@ -34,5 +37,6 @@ export default function MapWorkspacePanel(props:MapWorkspacePanelProps){
 
  return <section className={`map-workspace-shell${props.focusMode?' focus':''}`} aria-label="Kartenarbeitsbereich">
   <Suspense fallback={<LoadingMapPanel/>}><MemoLazyUnifiedWeatherMap {...props} requestedProductId={requestedProductId}/></Suspense>
+  <GeoSphereIncaNowcast lat={props.lat} lon={props.lon} timezone={props.timezone}/>
  </section>
 }

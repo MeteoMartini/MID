@@ -32,6 +32,20 @@ export default defineConfig({
       const roots=Object.keys(bundle).filter(file=>/^assets\/FourteenDayDevelopment-.*\.js$/.test(file));
       if(roots.length!==1)throw new Error('Expected exactly one deferred fourteen-day module');
       visit(roots[0]);
+      // Pollen is optional and now deferred; keep its module install-cached so
+      // enabling it for the first time offline does not fail to load its code.
+      const pollenRoots=Object.values(bundle).filter(chunk=>chunk.type==='chunk'&&chunk.facadeModuleId?.endsWith('/src/PollenForecast.tsx'));
+      if(pollenRoots.length!==1)throw new Error('Expected exactly one deferred pollen module');
+      visit(pollenRoots[0].fileName);
+      // Cache the deferred system controls so repair and rollback also open offline.
+      const systemRoot=Object.values(bundle).find(chunk=>chunk.type==='chunk'&&chunk.facadeModuleId?.endsWith('/src/SystemUpdateManager.tsx'));
+      if(!systemRoot)throw new Error('Missing deferred system update controls');
+      visit(systemRoot.fileName);
+      // Ventilation UI now loads on expansion; keep its JS and dependencies in
+      // the trusted offline shell without executing the panel on app startup.
+      const ventilationRoot=Object.values(bundle).find(chunk=>chunk.type==='chunk'&&chunk.facadeModuleId?.endsWith('/src/VentilationAssistantPanel.tsx'));
+      if(!ventilationRoot)throw new Error('Missing deferred ventilation assistant controls');
+      visit(ventilationRoot.fileName);
       // Export modules are fetched for offline use without eagerly executing them.
       // Their shared map dependencies are already loaded when an export is usable.
       const mapRoot=Object.values(bundle).find(chunk=>chunk.type==='chunk'&&chunk.facadeModuleId?.endsWith('/src/UnifiedWeatherMap.tsx'));

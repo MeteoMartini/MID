@@ -1,3 +1,733 @@
+# MID v0.9.85.561 · Geschützte Release-Fortsetzung und vollständige Vergleichsprüfungen
+
+- Main=mid-stable=Tagv0.9.85.560=latestTarget d004e16e994612f730328ef4c8106bab4dcb32e3, Source46925661135, geschützterBot46932080722 und Installer46932235777: Core4/Heavy6/Build/Audit/iOS/Worker/Pages2/Finalizer/Katalog tatsächlich SUCCESS; Release466661237 publiziert2026-12-02T17:31:59Z.
+- Genau ein produktiver Release-Train. Vor Ready aktuelle Main-/Stable-/Versionsspiegel, vollständige parallelePRs/Branches, Reviews und neue native QA prüfen. Bestehende stündliche Leit-Integration weiterverwenden.
+
+# MID v0.9.85.560 · Verlässliche Herkunftsprüfung und vollständige Release-Informationen
+
+- Main=mid-stable v0.9.85.558 b822ec414aae25ed5bd16b541abc6f669718017d; Source46895385341 und Installer46897564624 Core4/Heavy6/Worker/Pages2/Finalizer SUCCESS; Katalog143529655139 FAILURE RELEASE_NOTES_INVALID.
+- Der .558-Notiz wird das tatsächliche Veröffentlichungsdatum ergänzt, ohne den unveränderlichen alten Stable zu verändern oder einen historischen Katalog zu erzeugen. Neues .559-Release ausschließlich durch vollständigen Source-/Installer-Pfad.
+- .559 Source46903194165 und Bot46905183113 erfolgreich; Installer46905278543 scheitert vor Deployment am veralteten Workflowpin. Kein Retry und kein .559-Veröffentlichungsnachweis erfunden. .560 enthält die bereits geprüfte .559-Metadatenkorrektur.
+- Source46908406369 HEAD5306418 attempt1/2: Core4/Heavy6 und unabhängige volle Original-RUC-Abnahme SUCCESS, Source-Kern jeweils20-Minuten-Budgetende. Kein dritter Retry; neuer Quellstand optimiert tatsächliche verlustfreie Transport-CPU, keine Fristerhöhung. OpenRouter-Baidu-Gegenprüfung gen-1796226509-WlNf03BP3GqitvCpBkGC, vollständiger Originaltext/stop und authentifizierter USD0-Beleg verifiziert, nur beratend.
+
+# MID v0.9.85.558 · Zuverlässige Kartenzeitprüfung und kontrollierte Release-Wiederaufnahme
+
+- Verifizierte Stable-Basis .556c7460a6d147fd0e9415f118c321f98126cfaf69b, eingefrorener .557-Main62788dbeaafc1a5870ebd3bf0cc118ddaa18060f. Source- und ZIP-Lineage bleiben unverändert in den Eltern erhalten.
+- Das alte ZIP fehlt im Recovery-Quell-HEAD; neues serverseitiges ZIP ausschließlich nach vollständigem Source-Gate und bestehendem kontrolliertem Bot-Merge.
+- Audit des fehlgeschlagenen Installers muss alle Versuche, unveränderteRefs und nicht gestartete Deployments bestätigen. Draft-Nachweise sind keine Releasefreigabe.
+
+# MID v0.9.85.556 · Aktualisierte Build-Werkzeuge und robustere CSS-Ladevorgänge
+
+- main=mid-stable=latest/tag v0.9.85.555 146d513eb6799480893b690719cc91f7c0ac3a42; Installer46851527779 und Source46849515330 success.
+- Ursprung #1080 HEAD a21d40ec03da46721e2b23346f629f01cf397ce3; #1024 bleibt eigenständiger CD-Abschluss-Draft.
+
+# MID v0.9.85.555 · Robustere Wetterdiagramme und messwertbasierte Performance-Prüfung
+
+- main=mid-stable=latest/tag v0.9.85.554 d4f3373becacf58f079559cdd839aecd15be19d8; Source46833213730 und Installer46834819941 vollständig success. Historische Kandidaten 02d5dad1fd1965a1a337f07a54e8dd8b2d926f3e und a2701e576b69dd44d9396f6b22c872031973c979 bleiben erhalten.
+- #985 bleibt für weitere Kandidaten offen; #1024 bleibt eigenständiger CD-Abschluss-Draft.
+
+# MID v0.9.85.554 · Gehärtete native App-Hülle
+
+- main=mid-stable=latest/tag v0.9.85.553 9dd83238e2b41c7e166afc3d916b2fa49d5c9ab2; Source46823621023undInstaller46825241711Core4/Heavy6/Worker/Pages2/Finalizer/Katalogsuccess.
+- Original#985bleibtfürweitereDependencykandidatenoffen;#1024istparallelerCD-Abschluss-Owner.
+
+# MID v0.9.85.553 · Robustere Verarbeitung von Stylesheets
+
+- main=mid-stable=latest/tag v0.9.85.552 2b447209e3d5e7ab32627a5376b46bebd3c30283; Installer46816097581 vollständigsuccess einschließlich Core4/Heavy6/Worker/Pages2/Finalizer/Katalog.
+- Original #985 HEADdfc932fa0ece286316d64eab1fb6b673f5c10ba4 bleibt für übrigeumfangreicheDependency-Upgrades offen. #1024 bleibt gemeinsamerCD-Abschluss-Draft, keinScopeübertrag.
+
+# MID v0.9.85.552 · Aktualisierte Python-Prüfumgebung
+
+- main=mid-stable=latest/tag v0.9.85.551 335a10ec52c27f09c1bbd7f045dba3d3e44a7117; Installer46756103401 Core4/Heavy6/Worker/Pages2/Finalizer/Katalog success.
+- Original Dependabot #837 HEAD 9828d22adcaa31cee54e0fefe0f8d8fdc7778157; Upstream-Tag und signierter Commit geprüft. Alle 30 alten Workflow-Blob-SHAs exakt mit Stable identisch; vollständige Pin-only-Diffs, kanonische/aktive/Legacy-Spiegel auf exakte Originalblobs gebunden. Native npm-Sync-Idempotenz und vollständige exakte kombinierte QA vor Ready obligatorisch. #1024/#526/#983 bleiben für CD-Restumfang offen.
+
+# MID v0.9.85.551 · Präzisere Ausführungsnachweise bei wiederholten Prüfungen
+
+- main=mid-stable=latest/tag v0.9.85.550 48cdc18e0675343b967d861a62db9f29ca647e0e; Source46739530574, Bot46741784858, Installer46741893615 Core4/Heavy6/Worker/Pages2/Finalizer/Katalog success.
+- Exakt drei Originalblobs aus #1024 HEAD fb62745fda95da2b751bad904914ded26099ccae; SHA46748963927 und Vitest/Draft46748923429 success nur auf Original-HEAD. Neue kombinierte native QA vor Ready. Echte geschützte Execution-/Produktbelege, operative Mitigation, atomare Reservierung und Build-once/A-B bleiben offen.
+
+# MID v0.9.85.550 · Nachvollziehbare technische Review-Halte
+
+- main=mid-stable=latest/tag v0.9.85.549 7adcb49f95c87fbdba6cd72530f9a1a988cec900; Installer46720774831 Attempt1 vollständig success inklusive Katalog.
+- Selektive acht Originalblobs aus RC 1.23 Kandidat 95acef33d9fe107577b89882e46427a4301a2ffc mit Herkunft 2e4b765e63ab1455676ecd501e592ac575260e5f; ursprünglicher Spezial-Draft #1024 bleibt gesichert. Native neue QA, App-/Scope- und reale Halt-Evidenz ausstehend.
+
+# MID v0.9.85.549 · Robustere Browser-Prüfumgebung bei regionalen Paketspiegeln
+
+- main=mid-stable=latest/tag v0.9.85.548 235711ce47a9b2827e454794888c43ed8cbad1d0; Installer46708590692 Attempt2 vollständig success einschließlich Katalog.
+- Original .548 Job142861732665 West-2 APT code124 nach300012ms; Retry142882411936 erkannte anderes Profil, installierte signierte Abhängigkeiten und startete beide Engines. Vollständige ursprüngliche West-2-Listenbytes nicht verfügbar; rekonstruierte Fixtures sind kein Live-Nachweis.
+
+# MID v0.9.85.548 · Präzisere Prüfung wiederholter Release-Läufe
+
+- main=mid-stable=latest/tag .54732bf514b6995c4cd09882ad568be1b5f9bfcc4ab; Installer46696090154 Attempt2 inklusive Worker/Pages/Stable/Katalog success.
+- Herkunft823fcd27b0e9f28043e89f07b71e578a26ec7bfb: SHA46703602485 und Unit/Draft46703559398 success; gezielter Release-Train-Aggregator313/313. Neue kombinierte QA vor Ready erforderlich. Separate .547 Revision46702724505 failure bei APT-Vorbereitung; kein PASS und keine durch diesen Zeithelper behobene Mirrorstörung behauptet.
+
+# MID v0.9.85.547 · Robustere Browser-Prüfumgebung und Release-Nachweise
+
+- main=mid-stable=latest/tag .546 ea59db1c0fcee2306efc1d5a29ef5fe906a978f2; Installer46684566247 vollständig success einschließlich Katalog.
+- Kombinierter Herkunfts-HEAD eec605ebfed624e72cc2c1f88c5c060946e9cadb; SHA46689496595 und Vitest/Draft46689380332 success. Neue Metadaten benötigen eigene SHA-/Draft-QA. Geschützte Sigstore-Liveabnahme und produktive APT-/Browser-Abnahme weiterhin erforderlich.
+
+# MID v0.9.85.546 · Verlässliche Prüfpläne und präzise Herkunftsprüfung
+
+- main=mid-stable=latest/tag .545 05220412c39ffab146af3bdf3d4c5c0d9438f60f; Installer46664998067 Attempt2 vollständig success inklusive Katalog.
+- Herkunft0dc995207edaf2a95cc9bcba3435851c1fe85b76: SHA46674286506/46674519071 und Unit/Draft46674285999 success. Neuer kombinierter HEAD braucht eigene QA vor Ready. Echte geschützte Producer/Consumer-Signaturabnahme nach Veröffentlichung weiterhin offen.
+
+# MID v0.9.85.545 · Sicherheitsupdate der Node.js-Buildumgebung
+
+- Stable .544 8d5d6a662ee903b1a65b745890d4be636b68b740; Source 46639510750, Bot 46640824516, Installer 46640926297 erfolgreich inklusive Katalog. P0-Owner #1065; offizieller Sicherheitsrelease https://nodejs.org/en/blog/release/v22.23.5.
+
+# MID v0.9.85.544 · Aktualisierte GitHub-App-Token-Komponente
+
+- main=mid-stable=latest/tag v0.9.85.543 ceab5be6568d3c71fea065a5bac679b9d08b3315; Source 46624345925, Bot 46626091578, Installer 46626193048 success inklusive Katalog.
+- Original #986 4d0c40d9f84e946ee1eef6c77debf5e388c6a89d; bestehender QA-Draft #1067 b8cb737acc0238604380bfed3c9506f2aa0b222f mit SHA 46611843499, Vitest 46611792074 success; keine Übertragung dieser Ergebnisse auf neuen HEAD. Acht Code-/Testblobs exakt als Pin-only-Diff auf .543 nachgewiesen; vollständiger alter HEAD als erster, Stable als zweiter Parent erhalten.
+
+# MID v0.9.85.543 · Release-Nachweise mit unabhängigem Prüfplan und geschützter Herkunft
+
+- main=mid-stable v0.9.85.542 41804e6b47444d1ab5ca9c5f820ece1a019b5285; Worker/Pages/Stable success; Installer46613407342 catalog failed RELEASE_NOTES_INVALID (missing schema). Latest catalog remains .541; no historical catalog recovery claimed.
+- Exact seven code/test blobs from #1056 16e1fb0cf9e21f7d638f8d60e6383a9fc9d9561d; CodeQL4.39.5 from .542 preserved; fresh combined QA mandatory.
+
+# MID v0.9.85.542 · Aktualisierte Sicherheitsanalyse
+
+- main=mid-stable=latest/tag v0.9.85.541 aa2b86f256dfba34e5b2d72d9952c54355b99dbf; Installer 46605027551 success inklusive Worker, Pages, Finalizer und Katalog.
+- Offizielles Tag v4.39.5 über annotiertes Tag e274593ecfcbcdc39c8f034978d84614cebcb71d auf exakten Commit aufgelöst. Tag unsigned. Neue kombinierte QA und regulärer Releasepfad erforderlich.
+
+# MID v0.9.85.541 · Release-Prüfungen mit präziseren Ausführungsnachweisen
+
+- main=mid-stable=latest/tag v0.9.85.540 9766894b3f65b1158f5656327ebd1654ebf8c1fd; Source 46580787797, Bot 46581918861, Installer 46581982245 success inklusive Katalog.
+- Original #1056 bb6d1f9306f1dce1bd52a4b918e7664c2213de30; SHA 46581341554, Vitest 46581289078, Doppelbuild 46581289099 success nur für Original-HEAD. Alle zehn Blobs auf synchronisiertem #1056 HEAD b46b7e61d3cc966ab0242368116da2c14af7c9b2 identisch; dort SHA und Doppelbuild success, Vitest durch Folgecommit cancelled. Neuerer HEAD 3b8517a7ef9d43b08fb6777e59bc6d4c9af63be9 mit unabhängiger Planableitung nicht aufgenommen; sein Doppelbuild 46588775306 failure. Neue kombinierte QA auf Ziel-HEAD erforderlich.
+
+# MID v0.9.85.540 · Review-Nachweise nachvollziehbarer prüfen
+
+- main=mid-stable=latest/tag v0.9.85.539 b9644b1c29ab1ac9a57cd61ab723dce24c77e5a4; Source 46487560495, Bot 46489692527, Installer 46489809772 success inklusive Katalog.
+- Original #1056 2c015e4229e2c079cec8140f311054d0b8bddac0; SHA 46489418541, Vitest 46489342247, Doppelbuild 46489342263 success nur auf Original-HEAD. Neue kombinierte QA erforderlich.
+
+# MID v0.9.85.539 · Veröffentlichungsnachweise einheitlicher prüfen
+
+- main=mid-stable=latest/tag v0.9.85.538 81130ce814c6e2c5108e49a84dfe6d71470b2fd3; Installer 46398734552 success inklusive Katalog.
+- Original #1056 cd330f93c3f9f5bd24a442af9f783d7bb0868721; SHA 46397454497, Vitest 46397359305 und Doppelbuild 46397359198 success nur auf Original-HEAD. Alle sechs Blobs auf nachgezogenem #1056 HEAD 57fa04f954bc3ea6f92f1bf27f25184134a14a6b unverändert; neue kombinierte QA erforderlich.
+
+# MID v0.9.85.538 · Unabhängige Build-Vergleiche präzisieren
+
+- main=mid-stable=latest/tag v0.9.85.537 07912ff70252958c83f89598d1126a45dc9b9428; Installer 46388056747 success.
+- Original #1056 a96adc3209ad229c4e594319ca67c636b39ee1ea; Draft 46387340217, SHA 46387434514, Doppelbuild 46387340296 success auf Original-HEAD, keine Übertragung auf neuen HEAD.
+
+# MID v0.9.85.537 · Automatische Fehlerbehandlung präziser absichern
+
+- main=mid-stable=latest/tag v0.9.85.536 112fb81a5886f3693d772f45fc3f58861aa4097e; Installer 46383430516 success.
+- Original #1056 404a02231a74110cbbe06167e12735abfe1e9312; Draft 46383039801, SHA 46383088917 und Parität 46383039872 success nur auf Original-HEAD.
+
+# MID v0.9.85.536 · Veröffentlichungsfehler nachvollziehbarer einordnen
+
+- main=mid-stable=latest/tag v0.9.85.535 55094a084d5ce5dffe24287c1f24ce088203f606; Installer 46377930988 success.
+- Original #1056 d7a29709b1c1c14d8f69853e49865c0c3e3124e4 erhalten; SHA 46380374515, Draft 46380313223, Parität 46380313023 success auf Original, keine Übertragung auf selektiven HEAD.
+
+# MID v0.9.85.535 · Veröffentlichungsabläufe transparenter beobachten
+
+- main=mid-stable=latest/tag v0.9.85.534 71438f090becf7d4cee1db033cacf7e80bc41550; Installer 46359422396 success.
+- Original #1056 f1789d9362299f4c96f2c5637394263b84e6994c vollständig erhalten; .535-ICON-Draft #1054 gesondert gehalten bis Originaldatenabnahme. #526 bleibt für Broker-/Review-/Attestierungs-Restumfang offen.
+
+# MID v0.9.85.534 · Verlässlichere RUC-Datenevidenz
+
+- main=mid-stable=latest/tag v0.9.85.533 2c8fa51f98e6a396fbe802dcc88f7b843ae5b1f6; Installer 46300446485 success.
+- Originale #554 und #1053 (historischer vollständiger Daten-Draft f648500d8fab8d0a11e2364b65228669b05fee2e) bleiben als Provenienz; #1050 eigenständiger Klima-Owner. #541/#999 offen. Kein Import von Klima-, Worker-, Workflow-, Dependency- oder Versionsspiegeländerungen.
+- Vorherige QA 46285822662/46285822590/46285822592/46285842792 ausschließlich auf f648500d8fab8d0a11e2364b65228669b05fee2e; neuer SHA-gebundener Draft und vollständiger Source-/Installer-Pfad erforderlich.
+
+# MID v0.9.85.533 · Robustere technische Veröffentlichungsprüfungen
+
+- main=mid-stable=latest/tag v0.9.85.532 b1f1f4f194699a4ca80cdc872d338ce8db42b04d; Installer 46259761627 success.
+- Vollständiger bisheriger kombinierter P0-Draft bleibt als Vorfahrencommit 3d700c052e9653c2f4c4e4853a6eaf08349df74e und #1056 Original 2fec41d3f9ee413e5fbee2ad86866c9ec4eae83b erhalten; #983/#526 bleiben offen.
+- #1054 bleibt Modellintegritäts-Draft; Originaldatenabnahme einschließlich Cutover wird nicht auf dieses unabhängige Paket übertragen. Kein konkurrierender Ready-Train.
+
+# MID v0.9.85.532 · Klarere Taupunktanzeige unter Aktuell
+
+- Main=mid-stable=latest v0.9.85.531 85562f05835b5436dc93d6e0c1721f483e2e70ab; .531 Installer 46244567714 Attempt 2 erfolgreich.
+- Früherer #1052 HEAD 749d79a73f9c3ebdfb04d8cb314d362af8bd9319 mit Draft 46250476858 und SHA 46250493271 success; diese QA ist historisch und nicht auf den neuen HEAD übertragbar.
+- Einziger produktiver Release-Owner bleibt #1052; .532 Target unverändert, #1053 und #1038 bleiben Draft. Keine erzwungene Bündelung unabhängiger fachlicher Blocker.
+
+# MID v0.9.85.531 · Verlässliche hyperlokale Einzelparameter und zeitkohärente Temperaturreferenzen
+
+- Vorbereitungsbasis .529 ccc52892029f5e198ba950c4a34b377a223466f3. #1044 .530 ist einziger produktiver Ready-Train; nach dessen vollständig verifizierter Promotion frische Stable-Basis und neues Target .530→.531.
+- #1046 Draft 46149632947 und SHA 46149662431 success; #1048 Draft 46178288474 und SHA 46178314848 success, jeweils ausschließlich auf Original-HEAD. Temperaturkandidat laut Spezial-Handoff 64/64 lokale isolierte Tests, 6000 Gegenproben und zusätzliche tatsächliche Modul-Vitest-Fälle; kein vollständiger Runner-PASS dieses Kandidaten.
+- Kombinierte Draft-/Review-/Source-/Installer-/Worker-/Pages-/Stable-/Katalogprüfung noch erforderlich. Keine physische iOS-Abnahme oder gemessene Forecast-Skill-Verbesserung behaupten.
+- Verifizierte Promotion .530: main=mid-stable=latest=tag 1e1ddd0e412b72e138530b4146257725ccedda69; Source 46235943522, Bot 46237187613, Installer 46237228790 mit Core/Heavy/Worker/Pages Versuch 2/Stable/Katalog success. Release-Target .530→.531 ausschließlich im gemeinsamen Draft #1046.
+- Draft 46241238323 (837 passed, 3 skipped) und SHA 46241267524 grün auf c878338b85d08598457782e7f7428d2306642987. Source 46241503841 failure: Heavy-browser-state 141279113402 APT-Mirror-Timeout, Exit 124 vor Browserausführung; neun andere Core/Heavy-Gruppen und Source-Kern grün. Neue vollständige Source-/Review-QA nach Korrektur erforderlich; keinerlei Gate-Ausnahme.
+
+# MID v0.9.85.530 · Laufgleiche saisonale Karten und vorbereitete OPERA-Rasterprojektion
+
+- Vorbereitungsbasis Stable .528 011bdbfe1ccf35a1ddf4aa85b949213ec4dbce91. Vorgängerrelease .529 #1041 muss zuerst vollständig promotet sein.
+- Vorbereiteter Code-HEAD eda515fb68e4d9cdd4c87d84d12ba80b8f94879c: kombinierte Draft-QA 46122806392 und SHA 46122828053 success; nur dieser historische HEAD ist dadurch belegt.
+- Vor Produktivstart frische .529 Stable-/Main-/Version-/Vertrags-/Review-/Overlap-Prüfung; aktuellen Stable vollständig bewahren. Source-, Bot-, Installer-, Worker-/Pages-, Stable- und Kataloggates obligatorisch.
+- #1047 Draft46135665944, SHA46135682071, Python46135665940 success nur für Original-HEAD. #1047 erst nach vollständiger Scope-/Releasebestätigung schließen; historische Reste #993/#554/#541 bleiben offen.
+- Source-Gate 46197942396 success einschließlich drei DWD-Originaldatenläufen nur für df860498412de50d8c59614240c300a159ed8604; Reviewkorrekturen erfordern neue vollständige SHA-gebundene QA.
+
+# MID v0.9.85.529 · Verlässlichere Reisezeitraum-Bewertungen und technische Veröffentlichungsnachweise
+
+- Live Stable .528 @ 011bdbfe1ccf35a1ddf4aa85b949213ec4dbce91; Source 46019356432, Bot 46020704027, Installer 46020789013 einschließlich Worker, Pages Versuch 2, Stable und Katalog success.
+- #1036 @ c268c6fb88df4c8ff5faf90bb28f8fe2012cdc86; Draft 45993454079 und SHA 45993518171 erfolgreich, physische iOS-/responsive End-to-End-Abnahme weiterhin ausstehend.
+- #1040 @ 15697b691130583ae0d97886a4ea301de38aaadd; Draft 45991628957 und SHA 45991664562 erfolgreich ausschließlich für Original-HEAD. Korrekturcommit 90157f0b44a9abbf84f1d75352ca94ca778817b4 mit 59/59 historischen isolierten V8-Prüfungen, keine Übertragung dieses Befundes auf Node-Runner.
+- Exakte korrigierte Helperfunktion im V8-Isolat mit unabhängig abgefragten Original-.528-PR/Run/Job-/Commitdaten ausgeführt: vollständige 16/1/22 Inventare, Pages Versuch 2, Source 548 s, Bot 41 s, Installer 1103 s; vier negative Varianten (fehlender Job, falsche Version, roter Katalog, gemischter Attempt) abgelehnt; keine Signatur-/Reuse-/Release-Autorisierung.
+- 13 Original-Git-Blobs Modus 100644; alle betroffenen Ausgangspfade auf .528 gegenüber .527 byteidentisch bzw. neu. Vollständige kombinierte Draft-, Review-, Source-, Installer-, Worker-/Pages-, Stable- und Katalogabnahme noch erforderlich.
+- Exakte Helper-/Test-Blobs aus dem gemeinsamen .529-Intake, 59 bestehende + 5 neue isolierte Prüfungen: alte Implementierung 60/64, korrigierte 64/64; kein vollständiger Node-Runner-/CI-Nachweis.
+
+# MID v0.9.85.528 · Flüssigere Modellkarten und zuverlässige RUC-Diagnoseartefakte
+
+- Stable .527 @ 7e5e2385b0092e40c268ed1f0c7203325c8d18e4; Installer 45973926187 mit erfolgreichem Pflichtpfad, Worker, Pages Versuch 2, Stable und Release-Katalog.
+- #1021 @ 0d4337ddb923fada43a3a4a0f0b4f84c3c1433ca: Original-Draft 45955889905 und SHA 45955913061 erfolgreich. Reale Karten-/Export-/Label-Collision- und physische iOS-Abnahme nicht daraus ableiten.
+- #945 @ 680d83e7491b8fa1d2e85d961366ea327a3b6add; ref-freier selektiver Kandidat d5eb956097c1a7ce437081782ec5b3d61182f206 auf .526. 1 Positiv-/8 Negativfälle historisch im JS-Isolat geprüft; kein vollständiger Diagnoseworkflow-Run behauptet.
+- 18 exakte Originalblobs mit Modus 100644, disjunkt zum 109-Pfad-Diff .526→.527; keine alten Builds oder Produktversionsspiegel kopiert.
+- Kombinierte Draft-QA, Review, vollständige Source-/Installer-/Worker-/Pages-/Stable- und Kataloggates sowie erforderliche Browser-/Originaldatenprüfungen stehen aus.
+- Ursprünglicher Leit-HEAD 6e402cd73b23d7750ead62586035a8517fd89a68: Draft 45976772164, SHA 45989398778, Source-Gate 45989399227 erfolgreich; Bot 45990759946 blockierte vier offene Reviewthreads. Diese grünen Läufe gelten ausschließlich für diesen früheren HEAD.
+- Ref-freie Korrekturen 20078730203deb4cee076c303f5724b67096180f (isoliert 1 Positiv-/8 Negativfälle) und b75fb74780da0321db0e0e4ae3679d59ed9e2a9b (29 isolierte JS-Prüfungen an extrahierten Funktionskörpern, WeakMap-Evidenz im Isolat injiziert; keine integrierte SHA-/React-/Browser-Prüfung). Anschließende Wolken-Frame-Identitätshärtung und gesamter finaler HEAD benötigen eigene vollständige Draft-/Review-/Source-/Installer-Gates.
+- Draft 45994364882 / Job 140489918751 auf bd9f81338cc77e204a414b9f512dc235abbaf341: gezielte Regression stoppte an veralteter Ref-Array-Literal-Assertion; fachliche Selektionspriorität und verschärfte SHA-Frame-Identität werden im aktualisierten Test explizit geschützt. Finaler HEAD benötigt neue Runner-Abnahme.
+- HEAD 583c7b046563f782ad4daf798a6e92557cf038c4: Source-Gate 46007593930 success; Bot 46009120611 hielt fünf neue Reviewthreads vor Merge an. Die neuen Korrekturen benötigen eigene Draft-/Source-/Installer-Qualifikation; keine Wiederverwendung des alten Gate-Erfolgs.
+- HEAD e68956df54db64611c5aa4f4993a8279e4cd780a: Draft 46010208757 inkl. echtem React-Callback-Browsertest, SHA 46010253062, RUC-Diagnose 46010208486 und Source 46011609526 erfolgreich; Bot 46013623170 stoppte einen neuen P2-Retention-Reviewthread vor Merge. Korrektur erfordert eigene QA und volle Releasekette.
+
+# MID v0.9.85.527 · Zuverlässigere technische Qualitäts- und Übernahmenachweise
+
+- Stable .526 @ cc275420d602ae6313f8c6e5f81f28d50f57a122; #1029 @ 9d0f70506773b8445343bde131f5764f562ca3e0; #1024 @ a0698c55a7f340f7aab9ef692374d568130fb516.
+- Intake-Kandidat 59fcd8e0c04442edfa754206c4fa11c63930a9fd und Härtungskommentar #1024/7204342194. Historisch dokumentierte lokale kombinierte Pflichtregression 41/41 am ursprünglichen Integrationsstand c4f7f983d6ddaa42e6948b71fa24661756f95ec1. Die Review-Vitest-Suite wurde zunächst übernommen und anschließend in den unten aufgeführten Korrekturcommits angepasst; das 41/41-Ergebnis gilt ausschließlich für den ursprünglichen Stand.
+- Neue gemeinsame Draft-QA, SHA-Readback, vollständige Source- und Installer-Gates, Worker-/Pages-Entscheidung, Stable-Promotion und Katalog noch erforderlich.
+- Cubic-Review auf Leit-HEAD c4f7f983d6ddaa42e6948b71fa24661756f95ec1: vier Befunde. Korrekturcommit 120c8b2bca496fb689f94f068c7534e6912d5d93 mit historisch dokumentierter lokaler Pflichtregression 58/58. Diese Evidenz gilt nur für diesen Korrekturstand.
+- Cubic P2 auf dem vorherigen HEAD 120c8b2bca496fb689f94f068c7534e6912d5d93: unvollständige Provider-Assertions. Die Korrektur befindet sich in 017ff7838b879fbef4f7c38a7eb2e5c5d4d84ce8 (Testblob 91480e3e6b5c40bd54bcf5132072dde72585e9e1, zuvor dokumentierte lokale Provider-/Mutationsprüfung 12/12 am korrigierten Teststand).
+- Runner-Nachweis ausschließlich für 017ff7838b879fbef4f7c38a7eb2e5c5d4d84ce8: Draft/Vitest 45949082709, SHA-/Blob 45949130827 und Source-Gate 45951134201 erfolgreich. Release-Bot 45952400819 stoppte wegen offenem Provenienz-Reviewthread. Für jede nachfolgende Notes-Korrektur ist die eigene SHA-gebundene Runner- und Release-Abnahme erforderlich.
+
+# MID v0.9.85.526 · Stabilere Kartenübergänge und ressourcenschonende Umfeldkarte
+
+- Stable .525 @ 56011238b20955cbbfa1ffa039a66eb96156ab37; #1030 @ 80e8a3b79081f34519f97c500832cc834cc529e7; #1031 @ bdf40168985b9761bfef77f6637b9b53862a1e5d.
+- Drei exakte Originalblobs; vier Quell-/Testdateien mit gezielten Leit-/Review-Korrekturen; Source-Target und Release Notes zusätzlich.
+- Original-Draft-CI 45875376444/45884161644 und SHA 45875404307/45884199871 erfolgreich. Gemeinsame neue Draft-QA, Review, Source-Gate, Installer und Stable-Promotion erforderlich.
+- Erster Leit-HEAD 653813f01714e717b2b1525fcb57c1e562661ea5: Draft 45885043657 und Source 45891610344 erfolgreich. Bot 45893166556 hielt wegen fünf Review-Threads an; erneute vollständige QA auf korrigiertem HEAD erforderlich.
+
+# MID v0.9.85.525 · Verständlicher Wetterzwilling und effizientere RUC-Laufprüfung
+
+- Stable .524 @ 0625ec56f042511186c77c271d3122e70b9d90fd; #1026 @ 39e9f73db100617b2cedd55cdd8665ae21f4e60a; #944 @ 97496f86dac3eb8df24c8ec10b906e4607e28316.
+- Neun Originalblobs selektiv übernommen. #1026 direkt auf .524; beide Ausgangsblobs von #944 unverändert auf .524.
+- Original-Draft-CI 45823752525 und 44461403592 erfolgreich; neue gemeinsame QA, Source-Gate, Installer und Stable-Promotion erforderlich.
+
+# MID v0.9.85.524 · Meteorologisch sinnvolle Kartenextrema und präzisere Klima-QA
+
+- Stable .523 @ d788b927ef67c25c9e9f8aab45ed4503dcf2b65d; #1023 @ d1403f1522c9bd18ed147d70603832123a911687; #1002 @ ed9908addeec0671c85a0290b48b34e8f294b326.
+- Neun exakte Originalblobs selektiv übernommen; vier Karten-Ausgangsblobs unverändert gegenüber .522, fünf additive Pfade auf .523 nicht vorhanden.
+- Historischer Klima-Audit bleibt Originalevidenz; aktueller travelPlanner.ts @ 537fbe569cc11c20fe4b36c23b5ac44cc58bbd3e enthält weiterhin die geprüften Aggregationsrisiken. Noch keine produktive Fehlerbehebung.
+- Draft- und vollständige Source-/Installer-Gates, Worker/Pages, Stable und GitHub-Katalog erst auf exaktem finalem Kandidaten nachzuweisen.
+
+# MID v0.9.85.523 · Zuverlässigere Priorisierung der MID-Entwicklungswarteschlange
+
+- Stable .522 @ 8bf0b230c27f2c4c34c8b37c70503e56a9bcc76a; #981 @ 3842fc44d8e7abf8b78466c914134924e00d6d48; unabhängige Spezialchat-Kandidatenkette @ 35c4c094856169ace55866dc914e7a4cd066c4ed.
+- Status vor Freigabe: QA-Kandidat; Draft-, vollständiges Source-Gate, Installer und Stable-Promotion auf finalem SHA nachzuweisen. #1019 bleibt bis zur getrennten Qualifikation zurückgestellt; #981 erst nach nachgewiesener Stable-Promotion und vollständiger Übernahme schließen.
+
+# MID v0.9.85.522 · Isolierte Logicc- und EPS-Diagnoseintegrität
+
+- Basis: main=mid-stable=Tag v0.9.85.521 @ 8c47a4d26c897dc428a80c814f27bbe847a1650f; Installer 45589782327 und Katalog erfolgreich.
+- Originalkandidaten #1017 4c7a785bc15a78e210936c500faa5ad207132a95 und #1000 41b8083c1a5f6a53d186df936aea650b1932c9af; nur selektive Dateiübernahme auf aktueller Basis, .521-Regression erhalten. Neue kombinierte Tests noch zu qualifizieren.
+- #1007/#1014 Owner-Pfad und authentifizierte Abnahme, #541 tatsächliche RUC/EPS-Vollversorgung und #901 historische Katalog-Recovery bleiben separat offen.
+
+# MID v0.9.85.521 · Zuverlässiger Start des Release-Installers
+
+- Basis: MID .520 @ cacaf877c3d06b71f8bde39e3d79f953ac29a8f2. Installer 45574997445 veröffentlichte Worker, Pages, Stable und Katalog.
+- Regression: Source-Bot 45569656600 stoppte nach erfolgreichem Paketschreiben beim Ref-Abgleich. Ursache der abweichenden Antwort bleibt offen.
+
+# MID v0.9.85.520 · Robustere Release-Metadaten und isolierte QA-Werkzeuge
+
+- Basis: main=mid-stable 0.9.85.519 @ 83d7bccba4ac1f747345e7944241ba50ed17d2c3, Installer 45501749806 Attempt 1, fachliche Gates/Worker/Pages/Stable erfolgreich, Katalog fehlgeschlagen, GitHub latest weiterhin .517.
+- Katalog-Originalfehler in Job 138836633506; tatsächlicher HTTP-Status unbekannt. .519 Tag existiert, Herkunft nicht belegt, Release fehlt; keine historische Katalog-Recovery autorisiert oder behauptet.
+- Node22 lokal 7/7 HTTP-Adaptertests (Vitest-Datei mit identischer Testlogik, nur Importpfade angepasst); #1013 HEAD 9f0f1da2279f4dd52d6498e9dad266c3a4a77300 9/9, #991 HEAD fd21419437e6a282a693e31ed85b99806e0c7355 10/10. Kombinierte Draft- und vollständige Source-/Installer-/Worker-/Pages-/Stable-Gates bleiben Pflicht.
+
+# MID v0.9.85.519 · RUC-Pages-Provenienz nach isoliertem Katalogfehler
+
+- Basis: promotetes v0.9.85.518 @ 385117bb93d06403c33aea4ce4ceb7714f5bfc33; Installer 45466878720 Attempt 1, fachliche Gates erfolgreich, Katalog fehlgeschlagen. Katalog .518 weiterhin offen.
+- Originaler #1012-HEAD a845c912f2c9e334f24bacb1297d05c580f72415; ref-freier konsolidierter Quellkandidat 159be6f0c22cea8cfdf8bd64a6808e3e2dc31265; isolierter exakter Python-Helper 27/27 Fälle in reduziertem Originaldaten-Fixture (1 positiv/26 negativ). Keine vollständige Python-, Source-, Installer-, Worker-/Pages-, Stable- oder RUC-Live-Abnahme behauptet.
+- Vor Veröffentlichung verbindliche Originalgates einschließlich unveränderter Artefaktintegrität, aktuelle SHA-/Review-Evidenz, tatsächliche Stable-Promotion und Katalogreadback. Der unabhängige Nachweis produktiver Datenfrische und historische .518-Katalogabschluss bleiben separat offen.
+
+# MID v0.9.85.518 · Isolierte Logicc-Governance und zuverlässiger Dependency-Audit
+
+- Basis: veröffentlichte v0.9.85.517 @ 114d7d700bb627189943b5a840ca88085995bac3; Installer 45421269080 Versuch 2 erfolgreich.
+- Die isolierte Owner-Gateway-Operation bleibt bis zur Governance-Stable-Promotion und unabhängigen Live-Abnahme gesperrt. Keine zusätzlichen Rechte, Kosten oder Deploymentfreigaben.
+
+# MID v0.9.85.517 · Robusterer Pages-Archivabgleich
+
+- Ausgangsbasis ist der verifizierte GitHub-Release v0.9.85.516 @ 5f496372ff02b1b6f5bd5696a08c6f6245496802 (https://github.com/MeteoMartini/MID/releases/tag/v0.9.85.516; erfolgreicher Installer https://github.com/MeteoMartini/MID/actions/runs/45394002243).
+- Archividentität, Cache-Busting und Bytevergleich bleiben verpflichtend. Veröffentlichung und Stable-Promotion setzen sämtliche bestehenden Release-Gates voraus.
+
+# MID v0.9.85.516 · Wiederaufnahme der Pages-Veröffentlichung
+
+- Der Release-Kandidat baut auf dem installierten Stand `.515` (`ab96ac712fd4f3ba9be5af2cb546febf9ee13329`) auf. Der zuletzt veröffentlichte Stand ist `.513` (`331fffff081303e1c597badddfa4ae41c4b4e0f0`).
+- Installer `45256731707`, Versuch 1, scheiterte vor dem Pages-Deployment. Der separate lesende [Runner-Nachweis](https://github.com/MeteoMartini/MID/actions/runs/45362112280) prüfte Deployment `8001180786`, Archiv `14826697649` (SHA-256 `7cf9265850a9921c4300ec94b92c6dc350e498de9860fc5e5544799ab0b3692f`) und ausgewählte öffentliche Dateien. Der Lauf erteilt keine Release-Freigabe.
+- Veröffentlichung und Stable-Promotion setzen die vollständigen Release-Gates voraus.
+
+# MID v0.9.85.515 · LC 1.36 – P0 Mountain-Recovery nach rot gebliebenem .514-Installer
+
+- **Veröffentlichter stabiler Ausgangspunkt:** `mid-stable=331fffff081303e1c597badddfa4ae41c4b4e0f0` (v0.9.85.513). Der gesicherte Source-Merge für die unveröffentlichte .514 ist `294bf1b4181d25f9c8868de175e1ecb4cf2bb3b8`, dessen einziger Parent unverändert Stable .513 ist. Ein ausschließlich vom MID Release-Bot erzeugter nachfolgender ZIP-Commit `f6b4856ed1e2de8d659aa15383a2e06aac526bc0` auf `main` ist **kein** veröffentlichtes Release und darf nicht mitgeführt, gelöscht oder umgeschrieben werden.
+- **Fehler:** Installer #45195086142, Versuch 1, `heavy-mountain-visual` scheitert bei der echten Sommerprofil-/Stundenraster-Prüfung. 11 Jobs Erfolg, 1 Pflichtjob Fehler, 10 Folgejobs übersprungen, kein Pages-/Worker-/Stable-Promotion. Eine erfolgreiche Source-Matrix ersetzt diesen Fehler nicht. Ursache des konkreten 60s-Timeouts ist noch nicht endgültig reproduziert.
+- **Gezielter Quellfix:** In `src/mountainSports.ts` wird die meteorologische Höhen-/Standort-Cache-Identität von der rein präsentativen Saisonwahl getrennt; eine immutable Projektion sorgt für korrekte Sommer-/Winter-/Auto-Ansicht auch bei später eintreffender asynchroner Anreicherung. Browser- und Unit-Regressionen behalten den echten 60s-Grenzwert und ursprüngliche Wetter-/NoData-/Höhenverträge unverändert.
+- **Recovery-Abnahme:** zunächst der verbindliche `tools/ci/audit-failed-release.mjs` auf GitHub-originaler vollständiger Installer-Historie. Vor Merge verlangt der bestehende `tools/ci/mid-review-premerge-guard.mjs` unter Main/Stable-Drift `eligibleForReview=true`; der temporäre synthetische Source-Gate-Checkout darf nur das nachweislich vom Main-Parent übernommene alte ZIP aus dem Test-Worktree ausklammern. Keine direkte Main-/Stable-Ref-Schreibung, kein Force, kein generischer Retry, keine ersetzten/geskippten Regressionen.
+- **Originale mitgeführt:** Sämtliche .514-Source-Änderungen aus #996 (Reisezeiten GEFS/EC46, lesender WMS-Live-Kartenaudit, dynamische Plugin-Governance), ohne alte ZIP-Datei. Keine fremden Spezial-PRs, RUC-Publisher-/Warn-/Provenienz-Schwellen oder zusätzlichen Services in diesem Recovery-Train.
+- **Status:** ausschließlich Draft/Source-Kandidat, bis das vollständige Source-Core4-/Heavy6-, SHA-/Review-, autorisierte Bot-ZIP-, Installer-Core4-/Heavy6-, Worker-/Pages-, Stable- und GitHub-Releases/latest-Gate echt erfolgreich ist. Release-Version 0.9.85.515 wird erst danach als veröffentlicht behauptet.
+
+# MID v0.9.85.514 · LC 1.34 – Reiseprognose-Originalzeit, lesender WMS-Audit und dynamische Plugin-Governance
+
+- **Live verifizierte Ausgangsbasis:** `main=mid-stable=331fffff081303e1c597badddfa4ae41c4b4e0f0`, veröffentlicht v0.9.85.513; vor Merge und Release die SHAs/Version/Rulesets/Parallel-PRs erneut abgleichen.
+- **Selektive Quelle:** #995 @ 6f07e1b4ec13f0fd51e39b7deb4567c423083656 (docs-only Governance, vorher bewusst auf Draft zurückgesetzt), #992 @ 580245ec5afd53181fa60c327c96b5b8c791c6e8 (wissenschaftliche GEFS/EC46-Reisekorrektur), #988 @ ed0eeb8ab8569ff886366bc0ea0160d7e8c71445 (read-only WMS-Originalzeit-/PNG-Audit). Alle drei sind ungemergte Spezialisten-Drafts; Git-Blobs nur auf gesicherter Stable-Basis selektiv übernehmen.
+- **Fachgrenzen:** Open-Meteo-Stundenregen zählt zum endgestempelten vorhergehenden Intervall, UTC-Momentantemperatur nicht. Unvollständige Tage und 7/7 Wochen nicht als vollständig ausgeben. Kein Wochenregen als Tageswahrscheinlichkeit, kein NoData als 0, keine künstliche Extreme-Glättung. PNG-Wire-Prüfung kein Karten-Wetterbeweis.
+- **Ausgeschlossen:** RUC-27h-Publisher/Shadow #541/#993/#991, Umfeldkarte #937, Änderungen an amtlichen Warnungen, neuen Endpunkten/Abos, GitHub Rulesets/Secrets sowie unkontrollierten Replit-/Agenten-Releases. Keine automatischen Watcher-Selbstbeauftragungen.
+- **Status:** ausschließlich korrekt versionierter, SHA-gebundener Integrationskandidat, bis zum realen Source-PR-Gate, Bot-Merge, serverseitigen ZIP, installer, Worker-/Pages-Gates, Stable-Promotion und v0.9.85.514-GitHub-Katalogreadback ausdrücklich **kein Release**.
+
+# MID v0.9.85.513 · LC 1.34 – 14-Tage-Ensemble als Hauptgrafik und Katalog-Job-Skip korrigieren
+
+- Releasefähige Ausgangsbasis `main=mid-stable=3195012b1b72b4cc3bbd762c2fbd859a924aadc7`, Version .512; vor jedem Merge und Installer erneut gegen SHA/Version/Rulesets/PRs prüfen.
+- Selektiver, Git-Blob-gebundener Design-QA-Intake aus #990 auf dieselbe funktionale Ausgangsbasis: genau eine sofort sichtbare kanonische 14-Tage-Ensemble-Hauptgrafik; bestehende Modell-/Quantil-/Tageswert-/Fallback-/A11y-Verträge wahren.
+- In drei identischen Installer-Workflowspiegeln nur für `catalog_release` die implizite GitHub-Actions-Erfolgsvererbung durch `!cancelled()` ersetzen, **zusätzlich** die originalen expliziten Build- und Finalizer-Erfolgsbedingungen beibehalten. Niemals frühzeitige Tag-Erstellung, historische Rückdatierung, Verschlechterung von Reviews oder Umgehung des vollständigen Publishers.
+- GEFS/EC46-#989-Nachfolger, RUC #541/#991 und Karten #988/#937 bleiben getrennte QA-Kandidaten; nicht als integriert/gelöst ansehen.
+- **Status:** SHA-gebundener Source-Kandidat, keine Veröffentlichung. Original Source-PR, Bot, Installer, Worker/Pages, Stable-Promotion und reale GitHub-`releases/latest`-Bestätigung sind eigenständig nachzuweisen.
+
+# MID v0.9.85.512 · Leit-Integration – GitHub-Release-Katalog nach Stable-Promotion
+
+- **Verifizierter Startpunkt:** `main=mid-stable=c5faca33885f8df4cc645be89ecc6befe93c55c0`, veröffentlichte v0.9.85.511, [Installer #45117904421](https://github.com/MeteoMartini/MID/actions/runs/45117904421) completed/success. Selektiver Original-Intake aus QA-Draft [#956](https://github.com/MeteoMartini/MID/pull/956) @ `cb80824ca54967903a4d7885b6380b8ea02c599e` statt unsicherem Merge des historischen .497-Baums.
+- Ausschließlich nach vollständigen Source-/Review-/ZIP-/Installer-/Worker-/Pages-/Stable-Gates erzeugt ein nachgelagerter **`workflow_dispatch`-Job des bestehenden Installers**, mit dem Source-Bot über dessen bestehende Concurrency-Gruppe serialisiert, den GitHub-Release-Katalogeintrag. Exakter lightweight Tag wird zuvor atomar und SHA-gebunden reserviert; vor/nach dem Release-POST müssen die unveränderten Branch-Refs und echte GitHub-Readbacks stimmen. Ein verwaister oder fremder Tag darf niemals automatisch neu geschrieben oder gelöscht werden. Keine zweite privilegierte Release-Automation oder neuen Secrets/Abos.
+- Original-Run-/Attempt-/SHA-/ZIP-only-Commit-/Stable-Parent-/vollständige Job-/Versionsspiegel-/Notes-/Tag-/Latest-Evidenz bleibt bindend. Ein vorheriger optionaler Pages-Artefakt-Prep-Job darf bei einem real erfolgreichen Deploy `skipped` sein; auch eine **frühere** fehlgeschlagene Pages-Deployment-Stufe ist nur dann als überholt anerkannt, wenn exakt ein **späterer** echter Pages-Deploy erfolgreich und der geschützte Finalizer grün ist. Jeder andere unbekannte, abgebrochene oder fehlgeschlagene Pflichtjob blockiert. Fremde/fehlerhafte Releaseketten erhalten keinen Metadatentag.
+- GitHub-Actions-Original-Run-Pfad muss exakt `.github/workflows/install-mid.yml` sein. Ein `release_noop=true`-Installer kann nur den schon vorhandenen Tag-/Release-/Latest-Body samt erfolgreichen vorherigen Original-Run und exakt gleichem Stable-/ZIP-Parent **lesend** bestätigen; bei fehlendem/metadatenfremdem Katalogeintrag fail-closed, ohne Nachpublikation oder falschen Green-Status.
+- **Status:** SHA-gebundener **Source-Kandidat**, bis zum vollständigen GitHub-Gate und echtem `releases/latest`-Readback **kein Release**. DWD-RUC/EPS #541, 14d-Design #975, Karten #937, Queue #981 und historische Kataloglücken werden nicht als erledigt gekennzeichnet.
+
+# MID v0.9.85.511 · LC 1.32 – Installer-/GDPS-Recovery-Qualifikation
+
+- Basis `main=mid-stable=35e904ec4e87ce725237e214141d9b640fd04692`, veröffentlichte v0.9.85.510; betroffene [#983](https://github.com/MeteoMartini/MID/issues/983) und [#422](https://github.com/MeteoMartini/MID/issues/422).
+- Abgebrochene Runner-Jobs bleiben ohne unabhängig verifizierbare externe Abbruchprovenienz nicht auto-retryfähig; der Original-Run und die nötige Operatorprüfung werden sichtbar.
+- Die echte GDPS-Wiederherstellung nach injiziertem HTTP 502 erfordert nachweislich neue Originaldatenanfrage und gültige INIT-Zeit. Kein erzwungener Klick, keine gelöschte Regression und keine Fake-Wetterdaten.
+- Andere Issue-/PR-Kandidaten (#541, #975, #981, #956, #937) sind dadurch nicht als erledigt anzusehen. Vollständiger Protected Release Train bleibt bindend.
+- **Status:** QA-Integrationskandidat, kein Release. Das Source-Gate des früheren Heads `3e929f8633dfcfc5452811480ec23b99efb72e34` war erfolgreich; nach den Reviewkorrekturen sind erneute SHA-genaue Source- und Review-Gates für den finalen Head erforderlich. Bot-Merge, Installer, Worker-/Pages-Gates und Stable-Promotion sind noch nicht nachgewiesen.
+
+# MID v0.9.85.510 · Leit-Integration – DWD-RUC-Fast-Nachholung
+
+- Source-Kandidat auf verifiziertem `main=mid-stable=73f64f833ecb0e48666834e9c44588e05cea1e31` / v0.9.85.509. Aus QA-Draft [#980](https://github.com/MeteoMartini/MID/pull/980) exakt geprüfte Workflow-/Sync-Quellblobs selektiv auf Stable übertragen. Keine alten .508-Snapshots als Produktionsbasis und keine parallele Kopie des RUC-Workflows.
+- Zusätzliche geschützte :28/:58-UTC-Slots prüfen jüngste Fast-Publisher-Erfolge bzw. aktive Publisher-Jobs, bevor native DWD-Downloads starten. Die existierenden :13/:43-Fast-Lane- und :11/:41-Vollpfade sowie die Originaldaten-/EPS-/NoData-/SHA-/Pages-Gates bleiben erhalten. Mehrmaliges Anstoßen ist kein Nachweis neuer DWD-Daten; keine frischen Originale und keine falschen Nullwerte erfinden.
+- Verpflichtende SHA-gebundene Source-, Review-, vollständige Core/Heavy-, Release-ZIP-, Installer-, Worker-/Pages- und Stable-Promotion-Gates bleiben ausstehend, bis ihre echten GitHub-Runs abgeschlossen sind. Keine neue kostenpflichtige Infrastruktur. RUC #541, Karten/14d-P0 #952/#975, Release-Katalog #901 und Katalog-Draft #956 separat weiterverfolgen.
+
+# MID v0.9.85.509 · LC 1.30 – UV-Datenlücken und Canvas-Überblendungen
+
+- **Source-Kandidat** auf verifiziertem `main=mid-stable=363815e328443805595f9adf8a978c7f609202bb`, veröffentlichte v0.9.85.508. Disjunkte Git-Originalblobs aus QA-Draft #967 (`ef3858790a5e48078cdbb42aef7311276cf601ba`, meteorologischer UVI/UTCI-Fallback) und #908 (`4ae6e928a56a85ee3120124b05ca587f72b4bf84`, Canvas-Pixelbudget/Background-Recovery). Die vier bereits produktiven Zielpfade sind seit den QA-Basen byteidentisch auf Stable; neue Quellen/Tests waren auf Stable nicht vorhanden.
+- Ziel: streng numerischer originaler UV-Stundenmittelwert (Missing != 0), Tagesmaximum ohne künstliche Null, vorhandener Apparent-Temperature-Fallback; begrenzte nur optische MapLibre-Canvas-Duplikation ohne Glättung von Wetterextremen und Hintergrund-Eventstau.
+- Die jeweils alten Draft-Tests ersetzen **keine** unabhängigen finalen .509 Source-/Core-/Heavy-/Vitest-/Browser-/iOS-/Review-/Installer-/Worker-/Pages-/Stable-Gates. RUC-P0 #541 ist unabhängig und bleibt bis frischer DWD→Pages→Worker→MID-Nutzung offen. Keine neue kostenpflichtige Infrastruktur, R2 oder AI-Provider.
+- Veröffentlichung ausschließlich über den bestehenden geschützten SHA-gebundenen Source-PR→Bot-Merge→serverseitiges ZIP→Installer→Worker/Pages→Stable-Promotion. Status zum Source-Cut: Kandidat, **noch keine Release-Freigabe**.
+
+
+# MID v0.9.85.508 · Worker-Abruf der Fast-Signaturschlüssel
+
+- Source-Kandidat auf Stable f798f1bedd230c0890200f65e53b1596ccfc3fb5. Der .507-Worker erreicht issuer-keys-request. Der Schlüsselabruf am festen GitHub-Endpunkt unterscheidet HTTP-Redirects von Transportfehlern. Source-Gate, ZIP, Installer, Worker/Pages, Stable-Promotion und Produktionsnachweis stehen aus.
+
+# MID v0.9.85.507 · Abruf des Fast-Lane-Belegs
+
+- Source-Kandidat auf Stable c13fbd57afcd30d8fce92b6b574c10d7e78debc4. Der Live-Worker .506 scheitert vor dem HTTP-Status beim signierten Fast-Beleg. Der Beleg wird über den regulären Pages-Einstieg per Abruf ohne Cache angefragt. Source-Gate, ZIP, Installer, Worker/Pages, Stable-Promotion und Produktionsnachweis stehen aus.
+
+# MID v0.9.85.506 · Fast-Lane-Vertrauensprüfung im Worker
+
+- Source-Kandidat auf Stable c710c691a5b56ef79c26325d1b167c0af073d550. Der bestehende opt-in Fast-Healthcheck erhält einen festen Prüfstatus und bei HTTP-Fehlern den Statuscode. Es werden keine Belege oder Schlüssel ausgegeben. Source-Gate, ZIP, Installer, Worker/Pages, Stable-Promotion und Produktionsnachweis stehen aus.
+
+# MID v0.9.85.505 · Fast-Lane-Workerabruf
+
+- Source-Kandidat auf Stable 0583ac77f61e94f27ae7ac3d28fd0b566b6ae5fb. Abrufgrenzen, Cloudflare-kompatible Schlüsselabfrage und opt-in Fast-Status unter ruc-health. Source-Gate, ZIP, Installer, Worker/Pages und Stable-Promotion und der Nachweis der Nutzung im produktiven Worker stehen aus.
+
+# MID v0.9.85.504 · ICON-D2-RUC über Open-Meteo
+
+- Source-Kandidat auf Stable 44edbf5365763f98d68c2814c038d222728859d7. Originale DWD-Phasenzellen behalten Vorrang. Provider-Zellen werden getrennt attribuiert. Aus der Metadatenabfrage wird keine individuelle Feldlaufzeit abgeleitet. Die Rückfallreihenfolge beginnt mit DWD-Originalen, danach folgen Open-Meteo-RUC und reguläres ICON-D2. Source-Gate, ZIP, Installer, Worker/Pages, Stable-Promotion und Produktionsabnahme stehen aus.
+
+# MID v0.9.85.503 · SHA-gebundene RUC-Pages-Reparatur
+
+- Stable .501: c6e5aa75d18b810b066f685f30ff6b0b35e030df. Bestätigter, fehlgeschlagener .502-Installerstand: 390421d54f6d0482e2007a488cb38ad4c68aef04 (PR #971; Actions 44995889909).
+- Der Pages-Resolver erkennt unter der bestehenden Pages-Sperre genau den eigenen laufenden Job anhand von Workflow, Run, Versuch, Event-SHA und Job-URL. Fremde, unbekannte oder uneindeutige Deployments werden weiterhin abgelehnt. Signatur-, Artefakt-, Daten- und Stable-Prüfungen sind weiterhin verbindlich.
+- Produktionsnachweis nach Stable-Promotion: frische originale Fast- und Voll-RUC-Läufe sowie tatsächliche Nutzung in MID. Open-Meteo ICON-D2 und AROME werden nach ihrem jeweiligen Modellvertrag geprüft.
+- Status: Source-Kandidat. ZIP, Installer, Worker/Pages, Stable-Promotion und Produktivnachweis stehen aus.
+
+# MID v0.9.85.502 · RUC Fast Pages-Deploymenthistorie
+
+- Basis `c6e5aa75d18b810b066f685f30ff6b0b35e030df`, Fehlernachweis Actions `44993474635`.
+- Resolver akzeptiert die vollständige erste Seite mit 30 Einträgen. Ohne nachgewiesenes erfolgreiches Deployment bleibt die Veröffentlichung gesperrt. 24 Resolver-Tests bestanden. Der Live-Readback identifizierte das Stable-Artefakt `14727993173`.
+
+# MID v0.9.85.501 · LC 1.29: Kostenneutrale DWD-RUC-Fast-Lane mit OIDC-Herkunft (Source-Kandidat)
+
+Basis `9756419d` → OIDC `1b791cbd` → Version `8e984426` → geprüfter Source-PR-Stand `f8fa9f2130031369481fe3640707e3bb00e0ca00` (signierter Pages-Beleg vor optionalem R2-Altpfad).
+
+**Ausgangsbasis:** veröffentlichtes `v0.9.85.500`, `main=mid-stable=9756419d5af4933e9ff023aed568e42de500e97b` (21.11.2026). **Original-Kandidat:** unveränderlicher Git-Commit `1b791cbd4f46e6fb95109fda8b6081cf3da65325` mit exakt einem Parent auf Stable und 14 geprüften geänderten Pfaden; kein historischer #946-Draft ungeprüft übernommen.
+
+**Inhalt:** SHA-spezifische GitHub-Actions-OIDC-Herkunft ohne R2-Binding oder R2-Abonnement, streng geprüfte native 0–6h-DWD-Run-/Punkt-/Chunk-Provenienz, Pages-Namespace/Readback/Rollback und Worker-Fast-Punktverwendung. Original-27h/EPS20- und `ruc/latest.json`-Vollpfad unverändert, EPS-Missing != 0. Bestehende Pfade für amtliche Warnungen bleiben unverändert.
+
+**Status:** Nur vorbereiteter Git-Objekt-/Source-Kandidat auf Basis des ursprünglichen QA-Commits. Noch keine eigenständige Build-/Core-/Heavy-/Security-/Original-GRIB-/Cloudflare-/Pages-/Worker-/Client-/iOS-Abnahme, kein gemergter PR, kein install-mid.yml und keine Stable-Promotion. Der bewährte Source-PR-Gate→geschützter Bot-Merge→serverseitiges ZIP→Installer→Worker/Pages→Stable-Pfad bleibt unverändert. Fast-Pages-Betrieb darf erst nach tatsächlicher Freigabe und zwei verschiedenen frischen DWD→MID-End-to-End-Readbacks als vollständig funktionieren gemeldet werden.
+
+# MID v0.9.85.500 · LC 1.27: fokussierter Settings-Mount und bedienbare Dashboard-Reihenfolge (Source-Kandidat)
+
+**Verifizierte Ausgangsbasis:** `main=mid-stable=43759c68d001e5c8e6409f6ef2916a6610bbbad4` / v0.9.85.499. Original-Intakes: #959 `deee1e570b90b1a31d87039d3a2337187dfc9e81`, #963 `f5ec03a6f39207b9887f3e645cfe2a08d78d0f7c`. Innerhalb `SettingsManager` war der originale Eingangscode bis Stable .499 byte-identisch; nur die 301-Zeichen-Änderung wurde aus #959 übernommen, ohne die zuvor veröffentlichte räumliche Cache-Provenienz-Anzeige zu ersetzen. Dashboard-Reihenfolge/Ansage disjunkt aus #963. Kein neuer RUC-/WMS-/Warn-/Einheiten- oder Release-Autorisierungspfad; 27h-RUC, native Fast-Lane und NoData bleiben unverändert.
+
+**Status:** Nur SHA-gebundener Source-Kandidat. Original-Draft-Tests ersetzen keine unabhängigen v0.9.85.500 Source-/Core-/Heavy-/Browser-/iOS-/Review-/ZIP-/Installer-/Worker-/Pages-/Stable-Gates. Insbesondere kein Beleg einer gemessenen Performance-Ersparnis oder einer physischen VoiceOver-Abnahme. #541 bleibt eigenständiger P0-Datenvorfall; #901 GitHub Release-Katalog bleibt bis autorisierter Installer-Verdrahtung offen.
+
+# MID v0.9.85.499 · Leit-Integrationskandidat: ortsrichtige Forecast-Provenienz, Ensemble-Geometrie und WMS-Schutz
+
+**Verifizierte Basis:** main=mid-stable=`1592963e12688af4b2f8c74f933033235849dcb7` / v0.9.85.498. Originalquellen: [#953](https://github.com/MeteoMartini/MID/pull/953) `62f3c7554daeb1fe3b823353fc9e93b835a24c15`, [#957](https://github.com/MeteoMartini/MID/pull/957) `a4d558a5e729dceb2308c4d0f483a44e418ca67e`, [#955](https://github.com/MeteoMartini/MID/pull/955) `cbb159525f6ae0edd8994437a49f17a396fbb07d` und [#958](https://github.com/MeteoMartini/MID/pull/958) `bad89812662a45487638604e3b46e9345c733332`.
+
+**Integration:** originale SHA-gebundene Daten-/Diagramm-/CSS-/WMS-Blobs, ergänzte Pflichtregressionen, synchrones Worker-Doppelbundle aus neuester RUC-Fast-Lane plus WMS-Guard, vierteilige v0.9.85.499-Versionsspiegel inklusive Web/iOS/Service-Worker. Räumlich unbekannte Cache-Provenienz ist nicht als exakter Fresh-Hit zu behandeln, Missing Data nie als 0. NoData, Originaldaten, amtliche Warnungen, das 27h-Full-RUC und eigenständige 0–6h-Fast-Lane bleiben getrennt.
+
+**Status:** Source-Kandidat – keine erfolgte .499-Veröffentlichung, keine autonome QA-Freigabe. GitHub Source/Core/Heavy/Reviews, serverseitiges ZIP, install-mid.yml, betroffene Worker/Pages und Stable-Promotion bleiben unverändert verpflichtend; kein neues Gate oder Admin-/Force-Push-Bypass.
+
+# MID v0.9.85.498 · LC 1.23: unabhängige DWD-RUC-Fast-Lane, Pages-Rollback und geprüfter Worker-Punktpfad (SHA-gebundener Source-Kandidat)
+
+**Kanonische Quellbasis:** main=mid-stable=`9fd872a789f4b158bc691d085589616c2c04f776`, veröffentlichtes v0.9.85.497. Quell-Intake: ref-freier Git-Commit `089cb6a34d3837620d5a3ecd5ad1b93a61730e7e` mit exakt dieser Stable-SHA als Parent. Das ursprüngliche #946-Draft liegt noch auf .496 und darf nicht ungeprüft anstelle des aktuellen Stands gemergt werden.
+
+**Fachumfang:** unabhängiger originaler DWD ICON-D2-RUC +0…+6h-Pages-Stream, native Quellen (7 Stunden, 73 echte 5-Minuten-Termine, 25 echte 15-Minuten-Termine), SHA-geprüfte gzip/raw-Chunks, eigenständiger Publisher unter bestehendem `mid-pages`-Lock, separat verifizierbarer Pages-Rückfallversuch (nicht atomar garantiert) und Worker-Punktadapter nur bei extern authentisiertem Manifest-Digest. Fehlendes EPS ist `unavailable` und niemals 0%-PoP; Missing Data ist `null`, echte Nullen bleiben 0. Regulärer +27h/EPS20-Pfad und `ruc/latest.json` bleiben unangetastet.
+
+**Bisherige Originaldaten-Evidenz, nicht aktuelle Produktion:** 19.11.2026 21Z, 188/188 DWD-Original-GRIB2 mit ecCodes erfolgreich dekodiert, 542040 native Rasterpunkte, 253804736 Byte Original-FAST-Daten, 4300 komprimierte Chunks mit insgesamt 100867012 Byte und echter Offline-Punktdecoder. Siehe PR #946 Kommentare 7024465544 / 7024894315. Die produktive Worker-Aktivierung bleibt ohne einen der beiden zulässigen externen Vertrauensanker gesperrt: entweder eine administrativ gesetzte `MID_DWD_RUC_FAST_MANIFEST_SHA256`-Bindung mit Freigabeflag oder ein unabhängig nach Pages-Readback abgelegter R2-Publisher-Beleg. Der öffentliche Pages-SHA allein ist niemals ein Vertrauensanker.
+
+**Release-Grenzen:** Dieser Text dokumentiert ausschließlich einen vorbereiteten Quellkandidaten. Kein neues Release, kein install-mid.yml, keine produktive Worker-/Pages-Promotion, kein echter iOS-/VoiceOver-Beleg. Der vorhandene Source-PR-Gate → kontrollierter Bot-Merge → serverseitiges ZIP → Installer → einschlägige Worker-/Pages-Gates → Stable-Promotion ist vollständig nachzuweisen. Reviewerbefunde und unveröffentlichte, überlappende Worker-Arbeit (#955) vor gemeinsamer Übernahme sorgfältig behandeln.
+
+**Neuer ref-freier Fast-Trust-Integrationsstand:** Der geschützte Pages-Publisher erstellt einen SHA-/Run-/Stable-gebundenen Beleg und schreibt ihn nach erfolgreichem öffentlichen Readback in den bestehenden MID-RUC-R2-Bucket. Der Worker kann diesen vom öffentlichen Pages-Manifest unabhängigen Beleg ohne erneutes Worker-Deployment übernehmen; eine ausdrücklich deaktivierte Funktion bleibt aus. Fehlgeschlagene Trust-Übertragung führt zum bereits vorgesehenen Pages-Rollback. Source-/CI-/Cloudflare-/Live-Abnahme **noch offen**. Siehe `docs/implementation/MID_RUC_FAST_TRUST_RELAY_2026_11_20.md`.
+
+
+---
+# MID v0.9.85.497 · LC 1.21: responsive Lade- und Ensemble-Anzeige, Tag-/Nacht-Kontrast (Source-Kandidat)
+
+Verifizierte Ausgangsbasis: `main=mid-stable=256aabe286f7daa00dc0e320815dd8dacb7b4706` / v0.9.85.496. Aus dem isolierten QA-Sammel-Intake #948 wurden 13 exakt quellengebundene Original-Git-Blobs aus den Spezial-Drafts #934 (11) und #942 (2) auf Stable übernommen. Die auf #948 erkannte Widget-SVG-Exportregression wurde ohne Testabschwächung durch einen ausdrücklich exportfähigen Fallback beseitigt. Datenwerte, Wettermodelle, NoData, WMO/DWD-Warnungen und RUC-Produktionswege bleiben unverändert. Die bisherige QA zum kombinierten Draft ersetzt **nicht** die unabhängigen Source-/Review-/Core-/Heavy-/Web-/iOS-/ZIP-/Installer-/Worker-/Pages-/Stable-Gates dieses versionierten Integrations-HEADs. Keine automatische Merge-/Releasefreigabe aus Dokumentation.
+
+# MID v0.9.85.496 · Read-only PR-Cleaner, Stationsdaten und RUC-Restore (Source-Kandidat)
+
+Verifizierter veröffentlichter Ausgangsstand ist v0.9.85.495, `8382ff3461ae21a385636e8261104b99bb8fccd0`. Der Leit-Chat integriert selektiv 16 unveränderte Original-Git-Blobs aus den QA-Drafts #941 (7), #940 (7), #939 (2) und bewahrt alle übrigen bestehenden Code- und Fachverträge. Der Cleaner prüft künftig nur lesend eingehende PRs gegen den wirklich veröffentlichten Stable, ohne autonome Schließ-/Merge-/Releaseentscheidung. Stationsobservationsalter und Messnull/NoData werden nachvollziehbar gehalten; parallele RUC-Snapshot-Wiederherstellung verhindert konkurrierende doppelte Manifest-Pfade.
+
+Eine kombinierte Freigabe erfordert den bestehenden kontrollierten SHA-gebundenen Source-PR-Gate, unabhängige Core-/Heavy-/Review-/ZIP-/Installer-/Worker-/Pages-/Stable-Gates. Nach echter Promotion muss ein neues reales `pull_request`-Ereignis einen ausgeführten `intake`-Job nachweisen; ein grünes `stable_ready` mit übersprungenem `intake` genügt nicht. Kein neuer Releasepfad, kein RUC-Originaldaten-Fallback, keine Abschwächung amtlicher Warnvorgaben. [Release-Notizen](docs/releases/MID_RELEASE_NOTES_0.9.85.496.json).
+
+# MID v0.9.85.495 · Ensemble- und Stations-Niederschlagsintegrität (Source-Kandidat)
+
+Der gemeinsame veröffentlichte Ausgangsstand ist v0.9.85.494 auf `eee0bb0ac351115f5e85b7625825cc8d1376594f`. Die auf diesem Stable SHA-konfliktfreien Original-Git-Blobs aus #919 (HEAD `d3a0f9b6cb8f893d01dccf56bb30a0f0708493d6`) und #936 (HEAD `e802d2aae99c661d48d27a179d74446082a74439`) wurden für den kontrollierten Source-PR zusammengeführt. Originalwerte, zeitliche Akkumulation und echtes Nullereignis bleiben klar von Missing und negativen Beobachtungen getrennt. Zusätzlich wurde der ältere Nebenwirkungs-Regressionstest von #925 ergänzend zum neueren rendernden Test erhalten. [Release-Notizen](docs/releases/MID_RELEASE_NOTES_0.9.85.495.json) und [wissenschaftlicher Ensemble-Nachweis](docs/implementation/MID_AUDIT12_ENSEMBLE_CUMULATIVE_NODATA_2026_11_18.md).
+
+Das ist zunächst ausschließlich ein Integrationskandidat, kein Release. Die vollständigen SHA-gebundenen Source-, Review-, Core-/Heavy-, Browser-/iOS-, ZIP-, Installer-, Worker-/Pages- und Stable-Gates bleiben verbindlich. RUC-Quelle #541 und räumlicher Forecast-Cache #935 sind getrennte Aufgaben; kein künstliches Frisch- oder Warnfrei-Signal.
+
+# MID v0.9.85.494 · Lesbare Ortsnamen und zugängliche Wetterinfos (Source-Kandidat)
+
+Basis: veröffentlichter MID v0.9.85.492, `040402cf8ecd40c10a3fe3389d15a1c4f96c2826`. Nach SHA-verifiziertem Source-/Parallel-PR-Abgleich wurden drei ursprüngliche UI-Produktblobs aus #925/#927 und die zugehörigen Tests/Browser-Fixtures aus #933 HEAD `ad3c59dabb3c5aa001aaab3dc52810a944d7914d` auf den aktuellen Stable-Tree übertragen; dessen früherer HEAD bleibt als Eltern-Commit erhalten. Release-Notizen: [docs/releases/MID_RELEASE_NOTES_0.9.85.494.json](docs/releases/MID_RELEASE_NOTES_0.9.85.494.json). Die fachlich getrennten RUC-Originaldaten-/Frische- und Sicherheitsvorgaben aus .492 bleiben erhalten. Alle historischen Changelog-/Source-Abschnitte inkl. .492 bleiben bytegenau erhalten. Diese Umsetzung ist ausschließlich ein Source-Kandidat; neues vollständiges Source-, Core-/Heavy-, Review-, Installer-, Worker-/Pages- und Stable-Gate auf dem kombinierten HEAD erforderlich. Keine Produktivfreigabe allein durch diese Dokumentation.
+
+# MID v0.9.85.492 · Frischeprüfung für RUC-Niederschlagsdaten (Source-Kandidat)
+
+Basis: MID v0.9.85.491, `3f9c5e24dc55fa5154732a1ba73961ba76c29788`. Drei unveränderte Originalblobs aus #541, QA-HEAD `70cc07b881dd18e780e0c4e5d08c5759fbe60305`. Vorgesehen für das vollständige MID Source-Gate und den regulären Release-Train. Fast-Lane und RUC-Veröffentlichungsvorgaben bleiben unverändert.
+
+# MID v0.9.85.491 · Ensemble-Skalierung, Kartenlegende und vollständige Wochenwerte
+
+Status: Source-Kandidat. Source-, Review-, Installer-, Worker-/Pages- und Stable-Freigaben stehen aus. [Release-Notizen](docs/releases/MID_RELEASE_NOTES_0.9.85.491.json) und [Umsetzung](docs/implementation/MID_DESIGN112_ENSEMBLE_SCALE_BENCHMARK_HANDOFF_2026_11_17.md), [Umsetzung](docs/implementation/MID_DESIGN114_MODEL_MAP_LEGEND_CONTAINER_2026_11_18.md), [Umsetzung](docs/implementation/MID_AUDIT11_SUBSEASONAL_WEEK_COVERAGE_2026_11_18.md).
+
+Basis: MID v0.9.85.490, `42c188f44606f511826d2b6665b764c36b23412c`. Zwölf Originalblobs aus #913 (`f99b5e5ebc31fdaa923a6919d36de172ffbd5e4d`), #916 (`e5d4702ca88979c35e213ec2b6622de95cd13e2b`), #917 (`c9a7247a9426fe877616bb02ddd467af05205f48`) wurden mit Stable abgeglichen.
+
+# MID v0.9.85.490 · Touch-Sortierung und Wetterzwilling-Messlücken
+
+Basis: MID v0.9.85.489, `5fe79b03852a7464b4a510813920c1965d8ee0d0`. Quell- und Testdateien aus #900 (`d44d8dddbb63f4f31136dd518895ed51a27c0b61`) und #907 (`ca7d3ce048d48801879c14fbfc1ab874a6f64c7f`) wurden mit Stable abgeglichen und blob-identisch übernommen. Status: Source-Kandidat. Die Veröffentlichung setzt den erfolgreichen Release-Train voraus. [Release-Notizen](docs/releases/MID_RELEASE_NOTES_0.9.85.490.json), [Touch-Umsetzung](docs/implementation/MID_DESIGN20_DASHBOARD_TOUCH_TRANSACTION_2026_11_17.md) und [Messwert-Umsetzung](docs/implementation/MID_AUDIT10_OBSERVATION_DISPLAY_2026_11_17.md).
+
+# MID v0.9.85.489 · Archiv-Vorlauf und Changelog-Integrität
+
+Verifizierter Source-Train ab Stable `9fe4dfbcdfd5a1f8fec55efa868e22110a612953` / v0.9.85.488; Audit-Quellkandidat #899 `115012fce035b4d7dfc6eb937654bcda93ce8fb5` mit sechs Originalblobs, Changelog-Quellkorrektur aus #868 `dd9a9cc6eaca641785b095bf79862a4b1ba051cd` mit drei unveränderten Originalblobs. Versionierte Notizen unter `docs/releases/MID_RELEASE_NOTES_0.9.85.489.json`, technische Provenienz unter `docs/implementation/MID_LC_RELEASE_TRAIN_489_2026_11_17.md`. Geänderter `sync-version`-Vertrag aktualisiert nur den neuen Changelog-Abschnitt und bewahrt vorherige Inhalte exakt. Keine Integration der übrigen Karten-/Security-Spezialpfade. Fehlende GitHub-Release-Tags separat als #901, #839/#740 weiter unabhängig. Kein Release ohne vollständige SHA-/Core-/Heavy-/Review-/Installer-/Pages-/Worker-/Stable-Gates.
+
+Sicherheitsabhängigkeitswartung #903 als eigener, unveröffentlichter .489-Quellschritt: aus Original-PR-HEAD c094a97126ce755e4917a1051e462bbd5b6b8039 führen SHA-linear 34560bd791072e65672f3af69a2e2f3d77c772f2 (npm-gepinnter picomatch-Fork ohne Vite-Downgrade) und 771b6a5a772f63c6ef328e53d149de423d66a5a4 (bestehende Pflichtregression, 42 begrenzte CVE-ReDoS-Proben). Isolierte Node-22/npm-10-Sicherheits-, Integritäts- und Mini-Build-Tests sind kein MID Source-/Installer-/Web-/iOS-/Worker-/Pages-/Stable-Originalnachweis. #839/#740 bleiben separat; keine Freigabe ohne reguläre, erfolgreiche Pflicht-Gates.
+
+Nachtrag zur Freigabeprüfung (18.11.2026, Source-HEAD `3758d463e07576a49a36302e43068f206c231d99`): Der ältere Vollgate-Versuch `44183104251` scheiterte mit 11 Auditbefunden (5 HIGH, 6 MODERATE). Der neue vollständige Source-Gate-Lauf `44203788790` endete einschließlich Source-Kern, Core- und Heavy-Pflichtmatrix erfolgreich; die separate Auditprüfung des gepinnten Community-Forks `@ryotsu/picomatch@4.0.7-a` lässt 6 MODERATE zurück, aber keinen HIGH/CRITICAL-Befund. Der nachgelagerte Release-Bot `44205541585` verweigerte den Merge korrekt mit `MID_REVIEW_OPEN_THREAD` (fünf neue, noch nicht abgearbeitete Cubic-Threads). Die Drittanbieter-Abhängigkeit bedarf einer dokumentierten fachlichen Owner-Akzeptanz; ein erfolgreiches npm-Audit ersetzt diese nicht. Kein Merge, Installer, Worker-/Pages- oder Stable-Nachweis für `.489`; #839/#740 sind keine pauschalen Freigabeblocker.
+
+# MID v0.9.85.488 · Wetterzwilling-Messwerte und mobile Navigation
+
+Ausgangsbasis `main=mid-stable=ee70a92ae6ed83d3fa46445f4941e3db8b8675d4` / v0.9.85.487. Fachlich selektierte, SHA-identische Quell-/QA-Blobs aus #897 (`e5830085739252d2bc7e4a40b88d2abe39e883df`) und #893 (`c25c205844c29d1fb1bb2074be660332de2db10a`), keine Änderungen an WMO/DWD-Warnungen oder RUC. Versionierte Release-Notiz `docs/releases/MID_RELEASE_NOTES_0.9.85.488.json`; isolierte Integrations- und Freigabenachweise in `docs/implementation/MID_LC116_RELEASE_TRAIN_488_2026_11_17.md`. Aufnahme in Stable nur nach allen Source-, Review-, Core-/Heavy-, ZIP-, Installer-, Worker/Pages- und Stable-Gates; Draft-/Einzel-Tests gelten nicht als Releasefreigabe.
+
+# MID v0.9.85.487 · Wetterzwilling und Modellfrische
+
+Basis: Stable `a78465b655d25cafc9ecc0390080694cb7aca957`. Auditkorrekturen aus #884, #885, #886 und #890, geprüft in #868 auf `dd9a9cc6eaca641785b095bf79862a4b1ba051cd`. Veröffentlichung über Source-PR-Gate, Release-Bot, Installer und Stable-Promotion.
+
+# MID v0.9.85.486 · LC – Karten-Home/End und 14-Tage-Responsive-Qualität (SOURCE-DRAFT, KEIN RELEASE)
+
+Verifizierte veröffentlichte Ausgangsbasis `main=mid-stable=ccd1c0f60d67925aa01dd8d946b490fde4142709` / v0.9.85.485 mit fünf aktiven Branch-Rulesets. Elf fachliche Git-Blobs (9 aus #842/#844 und 2 browserseitige QA aus #846) aus #842 (HEAD `3d9a1bb489bb8bc0b7d15699957b6289398dfd07`) und #844 (HEAD `7d7422ab868dc0cda3094f24b97ad21e7a8f88f7`) sind disjunkt selektiert; zusätzliche React-19-Originalkomponenten-Probe aus #846 HEAD `e70b5aa36a1832aba6a1c081add4f839c629dc5a` prüft wiederholtes Home bei ausstehender Parent-Bestätigung und End/Home nach Modelllaufwechsel. Karten-Home/End bleibt nach neuem kontrollierten Frameindex ansprechbar; die 14-Tage-Prognose erhält zusätzliche Smartphone-Layouts und den Browser-QA-Vertrag für 32 reale Chromium-Kontexte mit simulierter 200%-Textvergrößerung. Dies ist kein Nachweis für native iOS-/VoiceOver-Abnahme und auch kein Beleg, dass der frühere 1440px-Index-/Timeline-Race-Befund vollständig behoben ist. Keine Änderung an Quellen-/Run-/NoData-/Akkumulations-/WMO-/DWD-Warnungssemantik, RUC-Pipelines, Workers oder geschützten Release-/Security-Gates. Issue #740 verbleibt beim Release-Spezialchat. Vollständige Source-, Core-, Heavy-, Review-, ZIP-, Installer-, Worker-, Pages- und Stable-Gates erst auf finalem Kandidaten-SHA abnehmen.
+
+# MID v0.9.85.485 · LC 1.9 – 14-Tage-Lesbarkeit und CSS-Owner-Guard (SOURCE-KANDIDAT, KEIN RELEASE)
+
+Verifizierter Ausgangs-Stable `main=mid-stable=8f4c950c3d0311f33ed3f9b89d0101d6cd556113` / v0.9.85.484, fünf aktive Rulesets. Zwei aktuelle Spezial-Drafts #840 `dd90d5b64f6aeb4ac0f517bc0aa64329e26ee722` und #841 `d327e6154dc26d696c74379f6dec994ccf57631b` wurden als exakt zwölf unveränderte Git-Blobs in den autorisierten LC-Integrationsbranch eingebracht (#843). 14-Tage-Wettertext wird vollständig umbrochen; kompakte Wetterwerte besser lesbar, bei schmalen Geräten neue Kopfgeometrie. PostCSS-Owner-Guard verhindert die unbelegte Lazy-Verlagerung gemeinsam genutzter Navigation-/Berg-/Prognose-CSS-Regeln; er setzt `safeToDefer` ausdrücklich nicht auf true.
+
+QA-Intake SHA `3418396a29e7b8c5682aeef6addfa1ab61c9cf55` mit gezielter kombinierter Draft-CI #43862957994 SUCCESS, jedoch **keine** Freigabe des versionierten Release-HEADs. Ohne erfolgreiche neue Source-/Core-/Heavy-/Review-/Budget-/Browser-/Installer-/Worker-/Pages-/Stable-Gates keine Veröffentlichung. Browser-QA nicht als native iOS-/VoiceOver-Abnahme ausgeben. #740 bleibt der Sicherheits-Spezialarbeit zugeordnet; kritische Sachbefunde werden nicht ignoriert. Keine Änderung an WMO/DWD-Warnungen, meteorologischen Quellen, Feldwerten oder RUC-Produktion.
+
+# MID v0.9.85.484 · MID LC 1.6 – konsolidierter Integrationskandidat (DRAFT, KEIN RELEASE)
+
+Zusätzlicher Sicherheits-Intake in den v0.9.85.484-Source-Draft: Privilegierte Release- und Self-Heal-workflow_run-Jobs filtern interne Quell- und Installer-Events vor Token-/Retry-Verwendung; frischer Retry-Readback per Run-ID/Workflowpfad/Event/Repository/main-SHA/Attempt; Logs nur in privatem mktemp-Verzeichnis. Kanonische CI-Spiegel und ausführende jq-Testfälle bleiben gebunden. #740 TOCTOU und vollständige Merge-/Installer-/Stable-Abnahme weiterhin offen; keine automatische Freigabe.
+
+Zusatz aus #829 (quellengebundene HTTP-429-Bremse ohne Schema-Gate-Senkung) und #830 (MapLibre-Layer-Batching und OS-Reduced-Motion; Spezial-HEAD `98387916d0dd3a2e93ac01d0a424c560fa603dc4`, nur vier disjunkte Dateien) in demselben `.484`-QA-Train vorbereitet. Aktuelle CI und Freigabe des endgültigen Kombinations-HEAD sind separat erforderlich; Stable bleibt bis dahin `.483`.
+
+Ausgangsbasis MID v0.9.85.483, `main=mid-stable=c9fadfcd0969e949a92f414b321627dd3d4fb0cc`. Aus den vier disjunkten Spezial-PRs [#825](https://github.com/MeteoMartini/MID/pull/825), [#824](https://github.com/MeteoMartini/MID/pull/824), [#826](https://github.com/MeteoMartini/MID/pull/826) und [#827](https://github.com/MeteoMartini/MID/pull/827) wurden SHA-identische Source-/QA-Blobs selektiv übernommen; 19 Versionsspiegel und die Benutzer-/Technik-Changelogs sind einheitlich auf v0.9.85.484 vorbereitet. Inhalt: nachweislich gültige Kartenzeiten und Screenreader-Ansagen, vor falschen Temperatur-Zeit-/Ortszuordnungen geschütztes Umfeldwetter, sparsamer PseudoSat-Scrub, vollständiger Security-Scanner-Ledger, CSS-Ownership-QA und 13 verhinderte Checkout-Credential-Persistenzen. Neue Originaldaten/IR10.8-Raster, kostenpflichtige Anbieter oder AI Router sind ausdrücklich nicht aktiviert. Der Source-Tree ist **kein** Freigabe- oder Veröffentlichungsnachweis; die vollständigen kombinatorischen QA-/Review-/Install-/Worker-/Pages-/Stable-Gates sind erst noch an der endgültigen SHA zu prüfen. Technisches Protokoll: `docs/implementation/MID_LC16_RELEASE_TRAIN_484_2026_11_15.md`.
+
+# MID v0.9.85.483 · MID LC 1.5 – Kombinationskandidat Performance + Umfeld
+
+Geprüfte Provenienz: Stable f9c0b182b0e11278651e2afa13039015e1aa0f0b, Performance #819 dcba04bfeb58ef4a3fa007922ec35faaddbc991f, Karten #820 2e1465456f46e33dd03f89ed2bfe1ba62c8cfbaf. SHA-identische Produkt-/Test-Dateien aus aktuellen Spezial-Drafts; keine Doppelübernahme von #815/#817 und kein externes AI-Router-Deployment. IR10.8-Offline-Auditor bleibt `activationAuthorized: false` wegen IR/WV-Zuordnung und fehlendem echten Originaldaten-/Renderer-Nachweis. Aktuell nur QA-Kandidat; vollständige Source-/Core-/Heavy-/Browser-/Review-/Installer-/Worker-/Pages-/Stable-Gates am finalen Kombinations-SHA stehen aus. Details `docs/implementation/MID_LC15_RELEASE_TRAIN_483_2026_11_15.md`.
+
+# MID v0.9.85.483 · Performance A–C: JS-Startup-Split, SHA-Budgets und CSS-Risikoprüfung (Integrationskandidat)
+
+Verifizierter Start: `main=mid-stable=f9c0b182b0e11278651e2afa13039015e1aa0f0b`, v0.9.85.482, fünf aktive Schutzrulesets. Übernommen wurden ausschließlich die Git-Blob-SHAs des bereits geprüften [Performance-Drafts #815](https://github.com/MeteoMartini/MID/pull/815), Head `8022f1d744c5226c829de93fc0167e4863fbec69`, auf einem **neuen, direkt von aktuellem Stable abgezweigten** `chatgpt/v0.9.85.483-css-js-performance-integration`. Die unveröffentlichte alte QA bleibt unangetastet. Der aktuelle Kandidat enthält React.lazy für vier nur bei Bedarf sichtbare Einstellungsoberflächen (Push, iCloud, Wetterzwilling und Datenverbindung), die statische SHA-gebundene Start-Asset-Messung mit CSS-Kaskaden-Risikoanalyse sowie neue Roh-/gzip-Limits. Die unabhängigen .483-Diagnosebuilds und gezielten Draft-Regressionen wurden geprüft; der vollständige Source-Gate-, responsive Browser-/Post-GC-/iOS-/VoiceOver- und Installationsnachweis steht noch aus. Meteorologie, DWD-Warnungen und RUC bleiben unverändert. Keine Produktfreigabe durch diese Dokumentation.
+# MID v0.9.85.482 · unterscheidbare Fehlerursachen bei API-Wetterdatenchecks (Source-Kandidat)
+
+Verifizierter Ausgangs-Stable `19a8af8f5d0c47784acde7628746fa9020ef4f62` / v0.9.85.481. Vier SHA-identische API-Diagnose-/Testdateien aus QA-Draft #816 erlauben jetzt die fachlich saubere Trennung zwischen Transportstörung (DNS/TLS/Timeout/Abort), Provider-HTTP-Status und tatsächlich mangelhaftem HTTP-2xx-Antwortschema. Pflichtkontrollen bleiben fail-closed; weder amtliche Warnungen noch Modelle, fehlende Daten, Temperatur-/Zeitsemantik oder UI werden geändert. Testnachweise und Quell-SHAs siehe MID_BUILD_CHANGELOG.md; vollständige Source-/Installer-/Stable-Abnahme dieses Kandidaten steht aus. Der parallel weiterentwickelte Design-Draft #815 bleibt unberührt. Keine Selbstfreigabe und kein Release ohne grüne Gates.
+
+# MID v0.9.85.481 · Viertelstunden-Umfeldwetter und ortsgebundene Werte (Source-Kandidat)
+
+Verifizierter Start `main=mid-stable=11d5793546f15e384bb36d7b7111818f41904bae`, v0.9.85.480. Im bestehenden Umfeld-Wetter nutzt die Karte gemeinsame MapLibre-Vektorgeografie und SHA-/Zeit-/Raster-geprüfte Wolken-/SigWx-Modellfelder. Bis +120 Minuten sind 15-Minuten-Ziele auswählbar, ohne kategoriale SigWx-Originalfelder oder amtliche Warnungen zu interpolieren. Bei glatten Wolkenänderungen wird eine ausdrücklich deklarierte zeitliche Visualisierung aus zwei gleichen Modellläufen erstellt; scharfe Änderungen, fehlende Werte und Modellwechsel bleiben ungeschönt oder NoData. Ortstemperaturen benutzen den realen Best-Match-Hourly-Pfad, keine Raster-Zufallspunkte; 15-Minuten-Zwischenwerte erfordern vollständige, plausible Stundenpaare. Die zentralen Temperaturziffern werden stärker kontrastiert, Ortsnamen nicht doppelt gezeichnet. Diese Source-Kandidatur ist keine QA-/Release-Freigabe; Originale, Prüfnachweise und Grenzen stehen im technischen Changelog.
+
+
+# MID v0.9.85.480 · schnelle Umfeld-Modellkarte und kompakter Kartenzeitvertrag (Source-Kandidat)
+
+Leitchat-Integration: vier SHA-identische Widget-QA-Dateien aus #810; private atomare PNG-Ersetzung und Negativ-/Concurrency-Tests. Für Orte außerhalb der ersten Modellabdeckung wird ein bestätigtes Folge-Modell statt eines ungeprüften D2-only-Abbruchs versucht; fehlende Felder bleiben NoData. Unabhängige Gesamt-/Browser-/Geräte-/Release-Abnahme noch ausstehend. Vor Freigabe aktuelle Spezialbranch-Änderungen neu verifizieren.
+
+Basis Stable v0.9.85.479 SHA `26e023f01662a5bf00f7543bcb02031634a101b9`. Kein direkter Stable-Schreibzugriff. Bestehendes MID-Kartenmodell Wolken + signifikantes Wetter für die kompakte Umfeld-Standardkarte; Radar und echte Satellitenbeobachtungen nur nach expliziter Wahl. SHA-/Run-/Gültigkeitsvalidierung und sichere NoData-Fälle; separate Best-Match-Ortstemperaturen mit bestehender wertbasierter ECMWF-Farbpalette (keine Änderung der Prognosequelle). In der Hauptkarte relative plus absolute Zeit einmalig in der sichtbaren Zeitleiste statt als verdeckte oder redundante Karten-Pille. Detailnachweise und offene QA siehe `MID_BUILD_CHANGELOG.md`.
+
+# MID v0.9.85.479 · In-App-Changelog und belastbare Codeprüfer-Evidenz (Source-Kandidat)
+
+Start main=mid-stable `c5e9d9e5a8af760a8c2b78ae456ef4abffc81442`, v0.9.85.478. Selektive QA-Herkunft: #808 `fdabe864505530faefb74d6e984bf5fa8e09b7ed` (Changelog-App-Rückweg) und #807 `b0f46cf2190341b240519232d541b82fec20803f` (Prüfwerkzeuge: registrierter Vertrag, gemessene Findings und Regressionen), beide historisch auf .477 erarbeitet und als unveränderte Dateiblobs auf neu verifizierter .478-Basis ohne Überschneidung integriert. Das Changelog öffnet als schließbarer Dialog innerhalb derselben MID-App und hält die vorherige Ansicht gemountet. Die alten Scanner-Findings gelten nicht als aktuelle Grünprüfung; optional heißt ausdrücklich nicht bestanden. Keine Änderung an amtlichen Warnungen, meteorologischer Herkunft, Datenlücken oder numerischen Prognosen. Vollständige Freigabe erfordert alle ursprünglichen Source-/Installer-/Deployment-/Stable-Gates.
+
+# MID v0.9.85.478 · authentische MID-Vektorbasiskarte und ortsgebundene Umfeldtemperaturen (Source-Kandidat)
+
+Ausgangspunkt v0.9.85.477, Stable `4f6c167cc41ab588dfeb2e512ad17a8683a99096`. Das in MID-Karten 1.6 angeforderte Umfeldwetter nutzt nun denselben MapLibre/OpenFreeMap-Renderer, Länderkonturen, Städte-, Fluss- und Wasserflächenebenen wie der Kartenbereich. Namens- und Populationsdaten stammen ausschließlich aus real verorteten Kartenquellen. Prognosetemperaturen aus Open-Meteo Best Match werden nicht aus zufälligen Rasterproben abgeleitet; Orts-/Zeit-/Einheiten-/Plausibilitätsprüfungen sowie NoData-Status bleiben bestehen. GIS- und meteorologischer Nachweis sowie noch offene Gates siehe `MID_BUILD_CHANGELOG.md`; kein Release ohne den vollständigen etablierten ZIP-/Installer-/Worker-/Pages-/Stable-Prozess.
+
+# MID v0.9.85.477 · download-artifact v8.0.2 (Source-Kandidat)
+
+Verifizierte Ausgangsbasis `main=mid-stable=8547d4a8420c648e0c28685ea7a5c3bb4b62baa7`, v0.9.85.476, fünf aktive Rulesets. Offizieller Upstream `actions/download-artifact v8.0.2`: GitHub Tag `v8.0.2` zeigt auf signierten Commit `9000827ccba6bdab643e8b6fd33ac0654aef8333` (07.10.2026), Vergleichsstand v8.0.1 `3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c`. Änderung verbessert HTTP-429-/Retry-After-Retry; vorhandene Digest-Mismatch-Errors dürfen nicht abgeschwächt werden.
+
+Herkunft: unabhängiger QA-Draft #773 @ `b4f34ded936d39bd8252081c5d4072ce3402da9d`, **nicht** blind gemergt. Zehn Paare `ci/github/workflows` und `.github/workflows` wurden jeweils am echten Stable-Blob auf Identität geprüft und ausschließlich am Action-SHA/Versionskommentar aktualisiert. `workflow-patches/install-mid.yml` entspricht dem kanonischen Installer, `scripts/sync-github-workflows.mjs` persistiert den neuen Pin. Drei vorhandene Regressionen prüfen die neue SHA; `test-security-pollen-maintenance-0985128.mjs` schützt alle zehn Spiegelpaare und den Legacy-Pin-Negativfall. Abfrage-/DWD-/RUC-Quelllogik, Trigger, Berechtigungen, Secrets, Bot-Reviewguard und Installer bleiben unverändert.
+
+Quellkandidat: Kein Ersatz für Source-PR-Gate, 4 Core-/6 Heavy-Shards, Review/CI, kontrollierten SHA-Merge, Release-ZIP, `install-mid.yml`, Worker-/Pages-Gates oder Stable-Promotion. Keine bezahlten Dienste. Fehlende Daten, Modelllauf-/Gültigkeitszeiten, offizielle Warnungen und Sicherheitsguards bleiben unverändert.
+
+# MID v0.9.85.476 · Umfeldtemperaturen und P1-Qualitäts-Piloten (Source-Kandidat)
+
+
+Gebündelte Freigabekandidatur: #803, Quell-SHA `d313c8da02b823afd7e801ebdb11002ecf250c35`. Extremwetter-Ausblick: Kurz- und Mittelfrist können mit einer validierten lokalen Vorschau sofort geöffnet werden. Kürzere begrenzte zentrale Abruffristen und kontrollierter serieller Direkt-Fallback vermeiden doppelte Datenanforderungen; fehlende Modelllauf-Metadaten und unvollständige Gefahrenfelder bleiben ausdrücklich gekennzeichnet. Eigene MID-Diagnostik ist keine amtliche Warnung.
+Die ursprünglichen fünf Dateien (3 Quellmodule, 2 vollständige Regressionstests) wurden blob-identisch in #804 übernommen; die beiden Drafts werden nicht unabhängig unter .476 veröffentlicht. Dieser SHA-bestehende Handoff ersetzt noch keine neuen Source- und Browser-Gates.
+
+Verifizierte Ausgangsbasis: `main=mid-stable=b598bf457461e0dfa838180a6fd7dfddb22a1487`, v0.9.85.475. Der Integrationskandidat übernimmt #801 selektiv und begrenzt die Darstellung auf vier tatsächlich angefragte georeferenzierte Temperaturpunkte zusätzlich zum gewählten Ort. Open-Meteo Best Match liefert je Punkt echten Celsius-Hourly-Wert und UTC-Gültigkeitszeit; fehlende oder unplausible Werte werden verworfen. Keine fiktiven per-Punkt-Modellläufe und keine Kopplung an die Niederschlagsphasen-Verfügbarkeit. Tests: `scripts/test-current-surroundings-temperature-0985476.mjs`, vollständige Baseline- und Core-Shard-Zuordnung. UI-/Kontrastpiloten ersetzen keine reale iOS-/VoiceOver-Abnahme.
+
+P1-Qualitäts-Piloten: actionlint 1.7.12, zizmor 1.32.0, Biome 2.6.7 als SHA256-geprüfte, ohne Token ausgeführte Quellenanalyse in der bestehenden Unit-Coverage-PR-Workflowstrecke; axe-core/Playwright 4.14.0 im optionalen Revisionsworkflow. Keine kostenpflichtigen Dienste, automatischen Fixes, neuen Release- oder Review-Berechtigungen. Ein neutraler oder fehlerhafter Pilot ersetzt nie den verbindlichen MID-Quell-/Review-/Installer-/Worker-/Pages-/Stable-Nachweis. Source-Kandidat, noch keine Releasebehauptung.
+
+# MID v0.9.85.475 · CodeQL-Action-Sicherheitswartung und Workflow-Provenienz (Source-Draft)
+
+Basis `34b4871b8512b9301d4a60906db2e2feaa4afcd5`, vorherige Stable v0.9.85.474. Offizielle GitHub-Tag-Provenienz: `github/codeql-action v4.39.3` → `33d7b85da1a04171e211befe2c739303b9a4c066`. Nur die beiden CodeQL-Actions und deren kanonischer Pin-Generator werden auf denselben SHA umgestellt. Source-Workflow und installierter GitHub-Workflow bytegleich, automatischer Sync darf den Pin nicht zurückdrehen. Neuer Pflichtregressionstest. Funktions-/Warn-/Wetterdatenlogik unverändert. Source-PR-/Bot-/ZIP-/Installer-/Worker-/Pages-/Stable-Gates bleiben vollständig bindend; diese Quelle dokumentiert einen Kandidaten, keinen bereits erfolgreichen Release.
+
+# MID v0.9.85.474 · Geschützter Release-Wiederanlauf
+
+Basis: a25e2c2c2ba6df0ca9ce285313a01df5048fb9c9. Der Merge-Guard prüft Paket-Herkunft, fehlgeschlagenen Installer und übersprungene Deployment-Jobs über GitHub und bindet den Nachweis an aktuellen Main-, Stable- und getesteten Basis-SHA. Review- und Release-Gates bleiben verpflichtend.
+
+# MID v0.9.85.473 · Release-Kandidat zur Wiederaufnahme
+
+Stable-Basis v0.9.85.471: `987841ec2e077daa5a7bd07e861e5d9a76dc3ed7`. Lokaler Kandidat auf dem Source-Merge von #797 (`4c5ad000d946a4d4924a451a2b7e51610fce26e0`). Der Systemstatus wird verzögert geladen und offline vorgehalten. Source-Gate und Installer verwenden dieselben Vite-Build-Eingaben. Der geschützte Wiederanlauf und die Release-Gates stehen aus.
+
+# MID v0.9.85.472 · Wetter im Umfeld (QA-Kandidat)
+
+Stable-Basis `987841ec2e077daa5a7bd07e861e5d9a76dc3ed7`. #795/#797: Lazy-Vorschau für Aktuell mit DWD-RV, OPERA-Ersatzquelle und separat datierter Satellitenbeobachtung. Der angezeigte Radarzeitpunkt wird an die Detailkarte übergeben. Die vollständige Fach-, Browser- und Live-Abnahme steht aus.
+
+# MID v0.9.85.471 · Phasenflächen und RUC-Transportstabilität (Source-Draft)
+
+Stable-Basis: `820ca417f0467a0bdede5d48da7a646d700efbd4` / v0.9.85.470. Übernahme aus Spezial-Draft #794 @ `051fdccbb08ccec39b78b1687a66dec3c5356681` exakt in den zwei unüberlappten Quellpfaden `src/RadarModelPrecipTypeOverlay.tsx` und `src/RadarPanel.tsx`; die Dateiblobs sind gegenüber dessen ursprünglicher .469-Basis unverändert auf .470 übertragbar. Keine anderen Karten- oder Workerfachänderungen. Nur bei echtem OPERA-Echo und passend zeitgestützter Modellphase werden Flächen eingefärbt; Unsicherheiten bleiben als solche erkennbar. Vorhersagephasen werden nicht aus Beobachtungen extrapoliert. DWD-WMS bleibt separat.
+
+Die kostenlose RUC-Pages-Snapshot-Sicherung behandelt einen vom Gateway gelieferten HTTP 520 als begrenzt wiederholbaren Transportfehler. Das objektweise Manifest-, Bytes- und SHA-256-Gate bleibt unverändert und blockiert bei erschöpften Retries. Kein Missing→0, keine gelockerte EPS-Laufvollständigkeit. Regressionsprüfungen: `scripts/test-radar-phase-areas-0985471.mjs`, `scripts/test-ruc-restore-http520-0985471.mjs`, bestehende Phasen-/RUC-Verträge. Browser-/Live-Pixelprüfung, responsive 320/390/430/834 px, Light/Dark sowie vollständige Source-/Installer-Gates ausdrücklich vor Produktion nachzuweisen.
+
+# MID v0.9.85.470 · DWD-RV-Zeitkatalog direkt abrufen
+
+Basis .469: `14a98ce740d4463e9ae44d28006fc7deb535af00`. #782: Live-Proben Köln/Münster ohne Radarzeiten. Vollständiges DWD-Dienstverzeichnis ca. 1,9 MB, Primärabruf 16 s. Die produktspezifischen offiziellen WMS-1.1.1-Endpunkte lieferten 49.883 und 36.715 Bytes mit RV-Terminen. Der Worker akzeptiert einen Spiegel erst mit frischem Beobachtungstermin. Der Parser verarbeitet selbstschließende Dimension-Deklarationen vor den WMS-1.1.1-Extent-Blöcken. Lokales Replay mit amtlichem Original: 16 Beobachtungs- und 22 Nowcast-Termine. Gezielte Tests decken die WMS-Route, Quellenzeiten und sichere Fehlertexte ab.
+
+# MID v0.9.85.469 · DWD-Radar-Nowcast in der Kartenzeitachse
+
+Basis: `4fcca5dd8b458e3fc45577beeadc228adcc5bb83` (.468), zu #782. Am 13.11.2026 lieferten DWD und MID für 16:15 UTC byteidentische RV-GetMap-PNGs. Der bisherige Katalog verwarf Zukunftstermine, die geprüfte WMS-1.3.0-Antwort listete nur Beobachtungen, und der serielle Katalogabruf lief bei Köln in Timeouts. Der RV-Katalog verwendet beide offiziellen DWD-Workspace-Endpunkte parallel mit WMS 1.1.1. Nur bestätigte RV-Termine bis +2 h werden separat gemeldet und als RV-Kacheln angefordert. Lokal: Typprüfung, WMS-Katalog-/Karten-/OPERA-Regression und Versionsprüfung bestanden. Produktivabnahme nach Release.
+
+# MID v0.9.85.468 · OPERA-Weiterleitungsmodus im Wetter-Worker
+
+Basis: v0.9.85.467, `eaa1cc3870974a08122a9dcbb6b363ed5a17fbd1`. Zu #782: In Köln lieferte MID für drei aktuelle OPERA-Objekte HTTP 502 (Transport beider Spiegel). Dieselben ECMWF-Objekte waren mit gültiger HDF5-Signatur direkt abrufbar. Cloudflare Workers lehnen `redirect: 'error'` bereits vor dem Abruf ab. Der Worker verwendet `manual`, akzeptiert weiterhin ausschließlich HTTP 200 mit erwartetem Dateityp und folgt keinen Umleitungen. Die Produktionsabnahme über MID ist nach der Veröffentlichung erforderlich.
+
+# MID v0.9.85.467 · OPERA-Abruf im Wetter-Worker
+
+Stable-Basis `74579ca5de14aa903269060768ae4f7a3f9b1af5` (.466). Live-Probe #782: drei OPERA-Dateiabrufe via MID lieferten 502/Transport auf beiden Spiegeln, das identische jüngste ECMWF-Objekt war direkt als HDF5 abrufbar. Der Kandidat vermeidet die kompatibilitätsabhängige Fetch-Option.
+
+# MID v0.9.85.466 · Kandidat für Beobachtungsquellen nach Kartenausschnitt
+
+Stable-Basis: `ec0fd4c122eefb6e26ab882d7eccc5cfe353c64d` (.465). Übernahme aus #786 @ `8ebf094368c288f63a04b84d7f6c058b3d90e3e3` über #789. Frische und Provenienz der OPERA-Aufnahmen bleiben erforderlich. Weltweite Quellenabdeckung bleibt in #782 offen.
+
+# MID v0.9.85.465 · Quellkandidat für Kartenregression #787
+
+**Stable-Basis:** `main=mid-stable=f6277014ff239992c0581ab6bd6b0f39202d589d` / v0.9.85.464. [Installer #43395404395](https://github.com/MeteoMartini/MID/actions/runs/43395404395) erfolgreich. [Post-Release-Revision #43397283278](https://github.com/MeteoMartini/MID/actions/runs/43397283278) fehlgeschlagen. Der Kandidat trennt die Modelltermine für Wolken und Wetter sichtbar von Beobachtung und Nowcast. Der [Beobachtungsquellen-Draft #786](https://github.com/MeteoMartini/MID/pull/786) ist eine separate Änderung mit gemeinsamer Datei RadarPanel.tsx. Freigabe nach vollständigem Source- und Installer-Gate mit erfolgreicher Stable-Promotion.
+
+# MID v0.9.85.464 · Checkoutunabhängiger Installer-Wiederanlauf (Source-Kandidat, 13.11.2026)
+
+**Verifizierte Stable-Basis:** `main=mid-stable=8754f589c7c998a6da6f459f0a33235153704dd8` / v0.9.85.463, Installer [#43390443252](https://github.com/MeteoMartini/MID/actions/runs/43390443252) vollständig Success (Core/Heavy, Worker, Pages, Stable-Promotion). Die fünf aktiven Rulesets bleiben unverändert.
+
+**Spezial-Handoff:** [PR #784](https://github.com/MeteoMartini/MID/pull/784) HEAD `e9d5934dc0bc860a6071672c8bd208cd84abe59e` liefert exakt vier Quell-/Teständerungen. Diese wurden ohne alten Versionsrückfall auf v0.9.85.463 adaptiert. Der Release-Bot startet im checkoutlosen Recovery das offizielle `install-mid.yml` mit explizitem `--repo "$GITHUB_REPOSITORY"`; SHA-/ZIP-/Review-/Bot-/No-Duplicate-Gates bleiben verbindlich.
+
+**Abgrenzung:** Karten #782, ICON-D2-FullDomain #446, Review-Race #740, RUC-P1–P5 #541, Saisonkomposite #724 und reale iOS-/VoiceOver-Abnahme bleiben offen und werden durch diesen Wartungspatch nicht als erledigt ausgewiesen.
+
+**Freigabe:** v0.9.85.464 ist erst nach voller Source-PR-Prüfung, kontrolliertem SHA-Bot-Merge, serverseitigem Release-ZIP, offiziellem Installer mit Worker-/Pages-Gates und erfolgreicher Stable-Promotion veröffentlicht.
+
+## Historischer veröffentlichter Stand v0.9.85.463
+
+# MID v0.9.85.463 · OPERA-HDF5-Resilienz und optionaler D2-Signer-Frischeschutz (Source-Kandidat, 13.11.2026)
+
+**Maßgebliche Ausgangsbasis:** main=mid-stable=`1d492743f1d2c38028dae9a01be24e65643537e7`, veröffentlicht v0.9.85.462, Installer [#43381596669](https://github.com/MeteoMartini/MID/actions/runs/43381596669) completed/success mit Core/Heavy, Worker, Pages und Stable. Fünf aktive Rulesets. Kein Direktwrite auf main/stable.
+
+**SHA-verifizierter Partner-Handoff:** OPERA Draft [#779](https://github.com/MeteoMartini/MID/pull/779), HEAD `e7b303c57ab31fa06c1a9ab78698e4354b6017f2`; zwei exakt überprüfte Funktionen im kanonischen `worker-src/20-composite-models.js`, identisch generierte Worker-Spiegel, bestehender OPERA-Negativtest. Kein alter .461-Worker oder veraltete Release-Version wird blind übernommen.
+
+**Zusätzlicher RUC-P1-Korrekturpfad:** Die D2-SLSA-Signer-/73-Originalartefakt-Brücke ist bereits produktiv; RUC [#43378017097](https://github.com/MeteoMartini/MID/actions/runs/43378017097) scheiterte bei optionaler Kartenanreicherung an korrekt erkannter 12-h-Überschreitung. Ein authentisches *abgelaufenes* optionales Modell darf mit unverändertem `latest.json` und explizitem NoData für Native D2 ausgelassen werden, sodass der geprüfte 27-h-RUC-Kern weiter publizierbar ist. Nur automatisch ausgewählte, regulär geplante Originalsigner dürfen dies; ausdrücklich per Run-ID angeforderte Signer, Zukunftszeiten, Manifest-/SHA-/SLSA-/Geo-/Bitmap-/Budgetfehler bleiben fatal. `MAX_AGE=12 h` unverändert.
+
+**Freigabe offen:** Keine Behauptung einer .463-Publikation ohne vollgrünen exakten Source-Gate-HEAD, notwendigen Review-/Securitystatus, SHA-gebundenen kontrollierten Bot-Merge, serverseitiges ZIP, Installer, betroffene Worker/Pages und Stable-Promotion. RUC-full-domain-Browser/Export-E2E, Review-Race-Policy, Multimodell-Saisonfelder, AI Router, iOS-Gerätetest bleiben offen.
+
+## Historischer veröffentlichter Stand v0.9.85.462
+
+# MID v0.9.85.462 · Source-Integrationskandidat vom 13.11.2026 (NO RELEASE)
+
+**Veröffentlichte Basis:** main=mid-stable=`91d8eff4126a928d601dede75c121d8b284b790d`, v0.9.85.461, fünf aktive Rulesets. installer [#43328314344](https://github.com/MeteoMartini/MID/actions/runs/43328314344) `completed/success`; die alte .461-Kandidatenbeschreibung weiter unten ist historisch und belegt nicht den Stand dieses neuen Source-PR.
+
+**P0-Korrektur:** Nutzer-Screenshot Rheidt: T −1 °C, Td +1 °C, RH 95 %. Ursache ist der zuvor unabhängige Stations-/Modell-/Feld-Fallback in `src/App.tsx` und `src/forecastLocalAnchor.ts`, besonders bei getrennt gewichtetem Stationsblend. `src/currentMoistureConsistency.ts` prüft alle drei Größen DWD-konform (Band Tech 4.0, 6.3, S. 43; Wasser-Sättigung auch bei Frost). Widersprüche erzeugen gekennzeichnete rechnerische Werte aus tatsächlich angezeigter T und RH, Zeit-/MissingData-Konflikte erzeugen `undefined`/„–“, nie 0. Rohdaten und amtliche Warnungen bleiben unverändert.
+
+**Qualitätsgates:** neuer Pflichtregressionstest, neue Vitest-Fachmatrix, 1088 Scripts im vollständigen Baseline-Inventar, sämtliche Browser/Responsive-, physikalischen und bestehenden CI-/DWD-Gates unverändert. v0.9.85.462 erst nach exakt SHA-gebundenem Source-PR → geprüftem Bot-Merge → serverseitigem ZIP → Installer → Worker-/Pages-Proof → erfolgreicher Stable-Promotion publizieren.
+
+**Parallelabgrenzung:** Die bereits ausgelieferten OPERA-/RUC-Änderungen #774/#776 dürfen nicht erneut integriert werden. D2 FullDomain #446 (73 Originalobjekte, SLSA, NoData-Livekarten), RUC Fast-Lane #541, Review #740, Karten-Multimodell und AI Router bleiben eigene Prüfpfade. Keine unbewiesene reale iOS-/VoiceOver-Abnahme.
+
+## Historischer veröffentlichter Stand v0.9.85.461
+
+# MID v0.9.85.461 · Versionierter Source-/Release-Train-Kandidat, 12.11.2026
+
+**Maßgebliche Quellbasis:** main=mid-stable=`e84d2d2418cc9f1c190fd95539fb8335960c9d93`, veröffentlichte v0.9.85.460, fünf aktive Rulesets. Importierte SHA-verifizierte Spezial-PRs: #774 HEAD `d98e9b0516614bbe9f7e5c7fc714440bf5e60d9f` und #776 HEAD `b49d09a06677f1b42e1935f2a40e567aef7d2299`. Keine unverifizierten Chat-/ZIP-/Replit-Codequellen.
+
+**Korrekturen:** OPERA-DBZH über offiziellen MeteoGate-/ECMWF-Speicher bei CloudFerro-Ausfall, EUMETNET CC BY 4.0, klare Radar-/Modell-/Satelliten-Provenienz; begrenzter Current-Run-SHA-Artefaktindex-Readback und erneute main-/mid-stable-Freigabe vor RUC-Pages-Publish. Weder DWD-Daten/NoData noch signierte D2-Originalfreigabe, Warnregeln, Hauptbranch-Rechte oder Release-Rulesets werden geändert.
+
+**Nicht behauptet:** v0.9.85.461 ist bis zum belegten Source-PR-Gate → kontrollierter SHA-Bot-Merge → ZIP → Installer → Worker/Pages → Stable-Promotion nur ein Kandidat. #446 Original-Vollgebiet (72 Felder, 73 signierte Objekte) und #740 Reviewregeln bleiben gesonderte offen dokumentierte Punkte. #773 ist noch nicht integrationsbereit; EUMETSAT-Satelliten-502 und reale iOS-/VoiceOver-Gerätetests sind von diesem Patch nicht gelöst.
+
+## Historische Version v0.9.85.460
+
+# MID v0.9.85.460 · Release-Train-Integrationsnachweis vom 12.11.2026
+
+**Quellbasis zur Erstellung:** main=mid-stable=30b0be2b95f7b59119fa524c339ab43443c62186 (veröffentlichte v0.9.85.459; Installer #43267552269 einschließlich Worker/Pages/Stable).
+**Originalquellen:** PR #750 HEAD a6ee0904fc3869b88070231eace82e77279b1ee2, PR #771 HEAD 01253a0f1f8b49291cc56e30abef50278ae95667. Beide Drafts wurden selektiv über einen autorisierten chatgpt/v0.9.85.460-Integrationsbranch statt direkt gemergt. Ein P4-Overlap pro RUC-Workflow wurde bewusst mit dem bereits veröffentlichten geschützten DWD-Original-/SLSA-Publisher reconciliert; aktive und kanonische Workflow-Dateien stimmen überein.
+**Freigabe:** Ein Source-PR ist ausschließlich nach combined Source-/DWD-/Heavy-/Browser-/Review-Gates und dem etablierten SHA-Bot-Merge → serverseitigem Release-ZIP → install-mid.yml → Worker-/Pages-Gates → Stable-Promotion veröffentlichbar. Weder dieser Eintrag noch ein isolierter grüner Draft oder erfolgreicher RUC-Job begründen eine Freigabe.
+**Datenstatus:** #446 native ICON-D2-Vollgebietspublikation bleibt separat und unfreigegeben, solange der 72-Felder-Signer/73-Objekt-Bestand samt echtem öffentlichen Readback und Sölden/Köln-/NoData-Abnahme fehlt. Keine unlizenzierte RainViewer-Proxy-Nutzung, kein fingierter Wert 0, keine behauptete reale iOS-/VoiceOver-Abnahme.
+
+## Historische v0.9.85.459-Dokumentation und QA-Provenienz
+# MID v0.9.85.459 · veröffentlicht am 12.11.2026 (Originaldaten-Liveabnahme separat)
+
+**Live-verifizierter Release-Stand:** `main=mid-stable=30b0be2b95f7b59119fa524c339ab43443c62186`, Version `0.9.85.459` in `package.json`, `MID_BASELINE.json` und `contracts/index.json`. [Source-PR #770](https://github.com/MeteoMartini/MID/pull/770) wurde nach Source-Core-/Heavy-/DWD-Prüfungen durch [SHA-gebundenen Release-Bot #43267446131](https://github.com/MeteoMartini/MID/actions/runs/43267446131) kontrolliert gemergt; der reguläre [Installer #43267552269](https://github.com/MeteoMartini/MID/actions/runs/43267552269) ist `completed/success`, einschließlich Release-ZIP, Core/Heavy, Worker, Pages, Finalisierung und Stable-Promotion. Das ist ein belegter App-/Quellrelease, **keine** pauschale D2-Produktionsdatenfreigabe.
+
+**Noch offen:** Der echte RUC-Lauf [#43275325822](https://github.com/MeteoMartini/MID/actions/runs/43275325822) meldet `D2 PROTECTED SIGNER: no eligible original DWD artifact; no native publication` auf der neuen Stable-SHA. Im unabhängig gelesenen öffentlichen `/ruc/latest.json` vom 12.11.2026 (RUC-Lauf 17:00 UTC) fehlt `modelFieldsNative`. Die Originaldaten-SLSA-Freigabe, physische 73-Objekt-Publikation und Sölden/Köln/Rand-/NoData-Endclientabnahme zu #446 bleiben deshalb fail-closed. #750 bleibt separater RUC-Draft; kein iOS-/VoiceOver-Gerätenachweis und keine ungeprüfte RainViewer-Lizenzfreigabe.
+
+## Historische Vorbereitungsnotizen zu .459 vor dem erfolgreich abgeschlossenen Release
+
+# MID v0.9.85.459 · Integrationskandidat – noch nicht veröffentlicht
+
+**Veröffentlichte Basis:** v0.9.85.458, main=mid-stable ef585fdbbfe475146d68868a6b671057f8b52e0d, Installer #43217173776 einschließlich Worker/Pages erfolgreich. Die Version 0.9.85.459 ist weiterhin ein unveröffentlichter Integrationskandidat.
+
+Fünf SHA-verifizierte Draft-Quellen: #765 559d0507e6a63f7f8fa2d73e669b43e2ec5bf08e; #766 6382c1d9553269ec920d73221771ea0f5a1321ef; #767 4f33379666e1b1c0721d5e7e053bd92386020db8; #768 d0f20ba6a27a21089ca4261a8c89d62a1d9a4b94; #769 62eaf652bc571726a766d11da5ce3f2f98f86f7a. Die #766-Sicherheitskorrektur ist mit #767 in beiden RUC-Workflowspiegeln integriert. #750 (RUC-Recovery) bleibt separat; RainViewer ohne belegte Betreiberfreigabe bleibt gesperrt. INCA ist ausschließlich eine getrennte österreichische Punktprognose, keine Radar-Beobachtung, mit GeoSphere-CC-BY-4.0-Namensnennung. Vollgebiet nur nach echtem SHA-/SLSA-/73-Objekt-/542040-Zellen-/72-Felder-/Karten-Ende-zu-Ende-Readback.
+
+**Gates offen:** aktualisierte kombinierte Draft-QA einschließlich INCA-Regression, unabhängige Reviews und #740-Disposition, Source-/DWD-/Heavy-/Browser-Tests, Bot-ZIP, Installer, Worker, Pages und Stable. Keine reale iOS- oder VoiceOver-Abnahme behauptet.
+
+# MID v0.9.85.458 · CodeQL-Pflege und verifizierte Release-Provenienz
+
+**Verifizierter veröffentlichter Ausgangsstand:** v0.9.85.457, `main=mid-stable=d8ffd44f0cc2f2c9ec1025d28d813fb2fa6d051a`. Agent-PR #762 wurde am 12.11.2026 kontrolliert gemergt; Source-Gate #43207200356, Release-Bot #43210338178 und Installer #43210420801 einschließlich Worker/Pages erfolgreich. Die vorherige .457-Kandidatenbeschreibung ist damit historisch, **kein aktueller Veröffentlichungsstatus**.
+
+**Für v0.9.85.458 ausgewählt:** QA-PR #759 @ `42078f60dda467a88f52556477078c120e97e5b9`, acht unveränderte Quellblobs. CodeQL init/analyze v4.39.1 ist unveränderlich auf Hersteller-SHA `9b3254085494b55a0f7c4c2b3d2d52cc712ce370` gepinnt (GitHub-Tag nachgeprüft). Isolationslauf inklusive CodeQL-Analyse #43091134402 bestanden. Die Veröffentlichung von .458 gilt **erst** nach den regulären Source-PR-, Bot-ZIP-, Installer-, Worker-/Pages- und Stable-Gates als belegt; dieser Dokumententext allein erteilt keine Freigabe.
+
+**Nicht integriert:** #760 (Offline actionlint/zizmor/fast-check) bleibt wegen im optionalen Scanner gemeldeter Befunde separat in QA. #750 (RUC) erfordert eigene Originaldaten-/Rollback-Qualifikation. QA-Drafts #755/#757/#761/#763 wurden bereits mit Korrekturen über #762 übernommen; niemals erneut unabhängig veröffentlichen.
+
+## Historischer Entstehungsstand der v0.9.85.457, vor ihrer inzwischen erfolgten Promotion
+
+**Kanonische Basis:** Veröffentlichtes main=mid-stable v0.9.85.456 `78409f80bfea5112700ff4a119b7c8bd46090c22`. Nachweis des vorausgegangenen Installers: GitHub Actions #43164968254 completed/success. Hier wird keine bereits erfolgte Veröffentlichung .457 behauptet.
+
+**Selektiv integrierte Quellen und Provenienz:** #761 HEAD `3652fa42b4da27a01cdf414d457c8a896e72b56a` (4 neue, ausschließlich beratende Review-/Backlog-Dateien), #755 HEAD `6e8258de19ab06f1fab1b33024bbc3703b7e2ae4` (9 Dateien zur Kartenmodellwahl), #757 HEAD `3d5a2a4e334afc1eb3c2d34dc4c49d6f50c34ab6` (5 Dateien zur gemeinsamen Kartenwertanzeige). Keine Dateipfadüberschneidungen zwischen diesen drei Kandidaten; die ausgewählten bestehenden Dateipfade waren im GitHub-Stable-Delta .455→.456 unverändert und wurden erst durch den hier dokumentierten .457-Integrationscommit angepasst. Keine Rücknahme oder forcierte Synchronisation dieser separaten Drafts.
+
+**Meteorologische Semantik:** Die Karte zeigt weiterhin separat geprüfte Originalmodellfelder; je aktiver Layer ein Eintrag, zeitlich und räumlich nicht erfundene Angaben, 0 ≠ NoData, keine nachträgliche Akkumulation, keine automatische Niederschlagsphasen-/Schneefall-/Warnklassifikation. Rastergrößen sind nur bei geprüfter Produktquelle ausgewiesen.
+
+**Governance:** Die neue Review-Konvergenz ist ein rein beratendes Hilfswerkzeug. P0/P1 und fachkritische P2, native GitHub-Konversationen und echte CHANGES_REQUESTED können nicht umgangen werden; maximal zwei automatische Nachbesserungsrunden eröffnen keine neue Veröffentlichungsberechtigung. Source-/Bot-Merge-/ZIP-/Installer-/Worker-/Pages-/Stablepfad bleibt unverändert.
+
+**Nutzerpriorität #763:** Der eigenständige read-only QA-Draft `codex/v0.9.85.456-draft-preflight` @ `0a236d57d60de5132802a5361fd2ae59ad35310c` wurde nach SHA-/Dateipfad-/Ruleset-Prüfung mit fünf nicht überschneidenden Dateien zur .457-Integrations-QA hinzugefügt. Ursprünglicher Pilot [#43192194022] bestand im Einzelbranch; die neue kombinierte Draft-Vorprüfung muss separat mit exakt dessen neuem Commit erfolgreich sein. Keine neuen verpflichtenden Required-Checks, Secrets, Berechtigungen, kostenpflichtigen Dienste oder automatischen Releases. P0/P1 bleiben verbindlich, und `mid-stable` wird erst nach tatsächlicher Installer-/Pages-Promotion neuer Source of Truth.
+
+**Karten-QA-Fortsetzung:** Classic-320px-Statusüberlagerung und native Keyboard-Erreichbarkeit wurden als reale UI-Fehler erkannt. Die user-autorisierte Integrationsreparatur misst den dynamischen Forecast-Status, sichert den Mittelpunkt-Hit-Test und verwendet bei laufender Animation fokussierbares `aria-disabled` mit inaktivem Click-Handler. Sämtliche Viewports/Dark-/Light-/NoData-/DWD-Originalwerte müssen neu qualifiziert werden.
+
+**Gates:** Erfolgreich waren ausschließlich die jeweils isolierten PR-Unit-/Coverage-Läufe #43169666982, #43064440788 und #43080896179 auf ihren jeweiligen Original-HEADs. Zusammengeführte QA, GitHub Source-PR-Gate, Browser-/Responsivitätsprüfung, Installer/Pages/Worker/Stable sowie reale iOS- und VoiceOver-Abnahme sind noch nicht nachgewiesen. Bei einem Gate-Fehler fail-closed stoppen.
+
+**Abgrenzung paralleler Arbeiten:** Keine Übernahme von RUC #750, externem AI Router #728, ICON-EU-Originaldaten #748, Vendor-Actions-Upgrades #759/#760 oder historisch teils schon integrierten Release-Guards. Fachliche Spezialchats bleiben zuständig; nie ohne SHA-/Pfad-/Regressionstest erneut übernehmen.
+
+# MID v0.9.85.456 · Allgemeine Integritätskorrekturen im Release-Train-Kandidaten
+
+**Provenienz:** Quellenbasis ist v0.9.85.455 `main=mid-stable=7272a54ef9a9bd02fa1b6523f0cbf352b9412963`; der autorisierte, noch nicht veröffentlichte allgemeine Integrations-PR #754 ist daraus abgeleitet. Das Dokument belegt keine bereits erfolgte Stable-Promotion.
+
+**DWD Pollenflug:** Bei positiven bekannten Pollenarten plus fehlenden DWD-Typen/Terminen bleibt der 3-Tage-Hinweis unvollständig. Echte 0 bleibt 0, NoData bleibt NoData; amtliche Warnungen und Originalmodellwerte unverändert.
+
+**Release/Privacy:** Das read-only Preflight zeigt blockierte Fehlergründe und bleibt fail-closed. Ein neuer Required-Statuscheck für Cubic wurde nicht eingeführt. Der paginierte GraphQL-Premerge-Guard ist in #754 implementiert, wird im Release-Bot aber erst nach Stable-Promotion aktiviert. Die bestehende ownerseitig aktivierte klassische Konversationsregel und der langjährig aktive GitHub Production Branch Guard schützen den ersten Merge unabhängig vom späteren Guard-Code; deren exakte Bot-/ZIP-Wirkung bleibt positiv/negativ zu verifizieren. Der Web/PWA-PostHog-Opt-in sendet bei Zustimmung eine ephemere Sitzungs-ID, keine persistente Benutzerkennung. Historische 16 Cubic-Reviewthreads von #752, P0-Sicherheitsqualifikation #740/#749 und RUC-/Karten-Originaldaten sind nicht hiermit freigegeben.
+
+**Gates:** Vorherige grüne Draft-Unit-QA ersetzt die obligatorische aktuelle Source-/Core-/Heavy-/Browser-/Server-ZIP-/Installer-/Worker-/Pages-/Stable-Verifikation nicht. Reale iOS-/VoiceOver-Abnahme ist gesondert erforderlich. Version W+1, X/Y/Z unverändert.
+
+**Ergänzung der Integrationsprüfung am 11.11.2026:** Der QA-Draft #754 enthält auf dem geprüften Zwischenstand `c819433afb2569789259c07379d3660ee75f5497` neben der DWD-Pollen-NoData-Korrektur auch die unabhängig vom RUC-Mengenwert nutzbare, als eigene MID-Prognose ausgewiesene Gewitterdiagnose, die eng begrenzte Self-Heal-Fehlerklassifikation (#753), den read-only Release-Freeze/Cubic-Disposition-Check (#756) und den aus Stable zu ladenden paginierten Premerge-Reviewscanner (#758). GitHub `main` meldet nach Owner-Branchschutz-Aktivierung `protection.enabled=true`; dieser Status ist kein alleiniger Nachweis der exakten Classic-Checkboxen oder eines realen Bot-Merge-/ZIP-Push-Piloten. Source-Gate und Installer bleiben Draft-bedingt nicht ausgeführt; die verifizierte kombinierte Vitest-Unit-CI #43056493761 ist `completed/success`, aber keine Releasefreigabe. Kein neuer Cubic-Required-Check, keine eigenständige neue Karten-/Router-Funktion, keine Änderung amtlicher DWD-Warnungen.
+
+# MID v0.9.85.455 · allgemeine Datenintegrität und bewährter Releasepfad
+
+**Quellbasis (SHA-verifiziert):** Veröffentlichtes v0.9.85.454 `main=mid-stable=ee7a55b5ece4d3d3687202a95caeb6c5ff615055`, Installer #42826334863 erfolgreich. Die Integration begann mit 25 selektierten Quelldateipfaden aus #742 @ `da7c4509a6c6c6e604bb528051dbdb937ff1d8da` und acht Review-/CI-Pfaden aus #743 @ `f782f4585ec631836e57728ee4ea0fc49fa3ea9b`. Nachfolgende Sicherheits-, Meteorologie-, CSS- und QA-Korrekturen ändern diese Blobs bewusst; sie sind **nicht** pauschal identisch mit den ursprünglichen Spezial-Drafts. Ein vollständiger Git-Tree-/PR-Dateivergleich auf Integrations-HEAD `fa63a3cd5d97fa28807dd298b1b5ab9f962fb79c` (truncated=false) weist **12/25** noch byteidentische #742-Pfade und **0/8** #743-Pfade aus; die jeweils 13 und acht abweichenden Pfade bedürfen unabhängiger Diff-/Test-/Review-Zuordnung. Kein ungeprüftes Reimportieren aus älteren Drafts. Unveröffentlichte RUC-Fast-Lane-, AI-Router- und Cloud-Kostenprojekte bleiben außerhalb des Scopes; die ausschließlich QA-qualifizierten Kartenfixes aus #741 wurden nun gebündelt.
+
+
+**Gebündelte DWD-Kartenkorrekturen:** Gleicher ICON-D2-Lauf, UTC-Gültigkeitszeitpunkt, Raster und originale SHA-/NoData-Provenienz für 1-h-Gesamtniederschlag plus 2-m-Isothermen beziehungsweise 10-m-Böen. Native-v2-`intervalHours=0` bei Momentan-/Begleitfeldern wird nicht fälschlich als 1-h-Akkumulation behandelt. 1-h-`TOT_PREC`-Differenzen nur mit aufeinanderfolgenden akkumulierten Originalfeldern; Null ≠ fehlend, gemeinsame valide Zellen, keine Phase/Blitz/amtliche Warnung erfunden. Ursprüngliche Karten-Quellbasis #741 @ `aee8204e5703a71a7fc77c2f8e4314a0ed8388e7`; im verifizierten Integrationsbaum sind **9/10** Blobpfade weiterhin byteidentisch, während `tests/unit/unified-seasonal-catalog.test.ts` um eine weitere negative QA-/Branch-Bedingung erweitert wurde; [isolierte 4-Geräte-QA #42829498836](https://github.com/MeteoMartini/MID/actions/runs/42829498836) PASS. **Vollständige 24-Fälle-Matrix, echte DWD-Originaldaten, Safari/iOS und sämtlicher Source-/Installer-Releasepfad bleiben gesonderte Freigabebedingungen.**
+
+**Fach-/UI-Integrität:** 3h-Intervalle am tatsächlichen Ortskalender inkl. DST, fehlende Sonnenscheindauer/UTCI-Provenienz, Skybar-Epoch-/NoData-Gates, ortsgebundene Meteogramm-Modellpersistenz und die sieben DWD-Pollen-Stufen (einschließlich -1 als Missing). Die rein MID-eigene Thermikdiagnostik behandelt unbekannte Bewölkung, Feuchte und Wind nun als NoData statt als 0; Schwüle wird ohne vollständige Eingaben als nicht verfügbar gekennzeichnet, während unabhängig belegte UTCI-Provenienz erhalten bleibt. Reale meteorologische Nullwerte werden nicht unterdrückt. DWD-Warnungen, Modellparameter, Einheiten und Originalwerte werden nicht neu interpretiert. Fehlende Daten dürfen weder als Null noch als scheinbar sichere Aussage erscheinen.
+
+**RUC-Niederschlagsintegrität (neuer QA-Kandidat, keine Fast-/Produktionsfreigabe):** Der ursprüngliche Worker und seine beiden Byte-Spiegel unterscheiden native fehlende/negative 5-/15-Minuten-Niederschlags- und Phasenwerte von realer 0. Ohne vollständige native drei 5-Minuten-Termine wird kein 5-Minuten-Peak behauptet; der Modellinitialisierungstermin ist kein abgeschlossenes Akkumulationsintervall. Die kanonische Kurzfristfusion überspringt fehlende RUC-Mengen vollständig und überschreibt damit keine valide Leitprognose trocken; eine optionale RUC-Phasenaufteilung setzt gleichzeitig verfügbare Regen- und Schneewasseräquivalente voraus. Radarvorrang, amtliche Warnprovenienz und UTCI bleiben unverändert. Echte Originaldaten-/CI-/Release-Gates bleiben erforderlich.
+
+**Performance/Privacy:** Das optionale Pollen-Stylesheet wird bedarfsgeladen und im Offline-Shell vorgehalten. Frühere getrennte QA-Produktionmessung #42819990890: JS 1.491.413/1.500.000 B und initiales CSS 1.755.595/1.760.000 B, kein Beleg für diesen neuen Build. PostHog bleibt Web/PWA-opt-in ohne Standort-, URL- oder Formulardaten und ohne persistente Nutzerkennung; für optionale Events wird eine zufällige, pro Einwilligungssitzung neu erzeugte `distinct_id` übertragen; bei fehlerhafter Einwilligung oder fehlender sicherer ID ist Capture untersagt, keine echte Livezustellung behauptet.
+
+**Sicherheitsabgrenzung #740 (11.11.2026):** Die in PR #745 vorgeschlagene zusätzliche Review-GraphQL-Gateintegration und deren neue Workflow-Prüfdateien sind im Releasekandidaten #752 ausdrücklich **nicht enthalten**: ihre nicht-atomare Merge-Zeit-Sicherung ist nicht als Verbesserung freigegeben. Stattdessen bleiben `ci/github/workflows/agent-source-release.yml` und `.github/workflows/agent-source-release.yml` SHA-identisch mit dem veröffentlichten, bewährten Stable-Bot-Workflow (Blob `8ce47e9135d98d809a4ba9f091028edfb756aabd`). Bestehende GitHub-Rulesets, Reviewpflichten, Source-PR-Gate, kontrollierter SHA-Bot-Merge, Server-ZIP, Installer sowie Worker-/Pages-/Stable-Gates bleiben unangetastet. #740/#745/#749 werden als gesonderte, offene Sicherheitsqualifikation mit Original-Threads erhalten, nicht als behoben oder als neue verpflichtende Repository-Regel ausgegeben. Die zusätzlichen Versionsvorschläge und Workflow-Hygienetests sind rein lesend; sie autorisieren keinen Merge.
+
+**Veröffentlichungsbedingung:** Exakter v0.9.85.455 Source-PR-HEAD, vollständige Core-/Heavy-/Browser-/Originalmeteorologie-/Security-/Version-/Budget-Regressionsgates, regulärer SHA-Bot-Merge, serverseitiges ZIP, unabhängiger Installer, Worker-/Pages-Gates und Stable-Promotion müssen nachgewiesen erfolgreich sein. Reale iPhone-/iPad-/VoiceOver-Abnahmen und produktive PostHog-Eventzustellung bleiben gesondert zu belegen; Browserchecks ersetzen sie nicht. Kein Bypass, kein kostenträchtiger Dienst.
+
+# MID v0.9.85.454 · RUC Pages-Provenienzdiagnose (SHA-gebundener Source-Kandidat)
+
+**Quellbasis:** `main=mid-stable=ba4901932c33e584167c31c310fb11601e77b6df` (veröffentlicht `v0.9.85.453` zum Integrationszeitpunkt). Diese Änderung übernimmt die vier exakt verifizierten QA-Originaldateien aus [PR #732](https://github.com/MeteoMartini/MID/pull/732) HEAD `e2fe7d832b1514d29f29b110df6d01f40eb24e38`. Weitere RUC-PRs #727/#738, Karten, AI-Router und sonstige Parallelbereiche bleiben unangetastet.
+
+**Fachumfang:** ausschließlich streng sanitisiertes, read-only Pages-/Worker-Probejournal um den *tatsächlich beobachteten* kanonischen UTC-Modelllauf und das bekannte Speicherprofil. Keine Änderung an meteorologischer Originalquelle, 27h/EPS20, 5/15min-Fast-Lane, Veröffentlichungszeitleiste, Rückfall, amtlichen Warnungen, App/Widget/Export oder Cloud-Konto. Sicherheitsinvarianten und bestehende Tests unverändert.
+
+**Nachweise:** [13/13 explizite negative Diagnose-Tests](https://github.com/MeteoMartini/MID/actions/runs/42808191010) PASS und [vollständige MID-Revision](https://github.com/MeteoMartini/MID/actions/runs/42808190991) nach einem unveränderten Runner-Setup-Retry `completed/success` auf exakt `e2fe7d832b1514d29f29b110df6d01f40eb24e38`. Diese historischen Tests sind keine Source-Gate-/Installer-Freigabe für die neue Versions-HEAD.
+
+**Veröffentlichung:** SHA-exakt synchronisierte Versionsspiegel von `0.9.85.453` auf `0.9.85.454` bereits im Source-Commit, plus `docs/releases/MID_RELEASE_NOTES_0.9.85.454.json`; `npm run sync-version` muss auf unverändertem Checkout idempotent sein. *Kein* Direktmerge oder vorweggenommener Produktivstatus: nur Quell-PR-Gate → SHA-Bot-Merge → serverseitiges ZIP → `install-mid.yml` → betroffene Worker-/Pages-Gates → erfolgreiche `mid-stable`-Promotion.
+
+# MID v0.9.85.453 · unabhängige DWD-Saisonkarten nach WXCharts-Parametervergleich [Integrationskandidat]
+
+**Basis:** `main=mid-stable=d8852f672a40d26348d214dc85e9a3a1b9d79c1f` / v0.9.85.451 zum Integrationszeitpunkt. **Umfang:** Winter & Berge (1-h-Gesamtniederschlag + 2-m-Isothermen) und Sommer (1-h-Gesamtniederschlag + Böen-Isolinien), jeweils zwei Originalfelder aus demselben ICON-D2-Modelllauf und gültigen Termin mit identischem Raster und NoData-Schnittmenge. Vorhandene MID-Kartennavigation, Zeitachse und Quellen bleiben erhalten. Vollständiger kombinierter PNG-/SVG-Export und beide Ortswerte. Feldmatrix/Lizenzen/ausdrücklich nicht freigegebene Schneehöhen-, CAPE-, Bulk-Shear- und Blitzprodukte: `docs/implementation/MID_WXCHARTS_SEASONAL_MAP_MATRIX_2026_11_10.md`.
+
+**Source-Draft, keine Produktivfreigabe durch diese Dokumentation.** Ausschließlich erfolgreicher etablierter Pfad: Source-PR-Gate → kontrollierter SHA-Bot-Merge → serverseitiges ZIP → `install-mid.yml` → betroffene Worker-/Pages-Gates → Stable-Promotion. Keine WXCharts-Inhalte, GPL-Reader oder amtlichen Warnungen; NoData nie als Null.
+
+# MID v0.9.85.451 · vorläufige Korrektur des Installer-JS-Rohbudgets [nicht veröffentlicht]
+
+Der vollständig grüne Source-Gate-Lauf der .450 (42568701822) rechtfertigte den regulären Bot-Merge PR #722. Der Installer 42570011322 zeigte danach einen neuen echten JS-Größenbudgetfehler (1.500.098 B > 1.500.000 B), während CSS bei 1.759.965 B knapp innerhalb 1.760.000 B blieb. Main ist noch unveröffentlicht .450; `mid-stable` verbleibt bis zur gesicherten Promotion auf .449. Diese .451-Reparatur erhält die .450-Fachfunktionen und optimiert ausschließlich identische JSX-Literale ohne neue Meteorologielogik. Ein neuer Originalbuild, alle Core-/Heavy-Gates und Installer-/Stable-Promotion sind vor einer Freigabe obligatorisch. Keine unmittelbare App-/Serverfreigabe durch diesen Dokumentstand.
+
+# MID v0.9.85.450 · geprüfter Integrationskandidat für Wochenentwicklung und Bergwetter-Zeitsemantik
+
+**Quelle:** Die 0.9.85.450-Integration wird aus der am 09.11.2026 frisch überprüften veröffentlichten Stable 0.9.85.449 (`main=mid-stable=a7c4f432b3b21c24a876527a585fe423a55dcdbe`) vorbereitet. Die Original-Drafts #718 (Subseasonal-Modellpräferenz) und #719 (Bergwetter-Originaloffset) werden SHA-/Blob-genau, mit unveränderten Pflichtregressionen, gezielt vereint. **Diese Versionsbeschreibung ist keine Freigabe.** Erst der erfolgreiche vollständige etablierte Source-/Bot-/ZIP-/Installer-/Worker-/Pages-/Stable-Gate-Pfad darf v0.9.85.450 als veröffentlicht markieren. Die tatsächlich promotete Stable-SHA bleibt allein maßgeblich.
+
+Keine amtlichen Warnfarben/-stufen, DWD-/RUC-Originalwerte, Quellenfelder, Modelllaufzeiten, Pseudoperzentile, Klimareferenzen oder geographische Regionen aus diesem Sammelkandidaten verändert. Missing, echte 0, Anbieter-Fixoffset und IANA-Ortskalender bleiben ausdrücklich getrennt. Konkrete Änderungs-/Test-/Blockernachweise siehe `MID_BUILD_CHANGELOG.md` und die Ausgangs-PRs #718/#719. 
+
+## Archivierte ältere Versionsabschnitte (historische Entwicklungsstände, keine aktuelle Release-Statusanzeige)
+
+# MID v0.9.85.449 · Bergwetter-Ensemble-UTC und unsicherheitsgerechte Darstellung
+
+**Status des Quelltextes ist kein Release-Gate:** Dieser versionierte Abschnitt dokumentiert die anstehende v0.9.85.449 Source-Integration. Zuvor erfolgreich freigegebene Basis v0.9.85.448: `main=mid-stable=fd1fb594bc2b82913156ef0f8e82e22089379164`, Installer #42498549995 `completed/success`. Der neue Release gilt ausschließlich nach Source-Gate, geschützt SHA-gebundenem Bot-Merge, servergeneriertem ZIP, vollständigem Installer, Worker-/Pages-Gates und erfolgreicher Stable-Promotion als veröffentlicht. Maßgeblich ist anschließend der tatsächlich verifizierte `mid-stable`-SHA, nicht die historische Statusformulierung.
+
+**Fachbereich:** Alpine Open-Meteo-Ensemble-UTC-Zeitachsen, gültige Stunden-/Tageshorizonte, NoData-Fallback der Mittelmodell-Abfragen und wissenschaftlich ehrliche Näherungsbänder; keine Anpassung amtlicher Warnungen, DWD/RUC-Originaldaten oder Karten-/Worker-Logik. Originalprovenienz aus PR #703 und externe Stichproben im Dokument `docs/implementation/MID_C449_MOUNTAIN_UTC_NO_DATA_QA_DRAFT.md`.
+
+## Archivierte ältere Versionsabschnitte (historische Entwicklungsstände, keine aktuelle Release-Statusanzeige)
+
+# MID v0.9.85.448 · RUC-P4-Pre-Download-Vertragsprüfung
+
+**Source-Kandidat, nicht alleinige Freigabe:** Ausgangspunkt `main=mid-stable=568e45be3f4efcffaf52a87ec82784a7ea4db2f4` (v0.9.85.447); endgültige .448-Veröffentlichung ausschließlich über Source-PR-Gate → SHA-Bot-Merge → serverseitiges ZIP → Installer → betroffene Worker-/Pages-Gates → Stable-Promotion.
+
+Der SHA256-Fingerabdruck wird nach vollständiger Versiegelung ausschließlich im authentifizierten Prepare-Job aus demselben Source-Contract erneut geprüft und als geschützter GitHub-Joboutput weitergereicht. Der aktuelle Stable-Vertrag wird im vorhandenen `mid-pages`-Lock **vor** dem großen RUC-Artefaktdownload verglichen. Nur eine belegte Differenz erlaubt den schadlosen Abbruch `superseded-contract`, ohne den bestehenden Last-Good-Pointer zu ändern. Fehlende/gefälschte Provenienz darf keinen positiven Befund erzeugen; explizite Legacy-Wiederverwendung geht unverändert durch die vollständige späte `admit()`-Prüfung.
+
+**Ein gleicher Hash ist kein meteorologisches Freigabesignal.** Artifact-ID/Digest, 27h/20 EPS, UTC-/Run-/ValidTime-/Akkumulationsfelder, Bitmap/NoData ≠ 0, alle Originalbytes, Full-Codec/JS, 900-MB-Budget, aktueller Stable-Guard, Rollback, Pages- und Worker-Health bleiben zwingend. Keine amtlichen Warnungen, Modelle oder Endclient-Einheiten geändert.
+
+**Separat offene #541-Nachweise:** P1 Original-DWD-Erstverfügbarkeit mit zensierungsrichtiger mehrtägiger P50/P90/P95-Serie; P2 produktiver atomarer 0–6h-Fast-Pointer; P3 identisches reales Native-Input-A/B; P4 globales CAS/Fencing mit Negativ-Races; P5 reale Pages→Worker→App/Widget/Export-/Geräteabnahme. 168 Stunden sind keine pauschale Versionswartezeit und ein ungemessener 60-min-P95 darf nicht als PASS gelten.
+
+## Bisheriger historischer Source-Stand
+
+# MID v0.9.85.447 · Source-Release-Governance und Agenten-Routing
+
+**Statusprüfung ist live:** Diese versionierte Source-Aufzeichnung ist selbst weder CI-Gate noch Beleg einer erfolgreichen Veröffentlichung. Der dokumentierte, zuletzt erfolgreich promotete Vorgänger war v0.9.85.446, `main=mid-stable=5e25ab60b365950a54a7d113483e8bf519911113`, Installer #42468176962 `completed/success`. Der zusätzliche v0.9.85.447-Kandidat aus den Original-Drafts #702 und #687 wird ausschließlich durch vollständige Source-/Bot-/Installer-/Worker-/Pages-/Stable-Gates freigegeben; nach erfolgreicher Promotion ist der GitHub-`mid-stable`-SHA maßgeblich, nicht dieses Textdokument.
+
+**Geltende Governance:** Dokumentierter Draft→Ready→Source-Gate-Einstieg und SHA-Bot-Releasepfad; eindeutiges bedarfsgebundenes Routing zwischen GitHub/ChatGPT/Copilot/Kilo/Replit. WMO/DWD-Standards, amtliche Warnungen, meteorologische Daten, bestehende Regeln, Secrets und Qualitätsgates bleiben unverändert. Historische Pilotevidenz ist keine aktuelle Berechtigungsfreigabe. Quellen, Dateien und offene Prüfungen: `docs/implementation/MID_C447_GOVERNANCE_BUNDLE_2026_11_08.md`.
+
+## Archivierte ältere Versionsabschnitte (historische Arbeitsstände, keine aktuelle Release-Statusanzeige)
+
+# MID v0.9.85.446 · RUC-/Karten-Sammelkandidat (vor Source-/Installer-Abnahme)
+
+**Stand: QA-Integrations-DRAFT, NICHT veröffentlicht.** Freigegebene Basis ist weiterhin v0.9.85.445 SHA b6526e7c5c24035bd1a75b87b77e7bb8e821c334. Der neue kurzfristige autorisierte Integrationsbranch vereinigt fünf auf derselben Basis geprüfte, dateipfad-disjunkte Kandidaten (#700, #684, #695, #698, #685); komplette Ursprungs-SHAs und Blockermatrix in docs/implementation/MID_446_BUNDLED_INTEGRATION_REVIEW.md. Der Versionsspiegel v0.9.85.446 beschreibt nur die angehende App-Kandidatenversion; er ist ohne Source-PR-, Installer-, Worker-/Pages- und Stable-Promotion keine Live-Freigabe.
+
+Erweiterungen: echter RUC-EPS20-Index-Negativguard mit begrenzten DWD-GETs, Signal-/Pages-Freshness-Schutz, native Originaldaten-QA, Healthgate-Härtung und zell-/zeitgenaue synoptische Niederschlagsphase mit Nachweis von Modell-/Datenlücken. 168h-/P95-RUC-Betriebsziel, P4-atomarer Writer, P5-Endclient sowie echte Phasen-Live-Readbacks und unabhängige Code-Reviews weiter separat verbindlich. Alle 1083+ Pflichtregressionen, 4 Core-, 6 Heavy-, Responsive-/Browser-/iOS-Shell-, Worker-/Pages- und offiziellen Source-/Installer-Gates nach Zusammensetzung erneut ausführen. Keine Aussage über physisches iOS oder amtliche Warnautorisierung.
+
 # MID v0.9.85.445 · RAF-sichere Kartenwechsel und .444-Recovery
 
 Freigegebene Basis .443 fda79a1683ec78cdf602416b2a5486a9f9512a9a; vollständig Source-geprüftes .444 über PR679 und Bot2845fb6ec6eba39d88bef5110e0e4aab9bbfab11, serverseitiger ZIP-Stand5164a325cc88507afa1b5b1a569b12bbd9b21e3e. Installer42313498206 meldet im unveränderten Karten-Speicherzyklus einen Timeout bei zwei statt einer Rasterebene. Deterministisch reproduziert: Timer vor ausstehendem RAF lässt überlappende Fades ihre Frame-Liste überschreiben. Neue Installation wartet auf tatsächliches Fade-Ende, keine reine Uhrzeitannahme. Bestehende Regression um den echten Timer/RAF-Grenzfall erweitert; strenge Browsermatrix,20 Speicherzyklen und30s-Bedingung unverändert. Alle .444-Handoff-Änderungen und vollständige Source-/Installer-Gates bleiben erhalten; keine direkte Stable-Promotion. Technischer Nachweis docs/implementation/MID_C445_IMAGE_FADE_RECOVERY.md.

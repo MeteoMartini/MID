@@ -52,7 +52,7 @@ const DWD_KOSTRA_ASC_ROOT='https://opendata.dwd.de/climate_environment/CDC/grids
 const OPEN_METEO_FORECAST='https://api.open-meteo.com/v1/forecast';
 const OPEN_METEO_ENSEMBLE='https://ensemble-api.open-meteo.com/v1/ensemble';
 const MET_NORWAY_LOCATIONFORECAST='https://api.met.no/weatherapi/locationforecast/2.0/complete';
-const WORKER_VERSION='0.9.85.445';
+const WORKER_VERSION='0.9.85.561';
 const C3S_SEASONAL_POINT_SYSTEMS=[
  {centreId:'ecmwf',originatingCentre:'ecmwf',system:'51',modelKey:'ecmwf-seas5-51',independenceKey:'ecmwf-seas5-51',label:'ECMWF SEAS5'},
  {centreId:'ukmo',originatingCentre:'ukmo',system:'610',modelKey:'ukmo-glosea6-gc51-610',independenceKey:'ukmo-glosea6-gc51-610',label:'UK Met Office GloSea6-GC5.1'},
@@ -152,25 +152,99 @@ async function dwdRucR2Health(env){
  return{configured:true,ready,fresh,schemaValid,backend:'r2',run:String(meta.run||''),generatedAt:String(meta.generatedAt||''),ageHours:ageHours==null?null:Number(ageHours.toFixed(2)),pointCount,timeCount,epsMemberCount:memberCount,nativeEpsMembers:true,objectsPresent,reason:ready?undefined:!schemaValid?'Schema ungültig':!fresh?'RUC-Lauf nicht frisch':!objectsReady?'Laufobjekte unvollständig':'Metadaten unvollständig'}
 }
 function dwdRucStaticObjectUrl(base,key){const clean=String(key||'');if(!clean||clean.startsWith('/')||clean.includes('..')||!clean.startsWith('runs/'))return null;try{const url=new URL(clean,base);if(url.origin!==base.origin||!url.pathname.startsWith(base.pathname))return null;return url}catch{return null}}
-async function dwdRucStaticJson(base,key,healthProbe=false){try{const url=key==='latest.json'?new URL('latest.json',base):dwdRucStaticObjectUrl(base,key);if(!url)return null;if(healthProbe&&key==='latest.json')url.searchParams.set('mid_ruc_health_probe',String(Date.now()));const response=await fetchWithDeadline(url.toString(),{headers:{Accept:'application/json','Cache-Control':'no-cache'},cf:{cacheEverything:key!=='latest.json',cacheTtl:key==='latest.json'?0:31536000}},8000);if(!response.ok)return null;return await response.json()}catch{return null}}
-async function dwdRucStaticObject(base,key){const url=dwdRucStaticObjectUrl(base,key);if(!url)return null;const cacheKey=url.toString(),cached=dwdRucStaticObjectCache.get(cacheKey);if(cached&&Date.now()-cached.at<15*60*1000)return cached.bytes;try{const response=await fetchWithDeadline(cacheKey,{headers:{Accept:'application/octet-stream','Accept-Encoding':'identity'},cf:{cacheEverything:true,cacheTtl:31536000}},12000);if(!response.ok)return null;const bytes=new Uint8Array(await response.arrayBuffer());dwdRucStaticObjectCache.set(cacheKey,{at:Date.now(),bytes});if(dwdRucStaticObjectCache.size>24)dwdRucStaticObjectCache.delete(dwdRucStaticObjectCache.keys().next().value);return bytes}catch{return null}}
+
+const MID_PHASE_EXTERNAL_SUBREQUEST_CAP=46;
+const MID_PHASE_RUC_SUBREQUEST_CAP=30;
+const MID_PHASE_LOOKUP_SUBREQUEST_CAP=14;
+// Counters are explicitly scoped to one phase-grid invocation, including
+// native Pages/codec, model metadata and forecast calls. No global quota state.
+function midPhaseRequestBudget(deadlineMs){
+ const nativeDeadlineMs=Math.min(deadlineMs-9000,Date.now()+11000);
+ return{
+  limit:MID_PHASE_EXTERNAL_SUBREQUEST_CAP,nativeLimit:MID_PHASE_RUC_SUBREQUEST_CAP,
+  lookupLimit:MID_PHASE_LOOKUP_SUBREQUEST_CAP,used:0,nativeUsed:0,lookupUsed:0,
+  providerUsed:0,denied:0,
+  remaining(ms,kind){
+   const stop=kind==='native'||kind==='lookup'?nativeDeadlineMs:deadlineMs;
+   return Math.max(0,Math.min(ms,stop-Date.now()-650));
+  },
+  claim(kind){
+   if(!['native','lookup','provider'].includes(kind)||
+      this.remaining(1000,kind)<250||this.used>=this.limit||
+      (kind!=='provider'&&this.nativeUsed>=this.nativeLimit)||
+      (kind==='lookup'&&this.lookupUsed>=this.lookupLimit)){
+    this.denied++;return false;
+   }
+   this.used++;
+   if(kind==='provider')this.providerUsed++;
+   else{this.nativeUsed++;if(kind==='lookup')this.lookupUsed++}
+   return true;
+  }
+ };
+}
+// Phase-only GET with one deadline across headers and decoded body.
+// Other MID routes keep their existing transport semantics.
+async function midPhaseNativeReadResponse(url,init,timeoutMs,budget,kind,read){
+ if(!budget){
+  const response=await fetchWithDeadline(url,init,timeoutMs);
+  return response.ok?read(response):null;
+ }
+ const ms=budget.remaining(timeoutMs,kind);
+ if(ms<250||!budget.claim(kind))return null;
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(new DOMException('Native phase I/O deadline','TimeoutError')),ms);
+ try{
+  const response=await fetch(url,{...init,redirect:'manual',signal:controller.signal});
+  if(!response.ok)return null;
+  return await read(response);
+ }finally{clearTimeout(timer)}
+}
+
+async function dwdRucStaticJson(base,key,healthProbe=false,budget=null){
+ try{
+  const url=key==='latest.json'?new URL('latest.json',base):dwdRucStaticObjectUrl(base,key);
+  if(!url)return null;
+  if(healthProbe&&key==='latest.json')url.searchParams.set('mid_ruc_health_probe',String(Date.now()));
+  return await midPhaseNativeReadResponse(url.toString(),
+   {headers:{Accept:'application/json','Cache-Control':'no-cache'},
+    cf:{cacheEverything:key!=='latest.json',cacheTtl:key==='latest.json'?0:31536000}},
+   8000,budget,'native',response=>response.json());
+ }catch{return null}
+}
+async function dwdRucStaticObject(base,key,budget=null,kind='native'){
+ const url=dwdRucStaticObjectUrl(base,key);if(!url)return null;
+ const cacheKey=url.toString(),cached=dwdRucStaticObjectCache.get(cacheKey);
+ if(cached&&Date.now()-cached.at<15*60*1000)return cached.bytes;
+ try{
+  const bytes=await midPhaseNativeReadResponse(cacheKey,
+   {headers:{Accept:'application/octet-stream','Accept-Encoding':'identity'},
+    cf:{cacheEverything:true,cacheTtl:31536000}},12000,budget,kind,
+   async response=>new Uint8Array(await response.arrayBuffer()));
+  if(!bytes)return null;
+  dwdRucStaticObjectCache.set(cacheKey,{at:Date.now(),bytes});
+  if(dwdRucStaticObjectCache.size>24)dwdRucStaticObjectCache.delete(dwdRucStaticObjectCache.keys().next().value);
+  return bytes;
+ }catch{return null}
+}
 function dwdRucStaticPageInfo(spec){const pages=spec?.pages,chunkRecords=Number(pages?.chunkRecords),recordBytes=Number(pages?.recordBytes||spec?.recordBytes),chunkCount=Number(pages?.chunkCount),prefix=String(pages?.prefix||''),chunkKeys=pages?.chunkKeys;if(chunkKeys!==undefined&&(!Array.isArray(chunkKeys)||chunkKeys.length!==chunkCount))return null;return chunkRecords>0&&recordBytes>0&&chunkCount>0&&prefix.startsWith('runs/')?{chunkRecords,recordBytes,chunkCount,prefix,chunkKeys,records:pages.records,losslessV1:pages.losslessV1}:null}
-async function dwdRucStaticCodecObject(base,key,limit,parentSignal){
+async function dwdRucStaticCodecObject(base,key,limit,parentSignal,budget=null,kind='native'){
  const url=dwdRucStaticObjectUrl(base,key);if(!url)throw Error('RUC codec key');
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(new DOMException('RUC codec deadline','TimeoutError')),3000);
+ const ms=budget?budget.remaining(3000,kind):3000;
+ if(budget&&(ms<250||!budget.claim(kind)))throw Error('RUC phase codec budget');
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(new DOMException('RUC codec deadline','TimeoutError')),ms);
  const onAbort=()=>controller.abort(parentSignal?.reason||new DOMException('RUC codec parent aborted','AbortError'));
  if(parentSignal?.aborted)onAbort();else parentSignal?.addEventListener('abort',onAbort,{once:true});
- try{const response=await fetch(url.toString(),{signal:controller.signal,headers:{Accept:'application/octet-stream','Accept-Encoding':'identity'},cf:{cacheEverything:true,cacheTtl:31536000}});return await readRucCanaryResponse(response,limit)}
+ try{const response=await fetch(url.toString(),{signal:controller.signal,redirect:budget?'manual':undefined,headers:{Accept:'application/octet-stream','Accept-Encoding':'identity'},cf:{cacheEverything:true,cacheTtl:31536000}});return await readRucCanaryResponse(response,limit)}
  finally{clearTimeout(timer);parentSignal?.removeEventListener('abort',onAbort)}
 }
-async function dwdRucStaticRecord(base,spec,recordIndex,allowCodec=false){
+async function dwdRucStaticRecord(base,spec,recordIndex,allowCodec=false,budget=null,kind='native'){
  if(spec?.compressedPages){
   const loaded=await preparedRucCompressedRecordReader.readRecord(base.toString(),spec,recordIndex,
-    (key,limit,signal)=>dwdRucStaticCodecObject(base,key,limit,signal),{enabled:true});
+    (key,limit,signal)=>dwdRucStaticCodecObject(base,key,limit,signal,budget,kind),{enabled:true});
   if(!loaded.bytes)return null;
   const result=loaded.bytes;result.midRucTransport=loaded.transport;result.midRucCodecReason=loaded.reason;
   return result;
- }const page=dwdRucStaticPageInfo(spec);if(!page||!Number.isInteger(recordIndex)||recordIndex<0)return null;const chunkIndex=Math.floor(recordIndex/page.chunkRecords);if(chunkIndex>=page.chunkCount)return null;const key=page.chunkKeys===undefined?`${page.prefix}/${String(chunkIndex).padStart(4,'0')}.bin`:page.chunkKeys[chunkIndex];if(typeof key!=='string'||!key.startsWith(page.prefix.split('/').slice(0,2).join('/')+'/')||key.includes('..')||!key.endsWith('.bin')||/[?#%\\]/.test(key))return null;const loaded=await loadRucDualReadChunk(base,page,chunkIndex,key,()=>dwdRucStaticObject(base,key),(wireKey,limit)=>dwdRucStaticCodecObject(base,wireKey,limit),allowCodec),bytes=loaded.bytes;if(!bytes)return null;const local=recordIndex%page.chunkRecords,offset=local*page.recordBytes;if(offset+page.recordBytes>bytes.length)return null;const result=bytes.slice(offset,offset+page.recordBytes);if(page.losslessV1){result.midRucTransport=loaded.transport;result.midRucCodecReason=loaded.reason}return result}
+ }const page=dwdRucStaticPageInfo(spec);if(!page||!Number.isInteger(recordIndex)||recordIndex<0)return null;const chunkIndex=Math.floor(recordIndex/page.chunkRecords);if(chunkIndex>=page.chunkCount)return null;const key=page.chunkKeys===undefined?`${page.prefix}/${String(chunkIndex).padStart(4,'0')}.bin`:page.chunkKeys[chunkIndex];if(typeof key!=='string'||!key.startsWith(page.prefix.split('/').slice(0,2).join('/')+'/')||key.includes('..')||!key.endsWith('.bin')||/[?#%\\]/.test(key))return null;const loaded=await loadRucDualReadChunk(base,page,chunkIndex,key,()=>dwdRucStaticObject(base,key,budget,kind),(wireKey,limit)=>dwdRucStaticCodecObject(base,wireKey,limit,undefined,budget,kind),allowCodec),bytes=loaded.bytes;if(!bytes)return null;const local=recordIndex%page.chunkRecords,offset=local*page.recordBytes;if(offset+page.recordBytes>bytes.length)return null;const result=bytes.slice(offset,offset+page.recordBytes);if(page.losslessV1){result.midRucTransport=loaded.transport;result.midRucCodecReason=loaded.reason}return result}
 function dwdRucSupportedStaticProfile(meta){
  if(meta?.schema!=='mid.dwd.ruc.grid.v2')return false;
  if(meta.storageProfile==='pages-free-v1')return true;
@@ -178,7 +252,7 @@ function dwdRucSupportedStaticProfile(meta){
    meta.pages?.profile==='pages-lossless-v1'&&meta.pages?.losslessTransport?.profile==='mid.ruc.compressed-pages.v1'&&
    meta.pages.losslessTransport.mode==='replacement'&&meta.pages.losslessTransport.rawRetained===false;
 }
-async function dwdRucStaticLatest(env){const base=dwdRucStaticBaseUrl(env);if(!base)return null;if(dwdRucStaticLatestCache&&dwdRucStaticLatestCache.base===base.toString()&&Date.now()-dwdRucStaticLatestCache.at<45*1000&&dwdRucMetaFresh(dwdRucStaticLatestCache.meta))return{base,meta:dwdRucStaticLatestCache.meta};const meta=await dwdRucStaticJson(base,'latest.json');if(!dwdRucSupportedStaticProfile(meta)||!dwdRucMetaFresh(meta))return null;dwdRucStaticLatestCache={at:Date.now(),base:base.toString(),meta};return{base,meta}}
+async function dwdRucStaticLatest(env,budget=null){const base=dwdRucStaticBaseUrl(env);if(!base)return null;if(dwdRucStaticLatestCache&&dwdRucStaticLatestCache.base===base.toString()&&Date.now()-dwdRucStaticLatestCache.at<45*1000&&dwdRucMetaFresh(dwdRucStaticLatestCache.meta))return{base,meta:dwdRucStaticLatestCache.meta};const meta=await dwdRucStaticJson(base,'latest.json',false,budget);if(!dwdRucSupportedStaticProfile(meta)||!dwdRucMetaFresh(meta))return null;dwdRucStaticLatestCache={at:Date.now(),base:base.toString(),meta};return{base,meta}}
 async function dwdRucStaticHealth(env){const base=dwdRucStaticBaseUrl(env);if(!base)return{configured:false,ready:false,fresh:false,schemaValid:false,backend:'pages',reason:'statischer RUC-Datenweg deaktiviert'};const meta=await dwdRucStaticJson(base,'latest.json',true);if(!meta)return{configured:true,ready:false,fresh:false,schemaValid:false,backend:'pages',reason:'GitHub-Pages latest.json fehlt oder ist ungültig'};const schemaValid=dwdRucSupportedStaticProfile(meta),fresh=schemaValid&&dwdRucMetaFresh(meta),stamp=dwdRucMetaTimestamp(meta),ageHours=Number.isFinite(stamp)?Math.max(0,(Date.now()-stamp)/3600000):null,pointCount=Number(meta.pointCount)||0,timeCount=Array.isArray(meta.times)?meta.times.length:0,memberCount=Number(meta?.eps?.memberCount)||0,objectsPresent={lookup:false,deterministic:false,epsSummary:false,epsMembers:false,rapidPrecip5:false,rapidConvection15:false,rapidExtreme:false,rapidReflectivity15:false,rapidPhase15:false,rapidSevere15:false,rapidSolar15:false,rapidState15:false,specialistHourly:false};if(schemaValid){const probes=[['lookup',meta.lookup],['deterministic',meta.deterministic],['epsSummary',meta.epsSummary],['rapidPrecip5',meta?.rapid?.precip5],['rapidConvection15',meta?.rapid?.convection15],['rapidReflectivity15',meta?.rapid?.reflectivity15],['rapidPhase15',meta?.rapid?.phase15],['rapidSevere15',meta?.rapid?.severe15],['rapidSolar15',meta?.rapid?.solar15],['rapidState15',meta?.rapid?.state15],['specialistHourly',meta?.rapid?.specialistHourly]].filter(([,spec])=>spec);await Promise.all(probes.map(async([name,spec])=>{objectsPresent[name]=Boolean(await dwdRucStaticRecord(base,spec,0))}));objectsPresent.rapidExtreme=Boolean(meta?.rapidExtreme?.key&&await dwdRucStaticJson(base,meta.rapidExtreme.key))}const objectsReady=objectsPresent.lookup&&objectsPresent.deterministic&&objectsPresent.epsSummary&&objectsPresent.rapidPrecip5&&objectsPresent.rapidConvection15&&objectsPresent.rapidExtreme,ready=Boolean(schemaValid&&fresh&&pointCount>0&&timeCount>=4&&memberCount>=2&&objectsReady);const codecPilot=await dwdRucDualReadHealth(base,meta,env);return{configured:true,ready,fresh,schemaValid,codecPilot,fullCodec:meta.storageProfile==='pages-lossless-v1'?{advertised:true,verified:objectsReady,rawRetained:false}:{advertised:false},backend:'pages',storageProfile:String(meta.storageProfile||''),run:String(meta.run||''),generatedAt:String(meta.generatedAt||''),ageHours:ageHours==null?null:Number(ageHours.toFixed(2)),pointCount,timeCount,epsMemberCount:memberCount,nativeEpsMembers:false,objectsPresent,reason:ready?undefined:!schemaValid?'Schema/Pages-Profil ungültig':!fresh?'RUC-Lauf nicht frisch':!objectsReady?'Pages-Laufobjekte unvollständig':'Metadaten unvollständig'}}
 async function dwdRucRapidExtremeSnapshot(env){const current=await dwdRucStaticLatest(env);if(!current)return null;const{base,meta}=current,spec=meta?.rapidExtreme,key=String(spec?.key||'');if(!key)return null;const payload=await dwdRucStaticJson(base,key);if(!payload||!['mid.dwd.ruc.rapid-extreme.v1','mid.dwd.ruc.rapid-extreme.v2','mid.dwd.ruc.rapid-extreme.v3','mid.dwd.ruc.rapid-extreme.v4'].includes(payload.schema)||String(payload.run)!==String(meta.run)||!Array.isArray(payload.cells))return null;return payload}
 async function dwdRucStorageHealth(env){let r2=null;if(dwdRucR2Configured(env)){r2=await dwdRucR2Health(env);if(r2.ready)return r2}const pages=await dwdRucStaticHealth(env);if(pages.ready)return pages;return r2?.configured?{...r2,fallbackBackend:'pages',fallbackReady:Boolean(pages.ready)}:pages}
@@ -190,14 +264,48 @@ async function dwdRucStaticContext(lat,lon,env){const current=await dwdRucStatic
 async function dwdRucR2RapidPayload(context){const{bucket,meta,pointIndex}=context,products=meta?.rapid&&typeof meta.rapid==='object'?meta.rapid:{},rapid={};await Promise.all(Object.entries(products).map(async([id,spec])=>{const recordBytes=Number(spec?.recordBytes);if(!spec?.key||!Number.isFinite(recordBytes)||recordBytes<=0)return;const bytes=await dwdRucR2Range(bucket,spec.key,pointIndex*recordBytes,recordBytes);if(bytes&&bytes.length===recordBytes)rapid[id]=dwdRucDecodeI16Record(bytes,spec,Array.isArray(spec?.times)?spec.times:[])}));return rapid}
 async function dwdRucR2PointPayload(lat,lon,env){const context=await dwdRucR2Context(lat,lon,env);if(!context)return null;const{bucket,meta,pointIndex}=context,det=meta.deterministic;if(!det?.key||!Number.isFinite(Number(det.recordBytes)))return null;const bytes=await dwdRucR2Range(bucket,det.key,pointIndex*Number(det.recordBytes),Number(det.recordBytes));if(!bytes||bytes.length!==Number(det.recordBytes))return null;const rapid=await dwdRucR2RapidPayload(context);return{latitude:lat,longitude:lon,timezone:'GMT',utc_offset_seconds:0,hourly:dwdRucDecodeI16(bytes,meta),rapid,mid_ruc:{run:meta.run,generatedAt:meta.generatedAt,source:'DWD ICON-D2-RUC',storage:'R2',rapidProducts:Object.keys(rapid)}}}
 async function dwdRucStaticRapidPayload(context){const{base,meta,pointIndex}=context,products=meta?.rapid&&typeof meta.rapid==='object'?meta.rapid:{},rapid={};await Promise.all(Object.entries(products).map(async([id,spec])=>{const bytes=await dwdRucStaticRecord(base,spec,pointIndex);if(bytes)rapid[id]=dwdRucDecodeI16Record(bytes,spec,Array.isArray(spec?.times)?spec.times:[])}));return rapid}
-function dwdRucRapidPhaseTimeIndex(spec,targetMs){const times=Array.isArray(spec?.times)?spec.times:[],parsed=times.map(value=>dwdRucMetaTimestamp({run:String(value)}));let best=-1,bestDelta=Infinity;for(let index=0;index<parsed.length;index++){const stamp=parsed[index],delta=Math.abs(stamp-targetMs);if(Number.isFinite(stamp)&&delta<bestDelta){best=index;bestDelta=delta}}return best>=0&&bestDelta<=20*60000?{index:best,time:String(times[best]),stamp:parsed[best],deltaMs:bestDelta}:null}
-async function dwdRucStaticPhaseGrid(lats,lons,targetMs,env){
- const current=await dwdRucStaticLatest(env);if(!current)return null;const{base,meta}=current,spec=meta?.rapid?.phase15,timePick=dwdRucRapidPhaseTimeIndex(spec,targetMs);if(!spec||!timePick)return null;
- const coordinates=[];for(const lat of lats)for(const lon of lons)coordinates.push({lat,lon});const pointRefs=[],pointCache=new Map();
- for(const point of coordinates){const offset=dwdRucLookupOffset(meta,point.lat,point.lon);if(offset===null){pointRefs.push(null);continue}const recordIndex=offset/4,cacheKey=`${meta.run}:${recordIndex}`,cached=dwdRucStaticLookupCache.get(cacheKey);let pointIndex=cached&&Date.now()-cached.at<10*60*1000?cached.pointIndex:null;if(pointIndex===null){const lookup=await dwdRucStaticRecord(base,meta.lookup,recordIndex);if(lookup&&lookup.length===4){const decoded=new DataView(lookup.buffer,lookup.byteOffset,4).getUint32(0,true);if(decoded!==0xffffffff&&decoded<Number(meta.pointCount||0)){pointIndex=decoded;dwdRucStaticLookupCache.set(cacheKey,{at:Date.now(),pointIndex})}}}pointRefs.push(Number.isInteger(pointIndex)?pointIndex:null)}
- const unique=[...new Set(pointRefs.filter(Number.isInteger))],decodedByPoint=new Map();for(const pointIndex of unique){const bytes=await dwdRucStaticRecord(base,spec,pointIndex);if(!bytes)continue;const decoded=dwdRucDecodeI16Record(bytes,spec,spec.times||[]);decodedByPoint.set(pointIndex,{rain:decoded.rain?.[timePick.index],snow:decoded.snowfall_water_equivalent?.[timePick.index],graupel:decoded.graupel_water_equivalent?.[timePick.index]})}
- const rain=[],snowfallWaterEquivalent=[],graupelWaterEquivalent=[];let valid=0;for(const pointIndex of pointRefs){const row=decodedByPoint.get(pointIndex);if(row&&[row.rain,row.snow,row.graupel].some(Number.isFinite))valid++;rain.push(Number.isFinite(row?.rain)?Math.max(0,row.rain):NaN);snowfallWaterEquivalent.push(Number.isFinite(row?.snow)?Math.max(0,row.snow):NaN);graupelWaterEquivalent.push(Number.isFinite(row?.graupel)?Math.max(0,row.graupel):NaN)}
- if(valid<coordinates.length*.72)return null;return{time:new Date(timePick.stamp).toISOString(),run:String(meta.run||''),rain,snowfallWaterEquivalent,graupelWaterEquivalent,valid,total:coordinates.length,source:'DWD ICON-D2-RUC · native 15 min'}
+function dwdRucRapidPhaseTimeIndex(spec,targetMs){const times=Array.isArray(spec?.times)?spec.times:[],parsed=times.map(value=>dwdRucMetaTimestamp({run:String(value)}));let best=-1,bestDelta=Infinity;for(let index=0;index<parsed.length;index++){const stamp=parsed[index],delta=Math.abs(stamp-targetMs);if(Number.isFinite(stamp)&&delta<bestDelta){best=index;bestDelta=delta}}return best>=0&&bestDelta<=7.5*60000?{index:best,time:String(times[best]),stamp:parsed[best],deltaMs:bestDelta}:null}
+// Strictly bounded phase-grid reads. 247 independent sequential record requests
+// exceed the client deadline on a cold Pages cache; never spawn an unbounded
+// burst of compressed-part fetch/decode operations. Preserve original cell order.
+async function dwdRucPhaseBoundedMap(items,read,limit=8){
+ const result=Array(items.length).fill(null);let next=0;
+ await Promise.all(Array.from({length:Math.min(limit,items.length)},async()=>{
+  while(next<items.length){
+   const index=next++;
+   try{result[index]=await read(items[index])}catch{result[index]=null}
+  }
+ }));
+ return result;
+}
+async function dwdRucStaticPhaseGrid(lats,lons,targetMs,env,budget=null){
+ const current=await dwdRucStaticLatest(env,budget);if(!current)return null;const{base,meta}=current,spec=meta?.rapid?.phase15,timePick=dwdRucRapidPhaseTimeIndex(spec,targetMs);if(!spec||!timePick||!Array.isArray(spec.times)||spec.times.length<2||spec.times.some((t,i)=>i&&dwdRucMetaTimestamp({run:String(t)})-dwdRucMetaTimestamp({run:String(spec.times[i-1])})!==900000)||!Array.isArray(spec.fields)||!['rain','snowfall_water_equivalent','graupel_water_equivalent'].every(name=>spec.fields.some(x=>x.name===name&&x.unit==='mm'&&Number.isFinite(Number(x.scale))&&Number(x.scale)>0)))return null;
+ const coordinates=[];for(const lat of lats)for(const lon of lons)coordinates.push({lat,lon});
+ // Original lookup records can repeat where the view grid oversamples ICON-D2.
+ // Resolve each native lookup once, with capped I/O. Missing IDs remain Missing.
+ const lookupOffsets=coordinates.map(point=>dwdRucLookupOffset(meta,point.lat,point.lon));
+ const uniqueLookupRecords=[...new Set(lookupOffsets.filter(Number.isInteger).map(offset=>offset/4))];
+ const lookupPoints=await dwdRucPhaseBoundedMap(uniqueLookupRecords,async recordIndex=>{
+  const cacheKey=`${meta.run}:${recordIndex}`,cached=dwdRucStaticLookupCache.get(cacheKey);
+  if(cached&&Date.now()-cached.at<10*60*1000)return cached.pointIndex;
+  const lookup=await dwdRucStaticRecord(base,meta.lookup,recordIndex,false,budget,'lookup');
+  if(!lookup||lookup.length!==4)return null;
+  const pointIndex=new DataView(lookup.buffer,lookup.byteOffset,4).getUint32(0,true);
+  if(pointIndex===0xffffffff||pointIndex>=Number(meta.pointCount||0))return null;
+  dwdRucStaticLookupCache.set(cacheKey,{at:Date.now(),pointIndex});
+  return pointIndex;
+ },budget?4:8);
+ const lookupByRecord=new Map(uniqueLookupRecords.map((key,i)=>[key,lookupPoints[i]]));
+ const pointRefs=lookupOffsets.map(offset=>offset===null?null:lookupByRecord.get(offset/4)??null);
+ const unique=[...new Set(pointRefs.filter(Number.isInteger))];
+ const decodedRecords=await dwdRucPhaseBoundedMap(unique,async pointIndex=>{
+  const bytes=await dwdRucStaticRecord(base,spec,pointIndex,false,budget,'native');if(!bytes)return null;
+  const decoded=dwdRucDecodeI16Record(bytes,spec,spec.times||[]);
+  return{rain:decoded.rain?.[timePick.index],snow:decoded.snowfall_water_equivalent?.[timePick.index],graupel:decoded.graupel_water_equivalent?.[timePick.index]};
+ },budget?4:8);
+ const decodedByPoint=new Map(unique.map((key,i)=>[key,decodedRecords[i]]).filter(([,row])=>row));
+ const rain=[],snowfallWaterEquivalent=[],graupelWaterEquivalent=[];let valid=0;for(const pointIndex of pointRefs){const row=decodedByPoint.get(pointIndex);if(row&&[row.rain,row.snow,row.graupel].some(v=>typeof v==='number'&&Number.isFinite(v)&&v>=0))valid++;rain.push(typeof row?.rain==='number'&&Number.isFinite(row.rain)&&row.rain>=0?row.rain:NaN);snowfallWaterEquivalent.push(typeof row?.snow==='number'&&Number.isFinite(row.snow)&&row.snow>=0?row.snow:NaN);graupelWaterEquivalent.push(typeof row?.graupel==='number'&&Number.isFinite(row.graupel)&&row.graupel>=0?row.graupel:NaN)}
+ if(valid===0)return null;return{time:new Date(timePick.stamp).toISOString(),run:String(meta.run||''),rain,snowfallWaterEquivalent,graupelWaterEquivalent,valid,total:coordinates.length,source:'DWD ICON-D2-RUC · native 15 min'}
 }
 async function dwdRucStaticPointPayload(lat,lon,env){const context=await dwdRucStaticContext(lat,lon,env);if(!context)return null;const{base,meta,pointIndex}=context,bytes=await dwdRucStaticRecord(base,meta.deterministic,pointIndex,env?.MID_DWD_RUC_LOSSLESS_READ!=='disabled');if(!bytes)return null;const rapid=await dwdRucStaticRapidPayload(context);return{latitude:lat,longitude:lon,timezone:'GMT',utc_offset_seconds:0,hourly:dwdRucDecodeI16(bytes,meta),rapid,mid_ruc:{run:meta.run,generatedAt:meta.generatedAt,source:'DWD ICON-D2-RUC',storage:'GitHub Pages',rapidProducts:Object.keys(rapid),...(bytes.midRucTransport?{transport:bytes.midRucTransport,codecReason:bytes.midRucCodecReason}:{})}}}
 async function dwdRucEpsSummaryR2Payload(lat,lon,env){const context=await dwdRucR2Context(lat,lon,env);if(!context)return null;const{bucket,meta,pointIndex}=context,spec=meta.epsSummary,times=Array.isArray(spec?.times)&&spec.times.length?spec.times:Array.isArray(meta.times)?meta.times:[],recordBytes=Number(spec?.recordBytes);if(!spec?.key||times.length<4||!Number.isFinite(recordBytes)||recordBytes<=0)return null;const bytes=await dwdRucR2Range(bucket,spec.key,pointIndex*recordBytes,recordBytes);if(!bytes||bytes.length!==recordBytes)return null;return{latitude:lat,longitude:lon,timezone:'GMT',utc_offset_seconds:0,hourly:dwdRucDecodeI16Record(bytes,spec,times),mid_ruc:{run:meta.run,generatedAt:meta.generatedAt,source:'DWD ICON-D2-RUC-EPS',storage:'R2',aggregation:'preprocessed',member_count:Number(meta.eps?.memberCount)||0}}}
@@ -421,15 +529,484 @@ function parseDwdRucPointPayload(payload,model,apiId='dwd_icon_d2_ruc'){
  const axis=rucSourceWindow({hours:times.map(time=>({epoch:rucHourlyEpoch(time,offsetSeconds)})),midRuc:data?.mid_ruc}),window=axis&&rucSourceWindow({hours,midRuc:data?.mid_ruc}),successful=hours.length>=6&&Boolean(window);
  return{...model,apiId,successful,maxHours:window?.maxHours,weatherBundleReady:false,reason:successful?undefined:'RUC-Punktadapter ohne gültige Laufzeitachse und mindestens sechs verwertbare Stunden',timezone:String(data?.timezone||'UTC'),days:[],hours,rapid:data?.rapid&&typeof data.rapid==='object'?data.rapid:{},midRuc:data?.mid_ruc,initialisationTime:window?.initialisationTime,availabilityTime:safeDate(data?.mid_ruc?.generatedAt)};
 }
+const midNativeFastPagedReader=(()=>{
+/* Pages-only original-DWD Fast 0-6h immutable read-only point consumer.
+ * SHADOW ONLY. Fetches four <=86kB immutable chunks; checks every fetched
+ * SHA-256. Requires the SHA of the full paged manifest from a trusted release,
+ * never from a URL parameter or another untrusted HTTP response.
+ * No activation, R2 writing, probability fabrication or client SLO claim.
+ */
+const SCHEMA='mid.ruc.fast-paged-shadow.v1';
+const PARTS={'lookup.bin':[4,1], 'deterministic.bin':[168,7], 'rapid-5m.bin':[146,73], 'rapid-15m.bin':[150,25]};
+const FIELDS=[
+ ['temperature_2m','°C',.01,0],['dew_point_2m','°C',.01,0],['relative_humidity_2m','%',.1,0],
+ ['pressure_msl','hPa',.1,0],['wind_speed_10m','kn',.01,0],['wind_direction_10m','°',.1,0],
+ ['wind_gusts_10m','kn',.01,0],['precipitation','mm',.01,0],['cloud_cover','%',.1,0],
+ ['cloud_cover_low','%',.1,0],['cape','J/kg',.1,0],['convective_inhibition','J/kg',.1,0]
+];
+const SHA=/^[a-f0-9]{64}$/;
+const fail=(condition,reason)=>{if(condition)throw Error(reason)};
+function utcRun(value) {
+ fail(typeof value!=='string'||!/^20\d{2}-\d\d-\d\dT\d\d:00$/.test(value),'not a canonical DWD UTC run');
+ const d=new Date(value+'Z');
+ fail(!Number.isFinite(d.getTime())||d.toISOString().slice(0,16)!==value,'invalid native calendar');
+ return d.getTime();
+}
+const isoMinute=(n)=>new Date(n).toISOString().slice(0,16);
+async function sha256hex(bytes) {
+ fail(!(bytes instanceof Uint8Array)||bytes.byteLength>4_000_000,'unbounded SHA input');
+ fail(!globalThis.crypto?.subtle,'SHA-256 runtime unavailable');
+ const hash=await globalThis.crypto.subtle.digest('SHA-256',bytes);
+ return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+}
+function inspect(manifest) {
+ fail(!manifest||manifest.schema!==SCHEMA,'unknown paged Fast schema');
+ fail(manifest.storageCodec!==undefined&&manifest.storageCodec!=='gzip-or-raw-v1','unknown Fast storage codec');
+ for(const flag of ['productionEnabled','publicationAuthorized','realtimeConsumerEnabled'])
+  fail(manifest[flag]!==false,'unapproved Fast activation');
+ fail(manifest.epsAvailable!==false||manifest.nativePoints!==542040||manifest.chunkCells!==512,'invalid original Fast/EPS geometry');
+ const start=utcRun(manifest.run);
+ fail(!SHA.test(manifest.sourceManifestSha256||'')||!SHA.test(manifest.sourceGribSha256||''),'untrusted DWD SHA');
+ const expectedAxis=(step,length)=>Array.from({length},(_,i)=>isoMinute(start+step*60_000*i));
+ for(const [name,step,length] of [['hourly',60,7],['rapid5',5,73],['rapid15',15,25]])
+  fail(JSON.stringify(manifest.timeAxes?.[name])!==JSON.stringify(expectedAxis(step,length)),'invalid model validity or accumulation axis: '+name);
+ fail(manifest.fields?.length!==12||FIELDS.some((spec,i)=>spec.some((x,k)=>manifest.fields[i][['name','unit','scale','offset'][k]]!==x)),
+  'native field units or scale mismatch');
+ const {nx,ny,nativePointCount}=manifest.grid||{};
+ fail(!Number.isInteger(nx)||!Number.isInteger(ny)||nx!==964||ny!==596||nativePointCount!==542040,'native projection geometry mismatch');
+ fail(Object.keys(manifest.objects||{}).sort().join(',')!==Object.keys(PARTS).sort().join(','),'original Fast object inventory incomplete');
+ let total=0;
+ const prefix='fast/pages/'+manifest.run.replaceAll('-','').replaceAll(':','')+'/';
+ for(const [name,[bytesPerCell]] of Object.entries(PARTS)) {
+  const obj=manifest.objects[name],count=name==='lookup.bin'?nx*ny:542040;
+  fail(!obj||obj.cellCount!==count||obj.bytesPerCell!==bytesPerCell||!SHA.test(obj.sourceSha256||''),'native part provenance mismatch');
+  const all=obj.parts;
+  fail(!Array.isArray(all)||all.length!==Math.ceil(count/512)||all.length>2000,'unbounded/incomplete native chunks');
+  let next=0;
+  for(let i=0;i<all.length;i++){
+   const part=all[i],cells=Math.min(512,count-next);
+   const compressed=part.encoding==='gzip';
+   const key=prefix+name.slice(0,-4)+'/'+String(i).padStart(4,'0')+(compressed?'.gzip.bin':'.bin');
+   if(compressed){
+    fail(manifest.storageCodec!=='gzip-or-raw-v1'||!Number.isInteger(part.storedBytes)||
+      part.storedBytes<=0||part.storedBytes>=part.bytes||!SHA.test(part.storedSha256||''),'invalid compressed chunk metadata');
+   } else {
+    fail(part.encoding!==undefined||part.storedBytes!==undefined||part.storedSha256!==undefined,'unexpected native chunk encoding');
+   }
+   fail(part.firstCell!==next||part.cells!==cells||part.bytes!==cells*bytesPerCell||part.key!==key||!SHA.test(part.sha256||''),'tampered chunk index/path/hash');
+   next+=cells;
+  }
+  fail(next!==count,'missing native source cells');total+=count*bytesPerCell;
+ }
+ fail(total!==manifest.sourceNativeBytes||total!==253804736,'original native binary physical length drift');
+ return {start,nx,ny};
+}
+function asUint8Array(value){
+ fail(!(value instanceof Uint8Array),'invalid fetched native chunk');
+ return value;
+}
+async function inflateFastChunk(stored,part) {
+ fail(stored.length!==part.storedBytes||await sha256hex(stored)!==part.storedSha256,'stored Fast chunk SHA mismatch');
+ const reader=new Blob([stored]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();
+ const result=new Uint8Array(part.bytes);
+ let offset=0;
+ try {
+  for(;;){
+   const {done,value}=await reader.read();
+   if(done)break;
+   if(offset+value.byteLength>result.byteLength){
+    await reader.cancel();
+    throw Error('expanded Fast chunk exceeds its original byte count');
+   }
+   result.set(value,offset);
+   offset+=value.byteLength;
+  }
+ } finally {
+  reader.releaseLock();
+ }
+ fail(offset!==result.byteLength,'expanded Fast chunk is truncated');
+ return result;
+}
+async function fetchNative(manifest,objectName,index,read) {
+ const obj=manifest.objects[objectName],n=Math.floor(index/512),part=obj.parts[n];
+ fail(!part||index<part.firstCell||index>=part.firstCell+part.cells,'point index beyond native chunk');
+ const stored=asUint8Array(await read(part.key));
+ fail(stored.byteLength>512*168,'oversized Fast chunk');
+ const bytes=part.encoding==='gzip'?await inflateFastChunk(stored,part):stored;
+ fail(bytes.length!==part.bytes,'missing/oversized original chunk');
+ fail(await sha256hex(bytes)!==part.sha256,'native chunk SHA mismatch');
+ return {view:new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),offset:(index-part.firstCell)*obj.bytesPerCell};
+}
+function numberOrMissing(view,position,field){
+ const x=view.getInt16(position,true);
+ if(x===-32768)return null;
+ const result=x*field[2]+field[3];
+ // The GRIB producer, not the consumer, must distinguish true dry hours from
+ // negative quantization error. Never silently clamp negative rainfall to zero.
+ fail(field[0]==='precipitation'&&result<0,'negative original Fast precipitation is untrusted, not dry');
+ return result;
+}
+async function readPagedFastPointShadow(manifestBytes,verifiedManifestSha256,read,lookupGridIndex) {
+ const original=asUint8Array(manifestBytes);
+ fail(original.byteLength>3_000_000||!SHA.test(verifiedManifestSha256||''),'manifest not release SHA pinned');
+ fail(await sha256hex(original)!==verifiedManifestSha256,'paged manifest not SHA admitted');
+ const manifest=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(original));
+ const {start,nx,ny}=inspect(manifest);
+ fail(typeof read!=='function'||!Number.isSafeInteger(lookupGridIndex)||lookupGridIndex<0||lookupGridIndex>=nx*ny,'unverified native lookup request');
+ const found=await fetchNative(manifest,'lookup.bin',lookupGridIndex,read);
+ const nativeIndex=found.view.getUint32(found.offset,true);
+ if(nativeIndex===0xffffffff)return {available:false,reason:'outside-native-grid',productionAuthorized:false};
+ fail(nativeIndex>=542040,'invalid native lookup index');
+ const data={};
+ for(const [name,[length,count]] of Object.entries(PARTS)){
+  if(name==='lookup.bin')continue;
+  const {view,offset}=await fetchNative(manifest,name,nativeIndex,read);
+  const fields=name==='deterministic.bin'?FIELDS:name==='rapid-5m.bin'?[FIELDS[7]]:[FIELDS[7],FIELDS[10],FIELDS[11]];
+  const recordBytes=length/count;
+  data[name]=Array.from({length:count},(_,time)=>fields.map((field,index)=>numberOrMissing(view,offset+time*recordBytes+2*index,field)));
+ }
+ const hours=data['deterministic.bin'].map((values,i)=>({
+  validTimeUtc:new Date(start+i*3600000).toISOString(),
+  intervalStartUtc:i===0?null:new Date(start+(i-1)*3600000).toISOString(),
+  fields:Object.fromEntries(FIELDS.map((f,k)=>[f[0],k===7&&i===0?null:values[k]]))
+ }));
+ const intervals=(name,step)=>data[name].map((values,i)=>({
+  validTimeUtc:new Date(start+i*step*60000).toISOString(),
+  intervalStartUtc:i===0?null:new Date(start+(i-1)*step*60000).toISOString(),
+  intervalEndUtc:i===0?null:new Date(start+i*step*60000).toISOString(),
+  precipitationMm:i===0?null:values[0],...(step===15?{capeJkg:values[1],cinJkg:values[2]}:{})
+ }));
+ return {schema:'mid.ruc.fast-paged-cell-shadow.v1',available:true,modelRunUtc:new Date(start).toISOString(),
+  source:'DWD ICON-D2 RUC original native deterministic',nativeIndex,hours,rapid5Minutes:intervals('rapid-5m.bin',5),
+  rapid15Minutes:intervals('rapid-15m.bin',15),epsAvailable:false,productionAuthorized:false,consumerAdoptionVerified:false};
+}
+
+return {sha256hex,readPagedFastPointShadow};
+})();
+
+
+// Independent SHA-pinned 0–6h DWD fast Pages point adapter.
+// Deliberately disabled until a trusted MID release updates both Worker bindings.
+// A digest advertised by Pages, query parameters or the manifest itself is NEVER a proof.
+const MID_RUC_FAST_PAGES_ROOT='https://www.midwx.app/ruc/';
+const MID_RUC_FAST_SHA256=/^[a-f0-9]{64}$/;
+async function midRucFastResponseBytes(response,maxBytes){
+ if(!response?.ok)throw Error('Fast Pages HTTP unavailable');
+ const advertised=Number(response.headers.get('content-length'));
+ if(advertised>maxBytes)throw Error('Fast Pages response size exceeds limit');
+ const stream=response.body;
+ if(!stream?.getReader){
+  const raw=new Uint8Array(await response.arrayBuffer());
+  if(raw.byteLength>maxBytes)throw Error('Fast Pages body exceeds limit');
+  return raw;
+ }
+ const reader=stream.getReader(),parts=[];
+ let total=0;
+ try{
+  while(true){
+   const {done,value}=await reader.read();
+   if(done)break;
+   total+=value.byteLength;
+   if(total>maxBytes){
+    await reader.cancel();
+    throw Error('Fast Pages response streamed beyond limit');
+   }
+   parts.push(value);
+  }
+ }finally{reader.releaseLock()}
+ const result=new Uint8Array(total);
+ let offset=0;
+ for(const part of parts){result.set(part,offset);offset+=part.byteLength}
+ return result;
+}
+// A protected Publisher writes this receipt to the existing RUC R2 bucket
+// only after a successful public Pages SHA readback. Pages JSON cannot set
+// or override the independent trust anchor.
+const MID_RUC_FAST_TRUST_KEY='ruc/fast/publisher-trust.v1.json';
+
+// Signed, R2-free MID Fast publisher provenance from GitHub Actions OIDC.
+// The JWT audience cryptographically binds the immutable native manifest SHA.
+const FAST_OIDC_ISSUER='https://token.actions.githubusercontent.com';
+const FAST_OIDC_JWKS=FAST_OIDC_ISSUER+'/.well-known/jwks';
+const FAST_OIDC_WORKFLOW='MeteoMartini/MID/.github/workflows/mid-ruc-preprocess.yml@refs/heads/main';
+const FAST_OIDC_REPOSITORY_ID='1305110795';
+const SHA256_RE=/^[0-9a-f]{64}$/;
+const SHA40_RE=/^[0-9a-f]{40}$/;
+const RUN_RE=/^20\d{2}-\d{2}-\d{2}T\d{2}:00$/;
+const JWT_PART=/^[A-Za-z0-9_-]+$/;
+function fastOidcAudience(sha){
+ if(!SHA256_RE.test(String(sha)))throw new Error('invalid SHA for Fast OIDC audience');
+ return 'mid-ruc-fast-manifest:v1:'+sha;
+}
+function jwtPart(part){
+ if(typeof part!=='string'||part.length>10000||!JWT_PART.test(part))throw new Error('noncanonical Fast OIDC JWT part');
+ const padded=part.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-part.length%4)%4);
+ return Uint8Array.from(atob(padded),ch=>ch.charCodeAt(0));
+}
+function jsonJwtPart(part){return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(jwtPart(part)))}
+function safeEpoch(value){return Number.isSafeInteger(value)&&value>0?value*1000:NaN}
+async function verifyFastOidcProof(proof,jwks,{now=Date.now(),onStage}={}){
+ onStage?.('proof-envelope');
+ if(!Number.isFinite(now)||!proof||proof.schema!=='mid.ruc.fast-oidc-proof.v1'||
+    !SHA256_RE.test(proof.manifestSha256)||!SHA40_RE.test(proof.stableSha)||
+    !RUN_RE.test(proof.run)||typeof proof.oidcToken!=='string'||proof.oidcToken.length>12000||
+    !Number.isSafeInteger(proof.runId)||proof.runId<=0||
+    !Number.isSafeInteger(proof.runAttempt)||proof.runAttempt<=0)return null;
+ onStage?.('proof-run-freshness');
+ const runMs=Date.parse(proof.run+'Z');
+ if(!Number.isFinite(runMs)||new Date(runMs).toISOString().slice(0,16)!==proof.run||
+    now<runMs-5*60000||now-runMs>4*3600000)return null;
+ onStage?.('proof-claims');
+ const parts=proof.oidcToken.split('.');if(parts.length!==3)return null;
+ let header,claims,signature;
+ try{header=jsonJwtPart(parts[0]);claims=jsonJwtPart(parts[1]);signature=jwtPart(parts[2])}catch{return null}
+ if(header?.alg!=='RS256'||typeof header.kid!=='string'||header.kid.length>128||
+    claims?.iss!==FAST_OIDC_ISSUER||claims?.aud!==fastOidcAudience(proof.manifestSha256)||
+    claims?.repository!=='MeteoMartini/MID'||String(claims?.repository_id)!==FAST_OIDC_REPOSITORY_ID||
+    claims?.ref!=='refs/heads/main'||claims?.workflow_ref!==FAST_OIDC_WORKFLOW||
+    claims?.sha!==proof.stableSha||String(claims?.run_id)!==String(proof.runId)||
+    String(claims?.run_attempt)!==String(proof.runAttempt)||
+    !['schedule','workflow_dispatch'].includes(claims?.event_name))return null;
+ onStage?.('proof-issuance-window');
+ const iat=safeEpoch(claims.iat),exp=safeEpoch(claims.exp),nbf=claims.nbf==null?iat:safeEpoch(claims.nbf);
+ if(!Number.isFinite(iat)||!Number.isFinite(exp)||!Number.isFinite(nbf)||
+    iat>now+60000||now-iat>4*3600000||exp<iat||exp-iat>15*60000||
+    nbf>iat+60000||nbf>now+60000||iat<runMs-5*60000)return null;
+ // JWT exp is an issuance-credential lifetime, not the validity of an
+ // immutable, signed historical assertion. Meteorological/run freshness above
+ // separately limits acceptance to four hours.
+ onStage?.('issuer-key-match');
+ const keys=Array.isArray(jwks?.keys)?jwks.keys:[];
+ const match=keys.filter(k=>k.kid===header.kid&&k.kty==='RSA'&&k.alg==='RS256'&&k.use==='sig'&&
+   typeof k.n==='string'&&typeof k.e==='string');
+ if(match.length!==1)return null;
+ onStage?.('proof-signature');
+ try{
+  const key=await crypto.subtle.importKey('jwk',match[0],{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
+  const valid=await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,signature,new TextEncoder().encode(parts[0]+'.'+parts[1]));
+  if(!valid)return null;
+ }catch{return null}
+ return {sha:proof.manifestSha256,run:proof.run,stableSha:proof.stableSha,runId:proof.runId};
+}
+
+// Verify the GitHub-issued Pages proof before consulting legacy R2 trust.
+const midFastOidcTrustCache=new WeakMap();
+let midFastOidcJwksCache=null;
+async function midFastSignedPagesTrust(env,diagnostics){
+ if(!env||typeof env!=='object'||env.MID_DWD_RUC_FAST_OIDC_ENABLED==='false')return null;
+ const now=Date.now(),cached=midFastOidcTrustCache.get(env);
+ if(cached&&now-cached.at<30000){
+  if(!cached.trust||rucWindowFresh({initialisationEpoch:Date.parse(cached.trust.run+'Z')},now)){
+   if(diagnostics)Object.assign(diagnostics,{stage:cached.stage,httpStatus:cached.httpStatus});
+   return cached.trust;
+  }
+ }
+ let trust=null,stage='proof-request',httpStatus=null;
+ try{
+  // Use the same public Pages entry point and uncached pointer transport as
+  // the regular RUC index. The apex redirects to the canonical Pages host.
+  const proofUrl=new URL('fast/publisher-proof.v2.json',DWD_RUC_STATIC_DEFAULT);
+  const proofResponse=await fetchWithDeadline(proofUrl.toString(),
+   {headers:{Accept:'application/json','Cache-Control':'no-cache'},cf:{cacheEverything:false,cacheTtl:0}},9000);
+  if(proofResponse.status!==200){httpStatus=proofResponse.status;throw Error('No signed Fast Pages proof')}
+  stage='proof-format';
+  const decoder=new TextDecoder('utf-8',{fatal:true});
+  const proof=JSON.parse(decoder.decode(await midRucFastResponseBytes(proofResponse,16000)));
+  const header=jsonJwtPart(String(proof?.oidcToken??'').split('.')[0]);
+  if(header?.alg!=='RS256'||typeof header.kid!=='string'||!header.kid||header.kid.length>128)
+   throw Error('GitHub OIDC key ID invalid');
+  let jwks=midFastOidcJwksCache?.value;
+  const expired=!jwks||now-midFastOidcJwksCache.at>3600000;
+  const unknownKid=jwks&&!jwks.keys.some(key=>key?.kid===header.kid);
+  // Rate-limit forced refreshes even if the public proof contains arbitrary key IDs.
+  if(expired||(unknownKid&&now-midFastOidcJwksCache.at>=15000)){
+   stage='issuer-keys-request';
+   // Only the configured GitHub issuer can provide verification keys.
+   // Keep redirects as HTTP responses so the existing 200 check rejects them.
+   const keysResponse=await fetchWithDeadline(FAST_OIDC_JWKS,
+    {redirect:'manual',headers:{Accept:'application/json','Cache-Control':'no-cache'},cf:{cacheTtl:0,cacheEverything:false}},9000);
+   if(keysResponse.status!==200){httpStatus=keysResponse.status;throw Error('GitHub OIDC issuer keys unavailable')}
+   stage='issuer-keys-format';
+   jwks=JSON.parse(decoder.decode(await midRucFastResponseBytes(keysResponse,64000)));
+   if(!Array.isArray(jwks?.keys)||jwks.keys.length>30)throw Error('Issuer JWKS invalid');
+   midFastOidcJwksCache={at:now,value:jwks};
+  }
+  stage='proof-verification';
+  const verified=await verifyFastOidcProof(proof,jwks,{now,onStage:value=>{stage=value}});
+  if(verified){trust={sha:verified.sha,run:verified.run};stage='verified'}
+ }catch{
+  // Untrusted Pages, missing GitHub keys and signature mismatch are NoData.
+ }
+ midFastOidcTrustCache.set(env,{at:now,trust,stage,httpStatus});
+ if(diagnostics)Object.assign(diagnostics,{stage,httpStatus});
+ return trust;
+}
+
+const midRucFastTrustCache=new WeakMap();
+async function dwdRucTrustedFastManifestSha(env,diagnostics){
+ if(env?.MID_DWD_RUC_FAST_ENABLED==='false')return null;
+ const explicit=String(env?.MID_DWD_RUC_FAST_MANIFEST_SHA256||'').trim();
+ if(env?.MID_DWD_RUC_FAST_ENABLED==='true'&&MID_RUC_FAST_SHA256.test(explicit))return {sha:explicit,run:null};
+ const signed=await midFastSignedPagesTrust(env,diagnostics);
+ if(signed)return signed;
+ const bucket=env?.MID_DWD_RUC_DATA;
+ if(!bucket||typeof bucket.get!=='function')return null;
+ try{
+  const cached=midRucFastTrustCache.get(bucket);
+  if(cached&&Date.now()-cached.at<30000){
+   if(cached.absent===true)return null;
+   if(rucWindowFresh({initialisationEpoch:cached.run},Date.now()))
+    return {sha:cached.sha,run:new Date(cached.run).toISOString().slice(0,16)};
+  }
+  const object=await bucket.get(MID_RUC_FAST_TRUST_KEY);
+  if(!object){
+   // Only a genuinely absent object gets a negative 30s cache; auth failures
+   // and malformed/expired receipts remain fail-closed and are never invented.
+   midRucFastTrustCache.set(bucket,{at:Date.now(),absent:true});
+   return null;
+  }
+  if(typeof object.text!=='function')return null;
+  const proof=JSON.parse(await object.text());
+  if(proof?.schema!=='mid.ruc.fast-publisher-trust.v1'||proof.version!==WORKER_VERSION||
+     proof.repository!=='MeteoMartini/MID'||!MID_RUC_FAST_SHA256.test(proof.fastManifestSha256)||
+     !/^[a-f0-9]{40}$/.test(proof.stableSha||'')||
+     !/^20\d{2}-\d\d-\d\dT\d\d:00$/.test(proof.run||''))return null;
+  const run=Date.parse(proof.run+'Z');
+  if(!Number.isFinite(run)||!rucWindowFresh({initialisationEpoch:run},Date.now()))return null;
+  midRucFastTrustCache.set(bucket,{at:Date.now(),run,sha:proof.fastManifestSha256});
+  return {sha:proof.fastManifestSha256,run:proof.run};
+ }catch{return null}
+}
+async function dwdRucNativeFastPagesPointPayload(lat,lon,env){
+ const trustedFast=await dwdRucTrustedFastManifestSha(env);
+ if(!trustedFast)return null;
+ if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<40||lat>61||lon<(-7)||lon>24)return null;
+ try{
+  const manifestUrl=new URL('fast/paged-shadow.json',MID_RUC_FAST_PAGES_ROOT);
+  const response=await fetchWithDeadline(manifestUrl.toString(),{
+   headers:{Accept:'application/json'},cf:{cacheTtlByStatus:{'200':30,'201-599':-1},cacheEverything:true}
+  },6500);
+  const bytes=await midRucFastResponseBytes(response,3_000_000);
+  if(await midNativeFastPagedReader.sha256hex(bytes)!==trustedFast.sha)return null;
+  const meta=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+  if(trustedFast.run!==null&&meta?.run!==trustedFast.run)return null;
+  // Match original DWD run UTC, not response retrieval time or an untrusted cache timestamp.
+  const init=typeof meta?.run==='string'&&/^20\d{2}-\d\d-\d\dT\d\d:00$/.test(meta.run)?
+   Date.parse(meta.run+'Z'):NaN;
+  if(!rucWindowFresh({initialisationEpoch:init},Date.now()))return null;
+  const offset=dwdRucLookupOffset(meta,lat,lon);
+  if(offset===null)return null;
+  const read=async key=>{
+   if(!/^fast\/pages\/20\d{6}T\d{4}\/(?:lookup|deterministic|rapid-5m|rapid-15m)\/\d{4}(?:\.gzip)?\.bin$/.test(key)){
+    throw Error('Untrusted Fast Pages chunk URL');
+   }
+   const url=new URL(key,MID_RUC_FAST_PAGES_ROOT);
+   if(url.origin!==manifestUrl.origin||!url.pathname.startsWith('/ruc/fast/pages/')){
+    throw Error('Fast Pages origin/path mismatch');
+   }
+   const resource=await fetchWithDeadline(url.toString(),{
+    headers:{Accept:'application/octet-stream'},cf:{cacheTtl:600,cacheEverything:true}
+   },5000);
+   return midRucFastResponseBytes(resource,512*168);
+  };
+  const native=await midNativeFastPagedReader.readPagedFastPointShadow(
+   bytes,trustedFast.sha,read,offset/4
+  );
+  if(!native.available||native.epsAvailable!==false||native.hours.length!==7||
+     native.rapid5Minutes.length!==73||native.rapid15Minutes.length!==25||
+     !rucWindowFresh({initialisationEpoch:Date.parse(native.modelRunUtc)},Date.now())){
+   return null;
+  }
+  const hourly={time:native.hours.map(hour=>hour.validTimeUtc)};
+  const names=[
+   'temperature_2m','dew_point_2m','relative_humidity_2m','pressure_msl',
+   'wind_speed_10m','wind_direction_10m','wind_gusts_10m','precipitation',
+   'cloud_cover','cloud_cover_low','cape','convective_inhibition'
+  ];
+  for(const name of names)hourly[name]=native.hours.map(hour=>hour.fields[name]??null);
+  const rapid={
+   precip5:{
+    time:native.rapid5Minutes.map(row=>row.validTimeUtc.slice(0,16)),
+    precipitation:native.rapid5Minutes.map(row=>row.precipitationMm)
+   },
+   convection15:{
+    time:native.rapid15Minutes.map(row=>row.validTimeUtc.slice(0,16)),
+    precipitation:native.rapid15Minutes.map(row=>row.precipitationMm),
+    cape:native.rapid15Minutes.map(row=>row.capeJkg),
+    convective_inhibition:native.rapid15Minutes.map(row=>row.cinJkg)
+   }
+  };
+  // EPS20 was not ingested and must never be represented as zero probability.
+  return {latitude:lat,longitude:lon,timezone:'GMT',utc_offset_seconds:0,
+   hourly,rapid,mid_ruc:{run:meta.run,generatedAt:native.modelRunUtc,
+    source:'DWD ICON-D2-RUC original native deterministic',
+    storage:'SHA-pinned GitHub Pages Fast',epsAvailability:'unavailable',
+    fastManifestSha256:trustedFast.sha}};
+ }catch{
+  // A corrupt, expired or unreachable immutable source is NoData, never dry.
+  return null;
+ }
+}
+
+// Share one opt-in Bonn readback per Worker isolate for two minutes.
+let rucFastHealthProbeCache;
+function rucFastHealthProbe(env){
+ const now=Date.now();
+ if(rucFastHealthProbeCache&&rucFastHealthProbeCache.env===env&&now-rucFastHealthProbeCache.at<120000)
+  return rucFastHealthProbeCache.result;
+ const result=(async()=>{
+  const verification={};
+  const trust=await dwdRucTrustedFastManifestSha(env,verification);
+  const point=trust?await dwdRucNativeFastPagesPointPayload(50.73,7.10,env):null;
+  return {configured:env?.MID_DWD_RUC_FAST_ENABLED!=='false',
+   signedPagesEnabled:env?.MID_DWD_RUC_FAST_OIDC_ENABLED!=='false',trusted:Boolean(trust),
+   run:trust?.run??point?.mid_ruc?.run??null,pointReady:Boolean(point),
+   verificationStage:verification?.stage??null,upstreamHttpStatus:verification?.httpStatus??null};
+ })();
+ rucFastHealthProbeCache={env,at:now,result};
+ return result;
+}
+
 async function fetchDwdRucPointAdapter(model,lat,lon,elevation,env){
- const r2Payload=await dwdRucR2PointPayload(lat,lon,env);if(r2Payload){const parsed=parseDwdRucPointPayload(r2Payload,model,'dwd_icon_d2_ruc_r2');if(parsed.successful)return{...parsed,adapter:'MID_DWD_RUC_DATA',provider:'DWD ICON-D2-RUC · R2-Punktadapter'}}
- const staticPayload=await dwdRucStaticPointPayload(lat,lon,env);if(staticPayload){const parsed=parseDwdRucPointPayload(staticPayload,model,'dwd_icon_d2_ruc_pages');if(parsed.successful)return{...parsed,rapid:staticPayload.rapid||{},adapter:'MID_DWD_RUC_STATIC_BASE_URL',provider:'DWD ICON-D2-RUC · GitHub-Pages-Punktadapter'}}
+ // Keep the last independently verified full 27h/EPS payload available as a
+ // fallback; a newer, SHA-authenticated native 0–6h run may arrive first.
+ let full=null;
+ const r2Payload=await dwdRucR2PointPayload(lat,lon,env);
+ if(r2Payload){
+  const parsed=parseDwdRucPointPayload(r2Payload,model,'dwd_icon_d2_ruc_r2');
+  if(parsed.successful)full={...parsed,adapter:'MID_DWD_RUC_DATA',provider:'DWD ICON-D2-RUC · R2-Punktadapter'};
+ }
+ if(!full){
+  const staticPayload=await dwdRucStaticPointPayload(lat,lon,env);
+  if(staticPayload){
+   const parsed=parseDwdRucPointPayload(staticPayload,model,'dwd_icon_d2_ruc_pages');
+   if(parsed.successful)full={...parsed,rapid:staticPayload.rapid||{},adapter:'MID_DWD_RUC_STATIC_BASE_URL',provider:'DWD ICON-D2-RUC · GitHub-Pages-Punktadapter'};
+  }
+ }
+ // Cheap independent R2 trust proof may avoid fetching any Fast binary chunks
+ // when the full source is already from the same or a newer UTC model run.
+ // A manually configured SHA has no run until the pinned manifest is checked.
+ const trust=await dwdRucTrustedFastManifestSha(env);
+ const fullEpoch=Date.parse(full?.initialisationTime||'');
+ const provenFastEpoch=Date.parse(trust?.run?trust.run+'Z':'');
+ if(trust&&(!full||!Number.isFinite(fullEpoch)||!Number.isFinite(provenFastEpoch)||provenFastEpoch>fullEpoch)){
+  const fastPayload=await dwdRucNativeFastPagesPointPayload(lat,lon,env);
+  if(fastPayload){
+   const parsed=parseDwdRucPointPayload(fastPayload,model,'dwd_icon_d2_ruc_fast_pages');
+   const nativeEpoch=Date.parse(parsed.initialisationTime||'');
+   if(parsed.successful&&(!full||(Number.isFinite(nativeEpoch)&&nativeEpoch>fullEpoch))){
+    return {...parsed,rapid:fastPayload.rapid,adapter:'MID_DWD_RUC_FAST_PAGES',provider:'DWD ICON-D2-RUC · geprüfte native 0–6h-Fast-Lane'};
+   }
+  }
+ }
+ if(full)return full;
  const endpoint=adapterEndpoint(env,'MID_DWD_RUC_POINT_ENDPOINT');if(!endpoint)return null;
  endpoint.searchParams.set('lat',String(lat));endpoint.searchParams.set('lon',String(lon));endpoint.searchParams.set('forecast_hours',String(Math.min(27,Number(model.maxHours)||27)));if(Number.isFinite(elevation))endpoint.searchParams.set('elevation',String(clamp(elevation,-500,9000)));
  const headers={Accept:'application/json','User-Agent':`MID-weather-dashboard/${WORKER_VERSION}`},token=String(env?.MID_DWD_RUC_POINT_TOKEN||'').trim();if(token)headers.Authorization=`Bearer ${token}`;
  const response=await fetchWithDeadline(endpoint.toString(),{headers,cf:{cacheTtl:300,cacheEverything:true}},14500),body=await response.text();let payload={};try{payload=JSON.parse(body)}catch{}
  if(!response.ok)throw new Error(`DWD ICON-D2-RUC Point-Adapter HTTP ${response.status}`);if(payload?.error)throw new Error(String(payload.reason||payload.error));const parsed=parseDwdRucPointPayload(payload,model);return{...parsed,adapter:'MID_DWD_RUC_POINT_ENDPOINT',provider:'DWD ICON-D2-RUC · Punktadapter',reason:parsed.successful?undefined:parsed.reason||'Point-Adapter ohne verwertbare Reihen'};
 }
+
 function rucEpsProbabilityRows(payload){const data=payload?.data&&typeof payload.data==='object'?payload.data:payload,hourly=data?.hourly??{},times=Array.isArray(hourly.time)?hourly.time:[],offsetSeconds=number(data?.utc_offset_seconds)||0,native=Array.isArray(hourly.precipitation_probability)?hourly.precipitation_probability:null,significant=Array.isArray(hourly.precipitation_probability_significant)?hourly.precipitation_probability_significant:null,q75=Array.isArray(hourly.precipitation_q75)?hourly.precipitation_q75:null,mean=Array.isArray(hourly.precipitation_mean)?hourly.precipitation_mean:null,memberKeys=Object.keys(hourly).filter(key=>/^precipitation(?:_sum)?_member\d+$/i.test(key)&&Array.isArray(hourly[key])),declaredMembers=Math.max(0,number(data?.mid_ruc?.member_count)||0);return times.map((time,index)=>{const epoch=rucHourlyEpoch(time,offsetSeconds);if(!Number.isFinite(epoch))return null;let probability=number(native?.[index]),significantProbability=number(significant?.[index]),q75Mm=number(q75?.[index]),meanMm=number(mean?.[index]),memberCount=Number.isFinite(probability)?declaredMembers:0;if(memberKeys.length&&(!Number.isFinite(probability)||!Number.isFinite(significantProbability)||!Number.isFinite(q75Mm))){const values=memberKeys.map(key=>number(hourly[key][index])).filter(Number.isFinite).sort((a,b)=>a-b);memberCount=values.length;if(values.length){if(!Number.isFinite(probability))probability=100*values.filter(value=>value>.2).length/values.length;if(!Number.isFinite(significantProbability))significantProbability=100*values.filter(value=>value>5).length/values.length;if(!Number.isFinite(q75Mm)){const pos=.75*(values.length-1),lo=Math.floor(pos),hi=Math.ceil(pos),mix=pos-lo;q75Mm=values[lo]*(1-mix)+values[hi]*mix}if(!Number.isFinite(meanMm))meanMm=values.reduce((sum,value)=>sum+value,0)/values.length}}return Number.isFinite(probability)?{time:String(time),epoch,probability:clamp(probability,0,100),significantProbability:Number.isFinite(significantProbability)?clamp(significantProbability,0,100):undefined,q75Mm:Number.isFinite(q75Mm)?Math.max(0,q75Mm):undefined,meanMm:Number.isFinite(meanMm)?Math.max(0,meanMm):undefined,memberCount}:null}).filter(Boolean)}
 async function fetchDwdRucEpsProbabilityAdapter(lat,lon,elevation,env){
  const result=(payload,adapter,aggregation)=>{const data=payload?.data&&typeof payload.data==='object'?payload.data:payload,hours=rucEpsProbabilityRows(payload),run=String(data?.mid_ruc?.run||''),axis=rucSourceWindow({hours:(data?.hourly?.time||[]).map(time=>({epoch:rucHourlyEpoch(time,number(data?.utc_offset_seconds)||0)})),run}),window=axis&&rucSourceWindow({hours,run}),successful=hours.length>=4&&Boolean(window);return{successful,configured:true,hours,maxHours:window?.maxHours,memberCount:Number(payload?.mid_ruc?.member_count||Math.max(0,...hours.map(row=>row.memberCount||0)))||0,adapter,aggregation,run,initialisationTime:window?.initialisationTime,availabilityTime:safeDate(data?.mid_ruc?.generatedAt),reason:successful?undefined:'RUC-EPS-Punktadapter ohne gültige Laufzeitachse und verwertbare Wahrscheinlichkeitsreihen'}};
@@ -460,12 +1037,13 @@ function rucPrecipitationConsensus(leadHours,anchor,rapid,mosmix,rucEps,mosmixQu
 function rapidForecastWeatherCode(anchorCode,rucCode){const rapid=number(rucCode),anchor=Math.round(number(anchorCode)??0);return Number.isFinite(rapid)?Math.round(rapid):anchor}
 function blendRapidValue(base,rapid,weight,maxDelta=Infinity){const a=number(base),b=number(rapid);if(!Number.isFinite(b))return a;if(!Number.isFinite(a))return b;const target=a+(b-a)*weight;return Number.isFinite(maxDelta)?clamp(target,a-maxDelta,a+maxDelta):target}
 function rucRapidMinute15Rows(successful){
- const ruc=successful.find(result=>result.id==='icon_d2_ruc'&&result.successful),rapid=ruc?.rapid||{},quarter=rapid.convection15||{},times=Array.isArray(quarter.time)?quarter.time:[],five=rapid.precip5||{},fiveTimes=Array.isArray(five.time)?five.time:[],reflectivity=rapid.reflectivity15||{},severe=rapid.severe15||{},solar=rapid.solar15||{},phase=rapid.phase15||{},state=rapid.state15||{},stateTimes=Array.isArray(state.time)?state.time:[],stateIndexByTime=new Map(stateTimes.map((value,index)=>[String(value),index])),specialist=rapid.specialistHourly||{},specialistTimes=Array.isArray(specialist.time)?specialist.time:[],specialistEpochs=specialistTimes.map(value=>Date.parse(`${value}Z`)),fiveRows=fiveTimes.map((time,index)=>({epoch:Date.parse(`${time}Z`),precipitation:Math.max(0,number(five.precipitation?.[index])||0)})).filter(row=>Number.isFinite(row.epoch));
+ const nativeAmount=value=>{const parsed=number(value);return Number.isFinite(parsed)&&parsed>=0?parsed:undefined};
+ const ruc=successful.find(result=>result.id==='icon_d2_ruc'&&result.successful),rapid=ruc?.rapid||{},quarter=rapid.convection15||{},times=Array.isArray(quarter.time)?quarter.time:[],five=rapid.precip5||{},fiveTimes=Array.isArray(five.time)?five.time:[],reflectivity=rapid.reflectivity15||{},severe=rapid.severe15||{},solar=rapid.solar15||{},phase=rapid.phase15||{},state=rapid.state15||{},stateTimes=Array.isArray(state.time)?state.time:[],stateIndexByTime=new Map(stateTimes.map((value,index)=>[String(value),index])),specialist=rapid.specialistHourly||{},specialistTimes=Array.isArray(specialist.time)?specialist.time:[],specialistEpochs=specialistTimes.map(value=>Date.parse(`${value}Z`)),fiveRows=fiveTimes.map((time,index)=>({epoch:Date.parse(`${time}Z`),precipitation:nativeAmount(five.precipitation?.[index])})).filter(row=>Number.isFinite(row.epoch)),runEpoch=Date.parse(String(ruc?.initialisationTime||''));
  const nearestSpecialistIndex=epoch=>{let best=-1,distance=Infinity;for(let index=0;index<specialistEpochs.length;index++){const current=specialistEpochs[index],delta=Math.abs(current-epoch);if(Number.isFinite(current)&&delta<distance){best=index;distance=delta}}return best>=0&&distance<=35*60000?best:-1};
  return times.map((time,index)=>{
   const epoch=Date.parse(`${time}Z`);if(!Number.isFinite(epoch))return null;
-  const intervalStart=epoch-15*60000,within=fiveRows.filter(row=>row.epoch>intervalStart&&row.epoch<=epoch),precipitation=Math.max(0,number(quarter.precipitation?.[index])||0),cape=Math.max(0,number(quarter.cape?.[index])||0),convectiveInhibition=Math.max(0,number(quarter.convective_inhibition?.[index])||0),peakRateMmh=within.length?Math.max(...within.map(row=>row.precipitation*12)):precipitation*4,dbzCmax=number(reflectivity.dbz_cmax?.[index]),rain=number(phase.rain?.[index]),snowfallWaterEquivalent=number(phase.snowfall_water_equivalent?.[index]),graupelWaterEquivalent=number(phase.graupel_water_equivalent?.[index]),value=name=>number(severe?.[name]?.[index]),solarValue=name=>number(solar?.[name]?.[index]),stateIndex=stateIndexByTime.get(String(time)),stateValue=name=>{if(stateIndex===undefined)return undefined;const value=number(state?.[name]?.[stateIndex]);return Number.isFinite(value)?value:undefined},specialistIndex=nearestSpecialistIndex(epoch),specialistEpoch=specialistIndex>=0?specialistEpochs[specialistIndex]:undefined,specialistValue=name=>{if(specialistIndex<0)return undefined;const value=number(specialist?.[name]?.[specialistIndex]);return Number.isFinite(value)?value:undefined},visibility=stateValue('visibility'),ceiling=stateValue('ceiling');
-  return{time:String(time),epoch,precipitation,cape,convectiveInhibition,peakRateMmh:Number(peakRateMmh.toFixed(2)),dbzCmax:Number.isFinite(dbzCmax)?Number(dbzCmax.toFixed(1)):undefined,rain:Number.isFinite(rain)?Math.max(0,rain):undefined,snowfallWaterEquivalent:Number.isFinite(snowfallWaterEquivalent)?Math.max(0,snowfallWaterEquivalent):undefined,graupelWaterEquivalent:Number.isFinite(graupelWaterEquivalent)?Math.max(0,graupelWaterEquivalent):undefined,capeMu:specialistValue('cape_mu'),capeMuEpoch:Number.isFinite(specialistEpoch)?specialistEpoch:undefined,cinMu:specialistValue('cin_mu'),cinMuEpoch:Number.isFinite(specialistEpoch)?specialistEpoch:undefined,lpi:value('lpi'),lpiMax:value('lpi_max'),uhMax:value('uh_max'),uhMaxLow:value('uh_max_low'),uhMaxMed:value('uh_max_med'),echoTopM:value('echo_top_m'),hailGsp:value('hail_gsp'),lapseRate:value('lapse_rate'),srh:value('srh'),windShearU:value('wind_shear_u'),windShearV:value('wind_shear_v'),updraftMax:value('w_ctmax'),vorticityMax:value('vorw_ctmax'),shortwaveNet:solarValue('asob_s'),shortwaveDirect:solarValue('aswdir_s'),shortwaveDiffuse:solarValue('aswdifd_s'),visibility,ceilingM:ceiling,source:'DWD ICON-D2-RUC',nativePrecipitationSeconds:within.length?300:900,nativeVisibilitySeconds:Number.isFinite(visibility)?900:undefined,nativeCeilingSeconds:Number.isFinite(ceiling)?900:undefined};
+  const intervalStart=epoch-15*60000,within=fiveRows.filter(row=>row.epoch>intervalStart&&row.epoch<=epoch&&Number.isFinite(row.precipitation)),completeFive=[epoch-600000,epoch-300000,epoch].every(target=>within.some(row=>row.epoch===target)),completedInterval=Number.isFinite(runEpoch)&&epoch>runEpoch,precipitation=completedInterval?nativeAmount(quarter.precipitation?.[index]):undefined,cape=nativeAmount(quarter.cape?.[index]),cinRaw=number(quarter.convective_inhibition?.[index]),convectiveInhibition=Number.isFinite(cinRaw)?Math.max(0,cinRaw):undefined,peakRateMmh=completedInterval&&completeFive?Math.max(...within.map(row=>row.precipitation*12)):undefined,dbzCmax=number(reflectivity.dbz_cmax?.[index]),rain=completedInterval?nativeAmount(phase.rain?.[index]):undefined,snowfallWaterEquivalent=completedInterval?nativeAmount(phase.snowfall_water_equivalent?.[index]):undefined,graupelWaterEquivalent=completedInterval?nativeAmount(phase.graupel_water_equivalent?.[index]):undefined,value=name=>number(severe?.[name]?.[index]),solarValue=name=>number(solar?.[name]?.[index]),stateIndex=stateIndexByTime.get(String(time)),stateValue=name=>{if(stateIndex===undefined)return undefined;const value=number(state?.[name]?.[stateIndex]);return Number.isFinite(value)?value:undefined},specialistIndex=nearestSpecialistIndex(epoch),specialistEpoch=specialistIndex>=0?specialistEpochs[specialistIndex]:undefined,specialistValue=name=>{if(specialistIndex<0)return undefined;const value=number(specialist?.[name]?.[specialistIndex]);return Number.isFinite(value)?value:undefined},visibility=stateValue('visibility'),ceiling=stateValue('ceiling');
+  return{time:String(time),epoch,precipitation,cape,convectiveInhibition,peakRateMmh:Number.isFinite(peakRateMmh)?Number(peakRateMmh.toFixed(2)):undefined,dbzCmax:Number.isFinite(dbzCmax)?Number(dbzCmax.toFixed(1)):undefined,rain:Number.isFinite(rain)?Math.max(0,rain):undefined,snowfallWaterEquivalent:Number.isFinite(snowfallWaterEquivalent)?Math.max(0,snowfallWaterEquivalent):undefined,graupelWaterEquivalent:Number.isFinite(graupelWaterEquivalent)?Math.max(0,graupelWaterEquivalent):undefined,capeMu:specialistValue('cape_mu'),capeMuEpoch:Number.isFinite(specialistEpoch)?specialistEpoch:undefined,cinMu:specialistValue('cin_mu'),cinMuEpoch:Number.isFinite(specialistEpoch)?specialistEpoch:undefined,lpi:value('lpi'),lpiMax:value('lpi_max'),uhMax:value('uh_max'),uhMaxLow:value('uh_max_low'),uhMaxMed:value('uh_max_med'),echoTopM:value('echo_top_m'),hailGsp:value('hail_gsp'),lapseRate:value('lapse_rate'),srh:value('srh'),windShearU:value('wind_shear_u'),windShearV:value('wind_shear_v'),updraftMax:value('w_ctmax'),vorticityMax:value('vorw_ctmax'),shortwaveNet:solarValue('asob_s'),shortwaveDirect:solarValue('aswdir_s'),shortwaveDiffuse:solarValue('aswdifd_s'),visibility,ceilingM:ceiling,source:'DWD ICON-D2-RUC',nativePrecipitationSeconds:completedInterval?(completeFive?300:Number.isFinite(precipitation)?900:undefined):undefined,nativeVisibilitySeconds:Number.isFinite(visibility)?900:undefined,nativeCeilingSeconds:Number.isFinite(ceiling)?900:undefined};
  }).filter(Boolean)
 }
 function applyRucSpecialistHourly(weatherHours,successful){const ruc=successful.find(result=>result.id==='icon_d2_ruc'&&result.successful),specialist=ruc?.rapid?.specialistHourly||{},times=Array.isArray(specialist.time)?specialist.time:[];if(!times.length)return weatherHours;return weatherHours.map(hour=>{let best=-1,distanceMs=Infinity;for(let index=0;index<times.length;index++){const epoch=Date.parse(`${times[index]}Z`),delta=Math.abs(epoch-hour.epoch);if(delta<distanceMs){best=index;distanceMs=delta}}if(best<0||distanceMs>35*60000)return hour;const pick=name=>number(specialist?.[name]?.[best]),midCloud=pick('cloud_cover_mid'),highCloud=pick('cloud_cover_high'),visibility=pick('visibility'),ceiling=pick('ceiling'),freezingLevel=pick('freezing_level_height'),snowline=pick('snowline_height'),surfaceTemperature=pick('surface_temperature'),snowDepth=pick('snow_depth');return{...hour,midCloud:Number.isFinite(midCloud)?clamp(midCloud,0,100):hour.midCloud,highCloud:Number.isFinite(highCloud)?clamp(highCloud,0,100):hour.highCloud,visibility:Number.isFinite(visibility)?Math.max(0,visibility):hour.visibility,rucCeilingM:Number.isFinite(ceiling)?Math.max(0,ceiling):undefined,rucFreezingLevelM:Number.isFinite(freezingLevel)?Math.max(0,freezingLevel):undefined,rucSnowlineM:Number.isFinite(snowline)?Math.max(0,snowline):undefined,rucSurfaceTemperatureC:Number.isFinite(surfaceTemperature)?surfaceTemperature:undefined,rucSnowDepthM:Number.isFinite(snowDepth)?Math.max(0,snowDepth):undefined}})}
@@ -1312,11 +1890,17 @@ async function xweatherRows(lat,lon,radiusKm,clientId,clientSecret){
  return list.map(st=>{const ob=st?.ob??{},slat=number(st?.loc?.lat),slon=number(st?.loc?.long);if(slat===undefined||slon===undefined)return null;const dist=number(st?.relativeTo?.distanceKM)!==undefined?number(st.relativeTo.distanceKM)*1000:distance(lat,lon,slat,slon),trust=number(ob?.trustFactor),qc=number(ob?.QCcode);if(dist>Math.min(60,radiusKm)*1000||qc===0||(trust!==undefined&&trust<65))return null;return{stationId:st?.id,name:st?.place?.name||st?.id,lat:slat,lon:slon,elevation:number(st?.profile?.elevM),reportTime:ob?.dateTimeISO||st?.obDateTime,temp:number(ob?.tempC),dewp:number(ob?.dewpointC),relativeHumidity:number(ob?.humidity),pressure:number(ob?.pressureMB),windSpeed:number(ob?.windSpeedKTS),windDirection:number(ob?.windDirDEG),windGust:number(ob?.windGustKTS),cloudCover:number(ob?.sky),precipitation:number(ob?.precipMM),provider:`Xweather Observations${st?.dataSource?` / ${st.dataSource}`:''} (lizenzierter API-Zugang)`,distance:dist,windUnit:'kt',qcStatus:qc===undefined?1:qc>0?2:0,trustFactor:trust}}).filter(x=>x&&number(x.temp)!==undefined);
 }
 
+function dwdPollenNativeIndex(value){
+ const valid=typeof value==='number'||(typeof value==='string'&&value.trim()!=='');
+ const index=valid?Number(value):NaN;
+ return Number.isFinite(index)&&index>=-1&&index<=3?index:-1;
+}
+
 async function dwdPollenForecast(){const params=new URLSearchParams({service:'WFS',version:'2.0.0',request:'GetFeature',typeName:'dwd:Pollenflug',outputFormat:'application/json',count:'1296'});const url=`${DWD_POLLEN_WFS}?${params.toString()}`;const response=await fetchWithDeadline(url,{headers:{Accept:'application/json','User-Agent':`MID-weather-dashboard/${WORKER_VERSION} https://midwx.app/`}},20000);if(!response.ok)throw new Error(`DWD Pollenflug WFS HTTP ${response.status}`);const text=await response.text();let payload;try{payload=JSON.parse(text)}catch{throw new Error('DWD Pollenflug WFS: ungültige JSON-Antwort')}
 const features=payload?.features||[];
 const regionsMap=new Map(),forecasts=[];
 for(const feature of features){const props=feature?.properties||{};
-const cellId=Number(props.CELL_ID),regionName=String(props.GEN||''),pollenType=String(props.PARAMETER_NAME||''),pollenValue=String(props.PARAMETER_VALUE||''),pollenInt=Number(props.POLLENINT||0),forecastDate=String(props.FORECAST_DATE||''),expires=String(props.EXPIRES||''),effective=String(props.EFFECTIVE||'');
+const cellId=Number(props.CELL_ID),regionName=String(props.GEN||''),pollenType=String(props.PARAMETER_NAME||''),pollenValue=String(props.PARAMETER_VALUE??''),pollenInt=dwdPollenNativeIndex(props.POLLENINT),forecastDate=String(props.FORECAST_DATE||''),expires=String(props.EXPIRES||''),effective=String(props.EFFECTIVE||'');
 if(!regionsMap.has(cellId))regionsMap.set(cellId,{id:cellId,name:regionName,geometry:feature?.geometry||null});
 forecasts.push({regionId:cellId,regionName,pollenType,pollenValue,pollenInt,forecastDate,expires,effective});}
 const regions=[...regionsMap.values()].sort((a,b)=>a.id-b.id),effectiveTimes=forecasts.map(row=>Date.parse(row.effective)).filter(Number.isFinite),expiresTimes=forecasts.map(row=>Date.parse(row.expires)).filter(Number.isFinite),productUpdatedAt=effectiveTimes.length?new Date(Math.max(...effectiveTimes)).toISOString():undefined,productExpiresAt=expiresTimes.length?new Date(Math.max(...expiresTimes)).toISOString():undefined;

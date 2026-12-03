@@ -4,7 +4,9 @@ MID ist eine wissenschaftlich fundierte, hyperlokale Wetter-App, die professione
 
 **Live-Version:** [Aktueller MID-Versionsstand](https://www.midwx.app/version.json) – wird bei jeder Veröffentlichung aktualisiert.  
 **App:** [https://www.midwx.app](https://www.midwx.app)  
-**Changelog:** [CHANGELOG.md](CHANGELOG.md)
+**Changelog:** [CHANGELOG.md](CHANGELOG.md) · [Aktuelle Release-Notizen](RELEASE_NOTES.md)
+
+**Hinweis zur GitHub-Releases-Übersicht:** Separate versionierte Tags und Releases sind seit v0.9.85.119 nicht vollständig nachgetragen. Maßgeblich ist der nach erfolgreicher Promotion verifizierte Stand auf `mid-stable`; siehe [Issue #901](https://github.com/MeteoMartini/MID/issues/901). Fehlende GitHub-Release-Metadaten sind kein automatischer Hinweis auf ein fehlgeschlagenes App-Deployment.
 
 ## Funktionen
 
@@ -108,7 +110,29 @@ Direkte Änderungen an `main` oder `mid-stable` sind nicht zulässig. Siehe [AGE
 
 GitHub Copilot verwendet die [repositoryweiten MID-Anweisungen](.github/copilot-instructions.md), [fach- und pfadspezifischen Regeln](.github/instructions/), [wiederverwendbare Prüf- und Übergabe-Prompts](.github/prompts/) sowie den [lesenden Audit-Agenten](.github/agents/mid-auditor.agent.md). Die [Copilot-Koordinationsregeln](docs/implementation/MID_COPILOT_COLLABORATION_2026_11_06.md) beschreiben die SHA-Prüfung, den Umgang mit parallelen Arbeiten und die Integration ohne eigene Copilot-Releaseberechtigung.
 
+### Copilot direkt aus ChatGPT beauftragen (ohne Copy/Paste)
+
+Für **ausdrücklich vom Nutzer beauftragte MID-Aufgaben** kann ChatGPT über die bereits verbundene GitHub-App nach Live-Prüfung von `mid-stable`/`main` (volle SHAs), Version, Verträgen, Rechten und parallelen PRs ein GitHub-Issue mit konkretem Scope, Abnahmekriterien und Ausschlüssen erstellen und es **einmalig** `copilot-swe-agent[bot]` zuweisen. GitHub erzeugt daraufhin gegebenenfalls einen **unvertrauenswürdigen Draft-PR** auf einem `copilot/*`-Branch. ChatGPT überprüft GitHub-Issue, Copilot-PR, Basis-/Head-SHA, geänderte Dateien, Tests und Ergebnis direkt über GitHub – **ohne manuelles Kopieren von Prompt, Patch oder Rückmeldung**.
+
+Dieser Transport wurde mit [Pilot-Issue #688](https://github.com/MeteoMartini/MID/issues/688) und dem danach ohne Merge geschlossenen [Copilot-Draft #689](https://github.com/MeteoMartini/MID/pull/689) nachgewiesen. Ein gestarteter Task ist noch **keine Code- oder Releasefreigabe**. Copilot darf keine Aufgaben eigenständig ausweiten, keine neuen Tokens/Abos/Workflows einrichten und weder `main`/`mid-stable` noch `chatgpt/*`/`codex/*` verändern. Die normale unabhängige Review und der vollständige MID-Releasepfad bleiben zwingend. Die Zuweisung kann vorhandene Copilot-AI-Credits verbrauchen; bei unklaren Kosten oder Berechtigungen wird **fail-closed** abgebrochen.
+
+Verbindliche Details: [AGENTS.md](AGENTS.md) · [Copilot-Anweisungen](.github/copilot-instructions.md) · [erprobter Issue-/Draft-Handoff](docs/implementation/MID_COPILOT_CLOUD_BRIDGE_2026_11_07.md).
+
 Copilot-Ergebnisse aus `copilot/*` werden **nicht** direkt veröffentlicht. Unabhängige Integration, vollständige Gates und Stable-Promotion bleiben wie in `AGENTS.md` beschrieben verpflichtend.
+
+## Zusammenarbeit mit Kilo (ohne Copy/Paste)
+
+Für **ausdrücklich beauftragte, rein lesende** Audits kann ChatGPT künftig ein begrenztes GitHub-Issue anlegen und darin `@kilocode-bot` einmalig erwähnen. Kilo soll seine Antwort direkt im Issue dokumentieren, das ChatGPT dann unabhängig ausliest. Der vollständige Ablauf wurde mit [Pilot-Issue #692](https://github.com/MeteoMartini/MID/issues/692) **erfolgreich verifiziert**: Nach deiner GitHub↔Kilo-Kontoverknüpfung hat der authentifizierte Kilo-Bot einen SHA-genauen [Auditbericht](https://github.com/MeteoMartini/MID/issues/692#issuecomment-6711417279) und die [Abschlussmeldung](https://github.com/MeteoMartini/MID/issues/692#issuecomment-6711420333) direkt in GitHub zurückgegeben. ChatGPT hat beide unabhängig ausgelesen. Kein Kopieren, kein neuer PR, kein Merge oder Release. Verknüpfungslinks/-tokens niemals kopieren oder öffentlich weitergeben.
+
+**Codeänderungen laufen weiterhin nicht über GitHub-Bot-Fix-Kommandos.** Die erlaubte Kilo-Codeübergabe bleibt `scripts/mid-kilo-handoff.mjs` mit einmaligem SHA-gesicherten, **ref-freien** Git-Objekt-/Issue-Transport und unabhängiger ChatGPT-Intake-Prüfung (verifizierter Vorversuch [#662](https://github.com/MeteoMartini/MID/issues/662) → [Draft #663](https://github.com/MeteoMartini/MID/pull/663)). Kilo darf keine selbstständigen MID-Branches/PRs, Releases, neuen Secrets oder kostenpflichtigen Dienste anlegen; Kilo-Credits können verbraucht werden. Alle Source-/Installer-/Worker-/Pages-/Stable-Gates bleiben verbindlich.
+
+Vollständige Anleitung: [Kilo-GitHub-Issue-Rückkanal](docs/implementation/MID_KILO_GITHUB_ISSUE_BRIDGE_2026_11_07.md), [Kilo-Handoff-Vertrag](docs/implementation/MID_KILO_DEFAULT_HANDOFF_CONTRACT_2026_11_05.md), [AGENTS.md](AGENTS.md).
+
+## Automatische, bedarfsgerechte Zusammenarbeit
+
+Für **jeden konkreten MID-Nutzerauftrag** prüft ChatGPT automatisch die **gesamte aktuell installierte Plugin-Auswahl** einschließlich enthaltener Apps/Skills – ohne dass der Nutzer `@Plugin` nennen muss. Nur fachlich geeignete, tatsächlich verbundene, berechtigte und im freigegebenen Kostenrahmen nutzbare Werkzeuge werden anlassbezogen eingesetzt, bei Mehrwert sinnvoll kombiniert und unabhängig überprüft; kein Plugin wird allein wegen seiner Installation aufgerufen. GitHub bleibt die Code-Source-of-Truth. Beispiele sind GitHub (Code/PR/CI), Context7 (API-/SDK-Dokumentation), Firecrawl (Meteorologie/Quellen), Replit (autorisierte UI-Arbeit), Product Design (UX), Figma (editierbares Design), PostHog (datenschutzkonforme Telemetrie), Cloudflare (Workers/Pages/R2) und verfügbare PR-Prüfwerkzeuge. Untrusted Copilot-/Kilo-/Replit-Ergebnisse bleiben an die bestehenden Handoff-/Review-Gates gebunden; keine Doppelaufträge, unbestellten Folgeaktionen oder neuen Kosten.
+
+**Automationen:** Maßgeblich ist ausschließlich der jeweils **live geprüfte** Task-Status, nicht eine ältere Zahl oder Liste angeblich aktiver Wachen. Deaktivierte Wachen werden nicht allein aufgrund älterer Dokumentation reaktiviert; eine ausdrücklich autorisierte Wiederaufnahme setzt aktuellen Bedarfs-, Bestands- und Rechteabgleich voraus. Aktive Aufgaben werden nicht gedoppelt. Ein Agentenaufruf ersetzt keine belegbar erforderliche Überwachung. Vollständige Routing- und Schutzregeln: [Agenten-/Plugin-Routing](docs/implementation/MID_AGENT_PLUGIN_ROUTING_2026_11_07.md) und [AGENTS.md](AGENTS.md).
 
 ## Versionsschema
 

@@ -1,5 +1,18 @@
 name: MID D2 native eight-kind physical/NoData contract (read-only)
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/mid-ruc-preprocess.yml'
+      - 'ci/github/workflows/mid-ruc-preprocess.yml'
+      - '.github/workflows/mid-d2-original-release-approval.yml'
+      - 'ci/github/workflows/mid-d2-original-release-approval.yml'
+      - 'tools/ruc/augment_compressed_native_d2.py'
+      - 'tools/ruc/select_protected_d2_approval.py'
+      - 'tools/ruc/test_augment_compressed_native_d2.py'
+      - 'tools/ruc/test_select_protected_d2_approval.py'
+      - 'tools/ruc/approve_d2_originals_protected.py'
+      - '.github/workflows/mid-d2-native-eight-field-qa.yml'
+      - 'ci/github/workflows/mid-d2-native-eight-field-qa.yml'
   push:
     branches:
       - chatgpt/v0.9.85.412-d2-ruc-native-qa-from411
@@ -36,7 +49,7 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
       - name: Python 3.12
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - name: Install numeric requirement only
@@ -49,3 +62,10 @@ jobs:
           python -m unittest discover -s tools/ruc -p test_stage_d2_native_full_domain.py -v
           python -m unittest discover -s tools/ruc -p test_admit_d2_native_pages.py -v
           python tools/ruc/test_prepare_ruc_pages.py
+      - name: Signed D2 + RUC Pages integration contract (offline only, no publish)
+        run: |
+          python -m unittest discover -s tools/ruc -p test_d2_release_attestation.py -v
+          python -m unittest discover -s tools/ruc -p test_approve_d2_originals_protected.py -v
+          python -m unittest discover -s tools/ruc -p test_d2_protected_signer_workflow.py -v
+          python -m unittest discover -s tools/ruc -p test_select_protected_d2_approval.py -v
+          python -m unittest discover -s tools/ruc -p test_augment_compressed_native_d2.py -v
