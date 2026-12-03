@@ -1,3 +1,13 @@
+## MID v0.9.85.562 · 2026-12-03 · Verlässliche Herkunftsprüfung bestehender Release-Trains
+
+- Exakte unveränderliche PR1024-/Source-/Basis-/Merge-/Repositorybindung statt pauschaler Freigabe alter Branchnamen; gemeinsamer Prädikatpfad in Promotionresolver und Source-Beobachtung.
+- Neue Positiv- und Negativregression prüft echte historische Bindung und veränderte PR-,SHA-,Repository- und Branchdaten; Autoritätsflags bleiben false.
+- Keine historische Neuetikettierung, kein Direktmerge, keine neuen Rechte oder vorzeitige produktive Build-Wiederverwendung.
+- Alle vier bestehenden A/B-Container verwenden denselben aktuellen signierten Ubuntu-APT-Snapshot20261203T040000Z vor jedem apt-Aufruf, einschließlich Playwright-Unterprozessen. Vollständiger dpkg-Fingerprint und Eingabeparität bleiben strikt; keine unsignierten Pakete oder Fallback auf bewegliche Quellen.
+- Minimalcontainer bootstrappen HTTPS mit den öffentlichen CA-Wurzeln der vorhandenen read-only GitHub-Actions-Node24-Laufzeit. Kein TLS-/Signatur-Bypass; danach installiert derselbe Snapshot ca-certificates. APT-Indexfehler werden sofort fatal.
+- Claim-Policy-Snapshot übernimmt die originalen UTC-Zeitstempel der GitHub-API statt lokalisierter Connector-Darstellung. Alle vier Zeitpunkte bleiben identisch; Actorbindung und Schutzregeln unverändert; die nachfolgend dokumentierte strikte Instant-Prüfung ergänzt die Repräsentationsfestigkeit. Originalantwort-Fixture und Millisekunden-/Actor-/Darstellungs-Negativfälle sichern den Vertrag.
+- LC172: Claim-Policy-Zeitwerte werden streng auf gültige Kalenderdaten, bekannte Offsets und genau drei Millisekundenstellen geprüft; nur identische Instants gelten als gleich. Kein Abschneiden oder Ersetzen fehlender Werte. Unabhängiger geschützter Wartungspfad als P0-Vertrag dokumentiert, Ersteinbau und produktive Autorität weiterhin offen.
+
 ## MID v0.9.85.561 · 2026-12-02 · Geschützte Release-Fortsetzung und vollständige Vergleichsprüfungen
 
 - Vorhandener gemeinsamer CD-Abschluss-Draft #1024, OriginalHEAD9c61c79027b08f64543f3c8088e44348ed7a6ad6, unverändert in der Historie bewahrt und nur sein konfliktfreies47-Pfade-Delta auf die frisch veröffentlichte Stable.560 übernommen. Keine neue parallele Implementierung.

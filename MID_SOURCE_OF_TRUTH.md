@@ -1,3 +1,12 @@
+# MID v0.9.85.562 · Verlässliche Herkunftsprüfung bestehender Release-Trains
+
+- Basis Main=Stable=Tag/latest .561 ca8924e75a2e7d2d004eee369e62f9b9341a8a69, Installer46962960123 vollständig SUCCESS.
+- Nachgelagerte Attestierung46966185976/143767650314 scheitert mit untrusted merged PR am historischen QA-Branchnamen; deterministische Ursache wird behoben, nicht erneut unverändert gestartet.
+- #526/#983 bleiben bis echten Signatur-/Consumer-/Claim-/Repair-/Nachfolgernachweisen offen.
+- A/B46969105885 blockierte korrekt: echte libsqlite3-Paketdrift3.45.1-1ubuntu2.11 gegenüber2.12 zwischen Seeds und späteren Armen. Kein blindesRerun; neuer Source-HEAD pinnt die tatsächliche Paketquelle.
+- Erster nativer Snapshotversuch47040215066 scheiterte früh korrekt am fehlenden initialen CA-Bundle, bevor A/B-Regressionen liefen; kein Retry unveränderten Codes.
+- Source47049407983 erfolgreich, Bot47050853318 vor Claim-/Mergewrite an Policy-Snapshot blockiert. Direkte Original-API-Daten reproduzieren die UTC-vs-Offset-Abweichung. Neue kombinierte native QA und geschützter Einbau der Snapshotkorrektur erforderlich; keine Veröffentlichung aus lokalem Erfolg ableiten.
+
 # MID v0.9.85.561 · Geschützte Release-Fortsetzung und vollständige Vergleichsprüfungen
 
 - Main=mid-stable=Tagv0.9.85.560=latestTarget d004e16e994612f730328ef4c8106bab4dcb32e3, Source46925661135, geschützterBot46932080722 und Installer46932235777: Core4/Heavy6/Build/Audit/iOS/Worker/Pages2/Finalizer/Katalog tatsächlich SUCCESS; Release466661237 publiziert2026-12-02T17:31:59Z.

@@ -1,3 +1,8 @@
+# MID v0.9.85.562
+
+- Die geschützte Nachprüfung erkennt den bereits veröffentlichten älteren CD-Integrationsbranch anhand seiner exakten Herkunft.
+- Alle regulären Release- und Sicherheitsprüfungen bleiben verpflichtend.
+
 # MID v0.9.85.561
 
 - Der Veröffentlichungsprozess erhält eine geschützte Reservierung gegen doppelte Verarbeitung.
