@@ -13,7 +13,8 @@
     "Keine historische Neuetikettierung, kein Direktmerge, keine neuen Rechte oder vorzeitige produktive Build-Wiederverwendung.",
     "Alle vier bestehenden A/B-Container verwenden denselben aktuellen signierten Ubuntu-APT-Snapshot20261203T040000Z vor jedem apt-Aufruf, einschließlich Playwright-Unterprozessen. Vollständiger dpkg-Fingerprint und Eingabeparität bleiben strikt; keine unsignierten Pakete oder Fallback auf bewegliche Quellen.",
     "Minimalcontainer bootstrappen HTTPS mit den öffentlichen CA-Wurzeln der vorhandenen read-only GitHub-Actions-Node24-Laufzeit. Kein TLS-/Signatur-Bypass; danach installiert derselbe Snapshot ca-certificates. APT-Indexfehler werden sofort fatal.",
-    "Claim-Policy-Snapshot übernimmt die originalen UTC-Zeitstempel der GitHub-API statt lokalisierter Connector-Darstellung. Alle vier Zeitpunkte bleiben identisch; Prüfer, Actorbindung und Schutzregeln unverändert. Originalantwort-Fixture und Millisekunden-/Actor-/Darstellungs-Negativfälle sichern den Vertrag."
+    "Claim-Policy-Snapshot übernimmt die originalen UTC-Zeitstempel der GitHub-API statt lokalisierter Connector-Darstellung. Alle vier Zeitpunkte bleiben identisch; Actorbindung und Schutzregeln unverändert; die nachfolgend dokumentierte strikte Instant-Prüfung ergänzt die Repräsentationsfestigkeit. Originalantwort-Fixture und Millisekunden-/Actor-/Darstellungs-Negativfälle sichern den Vertrag.",
+    "LC172: Claim-Policy-Zeitwerte werden streng auf gültige Kalenderdaten, bekannte Offsets und genau drei Millisekundenstellen geprüft; nur identische Instants gelten als gleich. Kein Abschneiden oder Ersetzen fehlender Werte. Unabhängiger geschützter Wartungspfad als P0-Vertrag dokumentiert, Ersteinbau und produktive Autorität weiterhin offen."
   ],
   "sourceOfTruth": [
     "Basis Main=Stable=Tag/latest .561 ca8924e75a2e7d2d004eee369e62f9b9341a8a69, Installer46962960123 vollständig SUCCESS.",
