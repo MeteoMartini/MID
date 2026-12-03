@@ -71,7 +71,7 @@ export function policies(live,pins){
   if(Object.hasOwn(r,'bypass_actors')&&!same(r.bypass_actors,p.bypass_actors))fail('POLICY_ACTORS');
  }
 }
-export function client(token,fetchImpl=fetch){
+export function client(token,fetchImpl=fetch,execImpl=execFileSync){
  if(typeof token!=='string'||token.length<12||/\s/.test(token))fail('TOKEN');let count=0;
  const api=async(method,path,body)=>{
   if(++count>100||!['GET','POST','PUT'].includes(method)||typeof path!=='string'||path.includes('..')||path.startsWith('/')||path.includes('://'))fail('REQUEST');
@@ -83,7 +83,7 @@ export function client(token,fetchImpl=fetch){
   try{while(true){const x=await reader.read();if(x.done)break;if((n+=x.value.length)>4*1024*1024)fail('RESPONSE_LIMIT');text+=d.decode(x.value,{stream:true})}text+=d.decode()}finally{await reader.cancel();reader.releaseLock()}
   let data;try{data=JSON.parse(text)}catch{fail('JSON')};return{status:r.status,data};
  };
- api.readBotLog=async id=>{if(!positive(id))fail('BOT_LOG_ID');try{return execFileSync('gh',['api','repos/'+REPO+'/actions/jobs/'+id+'/logs'],{encoding:'utf8',timeout:30000,maxBuffer:4*1024*1024,env:{...process.env,GH_TOKEN:token},stdio:['ignore','pipe','pipe']})}catch(e){const safe=String(e?.stderr??'').replaceAll(token,'[REDACTED]').replace(/(?:Bearer|token)\s+\S+/gi,'[REDACTED]').replace(/(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]+/g,'[REDACTED]').slice(0,600);console.error(JSON.stringify({diagnostic:'bot-log-transport',code:typeof e?.code==='string'?e.code:null,status:Number.isInteger(e?.status)?e.status:null,signal:e?.signal??null,stderr:safe}));const http=String(e?.stderr??'').match(/HTTP (\d{3})/);const reason=http?'HTTP_'+http[1]:e?.code==='ENOENT'?'CLI_MISSING':e?.code==='ENOBUFS'?'SIZE_LIMIT':e?.code==='ETIMEDOUT'?'TIMEOUT':'UNAVAILABLE';fail('BOT_LOG_'+reason)}};
+ api.readBotLog=async id=>{if(!positive(id))fail('BOT_LOG_ID');try{return execImpl('gh',['api','repos/'+REPO+'/actions/jobs/'+id+'/logs','--allow-escape-sequences'],{encoding:'utf8',timeout:30000,maxBuffer:4*1024*1024,env:{...process.env,GH_TOKEN:token},stdio:['ignore','pipe','pipe']})}catch(e){const safe=String(e?.stderr??'').replaceAll(token,'[REDACTED]').replace(/(?:Bearer|token)\s+\S+/gi,'[REDACTED]').replace(/(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]+/g,'[REDACTED]').slice(0,600);console.error(JSON.stringify({diagnostic:'bot-log-transport',code:typeof e?.code==='string'?e.code:null,status:Number.isInteger(e?.status)?e.status:null,signal:e?.signal??null,stderr:safe}));const http=String(e?.stderr??'').match(/HTTP (\d{3})/);const reason=http?'HTTP_'+http[1]:e?.code==='ENOENT'?'CLI_MISSING':e?.code==='ENOBUFS'?'SIZE_LIMIT':e?.code==='ETIMEDOUT'?'TIMEOUT':'UNAVAILABLE';fail('BOT_LOG_'+reason)}};
  return api;
 }
 const repo=path=>'repos/'+REPO+'/'+path;

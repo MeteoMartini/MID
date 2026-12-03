@@ -208,3 +208,14 @@ test('read-only observation runs complete evidence checks without approval and c
  const bad=fixture();bad.api.readBotLog=async()=>{throw Error('log unavailable')};
  await assert.rejects(preflight(bad.api,m,h,{readOnlyObservation:true}));assert.equal(writes(bad.calls).length,0);
 });
+
+test('bot log transport admits escaped raw bytes only into a bounded internal pipe',async()=>{
+ let seen;
+ const token='test-token-value-not-real';
+ const api=client(token,async()=>{throw Error('unexpected fetch')},(command,args,options)=>{seen={command,args,options};return '\\x1b[31mEXPECTED_HEAD_SHA: '+m.headSha+'\\x1b[0m'});
+ const text=await api.readBotLog(42);
+ assert.equal(seen.command,'gh');assert.deepEqual(seen.args,['api','repos/'+REPO+'/actions/jobs/42/logs','--allow-escape-sequences']);
+ assert.deepEqual(seen.options.stdio,['ignore','pipe','pipe']);assert.equal(seen.options.timeout,30000);assert.equal(seen.options.maxBuffer,4*1024*1024);
+ assert.equal(seen.options.env.GH_TOKEN,token);assert(!seen.args.includes(token));
+ assert(text.includes(m.headSha));await assert.rejects(api.readBotLog(-1),/MID_RECOVERY_BOT_LOG_ID$/);
+});
