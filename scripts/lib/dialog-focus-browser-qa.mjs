@@ -56,13 +56,20 @@ try{
  socket=new WebSocket(localCdpEndpoint(info.webSocketDebuggerUrl,debugPort));socket.addEventListener('message',event=>{const p=JSON.parse(String(event.data));if(p.id){const q=pending.get(p.id);if(!q)return;clearTimeout(q.timer);pending.delete(p.id);p.error?q.reject(new Error(p.error.message)):q.resolve(p)}else if(p.method==='Runtime.exceptionThrown')errors.push(p.params.exceptionDetails)});await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true})});
  const target=await cdp('Target.createTarget',{url:'about:blank'},null),attached=await cdp('Target.attachToTarget',{targetId:target.result.targetId,flatten:true},null);sessionId=attached.result.sessionId;await cdp('Page.enable');await cdp('Runtime.enable');await cdp('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
 
- const focus=async id=>{await wait(()=>evaluate('document.activeElement?.id==='+JSON.stringify(id)),'focus '+id)};
+ // Diagnostics are observation only: the existing 12s focus deadline and all assertions stay unchanged.
+ const focus=async id=>{try{await wait(()=>evaluate('document.activeElement?.id==='+JSON.stringify(id)),'focus '+id)}catch(error){
+  try{const state=await evaluate("(()=>({active:document.activeElement?.id??null,outer:Boolean(document.getElementById('outer')),inner:Boolean(document.getElementById('inner-first')),outerScroll:document.getElementById('outer')?.scrollTop??null,innerScroll:document.getElementById('inner-scroll')?.scrollTop??null,trace:window.__midDialogQaTrace??[]}))()");
+   console.error('MID dialog focus state',JSON.stringify({expected:id,...state}));
+  }catch(diagnosticError){console.error('MID dialog focus diagnostics unavailable',String(diagnosticError))}
+  throw error
+ }};
  const click=async id=>{await call("function(id){const e=document.getElementById(id);e.focus();e.click();return true}",id)};
  const key=async (key,shift=false)=>{const code=key==='Tab'?9:27;for(const type of ['keyDown','keyUp'])await cdp('Input.dispatchKeyEvent',{type,key,code:key,windowsVirtualKeyCode:code,nativeVirtualKeyCode:code,modifiers:shift?8:0})};
  for(const [width,height] of [[320,740],[390,844],[844,390],[768,1024],[1024,768],[1440,1000]])for(const theme of ['light','dark']){
   await cdp('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<1025});
   await cdp('Page.navigate',{url});await wait(()=>evaluate("Boolean(document.getElementById('trigger-a'))"),'React mount');
   await call("function(theme){document.documentElement.dataset.theme=theme;return true}",theme);
+  await evaluate("(()=>{const trace=[];window.__midDialogQaTrace=trace;for(const type of ['focusin','focusout','scroll','click','keydown'])document.addEventListener(type,event=>{const target=event.target;trace.push({type,at:Math.round(performance.now()),target:target===document?'document':target?.id||target?.nodeName||null,active:document.activeElement?.id??null,outer:Boolean(document.getElementById('outer')),inner:Boolean(document.getElementById('inner-first')),outerScroll:document.getElementById('outer')?.scrollTop??null,innerScroll:document.getElementById('inner-scroll')?.scrollTop??null,key:type==='keydown'?event.key:undefined});if(trace.length>64)trace.shift()},true);return true})()");
   await click('trigger-a');await focus('start');
   assert.deepEqual(await evaluate("['first','disabled','fieldset-disabled'].map(id=>[document.getElementById(id).matches(':disabled'),window.focusPolicy(id)])"),[[false,true],[true,false],[true,false]],'Native disabled and disabled-fieldset DOM policy');
   await key('Tab');await focus('first');await key('Tab');await focus('nested');await key('Tab');await focus('last');await key('Tab');await focus('first');await key('Tab',true);await focus('last');

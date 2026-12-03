@@ -1,3 +1,220 @@
+# MID v0.9.85.561 · Geschützte Release-Fortsetzung und vollständige Vergleichsprüfungen
+
+- Main=mid-stable=Tagv0.9.85.560=latestTarget d004e16e994612f730328ef4c8106bab4dcb32e3, Source46925661135, geschützterBot46932080722 und Installer46932235777: Core4/Heavy6/Build/Audit/iOS/Worker/Pages2/Finalizer/Katalog tatsächlich SUCCESS; Release466661237 publiziert2026-12-02T17:31:59Z.
+- Genau ein produktiver Release-Train. Vor Ready aktuelle Main-/Stable-/Versionsspiegel, vollständige parallelePRs/Branches, Reviews und neue native QA prüfen. Bestehende stündliche Leit-Integration weiterverwenden.
+
+# MID v0.9.85.560 · Verlässliche Herkunftsprüfung und vollständige Release-Informationen
+
+- Main=mid-stable v0.9.85.558 b822ec414aae25ed5bd16b541abc6f669718017d; Source46895385341 und Installer46897564624 Core4/Heavy6/Worker/Pages2/Finalizer SUCCESS; Katalog143529655139 FAILURE RELEASE_NOTES_INVALID.
+- Der .558-Notiz wird das tatsächliche Veröffentlichungsdatum ergänzt, ohne den unveränderlichen alten Stable zu verändern oder einen historischen Katalog zu erzeugen. Neues .559-Release ausschließlich durch vollständigen Source-/Installer-Pfad.
+- .559 Source46903194165 und Bot46905183113 erfolgreich; Installer46905278543 scheitert vor Deployment am veralteten Workflowpin. Kein Retry und kein .559-Veröffentlichungsnachweis erfunden. .560 enthält die bereits geprüfte .559-Metadatenkorrektur.
+- Source46908406369 HEAD5306418 attempt1/2: Core4/Heavy6 und unabhängige volle Original-RUC-Abnahme SUCCESS, Source-Kern jeweils20-Minuten-Budgetende. Kein dritter Retry; neuer Quellstand optimiert tatsächliche verlustfreie Transport-CPU, keine Fristerhöhung. OpenRouter-Baidu-Gegenprüfung gen-1796226509-WlNf03BP3GqitvCpBkGC, vollständiger Originaltext/stop und authentifizierter USD0-Beleg verifiziert, nur beratend.
+
+# MID v0.9.85.558 · Zuverlässige Kartenzeitprüfung und kontrollierte Release-Wiederaufnahme
+
+- Verifizierte Stable-Basis .556c7460a6d147fd0e9415f118c321f98126cfaf69b, eingefrorener .557-Main62788dbeaafc1a5870ebd3bf0cc118ddaa18060f. Source- und ZIP-Lineage bleiben unverändert in den Eltern erhalten.
+- Das alte ZIP fehlt im Recovery-Quell-HEAD; neues serverseitiges ZIP ausschließlich nach vollständigem Source-Gate und bestehendem kontrolliertem Bot-Merge.
+- Audit des fehlgeschlagenen Installers muss alle Versuche, unveränderteRefs und nicht gestartete Deployments bestätigen. Draft-Nachweise sind keine Releasefreigabe.
+
+# MID v0.9.85.556 · Aktualisierte Build-Werkzeuge und robustere CSS-Ladevorgänge
+
+- main=mid-stable=latest/tag v0.9.85.555 146d513eb6799480893b690719cc91f7c0ac3a42; Installer46851527779 und Source46849515330 success.
+- Ursprung #1080 HEAD a21d40ec03da46721e2b23346f629f01cf397ce3; #1024 bleibt eigenständiger CD-Abschluss-Draft.
+
+# MID v0.9.85.555 · Robustere Wetterdiagramme und messwertbasierte Performance-Prüfung
+
+- main=mid-stable=latest/tag v0.9.85.554 d4f3373becacf58f079559cdd839aecd15be19d8; Source46833213730 und Installer46834819941 vollständig success. Historische Kandidaten 02d5dad1fd1965a1a337f07a54e8dd8b2d926f3e und a2701e576b69dd44d9396f6b22c872031973c979 bleiben erhalten.
+- #985 bleibt für weitere Kandidaten offen; #1024 bleibt eigenständiger CD-Abschluss-Draft.
+
+# MID v0.9.85.554 · Gehärtete native App-Hülle
+
+- main=mid-stable=latest/tag v0.9.85.553 9dd83238e2b41c7e166afc3d916b2fa49d5c9ab2; Source46823621023undInstaller46825241711Core4/Heavy6/Worker/Pages2/Finalizer/Katalogsuccess.
+- Original#985bleibtfürweitereDependencykandidatenoffen;#1024istparallelerCD-Abschluss-Owner.
+
+# MID v0.9.85.553 · Robustere Verarbeitung von Stylesheets
+
+- main=mid-stable=latest/tag v0.9.85.552 2b447209e3d5e7ab32627a5376b46bebd3c30283; Installer46816097581 vollständigsuccess einschließlich Core4/Heavy6/Worker/Pages2/Finalizer/Katalog.
+- Original #985 HEADdfc932fa0ece286316d64eab1fb6b673f5c10ba4 bleibt für übrigeumfangreicheDependency-Upgrades offen. #1024 bleibt gemeinsamerCD-Abschluss-Draft, keinScopeübertrag.
+
+# MID v0.9.85.552 · Aktualisierte Python-Prüfumgebung
+
+- main=mid-stable=latest/tag v0.9.85.551 335a10ec52c27f09c1bbd7f045dba3d3e44a7117; Installer46756103401 Core4/Heavy6/Worker/Pages2/Finalizer/Katalog success.
+- Original Dependabot #837 HEAD 9828d22adcaa31cee54e0fefe0f8d8fdc7778157; Upstream-Tag und signierter Commit geprüft. Alle 30 alten Workflow-Blob-SHAs exakt mit Stable identisch; vollständige Pin-only-Diffs, kanonische/aktive/Legacy-Spiegel auf exakte Originalblobs gebunden. Native npm-Sync-Idempotenz und vollständige exakte kombinierte QA vor Ready obligatorisch. #1024/#526/#983 bleiben für CD-Restumfang offen.
+
+# MID v0.9.85.551 · Präzisere Ausführungsnachweise bei wiederholten Prüfungen
+
+- main=mid-stable=latest/tag v0.9.85.550 48cdc18e0675343b967d861a62db9f29ca647e0e; Source46739530574, Bot46741784858, Installer46741893615 Core4/Heavy6/Worker/Pages2/Finalizer/Katalog success.
+- Exakt drei Originalblobs aus #1024 HEAD fb62745fda95da2b751bad904914ded26099ccae; SHA46748963927 und Vitest/Draft46748923429 success nur auf Original-HEAD. Neue kombinierte native QA vor Ready. Echte geschützte Execution-/Produktbelege, operative Mitigation, atomare Reservierung und Build-once/A-B bleiben offen.
+
+# MID v0.9.85.550 · Nachvollziehbare technische Review-Halte
+
+- main=mid-stable=latest/tag v0.9.85.549 7adcb49f95c87fbdba6cd72530f9a1a988cec900; Installer46720774831 Attempt1 vollständig success inklusive Katalog.
+- Selektive acht Originalblobs aus RC 1.23 Kandidat 95acef33d9fe107577b89882e46427a4301a2ffc mit Herkunft 2e4b765e63ab1455676ecd501e592ac575260e5f; ursprünglicher Spezial-Draft #1024 bleibt gesichert. Native neue QA, App-/Scope- und reale Halt-Evidenz ausstehend.
+
+# MID v0.9.85.549 · Robustere Browser-Prüfumgebung bei regionalen Paketspiegeln
+
+- main=mid-stable=latest/tag v0.9.85.548 235711ce47a9b2827e454794888c43ed8cbad1d0; Installer46708590692 Attempt2 vollständig success einschließlich Katalog.
+- Original .548 Job142861732665 West-2 APT code124 nach300012ms; Retry142882411936 erkannte anderes Profil, installierte signierte Abhängigkeiten und startete beide Engines. Vollständige ursprüngliche West-2-Listenbytes nicht verfügbar; rekonstruierte Fixtures sind kein Live-Nachweis.
+
+# MID v0.9.85.548 · Präzisere Prüfung wiederholter Release-Läufe
+
+- main=mid-stable=latest/tag .54732bf514b6995c4cd09882ad568be1b5f9bfcc4ab; Installer46696090154 Attempt2 inklusive Worker/Pages/Stable/Katalog success.
+- Herkunft823fcd27b0e9f28043e89f07b71e578a26ec7bfb: SHA46703602485 und Unit/Draft46703559398 success; gezielter Release-Train-Aggregator313/313. Neue kombinierte QA vor Ready erforderlich. Separate .547 Revision46702724505 failure bei APT-Vorbereitung; kein PASS und keine durch diesen Zeithelper behobene Mirrorstörung behauptet.
+
+# MID v0.9.85.547 · Robustere Browser-Prüfumgebung und Release-Nachweise
+
+- main=mid-stable=latest/tag .546 ea59db1c0fcee2306efc1d5a29ef5fe906a978f2; Installer46684566247 vollständig success einschließlich Katalog.
+- Kombinierter Herkunfts-HEAD eec605ebfed624e72cc2c1f88c5c060946e9cadb; SHA46689496595 und Vitest/Draft46689380332 success. Neue Metadaten benötigen eigene SHA-/Draft-QA. Geschützte Sigstore-Liveabnahme und produktive APT-/Browser-Abnahme weiterhin erforderlich.
+
+# MID v0.9.85.546 · Verlässliche Prüfpläne und präzise Herkunftsprüfung
+
+- main=mid-stable=latest/tag .545 05220412c39ffab146af3bdf3d4c5c0d9438f60f; Installer46664998067 Attempt2 vollständig success inklusive Katalog.
+- Herkunft0dc995207edaf2a95cc9bcba3435851c1fe85b76: SHA46674286506/46674519071 und Unit/Draft46674285999 success. Neuer kombinierter HEAD braucht eigene QA vor Ready. Echte geschützte Producer/Consumer-Signaturabnahme nach Veröffentlichung weiterhin offen.
+
+# MID v0.9.85.545 · Sicherheitsupdate der Node.js-Buildumgebung
+
+- Stable .544 8d5d6a662ee903b1a65b745890d4be636b68b740; Source 46639510750, Bot 46640824516, Installer 46640926297 erfolgreich inklusive Katalog. P0-Owner #1065; offizieller Sicherheitsrelease https://nodejs.org/en/blog/release/v22.23.5.
+
+# MID v0.9.85.544 · Aktualisierte GitHub-App-Token-Komponente
+
+- main=mid-stable=latest/tag v0.9.85.543 ceab5be6568d3c71fea065a5bac679b9d08b3315; Source 46624345925, Bot 46626091578, Installer 46626193048 success inklusive Katalog.
+- Original #986 4d0c40d9f84e946ee1eef6c77debf5e388c6a89d; bestehender QA-Draft #1067 b8cb737acc0238604380bfed3c9506f2aa0b222f mit SHA 46611843499, Vitest 46611792074 success; keine Übertragung dieser Ergebnisse auf neuen HEAD. Acht Code-/Testblobs exakt als Pin-only-Diff auf .543 nachgewiesen; vollständiger alter HEAD als erster, Stable als zweiter Parent erhalten.
+
+# MID v0.9.85.543 · Release-Nachweise mit unabhängigem Prüfplan und geschützter Herkunft
+
+- main=mid-stable v0.9.85.542 41804e6b47444d1ab5ca9c5f820ece1a019b5285; Worker/Pages/Stable success; Installer46613407342 catalog failed RELEASE_NOTES_INVALID (missing schema). Latest catalog remains .541; no historical catalog recovery claimed.
+- Exact seven code/test blobs from #1056 16e1fb0cf9e21f7d638f8d60e6383a9fc9d9561d; CodeQL4.39.5 from .542 preserved; fresh combined QA mandatory.
+
+# MID v0.9.85.542 · Aktualisierte Sicherheitsanalyse
+
+- main=mid-stable=latest/tag v0.9.85.541 aa2b86f256dfba34e5b2d72d9952c54355b99dbf; Installer 46605027551 success inklusive Worker, Pages, Finalizer und Katalog.
+- Offizielles Tag v4.39.5 über annotiertes Tag e274593ecfcbcdc39c8f034978d84614cebcb71d auf exakten Commit aufgelöst. Tag unsigned. Neue kombinierte QA und regulärer Releasepfad erforderlich.
+
+# MID v0.9.85.541 · Release-Prüfungen mit präziseren Ausführungsnachweisen
+
+- main=mid-stable=latest/tag v0.9.85.540 9766894b3f65b1158f5656327ebd1654ebf8c1fd; Source 46580787797, Bot 46581918861, Installer 46581982245 success inklusive Katalog.
+- Original #1056 bb6d1f9306f1dce1bd52a4b918e7664c2213de30; SHA 46581341554, Vitest 46581289078, Doppelbuild 46581289099 success nur für Original-HEAD. Alle zehn Blobs auf synchronisiertem #1056 HEAD b46b7e61d3cc966ab0242368116da2c14af7c9b2 identisch; dort SHA und Doppelbuild success, Vitest durch Folgecommit cancelled. Neuerer HEAD 3b8517a7ef9d43b08fb6777e59bc6d4c9af63be9 mit unabhängiger Planableitung nicht aufgenommen; sein Doppelbuild 46588775306 failure. Neue kombinierte QA auf Ziel-HEAD erforderlich.
+
+# MID v0.9.85.540 · Review-Nachweise nachvollziehbarer prüfen
+
+- main=mid-stable=latest/tag v0.9.85.539 b9644b1c29ab1ac9a57cd61ab723dce24c77e5a4; Source 46487560495, Bot 46489692527, Installer 46489809772 success inklusive Katalog.
+- Original #1056 2c015e4229e2c079cec8140f311054d0b8bddac0; SHA 46489418541, Vitest 46489342247, Doppelbuild 46489342263 success nur auf Original-HEAD. Neue kombinierte QA erforderlich.
+
+# MID v0.9.85.539 · Veröffentlichungsnachweise einheitlicher prüfen
+
+- main=mid-stable=latest/tag v0.9.85.538 81130ce814c6e2c5108e49a84dfe6d71470b2fd3; Installer 46398734552 success inklusive Katalog.
+- Original #1056 cd330f93c3f9f5bd24a442af9f783d7bb0868721; SHA 46397454497, Vitest 46397359305 und Doppelbuild 46397359198 success nur auf Original-HEAD. Alle sechs Blobs auf nachgezogenem #1056 HEAD 57fa04f954bc3ea6f92f1bf27f25184134a14a6b unverändert; neue kombinierte QA erforderlich.
+
+# MID v0.9.85.538 · Unabhängige Build-Vergleiche präzisieren
+
+- main=mid-stable=latest/tag v0.9.85.537 07912ff70252958c83f89598d1126a45dc9b9428; Installer 46388056747 success.
+- Original #1056 a96adc3209ad229c4e594319ca67c636b39ee1ea; Draft 46387340217, SHA 46387434514, Doppelbuild 46387340296 success auf Original-HEAD, keine Übertragung auf neuen HEAD.
+
+# MID v0.9.85.537 · Automatische Fehlerbehandlung präziser absichern
+
+- main=mid-stable=latest/tag v0.9.85.536 112fb81a5886f3693d772f45fc3f58861aa4097e; Installer 46383430516 success.
+- Original #1056 404a02231a74110cbbe06167e12735abfe1e9312; Draft 46383039801, SHA 46383088917 und Parität 46383039872 success nur auf Original-HEAD.
+
+# MID v0.9.85.536 · Veröffentlichungsfehler nachvollziehbarer einordnen
+
+- main=mid-stable=latest/tag v0.9.85.535 55094a084d5ce5dffe24287c1f24ce088203f606; Installer 46377930988 success.
+- Original #1056 d7a29709b1c1c14d8f69853e49865c0c3e3124e4 erhalten; SHA 46380374515, Draft 46380313223, Parität 46380313023 success auf Original, keine Übertragung auf selektiven HEAD.
+
+# MID v0.9.85.535 · Veröffentlichungsabläufe transparenter beobachten
+
+- main=mid-stable=latest/tag v0.9.85.534 71438f090becf7d4cee1db033cacf7e80bc41550; Installer 46359422396 success.
+- Original #1056 f1789d9362299f4c96f2c5637394263b84e6994c vollständig erhalten; .535-ICON-Draft #1054 gesondert gehalten bis Originaldatenabnahme. #526 bleibt für Broker-/Review-/Attestierungs-Restumfang offen.
+
+# MID v0.9.85.534 · Verlässlichere RUC-Datenevidenz
+
+- main=mid-stable=latest/tag v0.9.85.533 2c8fa51f98e6a396fbe802dcc88f7b843ae5b1f6; Installer 46300446485 success.
+- Originale #554 und #1053 (historischer vollständiger Daten-Draft f648500d8fab8d0a11e2364b65228669b05fee2e) bleiben als Provenienz; #1050 eigenständiger Klima-Owner. #541/#999 offen. Kein Import von Klima-, Worker-, Workflow-, Dependency- oder Versionsspiegeländerungen.
+- Vorherige QA 46285822662/46285822590/46285822592/46285842792 ausschließlich auf f648500d8fab8d0a11e2364b65228669b05fee2e; neuer SHA-gebundener Draft und vollständiger Source-/Installer-Pfad erforderlich.
+
+# MID v0.9.85.533 · Robustere technische Veröffentlichungsprüfungen
+
+- main=mid-stable=latest/tag v0.9.85.532 b1f1f4f194699a4ca80cdc872d338ce8db42b04d; Installer 46259761627 success.
+- Vollständiger bisheriger kombinierter P0-Draft bleibt als Vorfahrencommit 3d700c052e9653c2f4c4e4853a6eaf08349df74e und #1056 Original 2fec41d3f9ee413e5fbee2ad86866c9ec4eae83b erhalten; #983/#526 bleiben offen.
+- #1054 bleibt Modellintegritäts-Draft; Originaldatenabnahme einschließlich Cutover wird nicht auf dieses unabhängige Paket übertragen. Kein konkurrierender Ready-Train.
+
+# MID v0.9.85.532 · Klarere Taupunktanzeige unter Aktuell
+
+- Main=mid-stable=latest v0.9.85.531 85562f05835b5436dc93d6e0c1721f483e2e70ab; .531 Installer 46244567714 Attempt 2 erfolgreich.
+- Früherer #1052 HEAD 749d79a73f9c3ebdfb04d8cb314d362af8bd9319 mit Draft 46250476858 und SHA 46250493271 success; diese QA ist historisch und nicht auf den neuen HEAD übertragbar.
+- Einziger produktiver Release-Owner bleibt #1052; .532 Target unverändert, #1053 und #1038 bleiben Draft. Keine erzwungene Bündelung unabhängiger fachlicher Blocker.
+
+# MID v0.9.85.531 · Verlässliche hyperlokale Einzelparameter und zeitkohärente Temperaturreferenzen
+
+- Vorbereitungsbasis .529 ccc52892029f5e198ba950c4a34b377a223466f3. #1044 .530 ist einziger produktiver Ready-Train; nach dessen vollständig verifizierter Promotion frische Stable-Basis und neues Target .530→.531.
+- #1046 Draft 46149632947 und SHA 46149662431 success; #1048 Draft 46178288474 und SHA 46178314848 success, jeweils ausschließlich auf Original-HEAD. Temperaturkandidat laut Spezial-Handoff 64/64 lokale isolierte Tests, 6000 Gegenproben und zusätzliche tatsächliche Modul-Vitest-Fälle; kein vollständiger Runner-PASS dieses Kandidaten.
+- Kombinierte Draft-/Review-/Source-/Installer-/Worker-/Pages-/Stable-/Katalogprüfung noch erforderlich. Keine physische iOS-Abnahme oder gemessene Forecast-Skill-Verbesserung behaupten.
+- Verifizierte Promotion .530: main=mid-stable=latest=tag 1e1ddd0e412b72e138530b4146257725ccedda69; Source 46235943522, Bot 46237187613, Installer 46237228790 mit Core/Heavy/Worker/Pages Versuch 2/Stable/Katalog success. Release-Target .530→.531 ausschließlich im gemeinsamen Draft #1046.
+- Draft 46241238323 (837 passed, 3 skipped) und SHA 46241267524 grün auf c878338b85d08598457782e7f7428d2306642987. Source 46241503841 failure: Heavy-browser-state 141279113402 APT-Mirror-Timeout, Exit 124 vor Browserausführung; neun andere Core/Heavy-Gruppen und Source-Kern grün. Neue vollständige Source-/Review-QA nach Korrektur erforderlich; keinerlei Gate-Ausnahme.
+
+# MID v0.9.85.530 · Laufgleiche saisonale Karten und vorbereitete OPERA-Rasterprojektion
+
+- Vorbereitungsbasis Stable .528 011bdbfe1ccf35a1ddf4aa85b949213ec4dbce91. Vorgängerrelease .529 #1041 muss zuerst vollständig promotet sein.
+- Vorbereiteter Code-HEAD eda515fb68e4d9cdd4c87d84d12ba80b8f94879c: kombinierte Draft-QA 46122806392 und SHA 46122828053 success; nur dieser historische HEAD ist dadurch belegt.
+- Vor Produktivstart frische .529 Stable-/Main-/Version-/Vertrags-/Review-/Overlap-Prüfung; aktuellen Stable vollständig bewahren. Source-, Bot-, Installer-, Worker-/Pages-, Stable- und Kataloggates obligatorisch.
+- #1047 Draft46135665944, SHA46135682071, Python46135665940 success nur für Original-HEAD. #1047 erst nach vollständiger Scope-/Releasebestätigung schließen; historische Reste #993/#554/#541 bleiben offen.
+- Source-Gate 46197942396 success einschließlich drei DWD-Originaldatenläufen nur für df860498412de50d8c59614240c300a159ed8604; Reviewkorrekturen erfordern neue vollständige SHA-gebundene QA.
+
+# MID v0.9.85.529 · Verlässlichere Reisezeitraum-Bewertungen und technische Veröffentlichungsnachweise
+
+- Live Stable .528 @ 011bdbfe1ccf35a1ddf4aa85b949213ec4dbce91; Source 46019356432, Bot 46020704027, Installer 46020789013 einschließlich Worker, Pages Versuch 2, Stable und Katalog success.
+- #1036 @ c268c6fb88df4c8ff5faf90bb28f8fe2012cdc86; Draft 45993454079 und SHA 45993518171 erfolgreich, physische iOS-/responsive End-to-End-Abnahme weiterhin ausstehend.
+- #1040 @ 15697b691130583ae0d97886a4ea301de38aaadd; Draft 45991628957 und SHA 45991664562 erfolgreich ausschließlich für Original-HEAD. Korrekturcommit 90157f0b44a9abbf84f1d75352ca94ca778817b4 mit 59/59 historischen isolierten V8-Prüfungen, keine Übertragung dieses Befundes auf Node-Runner.
+- Exakte korrigierte Helperfunktion im V8-Isolat mit unabhängig abgefragten Original-.528-PR/Run/Job-/Commitdaten ausgeführt: vollständige 16/1/22 Inventare, Pages Versuch 2, Source 548 s, Bot 41 s, Installer 1103 s; vier negative Varianten (fehlender Job, falsche Version, roter Katalog, gemischter Attempt) abgelehnt; keine Signatur-/Reuse-/Release-Autorisierung.
+- 13 Original-Git-Blobs Modus 100644; alle betroffenen Ausgangspfade auf .528 gegenüber .527 byteidentisch bzw. neu. Vollständige kombinierte Draft-, Review-, Source-, Installer-, Worker-/Pages-, Stable- und Katalogabnahme noch erforderlich.
+- Exakte Helper-/Test-Blobs aus dem gemeinsamen .529-Intake, 59 bestehende + 5 neue isolierte Prüfungen: alte Implementierung 60/64, korrigierte 64/64; kein vollständiger Node-Runner-/CI-Nachweis.
+
+# MID v0.9.85.528 · Flüssigere Modellkarten und zuverlässige RUC-Diagnoseartefakte
+
+- Stable .527 @ 7e5e2385b0092e40c268ed1f0c7203325c8d18e4; Installer 45973926187 mit erfolgreichem Pflichtpfad, Worker, Pages Versuch 2, Stable und Release-Katalog.
+- #1021 @ 0d4337ddb923fada43a3a4a0f0b4f84c3c1433ca: Original-Draft 45955889905 und SHA 45955913061 erfolgreich. Reale Karten-/Export-/Label-Collision- und physische iOS-Abnahme nicht daraus ableiten.
+- #945 @ 680d83e7491b8fa1d2e85d961366ea327a3b6add; ref-freier selektiver Kandidat d5eb956097c1a7ce437081782ec5b3d61182f206 auf .526. 1 Positiv-/8 Negativfälle historisch im JS-Isolat geprüft; kein vollständiger Diagnoseworkflow-Run behauptet.
+- 18 exakte Originalblobs mit Modus 100644, disjunkt zum 109-Pfad-Diff .526→.527; keine alten Builds oder Produktversionsspiegel kopiert.
+- Kombinierte Draft-QA, Review, vollständige Source-/Installer-/Worker-/Pages-/Stable- und Kataloggates sowie erforderliche Browser-/Originaldatenprüfungen stehen aus.
+- Ursprünglicher Leit-HEAD 6e402cd73b23d7750ead62586035a8517fd89a68: Draft 45976772164, SHA 45989398778, Source-Gate 45989399227 erfolgreich; Bot 45990759946 blockierte vier offene Reviewthreads. Diese grünen Läufe gelten ausschließlich für diesen früheren HEAD.
+- Ref-freie Korrekturen 20078730203deb4cee076c303f5724b67096180f (isoliert 1 Positiv-/8 Negativfälle) und b75fb74780da0321db0e0e4ae3679d59ed9e2a9b (29 isolierte JS-Prüfungen an extrahierten Funktionskörpern, WeakMap-Evidenz im Isolat injiziert; keine integrierte SHA-/React-/Browser-Prüfung). Anschließende Wolken-Frame-Identitätshärtung und gesamter finaler HEAD benötigen eigene vollständige Draft-/Review-/Source-/Installer-Gates.
+- Draft 45994364882 / Job 140489918751 auf bd9f81338cc77e204a414b9f512dc235abbaf341: gezielte Regression stoppte an veralteter Ref-Array-Literal-Assertion; fachliche Selektionspriorität und verschärfte SHA-Frame-Identität werden im aktualisierten Test explizit geschützt. Finaler HEAD benötigt neue Runner-Abnahme.
+- HEAD 583c7b046563f782ad4daf798a6e92557cf038c4: Source-Gate 46007593930 success; Bot 46009120611 hielt fünf neue Reviewthreads vor Merge an. Die neuen Korrekturen benötigen eigene Draft-/Source-/Installer-Qualifikation; keine Wiederverwendung des alten Gate-Erfolgs.
+- HEAD e68956df54db64611c5aa4f4993a8279e4cd780a: Draft 46010208757 inkl. echtem React-Callback-Browsertest, SHA 46010253062, RUC-Diagnose 46010208486 und Source 46011609526 erfolgreich; Bot 46013623170 stoppte einen neuen P2-Retention-Reviewthread vor Merge. Korrektur erfordert eigene QA und volle Releasekette.
+
+# MID v0.9.85.527 · Zuverlässigere technische Qualitäts- und Übernahmenachweise
+
+- Stable .526 @ cc275420d602ae6313f8c6e5f81f28d50f57a122; #1029 @ 9d0f70506773b8445343bde131f5764f562ca3e0; #1024 @ a0698c55a7f340f7aab9ef692374d568130fb516.
+- Intake-Kandidat 59fcd8e0c04442edfa754206c4fa11c63930a9fd und Härtungskommentar #1024/7204342194. Historisch dokumentierte lokale kombinierte Pflichtregression 41/41 am ursprünglichen Integrationsstand c4f7f983d6ddaa42e6948b71fa24661756f95ec1. Die Review-Vitest-Suite wurde zunächst übernommen und anschließend in den unten aufgeführten Korrekturcommits angepasst; das 41/41-Ergebnis gilt ausschließlich für den ursprünglichen Stand.
+- Neue gemeinsame Draft-QA, SHA-Readback, vollständige Source- und Installer-Gates, Worker-/Pages-Entscheidung, Stable-Promotion und Katalog noch erforderlich.
+- Cubic-Review auf Leit-HEAD c4f7f983d6ddaa42e6948b71fa24661756f95ec1: vier Befunde. Korrekturcommit 120c8b2bca496fb689f94f068c7534e6912d5d93 mit historisch dokumentierter lokaler Pflichtregression 58/58. Diese Evidenz gilt nur für diesen Korrekturstand.
+- Cubic P2 auf dem vorherigen HEAD 120c8b2bca496fb689f94f068c7534e6912d5d93: unvollständige Provider-Assertions. Die Korrektur befindet sich in 017ff7838b879fbef4f7c38a7eb2e5c5d4d84ce8 (Testblob 91480e3e6b5c40bd54bcf5132072dde72585e9e1, zuvor dokumentierte lokale Provider-/Mutationsprüfung 12/12 am korrigierten Teststand).
+- Runner-Nachweis ausschließlich für 017ff7838b879fbef4f7c38a7eb2e5c5d4d84ce8: Draft/Vitest 45949082709, SHA-/Blob 45949130827 und Source-Gate 45951134201 erfolgreich. Release-Bot 45952400819 stoppte wegen offenem Provenienz-Reviewthread. Für jede nachfolgende Notes-Korrektur ist die eigene SHA-gebundene Runner- und Release-Abnahme erforderlich.
+
+# MID v0.9.85.526 · Stabilere Kartenübergänge und ressourcenschonende Umfeldkarte
+
+- Stable .525 @ 56011238b20955cbbfa1ffa039a66eb96156ab37; #1030 @ 80e8a3b79081f34519f97c500832cc834cc529e7; #1031 @ bdf40168985b9761bfef77f6637b9b53862a1e5d.
+- Drei exakte Originalblobs; vier Quell-/Testdateien mit gezielten Leit-/Review-Korrekturen; Source-Target und Release Notes zusätzlich.
+- Original-Draft-CI 45875376444/45884161644 und SHA 45875404307/45884199871 erfolgreich. Gemeinsame neue Draft-QA, Review, Source-Gate, Installer und Stable-Promotion erforderlich.
+- Erster Leit-HEAD 653813f01714e717b2b1525fcb57c1e562661ea5: Draft 45885043657 und Source 45891610344 erfolgreich. Bot 45893166556 hielt wegen fünf Review-Threads an; erneute vollständige QA auf korrigiertem HEAD erforderlich.
+
+# MID v0.9.85.525 · Verständlicher Wetterzwilling und effizientere RUC-Laufprüfung
+
+- Stable .524 @ 0625ec56f042511186c77c271d3122e70b9d90fd; #1026 @ 39e9f73db100617b2cedd55cdd8665ae21f4e60a; #944 @ 97496f86dac3eb8df24c8ec10b906e4607e28316.
+- Neun Originalblobs selektiv übernommen. #1026 direkt auf .524; beide Ausgangsblobs von #944 unverändert auf .524.
+- Original-Draft-CI 45823752525 und 44461403592 erfolgreich; neue gemeinsame QA, Source-Gate, Installer und Stable-Promotion erforderlich.
+
+# MID v0.9.85.524 · Meteorologisch sinnvolle Kartenextrema und präzisere Klima-QA
+
+- Stable .523 @ d788b927ef67c25c9e9f8aab45ed4503dcf2b65d; #1023 @ d1403f1522c9bd18ed147d70603832123a911687; #1002 @ ed9908addeec0671c85a0290b48b34e8f294b326.
+- Neun exakte Originalblobs selektiv übernommen; vier Karten-Ausgangsblobs unverändert gegenüber .522, fünf additive Pfade auf .523 nicht vorhanden.
+- Historischer Klima-Audit bleibt Originalevidenz; aktueller travelPlanner.ts @ 537fbe569cc11c20fe4b36c23b5ac44cc58bbd3e enthält weiterhin die geprüften Aggregationsrisiken. Noch keine produktive Fehlerbehebung.
+- Draft- und vollständige Source-/Installer-Gates, Worker/Pages, Stable und GitHub-Katalog erst auf exaktem finalem Kandidaten nachzuweisen.
+
+# MID v0.9.85.523 · Zuverlässigere Priorisierung der MID-Entwicklungswarteschlange
+
+- Stable .522 @ 8bf0b230c27f2c4c34c8b37c70503e56a9bcc76a; #981 @ 3842fc44d8e7abf8b78466c914134924e00d6d48; unabhängige Spezialchat-Kandidatenkette @ 35c4c094856169ace55866dc914e7a4cd066c4ed.
+- Status vor Freigabe: QA-Kandidat; Draft-, vollständiges Source-Gate, Installer und Stable-Promotion auf finalem SHA nachzuweisen. #1019 bleibt bis zur getrennten Qualifikation zurückgestellt; #981 erst nach nachgewiesener Stable-Promotion und vollständiger Übernahme schließen.
+
 # MID v0.9.85.522 · Isolierte Logicc- und EPS-Diagnoseintegrität
 
 - Basis: main=mid-stable=Tag v0.9.85.521 @ 8c47a4d26c897dc428a80c814f27bbe847a1650f; Installer 45589782327 und Katalog erfolgreich.
