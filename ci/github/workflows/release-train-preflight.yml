@@ -114,7 +114,6 @@ jobs:
     env:
       MID_RECOVERY_MANIFEST: ${{ inputs.manifest }}
       MID_RECOVERY_ENVIRONMENT_ID: ${{ vars.MID_RECOVERY_ENVIRONMENT_ID }}
-      MID_RECOVERY_RESULT: ${{ runner.temp }}/mid-recovery-result.json
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -143,6 +142,7 @@ jobs:
       - name: Erneut prüfen, einmal reservieren/mergen und bestehenden Bot fortsetzen
         env:
           MID_RECOVERY_PHASE: execute
+          MID_RECOVERY_RESULT: ${{ runner.temp }}/mid-recovery-result.json
           GH_TOKEN: ${{ steps.recovery_app.outputs.token }}
         run: node tools/recovery/controller.mjs
       - name: Unveränderlichen Wartungsbeleg sichern
