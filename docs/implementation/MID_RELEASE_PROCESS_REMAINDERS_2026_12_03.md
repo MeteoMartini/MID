@@ -1,0 +1,29 @@
+# Release-process follow-up on Stable .562
+
+Base: c230bc6a0d512682eff46909f65504dd03ef575f. Shared input: 5a9fce0de88b47efdb4c6abbc7b2f5ea66db66fe; preserve its complete ancestry and specialist changes.
+
+## Verified failure and correction
+The complete local Node24.22.3 controller suite on the shared input produced 34 PASS / 1 FAIL: the one-shot pre-image transformer test read the already activated workflow and failed Consumer drift. It now consumes the original pre-activation fixture with its exact SHA256, preserving every assertion on job identity, deadlines, dependency installation and independent builds. Final complete suite:35 PASS /0 FAIL /0 SKIP. This is local evidence, not native CI or release authorization.
+
+## Native signer evidence
+Run47124821776 uploaded Source attestation75821018 and original observation artifact15731719061, but then failed MID_PROTECTED_AB_RUN_IDENTITY. Independent verifiers and consumers were skipped. Do not equate the earlier Source signature with full A/B/Installer signature acceptance. The shared candidate contains the narrow original-API PR association and actual Installer payload comparison from LC175/RC125; it needs full combined native qualification.
+
+## Queue inventory (read-only, 3 December 2026)
+| Run | Run list | Attempt1 | Attempt1 jobs | Current jobs |
+|---|---|---|---|---|
+|46925661135|queued|completed/success|16|0|
+|43915331174|queued|queued/null|0|0|
+|43915331254|queued|queued/null|0|0|
+|43915331135|queued|queued/null|0|0|
+|37655508130|queued|queued/null|0|0|
+|35299003653|queued|queued/null|0|0|
+|35298977776|queued|queued/null|0|0|
+|31124900248|queued|completed/failure|2|0|
+
+Six entries are still consistently queued with no native jobs. Two have terminal historical attempt1 evidence while the outer run remains queued and its current jobs list is empty. None is automatically classified as orphan-safe, cancelled or completed. No run was deleted or cancelled, no retry was dispatched, and no global Idle rule was relaxed. Explicit API inconsistencies remain a HOLD for consumers requiring complete idle evidence.
+
+## Remaining mandatory acceptance
+- Recovery must independently validate advanced ZIP/Stable states before track-only classification; current helper still holds on them. Do not remove the drift guard merely to pass.
+- Repeated GET checks before rerun POST do not establish atomicity against another actor. Qualify a shared immutable one-shot publisher continuation claim under the existing publisher contract; no blanket retry.
+- Full native combined Source/Installer/Signer/independent Consumer chain remains required. Do not rerun historical signer code to relabel old results.
+- Stage this shared candidate as Draft only. No competing Source release, owner-only root activation, production reuse or successor release follows from local tests.
