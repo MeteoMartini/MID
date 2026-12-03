@@ -1,7 +1,0 @@
-# MID .546 · #1069 integrierter Prüfplan-/Zertifikats-Train
-
-Basis Main=Stable=Latest/Tag .545 05220412c39ffab146af3bdf3d4c5c0d9438f60f, Installer46664998067 Attempt2 alle Pflichtjobs/Worker/Pages/Stable/Katalog success. Vorhandener autorisierter #1069, Herkunft0dc995207edaf2a95cc9bcba3435851c1fe85b76 und beide Vorfahren bleiben erhalten; Node22.23.5/npm10.9.9 und .545 unverändert.
-
-Sieben vorqualifizierte Code-/Test-/Dokumentpfade plus Target/Notes/Train. Herkunft-SHA46674286506/46674519071 und gesamte Unit/Draft46674285999 success, nicht auf neuen HEAD übertragen. Konservative Parserklassifikation, validierte Git-Objekte, sourceRepositoryURI statt falschem Fulcio-Feld; keine gelockerten Herkunfts-/Digest-/Ref-Prüfungen. Kein Workflow, Trigger, Scope, Lockfile oder Runtimewechsel. Echte geschützte Producer/Consumer-Signaturabnahme bleibt nach regulärer Veröffentlichung erforderlich; Reuse-/Release-Autorität false, #526/#983 offen.
-
-Temporären Plan-Diagnosetest ausdrücklich als eingegrenzte read-only QA beibehalten: exakter #1069-PR-/Branch-/Workflow-Kontext, maximal300s/256KiB, keine Kandidatentest-Ausführung. Keine Aktivierung im Installer oder Produktion, keine neue Automation. Diese Disposition erzeugt keine neue Gate-Ausnahme. Neue kombinierte native Draft-/SHA-/Review-QA vor Ready; vollständiger Source→SHA-Bot→ZIP→Installer→Worker/Pages→Stable/Katalog-Pfad erforderlich. Nur ein produktiver Ready-Train. Rollbackbasis .545.
