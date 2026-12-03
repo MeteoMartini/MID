@@ -543,7 +543,7 @@ test('historical empty native A/B PR array requires exact protected promotion as
 });
 for(const [name,mutate] of associationCases)test('protected A/B association rejects '+name,async()=>{const f=promotionAssociationFixture();mutate(f);await assert.rejects(()=>collectPromotionABAssociation(f),/MID_PROTECTED_AB_PROMOTION_ASSOCIATION/);});
 
-const {parseInstallerSnapshot,comparePromotedInstallerPayload}=await import('../tools/ci/protected-installer-payload.mjs');
+const {parseInstallerSnapshot,comparePromotedInstallerPayload,installerBuildTimeWithinStep}=await import('../tools/ci/protected-installer-payload.mjs');
 function installerPayloadFixture(mode='good'){
  const seed=manifest(),pkg='9'.repeat(40),sha=v=>createHash('sha256').update(v).digest('hex');
  const contents={'index.html':'0123456789','version.json':''};
@@ -581,6 +581,14 @@ function installerPayloadFixture(mode='good'){
  ].join('\n')],{input:JSON.stringify({contents,pkg,mode}),maxBuffer:1048576});
  return {seed,raw,meta:{size:raw.length,digest:'sha256:'+sha(raw),packageSha:pkg,buildStartedAt:'2026-10-30T15:01:00Z',buildCompletedAt:'2026-10-30T15:03:00Z'},version:seed.identity.version};
 }
+test('installer build identity respects GitHub second-resolution step boundary',()=>{
+ const start='2026-12-03T19:23:18Z',end='2026-12-03T19:23:23Z';
+ for(const t of ['2026-12-03T19:23:18.000Z','2026-12-03T19:23:23.000Z','2026-12-03T19:23:23.819Z','2026-12-03T19:23:23.999Z'])assert.equal(installerBuildTimeWithinStep(t,start,end),true,t);
+ for(const t of ['2026-12-03T19:23:17.999Z','2026-12-03T19:23:24.000Z','invalid'])assert.equal(installerBuildTimeWithinStep(t,start,end),false,t);
+ assert.equal(installerBuildTimeWithinStep('2026-12-03T19:23:23.820Z',start,'2026-12-03T19:23:23.819Z'),false);
+ assert.equal(installerBuildTimeWithinStep('2026-12-03T19:23:23.819Z',start,'2026-12-03T19:23:23.819Z'),true);
+ assert.equal(installerBuildTimeWithinStep('2026-12-03T19:23:23.819Z','2026-12-03T19:23:24Z',end),false);
+});
 test('promoted installer snapshot bytes match complete A/B payload without conflating build identity or authority',()=>{
  const f=installerPayloadFixture(),parsed=parseInstallerSnapshot(f.raw,f.meta),r=comparePromotedInstallerPayload(f.seed,parsed,f.meta,f.version);
  assert.equal(r.identicalPayloadFiles,2);assert.equal(r.comparedFiles,3);assert.equal(r.payloadBytesEquivalent,true);assert.equal(r.fullArtifactBytesEquivalent,false);assert.equal(r.inputParityVerified,false);assert.equal(r.reuseAuthorized,false);assert.equal(r.releaseAuthorized,false);assert.notEqual(r.sourceIdentity.sourceGitSha,r.installerIdentity.sourceGitSha);
