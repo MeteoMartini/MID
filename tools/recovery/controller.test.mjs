@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
-import {REPO,RID,ROOT,ENVIRONMENT,manifest,challenge,approved,policies,preflight,recover,client} from './controller.mjs';
+import {REPO,RID,ROOT,ENVIRONMENT,manifest,challenge,approved,policies,preflight,recover,client,recoveryPrReady,readRecoveryPr,claimPolicyInstant} from './controller.mjs';
 const sha=c=>c.repeat(40),own={id:RID,full_name:REPO};
 const m=manifest(JSON.stringify({operation:'recover',pr:1086,headSha:sha('a'),baseSha:sha('b'),sourceRunId:100,failedBotRunId:200}));
 const h={repository:REPO,repositoryId:String(RID),ref:'refs/heads/'+ROOT,protected:'true',attempt:'1',rootSha:sha('c'),environmentId:'7',runId:300};
@@ -16,7 +16,7 @@ function fixture(change=()=>{},mode='success'){
  set('actions/runs/300/approvals',[{state:'approved',user:{id:75040651},comment:challenge(m,h.rootSha),environments:[{id:7,name:ENVIRONMENT}]}]);
  for(const name of ['main','mid-stable'])set('branches/'+name,{name,protected:true,commit:{sha:m.baseSha}});
  set('branches/'+ROOT,{name:ROOT,protected:true,commit:{sha:h.rootSha}});
- const pr={state:'open',merged:false,draft:false,head:{sha:m.headSha,ref:'chatgpt/v0.9.85.562-example',repo:own},base:{sha:m.baseSha,ref:'main',repo:own},merge_commit_sha:sha('d')};set('pulls/1086',pr);
+ const pr={number:m.pr,state:'open',merged:false,draft:false,mergeable:true,head:{sha:m.headSha,ref:'chatgpt/v0.9.85.562-example',repo:own},base:{sha:m.baseSha,ref:'main',repo:own},merge_commit_sha:sha('d')};set('pulls/1086',pr);
  set('actions/runs/100',{id:100,path:'.github/workflows/chatgpt-pr-gate.yml',event:'pull_request',head_sha:m.headSha,status:'completed',conclusion:'success',repository:own,head_repository:own,run_attempt:1,pull_requests:[{number:m.pr,head:{sha:m.headSha,repo:own},base:{ref:'main',sha:m.baseSha,repo:own}}]});
  set('actions/runs/100/jobs?per_page=100',{total_count:16,jobs:[...required,...optional].map((name,i)=>({name,id:i+1,run_id:100,run_attempt:1,head_sha:m.headSha,status:'completed',conclusion:i<13?'success':'skipped'}))});
  for(const ref of [m.headSha,m.baseSha])set('contents/.github/workflows/chatgpt-pr-gate.yml?ref='+ref,{type:'file',sha:'0b0f19575020e95dd61bd16fe3a6e3b5c265d4a5'});
@@ -113,4 +113,42 @@ test('base drift after reservation stops before PUT and never creates another cl
  const f=fixture(),original=f.api;let after=false;
  const api=async(method,path,body)=>{const r=await original(method,path,body);if(path.endsWith('/git/refs'))after=true;if(after&&path.endsWith('/branches/main'))r.data.commit.sha=sha('0');return r};api.readBotLog=original.readBotLog;
  await assert.rejects(recover(api,m,h,pins));assert.equal(f.calls.filter(x=>x.method==='PUT').length,0);assert.equal(f.calls.filter(x=>x.path.endsWith('/git/refs')).length,1);
+});
+
+
+test('PR guard only polls documented asynchronous mergeability; all identity mismatches fail immediately',async()=>{
+ const good={number:m.pr,state:'open',merged:false,draft:false,mergeable:true,head:{sha:m.headSha,ref:'chatgpt/v0.9.85.562-example',repo:own},base:{sha:m.baseSha,ref:'main',repo:own},merge_commit_sha:sha('d')};
+ assert.equal(recoveryPrReady(good,m),true);
+ assert.equal(recoveryPrReady({...good,mergeable:null,merge_commit_sha:null},m),false);
+ assert.equal(recoveryPrReady({...good,mergeable:null},m),false);
+ const cases=[['PR_NUMBER',p=>p.number++],['PR_STATE',p=>p.state='closed'],['PR_STATE',p=>p.draft=true],['PR_STATE',p=>p.merged=true],['PR_HEAD',p=>p.head.sha=sha('0')],['PR_BASE',p=>p.base.sha=sha('0')],['PR_BASE',p=>p.base.ref='other'],['PR_REPOSITORY',p=>p.head.repo={id:1,full_name:REPO}],['PR_REPOSITORY',p=>p.base.repo={id:RID,full_name:'foreign/MID'}],['PR_BRANCH',p=>p.head.ref='copilot/v0.9.85.562-example'],['PR_CONFLICT',p=>p.mergeable=false],['PR_MERGEABILITY',p=>delete p.mergeable],['PR_SYNTHETIC_SHA',p=>p.merge_commit_sha=null],['PR_SYNTHETIC_SHA',p=>p.merge_commit_sha=[sha('d')]],['PR_SYNTHETIC_SHA',p=>{p.mergeable=null;p.merge_commit_sha='bad'}]];
+ for(const [code,mutate] of cases){
+  const bad=structuredClone(good);mutate(bad);let reads=0,waits=0;
+  await assert.rejects(readRecoveryPr(async(method)=>{assert.equal(method,'GET');reads++;return{status:200,data:bad}},m,async()=>{waits++}),new RegExp('MID_RECOVERY_'+code+'$'));
+  assert.equal(reads,1);assert.equal(waits,0);
+ }
+ const pending={...good,mergeable:null,merge_commit_sha:null};
+ for(const n of [0,1,2,3]){
+  let reads=0;const delays=[];
+  const observed=await readRecoveryPr(async(method)=>{assert.equal(method,'GET');return{status:200,data:reads++<n?pending:good}},m,async ms=>delays.push(ms));
+  assert.deepEqual(observed,good);assert.equal(reads,n+1);assert.deepEqual(delays,[1000,2000,4000].slice(0,n));
+ }
+ let reads=0;const delays=[];
+ await assert.rejects(readRecoveryPr(async()=>{reads++;return{status:200,data:pending}},m,async ms=>delays.push(ms)),/MID_RECOVERY_PR_MERGEABILITY_PENDING$/);
+ assert.equal(reads,4);assert.deepEqual(delays,[1000,2000,4000]);
+ reads=0;
+ await assert.rejects(readRecoveryPr(async()=>({status:200,data:reads++===0?pending:{...good,head:{...good.head,sha:sha('0')}}}),m,async()=>{}),/MID_RECOVERY_PR_HEAD$/);
+ assert.equal(reads,2);
+});
+test('native GitHub offset spelling matches canonical UTC pins without relaxing policy identity',()=>{
+ const live=structuredClone(pins);
+ live[0].created_at='2026-12-02T13:27:21.452+01:00';live[0].updated_at='2026-12-02T13:27:21.672+01:00';
+ live[1].created_at='2026-12-02T13:24:57.446+01:00';live[1].updated_at='2026-12-02T13:24:57.500+01:00';
+ assert.doesNotThrow(()=>policies(live,pins));
+ for(const bad of ['2026-12-02T13:27:21.453+01:00','2026-12-02T12:27:21.452-00:00','2026-02-30T12:27:21.452Z','2026-12-02T12:27:21Z','2026-12-02T13:27:21.452+24:00',null]){
+  const q=structuredClone(live);q[0].created_at=bad;assert.throws(()=>policies(q,pins),/MID_RECOVERY_POLICY_TIME$/);
+ }
+ const nonCanonical=structuredClone(pins);nonCanonical[0].created_at=live[0].created_at;assert.throws(()=>policies(live,nonCanonical),/MID_RECOVERY_POLICY_TIME$/);
+ const changed=structuredClone(live);changed[0].bypass_actors[0].actor_id++;assert.throws(()=>policies(changed,pins),/MID_RECOVERY_POLICY_ACTORS$/);
+ assert.equal(claimPolicyInstant('2026-12-02T13:27:21.452+01:00'),claimPolicyInstant('2026-12-02T12:27:21.452Z'));
 });

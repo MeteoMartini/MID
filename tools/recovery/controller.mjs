@@ -40,6 +40,22 @@ export function sourceQualified(run,jobs,m){
  }
  if(required.some(n=>!names.has(n)))fail('MISSING_JOB');
 }
+export function claimPolicyInstant(value){
+ if(typeof value!=='string')return null;
+ const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})\.(\d{3})(Z|[+-]\d{2}:\d{2})$/.exec(value);
+ if(!m)return null;
+ const [y,mo,d,h,mi,se,ms]=m.slice(1,8).map(Number),zone=m[8];
+ if(y<1||mo<1||mo>12||d<1||d>31||h>23||mi>59||se>59||zone==='-00:00')return null;
+ const local=new Date(0);local.setUTCFullYear(y,mo-1,d);local.setUTCHours(h,mi,se,ms);
+ if(local.getUTCFullYear()!==y||local.getUTCMonth()!==mo-1||local.getUTCDate()!==d)return null;
+ let offset=0;
+ if(zone!=='Z'){
+  const zh=Number(zone.slice(1,3)),zm=Number(zone.slice(4,6));
+  if(zh>23||zm>59)return null;
+  offset=(zh*60+zm)*60000*(zone[0]==='+'?1:-1);
+ }
+ return local.getTime()-offset;
+}
 export function policies(live,pins){
  if(!Array.isArray(live)||live.length!==2||!Array.isArray(pins)||pins.length!==2)fail('POLICY');
  const expected=[['MID CD claim creation',['creation'],['Integration:1144995:always','Integration:5059236:always','User:75040651:always']],['MID CD claim immutable',['deletion','update'],['User:75040651:always']]];
@@ -48,8 +64,9 @@ export function policies(live,pins){
   if(p.id!==[28565059,28564924][i]||p.name!==name||p.target!=='tag'||p.enforcement!=='active'||p.source!=='MeteoMartini/MID'||p.source_type!=='Repository'||!same(p.conditions,{ref_name:{exclude:[],include:['refs/tags/mid-cd-claims/**']}})||!same(p.rules.map(x=>x.type).sort(),types)||!same(p.bypass_actors.map(x=>x.actor_type+':'+x.actor_id+':'+x.bypass_mode).sort(),actors))fail('POLICY_PIN');
   for(const key of ['id','name','target','enforcement','source','source_type','conditions','rules'])if(!same(r[key],p[key]))fail('POLICY_DRIFT');
   for(const key of ['created_at','updated_at']){
-   // This independent root requires canonical original API timestamps in its pin.
-   if(typeof p[key]!=='string'||new Date(p[key]).toISOString()!==p[key]||r[key]!==p[key])fail('POLICY_TIME');
+   // Keep canonical UTC pins; compare exact strictly parsed instants, not offset spelling.
+   const expectedInstant=claimPolicyInstant(p[key]),observedInstant=claimPolicyInstant(r[key]);
+   if(expectedInstant===null||observedInstant===null||new Date(expectedInstant).toISOString()!==p[key]||observedInstant!==expectedInstant)fail('POLICY_TIME');
   }
   if(Object.hasOwn(r,'bypass_actors')&&!same(r.bypass_actors,p.bypass_actors))fail('POLICY_ACTORS');
  }
@@ -71,6 +88,34 @@ export function client(token,fetchImpl=fetch){
 }
 const repo=path=>'repos/'+REPO+'/'+path;
 const get=async(api,path)=>{const r=await api('GET',path);if(r.status!==200)fail('READ');return r.data};
+// Only documented asynchronous mergeability permits bounded read-only polling.
+export function recoveryPrReady(pr,m){
+ const own=r=>r?.id===RID&&r.full_name===REPO;
+ if(!pr||typeof pr!=='object'||Array.isArray(pr)||pr.number!==m.pr)fail('PR_NUMBER');
+ if(pr.state!=='open'||pr.merged!==false||pr.draft!==false)fail('PR_STATE');
+ if(pr.head?.sha!==m.headSha)fail('PR_HEAD');
+ if(pr.base?.sha!==m.baseSha||pr.base?.ref!=='main')fail('PR_BASE');
+ if(!own(pr.head?.repo)||!own(pr.base?.repo))fail('PR_REPOSITORY');
+ if(typeof pr.head.ref!=='string'||!/^(chatgpt|codex)\/v\d+\.\d+\.\d+\.\d+-[a-zA-Z0-9._-]+$/.test(pr.head.ref))fail('PR_BRANCH');
+ if(pr.mergeable===false)fail('PR_CONFLICT');
+ if(pr.mergeable===null){
+  if(pr.merge_commit_sha!==null&&(typeof pr.merge_commit_sha!=='string'||!SHA.test(pr.merge_commit_sha)))fail('PR_SYNTHETIC_SHA');
+  return false;
+ }
+ if(pr.mergeable!==true)fail('PR_MERGEABILITY');
+ if(typeof pr.merge_commit_sha!=='string'||!SHA.test(pr.merge_commit_sha))fail('PR_SYNTHETIC_SHA');
+ return true;
+}
+export async function readRecoveryPr(api,m,wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))){
+ const delays=[1000,2000,4000];
+ for(let i=0;i<=delays.length;i++){
+  const pr=await get(api,repo('pulls/'+m.pr));
+  if(recoveryPrReady(pr,m))return pr;
+  if(i===delays.length)fail('PR_MERGEABILITY_PENDING');
+  await wait(delays[i]);
+ }
+ fail('PR_MERGEABILITY_PENDING');
+}
 export async function preflight(api,m,host){
  const own=r=>r?.id===RID&&r.full_name===REPO;
  const self=await get(api,repo('actions/runs/'+host.runId));
@@ -81,8 +126,7 @@ export async function preflight(api,m,host){
  const main=await get(api,repo('branches/main')),stable=await get(api,repo('branches/mid-stable'));
  if(!main.protected||!stable.protected||main.commit?.sha!==m.baseSha||stable.commit?.sha!==m.baseSha)fail('BASE_DRIFT');
  if(m.operation==='prepare-image')return {baseSha:m.baseSha};
- const pr=await get(api,repo('pulls/'+m.pr));
- if(pr.state!=='open'||pr.merged!==false||pr.draft!==false||pr.head?.sha!==m.headSha||pr.base?.sha!==m.baseSha||pr.base?.ref!=='main'||!own(pr.head?.repo)||!own(pr.base?.repo)||!/^(chatgpt|codex)\/v\d+\.\d+\.\d+\.\d+-[a-zA-Z0-9._-]+$/.test(pr.head.ref)||!SHA.test(pr.merge_commit_sha))fail('PR');
+ const pr=await readRecoveryPr(api,m);
  for(const ref of [m.headSha,m.baseSha]){const workflow=await get(api,repo('contents/.github/workflows/chatgpt-pr-gate.yml?ref='+ref));if(workflow.type!=='file'||workflow.sha!==SOURCE_WORKFLOW_BLOB)fail('SOURCE_WORKFLOW');}
  sourceQualified(await get(api,repo('actions/runs/'+m.sourceRunId)),await get(api,repo('actions/runs/'+m.sourceRunId+'/jobs?per_page=100')),m);
  const reviews=await get(api,repo('pulls/'+m.pr+'/reviews?per_page=100'));

@@ -96,6 +96,9 @@ jobs:
         with:
           node-version: 22.23.5
           package-manager-cache: false
+      - name: Recovery-Controller mit gebundenen Negativfällen prüfen
+        if: inputs.mode == 'recover'
+        run: node --test tools/recovery/controller.test.mjs
       - name: Native Approval-Challenge für genau diesen SHA und Auftrag
         id: challenge
         env:
