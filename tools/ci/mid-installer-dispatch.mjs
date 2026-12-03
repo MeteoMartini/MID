@@ -3,6 +3,7 @@
 // A receipt is execution identity, never Installer success or release authority.
 import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
+import {createHash} from 'node:crypto';
 import {acquireAtomicClaim,githubClaimTransport,claimIdentity} from './cd-atomic-claim.mjs';
 const REPO='MeteoMartini/MID',RID=1305110795,WID=315863138,BOT='mid-release-bot-meteomartini[bot]',BID=333327823;
 const ROOT='https://api.github.com/repos/'+REPO+'/',HTML='https://github.com/'+REPO+'/actions/runs/';
@@ -10,6 +11,32 @@ const SHA=/^[a-f0-9]{40}$/,positive=x=>Number.isSafeInteger(x)&&x>0,valid=x=>typ
 const sameRepo=x=>x?.id===RID&&x.full_name===REPO;
 const bot=x=>x?.id===BID&&x.login===BOT&&x.type==='Bot';
 const fail=reason=>{throw Error('MID_INSTALL_DISPATCH_'+reason)};
+const SKIP_WORKFLOW_BLOB='e679cb19a517e74ccca7ba57e0008e71b46ba74d';
+const SKIP_JOBS=['Release-ZIP prüfen und immutable Snapshot vorbereiten','Vollständig geprüften Release sammeln und committen','Geprüften MID-Worker sicher automatisch veröffentlichen','GitHub-Pages-Artefakt parallel vorbereiten','MID auf GitHub Pages veröffentlichen · Versuch 1','Pages-Retry abkühlen · 1','MID auf GitHub Pages veröffentlichen · Versuch 2','Pages-Retry abkühlen · 2','MID auf GitHub Pages veröffentlichen · Versuch 3','Erfolgreichen Pages-/Worker-Release finalisieren','SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren','Release-Core, Build, Audit und iOS prüfen','Release-Heavy · ${{ matrix.shard }} · ${{ matrix.map_group }}','Release-Core-Regression · ${{ matrix.shard }}'];
+function exactBotPushSkip(r,zip){return positive(r?.id)&&r.workflow_id===WID&&r.path==='.github/workflows/install-mid.yml'&&r.event==='push'&&r.head_branch==='main'&&r.head_sha===zip&&sameRepo(r.repository)&&sameRepo(r.head_repository)&&bot(r.actor)&&bot(r.triggering_actor)&&r.run_attempt===1&&r.status==='completed'&&r.conclusion==='skipped'}
+async function requireEmptyOrInertInventory(inventory,zip,workflow,read){
+ if(!Array.isArray(inventory?.workflow_runs)||inventory.total_count!==inventory.workflow_runs.length||inventory.total_count>1)fail('EXISTING_OR_UNKNOWN_RUN');
+ if(inventory.total_count===0)return;
+ const r=inventory.workflow_runs[0];if(!exactBotPushSkip(r,zip))fail('EXISTING_OR_UNKNOWN_RUN');
+ const file=await read('contents/.github/workflows/install-mid.yml?ref='+workflow);
+ if(file?.type!=='file'||file.path!=='.github/workflows/install-mid.yml'||file.sha!==SKIP_WORKFLOW_BLOB)fail('EXISTING_OR_UNKNOWN_RUN');
+ const actual=await read('actions/runs/'+r.id);if(!exactBotPushSkip(actual,zip))fail('EXISTING_OR_UNKNOWN_RUN');
+ const jobs=await read('actions/runs/'+r.id+'/attempts/1/jobs?per_page=100');
+ if(jobs?.total_count!==SKIP_JOBS.length||!Array.isArray(jobs.jobs)||jobs.jobs.length!==SKIP_JOBS.length)fail('EXISTING_OR_UNKNOWN_RUN');
+ const names=new Set(),ids=new Set();for(const j of jobs.jobs){if(!positive(j.id)||ids.has(j.id)||names.has(j.name)||!SKIP_JOBS.includes(j.name)||j.run_id!==r.id||j.run_attempt!==1||j.status!=='completed'||j.conclusion!=='skipped'||!Array.isArray(j.steps)||j.steps.length!==0)fail('EXISTING_OR_UNKNOWN_RUN');ids.add(j.id);names.add(j.name)}
+}
+// Verify the GitHub Contents envelope and Git object, not just its encoded length.
+export function packageVersion(response){
+ const d=response?.data;
+ if(response?.status!==200||d?.type!=='file'||d.path!=='package.json'||d.encoding!=='base64'||!valid(d.sha)||!positive(d.size)||d.size>131072||typeof d.content!=='string'||d.content.length>196608)fail('VERSION');
+ const encoded=d.content.replace(/\r?\n/g,'');
+ if(!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)||encoded.length!==4*Math.ceil(d.size/3))fail('VERSION');
+ const bytes=Buffer.from(encoded,'base64');
+ if(bytes.length!==d.size||bytes.toString('base64')!==encoded||createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex')!==d.sha)fail('VERSION');
+ let version;try{version=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)).version}catch{fail('VERSION')}
+ if(typeof version!=='string'||! /^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){3}$/.test(version)||version.split('.').some(x=>!Number.isSafeInteger(Number(x))))fail('VERSION');
+ return version;
+}
 export function dispatchReceiptId(response){
  const d=response?.data,id=d?.workflow_run_id;
  if(response?.status!==200||!positive(id)||d.run_url!==ROOT+'actions/runs/'+id||d.html_url!==HTML+id)fail('RECEIPT_UNVERIFIED');
@@ -37,7 +64,7 @@ export async function dispatchInstallerOnce({scope,sourceRunId,publisherRunId,pu
   const w=await read('actions/workflows/'+WID);
   if(w.id!==WID||w.path!=='.github/workflows/install-mid.yml'||w.state!=='active')fail('WORKFLOW');
   const inventory=await read('actions/workflows/'+WID+'/runs?head_sha='+zip+'&per_page=100');
-  if(inventory.total_count!==0||!Array.isArray(inventory.workflow_runs)||inventory.workflow_runs.length!==0)fail('EXISTING_OR_UNKNOWN_RUN');
+  await requireEmptyOrInertInventory(inventory,zip,workflow,read);
   const main=await read('branches/main'),stable=await read('branches/mid-stable');
   if(main?.protected!==true||stable?.protected!==true||main.commit?.sha!==zip||stable.commit?.sha!==workflow)fail('REF_DRIFT');
  };
@@ -77,8 +104,7 @@ export async function runInstallerDispatch(env=process.env,fetchImpl=globalThis.
  };
  const get=path=>api('GET',path);
  const pkg=await get('contents/package.json?ref='+env.EXPECTED_PACKAGE_SHA);
- if(pkg.status!==200||pkg.data?.encoding!=='base64'||typeof pkg.data.content!=='string'||pkg.data.content.length>65536)fail('VERSION');
- const version=JSON.parse(Buffer.from(pkg.data.content,'base64').toString('utf8')).version;
+ const version=packageVersion(pkg);
  const scope={kind:'installer-dispatch',pr:Number(env.PR_NUMBER),version,epochSha:env.GITHUB_WORKFLOW_SHA,baseSha:env.EXPECTED_MERGE_SHA,headSha:env.EXPECTED_PACKAGE_SHA,round:0};
  const transport=()=>githubClaimTransport({token:env.GH_TOKEN,baseSha:scope.baseSha,fetchImpl});
  return dispatchInstallerOnce({scope,sourceRunId:Number(env.SOURCE_RUN_ID),publisherRunId:Number(env.GITHUB_RUN_ID),publisherAttempt:Number(env.GITHUB_RUN_ATTEMPT),sourceHead:env.EXPECTED_HEAD_SHA,branch:env.EXPECTED_BRANCH,get,

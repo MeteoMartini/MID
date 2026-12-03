@@ -131,7 +131,17 @@ test('policy clock rejects invalid calendar, offset, missing precision and silen
  assert.equal(claimPolicyInstant('2025-02-29T12:27:21.672Z'),null);
 });
 
-import {dispatchInstallerOnce,dispatchReceiptId,exactInstallerRun} from './mid-installer-dispatch.mjs';
+import {dispatchInstallerOnce,dispatchReceiptId,exactInstallerRun,packageVersion} from './mid-installer-dispatch.mjs';
+import {createHash} from 'node:crypto';
+test('installer version accepts real-sized canonical Contents objects and rejects corrupted provenance',()=>{
+ const bytes=Buffer.from(JSON.stringify({version:'0.9.85.563',padding:'x'.repeat(55370)}));
+ const sha=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+ const data={type:'file',path:'package.json',encoding:'base64',size:bytes.length,sha,content:bytes.toString('base64').replace(/.{60}/g,'$&\n')};
+ assert.ok(data.content.length>65536);
+ assert.equal(packageVersion({status:200,data}),'0.9.85.563');
+ for(const change of [{sha:'0'.repeat(40)},{size:bytes.length+1},{path:'other.json'},{type:'symlink'},{encoding:'utf8'},{content:data.content+' '},{size:131073}])assert.throws(()=>packageVersion({status:200,data:{...data,...change}}),/MID_INSTALL_DISPATCH_VERSION/);
+ assert.throws(()=>packageVersion({status:403,data}),/MID_INSTALL_DISPATCH_VERSION/);
+});
 const dispatchScope={kind:'installer-dispatch',pr:1088,version:'0.9.85.563',epochSha:sha('a'),baseSha:sha('b'),headSha:sha('c'),round:0};
 test('Installer claim key is global per package, not PR, version, attempt, or workflow',()=>{
  const s=dispatchScope;assert.equal(claimIdentity(s).ref,claimIdentity({...s,pr:1090,version:'0.9.85.564',epochSha:sha('d'),baseSha:sha('e')}).ref);
@@ -141,6 +151,8 @@ function dispatchFixture({mode='normal',shared=backend()}={}){
  const s=dispatchScope,repo={id:1305110795,full_name:'MeteoMartini/MID'},bot={id:333327823,login:'mid-release-bot-meteomartini[bot]',type:'Bot'},sourceHead=sha('d'),branch='chatgpt/test',runId=123,receipt={workflow_run_id:runId,run_url:'https://api.github.com/repos/MeteoMartini/MID/actions/runs/123',html_url:'https://github.com/MeteoMartini/MID/actions/runs/123'};
  let posts=0,refs=0,reads=0;
  const run={id:runId,workflow_id:315863138,path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',head_branch:'main',head_sha:s.headSha,repository:repo,head_repository:repo,actor:bot,triggering_actor:bot,run_attempt:1};
+ const skipped={...run,id:444,event:'push',status:'completed',conclusion:'skipped'};
+ const skippedNames=['Release-ZIP prüfen und immutable Snapshot vorbereiten','Vollständig geprüften Release sammeln und committen','Geprüften MID-Worker sicher automatisch veröffentlichen','GitHub-Pages-Artefakt parallel vorbereiten','MID auf GitHub Pages veröffentlichen · Versuch 1','Pages-Retry abkühlen · 1','MID auf GitHub Pages veröffentlichen · Versuch 2','Pages-Retry abkühlen · 2','MID auf GitHub Pages veröffentlichen · Versuch 3','Erfolgreichen Pages-/Worker-Release finalisieren','SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren','Release-Core, Build, Audit und iOS prüfen','Release-Heavy · ${{ matrix.shard }} · ${{ matrix.map_group }}','Release-Core-Regression · ${{ matrix.shard }}'];
  const get=async path=>{
   let d;
   if(path==='pulls/1088')d={number:1088,state:'closed',merged:true,draft:false,merged_by:bot,merge_commit_sha:s.baseSha,head:{sha:sourceHead,ref:branch,repo},base:{sha:s.epochSha,ref:'main',repo}};
@@ -149,7 +161,10 @@ function dispatchFixture({mode='normal',shared=backend()}={}){
   else if(path==='commits/'+s.headSha)d={sha:s.headSha,parents:[{sha:s.baseSha}],author:bot,committer:bot,commit:{message:'Prepare MID agent release from PR #1088'},files:[{filename:'MID-professional-replacement.zip',status:'modified'}]};
   else if(path==='git/commits/'+s.baseSha)d={sha:s.baseSha,parents:[{sha:s.epochSha}],message:'MID Agent-Release PR #1088'};
   else if(path==='actions/workflows/315863138')d={id:315863138,path:'.github/workflows/install-mid.yml',state:'active'};
-  else if(path.includes('/runs?head_sha='))d=mode==='existing'?{total_count:1,workflow_runs:[run]}:{total_count:0,workflow_runs:[]};
+  else if(path.includes('/runs?head_sha='))d=mode==='existing'?{total_count:1,workflow_runs:[run]}:mode.startsWith('skip')?{total_count:1,workflow_runs:[{...skipped,...(mode==='skipActor'?{actor:{}}:{})}]}:{total_count:0,workflow_runs:[]};
+  else if(path.startsWith('contents/.github/workflows/install-mid.yml?ref='))d={type:'file',path:'.github/workflows/install-mid.yml',sha:mode==='skipBlob'?sha('e'):'e679cb19a517e74ccca7ba57e0008e71b46ba74d'};
+  else if(path==='actions/runs/444')d=skipped;
+  else if(path==='actions/runs/444/attempts/1/jobs?per_page=100'){const jobs=skippedNames.map((name,i)=>({id:i+1,name,run_id:444,run_attempt:1,status:'completed',conclusion:'skipped',steps:[]}));if(mode==='skipSteps')jobs[0].steps=[{}];if(mode==='skipDuplicate')jobs[1].name=jobs[0].name;if(mode==='skipMissing')jobs.pop();d={total_count:14,jobs}}
   else if(path==='branches/main'){refs++;d={protected:true,commit:{sha:mode==='drift'&&refs>1?sha('e'):s.headSha}}}
   else if(path==='branches/mid-stable')d={protected:true,commit:{sha:s.epochSha}};
   else if(path==='actions/runs/123'){reads++;if(mode==='missing'||(mode==='lag'&&reads<3))return {status:404};d={...run,...(mode==='foreign'?{head_sha:sha('e')}:mode==='attempt'?{run_attempt:2}: {})}}
@@ -161,6 +176,10 @@ function dispatchFixture({mode='normal',shared=backend()}={}){
 }
 test('exact receipt, delayed GET visibility and package-bound run; no repeated POST',async()=>{
  for(const mode of ['normal','lag']){const f=dispatchFixture({mode});const r=await dispatchInstallerOnce(f.args);assert.equal(r.runId,123);assert.equal(r.releaseAuthorized,false);assert.equal(f.posts,1);assert.equal(f.reads,mode==='lag'?3:1)}
+});
+test('only a fully verified inert bot push is ignored by both fences',async()=>{
+ const good=dispatchFixture({mode:'skipGood'});await dispatchInstallerOnce(good.args);assert.equal(good.posts,1);
+ for(const mode of ['skipActor','skipBlob','skipSteps','skipDuplicate','skipMissing']){const f=dispatchFixture({mode});await assert.rejects(dispatchInstallerOnce(f.args),/EXISTING_OR_UNKNOWN_RUN/);assert.equal(f.posts,0)}
 });
 test('unknown receipt or execution, foreign run, missing run, attempt drift, claim drift and ref drift cannot replay',async()=>{
  for(const mode of ['lost','noReceipt','url','foreign','missing','attempt','claimLost','claimDrift','drift','existing']){
