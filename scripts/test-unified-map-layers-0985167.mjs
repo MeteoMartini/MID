@@ -3,7 +3,26 @@ import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 import {mapBrowserRunPlan,mapBrowserCaseConcurrency,mapBrowserCases} from './map-browser-shards.mjs';
+import {runInNewContext} from 'node:vm';
+import {mapBrowserFixtureClockOffset,installMapBrowserFixtureClock} from './lib/mapBrowserFixtureClock.mjs';
 const read=p=>readFileSync(p,'utf8'),ts=createRequire(import.meta.url)('typescript-strada');
+// Native map-3 failed when a 10:56 fixture process reached its 11:02 page:
+// browser analysis advanced an hour while the model/radar fixtures stayed fixed.
+const clockRun=Date.parse('2026-12-03T09:00:00Z'),fixtureHour=Date.parse('2026-12-03T10:00:00Z');
+assert.notEqual(Math.floor(Date.parse('2026-12-03T10:56:00Z')/3600000),Math.floor(Date.parse('2026-12-03T11:02:00Z')/3600000));
+for(const start of ['2026-12-03T10:56:00Z','2026-12-03T11:02:00Z','2026-12-04T00:02:00Z']){
+ let hostNow=Date.parse(start);const offset=mapBrowserFixtureClockOffset(clockRun,hostNow),NativeDate=Date;
+ class HostDate extends NativeDate{constructor(...a){super(...(a.length?a:[hostNow]))}static now(){return hostNow}}
+ const context={Date:HostDate,offset};context.window=context;
+ runInNewContext('('+installMapBrowserFixtureClock.toString()+')(offset)',context);
+ const PageDate=context.Date,initial=PageDate.now();
+ assert.equal(Math.floor(initial/3600000)*3600000,fixtureHour,'Every case analysis uses the same original model window');
+ assert.equal(new PageDate().toISOString(),'2026-12-03T10:20:00.000Z');
+ hostNow+=173;assert.equal(PageDate.now()-initial,173,'State timestamps advance; the clock is not frozen');
+ assert.equal(new PageDate(clockRun).getTime(),clockRun);assert.equal(PageDate.parse('2026-12-03T09:00:00Z'),clockRun);assert.equal(PageDate.UTC(2026,11,3,9),clockRun);
+ assert.ok(new PageDate() instanceof HostDate);assert.equal(typeof PageDate(),'string');
+}
+for(const a of [[clockRun+1,Date.now()],[clockRun,NaN],[Infinity,0]])assert.throws(()=>mapBrowserFixtureClockOffset(...a));
 // .557: original observations can arrive after a user selection. Preserve the
 // exact physical validity; the same term is allowed to acquire a new index.
 const timelineJs=ts.transpileModule(read('src/CompositeTimeline.ts'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;
