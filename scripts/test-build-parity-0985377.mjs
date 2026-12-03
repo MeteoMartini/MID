@@ -423,11 +423,34 @@ test('pinned A/B container fingerprints actual OS packages across host rollout a
  for(const e of [{...env,MID_BUILD_CONTAINER_IMAGE:'ubuntu:latest'},{...env,GITHUB_ACTIONS:'false'},{...env,GITHUB_WORKFLOW_REF:'foreign/workflow'}])await assert.rejects(buildExecutionImage(e,deps));
  await assert.rejects(buildExecutionImage(env,{...deps,readOS:async()=> 'ID=debian\nVERSION_ID="12"\n'}));await assert.rejects(buildExecutionImage(env,{...deps,packages:()=> ''}));
 });
-test('all A/B build consumers declare the same immutable official Ubuntu container and bootstrap',async()=>{
- const s=await readFile(new URL('../ci/github/workflows/build-parity-qualification.yml',import.meta.url),'utf8'),pins=[...s.matchAll(/image: (ubuntu@sha256:[a-f0-9]{64})/g)].map(m=>m[1]);
- assert.equal(pins.length,4);assert.equal(new Set(pins).size,1);assert.equal((s.match(/MID_BUILD_CONTAINER_IMAGE:/g)||[]).length,4);assert.equal((s.match(/Identische Container-Systemabhängigkeiten bereitstellen/g)||[]).length,4);
- assert.equal((s.match(/Eigentümer des isolierten Container-Checkouts prüfen/g)||[]).length,4);assert.match(s,/realpath/);assert.match(s,/chown --/);assert.doesNotMatch(s,/safe\.directory/);assert.equal((s.match(/MID_AB_TEMP: \/__w\/_temp/g)||[]).length,4);assert.doesNotMatch(s,/runner\.temp/);assert.match(s,/test \"\$RUNNER_TEMP\" = \"\$MID_AB_TEMP\"/);assert.equal((s.match(/playwright@1\.56\.1 -- playwright install-deps chromium webkit/g)||[]).length,4);assert.match(s,/libnss3/);assert.doesNotMatch(s,/container:\n      image: ubuntu:(?:latest|24.04)/);
+test('all A/B consumers retain one immutable qualified system and every existing gate',async()=>{
+ const s=await readFile(new URL('../ci/github/workflows/build-parity-qualification.yml',import.meta.url),'utf8');
+ const prepared=s.includes('image: ghcr.io/meteomartini/mid-ab-system@sha256:');
+ const pins=[...s.matchAll(/image: ((?:ubuntu|ghcr\.io\/meteomartini\/mid-ab-system)@sha256:[a-f0-9]{64})/g)].map(m=>m[1]);
+ assert.equal(pins.length,4);assert.equal(new Set(pins).size,1);assert.equal((s.match(/MID_BUILD_CONTAINER_IMAGE:/g)||[]).length,4);
+ assert.equal((s.match(/Eigentümer des isolierten Container-Checkouts prüfen/g)||[]).length,4);assert.match(s,/realpath/);assert.match(s,/chown --/);assert.doesNotMatch(s,/safe\.directory/);
+ assert.equal((s.match(/MID_AB_TEMP: \/__w\/_temp/g)||[]).length,4);assert.doesNotMatch(s,/runner\.temp/);assert.match(s,/test \"\$RUNNER_TEMP\" = \"\$MID_AB_TEMP\"/);
+ if(prepared){
+  const pin=await qualifiedSystemPin();assert.ok(pins.every(p=>p===pin.image));
+  assert.equal((s.match(/Qualifizierte Container-Systembasis prüfen/g)||[]).length,4);assert.doesNotMatch(s,/apt-get|install-deps/);
+  assert.equal((s.match(/username: \$\{\{ github.actor \}\}/g)||[]).length,4);assert.equal((s.match(/password: \$\{\{ github.token \}\}/g)||[]).length,4);assert.match(s,/packages: read/);
+ }else{
+  assert.equal((s.match(/Identische Container-Systemabhängigkeiten bereitstellen/g)||[]).length,4);assert.equal((s.match(/playwright@1\.56\.1 -- playwright install-deps chromium webkit/g)||[]).length,4);assert.match(s,/libnss3/);
+ }
+ assert.doesNotMatch(s,/container:\n      image: (?:ubuntu:|ghcr\.io\/[^\n]*:latest)/);
 });
+async function qualifiedSystemPin(){
+ const p=JSON.parse(await readFile(new URL('../ci/github/ab-system-image.json',import.meta.url),'utf8'));
+ assert.equal(p.schema,'mid.ab-system-image.v1');assert.match(p.image,/^ghcr\.io\/meteomartini\/mid-ab-system@sha256:[a-f0-9]{64}$/);
+ for(const field of ['qualified','signatureVerified','registryPullVerified','enginesQualified'])assert.equal(p[field],true,field);
+ assert.equal(p.base,'ubuntu@sha256:261d8cb462e9e7dba34577fd5e443220b1d9cc650157958bbab4523a5c5124e2');assert.equal(p.snapshot,'20261203T040000Z');
+ assert.equal(p.node,'v22.23.5');assert.equal(p.playwright,'1.56.1');assert.equal(p.architecture,'linux/amd64');assert.equal(p.applicationBuildReused,false);assert.equal(p.releaseAuthorized,false);
+ assert.match(p.rootSha,/^[a-f0-9]{40}$/);assert.ok(Number.isSafeInteger(p.runId)&&p.runId>0);assert.deepEqual(p.engines,['chromium','webkit']);
+ const {recipe}=await import('../tools/recovery/publish-ab-image.mjs');assert.equal(p.recipeSha256,createHash('sha256').update(recipe).digest('hex'));
+ assert.ok(Array.isArray(p.packages)&&p.packages.length>20);assert.equal(new Set(p.packages).size,p.packages.length);assert.deepEqual(p.packages,[...p.packages].sort());
+ assert.equal(p.packageSha256,createHash('sha256').update(p.packages.join('\n')).digest('hex'));
+ return p;
+}
 
 async function payloadActivationFixture(){
  const root=await mkdtemp(path.join(tmpdir(),'mid-ab-stage-')),stage=path.join(root,'staging'),target=path.join(root,'dist'),m=manifest();
@@ -452,4 +475,45 @@ test('B activates verified payload across the separate Linux temp bind mount wit
   assert.equal(await readFile(path.join(f.target,'index.html'),'utf8'),'0123456789');
   assert.equal(await readFile(path.join(cross,'index.html'),'utf8'),'0123456789');
  }finally{await rm(cross,{recursive:true,force:true});await rm(f.root,{recursive:true,force:true});}
+});
+
+test('signed snapshot provisioning remains pinned before package fetch, moved once only after qualification',async()=>{
+ const s=await readFile(new URL('../ci/github/workflows/build-parity-qualification.yml',import.meta.url),'utf8');
+ assert.equal(s,await readFile(new URL('../.github/workflows/build-parity-qualification.yml',import.meta.url),'utf8'));
+ if(s.includes('image: ghcr.io/meteomartini/mid-ab-system@sha256:')){
+  await qualifiedSystemPin();const {recipe}=await import('../tools/recovery/publish-ab-image.mjs');
+  assert.ok(recipe.indexOf('APT::Snapshot "20261203T040000Z";')<recipe.indexOf('RUN apt-get update'));
+  assert.match(recipe,/playwright@1\.56\.1 -- playwright install-deps chromium webkit/);assert.doesNotMatch(recipe,/AllowUnauthenticated|Check-Valid-Until|trusted=yes/);
+  assert.doesNotMatch(s,/apt-get/);
+ }else{
+  const setups=s.split('      - name: Identische Container-Systemabhängigkeiten bereitstellen').slice(1);assert.equal(setups.length,4);
+  for(const setup of setups){const block=setup.split('      - name:')[0],pin=block.indexOf('APT::Snapshot "20261203T040000Z";');assert.ok(pin>=0&&pin<block.indexOf('APT::Update::Error-Mode=any update'));assert.match(block,/\/etc\/apt\/apt.conf.d\/50-mid-ab-snapshot/);assert.doesNotMatch(block,/AllowUnauthenticated|Check-Valid-Until|trusted=yes/);}
+ }
+ const module=await readFile(new URL('../tools/ci/build-parity.mjs',import.meta.url),'utf8');assert.match(module,/image:await buildExecutionImage/);
+});
+test('snapshot TLS verification uses public roots and signed CA installation without bypass',async()=>{
+ const s=await readFile(new URL('../ci/github/workflows/build-parity-qualification.yml',import.meta.url),'utf8');
+ if(s.includes('image: ghcr.io/meteomartini/mid-ab-system@sha256:')){
+  await qualifiedSystemPin();const {recipe}=await import('../tools/recovery/publish-ab-image.mjs');
+  const producer=await readFile(new URL('../tools/recovery/publish-ab-image.mjs',import.meta.url),'utf8');
+  assert.match(producer,/tls.rootCertificates/);assert.ok(recipe.indexOf('COPY public-roots.pem')<recipe.indexOf('RUN apt-get update'));
+  assert.match(recipe,/Acquire::https::CaInfo "\/opt\/mid-provision\/public-roots.pem"/);assert.match(recipe,/Signed-By: \/usr\/share\/keyrings\/ubuntu-archive-keyring.gpg/);assert.match(recipe,/URIs: https:\/\/snapshot\.ubuntu\.com\/ubuntu\/20261203T040000Z\//);assert.match(recipe,/ca-certificates/);assert.doesNotMatch(recipe,/Verify-Peer=false|Verify-Host=false|AllowUnauthenticated|trusted=yes/);
+ }else{
+  const blocks=s.split('      - name: Identische Container-Systemabhängigkeiten bereitstellen').slice(1);assert.equal(blocks.length,4);
+  for(const tail of blocks){const b=tail.split('      - name:')[0];assert.ok(b.indexOf('rootCertificates')<b.indexOf('APT::Update::Error-Mode=any update'));assert.match(b,/test -x \/__e\/node24\/bin\/node/);assert.equal((b.match(/Acquire::https::CaInfo=/g)||[]).length,2);assert.doesNotMatch(b,/Verify-Peer=false|Verify-Host=false|AllowUnauthenticated|trusted=yes/);}
+ }
+});
+
+// The published, digest-qualified system image moves provisioning only.
+// Actual dpkg inventories still participate in every A/B input identity.
+test('prepared A/B image requires exact qualified repository pin and actual package identity',async()=>{
+ const image='ghcr.io/meteomartini/mid-ab-system@sha256:'+'1'.repeat(64);
+ const env={GITHUB_ACTIONS:'true',GITHUB_WORKFLOW_REF:'MeteoMartini/MID/.github/workflows/build-parity-qualification.yml@refs/pull/42/merge',MID_BUILD_CONTAINER_IMAGE:image};
+ const pin={schema:'mid.ab-system-image.v1',image,qualified:true,signatureVerified:true,registryPullVerified:true,applicationBuildReused:false,releaseAuthorized:false,node:'v22.23.5',playwright:'1.56.1',architecture:'linux/amd64',rootSha:'a'.repeat(40),runId:1};
+ const deps={readOS:async()=> 'ID=ubuntu\nVERSION_ID="24.04"\n',packages:()=> 'git=1\nlibc6=2\n',readImagePin:async()=>JSON.stringify(pin)};
+ const a=await buildExecutionImage(env,deps);assert.ok(a.startsWith(image+';dpkg='));assert.notEqual(a,await buildExecutionImage(env,{...deps,packages:()=> 'git=2\nlibc6=2\n'}));
+ for(const field of ['qualified','signatureVerified','registryPullVerified'])await assert.rejects(buildExecutionImage(env,{...deps,readImagePin:async()=>JSON.stringify({...pin,[field]:false})}));
+ for(const patch of [{image:image.replace('1','2')},{rootSha:'bad'},{runId:0},{node:'v24.0.0'},{architecture:'linux/arm64'},{releaseAuthorized:true}])await assert.rejects(buildExecutionImage(env,{...deps,readImagePin:async()=>JSON.stringify({...pin,...patch})}));
+ await assert.rejects(buildExecutionImage({...env,MID_BUILD_CONTAINER_IMAGE:image.replace('meteomartini/','foreign/')},deps));
+ await assert.rejects(buildExecutionImage(env,{...deps,readImagePin:async()=>{throw Error('missing pin')}}));
 });

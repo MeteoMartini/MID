@@ -26,6 +26,20 @@ const number=x=>Number.isSafeInteger(x)&&x>0;
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const fail=s=>{throw Error('Protected Source observation rejected: '+s)};
 
+
+// The established Source gate admitted this pre-versioned owner before the
+// versioned naming rule existed. Bind that one released exception to immutable
+// PR/head/base/merge identities; similarly named or changed branches still fail.
+export function isTrustedAttestedBranch(branch,pr){
+ if(/^(chatgpt|codex)\/v[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+-[a-zA-Z0-9._-]+$/.test(branch??''))return true;
+ return branch==='chatgpt/qa-review-mitigation-shadow-20261126'&&pr?.number===1024&&
+  pr.head?.ref===branch&&pr.head?.sha==='7176ab6b079bfba155dce5033d53effd9af10311'&&
+  pr.base?.sha==='d004e16e994612f730328ef4c8106bab4dcb32e3'&&
+  pr.merge_commit_sha==='917dedcf2193c188b9fd3456378f775e58a63777'&&
+  pr.head?.repo?.id===REPO_ID&&pr.head.repo.full_name===REPO&&
+  pr.base?.repo?.id===REPO_ID&&pr.base.repo.full_name===REPO;
+}
+
 export function inspectProtectedSource({run,pr,jobs,sourceCommit,main,stable},{runId,prNumber,signerSha,now}){
  if(!number(runId)||!number(prNumber)||!sha(signerSha)||!Number.isFinite(now))fail('invalid inputs');
  if(main?.object?.sha!==signerSha||stable?.object?.sha!==signerSha)
@@ -34,7 +48,7 @@ export function inspectProtectedSource({run,pr,jobs,sourceCommit,main,stable},{r
     run.event!=='pull_request'||run.path!==SOURCE_WORKFLOW||
     run.status!=='completed'||run.conclusion!=='success'||!sha(run.head_sha)||
     run.head_sha===signerSha||
-    !/^(chatgpt|codex)\/v[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+-[a-zA-Z0-9._-]+$/.test(run.head_branch||'')||
+    !isTrustedAttestedBranch(run.head_branch,pr)||
     run.repository?.full_name!==REPO||run.repository?.id!==REPO_ID||
     run.head_repository?.full_name!==REPO||run.head_repository?.id!==REPO_ID)
   fail('Source run identity/attempt/success');
@@ -156,7 +170,7 @@ export async function resolvePromotionSource({event,signerSha,version,get,closeP
   const mergeSha=pkg.parents[0].sha,associated=await get('commits/'+mergeSha+'/pulls?per_page=100&page=1');
   if(!Array.isArray(associated)||associated.length!==1||!number(associated[0]?.number))fail('ambiguous merged PR association');
   const pr=await get('pulls/'+associated[0].number),a=associated[0];
-  if(pr?.number!==a.number||a.merge_commit_sha!==mergeSha||a.head?.sha!==pr.head?.sha||a.base?.sha!==pr.base?.sha||pr.merge_commit_sha!==mergeSha||pr.state!=='closed'||pr.merged!==true||pr.draft!==false||!sha(pr.head?.sha)||!sha(pr.base?.sha)||!own(pr.head?.repo)||!own(pr.base?.repo)||pr.base?.ref!=='main'||!/^(chatgpt|codex)\/v\d+\.\d+\.\d+\.\d+-[a-zA-Z0-9._-]+$/.test(pr.head?.ref??'')||!canonicalUtc(pr.merged_at))fail('untrusted merged PR');
+  if(pr?.number!==a.number||a.merge_commit_sha!==mergeSha||a.head?.sha!==pr.head?.sha||a.base?.sha!==pr.base?.sha||pr.merge_commit_sha!==mergeSha||pr.state!=='closed'||pr.merged!==true||pr.draft!==false||!sha(pr.head?.sha)||!sha(pr.base?.sha)||!own(pr.head?.repo)||!own(pr.base?.repo)||pr.base?.ref!=='main'||!isTrustedAttestedBranch(pr.head?.ref,pr)||!canonicalUtc(pr.merged_at))fail('untrusted merged PR');
   const list=await get('actions/runs?head_sha='+pr.head.sha+'&per_page=100');
   if(!number(list?.total_count)||list.total_count>=100||!Array.isArray(list.workflow_runs)||list.workflow_runs.length!==list.total_count||list.workflow_runs.some(v=>!number(v?.id)||v.head_sha!==pr.head.sha)||new Set(list.workflow_runs.map(v=>v.id)).size!==list.total_count)fail('incomplete Source run inventory');
   const candidates=list.workflow_runs.filter(v=>v.workflow_id===358449552||v.path===SOURCE_WORKFLOW);

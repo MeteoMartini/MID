@@ -46,11 +46,30 @@ export function claimStoreProtected(creation,immutable){
 // protected-main checkout. Pin immutable rule IDs and both server timestamps;
 // any later policy update/recreation requires a newly reviewed snapshot. Never
 // interpret an absent actor list as empty, or accept an arbitrary caller pin.
+// Strict RFC3339 subset used by the GitHub policy contract: exact milliseconds,
+// known offset, valid Gregorian calendar, no truncation or inferred timezone.
+export function claimPolicyInstant(value){
+ if(typeof value!=='string')return null;
+ const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})\.(\d{3})(Z|[+-]\d{2}:\d{2})$/.exec(value);
+ if(!m)return null;
+ const [y,mo,d,h,mi,se,ms]=m.slice(1,8).map(Number),zone=m[8];
+ if(y<1||mo<1||mo>12||d<1||d>31||h>23||mi>59||se>59||zone==='-00:00')return null;
+ const local=new Date(0);local.setUTCFullYear(y,mo-1,d);local.setUTCHours(h,mi,se,ms);
+ if(local.getUTCFullYear()!==y||local.getUTCMonth()!==mo-1||local.getUTCDate()!==d)return null;
+ let offset=0;
+ if(zone!=='Z'){
+  const zh=Number(zone.slice(1,3)),zm=Number(zone.slice(4,6));
+  if(zh>23||zm>59)return null;
+  offset=(zh*60+zm)*60000*(zone[0]==='+'?1:-1);
+ }
+ return local.getTime()-offset;
+}
 export function claimPolicyMatchesSnapshot(creation,immutable){
  const rows=[creation,immutable],pins=policySnapshot.rules;
  if(policySnapshot.schema!=='mid.claim-policy-snapshot.v1'||policySnapshot.repository!=='MeteoMartini/MID'||!Array.isArray(pins)||pins.length!==2||!claimStoreProtected(...pins))return false;
  const fields=['id','name','target','source_type','source','enforcement','conditions','rules','created_at','updated_at'];
- const project=r=>Object.fromEntries(fields.map(k=>[k,r?.[k]]));
+ if([...rows,...pins].some(r=>['created_at','updated_at'].some(k=>claimPolicyInstant(r?.[k])===null)))return false;
+ const project=r=>Object.fromEntries(fields.map(k=>[k,k==='created_at'||k==='updated_at'?claimPolicyInstant(r?.[k]):r?.[k]]));
  if(rows.some((r,i)=>!isDeepStrictEqual(project(r),project(pins[i]))))return false;
  return claimStoreProtected(...rows.map((r,i)=>Object.hasOwn(r,'bypass_actors')?r:{...r,bypass_actors:pins[i].bypass_actors}));
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {claimIdentity,acquireAtomicClaim,githubClaimTransport,claimStoreProtected,claimPolicyMatchesSnapshot} from './cd-atomic-claim.mjs';
+import {claimIdentity,acquireAtomicClaim,githubClaimTransport,claimStoreProtected,claimPolicyMatchesSnapshot,claimPolicyInstant} from './cd-atomic-claim.mjs';
 import {readFile} from 'node:fs/promises';
 const guardRows=JSON.parse(await readFile(new URL('../../ci/github/rulesets/mid-cd-claim-observed.json',import.meta.url),'utf8')).rules;
 const sha=c=>c.repeat(40),scope={kind:'review-round',pr:1024,version:'0.9.85.558',epochSha:sha('a'),baseSha:sha('b'),headSha:sha('c'),round:1};
@@ -92,4 +92,41 @@ test('native policy compatibility probe is bounded GET-only even with hidden act
  }});
  assert.equal(await t.verifyPolicy(),true);assert.equal(await t.verifyPolicy(),true);
  assert.equal(calls.length,3);assert.equal(calls.every(([,method])=>method==='GET'),true);
+});
+
+
+test('owner snapshot uses exact canonical UTC API timestamps, not localized connector display',()=>{
+ for(const row of guardRows)for(const key of ['created_at','updated_at']){
+  assert.match(row[key],/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+  assert.equal(new Date(row[key]).toISOString(),row[key]);
+ }
+});
+test('original direct GitHub ruleset bytes with hidden actors match the protected owner snapshot',async()=>{
+ const raw=JSON.parse(await readFile(new URL('../../tests/fixtures/github/claim-rulesets-20261203-raw.json',import.meta.url),'utf8'));
+ assert.equal(raw.length,2);
+ assert.equal(raw.every(row=>!Object.hasOwn(row,'bypass_actors')),true);
+ assert.equal(claimPolicyMatchesSnapshot(...raw),true);
+ for(const mutate of [rows=>rows[0].updated_at='2026-12-02T12:27:21.673Z',rows=>rows[1].created_at='2026-12-02T12:24:57.447Z',rows=>rows[1].bypass_actors=[]]){
+  const changed=structuredClone(raw);mutate(changed);
+  assert.equal(claimPolicyMatchesSnapshot(...changed),false);
+ }
+});
+
+
+test('equivalent valid UTC and offset policy instants preserve exact owner binding',()=>{
+ const rows=structuredClone(guardRows);rows[0].updated_at='2026-12-02T13:27:21.672+01:00';
+ rows.forEach(r=>delete r.bypass_actors);
+ assert.equal(claimPolicyMatchesSnapshot(...rows),true);
+ assert.equal(claimPolicyInstant('2026-12-02T07:27:21.672-05:00'),claimPolicyInstant(guardRows[0].updated_at));
+ rows[0].updated_at='2026-12-02T13:27:21.673+01:00';
+ assert.equal(claimPolicyMatchesSnapshot(...rows),false);
+});
+test('policy clock rejects invalid calendar, offset, missing precision and silent truncation',()=>{
+ for(const value of [null,1,'','2026-02-30T12:27:21.672Z','2026-13-02T12:27:21.672Z','2026-12-02T24:27:21.672Z','2026-12-02T12:60:21.672Z','2026-12-02T12:27:60.672Z','2026-12-02T12:27:21Z','2026-12-02T12:27:21.67Z','2026-12-02T12:27:21.6720Z','2026-12-02T12:27:21.672+24:00','2026-12-02T12:27:21.672+01:60','2026-12-02T12:27:21.672-00:00','2026-12-02T12:27:21.672']){
+  assert.equal(claimPolicyInstant(value),null,String(value));
+  const rows=structuredClone(guardRows);rows[0].updated_at=value;
+  assert.equal(claimPolicyMatchesSnapshot(...rows),false,String(value));
+ }
+ assert.notEqual(claimPolicyInstant('2024-02-29T12:27:21.672Z'),null);
+ assert.equal(claimPolicyInstant('2025-02-29T12:27:21.672Z'),null);
 });
