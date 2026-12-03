@@ -24,6 +24,23 @@ export async function startCssRuleUsageTracking(context,page){
  return{cdp,headers,textSnapshots,pendingTextReads,removedIds,changedIds};
 }
 
+/** Capture still-attached original sheet text before a controlled reload.
+ * Never substitute another sheet ID or certify evidence that has already vanished.
+ * Each missing live ID gets at most one extra read at this checkpoint.
+ */
+export async function checkpointCssRuleUsageBeforeReload(session){
+ await Promise.allSettled([...session.pendingTextReads]);
+ for(const id of [...session.headers.keys()]){
+  if(session.textSnapshots.has(id)||session.removedIds.has(id)||session.changedIds.has(id))continue;
+  let result;
+  try{result=await session.cdp.send('CSS.getStyleSheetText',{styleSheetId:id})}catch{}
+  if(typeof result?.text==='string'&&!session.changedIds.has(id))session.textSnapshots.set(id,result.text);
+ }
+ await Promise.allSettled([...session.pendingTextReads]);
+ const missing=[...session.headers.keys()].filter(id=>!session.textSnapshots.has(id)||session.changedIds.has(id));
+ if(missing.length)throw Error('CSS checkpoint incomplete: '+missing.length+' tracked sheets before reload');
+}
+
 function usedCssBytes(source,ranges){
  // CDP offsets refer to UTF-16 source positions, while metrics count UTF-8 bytes.
  // Invalid or stale offsets must not be silently clamped and reported as complete.
