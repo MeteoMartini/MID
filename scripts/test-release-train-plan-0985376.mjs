@@ -882,7 +882,7 @@ test('queue discovery rejects non-open or invalid issue identities, malformed la
   }
  }finally{globalThis.fetch=previous}
 });
-test('queue workflow uses only existing manual preflight and mirrored read-only permissions',async()=>{
+test('manual preflight keeps planning read-only and isolates owner-approved maintenance',async()=>{
  const canonical=await readRepositoryFile(new URL('../ci/github/workflows/release-train-preflight.yml',import.meta.url),'utf8');
  const active=await readRepositoryFile(new URL('../.github/workflows/release-train-preflight.yml',import.meta.url),'utf8');
  assert.equal(active,canonical);
@@ -895,7 +895,7 @@ test('queue workflow uses only existing manual preflight and mirrored read-only 
   '      mode:',
   "        description: 'SHA-gebundenes Manifest oder rein lesende Backlog-Sichtung'",
   '        type: choice',
-  '        options: [manifest, discover]',
+  '        options: [manifest, discover, recover, prepare-image]',
   '        default: manifest',
   '      manifest:',
   "        description: 'Schema-1 JSON: stableSha, mainSha, changes:[{pr,headSha}]; optional candidateMode/versioning; impact needs review (NO RELEASE)'",
@@ -903,9 +903,19 @@ test('queue workflow uses only existing manual preflight and mirrored read-only 
   '        type: string'
  ].join('\n'));
  const permissions=canonical.match(/^permissions:\n(?:[ \t].*\n|\n)*/m)?.[0].trimEnd();
- assert.equal(permissions,'permissions:\n  contents: read\n  pull-requests: read\n  issues: read');
- assert.equal((canonical.match(/^\s*permissions\s*:/gm)||[]).length,1,'No job-level permission override');
- assert.doesNotMatch(canonical,/^  schedule:|pull_request_target|: write(?:-all)?\s*$/m);
+ assert.equal(permissions,'permissions:\n  actions: read\n  contents: read\n  pull-requests: read\n  issues: read');
+ assert.equal((canonical.match(/^\s*permissions\s*:/gm)||[]).length,2,'Only the manual protected image job has additional ephemeral permissions');
+ assert.doesNotMatch(canonical,/^  schedule:|pull_request_target/m);
+ const job=id=>canonical.split('  '+id+':\n')[1]?.split(/^  [a-z_]+:\s*$/m)[0];
+ const validate=job('validate'),plan=job('recovery_plan'),recovery=job('protected_recovery'),image=job('protected_ab_image');
+ assert.match(validate,/if: inputs.mode == 'manifest' \|\| inputs.mode == 'discover'/);
+ assert.doesNotMatch(validate,/secrets\.|create-github-app-token|: write/);
+ assert.match(plan,/github.ref == 'refs\/heads\/chatgpt\/v0.9.85.562-protected-recovery'/);
+ for(const body of [recovery,image]){assert.match(body,/needs: recovery_plan/);assert.match(body,/environment: mid-release-maintenance/);assert.match(body,/MID_RECOVERY_ENVIRONMENT_ID/);}
+ assert.ok(recovery.indexOf('MID_RECOVERY_PHASE: preflight')<recovery.indexOf('uses: actions/create-github-app-token@'));
+ assert.match(recovery,/repositories: MID/);assert.match(recovery,/MID_RECOVERY_PHASE: execute/);
+ assert.match(image,/packages: write/);assert.match(image,/id-token: write/);assert.match(image,/gh attestation verify/);assert.match(image,/--source-digest \"\$GITHUB_SHA\"/);
+ assert.doesNotMatch(image,/MID_RELEASE_APP_PRIVATE_KEY/);
  assert.ok(canonical.includes('PLAN_MODE'));
  assert.ok(canonical.includes('plan=--discover'));
  assert.ok(canonical.includes('manifest mode requires a manifest'));
