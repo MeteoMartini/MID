@@ -151,6 +151,7 @@ for(const relative of managed)await readFile(path.join(root,'ci','github',relati
 const sourceRelease=await readFile(path.join(root,'ci','github','workflows','agent-source-release.yml'),'utf8');
 const activeSourceRelease=await readFile(path.join(root,'.github','workflows','agent-source-release.yml'),'utf8');
 if(activeSourceRelease!==sourceRelease)failures.push('MID Source-Release: kanonischer und aktiver Workflow müssen bytegleich sein.');
+const installerDispatch=await readFile(path.join(root,'tools','ci','mid-installer-dispatch.mjs'),'utf8');
 function trustedSourceReleaseTriggerValid(text){
  const event=text.split('\npermissions:')[0]??'';
  const body=text.split('\n  merge_package_dispatch:')[1]?.split('\n    runs-on:')[0]??'';
@@ -172,7 +173,9 @@ function trustedSourceReleaseTriggerValid(text){
    text.includes('sha="${EXPECTED_HEAD_SHA}"') &&
    text.includes('node tools/ci/mid-review-premerge-guard.mjs') &&
    text.includes('node tools/ci/mid-source-claim.mjs') &&
-   text.includes('gh workflow run install-mid.yml --repo "$GITHUB_REPOSITORY" --ref main -f expected_package_sha="$EXPECTED_PACKAGE_SHA"');
+   text.includes('node tools/ci/mid-installer-dispatch.mjs') &&
+   text.includes('EXPECTED_PACKAGE_SHA: ${{ steps.package.outputs.package_sha || steps.pr.outputs.package_sha }}') &&
+   installerDispatch.includes("{ref:'main',inputs:{expected_package_sha:zip}}");
 }
 if(!trustedSourceReleaseTriggerValid(sourceRelease))failures.push('Release-Folgeworkflow darf nur von erfolgreichen Source-PR-Gates auf chatgpt/* oder codex/* ausgelöst werden.');
 const hostileReleaseVariants=[
@@ -183,11 +186,11 @@ const hostileReleaseVariants=[
  ['ohne Source-Gate-Success',sourceRelease.replace("github.event.workflow_run.conclusion == 'success'","github.event.workflow_run.conclusion != 'cancelled'")],
  ['ohne PR-Vertrag',sourceRelease.replace("github.event.workflow_run.event == 'pull_request'","github.event.workflow_run.event != 'push'")],
  ['ohne SHA-Merge',sourceRelease.replace('sha="${EXPECTED_HEAD_SHA}"','sha="$RUN_HEAD_SHA"')],
- ['ohne Installer',sourceRelease.replace('gh workflow run install-mid.yml --repo "$GITHUB_REPOSITORY" --ref main -f expected_package_sha="$EXPECTED_PACKAGE_SHA"','echo no-installer')],
+ ['ohne Installer',sourceRelease.replace('node tools/ci/mid-installer-dispatch.mjs','echo no-installer')],
  ['fremdes Repository',sourceRelease.replace("github.event.workflow_run.head_repository.full_name == github.repository","true")],
  ['ohne Reviewguard',sourceRelease.replace('node tools/ci/mid-review-premerge-guard.mjs','echo no-reviewguard')],
  ['ohne atomaren Claim',sourceRelease.replace('node tools/ci/mid-source-claim.mjs','echo no-claim')],
- ['ohne Paket-SHA',sourceRelease.replace(' -f expected_package_sha="$EXPECTED_PACKAGE_SHA"','')]
+ ['ohne Paket-SHA',sourceRelease.replace('EXPECTED_PACKAGE_SHA: ${{ steps.package.outputs.package_sha || steps.pr.outputs.package_sha }}','EXPECTED_PACKAGE_SHA: missing')]
 ];
 for(const [name,mutant] of hostileReleaseVariants){
  if(mutant===sourceRelease||trustedSourceReleaseTriggerValid(mutant))failures.push('MID Source-Release: adversariale Negativprobe nicht zurückgewiesen: '+name);

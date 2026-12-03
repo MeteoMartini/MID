@@ -110,11 +110,58 @@ export function inspectSupersededABJobs(run,jobs){
  if(!positive(run?.id)||!positive(run.run_attempt)||run.status!=='completed'||run.conclusion!=='cancelled'||!Number.isSafeInteger(jobs?.total_count)||jobs.total_count<1||jobs.total_count>100||jobs.jobs?.length!==jobs.total_count||new Set(jobs.jobs.map(j=>j.id)).size!==jobs.total_count||jobs.jobs.some(j=>!positive(j.id)||j.run_id!==run.id||j.run_attempt!==run.run_attempt||j.head_sha!==run.head_sha||j.status!=='completed'||!['success','failure','cancelled','skipped'].includes(j.conclusion)))fail('SUPERSEDED_JOB_INVENTORY');
  return jobs.jobs.map(j=>({id:j.id,name:j.name,conclusion:j.conclusion,startedAt:j.started_at,completedAt:j.completed_at}));
 }
+// Negative evidence is not an empty run list. Exact paths mirror the protected
+// A/B pull_request trigger; a renamed or deleted trigger path also requires QA.
+export const AB_TRIGGER_PATHS=Object.freeze([
+ "tools/ci/protected-source-attestation.mjs",
+ "tools/ci/protected-source-attestation.test.mjs",
+ "tools/ci/build-once-ab.mjs",
+ "scripts/lib/regression-execution-observation.mjs",
+ "tools/ci/build-parity.mjs",
+ "tools/ci/build-transfer-observation.mjs",
+ "tools/ci/build-transfer-observation.test.mjs",
+ "tools/ci/release-build-inputs.mjs",
+ "scripts/test-build-parity-0985377.mjs",
+ "ci/github/workflows/build-parity-qualification.yml",
+ ".github/workflows/build-parity-qualification.yml"
+]);
+export async function proveABNotApplicable({request,association,initial,get}){
+ const endpoint='actions/runs?head_sha='+request.sourceSha+'&per_page=100';
+ const sourcePath='.github/workflows/chatgpt-pr-gate.yml';
+ const inventory=list=>{
+  if(!Number.isSafeInteger(list?.total_count)||list.total_count<1||list.total_count>=100||!Array.isArray(list.workflow_runs)||list.workflow_runs.length!==list.total_count||new Set(list.workflow_runs.map(r=>r?.id)).size!==list.total_count||list.workflow_runs.some(r=>!positive(r?.id)||r.head_sha!==request.sourceSha))fail('ABSENCE_INVENTORY');
+  if(list.workflow_runs.some(r=>r.path===PILOT||r.workflow_id===401926482))fail('ABSENCE_RUN_PRESENT');
+  const source=list.workflow_runs.filter(r=>r.id===request.runId);
+  if(source.length!==1||source[0].workflow_id!==358449552||source[0].path!==sourcePath||source[0].event!=='pull_request'||source[0].head_branch!==association.headBranch||!own(source[0].repository)||!own(source[0].head_repository)||source[0].run_attempt!==request.sourceAttempt||source[0].status!=='completed'||source[0].conclusion!=='success')fail('ABSENCE_SOURCE');
+  return list.workflow_runs.map(r=>r.id).sort((a,b)=>a-b);
+ };
+ const checkPR=p=>{
+  if(p?.number!==request.prNumber||p.id!==association.id||p.state!=='closed'||p.merged!==true||p.draft!==false||p.head?.sha!==request.sourceSha||p.head?.ref!==association.headBranch||p.base?.sha!==request.originalBaseSha||p.base?.ref!=='main'||p.merge_commit_sha!==request.mergeSha||p.merged_at!==request.mergedAt||!own(p.head?.repo)||!own(p.base?.repo)||!positive(p.changed_files)||p.changed_files>300)fail('ABSENCE_PR');
+  return p.changed_files;
+ };
+ const before=inventory(initial),prPath='pulls/'+request.prNumber,count=checkPR(await get(prPath));
+ const seen=new Set();
+ for(let page=1;page<=Math.ceil(count/100);page++){
+  const files=await get(prPath+'/files?per_page=100&page='+page);
+  if(!Array.isArray(files)||files.length!==Math.min(100,count-(page-1)*100))fail('ABSENCE_FILES');
+  for(const f of files){
+   if(typeof f?.filename!=='string'||!f.filename||seen.has(f.filename)||!['added','removed','modified','renamed','copied','changed','unchanged'].includes(f.status)||(['renamed','copied'].includes(f.status)&&(typeof f.previous_filename!=='string'||!f.previous_filename)))fail('ABSENCE_FILES');
+   seen.add(f.filename);
+   if(AB_TRIGGER_PATHS.includes(f.filename)||AB_TRIGGER_PATHS.includes(f.previous_filename))fail('REQUIRED_RUN_MISSING');
+  }
+ }
+ if(seen.size!==count||checkPR(await get(prPath))!==count||!same(before,inventory(await get(endpoint))))fail('ABSENCE_DRIFT');
+ return true;
+}
 export async function collectProtectedAB({request,signerSha,root,get,download,invoke=execFileSync}){
  const list=await get('actions/runs?head_sha='+request.sourceSha+'&per_page=100');
  if(!Number.isSafeInteger(list?.total_count)||list.total_count>=100||list.workflow_runs?.length!==list.total_count||new Set(list.workflow_runs.map(r=>r.id)).size!==list.total_count)fail('RUN_LIST');
  const matches=list.workflow_runs.filter(r=>r.path===PILOT&&r.event==='pull_request');
- if(matches.length===0)return null;
+ if(matches.length===0){
+  const association=await collectPromotionABAssociation({request,signerSha,get});
+  await proveABNotApplicable({request,association,initial:list,get});
+  return null;
+ }
  const wf=await get('actions/workflows/build-parity-qualification.yml');
  if(!positive(wf?.id)||wf.path!==PILOT)fail('WORKFLOW_IDENTITY');
  const association=await collectPromotionABAssociation({request,signerSha,get});

@@ -590,3 +590,26 @@ test('promoted installer snapshot bytes match complete A/B payload without confl
  assert.throws(()=>parseInstallerSnapshot(f.raw,{...f.meta,digest:'sha256:'+'0'.repeat(64)}),/ARCHIVE_DIGEST/);
 });
 for(const mode of ['link','duplicate','escape','wrong-hash','wrong-event','duplicate-json','extra-zip','prefix','trailing'])test('installer snapshot rejects '+mode,()=>{const f=installerPayloadFixture(mode);assert.throws(()=>parseInstallerSnapshot(f.raw,f.meta),/ARCHIVE_CONTENT/);});
+
+// A missing native run must never silently turn a required A/B into an optional gate.
+const {AB_TRIGGER_PATHS,proveABNotApplicable}=await import('../tools/ci/protected-build-ab.mjs');
+test('absence policy matches both exact protected workflow path filters',async()=>{
+ for(const path of ['../ci/github/workflows/build-parity-qualification.yml','../.github/workflows/build-parity-qualification.yml']){
+  const bytes=await readFile(new URL(path,import.meta.url),'utf8');
+  const block=bytes.split('    paths:\n')[1]?.split('\n\n')[0];
+  assert.ok(block);assert.deepEqual(block.split('\n').map(s=>s.trim().replace(/^- /,'')),AB_TRIGGER_PATHS);
+ }
+});
+function absenceFixture(){
+ const repo={id:1305110795,full_name:'MeteoMartini/MID'},head='a'.repeat(40),base='b'.repeat(40),merge='c'.repeat(40),branch='chatgpt/v0.9.85.563-qa';
+ const request={sourceSha:head,originalBaseSha:base,mergeSha:merge,prNumber:42,runId:71,sourceAttempt:1,mergedAt:'2026-12-03T12:00:00Z'},association={id:420,headBranch:branch};
+ const pr={number:42,id:420,state:'closed',merged:true,draft:false,head:{sha:head,ref:branch,repo},base:{sha:base,ref:'main',repo},merge_commit_sha:merge,merged_at:request.mergedAt,changed_files:1};
+ const initial={total_count:1,workflow_runs:[{id:71,workflow_id:358449552,path:'.github/workflows/chatgpt-pr-gate.yml',event:'pull_request',head_sha:head,head_branch:branch,repository:repo,head_repository:repo,run_attempt:1,status:'completed',conclusion:'success'}]};
+ const f={request,association,initial,pr,files:[{filename:'src/ordinary.ts',status:'modified'}],final:structuredClone(initial),calls:[]};
+ f.get=async path=>{f.calls.push(path);if(path==='pulls/42')return f.pr;if(path.startsWith('pulls/42/files?'))return f.files.slice((Number(path.split('page=').at(-1))-1)*100,Number(path.split('page=').at(-1))*100);if(path.startsWith('actions/runs?'))return f.final;throw Error('unexpected GET');};return f;
+}
+test('positive nonapplicability permits ordinary release without A/B',async()=>{const f=absenceFixture();assert.equal(await proveABNotApplicable(f),true);assert.equal(f.calls.length,4);});
+test('complete 101-path inventory is paginated',async()=>{const f=absenceFixture();f.files=Array.from({length:101},(_,i)=>({filename:'src/f'+i,status:'added'}));f.pr.changed_files=101;assert.equal(await proveABNotApplicable(f),true);assert.equal(f.calls.length,5);});
+for(const [name,mutate] of [
+ ['required path',f=>f.files[0].filename=AB_TRIGGER_PATHS[0]],['removed trigger',f=>{f.files[0]={filename:AB_TRIGGER_PATHS[1],status:'removed'};}],['renamed trigger',f=>{f.files[0]={filename:'new.txt',previous_filename:AB_TRIGGER_PATHS[2],status:'renamed'};}],['missing previous filename',f=>f.files[0].status='renamed'],['incomplete paths',f=>f.pr.changed_files=2],['too many paths',f=>f.pr.changed_files=301],['wrong PR head',f=>f.pr.head.sha='d'.repeat(40)],['missing source run',f=>{f.initial={total_count:0,workflow_runs:[]};}],['foreign source run',f=>f.initial.workflow_runs[0].workflow_id=1],['late AB run',f=>{f.final.workflow_runs.push({...f.final.workflow_runs[0],id:72,path:'.github/workflows/build-parity-qualification.yml'});f.final.total_count=2;}],['run inventory drift',f=>{f.final.workflow_runs.push({...f.final.workflow_runs[0],id:72});f.final.total_count=2;}],['duplicate filenames',f=>{f.pr.changed_files=2;f.files.push({...f.files[0]});}],['malformed inventory',f=>f.initial.total_count=2]
+])test('absence guard rejects '+name,async()=>{const f=absenceFixture();mutate(f);await assert.rejects(proveABNotApplicable(f));});
