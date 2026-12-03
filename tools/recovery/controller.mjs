@@ -159,6 +159,36 @@ export async function preflight(api,m,host,{readOnlyObservation=false}={}){
  if(!new RegExp('(?:^|\\n)[^\\n]*EXPECTED_HEAD_SHA: '+m.headSha+'\\r?(?:\\n|$)').test(clean)||!new RegExp('(?:^|\\n)[^\\n]*PR_NUMBER: '+m.pr+'\\r?(?:\\n|$)').test(clean)||!new RegExp('(?:^|\\n)[^\\n]*EXPECTED_SOURCE_BASE_SHA: '+m.baseSha+'\\r?(?:\\n|$)').test(clean)||!clean.includes('MID_SOURCE_CLAIM_MID_CLAIM_POLICY_UNVERIFIED'))fail('BOT_ASSOCIATION');
  return{treeSha:synthetic.tree.sha,syntheticSha:synthetic.sha,baseSha:m.baseSha};
 }
+// Advanced states are observation-only; never request another publisher run.
+export async function readAdvancedRecoveryDelivery(api,m,c,main,stable){
+ const mainSha=main.object.sha,stableSha=stable.object.sha;
+ let zipSha=mainSha,stage='zip-observed';
+ if(stableSha!==m.baseSha){
+  if(stableSha!==mainSha)fail('MERGE_DRIFT');
+  const installed=await get(api,repo('git/commits/'+mainSha));
+  if(installed.sha!==mainSha||installed.parents?.length!==1||!SHA.test(installed.parents[0].sha))fail('DELIVERY_INSTALL');
+  zipSha=installed.parents[0].sha;stage='promotion-observed';
+ }
+ const delta=await get(api,repo('compare/'+c.sha+'...'+zipSha));
+ if(delta.status!=='ahead'||delta.ahead_by!==1||delta.behind_by!==0||delta.total_commits!==1||delta.commits?.length!==1||delta.commits[0].sha!==zipSha||delta.commits[0].parents?.length!==1||delta.commits[0].parents[0].sha!==c.sha||delta.files?.length!==1||delta.files[0].filename!=='MID-professional-replacement.zip'||!['added','modified'].includes(delta.files[0].status))fail('DELIVERY_ZIP');
+ if(await recoveryPublisherState(api,m)!=='track-only')fail('DELIVERY_PUBLISHER');
+ if(stage==='promotion-observed'){
+  const list=await get(api,repo('actions/runs?head_sha='+zipSha+'&per_page=100'));
+  if(!positive(list.total_count)||list.total_count>=100||list.workflow_runs?.length!==list.total_count)fail('DELIVERY_INVENTORY');
+  const runs=list.workflow_runs.filter(r=>r.path==='.github/workflows/install-mid.yml'&&r.event==='workflow_dispatch');
+  if(runs.length!==1)fail('DELIVERY_INSTALLER');
+  const r=runs[0];
+  if(r.head_sha!==zipSha||r.status!=='completed'||r.conclusion!=='success'||!positive(r.id)||!positive(r.run_attempt)||r.repository?.id!==RID||r.repository.full_name!==REPO)fail('DELIVERY_INSTALLER');
+  const jobs=await get(api,repo('actions/runs/'+r.id+'/jobs?per_page=100'));
+  if(!Array.isArray(jobs.jobs)||jobs.total_count!==jobs.jobs.length||jobs.total_count>=100||new Set(jobs.jobs.map(j=>j.id)).size!==jobs.total_count||new Set(jobs.jobs.map(j=>j.name)).size!==jobs.total_count||jobs.jobs.some(j=>j.run_id!==r.id||j.run_attempt!==r.run_attempt||j.head_sha!==zipSha||j.status!=='completed'))fail('DELIVERY_JOBS');
+  const mandatory=['Release-ZIP prüfen und immutable Snapshot vorbereiten','Release-Core, Build, Audit und iOS prüfen',...[1,2,3,4].map(n=>'Release-Core-Regression · core-'+n+'/4'),'Release-Heavy · heavy-mountain-visual ·','Release-Heavy · heavy-native-map ·','Release-Heavy · heavy-browser-state ·',...[1,2,3].map(n=>'Release-Heavy · heavy-unified-map · '+n+'/3'),'Vollständig geprüften Release sammeln und committen','Geprüften MID-Worker sicher automatisch veröffentlichen','Erfolgreichen Pages-/Worker-Release finalisieren','SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren'];
+  if(mandatory.some(name=>!jobs.jobs.some(j=>j.name===name&&j.conclusion==='success'))||!jobs.jobs.some(j=>/^MID auf GitHub Pages veröffentlichen · Versuch [123]$/.test(j.name)&&j.conclusion==='success'))fail('DELIVERY_GATES');
+ }
+ const [againMain,againStable]=await Promise.all([get(api,repo('git/ref/heads/main')),get(api,repo('git/ref/heads/mid-stable'))]);
+ if(!same(againMain,main)||!same(againStable,stable)||await recoveryPublisherState(api,m)!=='track-only')fail('DELIVERY_DRIFT');
+ return {...c,trackOnly:true,deliveryStage:stage,packageSha:zipSha};
+}
+
 // Read-only bounded reconciliation after the single protected merge request.
 // No additional claim, merge, or rerun is performed by either helper.
 export async function readRecoveryMerged(api,m,plan,merge,ref,recordSha,wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))){
@@ -168,9 +198,9 @@ export async function readRecoveryMerged(api,m,plan,merge,ref,recordSha,wait=ms=
   const [pr,main,stable,claim]=await Promise.all([get(api,repo('pulls/'+m.pr)),get(api,repo('git/ref/heads/main')),get(api,repo('git/ref/heads/mid-stable')),get(api,repo('git/ref/'+ref.slice(5)))]);
   if(claim.ref!==ref||claim.object?.type!=='commit'||claim.object.sha!==recordSha)fail('CLAIM_READBACK');
   if(pr?.number!==m.pr||pr.draft!==false||pr.head?.sha!==m.headSha||pr.base?.sha!==m.baseSha||pr.base?.ref!=='main'||!own(pr.head?.repo)||!own(pr.base?.repo)||typeof pr.head.ref!=='string'||!/^(chatgpt|codex)\/v\d+\.\d+\.\d+\.\d+-[a-zA-Z0-9._-]+$/.test(pr.head.ref))fail('MERGE_IDENTITY');
-  if(main.ref!=='refs/heads/main'||main.object?.type!=='commit'||!SHA.test(main.object.sha)||stable.ref!=='refs/heads/mid-stable'||stable.object?.type!=='commit'||stable.object.sha!==m.baseSha)fail('MERGE_DRIFT');
+  if(main.ref!=='refs/heads/main'||main.object?.type!=='commit'||!SHA.test(main.object.sha)||stable.ref!=='refs/heads/mid-stable'||stable.object?.type!=='commit'||!SHA.test(stable.object.sha))fail('MERGE_DRIFT');
   if(pr.state==='open'&&pr.merged===false){
-   if(main.object.sha!==m.baseSha)fail('MERGE_DRIFT');
+   if(main.object.sha!==m.baseSha||stable.object.sha!==m.baseSha)fail('MERGE_DRIFT');
    if(merge&&!(merge.status===200&&merge.data?.merged===true&&SHA.test(merge.data.sha)))fail('MERGE_UNCONFIRMED');
    if(i===delays.length)fail('MERGE_UNCONFIRMED');
    await wait(delays[i]);continue;
@@ -179,7 +209,7 @@ export async function readRecoveryMerged(api,m,plan,merge,ref,recordSha,wait=ms=
   const c=await get(api,repo('git/commits/'+pr.merge_commit_sha));
   if(c.sha!==pr.merge_commit_sha||c.tree?.sha!==plan.treeSha||!same(c.parents?.map(x=>x.sha),[m.baseSha]))fail('MERGE_TREE');
   if(merge&&!(merge.status===200&&merge.data?.merged===true&&merge.data.sha===c.sha))fail('MERGE_DRIFT');
-  if(main.object.sha!==c.sha)fail('MERGE_DRIFT');
+  if(main.object.sha!==c.sha||stable.object.sha!==m.baseSha)return readAdvancedRecoveryDelivery(api,m,c,main,stable);
   return c;
  }
  fail('MERGE_UNCONFIRMED');
@@ -216,6 +246,7 @@ export async function recover(api,m,host,pins){
  // Exactly one merge PUT; after any uncertain result only GET reconciliation.
  let merge;try{merge=await api('PUT',repo('pulls/'+m.pr+'/merge'),{merge_method:'squash',sha:m.headSha,commit_title:'MID Agent-Release PR #'+m.pr})}catch{}
  const c=await readRecoveryMerged(api,m,plan,merge,ref,record.data.sha);
+ if(c.trackOnly)return{schema:'mid.recovery-result.v1',mergeSha:c.sha,treeSha:plan.treeSha,claimRef:ref,resumeRequested:false,deliveryStage:c.deliveryStage,releaseAuthorized:false,stablePromoted:false};
  const publisher=await recoveryPublisherState(api,m);
  if(publisher==='track-only')return{schema:'mid.recovery-result.v1',mergeSha:c.sha,treeSha:plan.treeSha,claimRef:ref,resumeRequested:false,releaseAuthorized:false,stablePromoted:false};
  // Reconcile immutable claim, merge and refs again before the only resume request.

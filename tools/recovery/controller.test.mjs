@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
-import {REPO,RID,ROOT,ENVIRONMENT,manifest,challenge,approved,policies,preflight,recover,client,recoveryPrReady,readRecoveryPr,claimPolicyInstant,resolveRecoveryMergeRef,readRecoveryMerged,recoveryPublisherState} from './controller.mjs';
+import {REPO,RID,ROOT,ENVIRONMENT,manifest,challenge,approved,policies,preflight,recover,client,recoveryPrReady,readRecoveryPr,claimPolicyInstant,resolveRecoveryMergeRef,readRecoveryMerged,recoveryPublisherState,readAdvancedRecoveryDelivery} from './controller.mjs';
 const sha=c=>c.repeat(40),own={id:RID,full_name:REPO};
 const m=manifest(JSON.stringify({operation:'recover',pr:1086,headSha:sha('a'),baseSha:sha('b'),sourceRunId:100,failedBotRunId:200}));
 const h={repository:REPO,repositoryId:String(RID),ref:'refs/heads/'+ROOT,protected:'true',attempt:'1',rootSha:sha('c'),environmentId:'7',runId:300};
@@ -248,4 +248,32 @@ test('existing native publisher second attempt is observed, never eligible for a
  }
  for(const r of [{...row,id:7},{...row,head_sha:sha('0')},{...row,run_attempt:3},{...row,run_attempt:2},{...row,status:'queued',conclusion:null}])await assert.rejects(recoveryPublisherState(api(r),m));
  await assert.rejects(recoveryPublisherState(api(row,{...row,run_attempt:2}),m),/PUBLISHER_DRIFT/);
+});
+
+test('ZIP and completed promotion are GET-only track states with exact publisher and native gates',async()=>{
+ const c={sha:sha('f'),tree:{sha:sha('e')}},zip=sha('9'),installed=sha('8'),publisher={id:m.failedBotRunId,workflow_id:358777143,path:'.github/workflows/agent-source-release.yml',event:'workflow_run',head_branch:'main',head_sha:m.baseSha,repository:own,head_repository:own,run_attempt:2,status:'completed',conclusion:'success'};
+ const nativeJobs=[{"id":1,"name":"Release-ZIP prüfen und immutable Snapshot vorbereiten","conclusion":"success","status":"completed","run_id":700,"run_attempt":1,"head_sha":"9999999999999999999999999999999999999999"},{"id":2,"name":"Release-Core-Regression · core-1/4","conclusion":"success","status":"completed","run_id":700,"run_attempt":1,"head_sha":"9999999999999999999999999999999999999999"},{"id":3,"name":"Release-Core-Regression · core-2/4","conclusion":"success","status":"completed","run_id":700,"run_attempt":1,"head_sha":"9999999999999999999999999999999999999999"},{"id":4,"name":"Release-Core, Build, Audit und iOS prüfen","conclusion":"success","status":"completed","run_id":700,"run_attempt":1,"head_sha":"9999999999999999999999999999999999999999"},{"id":5,"name":"Release-Heavy · heavy-mountain-visual ·","conclusion":"success","status":"completed","run_id":700,"run_attempt":1,"head_sha":"9999999999999999999999999999999999999999"},{"id":6,"name":"Release-Core-Regression · core-4/4","conclusion":"success","status":"completed","run_id":700,"run_attempt":1,"head_sha":"9999999999999999999999999999999999999999"},{"id":7,"name":"Release-Heavy · heavy-unified-map · 1/3","conclusion":"success","status":"completed","run_id":700,"run_attempt":1,"head_sha":"9999999999999999999999999999999999999999"},{"id":8,"name":"Release-Heavy · heavy-unified-map · 3/3","conclusion":"success","status":"completed","run_id":700,"run_attempt":1,"head_sha":"9999999999999999999999999999999999999999"},{"id":9,"name":"Release-Core-Regression · core-3/4","conclusion":"success","status":"completed","run_id":700,"run_attempt":1,"head_sha":"9999999999999999999999999999999999999999"},{"id":10,"name":"Release-Heavy · heavy-unified-map · 2/3","conclusion":"success","status":"completed","run_id":700,"run_attempt":1,"head_sha":"9999999999999999999999999999999999999999"},{"id":11,"name":"Release-Heavy · heavy-native-map ·","conclusion":"success","status":"completed","run_id":700,"run_attempt":1,"head_sha":"9999999999999999999999999999999999999999"},{"id":12,"name":"Release-Heavy · heavy-browser-state ·","conclusion":"success","status":"completed","run_id":700,"run_attempt":1,"head_sha":"9999999999999999999999999999999999999999"},{"id":13,"name":"Vollständig geprüften Release sammeln und committen","conclusion":"success","status":"completed","run_id":700,"run_attempt":1,"head_sha":"9999999999999999999999999999999999999999"},{"id":14,"name":"Geprüften MID-Worker sicher automatisch veröffentlichen","conclusion":"success","status":"completed","run_id":700,"run_attempt":1,"head_sha":"9999999999999999999999999999999999999999"},{"id":15,"name":"GitHub-Pages-Artefakt parallel vorbereiten","conclusion":"skipped","status":"completed","run_id":700,"run_attempt":1,"head_sha":"9999999999999999999999999999999999999999"},{"id":16,"name":"MID auf GitHub Pages veröffentlichen · Versuch 1","conclusion":"skipped","status":"completed","run_id":700,"run_attempt":1,"head_sha":"9999999999999999999999999999999999999999"},{"id":17,"name":"Pages-Retry abkühlen · 1","conclusion":"success","status":"completed","run_id":700,"run_attempt":1,"head_sha":"9999999999999999999999999999999999999999"},{"id":18,"name":"MID auf GitHub Pages veröffentlichen · Versuch 2","conclusion":"success","status":"completed","run_id":700,"run_attempt":1,"head_sha":"9999999999999999999999999999999999999999"},{"id":19,"name":"Pages-Retry abkühlen · 2","conclusion":"skipped","status":"completed","run_id":700,"run_attempt":1,"head_sha":"9999999999999999999999999999999999999999"},{"id":20,"name":"Erfolgreichen Pages-/Worker-Release finalisieren","conclusion":"success","status":"completed","run_id":700,"run_attempt":1,"head_sha":"9999999999999999999999999999999999999999"},{"id":21,"name":"MID auf GitHub Pages veröffentlichen · Versuch 3","conclusion":"skipped","status":"completed","run_id":700,"run_attempt":1,"head_sha":"9999999999999999999999999999999999999999"},{"id":22,"name":"SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren","conclusion":"success","status":"completed","run_id":700,"run_attempt":1,"head_sha":"9999999999999999999999999999999999999999"}];
+ const run={id:700,path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',head_sha:zip,status:'completed',conclusion:'success',run_attempt:1,repository:own};
+ const make=(promoted,mutate=()=>{})=>{
+  const main={ref:'refs/heads/main',object:{type:'commit',sha:promoted?installed:zip}},stable={ref:'refs/heads/mid-stable',object:{type:'commit',sha:promoted?installed:m.baseSha}};
+  const rows={
+   ['git/ref/heads/main']:main,['git/ref/heads/mid-stable']:stable,
+   ['git/commits/'+installed]:{sha:installed,parents:[{sha:zip}]},
+   ['compare/'+c.sha+'...'+zip]:{status:'ahead',ahead_by:1,behind_by:0,total_commits:1,commits:[{sha:zip,parents:[{sha:c.sha}]}],files:[{filename:'MID-professional-replacement.zip',status:'modified'}]},
+   ['actions/runs/'+m.failedBotRunId]:publisher,['actions/runs/'+m.failedBotRunId+'/attempts/2']:publisher,
+   ['actions/runs?head_sha='+zip+'&per_page=100']:{total_count:1,workflow_runs:[run]},
+   ['actions/runs/700/jobs?per_page=100']:{total_count:nativeJobs.length,jobs:structuredClone(nativeJobs)}
+  };mutate(rows);
+  return{main,stable,api:async(method,path)=>{assert.equal(method,'GET');const key=path.replace('repos/'+REPO+'/','');assert(Object.hasOwn(rows,key),'unmodelled GET '+key);return{status:200,data:structuredClone(rows[key])}}};
+ };
+ for(const promoted of [false,true]){const f=make(promoted),v=await readAdvancedRecoveryDelivery(f.api,m,c,f.main,f.stable);assert.equal(v.trackOnly,true);assert.equal(v.deliveryStage,promoted?'promotion-observed':'zip-observed');assert.equal(v.packageSha,zip);}
+ for(const mutate of [
+  p=>p['compare/'+c.sha+'...'+zip].files.push({filename:'unexpected.js',status:'modified'}),
+  p=>p['compare/'+c.sha+'...'+zip].commits[0].parents[0].sha=sha('0'),
+  p=>p['actions/runs/700/jobs?per_page=100'].jobs[0].conclusion='failure',
+  p=>p['actions/runs/700/jobs?per_page=100'].jobs[0].run_attempt=2,
+  p=>p['actions/runs/700/jobs?per_page=100'].total_count++,
+  p=>p['actions/runs?head_sha='+zip+'&per_page=100'].workflow_runs[0]={...run,repository:{id:1}},
+  p=>p['git/commits/'+installed].parents.push({sha:sha('0')})
+ ]){const f=make(true,mutate);await assert.rejects(readAdvancedRecoveryDelivery(f.api,m,c,f.main,f.stable));}
 });
