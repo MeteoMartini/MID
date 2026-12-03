@@ -14,6 +14,7 @@ import {AB_SLOTS,verifyABRows} from './build-once-ab.mjs';
 import {validateManifest} from './build-parity.mjs';
 import {verifyArtifactDirectory} from './build-transfer-observation.mjs';
 import {verificationArgs} from './verify-protected-source-pilot.mjs';
+import {collectPromotedInstallerPayload} from './protected-installer-payload.mjs';
 const REPO='MeteoMartini/MID',RID=1305110795,SHA=/^[a-f0-9]{40}$/;
 const PILOT='.github/workflows/build-parity-qualification.yml',SIGNER='.github/workflows/attested-source-qualification.yml';
 const hash=b=>createHash('sha256').update(b).digest('hex'),canonical=v=>JSON.stringify(v,null,2)+'\n';
@@ -165,13 +166,21 @@ export async function collectProtectedAB({request,signerSha,root,get,download,in
   invoke('python3',['-I','-S','-c',code,dir],{input:raw,timeout:10000,maxBuffer:8192,stdio:['pipe','pipe','pipe']});
   await verifyArtifactDirectory(dir,seed);
  }finally{await rm(dir,{recursive:true,force:true});}
+ // Compare the independently verified A/B payload against the actual promoted installer snapshot.
+ const version=JSON.parse(readFileSync(path.join(root,'package.json'),'utf8')).version;
+ invoke('git',['fetch','--no-tags','--depth=2','origin',request.trigger.packageSha],{cwd:root,timeout:60000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']});
+ for(const file of ['.github/workflows/install-mid.yml','ci/github/workflows/install-mid.yml','tools/ci/release-snapshot.mjs']){
+  const bytes=invoke('git',['show',request.trigger.packageSha+':'+file],{cwd:root,timeout:10000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']});
+  if(!Buffer.from(bytes).equals(readFileSync(path.join(root,file))))fail('INSTALLER_PRODUCER_CODE_DRIFT');
+ }
+ const installerPayload=await collectPromotedInstallerPayload({trigger:request.trigger,seed,version,get,download,invoke,maxArchiveBytes:64*1024*1024-total});
  const finalList=await get('actions/runs?head_sha='+request.sourceSha+'&per_page=100');
  if(finalList?.total_count>=100||finalList.workflow_runs?.length!==finalList.total_count)fail('RUN_LIST');
  const finalChosen=selectABRun(finalList.workflow_runs.filter(r=>r.path===PILOT&&r.event==='pull_request'),expected);
  const identity=c=>[c.latest,...c.superseded].map(r=>[r.id,r.run_number,r.run_attempt,r.status,r.conclusion,r.head_branch,r.created_at,r.run_started_at,r.updated_at,r.pull_requests]);
  if(!same(identity(chosen),identity(finalChosen)))fail('RUN_LIST_DRIFT');
  const after=await snapshot();if(!same(before,after))fail('FINAL_NATIVE_DRIFT');
- return {schema:'mid.protected-build-ab.v1',repository:REPO,repositoryId:RID,signerSha,sourceHead:request.sourceSha,sourcePr:request.prNumber,promotion:request.trigger,promotionAssociation:association,sourceTree:synthetic.tree.sha,payloadArtifact:payload,observedArtifacts:before.selected,supersededRuns:before.superseded,ab,productionChainVerified:true,exactPayloadBytesVerified:true,reuseAuthorized:false,releaseAuthorized:false};
+ return {schema:'mid.protected-build-ab.v2',repository:REPO,repositoryId:RID,signerSha,sourceHead:request.sourceSha,sourcePr:request.prNumber,promotion:request.trigger,promotionAssociation:association,sourceTree:synthetic.tree.sha,payloadArtifact:payload,observedArtifacts:before.selected,supersededRuns:before.superseded,ab,installerPayload,productionChainVerified:true,exactPayloadBytesVerified:true,reuseAuthorized:false,releaseAuthorized:false};
 }
 async function main(){
  const env=process.env,mode=process.argv[2];

@@ -542,3 +542,49 @@ test('historical empty native A/B PR array requires exact protected promotion as
  }
 });
 for(const [name,mutate] of associationCases)test('protected A/B association rejects '+name,async()=>{const f=promotionAssociationFixture();mutate(f);await assert.rejects(()=>collectPromotionABAssociation(f),/MID_PROTECTED_AB_PROMOTION_ASSOCIATION/);});
+
+const {parseInstallerSnapshot,comparePromotedInstallerPayload}=await import('../tools/ci/protected-installer-payload.mjs');
+function installerPayloadFixture(mode='good'){
+ const seed=manifest(),pkg='9'.repeat(40),sha=v=>createHash('sha256').update(v).digest('hex');
+ const contents={'index.html':'0123456789','version.json':''};
+ for(const f of seed.files.filter(f=>f.path!=='mid-build-identity.json')){f.sha256=sha(contents[f.path]);f.bytes=Buffer.byteLength(contents[f.path]);}
+ seed.identity.assetsSha256=sha(seed.files.filter(f=>f.path!=='mid-build-identity.json').map(f=>f.path+'\0'+f.sha256+'\n').join(''));
+ contents['mid-build-identity.json']=JSON.stringify(seed.identity,null,2)+'\n';
+ Object.assign(seed.files.at(-1),{bytes:Buffer.byteLength(contents['mid-build-identity.json']),sha256:sha(contents['mid-build-identity.json'])});
+ contents['mid-build-identity.json']=JSON.stringify({...seed.identity,sourceGitSha:pkg,builtAtUtc:'2026-10-30T15:02:00.000Z'},null,2)+'\n';
+ const raw=execFileSync('python3',['-I','-S','-c',[
+ 'import hashlib,io,json,sys,tarfile,zipfile',
+ 'v=json.load(sys.stdin); d={"dist/"+p:s.encode() for p,s in v["contents"].items()}; d["package.json"]=b"{}"',
+ 'manifest={"schema":1,"event":v["pkg"],"files":{p:hashlib.sha256(b).hexdigest() for p,b in d.items()}}',
+ 'a=io.BytesIO()',
+ 'with tarfile.open(fileobj=a,mode="w:gz") as t:',
+ ' for p,b in d.items():',
+ '  i=tarfile.TarInfo("./"+p); i.size=len(b); t.addfile(i,io.BytesIO(b))',
+ ' if v["mode"]=="link":',
+ '  i=tarfile.TarInfo("./extra"); i.type=tarfile.SYMTYPE; i.linkname="dist/index.html"; t.addfile(i)',
+ ' if v["mode"]=="duplicate":',
+ '  i=tarfile.TarInfo("./dist/index.html"); i.size=len(d["dist/index.html"]); t.addfile(i,io.BytesIO(d["dist/index.html"]))',
+ ' if v["mode"]=="escape":',
+ '  i=tarfile.TarInfo("../outside"); i.size=1; t.addfile(i,io.BytesIO(b"x"))',
+ 'manifest["archiveSha256"]=hashlib.sha256(a.getvalue()).hexdigest()',
+ 'if v["mode"]=="wrong-hash": manifest["files"]["package.json"]="0"*64',
+ 'if v["mode"]=="wrong-event": manifest["event"]="0"*40',
+ 'mb=json.dumps(manifest).encode()',
+ 'if v["mode"]=="duplicate-json": mb=mb[:-1]+b\', "schema": 1}\'',
+ 'z=io.BytesIO()',
+ 'with zipfile.ZipFile(z,"w",compression=zipfile.ZIP_DEFLATED) as out:',
+ ' out.writestr("manifest.json",mb); out.writestr("release.tar.gz",a.getvalue())',
+ ' if v["mode"]=="extra-zip": out.writestr("extra","x")',
+ 'sys.stdout.buffer.write(z.getvalue())'
+ ].join('\n')],{input:JSON.stringify({contents,pkg,mode}),maxBuffer:1048576});
+ return {seed,raw,meta:{size:raw.length,digest:'sha256:'+sha(raw),packageSha:pkg,buildStartedAt:'2026-10-30T15:01:00Z',buildCompletedAt:'2026-10-30T15:03:00Z'},version:seed.identity.version};
+}
+test('promoted installer snapshot bytes match complete A/B payload without conflating build identity or authority',()=>{
+ const f=installerPayloadFixture(),parsed=parseInstallerSnapshot(f.raw,f.meta),r=comparePromotedInstallerPayload(f.seed,parsed,f.meta,f.version);
+ assert.equal(r.identicalPayloadFiles,2);assert.equal(r.comparedFiles,3);assert.equal(r.payloadBytesEquivalent,true);assert.equal(r.fullArtifactBytesEquivalent,false);assert.equal(r.inputParityVerified,false);assert.equal(r.reuseAuthorized,false);assert.equal(r.releaseAuthorized,false);assert.notEqual(r.sourceIdentity.sourceGitSha,r.installerIdentity.sourceGitSha);
+ for(const mutate of [p=>p.files[0].sha256='0'.repeat(64),p=>p.files.pop(),p=>p.files.push(p.files[0]),p=>p.identityRaw=p.identityRaw.replace(f.meta.packageSha,f.seed.inputs.sourceSha),p=>p.identityRaw=p.identityRaw.replace('15:02:00','16:02:00'),p=>p.identityRaw=p.identityRaw.replace(f.version,'0.9.85.999')]){
+  const p=structuredClone(parsed);mutate(p);assert.throws(()=>comparePromotedInstallerPayload(f.seed,p,f.meta,f.version),/MID_PROTECTED_AB_INSTALLER_/);
+ }
+ assert.throws(()=>parseInstallerSnapshot(f.raw,{...f.meta,digest:'sha256:'+'0'.repeat(64)}),/ARCHIVE_DIGEST/);
+});
+for(const mode of ['link','duplicate','escape','wrong-hash','wrong-event','duplicate-json','extra-zip'])test('installer snapshot rejects '+mode,()=>{const f=installerPayloadFixture(mode);assert.throws(()=>parseInstallerSnapshot(f.raw,f.meta),/ARCHIVE_CONTENT/);});
