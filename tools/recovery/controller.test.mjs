@@ -198,3 +198,13 @@ test('full recovery with missing summary still reserves once and merges only the
   await assert.rejects(recover(f.api,m,h,pins));assert.equal(writes(f.calls).length,0);
  }
 });
+
+test('read-only observation runs complete evidence checks without approval and cannot grant write authority',async()=>{
+ const f=fixture(p=>{delete p['repos/'+REPO+'/actions/runs/300/approvals']});
+ const result=await preflight(f.api,m,h,{readOnlyObservation:true});
+ assert.equal(result.treeSha,sha('e'));assert.equal(writes(f.calls).length,0);
+ assert(f.calls.some(x=>x.path.endsWith('/actions/runs/200/jobs?per_page=100')));
+ await assert.rejects(recover(f.api,m,h,pins));assert.equal(writes(f.calls).length,0);
+ const bad=fixture();bad.api.readBotLog=async()=>{throw Error('log unavailable')};
+ await assert.rejects(preflight(bad.api,m,h,{readOnlyObservation:true}));assert.equal(writes(bad.calls).length,0);
+});

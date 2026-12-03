@@ -83,7 +83,7 @@ export function client(token,fetchImpl=fetch){
   try{while(true){const x=await reader.read();if(x.done)break;if((n+=x.value.length)>4*1024*1024)fail('RESPONSE_LIMIT');text+=d.decode(x.value,{stream:true})}text+=d.decode()}finally{await reader.cancel();reader.releaseLock()}
   let data;try{data=JSON.parse(text)}catch{fail('JSON')};return{status:r.status,data};
  };
- api.readBotLog=async id=>{if(!positive(id))fail('BOT_LOG_ID');try{return execFileSync('gh',['api','repos/'+REPO+'/actions/jobs/'+id+'/logs'],{encoding:'utf8',timeout:30000,maxBuffer:4*1024*1024,env:{...process.env,GH_TOKEN:token},stdio:['ignore','pipe','pipe']})}catch{fail('BOT_LOG_UNAVAILABLE')}};
+ api.readBotLog=async id=>{if(!positive(id))fail('BOT_LOG_ID');try{return execFileSync('gh',['api','repos/'+REPO+'/actions/jobs/'+id+'/logs'],{encoding:'utf8',timeout:30000,maxBuffer:4*1024*1024,env:{...process.env,GH_TOKEN:token},stdio:['ignore','pipe','pipe']})}catch(e){const http=String(e?.stderr??'').match(/HTTP (\d{3})/);const reason=http?'HTTP_'+http[1]:e?.code==='ENOENT'?'CLI_MISSING':e?.code==='ENOBUFS'?'SIZE_LIMIT':e?.code==='ETIMEDOUT'?'TIMEOUT':'UNAVAILABLE';fail('BOT_LOG_'+reason)}};
  return api;
 }
 const repo=path=>'repos/'+REPO+'/'+path;
@@ -129,11 +129,11 @@ export async function readRecoveryPr(api,m,wait=ms=>new Promise(resolve=>setTime
  }
  fail('PR_MERGEABILITY_PENDING');
 }
-export async function preflight(api,m,host){
+export async function preflight(api,m,host,{readOnlyObservation=false}={}){
  const own=r=>r?.id===RID&&r.full_name===REPO;
  const self=await get(api,repo('actions/runs/'+host.runId));
  if(!positive(host.runId)||self.id!==host.runId||self.event!=='workflow_dispatch'||self.head_sha!==host.rootSha||self.head_branch!==ROOT||self.path!=='.github/workflows/release-train-preflight.yml'||self.run_attempt!==1||!own(self.repository)||!own(self.head_repository))fail('RUN_IDENTITY');
- approved(await get(api,repo('actions/runs/'+host.runId+'/approvals')),m,host);
+ if(!readOnlyObservation)approved(await get(api,repo('actions/runs/'+host.runId+'/approvals')),m,host);
  const root=await get(api,repo('branches/'+ROOT));
  if(root.name!==ROOT||root.protected!==true||root.commit?.sha!==host.rootSha)fail('ROOT_DRIFT');
  const main=await get(api,repo('branches/main')),stable=await get(api,repo('branches/mid-stable'));
@@ -198,6 +198,10 @@ export async function cli(env=process.env){
   if(env.GITHUB_OUTPUT)await appendFile(env.GITHUB_OUTPUT,'operation='+m.operation+'\nchallenge='+text+'\n');return;
  }
  const api=client(env.GH_TOKEN);
+ if(env.MID_RECOVERY_PHASE==='observe'){
+  if(m.operation!=='recover')fail('OPERATION');
+  await preflight(api,m,h,{readOnlyObservation:true});console.log('Complete read-only Source/PR/review/tree/bot-log preflight verified; no approval or write authority.');return;
+ }
  if(env.MID_RECOVERY_PHASE==='preflight'){if(m.operation!=='recover')fail('OPERATION');await preflight(api,m,h);console.log('Native owner approval and pinned recovery preflight verified.');return}
  if(env.MID_RECOVERY_PHASE!=='execute')fail('PHASE');
  const pins=JSON.parse(await readFile(new URL('../../ci/github/rulesets/mid-cd-claim-observed.json',import.meta.url),'utf8')).rules;
