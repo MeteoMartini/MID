@@ -106,10 +106,23 @@ export function recoveryPrReady(pr,m){
  if(typeof pr.merge_commit_sha!=='string'||!SHA.test(pr.merge_commit_sha))fail('PR_SYNTHETIC_SHA');
  return true;
 }
+// Resolve missing PR summary metadata only through the exact native merge ref.
+// Both immutable parents and the full source tree must independently agree.
+export async function resolveRecoveryMergeRef(api,pr,m){
+ if(pr?.mergeable!==true||(pr.merge_commit_sha!==null&&pr.merge_commit_sha!==undefined))return pr;
+ // Validate every identity before resolving the absent summary field.
+ recoveryPrReady({...pr,merge_commit_sha:m.headSha},m);
+ const ref=await get(api,repo('git/ref/pull/'+m.pr+'/merge'));
+ if(ref.ref!=='refs/pull/'+m.pr+'/merge'||ref.object?.type!=='commit'||typeof ref.object.sha!=='string'||!SHA.test(ref.object.sha))fail('PR_MERGE_REF');
+ const synthetic=await get(api,repo('git/commits/'+ref.object.sha));
+ const source=await get(api,repo('git/commits/'+m.headSha));
+ if(synthetic.sha!==ref.object.sha||!same(synthetic.parents?.map(x=>x.sha),[m.baseSha,m.headSha])||!SHA.test(synthetic.tree?.sha)||source.sha!==m.headSha||source.tree?.sha!==synthetic.tree.sha)fail('PR_MERGE_REF_TREE');
+ return {...pr,merge_commit_sha:ref.object.sha};
+}
 export async function readRecoveryPr(api,m,wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))){
  const delays=[1000,2000,4000];
  for(let i=0;i<=delays.length;i++){
-  const pr=await get(api,repo('pulls/'+m.pr));
+  const pr=await resolveRecoveryMergeRef(api,await get(api,repo('pulls/'+m.pr)),m);
   if(recoveryPrReady(pr,m))return pr;
   if(i===delays.length)fail('PR_MERGEABILITY_PENDING');
   await wait(delays[i]);

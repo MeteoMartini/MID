@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
-import {REPO,RID,ROOT,ENVIRONMENT,manifest,challenge,approved,policies,preflight,recover,client,recoveryPrReady,readRecoveryPr,claimPolicyInstant} from './controller.mjs';
+import {REPO,RID,ROOT,ENVIRONMENT,manifest,challenge,approved,policies,preflight,recover,client,recoveryPrReady,readRecoveryPr,claimPolicyInstant,resolveRecoveryMergeRef} from './controller.mjs';
 const sha=c=>c.repeat(40),own={id:RID,full_name:REPO};
 const m=manifest(JSON.stringify({operation:'recover',pr:1086,headSha:sha('a'),baseSha:sha('b'),sourceRunId:100,failedBotRunId:200}));
 const h={repository:REPO,repositoryId:String(RID),ref:'refs/heads/'+ROOT,protected:'true',attempt:'1',rootSha:sha('c'),environmentId:'7',runId:300};
@@ -121,7 +121,7 @@ test('PR guard only polls documented asynchronous mergeability; all identity mis
  assert.equal(recoveryPrReady(good,m),true);
  assert.equal(recoveryPrReady({...good,mergeable:null,merge_commit_sha:null},m),false);
  assert.equal(recoveryPrReady({...good,mergeable:null},m),false);
- const cases=[['PR_NUMBER',p=>p.number++],['PR_STATE',p=>p.state='closed'],['PR_STATE',p=>p.draft=true],['PR_STATE',p=>p.merged=true],['PR_HEAD',p=>p.head.sha=sha('0')],['PR_BASE',p=>p.base.sha=sha('0')],['PR_BASE',p=>p.base.ref='other'],['PR_REPOSITORY',p=>p.head.repo={id:1,full_name:REPO}],['PR_REPOSITORY',p=>p.base.repo={id:RID,full_name:'foreign/MID'}],['PR_BRANCH',p=>p.head.ref='copilot/v0.9.85.562-example'],['PR_CONFLICT',p=>p.mergeable=false],['PR_MERGEABILITY',p=>delete p.mergeable],['PR_SYNTHETIC_SHA',p=>p.merge_commit_sha=null],['PR_SYNTHETIC_SHA',p=>p.merge_commit_sha=[sha('d')]],['PR_SYNTHETIC_SHA',p=>{p.mergeable=null;p.merge_commit_sha='bad'}]];
+ const cases=[['PR_NUMBER',p=>p.number++],['PR_STATE',p=>p.state='closed'],['PR_STATE',p=>p.draft=true],['PR_STATE',p=>p.merged=true],['PR_HEAD',p=>p.head.sha=sha('0')],['PR_BASE',p=>p.base.sha=sha('0')],['PR_BASE',p=>p.base.ref='other'],['PR_REPOSITORY',p=>p.head.repo={id:1,full_name:REPO}],['PR_REPOSITORY',p=>p.base.repo={id:RID,full_name:'foreign/MID'}],['PR_BRANCH',p=>p.head.ref='copilot/v0.9.85.562-example'],['PR_CONFLICT',p=>p.mergeable=false],['PR_MERGEABILITY',p=>delete p.mergeable],['PR_SYNTHETIC_SHA',p=>p.merge_commit_sha=[sha('d')]],['PR_SYNTHETIC_SHA',p=>{p.mergeable=null;p.merge_commit_sha='bad'}]];
  for(const [code,mutate] of cases){
   const bad=structuredClone(good);mutate(bad);let reads=0,waits=0;
   await assert.rejects(readRecoveryPr(async(method)=>{assert.equal(method,'GET');reads++;return{status:200,data:bad}},m,async()=>{waits++}),new RegExp('MID_RECOVERY_'+code+'$'));
@@ -151,4 +151,50 @@ test('native GitHub offset spelling matches canonical UTC pins without relaxing 
  const nonCanonical=structuredClone(pins);nonCanonical[0].created_at=live[0].created_at;assert.throws(()=>policies(live,nonCanonical),/MID_RECOVERY_POLICY_TIME$/);
  const changed=structuredClone(live);changed[0].bypass_actors[0].actor_id++;assert.throws(()=>policies(changed,pins),/MID_RECOVERY_POLICY_ACTORS$/);
  assert.equal(claimPolicyInstant('2026-12-02T13:27:21.452+01:00'),claimPolicyInstant('2026-12-02T12:27:21.452Z'));
+});
+
+test('absent PR merge summary requires exact native merge ref, immutable parents and source tree',async()=>{
+ const good={number:m.pr,state:'open',merged:false,draft:false,mergeable:true,head:{sha:m.headSha,ref:'chatgpt/v0.9.85.562-example',repo:own},base:{sha:m.baseSha,ref:'main',repo:own},merge_commit_sha:null};
+ const merge=sha('d'),tree=sha('e');
+ const fixture=()=>new Map([
+  ['git/ref/pull/1086/merge',{ref:'refs/pull/1086/merge',object:{type:'commit',sha:merge}}],
+  ['git/commits/'+merge,{sha:merge,parents:[{sha:m.baseSha},{sha:m.headSha}],tree:{sha:tree}}],
+  ['git/commits/'+m.headSha,{sha:m.headSha,tree:{sha:tree}}]
+ ]);
+ const api=rows=>async(method,path)=>{assert.equal(method,'GET');const key=path.replace('repos/'+REPO+'/','');assert(rows.has(key));return{status:200,data:rows.get(key)}};
+ await assert.rejects(resolveRecoveryMergeRef(async()=>({status:404,data:{}}),good,m),/MID_RECOVERY_READ$/);
+ for(const value of [null,undefined]){
+  const result=await resolveRecoveryMergeRef(api(fixture()),{...good,merge_commit_sha:value},m);
+  assert.equal(result.merge_commit_sha,merge);assert.equal(good.merge_commit_sha,null);
+ }
+ for(const change of [
+  rows=>rows.get('git/ref/pull/1086/merge').ref='refs/pull/1/merge',
+  rows=>rows.get('git/ref/pull/1086/merge').object.type='tag',
+  rows=>rows.get('git/commits/'+merge).parents.reverse(),
+  rows=>rows.get('git/commits/'+merge).parents[1].sha=sha('0'),
+  rows=>rows.get('git/commits/'+m.headSha).tree.sha=sha('0'),
+  rows=>rows.get('git/commits/'+merge).sha=sha('0')
+ ]){const rows=fixture();change(rows);await assert.rejects(resolveRecoveryMergeRef(api(rows),good,m),/MID_RECOVERY_PR_MERGE_REF/)}
+ let reads=0;
+ const noRead=async()=>{reads++;throw Error('unexpected read')};
+ assert.equal(await resolveRecoveryMergeRef(noRead,{...good,mergeable:null},m) instanceof Object,true);
+ assert.equal(await resolveRecoveryMergeRef(noRead,{...good,merge_commit_sha:'invalid'},m) instanceof Object,true);
+ assert.equal(reads,0);
+ await assert.rejects(resolveRecoveryMergeRef(noRead,{...good,head:{...good.head,sha:sha('0')}},m),/MID_RECOVERY_PR_HEAD$/);
+ assert.equal(reads,0);
+});
+
+test('full recovery with missing summary still reserves once and merges only the verified tree',async()=>{
+ const seed=(paths,pr)=>{
+  pr.merge_commit_sha=null;
+  paths['repos/'+REPO+'/git/ref/pull/1086/merge']={ref:'refs/pull/1086/merge',object:{type:'commit',sha:sha('d')}};
+  paths['repos/'+REPO+'/git/commits/'+m.headSha]={sha:m.headSha,tree:{sha:sha('e')}};
+ };
+ const f=fixture(seed);await recover(f.api,m,h,pins);
+ assert.equal(f.calls.filter(x=>x.method==='PUT').length,1);
+ assert.equal(f.calls.filter(x=>x.path.endsWith('/git/refs')).length,1);
+ for(const bad of ['parents','tree']){
+  const f=fixture((p,pr)=>{seed(p,pr);if(bad==='parents')p['repos/'+REPO+'/git/commits/'+sha('d')].parents.reverse();else p['repos/'+REPO+'/git/commits/'+m.headSha].tree.sha=sha('0')});
+  await assert.rejects(recover(f.api,m,h,pins));assert.equal(writes(f.calls).length,0);
+ }
 });
