@@ -482,7 +482,7 @@ test('signed snapshot provisioning remains pinned before package fetch, moved on
  assert.equal(s,await readFile(new URL('../.github/workflows/build-parity-qualification.yml',import.meta.url),'utf8'));
  if(s.includes('image: ghcr.io/meteomartini/mid-ab-system@sha256:')){
   await qualifiedSystemPin();const {recipe}=await import('../tools/recovery/publish-ab-image.mjs');
-  assert.ok(recipe.indexOf('APT::Snapshot "20261203T040000Z";')<recipe.indexOf('APT::Update::Error-Mode=any update'));
+  assert.ok(recipe.indexOf('APT::Snapshot "20261203T040000Z";')<recipe.indexOf('RUN apt-get update'));
   assert.match(recipe,/playwright@1\.56\.1 -- playwright install-deps chromium webkit/);assert.doesNotMatch(recipe,/AllowUnauthenticated|Check-Valid-Until|trusted=yes/);
   assert.doesNotMatch(s,/apt-get/);
  }else{
@@ -496,8 +496,8 @@ test('snapshot TLS verification uses public roots and signed CA installation wit
  if(s.includes('image: ghcr.io/meteomartini/mid-ab-system@sha256:')){
   await qualifiedSystemPin();const {recipe}=await import('../tools/recovery/publish-ab-image.mjs');
   const producer=await readFile(new URL('../tools/recovery/publish-ab-image.mjs',import.meta.url),'utf8');
-  assert.match(producer,/tls.rootCertificates/);assert.ok(recipe.indexOf('COPY public-roots.pem')<recipe.indexOf('APT::Update::Error-Mode=any update'));
-  assert.equal((recipe.match(/Acquire::https::CaInfo=/g)||[]).length,2);assert.match(recipe,/ca-certificates/);assert.doesNotMatch(recipe,/Verify-Peer=false|Verify-Host=false|AllowUnauthenticated|trusted=yes/);
+  assert.match(producer,/tls.rootCertificates/);assert.ok(recipe.indexOf('COPY public-roots.pem')<recipe.indexOf('RUN apt-get update'));
+  assert.match(recipe,/Acquire::https::CaInfo "\/opt\/mid-provision\/public-roots.pem"/);assert.match(recipe,/Signed-By: \/usr\/share\/keyrings\/ubuntu-archive-keyring.gpg/);assert.match(recipe,/URIs: https:\/\/snapshot\.ubuntu\.com\/ubuntu\/20261203T040000Z\//);assert.match(recipe,/ca-certificates/);assert.doesNotMatch(recipe,/Verify-Peer=false|Verify-Host=false|AllowUnauthenticated|trusted=yes/);
  }else{
   const blocks=s.split('      - name: Identische Container-Systemabhängigkeiten bereitstellen').slice(1);assert.equal(blocks.length,4);
   for(const tail of blocks){const b=tail.split('      - name:')[0];assert.ok(b.indexOf('rootCertificates')<b.indexOf('APT::Update::Error-Mode=any update'));assert.match(b,/test -x \/__e\/node24\/bin\/node/);assert.equal((b.match(/Acquire::https::CaInfo=/g)||[]).length,2);assert.doesNotMatch(b,/Verify-Peer=false|Verify-Host=false|AllowUnauthenticated|trusted=yes/);}

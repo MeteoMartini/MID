@@ -1,13 +1,25 @@
 // Provisioning only: no MID source/app build, no deploy, no mutable consumer tag.
 import {execFileSync as exec} from 'node:child_process';
-import {mkdtemp,cp,writeFile,appendFile,realpath,rm} from 'node:fs/promises';
+import {mkdtemp,cp,writeFile,appendFile,realpath,rm,readFile} from 'node:fs/promises';
 import path from 'node:path';
 import tls from 'node:tls';
 import {createHash} from 'node:crypto';
 import {client,manifest,preflight} from './controller.mjs';
 const BASE='ubuntu@sha256:261d8cb462e9e7dba34577fd5e443220b1d9cc650157958bbab4523a5c5124e2';
 const SNAPSHOT='20261203T040000Z',NAME='ghcr.io/meteomartini/mid-ab-system';
-export const recipe=`FROM ${BASE}\nCOPY public-roots.pem /tmp/mid-public-roots.pem\nRUN printf 'APT::Snapshot "${SNAPSHOT}";\\n' > /etc/apt/apt.conf.d/50-mid-ab-snapshot && apt-get -o Acquire::https::CaInfo=/tmp/mid-public-roots.pem -o APT::Update::Error-Mode=any update && DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::https::CaInfo=/tmp/mid-public-roots.pem install -y --no-install-recommends git jq rsync diffutils zip unzip ca-certificates curl python3 python3-pip python3-venv libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64\nCOPY node/ /opt/mid-node/\nENV PATH="/opt/mid-node/bin:$PATH"\nRUN test "$(node --version)" = v22.23.5 && npm exec --yes --package=playwright@1.56.1 -- playwright install-deps chromium webkit\nLABEL org.opencontainers.image.source="https://github.com/MeteoMartini/MID"\n`;
+const prefetchSource=await readFile(new URL('./apt-prefetch.mjs',import.meta.url),'utf8');
+const prefetchSha256=createHash('sha256').update(prefetchSource).digest('hex');
+export const recipe=`FROM ${BASE}
+COPY public-roots.pem /opt/mid-provision/public-roots.pem
+COPY node/ /opt/mid-node/
+COPY apt-prefetch.mjs /opt/mid-provision/apt-prefetch.mjs
+ENV PATH="/opt/mid-node/bin:$PATH"
+RUN test "$(node --version)" = v22.23.5 && rm -f /etc/apt/sources.list /etc/apt/sources.list.d/* && printf 'Types: deb\\nURIs: https://snapshot.ubuntu.com/ubuntu/${SNAPSHOT}/\\nSuites: noble noble-updates noble-backports noble-security\\nComponents: main restricted universe multiverse\\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\\nSnapshot: no\\n' > /etc/apt/sources.list.d/mid-snapshot.sources && printf 'APT::Snapshot "${SNAPSHOT}";\\nAcquire::https::CaInfo "/opt/mid-provision/public-roots.pem";\\nAcquire::ForceHash "sha256";\\n' > /etc/apt/apt.conf.d/50-mid-ab-snapshot && printf '#!/bin/sh\\nexec /opt/mid-node/bin/node /opt/mid-provision/apt-prefetch.mjs "$@"\\n' > /usr/local/bin/apt-get && chmod 755 /usr/local/bin/apt-get
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git jq rsync diffutils zip unzip ca-certificates curl python3 python3-pip python3-venv libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64
+RUN npm exec --yes --package=playwright@1.56.1 -- playwright install-deps chromium webkit
+LABEL org.opencontainers.image.source="https://github.com/MeteoMartini/MID"
+LABEL org.mid.provisioner.sha256="${prefetchSha256}"
+`;
 // fs.cp normally rewrites relative symlinks to host-absolute targets.
 // Such npm/npx shims cannot resolve after COPY into the container.
 export async function copyNodeRuntime(source,target){
@@ -29,6 +41,7 @@ async function main(env=process.env){
  const docker=(args,options={})=>exec('docker',args,{encoding:'utf8',timeout:1500000,maxBuffer:4*1024*1024,env:{...env,DOCKER_CONFIG:path.join(root,'auth')},...options});
  try{
   await writeFile(path.join(root,'Dockerfile'),recipe);
+  await writeFile(path.join(root,'apt-prefetch.mjs'),prefetchSource);
   await writeFile(path.join(root,'public-roots.pem'),tls.rootCertificates.join('\n'));
   await copyNodeRuntime(path.dirname(path.dirname(process.execPath)),path.join(root,'node'));
   docker(['build','--platform','linux/amd64','--pull','--tag',tag,root],{stdio:['ignore','inherit','inherit']});

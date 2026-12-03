@@ -1,5 +1,6 @@
 // Mandatory regression entry: semantic controller counterexamples, no credentials.
 await import('../tools/recovery/controller.test.mjs');
+await import('../tools/recovery/apt-prefetch.test.mjs');
 
 import test from 'node:test';
 import assert from 'node:assert/strict';

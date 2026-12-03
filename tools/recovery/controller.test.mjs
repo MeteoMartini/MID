@@ -99,7 +99,9 @@ test('fixed-host adapter rejects redirects, non-JSON responses and unknown trans
 });
 import {prepareConsumers} from './prepare-ab-consumers.mjs';
 test('image consumer preparation rejects unsigned/unpulled receipts and preserves all job identities/deadlines',async()=>{
- const s=await readFile(new URL('../../ci/github/workflows/build-parity-qualification.yml',import.meta.url),'utf8');
+ // Frozen genuine pre-activation workflow from Source 242ae83a012d29b746f4c552b30fa8ce539a9a39.
+ const s=await readFile(new URL('../../tests/fixtures/github/build-parity-pre-image-242ae83.yml',import.meta.url),'utf8');
+ assert.equal(createHash('sha256').update(s).digest('hex'),'b1f28e16e700c61127fba161c99b8969bdae1e29fa03977faff4dbffb5683a22');
  const r={schema:'mid.ab-system-image.v1',qualified:true,signatureVerified:true,registryPullVerified:true,applicationBuildReused:false,releaseAuthorized:false,node:'v22.23.5',playwright:'1.56.1',architecture:'linux/amd64',rootSha:sha('c'),runId:4,image:'ghcr.io/meteomartini/mid-ab-system@sha256:'+'1'.repeat(64)};
  for(const field of ['qualified','signatureVerified','registryPullVerified'])assert.throws(()=>prepareConsumers(s,{...r,[field]:false}));
  assert.throws(()=>prepareConsumers(s,{...r,image:'ghcr.io/foreign/image@sha256:'+'1'.repeat(64)}));
