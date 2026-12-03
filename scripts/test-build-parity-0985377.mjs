@@ -371,7 +371,7 @@ test('full A/B workflow executes both complete ten-slot matrices and verifies tr
  assert.doesNotMatch(s,/continue-on-error|secrets\.|contents: write|id-token: write|pages: write/);
 });
 
-const {inspectABRun,verifyProtectedABSignature,selectABRun,inspectSupersededABJobs}=await import('../tools/ci/protected-build-ab.mjs');
+const {inspectABRun,verifyProtectedABSignature,selectABRun,inspectSupersededABJobs,collectPromotionABAssociation}=await import('../tools/ci/protected-build-ab.mjs');
 function nativeABFixture(){
  const own={id:1305110795,full_name:'MeteoMartini/MID'},headSha='a'.repeat(40),run={id:123,name:'Zwei unabhängige MID-Builds ohne Wiederverwendungsfreigabe vergleichen',run_attempt:2,workflow_id:999,path:'.github/workflows/build-parity-qualification.yml',event:'pull_request',status:'completed',conclusion:'success',head_sha:headSha,repository:own,head_repository:own,pull_requests:[{number:42}]};
  const names=['Aktuelle geschützte A/B-Basis prüfen','Unabhängiger Paritätsbuild · a','Unabhängiger Paritätsbuild · b','Vollständige Byte- und Eingabeparität vergleichen','Alle zwanzig A/B-Ausführungen unabhängig vergleichen',...['a','b'].flatMap(a=>AB_SLOTS.map(s=>'Vollständige A/B-Regression · '+a+' · '+s.slot))];
@@ -517,3 +517,28 @@ test('prepared A/B image requires exact qualified repository pin and actual pack
  await assert.rejects(buildExecutionImage({...env,MID_BUILD_CONTAINER_IMAGE:image.replace('meteomartini/','foreign/')},deps));
  await assert.rejects(buildExecutionImage(env,{...deps,readImagePin:async()=>{throw Error('missing pin')}}));
 });
+
+
+function promotionAssociationFixture(){
+ const own={id:1305110795,full_name:'MeteoMartini/MID'},sourceSha='a'.repeat(40),originalBaseSha='b'.repeat(40),mergeSha='c'.repeat(40),signerSha='d'.repeat(40),packageSha='e'.repeat(40),mergedAt='2026-12-03T13:53:51Z';
+ const request={sourceSha,originalBaseSha,mergeSha,mergedAt,prNumber:42,sourceAttempt:1,trigger:{schema:'mid.protected-promotion-trigger.v1',stableSha:signerSha,packageSha,installerRunId:33,installerAttempt:1,sourceAttempt:1}};
+ const pr={id:1234,number:42,state:'closed',draft:false,merged:true,merged_at:mergedAt,merge_commit_sha:mergeSha,head:{sha:sourceSha,ref:'chatgpt/v0.9.85.562-example',repo:own},base:{sha:originalBaseSha,ref:'main',repo:own}};
+ const response={head:[structuredClone(pr)],merge:[structuredClone(pr)],pr:structuredClone(pr)};
+ delete response.head[0].merged;delete response.merge[0].merged;
+ const get=async p=>p==='commits/'+sourceSha+'/pulls?per_page=100&page=1'?response.head:p==='commits/'+mergeSha+'/pulls?per_page=100&page=1'?response.merge:p==='pulls/42'?response.pr:Promise.reject(Error('unexpected GET '+p));
+ return {request,signerSha,response,get};
+}
+const associationCases=[
+ ['missing head association',f=>f.response.head=[]],['missing merge association',f=>f.response.merge=[]],['multiple head associations',f=>f.response.head.push(structuredClone(f.response.head[0]))],['wrong PR identity',f=>f.response.merge[0].id++],['foreign head repo',f=>f.response.head[0].head.repo.id=9],['wrong base',f=>f.response.pr.base.sha='f'.repeat(40)],['wrong merge',f=>f.response.merge[0].merge_commit_sha='f'.repeat(40)],['unmerged PR',f=>f.response.pr.merged=false],['open PR',f=>f.response.pr.state='open'],['draft PR',f=>f.response.pr.draft=true],['wrong source attempt',f=>f.request.trigger.sourceAttempt=2],['manual request',f=>f.request.trigger=null],['signer drift',f=>f.request.trigger.stableSha='f'.repeat(40)],['invalid date',f=>f.request.mergedAt='2026-02-31T12:00:00Z'],['changed branch',f=>f.response.head[0].head.ref='chatgpt/other']
+];
+test('historical empty native A/B PR array requires exact protected promotion association and pre-merge timestamps',async()=>{
+ const p=promotionAssociationFixture(),a=await collectPromotionABAssociation(p),f=nativeABFixture(),run={...f.run,run_number:10,head_branch:a.headBranch,created_at:'2026-12-03T11:20:31Z',run_started_at:'2026-12-03T11:20:31Z',updated_at:'2026-12-03T11:54:26Z',pull_requests:[]},expected={...f.expected,association:a};
+ assert.equal(inspectABRun(run,f.jobs,f.artifacts,expected).length,22);
+ assert.equal(selectABRun([run],expected).latest.id,run.id);
+ assert.throws(()=>selectABRun([run],f.expected));
+ assert.throws(()=>inspectABRun(run,f.jobs,f.artifacts,f.expected));
+ for(const mutate of [r=>delete r.pull_requests,r=>r.pull_requests=[{number:999}],r=>r.pull_requests=[{number:42},{number:42}],r=>r.head_branch='chatgpt/foreign',r=>r.updated_at='2026-12-03T13:53:52Z',r=>r.run_started_at='2026-12-03T11:20:30Z',r=>r.created_at='2026-02-31T11:20:31Z',r=>delete r.updated_at,r=>r.pull_requests=[{number:42,head:{sha:'f'.repeat(40),ref:a.headBranch,repo:{id:1305110795}}}]]){
+  const bad=structuredClone(run);mutate(bad);assert.throws(()=>selectABRun([bad],expected));assert.throws(()=>inspectABRun(bad,f.jobs,f.artifacts,expected));
+ }
+});
+for(const [name,mutate] of associationCases)test('protected A/B association rejects '+name,async()=>{const f=promotionAssociationFixture();mutate(f);await assert.rejects(()=>collectPromotionABAssociation(f),/MID_PROTECTED_AB_PROMOTION_ASSOCIATION/);});

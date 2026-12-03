@@ -21,8 +21,42 @@ const fail=s=>{throw Error('MID_PROTECTED_AB_'+s)};
 const own=r=>r?.id===RID&&r.full_name===REPO;
 const positive=n=>Number.isSafeInteger(n)&&n>0;
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-export function inspectABRun(run,jobs,artifacts,{headSha,prNumber,workflowId}){
- if(!positive(run?.id)||!positive(run.run_attempt)||run.workflow_id!==workflowId||run.path!==PILOT||run.event!=='pull_request'||run.name!=='Zwei unabhängige MID-Builds ohne Wiederverwendungsfreigabe vergleichen'||run.status!=='completed'||run.conclusion!=='success'||run.head_sha!==headSha||!own(run.repository)||!own(run.head_repository)||run.pull_requests?.length!==1||run.pull_requests[0]?.number!==prNumber)fail('RUN_IDENTITY');
+// Empty historical run PR arrays require independently observed promotion provenance.
+function abCanonicalTime(value){
+ if(typeof value!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value))return NaN;
+ const t=Date.parse(value);return Number.isFinite(t)&&new Date(t).toISOString()===value.replace(/(\d\d:\d\d:\d\d)Z$/,'$1.000Z')?t:NaN;
+}
+export async function collectPromotionABAssociation({request,signerSha,get}){
+ if(request?.trigger?.schema!=='mid.protected-promotion-trigger.v1'||request.trigger.stableSha!==signerSha||!SHA.test(signerSha??'')||!SHA.test(request.sourceSha??'')||!SHA.test(request.originalBaseSha??'')||!SHA.test(request.mergeSha??'')||!SHA.test(request.trigger.packageSha??'')||!positive(request.prNumber)||!positive(request.trigger.installerRunId)||!positive(request.trigger.installerAttempt)||!positive(request.sourceAttempt)||request.trigger.sourceAttempt!==request.sourceAttempt||!Number.isFinite(abCanonicalTime(request.mergedAt)))fail('PROMOTION_ASSOCIATION');
+ const [head,merge,pr]=await Promise.all([get('commits/'+request.sourceSha+'/pulls?per_page=100&page=1'),get('commits/'+request.mergeSha+'/pulls?per_page=100&page=1'),get('pulls/'+request.prNumber)]);
+ const validate=p=>{
+  if(!positive(p?.id)||p.number!==request.prNumber||p.state!=='closed'||p.draft!==false||p.merged_at!==request.mergedAt||p.merge_commit_sha!==request.mergeSha||p.head?.sha!==request.sourceSha||p.base?.sha!==request.originalBaseSha||p.base?.ref!=='main'||typeof p.head?.ref!=='string'||!p.head.ref||!own(p.head?.repo)||!own(p.base?.repo))fail('PROMOTION_ASSOCIATION');
+  return {id:p.id,number:p.number,headSha:p.head.sha,headBranch:p.head.ref,baseSha:p.base.sha,baseBranch:p.base.ref,mergeSha:p.merge_commit_sha,mergedAt:p.merged_at,repositoryId:RID};
+ };
+ if(!Array.isArray(head)||head.length!==1||!Array.isArray(merge)||merge.length!==1||pr?.merged!==true)fail('PROMOTION_ASSOCIATION');
+ const identity=validate(pr);
+ if(!same(identity,validate(head[0]))||!same(identity,validate(merge[0])))fail('PROMOTION_ASSOCIATION');
+ return identity;
+}
+function abRunPrBound(run,{headSha,prNumber,association}){
+ const prs=run?.pull_requests;
+ if(!Array.isArray(prs)||prs.length>1)return false;
+ if(prs.length===1&&prs[0]?.number!==prNumber)return false;
+ if(!association)return prs.length===1;
+ if(association.number!==prNumber||association.headSha!==headSha||association.repositoryId!==RID||!positive(association.id)||association.headBranch!==run.head_branch||association.baseBranch!=='main'||!SHA.test(association.baseSha??'')||!SHA.test(association.mergeSha??''))return false;
+ const created=abCanonicalTime(run.created_at),started=abCanonicalTime(run.run_started_at),updated=abCanonicalTime(run.updated_at),merged=abCanonicalTime(association.mergedAt);
+ if(![created,started,updated,merged].every(Number.isFinite)||created>started||started>updated||updated>merged)return false;
+ if(prs.length===1){
+  const p=prs[0];
+  for(const [side,sha,ref] of [['head',association.headSha,association.headBranch],['base',association.baseSha,association.baseBranch]]){
+   const part=p[side];if(part===undefined)continue;
+   if(!part||part.sha!==sha||part.ref!==ref||part.repo?.id!==RID)return false;
+  }
+ }
+ return true;
+}
+export function inspectABRun(run,jobs,artifacts,{headSha,prNumber,workflowId,association}){
+ if(!positive(run?.id)||!positive(run.run_attempt)||run.workflow_id!==workflowId||run.path!==PILOT||run.event!=='pull_request'||run.name!=='Zwei unabhängige MID-Builds ohne Wiederverwendungsfreigabe vergleichen'||run.status!=='completed'||run.conclusion!=='success'||run.head_sha!==headSha||!own(run.repository)||!own(run.head_repository)||!abRunPrBound(run,{headSha,prNumber,association}))fail('RUN_IDENTITY');
  const names=['Aktuelle geschützte A/B-Basis prüfen','Unabhängiger Paritätsbuild · a','Unabhängiger Paritätsbuild · b','Vollständige Byte- und Eingabeparität vergleichen','Alle zwanzig A/B-Ausführungen unabhängig vergleichen',...['a','b'].flatMap(a=>AB_SLOTS.map(s=>'Vollständige A/B-Regression · '+a+' · '+s.slot))];
  if(jobs?.total_count!==25||jobs.jobs?.length!==25||new Set(jobs.jobs.map(j=>j.id)).size!==25||new Set(jobs.jobs.map(j=>j.name)).size!==25||jobs.jobs.some(j=>!positive(j.id)||!names.includes(j.name)||j.workflow_name!==run.name||j.status!=='completed'||j.conclusion!=='success'||j.run_id!==run.id||j.run_attempt!==run.run_attempt||j.head_sha!==headSha))fail('JOB_INVENTORY');
  for(const arm of ['a','b'])for(const slot of AB_SLOTS){
@@ -61,9 +95,9 @@ export function verifyProtectedABSignature(bytes,verified,sourceSha){
 }
 // Reopened PRs can legitimately supersede a cancelled read-only pilot. Never
 // search for a green run: only the unique newest native run may qualify.
-export function selectABRun(matches,{headSha,prNumber,workflowId}){
+export function selectABRun(matches,{headSha,prNumber,workflowId,association}){
  if(!Array.isArray(matches)||!matches.length||matches.length>8||new Set(matches.map(r=>r.id)).size!==matches.length||new Set(matches.map(r=>r.run_number)).size!==matches.length)fail('AMBIGUOUS_RUN');
- for(const r of matches)if(!positive(r.id)||!positive(r.run_number)||!positive(r.run_attempt)||r.workflow_id!==workflowId||r.path!==PILOT||r.event!=='pull_request'||r.head_sha!==headSha||!own(r.repository)||!own(r.head_repository)||r.pull_requests?.length!==1||r.pull_requests[0]?.number!==prNumber)fail('RUN_IDENTITY');
+ for(const r of matches)if(!positive(r.id)||!positive(r.run_number)||!positive(r.run_attempt)||r.workflow_id!==workflowId||r.path!==PILOT||r.event!=='pull_request'||r.head_sha!==headSha||!own(r.repository)||!own(r.head_repository)||!abRunPrBound(r,{headSha,prNumber,association}))fail('RUN_IDENTITY');
  const ordered=[...matches].sort((a,b)=>a.run_number-b.run_number);
  if(ordered.some((r,i)=>i>0&&r.id<=ordered[i-1].id))fail('RUN_ORDER');
  const latest=ordered.at(-1),superseded=ordered.slice(0,-1);
@@ -82,11 +116,14 @@ export async function collectProtectedAB({request,signerSha,root,get,download,in
  if(matches.length===0)return null;
  const wf=await get('actions/workflows/build-parity-qualification.yml');
  if(!positive(wf?.id)||wf.path!==PILOT)fail('WORKFLOW_IDENTITY');
- const expected={headSha:request.sourceSha,prNumber:request.prNumber,workflowId:wf.id};
+ const association=await collectPromotionABAssociation({request,signerSha,get});
+ const expected={headSha:request.sourceSha,prNumber:request.prNumber,workflowId:wf.id,association};
  const chosen=selectABRun(matches,expected),id=chosen.latest.id,at=chosen.latest.run_attempt;
  const snapshot=async()=>{
   const [run,attempt,jobs,artifacts]=await Promise.all(['actions/runs/'+id,'actions/runs/'+id+'/attempts/'+at,'actions/runs/'+id+'/attempts/'+at+'/jobs?per_page=100','actions/runs/'+id+'/artifacts?per_page=100'].map(get));
-  const expected={headSha:request.sourceSha,prNumber:request.prNumber,workflowId:wf.id},selected=inspectABRun(run,jobs,artifacts,expected);
+  const observedAssociation=await collectPromotionABAssociation({request,signerSha,get});
+  if(!same(association,observedAssociation))fail('PROMOTION_ASSOCIATION_DRIFT');
+  const selected=inspectABRun(run,jobs,artifacts,expected);
   inspectABRun(attempt,jobs,artifacts,expected);
   if(attempt.run_attempt!==at||run.run_attempt!==at||attempt.id!==id||run.id!==id)fail('ATTEMPT_DRIFT');
   const superseded=[];
@@ -96,7 +133,7 @@ export async function collectProtectedAB({request,signerSha,root,get,download,in
    selectABRun([prior,run],expected);
    superseded.push({runId:prior.id,attempt:prior.run_attempt,runNumber:prior.run_number,jobs:inspectSupersededABJobs(prior,priorJobs)});
   }
-  return {run,attempt,jobs,artifacts,selected,superseded};
+  return {run,attempt,jobs,artifacts,selected,superseded,association:observedAssociation};
  };
  const before=await snapshot(),records=[],manifests=[];let total=0;
  const payload=before.selected.find(a=>a.name.startsWith('mid-build-payload-'));
@@ -131,10 +168,10 @@ export async function collectProtectedAB({request,signerSha,root,get,download,in
  const finalList=await get('actions/runs?head_sha='+request.sourceSha+'&per_page=100');
  if(finalList?.total_count>=100||finalList.workflow_runs?.length!==finalList.total_count)fail('RUN_LIST');
  const finalChosen=selectABRun(finalList.workflow_runs.filter(r=>r.path===PILOT&&r.event==='pull_request'),expected);
- const identity=c=>[c.latest,...c.superseded].map(r=>[r.id,r.run_number,r.run_attempt,r.status,r.conclusion]);
+ const identity=c=>[c.latest,...c.superseded].map(r=>[r.id,r.run_number,r.run_attempt,r.status,r.conclusion,r.head_branch,r.created_at,r.run_started_at,r.updated_at,r.pull_requests]);
  if(!same(identity(chosen),identity(finalChosen)))fail('RUN_LIST_DRIFT');
  const after=await snapshot();if(!same(before,after))fail('FINAL_NATIVE_DRIFT');
- return {schema:'mid.protected-build-ab.v1',repository:REPO,repositoryId:RID,signerSha,sourceHead:request.sourceSha,sourcePr:request.prNumber,promotion:request.trigger,sourceTree:synthetic.tree.sha,payloadArtifact:payload,observedArtifacts:before.selected,supersededRuns:before.superseded,ab,productionChainVerified:true,exactPayloadBytesVerified:true,reuseAuthorized:false,releaseAuthorized:false};
+ return {schema:'mid.protected-build-ab.v1',repository:REPO,repositoryId:RID,signerSha,sourceHead:request.sourceSha,sourcePr:request.prNumber,promotion:request.trigger,promotionAssociation:association,sourceTree:synthetic.tree.sha,payloadArtifact:payload,observedArtifacts:before.selected,supersededRuns:before.superseded,ab,productionChainVerified:true,exactPayloadBytesVerified:true,reuseAuthorized:false,releaseAuthorized:false};
 }
 async function main(){
  const env=process.env,mode=process.argv[2];
