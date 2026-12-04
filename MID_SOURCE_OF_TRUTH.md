@@ -1,3 +1,8 @@
+# MID v0.9.85.566 · Robustere Speicherung von Veröffentlichungsquittungen
+
+- Basis v0.9.85.565 cd8e25bf07d61787c540f63bde44e4b267429593; Installer47290533872 und Source-Signatur/Consumer47292620341 SUCCESS.
+- Source-, Installer-, Worker-/Pages-, Stable- und unabhängige Signatur-/Consumer-Gates bleiben erforderlich.
+
 # MID v0.9.85.565 · Zuverlässigerer Start geprüfter Releases
 
 - Basis v0.9.85.564 a222be52e4defa95a8c84d4aeb69d798235b9d1e; Installer 47209149171, Finalizer und Katalog success.
