@@ -131,7 +131,13 @@ test('policy clock rejects invalid calendar, offset, missing precision and silen
  assert.equal(claimPolicyInstant('2025-02-29T12:27:21.672Z'),null);
 });
 
-import {dispatchInstallerOnce,dispatchReceiptId,exactInstallerRun,packageVersion} from './mid-installer-dispatch.mjs';
+import {dispatchInstallerOnce,dispatchReceiptId,exactInstallerRun,packageVersion,persistInstallerReceipt} from './mid-installer-dispatch.mjs';
+import {mkdtemp,rm,stat} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+test('receipt file is private, create-only and bound to run and attempt',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'mid-receipt-test-'));try{const env={RUNNER_TEMP:dir,GITHUB_RUN_ID:'123',GITHUB_RUN_ATTEMPT:'2'},receipt={runId:456,releaseAuthorized:false};await persistInstallerReceipt(env,receipt);const file=join(dir,'mid-installer-receipt-123-2.json');assert.deepEqual(JSON.parse(await readFile(file,'utf8')),receipt);assert.equal((await stat(file)).mode&0o777,0o600);await assert.rejects(persistInstallerReceipt(env,receipt));await assert.rejects(persistInstallerReceipt({...env,GITHUB_RUN_ID:'../bad'},receipt));}finally{await rm(dir,{recursive:true,force:true})}
+});
 import {createHash} from 'node:crypto';
 test('installer version accepts real-sized canonical Contents objects and rejects corrupted provenance',()=>{
  const bytes=Buffer.from(JSON.stringify({version:'0.9.85.563',padding:'x'.repeat(55370)}));

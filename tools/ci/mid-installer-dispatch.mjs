@@ -4,6 +4,8 @@
 import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
+import {writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
 import {acquireAtomicClaim,githubClaimTransport,claimIdentity} from './cd-atomic-claim.mjs';
 const REPO='MeteoMartini/MID',RID=1305110795,WID=315863138,BOT='mid-release-bot-meteomartini[bot]',BID=333327823;
 const ROOT='https://api.github.com/repos/'+REPO+'/',HTML='https://github.com/'+REPO+'/actions/runs/';
@@ -11,6 +13,11 @@ const SHA=/^[a-f0-9]{40}$/,positive=x=>Number.isSafeInteger(x)&&x>0,valid=x=>typ
 const sameRepo=x=>x?.id===RID&&x.full_name===REPO;
 const bot=x=>x?.id===BID&&x.login===BOT&&x.type==='Bot';
 const fail=reason=>{throw Error('MID_INSTALL_DISPATCH_'+reason)};
+export async function persistInstallerReceipt(env,receipt){
+ if(typeof env.RUNNER_TEMP!=='string'||!env.RUNNER_TEMP.startsWith('/')||![env.GITHUB_RUN_ID,env.GITHUB_RUN_ATTEMPT].every(x=>/^[1-9][0-9]{0,14}$/.test(x??'')))fail('RECEIPT_PATH');
+ const path=join(env.RUNNER_TEMP,`mid-installer-receipt-${env.GITHUB_RUN_ID}-${env.GITHUB_RUN_ATTEMPT}.json`);
+ await writeFile(path,JSON.stringify(receipt)+'\n',{flag:'wx',mode:0o600});
+}
 const SKIP_WORKFLOW_BLOB='e679cb19a517e74ccca7ba57e0008e71b46ba74d';
 const SKIP_JOBS=['Release-ZIP prüfen und immutable Snapshot vorbereiten','Vollständig geprüften Release sammeln und committen','Geprüften MID-Worker sicher automatisch veröffentlichen','GitHub-Pages-Artefakt parallel vorbereiten','MID auf GitHub Pages veröffentlichen · Versuch 1','Pages-Retry abkühlen · 1','MID auf GitHub Pages veröffentlichen · Versuch 2','Pages-Retry abkühlen · 2','MID auf GitHub Pages veröffentlichen · Versuch 3','Erfolgreichen Pages-/Worker-Release finalisieren','SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren','Release-Core, Build, Audit und iOS prüfen','Release-Heavy · ${{ matrix.shard }} · ${{ matrix.map_group }}','Release-Core-Regression · ${{ matrix.shard }}'];
 function exactBotPushSkip(r,zip){return positive(r?.id)&&r.workflow_id===WID&&r.path==='.github/workflows/install-mid.yml'&&r.event==='push'&&r.head_branch==='main'&&r.head_sha===zip&&sameRepo(r.repository)&&sameRepo(r.head_repository)&&bot(r.actor)&&bot(r.triggering_actor)&&r.run_attempt===1&&r.status==='completed'&&r.conclusion==='skipped'}
@@ -111,7 +118,7 @@ export async function runInstallerDispatch(env=process.env,fetchImpl=globalThis.
  return dispatchInstallerOnce({scope,sourceRunId:Number(env.SOURCE_RUN_ID),publisherRunId:Number(env.GITHUB_RUN_ID),publisherAttempt:Number(env.GITHUB_RUN_ATTEMPT),sourceHead:env.EXPECTED_HEAD_SHA,branch:env.EXPECTED_BRANCH,get,
   acquire:(s,owner)=>acquireAtomicClaim({scope:s,owner,...transport()}),
   verifyClaim:async c=>{const t=transport();await t.verifyPolicy();const r=await t.readRef(c.ref);if(r.ref!==c.ref||r.object?.type!=='commit'||r.object.sha!==c.commitSha)fail('CLAIM_READBACK')},
-  post:(path,body)=>api('POST',path,body),recordReceipt:receipt=>new Promise((resolve,reject)=>process.stderr.write(JSON.stringify(receipt)+'\n',error=>error?reject(error):resolve())),pause:n=>new Promise(r=>setTimeout(r,n*1000))});
+  post:(path,body)=>api('POST',path,body),recordReceipt:async receipt=>{await persistInstallerReceipt(env,receipt);await new Promise((resolve,reject)=>process.stderr.write(JSON.stringify(receipt)+'\n',error=>error?reject(error):resolve()))},pause:n=>new Promise(r=>setTimeout(r,n*1000))});
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{console.log(JSON.stringify(await runInstallerDispatch()))}
