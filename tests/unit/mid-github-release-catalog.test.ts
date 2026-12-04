@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {readFileSync} from 'node:fs';
-import {assessMidCatalogEvidence,renderMidCatalogBody,verifyMidCatalogReadback,verifyMidExistingCatalogLatest,verifyMidTagReservation,verifyMidNoopCatalog} from '../../tools/release/publish-verified-release-catalog.mjs';
+import {assessMidCatalogEvidence,renderMidCatalogBody,verifyMidCatalogReadback,verifyMidExistingCatalogLatest,verifyMidTagReservation,verifyMidNoopCatalog,observeMidCatalogAfterAmbiguousPost} from '../../tools/release/publish-verified-release-catalog.mjs';
 import {validMidCatalogNotes} from '../../tools/release/release-notes-schema.mjs';
 const sha='a'.repeat(40),packageSha='b'.repeat(40),mergeSha='c'.repeat(40),
  version='0.9.85.497',runId=44121560818;
@@ -245,6 +245,49 @@ describe('MID post-Stable GitHub Releases catalog eligibility (not recovery auth
   expect(verifyMidExistingCatalogLatest({...evidence,existingRelease:{...existingRelease,target_commitish:'main'}})).toBe(false);
   expect(verifyMidExistingCatalogLatest({...evidence,latestRelease:{id:15,tag_name:'v0.9.85.119'}})).toBe(false);
   expect(verifyMidExistingCatalogLatest({...evidence,tagRef:{...tagRef,object:{type:'commit',sha:'b'.repeat(40)}}})).toBe(false);
+ });
+ it('ambiguous POST observations never grant original receipt, replay or release authority',()=>{
+  const tag='v'+version,body=renderMidCatalogBody({tag,notes:baseline().notes,sha,runId});
+  const tagRef={ref:'refs/tags/'+tag,object:{type:'commit',sha}};
+  const release={id:15,tag_name:tag,target_commitish:sha,name:'MID '+tag,draft:false,
+   prerelease:false,assets:[],body,author:{login:'foreign-writer'}};
+  const paths=['git/ref/tags/'+tag,'releases/tags/'+tag,'releases/latest',
+   'git/ref/heads/main','git/ref/heads/mid-stable'];
+  const nominal=[tagRef,release,{id:15,tag_name:tag,target_commitish:sha},{object:{sha}},{object:{sha}}];
+  for(const [index,value,state,count] of [
+   [-1,null,'EXACT_CATALOG_OBSERVED_ONLY',5],
+   [0,{...tagRef,object:{type:'commit',sha:mergeSha}},'HOLD_CONFLICT',1],
+   [1,null,'HOLD_RELEASE_NOT_OBSERVED',2],
+   [1,{...release,target_commitish:'main'},'HOLD_CONFLICT',5],
+   [1,{...release,body:'wrong'},'HOLD_CONFLICT',5],
+   [1,{...release,assets:[{}]},'HOLD_CONFLICT',5],
+   [2,{...nominal[2],id:99},'HOLD_CONFLICT',5],
+   [3,{object:{sha:mergeSha}},'HOLD_CONFLICT',5],
+   [4,{object:{sha:mergeSha}},'HOLD_CONFLICT',5],
+  ] as const){
+   const reads:string[]=[];
+   const observed=observeMidCatalogAfterAmbiguousPost({createdTag:tagRef,reservedTag:tagRef,tag,sha,body,
+    read:(path:string)=>{reads.push(path);const n=paths.indexOf(path);return n===index?value:nominal[n]}});
+   expect(observed).toEqual({state,originalReceiptVerified:false,replayAuthorized:false,releaseAuthorized:false});
+   expect(reads).toEqual(paths.slice(0,count));
+  }
+  expect(observeMidCatalogAfterAmbiguousPost({createdTag:null,reservedTag:tagRef,tag,sha,body,
+   read:()=>{throw Error('must not read')}}).state).toBe('HOLD_RESERVATION_UNVERIFIED');
+  expect(observeMidCatalogAfterAmbiguousPost({createdTag:tagRef,reservedTag:tagRef,tag,sha,body,
+   read:()=>{throw Error('GET failed')}})).toEqual({state:'HOLD_READBACK_ERROR',
+    originalReceiptVerified:false,replayAuthorized:false,releaseAuthorized:false});
+ });
+ it('the POST catch remains diagnostic-only and rethrows the original exception',()=>{
+  const publisher=readFileSync(new URL('../../tools/release/publish-verified-release-catalog.mjs',import.meta.url),'utf8');
+  const begin=publisher.indexOf('}catch(postError){');
+  const end=publisher.indexOf('const postTag=githubApi',begin);
+  expect(begin).toBeGreaterThanOrEqual(0);
+  expect(end).toBeGreaterThan(begin);
+  const branch=publisher.slice(begin,end);
+  expect(branch).toContain('MID_GITHUB_CATALOG_POST_OBSERVATION=');
+  expect(branch).toContain('throw postError;');
+  expect(branch).not.toContain('MID_GITHUB_CATALOG_ENTRY=');
+  expect(branch).not.toContain("'POST'");
  });
  it('readback requires real latest-release identity, exact tag, SHA and metadata',()=>{
   const tag='v'+version,body=renderMidCatalogBody({tag,notes:baseline().notes,sha,runId});

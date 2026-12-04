@@ -91,6 +91,29 @@ export function verifyMidNoopCatalog({sha,versions,notes,currentRun,currentRunId
 }
 
 // An idempotent entry is only complete if GitHub still lists it as latest.
+// An observed effect cannot replace the original POST response or grant
+// downstream authority. This bounded read-only check never replays a POST.
+export function observeMidCatalogAfterAmbiguousPost({createdTag,reservedTag,tag,sha,body,read}={}){
+ const result=state=>Object.freeze({state,originalReceiptVerified:false,replayAuthorized:false,releaseAuthorized:false});
+ if(typeof read!=='function'||typeof body!=='string'||!body.length||
+    typeof tag!=='string'||!/^v0\.\d+\.\d+\.\d+$/.test(tag)||
+    !verifyMidTagReservation({createdTag,readback:reservedTag,tag,sha}))
+  return result('HOLD_RESERVATION_UNVERIFIED');
+ try{
+  const postTag=read('git/ref/tags/'+tag,true);
+  if(!verifyMidTagReservation({createdTag,readback:postTag,tag,sha}))return result('HOLD_CONFLICT');
+  const postRelease=read('releases/tags/'+tag,true);
+  if(postRelease===null)return result('HOLD_RELEASE_NOT_OBSERVED');
+  const latestRelease=read('releases/latest',false);
+  const main=read('git/ref/heads/main',false);
+  const stable=read('git/ref/heads/mid-stable',false);
+  if(main?.object?.sha!==sha||stable?.object?.sha!==sha||
+     !verifyMidExistingCatalogLatest({existingRelease:postRelease,tagRef:postTag,latestRelease,tag,sha,body}))
+   return result('HOLD_CONFLICT');
+  return result('EXACT_CATALOG_OBSERVED_ONLY');
+ }catch{return result('HOLD_READBACK_ERROR')}
+}
+
 export function verifyMidExistingCatalogLatest({existingRelease,tagRef,latestRelease,tag,sha,body}){
  return verifyMidCatalogReadback({created:existingRelease,postTag:tagRef,
    postRelease:existingRelease,latestRelease,tag,sha,body});
@@ -288,20 +311,12 @@ export function publishMidCatalogFromInstaller(){
    body,draft:false,prerelease:false,make_latest:'true'
   });
  }catch(postError){
-  // A 5xx or transport failure may have committed the single POST. Read back
-  // its exact result; never send a second POST or infer success from the tag.
-  const observedTag=githubApi('repos/'+REPO+'/git/ref/tags/'+tag,'GET',undefined,true);
-  const observedRelease=githubApi('repos/'+REPO+'/releases/tags/'+tag,'GET',undefined,true);
-  const observedLatest=githubApi('repos/'+REPO+'/releases/latest');
-  if(refSha('main')!==sha||refSha('mid-stable')!==sha||
-     !verifyMidExistingCatalogLatest({existingRelease:observedRelease,
-       tagRef:observedTag,latestRelease:observedLatest,tag,sha,body}))
-   throw postError;
-  console.log('MID_GITHUB_CATALOG_ENTRY='+JSON.stringify({
-   version,tag,sha,runId,releaseId:observedRelease.id,catalogOnly:true,
-   recoveryAuthorized:false,ambiguousPostReadback:true
-  }));
-  return;
+  const observation=observeMidCatalogAfterAmbiguousPost({
+   createdTag,reservedTag,tag,sha,body,
+   read:(path,optional404)=>githubApi('repos/'+REPO+'/'+path,'GET',undefined,optional404)
+  });
+  console.warn('MID_GITHUB_CATALOG_POST_OBSERVATION='+JSON.stringify({tag,sha,runId,attempt,...observation}));
+  throw postError;
  }
  const postTag=githubApi('repos/'+REPO+'/git/ref/tags/'+tag);
  const postRelease=githubApi('repos/'+REPO+'/releases/tags/'+tag);
