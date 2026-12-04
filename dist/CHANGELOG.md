@@ -1,3 +1,132 @@
+# MID v0.9.85.565
+
+- Die automatische Veröffentlichung verarbeitet größere Projektdateien zuverlässig und erkennt vollständig übersprungene interne Läufe.
+
+# MID v0.9.85.564
+
+- Die geschützte Nachprüfung erkennt Build-Zeitpunkte innerhalb der von GitHub gemeldeten Abschlusssekunde zuverlässig.
+
+# MID v0.9.85.563
+
+- Fehlende oder ungültige Ensemble-Wetterwerte werden in der eigenen Warnlogik zuverlässiger von echten Nullwerten unterschieden. Amtliche Warnungen bleiben getrennt.
+- Dialoge erhalten eine konsistentere Fokusführung und zuverlässigere Rückkehr zum auslösenden Bedienelement, auch bei verschachtelten Fenstern und Scrollbewegungen.
+- Die technischen Veröffentlichungsprüfungen erhalten zusätzliche Herkunfts-, Signatur-, Paket- und Wiederanlaufsicherungen. Die regulären Qualitätsprüfungen bleiben verpflichtend.
+
+# MID v0.9.85.562
+
+- Die geschützte Nachprüfung erkennt den bereits veröffentlichten älteren CD-Integrationsbranch anhand seiner exakten Herkunft.
+- Alle regulären Release- und Sicherheitsprüfungen bleiben verpflichtend.
+
+# MID v0.9.85.561
+
+- Der Veröffentlichungsprozess erhält eine geschützte Reservierung gegen doppelte Verarbeitung.
+- Vorbereitete Folgeversionen können nach belegter erfolgreicher Veröffentlichung über den bestehenden vollständigen Prüfpfad aktiviert werden.
+- Zusätzliche vollständige Vergleichsprüfungen prüfen die Gleichwertigkeit unabhängig gebauter und wiederverwendeter Web-Artefakte.
+
+# MID v0.9.85.560
+
+- Die Veröffentlichung prüft die Vollständigkeit ihrer Release-Informationen bereits vor dem Build.
+- Enthält die in v0.9.85.558 erfolgreich veröffentlichte Korrektur der Kartenzeitprüfung.
+- Der Veröffentlichungsprozess erkennt die geprüfte Installer-Version auch nach Aktualisierungen seiner Build-Werkzeuge zuverlässig.
+- Die verlustfreie Transportaufbereitung der vollständigen RUC-Prüfdaten benötigt weniger Rechenzeit.
+
+# MID v0.9.85.558
+
+- Die Qualitätsprüfung der Kartenzeitsteuerung berücksichtigt verspätet eintreffende Originaldaten und bewahrt den gewählten Gültigkeitszeitpunkt.
+- Enthält die bereits geprüften Verbesserungen der Stylesheet-Verarbeitung aus dem noch nicht veröffentlichten Vorgänger.
+
+# MID v0.9.85.556
+
+- Die App-Buildwerkzeuge erhalten Verbesserungen für das Nachladen von CSS und die Aufbereitung der Web-App. Wetterdaten, Warnungen und die fachliche Darstellung bleiben unverändert.
+
+# MID v0.9.85.555
+
+- Die Diagramm-Bibliothek erhält Korrekturen für Größenänderungen, Tooltip-Positionen, Touch- und Tastaturbedienung sowie nicht darstellbare Koordinaten. Wetterwerte, NoData-Verträge und fachliche Diagrammlogik bleiben unverändert.
+- Softwareupdates werden zusätzlich mit einer frühen, tatsächlichen Build- und Größenprüfung abgesichert.
+
+# MID v0.9.85.554
+
+- Die technische App-Hülle erhält Sicherheits- und Stabilitätskorrekturen. Die Standortfreigabe unter iOS wird zuverlässiger angefordert; Browser-Fallback und bestehende Berechtigungsregeln bleiben erhalten.
+
+# MID v0.9.85.553
+
+- Die technische Stylesheet-Verarbeitung wird aktualisiert. URL-Schreibweisen, CSS-Quellverweise und Fehlermeldungen werden zuverlässiger verarbeitet.
+
+# MID v0.9.85.552
+
+- Die technische Prüf- und Veröffentlichungsumgebung erhält eine aktualisierte, festgeschriebene Python-Setup-Komponente.
+
+# MID v0.9.85.551
+
+- Die technische Zuverlässigkeit der Veröffentlichungsprüfung bei wiederholten Prüfabläufen wird verbessert.
+- Die Entwicklungsumgebung erhält einen geprüften Sicherheitsfix für die Archivverarbeitung.
+
+# MID v0.9.85.550
+
+- Die technische Nachvollziehbarkeit blockierter Veröffentlichungsprüfungen wird verbessert.
+
+# MID v0.9.85.549
+
+- Die technische Browser-Prüfumgebung berücksichtigt ein zusätzliches eng begrenztes regionales Ubuntu-Mirrorprofil.
+
+# MID v0.9.85.548
+
+- Die technische Herkunftsprüfung wiederholter Veröffentlichungsprüfungen wird präzisiert.
+
+# MID v0.9.85.547
+
+- Die technische Browser-Prüfumgebung erhält eine zusätzliche Erreichbarkeitsprüfung für Paketarchive.
+- Die Herkunftsprüfung berücksichtigt die unterschiedlichen Zeitangaben regulärer CI-Wiederholungsversuche.
+
+# MID v0.9.85.546
+
+- Die technischen Release-Prüfungen erhalten robustere Prüfpläne und eine korrigierte Prüfung der Zertifikatsherkunft.
+
+# MID v0.9.85.545
+
+- Die technische Build- und Veröffentlichungsumgebung erhält ein Sicherheitsupdate. Wetterdaten und Bedienung bleiben unverändert.
+
+# MID v0.9.85.544
+
+- Die technische Release- und Widget-Publikationsinfrastruktur erhält ein geprüftes Wartungsupdate. Wetterdaten, Warnungen und Bedienung bleiben unverändert.
+
+# MID v0.9.85.543
+
+- Die technische Nachvollziehbarkeit der Release-Prüfungen wird um unabhängig abgeleitete Prüfpläne und präzisere Herkunftsnachweise erweitert.
+
+# MID v0.9.85.542
+
+- Die technische Sicherheitsanalyse wird mit einem aktualisierten CodeQL-Prüfpaket gepflegt.
+
+# MID v0.9.85.541
+
+- Die technische Nachvollziehbarkeit der Release-Prüfungen wird verbessert. Wetterdaten, Warnungen und Bedienung bleiben unverändert.
+
+# MID v0.9.85.540
+
+- Technische Prüfmodule für spätere automatisierte Review-Wiederaufnahme werden ergänzt. Wetterdaten, Warnungen und Bedienung bleiben unverändert.
+- Eine Sicherheitslücke in einer Build-Abhängigkeit wird durch das offizielle Herstellerupdate geschlossen.
+
+# MID v0.9.85.539
+
+- Die technischen Freigabebeobachtungen prüfen Vorgängerveröffentlichungen und Veröffentlichungszeitpunkte einheitlicher. Wetterdaten, Warnungen und Bedienung bleiben unverändert.
+
+# MID v0.9.85.538
+
+- Unabhängige technische Vergleichsbuilds prüfen jetzt auch die tatsächlich übertragenen Web-Dateien und unveränderte Build-Eingaben. Wetterdaten, Warnungen und Bedienung bleiben unverändert.
+
+# MID v0.9.85.537
+
+- Die technische Wiederholung vorübergehend fehlgeschlagener Veröffentlichungsprüfungen wird genauer abgesichert. Wetterdaten, Warnungen und Bedienung bleiben unverändert.
+
+# MID v0.9.85.536
+
+- Technische Fehler bei Veröffentlichungen lassen sich anhand des exakten Prüflaufs und seiner vollständigen Jobübersicht besser nachvollziehen. Wetterdaten, Warnungen und Bedienung bleiben unverändert.
+
+# MID v0.9.85.535
+
+- Technische Veröffentlichungsprüfungen erkennen den abgeschlossenen Vorgängerstand zuverlässiger und dokumentieren offene Folgearbeiten. Wetterdaten, Warnungen und Bedienung bleiben unverändert.
+
 # MID v0.9.85.534
 
 - Die technischen Prüfungen der RUC-Datenversorgung werden robuster gegen unvollständige GitHub-Artefaktlisten. Meteorologische Werte, Warnungen und Datenformate bleiben unverändert.

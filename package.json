@@ -1,7 +1,7 @@
 {
   "name": "open-meteo-weather-dashboard",
   "private": true,
-  "version": "0.9.85.534",
+  "version": "0.9.85.565",
   "type": "module",
   "scripts": {
     "test:warning-snow-horizon-coherence": "node scripts/test-warning-snow-horizon-coherence-0985417.mjs",
@@ -582,10 +582,10 @@
   "dependencies": {
     "@capacitor/app": "8.1.2",
     "@capacitor/browser": "8.0.5",
-    "@capacitor/core": "8.5.3",
+    "@capacitor/core": "8.6.3",
     "@capacitor/filesystem": "8.1.5",
-    "@capacitor/geolocation": "8.2.4",
-    "@capacitor/ios": "8.5.3",
+    "@capacitor/geolocation": "8.2.5",
+    "@capacitor/ios": "8.6.3",
     "@capacitor/share": "8.0.3",
     "@capacitor/splash-screen": "8.0.2",
     "@capacitor/status-bar": "8.0.4",
@@ -598,25 +598,28 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "react-is": "19.2.8",
-    "recharts": "3.10.1"
+    "recharts": "3.11.3"
   },
   "devDependencies": {
-    "@capacitor/cli": "8.5.3",
+    "@capacitor/cli": "8.6.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
-    "@vitejs/plugin-react": "6.1.2",
+    "@vitejs/plugin-react": "6.3.0",
     "esbuild": "0.28.2",
-    "postcss": "8.5.31",
+    "postcss": "8.5.34",
     "typescript": "7.0.2",
     "typescript-strada": "npm:typescript@6.0.3",
-    "vite": "8.3.5"
+    "vite": "8.4.0"
   },
-  "packageManager": "npm@10.9.2",
+  "packageManager": "npm@10.9.9",
   "engines": {
     "node": ">=22.12 <25",
     "npm": ">=10 <12"
   },
   "overrides": {
-    "picomatch": "npm:@ryotsu/picomatch@4.0.7-a"
+    "picomatch": "npm:@ryotsu/picomatch@4.0.7-a",
+    "@capacitor/cli": {
+      "tar": "8.0.2"
+    }
   }
 }

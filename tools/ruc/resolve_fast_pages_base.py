@@ -150,9 +150,14 @@ def verified_ruc_nonpublication(api, deployment, status, expected_main):
     return wf.get('sha') == RUC_FALSE_SUCCESS_WORKFLOW_SHA
 
 
-# Exact reviewed installer workflow which introduced the post-Stable catalog.
+# Exact reviewed installer workflows with the same post-Stable catalog job graph.
 # This exception is strictly for Pages baseline identity, never release authority.
-CATALOG_ONLY_INSTALLER_WORKFLOW_SHA = 'f524bb0b7eaa9b86c350194472ae56e16b10eac1'
+# e679: only pinned Node/setup-python/create-app-token updates; all jobs,
+# permissions and release gates are byte-identical to f524 (see MID_560 proof).
+CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS = frozenset({
+    'f524bb0b7eaa9b86c350194472ae56e16b10eac1',
+    'e679cb19a517e74ccca7ba57e0008e71b46ba74d',
+})
 CATALOG_JOB = 'SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren'
 
 
@@ -179,7 +184,7 @@ def verified_catalog_only_installer(api, run, job, stable_sha, source_sha, insta
             and re.fullmatch(r'Install MID v\d+(?:\.\d+){3}',
                              (commit.get('commit') or {}).get('message', '').strip())
             and api(f'contents/{INSTALLER_WORKFLOW}?ref={source_sha}').get('sha')
-            == CATALOG_ONLY_INSTALLER_WORKFLOW_SHA):
+            in CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS):
         return None
     path = f"actions/runs/{run['id']}/attempts/1/jobs?per_page=100"
     inventory = api(path)

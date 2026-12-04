@@ -1,4 +1,5 @@
 import {synopticBrowserFixtureHours} from './lib/synopticBrowserFixtureHours.mjs';
+import {mapBrowserFixtureClockOffset,installMapBrowserFixtureClock} from './lib/mapBrowserFixtureClock.mjs';
 import {gzipSync,gunzipSync} from 'node:zlib';
 import {appendFile,writeFile} from 'node:fs/promises';
 import {installMapBrowserProbe,snapshotMapBrowserProbe} from './lib/mapBrowserPerformanceProbe.mjs';
@@ -101,10 +102,18 @@ async function waitForHeldSynoptic(pending){
 }
 async function verifyCase(width,theme,design='next',profileMemory=false){
  let memoryProfile=null,failGdps=false;
+ const timelineArrivalProbe=width===844&&theme==='dark'&&design==='classic'&&!profileMemory;
+ const caseClockOffsetMs=mapBrowserFixtureClockOffset(runMs,Date.now());
+ let releaseTimelineArrival;
+ const timelineArrival=timelineArrivalProbe?new Promise(resolve=>{releaseTimelineArrival=resolve}):Promise.resolve();
+ let timelineArrivalReleased=false;
  const caseStarted=performance.now(),perfPhases=[];let readyMs=null;
  console.log(`Map case start · ${width}px ${theme} ${design}`);let omitIcon=false,synopticMissing=false,heldSynoptic=null,releaseSynoptic=null,synopticReached=null,failSynoptic=false,holdCatalog=false,releaseCatalog=null,catalogBlocked=null;
  const context=await browser.newContext({viewport:{width,height:920},colorScheme:theme}),page=await context.newPage(),errors=[],requests=[];page.setDefaultTimeout(30000);page.setDefaultNavigationTimeout(45000);page.on('pageerror',e=>errors.push(e.message));page.on('console',async m=>{if(m.type()==='error'){if(m.text().includes('status of 502')&&m.location().url.includes('layers=GDPS_15km_PrecipType-Instant'))return;errors.push(m.text());console.error('Browser console',width,theme,m.location(),m.text());for(const arg of m.args())console.error(await arg.evaluate(value=>value instanceof Error?value.stack:String(value)).catch(()=>''))}});context.on('requestfailed',r=>{if(r.failure()?.errorText!=='net::ERR_ABORTED')console.error('Browser request failed',width,theme,r.url(),r.failure())});page.on('request',r=>requests.push(r.url()));
- await page.route('**/*',async route=>{const url=new URL(route.request().url());if(url.origin===base&&!url.pathname.startsWith('/ruc/')&&!url.pathname.startsWith('/__qa-worker')&&!url.pathname.endsWith('.pbf'))return route.continue();if(url.pathname==='/ruc/latest.json')return route.fulfill({json:{schema:'mid.dwd.ruc.grid.v2',storageProfile:'pages-lossless-v1',run:run.slice(0,16),rucModelFields:{key:rucKey,bytes:rucIndex.length,sha256:createHash('sha256').update(rucIndex).digest('hex')},...(!synopticMissing?{synopticFields:{key:omitIcon?missingIconKey:synopticKey},rucSynopticFields:{key:rucCompositeKey,bytes:rucCompositeIndex.length,sha256:createHash('sha256').update(rucCompositeIndex).digest('hex')}}:{}),modelFields:{key:'runs/qa/model-fields/index.json'},precipitationTotals:{key:'runs/qa/precipitation-totals.json'},observedPrecipitation:{key:'runs/qa/observed-precipitation.json'}}});if(url.pathname===`/ruc/${rucCompositeKey}`)return route.fulfill({body:rucCompositeIndex,contentType:'application/json'});if(url.pathname===`/ruc/${rucKey}`)return route.fulfill({body:rucIndex,contentType:'application/json'});if(url.pathname.includes('/ruc-model-fields/')&&rucObjects.has(url.pathname.split('/').at(-1)))return route.fulfill({body:rucObjects.get(url.pathname.split('/').at(-1)),contentType:'application/octet-stream'});if(url.pathname===`/ruc/${omitIcon?missingIconKey:synopticKey}`){if(holdCatalog)await new Promise(resolve=>{releaseCatalog=resolve;catalogBlocked?.()});return route.fulfill({body:omitIcon?missingIconIndex:synopticIndex,contentType:'application/json'})}if(synopticObjects.has(url.pathname.split('/').at(-1))){if(url.pathname.endsWith(heldSynoptic)){await new Promise(resolve=>{releaseSynoptic=resolve;synopticReached?.()});if(failSynoptic)return route.fulfill({body:Buffer.from('corrupt successor fixture'),contentType:'application/octet-stream'})}return route.fulfill({body:synopticObjects.get(url.pathname.split('/').at(-1)),contentType:'application/octet-stream'})}if(url.pathname.endsWith('/index.json'))return route.fulfill({json:{schema:'mid.icon-d2.fields.v1',run,products}});if(objects.has(url.pathname.split('/').at(-1)))return route.fulfill({body:objects.get(url.pathname.split('/').at(-1)),contentType:'application/json'});if(url.pathname.endsWith('precipitation-totals.json'))return route.fulfill({json:sums(false)});if(url.pathname.endsWith('observed-precipitation.json'))return route.fulfill({json:sums(true)});if(url.pathname.includes('/__qa-worker')){const mode=url.searchParams.get('mode');if(mode==='basemap-vector-tile'||mode==='basemap-glyph')return route.fulfill({body:Buffer.alloc(0),contentType:'application/x-protobuf'});if(mode==='weather-map-wms'&&failGdps&&url.searchParams.get('request')?.toLowerCase()==='getmap'&&url.searchParams.get('layers')==='GDPS_15km_PrecipType-Instant')return route.fulfill({status:502,body:'GDPS fixture unavailable'});if(mode==='composite-wms'||mode==='weather-map-wms')return route.fulfill({body:png,contentType:'image/png'});if(mode==='weather-map-point')return route.fulfill({json:{available:true,value:12.4,unit:'°C',layer:url.searchParams.get('layer'),latitude:Number(url.searchParams.get('lat')),longitude:Number(url.searchParams.get('lon')),time:url.searchParams.get('time'),referenceTime:url.searchParams.get('reference_time'),...(url.searchParams.has('elevation')?{elevation:Number(url.searchParams.get('elevation'))}:{})}});if(mode==='weather-map-metadata')return route.fulfill({json:{layer:url.searchParams.get('layer'),times:[new Date(runMs+hour).toISOString(),new Date(runMs+3*hour).toISOString()],referenceTimes:[run],elevations:[1000,850,500,300],...(url.searchParams.get('layer')?.startsWith('GDPS_')?{}:{pointUnit:'°C'}),styles:[{name:'qa_isoarea',title:'Field'},{name:'qa_isoline_label',title:'Lines'},{name:'CLOUD',title:'Cloud',rendering:'fill'},{name:'INSTPRECIPITATIONTYPE',title:'Instant precipitation type',rendering:'fill'}]}});if(mode==='composite-times')return route.fulfill({json:{serverTime:new Date().toISOString(),dwdRadar:[observedTime],satelliteDayProduct:{provider:'eumetsat',layer:'mtg_fd:vis06_hrfi',label:'MTG FCI',resolutionKm:.5,times:[new Date(runMs+hour).toISOString()]}}});return route.fulfill({json:{available:false,points:[],frames:[],nativeResolutionM:250}})}if(url.pathname.endsWith('/planet'))return route.fulfill({json:{tilejson:'3.0.0',tiles:[base+'/__qa-empty/{z}/{x}/{y}.pbf'],minzoom:0,maxzoom:14,attribution:'OpenStreetMap'}});if(url.pathname.endsWith('.pbf'))return route.fulfill({body:Buffer.alloc(0),contentType:'application/x-protobuf'});return route.fulfill({body:png,contentType:'image/png'})});
+ // Align every main case with the server fixtures, not the current host hour.
+ // Date still advances; real timers/performance and the delayed-reindex probe stay intact.
+ await page.addInitScript(installMapBrowserFixtureClock,caseClockOffsetMs);
+ await page.route('**/*',async route=>{const url=new URL(route.request().url());if(url.origin===base&&!url.pathname.startsWith('/ruc/')&&!url.pathname.startsWith('/__qa-worker')&&!url.pathname.endsWith('.pbf'))return route.continue();if(url.pathname==='/ruc/latest.json')return route.fulfill({json:{schema:'mid.dwd.ruc.grid.v2',storageProfile:'pages-lossless-v1',run:run.slice(0,16),rucModelFields:{key:rucKey,bytes:rucIndex.length,sha256:createHash('sha256').update(rucIndex).digest('hex')},...(!synopticMissing?{synopticFields:{key:omitIcon?missingIconKey:synopticKey},rucSynopticFields:{key:rucCompositeKey,bytes:rucCompositeIndex.length,sha256:createHash('sha256').update(rucCompositeIndex).digest('hex')}}:{}),modelFields:{key:'runs/qa/model-fields/index.json'},precipitationTotals:{key:'runs/qa/precipitation-totals.json'},observedPrecipitation:{key:'runs/qa/observed-precipitation.json'}}});if(url.pathname===`/ruc/${rucCompositeKey}`)return route.fulfill({body:rucCompositeIndex,contentType:'application/json'});if(url.pathname===`/ruc/${rucKey}`)return route.fulfill({body:rucIndex,contentType:'application/json'});if(url.pathname.includes('/ruc-model-fields/')&&rucObjects.has(url.pathname.split('/').at(-1)))return route.fulfill({body:rucObjects.get(url.pathname.split('/').at(-1)),contentType:'application/octet-stream'});if(url.pathname===`/ruc/${omitIcon?missingIconKey:synopticKey}`){if(holdCatalog)await new Promise(resolve=>{releaseCatalog=resolve;catalogBlocked?.()});return route.fulfill({body:omitIcon?missingIconIndex:synopticIndex,contentType:'application/json'})}if(synopticObjects.has(url.pathname.split('/').at(-1))){if(url.pathname.endsWith(heldSynoptic)){await new Promise(resolve=>{releaseSynoptic=resolve;synopticReached?.()});if(failSynoptic)return route.fulfill({body:Buffer.from('corrupt successor fixture'),contentType:'application/octet-stream'})}return route.fulfill({body:synopticObjects.get(url.pathname.split('/').at(-1)),contentType:'application/octet-stream'})}if(url.pathname.endsWith('/index.json'))return route.fulfill({json:{schema:'mid.icon-d2.fields.v1',run,products}});if(objects.has(url.pathname.split('/').at(-1)))return route.fulfill({body:objects.get(url.pathname.split('/').at(-1)),contentType:'application/json'});if(url.pathname.endsWith('precipitation-totals.json'))return route.fulfill({json:{...sums(false),generatedAt:new Date(Date.now()+caseClockOffsetMs).toISOString()}});if(url.pathname.endsWith('observed-precipitation.json'))return route.fulfill({json:{...sums(true),generatedAt:new Date(Date.now()+caseClockOffsetMs).toISOString()}});if(url.pathname.includes('/__qa-worker')){const mode=url.searchParams.get('mode');if(mode==='basemap-vector-tile'||mode==='basemap-glyph')return route.fulfill({body:Buffer.alloc(0),contentType:'application/x-protobuf'});if(mode==='weather-map-wms'&&failGdps&&url.searchParams.get('request')?.toLowerCase()==='getmap'&&url.searchParams.get('layers')==='GDPS_15km_PrecipType-Instant')return route.fulfill({status:502,body:'GDPS fixture unavailable'});if(mode==='composite-wms'||mode==='weather-map-wms')return route.fulfill({body:png,contentType:'image/png'});if(mode==='weather-map-point')return route.fulfill({json:{available:true,value:12.4,unit:'°C',layer:url.searchParams.get('layer'),latitude:Number(url.searchParams.get('lat')),longitude:Number(url.searchParams.get('lon')),time:url.searchParams.get('time'),referenceTime:url.searchParams.get('reference_time'),...(url.searchParams.has('elevation')?{elevation:Number(url.searchParams.get('elevation'))}:{})}});if(mode==='weather-map-metadata')return route.fulfill({json:{layer:url.searchParams.get('layer'),times:[new Date(runMs+hour).toISOString(),new Date(runMs+3*hour).toISOString()],referenceTimes:[run],elevations:[1000,850,500,300],...(url.searchParams.get('layer')?.startsWith('GDPS_')?{}:{pointUnit:'°C'}),styles:[{name:'qa_isoarea',title:'Field'},{name:'qa_isoline_label',title:'Lines'},{name:'CLOUD',title:'Cloud',rendering:'fill'},{name:'INSTPRECIPITATIONTYPE',title:'Instant precipitation type',rendering:'fill'}]}});if(mode==='composite-times'){await timelineArrival;return route.fulfill({json:{serverTime:new Date(Date.now()+caseClockOffsetMs).toISOString(),dwdRadar:[observedTime],satelliteDayProduct:{provider:'eumetsat',layer:'mtg_fd:vis06_hrfi',label:'MTG FCI',resolutionKm:.5,times:[new Date(runMs+hour).toISOString()]}}})};return route.fulfill({json:{available:false,points:[],frames:[],nativeResolutionM:250}})}if(url.pathname.endsWith('/planet'))return route.fulfill({json:{tilejson:'3.0.0',tiles:[base+'/__qa-empty/{z}/{x}/{y}.pbf'],minzoom:0,maxzoom:14,attribution:'OpenStreetMap'}});if(url.pathname.endsWith('.pbf'))return route.fulfill({body:Buffer.alloc(0),contentType:'application/x-protobuf'});return route.fulfill({body:png,contentType:'image/png'})});
  if(perfEnabled)await installMapBrowserProbe(page);
  await page.addInitScript(()=>{const originalError=console.error;console.error=(...args)=>originalError(...args,...args.map(value=>value?.stack||''),new Error('Browser console callsite').stack);const fetchImage=window.fetch;window.__qaDataImageFetches=0;window.fetch=function(input,...args){if(String(input instanceof Request?input.url:input).startsWith('data:image/'))window.__qaDataImageFetches++;return fetchImage.call(this,input,...args)};const original=HTMLCanvasElement.prototype.toDataURL;window.__qaRasterEncodes=0;HTMLCanvasElement.prototype.toDataURL=function(...args){window.__qaRasterEncodes++;return original.apply(this,args)}});
  async function openMapLayers(){
@@ -145,6 +154,19 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
   const value=typeof choice==='string'?choice:
    await direct.locator('option').evaluateAll((options,label)=>options.find(option=>option.label===label)?.value??null,choice.label);
   assert.match(value??'',/^\d+$/,'Term must exist in the real product timeline');
+  const requestedValidTime=await direct.locator(`option[value="${value}"]`).getAttribute('data-valid-time');
+  assert.match(requestedValidTime??'',/^\d+$/,'The requested source term has an exact UTC validity');
+  await page.evaluate(()=>{
+   if(window.__qaTimelineSyncInstalled)return;
+   window.__qaTimelineSyncInstalled=true;window.__qaTimelineSyncEvents=[];
+   for(const type of ['input','change'])document.addEventListener(type,event=>{
+    if(!event.target.matches?.('select[aria-label="Kartentermin auswählen"],.composite-timeline-range input[type="range"]'))return;
+    const select=document.querySelector('select[aria-label="Kartentermin auswählen"]');
+    const range=document.querySelector('.composite-timeline-range input[type="range"]');
+    window.__qaTimelineSyncEvents.push({type,target:event.target.tagName,value:event.target.value,select:select?.value,range:range?.value,max:range?.max,validTime:select?.selectedOptions[0]?.dataset.validTime,at:performance.now()});
+    window.__qaTimelineSyncEvents=window.__qaTimelineSyncEvents.slice(-32);
+   },true);
+  });
   if(compactTimeline){
    // Exercise the accessible native range control like a real user; Playwright's
    // value-only fill can lose the React input/change sequence after model rerenders.
@@ -162,7 +184,7 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
    else if(target===max)await timelineRange.press('End');
    else await timelineRange.fill(value);
   }else await direct.selectOption(value);
-  await page.waitForFunction(expected=>document.querySelector('select[aria-label="Kartentermin auswählen"]')?.value===expected,value).catch(async error=>{
+  await page.waitForFunction(expected=>document.querySelector('select[aria-label="Kartentermin auswählen"] option:checked')?.dataset.validTime===expected,requestedValidTime).catch(async error=>{
    const detail=await page.evaluate(()=>({
     timeline:{rangeCount:document.querySelectorAll('.composite-timeline-range input[type="range"]').length,rangeDisabled:document.querySelector('.composite-timeline-range input[type="range"]')?.disabled,rangeMin:document.querySelector('.composite-timeline-range input[type="range"]')?.min,rangeAria:document.querySelector('.composite-timeline-range input[type="range"]')?.getAttribute('aria-label'),selectDisabled:document.querySelector('select[aria-label="Kartentermin auswählen"]')?.disabled,options:[...document.querySelectorAll('select[aria-label="Kartentermin auswählen"] option')].map(option=>({value:option.value,validTime:option.dataset.validTime,disabled:option.disabled})).slice(0,12),focused:document.activeElement?.outerHTML?.slice(0,320)},
     model:document.querySelector('select[aria-label="Modell für Parameter"]')?.value,
@@ -179,15 +201,52 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
    throw error;
   });
   // The React source-select can commit before the visible native range.
-  // Wait for both controls to reflect the exact same selected source term.
+  // Confirm the exact source validity, synchronized controls and displayed UTC time.
+  // A later original observation may insert a predecessor and change its numeric index.
+  if(timelineArrivalProbe&&!timelineArrivalReleased){
+   timelineArrivalReleased=true;releaseTimelineArrival();
+   await page.waitForFunction(time=>[...document.querySelectorAll('select[aria-label="Kartentermin auswählen"] option')].some(option=>option.dataset.validTime===time),String(Date.parse(observedTime)/1000));
+   console.log('MID_TIMELINE_REINDEX_PROBE',{width,theme,design,requestedIndex:value,requestedValidTime});
+  }
   await page.waitForFunction(expected=>{
    const select=document.querySelector('select[aria-label="Kartentermin auswählen"]');
    const range=document.querySelector('.composite-timeline-range input[type="range"]');
-   return select?.value===expected&&range?.value===expected;
-  },value,{timeout:5000});
-  assert.equal(await timelineRange.inputValue(),value,'Visible range and exact source term stay synchronized');
+   const chosen=select?.selectedOptions[0];
+   const time=document.querySelector('.composite-timeline-time time')||document.querySelector('time.composite-timeline-time');
+   return chosen?.dataset.validTime===expected&&range?.value===select?.value&&
+    Number(range.value)>=Number(range.min)&&Number(range.value)<=Number(range.max)&&
+    time?.dateTime===new Date(Number(expected)*1000).toISOString();
+  },requestedValidTime,{timeout:5000}).catch(async error=>{
+   const detail=await page.evaluate(()=>({
+    selects:[...document.querySelectorAll('select[aria-label="Kartentermin auswählen"]')].map(select=>({value:select.value,disabled:select.disabled,options:[...select.options].map(option=>({value:option.value,validTime:option.dataset.validTime,selected:option.selected})).slice(0,200)})),
+    ranges:[...document.querySelectorAll('.composite-timeline-range input[type="range"]')].map(range=>({value:range.value,min:range.min,max:range.max,disabled:range.disabled,valueText:range.getAttribute('aria-valuetext')})),
+    events:window.__qaTimelineSyncEvents||[],
+    time:document.querySelector('.composite-timeline-time')?.textContent,
+    live:document.querySelector('.composite-live-button')?.className,
+    status:document.querySelector('.unified-layer-status')?.textContent?.slice(0,400),
+    now:new Date().toISOString()
+   }));
+   console.error('MID_TIMELINE_SYNC_FAILURE',JSON.stringify({width,theme,design,requestedIndex:value,expectedValidTime:requestedValidTime,detail}));
+   throw error;
+  });
+  assert.equal(await timelineRange.inputValue(),await direct.inputValue(),'Visible range and source select acknowledge the same current index');
+  assert.equal(await direct.locator('option:checked').getAttribute('data-valid-time'),requestedValidTime,'The exact requested source validity survives timeline insertion');
  }
+ // The first-term boundary needs the complete initial observation catalogue.
+ // Otherwise a correctly preserved source validity may move from index 0 to 1
+ // when the earlier original radar arrives. The separate delayed-arrival case
+ // intentionally keeps that race and verifies its physical-time preservation.
+ if(!timelineArrivalProbe)await page.waitForFunction(time=>
+  [...document.querySelectorAll('select[aria-label="Kartentermin auswählen"] option')].some(option=>option.dataset.validTime===time),
+ String(Date.parse(observedTime)/1000),{timeout:5000});
  await chooseTerm('0');
+ if(timelineArrivalProbe){
+  const selected=await direct.locator('option:checked').getAttribute('data-valid-time');
+  assert.equal(selected,String(runMs/1000+3600),'Delayed earlier radar must not change the requested validity');
+  assert.equal(await direct.inputValue(),'1','The selected source term is reindexed after earlier radar arrival');
+  console.log('MID_TIMELINE_REINDEX_PRESERVED',{selected,index:await direct.inputValue()});
+  await chooseTerm('0'); // Explicitly select the newly available earliest source term for boundary checks.
+ }
  // Selecting a native <select> changes its DOM value before React necessarily
  // commits the prev-button disabled state. The contract remains strict:
  // verify selected value AND disabled state, then repeat the original assertion.
@@ -212,6 +271,12 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
  await nextTerm.click();
  const expectedValidTime=await nextTerm.getAttribute('data-qa-next-valid-time');
  assert.ok(expectedValidTime,'A next confirmed term exists when the button is clicked');
+ await page.waitForFunction(expected=>{
+  const select=document.querySelector('select[aria-label="Kartentermin auswählen"]');
+  const range=document.querySelector('.composite-timeline-range input[type="range"]');
+  return select?.selectedOptions[0]?.dataset.validTime===expected&&range?.value===select?.value&&
+   document.querySelector('time.composite-timeline-time')?.dateTime===new Date(Number(expected)*1000).toISOString();
+ },expectedValidTime,{timeout:5000});
  assert.equal(await direct.locator('option:checked').getAttribute('data-valid-time'),expectedValidTime,
   'One click selects the next valid time even if metadata inserts earlier entries');
  await page.getByRole('button',{name:compactTimeline?'Jetzt':'Aktuell',exact:true}).click();

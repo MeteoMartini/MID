@@ -1,4 +1,48 @@
+# PostCSS 8.5.34 / source-map-js 1.3.0 · v0.9.85.557 (QA candidate, 02.12.2026)
+
+- Isolierte zwei Original-Lockknoten aus #1080 HEAD `a21d40ec03da46721e2b23346f629f01cf397ce3` auf vollständig promotierter .556 `c7460a6d147fd0e9415f118c321f98126cfaf69b`; exakter PostCSS-Rootpin 8.5.34. Offizielle PostCSS-Änderungen: https://github.com/postcss/postcss/blob/8.5.34/CHANGELOG.md ; source-map-js v1.3.0: https://github.com/7rulnik/source-map-js/tree/v1.3.0 . Langwert-Parser, Tab-Caret und Typkorrekturen; source-map-js ^1.2.4 wird durch 1.3.0 erfüllt. Alle übrigen Paket-/Security-Pins und Budgets unverändert. Historische 8.5.33/1.2.2-Belege bleiben historisch; keine Absenkung des Security-Floors.
+- Kuratierter Original-Lockfile-Seed, keine neue npm-Auflösung behauptet; Registry-DNS lokal nicht verfügbar. Native npm-ci, blocking audit:all, exakte SRI-Pinprüfungen, bestehende CSS-Parser-Tests plus Langwert-Fixture, tatsächlicher frischer Build und alle Budgets, bestehende Toolchain-Draft-/Source-/Installer-Gates erforderlich. Keine Laufzeit- oder iOS-Geräteabnahme behauptet. Glob/minimatch bleiben als separate Security-Tranche in #1065 offen.
+
+# Vite 8.4.0 / React-Plugin 6.3.0 / Rolldown 1.3.4 · v0.9.85.556 (QA-Draft, 02.12.2026)
+
+- Isolierter Buildwerkzeug-Scope aus dem aktuellen Dependabot #1080. Exakte Basis .555 `146d513eb6799480893b690719cc91f7c0ac3a42`; Original-HEAD `a21d40ec03da46721e2b23346f629f01cf397ce3`. Die vorherige #985-Inventur wurde durch #1080 abgelöst. Vite 8.4.0 unterstützt Fehler-Recovery für CSS-Preloads, weniger unnötige CSS-Ausgabe und Build-Importanalyse-Arbeit. React-Plugin 6.3.0 verlangt Vite ^8; Node-Engines ^20.19 || >=22.12; CI Node 22.23.5 liegt darin. Rolldown 1.3.4 und 16 Plattformbindungen, Oxc types 0.160.0, optionaler Windows-Prozessstart-Knoten. Oxc-/LightningCSS-/codeSplitting-Vertrag unverändert.
+- Kuratierter Lockfile-Seed aus exakt 21 originalen #1080-Paketknoten und zwei Rootpins; keine vollständige npm-Neuauflösung behauptet. Alle anderen Knoten/Overrides unverändert, insbesondere PostCSS 8.5.33, source-map-js 1.2.2, React, MapLibre, Recharts, Lucide, Capacitor, tar, cross-spawn, picomatch. Registry-SRI aus Original-Lock; unabhängige Registry-Abfrage lokal wegen DNS nicht möglich. Vor Ready echte npm-ci/Policy-/Audit-/Build-/Browser- und Budget-QA auf exaktem neuen HEAD; kein Freigabestatus aus dieser Vorbereitung ableiten.
+- Adaptive Performance-Verträge von .555 unverändert; tatsächliche Roh-/gzip-/Brotli- und Start-/Gesamt-/Feature-Budgets messen. Keine behauptete Laufzeitersparnis vor Messung. Referenz: docs/implementation/MID_VITE_8_4_0_2026_12_02.md. Historische frühere Vite-Pins weiter unten sind keine aktiven Zielwerte.
+
+# Recharts 3.11.3 · v0.9.85.555 (QA-Draft, 02.12.2026)
+
+- Ursprünglicher #985 schlug 3.11.1 vor. Offizielle aktuelle Patchfolge 3.11.1–3.11.3 geprüft: Null-/Nichtendlich-Koordinaten, Tooltip-/Brush-Interaktion, Responsive-Messung, Touch und Tastatur. 3.11.3 ist laut offiziellem GitHub-Release vom 29.11. die aktuelle stabile Patchversion; React 19.2.8/DOM/is und Typepakete bleiben unverändert.
+- Recharts 3.11.3 und victory-vendor 38.1.1: exakte npm-Registry-URLs und Integrities bestätigt; 14 D3-/Typ-Dependency-Ranges des Vendors unverändert. Einziger clsx-Referent war Recharts; der nun unbenötigte Knoten entfällt. Ausschließlich Rootpin und diese drei Lock-Knoten geändert, alle anderen Pakete/Overrides erhalten.
+- Reproduzierbarer Offline-Lock-Abgleich auf exakten .554-Blobkopien: npm 10.9.2, Node 22.16.0, aus öffentlich gelesenen Registry-Metadaten vorbefüllter Lock; `npm install --package-lock-only --offline --ignore-scripts --no-audit --fund=false` erfolgreich, Ergebnis bytegleich zum Seed. Kein online neu aufgelöster Paketgraph, keine tatsächliche Tarball-Installation oder Audit aus diesem Lauf ableiten. Native npm-ci, aktuelle Audits, Typ-/Diagramm-/Tooltip-/Export-/Responsive-/Browser- und Review-QA bleiben Voraussetzung vor Ready; vollständiger Source-/Installer-Pfad unverändert.
+- Vorherige Recharts-Pins in historischen Dokumentationsabschnitten sind keine aktuelle Zielversion. Keine React-, Vite-, MapLibre-, Design- oder Meteorologiemigration in diesem Paket.
+
+# Capacitor 8.6.3 / Geolocation 8.2.5 · v0.9.85.554 (QA-Kandidat, 02.12.2026)
+
+- Capacitor Core / iOS / CLI 8.6.3 bilden eine gemeinsam aktualisierte Familie; Geolocation 8.2.5 akzeptiert weiterhin Core >=8.0.0. Exakte Registry-Pins, frisch auf .553 npm-generiertes Lockfile und echte CLI-generierte App-SPM-Referenz müssen übereinstimmen.
+- @capacitor/cli 8.6.3 -> xcode 4.0.0: kein UUID-Knoten mehr. Das bisherige UUID/Xcode-Problem ist hier durch die reguläre Upstream-Auflösung beseitigt; kein inkompatibles UUID-Override. Die folgenden 8.5.3/UUID-Einträge sind historische Nachweise.
+- Tar8.0.2 bleibt ausschließlich unter dem vorhandenen CLI-Override qualifiziert, weil CLI8.6.3 weiterhin Tar^7.5.3 anfordert. cross-spawn7.1.0, picomatch-Override, PostCSS8.5.33 und sämtliche übrigen Abhängigkeiten bleiben erhalten.
+- Native Proxy-Härtung und Geolocation-iOS-QoS-Patch; aktuelle Kopplungspins und bisherige JSX/Permission/Share-Cleanup-Tests erhalten bzw. auf neue Versionsfamilie migrieren. CLI-SPM-Regeneration gegen echte App-Konfiguration/PBXproj, xcode4-Parser/Identifier und Tar-Template-Kompatibilität regressionsgeschützt. Physische iOS-/Xcode-/VoiceOver-Abnahme folgt daraus nicht. Vollständige aktuelle Source-/Installer-/Stable-Gates bleiben nötig.
+- Nachweis: docs/implementation/MID_CAPACITOR_8_6_3_2026_12_02.md. #985 bleibt für weitere Kandidaten offen.
+
+# PostCSS 8.5.33 · v0.9.85.553 (QA-Kandidat, 02.12.2026)
+
+- Isolierter kompatibler Patch8.5.31→8.5.33 aus#985: konkrete URL-/SourceMap-/Finally-Parserkorrekturen. Exakter npm-Pin und tatsächlich neu erzeugtes Lockfile; nur PostCSS-Knoten/Rootpin geändert. Kein Graph-/Frameworkwechsel. Node22/24 innerhalb unveränderter Engine.
+- Alte PostCSS8.5.31-Einträge unten sind historische Evidenz. Sicherheitsuntergrenzen nanoid/source-map-js und bestehende Tar-/cross-spawn-/picomatch-Korrekturen bleiben. Konkrete neue Parserregressionen im bestehenden Wartungsgate; frische vollständige Source-/Installer-/Stable-QA vor Freigabe. Nachweis: docs/implementation/MID_POSTCSS_8_5_33_2026_12_02.md.
+
 # MID Dependency Upgrade Policy
+
+## Setup Python 7.1.0 · v0.9.85.552 (QA-Draft, 01.12.2026)
+
+- **setup-python 7.1.0**: offizielles Release vom 22.10.2026, direktes Tag auf Commit `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`, GitHub-Commit-Signatur als valid verifiziert. Ursprung #837 bleibt bis belegter Promotion offen.
+- Unveränderte Action-Major-Reihe und Node24-Runtime; Python 3.12, pip-Caches, übrige Actions, Trigger, RUC-Schedules, Berechtigungen und native Gate-Pflicht bleiben unverändert. Neue optionale mirror/mirror-token-Inputs werden nicht verwendet; keine neue Quelle und kein Secret. Upstream: https://github.com/actions/setup-python/releases/tag/v7.1.0 (Cache-/Dependency-Updates und Audit-Korrekturen).
+- Kanonische Quellen und zu prüfende aktive und Legacy-Spiegel auf exakt gleiche, aus #837 stammende Pin-only-Blobs gebracht; registrierte Pin-Regressionen gemeinsam migriert. Der historische v5→v7.0.0-Sync-Ausnahmevertrag bleibt eng und unverändert. Vor Ready native `npm run sync:github-workflows`-Idempotenzprüfung und exakte Draft-/Review-QA erforderlich. Vollständige Source-/Installer-/Stable-Gates unverändert. Die nachfolgenden v7.0.0-Pins sind historische Nachweise, nicht die Zielversion.
+
+## Aktueller CodeQL-Pin · v0.9.85.542 (Source-PR-Kandidat, 01.12.2026)
+
+- **CodeQL: 4.39.5**. Offizielles annotiertes Tagobjekt `e274593ecfcbcdc39c8f034978d84614cebcb71d` löst auf Commit `915412ff23e8b7659517e607487dbeae018f2934` auf. Das Tag ist unsigned; keine Signaturattestierung behauptet. GitHubs Release aktualisiert das Standard-CodeQL-Bundle auf 2.27.6. `init` und `analyze`, beide Workflowspiegel und der explizite Sync-Generator verwenden denselben vollständigen SHA. Ursprung #1057 bleibt bis verifizierter Stable-Promotion offen.
+- Nutzen: aktueller Sicherheitsanalyse-Bundle im vorhandenen JavaScript-/TypeScript-Scan. Unveränderte Action-Major-Reihe und Node24-Action-Runtime; MID Node22, Queries, Trigger, Berechtigungen und Build-Modus bleiben erhalten. Keine Änderung von App-Abhängigkeiten, Lockfile oder cross-spawn-7.1.0-Sicherheitskorrektur.
+- Die nachfolgenden CodeQL-Angaben sind historisch, keine aktuelle Freigabe. Bestehende Pin-, Spiegel-, Regenerations- und Installergrenzen-Tests werden mit gleicher Schutzwirkung migriert. Neuer exakter HEAD benötigt kombinierte Draft-/Review-/Source-/Installer-/Stable-QA; ein erfolgreicher MID-Build ist keine ausgeführte CodeQL-Analyse.
+
 
 ## Aktueller CodeQL-Pin · v0.9.85.475 (Source-PR-Kandidat, 14.11.2026)
 
@@ -16,8 +60,8 @@ Der Stable-Channel übernimmt Abhängigkeits- und Toolchain-Sprünge nur als zus
 - TypeScript: 7.0.2; App- und Node-Typecheck bleiben artefaktfrei.
 - TypeScript-Strada-Test-API: Alias `typescript-strada` auf 6.0.3, ausschließlich für bestehende Regressionen mit der von TypeScript 7 entfernten JavaScript-Compiler-API; niemals für App-/Node-Typecheck.
 - esbuild: 0.28.2, ausschließlich als direkte Testabhängigkeit für isolierte TypeScript-Fachmodul-Regressionen; nicht als Vite-Minifier oder Produktionsbundler.
-- Vite: 8.3.5.
-- `@vitejs/plugin-react`: 6.1.2, nur zusammen mit Vite 8; dieser Vertrag koppelt @vitejs/plugin-react 6 ausdrücklich an Vite 8.
+- Vite: 8.4.0.
+- `@vitejs/plugin-react`: 6.3.0, nur zusammen mit Vite 8; dieser Vertrag koppelt @vitejs/plugin-react 6 ausdrücklich an Vite 8.
 - Vite-8-Buildkern: Oxc für JavaScript-Minifizierung, Lightning CSS für CSS-Minifizierung und Rolldown `output.codeSplitting` für die auditierte React-/Charts-Vendor-Aufteilung. Der veraltete esbuild-Minify- und Rollup-`manualChunks`-Pfad ist nicht mehr Bestandteil des Stable-Vertrags.
 - Lucide React: 1.40.0.
 - MapLibre GL JS: 6.7.0.

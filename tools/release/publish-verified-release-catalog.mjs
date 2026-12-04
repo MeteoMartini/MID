@@ -6,6 +6,7 @@ import {readFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {githubApi} from './github-catalog-api.mjs';
+import {validMidCatalogNotes} from './release-notes-schema.mjs';
 
 const REPO='MeteoMartini/MID';
 const SHA=/^[a-f0-9]{40}$/;
@@ -107,11 +108,7 @@ export function assessMidCatalogEvidence(data={}){
    Object.keys(versions).sort().join('|')!==expectedVersionKeys.join('|')||
    expectedVersionKeys.some(key=>versions[key]!==version))
   return block('VERSION_MIRROR_MISMATCH');
- if(notes?.schema!==1||notes.version!==version||typeof notes.title!=='string'||
-  !notes.title.trim()||notes.title.length>160||
-  !/^20\d\d-\d\d-\d\d$/.test(notes.date||'')||
-  !Array.isArray(notes.external)||notes.external.length<1||notes.external.length>30||
-  notes.external.some(x=>typeof x!=='string'||!x.trim()||x.length>1000))
+ if(!validMidCatalogNotes(notes,version))
   return block('RELEASE_NOTES_INVALID');
  if(!Number.isSafeInteger(runId)||runId<=0||!Number.isSafeInteger(attempt)||attempt<=0||
    run?.id!==runId||run.run_attempt!==attempt||run?.repository?.full_name!==REPO||

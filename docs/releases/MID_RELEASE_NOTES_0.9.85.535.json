@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "version": "0.9.85.535",
-  "title": "Verlässliche Modellantworten und Niederschlagsdaten",
+  "title": "Veröffentlichungsabläufe transparenter beobachten",
   "date": "2026-11-30",
   "external": [
-    "Modellantworten werden eindeutiger ihrer tatsächlichen Quelle zugeordnet. Fehlende Niederschlagswerte werden nicht als trockene Stunden ausgegeben; vorhandene gültige Werte und Quellen bleiben erhalten."
+    "Technische Veröffentlichungsprüfungen erkennen den abgeschlossenen Vorgängerstand zuverlässiger und dokumentieren offene Folgearbeiten. Wetterdaten, Warnungen und Bedienung bleiben unverändert."
   ],
   "internal": [
-    "Selektiver gemeinsamer Intake #1049/#1051 plus Consumer-Härtung aus gesichertem #1054 HEAD 1ef8f2c21214017f20aa76954f544f827f20fa5a. Vier unveränderte Fach-/Testblobs; drei Workerpfade nur .532→.534 Versionszeile. Kein neuer Modellalias, keine zusätzlichen Provideranfragen oder Budgets.",
-    "Echte Originalantworten vor/nach ICON-Cutover am 30.11.2026, KNMI-Richtungs- und AIFS-PoP-Provenienz sowie kanonischer Worker/Consumer und betroffene Originaldaten-Gates müssen separat qualifiziert werden. Keine Produktivfreigabe aus Draft-QA."
+    "Isolierter P0-Intake #526 aus #1056 f1789d9362299f4c96f2c5637394263b84e6994c: 13 exakte Diagnose-/Test-/Workflowblobs. Bestehendes Timing-Audit um rein lesende, SHA-gebundene Wakeup-Beobachtung erweitern; keine Änderung an Source-Bot, Installer, Review-Gate, Freigaben, Publikationslock oder Recovery-Autorität.",
+    "Die lesende Backlog-Abfrage nutzt eine enge GET-Allowlist; der bestehende Preflight besitzt bereits issues:read. Keine neuen Secrets, Schreibrechte, Scheduler oder Gebühren. Beobachtung ist keine atomare Reservierung und autorisiert keinen Release.",
+    "Historische kombinierte Draft-, SHA- und Buildparitätsläufe des Quell-PR sind keine Abnahme dieses selektiven HEAD; neue vollständige Draft-/Source-/Installer-/Stable-QA erforderlich."
   ],
   "sourceOfTruth": [
-    "main=mid-stable=latest/tag v0.9.85.534 71438f090becf7d4cee1db033cacf7e80bc41550; Installer 46359422396 vollständig success, Worker, Pages Versuch 2, Finalizer und Katalog success.",
-    "Gesicherter ursprünglicher #1054 1ef8f2c21214017f20aa76954f544f827f20fa5a; vorherige Draft 46268282934/SHA 46297645934 success nur auf historischem HEAD.",
-    ".534 RUC-Evidenz und Korrekturen bleiben Stable-identisch; #1056/#1038 separate Draft-QA-Owner; keine konkurrierende Aktivierung #1049/#1051."
+    "main=mid-stable=latest/tag v0.9.85.534 71438f090becf7d4cee1db033cacf7e80bc41550; Installer 46359422396 success.",
+    "Original #1056 f1789d9362299f4c96f2c5637394263b84e6994c vollständig erhalten; .535-ICON-Draft #1054 gesondert gehalten bis Originaldatenabnahme. #526 bleibt für Broker-/Review-/Attestierungs-Restumfang offen."
   ]
 }

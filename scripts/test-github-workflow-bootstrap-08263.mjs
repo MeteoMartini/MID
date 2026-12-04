@@ -24,7 +24,11 @@ function sourceTimeBudgetValid(text){
  const sourceBuild=stepLimit('Produktionsbuild und Runtime-Prüfungen durchführen');
  const coreTestStep=Number(matrix.slice(matrix.indexOf('- name: Disjunkten Core-Regressionsteil vollständig ausführen')).match(/timeout-minutes: (\d+)/)?.[1]);
  const shards=(matrix.match(/- shard: core-[1-4]\/4/g)||[]);
- return ruc===20&&sourceBuild===15&&outer>=ruc+sourceBuild+8&&outer<=45&&coreTestStep===13&&shards.length===4&&new Set(shards).size===4&&matrix.includes('fail-fast: false')&&!matrix.includes('continue-on-error');
+ // Only this exact terminal, non-authoritative timing upload may soft-fail.
+ const diagnostic="      - name: Laufzeitbericht ohne Freigabewirkung speichern\n        if: always()\n        continue-on-error: true\n        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2\n        with:\n          name: mid-timings-core-shard-${{ strategy.job-index }}-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/mid-regression-*/timings.json\n          if-no-files-found: warn\n          retention-days: 7\n          include-hidden-files: false";
+ const parts=matrix.split(diagnostic);
+ const diagnosticValid=parts.length===2&&parts[1].trim()===''&&!parts[0].includes('continue-on-error')&&!core.includes('continue-on-error');
+ return ruc===20&&sourceBuild===15&&outer>=ruc+sourceBuild+8&&outer<=45&&coreTestStep===13&&shards.length===4&&new Set(shards).size===4&&matrix.includes('fail-fast: false')&&diagnosticValid;
 }
 if(!sourceTimeBudgetValid(prGate))failures.push('Source-Job muss beide unveränderten Einzelgrenzen plus Setup/iOS/Paketierung innerhalb eines festen 45-Minuten-Rahmens ermöglichen.');
 function rucNativeAdmissionContractValid(text){
@@ -54,6 +58,15 @@ if(sourceTimeBudgetValid(prGate.replace('        timeout-minutes: 20','        t
 if(sourceTimeBudgetValid(prGate.replace('      - name: Produktionsbuild und Runtime-Prüfungen durchführen\n        shell: bash\n        timeout-minutes: 15','      - name: Produktionsbuild und Runtime-Prüfungen durchführen\n        shell: bash\n        timeout-minutes: 16')))failures.push('Source-Build-Einzelgrenze darf nicht erhöht werden.');
 if(sourceTimeBudgetValid(prGate.replace('      - name: Disjunkten Core-Regressionsteil vollständig ausführen\n        shell: bash\n        timeout-minutes: 13','      - name: Disjunkten Core-Regressionsteil vollständig ausführen\n        shell: bash\n        timeout-minutes: 14')))failures.push('Core-Matrix-Einzelgrenze darf nicht erhöht werden.');
 if(sourceTimeBudgetValid(prGate.replace('          - shard: core-4/4\n            map_group: \'\'\n','')))failures.push('Ein fehlender Core-Matrixjob darf nicht durch den Rest freigegeben werden.');
+// Keep the exception exact: never soften a mandatory step, job or different upload.
+const softFailMutations=[
+ prGate.replace('    timeout-minutes: 20\n    permissions:', '    timeout-minutes: 20\n    continue-on-error: true\n    permissions:'),
+ prGate.replace('      - name: Disjunkten Core-Regressionsteil vollständig ausführen\n','      - name: Disjunkten Core-Regressionsteil vollständig ausführen\n        continue-on-error: true\n'),
+ prGate.replace('        if: always()\n        continue-on-error: true\n        uses: actions/upload-artifact@','        if: success()\n        continue-on-error: true\n        uses: actions/upload-artifact@'),
+ prGate.replace('/mid-regression-*/timings.json','/**/*'),
+ prGate.replace('          include-hidden-files: false\n\n  heavy_regressions:', '          include-hidden-files: false\n      - name: Extra\n        run: exit 0\n\n  heavy_regressions:')
+];
+for(const candidate of softFailMutations)if(candidate===prGate||sourceTimeBudgetValid(candidate))failures.push('Unerlaubte oder nicht wirksame Core-Soft-Fail-Mutation.');
 if('preverify' in (pkg.scripts??{}))failures.push('Der reguläre Installationslauf darf aktive Workflowdateien nicht automatisch verändern.');
 if(pkg.scripts?.['sync:github-workflows']!=='node scripts/sync-github-workflows.mjs')failures.push('Explizites Synchronisationsskript fehlt in package.json.');
 if(!baseline.regressionTests?.includes('scripts/test-github-workflow-bootstrap-08263.mjs'))failures.push('Workflow-Paket-Regression fehlt in MID_BASELINE.json.');
@@ -136,6 +149,52 @@ for(const variant of invalidFastArtifacts)if(variant===isolatedFastDiagnostic||i
 const managed=managedFiles.map(([sourceRelative])=>sourceRelative);
 for(const relative of managed)await readFile(path.join(root,'ci','github',relative),'utf8');
 const sourceRelease=await readFile(path.join(root,'ci','github','workflows','agent-source-release.yml'),'utf8');
+const activeSourceRelease=await readFile(path.join(root,'.github','workflows','agent-source-release.yml'),'utf8');
+if(activeSourceRelease!==sourceRelease)failures.push('MID Source-Release: kanonischer und aktiver Workflow müssen bytegleich sein.');
+const installerDispatch=await readFile(path.join(root,'tools','ci','mid-installer-dispatch.mjs'),'utf8');
+function trustedSourceReleaseTriggerValid(text){
+ const event=text.split('\npermissions:')[0]??'';
+ const body=text.split('\n  merge_package_dispatch:')[1]?.split('\n    runs-on:')[0]??'';
+ const branches=event.split('\n    branches:\n')[1]?.match(/^      - '([^']+)'$/gm)??[];
+ return event.includes("  workflow_run:\n") &&
+   event.includes("      - MID ChatGPT/Codex Source-PR Gate\n") &&
+   event.includes("      - completed\n") &&
+   branches.length===2 &&
+   branches[0]==="      - 'chatgpt/**'" &&
+   branches[1]==="      - 'codex/**'" &&
+   body.includes("github.event.workflow_run.conclusion == 'success'") &&
+   body.includes("github.event.workflow_run.event == 'pull_request'") &&
+   body.includes("github.event.workflow_run.head_repository.full_name == github.repository") &&
+   body.includes("startsWith(github.event.workflow_run.head_branch, 'chatgpt/')") &&
+   body.includes("startsWith(github.event.workflow_run.head_branch, 'codex/')") &&
+   text.includes('case "$RUN_HEAD_BRANCH" in') &&
+   text.includes('chatgpt/*|codex/*)') &&
+   text.includes("steps.pr.outputs.already_merged != 'true'") &&
+   text.includes('sha="${EXPECTED_HEAD_SHA}"') &&
+   text.includes('node tools/ci/mid-review-premerge-guard.mjs') &&
+   text.includes('node tools/ci/mid-source-claim.mjs') &&
+   text.includes('node tools/ci/mid-installer-dispatch.mjs') &&
+   text.includes('EXPECTED_PACKAGE_SHA: ${{ steps.package.outputs.package_sha || steps.pr.outputs.package_sha }}') &&
+   installerDispatch.includes("{ref:'main',inputs:{expected_package_sha:zip}}");
+}
+if(!trustedSourceReleaseTriggerValid(sourceRelease))failures.push('Release-Folgeworkflow darf nur von erfolgreichen Source-PR-Gates auf chatgpt/* oder codex/* ausgelöst werden.');
+const hostileReleaseVariants=[
+ ['Copilot-Release-Freigabe',sourceRelease.replace("      - 'codex/**'","      - 'copilot/**'")],
+ ['ungeschützter Release-Trigger',sourceRelease.replace("    branches:\n      - 'chatgpt/**'\n      - 'codex/**'\n",'')],
+ ['zu enger Branch-Glob',sourceRelease.replace("      - 'chatgpt/**'","      - 'chatgpt/*'")],
+ ['Release-Job für Copilot',sourceRelease.replace("startsWith(github.event.workflow_run.head_branch, 'codex/')","startsWith(github.event.workflow_run.head_branch, 'copilot/')")],
+ ['ohne Source-Gate-Success',sourceRelease.replace("github.event.workflow_run.conclusion == 'success'","github.event.workflow_run.conclusion != 'cancelled'")],
+ ['ohne PR-Vertrag',sourceRelease.replace("github.event.workflow_run.event == 'pull_request'","github.event.workflow_run.event != 'push'")],
+ ['ohne SHA-Merge',sourceRelease.replace('sha="${EXPECTED_HEAD_SHA}"','sha="$RUN_HEAD_SHA"')],
+ ['ohne Installer',sourceRelease.replace('node tools/ci/mid-installer-dispatch.mjs','echo no-installer')],
+ ['fremdes Repository',sourceRelease.replace("github.event.workflow_run.head_repository.full_name == github.repository","true")],
+ ['ohne Reviewguard',sourceRelease.replace('node tools/ci/mid-review-premerge-guard.mjs','echo no-reviewguard')],
+ ['ohne atomaren Claim',sourceRelease.replace('node tools/ci/mid-source-claim.mjs','echo no-claim')],
+ ['ohne Paket-SHA',sourceRelease.replace('EXPECTED_PACKAGE_SHA: ${{ steps.package.outputs.package_sha || steps.pr.outputs.package_sha }}','EXPECTED_PACKAGE_SHA: missing')]
+];
+for(const [name,mutant] of hostileReleaseVariants){
+ if(mutant===sourceRelease||trustedSourceReleaseTriggerValid(mutant))failures.push('MID Source-Release: adversariale Negativprobe nicht zurückgewiesen: '+name);
+}
 for(const token of [
   '-f state=all',
   '.state == "open" or .merged_at != null',
@@ -207,4 +266,5 @@ try{
 }finally{await rm(temp,{recursive:true,force:true})}
 
 if(failures.length){console.error('GitHub-Workflow-Paket-Prüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
+await import('../tools/ci/release-self-heal-workflow.test.mjs');
 console.log('Kanonisches GitHub-Workflow-Paket geprüft: Alt-Installer-kompatibel, explizit synchronisierbar, idempotent und ohne Veränderung fremder Workflows.');
