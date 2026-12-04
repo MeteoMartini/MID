@@ -131,10 +131,23 @@ test('policy clock rejects invalid calendar, offset, missing precision and silen
  assert.equal(claimPolicyInstant('2025-02-29T12:27:21.672Z'),null);
 });
 
-import {dispatchInstallerOnce,dispatchReceiptId,exactInstallerRun,packageVersion,persistInstallerReceipt} from './mid-installer-dispatch.mjs';
+import {dispatchInstallerOnce,dispatchReceiptId,exactInstallerRun,packageVersion,persistInstallerReceipt,createInstallerApi} from './mid-installer-dispatch.mjs';
 import {mkdtemp,rm,stat} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+test('native installer HTTP adapter enforces response identity, content type and request cap',async()=>{
+ let calls=0;const mk=(status,body,type,url)=>{const r=new Response(body,{status,headers:{'content-type':type}});Object.defineProperty(r,'url',{value:url});return r};
+ const env={GH_TOKEN:'synthetic-noncredential'};
+ const api=createInstallerApi(env,async(url,o)=>{calls++;assert.equal(o.redirect,'error');assert.equal(o.method,'GET');return mk(200,'{"ok":true}','application/json',url)});
+ for(let i=0;i<30;i++)assert.deepEqual(await api('GET','test'),{status:200,data:{ok:true}});
+ await assert.rejects(api('GET','test'),/REQUEST_LIMIT/);assert.equal(calls,30);
+ const foreign=createInstallerApi(env,async url=>mk(200,'{}','application/json','https://invalid.example/'));await assert.rejects(foreign('GET','test'),/RESPONSE_HOST/);
+ const badType=createInstallerApi(env,async url=>mk(200,'{}','text/html',url));await assert.rejects(badType('GET','test'),/RESPONSE_TYPE/);
+ const missing=createInstallerApi(env,async url=>mk(404,'{}','application/json',url));assert.deepEqual(await missing('GET','test'),{status:404});
+ for(const code of [403,429]){const refused=createInstallerApi(env,async url=>mk(code,'{"message":"refused"}','application/json',url));assert.equal((await refused('GET','test')).status,code)}
+ const large=createInstallerApi(env,async url=>mk(200,'x'.repeat(4*1024*1024+1),'application/json',url));await assert.rejects(large('GET','test'),/RESPONSE_LIMIT/);
+ const invalid=createInstallerApi(env,async url=>mk(200,'{','application/json',url));await assert.rejects(invalid('GET','test'),SyntaxError);
+});
 test('receipt file is private, create-only and bound to run and attempt',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'mid-receipt-test-'));try{const env={RUNNER_TEMP:dir,GITHUB_RUN_ID:'123',GITHUB_RUN_ATTEMPT:'2'},receipt={runId:456,releaseAuthorized:false};await persistInstallerReceipt(env,receipt);const file=join(dir,'mid-installer-receipt-123-2.json');assert.deepEqual(JSON.parse(await readFile(file,'utf8')),receipt);assert.equal((await stat(file)).mode&0o777,0o600);await assert.rejects(persistInstallerReceipt(env,receipt));await assert.rejects(persistInstallerReceipt({...env,GITHUB_RUN_ID:'../bad'},receipt));}finally{await rm(dir,{recursive:true,force:true})}
 });

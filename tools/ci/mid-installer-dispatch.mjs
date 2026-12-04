@@ -96,9 +96,7 @@ function nativeScope(env){
  if(env.GITHUB_ACTIONS!=='true'||env.GITHUB_REPOSITORY!==REPO||env.GITHUB_REPOSITORY_ID!==String(RID)||env.GITHUB_EVENT_NAME!=='workflow_run'||env.GITHUB_JOB!=='merge_package_dispatch'||env.GITHUB_REF!=='refs/heads/main'||env.GITHUB_REF_PROTECTED!=='true'||env.GITHUB_WORKFLOW_REF!==REPO+'/.github/workflows/agent-source-release.yml@refs/heads/main'||env.GITHUB_SHA!==env.GITHUB_WORKFLOW_SHA||env.RELEASE_BOT_SLUG!=='mid-release-bot-meteomartini'||!valid(env.GITHUB_WORKFLOW_SHA)||![env.PR_NUMBER,env.SOURCE_RUN_ID,env.GITHUB_RUN_ID,env.GITHUB_RUN_ATTEMPT].every(x=>/^[1-9][0-9]{0,14}$/.test(x??''))||typeof env.GH_TOKEN!=='string'||env.GH_TOKEN.length<12)fail('HOST');
  if(execFileSync('git',['rev-parse','--verify','HEAD'],{encoding:'utf8',timeout:2000,stdio:['ignore','pipe','ignore']}).trim()!==env.GITHUB_WORKFLOW_SHA)fail('CHECKOUT');
 }
-export async function runInstallerDispatch(env=process.env,fetchImpl=globalThis.fetch){
- nativeScope(env);
- if(!valid(env.EXPECTED_PACKAGE_SHA)||!valid(env.EXPECTED_MERGE_SHA)||!valid(env.EXPECTED_HEAD_SHA))fail('SCOPE');
+export function createInstallerApi(env,fetchImpl=globalThis.fetch){
  let count=0;
  const api=async(method,path,body)=>{
   if(++count>30)fail('REQUEST_LIMIT');
@@ -110,6 +108,12 @@ export async function runInstallerDispatch(env=process.env,fetchImpl=globalThis.
   try{while(true){const {done,value}=await reader.read();if(done)break;if(!(value instanceof Uint8Array)||(length+=value.length)>4*1024*1024)fail('RESPONSE_LIMIT');text+=decoder.decode(value,{stream:true})}text+=decoder.decode()}finally{try{await reader.cancel()}catch{}reader.releaseLock()}
   return {status:response.status,data:JSON.parse(text)};
  };
+ return api;
+}
+export async function runInstallerDispatch(env=process.env,fetchImpl=globalThis.fetch){
+ nativeScope(env);
+ if(!valid(env.EXPECTED_PACKAGE_SHA)||!valid(env.EXPECTED_MERGE_SHA)||!valid(env.EXPECTED_HEAD_SHA))fail('SCOPE');
+ const api=createInstallerApi(env,fetchImpl);
  const get=path=>api('GET',path);
  const pkg=await get('contents/package.json?ref='+env.EXPECTED_PACKAGE_SHA);
  const version=packageVersion(pkg);
