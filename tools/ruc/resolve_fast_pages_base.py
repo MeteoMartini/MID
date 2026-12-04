@@ -239,7 +239,7 @@ def verified_catalog_only_installer(api, run, job, stable_sha, source_sha, insta
 
 
 def resolve_installer_pages(expected_stable, api=gh_api, *, pending_release=None, environment=None,
-                            verify_inactive=None):
+                            verify_inactive=None, verify_historical=None):
     """Accept only the verified installer, Fast deployment, or verified Fast rollback."""
     require(SHA.fullmatch(expected_stable), 'invalid expected Stable SHA')
     require(api('git/ref/heads/mid-stable')['object']['sha'] == expected_stable,
@@ -425,9 +425,12 @@ def resolve_installer_pages(expected_stable, api=gh_api, *, pending_release=None
         require(run_link[2] and run['path'] == '.github/workflows/install-mid.yml'
                 and run.get('status') == 'completed' and run.get('conclusion') == 'success'
                 and type(attempt) is int and type(run.get('run_attempt')) is int
-                and 1 <= attempt < run['run_attempt'] and verify_inactive is not None,
+                and 1 <= attempt < run['run_attempt']
+                and (verify_inactive is not None or
+                     (not inactive_candidate and verify_historical is not None)),
                 'untrusted historical Pages attempt')
-        historic = api(f'actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100')
+        historic_path = f'actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100'
+        historic = api(historic_path)
         entries = historic.get('jobs')
         require(isinstance(entries, list) and len(entries) == historic.get('total_count')
                 and len(entries) <= 100
@@ -499,7 +502,10 @@ def resolve_installer_pages(expected_stable, api=gh_api, *, pending_release=None
         'stable_sha': expected_stable,
     }
     if inactive_candidate or historical_job:
-        require(verify_inactive(identity) is True,
+        # A historical-only RUC proof must not admit an inactive deployment.
+        proof = (verify_inactive if inactive_candidate or verify_historical is None
+                 else verify_historical)
+        require(proof(identity) is True,
                 'Pages archive does not match the public site')
     for path, expected in reversed(observed_statuses):
         require(api(path) == expected, 'Pages deployment status changed during scan')
@@ -509,6 +515,12 @@ def resolve_installer_pages(expected_stable, api=gh_api, *, pending_release=None
         require(api('git/ref/heads/mid-stable')['object']['sha'] == expected_stable
                 and api('git/ref/heads/main')['object']['sha'] == expected_main,
                 'main/Stable lineage changed during public proof')
+    if historical_job:
+        require(api(f'actions/runs/{run_id}') == run
+                and api(historic_path) == historic
+                and api(f'actions/jobs/{job_id}') == job
+                and api(f'actions/runs/{run_id}/artifacts?per_page=100') == inventory,
+                'historical Pages evidence changed during scan')
     if catalog_receipt is not None:
         receipt_path, receipt_inventory = catalog_receipt
         require(api(f'actions/runs/{run_id}') == run and api(receipt_path) == receipt_inventory
@@ -524,7 +536,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--stable-sha', required=True)
     args = parser.parse_args()
-    print(json.dumps(resolve_installer_pages(args.stable_sha, environment=os.environ), sort_keys=True))
+    # Lazy import: install_fast_pages itself imports this resolver.
+    from install_fast_pages import verify_historical_pages
+    print(json.dumps(resolve_installer_pages(
+        args.stable_sha, environment=os.environ,
+        verify_historical=verify_historical_pages), sort_keys=True))
 
 
 if __name__ == '__main__':

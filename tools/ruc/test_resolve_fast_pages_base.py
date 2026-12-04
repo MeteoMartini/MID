@@ -593,6 +593,94 @@ class InstallerPagesResolverTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'historical Pages job missing or ambiguous'):
                     resolve_with(lambda _: True)
 
+    def test_ruc_historical_active_proof_is_not_inactive_admission(self):
+        self.manifest['actions/runs/2'].update(run_attempt=2, status='completed')
+        job = self.manifest['actions/jobs/3']
+        historic_path = 'actions/runs/2/attempts/1/jobs?per_page=100'
+        self.manifest[historic_path] = {'total_count': 1, 'jobs': [dict(job)]}
+        calls = []
+        def proof(identity):
+            calls.append(identity)
+            return identity['artifact_id'] == 4 and identity['artifact_digest'] == DIGEST
+        def resolve_with(callback):
+            return resolve_installer_pages(STABLE, self.manifest.__getitem__,
+                                            verify_historical=callback)
+        self.assertEqual(resolve_with(proof)['artifact_id'], 4)
+        self.assertEqual(len(calls), 1)
+        with self.assertRaisesRegex(ValueError, 'archive does not match'):
+            resolve_with(lambda _: False)
+        # No inactive admission merely because a historical proof is available.
+        path = 'deployments/1/statuses?per_page=1'
+        original = self.manifest[path][0]
+        self.manifest[path] = [{'state': 'inactive'}]
+        self.manifest['deployments/1/statuses?per_page=30'] = [self.manifest[path][0], original]
+        with self.assertRaisesRegex(ValueError, 'not in a safe terminal state'):
+            resolve_with(proof)
+        self.assertEqual(len(calls), 1)
+
+    def test_historical_evidence_must_remain_identical_after_public_proof(self):
+        self.manifest['actions/runs/2'].update(run_attempt=2, status='completed')
+        job = self.manifest['actions/jobs/3']
+        historic_path = 'actions/runs/2/attempts/1/jobs?per_page=100'
+        self.manifest[historic_path] = {'total_count': 1, 'jobs': [dict(job)]}
+        for path in ('actions/runs/2', historic_path, 'actions/jobs/3',
+                     'actions/runs/2/artifacts?per_page=100'):
+            with self.subTest(path=path):
+                proof_done = False
+                def proof(_):
+                    nonlocal proof_done
+                    proof_done = True
+                    return True
+                def api(key):
+                    data = self.manifest[key]
+                    if proof_done and key == path:
+                        return dict(data, changed=True)
+                    return data
+                with self.assertRaisesRegex(ValueError, 'historical Pages evidence changed'):
+                    resolve_installer_pages(STABLE, api, verify_historical=proof)
+
+    def test_ruc_entry_points_supply_historical_public_proof(self):
+        import resolve_fast_pages_base as resolver
+        with (patch.object(resolver, 'resolve_installer_pages',
+                           return_value={'artifact_id': 4}) as resolve,
+              patch.object(install_fast_pages, 'verify_historical_pages') as proof,
+              patch('sys.argv', ['resolve_fast_pages_base.py', '--stable-sha', STABLE]),
+              patch('builtins.print')):
+            resolver.main()
+            self.assertIs(resolve.call_args.kwargs['verify_historical'], proof)
+            self.assertNotIn('verify_inactive', resolve.call_args.kwargs)
+        self.manifest['actions/runs/2'].update(run_attempt=2, status='completed')
+        job = self.manifest['actions/jobs/3']
+        self.manifest['actions/runs/2/attempts/1/jobs?per_page=100'] = {
+            'total_count': 1, 'jobs': [dict(job)],
+        }
+        baseline = resolve_installer_pages(STABLE, self.manifest.__getitem__,
+                                            verify_historical=lambda _: True)
+        with TemporaryDirectory() as temp:
+            bundle = Path(temp)
+            (bundle / 'pages-base.json').write_text(json.dumps(baseline), encoding='utf-8')
+            with patch('verify_fast_pages_publish.verify_historical_pages',
+                       return_value=True) as proof:
+                with self.assertRaisesRegex(FileNotFoundError, 'fast-delivery-proof.json'):
+                    verify_delivery(bundle, bundle, STABLE, api=self.manifest.__getitem__)
+                proof.assert_called_once_with(baseline)
+            with patch('verify_fast_pages_publish.verify_historical_pages', return_value=False):
+                with self.assertRaisesRegex(ValueError, 'archive does not match'):
+                    verify_delivery(bundle, bundle, STABLE, api=self.manifest.__getitem__)
+
+    def test_historical_public_proof_uses_digest_checked_archive(self):
+        identity = {'artifact_id': 4, 'artifact_digest': DIGEST}
+        for matches in (True, False):
+            with self.subTest(matches=matches):
+                with (patch.object(install_fast_pages, 'download_pages',
+                                   return_value=Path('archive.tar')) as download,
+                      patch.object(install_fast_pages, 'public_pages_match',
+                                   return_value=matches) as public):
+                    self.assertIs(install_fast_pages.verify_historical_pages(identity), matches)
+                    self.assertEqual(download.call_args.args[0], identity)
+                    self.assertEqual(public.call_args.args,
+                                     (Path('archive.tar'), download.call_args.args[1]))
+
     def catalog_only_fixture(self):
         run = self.manifest['actions/runs/2']
         actor = 'mid-release-bot-meteomartini[bot]'
