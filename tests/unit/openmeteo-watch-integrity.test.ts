@@ -52,6 +52,40 @@ describe('Open-Meteo watch findings: actual generated Worker paths',()=>{
  });
 });
 
+describe('Strict hourly probability admission in both actual Open-Meteo parser paths',()=>{
+ const makePayload=(probability:unknown)=>{
+  const p=fixture(6);
+  p.hourly.precipitation=Array(8).fill(0);
+  p.hourly.rain=Array(8).fill(0);
+  p.hourly.weather_code=Array(8).fill(3);
+  p.hourly.precipitation_probability=Array(8).fill(probability);
+  return p;
+ };
+ const runSingle=async(p:ReturnType<typeof fixture>)=>{
+  // Mock only the transport in a fresh VM; execute the actual single-model parser.
+  return await runInNewContext(code+'\n;fetchWithDeadline=async()=>({ok:true,text:async()=>JSON.stringify(payload)});fetchForecastFusionModel(model,52,5,undefined,{},false)',{TextEncoder,URLSearchParams,payload:p,model},{timeout:5000});
+ };
+ it.each([null,undefined,NaN,Infinity,-Infinity,-1,101,false,true,'0','85',''])('rejects invalid provider PoP %s without creating a dry or certain hour',async value=>{
+  const p=makePayload(value);
+  const batch=parse(p),single=await runSingle(p);
+  expect(batch.successful).toBe(true);
+  expect(single.successful).toBe(true);
+  expect(batch.hours).toHaveLength(0);
+  expect(single.hours).toHaveLength(0);
+  expect(batch.weatherBundleReady).toBe(false);
+  expect(single.weatherBundleReady).toBe(false);
+ });
+ it.each([0,25.5,85,100])('keeps valid numeric PoP %s and genuine zero precipitation',async value=>{
+  const p=makePayload(value);
+  for(const result of [parse(p),await runSingle(p)]){
+   expect(result.successful).toBe(true);
+   expect(result.hours).toHaveLength(8);
+   expect(result.hours[0].precipitation).toBe(0);
+   expect(result.hours[0].probability).toBe(value);
+  }
+ });
+});
+
 describe('Combined ICON response ownership and Open-Meteo amount integrity',()=>{
  const icon={id:'icon_d2',apiIds:['icon_d2','dwd_icon_d2']};
  const suffix=(section:Record<string,any>,id:string)=>Object.fromEntries(Object.entries(section).map(([key,value])=>[key==='time'?key:key+'_'+id,value]));
