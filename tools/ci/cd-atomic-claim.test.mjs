@@ -149,11 +149,12 @@ test('Installer claim key is global per package, not PR, version, attempt, or wo
 });
 function dispatchFixture({mode='normal',shared=backend()}={}){
  const s=dispatchScope,repo={id:1305110795,full_name:'MeteoMartini/MID'},bot={id:333327823,login:'mid-release-bot-meteomartini[bot]',type:'Bot'},sourceHead=sha('d'),branch='chatgpt/test',runId=123,receipt={workflow_run_id:runId,run_url:'https://api.github.com/repos/MeteoMartini/MID/actions/runs/123',html_url:'https://github.com/MeteoMartini/MID/actions/runs/123'};
- let posts=0,refs=0,reads=0;
+ let posts=0,refs=0,reads=0,requests=0;
  const run={id:runId,workflow_id:315863138,path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',head_branch:'main',head_sha:s.headSha,repository:repo,head_repository:repo,actor:bot,triggering_actor:bot,run_attempt:1};
  const skipped={...run,id:444,event:'push',status:'completed',conclusion:'skipped'};
  const skippedNames=['Release-ZIP prüfen und immutable Snapshot vorbereiten','Vollständig geprüften Release sammeln und committen','Geprüften MID-Worker sicher automatisch veröffentlichen','GitHub-Pages-Artefakt parallel vorbereiten','MID auf GitHub Pages veröffentlichen · Versuch 1','Pages-Retry abkühlen · 1','MID auf GitHub Pages veröffentlichen · Versuch 2','Pages-Retry abkühlen · 2','MID auf GitHub Pages veröffentlichen · Versuch 3','Erfolgreichen Pages-/Worker-Release finalisieren','SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren','Release-Core, Build, Audit und iOS prüfen','Release-Heavy · ${{ matrix.shard }} · ${{ matrix.map_group }}','Release-Core-Regression · ${{ matrix.shard }}'];
  const get=async path=>{
+  requests++;
   let d;
   if(path==='pulls/1088')d={number:1088,state:'closed',merged:true,draft:false,merged_by:bot,merge_commit_sha:s.baseSha,head:{sha:sourceHead,ref:branch,repo},base:{sha:s.epochSha,ref:'main',repo}};
   else if(path==='actions/runs/456')d={id:456,workflow_id:358449552,path:'.github/workflows/chatgpt-pr-gate.yml',event:'pull_request',status:'completed',conclusion:'success',head_sha:sourceHead,head_branch:branch,repository:repo,head_repository:repo};
@@ -171,8 +172,8 @@ function dispatchFixture({mode='normal',shared=backend()}={}){
   else throw Error('unexpected GET '+path);
   return {status:200,data:d};
  };
- const args={scope:s,sourceRunId:456,publisherRunId:789,publisherAttempt:1,sourceHead,branch,get,acquire:(scope,owner)=>acquireAtomicClaim({scope,owner,...shared,...(mode==='claimLost'?{createRef:async(ref,id)=>{await shared.createRef(ref,id);throw Error('lost')}}:{})}),verifyClaim:async c=>{if(mode==='claimDrift')throw Error('claim drift');assert.equal(shared.refs.get(c.ref),c.commitSha)},post:async(path,body)=>{posts++;assert.equal(path,'actions/workflows/315863138/dispatches');assert.deepEqual(body,{ref:'main',inputs:{expected_package_sha:s.headSha}});if(mode==='lost')throw Error('lost');return {status:mode==='noReceipt'?204:200,data:{...receipt,...(mode==='url'?{run_url:'https://else.test'}:{})}}}};
- return {args,get posts(){return posts},get reads(){return reads}};
+ const args={scope:s,sourceRunId:456,publisherRunId:789,publisherAttempt:1,sourceHead,branch,get,acquire:(scope,owner)=>acquireAtomicClaim({scope,owner,...shared,...(mode==='claimLost'?{createRef:async(ref,id)=>{await shared.createRef(ref,id);throw Error('lost')}}:{})}),verifyClaim:async c=>{if(mode==='claimDrift')throw Error('claim drift');assert.equal(shared.refs.get(c.ref),c.commitSha)},post:async(path,body)=>{posts++;requests++;assert.equal(path,'actions/workflows/315863138/dispatches');assert.deepEqual(body,{ref:'main',inputs:{expected_package_sha:s.headSha}});if(mode==='lost')throw Error('lost');return {status:mode==='noReceipt'?204:200,data:{...receipt,...(mode==='url'?{run_url:'https://else.test'}:{})}}}};
+ return {args,get posts(){return posts},get reads(){return reads},get requests(){return requests}};
 }
 test('exact receipt, delayed GET visibility and package-bound run; no repeated POST',async()=>{
  for(const mode of ['normal','lag']){const f=dispatchFixture({mode});const r=await dispatchInstallerOnce(f.args);assert.equal(r.runId,123);assert.equal(r.releaseAuthorized,false);assert.equal(f.posts,1);assert.equal(f.reads,mode==='lag'?3:1)}
@@ -180,6 +181,11 @@ test('exact receipt, delayed GET visibility and package-bound run; no repeated P
 test('only a fully verified inert bot push is ignored by both fences',async()=>{
  const good=dispatchFixture({mode:'skipGood'});await dispatchInstallerOnce(good.args);assert.equal(good.posts,1);
  for(const mode of ['skipActor','skipBlob','skipSteps','skipDuplicate','skipMissing','skipRunId']){const f=dispatchFixture({mode});await assert.rejects(dispatchInstallerOnce(f.args),/EXISTING_OR_UNKNOWN_RUN/);assert.equal(f.posts,0)}
+});
+test('inert inventory with delayed receipt fits publisher request budget',async()=>{
+ const f=dispatchFixture({mode:'skipGood'});const get=f.args.get;let receipts=0;
+ f.args.get=async path=>{if(path==='actions/runs/123'&&++receipts<3){await get(path);return {status:404}}return get(path)};
+ await dispatchInstallerOnce(f.args);assert.equal(f.posts,1);assert.equal(f.requests+1,29); // package GET belongs to native wrapper
 });
 test('unknown receipt or execution, foreign run, missing run, attempt drift, claim drift and ref drift cannot replay',async()=>{
  for(const mode of ['lost','noReceipt','url','foreign','missing','attempt','claimLost','claimDrift','drift','existing']){
