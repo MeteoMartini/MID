@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "version": "0.9.85.567",
+  "date": "2026-12-04",
+  "title": "Robusterer Abgleich bestätigter Release-Merges",
+  "external": [
+    "Die Veröffentlichungssteuerung kann verzögert sichtbare Mergezustände begrenzt erneut prüfen und meldet abweichende Identitäten genauer."
+  ],
+  "internal": [
+    "Höchstens zwei zusätzliche PR-GETs insgesamt über beide Prüfschranken; alle zwölf Identitätsbedingungen und das30Requestlimit bleiben erhalten.",
+    "SHA-gepinnte unveränderliche Workflowmetadata wird einmal pro Dispatch geladen; veränderliche Nachweise weiterhin erneut prüfen. Kein Claim-/POST-/Rerun-Replay."
+  ],
+  "sourceOfTruth": [
+    "Basis v0.9.85.566 5db4ede669dc6af598a8a80f82aa6dacade8aa20; Installer47316594607 und Source-Signatur/Consumer47319648654 SUCCESS.",
+    "Ursache des historischen MID_INSTALL_DISPATCH_PR nicht bewiesen. Vollständige Source-/Installer-/Deployment-/Signatur-/Consumer-Gates bleiben erforderlich; produktive Wiederverwendung gesperrt."
+  ]
+}
