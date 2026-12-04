@@ -101,15 +101,20 @@ def public_pages_match(archive, scratch):
     return True
 
 
+def verify_historical_pages(identity):
+    """Authenticate original archive bytes and the public Pages proof files."""
+    with tempfile.TemporaryDirectory(prefix='.mid-pages-proof-') as directory:
+        proof_dir = Path(directory)
+        return public_pages_match(download_pages(identity, proof_dir), proof_dir)
+
+
 def active_pages(release, scratch=None):
     stable = gh_api('git/ref/heads/mid-stable')['object']['sha']
 
     def check_inactive(identity):
         if scratch is not None:
             return public_pages_match(download_pages(identity, scratch), scratch)
-        with tempfile.TemporaryDirectory(prefix='.mid-pages-proof-') as directory:
-            proof_dir = Path(directory)
-            return public_pages_match(download_pages(identity, proof_dir), proof_dir)
+        return verify_historical_pages(identity)
 
     return resolve_installer_pages(
         stable, pending_release=release, environment=os.environ, verify_inactive=check_inactive,

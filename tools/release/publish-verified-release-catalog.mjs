@@ -40,6 +40,7 @@ export function verifyMidCatalogReadback({created,postTag,postRelease,latestRele
  return Number.isSafeInteger(created?.id)&&created.id>0&&
    postTag?.ref==='refs/tags/'+tag&&postTag.object?.type==='commit'&&postTag.object.sha===sha&&
    postRelease?.id===created.id&&postRelease.tag_name===tag&&
+   postRelease.target_commitish===sha&&latestRelease?.target_commitish===sha&&
    postRelease.name==='MID '+tag&&postRelease.draft===false&&postRelease.prerelease===false&&
    Array.isArray(postRelease.assets)&&postRelease.assets.length===0&&
    typeof postRelease.body==='string'&&normalizeBody(postRelease.body)===normalizeBody(body)&&
@@ -90,6 +91,29 @@ export function verifyMidNoopCatalog({sha,versions,notes,currentRun,currentRunId
 }
 
 // An idempotent entry is only complete if GitHub still lists it as latest.
+// An observed effect cannot replace the original POST response or grant
+// downstream authority. This bounded read-only check never replays a POST.
+export function observeMidCatalogAfterAmbiguousPost({createdTag,reservedTag,tag,sha,body,read}={}){
+ const result=state=>Object.freeze({state,originalReceiptVerified:false,replayAuthorized:false,releaseAuthorized:false});
+ if(typeof read!=='function'||typeof body!=='string'||!body.length||
+    typeof tag!=='string'||!/^v0\.\d+\.\d+\.\d+$/.test(tag)||
+    !verifyMidTagReservation({createdTag,readback:reservedTag,tag,sha}))
+  return result('HOLD_RESERVATION_UNVERIFIED');
+ try{
+  const postTag=read('git/ref/tags/'+tag,true);
+  if(!verifyMidTagReservation({createdTag,readback:postTag,tag,sha}))return result('HOLD_CONFLICT');
+  const postRelease=read('releases/tags/'+tag,true);
+  if(postRelease===null)return result('HOLD_RELEASE_NOT_OBSERVED');
+  const latestRelease=read('releases/latest',false);
+  const main=read('git/ref/heads/main',false);
+  const stable=read('git/ref/heads/mid-stable',false);
+  if(main?.object?.sha!==sha||stable?.object?.sha!==sha||
+     !verifyMidExistingCatalogLatest({existingRelease:postRelease,tagRef:postTag,latestRelease,tag,sha,body}))
+   return result('HOLD_CONFLICT');
+  return result('EXACT_CATALOG_OBSERVED_ONLY');
+ }catch{return result('HOLD_READBACK_ERROR')}
+}
+
 export function verifyMidExistingCatalogLatest({existingRelease,tagRef,latestRelease,tag,sha,body}){
  return verifyMidCatalogReadback({created:existingRelease,postTag:tagRef,
    postRelease:existingRelease,latestRelease,tag,sha,body});
@@ -280,10 +304,20 @@ export function publishMidCatalogFromInstaller(){
  if(refSha('main')!==sha||refSha('mid-stable')!==sha)
   throw Error('Branch drift after tag reservation; orphaned tag requires operator review');
  const body=renderMidCatalogBody({tag,notes,sha,runId});
- const created=githubApi('repos/'+REPO+'/releases','POST',{
-  tag_name:tag,target_commitish:sha,name:'MID '+tag,
-  body,draft:false,prerelease:false,make_latest:'true'
- });
+ let created;
+ try{
+  created=githubApi('repos/'+REPO+'/releases','POST',{
+   tag_name:tag,target_commitish:sha,name:'MID '+tag,
+   body,draft:false,prerelease:false,make_latest:'true'
+  });
+ }catch(postError){
+  const observation=observeMidCatalogAfterAmbiguousPost({
+   createdTag,reservedTag,tag,sha,body,
+   read:(path,optional404)=>githubApi('repos/'+REPO+'/'+path,'GET',undefined,optional404)
+  });
+  console.warn('MID_GITHUB_CATALOG_POST_OBSERVATION='+JSON.stringify({tag,sha,runId,attempt,...observation}));
+  throw postError;
+ }
  const postTag=githubApi('repos/'+REPO+'/git/ref/tags/'+tag);
  const postRelease=githubApi('repos/'+REPO+'/releases/tags/'+tag);
  const latestRelease=githubApi('repos/'+REPO+'/releases/latest');
