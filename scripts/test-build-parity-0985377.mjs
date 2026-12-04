@@ -364,6 +364,37 @@ test('full A/B requires actual exact execution in all twenty slots and complete 
 for(const [name,mutate] of [
  ['missing slot',f=>f.rows.pop()],['duplicate slot',f=>f.rows[1]=f.rows[0]],['foreign arm',f=>f.rows[0].arm='c'],['mixed attempt',f=>f.rows[0].execution.attempt++],['foreign checkout',f=>f.rows[0].execution.checkoutSha='e'.repeat(40)],['different plan',f=>f.rows[0].execution.executionPlanSha256='e'.repeat(64)],['omitted test',f=>f.rows[0].execution.results=[]],['failed test',f=>f.rows[0].execution.results[0].exitCode=1],['changed test bytes',f=>f.rows[0].execution.results[0].sha256='f'.repeat(64)],['changed Node',f=>f.rows[0].manifest.inputs.node='other'],['changed VITE inputs',f=>f.rows[0].manifest.inputs.environmentSha='f'.repeat(64)],['changed dependency lock',f=>f.rows[0].manifest.inputs.lockSha='f'.repeat(64)],['foreign producer manifest',f=>f.rows[0].seedManifestSha256='f'.repeat(64)],['B rebuilds secretly',f=>f.rows[10].builtHere=true],['unverified signature claim',f=>f.rows[0].execution.signatureVerified=true]
 ])test('full A/B rejects '+name,()=>{const f=abFixture();mutate(f);assert.throws(()=>verifyABRows(f));});
+
+function abReplaceSlotTests(f,tests){
+ const plan=f.plans[0];plan.tests=tests;
+ for(const row of f.rows.filter(row=>row.slot===plan.slot))row.execution.results=tests.map(t=>({...t,exitCode:0}));
+}
+test('full A/B rejects a foreign test with no digest, including absent digest on both sides',()=>{
+ for(const mutate of [
+  f=>{f.rows[0].execution.results[0]={name:'test-foreign.mjs',exitCode:0};},
+  f=>{delete f.plans[0].tests[0].sha256;for(const row of f.rows.filter(row=>row.slot===f.plans[0].slot))delete row.execution.results[0].sha256;},
+  f=>abReplaceSlotTests(f,[{name:'test-x.mjs',sha256:'A'.repeat(64)}]),
+  f=>abReplaceSlotTests(f,[{name:'test-x.mjs',sha256:'short'}]),
+  f=>abReplaceSlotTests(f,[{name:'not-a-regression.mjs',sha256:'c'.repeat(64)}]),
+  f=>abReplaceSlotTests(f,[{name:5,sha256:'c'.repeat(64)}]),
+  f=>abReplaceSlotTests(f,[]),
+  f=>abReplaceSlotTests(f,[{name:'test-duplicate.mjs',sha256:'c'.repeat(64)},{name:'test-duplicate.mjs',sha256:'d'.repeat(64)}]),
+  f=>{delete f.plans[0].executionPlanSha256;for(const row of f.rows.filter(row=>row.slot===f.plans[0].slot))delete row.execution.executionPlanSha256;},
+  f=>{f.plans[0].executionPlanSha256='bad';for(const row of f.rows.filter(row=>row.slot===f.plans[0].slot))row.execution.executionPlanSha256='bad';},
+  f=>{f.rows[0].execution.results[0]=null;},
+  f=>{f.rows[0].execution.results[0].sha256=['c'.repeat(64)];},
+  f=>{abReplaceSlotTests(f,[{name:'test-a.mjs',sha256:'c'.repeat(64)},{name:'test-b.mjs',sha256:'d'.repeat(64)}]);f.rows[0].execution.results[1]=f.rows[0].execution.results[0];}
+ ]){const f=abFixture();mutate(f);assert.throws(()=>verifyABRows(f),/MID_BUILD_AB_(PLAN_TEST_INVENTORY|INCOMPLETE_OR_FAILED_TESTS|EXECUTION_IDENTITY)/);}
+});
+test('full A/B exact set comparison is order independent and bounded by existing test inventory limit',()=>{
+ const f=abFixture(),tests=Array.from({length:3000},(_,i)=>({name:'test-bound-'+i+'.mjs',sha256:'c'.repeat(64)}));
+ abReplaceSlotTests(f,tests);
+ const expected=verifyABRows(f);assert.equal(expected.testExecutions,6018);
+ f.rows[0].execution.results.reverse();assert.deepEqual(verifyABRows(f),expected);
+ abReplaceSlotTests(f,[...tests,{name:'test-overflow.mjs',sha256:'c'.repeat(64)}]);
+ assert.throws(()=>verifyABRows(f),/MID_BUILD_AB_PLAN_TEST_INVENTORY/);
+});
+
 test('full A/B workflow executes both complete ten-slot matrices and verifies transferred bytes before reused tests',async()=>{
  const s=await readFile(new URL('../ci/github/workflows/build-parity-qualification.yml',import.meta.url),'utf8');
  assert.match(s,/arm: \[a, b\]/);for(const slot of AB_SLOTS)assert.ok(s.includes(slot.slot));
