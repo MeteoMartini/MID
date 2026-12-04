@@ -34,7 +34,10 @@ for(const token of [
  'Kumulierter Schneefall wird separat zusätzlich ausgewiesen',
  "labelText={mode==='fixed'||analysis.snowDepthIncluded?'Schneelage':'Schneefall'}",
  'Schneefall Σ ${number(active.summary.snowfallTotal)} cm',
- 'Ø modellierte Schneehöhe',
+ 'Ø Tagesmax.-Schneehöhe (Stundenwerte)',
+ 'Schneehöhe: Mittel der stündlich ermittelten Tagesmaxima, modelliert; kein kontinuierliches Maximum.',
+ 'Feste API-Zeitbasis, kein historischer Sommerzeitwechsel.',
+ 'Schneehöhe ≥ 1 cm: mindestens ein entsprechender Stundenwert je vollständiger Tagesreihe.',
  "mode==='fixed'?'—'"
 ])assert.ok(panel.includes(token),`Reisewetter-Schneelagevertrag fehlt: ${token}`);
 assert.ok(travel.includes("case'snow':return (summary.snowDepthMean??NaN)*5+(summary.snowCoverDaysExpected??NaN)*2;"),'Schneeoptimierung muss belegte Schneehöhe/Schneedeckendauer statt kumuliertem Schneefall bewerten; fehlende Eingaben bleiben unbekannt.');

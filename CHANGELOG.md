@@ -1,3 +1,7 @@
+# MID v0.9.85.565
+
+- Die automatische Veröffentlichung verarbeitet größere Projektdateien zuverlässig und erkennt vollständig übersprungene interne Läufe.
+
 # MID v0.9.85.564
 
 - Die geschützte Nachprüfung erkennt Build-Zeitpunkte innerhalb der von GitHub gemeldeten Abschlusssekunde zuverlässig.

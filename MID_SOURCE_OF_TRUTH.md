@@ -1,3 +1,8 @@
+# MID v0.9.85.565 · Zuverlässigerer Start geprüfter Releases
+
+- Basis v0.9.85.564 a222be52e4defa95a8c84d4aeb69d798235b9d1e; Installer 47209149171, Finalizer und Katalog success.
+- Lokale Tests und Prüfungen mit GitHub-Originaldaten sind keine native Freigabe. Source-, Installer-, Signatur- und Consumer-Gates bleiben erforderlich.
+
 # MID v0.9.85.564 · Zuverlässigere Herkunftsprüfung von Release-Builds
 
 - Basis main=mid-stable v0.9.85.563 e59caa96cb4fabf6655ba0a35c8005cc635660d3; Installer 47184203261 und Katalog success.

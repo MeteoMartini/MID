@@ -131,7 +131,36 @@ test('policy clock rejects invalid calendar, offset, missing precision and silen
  assert.equal(claimPolicyInstant('2025-02-29T12:27:21.672Z'),null);
 });
 
-import {dispatchInstallerOnce,dispatchReceiptId,exactInstallerRun} from './mid-installer-dispatch.mjs';
+import {dispatchInstallerOnce,dispatchReceiptId,exactInstallerRun,packageVersion,persistInstallerReceipt,createInstallerApi,runInstallerObservation} from './mid-installer-dispatch.mjs';
+import {mkdtemp,rm,stat} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+test('native installer HTTP adapter enforces response identity, content type and request cap',async()=>{
+ let calls=0;const mk=(status,body,type,url)=>{const r=new Response(body,{status,headers:{'content-type':type}});Object.defineProperty(r,'url',{value:url});return r};
+ const env={GH_TOKEN:'synthetic-noncredential'};
+ const api=createInstallerApi(env,async(url,o)=>{calls++;assert.equal(o.redirect,'error');assert.equal(o.method,'GET');return mk(200,'{"ok":true}','application/json',url)});
+ for(let i=0;i<30;i++)assert.deepEqual(await api('GET','test'),{status:200,data:{ok:true}});
+ await assert.rejects(api('GET','test'),/REQUEST_LIMIT/);assert.equal(calls,30);
+ const foreign=createInstallerApi(env,async url=>mk(200,'{}','application/json','https://invalid.example/'));await assert.rejects(foreign('GET','test'),/RESPONSE_HOST/);
+ const badType=createInstallerApi(env,async url=>mk(200,'{}','text/html',url));await assert.rejects(badType('GET','test'),/RESPONSE_TYPE/);
+ const missing=createInstallerApi(env,async url=>mk(404,'{}','application/json',url));assert.deepEqual(await missing('GET','test'),{status:404});
+ for(const code of [403,429]){const refused=createInstallerApi(env,async url=>mk(code,'{"message":"refused"}','application/json',url));assert.equal((await refused('GET','test')).status,code)}
+ const large=createInstallerApi(env,async url=>mk(200,'x'.repeat(4*1024*1024+1),'application/json',url));await assert.rejects(large('GET','test'),/RESPONSE_LIMIT/);
+ const invalid=createInstallerApi(env,async url=>mk(200,'{','application/json',url));await assert.rejects(invalid('GET','test'),SyntaxError);
+});
+test('receipt file is private, create-only and bound to run and attempt',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'mid-receipt-test-'));try{const env={RUNNER_TEMP:dir,GITHUB_RUN_ID:'123',GITHUB_RUN_ATTEMPT:'2'},receipt={runId:456,releaseAuthorized:false};await persistInstallerReceipt(env,receipt);const file=join(dir,'mid-installer-receipt-123-2.json');assert.deepEqual(JSON.parse(await readFile(file,'utf8')),receipt);assert.equal((await stat(file)).mode&0o777,0o600);await assert.rejects(persistInstallerReceipt(env,receipt));await assert.rejects(persistInstallerReceipt({...env,GITHUB_RUN_ID:'../bad'},receipt));}finally{await rm(dir,{recursive:true,force:true})}
+});
+import {createHash} from 'node:crypto';
+test('installer version accepts real-sized canonical Contents objects and rejects corrupted provenance',()=>{
+ const bytes=Buffer.from(JSON.stringify({version:'0.9.85.563',padding:'x'.repeat(55370)}));
+ const sha=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+ const data={type:'file',path:'package.json',encoding:'base64',size:bytes.length,sha,content:bytes.toString('base64').replace(/.{60}/g,'$&\n')};
+ assert.ok(data.content.length>65536);
+ assert.equal(packageVersion({status:200,data}),'0.9.85.563');
+ for(const change of [{sha:'0'.repeat(40)},{size:bytes.length+1},{path:'other.json'},{type:'symlink'},{encoding:'utf8'},{content:data.content+' '},{size:131073}])assert.throws(()=>packageVersion({status:200,data:{...data,...change}}),/MID_INSTALL_DISPATCH_VERSION/);
+ assert.throws(()=>packageVersion({status:403,data}),/MID_INSTALL_DISPATCH_VERSION/);
+});
 const dispatchScope={kind:'installer-dispatch',pr:1088,version:'0.9.85.563',epochSha:sha('a'),baseSha:sha('b'),headSha:sha('c'),round:0};
 test('Installer claim key is global per package, not PR, version, attempt, or workflow',()=>{
  const s=dispatchScope;assert.equal(claimIdentity(s).ref,claimIdentity({...s,pr:1090,version:'0.9.85.564',epochSha:sha('d'),baseSha:sha('e')}).ref);
@@ -139,9 +168,12 @@ test('Installer claim key is global per package, not PR, version, attempt, or wo
 });
 function dispatchFixture({mode='normal',shared=backend()}={}){
  const s=dispatchScope,repo={id:1305110795,full_name:'MeteoMartini/MID'},bot={id:333327823,login:'mid-release-bot-meteomartini[bot]',type:'Bot'},sourceHead=sha('d'),branch='chatgpt/test',runId=123,receipt={workflow_run_id:runId,run_url:'https://api.github.com/repos/MeteoMartini/MID/actions/runs/123',html_url:'https://github.com/MeteoMartini/MID/actions/runs/123'};
- let posts=0,refs=0,reads=0;
+ let posts=0,refs=0,reads=0,requests=0;
  const run={id:runId,workflow_id:315863138,path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',head_branch:'main',head_sha:s.headSha,repository:repo,head_repository:repo,actor:bot,triggering_actor:bot,run_attempt:1};
+ const skipped={...run,id:444,event:'push',status:'completed',conclusion:'skipped'};
+ const skippedNames=['Release-ZIP prüfen und immutable Snapshot vorbereiten','Vollständig geprüften Release sammeln und committen','Geprüften MID-Worker sicher automatisch veröffentlichen','GitHub-Pages-Artefakt parallel vorbereiten','MID auf GitHub Pages veröffentlichen · Versuch 1','Pages-Retry abkühlen · 1','MID auf GitHub Pages veröffentlichen · Versuch 2','Pages-Retry abkühlen · 2','MID auf GitHub Pages veröffentlichen · Versuch 3','Erfolgreichen Pages-/Worker-Release finalisieren','SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren','Release-Core, Build, Audit und iOS prüfen','Release-Heavy · ${{ matrix.shard }} · ${{ matrix.map_group }}','Release-Core-Regression · ${{ matrix.shard }}'];
  const get=async path=>{
+  requests++;
   let d;
   if(path==='pulls/1088')d={number:1088,state:'closed',merged:true,draft:false,merged_by:bot,merge_commit_sha:s.baseSha,head:{sha:sourceHead,ref:branch,repo},base:{sha:s.epochSha,ref:'main',repo}};
   else if(path==='actions/runs/456')d={id:456,workflow_id:358449552,path:'.github/workflows/chatgpt-pr-gate.yml',event:'pull_request',status:'completed',conclusion:'success',head_sha:sourceHead,head_branch:branch,repository:repo,head_repository:repo};
@@ -149,18 +181,36 @@ function dispatchFixture({mode='normal',shared=backend()}={}){
   else if(path==='commits/'+s.headSha)d={sha:s.headSha,parents:[{sha:s.baseSha}],author:bot,committer:bot,commit:{message:'Prepare MID agent release from PR #1088'},files:[{filename:'MID-professional-replacement.zip',status:'modified'}]};
   else if(path==='git/commits/'+s.baseSha)d={sha:s.baseSha,parents:[{sha:s.epochSha}],message:'MID Agent-Release PR #1088'};
   else if(path==='actions/workflows/315863138')d={id:315863138,path:'.github/workflows/install-mid.yml',state:'active'};
-  else if(path.includes('/runs?head_sha='))d=mode==='existing'?{total_count:1,workflow_runs:[run]}:{total_count:0,workflow_runs:[]};
+  else if(path.includes('/runs?head_sha='))d=mode==='existing'?{total_count:1,workflow_runs:[run]}:mode.startsWith('skip')?{total_count:1,workflow_runs:[{...skipped,...(mode==='skipActor'?{actor:{}}:{})}]}:{total_count:0,workflow_runs:[]};
+  else if(path.startsWith('contents/.github/workflows/install-mid.yml?ref=')){assert.equal(path,'contents/.github/workflows/install-mid.yml?ref='+s.headSha);d={type:'file',path:'.github/workflows/install-mid.yml',sha:mode==='skipBlob'?sha('e'):'e679cb19a517e74ccca7ba57e0008e71b46ba74d'}}
+  else if(path==='actions/runs/444')d=mode==='skipRunId'?{...skipped,id:445}:skipped;
+  else if(path==='actions/runs/444/attempts/1/jobs?per_page=100'){const jobs=skippedNames.map((name,i)=>({id:i+1,name,run_id:444,run_attempt:1,status:'completed',conclusion:'skipped',steps:[]}));if(mode==='skipSteps')jobs[0].steps=[{}];if(mode==='skipDuplicate')jobs[1].name=jobs[0].name;if(mode==='skipMissing')jobs.pop();d={total_count:14,jobs}}
   else if(path==='branches/main'){refs++;d={protected:true,commit:{sha:mode==='drift'&&refs>1?sha('e'):s.headSha}}}
   else if(path==='branches/mid-stable')d={protected:true,commit:{sha:s.epochSha}};
   else if(path==='actions/runs/123'){reads++;if(mode==='missing'||(mode==='lag'&&reads<3))return {status:404};d={...run,...(mode==='foreign'?{head_sha:sha('e')}:mode==='attempt'?{run_attempt:2}: {})}}
   else throw Error('unexpected GET '+path);
   return {status:200,data:d};
  };
- const args={scope:s,sourceRunId:456,publisherRunId:789,publisherAttempt:1,sourceHead,branch,get,acquire:(scope,owner)=>acquireAtomicClaim({scope,owner,...shared,...(mode==='claimLost'?{createRef:async(ref,id)=>{await shared.createRef(ref,id);throw Error('lost')}}:{})}),verifyClaim:async c=>{if(mode==='claimDrift')throw Error('claim drift');assert.equal(shared.refs.get(c.ref),c.commitSha)},post:async(path,body)=>{posts++;assert.equal(path,'actions/workflows/315863138/dispatches');assert.deepEqual(body,{ref:'main',inputs:{expected_package_sha:s.headSha}});if(mode==='lost')throw Error('lost');return {status:mode==='noReceipt'?204:200,data:{...receipt,...(mode==='url'?{run_url:'https://else.test'}:{})}}}};
- return {args,get posts(){return posts},get reads(){return reads}};
+ const args={scope:s,sourceRunId:456,publisherRunId:789,publisherAttempt:1,sourceHead,branch,get,acquire:(scope,owner)=>acquireAtomicClaim({scope,owner,...shared,...(mode==='claimLost'?{createRef:async(ref,id)=>{await shared.createRef(ref,id);throw Error('lost')}}:{})}),verifyClaim:async c=>{if(mode==='claimDrift')throw Error('claim drift');assert.equal(shared.refs.get(c.ref),c.commitSha)},post:async(path,body)=>{posts++;requests++;assert.equal(path,'actions/workflows/315863138/dispatches');assert.deepEqual(body,{ref:'main',inputs:{expected_package_sha:s.headSha}});if(mode==='lost')throw Error('lost');return {status:mode==='noReceipt'?204:200,data:{...receipt,...(mode==='url'?{run_url:'https://else.test'}:{})}}}};
+ const receipts=[];args.recordReceipt=async value=>{if(mode==='sinkFail')throw Error('sink');receipts.push(value)};
+ return {args,receipts,get posts(){return posts},get reads(){return reads},get requests(){return requests}};
 }
 test('exact receipt, delayed GET visibility and package-bound run; no repeated POST',async()=>{
  for(const mode of ['normal','lag']){const f=dispatchFixture({mode});const r=await dispatchInstallerOnce(f.args);assert.equal(r.runId,123);assert.equal(r.releaseAuthorized,false);assert.equal(f.posts,1);assert.equal(f.reads,mode==='lag'?3:1)}
+});
+test('only a fully verified inert bot push is ignored by both fences',async()=>{
+ const good=dispatchFixture({mode:'skipGood'});await dispatchInstallerOnce(good.args);assert.equal(good.posts,1);
+ for(const mode of ['skipActor','skipBlob','skipSteps','skipDuplicate','skipMissing','skipRunId']){const f=dispatchFixture({mode});await assert.rejects(dispatchInstallerOnce(f.args),/EXISTING_OR_UNKNOWN_RUN/);assert.equal(f.posts,0)}
+});
+test('inert inventory with delayed receipt fits publisher request budget',async()=>{
+ const f=dispatchFixture({mode:'skipGood'});const get=f.args.get;let receipts=0;
+ f.args.get=async path=>{if(path==='actions/runs/123'&&++receipts<3){await get(path);return {status:404}}return get(path)};
+ await dispatchInstallerOnce(f.args);assert.equal(f.posts,1);assert.equal(f.requests+1,29); // package GET belongs to native wrapper
+});
+test('validated receipt is recorded before readback, and sink failure never retries POST',async()=>{
+ const f=dispatchFixture({mode:'missing'});await assert.rejects(dispatchInstallerOnce(f.args));assert.equal(f.receipts.length,1);assert.equal(f.receipts[0].runId,123);assert.equal(f.receipts[0].releaseAuthorized,false);assert.equal(f.posts,1);
+ const s=dispatchFixture({mode:'sinkFail'});await assert.rejects(dispatchInstallerOnce(s.args));assert.equal(s.posts,1);assert.equal(s.reads,0);await assert.rejects(dispatchInstallerOnce(s.args));assert.equal(s.posts,1);
+ const bad=dispatchFixture({mode:'noReceipt'});await assert.rejects(dispatchInstallerOnce(bad.args));assert.equal(bad.receipts.length,0);
 });
 test('unknown receipt or execution, foreign run, missing run, attempt drift, claim drift and ref drift cannot replay',async()=>{
  for(const mode of ['lost','noReceipt','url','foreign','missing','attempt','claimLost','claimDrift','drift','existing']){
@@ -172,4 +222,60 @@ test('two protocol participants cannot dispatch the same ZIP twice',async()=>{
  const shared=backend(),a=dispatchFixture({shared}),b=dispatchFixture({shared});
  const r=await Promise.allSettled([dispatchInstallerOnce(a.args),dispatchInstallerOnce(b.args)]);
  assert.equal(r.filter(x=>x.status==='fulfilled').length,1);assert.equal(a.posts+b.posts,1);
+});
+function observationFixture(change=()=>{}){
+ const f=dispatchFixture(),s=f.args.scope,identity=claimIdentity(s),claim=sha('e');
+ const input={scope:s,sourceRunId:456,publisherRunId:789,publisherAttempt:1,sourceHead:f.args.sourceHead,branch:f.args.branch,claimCommitSha:claim};
+ const bytes=Buffer.from(JSON.stringify({schema:'mid.atomic-claim-record.v2',repository:'MeteoMartini/MID',...identity,owner:'installer-dispatch:789:1:456',actionAuthorized:false,releaseAuthorized:false},null,2)+'\n');
+ const recordFile={type:'file',path:'.mid/cd-claim.json',encoding:'base64',size:bytes.length,sha:createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),content:bytes.toString('base64')};
+ const calls=[];
+ const fetchImpl=async(url,o)=>{
+  assert.equal(o.method,'GET');calls.push(url);const path=url.replace('https://api.github.com/repos/MeteoMartini/MID/','');let data,status=200;
+  if(path==='rulesets?per_page=100')data=guardRows.map(x=>({id:x.id,name:x.name,target:x.target}));
+  else if(path.startsWith('rulesets/'))data=structuredClone(guardRows.find(x=>x.id===Number(path.split('/')[1])));
+  else if(path==='git/ref/'+identity.ref.slice(5))data={ref:identity.ref,object:{type:'commit',sha:claim}};
+  else if(path==='git/commits/'+claim)data={sha:claim,parents:[{sha:s.baseSha}],message:'MID CD claim '+createHash('sha256').update(bytes).digest('hex')};
+  else if(path==='contents/.mid/cd-claim.json?ref='+claim)data=structuredClone(recordFile);
+  else if(path.includes('/runs?head_sha='))data={total_count:1,workflow_runs:[(await f.args.get('actions/runs/123')).data]};
+  else data=(await f.args.get(path)).data;
+  const response={data,status};change(path,response,input);const text=JSON.stringify(response.data),encoded=new TextEncoder().encode(text),stream=new ReadableStream({start(c){c.enqueue(encoded.slice(0,7));c.enqueue(encoded.slice(7));c.close()}});
+  const r=new Response(stream,{status:response.status,headers:{'content-type':'application/json'}});Object.defineProperty(r,'url',{value:url});return r;
+ };
+ return{input,fetchImpl,calls};
+}
+test('native read-only recovery verifies immutable claim, lineage and singleton run with streamed HTTP',async()=>{
+ const f=observationFixture();const r=await runInstallerObservation(f.input,{GH_TOKEN:'synthetic-noncredential'},f.fetchImpl);assert.equal(r.state,'OBSERVED_INSTALLER_RUN_ONLY');assert.equal(r.runId,123);assert.equal(r.receiptOriginalVerified,false);assert.equal(r.replayAuthorized,false);assert.equal(r.releaseAuthorized,false);assert.equal(f.calls.length,18);
+});
+test('streamed native dispatch transport preserves receipt file through delayed and failed readback',async()=>{
+ for(const outcome of ['late','429','lost-post']){
+  const dir=await mkdtemp(join(tmpdir(),'mid-native-dispatch-'));try{
+   const f=dispatchFixture({mode:'skipGood'}),env={GH_TOKEN:'synthetic-noncredential',RUNNER_TEMP:dir,GITHUB_RUN_ID:'789',GITHUB_RUN_ATTEMPT:'1'};let reads=0,postCount=0,requests=0;
+   const bytes=Buffer.from(JSON.stringify({version:f.args.scope.version,padding:'x'.repeat(55370)}));const pkg={type:'file',path:'package.json',encoding:'base64',size:bytes.length,sha:createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),content:bytes.toString('base64')};
+   const api=createInstallerApi(env,async(url,o)=>{
+    requests++;let r;const path=url.replace('https://api.github.com/repos/MeteoMartini/MID/','');
+    if(o.method==='POST'){postCount++;if(outcome==='lost-post')throw Error('response lost');r=await f.args.post(path,JSON.parse(o.body))}
+    else {assert.equal(o.method,'GET');if(path.startsWith('contents/package.json?'))r={status:200,data:pkg};else if(path==='actions/runs/123'&&++reads<3)r={status:outcome==='429'?429:404,data:{}};else r=await f.args.get(path)}
+    const data=new TextEncoder().encode(JSON.stringify(r.data??{}));const response=new Response(new ReadableStream({start(c){c.enqueue(data.slice(0,17));c.enqueue(data.slice(17));c.close()}}),{status:r.status,headers:{'content-type':'application/json'}});Object.defineProperty(response,'url',{value:url});return response;
+   });
+   assert.equal(packageVersion(await api('GET','contents/package.json?ref='+f.args.scope.headSha)),f.args.scope.version);
+   const args={...f.args,get:p=>api('GET',p),post:(p,b)=>api('POST',p,b),recordReceipt:r=>persistInstallerReceipt(env,r)};
+   if(outcome==='late'){await dispatchInstallerOnce(args);assert.equal(requests,29)}else await assert.rejects(dispatchInstallerOnce(args));
+   assert.equal(postCount,1);
+   const file=join(dir,'mid-installer-receipt-789-1.json');if(outcome==='lost-post')await assert.rejects(readFile(file));else{const receipt=JSON.parse(await readFile(file,'utf8'));assert.equal(receipt.runId,123);assert.equal(receipt.releaseAuthorized,false)}
+  }finally{await rm(dir,{recursive:true,force:true})}
+ }
+});
+test('read-only recovery holds on missing claim, malformed record, source drift, ambiguous inventory or foreign run',async()=>{
+ const cases=[
+  (p,r)=>{if(p.startsWith('git/ref/'))r.status=404},
+  (p,r)=>{if(p.startsWith('contents/.mid/'))r.data.content+='!'},
+  (p,r)=>{if(p==='actions/runs/456')r.data.conclusion='failure'},
+  (p,r)=>{if(p.includes('/runs?head_sha='))r.data.total_count=0},
+  (p,r)=>{if(p.includes('/runs?head_sha=')){r.data.total_count=2;r.data.workflow_runs.push(r.data.workflow_runs[0])}},
+  (p,r)=>{if(p==='actions/runs/123')r.data.head_sha=sha('f')},
+  (p,r)=>{if(p==='actions/runs/123')r.data.run_attempt=2},
+  (p,r)=>{if(p==='actions/runs/123')r.status=429}
+ ];
+ for(const change of cases){const f=observationFixture(change);await assert.rejects(runInstallerObservation(f.input,{GH_TOKEN:'synthetic-noncredential'},f.fetchImpl))}
+ const conflict=observationFixture();conflict.input.originalReceipt={runId:999};await assert.rejects(runInstallerObservation(conflict.input,{GH_TOKEN:'synthetic-noncredential'},conflict.fetchImpl),/RECEIPT_CONFLICT/);
 });
