@@ -150,11 +150,20 @@ export async function inspectRemoteSnapshot(manifest,repository,token) {
   const data=[];
   for (const change of manifest.changes) {
     const pr=await api(repository,'pulls/'+change.pr,token);
-    const files=[];
+    if(pr.number!==change.pr||!Number.isSafeInteger(pr.changed_files)||pr.changed_files<1)
+      throw Error('Invalid PR file inventory identity');
+    const files=[],names=new Set();
+    const pathOk=p=>typeof p==='string'&&p.length>0&&p.length<1024&&!p.includes('\\')&&!/[\x00-\x1f\x7f]/.test(p)&&p.split('/').every(s=>s!==''&&s!=='.'&&s!=='..');
     for (let page=1; page<=10; page++) {
       const list=await api(repository,'pulls/'+change.pr+'/files?per_page=100&page='+page,token);
-      if (!Array.isArray(list)) throw Error('Missing file inventory');
-      files.push(...list);
+      if(!Array.isArray(list)||list.length>100)throw Error('Missing or oversized file inventory');
+      for(const f of list){
+        if(!pathOk(f?.filename)||names.has(f.filename)||
+           !['added','removed','modified','renamed','copied','changed','unchanged'].includes(f.status)||
+           (['renamed','copied'].includes(f.status)&&!pathOk(f.previous_filename))||
+           (f.previous_filename!=null&&!pathOk(f.previous_filename)))throw Error('Invalid or duplicate file inventory');
+        names.add(f.filename);files.push(f);
+      }
       if (list.length<100) break;
       if (page===10) throw Error('Incomplete file inventory');
     }
@@ -164,21 +173,22 @@ export async function inspectRemoteSnapshot(manifest,repository,token) {
     if (identity(pr)!==identity(fresh)) throw Error('PR changed during file inventory');
     data.push({number:pr.number,state:pr.state,draft:pr.draft,merged:pr.merged,
       headSha:pr.head?.sha,headRef:pr.head?.ref,headRepo:pr.head?.repo?.full_name,
-      base:pr.base?.ref,baseSha:pr.base?.sha,
-      files:[...new Set(files.flatMap(f=>f.status==='renamed'?[f.filename,f.previous_filename]:[f.filename]))]});
+      base:pr.base?.ref,baseSha:pr.base?.sha,fileCount:pr.changed_files,
+      files:[...new Set(files.flatMap(f=>['renamed','copied'].includes(f.status)?[f.filename,f.previous_filename]:[f.filename]))]});
+  }
+  // Recheck every head after all inventories; a later PR fetch must not hide an earlier head update.
+  for (const candidate of data) {
+    const finalPr=await api(repository,'pulls/'+candidate.number,token);
+    if (finalPr.number!==candidate.number||finalPr.changed_files!==candidate.fileCount||
+        finalPr.head?.sha!==candidate.headSha || finalPr.head?.ref!==candidate.headRef ||
+        finalPr.head?.repo?.full_name!==candidate.headRepo || finalPr.base?.ref!==candidate.base ||
+        finalPr.base?.sha!==candidate.baseSha || finalPr.state!==candidate.state || finalPr.draft!==candidate.draft ||
+        finalPr.merged!==candidate.merged) throw Error('PR changed before planning completed');
   }
   const [finalMain,finalStable]=await Promise.all([
     api(repository,'git/ref/heads/main',token),api(repository,'git/ref/heads/mid-stable',token),
   ]);
   if (main.object?.sha !== finalMain.object?.sha || stable.object?.sha !== finalStable.object?.sha) throw Error('Main/Stable changed during planning');
-  // Recheck every head after all inventories; a later PR fetch must not hide an earlier head update.
-  for (const candidate of data) {
-    const finalPr=await api(repository,'pulls/'+candidate.number,token);
-    if (finalPr.head?.sha!==candidate.headSha || finalPr.head?.ref!==candidate.headRef ||
-        finalPr.head?.repo?.full_name!==candidate.headRepo || finalPr.base?.ref!==candidate.base ||
-        finalPr.base?.sha!==candidate.baseSha || finalPr.state!==candidate.state || finalPr.draft!==candidate.draft ||
-        finalPr.merged!==candidate.merged) throw Error('PR changed before planning completed');
-  }
   const current={mainSha:main.object?.sha,stableSha:stable.object?.sha,repository};
   return {plan:analyzeCandidates(manifest,current,data),current,
     verifiedCandidates:data.map(p=>({pr:p.number,headSha:p.headSha,files:p.files}))};
