@@ -40,6 +40,7 @@ export function verifyMidCatalogReadback({created,postTag,postRelease,latestRele
  return Number.isSafeInteger(created?.id)&&created.id>0&&
    postTag?.ref==='refs/tags/'+tag&&postTag.object?.type==='commit'&&postTag.object.sha===sha&&
    postRelease?.id===created.id&&postRelease.tag_name===tag&&
+   postRelease.target_commitish===sha&&latestRelease?.target_commitish===sha&&
    postRelease.name==='MID '+tag&&postRelease.draft===false&&postRelease.prerelease===false&&
    Array.isArray(postRelease.assets)&&postRelease.assets.length===0&&
    typeof postRelease.body==='string'&&normalizeBody(postRelease.body)===normalizeBody(body)&&
@@ -280,10 +281,28 @@ export function publishMidCatalogFromInstaller(){
  if(refSha('main')!==sha||refSha('mid-stable')!==sha)
   throw Error('Branch drift after tag reservation; orphaned tag requires operator review');
  const body=renderMidCatalogBody({tag,notes,sha,runId});
- const created=githubApi('repos/'+REPO+'/releases','POST',{
-  tag_name:tag,target_commitish:sha,name:'MID '+tag,
-  body,draft:false,prerelease:false,make_latest:'true'
- });
+ let created;
+ try{
+  created=githubApi('repos/'+REPO+'/releases','POST',{
+   tag_name:tag,target_commitish:sha,name:'MID '+tag,
+   body,draft:false,prerelease:false,make_latest:'true'
+  });
+ }catch(postError){
+  // A 5xx or transport failure may have committed the single POST. Read back
+  // its exact result; never send a second POST or infer success from the tag.
+  const observedTag=githubApi('repos/'+REPO+'/git/ref/tags/'+tag,'GET',undefined,true);
+  const observedRelease=githubApi('repos/'+REPO+'/releases/tags/'+tag,'GET',undefined,true);
+  const observedLatest=githubApi('repos/'+REPO+'/releases/latest');
+  if(refSha('main')!==sha||refSha('mid-stable')!==sha||
+     !verifyMidExistingCatalogLatest({existingRelease:observedRelease,
+       tagRef:observedTag,latestRelease:observedLatest,tag,sha,body}))
+   throw postError;
+  console.log('MID_GITHUB_CATALOG_ENTRY='+JSON.stringify({
+   version,tag,sha,runId,releaseId:observedRelease.id,catalogOnly:true,
+   recoveryAuthorized:false,ambiguousPostReadback:true
+  }));
+  return;
+ }
  const postTag=githubApi('repos/'+REPO+'/git/ref/tags/'+tag);
  const postRelease=githubApi('repos/'+REPO+'/releases/tags/'+tag);
  const latestRelease=githubApi('repos/'+REPO+'/releases/latest');
