@@ -16,6 +16,9 @@ test('empty queue and already Ready are idempotent no-actions',async()=>{assert.
 const negatives=[
  ['unknown queue length',d=>d['pulls?state=open&base=main&per_page=100&page=1']=Array(100).fill(d['pulls/42'])],
  ['two queued candidates',d=>d['pulls?state=open&base=main&per_page=100&page=1'].push({...d['pulls/42'],number:43})],
+ ['removed detail queue label',d=>d['pulls/42'].labels=[]],
+ ['duplicate detail queue label',d=>d['pulls/42'].labels.push({name:'mid-cd-successor'})],
+ ['missing detail labels',d=>delete d['pulls/42'].labels],
  ['foreign repo',d=>d['pulls/42'].head.repo={id:1,full_name:'other/repo'}],
  ['stale branch base',d=>d['pulls/42'].base.sha=head],
  ['unprotected Stable',d=>d['branches/mid-stable'].protected=false],

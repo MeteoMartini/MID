@@ -40,6 +40,7 @@ export async function inspectReleaseSuccessor({stableSha,version,get}={}){
  if(!selected.draft)return null; // Existing Ready is never replayed.
  if(first.some(p=>!p.draft&&own(p.head?.repo)&&/^(chatgpt|codex)\//.test(p.head?.ref??'')))fail('ACTIVE_SOURCE_PR');
  const p=await get('pulls/'+selected.number),head=p?.head?.sha;
+ if(!Array.isArray(p?.labels)||p.labels.some(l=>typeof l?.name!=='string')||!same(identity(selected)[14],identity(p)[14])||p.labels.filter(l=>l.name==='mid-cd-successor').length!==1)fail('QUEUE_LABEL_DRIFT');
  if(!same(identity(selected).slice(0,12),identity(p).slice(0,12))||p.state!=='open'||p.draft!==true||p.merged!==false||!own(p.head?.repo)||!own(p.base?.repo)||p.base.ref!=='main'||p.base.sha!==stableSha||!SHA.test(head??'')||head===stableSha||typeof p.node_id!=='string'||!/^PR_[A-Za-z0-9_-]{1,200}$/.test(p.node_id)||!positive(p.commits)||p.commits>=100||!positive(p.changed_files)||p.changed_files>=300)fail('CANDIDATE_IDENTITY');
  const target=successorJson(await get('contents/MID_RELEASE_TARGET.json?ref='+head),'MID_RELEASE_TARGET.json');
  const next=version.split('.').map(Number);next[3]++;
