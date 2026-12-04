@@ -57,10 +57,29 @@ export function dispatchReceiptId(response){
 export function exactInstallerRun(r,id,packageSha){
  return r?.id===id&&r.workflow_id===WID&&r.path==='.github/workflows/install-mid.yml'&&r.event==='workflow_dispatch'&&r.head_branch==='main'&&r.head_sha===packageSha&&sameRepo(r.repository)&&sameRepo(r.head_repository)&&bot(r.actor)&&bot(r.triggering_actor)&&r.run_attempt===1;
 }
-async function verifyInstallerLineage({scope,sourceRunId,publisherRunId,publisherAttempt,sourceHead,branch,read,observing=false}){
+export function verifyMergedInstallerPR(pr,{prNumber,merge,sourceHead,branch,workflow}){
+ const checks={NUMBER:pr?.number===prNumber,STATE:pr?.state==='closed',MERGED:pr?.merged===true,DRAFT:pr?.draft===false,BOT:bot(pr?.merged_by),MERGE_SHA:pr?.merge_commit_sha===merge,HEAD_SHA:pr?.head?.sha===sourceHead,HEAD_BRANCH:pr?.head?.ref===branch,HEAD_REPO:sameRepo(pr?.head?.repo),BASE_SHA:pr?.base?.sha===workflow,BASE_BRANCH:pr?.base?.ref==='main',BASE_REPO:sameRepo(pr?.base?.repo)};
+ const failed=Object.keys(checks).filter(key=>!checks[key]);
+ // Only predicate names leave this boundary, never response bodies or tokens.
+ if(failed.length)fail('PR_'+failed.join('_'));
+}
+export async function readMergedInstallerPR({read,prNumber,merge,sourceHead,branch,workflow,pause=async()=>{},budget={remaining:2}}){
+ if(!Number.isSafeInteger(budget?.remaining)||budget.remaining<0||budget.remaining>2)fail('PR_VISIBILITY_BUDGET');
+ for(let attempt=0;attempt<3;attempt++){
+  const pr=await read('pulls/'+prNumber);
+  try{verifyMergedInstallerPR(pr,{prNumber,merge,sourceHead,branch,workflow});return pr}
+  catch(error){
+   const identity=pr?.number===prNumber&&pr?.draft===false&&pr?.head?.sha===sourceHead&&pr?.head?.ref===branch&&sameRepo(pr?.head?.repo)&&pr?.base?.sha===workflow&&pr?.base?.ref==='main'&&sameRepo(pr?.base?.repo);
+   const transitional=(pr?.state==='open'||pr?.state==='closed')&&(pr?.merged===false||pr?.merged===null)&&pr?.merged_by===null;
+   if(!identity||!transitional||attempt===2||budget.remaining===0)throw error;
+   budget.remaining--;
+   await pause(attempt+1);
+  }
+ }
+}
+async function verifyInstallerLineage({scope,sourceRunId,publisherRunId,publisherAttempt,sourceHead,branch,read,observing=false,pause=async()=>{},budget={remaining:2}}){
  const zip=scope.headSha,merge=scope.baseSha,workflow=scope.epochSha;
-  const pr=await read('pulls/'+scope.pr);
-  if(pr?.number!==scope.pr||pr.state!=='closed'||pr.merged!==true||pr.draft!==false||!bot(pr.merged_by)||pr.merge_commit_sha!==merge||pr.head?.sha!==sourceHead||pr.head.ref!==branch||!sameRepo(pr.head.repo)||pr.base?.sha!==workflow||pr.base.ref!=='main'||!sameRepo(pr.base.repo))fail('PR');
+  await readMergedInstallerPR({read,prNumber:scope.pr,merge,sourceHead,branch,workflow,pause,budget});
   const source=await read('actions/runs/'+sourceRunId);
   if(source.id!==sourceRunId||source.workflow_id!==358449552||source.path!=='.github/workflows/chatgpt-pr-gate.yml'||source.event!=='pull_request'||source.status!=='completed'||source.conclusion!=='success'||source.head_sha!==sourceHead||source.head_branch!==branch||!sameRepo(source.repository)||!sameRepo(source.head_repository))fail('SOURCE');
   const run=await read('actions/runs/'+publisherRunId);
@@ -102,9 +121,16 @@ export async function dispatchInstallerOnce({scope,sourceRunId,publisherRunId,pu
  claimIdentity(scope);
  if(scope.kind!=='installer-dispatch'||![sourceRunId,publisherRunId,publisherAttempt].every(positive)||publisherAttempt>3||!valid(sourceHead)||!/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/.test(branch??'')||[get,acquire,verifyClaim,post,recordReceipt,pause].some(f=>typeof f!=='function'))fail('SCOPE');
  const zip=scope.headSha,merge=scope.baseSha,workflow=scope.epochSha;
- const read=async path=>{const r=await get(path);if(r?.status!==200)fail('READBACK');return r.data};
+ const budget={remaining:2},immutableWorkflowPath='contents/.github/workflows/install-mid.yml?ref='+zip;
+ let verifiedWorkflowFile;
+ const read=async path=>{
+  if(path===immutableWorkflowPath&&verifiedWorkflowFile)return structuredClone(verifiedWorkflowFile);
+  const r=await get(path);if(r?.status!==200)fail('READBACK');
+  if(path===immutableWorkflowPath&&r.data?.type==='file'&&r.data.path==='.github/workflows/install-mid.yml'&&r.data.sha===SKIP_WORKFLOW_BLOB)verifiedWorkflowFile=structuredClone(r.data);
+  return r.data;
+ };
  const fence=async()=>{
-  await verifyInstallerLineage({scope,sourceRunId,publisherRunId,publisherAttempt,sourceHead,branch,read});
+  await verifyInstallerLineage({scope,sourceRunId,publisherRunId,publisherAttempt,sourceHead,branch,read,pause,budget});
   const inventory=await read('actions/workflows/'+WID+'/runs?head_sha='+zip+'&per_page=100');
   await requireEmptyOrInertInventory(inventory,zip,read);
   const main=await read('branches/main'),stable=await read('branches/mid-stable');
