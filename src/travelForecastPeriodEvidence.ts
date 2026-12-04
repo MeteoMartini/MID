@@ -77,7 +77,8 @@ export function ec46DailyApplicability(signal:Ec46DailySignal,day:Ec46DailyBase)
  const temperature=finiteNumber(signal.tempMeanAnomaly)&&[day.meanMean,day.maxMean,day.minMean,day.maxP25,day.maxP75,day.minP25,day.minP75].every(finiteNumber);
  const wind=finiteNumber(signal.windAnomalyKn)&&finiteNumber(day.windMean);
  const cloud=finiteNumber(signal.cloudAnomalyPct)&&finiteNumber(day.cloudMean);
- const snowDepth=finiteNumber(signal.snowDepthAnomalyCm)&&finiteNumber(day.snowDepthMean);
+ // Native weekly mean/SWE is not comparable to physical hourly-sampled daily maximum snow depth.
+ const snowDepth=false;
  return{temperature,wind,cloud,snowDepth};
 }
 

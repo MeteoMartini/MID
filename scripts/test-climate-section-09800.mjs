@@ -12,7 +12,7 @@ const checks=[
  ['Kernparameter vollständig',panel.includes('Tmax / Mittel / Tmin')&&panel.includes('Niederschlag · Zeitraum')&&panel.includes('Bedeckungsgrad')&&panel.includes('Windrose')],
  ['Werteoverlay vorhanden',panel.includes('climate-value-overlay')&&panel.includes('Monat antippen für Werte')],
  ['Bedeckungsanteile vorhanden',panel.includes('CLOUD_CLASSES')&&panel.includes('Anteile der Bedeckungsgrade')],
- ['Windrose nach Geschwindigkeit geteilt',panel.includes('WIND_BINS')&&panel.includes('Armlänge = Richtungshäufigkeit')],
+ ['Windrose nach Geschwindigkeit geteilt und als gewichtete Kalendertagsreferenzen statt Originalhäufigkeit gekennzeichnet',panel.includes("mode==='gust'?GUST_BINS:WIND_BINS")&&panel.includes("sector.bins[bin]+=day.weight")&&panel.includes("sector.total+=day.weight")&&panel.includes("count/max*82")&&panel.includes("Armlänge = gewichtete Sektoranzahl")&&panel.includes("Segmentanteil =")&&panel.includes("keine stündliche Häufigkeitsverteilung")&&panel.includes("keine Häufigkeit der Originalwindbeobachtungen")&&panel.includes("nicht nach der tatsächlichen Böenrichtung")&&panel.includes("!Number.isFinite(speed)||speed<=0")],
  ['Ein Tagesabruf mit Windrichtung',travel.includes("'wind_direction_10m_dominant'")&&travel.includes("'wind_speed_10m_mean'")&&travel.includes('circularMean')],
  ['Responsive Layout vorhanden',css.includes('@media(max-width:620px)')&&css.includes('orientation:landscape')&&css.includes('.climate-panel')]
 ];
