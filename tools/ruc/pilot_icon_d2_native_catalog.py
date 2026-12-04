@@ -150,13 +150,14 @@ def download_native(item,destination,session):
   validate_v1_entry(item)
  elif item.get("sourceLayout") is not None or not item["sourceUrl"].startswith(ROOT) or not item["sourceUrl"].endswith("/"+quote(item["file"],safe="._-")):
   raise ValueError("invalid official DWD source address")
+ name=item["file"];path=destination/name
+ temp=destination/("."+name+".part")
+ if path.exists() or path.is_symlink() or temp.exists() or temp.is_symlink():
+  raise ValueError("immutable original file already exists")
  response=session.get(item["sourceUrl"],timeout=90,stream=True,allow_redirects=False)
  if response.status_code!=200:
   response.close()
   raise ValueError("native original unavailable: "+item["file"])
- name=item["file"];path=destination/name
- if path.exists():raise ValueError("immutable original file already exists")
- temp=destination/("."+name+".part")
  size=0;digest=hashlib.sha256()
  try:
   with temp.open("xb") as target:
@@ -193,6 +194,8 @@ def pin_original_inventory(catalog):
  bykey={};names=set()
  for item in catalog.get("files",[]):
   if item.get("sourceLayout")!=layout:raise ValueError("mixed source layouts")
+  if layout is None and (str(item.get("file","")).startswith("icon-d2-v1-") or str(item.get("sourceUrl","")).startswith(V1_ROOT)):
+   raise ValueError("D2 v1 source layout marker missing")
   if layout==V1_LAYOUT:
    validate_v1_entry(item)
    if item["file"] in names:raise ValueError("duplicate v1 local filename")

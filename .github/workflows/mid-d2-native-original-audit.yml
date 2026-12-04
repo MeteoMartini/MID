@@ -3,11 +3,15 @@ on:
   push:
     branches:
       - chatgpt/v0.9.85.446-ruc-d2-three-cycle-selector-qa
+      - chatgpt/v0.9.85.570-dwd-v1-source-qa
     paths:
       - '.github/workflows/mid-d2-native-original-audit.yml'
       - 'tools/ruc/pilot_dwd_domain_inventory.py'
       - 'tools/ruc/test_dwd_domain_inventory.py'
       - 'tools/ruc/pilot_icon_d2_native_catalog.py'
+      - 'tools/ruc/dwd_icon_d2_v1_catalog.py'
+      - 'tools/ruc/test_dwd_icon_d2_v1_catalog.py'
+      - 'tools/ruc/test_dwd_icon_d2_v1_collector.py'
       - 'tools/ruc/test_icon_d2_native_catalog.py'
       - 'tools/ruc/d2_native_full_fields.py'
       - 'tools/ruc/d2_native_eight_bundle.py'
@@ -188,3 +192,84 @@ jobs:
             ${{ runner.temp }}/d2-native-eight-*/pilot-index.json
             ${{ runner.temp }}/d2-native-v2-transport/index.json
             ${{ runner.temp }}/d2-native-three-cycle-report.json
+
+  qualify_v1_source:
+    # Narrow QA-only continuation; no attestation, publication or deployment authority.
+    if: "${{ github.repository == 'MeteoMartini/MID' && github.ref == 'refs/heads/chatgpt/v0.9.85.570-dwd-v1-source-qa' && github.event.head_commit.message == 'qa(d2): v1 three-cycle original inventory only (read-only)' }}"
+    name: D2 v1 three original cycles and native GRIB inventory (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Load exact candidate SHA without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify repository, immutable candidate, and protected source base
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "b9dda65d2603fc18bd5900b0ef00c30e30e30827"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/mid-stable" --jq .object.sha)" = "b9dda65d2603fc18bd5900b0ef00c30e30e30827"
+          git merge-base --is-ancestor "b9dda65d2603fc18bd5900b0ef00c30e30e30827" HEAD
+          cmp ci/github/workflows/mid-d2-native-original-audit.yml .github/workflows/mid-d2-native-original-audit.yml
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install existing pinned-range requirements
+        run: python -m pip install --disable-pip-version-check -r tools/ruc/requirements-pages.txt
+      - name: Legacy and v1 source, GRIB, mask and physics regression tests
+        run: |
+          cd tools/ruc
+          python -m unittest -v test_dwd_icon_d2_v1_catalog test_dwd_icon_d2_v1_collector test_icon_d2_native_catalog test_icon_d2_native_scalar test_dwd_domain_inventory test_d2_native_eight_bundle test_d2_tot_prec_quantization_qa
+      - name: Download exact aged three-run official v1 originals, never regular-grid fallback
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          last="$(python -c 'from datetime import datetime,timezone,timedelta;t=datetime.now(timezone.utc)-timedelta(hours=5);print(t.replace(hour=t.hour//3*3,minute=0,second=0,microsecond=0).strftime("%Y%m%d%H"))')"
+          python tools/ruc/pilot_icon_d2_native_catalog.py --last-run "$last" --output "$RUNNER_TEMP/d2-v1-originals" --download
+      - name: Independently decode and verify original DWD GRIB headers, geometry, masks and values
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          python tools/ruc/pilot_dwd_domain_inventory.py --root "$RUNNER_TEMP/d2-v1-originals" --manifest "$RUNNER_TEMP/d2-v1-originals/inventory-input.json" > "$RUNNER_TEMP/d2-v1-originals/original-grib-inventory.json"
+          python - <<'PY'
+          import json,os,hashlib
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'d2-v1-originals'
+          manifest=json.loads((root/'inventory-input.json').read_bytes())
+          report=json.loads((root/'original-grib-inventory.json').read_bytes())
+          catalog=json.loads((root/'catalog.json').read_bytes())
+          rows=report['records']
+          assert catalog['sourceLayout']=='dwd-nwp-v1' and len(catalog['files'])==288
+          assert manifest['productionApproved'] is False and len(manifest['records'])==282
+          assert report['fullDomainProductionApproved'] is False and len(rows)==282
+          assert len({x['run'] for x in rows})==3
+          assert all(x['sourceLayout']=='dwd-nwp-v1' and x['gridType']=='unstructured_grid' and x['points']==542040 and x['validPoints']>0 and x.get('nativeCoordinates') for x in rows)
+          print(json.dumps({'sourceInventorySha256':hashlib.sha256((root/'inventory-input.json').read_bytes()).hexdigest(),'records':len(rows),'runs':sorted({x['run'] for x in rows}),'productionApproved':False}))
+          PY
+      - name: Recheck protected source base after evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          for ref in main mid-stable; do
+            test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$ref" --jq .object.sha)" = "b9dda65d2603fc18bd5900b0ef00c30e30e30827"
+          done
+      - name: Preserve source evidence only, not GRIBs or a release artifact
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-d2-v1-original-inventory-qa-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 2
+          if-no-files-found: ignore
+          path: |
+            ${{ runner.temp }}/d2-v1-originals/catalog.json
+            ${{ runner.temp }}/d2-v1-originals/inventory-input.json
+            ${{ runner.temp }}/d2-v1-originals/original-grib-inventory.json

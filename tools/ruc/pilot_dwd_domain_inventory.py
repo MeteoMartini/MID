@@ -9,7 +9,7 @@ import argparse,bz2,hashlib,json,re,tempfile
 from pathlib import Path
 from datetime import datetime, timedelta
 import numpy as np
-from dwd_icon_d2_v1_catalog import V1_LAYOUT, v1_entry
+from dwd_icon_d2_v1_catalog import V1_LAYOUT, V1_ROOT, v1_entry
 
 SCHEMA='mid.dwd.domain-inventory.v1'
 MODELS={'icon-d2','icon-d2-ruc'}
@@ -264,6 +264,8 @@ def inventory_record(record,root):
     if not re.fullmatch('[a-f0-9]{64}',record['sha256']):raise ValueError('Unpinned GRIB SHA')
     v1=record.get('sourceLayout')==V1_LAYOUT
     if record.get('sourceLayout') not in (None,V1_LAYOUT):raise ValueError('Unknown source layout')
+    if not v1 and (str(record.get('path','')).startswith('icon-d2-v1-') or str(record.get('sourceUrl','')).startswith(V1_ROOT)):
+        raise ValueError('D2 v1 manifest source layout marker missing')
     if v1:
         if record['model']!='icon-d2' or not re.fullmatch(r'[0-9]{8}T[0-9]{2}00',record['run']):
             raise ValueError('Invalid D2 v1 manifest run')
