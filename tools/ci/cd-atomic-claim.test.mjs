@@ -246,6 +246,25 @@ function observationFixture(change=()=>{}){
 test('native read-only recovery verifies immutable claim, lineage and singleton run with streamed HTTP',async()=>{
  const f=observationFixture();const r=await runInstallerObservation(f.input,{GH_TOKEN:'synthetic-noncredential'},f.fetchImpl);assert.equal(r.state,'OBSERVED_INSTALLER_RUN_ONLY');assert.equal(r.runId,123);assert.equal(r.receiptOriginalVerified,false);assert.equal(r.replayAuthorized,false);assert.equal(r.releaseAuthorized,false);assert.equal(f.calls.length,18);
 });
+test('streamed native dispatch transport preserves receipt file through delayed and failed readback',async()=>{
+ for(const outcome of ['late','429','lost-post']){
+  const dir=await mkdtemp(join(tmpdir(),'mid-native-dispatch-'));try{
+   const f=dispatchFixture({mode:'skipGood'}),env={GH_TOKEN:'synthetic-noncredential',RUNNER_TEMP:dir,GITHUB_RUN_ID:'789',GITHUB_RUN_ATTEMPT:'1'};let reads=0,postCount=0,requests=0;
+   const bytes=Buffer.from(JSON.stringify({version:f.args.scope.version,padding:'x'.repeat(55370)}));const pkg={type:'file',path:'package.json',encoding:'base64',size:bytes.length,sha:createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),content:bytes.toString('base64')};
+   const api=createInstallerApi(env,async(url,o)=>{
+    requests++;let r;const path=url.replace('https://api.github.com/repos/MeteoMartini/MID/','');
+    if(o.method==='POST'){postCount++;if(outcome==='lost-post')throw Error('response lost');r=await f.args.post(path,JSON.parse(o.body))}
+    else {assert.equal(o.method,'GET');if(path.startsWith('contents/package.json?'))r={status:200,data:pkg};else if(path==='actions/runs/123'&&++reads<3)r={status:outcome==='429'?429:404,data:{}};else r=await f.args.get(path)}
+    const data=new TextEncoder().encode(JSON.stringify(r.data??{}));const response=new Response(new ReadableStream({start(c){c.enqueue(data.slice(0,17));c.enqueue(data.slice(17));c.close()}}),{status:r.status,headers:{'content-type':'application/json'}});Object.defineProperty(response,'url',{value:url});return response;
+   });
+   assert.equal(packageVersion(await api('GET','contents/package.json?ref='+f.args.scope.headSha)),f.args.scope.version);
+   const args={...f.args,get:p=>api('GET',p),post:(p,b)=>api('POST',p,b),recordReceipt:r=>persistInstallerReceipt(env,r)};
+   if(outcome==='late'){await dispatchInstallerOnce(args);assert.equal(requests,29)}else await assert.rejects(dispatchInstallerOnce(args));
+   assert.equal(postCount,1);
+   const file=join(dir,'mid-installer-receipt-789-1.json');if(outcome==='lost-post')await assert.rejects(readFile(file));else{const receipt=JSON.parse(await readFile(file,'utf8'));assert.equal(receipt.runId,123);assert.equal(receipt.releaseAuthorized,false)}
+  }finally{await rm(dir,{recursive:true,force:true})}
+ }
+});
 test('read-only recovery holds on missing claim, malformed record, source drift, ambiguous inventory or foreign run',async()=>{
  const cases=[
   (p,r)=>{if(p.startsWith('git/ref/'))r.status=404},
