@@ -111,7 +111,7 @@ export async function runInstallerDispatch(env=process.env,fetchImpl=globalThis.
  return dispatchInstallerOnce({scope,sourceRunId:Number(env.SOURCE_RUN_ID),publisherRunId:Number(env.GITHUB_RUN_ID),publisherAttempt:Number(env.GITHUB_RUN_ATTEMPT),sourceHead:env.EXPECTED_HEAD_SHA,branch:env.EXPECTED_BRANCH,get,
   acquire:(s,owner)=>acquireAtomicClaim({scope:s,owner,...transport()}),
   verifyClaim:async c=>{const t=transport();await t.verifyPolicy();const r=await t.readRef(c.ref);if(r.ref!==c.ref||r.object?.type!=='commit'||r.object.sha!==c.commitSha)fail('CLAIM_READBACK')},
-  post:(path,body)=>api('POST',path,body),recordReceipt:receipt=>new Promise((resolve,reject)=>process.stdout.write(JSON.stringify(receipt)+'\n',error=>error?reject(error):resolve())),pause:n=>new Promise(r=>setTimeout(r,n*1000))});
+  post:(path,body)=>api('POST',path,body),recordReceipt:receipt=>new Promise((resolve,reject)=>process.stderr.write(JSON.stringify(receipt)+'\n',error=>error?reject(error):resolve())),pause:n=>new Promise(r=>setTimeout(r,n*1000))});
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{console.log(JSON.stringify(await runInstallerDispatch()))}
