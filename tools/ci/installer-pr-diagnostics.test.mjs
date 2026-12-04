@@ -1,10 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {verifyMergedInstallerPR,readMergedInstallerPR} from './mid-installer-dispatch.mjs';
+import {verifyMergedInstallerPR,readMergedInstallerPR,createInstallerApi,dispatchReceiptId} from './mid-installer-dispatch.mjs';
 const scope={prNumber:1091,merge:'a'.repeat(40),sourceHead:'b'.repeat(40),branch:'codex/example',workflow:'c'.repeat(40)};
 const repo={id:1305110795,full_name:'MeteoMartini/MID'};
 const good={number:1091,state:'closed',merged:true,draft:false,merged_by:{id:333327823,login:'mid-release-bot-meteomartini[bot]',type:'Bot'},merge_commit_sha:scope.merge,head:{sha:scope.sourceHead,ref:scope.branch,repo:{...repo}},base:{sha:scope.workflow,ref:'main',repo:{...repo}}};
 test('exact merged identity accepted',()=>assert.doesNotThrow(()=>verifyMergedInstallerPR(good,scope)));
+test('PR detail preserves merge SHA while dispatch preserves its original run receipt',async()=>{
+ const calls=[];
+ const api=createInstallerApi({GH_TOKEN:'synthetic-noncredential'},async(url,options)=>{
+  const version=options.headers['X-GitHub-Api-Version'];calls.push({url,method:options.method,version});
+  let data;
+  if(url.endsWith('/pulls/1091')){data=structuredClone(good);if(version==='2026-03-10')delete data.merge_commit_sha}
+  else{assert.equal(options.method,'POST');assert.equal(version,'2026-03-10');assert.deepEqual(JSON.parse(options.body),{ref:'main',inputs:{expected_package_sha:'d'.repeat(40)}});data={workflow_run_id:123,run_url:'https://api.github.com/repos/MeteoMartini/MID/actions/runs/123',html_url:'https://github.com/MeteoMartini/MID/actions/runs/123'}}
+  const response=new Response(JSON.stringify(data),{status:200,headers:{'content-type':'application/json'}});Object.defineProperty(response,'url',{value:url});return response;
+ });
+ const pr=await api('GET','pulls/1091');verifyMergedInstallerPR(pr.data,scope);
+ assert.equal(dispatchReceiptId(await api('POST','actions/workflows/315863138/dispatches',{ref:'main',inputs:{expected_package_sha:'d'.repeat(40)}})),123);
+ assert.deepEqual(calls.map(c=>c.version),['2022-11-28','2026-03-10']);
+ const missing=structuredClone(good);delete missing.merge_commit_sha;assert.throws(()=>verifyMergedInstallerPR(missing,scope),{message:'MID_INSTALL_DISPATCH_PR_MERGE_SHA'});
+});
+test('compatibility pin applies only to exact PR detail GETs',async()=>{
+ const calls=[];const api=createInstallerApi({GH_TOKEN:'synthetic-noncredential'},async(url,options)=>{calls.push(options.headers['X-GitHub-Api-Version']);const response=new Response('{}',{headers:{'content-type':'application/json'}});Object.defineProperty(response,'url',{value:url});return response});
+ for(const [method,path] of [['GET','pulls/1091'],['GET','pulls/1091/reviews'],['GET','pulls'],['GET','pulls/0'],['GET','actions/runs/123'],['GET','contents/package.json?ref='+scope.workflow],['POST','pulls/1091']])await api(method,path);
+ assert.deepEqual(calls,['2022-11-28',...Array(6).fill('2026-03-10')]);
+});
 for(const [field,path,value] of [
 ['NUMBER',['number'],1092],['STATE',['state'],'open'],['MERGED',['merged'],false],['DRAFT',['draft'],true],
 ['BOT',['merged_by','id'],1],['MERGE_SHA',['merge_commit_sha'],'sensitive-response-value'],['HEAD_SHA',['head','sha'],'d'.repeat(40)],
