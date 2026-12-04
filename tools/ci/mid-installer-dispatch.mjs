@@ -4,7 +4,7 @@
 import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
-import {writeFile} from 'node:fs/promises';
+import {open} from 'node:fs/promises';
 import {join} from 'node:path';
 import {isDeepStrictEqual} from 'node:util';
 import {acquireAtomicClaim,githubClaimTransport,claimIdentity} from './cd-atomic-claim.mjs';
@@ -17,7 +17,11 @@ const fail=reason=>{throw Error('MID_INSTALL_DISPATCH_'+reason)};
 export async function persistInstallerReceipt(env,receipt){
  if(typeof env.RUNNER_TEMP!=='string'||!env.RUNNER_TEMP.startsWith('/')||![env.GITHUB_RUN_ID,env.GITHUB_RUN_ATTEMPT].every(x=>/^[1-9][0-9]{0,14}$/.test(x??'')))fail('RECEIPT_PATH');
  const path=join(env.RUNNER_TEMP,`mid-installer-receipt-${env.GITHUB_RUN_ID}-${env.GITHUB_RUN_ATTEMPT}.json`);
- await writeFile(path,JSON.stringify(receipt)+'\n',{flag:'wx',mode:0o600});
+ const file=await open(path,'wx',0o600);
+ try{await file.writeFile(JSON.stringify(receipt)+'\n');await file.sync()}finally{await file.close()}
+ // Persist the directory entry too before allowing the first Run readback.
+ const directory=await open(env.RUNNER_TEMP,'r');
+ try{await directory.sync()}finally{await directory.close()}
 }
 const SKIP_WORKFLOW_BLOB='e679cb19a517e74ccca7ba57e0008e71b46ba74d';
 const SKIP_JOBS=['Release-ZIP prüfen und immutable Snapshot vorbereiten','Vollständig geprüften Release sammeln und committen','Geprüften MID-Worker sicher automatisch veröffentlichen','GitHub-Pages-Artefakt parallel vorbereiten','MID auf GitHub Pages veröffentlichen · Versuch 1','Pages-Retry abkühlen · 1','MID auf GitHub Pages veröffentlichen · Versuch 2','Pages-Retry abkühlen · 2','MID auf GitHub Pages veröffentlichen · Versuch 3','Erfolgreichen Pages-/Worker-Release finalisieren','SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren','Release-Core, Build, Audit und iOS prüfen','Release-Heavy · ${{ matrix.shard }} · ${{ matrix.map_group }}','Release-Core-Regression · ${{ matrix.shard }}'];
