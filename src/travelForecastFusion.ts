@@ -77,13 +77,19 @@ async function fetchGefsDaily(location:Location,signal:AbortSignal):Promise<Gefs
 
 function weekDates(week:WeekSignal){return dateRange(week.start,week.end)}
 function sign(value:number|undefined,threshold:number){return value===undefined||Math.abs(value)<threshold?0:value>0?1:-1}
-function gefsCorroboration(week:WeekSignal,gefs:GefsDaily[],dataset:TravelClimateDataset){
+export function gefsCorroboration(week:WeekSignal,gefs:GefsDaily[],dataset:TravelClimateDataset){
  const dates=weekDates(week);
- if(!consecutiveUtcWeek(dates))return{factor:1,familyCount:1};
+ // GEFS uses UTC 00–24 h. A native local-day mean is not a UTC-day mean.
+ const basis=dataset.dailyTimeBasis;
+ if(!consecutiveUtcWeek(dates)||dataset.dailyReferenceSchema!=='mid-reference-years-v1'||basis?.convention!=='fixed-offset-iso8601-v1'||basis.utcOffsetSeconds!==0||typeof basis.timezone!=='string'||!basis.timezone||basis.timezone==='auto'||basis.timezone!==dataset.timezone)return{factor:1,familyCount:1};
  const byDate=new Map(gefs.map(row=>[row.date,row]));
  const model=dates.map(date=>byDate.get(date));
  const climate=dates.map(date=>travelClimateForDate(dataset,date));
- if(model.some(row=>!row?.temperatureComplete)||climate.some(row=>!row||!Number.isFinite(row.nativeMean2mClimatology)))return{factor:1,familyCount:1};
+ if(model.some(row=>!row?.temperatureComplete||!Number.isFinite(row.mean))||climate.some(row=>{
+  if(!row||!Number.isFinite(row.nativeMean2mClimatology))return true;
+  const r=row.referenceCoverage,expected=row.key==='02-29'?8:30,n=r?.valid?.nativeMean2m;
+  return !r||r.expectedYears!==expected||r.minimumYears!==Math.ceil(expected*.8)||!Number.isInteger(r.duplicateYears)||r.duplicateYears<0||r.duplicateYears>expected||typeof n!=='number'||!Number.isInteger(n)||n<r.minimumYears||n>expected-r.duplicateYears;
+ }))return{factor:1,familyCount:1};
  const modelMean=mean(model.map(row=>row?.mean)),climateMean=mean(climate.map(row=>row?.nativeMean2mClimatology));
  const ecTemp=week.tempMeanAnomaly;
  if(ecTemp===undefined||modelMean===undefined||climateMean===undefined)return{factor:1,familyCount:1};
@@ -94,7 +100,7 @@ function gefsCorroboration(week:WeekSignal,gefs:GefsDaily[],dataset:TravelClimat
  // No precipitation corroboration until EC46 weekly amount semantics are proven.
  return{factor:agreement>0?1.08:agreement<0?.78:1,familyCount:2};
 }
-function applyEc46Week(days:Record<string,TravelClimateDay>,dataset:TravelClimateDataset,week:WeekSignal,from:string,to:string,gefs:GefsDaily[],today:string){
+export function applyEc46Week(days:Record<string,TravelClimateDay>,dataset:TravelClimateDataset,week:WeekSignal,from:string,to:string,gefs:GefsDaily[],today:string){
  const dates=weekDates(week);
  // The one native EC46 weekly record is not seven separately supplied daily records.
  // We only distribute a conservative SHIFT of comparable weekly MEAN fields on
@@ -104,8 +110,9 @@ function applyEc46Week(days:Record<string,TravelClimateDay>,dataset:TravelClimat
  if(!selected.length)return{covered:0,shareTotal:0,familyCount:0};
  const lead=mean(dates.map(date=>daysBetween(today,date)))??14;
  const corroboration=gefsCorroboration(week,gefs,dataset);
- const share=clamp(modelShareForSubseasonal(lead)*corroboration.factor,.12,.66);
- let applied=0;
+ const baseShare=clamp(modelShareForSubseasonal(lead),.12,.66);
+ const share=clamp(baseShare*corroboration.factor,.12,.66);
+ let applied=0,shareTotal=0,temperatureApplied=false;
  for(const date of selected){
   const key=dateKey(date),base=days[key],eligibility=ec46DailyApplicability(week,base);
   if(!eligibility.temperature&&!eligibility.cloud&&!eligibility.snowDepth)continue;
@@ -113,22 +120,23 @@ function applyEc46Week(days:Record<string,TravelClimateDay>,dataset:TravelClimat
   // Weekly 2m mean-temperature anomaly is a scenario location shift of the
   // climate DAILY temperature distribution. This is NOT the 6h max/min anomaly
   // and does not provide weather for a specific date.
-  if(eligibility.temperature){
-   const shifted=ec46DailyTemperatureScenario(day,week,share);
-   if(shifted)Object.assign(day,shifted);
-  }
+  const shifted=eligibility.temperature?ec46DailyTemperatureScenario(day,week,share):undefined;
+  if(shifted){Object.assign(day,shifted);temperatureApplied=true;}
+  if(!shifted&&!eligibility.cloud)continue;
   // Wind-only weeks do not count as applied daily travel evidence: the UI and
   // rankings use daily maximum wind, not this separately tracked mean.
-  if(eligibility.wind)day.windMean=Math.max(0,Number(day.windMean)+week.windAnomalyKn!*share);
-  if(eligibility.cloud)day.cloudMean=clamp(day.cloudMean+week.cloudAnomalyPct!*share,0,100);
+  if(eligibility.wind)day.windMean=Math.max(0,Number(day.windMean)+week.windAnomalyKn!*baseShare);
+  if(eligibility.cloud)day.cloudMean=clamp(day.cloudMean+week.cloudAnomalyPct!*baseShare,0,100);
   // Snow-depth daily sampled maxima remain climatological; no weekly mean/SWE transfer.
   // No EC46 weekly precipitation/sunshine/snowfall -> synthetic DAILY PoP/amount.
   day.forecastSource='EC46-Wochenanomalie + ERA5-Tagesklima';
-  day.forecastShare=share;
+  // GEFS corroborates temperature only, never cloud or wind.
+  day.forecastShare=shifted?share:baseShare;
+  shareTotal+=day.forecastShare;
   days[key]=day;
   applied++;
  }
- return{covered:applied,shareTotal:share*applied,familyCount:applied?corroboration.familyCount:0};
+ return{covered:applied,shareTotal,familyCount:applied?(temperatureApplied?corroboration.familyCount:1):0};
 }
 
 export function mediumDay(day:TravelClimateDay,ensemble:EnsembleDay|undefined,best:Day|undefined,lead:number){const share=modelShareForMedium(lead),maxTarget=finite(ensemble?.maxMean)??finite(best?.max),minTarget=finite(ensemble?.minMean)??finite(best?.min),precipTarget=finite(ensemble?.precipitationMean)??finite(best?.precipitation),sunTarget=finite(ensemble?.sunshineDurationMean)!==undefined?Number(ensemble!.sunshineDurationMean)/3600:finite(best?.sunshineDuration)!==undefined?Number(best!.sunshineDuration)/3600:undefined,windTarget=finite(ensemble?.windMean)??finite(best?.wind),snowTarget=finite(best?.snowfall),familyCount=Math.max(1,Number(ensemble?.modelCount)||0),sources=[...(ensemble?.modelSummaries??[]).map(row=>row.family||row.label),best?.weatherSourceLabel].filter(Boolean) as string[];const result={...day};

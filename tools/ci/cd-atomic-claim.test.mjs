@@ -1,3 +1,4 @@
+import './installer-pr-diagnostics.test.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {claimIdentity,acquireAtomicClaim,githubClaimTransport,claimStoreProtected,claimPolicyMatchesSnapshot,claimPolicyInstant} from './cd-atomic-claim.mjs';
@@ -205,7 +206,7 @@ test('only a fully verified inert bot push is ignored by both fences',async()=>{
 test('inert inventory with delayed receipt fits publisher request budget',async()=>{
  const f=dispatchFixture({mode:'skipGood'});const get=f.args.get;let receipts=0;
  f.args.get=async path=>{if(path==='actions/runs/123'&&++receipts<3){await get(path);return {status:404}}return get(path)};
- await dispatchInstallerOnce(f.args);assert.equal(f.posts,1);assert.equal(f.requests+1,29); // package GET belongs to native wrapper
+ await dispatchInstallerOnce(f.args);assert.equal(f.posts,1);assert.equal(f.requests+1,28); // package GET belongs to native wrapper
 });
 test('validated receipt is recorded before readback, and sink failure never retries POST',async()=>{
  const f=dispatchFixture({mode:'missing'});await assert.rejects(dispatchInstallerOnce(f.args));assert.equal(f.receipts.length,1);assert.equal(f.receipts[0].runId,123);assert.equal(f.receipts[0].releaseAuthorized,false);assert.equal(f.posts,1);
@@ -259,7 +260,7 @@ test('streamed native dispatch transport preserves receipt file through delayed 
    });
    assert.equal(packageVersion(await api('GET','contents/package.json?ref='+f.args.scope.headSha)),f.args.scope.version);
    const args={...f.args,get:p=>api('GET',p),post:(p,b)=>api('POST',p,b),recordReceipt:r=>persistInstallerReceipt(env,r)};
-   if(outcome==='late'){await dispatchInstallerOnce(args);assert.equal(requests,29)}else await assert.rejects(dispatchInstallerOnce(args));
+   if(outcome==='late'){await dispatchInstallerOnce(args);assert.equal(requests,28)}else await assert.rejects(dispatchInstallerOnce(args));
    assert.equal(postCount,1);
    const file=join(dir,'mid-installer-receipt-789-1.json');if(outcome==='lost-post')await assert.rejects(readFile(file));else{const receipt=JSON.parse(await readFile(file,'utf8'));assert.equal(receipt.runId,123);assert.equal(receipt.releaseAuthorized,false)}
   }finally{await rm(dir,{recursive:true,force:true})}
@@ -278,4 +279,22 @@ test('read-only recovery holds on missing claim, malformed record, source drift,
  ];
  for(const change of cases){const f=observationFixture(change);await assert.rejects(runInstallerObservation(f.input,{GH_TOKEN:'synthetic-noncredential'},f.fetchImpl))}
  const conflict=observationFixture();conflict.input.originalReceipt={runId:999};await assert.rejects(runInstallerObservation(conflict.input,{GH_TOKEN:'synthetic-noncredential'},conflict.fetchImpl),/RECEIPT_CONFLICT/);
+});
+
+test('two shared visibility reads plus inert fences and delayed receipt fit all 30 requests',async()=>{
+ for(const split of [false,true]){
+ const f=dispatchFixture({mode:'skipGood'}),get=f.args.get;let prs=0,receipts=0,files=0,jobs=0;
+ f.args.get=async path=>{const r=await get(path);
+ if(path==='pulls/1088'){prs++;if(split?prs===1||prs===3:prs<3){r.data.state='open';r.data.merged=false;r.data.merged_by=null}}
+ if(path.startsWith('contents/.github/workflows/'))files++;
+ if(path.includes('/attempts/1/jobs'))jobs++;
+ if(path==='actions/runs/123'&&++receipts<3)return {status:404};
+ return r};
+ await dispatchInstallerOnce(f.args);assert.equal(f.posts,1);assert.equal(f.requests+1,30);assert.equal(files,1);assert.equal(jobs,2);
+ }
+});
+test('visibility budget exhausted before second fence cannot authorize POST',async()=>{
+ const f=dispatchFixture({mode:'skipGood'}),get=f.args.get;let prs=0;
+ f.args.get=async path=>{const r=await get(path);if(path==='pulls/1088'&&++prs!==3){r.data.state='open';r.data.merged=false;r.data.merged_by=null}return r};
+ await assert.rejects(dispatchInstallerOnce(f.args),/MID_INSTALL_DISPATCH_PR_/);assert.equal(f.posts,0);assert.equal(prs,4);
 });

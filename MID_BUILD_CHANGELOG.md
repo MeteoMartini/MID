@@ -1,3 +1,13 @@
+## MID v0.9.85.567 · 2026-12-04 · Robusterer Abgleich bestätigter Release-Merges
+
+- Höchstens zwei zusätzliche PR-GETs insgesamt über beide Prüfschranken; alle zwölf Identitätsbedingungen und das30Requestlimit bleiben erhalten.
+- SHA-gepinnte unveränderliche Workflowmetadata wird einmal pro Dispatch geladen; veränderliche Nachweise weiterhin erneut prüfen. Kein Claim-/POST-/Rerun-Replay.
+
+## MID v0.9.85.566 · 2026-12-04 · Robustere Speicherung von Veröffentlichungsquittungen
+
+- Create-only0600-Quittungsdatei: Write, fsync und Close; danach fsync des Verzeichniseintrags. Fehler stoppen den Ablauf ohne erneuten Dispatch.
+- Runnerverlust vor Artefaktupload und30TageRetention bleiben explizite Grenzen; keine automatische Wiederholungs- oder Reusefreigabe.
+
 ## MID v0.9.85.565 · 2026-12-03 · Zuverlässigerer Start geprüfter Releases
 
 - Versionsdaten werden anhand dekodierter Größe, Dateimetadaten und Git-Blob-Hash validiert.

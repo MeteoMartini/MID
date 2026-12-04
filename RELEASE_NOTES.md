@@ -1,3 +1,11 @@
+# MID v0.9.85.567
+
+- Die Veröffentlichungssteuerung kann verzögert sichtbare Mergezustände begrenzt erneut prüfen und meldet abweichende Identitäten genauer.
+
+# MID v0.9.85.566
+
+- Veröffentlichungsquittungen werden vor der anschließenden Statusprüfung zuverlässig auf dem Runner-Dateisystem synchronisiert.
+
 # MID v0.9.85.565
 
 - Die automatische Veröffentlichung verarbeitet größere Projektdateien zuverlässig und erkennt vollständig übersprungene interne Läufe.
