@@ -10,10 +10,10 @@ export function mapBrowserCases(shard=''){
   // Move 844px dark/classic into 1/3: it shares the already bounded two-case
   // dark batch with 844px dark/next, preserving full per-case assertions.
   if(row.width===844)return 1;
-  if(row.width===1024)return row.design==='next'?(row.theme==='light'?1:2):row.theme==='dark'?1:3;
+  if(row.width===1024)return row.theme==='light'&&row.design==='next'?1:2;
   // Source #43297946239: 1440px light/classic passed individually in
   // 162.5s on overloaded 1/3; move that exact full case to spare 2/3.
-  if(row.width===1440)return row.design==='next'?3:2;
+  if(row.width===1440)return row.theme==='light'&&row.design==='classic'?2:3;
   return MAP_BROWSER_WIDTHS.indexOf(row.width)%3+1;
  };
  return cases.filter(row=>caseGroup(row)===group);
@@ -35,10 +35,10 @@ export function mapBrowserRunPlan(shard=''){
  return groups;
 }
 
-/** Source #43297946239: full 1/3 functional cases reached the 13m cap
- * before the 20-cycle 390px memory probe; 2/3 passed in 446.5 seconds,
- * 3/3 in 705.0 seconds. Two exact FULL cases are reassigned above,
- * leaving 10/7/7 and preserving the original 20 memory cycles on 1/3.
+/** Source #47391549368 attempts 1/2: 1/3 reached the 13m cap;
+ * move 1024 dark/classic 1→2, 1024 light/classic 3→2 and
+ * 1440 dark/classic 2→3. Preserve all 24 cases in 9/8/7 groups
+ * and the original 20 memory cycles on 1/3. Native timing remains to be verified.
  * No removed viewport, reduced assertions, changed browser timeout,
  * synthetic success, or removed release/installer gate. */
 export function mapBrowserMemoryProbe(shard=''){
