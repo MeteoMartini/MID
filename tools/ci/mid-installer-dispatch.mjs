@@ -45,9 +45,9 @@ export function dispatchReceiptId(response){
 export function exactInstallerRun(r,id,packageSha){
  return r?.id===id&&r.workflow_id===WID&&r.path==='.github/workflows/install-mid.yml'&&r.event==='workflow_dispatch'&&r.head_branch==='main'&&r.head_sha===packageSha&&sameRepo(r.repository)&&sameRepo(r.head_repository)&&bot(r.actor)&&bot(r.triggering_actor)&&r.run_attempt===1;
 }
-export async function dispatchInstallerOnce({scope,sourceRunId,publisherRunId,publisherAttempt,sourceHead,branch,get,acquire,verifyClaim,post,pause=async()=>{}}){
+export async function dispatchInstallerOnce({scope,sourceRunId,publisherRunId,publisherAttempt,sourceHead,branch,get,acquire,verifyClaim,post,recordReceipt,pause=async()=>{}}){
  claimIdentity(scope);
- if(scope.kind!=='installer-dispatch'||![sourceRunId,publisherRunId,publisherAttempt].every(positive)||publisherAttempt>3||!valid(sourceHead)||!/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/.test(branch??'')||[get,acquire,verifyClaim,post,pause].some(f=>typeof f!=='function'))fail('SCOPE');
+ if(scope.kind!=='installer-dispatch'||![sourceRunId,publisherRunId,publisherAttempt].every(positive)||publisherAttempt>3||!valid(sourceHead)||!/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/.test(branch??'')||[get,acquire,verifyClaim,post,recordReceipt,pause].some(f=>typeof f!=='function'))fail('SCOPE');
  const zip=scope.headSha,merge=scope.baseSha,workflow=scope.epochSha;
  const read=async path=>{const r=await get(path);if(r?.status!==200)fail('READBACK');return r.data};
  const fence=async()=>{
@@ -76,6 +76,7 @@ export async function dispatchInstallerOnce({scope,sourceRunId,publisherRunId,pu
  // No retry after any POST outcome. Even absent inventory cannot refund a claim.
  let result;try{result=await post('actions/workflows/'+WID+'/dispatches',{ref:'main',inputs:{expected_package_sha:zip}})}catch{fail('POST_UNKNOWN')}
  const id=dispatchReceiptId(result);
+ await recordReceipt({schema:'mid.installer-dispatch-receipt.v1',state:'POST_RECEIPT_VALIDATED_READBACK_PENDING',runId:id,packageSha:zip,claimRef:claim.ref,claimCommitSha:claim.commitSha,sourceRunId,publisherRunId,publisherAttempt,releaseAuthorized:false});
  for(let attempt=1;attempt<=3;attempt++){
   const r=await get('actions/runs/'+id);
   if(r?.status===200){if(!exactInstallerRun(r.data,id,zip))fail('RUN_IDENTITY');return {runId:id,packageSha:zip,claimRef:claim.ref,releaseAuthorized:false}}
@@ -110,7 +111,7 @@ export async function runInstallerDispatch(env=process.env,fetchImpl=globalThis.
  return dispatchInstallerOnce({scope,sourceRunId:Number(env.SOURCE_RUN_ID),publisherRunId:Number(env.GITHUB_RUN_ID),publisherAttempt:Number(env.GITHUB_RUN_ATTEMPT),sourceHead:env.EXPECTED_HEAD_SHA,branch:env.EXPECTED_BRANCH,get,
   acquire:(s,owner)=>acquireAtomicClaim({scope:s,owner,...transport()}),
   verifyClaim:async c=>{const t=transport();await t.verifyPolicy();const r=await t.readRef(c.ref);if(r.ref!==c.ref||r.object?.type!=='commit'||r.object.sha!==c.commitSha)fail('CLAIM_READBACK')},
-  post:(path,body)=>api('POST',path,body),pause:n=>new Promise(r=>setTimeout(r,n*1000))});
+  post:(path,body)=>api('POST',path,body),recordReceipt:receipt=>new Promise((resolve,reject)=>process.stdout.write(JSON.stringify(receipt)+'\n',error=>error?reject(error):resolve())),pause:n=>new Promise(r=>setTimeout(r,n*1000))});
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{console.log(JSON.stringify(await runInstallerDispatch()))}

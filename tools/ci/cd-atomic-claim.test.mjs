@@ -173,7 +173,8 @@ function dispatchFixture({mode='normal',shared=backend()}={}){
   return {status:200,data:d};
  };
  const args={scope:s,sourceRunId:456,publisherRunId:789,publisherAttempt:1,sourceHead,branch,get,acquire:(scope,owner)=>acquireAtomicClaim({scope,owner,...shared,...(mode==='claimLost'?{createRef:async(ref,id)=>{await shared.createRef(ref,id);throw Error('lost')}}:{})}),verifyClaim:async c=>{if(mode==='claimDrift')throw Error('claim drift');assert.equal(shared.refs.get(c.ref),c.commitSha)},post:async(path,body)=>{posts++;requests++;assert.equal(path,'actions/workflows/315863138/dispatches');assert.deepEqual(body,{ref:'main',inputs:{expected_package_sha:s.headSha}});if(mode==='lost')throw Error('lost');return {status:mode==='noReceipt'?204:200,data:{...receipt,...(mode==='url'?{run_url:'https://else.test'}:{})}}}};
- return {args,get posts(){return posts},get reads(){return reads},get requests(){return requests}};
+ const receipts=[];args.recordReceipt=async value=>{if(mode==='sinkFail')throw Error('sink');receipts.push(value)};
+ return {args,receipts,get posts(){return posts},get reads(){return reads},get requests(){return requests}};
 }
 test('exact receipt, delayed GET visibility and package-bound run; no repeated POST',async()=>{
  for(const mode of ['normal','lag']){const f=dispatchFixture({mode});const r=await dispatchInstallerOnce(f.args);assert.equal(r.runId,123);assert.equal(r.releaseAuthorized,false);assert.equal(f.posts,1);assert.equal(f.reads,mode==='lag'?3:1)}
@@ -186,6 +187,11 @@ test('inert inventory with delayed receipt fits publisher request budget',async(
  const f=dispatchFixture({mode:'skipGood'});const get=f.args.get;let receipts=0;
  f.args.get=async path=>{if(path==='actions/runs/123'&&++receipts<3){await get(path);return {status:404}}return get(path)};
  await dispatchInstallerOnce(f.args);assert.equal(f.posts,1);assert.equal(f.requests+1,29); // package GET belongs to native wrapper
+});
+test('validated receipt is recorded before readback, and sink failure never retries POST',async()=>{
+ const f=dispatchFixture({mode:'missing'});await assert.rejects(dispatchInstallerOnce(f.args));assert.equal(f.receipts.length,1);assert.equal(f.receipts[0].runId,123);assert.equal(f.receipts[0].releaseAuthorized,false);assert.equal(f.posts,1);
+ const s=dispatchFixture({mode:'sinkFail'});await assert.rejects(dispatchInstallerOnce(s.args));assert.equal(s.posts,1);assert.equal(s.reads,0);await assert.rejects(dispatchInstallerOnce(s.args));assert.equal(s.posts,1);
+ const bad=dispatchFixture({mode:'noReceipt'});await assert.rejects(dispatchInstallerOnce(bad.args));assert.equal(bad.receipts.length,0);
 });
 test('unknown receipt or execution, foreign run, missing run, attempt drift, claim drift and ref drift cannot replay',async()=>{
  for(const mode of ['lost','noReceipt','url','foreign','missing','attempt','claimLost','claimDrift','drift','existing']){
