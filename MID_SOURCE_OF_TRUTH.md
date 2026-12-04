@@ -1,3 +1,8 @@
+# MID v0.9.85.567 · Robusterer Abgleich bestätigter Release-Merges
+
+- Basis v0.9.85.566 5db4ede669dc6af598a8a80f82aa6dacade8aa20; Installer47316594607 und Source-Signatur/Consumer47319648654 SUCCESS.
+- Ursache des historischen MID_INSTALL_DISPATCH_PR nicht bewiesen. Vollständige Source-/Installer-/Deployment-/Signatur-/Consumer-Gates bleiben erforderlich; produktive Wiederverwendung gesperrt.
+
 # MID v0.9.85.566 · Robustere Speicherung von Veröffentlichungsquittungen
 
 - Basis v0.9.85.565 cd8e25bf07d61787c540f63bde44e4b267429593; Installer47290533872 und Source-Signatur/Consumer47292620341 SUCCESS.
