@@ -1,3 +1,4 @@
+import './installer-pr-diagnostics.test.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {claimIdentity,acquireAtomicClaim,githubClaimTransport,claimStoreProtected,claimPolicyMatchesSnapshot,claimPolicyInstant} from './cd-atomic-claim.mjs';
