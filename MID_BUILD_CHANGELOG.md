@@ -1,8 +1,3 @@
-## MID v0.9.85.570 · QA-Kandidat · 2026-12-04
-
-- Klimareferenzen, Modellintegrität, DWD-v1-Quellmigration und Release-Preflight siehe kombinierte Notes.
-- Source-Audit-Blocker cross-spawn7.1.0 durch kompatiblen transitiven Patch7.1.2 behoben; exakte Registry-SRI und Sicherheitsuntergrenze abgesichert. HIGH-Fix und Windows-Batch-Pfadkorrektur, keine Aufweichung der Audits oder Gates. Vollständige erneute Source-/Installer-Abnahme bleibt erforderlich.
-
 ## MID v0.9.85.569 · 2026-12-04 · Wetterdaten-Aktualisierung und sichere Release-Diagnose
 
 - Vorhandener aktiver historischer Pages-Job bleibt an ursprünglichen Run, Attempt, Artifact-ID, Archiv-SHA256 und öffentliche Proof-Dateien gebunden. RUC-CLI und Fast-Publisher verwenden die vorhandene Prüffunktion; Inactive- und Frischegrenzen unverändert.
