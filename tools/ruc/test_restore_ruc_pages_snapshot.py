@@ -164,3 +164,76 @@ with tempfile.TemporaryDirectory() as directory:
         except RuntimeError:pass
         assert not (root/'blocked').exists()
     finally:module.urllib.request.urlopen=orig
+
+# Bounded submission and completed-error handling through the real restore path.
+def test_bounded_restore_queue():
+    import concurrent.futures
+    import gzip
+    import threading
+    from unittest.mock import patch
+
+    wire=gzip.compress(b'complete-native-object',mtime=0)
+    names=[f'runs/test/lossless-v2/{i:04d}.bin.gz' for i in range(3170)]
+    meta={'schema':'mid.dwd.ruc.grid.v2','storageProfile':'pages-lossless-v1',
+          'run':'2026-10-09T17:00',
+          'migration':{'schema':'mid.ruc.migration-active.v1','productionEnabled':True},
+          'pages':{'profile':'pages-lossless-v1','losslessTransport':{
+              'profile':'mid.ruc.compressed-pages.v1','mode':'replacement','rawRetained':False},
+              'objects':[{'key':name,'bytes':len(wire),
+                          'sha256':hashlib.sha256(wire).hexdigest()} for name in names]}}
+    metadata=json.dumps(meta).encode()
+    original_executor=concurrent.futures.ThreadPoolExecutor
+    for failure in (0,1,None):
+        release=threading.Event()
+        lock=threading.Lock()
+        submissions=[]; fetched=[]
+        active=0; peak=0
+        class TrackingExecutor(original_executor):
+            def submit(self,fn,*args,**kwargs):
+                submissions.append(args[0]['key'])
+                return super().submit(fn,*args,**kwargs)
+            def __exit__(self,*args):
+                # Started downloads must finish before restore removes its temp tree.
+                release.set()
+                return super().__exit__(*args)
+        def from_snapshot(url,timeout=0):
+            nonlocal active,peak
+            if 'latest.json' in url:return metadata
+            name=url.split('/ruc/',1)[1]
+            with lock:
+                fetched.append(name);active+=1;peak=max(peak,active)
+            try:
+                if failure is not None:
+                    if name==names[failure]:return bytes(len(wire))
+                    if not release.wait(5):raise AssertionError('completed failure was hidden behind an earlier row')
+                return wire
+            finally:
+                with lock:active-=1
+        with tempfile.TemporaryDirectory() as directory:
+            target=Path(directory)/'ruc';target.mkdir()
+            (target/'old').write_bytes(b'previous-good-snapshot')
+            (target/'latest.json').write_bytes(b'previous-manifest')
+            with patch.object(module,'fetch',side_effect=from_snapshot), \
+                 patch.object(module.concurrent.futures,'ThreadPoolExecutor',TrackingExecutor):
+                if failure is None:
+                    assert module.restore('https://midwx.app/ruc/',target,True,16)
+                    assert len(submissions)==len(names) and set(submissions)==set(names)
+                    assert len(fetched)==len(names) and set(fetched)==set(names)
+                    assert (target/'latest.json').read_bytes()==metadata
+                    assert not (target/'old').exists()
+                    assert all((target/name).read_bytes()==wire for name in names)
+                else:
+                    try:
+                        module.restore('https://midwx.app/ruc/',target,True,16)
+                        raise AssertionError('corrupt immutable chunk accepted')
+                    except RuntimeError as error:
+                        assert str(error)==f'RUC object verification failed: {names[failure]}'
+                    assert len(submissions)==module.MAX_RESTORE_WORKERS
+                    assert set(fetched).issubset(set(names[:module.MAX_RESTORE_WORKERS]))
+                    assert (target/'old').read_bytes()==b'previous-good-snapshot'
+                    assert (target/'latest.json').read_bytes()==b'previous-manifest'
+            assert not target.with_name('ruc.tmp').exists()
+            assert active==0 and 1<=peak<=module.MAX_RESTORE_WORKERS
+    print('RUC bounded restore queue: early/late checksum failure and 3170-object lossless success OK')
+
+if __name__=='__main__':test_bounded_restore_queue()

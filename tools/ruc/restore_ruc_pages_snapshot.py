@@ -43,6 +43,25 @@ def safe_object_key(key)->bool:
             not any(ord(char)<32 or ord(char)==127 for char in key) and
             all(part not in ('','.','..') for part in key.split('/')))
 
+def restore_objects(pool, objects, one, workers):
+    """Keep the submitted queue bounded and surface completed failures promptly."""
+    rows=iter(objects)
+    pending=set()
+    def refill():
+        while len(pending)<workers:
+            try: row=next(rows)
+            except StopIteration: break
+            pending.add(pool.submit(one,row))
+    try:
+        refill()
+        while pending:
+            done,pending=concurrent.futures.wait(pending,return_when=concurrent.futures.FIRST_COMPLETED)
+            for future in done: future.result()
+            refill()
+    except BaseException:
+        for future in pending: future.cancel()
+        raise
+
 def restore(base:str,target:Path,required=False,workers=16):
     base=base.rstrip('/')+'/'
     try:meta_bytes=fetch(urllib.parse.urljoin(base,'latest.json')+'?mid_ruc_restore='+str(time.time_ns()),15)
@@ -95,7 +114,8 @@ def restore(base:str,target:Path,required=False,workers=16):
     effective_workers=min(MAX_RESTORE_WORKERS,max(1,workers))
     if effective_workers!=workers:print(f'RUC restore concurrency capped at {effective_workers} workers (requested {workers}) to reduce transient Pages/CDN overload.',flush=True)
     try:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=effective_workers) as pool:list(pool.map(one,objects))
+        with concurrent.futures.ThreadPoolExecutor(max_workers=effective_workers) as pool:
+            restore_objects(pool,objects,one,effective_workers)
         (tmp/'latest.json').write_bytes(meta_bytes)
         shutil.rmtree(target,ignore_errors=True);tmp.replace(target)
     except Exception:
