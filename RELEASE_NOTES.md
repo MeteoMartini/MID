@@ -1,3 +1,8 @@
+# MID v0.9.85.569
+
+- Die RUC-Wetterdatenversorgung erhält eine zusätzliche abgesicherte Herkunftsprüfung für tatsächlich veröffentlichte Pages-Artefakte nach Installer-Wiederholungen.
+- Unklare GitHub-Katalogantworten werden lesend abgeglichen, ohne eine fehlende Originalquittung als Erfolg auszugeben.
+
 # MID v0.9.85.568
 
 - Die Veröffentlichungssteuerung erhält die erforderliche Merge-Herkunft und die originale Startquittung über passende GitHub-API-Verträge.

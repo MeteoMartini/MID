@@ -1,3 +1,8 @@
+# MID v0.9.85.569 · Wetterdaten-Aktualisierung und sichere Release-Diagnose
+
+- Basis v0.9.85.568 755f63256a1058f630912f9115893f54c372b227; Installer47351454536 Attempt2 success, Katalog469417970; geschützte Signatur/Consumer47373577342 Attempt3 success. Keine vollständige A/B-Abnahme oder produktive Wiederverwendung.
+- Katalog- und RUC-Konsolidierung in #1094, #541/#901/#983/#526 bleiben bis tatsächlicher Abnahme offen.
+
 # MID v0.9.85.568 · Korrekte API-Verträge für automatische Veröffentlichungen
 
 - Basis v0.9.85.567 40cc1cda3201d313e5ff432dcf666018349ba005; Installer47342314535 SUCCESS.

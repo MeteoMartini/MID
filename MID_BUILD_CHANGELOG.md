@@ -1,3 +1,9 @@
+## MID v0.9.85.569 · 2026-12-04 · Wetterdaten-Aktualisierung und sichere Release-Diagnose
+
+- Vorhandener aktiver historischer Pages-Job bleibt an ursprünglichen Run, Attempt, Artifact-ID, Archiv-SHA256 und öffentliche Proof-Dateien gebunden. RUC-CLI und Fast-Publisher verwenden die vorhandene Prüffunktion; Inactive- und Frischegrenzen unverändert.
+- Release-POST einmalig; bei mehrdeutiger Antwort maximal fünf logische GETs; Diagnose-only, ursprüngliche Exception bleibt, keine Replay- oder Consumer-Autorität. Exakte target_commitish-SHA bleibt erforderlich.
+- Vollständige native Source-, Installer-, Worker-/Pages-/Stable-/Katalogprüfung erforderlich; reale RUC-Publikation danach separat nachweisen.
+
 ## MID v0.9.85.568 · 2026-12-04 · Korrekte API-Verträge für automatische Veröffentlichungen
 
 - Live API-Vergleich für PR1092 bestätigt: 2026-03-10 entfernt merge_commit_sha, 2022-11-28 erhält die exakte Merge-SHA. Nur exakte PR-Detail-GETs verwenden den bisherigen Vertrag; Dispatch bleibt 2026-03-10.
