@@ -2,7 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {travelFieldStats,travelStrictBlend} from '../../src/travelPeriodIntegrity';
 import {mediumDay} from '../../src/travelForecastFusion';
 import type {Day,EnsembleDay} from '../../src/weather';
-import {aggregateTravelClimate,snowDepthReference,snowDepthEvidenceValid,travelReferenceCoverageValid,travelReferenceCoverageText,summarizeTravelPeriod,travelSummaryComplete,travelSummaryCoverageValid,travelClimateForDate,travelNarrative,bestTravelWindows,type TravelClimateDay,type TravelDatePoint,type TravelClimateDataset} from '../../src/travelPlanner';
+import {assertTravelHistoricalPayload,aggregateTravelClimate,snowDepthReference,snowDepthEvidenceValid,travelReferenceCoverageValid,travelReferenceCoverageText,summarizeTravelPeriod,travelSummaryComplete,travelSummaryCoverageValid,travelClimateForDate,travelNarrative,bestTravelWindows,type TravelClimateDay,type TravelDatePoint,type TravelClimateDataset} from '../../src/travelPlanner';
 const base:TravelClimateDay={key:'01-01',maxMean:20,minMean:10,meanMean:15,maxP25:15,maxP75:25,minP25:8,minP75:12,precipitationMean:2,wetProbability:80,sunshineMeanHours:6,daylightMeanHours:10,windMaxMean:8,snowfallMean:0,cloudMean:40,weatherCode:3,years:30};
 const point=(day:number,overrides:Partial<TravelClimateDay>={}):TravelDatePoint=>({...base,...overrides,date:'2027-01-'+String(day).padStart(2,'0')});
 describe('Audit 1.6 travel interval integrity',()=>{
@@ -311,5 +311,42 @@ describe('Audit 1.7 snow-depth fixed calendar and complete samples',()=>{
   expect(travelReferenceCoverageValid([{...snow,snowDepthMean:1}],true)).toBe(false);
   expect(snowDepthEvidenceValid({...row,absentDays:0},'01-01')).toBe(false);
   expect(travelReferenceCoverageText([snow],'snowDepth')).toBe('24/30');
+ });
+});
+
+describe('ERA5-Seamless original daily response unit and array admission',()=>{
+ const required={weather_code:'wmo code',temperature_2m_max:'°C',temperature_2m_min:'°C',precipitation_sum:'mm',sunshine_duration:'s',daylight_duration:'s',wind_speed_10m_max:'kn',snowfall_sum:'cm'};
+ const optional={wind_speed_10m_mean:'kn',wind_direction_10m_dominant:'°',cloud_cover_mean:'%',wind_gusts_10m_max:'kn'};
+ const fixture=()=>{
+  const time=Array.from({length:10958},(_,i)=>new Date(Date.UTC(1991,0,1+i)).toISOString().slice(0,10));
+  const daily:Record<string,(string|number|null)[]>={time};
+  for(const [field,value] of Object.entries({weather_code:3,temperature_2m_max:4,temperature_2m_min:-2,precipitation_sum:0,sunshine_duration:3600,daylight_duration:28800,wind_speed_10m_max:10,snowfall_sum:0,wind_speed_10m_mean:5,wind_direction_10m_dominant:0,cloud_cover_mean:0,wind_gusts_10m_max:123}))daily[field]=time.map(()=>value);
+  return{timezone:'UTC',utc_offset_seconds:0,daily_units:{time:'iso8601',...required,...optional},daily};
+ };
+ it('admits verified units, preserves zero and negative temperature, and does not mutate input',()=>{
+  const payload=fixture(),qualified=assertTravelHistoricalPayload(payload);
+  expect(qualified.daily).toEqual(payload.daily);
+  expect(qualified.daily).not.toBe(payload.daily);
+  const day=aggregateTravelClimate(qualified).days['01-01'];
+  expect(day.precipitationMean).toBe(0);expect(day.snowfallMean).toBe(0);expect(day.minMean).toBe(-2);
+  expect(day.gustRecordMax).toBe(123);expect(day.sunshineMeanHours).toBe(1);expect(day.windDirection).toBe(0);
+ });
+ it('rejects wrong or absent required units, non-array or misaligned required data, and wrong time format',()=>{
+  for(const field of Object.keys(required)){
+   const wrong=fixture();(wrong.daily_units as Record<string,string>)[field]='invalid';expect(()=>assertTravelHistoricalPayload(wrong)).toThrow('Einheit nicht kompatibel');
+   const missing=fixture();delete (missing.daily_units as Record<string,string>)[field];expect(()=>assertTravelHistoricalPayload(missing)).toThrow('Einheit nicht kompatibel');
+   const truncated=fixture();truncated.daily[field].pop();expect(()=>assertTravelHistoricalPayload(truncated)).toThrow('unvollständig');
+  }
+  const time=fixture();time.daily_units.time='unixtime';expect(()=>assertTravelHistoricalPayload(time)).toThrow('Zeitachse');
+  const malformed=fixture();(malformed.daily as Record<string,unknown>).precipitation_sum='0';expect(()=>assertTravelHistoricalPayload(malformed)).toThrow('unvollständig');
+  expect(()=>assertTravelHistoricalPayload({...fixture(),daily_units:undefined})).toThrow('Zeitachse');
+ });
+ it('isolates malformed optional fields without inventing zeros or discarding valid mandatory data',()=>{
+  const payload=fixture();
+  payload.daily_units.wind_speed_10m_mean='km/h';payload.daily_units.cloud_cover_mean='fraction';payload.daily.wind_gusts_10m_max.pop();
+  const qualified=assertTravelHistoricalPayload(payload),day=aggregateTravelClimate(qualified).days['01-01'];
+  expect(payload.daily.wind_speed_10m_mean[0]).toBe(5);
+  expect(day.precipitationMean).toBe(0);expect(day.windMaxMean).toBe(10);expect(day.windMean).toBeNaN();expect(day.windDirection).toBeNaN();expect(day.cloudMean).toBeNaN();expect(day.gustRecordMax).toBeUndefined();
+  expect(day.referenceCoverage?.valid.windMean).toBe(0);expect(day.referenceCoverage?.valid.cloud).toBe(0);expect(day.referenceCoverage?.valid.gust).toBe(0);
  });
 });

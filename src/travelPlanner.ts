@@ -224,14 +224,29 @@ function abortError(){return new DOMException('Abgebrochen','AbortError')}
 async function fetchJson<T>(url:string):Promise<T>{const controller=new AbortController(),timer=globalThis.setTimeout(()=>controller.abort(new DOMException('Historische Wetterdaten haben das Zeitlimit überschritten.','TimeoutError')),30000);try{const response=await guardedOpenMeteoFetch(url,{signal:controller.signal,cache:'force-cache',headers:{Accept:'application/json'}},{priority:'normal'}),payload=await response.json().catch(()=>({}));if(!response.ok||(payload as {error?:boolean}).error)throw new Error(String((payload as {reason?:string}).reason||`Open-Meteo HTTP ${response.status}`));return payload as T}finally{globalThis.clearTimeout(timer)}}
 
 const REQUIRED_DAILY_FIELDS=['weather_code','temperature_2m_max','temperature_2m_min','precipitation_sum','sunshine_duration','daylight_duration','wind_speed_10m_max','snowfall_sum'] as const;
+const REQUIRED_DAILY_UNITS={weather_code:'wmo code',temperature_2m_max:'°C',temperature_2m_min:'°C',precipitation_sum:'mm',sunshine_duration:'s',daylight_duration:'s',wind_speed_10m_max:'kn',snowfall_sum:'cm'} as const;
+const OPTIONAL_DAILY_UNITS={wind_speed_10m_mean:'kn',wind_direction_10m_dominant:'°',cloud_cover_mean:'%',wind_gusts_10m_max:'kn'} as const;
 function finiteShare(values:unknown[],count:number){if(!count)return 0;let finite=0;for(let index=0;index<count;index++){const raw=values[index];if(typeof raw==='number'&&Number.isFinite(raw))finite++}return finite/count}
-function assertTravelHistoricalPayload(payload:HistoricalDailyPayload){
- const daily=payload.daily??{},times=(daily.time??[]) as unknown[],count=times.length;if(count<9000)throw new Error('Die historische Klimareihe ist unvollständig. Bitte später erneut versuchen.');
- for(const field of REQUIRED_DAILY_FIELDS){const values=(daily[field]??[]) as unknown[];if(values.length<count*.95||finiteShare(values,count)<.9)throw new Error(`Historische Klimadaten unvollständig (${field}).`)}
- const sunshine=(daily.sunshine_duration??[]) as unknown[],daylight=(daily.daylight_duration??[]) as unknown[],wind=(daily.wind_speed_10m_max??[]) as unknown[];
- const hasDaylight=daylight.some(value=>Number(value)>6*3600),hasSunshine=sunshine.some(value=>Number(value)>0),hasWind=wind.some(value=>Number(value)>.05);
+/** Provider boundary: require actual units and aligned required arrays; isolate unsupported optional fields. */
+export function assertTravelHistoricalPayload(payload:HistoricalDailyPayload):HistoricalDailyPayload{
+ const daily=payload.daily??{},units=payload.daily_units,times=daily.time;
+ if(units?.time!=='iso8601'||!Array.isArray(times))throw new Error('Historische Klimadaten: Zeitachse oder Einheit nicht belegt.');
+ const count=times.length;if(count<9000)throw new Error('Die historische Klimareihe ist unvollständig. Bitte später erneut versuchen.');
+ for(const field of REQUIRED_DAILY_FIELDS){
+  const values=daily[field];
+  if(units[field]!==REQUIRED_DAILY_UNITS[field])throw new Error(`Historische Klimadaten: Einheit nicht kompatibel (${field}).`);
+  if(!Array.isArray(values)||values.length!==count||finiteShare(values,count)<.9)throw new Error(`Historische Klimadaten unvollständig (${field}).`);
+ }
+ const sunshine=daily.sunshine_duration,daylight=daily.daylight_duration,wind=daily.wind_speed_10m_max;
+ const hasDaylight=daylight.some(value=>typeof value==='number'&&value>6*3600),hasSunshine=sunshine.some(value=>typeof value==='number'&&value>0),hasWind=wind.some(value=>typeof value==='number'&&value>.05);
  if(hasDaylight&&!hasSunshine)throw new Error('Historische Sonnenscheindauer ist für diese Quelle unplausibel (durchgehend 0 h).');
  if(!hasWind)throw new Error('Historische Windreihe ist für diese Quelle unplausibel (durchgehend 0).');
+ const qualifiedDaily={...daily};
+ for(const [field,unit] of Object.entries(OPTIONAL_DAILY_UNITS)){
+  const values=daily[field];
+  if(units[field]!==unit||!Array.isArray(values)||values.length!==count)delete qualifiedDaily[field];
+ }
+ return {...payload,daily:qualifiedDaily};
 }
 
 export function aggregateTravelClimate(payload:HistoricalDailyPayload):TravelClimateDataset{
@@ -355,7 +370,7 @@ function readBaseClimateCache(key:string):TravelClimateDataset|null{
 export async function fetchTravelClimatology(location:{latitude:number;longitude:number;elevation?:number},includeSnowDepth:boolean,signal?:AbortSignal):Promise<TravelClimateDataset>{
  const climateLocation=normalizedClimateLocation(location),baseKey=cacheKey(BASE_CACHE_PREFIX,climateLocation.latitude,climateLocation.longitude,climateLocation.elevation);let dataset=readBaseClimateCache(baseKey);
  if(!dataset){
-  const request=sharedRequest<TravelClimateDataset>(baseKey,async()=>{const cached=readBaseClimateCache(baseKey);if(cached)return cached;const makeParams=(daily:string)=>{const params=new URLSearchParams({latitude:String(climateLocation.latitude),longitude:String(climateLocation.longitude),start_date:'1991-01-01',end_date:'2020-12-31',daily,timezone:'auto',models:'era5_seamless',cell_selection:'land',temperature_unit:'celsius',precipitation_unit:'mm',wind_speed_unit:'kn'});if(Number.isFinite(climateLocation.elevation))params.set('elevation',String(climateLocation.elevation));return params};let payload:HistoricalDailyPayload;try{payload=await fetchJson<HistoricalDailyPayload>(`https://archive-api.open-meteo.com/v1/archive?${makeParams(DAILY_VARIABLES)}`)}catch{payload=await fetchJson<HistoricalDailyPayload>(`https://archive-api.open-meteo.com/v1/archive?${makeParams(DAILY_VARIABLES_WITHOUT_GUST)}`)}assertTravelHistoricalPayload(payload);const result=aggregateTravelClimate(payload);writeCache(baseKey,result);return result});
+  const request=sharedRequest<TravelClimateDataset>(baseKey,async()=>{const cached=readBaseClimateCache(baseKey);if(cached)return cached;const makeParams=(daily:string)=>{const params=new URLSearchParams({latitude:String(climateLocation.latitude),longitude:String(climateLocation.longitude),start_date:'1991-01-01',end_date:'2020-12-31',daily,timezone:'auto',models:'era5_seamless',cell_selection:'land',temperature_unit:'celsius',precipitation_unit:'mm',wind_speed_unit:'kn'});if(Number.isFinite(climateLocation.elevation))params.set('elevation',String(climateLocation.elevation));return params};let payload:HistoricalDailyPayload;try{payload=await fetchJson<HistoricalDailyPayload>(`https://archive-api.open-meteo.com/v1/archive?${makeParams(DAILY_VARIABLES)}`)}catch{payload=await fetchJson<HistoricalDailyPayload>(`https://archive-api.open-meteo.com/v1/archive?${makeParams(DAILY_VARIABLES_WITHOUT_GUST)}`)}const result=aggregateTravelClimate(assertTravelHistoricalPayload(payload));writeCache(baseKey,result);return result});
   dataset=await waitForShared(request,signal);
  }
  if(!includeSnowDepth)return dataset;
