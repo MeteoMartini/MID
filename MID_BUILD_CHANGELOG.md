@@ -1,3 +1,8 @@
+## MID v0.9.85.568 · 2026-12-04 · Korrekte API-Verträge für automatische Veröffentlichungen
+
+- Live API-Vergleich für PR1092 bestätigt: 2026-03-10 entfernt merge_commit_sha, 2022-11-28 erhält die exakte Merge-SHA. Nur exakte PR-Detail-GETs verwenden den bisherigen Vertrag; Dispatch bleibt 2026-03-10.
+- Alle zwölf PR-Prädikate, Requestlimit, atomare Claims, doppelte Prüfschranken und Originalquittungsprüfung unverändert. 70 lokale Tests erfolgreich; native Qualifikation erforderlich.
+
 ## MID v0.9.85.567 · 2026-12-04 · Robusterer Abgleich bestätigter Release-Merges
 
 - Höchstens zwei zusätzliche PR-GETs insgesamt über beide Prüfschranken; alle zwölf Identitätsbedingungen und das30Requestlimit bleiben erhalten.

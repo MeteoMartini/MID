@@ -1,0 +1,1 @@
+import{ha as e}from"./index-CBU4telB.js";var t=class extends e{async show(e){}async hide(e){}};export{t as SplashScreenWeb};

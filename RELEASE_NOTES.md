@@ -1,3 +1,7 @@
+# MID v0.9.85.568
+
+- Die Veröffentlichungssteuerung erhält die erforderliche Merge-Herkunft und die originale Startquittung über passende GitHub-API-Verträge.
+
 # MID v0.9.85.567
 
 - Die Veröffentlichungssteuerung kann verzögert sichtbare Mergezustände begrenzt erneut prüfen und meldet abweichende Identitäten genauer.
