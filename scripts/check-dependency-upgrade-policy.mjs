@@ -41,6 +41,10 @@ for(const [name,version] of Object.entries(expectedDev)){
  if(locked!==want)failures.push(`${name}: Lockfile ${locked??'fehlt'} statt ${want}`);
 }
 for(const [packagePath,entry] of Object.entries(lock.packages??{})){
+ if(packagePath.endsWith('node_modules/cross-spawn')){
+  const version=String(entry.version??''),parts=version.split('.').map(Number);
+  if(!/^7\.\d+\.\d+$/.test(version)||parts[1]<1||(parts[1]===1&&parts[2]<2))failures.push(`${packagePath}: cross-spawn >=7.1.2 im kompatiblen 7.x-Pfad erforderlich (GHSA-w3gc-668g-rf8f und Windows-Batch-Pfadkorrektur)`);
+ }
  if(packagePath.endsWith('node_modules/source-map-js')){
   const version=String(entry.version??''),parts=version.split('.').map(Number);
   if(!/^1\.\d+\.\d+$/.test(version)||parts[1]<2||(parts[1]===2&&parts[2]<2))failures.push(`${packagePath}: source-map-js >=1.2.2 im kompatiblen 1.x-Pfad erforderlich (GHSA-68fv-2mgg-jv7q)`);
