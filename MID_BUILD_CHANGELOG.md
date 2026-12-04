@@ -1,3 +1,11 @@
+## MID v0.9.85.570 · 2026-12-04 · Verlässlichere Klimareferenzen, Modellwerte und Release-Planung
+
+- Selektiver SHA-gebundener Intake von #1050 (20 Pfade), #1054 (7 Pfade) und #526 Preflight-Fix (2 Pfade); keine Versionsspiegel vor dem etablierten Installer ändern.
+- Keine erfundenen Schaltjahr-Referenzen oder als Null maskierten fehlenden Niederschlagswahrscheinlichkeiten. Originaldaten-/Cache-/Fusion-/Consumer-Abnahme und kombinierte native QA bleiben Pflicht.
+- Release-Preflight prüft eindeutige Dateipfade und Änderungsstatus, Copy/Rename-Herkunft, finale PR-Identität und abschließende Main/Stable-Refs. Keine neue Release-Autorität.
+- Fünf SHA-identische DWD-v1-Quell-/Testdateien aus #446, keine temporären QA-Workflowänderungen; strikte UTC-Lauf-/Lead-/850-hPa-/Roh-GRIB-/Gitter-/Koordinatenprüfung, keine Legacy- oder Regular-Grid-Ausweichquelle.
+- P0 Source-Audit-Reparatur: cross-spawn7.1.0→7.1.2 innerhalb bestehender ^7.0.3-Range; GHSA-w3gc-668g-rf8f und Windows-Batch-Pfadregression behoben. Ausschließlich ein Lockknoten; Sicherheitsuntergrenze und exakte SRI-Regression ergänzt. Keine Audit-Ausnahme; glob/minimatch separat #1065.
+
 ## MID v0.9.85.569 · 2026-12-04 · Wetterdaten-Aktualisierung und sichere Release-Diagnose
 
 - Vorhandener aktiver historischer Pages-Job bleibt an ursprünglichen Run, Attempt, Artifact-ID, Archiv-SHA256 und öffentliche Proof-Dateien gebunden. RUC-CLI und Fast-Publisher verwenden die vorhandene Prüffunktion; Inactive- und Frischegrenzen unverändert.

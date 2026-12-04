@@ -1,3 +1,10 @@
+# MID v0.9.85.570 · Verlässlichere Klimareferenzen, Modellwerte und Release-Planung
+
+- Basis .569 b9dda65d2603fc18bd5900b0ef00c30e30e30827; Installer47403689196 und Katalog469614385 success; RUC47408030672 geschützte Vollstand-Veröffentlichung success, Modelllauf18:00 UTC. Keine vollständige Client-/A/B-/Reuse-Abnahme.
+- Originalkandidaten 4b1eaed9986f549d144ed8b7ef950d6dbdae8e2f; d2e3cefcb4097a6fa36717ccc3b1c373aceaaaa8; c3cc9c0915931dde05d8399554f232b0409eb786. Separate Draft-QA #1050/#1054 erfolgreich; kombinierte QA und verbleibende Fachabnahmen ausstehend.
+- DWD QA 47432854710, HEAD 20b635abeb59977d7b2dc00f3e1fcef320f47d9c, 85 Tests, 288/288 originale Downloads, 282 geprüfte GRIB-Inventare, 3 Zyklen 20261204T0900/1200/1500, 542040 Gitterpunkte, Inventar SHA256 1992e578ca9964413d9aa0fd0fbb2f71199220260b1cca4eb2f1de6e54952dff; Artefakt 15894126004. Keine vollständige Karten-/Signer-/Consumer-Freigabe.
+- ERA5-Seamless Originalprobe 47.4/11.4, 1991–2020: 10958 eindeutige Kalendertage, alle 12 Felder vollständig und erwartete Einheiten, keine Tmax/Tmin-Inversion, Sunshine>Daylight oder MeanWind>MaxWind; Firecrawl 01a24317-628d-70dc-b583-4fc4d1607b48. Einzelortprobe, kein globaler Cache-/Client-/DST-Nachweis.
+
 # MID v0.9.85.569 · Wetterdaten-Aktualisierung und sichere Release-Diagnose
 
 - Basis v0.9.85.568 755f63256a1058f630912f9115893f54c372b227; Installer47351454536 Attempt2 success, Katalog469417970; geschützte Signatur/Consumer47373577342 Attempt3 success. Keine vollständige A/B-Abnahme oder produktive Wiederverwendung.

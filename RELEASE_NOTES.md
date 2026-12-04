@@ -1,3 +1,10 @@
+# MID v0.9.85.570
+
+- Reise-Klimadaten unterscheiden künftig belegte Referenzwerte von Schätzungen und fehlenden Daten.
+- Die Modellfusion erhält strengere Herkunfts- und Gültigkeitsprüfungen für Niederschlag und Niederschlagswahrscheinlichkeit.
+- Der Abruf der originalen ICON-D2-Daten wird auf die neue amtliche DWD-Verzeichnisstruktur umgestellt; die geschützte Kartenfreigabe bleibt unverändert erforderlich.
+- Eine Sicherheitskorrektur im Entwicklungswerkzeug verbessert den sicheren Start externer Programme unter Windows.
+
 # MID v0.9.85.569
 
 - Die RUC-Wetterdatenversorgung erhält eine zusätzliche abgesicherte Herkunftsprüfung für tatsächlich veröffentlichte Pages-Artefakte nach Installer-Wiederholungen.
