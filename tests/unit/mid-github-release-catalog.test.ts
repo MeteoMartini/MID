@@ -76,7 +76,7 @@ describe('MID post-Stable GitHub Releases catalog eligibility (not recovery auth
  it('identical no-op may only read back a previously confirmed successful Catalog',()=>{
   const tag='v'+version,body=renderMidCatalogBody({tag,notes:baseline().notes,sha,runId});
   const tagRef={ref:'refs/tags/'+tag,object:{type:'commit',sha}};
-  const existingRelease={id:33,tag_name:tag,name:'MID '+tag,
+  const existingRelease={id:33,tag_name:tag,target_commitish:sha,name:'MID '+tag,
    draft:false,prerelease:false,assets:[],body};
   const previousRun={id:runId,status:'completed',conclusion:'success',
    event:'workflow_dispatch',path:'.github/workflows/install-mid.yml',
@@ -86,10 +86,10 @@ describe('MID post-Stable GitHub Releases catalog eligibility (not recovery auth
    head_sha:sha,repository:{full_name:'MeteoMartini/MID'}};
   const valid={sha,versions:baseline().versions,notes:{...baseline().notes,internal:['Tech']},
    currentRun,currentRunId:runId+1,tagRef,existingRelease,
-   latestRelease:{id:33,tag_name:tag},previousRun,packageSha};
+   latestRelease:{id:33,tag_name:tag,target_commitish:sha},previousRun,packageSha};
   expect(verifyMidNoopCatalog(valid)).toBe(true);
   for(const patch of [
-   {latestRelease:{id:44,tag_name:tag}},
+   {latestRelease:{id:44,tag_name:tag,target_commitish:sha}},
    {existingRelease:{...existingRelease,body:body.replace('actions/runs/'+runId,'actions/runs/999')}},
    {tagRef:{...tagRef,object:{type:'commit',sha:'d'.repeat(40)}}},
    {previousRun:{...previousRun,conclusion:'failure'}},
@@ -117,7 +117,7 @@ describe('MID post-Stable GitHub Releases catalog eligibility (not recovery auth
   expect(branch).toContain('tagRef:freshTagRef,existingRelease:freshRelease,latestRelease,previousRun');
   const tag='v'+version;
   const tagRef={ref:'refs/tags/'+tag,object:{type:'commit',sha}};
-  const release={id:33,tag_name:tag,name:'MID '+tag,draft:false,prerelease:false,
+  const release={id:33,tag_name:tag,target_commitish:sha,name:'MID '+tag,draft:false,prerelease:false,
    assets:[],body:renderMidCatalogBody({tag,notes:baseline().notes,sha,runId})};
   const previousRun={id:runId,status:'completed',conclusion:'success',
    event:'workflow_dispatch',path:'.github/workflows/install-mid.yml',
@@ -128,7 +128,7 @@ describe('MID post-Stable GitHub Releases catalog eligibility (not recovery auth
   const valid={sha,versions:baseline().versions,
    notes:{...baseline().notes,internal:['Tech']},
    currentRun,currentRunId:runId+1,tagRef,existingRelease:release,
-   latestRelease:{id:33,tag_name:tag},previousRun,packageSha};
+   latestRelease:{id:33,tag_name:tag,target_commitish:sha},previousRun,packageSha};
   expect(verifyMidNoopCatalog(valid)).toBe(true);
   // The first reads were valid; simulate GitHub metadata changed before refresh.
   expect(verifyMidNoopCatalog({...valid,tagRef:{...tagRef,object:{type:'commit',sha:mergeSha}}})).toBe(false);
@@ -223,7 +223,7 @@ describe('MID post-Stable GitHub Releases catalog eligibility (not recovery auth
   const tagRef={ref:'refs/tags/v'+version,object:{type:'commit',sha}};
   const tag='v'+version;
   const body=renderMidCatalogBody({tag,notes:baseline().notes,sha,runId});
-  const release={id:1,tag_name:tag,name:'MID '+tag,draft:false,prerelease:false,assets:[],body};
+  const release={id:1,tag_name:tag,target_commitish:sha,name:'MID '+tag,draft:false,prerelease:false,assets:[],body};
   expect(evalWith({tagRef,existingRelease:release})).toMatchObject({
    state:'EXISTS',createAllowed:false,recoveryAuthorized:false});
   reject({existingRelease:release});
@@ -237,22 +237,25 @@ describe('MID post-Stable GitHub Releases catalog eligibility (not recovery auth
  it('existing idempotent catalog must really be GitHub latest, not just match its tag',()=>{
   const tag='v'+version,body=renderMidCatalogBody({tag,notes:baseline().notes,sha,runId});
   const tagRef={ref:'refs/tags/'+tag,object:{type:'commit',sha}},
-    existingRelease={id:15,tag_name:tag,name:'MID '+tag,
+    existingRelease={id:15,tag_name:tag,target_commitish:sha,name:'MID '+tag,
       draft:false,prerelease:false,assets:[],body};
-  const evidence={tagRef,existingRelease,latestRelease:{id:15,tag_name:tag},tag,sha,body};
+  const evidence={tagRef,existingRelease,latestRelease:{id:15,tag_name:tag,target_commitish:sha},tag,sha,body};
   expect(verifyMidExistingCatalogLatest(evidence)).toBe(true);
-  expect(verifyMidExistingCatalogLatest({...evidence,latestRelease:{id:14,tag_name:tag}})).toBe(false);
+  expect(verifyMidExistingCatalogLatest({...evidence,latestRelease:{id:14,tag_name:tag,target_commitish:sha}})).toBe(false);
+  expect(verifyMidExistingCatalogLatest({...evidence,existingRelease:{...existingRelease,target_commitish:'main'}})).toBe(false);
   expect(verifyMidExistingCatalogLatest({...evidence,latestRelease:{id:15,tag_name:'v0.9.85.119'}})).toBe(false);
   expect(verifyMidExistingCatalogLatest({...evidence,tagRef:{...tagRef,object:{type:'commit',sha:'b'.repeat(40)}}})).toBe(false);
  });
  it('readback requires real latest-release identity, exact tag, SHA and metadata',()=>{
   const tag='v'+version,body=renderMidCatalogBody({tag,notes:baseline().notes,sha,runId});
   const created={id:15},postTag={ref:'refs/tags/'+tag,object:{type:'commit',sha}},
-        postRelease={id:15,tag_name:tag,name:'MID '+tag,draft:false,prerelease:false,assets:[],body},
-        latestRelease={id:15,tag_name:tag};
+        postRelease={id:15,tag_name:tag,target_commitish:sha,name:'MID '+tag,draft:false,prerelease:false,assets:[],body},
+        latestRelease={id:15,tag_name:tag,target_commitish:sha};
   const original={created,postTag,postRelease,latestRelease,tag,sha,body};
   expect(verifyMidCatalogReadback(original)).toBe(true);
-  expect(verifyMidCatalogReadback({...original,latestRelease:{id:14,tag_name:tag}})).toBe(false);
+  expect(verifyMidCatalogReadback({...original,latestRelease:{id:14,tag_name:tag,target_commitish:sha}})).toBe(false);
+  expect(verifyMidCatalogReadback({...original,postRelease:{...postRelease,target_commitish:'main'}})).toBe(false);
+  expect(verifyMidCatalogReadback({...original,latestRelease:{...latestRelease,target_commitish:'main'}})).toBe(false);
   expect(verifyMidCatalogReadback({...original,postTag:{...postTag,object:{type:'tag',sha}}})).toBe(false);
   expect(verifyMidCatalogReadback({...original,postRelease:{...postRelease,body:'stale '+sha}})).toBe(false);
   expect(verifyMidCatalogReadback({...original,postRelease:{...postRelease,assets:[{name:'recovery.zip'}]}})).toBe(false);
