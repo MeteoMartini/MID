@@ -125,6 +125,7 @@ describe('MID Audit 1.4 · native GEFS daily coverage and full EC46 weeks',()=>{
   expect(ec46DailyApplicability({tempMeanAnomaly:null},day).temperature).toBe(false);
   expect(ec46DailyApplicability({tempMeanAnomaly:'0'},day).temperature).toBe(false);
   expect(ec46DailyApplicability({},day)).toEqual({temperature:false,wind:false,cloud:false,snowDepth:false});
+  expect(ec46DailyApplicability({snowDepthAnomalyCm:4},{snowDepthMean:20}).snowDepth).toBe(false);
  });
  it('never maps the native EC46 six-hour Tmax/Tmin anomaly to daily extrema',()=>{
   const base={maxMean:12,minMean:3,meanMean:7,maxP25:10,maxP75:14,minP25:1,minP75:5,precipitationMean:9,wetProbability:60};
