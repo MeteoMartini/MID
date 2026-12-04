@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "version": "0.9.85.565",
+  "date": "2026-12-03",
+  "title": "Zuverlässigerer Start geprüfter Releases",
+  "external": [
+    "Die automatische Veröffentlichung verarbeitet größere Projektdateien zuverlässig und erkennt vollständig übersprungene interne Läufe."
+  ],
+  "internal": [
+    "Versionsdaten werden anhand dekodierter Größe, Dateimetadaten und Git-Blob-Hash validiert.",
+    "Ein interner Bot-Push wird ausschließlich nach genauer Workflow-, Lauf- und vollständiger Jobprüfung als inaktiv erkannt. Unklare Zustände bleiben gesperrt."
+  ],
+  "sourceOfTruth": [
+    "Basis v0.9.85.564 a222be52e4defa95a8c84d4aeb69d798235b9d1e; Installer 47209149171, Finalizer und Katalog success.",
+    "Lokale Tests und Prüfungen mit GitHub-Originaldaten sind keine native Freigabe. Source-, Installer-, Signatur- und Consumer-Gates bleiben erforderlich."
+  ]
+}
