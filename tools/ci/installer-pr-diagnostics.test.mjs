@@ -53,4 +53,3 @@ for(const [name,mutate] of [
 }
 test('confirmed merge with wrong bot or merge SHA is never a transient',async()=>{for(const key of ['merged_by','merge_commit_sha']){let p=structuredClone(good);p[key]=null;let r=await observe([p,good]);assert.ok(r.error);assert.equal(r.reads,1)}});
 test('transport or delay failure cannot cause a retry',async()=>{let e=Error('fixture-network');let a=await observe([transitional(),good],{readError:e});assert.equal(a.error,e);assert.equal(a.reads,1);let b=await observe([transitional(),good],{pauseError:e});assert.equal(b.error,e);assert.equal(b.reads,1)});
-

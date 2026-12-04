@@ -201,4 +201,3 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{if(process.argv.length>3||(process.argv[2]&&process.argv[2]!=='--observe'))fail('MODE');console.log(JSON.stringify(process.argv[2]==='--observe'?await runInstallerObservation(JSON.parse(process.env.MID_INSTALLER_OBSERVATION??'')):await runInstallerDispatch()))}
  catch(error){console.error('::error::'+(/^MID_INSTALL_DISPATCH_[A-Z_]+$/.test(error?.message??'')?error.message:'MID_INSTALL_DISPATCH_UNVERIFIED')+'; no further POST authorized.');process.exitCode=1}
 }
-
