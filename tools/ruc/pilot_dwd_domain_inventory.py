@@ -9,6 +9,7 @@ import argparse,bz2,hashlib,json,re,tempfile
 from pathlib import Path
 from datetime import datetime, timedelta
 import numpy as np
+from dwd_icon_d2_v1_catalog import V1_LAYOUT, v1_entry
 
 SCHEMA='mid.dwd.domain-inventory.v1'
 MODELS={'icon-d2','icon-d2-ruc'}
@@ -261,6 +262,20 @@ def inventory_record(record,root):
     if not isinstance(record['leadHours'],int) or not 0<=record['leadHours']<=48:
         raise ValueError('Invalid forecast lead')
     if not re.fullmatch('[a-f0-9]{64}',record['sha256']):raise ValueError('Unpinned GRIB SHA')
+    v1=record.get('sourceLayout')==V1_LAYOUT
+    if record.get('sourceLayout') not in (None,V1_LAYOUT):raise ValueError('Unknown source layout')
+    if v1:
+        if record['model']!='icon-d2' or not re.fullmatch(r'[0-9]{8}T[0-9]{2}00',record['run']):
+            raise ValueError('Invalid D2 v1 manifest run')
+        stamp=record['run'][:8]+record['run'][9:11]
+        expected=v1_entry(stamp,record['parameter'],record['leadHours'])
+        if record['path']!=expected['file'] or record.get('sourceUrl')!=expected['sourceUrl']:
+            raise ValueError('D2 v1 manifest source mismatch')
+        for axis,field in (('latitude','clat'),('longitude','clon')):
+            coord=v1_entry(stamp,field,0)
+            if (record.get('coordinateSourceUrls',{}).get(axis)!=coord['sourceUrl'] or
+                record.get('nativeCoordinates',{}).get(axis,{}).get('path')!=coord['file']):
+                raise ValueError('D2 v1 coordinate source mismatch')
     path=(root/record['path']).resolve(strict=True)
     if not path.is_relative_to(root.resolve()):raise ValueError('GRIB path escapes pinned root')
     if not 0<path.stat().st_size<=MAX_FILE_BYTES:raise ValueError('Unexpected GRIB file budget')
@@ -291,6 +306,13 @@ def inventory_record(record,root):
             assert_grib_valid_time(run,lead,codes_get_long(gid,'validityDate'),codes_get_long(gid,'validityTime'))
             grid_type=str(codes_get(gid,'gridType'))
             points=int(codes_get_long(gid,'numberOfPoints'))
+            if v1:
+                if grid_type!='unstructured_grid' or points!=542040 or int(codes_get_long(gid,'centre'))!=78:
+                    raise ValueError('D2 v1 native DWD grid/centre not verified')
+                if record['parameter'] in ('t','relhum'):
+                    level=(str(codes_get(gid,'typeOfLevel')),int(codes_get_long(gid,'level')))
+                    if level not in (('isobaricInhPa',850),('isobaricInPa',85000)):
+                        raise ValueError('D2 v1 pressure level not verified')
             bitmap=int(codes_get_long(gid,'bitmapPresent'))
             values=decode_bitmap_values(gid)
             bits=codes_get_array(gid,'bitmap') if bitmap==1 else None
@@ -356,6 +378,9 @@ def inventory_record(record,root):
                 stats['verifiedAdditionalSubhourMinutes']=validate_dwd_precipitation_extra_headers(
                     record,original_first_header,extras)
                 stats['additionalSubhourSourceStatistics']=subhour_stats
+            if v1:
+                stats.update(sourceLayout=V1_LAYOUT,sourceUrl=record['sourceUrl'],
+                             coordinateSourceUrls=record['coordinateSourceUrls'])
             return {k:record[k] for k in ('model','parameter','run','leadHours')}|{'sourceSha256':record['sha256'],**stats}
         finally:codes_release(gid)
 
