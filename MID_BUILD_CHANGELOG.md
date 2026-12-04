@@ -1,3 +1,8 @@
+## MID v0.9.85.565 · 2026-12-03 · Zuverlässigerer Start geprüfter Releases
+
+- Versionsdaten werden anhand dekodierter Größe, Dateimetadaten und Git-Blob-Hash validiert.
+- Ein interner Bot-Push wird ausschließlich nach genauer Workflow-, Lauf- und vollständiger Jobprüfung als inaktiv erkannt. Unklare Zustände bleiben gesperrt.
+
 ## MID v0.9.85.564 · 2026-12-03 · Zuverlässigere Herkunftsprüfung von Release-Builds
 
 - Ein sekundengenauer Abschlusszeitpunkt bezeichnet die gesamte gemeldete Sekunde; explizite Millisekunden bleiben exakt. Frühere und spätere Buildzeiten bleiben ausgeschlossen.
