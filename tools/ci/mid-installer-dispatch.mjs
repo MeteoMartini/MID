@@ -161,7 +161,11 @@ export function createInstallerApi(env,fetchImpl=globalThis.fetch){
  let count=0;
  const api=async(method,path,body)=>{
   if(++count>30)fail('REQUEST_LIMIT');
-  const response=await fetchImpl(ROOT+path,{method,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(20000),headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2026-03-10',Authorization:'Bearer '+env.GH_TOKEN,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+  // 2026-03-10 removes merge_commit_sha from PR responses but supplies the
+  // original run identity for dispatch POSTs. Pin only exact PR detail GETs
+  // to the supported previous contract; never infer or omit the merge SHA.
+  const version=method==='GET'&&/^pulls\/[1-9][0-9]*$/.test(path)?'2022-11-28':'2026-03-10';
+  const response=await fetchImpl(ROOT+path,{method,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(20000),headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':version,Authorization:'Bearer '+env.GH_TOKEN,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
   if(response.redirected||response.url!==ROOT+path)fail('RESPONSE_HOST');
   if(response.status===404&&method==='GET')return {status:404};
   if(!/^application\/(?:json|vnd\.github\+json)(?:\s*;|$)/i.test(response.headers.get('content-type')??''))fail('RESPONSE_TYPE');
@@ -197,3 +201,4 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{if(process.argv.length>3||(process.argv[2]&&process.argv[2]!=='--observe'))fail('MODE');console.log(JSON.stringify(process.argv[2]==='--observe'?await runInstallerObservation(JSON.parse(process.env.MID_INSTALLER_OBSERVATION??'')):await runInstallerDispatch()))}
  catch(error){console.error('::error::'+(/^MID_INSTALL_DISPATCH_[A-Z_]+$/.test(error?.message??'')?error.message:'MID_INSTALL_DISPATCH_UNVERIFIED')+'; no further POST authorized.');process.exitCode=1}
 }
+
