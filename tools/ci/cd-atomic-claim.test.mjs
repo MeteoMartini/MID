@@ -131,7 +131,7 @@ test('policy clock rejects invalid calendar, offset, missing precision and silen
  assert.equal(claimPolicyInstant('2025-02-29T12:27:21.672Z'),null);
 });
 
-import {dispatchInstallerOnce,dispatchReceiptId,exactInstallerRun,packageVersion,persistInstallerReceipt,createInstallerApi} from './mid-installer-dispatch.mjs';
+import {dispatchInstallerOnce,dispatchReceiptId,exactInstallerRun,packageVersion,persistInstallerReceipt,createInstallerApi,runInstallerObservation} from './mid-installer-dispatch.mjs';
 import {mkdtemp,rm,stat} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -222,4 +222,41 @@ test('two protocol participants cannot dispatch the same ZIP twice',async()=>{
  const shared=backend(),a=dispatchFixture({shared}),b=dispatchFixture({shared});
  const r=await Promise.allSettled([dispatchInstallerOnce(a.args),dispatchInstallerOnce(b.args)]);
  assert.equal(r.filter(x=>x.status==='fulfilled').length,1);assert.equal(a.posts+b.posts,1);
+});
+function observationFixture(change=()=>{}){
+ const f=dispatchFixture(),s=f.args.scope,identity=claimIdentity(s),claim=sha('e');
+ const input={scope:s,sourceRunId:456,publisherRunId:789,publisherAttempt:1,sourceHead:f.args.sourceHead,branch:f.args.branch,claimCommitSha:claim};
+ const bytes=Buffer.from(JSON.stringify({schema:'mid.atomic-claim-record.v2',repository:'MeteoMartini/MID',...identity,owner:'installer-dispatch:789:1:456',actionAuthorized:false,releaseAuthorized:false},null,2)+'\n');
+ const recordFile={type:'file',path:'.mid/cd-claim.json',encoding:'base64',size:bytes.length,sha:createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),content:bytes.toString('base64')};
+ const calls=[];
+ const fetchImpl=async(url,o)=>{
+  assert.equal(o.method,'GET');calls.push(url);const path=url.replace('https://api.github.com/repos/MeteoMartini/MID/','');let data,status=200;
+  if(path==='rulesets?per_page=100')data=guardRows.map(x=>({id:x.id,name:x.name,target:x.target}));
+  else if(path.startsWith('rulesets/'))data=structuredClone(guardRows.find(x=>x.id===Number(path.split('/')[1])));
+  else if(path==='git/ref/'+identity.ref.slice(5))data={ref:identity.ref,object:{type:'commit',sha:claim}};
+  else if(path==='git/commits/'+claim)data={sha:claim,parents:[{sha:s.baseSha}],message:'MID CD claim '+createHash('sha256').update(bytes).digest('hex')};
+  else if(path==='contents/.mid/cd-claim.json?ref='+claim)data=structuredClone(recordFile);
+  else if(path.includes('/runs?head_sha='))data={total_count:1,workflow_runs:[(await f.args.get('actions/runs/123')).data]};
+  else data=(await f.args.get(path)).data;
+  const response={data,status};change(path,response,input);const text=JSON.stringify(response.data),encoded=new TextEncoder().encode(text),stream=new ReadableStream({start(c){c.enqueue(encoded.slice(0,7));c.enqueue(encoded.slice(7));c.close()}});
+  const r=new Response(stream,{status:response.status,headers:{'content-type':'application/json'}});Object.defineProperty(r,'url',{value:url});return r;
+ };
+ return{input,fetchImpl,calls};
+}
+test('native read-only recovery verifies immutable claim, lineage and singleton run with streamed HTTP',async()=>{
+ const f=observationFixture();const r=await runInstallerObservation(f.input,{GH_TOKEN:'synthetic-noncredential'},f.fetchImpl);assert.equal(r.state,'OBSERVED_INSTALLER_RUN_ONLY');assert.equal(r.runId,123);assert.equal(r.receiptOriginalVerified,false);assert.equal(r.replayAuthorized,false);assert.equal(r.releaseAuthorized,false);assert.equal(f.calls.length,18);
+});
+test('read-only recovery holds on missing claim, malformed record, source drift, ambiguous inventory or foreign run',async()=>{
+ const cases=[
+  (p,r)=>{if(p.startsWith('git/ref/'))r.status=404},
+  (p,r)=>{if(p.startsWith('contents/.mid/'))r.data.content+='!'},
+  (p,r)=>{if(p==='actions/runs/456')r.data.conclusion='failure'},
+  (p,r)=>{if(p.includes('/runs?head_sha='))r.data.total_count=0},
+  (p,r)=>{if(p.includes('/runs?head_sha=')){r.data.total_count=2;r.data.workflow_runs.push(r.data.workflow_runs[0])}},
+  (p,r)=>{if(p==='actions/runs/123')r.data.head_sha=sha('f')},
+  (p,r)=>{if(p==='actions/runs/123')r.data.run_attempt=2},
+  (p,r)=>{if(p==='actions/runs/123')r.status=429}
+ ];
+ for(const change of cases){const f=observationFixture(change);await assert.rejects(runInstallerObservation(f.input,{GH_TOKEN:'synthetic-noncredential'},f.fetchImpl))}
+ const conflict=observationFixture();conflict.input.originalReceipt={runId:999};await assert.rejects(runInstallerObservation(conflict.input,{GH_TOKEN:'synthetic-noncredential'},conflict.fetchImpl),/RECEIPT_CONFLICT/);
 });

@@ -1,27 +1,31 @@
 # MID .565 bootstrap and acceptance
 
-This document records the remaining work for PR #1090. It grants no permissions and relaxes no release gate.
+## Verified base and candidate
 
-## Verified starting point
+The released base is v0.9.85.564, a222be52e4defa95a8c84d4aeb69d798235b9d1e. PR #1090 is the single .565 integration candidate. All checks must refer to its final head, not an earlier passing draft.
 
-Main and mid-stable: a222be52e4defa95a8c84d4aeb69d798235b9d1e (.564). Candidate before this documentation commit: 9fa09652fdbcb6b9c6328bf59523d35943c5cd03. SHA run 47283331891 and Unit run 47283331940 succeeded. These checks are not a full release qualification.
+## Recovery implementation
 
-## Required execution order
+`node tools/ci/mid-installer-dispatch.mjs --observe` reads the explicit JSON manifest in MID_INSTALLER_OBSERVATION and uses the existing GH_TOKEN for GET requests only. The manifest contains scope, sourceRunId, publisherRunId, publisherAttempt, sourceHead, branch and claimCommitSha, plus an optional originalReceipt.
 
-1. Complete native adapter/claim transport fixtures, including separate 30/12/12 request limits, uncertain POST, delayed receipt, sink failure, host/content/stream errors and no replay after any uncertain mutation.
-2. Qualify GET-only recovery against the existing protected recovery controller. Require immutable claim/owner/scope and source/publisher/package lineage. Independently validate a complete singleton installer inventory and its run details. Missing original receipt must remain receiptOriginalVerified=false; observed execution never authorizes another POST.
-3. Keep the existing guarded bootstrap explicit: the .564 publisher checks out its own protected epoch and therefore cannot execute the corrected candidate adapter. Before Ready, verify the existing manual installer capability and a single-owner recovery procedure for the eventual exact package SHA. Do not execute candidate code under the protected publisher identity or shrink package.json to evade the old limit.
-4. After qualification, enter the normal Source-PR Gate. Let the existing bot merge and produce the ZIP. Inspect actual effects before any recovery. For a terminal pre-dispatch failure, re-read exact main/stable/package/source/publisher/claim and all installer inventories immediately before the single explicitly authorized SHA-bound installer start. Any ambiguity holds; do not retry an uncertain start.
-5. Require all native installer Core/Heavy/build/iOS/Worker/Pages/finalizer/catalog gates and stable promotion. Then verify fresh native source signature and independent A/B consumer evidence for that exact promoted candidate. .564 evidence cannot substitute for .565 evidence.
+Observation independently revalidates the live immutable claim policy, exact package-global claim ref, claim commit parent, bounded canonical claim bytes and Git blob hash, owner and scope. It then verifies the merged PR, successful Source run, original Publisher identity, merge/package lineage, exact workflow and complete singleton installer inventory. A separate detail GET must agree with the inventory. Policy and claim ref are checked again before returning.
 
-## Receipt retention limits
+Its result is OBSERVED_INSTALLER_RUN_ONLY with releaseAuthorized=false, replayAuthorized=false and receiptOriginalVerified=false. A supplied receipt must match every expected field; matching supplied bytes do not themselves prove authenticated original receipt provenance. Empty, duplicate, partial, missing, foreign, inaccessible or conflicting evidence holds. There are no claim/ref mutations, dispatches, refunds, write retries or scheduled polls in this path.
 
-The candidate writes a create-only private file and schedules an artifact upload with 30-day retention. Runner loss before upload remains possible. GET-only reconciliation can recover observed execution identity, not the original HTTP response. No unlimited retention or crash-proof original receipt guarantee is claimed.
+Local Node tests exercise this path through the actual streamed HTTP adapter, including positive observation and missing claim, damaged claim bytes, source failure, empty/duplicate inventory, foreign SHA/attempt, HTTP429 and receipt conflict. These are synthetic HTTP fixtures, not a protected live dispatch or actual GitHub artifact-retention proof.
 
-## Queue race
+## Receipt retention
 
-Detail/list label consistency is checked before activation. GitHub Ready is not an atomic compare-and-swap on labels; the Source gate and merge-time controls remain required after activation. Do not claim the label fix closes the final check-to-mutation interval.
+A validated original dispatch receipt is written create-only to a private run/attempt-bound file before its first Run readback and logged separately from stdout. The existing Publisher uploads that file with 30-day artifact retention, including after a later step failure. Runner loss before upload remains possible. GET-only observation supplies execution identity recovery without asserting original HTTP response durability or unlimited retention.
 
-## Completion evidence
+## Bootstrap and native acceptance
 
-Record full candidate/merge/package/stable SHAs, run/attempt/job IDs, artifact IDs and hashes, signature/consumer output and any false or skipped evidence fields. Close related issues only after their actual requirements are satisfied. Performance tuning and batching follow successful recovery; do not create extra releases merely to collect timing samples.
+The .564 Publisher checks out its own protected epoch and therefore cannot run the candidate dispatcher. Before Ready, verify the existing manual installer capability and a single-owner recovery procedure for the eventual exact package SHA. The candidate must first pass the full Source gate and the existing bot alone must merge and create the ZIP. Inspect actual effects before any recovery. A terminal pre-dispatch failure is not permission to replay an uncertain POST.
+
+Re-read main/stable/package/source/publisher/claim and every installer inventory immediately before the single explicitly authorized SHA-bound installer start. Hold on uncertainty. Do not execute candidate code under a forged protected identity, shorten package.json to evade the old limit, or manually promote Stable.
+
+Require native Core4/Heavy6/build/iOS/Worker/Pages/finalizer/catalog checks, Stable promotion and fresh signature/A-B consumer verification for this exact release. The corrected protected Dispatcher first becomes available for subsequent releases after .565 promotion. Use the next legitimate product integration to qualify that live automatic path; do not make a release solely for a success badge.
+
+## Queue race and completion record
+
+Detail/list queue-label consistency is checked before activation. GitHub Ready is not an atomic compare-and-swap on labels; subsequent Source and merge-time controls remain mandatory. Record full head/merge/package/stable SHAs, run/attempt/job IDs, artifact IDs/hashes and signature/consumer output. Keep false and skipped evidence fields explicit. Do not close related issues without satisfying their actual scope.

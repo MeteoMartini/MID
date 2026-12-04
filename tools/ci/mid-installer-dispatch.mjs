@@ -6,6 +6,7 @@ import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
+import {isDeepStrictEqual} from 'node:util';
 import {acquireAtomicClaim,githubClaimTransport,claimIdentity} from './cd-atomic-claim.mjs';
 const REPO='MeteoMartini/MID',RID=1305110795,WID=315863138,BOT='mid-release-bot-meteomartini[bot]',BID=333327823;
 const ROOT='https://api.github.com/repos/'+REPO+'/',HTML='https://github.com/'+REPO+'/actions/runs/';
@@ -52,24 +53,54 @@ export function dispatchReceiptId(response){
 export function exactInstallerRun(r,id,packageSha){
  return r?.id===id&&r.workflow_id===WID&&r.path==='.github/workflows/install-mid.yml'&&r.event==='workflow_dispatch'&&r.head_branch==='main'&&r.head_sha===packageSha&&sameRepo(r.repository)&&sameRepo(r.head_repository)&&bot(r.actor)&&bot(r.triggering_actor)&&r.run_attempt===1;
 }
-export async function dispatchInstallerOnce({scope,sourceRunId,publisherRunId,publisherAttempt,sourceHead,branch,get,acquire,verifyClaim,post,recordReceipt,pause=async()=>{}}){
- claimIdentity(scope);
- if(scope.kind!=='installer-dispatch'||![sourceRunId,publisherRunId,publisherAttempt].every(positive)||publisherAttempt>3||!valid(sourceHead)||!/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/.test(branch??'')||[get,acquire,verifyClaim,post,recordReceipt,pause].some(f=>typeof f!=='function'))fail('SCOPE');
+async function verifyInstallerLineage({scope,sourceRunId,publisherRunId,publisherAttempt,sourceHead,branch,read,observing=false}){
  const zip=scope.headSha,merge=scope.baseSha,workflow=scope.epochSha;
- const read=async path=>{const r=await get(path);if(r?.status!==200)fail('READBACK');return r.data};
- const fence=async()=>{
   const pr=await read('pulls/'+scope.pr);
   if(pr?.number!==scope.pr||pr.state!=='closed'||pr.merged!==true||pr.draft!==false||!bot(pr.merged_by)||pr.merge_commit_sha!==merge||pr.head?.sha!==sourceHead||pr.head.ref!==branch||!sameRepo(pr.head.repo)||pr.base?.sha!==workflow||pr.base.ref!=='main'||!sameRepo(pr.base.repo))fail('PR');
   const source=await read('actions/runs/'+sourceRunId);
   if(source.id!==sourceRunId||source.workflow_id!==358449552||source.path!=='.github/workflows/chatgpt-pr-gate.yml'||source.event!=='pull_request'||source.status!=='completed'||source.conclusion!=='success'||source.head_sha!==sourceHead||source.head_branch!==branch||!sameRepo(source.repository)||!sameRepo(source.head_repository))fail('SOURCE');
   const run=await read('actions/runs/'+publisherRunId);
-  if(run.id!==publisherRunId||run.workflow_id!==358777143||run.path!=='.github/workflows/agent-source-release.yml'||run.event!=='workflow_run'||run.head_branch!=='main'||run.head_sha!==workflow||run.run_attempt!==publisherAttempt||run.status!=='in_progress'||!sameRepo(run.repository)||!sameRepo(run.head_repository))fail('PUBLISHER');
+  if(run.id!==publisherRunId||run.workflow_id!==358777143||run.path!=='.github/workflows/agent-source-release.yml'||run.event!=='workflow_run'||run.head_branch!=='main'||run.head_sha!==workflow||run.run_attempt!==publisherAttempt||(observing?!['queued','in_progress','completed','waiting','requested','pending'].includes(run.status):run.status!=='in_progress')||!sameRepo(run.repository)||!sameRepo(run.head_repository))fail('PUBLISHER');
   const p=await read('commits/'+zip);
   if(p.sha!==zip||p.parents?.length!==1||p.parents[0].sha!==merge||!bot(p.author)||!bot(p.committer)||p.commit?.message!=='Prepare MID agent release from PR #'+scope.pr||p.files?.length!==1||p.files[0].filename!=='MID-professional-replacement.zip'||!['added','modified'].includes(p.files[0].status))fail('PACKAGE');
   const c=await read('git/commits/'+merge);
   if(c.sha!==merge||c.parents?.length!==1||c.parents[0].sha!==workflow||c.message?.split('\n')[0]!=='MID Agent-Release PR #'+scope.pr)fail('MERGE');
   const w=await read('actions/workflows/'+WID);
   if(w.id!==WID||w.path!=='.github/workflows/install-mid.yml'||w.state!=='active')fail('WORKFLOW');
+}
+// Observation never acquires/refunds a claim and has no mutation dependency.
+export async function observeInstallerDispatch({scope,sourceRunId,publisherRunId,publisherAttempt,sourceHead,branch,get,verifyPolicy,claimCommitSha,originalReceipt=null}){
+ const identity=claimIdentity(scope);
+ if(scope.kind!=='installer-dispatch'||![sourceRunId,publisherRunId,publisherAttempt].every(positive)||publisherAttempt>3||!valid(sourceHead)||!valid(claimCommitSha)||!/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/.test(branch??'')||[get,verifyPolicy].some(f=>typeof f!=='function'))fail('OBSERVATION_SCOPE');
+ const read=async path=>{const r=await get(path);if(r?.status!==200)fail('OBSERVATION_READ');return r.data};
+ await verifyPolicy();
+ const refPath='git/ref/'+identity.ref.slice(5);
+ const verifyRef=async()=>{const r=await read(refPath);if(r.ref!==identity.ref||r.object?.type!=='commit'||r.object.sha!==claimCommitSha)fail('OBSERVATION_CLAIM')};
+ await verifyRef();
+ const commit=await read('git/commits/'+claimCommitSha);
+ if(commit.sha!==claimCommitSha||commit.parents?.length!==1||commit.parents[0].sha!==scope.baseSha)fail('OBSERVATION_CLAIM');
+ const file=await read('contents/.mid/cd-claim.json?ref='+claimCommitSha);
+ if(file.type!=='file'||file.path!=='.mid/cd-claim.json'||file.encoding!=='base64'||!positive(file.size)||file.size>8192||!valid(file.sha)||typeof file.content!=='string'||file.content.length>12288)fail('OBSERVATION_CLAIM');
+ const clean=file.content.replace(/\r?\n/g,''),bytes=Buffer.from(clean,'base64');
+ if(bytes.length!==file.size||bytes.toString('base64')!==clean||createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex')!==file.sha||commit.message!=='MID CD claim '+createHash('sha256').update(bytes).digest('hex'))fail('OBSERVATION_CLAIM');
+ const expected={schema:'mid.atomic-claim-record.v2',repository:REPO,...identity,owner:'installer-dispatch:'+publisherRunId+':'+publisherAttempt+':'+sourceRunId,actionAuthorized:false,releaseAuthorized:false};
+ if(new TextDecoder('utf-8',{fatal:true}).decode(bytes)!==JSON.stringify(expected,null,2)+'\n')fail('OBSERVATION_CLAIM');
+ await verifyInstallerLineage({scope,sourceRunId,publisherRunId,publisherAttempt,sourceHead,branch,read,observing:true});
+ const list=await read('actions/workflows/'+WID+'/runs?head_sha='+scope.headSha+'&event=workflow_dispatch&per_page=100');
+ if(list.total_count!==1||!Array.isArray(list.workflow_runs)||list.workflow_runs.length!==1)fail('OBSERVATION_INVENTORY');
+ const run=list.workflow_runs[0];if(!positive(run?.id)||!exactInstallerRun(run,run.id,scope.headSha))fail('OBSERVATION_IDENTITY');
+ const detail=await read('actions/runs/'+run.id);if(!exactInstallerRun(detail,run.id,scope.headSha)||detail.status!==run.status||detail.conclusion!==run.conclusion)fail('OBSERVATION_IDENTITY');
+ if(originalReceipt!==null){const want={schema:'mid.installer-dispatch-receipt.v1',state:'POST_RECEIPT_VALIDATED_READBACK_PENDING',runId:run.id,packageSha:scope.headSha,claimRef:identity.ref,claimCommitSha,sourceRunId,publisherRunId,publisherAttempt,releaseAuthorized:false};if(!isDeepStrictEqual(originalReceipt,want))fail('OBSERVATION_RECEIPT_CONFLICT')}
+ await verifyPolicy();await verifyRef();
+ return {schema:'mid.installer-dispatch-observation.v1',state:'OBSERVED_INSTALLER_RUN_ONLY',runId:run.id,packageSha:scope.headSha,claimRef:identity.ref,claimCommitSha,receiptOriginalVerified:false,receiptMatched:originalReceipt!==null,releaseAuthorized:false,replayAuthorized:false};
+}
+export async function dispatchInstallerOnce({scope,sourceRunId,publisherRunId,publisherAttempt,sourceHead,branch,get,acquire,verifyClaim,post,recordReceipt,pause=async()=>{}}){
+ claimIdentity(scope);
+ if(scope.kind!=='installer-dispatch'||![sourceRunId,publisherRunId,publisherAttempt].every(positive)||publisherAttempt>3||!valid(sourceHead)||!/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/.test(branch??'')||[get,acquire,verifyClaim,post,recordReceipt,pause].some(f=>typeof f!=='function'))fail('SCOPE');
+ const zip=scope.headSha,merge=scope.baseSha,workflow=scope.epochSha;
+ const read=async path=>{const r=await get(path);if(r?.status!==200)fail('READBACK');return r.data};
+ const fence=async()=>{
+  await verifyInstallerLineage({scope,sourceRunId,publisherRunId,publisherAttempt,sourceHead,branch,read});
   const inventory=await read('actions/workflows/'+WID+'/runs?head_sha='+zip+'&per_page=100');
   await requireEmptyOrInertInventory(inventory,zip,read);
   const main=await read('branches/main'),stable=await read('branches/mid-stable');
@@ -124,7 +155,15 @@ export async function runInstallerDispatch(env=process.env,fetchImpl=globalThis.
   verifyClaim:async c=>{const t=transport();await t.verifyPolicy();const r=await t.readRef(c.ref);if(r.ref!==c.ref||r.object?.type!=='commit'||r.object.sha!==c.commitSha)fail('CLAIM_READBACK')},
   post:(path,body)=>api('POST',path,body),recordReceipt:async receipt=>{await persistInstallerReceipt(env,receipt);await new Promise((resolve,reject)=>process.stderr.write(JSON.stringify(receipt)+'\n',error=>error?reject(error):resolve()))},pause:n=>new Promise(r=>setTimeout(r,n*1000))});
 }
+// Explicit on-demand recovery; this entry point only exposes GET operations.
+export async function runInstallerObservation(input,env=process.env,fetchImpl=globalThis.fetch){
+ if(!input||typeof input!=='object'||Array.isArray(input)||typeof env.GH_TOKEN!=='string'||env.GH_TOKEN.length<12)fail('OBSERVATION_SCOPE');
+ claimIdentity(input.scope);
+ const api=createInstallerApi(env,fetchImpl);
+ const policy=()=>githubClaimTransport({token:env.GH_TOKEN,baseSha:input.scope.baseSha,fetchImpl}).verifyPolicy();
+ return observeInstallerDispatch({...input,get:path=>api('GET',path),verifyPolicy:policy});
+}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- try{console.log(JSON.stringify(await runInstallerDispatch()))}
+ try{if(process.argv.length>3||(process.argv[2]&&process.argv[2]!=='--observe'))fail('MODE');console.log(JSON.stringify(process.argv[2]==='--observe'?await runInstallerObservation(JSON.parse(process.env.MID_INSTALLER_OBSERVATION??'')):await runInstallerDispatch()))}
  catch(error){console.error('::error::'+(/^MID_INSTALL_DISPATCH_[A-Z_]+$/.test(error?.message??'')?error.message:'MID_INSTALL_DISPATCH_UNVERIFIED')+'; no further POST authorized.');process.exitCode=1}
 }
