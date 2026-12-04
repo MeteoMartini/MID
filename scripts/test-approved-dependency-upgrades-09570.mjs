@@ -19,7 +19,10 @@ assert.equal(lock.packages?.['node_modules/clsx'],undefined);
 assert.equal(pkg.overrides?.['@capacitor/cli']?.tar,'8.0.2');
 assert.equal(pkg.overrides?.picomatch,'npm:@ryotsu/picomatch@4.0.7-a');
 assert.equal(lock.packages?.['node_modules/tar']?.version,'8.0.2');
-assert.equal(lock.packages?.['node_modules/cross-spawn']?.version,'7.1.0');
+// GHSA-w3gc-668g-rf8f: 7.1.2 retains the security fix and restores Windows batch-file paths.
+assert.equal(lock.packages?.['node_modules/cross-spawn']?.version,'7.1.2');
+assert.equal(lock.packages?.['node_modules/cross-spawn']?.integrity,'sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==');
+assert.equal(lock.packages?.['node_modules/cross-spawn']?.resolved,'https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.2.tgz');
 assert.equal(pkg.dependencies?.['lucide-react'],'^1.40.0');assert.equal(lock.packages?.['node_modules/lucide-react']?.version,'1.40.0');
 assert.equal(lock.packages?.['node_modules/source-map-js']?.version,'1.3.0','Source-map HIGH-Patch muss im qualifizierten Lockfile erhalten bleiben.');
 assert.equal(lock.packages?.['node_modules/source-map-js']?.integrity,"sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==");

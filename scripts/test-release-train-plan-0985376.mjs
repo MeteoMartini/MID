@@ -101,7 +101,7 @@ test('remote inspection rejects head and Stable races, incomplete inventories an
   const f=remoteFixture();
   await assert.rejects(withRemote(f,()=>inspectRemote(one(),current.repository,''),(url,n,f)=>{
    if(variant==='head' && n===5) f.pr.head.sha=c;
-   if(variant==='late-head' && n===8) f.pr.head.sha=c;
+   if(variant==='late-head' && n===6) f.pr.head.sha=c;
    if(variant==='stable' && n===6) f.refSha=c;
    if(variant==='count')f.pr.changed_files=3;
    if(variant==='missing-list')f.files={};
@@ -117,8 +117,35 @@ test('rename source is included in the conflict inventory',async()=>{
  const result=await withRemote(f,()=>inspectRemote(one(),current.repository,''));
  assert.equal(result.totalChangedFiles,3);
  f.files[0].previous_filename='../unsafe';
- const bad=await withRemote(f,()=>inspectRemote(one(),current.repository,''));
- assert.equal(bad.validForIntegrationReview,false);
+ await assert.rejects(withRemote(f,()=>inspectRemote(one(),current.repository,'')),/Invalid or duplicate file inventory/);
+});
+
+
+test('remote file inventory fails closed for identity, duplicates and malformed rows',async()=>{
+ for(const bad of [
+  f=>{f.pr.number=502}, f=>{f.pr.changed_files=0},
+  f=>{f.files[1]={...f.files[0]}}, f=>{f.files[0]=null},
+  f=>{f.files[0].filename=''}, f=>{f.files[0].filename='src//x'},
+  f=>{f.files[0].filename='src/../x'}, f=>{f.files[0].filename='src\\x'},
+  f=>{f.files[0].filename='src/\x00x'}, f=>{f.files[0].status='unknown'},
+  f=>{f.files[0].status='copied'}, f=>{f.files[0].status='renamed'},
+  f=>{f.files[0].previous_filename='../unsafe'},
+  f=>{f.files=Array.from({length:101},(_,i)=>({filename:'src/'+i,status:'modified'}));f.pr.changed_files=101}
+ ]){
+  const f=remoteFixture();bad(f);
+  await assert.rejects(withRemote(f,()=>inspectRemote(one(),current.repository,'')),/inventory/);
+ }
+});
+test('copy source is retained and final identity and ref readbacks fail closed',async()=>{
+ const f=remoteFixture();f.files[0]={filename:'src/new.ts',status:'copied',previous_filename:'src/foo.ts'};
+ const result=await withRemote(f,()=>inspectRemote(one(),current.repository,''));
+ assert.equal(result.totalChangedFiles,3);assert.equal(result.releaseAuthorized,false);
+ for(const variant of ['number','count','refs']){
+  const fixture=remoteFixture();
+  await assert.rejects(withRemote(fixture,()=>inspectRemote(one(),current.repository,''),(url,n,data)=>{
+   if(n===6){if(variant==='number')data.pr.number=502;if(variant==='count')data.pr.changed_files=3;if(variant==='refs')data.refSha=c;}
+  }),/changed/);
+ }
 });
 
 // MID release version policy: mandatory offline negative and arithmetic tests.
