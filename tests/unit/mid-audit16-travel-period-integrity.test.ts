@@ -161,19 +161,32 @@ describe('Audit 1.6 historical daily reference admission',()=>{
   const daily={time,temperature_2m_max:time.map(()=>20),temperature_2m_min:time.map(()=>10),precipitation_sum:time.map((_,i)=>i<n?(i%2?2:0):null),cloud_cover_mean:time.map(()=>50),sunshine_duration:time.map(()=>21600),daylight_duration:time.map(()=>43200),wind_speed_10m_max:time.map(()=>8),snowfall_sum:time.map(()=>0),weather_code:time.map(()=>3)};
   return daily;
  };
+ const windUnits={time:'iso8601',wind_speed_10m_mean:'kn',wind_direction_10m_dominant:'°'};
  it('distinguishes numerically cancelling directions from genuine north and retains field coverage',()=>{
-  const daily=fixture(30);
+  const daily={...fixture(30),wind_speed_10m_mean:Array(30).fill(5)};
   for(const [a,b] of [[0,180],[90,270]]){
-   const d=aggregateTravelClimate({daily:{...daily,wind_direction_10m_dominant:daily.time.map((_,i)=>i<15?a:b)}}).days['07-01'];
+   const d=aggregateTravelClimate({daily_units:windUnits,daily:{...daily,wind_direction_10m_dominant:daily.time.map((_,i)=>i<15?a:b)}}).days['07-01'];
    expect(d.referenceCoverage?.valid.windDirection).toBe(30);
    expect(d.windDirection).toBeNaN();expect(d.maxMean).toBe(20);
   }
   for(const [a,b] of [[355,5],[0,360]]){
-   const d=aggregateTravelClimate({daily:{...daily,wind_direction_10m_dominant:daily.time.map((_,i)=>i<15?a:b)}}).days['07-01'];
+   const d=aggregateTravelClimate({daily_units:windUnits,daily:{...daily,wind_direction_10m_dominant:daily.time.map((_,i)=>i<15?a:b)}}).days['07-01'];
    expect(d.windDirection).toBeCloseTo(0,8);
   }
-  const missing=aggregateTravelClimate({daily:{...daily,wind_direction_10m_dominant:daily.time.map((_,i)=>i<23?0:361)}}).days['07-01'];
+  const missing=aggregateTravelClimate({daily_units:windUnits,daily:{...daily,wind_direction_10m_dominant:daily.time.map((_,i)=>i<23?0:361)}}).days['07-01'];
   expect(missing.referenceCoverage?.valid.windDirection).toBe(23);expect(missing.windDirection).toBeNaN();
+ });
+ it('admits only same-day direction and positive mean-wind pairs with verified units',()=>{
+  const daily={...fixture(30),wind_direction_10m_dominant:Array(30).fill(0),wind_speed_10m_mean:Array.from({length:30},(_,i)=>i<24?5:i===24?0:i===25?null:i===26?-1:i===27?'5':i===28?undefined:Infinity)};
+  const payload={daily,daily_units:windUnits};
+  const good=aggregateTravelClimate(payload).days['07-01'];
+  expect(good.referenceCoverage?.valid.windDirection).toBe(24);expect(good.windDirection).toBe(0);expect(good.maxMean).toBe(20);
+  const fewer=aggregateTravelClimate({...payload,daily:{...daily,wind_speed_10m_mean:daily.wind_speed_10m_mean.map((v,i)=>i===0?0:v)}}).days['07-01'];
+  expect(fewer.referenceCoverage?.valid.windDirection).toBe(23);expect(fewer.windDirection).toBeNaN();
+  for(const units of [undefined,{...windUnits,wind_speed_10m_mean:'km/h'},{...windUnits,wind_direction_10m_dominant:'rad'},{...windUnits,time:'unixtime'}]){
+   const d=aggregateTravelClimate({...payload,daily_units:units}).days['07-01'];expect(d.referenceCoverage?.valid.windDirection).toBe(0);expect(d.windDirection).toBeNaN();expect(d.maxMean).toBe(20);
+  }
+  const calm=aggregateTravelClimate({...payload,daily:{...daily,wind_speed_10m_mean:Array(30).fill(0)}}).days['07-01'];expect(calm.windMean).toBe(0);expect(calm.windDirection).toBeNaN();
  });
  it('uses the same 24 independent reference years for rainfall amount and frequency',()=>{
   const d=aggregateTravelClimate({daily:fixture(24)}).days['07-01'];

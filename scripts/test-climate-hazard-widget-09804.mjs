@@ -48,8 +48,10 @@ need('Schneefalltage nur aus qualifizierten Referenzjahren',travel,'snow=admitte
 need('Böen nur aus qualifizierten Referenzjahren',travel,'gust=admitted(bucket.gust)');
 need('Schneefalltag-Schwelle transparent',travel,'snowfall>=.1');
 need('Klima-Cache wegen Schemaänderung erneuert',travel,"BASE_CACHE_PREFIX='mid:travel-climate:1991-2020:v9:'");
-need('Windrose benennt Tagesbasis',climate,'Tagesbasis · Armlänge = Richtungshäufigkeit');
+need('Windrose benennt Tagesbasis',climate,'Kalendertagsreferenzen · Armlänge = gewichtete Sektoranzahl');
 need('Windrose behauptet keine Stundenstatistik',climate,'keine stündliche Häufigkeitsverteilung');
+need('Richtungsreferenz erfordert gleichzeitigen positiven Tagesmittelwind und Einheiten',travel,'pairedDailyWindDirection(windDirection,windMean,payload.daily_units)');
+need('Böenrichtung wird nicht behauptet',climate,'nicht nach der tatsächlichen Böenrichtung');
 need('Tmax-Klimafarbe separat',foundation,'--param-temperature-max-climate:');
 need('Mittel-Klimafarbe separat',foundation,'--param-temperature-mean-climate:');
 need('Tmin-Klimafarbe separat',foundation,'--param-temperature-min-climate:');
