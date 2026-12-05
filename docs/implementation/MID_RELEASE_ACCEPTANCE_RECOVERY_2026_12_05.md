@@ -115,3 +115,34 @@ Lokaler kombinierter Stand vor Integration: 412/412 fokussierte Node24-Tests,
 Self-Heal-Shellblöcke zusammen 76/76. Kanonischer/aktiver Workflowsync geprüft.
 Die ursprüngliche native Draft-QA am ersten HEAD enthält den Dispatcherfix;
 der spätere kombinierte RC-1.35-Intake benötigt seine eigene native Draft-QA.
+
+## Zweiter realer .571-Befund: Source-Run-Zuordnung
+
+.571 ist produktiv: Installer47493062343 success; Main/Stable/Latest/Tag zeigen
+auf `028effe84635782681601f07f91204f3927c9a27`. Geschützter Signer47494287767
+hielt jedoch vor dem Signieren mit `missing, ambiguous or late Source success`.
+Am unveränderten PR-HEAD sind Source47489545004 und47491352217 erfolgreich;
+das zwischenzeitliche Draft/Ready-Halten bis zur vollständigen A/B-Abnahme
+hat zwei zulässige Source-Ausführungen erzeugt. Beide liegen vor dem Merge.
+
+Die Reparatur wählt bei mehreren Erfolgen **keinen** neuesten/grünen Lauf.
+Sie liest die weiterhin exakt gepinnten aktiven Claim-Schutzregeln, den globalen
+Paket-Dispatchclaim und den Source-Mergeclaim. Beide müssen vom tatsächlichen
+Release-Bot signiert, Git-Objekt-/Bytes-/kanonisch verifiziert und auf den
+exakten Parent, PR, Source-HEAD, Basis und Paketcommit gebunden sein. Der
+Dispatchowner bindet Publisher/Attempt/Source-Run; der Mergeowner muss denselben
+Publisher/Attempt nennen. Original-Publisherworkflow, Repository, geschützte
+Basis und gesamte Chronologie werden geprüft. Die reservierende Source-
+Ausführung muss vor dem Sourceclaim abgeschlossen sein. Beide Vorher-/Nachher-
+Snapshots müssen denselben Herkunftsbeleg liefern. Fehlende/abweichende Claims
+bleiben ein Halt. Der bisher eindeutige historische Fall bleibt unverändert.
+
+Read-only Replay der echten .571-Originalmetadaten bestätigt genau Source
+47491352217, Publisher47492158448/1, Sourceclaim
+`f6a19e27978352d8b69f859634eb1e9a416459d3` und Dispatchclaim
+`df7dfc2ef28365989f3819170c8fa044433a9435`. Die durch den Connector dekodierten
+Claimbytes wurden erneut kodiert und unabhängig gegen ihre echten Git-Blob-
+Hashes geprüft. Dieser Replay ist **keine native Signatur-/Consumerabnahme**.
+Die Änderung darf erst nach neuer nativer A/B-/Source-/Release-Qualifikation
+zum geschützten Signierercode werden. .571-Signer nicht blind wiederholen:
+sein ursprünglicher unveränderlicher Checkout enthält die Reparatur noch nicht.

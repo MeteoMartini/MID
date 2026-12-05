@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "0.9.85.572",
+  "date": "2026-12-05",
+  "title": "Robustere Release-Abnahme und gezielte Wiederaufnahme",
+  "external": [
+    "Veröffentlichungen behandeln kurzzeitig verzögerte GitHub-Nachweise zuverlässiger.",
+    "Automatische Wiederholungen stoppen bei zusätzlichen ungeklärten Prüfergebnissen."
+  ],
+  "internal": [
+    "Nur GET-Abgleich für exakt gebundene inerte Bot-Push-Inventare; keine erneuten Claim-/Dispatch-Schreibaufrufe.",
+    "RC1.35: zusätzliche unqualifizierte Jobzustände vor Logdownload und Retry sperren.",
+    "Mehrere Source-Erfolge nur über signierte unveränderliche Publisher-/Merge-/Dispatchclaims eindeutig zuordnen; keine Auswahl des neuesten grünen Laufs."
+  ],
+  "sourceOfTruth": [
+    "Basis v0.9.85.571 028effe84635782681601f07f91204f3927c9a27; Installer47493062343 vollständig success.",
+    ".571 Signer47494287767 hielt wegen mehrfacher Source-Erfolge; keine vollständige geschützte A/B- oder produktive Reuse-Freigabe behauptet.",
+    "Neue vollständige kombinierte native Draft-/A/B-/Source-/Installer-/Signer-/Consumer-Abnahme erforderlich."
+  ]
+}

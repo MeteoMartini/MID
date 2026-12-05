@@ -9,6 +9,8 @@ import {inspectInstallerJobObservation} from './release-chain-integrity.mjs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {SOURCE_JOBS} from './attested-reuse-policy.mjs';
+import {createHash} from 'node:crypto';
+import {claimIdentity,claimPolicyMatchesSnapshot} from './cd-atomic-claim.mjs';
 
 const REPO='MeteoMartini/MID',REPO_ID=1305110795;
 const SOURCE_WORKFLOW='.github/workflows/chatgpt-pr-gate.yml';
@@ -154,6 +156,46 @@ export function observeProtectedSource({runId,prNumber,signerSha,now=Date.now(),
  return first.report;
 }
 
+// Disambiguate repeated successful Source runs only through the actual protected
+// publisher's signed, immutable dispatch AND merge claims. Never pick latest green.
+export async function collectPublisherBoundSource({pr,packageSha,get}){
+ const bot=u=>u?.id===333327823&&u.login==='mid-release-bot-meteomartini[bot]'&&u.type==='Bot';
+ const digest=(kind,b)=>createHash(kind).update(b).digest('hex');
+ const scope={kind:'installer-dispatch',pr:pr.number,version:'0.0.0.0',epochSha:pr.base.sha,baseSha:pr.merge_commit_sha,headSha:packageSha,round:0};
+ const readClaim=async(ref,parent)=>{
+  const r=await get('git/ref/'+ref.slice(5));
+  if(r?.ref!==ref||r.object?.type!=='commit'||!sha(r.object.sha))fail('publisher claim ref');
+  const c=await get('commits/'+r.object.sha),v=c?.commit?.verification;
+  if(c?.sha!==r.object.sha||!bot(c.author)||v?.verified!==true||v.reason!=='valid'||c.parents?.length!==1||c.parents[0].sha!==parent||c.files?.length!==1||c.files[0].filename!=='.mid/cd-claim.json'||!['added','modified'].includes(c.files[0].status)||!sha(c.files[0].sha)||!canonicalUtc(c.commit.author?.date))fail('publisher claim provenance');
+  const f=await get('git/blobs/'+c.files[0].sha);
+  if(f?.sha!==c.files[0].sha||f.encoding!=='base64'||!number(f.size)||f.size>8192||typeof f.content!=='string'||f.content.length>12288)fail('publisher claim blob');
+  const encoded=f.content.replace(/\r?\n/g,''),bytes=Buffer.from(encoded,'base64');
+  if(bytes.length!==f.size||bytes.toString('base64')!==encoded||digest('sha1',Buffer.concat([Buffer.from('blob '+bytes.length+'\0'),bytes]))!==f.sha||c.commit.message!=='MID CD claim '+digest('sha256',bytes))fail('publisher claim digest');
+  let record;try{record=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))}catch{fail('publisher claim encoding')}
+  const identity=claimIdentity(record.scope);
+  const expected={schema:'mid.atomic-claim-record.v2',repository:REPO,...identity,owner:record.owner,actionAuthorized:false,releaseAuthorized:false};
+  if(identity.ref!==ref||JSON.stringify(expected,null,2)+'\n'!==bytes.toString('utf8'))fail('publisher claim record');
+  return {record,sha:c.sha,time:c.commit.author.date};
+ };
+ // Exact active policy pins protect both create-only provenance and immutability.
+ const policy=async()=>{if(!claimPolicyMatchesSnapshot(await get('rulesets/28565059'),await get('rulesets/28564924')))fail('publisher claim policy')};
+ await policy();
+ const dispatch=await readClaim(claimIdentity(scope).ref,pr.merge_commit_sha),s=dispatch.record.scope;
+ if(s.kind!==scope.kind||s.pr!==scope.pr||s.epochSha!==scope.epochSha||s.baseSha!==scope.baseSha||s.headSha!==scope.headSha||s.round!==0)fail('publisher dispatch scope');
+ const owner=/^installer-dispatch:([1-9][0-9]{0,14}):([1-3]):([1-9][0-9]{0,14})$/.exec(dispatch.record.owner??'');
+ if(!owner||!owner.slice(1).every(x=>number(Number(x))))fail('publisher dispatch owner');
+ const [,pubId,pubAttempt,sourceId]=owner.map((x,i)=>i?Number(x):x),publisher=await get('actions/runs/'+pubId);
+ const own=r=>r?.id===REPO_ID&&r.full_name===REPO;
+ if(publisher?.id!==pubId||publisher.run_attempt!==pubAttempt||publisher.workflow_id!==358777143||publisher.path!=='.github/workflows/agent-source-release.yml'||publisher.event!=='workflow_run'||publisher.head_branch!=='main'||publisher.head_sha!==pr.base.sha||publisher.status!=='completed'||!['success','failure'].includes(publisher.conclusion)||!own(publisher.repository)||!own(publisher.head_repository)||!canonicalUtc(publisher.run_started_at)||!canonicalUtc(publisher.updated_at))fail('publisher run identity');
+ const mergeScope={kind:'source-merge',pr:s.pr,version:s.version,epochSha:s.epochSha,baseSha:pr.base.sha,headSha:pr.head.sha,round:0};
+ const merge=await readClaim(claimIdentity(mergeScope).ref,pr.base.sha);
+ if(JSON.stringify(merge.record.scope)!==JSON.stringify(claimIdentity(mergeScope).scope)||merge.record.owner!=='source-bot:'+pubId+':'+pubAttempt)fail('publisher merge scope');
+ const times=[publisher.run_started_at,merge.time,pr.merged_at,dispatch.time,publisher.updated_at];
+ if(!times.every(canonicalUtc)||times.some((t,i)=>i>0&&Date.parse(t)<Date.parse(times[i-1])))fail('publisher claim chronology');
+ await policy();
+ return {sourceRunId:sourceId,publisherRunId:pubId,publisherAttempt:pubAttempt,sourceClaimSha:merge.sha,dispatchClaimSha:dispatch.sha,sourceClaimedAt:merge.time};
+}
+
 export async function resolvePromotionSource({event,signerSha,version,get,closePredecessor,inspectInstaller}){
  const own=v=>v?.id===REPO_ID&&v?.full_name===REPO;
  const run=event?.workflow_run;
@@ -176,8 +218,15 @@ export async function resolvePromotionSource({event,signerSha,version,get,closeP
   const candidates=list.workflow_runs.filter(v=>v.workflow_id===358449552||v.path===SOURCE_WORKFLOW);
   if(candidates.some(v=>v.workflow_id!==358449552||v.path!==SOURCE_WORKFLOW||v.event!=='pull_request'||v.head_branch!==pr.head.ref||!own(v.repository)||!own(v.head_repository)||!number(v.run_attempt)))fail('foreign Source run');
   const success=candidates.filter(v=>v.status==='completed'&&v.conclusion==='success');
-  if(success.length!==1||!canonicalUtc(success[0].updated_at)||Date.parse(success[0].updated_at)>Date.parse(pr.merged_at))fail('missing, ambiguous or late Source success');
-  return {runId:success[0].id,sourceAttempt:success[0].run_attempt,prNumber:pr.number,sourceSha:pr.head.sha,originalBaseSha:pr.base.sha,mergeSha,packageTree:pkg.tree.sha,mergedAt:pr.merged_at};
+  if(!success.length||success.some(v=>!canonicalUtc(v.updated_at)||Date.parse(v.updated_at)>Date.parse(pr.merged_at)))fail('missing, ambiguous or late Source success');
+  let selected=success[0],sourceSelection;
+  if(success.length>1){
+   sourceSelection=await collectPublisherBoundSource({pr,packageSha:run.head_sha,get});
+   const exact=success.filter(v=>v.id===sourceSelection.sourceRunId);
+   if(exact.length!==1||Date.parse(exact[0].updated_at)>Date.parse(sourceSelection.sourceClaimedAt))fail('publisher Source association');
+   selected=exact[0];
+  }
+  return {runId:selected.id,sourceAttempt:selected.run_attempt,prNumber:pr.number,sourceSha:pr.head.sha,originalBaseSha:pr.base.sha,mergeSha,packageTree:pkg.tree.sha,mergedAt:pr.merged_at,...(sourceSelection?{sourceSelection}:{})};
  };
  const first=await getSource(),second=await getSource(),after=await closure();
  if(!identical(first,second)||!identical(before,after))fail('promotion/source readback changed');
