@@ -684,3 +684,20 @@ test('one shared complete trigger inventory catches modified, removed, renamed a
  for(const files of [[{filename:'src/a',status:'unknown'}],[{filename:'../unsafe',status:'modified'}],[{filename:'a//b',status:'modified'}],[{filename:'a\\b',status:'modified'}],[{filename:'line\nfeed',status:'modified'}],[{filename:'a',status:'renamed'}],[{filename:'a',previous_filename:null,status:'modified'}],[{filename:'a',status:'added'},{filename:'a',status:'removed'}]])assert.throws(()=>inspectABTriggerFiles(files,files.length));
  assert.throws(()=>inspectABTriggerFiles([],0));assert.throws(()=>inspectABTriggerFiles([{filename:'a',status:'modified'}],2));
 });
+
+// A workflow change must independently qualify the exact new graph in both
+// the publisher's inert-push guard and the RUC's catalog-only observer.
+test('current Installer workflow mirrors have an explicitly reviewed inert and catalog profile',async()=>{
+ const {installerInertJobNames}=await import('../tools/ci/mid-installer-dispatch.mjs');
+ const paths=['.github/workflows/install-mid.yml','ci/github/workflows/install-mid.yml','workflow-patches/install-mid.yml'];
+ const [bytes,...mirrors]=await Promise.all(paths.map(p=>readFile(new URL('../'+p,import.meta.url))));
+ assert.ok(mirrors.every(b=>b.equals(bytes)));
+ const blob=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+ const profile=installerInertJobNames(blob);assert.ok(profile,'unreviewed installer workflow blob');
+ const signer='Installer-Build unabhängig prüfen und signieren';
+ const signed=bytes.toString('utf8').includes('  attest_installer_build:\n');
+ assert.equal(profile.length,signed?15:14);assert.equal(profile.includes(signer),signed);
+ assert.equal(installerInertJobNames('f'.repeat(40)),null);
+ const resolver=await readFile(new URL('../tools/ruc/resolve_fast_pages_base.py',import.meta.url),'utf8');
+ assert.ok(resolver.includes("'"+blob+"': "+(signed?'(CATALOG_SIGNER_JOB,)':'()')),'missing exact RUC catalog profile');
+});
