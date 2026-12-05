@@ -346,6 +346,16 @@ jobs:
           VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
         run: node tools/ci/release-build-inputs.mjs
 
+      - name: Kanonische Installer-Eingaben vor dem Build erfassen
+        run: node tools/ci/installer-reuse-native.mjs capture
+      - name: Unveränderliche Eingabeaufzeichnung übertragen
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-installer-inputs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mid-installer-build-${{ github.run_id }}-${{ github.run_attempt }}/inputs.json
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Produktionsbuild und Worker-Syntax verifizieren
         shell: bash
         # Der unveränderte Produktionsbuild bleibt eigener verpflichtender Gate-Job.
@@ -357,6 +367,23 @@ jobs:
           node scripts/test-bundle-budget-098594.mjs
           node --check worker/metar-proxy.js
 
+
+      - name: Echte Installer-Buildbytes versiegeln
+        run: node tools/ci/installer-reuse-native.mjs seal
+      - name: Unveränderlichen Buildbeleg übertragen
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-installer-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mid-installer-build-${{ github.run_id }}-${{ github.run_attempt }}/build.json
+          if-no-files-found: error
+          retention-days: 1
+      - name: Unveränderlichen Webpayload übertragen
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-installer-payload-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Geprüften Web-Build in die Capacitor-iOS-Hülle übernehmen
         shell: bash
@@ -394,13 +421,54 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  attest_installer_build:
+    name: Installer-Build unabhängig prüfen und signieren
+    needs: [prepare_release, verify_core]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # No npm install, application execution, App or deployment credentials.
+    permissions:
+      contents: read
+      actions: read
+      attestations: write
+      id-token: write
+    steps:
+      - name: Exakten geschützten Installer-Verifier laden
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Gepinntes Node für den isolierten Signierer bereitstellen
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+          package-manager-cache: false
+      - name: Installer-Originaldaten unabhängig prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/ci/installer-reuse-native.mjs attest
+      - name: Nur verifizierten Installer-Build signieren
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/mid-installer-signer-${{ github.run_id }}-${{ github.run_attempt }}/subject.json
+      - name: Signierten Installer-Buildbeleg übertragen
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-installer-signed-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mid-installer-signer-${{ github.run_id }}-${{ github.run_attempt }}/subject.json
+          if-no-files-found: error
+          retention-days: 1
+
   verify_core_shards:
     name: Release-Core-Regression · ${{ matrix.shard }}
-    needs: prepare_release
+    needs: [prepare_release, verify_core, attest_installer_build]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: read
+      actions: read
+      attestations: read
     strategy:
       fail-fast: false
       matrix:
@@ -527,6 +595,20 @@ jobs:
           VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
         run: node tools/ci/release-build-inputs.mjs
 
+      - name: Signierten Installer-Build vor Regressionen unabhängig prüfen
+        id: installer_reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MID_REGRESSION_SHARD: ${{ matrix.shard }}
+        run: node tools/ci/installer-reuse-native.mjs consume
+      - name: Unveränderliche Consumerquittung übertragen
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-installer-consumption-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/mid-installer-consumer-*/receipt.json
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Disjunkten Core-Regressionsanteil ohne Testsprung prüfen
         shell: bash
         timeout-minutes: 15
@@ -535,7 +617,9 @@ jobs:
           MID_REGRESSION_JOBS: '2'
         run: |
           set -euo pipefail
-          npm run build
+          if [ "${{ steps.installer_reuse.outputs.reuse }}" != 'true' ]; then
+            npm run build
+          fi
           npm run test:regressions
       - name: Laufzeitbericht ohne Freigabewirkung speichern
         if: always()
@@ -548,11 +632,13 @@ jobs:
 
   verify_heavy:
     name: Release-Heavy · ${{ matrix.shard }} · ${{ matrix.map_group }}
-    needs: prepare_release
+    needs: [prepare_release, verify_core, attest_installer_build]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: read
+      actions: read
+      attestations: read
     strategy:
       fail-fast: false
       matrix:
@@ -680,6 +766,21 @@ jobs:
           VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
         run: node tools/ci/release-build-inputs.mjs
 
+      - name: Signierten Installer-Build vor Regressionen unabhängig prüfen
+        id: installer_reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MID_REGRESSION_SHARD: ${{ matrix.shard }}
+          MID_MAP_QA_SHARD: ${{ matrix.map_group }}
+        run: node tools/ci/installer-reuse-native.mjs consume
+      - name: Unveränderliche Consumerquittung übertragen
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-installer-consumption-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/mid-installer-consumer-*/receipt.json
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Vollständigen Heavy-Anteil des gleichen Releases prüfen
         shell: bash
         timeout-minutes: 15
@@ -689,7 +790,9 @@ jobs:
           MID_REGRESSION_VERBOSE: '1'
         run: |
           set -euo pipefail
-          npm run build
+          if [ "${{ steps.installer_reuse.outputs.reuse }}" != 'true' ]; then
+            npm run build
+          fi
           npm run test:regressions
       - name: Laufzeitbericht ohne Freigabewirkung speichern
         if: always()

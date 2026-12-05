@@ -106,7 +106,7 @@ export async function collectClosedPredecessor({baseSha,version:v,get,inspectIns
   const closure=observePredecessorClosure({baseSha,version:v,before:{...before,installer:first},after:{...before,installer},stableCommit,installerAttempt,installerJobs});
   if(closure.state!=='PREDECESSOR_CATALOG_CLOSURE_OBSERVED')return closure;
   let gates;
-  try{gates=inspectInstaller(installerAttempt,installerJobs);}catch{return output('HOLD_INSTALLER_GATES_UNVERIFIED');}
+  try{gates=inspectInstaller(installerAttempt,installerJobs,{version:v});}catch{return output('HOLD_INSTALLER_GATES_UNVERIFIED');}
   if(gates?.releaseAuthorized!==false||gates.jobCount!==installerJobs.total_count||![1,2,3].includes(gates.pagesAttempt))return output('HOLD_INSTALLER_GATES_UNVERIFIED');
   const [lastInventory,latest,after,lastAttempt]=await Promise.all([get(inventoryPath),get(runPath),snapshot(),get(attemptPath)]);
   if(!sameCompletedInstallerRun(installerAttempt,lastAttempt,packageSha))return output('HOLD_INSTALLER_ATTEMPT');

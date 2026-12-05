@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {inspectPublishedChain} from './release-chain-integrity.mjs';
+import {inspectPublishedChain,installerRequiresSignedBuild} from './release-chain-integrity.mjs';
 const a='a'.repeat(40),b='b'.repeat(40),c='c'.repeat(40),d='d'.repeat(40),e='e'.repeat(40);
 const source=['Source-Kern vollständig prüfen',...[1,2,3,4].map(n=>'Core-Regression · core-'+n+'/4'),'Heavy-Regression · heavy-browser-state ·','Heavy-Regression · heavy-native-map ·','Heavy-Regression · heavy-mountain-visual ·',...[1,2,3].map(n=>'Heavy-Regression · heavy-unified-map · '+n+'/3'),'Agent-Quellstand vollständig prüfen'];
 const install=['Release-ZIP prüfen und immutable Snapshot vorbereiten','Release-Core, Build, Audit und iOS prüfen',...[1,2,3,4].map(n=>'Release-Core-Regression · core-'+n+'/4'),...[1,2,3].map(n=>'Release-Heavy · heavy-unified-map · '+n+'/3'),'Release-Heavy · heavy-mountain-visual ·','Release-Heavy · heavy-native-map ·','Release-Heavy · heavy-browser-state ·','Vollständig geprüften Release sammeln und committen','GitHub-Pages-Artefakt parallel vorbereiten','Geprüften MID-Worker sicher automatisch veröffentlichen','Erfolgreichen Pages-/Worker-Release finalisieren','MID auf GitHub Pages veröffentlichen · Versuch 1','MID auf GitHub Pages veröffentlichen · Versuch 2'];
@@ -133,3 +133,35 @@ await import('./release-train-wakeup.test.mjs');
 await import('./release-resource-observation.test.mjs');
 await import('./release-reservation-observation.test.mjs');
 await import('./release-broker-shadow.test.mjs');
+
+// Synthetic successor profile derived from an immutable historical fixture.
+// This does not relabel or replace the original .527 production evidence.
+const signedInstallerFixture=()=>{
+ const f=original527();f.version='0.9.85.574';f.pr.head='codex/v0.9.85.574-signed-installer-reuse';
+ const core=f.installerJobs.find(j=>j.name==='Release-Core, Build, Audit und iOS prüfen');
+ f.installerJobs.push({...core,id:999999,name:'Installer-Build unabhängig prüfen und signieren'});
+ for(const j of f.installerJobs)if(j.name.startsWith('Release-Core-Regression · ')||j.name.startsWith('Release-Heavy · '))j.steps=[{number:10,name:'Signierten Installer-Build vor Regressionen unabhängig prüfen',status:'completed',conclusion:'success'},{number:11,name:'Unveränderliche Consumerquittung übertragen',status:'completed',conclusion:'success'}];
+ f.installerJobCount=f.installerJobs.length;return f;
+};
+test('synthetic .574 profile requires protected signer and all ten executing consumers',()=>{
+ const r=inspectPublishedChain(signedInstallerFixture());assert.equal(r.installerJobCount,23);assert.equal(r.releaseAuthorized,false);assert.equal(r.reuseAuthorized,false);
+});
+for(const kind of ['missing signer','failed signer','missing consumer','failed consumer','missing receipt','skipped receipt','reordered receipt'])test('modern Installer profile refuses '+kind,()=>{
+ const f=signedInstallerFixture(),signer=f.installerJobs.find(j=>j.name==='Installer-Build unabhängig prüfen und signieren'),consumer=f.installerJobs.find(j=>j.name.startsWith('Release-Core-Regression · '));
+ if(kind==='missing signer'){f.installerJobs=f.installerJobs.filter(j=>j!==signer);f.installerJobCount--;}
+ if(kind==='failed signer')signer.conclusion='failure';
+ if(kind==='missing consumer')consumer.steps.shift();if(kind==='failed consumer')consumer.steps[0].conclusion='failure';
+ if(kind==='missing receipt')consumer.steps.pop();if(kind==='skipped receipt')consumer.steps[1].conclusion='skipped';
+ if(kind==='reordered receipt')consumer.steps[1].number=9;
+ assert.throws(()=>inspectPublishedChain(f));
+});
+
+test('bootstrap .573 remains an exact legacy observation; activation is .574 and never inferred from an arbitrary future version string',()=>{
+ const f=original527();f.version='0.9.85.573';f.pr.head='codex/v0.9.85.573-installer-bootstrap';
+ const r=inspectPublishedChain(f);assert.equal(r.installerJobCount,22);assert.equal(r.releaseAuthorized,false);assert.equal(r.reuseAuthorized,false);
+ for(const v of ['0.9.85.572','0.9.85.573'])assert.equal(installerRequiresSignedBuild(v),false);
+ for(const v of ['0.9.85.574','0.9.85.575','0.9.86.0','0.10.0.0'])assert.equal(installerRequiresSignedBuild(v),true);
+ for(const v of ['0.9.85.0574','0.9.85.574x','0.9.85.9007199254740992',['0.9.85.574'],null])assert.throws(()=>installerRequiresSignedBuild(v));
+ // A signer that happens to be present in a legacy inventory is never ignored.
+ const g=signedInstallerFixture();g.version='0.9.85.573';g.installerJobs.find(j=>j.name==='Installer-Build unabhängig prüfen und signieren').conclusion='failure';assert.throws(()=>inspectPublishedChain(g));
+});
