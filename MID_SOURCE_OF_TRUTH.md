@@ -1,3 +1,8 @@
+# MID v0.9.85.573 · Sicherer Übergang zur signierten Build-Wiederverwendung
+
+- Basis .572 43b22c3f9dca35478e48d87cfa7bcb2db9811ffa; ursprüngliche A/B47540871467 hatte 22 erfolgreiche, 2 fehlgeschlagene Jobs, Aggregator skipped; neue native QA auf exakt diesem Bootstrap-HEAD erforderlich.
+- Geschützter .572-Publisher kann den neuen Installerworkflow nicht zuverlässig selbst starten. Das unveränderte bisherige Installerprofil ist die sichere Voraussetzung für den ersten Übergang; anschließend neuer Consumer-Train, keine parallele Veröffentlichung.
+
 # MID v0.9.85.572 · Stabile Kartenzeiten und belegte Release-Abnahme
 
 - Basis v0.9.85.571 028effe84635782681601f07f91204f3927c9a27; Installer47493062343 vollständig success.

@@ -1,3 +1,8 @@
+# MID v0.9.85.573
+
+- Die Veröffentlichungsprüfung erkennt sowohl das bestehende als auch das separat qualifizierte künftige Installer-Profil.
+- Die Herkunftsprüfung für Wetterdaten und Pages-Veröffentlichungen bleibt streng an das jeweilige vollständige Jobprofil gebunden.
+
 # MID v0.9.85.572
 
 - Die gewählte Kartenzeit bleibt bei neu eintreffenden Katalogterminen erhalten. Ein notwendiger Ersatztermin wird ausdrücklich gekennzeichnet.

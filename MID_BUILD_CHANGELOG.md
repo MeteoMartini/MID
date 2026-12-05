@@ -1,3 +1,10 @@
+## MID v0.9.85.573 · 2026-12-05 · Sicherer Übergang zur signierten Build-Wiederverwendung
+
+- Vorbereitender, geschützter Bootstrap; alle drei Installer-Workflow-Spiegel bleiben byteidentisch auf e679cb19a517e74ccca7ba57e0008e71b46ba74d. Keine produktive Build-Wiederverwendung in .573.
+- Exakte Inert-Push-Profile: bestehend 14 Jobs, vorbereiteter Signer-Workflow 15 Jobs; keine Union-Allowlist, keine zusätzliche POST-/Claim-/Recoveryautorität.
+- RUC-Katalog-only-Observer: historische 22-Job-Profile und neuer exakter 23-Job-Graph mit obligatorischem Signierer und drei erfolgreichen Signierschritten; vollständige bestehende Provenienz-/Pages-/Worker-/Finalizer-Checks erhalten.
+- Original vollständiger Consumer-Kandidat 6ac23aa64001c0ba188e5545b8e82613ad471fc9 (Tree 2eb0c0da2df76da710af24bff9dd7f248b1a9abe) bleibt in der nichtdestruktiven Branch-Historie erhalten; erst nach echter .573-Promotion selektiv auf .574 übernehmen und erneut qualifizieren.
+
 ## MID v0.9.85.572 · 2026-12-05 · Stabile Kartenzeiten und belegte Release-Abnahme
 
 - Nur GET-Abgleich für exakt gebundene inerte Bot-Push-Inventare; keine erneuten Claim-/Dispatch-Schreibaufrufe.
