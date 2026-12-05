@@ -146,3 +146,60 @@ Hashes geprüft. Dieser Replay ist **keine native Signatur-/Consumerabnahme**.
 Die Änderung darf erst nach neuer nativer A/B-/Source-/Release-Qualifikation
 zum geschützten Signierercode werden. .571-Signer nicht blind wiederholen:
 sein ursprünglicher unveränderlicher Checkout enthält die Reparatur noch nicht.
+
+## Aktueller kombinierter .572-Kandidat nach Kartenfehler
+
+Native A/B47495051067 auf f3963c8c4f09a129a91af703e70bcc27e8b6f2bf:
+23 Jobs erfolgreich, B-map2 fehlgeschlagen, Gesamtvergleich übersprungen.
+Originalfehler: 1440/light/classic, 07:00 UTC statt angeforderter 06:43 UTC.
+Keine Teilattempt-Freigabe oder reine Retry-Maskierung.
+
+Auf unveränderter .571-Appbasis belegt echter Node22.23.5/Chromium141-
+React-Committrace im verzögerten 844/dark/classic-Profil: manueller gewünschter
+Termin bleibt im Katalog enthalten, trotzdem liest frames[index] nach einer
+Einfügung kurz den neu eingefügten Vorgänger. Der passive Indexabgleich und
+onTimeChange laufen erst danach. Das ist der unabhängig durch LC186 lokalisierte
+reale Risikopfad; nicht als exakt identische Reproduktion des ursprünglichen
+Desktop-Endzustands ausgeben, der lokal im ersten Zweiprofil-Lauf bestand.
+
+Korrektur: useCompositeTimelineSelection hält die explizite UTC als Zustand.
+Render und Layercallback erhalten synchron den daraus abgeleiteten aktuellen
+Katalogindex. Native Selectwerte sind UTC-Sekunden; Range/Home/End/Prev/Next
+arbeiten mit dem daraus abgeleiteten Index. Live folgt weiter dem bestätigten
+Liveindex. Ein entfernter Termin bleibt als ursprünglicher Wunsch unterscheidbar;
+bei vorhandenen Daten wird der bisherige nächste bestätigte Termin ausdrücklich
+als Ersatz benannt, bei leerem Katalog keine bestätigte Quellzeit erfunden.
+Zeitzonenkennzeichnung bleibt im UTC-Select und im Ersatzhinweis explizit.
+
+Echte React-Harness-Prüfung umfasst Einfügung vor/nach expliziter Auswahl,
+gleichzeitige Auswahl und Katalogwechsel ohne falschen UTC-Zwischencommit,
+erneute Auswahl bei verschobenem Index, entfernte/zurückkehrende Quellzeiten,
+leeren Katalog, Home/End und Live. Alle ursprünglichen Gültigkeitsassertionen
+bleiben erhalten; Index-/UTC-Abgleich im Test wurde an den absichtlich stabilen
+Select-Wertvertrag angepasst. Bestehende C21-Guardassertion prüft jetzt die
+UTC-Adressierung, der echte Browser verifiziert weiterhin physische Gültigkeit,
+Range-/Select-Index und sichtbares time/dateTime.
+
+Lokaler gepinnter Chromium-Headless-Shell-Pilot: 390/light/next,
+844/dark/classic,1440/light/classic 3/3 erfolgreich. Vollständiger betroffener
+Karten-Shard2/3: alle8 Profile erfolgreich. Keine reale iOS-/VoiceOver-Abnahme.
+
+LC186-Originalkandidat50e6e3613b3ed41e117004bb6197122bb56b7a0a auf f396
+selektiv übernommen: sechs gebundene Dispatchphasen und HALT, getrennte private
+create-only/fsync-Dateien und eng gepinnter Artifactupload; originale Quittung
+und Mutationseinschränkungen unverändert. Native Node24/Node22-Suite98/98,
+Source-Vertrag257/257 lokal erfolgreich. Diagnosen beweisen keine Nichtexekution
+und vergeben keine Recoveryautorität; Runnerabbrüche können Upload verhindern.
+
+RC135/LC186-Scopebaustein und Policygrenze übernommen: ein gemeinsamer vollständiger
+Pfad-/Rename-/Copy-Prüfpunkt, zwanzig exakte A/B-Triggerpfade in Parser und beiden
+Workflowspiegeln. Die zusätzlichen neun Pfade betreffen die eigene A/B-/Signer-/
+Publisher-Vertrauenskette. Normale Appänderungen bleiben außerhalb dieser engen
+Pflicht; beobachtete A/B-Runs dürfen trotzdem nie ignoriert werden. Dies ersetzt
+noch keinen ausführenden Vor-Merge-Admission-Guard: dessen qualifizierte Einbindung
+vor dem ersten Mergeclaim bleibt aus Abschnitt „Weiterentwicklung“ offen.
+
+RC135-Manifesttypbefund übernommen: keine implizite Stringkonvertierung von
+JSON-Arrays für SHA-/Hash-/Versionsfelder. Tests berechnen für negative Fälle
+alle Inventar-/Identitätsdigests konsistent neu; Ablehnung beruht auf dem Typ.
+Keine zusätzliche Wiederverwendungsberechtigung daraus ableiten.

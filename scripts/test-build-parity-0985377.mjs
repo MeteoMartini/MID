@@ -631,7 +631,7 @@ test('promoted installer snapshot bytes match complete A/B payload without confl
 for(const mode of ['link','duplicate','escape','wrong-hash','wrong-event','duplicate-json','extra-zip','prefix','trailing'])test('installer snapshot rejects '+mode,()=>{const f=installerPayloadFixture(mode);assert.throws(()=>parseInstallerSnapshot(f.raw,f.meta),/ARCHIVE_CONTENT/);});
 
 // A missing native run must never silently turn a required A/B into an optional gate.
-const {AB_TRIGGER_PATHS,proveABNotApplicable}=await import('../tools/ci/protected-build-ab.mjs');
+const {AB_TRIGGER_PATHS,proveABNotApplicable,inspectABTriggerFiles}=await import('../tools/ci/protected-build-ab.mjs');
 test('absence policy matches both exact protected workflow path filters',async()=>{
  for(const path of ['../ci/github/workflows/build-parity-qualification.yml','../.github/workflows/build-parity-qualification.yml']){
   const bytes=await readFile(new URL(path,import.meta.url),'utf8');
@@ -652,3 +652,35 @@ test('complete 101-path inventory is paginated',async()=>{const f=absenceFixture
 for(const [name,mutate] of [
  ['required path',f=>f.files[0].filename=AB_TRIGGER_PATHS[0]],['removed trigger',f=>{f.files[0]={filename:AB_TRIGGER_PATHS[1],status:'removed'};}],['renamed trigger',f=>{f.files[0]={filename:'new.txt',previous_filename:AB_TRIGGER_PATHS[2],status:'renamed'};}],['missing previous filename',f=>f.files[0].status='renamed'],['incomplete paths',f=>f.pr.changed_files=2],['too many paths',f=>f.pr.changed_files=301],['wrong PR head',f=>f.pr.head.sha='d'.repeat(40)],['missing source run',f=>{f.initial={total_count:0,workflow_runs:[]};}],['foreign source run',f=>f.initial.workflow_runs[0].workflow_id=1],['late AB run',f=>{f.final.workflow_runs.push({...f.final.workflow_runs[0],id:72,path:'.github/workflows/build-parity-qualification.yml'});f.final.total_count=2;}],['run inventory drift',f=>{f.final.workflow_runs.push({...f.final.workflow_runs[0],id:72});f.final.total_count=2;}],['duplicate filenames',f=>{f.pr.changed_files=2;f.files.push({...f.files[0]});}],['malformed inventory',f=>f.initial.total_count=2]
 ])test('absence guard rejects '+name,async()=>{const f=absenceFixture();mutate(f);await assert.rejects(proveABNotApplicable(f));});
+
+test('manifest hashes and versions remain primitive strings after resealing the actual inventory',()=>{
+ const sha=s=>createHash('sha256').update(s).digest('hex');
+ const reseal=m=>{
+  const assets=m.files.filter(f=>f.path!=='mid-build-identity.json').sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+  m.identity.assetCount=assets.length;m.identity.assetsSha256=sha(assets.map(f=>f.path+'\0'+f.sha256+'\n').join(''));
+  const raw=JSON.stringify(m.identity,null,2)+'\n';m.files=[...assets,{path:'mid-build-identity.json',bytes:Buffer.byteLength(raw),sha256:sha(raw)}];return m;
+ };
+ for(const key of ['treeSha','lockSha','environmentSha','preparedLockSha','preparedTreeSha256'])for(const wrap of [v=>[v],v=>[[v]]]){
+  const m=manifest();if(key.startsWith('prepared'))Object.assign(m.inputs,{preparedLockSha:'1'.repeat(64),preparedTreeSha256:'2'.repeat(64),preparedVersion:m.identity.version});
+  m.inputs[key]=wrap(m.inputs[key]);assert.throws(()=>validateManifest(JSON.parse(JSON.stringify(reseal(m)))));
+ }
+ for(const wrap of [v=>[v],v=>[[v]]]){
+  const m=manifest();m.files[0].sha256=wrap(m.files[0].sha256);assert.throws(()=>validateManifest(JSON.parse(JSON.stringify(reseal(m)))));
+  const v=manifest();v.identity.version=wrap(v.identity.version);assert.throws(()=>validateManifest(JSON.parse(JSON.stringify(reseal(v)))));
+  const direct=manifest();direct.inputs.sourceSha=wrap(direct.inputs.sourceSha);direct.identity.sourceGitSha=direct.inputs.sourceSha;assert.throws(()=>validateManifest(reseal(direct)));
+  const prepared=manifest();Object.assign(prepared.inputs,{preparedLockSha:'1'.repeat(64),preparedTreeSha256:'2'.repeat(64),preparedVersion:wrap(prepared.identity.version)});prepared.identity.version=prepared.inputs.preparedVersion;assert.throws(()=>validateManifest(reseal(prepared)));
+ }
+ const valid=manifest();assert.equal(validateManifest(valid),valid);
+ const prepared=manifest();Object.assign(prepared.inputs,{preparedLockSha:'1'.repeat(64),preparedTreeSha256:'2'.repeat(64),preparedVersion:prepared.identity.version});assert.equal(validateManifest(prepared),prepared);
+});
+
+test('one shared complete trigger inventory catches modified, removed, renamed and copied trust-chain paths',()=>{
+ for(const name of AB_TRIGGER_PATHS){
+  assert.deepEqual(inspectABTriggerFiles([{filename:name,status:'modified'}],1),[name]);
+  for(const status of ['renamed','copied'])assert.deepEqual(inspectABTriggerFiles([{filename:'elsewhere.txt',previous_filename:name,status}],1),[name]);
+ }
+ assert.deepEqual(inspectABTriggerFiles([{filename:'src/ordinary.ts',status:'modified'}],1),[]);
+ assert.deepEqual(inspectABTriggerFiles(Array.from({length:300},(_,i)=>({filename:'src/f'+i,status:'added'})),300),[]);
+ for(const files of [[{filename:'src/a',status:'unknown'}],[{filename:'../unsafe',status:'modified'}],[{filename:'a//b',status:'modified'}],[{filename:'a\\b',status:'modified'}],[{filename:'line\nfeed',status:'modified'}],[{filename:'a',status:'renamed'}],[{filename:'a',previous_filename:null,status:'modified'}],[{filename:'a',status:'added'},{filename:'a',status:'removed'}]])assert.throws(()=>inspectABTriggerFiles(files,files.length));
+ assert.throws(()=>inspectABTriggerFiles([],0));assert.throws(()=>inspectABTriggerFiles([{filename:'a',status:'modified'}],2));
+});

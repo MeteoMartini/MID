@@ -17,6 +17,15 @@ on:
       - scripts/test-build-parity-0985377.mjs
       - ci/github/workflows/build-parity-qualification.yml
       - .github/workflows/build-parity-qualification.yml
+      - tools/ci/protected-build-ab.mjs
+      - tools/ci/protected-installer-payload.mjs
+      - tools/ci/mid-source-claim.mjs
+      - tools/ci/mid-merge-outcome.mjs
+      - tools/ci/attested-reuse-policy.mjs
+      - ci/github/workflows/agent-source-release.yml
+      - .github/workflows/agent-source-release.yml
+      - ci/github/workflows/attested-source-qualification.yml
+      - .github/workflows/attested-source-qualification.yml
 
 # No release credentials, attestations permission or consumed production artifact.
 permissions:

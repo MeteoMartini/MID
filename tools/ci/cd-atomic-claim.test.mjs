@@ -132,7 +132,7 @@ test('policy clock rejects invalid calendar, offset, missing precision and silen
  assert.equal(claimPolicyInstant('2025-02-29T12:27:21.672Z'),null);
 });
 
-import {dispatchInstallerOnce,dispatchReceiptId,exactInstallerRun,packageVersion,persistInstallerReceipt,createInstallerApi,runInstallerObservation} from './mid-installer-dispatch.mjs';
+import {dispatchInstallerOnce,dispatchReceiptId,exactInstallerRun,packageVersion,persistInstallerReceipt,persistInstallerPhase,createInstallerApi,runInstallerObservation} from './mid-installer-dispatch.mjs';
 import {mkdtemp,rm,stat} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -363,4 +363,55 @@ test('native HTTP cap covers maximal shared inventory, PR and receipt lag with o
  });
  await dispatchInstallerOnce({...f.args,get:p=>api('GET',p),post:(p,b)=>api('POST',p,b)});
  assert.equal(f.posts,1);assert.equal(calls+1,42); // native wrapper also reads package.json once
+});
+
+
+const expectedInstallerPhases=["STARTED","CLAIM_INTENT","CLAIM_VERIFIED","FINAL_FENCE_AND_POST_INTENT","RECEIPT_PERSISTED","RUN_OBSERVED"];
+const diagnosticCases=[["normal",1,["STARTED","CLAIM_INTENT","CLAIM_VERIFIED","FINAL_FENCE_AND_POST_INTENT","RECEIPT_PERSISTED","RUN_OBSERVED"]],["lag",1,["STARTED","CLAIM_INTENT","CLAIM_VERIFIED","FINAL_FENCE_AND_POST_INTENT","RECEIPT_PERSISTED","RUN_OBSERVED"]],["existing",0,["STARTED","HALT"]],["claimLost",0,["STARTED","CLAIM_INTENT","HALT"]],["claimDrift",0,["STARTED","CLAIM_INTENT","HALT"]],["drift",0,["STARTED","CLAIM_INTENT","CLAIM_VERIFIED","FINAL_FENCE_AND_POST_INTENT","HALT"]],["lost",1,["STARTED","CLAIM_INTENT","CLAIM_VERIFIED","FINAL_FENCE_AND_POST_INTENT","HALT"]],["noReceipt",1,["STARTED","CLAIM_INTENT","CLAIM_VERIFIED","FINAL_FENCE_AND_POST_INTENT","HALT"]],["url",1,["STARTED","CLAIM_INTENT","CLAIM_VERIFIED","FINAL_FENCE_AND_POST_INTENT","HALT"]],["foreign",1,["STARTED","CLAIM_INTENT","CLAIM_VERIFIED","FINAL_FENCE_AND_POST_INTENT","RECEIPT_PERSISTED","HALT"]],["missing",1,["STARTED","CLAIM_INTENT","CLAIM_VERIFIED","FINAL_FENCE_AND_POST_INTENT","RECEIPT_PERSISTED","HALT"]],["attempt",1,["STARTED","CLAIM_INTENT","CLAIM_VERIFIED","FINAL_FENCE_AND_POST_INTENT","RECEIPT_PERSISTED","HALT"]],["sinkFail",1,["STARTED","CLAIM_INTENT","CLAIM_VERIFIED","FINAL_FENCE_AND_POST_INTENT","HALT"]],["skipGood",1,["STARTED","CLAIM_INTENT","CLAIM_VERIFIED","FINAL_FENCE_AND_POST_INTENT","RECEIPT_PERSISTED","RUN_OBSERVED"]],["skipSteps",0,["STARTED","HALT"]]];
+for(const [mode,posts,want] of diagnosticCases)test('installer phase diagnostic: '+mode,async()=>{
+ const f=dispatchFixture({mode}),rows=[];
+ f.args.recordPhase=async row=>rows.push(row);
+ if(want.at(-1)==='HALT')await assert.rejects(dispatchInstallerOnce(f.args));else await dispatchInstallerOnce(f.args);
+ assert.deepEqual(rows.map(r=>r.phase),want);assert.equal(f.posts,posts);
+ for(const [i,row] of rows.entries()){
+  assert.equal(row.lastAcknowledgedPhase,i===0?null:rows[i-1].phase);
+  assert.equal(row.packageSha,f.args.scope.headSha);assert.equal(row.sourceHead,f.args.sourceHead);
+  assert.equal(row.publisherRunId,f.args.publisherRunId);assert.equal(row.publisherAttempt,f.args.publisherAttempt);
+  assert.equal(row.writeAuthorized,false);assert.equal(row.replayAuthorized,false);assert.equal(row.releaseAuthorized,false);
+  assert.equal(row.claimRef,claimIdentity(f.args.scope).ref);
+  assert.equal(row.reason===null,row.phase!=='HALT');
+ }
+ if(want.at(-1)==='HALT')assert.match(rows.at(-1).reason,/^MID_INSTALL_DISPATCH_[A-Z_]+$/);
+});
+for(const phase of expectedInstallerPhases)test('phase sink failure is fail closed: '+phase,async()=>{
+ const f=dispatchFixture(),rows=[];
+ f.args.recordPhase=async row=>{if(row.phase===phase)throw Error('synthetic sensitive text');rows.push(row)};
+ await assert.rejects(dispatchInstallerOnce(f.args));
+ const expectedPosts=['RECEIPT_PERSISTED','RUN_OBSERVED'].includes(phase)?1:0;
+ assert.equal(f.posts,expectedPosts);assert.equal(rows.at(-1).phase,'HALT');
+ assert.equal(rows.at(-1).reason,'MID_INSTALL_DISPATCH_UNVERIFIED');
+ assert.equal(JSON.stringify(rows).includes('synthetic sensitive text'),false);
+});
+test('diagnostic checkpoints do not add API calls or change final fence to POST ordering',async()=>{
+ const f=dispatchFixture(),g=dispatchFixture(),events=[];
+ const get=f.args.get,post=f.args.post;
+ f.args.get=async path=>{events.push('GET '+path);return get(path)};
+ f.args.post=async(path,body)=>{events.push('POST');return post(path,body)};
+ f.args.recordPhase=async row=>events.push(row.phase);
+ await dispatchInstallerOnce(f.args);await dispatchInstallerOnce(g.args);
+ assert.equal(f.requests,g.requests);assert.equal(f.posts,1);
+ const pos=events.indexOf('POST');
+ assert.equal(events[pos-1],'GET branches/mid-stable');
+ assert.equal(events[pos-2],'GET branches/main');
+});
+
+test('phase files are private, create-only and run-attempt bound',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'mid-phase-test-'));try{
+  const env={RUNNER_TEMP:dir,GITHUB_RUN_ID:'789',GITHUB_RUN_ATTEMPT:'1'},f=dispatchFixture(),rows=[];
+  f.args.recordPhase=async row=>{rows.push(row);await persistInstallerPhase(env,row)};
+  await dispatchInstallerOnce(f.args);assert.equal(rows.length,6);
+  for(const row of rows){const file=join(dir,'mid-installer-phase-789-1-'+row.phase+'.json');assert.deepEqual(JSON.parse(await readFile(file,'utf8')),row);assert.equal((await stat(file)).mode&0o777,0o600)}
+  await assert.rejects(persistInstallerPhase(env,rows[0]));
+  for(const change of [{phase:'../../foreign'},{publisherAttempt:2},{publisherRunId:456},{releaseAuthorized:true},{replayAuthorized:true},{writeAuthorized:true}])await assert.rejects(persistInstallerPhase(env,{...rows[0],...change}));
+ }finally{await rm(dir,{recursive:true,force:true})}
 });

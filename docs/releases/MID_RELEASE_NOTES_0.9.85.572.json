@@ -2,15 +2,19 @@
   "schema": 1,
   "version": "0.9.85.572",
   "date": "2026-12-05",
-  "title": "Robustere Release-Abnahme und gezielte Wiederaufnahme",
+  "title": "Stabile Kartenzeiten und belegte Release-Abnahme",
   "external": [
+    "Die gewählte Kartenzeit bleibt bei neu eintreffenden Katalogterminen erhalten. Ein notwendiger Ersatztermin wird ausdrücklich gekennzeichnet.",
     "Veröffentlichungen behandeln kurzzeitig verzögerte GitHub-Nachweise zuverlässiger.",
     "Automatische Wiederholungen stoppen bei zusätzlichen ungeklärten Prüfergebnissen."
   ],
   "internal": [
     "Nur GET-Abgleich für exakt gebundene inerte Bot-Push-Inventare; keine erneuten Claim-/Dispatch-Schreibaufrufe.",
     "RC1.35: zusätzliche unqualifizierte Jobzustände vor Logdownload und Retry sperren.",
-    "Mehrere Source-Erfolge nur über signierte unveränderliche Publisher-/Merge-/Dispatchclaims eindeutig zuordnen; keine Auswahl des neuesten grünen Laufs."
+    "Mehrere Source-Erfolge nur über signierte unveränderliche Publisher-/Merge-/Dispatchclaims eindeutig zuordnen; keine Auswahl des neuesten grünen Laufs.",
+    "Kartensteuerung speichert die explizite UTC statt eines veränderlichen Katalogindex; nativer Termin-Select adressiert UTC, Slider bleibt positionsbasiert.",
+    "Phasengebundene create-only/private/fsync-Dispatchdiagnosen aus LC186 übernommen; keine zusätzliche POST-/Claimautorität.",
+    "Gemeinsame Buildmanifeste verlangen primitive Stringtypen; A/B-Scope umfasst auch seine vollständige Signer-/Publisher-Vertrauenskette und prüft Umbenennungen/Kopien konservativ."
   ],
   "sourceOfTruth": [
     "Basis v0.9.85.571 028effe84635782681601f07f91204f3927c9a27; Installer47493062343 vollständig success.",
