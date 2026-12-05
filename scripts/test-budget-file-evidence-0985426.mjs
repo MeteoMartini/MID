@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,copyFileSync,existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
@@ -24,6 +24,38 @@ try{
  assert.notEqual(invalidStartup.status,0,'A missing initial module must remain a hard failure');
  assert.match(invalidStartup.stderr,/Production HTML has no initial module entry script/);
  writeFileSync(join(dir,'dist/index.html'),files['index.html']);
+ // Configuration tests use a private copy; never mutate the real repository or its baseline.
+ const isolated=join(dir,'isolated'), configPath=join(isolated,'MID_PERFORMANCE_BASELINE.json');
+ mkdirSync(join(isolated,'scripts/lib'),{recursive:true});
+ for(const name of ['scripts/check-build-budget.mjs','scripts/lib/startupAssetEvidence.mjs','scripts/lib/initialCssBudget.mjs'])copyFileSync(resolve(name),join(isolated,name));
+ const config=JSON.parse(readFileSync(resolve('MID_PERFORMANCE_BASELINE.json'),'utf8'));
+ const reportPath=join(dir,'artifacts/build-budget.json');
+ const invoke=(value,root=join(dir,'dist'))=>{
+  writeFileSync(configPath,JSON.stringify(value));
+  return spawnSync(process.execPath,[join(isolated,'scripts/check-build-budget.mjs'),root],{cwd:dir,encoding:'utf8',timeout:10000});
+ };
+ for(const key of Object.keys(config.limits)){
+  if(key==='initialCssFileCount'||key==='initialJsFileCount')continue;
+  const bad=structuredClone(config);delete bad.limits[key];
+  writeFileSync(reportPath,'{"ok":true,"stale":true}');
+  const result=invoke(bad);
+  assert.notEqual(result.status,0,key);
+  assert.match(result.stderr,/Missing performance budget/);
+  assert.equal(existsSync(reportPath),false,'Stale evidence must not survive an invalid configuration');
+ }
+ for(const bad of [{...config,schema:1},{...config,limits:null},{...config,limits:[]},{...config,limits:{...config.limits,typo:100}},...['100',null,-1,1.5,Number.MAX_SAFE_INTEGER+1].map(value=>({...config,limits:{...config.limits,assetCount:value}}))]){
+  writeFileSync(reportPath,'{"ok":true,"stale":true}');
+  const result=invoke(bad,join(dir,'missing-dist'));
+  assert.notEqual(result.status,0);
+  assert.match(result.stderr,/Invalid performance budget/,'Validation must happen before the Dist walk');
+  assert.equal(existsSync(reportPath),false);
+ }
+ const adapt={...config,limits:{...config.limits,assetCount:Object.keys(files).length}};
+ assert.equal(invoke(adapt).status,0,'A valid numerical recalibration must remain supported');
+ assert.equal(JSON.parse(readFileSync(reportPath)).ok,true);
+ const zero={...config,limits:{...config.limits,assetCount:0}};
+ assert.equal(invoke(zero).status,1,'Zero is a hard limit, not a bypass');
+ assert.equal(JSON.parse(readFileSync(reportPath)).ok,false);
  writeFileSync(join(dir,'dist/oversize.bin'),randomBytes(9_000_000));
  assert.equal(run().status,1,'Existing limit must still fail');
  report=JSON.parse(readFileSync(join(dir,'artifacts/build-budget.json')));
