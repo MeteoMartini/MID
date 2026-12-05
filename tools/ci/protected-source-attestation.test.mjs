@@ -203,3 +203,63 @@ test('only the exact already released legacy owner matches the attestation branc
  const result=inspectProtectedSource(f,{runId:f.run.id,prNumber:1024,signerSha:STABLE,now:NOW});
  assert.equal(result.reuseAuthorized,false);assert.equal(result.releaseAuthorized,false);
 });
+
+import {createHash} from 'node:crypto';
+import {claimIdentity} from './cd-atomic-claim.mjs';
+function publisherBindingFixture({dispatchOwner,mergeOwner,scopeChange={}}={}){
+ const q=promotionFixture(),s={kind:'installer-dispatch',pr:q.f.pr.number,version:'0.9.85.377',epochSha:q.f.pr.base.sha,baseSha:MERGE,headSha:PACKAGE,round:0,...scopeChange};
+ const pins=JSON.parse(policySnapshotText).rules;
+ for(const pin of pins)q.data['rulesets/'+pin.id]=structuredClone(pin);
+ const bot={id:333327823,login:'mid-release-bot-meteomartini[bot]',type:'Bot'};
+ function put(scope,owner,commitSha,parent,time){
+  const identity=claimIdentity(scope),record={schema:'mid.atomic-claim-record.v2',repository:REPO,...identity,owner,actionAuthorized:false,releaseAuthorized:false};
+  const bytes=Buffer.from(JSON.stringify(record,null,2)+'\n'),blob=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+  q.data['git/ref/'+identity.ref.slice(5)]={ref:identity.ref,object:{type:'commit',sha:commitSha}};
+  q.data['commits/'+commitSha]={sha:commitSha,author:bot,parents:[{sha:parent}],files:[{filename:'.mid/cd-claim.json',status:'added',sha:blob}],commit:{author:{date:time},message:'MID CD claim '+createHash('sha256').update(bytes).digest('hex'),verification:{verified:true,reason:'valid'}}};
+  q.data['git/blobs/'+blob]={sha:blob,encoding:'base64',size:bytes.length,content:bytes.toString('base64')};
+ }
+ put(s,dispatchOwner??'installer-dispatch:999:1:'+q.f.run.id,'1'.repeat(40),MERGE,'2026-10-30T18:16:01Z');
+ put({...s,kind:'source-merge',baseSha:q.f.pr.base.sha,headSha:HEAD},mergeOwner??'source-bot:999:1','2'.repeat(40),q.f.pr.base.sha,'2026-10-30T18:15:40Z');
+ q.data['actions/runs/999']={id:999,run_attempt:1,workflow_id:358777143,path:'.github/workflows/agent-source-release.yml',event:'workflow_run',head_branch:'main',head_sha:q.f.pr.base.sha,status:'completed',conclusion:'failure',repository:own(),head_repository:own(),run_started_at:'2026-10-30T18:15:35Z',updated_at:'2026-10-30T18:16:05Z'};
+ const list=q.data['actions/runs?head_sha='+HEAD+'&per_page=100'];
+ list.workflow_runs.push({...q.f.run,id:q.f.run.id+1,updated_at:'2026-10-30T18:15:30.000Z'});list.total_count=2;
+ return q;
+}
+const policySnapshotText=await readFile(new URL('../../ci/github/rulesets/mid-cd-claim-observed.json',import.meta.url),'utf8');
+test('multiple successful Source runs bind to signed actual publisher claims, never latest green',async()=>{
+ const q=publisherBindingFixture(),paths=[];const get=q.input.get;q.input.get=async p=>{paths.push(p);return get(p)};
+ const request=await resolvePromotionSource(q.input);
+ assert.equal(request.runId,q.f.run.id);assert.notEqual(request.runId,q.f.run.id+1);
+ assert.equal(request.sourceSelection.publisherRunId,999);assert.equal(request.sourceSelection.dispatchClaimSha,'1'.repeat(40));
+ assert.equal(request.sourceSelection.sourceClaimSha,'2'.repeat(40));
+ assert.equal(paths.filter(p=>p.startsWith('rulesets/')).length,8);
+ assert.ok(paths.every(p=>!p.includes('dispatches')&&!p.includes('rerun')));
+});
+test('ambiguous Source never falls back when claim, signature, publisher, policy or canonical bytes differ',async()=>{
+ const mutations=[
+  q=>{q.data['rulesets/28565059'].enforcement='disabled'},
+  q=>{q.data['commits/'+'1'.repeat(40)].commit.verification.verified=false},
+  q=>{q.data['commits/'+'2'.repeat(40)].author.id=75040651},
+  q=>{q.data['commits/'+'1'.repeat(40)].parents[0].sha=HEAD},
+  q=>{q.data['commits/'+'1'.repeat(40)].files.push({filename:'unexpected'})},
+  q=>{q.data['commits/'+'1'.repeat(40)].files[0].filename='other'},
+  q=>{q.data['actions/runs/999'].workflow_id=1},
+  q=>{q.data['actions/runs/999'].run_attempt=2},
+  q=>{q.data['actions/runs/999'].head_sha=HEAD},
+  q=>{q.data['actions/runs/999'].status='in_progress'},
+  q=>{q.data['commits/'+'1'.repeat(40)].commit.author.date='2026-10-30T18:15:00Z'},
+  q=>{q.data['commits/'+'2'.repeat(40)].commit.author.date='2026-10-30T18:16:01Z'},
+  q=>{q.data['commits/'+'2'.repeat(40)].commit.author.date='2026-10-30T18:15:20Z'},
+  q=>{const blob=q.data['commits/'+'1'.repeat(40)].files[0].sha;q.data['git/blobs/'+blob].content+='!'},
+  q=>{const blob=q.data['commits/'+'1'.repeat(40)].files[0].sha;q.data['git/blobs/'+blob].size++},
+ ];
+ for(const mutate of mutations){const q=publisherBindingFixture();mutate(q);await assert.rejects(resolvePromotionSource(q.input))}
+ for(const options of [{dispatchOwner:'installer-dispatch:999:1:123'},{dispatchOwner:'installer-dispatch:999:2:41104670773'},{mergeOwner:'source-bot:1000:1'},{scopeChange:{pr:532}},{scopeChange:{epochSha:HEAD}}]){
+  const q=publisherBindingFixture(options);await assert.rejects(resolvePromotionSource(q.input));
+ }
+});
+test('publisher-bound association is reread and immutable claim drift blocks the signed result',async()=>{
+ const q=publisherBindingFixture(),get=q.input.get;let claims=0;
+ q.input.get=async p=>{const d=await get(p);if(p==='commits/'+'1'.repeat(40)&&++claims===2)d.sha='3'.repeat(40);return d};
+ await assert.rejects(resolvePromotionSource(q.input));
+});

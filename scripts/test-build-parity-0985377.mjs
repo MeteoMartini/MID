@@ -118,7 +118,16 @@ test('Source and Installer derive release build inputs from the same code', asyn
     const builds = steps.filter(step => step.includes('npm run build'));
     assert.equal(builds.length, 3);
     for (const build of builds) {
-      const inputStep = steps[steps.indexOf(build) - 1];
+      // Installer capture/upload/independent consumer now runs between the
+      // shared input loader and build. Only those explicit steps may intervene;
+      // none may replace or override Vite configuration.
+      const before=steps.slice(0,steps.indexOf(build)),inputIndex=before.findLastIndex(step=>step.includes('run: node tools/ci/release-build-inputs.mjs'));
+      assert.ok(inputIndex>=0);
+      const inputStep=before[inputIndex];
+      for(const middle of before.slice(inputIndex+1)){
+        assert.ok(['Kanonische Installer-Eingaben vor dem Build erfassen','Unveränderliche Eingabeaufzeichnung übertragen','Signierten Installer-Build vor Regressionen unabhängig prüfen','Unveränderliche Consumerquittung übertragen'].includes(middle.split('\n')[0]));
+        assert.doesNotMatch(middle,/^\s*(?:export\s+)?VITE_\w+\s*[:=]/m);
+      }
       assert.match(inputStep, /run: node tools\/ci\/release-build-inputs\.mjs/);
       assert.deepEqual([...inputStep.matchAll(/^          VITE_(\w+): .*$/gm)].map(match => match[1]), releaseBuildInputs);
       for (const key of releaseBuildInputs) assert.ok(inputStep.includes('VITE_' + key + ': ${{ vars.VITE_' + key + ' }}'));
@@ -364,6 +373,37 @@ test('full A/B requires actual exact execution in all twenty slots and complete 
 for(const [name,mutate] of [
  ['missing slot',f=>f.rows.pop()],['duplicate slot',f=>f.rows[1]=f.rows[0]],['foreign arm',f=>f.rows[0].arm='c'],['mixed attempt',f=>f.rows[0].execution.attempt++],['foreign checkout',f=>f.rows[0].execution.checkoutSha='e'.repeat(40)],['different plan',f=>f.rows[0].execution.executionPlanSha256='e'.repeat(64)],['omitted test',f=>f.rows[0].execution.results=[]],['failed test',f=>f.rows[0].execution.results[0].exitCode=1],['changed test bytes',f=>f.rows[0].execution.results[0].sha256='f'.repeat(64)],['changed Node',f=>f.rows[0].manifest.inputs.node='other'],['changed VITE inputs',f=>f.rows[0].manifest.inputs.environmentSha='f'.repeat(64)],['changed dependency lock',f=>f.rows[0].manifest.inputs.lockSha='f'.repeat(64)],['foreign producer manifest',f=>f.rows[0].seedManifestSha256='f'.repeat(64)],['B rebuilds secretly',f=>f.rows[10].builtHere=true],['unverified signature claim',f=>f.rows[0].execution.signatureVerified=true]
 ])test('full A/B rejects '+name,()=>{const f=abFixture();mutate(f);assert.throws(()=>verifyABRows(f));});
+
+function abReplaceSlotTests(f,tests){
+ const plan=f.plans[0];plan.tests=tests;
+ for(const row of f.rows.filter(row=>row.slot===plan.slot))row.execution.results=tests.map(t=>({...t,exitCode:0}));
+}
+test('full A/B rejects a foreign test with no digest, including absent digest on both sides',()=>{
+ for(const mutate of [
+  f=>{f.rows[0].execution.results[0]={name:'test-foreign.mjs',exitCode:0};},
+  f=>{delete f.plans[0].tests[0].sha256;for(const row of f.rows.filter(row=>row.slot===f.plans[0].slot))delete row.execution.results[0].sha256;},
+  f=>abReplaceSlotTests(f,[{name:'test-x.mjs',sha256:'A'.repeat(64)}]),
+  f=>abReplaceSlotTests(f,[{name:'test-x.mjs',sha256:'short'}]),
+  f=>abReplaceSlotTests(f,[{name:'not-a-regression.mjs',sha256:'c'.repeat(64)}]),
+  f=>abReplaceSlotTests(f,[{name:5,sha256:'c'.repeat(64)}]),
+  f=>abReplaceSlotTests(f,[]),
+  f=>abReplaceSlotTests(f,[{name:'test-duplicate.mjs',sha256:'c'.repeat(64)},{name:'test-duplicate.mjs',sha256:'d'.repeat(64)}]),
+  f=>{delete f.plans[0].executionPlanSha256;for(const row of f.rows.filter(row=>row.slot===f.plans[0].slot))delete row.execution.executionPlanSha256;},
+  f=>{f.plans[0].executionPlanSha256='bad';for(const row of f.rows.filter(row=>row.slot===f.plans[0].slot))row.execution.executionPlanSha256='bad';},
+  f=>{f.rows[0].execution.results[0]=null;},
+  f=>{f.rows[0].execution.results[0].sha256=['c'.repeat(64)];},
+  f=>{abReplaceSlotTests(f,[{name:'test-a.mjs',sha256:'c'.repeat(64)},{name:'test-b.mjs',sha256:'d'.repeat(64)}]);f.rows[0].execution.results[1]=f.rows[0].execution.results[0];}
+ ]){const f=abFixture();mutate(f);assert.throws(()=>verifyABRows(f),/MID_BUILD_AB_(PLAN_TEST_INVENTORY|INCOMPLETE_OR_FAILED_TESTS|EXECUTION_IDENTITY)/);}
+});
+test('full A/B exact set comparison is order independent and bounded by existing test inventory limit',()=>{
+ const f=abFixture(),tests=Array.from({length:3000},(_,i)=>({name:'test-bound-'+i+'.mjs',sha256:'c'.repeat(64)}));
+ abReplaceSlotTests(f,tests);
+ const expected=verifyABRows(f);assert.equal(expected.testExecutions,6018);
+ f.rows[0].execution.results.reverse();assert.deepEqual(verifyABRows(f),expected);
+ abReplaceSlotTests(f,[...tests,{name:'test-overflow.mjs',sha256:'c'.repeat(64)}]);
+ assert.throws(()=>verifyABRows(f),/MID_BUILD_AB_PLAN_TEST_INVENTORY/);
+});
+
 test('full A/B workflow executes both complete ten-slot matrices and verifies transferred bytes before reused tests',async()=>{
  const s=await readFile(new URL('../ci/github/workflows/build-parity-qualification.yml',import.meta.url),'utf8');
  assert.match(s,/arm: \[a, b\]/);for(const slot of AB_SLOTS)assert.ok(s.includes(slot.slot));
@@ -600,7 +640,7 @@ test('promoted installer snapshot bytes match complete A/B payload without confl
 for(const mode of ['link','duplicate','escape','wrong-hash','wrong-event','duplicate-json','extra-zip','prefix','trailing'])test('installer snapshot rejects '+mode,()=>{const f=installerPayloadFixture(mode);assert.throws(()=>parseInstallerSnapshot(f.raw,f.meta),/ARCHIVE_CONTENT/);});
 
 // A missing native run must never silently turn a required A/B into an optional gate.
-const {AB_TRIGGER_PATHS,proveABNotApplicable}=await import('../tools/ci/protected-build-ab.mjs');
+const {AB_TRIGGER_PATHS,proveABNotApplicable,inspectABTriggerFiles}=await import('../tools/ci/protected-build-ab.mjs');
 test('absence policy matches both exact protected workflow path filters',async()=>{
  for(const path of ['../ci/github/workflows/build-parity-qualification.yml','../.github/workflows/build-parity-qualification.yml']){
   const bytes=await readFile(new URL(path,import.meta.url),'utf8');
@@ -621,3 +661,64 @@ test('complete 101-path inventory is paginated',async()=>{const f=absenceFixture
 for(const [name,mutate] of [
  ['required path',f=>f.files[0].filename=AB_TRIGGER_PATHS[0]],['removed trigger',f=>{f.files[0]={filename:AB_TRIGGER_PATHS[1],status:'removed'};}],['renamed trigger',f=>{f.files[0]={filename:'new.txt',previous_filename:AB_TRIGGER_PATHS[2],status:'renamed'};}],['missing previous filename',f=>f.files[0].status='renamed'],['incomplete paths',f=>f.pr.changed_files=2],['too many paths',f=>f.pr.changed_files=301],['wrong PR head',f=>f.pr.head.sha='d'.repeat(40)],['missing source run',f=>{f.initial={total_count:0,workflow_runs:[]};}],['foreign source run',f=>f.initial.workflow_runs[0].workflow_id=1],['late AB run',f=>{f.final.workflow_runs.push({...f.final.workflow_runs[0],id:72,path:'.github/workflows/build-parity-qualification.yml'});f.final.total_count=2;}],['run inventory drift',f=>{f.final.workflow_runs.push({...f.final.workflow_runs[0],id:72});f.final.total_count=2;}],['duplicate filenames',f=>{f.pr.changed_files=2;f.files.push({...f.files[0]});}],['malformed inventory',f=>f.initial.total_count=2]
 ])test('absence guard rejects '+name,async()=>{const f=absenceFixture();mutate(f);await assert.rejects(proveABNotApplicable(f));});
+
+test('manifest hashes and versions remain primitive strings after resealing the actual inventory',()=>{
+ const sha=s=>createHash('sha256').update(s).digest('hex');
+ const reseal=m=>{
+  const assets=m.files.filter(f=>f.path!=='mid-build-identity.json').sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+  m.identity.assetCount=assets.length;m.identity.assetsSha256=sha(assets.map(f=>f.path+'\0'+f.sha256+'\n').join(''));
+  const raw=JSON.stringify(m.identity,null,2)+'\n';m.files=[...assets,{path:'mid-build-identity.json',bytes:Buffer.byteLength(raw),sha256:sha(raw)}];return m;
+ };
+ for(const key of ['treeSha','lockSha','environmentSha','preparedLockSha','preparedTreeSha256'])for(const wrap of [v=>[v],v=>[[v]]]){
+  const m=manifest();if(key.startsWith('prepared'))Object.assign(m.inputs,{preparedLockSha:'1'.repeat(64),preparedTreeSha256:'2'.repeat(64),preparedVersion:m.identity.version});
+  m.inputs[key]=wrap(m.inputs[key]);assert.throws(()=>validateManifest(JSON.parse(JSON.stringify(reseal(m)))));
+ }
+ for(const wrap of [v=>[v],v=>[[v]]]){
+  const m=manifest();m.files[0].sha256=wrap(m.files[0].sha256);assert.throws(()=>validateManifest(JSON.parse(JSON.stringify(reseal(m)))));
+  const v=manifest();v.identity.version=wrap(v.identity.version);assert.throws(()=>validateManifest(JSON.parse(JSON.stringify(reseal(v)))));
+  const direct=manifest();direct.inputs.sourceSha=wrap(direct.inputs.sourceSha);direct.identity.sourceGitSha=direct.inputs.sourceSha;assert.throws(()=>validateManifest(reseal(direct)));
+  const prepared=manifest();Object.assign(prepared.inputs,{preparedLockSha:'1'.repeat(64),preparedTreeSha256:'2'.repeat(64),preparedVersion:wrap(prepared.identity.version)});prepared.identity.version=prepared.inputs.preparedVersion;assert.throws(()=>validateManifest(reseal(prepared)));
+ }
+ const valid=manifest();assert.equal(validateManifest(valid),valid);
+ const prepared=manifest();Object.assign(prepared.inputs,{preparedLockSha:'1'.repeat(64),preparedTreeSha256:'2'.repeat(64),preparedVersion:prepared.identity.version});assert.equal(validateManifest(prepared),prepared);
+});
+
+test('one shared complete trigger inventory catches modified, removed, renamed and copied trust-chain paths',()=>{
+ for(const name of AB_TRIGGER_PATHS){
+  assert.deepEqual(inspectABTriggerFiles([{filename:name,status:'modified'}],1),[name]);
+  for(const status of ['renamed','copied'])assert.deepEqual(inspectABTriggerFiles([{filename:'elsewhere.txt',previous_filename:name,status}],1),[name]);
+ }
+ assert.deepEqual(inspectABTriggerFiles([{filename:'src/ordinary.ts',status:'modified'}],1),[]);
+ assert.deepEqual(inspectABTriggerFiles(Array.from({length:300},(_,i)=>({filename:'src/f'+i,status:'added'})),300),[]);
+ for(const files of [[{filename:'src/a',status:'unknown'}],[{filename:'../unsafe',status:'modified'}],[{filename:'a//b',status:'modified'}],[{filename:'a\\b',status:'modified'}],[{filename:'line\nfeed',status:'modified'}],[{filename:'a',status:'renamed'}],[{filename:'a',previous_filename:null,status:'modified'}],[{filename:'a',status:'added'},{filename:'a',status:'removed'}]])assert.throws(()=>inspectABTriggerFiles(files,files.length));
+ assert.throws(()=>inspectABTriggerFiles([],0));assert.throws(()=>inspectABTriggerFiles([{filename:'a',status:'modified'}],2));
+});
+
+// Native pre-merge admission is part of the existing parity/Source regression.
+await import('../tools/ci/premerge-ab-admission.test.mjs');
+
+// Installer input equivalence never grants signature or reuse authority.
+await import('../tools/ci/installer-build-inputs.test.mjs');
+
+// Independent same-run producer and executing-consumer boundary.
+await import('../tools/ci/installer-build-reuse.test.mjs');
+
+// Execute the real adapter with isolated GET-only transport fixtures.
+await import('../tools/ci/installer-reuse-native.test.mjs');
+
+// A workflow change must independently qualify the exact new graph in both
+// the publisher's inert-push guard and the RUC's catalog-only observer.
+test('current Installer workflow mirrors have an explicitly reviewed inert and catalog profile',async()=>{
+ const {installerInertJobNames}=await import('../tools/ci/mid-installer-dispatch.mjs');
+ const paths=['.github/workflows/install-mid.yml','ci/github/workflows/install-mid.yml','workflow-patches/install-mid.yml'];
+ const [bytes,...mirrors]=await Promise.all(paths.map(p=>readFile(new URL('../'+p,import.meta.url))));
+ assert.ok(mirrors.every(b=>b.equals(bytes)));
+ const blob=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+ const profile=installerInertJobNames(blob);assert.ok(profile,'unreviewed installer workflow blob');
+ const signer='Installer-Build unabhängig prüfen und signieren';
+ const signed=bytes.toString('utf8').includes('  attest_installer_build:\n');
+ assert.equal(profile.length,signed?15:14);assert.equal(profile.includes(signer),signed);
+ assert.equal(installerInertJobNames('f'.repeat(40)),null);
+ const resolver=await readFile(new URL('../tools/ruc/resolve_fast_pages_base.py',import.meta.url),'utf8');
+ assert.ok(resolver.includes("'"+blob+"': "+(signed?'(CATALOG_SIGNER_JOB,)':'()')),'missing exact RUC catalog profile');
+});

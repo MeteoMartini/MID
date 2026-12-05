@@ -27,12 +27,27 @@ export function verifyABRows({rows,seed,seedSha256,plans,context}){
  validateManifest(seed);
  if(!Array.isArray(rows)||rows.length!==20||!Array.isArray(plans)||plans.length!==10||!HASH.test(seedSha256??'')||!SHA.test(context?.sourceSha??'')||!SHA.test(context.workflowSha??'')||!Number.isSafeInteger(context.runId)||context.runId<1||!Number.isSafeInteger(context.attempt)||context.attempt<1||seed.inputs.sourceSha!==context.sourceSha)fail('CONTEXT_OR_INVENTORY');
  if(AB_SLOTS.some(s=>plans.filter(p=>p.slot===s.slot&&p.shard===s.shard&&p.mapGroup===s.mapGroup).length!==1))fail('PLAN_SLOTS');
+ const testPlans=new Map();
+ for(const p of plans){
+  if(typeof p.executionPlanSha256!=='string'||!HASH.test(p.executionPlanSha256)||!Array.isArray(p.tests)||p.tests.length<1||p.tests.length>3000)fail('PLAN_TEST_INVENTORY');
+  const expected=new Map();
+  for(const t of p.tests){
+   if(!t||typeof t.name!=='string'||!/^test-[a-zA-Z0-9._-]+\.mjs$/.test(t.name)||typeof t.sha256!=='string'||!HASH.test(t.sha256)||expected.has(t.name))fail('PLAN_TEST_INVENTORY');
+   expected.set(t.name,t.sha256);
+  }
+  testPlans.set(p.slot,expected);
+ }
  const seen=new Set(),counts={a:0,b:0},elapsed={a:[],b:[]};let executions=0;
  for(const r of rows){
   if(!['a','b'].includes(r?.arm)||seen.has(r.arm+'/'+r.slot))fail('DUPLICATE_OR_FOREIGN_SLOT');seen.add(r.arm+'/'+r.slot);
   const p=plans.find(p=>p.slot===r.slot),o=r.execution;
   if(!p||r.schema!=='mid.build-ab-slot.v1'||r.seedManifestSha256!==seedSha256||r.builtHere!==(r.arm==='a')||!Number.isSafeInteger(r.buildMs)||r.buildMs<0||r.buildMs>1800000||(r.arm==='b'&&r.buildMs!==0)||!Number.isFinite(r.elapsedMs)||r.elapsedMs<0||r.elapsedMs>1800000||o?.schema!=='mid.regression-execution-observation.v1'||o.state!=='EXECUTION_OBSERVED'||o.phase!=='ab-'+r.arm||o.jobKey!=='ab_regression'||o.shard!==p.shard||o.mapGroup!==p.mapGroup||o.runId!==context.runId||o.attempt!==context.attempt||o.eventSha!==context.sourceSha||o.checkoutSha!==context.sourceSha||o.workflowSha!==context.workflowSha||o.executionPlanSha256!==p.executionPlanSha256||Object.keys(noAuthority).some(k=>o[k]!==false))fail('EXECUTION_IDENTITY');
-  if(!Array.isArray(o.results)||o.results.length!==p.tests.length||new Set(o.results.map(t=>t.name)).size!==o.results.length||o.results.some(t=>t.exitCode!==0||p.tests.find(w=>w.name===t.name)?.sha256!==t.sha256))fail('INCOMPLETE_OR_FAILED_TESTS');
+  const expected=testPlans.get(r.slot),observed=new Set();
+  if(!Array.isArray(o.results)||o.results.length!==expected.size)fail('INCOMPLETE_OR_FAILED_TESTS');
+  for(const t of o.results){
+   if(!t||typeof t.name!=='string'||typeof t.sha256!=='string'||!HASH.test(t.sha256)||t.exitCode!==0||observed.has(t.name)||!expected.has(t.name)||expected.get(t.name)!==t.sha256)fail('INCOMPLETE_OR_FAILED_TESTS');
+   observed.add(t.name);
+  }
   if(!compareBuilds(seed,r.manifest).payloadEquivalent)fail('BUILD_INPUT_OR_PAYLOAD_DRIFT');
   counts[r.arm]++;executions+=o.results.length;elapsed[r.arm].push(r.elapsedMs);
  }

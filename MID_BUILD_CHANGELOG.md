@@ -1,3 +1,33 @@
+## MID v0.9.85.574 · 2026-12-05 · Signaturgebundene Build-Wiederverwendung im Installer
+
+- Isolierter Signierer prüft ursprüngliche Core-Eingaben, Build-, Payload- und Snapshotbytes; keine Appausführung oder Deploymentcredentials im Signierer.
+- Jeder Core-/Heavy-Consumer prüft online Sigstore, exakten Run/Attempt, Source/Tree/Lock/Toolchain/Environment und alle Payloadbytes vor atomarer Installation.
+- Nur authentifizierte Umgebungsabweichung verlangt den bisherigen vollständigen Build; keine Testergebniswiederverwendung.
+- Installerprofil93ec7e7157a9ad98f0505f54ba2bd56f07267461 bleibt identisch zum in .573 qualifizierten Dispatcher-/RUC-Profil; obligatorischer Signierer ab .574.
+- Vor-Merge-A/B-Admission wird vor der ersten Source-Reservierung im bestehenden Publisher erzwungen.
+
+## MID v0.9.85.573 · 2026-12-05 · Sicherer Übergang zur signierten Build-Wiederverwendung
+
+- Vorbereitender, geschützter Bootstrap; alle drei Installer-Workflow-Spiegel bleiben byteidentisch auf e679cb19a517e74ccca7ba57e0008e71b46ba74d. Keine produktive Build-Wiederverwendung in .573.
+- Exakte Inert-Push-Profile: bestehend 14 Jobs, vorbereiteter Signer-Workflow 15 Jobs; keine Union-Allowlist, keine zusätzliche POST-/Claim-/Recoveryautorität.
+- RUC-Katalog-only-Observer: historische 22-Job-Profile und neuer exakter 23-Job-Graph mit obligatorischem Signierer und drei erfolgreichen Signierschritten; vollständige bestehende Provenienz-/Pages-/Worker-/Finalizer-Checks erhalten.
+- Original vollständiger Consumer-Kandidat 6ac23aa64001c0ba188e5545b8e82613ad471fc9 (Tree 2eb0c0da2df76da710af24bff9dd7f248b1a9abe) bleibt in der nichtdestruktiven Branch-Historie erhalten; erst nach echter .573-Promotion selektiv auf .574 übernehmen und erneut qualifizieren.
+
+## MID v0.9.85.572 · 2026-12-05 · Stabile Kartenzeiten und belegte Release-Abnahme
+
+- Nur GET-Abgleich für exakt gebundene inerte Bot-Push-Inventare; keine erneuten Claim-/Dispatch-Schreibaufrufe.
+- RC1.35: zusätzliche unqualifizierte Jobzustände vor Logdownload und Retry sperren.
+- Mehrere Source-Erfolge nur über signierte unveränderliche Publisher-/Merge-/Dispatchclaims eindeutig zuordnen; keine Auswahl des neuesten grünen Laufs.
+- Kartensteuerung speichert die explizite UTC statt eines veränderlichen Katalogindex; nativer Termin-Select adressiert UTC, Slider bleibt positionsbasiert.
+- Phasengebundene create-only/private/fsync-Dispatchdiagnosen aus LC186 übernommen; keine zusätzliche POST-/Claimautorität.
+- Gemeinsame Buildmanifeste verlangen primitive Stringtypen; A/B-Scope umfasst auch seine vollständige Signer-/Publisher-Vertrauenskette und prüft Umbenennungen/Kopien konservativ.
+
+## MID v0.9.85.571 · 2026-12-05 · Strengere Release-Nachweise und sichere Worker-Vorbereitung
+
+- A/B-Soll-/Istinventar und vollständige Testhashes exakt vergleichen; keine produktive Wiederverwendung allein daraus ableiten.
+- Cloudflare success/result, Bindinginventar, eindeutige Namen und numerische 100%-UUID-Rollbackidentität streng validieren; keine rohen Upstreamfehler ausgeben.
+- Bestehende native Modul-/FS-Regression um43 Fälle ergänzt; unveränderte Legacy-Pfadkompatibilität.
+
 ## MID v0.9.85.570 · 2026-12-04 · Verlässlichere Klimareferenzen, Modellwerte und Release-Planung
 
 - Selektiver SHA-gebundener Intake von #1050 (20 Pfade), #1054 (7 Pfade) und #526 Preflight-Fix (2 Pfade); keine Versionsspiegel vor dem etablierten Installer ändern.

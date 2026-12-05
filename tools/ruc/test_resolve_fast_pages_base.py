@@ -12,7 +12,8 @@ import install_fast_pages
 from verify_fast_pages_publish import verify_delivery
 
 from resolve_fast_pages_base import (REPOSITORY, resolve_installer_pages,
-                                     CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS)
+                                     CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS,
+                                     CATALOG_SIGNER_JOB, CATALOG_SIGNER_STEPS)
 
 STABLE = 'a' * 40
 SOURCE = 'b' * 40
@@ -681,7 +682,7 @@ class InstallerPagesResolverTest(unittest.TestCase):
                     self.assertEqual(public.call_args.args,
                                      (Path('archive.tar'), download.call_args.args[1]))
 
-    def catalog_only_fixture(self):
+    def catalog_only_fixture(self, workflow_sha='e679cb19a517e74ccca7ba57e0008e71b46ba74d'):
         run = self.manifest['actions/runs/2']
         actor = 'mid-release-bot-meteomartini[bot]'
         run.update(status='completed', conclusion='failure', event='workflow_dispatch',
@@ -692,7 +693,7 @@ class InstallerPagesResolverTest(unittest.TestCase):
             'parents': [{'sha': SOURCE}], 'commit': {'message': 'Install MID v0.9.85.518'},
         }
         self.manifest['contents/.github/workflows/install-mid.yml?ref=' + SOURCE] = {
-            'sha': 'e679cb19a517e74ccca7ba57e0008e71b46ba74d',
+            'sha': workflow_sha,
         }
         job = self.manifest['actions/jobs/3']
         job.update(status='completed')
@@ -727,17 +728,61 @@ class InstallerPagesResolverTest(unittest.TestCase):
             'name': 'SHA-/Job-/Pages-/Worker-/Tag-Provenienz verifizieren und GitHub Release erzeugen',
             'conclusion': 'failure',
         }]
+        if workflow_sha == '93ec7e7157a9ad98f0505f54ba2bd56f07267461':
+            by_name[CATALOG_SIGNER_JOB] = {
+                **make_job(90, CATALOG_SIGNER_JOB), 'conclusion': 'success',
+                'steps': [{'name': name, 'conclusion': 'success'}
+                          for name in CATALOG_SIGNER_STEPS],
+            }
         key = 'actions/runs/2/attempts/1/jobs?per_page=100'
-        self.manifest[key] = {'total_count': 22, 'jobs': list(by_name.values())}
+        self.manifest[key] = {'total_count': len(by_name), 'jobs': list(by_name.values())}
         return key, by_name
 
     def test_catalog_only_failure_can_underpin_exact_promoted_pages(self):
         for workflow_sha in CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS:
             with self.subTest(workflow_sha=workflow_sha):
                 self.setUp()
-                self.catalog_only_fixture()
-                self.manifest['contents/.github/workflows/install-mid.yml?ref=' + SOURCE]['sha'] = workflow_sha
+                key, _ = self.catalog_only_fixture(workflow_sha)
+                self.assertEqual(self.manifest[key]['total_count'],
+                                 23 if workflow_sha == '93ec7e7157a9ad98f0505f54ba2bd56f07267461' else 22)
                 self.assertEqual(self.resolve()['artifact_id'], 4)
+
+    def test_signed_catalog_profile_never_accepts_another_graph_or_unverified_signer(self):
+        for case in ('legacy_blob', 'signed_blob_with_legacy_jobs', 'missing', 'duplicate',
+                     'skipped', 'failure', 'foreign', 'attempt', 'head', 'step_missing',
+                     'step_failed', 'step_duplicate'):
+            with self.subTest(case=case):
+                self.setUp()
+                key, jobs = self.catalog_only_fixture('93ec7e7157a9ad98f0505f54ba2bd56f07267461')
+                inventory = self.manifest[key]
+                signer = jobs[CATALOG_SIGNER_JOB]
+                if case == 'legacy_blob':
+                    self.manifest['contents/.github/workflows/install-mid.yml?ref=' + SOURCE]['sha'] = 'e679cb19a517e74ccca7ba57e0008e71b46ba74d'
+                elif case in ('signed_blob_with_legacy_jobs', 'missing'):
+                    inventory['jobs'].remove(signer)
+                    inventory['total_count'] = len(inventory['jobs'])
+                    if case == 'missing':
+                        inventory['jobs'].append({**signer, 'name': 'Unbekannter Job'})
+                        inventory['total_count'] += 1
+                elif case == 'duplicate':
+                    inventory['jobs'].append({**signer, 'id': signer['id'] + 1})
+                    inventory['total_count'] += 1
+                elif case in ('skipped', 'failure'):
+                    signer['conclusion'] = case
+                elif case == 'foreign':
+                    signer['run_id'] = 999
+                elif case == 'attempt':
+                    signer['run_attempt'] = 2
+                elif case == 'head':
+                    signer['head_sha'] = 'f' * 40
+                elif case == 'step_missing':
+                    signer['steps'].pop()
+                elif case == 'step_failed':
+                    signer['steps'][0]['conclusion'] = 'failure'
+                elif case == 'step_duplicate':
+                    signer['steps'].append(dict(signer['steps'][0]))
+                with self.assertRaisesRegex(ValueError, 'installer attempt does not match'):
+                    self.resolve()
 
     def test_current_installer_has_an_explicitly_reviewed_catalog_proof(self):
         # Fail before deployment after future workflow upgrades until their

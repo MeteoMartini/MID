@@ -1,3 +1,24 @@
+# MID v0.9.85.574
+
+- Der Installer kann einen unabhängig signierten Build innerhalb desselben Veröffentlichungslaufs für alle zehn Regressionsteile wiederverwenden.
+- Alle Qualitätsprüfungen laufen weiterhin vollständig; unklare Herkunft, Signaturen oder Dateien stoppen die Veröffentlichung.
+
+# MID v0.9.85.573
+
+- Die Veröffentlichungsprüfung erkennt sowohl das bestehende als auch das separat qualifizierte künftige Installer-Profil.
+- Die Herkunftsprüfung für Wetterdaten und Pages-Veröffentlichungen bleibt streng an das jeweilige vollständige Jobprofil gebunden.
+
+# MID v0.9.85.572
+
+- Die gewählte Kartenzeit bleibt bei neu eintreffenden Katalogterminen erhalten. Ein notwendiger Ersatztermin wird ausdrücklich gekennzeichnet.
+- Veröffentlichungen behandeln kurzzeitig verzögerte GitHub-Nachweise zuverlässiger.
+- Automatische Wiederholungen stoppen bei zusätzlichen ungeklärten Prüfergebnissen.
+
+# MID v0.9.85.571
+
+- Veröffentlichungen prüfen ihre vollständigen Testnachweise genauer.
+- Die Worker-Aktualisierung bricht bei unvollständiger oder mehrdeutiger Remote-Konfiguration frühzeitig ab.
+
 # MID v0.9.85.570
 
 - Reise-Klimadaten unterscheiden künftig belegte Referenzwerte von Schätzungen und fehlenden Daten.
