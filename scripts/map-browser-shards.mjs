@@ -10,10 +10,12 @@ export function mapBrowserCases(shard=''){
   // Move 844px dark/classic into 1/3: it shares the already bounded two-case
   // dark batch with 844px dark/next, preserving full per-case assertions.
   if(row.width===844)return 1;
-  if(row.width===1024)return row.theme==='light'&&row.design==='next'?1:2;
+  if(row.width===1024)return row.theme==='light'&&row.design==='next'?1:row.theme==='dark'&&row.design==='next'?3:2;
   // Source #43297946239: 1440px light/classic passed individually in
   // 162.5s on overloaded 1/3; move that exact full case to spare 2/3.
-  if(row.width===1440)return row.theme==='light'&&row.design==='classic'?2:3;
+  // .573/.574 Installer original logs: exchange 1024 dark/next (2→3)
+  // and 1440 light/next (3→2). Keep 9/8/7 and the full memory probe on 1/3.
+  if(row.width===1440)return row.theme==='light'?2:3;
   return MAP_BROWSER_WIDTHS.indexOf(row.width)%3+1;
  };
  return cases.filter(row=>caseGroup(row)===group);

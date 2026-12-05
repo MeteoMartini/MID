@@ -23,7 +23,7 @@ assert.deepEqual(mapBrowserRunPlan(),groups,'Alle drei Pflichtgruppen bleiben ak
 assert.equal(mapBrowserMemoryProbe('1/3'),true,'20 Reload-/GC-Memory-Zyklen bleiben zwingend vorhanden.');
 for(const group of ['2/3','3/3'])assert.equal(mapBrowserMemoryProbe(group),false,'Memory-Probe darf nicht doppelt laufen.');
 assert.equal(groups.filter(group=>mapBrowserMemoryProbe(group)).length,1,'Exactly one full 20-cycle memory probe, never omitted or duplicated');
-for(const [width,theme,design,from,to] of [[1440,'light','classic','1/3','2/3'],[844,'dark','classic','3/3','1/3'],[1024,'dark','classic','1/3','2/3'],[1024,'light','classic','3/3','2/3'],[1440,'dark','classic','2/3','3/3']]){
+for(const [width,theme,design,from,to] of [[1440,'light','classic','1/3','2/3'],[844,'dark','classic','3/3','1/3'],[1024,'dark','classic','1/3','2/3'],[1024,'light','classic','3/3','2/3'],[1440,'dark','classic','2/3','3/3'],[1024,'dark','next','2/3','3/3'],[1440,'light','next','3/3','2/3']]){
  const match=row=>row.width===width&&row.theme===theme&&row.design===design;
  assert.ok(!mapBrowserCases(from).some(match),'Moved complete case must not stay on overloaded source shard: '+width+'/'+theme+'/'+design);
  assert.equal(mapBrowserCases(to).filter(match).length,1,'Moved complete case must be tested once at destination: '+width+'/'+theme+'/'+design);
