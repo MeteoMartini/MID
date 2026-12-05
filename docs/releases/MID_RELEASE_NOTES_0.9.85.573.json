@@ -2,23 +2,19 @@
   "schema": 1,
   "version": "0.9.85.573",
   "date": "2026-12-05",
-  "title": "Signierte Build-Dateien und vollständige Veröffentlichungsprüfung",
+  "title": "Sicherer Übergang zur signierten Build-Wiederverwendung",
   "external": [
-    "Aktualisierungen können innerhalb derselben Veröffentlichung einmal erzeugte, unabhängig signierte Build-Dateien verwenden. Sämtliche Qualitätsprüfungen laufen weiterhin vollständig.",
-    "Releasekandidaten werden vor ihrer ersten Reservierung anhand vollständiger ursprünglicher Prüfnachweise abgeglichen.",
-    "Unklare Herkunft, veränderte Dateien oder ungültige Signaturen stoppen die Veröffentlichung mit einem eindeutigen Prüfstatus."
+    "Die Veröffentlichungsprüfung erkennt sowohl das bestehende als auch das separat qualifizierte künftige Installer-Profil.",
+    "Die Herkunftsprüfung für Wetterdaten und Pages-Veröffentlichungen bleibt streng an das jeweilige vollständige Jobprofil gebunden."
   ],
   "internal": [
-    "Gemeinsamer vollständiger Vor-Merge-A/B-Originalbyte-Executor vor dem ersten atomaren Sourceclaim; erste Bootstrap-Ready-Aktivierung zusätzlich unabhängig manuell qualifizieren.",
-    "Installer erfasst vor dem regulären Build alle kanonischen Source-/Lock-/Toolchain-/Environment-Eingaben in einem unveränderlichen Originalartefakt. Sämtliche npm-Lifecycle-Hooks bleiben erhalten.",
-    "Isolierter geschützter Signierer prüft Originaljob-/Step-/Artefaktidentität, ursprüngliche Uploadchronologie, vollständige Source-TARbytes und Webpayloadbytes, ohne Appcode oder Deploymentcredentials.",
-    "Alle zehn Installer-Regressionsshards verifizieren unabhängig online Sigstore, issuergebundene Invocation samt Attempt, geschützte Workflow-/Config-SHAs, Signierzeit und echte Payloadbytes vor einer Verwendung. Unveränderliche Consumerquittungen, keine Wiederverwendung von Testergebnissen.",
-    "Nur authentifizierte Buildumgebungsabweichung erlaubt den bisherigen vollständigen Build. Signatur-, Schema-, Quell-, Provenienz- oder Bytefehler stoppen. .573+-Profil verlangt Signierer und sämtliche Consumer-/Quittungsstufen.",
-    "LW1.11-Signaturreview 3a7eb38f4b1132e4ef1bff7054c06bbc98a5490f selektiv übernommen; echte lokale native CLI-/ZIP-/Schadfalltests. Keine unbelegte Ende-zu-Ende-Zeitersparnis und keine Umdeutung historischer Qualifikationsflags."
+    "Vorbereitender, geschützter Bootstrap; alle drei Installer-Workflow-Spiegel bleiben byteidentisch auf e679cb19a517e74ccca7ba57e0008e71b46ba74d. Keine produktive Build-Wiederverwendung in .573.",
+    "Exakte Inert-Push-Profile: bestehend 14 Jobs, vorbereiteter Signer-Workflow 15 Jobs; keine Union-Allowlist, keine zusätzliche POST-/Claim-/Recoveryautorität.",
+    "RUC-Katalog-only-Observer: historische 22-Job-Profile und neuer exakter 23-Job-Graph mit obligatorischem Signierer und drei erfolgreichen Signierschritten; vollständige bestehende Provenienz-/Pages-/Worker-/Finalizer-Checks erhalten.",
+    "Original vollständiger Consumer-Kandidat 6ac23aa64001c0ba188e5545b8e82613ad471fc9 (Tree 2eb0c0da2df76da710af24bff9dd7f248b1a9abe) bleibt in der nichtdestruktiven Branch-Historie erhalten; erst nach echter .573-Promotion selektiv auf .574 übernehmen und erneut qualifizieren."
   ],
   "sourceOfTruth": [
-    "Basis v0.9.85.572 43b22c3f9dca35478e48d87cfa7bcb2db9811ffa; Source47530451462, Installer47532150365 und geschützter Signierer47533368406 samt beiden unabhängigen Consumern erfolgreich; A/B47527633011 vollständig25/25.",
-    "Original .572-Buildquellen zusätzlich über4200Dateien gleich zur tatsächlichen kanonischen Vorbereitung belegt; dies allein autorisiert weder neue Toolchainparität noch produktive Wiederverwendung.",
-    "Für .573 sind neue vollständige native Draft-/A/B-/Source-/Installer-/Pages-/Stable-/Sigstore-/Consumer-Nachweise erforderlich. Lokale Fixtures und vorangegangene .572-Abnahme ersetzen diese nicht."
+    "Basis .572 43b22c3f9dca35478e48d87cfa7bcb2db9811ffa; ursprüngliche A/B47540871467 hatte 22 erfolgreiche, 2 fehlgeschlagene Jobs, Aggregator skipped; neue native QA auf exakt diesem Bootstrap-HEAD erforderlich.",
+    "Geschützter .572-Publisher kann den neuen Installerworkflow nicht zuverlässig selbst starten. Das unveränderte bisherige Installerprofil ist die sichere Voraussetzung für den ersten Übergang; anschließend neuer Consumer-Train, keine parallele Veröffentlichung."
   ]
 }

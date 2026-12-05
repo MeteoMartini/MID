@@ -8,7 +8,7 @@ const root=process.cwd(),source=await readFile('ci/github/workflows/install-mid.
 for(const file of ['.github/workflows/install-mid.yml','workflow-patches/install-mid.yml'])assert.equal(await readFile(file,'utf8'),source);
 for(const token of ['prepare_release:','verify_core:','verify_heavy:','needs: [prepare_release, verify_core, verify_core_shards, verify_heavy]','fail-fast: false','MID_REGRESSION_SHARD: ${{ matrix.shard }}','npm run test:regressions','npm run build','snapshot_sha','MID_SNAPSHOT_SHA','${{ github.sha }}','${{ github.run_id }}-${{ github.run_attempt }}','persist-credentials: false'])assert.ok(source.includes(token),'Installer gate missing: '+token);
 const coreShards=source.split('  verify_core_shards:')[1].split('  verify_heavy:')[0];
-assert.ok(coreShards && coreShards.includes('needs: [prepare_release, verify_core, attest_installer_build]'),'Four-part Core matrix must be release-snapshot and protected signed-build bound.');
+assert.ok(coreShards && coreShards.includes('needs: prepare_release'),'Four-part Core matrix must be release-snapshot bound.');
 assert.equal((coreShards.match(/shard: core-[1-4]\/4/g)||[]).length,4,'Exactly four disjoint core matrix entries required.');
 for(const shard of ['core-1/4','core-2/4','core-3/4','core-4/4'])assert.equal(coreShards.split('shard: '+shard).length,2,'Missing/duplicated core shard '+shard);
 for(const invariant of ['fail-fast: false','MID_REGRESSION_SHARD: ${{ matrix.shard }}','npm run test:regressions',

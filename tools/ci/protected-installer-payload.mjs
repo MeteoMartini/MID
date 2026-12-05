@@ -18,9 +18,9 @@ export function installerBuildTimeWithinStep(built,start,end){
  if(a>b)return false;
  return t>=a&&(end.includes('.')?t<=b:t<b+1000);
 }
-export function inspectPromotedInstallerPayload({run,attempt,jobs,artifacts},trigger,{version}={}){
+export function inspectPromotedInstallerPayload({run,attempt,jobs,artifacts},trigger){
  if(trigger?.schema!=='mid.protected-promotion-trigger.v1'||!SHA.test(trigger.packageSha??'')||!SHA.test(trigger.stableSha??'')||!pos(trigger.installerRunId)||!pos(trigger.installerAttempt)||run?.id!==trigger.installerRunId||attempt?.id!==run.id||run.run_attempt!==trigger.installerAttempt||attempt.run_attempt!==run.run_attempt||!sameCompletedInstallerAttempt(run,attempt,trigger.packageSha))fail('RUN');
- const gates=inspectInstallerJobObservation(attempt,jobs,{version});
+ const gates=inspectInstallerJobObservation(attempt,jobs);
  if(gates.releaseAuthorized!==false||gates.jobCount!==jobs.total_count||![1,2,3].includes(gates.pagesAttempt))fail('GATES');
  const core=jobs.jobs.filter(j=>j.name==='Release-Core, Build, Audit und iOS prüfen');
  if(core.length!==1)fail('CORE');
@@ -74,8 +74,6 @@ expected=meta['files']
 assert type(expected) is dict and 0<len(expected)<=30000 and all(safe(p) and isinstance(v,str) and re.fullmatch('[a-f0-9]{64}',v) for p,v in expected.items())
 assert all(not any('/'.join(p.split('/')[:j]) in expected for j in range(1,len(p.split('/')))) for p in expected)
 seen=set(); dirs=set(); dist=[]; total=0; members=0; distbytes=0; identity=None
-include_source=len(sys.argv)==3 and sys.argv[2]=='source-inputs'
-sources=[]; ios_raw=None
 with gzip.GzipFile(fileobj=io.BytesIO(archive)) as gz:
  bounded=Limited(gz)
  with tarfile.open(fileobj=bounded,mode='r|',bufsize=512) as t:
@@ -99,17 +97,12 @@ with gzip.GzipFile(fileobj=io.BytesIO(archive)) as gz:
      chunk=f.read(65536)
      if not chunk: break
      n+=len(chunk); assert n<=i.size; digest.update(chunk)
-     if p=='dist/mid-build-identity.json' or (include_source and p=='MID_IOS_STATUS.json'):
-      assert i.size<=65536
-      chunks.append(chunk)
+     if p=='dist/mid-build-identity.json': chunks.append(chunk)
    assert n==i.size and digest.hexdigest()==expected[p]
    if p.startswith('dist/'):
     distbytes+=n; assert distbytes<=33554432 and len(dist)<4096
     dist.append({'path':p[5:],'bytes':n,'sha256':digest.hexdigest()})
     if p=='dist/mid-build-identity.json': identity=b''.join(chunks).decode('utf-8',errors='strict')
-   elif include_source and not p.startswith('ios/App/App/public/') and p not in ('artifacts/dependency-audit.json','ios/App/App/capacitor.config.json','ios/App/App/config.xml'):
-    sources.append({'path':p,'bytes':n,'sha256':digest.hexdigest(),'executable':bool(i.mode&0o111)})
-    if p=='MID_IOS_STATUS.json': ios_raw=b''.join(chunks).decode('utf-8',errors='strict')
  tailbytes=0
  while True:
   tail=bounded.read(min(65536,bounded.remaining))
@@ -117,22 +110,11 @@ with gzip.GzipFile(fileobj=io.BytesIO(archive)) as gz:
   assert not any(tail); tailbytes+=len(tail)
  assert bounded.remaining>0 and tailbytes>=512 and tailbytes%512==0
 assert seen==set(expected) and identity is not None and len(dist)>0
-result={'snapshotManifestSha256':h(mb),'snapshotArchiveSha256':h(archive),'snapshotFiles':len(seen),'files':sorted(dist,key=lambda x:x['path']),'identityRaw':identity}
-if include_source:
- assert ios_raw is not None and len(sources)>0
- result.update({'sources':sources,'iosRaw':ios_raw})
-print(json.dumps(result,separators=(',',':')))
+print(json.dumps({'snapshotManifestSha256':h(mb),'snapshotArchiveSha256':h(archive),'snapshotFiles':len(seen),'files':sorted(dist,key=lambda x:x['path']),'identityRaw':identity},separators=(',',':')))
 `;
 export function parseInstallerSnapshot(raw,meta,invoke=execFileSync){
  if(!Buffer.isBuffer(raw)||raw.length!==meta.size||raw.length>ZIP_MAX||'sha256:'+hash(raw)!==meta.digest||!SHA.test(meta.packageSha??''))fail('ARCHIVE_DIGEST');
  try{return JSON.parse(invoke('python3',['-I','-S','-c',archiveReader,meta.packageSha],{input:raw,encoding:'utf8',timeout:45000,maxBuffer:2097152,stdio:['pipe','pipe','pipe']}));}
- catch{fail('ARCHIVE_CONTENT');}
-}
-// Same bounded original archive parser, additionally exposing verified source
-// hashes/modes for the isolated Installer signer; never extracts application code.
-export function parseInstallerSourceSnapshot(raw,meta,invoke=execFileSync){
- if(!Buffer.isBuffer(raw)||raw.length!==meta.size||raw.length>ZIP_MAX||'sha256:'+hash(raw)!==meta.digest||!SHA.test(meta.packageSha??''))fail('ARCHIVE_DIGEST');
- try{return JSON.parse(invoke('python3',['-I','-S','-c',archiveReader,meta.packageSha,'source-inputs'],{input:raw,encoding:'utf8',timeout:45000,maxBuffer:8388608,stdio:['pipe','pipe','pipe']}));}
  catch{fail('ARCHIVE_CONTENT');}
 }
 export function comparePromotedInstallerPayload(seed,parsed,meta,version){
@@ -159,11 +141,11 @@ export async function collectPromotedInstallerPayload({trigger,seed,version,get,
   const [run,attempt,jobs,artifacts]=await Promise.all([path,ap,ap+'/jobs?per_page=100',path+'/artifacts?per_page=100'].map(get));
   return {run,attempt,jobs,artifacts};
  };
- const before=await snapshot(),meta=inspectPromotedInstallerPayload(before,trigger,{version});
+ const before=await snapshot(),meta=inspectPromotedInstallerPayload(before,trigger);
  if(!Number.isSafeInteger(maxArchiveBytes)||maxArchiveBytes<1||meta.size>maxArchiveBytes)fail('TOTAL_DOWNLOAD_LIMIT');
  const parsed=parseInstallerSnapshot(await download(meta.id),meta,invoke);
  const report=comparePromotedInstallerPayload(seed,parsed,meta,version);
  const after=await snapshot();
- if(!same(before,after)||!same(meta,inspectPromotedInstallerPayload(after,trigger,{version})))fail('READBACK_DRIFT');
+ if(!same(before,after)||!same(meta,inspectPromotedInstallerPayload(after,trigger)))fail('READBACK_DRIFT');
  return report;
 }

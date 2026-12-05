@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // Qualification only. Matching unsigned fingerprints never authorize artifact reuse.
 import {createHash} from 'node:crypto';
-import {readFile,writeFile,readdir,lstat,open,realpath} from 'node:fs/promises';
-import {constants} from 'node:fs';
+import {readFile,writeFile,readdir,lstat} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -135,63 +134,6 @@ const preparedPaths=new Set([targetPath,'package.json','package-lock.json','CHAN
   'src/version.ts','public/version.json','index.html','worker-src/00-core-observations.js','worker/metar-proxy.js',
   'worker.js','public/service-worker.js','public/sw.js','ios/App/App.xcodeproj/project.pbxproj','contracts/index.json']);
 const outputPath=p=>p.startsWith('dist/')||p.startsWith('ios/App/App/public/');
-// Only the Installer transports a versioned server ZIP outside its source
-// snapshot. Audit output and cap-copy metadata are not web-build inputs.
-const installerOutputPaths=new Set(['MID-professional-replacement.zip','artifacts/dependency-audit.json','ios/App/App/capacitor.config.json','ios/App/App/config.xml']);
-export async function installerSourceInventory(root,version){
- if(!matches(VERSION,version))throw Error('Invalid Installer source version');
- if(!path.isAbsolute(root)||path.resolve(root)!==root||await realpath(root)!==root)throw Error('Unsafe Installer source root');
- const rs=await lstat(root);if(!rs.isDirectory()||rs.isSymbolicLink())throw Error('Unsafe Installer source root');
- const rows=[];let total=0,entries=0;
- async function walk(dir,prefix='',depth=0){
-  if(depth>64)throw Error('Installer source depth exceeded');
-  for(const entry of (await readdir(dir,{withFileTypes:true})).sort((a,b)=>a.name.localeCompare(b.name,'en'))){
-   const relative=prefix+entry.name;
-   if((!prefix&&['.git','node_modules','dist'].includes(entry.name))||relative==='ios/App/App/public'||installerOutputPaths.has(relative))continue;
-   if(!safePath(relative)||relative.split('/').some(p=>p==='.git'||p==='node_modules')||++entries>60000)throw Error('Unsafe Installer source path');
-   const full=path.join(dir,entry.name),before=await lstat(full);
-   if(before.isSymbolicLink())throw Error('Installer source links forbidden');
-   if(before.isDirectory()){await walk(full,relative+'/',depth+1);continue;}
-   if(!before.isFile()||rows.length>=30000||before.size>100000000||total+before.size>536870912)throw Error('Installer source inventory budget exceeded');
-   const f=await open(full,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
-   let digest=createHash('sha256'),n=0,chunks=[];
-   try{
-    const first=await f.stat();if(!first.isFile()||first.dev!==before.dev||first.ino!==before.ino||first.size!==before.size)throw Error('Installer source changed before read');
-    if(relative==='MID_IOS_STATUS.json'&&first.size>65536)throw Error('Oversized iOS status');
-    const buffer=Buffer.alloc(65536);
-    while(n<first.size){const {bytesRead}=await f.read(buffer,0,Math.min(buffer.length,first.size-n),n);if(!bytesRead)throw Error('Short Installer source read');digest.update(buffer.subarray(0,bytesRead));if(relative==='MID_IOS_STATUS.json')chunks.push(Buffer.from(buffer.subarray(0,bytesRead)));n+=bytesRead;}
-    const {bytesRead}=await f.read(buffer,0,1,n),last=await f.stat();
-    if(bytesRead!==0||last.size!==first.size||last.mode!==first.mode||last.mtimeMs!==first.mtimeMs||last.ctimeMs!==first.ctimeMs)throw Error('Installer source changed during read');
-   }finally{await f.close();}
-   total+=n;
-   if(relative==='MID_IOS_STATUS.json'){
-    const s=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)));
-    if(!s||typeof s!=='object'||Array.isArray(s)||s.releaseVersion!==version||typeof s.updatedAt!=='string'||!Number.isFinite(Date.parse(s.updatedAt))||new Date(s.updatedAt).toISOString()!==s.updatedAt)throw Error('Invalid prepared iOS source status');
-    const normalized=Buffer.from(JSON.stringify({...s,updatedAt:'<preparation-time>'}));digest=createHash('sha256').update(normalized);n=normalized.length;
-   }
-   rows.push({path:relative,bytes:n,sha256:digest.digest('hex'),executable:Boolean(before.mode&0o111)});
-  }
- }
- await walk(root);
- if(!rows.length||!rows.some(r=>r.path==='package.json')||!rows.some(r=>r.path==='MID_IOS_STATUS.json'))throw Error('Incomplete Installer source inventory');
- return {sourceInventorySha256:hash(JSON.stringify(rows)),sourceInventoryFiles:rows.length};
-}
-function verifyInstallerTransport(root){
- const zip=gitText(root,'ls-tree','-z','HEAD','--','MID-professional-replacement.zip');
- if(!/^100644 blob [a-f0-9]{40}\tMID-professional-replacement\.zip\x00$/.test(zip))throw Error('Missing immutable Installer transport');
-}
-async function captureInstallerInputs(root,env){
- verifyInstallerTransport(root);
- if(gitText(root,'diff','--cached','--name-only','HEAD','--').trim())throw Error('Unexpected Installer index mutation');
- gitText(root,'diff','--quiet','HEAD','--','.',':(exclude)dist/**',':(exclude)ios/App/App/public/**',':(exclude)MID-professional-replacement.zip',':(exclude)artifacts/dependency-audit.json');
- const unknown=gitText(root,'ls-files','--others','--exclude-standard','-z').split('\0').filter(Boolean);
- if(unknown.some(p=>!outputPath(p)&&p!=='artifacts/dependency-audit.json'))throw Error('Unexpected Installer source');
- const zip=await lstat(path.join(root,'MID-professional-replacement.zip')).catch(e=>{if(e.code==='ENOENT')return null;throw e});
- if(zip!==null)throw Error('Installer transport must be absent from source snapshot');
- const audit=await lstat(path.join(root,'artifacts/dependency-audit.json')).catch(e=>{if(e.code==='ENOENT')return null;throw e});
- if(audit&&(!audit.isFile()||audit.isSymbolicLink()))throw Error('Unsafe Installer audit output');
- return captureBuildState(root,env);
-}
 const gitText=(root,...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']});
 const originalJson=(root,p)=>JSON.parse(gitText(root,'show','HEAD:'+p));
 const readJson=async(root,p)=>JSON.parse(await readFile(path.join(root,p),'utf8'));
@@ -204,8 +146,7 @@ export function validateReleaseTarget(target,pkg){
 // Canonical prebuild is executed from the clean original commit. Only its known
 // mirrors may differ; exact post-preparation bytes are checked again after build.
 // The sole normalized field is the validated iOS status timestamp (not a build input).
-export async function preparedSnapshot(root,version,{allowOutput=false,installerTransport=false}={}){
-  if(installerTransport)verifyInstallerTransport(root);
+export async function preparedSnapshot(root,version,{allowOutput=false}={}){
   const target=originalJson(root,targetPath),originalPkg=originalJson(root,'package.json');
   if(validateReleaseTarget(target,originalPkg)!==version)throw Error('Prepared target identity changed');
   const actualPkg=await readJson(root,'package.json');
@@ -218,8 +159,8 @@ export async function preparedSnapshot(root,version,{allowOutput=false,installer
   if((await lstat(path.join(root,targetPath)).catch(e=>{if(e.code==='ENOENT')return null;throw e}))!==null)throw Error('Release target not consumed');
   if(gitText(root,'diff','--cached','--name-only','HEAD','--').trim())throw Error('Unexpected index mutation');
   const untracked=gitText(root,'ls-files','--others','--exclude-standard','-z').split('\0').filter(Boolean);
-  if(untracked.some(p=>(!(allowOutput||installerTransport)||!outputPath(p))&&(!installerTransport||!installerOutputPaths.has(p))))throw Error('Unexpected untracked source');
-  const changed=gitText(root,'diff','--name-only','--no-renames','-z','HEAD','--').split('\0').filter(Boolean).filter(p=>(!(allowOutput||installerTransport)||!outputPath(p))&&(!installerTransport||!installerOutputPaths.has(p))).sort();
+  if(untracked.some(p=>!allowOutput||!outputPath(p)))throw Error('Unexpected untracked source');
+  const changed=gitText(root,'diff','--name-only','--no-renames','-z','HEAD','--').split('\0').filter(Boolean).filter(p=>!allowOutput||!outputPath(p)).sort();
   if(!changed.includes(targetPath)||!changed.includes('package.json')||!changed.includes('package-lock.json')||changed.some(p=>!preparedPaths.has(p)))throw Error('Unexpected prepared source path');
   const exact=[],normalized=[];
   for(const p of changed){
@@ -236,13 +177,13 @@ export async function preparedSnapshot(root,version,{allowOutput=false,installer
       normalized.push([p,hash(JSON.stringify({...now,updatedAt:'<preparation-time>'}))]);
     }else normalized.push([p,hash(bytes)]);
   }
-  return {version,exactSha256:hash(JSON.stringify(exact)),treeSha256:hash(JSON.stringify(normalized)),lockSha:hash(await readFile(path.join(root,'package-lock.json'))),...(installerTransport?await installerSourceInventory(root,version):{})};
+  return {version,exactSha256:hash(JSON.stringify(exact)),treeSha256:hash(JSON.stringify(normalized)),lockSha:hash(await readFile(path.join(root,'package-lock.json')))};
 }
 export function assertPreparedSnapshot(before,after){
   if(!before||!after||!isDeepStrictEqual(before,after))throw Error('Prepared source changed during build');
 }
-async function prepareBuildInputs(root,env,installerTransport=false){
-  const original=await (installerTransport?captureInstallerInputs(root,env):captureInputs(root,env));
+async function prepareBuildInputs(root,env){
+  const original=await captureInputs(root,env);
   const targetFile=path.join(root,targetPath);
   const stat=await lstat(targetFile).catch(e=>{if(e.code==='ENOENT')return null;throw e});
   if(!stat)return original;
@@ -250,15 +191,15 @@ async function prepareBuildInputs(root,env,installerTransport=false){
   const version=validateReleaseTarget(await readJson(root,targetPath),await readJson(root,'package.json'));
   // No alternative versioning algorithm: run the existing prebuild exactly.
   execFileSync('npm',['run','prebuild'],{cwd:root,env,stdio:['ignore','pipe','pipe'],timeout:120000});
-  const preparation=await preparedSnapshot(root,version,{installerTransport});
+  const preparation=await preparedSnapshot(root,version);
   const after=await captureBuildState(root,env);
   assertUnchangedInputs(original,{...after,lockSha:original.lockSha});
   return {original,preparation};
 }
-async function verifyBuildInputs(record,root,env,installerTransport=false){
+async function verifyBuildInputs(record,root,env){
   if(record?.original&&record?.preparation){
     const {original,preparation}=record;
-    const after=await preparedSnapshot(root,preparation.version,{allowOutput:true,installerTransport});
+    const after=await preparedSnapshot(root,preparation.version,{allowOutput:true});
     assertPreparedSnapshot(preparation,after);
     const state=await captureBuildState(root,env);
     assertUnchangedInputs(original,{...state,lockSha:original.lockSha});
@@ -266,36 +207,10 @@ async function verifyBuildInputs(record,root,env,installerTransport=false){
     return {...original,preparedVersion:preparation.version,preparedLockSha:preparation.lockSha,preparedTreeSha256:preparation.treeSha256};
   }
   // Existing no-target diagnostics still require an unchanged source.
-  const exclusions=installerTransport?[...installerOutputPaths].map(p=>':(exclude)'+p):[];
-  if(installerTransport)verifyInstallerTransport(root);
-  gitText(root,'diff','--quiet','HEAD','--','.',':(exclude)dist/**',':(exclude)ios/App/App/public/**',...exclusions);
-  if(gitText(root,'ls-files','--others','--exclude-standard','-z').split('\0').filter(Boolean).some(p=>!outputPath(p)&&(!installerTransport||!installerOutputPaths.has(p))))throw Error('Unexpected untracked source');
+  gitText(root,'diff','--quiet','HEAD','--','.',':(exclude)dist/**',':(exclude)ios/App/App/public/**');
+  if(gitText(root,'ls-files','--others','--exclude-standard','-z').split('\0').filter(Boolean).some(p=>!outputPath(p)))throw Error('Unexpected untracked source');
   assertUnchangedInputs(record,await captureBuildState(root,env));
   return record;
-}
-// Native host/producer/signature authority is enforced by the Installer adapter;
-// these shared functions only prove canonical local input equivalence.
-export async function prepareInstallerBuildInputs(root,env=process.env){
- const record=await prepareBuildInputs(root,env,true);
- if(record.original&&record.preparation)return record;
- return {original:record,legacySourceInventory:await installerSourceInventory(root,(await readJson(root,'package.json')).version)};
-}
-export async function verifyInstallerBuildInputs(record,root,env=process.env){
- if(record?.legacySourceInventory){
-  if(Object.keys(record).sort().join(',')!=='legacySourceInventory,original'||!isDeepStrictEqual(record.legacySourceInventory,await installerSourceInventory(root,(await readJson(root,'package.json')).version)))throw Error('Installer source changed during build');
-  return verifyBuildInputs(record.original,root,env,true);
- }
- return verifyBuildInputs(record,root,env,true);
-}
-// npm run build repeats the existing canonical prebuild lifecycle. Its validated
-// iOS timestamp may legitimately change. Preserve both executions' exact hashes,
-// while requiring every normalized source byte/mode, prepared mirror, lockfile
-// and actual runtime input to stay identical. No lifecycle hook is skipped.
-export async function verifyInstallerInputsAfterCanonicalBuild(record,root,env=process.env){
- if(!record?.preparation)throw Error('Prepared Installer inputs required');
- const after=await preparedSnapshot(root,record.preparation.version,{allowOutput:true,installerTransport:true});
- assertPreparedSnapshot({...record.preparation,exactSha256:after.exactSha256},after);
- return verifyInstallerBuildInputs({...record,preparation:after},root,env);
 }
 
 async function main(){

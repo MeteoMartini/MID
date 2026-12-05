@@ -34,7 +34,15 @@ export async function persistInstallerPhase(env,receipt){
  try{await directory.sync()}finally{await directory.close()}
 }
 const SKIP_WORKFLOW_BLOB='e679cb19a517e74ccca7ba57e0008e71b46ba74d';
-const SKIP_JOBS=['Release-ZIP prüfen und immutable Snapshot vorbereiten','Vollständig geprüften Release sammeln und committen','Geprüften MID-Worker sicher automatisch veröffentlichen','GitHub-Pages-Artefakt parallel vorbereiten','MID auf GitHub Pages veröffentlichen · Versuch 1','Pages-Retry abkühlen · 1','MID auf GitHub Pages veröffentlichen · Versuch 2','Pages-Retry abkühlen · 2','MID auf GitHub Pages veröffentlichen · Versuch 3','Erfolgreichen Pages-/Worker-Release finalisieren','SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren','Release-Core, Build, Audit und iOS prüfen','Release-Heavy · ${{ matrix.shard }} · ${{ matrix.map_group }}','Release-Core-Regression · ${{ matrix.shard }}'];
+const SKIP_JOBS=Object.freeze(['Release-ZIP prüfen und immutable Snapshot vorbereiten','Vollständig geprüften Release sammeln und committen','Geprüften MID-Worker sicher automatisch veröffentlichen','GitHub-Pages-Artefakt parallel vorbereiten','MID auf GitHub Pages veröffentlichen · Versuch 1','Pages-Retry abkühlen · 1','MID auf GitHub Pages veröffentlichen · Versuch 2','Pages-Retry abkühlen · 2','MID auf GitHub Pages veröffentlichen · Versuch 3','Erfolgreichen Pages-/Worker-Release finalisieren','SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren','Release-Core, Build, Audit und iOS prüfen','Release-Heavy · ${{ matrix.shard }} · ${{ matrix.map_group }}','Release-Core-Regression · ${{ matrix.shard }}']);
+const SIGNED_SKIP_WORKFLOW_BLOB='93ec7e7157a9ad98f0505f54ba2bd56f07267461';
+const SIGNED_SKIP_JOBS=Object.freeze([...SKIP_JOBS,'Installer-Build unabhängig prüfen und signieren']);
+// Exact immutable workflow identity selects one complete profile, not a union.
+export function installerInertJobNames(blob){
+ if(blob===SKIP_WORKFLOW_BLOB)return SKIP_JOBS;
+ if(blob===SIGNED_SKIP_WORKFLOW_BLOB)return SIGNED_SKIP_JOBS;
+ return null;
+}
 function exactBotPushIdentity(r,zip){return positive(r?.id)&&r.workflow_id===WID&&r.path==='.github/workflows/install-mid.yml'&&r.event==='push'&&r.head_branch==='main'&&r.head_sha===zip&&sameRepo(r.repository)&&sameRepo(r.head_repository)&&bot(r.actor)&&bot(r.triggering_actor)&&r.run_attempt===1}
 function exactBotPushSkip(r,zip){return exactBotPushIdentity(r,zip)&&r.status==='completed'&&r.conclusion==='skipped'}
 function pendingBotPush(r,zip){return exactBotPushIdentity(r,zip)&&['queued','in_progress','requested','waiting','pending'].includes(r.status)&&r.conclusion===null}
@@ -43,12 +51,13 @@ export async function requireEmptyOrInertInventory(inventory,zip,read,{allowPend
  if(inventory.total_count===0)return true;
  const r=inventory.workflow_runs[0];if(!exactBotPushSkip(r,zip)&&!(allowPending&&pendingBotPush(r,zip)))fail('EXISTING_OR_UNKNOWN_RUN');
  const file=await read('contents/.github/workflows/install-mid.yml?ref='+zip);
- if(file?.type!=='file'||file.path!=='.github/workflows/install-mid.yml'||file.sha!==SKIP_WORKFLOW_BLOB)fail('EXISTING_OR_UNKNOWN_RUN');
+ const skipJobs=installerInertJobNames(file?.sha);
+ if(file?.type!=='file'||file.path!=='.github/workflows/install-mid.yml'||!skipJobs)fail('EXISTING_OR_UNKNOWN_RUN');
  const actual=await read('actions/runs/'+r.id);if(actual?.id!==r.id||(!exactBotPushSkip(actual,zip)&&!(allowPending&&pendingBotPush(actual,zip))))fail('EXISTING_OR_UNKNOWN_RUN');
  const jobs=await read('actions/runs/'+r.id+'/attempts/1/jobs?per_page=100');
- if(!Array.isArray(jobs?.jobs)||jobs.total_count!==jobs.jobs.length||jobs.jobs.length>SKIP_JOBS.length||(!allowPending&&jobs.jobs.length!==SKIP_JOBS.length))fail('EXISTING_OR_UNKNOWN_RUN');
- const names=new Set(),ids=new Set();for(const j of jobs.jobs){if(!positive(j.id)||ids.has(j.id)||names.has(j.name)||!SKIP_JOBS.includes(j.name)||j.run_id!==r.id||j.run_attempt!==1||!((j.status==='completed'&&j.conclusion==='skipped')||(allowPending&&['queued','in_progress','requested','waiting','pending'].includes(j.status)&&j.conclusion===null))||!Array.isArray(j.steps)||j.steps.length!==0)fail('EXISTING_OR_UNKNOWN_RUN');ids.add(j.id);names.add(j.name)}
- return exactBotPushSkip(r,zip)&&exactBotPushSkip(actual,zip)&&jobs.jobs.length===SKIP_JOBS.length&&jobs.jobs.every(j=>j.status==='completed'&&j.conclusion==='skipped');
+ if(!Array.isArray(jobs?.jobs)||jobs.total_count!==jobs.jobs.length||jobs.jobs.length>skipJobs.length||(!allowPending&&jobs.jobs.length!==skipJobs.length))fail('EXISTING_OR_UNKNOWN_RUN');
+ const names=new Set(),ids=new Set();for(const j of jobs.jobs){if(!positive(j.id)||ids.has(j.id)||names.has(j.name)||!skipJobs.includes(j.name)||j.run_id!==r.id||j.run_attempt!==1||!((j.status==='completed'&&j.conclusion==='skipped')||(allowPending&&['queued','in_progress','requested','waiting','pending'].includes(j.status)&&j.conclusion===null))||!Array.isArray(j.steps)||j.steps.length!==0)fail('EXISTING_OR_UNKNOWN_RUN');ids.add(j.id);names.add(j.name)}
+ return exactBotPushSkip(r,zip)&&exactBotPushSkip(actual,zip)&&jobs.jobs.length===skipJobs.length&&jobs.jobs.every(j=>j.status==='completed'&&j.conclusion==='skipped');
 }
 // Verify the GitHub Contents envelope and Git object, not just its encoded length.
 export function packageVersion(response){
@@ -139,7 +148,7 @@ export async function dispatchInstallerOnce({scope,sourceRunId,publisherRunId,pu
  const read=async path=>{
   if(path===immutableWorkflowPath&&verifiedWorkflowFile)return structuredClone(verifiedWorkflowFile);
   const r=await get(path);if(r?.status!==200)fail('READBACK');
-  if(path===immutableWorkflowPath&&r.data?.type==='file'&&r.data.path==='.github/workflows/install-mid.yml'&&r.data.sha===SKIP_WORKFLOW_BLOB)verifiedWorkflowFile=structuredClone(r.data);
+  if(path===immutableWorkflowPath&&r.data?.type==='file'&&r.data.path==='.github/workflows/install-mid.yml'&&installerInertJobNames(r.data.sha)!==null)verifiedWorkflowFile=structuredClone(r.data);
   return r.data;
  };
  const fence=async()=>{

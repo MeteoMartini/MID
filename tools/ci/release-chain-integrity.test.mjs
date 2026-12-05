@@ -133,25 +133,3 @@ await import('./release-train-wakeup.test.mjs');
 await import('./release-resource-observation.test.mjs');
 await import('./release-reservation-observation.test.mjs');
 await import('./release-broker-shadow.test.mjs');
-
-// Synthetic successor profile derived from an immutable historical fixture.
-// This does not relabel or replace the original .527 production evidence.
-const signedInstallerFixture=()=>{
- const f=original527();f.version='0.9.85.573';f.pr.head='codex/v0.9.85.573-signed-installer-reuse';
- const core=f.installerJobs.find(j=>j.name==='Release-Core, Build, Audit und iOS prüfen');
- f.installerJobs.push({...core,id:999999,name:'Installer-Build unabhängig prüfen und signieren'});
- for(const j of f.installerJobs)if(j.name.startsWith('Release-Core-Regression · ')||j.name.startsWith('Release-Heavy · '))j.steps=[{number:10,name:'Signierten Installer-Build vor Regressionen unabhängig prüfen',status:'completed',conclusion:'success'},{number:11,name:'Unveränderliche Consumerquittung übertragen',status:'completed',conclusion:'success'}];
- f.installerJobCount=f.installerJobs.length;return f;
-};
-test('synthetic .573 profile requires protected signer and all ten executing consumers',()=>{
- const r=inspectPublishedChain(signedInstallerFixture());assert.equal(r.installerJobCount,23);assert.equal(r.releaseAuthorized,false);assert.equal(r.reuseAuthorized,false);
-});
-for(const kind of ['missing signer','failed signer','missing consumer','failed consumer','missing receipt','skipped receipt','reordered receipt'])test('modern Installer profile refuses '+kind,()=>{
- const f=signedInstallerFixture(),signer=f.installerJobs.find(j=>j.name==='Installer-Build unabhängig prüfen und signieren'),consumer=f.installerJobs.find(j=>j.name.startsWith('Release-Core-Regression · '));
- if(kind==='missing signer'){f.installerJobs=f.installerJobs.filter(j=>j!==signer);f.installerJobCount--;}
- if(kind==='failed signer')signer.conclusion='failure';
- if(kind==='missing consumer')consumer.steps.shift();if(kind==='failed consumer')consumer.steps[0].conclusion='failure';
- if(kind==='missing receipt')consumer.steps.pop();if(kind==='skipped receipt')consumer.steps[1].conclusion='skipped';
- if(kind==='reordered receipt')consumer.steps[1].number=9;
- assert.throws(()=>inspectPublishedChain(f));
-});

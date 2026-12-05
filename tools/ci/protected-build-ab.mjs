@@ -11,7 +11,7 @@ import {pathToFileURL} from 'node:url';
 import {resolveProtectedSourceRequest} from './protected-source-attestation.mjs';
 import {deriveExecutionExpectations} from './gate-parity-observation.mjs';
 import {AB_SLOTS,verifyABRows} from './build-once-ab.mjs';
-import {validateManifest,validateReleaseTarget} from './build-parity.mjs';
+import {validateManifest} from './build-parity.mjs';
 import {verifyArtifactDirectory} from './build-transfer-observation.mjs';
 import {verificationArgs} from './verify-protected-source-pilot.mjs';
 import {collectPromotedInstallerPayload} from './protected-installer-payload.mjs';
@@ -118,17 +118,6 @@ export const AB_TRIGGER_PATHS=Object.freeze([
  "tools/ci/build-once-ab.mjs",
  "scripts/lib/regression-execution-observation.mjs",
  "tools/ci/build-parity.mjs",
- "tools/ci/installer-build-inputs.test.mjs",
- "tools/ci/installer-build-reuse.mjs",
- "tools/ci/installer-build-reuse.test.mjs",
- "tools/ci/installer-reuse-native.mjs",
- "tools/ci/installer-reuse-native.test.mjs",
- "tools/ci/release-chain-integrity.mjs",
- "tools/ci/release-chain-integrity.test.mjs",
- "tools/ci/release-reservation-observation.mjs",
- "tools/ci/installer-reuse-transport.mjs",
- "ci/github/workflows/install-mid.yml",
- ".github/workflows/install-mid.yml",
  "tools/ci/build-transfer-observation.mjs",
  "tools/ci/build-transfer-observation.test.mjs",
  "tools/ci/release-build-inputs.mjs",
@@ -138,8 +127,6 @@ export const AB_TRIGGER_PATHS=Object.freeze([
  "tools/ci/protected-build-ab.mjs",
  "tools/ci/protected-installer-payload.mjs",
  "tools/ci/mid-source-claim.mjs",
- "tools/ci/premerge-ab-admission.mjs",
- "tools/ci/premerge-ab-admission.test.mjs",
  "tools/ci/mid-merge-outcome.mjs",
  "tools/ci/attested-reuse-policy.mjs",
  "ci/github/workflows/agent-source-release.yml",
@@ -184,59 +171,6 @@ export async function proveABNotApplicable({request,association,initial,get}){
  if(checkPR(await get(prPath))!==count||!same(before,inventory(await get(endpoint))))fail('ABSENCE_DRIFT');
  return true;
 }
-// One byte/execution verifier shared by pre-merge admission and post-promotion signing.
-// Candidate producer bytes are inspected as immutable Git objects, never executed.
-export function resolveABReleaseVersion(pkg,target){
- if(typeof pkg?.version!=='string'||!/^\d+\.\d+\.\d+\.\d+$/.test(pkg.version))fail('SOURCE_RELEASE_VERSION');
- if(target===null)return {version:pkg.version,prepared:false};
- if(typeof target?.fromVersion!=='string'||typeof target?.toVersion!=='string')fail('SOURCE_RELEASE_TARGET');
- try{return {version:validateReleaseTarget(target,pkg),prepared:true};}catch{fail('SOURCE_RELEASE_TARGET');}
-}
-export async function collectVerifiedABPayload({before,request,root,get,download,invoke=execFileSync,producerCodeSha=null,expectedSyntheticTree=null}){
- if(producerCodeSha!==null&&(typeof producerCodeSha!=='string'||!SHA.test(producerCodeSha)||producerCodeSha!==request.sourceSha))fail('PRODUCER_IDENTITY');
- if(expectedSyntheticTree!==null&&(typeof expectedSyntheticTree!=='string'||!SHA.test(expectedSyntheticTree)))fail('SYNTHETIC_TREE');
- const records=[],manifests=[];let total=0;
- const id=before.run.id,at=before.run.run_attempt;
- const payload=before.selected.find(a=>a.name.startsWith('mid-build-payload-'));
- for(const a of before.selected.filter(a=>a!==payload)){
-  if((total+=a.size)>48*1024*1024)fail('TOTAL_DOWNLOAD_LIMIT');
-  const members=parseArchive(a,await download(a.id));
-  if(a.name.startsWith('mid-build-parity-')){if(!members['build.json']||members['receipt.json'])fail('SEED_MEMBERS');manifests.push(members['build.json']);}
-  else{if(Object.keys(members).join()!=='receipt.json')fail('SLOT_MEMBERS');records.push(members['receipt.json']);}
- }
- if(manifests.length!==1||records.length!==20)fail('RECORD_INVENTORY');
- const seed=manifests[0];validateManifest(seed);const observation=records[0]?.execution;
- if(!SHA.test(observation?.eventSha??'')||!SHA.test(observation.workflowSha??'')||seed.inputs.sourceSha!==observation.eventSha)fail('SOURCE_CONTEXT');
- const synthetic=await get('git/commits/'+observation.eventSha);
- if(synthetic?.sha!==observation.eventSha||!same(synthetic.parents?.map(p=>p.sha),[request.originalBaseSha,request.sourceSha])||(expectedSyntheticTree!==null&&synthetic.tree?.sha!==expectedSyntheticTree))fail('SYNTHETIC_ANCESTRY');
- for(const sha of [...new Set([observation.eventSha,observation.workflowSha,request.originalBaseSha,request.sourceSha])])invoke('git',['fetch','--no-tags','--depth=2','origin',sha],{cwd:root,timeout:60000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']});
- let sourceRelease=null;
- if(producerCodeSha!==null){
-  const git=(...args)=>invoke('git',args,{cwd:root,timeout:10000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']}).toString('utf8');
-  const targetPath='MID_RELEASE_TARGET.json',entry=git('ls-tree','-z',request.sourceSha,'--',targetPath);
-  if(entry!==''&&!/^100644 blob [a-f0-9]{40}\tMID_RELEASE_TARGET\.json\x00$/.test(entry))fail('SOURCE_RELEASE_TARGET');
-  sourceRelease=resolveABReleaseVersion(JSON.parse(git('show',request.sourceSha+':package.json')),entry===''?null:JSON.parse(git('show',request.sourceSha+':'+targetPath)));
-  if(seed.identity.version!==sourceRelease.version||(sourceRelease.prepared?seed.inputs.preparedVersion!==sourceRelease.version:seed.inputs.preparedVersion!==undefined))fail('SOURCE_RELEASE_VERSION');
- }
- for(const file of [PILOT,'ci/github/workflows/build-parity-qualification.yml','tools/ci/build-once-ab.mjs','tools/ci/build-parity.mjs','tools/ci/build-transfer-observation.mjs','scripts/run-regressions.mjs']){
-  const bytes=invoke('git',['show',observation.workflowSha+':'+file],{cwd:root,timeout:10000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']});
-  const expected=producerCodeSha===null?readFileSync(path.join(root,file)):invoke('git',['show',producerCodeSha+':'+file],{cwd:root,timeout:10000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']});
-  if(!Buffer.from(bytes).equals(Buffer.from(expected)))fail('PRODUCER_CODE_DRIFT');
- }
- const derived=await deriveExecutionExpectations({root,phase:'source',headSha:request.sourceSha,baseSha:request.originalBaseSha,eventSha:observation.eventSha,checkoutSha:observation.eventSha,workflowSha:observation.eventSha});
- const plans=AB_SLOTS.map(s=>({...s,...derived.expected.find(p=>p.shard===s.shard&&p.mapGroup===s.mapGroup)}));
- const context={sourceSha:observation.eventSha,workflowSha:observation.workflowSha,runId:id,attempt:at};
- const ab=verifyABRows({rows:records,seed,seedSha256:hash(canonical(seed)),plans,context});
- if((total+=payload.size)>64*1024*1024)fail('TOTAL_DOWNLOAD_LIMIT');
- const raw=await download(payload.id);if(!Buffer.isBuffer(raw)||raw.length!==payload.size||'sha256:'+hash(raw)!==payload.digest)fail('PAYLOAD_ARCHIVE');
- const dir=await mkdtemp(path.join(tmpdir(),'mid-protected-ab-'));
- try{
-  const code=['import io,os,stat,sys,zipfile','raw=sys.stdin.buffer.read(41943041); assert 0<len(raw)<=41943040','total=0; seen=set()','with zipfile.ZipFile(io.BytesIO(raw)) as z:',' infos=z.infolist(); assert 0<len(infos)<=4096',' for i in infos:','  p=i.filename; parts=p.split("/"); assert p==i.orig_filename and not i.is_dir() and not(i.flag_bits&1) and p not in seen and all(s and s not in (".","..") and not s.startswith(".") for s in parts) and "\\\\" not in p','  assert stat.S_IFMT(i.external_attr>>16) in (0,stat.S_IFREG) and i.compress_type in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED)','  total+=i.file_size; assert 0<=i.file_size<=33554432 and total<=33554432; seen.add(p)','  dest=os.path.join(sys.argv[1],*parts); os.makedirs(os.path.dirname(dest),exist_ok=True)','  with z.open(i) as src, open(dest,"xb") as dst:','   data=src.read(i.file_size+1); assert len(data)==i.file_size; dst.write(data)'].join('\n');
-  invoke('python3',['-I','-S','-c',code,dir],{input:raw,timeout:10000,maxBuffer:8192,stdio:['pipe','pipe','pipe']});
-  await verifyArtifactDirectory(dir,seed);
- }finally{await rm(dir,{recursive:true,force:true});}
- return {seed,ab,payload,synthetic,total,sourceRelease};
-}
 export async function collectProtectedAB({request,signerSha,root,get,download,invoke=execFileSync}){
  const list=await get('actions/runs?head_sha='+request.sourceSha+'&per_page=100');
  if(!Number.isSafeInteger(list?.total_count)||list.total_count>=100||list.workflow_runs?.length!==list.total_count||new Set(list.workflow_runs.map(r=>r.id)).size!==list.total_count)fail('RUN_LIST');
@@ -267,8 +201,36 @@ export async function collectProtectedAB({request,signerSha,root,get,download,in
   }
   return {run,attempt,jobs,artifacts,selected,superseded,association:observedAssociation};
  };
- const before=await snapshot();
- const {seed,ab,payload,synthetic,total}=await collectVerifiedABPayload({before,request,root,get,download,invoke});
+ const before=await snapshot(),records=[],manifests=[];let total=0;
+ const payload=before.selected.find(a=>a.name.startsWith('mid-build-payload-'));
+ for(const a of before.selected.filter(a=>a!==payload)){
+  if((total+=a.size)>48*1024*1024)fail('TOTAL_DOWNLOAD_LIMIT');
+  const members=parseArchive(a,await download(a.id));
+  if(a.name.startsWith('mid-build-parity-')){if(!members['build.json']||members['receipt.json'])fail('SEED_MEMBERS');manifests.push(members['build.json']);}
+  else{if(Object.keys(members).join()!=='receipt.json')fail('SLOT_MEMBERS');records.push(members['receipt.json']);}
+ }
+ if(manifests.length!==1||records.length!==20)fail('RECORD_INVENTORY');
+ const seed=manifests[0];validateManifest(seed);const observation=records[0]?.execution;
+ if(!SHA.test(observation?.eventSha??'')||!SHA.test(observation.workflowSha??'')||seed.inputs.sourceSha!==observation.eventSha)fail('SOURCE_CONTEXT');
+ const synthetic=await get('git/commits/'+observation.eventSha);
+ if(synthetic?.sha!==observation.eventSha||!same(synthetic.parents?.map(p=>p.sha),[request.originalBaseSha,request.sourceSha]))fail('SYNTHETIC_ANCESTRY');
+ for(const sha of [...new Set([observation.eventSha,observation.workflowSha,request.originalBaseSha,request.sourceSha])])invoke('git',['fetch','--no-tags','--depth=2','origin',sha],{cwd:root,timeout:60000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']});
+ for(const file of [PILOT,'ci/github/workflows/build-parity-qualification.yml','tools/ci/build-once-ab.mjs','tools/ci/build-parity.mjs','tools/ci/build-transfer-observation.mjs','scripts/run-regressions.mjs']){
+  const bytes=invoke('git',['show',observation.workflowSha+':'+file],{cwd:root,timeout:10000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']});
+  if(!Buffer.from(bytes).equals(readFileSync(path.join(root,file))))fail('PRODUCER_CODE_DRIFT');
+ }
+ const derived=await deriveExecutionExpectations({root,phase:'source',headSha:request.sourceSha,baseSha:request.originalBaseSha,eventSha:observation.eventSha,checkoutSha:observation.eventSha,workflowSha:observation.eventSha});
+ const plans=AB_SLOTS.map(s=>({...s,...derived.expected.find(p=>p.shard===s.shard&&p.mapGroup===s.mapGroup)}));
+ const context={sourceSha:observation.eventSha,workflowSha:observation.workflowSha,runId:id,attempt:at};
+ const ab=verifyABRows({rows:records,seed,seedSha256:hash(canonical(seed)),plans,context});
+ if((total+=payload.size)>64*1024*1024)fail('TOTAL_DOWNLOAD_LIMIT');
+ const raw=await download(payload.id);if(!Buffer.isBuffer(raw)||raw.length!==payload.size||'sha256:'+hash(raw)!==payload.digest)fail('PAYLOAD_ARCHIVE');
+ const dir=await mkdtemp(path.join(tmpdir(),'mid-protected-ab-'));
+ try{
+  const code=['import io,os,stat,sys,zipfile','raw=sys.stdin.buffer.read(41943041); assert 0<len(raw)<=41943040','total=0; seen=set()','with zipfile.ZipFile(io.BytesIO(raw)) as z:',' infos=z.infolist(); assert 0<len(infos)<=4096',' for i in infos:','  p=i.filename; parts=p.split("/"); assert p==i.orig_filename and not i.is_dir() and not(i.flag_bits&1) and p not in seen and all(s and s not in (".","..") and not s.startswith(".") for s in parts) and "\\\\" not in p','  assert stat.S_IFMT(i.external_attr>>16) in (0,stat.S_IFREG) and i.compress_type in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED)','  total+=i.file_size; assert 0<=i.file_size<=33554432 and total<=33554432; seen.add(p)','  dest=os.path.join(sys.argv[1],*parts); os.makedirs(os.path.dirname(dest),exist_ok=True)','  with z.open(i) as src, open(dest,"xb") as dst:','   data=src.read(i.file_size+1); assert len(data)==i.file_size; dst.write(data)'].join('\n');
+  invoke('python3',['-I','-S','-c',code,dir],{input:raw,timeout:10000,maxBuffer:8192,stdio:['pipe','pipe','pipe']});
+  await verifyArtifactDirectory(dir,seed);
+ }finally{await rm(dir,{recursive:true,force:true});}
  // Compare the independently verified A/B payload against the actual promoted installer snapshot.
  const version=JSON.parse(readFileSync(path.join(root,'package.json'),'utf8')).version;
  invoke('git',['fetch','--no-tags','--depth=2','origin',request.trigger.packageSha],{cwd:root,timeout:60000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']});

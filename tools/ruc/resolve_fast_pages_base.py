@@ -150,14 +150,23 @@ def verified_ruc_nonpublication(api, deployment, status, expected_main):
     return wf.get('sha') == RUC_FALSE_SUCCESS_WORKFLOW_SHA
 
 
-# Exact reviewed installer workflows with the same post-Stable catalog job graph.
+# Exact reviewed workflow blobs select their own complete job profile.
 # This exception is strictly for Pages baseline identity, never release authority.
-# e679: only pinned Node/setup-python/create-app-token updates; all jobs,
-# permissions and release gates are byte-identical to f524 (see MID_560 proof).
-CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS = frozenset({
-    'f524bb0b7eaa9b86c350194472ae56e16b10eac1',
-    'e679cb19a517e74ccca7ba57e0008e71b46ba74d',
-})
+# e679: only pinned Node/setup-python/create-app-token updates; same graph as f524.
+# 93ec: original #1099 candidate 6ac23aa64001c0ba188e5545b8e82613ad471fc9;
+# a mandatory isolated signing job precedes all Core/Heavy consumers.
+CATALOG_SIGNER_JOB = 'Installer-Build unabhängig prüfen und signieren'
+CATALOG_SIGNER_STEPS = (
+    'Installer-Originaldaten unabhängig prüfen',
+    'Nur verifizierten Installer-Build signieren',
+    'Signierten Installer-Buildbeleg übertragen',
+)
+CATALOG_ONLY_INSTALLER_PROFILES = {
+    'f524bb0b7eaa9b86c350194472ae56e16b10eac1': (),
+    'e679cb19a517e74ccca7ba57e0008e71b46ba74d': (),
+    '93ec7e7157a9ad98f0505f54ba2bd56f07267461': (CATALOG_SIGNER_JOB,),
+}
+CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS = frozenset(CATALOG_ONLY_INSTALLER_PROFILES)
 CATALOG_JOB = 'SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren'
 
 
@@ -182,14 +191,17 @@ def verified_catalog_only_installer(api, run, job, stable_sha, source_sha, insta
             and len(commit.get('parents') or []) == 1
             and commit['parents'][0].get('sha') == source_sha
             and re.fullmatch(r'Install MID v\d+(?:\.\d+){3}',
-                             (commit.get('commit') or {}).get('message', '').strip())
-            and api(f'contents/{INSTALLER_WORKFLOW}?ref={source_sha}').get('sha')
-            in CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS):
+                             (commit.get('commit') or {}).get('message', '').strip())):
+        return None
+    workflow_blob = api(f'contents/{INSTALLER_WORKFLOW}?ref={source_sha}').get('sha')
+    extra_required = (CATALOG_ONLY_INSTALLER_PROFILES.get(workflow_blob)
+                      if isinstance(workflow_blob, str) else None)
+    if extra_required is None:
         return None
     path = f"actions/runs/{run['id']}/attempts/1/jobs?per_page=100"
     inventory = api(path)
     jobs = inventory.get('jobs')
-    if not (isinstance(jobs, list) and len(jobs) == inventory.get('total_count') == 22
+    if not (isinstance(jobs, list) and len(jobs) == inventory.get('total_count') == 22 + len(extra_required)
             and all(isinstance(j, dict) and type(j.get('id')) is int and j['id'] > 0
                     and j.get('run_id') == run['id'] and j.get('run_attempt') == 1
                     and j.get('head_sha') == source_sha and j.get('status') == 'completed'
@@ -203,6 +215,7 @@ def verified_catalog_only_installer(api, run, job, stable_sha, source_sha, insta
         'Vollständig geprüften Release sammeln und committen',
         'Geprüften MID-Worker sicher automatisch veröffentlichen',
         'Erfolgreichen Pages-/Worker-Release finalisieren',
+        *extra_required,
         *(f'Release-Core-Regression · core-{n}/4' for n in range(1, 5)),
         *(f'Release-Heavy · {name}' for name in (
             'heavy-mountain-visual ·', 'heavy-native-map ·', 'heavy-browser-state ·',
@@ -229,6 +242,11 @@ def verified_catalog_only_installer(api, run, job, stable_sha, source_sha, insta
         matches = [s for s in (entry.get('steps') or []) if isinstance(s, dict)
                    and s.get('name') == name]
         return len(matches) == 1 and matches[0].get('conclusion') == outcome
+
+    if CATALOG_SIGNER_JOB in extra_required:
+        signer = by_name[CATALOG_SIGNER_JOB]
+        if not all(step_is(signer, name, 'success') for name in CATALOG_SIGNER_STEPS):
+            return None
 
     if not (step_is(final, 'Geprüften Release ausschließlich per API-Fast-Forward nach mid-stable promoten', 'success')
             and step_is(final, 'Finalen Stable-SHA verifizieren und Qualitätsstatus setzen', 'success')
