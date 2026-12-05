@@ -1,4 +1,5 @@
 import {describe,it,expect} from 'vitest';
+import {readFileSync} from 'node:fs';
 import {createOperaLaeaProjector,createOperaRasterPointSampler,operaRasterPoint,forwardOperaLaea,type OperaProjection,type OperaRaster} from '../../src/OperaRasterSource';
 // Frozen pre-optimization reference (Stable .528). Do not use the candidate as its own oracle.
 function q(phi:number,e2:number){if(e2<=0)return 2*Math.sin(phi);const e=Math.sqrt(e2),sin=Math.sin(phi),denominator=1-e2*sin*sin;return(1-e2)*(sin/denominator-(1/(2*e))*Math.log((1-e*sin)/(1+e*sin)))}
@@ -20,5 +21,30 @@ describe('prepared original OPERA projection – exact operation preservation',(
   const sample=createOperaRasterPointSampler(raster);
   for(const [lat,lon] of [[.004,-.004],[.004,.004],[-.004,-.004],[-.004,.004],[2,2]])expect(sample(lat,lon)).toEqual(operaRasterPoint(raster,lat,lon));
   expect(sample(.004,-.004).covered).toBe(false);expect(sample(.004,.004)).toMatchObject({covered:true,rate:0});expect(sample(-.004,-.004)).toMatchObject({covered:true,dbz:8});expect(sample(-.004,.004)).toMatchObject({covered:true,dbz:18});expect(sample(2,2).covered).toBe(false);
+ });
+ it('preserves every compact preview pixel with one prepared sampler and exact row/column coordinates',()=>{
+  const width=256,height=128;
+  const ui=readFileSync('src/CurrentSurroundings.tsx','utf8');
+  expect(ui).toContain('const samplePoint=createOperaRasterPointSampler(raster)');
+  expect(ui).toContain('Float64Array.from({length:canvas.width},(_,x)=>west+(x+.5)*(east-west)/canvas.width)');
+  expect(ui).toContain('const latitude=north-(y+.5)*(north-south)/canvas.height');
+  expect(ui).toContain('samplePoint(latitude,longitudes[x])');
+  for(const projection of [{...base,lat0:50,lon0:7,x0:0,y0:0},{...base,lat0:50,lon0:7,x0:0,y0:0,e2:0,authalicRadius:6371007.181}]){
+   const raster:OperaRaster={values:Uint8Array.from({length:64*64},(_,i)=>[255,0,80,100,120][i%5]),width:64,height:64,gain:.5,offset:-32,nodata:255,undetect:0,quantity:'DBZH',projection,minX:-32000,maxY:32000,xScale:1000,yScale:1000};
+   const west=6.55,east=7.45,south=49.65,north=50.35;
+   const prepared=createOperaRasterPointSampler(raster);
+   const longitudes=Float64Array.from({length:width},(_,x)=>west+(x+.5)*(east-west)/width);
+   let dry=0,wet=0,missing=0;
+   for(let y=0;y<height;y++){
+    const latitude=north-(y+.5)*(north-south)/height;
+    for(let x=0;x<width;x++){
+     const old=operaRasterPoint(raster,north-(y+.5)*(north-south)/height,west+(x+.5)*(east-west)/width);
+     const next=prepared(latitude,longitudes[x]);
+     if(old.covered!==next.covered||!Object.is(old.dbz,next.dbz)||!Object.is(old.rate,next.rate)||!Object.is(old.column,next.column)||!Object.is(old.row,next.row))throw Error('Compact pixel mismatch '+x+'/'+y);
+     if(!next.covered)missing++;else if(next.rate===0)dry++;else wet++;
+    }
+   }
+   expect(dry).toBeGreaterThan(0);expect(wet).toBeGreaterThan(0);expect(missing).toBeGreaterThan(0);
+  }
  });
 });

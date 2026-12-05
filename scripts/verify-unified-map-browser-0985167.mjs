@@ -726,41 +726,91 @@ async function verifySurroundings(width,theme){
    if(mode==='composite-wms')return route.fulfill({body:png,contentType:'image/png'});
    return route.fulfill({json:{error:'Unavailable in surroundings fixture'}});
   });
+  // A sparse, hash-bound original inventory: the intermediate hour is absent.
+  // Use real existing field bytes, not a forged temperature-only image.
+  const firstHour=(Math.floor(now/hour)+1)*hour,validTimes=[firstHour,firstHour+2*hour];
+  const d2=synopticModels['icon-d2'];
+  const originalRefs=d2.cloudWeatherFrames.filter(ref=>validTimes.includes(Date.parse(ref.time)));
+  assert.equal(originalRefs.length,2,'Fixture must contain both future original cloud/WW fields');
+  const sparseIndex=Buffer.from(JSON.stringify({schema:'mid.synoptic.fields.v1',models:{
+   'icon-d2':{...d2,frames:d2.frames.map(({cloudWeather,...ref})=>ref),cloudWeatherFrames:originalRefs}
+  }}));
+  const sparseKey=`runs/qa__synoptic_${createHash('sha256').update(sparseIndex).digest('hex').slice(0,16)}/synoptic-fields/index.json`;
+  const cloudReads=[];
+  // Hold wall-clock validity fixed within this profile; timers/RAF still run.
+  await page.clock.setFixedTime(new Date(now));
+  let noCloudCatalogue=false;
+  await page.route('**/ruc/**',async route=>{
+   const url=new URL(route.request().url()),path=url.pathname;
+   if(path==='/ruc/latest.json')return noCloudCatalogue?route.fulfill({status:404,body:'No catalogue'}):route.fulfill({json:{synopticFields:{key:sparseKey}}});
+   if(!noCloudCatalogue&&path==='/ruc/'+sparseKey)return route.fulfill({body:sparseIndex,contentType:'application/json'});
+   const file=path.split('/').at(-1);
+   if(!noCloudCatalogue&&path.startsWith('/ruc/'+sparseKey.slice(0,-10))&&originalRefs.some(ref=>ref.file===file)){
+    cloudReads.push(file);return route.fulfill({body:synopticObjects.get(file),contentType:'application/octet-stream'});
+   }
+   return route.fulfill({status:404,body:'No original'});
+  });
   await page.goto(base+'/__map-qa?surroundings');
-  // v.480: the SHA-validated clouds/SigWx view starts without expensive radar.
-  // This fixture intentionally lacks a real cloud original: NoData is correct.
+  // The SHA-validated clouds/SigWx view starts without expensive radar.
   const cloudMode=page.getByRole('button',{name:'Wolken + Wetter',exact:true});
   await cloudMode.waitFor({timeout:30000});
   assert.equal(await cloudMode.getAttribute('aria-pressed'),'true','The initial surroundings mode is verified cloud weather');
   await page.locator('.current-surroundings-maplibre canvas').first().waitFor({timeout:30000});
   await page.locator('.current-surroundings-center-dot').waitFor({timeout:30000});
   assert.equal(requests.some(value=>new URL(value).searchParams.get('mode')==='composite-times'),false,'No eager DWD radar on initial cloud preview');
-  // .481: real mobile cloud scrubber, source-time truthful even when original data unavailable.
   const cloudTimeline=page.locator('.current-surroundings-cloud-timeline'),quarter=cloudTimeline.locator('input[type="range"]');
   await quarter.waitFor();
-  assert.equal(await quarter.inputValue(),'0','Cloud starts at the current time');
-  const cloudPrev=page.getByRole('button',{name:'Wolkenprognose 15 Minuten zurück',exact:true});
-  const cloudNext=page.getByRole('button',{name:'Wolkenprognose 15 Minuten vor',exact:true});
-  assert.equal(await cloudPrev.isDisabled(),true);
-  // UTC validity slots are 15 min apart, but the truthful relative readout is
-  // measured from the actual wall-clock now, not the last completed quarter-hour.
-  for(let step=1;step<=9;step++){
-   await cloudNext.click();
-   assert.equal(await quarter.inputValue(),String(step),'Each click advances exactly one 15-minute model-validity slot');
-   const readoutText=await cloudTimeline.locator('output').innerText();
-   const relative=readoutText.match(/\bin (\d+) min\b/);
-   assert.ok(relative,'The single visible time readout must contain a real relative time');
-   const remaining=Number(relative[1]);
-   assert.ok(remaining>(step-1)*15&&remaining<=step*15,
-    'Relative minutes must be consistent with a UTC quarter-hour target and the elapsed fraction of the current slot');
-   assert.match(readoutText,/\d{2}\.\d{2}\./,'The same readout must show its absolute date');
-   assert.ok((await quarter.getAttribute('aria-label'))?.includes('in '+remaining+' Minuten'),
-    'Range accessibility label must agree with the visible relative minutes');
+  const cloudPrev=page.getByRole('button',{name:'Wolkenprognose vorheriger Originaltermin',exact:true});
+  const cloudNext=page.getByRole('button',{name:'Wolkenprognose nächster Originaltermin',exact:true});
+  const timeFormat=new Intl.DateTimeFormat('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'});
+  // Inspect the actual MapLibre paint state. The same canonical palette is
+  // used by both view sizes; mode/time changes must not recreate its source.
+  async function waitBasemap(cloud){
+   const palette=await page.evaluate(async()=> (await import('/src/pseudoSatelliteBasemap.ts')).PSEUDO_SAT_BASEMAP);
+   const expected=theme==='dark'?{land:'#26343f',landcover:'#263842',water:'#132a39',opacity:.7}:
+    cloud?{...palette,opacity:.35}:{land:'#e9eef0',landcover:'#e9eef0',water:'#c9e1ec',opacity:.7};
+   await page.waitForFunction(expected=>{
+    const map=window.__qaMap;
+    if(!map?.getLayer('unified-vector-base-land')||!map.getLayer('unified-vector-base-water'))return false;
+    return map.getPaintProperty('mid-map-background','background-color')===expected.land&&
+     map.getPaintProperty('unified-vector-base-land','fill-color')===expected.landcover&&
+     map.getPaintProperty('unified-vector-base-land','fill-opacity')===expected.opacity&&
+     map.getPaintProperty('unified-vector-base-water','fill-color')===expected.water&&
+     map.getStyle().layers.filter(layer=>layer.id==='unified-vector-base-land'||layer.id==='unified-vector-base-water').length===2;
+   },expected,{timeout:15000});
   }
-  assert.equal(await cloudNext.isDisabled(),true,'The cloud forecast must stop at the ninth step, which guarantees at least +120 min');
+  await waitBasemap(true);
+  await page.evaluate(()=>{window.__qaCompactBasemap=window.__qaMap.getSource('unified-vector-base-source');window.__qaCompactMap=window.__qaMap});
+  async function sameBasemap(){
+   assert.equal(await page.evaluate(()=>window.__qaMap===window.__qaCompactMap&&window.__qaMap.getSource('unified-vector-base-source')===window.__qaCompactBasemap),true,'No new map or vector source for mode or forecast change');
+  }
+  async function waitOriginal(index){
+   const stamp=timeFormat.format(validTimes[index]);
+   await page.waitForFunction(({stamp,index})=>{
+    const row=document.querySelector('.current-surroundings-cloud-timeline');
+    return row?.querySelector('input[type="range"]')?.value===String(index)&&
+     row.querySelector('output')?.textContent?.includes(stamp)&&
+     document.querySelector('.current-surroundings-data-status')?.textContent?.includes('Gültig '+stamp);
+   },{stamp,index},{timeout:30000});
+   assert.equal(await quarter.inputValue(),String(index),'Slider position is a real available original');
+   const visible=await cloudTimeline.locator('output').innerText(),relative=visible.match(/\bin (\d+) min\b/);
+   assert.ok(relative,'The selected and actually painted original has a truthful relative time');
+   const remaining=Math.ceil((validTimes[index]-now)/60000);
+   assert.ok(Math.abs(Number(relative[1])-remaining)<=1,'Relative minutes follow the exact source time');
+   assert.ok((await quarter.getAttribute('aria-valuetext'))?.includes(stamp),'Accessible value agrees with the actual image validity');
+   assert.ok((await quarter.getAttribute('aria-label'))?.includes(stamp),'Accessible label agrees with the actual image validity');
+  }
+  await waitOriginal(0);
+  assert.equal(await quarter.getAttribute('max'),'1','A missing hour must not create a selectable position');
+  assert.equal(await cloudPrev.isDisabled(),true);
+  assert.deepEqual([...new Set(cloudReads)],[originalRefs[0].file],'Do not eagerly load other model frames');
+  await cloudNext.click();
+  await waitOriginal(1);
+  assert.equal(await cloudNext.isDisabled(),true,'Stop at the last available original, not an invented 15-minute slot');
+  assert.deepEqual([...new Set(cloudReads)].sort(),originalRefs.map(ref=>ref.file).sort(),'Only the two selected original files were requested');
   const readout=cloudTimeline.locator('output');
   assert.equal(await readout.isVisible(),true);
-  assert.match(await readout.innerText(),/\d{2}\.\d{2}\./,'The same time band shows the absolute date');
+  assert.match(await readout.innerText(),/\d{2}\.\d{2}\./,'Time band shows the absolute date');
   const bounds=await cloudTimeline.evaluate(el=>({
    buttons:[...el.querySelectorAll('button')].map(node=>node.getBoundingClientRect().height),
    range:el.querySelector('input[type="range"]')?.getBoundingClientRect().height,
@@ -769,12 +819,36 @@ async function verifySurroundings(width,theme){
   assert.ok(bounds.buttons.every(v=>v>=44)&&bounds.range>=44,'Minimum 44px touch targets');
   assert.equal(bounds.overflow,false,'No mobile time scrubber overflow');
   await cloudPrev.click();
-  assert.equal(await quarter.inputValue(),'8','Backwards is exactly one 15-min validity step');
+  await waitOriginal(0);
+  await quarter.fill('1');
+  await waitOriginal(1);
   await quarter.fill('0');
-  assert.equal(await quarter.inputValue(),'0','Slider returns to live');
+  await waitOriginal(0);
+  await waitBasemap(true);
+  await sameBasemap();
+  // One independent negative real-browser profile; the full matrix above
+  // covers genuine originals and the sparse selector on all viewports/themes.
+  if(width===390&&theme==='dark'){
+   noCloudCatalogue=true;
+   await page.reload({waitUntil:'domcontentloaded'});
+   await page.waitForFunction(()=>document.querySelector('.current-surroundings-cloud-timeline output')?.textContent?.includes('Keine verfügbaren Originaltermine'),null,{timeout:30000});
+   assert.equal(await quarter.isDisabled(),true);
+   assert.equal(await cloudPrev.isDisabled(),true);
+   assert.equal(await cloudNext.isDisabled(),true);
+   assert.equal(await page.locator('.current-surroundings-city-marker').count(),0,'No temperature-only frame is shown');
+   assert.ok(!(await page.locator('.current-surroundings-center-dot').innerText()).includes('°'),'No stale current site temperature on a missing cloud frame');
+   await waitBasemap(true);
+   // Geography is allowed while NoData is explicit; it must never be treated
+   // as an admitted weather raster.
+   assert.equal(await page.evaluate(()=>window.__qaMap.getStyle().layers.some(l=>l.id.startsWith('surroundings-model-cloud-weather-'))),false);
+   noCloudCatalogue=false;
+   await page.evaluate(()=>{window.__qaCompactBasemap=window.__qaMap.getSource('unified-vector-base-source');window.__qaCompactMap=window.__qaMap});
+  }
   assert.equal(requests.some(v=>new URL(v).searchParams.get('mode')==='composite-times'),false,'No eager radar network even while browsing future cloud frames');
   await page.getByRole('button',{name:'Radar / Satellit',exact:true}).click();
   assert.equal(await page.getByRole('button',{name:'Radar / Satellit',exact:true}).getAttribute('aria-pressed'),'true','Explicit radar selection activated');
+  await waitBasemap(false);
+  await sameBasemap();
   const radarObserved=page.getByRole('status').filter({hasText:'DWD-Radar · Beobachtung'});
   try{await radarObserved.waitFor({timeout:60000})}catch(error){
    const state=await page.evaluate(()=>({
