@@ -92,11 +92,16 @@ The source implementation follows this contract:
 No qualification-only false flag may be relabelled as productive authority.
 No cross-run/cross-attempt/cache alias, extra publisher, claim retry/refund,
 skipped gate, broad token, force/admin bypass or unmeasured savings claim.
-The final combined pure/adapter and native Draft/Source/Installer/Sigstore tests
-remain prerequisites. The previous long combined local test was interrupted by
+The native Draft/Source/Installer/Sigstore tests remain prerequisites. The previous
+long combined local test was interrupted by
 an executor transport restart after case325, with no reported assertion failure;
-that incomplete invocation is not a PASS. All source is retained and the final
-combined run must be repeated. .573 is neither built nor published.
+that incomplete invocation is not a PASS. The repeated final combined suite on
+the exact checkpoint tree subsequently completed on Node22.23.5: 671 PASS,
+one existing SKIP, zero failures (672 cases). It includes all eight actual native
+CLI fixture tests after the github.com host pin and signature chronology check.
+The release-chain suite also passed 278 cases; the unchanged Source-contract
+suite passed257 and Claim/Merge suite137; workflow bootstrap passed.
+.573 is neither built nor published at this preparation checkpoint.
 
 The normal npm build and every lifecycle hook remain unchanged. The canonical
 prebuild may repeat; the dedicated post-build check allows only its already
