@@ -9,12 +9,14 @@ const nativeAdmission='Admit three genuine DWD 27h original runs, codec and cont
 const sourceConditional=['RUC +27h Kern, EPS und Gesamtpaket','Extremwetterpolygone · echte Browserpixel'];
 const prep='GitHub-Pages-Artefakt parallel vorbereiten';
 const catalog='SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren';
+const installerSigner='Installer-Build unabhängig prüfen und signieren';
 const botJob='PR mergen, Release-ZIP erzeugen und Installer starten';
 const pageName=n=>'MID auf GitHub Pages veröffentlichen · Versuch '+n;
 const cooldownName=n=>'Pages-Retry abkühlen · '+n;
 const pagesNames=[1,2,3].map(pageName),cooldowns=[1,2].map(cooldownName);
 const versionParts=v=>typeof v==='string'&&/^0(?:\.(?:0|[1-9]\d*)){3}$/.test(v)&&v.split('.').map(Number).every(Number.isSafeInteger)?v.split('.').map(Number):null;
 const atLeast527=v=>{const p=versionParts(v);return p&&(p[1]>9||(p[1]===9&&(p[2]>85||(p[2]===85&&p[3]>=527))));};
+export const installerRequiresSignedBuild=v=>{const p=versionParts(v);if(!p)fail('Invalid Installer profile version');return p[1]>9||(p[1]===9&&(p[2]>85||(p[2]===85&&p[3]>=573)));};
 const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const positive=x=>Number.isSafeInteger(x)&&x>0;
 const fail=s=>{throw Error('MID read-only release chain rejected: '+s)};
@@ -50,6 +52,22 @@ function completeInventory(jobs,count,scope){
 }
 function observeCurrentInstaller(installMap){
  const expected=new Set([...installerRequired,catalog,...pagesNames,...cooldowns]);
+ // Legacy observations remain readable. A present signer is never ignored:
+ // require its success and all ten independent executing consumer steps.
+ // The full published-chain verifier additionally binds mandatory presence to
+ // the explicit .573+ release version; this observer grants no reuse authority.
+ if(installMap.has(installerSigner)){
+  expected.add(installerSigner);
+  if(installMap.get(installerSigner).conclusion!=='success')fail('Installer build signer unverified');
+  for(const [name,j] of installMap)if(name.startsWith('Release-Core-Regression · ')||name.startsWith('Release-Heavy · ')){
+   let last=0;
+   for(const wanted of ['Signierten Installer-Build vor Regressionen unabhängig prüfen','Unveränderliche Consumerquittung übertragen']){
+    const steps=j.steps?.filter(s=>s.name===wanted);
+    if(steps?.length!==1||!positive(steps[0].number)||steps[0].number<=last||steps[0].status!=='completed'||steps[0].conclusion!=='success')fail('Installer build consumer unverified');
+    last=steps[0].number;
+   }
+  }
+ }
  if(installMap.size!==expected.size||[...installMap.keys()].some(n=>!expected.has(n)))fail('Unknown or incomplete Installer topology');
  const pages=pagesNames.map(n=>installMap.get(n));
  const successes=pages.map((j,i)=>j.conclusion==='success'?i+1:0).filter(Boolean);
@@ -101,6 +119,7 @@ export function inspectPublishedChain(e){
  const installer=checkRun(installerRun,'MID-Release aus ZIP installieren und veröffentlichen','.github/workflows/install-mid.yml','workflow_dispatch',packageCommit.sha);
  const mandatoryInstall=current?[...installerRequired.filter(n=>n!==prep),catalog]:installerRequired;
  const installMap=requiredJobs(installerJobs,mandatoryInstall,installerRun,'Installer');
+ if(installerRequiresSignedBuild(e.version)&&!installMap.has(installerSigner))fail('Current release requires Installer build signer');
  let pagesAttempt;
  if(current)pagesAttempt=observeCurrentInstaller(installMap);
  else {
@@ -115,12 +134,13 @@ export function inspectPublishedChain(e){
 
 // A narrow read-only view of the existing Installer topology for event wakeups.
 // This is not a full Source/Bot/Installer lineage or authorization check.
-export function inspectInstallerJobObservation(run,inventory){
+export function inspectInstallerJobObservation(run,inventory,{version}={}){
  if(run?.repository?.full_name!=='MeteoMartini/MID'||run?.head_repository?.full_name!=='MeteoMartini/MID')fail('Installer repository identity');
  const head=sha(run.head_sha,'Installer');
  checkRun(run,'MID-Release aus ZIP installieren und veröffentlichen','.github/workflows/install-mid.yml','workflow_dispatch',head);
  completeInventory(inventory?.jobs,inventory?.total_count,'Installer');
  const required=[...installerRequired.filter(n=>n!==prep),catalog];
  const map=requiredJobs(inventory.jobs,required,run,'Installer');
+ if(version!==undefined&&installerRequiresSignedBuild(version)&&!map.has(installerSigner))fail('Current release requires Installer build signer');
  return Object.freeze({pagesAttempt:observeCurrentInstaller(map),jobCount:map.size,releaseAuthorized:false});
 }
