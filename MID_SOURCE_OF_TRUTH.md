@@ -1,3 +1,8 @@
+# MID v0.9.85.571 · Strengere Release-Nachweise und sichere Worker-Vorbereitung
+
+- Basis v0.9.85.570 0f6460995ffa8c04bd9a8d670905f55356a97d18; AB-Original49fae427bf28eddf8801b59aba50c9d49f7f5537; RC133 #526.
+- Vollständige neue Draft-/Source-/Installer-/Signer-/Consumer-/A/B-Abnahme bleibt erforderlich; keine Reuse-Freigabe.
+
 # MID v0.9.85.570 · Verlässlichere Klimareferenzen, Modellwerte und Release-Planung
 
 - Basis .569 b9dda65d2603fc18bd5900b0ef00c30e30e30827; Installer47403689196 und Katalog469614385 success; RUC47408030672 geschützte Vollstand-Veröffentlichung success, Modelllauf18:00 UTC. Keine vollständige Client-/A/B-/Reuse-Abnahme.

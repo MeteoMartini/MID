@@ -17,6 +17,8 @@ export function classifyReleaseFailure({failedLog,jobs,attempt}={}){
      jobs.jobs.length!==jobs.total_count)return blocked('incomplete-job-inventory');
   const cancelled=jobs.jobs.filter(x=>x?.conclusion==='cancelled');
   if(cancelled.length)return blocked('cancelled-jobs-require-operator-provenance');
+  if(jobs.jobs.some(x=>!['success','failure','skipped'].includes(x?.conclusion)))
+    return blocked('additional-job-conclusion-unqualified');
   if(typeof failedLog!=='string'||!failedLog.trim()||failedLog.length>8_000_000)
     return blocked('failed-log-missing-or-oversize');
   const failures=jobs.jobs.filter(x=>x?.conclusion==='failure');

@@ -1,3 +1,8 @@
+# MID v0.9.85.571
+
+- Veröffentlichungen prüfen ihre vollständigen Testnachweise genauer.
+- Die Worker-Aktualisierung bricht bei unvollständiger oder mehrdeutiger Remote-Konfiguration frühzeitig ab.
+
 # MID v0.9.85.570
 
 - Reise-Klimadaten unterscheiden künftig belegte Referenzwerte von Schätzungen und fehlenden Daten.

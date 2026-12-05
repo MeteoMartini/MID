@@ -49,6 +49,18 @@ Claim, POST, Quittung und Readback behalten die bestehende Reihenfolge. Die
 Reparatur ändert weder Claimautorität noch Regeln, Tokens, Workflowberechtigungen,
 Reviews oder Abnahmeinventare. Bereits konsumierte Claims werden nicht reaktiviert.
 
+## Konsolidierter Spezialchat-Befund RC 1.35
+
+Bestehender Handoff #983/7433351146 wird im gleichen Recovery-Draft übernommen,
+kein zweiter PR oder eigener Diagnosebuild. Classifier und kanonischer/mirrored
+Self-Heal-Workflow halten vor Logdownload/Retry an, sobald neben dem einzelnen
+qualifizierten Fehler irgendeine weitere unqualifizierte Job-conclusion vorliegt.
+Nur `success`, `failure` und `skipped` bleiben nach dem bestehenden spezifischen
+Cancelled-Guard zulässig. Keine zusätzliche Retryautorität, kein Attempt-CAS.
+Die tatsächlichen Bash-/jq-Fragmente werden mit GET-only Mock-CLI geprüft;
+bei verweigerten Zusatzstates verbietet eine CLI-Falle den Logdownload. Unknown
+und null bleiben bereits in der vorgelagerten Inventarprüfung gesperrt.
+
 ## Verbindlicher Ablauf und messbare Abnahmepunkte
 
 | Phase | Vollständiger Beleg | Verhalten bei Abbruch |
@@ -97,3 +109,9 @@ Vor Integration: aktuelle promovierte Stable-Basis erneut prüfen, Delta dort
 übernehmen, Draft-/Source-QA und bestehende vollständige Releasekette durchlaufen.
 Danach den ersten automatischen Dispatch einschließlich Originalquittung,
 Signatur und Consumer nachlesen. Erst dann ist die Reparatur produktiv belegt.
+
+Lokaler kombinierter Stand vor Integration: 412/412 fokussierte Node24-Tests,
+343/343 Release-Plan-Tests; unter Node22.23.5 Dispatcher und tatsächliche
+Self-Heal-Shellblöcke zusammen 76/76. Kanonischer/aktiver Workflowsync geprüft.
+Die ursprüngliche native Draft-QA am ersten HEAD enthält den Dispatcherfix;
+der spätere kombinierte RC-1.35-Intake benötigt seine eigene native Draft-QA.

@@ -28,7 +28,7 @@ test('Self-Heal exact-attempt log transport and final readback fail closed witho
  const fake=[
  '#!/bin/bash','set -eu',
  'if [[ "$*" == "api --method GET repos/MeteoMartini/MID/actions/runs/42/attempts/1/jobs?per_page=100" ]]; then printf "%s" "$JOB_JSON"; printf "%s" "$JOB_STDERR" >&2; exit "$JOB_EXIT"; fi',
- 'if [[ "$*" == "run view 42 --repo MeteoMartini/MID --attempt 1 --job 100 --log-failed" ]]; then printf "%s" "$LOG_TEXT"; printf "%s" "$LOG_STDERR" >&2; exit "$LOG_EXIT"; fi',
+ 'if [[ "$*" == "run view 42 --repo MeteoMartini/MID --attempt 1 --job 100 --log-failed" ]]; then if [[ "${DENY_LOG_DOWNLOAD:-0}" == 1 ]]; then exit 99; fi; printf "%s" "$LOG_TEXT"; printf "%s" "$LOG_STDERR" >&2; exit "$LOG_EXIT"; fi',
  'if [[ "$*" == "api --method GET repos/MeteoMartini/MID/git/ref/heads/main --jq .object.sha" ]]; then printf "%s" "$MAIN_SHA"; exit 0; fi',
  'if [[ "$*" == "api --method GET repos/MeteoMartini/MID/git/ref/heads/mid-stable --jq .object.sha" ]]; then printf "%s" "$STABLE_SHA"; exit 0; fi',
  'if [[ "$*" == "api --method GET repos/MeteoMartini/MID/actions/runs/42" ]]; then printf "%s" "$RUN_JSON"; exit 0; fi',
@@ -57,6 +57,12 @@ test('Self-Heal exact-attempt log transport and final readback fail closed witho
    [{JOB_JSON:JSON.stringify({...jobs,jobs:[job,{...jobs.jobs[1],conclusion:'failure'}]})},'multiple-failed-jobs'],
    [{JOB_JSON:JSON.stringify({...jobs,jobs:[{...job,conclusion:'success'},jobs.jobs[1]]})},'no-failed-jobs']
   ])await check(capture,patch,false,reason);
+  for(const conclusion of ['timed_out','action_required','neutral','stale','startup_failure'])
+   await check(capture,{JOB_JSON:JSON.stringify({...jobs,jobs:[job,{...jobs.jobs[1],conclusion}]}),DENY_LOG_DOWNLOAD:'1'},false,'additional-job-conclusion-unqualified');
+  for(const conclusion of ['unknown',null])
+   await check(capture,{JOB_JSON:JSON.stringify({...jobs,jobs:[job,{...jobs.jobs[1],conclusion}]}),DENY_LOG_DOWNLOAD:'1'},false,'incomplete-job-inventory');
+  for(const conclusion of ['success','skipped'])
+   await check(capture,{JOB_JSON:JSON.stringify({...jobs,jobs:[job,{...jobs.jobs[1],conclusion}]})},true);
   await check(post,{},true);
   for(const patch of [{MAIN_SHA:'c'.repeat(40)},{STABLE_SHA:'c'.repeat(40)},{STABLE_SHA:head,TRUSTED_STABLE_SHA:head},
    ...[{run_attempt:2},{status:'in_progress',conclusion:null},{conclusion:'success'},{workflow_id:99},{repository:{...repository,id:1}},{head_repository:{...repository,id:1}},{head_sha:stable}].map(p=>({RUN_JSON:JSON.stringify({...run,...p})})),
