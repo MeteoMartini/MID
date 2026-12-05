@@ -1,0 +1,12 @@
+[
+  {
+    "path": "tools/ci/installer-build-reuse.mjs",
+    "baseGitBlob": "1ebad14a45de51568be2b37f0ee2ca337c297264",
+    "resultGitBlob": "b86b4cb5e75a148a2ef8f5538c15641f5ac3e4f4"
+  },
+  {
+    "path": "tools/ci/installer-build-reuse.test.mjs",
+    "baseGitBlob": "e45c3a5220e7d2c913633885d04984ec04a94bc7",
+    "resultGitBlob": "b4aa96d60d1f0354ff8b56a3bef2921a032a95c8"
+  }
+]

@@ -1,0 +1,76 @@
+--- a/tools/ci/installer-build-reuse.mjs
++++ b/tools/ci/installer-build-reuse.mjs
+@@ -140,10 +140,23 @@
+  context(c);
+  if(!Buffer.isBuffer(bytes)||bytes.length<1||bytes.length>2097152)fail('SIGNATURE_SUBJECT');
+  const v=Array.isArray(verified)&&verified.length===1?verified[0].verificationResult:null,cert=v?.signature?.certificate,s=v?.statement;
+- if(cert?.sourceRepositoryURI!=='https://github.com/'+REPO||String(cert.sourceRepositoryIdentifier)!==String(RID)||cert.sourceRepositoryDigest!==c.packageSha||cert.sourceRepositoryRef!=='refs/heads/main'||!Array.isArray(v?.verifiedTimestamps)||!v.verifiedTimestamps.length||s?._type!=='https://in-toto.io/Statement/v1'||s.predicateType!=='https://slsa.dev/provenance/v1'||!Array.isArray(s.subject)||s.subject.length!==1||s.subject[0]?.digest?.sha256!==hash(bytes))fail('SIGNATURE');
++ const workflow='https://github.com/'+INSTALLER_REUSE_WORKFLOW+'@refs/heads/main';
++ const invocation='https://github.com/'+REPO+'/actions/runs/'+c.runId+'/attempts/'+c.attempt;
++ if(cert?.sourceRepositoryURI!=='https://github.com/'+REPO||cert.sourceRepositoryIdentifier!==String(RID)||cert.sourceRepositoryDigest!==c.packageSha||cert.sourceRepositoryRef!=='refs/heads/main'||cert.issuer!=='https://token.actions.githubusercontent.com'||cert.runnerEnvironment!=='github-hosted'||cert.buildSignerURI!==workflow||cert.buildSignerDigest!==c.packageSha||cert.buildConfigURI!==workflow||cert.buildConfigDigest!==c.packageSha||cert.buildTrigger!=='workflow_dispatch'||cert.runInvocationURI!==invocation||s?._type!=='https://in-toto.io/Statement/v1'||s.predicateType!=='https://slsa.dev/provenance/v1'||!Array.isArray(s.subject)||s.subject.length!==1||s.subject[0]?.digest?.sha256!==hash(bytes))fail('SIGNATURE');
++ // The certificate is issuer-bound; predicate metadata is only cross-checked.
++ if(s.predicate?.runDetails?.metadata?.invocationId!==invocation)fail('SIGNATURE_INVOCATION');
+  let r;try{r=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{fail('SIGNATURE_SUBJECT');}
+  if(canonical(r)!==bytes.toString('utf8')||!same(r.context,c))fail('SIGNATURE_CONTEXT');
+- return validateInstallerBuildEvidence(r,now);
++ validateInstallerBuildEvidence(r,now);
++ if(!Array.isArray(v.verifiedTimestamps)||!v.verifiedTimestamps.length||v.verifiedTimestamps.length>16)fail('SIGNATURE_TIME');
++ for(const t of v.verifiedTimestamps){
++  let uri;try{uri=new URL(t?.uri);}catch{fail('SIGNATURE_TIME');}
++  if(typeof t?.type!=='string'||!t.type||t.type.length>100||uri.protocol!=='https:'||uri.username||uri.password||!stamp(t.timestamp))fail('SIGNATURE_TIME');
++  const at=Date.parse(t.timestamp);
++  // Log timestamps have second precision; preserve their reported interval.
++  if(at+1000<=Date.parse(r.issuedAt)||at>=Date.parse(r.notAfter)||at>now+60000)fail('SIGNATURE_TIME');
++ }
++ return r;
+ }
+ export function installerReuseVerificationArgs(file,c){
+  context(c);
+--- a/tools/ci/installer-build-reuse.test.mjs
++++ b/tools/ci/installer-build-reuse.test.mjs
+@@ -37,7 +37,10 @@
+  const args={capture,manifest,parsed,observation:o,context:ctx,issuedAt:t(60),notAfter:t(3660)};
+  return {native,o,capture,manifest,parsed,args,fp,inputs:input};
+ }
+-function verified(bytes){return [{verificationResult:{signature:{certificate:{sourceRepositoryURI:'https://github.com/MeteoMartini/MID',sourceRepositoryIdentifier:'1305110795',sourceRepositoryDigest:SHA,sourceRepositoryRef:'refs/heads/main'}},verifiedTimestamps:[{timestamp:t(60)}],statement:{_type:'https://in-toto.io/Statement/v1',predicateType:'https://slsa.dev/provenance/v1',subject:[{name:'subject.json',digest:{sha256:h(bytes)}}]}}}];}
++function verified(bytes){
++ const workflow='https://github.com/MeteoMartini/MID/.github/workflows/install-mid.yml@refs/heads/main',invocation='https://github.com/MeteoMartini/MID/actions/runs/700/attempts/1';
++ return [{verificationResult:{signature:{certificate:{sourceRepositoryURI:'https://github.com/MeteoMartini/MID',sourceRepositoryIdentifier:'1305110795',sourceRepositoryDigest:SHA,sourceRepositoryRef:'refs/heads/main',issuer:'https://token.actions.githubusercontent.com',runnerEnvironment:'github-hosted',buildSignerURI:workflow,buildSignerDigest:SHA,buildConfigURI:workflow,buildConfigDigest:SHA,buildTrigger:'workflow_dispatch',runInvocationURI:invocation}},verifiedTimestamps:[{type:'Tlog',uri:'https://rekor.sigstore.dev',timestamp:t(60)}],statement:{_type:'https://in-toto.io/Statement/v1',predicateType:'https://slsa.dev/provenance/v1',subject:[{name:'subject.json',digest:{sha256:h(bytes)}}],predicate:{runDetails:{metadata:{invocationId:invocation}}}}}}];
++}
+ test('complete same-run native producer, captured source, bytes and online verified signature bind consumer inputs',()=>{
+  const f=fixture(),proof=verifyCapturedInstallerBuild(f.capture,f.manifest,f.parsed,f.o,ctx);assert.deepEqual(proof.sourceInventory,f.fp);
+  const r=createInstallerBuildEvidence(f.args),bytes=Buffer.from(canonical(r));
+@@ -146,3 +149,33 @@
+  try{await symlink(dir,path.join(dir,'link'));await assert.rejects(verifyInstallerPayloadArchive(zip(payloadEntries(f)),f.manifest,{staging:path.join(dir,'link')}));}
+  finally{await rm(dir,{recursive:true,force:true});}
+ });
++for(const [name,mutate] of [
++ ['foreign certificate run',v=>v[0].verificationResult.signature.certificate.runInvocationURI='https://github.com/MeteoMartini/MID/actions/runs/701/attempts/1'],
++ ['foreign certificate attempt',v=>v[0].verificationResult.signature.certificate.runInvocationURI='https://github.com/MeteoMartini/MID/actions/runs/700/attempts/2'],
++ ['missing certificate invocation',v=>delete v[0].verificationResult.signature.certificate.runInvocationURI],
++ ['predicate-only invocation substitution',v=>v[0].verificationResult.statement.predicate.runDetails.metadata.invocationId='https://github.com/MeteoMartini/MID/actions/runs/999/attempts/1'],
++ ['missing predicate invocation',v=>delete v[0].verificationResult.statement.predicate],
++ ['foreign issuer',v=>v[0].verificationResult.signature.certificate.issuer='https://untrusted.invalid'],
++ ['self hosted signer',v=>v[0].verificationResult.signature.certificate.runnerEnvironment='self-hosted'],
++ ['foreign signer workflow',v=>v[0].verificationResult.signature.certificate.buildSignerURI='https://github.com/MeteoMartini/MID/.github/workflows/other.yml@refs/heads/main'],
++ ['foreign signer digest',v=>v[0].verificationResult.signature.certificate.buildSignerDigest='d'.repeat(40)],
++ ['foreign config workflow',v=>v[0].verificationResult.signature.certificate.buildConfigURI='https://github.com/MeteoMartini/MID/.github/workflows/other.yml@refs/heads/main'],
++ ['foreign config digest',v=>v[0].verificationResult.signature.certificate.buildConfigDigest='d'.repeat(40)],
++ ['foreign trigger',v=>v[0].verificationResult.signature.certificate.buildTrigger='pull_request'],
++ ['coercible repository ID',v=>v[0].verificationResult.signature.certificate.sourceRepositoryIdentifier=['1305110795']],
++ ['empty timestamp object',v=>v[0].verificationResult.verifiedTimestamps=[{}]],
++ ['null timestamp',v=>v[0].verificationResult.verifiedTimestamps=[null]],
++ ['invalid timestamp',v=>v[0].verificationResult.verifiedTimestamps[0].timestamp='2026-02-31T00:00:00Z'],
++ ['timestamp before subject',v=>v[0].verificationResult.verifiedTimestamps[0].timestamp=t(58)],
++ ['timestamp after expiry',v=>v[0].verificationResult.verifiedTimestamps[0].timestamp=t(3660)],
++ ['timestamp in future',v=>v[0].verificationResult.verifiedTimestamps[0].timestamp=t(122)],
++ ['insecure timestamp authority',v=>v[0].verificationResult.verifiedTimestamps[0].uri='http://rekor.sigstore.dev'],
++ ['timestamp URI credentials',v=>v[0].verificationResult.verifiedTimestamps[0].uri='https://user:pass@rekor.sigstore.dev'],
++ ['empty timestamp type',v=>v[0].verificationResult.verifiedTimestamps[0].type=''],
++ ['excess timestamp inventory',v=>{const t=v[0].verificationResult.verifiedTimestamps[0];v[0].verificationResult.verifiedTimestamps=Array.from({length:17},()=>clone(t));}]
++])test('strict issuer/log binding refuses '+name,()=>{
++ const f=fixture(),b=Buffer.from(canonical(createInstallerBuildEvidence(f.args))),v=verified(b);mutate(v);assert.throws(()=>verifyInstallerReuseSignature(b,v,ctx,Date.parse(t(61))));
++});
++test('second precision verified timestamp may cover the issued millisecond',()=>{
++ const f=fixture();f.args.issuedAt=t(60.5);const b=Buffer.from(canonical(createInstallerBuildEvidence(f.args))),v=verified(b);v[0].verificationResult.verifiedTimestamps[0].timestamp='2026-12-05T10:01:00Z';assert.ok(verifyInstallerReuseSignature(b,v,ctx,Date.parse(t(61))));
++});
