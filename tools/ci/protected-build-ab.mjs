@@ -123,8 +123,29 @@ export const AB_TRIGGER_PATHS=Object.freeze([
  "tools/ci/release-build-inputs.mjs",
  "scripts/test-build-parity-0985377.mjs",
  "ci/github/workflows/build-parity-qualification.yml",
- ".github/workflows/build-parity-qualification.yml"
+ ".github/workflows/build-parity-qualification.yml",
+ "tools/ci/protected-build-ab.mjs",
+ "tools/ci/protected-installer-payload.mjs",
+ "tools/ci/mid-source-claim.mjs",
+ "tools/ci/mid-merge-outcome.mjs",
+ "tools/ci/attested-reuse-policy.mjs",
+ "ci/github/workflows/agent-source-release.yml",
+ ".github/workflows/agent-source-release.yml",
+ "ci/github/workflows/attested-source-qualification.yml",
+ ".github/workflows/attested-source-qualification.yml"
 ]);
+export function inspectABTriggerFiles(files,count){
+ if(!Number.isSafeInteger(count)||count<1||count>300||!Array.isArray(files)||files.length!==count)fail('TRIGGER_INVENTORY');
+ const pathOk=p=>typeof p==='string'&&p.length>0&&!/[\\\x00-\x1f\x7f]/.test(p)&&p.split('/').every(s=>s!==''&&s!=='.'&&s!=='..');
+ const seen=new Set(),matched=new Set();
+ for(const f of files){
+  if(!pathOk(f?.filename)||seen.has(f.filename)||!['added','removed','modified','renamed','copied','changed','unchanged'].includes(f.status))fail('TRIGGER_INVENTORY');
+  if((['renamed','copied'].includes(f.status)||f.previous_filename!==undefined)&&!pathOk(f.previous_filename))fail('TRIGGER_INVENTORY');
+  seen.add(f.filename);
+  for(const name of [f.filename,f.previous_filename])if(AB_TRIGGER_PATHS.includes(name))matched.add(name);
+ }
+ return [...matched].sort();
+}
 export async function proveABNotApplicable({request,association,initial,get}){
  const endpoint='actions/runs?head_sha='+request.sourceSha+'&per_page=100';
  const sourcePath='.github/workflows/chatgpt-pr-gate.yml';
@@ -140,17 +161,14 @@ export async function proveABNotApplicable({request,association,initial,get}){
   return p.changed_files;
  };
  const before=inventory(initial),prPath='pulls/'+request.prNumber,count=checkPR(await get(prPath));
- const seen=new Set();
+ const allFiles=[];
  for(let page=1;page<=Math.ceil(count/100);page++){
   const files=await get(prPath+'/files?per_page=100&page='+page);
   if(!Array.isArray(files)||files.length!==Math.min(100,count-(page-1)*100))fail('ABSENCE_FILES');
-  for(const f of files){
-   if(typeof f?.filename!=='string'||!f.filename||seen.has(f.filename)||!['added','removed','modified','renamed','copied','changed','unchanged'].includes(f.status)||(['renamed','copied'].includes(f.status)&&(typeof f.previous_filename!=='string'||!f.previous_filename)))fail('ABSENCE_FILES');
-   seen.add(f.filename);
-   if(AB_TRIGGER_PATHS.includes(f.filename)||AB_TRIGGER_PATHS.includes(f.previous_filename))fail('REQUIRED_RUN_MISSING');
-  }
+  allFiles.push(...files);
  }
- if(seen.size!==count||checkPR(await get(prPath))!==count||!same(before,inventory(await get(endpoint))))fail('ABSENCE_DRIFT');
+ if(inspectABTriggerFiles(allFiles,count).length)fail('REQUIRED_RUN_MISSING');
+ if(checkPR(await get(prPath))!==count||!same(before,inventory(await get(endpoint))))fail('ABSENCE_DRIFT');
  return true;
 }
 export async function collectProtectedAB({request,signerSha,root,get,download,invoke=execFileSync}){

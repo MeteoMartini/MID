@@ -29,7 +29,7 @@ if(seasonalDraftPilot&&(seasonalDraftKeys.length<1||seasonalDraftKeys.length>4||
 if(process.env.GITHUB_ACTIONS==='true')execFileSync('node',[cli,'install','chromium'],{stdio:'inherit',timeout:240000});
 process.env.VITE_WORKER_SAME_ORIGIN_PATH='/__qa-worker';
 const server=await createServer({cacheDir:join(process.cwd(),'node_modules/.vite-mid-map-qa'),server:{host:'127.0.0.1',port:0,watch:null,hmr:false},plugins:[{name:'mid-real-map-qa',configureServer(vite){vite.middlewares.use('/__map-qa',async(req,res)=>{res.setHeader('Content-Type','text/html');res.end(await vite.transformIndexHtml('/__map-qa',`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:12px;font:14px system-ui;background:#edf2f5;color:#152b40}button,select,input{font:inherit}*{box-sizing:border-box}#root{max-width:1400px;margin:auto}</style></head><body><div id="root"></div><script type="module" src="/scripts/fixtures/unified-map-browser.tsx"></script></body></html>`))})}}]});await server.listen();
-const address=server.httpServer.address(),base=`http://127.0.0.1:${address.port}`,browser=await pw.chromium.launch({...(seasonalDraftPilot?{channel:'chrome'}:process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const address=server.httpServer.address(),base=`http://127.0.0.1:${address.port}`,browser=await pw.chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:seasonalDraftPilot?{channel:'chrome'}:{}),headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const hour=3600000,runMs=Math.floor(Date.now()/hour)*hour-hour,run=new Date(runMs).toISOString(),observedTime=new Date(runMs+hour-17*60000).toISOString(),lats=[47,49.05,51.1,53.15,55.2],lons=[5.5,8.025,10.55,13.075,15.6],products={},objects=new Map(),units={temperature:'°C',pressure:'hPa',wind:'km/h',gust:'km/h',cloud:'%',thetae:'K',sigwx:'WMO',precipitation:'mm/1 h'};
 for(const [kind,unit]of Object.entries(units)){products[kind]={unit,frames:[]};for(const h of [1,2,3,4,5,6,12,24,48]){const value=kind==='pressure'?10150:kind==='thetae'?3100:kind==='sigwx'?610:kind==='precipitation'?10:150,payload=JSON.stringify({schema:'mid.icon-d2.field.v1',run,time:new Date(runMs+h*hour).toISOString(),kind,unit,scale:.1,lats,lons,values:Array(25).fill(value),centers:kind==='pressure'?[{type:'H',lat:51,lon:10,value:1024,prominence:4}]:[],isobars:kind==='pressure'?[{level:1016,paths:[[[49,6],[51,10]],[[51,10],[53,15]]]}]:[]}),file=`${kind}-${String(h).padStart(3,'0')}.json`;objects.set(file,payload);products[kind].frames.push({hour:h,time:new Date(runMs+h*hour).toISOString(),file,bytes:Buffer.byteLength(payload),sha256:createHash('sha256').update(payload).digest('hex'),intervalHours:kind==='gust'||kind==='precipitation'?1:0})}}
 const rucProducts={},rucObjects=new Map();
@@ -150,12 +150,15 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
  assert.equal(await direct.isVisible(),!compactTimeline,'The duplicate date dropdown must be hidden on narrow next-design maps');
  assert.equal(await timelineRange.isVisible(),true,'The interactive timeline slider remains visible');
  // Use the actually visible time input, keeping exact product-time metadata checks intact.
+ const directIndex=()=>direct.evaluate(select=>String(select.selectedIndex));
  async function chooseTerm(choice){
-  const value=typeof choice==='string'?choice:
-   await direct.locator('option').evaluateAll((options,label)=>options.find(option=>option.label===label)?.value??null,choice.label);
-  assert.match(value??'',/^\d+$/,'Term must exist in the real product timeline');
-  const requestedValidTime=await direct.locator(`option[value="${value}"]`).getAttribute('data-valid-time');
+  const requestedValidTime=typeof choice==='string'
+   ?await direct.locator('option').nth(Number(choice)).getAttribute('data-valid-time')
+   :choice.time??await direct.locator('option').evaluateAll((options,label)=>options.find(option=>option.label===label)?.dataset.validTime??null,choice.label);
   assert.match(requestedValidTime??'',/^\d+$/,'The requested source term has an exact UTC validity');
+  const targetIndex=await direct.locator('option').evaluateAll((options,time)=>options.findIndex(option=>option.dataset.validTime===time),requestedValidTime);
+  assert.ok(targetIndex>=0,'Term must exist in the real product timeline');
+  const value=String(targetIndex);
   await page.evaluate(()=>{
    if(window.__qaTimelineSyncInstalled)return;
    window.__qaTimelineSyncInstalled=true;window.__qaTimelineSyncEvents=[];
@@ -183,7 +186,7 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
    if(target===0)await timelineRange.press('Home');
    else if(target===max)await timelineRange.press('End');
    else await timelineRange.fill(value);
-  }else await direct.selectOption(value);
+  }else await direct.selectOption(requestedValidTime);
   await page.waitForFunction(expected=>document.querySelector('select[aria-label="Kartentermin auswählen"] option:checked')?.dataset.validTime===expected,requestedValidTime).catch(async error=>{
    const detail=await page.evaluate(()=>({
     timeline:{rangeCount:document.querySelectorAll('.composite-timeline-range input[type="range"]').length,rangeDisabled:document.querySelector('.composite-timeline-range input[type="range"]')?.disabled,rangeMin:document.querySelector('.composite-timeline-range input[type="range"]')?.min,rangeAria:document.querySelector('.composite-timeline-range input[type="range"]')?.getAttribute('aria-label'),selectDisabled:document.querySelector('select[aria-label="Kartentermin auswählen"]')?.disabled,options:[...document.querySelectorAll('select[aria-label="Kartentermin auswählen"] option')].map(option=>({value:option.value,validTime:option.dataset.validTime,disabled:option.disabled})).slice(0,12),focused:document.activeElement?.outerHTML?.slice(0,320)},
@@ -213,7 +216,7 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
    const range=document.querySelector('.composite-timeline-range input[type="range"]');
    const chosen=select?.selectedOptions[0];
    const time=document.querySelector('.composite-timeline-time time')||document.querySelector('time.composite-timeline-time');
-   return chosen?.dataset.validTime===expected&&range?.value===select?.value&&
+   return chosen?.dataset.validTime===expected&&range?.value===String(select?.selectedIndex)&&
     Number(range.value)>=Number(range.min)&&Number(range.value)<=Number(range.max)&&
     time?.dateTime===new Date(Number(expected)*1000).toISOString();
   },requestedValidTime,{timeout:5000}).catch(async error=>{
@@ -229,7 +232,7 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
    console.error('MID_TIMELINE_SYNC_FAILURE',JSON.stringify({width,theme,design,requestedIndex:value,expectedValidTime:requestedValidTime,detail}));
    throw error;
   });
-  assert.equal(await timelineRange.inputValue(),await direct.inputValue(),'Visible range and source select acknowledge the same current index');
+  assert.equal(await timelineRange.inputValue(),await directIndex(),'Visible range and source select acknowledge the same current index');
   assert.equal(await direct.locator('option:checked').getAttribute('data-valid-time'),requestedValidTime,'The exact requested source validity survives timeline insertion');
  }
  // The first-term boundary needs the complete initial observation catalogue.
@@ -243,8 +246,8 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
  if(timelineArrivalProbe){
   const selected=await direct.locator('option:checked').getAttribute('data-valid-time');
   assert.equal(selected,String(runMs/1000+3600),'Delayed earlier radar must not change the requested validity');
-  assert.equal(await direct.inputValue(),'1','The selected source term is reindexed after earlier radar arrival');
-  console.log('MID_TIMELINE_REINDEX_PRESERVED',{selected,index:await direct.inputValue()});
+  assert.equal(await directIndex(),'1','The selected source term is reindexed after earlier radar arrival');
+  console.log('MID_TIMELINE_REINDEX_PRESERVED',{selected,index:await directIndex()});
   await chooseTerm('0'); // Explicitly select the newly available earliest source term for boundary checks.
  }
  // Selecting a native <select> changes its DOM value before React necessarily
@@ -254,7 +257,7 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
  await page.waitForFunction(label=>{
   const button=[...document.querySelectorAll('button[aria-label]')].find(node=>node.getAttribute('aria-label')===label);
   const select=document.querySelector('select[aria-label="Kartentermin auswählen"]');
-  return button?.disabled===true&&select?.value==='0';
+  return button?.disabled===true&&select?.selectedIndex===0;
  },firstTermPreviousLabel,{timeout:5000}).catch(async error=>{
   console.error('First term state did not settle',await page.evaluate(label=>{
    const button=[...document.querySelectorAll('button[aria-label]')].find(node=>node.getAttribute('aria-label')===label);
@@ -274,7 +277,7 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
  await page.waitForFunction(expected=>{
   const select=document.querySelector('select[aria-label="Kartentermin auswählen"]');
   const range=document.querySelector('.composite-timeline-range input[type="range"]');
-  return select?.selectedOptions[0]?.dataset.validTime===expected&&range?.value===select?.value&&
+  return select?.selectedOptions[0]?.dataset.validTime===expected&&range?.value===String(select?.selectedIndex)&&
    document.querySelector('time.composite-timeline-time')?.dateTime===new Date(Number(expected)*1000).toISOString();
  },expectedValidTime,{timeout:5000});
  assert.equal(await direct.locator('option:checked').getAttribute('data-valid-time'),expectedValidTime,
@@ -335,7 +338,7 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
  });
  const exactPressure=direct.locator(`option[data-valid-time="${Math.floor((runMs+3*hour)/1000)}"]`);
  await exactPressure.waitFor({state:'attached'});
- await chooseTerm(await exactPressure.getAttribute('value'));await page.waitForFunction(()=>window.__qaMap?.getLayer('unified-wms-pressure-isobars-line-dashed')).catch(async e=>{console.error('Pressure frame',{width,theme,design,status:await page.locator('.unified-layer-status').innerText(),fieldRequests:requests.filter(u=>u.endsWith('.bin')),errors,visibleLayers:await page.evaluate(()=>window.__qaMap?.getStyle()?.layers?.filter(l=>/pressure|isobar/.test(l.id)).map(l=>l.id)??[]).catch(()=>[])});throw e});
+ await chooseTerm({time:await exactPressure.getAttribute('data-valid-time')});await page.waitForFunction(()=>window.__qaMap?.getLayer('unified-wms-pressure-isobars-line-dashed')).catch(async e=>{console.error('Pressure frame',{width,theme,design,status:await page.locator('.unified-layer-status').innerText(),fieldRequests:requests.filter(u=>u.endsWith('.bin')),errors,visibleLayers:await page.evaluate(()=>window.__qaMap?.getStyle()?.layers?.filter(l=>/pressure|isobar/.test(l.id)).map(l=>l.id)??[]).catch(()=>[])});throw e});
  assert.equal(await page.evaluate(()=>window.__qaMap.getStyle().layers.some(l=>l.id.startsWith('unified-dwd-'))),false,'Pure numerical pressure lines replace the fixed WMS line image');
  await page.getByLabel('Modell für Parameter').selectOption('icon-d2');await page.waitForFunction(()=>window.__qaMap?.getLayer('model-pressure-centers-labels'));
  await measuredReload();assert.equal(await radarSwitch.getAttribute('aria-pressed'),'true');assert.equal(await satelliteSwitch.getAttribute('aria-pressed'),'false');
@@ -362,7 +365,7 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
  await page.getByRole('button',{name:'Modell zuerst',exact:true}).click();
  const rucParameters=await page.getByLabel('Parameter-Layer').locator('option').evaluateAll(rows=>rows.map(o=>o.value));assert.deepEqual([...rucParameters].sort(),['temperature','pressure','wind','gust','cloud','precipitation','synoptic','thetae','geopotential','sigwx','winter-berge','sommer-gewitter'].sort(),'RUC advertises its verified native and composite products, including both seasonal pairs');
  const rucEnd=Math.floor((runMs+27*hour)/1000);await page.waitForFunction(t=>Boolean(document.querySelector('[aria-label="Kartentermin auswählen"] option[data-valid-time="'+t+'"]')),rucEnd);
- const rucLast=direct.locator(`option[data-valid-time="${rucEnd}"]`);await chooseTerm(await rucLast.getAttribute('value'));await page.waitForFunction(ms=>{const expected=new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZoneName:'short'}).format(new Date(ms));return document.querySelector('.unified-layer-status')?.textContent.includes('Rastertermin '+expected)},runMs+27*hour);
+ const rucLast=direct.locator(`option[data-valid-time="${rucEnd}"]`);await chooseTerm({time:await rucLast.getAttribute('data-valid-time')});await page.waitForFunction(ms=>{const expected=new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZoneName:'short'}).format(new Date(ms));return document.querySelector('.unified-layer-status')?.textContent.includes('Rastertermin '+expected)},runMs+27*hour);
  if(width===390&&theme==='light'&&design==='next'){
   await page.locator('.unified-favorites summary').click();await page.waitForFunction(()=>document.querySelector('.unified-favorites tbody')?.textContent.includes('23,5'));
   for(const type of ['SVG','PNG']){
@@ -377,7 +380,7 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
   for(const [id,secondary,caption] of [['winter-berge','Temperatur · 2 m','keine Aussage zur Niederschlagsphase'],['sommer-gewitter','Böen · 10 m','1-h-Intervall']]){
    await page.getByLabel('Parameter-Layer').selectOption(id);
    const term=direct.locator(`option[data-valid-time="${rucEnd}"]`);await term.waitFor({state:'attached'});
-   await chooseTerm(await term.getAttribute('value'));
+   await chooseTerm({time:await term.getAttribute('data-valid-time')});
    await page.waitForFunction(()=>{const t=document.querySelector('.unified-layer-status')?.textContent||'';return t.includes('ICON-D2-RUC')&&t.includes('Rastertermin')&&!t.includes('lädt')&&document.querySelector('.unified-forecast-time strong')?.textContent==='Angezeigt +27 h'});
    assert.equal(await page.getByLabel('Modell für Parameter').inputValue(),'icon-d2-ruc');
    await page.waitForFunction(()=>window.__qaMap?.getStyle().layers.some(l=>l.id.startsWith('unified-model-field')&&l.type==='raster'&&window.__qaMap.getPaintProperty(l.id,'raster-resampling')==='nearest'));
@@ -408,7 +411,7 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
  await page.getByLabel('Parameter-Layer').selectOption('synoptic');
  await page.waitForFunction(()=>document.querySelector('.unified-layer-status')?.textContent.includes('ICON-D2-RUC')&&!document.querySelector('.unified-layer-status')?.textContent.includes('Rohdaten laden'));
  await page.waitForFunction(()=>window.__qaMap?.getStyle().layers.some(l=>l.id.startsWith('synoptic-thetae-layer-')&&window.__qaMap.getPaintProperty(l.id,'raster-resampling')==='nearest'));
- const rucFinal=direct.locator(`option[data-valid-time="${rucEnd}"]`);await chooseTerm(await rucFinal.getAttribute('value'));
+ const rucFinal=direct.locator(`option[data-valid-time="${rucEnd}"]`);await chooseTerm({time:await rucFinal.getAttribute('data-valid-time')});
  await page.waitForFunction(()=>document.querySelector('.unified-forecast-time strong')?.textContent==='Angezeigt +27 h');
  assert.match(await page.locator('.unified-forecast-time').innerText(),/Verfügbar \+0 h bis \+27 h/);
  await page.getByLabel('Parameter-Layer').selectOption('sigwx');
@@ -429,13 +432,13 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
   const previousChoice=direct.locator(`option[data-valid-time="${previousTerm}"]`);
   assert.equal(await previousChoice.count(),1,'Adjacent original RUC term is listed');
   try{
-   await chooseTerm(await previousChoice.getAttribute('value'));
+   await chooseTerm({time:await previousChoice.getAttribute('data-valid-time')});
    await page.waitForFunction(old=>{const map=window.__qaMap,layers=map.getStyle().layers;const t=document.querySelector('.unified-layer-status')?.textContent||'';return !layers.some(l=>l.id===old)&&layers.some(l=>l.type==='raster'&&l.id.startsWith('cloud-weather-icon-d2-ruc-pseudo')&&map.getPaintProperty(l.id,'raster-opacity')>.1)&&t.includes('Isobaren desselben Modelltermins')&&t.includes('Isohypsen 500 hPa')},oldRaster);
    const rows=await page.evaluate(()=>{window.__qaCloudFade.active=false;return window.__qaCloudFade.rows});
    assert.ok(rows.length>=2,'Real browser recorded the transition');
    assert.ok(rows.every(row=>row.every(alpha=>alpha>.01)),'Raster, isobars and isoheights must never all disappear in an animation frame');
   }finally{await page.evaluate(()=>{if(window.__qaCloudFade)window.__qaCloudFade.active=false})}
-  await chooseTerm(await rucFinal.getAttribute('value'));
+  await chooseTerm({time:await rucFinal.getAttribute('data-valid-time')});
   await page.waitForFunction(()=>{const t=document.querySelector('.unified-layer-status')?.textContent||'';return t.includes('Isobaren desselben Modelltermins')&&t.includes('Isohypsen 500 hPa')});
  }
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'RUC composite/pseudo time labels wrap on every viewport');
@@ -583,8 +586,8 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
  await page.waitForFunction(()=>{const text=document.querySelector('.unified-layer-status')?.textContent||'';return text.includes('INIT')&&!text.includes('Rohdaten laden')}).catch(async error=>{console.error('Synoptic state',await page.locator('.unified-layer-status').innerText(),requests.filter(u=>u.includes('weather-map-wms')).slice(-10));throw error});await verifyPresentationHint('MSL-Isobaren');
  const synopticChoices=await page.getByLabel('Modell für Parameter').locator('option').evaluateAll(rows=>rows.filter(row=>!row.disabled).map(row=>row.value));for(const id of ['icon-d2','icon-eu','icon','gfs','ifs'])assert.ok(synopticChoices.includes(id),'Published optional D2 hours must preserve every synoptic model choice: '+id);
  assert.equal(await page.getByLabel('Modell für Parameter').inputValue(),'icon-d2');assert.ok(await page.getByLabel('Parameter-Layer').locator('optgroup').count()>=5);
- const keyboardMap=page.getByLabel('Wetterkarte mit Zeitsteuerung',{exact:true});await chooseTerm('0');await keyboardMap.focus();await page.keyboard.press('ArrowRight');assert.equal(await direct.inputValue(),'1');await page.keyboard.press('ArrowLeft');assert.equal(await direct.inputValue(),'0');await page.keyboard.press('ArrowLeft');assert.equal(await direct.inputValue(),'0','Timeline clamps at its first real term');await page.keyboard.press('Control+ArrowRight');assert.equal(await direct.inputValue(),'0','Modified shortcuts remain untouched');
- const opacityRange=page.getByLabel('Modell-Deckkraft'),originalOpacity=await opacityRange.inputValue();await opacityRange.fill('43');await opacityRange.press('ArrowRight');assert.ok(Number(await opacityRange.inputValue())>43,'Range key must adjust the native opacity slider');const focusInfo=await opacityRange.evaluate(el=>({focused:document.activeElement===el,activeTag:document.activeElement?.tagName,activeLabel:document.activeElement?.getAttribute('aria-label'),activeRole:document.activeElement?.getAttribute('role'),value:el.value,connected:el.isConnected}));assert.equal(focusInfo.focused,true,'Range retains keyboard focus: '+JSON.stringify(focusInfo));assert.equal(await direct.inputValue(),'0','Range control must not advance the map timeline');await opacityRange.fill(originalOpacity);if(width===390&&theme==='light'&&design==='classic'){const info=page.getByRole('button',{name:'Karteninhalt und Darstellung erklären',exact:true}),pop=page.getByRole('dialog',{name:'Karteninhalt und Darstellung erklären',exact:true});await info.click();await pop.waitFor();await page.keyboard.press('Escape');await pop.waitFor({state:'hidden'});await opacityRange.focus();await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));assert.equal(await opacityRange.evaluate(el=>document.activeElement===el),true,'Info-dialog return focus must not steal a newly focused slider')}
+ const keyboardMap=page.getByLabel('Wetterkarte mit Zeitsteuerung',{exact:true});await chooseTerm('0');await keyboardMap.focus();await page.keyboard.press('ArrowRight');assert.equal(await directIndex(),'1');await page.keyboard.press('ArrowLeft');assert.equal(await directIndex(),'0');await page.keyboard.press('ArrowLeft');assert.equal(await directIndex(),'0','Timeline clamps at its first real term');await page.keyboard.press('Control+ArrowRight');assert.equal(await directIndex(),'0','Modified shortcuts remain untouched');
+ const opacityRange=page.getByLabel('Modell-Deckkraft'),originalOpacity=await opacityRange.inputValue();await opacityRange.fill('43');await opacityRange.press('ArrowRight');assert.ok(Number(await opacityRange.inputValue())>43,'Range key must adjust the native opacity slider');const focusInfo=await opacityRange.evaluate(el=>({focused:document.activeElement===el,activeTag:document.activeElement?.tagName,activeLabel:document.activeElement?.getAttribute('aria-label'),activeRole:document.activeElement?.getAttribute('role'),value:el.value,connected:el.isConnected}));assert.equal(focusInfo.focused,true,'Range retains keyboard focus: '+JSON.stringify(focusInfo));assert.equal(await directIndex(),'0','Range control must not advance the map timeline');await opacityRange.fill(originalOpacity);if(width===390&&theme==='light'&&design==='classic'){const info=page.getByRole('button',{name:'Karteninhalt und Darstellung erklären',exact:true}),pop=page.getByRole('dialog',{name:'Karteninhalt und Darstellung erklären',exact:true});await info.click();await pop.waitFor();await page.keyboard.press('Escape');await pop.waitFor({state:'hidden'});await opacityRange.focus();await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));assert.equal(await opacityRange.evaluate(el=>document.activeElement===el),true,'Info-dialog return focus must not steal a newly focused slider')}
  await page.waitForFunction(()=>window.__qaMap.getStyle().layers.some(l=>l.id.includes('synoptic-theta-contours')&&l.type==='line'));
  assert.ok(await page.evaluate(()=>{const layers=window.__qaMap.getStyle().layers;return !layers.some(l=>l.id.includes('synoptic-humidity')&&l.type==='symbol')&&layers.filter(l=>l.id.includes('synoptic-theta-contours')&&l.type==='line').every(l=>window.__qaMap.getPaintProperty(l.id,'line-color')==='#666666')}),'RH700 has no labels; Theta-E uses neutral grey contours');
 
@@ -609,7 +612,7 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
    const time=new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZoneName:'short'}).format(new Date(expected));
    return status.includes('ICON-EU')&&status.includes(time)&&!status.includes('Rohdaten laden')&&!status.includes('Neuer Termin lädt');
   },runMs+72*hour,{timeout:30000}).catch(async error=>{
-   console.error('Exact +72h source field did not become ready',{width,theme,design,model:await page.getByLabel('Modell für Parameter').inputValue(),term:await direct.inputValue(),selectedTime:await direct.locator('option:checked').getAttribute('data-valid-time'),status:await page.locator('.unified-layer-status').innerText(),recentBinaryRequests:requests.filter(url=>url.endsWith('.bin')).slice(-15)});
+   console.error('Exact +72h source field did not become ready',{width,theme,design,model:await page.getByLabel('Modell für Parameter').inputValue(),term:await directIndex(),selectedTime:await direct.locator('option:checked').getAttribute('data-valid-time'),status:await page.locator('.unified-layer-status').innerText(),recentBinaryRequests:requests.filter(url=>url.endsWith('.bin')).slice(-15)});
    throw error;
   });assert.ok(requests.some(u=>u.endsWith('icon-eu-072.bin')),'The real +72h SHA-verified original object reaches the common map before the status becomes ready');const selectedValidTime=await direct.locator('option:checked').getAttribute('data-valid-time');assert.equal(Number(selectedValidTime),Math.floor((runMs+72*hour)/1000));holdCatalog=true;releaseCatalog=null;const cataloguePending=new Promise(resolve=>{catalogBlocked=resolve});await page.getByRole('button',{name:'Rasterkatalog aktualisieren',exact:true}).click();await Promise.race([cataloguePending,new Promise((_,reject)=>{const timer=setTimeout(()=>reject(new Error('Catalogue refresh never reached the held fixture request')),30000);cataloguePending.then(()=>clearTimeout(timer))})]);await page.waitForFunction(()=>document.querySelector('.unified-layer-status')?.getAttribute('aria-busy')==='true');assert.ok(releaseCatalog,'The refresh request is held at the actual catalogue boundary');assert.equal(await direct.locator('option:checked').getAttribute('data-valid-time'),selectedValidTime,'Selected valid time remains visible during a delayed catalogue refresh');assert.equal(await page.getByLabel('Modell für Parameter').inputValue(),'icon-eu');holdCatalog=false;releaseCatalog();await page.waitForFunction(()=>document.querySelector('.unified-layer-status')?.getAttribute('aria-busy')==='false');assert.equal(await direct.locator('option:checked').getAttribute('data-valid-time'),selectedValidTime,'Selected valid time survives the completed catalogue refresh');await page.getByLabel('Modell für Parameter').selectOption('icon-d2');await page.waitForFunction(expected=>Number(document.querySelector('[aria-label="Kartentermin auswählen"] option:checked')?.getAttribute('data-valid-time'))===expected,Math.floor((runMs+48*hour)/1000));assert.ok(await direct.locator('option').count()>=13,'The shorter model retains its real forecast terms when switching from +72h');
  for(const [modelId,end] of [['gfs',384],['ifs',360]]){await page.getByLabel('Modell für Parameter').selectOption(modelId);const endTime=Math.floor((runMs+end*hour)/1000);await page.waitForFunction(ms=>Boolean(document.querySelector('[aria-label="Kartentermin auswählen"] option[data-valid-time="'+ms+'"]')),endTime);const option=direct.locator(`option[data-valid-time="${endTime}"]`),endLabel=await option.innerText();assert.match(endLabel,/\b(?:Mo|Di|Mi|Do|Fr|Sa|So)\b/,'Long-range dropdown includes two-letter weekday');await chooseTerm({label:endLabel});await page.waitForFunction(ms=>{const text=document.querySelector('.unified-layer-status')?.textContent||'',date=new Intl.DateTimeFormat('de-DE',{day:'2-digit',month:'2-digit',timeZone:'Europe/Berlin'}).format(new Date(ms));return text.includes(date)&&!text.includes('Neuer Termin lädt')&&!text.includes('Rohdaten laden')},endTime*1000);await keyboardMap.focus();await page.keyboard.press('ArrowRight');assert.equal(Number(await direct.locator('option:checked').getAttribute('data-valid-time')),endTime,'Keyboard reaches and clamps at complete model horizon');assert.ok(requests.some(u=>u.endsWith(`${modelId}-${end}.bin`)),'Published endpoint reaches the common map');}await page.getByLabel('Modell für Parameter').selectOption('icon-d2');await page.waitForFunction(ms=>Number(document.querySelector('[aria-label="Kartentermin auswählen"] option:checked')?.getAttribute('data-valid-time'))===ms,Math.floor((runMs+48*hour)/1000));
@@ -900,9 +903,36 @@ async function verifyCloudFrameCallbacks(){
  }finally{await probe.close()}
 }
 
+async function verifyCanonicalTimelineSelection(){
+ const context=await browser.newContext(),page=await context.newPage();
+ try{
+  await page.goto(base+'/__map-qa?canonical-selection-probe');
+  const state=()=>page.getByTestId('canonical-state').textContent().then(JSON.parse);
+  const wait=async expected=>page.waitForFunction(expected=>{const s=JSON.parse(document.querySelector('[data-testid="canonical-state"]').textContent);return Object.entries(expected).every(([key,value])=>s[key]===value)},expected);
+  const select=page.getByLabel('UTC Auswahl',{exact:true});
+  await select.selectOption('200');await wait({time:200,requested:200,missing:false});
+  let start=await page.evaluate(()=>window.__qaCanonicalCommits.length);
+  await page.getByRole('button',{name:'Früheren Termin einfügen',exact:true}).click();await wait({index:2,time:200});
+  assert.deepEqual(await page.evaluate(start=>window.__qaCanonicalCommits.slice(start),start),[200],'Catalogue insertion never commits another available source validity');
+  await select.selectOption('100');await wait({index:1,time:100,requested:100});
+  start=await page.evaluate(()=>window.__qaCanonicalCommits.length);
+  await page.getByRole('button',{name:'Auswahl und Katalog gleichzeitig',exact:true}).click();await wait({index:3,time:200,requested:200});
+  assert.ok((await page.evaluate(start=>window.__qaCanonicalCommits.slice(start),start)).every(time=>time===200),'Same-event selection and catalogue change publish only the requested UTC');
+  await page.getByRole('button',{name:'Gewählten Termin entfernen',exact:true}).click();await wait({requested:200,missing:true,time:100});
+  assert.equal((await state()).requested,200,'A replacement is explicitly distinct from the original requested source time');
+  await page.getByRole('button',{name:'Keine Quelldaten',exact:true}).click();await wait({requested:200,missing:true,time:null});
+  await page.getByRole('button',{name:'Neue bestätigte Daten',exact:true}).click();await wait({requested:200,missing:false,time:200});
+  const range=page.getByRole('slider',{name:'Kanonischer Zeitindex',exact:true});
+  await range.focus();await range.press('Home');await wait({time:50,index:0});
+  await range.press('End');await wait({time:400,index:4});
+  await page.getByRole('button',{name:'Live aktivieren',exact:true}).click();await wait({live:true,time:400});
+  await page.getByRole('button',{name:'Früheren Termin einfügen',exact:true}).click();await wait({live:true,time:300});
+  console.log('QA canonical UTC selection: insertion, same-event switch, equal index, missing/returning time, no-data, Home/End and live passed');
+ }finally{await context.close()}
+}
 const focusedCases=process.env.GITHUB_ACTIONS!=='true'&&process.env.MID_MAP_QA_FOCUSED==='1'?[320,390,430,1024,1440].flatMap(width=>['light','dark'].map(theme=>({width,theme,design:'next'}))):null;
 const assignedCases=seasonalDraftPilot?seasonalDraftKeys.map(key=>seasonalDraftAllowed.get(key)):focusedCases??mapBrowserCases(process.env.MID_MAP_QA_SHARD);
-try{await verifyHomeEndControlledSeek();await verifyCloudFrameCallbacks();for(const {width,theme,design} of assignedCases)if(design==='next'&&[320,390,430,834].includes(width))await verifySurroundings(width,theme);for(const width of [...new Set(assignedCases.map(row=>row.width))]){const variants=assignedCases.filter(row=>row.width===width),concurrency=mapBrowserCaseConcurrency(width);/* Bound synthetic MapLibre software-GPU contention; all cases and all assertions remain mandatory. */for(let offset=0;offset<variants.length;offset+=concurrency){const results=await Promise.allSettled(variants.slice(offset,offset+concurrency).map(({theme,design})=>verifyCase(width,theme,design)));for(const result of results)if(result.status==='rejected')throw result.reason;}}assert.equal(cases,assignedCases.length,'Complete assigned viewport/theme/design coverage');if(perfEnabled&&mapBrowserMemoryProbe(process.env.MID_MAP_QA_SHARD))await verifyCase(390,'light','next',true);if(perfRows.length){
+try{await verifyCanonicalTimelineSelection();await verifyHomeEndControlledSeek();await verifyCloudFrameCallbacks();for(const {width,theme,design} of assignedCases)if(design==='next'&&[320,390,430,834].includes(width))await verifySurroundings(width,theme);for(const width of [...new Set(assignedCases.map(row=>row.width))]){const variants=assignedCases.filter(row=>row.width===width),concurrency=mapBrowserCaseConcurrency(width);/* Bound synthetic MapLibre software-GPU contention; all cases and all assertions remain mandatory. */for(let offset=0;offset<variants.length;offset+=concurrency){const results=await Promise.allSettled(variants.slice(offset,offset+concurrency).map(({theme,design})=>verifyCase(width,theme,design)));for(const result of results)if(result.status==='rejected')throw result.reason;}}assert.equal(cases,assignedCases.length,'Complete assigned viewport/theme/design coverage');if(perfEnabled&&mapBrowserMemoryProbe(process.env.MID_MAP_QA_SHARD))await verifyCase(390,'light','next',true);if(perfRows.length){
  const rows=perfRows.sort((a,b)=>a.width-b.width||a.theme.localeCompare(b.theme)||a.design.localeCompare(b.design));
  const report={schema:'mid.map.runtime.fixture.v2',version:JSON.parse(readFileSync(new URL('../package.json',import.meta.url))).version,commit:process.env.GITHUB_SHA||null,shard:process.env.MID_MAP_QA_SHARD||'all',kind:'synthetic-Vite-MapLibre-fixture-not-user-CWV',cases:rows};
  const serialized=JSON.stringify(report),safeShard=String(report.shard).replace(/[^A-Za-z0-9_-]/g,'_');

@@ -599,6 +599,18 @@ test('cancelled installer jobs remain fail-closed with absent or deceptive logs'
   {retry:false,reason:'incomplete-job-inventory'});
  assert.equal(selfHealClassify({jobs:cancelled,attempt:2,failedLog:'HTTP 503'}).retry,false);
 });
+test('self-heal rejects any additional unqualified job conclusion',()=>{
+ for(const conclusion of ['timed_out','action_required','neutral','stale','startup_failure','unknown',null,undefined]){
+  const jobs=selfHealBrowserJobs();jobs.jobs[1].conclusion=conclusion;
+  for(const failedLog of [selfHealTimeoutLog,'HTTP 503 upstream'])
+   assert.deepEqual(selfHealClassify({jobs,failedLog}),{retry:false,reason:'additional-job-conclusion-unqualified'});
+ }
+ for(const conclusion of ['success','skipped']){
+  const jobs=selfHealBrowserJobs();jobs.jobs[1].conclusion=conclusion;
+  assert.equal(selfHealClassify({jobs}).retry,true);
+  assert.equal(selfHealClassify({jobs,failedLog:'HTTP 503 upstream',attempt:2}).retry,true);
+ }
+});
 test('browser attempt two never retries via a stray HTTP status',()=>{
  assert.equal(selfHealClassify({attempt:2,failedLog:selfHealTimeoutLog+'\nHTTP 503 upstream'}).retry,false);
 });

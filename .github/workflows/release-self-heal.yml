@@ -124,6 +124,9 @@ jobs:
           if jq -e 'any(.jobs[]; .conclusion == "cancelled")' "$scratch/jobs.json" >/dev/null; then
             hold_evidence cancelled-jobs-require-operator-provenance
           fi
+          if jq -e 'any(.jobs[]; (.conclusion | IN("success","failure","skipped") | not))' "$scratch/jobs.json" >/dev/null; then
+            hold_evidence additional-job-conclusion-unqualified
+          fi
           failed_count="$(jq '[.jobs[] | select(.conclusion == "failure")] | length' "$scratch/jobs.json")"
           if [ "$failed_count" = 0 ]; then hold_evidence no-failed-jobs; fi
           if [ "$failed_count" != 1 ]; then hold_evidence multiple-failed-jobs; fi

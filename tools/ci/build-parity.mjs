@@ -7,7 +7,8 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
 
-const SHA=/^[a-f0-9]{40}$/, HASH=/^[a-f0-9]{64}$/;
+const SHA=/^[a-f0-9]{40}$/, HASH=/^[a-f0-9]{64}$/, VERSION=/^\d+\.\d+\.\d+\.\d+$/;
+const matches=(pattern,value)=>typeof value==='string'&&pattern.test(value);
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const canonical=value=>JSON.stringify(Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b,'en'))));
 const safePath=p=>typeof p==='string'&&p.length>0&&p.length<1024&&!p.includes('\\')&&!p.includes('\0')&&!path.posix.isAbsolute(p)&&p.split('/').every(s=>s!==''&&s!=='.'&&s!=='..');
@@ -18,17 +19,17 @@ export function environmentFingerprint(env) {
 }
 export function validateManifest(m) {
   if(m?.schema!=='mid.build-parity.v1'||m.releaseAuthorized!==false||!m.inputs||
-      !SHA.test(m.inputs.sourceSha)||!SHA.test(m.inputs.treeSha)||!HASH.test(m.inputs.lockSha)||!HASH.test(m.inputs.environmentSha)) throw Error('Invalid build provenance');
+      !matches(SHA,m.inputs.sourceSha)||!matches(SHA,m.inputs.treeSha)||!matches(HASH,m.inputs.lockSha)||!matches(HASH,m.inputs.environmentSha)) throw Error('Invalid build provenance');
   const keys=Object.keys(m.inputs).sort().join(',');
   const legacy='arch,environmentSha,image,lockSha,node,npm,platform,sourceSha,treeSha';
   const prepared='arch,environmentSha,image,lockSha,node,npm,platform,preparedLockSha,preparedTreeSha256,preparedVersion,sourceSha,treeSha';
   if(keys!==legacy&&keys!==prepared)throw Error('Unknown or missing build input');
-  if(keys===prepared&&(!HASH.test(m.inputs.preparedLockSha)||!HASH.test(m.inputs.preparedTreeSha256)||!/^\d+\.\d+\.\d+\.\d+$/.test(m.inputs.preparedVersion)))throw Error('Invalid prepared build input');
+  if(keys===prepared&&(!matches(HASH,m.inputs.preparedLockSha)||!matches(HASH,m.inputs.preparedTreeSha256)||!matches(VERSION,m.inputs.preparedVersion)))throw Error('Invalid prepared build input');
   for(const key of ['node','npm','platform','arch','image']) if(typeof m.inputs[key]!=='string'||!m.inputs[key]||m.inputs[key].length>200) throw Error('Missing toolchain identity');
   if(!Array.isArray(m.files)||m.files.length<1||m.files.length>30000)throw Error('Incomplete build inventory');
   const names=new Set();let bytes=0;
   for(const f of m.files){
-    if(!safePath(f?.path)||names.has(f.path)||!HASH.test(f.sha256)||!Number.isSafeInteger(f.bytes)||f.bytes<0)throw Error('Unsafe or duplicate build file');
+    if(!safePath(f?.path)||names.has(f.path)||!matches(HASH,f.sha256)||!Number.isSafeInteger(f.bytes)||f.bytes<0)throw Error('Unsafe or duplicate build file');
     if(Object.keys(f).sort().join(',')!=='bytes,path,sha256')throw Error('Unknown file metadata');
     names.add(f.path);bytes+=f.bytes;
   }
@@ -36,7 +37,7 @@ export function validateManifest(m) {
   const identity=m.identity;
   if(!identity||Object.keys(identity).sort().join(',')!=='assetCount,assetsSha256,builtAtUtc,schema,sourceGitSha,version')throw Error('Unknown or missing build identity metadata');
   if(identity?.schema!=='mid.web-build-identity.v1'||identity.sourceGitSha!==m.inputs.sourceSha||
-     !/^\d+\.\d+\.\d+\.\d+$/.test(identity.version)||!Number.isFinite(Date.parse(identity.builtAtUtc))||
+     !matches(VERSION,identity.version)||typeof identity.builtAtUtc!=='string'||!Number.isFinite(Date.parse(identity.builtAtUtc))||
      new Date(identity.builtAtUtc).toISOString()!==identity.builtAtUtc||identity.assetCount!==m.files.length-1)throw Error('Invalid build identity');
   if(m.inputs.preparedVersion&&identity.version!==m.inputs.preparedVersion)throw Error('Prepared build version mismatch');
   const digest=createHash('sha256');
