@@ -11,6 +11,17 @@ on:
       - tools/ci/build-once-ab.mjs
       - scripts/lib/regression-execution-observation.mjs
       - tools/ci/build-parity.mjs
+      - tools/ci/installer-build-inputs.test.mjs
+      - tools/ci/installer-build-reuse.mjs
+      - tools/ci/installer-build-reuse.test.mjs
+      - tools/ci/installer-reuse-native.mjs
+      - tools/ci/installer-reuse-native.test.mjs
+      - tools/ci/release-chain-integrity.mjs
+      - tools/ci/release-chain-integrity.test.mjs
+      - tools/ci/release-reservation-observation.mjs
+      - tools/ci/installer-reuse-transport.mjs
+      - ci/github/workflows/install-mid.yml
+      - .github/workflows/install-mid.yml
       - tools/ci/build-transfer-observation.mjs
       - tools/ci/build-transfer-observation.test.mjs
       - tools/ci/release-build-inputs.mjs
@@ -20,6 +31,8 @@ on:
       - tools/ci/protected-build-ab.mjs
       - tools/ci/protected-installer-payload.mjs
       - tools/ci/mid-source-claim.mjs
+      - tools/ci/premerge-ab-admission.mjs
+      - tools/ci/premerge-ab-admission.test.mjs
       - tools/ci/mid-merge-outcome.mjs
       - tools/ci/attested-reuse-policy.mjs
       - ci/github/workflows/agent-source-release.yml

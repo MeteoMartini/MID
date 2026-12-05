@@ -4,6 +4,19 @@ import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {acquireAtomicClaim,githubClaimTransport} from './cd-atomic-claim.mjs';
 import {runMergeOutcome} from './mid-merge-outcome.mjs';
+import {runPremergeABAdmission} from './premerge-ab-admission.mjs';
+// Testable ordering around the real single reservation; this helper does not
+// choose a transport, authorize a host, or retry any operation.
+export async function admitAndReserveSourceMerge({current,admit,prepare,reserve}){
+ const admission=await admit(current);
+ const beforeClaim=await prepare();
+ if(JSON.stringify(beforeClaim)!==JSON.stringify(current))throw Error('MID_CLAIM_ADMISSION_REF_DRIFT');
+ const claim=await reserve();
+ if(!claim.acquired)throw Error('MID_SOURCE_CLAIM_'+claim.reason);
+ const after=await prepare();
+ if(JSON.stringify(after)!==JSON.stringify(current))throw Error('MID_CLAIM_FINAL_REF_DRIFT');
+ return {claim,admission};
+}
 export async function acquireSourceMergeClaim(env=process.env){
  // Reuse protected-host, exact open PR, synthetic-tree and repeated ref fences.
  const current=await runMergeOutcome('prepare',env);
@@ -11,11 +24,14 @@ export async function acquireSourceMergeClaim(env=process.env){
  const pkg=JSON.parse(await readFile(new URL('../../package.json',import.meta.url),'utf8'));
  const {scope:s}=current;
  const scope={kind:'source-merge',pr:s.number,version:pkg.version,epochSha:s.workflowSha,baseSha:s.baseSha,headSha:s.headSha,round:0};
- const claim=await acquireAtomicClaim({scope,owner:'source-bot:'+s.botRunId+':'+s.botAttempt,...githubClaimTransport({token:env.GH_TOKEN,baseSha:s.baseSha})});
- if(!claim.acquired)throw Error('MID_SOURCE_CLAIM_'+claim.reason);
- // Re-read once more after claiming and before letting the existing PUT run.
- const after=await runMergeOutcome('prepare',env);
- if(JSON.stringify(after)!==JSON.stringify(current))throw Error('MID_CLAIM_FINAL_REF_DRIFT');
+ // Full native A/B admission precedes the FIRST create-only reservation. An
+ // unfinished or invalid run cannot consume a merge claim or reach the PUT.
+ const {claim,admission}=await admitAndReserveSourceMerge({current,
+  admit:()=>runPremergeABAdmission(current,env),
+  prepare:()=>runMergeOutcome('prepare',env),
+  reserve:()=>acquireAtomicClaim({scope,owner:'source-bot:'+s.botRunId+':'+s.botAttempt,...githubClaimTransport({token:env.GH_TOKEN,baseSha:s.baseSha})})
+ });
+ console.log('MID premerge A/B admission: '+JSON.stringify({schema:admission.schema,sourceSha:s.headSha,sourceTree:current.treeSha,applicable:admission.applicable,runId:admission.runId??null,attempt:admission.attempt??null,releaseAuthorized:false,reuseAuthorized:false}));
  return claim;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
