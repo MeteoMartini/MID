@@ -140,8 +140,8 @@ test('native installer HTTP adapter enforces response identity, content type and
  let calls=0;const mk=(status,body,type,url)=>{const r=new Response(body,{status,headers:{'content-type':type}});Object.defineProperty(r,'url',{value:url});return r};
  const env={GH_TOKEN:'synthetic-noncredential'};
  const api=createInstallerApi(env,async(url,o)=>{calls++;assert.equal(o.redirect,'error');assert.equal(o.method,'GET');return mk(200,'{"ok":true}','application/json',url)});
- for(let i=0;i<30;i++)assert.deepEqual(await api('GET','test'),{status:200,data:{ok:true}});
- await assert.rejects(api('GET','test'),/REQUEST_LIMIT/);assert.equal(calls,30);
+ for(let i=0;i<42;i++)assert.deepEqual(await api('GET','test'),{status:200,data:{ok:true}});
+ await assert.rejects(api('GET','test'),/REQUEST_LIMIT/);assert.equal(calls,42);
  const foreign=createInstallerApi(env,async url=>mk(200,'{}','application/json','https://invalid.example/'));await assert.rejects(foreign('GET','test'),/RESPONSE_HOST/);
  const badType=createInstallerApi(env,async url=>mk(200,'{}','text/html',url));await assert.rejects(badType('GET','test'),/RESPONSE_TYPE/);
  const missing=createInstallerApi(env,async url=>mk(404,'{}','application/json',url));assert.deepEqual(await missing('GET','test'),{status:404});
@@ -201,7 +201,7 @@ test('exact receipt, delayed GET visibility and package-bound run; no repeated P
 });
 test('only a fully verified inert bot push is ignored by both fences',async()=>{
  const good=dispatchFixture({mode:'skipGood'});await dispatchInstallerOnce(good.args);assert.equal(good.posts,1);
- for(const mode of ['skipActor','skipBlob','skipSteps','skipDuplicate','skipMissing','skipRunId']){const f=dispatchFixture({mode});await assert.rejects(dispatchInstallerOnce(f.args),/EXISTING_OR_UNKNOWN_RUN/);assert.equal(f.posts,0)}
+ for(const mode of ['skipActor','skipBlob','skipSteps','skipDuplicate','skipMissing','skipRunId']){const f=dispatchFixture({mode});await assert.rejects(dispatchInstallerOnce(f.args),/EXISTING_OR_UNKNOWN_RUN|INERT_VISIBILITY_EXHAUSTED/);assert.equal(f.posts,0)}
 });
 test('inert inventory with delayed receipt fits publisher request budget',async()=>{
  const f=dispatchFixture({mode:'skipGood'});const get=f.args.get;let receipts=0;
@@ -297,4 +297,70 @@ test('visibility budget exhausted before second fence cannot authorize POST',asy
  const f=dispatchFixture({mode:'skipGood'}),get=f.args.get;let prs=0;
  f.args.get=async path=>{const r=await get(path);if(path==='pulls/1088'&&++prs!==3){r.data.state='open';r.data.merged=false;r.data.merged_by=null}return r};
  await assert.rejects(dispatchInstallerOnce(f.args),/MID_INSTALL_DISPATCH_PR_/);assert.equal(f.posts,0);assert.equal(prs,4);
+});
+
+// Regression for the real .571 pre-dispatch visibility collision. Native shape,
+// no broad retry, no refund/replay, and no fabricated acceptance of pending jobs.
+test('known bot push visibility settles before or after claim; still one POST',async()=>{
+ for(const fence of [1,2])for(const kind of ['run','detail','jobs','jobStatus']){
+  const f=dispatchFixture({mode:'skipGood'}),get=f.args.get;let lists=0,pauses=0,claims=0;
+  const acquire=f.args.acquire;f.args.acquire=async(...a)=>{claims++;return acquire(...a)};
+  f.args.get=async path=>{const r=await get(path);
+   if(path.includes('/runs?head_sha=')){lists++;if(kind==='run'&&lists===fence){r.data.workflow_runs[0].status='in_progress';r.data.workflow_runs[0].conclusion=null}}
+   if(path==='actions/runs/444'&&kind==='detail'&&lists===fence){r.data={...r.data,status:'queued',conclusion:null}}
+   if(path.includes('/attempts/1/jobs')&&kind==='jobs'&&lists===fence){r.data.jobs=r.data.jobs.slice(0,7);r.data.total_count=7}
+   if(path.includes('/attempts/1/jobs')&&kind==='jobStatus'&&lists===fence){r.data.jobs[0].status='queued';r.data.jobs[0].conclusion=null}
+   return r};
+  f.args.pause=async n=>{assert.equal(n,1);pauses++;assert.equal(f.posts,0);assert.equal(claims,fence===1?0:1)};
+  await dispatchInstallerOnce(f.args);assert.equal(pauses,1);assert.equal(claims,1);assert.equal(f.posts,1);
+ }
+});
+test('visibility exhaustion before claim has no reservation; after claim has no replay',async()=>{
+ for(const fence of [1,2]){
+  const f=dispatchFixture({mode:'skipGood'}),get=f.args.get;let lists=0,claims=0,pauses=[];
+  const acquire=f.args.acquire;f.args.acquire=async(...a)=>{claims++;return acquire(...a)};
+  f.args.get=async path=>{const r=await get(path);if(path.includes('/runs?head_sha=')&&++lists>=fence){r.data.workflow_runs[0].status='queued';r.data.workflow_runs[0].conclusion=null}return r};
+  f.args.pause=async n=>{pauses.push(n)};
+  await assert.rejects(dispatchInstallerOnce(f.args),/INERT_VISIBILITY_EXHAUSTED/);
+  assert.deepEqual(pauses,[1,2,3,4]);assert.equal(claims,fence===1?0:1);assert.equal(f.posts,0);
+ }
+});
+test('a dispatch appearing during settling is terminal; no pause on malformed identity or executed steps',async()=>{
+ const paths=['actor','head','attempt','steps','duplicate','workflow'];
+ for(const kind of paths){const f=dispatchFixture({mode:'skipGood'}),get=f.args.get;let pauses=0,claims=0;
+  f.args.pause=async()=>{pauses++};f.args.acquire=async()=>{claims++;throw Error('must not claim')};
+  f.args.get=async path=>{const r=await get(path);
+   if(path.includes('/runs?head_sha=')){const run=r.data.workflow_runs[0];if(kind==='actor')run.actor={};if(kind==='head')run.head_sha=sha('e');if(kind==='attempt')run.run_attempt=2;if(kind==='workflow')run.workflow_id=1}
+   if(path.includes('/attempts/1/jobs')){if(kind==='steps')r.data.jobs[0].steps=[{}];if(kind==='duplicate')r.data.jobs[1].id=r.data.jobs[0].id}
+   return r};
+  await assert.rejects(dispatchInstallerOnce(f.args),/EXISTING_OR_UNKNOWN_RUN/);assert.equal(pauses,0);assert.equal(claims,0);assert.equal(f.posts,0);
+ }
+ const f=dispatchFixture({mode:'skipGood'}),get=f.args.get;let lists=0;
+ f.args.get=async path=>{const r=await get(path);if(path.includes('/runs?head_sha=')){lists++;if(lists===1){r.data.workflow_runs[0].status='queued';r.data.workflow_runs[0].conclusion=null}else r.data.workflow_runs.push({...r.data.workflow_runs[0],id:445,event:'workflow_dispatch'}),r.data.total_count=2}return r};
+ await assert.rejects(dispatchInstallerOnce(f.args),/EXISTING_OR_UNKNOWN_RUN/);assert.equal(f.posts,0);
+});
+test('settling shares one budget across fences; refs are rechecked after the wait',async()=>{
+ const f=dispatchFixture({mode:'skipGood'}),get=f.args.get;let lists=0,paused=0;
+ f.args.get=async path=>{const r=await get(path);if(path.includes('/runs?head_sha=')){lists++;if([1,2,4,5].includes(lists)){r.data.workflow_runs[0].status='queued';r.data.workflow_runs[0].conclusion=null}}return r};
+ f.args.pause=async n=>{assert.equal(n,++paused)};
+ await dispatchInstallerOnce(f.args);assert.equal(paused,4);assert.equal(f.posts,1);assert.ok(f.requests+1<=42);
+ const drift=dispatchFixture({mode:'skipGood'}),dg=drift.args.get;let wait=false;
+ drift.args.get=async path=>{const r=await dg(path);if(path.includes('/runs?head_sha=')&&!wait){r.data.workflow_runs[0].status='queued';r.data.workflow_runs[0].conclusion=null}if(path==='branches/main'&&wait)r.data.commit.sha=sha('e');return r};
+ drift.args.pause=async()=>{wait=true};await assert.rejects(dispatchInstallerOnce(drift.args),/REF_DRIFT/);assert.equal(drift.posts,0);
+});
+
+test('native HTTP cap covers maximal shared inventory, PR and receipt lag with one POST',async()=>{
+ const f=dispatchFixture({mode:'skipGood'}),get=f.args.get;let lists=0,prs=0,receipts=0,calls=0;
+ const api=createInstallerApi({GH_TOKEN:'synthetic-noncredential'},async(url,o)=>{
+  calls++;const path=url.replace('https://api.github.com/repos/MeteoMartini/MID/','');let r;
+  if(o.method==='POST')r=await f.args.post(path,JSON.parse(o.body));
+  else{r=await get(path);
+   if(path==='pulls/1088'&&++prs<3){r.data.state='open';r.data.merged=false;r.data.merged_by=null}
+   if(path.includes('/runs?head_sha=')){lists++;if([1,2,4,5].includes(lists)){r.data.workflow_runs[0].status='queued';r.data.workflow_runs[0].conclusion=null}}
+   if(path==='actions/runs/123'&&++receipts<3)r={status:404,data:{}};
+  }
+  const response=new Response(JSON.stringify(r.data),{status:r.status,headers:{'content-type':'application/json'}});Object.defineProperty(response,'url',{value:url});return response;
+ });
+ await dispatchInstallerOnce({...f.args,get:p=>api('GET',p),post:(p,b)=>api('POST',p,b)});
+ assert.equal(f.posts,1);assert.equal(calls+1,42); // native wrapper also reads package.json once
 });

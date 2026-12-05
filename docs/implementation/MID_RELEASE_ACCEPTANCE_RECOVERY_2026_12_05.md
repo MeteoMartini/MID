@@ -1,0 +1,99 @@
+# MID: belastbare Release-Abnahme und gezielte Wiederaufnahme
+
+Stand: 05.12.2026. Entwurf für geprüfte Integration; kein Ersatz bestehender
+Release-, Schutz- oder Wiederverwendungsverträge. Kein Anspruch auf Fehlerfreiheit.
+Ziel: belegte Fehlerklassen abfangen, unbekannte Zustände sicher anhalten und
+menschlich autorisierte Recovery ohne neue Builds oder Schutzabbau ermöglichen.
+
+## Konkreter .571-Vorfall und unmittelbare Recovery
+
+- Source-PR #1096, HEAD `5fd6b0d9ab0ac3db6845517575b40a426fd80d1f`.
+- Native A/B-Qualifikation 47489174312: alle 25 Jobs erfolgreich vor Merge;
+  vollständiges Source-Gate 47491352217 erfolgreich.
+- Merge `adb74277d08f1150cd05682a26b9918318821fd1`, Paketcommit
+  `06c00d0cf60fc411f737ee87a266aa267e967569`.
+- Publisher 47492158448 brach mit `MID_INSTALL_DISPATCH_EXISTING_OR_UNKNOWN_RUN`
+  nach Claim und vor Dispatch-POST ab. Originalclaim
+  `df7dfc2ef28365989f3819170c8fa044433a9435` bleibt unverändert.
+- Push-Installer 47492217608 ist vollständig skipped: 14 bekannte Jobs ohne
+  Schritte, exakter Workflowblob `e679cb19a517e74ccca7ba57e0008e71b46ba74d`.
+  Seine Job-Erstellung nach dem Publisherfehler ist mit verzögerter Sichtbarkeit
+  vereinbar. Der historische Zwischenzustand wurde nicht aufgezeichnet; eine
+  vollständige historische API-Antwort darf daraus nicht erfunden werden.
+- Einmaliger bestehender manueller Notfallpfad: Installer 47493062343 mit
+  `expected_package_sha=06c00d0cf60fc411f737ee87a266aa267e967569`.
+  Keine Claimlöschung, kein Bot-Replay, keine direkte Stable-Promotion.
+  Start ist kein Abnahmenachweis. Tatsächlicher Abschluss, Signatur und Consumer
+  müssen anhand ihrer Originaljobs/Artefakte gesondert bestätigt werden.
+
+## Reparatur im vorhandenen Dispatcher
+
+Beide unveränderten Herkunfts-/Ref-Fences müssen weiterhin erfolgreich sein.
+Der Aufrufer wartet zusätzlich ausschließlich lesend auf einen exakt erkannten
+Bot-Push desselben Pakets, Workflows, Repositories, Actors und Attempts. Der
+Workflowblob bleibt unverändert gepinnt. Jeder sichtbare Job muss eindeutige
+bekannte Identität und ein leeres Schrittinventar haben. Nur bekannte wartende
+Zustände mit `conclusion=null` oder abgeschlossene `skipped`-Jobs sind während
+Wartephasen zulässig. Dispatch ist erst bei **beiden** bestätigten abgeschlossenen
+Run-Ansichten und allen 14 abgeschlossenen skipped-Jobs zulässig.
+
+Ein gemeinsames Budget von vier Pausen (1, 2, 3, 4 Sekunden) gilt über beide
+Fences. Somit höchstens zehn Sekunden zusätzliches Warten; die vorhandene
+separate PR-Sichtbarkeitsgrenze bleibt bestehen. Vier weitere Inventarproben
+benötigen maximal zwölf GETs (Liste, Run, Jobs), daher Transportgrenze 30→42.
+Der unveränderliche Workflowblob wird einmal gelesen. Vor Dispatch werden Main
+und Stable erneut geprüft. Bei Erschöpfung: `INERT_VISIBILITY_EXHAUSTED`, kein
+POST. Kein Retry von Netzwerkfehlern, Schreibaufrufen oder unbekannten Zuständen.
+
+Claim, POST, Quittung und Readback behalten die bestehende Reihenfolge. Die
+Reparatur ändert weder Claimautorität noch Regeln, Tokens, Workflowberechtigungen,
+Reviews oder Abnahmeinventare. Bereits konsumierte Claims werden nicht reaktiviert.
+
+## Verbindlicher Ablauf und messbare Abnahmepunkte
+
+| Phase | Vollständiger Beleg | Verhalten bei Abbruch |
+| --- | --- | --- |
+| Qualifikation | aktuelle Stable/Main-SHAs, Verträge, Parallelbelegung; kombinierter Tree; vollständige Tests und erforderliches natives A/B vor Merge | Draft behalten; konkreten Fehler am selben Kandidaten beheben |
+| Source/Merge | erfolgreiches natives Source-Gate am exakten HEAD; kontrollierter Botmerge; atomarer Claim | unbekannte Mutation ausschließlich lesend klären; kein zweiter Merge |
+| Paket/Dispatch | exakter Merge→ZIP-Parent, Paket-SHA, geprüfte inerte Push-Inventare, unveränderlicher Claim; genau ein POST | erwartbare GET-Sichtbarkeit begrenzt abwarten; sonst phasengenauen Halt dokumentieren |
+| Installer | event-/paketgebundener Snapshot, vollständige Core-/Heavy-/Build-/Audit-/iOS-Jobs | Fehler klassifizieren; gezielte bestehende Recovery nur mit Originalbelegen und geltender Autorisierung |
+| Veröffentlichung | Worker-/Pages-Nachweise, Finalizer, Stable-Ref, Tag und Katalog am exakten Installcommit | keine vorgezogene Erfolgsmeldung, keine manuelle Stable-Manipulation |
+| Geschützte Abnahme | Originalsignatur und unabhängiger Consumer, exakte A/B- und Installer-Payloadbytes, volle Job-/Attempt-/Artefaktidentität | Signatur/Consumer konkret diagnostizieren; Erfolg des Installers reicht nicht |
+| Produktive Wiederverwendung | separat qualifizierter ausführender Consumer plus versionierter Äquivalenzvertrag und native End-to-End-Abnahme | bestehender Vollpfad bleibt aktiv; kein Freischalten durch bloßes Flag |
+
+## Noch zu qualifizierende Weiterentwicklung
+
+1. Vollständiges A/B bei betroffenen Änderungen als **vor Merge erzwungene**
+   Voraussetzung in den bestehenden Publisher aufnehmen. Manuelles Draft-Halten
+   hat .571 geschützt, ist aber keine dauerhaft implementierte Automatik.
+2. Diagnosequittungen vor/nach reservierenden Schritten create-only sichern:
+   Phase, exakte Identität, letzter bestätigter GET, Fehlerklasse und eindeutig
+   zulässige nächste Aktion; keine Secrets oder ungefilterten Providerantworten.
+   Eine vor POST geschriebene Absicht beweist nach einem Crash nicht, dass kein
+   POST erfolgte. Unbekannte POST-Ergebnisse bleiben nicht wiederholbar.
+3. Wiederaufnahme nur über ausdrücklich qualifizierte, existente Recoverypfade.
+   Kein Ablauf darf eine fehlende Antwort als Nichtexekution, einen Claim als
+   Erfolg oder einen grünen Test als Deploymentberechtigung interpretieren.
+4. Produktiven Build-Consumer erst separat implementieren und adversarial prüfen:
+   Signer-Workflow/Job/Attempt, Source-/Tree-/Lock-/Toolchain-/Build-Konfiguration,
+   Artefakt-ID/Originaldigest und alle Dateien vor Entpacken prüfen. Keine
+   Tests/Regressionsresultate wiederverwenden. Bei belegter Inkompatibilität darf
+   nur der vertraglich qualifizierte vollständige Buildpfad greifen; bei
+   Herkunfts-/Signaturabweichung harter Halt, kein stilles Erfolgsfallback.
+5. Nachfolger genau einmal nach belegtem Abschluss des Vorgängers aktivieren.
+   Bestehenden Train und Koordinator nutzen; keine zweite Release-Automation.
+
+## Tests und Ausstiegskriterien
+
+Die fokussierte Dispatcher-Suite umfasst ursprüngliche Claim-/POST-/Quittungs-/
+Recovery-Negativfälle sowie Sichtbarkeitsverzögerungen vor und nach Claim für
+Listenstatus, Detailstatus, partielle Inventare und wartende Jobs. Zusätzliche
+Prüfungen: Budgeterschöpfung, fremder Actor/Head/Attempt/Workflow, ausgeführte
+Schritte, doppelte Jobidentität, ein während des Wartens auftauchender Dispatch,
+Ref-Drift und gemeinsame Maximalbudgets über echten Response-Streaming-Transport.
+
+Lokale Tests sind keine native GitHub- oder produktive Recovery-Abnahme.
+Vor Integration: aktuelle promovierte Stable-Basis erneut prüfen, Delta dort
+übernehmen, Draft-/Source-QA und bestehende vollständige Releasekette durchlaufen.
+Danach den ersten automatischen Dispatch einschließlich Originalquittung,
+Signatur und Consumer nachlesen. Erst dann ist die Reparatur produktiv belegt.

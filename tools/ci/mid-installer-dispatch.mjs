@@ -25,17 +25,20 @@ export async function persistInstallerReceipt(env,receipt){
 }
 const SKIP_WORKFLOW_BLOB='e679cb19a517e74ccca7ba57e0008e71b46ba74d';
 const SKIP_JOBS=['Release-ZIP prüfen und immutable Snapshot vorbereiten','Vollständig geprüften Release sammeln und committen','Geprüften MID-Worker sicher automatisch veröffentlichen','GitHub-Pages-Artefakt parallel vorbereiten','MID auf GitHub Pages veröffentlichen · Versuch 1','Pages-Retry abkühlen · 1','MID auf GitHub Pages veröffentlichen · Versuch 2','Pages-Retry abkühlen · 2','MID auf GitHub Pages veröffentlichen · Versuch 3','Erfolgreichen Pages-/Worker-Release finalisieren','SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren','Release-Core, Build, Audit und iOS prüfen','Release-Heavy · ${{ matrix.shard }} · ${{ matrix.map_group }}','Release-Core-Regression · ${{ matrix.shard }}'];
-function exactBotPushSkip(r,zip){return positive(r?.id)&&r.workflow_id===WID&&r.path==='.github/workflows/install-mid.yml'&&r.event==='push'&&r.head_branch==='main'&&r.head_sha===zip&&sameRepo(r.repository)&&sameRepo(r.head_repository)&&bot(r.actor)&&bot(r.triggering_actor)&&r.run_attempt===1&&r.status==='completed'&&r.conclusion==='skipped'}
-export async function requireEmptyOrInertInventory(inventory,zip,read){
+function exactBotPushIdentity(r,zip){return positive(r?.id)&&r.workflow_id===WID&&r.path==='.github/workflows/install-mid.yml'&&r.event==='push'&&r.head_branch==='main'&&r.head_sha===zip&&sameRepo(r.repository)&&sameRepo(r.head_repository)&&bot(r.actor)&&bot(r.triggering_actor)&&r.run_attempt===1}
+function exactBotPushSkip(r,zip){return exactBotPushIdentity(r,zip)&&r.status==='completed'&&r.conclusion==='skipped'}
+function pendingBotPush(r,zip){return exactBotPushIdentity(r,zip)&&['queued','in_progress','requested','waiting','pending'].includes(r.status)&&r.conclusion===null}
+export async function requireEmptyOrInertInventory(inventory,zip,read,{allowPending=false}={}){
  if(!Array.isArray(inventory?.workflow_runs)||inventory.total_count!==inventory.workflow_runs.length||inventory.total_count>1)fail('EXISTING_OR_UNKNOWN_RUN');
- if(inventory.total_count===0)return;
- const r=inventory.workflow_runs[0];if(!exactBotPushSkip(r,zip))fail('EXISTING_OR_UNKNOWN_RUN');
+ if(inventory.total_count===0)return true;
+ const r=inventory.workflow_runs[0];if(!exactBotPushSkip(r,zip)&&!(allowPending&&pendingBotPush(r,zip)))fail('EXISTING_OR_UNKNOWN_RUN');
  const file=await read('contents/.github/workflows/install-mid.yml?ref='+zip);
  if(file?.type!=='file'||file.path!=='.github/workflows/install-mid.yml'||file.sha!==SKIP_WORKFLOW_BLOB)fail('EXISTING_OR_UNKNOWN_RUN');
- const actual=await read('actions/runs/'+r.id);if(actual?.id!==r.id||!exactBotPushSkip(actual,zip))fail('EXISTING_OR_UNKNOWN_RUN');
+ const actual=await read('actions/runs/'+r.id);if(actual?.id!==r.id||(!exactBotPushSkip(actual,zip)&&!(allowPending&&pendingBotPush(actual,zip))))fail('EXISTING_OR_UNKNOWN_RUN');
  const jobs=await read('actions/runs/'+r.id+'/attempts/1/jobs?per_page=100');
- if(jobs?.total_count!==SKIP_JOBS.length||!Array.isArray(jobs.jobs)||jobs.jobs.length!==SKIP_JOBS.length)fail('EXISTING_OR_UNKNOWN_RUN');
- const names=new Set(),ids=new Set();for(const j of jobs.jobs){if(!positive(j.id)||ids.has(j.id)||names.has(j.name)||!SKIP_JOBS.includes(j.name)||j.run_id!==r.id||j.run_attempt!==1||j.status!=='completed'||j.conclusion!=='skipped'||!Array.isArray(j.steps)||j.steps.length!==0)fail('EXISTING_OR_UNKNOWN_RUN');ids.add(j.id);names.add(j.name)}
+ if(!Array.isArray(jobs?.jobs)||jobs.total_count!==jobs.jobs.length||jobs.jobs.length>SKIP_JOBS.length||(!allowPending&&jobs.jobs.length!==SKIP_JOBS.length))fail('EXISTING_OR_UNKNOWN_RUN');
+ const names=new Set(),ids=new Set();for(const j of jobs.jobs){if(!positive(j.id)||ids.has(j.id)||names.has(j.name)||!SKIP_JOBS.includes(j.name)||j.run_id!==r.id||j.run_attempt!==1||!((j.status==='completed'&&j.conclusion==='skipped')||(allowPending&&['queued','in_progress','requested','waiting','pending'].includes(j.status)&&j.conclusion===null))||!Array.isArray(j.steps)||j.steps.length!==0)fail('EXISTING_OR_UNKNOWN_RUN');ids.add(j.id);names.add(j.name)}
+ return exactBotPushSkip(r,zip)&&exactBotPushSkip(actual,zip)&&jobs.jobs.length===SKIP_JOBS.length&&jobs.jobs.every(j=>j.status==='completed'&&j.conclusion==='skipped');
 }
 // Verify the GitHub Contents envelope and Git object, not just its encoded length.
 export function packageVersion(response){
@@ -121,7 +124,7 @@ export async function dispatchInstallerOnce({scope,sourceRunId,publisherRunId,pu
  claimIdentity(scope);
  if(scope.kind!=='installer-dispatch'||![sourceRunId,publisherRunId,publisherAttempt].every(positive)||publisherAttempt>3||!valid(sourceHead)||!/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/.test(branch??'')||[get,acquire,verifyClaim,post,recordReceipt,pause].some(f=>typeof f!=='function'))fail('SCOPE');
  const zip=scope.headSha,merge=scope.baseSha,workflow=scope.epochSha;
- const budget={remaining:2},immutableWorkflowPath='contents/.github/workflows/install-mid.yml?ref='+zip;
+ const budget={remaining:2},inventoryBudget={remaining:4},immutableWorkflowPath='contents/.github/workflows/install-mid.yml?ref='+zip;
  let verifiedWorkflowFile;
  const read=async path=>{
   if(path===immutableWorkflowPath&&verifiedWorkflowFile)return structuredClone(verifiedWorkflowFile);
@@ -131,8 +134,14 @@ export async function dispatchInstallerOnce({scope,sourceRunId,publisherRunId,pu
  };
  const fence=async()=>{
   await verifyInstallerLineage({scope,sourceRunId,publisherRunId,publisherAttempt,sourceHead,branch,read,pause,budget});
-  const inventory=await read('actions/workflows/'+WID+'/runs?head_sha='+zip+'&per_page=100');
-  await requireEmptyOrInertInventory(inventory,zip,read);
+  // Only GET visibility settling. A known pending push never grants dispatch.
+  // The shared four-pause budget covers BOTH fences; no POST/claim retry.
+  for(;;){
+   const inventory=await read('actions/workflows/'+WID+'/runs?head_sha='+zip+'&per_page=100');
+   if(await requireEmptyOrInertInventory(inventory,zip,read,{allowPending:true}))break;
+   if(inventoryBudget.remaining===0)fail('INERT_VISIBILITY_EXHAUSTED');
+   await pause(5-inventoryBudget.remaining--);
+  }
   const main=await read('branches/main'),stable=await read('branches/mid-stable');
   if(main?.protected!==true||stable?.protected!==true||main.commit?.sha!==zip||stable.commit?.sha!==workflow)fail('REF_DRIFT');
  };
@@ -160,7 +169,7 @@ function nativeScope(env){
 export function createInstallerApi(env,fetchImpl=globalThis.fetch){
  let count=0;
  const api=async(method,path,body)=>{
-  if(++count>30)fail('REQUEST_LIMIT');
+  if(++count>42)fail('REQUEST_LIMIT');
   // 2026-03-10 removes merge_commit_sha from PR responses but supplies the
   // original run identity for dispatch POSTs. Pin only exact PR detail GETs
   // to the supported previous contract; never infer or omit the merge SHA.
