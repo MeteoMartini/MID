@@ -1,3 +1,9 @@
+# MID v0.9.85.572 · Stabile Kartenzeiten und belegte Release-Abnahme
+
+- Basis v0.9.85.571 028effe84635782681601f07f91204f3927c9a27; Installer47493062343 vollständig success.
+- .571 Signer47494287767 hielt wegen mehrfacher Source-Erfolge; keine vollständige geschützte A/B- oder produktive Reuse-Freigabe behauptet.
+- Neue vollständige kombinierte native Draft-/A/B-/Source-/Installer-/Signer-/Consumer-Abnahme erforderlich.
+
 # MID v0.9.85.571 · Strengere Release-Nachweise und sichere Worker-Vorbereitung
 
 - Basis v0.9.85.570 0f6460995ffa8c04bd9a8d670905f55356a97d18; AB-Original49fae427bf28eddf8801b59aba50c9d49f7f5537; RC133 #526.

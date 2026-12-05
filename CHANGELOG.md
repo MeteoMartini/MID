@@ -1,3 +1,9 @@
+# MID v0.9.85.572
+
+- Die gewählte Kartenzeit bleibt bei neu eintreffenden Katalogterminen erhalten. Ein notwendiger Ersatztermin wird ausdrücklich gekennzeichnet.
+- Veröffentlichungen behandeln kurzzeitig verzögerte GitHub-Nachweise zuverlässiger.
+- Automatische Wiederholungen stoppen bei zusätzlichen ungeklärten Prüfergebnissen.
+
 # MID v0.9.85.571
 
 - Veröffentlichungen prüfen ihre vollständigen Testnachweise genauer.

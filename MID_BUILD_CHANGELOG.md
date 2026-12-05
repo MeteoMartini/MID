@@ -1,3 +1,12 @@
+## MID v0.9.85.572 · 2026-12-05 · Stabile Kartenzeiten und belegte Release-Abnahme
+
+- Nur GET-Abgleich für exakt gebundene inerte Bot-Push-Inventare; keine erneuten Claim-/Dispatch-Schreibaufrufe.
+- RC1.35: zusätzliche unqualifizierte Jobzustände vor Logdownload und Retry sperren.
+- Mehrere Source-Erfolge nur über signierte unveränderliche Publisher-/Merge-/Dispatchclaims eindeutig zuordnen; keine Auswahl des neuesten grünen Laufs.
+- Kartensteuerung speichert die explizite UTC statt eines veränderlichen Katalogindex; nativer Termin-Select adressiert UTC, Slider bleibt positionsbasiert.
+- Phasengebundene create-only/private/fsync-Dispatchdiagnosen aus LC186 übernommen; keine zusätzliche POST-/Claimautorität.
+- Gemeinsame Buildmanifeste verlangen primitive Stringtypen; A/B-Scope umfasst auch seine vollständige Signer-/Publisher-Vertrauenskette und prüft Umbenennungen/Kopien konservativ.
+
 ## MID v0.9.85.571 · 2026-12-05 · Strengere Release-Nachweise und sichere Worker-Vorbereitung
 
 - A/B-Soll-/Istinventar und vollständige Testhashes exakt vergleichen; keine produktive Wiederverwendung allein daraus ableiten.
