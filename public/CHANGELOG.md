@@ -1,3 +1,8 @@
+# MID v0.9.85.574
+
+- Der Installer kann einen unabhängig signierten Build innerhalb desselben Veröffentlichungslaufs für alle zehn Regressionsteile wiederverwenden.
+- Alle Qualitätsprüfungen laufen weiterhin vollständig; unklare Herkunft, Signaturen oder Dateien stoppen die Veröffentlichung.
+
 # MID v0.9.85.573
 
 - Die Veröffentlichungsprüfung erkennt sowohl das bestehende als auch das separat qualifizierte künftige Installer-Profil.

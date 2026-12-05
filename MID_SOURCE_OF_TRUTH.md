@@ -1,3 +1,9 @@
+# MID v0.9.85.574 · Signaturgebundene Build-Wiederverwendung im Installer
+
+- Basis main=mid-stable .573 21fa493dcac2bfdb24af37055a8560bdb1ed39a7; Installer47556947963 und geschützte Signatur-/A/B-/Consumerkette47558509318 erfolgreich.
+- Automatischer .573-Installerstart durch Publisher47556839162 mit Originalreceipt und ohne Recovery verifiziert.
+- Produktive Wiederverwendung erst nach tatsächlicher neuer nativer Installer-/Signer-/Consumer-Abnahme belegt; keine vorgezogene Freigabe aus lokalen Tests.
+
 # MID v0.9.85.573 · Sicherer Übergang zur signierten Build-Wiederverwendung
 
 - Basis .572 43b22c3f9dca35478e48d87cfa7bcb2db9811ffa; ursprüngliche A/B47540871467 hatte 22 erfolgreiche, 2 fehlgeschlagene Jobs, Aggregator skipped; neue native QA auf exakt diesem Bootstrap-HEAD erforderlich.

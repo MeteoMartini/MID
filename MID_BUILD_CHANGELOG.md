@@ -1,3 +1,11 @@
+## MID v0.9.85.574 · 2026-12-05 · Signaturgebundene Build-Wiederverwendung im Installer
+
+- Isolierter Signierer prüft ursprüngliche Core-Eingaben, Build-, Payload- und Snapshotbytes; keine Appausführung oder Deploymentcredentials im Signierer.
+- Jeder Core-/Heavy-Consumer prüft online Sigstore, exakten Run/Attempt, Source/Tree/Lock/Toolchain/Environment und alle Payloadbytes vor atomarer Installation.
+- Nur authentifizierte Umgebungsabweichung verlangt den bisherigen vollständigen Build; keine Testergebniswiederverwendung.
+- Installerprofil93ec7e7157a9ad98f0505f54ba2bd56f07267461 bleibt identisch zum in .573 qualifizierten Dispatcher-/RUC-Profil; obligatorischer Signierer ab .574.
+- Vor-Merge-A/B-Admission wird vor der ersten Source-Reservierung im bestehenden Publisher erzwungen.
+
 ## MID v0.9.85.573 · 2026-12-05 · Sicherer Übergang zur signierten Build-Wiederverwendung
 
 - Vorbereitender, geschützter Bootstrap; alle drei Installer-Workflow-Spiegel bleiben byteidentisch auf e679cb19a517e74ccca7ba57e0008e71b46ba74d. Keine produktive Build-Wiederverwendung in .573.
