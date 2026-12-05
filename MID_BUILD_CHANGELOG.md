@@ -1,3 +1,9 @@
+## MID v0.9.85.571 · 2026-12-05 · Strengere Release-Nachweise und sichere Worker-Vorbereitung
+
+- A/B-Soll-/Istinventar und vollständige Testhashes exakt vergleichen; keine produktive Wiederverwendung allein daraus ableiten.
+- Cloudflare success/result, Bindinginventar, eindeutige Namen und numerische 100%-UUID-Rollbackidentität streng validieren; keine rohen Upstreamfehler ausgeben.
+- Bestehende native Modul-/FS-Regression um43 Fälle ergänzt; unveränderte Legacy-Pfadkompatibilität.
+
 ## MID v0.9.85.570 · 2026-12-04 · Verlässlichere Klimareferenzen, Modellwerte und Release-Planung
 
 - Selektiver SHA-gebundener Intake von #1050 (20 Pfade), #1054 (7 Pfade) und #526 Preflight-Fix (2 Pfade); keine Versionsspiegel vor dem etablierten Installer ändern.
