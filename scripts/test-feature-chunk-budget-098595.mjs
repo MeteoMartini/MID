@@ -40,17 +40,20 @@ assert.equal(chartBudgetFailures([
 ]).length,1,'splitting must not bypass total');
 assert.ok(chartBudgetFailures([{bytes:1,gzipBytes:NaN,brotliBytes:1}]).length);
 const failures=[];
-const charts=files.filter(item=>/^ChartsVendor-.*\.js$/.test(item.name)).map(item=>{
+function measure(item){
  const data=fs.readFileSync(path.join(assetsDir,item.name));
+ if(data.length!==item.bytes)throw Error('Feature asset size changed during measurement: '+item.name);
  return {...item,gzipBytes:gzipSync(data,{level:9}).length,brotliBytes:brotliCompressSync(data,{params:{[constants.BROTLI_PARAM_QUALITY]:11}}).length};
-});
+}
+const charts=files.filter(item=>/^ChartsVendor-.*\.js$/.test(item.name)).map(measure);
+const chartMeasurements=new Map(charts.map(item=>[item.name,item]));
 failures.push(...chartBudgetFailures(charts));
 console.log('ChartsVendor aggregate: '+Object.keys(chartLimits).map(key=>key+' '+charts.reduce((sum,item)=>sum+item[key],0)+'/'+chartLimits[key]+' B').join(' · '));
 for(const [label,pattern,maxBytes] of rules){const matches=files.filter(item=>pattern.test(item.name));if(!matches.length){failures.push(`${label}: Chunk fehlt`);continue}for(const item of matches)if(item.bytes>maxBytes)failures.push(`${label}: ${item.bytes} B > ${maxBytes} B (${item.name})`)}
 const excluded=/^(?:index-|MapLibreCore-|maplibre-gl-worker-|ChartsVendor-|ReactVendor-|esm-|web-|rolldown-runtime-|preload-helper-)/;
 const featureJs=files.filter(item=>item.name.endsWith('.js')&&!excluded.test(item.name));
 for(const item of featureJs)if(item.bytes>180_000)failures.push(`Feature-Chunk ${item.name}: ${item.bytes} B > 180000 B`);
-const report=files.sort((a,b)=>b.bytes-a.bytes).slice(0,18).map(item=>{const data=fs.readFileSync(path.join(assetsDir,item.name));return{...item,gzipBytes:gzipSync(data,{level:9}).length,brotliBytes:brotliCompressSync(data,{params:{[constants.BROTLI_PARAM_QUALITY]:11}}).length}});
+const report=files.sort((a,b)=>b.bytes-a.bytes).slice(0,18).map(item=>chartMeasurements.get(item.name)??measure(item));
 console.log('Feature-Chunk-Budget (Bytes · gzip · brotli):');
 for(const item of report)console.log(`- ${item.name}: ${item.bytes} · ${item.gzipBytes} · ${item.brotliBytes}`);
 if(failures.length){for(const failure of failures)console.error('✗ '+failure);process.exit(1)}

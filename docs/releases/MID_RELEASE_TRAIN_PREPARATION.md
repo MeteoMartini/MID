@@ -25,3 +25,20 @@ Der bestehende read-only Manifest-Preflight unterstützt `candidateMode: paralle
 
 ### Live-Übergangssemantik (CD-Abschluss-QA)
 Bei einer nachweislich laufenden Vorgänger-Veröffentlichung kann GitHub für einen unveränderten Draft noch die alte PR-Basis liefern. Ausschließlich im beratenden Parallelmodus sind der gepinnte Stable-SHA und die explizit verifizierten First-Parent-Kettenglieder bis Main zulässig; ein fremder SHA, eine geänderte Identität oder ein abweichender Vorgänger-Squash-Tree führen zum HOLD. Konflikte werden auch für Pfad-Präfixe an Segmentgrenzen und beide Rename-Seiten ausgewiesen. Nach Promotion weiterhin vollständige frische Requalifikation, keine Berechtigung aus diesem Ergebnis.
+
+
+## Verbindlicher Queue-Abschluss und verspätete Vorbereitung
+
+Für bereits autorisierte Folgearbeit muss der bestehende ChatGPT-Koordinator nach jeder frischen Stable-Integration und exakten kombinierten Draft-QA die Queue abgleichen: genau ein fachlich qualifizierter Kandidat auf chatgpt/v<Zielversion>-... oder codex/v<Zielversion>-..., tatsächliches MID_RELEASE_TARGET, nachgewiesene neue Stable-Ancestry, keine offene relevante Reviewblockade oder konkurrierende Source-PR. Erst dann mid-cd-successor ausdrücklich einreihen und PR/Head/Label zurücklesen. Historische Intake-Branches nicht allein mit einem Label als releasefähig ausgeben; bei einem nötigen kanonischen Nachfolger die exakten Original-SHAs/Blobs und QA-Historie erhalten, konsolidierte alte Drafts SHA-gebunden als ersetzt dokumentieren. Keine zweite Implementierung.
+
+Der geschützte Controller unterscheidet nun eine tatsächlich leere Queue von SUCCESSOR_PREPARATION_REQUIRED: Ein eigener Draft mit einem auf die aktuelle Version bezogenen Release-Target nennt PR/Head und fehlende Registrierung, kanonischen Branch oder Zielvertrag. Alte/auswärtige/Ready-Drafts erzeugen keine Aktivierungsberechtigung. Nur nachgewiesenes HTTP404 bedeutet fehlendes Target; 403, Timeout oder beschädigte Git-Bytes bleiben Fehler. Auch vor einem leeren Ergebnis werden die komplette Queue und geschützte Refs erneut geprüft. Ein erfolgreicher Prüfjob mit Wartestatus ist kein erfolgreicher Ready-Versuch.
+
+War der echte Post-Promotion-Lauf bereits leer, ist der sichere Anschluss eine einmalige erneute vollständige Nachabnahme auf derselben unveränderten Stable, kein neuer Build:
+
+1. Den Promoted-Stable-vertrauenswürdigen Controller mit --plan-recheck <qualificationRunId> <stableSha> <version> rein lesend ausführen oder dieselbe exportierte planSuccessorRecheck-Funktion über den bestehenden GitHub-GET-Connector auswerten. Vorherigen Plan niemals nach Drift weiterverwenden. Der Aufruf erzeugt weder Label noch Claim noch Ready.
+2. Nur bei SUCCESSOR_EMPTY_PASS_RECHECK_ELIGIBLE und laufendem autorisierten Nutzerauftrag die Originaldaten unmittelbar erneut prüfen und die bestehende GitHub-Job-Rerun-Aktion EINMAL mit dem ausgegebenen jobId aufrufen. Das ist der erste PRODUCER, nicht emptyPassJobId. Alle abhängigen Signatur-/A-B-Verifier und der Controller müssen frisch laufen. Kein neuer Scheduler, keine neue Berechtigung und kein separater Publisher.
+3. Native Run-/Attempt-/Job-Readbacks sichern. Bei unklarer Mutation ausschließlich lesen, nie erneut starten. Attempt>1, bestehender Claim, tatsächliche/unklare frühere Aktivierung, manuelle Attestation oder Drift sperren diese automatische Anschlusslane.
+4. Erst SUCCESSOR_READY_SOURCE_GATES_REQUIRED, unveränderte native Ready-PR und tatsächlicher neuer vollständiger Source-Gate-Run am exakten Head belegen die Aktivierung. Alle weiteren Gates bleiben zwingend. Erfolgs- und Wartestatus ausdrücklich auseinanderhalten.
+
+Kein dauerhafter Hintergrundprozess wird durch diese Arbeitsregel eingerichtet. Sie schließt die Anschlussarbeit des vorhandenen Koordinators für nutzerautorisierte Trains; laufende eigenständige Watches werden weder ersetzt noch verändert. Operative vollständige automatische Einreihung/Aktivierung bleibt bis einem echten qualifizierten nativen Lauf NOT VERIFIED.
+

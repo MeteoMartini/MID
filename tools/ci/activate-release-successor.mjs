@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {resolveProtectedSourceRequest} from './protected-source-attestation.mjs';
-import {acquireAtomicClaim,githubClaimTransport} from './cd-atomic-claim.mjs';
+import {acquireAtomicClaim,githubClaimTransport,claimIdentity} from './cd-atomic-claim.mjs';
 const REPO='MeteoMartini/MID',RID=1305110795,SHA=/^[a-f0-9]{40}$/;
 const own=r=>r?.id===RID&&r.full_name===REPO;
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -14,12 +14,82 @@ const fail=reason=>{throw Error('MID_SUCCESSOR_'+reason)};
 const identity=p=>[p?.number,p?.node_id,p?.state,p?.draft,p?.head?.sha,p?.head?.ref,p?.head?.repo?.id,p?.head?.repo?.full_name,p?.base?.sha,p?.base?.ref,p?.base?.repo?.id,p?.base?.repo?.full_name,p?.commits,p?.changed_files,p?.labels?.map(l=>l.name).sort()];
 const listIdentity=list=>JSON.stringify(list.map(identity).sort((a,b)=>a[0]-b[0]));
 const noRelease={mergeAuthorized:false,releaseAuthorized:false,reuseAuthorized:false};
+// Discovery never enrolls, refreshes or executes a Draft. A next-version target
+// is evidence of pending preparation, not permission to request Ready.
+export async function inspectUnenrolledSuccessors({rows,version,get}){
+ const next=version.split('.').map(Number);next[3]++;
+ if(!Number.isSafeInteger(next[3]))fail('INPUT');
+ const candidates=[];
+ for(const p of rows){
+  if(!p.draft||!own(p.head?.repo)||!own(p.base?.repo)||p.base.ref!=='main'||!/^(chatgpt|codex)\//.test(p.head.ref))continue;
+  let file;
+  try{file=await get('contents/MID_RELEASE_TARGET.json?ref='+p.head.sha)}
+  catch(e){if(e?.status===404)continue;throw e;}
+  const target=successorJson(file,'MID_RELEASE_TARGET.json');
+  if(target?.fromVersion!==version)continue;
+  const canonical=new RegExp('^(chatgpt|codex)/v'+next.join('.').replaceAll('.','\\.')+'-[A-Za-z0-9._-]+$').test(p.head.ref);
+  candidates.push({pr:p.number,headSha:p.head.sha,baseSha:p.base.sha,
+   targetVersion:typeof target.toVersion==='string'&&/^0(?:\.\d+){3}$/.test(target.toVersion)?target.toVersion:null,
+   blockers:['QUEUE_ENROLLMENT_REQUIRED',...(!canonical?['CANONICAL_BRANCH_REQUIRED']:[]),
+    ...(target.toVersion!==next.join('.')||target.requireSourceOfTruth!==true?['RELEASE_TARGET_REQUIRED']:[])]});
+ }
+ return candidates.sort((a,b)=>a.pr-b.pr);
+}
 // Every byte comes from an immutable GitHub contents response, never candidate execution.
 export function successorJson(file,path){
  if(file?.type!=='file'||file.path!==path||file.encoding!=='base64'||!SHA.test(file.sha??'')||!positive(file.size)||file.size>65536||typeof file.content!=='string')fail('CONTENT_UNVERIFIED');
  const encoded=file.content.replace(/\n/g,''),bytes=Buffer.from(encoded,'base64');
  if(bytes.toString('base64')!==encoded||bytes.length!==file.size||createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex')!==file.sha)fail('CONTENT_UNVERIFIED');
  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+}
+export function successorMissingTarget(error){
+ // gh's native error response must confirm 404 in both channels. A timeout,
+ // permission failure, malformed body or uncertain transport is never absence.
+ try{return /\(HTTP 404\)/.test(String(error?.stderr??''))&&
+  JSON.parse(String(error?.stdout??'')).status==='404'&&
+  JSON.parse(String(error?.stdout??'')).message==='Not Found';}catch{return false;}
+}
+// Read-only handoff to the EXISTING coordinator/Actions job-rerun operation.
+// Only a proven original empty pass can be reconsidered, once, on unchanged
+// promoted code. This is not a new Ready path, dispatcher or retry of a write.
+export async function planSuccessorRecheck({stableSha,version,qualificationRunId,get,readLog}={}){
+ if(!SHA.test(stableSha??'')||!positive(qualificationRunId)||typeof get!=='function'||typeof readLog!=='function')fail('RECHECK_INPUT');
+ const root='actions/runs/'+qualificationRunId;
+ const read=async()=>{
+  const run=await get(root),page=await get(root+'/attempts/1/jobs?per_page=100');
+  if(run?.id!==qualificationRunId||run.workflow_id!==402176162||run.run_attempt!==1||
+   run.path!=='.github/workflows/attested-source-qualification.yml'||run.event!=='workflow_run'||
+   run.head_branch!=='main'||run.head_sha!==stableSha||run.status!=='completed'||run.conclusion!=='success'||
+   !own(run.repository)||!own(run.head_repository)||!Array.isArray(page?.jobs)||page.total_count!==4||page.jobs.length!==4)fail('RECHECK_ORIGIN');
+  const names=['GitHub-Quellgates unabhängig prüfen und Beobachtung attestieren','Verifizierte Source-Signatur unabhängig gegenprüfen',
+   'Signierte vollständige A/B-Abnahme unabhängig erneut prüfen','Exakten vorbereiteten Nachfolger einmalig zur Source-QA aktivieren'];
+  if(new Set(page.jobs.map(j=>j.id)).size!==4||new Set(page.jobs.map(j=>j.name)).size!==4||page.jobs.some(j=>
+   !positive(j.id)||!names.includes(j.name)||j.run_id!==qualificationRunId||j.run_attempt!==1||j.head_sha!==stableSha||j.status!=='completed'||j.conclusion!=='success'))fail('RECHECK_VERIFIERS');
+  const job=page.jobs.find(j=>j.name===names[3]);
+  const log=await readLog(job.id);
+  if(typeof log!=='string'||log.length>4194304)fail('RECHECK_LOG');
+  const records=log.split(/\r?\n/).flatMap(line=>{
+   const m=/^(?:\d{4}-\d\d-\d\dT[0-9:.]+Z )?(\{"state":.*\})$/.exec(line);
+   if(!m)return [];try{return [JSON.parse(m[1])]}catch{fail('RECHECK_LOG')}
+  });
+  const empty={state:'NO_QUEUED_SUCCESSOR',...noRelease,claimPolicyVerified:true},record=records[0];
+  const waiting=record?.state==='SUCCESSOR_PREPARATION_REQUIRED'&&record.claimPolicyVerified===true&&
+   Object.keys(record).sort().join(',')===['state','candidates','mergeAuthorized','releaseAuthorized','reuseAuthorized','claimPolicyVerified'].sort().join(',')&&
+   Object.keys(noRelease).every(k=>record[k]===false)&&Array.isArray(record.candidates)&&record.candidates.length>0&&record.candidates.length<100&&
+   record.candidates.every(c=>positive(c?.pr)&&SHA.test(c.headSha??'')&&SHA.test(c.baseSha??'')&&Array.isArray(c.blockers)&&c.blockers.includes('QUEUE_ENROLLMENT_REQUIRED'));
+  if(records.length!==1||(!same(record,empty)&&!waiting))fail('RECHECK_NOT_EMPTY');
+  return {run,jobId:page.jobs.find(j=>j.name===names[0]).id,emptyPassJobId:job.id,jobs:page.jobs,log};
+ };
+ const first=await read();
+ const selected=await inspectReleaseSuccessor({stableSha,version,get});
+ if(selected===null||selected.state==='SUCCESSOR_PREPARATION_REQUIRED')fail('RECHECK_NO_CANDIDATE');
+ const claim=claimIdentity({kind:'successor-ready',pr:selected.pr,version:selected.version,epochSha:stableSha,baseSha:selected.baseSha,headSha:selected.headSha,round:0});
+ const absent=async()=>{try{await get('git/ref/'+claim.ref.slice(5));}catch(e){if(e?.status===404)return;throw e;}fail('RECHECK_CLAIM_EXISTS');};
+ await absent();
+ if(!same(first,await read())||!same(selected,await inspectReleaseSuccessor({stableSha,version,get})))fail('RECHECK_DRIFT');
+ await absent();
+ return {state:'SUCCESSOR_EMPTY_PASS_RECHECK_ELIGIBLE',qualificationRunId,jobId:first.jobId,emptyPassJobId:first.emptyPassJobId,
+  expectedAttempt:1,candidate:selected,claimRef:claim.ref,recheckAuthorized:false,...noRelease};
 }
 export async function inspectReleaseSuccessor({stableSha,version,get}={}){
  if(!SHA.test(stableSha??'')||!/^0(?:\.(?:0|[1-9]\d*)){3}$/.test(version??'')||!version.split('.').every(p=>Number.isSafeInteger(Number(p)))||typeof get!=='function')fail('INPUT');
@@ -34,7 +104,13 @@ export async function inspectReleaseSuccessor({stableSha,version,get}={}){
  };
  await refs();const first=await list();
  const queued=first.filter(p=>p.labels.some(l=>l.name==='mid-cd-successor'));
- if(queued.length===0)return null;
+ if(queued.length===0){
+  const candidates=await inspectUnenrolledSuccessors({rows:first,version,get});
+  const last=await list();await refs();
+  if(listIdentity(first)!==listIdentity(last))fail('QUEUE_DRIFT');
+  if(candidates.length)return {state:'SUCCESSOR_PREPARATION_REQUIRED',candidates,...noRelease};
+  return null;
+ }
  if(queued.length!==1)fail('QUEUE_AMBIGUOUS');
  const selected=queued[0];
  if(!selected.draft)return null; // Existing Ready is never replayed.
@@ -56,6 +132,7 @@ export async function inspectReleaseSuccessor({stableSha,version,get}={}){
 export async function activateReleaseSuccessor({inspect,claim,markReady,readback}={}){
  if([inspect,claim,markReady,readback].some(f=>typeof f!=='function'))fail('ADAPTER');
  const selected=await inspect();if(selected===null)return {state:'NO_QUEUED_SUCCESSOR',...noRelease};
+ if(selected.state==='SUCCESSOR_PREPARATION_REQUIRED')return selected;
  const reservation=await claim(selected);
  if(reservation?.acquired!==true)fail('CLAIM_NOT_ACQUIRED');
  if(!same(selected,await inspect()))fail('PRE_READY_DRIFT');
@@ -71,7 +148,14 @@ export async function runSuccessorActivation(env=process.env,invoke=execFileSync
  if(env.GITHUB_ACTIONS!=='true'||env.GITHUB_REPOSITORY!==REPO||env.GITHUB_REPOSITORY_ID!==String(RID)||env.GITHUB_EVENT_NAME!=='workflow_run'||env.GITHUB_REF!=='refs/heads/main'||env.GITHUB_REF_PROTECTED!=='true'||env.GITHUB_JOB!=='activate_successor'||env.GITHUB_WORKFLOW_REF!==REPO+'/.github/workflows/attested-source-qualification.yml@refs/heads/main'||!SHA.test(env.GITHUB_SHA??'')||env.GITHUB_WORKFLOW_SHA!==env.GITHUB_SHA||!positive(Number(env.GITHUB_RUN_ID))||!positive(Number(env.GITHUB_RUN_ATTEMPT))||typeof env.GH_TOKEN!=='string'||env.GH_TOKEN.length<12)fail('HOST_UNVERIFIED');
  if(invoke('git',['rev-parse','HEAD'],{encoding:'utf8',timeout:10000}).trim()!==env.GITHUB_SHA)fail('CHECKOUT_DRIFT');
  const api=args=>JSON.parse(invoke('gh',['api',...args],{env,encoding:'utf8',timeout:20000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']}));
- const get=path=>Promise.resolve(api(['--method','GET','repos/'+REPO+'/'+path]));
+ const get=async path=>{
+  try{return api(['--method','GET','repos/'+REPO+'/'+path]);}
+  catch(e){
+   if(/^contents\/MID_RELEASE_TARGET\.json\?ref=[a-f0-9]{40}$/.test(path)&&successorMissingTarget(e))
+    throw Object.assign(Error('MID_SUCCESSOR_TARGET_ABSENT'),{status:404});
+   throw e;
+  }
+ };
  const version=JSON.parse(load('package.json','utf8')).version;
  const transport=githubClaimTransport({token:env.GH_TOKEN,baseSha:env.GITHUB_SHA});
  const inspect=async()=>{
@@ -91,6 +175,24 @@ export async function runSuccessorActivation(env=process.env,invoke=execFileSync
  return {...result,claimPolicyVerified:true};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- try{console.log(JSON.stringify(await runSuccessorActivation()));}
- catch(e){console.error(/^MID_SUCCESSOR_[A-Z_]{1,80}$/.test(e?.message??'')?e.message:'MID_SUCCESSOR_UNVERIFIED');process.exitCode=1;}
+ try{
+  if(process.argv[2]==='--plan-recheck'){
+   const [id,stableSha,version,...extra]=process.argv.slice(3);
+   if(!/^[1-9][0-9]{0,14}$/.test(id??'')||extra.length)fail('RECHECK_INPUT');
+   const gh=args=>execFileSync('gh',args,{encoding:'utf8',timeout:20000,maxBuffer:8388608,stdio:['ignore','pipe','pipe']});
+   const get=async path=>{
+    try{return JSON.parse(gh(['api','--method','GET','repos/'+REPO+'/'+path]));}
+    catch(e){if(successorMissingTarget(e))throw Object.assign(Error('MID_SUCCESSOR_NATIVE_ABSENCE'),{status:404});throw e;}
+   };
+   console.log(JSON.stringify(await planSuccessorRecheck({stableSha,version,qualificationRunId:Number(id),get,
+    readLog:async jobId=>gh(['api','--method','GET','repos/'+REPO+'/actions/jobs/'+jobId+'/logs'])})));
+  }else{
+   if(process.argv.length!==2)fail('INPUT');
+   console.log(JSON.stringify(await runSuccessorActivation()));
+  }
+ }
+ catch(e){
+  console.error(/^MID_SUCCESSOR_[A-Z_]{1,80}$/.test(e?.message??'')?e.message:'MID_SUCCESSOR_UNVERIFIED');process.exitCode=1;
+ }
 }
+
