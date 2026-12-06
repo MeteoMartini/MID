@@ -8,8 +8,8 @@ const expected={
  '@capacitor/ios':'8.6.3',
  '@capacitor/app':'8.1.2',
  '@capacitor/browser':'8.0.5',
- '@capacitor/filesystem':'8.1.5',
- '@capacitor/geolocation':'8.2.5',
+ '@capacitor/filesystem':'8.1.6',
+ '@capacitor/geolocation':'8.2.6',
  '@capacitor/share':'8.0.3',
  '@capacitor/status-bar':'8.0.4',
 

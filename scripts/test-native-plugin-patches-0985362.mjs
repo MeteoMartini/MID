@@ -5,7 +5,7 @@ import {createRequire} from 'node:module';
 
 const read=path=>readFile(new URL(`../${path}`,import.meta.url),'utf8');
 const pkg=JSON.parse(await read('package.json')),lock=JSON.parse(await read('package-lock.json'));
-const versions={app:'8.1.2',browser:'8.0.5',filesystem:'8.1.5',geolocation:'8.2.5',share:'8.0.3','status-bar':'8.0.4'};
+const versions={app:'8.1.2',browser:'8.0.5',filesystem:'8.1.6',geolocation:'8.2.6',share:'8.0.3','status-bar':'8.0.4'};
 for(const [name,version] of Object.entries(versions)){
  const full=`@capacitor/${name}`,entry=lock.packages[`node_modules/${full}`];
  assert.equal(pkg.dependencies[full],version);assert.equal(entry.version,version);
