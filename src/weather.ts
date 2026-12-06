@@ -10,7 +10,7 @@ import {guardedOpenMeteoJson,isOpenMeteoRateLimitError,openMeteoCooldownRetryAt,
 import {formatDecimal} from './format';
 import {formatWeatherValue} from './weatherValueFormat';
 import {formatDisplayDateTime} from './timeDisplay';
-import {DWD_WIND_THRESHOLDS_KMH,circularMeanDirection,isWarningDirection,formatDwdWarningDetailWithDirection,formatDwdWarningDirection,formatDwdWarningValue,summarizeDwdWarnings,warningLeadLabel,warningCurrentStartIndex,type DwdWarningKind,type DwdWarningLevel,type DwdWarningSignal} from './dwdWarnings';
+import {DWD_WIND_THRESHOLDS_KMH,circularMeanDirection,isWarningDirection,formatDwdWarningDetailWithDirection,formatDwdWarningValue,summarizeDwdWarnings,warningLeadLabel,warningCurrentStartIndex,type DwdWarningKind,type DwdWarningLevel,type DwdWarningSignal} from './dwdWarnings';
 import {loadOperaRaster} from './CompositeData';
 import {analyseOperaRasterNowcast} from './OperaRasterSource';
 import {precipitationParts,reconcileForecastPrecipitation} from './precipitation';
