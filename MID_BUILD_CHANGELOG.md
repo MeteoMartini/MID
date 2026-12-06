@@ -1,3 +1,9 @@
+## MID v0.9.85.577 · 2026-12-06 · Gezielte Pflege nativer Gerätefunktionen
+
+- Teilaufnahme #1080: @capacitor/filesystem 8.1.5 → 8.1.6 und @capacitor/geolocation 8.2.5 → 8.2.6. Fünf unveränderte vorbereitete Originalblobs aus 96a714967581f2f7121f26107e9ea17f77ad3675; zwei Paketdateien auf frischem Stable selektiv rekonstruiert. Exakte Registry-Lockknoten vom Dependabot-Original a21d40ec03da46721e2b23346f629f01cf397ce3; keine vollständige npm-Neuauflösung behauptet.
+- Nur zwei Root-Dependency-Pins, zwei vollständige Lockknoten und die vier vorhandenen Pin-Guards sowie Policy geändert. Capacitor Core/iOS/CLI 8.6.3, Synapse 1.0.4 und cross-spawn 7.1.2 bleiben erhalten. Versionsspiegel über bestehenden Release-Target-Pfad; keine manuelle Änderung generierter Artefakte.
+- Keine Produkt-, UI-, Meteorologie-, Worker- oder Release-Gate-Änderung. Native npm ci, Security-/Policy-/Plugin-/Plattform-, Draft-, A/B-, Source-, Installer- und betroffene Deployment-QA bleiben Voraussetzung. Physische Geräteabnahme nicht behauptet. #1080 und #1065 bleiben für Restumfang offen.
+
 ## MID v0.9.85.576 · 2026-12-06 · Verlässlichere Windrichtungsangaben und effizientere Prüfplanung
 
 - LC188: sechs unveränderte Originalblobs aus 7f394eebf94a2db9ceae79a16dc4a32f40840c5c über gesicherten Vorbereitungskopf 7e9a2f65ffddbbf1848e295bf8cd4ada90ee5d97 importiert; gemeinsamer numerischer Winkelvalidator, Nullresultante, Zeit- und Windkohärenz, Regression und Warnvertrag.

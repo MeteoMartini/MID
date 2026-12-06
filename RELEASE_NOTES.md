@@ -1,3 +1,7 @@
+# MID v0.9.85.577
+
+- Zwei native MID-Bibliotheken für Dateizugriff und Standortbestimmung werden auf kompatible Wartungsversionen aktualisiert. Die bestehende Bedienung und Wetterlogik bleiben unverändert.
+
 # MID v0.9.85.576
 
 - Eigene MID-Windhinweise zeigen bei fehlenden, widersprüchlichen oder nicht belastbaren Richtungsdaten keine erfundene Windrichtung an. Echte Nordrichtungen und belegte Richtungswechsel bleiben erhalten; amtliche Warntexte bleiben unverändert.

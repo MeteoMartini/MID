@@ -1,3 +1,9 @@
+# MID v0.9.85.577 · Gezielte Pflege nativer Gerätefunktionen
+
+- Basis main=mid-stable .576 d32403d09537460bacc6142bcd7eba000ece6b12; Installer47641514225 und geschützte Nachabnahme47643284450 erfolgreich. Nachfolger-Controller146063631331 meldete NO_QUEUED_SUCCESSOR.
+- Gesicherter ref-freier LC1.89-Kandidat 96a714967581f2f7121f26107e9ea17f77ad3675 auf .575, Handoff #1080/7456147448. Vollständiger Baumvergleich der fünf unveränderten Basispfade und struktureller Paket-/Lockabgleich; nur Versionsdrift .575→.576 in beiden Paketdateien. Original-Donor a21d40ec03da46721e2b23346f629f01cf397ce3; keine alte Gesamt-Lockübernahme.
+- Vorbereitung LC1.90; native Prüfung des tatsächlichen neuen HEAD steht aus. Keine zweite Implementierung, keine Lockerung von Sicherheits-, QA- oder Release-Gates.
+
 # MID v0.9.85.576 · Verlässlichere Windrichtungsangaben und effizientere Prüfplanung
 
 - Basis main=mid-stable .575 80e6a0e89a76ab99d735157a93fa2a99db171835; Installer47631874454 einschließlich Stable und Katalog success.
