@@ -1,3 +1,12 @@
+## MID v0.9.85.576 · 2026-12-06 · Verlässlichere Windrichtungsangaben und effizientere Prüfplanung
+
+- LC188: sechs unveränderte Originalblobs aus 7f394eebf94a2db9ceae79a16dc4a32f40840c5c über gesicherten Vorbereitungskopf 7e9a2f65ffddbbf1848e295bf8cd4ada90ee5d97 importiert; gemeinsamer numerischer Winkelvalidator, Nullresultante, Zeit- und Windkohärenz, Regression und Warnvertrag.
+- RC137: zwei byteidentische Workflowspiegel aus dem Vorbereitungskopf übernommen; ausschließlich Matrixreihenfolge, 20 Kombinationen und Parallelitätsgrenze 8 unverändert. Kein behaupteter nativer Laufzeitgewinn.
+- RC138 Robustheitsbefund #526/7455015260: drei Karten-Sharding-Dateien ausdrücklich nicht übernommen; vollständiger Originalbranch bleibt erhalten. Keine Freigabe aus Modellrechnungen.
+- Native kombinierte Draft-, SHA-, RUC-, A/B-, Source-, Installer- und betroffene Deployment-QA auf neuem HEAD erforderlich; offene Meteorologie- und Nachfolger-Restumfänge bleiben offen.
+- Native Erstqualifikation des importierten HEADs 1c44092: nach Entfernung des ungeprüften Richtungs-Fallbacks unbenutzter Import TS6133 im generierten weather.ts und kanonischen Fragment korrigiert; alter Hour.direction-Test enthielt veralteten Ausdruck. Alte funktionale Tests bleiben unverändert, statische Prüfung auf den bewusst verschärften numerischen Validator umgestellt und positive/negative Hour.direction-Gegenproben ergänzt. Keine Testausnahme und keine historische QA-Übernahme.
+- Zweite native QA: Vitest und V8 Coverage sowie Hour.direction-Regressionsprüfung erfolgreich; weiterer statischer Lokalzeit-Test erwartete die entfernte Number(transition.epoch)-Koerzierung. Test auf tatsächlich vorab validierte Safe-Integer-Epochen ausgerichtet; kanonischer und aggregierter Pfad zusätzlich geprüft, bestehende Zeit-/LT-Assertions unverändert.
+
 ## MID v0.9.85.575 · 2026-12-06 · Verfeinerte Wetterdarstellung und verlässlicher Nachfolger-Anschluss
 
 - Design Evolution #1038: vorqualifizierter Design- und CSS-Stand, erneute Prüfung des kombinierten HEAD erforderlich.

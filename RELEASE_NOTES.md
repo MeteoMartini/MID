@@ -1,3 +1,8 @@
+# MID v0.9.85.576
+
+- Eigene MID-Windhinweise zeigen bei fehlenden, widersprüchlichen oder nicht belastbaren Richtungsdaten keine erfundene Windrichtung an. Echte Nordrichtungen und belegte Richtungswechsel bleiben erhalten; amtliche Warntexte bleiben unverändert.
+- Die technische Build-Vergleichsprüfung startet längere Prüfgruppen bevorzugt früher; der vollständige Prüfumfang bleibt unverändert.
+
 # MID v0.9.85.575
 
 - Responsiv verfeinerte Wetteransichten und konsistente Darstellung auf unterschiedlichen Bildschirmgrößen.

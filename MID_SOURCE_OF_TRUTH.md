@@ -1,3 +1,11 @@
+# MID v0.9.85.576 · Verlässlichere Windrichtungsangaben und effizientere Prüfplanung
+
+- Basis main=mid-stable .575 80e6a0e89a76ab99d735157a93fa2a99db171835; Installer47631874454 einschließlich Stable und Katalog success.
+- Geschützte Nachabnahme47633634343 erfolgreich, Controller146032943343 meldete NO_QUEUED_SUCCESSOR; keine tatsächliche Aktivierung.
+- Vorbereitungsbranch 7e9a2f65ffddbbf1848e295bf8cd4ada90ee5d97 unverändert gesichert. Acht ausgewählte Pfade auf .574 und .575 vor Import exakt blob- und modusgleich, keine überholte Vollbaumübernahme. #1045/7453769973, #526/7454631677 und #526/7455015260.
+- Erst-HEAD 1c44092c705ccf773945a725571721faa6740bee: SHA47635877288 success; Draft47635861405 und A/B47635861460 failure (TS6133 in beiden A/B-Armen, alte Hour.direction-Quelltextassertion im Targeted-Job). Neuer HEAD benötigt vollständige frische kombinierte QA.
+- HEAD 370fc5f89e00da4727b22055a88734167702e77c: SHA47636443546 success; Draft47636385646 Vitest146040427449 success, Targeted146040427745 failure wegen veralteter Lokalzeit-Quelltextassertion; A/B47636385755 zuletzt queued. Keine Übernahme als grüne QA auf späteren HEAD.
+
 # MID v0.9.85.575 · Verfeinerte Wetterdarstellung und verlässlicher Nachfolger-Anschluss
 
 - Basis main=mid-stable .574 aaaa389823b8c92e7c7a8f5ac82b2d7badb88b0a; Installer47566847696 und geschützte Nachabnahme47568464895 Versuch1 erfolgreich. Versuch2 scheiterte später an der unabhängigen A/B-Signaturprüfung; keine Nachfolgeraktivierung daraus.
