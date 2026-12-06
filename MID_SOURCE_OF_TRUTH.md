@@ -1,3 +1,8 @@
+# MID v0.9.85.579 · Gemeinsam aktualisierter Unterbau der Bedienoberfläche
+
+- Verifizierte Basis main=mid-stable=latest .578 503d283588176dc1ca0d6dcd83793f01795cee88, Installer47674864334/2SUCCESS; öffentlicheversion.jsonHTTP200 mit.578. Erstversuchfehler bleibt sichtbar. Frische finale kombinierte QA vor jeder Freigabe.
+- Selektive erneute Base-/Blob-/Mode-/Versions-/Parallelprüfung; Source-Target .578→.579. Keine direkte Main-/Stable-Mutation, keine zweite produktive Releasekette. Native QA des neuen kombinierten HEAD erforderlich.
+
 # MID v0.9.85.578 · Sicherere Entwicklungswerkzeuge und präzisere Release-Diagnostik
 
 - Basis .577 main=mid-stable bda081b767552056b1505f91257d42ad59a5135b; Installer47665170727, geschützte Nachabnahme47666888321 erfolgreich, A/B nicht einschlägig; Controller NO_QUEUED_SUCCESSOR.

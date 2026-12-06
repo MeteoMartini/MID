@@ -1,3 +1,8 @@
+# MID v0.9.85.579
+
+- Die Bibliotheken für die Bedienoberfläche werden gemeinsam aktualisiert. Wetterfunktionen und gespeicherte Einstellungen bleiben erhalten.
+- Die Performance-Grenzen für den aktualisierten React-Baustein werden anhand echter Buildmessungen angepasst und zusätzlich über komprimierte Gesamtgrößen abgesichert.
+
 # MID v0.9.85.578
 
 - Die internen Entwicklungs- und Bereinigungswerkzeuge werden gezielt gegen bekannte Sicherheitslücken aktualisiert. Wetterfunktionen und Bedienung bleiben unverändert.
