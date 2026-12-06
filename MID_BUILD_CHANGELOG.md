@@ -1,3 +1,11 @@
+## MID v0.9.85.578 · 2026-12-06 · Sicherere Entwicklungswerkzeuge und präzisere Release-Diagnostik
+
+- #1065: fünf gezielt aus originalen Registry-Metadaten rekonstruierte dev-Lockknoten ohne Root-/Override-Änderung; Registry original HTTP200 (Firecrawl maxAge0): rimraf 01a24bfc-2ca6-7159-ba3f-dd3161dcdb6f; glob 01a24bfc-2ce3-74b2-8614-719eca1bfd5b; minimatch 01a24bfc-2d7e-74fc-9663-b54926c6cb8d; path-scurry 01a24bfc-2e0f-7467-bcff-ccd00328bee3; @isaacs/nonrecursive-glob-match 01a24bfc-2d9e-709e-b587-21c3855ca808. Keine Online-npm-Auflösung oder Tarball-/Signaturprüfung behauptet; native Install-/Audit-/CLI-/Plattform-QA erforderlich.
+- RC138 #526/7454876643: Originalpatch aus identischen Basisblobs 94117bff1807cd19d38a5e4ea9b23b63009380ca und 5e2708794a6ca429792ac1d71d36d0731c50b5a8 selektiv übernommen; additive Diagnosefelder, keine Gates oder Budgets geändert.
+- RC139 #526/7459352195: übersprungene Schritte aus teuersten Schritten ausgeschlossen; fehlende Zeit bleibt unbekannt, gemessene Null und ausgeführte Fehler bleiben erhalten. Vorhandene Pflichtregression erweitert. Keine behauptete Laufzeitersparnis.
+- #1065 erst nach sauberem nativem Audit und vollständiger Scopeprüfung schließen; #526 und #1080 Restumfang offen. Keine Karten-Shard-Umsortierung oder zusätzliche A/B-Triggerpfade.
+- Native first-head Targeted 47667850104/job146139825440: both previous moderate findings absent, one new LOW GHSA-3924-r96c-gp9w remained on minimatch11.0.8; 321 timing tests PASS. Official fix 11.0.10, original registry HTTP200 Firecrawl 01a24c00-4ced-75b9-8e94-1ee9ff074cb9, identical dependencies/engines/license/funding; exact URL/SRI updated. Prior head 860ccde7a300f90b70cc01d191fcd2c04fc377d3 preserved as parent; full fresh native QA required.
+
 ## MID v0.9.85.577 · 2026-12-06 · Gezielte Pflege nativer Gerätefunktionen
 
 - Teilaufnahme #1080: @capacitor/filesystem 8.1.5 → 8.1.6 und @capacitor/geolocation 8.2.5 → 8.2.6. Fünf unveränderte vorbereitete Originalblobs aus 96a714967581f2f7121f26107e9ea17f77ad3675; zwei Paketdateien auf frischem Stable selektiv rekonstruiert. Exakte Registry-Lockknoten vom Dependabot-Original a21d40ec03da46721e2b23346f629f01cf397ce3; keine vollständige npm-Neuauflösung behauptet.

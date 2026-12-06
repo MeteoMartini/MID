@@ -1,3 +1,8 @@
+# MID v0.9.85.578
+
+- Die internen Entwicklungs- und Bereinigungswerkzeuge werden gezielt gegen bekannte Sicherheitslücken aktualisiert. Wetterfunktionen und Bedienung bleiben unverändert.
+- Die technische Release-Auswertung unterscheidet tatsächlich ausgeführte Prüfschritte von übersprungenen Schritten sowie einzelne Phasen der Veröffentlichung.
+
 # MID v0.9.85.577
 
 - Zwei native MID-Bibliotheken für Dateizugriff und Standortbestimmung werden auf kompatible Wartungsversionen aktualisiert. Die bestehende Bedienung und Wetterlogik bleiben unverändert.

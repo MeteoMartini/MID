@@ -1,3 +1,9 @@
+# MID v0.9.85.578 · Sicherere Entwicklungswerkzeuge und präzisere Release-Diagnostik
+
+- Basis .577 main=mid-stable bda081b767552056b1505f91257d42ad59a5135b; Installer47665170727, geschützte Nachabnahme47666888321 erfolgreich, A/B nicht einschlägig; Controller NO_QUEUED_SUCCESSOR.
+- RC138/139 exakte vier Basisblobs geprüft, Patch-Hunk-Kontexte abgeglichen. Lockänderung exakt fünf dev-Knoten, bestehende Root- und Transitivknoten unverändert. Native QA des neuen HEAD steht aus; kein direkter Merge oder Deployment.
+- First candidate HEAD 860ccde7a300f90b70cc01d191fcd2c04fc377d3: targeted job success including 321 timing tests; audit revealed one LOW GHSA-3924-r96c-gp9w; minimatch bumped to 11.0.10 on successor HEAD, no historic green substitution.
+
 # MID v0.9.85.577 · Gezielte Pflege nativer Gerätefunktionen
 
 - Basis main=mid-stable .576 d32403d09537460bacc6142bcd7eba000ece6b12; Installer47641514225 und geschützte Nachabnahme47643284450 erfolgreich. Nachfolger-Controller146063631331 meldete NO_QUEUED_SUCCESSOR.
