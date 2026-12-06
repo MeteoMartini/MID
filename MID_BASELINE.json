@@ -3251,7 +3251,10 @@
     "scripts/test-ensemble-plot-browser-0952.mjs",
     "scripts/verify-ensemble-plot-browser-0952.mjs",
     "tests/visual/ensemble-geometry-qa.html",
-    "tests/visual/ensemble-geometry-qa.tsx"
+    "tests/visual/ensemble-geometry-qa.tsx",
+    "scripts/qa-design-css-artifacts-0985515.mjs",
+    "scripts/qa-design-css-netzero-0985515.mjs",
+    "scripts/qa-design-css-ownership-0985515.mjs"
   ],
   "requiredTests": [
     "scripts/test-mid279-pseudosat-isoheight-timeout.mjs",

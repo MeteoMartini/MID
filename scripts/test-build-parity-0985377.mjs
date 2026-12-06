@@ -423,10 +423,46 @@ function nativeABFixture(){
 }
 test('protected A/B signer requires all25 native jobs, exact A/build and B/transfer steps and22 artifact identities',()=>{const f=nativeABFixture();assert.equal(inspectABRun(f.run,f.jobs,f.artifacts,f.expected).length,22);});
 for(const [name,mutate] of [['wrong native run name',f=>f.run.name='MID Build Parity Qualification'],['workflow definition name substituted for native job run name',f=>f.jobs.jobs[0].workflow_name='MID Build Parity Qualification'],['missing native job',f=>f.jobs.jobs.pop()],['failed native job',f=>f.jobs.jobs[4].conclusion='failure'],['skipped actual regression',f=>f.jobs.jobs[5].steps[3].conclusion='skipped'],['B actually rebuilt',f=>f.jobs.jobs.find(j=>j.name.includes(' · b · ')).steps[6].conclusion='success'],['mixed artifact head',f=>f.artifacts.artifacts[0].workflow_run.head_sha='e'.repeat(40)],['expired artifact',f=>f.artifacts.artifacts[0].expired=true],['duplicate artifact',f=>f.artifacts.artifacts[1].id=1],['foreign repository',f=>f.run.repository.id=1],['incomplete artifact page',f=>f.artifacts.total_count++]])test('protected A/B rejects '+name,()=>{const f=nativeABFixture();mutate(f);assert.throws(()=>inspectABRun(f.run,f.jobs,f.artifacts,f.expected));});
+const signatureBytes=Buffer.from('subject'),signatureSha='a'.repeat(40),signatureInvocation={signingRunId:47568464895,signingAttempt:2};
+function signatureFixture(attempt=2,runId=47568464895){
+ const signer='https://github.com/MeteoMartini/MID/.github/workflows/attested-source-qualification.yml@refs/heads/main';
+ return {verificationResult:{signature:{certificate:{sourceRepositoryURI:'https://github.com/MeteoMartini/MID',sourceRepositoryIdentifier:'1305110795',
+  sourceRepositoryDigest:signatureSha,sourceRepositoryRef:'refs/heads/main',issuer:'https://token.actions.githubusercontent.com',
+  buildSignerURI:signer,buildSignerDigest:signatureSha,buildConfigURI:signer,buildConfigDigest:signatureSha,
+  buildTrigger:'workflow_run',runnerEnvironment:'github-hosted',runInvocationURI:'https://github.com/MeteoMartini/MID/actions/runs/'+runId+'/attempts/'+attempt}},
+  verifiedTimestamps:[{}],statement:{_type:'https://in-toto.io/Statement/v1',predicateType:'https://slsa.dev/provenance/v1',
+   subject:[{digest:{sha256:createHash('sha256').update(signatureBytes).digest('hex')}}]}}};
+}
 test('protected A/B certificate binds the exact digest, repo, signer SHA, ref and verified timestamp',()=>{
- const bytes=Buffer.from('subject'),sha='a'.repeat(40),verified=[{verificationResult:{signature:{certificate:{sourceRepositoryURI:'https://github.com/MeteoMartini/MID',sourceRepositoryIdentifier:'1305110795',sourceRepositoryDigest:sha,sourceRepositoryRef:'refs/heads/main'}},verifiedTimestamps:[{}],statement:{_type:'https://in-toto.io/Statement/v1',predicateType:'https://slsa.dev/provenance/v1',subject:[{digest:{sha256:createHash('sha256').update(bytes).digest('hex')}}]}}}];
- assert.equal(verifyProtectedABSignature(bytes,verified,sha),true);for(const mutate of [v=>v[0].verificationResult.verifiedTimestamps=[],v=>v[0].verificationResult.signature.certificate.sourceRepositoryRef='refs/pull/42/merge',v=>v[0].verificationResult.statement.subject[0].digest.sha256='b'.repeat(64)]){const v=structuredClone(verified);mutate(v);assert.throws(()=>verifyProtectedABSignature(bytes,v,sha));}
+ const verified=[signatureFixture()];
+ assert.equal(verifyProtectedABSignature(signatureBytes,verified,signatureSha,signatureInvocation),true);
+ for(const mutate of [v=>v[0].verificationResult.verifiedTimestamps=[],v=>v[0].verificationResult.signature.certificate.sourceRepositoryRef='refs/pull/42/merge',v=>v[0].verificationResult.statement.subject[0].digest.sha256='b'.repeat(64)]){
+  const v=structuredClone(verified);mutate(v);assert.throws(()=>verifyProtectedABSignature(signatureBytes,v,signatureSha,signatureInvocation));
+ }
 });
+test('identical re-attested bytes select only the exact current certified invocation, in either order',()=>{
+ for(const verified of [[signatureFixture(1),signatureFixture(2)],[signatureFixture(2),signatureFixture(1)],
+  [signatureFixture(1,47568464894),signatureFixture(2)]])
+  assert.equal(verifyProtectedABSignature(signatureBytes,verified,signatureSha,signatureInvocation),true);
+});
+test('no historical green substitution or duplicate current invocation can satisfy A/B signature identity',()=>{
+ for(const verified of [[],[signatureFixture(1)],[signatureFixture(2,47568464894)],[signatureFixture(2),signatureFixture(2)],Array.from({length:101},()=>signatureFixture(1))])
+  assert.throws(()=>verifyProtectedABSignature(signatureBytes,verified,signatureSha,signatureInvocation));
+ for(const expected of [undefined,{}, {signingRunId:0,signingAttempt:2},{signingRunId:47568464895,signingAttempt:0},
+  {signingRunId:Number.MAX_SAFE_INTEGER+1,signingAttempt:2}])
+  assert.throws(()=>verifyProtectedABSignature(signatureBytes,[signatureFixture()],signatureSha,expected));
+});
+for(const [field,value] of [['issuer','https://foreign.invalid'],['buildSignerURI','https://github.com/other/repo/workflow'],
+ ['buildSignerDigest','b'.repeat(40)],['buildConfigURI','https://github.com/other/repo/workflow'],['buildConfigDigest','b'.repeat(40)],
+ ['buildTrigger','pull_request'],['runnerEnvironment','self-hosted'],['sourceRepositoryURI','https://github.com/other/repo'],
+ ['sourceRepositoryIdentifier','1'],['sourceRepositoryDigest','b'.repeat(40)],
+ ['runInvocationURI',undefined],['runInvocationURI','https://github.com/other/repo/actions/runs/47568464895/attempts/2'],
+ ['runInvocationURI','https://github.com/MeteoMartini/MID/actions/runs/047568464895/attempts/2'],
+ ['runInvocationURI','https://github.com/MeteoMartini/MID/actions/runs/47568464895/attempts/02']])
+ test('every A/B verified result retains strict '+field+' identity '+String(value),()=>{
+  const v=[signatureFixture(1),signatureFixture(2)];v[0].verificationResult.signature.certificate[field]=value;
+  assert.throws(()=>verifyProtectedABSignature(signatureBytes,v,signatureSha,signatureInvocation));
+ });
 test('protected A/B cannot receive a deploy token or run on untrusted PR code',async()=>{
  const s=await readFile(new URL('../ci/github/workflows/attested-source-qualification.yml',import.meta.url),'utf8'),verifier=s.split('\n  verify_build_ab:')[1].split('\n  activate_successor:')[0];
  assert.match(verifier,/attestations: read/);assert.match(verifier,/ref: \$\{\{github.sha\}\}/);assert.match(verifier,/protected-build-ab\.mjs verify/);assert.doesNotMatch(verifier,/secrets\.|contents: write|id-token: write|attestations: write|continue-on-error/);

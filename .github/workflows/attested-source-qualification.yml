@@ -199,4 +199,12 @@ jobs:
       - name: Promotion erneut prüfen, Claim erwerben und einmalig Ready anfordern
         env:
           GH_TOKEN: ${{steps.successor_app.outputs.token}}
-        run: node tools/ci/activate-release-successor.mjs
+        run: |
+          set -euo pipefail
+          node tools/ci/activate-release-successor.mjs | tee "$RUNNER_TEMP/mid-successor-state.json"
+          {
+            echo '### MID successor controller outcome (not release approval)'
+            echo '```json'
+            cat "$RUNNER_TEMP/mid-successor-state.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
