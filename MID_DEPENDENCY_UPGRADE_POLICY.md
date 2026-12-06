@@ -1,3 +1,8 @@
+# Cleanup dependency security · v0.9.85.578 (QA candidate, 06.12.2026)
+
+- #1065: Capacitor CLI ^6.0.1 rimraf → 6.1.4; its declared glob ^14.0.3 → 14.0.7; glob-declared minimatch ^11.0.5 → 11.0.8 and path-scurry ^3.0.0 → 3.0.0; minimatch requires @isaacs/nonrecursive-glob-match ^1.1.0 → 1.1.0. Existing brace-expansion5.0.12, minipass7.1.3, nested lru-cache11.5.2, package-json-from-dist1.0.1 retained. No override or production dependency changed. All five nodes dev-only; supported Node22/24. Five-node curated seed from exact original npm registry URLs/SRI/metadata, not a claimed online npm resolution or verified tarball signature. Registry original HTTP200 (Firecrawl maxAge0): rimraf 01a24bfc-2ca6-7159-ba3f-dd3161dcdb6f; glob 01a24bfc-2ce3-74b2-8614-719eca1bfd5b; minimatch 01a24bfc-2d7e-74fc-9663-b54926c6cb8d; path-scurry 01a24bfc-2e0f-7467-bcff-ccd00328bee3; @isaacs/nonrecursive-glob-match 01a24bfc-2d9e-709e-b587-21c3855ca808.
+- Advisories https://github.com/advisories/GHSA-qxr8-q827-836c, https://github.com/advisories/GHSA-c6wh-w8c3-cv3g, https://github.com/advisories/GHSA-3g3m-2fjr-6pw4, https://github.com/advisories/GHSA-g3hv-75wg-m249, https://github.com/advisories/GHSA-c859-jr93-m5j4. Require native npm ci, audit, cleanup/CLI/platform and full Source/Installer QA. Local registry DNS EAI_AGAIN, no local install or audit success claimed. Existing cross-spawn7.1.2 and all root pins retained.
+
 ## 2026-12-06 — Candidate: isolated Capacitor filesystem/geolocation patches (#1080)
 
 - Preparation only, not a released version. Base `80e6a0e89a76ab99d735157a93fa2a99db171835`; donor `a21d40ec03da46721e2b23346f629f01cf397ce3`.

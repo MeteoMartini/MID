@@ -317,3 +317,21 @@ test('job inventory refuses truncation, duplicate IDs and changing pagination in
     assert.equal(listCalls,1);assert.equal(jobCalls,0);
   }finally{globalThis.fetch=original}
 });
+
+test('skipped steps cannot displace measured work in expensiveSteps',()=>{
+  const r=sample(9201,'Step timings');
+  const step=(name,start,end,conclusion='success')=>({name,conclusion,
+    started_at:start,completed_at:end});
+  const t='2026-10-30T09:00:00Z',u='2026-10-30T09:01:00Z';
+  r.jobs[0].steps=[
+    step('Skipped synthetic',t,'2026-10-30T09:09:00Z','skipped'),
+    step('Actual',t,u),step('Measured zero',u,u),
+    step('Missing',u,null),step('Backwards',u,t),
+    step('Cancelled executed',t,u,'cancelled')
+  ];
+  r.jobs[1].steps=[];
+  const observed=summarizeRun(r).expensiveSteps;
+  assert.equal(observed.length,3);
+  assert.deepEqual(observed.map(x=>x.name),['Actual','Cancelled executed','Measured zero']);
+  assert.deepEqual(observed.map(x=>x.seconds),[60,60,0]);
+});
