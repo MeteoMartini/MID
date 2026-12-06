@@ -89,9 +89,29 @@ function parseArchive(meta,raw){
  const members=JSON.parse(execFileSync('python3',['-I','-S','-c',zipJsonScript],{input:raw,timeout:3000,maxBuffer:12582912,stdio:['pipe','pipe','pipe']}));
  return Object.fromEntries(Object.entries(members).map(([k,s])=>{const v=JSON.parse(s);if(canonical(v)!==s)fail('NONCANONICAL_ARCHIVE');return [k,v];}));
 }
-export function verifyProtectedABSignature(bytes,verified,sourceSha){
- const v=verified?.length===1?verified[0].verificationResult:null,c=v?.signature?.certificate;
- if(c?.sourceRepositoryURI!=='https://github.com/'+REPO||String(c.sourceRepositoryIdentifier)!==String(RID)||c.sourceRepositoryDigest!==sourceSha||c.sourceRepositoryRef!=='refs/heads/main'||!v.verifiedTimestamps?.length||v.statement?._type!=='https://in-toto.io/Statement/v1'||v.statement.predicateType!=='https://slsa.dev/provenance/v1'||v.statement.subject?.length!==1||v.statement.subject[0]?.digest?.sha256!==hash(bytes))fail('SIGNATURE');
+export function verifyProtectedABSignature(bytes,verified,sourceSha,{signingRunId,signingAttempt}={}){
+ if(!Buffer.isBuffer(bytes)||bytes.length<1||bytes.length>4194304||!SHA.test(sourceSha??'')||
+  !positive(signingRunId)||!positive(signingAttempt)||!Array.isArray(verified)||verified.length<1||verified.length>100)fail('SIGNATURE_INPUT');
+ // Re-attesting immutable evidence legitimately returns older attestations of
+ // the same digest. Count the CURRENT authenticated invocation, not all bundles.
+ // gh's successful online verification, exact signer flags and every identity
+ // and subject check remain mandatory. Never search backwards for any green.
+ const signer='https://github.com/'+REPO+'/'+SIGNER+'@refs/heads/main';
+ const expected='https://github.com/'+REPO+'/actions/runs/'+signingRunId+'/attempts/'+signingAttempt;
+ let current=0;
+ for(const result of verified){
+  const v=result?.verificationResult,c=v?.signature?.certificate;
+  if(c?.sourceRepositoryURI!=='https://github.com/'+REPO||String(c.sourceRepositoryIdentifier)!==String(RID)||
+   c.sourceRepositoryDigest!==sourceSha||c.sourceRepositoryRef!=='refs/heads/main'||
+   c.issuer!=='https://token.actions.githubusercontent.com'||c.buildSignerURI!==signer||c.buildSignerDigest!==sourceSha||
+   c.buildConfigURI!==signer||c.buildConfigDigest!==sourceSha||c.buildTrigger!=='workflow_run'||c.runnerEnvironment!=='github-hosted'||
+   !Array.isArray(v?.verifiedTimestamps)||!v.verifiedTimestamps.length||v.statement?._type!=='https://in-toto.io/Statement/v1'||
+   v.statement.predicateType!=='https://slsa.dev/provenance/v1'||v.statement.subject?.length!==1||v.statement.subject[0]?.digest?.sha256!==hash(bytes))fail('SIGNATURE');
+  const invocation=/^https:\/\/github\.com\/MeteoMartini\/MID\/actions\/runs\/([1-9][0-9]{0,14})\/attempts\/([1-9][0-9]{0,14})$/.exec(c.runInvocationURI??'');
+  if(!invocation||!positive(Number(invocation[1]))||!positive(Number(invocation[2])))fail('SIGNATURE_INVOCATION');
+  if(c.runInvocationURI===expected)current++;
+ }
+ if(current!==1)fail('SIGNATURE_CURRENT_ATTEMPT');
  return true;
 }
 // Reopened PRs can legitimately supersede a cancelled read-only pilot. Never
@@ -312,7 +332,11 @@ async function main(){
   if(bytes.toString('utf8')!==canonical(report))fail('INDEPENDENT_REPORT_DRIFT');
   const file=path.join(dir,'subject.json');await writeFile(file,bytes,{flag:'wx',mode:0o600});
   const verified=JSON.parse(execFileSync('gh',verificationArgs(file,env.GITHUB_SHA),{encoding:'utf8',timeout:60000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']}));
-  verifyProtectedABSignature(bytes,verified,env.GITHUB_SHA);console.log('Native full A/B, actual payload bytes, promoted chain and independent Sigstore verification passed; no production reuse enabled.');
+  const signingRunId=Number(env.GITHUB_RUN_ID),signingAttempt=Number(env.GITHUB_RUN_ATTEMPT);
+  verifyProtectedABSignature(bytes,verified,env.GITHUB_SHA,{signingRunId,signingAttempt});
+  console.log(JSON.stringify({schema:'mid.protected-ab-signature-verification.v2',signingRunId,signingAttempt,
+   sourceSha:env.GITHUB_SHA,subjectSha256:hash(bytes),signatureVerified:true,releaseAuthorized:false,reuseAuthorized:false}));
+  console.log('Native full A/B, actual payload bytes, promoted chain and independent Sigstore verification passed; no production reuse enabled.');
  }finally{await rm(dir,{recursive:true,force:true});}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error(/^MID_PROTECTED_AB_[A-Z_]+$/.test(e?.message??'')?e.message:'MID_PROTECTED_AB_UNVERIFIED');process.exitCode=1;});
