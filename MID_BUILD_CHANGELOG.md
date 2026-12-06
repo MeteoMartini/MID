@@ -1,3 +1,11 @@
+## MID v0.9.85.575 · 2026-12-06 · Verfeinerte Wetterdarstellung und verlässlicher Nachfolger-Anschluss
+
+- Design Evolution #1038: vorqualifizierter Design- und CSS-Stand, erneute Prüfung des kombinierten HEAD erforderlich.
+- RC136: vorhandene sechs Originalblobs für striktere Build-Budget-Evidenz und Laufzeitmessung integriert; keine Erhöhung der Budgetgrenzen.
+- Bestehende Release- und Signaturpflichten erhalten; A/B-Signaturauswahl präzise auf den aktuellen zertifizierten Workflow-Lauf und Versuch gebunden, auch bei erneut attestierten identischen Berichten.
+- Nachfolger-Queue nach frischer kombinierter Qualifikation ausdrücklich abgleichen; unregistrierte vorbereitete Nachfolger sichtbar melden und echten leeren Originaldurchlauf ausschließlich nach geprüfter nativer Evidenz einmal über den bestehenden Producer nachprüfen.
+- Drei neue verpflichtende Design-Regressionen bleiben vollständig im bestehenden vertrauenswürdigen Core-Planer; keine ungeprüfte Planeränderung oder Testausnahme im P0-Fix.
+
 ## MID v0.9.85.574 · 2026-12-05 · Signaturgebundene Build-Wiederverwendung im Installer
 
 - Isolierter Signierer prüft ursprüngliche Core-Eingaben, Build-, Payload- und Snapshotbytes; keine Appausführung oder Deploymentcredentials im Signierer.

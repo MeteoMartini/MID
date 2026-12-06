@@ -1,3 +1,8 @@
+# MID v0.9.85.575
+
+- Responsiv verfeinerte Wetteransichten und konsistente Darstellung auf unterschiedlichen Bildschirmgrößen.
+- Verbesserte technische Qualitätskontrolle für die bestehende Anwendung; Wetterdaten, amtliche Warnungen und vorhandene Funktionen bleiben erhalten.
+
 # MID v0.9.85.574
 
 - Der Installer kann einen unabhängig signierten Build innerhalb desselben Veröffentlichungslaufs für alle zehn Regressionsteile wiederverwenden.

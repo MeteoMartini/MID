@@ -1,3 +1,11 @@
+# MID v0.9.85.575 · Verfeinerte Wetterdarstellung und verlässlicher Nachfolger-Anschluss
+
+- Basis main=mid-stable .574 aaaa389823b8c92e7c7a8f5ac82b2d7badb88b0a; Installer47566847696 und geschützte Nachabnahme47568464895 Versuch1 erfolgreich. Versuch2 scheiterte später an der unabhängigen A/B-Signaturprüfung; keine Nachfolgeraktivierung daraus.
+- Design-Vorqualifikation e74e1ef58d483a771031283ed0e60d5cba668d40: SHA/RUC und Unit/Performance47569831621 erfolgreich; kein Nachweis für nachfolgende HEADs.
+- RC136 Originalprovenienz: kombinierter Tree cf37068f8d24e10be5865ec05e31ee26a2f4c91e; #526 Handoff7443422870/7443692165.
+- Native Signatur-Inzidenz, Korrektur und Qualifikationsgrenzen: docs/implementation/MID_SUCCESSOR_SIGSTORE_REATTESTATION_2026_12_06.md. Keine automatische Aktivierungs- oder Releasefreigabe aus lokalen Fixtures oder historischen Kandidatenläufen.
+- Source47624762988 und A/B47622696958 qualifizierten den vorherigen fe092929-Stand; Bot47625524487 scheiterte vor wirksamer Reservierung an der geschützten Planer-Kompatibilitätsprüfung. Korrigierter HEAD benötigt vollständige neue native QA.
+
 # MID v0.9.85.574 · Signaturgebundene Build-Wiederverwendung im Installer
 
 - Basis main=mid-stable .573 21fa493dcac2bfdb24af37055a8560bdb1ed39a7; Installer47556947963 und geschützte Signatur-/A/B-/Consumerkette47558509318 erfolgreich.
