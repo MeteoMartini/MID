@@ -40,6 +40,18 @@ for(const [name,version] of Object.entries(expectedDev)){
  const locked=lock.packages?.[`node_modules/${name}`]?.version, want=lockedVersion(name,version);
  if(locked!==want)failures.push(`${name}: Lockfile ${locked??'fehlt'} statt ${want}`);
 }
+// Keep the qualified Capacitor CLI cleanup graph on patched compatible release lines.
+const cleanupFloors={rimraf:[6,1,4],glob:[14,0,6],minimatch:[11,0,10]};
+for(const [name,[major,minor,patch]] of Object.entries(cleanupFloors)){
+ const root=lock.packages?.[`node_modules/${name}`];
+ if(!root)failures.push(`${name}: qualifizierter Cleanup-Lockknoten fehlt`);
+ for(const [packagePath,entry] of Object.entries(lock.packages??{})){
+  if(!packagePath.endsWith(`node_modules/${name}`))continue;
+  const version=String(entry.version??''),parts=version.split('.').map(Number);
+  if(!/^\d+\.\d+\.\d+$/.test(version)||parts[0]!==major||parts[1]<minor||(parts[1]===minor&&parts[2]<patch))
+   failures.push(`${packagePath}: kompatibler Sicherheitsstand >=${major}.${minor}.${patch} erforderlich`);
+ }
+}
 for(const [packagePath,entry] of Object.entries(lock.packages??{})){
  if(packagePath.endsWith('node_modules/cross-spawn')){
   const version=String(entry.version??''),parts=version.split('.').map(Number);
