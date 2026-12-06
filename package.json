@@ -604,12 +604,12 @@
     "@capacitor/cli": "8.6.3",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "6.3.0",
+    "@vitejs/plugin-react": "6.3.1",
     "esbuild": "0.28.2",
     "postcss": "8.5.34",
     "typescript": "7.0.2",
     "typescript-strada": "npm:typescript@6.0.3",
-    "vite": "8.4.0"
+    "vite": "8.4.1"
   },
   "packageManager": "npm@10.9.9",
   "engines": {

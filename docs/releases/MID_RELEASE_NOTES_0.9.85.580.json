@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "0.9.85.580",
+  "date": "2026-12-06",
+  "title": "Aktualisierte und abgestimmte Buildwerkzeuge",
+  "external": [
+    "Die Werkzeuge für die Erstellung der MID-App werden auf kompatible Wartungsversionen aktualisiert. Wetterfunktionen und Bedienoberfläche bleiben unverändert."
+  ],
+  "internal": [
+    "Teilaufnahme #1107: Vite 8.4.1, React-Plugin 6.3.1 und @rolldown/pluginutils 1.1.1. Zwei Rootpins, drei dev-Lockknoten; Originalregistry-URLs/SRI unabhängig bestätigt.",
+    "Bisherige React-, Karten-, Icon-, Security-, Performance- und Workflow-Verträge unverändert; sämtliche verbleibenden Versionsassertionen werden auf die neue Sollfamilie migriert.",
+    "Offizielle Upstream-Fixes für CSS-Modulgrößen, Environment-Merge, WASM-SIMD-Fallback und React Refresh; keine behauptete tatsächliche Runtime-Beschleunigung. Native QA ausstehend; #1065/#1107 für Restumfang offen."
+  ],
+  "sourceOfTruth": [
+    "Verifizierte Basis main=mid-stable v0.9.85.579 44dfea1ff8ab664e612cae838c71f42ae31c134f, Source47684381441 und Installer47685699512/1 erfolgreich.",
+    "Donor #1107 a74354b844d95c8e8272a78b471c73e8eea6812a; ausschließlich ausgewählte Originalknoten, frische finale native QA und vollständiger etablierter Releasepfad erforderlich."
+  ]
+}
