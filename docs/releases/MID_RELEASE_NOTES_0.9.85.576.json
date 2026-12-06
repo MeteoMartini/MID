@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "version": "0.9.85.576",
+  "date": "2026-12-06",
+  "title": "Verlässlichere Windrichtungsangaben und effizientere Prüfplanung",
+  "external": [
+    "Eigene MID-Windhinweise zeigen bei fehlenden, widersprüchlichen oder nicht belastbaren Richtungsdaten keine erfundene Windrichtung an. Echte Nordrichtungen und belegte Richtungswechsel bleiben erhalten; amtliche Warntexte bleiben unverändert.",
+    "Die technische Build-Vergleichsprüfung startet längere Prüfgruppen bevorzugt früher; der vollständige Prüfumfang bleibt unverändert."
+  ],
+  "internal": [
+    "LC188: sechs unveränderte Originalblobs aus 7f394eebf94a2db9ceae79a16dc4a32f40840c5c über gesicherten Vorbereitungskopf 7e9a2f65ffddbbf1848e295bf8cd4ada90ee5d97 importiert; gemeinsamer numerischer Winkelvalidator, Nullresultante, Zeit- und Windkohärenz, Regression und Warnvertrag.",
+    "RC137: zwei byteidentische Workflowspiegel aus dem Vorbereitungskopf übernommen; ausschließlich Matrixreihenfolge, 20 Kombinationen und Parallelitätsgrenze 8 unverändert. Kein behaupteter nativer Laufzeitgewinn.",
+    "RC138 Robustheitsbefund #526/7455015260: drei Karten-Sharding-Dateien ausdrücklich nicht übernommen; vollständiger Originalbranch bleibt erhalten. Keine Freigabe aus Modellrechnungen.",
+    "Native kombinierte Draft-, SHA-, RUC-, A/B-, Source-, Installer- und betroffene Deployment-QA auf neuem HEAD erforderlich; offene Meteorologie- und Nachfolger-Restumfänge bleiben offen."
+  ],
+  "sourceOfTruth": [
+    "Basis main=mid-stable .575 80e6a0e89a76ab99d735157a93fa2a99db171835; Installer47631874454 einschließlich Stable und Katalog success.",
+    "Geschützte Nachabnahme47633634343 erfolgreich, Controller146032943343 meldete NO_QUEUED_SUCCESSOR; keine tatsächliche Aktivierung.",
+    "Vorbereitungsbranch 7e9a2f65ffddbbf1848e295bf8cd4ada90ee5d97 unverändert gesichert. Acht ausgewählte Pfade auf .574 und .575 vor Import exakt blob- und modusgleich, keine überholte Vollbaumübernahme. #1045/7453769973, #526/7454631677 und #526/7455015260."
+  ]
+}

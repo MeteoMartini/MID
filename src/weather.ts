@@ -10,7 +10,7 @@ import {guardedOpenMeteoJson,isOpenMeteoRateLimitError,openMeteoCooldownRetryAt,
 import {formatDecimal} from './format';
 import {formatWeatherValue} from './weatherValueFormat';
 import {formatDisplayDateTime} from './timeDisplay';
-import {DWD_WIND_THRESHOLDS_KMH,formatDwdWarningDetailWithDirection,formatDwdWarningDirection,formatDwdWarningValue,summarizeDwdWarnings,warningLeadLabel,warningCurrentStartIndex,type DwdWarningKind,type DwdWarningLevel,type DwdWarningSignal} from './dwdWarnings';
+import {DWD_WIND_THRESHOLDS_KMH,circularMeanDirection,isWarningDirection,formatDwdWarningDetailWithDirection,formatDwdWarningDirection,formatDwdWarningValue,summarizeDwdWarnings,warningLeadLabel,warningCurrentStartIndex,type DwdWarningKind,type DwdWarningLevel,type DwdWarningSignal} from './dwdWarnings';
 import {loadOperaRaster} from './CompositeData';
 import {analyseOperaRasterNowcast} from './OperaRasterSource';
 import {precipitationParts,reconcileForecastPrecipitation} from './precipitation';
@@ -1797,13 +1797,14 @@ const HAZARD_WIND_DIRECTION_ADJECTIVES=['nördlicher','nordöstlicher','östlich
 function hazardNormaliseDirection(value:number){return((value%360)+360)%360}
 function hazardDirectionAdjective(value:number){return HAZARD_WIND_DIRECTION_ADJECTIVES[Math.round(hazardNormaliseDirection(value)/45)%8]}
 function hazardDirectionDifference(a:number,b:number){const delta=Math.abs(hazardNormaliseDirection(a)-hazardNormaliseDirection(b));return Math.min(delta,360-delta)}
-function hazardCircularMeanDirection(values:number[]){const finiteValues=values.filter(Number.isFinite).map(hazardNormaliseDirection);if(!finiteValues.length)return Number.NaN;const radians=finiteValues.map(value=>value*Math.PI/180),x=radians.reduce((sum,value)=>sum+Math.cos(value),0),y=radians.reduce((sum,value)=>sum+Math.sin(value),0);if(Math.abs(x)<1e-8&&Math.abs(y)<1e-8)return finiteValues[0];return hazardNormaliseDirection(Math.atan2(y,x)*180/Math.PI)}
+function hazardCircularMeanDirection(values:number[]){return circularMeanDirection(values)}
 function hazardWindDirectionNarrative(signal:DwdWarningSignal,hours:Hour[]){
  if(signal.kind!=='wind'&&signal.kind!=='snowdrift')return'';
- const relevant=hazardSignalHours(signal,hours).filter(hour=>Number.isFinite(Number(hour.direction))).sort((a,b)=>Number(a.epoch)-Number(b.epoch));if(!relevant.length)return formatDwdWarningDirection(signal);
- const groupSize=Math.max(1,Math.ceil(relevant.length/3)),early=hazardCircularMeanDirection(relevant.slice(0,groupSize).map(hour=>Number(hour.direction))),late=hazardCircularMeanDirection(relevant.slice(-groupSize).map(hour=>Number(hour.direction))),overall=hazardCircularMeanDirection(relevant.map(hour=>Number(hour.direction)));
- if(relevant.length>=3&&Number.isFinite(early)&&Number.isFinite(late)&&hazardDirectionDifference(early,late)>=67.5){const searchStart=Math.min(relevant.length-1,groupSize),transition=relevant.slice(searchStart).find(hour=>hazardDirectionDifference(Number(hour.direction),late)+11.25<hazardDirectionDifference(Number(hour.direction),early)),clock=transition?formatDisplayDateTime(Number(transition.epoch),undefined,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}):'';return`Anfänglich aus ${hazardDirectionAdjective(early)}, ${clock?`ab ${clock}`:'später'} aus ${hazardDirectionAdjective(late)} Richtung`}
- return Number.isFinite(overall)?`Aus ${hazardDirectionAdjective(overall)} Richtung`:formatDwdWarningDirection(signal);
+ const relevant=hazardSignalHours(signal,hours).filter(hour=>Number.isSafeInteger(hour.epoch)&&isWarningDirection(hour.direction)&&typeof hour.wind==='number'&&Number.isFinite(hour.wind)&&hour.wind>0).sort((a,b)=>a.epoch-b.epoch);
+ if(!relevant.length||new Set(relevant.map(hour=>hour.epoch)).size!==relevant.length)return'';
+ const groupSize=Math.max(1,Math.ceil(relevant.length/3)),early=hazardCircularMeanDirection(relevant.slice(0,groupSize).map(hour=>hour.direction)),late=hazardCircularMeanDirection(relevant.slice(-groupSize).map(hour=>hour.direction)),overall=hazardCircularMeanDirection(relevant.map(hour=>hour.direction));
+ if(relevant.length>=3&&Number.isFinite(early)&&Number.isFinite(late)&&hazardDirectionDifference(early,late)>=67.5){const searchStart=Math.min(relevant.length-1,groupSize),transition=relevant.slice(searchStart).find(hour=>hazardDirectionDifference(hour.direction,late)+11.25<hazardDirectionDifference(hour.direction,early)),clock=transition?formatDisplayDateTime(transition.epoch,undefined,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}):'';return`Anfänglich aus ${hazardDirectionAdjective(early)}, ${clock?`ab ${clock}`:'später'} aus ${hazardDirectionAdjective(late)} Richtung`}
+ return Number.isFinite(overall)?`Aus ${hazardDirectionAdjective(overall)} Richtung`:'';
 }
 function hazardConvectiveContext(signal:DwdWarningSignal,hours:Hour[]){if(signal.kind==='thunderstorm')return true;if(signal.kind!=='wind'&&signal.kind!=='heavyRain')return false;const relevant=hazardSignalHours(signal,hours);if(!relevant.length)return false;return relevant.some(hour=>Math.max(0,Number(hour.showers)||0)>=.05||[80,81,82,83,84,85,86,95,96,97,99].includes(Math.round(Number(hour.code))))}
 function hazardBand(value:number,step:number){const finiteValue=Number(value);if(!Number.isFinite(finiteValue))return null;let lower=Math.floor(finiteValue/step)*step,upper=Math.ceil(finiteValue/step)*step;if(Math.abs(upper-lower)<1e-9){lower-=step/2;upper+=step/2}return{lower,upper}}
