@@ -4,7 +4,7 @@ const root=new URL('../',import.meta.url);
 const pkg=JSON.parse(fs.readFileSync(new URL('package.json',root),'utf8'));
 const lock=JSON.parse(fs.readFileSync(new URL('package-lock.json',root),'utf8'));
 const policy=fs.readFileSync(new URL('MID_DEPENDENCY_UPGRADE_POLICY.md',root),'utf8');
-for(const [name,version] of [['maplibre-gl','6.7.0'],['react','19.2.8'],['react-dom','19.2.8'],['react-is','19.2.8']]){assert.equal(pkg.dependencies?.[name],version,`${name} darf in J.5 nicht partiell aktualisiert werden.`);assert.equal(lock.packages?.[`node_modules/${name}`]?.version,version,`${name} Lockfile muss reproduzierbar bleiben.`)}
+for(const [name,version] of [['maplibre-gl','6.7.0'],['react','19.3.1'],['react-dom','19.3.1'],['react-is','19.3.1']]){assert.equal(pkg.dependencies?.[name],version,`${name} darf in J.5 nicht partiell aktualisiert werden.`);assert.equal(lock.packages?.[`node_modules/${name}`]?.version,version,`${name} Lockfile muss reproduzierbar bleiben.`)}
 for(const [name,version] of [['@capacitor/core','8.6.3'],['@capacitor/ios','8.6.3']]){assert.equal(pkg.dependencies?.[name],version);assert.equal(lock.packages?.[`node_modules/${name}`]?.version,version)}
 assert.equal(pkg.devDependencies?.['@capacitor/cli'],'8.6.3');assert.equal(lock.packages?.['node_modules/@capacitor/cli']?.version,'8.6.3');
 assert.equal(pkg.devDependencies?.vite,'8.4.0');assert.equal(lock.packages?.['node_modules/vite']?.version,'8.4.0');

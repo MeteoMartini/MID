@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "0.9.85.579",
+  "date": "2026-12-06",
+  "title": "Gemeinsam aktualisierter Unterbau der Bedienoberfläche",
+  "external": [
+    "Die Bibliotheken für die Bedienoberfläche werden gemeinsam aktualisiert. Wetterfunktionen und gespeicherte Einstellungen bleiben erhalten."
+  ],
+  "internal": [
+    "Teilaufnahme #1080: React/DOM/is 19.3.1, @types/react 19.3.3, @types/react-dom 19.3.0, Scheduler 0.28.0. Original ref-freier LC1.90-Kandidat6fb14d2b981a03c4d79d4046830b5adec3f6d8eb mit sole parent .577 und exakt14Pfaden unabhängig verifiziert; alle Originalblobs/Modi erhalten und selektiv auf .578 übernommen.",
+    "Lockfile ausschließlich Rootbereiche und sechs exakte Originalknoten; Sicherheitskorrekturen .578 (einschließlich minimatch11.0.10/cross-spawn7.1.2) und RC138/139 unverändert. Kein altes Gesamt-Lockfile, kein behauptetes npm-Neuauflösen und keine erdachten Integritätswerte.",
+    "Lokale Vorqualifikation: Dependency-Policy, bestehende Upgrade-/Lock-Regressionen,42Picomatch-Gegenproben; zusätzliche negative Policyproben für Cleanup-Rückschritt und Scheduler-Mismatch. Node24.22.3 mit unverändert gecachtem Picomatch; keine neue React-Runtime-Abnahme daraus. Fresh npm ci/audit, TypeScript, Build/Budget, Browser/Diagramm/Ref/Tooltip/Export/Map/Capacitor sowie reguläre Source-/Installer-Gates bleiben erforderlich.",
+    "Offizieller Release v19.3.1 vom14.10.2026 unabhängig gelesen; Server-Components-Patch nicht als bewiesener MID-Client-Sicherheitsvorteil ausgegeben. Context7 Originaltag v19.3.1 und aktuelle React-Ref-Dokumentation, letztere nicht versionsspezifisch verfügbar. Keine neuen React-APIs oder Budgetanhebung.",
+    "#1080/#1065 bleiben für weitergehenden Updateumfang offen; MapLibre6.20.0 und Lucide1.84.0 getrennt qualifizieren. Keine physische iOS-/VoiceOver-Abnahme."
+  ],
+  "sourceOfTruth": [
+    "Verifizierte Basis main=mid-stable=latest .578 `503d283588176dc1ca0d6dcd83793f01795cee88`; Installer47674864334/2 vollständigSUCCESS,19 erfolgreiche/4 beabsichtigt übersprungene Jobs. Erstversuch1 bleibt als Fehler erhalten; keine dauerhafte Ursachenreparatur behauptet.",
+    "Selektive erneute Base-/Blob-/Mode-/Versions-/Parallelprüfung; Source-Target .578→.579. Keine direkte Main-/Stable-Mutation, keine zweite produktive Releasekette. Native QA des neuen kombinierten HEAD erforderlich."
+  ]
+}

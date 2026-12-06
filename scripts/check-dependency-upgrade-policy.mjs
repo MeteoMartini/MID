@@ -13,17 +13,17 @@ const expected={
  '@capacitor/share':'8.0.3',
  '@capacitor/status-bar':'8.0.4',
 
- react:'19.2.8',
- 'react-dom':'19.2.8',
- 'react-is':'19.2.8',
+ react:'19.3.1',
+ 'react-dom':'19.3.1',
+ 'react-is':'19.3.1',
  recharts:'3.11.3',
  'lucide-react':'^1.40.0',
  'maplibre-gl':'6.7.0',
 };
 const expectedDev={
  '@capacitor/cli':'8.6.3',
- '@types/react':'^19.2.18',
- '@types/react-dom':'^19.2.5',
+ '@types/react':'^19.3.3',
+ '@types/react-dom':'^19.3.0',
  typescript:'7.0.2',
  'typescript-strada':'npm:typescript@6.0.3',
  vite:'8.4.0',
@@ -52,6 +52,8 @@ for(const [name,[major,minor,patch]] of Object.entries(cleanupFloors)){
    failures.push(`${packagePath}: kompatibler Sicherheitsstand >=${major}.${minor}.${patch} erforderlich`);
  }
 }
+// React DOM and its only Scheduler must remain on one verified family.
+if(lock.packages?.['node_modules/scheduler']?.version!=='0.28.0'||lock.packages?.['node_modules/react-dom']?.dependencies?.scheduler!=='^0.28.0'||lock.packages?.['node_modules/react-dom']?.peerDependencies?.react!=='^19.3.1')failures.push('React-19.3-Familie: Scheduler/DOM-Peer nicht lockfile-genau.');
 for(const [packagePath,entry] of Object.entries(lock.packages??{})){
  if(packagePath.endsWith('node_modules/cross-spawn')){
   const version=String(entry.version??''),parts=version.split('.').map(Number);
@@ -66,4 +68,4 @@ const vite=await readFile(new URL('../vite.config.ts',import.meta.url),'utf8');
 for(const token of ["minify:'oxc'","cssMinify:'lightningcss'",'rolldownOptions','codeSplitting'])if(!vite.includes(token))failures.push(`Vite-8-Vertrag fehlt: ${token}`);
 for(const deprecated of ["minify:'esbuild'","cssMinify:'esbuild'",'rollupOptions','manualChunks'])if(vite.includes(deprecated))failures.push(`Deprecated Vite-Pfad ist noch aktiv: ${deprecated}`);
 if(failures.length){console.error('MID-Abhängigkeits-Upgrade-Policy verletzt:\n- '+failures.join('\n- '));process.exit(1)}
-console.log('Dependency-Policy geprüft: React 19.2.8, Recharts 3.11.3, Lucide 1.40.0, MapLibre 6.7.0, TypeScript 7.0.2 sowie Vite 8.4.0/plugin-react 6.3.0 sind reproduzierbar geschützt.');
+console.log('Dependency-Policy geprüft: React 19.3.1, Recharts 3.11.3, Lucide 1.40.0, MapLibre 6.7.0, TypeScript 7.0.2 sowie Vite 8.4.0/plugin-react 6.3.0 sind reproduzierbar geschützt.');
