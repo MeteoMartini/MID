@@ -1,3 +1,9 @@
+## 2026-12-06 — Candidate: isolated Capacitor filesystem/geolocation patches (#1080)
+
+- Preparation only, not a released version. Base `80e6a0e89a76ab99d735157a93fa2a99db171835`; donor `a21d40ec03da46721e2b23346f629f01cf397ce3`.
+- Filesystem 8.1.5 → 8.1.6 and geolocation 8.2.5 → 8.2.6 only. Preserve Capacitor core/iOS/CLI 8.6.3, synapse 1.0.4, cross-spawn 7.1.2, and all unrelated lock nodes. Curated lock seed uses the donor's exact resolved URLs and integrity entries, not a claimed npm regeneration. Both donor nodes have identical non-version/non-integrity/non-resolved metadata to base.
+- Prior original registry/upstream evidence: #1080 comment 7420735417. Upstream changes were scoped to Android Gradle dependencies and release metadata; not proof of actual native execution or tarball signature. Require fresh npm ci, exact lock checks, dependency policy, native plugin/API regressions, platform build and normal source/release gates on the promoted successor base. Do not merge the stale grouped Dependabot PR. React/MapLibre/Lucide and typings remain separately qualified.
+
 # cross-spawn 7.1.2 · v0.9.85.570 (QA candidate, 04.12.2026)
 
 - Source47435759877/Job145400421199 blockiert korrekt bei GHSA-w3gc-668g-rf8f (HIGH, Windows Command Injection), cross-spawn7.1.0. Upstream-Patch7.1.1 behebt die Lücke;7.1.2 erhält den Fix und korrigiert die seit7.1.0 fehlerhafte Auflösung von Windows-Batch-Dateien in PATH (Gradle-Kompatibilität). Quellen: https://github.com/advisories/GHSA-w3gc-668g-rf8f und https://github.com/moxystudio/node-cross-spawn/releases/tag/v7.1.2 .
