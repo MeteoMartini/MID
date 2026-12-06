@@ -9,7 +9,7 @@
 
 ## Lokale Prüfung
 ```sh
-node --test scripts/test-design-css-netzero-0985515.mjs
+node --test scripts/qa-design-css-netzero-0985515.mjs
 node scripts/compare-design-css-netzero-0985515.mjs ./evidence/stable/build-budget.json ./evidence/candidate/build-budget.json
 ```
 Die Vergleichsdateien werden bereits von `scripts/check-build-budget.mjs` als `artifacts/build-budget.json` erzeugt. Sie müssen als **zwei getrennte reale MID-Produktionsbuilds** mit dokumentierten Original-SHAs erzeugt und vorab gegen GitHub geprüft sein. Sie dürfen nicht aus gleicher `dist`-Kopie oder synthetischen Zahlen bestehen. Node-, Lockfile-, OS-, Build-Flags und Projekt-Konfiguration müssen identisch bzw. verifiziert vergleichbar sein.
@@ -32,11 +32,11 @@ Die Vergleichsdateien werden bereits von `scripts/check-build-budget.mjs` als `a
 QA-only branch; Leit-Chat und #344 übernehmen die Prüfung und entscheiden über selektiven Source-Intake. Erst nach aktueller Stable-/Main-Neuzuordnung, registriertem Test, verifiziertem Buildvergleich und vollständigen Release-Gates kann daraus eine Integration werden. Kosten: nur vorhandene Node-Bordmittel, keine neue Runtime-Dependency, kein neuer externer Dienst.
 
 ## Zusätzlicher P0-Nachweis: echte CSS-Dateien gegen Build-Bericht (17:09 MEZ, 23.11.2026)
-Der bisherige reine JSON-Größenvergleich ist weiterhin ein **Budget-Comparator**, aber **kein** Beleg echter `dist`-Artefakte. Neu sind deshalb `scripts/verify-design-css-artifacts-0985515.mjs` und `scripts/test-design-css-artifacts-0985515.mjs`, auf demselben isolierten Branch.
+Der bisherige reine JSON-Größenvergleich ist weiterhin ein **Budget-Comparator**, aber **kein** Beleg echter `dist`-Artefakte. Neu sind deshalb `scripts/verify-design-css-artifacts-0985515.mjs` und `scripts/qa-design-css-artifacts-0985515.mjs`, auf demselben isolierten Branch.
 
 **Verbindliche qualifizierte Eingangsprüfung für Leit-Integration:**
 ```sh
-node --test scripts/test-design-css-netzero-0985515.mjs scripts/test-design-css-artifacts-0985515.mjs
+node --test scripts/qa-design-css-netzero-0985515.mjs scripts/qa-design-css-artifacts-0985515.mjs
 node scripts/verify-design-css-artifacts-0985515.mjs \
   /separate/stable/build-budget.json /separate/stable/dist \
   /separate/candidate/build-budget.json /separate/candidate/dist
@@ -50,7 +50,7 @@ Der Verifier liest für Stable und Kandidat die **physischen** CSS-Dateien in zw
 
 
 ## P0c – Kaskaden-Delta und konkrete Aktuell-CSS-Rückbaukandidaten (23.11.2026)
-**Neuer read-only QA-Baustein:** `scripts/compare-design-css-ownership-0985515.mjs` und `scripts/test-design-css-ownership-0985515.mjs`. Verwendet ausschließlich die **bestehende** `scripts/audit-css-ownership-0985484.mjs`-Ausgabe (`mid.css.ownership.diagnostic.v1`), führt keine CSS-Modifikation aus und akzeptiert keine Missing-/Null-Berichte als Nullwachstum.
+**Neuer read-only QA-Baustein:** `scripts/compare-design-css-ownership-0985515.mjs` und `scripts/qa-design-css-ownership-0985515.mjs`. Verwendet ausschließlich die **bestehende** `scripts/audit-css-ownership-0985484.mjs`-Ausgabe (`mid.css.ownership.diagnostic.v1`), führt keine CSS-Modifikation aus und akzeptiert keine Missing-/Null-Berichte als Nullwachstum.
 
 **Ausführung auf zwei echten, vollständigen, SHA-gepinnten MID-Checkouts:**
 ```sh
@@ -58,8 +58,8 @@ node scripts/audit-css-ownership-0985484.mjs /absolute/stable-checkout > /eviden
 node scripts/audit-css-ownership-0985484.mjs /absolute/candidate-checkout > /evidence/candidate-ownership.json
 node scripts/compare-design-css-ownership-0985515.mjs \
   /evidence/stable-ownership.json /evidence/candidate-ownership.json
-node --test scripts/test-design-css-netzero-0985515.mjs \
-  scripts/test-design-css-artifacts-0985515.mjs scripts/test-design-css-ownership-0985515.mjs
+node --test scripts/qa-design-css-netzero-0985515.mjs \
+  scripts/qa-design-css-artifacts-0985515.mjs scripts/qa-design-css-ownership-0985515.mjs
 ```
 
 **Gemessene Source-Delta-Signale (candidate ≤ stable):** Eager-CSS-Quellenanzahl, CSS-Quellbytes, CSS-Regelanzahl, `!important`-Deklarationen, exakte `selector/property/at-rule-context`-Überschneidungen über Quellgrenzen, abweichende Werte und Wichtigkeits-Unterschiede. Jeder wachsende Wert erzeugt ein non-zero Exit-Signal zur **manuellen Klärung** vor Designfreigabe. Eine solche Überschneidung kann fachlich und responsiv legitim sein; diese Signale stellen **keine errechnete CSS-Spezifität, DOM-Owner-Beweiskraft oder Löschfreigabe** dar. Reale Browser-Parität und differenzierte Ausnahmeprüfung sind weiter Pflicht.
@@ -73,3 +73,7 @@ node --test scripts/test-design-css-netzero-0985515.mjs \
 **Optimierter Pilot:** Für obige drei Selektorfamilien `ComputedStyle`-/CSSOM-Owner und Kaskadenreihenfolge in allen echten Zuständen (mobiles Hoch-/Querformat, Dark/Light, 200% Text, High-Contrast, Keyboards, Safe Area) feststellen; dann nur sachlich belegte spätere Overrides im selben PR wie die entsprechende vorhandene Ownerregel entfernen. Zahlen/Fachfarben/Warnings/NoData unverändert. Ziel nach dem Pilot: weniger überschneidende Deklarationen, nicht bloß weniger erzeugte CSS-Chunks. Erst nach selektiver Browser- und Build-Regression auf andere Bereiche ausrollen.
 
 **Verifizierte Tests:** 34/34 lokale Node-Tests erfolgreich (12 originaler Budget-Comparator, 11 physische Dateiverifikation, 11 Ownership-Delta) mit unveränderten originalen Git-Blob-SHAs der Altmodule und byteidentischem GitHub-Readback der vier neuen Dateien. **Keine** realen MID-Stable-/Kandidaten-Buildberichte, keine browserseitige Sicht-/A11y-/Performanceabnahme und keine vollständigen CI-Gates in diesem Handoff. Der neue Status `PASS_NO_CASCADE_SIGNAL_GROWTH` ist **keine** Produkt-/Release-Freigabe.
+
+## .575 compatibility integration, 06 December 2026
+
+The three new CSS suites are retained byte-for-byte as qa-design-css-*.mjs and statically imported by the already mandatory test-css-ownership-0985484.mjs. They stay individually runnable with node --test and are mandatory requiredFiles. All assertions/negative cases execute from the registered entry; the published planner and registered entry inventory stay unchanged. No CSS check, Source/Installer/AB job or budget is removed. Native old-head results are historical; fresh combined SHA-bound qualification is required.
