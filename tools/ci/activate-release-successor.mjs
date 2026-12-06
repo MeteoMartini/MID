@@ -195,4 +195,3 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   console.error(/^MID_SUCCESSOR_[A-Z_]{1,80}$/.test(e?.message??'')?e.message:'MID_SUCCESSOR_UNVERIFIED');process.exitCode=1;
  }
 }
-

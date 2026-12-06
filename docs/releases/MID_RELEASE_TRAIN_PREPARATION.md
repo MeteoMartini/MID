@@ -41,4 +41,3 @@ War der echte Post-Promotion-Lauf bereits leer, ist der sichere Anschluss eine e
 4. Erst SUCCESSOR_READY_SOURCE_GATES_REQUIRED, unveränderte native Ready-PR und tatsächlicher neuer vollständiger Source-Gate-Run am exakten Head belegen die Aktivierung. Alle weiteren Gates bleiben zwingend. Erfolgs- und Wartestatus ausdrücklich auseinanderhalten.
 
 Kein dauerhafter Hintergrundprozess wird durch diese Arbeitsregel eingerichtet. Sie schließt die Anschlussarbeit des vorhandenen Koordinators für nutzerautorisierte Trains; laufende eigenständige Watches werden weder ersetzt noch verändert. Operative vollständige automatische Einreihung/Aktivierung bleibt bis einem echten qualifizierten nativen Lauf NOT VERIFIED.
-

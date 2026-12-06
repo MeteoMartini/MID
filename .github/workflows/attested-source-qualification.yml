@@ -208,4 +208,3 @@ jobs:
             cat "$RUNNER_TEMP/mid-successor-state.json"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-
