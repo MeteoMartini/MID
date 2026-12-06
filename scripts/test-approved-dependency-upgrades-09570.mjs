@@ -27,8 +27,8 @@ assert.equal(pkg.dependencies?.['lucide-react'],'^1.40.0');assert.equal(lock.pac
 assert.equal(lock.packages?.['node_modules/source-map-js']?.version,'1.3.0','Source-map HIGH-Patch muss im qualifizierten Lockfile erhalten bleiben.');
 assert.equal(lock.packages?.['node_modules/source-map-js']?.integrity,"sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==");
 assert.equal(pkg.devDependencies?.typescript,'7.0.2');assert.equal(pkg.devDependencies?.['typescript-strada'],'npm:typescript@6.0.3');assert.equal(lock.packages?.['node_modules/typescript-strada']?.version,'6.0.3');
-assert.equal(pkg.devDependencies?.vite,'8.4.0');assert.equal(pkg.devDependencies?.['@vitejs/plugin-react'],'6.3.0');
-// Vite 8.4.0: isolated exact Dependabot #1080 toolchain graph, retained security pins.
+assert.equal(pkg.devDependencies?.vite,'8.4.1');assert.equal(pkg.devDependencies?.['@vitejs/plugin-react'],'6.3.1');
+// Vite 8.4.1: isolated exact Dependabot #1080 toolchain graph, retained security pins.
 const toolchainPins={
   "node_modules/@oxc-project/types": {
     "version": "0.160.0",
@@ -98,9 +98,13 @@ const toolchainPins={
     "version": "1.3.4",
     "integrity": "sha512-rIMjtESdXJCIoOiUTroQ1Y1rjVDZkuUVRUxs3APX2vNv175D7TDWvzdELiIhzGq9cUNUFat+co+PTmPHPqSREg=="
   },
+  "node_modules/@rolldown/pluginutils": {
+    "version": "1.1.1",
+    "integrity": "sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA=="
+  },
   "node_modules/@vitejs/plugin-react": {
-    "version": "6.3.0",
-    "integrity": "sha512-H9E955aVvD2F4zNHCw4eIZbIfF6xKldlh7MNu+hSU7xwQzh65lI/N+CJWqmfhi0PEjDXIt/H7T7J/4wU63KJiw=="
+    "version": "6.3.1",
+    "integrity": "sha512-kYc/mQZ8hnpFXNJXdrbm6kUbLya+V+Q5o3V2j06tR+4lVSyY9Pgx0eBw+eYTVseNUiMY2hr/3PM/EHVOYNKuHw=="
   },
   "node_modules/napi-windows-process-start-time": {
     "version": "0.1.0",
@@ -111,15 +115,19 @@ const toolchainPins={
     "integrity": "sha512-p2rq4bfBmF0M6yaR8+A89fbkBQynZI2fxUW4G07eq9kpctAkpo7q5BZ4X4Mo4XZ7HHROu33cX9PeopUFN6u+2Q=="
   },
   "node_modules/vite": {
-    "version": "8.4.0",
-    "integrity": "sha512-X2nUJg+9cutlz3hzqyO6p+WTwk9H257DjwAEf9EQYUFrQbDItmetadi9gYmb+l7VDy4r3VXLUnmLTwuPmzejDw=="
+    "version": "8.4.1",
+    "integrity": "sha512-2bl8n3+GkKBKQQR8CZC+t+3NvjWCBNh9S0Dbfu7hr7+Jjeg71jcZk7uKF6mo8GZXjIws+Nl6jhvAfHUO320VuQ=="
   }
 };
 for(const [path,expected] of Object.entries(toolchainPins)){
  const actual=lock.packages?.[path];assert.equal(actual?.version,expected.version,path);assert.equal(actual?.integrity,expected.integrity,path);assert.equal(actual?.dev,true,path);assert.ok(actual?.resolved?.startsWith('https://registry.npmjs.org/'),path);
 }
-assert.equal(lock.packages?.['']?.devDependencies?.vite,'8.4.0');
-assert.equal(lock.packages?.['']?.devDependencies?.['@vitejs/plugin-react'],'6.3.0');
+assert.equal(lock.packages?.['']?.devDependencies?.vite,'8.4.1');
+assert.equal(lock.packages?.['']?.devDependencies?.['@vitejs/plugin-react'],'6.3.1');
+assert.equal(lock.packages?.['node_modules/@vitejs/plugin-react']?.dependencies?.['@rolldown/pluginutils'],'^1.1.1');
+assert.equal(lock.packages?.['node_modules/@vitejs/plugin-react']?.peerDependencies?.vite,'^8.0.0');
+assert.equal(lock.packages?.['node_modules/vite']?.dependencies?.rolldown,'~1.3.4');
+assert.equal(lock.packages?.['node_modules/vite']?.dependencies?.postcss,'^8.5.34');
 const rolldownBindings=lock.packages?.['node_modules/rolldown']?.optionalDependencies;
 assert.equal(Object.keys(rolldownBindings??{}).length,16);
 for(const [name,version] of Object.entries(rolldownBindings)){assert.equal(version,'1.3.4');assert.equal(lock.packages?.['node_modules/'+name]?.version,version);assert.equal(lock.packages?.['node_modules/'+name]?.optional,true);}
@@ -138,6 +146,6 @@ for(const [label,text] of [['deploy',deploy],['install',install],['dependency-au
  assert.ok(text.includes(checkout),`${label}: checkout v7 SHA fehlt.`);if(label!=='patch-install'||text.includes('setup-node'))assert.ok(text.includes(setup),`${label}: setup-node v7 SHA fehlt.`);
  if(label==='deploy'||label==='install'||label==='patch-deploy'||label==='patch-install')assert.ok(text.includes(deployPages),`${label}: deploy-pages 5.0.1 fehlt.`);
 }
-for(const token of ['React / React DOM / react-is: 19.3.1','Lucide React: 1.40.0','TypeScript: 7.0.2','Vite: 8.4.0','`@vitejs/plugin-react`: 6.3.0','esbuild: 0.28.2'])assert.ok(policy.includes(token),`Policy fehlt: ${token}`);
+for(const token of ['React / React DOM / react-is: 19.3.1','Lucide React: 1.40.0','TypeScript: 7.0.2','Vite: 8.4.1','`@vitejs/plugin-react`: 6.3.1','esbuild: 0.28.2'])assert.ok(policy.includes(token),`Policy fehlt: ${token}`);
 const test='scripts/test-approved-dependency-upgrades-09570.mjs';assert.equal(pkg.scripts?.['test:approved-dependency-upgrades'],`node ${test}`);assert.ok(baseline.requiredRegressionTests?.includes(test));assert.ok(baseline.regressionTests?.includes(test));
-console.log('Freigegebene Dependency-/Action-Migration geprüft: React 19.3.1, Lucide 1.40.0, Vite 8.4.0/plugin-react 6.3.0, TypeScript 7.0.2 und aktuelle Actions-Pins.');
+console.log('Freigegebene Dependency-/Action-Migration geprüft: React 19.3.1, Lucide 1.40.0, Vite 8.4.1/plugin-react 6.3.1, TypeScript 7.0.2 und aktuelle Actions-Pins.');
