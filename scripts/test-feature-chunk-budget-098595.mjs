@@ -10,7 +10,6 @@ const files=fs.readdirSync(assetsDir).filter(name=>/\.(?:js|css)$/.test(name)).m
 const rules=[
  ['MapLibreCore JS',/^MapLibreCore-.*\.js$/,1_050_000],
  ['MapLibre Worker',/^maplibre-gl-worker-.*\.js$/,520_000],
- ['React Vendor',/^ReactVendor-.*\.js$/,410_000],
  ['Radar Feature',/^RadarPanel-.*\.js$/,150_000],
  ['Ensemble Feature',/^EnsemblePanel-.*\.js$/,135_000],
  ['Long-range Feature',/^LongRangePanel-.*\.js$/,70_000],
@@ -39,6 +38,29 @@ assert.equal(chartBudgetFailures([
  {bytes:240000,gzipBytes:65000,brotliBytes:54000}
 ]).length,1,'splitting must not bypass total');
 assert.ok(chartBudgetFailures([{bytes:1,gzipBytes:NaN,brotliBytes:1}]).length);
+// Measured React 19.3 calibration, 06.12.2026; aggregate limits prevent
+// chunk splitting from hiding bytes. All global/startup/other limits remain.
+const reactLimits=Object.freeze({bytes:423_000,gzipBytes:129_000,brotliBytes:90_000});
+function reactBudgetFailures(matches){
+ if(!matches.length)return ['React Vendor: Chunk fehlt'];
+ if(matches.some(item=>Object.keys(reactLimits).some(key=>!Number.isSafeInteger(item[key])||item[key]<0)))
+  return ['React Vendor: ungültige Messwerte'];
+ const total=Object.fromEntries(Object.keys(reactLimits).map(key=>[key,matches.reduce((sum,item)=>sum+item[key],0)]));
+ return Object.entries(reactLimits).flatMap(([key,max])=>
+  !Number.isSafeInteger(total[key])||total[key]>max?
+   ['React Vendor aggregate '+key+': '+total[key]+' > '+max+' B oder ungültig']:[]
+ );
+}
+assert.deepEqual(reactBudgetFailures([]),['React Vendor: Chunk fehlt']);
+assert.deepEqual(reactBudgetFailures([{...reactLimits}]),[]);
+for(const key of Object.keys(reactLimits)){
+ assert.equal(reactBudgetFailures([{...reactLimits,[key]:reactLimits[key]+1}]).length,1,key);
+ for(const invalid of [NaN,-1,undefined])assert.ok(reactBudgetFailures([{...reactLimits,[key]:invalid}]).length);
+}
+assert.equal(reactBudgetFailures([
+ {bytes:212000,gzipBytes:64000,brotliBytes:44000},
+ {bytes:212000,gzipBytes:64000,brotliBytes:44000}
+]).length,1,'React splitting must not bypass total');
 const failures=[];
 function measure(item){
  const data=fs.readFileSync(path.join(assetsDir,item.name));
@@ -46,7 +68,10 @@ function measure(item){
  return {...item,gzipBytes:gzipSync(data,{level:9}).length,brotliBytes:brotliCompressSync(data,{params:{[constants.BROTLI_PARAM_QUALITY]:11}}).length};
 }
 const charts=files.filter(item=>/^ChartsVendor-.*\.js$/.test(item.name)).map(measure);
-const chartMeasurements=new Map(charts.map(item=>[item.name,item]));
+const react=files.filter(item=>/^ReactVendor-.*\.js$/.test(item.name)).map(measure);
+const chartMeasurements=new Map([...charts,...react].map(item=>[item.name,item]));
+failures.push(...reactBudgetFailures(react));
+console.log('ReactVendor aggregate: '+Object.keys(reactLimits).map(key=>key+' '+react.reduce((sum,item)=>sum+item[key],0)+'/'+reactLimits[key]+' B').join(' · '));
 failures.push(...chartBudgetFailures(charts));
 console.log('ChartsVendor aggregate: '+Object.keys(chartLimits).map(key=>key+' '+charts.reduce((sum,item)=>sum+item[key],0)+'/'+chartLimits[key]+' B').join(' · '));
 for(const [label,pattern,maxBytes] of rules){const matches=files.filter(item=>pattern.test(item.name));if(!matches.length){failures.push(`${label}: Chunk fehlt`);continue}for(const item of matches)if(item.bytes>maxBytes)failures.push(`${label}: ${item.bytes} B > ${maxBytes} B (${item.name})`)}

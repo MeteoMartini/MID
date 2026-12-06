@@ -1,6 +1,6 @@
 # React integration on v0.9.85.578 · isolated QA candidate
 
-- Fresh .578 source `503d283588176dc1ca0d6dcd83793f01795cee88`; preparation donor `6fb14d2b981a03c4d79d4046830b5adec3f6d8eb` and original dependency donor `a21d40ec03da46721e2b23346f629f01cf397ce3`. Existing .578 cleanup security floors and RC138/139 diagnostics preserved. Only six React/type/Scheduler nodes plus five root ranges changed; no new API or budget change. Full native QA and promotion are required before these prospective pins become the released contract.
+- Fresh .578 source `503d283588176dc1ca0d6dcd83793f01795cee88`; preparation donor `6fb14d2b981a03c4d79d4046830b5adec3f6d8eb` and original dependency donor `a21d40ec03da46721e2b23346f629f01cf397ce3`. Existing .578 cleanup security floors and RC138/139 diagnostics preserved. Only six React/type/Scheduler nodes plus five root ranges changed; no new API; the bounded aggregate React budget recalibration is documented in docs/implementation/MID_ADAPTIVE_PERFORMANCE_BUDGETS_2026_12_02.md. All other limits remain unchanged. Full native QA and promotion are required before these prospective pins become the released contract.
 
 # Cleanup dependency security · v0.9.85.578 (QA candidate, 06.12.2026)
 
