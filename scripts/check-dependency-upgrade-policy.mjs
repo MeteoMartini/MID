@@ -41,7 +41,7 @@ for(const [name,version] of Object.entries(expectedDev)){
  if(locked!==want)failures.push(`${name}: Lockfile ${locked??'fehlt'} statt ${want}`);
 }
 // Keep the qualified Capacitor CLI cleanup graph on patched compatible release lines.
-const cleanupFloors={rimraf:[6,1,4],glob:[14,0,6],minimatch:[11,0,8]};
+const cleanupFloors={rimraf:[6,1,4],glob:[14,0,6],minimatch:[11,0,10]};
 for(const [name,[major,minor,patch]] of Object.entries(cleanupFloors)){
  const root=lock.packages?.[`node_modules/${name}`];
  if(!root)failures.push(`${name}: qualifizierter Cleanup-Lockknoten fehlt`);
