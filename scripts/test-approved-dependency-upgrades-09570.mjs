@@ -23,7 +23,7 @@ assert.equal(lock.packages?.['node_modules/tar']?.version,'8.0.2');
 assert.equal(lock.packages?.['node_modules/cross-spawn']?.version,'7.1.2');
 assert.equal(lock.packages?.['node_modules/cross-spawn']?.integrity,'sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==');
 assert.equal(lock.packages?.['node_modules/cross-spawn']?.resolved,'https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.2.tgz');
-assert.equal(pkg.dependencies?.['lucide-react'],'^1.40.0');assert.equal(lock.packages?.['node_modules/lucide-react']?.version,'1.40.0');
+assert.equal(pkg.dependencies?.['lucide-react'],'^1.87.0');assert.equal(lock.packages?.['node_modules/lucide-react']?.version,'1.87.0');
 assert.equal(lock.packages?.['node_modules/source-map-js']?.version,'1.3.0','Source-map HIGH-Patch muss im qualifizierten Lockfile erhalten bleiben.');
 assert.equal(lock.packages?.['node_modules/source-map-js']?.integrity,"sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==");
 assert.equal(pkg.devDependencies?.typescript,'7.0.2');assert.equal(pkg.devDependencies?.['typescript-strada'],'npm:typescript@6.0.3');assert.equal(lock.packages?.['node_modules/typescript-strada']?.version,'6.0.3');
@@ -146,6 +146,6 @@ for(const [label,text] of [['deploy',deploy],['install',install],['dependency-au
  assert.ok(text.includes(checkout),`${label}: checkout v7 SHA fehlt.`);if(label!=='patch-install'||text.includes('setup-node'))assert.ok(text.includes(setup),`${label}: setup-node v7 SHA fehlt.`);
  if(label==='deploy'||label==='install'||label==='patch-deploy'||label==='patch-install')assert.ok(text.includes(deployPages),`${label}: deploy-pages 5.0.1 fehlt.`);
 }
-for(const token of ['React / React DOM / react-is: 19.3.1','Lucide React: 1.40.0','TypeScript: 7.0.2','Vite: 8.4.1','`@vitejs/plugin-react`: 6.3.1','esbuild: 0.28.2'])assert.ok(policy.includes(token),`Policy fehlt: ${token}`);
+for(const token of ['React / React DOM / react-is: 19.3.1','Lucide React: 1.87.0','TypeScript: 7.0.2','Vite: 8.4.1','`@vitejs/plugin-react`: 6.3.1','esbuild: 0.28.2'])assert.ok(policy.includes(token),`Policy fehlt: ${token}`);
 const test='scripts/test-approved-dependency-upgrades-09570.mjs';assert.equal(pkg.scripts?.['test:approved-dependency-upgrades'],`node ${test}`);assert.ok(baseline.requiredRegressionTests?.includes(test));assert.ok(baseline.regressionTests?.includes(test));
-console.log('Freigegebene Dependency-/Action-Migration geprüft: React 19.3.1, Lucide 1.40.0, Vite 8.4.1/plugin-react 6.3.1, TypeScript 7.0.2 und aktuelle Actions-Pins.');
+console.log('Freigegebene Dependency-/Action-Migration geprüft: React 19.3.1, Lucide 1.87.0, Vite 8.4.1/plugin-react 6.3.1, TypeScript 7.0.2 und aktuelle Actions-Pins.');

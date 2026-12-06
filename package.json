@@ -592,7 +592,7 @@
     "astronomy-engine": "^2.1.19",
     "html-to-image": "^1.11.13",
     "jsfive": "0.4.2",
-    "lucide-react": "^1.40.0",
+    "lucide-react": "^1.87.0",
     "maplibre-gl": "6.7.0",
     "pako": "2.2.0",
     "react": "19.3.1",
