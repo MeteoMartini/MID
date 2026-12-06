@@ -1,3 +1,9 @@
+## MID v0.9.85.580 · 2026-12-06 · Aktualisierte und abgestimmte Buildwerkzeuge
+
+- Teilaufnahme #1107: Vite 8.4.1, React-Plugin 6.3.1 und @rolldown/pluginutils 1.1.1. Zwei Rootpins, drei dev-Lockknoten; Originalregistry-URLs/SRI unabhängig bestätigt.
+- Bisherige React-, Karten-, Icon-, Security-, Performance- und Workflow-Verträge unverändert; sämtliche verbleibenden Versionsassertionen werden auf die neue Sollfamilie migriert.
+- Offizielle Upstream-Fixes für CSS-Modulgrößen, Environment-Merge, WASM-SIMD-Fallback und React Refresh; keine behauptete tatsächliche Runtime-Beschleunigung. Native QA ausstehend; #1065/#1107 für Restumfang offen.
+
 ## MID v0.9.85.579 · 2026-12-06 · Gemeinsam aktualisierter Unterbau der Bedienoberfläche
 
 - Teilaufnahme #1080: React/DOM/is 19.3.1, @types/react 19.3.3, @types/react-dom 19.3.0, Scheduler 0.28.0. Original ref-freier LC1.90-Kandidat6fb14d2b981a03c4d79d4046830b5adec3f6d8eb mit sole parent .577 und exakt14Pfaden unabhängig verifiziert; alle Originalblobs/Modi erhalten und selektiv auf .578 übernommen.

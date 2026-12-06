@@ -1,3 +1,8 @@
+# MID v0.9.85.580 · Aktualisierte und abgestimmte Buildwerkzeuge
+
+- Verifizierte Basis main=mid-stable v0.9.85.579 44dfea1ff8ab664e612cae838c71f42ae31c134f, Source47684381441 und Installer47685699512/1 erfolgreich.
+- Donor #1107 a74354b844d95c8e8272a78b471c73e8eea6812a; ausschließlich ausgewählte Originalknoten, frische finale native QA und vollständiger etablierter Releasepfad erforderlich.
+
 # MID v0.9.85.579 · Gemeinsam aktualisierter Unterbau der Bedienoberfläche
 
 - Verifizierte Basis main=mid-stable=latest .578 503d283588176dc1ca0d6dcd83793f01795cee88, Installer47674864334/2SUCCESS; öffentlicheversion.jsonHTTP200 mit.578. Erstversuchfehler bleibt sichtbar. Frische finale kombinierte QA vor jeder Freigabe.
