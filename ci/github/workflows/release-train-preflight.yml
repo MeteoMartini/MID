@@ -7,25 +7,28 @@ on:
       mode:
         description: 'SHA-gebundenes Manifest oder rein lesende Backlog-Sichtung'
         type: choice
-        options: [manifest, discover]
+        options: [manifest, discover, recover, prepare-image]
         default: manifest
       manifest:
         description: 'Schema-1 JSON: stableSha, mainSha, changes:[{pr,headSha}]; optional candidateMode/versioning; impact needs review (NO RELEASE)'
         required: false
         type: string
 
-# Planning only. No workflow can merge, build production or deploy.
+# Normal modes are read-only. Recovery is confined to the frozen root branch,
+# native owner-approved environment and independent preflight before App minting.
 permissions:
+  actions: read
   contents: read
   pull-requests: read
   issues: read
 
 concurrency:
-  group: mid-release-train-preflight
+  group: ${{ inputs.mode == 'recover' && 'mid-agent-source-release' || 'mid-release-train-preflight' }}
   cancel-in-progress: false
 
 jobs:
   validate:
+    if: inputs.mode == 'manifest' || inputs.mode == 'discover'
     name: Änderungen gegen den aktuellen GitHub-Stand prüfen
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -77,3 +80,137 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$preflight_status"
+
+  recovery_plan:
+    if: github.repository == 'MeteoMartini/MID' && github.ref == 'refs/heads/chatgpt/v0.9.85.562-protected-recovery' && (inputs.mode == 'recover' || inputs.mode == 'prepare-image')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      challenge: ${{ steps.challenge.outputs.challenge }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+          package-manager-cache: false
+      - name: Recovery-Controller mit gebundenen Negativfällen prüfen
+        if: inputs.mode == 'recover'
+        run: node --test tools/recovery/controller.test.mjs
+      - name: Vollständige lesende Recovery-Prüfung vor persönlicher Freigabe
+        if: inputs.mode == 'recover'
+        env:
+          MID_RECOVERY_PHASE: observe
+          MID_RECOVERY_MANIFEST: ${{ inputs.manifest }}
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/recovery/controller.mjs
+      - name: Native Approval-Challenge für genau diesen SHA und Auftrag
+        id: challenge
+        env:
+          MID_RECOVERY_PHASE: challenge
+          MID_RECOVERY_MANIFEST: ${{ inputs.manifest }}
+        run: |
+          node tools/recovery/controller.mjs | tee "$RUNNER_TEMP/maintenance-challenge.txt"
+          cat "$RUNNER_TEMP/maintenance-challenge.txt" >> "$GITHUB_STEP_SUMMARY"
+
+  protected_recovery:
+    needs: recovery_plan
+    if: inputs.mode == 'recover'
+    environment: mid-release-maintenance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      MID_RECOVERY_MANIFEST: ${{ inputs.manifest }}
+      MID_RECOVERY_ENVIRONMENT_ID: ${{ vars.MID_RECOVERY_ENVIRONMENT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+          package-manager-cache: false
+      - name: Echte native Freigabe und unabhängige Source-Prüfung vor Token-Minting
+        env:
+          MID_RECOVERY_PHASE: preflight
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/recovery/controller.mjs
+      - name: Vorhandene Release-App ausschließlich für MID
+        id: recovery_app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        with:
+          client-id: ${{ vars.MID_RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.MID_RELEASE_APP_PRIVATE_KEY }}
+          owner: MeteoMartini
+          repositories: MID
+          permission-actions: write
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Erneut prüfen, einmal reservieren/mergen und bestehenden Bot fortsetzen
+        env:
+          MID_RECOVERY_PHASE: execute
+          MID_RECOVERY_RESULT: ${{ runner.temp }}/mid-recovery-result.json
+          GH_TOKEN: ${{ steps.recovery_app.outputs.token }}
+        run: node tools/recovery/controller.mjs
+      - name: Unveränderlichen Wartungsbeleg sichern
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mid-recovery-result.json
+          if-no-files-found: error
+          retention-days: 30
+
+  protected_ab_image:
+    needs: recovery_plan
+    if: inputs.mode == 'prepare-image'
+    environment: mid-release-maintenance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      MID_RECOVERY_MANIFEST: ${{ inputs.manifest }}
+      MID_RECOVERY_ENVIRONMENT_ID: ${{ vars.MID_RECOVERY_ENVIRONMENT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+          package-manager-cache: false
+      - name: Native Approval und Basis prüfen, Systembasis einmal qualifizieren/publizieren
+        id: image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/recovery/publish-ab-image.mjs
+      - name: Systemimage-Digest mit GitHub-OIDC attestieren
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ steps.image.outputs.image }}
+          subject-digest: ${{ steps.image.outputs.digest }}
+      - name: Originalsignatur und Root-SHA unabhängig verifizieren
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MID_AB_IMAGE: ${{ steps.image.outputs.image }}@${{ steps.image.outputs.digest }}
+        run: |
+          set -euo pipefail
+          gh attestation verify "oci://$MID_AB_IMAGE" --repo MeteoMartini/MID --signer-workflow MeteoMartini/MID/.github/workflows/release-train-preflight.yml --source-digest "$GITHUB_SHA" --signer-digest "$GITHUB_WORKFLOW_SHA" --format json > "$RUNNER_TEMP/mid-ab-system-attestation.json"
+          node tools/recovery/qualify-ab-image.mjs
+      - name: Originalen Digest und Paketbestand sichern
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-ab-system-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/mid-ab-system-image.json
+            ${{ runner.temp }}/mid-ab-system-attestation.json
+          if-no-files-found: error
+          retention-days: 30

@@ -8,13 +8,16 @@ async function cfGet(accountId,token,workerName,suffix){
  const url=`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/workers/scripts/${encodeURIComponent(workerName)}${suffix}`;
  const response=await fetch(url,{headers:{Authorization:`Bearer ${token}`,Accept:'application/json'}});
  const payload=await response.json().catch(()=>({}));
- if(!response.ok||payload?.success===false)throw new Error(`Cloudflare ${suffix} HTTP ${response.status}: ${(payload?.errors||[]).map(x=>x?.message).filter(Boolean).join('; ')||'unbekannter Fehler'}`);
- return payload?.result??payload;
+ if(!response.ok||payload?.success!==true||!payload.result||typeof payload.result!=='object'||Array.isArray(payload.result))throw new Error(`Cloudflare ${suffix} HTTP ${response.status}: API-Antwort nicht verifiziert`);
+ return payload.result;
 }
 function mapBindings(bindings){
- const config={};const summary=[];const unsupported=[];
- for(const binding of Array.isArray(bindings)?bindings:[]){
-  const name=String(binding?.name||''),type=String(binding?.type||'');if(!name||!type)continue;
+ if(!Array.isArray(bindings))throw new Error('Remote Worker-Binding-Inventar fehlt oder ist ungültig');
+ const config={};const summary=[];const unsupported=[];const names=new Set();
+ for(const binding of bindings){
+  const name=binding?.name,type=binding?.type;
+  if(typeof name!=='string'||!name.trim()||name!==name.trim()||/[\x00-\x1f\x7f]/.test(name)||typeof type!=='string'||!type.trim()||type!==type.trim()||/[\x00-\x1f\x7f]/.test(type)||names.has(name))throw new Error('Remote Worker-Binding-Identität fehlt, ist ungültig oder doppelt');
+  names.add(name);
   summary.push({name,type});
   if(type==='plain_text'||type==='secret_text'||type==='json')continue;
   if(type==='kv_namespace'){
@@ -65,12 +68,14 @@ function normalizePlacement(placement){
  return null;
 }
 function activeVersion(deployments){
- const rows=Array.isArray(deployments?.deployments)?deployments.deployments:Array.isArray(deployments)?deployments:[];
- const latest=rows[0];if(!latest)throw new Error('Kein aktives Cloudflare-Worker-Deployment gefunden');
- const versions=Array.isArray(latest.versions)?latest.versions:[];
- if(versions.length!==1||Math.abs(Number(versions[0]?.percentage)-100)>0.001)throw new Error('Aktives Worker-Deployment ist nicht eindeutig 100 % auf genau einer Version; automatischer Rollback wäre mehrdeutig.');
- const versionId=String(versions[0]?.version_id||'');if(!/^[0-9a-f-]{20,}$/i.test(versionId))throw new Error('Aktive Worker-Version konnte nicht sicher bestimmt werden');
- return{deploymentId:String(latest.id||''),versionId};
+ const rows=deployments?.deployments;
+ if(!Array.isArray(rows)||!rows.length)throw new Error('Kein aktives Cloudflare-Worker-Deployment gefunden');
+ const latest=rows[0],versions=latest?.versions;
+ if(!Array.isArray(versions)||versions.length!==1||versions[0]?.percentage!==100)throw new Error('Aktives Worker-Deployment ist nicht eindeutig 100 % auf genau einer Version; automatischer Rollback wäre mehrdeutig.');
+ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+ const versionId=versions[0]?.version_id,deploymentId=latest?.id;
+ if(typeof versionId!=='string'||!uuid.test(versionId)||typeof deploymentId!=='string'||!uuid.test(deploymentId))throw new Error('Aktive Worker-Version oder Deployment-ID konnte nicht sicher bestimmt werden');
+ return{deploymentId,versionId};
 }
 
 const accountId=required('CLOUDFLARE_ACCOUNT_ID'),token=required('CLOUDFLARE_API_TOKEN'),workerName=required('MID_CLOUDFLARE_WORKER_NAME');
@@ -94,6 +99,7 @@ const compatibilityDate=String(settings?.compatibility_date||'');if(!/^\d{4}-\d{
 const mapped=mapBindings(settings?.bindings),current=activeVersion(deployments),placement=normalizePlacement(settings?.placement);
 const rucBucket=String(process.env.MID_RUC_R2_BUCKET||'').trim(),rucBinding='MID_DWD_RUC_DATA',r2=mapped.config.r2_buckets??[],existing=r2.find(row=>row.binding===rucBinding);
 if(existing&&rucBucket&&existing.bucket_name!==rucBucket)throw new Error(`${rucBinding} zeigt remote auf ${existing.bucket_name}; konfigurierte MID_RUC_R2_BUCKET=${rucBucket}. Automatischer Deploy wird abgebrochen.`);
+if(!existing&&mapped.summary.some(row=>row.name===rucBinding))throw new Error('MID_DWD_RUC_DATA besitzt einen unerwarteten Binding-Typ');
 if(!existing&&rucBucket&&truthy('MID_RUC_BINDING_AUTO_APPROVED')){
  (mapped.config.r2_buckets??=[]).push({binding:rucBinding,bucket_name:rucBucket});mapped.summary.push({name:rucBinding,type:'r2_bucket',planned:true});
 }

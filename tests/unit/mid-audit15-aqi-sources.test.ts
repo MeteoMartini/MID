@@ -23,14 +23,14 @@ describe('AQI model display admission',()=>{
  it('retains provider category with transparent partial coverage',()=>{const r=describeModel({european_aqi:20,pm2_5:2});expect(r.coverage).toBe(1);expect(r.band?.key).toBe('good')});
  it('withholds authoritative colour for an incompatible native subindex',()=>{const r=describeModel({european_aqi:10,european_aqi_pm2_5:100});expect(r.inconsistent).toBe(true);expect(r.band).toBeNull();expect(r.providerBand?.key).toBe('good')});
  it('detects an overall category above all five native component bands',()=>{const r=describeModel({european_aqi:80,european_aqi_pm2_5:0,european_aqi_pm10:0,european_aqi_nitrogen_dioxide:0,european_aqi_ozone:0,european_aqi_sulphur_dioxide:0});expect(r.inconsistent).toBe(true);expect(r.band).toBeNull()});
- it('derives only with all five concentrations, and labels derivation',()=>{const r=describeModel({pm2_5:95,pm10:0,nitrogen_dioxide:0,ozone:0,sulphur_dioxide:0});expect(r.coverage).toBe(5);expect(r.derived).toBe(true);expect(r.band?.key).toBe('very-poor')});
+ it('does not derive an authoritative hourly index from unqualified current concentrations',()=>{const r=describeModel({pm2_5:95,pm10:0,nitrogen_dioxide:0,ozone:0,sulphur_dioxide:0});expect(r.coverage).toBe(5);expect(r.derived).toBe(false);expect(r.band).toBeNull()});
  it('does not flag unverified concentration-derived bands as provider contradictions',()=>expect(describeModel({pm2_5:145,european_aqi:20}).inconsistent).toBe(false));
 });
 describe('AQI German decimal presentation on admitted values',()=>{
  it('formats admitted model concentrations including zero, decimal and an uncapped extreme',()=>{
   for(const [value,label] of [[0,'0,0'],[1.4,'1,4'],[10000,'10000,0']] as const){
    const r=describeModel({pm2_5:value,pm10:0,nitrogen_dioxide:0,ozone:0,sulphur_dioxide:0});
-   expect(r.coverage).toBe(5);expect(r.derived).toBe(true);
+   expect(r.coverage).toBe(5);expect(r.band).toBeNull();
    const p=r.result?.pollutants.find(item=>item.key==='pm2_5');
    expect(p?.value).toBe(value);expect(formatDecimal(p!.value,1,1)).toBe(label);
   }
@@ -62,5 +62,46 @@ describe('exact UBA worker number parser and source wiring',()=>{
   expect(app).toContain('describeEuropeanAqiModel(airQualityModelCurrent(air))');
   expect(app).toContain('Kein gemeinsamer Index mit CAMS.');
   expect(app).toContain('CAMS-Modell · ${airModel.coverage}/5 Stoffe'.replace('\\$','$'));
+ });
+});
+
+describe('native provider aggregate independent from concentration coverage',()=>{
+ it('rejects same-band numeric contradictions and incomplete contradictory high components',()=>{
+  expect(describeModel({european_aqi:21,european_aqi_pm2_5:39}).inconsistent).toBe(true);
+  expect(describeModel({european_aqi:39,european_aqi_pm2_5:21}).inconsistent).toBe(false);
+ });
+ it('derives a provider maximum only from all five native indices even without concentrations',()=>{
+  const full={european_aqi_pm2_5:0,european_aqi_pm10:30,european_aqi_nitrogen_dioxide:90,european_aqi_ozone:12,european_aqi_sulphur_dioxide:0};
+  const r=describeModel(full);expect(r.nativeCoverage).toBe(5);expect(r.coverage).toBe(0);
+  expect(r.basis).toBe('provider-components');expect(r.band?.key).toBe('very-poor');
+  expect(describeModel({...full,european_aqi:91}).inconsistent).toBe(true);
+  expect(describeModel({...full,european_aqi:90}).inconsistent).toBe(false);
+ });
+ it('keeps severe partial native evidence without declaring an overall index',()=>{
+  const r=describeModel({european_aqi_pm2_5:150});expect(r.band).toBeNull();expect(r.nativeDominant?.value).toBe(150);
+  expect(r.nativeDominant?.band.key).toBe('extremely-poor');
+ });
+ it('does not synthesize a reassuring aggregate by mixing native and concentration methods',()=>{
+  const r=describeModel({pm2_5:150,pm10:0,nitrogen_dioxide:0,ozone:0,sulphur_dioxide:0,european_aqi_pm2_5:5});
+  expect(r.band).toBeNull();expect(r.nativeCoverage).toBe(1);expect(r.result?.pollutants[0].value).toBe(150);
+ });
+});
+
+describe('UBA worker absolute-time admission',()=>{
+ it('runs the actual parser and refuses ambiguous offsets and normalized invalid dates',()=>{
+  const text=readFileSync(new URL('../../worker-src/20-composite-models.js',import.meta.url),'utf8');
+  const parser=text.match(/^function strictUbaObservedAt\(raw\)\{[\s\S]*?^\}/m)?.[0];
+  expect(parser).toBeTruthy();
+  const fn=runInNewContext(parser+';strictUbaObservedAt') as (v:unknown)=>string|undefined;
+  expect(fn('2026-07-14T13:00:00+01:00')).toBe('2026-07-14T12:00:00.000Z');
+  expect(fn('2026-10-25T02:30:00+02:00')).toBe('2026-10-25T00:30:00.000Z');
+  expect(fn('2026-10-25T02:30:00+01:00')).toBe('2026-10-25T01:30:00.000Z');
+  expect(fn('2026-02-28T12:00:00.123Z')).toBe('2026-02-28T12:00:00.123Z');
+  for(const raw of ['2026-07-14T13:00:00','2026-02-31T12:00:00Z','2026-02-28T24:00:00Z','2026-02-28T13:00:00+14:30','2026-02-28T13:00:00+15:00','2026-02-28T13:00:00+00:60',null,0])expect(fn(raw)).toBeUndefined();
+  for(const path of ['worker.js','worker/metar-proxy.js'])expect(readFileSync(new URL('../../'+path,import.meta.url),'utf8')).toContain(parser);
+ });
+ it('does not admit invalid absolute offsets in persisted client evidence',()=>{
+  expect(obs({...raw,observedAt:'2026-11-27T04:00:00+15:00'},now)).toBeUndefined();
+  expect(obs({...raw,observedAt:'2026-11-27T03:30:00+14:30'},now)).toBeUndefined();
  });
 });

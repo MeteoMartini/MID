@@ -56,11 +56,17 @@ export function classifyEuropeanAirQuality(current:Record<string,unknown>|undefi
 // concentration coverage is not a complete index and conflicting native
 // provider bands must not acquire an authoritative colour.
 export function describeEuropeanAqiModel(current:Record<string,unknown>|undefined|null){
- const result=classifyEuropeanAirQuality(current),coverage=result?.pollutants.length??0,providerBand=europeanAqiBandFromIndex(current?.european_aqi);
- const nativeBands=Object.values(EUROPEAN_AQI_FIELD_BY_POLLUTANT).map(key=>europeanAqiBandFromIndex(current?.[key])).filter((band):band is EuropeanAqiBand=>band!==null);
- const inconsistent=providerBand!==null&&(nativeBands.some(band=>band.index>providerBand.index)||(nativeBands.length===EUROPEAN_AQI_POLLUTANTS.length&&nativeBands.every(band=>band.index<providerBand.index)));
- const band=inconsistent?null:providerBand??(coverage===EUROPEAN_AQI_POLLUTANTS.length?result?.band??null:null);
- return{result,coverage,providerBand,band,inconsistent,derived:band!==null&&providerBand===null};
+ const result=classifyEuropeanAirQuality(current),coverage=result?.pollutants.length??0,overall=nonnegativeAqiNumber(current?.european_aqi),providerBand=europeanAqiBandFromIndex(overall);
+ const native=EUROPEAN_AQI_POLLUTANTS.flatMap(item=>{const value=nonnegativeAqiNumber(current?.[EUROPEAN_AQI_FIELD_BY_POLLUTANT[item.key]]);return value===null?[]:[{key:item.key,formula:item.formula,value,band:europeanAqiBandFromIndex(value)!}]});
+ const nativeDominant=native.reduce<(typeof native)[number]|undefined>((best,item)=>!best||item.value>best.value?item:best,undefined);
+ const maxNative=nativeDominant?.value??null,nativeCoverage=native.length;
+ // The documented provider aggregate is the maximum of its own components.
+ // Without a qualified precision contract, mismatches are evidence gaps, even within a band.
+ const inconsistent=overall!==null&&maxNative!==null&&(maxNative>overall||(nativeCoverage===EUROPEAN_AQI_POLLUTANTS.length&&maxNative!==overall));
+ const basis=inconsistent?'inconsistent':overall!==null?'provider-overall':nativeCoverage===EUROPEAN_AQI_POLLUTANTS.length?'provider-components':'partial';
+ const band=basis==='provider-overall'?providerBand:basis==='provider-components'?nativeDominant?.band??null:null;
+ // Current concentration values alone do not prove the same hourly averaging interval.
+ return{result,coverage,nativeCoverage,nativeDominant,providerBand,band,inconsistent,basis,derived:basis==='provider-components'};
 }
 
 export function describeEuropeanAqiPollutantScale(key:EuropeanAqiPollutantKey,value:unknown,aqiValue?:unknown):EuropeanAqiPollutantScale|null{
@@ -71,7 +77,7 @@ export function describeEuropeanAqiPollutantScale(key:EuropeanAqiPollutantKey,va
  const aqi=nonnegativeAqiNumber(aqiValue),aqiBand=aqi===null?null:europeanAqiBandFromIndex(aqi);
  if(aqiBand&&aqi!==null){
   const aqiBounds=[0,...EUROPEAN_AQI_INDEX_THRESHOLDS],bandIndex=aqiBand.index,lower=aqiBounds[bandIndex]??0,upper=bandIndex<EUROPEAN_AQI_INDEX_THRESHOLDS.length?EUROPEAN_AQI_INDEX_THRESHOLDS[bandIndex]:120,span=Math.max(1,upper-lower),relative=Math.max(0,Math.min(.999,(aqi-lower)/span)),positionPct=Math.max(0,Math.min(100,((bandIndex+relative)/EUROPEAN_AQI_BANDS.length)*100));
-  return{segments,positionPct};
+  return{segments:EUROPEAN_AQI_BANDS.map((band,index)=>({band,min:aqiBounds[index]??0,max:index<EUROPEAN_AQI_INDEX_THRESHOLDS.length?EUROPEAN_AQI_INDEX_THRESHOLDS[index]:null})),positionPct};
  }
  const bandIndex=classification.band.index,lower=thresholds[bandIndex]??0,upper=bandIndex<definition.thresholds.length?definition.thresholds[bandIndex]:displayCeiling,span=Math.max(1,upper-lower),relative=Math.max(0,Math.min(.999,(number-lower)/span)),positionPct=Math.max(0,Math.min(100,((bandIndex+relative)/EUROPEAN_AQI_BANDS.length)*100));
  return{segments,positionPct};

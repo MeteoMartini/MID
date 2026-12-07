@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {startCssRuleUsageTracking,collectCssRuleUsage,assertCssRuleUsageComplete} from '../../scripts/lib/cssRuleUsageDiagnostic.mjs';
+import {startCssRuleUsageTracking,checkpointCssRuleUsageBeforeReload,collectCssRuleUsage,assertCssRuleUsageComplete} from '../../scripts/lib/cssRuleUsageDiagnostic.mjs';
 import {readFileSync} from 'node:fs';
 import {dirname,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -143,6 +143,50 @@ describe('read-only CSS CDP evidence integrity',()=>{
   expect(report.integrity.changedStyleSheetIds).toEqual(['a']);
   expect(report.integrity.status).toBe('INCOMPLETE_EVIDENCE');
   expect(()=>assertCssRuleUsageComplete(report)).toThrow(/incomplete CSS rule usage/);
+ });
+
+ it('recovers the exact live stylesheet text once before a reload and keeps it after removal',async()=>{
+  const source='.live{color:red}',original=fixture({sources:{a:source},coverage:[{styleSheetId:'a',startOffset:0,endOffset:source.length,used:true}]});
+  let removed=false,reads=0;
+  const session={...original,textSnapshots:new Map(),pendingTextReads:new Set(),removedIds:new Set<string>(),changedIds:new Set<string>(),cdp:{async send(method:string,args?:{styleSheetId:string}){
+   if(method==='CSS.getStyleSheetText'){reads++;if(removed)throw Error('removed')}
+   return original.cdp.send(method,args);
+  }}};
+  await checkpointCssRuleUsageBeforeReload(session);
+  expect(reads).toBe(1);
+  expect(session.textSnapshots.get('a')).toBe(source);
+  await checkpointCssRuleUsageBeforeReload(session);
+  expect(reads).toBe(1);
+  removed=true;session.removedIds.add('a');
+  const report=await collectCssRuleUsage(session,options);
+  expect(report.integrity.cachedRemovedStyleSheetCount).toBe(1);
+  expect(report.sheets[0].rawBytes).toBe(Buffer.byteLength(source));
+  expect(assertCssRuleUsageComplete(report)).toBe(report);
+ });
+ it('rejects missing removed, unreadable live and changed stylesheet evidence before reloading',async()=>{
+  for(const kind of ['removed','unreadable','changed','change-during-read']){
+   const original=fixture({sources:{a:'.a{color:red}'},fail:kind==='unreadable'?['a']:[]});
+   let reads=0;
+   const session={...original,textSnapshots:new Map(kind==='changed'?[['a','.a{color:red}']]:[]),pendingTextReads:new Set(),removedIds:new Set(kind==='removed'?['a']:[]),changedIds:new Set(kind==='changed'?['a']:[]),cdp:{async send(method:string,args?:{styleSheetId:string}){
+    if(method==='CSS.getStyleSheetText'){reads++;if(kind==='change-during-read')session.changedIds.add('a')}
+    return original.cdp.send(method,args);
+   }}};
+   await expect(checkpointCssRuleUsageBeforeReload(session)).rejects.toThrow('CSS checkpoint incomplete: 1 tracked sheets before reload');
+   expect(reads).toBe(kind==='removed'||kind==='changed'?0:1);
+  }
+ });
+ it('waits for pending event-time reads without requesting an existing original again',async()=>{
+  const original=fixture({sources:{a:'.a{color:red}'}});
+  const snapshots=new Map(),pending=Promise.resolve().then(()=>{snapshots.set('a','.a{color:red}')});
+  const session={...original,textSnapshots:snapshots,pendingTextReads:new Set([pending]),removedIds:new Set(),changedIds:new Set(),cdp:{async send(){throw Error('no additional CDP read expected')}}};
+  await checkpointCssRuleUsageBeforeReload(session);
+  expect(snapshots.get('a')).toBe('.a{color:red}');
+ });
+ it('runs the strict checkpoint before each controlled favorites reload',()=>{
+  const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
+  const source=readFileSync(resolve(root,'scripts/verify-favorites-app-browser-0985242.mjs'),'utf8');
+  expect(source.match(/await page\.reload\(\);/g)).toHaveLength(3);
+  expect(source.match(/await checkpointCssRuleUsageBeforeReload\(cssSession\);await page\.reload\(\);/g)).toHaveLength(3);
  });
 
 });
