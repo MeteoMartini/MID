@@ -1,3 +1,8 @@
+# MID v0.9.85.586 · Verlässlichere Radar-Niederschlagsmengen und Wetterzwilling-Belege
+
+- Main=mid-stable=latest v0.9.85.585 d23b38d6c9c6bd952b271e8b7f447fcc1eb6452e; Installer47906422157 SUCCESS.
+- Donor #905 3d0f0f8ef8b0a929656cadf25d7a3a7701660773; #910 74cb04b207ebf5bb11c225e9d9b53339ac04d7de; #929 4fa74ccc08e2a20e552da760d61535729d2076cc. Alle neun Ausgangspfade auf .584 und .585 identisch bzw. neu. Fachliche Härtung zusätzlich auf exakt dieser Basis.
+
 # MID v0.9.85.585 · Verlässliche Update-Vorbereitung und genauere Release-Diagnostik
 
 - Main=mid-stable=latest v0.9.85.584 9c1f8bb3087c45b64c95e13ed93e6cedadf28344; Source47823457412, Bot47825519316, Installer47825763167 SUCCESS. #1110 nach Promotion bereits geschlossen.
