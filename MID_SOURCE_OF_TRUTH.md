@@ -1,3 +1,8 @@
+# MID v0.9.85.585 · Verlässliche Update-Vorbereitung und genauere Release-Diagnostik
+
+- Main=mid-stable=latest v0.9.85.584 9c1f8bb3087c45b64c95e13ed93e6cedadf28344; Source47823457412, Bot47825519316, Installer47825763167 SUCCESS. #1110 nach Promotion bereits geschlossen.
+- #1111 Donor a0c59fdd79df2142cb90319690907250f76ec11a; Profil-Handoff #1065/7476166017; RC1.42-Endblobs d20f129a6599a7459eb43b24116585e3bf2b29ac / 5e5fc8fb44a29ff0449df7dc8e28e5c4ca4010c6 / b1741a66eaf0e7183be7d309a9d58279bbd81a11 / 3b8f3d0004a47565e5a75825420ce437169332d9.
+
 # MID v0.9.85.584 · Aktualisierte Kartenbasis und adaptive Performancebudgets
 
 - Main=mid-stable=latest v0.9.85.583 1c35ce12555db6bb32cacbd587d4b169ea8c47df, Installer47772597929 SUCCESS.

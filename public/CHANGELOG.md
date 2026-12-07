@@ -1,3 +1,8 @@
+# MID v0.9.85.585
+
+- Die Vorbereitung künftiger Entwicklungswerkzeug-Updates wird abgesichert.
+- Die interne Release-Laufzeitdiagnostik unterscheidet fehlende Messwerte, parallele Prüfungen und bereits früher ausgeführte Arbeit genauer.
+
 # MID v0.9.85.584
 
 - Die Kartenbibliothek wird auf MapLibre GL JS 6.20.0 aktualisiert.
