@@ -23,7 +23,7 @@ if(args[0]==='api'&&args[1]==='--hostname'&&args[2]==='github.com'&&args[3]==='-
   const count=fs.readFileSync(process.env.MID_TEST_GH_LOG,'utf8').trim().split('\n').map(JSON.parse).filter(a=>a[5]===args[5]).length;
   if(count<=Number(process.env.MID_TEST_READ_FAIL_COUNT)){process.stderr.write('SECRET token and private URL (HTTP '+process.env.MID_TEST_READ_FAIL_STATUS+')');process.exit(1);}
  }
- if(process.env.MID_TEST_JSON_INVALID_PATH===p){process.stdout.write('SECRET invalid JSON');process.exit(0);} 
+ if(process.env.MID_TEST_JSON_INVALID_PATH===p){process.stdout.write('SECRET invalid JSON');process.exit(0);}
  if(Object.hasOwn(api,p)){process.stdout.write(JSON.stringify(api[p]));process.exit(0);}
  const m=p.match(/^actions\/artifacts\/([1-9]\d*)\/zip$/);if(m){process.stdout.write(fs.readFileSync(path.join(process.env.MID_TEST_ARTIFACTS,m[1]+'.zip')));process.exit(0);}
 }

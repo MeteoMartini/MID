@@ -165,4 +165,3 @@ async function main(){
  fail('MODE');
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error(/^MID_INSTALLER_REUSE_[A-Z_0-9]{1,120}$/.test(e?.message??'')?e.message:'MID_INSTALLER_REUSE_UNVERIFIED');process.exitCode=1;});
-
