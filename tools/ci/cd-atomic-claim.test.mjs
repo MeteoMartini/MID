@@ -167,7 +167,7 @@ test('Installer claim key is global per package, not PR, version, attempt, or wo
  const s=dispatchScope;assert.equal(claimIdentity(s).ref,claimIdentity({...s,pr:1090,version:'0.9.85.564',epochSha:sha('d'),baseSha:sha('e')}).ref);
  assert.notEqual(claimIdentity(s).ref,claimIdentity({...s,headSha:sha('f')}).ref);
 });
-function dispatchFixture({mode='normal',shared=backend()}={}){
+function dispatchFixture({mode='normal',shared=backend(),workflowSha}={}){
  const s=dispatchScope,repo={id:1305110795,full_name:'MeteoMartini/MID'},bot={id:333327823,login:'mid-release-bot-meteomartini[bot]',type:'Bot'},sourceHead=sha('d'),branch='chatgpt/test',runId=123,receipt={workflow_run_id:runId,run_url:'https://api.github.com/repos/MeteoMartini/MID/actions/runs/123',html_url:'https://github.com/MeteoMartini/MID/actions/runs/123'};
  let posts=0,refs=0,reads=0,requests=0;
  const run={id:runId,workflow_id:315863138,path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',head_branch:'main',head_sha:s.headSha,repository:repo,head_repository:repo,actor:bot,triggering_actor:bot,run_attempt:1};
@@ -183,9 +183,9 @@ function dispatchFixture({mode='normal',shared=backend()}={}){
   else if(path==='git/commits/'+s.baseSha)d={sha:s.baseSha,parents:[{sha:s.epochSha}],message:'MID Agent-Release PR #1088'};
   else if(path==='actions/workflows/315863138')d={id:315863138,path:'.github/workflows/install-mid.yml',state:'active'};
   else if(path.includes('/runs?head_sha='))d=mode==='existing'?{total_count:1,workflow_runs:[run]}:mode.startsWith('skip')?{total_count:1,workflow_runs:[{...skipped,...(mode==='skipActor'?{actor:{}}:{})}]}:{total_count:0,workflow_runs:[]};
-  else if(path.startsWith('contents/.github/workflows/install-mid.yml?ref=')){assert.equal(path,'contents/.github/workflows/install-mid.yml?ref='+s.headSha);d={type:'file',path:'.github/workflows/install-mid.yml',sha:mode==='skipBlob'?sha('e'):mode.startsWith('skipNew')?'93ec7e7157a9ad98f0505f54ba2bd56f07267461':'e679cb19a517e74ccca7ba57e0008e71b46ba74d'}}
+  else if(path.startsWith('contents/.github/workflows/install-mid.yml?ref=')){assert.equal(path,'contents/.github/workflows/install-mid.yml?ref='+s.headSha);d={type:'file',path:'.github/workflows/install-mid.yml',sha:workflowSha??(mode==='skipBlob'?sha('e'):mode.startsWith('skipNew')?'93ec7e7157a9ad98f0505f54ba2bd56f07267461':'e679cb19a517e74ccca7ba57e0008e71b46ba74d')}}
   else if(path==='actions/runs/444')d=mode==='skipRunId'?{...skipped,id:445}:skipped;
-  else if(path==='actions/runs/444/attempts/1/jobs?per_page=100'){const names=(mode.startsWith('skipNew')&&mode!=='skipNewLegacyJobs'||mode==='skipLegacyExtra')?[...skippedNames,'Installer-Build unabhängig prüfen und signieren']:skippedNames;const jobs=names.map((name,i)=>({id:i+1,name,run_id:444,run_attempt:1,status:'completed',conclusion:'skipped',steps:[]}));if(mode==='skipSteps')jobs[0].steps=[{}];if(mode==='skipDuplicate')jobs[1].name=jobs[0].name;if(mode==='skipMissing')jobs.pop();if(mode==='skipNewForeign')jobs.at(-1).name='Unknown job';if(mode==='skipNewExecuted')jobs.at(-1).steps=[{}];if(mode==='skipNewDuplicate')jobs.at(-1).name=jobs[0].name;if(mode==='skipNewActive')Object.assign(jobs.at(-1),{status:'completed',conclusion:'success'});d={total_count:names.length,jobs}}
+  else if(path==='actions/runs/444/attempts/1/jobs?per_page=100'){const names=((mode.startsWith('skipNew')||workflowSha==='dc4cb28eda0c2bd579f5562b44d387c9f7e518f2')&&mode!=='skipNewLegacyJobs'||mode==='skipLegacyExtra')?[...skippedNames,'Installer-Build unabhängig prüfen und signieren']:skippedNames;const jobs=names.map((name,i)=>({id:i+1,name,run_id:444,run_attempt:1,status:'completed',conclusion:'skipped',steps:[]}));if(mode==='skipSteps')jobs[0].steps=[{}];if(mode==='skipDuplicate')jobs[1].name=jobs[0].name;if(mode==='skipMissing')jobs.pop();if(mode==='skipNewForeign')jobs.at(-1).name='Unknown job';if(mode==='skipNewExecuted')jobs.at(-1).steps=[{}];if(mode==='skipNewDuplicate')jobs.at(-1).name=jobs[0].name;if(mode==='skipNewActive')Object.assign(jobs.at(-1),{status:'completed',conclusion:'success'});d={total_count:names.length,jobs}}
   else if(path==='branches/main'){refs++;d={protected:true,commit:{sha:mode==='drift'&&refs>1?sha('e'):s.headSha}}}
   else if(path==='branches/mid-stable')d={protected:true,commit:{sha:s.epochSha}};
   else if(path==='actions/runs/123'){reads++;if(mode==='missing'||(mode==='lag'&&reads<3))return {status:404};d={...run,...(mode==='foreign'?{head_sha:sha('e')}:mode==='attempt'?{run_attempt:2}: {})}}
@@ -202,6 +202,11 @@ test('exact receipt, delayed GET visibility and package-bound run; no repeated P
 test('only a fully verified inert bot push is ignored by both fences',async()=>{
  for(const mode of ['skipGood','skipNewGood']){const good=dispatchFixture({mode});await dispatchInstallerOnce(good.args);assert.equal(good.posts,1)}
  for(const mode of ['skipActor','skipBlob','skipSteps','skipDuplicate','skipMissing','skipRunId','skipNewLegacyJobs','skipLegacyExtra','skipNewForeign','skipNewExecuted','skipNewDuplicate','skipNewActive']){const f=dispatchFixture({mode});await assert.rejects(dispatchInstallerOnce(f.args),/EXISTING_OR_UNKNOWN_RUN|INERT_VISIBILITY_EXHAUSTED/);assert.equal(f.posts,0)}
+});
+test('setup-node 7.2.0 exact signed graph preserves both inert fences',async()=>{
+ const workflowSha='dc4cb28eda0c2bd579f5562b44d387c9f7e518f2';
+ const good=dispatchFixture({mode:'skipNewGood',workflowSha});const receipt=await dispatchInstallerOnce(good.args);assert.equal(good.posts,1);assert.equal(receipt.releaseAuthorized,false);
+ for(const mode of ['skipActor','skipSteps','skipDuplicate','skipMissing','skipRunId','skipNewLegacyJobs','skipNewForeign','skipNewExecuted','skipNewDuplicate','skipNewActive']){const f=dispatchFixture({mode,workflowSha});await assert.rejects(dispatchInstallerOnce(f.args),/EXISTING_OR_UNKNOWN_RUN|INERT_VISIBILITY_EXHAUSTED/);assert.equal(f.posts,0)}
 });
 test('inert inventory with delayed receipt fits publisher request budget',async()=>{
  const f=dispatchFixture({mode:'skipGood'});const get=f.args.get;let receipts=0;

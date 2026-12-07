@@ -335,3 +335,39 @@ test('skipped steps cannot displace measured work in expensiveSteps',()=>{
   assert.deepEqual(observed.map(x=>x.name),['Actual','Cancelled executed','Measured zero']);
   assert.deepEqual(observed.map(x=>x.seconds),[60,60,0]);
 });
+
+test('timing audit rejects impossible and zone-less timestamps without losing explicit offsets',()=>{
+ const r=sample(9202,'Time');
+ r.jobs=[{name:'Core',conclusion:'success',started_at:'2026-02-30T00:00:00Z',completed_at:'2026-03-02T00:01:00Z'}];
+ assert.equal(summarizeRun(r).durationSeconds,null);
+ assert.equal(summarizeRun(r).incompleteJobs,1);
+ r.jobs[0].started_at='2026-03-02T00:00:00';
+ assert.equal(summarizeRun(r).durationSeconds,null);
+ r.jobs[0].started_at='2026-03-01T16:00:00-08:00';
+ r.created_at='2026-03-01T15:59:00-08:00';
+ assert.equal(summarizeRun(r).durationSeconds,60);
+ assert.equal(summarizeRun(r).queueSeconds,60);
+});
+test('prior-only work excludes retained offset-equivalent clones, preserves failed/cancelled work and missing history',()=>{
+ const r=sample(9203,'Retry');
+ r.run_attempt=2;
+ r.previousAttemptJobs=[{...r.jobs[0],id:99,started_at:'2026-10-30T01:00:00-08:00',completed_at:'2026-10-30T01:10:00-08:00'},
+  {name:'Core',conclusion:'failure',started_at:'2026-10-30T08:00:00Z',completed_at:'2026-10-30T08:02:00Z'},
+  {name:'Old',conclusion:'cancelled',started_at:'2026-10-30T08:02:00Z',completed_at:'2026-10-30T08:03:00Z'},
+  {name:'Skipped',conclusion:'skipped',started_at:null,completed_at:null}];
+ const s=summarizeRun(r);
+ assert.equal(s.executedJobs,4);
+ assert.equal(s.runnerSeconds,1200);
+ assert.equal(s.priorOnlyRunnerSeconds,180);
+ assert.match(renderMarkdown(summarizeCohort([r])),/Prior-only runner/);
+ r.previousAttemptJobs[1].completed_at=null;
+ assert.equal(summarizeRun(r).priorOnlyRunnerSeconds,null);
+ delete r.previousAttemptJobs;
+ assert.equal(summarizeRun(r).priorOnlyRunnerSeconds,null);
+ r.previousAttemptJobs=[];
+ assert.equal(summarizeRun(r).priorOnlyRunnerSeconds,null);
+ r.run_attempt=1;
+ assert.equal(summarizeRun(r).priorOnlyRunnerSeconds,0);
+ delete r.run_attempt;
+ assert.equal(summarizeRun(r).priorOnlyRunnerSeconds,null);
+});

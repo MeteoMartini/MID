@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import {analyzePhaseCohort,renderPhaseMarkdown} from './release-phase-observation.mjs';
+import {analyzePhaseCohort,renderPhaseMarkdown,timingStamp,timingKey} from './release-phase-observation.mjs';
 // Read-only MID CI/CD timing auditor. No release actions or secret output.
 import {readFile,appendFile} from 'node:fs/promises';
 
@@ -13,11 +13,7 @@ const workflowFile = path => {
   const match = /^\.github\/workflows\/([a-z0-9-]+\.yml)$/.exec(path || '');
   return match?.[1] ?? null;
 };
-const asMs = value => {
-  if (typeof value !== 'string' || !value) return null;
-  const time = Date.parse(value);
-  return Number.isFinite(time) ? time : null;
-};
+const asMs = timingStamp;
 const seconds = (start, end) => {
   const a = asMs(start), b = asMs(end);
   return a === null || b === null || b < a ? null : Math.round((b - a) / 1000);
@@ -47,14 +43,24 @@ export function summarizeRun(run) {
   // Retries can retain prior successful jobs with synthetic attempt metadata.
   // Count an execution once by its actual name/start/end, never by cloned job ID.
   const executions=new Map();
+  const executionKey=job=>JSON.stringify([job.name,timingKey(job.started_at),timingKey(job.completed_at)]);
+  const latestKeys=new Set(run.jobs.filter(job=>job.conclusion!=='skipped').map(executionKey));
   for(const job of [...run.jobs,...(run.previousAttemptJobs??[])]){
     if(job.conclusion==='skipped')continue;
     const elapsed=seconds(job.started_at,job.completed_at);
-    const key=JSON.stringify([job.name,job.started_at,job.completed_at]);
+    const key=executionKey(job);
     executions.set(key,{...job,elapsed});
   }
   const measured=[...executions.values()].filter(j=>j.elapsed!==null);
   const incomplete=[...executions.values()].filter(j=>j.elapsed===null).length;
+  // Earlier-inventory-only work, not billable minutes or necessarily avoidable
+  // rework. Retained jobs visible in latest are excluded; unknown history is n/a.
+  const history=run.previousAttemptJobs;
+  const historyKnown=(run.run_attempt===1&&(history===undefined||Array.isArray(history)&&history.length===0))||
+    (Number.isSafeInteger(run.run_attempt)&&run.run_attempt>1&&Array.isArray(history)&&history.length>0);
+  const priorOnlyRunnerSeconds=historyKnown&&!incomplete&&latestKeys.size>0
+    ? [...executions.entries()].reduce((sum,[key,job])=>sum+(latestKeys.has(key)?0:job.elapsed),0)
+    : null;
   const starts = measured.map(j => asMs(j.started_at));
   const ends = measured.map(j => asMs(j.completed_at));
   const start = starts.length ? Math.min(...starts) : null;
@@ -89,6 +95,7 @@ export function summarizeRun(run) {
     headSha: typeof run.head_sha === 'string' ? run.head_sha : null,
     attemptCount:Number.isSafeInteger(run.run_attempt)&&run.run_attempt>0?run.run_attempt:null,
     runnerSeconds:incomplete||!measured.length?null:measured.reduce((n,j)=>n+j.elapsed,0),
+    priorOnlyRunnerSeconds,
     executedJobs:executions.size,
     cancelledExecutions:measured.filter(j=>j.conclusion==='cancelled').length,
     jobCount: jobs.length,
@@ -137,9 +144,10 @@ export function renderMarkdown(report) {
   if(report.samplePolicy==='success-quota-capped-nonsuccess')out += '\nSuccess-quota sample with capped non-success diagnostics; outcome counts are not a failure rate.\n';
   out += '\nWith fewer than 20 measured successes, nearest-rank P95 is the sample maximum. Job-free gaps do not identify their cause.\n';
   out += '\nRunner time sums actual measured job executions (not billed minutes); retries and waiting gaps remain in elapsed time. Cancelled/skipped results never become successful samples.\n\n';
-  out += '| Run | Status | Elapsed | Attempts | Runner time | Largest no-job gap | Slowest job | Slowest duration | Incomplete timing |\n|---|---|---:|---:|---:|---:|---|---:|---:|\n';
+  out += 'Prior-only runner time is measured earlier-inventory work absent from the latest inventory, not necessarily avoidable rework or billed minutes; unknown attempt history is n/a.\n\n';
+  out += '| Run | Status | Elapsed | Attempts | Runner time | Prior-only runner | Largest no-job gap | Slowest job | Slowest duration | Incomplete timing |\n|---|---|---:|---:|---:|---:|---:|---|---:|---:|\n';
   for (const r of report.details) {
-    out += '| '+r.id+' | '+safe(r.conclusion)+' | '+format(r.durationSeconds)+' | '+(r.attemptCount??'n/a')+' | '+format(r.runnerSeconds)+' | '+format(r.largestNoJobGapSeconds??null)+' | '+
+    out += '| '+r.id+' | '+safe(r.conclusion)+' | '+format(r.durationSeconds)+' | '+(r.attemptCount??'n/a')+' | '+format(r.runnerSeconds)+' | '+format(r.priorOnlyRunnerSeconds??null)+' | '+format(r.largestNoJobGapSeconds??null)+' | '+
       safe(r.longestJob?.name ?? 'n/a')+' | '+format(r.longestJob?.seconds ?? null)+
       ' | '+r.incompleteJobs+' |\n';
   }
@@ -262,9 +270,13 @@ async function main() {
   result.samplePolicy=input?'provided':'success-quota-capped-nonsuccess';
   if (!result.details.length) throw new Error('No runs in sample');
   const phaseDiagnostics={};
-  for(const name of new Set(result.details.map(x=>x.workflow))){
-    phaseDiagnostics[name]=analyzePhaseCohort(runs.filter(run=>summarizeRun(run).workflow===name));
-  }
+  const phaseGroups=new Map();
+  runs.forEach((run,i)=>{
+    const name=result.details[i].workflow;
+    if(!phaseGroups.has(name))phaseGroups.set(name,[]);
+    phaseGroups.get(name).push(run);
+  });
+  for(const [name,group] of phaseGroups)phaseDiagnostics[name]=analyzePhaseCohort(group);
   result.phaseDiagnostics=phaseDiagnostics;
   const md = renderMarkdown(result)+'\n'+renderPhaseMarkdown(phaseDiagnostics);
   process.stdout.write(md);

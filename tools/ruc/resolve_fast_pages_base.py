@@ -165,6 +165,8 @@ CATALOG_ONLY_INSTALLER_PROFILES = {
     'f524bb0b7eaa9b86c350194472ae56e16b10eac1': (),
     'e679cb19a517e74ccca7ba57e0008e71b46ba74d': (),
     '93ec7e7157a9ad98f0505f54ba2bd56f07267461': (CATALOG_SIGNER_JOB,),
+    # #1111: exact setup-node 7.2.0 pin-only successor; same signing graph.
+    'dc4cb28eda0c2bd579f5562b44d387c9f7e518f2': (CATALOG_SIGNER_JOB,),
 }
 CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS = frozenset(CATALOG_ONLY_INSTALLER_PROFILES)
 CATALOG_JOB = 'SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren'

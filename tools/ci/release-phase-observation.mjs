@@ -2,7 +2,7 @@
 // Every duration is seconds; missing timestamps are null, never zero.
 // Parallel jobs are unioned for WALL time and summed for RUNNER work.
 // Installer-only refinements of existing diagnostics; no extra workflow or gate.
-const DETAIL_PHASES=Object.freeze(['signer','pages_restore','pages_retain','pages_upload','pages_verify','pages_deploy','pages_backoff']);
+const DETAIL_PHASES=Object.freeze(['signer','consumer_verify','consumer_receipt','pages_restore','pages_retain','pages_upload','pages_verify','pages_deploy','pages_backoff']);
 const PHASES=Object.freeze(['queue','setup','npm','build','core','heavy','bot','package','worker','pages','stable',...DETAIL_PHASES]);
 const JOB_PATTERNS=Object.freeze({
  core:/^(?:Source-Kern vollständig prüfen|Core-Regression ·|Release-Core(?:,| |-))/,
@@ -30,10 +30,28 @@ const PAGES_STEPS=Object.freeze({
  pages_backoff:/^(?:Backoff vor zweitem Pages-Versuch|Längerer Backoff vor letztem Pages-Versuch)$/
 });
 const PAGES_COOLDOWN=/^Pages-Retry abkühlen · [12]$/;
-const stamp=value=>{
- if(typeof value!=='string'||!value||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/.test(value))return null;
- const num=Date.parse(value);
- return Number.isFinite(num)?num:null;
+// Installer matrix step names are exact; same labels in other jobs are not evidence.
+const CONSUMER_OWNER=/^Release-(?:Core-Regression|Heavy) · .+$/;
+const CONSUMER_STEPS=Object.freeze({
+ consumer_verify:/^Signierten Installer-Build vor Regressionen unabhängig prüfen$/,
+ consumer_receipt:/^Unveränderliche Consumerquittung übertragen$/
+});
+// GitHub REST job/step timestamps can be UTC or explicit numeric offsets.
+// Reject normalization of impossible calendar dates, 24:00 and zone-less values.
+export const timingStamp=value=>{
+ if(typeof value!=='string')return null;
+ const match=/^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.exec(value);
+ if(!match)return null;
+ const local=Date.parse(match[1]+'Z'), instant=Date.parse(value);
+ if(!Number.isFinite(local)||!Number.isFinite(instant)||new Date(local).toISOString().slice(0,19)!==match[1])return null;
+ return instant;
+};
+const stamp=timingStamp;
+// Equal instants represented with different offsets are the same timestamp.
+// Invalid raw values remain distinct from all valid instant keys.
+export const timingKey=value=>{
+ const parsed=timingStamp(value);
+ return parsed===null?['raw',value]:['instant',parsed];
 };
 const percentile=(values,p)=>{
  const x=values.filter(Number.isFinite).sort((a,b)=>a-b);
@@ -65,8 +83,8 @@ const records=(run,fromSteps)=>{
   for(const entry of entries){
    if(!entry||typeof entry.name!=='string')throw Error('Untrusted timing step');
    if(entry.conclusion==='skipped')continue;
-   const key=JSON.stringify([job.name,job.started_at,job.completed_at,entry.name,
-      entry.started_at,entry.completed_at]);
+   const key=JSON.stringify([job.name,timingKey(job.started_at),timingKey(job.completed_at),entry.name,
+      timingKey(entry.started_at),timingKey(entry.completed_at)]);
    if(seen.has(key))continue;
    seen.add(key);
    out.push({name:entry.name,jobName:job.name,start:stamp(entry.started_at),end:stamp(entry.completed_at),
@@ -95,11 +113,12 @@ export function analyzeRunPhases(run){
       wallSeconds:valid?Math.round((first-created)/1000):null,
       spanSeconds:valid?Math.round((first-created)/1000):null,
       runnerSeconds:null};
-  }else if(Object.hasOwn(PAGES_STEPS,phase)){
-   const owner=phase==='pages_backoff'?PAGES_COOLDOWN:JOB_PATTERNS.pages;
+   }else if(Object.hasOwn(PAGES_STEPS,phase)||Object.hasOwn(CONSUMER_STEPS,phase)){
+   const consumer=Object.hasOwn(CONSUMER_STEPS,phase);
+   const owner=consumer?CONSUMER_OWNER:phase==='pages_backoff'?PAGES_COOLDOWN:JOB_PATTERNS.pages;
    const relevant=steps.filter(s=>owner.test(s.jobName));
    const missingInventories=jobs.filter(j=>owner.test(j.name)&&j.stepInventoryMissing).length;
-   const measured=summarizeSelected(relevant,PAGES_STEPS[phase]);
+   const measured=summarizeSelected(relevant,consumer?CONSUMER_STEPS[phase]:PAGES_STEPS[phase]);
    // Unknown step inventory is not proof that a substep was skipped or absent.
    phases[phase]=missingInventories?{...empty(),observed:measured.observed,missing:measured.missing+missingInventories}:measured;
   }else{
@@ -133,6 +152,7 @@ export function renderPhaseMarkdown(byWorkflow){
  text+='Measured phases are **not additive**: parallel jobs overlap; job-level Core/Heavy include their own setup and builds. ';
  text+='Queue is workflow creation to earliest measured job start, not individual matrix queueing. ';
  text+='Skipped steps are excluded; absence, incomplete timestamps and true measured zero stay distinct. ';
+ text+='Consumer phases measure executed check/receipt steps, not successful reuse or saved build time. ';
  text+='P50/P95 apply only to **successful runs with observed complete timestamps** within the same workflow; '; 
  text+='no estimate, automated release permission, signed evidence or A/B production equivalence is implied.\n\n';
  text+='| Workflow | Phase | Measured / successes | Missing | Absent | Wall P50 | Wall P95 | Runner P50 | Runner P95 |\n';
