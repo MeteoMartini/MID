@@ -3,7 +3,7 @@ import {readFile,mkdtemp,mkdir,writeFile,rm} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {tmpdir} from 'node:os';
-import {mapBrowserMemoryProbe,mapBrowserWidths,mapBrowserCases,mapBrowserRunPlan,MAP_BROWSER_WIDTHS} from './map-browser-shards.mjs';
+import {mapBrowserMemoryProbe,mapBrowserWidths,mapBrowserCases,mapBrowserRunPlan,mapBrowserSurroundingsCases,MAP_BROWSER_WIDTHS} from './map-browser-shards.mjs';
 const root=process.cwd(),source=await readFile('ci/github/workflows/install-mid.yml','utf8');
 for(const file of ['.github/workflows/install-mid.yml','workflow-patches/install-mid.yml'])assert.equal(await readFile(file,'utf8'),source);
 for(const token of ['prepare_release:','verify_core:','verify_heavy:','needs: [prepare_release, verify_core, verify_core_shards, verify_heavy]','fail-fast: false','MID_REGRESSION_SHARD: ${{ matrix.shard }}','npm run test:regressions','npm run build','snapshot_sha','MID_SNAPSHOT_SHA','${{ github.sha }}','${{ github.run_id }}-${{ github.run_attempt }}','persist-credentials: false'])assert.ok(source.includes(token),'Installer gate missing: '+token);
@@ -27,6 +27,15 @@ const collector=source.split('  install_build:')[1].split('  deploy_worker:')[0]
 assert.equal((source.match(/artifact-ids: \$\{\{ needs\.(?:prepare_release|verify_core)\.outputs\.snapshot_id \}\}/g)||[]).length,4,'Retries must download the immutable producer artifact, not the new attempt name');
 assert.equal((source.match(/digest-mismatch: error/g)||[]).length,4);assert.equal((source.match(/Missing producer artifact ID/g)||[]).length,4);
 const allCases=mapBrowserCases(),assigned=['1/3','2/3','3/3'].flatMap(mapBrowserCases),caseKey=row=>`${row.width}/${row.theme}/${row.design}`;assert.equal(assigned.length,24);assert.equal(new Set(assigned.map(caseKey)).size,24,'No duplicated or dropped cases');assert.deepEqual(assigned.map(caseKey).sort(),allCases.map(caseKey).sort());assert.deepEqual(['1/3','2/3','3/3'].map(shard=>mapBrowserCases(shard).length),[9,8,7],'9/8/7 runtime sharding based on original CI timings retains all 24 exact map cases and the 20-cycle probe');assert.deepEqual(mapBrowserWidths(),[...MAP_BROWSER_WIDTHS]);for(const bad of ['0/3','4/3','1/2','abc','1/3 ']){assert.throws(()=>mapBrowserWidths(bad));assert.throws(()=>mapBrowserCases(bad))}
+const preview=mapBrowserSurroundingsCases(allCases);
+assert.deepEqual(preview.map(caseKey),[320,390,412,844].flatMap(w=>['light','dark'].map(t=>w+'/'+t+'/next')));
+const previewAssigned=['1/3','2/3','3/3'].flatMap(s=>mapBrowserSurroundingsCases(mapBrowserCases(s))).map(caseKey);
+assert.equal(new Set(previewAssigned).size,8);
+assert.deepEqual(previewAssigned.sort(),preview.map(caseKey).sort());
+assert.deepEqual(['1/3','2/3','3/3'].map(s=>mapBrowserSurroundingsCases(mapBrowserCases(s)).length),[4,2,2]);
+const previewSubset=allCases.filter(r=>['390/light/next','844/dark/next','1024/light/next','412/dark/classic'].includes(caseKey(r)));
+assert.deepEqual(mapBrowserSurroundingsCases(previewSubset).map(caseKey),['390/light/next','844/dark/next']);
+assert.deepEqual(mapBrowserSurroundingsCases([]),[]);
 assert.equal(['1/3','2/3','3/3'].filter(shard=>mapBrowserMemoryProbe(shard)).length,1,'All 20 memory cycles run on exactly one required shard');
 assert.equal(mapBrowserMemoryProbe('1/3'),true,'The original 20 memory cycles are required in the measured faster shard');
 assert.equal(mapBrowserMemoryProbe('2/3'),false,'Heavy 2/3 must not repeat the full memory cycle after all case tests');
@@ -51,4 +60,5 @@ assert.deepEqual(mapBrowserRunPlan().filter(mapBrowserMemoryProbe),['1/3'],'Exac
 assert.equal(mapBrowserMemoryProbe(''),true,'Direct full-matrix runs retain the memory probe');
 for(const bad of ['0/3','4/3','1/2','abc'])assert.throws(()=>mapBrowserMemoryProbe(bad));
 const mapRunner=await readFile('scripts/verify-unified-map-browser-0985167.mjs','utf8');
+assert.ok(mapRunner.includes('for(const {width,theme} of mapBrowserSurroundingsCases(assignedCases))await verifySurroundings(width,theme);'),'Use the canonical assigned surroundings matrix');
 assert.ok(mapRunner.includes('perfEnabled&&mapBrowserMemoryProbe(process.env.MID_MAP_QA_SHARD)')&&mapRunner.includes("verifyCase(390,'light','next',true)"),'Preserve the entire original 20-cycle probe on the lighter shard');
