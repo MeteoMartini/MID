@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "0.9.85.581",
+  "date": "2026-12-06",
+  "title": "Aktualisierte und konsistentere Bedienicons",
+  "external": [
+    "Die Symbolbibliothek der Bedienoberfläche wird aktualisiert. Wetterfunktionen und gespeicherte Einstellungen bleiben unverändert."
+  ],
+  "internal": [
+    "Teilaufnahme #1107: Lucide React 1.87.0, exakt ein Nicht-Root-Lockknoten und zugehöriger Rootbereich; Originalregistry-URL/SRI/Peers geprüft, keine vollständige npm-Neuauflösung behauptet.",
+    "React/Vite/MapLibre, Security-Floors und sämtliche bestehenden Performance-Grenzen bleiben unverändert. Bestehende Pinregressionen aktualisiert und optionale Typ-Peer-Bindung explizit geprüft. Native QA auf neuem HEAD erforderlich.",
+    "Offizielle SVG-/Navigationskorrekturen und Alias-Konsolidierung; keine ungeprüfte Performance- oder Geräteabnahme. #1065/#1107 für MapLibre und Restumfang offen."
+  ],
+  "sourceOfTruth": [
+    "Basis main=mid-stable .580 fb4aaa929914d9e6c2b5079672ed2c352aad3671, Source47709396538 und Installer47710426698/1 SUCCESS.",
+    "Donor #1107 a74354b844d95c8e8272a78b471c73e8eea6812a; ausschließlich ausgewählter Original-Lockknoten, frische vollständige native QA und etablierter Releasepfad."
+  ]
+}

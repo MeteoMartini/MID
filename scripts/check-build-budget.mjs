@@ -1,11 +1,23 @@
-import {readFile,readdir,mkdir,writeFile} from 'node:fs/promises';
+import {readFile,readdir,mkdir,writeFile,rm} from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {gzipSync,brotliCompressSync,constants} from 'node:zlib';
 import {startupAssetEvidence} from './lib/startupAssetEvidence.mjs';
+import {budgetObservation,budgetReviewReport,printBudgetReview} from './lib/performanceBudgetAdvice.mjs';
 
 const root=path.resolve(process.argv[2]||'dist');
+// This fixed generated report must never survive a failed new invocation as fresh evidence.
+await rm('artifacts/build-budget.json',{force:true});
 const baseline=JSON.parse(await readFile(new URL('../MID_PERFORMANCE_BASELINE.json',import.meta.url),'utf8'));
+const requiredLimits=['assetCount','totalBytes','totalGzipBytes','compressibleGzipBytes','staticMediaBytes','jsGzipBytes','cssGzipBytes','largestJsGzipBytes','initialCssGzipBytes','initialCssBytes','initialCssBrotliBytes','initialJsBytes','initialJsGzipBytes'];
+const knownLimits=new Set([...requiredLimits,'initialCssFileCount','initialJsFileCount']);
+function validateLimits(baseline){
+ if(baseline?.schema!==2||!baseline.limits||typeof baseline.limits!=='object'||Array.isArray(baseline.limits))throw Error('Invalid performance budget schema/limits');
+ for(const key of requiredLimits)if(!Object.hasOwn(baseline.limits,key))throw Error('Missing performance budget: '+key);
+ for(const [key,limit] of Object.entries(baseline.limits))if(!knownLimits.has(key)||!Number.isSafeInteger(limit)||limit<0)throw Error('Invalid performance budget: '+key);
+ return baseline.limits;
+}
+const limits=validateLimits(baseline);
 const COMPRESSIBLE_EXTENSIONS=new Set(['.js','.css','.html','.json','.xml','.svg','.txt','.webmanifest','.map']);
 const STATIC_MEDIA_EXTENSIONS=new Set(['.png','.jpg','.jpeg','.webp','.avif','.gif','.ico','.woff','.woff2','.ttf','.otf']);
 const files=[];
@@ -41,9 +53,15 @@ const totals={
   largestJsGzipBytes:Math.max(0,...js.map(x=>x.gzipBytes)),
 };
 const failures=[];
-for(const [key,limit] of Object.entries(baseline.limits||{}))if(Number.isFinite(limit)&&totals[key]>limit)failures.push(`${key}: ${totals[key]} > ${limit}`);
+for(const [key,limit] of Object.entries(limits)){
+ const measured=totals[key];
+ if(!Number.isSafeInteger(measured)||measured<0)failures.push(key+': invalid measured value');
+ else if(measured>limit)failures.push(`${key}: ${measured} > ${limit}`);
+}
+const observations=Object.entries(limits).map(([key,limit])=>budgetObservation('Distribution/startup',key,totals[key],limit,key.endsWith('Count')?'count':'bytes'));
+printBudgetReview(observations);
 await mkdir('artifacts',{recursive:true});
-await writeFile('artifacts/build-budget.json',JSON.stringify({schema:2,ok:!failures.length,totals,initialCssAssets:initialCss.entries,initialJsAssets:initialJs.entries,definitions:baseline.metricDefinitions||{},assets:[...assets].sort((a,b)=>b.gzipBytes-a.gzipBytes||a.file.localeCompare(b.file)),failures},null,2)+'\n');
+await writeFile('artifacts/build-budget.json',JSON.stringify({schema:2,ok:!failures.length,totals,initialCssAssets:initialCss.entries,initialJsAssets:initialJs.entries,definitions:baseline.metricDefinitions||{},calibrationReview:budgetReviewReport(observations),assets:[...assets].sort((a,b)=>b.gzipBytes-a.gzipBytes||a.file.localeCompare(b.file)),failures},null,2)+'\n');
 if(failures.length){console.error(failures.join('\n'));process.exit(1)}
 console.log(`Build-Budget bestanden: ${totals.assetCount} Dateien · Code/Text gzip ${totals.compressibleGzipBytes} B · statische Medien ${totals.staticMediaBytes} B.`);
 console.log(`Initiales CSS aus gebautem HTML: ${initialCss.entries.length} Datei(en) · ${initialCss.bytes} B roh · ${initialCss.gzipBytes} B gzip-9 · ${initialCss.brotliBytes} B Brotli-6. Kein gemessener Netztransfer oder CSS-Parse-Zeitwert.`);

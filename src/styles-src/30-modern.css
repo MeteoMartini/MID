@@ -2319,7 +2319,7 @@ main>.place>.place-nowcards{display:none!important}
 .local-now-disclosure-body{display:grid;gap:6px;padding:0 9px 9px;border-top:1px solid color-mix(in srgb,var(--border) 70%,transparent)}.local-now-disclosure-body>span{margin-top:8px!important;color:var(--text);font-size:9px!important;line-height:1.35}.local-now-disclosure-body>em{color:var(--muted);font-size:7px;font-style:normal;line-height:1.3}.local-now-disclosure-body>ul{display:grid;gap:3px;margin:0;padding-left:15px;color:var(--muted);font-size:8px;line-height:1.3}
 .local-now-disclosure.yellow{color:#d6a315}.local-now-disclosure.orange{color:#dc7b28}.local-now-disclosure.red{color:#d94f4f}.local-now-disclosure.purple{color:#9b62cf}
 .current-compact-source{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;min-width:0}
-.hero.current-compact .current-compact-source>aside{display:flex;grid-column:auto;align-items:flex-start;max-width:none;min-width:0;padding:7px 9px;border-radius:11px}.hero.current-compact .current-compact-source>aside>span{padding-right:30px}.hero.current-compact .current-compact-source>aside b{font-size:9px}.hero.current-compact .current-compact-source>aside small{font-size:8px;line-height:1.25}
+.hero.current-compact .current-compact-source>aside{display:flex;grid-column:auto;align-items:center;max-width:none;min-width:0;min-height:48px;padding:7px 9px;border-radius:11px}.hero.current-compact .current-compact-source>aside>span{padding-right:54px}.hero.current-compact .current-compact-source>aside b{font-size:9px}.hero.current-compact .current-compact-source>aside small{font-size:8px;line-height:1.25}
 .hero.current-compact .current-metrics-toggle{position:static;right:auto;bottom:auto;min-width:58px;min-height:28px;margin:0;padding:5px 9px;box-shadow:none;transform:none}
 
 .warnings-responsive-shell{margin-top:11px;overflow:hidden;border:1px solid var(--border);border-radius:22px;background:var(--surface);box-shadow:var(--shadow)}
@@ -2747,7 +2747,7 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 .forecast-inline-detail-metrics>span:nth-child(2) b{color:var(--param-precipitation)}
 .detaillegend .temp,.detaillegend i.temp{border-top-color:var(--param-temperature)!important;background:var(--param-temperature)!important}
 .detaillegend .probability,.detaillegend i.probability{border-top-color:var(--param-precipitation)!important;background:var(--param-precipitation)!important}
-.detaillegend i.dewpoint{background:var(--param-dewpoint)!important}
+.detaillegend i.dewpoint{background:repeating-linear-gradient(90deg,var(--param-dewpoint) 0 2px,transparent 2px 7px)!important}
 .detaillegend i.windline{background:var(--param-wind)!important}
 .detaillegend i.gustline{background:repeating-linear-gradient(90deg,var(--param-gust) 0 9px,transparent 9px 13px)!important}
 .detaillegend i.apparent{background:repeating-linear-gradient(90deg,var(--apparent-line) 0 5px,transparent 5px 9px)!important}
@@ -4100,7 +4100,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
   .hero.current-compact .hero-day-range-values small{font-size:6.6px}
   .hero.current-compact .hero-day-range-values b{font-size:13px}
   .hero.current-compact .current-compact-source>aside{align-items:center}
-  .hero.current-compact .current-compact-source>aside>span{padding-right:26px}
 }
 @media (max-width:520px) and (orientation:portrait){
   .hero.current-compact{

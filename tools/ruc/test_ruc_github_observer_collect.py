@@ -11,7 +11,8 @@ from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).parent))
 from ruc_github_observer_collect import (collect, parse_observed_runs, safe_redirect_host,
-                                         MAX_PAGES, MAX_ZIP_BYTES, select_bounded_polls, index_repository_artifacts)
+                                         MAX_PAGES, MAX_ZIP_BYTES, select_bounded_polls, index_repository_artifacts,
+                                         read_core_remaining, EXACT_RUN_CORE_RESERVE, MAX_RUN_ARTIFACT_PAGES)
 from test_ruc_observer_artifact_bundle import status, directory, readback
 
 CUTOFF = '2026-11-01T12:00:00Z'
@@ -306,6 +307,7 @@ class Collector(unittest.TestCase):
     def test_huge_unrelated_repository_history_uses_exact_run_artifact_api(self):
         raw=zipped()
         class Huge(Reader):
+            remaining_core_requests = 1000
             def list_repository_artifacts(self,page):
                 self.repository_artifact_calls += 1
                 return {'total_count':6501,'artifacts':[]}
@@ -321,6 +323,7 @@ class Collector(unittest.TestCase):
 
     def test_large_inventory_per_run_missing_is_unknown_not_zero(self):
         class Huge(Reader):
+            remaining_core_requests = 1000
             def list_repository_artifacts(self,page):
                 return {'total_count':6501,'artifacts':[]}
         client=Huge()
@@ -332,6 +335,7 @@ class Collector(unittest.TestCase):
 
     def test_large_inventory_per_run_broken_pages_fail_closed(self):
         class Huge(Reader):
+            remaining_core_requests = 1000
             def list_repository_artifacts(self,page):
                 return {'total_count':6501,'artifacts':[]}
             def list_run_artifacts(self,run_id,page):
@@ -342,6 +346,7 @@ class Collector(unittest.TestCase):
 
     def test_large_inventory_rejects_foreign_run_artifact_parent(self):
         class Huge(Reader):
+            remaining_core_requests = 1000
             def list_repository_artifacts(self,page):
                 return {'total_count':6501,'artifacts':[]}
         with self.assertRaisesRegex(ValueError,'parent identity mismatch'):
@@ -350,6 +355,7 @@ class Collector(unittest.TestCase):
 
     def test_large_inventory_rejects_duplicate_per_run_artifacts(self):
         class Huge(Reader):
+            remaining_core_requests = 1000
             def list_repository_artifacts(self,page):
                 return {'total_count':6501,'artifacts':[]}
         with self.assertRaisesRegex(ValueError,'duplicate named GitHub observer artifacts'):
@@ -359,10 +365,72 @@ class Collector(unittest.TestCase):
     def test_large_inventory_readback_sha_tamper_rejected(self):
         raw=zipped()
         class Huge(Reader):
+            remaining_core_requests = 1000
             def list_repository_artifacts(self,page):
                 return {'total_count':6501,'artifacts':[]}
         with self.assertRaisesRegex(ValueError,'SHA-256 mismatch'):
             self.check(Huge(artifacts={42:[artifact(data=raw,digest='sha256:'+'a'*64)]},zips={111:raw}))
+        self.assertFalse((self.root/'report').exists())
+
+    def test_core_rate_budget_headers_are_strict(self):
+        headers={'X-RateLimit-Resource':'core','X-RateLimit-Remaining':'100','X-RateLimit-Limit':'1000'}
+        self.assertEqual(read_core_remaining(headers),100)
+        self.assertEqual(read_core_remaining(dict(headers, **{'X-RateLimit-Remaining':'0'})),0)
+        for key,value in [('X-RateLimit-Resource','search'),('X-RateLimit-Remaining','-1'),
+                          ('X-RateLimit-Remaining','1001'),('X-RateLimit-Remaining','nan'),
+                          ('X-RateLimit-Remaining',100),('X-RateLimit-Limit','0')]:
+            with self.subTest(key=key,value=value):
+                self.assertIsNone(read_core_remaining(dict(headers, **{key:value})))
+        self.assertIsNone(read_core_remaining({}))
+
+    def test_persistent_short_page_recovers_from_fresh_exact_run_only(self):
+        raw=zipped()
+        class Short(Reader):
+            remaining_core_requests = 1000
+            def list_repository_artifacts(self,page):
+                self.repository_artifact_calls += 1
+                # A plausible but unusable partial page must never be reused.
+                return {'total_count':101,'artifacts':[artifact(id=999,digest='sha256:'+'f'*64)]}
+        client=Short(artifacts={42:[artifact(data=raw)]},zips={111:raw})
+        report=self.check(client)
+        self.assertEqual(client.repository_artifact_calls,3)
+        self.assertEqual(client.run_artifact_calls,1)
+        self.assertEqual(report['artifactInventoryFetchMode'],'bounded-exact-run-pagination-after-repository-drift')
+        self.assertEqual(report['observerRunRecords'][0]['artifactId'],111)
+        self.assertTrue(report['observerRunRecords'][0]['archiveDigestVerified'])
+        self.assertFalse(report['productionSloAuthorized'])
+        self.assertFalse(report['complete168hNativeGribOrClientSloProof'])
+
+    def test_persistent_short_page_with_insufficient_rate_budget_stops(self):
+        class Short(Reader):
+            remaining_core_requests = MAX_RUN_ARTIFACT_PAGES + 1 + EXACT_RUN_CORE_RESERVE - 1
+            def list_repository_artifacts(self,page):
+                self.repository_artifact_calls += 1
+                return {'total_count':101,'artifacts':[]}
+        client=Short()
+        with self.assertRaisesRegex(ValueError,'page=1.*expected=101.*seen=0.*entries=0.*core budget insufficient'):
+            self.check(client)
+        self.assertEqual(client.repository_artifact_calls,3)
+        self.assertEqual(client.run_artifact_calls,0)
+        self.assertFalse((self.root/'report').exists())
+
+    def test_persistent_short_page_does_not_bypass_exact_parent(self):
+        class Short(Reader):
+            remaining_core_requests = 1000
+            def list_repository_artifacts(self,page):
+                return {'total_count':101,'artifacts':[]}
+        with self.assertRaisesRegex(ValueError,'parent identity mismatch'):
+            self.check(Short(artifacts={42:[artifact(workflow_run={'id':99})]}))
+        self.assertFalse((self.root/'report').exists())
+
+    def test_huge_inventory_with_unknown_rate_budget_refuses_exact_run_scan(self):
+        class HugeUnproven(Reader):
+            def list_repository_artifacts(self,page):
+                return {'total_count':6501,'artifacts':[]}
+        client=HugeUnproven()
+        with self.assertRaisesRegex(ValueError,'core budget insufficient: remaining=unknown'):
+            self.check(client)
+        self.assertEqual(client.run_artifact_calls,0)
         self.assertFalse((self.root/'report').exists())
 
     def test_existing_output_not_overwritten(self):

@@ -2,7 +2,7 @@ import './RadarPhaseSymbols.css';
 import {useEffect,useMemo,useState} from 'react';
 import {CanvasOverlay,HtmlMarker,type MidMap} from './MapLibreCore';
 import type {OperaRasterFrame} from './CompositeData';
-import {loadOperaRasterData,operaRasterPoint,type OperaRaster} from './OperaRasterSource';
+import {loadOperaRasterData,operaRasterPoint,createOperaRasterPointSampler,type OperaRaster} from './OperaRasterSource';
 import {loadWeatherPhaseGrid,type WeatherPhaseGridData,type WeatherPhaseGridFrame} from './WeatherMapsData';
 import {PRECIPITATION_TYPE_COLORS,radarDbzColor,type RadarPhase} from './radarColorTables';
 import {precipitationTypeSymbolSvg,type PrecipitationSymbolPhase} from './precipitationTypeSymbols';
@@ -37,15 +37,16 @@ function phaseFor(frame:WeatherPhaseGridFrame,index:number,source?:string):Phase
  if(rucSnow>=.003&&rucRain>=.003)return{phase:'mixed',label:'Mischphase · ICON-D2-RUC',confidence:'hoch',modelEvidence};
  if(rucSnow>=.003){if(((Number.isFinite(wetBulb)&&wetBulb<=1.2)||snowLevelSupports)&&coldEnough)return{phase:'snow',label:'Schnee · ICON-D2-RUC',confidence:'hoch',modelEvidence};return{phase:'mixed',label:'Mischphase · ICON-D2-RUC',confidence:'mittel',modelEvidence}}
  if(rucRain>=.003){if(coldEnough&&((Number.isFinite(wetBulb)&&wetBulb<=-.25)||(freezeSupports&&Number.isFinite(temperature)&&temperature<=1.2)))return{phase:'freezing',label:'gefrierende Phase möglich · ICON-D2-RUC',confidence:'mittel',modelEvidence};return{phase:'rain',label:'Regen · ICON-D2-RUC',confidence:'hoch',modelEvidence}}
- if(source==='dwd-icon-d2'){
+ if(source==='dwd-icon-d2'||source==='dwd-icon-d2-ruc-open-meteo'){
   // Open-Meteo D2-15min rainfall is mm, snowfall is cm (not mm water equivalent).
   // Do not compare their magnitudes or require WW / hourly thermodynamics from another run.
   // A positive snowfall field is phase evidence even when the derived WW code is null.
+  const modelLabel=source==='dwd-icon-d2-ruc-open-meteo'?'ICON-D2-RUC (Open-Meteo, 15 min)':'ICON-D2 (15 min)';
   const d2Rain=Number.isFinite(rain)&&rain>0,d2Snow=Number.isFinite(snowfall)&&snowfall>0;
   if(explicitFreezing&&!coldEnough)return{phase:'uncertain',label:'Gefrierende Phase ohne Temperaturbeleg nicht bestimmbar',confidence:'eingeschränkt',modelEvidence:false};
-  if(d2Snow&&d2Rain)return{phase:'mixed',label:'Regen und Schnee · ICON-D2 (15 min)',confidence:'mittel',modelEvidence:true};
-  if(d2Snow)return{phase:'snow',label:'Schnee · ICON-D2 (15 min)',confidence:'mittel',modelEvidence:true};
-  if(d2Rain)return{phase:'rain',label:'Regen · ICON-D2 (15 min)',confidence:'mittel',modelEvidence:true};
+  if(d2Snow&&d2Rain)return{phase:'mixed',label:`Regen und Schnee · ${modelLabel}`,confidence:'mittel',modelEvidence:true};
+  if(d2Snow)return{phase:'snow',label:`Schnee · ${modelLabel}`,confidence:'mittel',modelEvidence:true};
+  if(d2Rain)return{phase:'rain',label:`Regen · ${modelLabel}`,confidence:'mittel',modelEvidence:true};
  }
  if(explicitFreezing&&coldEnough)return{phase:'freezing',label:'gefrierender Niederschlag',confidence:Number.isFinite(wetBulb)&&wetBulb<=.8?'hoch':'mittel',modelEvidence};
  if(explicitMixed||(snowfall>=.003&&liquid>=.003))return{phase:'mixed',label:'Schneeregen / Mischphase',confidence:'hoch',modelEvidence};
@@ -143,7 +144,7 @@ function drawPhaseRaster(map:MidMap,canvas:HTMLCanvasElement,raster:OperaRaster,
 }
 
 export function paintPhaseRaster(context:CanvasRenderingContext2D,raster:OperaRaster,grid:WeatherPhaseGridData,display:ReturnType<typeof buildPhaseDisplay>,position:(x:number,y:number)=>{lat:number;lng:number}){
- const canvas=context.canvas;
+ const canvas=context.canvas,sample=createOperaRasterPointSampler(raster);
  const image=context.createImageData(canvas.width,canvas.height);
  const latDirection=Math.sign((grid.lats[1]??grid.lats[0]+1)-grid.lats[0]);
  const lonDirection=Math.sign((grid.lons[1]??grid.lons[0]+1)-grid.lons[0]);
@@ -153,7 +154,7 @@ export function paintPhaseRaster(context:CanvasRenderingContext2D,raster:OperaRa
  }));
  for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++){
   const {lat,lng}=position(x+.5,y+.5);
-  const {dbz}=operaRasterPoint(raster,lat,lng);
+  const {dbz}=sample(lat,lng);
   if(dbz===undefined)continue;
   const alpha=radarDbzColor(dbz)[3];
   if(!alpha)continue;
