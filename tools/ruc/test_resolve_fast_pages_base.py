@@ -728,7 +728,8 @@ class InstallerPagesResolverTest(unittest.TestCase):
             'name': 'SHA-/Job-/Pages-/Worker-/Tag-Provenienz verifizieren und GitHub Release erzeugen',
             'conclusion': 'failure',
         }]
-        if workflow_sha == '93ec7e7157a9ad98f0505f54ba2bd56f07267461':
+        if workflow_sha in ('93ec7e7157a9ad98f0505f54ba2bd56f07267461',
+                            'dc4cb28eda0c2bd579f5562b44d387c9f7e518f2'):
             by_name[CATALOG_SIGNER_JOB] = {
                 **make_job(90, CATALOG_SIGNER_JOB), 'conclusion': 'success',
                 'steps': [{'name': name, 'conclusion': 'success'}
@@ -744,16 +745,23 @@ class InstallerPagesResolverTest(unittest.TestCase):
                 self.setUp()
                 key, _ = self.catalog_only_fixture(workflow_sha)
                 self.assertEqual(self.manifest[key]['total_count'],
-                                 23 if workflow_sha == '93ec7e7157a9ad98f0505f54ba2bd56f07267461' else 22)
+                                 23 if workflow_sha in (
+                                     '93ec7e7157a9ad98f0505f54ba2bd56f07267461',
+                                     'dc4cb28eda0c2bd579f5562b44d387c9f7e518f2') else 22)
                 self.assertEqual(self.resolve()['artifact_id'], 4)
 
     def test_signed_catalog_profile_never_accepts_another_graph_or_unverified_signer(self):
-        for case in ('legacy_blob', 'signed_blob_with_legacy_jobs', 'missing', 'duplicate',
-                     'skipped', 'failure', 'foreign', 'attempt', 'head', 'step_missing',
-                     'step_failed', 'step_duplicate'):
-            with self.subTest(case=case):
+        cases = ('legacy_blob', 'signed_blob_with_legacy_jobs', 'missing', 'duplicate',
+                 'skipped', 'failure', 'foreign', 'attempt', 'head', 'step_missing',
+                 'step_failed', 'step_duplicate')
+        for workflow_sha, case in (
+                (profile, case)
+                for profile in ('93ec7e7157a9ad98f0505f54ba2bd56f07267461',
+                                'dc4cb28eda0c2bd579f5562b44d387c9f7e518f2')
+                for case in cases):
+            with self.subTest(workflow_sha=workflow_sha, case=case):
                 self.setUp()
-                key, jobs = self.catalog_only_fixture('93ec7e7157a9ad98f0505f54ba2bd56f07267461')
+                key, jobs = self.catalog_only_fixture(workflow_sha)
                 inventory = self.manifest[key]
                 signer = jobs[CATALOG_SIGNER_JOB]
                 if case == 'legacy_blob':
