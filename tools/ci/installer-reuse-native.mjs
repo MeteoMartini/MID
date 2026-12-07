@@ -10,9 +10,50 @@ import {prepareInstallerBuildInputs,verifyInstallerBuildInputs,verifyInstallerIn
 import {AB_SLOTS,activateVerifiedPayload} from './build-once-ab.mjs';
 import {INSTALLER_REUSE_WORKFLOW,INSTALLER_REUSE_JOB,inspectInstallerBuildProducer,collectInstallerBuildEvidence,verifyInstallerReuseSignature,installerReuseVerificationArgs,compareInstallerConsumerInputs} from './installer-build-reuse.mjs';
 import {decodeInstallerJsonArchive,verifyInstallerPayloadArchive} from './installer-reuse-transport.mjs';
+import {setTimeout as delay} from 'node:timers/promises';
 const REPO='MeteoMartini/MID',SHA=/^[a-f0-9]{40}$/;
 const hash=b=>createHash('sha256').update(b).digest('hex'),canonical=x=>JSON.stringify(x,null,2)+'\n';
 const fail=s=>{throw Error('MID_INSTALLER_REUSE_'+s)};
+export async function installerPhase(phase,operation){
+ if(!/^[A-Z][A-Z_]{1,63}$/.test(phase))fail('DIAGNOSTIC_PHASE');
+ try{return await operation();}
+ catch(e){if(/^MID_INSTALLER_REUSE_[A-Z_0-9]{1,120}$/.test(e?.message??''))throw e;fail(phase+'_UNVERIFIED');}
+}
+export function installerReadFailure(e){
+ // Never return command text, stdout, stderr, URLs, credentials or response bodies.
+ const stderr=Buffer.isBuffer(e?.stderr)?e.stderr.toString('utf8'):typeof e?.stderr==='string'?e.stderr:'';
+ if(stderr.length>8192)return {reason:'UNKNOWN',retry:false};
+ const statuses=[...stderr.matchAll(/\bHTTP\s+([1-5][0-9]{2})\b/g)].map(m=>Number(m[1]));
+ if(statuses.length){
+  if(new Set(statuses).size!==1)return {reason:'HTTP_CONFLICT',retry:false};
+  const status=statuses[0];return {reason:'HTTP_'+status,retry:[502,503,504].includes(status)};
+ }
+ // gh does not expose a typed HTTP response on exec failure. Admit only narrow
+ // transport diagnostics; unknown, auth, rate-limit and verifier errors stop.
+ if(e?.code==='ETIMEDOUT')return {reason:'TIMEOUT',retry:true};
+ if(/\b(?:ECONNRESET|EAI_AGAIN|ETIMEDOUT)\b|\bi\/o timeout\b|\bTLS handshake timeout\b|\bconnection reset by peer\b/.test(stderr))return {reason:'TRANSPORT',retry:true};
+ return {reason:'UNKNOWN',retry:false};
+}
+export function installerReadApi({exec=execFileSync,wait=delay,report=message=>console.error(message)}={}){
+ const read=async(p,max,kind)=>{
+  // No caller-supplied host, method, flags or arbitrary endpoint can be retried.
+  if(!/^(?:actions\/runs\/[1-9]\d*(?:\/attempts\/[1-9]\d*(?:\/jobs\?per_page=100)?|\/artifacts\?per_page=100)?|actions\/artifacts\/[1-9]\d*\/zip)$/.test(p))fail('READ_ENDPOINT');
+  for(let attempt=1;attempt<=3;attempt++){
+   try{return exec('gh',['api','--hostname','github.com','-X','GET','repos/'+REPO+'/'+p],{timeout:30000,maxBuffer:max,stdio:['ignore','pipe','pipe']});}
+   catch(e){
+    const failure=installerReadFailure(e);
+    if(!failure.retry||attempt===3)fail(kind+'_'+failure.reason+(failure.retry?'_EXHAUSTED':''));
+    report('MID_INSTALLER_REUSE_READ_RETRY_'+kind+'_'+failure.reason+' attempt='+attempt+' next='+(attempt+1));
+    await wait(attempt===1?1000:3000);
+   }
+  }
+ };
+ return {
+  get:async p=>{const b=await read(p,8388608,'API');return installerPhase('API_JSON',()=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(b)));},
+  download:async id=>{if(!Number.isSafeInteger(id)||id<1)fail('ARTIFACT_ID');return read('actions/artifacts/'+id+'/zip',41943041,'ARTIFACT');}
+ };
+}
+
 export function installerNativeContext(env,mode,checkout){
  const allowed={capture:['verify_core'],seal:['verify_core'],attest:['attest_installer_build'],consume:['verify_core_shards','verify_heavy']};
  if(!Object.hasOwn(allowed,mode)||!allowed[mode].includes(env.GITHUB_JOB)||env.GITHUB_ACTIONS!=='true'||env.GITHUB_REPOSITORY!==REPO||env.GITHUB_REPOSITORY_ID!=='1305110795'||env.GITHUB_EVENT_NAME!=='workflow_dispatch'||env.GITHUB_REF!=='refs/heads/main'||env.GITHUB_REF_PROTECTED!=='true'||env.GITHUB_WORKFLOW_REF!==INSTALLER_REUSE_WORKFLOW+'@refs/heads/main'||!SHA.test(env.GITHUB_SHA??'')||env.GITHUB_WORKFLOW_SHA!==env.GITHUB_SHA||checkout!==env.GITHUB_SHA||![env.GITHUB_RUN_ID,env.GITHUB_RUN_ATTEMPT].every(n=>typeof n==='string'&&/^[1-9]\d*$/.test(n)&&Number.isSafeInteger(Number(n)))||Number(env.GITHUB_RUN_ATTEMPT)>20)fail('NATIVE_HOST');
@@ -31,10 +72,8 @@ async function json(file,max=2097152){
  const v=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(b));if(canonical(v)!==b.toString('utf8'))fail('LOCAL_JSON');return v;
 }
 const save=(file,v)=>writeFile(file,canonical(v),{flag:'wx',mode:0o600});
-function nativeAPI(){
- const api=(p,max=8388608)=>execFileSync('gh',['api','--hostname','github.com','-X','GET','repos/'+REPO+'/'+p],{timeout:30000,maxBuffer:max,stdio:['ignore','pipe','pipe']});
- return {get:async p=>JSON.parse(api(p).toString('utf8')),download:async id=>{if(!Number.isSafeInteger(id)||id<1)fail('ARTIFACT_ID');return api('actions/artifacts/'+id+'/zip',41943041);}};
-}
+const nativeAPI=()=>installerReadApi();
+
 export function verifiedSubjectMeta({jobs,artifacts},c){
  if(!Number.isSafeInteger(jobs?.total_count)||jobs.total_count<1||jobs.total_count>=100||jobs.jobs?.length!==jobs.total_count||!Number.isSafeInteger(artifacts?.total_count)||artifacts.total_count<1||artifacts.total_count>=100||artifacts.artifacts?.length!==artifacts.total_count)fail('SIGNER_INVENTORY');
  const found=jobs.jobs.filter(j=>j.name===INSTALLER_REUSE_JOB);
@@ -72,9 +111,10 @@ async function consume(c,env,root){
  const before=await read(),producer=inspectInstallerBuildProducer(before,c),meta=verifiedSubjectMeta(before,c),raw=await download(meta.id);
  if(raw.length!==meta.size||'sha256:'+hash(raw)!==meta.digest)fail('SIGNER_ARCHIVE_DIGEST');
  const report=decodeInstallerJsonArchive(raw,'subject.json',2097152),bytes=Buffer.from(canonical(report));
- const dir=await privateDir(env,c,'mid-installer-consumer-'+slot.slot,true);
- const file=path.join(dir,'subject.json');await save(file,report);
- const verified=JSON.parse(execFileSync('gh',installerReuseVerificationArgs(file,c),{timeout:60000,maxBuffer:4194304,encoding:'utf8',stdio:['ignore','pipe','pipe']}));
+ const dir=await installerPhase('CONSUMER_DIRECTORY',()=>privateDir(env,c,'mid-installer-consumer-'+slot.slot,true));
+ const file=path.join(dir,'subject.json');await installerPhase('SUBJECT_WRITE',()=>save(file,report));
+ const verification=await installerPhase('SIGNATURE_VERIFY',()=>execFileSync('gh',installerReuseVerificationArgs(file,c),{timeout:60000,maxBuffer:4194304,encoding:'utf8',stdio:['ignore','pipe','pipe']}));
+ const verified=await installerPhase('SIGNATURE_JSON',()=>JSON.parse(verification));
  const evidence=verifyInstallerReuseSignature(bytes,verified,c);
  verifyInstallerSigningChronology(verified,meta);
  if(!same(evidence.observation,producer))fail('SIGNED_NATIVE_DRIFT');
@@ -82,15 +122,15 @@ async function consume(c,env,root){
  if(payload.length!==payloadMeta.size||'sha256:'+hash(payload)!==payloadMeta.digest)fail('PAYLOAD_ARCHIVE_DIGEST');
  // Signature/provenance/actual payload checks precede any compatibility fallback.
  await verifyInstallerPayloadArchive(payload,evidence.manifest);
- const record=await prepareInstallerBuildInputs(root,env),inputs=await verifyInstallerBuildInputs(record,root,env),inventory={sourceInventorySha256:record.preparation.sourceInventorySha256,sourceInventoryFiles:record.preparation.sourceInventoryFiles};
+ const record=await installerPhase('INPUT_PREPARATION',()=>prepareInstallerBuildInputs(root,env)),inputs=await installerPhase('INPUT_VERIFICATION',()=>verifyInstallerBuildInputs(record,root,env)),inventory={sourceInventorySha256:record.preparation.sourceInventorySha256,sourceInventoryFiles:record.preparation.sourceInventoryFiles};
  const compatibility=compareInstallerConsumerInputs(evidence,inputs,inventory);
  const after=await read();if(!same(producer,inspectInstallerBuildProducer(after,c))||!same(meta,verifiedSubjectMeta(after,c)))fail('CONSUMER_NATIVE_DRIFT');
  // Expiration is checked again after downloads/preparation, immediately before use.
  verifyInstallerReuseSignature(bytes,verified,c);
  const reuse=compatibility.state==='AUTHENTICATED_INPUTS_MATCH';
  if(reuse){
-  const staging=await mkdtemp(path.join(dir,'payload-'));
-  try{await verifyInstallerPayloadArchive(payload,evidence.manifest,{staging});await activateVerifiedPayload(root,staging,evidence.manifest);await verifyInstallerBuildInputs(record,root,env);}
+  const staging=await installerPhase('PAYLOAD_DIRECTORY',()=>mkdtemp(path.join(dir,'payload-')));
+  try{await verifyInstallerPayloadArchive(payload,evidence.manifest,{staging});await installerPhase('PAYLOAD_ACTIVATION',()=>activateVerifiedPayload(root,staging,evidence.manifest));await installerPhase('ACTIVATED_INPUTS',()=>verifyInstallerBuildInputs(record,root,env));}
   finally{await rm(staging,{recursive:true,force:true});}
  }
  await save(path.join(dir,'receipt.json'),{schema:'mid.installer-build-consumption.v1',context:c,slot:slot.slot,jobKey:env.GITHUB_JOB,subjectSha256:hash(bytes),signatureVerified:true,producerReobserved:true,payloadBytesVerified:true,sourceInputsVerified:true,compatibility,state:reuse?'VERIFIED_SAME_RUN_BUILD_INSTALLED':'VERIFIED_INPUT_DIFFERENCE_REQUIRES_FULL_BUILD',testResultsReused:false,releaseAuthorized:false});
@@ -102,12 +142,12 @@ async function main(){
  if(process.argv.length!==3)fail('ARGUMENTS');
  const checkout=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
  const c=installerNativeContext(env,mode,checkout);
- if(mode==='capture'){
+ if(mode==='capture')return installerPhase('CAPTURE',async()=>{
   const dir=await privateDir(env,c,'mid-installer-build',true),record=await prepareInstallerBuildInputs(root,env);
   if(!record.preparation||record.original.image==='local-unqualified')fail('CAPTURE_UNQUALIFIED');
   await save(path.join(dir,'inputs.json'),{schema:'mid.installer-build-inputs.v1',context:c,capturedAt:new Date().toISOString(),record,releaseAuthorized:false,reuseAuthorized:false});return;
- }
- if(mode==='seal'){
+ });
+ if(mode==='seal')return installerPhase('SEAL',async()=>{
   const dir=await privateDir(env,c,'mid-installer-build'),capture=await json(path.join(dir,'inputs.json'),262144);
   if(!same(capture.context,c))fail('CAPTURE_CONTEXT');
   const inputs=await verifyInstallerInputsAfterCanonicalBuild(capture.record,root,env);
@@ -115,13 +155,14 @@ async function main(){
   validateManifest(manifest);const v=await json(path.join(root,'dist/version.json'),65536);
   if(v.version!==manifest.identity.version)fail('BUILD_VERSION');
   await save(path.join(dir,'build.json'),manifest);return;
- }
- if(mode==='attest'){
+ });
+ if(mode==='attest')return installerPhase('ATTEST',async()=>{
   const dir=await privateDir(env,c,'mid-installer-signer',true);
   const report=await collectInstallerBuildEvidence({context:c,...nativeAPI(),decodeJsonArchive:decodeInstallerJsonArchive,verifyPayload:verifyInstallerPayloadArchive});
   await save(path.join(dir,'subject.json'),report);return;
- }
- if(mode==='consume'){await consume(c,env,root);return;}
+ });
+ if(mode==='consume'){await installerPhase('CONSUMER_LOCAL',()=>consume(c,env,root));return;}
  fail('MODE');
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error(/^MID_INSTALLER_REUSE_[A-Z_]+$/.test(e?.message??'')?e.message:'MID_INSTALLER_REUSE_UNVERIFIED');process.exitCode=1;});
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error(/^MID_INSTALLER_REUSE_[A-Z_0-9]{1,120}$/.test(e?.message??'')?e.message:'MID_INSTALLER_REUSE_UNVERIFIED');process.exitCode=1;});
+
