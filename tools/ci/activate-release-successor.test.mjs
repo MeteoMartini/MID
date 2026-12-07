@@ -67,10 +67,55 @@ function recheckFixture(){
 async function recheckReplay(change=()=>{},drift=()=>{}){
  const f=recheckFixture(),calls=[];change(f);
  return planSuccessorRecheck({stableSha:base,version,qualificationRunId:f.id,
-  get:async p=>{calls.push(p);if(p.startsWith('git/ref/')){if(f.claimExists)return {};throw Object.assign(Error('verified404'),{status:404});}
+  get:async p=>{calls.push(p);if(p.startsWith('git/ref/tags/mid-cd-claims/')){if(f.claimExists)return {};throw Object.assign(Error('verified404'),{status:404});}
    const value=structuredClone(f.data[p]);drift(value,p,calls.filter(x=>x===p).length);return value;},
   readLog:async id=>{assert.equal(id,1003);return f.log;}});
 }
+function recheckWithoutAB(f){
+ const jobs=f.data[f.root+'/attempts/1/jobs?per_page=100'].jobs;
+ const steps=entries=>entries.map(([name,conclusion],i)=>({name,conclusion,status:'completed',number:i+1}));
+ jobs[0].steps=steps([['Read-only Run-, PR-, Job- und Stable-Provenienz prüfen','success'],['Nur die authentifiziert geprüfte Beobachtung signieren','success'],['Subject für späteren unabhängigen Sigstore-Beleg sichern','success'],['Vollständiges A/B und echte Produktbytes nach Promotion unabhängig prüfen','success'],['Nur unabhängig geprüften A/B-Produktionskettenbeleg signieren','skipped'],['Signiertes A/B-Subject für unabhängigen Verbraucher sichern','skipped']]);
+ jobs[1].steps=steps([['Originalsubject, Sigstore und frische GitHub-Source-Gates unabhängig prüfen','success']]);
+ jobs[2].conclusion='skipped';jobs[2].steps=[];
+ jobs[3].steps=steps([['Promotion erneut prüfen, Claim erwerben und einmalig Ready anfordern','success']]);
+ const pack='c'.repeat(40),merge='d'.repeat(40),previous='e'.repeat(40),source='f'.repeat(40),stamp='2026-12-05T20:00:00Z',merged='2026-12-05T20:10:00Z',branch='chatgpt/v'+version+'-predecessor';
+ const installer={id:5100,name:'MID-Release aus ZIP installieren und veröffentlichen',workflow_id:315863138,path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',head_branch:'main',head_sha:pack,repository:own,head_repository:own,run_attempt:1,status:'completed',conclusion:'success',created_at:stamp,run_started_at:stamp,updated_at:stamp};
+ const sourceRun={id:5101,workflow_id:358449552,path:'.github/workflows/chatgpt-pr-gate.yml',event:'pull_request',head_sha:source,head_branch:branch,repository:own,head_repository:own,run_attempt:1,status:'completed',conclusion:'success',updated_at:stamp};
+ const prior={id:430,number:43,state:'closed',draft:false,merged:true,merged_at:merged,merge_commit_sha:merge,head:{sha:source,ref:branch,repo:own},base:{sha:previous,ref:'main',repo:own},changed_files:1};
+ const names=['Release-ZIP prüfen und immutable Snapshot vorbereiten','Release-Core, Build, Audit und iOS prüfen','Installer-Build unabhängig prüfen und signieren',...[1,2,3,4].map(n=>'Release-Core-Regression · core-'+n+'/4'),...[1,2,3].map(n=>'Release-Heavy · heavy-unified-map · '+n+'/3'),'Release-Heavy · heavy-mountain-visual ·','Release-Heavy · heavy-native-map ·','Release-Heavy · heavy-browser-state ·','Vollständig geprüften Release sammeln und committen','GitHub-Pages-Artefakt parallel vorbereiten','Geprüften MID-Worker sicher automatisch veröffentlichen','Erfolgreichen Pages-/Worker-Release finalisieren','SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren',...[1,2,3].map(n=>'MID auf GitHub Pages veröffentlichen · Versuch '+n),...[1,2].map(n=>'Pages-Retry abkühlen · '+n)];
+ const installerJobs=names.map((name,i)=>({id:5200+i,name,run_id:installer.id,run_attempt:1,head_sha:pack,status:'completed',conclusion:/Versuch [23]$|Pages-Retry/.test(name)?'skipped':'success',steps:steps([['Signierten Installer-Build vor Regressionen unabhängig prüfen','success'],['Unveränderliche Consumerquittung übertragen','success']])}));
+ const sourceInventory='actions/runs?head_sha='+source+'&per_page=100',files='pulls/43/files?per_page=100&page=1';
+ Object.assign(f.data,{['git/commits/'+base]:{sha:base,parents:[{sha:pack}]},['git/commits/'+pack]:{sha:pack,tree:{sha:pack},parents:[{sha:merge}]},['actions/runs?head_sha='+pack+'&per_page=100']:{total_count:1,workflow_runs:[installer]},'actions/runs/5100':installer,'actions/runs/5100/attempts/1':structuredClone(installer),'actions/runs/5100/attempts/1/jobs?per_page=100':{total_count:installerJobs.length,jobs:installerJobs},'releases/latest':{id:7,tag_name:'v'+version,target_commitish:base,draft:false,prerelease:false,published_at:stamp},['git/ref/tags/v'+version]:{ref:'refs/tags/v'+version,object:{type:'commit',sha:base}},['commits/'+source+'/pulls?per_page=100&page=1']:[prior],['commits/'+merge+'/pulls?per_page=100&page=1']:[prior],'pulls/43':prior,[sourceInventory]:{total_count:1,workflow_runs:[sourceRun]},[files]:[{filename:'src/ordinary.ts',status:'modified'}]});
+ return {jobs,sourceInventory,files};
+}
+test('late recheck accepts native A/B skip only with freshly proven promoted nonapplicability',async()=>{
+ const r=await recheckReplay(recheckWithoutAB);
+ assert.equal(r.state,'SUCCESSOR_EMPTY_PASS_RECHECK_ELIGIBLE');assert.equal(r.jobId,1000);
+ for(const field of ['recheckAuthorized','mergeAuthorized','releaseAuthorized','reuseAuthorized'])assert.equal(r[field],false);
+});
+for(const [name,mutate] of [
+ ['cancelled A/B verifier',(f,q)=>q.jobs[2].conclusion='cancelled'],
+ ['missing producer proof',(f,q)=>delete q.jobs[0].steps],
+ ['duplicate producer step',(f,q)=>q.jobs[0].steps.push(q.jobs[0].steps[0])],
+ ['failed A/B observation',(f,q)=>q.jobs[0].steps[3].conclusion='failure'],
+ ['contradictory A/B signing',(f,q)=>q.jobs[0].steps[4].conclusion='success'],
+ ['independent Source proof skipped',(f,q)=>q.jobs[1].steps[0].conclusion='skipped'],
+ ['controller step skipped',(f,q)=>q.jobs[3].steps[0].conclusion='skipped'],
+ ['skipped verifier reports executed step',(f,q)=>q.jobs[2].steps=q.jobs[1].steps],
+ ['required A/B path',(f,q)=>f.data[q.files][0].filename='tools/ci/protected-build-ab.mjs'],
+ ['renamed required A/B path',(f,q)=>f.data[q.files][0]={filename:'src/ordinary.ts',previous_filename:'tools/ci/protected-build-ab.mjs',status:'renamed'}],
+ ['existing A/B run',(f,q)=>{const a=f.data[q.sourceInventory];a.workflow_runs.push({...a.workflow_runs[0],id:99,workflow_id:401926482,path:'.github/workflows/build-parity-qualification.yml'});a.total_count++;}],
+ ['incomplete source path inventory',(f,q)=>f.data['pulls/43'].changed_files=2],
+ ['failed Installer catalog',(f,q)=>f.data['actions/runs/5100/attempts/1/jobs?per_page=100'].jobs.find(j=>j.name.startsWith('SHA-verifizierten')).conclusion='failure'],
+ ['missing promoted catalog',(f,q)=>delete f.data['releases/latest']],
+ ['foreign promoted PR',(f,q)=>f.data['pulls/43'].head.repo={id:1,full_name:'foreign/MID'}]
+])test('conditional A/B recheck rejects '+name,async()=>assert.rejects(recheckReplay(f=>{const q=recheckWithoutAB(f);mutate(f,q);})));
+test('conditional A/B recheck rejects changed Source run inventory between proofs',async()=>{
+ let sourceInventory;
+ await assert.rejects(recheckReplay(f=>{sourceInventory=recheckWithoutAB(f).sourceInventory;},(v,p,n)=>{
+  if(p===sourceInventory&&n>=5){v.workflow_runs.push({...v.workflow_runs[0],id:99,workflow_id:999,path:'.github/workflows/other.yml'});v.total_count++;}
+ }),/RECHECK_DRIFT/);
+});
 test('a late enrolled, fresh exact candidate yields only a read-only one-recheck plan',async()=>{
  const r=await recheckReplay();assert.equal(r.state,'SUCCESSOR_EMPTY_PASS_RECHECK_ELIGIBLE');
  assert.equal(r.jobId,1000);assert.equal(r.emptyPassJobId,1003);assert.equal(r.expectedAttempt,1);assert.equal(r.candidate.headSha,head);

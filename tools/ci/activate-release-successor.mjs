@@ -4,7 +4,10 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
-import {resolveProtectedSourceRequest} from './protected-source-attestation.mjs';
+import {resolveProtectedSourceRequest,resolvePromotionSource} from './protected-source-attestation.mjs';
+import {collectClosedPredecessor,selectUniqueCompletedInstaller} from './release-reservation-observation.mjs';
+import {inspectInstallerJobObservation} from './release-chain-integrity.mjs';
+import {collectPromotionABAssociation,proveABNotApplicable} from './protected-build-ab.mjs';
 import {acquireAtomicClaim,githubClaimTransport,claimIdentity} from './cd-atomic-claim.mjs';
 const REPO='MeteoMartini/MID',RID=1305110795,SHA=/^[a-f0-9]{40}$/;
 const own=r=>r?.id===RID&&r.full_name===REPO;
@@ -49,6 +52,37 @@ export function successorMissingTarget(error){
   JSON.parse(String(error?.stdout??'')).status==='404'&&
   JSON.parse(String(error?.stdout??'')).message==='Not Found';}catch{return false;}
 }
+// A native skipped A/B verifier alone is never evidence of nonapplicability.
+// Require the original protected producer's precise step outcomes AND a fresh
+// independent proof of the promoted Source scope, using the existing observers.
+async function recheckABAbsence({stableSha,version,get,jobs,names}){
+ const required=(job,expected)=>{
+  const steps=job?.steps;
+  if(!Array.isArray(steps)||new Set(steps.map(s=>s?.name)).size!==steps.length||new Set(steps.map(s=>s?.number)).size!==steps.length)fail('RECHECK_AB_STEPS');
+  let last=0;
+  for(const [name,outcome] of expected){
+   const s=steps.find(s=>s?.name===name);
+   if(s?.status!=='completed'||s.conclusion!==outcome||!positive(s.number)||s.number<=last)fail('RECHECK_AB_STEPS');
+   last=s.number;
+  }
+ };
+ const producer=jobs.find(j=>j.name===names[0]),sourceVerifier=jobs.find(j=>j.name===names[1]),ab=jobs.find(j=>j.name===names[2]),controller=jobs.find(j=>j.name===names[3]);
+ if(!Array.isArray(ab.steps)||ab.steps.length!==0)fail('RECHECK_AB_STEPS');
+ required(producer,[['Read-only Run-, PR-, Job- und Stable-Provenienz prüfen','success'],['Nur die authentifiziert geprüfte Beobachtung signieren','success'],['Subject für späteren unabhängigen Sigstore-Beleg sichern','success'],['Vollständiges A/B und echte Produktbytes nach Promotion unabhängig prüfen','success'],['Nur unabhängig geprüften A/B-Produktionskettenbeleg signieren','skipped'],['Signiertes A/B-Subject für unabhängigen Verbraucher sichern','skipped']]);
+ required(sourceVerifier,[['Originalsubject, Sigstore und frische GitHub-Source-Gates unabhängig prüfen','success']]);
+ required(controller,[['Promotion erneut prüfen, Claim erwerben und einmalig Ready anfordern','success']]);
+ const stable=await get('git/commits/'+stableSha),packageSha=stable?.parents?.[0]?.sha;
+ if(stable?.sha!==stableSha||stable.parents?.length!==1||!SHA.test(packageSha??'')||packageSha===stableSha)fail('RECHECK_AB_LINEAGE');
+ const installer=selectUniqueCompletedInstaller(await get('actions/runs?head_sha='+packageSha+'&per_page=100'),packageSha);
+ if(!installer)fail('RECHECK_AB_LINEAGE');
+ // The REST Installer record is an input for independent readback, not a
+ // reconstruction of an authenticated webhook or a new trigger authorization.
+ const request=await resolvePromotionSource({event:{repository:installer.repository,workflow_run:installer},signerSha:stableSha,version,get,closePredecessor:collectClosedPredecessor,inspectInstaller:inspectInstallerJobObservation});
+ const association=await collectPromotionABAssociation({request,signerSha:stableSha,get});
+ const initial=await get('actions/runs?head_sha='+request.sourceSha+'&per_page=100');
+ if(await proveABNotApplicable({request,association,initial,get})!==true)fail('RECHECK_AB_NOT_PROVEN');
+ return {request,association,sourceRunIds:initial.workflow_runs.map(r=>r.id).sort((a,b)=>a-b)};
+}
 // Read-only handoff to the EXISTING coordinator/Actions job-rerun operation.
 // Only a proven original empty pass can be reconsidered, once, on unchanged
 // promoted code. This is not a new Ready path, dispatcher or retry of a write.
@@ -64,7 +98,7 @@ export async function planSuccessorRecheck({stableSha,version,qualificationRunId
   const names=['GitHub-Quellgates unabhängig prüfen und Beobachtung attestieren','Verifizierte Source-Signatur unabhängig gegenprüfen',
    'Signierte vollständige A/B-Abnahme unabhängig erneut prüfen','Exakten vorbereiteten Nachfolger einmalig zur Source-QA aktivieren'];
   if(new Set(page.jobs.map(j=>j.id)).size!==4||new Set(page.jobs.map(j=>j.name)).size!==4||page.jobs.some(j=>
-   !positive(j.id)||!names.includes(j.name)||j.run_id!==qualificationRunId||j.run_attempt!==1||j.head_sha!==stableSha||j.status!=='completed'||j.conclusion!=='success'))fail('RECHECK_VERIFIERS');
+   !positive(j.id)||!names.includes(j.name)||j.run_id!==qualificationRunId||j.run_attempt!==1||j.head_sha!==stableSha||j.status!=='completed'||(j.conclusion!=='success'&&!(j.name===names[2]&&j.conclusion==='skipped'))))fail('RECHECK_VERIFIERS');
   const job=page.jobs.find(j=>j.name===names[3]);
   const log=await readLog(job.id);
   if(typeof log!=='string'||log.length>4194304)fail('RECHECK_LOG');
@@ -78,7 +112,8 @@ export async function planSuccessorRecheck({stableSha,version,qualificationRunId
    Object.keys(noRelease).every(k=>record[k]===false)&&Array.isArray(record.candidates)&&record.candidates.length>0&&record.candidates.length<100&&
    record.candidates.every(c=>positive(c?.pr)&&SHA.test(c.headSha??'')&&SHA.test(c.baseSha??'')&&Array.isArray(c.blockers)&&c.blockers.includes('QUEUE_ENROLLMENT_REQUIRED'));
   if(records.length!==1||(!same(record,empty)&&!waiting))fail('RECHECK_NOT_EMPTY');
-  return {run,jobId:page.jobs.find(j=>j.name===names[0]).id,emptyPassJobId:job.id,jobs:page.jobs,log};
+  const abEvidence=page.jobs.find(j=>j.name===names[2]).conclusion==='skipped'?await recheckABAbsence({stableSha,version,get,jobs:page.jobs,names}):null;
+  return {run,jobId:page.jobs.find(j=>j.name===names[0]).id,emptyPassJobId:job.id,jobs:page.jobs,log,abEvidence};
  };
  const first=await read();
  const selected=await inspectReleaseSuccessor({stableSha,version,get});
