@@ -12,6 +12,7 @@ const sample = (id, name, conclusion='success') => ({
     {name:'Skipped retry',conclusion:'skipped',started_at:null,completed_at:null},
   ],
 });
+const jobPage=jobs=>({total_count:jobs.length,jobs:jobs.map((j,i)=>({...j,id:i+1}))});
 test('skipped synthetic timestamps cannot extend or shrink measured execution',()=>{
   const run=sample(30,'Retry');run.jobs[2]={name:'Skipped retry',conclusion:'skipped',started_at:'2020-01-01T00:00:00Z',completed_at:'2030-01-01T00:00:00Z'};
   assert.equal(summarizeRun(run).durationSeconds,600);
@@ -44,7 +45,7 @@ test('attempt pagination and final identity recheck refuse a concurrent rerun',a
   try{
     globalThis.fetch=async url=>{const u=String(url);calls.push(u);let data;
       if(u.includes('/workflows/'))data={workflow_runs:[run]};
-      else if(u.includes('/jobs?'))data={jobs:run.jobs};
+      else if(u.includes('/jobs?'))data=jobPage(run.jobs);
       else data={...run,run_attempt:changed?3:2};
       return {ok:true,json:async()=>data};
     };
@@ -124,7 +125,7 @@ test('GitHub API samples workflow file identities rather than display run-names 
         ]})};
       }
       if(String(url).includes('/actions/runs/103/jobs?')){
-        return {ok:true,json:async()=>({jobs:sample(103,'any').jobs})};
+        return {ok:true,json:async()=>(jobPage(sample(103,'any').jobs))};
       }
       throw Error('Unexpected path '+url);
     };
@@ -152,7 +153,7 @@ test('pagination traverses skipped runs before a real successful source gate',as
         return {ok:true,json:async()=>({workflow_runs:batch})};
       }
       if(String(url).includes('/actions/runs/1001/jobs?')){
-        return {ok:true,json:async()=>({jobs:sample(1001,'any').jobs})};
+        return {ok:true,json:async()=>(jobPage(sample(1001,'any').jobs))};
       }
       throw Error('Unexpected path '+url);
     };
@@ -181,7 +182,7 @@ test('A failed run never consumes the quota of successful runs for P50/P95',asyn
       {...sample(202,'Installer','success'),path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',status:'completed'},
     ]})};
    if(String(url).includes('/actions/runs/201/jobs?')||String(url).includes('/actions/runs/202/jobs?'))
-    return {ok:true,json:async()=>({jobs:sample(201,'any').jobs})};
+    return {ok:true,json:async()=>(jobPage(sample(201,'any').jobs))};
    throw Error('Unexpected path '+url);
   };
   const runs=await githubRuns('MeteoMartini/MID',1,'',new Map([['install-mid.yml','workflow_dispatch']]));
@@ -220,7 +221,7 @@ test('temporary GitHub 502/503/504 metadata errors have bounded GET-only recover
         if(hits<3) return {ok:false,status:hits===1?502:504};
         return {ok:true,json:async()=>({workflow_runs:[run]})};
       }
-      if(path.includes('/actions/runs/901/jobs?')) return {ok:true,json:async()=>({jobs:run.jobs})};
+      if(path.includes('/actions/runs/901/jobs?')) return {ok:true,json:async()=>(jobPage(run.jobs))};
       throw Error('Unexpected request '+path);
     };
     const runs=await githubRuns('MeteoMartini/MID',1,'',map);
@@ -241,4 +242,96 @@ test('persistent 502 and authorization/rate-limit failures cannot become green t
       assert.equal(calls,maxCalls,'status '+status+' has a strict call limit');
     }
   }finally{globalThis.fetch=original}
+});
+
+test('sample denominator, duplicate identities and earliest known start are truthful',()=>{
+  const a=sample(100,'X'),b=sample(101,'X');
+  b.jobs[0].completed_at=null;
+  b.jobs[0].started_at='2026-10-30T08:59:00Z';
+  const x=summarizeRun(b);
+  assert.equal(x.queueSeconds,60);
+  assert.equal(x.durationSeconds,null);
+  assert.equal(x.largestNoJobGapSeconds,null);
+  b.jobs[0].started_at=null;
+  assert.equal(summarizeRun(b).queueSeconds,null);
+  const report=summarizeCohort([a,b]);
+  assert.equal(report.byWorkflow.X.measuredSuccessCount,1);
+  assert.equal(report.byWorkflow.X.successful,2);
+  assert.throws(()=>summarizeCohort([a,a]),/Duplicate timing run identity/);
+  assert.throws(()=>summarizeRun({...a,id:'100'}),/Invalid/);
+  report.samplePolicy='success-quota-capped-nonsuccess';
+  const md=renderMarkdown(report);
+  assert.match(md,/Measured \/ success/);
+  assert.match(md,/not a failure rate/);
+  assert.match(md,/sample maximum/);
+});
+test('largest job-free gap is interval union across retries, never a queue diagnosis',()=>{
+  const run=sample(102,'X');run.run_attempt=2;
+  run.previousAttemptJobs=[{...run.jobs[0],started_at:'2026-10-30T08:00:00Z',completed_at:'2026-10-30T08:10:00Z'},{...run.jobs[1],started_at:'2026-10-30T08:01:00Z',completed_at:'2026-10-30T08:02:00Z'}];
+  assert.equal(summarizeRun(run).largestNoJobGapSeconds,3000);
+  assert.equal(summarizeRun(sample(103,'X')).largestNoJobGapSeconds,0);
+});
+test('job inventory refuses truncation, duplicate IDs and changing pagination in every attempt',async()=>{
+  const original=globalThis.fetch;
+  const map=new Map([['install-mid.yml','workflow_dispatch']]);
+  const run={...sample(9001,'X'),run_attempt:1,path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',status:'completed'};
+  const j=i=>({id:i,...run.jobs[0]});
+  const hundred=Array.from({length:100},(_,i)=>j(i+1));
+  const scenarios=[
+    {pages:[{total_count:1,jobs:[j(1)]}],n:1},
+    {pages:[{total_count:2,jobs:[j(1)]}],error:/Incomplete job inventory/},
+    {pages:[{jobs:[j(1)]}],error:/Invalid run job inventory/},
+    {pages:[{total_count:'1',jobs:[j(1)]}],error:/Invalid run job inventory/},
+    {pages:[{total_count:0,jobs:[]}],n:0},
+    {pages:[{total_count:0,jobs:[j(1)]}],error:/exceeds total_count/},
+    {pages:[{total_count:1,jobs:[{...j(1),id:null}]}],error:/job ID/},
+    {pages:[{total_count:2,jobs:[j(1),j(1)]}],error:/job ID/},
+    {pages:[{total_count:100,jobs:hundred}],n:100},
+    {pages:[{total_count:101,jobs:hundred},{total_count:101,jobs:[j(101)]}],n:101},
+    {pages:[{total_count:101,jobs:hundred},{total_count:101,jobs:[j(1)]}],error:/job ID/},
+    {pages:[{total_count:101,jobs:hundred},{total_count:100,jobs:[]}],error:/changed during pagination/},
+    {pages:[{total_count:101,jobs:hundred},{total_count:101,jobs:[]}],error:/Incomplete job inventory/},
+    {pages:[{total_count:1001,jobs:hundred}],error:/Invalid run job inventory/},
+    {pages:[{total_count:101,jobs:[...hundred,j(101)]}],error:/Invalid run job inventory/},
+  ];
+  try{
+    for(const scenario of scenarios){
+      let calls=0;
+      globalThis.fetch=async url=>({ok:true,json:async()=>String(url).includes('/workflows/')?{workflow_runs:[run]}:String(url).includes('/jobs?')?scenario.pages[calls++]:run});
+      if(scenario.error)await assert.rejects(githubRuns('MeteoMartini/MID',1,'',map),scenario.error);
+      else {
+        const [result]=await githubRuns('MeteoMartini/MID',1,'',map);
+        assert.equal(result.jobs.length,scenario.n);
+        assert.equal(calls,scenario.pages.length);
+      }
+    }
+    const retried={...run,run_attempt:2};
+    globalThis.fetch=async url=>({ok:true,json:async()=>String(url).includes('/workflows/')?{workflow_runs:[retried]}:String(url).includes('/attempts/')?{total_count:2,jobs:[j(1)]}:String(url).includes('/jobs?')?{total_count:1,jobs:[j(1)]}:retried});
+    await assert.rejects(githubRuns('MeteoMartini/MID',1,'',map),/Incomplete job inventory/);
+    let listCalls=0,jobCalls=0;
+    globalThis.fetch=async url=>({ok:true,json:async()=>{
+      if(String(url).includes('/workflows/')){listCalls++;return {workflow_runs:[run,run]};}
+      jobCalls++;return jobPage(run.jobs);
+    }});
+    await assert.rejects(githubRuns('MeteoMartini/MID',2,'',map),/duplicate timing run identity/);
+    assert.equal(listCalls,1);assert.equal(jobCalls,0);
+  }finally{globalThis.fetch=original}
+});
+
+test('skipped steps cannot displace measured work in expensiveSteps',()=>{
+  const r=sample(9201,'Step timings');
+  const step=(name,start,end,conclusion='success')=>({name,conclusion,
+    started_at:start,completed_at:end});
+  const t='2026-10-30T09:00:00Z',u='2026-10-30T09:01:00Z';
+  r.jobs[0].steps=[
+    step('Skipped synthetic',t,'2026-10-30T09:09:00Z','skipped'),
+    step('Actual',t,u),step('Measured zero',u,u),
+    step('Missing',u,null),step('Backwards',u,t),
+    step('Cancelled executed',t,u,'cancelled')
+  ];
+  r.jobs[1].steps=[];
+  const observed=summarizeRun(r).expensiveSteps;
+  assert.equal(observed.length,3);
+  assert.deepEqual(observed.map(x=>x.name),['Actual','Cancelled executed','Measured zero']);
+  assert.deepEqual(observed.map(x=>x.seconds),[60,60,0]);
 });

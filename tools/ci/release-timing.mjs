@@ -30,7 +30,7 @@ const format = value => value === null ? 'n/a' : (value / 60).toFixed(1) + ' min
 const safe = value => String(value ?? '').replaceAll('|', '\\|').replaceAll('\n', ' ');
 
 export function summarizeRun(run) {
-  if (!run || !Number.isSafeInteger(Number(run.id)) || !Array.isArray(run.jobs)) {
+  if (!run || !Number.isSafeInteger(run.id) || run.id<1 || !Array.isArray(run.jobs)) {
     throw new Error('Invalid run/jobs input');
   }
   const jobs = run.jobs.map(job => ({
@@ -61,11 +61,25 @@ export function summarizeRun(run) {
   const end = ends.length ? Math.max(...ends) : null;
   const durationSeconds = !incomplete && start !== null && end !== null && end >= start
     ? Math.round((end - start)/1000) : null;
+  // Union of observed job intervals; gaps do not identify their cause.
+  let largestNoJobGapSeconds=null;
+  if(durationSeconds!==null){
+    const ordered=measured.slice().sort((a,b)=>asMs(a.started_at)-asMs(b.started_at));
+    let frontier=asMs(ordered[0].completed_at),largest=0;
+    for(const job of ordered.slice(1)){
+      const s=asMs(job.started_at),e=asMs(job.completed_at);
+      largest=Math.max(largest,s-frontier);
+      frontier=Math.max(frontier,e);
+    }
+    largestNoJobGapSeconds=Math.round(largest/1000);
+  }
   const created = asMs(run.created_at);
-  const queueSeconds = created !== null && start !== null && start >= created
-    ? Math.round((start - created)/1000) : null;
+  const queueStarts=[...executions.values()].map(j=>asMs(j.started_at));
+  const firstStart=queueStarts.length&&queueStarts.every(v=>v!==null)?Math.min(...queueStarts):null;
+  const queueSeconds=created!==null&&firstStart!==null&&firstStart>=created
+    ? Math.round((firstStart-created)/1000):null;
   const critical = measured.slice().sort((a,b) => b.elapsed-a.elapsed)[0] ?? null;
-  const expensiveSteps = measured.flatMap(job => (Array.isArray(job.steps)?job.steps:[]).map(step => ({
+  const expensiveSteps = measured.flatMap(job => (Array.isArray(job.steps)?job.steps:[]).filter(step => step.conclusion!=='skipped').map(step => ({
     job: String(job.name??'(unnamed)'), name: String(step.name??'(unnamed)'), seconds: seconds(step.started_at,step.completed_at),
   }))).filter(step => step.seconds !== null).sort((a,b) => b.seconds-a.seconds).slice(0,8);
   return {
@@ -79,7 +93,7 @@ export function summarizeRun(run) {
     cancelledExecutions:measured.filter(j=>j.conclusion==='cancelled').length,
     jobCount: jobs.length,
     incompleteJobs: incomplete,
-    durationSeconds, queueSeconds,
+    durationSeconds, queueSeconds, largestNoJobGapSeconds,
     longestJob: critical ? {name:String(critical.name??'(unnamed)'), seconds:critical.elapsed} : null,
     expensiveSteps,
     // Reporting never interprets missing timestamps, runs or data as zero.
@@ -89,12 +103,14 @@ export function summarizeRun(run) {
 export function summarizeCohort(runs) {
   if (!Array.isArray(runs)) throw new Error('Expected runs array');
   const details = runs.map(summarizeRun);
+  if(new Set(details.map(d=>d.id)).size!==details.length)throw Error('Duplicate timing run identity');
   const byWorkflow = {};
   for (const workflow of new Set(details.map(d => d.workflow))) {
     const sample = details.filter(d => d.workflow === workflow);
     const successful = sample.filter(d => d.conclusion === 'success');
     byWorkflow[workflow] = {
       count: sample.length, successful:successful.length,
+      measuredSuccessCount:successful.filter(d=>d.durationSeconds!==null).length,
       p50Seconds:percentile(successful.map(d=>d.durationSeconds),0.5),
       p95Seconds:percentile(successful.map(d=>d.durationSeconds),0.95),
       queueP50Seconds:percentile(successful.map(d=>d.queueSeconds),0.5),
@@ -113,15 +129,17 @@ export function renderMarkdown(report) {
   let out = '## MID CI/CD – read-only timing audit\n\n';
   out += 'Times are derived from job timestamps; missing measurements remain **n/a**, never zero. ';
   out += 'This is not an end-to-end source-to-Stable measurement and has no release authorization effect.\n\n';
-  out += '| Workflow | Runs | Success | Failure | P50 | P95 | Queue P50 |\n';
+  out += '| Workflow | Sampled runs | Measured / success | Failure | P50 | P95 | Queue P50 |\n';
   out += '|---|---:|---:|---:|---:|---:|---:|\n';
   for (const [name, c] of Object.entries(report.byWorkflow)) {
-    out += '| '+safe(name)+' | '+c.count+' | '+c.successful+' | '+c.failureCount+' | '+format(c.p50Seconds)+' | '+format(c.p95Seconds)+' | '+format(c.queueP50Seconds)+' |\n';
+    out += '| '+safe(name)+' | '+c.count+' | '+c.measuredSuccessCount+'/'+c.successful+' | '+c.failureCount+' | '+format(c.p50Seconds)+' | '+format(c.p95Seconds)+' | '+format(c.queueP50Seconds)+' |\n';
   }
+  if(report.samplePolicy==='success-quota-capped-nonsuccess')out += '\nSuccess-quota sample with capped non-success diagnostics; outcome counts are not a failure rate.\n';
+  out += '\nWith fewer than 20 measured successes, nearest-rank P95 is the sample maximum. Job-free gaps do not identify their cause.\n';
   out += '\nRunner time sums actual measured job executions (not billed minutes); retries and waiting gaps remain in elapsed time. Cancelled/skipped results never become successful samples.\n\n';
-  out += '| Run | Status | Elapsed | Attempts | Runner time | Slowest job | Slowest duration | Incomplete timing |\n|---|---|---:|---:|---:|---|---:|---:|\n';
+  out += '| Run | Status | Elapsed | Attempts | Runner time | Largest no-job gap | Slowest job | Slowest duration | Incomplete timing |\n|---|---|---:|---:|---:|---:|---|---:|---:|\n';
   for (const r of report.details) {
-    out += '| '+r.id+' | '+safe(r.conclusion)+' | '+format(r.durationSeconds)+' | '+(r.attemptCount??'n/a')+' | '+format(r.runnerSeconds)+' | '+
+    out += '| '+r.id+' | '+safe(r.conclusion)+' | '+format(r.durationSeconds)+' | '+(r.attemptCount??'n/a')+' | '+format(r.runnerSeconds)+' | '+format(r.largestNoJobGapSeconds??null)+' | '+
       safe(r.longestJob?.name ?? 'n/a')+' | '+format(r.longestJob?.seconds ?? null)+
       ' | '+r.incompleteJobs+' |\n';
   }
@@ -148,13 +166,31 @@ async function api(path, token) {
     await new Promise(resolve => setTimeout(resolve, 250 * (2 ** attempt)));
   }
 }
+async function collectJobs(path,token) {
+  const jobs=[],ids=new Set();
+  let total=null;
+  for(let page=1;page<=10;page++){
+    const data=await api(path+'?per_page=100&page='+page,token);
+    if(!Array.isArray(data.jobs)||!Number.isSafeInteger(data.total_count)||data.total_count<0||data.total_count>1000||data.jobs.length>100)throw Error('Invalid run job inventory');
+    if(total!==null&&total!==data.total_count)throw Error('Job inventory changed during pagination');
+    total=data.total_count;
+    for(const job of data.jobs){
+      if(!Number.isSafeInteger(job?.id)||job.id<=0||ids.has(job.id))throw Error('Invalid or duplicate job ID');
+      ids.add(job.id);jobs.push(job);
+    }
+    if(jobs.length>total)throw Error('Job inventory exceeds total_count');
+    if(jobs.length===total)return jobs;
+    if(data.jobs.length<100)throw Error('Incomplete job inventory');
+  }
+  throw Error('Incomplete job pagination');
+}
 export async function githubRuns(repository, count, token, workflowNames=DEFAULT_WORKFLOWS) {
   if (!/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(repository) || repository.split('/').some(p => p==='.' || p==='..')) throw new Error('Invalid repository');
   if (!Number.isInteger(count) || count < 1 || count > 30) throw new Error('Count must be 1–30');
   if (!(workflowNames instanceof Map) || workflowNames.size === 0) {
     throw new Error('Explicit workflow filename/event map required');
   }
-  const selected = [];
+  const selected = [], selectedIds=new Set();
   for (const [filename, expectedEvent] of workflowNames) {
     if (!/^[a-z0-9-]+\.yml$/.test(filename) || !['pull_request','workflow_run','workflow_dispatch'].includes(expectedEvent)) {
       throw new Error('Unexpected workflow identity or event');
@@ -170,6 +206,9 @@ export async function githubRuns(repository, count, token, workflowNames=DEFAULT
       for (const run of batch) {
         if (workflowFile(run.path)!==filename || run.event!==expectedEvent ||
             run.status!=='completed' || run.conclusion==='skipped') continue;
+        if(run.conclusion!=='success'&&otherResults>=count)continue;
+        if(!Number.isSafeInteger(run.id)||run.id<1||selectedIds.has(run.id))throw Error('Invalid or duplicate timing run identity');
+        selectedIds.add(run.id);
         if (run.conclusion==='success') {
           selected.push(run);
           successful++;
@@ -185,25 +224,11 @@ export async function githubRuns(repository, count, token, workflowNames=DEFAULT
   }
   const runs = [];
   for (const run of selected) {
-    const jobs = [];
-    for (let page=1; page<=10;page++) {
-      const data = await api('repos/'+repository+'/actions/runs/'+run.id+'/jobs?per_page=100&page='+page,token);
-      if(!Array.isArray(data.jobs))throw Error('Missing run job inventory');
-      const batch = data.jobs;
-      jobs.push(...batch);
-      if (batch.length < 100) break;
-      if (page === 10) throw new Error('Too many jobs; incomplete pagination refused');
-    }
+    const jobs=await collectJobs('repos/'+repository+'/actions/runs/'+run.id+'/jobs',token);
     const previousAttemptJobs=[];
     if(run.run_attempt!==undefined&&(!Number.isSafeInteger(run.run_attempt)||run.run_attempt<1||run.run_attempt>20))throw Error('Invalid or excessive run attempts');
     for(let attempt=1;attempt<(run.run_attempt??1);attempt++){
-      for(let page=1;page<=10;page++){
-        const data=await api('repos/'+repository+'/actions/runs/'+run.id+'/attempts/'+attempt+'/jobs?per_page=100&page='+page,token);
-        if(!Array.isArray(data.jobs))throw Error('Missing attempt job inventory');
-        previousAttemptJobs.push(...data.jobs);
-        if(data.jobs.length<100)break;
-        if(page===10)throw Error('Incomplete attempt pagination');
-      }
+      previousAttemptJobs.push(...await collectJobs('repos/'+repository+'/actions/runs/'+run.id+'/attempts/'+attempt+'/jobs',token));
     }
     // A rerun during collection would otherwise mix incompatible observations.
     if(run.run_attempt!==undefined){
@@ -234,6 +259,7 @@ async function main() {
       n,process.env.GITHUB_TOKEN ?? '');
   }
   const result = summarizeCohort(runs);
+  result.samplePolicy=input?'provided':'success-quota-capped-nonsuccess';
   if (!result.details.length) throw new Error('No runs in sample');
   const phaseDiagnostics={};
   for(const name of new Set(result.details.map(x=>x.workflow))){

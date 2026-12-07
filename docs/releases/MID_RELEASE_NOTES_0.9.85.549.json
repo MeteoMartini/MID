@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "version": "0.9.85.549",
+  "title": "Robustere Browser-Prüfumgebung bei regionalen Paketspiegeln",
+  "date": "2026-12-01",
+  "external": [
+    "Die technische Browser-Prüfumgebung berücksichtigt ein zusätzliches eng begrenztes regionales Ubuntu-Mirrorprofil."
+  ],
+  "internal": [
+    "Exakter US-West-2-Host ausschließlich innerhalb der bestehenden vollständigen Priority-only-Profilprüfung. Security-Eintrag, erlaubte Zielarchive, APT-Signaturen, Zeitlimits und Chromium/WebKit-Pflicht unverändert.",
+    "Fester Diagnosewert für tatsächlich vollständig erkanntes West-2-Profil; keine Ausgabe unbekannter Listen oder URLs. Positive und negative GNU-sed-/Unit-Fixtures, native Draft-QA erforderlich."
+  ],
+  "sourceOfTruth": [
+    "main=mid-stable=latest/tag v0.9.85.548 235711ce47a9b2827e454794888c43ed8cbad1d0; Installer46708590692 Attempt2 vollständig success einschließlich Katalog.",
+    "Original .548 Job142861732665 West-2 APT code124 nach300012ms; Retry142882411936 erkannte anderes Profil, installierte signierte Abhängigkeiten und startete beide Engines. Vollständige ursprüngliche West-2-Listenbytes nicht verfügbar; rekonstruierte Fixtures sind kein Live-Nachweis."
+  ]
+}

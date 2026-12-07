@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {dirname,join} from 'node:path';
-import {realpath} from 'node:fs/promises';
+import {realpath,mkdtemp,writeFile,readFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
 import {execFileSync} from 'node:child_process';
 import {runBounded} from '../tools/ci/bounded-process.mjs';
-import {verifyMidBrowserEngines,midBrowserNeedsHostDependencies} from '../tools/ci/browser-runtime-admission.mjs';
+import {verifyMidBrowserEngines,midBrowserNeedsHostDependencies,planMidUbuntuMirrorList,probeMidUbuntuArchivePriority} from '../tools/ci/browser-runtime-admission.mjs';
 
 const cli=await realpath(process.env.MID_PLAYWRIGHT_CLI||execFileSync('npm',['exec','--yes','--package=playwright@1.56.1','--','which','playwright'],{encoding:'utf8',timeout:90000,stdio:['ignore','pipe','inherit']}).trim());
 const require=createRequire(import.meta.url);
@@ -27,10 +28,30 @@ try{
 }
 if(needsApt){
  if(process.platform!=='linux')throw Error('MID_BROWSER_HOST_DEPENDENCIES_MISSING');
- // Missing libraries are not suppressed. Keep signed Ubuntu packages and
- // strict bounded, root-owned apt process. A DNS failure still fails closed.
- await runBounded('sudo',['-n','sed','-i','s#http://azure.archive.ubuntu.com/ubuntu#https://archive.ubuntu.com/ubuntu#g','/etc/apt/apt-mirrors.txt'],{timeoutMs:15000});
- await runBounded('sudo',['-n','timeout','--signal=TERM','--kill-after=10s','300s',process.execPath,cli,'install-deps','chromium','webkit'],{timeoutMs:320000,graceMs:15000});
+ // Both Canonical and the Kernel mirror have failed on real runners. Give
+ // native APT two distinct eligible archive entries instead of replacing
+ // one single point of failure with another. Only the exact known runner
+ // priority profile is edited; unknown and restricted lists stay intact.
+ const mirrorPath='/etc/apt/apt-mirrors.txt';
+ const mirrorSnapshot=await readFile(mirrorPath,'utf8');
+ const initialMirrorPlan=planMidUbuntuMirrorList(mirrorSnapshot);
+ const preferred=initialMirrorPlan.status==='RETAIN_UNRECOGNIZED'?'kernel':await probeMidUbuntuArchivePriority();
+ const mirrorPlan=planMidUbuntuMirrorList(mirrorSnapshot,preferred);
+ if(mirrorPlan.sedArgs.length){
+  assert.equal(await readFile(mirrorPath,'utf8'),mirrorSnapshot,'MID_APT_MIRRORLIST_CHANGED_DURING_PROBE');
+  await runBounded('sudo',['-n','sed','-E','-i',...mirrorPlan.sedArgs,mirrorPath],{timeoutMs:15000});
+  assert.equal(planMidUbuntuMirrorList(await readFile(mirrorPath,'utf8'),preferred).status,'ALREADY_REDUNDANT','MID_APT_MIRRORLIST_READBACK_FAILED');
+ }
+ console.log('[browser-setup] APT mirror plan: '+mirrorPlan.status+'; preferred archive: '+preferred);
+ if(mirrorPlan.sourceProfile==='US_WEST_2_PRIORITY_ONLY')console.log('[browser-setup] APT source profile: US_WEST_2_PRIORITY_ONLY');
+ // Per-command configuration: no stale-index success or unbounded network waits.
+ // No changes to authentication, TLS, Valid-Until, suites or keyrings.
+ const aptDir=await mkdtemp(join(tmpdir(),'mid-browser-apt-'));
+ try{
+  const aptConfig=join(aptDir,'apt.conf');
+  await writeFile(aptConfig,'Acquire::http::Timeout "20";\nAcquire::https::Timeout "20";\nAcquire::Retries "1";\nAPT::Update::Error-Mode "any";\n',{mode:0o600});
+  await runBounded('sudo',['-n','timeout','--signal=TERM','--kill-after=10s','300s','env','APT_CONFIG='+aptConfig,process.execPath,cli,'install-deps','chromium','webkit'],{timeoutMs:320000,graceMs:15000});
+ }finally{await rm(aptDir,{recursive:true,force:true})}
  await verifyMidBrowserEngines(playwright);
  console.log('[browser-setup] signed system dependencies installed; both engines launched');
 }

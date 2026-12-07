@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "0.9.85.538",
+  "title": "Unabhängige Build-Vergleiche präzisieren",
+  "date": "2026-11-30",
+  "external": [
+    "Unabhängige technische Vergleichsbuilds prüfen jetzt auch die tatsächlich übertragenen Web-Dateien und unveränderte Build-Eingaben. Wetterdaten, Warnungen und Bedienung bleiben unverändert."
+  ],
+  "internal": [
+    "Isolierter diagnostischer Paritäts-Intake aus #1056 a96adc3209ad229c4e594319ca67c636b39ee1ea: fünf exakte Workflow-/Code-/Testblobs und selektiver Testaggregator, kanonischer Build-Input-Resolver unverändert.",
+    "Begrenzte Same-run/Attempt-Artefaktübertragung, unabhängige Byteinventur, Metadaten-/Input-Recheck; kein Ausführen oder Deployen des übertragenen Artefakts, kein Signatur-/Reuse-/Release-Permit.",
+    "Keine Änderungen an produktiven Source-/Installer-Pflichtgates, Broker, Review oder Rechten. #526/#983 bleiben offen; geschützte Attestierung separat."
+  ],
+  "sourceOfTruth": [
+    "main=mid-stable=latest/tag v0.9.85.537 07912ff70252958c83f89598d1126a45dc9b9428; Installer 46388056747 success.",
+    "Original #1056 a96adc3209ad229c4e594319ca67c636b39ee1ea; Draft 46387340217, SHA 46387434514, Doppelbuild 46387340296 success auf Original-HEAD, keine Übertragung auf neuen HEAD."
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "version": "0.9.85.571",
+  "date": "2026-12-05",
+  "title": "Strengere Release-Nachweise und sichere Worker-Vorbereitung",
+  "external": [
+    "Veröffentlichungen prüfen ihre vollständigen Testnachweise genauer.",
+    "Die Worker-Aktualisierung bricht bei unvollständiger oder mehrdeutiger Remote-Konfiguration frühzeitig ab."
+  ],
+  "internal": [
+    "A/B-Soll-/Istinventar und vollständige Testhashes exakt vergleichen; keine produktive Wiederverwendung allein daraus ableiten.",
+    "Cloudflare success/result, Bindinginventar, eindeutige Namen und numerische 100%-UUID-Rollbackidentität streng validieren; keine rohen Upstreamfehler ausgeben.",
+    "Bestehende native Modul-/FS-Regression um43 Fälle ergänzt; unveränderte Legacy-Pfadkompatibilität."
+  ],
+  "sourceOfTruth": [
+    "Basis v0.9.85.570 0f6460995ffa8c04bd9a8d670905f55356a97d18; AB-Original49fae427bf28eddf8801b59aba50c9d49f7f5537; RC133 #526.",
+    "Vollständige neue Draft-/Source-/Installer-/Signer-/Consumer-/A/B-Abnahme bleibt erforderlich; keine Reuse-Freigabe."
+  ]
+}

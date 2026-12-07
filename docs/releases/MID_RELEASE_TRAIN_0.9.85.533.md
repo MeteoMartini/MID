@@ -1,0 +1,7 @@
+# MID .533 – isolierter Browser-Runtime-Zuverlässigkeitsfix (Draft)
+
+Stable .532 b1f1f4f194699a4ca80cdc872d338ce8db42b04d. Ausgangsowner #1055, ursprünglicher vollständiger HEAD 3d700c052e9653c2f4c4e4853a6eaf08349df74e. Vier exakt unveränderte Fach-/Testblobs; übrige Quellpfade bleiben Stable-identisch. Der vorherige vollständige P0-Intake bleibt im Commitverlauf; #1056 ist unveränderte Quellreferenz. Shadow-/Collector-/Broker-/Workflow-Änderungen werden nicht aktiviert, #983/#526 bleiben offen. #1054 bleibt bis zur eigenständigen Originaldatenqualifikation Draft und erhält nach Promotion einen frischen Release-Slot.
+
+- Bekannte priorisierte Ubuntu-Profile erhalten zwei unabhängige HTTPS-Archive; Security-Quelle, Signaturen, Zeitlimits, verpflichtende Browser-/Build-/Releaseprüfungen unverändert. Unbekannte Profile nicht umschreiben. Keine Wetterdaten-, Warnungs-, Worker-, Workflow-, Dependency-, Berechtigungs- oder Ruleset-Änderung.
+- Neue gezielte Draft-/Vitest-/SHA-Prüfung auf tatsächlichem HEAD, anschließend vollständige unveränderte Source→SHA-Bot→Server-ZIP→Installer→betroffene Worker/Pages→Stable/Katalog-Gates. Historische QA ist kein neuer HEAD-PASS. Kein Nachweis tatsächlich verkürzter Laufzeit oder ausgebliebener Mirror-Ausfälle ohne echte Runner-Evidenz.
+- Rollback: bestehender geschützter Source-Releasepfad mit selektiver Rücknahme der vier Fach-/Testblobs auf dann aktuell verifizierter Stable; kein Force-Push, keine Direktmutation. #983 nur teilweise bearbeitet.

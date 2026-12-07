@@ -1,6 +1,6 @@
 import {afterEach,describe,expect,it,vi} from 'vitest';
 import {isTwinVerifiedNonnegative,isTwinVerifiedTemperaturePair} from '../../src/twinObservationEvidence';
-import {buildForecastVerificationReport,twinBiasEvidenceText,type BiasCorrection} from '../../src/forecastVerification';
+import {buildForecastVerificationReport,inferRegime,twinBiasEvidenceText,weightedPrediction,referenceRows,type BiasCorrection,type ModelWeight,type ForecastPrediction} from '../../src/forecastVerification';
 
 afterEach(()=>vi.unstubAllGlobals());
 
@@ -61,27 +61,91 @@ describe('MID Audit 1.0 · unabhängige Messwerte bleiben NoData statt falscher 
   expect(bias?.corrections.precipitation).toBeGreaterThan(0);
   expect(bias?.corrections.temperature).toBe(0);
   expect(bias?.parameterSamples).toEqual({temperature:3,precipitation:2,gust:7});
-  expect(twinBiasEvidenceText(bias!,new Set([bias!.id]))).toContain('Niederschlag: 2 Vergleichstage');
-  expect(twinBiasEvidenceText(bias!,new Set([bias!.id]))).not.toContain('7 Vergleichstage');
-  expect(twinBiasEvidenceText(bias!,new Set(['other-model']))).toBeUndefined();
   expect(store.get('mid:forecast-verification:v3:'+key)).toBe(archived);
- });
- it('describes only active, independently supported temperature/rain bias with per-field counts',()=>{
-  const bias:BiasCorrection={
-   id:'ecmwf::ecmwf-ifs',label:'ECMWF IFS',regime:'wechselhaft',horizon:48,
-   samples:18,confidence:'high',corrections:{temperature:.4,precipitation:-.8,gust:4},
-   parameterSamples:{temperature:1,precipitation:2,gust:18},
-  };
-  expect(twinBiasEvidenceText(bias,new Set([bias.id]))).toBe(
-   'Lokaler Bias von ECMWF IFS: Temperatur: 1 Vergleichstag · Niederschlag: 2 Vergleichstage.'
-  );
-  expect(twinBiasEvidenceText(bias,new Set(['other-model']))).toBeUndefined();
-  expect(twinBiasEvidenceText({...bias,parameterSamples:undefined},new Set([bias.id]))).toBeUndefined();
-  expect(twinBiasEvidenceText({...bias,corrections:{temperature:0,precipitation:0}},new Set([bias.id]))).toBeUndefined();
  });
  it('never erases actual 0mm or caps extreme rain observations',()=>{
   expect(isTwinVerifiedNonnegative(0)).toBe(true);
   expect(isTwinVerifiedNonnegative(100000)).toBe(true);
   expect(isTwinVerifiedNonnegative(-1)).toBe(false);
  });
+});
+
+// LC 1.97 / #910: invoke the production classifier, not an isolated duplicate.
+describe('Weather regime requires numeric rainfall for dry classifications',()=>{
+ it('never classifies missing or invalid rain as dry even with sunny/terrain signals',()=>{
+  const valley={terrain:'valley'} as Parameters<typeof inferRegime>[1];
+  for(const rain of [undefined,null,NaN,Infinity,-Infinity,-.001,'0','',false]){
+   const precipitation=rain as number;
+   expect(inferRegime({precipitation,weatherCode:0,sunshineDuration:28800})).toBe('wechselhaft');
+   expect(inferRegime({precipitation,min:0,max:12},valley)).toBe('wechselhaft');
+   expect(inferRegime({precipitation,min:6,max:18,gust:24},valley)).toBe('wechselhaft');
+  }
+ });
+ it('retains true zero, traces, threshold boundaries and positive extremes',()=>{
+  const valley={terrain:'valley'} as Parameters<typeof inferRegime>[1];
+  expect(inferRegime({precipitation:0,weatherCode:0})).toBe('hochdruck');
+  expect(inferRegime({precipitation:.19999,weatherCode:0})).toBe('hochdruck');
+  expect(inferRegime({precipitation:.2,weatherCode:0})).toBe('wechselhaft');
+  expect(inferRegime({precipitation:.09999,min:0,max:12},valley)).toBe('inversion');
+  expect(inferRegime({precipitation:.1,min:0,max:12},valley)).toBe('wechselhaft');
+  expect(inferRegime({precipitation:100000,weatherCode:61})).toBe('dauerregen');
+ });
+ it('preserves independent positive weather evidence when rainfall is unknown',()=>{
+  expect(inferRegime({precipitation:NaN,weatherCode:95})).toBe('gewitter');
+  expect(inferRegime({precipitation:NaN,gust:34})).toBe('sturm');
+  expect(inferRegime({precipitation:NaN,weatherCode:73})).toBe('winterlich');
+  expect(inferRegime({precipitation:NaN,weatherCode:80})).toBe('konvektiv');
+  expect(inferRegime({precipitation:NaN,weatherCode:61})).toBe('schauer');
+ });
+});
+
+describe('LC 1.97 / #905 · bias evidence uses the actual parameter contributor',()=>{
+ const makeBias=(id:string,corrections:BiasCorrection['corrections'],parameterSamples:BiasCorrection['parameterSamples']):BiasCorrection=>({
+  id,label:id,regime:'wechselhaft',horizon:48,samples:18,confidence:'high',corrections,parameterSamples
+ });
+ const weight=(id:string,temp:number,rain:number):ModelWeight=>({
+  id,label:id,independenceGroup:id,weight:50,days:18,confidence:'high',maxWeight:60,capConfidence:'high',
+  capSamples:18,validationSamples:18,parameterWeights:{temperature:temp,precipitation:rain,probability:rain,sunshine:rain},parameterCaps:{}
+ });
+ const prediction=(id:string,precipitation=2):ForecastPrediction=>({id,label:id,max:10,min:2,precipitation,probability:70});
+ it('requires actual active field and distinct bounded comparison days, not overall sample count',()=>{
+  const b=makeBias('A',{temperature:.4,precipitation:-.8,gust:4},{temperature:1,precipitation:2,gust:18});
+  expect(twinBiasEvidenceText(b,{temperature:new Set(['A']),precipitation:new Set(['A'])})).toBe('Lokaler Bias von A: Temperatur: 1 Vergleichstag · Niederschlag: 2 Vergleichstage.');
+  expect(twinBiasEvidenceText(b,{temperature:new Set(),precipitation:new Set(['A'])})).toBe('Lokaler Bias von A: Niederschlag: 2 Vergleichstage.');
+  expect(twinBiasEvidenceText(b,{temperature:new Set(['B']),precipitation:new Set(['B'])})).toBeUndefined();
+  expect(twinBiasEvidenceText({...b,parameterSamples:undefined},{temperature:new Set(['A']),precipitation:new Set(['A'])})).toBeUndefined();
+  expect(twinBiasEvidenceText({...b,parameterSamples:{temperature:19,precipitation:NaN}},{temperature:new Set(['A']),precipitation:new Set(['A'])})).toBeUndefined();
+ });
+ it('explains rain only for the selected coherent weather bundle and never for an absent model',()=>{
+  const weights=[weight('A',50,10),weight('B',50,90),weight('absent',50,100)];
+  const predictions=[prediction('A'),prediction('B')];
+  const biases=[makeBias('absent',{precipitation:1},{precipitation:3}),makeBias('A',{precipitation:1},{precipitation:7}),makeBias('B',{precipitation:.5},{precipitation:2})];
+  const evidence:string[]=[];
+  const withEvidence=weightedPrediction(predictions,weights,biases,[],value=>evidence.push(value));
+  expect(withEvidence).toEqual(weightedPrediction(predictions,weights,biases));
+  expect(withEvidence?.precipitation).toBe(2.5);
+  expect(evidence).toEqual(['Lokaler Bias von B: Niederschlag: 2 Vergleichstage.']);
+ });
+ it('suppresses zero-weight temperature and a rainfall correction clipped to an unchanged zero',()=>{
+  const predictions=[prediction('A'),prediction('B',0)];
+  const weights=[weight('A',100,10),weight('B',0,90)];
+  const evidence:string[]=[];
+  const biases=[makeBias('B',{temperature:1,precipitation:-1},{temperature:6,precipitation:6})];
+  const result=weightedPrediction(predictions,weights,biases,[],value=>evidence.push(value));
+  expect(result?.max).toBe(10);
+  expect(result?.precipitation).toBe(0);
+  expect(evidence).toEqual([]);
+  expect(weightedPrediction([predictions[0]],weights,biases,[],value=>evidence.push(value))).toBeUndefined();
+  expect(evidence).toEqual([]);
+ });
+});
+
+it('retrospective references never accept a negative, coerced or missing rain amount as zero',()=>{
+ const amounts=[0,.0001,5000,-1,'0',null,undefined,NaN];
+ const dates=amounts.map((_,i)=>'2024-02-'+String(i+1).padStart(2,'0'));
+ const daily={time:dates,temperature_2m_max:amounts.map(()=>10),temperature_2m_min:amounts.map(()=>2),
+  precipitation_sum:amounts,weather_code:amounts.map(()=>0)};
+ const rows=referenceRows({daily},'Synthetic','reanalysis',.7);
+ expect(rows.map(row=>row.precipitation)).toEqual([0,.0001,5000]);
+ expect(rows.map(row=>row.date)).toEqual(dates.slice(0,3));
 });

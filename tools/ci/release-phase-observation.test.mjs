@@ -137,3 +137,73 @@ test('missing start on an executed sibling invalidates queue rather than shorten
  assert.equal(p.missing,1);
  assert.equal(analyzePhaseCohort([r]).summary.queue.measuredRuns,0);
 });
+
+test('installer diagnostics distinguish signer, RUC restore, retain, upload, guard, deployment and backoff',()=>{
+ const r=run(16,[job('Installer-Build unabhängig prüfen und signieren',0,1),
+ job('Pages-Retry abkühlen · 1',1,2,[step('Backoff vor zweitem Pages-Versuch',1,1)]),
+ job('MID auf GitHub Pages veröffentlichen · Versuch 2',2,9,[
+  step('RUC-Snapshot nur bei fehlendem Artefakt erneut herstellen',2,3),
+  step('Frischen Fast-Snapshot aus dem aktiven Pages-Artefakt erhalten',3,5),
+  step('Pages-Artefakt nur bei Bedarf hochladen · Versuch 2',5,6),
+  step('Aktiven Fast-Stand unmittelbar vor Installer-Deploy bestätigen',6,7),
+  step('GitHub-Pages-Deployment · Versuch 2',7,9)
+ ])]);
+ const p=analyzeRunPhases(r).phases;
+ for(const [name,seconds] of Object.entries({signer:60,pages_restore:60,pages_retain:120,
+   pages_upload:60,pages_verify:60,pages_deploy:120,pages_backoff:0,pages:420})){
+  assert.equal(p[name].wallSeconds,seconds,name);
+ }
+ assert.equal(p.pages_backoff.observed,1);
+ assert.equal(p.pages_backoff.missing,0);
+});
+
+test('legacy artifact staging and third attempt match only their exact owning job',()=>{
+ const r=run(17,[job('GitHub-Pages-Artefakt parallel vorbereiten',0,2,[
+  step('Bereits veröffentlichten kostenfreien RUC-Snapshot für Artefakt erhalten',0,1),
+  step('Pages-Artefakt vor Worker-Abschluss hochladen',1,2)]),
+ job('MID auf GitHub Pages veröffentlichen · Versuch 3',3,5,[
+  step('RUC-Snapshot nur bei weiterhin fehlendem Artefakt erneut herstellen',3,4),
+  step('GitHub-Pages-Deployment · Versuch 3',4,5)]),
+ job('Unrelated diagnostic',0,99,[step('GitHub-Pages-Deployment · Versuch 3',0,99)])]);
+ const p=analyzeRunPhases(r).phases;
+ assert.equal(p.pages_restore.observed,2);
+ assert.equal(p.pages_restore.wallSeconds,120);
+ assert.equal(p.pages_upload.wallSeconds,60);
+ assert.equal(p.pages_deploy.wallSeconds,60);
+ assert.equal(p.pages_retain.wallSeconds,null);
+});
+
+test('absent step inventory and malformed timestamps are unknown, not zero or skipped',()=>{
+ const a=job('MID auf GitHub Pages veröffentlichen · Versuch 2',0,2);
+ delete a.steps;
+ const b=job('MID auf GitHub Pages veröffentlichen · Versuch 3',3,5,[
+  step('GitHub-Pages-Deployment · Versuch 3',4,null)]);
+ const p=analyzeRunPhases(run(18,[a,b])).phases;
+ assert.equal(p.pages_deploy.observed,1);
+ assert.equal(p.pages_deploy.missing,2);
+ assert.equal(p.pages_deploy.wallSeconds,null);
+ assert.equal(p.pages_restore.missing,1);
+ assert.equal(p.pages_restore.wallSeconds,null);
+});
+
+test('skipped detail steps remain absent, duplicate retry executions stay deduplicated',()=>{
+ const a=job('MID auf GitHub Pages veröffentlichen · Versuch 2',0,2,[
+  step('GitHub-Pages-Deployment · Versuch 2',1,2),
+  step('Frischen Fast-Snapshot aus dem aktiven Pages-Artefakt erhalten',0,1,'skipped')]);
+ const r=run(19,[a]);r.previousAttemptJobs=[{...a,id:9}];
+ const p=analyzeRunPhases(r).phases;
+ assert.equal(p.pages_deploy.observed,1);
+ assert.equal(p.pages_deploy.wallSeconds,60);
+ assert.equal(p.pages_retain.observed,0);
+ assert.equal(p.pages_retain.missing,0);
+ assert.equal(p.pages_retain.wallSeconds,null);
+});
+
+test('non-Installer workflow has no additional rows; missing evidence remains visible',()=>{
+ const a=analyzePhaseCohort([run(20,[job('Source-Kern vollständig prüfen',0,2)])]);
+ assert.doesNotMatch(renderPhaseMarkdown({'chatgpt-pr-gate.yml':a}),/\| (?:signer|pages_restore) \|/);
+ const b=analyzePhaseCohort([run(21,[job('MID auf GitHub Pages veröffentlichen · Versuch 2',0,2)])]);
+ assert.match(renderPhaseMarkdown({'install-mid.yml':b}),/\| pages_restore \| 0\/1 \| 1 \| 0 \| n\/a/);
+ assert.equal(b.releaseAuthorized,false);
+ assert.equal(b.reuseAuthorized,false);
+});
