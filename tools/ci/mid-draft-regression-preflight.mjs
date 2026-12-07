@@ -36,6 +36,14 @@ const BUILD_BUDGET_REGRESSIONS=Object.freeze([
  'scripts/test-bundle-budget-098594.mjs',
  'scripts/test-feature-chunk-budget-098595.mjs'
 ]);
+const BUDGET_EVIDENCE_REGRESSIONS=Object.freeze([
+ 'scripts/test-budget-file-evidence-0985426.mjs',
+ 'scripts/test-bundle-budget-missing-assets-0985299.mjs',
+ 'scripts/test-startup-asset-evidence-0985482.mjs',
+ 'scripts/test-startup-js-gate-0985482.mjs'
+]);
+const BUDGET_REGRESSIONS=Object.freeze([...BUILD_BUDGET_REGRESSIONS,...BUDGET_EVIDENCE_REGRESSIONS]);
+const BUDGET_INPUTS=new Set(['MID_PERFORMANCE_BASELINE.json','scripts/check-build-budget.mjs','scripts/lib/performanceBudgetAdvice.mjs','scripts/lib/startupAssetEvidence.mjs','scripts/lib/initialCssBudget.mjs','scripts/lib/verifyStartupBuildIdentity.mjs']);
 const TOOLCHAIN_REGRESSIONS=Object.freeze([
  'scripts/test-build-identity-0985207.mjs',
  'scripts/test-fourteen-css-lazy-0985339.mjs',
@@ -94,8 +102,9 @@ export function planDraftRegression(paths, directMatches=[],{rechartsChanged=fal
  const requiresDependencyAudit=dependenciesChanged||rechartsChanged||toolchainChanged;
  const requiresBudgetBuild=dependenciesChanged||rechartsChanged||toolchainChanged||
   paths.includes('vite.config.ts')||paths.includes('tools/ci/mid-draft-regression-preflight.mjs')||
-  BUILD_BUDGET_REGRESSIONS.some(test=>tests.has(test)||paths.includes(test));
- if(requiresBudgetBuild)for(const test of BUILD_BUDGET_REGRESSIONS)tests.add(test);
+  paths.some(path=>BUDGET_INPUTS.has(path))||
+  BUDGET_REGRESSIONS.some(test=>tests.has(test)||paths.includes(test));
+ if(requiresBudgetBuild)for(const test of BUDGET_REGRESSIONS)tests.add(test);
  const map=paths.some(path=>MAP.test(path)||MAP_TEST.test(path));
  if(map){
   tests.add('scripts/test-adaptive-native-maps-0985141.mjs');
@@ -149,7 +158,7 @@ export function inspectDraftRegression(repo,base,head){
  const paths=git(repo,['diff','--name-only','-z','--no-renames',base,head,'--']).split('\0').filter(Boolean);
  const baseline=JSON.parse(git(repo,['show',head+':MID_BASELINE.json']));
  const registered=new Set(baseline.requiredRegressionTests);
- const terms=paths.filter(path=>/^(?:src|tools\/ruc|tools\/ci)\//.test(path)&&
+ const terms=paths.filter(path=>/^(?:src|tools\/ruc|tools\/ci|scripts\/lib)\//.test(path)&&
    !/[\r\n]/.test(path)).flatMap(path=>[path,basename(path)]);
  const matches=terms.length?git(repo,['grep','-l','-z','-F','-f','-',head,'--','scripts/test-*.mjs'],{
   input:[...new Set(terms)].join('\n')+'\n',allowNoMatch:true
@@ -177,6 +186,15 @@ export function inspectDraftRegression(repo,base,head){
   pythonFiles:pythonPaths.filter(file=>presentPython.has(file))};
 }
 
+// Collect all budget checks and isolated evidence fixtures on the SAME verified candidate.
+// A failing check remains a failing Draft; no threshold is changed and no release is authorized.
+export function runBudgetChecks(run){
+ const failures=[];
+ for(const file of [...BUDGET_REGRESSIONS,'scripts/check-build-budget.mjs']){
+  try{run(file)}catch(error){failures.push(file+': '+String(error?.message??error).slice(0,500));}
+ }
+ if(failures.length)throw Error('Budget preflight failed after complete diagnostic collection: '+failures.join('; '));
+}
 function runPlan(repo,plan){
  if(plan.unavailable.length)throw Error('Resolve preflight coverage before running');
  if(git(repo,['rev-parse','HEAD']).trim()!==plan.head||
@@ -206,15 +224,13 @@ function runPlan(repo,plan){
   if(!statSync(join(repo,'dist','assets')).isDirectory())throw Error('Fresh budget build assets missing');
   // Existing mandatory thresholds, not a new allowance or a chunk relocation.
   // Run these immediately; the older budget scripts can skip without dist.
-  for(const file of BUILD_BUDGET_REGRESSIONS)run(process.execPath,[file]);
-  // Preserve all existing total and HTML-startup limits as an early check too.
-  run(process.execPath,['scripts/check-build-budget.mjs']);
+  runBudgetChecks(file=>run(process.execPath,[file]));
  }
  // Existing complete npm audit with its HIGH threshold; do not report an
  // advisory outage or a nonzero result as a successful prequalification.
  if(plan.requiresDependencyAudit)run('npm',['run','audit:all']);
  for(const file of plan.selected)
-  if(!(plan.requiresBudgetBuild&&BUILD_BUDGET_REGRESSIONS.includes(file)))run(process.execPath,[file]);
+  if(!(plan.requiresBudgetBuild&&BUDGET_REGRESSIONS.includes(file)))run(process.execPath,[file]);
  if(plan.browserPilot){
   run(process.execPath,[plan.browserPilot.native]);
   run(process.execPath,[plan.browserPilot.file],{MID_MAP_QA_PILOT_CASE:plan.browserPilot.cases});

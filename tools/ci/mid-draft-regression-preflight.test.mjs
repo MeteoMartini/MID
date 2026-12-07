@@ -4,7 +4,7 @@ import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {test} from 'node:test';
-import {inspectDraftRegression,planDraftRegression,rechartsDependencyChanged,dependencyInputsChanged,buildToolchainChanged,assertBudgetBuildIdentity} from './mid-draft-regression-preflight.mjs';
+import {inspectDraftRegression,planDraftRegression,rechartsDependencyChanged,dependencyInputsChanged,buildToolchainChanged,assertBudgetBuildIdentity,runBudgetChecks} from './mid-draft-regression-preflight.mjs';
 
 test('maps select the pre-build and the actual narrow browser regressions',()=>{
  const plan=planDraftRegression(['src/ModelMapProbe.tsx','src/styles-src/28-maps.css']);
@@ -113,7 +113,7 @@ test('immutable package-only delta selects real browser QA and rejects missing r
  try{
   git('init','-q');git('config','user.name','MID QA');git('config','user.email','qa@example.invalid');
   mkdirSync(join(repo,'scripts'));
-  const scripts=['scripts/test-versioning.mjs','scripts/test-bundle-budget-098594.mjs','scripts/test-feature-chunk-budget-098595.mjs',...["scripts/test-chart-layout-079.mjs","scripts/test-ensemble-axis-alignment.mjs","scripts/test-ensemble-nullability-07831.mjs","scripts/test-ensemble-weather-overlay-tooltip-08268.mjs","scripts/test-ensemble-mobile-temperature-tooltip-09412.mjs","scripts/test-ensemble-tooltip-axis-device-layout-08309.mjs","scripts/test-ensemble-export-fixed-geometry-071062.mjs","scripts/test-recharts3-reference-dot-buildfix-08261.mjs","scripts/test-ensemble-plot-browser-0952.mjs"]];
+  const scripts=['scripts/test-versioning.mjs','scripts/test-bundle-budget-098594.mjs','scripts/test-feature-chunk-budget-098595.mjs','scripts/test-budget-file-evidence-0985426.mjs','scripts/test-bundle-budget-missing-assets-0985299.mjs','scripts/test-startup-asset-evidence-0985482.mjs','scripts/test-startup-js-gate-0985482.mjs',...["scripts/test-chart-layout-079.mjs","scripts/test-ensemble-axis-alignment.mjs","scripts/test-ensemble-nullability-07831.mjs","scripts/test-ensemble-weather-overlay-tooltip-08268.mjs","scripts/test-ensemble-mobile-temperature-tooltip-09412.mjs","scripts/test-ensemble-tooltip-axis-device-layout-08309.mjs","scripts/test-ensemble-export-fixed-geometry-071062.mjs","scripts/test-recharts3-reference-dot-buildfix-08261.mjs","scripts/test-ensemble-plot-browser-0952.mjs"]];
   const writePackages=version=>{
    writeFileSync(join(repo,'package.json'),JSON.stringify({dependencies:{recharts:version}}));
    writeFileSync(join(repo,'package-lock.json'),JSON.stringify({packages:{'':{dependencies:{recharts:version}},'node_modules/recharts':{version}}}));
@@ -133,13 +133,17 @@ test('immutable package-only delta selects real browser QA and rejects missing r
 });
 
 test('real feature budgets are selected for dependency, bundler and preflight code changes only',()=>{
- const budgets=['scripts/test-bundle-budget-098594.mjs','scripts/test-feature-chunk-budget-098595.mjs'];
+ const budgets=['scripts/test-bundle-budget-098594.mjs','scripts/test-feature-chunk-budget-098595.mjs','scripts/test-budget-file-evidence-0985426.mjs','scripts/test-bundle-budget-missing-assets-0985299.mjs','scripts/test-startup-asset-evidence-0985482.mjs','scripts/test-startup-js-gate-0985482.mjs'];
  for(const [paths,options] of [
   [['package-lock.json'],{dependenciesChanged:true}],
   [['package-lock.json'],{rechartsChanged:true}],
   [['vite.config.ts'],{}],
   [['tools/ci/mid-draft-regression-preflight.mjs'],{}],
-  [[budgets[1]],{}]
+  [[budgets[1]],{}],
+  [['scripts/check-build-budget.mjs'],{}],
+  [['MID_PERFORMANCE_BASELINE.json'],{}],
+  ...['performanceBudgetAdvice','startupAssetEvidence','initialCssBudget','verifyStartupBuildIdentity'].map(name=>[['scripts/lib/'+name+'.mjs'],{}]),
+  ...budgets.slice(2).map(file=>[[file],{}])
  ]){
   const plan=planDraftRegression(paths,[],options);
   assert.equal(plan.requiresBudgetBuild,true);
@@ -210,4 +214,29 @@ test('CSS toolchain lock-only changes select the actual maintenance and built-as
  assert.ok(plan.selected.includes('scripts/test-fourteen-css-lazy-0985339.mjs'));
  assert.equal(plan.requiresDependencyAudit,true);
  assert.equal(plan.releaseAuthorized,false);
+});
+
+test('budget diagnosis runs every gate and evidence fixture once and still fails if any fails',()=>{
+ const seen=[];assert.throws(()=>runBudgetChecks(file=>{seen.push(file);if(file.includes('feature-chunk'))throw Error('over limit')}),/over limit/);
+ assert.deepEqual(seen,['scripts/test-bundle-budget-098594.mjs','scripts/test-feature-chunk-budget-098595.mjs','scripts/test-budget-file-evidence-0985426.mjs','scripts/test-bundle-budget-missing-assets-0985299.mjs','scripts/test-startup-asset-evidence-0985482.mjs','scripts/test-startup-js-gate-0985482.mjs','scripts/check-build-budget.mjs']);
+ const all=[];runBudgetChecks(file=>all.push(file));assert.deepEqual(all,seen);
+});
+
+test('shared script helpers select registered consumers and missing registrations fail closed',()=>{
+ const repo=mkdtempSync(join(tmpdir(),'mid-shared-helper-qa-'));
+ const git=(...args)=>execFileSync('git',['-C',repo,...args],{encoding:'utf8'}).trim();
+ try{
+  git('init','-q');git('config','user.name','MID QA');git('config','user.email','qa@example.invalid');
+  mkdirSync(join(repo,'scripts','lib'),{recursive:true});
+  const helper=join(repo,'scripts','lib','sampleEvidence.mjs'),consumer='scripts/test-sample-evidence.mjs';
+  writeFileSync(helper,'export const n=1;\n');
+  writeFileSync(join(repo,consumer),"import {n} from './lib/sampleEvidence.mjs';\n");
+  writeFileSync(join(repo,'MID_BASELINE.json'),JSON.stringify({requiredRegressionTests:[consumer]}));
+  git('add','.');git('commit','-qm','base');const base=git('rev-parse','HEAD');
+  writeFileSync(helper,'export const n=2;\n');git('add','.');git('commit','-qm','helper delta');
+  const plan=inspectDraftRegression(repo,base,git('rev-parse','HEAD'));
+  assert.deepEqual(plan.selected,[consumer]);assert.deepEqual(plan.unavailable,[]);assert.equal(plan.releaseAuthorized,false);
+  writeFileSync(join(repo,'MID_BASELINE.json'),JSON.stringify({requiredRegressionTests:[]}));git('add','.');git('commit','-qm','unregistered');
+  assert.ok(inspectDraftRegression(repo,base,git('rev-parse','HEAD')).unavailable.includes(consumer));
+ }finally{rmSync(repo,{force:true,recursive:true})}
 });

@@ -27,8 +27,8 @@ assert.match(packer,/"\.tsbuildinfo"/,'Professional-Packer schließt TypeScript-
 assert.match(gitignore,/^artifacts\/$/m,'Generierte Prüfartefakte sind nicht ignoriert.');
 assert.match(packer,/"artifacts"/,'Professional-Packer schließt generierte Prüfartefakte nicht aus.');
 
-assert.equal(pkg.dependencies?.['maplibre-gl'],'6.7.0');
-assert.equal(lock.packages?.['node_modules/maplibre-gl']?.version,'6.7.0');
+assert.equal(pkg.dependencies?.['maplibre-gl'],'6.20.0');
+assert.equal(lock.packages?.['node_modules/maplibre-gl']?.version,'6.20.0');
 for(const name of ['@capacitor/core','@capacitor/ios'])assert.equal(pkg.dependencies?.[name],'8.6.3');
 assert.equal(pkg.devDependencies?.['@capacitor/cli'],'8.6.3');
 for(const key of ['requiredRegressionTests','regressionTests','requiredFiles','protectedFiles'])assert.ok(baseline[key]?.includes(test),`${test} fehlt in ${key}.`);
