@@ -11,9 +11,9 @@ export function mapBrowserCases(shard=''){
   // dark batch with 844px dark/next, preserving full per-case assertions.
   if(row.width===844)return 1;
   if(row.width===1024)return row.theme==='light'&&row.design==='next'?1:2;
-  // Source #43297946239: 1440px light/classic passed individually in
-  // 162.5s on overloaded 1/3; move that exact full case to spare 2/3.
-  if(row.width===1440)return row.theme==='light'&&row.design==='classic'?2:3;
+  // Source #47819061187: 2/3 exhausted 780s after seven passing cases;
+  // 3/3 completed in 516s. Move the full desktop case to its spare capacity.
+  if(row.width===1440)return 3;
   return MAP_BROWSER_WIDTHS.indexOf(row.width)%3+1;
  };
  return cases.filter(row=>caseGroup(row)===group);
@@ -39,6 +39,8 @@ export function mapBrowserRunPlan(shard=''){
  * move 1024 dark/classic 1→2, 1024 light/classic 3→2 and
  * 1440 dark/classic 2→3. Preserve all 24 cases in 9/8/7 groups
  * and the original 20 memory cycles on 1/3. Native timing remains to be verified.
+ * #47819061187 rebalance: desktop light/classic 2->3 gives 9/7/8 cases;
+ * all assertions, engine, concurrency and step budgets stay unchanged.
  * No removed viewport, reduced assertions, changed browser timeout,
  * synthetic success, or removed release/installer gate. */
 export function mapBrowserMemoryProbe(shard=''){
