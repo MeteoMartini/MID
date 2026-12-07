@@ -1,3 +1,7 @@
+# MID v0.9.85.581
+
+- Die Symbolbibliothek der Bedienoberfläche wird aktualisiert. Wetterfunktionen und gespeicherte Einstellungen bleiben unverändert.
+
 # MID v0.9.85.580
 
 - Die Werkzeuge für die Erstellung der MID-App werden auf kompatible Wartungsversionen aktualisiert. Wetterfunktionen und Bedienoberfläche bleiben unverändert.

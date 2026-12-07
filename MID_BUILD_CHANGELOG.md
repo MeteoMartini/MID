@@ -1,3 +1,9 @@
+## MID v0.9.85.581 · 2026-12-06 · Aktualisierte und konsistentere Bedienicons
+
+- Teilaufnahme #1107: Lucide React 1.87.0, exakt ein Nicht-Root-Lockknoten und zugehöriger Rootbereich; Originalregistry-URL/SRI/Peers geprüft, keine vollständige npm-Neuauflösung behauptet.
+- React/Vite/MapLibre, Security-Floors und sämtliche bestehenden Performance-Grenzen bleiben unverändert. Bestehende Pinregressionen aktualisiert und optionale Typ-Peer-Bindung explizit geprüft. Native QA auf neuem HEAD erforderlich.
+- Offizielle SVG-/Navigationskorrekturen und Alias-Konsolidierung; keine ungeprüfte Performance- oder Geräteabnahme. #1065/#1107 für MapLibre und Restumfang offen.
+
 ## MID v0.9.85.580 · 2026-12-06 · Aktualisierte und abgestimmte Buildwerkzeuge
 
 - Teilaufnahme #1107: Vite 8.4.1, React-Plugin 6.3.1 und @rolldown/pluginutils 1.1.1. Zwei Rootpins, drei dev-Lockknoten; Originalregistry-URLs/SRI unabhängig bestätigt.

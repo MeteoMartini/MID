@@ -1,3 +1,8 @@
+# MID v0.9.85.581 · Aktualisierte und konsistentere Bedienicons
+
+- Basis main=mid-stable .580 fb4aaa929914d9e6c2b5079672ed2c352aad3671, Source47709396538 und Installer47710426698/1 SUCCESS.
+- Donor #1107 a74354b844d95c8e8272a78b471c73e8eea6812a; ausschließlich ausgewählter Original-Lockknoten, frische vollständige native QA und etablierter Releasepfad.
+
 # MID v0.9.85.580 · Aktualisierte und abgestimmte Buildwerkzeuge
 
 - Verifizierte Basis main=mid-stable v0.9.85.579 44dfea1ff8ab664e612cae838c71f42ae31c134f, Source47684381441 und Installer47685699512/1 erfolgreich.
