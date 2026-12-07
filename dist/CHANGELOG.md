@@ -1,3 +1,8 @@
+# MID v0.9.85.583
+
+- Die Vorbereitung nachfolgender Updates wird robuster, wenn ein vorheriges Update nachweislich keine zusätzliche A/B-Abnahme benötigt.
+- Die Kartenprüfungen decken die vorgesehenen Smartphone- und Tabletbreiten konsistent ab.
+
 # MID v0.9.85.582
 
 - Die Veröffentlichung wird robuster gegen vorübergehende Lesefehler bei GitHub. Fehler bei der unabhängigen Buildprüfung werden genauer unterschieden.

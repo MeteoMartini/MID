@@ -1,3 +1,9 @@
+## MID v0.9.85.583 · 2026-12-07 · Verlässlichere Release-Nachfolger und vollständigere Kartenprüfungen
+
+- P0 #526: vorhandener Donor da22bdc0cc54b00889c28924d7a67a8a05b8f406; spät registrierter Nachfolger nach einem nativen No-A/B-Pass nur bei unabhängiger positiver Nichtanwendbarkeitsprüfung, unveränderter Source-/Installer-/Stable-/Katalogkette, exakten Schritten und wiederholter Driftprüfung. Keine Änderung der mutierenden Ready-Logik, Claims, Workflows oder Rechte.
+- P1 #526: kanonische Surroundings-Fallauswahl für alle zugewiesenen next-Profile unter 1024 px; 8 Fälle statt der bisherigen veralteten Breitenliste, alle 24 Hauptfälle und 20 Speicherzyklen erhalten. Zwei eindeutige Hunk-Ersetzungen auf dem .582-Browsercode; neuer verzögerter moveend-Fall bleibt erhalten. Keine behauptete Laufzeitersparnis.
+- Historische Spezialchat-Tests sind Vorbelege, keine QA dieses neuen HEAD. Frische native Draft-, Source-, A/B-, Installer-, Signatur-, Consumer- und Deployment-Abnahme erforderlich. #526/#983 bleiben für produktive Nachfolger-/Recovery-Nachweise offen. #1110/#1111 bleiben getrennte Update-Owner.
+
 ## MID v0.9.85.582 · 2026-12-07 · Zuverlässigere Releaseprüfung und stabile Kartenzeitwahl
 
 - Bestehender Installer-ReUSE-Adapter: höchstens drei GET-Versuche für explizite HTTP-502/503/504- und eng klassifizierte Transportfehler; keine Wiederholung von Signatur-, Integritäts-, Berechtigungs- oder unbekannten Fehlern.

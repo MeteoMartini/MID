@@ -1,3 +1,8 @@
+# MID v0.9.85.583 · Verlässlichere Release-Nachfolger und vollständigere Kartenprüfungen
+
+- Main=mid-stable=latest v0.9.85.582 22a9bc8b3d767736a9627283a562d64383859e3a, Installer47763443145/2 SUCCESS. Erster Attempt scheiterte beim APT-Timeout vor Consumer; kein historisches Grün.
+- Donor da22bdc0cc54b00889c28924d7a67a8a05b8f406, Tree73195d67aae5ad9e1e2ea36ac99f46131c51c929; selektive Aufnahme auf aktueller Stable, keine Version-Spiegelung außerhalb Installer.
+
 # MID v0.9.85.582 · Zuverlässigere Releaseprüfung und stabile Kartenzeitwahl
 
 - Fortsetzung MID LW 1.12 als LW 1.13, vorhandener .581-Recovery-Lauf 47715849736/2; keine zweite Recovery gestartet.
