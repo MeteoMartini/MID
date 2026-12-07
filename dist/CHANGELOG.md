@@ -1,3 +1,8 @@
+# MID v0.9.85.582
+
+- Die Veröffentlichung wird robuster gegen vorübergehende Lesefehler bei GitHub. Fehler bei der unabhängigen Buildprüfung werden genauer unterschieden.
+- Beim anfänglichen Zentrieren der Wetterkarte bleibt der ursprüngliche Standort mit seinem Beobachtungstermin erhalten. Eine späte Zentrierung löst keinen unbeabsichtigten Wechsel auf einen Modelltermin mehr aus.
+
 # MID v0.9.85.581
 
 - Die Symbolbibliothek der Bedienoberfläche wird aktualisiert. Wetterfunktionen und gespeicherte Einstellungen bleiben unverändert.

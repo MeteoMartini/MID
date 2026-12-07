@@ -1,3 +1,8 @@
+# MID v0.9.85.582 · Zuverlässigere Releaseprüfung und stabile Kartenzeitwahl
+
+- Fortsetzung MID LW 1.12 als LW 1.13, vorhandener .581-Recovery-Lauf 47715849736/2; keine zweite Recovery gestartet.
+- Frisch promotete .581: Main=Stable 175506cfcd8d8313eb9b89a09e33cc91dc6508c4, Installer 47715849736/2 SUCCESS, einschließlich Pages/Stable; vollständige neue Gates für .582 erforderlich.
+
 # MID v0.9.85.581 · Aktualisierte und konsistentere Bedienicons
 
 - Basis main=mid-stable .580 fb4aaa929914d9e6c2b5079672ed2c352aad3671, Source47709396538 und Installer47710426698/1 SUCCESS.

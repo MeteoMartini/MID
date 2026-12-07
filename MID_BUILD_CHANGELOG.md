@@ -1,3 +1,10 @@
+## MID v0.9.85.582 · 2026-12-07 · Zuverlässigere Releaseprüfung und stabile Kartenzeitwahl
+
+- Bestehender Installer-ReUSE-Adapter: höchstens drei GET-Versuche für explizite HTTP-502/503/504- und eng klassifizierte Transportfehler; keine Wiederholung von Signatur-, Integritäts-, Berechtigungs- oder unbekannten Fehlern.
+- Feste Phasen-/Fehlercodes ohne Rohlogs, Antworten oder Zugangsdaten. Alle bestehenden Signatur-/SHA-/Attempt-/Artefakt-/Consumer- und vollständigen Regressionsgates bleiben obligatorisch.
+- 29 lokale Adapter-/Negativtests bestanden; native Source-/A-B-/Installer-Abnahme am tatsächlichen Kandidaten erforderlich. Historische innere Fehlerursache bleibt unbekannt; #526/#983 bleiben für ihren Restumfang offen.
+- Native A/B47756515197:19/20 Regressionarme PASS, b/map-2 FAIL bei Quellgültigkeit1796618580→1796619600; vollständiges Source47756985790 SUCCESS. Kein Retry und kein Release auf diesem roten A/B-Stand. Reproduzierter Kartenfehler: späte Initialzentrierung rundete den unveränderten Ort zu einer anderen Metadaten-Location. Separater Produktfix plus unverändert strikte Browser-Assertions, verzögertes originales moveend und Koordinaten-Goldenfälle; neue vollständige native QA am kombinierten HEAD erforderlich.
+
 ## MID v0.9.85.581 · 2026-12-06 · Aktualisierte und konsistentere Bedienicons
 
 - Teilaufnahme #1107: Lucide React 1.87.0, exakt ein Nicht-Root-Lockknoten und zugehöriger Rootbereich; Originalregistry-URL/SRI/Peers geprüft, keine vollständige npm-Neuauflösung behauptet.
