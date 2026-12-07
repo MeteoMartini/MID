@@ -40,7 +40,7 @@ for(const sha of [
  'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1',
  'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9',
  'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333',
- 'actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510'
+ 'actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc'
 ])assert.ok(canonical.includes(sha),`Workflow-Action ist nicht freigegeben/gepinnt: ${sha}`);
 
 assert.match(renderer,/widgetUrlExportVariants\('https:\/\/www\.midwx\.app\/'\)/,'Renderer nutzt nicht den zentralen Widget-URL-Vertrag.');

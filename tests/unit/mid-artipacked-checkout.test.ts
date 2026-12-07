@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {describe,it,expect} from 'vitest';
-const targets=[['chatgpt-pr-gate.yml',7],['install-mid.yml',7],['mid-code-revision.yml',6],['mid-ruc-preprocess.yml',4]] as const;
+const targets=[['chatgpt-pr-gate.yml',7],['install-mid.yml',9],['mid-code-revision.yml',6],['mid-ruc-preprocess.yml',7]] as const;
 function checkoutConfigs(yaml:string){
  const lines=yaml.split('\n'),out:{sha:string,with:boolean,credentials:string[]}[]=[];
  for(let i=0;i<lines.length;i++){
@@ -33,6 +33,14 @@ describe('MID P1 artipacked: prevent persistent checkout access tokens',()=>{
    expect(checkoutConfigs(active).every(x=>/^[0-9a-f]{40}$/.test(x.sha))).toBe(true);
    expect(secure(active.replace('persist-credentials: false','persist-credentials: true'),count)).toBe(false);
    expect(secure(active.replace('persist-credentials: false',''),count)).toBe(false);
+   // Every individual checkout remains covered, including the isolated signer.
+   const markers=[...active.matchAll(/persist-credentials: false/g)];
+   expect(markers).toHaveLength(count);
+   for(const marker of markers){
+    const index=marker.index!;
+    const changed=active.slice(0,index)+'persist-credentials: true'+active.slice(index+marker[0].length);
+    expect(secure(changed,count)).toBe(false);
+   }
   });
  }
  it('preserves Source, Installer, CodeQL and RUC pre-existing invariants',()=>{

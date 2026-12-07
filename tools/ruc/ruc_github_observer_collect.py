@@ -31,6 +31,7 @@ MAX_ARTIFACT_PAGES = 64
 MAX_RUN_ARTIFACT_PAGES = 3  # max 300 per authenticated observer workflow run
 MAX_ZIP_DOWNLOADS = 800
 MAX_ZIP_BYTES = 2_000_000
+EXACT_RUN_CORE_RESERVE = 32  # leave headroom for other repository workflows
 
 
 def safe_redirect_host(url):
@@ -51,16 +52,45 @@ class SafeArtifactRedirect(HTTPRedirectHandler):
         return new
 
 
+def read_core_remaining(headers):
+    """Only live core-rate-limit headers establish an exact-run budget."""
+    remaining = headers.get('X-RateLimit-Remaining')
+    limit = headers.get('X-RateLimit-Limit')
+    if (headers.get('X-RateLimit-Resource') != 'core'
+            or not isinstance(remaining, str) or not re.fullmatch(r'[0-9]{1,9}', remaining)
+            or not isinstance(limit, str) or not re.fullmatch(r'[0-9]{1,9}', limit)):
+        return None
+    remaining, limit = int(remaining), int(limit)
+    return remaining if 0 <= remaining <= limit and limit > 0 else None
+
+
+class RepositoryArtifactPaginationError(ValueError):
+    """Retryable repository-list transport inconsistency, not missing ZIPs."""
+    def __init__(self, reason, *, page, expected, seen, entries):
+        self.reason = reason
+        self.page = page
+        super().__init__(f'{reason}; page={page}, expected={expected}, seen={seen}, entries={entries}')
+
+
 class GitHubReadOnly:
     def __init__(self, token):
         if not isinstance(token, str) or len(token.strip()) < 8:
             raise ValueError('missing read-only GitHub bearer token')
         self.token = token.strip()
         self.opener = build_opener(SafeArtifactRedirect())
+        self.remaining_core_requests = None
+        self.core_request_floor = 0
 
     def get(self, path, *, binary=False):
         if not path.startswith(f'/repos/{REPO}/actions/') or '\n' in path:
             raise ValueError('untrusted GitHub API endpoint')
+        if self.core_request_floor and self.remaining_core_requests is None:
+            raise ValueError('exact-run recovery core rate budget no longer proven')
+        if self.remaining_core_requests is not None:
+            if self.remaining_core_requests <= self.core_request_floor:
+                raise ValueError('bounded GitHub core rate budget exhausted')
+            # Count a ZIP request even if its final CDN response has no API headers.
+            self.remaining_core_requests -= 1
         request = Request(API + path, headers={
             'Accept': 'application/vnd.github+json',
             'Authorization': 'Bearer ' + self.token,
@@ -70,6 +100,10 @@ class GitHubReadOnly:
         with self.opener.open(request, timeout=25) as reply:
             if reply.status != 200:
                 raise RuntimeError('GitHub API HTTP status not OK')
+            if not binary:
+                self.remaining_core_requests = read_core_remaining(reply.headers)
+                if self.core_request_floor and self.remaining_core_requests is None:
+                    raise ValueError('exact-run recovery core rate budget no longer proven')
             raw = reply.read((MAX_ZIP_BYTES if binary else 6_000_000) + 1)
         if not raw or len(raw) > (MAX_ZIP_BYTES if binary else 6_000_000):
             raise ValueError('GitHub response missing or over budget')
@@ -233,6 +267,23 @@ def index_run_artifacts(client, rows):
     return found
 
 
+def require_exact_run_budget(client, rows):
+    """Reserve worst-case exact-run listing pages and successful ZIP GETs.
+
+    A shared token may lose capacity concurrently; subsequent GETs still
+    enforce the live remaining budget and stop on provider HTTP errors.
+    Never sleep, rotate credentials or reuse a partial repository scan.
+    """
+    downloads = sum(run['status'] == 'completed' and run.get('conclusion') == 'success'
+                    for run in rows)
+    needed = len(rows) * MAX_RUN_ARTIFACT_PAGES + downloads + EXACT_RUN_CORE_RESERVE
+    remaining = getattr(client, 'remaining_core_requests', None)
+    if type(remaining) is not int or remaining < needed:
+        observed = remaining if type(remaining) is int else 'unknown'
+        raise ValueError(f'exact-run recovery core budget insufficient: remaining={observed}, required={needed}')
+    client.core_request_floor = EXACT_RUN_CORE_RESERVE
+
+
 def _scan_repository_artifacts_once(client, rows):
     """Fully paginate bounded GitHub repository artifact inventory once.
 
@@ -258,12 +309,15 @@ def _scan_repository_artifacts_once(client, rows):
         # authenticated pagination without requiring full-repo enumeration.
         if n > MAX_ARTIFACT_PAGES * 100:
             if page != 1:
-                raise ValueError('repository artifact pagination changed during read')
+                raise RepositoryArtifactPaginationError('repository artifact pagination changed during read',
+                    page=page, expected=total, seen=len(seen_ids), entries=len(batch))
+            require_exact_run_budget(client, rows)
             return index_run_artifacts(client, rows), 'bounded-exact-run-pagination'
         if total is None:
             total = n
         elif total != n:
-            raise ValueError('repository artifact pagination changed during read')
+            raise RepositoryArtifactPaginationError('repository artifact pagination changed during read',
+                page=page, expected=total, seen=len(seen_ids), entries=len(batch))
         if page == 1:
             first_page_ids = tuple(art.get('id') if isinstance(art, dict) else None for art in batch)
         for art in batch:
@@ -285,7 +339,8 @@ def _scan_repository_artifacts_once(client, rows):
                     found[key] = art
         if page * 100 >= total:
             if len(seen_ids) != total:
-                raise ValueError('repository artifact pagination incomplete')
+                raise RepositoryArtifactPaginationError('repository artifact pagination incomplete',
+                    page=page, expected=total, seen=len(seen_ids), entries=len(batch))
             # Offset pagination is not a snapshot: concurrent GitHub Actions
             # uploads can shift page boundaries EVEN if a later total matches.
             # Confirm the immutable first-page ID order and total at scan end.
@@ -294,10 +349,12 @@ def _scan_repository_artifacts_once(client, rows):
             recent_total = first_again.get('total_count') if isinstance(first_again, dict) else None
             if (recent_total != total or not isinstance(recent, list)
                     or tuple(x.get('id') if isinstance(x, dict) else None for x in recent) != first_page_ids):
-                raise ValueError('repository artifact pagination changed during read')
+                raise RepositoryArtifactPaginationError('repository artifact pagination changed during read',
+                    page=page, expected=total, seen=len(seen_ids), entries=len(recent) if isinstance(recent, list) else 'unknown')
             return found, 'bounded-repository-pagination'
         if len(batch) != 100:
-            raise ValueError('repository artifact pagination incomplete')
+            raise RepositoryArtifactPaginationError('repository artifact pagination incomplete',
+                page=page, expected=total, seen=len(seen_ids), entries=len(batch))
     raise ValueError('repository artifact pagination exceeds bounded limit')
 
 
@@ -306,19 +363,23 @@ def index_repository_artifacts(client, rows):
 
     Never reuse partial pages or infer a missing observation from a race.
     Only a stable and complete SHA/parent-checked scan can be returned.
-    Persistent churn remains an explicit failure, not a 168h-SLO pass.
+    Persistent churn may recover only via a fresh exact-run inventory with
+    a proven worst-case API budget. Otherwise it remains an explicit failure.
+    Neither inventory mode authorizes a 168h-SLO pass.
     """
     max_attempts = 3
     for attempt in range(max_attempts):
         try:
             return _scan_repository_artifacts_once(client, rows)
-        except ValueError as error:
-            if str(error) not in (
-                    'repository artifact pagination changed during read',
-                    'repository artifact pagination incomplete'):
-                raise
+        except RepositoryArtifactPaginationError as error:
             if attempt == max_attempts - 1:
-                raise ValueError('repository artifact pagination changed during read after 3 full attempts') from error
+                try:
+                    require_exact_run_budget(client, rows)
+                except ValueError as budget_error:
+                    raise ValueError(
+                        f'repository artifact pagination changed during read after 3 full attempts; '
+                        f'last={error}; {budget_error}') from error
+                return index_run_artifacts(client, rows), 'bounded-exact-run-pagination-after-repository-drift'
     raise AssertionError('unreachable repository inventory retry state')
 
 

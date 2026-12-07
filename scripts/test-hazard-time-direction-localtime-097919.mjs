@@ -23,10 +23,12 @@ assert.ok(warnings.includes('Anfänglich aus ${windDirectionAdjective(early)}, s
 for(const token of [
   'function hazardWindDirectionNarrative(signal:DwdWarningSignal,hours:Hour[])',
   'hazardDirectionDifference(early,late)>=67.5',
-  "formatDisplayDateTime(Number(transition.epoch),undefined,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})",
+  "formatDisplayDateTime(transition.epoch,undefined,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})",
   'Anfänglich aus ${hazardDirectionAdjective(early)}, ${clock?`ab ${clock}`:\'später\'} aus ${hazardDirectionAdjective(late)} Richtung',
-  'direction=hazardWindDirectionNarrative(signal,hours)'
+  'direction=hazardWindDirectionNarrative(signal,hours)',
+  'Number.isSafeInteger(hour.epoch)&&isWarningDirection(hour.direction)'
 ]) assert.ok(weatherFragment.includes(token),`Windrichtungs-/Zeitbezug fehlt: ${token}`);
+assert.ok(weather.includes("formatDisplayDateTime(transition.epoch,undefined,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})")&&weather.includes('Number.isSafeInteger(hour.epoch)&&isWarningDirection(hour.direction)'),'Aggregiertes weather.ts muss validierte Epochen ohne Typkoerzierung formatieren.');
 assert.ok(weather.includes('direction=hazardWindDirectionNarrative(signal,hours)'),'Aggregiertes weather.ts muss den kanonischen Windrichtungs-Narrativ enthalten.');
 
 for(const token of [

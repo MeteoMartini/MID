@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "0.9.85.564",
+  "date": "2026-12-03",
+  "title": "Zuverlässigere Herkunftsprüfung von Release-Builds",
+  "external": [
+    "Die geschützte Nachprüfung erkennt Build-Zeitpunkte innerhalb der von GitHub gemeldeten Abschlusssekunde zuverlässig."
+  ],
+  "internal": [
+    "Ein sekundengenauer Abschlusszeitpunkt bezeichnet die gesamte gemeldete Sekunde; explizite Millisekunden bleiben exakt. Frühere und spätere Buildzeiten bleiben ausgeschlossen.",
+    "Original .563: Installer 47184203261 Build-Ende 19:23:23Z, Identität 19:23:23.819Z; Original-Snapshot und A/B-Seed lokal geprüft, 150 Nutzdateien gleich, keine Signatur- oder Wiederverwendungsfreigabe.",
+    "Vor produktiver Nutzung vollständige native A/B-, Source-, Installer-, Signatur- und unabhängige Consumer-Prüfungen; #526 und #983 bleiben offen."
+  ],
+  "sourceOfTruth": [
+    "Basis main=mid-stable v0.9.85.563 e59caa96cb4fabf6655ba0a35c8005cc635660d3; Installer 47184203261 und Katalog success.",
+    "Signer 47187957985 scheiterte bei MID_PROTECTED_AB_INSTALLER_IDENTITY; Consumer und Nachfolger skipped. Keine historische Signatur nachträglich als erfolgreich ausgeben."
+  ]
+}

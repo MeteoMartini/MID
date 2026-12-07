@@ -45,13 +45,13 @@ jobs:
           test "$(git hash-object tools/ruc/test_ruc_health_check.py)" = "6db165695f9a5201d8a61c00ea940b33df572b88"
           test "$(git hash-object docs/implementation/MID_RUC_HEALTHGATE_HARDENING_0.9.85.445.md)" = "8c36660b610434b7939279d74003ad0fc16224ed"
       - name: Python 3.12 for exact Healthgate negative tests
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - name: Node.js 22 for unchanged RUC health convergence contract
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22.16.0
+          node-version: 22.23.5
       - name: Install existing pinned-range RUC QA dependencies
         run: python -m pip install --disable-pip-version-check -r tools/ruc/requirements-pages.txt
       - name: Prove exact Copilot diagnostic and original P4/rollback regressions
