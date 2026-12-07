@@ -1,1 +1,0 @@
-import{ha as e}from"./index-BdV3m_B8.js";var t=class extends e{async show(e){}async hide(e){}};export{t as SplashScreenWeb};

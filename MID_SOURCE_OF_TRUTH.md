@@ -1,3 +1,8 @@
+# MID v0.9.85.584 · Aktualisierte Kartenbasis und adaptive Performancebudgets
+
+- Main=mid-stable=latest v0.9.85.583 1c35ce12555db6bb32cacbd587d4b169ea8c47df, Installer47772597929 SUCCESS.
+- Kalibrierter Donor 9bae96effdf4301ba7724c1fab9e9dd2e3b940ef, Tree2927a6c14e038e7f785a9f6da0037cd1b3621266; ursprünglicher Diagnose-Draft #1114 b32f4babdf4d7055b9de3cbc58e26d6b93f9abdd; 17 unveränderte Endblobs, zwei semantisch auf .583 übertragene Paketdateien, neuer Target/Notes.
+
 # MID v0.9.85.583 · Verlässlichere Release-Nachfolger und vollständigere Kartenprüfungen
 
 - Main=mid-stable=latest v0.9.85.582 22a9bc8b3d767736a9627283a562d64383859e3a, Installer47763443145/2 SUCCESS. Erster Attempt scheiterte beim APT-Timeout vor Consumer; kein historisches Grün.

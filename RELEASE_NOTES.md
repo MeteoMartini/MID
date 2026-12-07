@@ -1,3 +1,8 @@
+# MID v0.9.85.584
+
+- Die Kartenbibliothek wird auf MapLibre GL JS 6.20.0 aktualisiert.
+- Performancegrenzen werden künftig anhand nachvollziehbarer Messungen und Gesamtkosten bewertet, ohne Start- und Sicherheitsgrenzen pauschal zu lockern.
+
 # MID v0.9.85.583
 
 - Die Vorbereitung nachfolgender Updates wird robuster, wenn ein vorheriges Update nachweislich keine zusätzliche A/B-Abnahme benötigt.
