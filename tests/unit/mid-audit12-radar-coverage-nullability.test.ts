@@ -64,6 +64,6 @@ describe('shared original-slot evidence',()=>{
   const a=radar(),b=radar();b.nowcastSeries!.push({...b.nowcastSeries![0]});expect(applyRadarNowcastEnsemble(b).ensemble).toEqual(applyRadarNowcastEnsemble(a).ensemble);
  });
  it('does not turn a null amount into zero via HX calibration',()=>{
-  const a=radar();a.nowcastSeries![0]={...frame(1),amountMm:null as unknown as number,siteSupport:.2};const b=applyHxBoundaryCalibration(a,{available:true,observedAt:time(0),centerRate:.01,siteSupport:.04,nearestWetKm:1.4,strongEcho:false,source:'DWD HX'});expect(b.nowcastSeries![0].amountMm).toBeNull();expect(radarForecastCoverage(b).availableSlots).toBe(23);
+  const a=radar();a.nowcastSeries![0]={...frame(1),amountMm:null as unknown as number,siteSupport:.2};const b=applyHxBoundaryCalibration(a,{available:true,observedAt:time(0),centerRate:.01,siteSupport:.04,nearestWetKm:1.4,strongEcho:false,source:'DWD HX 250 m'});expect(b.nowcastSeries![0].amountMm).toBeNull();expect(radarForecastCoverage(b).availableSlots).toBe(23);
  });
 });
