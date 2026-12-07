@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,copyFileSync,existsSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,copyFileSync,cpSync,existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
@@ -27,13 +27,19 @@ try{
  // Configuration tests use a private copy; never mutate the real repository or its baseline.
  const isolated=join(dir,'isolated'), configPath=join(isolated,'MID_PERFORMANCE_BASELINE.json');
  mkdirSync(join(isolated,'scripts/lib'),{recursive:true});
- for(const name of ['scripts/check-build-budget.mjs','scripts/lib/startupAssetEvidence.mjs','scripts/lib/initialCssBudget.mjs'])copyFileSync(resolve(name),join(isolated,name));
+ // Preserve the actual shared-helper module graph, including future transitive imports.
+ // The private fixture executes production bytes, not a manually maintained partial dependency list.
+ copyFileSync(resolve('scripts/check-build-budget.mjs'),join(isolated,'scripts/check-build-budget.mjs'));
+ cpSync(resolve('scripts/lib'),join(isolated,'scripts/lib'),{recursive:true});
  const config=JSON.parse(readFileSync(resolve('MID_PERFORMANCE_BASELINE.json'),'utf8'));
  const reportPath=join(dir,'artifacts/build-budget.json');
  const invoke=(value,root=join(dir,'dist'))=>{
   writeFileSync(configPath,JSON.stringify(value));
   return spawnSync(process.execPath,[join(isolated,'scripts/check-build-budget.mjs'),root],{cwd:dir,encoding:'utf8',timeout:10000});
  };
+ const isolatedSmoke=invoke(config);
+ assert.equal(isolatedSmoke.status,0,'Isolated production gate must start with complete helper dependencies: '+isolatedSmoke.stderr);
+ assert.equal(JSON.parse(readFileSync(reportPath)).ok,true);
  for(const key of Object.keys(config.limits)){
   if(key==='initialCssFileCount'||key==='initialJsFileCount')continue;
   const bad=structuredClone(config);delete bad.limits[key];
