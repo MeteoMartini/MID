@@ -4,7 +4,7 @@ import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {test} from 'node:test';
-import {inspectDraftRegression,planDraftRegression,rechartsDependencyChanged,dependencyInputsChanged,buildToolchainChanged,assertBudgetBuildIdentity} from './mid-draft-regression-preflight.mjs';
+import {inspectDraftRegression,planDraftRegression,rechartsDependencyChanged,dependencyInputsChanged,buildToolchainChanged,assertBudgetBuildIdentity,runBudgetChecks} from './mid-draft-regression-preflight.mjs';
 
 test('maps select the pre-build and the actual narrow browser regressions',()=>{
  const plan=planDraftRegression(['src/ModelMapProbe.tsx','src/styles-src/28-maps.css']);
@@ -210,4 +210,10 @@ test('CSS toolchain lock-only changes select the actual maintenance and built-as
  assert.ok(plan.selected.includes('scripts/test-fourteen-css-lazy-0985339.mjs'));
  assert.equal(plan.requiresDependencyAudit,true);
  assert.equal(plan.releaseAuthorized,false);
+});
+
+test('budget diagnosis runs all three checks once and still fails if any fails',()=>{
+ const seen=[];assert.throws(()=>runBudgetChecks(file=>{seen.push(file);if(file.includes('feature-chunk'))throw Error('over limit')}),/over limit/);
+ assert.deepEqual(seen,['scripts/test-bundle-budget-098594.mjs','scripts/test-feature-chunk-budget-098595.mjs','scripts/check-build-budget.mjs']);
+ const all=[];runBudgetChecks(file=>all.push(file));assert.deepEqual(all,seen);
 });

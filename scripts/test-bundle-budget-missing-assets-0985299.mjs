@@ -5,6 +5,19 @@ import {join,resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {gzipSync,brotliCompressSync,constants} from 'node:zlib';
 
+import {budgetObservation,budgetReviewReport} from './lib/performanceBudgetAdvice.mjs';
+const review=budgetObservation('Map','bytes',1087250,1050000);
+assert.equal(review.state,'RECALIBRATION_REVIEW_REQUIRED');
+assert.equal(review.excess,37250);
+assert.equal(review.minimumMeasuredLimit,1087250);
+assert.equal(review.illustrativeReviewLimit,1089969);
+assert.equal(budgetObservation('Map','bytes',1050000,1050000).illustrativeReviewLimit,null);
+for(const invalid of [undefined,null,NaN,-1,Infinity,1.5])assert.equal(budgetObservation('Map','bytes',invalid,1050000).state,'EVIDENCE_INVALID');
+assert.equal(budgetObservation('Map','bytes',1,-1).state,'EVIDENCE_INVALID');
+assert.equal(budgetObservation('Assets','assetCount',221,220,'count').illustrativeReviewLimit,222);
+assert.equal(budgetObservation('Map','bytes',Number.MAX_SAFE_INTEGER,1).illustrativeReviewLimit,null);
+assert.equal(budgetReviewReport([review]).limitChangeAuthorized,false);
+assert.equal(budgetReviewReport([review]).releaseAuthorized,false);
 const script=resolve('scripts/test-bundle-budget-098594.mjs');
 const base=mkdtempSync(join(tmpdir(),'mid-bundle-gate-'));
 function run(files,target=script){
@@ -33,6 +46,7 @@ try{
  test=run({'index-a.js':1500001,'index-a.css':100});
  assert.notEqual(test.status,0,'JS budget must still be enforced');
  assert.match(test.stderr,/Main-JS/);
+ assert.match(test.stdout,/MID_BUDGET_CALIBRATION .*RECALIBRATION_REVIEW_REQUIRED/);
  // The feature gate uses the same chart measurement for its aggregate and report.
  const feature=resolve('scripts/test-feature-chunk-budget-098595.mjs');
  const fixture={'MapLibreCore-a.js':100,'maplibre-gl-worker-a.js':100,'ReactVendor-a.js':100,'RadarPanel-a.js':100,'EnsemblePanel-a.js':100,'LongRangePanel-a.js':100,'MapLibreCore-a.css':100,'ChartsVendor-a.js':500,'ChartsVendor-b.js':400};
@@ -46,5 +60,7 @@ try{
  test=run({...fixture,'ChartsVendor-a.js':240000,'ChartsVendor-b.js':240000},feature);
  assert.notEqual(test.status,0,'Split chart chunks must still enforce the aggregate');
  assert.match(test.stderr,/Charts Vendor aggregate bytes: 480000 > 472000/);
+ assert.match(test.stdout,/MID_BUDGET_CALIBRATION .*RECALIBRATION_REVIEW_REQUIRED/);
+ assert.match(test.stdout,/MID_FEATURE_AGGREGATE .*MapLibreCore JS/);
  console.log('Bundle-Budget: source-only skip remains explicit; incomplete built bundles fail closed; JS/CSS size limits unchanged.');
 }finally{rmSync(base,{recursive:true,force:true});}

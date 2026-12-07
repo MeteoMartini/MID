@@ -177,6 +177,15 @@ export function inspectDraftRegression(repo,base,head){
   pythonFiles:pythonPaths.filter(file=>presentPython.has(file))};
 }
 
+// Collect every existing budget check on the SAME already verified build.
+// A failing check remains a failing Draft; no threshold is changed and no release is authorized.
+export function runBudgetChecks(run){
+ const failures=[];
+ for(const file of [...BUILD_BUDGET_REGRESSIONS,'scripts/check-build-budget.mjs']){
+  try{run(file)}catch(error){failures.push(file+': '+String(error?.message??error).slice(0,500));}
+ }
+ if(failures.length)throw Error('Budget preflight failed after complete diagnostic collection: '+failures.join('; '));
+}
 function runPlan(repo,plan){
  if(plan.unavailable.length)throw Error('Resolve preflight coverage before running');
  if(git(repo,['rev-parse','HEAD']).trim()!==plan.head||
@@ -206,9 +215,7 @@ function runPlan(repo,plan){
   if(!statSync(join(repo,'dist','assets')).isDirectory())throw Error('Fresh budget build assets missing');
   // Existing mandatory thresholds, not a new allowance or a chunk relocation.
   // Run these immediately; the older budget scripts can skip without dist.
-  for(const file of BUILD_BUDGET_REGRESSIONS)run(process.execPath,[file]);
-  // Preserve all existing total and HTML-startup limits as an early check too.
-  run(process.execPath,['scripts/check-build-budget.mjs']);
+  runBudgetChecks(file=>run(process.execPath,[file]));
  }
  // Existing complete npm audit with its HIGH threshold; do not report an
  // advisory outage or a nonzero result as a successful prequalification.

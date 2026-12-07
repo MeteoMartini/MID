@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import {gzipSync,brotliCompressSync,constants} from 'node:zlib';
+import {budgetObservation,printBudgetReview} from './lib/performanceBudgetAdvice.mjs';
 
 const assetsDir=path.resolve('dist/assets');
 if(!fs.existsSync(assetsDir)){console.log('Feature-Chunk-Budget: dist/assets fehlt; Prüfung wird nach dem Vite-Build aktiv.');process.exit(0)}
@@ -70,15 +71,38 @@ function measure(item){
 const charts=files.filter(item=>/^ChartsVendor-.*\.js$/.test(item.name)).map(measure);
 const react=files.filter(item=>/^ReactVendor-.*\.js$/.test(item.name)).map(measure);
 const chartMeasurements=new Map([...charts,...react].map(item=>[item.name,item]));
+function observed(item){
+ if(!chartMeasurements.has(item.name))chartMeasurements.set(item.name,measure(item));
+ return chartMeasurements.get(item.name);
+}
+const review=[];
+const metrics=['bytes','gzipBytes','brotliBytes'];
+const totals=items=>Object.fromEntries(metrics.map(key=>[key,items.length?items.reduce((sum,item)=>sum+item[key],0):null]));
+for(const [scope,items,limits] of [['ReactVendor',react,reactLimits],['ChartsVendor',charts,chartLimits]]){
+ const total=totals(items);for(const key of metrics)review.push(budgetObservation(scope,key,total[key],limits[key]));
+}
 failures.push(...reactBudgetFailures(react));
 console.log('ReactVendor aggregate: '+Object.keys(reactLimits).map(key=>key+' '+react.reduce((sum,item)=>sum+item[key],0)+'/'+reactLimits[key]+' B').join(' · '));
 failures.push(...chartBudgetFailures(charts));
 console.log('ChartsVendor aggregate: '+Object.keys(chartLimits).map(key=>key+' '+charts.reduce((sum,item)=>sum+item[key],0)+'/'+chartLimits[key]+' B').join(' · '));
-for(const [label,pattern,maxBytes] of rules){const matches=files.filter(item=>pattern.test(item.name));if(!matches.length){failures.push(`${label}: Chunk fehlt`);continue}for(const item of matches)if(item.bytes>maxBytes)failures.push(`${label}: ${item.bytes} B > ${maxBytes} B (${item.name})`)}
+for(const [label,pattern,maxBytes] of rules){
+ const matches=files.filter(item=>pattern.test(item.name));
+ if(!matches.length){failures.push(`${label}: Chunk fehlt`);review.push(budgetObservation(label,'bytes',null,maxBytes));continue}
+ const observedMatches=matches.map(observed);
+ for(const item of observedMatches){
+  if(item.bytes>maxBytes)failures.push(`${label}: ${item.bytes} B > ${maxBytes} B (${item.name})`);
+  review.push({...budgetObservation(label+'/'+item.name,'bytes',item.bytes,maxBytes),gzipBytes:item.gzipBytes,brotliBytes:item.brotliBytes});
+ }
+ console.log('MID_FEATURE_AGGREGATE '+JSON.stringify({scope:label,assets:observedMatches.map(item=>item.name),...totals(observedMatches),reviewOnly:true}));
+}
 const excluded=/^(?:index-|MapLibreCore-|maplibre-gl-worker-|ChartsVendor-|ReactVendor-|esm-|web-|rolldown-runtime-|preload-helper-)/;
 const featureJs=files.filter(item=>item.name.endsWith('.js')&&!excluded.test(item.name));
-for(const item of featureJs)if(item.bytes>180_000)failures.push(`Feature-Chunk ${item.name}: ${item.bytes} B > 180000 B`);
-const report=files.sort((a,b)=>b.bytes-a.bytes).slice(0,18).map(item=>chartMeasurements.get(item.name)??measure(item));
+for(const item of featureJs)if(item.bytes>180_000){
+ failures.push(`Feature-Chunk ${item.name}: ${item.bytes} B > 180000 B`);
+ const m=observed(item);review.push({...budgetObservation('Feature/'+item.name,'bytes',item.bytes,180_000),gzipBytes:m.gzipBytes,brotliBytes:m.brotliBytes});
+}
+printBudgetReview(review);
+const report=files.sort((a,b)=>b.bytes-a.bytes).slice(0,18).map(observed);
 console.log('Feature-Chunk-Budget (Bytes · gzip · brotli):');
 for(const item of report)console.log(`- ${item.name}: ${item.bytes} · ${item.gzipBytes} · ${item.brotliBytes}`);
 if(failures.length){for(const failure of failures)console.error('✗ '+failure);process.exit(1)}
