@@ -1,4 +1,5 @@
 import {useCompositeTimelineSelection} from './useCompositeTimelineSelection';
+import {mapViewportForCenter} from './mapViewportLocation';
 import type {SurroundingsBounds} from './CurrentSurroundings';
 import {astronomicalIsDayAt} from './astronomy';
 import {px250FreshForLocation} from './px250Availability';
@@ -275,10 +276,9 @@ export type UnifiedRadarWorkspace={controls:ReactNode;overlay:ReactNode;times:st
 export default function RadarPanel({lat:placeLat,lon:placeLon,timezone,analysis:placeAnalysis,thunder:placeThunder,isDay:placeIsDay=true,actualLocation=false,focusMode=false,unified,observationRequest}:{lat:number;lon:number;timezone?:string;analysis?:RadarNowcast|null;thunder?:ThunderstormNowcast|null;isDay?:boolean;actualLocation?:boolean;focusMode?:boolean;unified?:UnifiedRadarWorkspace;observationRequest?:{lat:number;lon:number;time?:number;id:number;bounds:SurroundingsBounds}}){
  const [viewport,setViewport]=useState<{lat:number;lon:number}>();
  const updateViewport=useCallback((latitude:number,longitude:number)=>{
-  const lat=Math.round(latitude*20)/20;
-  const lon=((Math.round(longitude*20)/20+180)%360+360)%360-180;
-  setViewport(previous=>previous?.lat===lat&&previous.lon===lon?previous:{lat,lon});
- },[]);
+  const next=mapViewportForCenter(latitude,longitude,placeLat,placeLon);
+  setViewport(previous=>previous?.lat===next?.lat&&previous?.lon===next?.lon?previous:next);
+ },[placeLat,placeLon]);
  useEffect(()=>{setViewport(undefined)},[placeLat,placeLon]);
  const lat=viewport?.lat??placeLat,lon=viewport?.lon??placeLon;
  const atPlace=Math.abs(lat-placeLat)<=.026&&Math.abs(lon-placeLon)<=.026;

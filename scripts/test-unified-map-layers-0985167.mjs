@@ -6,6 +6,16 @@ import {mapBrowserRunPlan,mapBrowserCaseConcurrency,mapBrowserCases} from './map
 import {runInNewContext} from 'node:vm';
 import {mapBrowserFixtureClockOffset,installMapBrowserFixtureClock} from './lib/mapBrowserFixtureClock.mjs';
 const read=p=>readFileSync(p,'utf8'),ts=createRequire(import.meta.url)('typescript-strada');
+// Initial centering must retain the place-owned observation catalogue. A late
+// real moveend previously rounded 50.82/7.14 to 50.8/7.15 and hid its timestamps.
+const viewportJs=ts.transpileModule(read('src/mapViewportLocation.ts'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;
+const {mapViewportForCenter}=await import('data:text/javascript;base64,'+Buffer.from(viewportJs).toString('base64'));
+assert.equal(mapViewportForCenter(50.82,7.14,50.82,7.14),undefined,'Initial place center is not a new geographic owner');
+assert.equal(mapViewportForCenter(50.82+1e-10,7.14-1e-10,50.82,7.14),undefined,'Projection round-off is not a pan');
+assert.equal(mapViewportForCenter(20,180,20,-180),undefined,'Antimeridian representations identify the same place');
+const panned=mapViewportForCenter(50.86,7.21,50.82,7.14);
+assert.equal(panned.lat,50.85);assert.ok(Math.abs(panned.lon-7.2)<1e-10,'Real pans retain existing quantization');
+assert.ok(mapViewportForCenter(50.821,7.14,50.82,7.14),'An actual changed center remains a viewport request');
 // Native map-3 failed when a 10:56 fixture process reached its 11:02 page:
 // browser analysis advanced an hour while the model/radar fixtures stayed fixed.
 const clockRun=Date.parse('2026-12-03T09:00:00Z'),fixtureHour=Date.parse('2026-12-03T10:00:00Z');

@@ -60,3 +60,44 @@ Release target .582 starts from freshly promoted .581, Main=Stable
 Pages and finalizer completed successfully. The existing native Draft/Source/A-B/Installer/Worker/Pages/Stable
 gates remain required. No workflow, signing identity, permissions, budgets,
 mandatory tests or product weather behavior changes.
+
+## Additional release-blocking map regression
+
+At HEAD `b6a1657d955a3a63d69e979221b4e9752f948281`, Source47756985790
+passed completely. A/B47756515197 passed both builds, payload/input parity and
+19 of 20 regression arms; b/map-2 job146421927925 failed the original exact
+source-validity assertion at 1440/light/classic: expected1796618580, actual
+1796619600. The execution metadata timestamps differed explicitly; full artifact
+byte identity was never established. The candidate returned to Draft, without
+an infrastructure retry or release.
+
+A local fixture held the real initial MapLibre moveend until after the first
+manual time selection and delayed the ensuing metadata read. On unchanged
+production code this deterministically reproduced the same 17-minute switch.
+DOM states show the requested observation present and selected, then removed
+from the available catalogue while its requested timestamp remains stored and
+the existing missing-source message is displayed. The initial center50.82/7.14
+was rounded to50.8/7.15, changing metadata ownership despite no user pan. The
+first native log did not contain viewport tracing; the controlled reproduction
+establishes this concrete production defect rather than reconstructing an
+unlogged historical event order.
+
+The product correction preserves the exact place for a center that matches it
+within floating-point tolerance (1e-8 degrees, also across the antimeridian).
+Actual pans retain the existing rounding and location-specific source checks.
+No previous-location data is admitted for a genuinely different location.
+The existing registered map regression tests the actual pure helper for exact
+centering, floating-point round-off, antimeridian identity and real pans.
+Its real browser fixture delivers the delayed moveend in1440/light/classic;
+all original time/range assertions remain strict, with bounded diagnostic
+snapshots on failure. No viewport, theme, source, NoData or memory case is removed.
+
+Local TypeScript build and registered map contract checks pass. The local
+Playwright1.56.1/Chromium141 headless-shell pilot reproduces the failure before
+the fix and passes the390/light/next and1440/light/classic functional cases
+afterward; the separate20-cycle case also passes (heap delta+2.82%, nodes-14,
+listeners0, documents0; synthetic post-GC observation, not a leak or field-CWV
+verdict). The negative reproduction log SHA256 is
+`69cf3558629e73d78849d0aa5f401a45847ea1a89669dab9f1a4295eef3207af`. Node24.22.3
+and local Chromium results are not hosted Node22, physical iOS or VoiceOver
+acceptance. All combined native gates must run again at the actual new HEAD.
