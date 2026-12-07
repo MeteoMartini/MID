@@ -11,6 +11,11 @@ const MAP_TEST=/^scripts\/(?:test|verify)-[^/]*(?:map|radar)[^/]*\.mjs$/i;
 const WORKFLOW=/^(?:\.github\/workflows\/|ci\/github\/workflows\/|scripts\/sync-github-workflows\.mjs$)/;
 const RELEASE=/^(?:tools\/ci\/|MID_(?:BASELINE\.json|SOURCE_OF_TRUTH\.md)$|package(?:-lock)?\.json$)/;
 
+// Exact radar scope: do not skip real NoData/dry browser assertions in Draft QA.
+const RADAR_BROWSER_REGRESSION='scripts/test-radar-forecast-readability-0985139.mjs';
+const RADAR_BROWSER_RUNNER='scripts/verify-radar-forecast-browser-0985139.mjs';
+const RADAR_BROWSER_INPUTS=new Set([RADAR_BROWSER_REGRESSION,RADAR_BROWSER_RUNNER,'src/radarCoverage.ts','src/RadarNowcastCalibration.ts','src/radarForecastReadability.css','src/RadarForecastStyleGate.tsx']);
+
 // A library-only update can alter real chart behavior without touching src/.
 const RECHARTS_REGRESSIONS=Object.freeze([
  "scripts/test-chart-layout-079.mjs",
@@ -95,6 +100,8 @@ export function assertBudgetBuildIdentity(identity,head,version){
 }
 export function planDraftRegression(paths, directMatches=[],{rechartsChanged=false,dependenciesChanged=false,toolchainChanged=false}={}){
  const tests=new Set(directMatches);
+ const requiresRadarBrowser=paths.some(path=>RADAR_BROWSER_INPUTS.has(path));
+ if(requiresRadarBrowser)tests.add(RADAR_BROWSER_REGRESSION);
  // A change to the real browser runner itself must also execute it.
  if(rechartsChanged||paths.includes('scripts/verify-ensemble-plot-browser-0952.mjs'))
   for(const test of RECHARTS_REGRESSIONS)tests.add(test);
@@ -124,7 +131,7 @@ export function planDraftRegression(paths, directMatches=[],{rechartsChanged=fal
   file==='scripts/test-ruc-map-pipeline-0985305.mjs'||
   file==='scripts/test-ruc-lifecycle-0985344.mjs');
  return {
-  schema:1,selected,requiresScientificPython,releaseAuthorized:false,rechartsChanged,dependenciesChanged,toolchainChanged,requiresDependencyAudit,requiresBudgetBuild,
+  schema:1,selected,requiresScientificPython,requiresRadarBrowser,releaseAuthorized:false,rechartsChanged,dependenciesChanged,toolchainChanged,requiresDependencyAudit,requiresBudgetBuild,
   requiresMountainBrowserBuild:selected.includes('scripts/test-mountain-visual-acceptance-18213.mjs'),
   browserPilot:map?{
    file:'scripts/verify-unified-map-browser-0985167.mjs',
@@ -177,6 +184,7 @@ export function inspectDraftRegression(repo,base,head){
  const plan=planDraftRegression(paths,[...matches,...paths.filter(path=>registered.has(path))],{rechartsChanged,dependenciesChanged,toolchainChanged});
  const files=new Set(git(repo,['ls-tree','-r','--name-only','-z',head,'--','scripts']).split('\0'));
  const unavailable=plan.selected.filter(file=>!registered.has(file)||!files.has(file));
+ if(plan.requiresRadarBrowser&&!files.has(RADAR_BROWSER_RUNNER))unavailable.push(RADAR_BROWSER_RUNNER);
  if(plan.browserPilot)for(const file of [plan.browserPilot.file,plan.browserPilot.native]){
   if(!files.has(file))unavailable.push(file);
  }
@@ -229,8 +237,11 @@ function runPlan(repo,plan){
  // Existing complete npm audit with its HIGH threshold; do not report an
  // advisory outage or a nonzero result as a successful prequalification.
  if(plan.requiresDependencyAudit)run('npm',['run','audit:all']);
- for(const file of plan.selected)
-  if(!(plan.requiresBudgetBuild&&BUDGET_REGRESSIONS.includes(file)))run(process.execPath,[file]);
+ for(const file of plan.selected){
+  if(plan.requiresBudgetBuild&&BUDGET_REGRESSIONS.includes(file))continue;
+  if(plan.requiresRadarBrowser&&file===RADAR_BROWSER_REGRESSION)run(process.execPath,[file],{MID_BROWSER_QA:'1'});
+  else run(process.execPath,[file]);
+ }
  if(plan.browserPilot){
   run(process.execPath,[plan.browserPilot.native]);
   run(process.execPath,[plan.browserPilot.file],{MID_MAP_QA_PILOT_CASE:plan.browserPilot.cases});

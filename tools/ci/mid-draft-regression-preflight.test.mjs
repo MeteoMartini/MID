@@ -240,3 +240,16 @@ test('shared script helpers select registered consumers and missing registration
   assert.ok(inspectDraftRegression(repo,base,git('rev-parse','HEAD')).unavailable.includes(consumer));
  }finally{rmSync(repo,{force:true,recursive:true})}
 });
+
+test('radar evidence or actual browser runner changes select real radar QA without global browser expansion',()=>{
+ const wrapper='scripts/test-radar-forecast-readability-0985139.mjs';
+ for(const path of ['scripts/verify-radar-forecast-browser-0985139.mjs',wrapper,'src/radarCoverage.ts','src/RadarNowcastCalibration.ts','src/radarForecastReadability.css','src/RadarForecastStyleGate.tsx']){
+  const plan=planDraftRegression([path],[wrapper]);
+  assert.equal(plan.requiresRadarBrowser,true,path);
+  assert.equal(plan.selected.filter(x=>x===wrapper).length,1,path);
+  assert.equal(plan.releaseAuthorized,false);
+ }
+ for(const path of ['src/App.tsx','docs/readme.md','src/UnifiedWeatherMap.tsx']){
+  assert.equal(planDraftRegression([path],[wrapper]).requiresRadarBrowser,false,path);
+ }
+});
