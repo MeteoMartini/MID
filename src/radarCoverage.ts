@@ -10,15 +10,18 @@ export function radarFrameAvailable(frame:RadarNowcastFrame){
   (frame.intervalEndAt===undefined||Date.parse(frame.intervalEndAt)===end);
 }
 /** End-stamped evidence shared by totals, chart and scenario calculation; contradictory slots stay unavailable. */
-export function radarEvidenceByTime(frames:RadarNowcastFrame[]){
+export function radarEvidenceByTime(frames:RadarNowcastFrame[],anchor?:number){
  const byTime=new Map<number,RadarNowcastFrame|null>();
  for(const frame of frames){
   const epoch=Date.parse(frame.time);
   if(!Number.isFinite(epoch))continue;
+  // Only original five-minute slots relative to the evidenced observation origin are admitted.
+  if(anchor!==undefined&&Number.isFinite(anchor)&&(epoch-anchor)%300000!==0)continue;
+  const phaseValid=anchor===undefined||!Number.isFinite(anchor)||frame.future===(epoch>anchor);
   const previous=byTime.get(epoch);
-  if(previous===undefined){byTime.set(epoch,radarFrameAvailable(frame)?frame:null);continue}
+  if(previous===undefined){byTime.set(epoch,phaseValid&&radarFrameAvailable(frame)?frame:null);continue}
   // Identical evidence counts once. Conflicting or unavailable evidence leaves the slot unverified.
-  if(!previous||!radarFrameAvailable(previous)||!radarFrameAvailable(frame)||
+  if(!phaseValid||!previous||!radarFrameAvailable(previous)||!radarFrameAvailable(frame)||
    previous.future!==frame.future||previous.rate!==frame.rate||previous.amountMm!==frame.amountMm||
    previous.intervalStartAt!==frame.intervalStartAt||previous.intervalEndAt!==frame.intervalEndAt||
    previous.siteSupport!==frame.siteSupport||previous.hitClass!==frame.hitClass||previous.nearbyRate!==frame.nearbyRate||
@@ -35,7 +38,7 @@ export function radarForecastCoverage(radar:RadarNowcast,minutes=120){
  if(!Number.isFinite(base)||!Number.isInteger(expectedSlots)||expectedSlots<=0||expectedSlots>24)
   return{complete:false,availableSlots:0,expectedSlots:Number.isFinite(expectedSlots)?expectedSlots:0,
    availableMinutes:0,partialAmountMm:0,startAt:'',endAt:''};
- const byTime=radarEvidenceByTime(radar.nowcastSeries??[]);
+ const byTime=radarEvidenceByTime(radar.nowcastSeries??[],base);
  let availableSlots=0,partialAmountMm=0;
  for(let slot=1;slot<=expectedSlots;slot++){
   const frame=byTime.get(base+slot*300000);

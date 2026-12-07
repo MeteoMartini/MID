@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {radarFrameAvailable,radarForecastCoverage,radarEvidenceByTime} from '../../src/radarCoverage';
-import {applyHxBoundaryCalibration,applyRadarNowcastEnsemble} from '../../src/RadarNowcastCalibration';
+import {applyHxBoundaryCalibration,applyRadarNowcastEnsemble,applyRsAmountCalibration} from '../../src/RadarNowcastCalibration';
 import type {RadarNowcast,RadarNowcastFrame} from '../../src/weather';
 const BASE=Date.parse('2026-11-18T12:00:00Z'),time=(index:number)=>new Date(BASE+index*300000).toISOString();
 const frame=(index:number):RadarNowcastFrame=>({time:time(index),future:true,rate:1.2,amountMm:.1});
@@ -65,5 +65,39 @@ describe('shared original-slot evidence',()=>{
  });
  it('does not turn a null amount into zero via HX calibration',()=>{
   const a=radar();a.nowcastSeries![0]={...frame(1),amountMm:null as unknown as number,siteSupport:.2};const b=applyHxBoundaryCalibration(a,{available:true,observedAt:time(0),centerRate:.01,siteSupport:.04,nearestWetKm:1.4,strongEcho:false,source:'DWD HX 250 m'});expect(b.nowcastSeries![0].amountMm).toBeNull();expect(radarForecastCoverage(b).availableSlots).toBe(23);
+ });
+});
+
+describe('exact observation-origin grid across radar consumers',()=>{
+ it('ignores off-grid extremes in the scenario without removing a valid exact grid',()=>{
+  const a=radar(),b=radar(),extra={...frame(1),time:time(1.5),rate:1200,amountMm:100,siteSupport:1};
+  b.nowcastSeries!.push(extra);
+  expect(radarForecastCoverage(b)).toEqual(radarForecastCoverage(a));
+  expect(radarEvidenceByTime(b.nowcastSeries!,BASE).has(BASE+450000)).toBe(false);
+  expect(applyRadarNowcastEnsemble(b).ensemble).toEqual(applyRadarNowcastEnsemble(a).ensemble);
+  expect(applyRsAmountCalibration(b,null).nowcastSeries!.find(f=>f.time===extra.time)).toEqual(extra);
+ });
+ it('keeps exact original offset-grid intervals and rejects shifted frames',()=>{
+  const a=radar(),offset=60000,anchor=BASE+offset;
+  a.observedAt=new Date(anchor).toISOString();
+  a.nowcastSeries=a.nowcastSeries!.map(f=>({...f,time:new Date(Date.parse(f.time)+offset).toISOString()}));
+  a.nowcastSeries.push({...frame(1),rate:1200,amountMm:100});
+  expect(radarForecastCoverage(a).complete).toBe(true);
+  expect(radarForecastCoverage(a).partialAmountMm).toBe(2.4);
+  expect(radarEvidenceByTime(a.nowcastSeries,anchor).size).toBe(24);
+  expect(applyRadarNowcastEnsemble(a).ensemble).toEqual(applyRadarNowcastEnsemble(radar()).ensemble);
+ });
+ it('does not present an observation as an exact future slot or a forecast as observed history',()=>{
+  const a=radar();a.nowcastSeries![0].future=false;
+  a.nowcastSeries!.push({...frame(0),future:true});
+  const evidence=radarEvidenceByTime(a.nowcastSeries!,BASE);
+  expect(evidence.get(BASE)).toBeNull();
+  expect(evidence.get(BASE+300000)).toBeNull();
+  expect(radarForecastCoverage(a).availableSlots).toBe(23);
+  expect(applyRadarNowcastEnsemble(a).ensemble).toBeUndefined();
+ });
+ it('does not synthesize a growth/RS calibration origin from wall clock',()=>{
+  const a=radar();delete a.observedAt;
+  expect(applyRsAmountCalibration(a,null)).toBe(a);
  });
 });
