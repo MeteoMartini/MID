@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "0.9.85.582",
+  "date": "2026-12-07",
+  "title": "Zuverlässigere Releaseprüfung und stabile Kartenzeitwahl",
+  "external": [
+    "Die Veröffentlichung wird robuster gegen vorübergehende Lesefehler bei GitHub. Fehler bei der unabhängigen Buildprüfung werden genauer unterschieden.",
+    "Beim anfänglichen Zentrieren der Wetterkarte bleibt der ursprüngliche Standort mit seinem Beobachtungstermin erhalten. Eine späte Zentrierung löst keinen unbeabsichtigten Wechsel auf einen Modelltermin mehr aus."
+  ],
+  "internal": [
+    "Bestehender Installer-ReUSE-Adapter: höchstens drei GET-Versuche für explizite HTTP-502/503/504- und eng klassifizierte Transportfehler; keine Wiederholung von Signatur-, Integritäts-, Berechtigungs- oder unbekannten Fehlern.",
+    "Feste Phasen-/Fehlercodes ohne Rohlogs, Antworten oder Zugangsdaten. Alle bestehenden Signatur-/SHA-/Attempt-/Artefakt-/Consumer- und vollständigen Regressionsgates bleiben obligatorisch.",
+    "29 lokale Adapter-/Negativtests bestanden; native Source-/A-B-/Installer-Abnahme am tatsächlichen Kandidaten erforderlich. Historische innere Fehlerursache bleibt unbekannt; #526/#983 bleiben für ihren Restumfang offen.",
+    "Native A/B47756515197:19/20 Regressionarme PASS, b/map-2 FAIL bei Quellgültigkeit1796618580→1796619600; vollständiges Source47756985790 SUCCESS. Kein Retry und kein Release auf diesem roten A/B-Stand. Reproduzierter Kartenfehler: späte Initialzentrierung rundete den unveränderten Ort zu einer anderen Metadaten-Location. Separater Produktfix plus unverändert strikte Browser-Assertions, verzögertes originales moveend und Koordinaten-Goldenfälle; neue vollständige native QA am kombinierten HEAD erforderlich."
+  ],
+  "sourceOfTruth": [
+    "Fortsetzung MID LW 1.12 als LW 1.13, vorhandener .581-Recovery-Lauf 47715849736/2; keine zweite Recovery gestartet.",
+    "Frisch promotete .581: Main=Stable 175506cfcd8d8313eb9b89a09e33cc91dc6508c4, Installer 47715849736/2 SUCCESS, einschließlich Pages/Stable; vollständige neue Gates für .582 erforderlich."
+  ]
+}

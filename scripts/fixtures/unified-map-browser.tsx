@@ -4,6 +4,15 @@ import CurrentSurroundings from '../../src/CurrentSurroundings';
 import React from 'react';
 import {Map as MapLibreMap} from 'maplibre-gl';
 const originalAddSource=MapLibreMap.prototype.addSource;MapLibreMap.prototype.addSource=function(...args:Parameters<typeof originalAddSource>){(window as any).__qaMap=this;return originalAddSource.apply(this,args)};
+// Regression fixture: deliver the real initial center event after time selection.
+const originalFire=MapLibreMap.prototype.fire;
+MapLibreMap.prototype.fire=function(...args:Parameters<typeof originalFire>){
+ const qa=window as any,event=args[0];
+ if(qa.__qaHoldInitialMoveEnd&&(typeof event==='string'?event:event?.type)==='moveend'){
+  qa.__qaReleaseViewport=()=>{qa.__qaHoldInitialMoveEnd=false;originalFire.apply(this,args)};return this;
+ }
+ return originalFire.apply(this,args);
+};
 import {createRoot} from 'react-dom/client';
 import MapWorkspacePanel from '../../src/MapWorkspacePanel';
 import {MapTimelineRange} from '../../src/MapTimelineControls';

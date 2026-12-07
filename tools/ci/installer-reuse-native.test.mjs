@@ -10,7 +10,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {INSTALLER_BUILD_STEPS} from './installer-build-reuse.mjs';
-import {verifyInstallerSigningChronology} from './installer-reuse-native.mjs';
+import {verifyInstallerSigningChronology,installerReadApi,installerReadFailure,installerPhase} from './installer-reuse-native.mjs';
 const tool=fileURLToPath(new URL('./installer-reuse-native.mjs',import.meta.url));
 const hash=b=>createHash('sha256').update(b).digest('hex'),canonical=v=>JSON.stringify(v,null,2)+'\n';
 const seconds=s=>new Date(Math.floor(Date.parse(s)/1000)*1000).toISOString().replace('.000Z','Z');
@@ -19,11 +19,16 @@ const fs=require('node:fs'),path=require('node:path'),args=process.argv.slice(2)
 fs.appendFileSync(process.env.MID_TEST_GH_LOG,JSON.stringify(args)+'\n');
 if(args[0]==='api'&&args[1]==='--hostname'&&args[2]==='github.com'&&args[3]==='-X'&&args[4]==='GET'&&args.length===6){
  const p=args[5].replace(/^repos\/MeteoMartini\/MID\//,''),api=JSON.parse(fs.readFileSync(process.env.MID_TEST_API));
+ if(process.env.MID_TEST_READ_FAIL_PATH===p){
+  const count=fs.readFileSync(process.env.MID_TEST_GH_LOG,'utf8').trim().split('\n').map(JSON.parse).filter(a=>a[5]===args[5]).length;
+  if(count<=Number(process.env.MID_TEST_READ_FAIL_COUNT)){process.stderr.write('SECRET token and private URL (HTTP '+process.env.MID_TEST_READ_FAIL_STATUS+')');process.exit(1);}
+ }
+ if(process.env.MID_TEST_JSON_INVALID_PATH===p){process.stdout.write('SECRET invalid JSON');process.exit(0);}
  if(Object.hasOwn(api,p)){process.stdout.write(JSON.stringify(api[p]));process.exit(0);}
  const m=p.match(/^actions\/artifacts\/([1-9]\d*)\/zip$/);if(m){process.stdout.write(fs.readFileSync(path.join(process.env.MID_TEST_ARTIFACTS,m[1]+'.zip')));process.exit(0);}
 }
 if(args[0]==='attestation'&&args[1]==='verify'&&!args.includes('--bundle')&&args.includes('--deny-self-hosted-runners')&&args.includes('--source-digest')&&args.includes('--signer-digest')&&args.includes('--source-ref')&&args.includes('--signer-workflow')){
- if(process.env.MID_TEST_VERIFY_FAIL==='true')process.exit(1);
+ if(process.env.MID_TEST_VERIFY_FAIL==='true'){process.stderr.write('SECRET verifier rejected (HTTP 503)');process.exit(1);}
  process.stdout.write(fs.readFileSync(process.env.MID_TEST_VERIFIED));process.exit(0);
 }
 process.stderr.write('Unexpected or mutating gh operation rejected');process.exit(1);
@@ -122,7 +127,71 @@ for(const bad of ['online signature rejection','foreign certificate invocation',
   assert.throws(c.run);await assert.rejects(readFile(c.output));await assert.rejects(readFile(path.join(c.cwd,'dist/index.html')));
  }finally{await f.cleanup();}
 });
+test('retry does not admit a different source or corrupted downloaded artifact',async()=>{
+ for(const bad of ['source','payload']){
+  const f=await fixture();try{
+   await writeFile(f.log,'');
+   const target=bad==='source'?'actions/runs/700':'actions/artifacts/803/zip';
+   if(bad==='source'){f.api['actions/runs/700'].head_sha='f'.repeat(40);await writeFile(f.apiFile,canonical(f.api));}
+   else {const file=path.join(f.artifactDir,'803.zip'),b=await readFile(file);b[0]^=1;await writeFile(file,b);}
+   const c=await f.consumer({MID_TEST_READ_FAIL_PATH:target,MID_TEST_READ_FAIL_COUNT:'1',MID_TEST_READ_FAIL_STATUS:'503'});
+   assert.throws(c.run,e=>{assert.match(e.stderr.toString(),bad==='source'?/MID_INSTALLER_REUSE_RUN/:/MID_INSTALLER_REUSE_PAYLOAD_ARCHIVE_DIGEST/);return true;});
+   const calls=(await readFile(f.log,'utf8')).trim().split('\n').map(JSON.parse);assert.equal(calls.filter(a=>a[5]==='repos/MeteoMartini/MID/'+target).length,2);
+   await assert.rejects(readFile(c.output));await assert.rejects(readFile(path.join(c.cwd,'dist/index.html')));
+  }finally{await f.cleanup();}
+ }
+});
 test('verified signing time must overlap the native signing action and precede subject upload',()=>{
  const v=[{verificationResult:{verifiedTimestamps:[{timestamp:'2026-12-05T10:00:01Z'}]}}],m={signingStartedAt:'2026-12-05T10:00:00Z',signingCompletedAt:'2026-12-05T10:00:02Z',subjectUploadedAt:'2026-12-05T10:00:03Z'};
  assert.equal(verifyInstallerSigningChronology(v,m),true);for(const timestamp of ['2026-12-05T09:59:59Z','2026-12-05T10:00:03Z'])assert.throws(()=>verifyInstallerSigningChronology([{verificationResult:{verifiedTimestamps:[{timestamp}]}}],m));
+});
+
+
+for(const target of ['actions/runs/700','actions/artifacts/805/zip'])test('actual consumer recovers one transient GET failure at '+target+' without weakening verification',async()=>{
+ const f=await fixture();try{
+  await writeFile(f.log,'');
+  const c=await f.consumer({MID_TEST_READ_FAIL_PATH:target,MID_TEST_READ_FAIL_COUNT:'1',MID_TEST_READ_FAIL_STATUS:'503'});c.run();
+  assert.equal(await readFile(c.output,'utf8'),'reuse=true\n');
+  const calls=(await readFile(f.log,'utf8')).trim().split('\n').map(JSON.parse);assert.equal(calls.filter(a=>a[5]==='repos/MeteoMartini/MID/'+target).length,target==='actions/runs/700'?3:2);assert.equal(calls.filter(a=>a[0]==='attestation').length,1);
+ }finally{await f.cleanup();}
+});
+for(const bad of ['HTTP 404','malformed API JSON','signature verifier HTTP 503'])test('actual consumer blocks '+bad+' once with safe diagnostics and no success output',async()=>{
+ const f=await fixture();try{
+  await writeFile(f.log,'');
+  const extra=bad==='HTTP 404'?{MID_TEST_READ_FAIL_PATH:'actions/runs/700',MID_TEST_READ_FAIL_COUNT:'9',MID_TEST_READ_FAIL_STATUS:'404'}:bad==='malformed API JSON'?{MID_TEST_JSON_INVALID_PATH:'actions/runs/700'}:{MID_TEST_VERIFY_FAIL:'true'};
+  const c=await f.consumer(extra);let error;try{c.run();}catch(e){error=e;}assert.ok(error);
+  const stderr=error.stderr.toString();assert.ok(!stderr.includes('SECRET'));assert.match(stderr,new RegExp(bad==='HTTP 404'?'MID_INSTALLER_REUSE_API_HTTP_404':bad==='malformed API JSON'?'MID_INSTALLER_REUSE_API_JSON_UNVERIFIED':'MID_INSTALLER_REUSE_SIGNATURE_VERIFY_UNVERIFIED'));
+  const calls=(await readFile(f.log,'utf8')).trim().split('\n').map(JSON.parse);assert.equal(calls.filter(a=>bad==='signature verifier HTTP 503'?a[0]==='attestation':a[5]==='repos/MeteoMartini/MID/actions/runs/700').length,1);
+  await assert.rejects(readFile(c.output));await assert.rejects(readFile(path.join(c.cwd,'dist/index.html')));
+ }finally{await f.cleanup();}
+});
+
+// The existing mandatory parity runner imports this file, including read recovery.
+const failure=(stderr,code)=>Object.assign(Error('command contains SECRET'),{stderr:Buffer.from(stderr),code,stdout:Buffer.from('SECRET')});
+for(const status of [400,401,403,404,409,422,429,500,502,503,504])test('only known transient GET HTTP statuses retry: '+status,async()=>{
+ const calls=[],waits=[],reports=[];let n=0;
+ const api=installerReadApi({exec:(...args)=>{calls.push(args);if(n++===0)throw failure('private URL SECRET (HTTP '+status+')');return Buffer.from('{"ok":true}');},wait:async ms=>waits.push(ms),report:s=>reports.push(s)});
+ if([502,503,504].includes(status)){assert.deepEqual(await api.get('actions/runs/700'),{ok:true});assert.equal(calls.length,2);assert.deepEqual(waits,[1000]);}
+ else {await assert.rejects(api.get('actions/runs/700'),new RegExp('MID_INSTALLER_REUSE_API_HTTP_'+status+'$'));assert.equal(calls.length,1);assert.deepEqual(waits,[]);}
+ assert.ok(reports.every(s=>!s.includes('SECRET')));assert.ok(calls.every(([cmd,args])=>cmd==='gh'&&args.slice(0,5).join(' ')==='api --hostname github.com -X GET'));
+});
+test('exhaustion has exactly three GET attempts and bounded delays, no raw subprocess output',async()=>{
+ let count=0;const waits=[];
+ const api=installerReadApi({exec:()=>{count++;throw failure('SECRET (HTTP 503)');},wait:async ms=>waits.push(ms),report:()=>{}});
+ await assert.rejects(api.download(801),{message:'MID_INSTALLER_REUSE_ARTIFACT_HTTP_503_EXHAUSTED'});assert.equal(count,3);assert.deepEqual(waits,[1000,3000]);
+});
+test('transport classification is narrow; conflicting status, unknown, buffer and malformed JSON do not retry',async()=>{
+ for(const [e,retry] of [[failure('ECONNRESET'),true],[failure(''),false],[failure('', 'ETIMEDOUT'),true],[failure('HTTP 503 HTTP 403'),false],[failure('authentication denied'),false],[failure('x'.repeat(8193)),false]])assert.equal(installerReadFailure(e).retry,retry);
+ let count=0;const api=installerReadApi({exec:()=>{count++;return Buffer.from('SECRET invalid JSON');},wait:async()=>assert.fail('retry')});
+ await assert.rejects(api.get('actions/runs/700'),{message:'MID_INSTALLER_REUSE_API_JSON_UNVERIFIED'});assert.equal(count,1);
+});
+test('retry helper rejects all mutation, arbitrary host/path and invalid artifact requests before execution',async()=>{
+ const api=installerReadApi({exec:()=>assert.fail('executed')});
+ for(const p of ['https://evil.invalid','actions/runs/700/cancel','git/refs/heads/main','actions/runs/700 -X POST','actions/runs/700?per_page=100','actions/artifacts/1/zip/../delete'])await assert.rejects(api.get(p),/READ_ENDPOINT/);
+ for(const id of [0,-1,'1',NaN,Number.MAX_SAFE_INTEGER+1])await assert.rejects(api.download(id),/ARTIFACT_ID/);
+});
+test('phase diagnostics preserve integrity failure and never expose subprocess or local error details',async()=>{
+ await assert.rejects(installerPhase('SIGNATURE_VERIFY',()=>{throw failure('SECRET HTTP 503');}),{message:'MID_INSTALLER_REUSE_SIGNATURE_VERIFY_UNVERIFIED'});
+ await assert.rejects(installerPhase('INPUT_PREPARATION',()=>{throw Error('SECRET private file');}),{message:'MID_INSTALLER_REUSE_INPUT_PREPARATION_UNVERIFIED'});
+ await assert.rejects(installerPhase('PAYLOAD_ACTIVATION',()=>{throw Error('MID_INSTALLER_REUSE_PAYLOAD_ARCHIVE_DIGEST');}),{message:'MID_INSTALLER_REUSE_PAYLOAD_ARCHIVE_DIGEST'});
 });
