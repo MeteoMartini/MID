@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
-import {REPO,RID,ROOT,ENVIRONMENT,manifest,challenge,approved,policies,preflight,recover,client,recoveryPrReady,readRecoveryPr,claimPolicyInstant,resolveRecoveryMergeRef} from './controller.mjs';
+import {REPO,RID,ROOT,ENVIRONMENT,manifest,challenge,approved,policies,preflight,recover,client,recoveryPrReady,readRecoveryPr,claimPolicyInstant,resolveRecoveryMergeRef,readConfirmedRecoveryMerge} from './controller.mjs';
 const sha=c=>c.repeat(40),own={id:RID,full_name:REPO};
 const m=manifest(JSON.stringify({operation:'recover',pr:1086,headSha:sha('a'),baseSha:sha('b'),sourceRunId:100,failedBotRunId:200}));
 const h={repository:REPO,repositoryId:String(RID),ref:'refs/heads/'+ROOT,protected:'true',attempt:'1',rootSha:sha('c'),environmentId:'7',runId:300};
@@ -36,7 +36,7 @@ function fixture(change=()=>{},mode='success',request=m){
    if(path.includes('/git/ref/tags/mid-cd-claims/'))return {status:200,data:{ref,object:{sha:record,type:'commit'}}};
    if(path.endsWith('/git/ref/heads/main'))return {status:200,data:{object:{sha:sha('f')}}};
    if(path.endsWith('/git/ref/heads/mid-stable'))return {status:200,data:{object:{sha:paths['repos/'+REPO+'/branches/mid-stable'].commit.sha}}};
-   if(merged&&path.endsWith('/pulls/'+m.pr))return {status:200,data:{...pr,merged:true,merge_commit_sha:sha('f'),merged_by:{login:'mid-release-bot-meteomartini[bot]',type:'Bot'}}};
+   if(merged&&path.endsWith('/pulls/'+m.pr))return {status:200,data:{...pr,state:'closed',merged:true,merge_commit_sha:sha('f'),merged_by:{login:'mid-release-bot-meteomartini[bot]',type:'Bot',id:333327823}}};
    assert.ok(Object.hasOwn(paths,path),'Unmodelled read: '+path);return {status:200,data:structuredClone(paths[path])};
   }
   if(path==='graphql')return {status:200,data:structuredClone(paths.graphql)};
@@ -52,6 +52,45 @@ function fixture(change=()=>{},mode='success',request=m){
  return {api,calls,paths};
 }
 const writes=c=>c.filter(x=>x.method!=='GET'&&x.path!=='graphql');
+test('PR-detail compatibility uses the supported merge-SHA response contract only for exact GETs',async()=>{
+ const calls=[];
+ const api=client('fixture-token-only',async(url,options)=>{
+  calls.push({url,method:options.method,version:options.headers['X-GitHub-Api-Version']});
+  const data=options.headers['X-GitHub-Api-Version']==='2022-11-28'?{merged:true,merge_commit_sha:sha('f')}:{merged:true};
+  return {status:200,url,redirected:false,headers:new Headers({'content-type':'application/json'}),body:new Response(JSON.stringify(data)).body};
+ });
+ const result=await api('GET','repos/'+REPO+'/pulls/1128');assert.equal(result.data.merge_commit_sha,sha('f'));
+ for(const [method,path] of [['GET','repos/'+REPO+'/pulls/1128/reviews?per_page=100'],['GET','repos/'+REPO+'/pulls?state=open'],['GET','repos/'+REPO+'/pulls/1128?unexpected=1'],['PUT','repos/'+REPO+'/pulls/1128/merge'],['POST','graphql'],['GET','repos/foreign/MID/pulls/1128']])await api(method,path);
+ assert.deepEqual(calls.map(c=>c.version),['2022-11-28',...Array(6).fill('2026-03-10')]);
+});
+const mergedSummary=()=>({number:m.pr,state:'closed',merged:true,head:{sha:m.headSha},base:{sha:m.baseSha,ref:'main'},merge_commit_sha:sha('f'),merged_by:{login:'mid-release-bot-meteomartini[bot]',id:333327823,type:'Bot'}});
+test('merge reconciliation admits bounded incomplete summaries only after exact App identity and SHA return',async()=>{
+ for(const pending of [{...mergedSummary(),merge_commit_sha:null},{...mergedSummary(),merged_by:null},{...mergedSummary(),state:'open',merged:false,merged_by:null}]){
+  let reads=0;const delays=[];
+  const api=async(method,path)=>{assert.equal(method,'GET');assert.equal(path,'repos/'+REPO+'/pulls/'+m.pr);return {status:200,data:++reads<3?pending:mergedSummary()}};
+  assert.equal((await readConfirmedRecoveryMerge(api,m,async ms=>delays.push(ms))).merge_commit_sha,sha('f'));
+  assert.equal(reads,3);assert.deepEqual(delays,[1000,2000]);
+ }
+});
+test('known foreign merge identities stop immediately; no write, second lookup or wait',async()=>{
+ for(const change of [p=>p.number++,p=>p.head.sha=sha('0'),p=>p.base.sha=sha('0'),p=>p.base.ref='other',p=>p.merged_by.login='other',p=>p.merged_by.type='User',p=>p.merged_by.id++,p=>p.merge_commit_sha='malformed']){
+  const p=mergedSummary();change(p);let reads=0,waits=0;
+  await assert.rejects(readConfirmedRecoveryMerge(async method=>{assert.equal(method,'GET');reads++;return {status:200,data:p}},m,async()=>waits++),/MERGE_UNCONFIRMED/);
+  assert.equal(reads,1);assert.equal(waits,0);
+ }
+});
+test('permanently absent merge SHA exhausts bounded GETs without inventing evidence; transport is never retried',async()=>{
+ let reads=0;const delays=[];
+ await assert.rejects(readConfirmedRecoveryMerge(async method=>{assert.equal(method,'GET');reads++;const p=mergedSummary();delete p.merge_commit_sha;return {status:200,data:p}},m,async ms=>delays.push(ms)),/MERGE_UNCONFIRMED/);
+ assert.equal(reads,3);assert.deepEqual(delays,[1000,2000]);
+ reads=0;await assert.rejects(readConfirmedRecoveryMerge(async()=>{reads++;throw Error('lost')},m,async()=>assert.fail('transport retry')),/lost/);assert.equal(reads,1);
+});
+test('full predeploy recovery tolerates one pending readback with exactly one claim, merge PUT and publisher resume',async()=>{
+ const f=predeployFixture(),original=f.api;let after=false,pending=true;
+ const api=async(method,path,body)=>{const r=await original(method,path,body);if(method==='PUT')after=true;else if(after&&method==='GET'&&path===prefix+'pulls/'+rm.pr&&pending){pending=false;r.data.merge_commit_sha=null}return r};api.readBotLog=original.readBotLog;
+ await recover(api,rm,h,pins);
+ assert.equal(f.calls.filter(c=>c.method==='PUT').length,1);assert.equal(f.calls.filter(c=>c.path.endsWith('/git/refs')).length,1);assert.equal(f.calls.filter(c=>c.path.endsWith('/rerun-failed-jobs')).length,1);assert.ok(f.calls.length<100);
+});
 test('canonical challenge binds all fields and root; extra/malformed keys refused',()=>{
  assert.equal(challenge(m,h.rootSha),challenge(manifest(JSON.stringify({...m})),h.rootSha));
  assert.notEqual(challenge(m,h.rootSha),challenge({...m,headSha:sha('0')},h.rootSha));
