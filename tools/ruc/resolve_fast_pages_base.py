@@ -6,6 +6,7 @@ import json
 import os
 import re
 import subprocess
+from verified_mid593_pages_baseline import verified_mid593_baseline
 
 REPOSITORY = 'MeteoMartini/MID'
 SHA = re.compile(r'[0-9a-f]{40}')
@@ -442,10 +443,13 @@ def resolve_installer_pages(expected_stable, api=gh_api, *, pending_release=None
     require(job.get('id') == job_id and job.get('run_id') == run_id
             and job.get('head_sha') == run['head_sha'],
             'untrusted Pages workflow job identity')
+    pinned_receipts = (verified_mid593_baseline(api, run, job, expected_stable, source, installed)
+                       if historical_job else None)
     if historical_job:
         attempt = job.get('run_attempt')
         require(run_link[2] and run['path'] == '.github/workflows/install-mid.yml'
-                and run.get('status') == 'completed' and run.get('conclusion') == 'success'
+                and run.get('status') == 'completed'
+                and (run.get('conclusion') == 'success' or pinned_receipts is not None)
                 and type(attempt) is int and type(run.get('run_attempt')) is int
                 and 1 <= attempt < run['run_attempt']
                 and (verify_inactive is not None or
@@ -468,9 +472,9 @@ def resolve_installer_pages(expected_stable, api=gh_api, *, pending_release=None
     passed = {step['name'] for step in job['steps'] if step['conclusion'] == 'success'}
     catalog_receipt = None
     if run['path'] == '.github/workflows/install-mid.yml':
-        if run['conclusion'] == 'failure':
+        if run['conclusion'] == 'failure' and pinned_receipts is None:
             catalog_receipt = verified_catalog_only_installer(api, run, job, expected_stable, source, installed)
-        require(run['head_sha'] == source and (run['conclusion'] == 'success' or catalog_receipt is not None)
+        require(run['head_sha'] == source and (run['conclusion'] == 'success' or catalog_receipt is not None or pinned_receipts is not None)
                 and job['conclusion'] == 'success'
                 and any(re.fullmatch(r'GitHub-Pages-Deployment · Versuch [1-3]', step) for step in passed),
                 'Pages deployment job or installer attempt does not match')
@@ -543,6 +547,9 @@ def resolve_installer_pages(expected_stable, api=gh_api, *, pending_release=None
                 and api(f'actions/jobs/{job_id}') == job
                 and api(f'actions/runs/{run_id}/artifacts?per_page=100') == inventory,
                 'historical Pages evidence changed during scan')
+    if pinned_receipts is not None:
+        require(all(api(path) == expected for path, expected in reversed(pinned_receipts)),
+                'pinned published baseline evidence changed during public proof')
     if catalog_receipt is not None:
         receipt_path, receipt_inventory = catalog_receipt
         require(api(f'actions/runs/{run_id}') == run and api(receipt_path) == receipt_inventory

@@ -63,3 +63,6 @@ for(const [scenario,ok,writes] of [['success',true,1],['already',true,0],['recov
  if(scenario==='recover')assert.equal(result.reads,6,'all three fences repeat before every write');
 }
 console.log('Native promotion shell: exact status lag recovers; exhaustion, drift, ancestry, other violations and malformed/403 responses fail closed.');
+
+// Installer admission and historical public-byte recovery counterexamples.
+await import('../tools/ci/installer-profile-preflight.test.mjs');
