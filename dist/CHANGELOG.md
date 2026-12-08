@@ -1,3 +1,8 @@
+# MID v0.9.85.586
+
+- Der Radar-Nowcast unterscheidet fehlende Daten, belegte Trockenheit und unvollständige Niederschlagsmengen klarer. Unbelegte Zeitfenster werden nicht als 0 mm dargestellt.
+- Wetterzwilling: lokale Korrekturen und Wetterregimes werden nur mit tatsächlich belegten Parameter-Vergleichstagen und gültigen Niederschlagsdaten erläutert.
+
 # MID v0.9.85.585
 
 - Die Vorbereitung künftiger Entwicklungswerkzeug-Updates wird abgesichert.

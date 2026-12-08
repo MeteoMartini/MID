@@ -31,7 +31,10 @@ const archive=twinArchiveEvidence([
 ],today,valid);
 assert.deepEqual(archive,{independentDays:1,latestDate:'2026-11-20',sources:['DWD']},'Nur abgeschlossene eindeutige unabhängig qualifizierte Messreferenzen; Fallback aktualisiert Archiv nicht');
 assert.deepEqual(twinArchiveEvidence([dated('2026-11-25','reanalysis','ERA5')],today,valid),{independentDays:0,latestDate:undefined,sources:[]},'Reanalyse allein ist keine unabhängige Archiv-Evidenz');
-assert.ok(source.includes('observationTimelineComplete(row.rows)'),'Lückenfreie Messdeckung gilt auch für Niederschlag');
+assert.ok(source.includes('observationTimelineComplete(item.rows)'),'Lückenfreie unabhängige Temperaturmessdeckung');
+assert.ok(source.includes('precipitationTotal(group,date,timezone)'),'Niederschlag erfordert Tagesfenster und native Intervalle');
+assert.ok(source.includes('verifyTwinDailyAccumulation({...window,sourceId:source.id},intervals)'),'Native Tagesakkumulation muss produktiv geprüft werden');
+assert.ok(source.includes('referenceWithVerifiedDailyRain(reference,capture.timezone)'),'Altarchive ohne Tagesbeleg dürfen keinen Niederschlagsskill erhalten');
 const continuousDeclaration=ast.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='observationTimelineComplete');
 const coverageDeclaration=ast.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='observationCoverageHours');
 assert.ok(continuousDeclaration&&coverageDeclaration,'Lückenfreie Messzeitprüfung fehlt');
@@ -42,4 +45,24 @@ assert.equal(complete(records),true,'20 echte stündliche Messungen sind zeitlic
 assert.equal(complete(records.filter((_,i)=>i<=6||i>=14)),false,'Siebenstündige Messlücke darf nicht als Tagesdeckung gelten');
 assert.equal(complete(records.slice(0,8)),false,'Nur acht Stunden sind keine Tagesreferenz');
 assert.equal(complete(records.slice(0,11)),false,'Nur elf Messungen sind zu wenig');
+
+// Execute the actual production interval verifier, including DST day lengths.
+const rainSource=readFileSync(new URL('../src/twinPrecipitationPeriodEvidence.ts',import.meta.url),'utf8');
+const rainAst=ts.createSourceFile('twinPrecipitationPeriodEvidence.ts',rainSource,ts.ScriptTarget.Latest,true);
+const rainFn=rainAst.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='verifyTwinDailyAccumulation');
+assert.ok(rainFn,'Native Tagesakkumulationsprüfung fehlt');
+const rainJs=ts.transpileModule(rainFn.getText(rainAst),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
+const rainExports={};
+const verifyRain=new Function('exports',rainJs+'\\nreturn verifyTwinDailyAccumulation;')(rainExports);
+for(const [start,end,hours] of [['2026-03-29T00:00:00+01:00','2026-03-30T00:00:00+02:00',23],['2026-02-01T00:00:00+01:00','2026-02-02T00:00:00+01:00',24],['2026-10-25T00:00:00+02:00','2026-10-26T00:00:00+01:00',25]]){
+ const startMs=Date.parse(start),endMs=Date.parse(end),sourceId='synthetic-station';
+ const window={startMs,endMs,sourceId};
+ const intervals=Array.from({length:hours},(_,i)=>({sourceId,startMs:startMs+i*3600000,endMs:startMs+(i+1)*3600000,amountMm:0}));
+ assert.deepEqual(verifyRain(window,intervals),{status:'complete',totalMm:0,expectedHours:hours,intervals:hours});
+ assert.equal(verifyRain(window,intervals.filter((_,i)=>i!==1)).status,'incomplete');
+ assert.equal(verifyRain(window,[intervals[0],...intervals]).status,'invalid');
+ assert.equal(verifyRain(window,[{...intervals[0],sourceId:'other'},...intervals.slice(1)]).status,'invalid');
+ assert.equal(verifyRain(window,[{...intervals[0],amountMm:100000},...intervals.slice(1)]).totalMm,100000);
+}
+
 console.log('P1 Prognosegüte: unabhängige Messwerte, Deckung und Ausgabe-Regime geprüft.');
