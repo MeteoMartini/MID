@@ -5,7 +5,7 @@ import {spawnSync} from 'node:child_process';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
-import {observeInstallerProfile} from '../tools/ci/installer-profile-preflight.mjs';
+import {observeInstallerProfile} from './installer-profile-preflight.mjs';
 const sha='a'.repeat(40),base='b'.repeat(40),root='c'.repeat(40),github='d'.repeat(40),workflows='e'.repeat(40);
 const known='f19bca35799d1b7402153fccde7c0e74f6fbb18f';
 const fixture=()=>({['git/commits/'+sha]:{sha,tree:{sha:root}},['git/trees/'+root]:{sha:root,truncated:false,tree:[{path:'.github',mode:'040000',type:'tree',sha:github}]},['git/trees/'+github]:{sha:github,truncated:false,tree:[{path:'workflows',mode:'040000',type:'tree',sha:workflows}]},['git/trees/'+workflows]:{sha:workflows,truncated:false,tree:[{path:'install-mid.yml',mode:'100644',type:'blob',sha:known}]}});
@@ -59,7 +59,7 @@ print(json.dumps(d[p]))
 `,{mode:0o755});
   const compiled=spawnSync('python3',['-m','py_compile',join(dir,'gh')],{encoding:'utf8'});
   assert.equal(compiled.status,0,compiled.stderr);
-  const cli=fileURLToPath(new URL('../tools/ci/mid-review-premerge-guard.mjs',import.meta.url));
+  const cli=fileURLToPath(new URL('./mid-review-premerge-guard.mjs',import.meta.url));
   const r=spawnSync(process.execPath,[cli],{encoding:'utf8',env:{...process.env,PATH:dir+':'+process.env.PATH,GH_TOKEN:'fixture-no-network-token',GITHUB_REPOSITORY:'MeteoMartini/MID',PR_NUMBER:'1128',EXPECTED_HEAD_SHA:sha,EXPECTED_BRANCH:'codex/v0.9.85.594-installer-preflight',EXPECTED_SOURCE_BASE_SHA:base,FIXTURE_ROOT:dir,FIXTURE_SCENARIO:scenario}});
   assert.equal(r.status,scenario==='known'?0:1,r.stdout+r.stderr+'\nCALLS:'+readFileSync(join(dir,'calls'),'utf8'));
   if(scenario.includes('unknown'))assert.match(r.stderr,/MID_REVIEW_INSTALLER_PROFILE_UNRECOGNIZED/);
@@ -72,7 +72,7 @@ print(json.dumps(d[p]))
 });
 
 test('pinned historical Pages basis retains all original and public-byte counterexamples',()=>{
- const script=fileURLToPath(new URL('../tools/ruc/test_verified_mid593_pages_baseline.py',import.meta.url));
+ const script=fileURLToPath(new URL('../ruc/test_verified_mid593_pages_baseline.py',import.meta.url));
  const r=spawnSync('python3',[script],{encoding:'utf8',timeout:30000});
  assert.equal(r.status,0,r.stdout+r.stderr);
 });

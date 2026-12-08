@@ -491,7 +491,6 @@
     "scripts/test-install-node-modules-directory-bootstrap-09397.mjs",
     "scripts/test-install-release-zip-validation-093910.mjs",
     "scripts/test-install-workflow-registry-retries-097840.mjs",
-    "scripts/test-installer-profile-preflight-0985594.mjs",
     "scripts/test-installer-sharding-0985193.mjs",
     "scripts/test-installer-verification-budget-0985190.mjs",
     "scripts/test-interaction-performance-cleanup-08155.mjs",
