@@ -1,3 +1,8 @@
+# MID v0.9.85.587 · Verlässlichere Luftqualitätsangaben und getrennte Quellen
+
+- main=mid-stable v0.9.85.586 9c377cb43fda0b097a75c407ecd54c09f0a3bcec; Source47939922201, Bot47941685269, Installer47941910093 und geschützte Nachattestierung47945207649 SUCCESS.
+- Donor #1027 16851d7f9d183c9d99f9d3512d56e084fcf2247c; vorherige .585 Basis d23b38d6c9c6bd952b271e8b7f447fcc1eb6452e. Vollständiger Blattvergleich 21 Pfade, 3 Überlappungen, kein alter Vollbaum.
+
 # MID v0.9.85.586 · Verlässlichere Radar-Niederschlagsmengen und Wetterzwilling-Belege
 
 - Main=mid-stable=latest v0.9.85.585 d23b38d6c9c6bd952b271e8b7f447fcc1eb6452e; Installer47906422157 SUCCESS.

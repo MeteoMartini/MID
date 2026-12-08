@@ -1,3 +1,10 @@
+## MID v0.9.85.587 · 2026-12-08 · Verlässlichere Luftqualitätsangaben und getrennte Quellen
+
+- Selektiver Intake #1027 auf .586: 18 unveränderte bzw. neue Original-Endblobs, vier konfliktfreie AQI-Hunks in App.tsx und ein Hunk in den identischen Workeraggregaten. Donor-Patch exakt reproduziert und Rückwärtsanwendung auf Stable bytegenau. Kanonischer Workerfragment-Austausch ergibt identischen Workerinhalt; die .586-Version und Radaränderungen bleiben erhalten.
+- Vorheriger Donor-HEAD 16851d7f9d183c9d99f9d3512d56e084fcf2247c: Draft-QA 47938901501 und SHA/Blob 47938958229 SUCCESS. Diese Nachweise gelten nicht für den neuen kombinierten HEAD. Neue vollständige Draft-/Source-/Installer-/Worker-/Pages-/Stable-Gates erforderlich.
+- Live-Abfrage des bestehenden öffentlichen UBA-Adapters für Berlin (Firecrawl 01a25414-bfb5-72c8-93c0-49eb0b00b0a5): HTTP 200, available=false, configured=false, Worker meldet .570. Kein Nachweis realer Stationswerte oder Adapter-Einheiten/Zeitbasis. Keine neue Quelle oder Adapteraktivierung. Mobile/Tablet/Desktop, Zoom, Light/Dark, Fokus und Touch prüfen; physische iOS/VoiceOver separat. #1027 erst nach Promotion und Umfangsabgleich schließen.
+- P0 #1111 bleibt getrennt wegen geschützter Recovery-Root-Kompatibilität; #446 und #1045 bleiben offene Fachowner. Keine Änderung von Releasegates, Warnregeln, Budgets, Abhängigkeiten oder Secrets. Rollback vor Merge: Draft halten; danach qualifizierter Gegenrelease.
+
 ## MID v0.9.85.586 · 2026-12-07 · Verlässlichere Radar-Niederschlagsmengen und Wetterzwilling-Belege
 
 - Selektiver gemeinsamer Intake #905/#910 und #929 auf unveränderter .585-Produktbasis; keine neue Quelle, Warnschwelle, Abhängigkeit, Workflow oder Budgetänderung. Originale Draft-QA 47907439087 und 47908568645 SUCCESS; vollständige neue kombinierte native QA erforderlich.

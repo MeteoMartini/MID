@@ -1,3 +1,8 @@
+# MID v0.9.85.587
+
+- Die Luftqualitätsanzeige unterscheidet den vom Modell gelieferten europäischen Index, einzelne Schadstoffe und unvollständige Angaben. Fehlende Messwerte werden nicht als 0 dargestellt.
+- Modellwerte und verfügbare UBA-Stationsmessungen bleiben getrennt. Widersprüchliche Indizes erhalten keine scheinbar eindeutige Gesamtbewertung.
+
 # MID v0.9.85.586
 
 - Der Radar-Nowcast unterscheidet fehlende Daten, belegte Trockenheit und unvollständige Niederschlagsmengen klarer. Unbelegte Zeitfenster werden nicht als 0 mm dargestellt.
