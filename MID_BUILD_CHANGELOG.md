@@ -1,3 +1,8 @@
+## MID v0.9.85.591 · 2026-12-08 · Verlässlichere Niederschlagssummen und präzisere Release-Messung
+
+- LC2.5: selektiver exakter Vier-Pfad-Intake der Spezialdonoren 2f45a18d561a6e80a511a4474708e1e0b99a8e02 (#446) und ccca529b413a25ffdd4fce1b27cc3f3edbc0d9c6 (#526). Zweiter Donor auf .589; beide Vorblobs und Modi auf .590 identisch. Beobachtung der Full-/Fast-RUC-Guard-Dauer in Pages-Phasen vervollständigt; keine Änderung von Freigaben, Workflow, Reuse oder Deployverhalten.
+- Spezialchat-Assertions sind historische Vorqualifikation, kein kombinierter nativer PASS. Frische exakte Draft-/Source-/Installer-/Deployment-Gates und relevante Raster-/Zeitfenster-/Browserregressionen erforderlich. #446/#526 bleiben wegen Originaldatenversorgung, Reuse- und weiteren Release-Nachweisen offen; #914 absolute Zeitprovenienz separat. Keine neuen Provider, Abhängigkeiten, Requests, Kosten oder Berechtigungen. Rollback vor Merge: Draft halten; danach qualifizierter Gegenrelease.
+
 ## MID v0.9.85.590 · 2026-12-08 · Verlässlichere Geländekorrekturen und Neuschnee-Zeitfenster
 
 - LC2.3: selektiver Acht-Pfad-Intake der Donoren 4401c8d50b9e80ceea8aeb97ec06a26d8e060124 (#1045) und dce315538291999eb5b48936ab094ca25e7086d5 (#510) aus Vorbereitungs-Draft #1121 HEAD d51f125df5cd3d316c12a927330fc478a7484a86; a4c43585ff927fbfeab22fb8319ab93741143558 wegen Überlappung nicht zusätzlich importiert. Sieben Vorblobs und ein neuer Pfad auf .589 unverändert. Keine neuen Provider, Abhängigkeiten, Workflow- oder Berechtigungsänderungen.

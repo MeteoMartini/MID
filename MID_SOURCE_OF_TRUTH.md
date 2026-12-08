@@ -1,3 +1,8 @@
+# MID v0.9.85.591 · Verlässlichere Niederschlagssummen und präzisere Release-Messung
+
+- main=mid-stable=Tag/latest v0.9.85.590 a78643d707f19cad318505c03c5e01657e3dae4b; geschützte Nachabnahme 48038421499 Source-Signatur und unabhängiger Verifier success, A/B-Signatur skipped, Controller NO_QUEUED_SUCCESSOR.
+- Vollständige untrunkierte Originalbaumvergleiche der beiden Donoren; exakt vier Fach-/Testblobs, Vorblobs und Dateimodi verifiziert. Versionsspiegel bleiben bis Installer auf .590.
+
 # MID v0.9.85.590 · Verlässlichere Geländekorrekturen und Neuschnee-Zeitfenster
 
 - main=mid-stable=Tag v0.9.85.589 7b10091e2ea2f433efe2e505de45f856d03a7399; Installer 48020356858 vollständig success inklusive Worker, Pages Versuch 2, Stable und Release-Katalog.

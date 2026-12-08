@@ -1,3 +1,8 @@
+# MID v0.9.85.591
+
+- Niederschlagssummenkarten unterscheiden Mess- und Prognosedaten strenger und weisen ungültige Rastermaxima oder vollständig fehlende Raster ab. Echte Nullwerte bleiben gültig.
+- Die Validierung großer Summenraster benötigt nur einen Wertedurchlauf; die bisherigen Zeitfenster und Einheiten bleiben erhalten.
+
 # MID v0.9.85.590
 
 - Ungültige Höhenprofile werden nicht als gültige Geländedaten übernommen. Ältere ungeprüfte Geländecache-Einträge werden bedarfsgerecht ersetzt.
