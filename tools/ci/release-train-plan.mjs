@@ -94,7 +94,22 @@ export async function inspectParallelPreparation(manifest,repository,read){
   }
   return {pr:pin.pr,headSha:pin.headSha,files};
  });
- return {plan:{schema:1,candidateMode:'parallel-preparation',state:conflicts.length?'PREPARATION_CONFLICT_REVIEW_REQUIRED':'PARALLEL_PREPARATION_OBSERVED',validForPreparationReview:conflicts.length===0,validForIntegrationReview:false,readyAuthorized:false,writeAuthorized:false,releaseAuthorized:false,requiresFreshPromotedStable:true,conflicts,blockers:conflicts.map(c=>'Overlap '+c.path+' (#'+c.pr+')'),observations:['Advisory only; requalify exact successor on freshly promoted Stable. No version reservation.'],candidates:m.changes.map(c=>c.pr),totalChangedFiles:owners.size},current:{mainSha:m.mainSha,stableSha:m.stableSha,repository},verifiedCandidates:candidates};
+ // Advisory preparation focus only, in the coordinator's already prioritized
+ // manifest order. A conflicting sibling must not idle a disjoint Draft.
+ // All exact-head, comparison and ref checks above remain mandatory.
+ const reviewFirst=[],deferred=[],selectedPaths=new Map(),preparationLimit=2;
+ for(const candidate of candidates){
+  const pin={pr:candidate.pr,headSha:candidate.headSha};
+  if(conflicts.some(c=>c.pr===candidate.pr&&c.with==='predecessor')){
+   deferred.push({...pin,reason:'PREDECESSOR_OVERLAP'});continue;
+  }
+  const withPr=[...selectedPaths].find(([,files])=>candidate.files.some(p=>files.some(q=>overlaps(p,q))))?.[0];
+  if(withPr!==undefined){deferred.push({...pin,reason:'SELECTED_PATH_OVERLAP',withPr});continue;}
+  if(reviewFirst.length>=preparationLimit){deferred.push({...pin,reason:'PREPARATION_CAPACITY'});continue;}
+  reviewFirst.push(pin);selectedPaths.set(candidate.pr,candidate.files);
+ }
+ const preparationFocus={limit:preparationLimit,order:'manifest-order',reviewFirst,deferred,readyAuthorized:false,writeAuthorized:false,releaseAuthorized:false};
+ return {plan:{schema:1,candidateMode:'parallel-preparation',state:conflicts.length?'PREPARATION_CONFLICT_REVIEW_REQUIRED':'PARALLEL_PREPARATION_OBSERVED',validForPreparationReview:conflicts.length===0,validForIntegrationReview:false,readyAuthorized:false,writeAuthorized:false,releaseAuthorized:false,requiresFreshPromotedStable:true,preparationFocus,conflicts,blockers:conflicts.map(c=>'Overlap '+c.path+' (#'+c.pr+')'),observations:['Advisory only; requalify exact successor on freshly promoted Stable. No version reservation.'],candidates:m.changes.map(c=>c.pr),totalChangedFiles:owners.size},current:{mainSha:m.mainSha,stableSha:m.stableSha,repository},verifiedCandidates:candidates};
 }
 
 export function analyzeCandidates(manifest, current, pullRequests) {

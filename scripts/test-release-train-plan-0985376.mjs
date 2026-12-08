@@ -1029,4 +1029,42 @@ test('parallel preparation rejects a changed predecessor squash tree',async()=>{
 test('parallel preparation detects file-directory conflicts and both rename sides',async()=>{for(const pair of [['src/a.ts','src/a.ts/child'],['src/a.ts/child','src/a.ts'],['src/a.ts','elsewhere']]){const q=fixture(true);q.data['compare/'+a+'...'+b+'?per_page=100&page=1'].files[0].filename=pair[0];const file=q.data['compare/'+a+'...'+c+'?per_page=100&page=1'].files[0];file.filename=pair[1];if(pair[1]==='elsewhere'){file.status='renamed';file.previous_filename=pair[0];}const x=await inspectParallelPreparation(q.manifest,repo,q.read);assert.equal(x.plan.validForPreparationReview,false);assert.equal(x.plan.releaseAuthorized,false);}});
 test('parallel preparation detects prefix conflict between successors',async()=>{const q=fixture(true);q.manifest.changes.push({pr:3,headSha:f});q.data['pulls/3']=JSON.parse(JSON.stringify(q.data['pulls/2']));q.data['pulls/3'].number=3;q.data['pulls/3'].head.sha=f;q.data['pulls/3'].head.ref='chatgpt/test-third';const k='compare/'+a+'...'+f+'?per_page=100&page=1';q.data[k]=JSON.parse(JSON.stringify(q.data['compare/'+a+'...'+c+'?per_page=100&page=1']));q.data[k].commits[0].sha=f;q.data[k].files[0].filename='src/b.ts/child';const x=await inspectParallelPreparation(q.manifest,repo,q.read);assert.equal(x.plan.validForPreparationReview,false);assert.equal(x.plan.conflicts.some(v=>v.with===2),true);});
 test('parallel preparation discards changed comparison or PR on readback',async()=>{for(const kind of ['compare','pr','refs']){const q=fixture(true),counts=new Map();const path=kind==='compare'?'compare/'+a+'...'+c+'?per_page=100&page=1':kind==='pr'?'pulls/2':'branches/main';const read=async p=>{const x=await q.read(p);counts.set(p,(counts.get(p)||0)+1);if(p===path&&counts.get(p)===2){if(kind==='compare')x.files[0].sha=e;else if(kind==='pr')x.head.sha=f;else x.commit.sha=f;}return x;};await assert.rejects(inspectParallelPreparation(q.manifest,repo,read));}});
+
+test('adaptive preparation keeps disjoint work moving without clearing combined conflict or authorization',async()=>{
+ const q=fixture(true),clone=x=>JSON.parse(JSON.stringify(x));
+ const add=(pr,head,path)=>{q.manifest.changes.push({pr,headSha:head});q.data['pulls/'+pr]={...clone(q.data['pulls/2']),number:pr};q.data['pulls/'+pr].head.sha=head;q.data['pulls/'+pr].head.ref='chatgpt/test-'+pr;
+  const k='compare/'+a+'...'+head+'?per_page=100&page=1';q.data[k]=clone(q.data['compare/'+a+'...'+c+'?per_page=100&page=1']);q.data[k].commits[0].sha=head;q.data[k].files[0].filename=path;};
+ q.data['compare/'+a+'...'+c+'?per_page=100&page=1'].files[0].filename='src/a.ts';
+ add(3,'1'.repeat(40),'src/b.ts');add(4,'2'.repeat(40),'src/b.ts/child');add(5,'3'.repeat(40),'src/c.ts');add(6,'4'.repeat(40),'src/d.ts');
+ const {plan}=await inspectParallelPreparation(q.manifest,repo,q.read);
+ const focus=plan.preparationFocus;
+ assert.equal(plan.validForPreparationReview,false);
+ assert.equal(plan.requiresFreshPromotedStable,true);
+ assert.deepEqual(focus.reviewFirst.map(p=>p.pr),[3,5]);
+ assert.deepEqual(focus.deferred.map(p=>[p.pr,p.reason,p.withPr??null]),[[2,'PREDECESSOR_OVERLAP',null],[4,'SELECTED_PATH_OVERLAP',3],[6,'PREPARATION_CAPACITY',null]]);
+ for(const key of ['readyAuthorized','writeAuthorized','releaseAuthorized']){assert.equal(plan[key],false);assert.equal(focus[key],false);}
+ assert.equal(plan.validForIntegrationReview,false);
+});
+test('adaptive preparation preserves manifest order, checks rename sources and never selects an overlapping second candidate',async()=>{
+ const q=fixture(false),clone=x=>JSON.parse(JSON.stringify(x));
+ const head='1'.repeat(40),path='compare/'+a+'...'+head+'?per_page=100&page=1';
+ q.manifest.changes.unshift({pr:3,headSha:head});
+ q.data['pulls/3']=clone(q.data['pulls/2']);q.data['pulls/3'].number=3;q.data['pulls/3'].head.sha=head;q.data['pulls/3'].head.ref='chatgpt/test-third';
+ q.data[path]=clone(q.data['compare/'+a+'...'+c+'?per_page=100&page=1']);q.data[path].commits[0].sha=head;
+ q.data[path].files[0]={filename:'src/moved.ts',previous_filename:'src/b.ts',status:'renamed',sha:f};
+ const {plan}=await inspectParallelPreparation(q.manifest,repo,q.read);
+ assert.deepEqual(plan.preparationFocus.reviewFirst.map(p=>p.pr),[3]);
+ assert.equal(plan.preparationFocus.deferred[0].withPr,3);
+ assert.equal(plan.validForPreparationReview,false);
+ assert.equal(plan.releaseAuthorized,false);
+});
+test('adaptive preparation does not grant authorization even for one disjoint candidate',async()=>{
+ const q=fixture(false),{plan}=await inspectParallelPreparation(q.manifest,repo,q.read);
+ assert.equal(plan.validForPreparationReview,true);
+ assert.deepEqual(plan.preparationFocus.reviewFirst,[{pr:2,headSha:c}]);
+ assert.deepEqual(plan.preparationFocus.deferred,[]);
+ assert.equal(plan.preparationFocus.readyAuthorized,false);
+ assert.equal(plan.preparationFocus.writeAuthorized,false);
+ assert.equal(plan.preparationFocus.releaseAuthorized,false);
+});
 }

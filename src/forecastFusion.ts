@@ -730,7 +730,7 @@ function precipitationParts(hour:Hour,target:number){
 }
 
 function nearestFusionHour<T extends {epoch:number}>(hours:T[],epoch:number){let best:T|undefined,distance=Infinity;for(const hour of hours){const delta=Math.abs(Number(hour.epoch)-epoch);if(delta<distance){best=hour;distance=delta}}return distance<=35*60000?best:undefined}
-function blendToward(base:number,target:unknown,strength:number,cap:number){const value=Number(target);if(!Number.isFinite(value)||strength<=0)return base;return base+clamp(value-base,-cap,cap)*strength}
+function blendToward(base:number,target:unknown,strength:number,cap:number){if(!Number.isFinite(base)||typeof target!=='number'||!Number.isFinite(target)||!Number.isFinite(strength)||strength<=0||strength>1||!Number.isFinite(cap)||cap<0)return base;return base+clamp(target-base,-cap,cap)*strength}
 function relativeHumidityFromTemperatureDewPoint(temperature:number,dewPoint:number){
  if(!Number.isFinite(temperature)||!Number.isFinite(dewPoint))return Number.NaN;
  const vapor=Math.exp((17.625*dewPoint)/(243.04+dewPoint)),saturation=Math.exp((17.625*temperature)/(243.04+temperature));
@@ -847,7 +847,7 @@ export function applyForecastFusionHours(hours:Hour[],baseDays:Day[],fusedDays:D
    if(adjustment){const temperature=next.temperature*adjustment.temperatureScale+adjustment.temperatureOffset,temperatureDelta=temperature-next.temperature,wind=Math.max(0,next.wind*adjustment.windScale),gust=Math.max(wind,next.gust*adjustment.gustScale);next=withCanonicalUtci({...next,temperature,apparent:next.apparent+temperatureDelta,wind,gust});changed=true}
   }
   if(!mosmixUsable)return next;
-  const mosmix=nearestFusionHour(mosmixHours,hour.epoch);if(!mosmix)return next;
+  const mosmix=nearestFusionHour(mosmixHours,hour.epoch);if(!mosmix||(!Number.isFinite(mosmix.temperature)&&!Number.isFinite(mosmix.dewPoint)&&!Number.isFinite(mosmix.humidity)&&!Number.isFinite(mosmix.pressure)&&!Number.isFinite(mosmix.wind)&&!Number.isFinite(mosmix.gust)))return next;
   const leadHours=(hour.epoch-now)/3600000;if(leadHours<-.5||leadHours>168)return next;
   const leadStrength=mosmixHourlyLeadStrength(leadHours),temperatureStrength=leadStrength*mosmixQuality,temperature=blendToward(next.temperature,mosmix.temperature,temperatureStrength,3),temperatureDelta=temperature-next.temperature,rawDewPoint=blendToward(next.dewPoint,mosmix.dewPoint,leadStrength*mosmixQuality*.7,4),dewPoint=Math.min(temperature,rawDewPoint),derivedHumidity=relativeHumidityFromTemperatureDewPoint(temperature,dewPoint),humidity=Number.isFinite(derivedHumidity)?derivedHumidity:blendToward(next.humidity,mosmix.humidity,leadStrength*mosmixQuality*.55,18),pressure=blendToward(next.pressure,mosmix.pressure,leadStrength*mosmixQuality*.35,5),wind=Math.max(0,blendToward(next.wind,mosmix.wind,leadStrength*mosmixQuality*.58,7)),gust=Math.max(wind,blendToward(next.gust,mosmix.gust,leadStrength*mosmixQuality*.58,10));
   changed=true;return withCanonicalUtci({...next,temperature,apparent:next.apparent+temperatureDelta,humidity,dewPoint,pressure,wind,gust});

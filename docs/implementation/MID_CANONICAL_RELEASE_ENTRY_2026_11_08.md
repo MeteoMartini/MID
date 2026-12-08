@@ -30,3 +30,6 @@ Die formale Trennung zwischen einer bewusst isolierten **Draft-PR-Qualifikation*
 ## Was ausdrücklich nicht geändert wird
 
 Keine CODEOWNERS- oder Ruleset-Änderung, keine Lockerung von Source- oder Installer-Gates, keine automatischen Selbst-Approvals, keine neuen Credentials/Kosten, kein neuer Merge-Pfad, keine manuelle Stable-Promotion, keine Umdeutung meteorologischer NoData-Werte und keine behaupteten realen iOS-Geräteprüfungen.
+
+## Verbindlicher Anschluss: MID Adaptive Release Pipeline (08.12.2026)
+Die aktuelle zentrale Arbeitsarchitektur steht in `docs/releases/MID_RELEASE_TRAIN_PREPARATION.md` und ergänzt diesen bestehenden Source-Entry-Vertrag. Genau ein produktiver Train, höchstens zwei beratende Vorbereitungsschwerpunkte, frische Stable-Requalifikation und genau ein qualifizierter kanonischer Queue-Nachfolger. Der vorhandene geschützte Aktivierungs-/Recheck-Pfad und die bestehende Leit-Integration werden genutzt, sobald der jeweilige neue Bestandteil tatsächlich promoviert und nativ abgenommen ist. Keine vorzeitige Ready-Freigabe, keine zusätzliche Review-/Wartepflicht, kein weiterer Scheduler oder Publisher und keine Veränderung der bestehenden Gate-Reihenfolge.

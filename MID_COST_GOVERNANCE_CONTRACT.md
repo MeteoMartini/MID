@@ -46,3 +46,6 @@ Auch spätere Schritte zur nativen iOS-/Android-Veröffentlichung werden nur nac
 ## 6. Nachhaltigkeit
 
 Jede neue externe Quelle oder Infrastruktur wird zusätzlich nach laufender Wartung, Ausfallrisiko, Lizenz, Datenvolumen und Kostenrisiko bewertet. Eine marginale Modell- oder Featureverbesserung rechtfertigt keine dauerhaften Kosten ohne ausdrückliche Entscheidung.
+
+## MID Adaptive Release Pipeline (08.12.2026)
+Die zentrale Arbeitsregel in `docs/releases/MID_RELEASE_TRAIN_PREPARATION.md` gilt auch für Build-, CI-, API-, Speicher- und Betriebsbudgets. Technische Ressourcenlimits anhand SHA-gebundener, vergleichbarer Ist-Messungen, Qualitätsnutzen, gesamtem Aufwand, Fehler-/Retry- und Ausfallrisiko begründet enger oder weiter kalibrieren; fehlende Werte bleiben unbekannt. Kostenfreie Kontingente und vorhandene Dienste gezielt auslasten, keine zusätzlichen Publisher oder redundanten Agentenläufe. Diese Regel ändert weder USD-/EUR-Ausgabenlimits noch Anbieter- oder Lizenzgrenzen: jede neue zahlungspflichtige Ausgabe bedarf der separaten konkreten Freigabe nach Abschnitt 1.

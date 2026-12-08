@@ -285,3 +285,35 @@ test('GitHub offset timestamps and valid leap days are measured, impossible loca
  assert.equal(analyzeRunPhases(r).phases.setup.wallSeconds,null);
  assert.equal(analyzeRunPhases(r).phases.setup.missing,1);
 });
+
+test('missing sibling step inventory prevents shortened generic setup, npm and build totals',()=>{
+ const a=job('Core-Regression · core-1/4',0,10,[
+  step('Set up job',0,1),step('Abhängigkeiten reproduzierbar installieren',1,3),
+  step('SHA-identischen Produktionsbuild für Core-Regression erzeugen',3,6)]);
+ for(const inventory of [undefined,null,[],{}]){
+  const b={...job('Core-Regression · core-2/4',0,10),steps:inventory};
+  const r=run(29,[a,b]),p=analyzeRunPhases(r).phases;
+  for(const name of ['setup','npm','build']){
+   assert.equal(p[name].observed,1);
+   assert.equal(p[name].missing,1);
+   assert.equal(p[name].wallSeconds,null);
+   assert.equal(p[name].runnerSeconds,null);
+   assert.equal(analyzePhaseCohort([r]).summary[name].measuredRuns,0);
+  }
+  assert.equal(p.core.runnerSeconds,1200);
+ }
+});
+test('generic phase inventory distinguishes observed zero, absent and skipped jobs',()=>{
+ const a=job('Core-Regression · core-1/4',0,2,[step('Set up job',0,0)]);
+ const r=run(30,[a,job('Unrelated skipped',0,0,[],'skipped')]);
+ const p=analyzeRunPhases(r).phases;
+ assert.equal(p.setup.wallSeconds,0);
+ assert.equal(p.setup.missing,0);
+ assert.equal(p.npm.observed,0);
+ assert.equal(p.npm.missing,0);
+ assert.equal(p.npm.wallSeconds,null);
+ r.previousAttemptJobs=[job('Earlier cancelled job',-5,-2,[],'cancelled')];
+ const retry=analyzeRunPhases(r).phases;
+ assert.equal(retry.setup.missing,1);
+ assert.equal(retry.setup.wallSeconds,null);
+});

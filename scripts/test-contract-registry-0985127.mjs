@@ -11,4 +11,14 @@ assert.equal(new Set(rows.map(row=>row.id)).size,rows.length);
 for(const row of rows){assert.match(row.path,/^MID_.*CONTRACT.*\.md$/);assert.ok(['active','historical'].includes(row.status));await access(new URL('../'+row.path,import.meta.url));}
 const actual=(await readdir(new URL('../',import.meta.url))).filter(name=>/^MID_.*CONTRACT.*\.md$/i.test(name)).sort();
 assert.deepEqual([...paths].sort(),actual,'contracts/index.json muss jeden normativen Root-Vertrag exakt einmal registrieren.');
+// Cross-contract release operating policy is centralized, never copied into
+// individual domain semantics. Guard the references in existing contract QA.
+const architecture='docs/releases/MID_RELEASE_TRAIN_PREPARATION.md';
+assert.ok(registry.policy.includes('MID Adaptive Release Pipeline')&&registry.policy.includes(architecture),'Global release operating policy missing from contract registry');
+for(const path of ['AGENTS.md','MID_CHATGPT_GITHUB_CONTRACT.md','MID_COST_GOVERNANCE_CONTRACT.md','MID_REPLIT_HANDOFF_CONTRACT.md','MID_WORKER_AUTO_DEPLOY_CONTRACT.md','MID_DWD_RUC_PIPELINE_CONTRACT.md','MID_CROSS_PLATFORM_CONTRACT.md','docs/implementation/MID_CANONICAL_RELEASE_ENTRY_2026_11_08.md','docs/implementation/MID_ADAPTIVE_PERFORMANCE_BUDGETS_2026_12_02.md']){
+ const doc=await readFile(new URL('../'+path,import.meta.url),'utf8');
+ assert.ok(doc.includes('MID Adaptive Release Pipeline')&&doc.includes(architecture),'Release operating policy reference missing: '+path);
+}
+const operatingPolicy=await readFile(new URL('../'+architecture,import.meta.url),'utf8');
+assert.ok(operatingPolicy.includes('## MID Adaptive Release Pipeline')&&operatingPolicy.includes('### Vertragsgeltung, automatisierter Betrieb und Abschluss'),'Canonical operating policy or acceptance section missing');
 console.log('MID v0.9.85.127: Vertragsregistry vollständig.');

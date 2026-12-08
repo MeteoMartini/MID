@@ -102,6 +102,7 @@ function summarizeSelected(rows,pattern){
 }
 export function analyzeRunPhases(run){
  const jobs=records(run,false),steps=records(run,true),phases={};
+ const missingGenericInventories=jobs.filter(j=>j.stepInventoryMissing).length;
  for(const phase of PHASES){
   if(phase==='queue'){
    const created=stamp(run.created_at);
@@ -123,7 +124,12 @@ export function analyzeRunPhases(run){
    phases[phase]=missingInventories?{...empty(),observed:measured.observed,missing:measured.missing+missingInventories}:measured;
   }else{
    const pattern=JOB_PATTERNS[phase]||STEP_PATTERNS[phase];
-   phases[phase]=summarizeSelected(JOB_PATTERNS[phase]?jobs:steps,pattern);
+   const jobLevel=Object.hasOwn(JOB_PATTERNS,phase);
+   const measured=summarizeSelected(jobLevel?jobs:steps,pattern);
+   // Generic setup/npm/build steps can occur in any executed job.
+   // An absent step inventory must not shorten these observed totals.
+   const missingInventories=jobLevel?0:missingGenericInventories;
+   phases[phase]=missingInventories?{...empty(),observed:measured.observed,missing:measured.missing+missingInventories}:measured;
   }
  }
  return {runId:run.id??null,conclusion:run.conclusion??null,headSha:run.head_sha??null,phases};
