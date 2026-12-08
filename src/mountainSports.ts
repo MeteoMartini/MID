@@ -241,7 +241,25 @@ function mountainWeatherWithUtci(weather:MountainPointWeather):MountainPointWeat
  if(result)current.apparent_temperature=result.utci;
  return{...weather,current,hourly};
 }
-function completeSnowfallWindowSum(weather:MountainPointWeather,fromHours:number,toHours:number){const times=(weather.hourly.time??[]) as string[],snow=weather.hourly.snowfall??[],now=Date.now(),rows:{epoch:number;value:number|undefined}[]=[];for(let index=0;index<times.length;index++){const epoch=mountainTimeEpoch(weather,times[index]);if(!Number.isFinite(epoch))continue;const delta=(epoch-now)/3600000;if(delta>=fromHours&&delta<toHours)rows.push({epoch,value:numeric(snow[index])})}const expected=Math.max(1,Math.round(toHours-fromHours));if(rows.length<Math.max(1,expected-1)||rows.some(row=>row.value===undefined))return NaN;rows.sort((a,b)=>a.epoch-b.epoch);for(let index=1;index<rows.length;index++){const gap=rows[index].epoch-rows[index-1].epoch;if(gap<45*60000||gap>75*60000)return NaN}return rows.reduce((sum,row)=>sum+Math.max(0,row.value!),0)}
+function completeSnowfallWindowSum(weather:MountainPointWeather,fromHours:number,toHours:number){
+ const now=Date.now(),start=now+fromHours*3600000,end=now+toHours*3600000;
+ const times=weather.hourly.time??[],snow=weather.hourly.snowfall??[],intervals:{start:number;end:number;value:number}[]=[];
+ if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start||!Array.isArray(times)||!Array.isArray(snow)||times.length!==snow.length)return NaN;
+ let previous=Number.NEGATIVE_INFINITY;
+ for(let index=0;index<times.length;index++){
+  const epoch=mountainTimeEpoch(weather,times[index]),value=snow[index];
+  if(!Number.isFinite(epoch)||epoch<=previous)return NaN;
+  previous=epoch;
+  if(epoch<=start||epoch-3600000>=end)continue;
+  if(typeof value!=='number'||!Number.isFinite(value)||value<0)return NaN;
+  intervals.push({start:epoch-3600000,end:epoch,value});
+ }
+ if(!intervals.length)return NaN;
+ const tolerance=60000,first=intervals[0],last=intervals[intervals.length-1];
+ if(Math.abs(first.start-start)>tolerance||Math.abs(last.end-end)>tolerance)return NaN;
+ for(let index=1;index<intervals.length;index++)if(Math.abs(intervals[index].start-intervals[index-1].end)>tolerance)return NaN;
+ return intervals.reduce((total,row)=>total+row.value,0);
+}
 function snowfallSums(weather:MountainPointWeather){return{past24:completeSnowfallWindowSum(weather,-24,0),next24:completeSnowfallWindowSum(weather,0,24),next48:completeSnowfallWindowSum(weather,0,48)}}
 function mountainSeriesValue(weather:MountainPointWeather,key:string,index:number){return numeric(weather.hourly?.[key]?.[index])??NaN}
 function mountainIntervalValue(weather:MountainPointWeather,key:string,startIndex:number){const times=(weather.hourly.time??[]) as string[],nextIndex=startIndex+1;if(nextIndex>=times.length)return NaN;const start=mountainTimeEpoch(weather,times[startIndex]),end=mountainTimeEpoch(weather,times[nextIndex]),gap=end-start;if(!Number.isFinite(start)||!Number.isFinite(end)||gap<45*60000||gap>75*60000)return NaN;return mountainSeriesValue(weather,key,nextIndex)}

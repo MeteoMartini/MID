@@ -87,3 +87,31 @@ snowBad({...snowRow,observedAt:'invalid'});snowBad({...snowRow,valueCm:0},NaN);
 snowGood({...snowRow,observedAt:'2026-11-01T06:15:00Z'},0);
 assert.equal(snowCases,32,'Original Snow-Provider-Edge-Case-Matrix fehlt');
 console.log('GeoSphere Original-NoData/Null/0/Height/UTC: '+snowCases+' dynamische Fälle erfolgreich.');
+
+
+/** MID Meteorologie 1.7 · exact native hourly snowfall accumulation admission. */
+const mountainSource=await readFile(new URL('src/mountainSports.ts',root),'utf8');
+const epochStart=mountainSource.indexOf('export function mountainTimeEpoch('),epochEnd=mountainSource.indexOf('\nfunction nearestHourlyIndex(',epochStart),sumStart=mountainSource.indexOf('function completeSnowfallWindowSum('),sumEnd=mountainSource.indexOf('\nfunction snowfallSums(',sumStart);
+assert.ok(epochStart>=0&&epochEnd>epochStart&&sumStart>=0&&sumEnd>sumStart,'Production mountain epoch and snowfall functions absent');
+const {transformSync}=await import('esbuild');
+const proofSource=mountainSource.slice(epochStart,epochEnd)+'\n'+mountainSource.slice(sumStart,sumEnd)+'\nglobalThis.mountainSnowSum=completeSnowfallWindowSum;';
+const proofContext={Date:class extends Date{static now(){return Date.parse('2026-12-08T08:30:00Z')}}};
+import('node:vm').then(({runInNewContext})=>{
+ runInNewContext(transformSync(proofSource,{loader:'ts',format:'iife',target:'es2022'}).code,proofContext);
+ const fn=proofContext.mountainSnowSum,now=proofContext.Date.now(),ids=Array.from({length:24},(_,i)=>i+1),t=i=>new Date(now-1800000+i*3600000).toISOString().slice(0,16),row=(values,indices=ids)=>({utc_offset_seconds:0,hourly:{time:indices.map(t),snowfall:values}});
+ let n=0;const check=(name,got,expected)=>{assert.ok(Object.is(got,expected),name+': '+String(got)+' expected '+String(expected));n++};
+ check('fully covered 24h',fn(row(ids.map(()=>1)),-.5,23.5),24);
+ check('valid zero',fn(row(ids.map(()=>0)),-.5,23.5),0);
+ for(const bad of [null,undefined,false,true,'0',' ',NaN,Infinity,-Infinity,-1]){
+  check('invalid snowfall '+String(bad),fn(row(ids.map(i=>i===7?bad:1)),-.5,23.5),NaN);
+ }
+ for(const missing of [1,12,24]){
+  const values=ids.filter(i=>i!==missing);
+  check('hourly slot missing '+missing,fn(row(values.map(()=>1),values),-.5,23.5),NaN);
+ }
+ check('incomplete off-grid current time',fn(row(ids.map(()=>1)),0,24),NaN);
+ check('duplicate',fn(row([...ids.slice(0,2),2,...ids.slice(2)].map(()=>1),[...ids.slice(0,2),2,...ids.slice(2)]),-.5,23.5),NaN);
+ check('reordered',fn(row(ids.map(()=>1),[...ids.slice(0,2),4,3,...ids.slice(4)]),-.5,23.5),NaN);
+ check('full 48h',fn(row(Array.from({length:48},()=>1),Array.from({length:48},(_,i)=>i+1)),-.5,47.5),48);
+ console.log('MID mountain exact-hour snowfall source: '+n+' native function fixtures passed');
+}).catch(error=>{console.error(error);process.exitCode=1});
