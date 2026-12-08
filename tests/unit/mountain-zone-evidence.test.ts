@@ -1,9 +1,20 @@
 import {describe,expect,it} from 'vitest';
-import {strictMountainNumber,mountainZoneInputComplete,qualifyMountainZoneSlots,comparableMountainZoneSlots,selectMountainScoreWindow,type MountainZoneInputs} from '../../src/mountainZoneEvidence';
+import {mountainDaySegments,strictMountainNumber,mountainZoneInputComplete,qualifyMountainZoneSlots,comparableMountainZoneSlots,selectMountainScoreWindow,type MountainZoneInputs} from '../../src/mountainZoneEvidence';
 const H=3600000,base=Date.parse('2026-12-08T06:30:00Z');
 const sample:MountainZoneInputs={temp:-4,gust:0,rawVisibility:10000,probability:0,precipitation:0,cape:0,humidity:70,dewPoint:-8,code:0,snow:0,wetBulb:-5,apparent:-6};
 const rows=Array.from({length:6},(_,i)=>({epoch:base+i*H,endEpoch:base+(i+1)*H,complete:true,windowEligible:true,score:80}));
 describe('Mountain zone evidence',()=>{
+ it('keeps actual daylight segment boundaries, including one-hour changes and ties',()=>{
+  const fixture=(id:string,scores:number[],excluded:number[]=[])=>({id,rows:scores.map((score,i)=>({epoch:base+i*H,endEpoch:base+(i+1)*H,complete:true,windowEligible:!excluded.includes(i),score}))});
+  const a=fixture('valley',[80,80,40,80,80]),b=fixture('summit',[70,70,90,70,70]);
+  expect(mountainDaySegments([a,b])).toEqual([{id:'valley',start:base,end:base+2*H},{id:'summit',start:base+2*H,end:base+3*H},{id:'valley',start:base+3*H,end:base+5*H}]);
+  expect(mountainDaySegments([a,fixture('summit',[70,70,90,70,70],[2])])).toEqual([{id:'valley',start:base,end:base+2*H},{id:'valley',start:base+3*H,end:base+5*H}]);
+  expect(mountainDaySegments([fixture('valley',[80,80,80]),fixture('summit',[70,80,70])])).toEqual([{id:'valley',start:base,end:base+H},{id:'valley',start:base+2*H,end:base+3*H}]);
+  expect(mountainDaySegments([fixture('valley',[80,80]),fixture('summit',[80.1,80.1])])).toEqual([]);
+  expect(mountainDaySegments([fixture('valley',[40,40]),fixture('summit',[47,47])])).toEqual([]);
+  expect(mountainDaySegments([a,{...b,rows:b.rows.slice(1)}])).toEqual([]);
+ });
+
  it('rejects raw coercion before the view adapters',()=>{
   for(const raw of [null,undefined,false,true,'',' ','0','2',[],[1],{},NaN,Infinity,-Infinity])expect(Number.isNaN(strictMountainNumber(raw))).toBe(true);
   for(const raw of [0,-15,0.01,1000,1e9])expect(strictMountainNumber(raw)).toBe(raw);

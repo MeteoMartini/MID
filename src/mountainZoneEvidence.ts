@@ -41,3 +41,19 @@ export function selectMountainScoreWindow(rows:readonly MountainZoneEvidenceSlot
 
 /** Provider JSON fields must already be finite numbers; never coerce null, booleans or strings. */
 export function strictMountainNumber(raw:unknown){return typeof raw==='number'&&Number.isFinite(raw)?raw:NaN}
+
+/** Only distinct, qualifying relative model leaders; never bridge ties, hazards or gaps. */
+export function mountainDaySegments(groups:readonly {id:string;rows:readonly MountainZoneEvidenceSlot[]}[]):{id:string;start:number;end:number}[]{
+ if(!comparableMountainZoneSlots(groups.map(group=>group.rows)))return [];
+ const segments:{id:string;start:number;end:number}[]=[];
+ for(let index=0;index<groups[0].rows.length;index++){
+  const candidates=groups.map(group=>({id:group.id,row:group.rows[index]})).filter(({row})=>row.complete&&row.windowEligible&&Number.isFinite(row.score)&&row.score>=48&&row.score<=100);
+  if(!candidates.length)continue;
+  const max=Math.max(...candidates.map(x=>Math.round(x.row.score))),leaders=candidates.filter(x=>Math.round(x.row.score)===max);
+  if(leaders.length!==1)continue;
+  const {id,row}=leaders[0],last=segments[segments.length-1];
+  if(last&&last.id===id&&last.end===row.epoch)last.end=row.endEpoch;
+  else segments.push({id,start:row.epoch,end:row.endEpoch});
+ }
+ return segments;
+}

@@ -14,7 +14,7 @@ import {type DwdWarningKind} from './dwdWarnings';
 import {astronomicalIsDayAt} from './astronomy';
 import {dwdSnowfallLimit,preferredSnowfallLimit,MOUNTAIN_CLOUD_PROFILE_LEVELS,mountainCurrentValue,mountainLevelLabel,mountainSeasonLabel,mountainSportsForecast,mountainTimeEpoch,type MountainConfig,type MountainLevelForecast,type MountainLevelRole,type MountainSeason,type MountainSnowLineModel,type MountainSportsForecast} from './mountainSports';
 import {mountainSnowfallLabel,mountainWindIntensityClass,mountainSnowIntensityClass} from './mountainDisplay';
-import {strictMountainNumber,mountainZoneInputComplete,qualifyMountainZoneSlots,comparableMountainZoneSlots,selectMountainScoreWindow,type MountainZoneEvidenceSlot} from './mountainZoneEvidence';
+import {mountainDaySegments,strictMountainNumber,mountainZoneInputComplete,qualifyMountainZoneSlots,comparableMountainZoneSlots,selectMountainScoreWindow,type MountainZoneEvidenceSlot} from './mountainZoneEvidence';
 import {detailThunderSignalScore,significantHourlyThunderRisk} from './detailThunderRisk';
 import {significantPeriodThunderRisk,type PeriodThunderRisk} from './detailThunderRisk';
 import {WeatherPictogram,weatherPictogramKind} from './WeatherPictogram';
@@ -24,7 +24,7 @@ import {formatDisplayDateTime,formatLocalIsoDisplayTime} from './timeDisplay';
 import {MidDataStatus,MidForecastRow,MidSurface} from './MidDesign';
 import {formatInZone,formatDateOnly,type AutomaticHazard,Title,officialAlertIsRelevant,officialAlertKind,automaticHazardIsRelevant,officialAlertValidity,officialAlertMetric,hazardValidityLabel,WindDirectionArrow,visibilityLabel} from './ForecastDisplayPrimitives';
 
-function metricNumber(source:Record<string,any>|undefined,key:string){return strictMountainNumber(source?.[key])}
+function metricNumber(source:Record<string,any>|undefined,key:string){const raw=source?.[key];return typeof raw==='number'&&Number.isFinite(raw)?raw:NaN}
 function windChill(tempC:number,windKt:number){const kmh=windKt*1.852;if(tempC>10||kmh<4.8)return tempC;return 13.12+.6215*tempC-11.37*Math.pow(kmh,.16)+.3965*tempC*Math.pow(kmh,.16)}
 function cloudBase(elevation:number,temp:number,dew:number){return Number.isFinite(temp)&&Number.isFinite(dew)?Math.max(elevation,elevation+125*Math.max(0,temp-dew)):NaN}
 function localMinutesBefore(value:string|undefined,minutes:number){const match=String(value||'').match(/T(\d{2}):(\d{2})/);if(!match)return'';let total=Number(match[1])*60+Number(match[2])-minutes;while(total<0)total+=1440;return`${String(Math.floor(total/60)%24).padStart(2,'0')}:${String(total%60).padStart(2,'0')}`}
@@ -123,13 +123,14 @@ function mountainClock(epoch:number,timezone:string){return new Intl.DateTimeFor
 function MountainZoneAnalysis({data,days,rapidMinutes15}:{data:MountainSportsForecast;days:Day[];rapidMinutes15?:ForecastFusionRapidMinute15[]}){
  const[open,setOpen]=useDisplayPreference('MountainWeather.zoneAnalysis.open',false,displayBoolean),weather=data.levels[0]?.weather,daylight=weather?mountainDaylightWindow(days,weather):undefined;
  if(!weather||!daylight)return null;
- const zones=open?mountainZoneAssessments(data,daylight,rapidMinutes15):[],comparable=zones.length===data.levels.length&&zones.every(zone=>Number.isFinite(zone.score))&&comparableMountainZoneSlots(zones.map(zone=>zone.rows)),best=comparable?[...zones].sort((a,b)=>b.score-a.score)[0]:undefined;
+ const zones=open?mountainZoneAssessments(data,daylight,rapidMinutes15):[],comparable=zones.length===data.levels.length&&zones.every(zone=>Number.isFinite(zone.score))&&comparableMountainZoneSlots(zones.map(zone=>zone.rows)),ranked=comparable?[...zones].sort((a,b)=>b.score-a.score):[],best=ranked.length>=2&&Math.round(ranked[0].score)>Math.round(ranked[1].score)?ranked[0]:undefined,segments=comparable?mountainDaySegments(zones):[],zoneNames=new Map(zones.map(zone=>[zone.id,zone.name]));
  return <section className={`mountain-zone-analysis${open?' open':''}`}>
   <button type="button" className="mountain-zone-summary" onClick={()=>setOpen(value=>!value)} aria-expanded={open}><span><small>Analyse nach Höhenzone · {daylight.label}</small><strong>Bewertung nach Temperatur, Sicht, Niederschlag und Wind</strong></span>{open?<ChevronUp size={16}/>:<ChevronDown size={16}/>}</button>
   {open&&<div className="mountain-zone-content">
-   <header><div><span>{best?'Relativ höchste Modellbewertung':'Höhenvergleich nicht belastbar'}</span><strong>{best?`${best.name} · ${mountainZoneLabel(best)}`:'Unvollständige oder unterschiedliche Zeitabdeckung'}</strong></div><em>{best?.window||'Kein qualifiziertes Modellzeitfenster'}</em></header>
+   <header><div><span>{best?'Relativ höchste Modellbewertung':comparable?'Kein eindeutiger Spitzenwert':'Höhenvergleich nicht belastbar'}</span><strong>{best?`${best.name} · ${mountainZoneLabel(best)}`:comparable?'Gleichwertige Modellbewertungen':'Unvollständige oder unterschiedliche Zeitabdeckung'}</strong></div><em>{best?best.window||'Kein qualifiziertes Modellzeitfenster':comparable?'Einzelne Höhenpunkte siehe unten':'Keine vergleichbare Zeitabdeckung'}</em></header>
    <p className="mountain-zone-period">Berücksichtigt werden vollständig belegte künftige Stunden innerhalb des Tageslichts ({mountainClock(daylight.sunrise,weather.timezone)}–{mountainClock(daylight.sunset,weather.timezone)} Uhr).{daylight.label==='Morgen'?' Der heutige Sonnenuntergang ist bereits überschritten.':''}</p>
-   <p>Relative Modellorientierung aus Wetterkennwerten, kein Touren- oder Sicherheitsfenster und keine Gewitterentwarnung. Amtliche Warnungen, Lawinenlage und Betriebsinformationen haben Vorrang. Fehlende Daten bedeuten keine günstigen Bedingungen.</p>
+   <p><b>Tagesverlauf:</b> {segments.length?segments.map(segment=>`${zoneNames.get(segment.id)} ${mountainClock(segment.start,weather.timezone)}–${mountainClock(segment.end,weather.timezone)} Uhr`).join(' · '):'Kein eindeutiger qualifizierter Verlauf.'} {segments.length?'Relative Modellspitzenwerte; Lücken werden nicht bewertet.':''}</p>
+   <p>Relative Modellorientierung aus Wetterkennwerten, kein Touren- oder Sicherheitsfenster und keine Gewitterentwarnung. Amtliche Warnungen, Lawinenlage und Betriebsinformationen haben Vorrang. Fehlende Daten bedeuten keine günstigen Bedingungen. Die Werte gelten für die modellierten Höhenpunkte, nicht flächendeckend für die gesamte Höhenzone.</p>
    <MountainRapidDataNotice rapidMinutes15={rapidMinutes15}/>
    <div>{zones.map(zone=><article key={zone.id} className={zone.id===best?.id?'best':''}><header><span><b>{zone.name}</b><small>{mountainZoneLabel(zone)}</small></span><em>{Number.isFinite(zone.score)?`${Math.round(zone.score)}/100`:'–'}</em></header><strong>{zone.rating} · {zone.window||'kein qualifiziertes Zeitfenster'}</strong><p>{zone.summary}</p>{zone.risks.length>0&&<small>{zone.risks.join(' · ')}</small>}</article>)}</div>
   </div>}
