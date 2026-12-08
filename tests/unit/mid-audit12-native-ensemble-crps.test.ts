@@ -31,7 +31,8 @@ describe('MID Audit 1.2 · independent native ensemble CRPS (QA only)',()=>{
    expect(empiricalEnsembleCrps(members,0)).toBeNull();
   }
   expect(empiricalEnsembleCrps([0,2],Number.NaN)).toBeNull();
-  expect(empiricalEnsembleCrps([Number.MAX_VALUE,Number.MAX_VALUE],0)).toBeNull();
+  expect(empiricalEnsembleCrps([Number.MAX_VALUE,Number.MAX_VALUE],0)).toBe(Number.MAX_VALUE);
+  expect(empiricalEnsembleCrps([Number.MAX_VALUE,Number.MAX_VALUE],-Number.MAX_VALUE)).toBeNull();
  });
  it('requires original complete native members and unambiguous units',()=>{
   const cases=[
@@ -135,6 +136,58 @@ describe('MID Audit 1.2 · independent native ensemble CRPS (QA only)',()=>{
   expect(all.statement).toBe('research-only-no-skill-claim');
   expect(all.groups[0].meanCrps).toBeCloseTo(.5,12);
   expect(summarizeTwinEnsembleCrps([...samples].reverse(),bounds).groups).toEqual(all.groups);
+ });
+ it('uses collision-free tuple identities and separates stations, time zones and native rosters',()=>{
+  const a=make({siteKey:'a|b',stationId:'c'});
+  const b=make({siteKey:'a',stationId:'b|c'});
+  const otherStation=make({siteKey:'a|b',stationId:'other'});
+  const later=valid+H;
+  const moved={validStartMs:later,validEndMs:later,observationAvailableAtMs:later+H};
+  const timezone=make({...moved,siteKey:'a|b',stationId:'c',timeZone:'UTC'});
+  const roster=make({...moved,siteKey:'a|b',stationId:'c',expectedMembers:3,memberIds:['m01','m02','m03'],members:[0,1,2],timeZone:'Europe/Berlin'});
+  // The competing timezone and roster describe the same site/station/target/lead;
+  // neither is selected based on its favorable score.
+  const ambiguous=summarizeTwinEnsembleCrps([a,b,otherStation,timezone,roster],window);
+  expect(ambiguous.acceptedCases).toBe(3);
+  expect(ambiguous.rejected['ambiguous-duplicate']).toBe(2);
+  expect(ambiguous.groups).toHaveLength(3);
+  const next=valid+2*H;
+  const changedRoster=make({...moved,siteKey:'a|b',stationId:'c',memberIds:['m03','m01']});
+  const changedZone=make({validStartMs:next,validEndMs:next,observationAvailableAtMs:next+H,siteKey:'a|b',stationId:'c',timeZone:'UTC'});
+  const groups=summarizeTwinEnsembleCrps([a,changedRoster,changedZone],window).groups;
+  expect(groups).toHaveLength(3);
+  expect(groups.map(g=>g.memberCount)).toEqual([2,2,2]);
+  expect(groups.some(g=>g.memberIds.join(',')==='m01,m03')).toBe(true);
+  expect(groups.some(g=>g.timeZone==='UTC')).toBe(true);
+  const sameRoster=make({...moved,siteKey:'a|b',stationId:'c',memberIds:['m02','m01'],members:[2,0]});
+  expect(summarizeTwinEnsembleCrps([a,sameRoster],window).groups).toHaveLength(1);
+ });
+ it('separates ensemble size changes even when station and model are unchanged',()=>{
+  const next=valid+H;
+  const larger=make({validStartMs:next,validEndMs:next,observationAvailableAtMs:next+H,expectedMembers:3,memberIds:['m01','m02','m03'],members:[0,1,2]});
+  const groups=summarizeTwinEnsembleCrps([make(),larger],window).groups;
+  expect(groups).toHaveLength(2);expect(groups.map(g=>g.memberCount).sort()).toEqual([2,3]);
+ });
+ it('rejects sparse inputs, malformed IDs and non-Date epochs without throwing',()=>{
+  const sparse=new Array<number>(2);sparse[0]=1;
+  expect(empiricalEnsembleCrps(sparse,1)).toBeNull();
+  const bad=[make({members:sparse}),make({memberIds:['m01',' m02']}),make({siteKey:42 as unknown as string}),make({sourceRunId:'run\u0000'}),make({validStartMs:Number.MAX_SAFE_INTEGER}),null as unknown as TwinEnsembleCrpsCase];
+  expect(summarizeTwinEnsembleCrps(bad,window).acceptedCases).toBe(0);
+ });
+ it('matches a direct pairwise reference on deterministic dense ensembles and remains finite at representable extremes',()=>{
+  let state=123456789;
+  const random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
+  for(let k=0;k<256;k++){
+   const n=2+Math.floor(random()*127),members=Array.from({length:n},()=>random()*200-100),y=random()*300-150;
+   const abs=members.reduce((sum,x)=>sum+Math.abs(x-y),0)/n;
+   const spread=members.reduce((sum,x)=>sum+members.reduce((s,z)=>s+Math.abs(x-z),0),0)/(2*n*n);
+   expect(empiricalEnsembleCrps(members,y)).toBeCloseTo(abs-spread,9);
+  }
+  expect(empiricalEnsembleCrps([-Number.MAX_VALUE,Number.MAX_VALUE],0)).toBeCloseTo(Number.MAX_VALUE/2,0);
+  const a=make({members:[Number.MAX_VALUE,Number.MAX_VALUE],observed:0});
+  const t=valid+H,b=make({validStartMs:t,validEndMs:t,observationAvailableAtMs:t+H,members:[Number.MAX_VALUE,Number.MAX_VALUE],observed:0});
+  const g=summarizeTwinEnsembleCrps([a,b],window).groups[0];
+  expect(g.meanCrps).toBe(Number.MAX_VALUE);expect(g.cases).toBe(2);
  });
  it('fails closed on invalid windows and the fixed CPU/memory input budget',()=>{
   expect(summarizeTwinEnsembleCrps([make()],{startMs:valid,endMs:valid}).validWindow).toBe(false);

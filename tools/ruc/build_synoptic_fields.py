@@ -106,7 +106,8 @@ def contours(values,lats,lons,interval,pressure=False):
                 features.append({'type':'Feature','properties':{'level':float(level),'label':str(int(level)),**({'spacingKm':line_spacing(gradient,lats,lons,line)} if pressure else {})},'geometry':{'type':'LineString','coordinates':np.round(line,5).tolist()}})
     return {'type':'FeatureCollection','features':features}
 
-def write_fields(output,model,stamp,resolution,fields,lats,lons,hours=HOURS):
+def write_fields(output,model,stamp,resolution,fields,lats,lons,hours=HOURS,*,gzip_level=9):
+    if type(gzip_level) is not int or not 1<=gzip_level<=9:raise ValueError('invalid gzip compression level')
     output.mkdir(parents=True,exist_ok=True);frames=[]
     for hour in hours:
         stride_display=2 if hour>72 else 1
@@ -119,7 +120,7 @@ def write_fields(output,model,stamp,resolution,fields,lats,lons,hours=HOURS):
                 u,v=get('u',300)[y,x],get('v',300)[y,x]
                 if np.isfinite(u) and np.isfinite(v):wind.append([float(axis_lons[x]),float(axis_lats[y]),round(float(u),2),round(float(v),2)])
         time=(stamp+timedelta(hours=hour)).isoformat();payload={'schema':'mid.synoptic.field.v1','model':model,'run':stamp.isoformat(),'time':time,'resolutionKm':display_resolution,'unit':'°C','scale':.1,'lats':axis_lats.tolist(),'lons':axis_lons.tolist(),'thetae':values,'height':contours(get('fi',500),axis_lats,axis_lons,4),'pressure':contours(get('pmsl'),axis_lats,axis_lons,1,pressure=True),'centers':pressure_centers(get('pmsl'),axis_lats,axis_lons),'humidity':{'type':'FeatureCollection','features':[f for f in contours(get('relhum',700),axis_lats,axis_lons,20)['features'] if f['properties']['level'] in (60,80)]},'thetaContours':contours(theta,axis_lats,axis_lons,6),'wind':wind}
-        raw=json.dumps(payload,separators=(',',':'),ensure_ascii=False,allow_nan=False).encode();name=f'{model}-{hour:03d}.bin';data=gzip.compress(raw,mtime=0)
+        raw=json.dumps(payload,separators=(',',':'),ensure_ascii=False,allow_nan=False).encode();name=f'{model}-{hour:03d}.bin';data=gzip.compress(raw,compresslevel=gzip_level,mtime=0)
         if len(raw)>12_000_000:raise ValueError('decoded field budget')
         (output/name).write_bytes(data);frames.append({'hour':hour,'resolutionKm':display_resolution,'time':time,'file':name,'encoding':'gzip-json','decodedBytes':len(raw),'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()})
     return frames

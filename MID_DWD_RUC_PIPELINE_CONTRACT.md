@@ -164,10 +164,10 @@ R2-Bucket, R2-Credentials, Custom Domain oder andere potenziell kostenpflichtige
 - No regular-grid regridding is introduced; the compact lookup preserves the native ICON-D2-RUC triangular grid.
 
 
-## Open-Meteo-Abgrenzung (Stand 02.09.2026)
+## Open-Meteo-Abgrenzung (live geprüft am 22.11.2026)
 
-- Open-Meteo stellt **DWD ICON-D2-RUC derzeit nicht als Forecast-API-Modell bereit**. Die Modell-IDs `icon_d2_ruc` bzw. `dwd_icon_d2_ruc` dürfen deshalb nicht als Open-Meteo-Capability probiert oder als Fallback bezeichnet werden.
-- MID bezieht den echten stündlich initialisierten ICON-D2-RUC/RUC-EPS weiterhin ausschließlich aus dem direkten DWD-Open-Data-Preprocessing über den kanonischen Pages-/optional freigegebenen R2-Pfad bzw. den expliziten Punktadapter.
+- Open-Meteo stellt natives DWD ICON-D2-RUC unter `dwd_icon_d2_ruc_native` bereit. Für das Niederschlagsphasenraster gilt je Zelle die Reihenfolge DWD-Original, ICON-D2-RUC (Open-Meteo), ICON-D2, ICON-EU, ICON Global. Der Providerpfad führt eigene Herkunft und 15-Minuten-Feldzeiten. Modellmetadaten belegen keinen Lauf der einzelnen Forecast-Antwort. Die Aliasnamen `icon_d2_ruc` und `dwd_icon_d2_ruc` sind weiterhin keine freigegebenen Open-Meteo-API-IDs. Der Pfad liefert keine EPS-Wahrscheinlichkeit und zählt nicht als weitere Modellstimme.
+- Die kanonische Stundenfusion bezieht ICON-D2-RUC/RUC-EPS weiterhin aus dem direkten DWD-Open-Data-Preprocessing über den kanonischen Pages-/optional freigegebenen R2-Pfad bzw. den expliziten Punktadapter.
 - Open-Meteo `minutely_15` bleibt dennoch wertvoll und wird als **separater Regional-/Best-Match-Pfad** genutzt: in Mitteleuropa reguläres ICON-D2-15-min (Modelllauf alle 3 h), in Nordamerika HRRR-15-min und im AROME-Gebiet die stündlich aktualisierten AROME-France-(HD)-15-min-Produkte.
 - Reguläres Open-Meteo ICON-D2-15-min ist **kein Ersatz für ICON-D2-RUC** und erhält deshalb keine stündliche Rapid-Refresh-Kennzeichnung. Beide Quellen dürfen innerhalb der DWD-ICON-Familie nicht als unabhängige Stimmen doppelt gewichtet werden.
 - Der generische `/v1/forecast`-Best-Match-Pfad mit `minutely_15` bleibt als breit verfügbarer Kurzfrist-/Fallbackpfad aktiv; die echte DWD-RUC-Kalibrierung hat innerhalb ihres geprüften Gebiets und Horizonts weiterhin Vorrang gemäß diesem Vertrag.
@@ -242,3 +242,6 @@ Das Profil pages-lossless-candidate-v1 darf nur durch das explizite Offline-Werk
 - Der neue aktive Workflow darf den Vertrag nicht aus noch nicht promotetem App-Code ausführen: Fehlt der Handoff-Validator auf dem ausgecheckten Stable während des erstmaligen Releasefensters, bleibt der letzte geprüfte Datensatz erhalten. Der nächste reguläre/watchdog-getriggerte Lauf verwendet den promoteten Vertrag.
 
 Fachliche Nichtänderung: keine Ausweitung über die bereits qualifizierten +27 h, keine Änderung nativer Rapid-/Extremwertachsen, EPS-Werte, Missing-Konventionen, Auflösung oder Decoder-Budgets. Keine unqualifizierte Integration der Drafts #480/#449/#433/#463.
+
+## MID Adaptive Release Pipeline (08.12.2026)
+Die Koordination nach `docs/releases/MID_RELEASE_TRAIN_PREPARATION.md` wahrt den eigenständigen bestehenden Datenaufbereitungs-/Publikationsvertrag, ohne einen zweiten App-Release-Train zu schaffen. RUC-Vorbereitung kann innerhalb vorhandener Guards unabhängig arbeiten; Veröffentlichung bleibt an aktuelles Stable, den bestehenden kurzen Pages-Lock, vollständige Originaldaten-/Byte-/Decoder-/Health-/Frische-/Budgetprüfung und atomare Pointer gebunden. Ein laufender App-Release bleibt für konkurrierende Datenpublikation der vertraglich vorgesehene sichere No-op. Keine zusätzliche Quelle, keine Veränderung meteorologischer Werte, Lizenz-, Daten- oder Budgetgrenzen ohne gesonderte qualifizierte Entscheidung.

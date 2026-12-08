@@ -105,13 +105,13 @@ jobs:
       - name: Node.js 22 einrichten
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22.16.0
+          node-version: 22.23.5
           cache: npm
           cache-dependency-path: package-lock.json
       - name: Unveränderte Abhängigkeiten aus Lockfile installieren
         run: npm ci --no-audit --no-fund --prefer-offline --legacy-peer-deps
       - name: Python für RUC-Regressionen einrichten
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
           cache: 'pip'
@@ -185,7 +185,7 @@ jobs:
         if: steps.revision_ready.outputs.ready == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22.16.0
+          node-version: 22.23.5
           cache: npm
           cache-dependency-path: package-lock.json
       - name: Abhängigkeiten reproduzierbar installieren
@@ -193,7 +193,7 @@ jobs:
         run: npm ci --no-audit --no-fund --prefer-offline --legacy-peer-deps
       - name: Python für die vollständigen RUC-Regressionen einrichten
         if: steps.revision_ready.outputs.ready == 'true'
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
           cache: 'pip'
@@ -260,7 +260,7 @@ jobs:
       - name: Node.js 22 einrichten
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22.16.0
+          node-version: 22.23.5
           cache: npm
           cache-dependency-path: package-lock.json
       - id: install
@@ -269,7 +269,7 @@ jobs:
         run: npm ci --no-audit --no-fund --prefer-offline --legacy-peer-deps
       - name: Python für die vollständigen RUC-Regressionen einrichten
         if: steps.install.outcome == 'success'
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
           cache: 'pip'
@@ -367,7 +367,7 @@ jobs:
       - name: Node.js 22 einrichten
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22.16.0
+          node-version: 22.23.5
       - id: site
         name: www.midwx.app und Weiterleitung prüfen
         continue-on-error: true
@@ -419,7 +419,7 @@ jobs:
       - name: Node.js 22 einrichten
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22.16.0
+          node-version: 22.23.5
           cache: npm
           cache-dependency-path: package-lock.json
       - id: install
@@ -525,12 +525,12 @@ jobs:
           persist-credentials: false
           ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'mid-stable' || github.sha }}
       - name: CodeQL initialisieren
-        uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: javascript-typescript
           build-mode: none
           queries: security-extended
       - name: CodeQL auswerten
-        uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: /language:javascript-typescript

@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./web-avzRDC2Z.js","./index-Bn5KkHEY.js","./rolldown-runtime-BLXQ4ufn.js","./ReactVendor-DYBYApsG.js","./ChartsVendor-Cro6Hlc9.js","./index-DXwWHmPc.css"])))=>i.map(i=>d[i]);
+import{ha as e,va as t}from"./index-Bn5KkHEY.js";import{t as n}from"./synapse-I42WLusp.js";var r=t(`Geolocation`,{web:()=>e(()=>import(`./web-avzRDC2Z.js`).then(e=>new e.GeolocationWeb),__vite__mapDeps([0,1,2,3,4,5]),import.meta.url)});n();export{r as Geolocation};

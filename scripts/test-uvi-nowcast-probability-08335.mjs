@@ -61,6 +61,38 @@ try{
  assert.ok(dryHigh.probability<=1.21);
  const approaching=fusionCompiled.module.dryRadarNowcastProbability(12,{...dryMedium,arrivalMinutes:30},0);
  assert.equal(approaching,null,'belastbare Radarankunft darf nicht als niederschlagsfreier Radarbefund unterdrückt werden');
+
+ const dry=fusionCompiled.module.dryRadarNowcastProbability;
+ for(const invalid of [null,undefined,false,true,'0','',[],{},NaN,Infinity,-Infinity,-1]){
+  for(const field of ['radarProbability','currentRate','peakRate'])assert.equal(dry(40,{...dryMedium,[field]:invalid},0),null,`invalid ${field} must not imply dryness`);
+  assert.equal(dry(invalid,dryMedium,0),null);
+  if(invalid!==undefined)assert.equal(dry(40,{...dryMedium,arrivalMinutes:invalid},0),null);
+ }
+ assert.equal(dry(40,{...dryMedium,radarProbability:101},0),null);
+ assert.equal(dry(101,dryMedium,0),null);
+ for(const coverage of [undefined,null,false,1,'true'])assert.equal(dry(40,{...dryMedium,coverage},0),null);
+ assert.equal(dry(40,{...dryMedium,currentRate:.01,peakRate:2},0),null);
+ assert.equal(dry(40,{...dryMedium,currentRate:2,peakRate:.01},0),null);
+ assert.equal(dry(40,dryMedium,NaN),null);
+ assert.ok(dry(40,dryMedium,0));
 }finally{fs.rmSync(fusionCompiled.dir,{recursive:true,force:true})}
+
+const weatherSource=fs.readFileSync(path.join(root,'src','weather.ts'),'utf8');
+const fragmentSource=fs.readFileSync(path.join(root,'src','weather-src','10-observations-specialized.tsfrag'),'utf8');
+const rawNormaliser=weatherSource.match(/function normaliseRadarNowcast[\s\S]*?\n\}/)?.[0];
+assert.ok(rawNormaliser&&fragmentSource.includes(rawNormaliser),'canonical aggregate and fragment must agree');
+const rawCompiled=compile('export '+rawNormaliser,'raw-radar.ts');
+try{
+ const normalise=rawCompiled.module.normaliseRadarNowcast;
+ const raw={source:'dwd',coverage:true,quality:'high',radarProbability:0,currentRate:0,peakRate:0,arrivalMinutes:0,endMinutes:0};
+ assert.deepEqual(normalise(raw),raw);
+ for(const invalid of [null,undefined,false,true,'0','',[],{},NaN,Infinity,-Infinity,-1,101])assert.equal(normalise({...raw,radarProbability:invalid}),null);
+ for(const invalid of [null,undefined,false,true,'0','',[],{},NaN,Infinity,-Infinity,-1])for(const field of ['currentRate','peakRate','arrivalMinutes','endMinutes']){
+  const value=normalise({...raw,[field]:invalid});assert.equal(value[field],undefined,`invalid ${field} must stay missing`);
+ }
+ for(const field of ['currentRate','peakRate','arrivalMinutes','endMinutes'])assert.equal(normalise({...raw,[field]:2.5})[field],2.5);
+ assert.equal(normalise({...raw,radarProbability:100}).radarProbability,100);
+}finally{fs.rmSync(rawCompiled.dir,{recursive:true,force:true})}
+
 
 console.log('UVI-Ganzzahlformat und konsistente Radar-Nowcast-Wahrscheinlichkeit ab v0.8.33.5 geprüft.');

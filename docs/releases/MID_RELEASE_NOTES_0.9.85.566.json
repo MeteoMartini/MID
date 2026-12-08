@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "version": "0.9.85.566",
+  "date": "2026-12-04",
+  "title": "Robustere Speicherung von Veröffentlichungsquittungen",
+  "external": [
+    "Veröffentlichungsquittungen werden vor der anschließenden Statusprüfung zuverlässig auf dem Runner-Dateisystem synchronisiert."
+  ],
+  "internal": [
+    "Create-only0600-Quittungsdatei: Write, fsync und Close; danach fsync des Verzeichniseintrags. Fehler stoppen den Ablauf ohne erneuten Dispatch.",
+    "Runnerverlust vor Artefaktupload und30TageRetention bleiben explizite Grenzen; keine automatische Wiederholungs- oder Reusefreigabe."
+  ],
+  "sourceOfTruth": [
+    "Basis v0.9.85.565 cd8e25bf07d61787c540f63bde44e4b267429593; Installer47290533872 und Source-Signatur/Consumer47292620341 SUCCESS.",
+    "Source-, Installer-, Worker-/Pages-, Stable- und unabhängige Signatur-/Consumer-Gates bleiben erforderlich."
+  ]
+}
