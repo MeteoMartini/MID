@@ -51,7 +51,7 @@
 @media(pointer:coarse){.current-surroundings-city-value{font-size:.78rem}}
 
 
-/* Cloud + SigWx: one actual 15-min selector, visible absolute time, accessible 44px touches. */
+/* Cloud + SigWx: admitted original terms; radar retains its own 15-minute selector. */
 .current-surroundings-cloud-timeline{
  display:grid;grid-template-columns:minmax(72px,max-content) minmax(0,1fr) minmax(72px,max-content);
  align-items:center;gap:5px 9px;margin:0 0 .6rem;min-width:0;
@@ -70,3 +70,5 @@
  .current-surroundings-cloud-timeline{column-gap:5px}
  .current-surroundings-cloud-timeline>button{padding-inline:5px;font-size:.75rem}
 }
+
+.current-surroundings-cloud-timeline>.current-surroundings-retry{grid-column:1/-1;justify-self:center;touch-action:manipulation}

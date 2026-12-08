@@ -27,7 +27,7 @@ export function surroundingsTemperatureUrl(places:readonly SurroundingsTemperatu
  url.searchParams.set('timezone','GMT');
  url.searchParams.set('timeformat','unixtime');
  url.searchParams.set('past_hours','2');
- url.searchParams.set('forecast_hours','4');
+ url.searchParams.set('forecast_hours','7'); // Current hour through +06, inclusive.
  url.searchParams.set('cell_selection','land');
  return url.toString();
 }
@@ -92,15 +92,18 @@ export async function loadSurroundingsTemperatures(
  places:readonly SurroundingsTemperaturePlace[],targetTime:number,signal:AbortSignal,interpolate=false
 ):Promise<SurroundingsTemperatureSnapshot|undefined>{
  const url=surroundingsTemperatureUrl(places);
- if(!url)return;
+ if(!url||signal.aborted||!Number.isFinite(targetTime))return;
  const checkedAt=Date.now();
  const cached=shortLivedForecast;
- if(cached&&cached.key===url&&checkedAt-cached.checkedAt<2*MINUTE)
-  return extractSurroundingsTemperatures(cached.raw,places,targetTime,checkedAt,interpolate);
+ if(cached&&cached.key===url&&checkedAt>=cached.checkedAt&&checkedAt-cached.checkedAt<2*MINUTE){
+  const snapshot=extractSurroundingsTemperatures(cached.raw,places,targetTime,cached.checkedAt,interpolate);
+  if(snapshot?.validTime===targetTime||snapshot&&!interpolate&&targetTime%3600000!==0)return snapshot;
+ }
  const response=await fetch(url,{signal,mode:'cors',credentials:'omit'});
  if(!response.ok)throw new Error(`Umfeldtemperatur HTTP ${response.status}`);
  const data:unknown=await response.json();
  if(signal.aborted)return;
- shortLivedForecast={key:url,raw:data,checkedAt};
- return extractSurroundingsTemperatures(data,places,targetTime,checkedAt,interpolate);
+ const snapshot=extractSurroundingsTemperatures(data,places,targetTime,checkedAt,interpolate);
+ if(snapshot&&(!shortLivedForecast||checkedAt>=shortLivedForecast.checkedAt))shortLivedForecast={key:url,raw:data,checkedAt};
+ return snapshot;
 }

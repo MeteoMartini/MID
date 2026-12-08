@@ -23,7 +23,7 @@ assert.equal(u.searchParams.get('hourly'),'temperature_2m');
 assert.equal(u.searchParams.get('timeformat'),'unixtime');
 assert.equal(u.searchParams.get('timezone'),'GMT');
 assert.equal(u.searchParams.get('latitude')?.split(',').length,4);
-assert.ok(Number(u.searchParams.get('forecast_hours'))<=4,'Bounded source horizon');
+assert.equal(u.searchParams.get('forecast_hours'),'7','Bounded current hour through +06 horizon');
 assert.ok(Number(u.searchParams.get('past_hours'))<=2,'Bounded retrospective horizon');
 assert.equal(u.searchParams.has('models'),false,'Best Match is automatic, not a fabricated model');
 const result=extract(rows,places,at,at);
@@ -66,16 +66,18 @@ assert.ok(css.includes('.current-surroundings-city-value'),'Readable city labels
 assert.ok(!component.includes('<b>${mapSafe(place.name)}</b>')&&!css.includes('.current-surroundings-city-value b{'),'City names are rendered ONCE by the vector basemap, never duplicated by value markers');
 assert.ok(!css.includes('.current-surroundings-orientation'),'No parallel SVG border renderer');
 assert.ok(component.includes("useSurroundingsCloudImage(mode==='cloud'"),'Verifiziertes Modellbild ist Standard ohne teuren Radardaten-Kaltstart.');
-assert.ok(component.includes("if(mode!=='radar')return")&&component.includes("mode==='radar'&&radarAtNow"),'DWD-/Satelliten-/OPERA-Beobachtungen nur nach Nutzerwahl laden.');
+// When the renderer is suspended, mode selection alone is insufficient: the
+// radar catalog and OPERA fallback must ALSO stop. Preserve both admission gates.
+assert.ok(component.includes("if(mode!=='radar')return")&&component.includes("const needsOpera=mode==='radar'&&radarAtNow"),'DWD-/Satelliten-/OPERA-Beobachtungen ausschließlich nach Radar-Nutzerwahl laden.');
 assert.ok(component.includes('id="surroundings-model-cloud-weather"')&&component.includes('cloudForecast.image.bounds'),'Wolken/SigWx müssen das geprüfte Modellraster georeferenziert nutzen.');
 assert.ok(component.includes("ecmwfTemperatureColor(value)")&&component.includes("ecmwfTemperatureColor(displaySiteTemperature!)"),'Temperaturzahlen und Standort verwenden dieselbe ECMWF-MID-Skala.');
 assert.ok(css.includes('background:transparent!important;box-shadow:none!important')&&css.includes('.current-surroundings-center-dot>strong')&&css.includes('-webkit-text-stroke:1.15px'),'High-contrast ECMWF-colored temperature numerals require no opaque background plates.');
 const cloudSource=await read('src/currentSurroundingsCloudImage.ts');
 assert.ok(cloudSource.includes('loadEstablishedSynopticIndex(signal)')&&cloudSource.includes('loadNativeIndex(signal)')&&cloudSource.includes('nativeCloudWeatherPair('),'Nur die originalen, SHA-validierten MID-Wolken-/SigWx-Daten verwenden.');
 assert.ok(cloudSource.includes("cloudWeatherRaster(data,'pseudo')")&&cloudSource.includes('admissibleSurroundingsCloudTime'),'Kein Fake-Satellitenbild und keine ungebundene Modellzeit.');
-assert.ok(cloudSource.includes('setResult(previous=>previous.image&&Date.parse(previous.image.validTime)===target&&admissibleSurroundingsCloudTime('),'Still-valid model images must remain visible until replacement or expiry.');
+assert.ok(cloudSource.includes('setResult(previous=>previous.key===requestKey&&previous.image&&Date.parse(previous.image.validTime)===target&&validPrevious(previous.image)'),'Still-valid model images must remain visible until replacement or expiry.');
 assert.ok(component.includes("cloudForecast.unavailable&&<small>"),'Failed model update must be visibly declared.');
-assert.ok(component.includes("(mode==='cloud'||radarAtNow)&&Number.isFinite(temperature)")&&component.includes('forecastSiteTemperature'),'Present observed/MID site value cannot masquerade as a future model value');
+assert.ok(component.includes("mode==='cloud'?forecastSiteTemperature:radarAtNow&&Number.isFinite(temperature)")&&component.includes("temperatureCandidate?.validTime!==temperatureTarget")&&component.includes("cloudPaintStatus!=='ready'"),'Present observed/MID site value cannot masquerade as a future model value');
 const compiledCloud=ts.transpileModule(cloudSource,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});
 assert.equal(compiledCloud.diagnostics?.length??0,0);
 const cloudExports={};
@@ -95,12 +97,12 @@ assert.equal(chooseCloud({},modelNow),null,'No proven model frame is unknown, ne
 const {chooseSurroundingsCloudFrames:chooseCloudFrames}=cloudExports;
 const euCatalog={...modelCatalog,'icon-eu':{...modelCatalog['icon-d2'],label:'DWD ICON-EU',cloudWeatherFrames:[{...modelRef,file:'icon-eu-cw-001.bin'}]}};
 assert.equal(chooseCloudFrames(euCatalog,modelNow).map(item=>item.modelId).join(','),'icon-d2,icon-eu','A valid second model must remain available, not be discarded by priority');
-assert.ok(cloudSource.includes('for(const selected of chooseSurroundingsCloudFrames(index.models,now))'),'After invalid regional coverage the loader must try the next verified model');
+assert.ok(cloudSource.includes('for(const selected of chooseSurroundingsCloudFrames(index.models,now,referenceNow))'),'After invalid regional coverage the loader must try the next verified model');
 const accessedModels=[];
 let attemptedNativeFallback=0;
 const mockedModule={};
 const outsideD2={model:'icon-d2',run:modelRun,time:modelTime,lats:[48,49],lons:[5,6],cloud:[50,50,50,50],weather:[null,null,null,null]};
-const insideEu={model:'icon-eu',run:modelRun,time:modelTime,lats:[40,50],lons:[10,30],cloud:[50,50,50,50],weather:[null,null,null,null]};
+const insideEu={model:'icon-eu',run:modelRun,time:modelTime,lats:[40,50],lons:[10,30],cloud:[50,50,50,50],weather:[0,0,0,0]};
 runInNewContext(compiledCloud.outputText,{
  exports:mockedModule,
  require:(id)=>{
@@ -136,9 +138,9 @@ assert.ok(targetQuarter(justBeforeQuarter,9)-justBeforeQuarter>=120*60000,
  'The last 15-minute model target must cover at least two hours from now, even seconds before a slot boundary');
 assert.equal(targetQuarter(Date.parse('2026-10-25T01:59:30Z'),1),Date.parse('2026-10-25T02:00:00Z'),'DST cannot produce a local-only model slot');
 assert.ok(Number.isNaN(targetQuarter(NaN,1))&&Number.isNaN(targetQuarter(utcAt,-1))&&Number.isNaN(targetQuarter(utcAt,10)));
-assert.ok(component.includes('const cloudTarget=surroundingsQuarterHourTarget(now,cloudStep)')&&component.includes("const temperatureTarget=mode==='cloud'?cloudTarget"),
- 'Map, temperatures and clouds share one quarter-hour target');
-assert.ok(component.includes("mode==='cloud'?cloudTarget:mode==='radar'?displayTime:undefined"),
+assert.ok(component.includes('const cloudTarget=cloudForecast.target??NaN')&&component.includes("const temperatureTarget=mode==='cloud'?(cloudForecast.image?cloudTarget:NaN):radarTarget")&&component.includes("temperatureCandidate?.validTime!==temperatureTarget"),
+ 'Map and temperatures use the exact admitted model target; a missing field does not start a temperature-only frame');
+assert.ok(component.includes("mode==='cloud'?cloudDisplayTime:mode==='radar'?displayTime:undefined"),
  'Main-map handoff uses the exact selected forecast time, even at step 0');
 assert.ok(!component.includes('const cloudTarget=now+cloudStep*15*60000'),'No invented 12:19 model target');
 assert.ok(!makeUrl(places).includes('minutely_15'),'ICON-D2 T2M must not be mislabeled as native when Open-Meteo interpolates');
@@ -189,15 +191,55 @@ assert.equal(secondaryReads.join(','),`icon-eu:${modelTime}`,'Do not download tw
 
 assert.equal(chooseCloud({'icon-d2':{...modelCatalog['icon-d2'],cloudWeatherFrames:[{...modelRef,time:new Date(modelNow+5*3600000).toISOString()}]}},modelNow),null,'Wrong forecast validity never renders as actual weather.');
 
-// .481: Nine reachable 15-minute targets, genuine source-time labeling, no eager radar.
-// Dates are derived from one absolute target; no unverified 15-minute WMO observations.
-assert.ok(component.includes('const [cloudStep,setCloudStep]=useState(0)')&&component.includes('const cloudTarget=surroundingsQuarterHourTarget(now,cloudStep)'),'Cloud timeline has bounded 15-minute positions');
-assert.ok(component.includes('min={0} max={9} step={1}')&&component.includes('Wolkenprognose 15 Minuten vor')&&component.includes('Wolkenprognose 15 Minuten zurück'),'Real accessible quarter-hour control covering at least +120 min');
+// User-authorized replacement of artificial quarter-hour slots with actual
+// paired catalogue terms. Keep the UTC quarter-hour helper checks above for
+// native-quarter products; the UI no longer advertises unsupported positions.
+assert.ok(component.includes('const [requestedCloudTime,setRequestedCloudTime]=useState<number>()')&&component.includes('const cloudTarget=cloudForecast.target??NaN'),'Cloud timeline stores an absolute admitted original, not a moving relative index');
+assert.ok(component.includes('max={Math.max(0,cloudForecast.times.length-1)}')&&component.includes('Wolkenprognose nächster Originaltermin')&&component.includes('Wolkenprognose vorheriger Originaltermin')&&component.includes('disabled={cloudForecast.times.length<2}'),'Accessible discrete original-only navigation');
 assert.ok(component.includes('Original-Modelltermin ohne zeitliche Interpolation')&&
  component.includes('cloudForecast.image.validTime')&&
  component.includes('Kein gültiges Wolken-/SigWx-Modellbild für Ort und Termin')&&
- cloudSource.includes('Date.parse(ref.time)===now&&weatherRefs.some'),
- 'Original-only cloud/SigWx display must label exact source validity and leave unmatched quarter-hours NoData');
+ cloudSource.includes('Date.parse(ref.time)===now&&weatherRefs.some')&&cloudSource.includes('Number.isFinite(data.cloud[idx])&&Number.isFinite(data.weather[idx])'),
+ 'Original-only display requires both cloud and WW values at the site; a true zero remains valid');
+const chooseTimeline=cloudExports.chooseSurroundingsCloudTimeline,selectTime=cloudExports.selectSurroundingsCloudTime;
+const retryScope=cloudExports.surroundingsCloudRetryScope;
+for(const enabled of [false,true])for(const loading of [false,true])for(const unavailable of [false,true])for(const hasImage of [false,true])for(const target of [undefined,NaN,0,utcAt]){
+ assert.equal(retryScope(enabled,loading,unavailable,hasImage,target),enabled&&!loading&&unavailable&&!hasImage?(Number.isFinite(target)?'frame':'catalogue'):undefined);
+}
+assert.ok(!cloudSource.includes('setRejected('),'Unclassified fetch failure must not start another time slot automatically');
+assert.ok(cloudSource.includes('JSON.stringify([catalogueKey,target,frameRetry])')&&cloudSource.includes('Math.floor(now/HOUR),catalogueRetry]'),'Explicit retry epochs are isolated by request scope');
+assert.ok(component.includes('onClick={cloudForecast.retry}')&&component.includes('cloudPendingText'),'Selected but unconfirmed time remains visible and explicitly retryable');
+const hour=3600000,firstHour=Math.floor(utcAt/hour)*hour;
+const hourly=Array.from({length:7},(_,i)=>firstHour+i*hour);
+const quarters=Array.from({length:25},(_,i)=>firstHour+i*900000);
+const refAt=t=>({...modelRef,time:new Date(t).toISOString()});
+const invRun=new Date(firstHour-hour).toISOString();
+const inventory=(times,run=invRun)=>({'icon-d2':{...modelCatalog['icon-d2'],run,cloudWeatherFrames:times.map(refAt)}});
+const selected=(models,native=null,rejected=[],now=utcAt)=>Array.from(chooseTimeline(models,native,now,rejected));
+assert.deepEqual(selected(inventory(hourly)),hourly);
+for(let mask=0;mask<128;mask++){
+ const sparse=hourly.filter((_,i)=>mask&(1<<i));
+ assert.deepEqual(selected(inventory([...sparse,...sparse])),sparse,'Only admitted unique hours, including +06');
+}
+assert.deepEqual(selected(inventory(quarters)),hourly,'Unqualified quarter-hour catalog references cannot expand the current hourly contract');
+assert.deepEqual(selected(inventory([firstHour-hour,...hourly,firstHour+7*hour])),hourly);
+assert.deepEqual(selected({}, {run:invRun,products:{cloud:{frames:hourly.map(refAt)},sigwx:{frames:[refAt(hourly[6])]}}}),[hourly[6]],'Native fields must be paired at the same exact validity');
+assert.deepEqual(selected({}, {run:invRun,products:{cloud:{frames:hourly.map(refAt)}}}),[],'Temperature or cloud alone is not a complete weather map');
+assert.deepEqual(selected(inventory(hourly),null,[hourly[0],hourly[6]]),hourly.slice(1,6));
+assert.deepEqual(selected({}),[]);
+assert.deepEqual(selected(inventory(hourly,new Date(utcAt-25*hour).toISOString())),[],'Actual wall-clock run age, not future validity');
+assert.deepEqual(selected(inventory(hourly,new Date(utcAt+2*hour).toISOString())),[],'Future initialization is not admitted');
+assert.equal(validCloudTime(new Date(hourly[6]).toISOString(),new Date(utcAt-23*hour).toISOString(),hourly[6],utcAt),true,'Valid run must not become stale merely because user seeks +06');
+assert.equal(selectTime(hourly,hourly[1]),hourly[1]);
+assert.equal(selectTime([hourly[0],hourly[2]],hourly[1]),hourly[2]);
+assert.equal(selectTime([],hourly[1]),undefined);
+assert.equal(selectTime([hourly[0]],hourly[6]),hourly[0]);
+assert.deepEqual(selected(inventory(hourly),null,[],firstHour+hour),hourly.slice(1),'UTC rollover removes the elapsed hour; selected absolute term remains stable');
+for(const now of [Date.parse('2026-03-29T00:59:30Z'),Date.parse('2026-10-25T01:59:30Z')]){
+ const start=Math.floor(now/hour)*hour,terms=Array.from({length:7},(_,i)=>start+i*hour);
+ assert.deepEqual(selected(inventory(terms,new Date(start-hour).toISOString()),null,[],now),terms,'DST never duplicates or omits UTC originals');
+}
+assert.ok(component.includes("const temperatureInterpolate=false")&&component.includes("cloudContrast={mode==='cloud'}"),'Exact hourly temperatures and canonical PseudoSat style');
 assert.ok(component.includes("useDisplayPreference('CurrentSurroundings.mode','cloud',displayChoice('cloud','radar'))")&&
  component.includes("aria-pressed={mode==='cloud'}")&&component.includes("aria-pressed={mode==='radar'}")&&
  component.includes('radarOriginalForStep(catalog,now,radarStep,dwdArea)')&&
@@ -305,8 +347,8 @@ assert.ok(!component.includes("cloudForecast.image.temporalMethod==='cloud-linea
  cloudSource.includes('if(Date.parse(ref.time)!==now)continue;')&&
  !cloudSource.slice(cloudSource.indexOf('export async function loadVerifiedSurroundingsCloud('),cloudSource.indexOf('export function useSurroundingsCloudImage(')).includes('interpolateVerifiedSurroundingsCloud('),
  'Surroundings no longer invents cloud/WW 15-minute frames from hourly neighbors; only exact source times are admitted.');
-assert.ok(shortStatus.includes('Math.abs(Date.parse(cloudForecast.image.validTime)-cloudTarget)>90*1000'),
- 'A stale/original image may never masquerade as the selected future 15-min target.');
+assert.ok(shortStatus.includes("cloudForecast.image&&cloudPaintStatus==='ready'")&&cloudSource.includes('matchesSurroundingsCloudRequest(result.image,lat,lon,target)')&&component.includes('cloudImageRef.current===image'),
+ 'A stale or not-yet-painted frame never supplies the visible time or weather status for a new selection.');
 assert.ok(shortStatus.includes('cloudForecast.loading&&<small>')&&shortStatus.includes('cloudForecast.unavailable&&<small>'),
  'Refresh/failure states remain explicit without blanking the verified prior frame.');
 assert.ok(css.includes('.current-surroundings-data-status>strong')&&css.includes('overflow-wrap:anywhere'),
