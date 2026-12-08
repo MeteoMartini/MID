@@ -80,6 +80,19 @@ function historicalMountainZoneSource(file,source){
  assert.equal(delta.afterSha,'711162774f813e17f32302ede0304eccd63b9fd3');
  assert.equal(delta.helperPath,'src/mountainZoneEvidence.ts');
  assert.equal(delta.helperSha,'a224a25ddc723b83a640e0a8370f2dd051dc7362');
+ const snowfallDelta=JSON.parse(read('scripts/fixtures/mountain-snow-window-reviewed-delta-0985588.json'));
+ assert.equal(snowfallDelta.schema,1);
+ assert.equal(snowfallDelta.source,file);
+ assert.equal(snowfallDelta.beforeSha,delta.afterSha);
+ assert.equal(snowfallDelta.afterSha,'bc414e0619a3b5784c003cf94d2e5fa160cd26e8');
+ assert.equal(blobSha(source),snowfallDelta.afterSha,'Snowfall window reviewed source drift');
+ assert.equal(snowfallDelta.hunks.length,3);
+ for(const hunk of [...snowfallDelta.hunks].reverse()){
+  assert.ok(typeof hunk.before==='string'&&typeof hunk.after==='string'&&hunk.before&&hunk.after&&hunk.before!==hunk.after);
+  assert.equal(source.split(hunk.after).length,2,'Snowfall exact reviewed hunk must occur once');
+  source=source.replace(hunk.after,hunk.before);
+ }
+ assert.equal(blobSha(source),snowfallDelta.beforeSha,'Snowfall historical reconstruction must equal .588 source');
  assert.equal(blobSha(source),delta.afterSha,'Mountain .588 full reviewed source drift');
  assert.equal(blobSha(read(delta.helperPath)),delta.helperSha,'Mountain .588 evidence helper drift');
  assert.equal(delta.hunks.length,5);

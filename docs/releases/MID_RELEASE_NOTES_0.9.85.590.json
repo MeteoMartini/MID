@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "0.9.85.590",
+  "date": "2026-12-08",
+  "title": "Verlässlichere Geländekorrekturen und Neuschnee-Zeitfenster",
+  "external": [
+    "Ungültige Höhenprofile werden nicht als gültige Geländedaten übernommen. Ältere ungeprüfte Geländecache-Einträge werden bedarfsgerecht ersetzt.",
+    "24- und 48-Stunden-Neuschneesummen beruhen auf vollständigen nativen Stundenintervallen mit ausgewiesenem Bezugszeitraum; fehlende Werte werden nicht als null Zentimeter dargestellt."
+  ],
+  "internal": [
+    "LC2.3: selektiver Acht-Pfad-Intake der Donoren 4401c8d50b9e80ceea8aeb97ec06a26d8e060124 (#1045) und dce315538291999eb5b48936ab094ca25e7086d5 (#510) aus Vorbereitungs-Draft #1121 HEAD d51f125df5cd3d316c12a927330fc478a7484a86; a4c43585ff927fbfeab22fb8319ab93741143558 wegen Überlappung nicht zusätzlich importiert. Sieben Vorblobs und ein neuer Pfad auf .589 unverändert. Keine neuen Provider, Abhängigkeiten, Workflow- oder Berechtigungsänderungen.",
+    "Vorbereitungs-QA: Vitest erfolgreich; gezielte Prüfung wegen fremdem Diff durch Vorgängerpromotion blockiert, SHA-Cleaner MID_CLEANER_STABLE_DRIFT. Kein grünes kombiniertes Gate übernommen. Auf .589 neu qualifizieren: native DEM-/Cache-, Zeitfenster-/DST-/Units-/UI-/Aggregate-Regressionen, unabhängige Reviews, vollständige Source-/Installer-/Deployment-Gates. #1045/#510 bleiben wegen Radar/UTCI/TAWES/zeitlicher Provenienz offen; #914/#923 bleiben offen. Rollback vor Merge: Draft halten; danach regulärer qualifizierter Gegenrelease."
+  ],
+  "sourceOfTruth": [
+    "main=mid-stable=Tag v0.9.85.589 7b10091e2ea2f433efe2e505de45f856d03a7399; Installer 48020356858 vollständig success inklusive Worker, Pages Versuch 2, Stable und Release-Katalog.",
+    "Acht ursprüngliche Endblobs aus beiden gesicherten .588-Donoren, exakt auf frischer .589 Stable. Historische Vorbereitungsbasis .588 8bd71b19cbd29f1b7132c346464b83f992caf3d3; alle sieben geänderten Vorblobs und Modi plus Abwesenheit des neuen Fixtures überprüft. Versionsspiegel bleiben bis Installer auf .589."
+  ]
+}
