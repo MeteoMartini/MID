@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /** MID premerge evidence readback only; native GitHub rules close TOCTOU. */
+import {observeInstallerProfile} from './installer-profile-preflight.mjs';
 import {auditFailedRelease} from './audit-failed-release.mjs';
 import {reviewInventoryDigest,writeReviewHaltReceipt} from './review-halt-receipt.mjs';
 import {execFileSync} from 'node:child_process';
@@ -140,6 +141,8 @@ export async function runMidReviewGuard(env=process.env){
  const get=path=>gh(['--method','GET',path]);
  const before=get('repos/'+REPO+'/pulls/'+number);
  const main=get('repos/'+REPO+'/branches/main'),stable=get('repos/'+REPO+'/branches/mid-stable');
+ const profileBefore=await observeInstallerProfile({headSha:sha,read:path=>get('repos/'+REPO+'/'+path)});
+ if(!profileBefore.ok)return block(profileBefore.reason);
  const data=await collectMidReviews(async({threadAfter,reviewAfter})=>{
   const args=['graphql','-f','query='+QUERY,'-f','owner=MeteoMartini','-f','name=MID','-F','number='+number];
   if(threadAfter!==null)args.push('-f','threadAfter='+threadAfter);
@@ -160,6 +163,9 @@ export async function runMidReviewGuard(env=process.env){
  const after=get('repos/'+REPO+'/pulls/'+number);
  const finalMain=get('repos/'+REPO+'/branches/main'),finalStable=get('repos/'+REPO+'/branches/mid-stable');
  if(finalMain.commit.sha!==main.commit.sha||finalStable.commit.sha!==stable.commit.sha)return block('SOURCE_DRIFT');
+ const profileAfter=await observeInstallerProfile({headSha:sha,read:path=>get('repos/'+REPO+'/'+path)});
+ if(!profileAfter.ok)return block(profileAfter.reason);
+ if(profileBefore.workflowBlobSha!==profileAfter.workflowBlobSha)return block('INSTALLER_PROFILE_DRIFT');
  return assessMidPremerge({before,after,main,stable,data,number,sha,branch,sourceBaseSha,recovery});
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

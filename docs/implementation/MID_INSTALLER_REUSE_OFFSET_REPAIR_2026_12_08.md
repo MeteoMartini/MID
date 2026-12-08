@@ -77,3 +77,69 @@ existing bot/ZIP/Installer/signing/Worker/Pages/Stable/catalog path. No human
 or CI check is replaced by local fixtures. Native outcomes stay pending until
 observed. #526/#983/#541 retain their broader scopes. Parallel specialist drafts
 #922/#1043 remain untouched. No new paid service, privilege or second train.
+
+
+## Post-merge bootstrap recovery: evidence and prevention
+
+#1127 at 2af3d7b5865f578ad38a7c08a869f49b3329ec8c passed native
+Draft48167459572, RUC Fast48167459703, complete 25-job A/B48167459552
+and Source48172124399. Bot48174812784 controlled merge bcfdd82d4617825fab374be67ff37f376abbc47c
+and ZIP61d7e0d38b95abf0203043420be977990a1270c7. Its dispatcher was correctly
+loaded from old protected workflow SHA6ffbf2b6658aca37dd6b76dad1d35375cb65816c;
+the new f19bca35799d1b7402153fccde7c0e74f6fbb18f profile was not installed there.
+The original claim remains 8daa4eda714cc539cc2e88fdfbf52bf7a4b133f0; final fence
+halted before POST, after intent was recorded. No claim was deleted or refunded.
+
+The explicitly documented existing manual Installer input was used once, bound
+to exact ZIP61d7e0d38b95abf0203043420be977990a1270c7 (48176295501). Existing
+Self-Heal produced attempt2. Both failed at active Pages baseline authentication,
+before signing/build reuse, installation commit or deployment. Current canonical
+RUC variable was observed in the actual native Core environment. The unchanged
+read-only failed-release assessor observes PREDEPLOY_FAILURE_CONFIRMED on full
+native inventories for both attempts. This diagnostic grants no merge/release
+authority; the existing trusted guard must independently audit the new Recovery.
+
+The .593 deployment log points at actual original attempt3 Pages job147826191605.
+GitHub's later attempt4 retained copies have new job IDs and attempt labels; these
+are NOT new product executions. The run remains failure because Pages2 failed,
+even though original Pages3 and the later finalizer/catalogue succeeded. Existing
+historical resolver correctly refuses unknown failed historical attempts.
+
+The repair qualifies only this exact already-published .593 tuple. Every original
+product gate, independent signing and all ten executing consumer receipts stay
+bound to attempt3. Only finalizer147831854934 and catalogue147832013968 are taken
+from attempt4. Whole inventories, exact known installer profile, original job,
+Release App-authored stable commit, tag and release474362571 are required. The
+original digest-checked archive and all existing live public-byte checks remain
+mandatory; historical and current evidence is reread after actual public proof.
+No failed overall run becomes success; no broad mixed-attempt policy is added.
+The exception is inert for every other stable/package/run/job/attempt tuple.
+Selected real native REST fields form a regression fixture only, never operational
+authority. Existing unknown-history and archive/public-byte negative checks stay.
+
+The premerge guard additionally authenticates the candidate's exact Git-tree path
+and installed profile twice before any merge/claim. It never loads candidate code
+or trusts a profile added in the same candidate. Workflow changes must first have
+their exact blob registered in a separate normally promoted release. This moves
+unknown-profile failure before merge, preserving the trusted-code boundary.
+
+All required Source and Installer gates must run fresh for the Recovery head.
+No new workflow, permissions, ruleset, secret, or paid service is introduced.
+
+
+Local independent public-byte observation: original Pages artifact16220327059
+(`github-pages-48102005731-3`, 508762949 bytes) downloaded through the existing
+GitHub connection. SHA256 55bb27dc5d4f1e2af0f9cc8e8ee7bb63400bdff5c423f280c897a8f1b7933fcf
+matches the native immutable artifact digest. The unchanged public_pages_match
+routine compared all required and optional proof files with https://www.midwx.app
+and returned True. Direct public REST job147826191605 is byte-equivalent as a
+JSON object to its complete original attempt3 inventory entry. This local
+observation is not hosted signing, Source admission, or release authority.
+
+Admission limitation remains explicit: the installed premerge A/B adapter
+requires snapshot.stableSha == snapshot.scope.baseSha before classifying any
+paths. Its current SNAPSHOT guard therefore still blocks a Main!=Stable recovery,
+even when the older read-only failed-release audit says eligibleForReview. No
+normal Ready/merge authorization is inferred from that diagnostic. A verified
+existing owner-maintenance recovery must preserve this boundary and all genuine
+new Source/A-B/Installer gates; do not loop the failed bot or reset a claim.
