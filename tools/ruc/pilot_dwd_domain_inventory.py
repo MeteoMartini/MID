@@ -9,6 +9,7 @@ import argparse,bz2,hashlib,json,re,tempfile
 from pathlib import Path
 from datetime import datetime, timedelta
 import numpy as np
+from dwd_icon_d2_v1_catalog import V1_LAYOUT, V1_ROOT, v1_entry
 
 SCHEMA='mid.dwd.domain-inventory.v1'
 MODELS={'icon-d2','icon-d2-ruc'}
@@ -82,6 +83,25 @@ def assert_dwd_native_total_precipitation(record,centre,unit,statistical_process
                                      'expected':{'centre':78,'units':'kg m^-2','statisticalProcessing':1,
                                                  'startStep':0,'endStep':lead}},sort_keys=True))
 
+
+def assert_dwd_native_snow(record,centre,unit,level_type,level,start_step,end_step,statistical_processing):
+    """Snow depth is geometric m; accumulated snowfall components are SWE kg/m².
+    Keep the snow pilot separate from existing core and production admission.
+    """
+    field=record.get('parameter')
+    expected={'h_snow':([0,1,11],'instant'),'snow_gsp':([0,1,56],'accum'),'snow_con':([0,1,55],'accum')}
+    if record.get('model')!='icon-d2' or field not in expected or (record.get('wmoParameter'),record.get('stepType'))!=expected[field]:
+        raise ValueError('DWD native snow identity drift')
+    lead=record.get('leadHours')
+    if (centre!=78 or level_type!='surface' or level!=0 or type(lead) is not int
+            or not 0<=lead<=48 or type(start_step) is not int or type(end_step) is not int or end_step!=lead):
+        raise ValueError('DWD native snow surface/forecast identity drift')
+    if field=='h_snow':
+        if unit!='m' or start_step!=lead:
+            raise ValueError('DWD native geometric snow depth semantics drift')
+    elif (str(unit).replace(' ','').lower() not in {'kgm**-2','kgm-2'}
+          or start_step!=0 or statistical_processing!=1):
+        raise ValueError('DWD native snowfall water-equivalent accumulation drift')
 
 def validate_dwd_precipitation_extra_headers(record, first, extra):
     """DWD native TOT_PREC bundles valid cumulative 15/30/45-minute siblings.
@@ -242,6 +262,22 @@ def inventory_record(record,root):
     if not isinstance(record['leadHours'],int) or not 0<=record['leadHours']<=48:
         raise ValueError('Invalid forecast lead')
     if not re.fullmatch('[a-f0-9]{64}',record['sha256']):raise ValueError('Unpinned GRIB SHA')
+    v1=record.get('sourceLayout')==V1_LAYOUT
+    if record.get('sourceLayout') not in (None,V1_LAYOUT):raise ValueError('Unknown source layout')
+    if not v1 and (str(record.get('path','')).startswith('icon-d2-v1-') or str(record.get('sourceUrl','')).startswith(V1_ROOT)):
+        raise ValueError('D2 v1 manifest source layout marker missing')
+    if v1:
+        if record['model']!='icon-d2' or not re.fullmatch(r'[0-9]{8}T[0-9]{2}00',record['run']):
+            raise ValueError('Invalid D2 v1 manifest run')
+        stamp=record['run'][:8]+record['run'][9:11]
+        expected=v1_entry(stamp,record['parameter'],record['leadHours'])
+        if record['path']!=expected['file'] or record.get('sourceUrl')!=expected['sourceUrl']:
+            raise ValueError('D2 v1 manifest source mismatch')
+        for axis,field in (('latitude','clat'),('longitude','clon')):
+            coord=v1_entry(stamp,field,0)
+            if (record.get('coordinateSourceUrls',{}).get(axis)!=coord['sourceUrl'] or
+                record.get('nativeCoordinates',{}).get(axis,{}).get('path')!=coord['file']):
+                raise ValueError('D2 v1 coordinate source mismatch')
     path=(root/record['path']).resolve(strict=True)
     if not path.is_relative_to(root.resolve()):raise ValueError('GRIB path escapes pinned root')
     if not 0<path.stat().st_size<=MAX_FILE_BYTES:raise ValueError('Unexpected GRIB file budget')
@@ -272,6 +308,13 @@ def inventory_record(record,root):
             assert_grib_valid_time(run,lead,codes_get_long(gid,'validityDate'),codes_get_long(gid,'validityTime'))
             grid_type=str(codes_get(gid,'gridType'))
             points=int(codes_get_long(gid,'numberOfPoints'))
+            if v1:
+                if grid_type!='unstructured_grid' or points!=542040 or int(codes_get_long(gid,'centre'))!=78:
+                    raise ValueError('D2 v1 native DWD grid/centre not verified')
+                if record['parameter'] in ('t','relhum'):
+                    level=(str(codes_get(gid,'typeOfLevel')),int(codes_get_long(gid,'level')))
+                    if level not in (('isobaricInhPa',850),('isobaricInPa',85000)):
+                        raise ValueError('D2 v1 pressure level not verified')
             bitmap=int(codes_get_long(gid,'bitmapPresent'))
             values=decode_bitmap_values(gid)
             bits=codes_get_array(gid,'bitmap') if bitmap==1 else None
@@ -292,6 +335,17 @@ def inventory_record(record,root):
                     record,int(codes_get_long(gid,'centre')),str(codes_get(gid,'units')),
                     int(codes_get_long(gid,'typeOfStatisticalProcessing')),
                     int(codes_get_long(gid,'startStep')),lead)
+
+            if record['model']=='icon-d2' and record['parameter'] in ('h_snow','snow_gsp','snow_con'):
+                snow_stat=(int(codes_get_long(gid,'typeOfStatisticalProcessing')) if record['parameter']!='h_snow' else None)
+                snow_unit=str(codes_get(gid,'units'))
+                snow_start=int(codes_get_long(gid,'startStep'))
+                assert_dwd_native_snow(record,int(codes_get_long(gid,'centre')),snow_unit,
+                    str(codes_get(gid,'typeOfLevel')),int(codes_get_long(gid,'level')),snow_start,lead,snow_stat)
+                if np.any(values[np.isfinite(values)]<0):raise ValueError('Negative native snow value')
+                stats['sourceUnit']=snow_unit
+                stats['startLeadHours']=snow_start
+                stats['endLeadHours']=lead
 
             next_gid=codes_grib_new_from_file(stream)
             if next_gid is not None:
@@ -326,6 +380,9 @@ def inventory_record(record,root):
                 stats['verifiedAdditionalSubhourMinutes']=validate_dwd_precipitation_extra_headers(
                     record,original_first_header,extras)
                 stats['additionalSubhourSourceStatistics']=subhour_stats
+            if v1:
+                stats.update(sourceLayout=V1_LAYOUT,sourceUrl=record['sourceUrl'],
+                             coordinateSourceUrls=record['coordinateSourceUrls'])
             return {k:record[k] for k in ('model','parameter','run','leadHours')}|{'sourceSha256':record['sha256'],**stats}
         finally:codes_release(gid)
 

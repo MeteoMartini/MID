@@ -25,10 +25,28 @@ const missing=spawn('/nonexistent-mid-browser',[],{stdio:['ignore','ignore','pip
 console.log('Browser startup diagnostics: actual nonzero exit, stderr and ENOENT retained without extending waits.');
 
 const {mkdtemp,writeFile,rm}=await import('node:fs/promises'),{tmpdir}=await import('node:os'),{join}=await import('node:path');
-const {readDevToolsPort}=await import('./lib/browser-start-diagnostics.mjs');
+const {readDevToolsPort,probeBrowserStartup}=await import('./lib/browser-start-diagnostics.mjs');
 const temp=await mkdtemp(join(tmpdir(),'mid-port-metadata-'));
 try{
  const file=join(temp,'DevToolsActivePort');assert.equal(await readDevToolsPort(file),0);
  for(const [raw,expected]of [['',0],['0',0],['-1',0],['1.5',0],['0x80',0],['65536',0],['arbitrary',0],['1\n/devtools/browser/id',1],['65535\r\n/id',65535]]){await writeFile(file,raw);assert.equal(await readDevToolsPort(file),expected)}
 }finally{await rm(temp,{recursive:true,force:true})}
 console.log('Chromium-owned port metadata: missing/partial/invalid values fail closed; valid ports parsed without reserve-close-rebind race.');
+
+let probeCalls=0;
+const neverFetch=async()=>{probeCalls++;throw Error('must not fetch')};
+for(const port of [0,-1,65536,'12345',NaN])assert.deepEqual(await probeBrowserStartup('synthetic',{readPort:async()=>port,fetchImpl:neverFetch}),{stage:'PORT_NOT_READY'});
+assert.deepEqual(await probeBrowserStartup('synthetic',{readPort:async()=>{throw Error('private raw path')},fetchImpl:neverFetch}),{stage:'PORT_READ_ERROR'});
+assert.equal(probeCalls,0);
+const runProbe=fetchImpl=>probeBrowserStartup('synthetic',{readPort:async()=>12345,fetchImpl});
+for(const message of ['transport failed','aborted'])assert.deepEqual(await runProbe(async()=>{throw Error(message)}),{stage:'VERSION_TRANSPORT_ERROR'});
+let jsonReads=0;
+assert.deepEqual(await runProbe(async()=>({ok:false,status:503,json:async()=>{jsonReads++;throw Error('not admitted')}})),{stage:'VERSION_HTTP_ERROR',status:503});
+assert.equal(jsonReads,0);
+assert.deepEqual(await runProbe(async()=>({ok:true,json:async()=>{throw Error('invalid JSON')}})),{stage:'VERSION_JSON_ERROR'});
+const info={webSocketDebuggerUrl:'ws://127.0.0.1:12345/devtools/browser/abcd'};
+assert.deepEqual(await runProbe(async(url,options)=>{
+ assert.equal(url,'http://127.0.0.1:12345/json/version');assert.ok(options.signal instanceof AbortSignal);
+ return {ok:true,json:async()=>info};
+}),{stage:'READY',port:12345,info});
+console.log('Browser readiness stages: invalid/missing port, read, transport, HTTP, JSON, loopback READY; no raw response/error on failures.');

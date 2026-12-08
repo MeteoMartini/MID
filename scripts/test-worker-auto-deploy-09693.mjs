@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
+import {mkdtemp,readFile,rm,writeFile,mkdir,readdir,stat} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
 import os from 'node:os';import path from 'node:path';import {spawn} from 'node:child_process';import http from 'node:http';
 const root=new URL('../',import.meta.url),workflow=await readFile(new URL('ci/github/workflows/install-mid.yml',root),'utf8'),mirror=await readFile(new URL('ci/github/workflows/install-mid.yml',root),'utf8'),prepare=await readFile(new URL('tools/cloudflare/prepare_worker_deploy.mjs',root),'utf8');
 assert.equal(workflow,mirror,'Kanonischer und aktiver install-mid-Workflow müssen bytegleich sein.');
@@ -52,3 +53,54 @@ try{
 console.log('Automatischer Worker-Deploy: 0%-Smoke, Promotion, Rollback, Remote-Binding-Spiegel und Health-Vertrag geprüft.');
 
 function run(command,args,extraEnv={}){return new Promise(resolve=>{const child=spawn(command,args,{cwd:new URL('../',import.meta.url),env:{...process.env,...extraEnv},stdio:['ignore','pipe','pipe']});let stdout='',stderr='';child.stdout.on('data',d=>stdout+=d);child.stderr.on('data',d=>stderr+=d);child.on('close',code=>resolve({code,stdout,stderr}))})}
+
+
+// RC133: exercise the actual full module with native filesystem/output writes and mocked GETs.
+await verifyRemoteInventoryAdmission();
+async function verifyRemoteInventoryAdmission(){
+ const root=await mkdtemp(path.join(os.tmpdir(),'mid-worker-inventory-fixtures-'));let counter=0;
+ const modulePath=path.join(root,'prepare.mjs');await writeFile(modulePath,prepare);
+ try{
+const base=()=>({settings:{success:true,result:{compatibility_date:'2026-08-01',bindings:[]}},deployments:{success:true,result:{deployments:[{id:'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',versions:[{version_id:'aaaaaaaa-1111-2222-3333-bbbbbbbbbbbb',percentage:100}]}]}}});
+async function execute(fixture){
+ const temp=path.join(root,String(++counter));await mkdir(temp);const env={...process.env},argv=process.argv,fetch=globalThis.fetch,log=console.log;
+ const calls=[],logs=[];let error=null,outputs='',config=null,meta=null;
+ try{
+  Object.assign(process.env,{TMPDIR:temp,CLOUDFLARE_ACCOUNT_ID:'synthetic-account',CLOUDFLARE_API_TOKEN:'synthetic-secret-no-leak',MID_CLOUDFLARE_WORKER_NAME:'synthetic-worker',MID_RUC_R2_BUCKET:'synthetic-ruc',MID_RUC_BINDING_AUTO_APPROVED:'true',GITHUB_OUTPUT:path.join(temp,'github-output')});
+  process.argv=[process.execPath,modulePath];console.log=(...args)=>logs.push(args.join(' '));
+  globalThis.fetch=async (url,options)=>{calls.push({url:String(url),method:options?.method??'GET'});const key=String(url).endsWith('/settings')?'settings':'deployments';return new Response(fixture.malformed?'not json':JSON.stringify(fixture[key]),{status:fixture.status??200});};
+  try{await import(pathToFileURL(modulePath).href+'?case='+counter);}catch(e){error=e.message;}
+  try{outputs=await readFile(process.env.GITHUB_OUTPUT,'utf8');const kv=Object.fromEntries(outputs.trim().split('\n').map(l=>{const i=l.indexOf('=');return[l.slice(0,i),l.slice(i+1)]}));config=JSON.parse(await readFile(kv.config_path,'utf8'));meta=JSON.parse(await readFile(kv.meta_path,'utf8'));}catch{}
+  const generated=[];for(const entry of await readdir(temp,{withFileTypes:true}))if(entry.isDirectory())generated.push(...await readdir(path.join(temp,entry.name)));
+  assert.equal(calls.length,2);assert.ok(calls.every(c=>c.method==='GET'));assert.ok(!JSON.stringify({error,config,meta,logs,outputs}).includes('synthetic-secret-no-leak'));
+  if(error){assert.equal(outputs,'');assert.deepEqual(generated,[]);}
+  else{
+   const kv=Object.fromEntries(outputs.trim().split('\n').map(l=>{const i=l.indexOf('=');return[l.slice(0,i),l.slice(i+1)]}));
+   assert.equal((await stat(kv.temp_dir)).mode&0o777,0o700);
+   for(const p of [kv.config_path,kv.meta_path])assert.equal((await stat(p)).mode&0o777,0o600);
+   assert.ok(!JSON.stringify({config,meta}).includes('redacted'));
+  }
+  return {error,config,meta};
+ }finally{globalThis.fetch=fetch;console.log=log;process.argv=argv;for(const k of Object.keys(process.env))if(!(k in env))delete process.env[k];Object.assign(process.env,env);}
+}
+const cases=[];const add=(name,mutate,valid=false)=>cases.push({name,mutate,valid});
+add('empty explicit bindings',()=>{},true);
+add('resource and secret parity',f=>{f.settings.result.bindings=[{name:'KV',type:'kv_namespace',namespace_id:'123'},{name:'SECRET',type:'secret_text',text:'redacted'},{name:'TEXT',type:'plain_text',text:'redacted'},{name:'JSON',type:'json',json:'redacted'},{name:'DB',type:'d1',database_id:'id'},{name:'SERVICE',type:'service',service:'service'},{name:'AE',type:'analytics_engine',dataset:'dataset'},{name:'VEC',type:'vectorize',index_name:'index'},{name:'HD',type:'hyperdrive',id:'id'}]},true);
+add('existing RUC R2',f=>{f.settings.result.bindings=[{name:'MID_DWD_RUC_DATA',type:'r2_bucket',bucket_name:'synthetic-ruc'}]},true);
+for(const v of [undefined,null,'100','bad',[100],99.9999,100.0001,50])add('percentage '+JSON.stringify(v),f=>{f.deployments.result.deployments[0].versions[0].percentage=v;});
+for(const key of ['version_id','id'])for(const v of [undefined,'','aaaaaaaaaaaaaaaaaaaa',123])add(key+' '+v,f=>{const row=f.deployments.result.deployments[0];if(key==='id')row.id=v;else row.versions[0].version_id=v;});
+for(const v of [undefined,null,{},''])add('bindings '+JSON.stringify(v),f=>{f.settings.result.bindings=v;});
+for(const v of [null,{}, {name:'A'}, {type:'plain_text'}, {name:123,type:'plain_text'}, {name:' A',type:'plain_text'}, {name:'A\n',type:'plain_text'}, {name:'A',type:'plain_text '}, {name:'A',type:123}])add('bad binding '+JSON.stringify(v),f=>{f.settings.result.bindings=[v];});
+add('duplicate names',f=>{f.settings.result.bindings=[{name:'DUP',type:'plain_text'},{name:'DUP',type:'secret_text'}]});
+add('reserved RUC wrong type',f=>{f.settings.result.bindings=[{name:'MID_DWD_RUC_DATA',type:'plain_text'}]});
+for(const key of ['settings','deployments'])for(const success of [undefined,'true',false])add(key+' success '+success,f=>{f[key].success=success;});
+add('raw settings envelope',f=>{f.settings=f.settings.result;});
+add('raw deployment array',f=>{f.deployments={success:true,result:f.deployments.result.deployments};});
+add('HTTP500 secret error',f=>{f.status=500;f.settings.errors=[{message:'synthetic-secret-no-leak'}];});
+
+
+  let passed=0;
+  for(const t of cases){const fixture=base();t.mutate(fixture);const result=await execute(fixture);assert.equal(!result.error,t.valid,t.name);passed++;}
+  console.log(`Remote Worker-Inventar: ${passed} native Modul-/FS-Fälle bestanden; nur gemockte GETs, kein Live-Deploy.`);
+ }finally{await rm(root,{recursive:true,force:true})}
+}

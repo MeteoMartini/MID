@@ -3,12 +3,12 @@ import {readFile,mkdtemp,mkdir,writeFile,rm} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {tmpdir} from 'node:os';
-import {mapBrowserMemoryProbe,mapBrowserWidths,mapBrowserCases,mapBrowserRunPlan,MAP_BROWSER_WIDTHS} from './map-browser-shards.mjs';
+import {mapBrowserMemoryProbe,mapBrowserWidths,mapBrowserCases,mapBrowserRunPlan,mapBrowserSurroundingsCases,MAP_BROWSER_WIDTHS} from './map-browser-shards.mjs';
 const root=process.cwd(),source=await readFile('ci/github/workflows/install-mid.yml','utf8');
 for(const file of ['.github/workflows/install-mid.yml','workflow-patches/install-mid.yml'])assert.equal(await readFile(file,'utf8'),source);
 for(const token of ['prepare_release:','verify_core:','verify_heavy:','needs: [prepare_release, verify_core, verify_core_shards, verify_heavy]','fail-fast: false','MID_REGRESSION_SHARD: ${{ matrix.shard }}','npm run test:regressions','npm run build','snapshot_sha','MID_SNAPSHOT_SHA','${{ github.sha }}','${{ github.run_id }}-${{ github.run_attempt }}','persist-credentials: false'])assert.ok(source.includes(token),'Installer gate missing: '+token);
 const coreShards=source.split('  verify_core_shards:')[1].split('  verify_heavy:')[0];
-assert.ok(coreShards && coreShards.includes('needs: prepare_release'),'Four-part Core matrix must be release-snapshot bound.');
+assert.ok(coreShards && coreShards.includes('needs: [prepare_release, verify_core, attest_installer_build]'),'Four-part Core matrix must be release-snapshot and protected signed-build bound.');
 assert.equal((coreShards.match(/shard: core-[1-4]\/4/g)||[]).length,4,'Exactly four disjoint core matrix entries required.');
 for(const shard of ['core-1/4','core-2/4','core-3/4','core-4/4'])assert.equal(coreShards.split('shard: '+shard).length,2,'Missing/duplicated core shard '+shard);
 for(const invariant of ['fail-fast: false','MID_REGRESSION_SHARD: ${{ matrix.shard }}','npm run test:regressions',
@@ -26,14 +26,24 @@ for(const key of ['prepare_release','verify_core','verify_core_shards','verify_h
 const collector=source.split('  install_build:')[1].split('  deploy_worker:')[0];assert.ok(collector.includes('needs.verify_core.outputs.snapshot_sha'));assert.ok(!collector.includes('continue-on-error'));
 assert.equal((source.match(/artifact-ids: \$\{\{ needs\.(?:prepare_release|verify_core)\.outputs\.snapshot_id \}\}/g)||[]).length,4,'Retries must download the immutable producer artifact, not the new attempt name');
 assert.equal((source.match(/digest-mismatch: error/g)||[]).length,4);assert.equal((source.match(/Missing producer artifact ID/g)||[]).length,4);
-const allCases=mapBrowserCases(),assigned=['1/3','2/3','3/3'].flatMap(mapBrowserCases),caseKey=row=>`${row.width}/${row.theme}/${row.design}`;assert.equal(assigned.length,24);assert.equal(new Set(assigned.map(caseKey)).size,24,'No duplicated or dropped cases');assert.deepEqual(assigned.map(caseKey).sort(),allCases.map(caseKey).sort());assert.deepEqual(['1/3','2/3','3/3'].map(shard=>mapBrowserCases(shard).length),[10,7,7],'SHA-measured 10/7/7 runtime sharding retains all 24 exact map cases and the 20-cycle probe');assert.deepEqual(mapBrowserWidths(),[...MAP_BROWSER_WIDTHS]);for(const bad of ['0/3','4/3','1/2','abc','1/3 ']){assert.throws(()=>mapBrowserWidths(bad));assert.throws(()=>mapBrowserCases(bad))}
+const allCases=mapBrowserCases(),assigned=['1/3','2/3','3/3'].flatMap(mapBrowserCases),caseKey=row=>`${row.width}/${row.theme}/${row.design}`;assert.equal(assigned.length,24);assert.equal(new Set(assigned.map(caseKey)).size,24,'No duplicated or dropped cases');assert.deepEqual(assigned.map(caseKey).sort(),allCases.map(caseKey).sort());assert.deepEqual(['1/3','2/3','3/3'].map(shard=>mapBrowserCases(shard).length),[9,7,8],'9/7/8 runtime sharding based on original CI timings retains all 24 exact map cases and the 20-cycle probe');assert.deepEqual(mapBrowserWidths(),[...MAP_BROWSER_WIDTHS]);for(const bad of ['0/3','4/3','1/2','abc','1/3 ']){assert.throws(()=>mapBrowserWidths(bad));assert.throws(()=>mapBrowserCases(bad))}
+const preview=mapBrowserSurroundingsCases(allCases);
+assert.deepEqual(preview.map(caseKey),[320,390,412,844].flatMap(w=>['light','dark'].map(t=>w+'/'+t+'/next')));
+const previewAssigned=['1/3','2/3','3/3'].flatMap(s=>mapBrowserSurroundingsCases(mapBrowserCases(s))).map(caseKey);
+assert.equal(new Set(previewAssigned).size,8);
+assert.deepEqual(previewAssigned.sort(),preview.map(caseKey).sort());
+assert.deepEqual(['1/3','2/3','3/3'].map(s=>mapBrowserSurroundingsCases(mapBrowserCases(s)).length),[4,2,2]);
+const previewSubset=allCases.filter(r=>['390/light/next','844/dark/next','1024/light/next','412/dark/classic'].includes(caseKey(r)));
+assert.deepEqual(mapBrowserSurroundingsCases(previewSubset).map(caseKey),['390/light/next','844/dark/next']);
+assert.deepEqual(mapBrowserSurroundingsCases([]),[]);
 assert.equal(['1/3','2/3','3/3'].filter(shard=>mapBrowserMemoryProbe(shard)).length,1,'All 20 memory cycles run on exactly one required shard');
 assert.equal(mapBrowserMemoryProbe('1/3'),true,'The original 20 memory cycles are required in the measured faster shard');
 assert.equal(mapBrowserMemoryProbe('2/3'),false,'Heavy 2/3 must not repeat the full memory cycle after all case tests');
 assert.ok(mapBrowserCases('1/3').some(row=>row.width===844&&row.theme==='dark'&&row.design==='classic'),'844px dark/classic complete case accompanies existing bounded 844px dark batch');
 assert.ok(!mapBrowserCases('3/3').some(row=>row.width===844&&row.theme==='dark'&&row.design==='classic'),'Transferred 844px case cannot be repeated');
-assert.ok(mapBrowserCases('2/3').some(row=>row.width===1440&&row.theme==='light'&&row.design==='classic'),'Full 1440px light/classic must be checked by spare 2/3');
-assert.ok(!mapBrowserCases('1/3').some(row=>row.width===1440&&row.theme==='light'&&row.design==='classic'),'Transferred 1440px case cannot be repeated');
+assert.ok(mapBrowserCases('3/3').some(row=>row.width===1440&&row.theme==='light'&&row.design==='classic'),'Full 1440px light/classic must be checked by spare 3/3');
+assert.ok(!mapBrowserCases('2/3').some(row=>row.width===1440&&row.theme==='light'&&row.design==='classic'),'Transferred 1440px case cannot be repeated');
+for(const [width,theme,design,from,to] of [[1024,'dark','classic','1/3','2/3'],[1024,'light','classic','3/3','2/3'],[1440,'dark','classic','2/3','3/3']]){const match=row=>row.width===width&&row.theme===theme&&row.design===design;assert.equal(mapBrowserCases(to).filter(match).length,1,'Full moved case required at destination');assert.ok(!mapBrowserCases(from).some(match),'Moved case cannot be repeated at source');}
 assert.deepEqual(mapBrowserRunPlan(),['1/3','2/3','3/3']);for(const shard of ['1/3','2/3','3/3'])assert.deepEqual(mapBrowserRunPlan(shard),[shard]);for(const bad of ['0/3','1/2','abc'])assert.throws(()=>mapBrowserRunPlan(bad));
 const wrapper=await readFile('scripts/test-unified-map-layers-0985167.mjs','utf8');assert.ok(wrapper.includes('for(const shard of mapBrowserRunPlan(process.env.MID_MAP_QA_SHARD))')&&wrapper.includes('MID_MAP_QA_SHARD:shard')&&wrapper.includes('timeout:900000'),'Revision wrapper must run complete assigned shards without raising per-shard budget');
 const temp=await mkdtemp(path.join(tmpdir(),'mid-snapshot-test-')),checkout=path.join(temp,'checkout'),snapshot=path.join(temp,'snapshot'),output=path.join(temp,'output'),tool=path.join(root,'tools/ci/release-snapshot.mjs'),event='a'.repeat(40);
@@ -50,4 +60,5 @@ assert.deepEqual(mapBrowserRunPlan().filter(mapBrowserMemoryProbe),['1/3'],'Exac
 assert.equal(mapBrowserMemoryProbe(''),true,'Direct full-matrix runs retain the memory probe');
 for(const bad of ['0/3','4/3','1/2','abc'])assert.throws(()=>mapBrowserMemoryProbe(bad));
 const mapRunner=await readFile('scripts/verify-unified-map-browser-0985167.mjs','utf8');
+assert.ok(mapRunner.includes('for(const {width,theme} of mapBrowserSurroundingsCases(assignedCases))await verifySurroundings(width,theme);'),'Use the canonical assigned surroundings matrix');
 assert.ok(mapRunner.includes('perfEnabled&&mapBrowserMemoryProbe(process.env.MID_MAP_QA_SHARD)')&&mapRunner.includes("verifyCase(390,'light','next',true)"),'Preserve the entire original 20-cycle probe on the lighter shard');

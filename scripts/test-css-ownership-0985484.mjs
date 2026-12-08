@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
+import './qa-design-css-artifacts-0985515.mjs';
+import './qa-design-css-netzero-0985515.mjs';
+import './qa-design-css-ownership-0985515.mjs';
 import postcss from 'postcss';
 import {readFileSync,existsSync} from 'node:fs';
 import {loadCssCascade} from './lib/cssCascade.mjs';

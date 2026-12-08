@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "0.9.85.588",
+  "date": "2026-12-08",
+  "title": "Belastbarere Bergwetter- und Gewittersignale",
+  "external": [
+    "Die Höhenzonenanalyse bewertet nur vollständig belegte, vergleichbare zukünftige Tageslichtstunden. Fehlende Daten und Gleichstände führen nicht zu einer scheinbar eindeutigen Empfehlung.",
+    "Gewittersignale nutzen nur gültige numerische Wetterdaten; fehlende Werte erzeugen keine künstlichen Konvektionssignale. Echte Gewittercodes und vorhandene amtliche Warnungen bleiben erhalten.",
+    "Die Bergwetterbewertung beschreibt relative Modellbedingungen statt einer Tourenfreigabe. Unbelegte Aussagen zur Schneebeschaffenheit und zum Liftbetrieb werden durch transparentere Hinweise ersetzt."
+  ],
+  "internal": [
+    "Selektiver P0-Intake der sieben unveränderten Endblobs aus Meteorologie-Donor 573310b0087b1f940403193f75f59d0f7cc9206a (#1045, #510) auf Stable .587. Alle sieben Ausgangspfade gegenüber .586 identisch bzw. neu und nicht vorhanden; keine alte Gesamtstruktur übernommen.",
+    "Originaltests des Spezialchats nur isolierte Evidenz; neue native Draft-/Source-/Installer-/Worker-/Pages-Gates erforderlich. Zeitgrenzen, NoData, echte Null, WMO-Codes, Vergleichbarkeit und Risiken getestet; keine empirisch kalibrierte Tourensicherheit. Primärquellen: https://open-meteo.com/en/docs und https://weather.metoffice.gov.uk/guides/mountain/forecast .",
+    "Vorherige Produktänderungen bleiben erhalten. #1045/#510 bleiben offen für UTCI, Schnee-/Stations-/Zeit-/Feld-/Originaldaten, Upstream-Coercion sowie Browser/iOS. #911/#914 grüne ältere Draft-QA, aber noch separater Intake und native Stationsperioden-/Archivqualität offen. #1111 separat. Kein neuer Provider, keine Kosten, keine Änderung an Gates/Rulesets/Versionierung. Rollback vor Merge: Draft halten; danach qualifizierter Gegenrelease."
+  ],
+  "sourceOfTruth": [
+    "main=mid-stable=30bf5db55308930d79853b3c3abe14270acd38eb v0.9.85.587; Source 48002375591 und Installer 48004031663 success; Release latest/tag synchron.",
+    "Donor head 573310b0087b1f940403193f75f59d0f7cc9206a; .586 base 9c377cb43fda0b097a75c407ecd54c09f0a3bcec; original 7-path compare and stable/donor Git trees verified."
+  ]
+}

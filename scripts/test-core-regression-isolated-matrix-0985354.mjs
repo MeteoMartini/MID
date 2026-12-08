@@ -75,7 +75,21 @@ const release=canonical.split('  validate_source:')[1];
 for(const token of ['npm run audit:dependencies','npm run audit:all','python tools/ruc/test_fetch_resilience.py','npm run build','node --check worker/metar-proxy.js','cap copy ios','Server-seitige Release-Paketierung vorprüfen'])assert.ok(source.includes(token),`Source preflight lost: ${token}`);
 assert.ok(!source.includes('MID_REGRESSION_SHARD=core npm run test:regressions'),'Monolithic regression step must no longer monopolize Source Core timeout.');
 for(const name of REGRESSION_CORE_SUBSHARDS)assert.equal(core.split('shard: '+name).length,2,'Exactly one matrix job per Core subset: '+name);
-assert.ok(core.includes('fail-fast: false')&&!core.includes('continue-on-error'),'Core matrix must be fail-closed and run every part.');
+const exactTimingUpload="      - name: Laufzeitbericht ohne Freigabewirkung speichern\n        if: always()\n        continue-on-error: true\n        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2\n        with:\n          name: mid-timings-core-shard-${{ strategy.job-index }}-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/mid-regression-*/timings.json\n          if-no-files-found: warn\n          retention-days: 7\n          include-hidden-files: false";
+function coreMatrixFailClosed(text){
+ const parts=text.split(exactTimingUpload);
+ return parts.length===2&&parts[1].trim()===''&&!parts[0].includes('continue-on-error')&&parts[0].includes('fail-fast: false');
+}
+assert.ok(coreMatrixFailClosed(core),'Core matrix must be fail-closed and run every part; only the terminal diagnostic upload may soft-fail.');
+const softFailMutations=[
+ core.replace('    timeout-minutes: 20\n','    timeout-minutes: 20\n    continue-on-error: true\n'),
+ core.replace('      - name: Disjunkten Core-Regressionsteil vollständig ausführen\n','      - name: Disjunkten Core-Regressionsteil vollständig ausführen\n        continue-on-error: true\n'),
+ core.replace('        if: always()','        if: success()'),
+ core.replace('/mid-regression-*/timings.json','/**/*'),
+ core+'      - name: Extra\n        run: exit 0\n',
+ core.replace('fail-fast: false','fail-fast: true')
+];
+for(const candidate of softFailMutations){assert.notEqual(candidate,core,'Effective mutation required');assert.equal(coreMatrixFailClosed(candidate),false,'Mandatory matrix or diagnostic boundary weakened');}
 for(const token of ['npm ci','npm run build','tools/ruc/requirements-pages.txt','MID_REGRESSION_SHARD: ${{ matrix.shard }}','npm run test:regressions','timeout-minutes: 13'])assert.ok(core.includes(token),`Core matrix lost execution/provenance: ${token}`);
 assert.ok(heavy.includes('heavy-mountain-visual')&&heavy.includes('heavy-unified-map')&&heavy.includes('heavy-browser-state'),'Existing heavy matrix must stay mandatory.');
 for(const token of ['- source_core','- core_regressions','- heavy_regressions','CORE_MATRIX_RESULT: ${{ needs.core_regressions.result }}','CORE_MATRIX_RESULT" != success','HEAVY_RESULT" != success','always()'])assert.ok(release.includes(token),`Gate would allow incomplete source regression matrix: ${token}`);

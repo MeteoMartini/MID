@@ -51,6 +51,22 @@ else{
   ['konservativer Fallback',risk({code:80,cape:1300,temperature:22,dewPoint:17,humidity:68,probability:55,showers:.3}), 'elevated']
  ];
  for(const [label,value,expected] of cases){const actual=value?.level??null;if(actual!==expected)failures.push(`${label}: erwartet ${expected}, erhalten ${actual}`)}
+ // MID-Meteorologie 1.6: actual numeric zero is evidence; coercible and invalid input is not.
+ const missing={code:2,cape:300,probability:45,temperature:null,dewPoint:null,liftedIndex:null,convectiveInhibition:null};
+ if(risk(missing)!==null)failures.push('NoData erzeugt fiktives Mehrindex-Gewittersignal');
+ const actualZero={code:2,cape:300,probability:45,temperature:0,dewPoint:0,liftedIndex:0,convectiveInhibition:0};
+ if(!risk(actualZero))failures.push('Echte numerische Null als Evidenz verloren');
+ const sample={code:80,cape:800,liftedIndex:-2.5,convectiveInhibition:60,temperature:20,dewPoint:15,humidity:65,columnWaterVapour:25,probability:50,showers:.1,precipitation:.2,rain:.1};
+ for(const key of Object.keys(sample))for(const bad of [null,undefined,false,true,'',' ','0','95',[],[1],{},NaN,Infinity,-Infinity]){
+  if(JSON.stringify(risk({...sample,[key]:bad}))!==JSON.stringify(risk({...sample,[key]:undefined})))failures.push('Fiktive Evidenz: '+key+' / '+String(bad));
+ }
+ for(const code of [95,96,97,98,99])if(!risk({code})?.signals.includes('WMO-Gewittercode'))failures.push('Original-WMO-Signal verloren: '+code);
+ for(const code of [94.6,95.1,95.5,97.9,100,-1])if(risk({code}))failures.push('Ungültiger WMO-Code erzeugt Signal: '+code);
+ for(const key of ['humidity','probability'])for(const bad of [-1,101,1000])if(JSON.stringify(risk({...sample,[key]:bad}))!==JSON.stringify(risk({...sample,[key]:undefined})))failures.push('Ungültiger Prozentwert erzeugt Evidenz: '+key);
+ const period=module.significantPeriodThunderRisk([{code:94.6},{code:95,epoch:1000}],6);
+ if(!period||period.peakIndex!==1||!period.directThunder||period.peakEpoch!==1000)failures.push('Perioden-WMO-Originalsignal nicht korrekt');
+ if(module.significantPeriodThunderRisk([{code:94.6},{code:null}],6)!==null)failures.push('Fiktives Perioden-Gewittersignal');
+
 }
 
 if(failures.length){console.error('Mehrindex-Gewitterdiagnose fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}

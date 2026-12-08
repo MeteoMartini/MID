@@ -1,7 +1,10 @@
 name: MID Protected Source Attestation Qualification
-run-name: Geschützte Source-Gates attestieren (nur Diagnose)
+run-name: Geschützte Source-Gates attestieren (nur Qualifikation)
 
 on:
+  workflow_run:
+    workflows: [Install MID release and deploy]
+    types: [completed]
   workflow_dispatch:
     inputs:
       source_run_id:
@@ -13,23 +16,34 @@ on:
         type: string
         required: true
 
-# No production or release token, and never any untrusted PR checkout.
+# Signer/verifier remain read-only apart from attestations. The isolated
+# successor job uses the existing App only after both verification jobs pass.
 permissions:
   contents: read
 
 concurrency:
-  group: mid-source-attestation-${{github.ref}}-${{inputs.source_run_id}}
+  group: mid-source-attestation-${{github.ref}}-${{inputs.source_run_id || github.event.workflow_run.id}}
   cancel-in-progress: false
 
 jobs:
   attest_source:
     name: GitHub-Quellgates unabhängig prüfen und Beobachtung attestieren
-    if: github.repository == 'MeteoMartini/MID' && github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'MeteoMartini/MID' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.path == '.github/workflows/install-mid.yml'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Only this single protected signer job has the minimal OIDC/attest scope.
+    outputs:
+      ab_available: ${{steps.ab_observation.outputs.available}}
     permissions:
       contents: read
+      actions: read
+      pull-requests: read
       attestations: write
       id-token: write
     steps:
@@ -39,6 +53,11 @@ jobs:
           ref: ${{github.sha}}
           fetch-depth: 1
           persist-credentials: false
+      - name: Gepinntes Node für beide geschützten Produzenten bereitstellen
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+          package-manager-cache: false
       - name: Read-only Run-, PR-, Job- und Stable-Provenienz prüfen
         shell: bash
         env:
@@ -49,7 +68,9 @@ jobs:
         run: |
           set -euo pipefail
           # The script verifies GITHUB_REF_PROTECTED=true, exact main/stable SHA
-          # and all mandatory GitHub API jobs. It never executes PR code.
+          # and all mandatory GitHub API jobs. For workflow_run it independently
+          # resolves the exact promoted installer, merged PR and Source run.
+          # It never executes PR code and grants no release or reuse authority.
           node tools/ci/protected-source-attestation.mjs
       - name: Nur die authentifiziert geprüfte Beobachtung signieren
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
@@ -60,6 +81,26 @@ jobs:
         with:
           name: mid-protected-observation-${{github.run_id}}-${{github.run_attempt}}
           path: ${{runner.temp}}/mid-source-observation.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Vollständiges A/B und echte Produktbytes nach Promotion unabhängig prüfen
+        id: ab_observation
+        if: github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{github.token}}
+        run: node tools/ci/protected-build-ab.mjs observe
+      - name: Nur unabhängig geprüften A/B-Produktionskettenbeleg signieren
+        if: steps.ab_observation.outputs.available == 'true'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{runner.temp}}/mid-protected-ab.json
+      - name: Signiertes A/B-Subject für unabhängigen Verbraucher sichern
+        if: steps.ab_observation.outputs.available == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-protected-ab-${{github.run_id}}-${{github.run_attempt}}
+          path: ${{runner.temp}}/mid-protected-ab.json
           if-no-files-found: error
           retention-days: 7
 
@@ -90,3 +131,80 @@ jobs:
         run: |
           set -euo pipefail
           node tools/ci/verify-protected-source-pilot.mjs
+
+
+  verify_build_ab:
+    name: Signierte vollständige A/B-Abnahme unabhängig erneut prüfen
+    needs: attest_source
+    if: github.event_name == 'workflow_run' && needs.attest_source.result == 'success' && needs.attest_source.outputs.ab_available == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      attestations: read
+    steps:
+      - name: Identischen geschützten A/B-Verbraucher laden
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{github.sha}}
+          persist-credentials: false
+      - name: Gepinntes Node bereitstellen
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+          package-manager-cache: false
+      - name: Native Metadaten, Originalbytes, vollständige Tests und Sigstore erneut prüfen
+        env:
+          GH_TOKEN: ${{github.token}}
+        run: node tools/ci/protected-build-ab.mjs verify
+
+  activate_successor:
+    name: Exakten vorbereiteten Nachfolger einmalig zur Source-QA aktivieren
+    needs: [attest_source, verify_observation, verify_build_ab]
+    if: >-
+      github.repository == 'MeteoMartini/MID' && github.ref == 'refs/heads/main' &&
+      always() && github.event_name == 'workflow_run' && needs.attest_source.result == 'success' &&
+      needs.verify_observation.result == 'success' &&
+      (needs.verify_build_ab.result == 'success' ||
+       (needs.attest_source.outputs.ab_available == 'false' && needs.verify_build_ab.result == 'skipped'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Identischen geschützten Controller laden
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{github.sha}}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Qualifiziertes Node laden
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+          package-manager-cache: false
+      - name: Vorhandenes Release-App-Token mit begrenztem Repository-Scope
+        id: successor_app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        with:
+          client-id: ${{vars.MID_RELEASE_APP_CLIENT_ID}}
+          private-key: ${{secrets.MID_RELEASE_APP_PRIVATE_KEY}}
+          owner: MeteoMartini
+          repositories: MID
+          permission-actions: read
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Promotion erneut prüfen, Claim erwerben und einmalig Ready anfordern
+        env:
+          GH_TOKEN: ${{steps.successor_app.outputs.token}}
+        run: |
+          set -euo pipefail
+          node tools/ci/activate-release-successor.mjs | tee "$RUNNER_TEMP/mid-successor-state.json"
+          {
+            echo '### MID successor controller outcome (not release approval)'
+            echo '```json'
+            cat "$RUNNER_TEMP/mid-successor-state.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
