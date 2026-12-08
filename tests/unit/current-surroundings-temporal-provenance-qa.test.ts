@@ -65,7 +65,13 @@ describe('MID Umfeld-Wetter: Temperaturwerte dürfen nicht über Zieltermine wan
   // add the semantic slider value. Neither Chromium nor a screenreader loses the date.
   expect(ui).toContain('aria-label={`Wolkenprognose:');
   expect(ui).toContain('aria-valuetext={');
-  expect(ui).toContain('Letzter Viertelstundentermin');
+  expect(ui).toContain('Originaltermin nicht bestätigt');
+  expect(ui).toContain("temperatureCandidate?.validTime!==temperatureTarget");
+  expect(ui).toContain("cloudPaintStatus!=='ready'");
+  expect(ui).toContain('const temperatureInterpolate=false');
+  expect(ui).toContain("mode==='cloud'?(cloudForecast.image?cloudTarget:NaN):radarTarget");
+  expect(ui).toContain("mode==='cloud'?cloudDisplayTime:mode==='radar'?displayTime:undefined");
+  expect(ui).toContain("mode==='cloud'?forecastSiteTemperature:radarAtNow");
   expect(ui).not.toContain('aria-label="Wolkenprognosezeit wählen"');
  });
 });

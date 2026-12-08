@@ -68,10 +68,17 @@ describe('Umfeld Rad/Sat: 15-min selector uses only admitted ORIGINAL source tim
   const input=[new Date(now-5*60000).toISOString(),(now-5*60000)/1000,now-5*60000,'not-a-time'];
   expect(sourceOriginalTimes(input)).toEqual([now-5*60000]);
  });
- it('UI persists mode; both modes display +/-15 and only exact WMS source files',()=>{
+ it('UI persists mode; radar keeps +/-15 and cloud uses only admitted original terms',()=>{
   const ui=readFileSync('src/CurrentSurroundings.tsx','utf8');
   expect(ui).toContain("useDisplayPreference('CurrentSurroundings.mode','cloud',displayChoice('cloud','radar'))");
   expect(ui).toContain("mode==='radar'&&<>");
+  expect(ui).toContain('Wolkenprognose vorheriger Originaltermin');
+  expect(ui).toContain('Wolkenprognose nächster Originaltermin');
+  expect(ui).not.toContain('Wolkenprognose 15 Minuten vor');
+  expect(ui).toContain('verfügbare Stundenoriginale bis +6 Stunden');
+  expect(ui).toContain('cloudRelativeMinutes<0');
+  expect(ui).toContain("cloudContrast={mode==='cloud'}");
+  expect(ui).toContain('max={Math.max(0,cloudForecast.times.length-1)}');
   expect(ui).toContain('Radar und Satellit 15 Minuten zurück');
   expect(ui).toContain('Radar und Satellit 15 Minuten vor');
   expect(ui).toContain('onChange={event=>setRadarStep(');
@@ -81,8 +88,8 @@ describe('Umfeld Rad/Sat: 15-min selector uses only admitted ORIGINAL source tim
   expect(ui).toContain('displayedOpera=needsOpera');
   expect(ui).not.toContain('Radar-Nowcast-Termin');
  });
- it('cloud originals never survive an unmatched quarter-hour, location or missing provenance',()=>{
-  const valid=Date.parse('2026-11-15T12:15:00Z');
+ it('cloud originals never survive an unmatched time, location or missing provenance',()=>{
+  const valid=Date.parse('2026-11-15T12:00:00Z');
   const image={validTime:new Date(valid).toISOString(),requestLatitude:50.7800,requestLongitude:7.1100};
   expect(matchesSurroundingsCloudRequest(image,50.7800,7.1100,valid)).toBe(true);
   expect(matchesSurroundingsCloudRequest(image,50.7800,7.1100,valid+900000)).toBe(false);
@@ -101,6 +108,10 @@ describe('Umfeld Rad/Sat: 15-min selector uses only admitted ORIGINAL source tim
   expect(loader).not.toContain('const blend=');
   expect(cloud).toContain('previous.image&&Date.parse(previous.image.validTime)===target');
   expect(cloud).toContain('matchesSurroundingsCloudRequest(result.image,lat,lon,target)');
+  expect(cloud).toContain('SURROUNDINGS_CLOUD_HORIZON_HOURS=6');
+  expect(cloud).toContain('epoch%HOUR===0');
+  expect(cloud).toContain('admissibleSurroundingsCloudTime(time,run,epoch,now)');
+  expect(cloud).toContain('enabled&&active&&target!==undefined');
   const ui=readFileSync('src/CurrentSurroundings.tsx','utf8');
   expect(ui).not.toContain("cloudForecast.image.temporalMethod==='cloud-linear'");
  });
