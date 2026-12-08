@@ -102,3 +102,6 @@ Replit erhält keinen Bypass für Produktionsbranches. Ein Production-Branch-Gua
 ## Fail-closed
 
 Bei unklarer Provenienz, veraltetem Ausgangsstand, geschütztem Dateipfad, fehlgeschlagenem Test, Divergenz oder nicht verifizierbarer GitHub-Berechtigung erfolgt keine Promotion. Der Replit-Stand bleibt als Handoff erhalten, bis die Ursache geklärt ist.
+
+## MID Adaptive Release Pipeline (08.12.2026)
+Die Handoffs sind isolierte Vorbereitungseingänge gemäß `docs/releases/MID_RELEASE_TRAIN_PREPARATION.md`. ChatGPT koordiniert maximal zwei priorisierte Vorbereitungsschwerpunkte neben einem produktiven Train; Replit liefert ausschließlich ausdrücklich autorisierte UI-/Responsive-Deltas und SHA-gebundene Belege in replit/*, keinen Ready-/Claim-/Release-Trigger. Bestehende Handoff-/Pfad-/Rechte-/QA-Gates und die frische Stable-Requalifikation bleiben unverändert.
