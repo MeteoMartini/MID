@@ -2,7 +2,20 @@
 // Its inputs must be fetched from GitHub by the caller. This result does not
 // replace live Pages/Worker provenance checks or authorize a release.
 const sha = /^[a-f0-9]{40}$/;
-const bot = 'mid-release-bot-meteomartini[bot]';
+// Exact public GitHub identity, independently checked against historical and current installer runs.
+// This is an observed identity, not a signature or release authorization.
+export const isMidReleaseBot = actor => actor?.id === 333327823 &&
+  actor.login === 'mid-release-bot-meteomartini[bot]' && actor.type === 'Bot';
+const exactParent = (commit, child, parent) => commit?.sha === child &&
+  Array.isArray(commit.parents) && commit.parents.length === 1 && commit.parents[0]?.sha === parent;
+const exactReleaseLineage = (lineage, stable, merged, packet, installed) =>
+  lineage?.status === 'ahead' && lineage.base_commit?.sha === stable &&
+  lineage.merge_base_commit?.sha === stable && lineage.behind_by === 0 &&
+  lineage.ahead_by === 3 && lineage.total_commits === 3 &&
+  Array.isArray(lineage.commits) && lineage.commits.length === 3 &&
+  exactParent(lineage.commits[0], merged, stable) &&
+  exactParent(lineage.commits[1], packet, merged) &&
+  exactParent(lineage.commits[2], installed, packet);
 const installJob = 'Vollständig geprüften Release sammeln und committen';
 const workerJob = 'Geprüften MID-Worker sicher automatisch veröffentlichen';
 const finalizer = 'Erfolgreichen Pages-/Worker-Release finalisieren';
@@ -32,28 +45,29 @@ const expectedJobs = new Map([
   ["Erfolgreichen Pages-/Worker-Release finalisieren", 'skipped'],
 ]);
 
-export function assessPostInstallEvidence({installed, packet, stable, lineage, run, inventory, finalRefs} = {}) {
+export function assessPostInstallEvidence({installed, packet, merged, stable, lineage, run, inventory, finalRefs} = {}) {
   const result = (reason, evidenceComplete = false) => ({
     reason, evidenceComplete, mergeAuthorized: false, releaseAuthorized: false,
   });
-  if (![installed?.sha, packet?.sha, stable].every(value => sha.test(value ?? '')) ||
-      new Set([installed.sha, packet.sha, stable]).size !== 3 ||
+  if (![installed?.sha, packet?.sha, merged?.sha, stable].every(value => typeof value === 'string' && sha.test(value)) ||
+      new Set([installed.sha, packet.sha, merged.sha, stable]).size !== 4 ||
       finalRefs?.main !== installed.sha || finalRefs?.stable !== stable ||
-      lineage?.status !== 'ahead' || lineage.base_commit?.sha !== stable ||
-      lineage.merge_base_commit?.sha !== stable) return result('REF_OR_ANCESTRY_MISMATCH');
-  if (installed.author?.login !== bot || installed.committer?.login !== bot ||
+      !exactReleaseLineage(lineage, stable, merged.sha, packet.sha, installed.sha) ||
+      !exactParent(merged, merged.sha, stable)) return result('REF_OR_ANCESTRY_MISMATCH');
+  if (!isMidReleaseBot(installed.author) || !isMidReleaseBot(installed.committer) ||
       installed.parents?.length !== 1 || installed.parents[0].sha !== packet.sha ||
       !/^Install MID v\d+(?:\.\d+){3}$/.test(installed.commit?.message?.trim()) ||
       !installed.files?.some(f => f.filename === 'MID-professional-replacement.zip' && f.status === 'removed') ||
-      packet.author?.login !== bot || packet.committer?.login !== bot ||
-      packet.parents?.length !== 1 ||
+      !isMidReleaseBot(packet.author) || !isMidReleaseBot(packet.committer) ||
+      !exactParent(packet, packet.sha, merged.sha) ||
       packet.files?.length !== 1 || packet.files[0].filename !== 'MID-professional-replacement.zip' ||
       !['added', 'modified'].includes(packet.files[0].status)) return result('UNEXPECTED_INSTALL_CHAIN');
   if ((!Number.isSafeInteger(run?.id) || run.id <= 0) || run?.path !== '.github/workflows/install-mid.yml' ||
       run.head_repository?.full_name !== 'MeteoMartini/MID' ||
       run.head_sha !== packet.sha || run.head_branch !== 'main' ||
       run.event !== 'workflow_dispatch' || run.run_attempt !== 1 ||
-      run.status !== 'completed' || run.conclusion !== 'failure') return result('UNEXPECTED_INSTALL_RUN');
+      run.status !== 'completed' || run.conclusion !== 'failure' ||
+      !isMidReleaseBot(run.actor) || !isMidReleaseBot(run.triggering_actor)) return result('UNEXPECTED_INSTALL_RUN');
   const jobs = inventory?.jobs;
   if (!Array.isArray(jobs) || jobs.length !== inventory.total_count ||
       new Set(jobs.map(j => j.id)).size !== jobs.length ||

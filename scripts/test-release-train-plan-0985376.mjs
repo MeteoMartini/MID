@@ -1,6 +1,7 @@
 import {spawnSync} from 'node:child_process';
 import {access,readdir,readFile as readRepositoryFile} from 'node:fs/promises';
 import {classifyReleaseFailure} from '../tools/ci/release-self-heal-classify.mjs';
+import {inspectRetryEvidence} from '../tools/ci/release-self-heal-evidence.mjs';
 import {parseMidVersion,makeProposedVersion,analyzeReleaseVersion,analyzeVerifiedReleaseVersion,verifyProposedTarget} from '../tools/ci/mid-release-version-proposal.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -100,7 +101,7 @@ test('remote inspection rejects head and Stable races, incomplete inventories an
   const f=remoteFixture();
   await assert.rejects(withRemote(f,()=>inspectRemote(one(),current.repository,''),(url,n,f)=>{
    if(variant==='head' && n===5) f.pr.head.sha=c;
-   if(variant==='late-head' && n===8) f.pr.head.sha=c;
+   if(variant==='late-head' && n===6) f.pr.head.sha=c;
    if(variant==='stable' && n===6) f.refSha=c;
    if(variant==='count')f.pr.changed_files=3;
    if(variant==='missing-list')f.files={};
@@ -116,8 +117,35 @@ test('rename source is included in the conflict inventory',async()=>{
  const result=await withRemote(f,()=>inspectRemote(one(),current.repository,''));
  assert.equal(result.totalChangedFiles,3);
  f.files[0].previous_filename='../unsafe';
- const bad=await withRemote(f,()=>inspectRemote(one(),current.repository,''));
- assert.equal(bad.validForIntegrationReview,false);
+ await assert.rejects(withRemote(f,()=>inspectRemote(one(),current.repository,'')),/Invalid or duplicate file inventory/);
+});
+
+
+test('remote file inventory fails closed for identity, duplicates and malformed rows',async()=>{
+ for(const bad of [
+  f=>{f.pr.number=502}, f=>{f.pr.changed_files=0},
+  f=>{f.files[1]={...f.files[0]}}, f=>{f.files[0]=null},
+  f=>{f.files[0].filename=''}, f=>{f.files[0].filename='src//x'},
+  f=>{f.files[0].filename='src/../x'}, f=>{f.files[0].filename='src\\x'},
+  f=>{f.files[0].filename='src/\x00x'}, f=>{f.files[0].status='unknown'},
+  f=>{f.files[0].status='copied'}, f=>{f.files[0].status='renamed'},
+  f=>{f.files[0].previous_filename='../unsafe'},
+  f=>{f.files=Array.from({length:101},(_,i)=>({filename:'src/'+i,status:'modified'}));f.pr.changed_files=101}
+ ]){
+  const f=remoteFixture();bad(f);
+  await assert.rejects(withRemote(f,()=>inspectRemote(one(),current.repository,'')),/inventory/);
+ }
+});
+test('copy source is retained and final identity and ref readbacks fail closed',async()=>{
+ const f=remoteFixture();f.files[0]={filename:'src/new.ts',status:'copied',previous_filename:'src/foo.ts'};
+ const result=await withRemote(f,()=>inspectRemote(one(),current.repository,''));
+ assert.equal(result.totalChangedFiles,3);assert.equal(result.releaseAuthorized,false);
+ for(const variant of ['number','count','refs']){
+  const fixture=remoteFixture();
+  await assert.rejects(withRemote(fixture,()=>inspectRemote(one(),current.repository,''),(url,n,data)=>{
+   if(n===6){if(variant==='number')data.pr.number=502;if(variant==='count')data.pr.changed_files=3;if(variant==='refs')data.refSha=c;}
+  }),/changed/);
+ }
 });
 
 // MID release version policy: mandatory offline negative and arithmetic tests.
@@ -417,9 +445,11 @@ test('trusted bot never repackages another SHA after approved merge or stale Sou
    '  if [ "$MODE" = drift ] && [ "$reads" -gt 0 ]; then return 1; fi',
    '  if [ "$MODE" = converges ] && [ "$reads" -ge 1 ]; then echo "$EXPECTED_PACKAGE_SHA"; else echo "$OTHER_SHA"; fi',
    ' else',
-   '  echo DISPATCH',
+   '  return 1',
    ' fi',
    '}',
+   'node() { echo DISPATCH >&2; echo 123; }',
+   'jq() { echo 123; }',
   ].join('\n');
   const result=spawnSync('bash',['-c',mock+'\n'+script],{
    encoding:'utf8',env:{...process.env,MODE:mode,EXPECTED_PACKAGE_SHA:sha,OTHER_SHA:b,GITHUB_REPOSITORY:'MeteoMartini/MID'},
@@ -427,7 +457,7 @@ test('trusted bot never repackages another SHA after approved merge or stale Sou
   assert.equal(result.status,status,mode+': '+result.stderr);
   if(mode==='invalid') assert.doesNotMatch(result.stderr,/UNEXPECTED_API/);
   if(mode==='drift') assert.ok(result.stderr.includes('('+a+'); last read: '+b+'.'));
-  assert.equal(result.stdout.split('\n').filter(line=>line==='DISPATCH').length,writes,mode);
+  assert.equal(result.stderr.split('\n').filter(line=>line==='DISPATCH').length,writes,mode);
  }
  assert.doesNotMatch(canonical,/Release-Paket wird aus dem neuesten main-Stand neu erzeugt/);
 });
@@ -436,7 +466,9 @@ test('installer dispatch must pin expected release ZIP SHA while manual workflow
  const installer=await readRepositoryFile(new URL('../ci/github/workflows/install-mid.yml',import.meta.url),'utf8');
  const installerActive=await readRepositoryFile(new URL('../.github/workflows/install-mid.yml',import.meta.url),'utf8');
  assert.equal(installer,installerActive,'Installer mirrors must remain byte-identical');
- assert.match(bot,/-f expected_package_sha="\$EXPECTED_PACKAGE_SHA"/);
+ assert.ok(bot.includes('EXPECTED_PACKAGE_SHA: ${{ steps.package.outputs.package_sha || steps.pr.outputs.package_sha }}'));
+ const adapter=await readRepositoryFile(new URL('../tools/ci/mid-installer-dispatch.mjs',import.meta.url),'utf8');
+ assert.match(adapter,/inputs:\{expected_package_sha:zip\}/);
  assert.match(installer,/expected_package_sha:/);
  assert.match(installer,/required: false/);
  assert.match(installer,/if: github\.event_name == 'workflow_dispatch' && inputs\.expected_package_sha != ''/);
@@ -452,7 +484,8 @@ nativeJqTest('failed Installer dispatch can recover only on exact ZIP SHA with i
  const active=await readRepositoryFile(new URL('../.github/workflows/agent-source-release.yml',import.meta.url),'utf8');
  const canonical=await readRepositoryFile(new URL('../ci/github/workflows/agent-source-release.yml',import.meta.url),'utf8');
  assert.equal(active,canonical);
- assert.ok(active.includes('gh workflow run install-mid.yml --repo "$GITHUB_REPOSITORY" --ref main'), 'Installer recovery must dispatch without a local checkout');
+ assert.ok(active.includes('node tools/ci/mid-installer-dispatch.mjs'), 'Installer recovery must use the same immutable claim adapter');
+ assert.ok(active.includes('ref: ${{ github.workflow_sha }}\n          path: mid-dispatch-trusted'));
  for(const marker of ['GITHUB_RUN_ATTEMPT','MID_INSTALL_RECOVERY_PREVIOUS_JOB','MID_INSTALL_RECOVERY_ZIP_PROVENANCE','MID_INSTALL_RECOVERY_NO_DUPLICATE','package_recovered != \'true\'','steps.package.outputs.package_sha || steps.pr.outputs.package_sha'])
   assert.ok(active.includes(marker),'Exact recovery protection missing: '+marker);
  const match=(label,re)=>{const x=active.match(re);assert.ok(x,label+' predicate not found');return x[1];};
@@ -501,7 +534,8 @@ test('established trusted SHA-bound bot release workflow mirrors and source-to-i
  assert.match(canonical,/chatgpt\/\*\|codex\/\*/);
  assert.match(canonical,/gh api --method PUT "repos\/\$\{GITHUB_REPOSITORY\}\/pulls\/\$\{PR_NUMBER\}\/merge"/);
  assert.match(canonical,/-f sha="\$\{EXPECTED_HEAD_SHA\}"/);
- assert.match(canonical,/gh workflow run install-mid\.yml --repo "\$GITHUB_REPOSITORY" --ref main/);
+ assert.match(canonical,/node tools\/ci\/mid-installer-dispatch\.mjs/);
+ assert.doesNotMatch(canonical,/gh workflow run install-mid\.yml/);
  assert.doesNotMatch(canonical,/pull_request_target:/);
 });
 
@@ -564,6 +598,18 @@ test('cancelled installer jobs remain fail-closed with absent or deceptive logs'
  assert.deepEqual(selfHealClassify({jobs:{...cancelled,total_count:13},failedLog:''}),
   {retry:false,reason:'incomplete-job-inventory'});
  assert.equal(selfHealClassify({jobs:cancelled,attempt:2,failedLog:'HTTP 503'}).retry,false);
+});
+test('self-heal rejects any additional unqualified job conclusion',()=>{
+ for(const conclusion of ['timed_out','action_required','neutral','stale','startup_failure','unknown',null,undefined]){
+  const jobs=selfHealBrowserJobs();jobs.jobs[1].conclusion=conclusion;
+  for(const failedLog of [selfHealTimeoutLog,'HTTP 503 upstream'])
+   assert.deepEqual(selfHealClassify({jobs,failedLog}),{retry:false,reason:'additional-job-conclusion-unqualified'});
+ }
+ for(const conclusion of ['success','skipped']){
+  const jobs=selfHealBrowserJobs();jobs.jobs[1].conclusion=conclusion;
+  assert.equal(selfHealClassify({jobs}).retry,true);
+  assert.equal(selfHealClassify({jobs,failedLog:'HTTP 503 upstream',attempt:2}).retry,true);
+ }
 });
 test('browser attempt two never retries via a stray HTTP status',()=>{
  assert.equal(selfHealClassify({attempt:2,failedLog:selfHealTimeoutLog+'\nHTTP 503 upstream'}).retry,false);
@@ -881,7 +927,7 @@ test('queue discovery rejects non-open or invalid issue identities, malformed la
   }
  }finally{globalThis.fetch=previous}
 });
-test('queue workflow uses only existing manual preflight and mirrored read-only permissions',async()=>{
+test('manual preflight keeps planning read-only and isolates owner-approved maintenance',async()=>{
  const canonical=await readRepositoryFile(new URL('../ci/github/workflows/release-train-preflight.yml',import.meta.url),'utf8');
  const active=await readRepositoryFile(new URL('../.github/workflows/release-train-preflight.yml',import.meta.url),'utf8');
  assert.equal(active,canonical);
@@ -894,7 +940,7 @@ test('queue workflow uses only existing manual preflight and mirrored read-only 
   '      mode:',
   "        description: 'SHA-gebundenes Manifest oder rein lesende Backlog-Sichtung'",
   '        type: choice',
-  '        options: [manifest, discover]',
+  '        options: [manifest, discover, recover, prepare-image]',
   '        default: manifest',
   '      manifest:',
   "        description: 'Schema-1 JSON: stableSha, mainSha, changes:[{pr,headSha}]; optional candidateMode/versioning; impact needs review (NO RELEASE)'",
@@ -902,10 +948,123 @@ test('queue workflow uses only existing manual preflight and mirrored read-only 
   '        type: string'
  ].join('\n'));
  const permissions=canonical.match(/^permissions:\n(?:[ \t].*\n|\n)*/m)?.[0].trimEnd();
- assert.equal(permissions,'permissions:\n  contents: read\n  pull-requests: read\n  issues: read');
- assert.equal((canonical.match(/^\s*permissions\s*:/gm)||[]).length,1,'No job-level permission override');
- assert.doesNotMatch(canonical,/^  schedule:|pull_request_target|: write(?:-all)?\s*$/m);
+ assert.equal(permissions,'permissions:\n  actions: read\n  contents: read\n  pull-requests: read\n  issues: read');
+ assert.equal((canonical.match(/^\s*permissions\s*:/gm)||[]).length,2,'Only the manual protected image job has additional ephemeral permissions');
+ assert.doesNotMatch(canonical,/^  schedule:|pull_request_target/m);
+ const job=id=>canonical.split('  '+id+':\n')[1]?.split(/^  [a-z_]+:\s*$/m)[0];
+ const validate=job('validate'),plan=job('recovery_plan'),recovery=job('protected_recovery'),image=job('protected_ab_image');
+ assert.match(validate,/if: inputs.mode == 'manifest' \|\| inputs.mode == 'discover'/);
+ assert.doesNotMatch(validate,/secrets\.|create-github-app-token|: write/);
+ assert.match(plan,/github.ref == 'refs\/heads\/chatgpt\/v0.9.85.562-protected-recovery'/);
+ for(const body of [recovery,image]){assert.match(body,/needs: recovery_plan/);assert.match(body,/environment: mid-release-maintenance/);assert.match(body,/MID_RECOVERY_ENVIRONMENT_ID/);}
+ assert.ok(recovery.indexOf('MID_RECOVERY_PHASE: preflight')<recovery.indexOf('uses: actions/create-github-app-token@'));
+ assert.match(recovery,/repositories: MID/);assert.match(recovery,/MID_RECOVERY_PHASE: execute/);
+ assert.match(image,/packages: write/);assert.match(image,/id-token: write/);assert.match(image,/gh attestation verify/);assert.match(image,/--source-digest \"\$GITHUB_SHA\"/);
+ assert.doesNotMatch(image,/MID_RELEASE_APP_PRIVATE_KEY/);
  assert.ok(canonical.includes('PLAN_MODE'));
  assert.ok(canonical.includes('plan=--discover'));
  assert.ok(canonical.includes('manifest mode requires a manifest'));
 });
+
+test('retry evidence shadow: exact attempt-specific inventory, one predeploy failure, no authority',()=>{
+ const r={id:123,run_attempt:1,repository:{full_name:'example/project'},head_repository:{full_name:'example/project'},path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',head_branch:'main',head_sha:'a'.repeat(40),status:'completed',conclusion:'failure',updated_at:'2026-11-28T10:00:00Z'};
+ const names=["Erfolgreichen Pages-/Worker-Release finalisieren","Geprüften MID-Worker sicher automatisch veröffentlichen","GitHub-Pages-Artefakt parallel vorbereiten","MID auf GitHub Pages veröffentlichen · Versuch 1","MID auf GitHub Pages veröffentlichen · Versuch 2","MID auf GitHub Pages veröffentlichen · Versuch 3","Pages-Retry abkühlen · 1","Pages-Retry abkühlen · 2","Release-Core, Build, Audit und iOS prüfen","Release-Core-Regression · core-1/4","Release-Core-Regression · core-2/4","Release-Core-Regression · core-3/4","Release-Core-Regression · core-4/4","Release-Heavy · heavy-browser-state ·","Release-Heavy · heavy-mountain-visual ·","Release-Heavy · heavy-native-map ·","Release-Heavy · heavy-unified-map · 1/3","Release-Heavy · heavy-unified-map · 2/3","Release-Heavy · heavy-unified-map · 3/3","Release-ZIP prüfen und immutable Snapshot vorbereiten","SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren","Vollständig geprüften Release sammeln und committen"];
+ const early=name=>name.startsWith('Release-ZIP')||name.startsWith('Release-Core')||name.startsWith('Release-Heavy');
+ const failedName='Release-Heavy · heavy-unified-map · 2/3';
+ const jobs=names.map((name,i)=>({id:i+1,name,run_id:r.id,run_attempt:1,head_sha:r.head_sha,status:'completed',conclusion:name===failedName?'failure':early(name)?'success':'skipped',steps:[]}));
+ const f=jobs.find(j=>j.name===failedName);
+ const fixture={repository:'example/project',expectedRunId:123,expectedAttempt:1,before:r,after:{...r},refsBefore:{main:r.head_sha,stable:'b'.repeat(40)},refsAfter:{main:r.head_sha,stable:'b'.repeat(40)},inventory:{total_count:22,jobs},log:{runId:123,attempt:1,jobId:f.id,headSha:r.head_sha,retrievalSucceeded:true,complete:true,text:'HTTP 503 upstream temporarily unavailable'}};
+ const inspect=inspectRetryEvidence;
+ const result=inspect(fixture);
+ assert.equal(result.eligibleForReview,true);
+ assert.equal(result.retryAuthorized,false);assert.equal(result.writeAuthorized,false);assert.equal(result.releaseAuthorized,false);
+ const mutations=[
+  x=>{x.expectedAttempt=2},x=>{x.after.run_attempt=2},x=>{x.before.status='in_progress';x.after.status='in_progress'},
+  x=>{x.before.conclusion='success';x.after.conclusion='success'},x=>{x.before.repository.full_name='foreign/repo';x.after.repository.full_name='foreign/repo'},
+  x=>{x.before.path='.github/workflows/other.yml';x.after.path=x.before.path},x=>{x.refsAfter.main='c'.repeat(40)},
+  x=>{x.refsAfter.stable='c'.repeat(40)},x=>{x.refsBefore.stable=x.refsBefore.main;x.refsAfter.stable=x.refsAfter.main},
+  x=>{x.inventory.total_count=23},x=>{x.inventory.jobs.pop()},x=>{x.inventory.jobs[0].run_attempt=2},x=>{x.inventory.jobs[0].run_id=456},
+  x=>{x.inventory.jobs[0].head_sha='d'.repeat(40)},x=>{x.inventory.jobs[0].status='in_progress'},
+  x=>{x.inventory.jobs[0].name='Unknown job'},x=>{x.inventory.jobs[0].id=x.inventory.jobs[1].id},
+  x=>{x.inventory.jobs[0].name=x.inventory.jobs[1].name},x=>{x.inventory.jobs.find(j=>j.name===failedName).conclusion='cancelled'},
+  x=>{x.inventory.jobs.find(j=>j.conclusion==='success').conclusion='failure'},x=>{x.inventory.jobs.find(j=>j.conclusion==='success').conclusion='skipped'},
+  x=>{x.inventory.jobs.find(j=>j.conclusion==='skipped').conclusion='success'},x=>{x.inventory.jobs.find(j=>j.conclusion==='skipped').steps=[{name:'unexpected'}]},
+  x=>{x.log.jobId=999},x=>{x.log.attempt=2},x=>{x.log.complete=false},x=>{x.log.retrievalSucceeded=false},
+  x=>{x.log.text='TypeError: HTTP 503'},x=>{x.log.text=''},x=>{x.log=null}
+ ];
+ for(const mutate of mutations){const x=JSON.parse(JSON.stringify(fixture));mutate(x);const y=inspect(x);assert.equal(y.eligibleForReview,false);assert.equal(y.retryAuthorized,false);assert.equal(y.writeAuthorized,false);assert.equal(y.releaseAuthorized,false);}
+});
+
+import '../tools/ci/release-self-heal-collector.test.mjs';
+
+// Shared read-only Installer/catalogue observations: selected #1056 regression suites.
+import '../tools/ci/release-broker-shadow.test.mjs';
+import '../tools/ci/release-reservation-observation.test.mjs';
+import '../tools/ci/release-train-wakeup.test.mjs';
+
+// Review-halt and budget evidence: diagnostic suites, no workflow activation.
+import '../tools/ci/review-halt-receipt.test.mjs';
+import '../tools/ci/review-halt-consumer.test.mjs';
+import '../tools/ci/review-mitigation-budget.test.mjs';
+
+
+// Explicit successor preparation never grants integration or release authorization.
+{
+const repo='MeteoMartini/MID',a='a'.repeat(40),b='b'.repeat(40),c='c'.repeat(40),d='d'.repeat(40),e='e'.repeat(40),f='f'.repeat(40);
+function fixture(drift=false){
+ const manifest={schema:1,stableSha:a,mainSha:drift?d:a,candidateMode:'parallel-preparation',predecessor:{pr:1,headSha:b},changes:[{pr:2,headSha:c}]};
+ const p=(n,h,base,draft,merged=false)=>({number:n,state:merged?'closed':'open',draft,merged,head:{sha:h,ref:'chatgpt/v0.9.85.555-'+n,repo:{full_name:repo}},base:{sha:base,ref:'main',repo:{full_name:repo}},merge_commit_sha:merged?e:null});
+ const cmp=(target,paths,commits=[{sha:target,parents:[{sha:a}]}])=>({status:'ahead',base_commit:{sha:a},merge_base_commit:{sha:a},behind_by:0,ahead_by:commits.length,total_commits:commits.length,commits,files:paths.map(filename=>({filename,status:'modified',sha:f}))});
+ const data={'branches/main':{name:'main',protected:true,commit:{sha:manifest.mainSha}},'branches/mid-stable':{name:'mid-stable',protected:true,commit:{sha:a}},'pulls/1':p(1,b,a,false,drift),'pulls/2':p(2,c,manifest.mainSha,true),['compare/'+a+'...'+b+'?per_page=100&page=1']:cmp(b,['src/a.ts']),['compare/'+a+'...'+c+'?per_page=100&page=1']:cmp(c,['src/b.ts']),['compare/'+a+'...'+d+'?per_page=100&page=1']:cmp(d,['src/a.ts','MID-professional-replacement.zip'],[{sha:e,parents:[{sha:a}]},{sha:d,parents:[{sha:e}]}])};
+ data['git/commits/'+b]={sha:b,tree:{sha:f},parents:[{sha:a}]};
+ data['git/commits/'+e]={sha:e,tree:{sha:f},parents:[{sha:a}]};
+ return {manifest,data,read:async path=>JSON.parse(JSON.stringify(data[path]))};
+}
+const {inspectParallelPreparation}=await import('../tools/ci/release-train-plan.mjs');
+test('parallel successor planning works before merge and during exact predecessor installation',async()=>{for(const drift of [false,true]){const q=fixture(drift),x=await inspectParallelPreparation(q.manifest,repo,q.read);assert.equal(x.plan.validForPreparationReview,true);for(const key of ['validForIntegrationReview','releaseAuthorized','readyAuthorized','writeAuthorized'])assert.equal(x.plan[key],false);assert.equal(x.plan.requiresFreshPromotedStable,true);assert.throws(()=>analyzeCandidates(q.manifest,current,[]),/not integration/);}});
+test('parallel successor overlap is fail-closed',async()=>{const q=fixture(true);q.data['compare/'+a+'...'+c+'?per_page=100&page=1'].files[0].filename='src/a.ts';const x=await inspectParallelPreparation(q.manifest,repo,q.read);assert.equal(x.plan.validForPreparationReview,false);assert.equal(x.plan.conflicts.length,1);});
+test('parallel mode rejects Ready successor, foreign head, unprotected refs, version reservation, wrong predecessor and incomplete or unsafe comparison',async()=>{for(const mutate of [q=>q.data['pulls/2'].draft=false,q=>q.data['pulls/2'].head.repo.full_name='other/MID',q=>q.data['branches/main'].protected=false,q=>q.manifest.versioning={},q=>q.data['pulls/1'].merge_commit_sha=f,q=>q.data['compare/'+a+'...'+c+'?per_page=100&page=1'].total_commits=100,q=>q.data['compare/'+a+'...'+c+'?per_page=100&page=1'].files[0].filename='../x',q=>q.data['compare/'+a+'...'+d+'?per_page=100&page=1'].commits[1].parents[0].sha=b]){const q=fixture(true);mutate(q);await assert.rejects(inspectParallelPreparation(q.manifest,repo,q.read));}});
+test('parallel preparation accepts only pinned PR base snapshots during predecessor transition',async()=>{for(const base of [a,e,d]){const q=fixture(true);q.data['pulls/2'].base.sha=base;const x=await inspectParallelPreparation(q.manifest,repo,q.read);assert.equal(x.plan.validForPreparationReview,true);assert.equal(x.plan.readyAuthorized,false);}const q=fixture(true);q.data['pulls/2'].base.sha=f;await assert.rejects(inspectParallelPreparation(q.manifest,repo,q.read),/outside pinned predecessor chain/);});
+test('parallel preparation rejects a changed predecessor squash tree',async()=>{const q=fixture(true);q.data['git/commits/'+e].tree.sha=d;await assert.rejects(inspectParallelPreparation(q.manifest,repo,q.read),/squash tree mismatch/);});
+test('parallel preparation detects file-directory conflicts and both rename sides',async()=>{for(const pair of [['src/a.ts','src/a.ts/child'],['src/a.ts/child','src/a.ts'],['src/a.ts','elsewhere']]){const q=fixture(true);q.data['compare/'+a+'...'+b+'?per_page=100&page=1'].files[0].filename=pair[0];const file=q.data['compare/'+a+'...'+c+'?per_page=100&page=1'].files[0];file.filename=pair[1];if(pair[1]==='elsewhere'){file.status='renamed';file.previous_filename=pair[0];}const x=await inspectParallelPreparation(q.manifest,repo,q.read);assert.equal(x.plan.validForPreparationReview,false);assert.equal(x.plan.releaseAuthorized,false);}});
+test('parallel preparation detects prefix conflict between successors',async()=>{const q=fixture(true);q.manifest.changes.push({pr:3,headSha:f});q.data['pulls/3']=JSON.parse(JSON.stringify(q.data['pulls/2']));q.data['pulls/3'].number=3;q.data['pulls/3'].head.sha=f;q.data['pulls/3'].head.ref='chatgpt/test-third';const k='compare/'+a+'...'+f+'?per_page=100&page=1';q.data[k]=JSON.parse(JSON.stringify(q.data['compare/'+a+'...'+c+'?per_page=100&page=1']));q.data[k].commits[0].sha=f;q.data[k].files[0].filename='src/b.ts/child';const x=await inspectParallelPreparation(q.manifest,repo,q.read);assert.equal(x.plan.validForPreparationReview,false);assert.equal(x.plan.conflicts.some(v=>v.with===2),true);});
+test('parallel preparation discards changed comparison or PR on readback',async()=>{for(const kind of ['compare','pr','refs']){const q=fixture(true),counts=new Map();const path=kind==='compare'?'compare/'+a+'...'+c+'?per_page=100&page=1':kind==='pr'?'pulls/2':'branches/main';const read=async p=>{const x=await q.read(p);counts.set(p,(counts.get(p)||0)+1);if(p===path&&counts.get(p)===2){if(kind==='compare')x.files[0].sha=e;else if(kind==='pr')x.head.sha=f;else x.commit.sha=f;}return x;};await assert.rejects(inspectParallelPreparation(q.manifest,repo,read));}});
+
+test('adaptive preparation keeps disjoint work moving without clearing combined conflict or authorization',async()=>{
+ const q=fixture(true),clone=x=>JSON.parse(JSON.stringify(x));
+ const add=(pr,head,path)=>{q.manifest.changes.push({pr,headSha:head});q.data['pulls/'+pr]={...clone(q.data['pulls/2']),number:pr};q.data['pulls/'+pr].head.sha=head;q.data['pulls/'+pr].head.ref='chatgpt/test-'+pr;
+  const k='compare/'+a+'...'+head+'?per_page=100&page=1';q.data[k]=clone(q.data['compare/'+a+'...'+c+'?per_page=100&page=1']);q.data[k].commits[0].sha=head;q.data[k].files[0].filename=path;};
+ q.data['compare/'+a+'...'+c+'?per_page=100&page=1'].files[0].filename='src/a.ts';
+ add(3,'1'.repeat(40),'src/b.ts');add(4,'2'.repeat(40),'src/b.ts/child');add(5,'3'.repeat(40),'src/c.ts');add(6,'4'.repeat(40),'src/d.ts');
+ const {plan}=await inspectParallelPreparation(q.manifest,repo,q.read);
+ const focus=plan.preparationFocus;
+ assert.equal(plan.validForPreparationReview,false);
+ assert.equal(plan.requiresFreshPromotedStable,true);
+ assert.deepEqual(focus.reviewFirst.map(p=>p.pr),[3,5]);
+ assert.deepEqual(focus.deferred.map(p=>[p.pr,p.reason,p.withPr??null]),[[2,'PREDECESSOR_OVERLAP',null],[4,'SELECTED_PATH_OVERLAP',3],[6,'PREPARATION_CAPACITY',null]]);
+ for(const key of ['readyAuthorized','writeAuthorized','releaseAuthorized']){assert.equal(plan[key],false);assert.equal(focus[key],false);}
+ assert.equal(plan.validForIntegrationReview,false);
+});
+test('adaptive preparation preserves manifest order, checks rename sources and never selects an overlapping second candidate',async()=>{
+ const q=fixture(false),clone=x=>JSON.parse(JSON.stringify(x));
+ const head='1'.repeat(40),path='compare/'+a+'...'+head+'?per_page=100&page=1';
+ q.manifest.changes.unshift({pr:3,headSha:head});
+ q.data['pulls/3']=clone(q.data['pulls/2']);q.data['pulls/3'].number=3;q.data['pulls/3'].head.sha=head;q.data['pulls/3'].head.ref='chatgpt/test-third';
+ q.data[path]=clone(q.data['compare/'+a+'...'+c+'?per_page=100&page=1']);q.data[path].commits[0].sha=head;
+ q.data[path].files[0]={filename:'src/moved.ts',previous_filename:'src/b.ts',status:'renamed',sha:f};
+ const {plan}=await inspectParallelPreparation(q.manifest,repo,q.read);
+ assert.deepEqual(plan.preparationFocus.reviewFirst.map(p=>p.pr),[3]);
+ assert.equal(plan.preparationFocus.deferred[0].withPr,3);
+ assert.equal(plan.validForPreparationReview,false);
+ assert.equal(plan.releaseAuthorized,false);
+});
+test('adaptive preparation does not grant authorization even for one disjoint candidate',async()=>{
+ const q=fixture(false),{plan}=await inspectParallelPreparation(q.manifest,repo,q.read);
+ assert.equal(plan.validForPreparationReview,true);
+ assert.deepEqual(plan.preparationFocus.reviewFirst,[{pr:2,headSha:c}]);
+ assert.deepEqual(plan.preparationFocus.deferred,[]);
+ assert.equal(plan.preparationFocus.readyAuthorized,false);
+ assert.equal(plan.preparationFocus.writeAuthorized,false);
+ assert.equal(plan.preparationFocus.releaseAuthorized,false);
+});
+}

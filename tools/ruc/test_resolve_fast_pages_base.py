@@ -1,4 +1,5 @@
 import io
+import hashlib
 import tarfile
 import json
 import os
@@ -10,7 +11,9 @@ from unittest.mock import patch
 import install_fast_pages
 from verify_fast_pages_publish import verify_delivery
 
-from resolve_fast_pages_base import REPOSITORY, resolve_installer_pages
+from resolve_fast_pages_base import (REPOSITORY, resolve_installer_pages,
+                                     CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS,
+                                     CATALOG_SIGNER_JOB, CATALOG_SIGNER_STEPS)
 
 STABLE = 'a' * 40
 SOURCE = 'b' * 40
@@ -591,7 +594,95 @@ class InstallerPagesResolverTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'historical Pages job missing or ambiguous'):
                     resolve_with(lambda _: True)
 
-    def catalog_only_fixture(self):
+    def test_ruc_historical_active_proof_is_not_inactive_admission(self):
+        self.manifest['actions/runs/2'].update(run_attempt=2, status='completed')
+        job = self.manifest['actions/jobs/3']
+        historic_path = 'actions/runs/2/attempts/1/jobs?per_page=100'
+        self.manifest[historic_path] = {'total_count': 1, 'jobs': [dict(job)]}
+        calls = []
+        def proof(identity):
+            calls.append(identity)
+            return identity['artifact_id'] == 4 and identity['artifact_digest'] == DIGEST
+        def resolve_with(callback):
+            return resolve_installer_pages(STABLE, self.manifest.__getitem__,
+                                            verify_historical=callback)
+        self.assertEqual(resolve_with(proof)['artifact_id'], 4)
+        self.assertEqual(len(calls), 1)
+        with self.assertRaisesRegex(ValueError, 'archive does not match'):
+            resolve_with(lambda _: False)
+        # No inactive admission merely because a historical proof is available.
+        path = 'deployments/1/statuses?per_page=1'
+        original = self.manifest[path][0]
+        self.manifest[path] = [{'state': 'inactive'}]
+        self.manifest['deployments/1/statuses?per_page=30'] = [self.manifest[path][0], original]
+        with self.assertRaisesRegex(ValueError, 'not in a safe terminal state'):
+            resolve_with(proof)
+        self.assertEqual(len(calls), 1)
+
+    def test_historical_evidence_must_remain_identical_after_public_proof(self):
+        self.manifest['actions/runs/2'].update(run_attempt=2, status='completed')
+        job = self.manifest['actions/jobs/3']
+        historic_path = 'actions/runs/2/attempts/1/jobs?per_page=100'
+        self.manifest[historic_path] = {'total_count': 1, 'jobs': [dict(job)]}
+        for path in ('actions/runs/2', historic_path, 'actions/jobs/3',
+                     'actions/runs/2/artifacts?per_page=100'):
+            with self.subTest(path=path):
+                proof_done = False
+                def proof(_):
+                    nonlocal proof_done
+                    proof_done = True
+                    return True
+                def api(key):
+                    data = self.manifest[key]
+                    if proof_done and key == path:
+                        return dict(data, changed=True)
+                    return data
+                with self.assertRaisesRegex(ValueError, 'historical Pages evidence changed'):
+                    resolve_installer_pages(STABLE, api, verify_historical=proof)
+
+    def test_ruc_entry_points_supply_historical_public_proof(self):
+        import resolve_fast_pages_base as resolver
+        with (patch.object(resolver, 'resolve_installer_pages',
+                           return_value={'artifact_id': 4}) as resolve,
+              patch.object(install_fast_pages, 'verify_historical_pages') as proof,
+              patch('sys.argv', ['resolve_fast_pages_base.py', '--stable-sha', STABLE]),
+              patch('builtins.print')):
+            resolver.main()
+            self.assertIs(resolve.call_args.kwargs['verify_historical'], proof)
+            self.assertNotIn('verify_inactive', resolve.call_args.kwargs)
+        self.manifest['actions/runs/2'].update(run_attempt=2, status='completed')
+        job = self.manifest['actions/jobs/3']
+        self.manifest['actions/runs/2/attempts/1/jobs?per_page=100'] = {
+            'total_count': 1, 'jobs': [dict(job)],
+        }
+        baseline = resolve_installer_pages(STABLE, self.manifest.__getitem__,
+                                            verify_historical=lambda _: True)
+        with TemporaryDirectory() as temp:
+            bundle = Path(temp)
+            (bundle / 'pages-base.json').write_text(json.dumps(baseline), encoding='utf-8')
+            with patch('verify_fast_pages_publish.verify_historical_pages',
+                       return_value=True) as proof:
+                with self.assertRaisesRegex(FileNotFoundError, 'fast-delivery-proof.json'):
+                    verify_delivery(bundle, bundle, STABLE, api=self.manifest.__getitem__)
+                proof.assert_called_once_with(baseline)
+            with patch('verify_fast_pages_publish.verify_historical_pages', return_value=False):
+                with self.assertRaisesRegex(ValueError, 'archive does not match'):
+                    verify_delivery(bundle, bundle, STABLE, api=self.manifest.__getitem__)
+
+    def test_historical_public_proof_uses_digest_checked_archive(self):
+        identity = {'artifact_id': 4, 'artifact_digest': DIGEST}
+        for matches in (True, False):
+            with self.subTest(matches=matches):
+                with (patch.object(install_fast_pages, 'download_pages',
+                                   return_value=Path('archive.tar')) as download,
+                      patch.object(install_fast_pages, 'public_pages_match',
+                                   return_value=matches) as public):
+                    self.assertIs(install_fast_pages.verify_historical_pages(identity), matches)
+                    self.assertEqual(download.call_args.args[0], identity)
+                    self.assertEqual(public.call_args.args,
+                                     (Path('archive.tar'), download.call_args.args[1]))
+
+    def catalog_only_fixture(self, workflow_sha='e679cb19a517e74ccca7ba57e0008e71b46ba74d'):
         run = self.manifest['actions/runs/2']
         actor = 'mid-release-bot-meteomartini[bot]'
         run.update(status='completed', conclusion='failure', event='workflow_dispatch',
@@ -602,7 +693,7 @@ class InstallerPagesResolverTest(unittest.TestCase):
             'parents': [{'sha': SOURCE}], 'commit': {'message': 'Install MID v0.9.85.518'},
         }
         self.manifest['contents/.github/workflows/install-mid.yml?ref=' + SOURCE] = {
-            'sha': 'f524bb0b7eaa9b86c350194472ae56e16b10eac1',
+            'sha': workflow_sha,
         }
         job = self.manifest['actions/jobs/3']
         job.update(status='completed')
@@ -637,13 +728,78 @@ class InstallerPagesResolverTest(unittest.TestCase):
             'name': 'SHA-/Job-/Pages-/Worker-/Tag-Provenienz verifizieren und GitHub Release erzeugen',
             'conclusion': 'failure',
         }]
+        if workflow_sha in ('93ec7e7157a9ad98f0505f54ba2bd56f07267461',
+                            'dc4cb28eda0c2bd579f5562b44d387c9f7e518f2'):
+            by_name[CATALOG_SIGNER_JOB] = {
+                **make_job(90, CATALOG_SIGNER_JOB), 'conclusion': 'success',
+                'steps': [{'name': name, 'conclusion': 'success'}
+                          for name in CATALOG_SIGNER_STEPS],
+            }
         key = 'actions/runs/2/attempts/1/jobs?per_page=100'
-        self.manifest[key] = {'total_count': 22, 'jobs': list(by_name.values())}
+        self.manifest[key] = {'total_count': len(by_name), 'jobs': list(by_name.values())}
         return key, by_name
 
     def test_catalog_only_failure_can_underpin_exact_promoted_pages(self):
-        self.catalog_only_fixture()
-        self.assertEqual(self.resolve()['artifact_id'], 4)
+        for workflow_sha in CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS:
+            with self.subTest(workflow_sha=workflow_sha):
+                self.setUp()
+                key, _ = self.catalog_only_fixture(workflow_sha)
+                self.assertEqual(self.manifest[key]['total_count'],
+                                 23 if workflow_sha in (
+                                     '93ec7e7157a9ad98f0505f54ba2bd56f07267461',
+                                     'dc4cb28eda0c2bd579f5562b44d387c9f7e518f2') else 22)
+                self.assertEqual(self.resolve()['artifact_id'], 4)
+
+    def test_signed_catalog_profile_never_accepts_another_graph_or_unverified_signer(self):
+        cases = ('legacy_blob', 'signed_blob_with_legacy_jobs', 'missing', 'duplicate',
+                 'skipped', 'failure', 'foreign', 'attempt', 'head', 'step_missing',
+                 'step_failed', 'step_duplicate')
+        for workflow_sha, case in (
+                (profile, case)
+                for profile in ('93ec7e7157a9ad98f0505f54ba2bd56f07267461',
+                                'dc4cb28eda0c2bd579f5562b44d387c9f7e518f2')
+                for case in cases):
+            with self.subTest(workflow_sha=workflow_sha, case=case):
+                self.setUp()
+                key, jobs = self.catalog_only_fixture(workflow_sha)
+                inventory = self.manifest[key]
+                signer = jobs[CATALOG_SIGNER_JOB]
+                if case == 'legacy_blob':
+                    self.manifest['contents/.github/workflows/install-mid.yml?ref=' + SOURCE]['sha'] = 'e679cb19a517e74ccca7ba57e0008e71b46ba74d'
+                elif case in ('signed_blob_with_legacy_jobs', 'missing'):
+                    inventory['jobs'].remove(signer)
+                    inventory['total_count'] = len(inventory['jobs'])
+                    if case == 'missing':
+                        inventory['jobs'].append({**signer, 'name': 'Unbekannter Job'})
+                        inventory['total_count'] += 1
+                elif case == 'duplicate':
+                    inventory['jobs'].append({**signer, 'id': signer['id'] + 1})
+                    inventory['total_count'] += 1
+                elif case in ('skipped', 'failure'):
+                    signer['conclusion'] = case
+                elif case == 'foreign':
+                    signer['run_id'] = 999
+                elif case == 'attempt':
+                    signer['run_attempt'] = 2
+                elif case == 'head':
+                    signer['head_sha'] = 'f' * 40
+                elif case == 'step_missing':
+                    signer['steps'].pop()
+                elif case == 'step_failed':
+                    signer['steps'][0]['conclusion'] = 'failure'
+                elif case == 'step_duplicate':
+                    signer['steps'].append(dict(signer['steps'][0]))
+                with self.assertRaisesRegex(ValueError, 'installer attempt does not match'):
+                    self.resolve()
+
+    def test_current_installer_has_an_explicitly_reviewed_catalog_proof(self):
+        # Fail before deployment after future workflow upgrades until their
+        # exact job graph/permissions have been independently reviewed again.
+        workflow = Path(__file__).resolve().parents[2] / '.github/workflows/install-mid.yml'
+        data = workflow.read_bytes()
+        blob = hashlib.sha1(b'blob ' + str(len(data)).encode('ascii') + b'\0' + data).hexdigest()
+        self.assertIn(blob, CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS)
+
 
     def test_catalog_only_never_accepts_a_missing_or_failed_production_gate(self):
         for case in ('worker', 'core', 'heavy', 'final', 'final_step', 'catalog_step',

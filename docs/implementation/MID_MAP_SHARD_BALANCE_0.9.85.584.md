@@ -1,0 +1,5 @@
+# .584 map-browser shard balance
+
+Source 47819061187 on HEAD4424d036eb0fe0ca801aafabdebd02472d7e1dab: core4/4, source core, native map, browser-state, mountain and maps1/3 +3/3 SUCCESS. Map2/3 reached its existing780s step cap after seven passing profiles; desktop1440/light/classic was active, no assertion failure logged. This does not prove a product performance regression or its absence.
+
+Map1 finished530s and map3 finished516s including setup. Map2's passed profiles consumed100.9/112.7,87.3/88.7,136.7,130.1,135.2s; paired mobile cases run concurrently. Move only complete1440/light/classic from2/3 to3/3. Matrix remains24 unique cases, now9/7/8; memory20cycles remains1/3; software renderer, per-width concurrency, timeouts, assertions, all Source/Installer/Release gates unchanged. Estimated spare capacity is planning evidence, not native success. Regression asserts partition counts, uniqueness and all four desktop cases. Native final HEAD Draft QA and complete Source/Installer required. Physical iOS/field performance remains unmeasured.

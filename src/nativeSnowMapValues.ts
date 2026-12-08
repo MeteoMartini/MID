@@ -11,12 +11,13 @@ export type SnowSourceField={
 /** Require explicit UTC and exact calendar round-trip (no normalized Feb 30,
  * implicit local zone, leap-second coercion or fractional-time ambiguity). */
 function validSnowUtc(value:string){
- if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.000)?Z$/.test(value))return false;
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.000)?Z$/.test(value))return false;
  const ms=Date.parse(value);
  return Number.isFinite(ms)&&new Date(ms).toISOString()===value.replace(/(?:\.000)?Z$/,'.000Z');
 }
 function sourceValid(field:SnowSourceField){
- return ['icon-d2','icon-eu','icon'].includes(field.model)&&
+ return !!field&&typeof field==='object'&&['icon-d2','icon-eu','icon'].includes(field.model)&&
+  typeof field.gridSha256==='string'&&typeof field.sourceSha256==='string'&&
   /^[a-f0-9]{64}$/.test(field.gridSha256)&&/^[a-f0-9]{64}$/.test(field.sourceSha256)&&
   field.values instanceof Float64Array&&field.values.length>0&&field.values.length<=12000000&&
   validSnowUtc(field.run)&&validSnowUtc(field.time)&&validSnowUtc(field.startTime)&&
@@ -47,8 +48,9 @@ export function geometricSnowDepthCm(field:SnowSourceField){
  */
 export function dwdSnowIntervalSwe(gspBefore:SnowSourceField,gspAfter:SnowSourceField,conBefore:SnowSourceField,conAfter:SnowSourceField){
  const fields=[gspBefore,gspAfter,conBefore,conAfter];
+ if(!fields.every(sourceValid))throw Error('Schneefall: Originalfeld-Metadaten ungültig.');
  const first=gspBefore,n=first.values.length,start=first.time,end=gspAfter.time;
- if(!fields.every(sourceValid)||new Set(fields.map(f=>f.sourceSha256)).size!==4||
+ if(new Set(fields.map(f=>f.sourceSha256)).size!==4||
   Date.parse(end)<=Date.parse(start)||gspBefore.parameter!=='snow_gsp'||gspAfter.parameter!=='snow_gsp'||
   conBefore.parameter!=='snow_con'||conAfter.parameter!=='snow_con'||conBefore.time!==start||conAfter.time!==end||
   fields.some(f=>f.model!==first.model||f.run!==first.run||f.startTime!==first.run||

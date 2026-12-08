@@ -13,13 +13,19 @@ const cli=realpathSync(execFileSync('npm',['exec','--yes','--package=playwright@
 if(process.env.GITHUB_ACTIONS==='true')execFileSync(process.execPath,[cli,'install','chromium'],{stdio:'inherit',timeout:240000});
 const {chromium}=await import(pathToFileURL(join(dirname(dirname(cli)),'playwright','index.mjs'))).catch(()=>import(pathToFileURL(join(dirname(cli),'index.mjs'))));
 const entry=`import React from 'react';import{createRoot}from'react-dom/client';
-import Panel from './src/ForecastVerificationPanel';import{buildForecastVerificationReport}from'./src/forecastVerification';
+import Panel from './src/ForecastVerificationPanel';import{buildForecastVerificationReport}from'./src/forecastVerification';import{verifyTwinDailyAccumulation}from'./src/twinPrecipitationPeriodEvidence';
 localStorage.setItem('mid:weather-twin:settings:v1',JSON.stringify({enabled:false,personalRecommendations:false}));
 const location={id:1,name:'Niederkassel-Rheidt · synthetischer Kontrollvergleich',latitude:50.82,longitude:7.14,timezone:'Europe/Berlin'},key='paired-qa';
 const captures=[],references=[];
 for(let i=1;i<=7;i++){
  const date='2026-10-'+String(i).padStart(2,'0'),source={id:'qa-measured',label:'Synthetische Messreferenz',kind:'measured',quality:.9};
- references.push({date,max:20,min:10,precipitation:0,source:source.label,regime:'wechselhaft',quality:.9,confidence:'high',kind:'measured',sources:[source],coverageHours:24});
+ // These fixed October 1–7 fixtures precede the Berlin DST change; both boundaries are UTC+02.
+ const startMs=Date.parse(date+'T00:00:00+02:00'),endMs=Date.parse('2026-10-'+String(i+1).padStart(2,'0')+'T00:00:00+02:00'),hour=3600000;
+ const intervals=Array.from({length:24},(_,j)=>({startMs:startMs+j*hour,endMs:startMs+(j+1)*hour,amountMm:0,sourceId:source.id}));
+ const verified=verifyTwinDailyAccumulation({startMs,endMs,sourceId:source.id},intervals);
+ if(verified.status!=='complete'||verified.totalMm!==0||verified.intervals!==24)throw new Error('Synthetic native interval fixture rejected');
+ const precipitationEvidence={schema:'mid-native-daily-rain.v1',sourceId:source.id,timezone:location.timezone,startMs,endMs,totalMm:verified.totalMm,intervals:verified.intervals};
+ references.push({date,max:20,min:10,precipitation:0,precipitationEvidence,source:source.label,regime:'wechselhaft',quality:.9,confidence:'high',kind:'measured',sources:[source],coverageHours:24});
  const prediction=(id,max,min)=>({id,label:id,max,min,precipitation:0,probability:0,probabilityKind:'daily-wet-native'});
  const predictions=[prediction('best_match',i===7?99:22,i===7?90:12)];
  if(i<=6)predictions.push({...prediction('mid_local_weighted',21,11),gust:30});
@@ -27,6 +33,21 @@ for(let i=1;i<=7;i++){
 }
 localStorage.setItem('mid:forecast-verification:v3:'+key,JSON.stringify({version:3,updatedAt:'2026-10-22T00:00:00Z',captures,references,observations:[]}));
 window.__qaReport=buildForecastVerificationReport(key,[],[],location);
+// Independent negative archive keys: no reuse of the production in-memory report cache.
+const negativeCases=[
+ ['missing',()=>undefined],
+ ['wrong-source',p=>({...p,sourceId:'another-gauge'})],
+ ['wrong-end',p=>({...p,endMs:p.endMs-1000})],
+ ['wrong-total',p=>({...p,totalMm:.1})],
+ ['wrong-zone',p=>({...p,timezone:'UTC'})],
+ ['zero-intervals',p=>({...p,intervals:0})]
+];
+window.__negativeReports=negativeCases.map(([name,mutate])=>{
+ const testKey=key+'-'+name;
+ localStorage.setItem('mid:forecast-verification:v3:'+testKey,JSON.stringify({version:3,updatedAt:'2026-10-22T00:00:00Z',captures,references:references.map(r=>({...r,precipitationEvidence:mutate(r.precipitationEvidence)})),observations:[]}));
+ const report=buildForecastVerificationReport(testKey,[],[],location),best=report.models.find(m=>m.id==='best_match');
+ return {name,rainScorable:Number.isFinite(report.rainBrier),temperatureScorable:Number.isFinite(report.temperatureMae),probabilitySamples:best?.parameterMetrics.probability?.samples??0,pairedDays:report.weightedValidationDays,pairedCases:report.weightedValidationCases};
+});
 createRoot(document.getElementById('root')).render(<main className="app"><Panel locationKey={key} location={location} days={[]} ensemble={[]} hours={[]}/></main>);`;
 await build({stdin:{contents:entry,loader:'tsx',resolveDir:process.cwd()},outfile:join(out,'qa.js'),bundle:true,jsx:'automatic',format:'iife',define:{'import.meta.env':'{}'},loader:{'.css':'empty'},logLevel:'silent'});
 const sheets=[...readFileSync('src/main.tsx','utf8').matchAll(/import '\.\/([^']+\.css)'/g)].map(m=>m[1]);
@@ -47,6 +68,14 @@ try{
   await page.locator('.forecast-verification-kpis').waitFor();
   const result=await page.evaluate(()=>({days:window.__qaReport.weightedValidationDays,cases:window.__qaReport.weightedValidationCases,improvement:window.__qaReport.weightedImprovement,overflow:document.documentElement.scrollWidth>innerWidth+1}));
   assert.equal(result.days,6);assert.equal(result.cases,6);assert.ok(Math.abs(result.improvement-50)<1e-8);
+  const negative=await page.evaluate(()=>window.__negativeReports);
+  assert.equal(negative.length,6);
+  for(const sample of negative){
+   assert.equal(sample.rainScorable,false,sample.name+' must not turn missing/invalid evidence into dry rain');
+   assert.equal(sample.probabilitySamples,0,sample.name+' must not count rain probability samples');
+   assert.equal(sample.temperatureScorable,true,sample.name+' must preserve temperature scoring');
+   assert.equal(sample.pairedDays,6);assert.equal(sample.pairedCases,6);
+  }
   const control=page.locator('.forecast-verification-kpis article').last();
   assert.ok((await control.innerText()).includes('6 Tage / 6 Fälle'));
   assert.ok((await control.getAttribute('title')).includes('gemeinsam verfügbare Parameter'));

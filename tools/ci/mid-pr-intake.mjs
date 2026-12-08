@@ -20,6 +20,7 @@ function validFiles(files,expected){
  return true;
 }
 const affected=files=>[...new Set(files.flatMap(f=>f.status==='renamed'?[f.filename,f.previous_filename]:[f.filename]))];
+const pathsOverlap=(a,b)=>a===b||a.startsWith(b+'/')||b.startsWith(a+'/');
 export function assessMidCleanerIntake(input){
  const {mainSha,stableSha,checkoutSha,versionMirrors,target,peers,stableBlobs,leadPrNumber=0}=input??{};
  if(!sha(mainSha)||mainSha!==stableSha||mainSha!==checkoutSha)fail('STABLE_DRIFT');
@@ -42,14 +43,13 @@ export function assessMidCleanerIntake(input){
  const overlaps=[];
  const targetByPath=new Map(target.files.map(f=>[f.filename,f]));
  for(const p of peers){
-  const shared=affected(p.files).filter(path=>paths.includes(path));
-  if(!shared.length)continue;
   const peerFiles=new Map(p.files.map(f=>[f.filename,f]));
-  overlaps.push({pr:p.number,headSha:p.headSha,paths:shared.sort().map(path=>{
-   const a=targetByPath.get(path),b=peerFiles.get(path);
-   return {path,relation:a&&b&&a.status===b.status&&sha(a.sha)&&a.sha===b.sha?
+  const pairs=affected(p.files).sort().flatMap(path=>paths.filter(targetPath=>pathsOverlap(path,targetPath)).sort().map(targetPath=>{
+   const a=targetByPath.get(targetPath),b=peerFiles.get(path);
+   return {path,...(path===targetPath?{}:{targetPath}),relation:path===targetPath&&a&&b&&a.status===b.status&&sha(a.sha)&&a.sha===b.sha?
      'EXACT_SAME_GIT_BLOB':'CONFLICT_OR_RENAME_REVIEW'};
-  })});
+  }));
+  if(pairs.length)overlaps.push({pr:p.number,headSha:p.headSha,paths:pairs});
  }
  overlaps.sort((a,b)=>a.pr-b.pr);
  const lead=leadPrNumber===0?'UNPINNED':leadPrNumber===target.number?'SELF':
@@ -96,12 +96,21 @@ export async function pages(path,token,cap=3){
 }
 const identity=p=>JSON.stringify([p.number,p.state,p.draft,p.merged,p.head?.sha,
   p.head?.repo?.full_name,p.base?.sha,p.base?.ref,p.changed_files]);
-async function onePr(n,token){
+// Open-list identity fields are available on both list and detail responses.
+// A complete second list replaces N redundant peer-detail reads, never the
+// target's independent final detail check. Any membership or identity drift fails closed.
+const listIdentity=p=>JSON.stringify([p.number,p.state,p.draft,p.head?.sha,p.head?.ref,p.head?.repo?.full_name,p.base?.sha,p.base?.ref,p.base?.repo?.full_name]);
+export function cleanerListFingerprint(list){
+ if(!Array.isArray(list)||list.length>300||list.some(p=>!number(p?.number)||p.state!=='open'||typeof p.draft!=='boolean'||!sha(p.head?.sha)||!sha(p.base?.sha)||typeof p.head?.repo?.full_name!=='string'||p.base?.ref!=='main'&&typeof p.base?.ref!=='string')||new Set(list.map(p=>p.number)).size!==list.length)fail('OPEN_LIST_INVALID');
+ return JSON.stringify([...list].sort((a,b)=>a.number-b.number).map(listIdentity));
+}
+async function onePr(n,token,listed=null){
  const a=await get('pulls/'+n,token);
  if(a.number!==n||a.state!=='open'||a.merged!==false)fail('PR_CLOSED_OR_DRIFT');
+ if(listed!==null&&listIdentity(a)!==listIdentity(listed))fail('PEER_LIST_DRIFT');
  const files=await pages('pulls/'+n+'/files',token,4);
- const b=await get('pulls/'+n,token);
- if(identity(a)!==identity(b)||!validFiles(files,a.changed_files))fail('PR_FILES_OR_IDENTITY_DRIFT');
+ if(!validFiles(files,a.changed_files))fail('PR_FILES_OR_IDENTITY_DRIFT');
+ if(listed===null){const b=await get('pulls/'+n,token);if(identity(a)!==identity(b))fail('PR_FILES_OR_IDENTITY_DRIFT');}
  return {number:a.number,state:a.state,draft:a.draft,merged:a.merged,
   headSha:a.head?.sha,headRepo:a.head?.repo?.full_name,baseSha:a.base?.sha,
   baseRef:a.base?.ref,changedFiles:a.changed_files,
@@ -133,9 +142,11 @@ export async function inspectMidCleanerRemote({number:targetNumber,token,checkou
  const [versionMirrors,target,list]=await Promise.all([
    versionAt(stableSha,token),onePr(targetNumber,token),pages('pulls?state=open',token,3)]);
  if(expectedHeadSha&&target.headSha!==expectedHeadSha)fail('EVENT_HEAD_DRIFT');
- if(list.filter(p=>p.number===targetNumber).length!==1)fail('TARGET_NOT_IN_OPEN_LIST');
+ const listBefore=cleanerListFingerprint(list);
+ const listedTarget=list.find(p=>p.number===targetNumber);
+ if(!listedTarget||listedTarget.head?.sha!==target.headSha||listedTarget.base?.sha!==target.baseSha||listedTarget.draft!==target.draft||listedTarget.head?.repo?.full_name!==target.headRepo||listedTarget.base?.ref!==target.baseRef)fail('TARGET_NOT_IN_OPEN_LIST');
  const peers=await mapLimit(list.filter(p=>p.number!==targetNumber),5,async p=>{
-   const current=await onePr(p.number,token);
+   const current=await onePr(p.number,token,p);
    if(current.headSha!==p.head?.sha||current.baseSha!==p.base?.sha)fail('PEER_LIST_DRIFT');
    return current;
  });
@@ -146,6 +157,8 @@ export async function inspectMidCleanerRemote({number:targetNumber,token,checkou
     token,{allow404:true});
   stableBlobs[path]=value===null?null:value?.type==='file'&&sha(value.sha)?value.sha:fail('BLOB_UNAVAILABLE');
  });
+ const listAfter=await pages('pulls?state=open',token,3);
+ if(cleanerListFingerprint(listAfter)!==listBefore)fail('OPEN_LIST_READBACK_DRIFT');
  const [lastMain,lastStable]=await refs();
  if(lastMain.object?.sha!==mainSha||lastStable.object?.sha!==stableSha)fail('REF_RACE');
  const finalTarget=await get('pulls/'+targetNumber,token);
@@ -155,7 +168,7 @@ export async function inspectMidCleanerRemote({number:targetNumber,token,checkou
  const result=assessMidCleanerIntake({mainSha,stableSha,checkoutSha,
   versionMirrors,target,peers,stableBlobs,leadPrNumber});
  // A review must still recheck peer SHAs before any separate integration decision.
- return {...result,peerReadback:'advisory-snapshot-not-merge-authorization'};
+ return {...result,peerReadback:'complete-open-list-readback-advisory-not-merge-authorization'};
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  try{

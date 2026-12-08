@@ -56,7 +56,7 @@ assert.ok(app.includes('className="hyperlocal-analysis-compact"'),'Die Hyperloka
 assert.ok(app.includes('<b>Datenbasis:</b> Modellhintergrund {st?.backgroundModel||forecastSourceLabel}'),'Der verwendete Regionalmodell-Hintergrund fehlt im Info-Popover.');
 assert.ok(app.indexOf("const forecastSourceLabel='Best Match';")>=0&&app.indexOf("const forecastSourceLabel='Best Match';")<app.indexOf('<b>Datenbasis:</b> Modellhintergrund {st?.backgroundModel||forecastSourceLabel}'),'forecastSourceLabel muss vor seiner ersten Verwendung im Hyperlokal-Info-Popover deklariert sein.');
 assert.ok(app.includes('<b>Dynamische Windexposition:</b>'),'Die vollständige dynamische Windexposition fehlt im Info-Popover.');
-assert.ok(app.includes('{stationDynamicStatus}{fresh?<InfoHint className="current-analysis-trigger" label="Hyperlokale Analyse erklären">'),'Dynamische Hyperlokal-Ergebnisse liegen weiterhin vollständig hinter dem Info-Popover.');
+assert.ok(app.includes('{stationDynamicStatus}{fresh?<InfoHint className="current-analysis-trigger" label="Hyperlokale Analyse erklären" touchTargetSize={44}>'),'Dynamische Hyperlokal-Ergebnisse liegen weiterhin vollständig hinter dem Info-Popover.');
 assert.ok(eventEngine.includes("stationFieldObservationUsable(observation,'temperature'"),'Event-Temperaturanker ist in der zentralen Event-Engine nicht feldweise qualitätsgesichert.');
 assert.ok(anchorCore.includes('stationFieldObservationUsable(station,field,now,elevation)'),'Gemeinsamer Forecast-/Kurzfristanker ist nicht feldweise qualitätsgesichert.');
 assert.ok(shortTerm.includes("forecastLocalAnchorFromCurrent as buildForecastLocalAnchor"),'Kurzfristmodul verwendet nicht den gemeinsamen feldweise qualitätsgesicherten Forecast-Anker.');

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {build} from 'esbuild';
+import {createRequire} from 'node:module';
 
 const read=path=>readFile(new URL(`../${path}`,import.meta.url),'utf8');
 const pkg=JSON.parse(await read('package.json')),lock=JSON.parse(await read('package-lock.json'));
-const versions={app:'8.1.2',browser:'8.0.5',filesystem:'8.1.5',geolocation:'8.2.4',share:'8.0.3','status-bar':'8.0.4'};
+const versions={app:'8.1.2',browser:'8.0.5',filesystem:'8.1.6',geolocation:'8.2.6',share:'8.0.3','status-bar':'8.0.4'};
 for(const [name,version] of Object.entries(versions)){
  const full=`@capacitor/${name}`,entry=lock.packages[`node_modules/${full}`];
  assert.equal(pkg.dependencies[full],version);assert.equal(entry.version,version);
@@ -14,8 +15,29 @@ for(const [name,version] of Object.entries(versions)){
  const spm=await read(`node_modules/${full}/Package.swift`);
  assert.ok(spm.includes('capacitor-swift-pm.git'));assert.ok(spm.includes('8.0.0'));
 }
-for(const name of ['core','ios'])assert.equal(pkg.dependencies[`@capacitor/${name}`],'8.5.3');
-assert.equal(pkg.devDependencies['@capacitor/cli'],'8.5.3');
+for(const name of ['core','ios'])assert.equal(pkg.dependencies[`@capacitor/${name}`],'8.6.3');
+assert.equal(pkg.devDependencies['@capacitor/cli'],'8.6.3');
+// Verify the actual installed CLI's native dependency generation, not a version string alone.
+const require=createRequire(import.meta.url);
+const {loadConfig}=require('../node_modules/@capacitor/cli/dist/config.js');
+const {getPlugins}=require('../node_modules/@capacitor/cli/dist/plugin.js');
+const {getIOSPlugins}=require('../node_modules/@capacitor/cli/dist/ios/common.js');
+const {checkPluginsForPackageSwift,generatePackageText}=require('../node_modules/@capacitor/cli/dist/util/spm.js');
+const xcode=require('xcode');
+assert.ok((await read('ios/App/App.xcodeproj/project.pbxproj')).endsWith('\n'),'Canonical PBX project must retain its final line ending for the Xcode parser');
+const nativeProject=xcode.project(new URL('../ios/App/App.xcodeproj/project.pbxproj',import.meta.url).pathname);
+nativeProject.parseSync();
+assert.equal(nativeProject.getFirstTarget().firstTarget.name,'App');
+assert.equal(nativeProject.getFirstTarget().firstTarget.productType,'"com.apple.product-type.application"');
+const existingIds=new Set(Object.values(nativeProject.hash.project.objects).flatMap(section=>Object.keys(section)));
+for(let index=0;index<5;index++){
+ const id=nativeProject.generateUuid();assert.match(id,/^[0-9A-F]{24}$/);
+ assert.ok(!existingIds.has(id),'Xcode identifiers must remain collision-free');existingIds.add(id);
+}
+const cliConfig=await loadConfig();
+const iosPlugins=await checkPluginsForPackageSwift(cliConfig,await getIOSPlugins(await getPlugins(cliConfig,'ios')));
+assert.deepEqual(iosPlugins.map(plugin=>plugin.id),['@capacitor/app','@capacitor/browser','@capacitor/filesystem','@capacitor/geolocation','@capacitor/share','@capacitor/splash-screen','@capacitor/status-bar']);
+assert.equal(await generatePackageText(cliConfig,iosPlugins),await read('ios/App/CapApp-SPM/Package.swift'));
 const methods={app:['App','addListener','getLaunchUrl'],browser:['Browser','open','close'],filesystem:['Filesystem','writeFile','getUri','deleteFile'],geolocation:['Geolocation','checkPermissions','requestPermissions','getCurrentPosition'],share:['Share','share'],'status-bar':['StatusBar','setStyle','setOverlaysWebView']};
 for(const [name,[object,...keys]] of Object.entries(methods)){
  const module=await import(`@capacitor/${name}`);

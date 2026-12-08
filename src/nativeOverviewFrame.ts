@@ -8,6 +8,23 @@ import {mercatorY} from './precipitationTotals';
 
 const OVERVIEW_KINDS=['cloud','precipitation','pressure','temperature','sigwx'] as const;
 const OVERVIEW_UNITS={'cloud':'%','precipitation':'mm/1 h','pressure':'hPa','temperature':'°C','sigwx':'WMO'} as const;
+function strictOverviewUtc(value:unknown):value is string{
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.000)?Z$/.test(value))return false;
+ const ms=Date.parse(value);
+ return Number.isFinite(ms)&&new Date(ms).toISOString()===value.replace(/(?:\.000)?Z$/,'.000Z');
+}
+// All admitted renderers use a regular lon/lat grid. Match the existing
+// full-domain coordinate round-trip tolerance, not just monotonic axes.
+function overviewRegularAxis(axis:readonly number[],min:number,max:number){
+ if(!Array.isArray(axis)||axis.length<2)return false;
+ const step=axis[1]-axis[0];
+ if(!Number.isFinite(step)||step<=0)return false;
+ for(let i=0;i<axis.length;i++){
+  const value=axis[i];
+  if(!Number.isFinite(value)||value<min||value>max||(i>0&&value<=axis[i-1])||Math.abs(value-axis[0]-i*step)>=1e-4)return false;
+ }
+ return true;
+}
 
 /** Catalogue eligibility is not loaded-field evidence. Do not expose RUC or a
  * different grid using a coincident timestamp alone. RUC WW needs its own
@@ -16,13 +33,14 @@ const OVERVIEW_UNITS={'cloud':'%','precipitation':'mm/1 h','pressure':'hPa','tem
 export function nativeOverviewPlan(index:NativeIndex|null,time:string){
  if(!index||!['mid.icon-d2.fields.v1','mid.icon-d2.native-fields.v2'].includes(index.schema)||
   (index.modelId!==undefined&&index.modelId!=='icon-d2')||
-  (index.schema==='mid.icon-d2.native-fields.v2'&&index.productionApproved!==true))return null;
+  (index.schema==='mid.icon-d2.native-fields.v2'&&index.productionApproved!==true)||!index.products||
+  !strictOverviewUtc(index.run)||!strictOverviewUtc(time))return null;
  const runMs=Date.parse(index.run),timeMs=Date.parse(time),lead=(timeMs-runMs)/3600000;
  if(!Number.isInteger(lead)||lead<1)return null;
  const refs=[];
  for(const kind of OVERVIEW_KINDS){
   const product=index.products[kind];
-  if(!product||product.unit!==OVERVIEW_UNITS[kind])return null;
+  if(!product||product.unit!==OVERVIEW_UNITS[kind]||!Array.isArray(product.frames))return null;
   const matches=product.frames.filter(ref=>ref.time===time);
   if(matches.length!==1)return null;
   const ref=matches[0];
@@ -42,18 +60,19 @@ export function prepareNativeOverview(index:NativeIndex|null,time:string,fields:
  if(!plan||fields.length!==OVERVIEW_KINDS.length)return null;
  const ordered:NativeField[]=[];
  const primary=fields[0];
+ if(!primary||!Array.isArray(primary.lons)||!Array.isArray(primary.lats))return null;
  const width=primary.lons.length,height=primary.lats.length;
- if(width<2||height<2||width*height>4000000||
-  primary.lats.some((v,i)=>!Number.isFinite(v)||(i>0&&v<=primary.lats[i-1]))||
-  primary.lons.some((v,i)=>!Number.isFinite(v)||(i>0&&v<=primary.lons[i-1])))return null;
+ if(width*height>4000000||!overviewRegularAxis(primary.lats,-85.05112878,85.05112878)||
+  !overviewRegularAxis(primary.lons,-180,180))return null;
  for(const row of plan.refs){
-  const matched=fields.filter(field=>field.kind===row.kind);
+  const matched=fields.filter(field=>field?.kind===row.kind);
   if(matched.length!==1)return null;
   const field=matched[0];
   if(nativeVerifiedFrameIdentity(field)!==row.identity||
    nativeFieldModel(field)!==plan.model||field.schema!==primary.schema||
    field.run!==plan.run||field.time!==plan.time||field.unit!==OVERVIEW_UNITS[row.kind]||
-   !Number.isFinite(field.scale)||field.scale<=0||field.values.length!==width*height||
+   field.scale!==.1||!Array.isArray(field.values)||field.values.length!==width*height||
+   !overviewRegularAxis(field.lats,-85.05112878,85.05112878)||!overviewRegularAxis(field.lons,-180,180)||
    field.lats.length!==height||field.lons.length!==width||
    field.lats.some((v,i)=>v!==primary.lats[i])||field.lons.some((v,i)=>v!==primary.lons[i]))return null;
   ordered.push(field);
@@ -66,8 +85,11 @@ export function prepareNativeOverview(index:NativeIndex|null,time:string,fields:
 export type NativeOverviewFrame=NonNullable<ReturnType<typeof prepareNativeOverview>>;
 
 export function nativeOverviewCellValid(frame:NativeOverviewFrame,i:number){
- return Number.isFinite(frame.cloud.values[i])&&Number.isFinite(frame.precipitation.values[i])&&
-  Number.isFinite(frame.pressure.values[i])&&Number.isFinite(frame.temperature.values[i])&&Number.isFinite(frame.weather.values[i]);
+ // The qualified native schemas both use tenths. Do not silently coerce a
+ // negative amount to transparent/dry or round a fractional WW category.
+ const c=frame.cloud.values[i],p=frame.precipitation.values[i],h=frame.pressure.values[i],t=frame.temperature.values[i],w=frame.weather.values[i];
+ return Number.isInteger(c)&&c>=0&&c<=1000&&Number.isInteger(p)&&p>=0&&
+  Number.isInteger(h)&&h>0&&Number.isInteger(t)&&Number.isInteger(w)&&w>=0&&w<=990&&w%10===0;
 }
 
 /** One shared sampled cell for map probe and later export. Amount is mm/1 h,
@@ -79,7 +101,7 @@ export function nativeOverviewCell(frame:NativeOverviewFrame,i:number){
   precipitation:frame.precipitation.values[i]*frame.precipitation.scale,
   pressure:frame.pressure.values[i]*frame.pressure.scale,
   temperature:frame.temperature.values[i]*frame.temperature.scale,
-  weatherCode:Math.round(frame.weather.values[i]*frame.weather.scale),
+  weatherCode:frame.weather.values[i]/10,
   intervalStart:frame.intervalStart,time:frame.time,run:frame.run,model:frame.model};
 }
 

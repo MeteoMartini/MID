@@ -146,12 +146,45 @@ try{
    assert.ok(measure.xAxisText.every(l=>l.y>=measure.weather.y+measure.weather.height-2),'Date tick text overlaps weatherband');
    assert.equal(measure.theme,theme,'Light/Dark theme missing');
    assert.equal(measure.pageOverflow,false,'Horizontal viewport overflow');
+   const invalidGeometry=await canvas.evaluate(host=>[...host.querySelectorAll('svg *')].flatMap(node=>['d','points','transform','x','y','x1','y1','x2','y2','cx','cy','r','width','height'].filter(name=>/NaN|Infinity/.test(node.getAttribute(name)||'')).map(name=>node.tagName+':'+name)));
+   assert.deepEqual(invalidGeometry,[],'Nonfinite actual SVG geometry');
    assert.deepEqual(errors,[],'Browser JS/console errors');
    assert.deepEqual(externalRequests,[],'Synthetic test must not request live/external weather or fonts');
    // Screenshots are evidence only, never a substitute for the geometric assertions.
    const suffix=width+'-'+theme+'-'+Math.round(fontScale*100)+'pct';
    await canvas.screenshot({path:join(evidenceDir,suffix+'.png'),animations:'disabled'});
-   report.cases.push({width,height,theme,fontScale,measure,synthetic:true,passed:true,externalRequests:externalRequests.length});
+   const interaction={};
+   if(theme==='light'&&fontScale===1&&width===1440){
+    // Exercise the real MID desktop keyboard path, not a synthetic event handler.
+    const tip=page.locator('[data-mid-desktop-ensemble-tooltip]');
+    await canvas.focus();await canvas.press('Home');await tip.waitFor({state:'visible',timeout:8000});
+    const first=await tip.innerText();
+    await canvas.press('End');
+    await page.waitForFunction(previous=>document.querySelector('[data-mid-desktop-ensemble-tooltip]')?.textContent?.trim()!==previous.trim(),first,{timeout:8000});
+    assert.notEqual(await tip.innerText(),first,'Keyboard must select a different forecast day');
+    await canvas.press('Escape');await tip.waitFor({state:'hidden',timeout:8000});
+    interaction.keyboard=true;
+    const before=await canvas.locator('svg.recharts-surface').evaluate(svg=>svg.getBoundingClientRect().width);
+    await page.setViewportSize({width:390,height:844});
+    await page.waitForFunction(old=>{const svg=document.querySelector('.ensemble-temperature-canvas svg.recharts-surface');return !!svg&&svg.getBoundingClientRect().width>0&&Math.abs(svg.getBoundingClientRect().width-old)>30},before,{timeout:12000});
+    await page.waitForFunction(()=>document.querySelectorAll('.ensemble-temperature-canvas .ensemble-temperature-value circle').length===28,null,{timeout:12000});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false,'Resize introduced horizontal page overflow');
+    interaction.viewportResize=true;
+   }
+   if(theme==='light'&&fontScale===1&&width===390){
+    // Genuine touch input to the measured plot; the tooltip must open and dismiss.
+    await canvas.scrollIntoViewIfNeeded();
+    const surface=await canvas.locator('svg.recharts-surface').boundingBox();
+    assert.ok(surface,'Actual chart surface unavailable for touch');
+    await page.touchscreen.tap(surface.x+measure.plot.x+measure.plot.width/2,surface.y+measure.plot.y+measure.plot.height/2);
+    const tip=page.locator('[data-mid-ensemble-tooltip]');
+    await tip.waitFor({state:'visible',timeout:8000});
+    await tip.tap();await tip.waitFor({state:'hidden',timeout:8000});
+    interaction.touch=true;
+   }
+   assert.deepEqual(errors,[],'Browser JS/console errors after interaction');
+   assert.deepEqual(externalRequests,[],'Unexpected external request during interaction');
+   report.cases.push({width,height,theme,fontScale,measure,interaction,synthetic:true,passed:true,externalRequests:externalRequests.length});
    console.log('MID #952 real SVG PASS '+suffix+' plot='+Math.round(measure.plot.height)+'px bandY='+Math.round(measure.weather.y)+'px dateTicks='+measure.xAxisText.length);
   }catch(error){
    const label=width+'-'+theme+'-'+Math.round(fontScale*100)+'pct';
@@ -159,7 +192,7 @@ try{
    await page.screenshot({path:join(evidenceDir,'failed-'+label+'.png'),animations:'disabled'}).catch(()=>{});
   }finally{await context.close()}
  }
- report.passed=report.errors.length===0&&report.cases.length===18;
+ report.passed=report.errors.length===0&&report.cases.length===18&&report.cases.some(c=>c.interaction?.keyboard&&c.interaction?.viewportResize)&&report.cases.some(c=>c.interaction?.touch);
  assert.equal(report.passed,true,'Ensemble visual QA failed closed: '+JSON.stringify(report.errors).slice(0,3500));
  console.log('MID #952 REAL browser SVG geometry PASS '+report.cases.length+' cases Chromium '+report.browser);
 }catch(error){report.errors.push({fatal:String(error)});throw error}

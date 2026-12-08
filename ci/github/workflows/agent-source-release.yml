@@ -7,6 +7,9 @@ on:
       - MID ChatGPT/Codex Source-PR Gate
     types:
       - completed
+    branches:
+      - 'chatgpt/**'
+      - 'codex/**'
 
 permissions:
   contents: read
@@ -32,7 +35,7 @@ jobs:
     steps:
       - name: MID Release Bot Token erzeugen
         id: release_app_token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
         with:
           client-id: ${{ vars.MID_RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.MID_RELEASE_APP_PRIVATE_KEY }}
@@ -155,7 +158,7 @@ jobs:
         if: steps.pr.outputs.eligible == 'true' && steps.pr.outputs.already_merged != 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22.16.0
+          node-version: 22.23.5
 
       - name: Geprüften Agent-PR automatisch zusammenführen
         if: steps.pr.outputs.eligible == 'true' && steps.pr.outputs.already_merged != 'true'
@@ -169,6 +172,7 @@ jobs:
           # Compare current main/Stable against the Source-PR gate's PR base.
           EXPECTED_SOURCE_BASE_SHA: ${{ github.event.workflow_run.pull_requests[0].base.sha }}
           EXPECTED_WORKFLOW_SHA: ${{ github.workflow_sha }}
+          RELEASE_BOT_SLUG: ${{ steps.release_app_token.outputs.app-slug }}
         run: |
           set -euo pipefail
           # The trusted checker must match the immutable workflow code actually
@@ -180,14 +184,65 @@ jobs:
           fi
           # Native conversation/review enforcement, if configured, closes the
           # final readback-to-merge race. The readback itself cannot do so.
-          node tools/ci/mid-review-premerge-guard.mjs
-          response="$(gh api --method PUT "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/merge" -f merge_method=squash -f sha="${EXPECTED_HEAD_SHA}" -f commit_title="MID Agent-Release PR #${PR_NUMBER}")"
-          if [ "$(jq -r '.merged' <<<"$response")" != "true" ]; then
-            echo "::error::GitHub hat den geprüften Agent-PR nicht zusammengeführt."
-            jq . <<<"$response"
-            exit 1
+          # Private diagnostic output, not a change to the merge decision.
+          umask 077
+          export MID_REVIEW_HALT_DIR="$(mktemp -d "$RUNNER_TEMP/mid-review-halt.XXXXXXXX")"
+          if node tools/ci/mid-review-premerge-guard.mjs; then
+            :
+          else
+            guard_rc=$?
+            if [ -f "$MID_REVIEW_HALT_DIR/receipt.json" ] && [ ! -L "$MID_REVIEW_HALT_DIR/receipt.json" ]; then
+              printf 'review_halt_receipt=%s\n' "$MID_REVIEW_HALT_DIR/receipt.json" >> "$GITHUB_OUTPUT"
+            fi
+            exit "$guard_rc"
           fi
-          echo "merge_sha=$(jq -r '.sha' <<<"$response")" >> "$GITHUB_OUTPUT"
+          # Bind the one existing PUT to an independently read synthetic tree.
+          # After an ambiguous transport failure, resolve state by GET only.
+          MID_MERGE_SNAPSHOT="$(node tools/ci/mid-merge-outcome.mjs prepare)"
+          export MID_MERGE_SNAPSHOT
+          # One persistent create-only reservation; never continue on unknown.
+          node tools/ci/mid-source-claim.mjs
+          if response="$(gh api --method PUT "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/merge" -f merge_method=squash -f sha="${EXPECTED_HEAD_SHA}" -f commit_title="MID Agent-Release PR #${PR_NUMBER}" 2>/dev/null)"; then
+            if [ "$(jq -r '.merged' <<<"$response")" != "true" ]; then
+              echo "::error::GitHub hat den geprüften Agent-PR nicht zusammengeführt; kein weiterer Mergeversuch."
+              exit 1
+            fi
+            MID_MERGE_RESPONSE_SHA="$(jq -r '.sha' <<<"$response")"
+            export MID_MERGE_RESPONSE_SHA
+          else
+            unset MID_MERGE_RESPONSE_SHA
+            echo "::notice::Merge-Antwort unbestätigt; ausschließlich lesende Zustandsauflösung, kein weiterer PUT."
+          fi
+          resolution="$(node tools/ci/mid-merge-outcome.mjs resolve)"
+          echo "merge_sha=$(jq -r '.mergeSha' <<<"$resolution")" >> "$GITHUB_OUTPUT"
+
+      # Scope evidence is collected only for an already failed review guard.
+      # No change to token permissions; a failed check cannot unblock the merge.
+      - name: Release-App und exakten Repository-Scope lesend verifizieren
+        id: review_halt_scope
+        if: failure() && steps.merge.outcome == 'failure' && steps.merge.outputs.review_halt_receipt != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.release_app_token.outputs.token }}
+          RELEASE_BOT_SLUG: ${{ steps.release_app_token.outputs.app-slug }}
+          RELEASE_APP_CLIENT_ID: ${{ vars.MID_RELEASE_APP_CLIENT_ID }}
+        run: |
+          set -euo pipefail
+          [ "$RELEASE_BOT_SLUG" = "mid-release-bot-meteomartini" ]
+          [ -n "$RELEASE_APP_CLIENT_ID" ]
+          app="$(gh api --method GET "/apps/$RELEASE_BOT_SLUG")"
+          jq -e --arg slug "$RELEASE_BOT_SLUG" --arg client "$RELEASE_APP_CLIENT_ID" '.id == 5059236 and .slug == $slug and .client_id == $client' <<<"$app" >/dev/null
+          scope="$(gh api --method GET /installation/repositories -f per_page=100)"
+          jq -e '(.total_count == 1) and ((.repositories | length) == 1) and (.repositories[0].id == 1305110795) and (.repositories[0].full_name == "MeteoMartini/MID")' <<<"$scope" >/dev/null
+
+      - name: Strukturierte Review-Halt-Quittung archivieren
+        if: failure() && steps.merge.outcome == 'failure' && steps.merge.outputs.review_halt_receipt != '' && steps.review_halt_scope.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-review-halt-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.merge.outputs.review_halt_receipt }}
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Zusammengeführten main-Stand laden
         if: steps.pr.outputs.eligible == 'true' && steps.pr.outputs.package_recovered != 'true'
@@ -303,12 +358,33 @@ jobs:
             exit 1
           fi
 
+      - name: Vertrauenswürdigen Installer-Dispatch-Adapter laden
+        if: steps.pr.outputs.eligible == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: mid-dispatch-trusted
+          persist-credentials: false
+
+      - name: Node.js 22 für Installer-Recovery
+        if: steps.pr.outputs.eligible == 'true' && steps.pr.outputs.already_merged == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+
       - name: Bewährten MID-Installer explizit starten
         if: steps.pr.outputs.eligible == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ steps.release_app_token.outputs.token }}
           EXPECTED_PACKAGE_SHA: ${{ steps.package.outputs.package_sha || steps.pr.outputs.package_sha }}
+          EXPECTED_MERGE_SHA: ${{ steps.merge.outputs.merge_sha || steps.pr.outputs.merge_sha }}
+          EXPECTED_HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
+          EXPECTED_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          RELEASE_BOT_SLUG: ${{ steps.release_app_token.outputs.app-slug }}
+        working-directory: mid-dispatch-trusted
         run: |
           set -euo pipefail
           if [[ ! "$EXPECTED_PACKAGE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
@@ -331,15 +407,34 @@ jobs:
             echo "::error::Installer dispatch refused: GitHub did not confirm the approved main SHA ($EXPECTED_PACKAGE_SHA); last read: ${current_main:-unavailable}." >&2
             exit 1
           fi
-          gh workflow run install-mid.yml --repo "$GITHUB_REPOSITORY" --ref main -f expected_package_sha="$EXPECTED_PACKAGE_SHA"
+          receipt="$(node tools/ci/mid-installer-dispatch.mjs)"
+          installer_run_id="$(jq -er '.runId | select(type == "number" and . > 0)' <<<"$receipt")"
           {
             echo "### Automatischer MID-Release gestartet"
             echo
             echo "- PR: #${{ steps.pr.outputs.number }}"
             echo "- Merge: ${{ steps.merge.outputs.merge_sha || steps.pr.outputs.merge_sha }}"
             echo "- Release-Paket: ${{ steps.package.outputs.package_sha || steps.pr.outputs.package_sha }}"
-            echo "- Installer: install-mid.yml via workflow_dispatch"
+            echo "- Installer: install-mid.yml via workflow_dispatch · Run ${installer_run_id}"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Validierte Installerquittung sichern
+        if: always() && steps.pr.outputs.eligible == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-installer-receipt-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mid-installer-receipt-${{ github.run_id }}-${{ github.run_attempt }}.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Phasengebundene Installer-Diagnose sichern
+        if: always() && steps.pr.outputs.eligible == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-installer-phases-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mid-installer-phase-${{ github.run_id }}-${{ github.run_attempt }}-*.json
+          if-no-files-found: ignore
+          retention-days: 30
 
       - name: Übersprungenen Run dokumentieren
         if: steps.pr.outputs.eligible != 'true'

@@ -1,3 +1,293 @@
+# MID v0.9.85.592
+
+- Ungültige Radarwahrscheinlichkeiten und Niederschlagsraten werden strenger abgegrenzt. Fehlende Radarabdeckung wird nicht als trocken gewertet.
+- Die Prüfung archivierter Niederschlagsprognosen gegen Messdaten berücksichtigt Zeitbezug und fehlende Werte genauer. Zusätzliche wissenschaftliche Prüfmodule verändern keine amtlichen Warnungen oder Modellgewichte.
+
+# MID v0.9.85.591
+
+- Niederschlagssummenkarten unterscheiden Mess- und Prognosedaten strenger und weisen ungültige Rastermaxima oder vollständig fehlende Raster ab. Echte Nullwerte bleiben gültig.
+- Die Validierung großer Summenraster benötigt nur einen Wertedurchlauf; die bisherigen Zeitfenster und Einheiten bleiben erhalten.
+
+# MID v0.9.85.590
+
+- Ungültige Höhenprofile werden nicht als gültige Geländedaten übernommen. Ältere ungeprüfte Geländecache-Einträge werden bedarfsgerecht ersetzt.
+- 24- und 48-Stunden-Neuschneesummen beruhen auf vollständigen nativen Stundenintervallen mit ausgewiesenem Bezugszeitraum; fehlende Werte werden nicht als null Zentimeter dargestellt.
+
+# MID v0.9.85.589
+
+- Fehlende MOSMIX-Zustandswerte lösen keine künstliche Nullkorrektur aus. Echte numerische Nullwerte und vorhandene gültige Korrekturgewichte bleiben erhalten.
+- Die Vorbereitung nachfolgender Updates wird auf kompatible Änderungspakete konzentriert; fehlende Laufzeitbelege werden nicht als vollständige Messung dargestellt.
+
+# MID v0.9.85.588
+
+- Die Höhenzonenanalyse bewertet nur vollständig belegte, vergleichbare zukünftige Tageslichtstunden. Fehlende Daten und Gleichstände führen nicht zu einer scheinbar eindeutigen Empfehlung.
+- Gewittersignale nutzen nur gültige numerische Wetterdaten; fehlende Werte erzeugen keine künstlichen Konvektionssignale. Echte Gewittercodes und vorhandene amtliche Warnungen bleiben erhalten.
+- Die Bergwetterbewertung beschreibt relative Modellbedingungen statt einer Tourenfreigabe. Unbelegte Aussagen zur Schneebeschaffenheit und zum Liftbetrieb werden durch transparentere Hinweise ersetzt.
+
+# MID v0.9.85.587
+
+- Die Luftqualitätsanzeige unterscheidet den vom Modell gelieferten europäischen Index, einzelne Schadstoffe und unvollständige Angaben. Fehlende Messwerte werden nicht als 0 dargestellt.
+- Modellwerte und verfügbare UBA-Stationsmessungen bleiben getrennt. Widersprüchliche Indizes erhalten keine scheinbar eindeutige Gesamtbewertung.
+
+# MID v0.9.85.586
+
+- Der Radar-Nowcast unterscheidet fehlende Daten, belegte Trockenheit und unvollständige Niederschlagsmengen klarer. Unbelegte Zeitfenster werden nicht als 0 mm dargestellt.
+- Wetterzwilling: lokale Korrekturen und Wetterregimes werden nur mit tatsächlich belegten Parameter-Vergleichstagen und gültigen Niederschlagsdaten erläutert.
+
+# MID v0.9.85.585
+
+- Die Vorbereitung künftiger Entwicklungswerkzeug-Updates wird abgesichert.
+- Die interne Release-Laufzeitdiagnostik unterscheidet fehlende Messwerte, parallele Prüfungen und bereits früher ausgeführte Arbeit genauer.
+
+# MID v0.9.85.584
+
+- Die Kartenbibliothek wird auf MapLibre GL JS 6.20.0 aktualisiert.
+- Performancegrenzen werden künftig anhand nachvollziehbarer Messungen und Gesamtkosten bewertet, ohne Start- und Sicherheitsgrenzen pauschal zu lockern.
+
+# MID v0.9.85.583
+
+- Die Vorbereitung nachfolgender Updates wird robuster, wenn ein vorheriges Update nachweislich keine zusätzliche A/B-Abnahme benötigt.
+- Die Kartenprüfungen decken die vorgesehenen Smartphone- und Tabletbreiten konsistent ab.
+
+# MID v0.9.85.582
+
+- Die Veröffentlichung wird robuster gegen vorübergehende Lesefehler bei GitHub. Fehler bei der unabhängigen Buildprüfung werden genauer unterschieden.
+- Beim anfänglichen Zentrieren der Wetterkarte bleibt der ursprüngliche Standort mit seinem Beobachtungstermin erhalten. Eine späte Zentrierung löst keinen unbeabsichtigten Wechsel auf einen Modelltermin mehr aus.
+
+# MID v0.9.85.581
+
+- Die Symbolbibliothek der Bedienoberfläche wird aktualisiert. Wetterfunktionen und gespeicherte Einstellungen bleiben unverändert.
+
+# MID v0.9.85.580
+
+- Die Werkzeuge für die Erstellung der MID-App werden auf kompatible Wartungsversionen aktualisiert. Wetterfunktionen und Bedienoberfläche bleiben unverändert.
+
+# MID v0.9.85.579
+
+- Die Bibliotheken für die Bedienoberfläche werden gemeinsam aktualisiert. Wetterfunktionen und gespeicherte Einstellungen bleiben erhalten.
+- Die Performance-Grenzen für den aktualisierten React-Baustein werden anhand echter Buildmessungen angepasst und zusätzlich über komprimierte Gesamtgrößen abgesichert.
+
+# MID v0.9.85.578
+
+- Die internen Entwicklungs- und Bereinigungswerkzeuge werden gezielt gegen bekannte Sicherheitslücken aktualisiert. Wetterfunktionen und Bedienung bleiben unverändert.
+- Die technische Release-Auswertung unterscheidet tatsächlich ausgeführte Prüfschritte von übersprungenen Schritten sowie einzelne Phasen der Veröffentlichung.
+
+# MID v0.9.85.577
+
+- Zwei native MID-Bibliotheken für Dateizugriff und Standortbestimmung werden auf kompatible Wartungsversionen aktualisiert. Die bestehende Bedienung und Wetterlogik bleiben unverändert.
+
+# MID v0.9.85.576
+
+- Eigene MID-Windhinweise zeigen bei fehlenden, widersprüchlichen oder nicht belastbaren Richtungsdaten keine erfundene Windrichtung an. Echte Nordrichtungen und belegte Richtungswechsel bleiben erhalten; amtliche Warntexte bleiben unverändert.
+- Die technische Build-Vergleichsprüfung startet längere Prüfgruppen bevorzugt früher; der vollständige Prüfumfang bleibt unverändert.
+
+# MID v0.9.85.575
+
+- Responsiv verfeinerte Wetteransichten und konsistente Darstellung auf unterschiedlichen Bildschirmgrößen.
+- Verbesserte technische Qualitätskontrolle für die bestehende Anwendung; Wetterdaten, amtliche Warnungen und vorhandene Funktionen bleiben erhalten.
+
+# MID v0.9.85.574
+
+- Der Installer kann einen unabhängig signierten Build innerhalb desselben Veröffentlichungslaufs für alle zehn Regressionsteile wiederverwenden.
+- Alle Qualitätsprüfungen laufen weiterhin vollständig; unklare Herkunft, Signaturen oder Dateien stoppen die Veröffentlichung.
+
+# MID v0.9.85.573
+
+- Die Veröffentlichungsprüfung erkennt sowohl das bestehende als auch das separat qualifizierte künftige Installer-Profil.
+- Die Herkunftsprüfung für Wetterdaten und Pages-Veröffentlichungen bleibt streng an das jeweilige vollständige Jobprofil gebunden.
+
+# MID v0.9.85.572
+
+- Die gewählte Kartenzeit bleibt bei neu eintreffenden Katalogterminen erhalten. Ein notwendiger Ersatztermin wird ausdrücklich gekennzeichnet.
+- Veröffentlichungen behandeln kurzzeitig verzögerte GitHub-Nachweise zuverlässiger.
+- Automatische Wiederholungen stoppen bei zusätzlichen ungeklärten Prüfergebnissen.
+
+# MID v0.9.85.571
+
+- Veröffentlichungen prüfen ihre vollständigen Testnachweise genauer.
+- Die Worker-Aktualisierung bricht bei unvollständiger oder mehrdeutiger Remote-Konfiguration frühzeitig ab.
+
+# MID v0.9.85.570
+
+- Reise-Klimadaten unterscheiden künftig belegte Referenzwerte von Schätzungen und fehlenden Daten.
+- Die Modellfusion erhält strengere Herkunfts- und Gültigkeitsprüfungen für Niederschlag und Niederschlagswahrscheinlichkeit.
+- Der Abruf der originalen ICON-D2-Daten wird auf die neue amtliche DWD-Verzeichnisstruktur umgestellt; die geschützte Kartenfreigabe bleibt unverändert erforderlich.
+- Eine Sicherheitskorrektur im Entwicklungswerkzeug verbessert den sicheren Start externer Programme unter Windows.
+
+# MID v0.9.85.569
+
+- Die RUC-Wetterdatenversorgung erhält eine zusätzliche abgesicherte Herkunftsprüfung für tatsächlich veröffentlichte Pages-Artefakte nach Installer-Wiederholungen.
+- Unklare GitHub-Katalogantworten werden lesend abgeglichen, ohne eine fehlende Originalquittung als Erfolg auszugeben.
+
+# MID v0.9.85.568
+
+- Die Veröffentlichungssteuerung erhält die erforderliche Merge-Herkunft und die originale Startquittung über passende GitHub-API-Verträge.
+
+# MID v0.9.85.567
+
+- Die Veröffentlichungssteuerung kann verzögert sichtbare Mergezustände begrenzt erneut prüfen und meldet abweichende Identitäten genauer.
+
+# MID v0.9.85.566
+
+- Veröffentlichungsquittungen werden vor der anschließenden Statusprüfung zuverlässig auf dem Runner-Dateisystem synchronisiert.
+
+# MID v0.9.85.565
+
+- Die automatische Veröffentlichung verarbeitet größere Projektdateien zuverlässig und erkennt vollständig übersprungene interne Läufe.
+
+# MID v0.9.85.564
+
+- Die geschützte Nachprüfung erkennt Build-Zeitpunkte innerhalb der von GitHub gemeldeten Abschlusssekunde zuverlässig.
+
+# MID v0.9.85.563
+
+- Fehlende oder ungültige Ensemble-Wetterwerte werden in der eigenen Warnlogik zuverlässiger von echten Nullwerten unterschieden. Amtliche Warnungen bleiben getrennt.
+- Dialoge erhalten eine konsistentere Fokusführung und zuverlässigere Rückkehr zum auslösenden Bedienelement, auch bei verschachtelten Fenstern und Scrollbewegungen.
+- Die technischen Veröffentlichungsprüfungen erhalten zusätzliche Herkunfts-, Signatur-, Paket- und Wiederanlaufsicherungen. Die regulären Qualitätsprüfungen bleiben verpflichtend.
+
+# MID v0.9.85.562
+
+- Die geschützte Nachprüfung erkennt den bereits veröffentlichten älteren CD-Integrationsbranch anhand seiner exakten Herkunft.
+- Alle regulären Release- und Sicherheitsprüfungen bleiben verpflichtend.
+
+# MID v0.9.85.561
+
+- Der Veröffentlichungsprozess erhält eine geschützte Reservierung gegen doppelte Verarbeitung.
+- Vorbereitete Folgeversionen können nach belegter erfolgreicher Veröffentlichung über den bestehenden vollständigen Prüfpfad aktiviert werden.
+- Zusätzliche vollständige Vergleichsprüfungen prüfen die Gleichwertigkeit unabhängig gebauter und wiederverwendeter Web-Artefakte.
+
+# MID v0.9.85.560
+
+- Die Veröffentlichung prüft die Vollständigkeit ihrer Release-Informationen bereits vor dem Build.
+- Enthält die in v0.9.85.558 erfolgreich veröffentlichte Korrektur der Kartenzeitprüfung.
+- Der Veröffentlichungsprozess erkennt die geprüfte Installer-Version auch nach Aktualisierungen seiner Build-Werkzeuge zuverlässig.
+- Die verlustfreie Transportaufbereitung der vollständigen RUC-Prüfdaten benötigt weniger Rechenzeit.
+
+# MID v0.9.85.558
+
+- Die Qualitätsprüfung der Kartenzeitsteuerung berücksichtigt verspätet eintreffende Originaldaten und bewahrt den gewählten Gültigkeitszeitpunkt.
+- Enthält die bereits geprüften Verbesserungen der Stylesheet-Verarbeitung aus dem noch nicht veröffentlichten Vorgänger.
+
+# MID v0.9.85.556
+
+- Die App-Buildwerkzeuge erhalten Verbesserungen für das Nachladen von CSS und die Aufbereitung der Web-App. Wetterdaten, Warnungen und die fachliche Darstellung bleiben unverändert.
+
+# MID v0.9.85.555
+
+- Die Diagramm-Bibliothek erhält Korrekturen für Größenänderungen, Tooltip-Positionen, Touch- und Tastaturbedienung sowie nicht darstellbare Koordinaten. Wetterwerte, NoData-Verträge und fachliche Diagrammlogik bleiben unverändert.
+- Softwareupdates werden zusätzlich mit einer frühen, tatsächlichen Build- und Größenprüfung abgesichert.
+
+# MID v0.9.85.554
+
+- Die technische App-Hülle erhält Sicherheits- und Stabilitätskorrekturen. Die Standortfreigabe unter iOS wird zuverlässiger angefordert; Browser-Fallback und bestehende Berechtigungsregeln bleiben erhalten.
+
+# MID v0.9.85.553
+
+- Die technische Stylesheet-Verarbeitung wird aktualisiert. URL-Schreibweisen, CSS-Quellverweise und Fehlermeldungen werden zuverlässiger verarbeitet.
+
+# MID v0.9.85.552
+
+- Die technische Prüf- und Veröffentlichungsumgebung erhält eine aktualisierte, festgeschriebene Python-Setup-Komponente.
+
+# MID v0.9.85.551
+
+- Die technische Zuverlässigkeit der Veröffentlichungsprüfung bei wiederholten Prüfabläufen wird verbessert.
+- Die Entwicklungsumgebung erhält einen geprüften Sicherheitsfix für die Archivverarbeitung.
+
+# MID v0.9.85.550
+
+- Die technische Nachvollziehbarkeit blockierter Veröffentlichungsprüfungen wird verbessert.
+
+# MID v0.9.85.549
+
+- Die technische Browser-Prüfumgebung berücksichtigt ein zusätzliches eng begrenztes regionales Ubuntu-Mirrorprofil.
+
+# MID v0.9.85.548
+
+- Die technische Herkunftsprüfung wiederholter Veröffentlichungsprüfungen wird präzisiert.
+
+# MID v0.9.85.547
+
+- Die technische Browser-Prüfumgebung erhält eine zusätzliche Erreichbarkeitsprüfung für Paketarchive.
+- Die Herkunftsprüfung berücksichtigt die unterschiedlichen Zeitangaben regulärer CI-Wiederholungsversuche.
+
+# MID v0.9.85.546
+
+- Die technischen Release-Prüfungen erhalten robustere Prüfpläne und eine korrigierte Prüfung der Zertifikatsherkunft.
+
+# MID v0.9.85.545
+
+- Die technische Build- und Veröffentlichungsumgebung erhält ein Sicherheitsupdate. Wetterdaten und Bedienung bleiben unverändert.
+
+# MID v0.9.85.544
+
+- Die technische Release- und Widget-Publikationsinfrastruktur erhält ein geprüftes Wartungsupdate. Wetterdaten, Warnungen und Bedienung bleiben unverändert.
+
+# MID v0.9.85.543
+
+- Die technische Nachvollziehbarkeit der Release-Prüfungen wird um unabhängig abgeleitete Prüfpläne und präzisere Herkunftsnachweise erweitert.
+
+# MID v0.9.85.542
+
+- Die technische Sicherheitsanalyse wird mit einem aktualisierten CodeQL-Prüfpaket gepflegt.
+
+# MID v0.9.85.541
+
+- Die technische Nachvollziehbarkeit der Release-Prüfungen wird verbessert. Wetterdaten, Warnungen und Bedienung bleiben unverändert.
+
+# MID v0.9.85.540
+
+- Technische Prüfmodule für spätere automatisierte Review-Wiederaufnahme werden ergänzt. Wetterdaten, Warnungen und Bedienung bleiben unverändert.
+- Eine Sicherheitslücke in einer Build-Abhängigkeit wird durch das offizielle Herstellerupdate geschlossen.
+
+# MID v0.9.85.539
+
+- Die technischen Freigabebeobachtungen prüfen Vorgängerveröffentlichungen und Veröffentlichungszeitpunkte einheitlicher. Wetterdaten, Warnungen und Bedienung bleiben unverändert.
+
+# MID v0.9.85.538
+
+- Unabhängige technische Vergleichsbuilds prüfen jetzt auch die tatsächlich übertragenen Web-Dateien und unveränderte Build-Eingaben. Wetterdaten, Warnungen und Bedienung bleiben unverändert.
+
+# MID v0.9.85.537
+
+- Die technische Wiederholung vorübergehend fehlgeschlagener Veröffentlichungsprüfungen wird genauer abgesichert. Wetterdaten, Warnungen und Bedienung bleiben unverändert.
+
+# MID v0.9.85.536
+
+- Technische Fehler bei Veröffentlichungen lassen sich anhand des exakten Prüflaufs und seiner vollständigen Jobübersicht besser nachvollziehen. Wetterdaten, Warnungen und Bedienung bleiben unverändert.
+
+# MID v0.9.85.535
+
+- Technische Veröffentlichungsprüfungen erkennen den abgeschlossenen Vorgängerstand zuverlässiger und dokumentieren offene Folgearbeiten. Wetterdaten, Warnungen und Bedienung bleiben unverändert.
+
+# MID v0.9.85.534
+
+- Die technischen Prüfungen der RUC-Datenversorgung werden robuster gegen unvollständige GitHub-Artefaktlisten. Meteorologische Werte, Warnungen und Datenformate bleiben unverändert.
+
+# MID v0.9.85.533
+
+- Die technische Browser-Prüfumgebung wird widerstandsfähiger gegen Ausfälle einzelner Ubuntu-Paketserver. Wetterfunktionen und Datenquellen bleiben unverändert.
+
+# MID v0.9.85.532
+
+- Unter Aktuell wird der Taupunkt ohne Ungefähr-Zeichen angezeigt. Berechnete Taupunkte bleiben als solche gekennzeichnet; fehlende Werte bleiben unbekannt.
+
+# MID v0.9.85.531
+
+- Erhalt unabhängiger hyperlokaler Beobachtungskorrekturen für Luftfeuchte, Taupunkt, Druck, Böen, Windrichtung und tiefe Bewölkung.
+- Unterscheidung fehlender Modellhintergründe und Beobachtungswerte von echten Nullwerten.
+- Zeitkohärente Temperaturreferenzen und belastbare Eingaben für die gefühlte Temperatur.
+
+# MID v0.9.85.530
+
+- Saisonale Begleitfelder für ICON-D2-RUC werden nur bei passendem Modelllauf, Gültigkeitszeitpunkt und identischem Raster kombiniert. Fehlende Daten bleiben erkennbar.
+- Radar- und Niederschlagsphasenraster verwenden vorbereitete Projektionskonstanten bei unveränderter Zuordnung der Originalzellen.
+
+# MID v0.9.85.529
+
+- Reiseplanung: Nur vollständig belegte Wetterparameter fließen in Zeitraumkennzahlen und passende Bewertungen ein. Datenlücken bleiben sichtbar; gespeicherte Reisen ohne Abdeckungsnachweis können neu ausgewertet werden.
+- Die technische Beobachtung der Veröffentlichungskette unterscheidet vollständig nachgewiesene Prüfungen von unvollständigen oder fehlerhaften Jobinventaren.
+
 # MID v0.9.85.528
 
 - Modellkarten: Wolken, signifikantes Wetter und zugehörige Druckkonturen sollen beim Terminwechsel gemeinsam und ohne irreführende Zwischenzustände dargestellt werden.

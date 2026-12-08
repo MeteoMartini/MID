@@ -3,7 +3,47 @@ import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 import {mapBrowserRunPlan,mapBrowserCaseConcurrency,mapBrowserCases} from './map-browser-shards.mjs';
+import {runInNewContext} from 'node:vm';
+import {mapBrowserFixtureClockOffset,installMapBrowserFixtureClock} from './lib/mapBrowserFixtureClock.mjs';
 const read=p=>readFileSync(p,'utf8'),ts=createRequire(import.meta.url)('typescript-strada');
+// Initial centering must retain the place-owned observation catalogue. A late
+// real moveend previously rounded 50.82/7.14 to 50.8/7.15 and hid its timestamps.
+const viewportJs=ts.transpileModule(read('src/mapViewportLocation.ts'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;
+const {mapViewportForCenter}=await import('data:text/javascript;base64,'+Buffer.from(viewportJs).toString('base64'));
+assert.equal(mapViewportForCenter(50.82,7.14,50.82,7.14),undefined,'Initial place center is not a new geographic owner');
+assert.equal(mapViewportForCenter(50.82+1e-10,7.14-1e-10,50.82,7.14),undefined,'Projection round-off is not a pan');
+assert.equal(mapViewportForCenter(20,180,20,-180),undefined,'Antimeridian representations identify the same place');
+const panned=mapViewportForCenter(50.86,7.21,50.82,7.14);
+assert.equal(panned.lat,50.85);assert.ok(Math.abs(panned.lon-7.2)<1e-10,'Real pans retain existing quantization');
+assert.ok(mapViewportForCenter(50.821,7.14,50.82,7.14),'An actual changed center remains a viewport request');
+// Native map-3 failed when a 10:56 fixture process reached its 11:02 page:
+// browser analysis advanced an hour while the model/radar fixtures stayed fixed.
+const clockRun=Date.parse('2026-12-03T09:00:00Z'),fixtureHour=Date.parse('2026-12-03T10:00:00Z');
+assert.notEqual(Math.floor(Date.parse('2026-12-03T10:56:00Z')/3600000),Math.floor(Date.parse('2026-12-03T11:02:00Z')/3600000));
+for(const start of ['2026-12-03T10:56:00Z','2026-12-03T11:02:00Z','2026-12-04T00:02:00Z']){
+ let hostNow=Date.parse(start);const offset=mapBrowserFixtureClockOffset(clockRun,hostNow),NativeDate=Date;
+ class HostDate extends NativeDate{constructor(...a){super(...(a.length?a:[hostNow]))}static now(){return hostNow}}
+ const context={Date:HostDate,offset};context.window=context;
+ runInNewContext('('+installMapBrowserFixtureClock.toString()+')(offset)',context);
+ const PageDate=context.Date,initial=PageDate.now();
+ assert.equal(Math.floor(initial/3600000)*3600000,fixtureHour,'Every case analysis uses the same original model window');
+ assert.equal(new PageDate().toISOString(),'2026-12-03T10:20:00.000Z');
+ hostNow+=173;assert.equal(PageDate.now()-initial,173,'State timestamps advance; the clock is not frozen');
+ assert.equal(new PageDate(clockRun).getTime(),clockRun);assert.equal(PageDate.parse('2026-12-03T09:00:00Z'),clockRun);assert.equal(PageDate.UTC(2026,11,3,9),clockRun);
+ assert.ok(new PageDate() instanceof HostDate);assert.equal(typeof PageDate(),'string');
+}
+for(const a of [[clockRun+1,Date.now()],[clockRun,NaN],[Infinity,0]])assert.throws(()=>mapBrowserFixtureClockOffset(...a));
+// .557: original observations can arrive after a user selection. Preserve the
+// exact physical validity; the same term is allowed to acquire a new index.
+const timelineJs=ts.transpileModule(read('src/CompositeTimeline.ts'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;
+const timeline=await import('data:text/javascript;base64,'+Buffer.from(timelineJs).toString('base64'));
+const selectedTime=Date.parse('2026-12-02T11:00:00Z')/1000,referenceTime=selectedTime+39*60+22;
+const originalFrames=timeline.buildAvailableCompositeTimeline(referenceTime,{source:'QA',observations:[selectedTime],forecasts:[selectedTime,selectedTime+3600]},90,120);
+const expandedFrames=timeline.buildAvailableCompositeTimeline(referenceTime,{source:'QA',observations:[selectedTime-17*60,selectedTime],forecasts:[selectedTime,selectedTime+3600]},90,120);
+const originalIndex=timeline.nearestAvailableFrameIndex(originalFrames,selectedTime),expandedIndex=timeline.nearestAvailableFrameIndex(expandedFrames,selectedTime);
+assert.equal(originalIndex,0);assert.equal(expandedIndex,1);
+assert.equal(expandedFrames[expandedIndex].time,originalFrames[originalIndex].time,'Original validity survives predecessor insertion');
+assert.notEqual(expandedFrames[originalIndex].time,selectedTime,'A stale index would select the wrong original observation');
 const wms=read('src/unifiedWmsCatalog.ts').replace(/^import .*?;\n/m,''),models=[{id:'icon',label:'Global'},{id:'icon-eps',label:'EPS'},{id:'icon-d2',label:'D2'}],products={'icon':[{id:'icon-t2m'},{id:'icon-wind-10m'},{id:'icon-gh'}],'icon-eps':[{id:'icon-eps-gust-12h'}],'icon-d2':[]};
 const js=ts.transpileModule(`const WEATHER_MAP_MODELS=${JSON.stringify(models)};const products=${JSON.stringify(products)};const weatherMapProductsForModel=id=>products[id];const weatherMapCatalogExcludes=()=>false;${wms}`,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText,m=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
 assert.equal(m.unifiedWmsProduct('temperature','icon').id,'icon-t2m');assert.equal(m.unifiedWmsProduct('temperature','icon-eps'),undefined);assert.equal(m.unifiedWmsProduct('gust-probability','icon-eps').id,'icon-eps-gust-12h');assert.equal(m.unifiedWmsProduct('gust','icon-eps'),undefined,'A probability is never a speed');
@@ -194,6 +234,9 @@ assert.ok(read('src/UnifiedVectorBasemap.tsx').includes('VectorTileLayers'),'Vec
 assert.equal(mapBrowserCaseConcurrency(320),2);assert.equal(mapBrowserCaseConcurrency(390),2);assert.equal(mapBrowserCaseConcurrency(412),2);assert.equal(mapBrowserCaseConcurrency(844),2);assert.equal(mapBrowserCaseConcurrency(1024),1);assert.equal(mapBrowserCaseConcurrency(1440),1);
 assert.throws(()=>mapBrowserCaseConcurrency(0),RangeError);
 assert.equal(mapBrowserRunPlan().flatMap(shard=>mapBrowserCases(shard)).length,24,'Every viewport/theme/design case remains mandatory');
+assert.deepEqual(['1/3','2/3','3/3'].map(shard=>mapBrowserCases(shard).length),[9,7,8],'Measured shard rebalance preserves all profiles');
+assert.equal(mapBrowserCases('3/3').filter(row=>row.width===1440).length,4,'All full desktop profiles retain their assertions in shard 3');
+assert.equal(new Set(mapBrowserRunPlan().flatMap(shard=>mapBrowserCases(shard)).map(row=>JSON.stringify(row))).size,24,'Every full profile is executed exactly once');
 assert.ok(read('scripts/verify-unified-map-browser-0985167.mjs').includes('concurrency=mapBrowserCaseConcurrency(width)'),'The browser runner must honor the bounded software-GPU concurrency contract');
 assert.ok(read('scripts/verify-unified-map-browser-0985167.mjs').includes("window.__qaMap?.getLayer('unified-wms-pressure-isobars-line-dashed')"),'The real ICON-EU isobars must remain a strict requirement; no skip or weaker readiness timeout');
 // Exporters must stay off the interactive map's static dependency path in every consumer.

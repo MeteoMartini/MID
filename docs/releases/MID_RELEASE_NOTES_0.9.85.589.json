@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "0.9.85.589",
+  "date": "2026-12-08",
+  "title": "Verlässlichere lokale Prognosekorrekturen und koordinierte Updates",
+  "external": [
+    "Fehlende MOSMIX-Zustandswerte lösen keine künstliche Nullkorrektur aus. Echte numerische Nullwerte und vorhandene gültige Korrekturgewichte bleiben erhalten.",
+    "Die Vorbereitung nachfolgender Updates wird auf kompatible Änderungspakete konzentriert; fehlende Laufzeitbelege werden nicht als vollständige Messung dargestellt."
+  ],
+  "internal": [
+    "Selektiver Intake von d432a443b0d346e9f37d7f1849e13b3b6fb8818d (#1045) und 9388ada80f2421ba846f984a14af857f37790b83 (#526), 17 unveränderte Endblobs und Registry-policy-only auf aktueller Version. Frühere RC-Teilpakete nicht erneut aufnehmen. Keine Workflow-, Berechtigungs- oder Kostenänderung.",
+    "81 isolierte MOSMIX-Helperprüfungen im LC2.2 erfolgreich; Spezialchat-Planer-/Timing-Tests nur isolierte Vorqualifikation. Vollständige kombinierte native Draft-, Source-, Installer- und betroffene Deployment-Gates erforderlich. #526/#1045 bleiben offen für Betriebsnachweis, weitere NoData-/UTCI-/Radar-Pfade und reale Geräteabnahme. #510 TAWES, #1111 Recovery-Root und historische QA-Drafts gesondert. Keine automatische Produktivfreigabe aus Advisory-Planer. Rollback vor Merge: Draft halten; danach qualifizierter Gegenrelease."
+  ],
+  "sourceOfTruth": [
+    "main=mid-stable=latest v0.9.85.588 8bd71b19cbd29f1b7132c346464b83f992caf3d3; Source 48011324589 und Installer 48012965025 erfolgreich einschließlich Worker, Pages, Finalizer und Katalog.",
+    "Beide Donoren sole parent 30bf5db55308930d79853b3c3abe14270acd38eb (.587); aktuelle Git-Baumprüfung: 17 Vorblobs und Modi identisch, Registry ausschließlich Version fortgeschrieben. Bestehende Version-Spiegel bleiben bis Installer auf .588."
+  ]
+}

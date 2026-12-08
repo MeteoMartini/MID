@@ -65,7 +65,46 @@ assert.ok(!hasEagerPollenDynamicImport("const LazyPollenForecast=lazy(()=>import
 assert.ok(!hasEagerPollenDynamicImport("const LazyPollenForecast=lazy(()=>import('./PollenForecast').then(module=>({default:module.PollenForecast})))"),'React.lazy with deferred then() module export remains accepted');
 assert.ok(!hasEagerPollenDynamicImport(appSource),'Eager dynamic pollen import would defeat CSS lazy loading');
 
-function declarations(file){const source=read(file),ast=ts.createSourceFile(file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX),result=new Map;for(const node of ast.statements){for(const name of node.name?[node.name.getText(ast)]:node.declarationList?.declarations.map(d=>d.name.getText(ast))||[])result.set(name,node.getText(ast));}return result;}
+// .588 reviewed meteorological contract update. Pin both COMPLETE Git blobs and
+// reverse only the exact independently reviewed hunks in the historical comparison.
+// This restores removed legacy functions ONLY for the immutable .187 comparison;
+// production code, CSS cascade, browser checks and the new runtime evidence tests
+// remain on the actual candidate, never on this historical copy.
+function historicalMountainZoneSource(file,source){
+ if(file!=='src/MountainWeather.tsx')return source;
+ const delta=JSON.parse(read('scripts/fixtures/mountain-zone-reviewed-delta-0985588.json'));
+ const blobSha=value=>createHash('sha1').update('blob '+Buffer.byteLength(value)+String.fromCharCode(0)).update(value).digest('hex');
+ assert.equal(delta.schema,1);
+ assert.equal(delta.source,file);
+ assert.equal(delta.beforeSha,'1037194e77277140e8f70601ac1c0ac9fe876993');
+ assert.equal(delta.afterSha,'711162774f813e17f32302ede0304eccd63b9fd3');
+ assert.equal(delta.helperPath,'src/mountainZoneEvidence.ts');
+ assert.equal(delta.helperSha,'a224a25ddc723b83a640e0a8370f2dd051dc7362');
+ const snowfallDelta=JSON.parse(read('scripts/fixtures/mountain-snow-window-reviewed-delta-0985588.json'));
+ assert.equal(snowfallDelta.schema,1);
+ assert.equal(snowfallDelta.source,file);
+ assert.equal(snowfallDelta.beforeSha,delta.afterSha);
+ assert.equal(snowfallDelta.afterSha,'bc414e0619a3b5784c003cf94d2e5fa160cd26e8');
+ assert.equal(blobSha(source),snowfallDelta.afterSha,'Snowfall window reviewed source drift');
+ assert.equal(snowfallDelta.hunks.length,3);
+ for(const hunk of [...snowfallDelta.hunks].reverse()){
+  assert.ok(typeof hunk.before==='string'&&typeof hunk.after==='string'&&hunk.before&&hunk.after&&hunk.before!==hunk.after);
+  assert.equal(source.split(hunk.after).length,2,'Snowfall exact reviewed hunk must occur once');
+  source=source.replace(hunk.after,hunk.before);
+ }
+ assert.equal(blobSha(source),snowfallDelta.beforeSha,'Snowfall historical reconstruction must equal .588 source');
+ assert.equal(blobSha(source),delta.afterSha,'Mountain .588 full reviewed source drift');
+ assert.equal(blobSha(read(delta.helperPath)),delta.helperSha,'Mountain .588 evidence helper drift');
+ assert.equal(delta.hunks.length,5);
+ for(const hunk of [...delta.hunks].reverse()){
+  assert.ok(typeof hunk.before==='string'&&typeof hunk.after==='string'&&hunk.before&&hunk.after&&hunk.before!==hunk.after);
+  assert.equal(source.split(hunk.after).length,2,'Mountain .588 exact reviewed hunk must occur once');
+  source=source.replace(hunk.after,hunk.before);
+ }
+ assert.equal(blobSha(source),delta.beforeSha,'Mountain historical reconstruction must equal complete pre-.588 Git blob');
+ return source;
+}
+function declarations(file){const source=historicalMountainZoneSource(file,read(file)),ast=ts.createSourceFile(file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX),result=new Map;for(const node of ast.statements){for(const name of node.name?[node.name.getText(ast)]:node.declarationList?.declarations.map(d=>d.name.getText(ast))||[])result.set(name,node.getText(ast));}return result;}
 // .365 intentionally changes only storage wiring in these three components.
 // Require each reviewed new expression, then restore only that expression on
 // the historical comparison copy. Every calculation, renderer and other byte
@@ -192,6 +231,58 @@ assert.match(read('src/WidgetGenerator.tsx'),/freezeWidgetSvgPaintsForExport/,'P
 assert.match(read('src/MountainWeather.tsx'),/mountainSportsForecast\(loc,\{\.\.\.config,season:'auto'\},controller\.signal/,'Mountain data acquisition must retain cancellation');
 assert.deepEqual(activeCssSources(root),[...baseline.cssSources.filter(file=>file!=='src/midPollen.css'&&file!=='src/midC18MountainResponsiveFix.css'),'src/midC21CurrentWeather.css','src/midC23CloudAudit.css','src/midC26UpdateRecovery.css','src/midC27CompactProfile.css','src/midC48TabletTimeline.css'],'Only reviewed Pollen and Mountain CSS may leave the original eager cascade; remaining order stays immutable');
 const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWeather.css','src/midC23CloudAudit.css','src/midC26UpdateRecovery.css','src/midC27CompactProfile.css','src/midC28MapPhase.css','src/midC48TabletTimeline.css'].includes(entry.file));
+// Design Evolution 1.3: retain the immutable historical cascade while admitting
+// only the independently measured status/info geometry correction. The actual
+// production entries below are loaded separately and are never reconstructed.
+const reviewedCurrentSourceInfoCss=[
+ [
+  "src/styles-src/30-modern.css",
+  "2e4f9eb86bab9a4071ac02d790bae6b12b4c91a6",
+  "5cff82b49e6f1afb219d77c8cad0b6aee4ab9c49",
+  [
+   [
+    "align-items:center;max-width:none;min-width:0;min-height:48px;padding:7px 9px;border-radius:11px}.hero.current-compact .current-compact-source>aside>span{padding-right:54px}",
+    "align-items:flex-start;max-width:none;min-width:0;padding:7px 9px;border-radius:11px}.hero.current-compact .current-compact-source>aside>span{padding-right:30px}"
+   ],
+   [
+    "  .hero.current-compact .current-compact-source>aside{align-items:center}\n}",
+    "  .hero.current-compact .current-compact-source>aside{align-items:center}\n  .hero.current-compact .current-compact-source>aside>span{padding-right:26px}\n}"
+   ]
+  ]
+ ],
+ [
+  "src/midDesign201MobilePolish.css",
+  "2dd30254c58aa659321b0cb6193425dbc34c156a",
+  "56ed103b32c540d276a3e54e7a48dd02efdd75c2",
+  [
+   [
+    " html[data-mid-design='next'] .hero.current-compact .current-compact-source>aside b{font-size:9.5px!important}",
+    " html[data-mid-design='next'] .hero.current-compact .current-compact-source>aside>span{padding-right:24px!important}\n html[data-mid-design='next'] .hero.current-compact .current-compact-source>aside b{font-size:9.5px!important}"
+   ]
+  ]
+ ],
+ [
+  "src/midDesign201MobileQa.css",
+  "46d7ddbd5486b8d8dce284f0477d11ae9f2c7dac",
+  "5a38186c700e565b84e04baa658fdfc7efb8465e",
+  [
+   [
+    " .hero.current-compact .current-compact-source>aside{\n  min-height:48px!important;",
+    " .hero.current-compact .current-compact-source>aside{\n  min-height:34px!important;"
+   ]
+  ]
+ ]
+];
+const infoCssBlob=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+String.fromCharCode(0)).update(source).digest('hex');
+for(const [file,currentSha,previousSha,pairs] of reviewedCurrentSourceInfoCss){
+ const entry=originalEntries.find(item=>item.file===file);assert.ok(entry,'Missing reviewed source-info CSS owner '+file);
+ assert.equal(infoCssBlob(entry.original),currentSha,'Unexpected source-info CSS change '+file);
+ let previous=entry.original;
+ for(const [current,prior] of pairs){assert.equal(previous.split(current).length,2,'Source-info inverse anchor '+file);previous=previous.replace(current,prior);}
+ assert.equal(infoCssBlob(previous),previousSha,'Historical source-info reconstruction drift '+file);
+ entry.original=previous;entry.tree=postcss.parse(previous);
+}
+
 // QA-only reconstruction of the *immutable* .169 stylesheet fingerprint.
 // Production stays split: Pollen CSS remains owned exclusively by its lazy
 // component. The original historic ordering is reconstructed only in memory,
@@ -210,6 +301,101 @@ assert.ok(!read('src/midPresentation.css').includes(mountainStyle),'Deferred mou
 originalEntries.splice(historicMountainIndex,0,{file:'src/midC18MountainResponsiveFix.css',original:mountainStyle,tree:postcss.parse(mountainStyle)});
 
 const entries=loadCssCascade(root),removed=consolidateCssCascade(entries);
+// Atmospheric Precision: exact reviewed neutral colors, light accent and scalable typography.
+// Reconstruct only these two SHA-bound source blobs for the historical AST;
+// keep the .169 golden and the independent actual-production equality intact.
+const atmosphericBlobSha=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+String.fromCharCode(0)).update(source).digest('hex');
+// Normal-text contrast for the canonical opaque light-theme root roles.
+// This is a source-token regression, not computed-style or WCAG conformance evidence.
+const atmosphericLightRules=postcss.parse(read('src/styles-src/00-foundation.css')).nodes.filter(node=>node.type==='rule'&&node.selector===':root[data-theme=light]');
+const atmosphericLightRoles=['--text','--muted','--accent','--bg','--surface','--s2','--s3'];
+const atmosphericLightDeclarations=atmosphericLightRules.flatMap(rule=>rule.nodes.filter(node=>node.type==='decl'&&atmosphericLightRoles.includes(node.prop)));
+for(const role of atmosphericLightRoles)assert.equal(atmosphericLightDeclarations.filter(node=>node.prop===role).length,1,`Exactly one canonical light ${role}`);
+const atmosphericLightTokens=new Map(atmosphericLightDeclarations.map(node=>[node.prop,node.value]));
+const atmosphericLuminance=color=>{
+ assert.match(color,/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i,'Contrast fixture requires an opaque sRGB hex token');
+ const hex=color.length===4?color.slice(1).split('').map(v=>v+v).join(''):color.slice(1);
+ const rgb=[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+ return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;
+};
+for(const fg of ['--text','--muted','--accent'])for(const bg of ['--bg','--surface','--s2','--s3']){
+ const a=atmosphericLuminance(atmosphericLightTokens.get(fg)??''),b=atmosphericLuminance(atmosphericLightTokens.get(bg)??'');
+ const ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+ assert.ok(ratio>=4.5,`Canonical light ${fg}/${bg} normal text contrast: ${ratio}`);
+}
+const atmosphericReviewed=[
+ [
+  "src/styles-src/00-foundation.css",
+  "e51545823ad6a98a6fabe5d83f69c2744e61bf83",
+  "6e95b95b55b03edf80fa947919e9afda4e824ee4",
+  [
+   [
+    "--bg:#f3f7fb;--surface:#fff;",
+    "--bg:#edf3f8;--surface:#fff;"
+   ],
+   [
+    "--text:#132238;--muted:#526678;",
+    "--text:#132238;--muted:#65778b;"
+   ],
+   [
+    "--text:#eef6ff;--muted:#bcd0de;",
+    "--text:#eef6ff;--muted:#94a8bc;"
+   ],
+   [
+    "--primary:#087cef;--accent:#00739f;",
+    "--primary:#087cef;--accent:#007aa8;"
+   ]
+  ]
+ ],
+ [
+  "src/midC18TypographyReadability.css",
+  "57d0dd381919e1866bd5ec02b013da7ea9ec6b68",
+  "105e966a1fa492fde379574ded9f166756394f9e",
+  [
+   [
+    "\nhtml[data-mid-design='next']{\n --mid18-text-label:.75rem;\n --mid18-text-meta:.75rem;\n --mid18-text-body:.875rem;\n --mid18-text-control:.75rem;\n --mid18-text-subhead:1rem;\n --mid18-track-label:.045em;\n}\n",
+    "\nhtml[data-mid-design='next']{\n --mid18-text-label:clamp(9px,.68rem,10px);\n --mid18-text-meta:clamp(9px,.66rem,10px);\n --mid18-text-body:clamp(10.5px,.74rem,11.5px);\n --mid18-text-control:clamp(10px,.72rem,11px);\n --mid18-text-subhead:clamp(13px,.9rem,15px);\n --mid18-track-label:.045em;\n}\n"
+   ],
+   [
+    "\nhtml[data-mid-design='next'] .mid-insight strong{\n font-size:.875rem!important;\n line-height:1.25!important;\n letter-spacing:-.008em!important;\n",
+    "\nhtml[data-mid-design='next'] .mid-insight strong{\n font-size:13.5px!important;\n line-height:1.25!important;\n letter-spacing:-.008em!important;\n"
+   ],
+   [
+    " .composite-advanced select\n){\n font-size:.75rem!important;\n line-height:1.25!important;\n}\n",
+    " .composite-advanced select\n){\n font-size:12px!important;\n line-height:1.25!important;\n}\n"
+   ],
+   [
+    "\nhtml[data-mid-design='next'] .mid-metric>strong{\n font-size:1rem!important;\n line-height:1.15!important;\n}\n\nhtml[data-mid-design='next'] .forecast-meta b{\n font-size:.875rem!important;\n line-height:1.2!important;\n}\n\nhtml[data-mid-design='next'] .warning-event-main strong{\n font-size:.75rem!important;\n line-height:1.25!important;\n white-space:normal!important;\n",
+    "\nhtml[data-mid-design='next'] .mid-metric>strong{\n font-size:14.5px!important;\n line-height:1.15!important;\n}\n\nhtml[data-mid-design='next'] .forecast-meta b{\n font-size:12.5px!important;\n line-height:1.2!important;\n}\n\nhtml[data-mid-design='next'] .warning-event-main strong{\n font-size:11.5px!important;\n line-height:1.25!important;\n white-space:normal!important;\n"
+   ],
+   [
+    "/* Mobile readability: preserve density without micro typography. */\n@media(max-width:620px){\n html[data-mid-design='next'] .dashboard-bottom-tabs button span{\n  font-size:.75rem!important;\n }\n html[data-mid-design='next'] .mid-data-status{\n",
+    "/* Mobile readability: preserve density without micro typography. */\n@media(max-width:620px){\n html[data-mid-design='next']{\n  --mid18-text-label:9.5px;\n  --mid18-text-meta:9.5px;\n  --mid18-text-body:11px;\n  --mid18-text-control:10.5px;\n  --mid18-text-subhead:14px;\n }\n html[data-mid-design='next'] .dashboard-bottom-tabs button span{\n  font-size:10px!important;\n }\n html[data-mid-design='next'] .mid-data-status{\n"
+   ],
+   [
+    " }\n html[data-mid-design='next'] .water-source{\n  font-size:.75rem!important;\n  line-height:1.38!important;\n }\n html[data-mid-design='next'] .current-compact-source{\n  font-size:.75rem!important;\n  line-height:1.35!important;\n }\n",
+    " }\n html[data-mid-design='next'] .water-source{\n  font-size:9px!important;\n  line-height:1.38!important;\n }\n html[data-mid-design='next'] .current-compact-source{\n  font-size:9.5px!important;\n  line-height:1.35!important;\n }\n"
+   ],
+   [
+    "  .composite-advanced select\n ){\n  font-size:max(16px,1rem)!important;\n }\n}\n",
+    "  .composite-advanced select\n ){\n  font-size:16px!important;\n }\n}\n"
+   ]
+  ]
+ ]
+];
+for(const [file,candidateSha,stableSha,pairs] of atmosphericReviewed){
+ const matches=originalEntries.filter(entry=>entry.file===file);
+ assert.equal(matches.length,1,`${file}: exactly one reviewed owner`);
+ const entry=matches[0];
+ assert.equal(atmosphericBlobSha(entry.original),candidateSha,`${file}: reviewed Atmospheric Precision source drift`);
+ let historical=entry.original;
+ for(const [current,previous] of pairs){
+  assert.equal(historical.split(current).length-1,1,`${file}: ambiguous reviewed change`);
+  historical=historical.replace(current,previous);
+ }
+ assert.equal(atmosphericBlobSha(historical),stableSha,`${file}: historical source must reconstruct exactly`);
+ entry.tree=postcss.parse(historical,{from:file});
+}
 // C55: ten exact, intentionally reviewed dashboard/common-touch changes.
 // Require each complete current fragment exactly once, then restore ONLY it on
 // the historical comparison AST. The immutable .169 fingerprint stays intact;

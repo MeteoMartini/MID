@@ -5,7 +5,7 @@
     "version": "0.7.95.26",
     "commit": "213ab6a52a48dcd073066e95551b5d7f057570be"
   },
-  "releaseVersion": "0.9.85.528",
+  "releaseVersion": "0.9.85.592",
   "stableBranch": "mid-stable",
   "policy": {
     "canonicalCodeSource": "GitHub branch mid-stable after successful build and Pages deployment",
@@ -1114,7 +1114,8 @@
     "scripts/test-www-proxy-dns-token-0985185.mjs",
     "scripts/test-www-proxy-hotfix-0985184.mjs",
     "scripts/test-css-ownership-0985484.mjs",
-    "scripts/test-ensemble-plot-browser-0952.mjs"
+    "scripts/test-ensemble-plot-browser-0952.mjs",
+    "scripts/test-protected-recovery-0985562.mjs"
   ],
   "documentation": "MID_SOURCE_OF_TRUTH.md",
   "regressionTests": [
@@ -2218,7 +2219,8 @@
     "scripts/test-www-proxy-dns-token-0985185.mjs",
     "scripts/test-www-proxy-hotfix-0985184.mjs",
     "scripts/test-css-ownership-0985484.mjs",
-    "scripts/test-ensemble-plot-browser-0952.mjs"
+    "scripts/test-ensemble-plot-browser-0952.mjs",
+    "scripts/test-protected-recovery-0985562.mjs"
   ],
   "requiredFiles": [
     ".github/workflows/chatgpt-pr-gate.yml",
@@ -3249,7 +3251,10 @@
     "scripts/test-ensemble-plot-browser-0952.mjs",
     "scripts/verify-ensemble-plot-browser-0952.mjs",
     "tests/visual/ensemble-geometry-qa.html",
-    "tests/visual/ensemble-geometry-qa.tsx"
+    "tests/visual/ensemble-geometry-qa.tsx",
+    "scripts/qa-design-css-artifacts-0985515.mjs",
+    "scripts/qa-design-css-netzero-0985515.mjs",
+    "scripts/qa-design-css-ownership-0985515.mjs"
   ],
   "requiredTests": [
     "scripts/test-mid279-pseudosat-isoheight-timeout.mjs",
@@ -3990,7 +3995,7 @@
     "scripts/test-skybar-solid-colors-0985358.mjs",
     "scripts/test-current-moisture-0985462.mjs"
   ],
-  "version": "0.9.85.528",
+  "version": "0.9.85.592",
   "updatedAt": "2026-11-23",
   "implementationFiles": [
     "docs/implementation/MID_C43_CAPACITOR_0.9.85.331.md",

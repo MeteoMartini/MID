@@ -1,7 +1,18 @@
+import {useCompositeTimelineSelection} from '../../src/useCompositeTimelineSelection';
+import type {CompositeTimelineFrame} from '../../src/CompositeTimeline';
 import CurrentSurroundings from '../../src/CurrentSurroundings';
 import React from 'react';
 import {Map as MapLibreMap} from 'maplibre-gl';
 const originalAddSource=MapLibreMap.prototype.addSource;MapLibreMap.prototype.addSource=function(...args:Parameters<typeof originalAddSource>){(window as any).__qaMap=this;return originalAddSource.apply(this,args)};
+// Regression fixture: deliver the real initial center event after time selection.
+const originalFire=MapLibreMap.prototype.fire;
+MapLibreMap.prototype.fire=function(...args:Parameters<typeof originalFire>){
+ const qa=window as any,event=args[0];
+ if(qa.__qaHoldInitialMoveEnd&&(typeof event==='string'?event:event?.type)==='moveend'){
+  qa.__qaReleaseViewport=()=>{qa.__qaHoldInitialMoveEnd=false;originalFire.apply(this,args)};return this;
+ }
+ return originalFire.apply(this,args);
+};
 import {createRoot} from 'react-dom/client';
 import MapWorkspacePanel from '../../src/MapWorkspacePanel';
 import {MapTimelineRange} from '../../src/MapTimelineControls';
@@ -39,12 +50,35 @@ function TimelineSeekHarness(){
  </section>;
 }
 
+function CanonicalTimelineHarness(){
+ const make=(times:number[]):CompositeTimelineFrame[]=>times.map(time=>({time,phase:'forecast',source:'QA original'}));
+ const [frames,setFrames]=React.useState(()=>make([100,200,300]));
+ const [live,setLive]=React.useState(false);
+ const {index,selectIndex,selectTime,requestedTime,missing}=useCompositeTimelineSelection(frames,live,frames.length-1);
+ const selected=frames[index];
+ const trace=React.useRef<number[]>([]);
+ React.useLayoutEffect(()=>{trace.current.push(selected?.time??-1);(window as any).__qaCanonicalCommits=[...trace.current]});
+ return <section aria-label="Kanonische UTC-Auswahl">
+  <select aria-label="UTC Auswahl" value={selected?.time??''} onChange={event=>{setLive(false);selectTime(Number(event.target.value))}}>{frames.map(frame=><option key={frame.time} value={frame.time}>{frame.time}</option>)}</select>
+  <MapTimelineRange className="canonical-range" markerClassName="canonical-markers" index={index} count={frames.length} canAnimate={Boolean(frames.length)} rangeLabel="Kanonischer Zeitindex" valueText={String(selected?.time??'Keine Quelle')} countLabel={null} onSeek={next=>{setLive(false);selectIndex(next)}}/>
+  <output data-testid="canonical-state">{JSON.stringify({index,time:selected?.time??null,requested:requestedTime??null,missing,live})}</output>
+  <button onClick={()=>setFrames(make([50,100,200,300]))}>Früheren Termin einfügen</button>
+  <button onClick={()=>{selectTime(200);setLive(false);setFrames(make([25,50,100,200,300]))}}>Auswahl und Katalog gleichzeitig</button>
+  <button onClick={()=>setFrames(make([50,100,300]))}>Gewählten Termin entfernen</button>
+  <button onClick={()=>setFrames([])}>Keine Quelldaten</button>
+  <button onClick={()=>setFrames(make([50,100,200,300,400]))}>Neue bestätigte Daten</button>
+  <button onClick={()=>setLive(true)}>Live aktivieren</button>
+ </section>;
+}
+
 import '../../src/styles.css';
 import '../../src/midPresentation.css';
 document.documentElement.dataset.midDesign=new URLSearchParams(location.search).get('design')||'next';
 document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
 const now=new Date(Math.floor(Date.now()/3600000)*3600000).toISOString();
-createRoot(document.getElementById('root')!).render(new URLSearchParams(location.search).has('cloud-callback-probe')
+createRoot(document.getElementById('root')!).render(new URLSearchParams(location.search).has('canonical-selection-probe')
+ ? <CanonicalTimelineHarness/>
+ : new URLSearchParams(location.search).has('cloud-callback-probe')
  ? <CloudFrameCallbackHarness/>
  : new URLSearchParams(location.search).has('timeline-probe')
  ? <TimelineSeekHarness/>

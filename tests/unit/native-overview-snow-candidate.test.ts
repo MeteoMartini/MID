@@ -56,6 +56,36 @@ describe('original overview core – candidate, no UI admission',()=>{
   index.products.precipitation!.frames[0].intervalHours=0;
   expect(nativeOverviewPlan(index,time)).toBeNull();
  });
+ it('rejects normalized calendar dates and implicit zones before identity admission',()=>{
+  const {index}=fixture();
+  for(const [badRun,badTime] of [
+   ['2026-02-30T00:00:00Z','2026-03-02T01:00:00Z'],
+   ['2026-11-27T00:00:00','2026-11-27T01:00:00'],
+   ['2026-11-27T00:00:00+00:00','2026-11-27T01:00:00+00:00'],
+   ['2026-11-27T00:00:00.500Z','2026-11-27T01:00:00.500Z'],
+  ]){
+   const f=fixture();f.index.run=badRun;
+   for(const p of Object.values(f.index.products))p.frames[0].time=badTime;
+   expect(nativeOverviewPlan(f.index,badTime)).toBeNull();
+  }
+  expect(nativeOverviewPlan(index,time)).not.toBeNull();
+ });
+ it('requires an actually regular shared grid and the native tenths scale',()=>{
+  const {index,fields}=fixture();
+  for(const f of fields){f.lons=[7,8,10];f.values=[10,10,10,10,10,10];}
+  expect(prepareNativeOverview(index,time,fields)).toBeNull();
+  const valid=fixture();valid.fields[0].scale=.01;
+  expect(prepareNativeOverview(valid.index,time,valid.fields)).toBeNull();
+ });
+ it('keeps negative amounts, malformed cloud and fractional WW out of the common mask without clipping extremes',()=>{
+  const {index,fields}=fixture();
+  fields[1].values[0]=-1;fields[0].values[1]=1001;fields[4].values[3]=715;
+  expect(prepareNativeOverview(index,time,fields)).toBeNull();
+  fields[4].values[3]=990;fields[1].values[3]=65000;
+  const frame=prepareNativeOverview(index,time,fields)!;
+  expect(nativeOverviewCell(frame,0)).toBeNull();expect(nativeOverviewCell(frame,1)).toBeNull();
+  expect(nativeOverviewCell(frame,3)).toMatchObject({weatherCode:99,precipitation:6500});
+ });
  it('rejects an unverified clone, wrong grid and disjoint masks',()=>{
   const {index,fields}=fixture();
   expect(prepareNativeOverview(index,time,[...fields.slice(0,4),{...fields[4]}])).toBeNull();
@@ -94,6 +124,12 @@ describe('isolated original DWD snow arithmetic',()=>{
   for(const time of ['2026-02-30T01:00:00Z','2026-11-27T01:00:00','2026-11-27T01:00:00+01:00','2026-11-27T01:00:00.500Z']){
    expect(()=>dwdSnowIntervalSwe({...f[0],time},f[1],{...f[2],time},f[3])).toThrow();
   }
+ });
+ it('rejects malformed source shapes before dereferencing and does not coerce hash fields',()=>{
+  const f=snow();
+  expect(()=>dwdSnowIntervalSwe(null as unknown as SnowSourceField,f[1],f[2],f[3])).toThrow('Originalfeld-Metadaten');
+  expect(()=>dwdSnowIntervalSwe({...f[0],sourceSha256:1 as unknown as string},f[1],f[2],f[3])).toThrow('Originalfeld-Metadaten');
+  expect(()=>geometricSnowDepthCm(null as unknown as SnowSourceField)).toThrow('geometrische Schneehöhe');
  });
  it('converts only geometric depth, preserving small values and missing',()=>{
   const f=snow()[0],depth:SnowSourceField={...f,parameter:'h_snow',unit:'m',startTime:f.time,values:Float64Array.from([0,.004,.12345,NaN])};

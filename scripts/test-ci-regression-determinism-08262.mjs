@@ -12,8 +12,8 @@ if(runtime.includes("#\\s*v${major}")||runtime.includes('action=(name,major)'))f
 if(!runtime.includes("requiredWorkflowNames=['install-mid.yml','deploy.yml','dependency-audit.yml','widget-export.yml']"))failures.push('Actions-Regression begrenzt sich nicht eindeutig auf die verbindlichen MID-Workflows.');
 if(!maintenance.includes('lock.lockfileVersion!==3')||!maintenance.includes('Lockfile-Wurzel'))failures.push('Deterministische Lockfile-Strukturprüfung fehlt.');
 for(const [label,source] of [['Flugbriefing',flightBriefing],['Wartungsverträge',maintenanceContracts]]){
- if(/import\(new URL\(['"]\.\.\/src\/[^'"]+\.ts/.test(source))failures.push(`${label}: TypeScript-Direktimport ist mit dem gepinnten Node.js 22.16.0 nicht kompatibel.`);
- if(!source.includes("createRequire(import.meta.url)('typescript-strada')")||!source.includes('transpileModule'))failures.push(`${label}: projektlokale TypeScript-Transpilierung für Node.js 22.16.0 fehlt.`);
+ if(/import\(new URL\(['"]\.\.\/src\/[^'"]+\.ts/.test(source))failures.push(`${label}: TypeScript-Direktimport ist mit dem gepinnten Node.js 22.23.5 nicht kompatibel.`);
+ if(!source.includes("createRequire(import.meta.url)('typescript-strada')")||!source.includes('transpileModule'))failures.push(`${label}: projektlokale TypeScript-Transpilierung für Node.js 22.23.5 fehlt.`);
 }
 if(!baseline.regressionTests?.includes('scripts/test-ci-regression-determinism-08262.mjs'))failures.push('Neue CI-Determinismusregression fehlt in MID_BASELINE.json.');
 if(failures.length){console.error('CI-Determinismusprüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}

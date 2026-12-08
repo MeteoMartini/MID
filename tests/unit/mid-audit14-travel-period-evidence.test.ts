@@ -1,5 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {readFileSync} from 'node:fs';
+import {applyEc46Week,gefsCorroboration} from '../../src/travelForecastFusion';
+import type {TravelClimateDataset,TravelClimateDay} from '../../src/travelPlanner';
 import {aggregateGefsUtcDays,consecutiveUtcWeek,ec46DailyApplicability,nativeFinite,seasonalTemperatureScenario,ec46DailyTemperatureScenario,isNativeDailyForecastSource,NATIVE_DAILY_FORECAST_SOURCE} from '../../src/travelForecastPeriodEvidence';
 
 const HOUR=3600000;
@@ -125,6 +127,7 @@ describe('MID Audit 1.4 · native GEFS daily coverage and full EC46 weeks',()=>{
   expect(ec46DailyApplicability({tempMeanAnomaly:null},day).temperature).toBe(false);
   expect(ec46DailyApplicability({tempMeanAnomaly:'0'},day).temperature).toBe(false);
   expect(ec46DailyApplicability({},day)).toEqual({temperature:false,wind:false,cloud:false,snowDepth:false});
+  expect(ec46DailyApplicability({snowDepthAnomalyCm:4},{snowDepthMean:20}).snowDepth).toBe(false);
  });
  it('never maps the native EC46 six-hour Tmax/Tmin anomaly to daily extrema',()=>{
   const base={maxMean:12,minMean:3,meanMean:7,maxP25:10,maxP75:14,minP25:1,minP75:5,precipitationMean:9,wetProbability:60};
@@ -187,7 +190,8 @@ describe('MID Audit 1.4 · native GEFS daily coverage and full EC46 weeks',()=>{
   const source=readFileSync(new URL('../../src/travelForecastFusion.ts',import.meta.url),'utf8');
   expect(source).toContain('ec46DailyApplicability(week,base)');
   expect(source).toContain('if(!eligibility.temperature&&!eligibility.cloud&&!eligibility.snowDepth)continue;');
-  expect(source).toContain('return{covered:applied,shareTotal:share*applied');
+  expect(source).toContain('shareTotal+=day.forecastShare;');
+  expect(source).toContain('return{covered:applied,shareTotal,familyCount:applied?(temperatureApplied?corroboration.familyCount:1):0}');
  });
  it('labels every long-range travel card as climatological context, not daily weather',()=>{
   const panel=readFileSync(new URL('../../src/TravelPlannerPanel.tsx',import.meta.url),'utf8');
@@ -207,4 +211,35 @@ describe('MID Audit 1.4 · native GEFS daily coverage and full EC46 weeks',()=>{
   expect(panel).toContain('<CalendarRange size={18}');
  });
 
+});
+
+describe('GEFS native climate period and field-specific corroboration',()=>{
+ const dates=Array.from({length:7},(_,i)=>'2026-12-'+String(i+20));
+ const week={start:dates[0],end:dates[6],tempMeanAnomaly:2,windAnomalyKn:2,cloudAnomalyPct:10};
+ function setup(offset=0){
+  const timezone=offset===0?'GMT':'Europe/Berlin';
+  const days=Object.fromEntries(dates.map(date=>[date.slice(5),{key:date.slice(5),maxMean:10,minMean:0,meanMean:5,nativeMean2mClimatology:4,maxP25:8,maxP75:12,minP25:-2,minP75:2,precipitationMean:2,wetProbability:40,sunshineMeanHours:3,daylightMeanHours:8,windMaxMean:10,windMean:5,snowfallMean:0,cloudMean:40,weatherCode:3,years:30,referenceCoverage:{expectedYears:30,minimumYears:24,duplicateYears:0,valid:{nativeMean2m:30}}} satisfies TravelClimateDay]));
+  const dataset:TravelClimateDataset={createdAt:0,latitude:0,longitude:0,timezone,source:'fixture',referencePeriod:'1991–2020',dailyReferenceSchema:'mid-reference-years-v1',dailyTimeBasis:{convention:'fixed-offset-iso8601-v1',timezone,utcOffsetSeconds:offset},days,snowDepthIncluded:false};
+  const gefs=dates.map(date=>({date,min:0,max:10,mean:6,precipitation:null,temperatureComplete:true,precipitationComplete:false,temperatureHours:24,precipitationHours:0,precipitationExtreme:false}));
+  return {dataset,gefs};
+ }
+ it('rejects native local-day means, missing time basis and insufficient reference years',()=>{
+  const local=setup(3600);expect(gefsCorroboration(week,local.gefs,local.dataset)).toEqual({factor:1,familyCount:1});
+  const utc=setup();expect(gefsCorroboration(week,utc.gefs,utc.dataset)).toEqual({factor:1.08,familyCount:2});
+  const missing={...utc.dataset,dailyTimeBasis:undefined};expect(gefsCorroboration(week,utc.gefs,missing)).toEqual({factor:1,familyCount:1});
+  utc.dataset.days['12-20'].referenceCoverage!.valid.nativeMean2m=23;
+  expect(gefsCorroboration(week,utc.gefs,utc.dataset)).toEqual({factor:1,familyCount:1});
+ });
+ it('does not apply temperature confirmation to wind/cloud or count a phantom GEFS family',()=>{
+  const {dataset,gefs}=setup(),a=structuredClone(dataset.days),b=structuredClone(dataset.days);
+  const x=applyEc46Week(a,dataset,week,week.start,week.end,gefs,'2026-12-01');
+  const y=applyEc46Week(b,dataset,week,week.start,week.end,[],'2026-12-01');
+  expect(x.familyCount).toBe(2);expect(y.familyCount).toBe(1);
+  expect(a['12-20'].maxMean).toBeGreaterThan(b['12-20'].maxMean);
+  expect(a['12-20'].cloudMean).toBe(b['12-20'].cloudMean);
+  expect(a['12-20'].windMean).toBe(b['12-20'].windMean);
+  const cloudOnly=structuredClone(dataset.days);for(const d of Object.values(cloudOnly))d.maxMean=NaN;
+  const z=applyEc46Week(cloudOnly,dataset,week,week.start,week.end,gefs,'2026-12-01');
+  expect(z.familyCount).toBe(1);expect(z.covered).toBe(7);expect(cloudOnly['12-20'].forecastShare).toBe(b['12-20'].forecastShare);
+ });
 });

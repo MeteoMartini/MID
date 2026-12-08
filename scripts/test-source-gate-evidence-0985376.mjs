@@ -115,3 +115,14 @@ import '../tools/ci/mid-intake-checkpoint-evidence.test.mjs';
 import '../tools/ci/mid-intake-checkpoint-lineage.test.mjs';
 import '../tools/ci/mid-intake-checkpoint-limit.test.mjs';
 import '../tools/ci/mid-review-mitigation-strict.test.mjs';
+
+// Operational merge transport resolution remains read-only after one existing PUT.
+import '../tools/ci/mid-merge-outcome.test.mjs';
+
+// Keep the exact post-install diagnostic and audit negatives in the existing
+// mandatory regression; no retry or release authority is implied.
+import '../tools/ci/post-install-recovery-evidence.test.mjs';
+
+import '../tools/ci/cd-atomic-claim.test.mjs';
+
+import '../tools/ci/activate-release-successor.test.mjs';
