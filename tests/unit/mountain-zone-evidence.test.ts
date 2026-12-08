@@ -1,9 +1,13 @@
 import {describe,expect,it} from 'vitest';
-import {mountainZoneInputComplete,qualifyMountainZoneSlots,comparableMountainZoneSlots,selectMountainScoreWindow,type MountainZoneInputs} from '../../src/mountainZoneEvidence';
+import {strictMountainNumber,mountainZoneInputComplete,qualifyMountainZoneSlots,comparableMountainZoneSlots,selectMountainScoreWindow,type MountainZoneInputs} from '../../src/mountainZoneEvidence';
 const H=3600000,base=Date.parse('2026-12-08T06:30:00Z');
 const sample:MountainZoneInputs={temp:-4,gust:0,rawVisibility:10000,probability:0,precipitation:0,cape:0,humidity:70,dewPoint:-8,code:0,snow:0,wetBulb:-5,apparent:-6};
 const rows=Array.from({length:6},(_,i)=>({epoch:base+i*H,endEpoch:base+(i+1)*H,complete:true,windowEligible:true,score:80}));
 describe('Mountain zone evidence',()=>{
+ it('rejects raw coercion before the view adapters',()=>{
+  for(const raw of [null,undefined,false,true,'',' ','0','2',[],[1],{},NaN,Infinity,-Infinity])expect(Number.isNaN(strictMountainNumber(raw))).toBe(true);
+  for(const raw of [0,-15,0.01,1000,1e9])expect(strictMountainNumber(raw)).toBe(raw);
+ });
  it('admits real zero, rejects missing or coercible required fields',()=>{
   expect(mountainZoneInputComplete('winter',sample)).toBe(true);
   expect(mountainZoneInputComplete('summer',{...sample,snow:NaN,wetBulb:NaN,apparent:NaN})).toBe(true);

@@ -38,3 +38,6 @@ export function selectMountainScoreWindow(rows:readonly MountainZoneEvidenceSlot
  }
  finish();const result=best as {start:number;end:number;value:number}|null;return result?{start:result.start,end:result.end}:null;
 }
+
+/** Provider JSON fields must already be finite numbers; never coerce null, booleans or strings. */
+export function strictMountainNumber(raw:unknown){return typeof raw==='number'&&Number.isFinite(raw)?raw:NaN}
