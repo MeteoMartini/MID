@@ -53,7 +53,7 @@ const rainFn=rainAst.statements.find(node=>ts.isFunctionDeclaration(node)&&node.
 assert.ok(rainFn,'Native Tagesakkumulationsprüfung fehlt');
 const rainJs=ts.transpileModule(rainFn.getText(rainAst),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
 const rainExports={};
-const verifyRain=new Function('exports',rainJs+'\\nreturn verifyTwinDailyAccumulation;')(rainExports);
+const verifyRain=new Function('exports',rainJs+'\nreturn verifyTwinDailyAccumulation;')(rainExports);
 for(const [start,end,hours] of [['2026-03-29T00:00:00+01:00','2026-03-30T00:00:00+02:00',23],['2026-02-01T00:00:00+01:00','2026-02-02T00:00:00+01:00',24],['2026-10-25T00:00:00+02:00','2026-10-26T00:00:00+01:00',25]]){
  const startMs=Date.parse(start),endMs=Date.parse(end),sourceId='synthetic-station';
  const window={startMs,endMs,sourceId};

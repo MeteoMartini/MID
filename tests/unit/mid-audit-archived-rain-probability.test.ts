@@ -61,9 +61,10 @@ describe('MID Audit 1.0 · archived probability remains NoData unless proven val
   expect(report.calibrations.every(row=>Number.isFinite(row.forecastMean)&&row.forecastMean>=0&&row.forecastMean<=100)).toBe(true);
   // The same legacy archive without interval proofs remains readable but earns no rain skill.
   const legacy=JSON.stringify({version:3,updatedAt:'2024-01-15T00:00:00Z',captures,references:references.map(({precipitationEvidence,...row})=>row),observations:[]});
-  const storageKey='mid:forecast-verification:v3:'+key;
+  const legacyKey=key+'-unproven'; // Separate archive identity; production readStore memoizes by location key.
+  const storageKey='mid:forecast-verification:v3:'+legacyKey;
   store.set(storageKey,legacy);
-  const legacyReport=buildForecastVerificationReport(key,[],[],location,[]);
+  const legacyReport=buildForecastVerificationReport(legacyKey,[],[],location,[]);
   expect(legacyReport.days).toBe(7);
   expect(legacyReport.models.find(model=>model.id==='best_match')?.parameterMetrics.temperature?.samples).toBe(7);
   expect(legacyReport.models.find(model=>model.id==='best_match')?.parameterMetrics.probability?.samples??0).toBe(0);
