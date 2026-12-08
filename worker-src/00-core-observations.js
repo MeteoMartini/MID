@@ -1859,9 +1859,10 @@ async function metarRows(lat,lon,radiusKm){
 let geoSphereMetadataCache={expires:0,stations:[]};
 function geoSphereApplies(lat,lon){return lat>=46.35&&lat<=49.05&&lon>=9.45&&lon<=17.3}
 function geoSphereStationArray(data){if(Array.isArray(data?.stations))return data.stations;if(Array.isArray(data?.station_metadata))return data.station_metadata;if(Array.isArray(data?.metadata?.stations))return data.metadata.stations;if(Array.isArray(data?.data?.stations))return data.data.stations;return[]}
+function geoSphereSnowNumeric(value){if(typeof value==='number')return Number.isFinite(value)?value:undefined;if(typeof value!=='string'||!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value))return undefined;const n=Number(value);return Number.isFinite(n)?n:undefined}
 async function geoSphereMetadata(){
  if(geoSphereMetadataCache.expires>Date.now()&&geoSphereMetadataCache.stations.length)return geoSphereMetadataCache.stations;
- const raw=await fetchJson(GEOSPHERE_META),stations=geoSphereStationArray(raw).map(st=>({id:String(st?.id??st?.station_id??''),name:String(st?.name??st?.station_name??st?.id??'GeoSphere-Station'),lat:number(st?.lat??st?.latitude),lon:number(st?.lon??st?.longitude),elevation:number(st?.altitude??st?.height??st?.elevation),active:st?.is_active!==false})).filter(st=>st.id&&st.active&&st.lat!==undefined&&st.lon!==undefined);
+ const raw=await fetchJson(GEOSPHERE_META),stations=geoSphereStationArray(raw).map(st=>({id:String(st?.id??st?.station_id??''),name:String(st?.name??st?.station_name??st?.id??'GeoSphere-Station'),lat:number(st?.lat??st?.latitude),lon:number(st?.lon??st?.longitude),elevation:number(st?.altitude??st?.height??st?.elevation),snowGeometryQualified:[st?.lat??st?.latitude,st?.lon??st?.longitude,st?.altitude??st?.height??st?.elevation].every(v=>geoSphereSnowNumeric(v)!==undefined),active:st?.is_active!==false})).filter(st=>st.id&&st.active&&st.lat!==undefined&&st.lon!==undefined);
  geoSphereMetadataCache={expires:Date.now()+6*60*60*1000,stations};return stations;
 }
 function geoSphereLast(value){const raw=value?.data??value?.values??value?.value??value;if(Array.isArray(raw)){for(let i=raw.length-1;i>=0;i--){const n=number(raw[i]);if(n!==undefined)return n}return undefined}return number(raw)}
@@ -1878,21 +1879,46 @@ async function geoSphereRows(lat,lon,radiusKm){
 }
 
 
-function geoSphereSnowTimestamp(raw,feature){return safeDate(feature?.properties?.timestamp??feature?.properties?.reference_time??feature?.timestamp??(Array.isArray(raw?.timestamps)?raw.timestamps.at(-1):raw?.timestamp))}
-async function geoSphereSnowMeasurement(lat,lon,elevation){
- if(!geoSphereApplies(lat,lon))return{available:false,provider:'GeoSphere Austria',reason:'außerhalb Österreichs'};
- const targetElevation=number(elevation),meta=await geoSphereMetadata(),nearby=meta.map(st=>({...st,distanceM:distance(lat,lon,st.lat,st.lon),heightDifferenceM:targetElevation!==undefined&&st.elevation!==undefined?st.elevation-targetElevation:undefined})).filter(st=>st.distanceM<=25000&&(targetElevation===undefined||st.elevation===undefined||Math.abs(st.elevation-targetElevation)<=350)).sort((a,b)=>(a.distanceM+Math.abs(a.heightDifferenceM||0)*45)-(b.distanceM+Math.abs(b.heightDifferenceM||0)*45)).slice(0,18);
- if(!nearby.length)return{available:false,provider:'GeoSphere Austria',reason:'keine Station innerhalb 25 km und ±350 m Höhenunterschied'};
- const parameters=['HS','SH','SNOW_DEPTH'];let lastError='';
- for(const parameter of parameters){
-  const url=new URL(GEOSPHERE_CURRENT);url.searchParams.set('parameters',parameter);url.searchParams.set('station_ids',nearby.map(st=>st.id).join(','));url.searchParams.set('output_format','geojson');
-  try{
-   const raw=await fetchJson(url.toString()),features=Array.isArray(raw?.features)?raw.features:Array.isArray(raw?.data)?raw.data:Array.isArray(raw)?raw:[],byId=new Map(nearby.map(st=>[st.id,st])),candidates=[];
-   for(const feature of features){const id=geoSphereFeatureId(feature),station=byId.get(id);if(!station)continue;const value=geoSphereParam(feature,parameter),observedAt=geoSphereSnowTimestamp(raw,feature),ageMs=observedAt?Date.now()-Date.parse(observedAt):Infinity;if(value===undefined||value<0||value>1000||!Number.isFinite(ageMs)||ageMs< -15*60000||ageMs>3*3600000)continue;candidates.push({available:true,valueCm:value,stationName:station.name,stationId:station.id,stationElevation:station.elevation,distanceKm:station.distanceM/1000,heightDifferenceM:station.heightDifferenceM??0,observedAt,provider:'GeoSphere Austria / TAWES',parameter,rawUnit:'cm'})}
-   candidates.sort((a,b)=>(a.distanceKm*1000+Math.abs(a.heightDifferenceM)*45)-(b.distanceKm*1000+Math.abs(b.heightDifferenceM)*45));if(candidates.length)return candidates[0];
-  }catch(error){lastError=error instanceof Error?error.message:String(error)}
+function geoSphereSnowSample(raw,feature,now=Date.now()){
+ const times=raw?.timestamps,field=feature?.properties?.parameters?.SCHNEE,values=field?.data;
+ if(!Number.isFinite(now)||!Array.isArray(times)||!times.length||field?.unit!=='cm'||!Array.isArray(values)||values.length!==times.length)return undefined;
+ let previous=-Infinity;
+ for(const time of times){
+  if(typeof time!=='string')return undefined;
+  const match=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/.exec(time);
+  if(!match)return undefined;
+  const [,ys,ms,ds,hs,mins,ss,zone]=match,y=Number(ys),m=Number(ms),d=Number(ds),h=Number(hs),min=Number(mins),s=Number(ss??0),check=new Date(Date.UTC(y,m-1,d,h,min,s));
+  if(check.getUTCFullYear()!==y||check.getUTCMonth()!==m-1||check.getUTCDate()!==d||check.getUTCHours()!==h||check.getUTCMinutes()!==min||check.getUTCSeconds()!==s)return undefined;
+  if(zone!=='Z'&&(Number(zone.slice(1,3))>18||Number(zone.slice(4,6))>59||(Number(zone.slice(1,3))===18&&Number(zone.slice(4,6))!==0)))return undefined;
+  const epoch=Date.parse(time);if(!Number.isFinite(epoch)||epoch<=previous)return undefined;previous=epoch;
  }
- return{available:false,provider:'GeoSphere Austria / TAWES',reason:'keine aktuelle, höhennahe Schneehöhenmessung',error:lastError||undefined};
+ const value=values.at(-1),age=now-previous;
+ if(typeof value!=='number'||!Number.isFinite(value)||value<0||value>1000||age< -15*60000||age>3*3600000)return undefined;
+ return{valueCm:value,observedAt:new Date(previous).toISOString()};
+}
+async function geoSphereSnowMeasurement(lat,lon,elevation){
+ const provider='GeoSphere Austria / TAWES',targetElevation=typeof elevation==='number'&&Number.isFinite(elevation)?elevation:undefined;
+ if(!geoSphereApplies(lat,lon))return{available:false,provider,reason:'außerhalb Österreichs'};
+ if(!Number.isFinite(targetElevation)||targetElevation< -500||targetElevation>9000)return{available:false,provider,reason:'keine qualifizierte Zielhöhe'};
+ try{
+  const meta=await geoSphereMetadata(),nearby=meta.filter(st=>st.snowGeometryQualified===true&&Number.isFinite(st.lat)&&Math.abs(st.lat)<=90&&Number.isFinite(st.lon)&&Math.abs(st.lon)<=180&&Number.isFinite(st.elevation)&&st.elevation>=-500&&st.elevation<=9000).map(st=>({...st,distanceM:distance(lat,lon,st.lat,st.lon),heightDifferenceM:st.elevation-targetElevation})).filter(st=>Number.isFinite(st.distanceM)&&st.distanceM>=0&&st.distanceM<=25000&&Math.abs(st.heightDifferenceM)<=350).sort((a,b)=>(a.distanceM+Math.abs(a.heightDifferenceM)*45)-(b.distanceM+Math.abs(b.heightDifferenceM)*45)).slice(0,18);
+  if(!nearby.length)return{available:false,provider,reason:'keine Station innerhalb 25 km und ±350 m Höhenunterschied'};
+  const byId=new Map(nearby.map(st=>[st.id,st]));
+  if(byId.size!==nearby.length)return{available:false,provider,reason:'mehrdeutige Stationsmetadaten'};
+  const url=new URL(GEOSPHERE_CURRENT);url.searchParams.set('parameters','SCHNEE');url.searchParams.set('station_ids',nearby.map(st=>st.id).join(','));url.searchParams.set('output_format','geojson');
+  const raw=await fetchJson(url.toString()),features=raw?.type==='FeatureCollection'&&Array.isArray(raw.features)?raw.features:[],seen=new Set(),duplicates=new Set(),candidates=[],now=Date.now();
+  for(const feature of features){const id=geoSphereFeatureId(feature);if(seen.has(id))duplicates.add(id);seen.add(id)}
+  for(const feature of features){
+   const id=geoSphereFeatureId(feature),station=byId.get(id),coords=feature?.geometry?.coordinates;
+   if(!station||duplicates.has(id)||feature?.geometry?.type!=='Point'||!Array.isArray(coords)||!Number.isFinite(coords[0])||!Number.isFinite(coords[1])||coords[0]< -180||coords[0]>180||coords[1]< -90||coords[1]>90)continue;
+   const offset=distance(station.lat,station.lon,coords[1],coords[0]);if(!Number.isFinite(offset)||offset>1000)continue;
+   const sample=geoSphereSnowSample(raw,feature,now);if(!sample)continue;
+   candidates.push({available:true,...sample,stationName:station.name,stationId:station.id,stationElevation:station.elevation,distanceKm:station.distanceM/1000,heightDifferenceM:station.heightDifferenceM,provider:provider+' · Rohdaten, nicht qualitätsgeprüft',parameter:'SCHNEE',rawUnit:'cm',qcLabel:'Rohdaten, nicht qualitätsgeprüft'});
+  }
+  candidates.sort((a,b)=>(a.distanceKm*1000+Math.abs(a.heightDifferenceM)*45)-(b.distanceKm*1000+Math.abs(b.heightDifferenceM)*45)||Date.parse(b.observedAt)-Date.parse(a.observedAt)||a.stationId.localeCompare(b.stationId));
+  if(candidates.length)return candidates[0];
+ }catch(error){return{available:false,provider,reason:'Schneemessung nicht verfügbar',error:error instanceof Error?error.message:String(error)}}
+ return{available:false,provider,reason:'keine aktuelle, höhennahe Schneehöhenmessung'};
 }
 
 async function weatherUndergroundRows(lat,lon,radiusKm,apiKey){

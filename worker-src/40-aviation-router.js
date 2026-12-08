@@ -198,7 +198,7 @@ export default{async fetch(request,env){
  }
 
  if(mode==='geosphere-snow'){
-  try{return json({...await geoSphereSnowMeasurement(lat,lon,number(u.searchParams.get('elevation'))),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=300'})}
+  try{return json({...await geoSphereSnowMeasurement(lat,lon,geoSphereSnowNumeric(u.searchParams.get('elevation'))),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=300'})}
   catch(error){return json({available:false,provider:'GeoSphere Austria / TAWES',error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
  }
 
