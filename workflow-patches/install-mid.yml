@@ -1822,22 +1822,47 @@ jobs:
         run: |
           set -euo pipefail
           release_sha="$RELEASE_SHA"
-          current_main="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha)"
-          if [ "$current_main" != "$release_sha" ]; then
-            echo "::error::main drifted during Installer; refuse stale Stable promotion."
-            exit 1
-          fi
-          stable_before="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/mid-stable" --jq .object.sha)"
-          if [ "$stable_before" = "$release_sha" ]; then
-            echo "mid-stable zeigt bereits auf den geprüften Release ${release_sha}."
-            exit 0
-          fi
-          compare_status="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${stable_before}...${release_sha}" --jq .status)"
-          if [ "$compare_status" != "ahead" ]; then
-            echo "::error::mid-stable ${stable_before} ist kein Vorfahr des geprüften Release ${release_sha}; keine Historie wird überschrieben."
-            exit 1
-          fi
-          gh api --method PATCH "repos/${GITHUB_REPOSITORY}/git/refs/heads/mid-stable"             -f sha="$release_sha" -F force=false >/tmp/mid-stable-promotion.json
+          for promotion_attempt in 1 2 3 4 5; do
+            current_main="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha)"
+            if [ "$current_main" != "$release_sha" ]; then
+              echo "::error::main drifted during Installer; refuse stale Stable promotion."
+              exit 1
+            fi
+            stable_before="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/mid-stable" --jq .object.sha)"
+            if [ "$stable_before" = "$release_sha" ]; then
+              echo "mid-stable zeigt bereits auf den geprüften Release ${release_sha}."
+              exit 0
+            fi
+            compare_status="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${stable_before}...${release_sha}" --jq .status)"
+            if [ "$compare_status" != "ahead" ]; then
+              echo "::error::mid-stable ${stable_before} ist kein Vorfahr des geprüften Release ${release_sha}; keine Historie wird überschrieben."
+              exit 1
+            fi
+            if gh api --method PATCH "repos/${GITHUB_REPOSITORY}/git/refs/heads/mid-stable" -f sha="$release_sha" -F force=false >/tmp/mid-stable-promotion.json 2>/tmp/mid-stable-promotion.err; then
+              break
+            fi
+            # Only this exact 422 may be a lagging GitHub protection observation.
+            # GitHub enforces the unchanged integration-bound required status.
+            if [ "$promotion_attempt" -ge 5 ] || ! python3 - <<'PYCODE'
+          import json, pathlib, sys
+          try:
+              body = json.loads(pathlib.Path('/tmp/mid-stable-promotion.json').read_text())
+              expected = 'Required status check "MID / release-candidate-quality" is expected.'
+              message = body.get('message')
+              valid = (body.get('status') == '422' and isinstance(message, str) and
+                       message.strip() in (expected, 'Repository rule violations found\n\n' + expected))
+          except (ValueError, OSError, AttributeError):
+              valid = False
+          sys.exit(0 if valid else 1)
+          PYCODE
+            then
+              cat /tmp/mid-stable-promotion.err >&2
+              echo "::error::Stable-Promotion abgelehnt; keine andere Fehlerart wird erneut geschrieben."
+              exit 1
+            fi
+            echo "::warning::GitHub erwartet den bereits gesetzten Kandidatenstatus; begrenzte erneute Prüfung (${promotion_attempt}/5)."
+            sleep $((promotion_attempt * 3))
+          done
           promoted="$(jq -r '.object.sha' /tmp/mid-stable-promotion.json)"
           if [ "$promoted" != "$release_sha" ]; then
             echo "::error::GitHub bestätigte nach Fast-Forward nicht den erwarteten Release-SHA."

@@ -10,6 +10,28 @@ const fail=s=>{throw Error('MID_PROTECTED_AB_INSTALLER_'+s)};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const pos=n=>Number.isSafeInteger(n)&&n>0;
 const canonicalTime=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(Date.parse(s)).toISOString()===s.replace(/(\d\d:\d\d:\d\d)Z$/,'$1.000Z');
+// Strict adapter for native GitHub Actions REST timestamps only.
+// Preserve reported precision: seconds stay seconds, explicit ms stay exact.
+// Signed internal evidence remains canonical UTC and is never repaired here.
+export function canonicalInstallerApiTime(value){
+ if(typeof value!=='string')return null;
+ const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{3}))?(Z|[+-]\d{2}:\d{2})$/.exec(value);
+ if(!m)return null;
+ const [y,mo,d,h,mi,se]=m.slice(1,7).map(Number),ms=m[7]===undefined?0:Number(m[7]),zone=m[8];
+ if(y<1||mo<1||mo>12||d<1||d>31||h>23||mi>59||se>59||zone==='-00:00')return null;
+ const local=new Date(0);local.setUTCFullYear(y,mo-1,d);local.setUTCHours(h,mi,se,ms);
+ if(local.getUTCFullYear()!==y||local.getUTCMonth()!==mo-1||local.getUTCDate()!==d)return null;
+ let offset=0;
+ if(zone!=='Z'){
+  const zh=Number(zone.slice(1,3)),zm=Number(zone.slice(4,6));
+  if(zh>23||zm>59)return null;
+  offset=(zh*60+zm)*60000*(zone[0]==='+'?1:-1);
+ }
+ const utc=new Date(local.getTime()-offset);
+ if(!Number.isFinite(utc.getTime())||utc.getUTCFullYear()<1||utc.getUTCFullYear()>9999)return null;
+ const iso=utc.toISOString();
+ return m[7]===undefined?iso.replace(/\.000Z$/,'Z'):iso;
+}
 // GitHub Actions step timestamps are second-resolution. A timestamp ending in
 // Z denotes that entire reported second; explicit millisecond values remain exact.
 export function installerBuildTimeWithinStep(built,start,end){
@@ -24,8 +46,10 @@ export function inspectPromotedInstallerPayload({run,attempt,jobs,artifacts},tri
  if(gates.releaseAuthorized!==false||gates.jobCount!==jobs.total_count||![1,2,3].includes(gates.pagesAttempt))fail('GATES');
  const core=jobs.jobs.filter(j=>j.name==='Release-Core, Build, Audit und iOS prüfen');
  if(core.length!==1)fail('CORE');
- const job=core[0],steps=job.steps;
- if(!pos(job.id)||job.run_id!==run.id||job.run_attempt!==run.run_attempt||job.head_sha!==trigger.packageSha||job.status!=='completed'||job.conclusion!=='success'||!canonicalTime(job.started_at)||!canonicalTime(job.completed_at)||Date.parse(job.started_at)>Date.parse(job.completed_at)||!Array.isArray(steps)||new Set(steps.map(s=>s.number)).size!==steps.length||new Set(steps.map(s=>s.name)).size!==steps.length)fail('CORE');
+ const job=core[0];
+ if(!Array.isArray(job.steps)||job.steps.some(s=>!s||typeof s!=='object'||Array.isArray(s)))fail('CORE');
+ const steps=job.steps.map(s=>({...s,started_at:canonicalInstallerApiTime(s.started_at),completed_at:canonicalInstallerApiTime(s.completed_at)}));
+ if(!pos(job.id)||job.run_id!==run.id||job.run_attempt!==run.run_attempt||job.head_sha!==trigger.packageSha||job.status!=='completed'||job.conclusion!=='success'||!canonicalInstallerApiTime(job.started_at)||!canonicalInstallerApiTime(job.completed_at)||Date.parse(job.started_at)>Date.parse(job.completed_at)||!Array.isArray(steps)||new Set(steps.map(s=>s.number)).size!==steps.length||new Set(steps.map(s=>s.name)).size!==steps.length)fail('CORE');
  let last=0;
  for(const n of ['Event, Manifest, Archiv und alle Dateien verifizieren','Lockfile und npm-Registry prüfen','Abhängigkeiten reproduzierbar installieren','Produktionsabhängigkeiten auf hohe Risiken prüfen','Gemeinsame MID-Build-Eingaben laden','Produktionsbuild und Worker-Syntax verifizieren','Geprüften Web-Build in die Capacitor-iOS-Hülle übernehmen','SHA-gebundenen Snapshot packen','Unveränderlichen Snapshot übertragen']){
   const z=steps.find(s=>s.name===n);
@@ -35,8 +59,8 @@ export function inspectPromotedInstallerPayload({run,attempt,jobs,artifacts},tri
  if(!pos(artifacts?.total_count)||artifacts.total_count>=100||!Array.isArray(artifacts.artifacts)||artifacts.artifacts.length!==artifacts.total_count||new Set(artifacts.artifacts.map(a=>a.id)).size!==artifacts.total_count||new Set(artifacts.artifacts.map(a=>a.name)).size!==artifacts.total_count)fail('ARTIFACT_LIST');
  const matching=artifacts.artifacts.filter(a=>a.name==='mid-built-'+run.id+'-'+run.run_attempt);
  if(matching.length!==1)fail('ARTIFACT');
- const a=matching[0],w=a.workflow_run,upload=steps.find(s=>s.name==='Unveränderlichen Snapshot übertragen');
- if(!pos(a.id)||a.expired!==false||!/^sha256:[a-f0-9]{64}$/.test(a.digest??'')||!pos(a.size_in_bytes)||a.size_in_bytes>ZIP_MAX||w?.id!==run.id||w.repository_id!==RID||w.head_repository_id!==RID||w.head_branch!=='main'||w.head_sha!==trigger.packageSha||!canonicalTime(a.created_at)||Date.parse(a.created_at)<Date.parse(upload.started_at)||Date.parse(a.created_at)>Date.parse(upload.completed_at))fail('ARTIFACT');
+ const a=matching[0],w=a.workflow_run,upload=steps.find(s=>s.name==='Unveränderlichen Snapshot übertragen'),createdAt=canonicalInstallerApiTime(a.created_at);
+ if(!pos(a.id)||a.expired!==false||!/^sha256:[a-f0-9]{64}$/.test(a.digest??'')||!pos(a.size_in_bytes)||a.size_in_bytes>ZIP_MAX||w?.id!==run.id||w.repository_id!==RID||w.head_repository_id!==RID||w.head_branch!=='main'||w.head_sha!==trigger.packageSha||!createdAt||Date.parse(createdAt)<Date.parse(upload.started_at)||Date.parse(createdAt)>Date.parse(upload.completed_at))fail('ARTIFACT');
  const build=steps.find(s=>s.name==='Produktionsbuild und Worker-Syntax verifizieren');
  return {id:a.id,name:a.name,digest:a.digest,size:a.size_in_bytes,jobId:job.id,runId:run.id,attempt:run.run_attempt,packageSha:trigger.packageSha,buildStartedAt:build.started_at,buildCompletedAt:build.completed_at};
 }
