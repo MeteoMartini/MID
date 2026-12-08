@@ -215,3 +215,32 @@ const exactAggregate=models=>aggregateContext.combineSnowLineModels(models);
 const exactChecks=runExactSnowLineFixtures(exactAggregate,(actual,expected)=>assert.equal(actual,expected));
 assert.ok(exactChecks>=12000);
 console.log('Native snowline exact valid-time fusion: '+exactChecks+' assertions passed.');
+
+/** Raw provider data must qualify BEFORE any derived mean or model-family fusion. */
+function runNativeSnowLineAdmissionFixtures(calc,decode,spread,eq){
+ const t=1796721600;
+ let n=0;const ck=(actual,expected)=>{eq(actual,expected);n++};
+ for(const value of [null,undefined,false,true,'0',' ',[],[0],{},NaN,Infinity,-Infinity]){
+  ck(decode(value),NaN);
+  ck(calc({time:[t],snowfall_height:[value]}),false);
+  ck(calc({time:[t],freezing_level_height:[value]}),false);
+  ck(calc({time:[t],temperature_850hPa:[value],geopotential_height_850hPa:[1500]}),false);
+  ck(calc({time:[t],temperature_850hPa:[0],geopotential_height_850hPa:[value]}),false);
+  ck(spread(value,0,value,value,.0065),NaN);
+ }
+ for(const v of [0,100,6500,8000]){ck(decode(v),v);ck(calc({time:[t],snowfall_height:[v]}),true)}
+ for(const v of [-1,8001])ck(calc({time:[t],snowfall_height:[v]}),false);
+ for(const times of [[t,t],[t+3600,t],[''+t],[null],[],[t,NaN],[t,Infinity]])ck(calc({time:times,snowfall_height:times.map(()=>1000)}),false);
+ ck(calc({time:[t,t+3600],snowfall_height:[1000]}),false);
+ ck(calc({time:[t],snowfall_height:[1000,1200]}),false);
+ ck(calc({time:[t],snowfall_height:[1000],snowfall_height_spread:null}),false);
+ ck(calc({time:[t],snowfall_height:[1000],snowfall_height_spread:[null]}),true);
+ ck(calc({time:[t,t+3600],snowfall_height:[null,0]}),true);
+ ck(calc({time:[t,t+3600],snowfall_height:[-1,1900]}),true);
+ ck(calc({time:[t],temperature_850hPa:[-5],geopotential_height_850hPa:[1500]}),true);
+ ck(calc({time:[t],freezing_level_height:[3000]}),true);
+ return n;
+}
+const rawChecks=runNativeSnowLineAdmissionFixtures(context.snowLineHasUsableMean,context.snowLineNumber,context.snowLinePhysicalSpread,(a,b)=>assert.equal(a,b));
+assert.ok(rawChecks>=90);
+console.log('Native snowline raw admission: '+rawChecks+' assertions passed.');
