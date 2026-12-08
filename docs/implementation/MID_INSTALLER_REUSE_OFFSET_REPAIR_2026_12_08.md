@@ -82,3 +82,23 @@ Stable by hand, or run the unmodified failed package a third time.
 No such operational recovery is claimed by this Draft. Existing #526 and #983
 remain open. Preserve #922 and #1043 preparation branches; no successor label
 or competing productive release while this repair is held.
+
+## LC 2.10 continuation: exact approved rerun and native RUC failure
+
+The user explicitly approved one full rerun of Installer 48102005731 at the
+unchanged package SHA, including all jobs, signing, deployments and promotion
+only after all gates pass. Attempt 3 successfully completed Prepare/Core,
+signing, all four Core and all six Heavy jobs. It reached Pages publication;
+this is not yet a successful Stable release or acceptance of this patch.
+No protected recovery-root or ruleset change was needed for that rerun.
+
+Pages job 147819210497 then failed in the full RUC snapshot restore before
+upload/deployment: Python `http.client.RemoteDisconnected` after a redirect
+escaped the existing bounded network retry. This is a separate, natively
+established transport cause. The existing retry now also handles precisely that
+exception, with unchanged retry count, delays, worker cap, immutable object
+SHA/size validation and atomic snapshot replacement. Malformed protocol errors
+still stop immediately. New tests failed on the original code with the actual
+exception, then passed after the single exception-list change; open/read
+recovery and bounded exhaustion are covered in the existing registered suite.
+No additional manual Installer rerun is authorized by this change.
