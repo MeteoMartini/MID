@@ -1,3 +1,9 @@
+# MID v0.9.85.593 · Verlässlichere Radar-Ersatzquelle und App-Wiederaufnahme
+
+- main=mid-stable v0.9.85.592 6fab9e78f5fe52c278c6946ced30b0177418d6f2; Installer 48076637624 success, geschützte Nachabnahme 48081316588 NO_QUEUED_SUCCESSOR.
+- Versionsspiegel bleiben bis Installer auf .592. Keine Queue-Einreihung vor exakter QA und Review.
+- Protected successor activation 48081316588 attempt 2 success, immutable claim 5be9ef05f8cba70e1b74b5a2a47e61161b8e6c01, Ready and exact first Source start confirmed. Same active #1125; normal non-force synchronize for diagnosed read-only test workload defect, no second activation or publisher.
+
 # MID v0.9.85.592 · Verlässlichere Radar- und Prognoseverifikation
 
 - main=mid-stable=latest v0.9.85.591 d2e33c29ac68b6bcdb5cae1def5388d044cbe833; Installer 48047362133 einschließlich Worker, Pages, Finalizer und Katalog success; geschützte Nachabnahme 48050666978 Source-Signatur/Verifier success, Controller NO_QUEUED_SUCCESSOR.

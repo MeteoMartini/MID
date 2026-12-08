@@ -1,3 +1,8 @@
+# MID v0.9.85.593
+
+- RainViewer-Radarkarten übernehmen ausschließlich belegte historische Beobachtungen. Mehrdeutige oder ungültige Datenstände werden ausgeschlossen.
+- Der Radar-Ersatzabruf pausiert im Hintergrund und prüft beim Wiederöffnen die Aktualität; amtliche DWD-/OPERA-Prognosepfade bleiben getrennt.
+
 # MID v0.9.85.592
 
 - Ungültige Radarwahrscheinlichkeiten und Niederschlagsraten werden strenger abgegrenzt. Fehlende Radarabdeckung wird nicht als trocken gewertet.
