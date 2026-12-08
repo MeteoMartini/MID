@@ -1,3 +1,8 @@
+# MID v0.9.85.589 · Verlässlichere lokale Prognosekorrekturen und koordinierte Updates
+
+- main=mid-stable=latest v0.9.85.588 8bd71b19cbd29f1b7132c346464b83f992caf3d3; Source 48011324589 und Installer 48012965025 erfolgreich einschließlich Worker, Pages, Finalizer und Katalog.
+- Beide Donoren sole parent 30bf5db55308930d79853b3c3abe14270acd38eb (.587); aktuelle Git-Baumprüfung: 17 Vorblobs und Modi identisch, Registry ausschließlich Version fortgeschrieben. Bestehende Version-Spiegel bleiben bis Installer auf .588.
+
 # MID v0.9.85.588 · Belastbarere Bergwetter- und Gewittersignale
 
 - main=mid-stable=30bf5db55308930d79853b3c3abe14270acd38eb v0.9.85.587; Source 48002375591 und Installer 48004031663 success; Release latest/tag synchron.

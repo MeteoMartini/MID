@@ -1,3 +1,8 @@
+# MID v0.9.85.589
+
+- Fehlende MOSMIX-Zustandswerte lösen keine künstliche Nullkorrektur aus. Echte numerische Nullwerte und vorhandene gültige Korrekturgewichte bleiben erhalten.
+- Die Vorbereitung nachfolgender Updates wird auf kompatible Änderungspakete konzentriert; fehlende Laufzeitbelege werden nicht als vollständige Messung dargestellt.
+
 # MID v0.9.85.588
 
 - Die Höhenzonenanalyse bewertet nur vollständig belegte, vergleichbare zukünftige Tageslichtstunden. Fehlende Daten und Gleichstände führen nicht zu einer scheinbar eindeutigen Empfehlung.

@@ -1,3 +1,8 @@
+## MID v0.9.85.589 · 2026-12-08 · Verlässlichere lokale Prognosekorrekturen und koordinierte Updates
+
+- Selektiver Intake von d432a443b0d346e9f37d7f1849e13b3b6fb8818d (#1045) und 9388ada80f2421ba846f984a14af857f37790b83 (#526), 17 unveränderte Endblobs und Registry-policy-only auf aktueller Version. Frühere RC-Teilpakete nicht erneut aufnehmen. Keine Workflow-, Berechtigungs- oder Kostenänderung.
+- 81 isolierte MOSMIX-Helperprüfungen im LC2.2 erfolgreich; Spezialchat-Planer-/Timing-Tests nur isolierte Vorqualifikation. Vollständige kombinierte native Draft-, Source-, Installer- und betroffene Deployment-Gates erforderlich. #526/#1045 bleiben offen für Betriebsnachweis, weitere NoData-/UTCI-/Radar-Pfade und reale Geräteabnahme. #510 TAWES, #1111 Recovery-Root und historische QA-Drafts gesondert. Keine automatische Produktivfreigabe aus Advisory-Planer. Rollback vor Merge: Draft halten; danach qualifizierter Gegenrelease.
+
 ## MID v0.9.85.588 · 2026-12-08 · Belastbarere Bergwetter- und Gewittersignale
 
 - Selektiver P0-Intake der sieben unveränderten Endblobs aus Meteorologie-Donor 573310b0087b1f940403193f75f59d0f7cc9206a (#1045, #510) auf Stable .587. Alle sieben Ausgangspfade gegenüber .586 identisch bzw. neu und nicht vorhanden; keine alte Gesamtstruktur übernommen.
