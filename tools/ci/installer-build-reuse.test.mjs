@@ -214,3 +214,62 @@ for(const bad of ['input ZIP bytes','payload ZIP bytes','snapshot ZIP bytes','fi
  };
  await assert.rejects(collectInstallerBuildEvidence({context:ctx,get,download:async id=>table.get(id),decodeJsonArchive:decodeInstallerJsonArchive,verifyPayload:verifyInstallerPayloadArchive,now:Date.parse(t(60))}));
 });
+
+import {canonicalInstallerApiTime,installerBuildTimeWithinStep} from './protected-installer-payload.mjs';
+import {verifiedSubjectMeta} from './installer-reuse-native.mjs';
+
+const installerOffset=(s,minutes)=>{
+ const t=new Date(Date.parse(s)+minutes*60000).toISOString();
+ const sign=minutes<0?'-':'+',z=Math.abs(minutes);
+ return (s.includes('.')?t.slice(0,-1):t.slice(0,19))+sign+String(Math.floor(z/60)).padStart(2,'0')+':'+String(z%60).padStart(2,'0');
+};
+test('REST time canonicalization preserves instant and precision, not authority',()=>{
+ for(const [a,b] of [
+  ['2026-12-08T16:08:05Z','2026-12-08T16:08:05Z'],
+  ['2026-12-08T08:08:05.000-08:00','2026-12-08T16:08:05.000Z'],
+  ['2026-12-08T21:38:05.321+05:30','2026-12-08T16:08:05.321Z'],
+  ['2026-12-09T01:08:05+09:00','2026-12-08T16:08:05Z'],
+  ['2024-02-29T23:59:59-01:00','2024-03-01T00:59:59Z']
+ ])assert.equal(canonicalInstallerApiTime(a),b,a);
+ for(const a of [null,undefined,1234,[],'','2026-02-29T00:00:00Z','2026-02-31T00:00:00-08:00','2026-12-08T24:00:00Z','2026-12-08T16:08:60Z','2026-12-08T16:08:05-00:00','2026-12-08T16:08:05+24:00','2026-12-08T16:08:05+01:60','2026-12-08T16:08:05.1234Z','2026-12-08T16:08:05.1Z','2026-12-08T16:08:05','2026-12-08 16:08:05Z','0000-01-01T00:00:00Z','0001-01-01T00:00:00+01:00','9999-12-31T23:59:59-01:00','2026-12-08T16:08:05Z\n'])assert.equal(canonicalInstallerApiTime(a),null,String(a));
+ const second=canonicalInstallerApiTime('2026-12-08T08:08:05-08:00'),exact=canonicalInstallerApiTime('2026-12-08T08:08:05.000-08:00');
+ assert.equal(installerBuildTimeWithinStep('2026-12-08T16:08:05.999Z',second,second),true);
+ assert.equal(installerBuildTimeWithinStep('2026-12-08T16:08:05.001Z',exact,exact),false);
+});
+test('native producer accepts equivalent REST offsets without changing the observation',()=>{
+ for(const seconds of [false,true])for(const minutes of [-480,330,540,0]){
+  const f=fixture(),j=f.native.jobs.jobs[0];
+  const simplify=s=>seconds?s.replace(/\.000Z$/,'Z'):s;
+  for(const x of [j,...j.steps])for(const k of ['started_at','completed_at'])x[k]=simplify(x[k]);
+  for(const x of f.native.artifacts.artifacts)for(const k of ['created_at','expires_at'])x[k]=simplify(x[k]);
+  const expected=inspectInstallerBuildProducer(f.native,ctx);
+  for(const x of [j,...j.steps])for(const k of ['started_at','completed_at'])x[k]=installerOffset(x[k],minutes);
+  for(const x of f.native.artifacts.artifacts)for(const k of ['created_at','expires_at'])x[k]=installerOffset(x[k],minutes);
+  assert.deepEqual(inspectInstallerBuildProducer(f.native,ctx),expected);
+ }
+});
+test('signed evidence remains strict UTC and native errors remain fail-closed',()=>{
+ const f=fixture(),r=createInstallerBuildEvidence(f.args);
+ r.observation.captureStartedAt=installerOffset(r.observation.captureStartedAt,-480);
+ assert.throws(()=>validateInstallerBuildEvidence(r,Date.parse(t(61))));
+ for(const [mutate,code] of [
+  [j=>j.steps.shift(),/CORE_STEP_MISSING_01/],
+  [j=>j.steps.push({...j.steps[0],number:99}),/CORE_STEP_DUPLICATE_01/],
+  [j=>j.steps[0].number=0,/CORE_STEP_NUMBER_01/],
+  [j=>j.steps[0].conclusion='failure',/CORE_STEP_STATUS_01/],
+  [j=>j.steps[0].started_at='2026-02-31T00:00:00-08:00',/CORE_STEP_TIME_01/],
+  [j=>j.steps[0].started_at=installerOffset(t(5),-480),/CORE_STEP_ORDER_01/]
+ ]){
+  const g=fixture();mutate(g.native.jobs.jobs[0]);assert.throws(()=>inspectInstallerBuildProducer(g.native,ctx),code);
+ }
+});
+test('signer native metadata uses the same canonical time contract',()=>{
+ const names=['Installer-Originaldaten unabhängig prüfen','Nur verifizierten Installer-Build signieren','Signierten Installer-Buildbeleg übertragen'];
+ const input={jobs:{total_count:1,jobs:[{id:701,name:'Installer-Build unabhängig prüfen und signieren',run_id:ctx.runId,run_attempt:ctx.attempt,head_sha:ctx.packageSha,status:'completed',conclusion:'success',steps:names.map((name,i)=>({name,number:i+1,status:'completed',conclusion:'success',started_at:t(i*2),completed_at:t(i*2+1)}))}]},artifacts:{total_count:1,artifacts:[{id:901,name:'mid-installer-signed-'+ctx.runId+'-'+ctx.attempt,expired:false,size_in_bytes:100,digest:'sha256:'+'a'.repeat(64),created_at:t(5),workflow_run:{id:ctx.runId,repository_id:ctx.repoId,head_repository_id:ctx.repoId,head_branch:'main',head_sha:ctx.packageSha}}]}};
+ const expected=verifiedSubjectMeta(input,ctx);
+ for(const x of input.jobs.jobs[0].steps)for(const k of ['started_at','completed_at'])x[k]=installerOffset(x[k],-480);
+ input.artifacts.artifacts[0].created_at=installerOffset(input.artifacts.artifacts[0].created_at,-480);
+ assert.deepEqual(verifiedSubjectMeta(input,ctx),expected);
+ input.artifacts.artifacts[0].created_at='2026-02-31T00:00:00-08:00';
+ assert.throws(()=>verifiedSubjectMeta(input,ctx),/SIGNER_ARTIFACT/);
+});
