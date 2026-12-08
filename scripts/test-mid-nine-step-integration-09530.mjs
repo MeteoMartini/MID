@@ -109,8 +109,27 @@ for(const token of [
  'function directionalTerrainExposure(',
  'function dynamicExposureWindCorrection(',
  'morphology.targetWindDirection=target.windDirection',
- "analysisMethod:morphology?'Modellgestützte lokale Restfeldanalyse · strömungsrichtungsabhängige DEM-/Oberflächenexposition'"
+ "morphology?.target?'Copernicus DEM GLO-90 · 8-Sektor-Exposition':undefined"
 ])assert.ok(weather.includes(token),`Dynamische Expositionskorrektur fehlt: ${token}`);
+
+// The new raw DEM admission explicitly separates terrain and surface evidence.
+// Execute the exact production label logic; a missing DEM must not be relabelled as measured terrain.
+const exposureMethodStart=" const method={analysisMethod:'Modellgestützte lokale Restfeldanalyse'};";
+const exposureMethodEnd=' const analysisMethod=method.analysisMethod,';
+assert.equal(weather.split(exposureMethodStart).length,2,'Eindeutiger Originalanfang der Methodenprovenienz');
+assert.equal(weather.split(exposureMethodEnd).length,2,'Eindeutiges Originalende der Methodenprovenienz');
+const methodStart=weather.indexOf(exposureMethodStart),methodEnd=weather.indexOf(exposureMethodEnd,methodStart);
+assert.ok(methodEnd>methodStart,'Original-Methode muss vollständig extrahierbar sein');
+const exposureMethod=new Function('morphology','thermalRegime','temperatureConstraint',weather.slice(methodStart,methodEnd)+'\nreturn method.analysisMethod;');
+const baseMethod='Modellgestützte lokale Restfeldanalyse';
+for(const [morphology,suffix] of [
+ [undefined,''],[{},''],[{stations:new Map()},''],
+ [{surface:{}},''],[{surface:{source:''}},''],
+ [{target:{slopeDeg:0}},' · strömungsrichtungsabhängige DEM-Exposition'],
+ [{surface:{source:'GIS'}},' · Oberflächenkontext'],
+ [{target:{slopeDeg:0},surface:{source:'GIS'}},' · strömungsrichtungsabhängige DEM-/Oberflächenexposition'],
+])assert.equal(exposureMethod(morphology,{active:false},{applied:false}),baseMethod+suffix,'Methodenlabel darf nur tatsächlich belegte DEM-/Oberflächenprovenienz ausweisen');
+assert.equal(exposureMethod({target:{slopeDeg:0}},{active:true},{applied:true}),baseMethod+' · stabile Nacht thermisch lokalisiert · strömungsrichtungsabhängige DEM-Exposition · direkter Temperatur-Messkonsens begrenzt rückgeführt','Thermik und Temperatur-Messkonsens bleiben in der Originalreihenfolge erhalten');
 
 // IX – DWD-Synoptiktexte dienen kontrolliert als Fachvokabular, nicht als kopierter Wetterbericht.
 for(const token of [
