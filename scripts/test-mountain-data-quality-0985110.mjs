@@ -96,7 +96,8 @@ assert.ok(epochStart>=0&&epochEnd>epochStart&&sumStart>=0&&sumEnd>sumStart,'Prod
 const {transformSync}=await import('esbuild');
 const proofSource=mountainSource.slice(epochStart,epochEnd)+'\n'+mountainSource.slice(sumStart,sumEnd)+'\nglobalThis.mountainSnowSum=completeSnowfallWindowSum;';
 const proofContext={Date:class extends Date{static now(){return Date.parse('2026-12-08T08:30:00Z')}}};
-import('node:vm').then(({runInNewContext})=>{
+const {runInNewContext}=await import('node:vm');
+{
  runInNewContext(transformSync(proofSource,{loader:'ts',format:'iife',target:'es2022'}).code,proofContext);
  const fn=proofContext.mountainSnowSum,now=proofContext.Date.now(),ids=Array.from({length:24},(_,i)=>i+1),t=i=>new Date(now-1800000+i*3600000).toISOString().slice(0,16),row=(values,indices=ids)=>({utc_offset_seconds:0,hourly:{time:indices.map(t),snowfall:values}});
  let n=0;const check=(name,got,expected)=>{assert.ok(Object.is(got,expected),name+': '+String(got)+' expected '+String(expected));n++};
@@ -114,4 +115,4 @@ import('node:vm').then(({runInNewContext})=>{
  check('reordered',fn(row(ids.map(()=>1),[...ids.slice(0,2),4,3,...ids.slice(4)]),-.5,23.5),NaN);
  check('full 48h',fn(row(Array.from({length:48},()=>1),Array.from({length:48},(_,i)=>i+1)),-.5,47.5),48);
  console.log('MID mountain exact-hour snowfall source: '+n+' native function fixtures passed');
-}).catch(error=>{console.error(error);process.exitCode=1});
+}
