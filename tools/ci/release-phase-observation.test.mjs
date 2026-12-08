@@ -317,3 +317,42 @@ test('generic phase inventory distinguishes observed zero, absent and skipped jo
  assert.equal(retry.setup.missing,1);
  assert.equal(retry.setup.wallSeconds,null);
 });
+
+test('live installer Full and Fast RUC guards all contribute to Pages verification, not unrelated jobs',()=>{
+ const first='RUC-Snapshot innerhalb der Pages-Sperre auf Aktualität prüfen';
+ const full='RUC-Snapshot unmittelbar vor Deployment erneut prüfen';
+ const fast='Aktiven Fast-Stand unmittelbar vor Installer-Deploy bestätigen';
+ const r=run(31,[
+  job('MID auf GitHub Pages veröffentlichen · Versuch 1',0,2,[step(first,0,1)]),
+  job('MID auf GitHub Pages veröffentlichen · Versuch 2',2,5,[step(full,2,3),step(fast,3,4)]),
+  job('MID auf GitHub Pages veröffentlichen · Versuch 3',5,7,[step(full,5,6),step(fast,6,6,'skipped')]),
+  job('Unrelated diagnostic',0,99,[step(first,0,99),step(full,0,99),step(fast,0,99)])
+ ]);
+ const p=analyzeRunPhases(r).phases.pages_verify;
+ assert.equal(p.observed,4);
+ assert.equal(p.wallSeconds,240);
+ assert.equal(p.runnerSeconds,240);
+ assert.equal(p.spanSeconds,360);
+ assert.equal(p.missing,0);
+});
+test('a missing timestamp in the Full RUC guard blocks the Pages verification cohort',()=>{
+ const r=run(32,[job('MID auf GitHub Pages veröffentlichen · Versuch 2',0,5,[
+  step('RUC-Snapshot unmittelbar vor Deployment erneut prüfen',1,null),
+  step('Aktiven Fast-Stand unmittelbar vor Installer-Deploy bestätigen',2,3)
+ ])]);
+ const p=analyzeRunPhases(r).phases.pages_verify;
+ assert.equal(p.observed,2);
+ assert.equal(p.missing,1);
+ assert.equal(p.wallSeconds,null);
+ assert.equal(analyzePhaseCohort([r]).summary.pages_verify.measuredRuns,0);
+});
+test('phase report disambiguates RUC checks and intentional no-op cooldown from real deployment and sleep',()=>{
+ const report=analyzePhaseCohort([run(33,[job('Pages-Retry abkühlen · 1',0,1,[
+  step('Backoff vor zweitem Pages-Versuch',0,0)
+ ])])]);
+ const markdown=renderPhaseMarkdown({'install-mid.yml':report});
+ assert.match(markdown,/recognized RUC guard steps \(Full\/Fast\)/);
+ assert.match(markdown,/intentional no-op, not configured sleep/);
+ assert.equal(report.releaseAuthorized,false);
+ assert.equal(report.reuseAuthorized,false);
+});

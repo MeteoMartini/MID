@@ -25,7 +25,7 @@ const PAGES_STEPS=Object.freeze({
  pages_restore:/^(?:Bereits veröffentlichten kostenfreien RUC-Snapshot für Artefakt erhalten|RUC-Snapshot nur bei (?:weiterhin )?fehlendem Artefakt erneut herstellen)$/,
  pages_retain:/^Frischen Fast-Snapshot aus dem aktiven Pages-Artefakt erhalten$/,
  pages_upload:/^(?:Pages-Artefakt vor Worker-Abschluss hochladen|Pages-Artefakt nur bei Bedarf hochladen · Versuch [23])$/,
- pages_verify:/^Aktiven Fast-Stand unmittelbar vor Installer-Deploy bestätigen$/,
+ pages_verify:/^(?:RUC-Snapshot innerhalb der Pages-Sperre auf Aktualität prüfen|RUC-Snapshot unmittelbar vor Deployment erneut prüfen|Aktiven Fast-Stand unmittelbar vor Installer-Deploy bestätigen)$/,
  pages_deploy:/^GitHub-Pages-Deployment · Versuch [123]$/,
  pages_backoff:/^(?:Backoff vor zweitem Pages-Versuch|Längerer Backoff vor letztem Pages-Versuch)$/
 });
@@ -158,6 +158,7 @@ export function renderPhaseMarkdown(byWorkflow){
  text+='Measured phases are **not additive**: parallel jobs overlap; job-level Core/Heavy include their own setup and builds. ';
  text+='Queue is workflow creation to earliest measured job start, not individual matrix queueing. ';
  text+='Skipped steps are excluded; absence, incomplete timestamps and true measured zero stay distinct. ';
+ text+='Pages verification measures recognized RUC guard steps (Full/Fast), not deployment success; backoff measures the executed step, including an intentional no-op, not configured sleep. ';
  text+='Consumer phases measure executed check/receipt steps, not successful reuse or saved build time. ';
  text+='P50/P95 apply only to **successful runs with observed complete timestamps** within the same workflow; '; 
  text+='no estimate, automated release permission, signed evidence or A/B production equivalence is implied.\n\n';

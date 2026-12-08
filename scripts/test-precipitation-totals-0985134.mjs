@@ -9,6 +9,52 @@ const {validateTotals,totalsAt,totalsColor,loadTotals}=await import(`data:text/j
 function fixture(){const run=new Date(Math.floor(Date.now()/3600000)*3600000).toISOString();return {schema:'mid.icon-d2.totals.v1',run,scale:.1,lats:[47,51.1,55.2],lons:[5.5,10.55,15.6],frames:[{hours:24,validTo:new Date(Date.parse(run)+86400000).toISOString(),maximum:12,values:[0,1,10,20,120,40,50,60,70]}]}}
 const data=validateTotals(fixture());assert.equal(totalsAt(data,data.frames[0],51.11,10.56),12);assert.equal(totalsAt(data,data.frames[0],60,10),null);assert.equal(totalsColor(12),'#145a91');assert.equal(totalsColor(0),'transparent');assert.ok(source.includes('mid_totals=${Date.now()}')&&source.includes("cache:'no-store'"),'Manifest refresh must avoid stale browser/CDN selection.');assert.equal(data.frames.find(f=>f.hours===48),undefined);
 for(const mutate of [d=>{d.frames[0].validTo=d.run},d=>{d.frames[0].values.pop()},d=>{d.frames[0].values[0]=-1},d=>{d.frames[0].maximum=120},d=>{d.run='2000-01-01T00:00:00Z'}]){const broken=fixture();mutate(broken);assert.throws(()=>validateTotals(broken))}
+
+function totalsAdmissionFixture(observed=false,hours=24){
+ const d=fixture();const stamp=Date.parse(d.run),f=d.frames[0];f.hours=hours;
+ f.validTo=new Date(observed?stamp:stamp+hours*3600000).toISOString();
+ if(observed){d.schema='mid.radolan.observed.v1';d.kind='observed';f.validFrom=new Date(stamp-hours*3600000).toISOString();f.values[0]=-1}
+ return d;
+}
+for(const observed of [false,true]){
+ for(const hours of observed?[1,6,12,24,48]:[6,12,24,48]){
+  const d=totalsAdmissionFixture(observed,hours);assert.equal(validateTotals(d),d);
+ }
+ for(const v of [undefined,null,NaN,Infinity,-Infinity,-1,false,true,'12','x',[],{},12.06]){
+  const d=totalsAdmissionFixture(observed);d.frames[0].maximum=v;assert.throws(()=>validateTotals(d));
+ }
+ for(const v of [undefined,null,NaN,Infinity,-Infinity,'0',false,[],{},-2,65001,0.5])for(let i=0;i<9;i++){
+  const d=totalsAdmissionFixture(observed);d.frames[0].values[i]=v;assert.throws(()=>validateTotals(d));
+ }
+ for(const v of [null,undefined,{},false,'bad']){
+  const d=totalsAdmissionFixture(observed);d.frames[0].values=v;assert.throws(()=>validateTotals(d));
+ }
+ const zero=totalsAdmissionFixture(observed);zero.frames[0].values.fill(0);zero.frames[0].maximum=0;assert.equal(validateTotals(zero),zero);
+ zero.frames[0].maximum=null;assert.throws(()=>validateTotals(zero));
+ const sparse=totalsAdmissionFixture(observed);delete sparse.frames[0].values[1];assert.throws(()=>validateTotals(sparse));
+ const edge=totalsAdmissionFixture(observed);edge.frames[0].values[4]=65000;edge.frames[0].maximum=6500;assert.equal(validateTotals(edge),edge);
+}
+const allMissing=totalsAdmissionFixture(true);allMissing.frames[0].values.fill(-1);allMissing.frames[0].maximum=0;assert.throws(()=>validateTotals(allMissing));
+for(const kind of ['observed','forecast',null,false]){
+ const d=totalsAdmissionFixture();d.kind=kind;assert.throws(()=>validateTotals(d));
+}
+for(const kind of [undefined,null,'forecast']){
+ const d=totalsAdmissionFixture(true);d.kind=kind;assert.throws(()=>validateTotals(d));
+}
+
+const realFetch=globalThis.fetch;
+try{
+ for(const observed of [false,true]){
+  const d=totalsAdmissionFixture(observed),kind=observed?'observed':'forecast';
+  const pointer=observed?{observedPrecipitation:{key:'runs/qa/observed-precipitation.json'}}:{precipitationTotals:{key:'runs/qa/precipitation-totals.json'}};
+  let calls=0;globalThis.fetch=async()=>({ok:true,json:async()=>++calls===1?pointer:d});
+  assert.equal(await loadTotals(new AbortController().signal,kind),d);
+ }
+ const mismatched=totalsAdmissionFixture();mismatched.kind='observed';let calls=0;
+ globalThis.fetch=async()=>({ok:true,json:async()=>++calls===1?{observedPrecipitation:{key:'runs/qa/observed-precipitation.json'}}:mismatched});
+ await assert.rejects(()=>loadTotals(new AbortController().signal,'observed'));
+}finally{globalThis.fetch=realFetch}
+
 const original=globalThis.fetch;globalThis.fetch=async()=>({ok:true,json:async()=>({precipitationTotals:{key:'runs/../secrets'}})});try{await assert.rejects(()=>loadTotals(new AbortController().signal))}finally{globalThis.fetch=original}
 const [workflow,prepare]=await Promise.all([readFile(new URL('../ci/github/workflows/mid-ruc-preprocess.yml',import.meta.url),'utf8'),readFile(new URL('../tools/ruc/prepare_ruc_pages.py',import.meta.url),'utf8')]);assert.ok(workflow.includes('python tools/ruc/prepare_ruc_pages.py'));const sidecar=await readFile(new URL('../tools/ruc/run_ruc_native_sidecar.py',import.meta.url),'utf8');assert.ok(prepare.includes('run_all_stages(a.source)'),'Pages must invoke the isolated native orchestration');assert.ok(sidecar.includes('from build_precipitation_totals import build')&&sidecar.includes("output = source / 'precipitation-totals.json'")&&sidecar.includes('build(output)'),'Isolated totals builder must retain the same source output');assert.ok(prepare.includes("objects.append({'key':totals_key"));assert.ok(prepare.includes("__totals_{digest(totals_source)[:16]}"),'Independent ICON-D2 cycles require content-addressed objects.');
 console.log('ICON-D2 same-run time, nearest raster, coverage, stale-data rejection, manifest path and free pipeline verified.');
