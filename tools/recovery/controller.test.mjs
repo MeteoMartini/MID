@@ -9,18 +9,19 @@ const h={repository:REPO,repositoryId:String(RID),ref:'refs/heads/'+ROOT,protect
 const pins=JSON.parse(await readFile(new URL('../../ci/github/rulesets/mid-cd-claim-observed.json',import.meta.url))).rules;
 const required=['Source-Kern vollständig prüfen',...[1,2,3,4].map(n=>`Core-Regression · core-${n}/4`),'Heavy-Regression · heavy-browser-state ·','Heavy-Regression · heavy-native-map ·','Heavy-Regression · heavy-mountain-visual ·',...[1,2,3].map(n=>`Heavy-Regression · heavy-unified-map · ${n}/3`),'Agent-Quellstand vollständig prüfen','Determine whether complete original RUC admission is required'];
 const optional=['RUC +27h Kern, EPS und Gesamtpaket','Extremwetterpolygone · echte Browserpixel','Admit three genuine DWD 27h original runs, codec and contour (read-only)'];
-function fixture(change=()=>{},mode='success'){
+function fixture(change=()=>{},mode='success',request=m){
+ const m=request;
  const paths={},calls=[];let merged=false,ref,record;
  const set=(p,v)=>paths['repos/'+REPO+'/'+p]=v;
  set('actions/runs/300',{id:300,event:'workflow_dispatch',head_sha:h.rootSha,head_branch:ROOT,path:'.github/workflows/release-train-preflight.yml',run_attempt:1,repository:own,head_repository:own});
  set('actions/runs/300/approvals',[{state:'approved',user:{id:75040651},comment:challenge(m,h.rootSha),environments:[{id:7,name:ENVIRONMENT}]}]);
  for(const name of ['main','mid-stable'])set('branches/'+name,{name,protected:true,commit:{sha:m.baseSha}});
  set('branches/'+ROOT,{name:ROOT,protected:true,commit:{sha:h.rootSha}});
- const pr={number:m.pr,state:'open',merged:false,draft:false,mergeable:true,head:{sha:m.headSha,ref:'chatgpt/v0.9.85.562-example',repo:own},base:{sha:m.baseSha,ref:'main',repo:own},merge_commit_sha:sha('d')};set('pulls/1086',pr);
+ const pr={number:m.pr,state:'open',merged:false,draft:false,mergeable:true,head:{sha:m.headSha,ref:'chatgpt/v0.9.85.562-example',repo:own},base:{sha:m.baseSha,ref:'main',repo:own},merge_commit_sha:sha('d')};set('pulls/'+m.pr,pr);
  set('actions/runs/100',{id:100,path:'.github/workflows/chatgpt-pr-gate.yml',event:'pull_request',head_sha:m.headSha,status:'completed',conclusion:'success',repository:own,head_repository:own,run_attempt:1,pull_requests:[{number:m.pr,head:{sha:m.headSha,repo:own},base:{ref:'main',sha:m.baseSha,repo:own}}]});
  set('actions/runs/100/jobs?per_page=100',{total_count:16,jobs:[...required,...optional].map((name,i)=>({name,id:i+1,run_id:100,run_attempt:1,head_sha:m.headSha,status:'completed',conclusion:i<13?'success':'skipped'}))});
  for(const ref of [m.headSha,m.baseSha])set('contents/.github/workflows/chatgpt-pr-gate.yml?ref='+ref,{type:'file',sha:'0b0f19575020e95dd61bd16fe3a6e3b5c265d4a5'});
- set('pulls/1086/reviews?per_page=100',[]);
+ set('pulls/'+m.pr+'/reviews?per_page=100',[]);
  set('git/commits/'+sha('d'),{sha:sha('d'),tree:{sha:sha('e')},parents:[{sha:m.baseSha},{sha:m.headSha}]});
  set('actions/runs/200',{path:'.github/workflows/agent-source-release.yml',event:'workflow_run',head_sha:m.baseSha,conclusion:'failure',status:'completed',run_attempt:1,repository:own});
  set('actions/runs/200/jobs?per_page=100',{total_count:1,jobs:[{id:42,conclusion:'failure',steps:[{name:'Geprüften Agent-PR automatisch zusammenführen',conclusion:'failure'}]}]});
@@ -34,8 +35,8 @@ function fixture(change=()=>{},mode='success'){
   if(method==='GET'){
    if(path.includes('/git/ref/tags/mid-cd-claims/'))return {status:200,data:{ref,object:{sha:record,type:'commit'}}};
    if(path.endsWith('/git/ref/heads/main'))return {status:200,data:{object:{sha:sha('f')}}};
-   if(path.endsWith('/git/ref/heads/mid-stable'))return {status:200,data:{object:{sha:m.baseSha}}};
-   if(merged&&path.endsWith('/pulls/1086'))return {status:200,data:{...pr,merged:true,merge_commit_sha:sha('f'),merged_by:{login:'mid-release-bot-meteomartini[bot]',type:'Bot'}}};
+   if(path.endsWith('/git/ref/heads/mid-stable'))return {status:200,data:{object:{sha:paths['repos/'+REPO+'/branches/mid-stable'].commit.sha}}};
+   if(merged&&path.endsWith('/pulls/'+m.pr))return {status:200,data:{...pr,merged:true,merge_commit_sha:sha('f'),merged_by:{login:'mid-release-bot-meteomartini[bot]',type:'Bot'}}};
    assert.ok(Object.hasOwn(paths,path),'Unmodelled read: '+path);return {status:200,data:structuredClone(paths[path])};
   }
   if(path==='graphql')return {status:200,data:structuredClone(paths.graphql)};
@@ -218,4 +219,73 @@ test('bot log transport admits escaped raw bytes only into a bounded internal pi
  assert.deepEqual(seen.options.stdio,['ignore','pipe','pipe']);assert.equal(seen.options.timeout,30000);assert.equal(seen.options.maxBuffer,4*1024*1024);
  assert.equal(seen.options.env.GH_TOKEN,token);assert(!seen.args.includes(token));
  assert(text.includes(m.headSha));await assert.rejects(api.readBotLog(-1),/MID_RECOVERY_BOT_LOG_ID$/);
+});
+
+// A second, independently gated class: unpromoted package after proven
+// Core/Heavy failure, no writes/deployments, no A/B-triggering repair scope.
+const rm={...m,pr:1128,baseSha:'61d7e0d38b95abf0203043420be977990a1270c7'};
+const rs=sha('9'),oldSource=sha('8'),prefix='repos/'+REPO+'/';
+function predeployFixture(change=()=>{},mode='success'){
+ const f=fixture((p,pr)=>{
+  const set=(path,value)=>{p[prefix+path]=value};
+  p[prefix+'branches/mid-stable'].commit.sha=rs;
+  pr.changed_files=1;pr.head.ref='codex/v0.9.85.594-recovery';
+  set('pulls/1128/files?per_page=100&page=1',[{filename:'tools/ruc/verified_mid593_pages_baseline.py',status:'added',sha:sha('7')}]);
+  const pins={'tools/ci/protected-build-ab.mjs':'df0f4196b9718ebf5d316d60c769fed8049f1649','tools/ci/premerge-ab-admission.mjs':'0865ce8a011cdd24b001c5a6fc32a5ff30a5fb38','tools/ci/failed-release-evidence.mjs':'8f133566f43040fdae7a2ee0f76751a3cc36bbea'};
+  for(const [path,pin] of Object.entries(pins))set('contents/'+path+'?ref='+rm.baseSha,{type:'file',sha:pin});
+  set('commits/'+rm.baseSha,{sha:rm.baseSha,parents:[{sha:oldSource}],author:{login:'mid-release-bot-meteomartini[bot]'},committer:{login:'mid-release-bot-meteomartini[bot]'},files:[{filename:'MID-professional-replacement.zip',status:'modified'}]});
+  set('commits/'+oldSource,{sha:oldSource,parents:[{sha:rs}]});
+  const run={id:400,path:'.github/workflows/install-mid.yml',head_branch:'main',head_sha:rm.baseSha,event:'workflow_dispatch',status:'completed',conclusion:'failure',run_attempt:2};
+  set('actions/runs/400',run);
+  set('actions/workflows/install-mid.yml/runs?per_page=100&head_sha='+rm.baseSha,{total_count:2,workflow_runs:[run,{id:401,head_sha:rm.baseSha,event:'push',status:'completed',conclusion:'skipped'}]});
+  const absent=['Vollständig geprüften Release sammeln und committen','Geprüften MID-Worker sicher automatisch veröffentlichen',...[1,2,3].map(n=>'MID auf GitHub Pages veröffentlichen · Versuch '+n),'Erfolgreichen Pages-/Worker-Release finalisieren'];
+  for(let attempt=1;attempt<=2;attempt++)set('actions/runs/400/attempts/'+attempt+'/jobs?per_page=100',{total_count:7,jobs:[...absent,'Release-Core, Build, Audit und iOS prüfen'].map((name,i)=>({id:attempt*100+i,run_id:400,run_attempt:attempt,status:'completed',conclusion:i===6?'failure':'skipped',name,steps:[]}))});
+  p[prefix+'actions/runs/100/jobs?per_page=100'].jobs.find(j=>j.name===optional[2]).conclusion='success';
+  change(p,pr);
+ },mode,rm);
+ f.api.readBotLog=async()=> 'EXPECTED_HEAD_SHA: '+rm.headSha+'\nPR_NUMBER: '+rm.pr+'\nEXPECTED_SOURCE_BASE_SHA: '+rm.baseSha+'\nMID_PREMERGE_AB_SNAPSHOT\n';
+ return f;
+}
+test('predeploy recovery preserves owner approval, Source gates, old Stable and single reservation/merge/resume',async()=>{
+ const f=predeployFixture();const r=await recover(f.api,rm,h,pins);
+ assert.equal(r.stablePromoted,false);assert.equal(r.releaseAuthorized,false);
+ assert.equal(f.calls.filter(c=>c.method==='PUT').length,1);
+ assert.equal(f.calls.filter(c=>c.path.endsWith('/rerun-failed-jobs')).length,1);
+ const receipt=JSON.parse(f.calls.find(c=>c.path.endsWith('/git/blobs')).body.content);
+ assert.equal(receipt.predeploy.stableSha,rs);assert.equal(receipt.predeploy.installerRunId,400);
+ assert.equal(receipt.predeploy.installerAttempt,2);assert.equal(receipt.predeploy.requiresOriginalRuc,true);
+ assert.ok(f.calls.length<100);
+});
+test('predeploy observation is fully read-only and never grants execution authority',async()=>{
+ const f=predeployFixture();const r=await preflight(f.api,rm,h,{readOnlyObservation:true});
+ assert.equal(r.predeploy.stableSha,rs);assert.equal(writes(f.calls).length,0);
+});
+for(const [name,mutate] of [
+ ['owner challenge',p=>p[prefix+'actions/runs/300/approvals'][0].comment+='x'],
+ ['mandatory source gate',p=>p[prefix+'actions/runs/100/jobs?per_page=100'].jobs[0].conclusion='failure'],
+ ['original RUC gate',p=>p[prefix+'actions/runs/100/jobs?per_page=100'].jobs.find(j=>j.name===optional[2]).conclusion='skipped'],
+ ['A/B scope',p=>p[prefix+'pulls/1128/files?per_page=100&page=1'][0].filename='tools/ci/installer-build-reuse.mjs'],
+ ['renamed A/B scope',p=>Object.assign(p[prefix+'pulls/1128/files?per_page=100&page=1'][0],{status:'renamed',previous_filename:'.github/workflows/install-mid.yml'})],
+ ['unknown policy',p=>p[prefix+'contents/tools/ci/protected-build-ab.mjs?ref='+rm.baseSha].sha=sha('0')],
+ ['live installer',p=>p[prefix+'actions/runs/400'].status='in_progress'],
+ ['too many attempts',p=>p[prefix+'actions/runs/400'].run_attempt=5],
+ ['incomplete history',p=>p[prefix+'actions/runs/400/attempts/1/jobs?per_page=100'].jobs.pop()],
+ ['deployment effect',p=>Object.assign(p[prefix+'actions/runs/400/attempts/1/jobs?per_page=100'].jobs[0],{conclusion:'success',steps:[{name:'write'}]})],
+ ['foreign stable lineage',p=>p[prefix+'commits/'+oldSource].parents[0].sha=sha('0')],
+ ['competing installer',p=>{const i=p[prefix+'actions/workflows/install-mid.yml/runs?per_page=100&head_sha='+rm.baseSha];i.workflow_runs.push({...i.workflow_runs[0],id:402});i.total_count++}],
+ ['source workflow',p=>p[prefix+'contents/.github/workflows/chatgpt-pr-gate.yml?ref='+rm.headSha].sha=sha('0')],
+])test('predeploy blocks '+name+' before any write',async()=>{
+ const f=predeployFixture(mutate);await assert.rejects(recover(f.api,rm,h,pins));assert.equal(writes(f.calls).length,0);
+});
+test('predeploy mutable history drift and post-reservation drift cannot reach merge',async()=>{
+ for(const afterClaim of [false,true]){
+  const f=predeployFixture(),original=f.api;let reads=0;
+  const api=async(method,path,body)=>{
+   const r=await original(method,path,body);
+   if(method==='GET'&&path===prefix+'actions/runs/400'&&++reads===(afterClaim?4:2))r.data.run_attempt=3;
+   return r;
+  };api.readBotLog=original.readBotLog;
+  await assert.rejects(recover(api,rm,h,pins));assert.equal(f.calls.filter(c=>c.method==='PUT').length,0);
+  if(!afterClaim)assert.equal(writes(f.calls).length,0);
+ }
 });

@@ -1,4 +1,5 @@
 // Independent manual recovery root. Deliberately imports no production claim code.
+import {assessFailedReleaseEvidence,inspectPredeployFiles} from './predeploy-evidence.mjs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {isDeepStrictEqual as same} from 'node:util';
@@ -129,6 +130,49 @@ export async function readRecoveryPr(api,m,wait=ms=>new Promise(resolve=>setTime
  }
  fail('PR_MERGEABILITY_PENDING');
 }
+// Main!=Stable is a distinct, owner-approved predeploy recovery class. It
+// never relaxes ordinary A/B admission: any A/B trigger path remains blocked.
+export async function predeployContext(api,m,stableSha,pr){
+ const fixed={
+  'tools/ci/protected-build-ab.mjs':'df0f4196b9718ebf5d316d60c769fed8049f1649',
+  'tools/ci/premerge-ab-admission.mjs':'0865ce8a011cdd24b001c5a6fc32a5ff30a5fb38',
+  'tools/ci/failed-release-evidence.mjs':'8f133566f43040fdae7a2ee0f76751a3cc36bbea'
+ };
+ for(const [path,pin] of Object.entries(fixed)){
+  const file=await get(api,repo('contents/'+path+'?ref='+m.baseSha));
+  if(file?.type!=='file'||file.sha!==pin)fail('PREDEPLOY_POLICY');
+ }
+ if(!positive(pr.changed_files)||pr.changed_files>300)fail('PREDEPLOY_FILES');
+ const files=[];
+ for(let page=1;page<=Math.ceil(pr.changed_files/100);page++){
+  const batch=await get(api,repo('pulls/'+m.pr+'/files?per_page=100&page='+page));
+  if(!Array.isArray(batch)||batch.length!==Math.min(100,pr.changed_files-(page-1)*100))fail('PREDEPLOY_FILES');
+  files.push(...batch);
+ }
+ if(inspectPredeployFiles(files,pr.changed_files).length)fail('PREDEPLOY_AB_REQUIRED');
+ const inventoryPath='actions/workflows/install-mid.yml/runs?per_page=100&head_sha='+m.baseSha;
+ const inventory=await get(api,repo(inventoryPath));
+ if(!Array.isArray(inventory.workflow_runs)||inventory.total_count!==inventory.workflow_runs.length||inventory.total_count>100)fail('PREDEPLOY_HISTORY');
+ const candidates=inventory.workflow_runs.filter(r=>r.path==='.github/workflows/install-mid.yml'&&r.event==='workflow_dispatch');
+ if(candidates.length!==1)fail('PREDEPLOY_HISTORY');
+ const run=await get(api,repo('actions/runs/'+candidates[0].id));
+ if(!positive(run.run_attempt)||run.run_attempt>4)fail('PREDEPLOY_HISTORY');
+ const packet=await get(api,repo('commits/'+m.baseSha));
+ if(packet.parents?.length!==1||!SHA.test(packet.parents[0]?.sha))fail('PREDEPLOY_LINEAGE');
+ const source=await get(api,repo('commits/'+packet.parents[0].sha));
+ const attempts=[];
+ for(let attempt=1;attempt<=run.run_attempt;attempt++)attempts.push(await get(api,repo('actions/runs/'+run.id+'/attempts/'+attempt+'/jobs?per_page=100')));
+ const finalRun=await get(api,repo('actions/runs/'+run.id)),finalInventory=await get(api,repo(inventoryPath));
+ const main=await get(api,repo('branches/main')),stable=await get(api,repo('branches/mid-stable'));
+ if(!same(run,finalRun)||!same(inventory,finalInventory))fail('PREDEPLOY_DRIFT');
+ const evidence=assessFailedReleaseEvidence({main:m.baseSha,stable:stableSha,finalRefs:{main:main.commit?.sha,stable:stable.commit?.sha},packet,source,run,attempts,installerRuns:inventory});
+ if(evidence.eligibleForReview!==true||evidence.reason!=='PREDEPLOY_FAILURE_CONFIRMED'||evidence.mergeAuthorized!==false||evidence.releaseAuthorized!==false)fail('PREDEPLOY_UNVERIFIED');
+ // The immutable base pins the exact predecessor lineage; both repeated
+ // preflights bind these complete observations before the one recovery PUT.
+ return {kind:'verified-predeploy-no-ab-scope',stableSha,installerRunId:run.id,installerAttempt:run.run_attempt,
+  requiresOriginalRuc:files.some(f=>/^tools\/ruc\/.*\.(py|mjs)$/.test(f.filename)),
+  evidenceSha256:hash(JSON.stringify({run,attempts,inventory,files}))};
+}
 export async function preflight(api,m,host,{readOnlyObservation=false}={}){
  const own=r=>r?.id===RID&&r.full_name===REPO;
  const self=await get(api,repo('actions/runs/'+host.runId));
@@ -137,11 +181,16 @@ export async function preflight(api,m,host,{readOnlyObservation=false}={}){
  const root=await get(api,repo('branches/'+ROOT));
  if(root.name!==ROOT||root.protected!==true||root.commit?.sha!==host.rootSha)fail('ROOT_DRIFT');
  const main=await get(api,repo('branches/main')),stable=await get(api,repo('branches/mid-stable'));
- if(!main.protected||!stable.protected||main.commit?.sha!==m.baseSha||stable.commit?.sha!==m.baseSha)fail('BASE_DRIFT');
+ if(!main.protected||!stable.protected||main.commit?.sha!==m.baseSha||!SHA.test(stable.commit?.sha))fail('BASE_DRIFT');
+ const predeploy=stable.commit.sha!==m.baseSha;
+ if(predeploy&&m.operation!=='recover')fail('BASE_DRIFT');
  if(m.operation==='prepare-image')return {baseSha:m.baseSha};
  const pr=await readRecoveryPr(api,m);
+ const predeployEvidence=predeploy?await predeployContext(api,m,stable.commit.sha,pr):null;
  for(const ref of [m.headSha,m.baseSha]){const workflow=await get(api,repo('contents/.github/workflows/chatgpt-pr-gate.yml?ref='+ref));if(workflow.type!=='file'||workflow.sha!==SOURCE_WORKFLOW_BLOB)fail('SOURCE_WORKFLOW');}
- sourceQualified(await get(api,repo('actions/runs/'+m.sourceRunId)),await get(api,repo('actions/runs/'+m.sourceRunId+'/jobs?per_page=100')),m);
+ const sourceRun=await get(api,repo('actions/runs/'+m.sourceRunId)),sourceJobs=await get(api,repo('actions/runs/'+m.sourceRunId+'/jobs?per_page=100'));
+ sourceQualified(sourceRun,sourceJobs,m);
+ if(predeployEvidence?.requiresOriginalRuc&&sourceJobs.jobs.find(j=>j.name==='Admit three genuine DWD 27h original runs, codec and contour (read-only)')?.conclusion!=='success')fail('PREDEPLOY_ORIGINAL_RUC');
  const reviews=await get(api,repo('pulls/'+m.pr+'/reviews?per_page=100'));
  if(!Array.isArray(reviews)||reviews.length>=100||reviews.some(r=>r.state==='CHANGES_REQUESTED'))fail('REVIEWS');
  const q=await api('POST','graphql',{query:'query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){headRefOid isDraft state reviewThreads(first:100){pageInfo{hasNextPage} nodes{isResolved}}}}}',variables:{owner:'MeteoMartini',name:'MID',number:m.pr}});
@@ -156,8 +205,8 @@ export async function preflight(api,m,host,{readOnlyObservation=false}={}){
  if(typeof api.readBotLog!=='function')fail('BOT_ASSOCIATION');
  const log=await api.readBotLog(jobs.jobs[0].id);
  const clean=log.replace(/\x1b\[[0-9;]*m/g,'');
- if(!new RegExp('(?:^|\\n)[^\\n]*EXPECTED_HEAD_SHA: '+m.headSha+'\\r?(?:\\n|$)').test(clean)||!new RegExp('(?:^|\\n)[^\\n]*PR_NUMBER: '+m.pr+'\\r?(?:\\n|$)').test(clean)||!new RegExp('(?:^|\\n)[^\\n]*EXPECTED_SOURCE_BASE_SHA: '+m.baseSha+'\\r?(?:\\n|$)').test(clean)||!clean.includes('MID_SOURCE_CLAIM_MID_CLAIM_POLICY_UNVERIFIED'))fail('BOT_ASSOCIATION');
- return{treeSha:synthetic.tree.sha,syntheticSha:synthetic.sha,baseSha:m.baseSha};
+ if(!new RegExp('(?:^|\\n)[^\\n]*EXPECTED_HEAD_SHA: '+m.headSha+'\\r?(?:\\n|$)').test(clean)||!new RegExp('(?:^|\\n)[^\\n]*PR_NUMBER: '+m.pr+'\\r?(?:\\n|$)').test(clean)||!new RegExp('(?:^|\\n)[^\\n]*EXPECTED_SOURCE_BASE_SHA: '+m.baseSha+'\\r?(?:\\n|$)').test(clean)||!clean.includes(predeploy?'MID_PREMERGE_AB_SNAPSHOT':'MID_SOURCE_CLAIM_MID_CLAIM_POLICY_UNVERIFIED'))fail('BOT_ASSOCIATION');
+ return{treeSha:synthetic.tree.sha,syntheticSha:synthetic.sha,baseSha:m.baseSha,...(predeployEvidence?{predeploy:predeployEvidence}:{})};
 }
 export async function recover(api,m,host,pins){
  const plan=await preflight(api,m,host);if(m.operation!=='recover')fail('OPERATION');
@@ -165,7 +214,7 @@ export async function recover(api,m,host,pins){
  if(scope.total_count!==1||scope.repositories?.length!==1||scope.repositories[0].id!==RID||scope.repositories[0].full_name!==REPO)fail('APP_SCOPE');
  const app=await get(api,'apps/mid-release-bot-meteomartini');if(app.id!==5059236)fail('APP_ID');
  const live=await Promise.all([28565059,28564924].map(id=>get(api,repo('rulesets/'+id))));policies(live,pins);
- const bytes=JSON.stringify({schema:'mid.recovery-reservation.v1',manifest:m,treeSha:plan.treeSha,approval:challenge(m,host.rootSha)});
+ const bytes=JSON.stringify({schema:'mid.recovery-reservation.v1',manifest:m,treeSha:plan.treeSha,approval:challenge(m,host.rootSha),...(plan.predeploy?{predeploy:plan.predeploy}:{})});
  const blob=await api('POST',repo('git/blobs'),{content:bytes,encoding:'utf-8'});
  const blobSha=createHash('sha1').update('blob '+Buffer.byteLength(bytes)+'\0'+bytes).digest('hex');if(blob.status!==201||blob.data.sha!==blobSha)fail('RECORD');
  const tree=await api('POST',repo('git/trees'),{tree:[{path:'recovery.json',mode:'100644',type:'blob',sha:blobSha}]});if(tree.status!==201||!SHA.test(tree.data.sha))fail('RECORD');
@@ -184,7 +233,7 @@ export async function recover(api,m,host,pins){
  const c=await get(api,repo('git/commits/'+pr.merge_commit_sha));
  if(c.tree?.sha!==plan.treeSha||!same(c.parents?.map(x=>x.sha),[m.baseSha]))fail('MERGE_TREE');
  const main=await get(api,repo('git/ref/heads/main')),stable=await get(api,repo('git/ref/heads/mid-stable'));
- if(main.object?.sha!==c.sha||stable.object?.sha!==m.baseSha||(merge&&!(merge.status===200&&merge.data.merged===true&&merge.data.sha===c.sha)))fail('MERGE_DRIFT');
+ if(main.object?.sha!==c.sha||stable.object?.sha!==(plan.predeploy?.stableSha??m.baseSha)||(merge&&!(merge.status===200&&merge.data.merged===true&&merge.data.sha===c.sha)))fail('MERGE_DRIFT');
  const resumed=await api('POST',repo('actions/runs/'+m.failedBotRunId+'/rerun-failed-jobs'),{});
  if(resumed.status!==201)fail('RESUME_UNKNOWN');
  return{schema:'mid.recovery-result.v1',mergeSha:c.sha,treeSha:plan.treeSha,claimRef:ref,resumeRequested:true,releaseAuthorized:false,stablePromoted:false};
