@@ -1,3 +1,8 @@
+## MID v0.9.85.590 · 2026-12-08 · Verlässlichere Geländekorrekturen und Neuschnee-Zeitfenster
+
+- LC2.3: selektiver Acht-Pfad-Intake der Donoren 4401c8d50b9e80ceea8aeb97ec06a26d8e060124 (#1045) und dce315538291999eb5b48936ab094ca25e7086d5 (#510) aus Vorbereitungs-Draft #1121 HEAD d51f125df5cd3d316c12a927330fc478a7484a86; a4c43585ff927fbfeab22fb8319ab93741143558 wegen Überlappung nicht zusätzlich importiert. Sieben Vorblobs und ein neuer Pfad auf .589 unverändert. Keine neuen Provider, Abhängigkeiten, Workflow- oder Berechtigungsänderungen.
+- Vorbereitungs-QA: Vitest erfolgreich; gezielte Prüfung wegen fremdem Diff durch Vorgängerpromotion blockiert, SHA-Cleaner MID_CLEANER_STABLE_DRIFT. Kein grünes kombiniertes Gate übernommen. Auf .589 neu qualifizieren: native DEM-/Cache-, Zeitfenster-/DST-/Units-/UI-/Aggregate-Regressionen, unabhängige Reviews, vollständige Source-/Installer-/Deployment-Gates. #1045/#510 bleiben wegen Radar/UTCI/TAWES/zeitlicher Provenienz offen; #914/#923 bleiben offen. Rollback vor Merge: Draft halten; danach regulärer qualifizierter Gegenrelease.
+
 ## MID v0.9.85.589 · 2026-12-08 · Verlässlichere lokale Prognosekorrekturen und koordinierte Updates
 
 - Selektiver Intake von d432a443b0d346e9f37d7f1849e13b3b6fb8818d (#1045) und 9388ada80f2421ba846f984a14af857f37790b83 (#526), 17 unveränderte Endblobs und Registry-policy-only auf aktueller Version. Frühere RC-Teilpakete nicht erneut aufnehmen. Keine Workflow-, Berechtigungs- oder Kostenänderung.

@@ -1,3 +1,8 @@
+# MID v0.9.85.590
+
+- Ungültige Höhenprofile werden nicht als gültige Geländedaten übernommen. Ältere ungeprüfte Geländecache-Einträge werden bedarfsgerecht ersetzt.
+- 24- und 48-Stunden-Neuschneesummen beruhen auf vollständigen nativen Stundenintervallen mit ausgewiesenem Bezugszeitraum; fehlende Werte werden nicht als null Zentimeter dargestellt.
+
 # MID v0.9.85.589
 
 - Fehlende MOSMIX-Zustandswerte lösen keine künstliche Nullkorrektur aus. Echte numerische Nullwerte und vorhandene gültige Korrekturgewichte bleiben erhalten.

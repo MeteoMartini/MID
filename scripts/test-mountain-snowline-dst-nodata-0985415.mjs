@@ -110,3 +110,52 @@ assert.equal(vm.runInContext('nearestHourlyIndex(weather)',pointContext),0,'Vali
 assert.ok(mountain.includes('if(!Number.isFinite(epoch)||epoch<=previous)return []'),'Daily summaries must reject invalid/repeated provider time axes rather than report plausible quantities');
 
 console.log('MID mountain ensemble: DST-independent UTC Unix seconds; missing uncertainty stays a visual/data gap, real zero remains zero.');
+
+
+function runSnowWindowFixtures(calc,eq){
+ const H=3600000,origin=Date.parse('2026-12-08T08:00:00Z'),now=origin+H/2;
+ const fixture=(offset=0,zone='UTC',base=origin)=>{
+  const hours=Array.from({length:110},(_,i)=>i-30);
+  return {timezone:zone,utc_offset_seconds:offset,hourly_units:{snowfall:'cm'},hourly:{time:hours.map(i=>new Date(base+i*H+offset*1000).toISOString().slice(0,16)),snowfall:hours.map(()=>1)}};
+ };
+ const index=(row,stamp)=>row.hourly.time.indexOf(new Date(stamp+row.utc_offset_seconds*1000).toISOString().slice(0,16));
+ let count=0;const check=(actual,expected)=>{eq(actual,expected);count++};
+ let a=calc(fixture(),now);check(a.past24,24);check(a.next24,24);check(a.next48,48);check(a.windows.past24.startEpoch,origin-24*H);check(a.windows.past24.endEpoch,origin);check(a.windows.next24.startEpoch,origin+H);check(a.windows.next24.endEpoch,origin+25*H);check(a.windows.next48.endEpoch,origin+49*H);check(a.windows.referenceEpoch,now);
+ a=calc(fixture(),origin);check(a.past24,24);check(a.next24,24);check(a.windows.next24.startEpoch,origin);check(a.windows.next24.endEpoch,origin+24*H);
+ for(const stamp of [origin+2*H,origin+25*H,origin+12*H]){
+  for(const bad of [null,undefined,false,true,'0','2','',NaN,Infinity,-Infinity,-.1,[],{}]){
+   let f=fixture();f.hourly.snowfall[index(f,stamp)]=bad;a=calc(f,now);check(a.next24,NaN);check(a.past24,24);check(a.next48,NaN);
+  }
+  let f=fixture();let i=index(f,stamp);f.hourly.time.splice(i,1);f.hourly.snowfall.splice(i,1);a=calc(f,now);check(a.next24,NaN);check(a.past24,24);check(a.next48,NaN);
+ }
+ let f=fixture();f.hourly.snowfall.fill(0);a=calc(f,now);check(a.past24,0);check(a.next24,0);check(a.next48,0);
+ f=fixture();f.hourly.snowfall[index(f,origin+2*H)]=80;check(calc(f,now).next24,103);
+ f=fixture();f.hourly.snowfall[index(f,origin+H)]=100;check(calc(f,now).next24,24);check(calc(f,now).past24,24);
+ f=fixture();f.hourly.snowfall[index(f,origin+25*H)]=100;check(calc(f,now).next24,123);
+ f=fixture();f.hourly.snowfall[index(f,origin+26*H)]=100;check(calc(f,now).next24,24);check(calc(f,now).next48,147);
+ f=fixture();f.hourly.snowfall[index(f,origin-23*H)]=2;check(calc(f,now).past24,25);
+ f=fixture();f.hourly.snowfall[index(f,origin-24*H)]=200;check(calc(f,now).past24,24);
+ f=fixture();f.hourly.snowfall.pop();check(calc(f,now).next24,NaN);
+ f=fixture();f.hourly.time[32]=f.hourly.time[31];check(calc(f,now).next24,NaN);
+ f=fixture();[f.hourly.time[32],f.hourly.time[33]]=[f.hourly.time[33],f.hourly.time[32]];check(calc(f,now).next24,NaN);
+ for(const unit of [undefined,null,'m','mm','inch']){f=fixture();f.hourly_units={snowfall:unit};check(calc(f,now).next24,NaN)}
+ for(const offset of [undefined,null,'0',NaN,18*3600+1]){f=fixture();f.utc_offset_seconds=offset;check(calc(f,now).next24,NaN)}
+ f=fixture(3600,'Europe/Vienna');check(calc(f,now).next24,24);
+ f=fixture(0,'Europe/Vienna');check(calc(f,now).next24,NaN);
+ f=fixture(0,'Not/AZone');check(calc(f,now).next24,NaN);
+ f=fixture(19800,'Asia/Kolkata',origin+H/2);a=calc(f,origin+H*.75);check(a.past24,24);check(a.next24,24);check(a.windows.next24.startEpoch,origin+1.5*H);
+ for(const dst of ['2026-03-28T12:00:00Z','2026-10-24T12:00:00Z']){
+  const d=Date.parse(dst),offset=dst.includes('03-')?3600:7200;
+  a=calc(fixture(offset,'Europe/Vienna',d),d+H/2);check(a.past24,24);check(a.next24,NaN);check(a.next48,NaN);check(a.windows.next24,undefined);
+ }
+ check(calc(fixture(),NaN).next24,NaN);
+ return count;
+}
+const snowEpochStart=mountain.indexOf('export function mountainTimeEpoch('),snowEpochEnd=mountain.indexOf('\nfunction nearestHourlyIndex(',snowEpochStart),snowWindowStart=mountain.indexOf('function snowfallSums('),snowWindowEnd=mountain.indexOf('\nfunction mountainSeriesValue(',snowWindowStart);
+assert.ok(snowEpochStart>=0&&snowEpochEnd>snowEpochStart&&snowWindowStart>=0&&snowWindowEnd>snowWindowStart);
+const snowWindowContext={Date,Number,Math,Map,Intl};vm.createContext(snowWindowContext);
+vm.runInContext(stripTypeScriptTypes(mountain.slice(snowEpochStart,snowEpochEnd).replace('export function','function')+'\n'+mountain.slice(snowWindowStart,snowWindowEnd)),snowWindowContext);
+const snowWindowCalc=(weather,now)=>{snowWindowContext.weather=weather;snowWindowContext.now=now;return vm.runInContext('snowfallSums(weather,now)',snowWindowContext)};
+assert.equal(runSnowWindowFixtures(snowWindowCalc,(actual,expected)=>assert.equal(actual,expected)),178);
+assert.ok(view.includes("mountainSnowWindowText(summit,'next24',true)")&&view.includes("mountainSnowWindowText(level,'past24',true)"),'Visible/accessible interval provenance is required');
+console.log('Native snowfall interval windows: 178 assertions passed.');
