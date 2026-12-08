@@ -17,7 +17,7 @@ export type SurroundingsCloudImage={
  originalTimes?:[string,string];
  sigwxTime?:string;
 };
-export type SurroundingsCloudResult={image:SurroundingsCloudImage|null;loading:boolean;unavailable:boolean;times:number[];target:number|undefined};
+export type SurroundingsCloudResult={image:SurroundingsCloudImage|null;loading:boolean;unavailable:boolean;times:number[];target:number|undefined;retry?:()=>void};
 // Current admitted catalogues are hourly. Higher cadence requires a separately
 // qualified native paired inventory; do not infer it from temperature or radar.
 export const SURROUNDINGS_CLOUD_HORIZON_HOURS=6;
@@ -165,16 +165,22 @@ export function selectSurroundingsCloudTime(times:readonly number[],requested:nu
  return times[0];
 }
 
+export function surroundingsCloudRetryScope(enabled:boolean,loading:boolean,unavailable:boolean,hasImage:boolean,target:number|undefined):'catalogue'|'frame'|undefined{
+ if(!enabled||loading||!unavailable||hasImage)return undefined;
+ return target!==undefined&&Number.isFinite(target)?'frame':'catalogue';
+}
+
 export function useSurroundingsCloudImage(enabled:boolean,lat:number,lon:number,now:number,requestedTime?:number):SurroundingsCloudResult{
+ const [catalogueRetry,setCatalogueRetry]=useState(0);
+ const [frameRetry,setFrameRetry]=useState(0);
  const catalogueKey=enabled&&Number.isFinite(now)&&Number.isFinite(lat)&&Number.isFinite(lon)
-  ?JSON.stringify([lat,lon,Math.floor(now/HOUR)]):'';
+  ?JSON.stringify([lat,lon,Math.floor(now/HOUR),catalogueRetry]):'';
  const [catalogue,setCatalogue]=useState<{key:string;inventory:CloudInventory|null}>();
- const [rejected,setRejected]=useState<{key:string;times:number[]}>({key:'',times:[]});
  const [result,setResult]=useState<{key:string;image:SurroundingsCloudImage|null;loading:boolean;unavailable:boolean}>({key:'',image:null,loading:enabled,unavailable:false});
  // One bounded metadata discovery per active location/hour, not per slider tick.
  // Keep independent provider failure isolated; no eager raster download.
  useEffect(()=>{
-  if(!catalogueKey){setCatalogue(undefined);setRejected({key:'',times:[]});setResult({key:'',image:null,loading:false,unavailable:false});return}
+  if(!catalogueKey){setCatalogue(undefined);setResult({key:'',image:null,loading:false,unavailable:false});return}
   const controller=new AbortController();
   // Each inventory can complete independently; a stalled fallback must not
   // erase an already validated established catalogue on the shared deadline.
@@ -189,10 +195,9 @@ export function useSurroundingsCloudImage(enabled:boolean,lat:number,lon:number,
   return()=>{window.clearTimeout(timeout);controller.abort()};
  },[catalogueKey]);
  const inventory=catalogueKey&&catalogue&&catalogue.key===catalogueKey?catalogue.inventory:undefined;
- const blocked=rejected.key===catalogueKey?rejected.times:[];
- const times=inventory?chooseSurroundingsCloudTimeline(inventory.established?.index.models??{},inventory.native?.index??null,now,blocked):[];
+ const times=inventory?chooseSurroundingsCloudTimeline(inventory.established?.index.models??{},inventory.native?.index??null,now):[];
  const target=selectSurroundingsCloudTime(times,requestedTime);
- const requestKey=target!==undefined&&inventory?JSON.stringify([catalogueKey,target]):'';
+ const requestKey=target!==undefined&&inventory?JSON.stringify([catalogueKey,target,frameRetry]):'';
  useEffect(()=>{
   if(!requestKey||!inventory||target===undefined)return;
   const controller=new AbortController();
@@ -231,17 +236,15 @@ export function useSurroundingsCloudImage(enabled:boolean,lat:number,lon:number,
   };
  // The key changes on every selected validity or UTC-hour transition; minute ticks must not restart transport.
  },[requestKey,inventory,lat,lon,target]);
- // A catalogue reference is not local coverage. Reject a failed selection once
- // for this catalogue/location, then navigate to another available original.
- // A still-valid identical original can remain visible during a failed refresh.
- useEffect(()=>{
-  if(requestKey&&result.key===requestKey&&result.unavailable&&!result.image&&target!==undefined){
-   setRejected(previous=>previous.key===catalogueKey&&previous.times.includes(target)?previous:
-    {key:catalogueKey,times:[...(previous.key===catalogueKey?previous.times:[]),target]});
-  }
- },[requestKey,result.key,result.unavailable,result.image,target,catalogueKey]);
+ // Transport/coverage failures are not proof that an advertised original is absent.
+ // Keep the selected UTC slot; only a user action can retry or choose another slot.
  const active=result.key===requestKey&&Boolean(requestKey);
  const image=enabled&&active&&target!==undefined&&result.image&&matchesSurroundingsCloudRequest(result.image,lat,lon,target)&&admissibleSurroundingsCloudTime(result.image.validTime,result.image.run,target,now)?result.image:null;
- return {image,loading:enabled&&(inventory===undefined||target!==undefined&&(!active||result.loading)),
-  unavailable:enabled&&(inventory===null||Boolean(inventory&&!times.length)||active&&result.unavailable),times,target};
+ const loading=enabled&&(inventory===undefined||target!==undefined&&(!active||result.loading));
+ const unavailable=enabled&&(inventory===null||Boolean(inventory&&!times.length)||active&&result.unavailable);
+ const retryScope=surroundingsCloudRetryScope(enabled,loading,unavailable,Boolean(image),target);
+ return {image,loading,unavailable,times,target,...(retryScope?{retry:()=>{
+  if(retryScope==='catalogue')setCatalogueRetry(value=>value+1);
+  else setFrameRetry(value=>value+1);
+ }}:{})};
 }

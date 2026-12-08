@@ -760,14 +760,16 @@ async function verifySurroundings(width,theme){
   const cloudReads=[];
   // Hold wall-clock validity fixed within this profile; timers/RAF still run.
   await page.clock.setFixedTime(new Date(now));
-  let noCloudCatalogue=false;
+  let noCloudCatalogue=false,failSelectedCloudFrame=false;
   await page.route('**/ruc/**',async route=>{
    const url=new URL(route.request().url()),path=url.pathname;
    if(path==='/ruc/latest.json')return noCloudCatalogue?route.fulfill({status:404,body:'No catalogue'}):route.fulfill({json:{synopticFields:{key:sparseKey}}});
    if(!noCloudCatalogue&&path==='/ruc/'+sparseKey)return route.fulfill({body:sparseIndex,contentType:'application/json'});
    const file=path.split('/').at(-1);
    if(!noCloudCatalogue&&path.startsWith('/ruc/'+sparseKey.slice(0,-10))&&originalRefs.some(ref=>ref.file===file)){
-    cloudReads.push(file);return route.fulfill({body:synopticObjects.get(file),contentType:'application/octet-stream'});
+    cloudReads.push(file);
+    if(failSelectedCloudFrame&&file===originalRefs[1].file)return route.fulfill({status:503,body:'Temporary original fetch failure'});
+    return route.fulfill({body:synopticObjects.get(file),contentType:'application/octet-stream'});
    }
    return route.fulfill({status:404,body:'No original'});
   });
@@ -825,7 +827,19 @@ async function verifySurroundings(width,theme){
   assert.equal(await quarter.getAttribute('max'),'2','Missing hours must not create selectable positions');
   assert.equal(await cloudPrev.isDisabled(),true);
   assert.deepEqual([...new Set(cloudReads)],[originalRefs[0].file],'Do not eagerly load other model frames');
+  if(width===390&&theme==='dark')failSelectedCloudFrame=true;
   await cloudNext.click();
+  if(failSelectedCloudFrame){
+   const retry=page.getByRole('button',{name:'Erneut versuchen',exact:true});
+   await retry.waitFor({timeout:30000});
+   assert.equal(await quarter.inputValue(),'1','Transient failure cannot silently change selected time');
+   assert.ok((await quarter.getAttribute('aria-valuetext'))?.includes(timeFormat.format(validTimes[1])),'Failed selection retains its absolute requested validity');
+   assert.ok((await quarter.getAttribute('aria-valuetext'))?.includes('Originaltermin nicht bestätigt'));
+   assert.ok(!cloudReads.includes(originalRefs[2].file),'No automatic cascade into the next advertised hour');
+   assert.ok(await retry.evaluate(node=>node.getBoundingClientRect().height>=44),'Retry remains touch accessible');
+   failSelectedCloudFrame=false;
+   await retry.click();
+  }
   await waitOriginal(1);
   assert.deepEqual([...new Set(cloudReads)].sort(),originalRefs.slice(0,2).map(ref=>ref.file).sort(),'Do not eagerly load the +06 original');
   await cloudNext.click();

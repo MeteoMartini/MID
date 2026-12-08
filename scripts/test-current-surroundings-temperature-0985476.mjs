@@ -202,6 +202,13 @@ assert.ok(component.includes('Original-Modelltermin ohne zeitliche Interpolation
  cloudSource.includes('Date.parse(ref.time)===now&&weatherRefs.some')&&cloudSource.includes('Number.isFinite(data.cloud[idx])&&Number.isFinite(data.weather[idx])'),
  'Original-only display requires both cloud and WW values at the site; a true zero remains valid');
 const chooseTimeline=cloudExports.chooseSurroundingsCloudTimeline,selectTime=cloudExports.selectSurroundingsCloudTime;
+const retryScope=cloudExports.surroundingsCloudRetryScope;
+for(const enabled of [false,true])for(const loading of [false,true])for(const unavailable of [false,true])for(const hasImage of [false,true])for(const target of [undefined,NaN,0,utcAt]){
+ assert.equal(retryScope(enabled,loading,unavailable,hasImage,target),enabled&&!loading&&unavailable&&!hasImage?(Number.isFinite(target)?'frame':'catalogue'):undefined);
+}
+assert.ok(!cloudSource.includes('setRejected('),'Unclassified fetch failure must not start another time slot automatically');
+assert.ok(cloudSource.includes('JSON.stringify([catalogueKey,target,frameRetry])')&&cloudSource.includes('Math.floor(now/HOUR),catalogueRetry]'),'Explicit retry epochs are isolated by request scope');
+assert.ok(component.includes('onClick={cloudForecast.retry}')&&component.includes('cloudPendingText'),'Selected but unconfirmed time remains visible and explicitly retryable');
 const hour=3600000,firstHour=Math.floor(utcAt/hour)*hour;
 const hourly=Array.from({length:7},(_,i)=>firstHour+i*hour);
 const quarters=Array.from({length:25},(_,i)=>firstHour+i*900000);

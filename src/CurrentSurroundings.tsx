@@ -174,6 +174,7 @@ export default function CurrentSurroundings(props:Props){
  const datedClockFormat=useMemo(()=>new Intl.DateTimeFormat('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:timezone}),[timezone]);
  const clock=(time:number)=>clockFormat.format(time);
  const datedClock=(time:number)=>datedClockFormat.format(time);
+ const cloudPendingText=Number.isFinite(cloudTarget)?`${datedClock(cloudTarget)} Uhr · ${cloudPaintStatus==='error'?'Kartenbild nicht darstellbar':cloudForecast.unavailable&&!cloudForecast.image?'Originaltermin nicht bestätigt':'Originaltermin wird geprüft …'}`:cloudForecast.loading?'Originaltermine werden geprüft …':'Keine verfügbaren Originaltermine bestätigt';
  useEffect(()=>{
   if(mode!=='radar'||!radar||target===undefined)return;
   const img=new Image();
@@ -290,11 +291,12 @@ export default function CurrentSurroundings(props:Props){
   {mode==='cloud'&&<div className="current-surroundings-cloud-timeline" role="group" aria-label="Wolken und SigWx: verfügbare Stundenoriginale bis +6 Stunden">
    <button type="button" aria-label="Wolkenprognose vorheriger Originaltermin" disabled={!cloudForecast.times.length||cloudStep===0} onClick={()=>setRequestedCloudTime(cloudForecast.times[cloudStep-1])}>Zurück</button>
    <input type="range" min={0} max={Math.max(0,cloudForecast.times.length-1)} step={1} value={cloudStep} disabled={cloudForecast.times.length<2}
-    aria-label={`Wolkenprognose: ${cloudDisplayTime===undefined?'Originaltermin nicht bestätigt':datedClock(cloudDisplayTime)+' Uhr'}`}
-    aria-valuetext={cloudDisplayTime===undefined?'Originaltermin nicht bestätigt':`${cloudRelativeLabel} · ${datedClock(cloudDisplayTime)} Uhr`}
+    aria-label={`Wolkenprognose: ${cloudDisplayTime===undefined?cloudPendingText:datedClock(cloudDisplayTime)+' Uhr'}`}
+    aria-valuetext={cloudDisplayTime===undefined?cloudPendingText:`${cloudRelativeLabel} · ${datedClock(cloudDisplayTime)} Uhr`}
     onChange={event=>setRequestedCloudTime(cloudForecast.times[Number(event.target.value)])}/>
    <button type="button" aria-label="Wolkenprognose nächster Originaltermin" disabled={!cloudForecast.times.length||cloudStep===cloudForecast.times.length-1} onClick={()=>setRequestedCloudTime(cloudForecast.times[cloudStep+1])}>Weiter</button>
-   <output aria-live="polite" className="current-surroundings-time-readout">{cloudDisplayTime!==undefined?`${cloudRelativeLabel} · ${datedClock(cloudDisplayTime)} Uhr`:cloudPaintStatus==='error'?'Kartenbild nicht darstellbar':cloudForecast.loading||cloudForecast.image?'Originaltermin wird geprüft …':'Keine verfügbaren Originaltermine'}</output>
+   <output aria-live="polite" className="current-surroundings-time-readout">{cloudDisplayTime!==undefined?`${cloudRelativeLabel} · ${datedClock(cloudDisplayTime)} Uhr`:cloudPendingText}</output>
+   {cloudForecast.retry&&<button type="button" className="current-surroundings-retry" onClick={cloudForecast.retry}>Erneut versuchen</button>}
   </div>}
   {mode==='radar'&&<>
    <div className="current-surroundings-cloud-timeline" role="group" aria-label="Radar und Satellit: Originaltermine in 15-Minuten-Schritten">
