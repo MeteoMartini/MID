@@ -72,7 +72,7 @@ const {build}=await import('esbuild');
 const snowBundle=await build({stdin:{contents:"export {validatedGeoSphereSnowMeasurement} from './mountainSnowObservation';",loader:'ts',resolveDir:new URL('src/',root).pathname},bundle:true,write:false,platform:'node',format:'esm'});
 const {validatedGeoSphereSnowMeasurement:parseSnow}=await import('data:text/javascript;base64,'+Buffer.from(snowBundle.outputFiles[0].text).toString('base64'));
 const snowNow=Date.parse('2026-11-01T06:00:00Z');
-const snowRow={available:true,valueCm:0,stationId:'AT-1',stationName:'Berg',stationElevation:1500,distanceKm:5,heightDifferenceM:100,observedAt:'2026-11-01T05:00:00Z',provider:'GeoSphere Austria'};
+const snowRow={available:true,valueCm:0,stationId:'AT-1',stationName:'Berg',stationElevation:1500,distanceKm:5,heightDifferenceM:100,observedAt:'2026-11-01T05:00:00Z',provider:'GeoSphere Austria / TAWES',parameter:'SCHNEE',rawUnit:'cm',qcLabel:'Rohdaten, nicht qualitätsgeprüft'};
 let snowCases=0;
 const snowGood=(row,value)=>{assert.equal(parseSnow(row,1400,snowNow)?.valueCm,value);snowCases++};
 const snowBad=(row,elevation=1400)=>{assert.equal(parseSnow(row,elevation,snowNow),undefined);snowCases++};
@@ -87,3 +87,14 @@ snowBad({...snowRow,observedAt:'invalid'});snowBad({...snowRow,valueCm:0},NaN);
 snowGood({...snowRow,observedAt:'2026-11-01T06:15:00Z'},0);
 assert.equal(snowCases,32,'Original Snow-Provider-Edge-Case-Matrix fehlt');
 console.log('GeoSphere Original-NoData/Null/0/Height/UTC: '+snowCases+' dynamische Fälle erfolgreich.');
+
+ // Native TAWES evidence: old alias/unit/implicit time is not a qualified measurement.
+const nativeBad=[
+ ['observedAt','2026-11-01T05:00:00'],['observedAt','2026-11-01 05:00:00Z'],['observedAt','2026-11-01T05:00:00+00:00'],['observedAt','2026-11-01T05:00:00.0000Z'],['observedAt','2026-10-32T05:00:00Z'],['observedAt','2026-11-01T05:60:00Z'],['observedAt','2026-11-01T05:00:60Z'],['observedAt','2026-11-01T24:00:00Z'],['observedAt','2026-11-01T02:59:59Z'],['observedAt','2026-11-01T06:15:01Z'],['observedAt',null],['observedAt',123],
+ ['parameter',undefined],['parameter','HS'],['parameter','SH'],['parameter','SNOW_DEPTH'],['parameter','snowfall'],['parameter',null],['rawUnit',undefined],['rawUnit','m'],['rawUnit','mm'],['rawUnit','CM'],['rawUnit',null],['qcLabel',undefined],['qcLabel','qualitätsgeprüft'],['qcLabel',null]
+];
+for(const [key,value] of nativeBad)assert.equal(parseSnow({...snowRow,[key]:value},1400,snowNow),undefined,key+' '+String(value));
+for(const observedAt of ['2026-11-01T03:00:00Z','2026-11-01T05:00:00Z','2026-11-01T05:00:00.0Z','2026-11-01T05:00:00.00Z','2026-11-01T05:00:00.123Z','2026-11-01T06:15:00Z'])for(const valueCm of [0,42.5,1000]){const result=parseSnow({...snowRow,observedAt,valueCm},1400,snowNow);assert.equal(result?.valueCm,valueCm);assert.equal(result?.parameter,'SCHNEE');assert.equal(result?.rawUnit,'cm');assert.equal(result?.qcLabel,'Rohdaten, nicht qualitätsgeprüft');assert.match(result?.provider??'',/Rohdaten, nicht qualitätsgeprüft/)}
+assert.equal(parseSnow({...snowRow,observedAt:'2026-02-29T00:00:00Z'},1400,Date.parse('2026-03-01T01:00:00Z')),undefined);
+assert.equal(parseSnow({...snowRow,observedAt:'2026-10-31T24:00:00Z'},1400,Date.parse('2026-11-01T01:00:00Z')),undefined);
+console.log('Native TAWES source, unit, raw QC and UTC calendar evidence passed.');
