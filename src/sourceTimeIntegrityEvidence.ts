@@ -127,3 +127,72 @@ export function summarizeMidDisplayStamps(
   !comparable||unknownAge?'unverified-freshness':'current';
  return {band,checked,contradictory,incomplete,stale,unknownAge,comparable,validSpanMs};
 }
+
+/** A single canonical forecast stream, already normalized by a trusted adapter.
+ * supportId identifies the actual point/grid/height/downscaling support;
+ * memberId identifies one member, or an explicit deterministic stream.
+ * snapshotId identifies one proven coherent publication/revision of the run.
+ * IDs may not be inferred from array position, receipt time or omitted metadata.
+ */
+export type MidAccumulationOwner=Readonly<{
+ sourceId:string; fieldId:string; unit:'mm'; supportId:string; memberId:string; snapshotId:string; modelRunAt:string;
+}>;
+export type MidAccumulationCell=Readonly<{
+ stamp:MidSourceStamp; supportId:string; memberId:string; snapshotId:string; amount:unknown;
+}>;
+export type MidAccumulationResult=
+ | Readonly<{status:'complete';amountMm:number;startMs:number;endMs:number;count:number;runMs:number;freshness:'unknown'|'within-budget'|'over-budget'}>
+ | Readonly<{status:'unavailable';reason:string}>;
+const unavailableAccumulation=(reason:string):MidAccumulationResult=>({status:'unavailable',reason});
+const nonblank=(v:unknown):v is string=>typeof v==='string'&&v.trim().length>0;
+
+/** Sum only native interval amounts of ONE qualified forecast stream over
+ * the exact requested absolute window. Caller supplies a preselected stream;
+ * overlapping alternatives (including a native hour plus its subintervals)
+ * are rejected, never cherry-picked. No interpolation, scaling or clipping.
+ * asOfMs is an explicit availability cutoff, not the forecast valid time.
+ * A structural result does not authenticate metadata or prove forecast skill.
+ */
+export function sumMidNativeForecastAccumulation(
+ owner:MidAccumulationOwner,startAt:string,endAt:string,
+ cells:readonly MidAccumulationCell[],asOfMs:number,
+):MidAccumulationResult{
+ const start=parseMidAbsoluteSourceTime(startAt),end=parseMidAbsoluteSourceTime(endAt),run=parseMidAbsoluteSourceTime(owner?.modelRunAt);
+ if(!Number.isSafeInteger(asOfMs)||start===null||end===null||start>=end||run===null||run>start||run>asOfMs)
+  return unavailableAccumulation('invalid-window-or-run');
+ if(!owner||owner.unit!=='mm'||![owner.sourceId,owner.fieldId,owner.supportId,owner.memberId,owner.snapshotId].every(nonblank))
+  return unavailableAccumulation('missing-owner');
+ // Bounded input for the point/short-range adapter; no truncation.
+ if(!Array.isArray(cells)||!cells.length||cells.length>512)return unavailableAccumulation('empty-or-oversized-stream');
+ const pieces:{start:number;end:number;amount:number}[]=[];
+ let freshness: 'unknown'|'within-budget'|'over-budget'='within-budget';
+ for(const cell of cells){
+  const s=cell?.stamp;
+  if(!s||typeof s!=='object')return unavailableAccumulation('missing-stamp');
+  // Validate ownership even outside the window: the caller must select one stream.
+  if(s.sourceId!==owner.sourceId||s.fieldId!==owner.fieldId||s.unit!==owner.unit||
+    cell.supportId!==owner.supportId||cell.memberId!==owner.memberId||cell.snapshotId!==owner.snapshotId||parseMidAbsoluteSourceTime(s.modelRunAt)!==run||
+    s.product!=='forecast'||s.cell!=='sum'||s.provenance!=='provider-native')
+   return unavailableAccumulation('wrong-owner-or-cell');
+  const from=parseMidAbsoluteSourceTime(s.periodStartAt),to=parseMidAbsoluteSourceTime(s.periodEndAt);
+  if(from===null||to===null||from>=to)return unavailableAccumulation('invalid-cell-bounds');
+  if(to<=start||from>=end)continue;
+  if(from<start||to>end)return unavailableAccumulation('partial-cell');
+  const audit=assessMidSourceStamp(s,asOfMs),received=parseMidAbsoluteSourceTime(s.receivedAt);
+  if(audit.integrity!=='verified'||received===null||received>asOfMs)return unavailableAccumulation('invalid-or-unavailable-evidence');
+  if(typeof cell.amount!=='number'||!Number.isFinite(cell.amount)||cell.amount<0)return unavailableAccumulation('missing-or-invalid-amount');
+  if(audit.freshness==='over-budget')freshness='over-budget';
+  else if(audit.freshness==='unknown'&&freshness!=='over-budget')freshness='unknown';
+  pieces.push({start:from,end:to,amount:cell.amount});
+ }
+ pieces.sort((a,b)=>a.start-b.start||a.end-b.end);
+ let cursor=start,total=0;
+ for(const piece of pieces){
+  if(piece.start!==cursor)return unavailableAccumulation('gap-or-overlap');
+  cursor=piece.end;
+  total+=piece.amount;
+  if(!Number.isFinite(total))return unavailableAccumulation('sum-overflow');
+ }
+ if(cursor!==end)return unavailableAccumulation('incomplete-window');
+ return {status:'complete',amountMm:total,startMs:start,endMs:end,count:pieces.length,runMs:run,freshness};
+}
