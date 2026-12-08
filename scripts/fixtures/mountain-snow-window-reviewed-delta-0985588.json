@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "source": "src/MountainWeather.tsx",
+  "beforeSha": "711162774f813e17f32302ede0304eccd63b9fd3",
+  "afterSha": "bc414e0619a3b5784c003cf94d2e5fa160cd26e8",
+  "reason": "P0 #510/#914 exact native 24/48h snow intervals with visible provenance. Historical comparison only, original .588 golden unchanged.",
+  "hunks": [
+    {
+      "before": "function mountainNewSnowLabel(value:number){return mountainSnowfallLabel(value)}",
+      "after": "function mountainNewSnowLabel(value:number){return mountainSnowfallLabel(value)}\nfunction mountainSnowWindowText(level:MountainLevelForecast|undefined,kind:'past24'|'next24',full=false){\n const window=level?.snowfallWindows?.[kind];if(!level||!window)return full?'Modellierter Neuschnee · vollständiges Stundenintervall nicht belegt':'';\n const zone=level.weather.timezone;\n if(!full)return (kind==='past24'?'bis ':'ab ')+formatInZone(kind==='past24'?window.endEpoch:window.startEpoch,zone,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});\n const opts={day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'} as const;\n return 'Modellierter Neuschnee · '+formatInZone(window.startEpoch,zone,opts)+' – '+formatInZone(window.endEpoch,zone,opts)+' · volle Stunden, keine Teilstunden-Schätzung';\n}"
+    },
+    {
+      "before": "<article className=\"mountain-indicator-new-snow\" title=\"Prognostizierter Neuschnee an der Bergstation in den nächsten 24 Stunden\"><MountainSnow/><small>Neuschnee +24 h</small><strong>{summit?mountainNewSnowLabel(summit.newSnow24Cm):'–'}</strong></article>",
+      "after": "<article className=\"mountain-indicator-new-snow\" title={mountainSnowWindowText(summit,'next24',true)}><MountainSnow/><small>Neuschnee +24 h</small><strong>{summit?mountainNewSnowLabel(summit.newSnow24Cm):'–'}</strong><em>{mountainSnowWindowText(summit,'next24')}</em></article>"
+    },
+    {
+      "before": "<span>Neuschnee 24 h <b>{mountainNewSnowLabel(level.pastSnow24Cm)}</b></span>",
+      "after": "<span title={mountainSnowWindowText(level,'past24',true)}>Neuschnee 24 h <b>{mountainNewSnowLabel(level.pastSnow24Cm)}</b>{mountainSnowWindowText(level,'past24')?` · ${mountainSnowWindowText(level,'past24')}`:''}</span>"
+    }
+  ]
+}
