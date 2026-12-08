@@ -20,12 +20,21 @@ function remember(key:string,bytes:ArrayBuffer,at:number){
  while(ram.size>MAX_ITEMS||total>MID_MAP_CACHE_MAX_BYTES){const first=ram.entries().next().value;if(!first)break;total-=first[1].bytes.byteLength;ram.delete(first[0])}
 }
 async function boundedBytes(response:Response,size:number,signal?:AbortSignal){
- // Fetch may transparently decode HTTP Content-Encoding; Content-Length is
- // the wire length, not this stream's length. Bound and count actual body bytes.
  if(!response.body)throw new Error('Modellfeld unvollständig; Prüfsumme ungültig.');
- const reader=response.body.getReader(),chunks:Uint8Array[]=[];let count=0;
- try{while(true){if(signal?.aborted)throw signal.reason;const next=await reader.read();if(next.done)break;count+=next.value.byteLength;if(count>size)throw new Error('Modellfeld überschreitet die geprüfte Größe; Prüfsumme ungültig.');chunks.push(next.value)}}catch(error){await reader.cancel().catch(()=>undefined);throw error}finally{reader.releaseLock()}
- if(count!==size)throw new Error('Modellfeld unvollständig; Prüfsumme ungültig.');const bytes=new Uint8Array(count);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength}return bytes.buffer;
+ const abort=()=>{if(signal?.aborted)throw signal.reason??new DOMException('Aborted','AbortError')};
+ abort();
+ const out=new Uint8Array(size),reader=response.body.getReader();let count=0;
+ try{
+  while(true){
+   abort();const next=await reader.read();abort();
+   if(next.done)break;
+   if(next.value.byteLength>size-count)throw new Error('Modellfeld überschreitet die geprüfte Größe; Prüfsumme ungültig.');
+   out.set(next.value,count);count+=next.value.byteLength;
+  }
+  if(count!==size)throw new Error('Modellfeld unvollständig; Prüfsumme ungültig.');
+  return out.buffer;
+ }catch(error){try{void reader.cancel().catch(()=>undefined)}catch{}throw error}
+ finally{reader.releaseLock()}
 }
 
 function isSha(s:string):boolean{return /^[0-9a-f]{64}$/.test(s)}
