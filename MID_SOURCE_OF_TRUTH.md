@@ -1,3 +1,10 @@
+# MID v0.9.85.594 · Zuverlässigere Prüfung von App-Updates
+
+- main=mid-stable v0.9.85.593 6ffbf2b6658aca37dd6b76dad1d35375cb65816c; bestehender Installer 48102005731: vollständiger Neuversuch 3 mit Build, Signatur, vier Core- und sechs Heavy-Gruppen, Worker und Pages3 erfolgreich; isolierter Finalizer-Neuversuch erfolgreich, Release-Katalog v0.9.85.593 SHA-genau bestätigt.
+- Selektive Übernahme der sechs Code-/Testblobs aus Draft #1126 0d9fc05f7b71499c89069296ad52dbb20f897982 nach unverändertem Basisblob-Abgleich; kein historischer Vollbaum und kein ZIP. Öffentliche Variable MID_RUC_PAGES_BASE_URL=https://www.midwx.app/ruc/ ausdrücklich genehmigt und gespeichert.
+- Neue kombinierte Draft-, A/B-, Source-, Signatur-, Installer- und Promotionsabnahme für .594 erforderlich. Vorhandene Gates und App-bindende Rulesets unverändert.
+- Enger bestehender Predeploy-Recovery-Einstieg auf Main61d7e0d38b95abf0203043420be977990a1270c7 / Stable6ffbf2b6658aca37dd6b76dad1d35375cb65816c; kein zweiter produktiver Train. Frische kombinierte Draft-/Source-/Installer-Gates für neuen Recovery-HEAD erforderlich; vorangegangene Erfolge sind Provenienz und keine aktuelle Freigabe.
+
 # MID v0.9.85.593 · Verlässlichere Radar-Ersatzquelle und App-Wiederaufnahme
 
 - main=mid-stable v0.9.85.592 6fab9e78f5fe52c278c6946ced30b0177418d6f2; Installer 48076637624 success, geschützte Nachabnahme 48081316588 NO_QUEUED_SUCCESSOR.
