@@ -60,6 +60,12 @@ A persistent absence, permission failure, other rule violation, malformed reply,
 ref drift or divergent ancestry stops closed. No gate success is synthesized.
 Canonical ci/github workflow is mirrored using npm run sync:github-workflows.
 Nine actual extracted-shell fixture scenarios exercise these boundaries.
+Exact new Installer blob f19bca35799d1b7402153fccde7c0e74f6fbb18f is registered
+in the existing inert-push and RUC catalog observers after graph review: same
+jobs, signing, steps, triggers, permissions and dependencies; only the bounded
+promotion body changes. Existing profiles remain intact, unknown blobs stay
+rejected. Full fixture coverage adds the new signed graph to positive and
+missing/foreign/failed/duplicate signer and inert-inventory cases.
 
 ## Validation and release boundary
 
