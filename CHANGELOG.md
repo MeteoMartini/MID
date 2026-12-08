@@ -1,3 +1,19 @@
+# MID v0.9.85.589
+
+- Fehlende MOSMIX-Zustandswerte lösen keine künstliche Nullkorrektur aus. Echte numerische Nullwerte und vorhandene gültige Korrekturgewichte bleiben erhalten.
+- Die Vorbereitung nachfolgender Updates wird auf kompatible Änderungspakete konzentriert; fehlende Laufzeitbelege werden nicht als vollständige Messung dargestellt.
+
+# MID v0.9.85.588
+
+- Die Höhenzonenanalyse bewertet nur vollständig belegte, vergleichbare zukünftige Tageslichtstunden. Fehlende Daten und Gleichstände führen nicht zu einer scheinbar eindeutigen Empfehlung.
+- Gewittersignale nutzen nur gültige numerische Wetterdaten; fehlende Werte erzeugen keine künstlichen Konvektionssignale. Echte Gewittercodes und vorhandene amtliche Warnungen bleiben erhalten.
+- Die Bergwetterbewertung beschreibt relative Modellbedingungen statt einer Tourenfreigabe. Unbelegte Aussagen zur Schneebeschaffenheit und zum Liftbetrieb werden durch transparentere Hinweise ersetzt.
+
+# MID v0.9.85.587
+
+- Die Luftqualitätsanzeige unterscheidet den vom Modell gelieferten europäischen Index, einzelne Schadstoffe und unvollständige Angaben. Fehlende Messwerte werden nicht als 0 dargestellt.
+- Modellwerte und verfügbare UBA-Stationsmessungen bleiben getrennt. Widersprüchliche Indizes erhalten keine scheinbar eindeutige Gesamtbewertung.
+
 # MID v0.9.85.586
 
 - Der Radar-Nowcast unterscheidet fehlende Daten, belegte Trockenheit und unvollständige Niederschlagsmengen klarer. Unbelegte Zeitfenster werden nicht als 0 mm dargestellt.

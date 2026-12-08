@@ -25,7 +25,10 @@ export type PeriodThunderRisk=DetailThunderRisk&{
  directThunder:boolean;
 };
 
-function finite(value:unknown,fallback=Number.NaN){const number=Number(value);return Number.isFinite(number)?number:fallback}
+/** Raw provider diagnostics must not turn missing/boolean/string data into evidence. */
+function finite(value:unknown,fallback=Number.NaN){return typeof value==='number'&&Number.isFinite(value)?value:fallback}
+function thunderCode(value:unknown){return typeof value==='number'&&Number.isInteger(value)&&value>=0&&value<=99?value:-1}
+function percentageEvidence(value:unknown){const number=finite(value);return number>=0&&number<=100?number:0}
 function points(value:number,thresholds:[number,number][],descending=false){if(!Number.isFinite(value))return 0;for(const [threshold,score] of thresholds){if(descending?value<=threshold:value>=threshold)return score}return 0}
 function cinMagnitude(value:number){return Number.isFinite(value)?Math.abs(value):Number.NaN}
 function clamp(value:number,min:number,max:number){return Math.min(max,Math.max(min,value))}
@@ -48,15 +51,15 @@ function thunderSignalScore(level:DetailThunderRiskLevel,score:number,directThun
  * so models without LI/CIN/IWV continue to receive a conservative fallback.
  */
 export function significantHourlyThunderRisk(sample:DetailThunderRiskSample):DetailThunderRisk|null{
- const code=Math.round(finite(sample.code,-1));
+ const code=thunderCode(sample.code);
  const cape=Math.max(0,finite(sample.cape,0));
  const liftedIndex=finite(sample.liftedIndex);
  const cin=cinMagnitude(finite(sample.convectiveInhibition));
  const columnWater=Math.max(0,finite(sample.columnWaterVapour,0));
  const temperature=finite(sample.temperature);
  const dewPoint=finite(sample.dewPoint);
- const humidity=Math.max(0,finite(sample.humidity,0));
- const probability=Math.max(0,finite(sample.probability,0));
+ const humidity=percentageEvidence(sample.humidity);
+ const probability=percentageEvidence(sample.probability);
  const showers=Math.max(0,finite(sample.showers,0));
  const rain=Math.max(0,finite(sample.rain,0));
  const precipitation=Math.max(0,finite(sample.precipitation,0));
@@ -109,6 +112,6 @@ export function significantPeriodThunderRisk(samples:TimedDetailThunderRiskSampl
  const evaluated=samples.map((sample,index)=>({sample,index,risk:significantHourlyThunderRisk(sample)})).filter((row):row is typeof row&{risk:DetailThunderRisk}=>Boolean(row.risk));
  if(!evaluated.length)return null;
  const strongest=evaluated.reduce((best,row)=>row.risk.signalScore>best.risk.signalScore||(row.risk.signalScore===best.risk.signalScore&&row.risk.score>best.risk.score)?row:best,evaluated[0]);
- const directThunder=samples.some(sample=>[95,96,97,98,99].includes(Math.round(finite(sample.code,-1))));
+ const directThunder=samples.some(sample=>[95,96,97,98,99].includes(thunderCode(sample.code)));
  return{...strongest.risk,horizonHours:Math.max(1,Math.round(finite(horizonHours,6))),peakIndex:strongest.index,peakTime:strongest.sample.time,peakEpoch:Number.isFinite(strongest.sample.epoch)?Number(strongest.sample.epoch):undefined,directThunder};
 }

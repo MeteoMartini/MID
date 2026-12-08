@@ -49,6 +49,7 @@ This contract makes AI-assisted MID changes durable in GitHub without bypassing 
 ## Workflow and governance synchronization
 - Canonical GitHub workflow sources live under `ci/github/workflows/`; mirrors under `.github/workflows/` are synchronized only as an explicit trusted repository-maintenance change.
 - Persistent governance changes use an authorized trusted-agent integration branch and the normal source review path.
+- The **MID Adaptive Release Pipeline** in `docs/releases/MID_RELEASE_TRAIN_PREPARATION.md` is the cross-contract operating policy for authorized release work. Apply its one-publisher/two-preparation-focus architecture, priority and measured-cost/benefit rules through the existing canonical Source/Installer/Stable path only. No advisory plan, preparation focus, label, KPI, successful diagnostic or automation schedule authorizes a write, Ready, merge, retry, reuse or release beyond the existing exact-SHA and native gates. Preserve all active rulesets, immutable claims, recovery-root and signed producer/consumer contracts. Only freshly promoted and natively accepted components may become operative; the existing scheduled coordinator remains the sole scheduled integration task, subject to all existing Idle/Orphan conditions.
 - Replit may not modify or weaken governance contracts or workflow policy.
 
 ## Release performance without weaker gates (v0.9.85.168)

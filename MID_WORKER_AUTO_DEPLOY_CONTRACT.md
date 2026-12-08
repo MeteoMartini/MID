@@ -67,3 +67,5 @@ Der Same-Origin-Endpunkt `https://www.midwx.app/api/mid-worker` muss anschließe
 
 Im produktiven Browser ist dieser Same-Origin-Endpunkt der alleinige Worker-Kandidat. Direkte DWD-/EUMETSAT-/RainViewer-/OpenFreeMap-Abrufe kritischer Kartenpfade werden dort nicht als Netzfilter-Fallback benutzt. Native und lokale Entwicklungsumgebungen behalten ihre explizit konfigurierten Plattformpfade.
 
+## MID Adaptive Release Pipeline (08.12.2026)
+`docs/releases/MID_RELEASE_TRAIN_PREPARATION.md` koordiniert die vorbereiteten App-/Worker-Änderungen in genau einem produktiven Release-Train. Nur bereits vertraglich zulässige unabhängige Vorbereitung darf überlappen; die tatsächliche Worker-Promotion, Same-Origin-/Healthprüfung, Pages-Veröffentlichung und Stable-Promotion behalten ihre geschützte Reihenfolge und exakten SHA-/Versionsbindungen. Kein zusätzlicher Worker-/Pages-Publisher, keine Änderung der Ressourcen- oder Routingrechte, kein automatisches Split-Deployment und keine schwächeren Gates.

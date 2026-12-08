@@ -1,3 +1,18 @@
+# MID v0.9.85.589 · Verlässlichere lokale Prognosekorrekturen und koordinierte Updates
+
+- main=mid-stable=latest v0.9.85.588 8bd71b19cbd29f1b7132c346464b83f992caf3d3; Source 48011324589 und Installer 48012965025 erfolgreich einschließlich Worker, Pages, Finalizer und Katalog.
+- Beide Donoren sole parent 30bf5db55308930d79853b3c3abe14270acd38eb (.587); aktuelle Git-Baumprüfung: 17 Vorblobs und Modi identisch, Registry ausschließlich Version fortgeschrieben. Bestehende Version-Spiegel bleiben bis Installer auf .588.
+
+# MID v0.9.85.588 · Belastbarere Bergwetter- und Gewittersignale
+
+- main=mid-stable=30bf5db55308930d79853b3c3abe14270acd38eb v0.9.85.587; Source 48002375591 und Installer 48004031663 success; Release latest/tag synchron.
+- Donor head 573310b0087b1f940403193f75f59d0f7cc9206a; .586 base 9c377cb43fda0b097a75c407ecd54c09f0a3bcec; original 7-path compare and stable/donor Git trees verified.
+
+# MID v0.9.85.587 · Verlässlichere Luftqualitätsangaben und getrennte Quellen
+
+- main=mid-stable v0.9.85.586 9c377cb43fda0b097a75c407ecd54c09f0a3bcec; Source47939922201, Bot47941685269, Installer47941910093 und geschützte Nachattestierung47945207649 SUCCESS.
+- Donor #1027 16851d7f9d183c9d99f9d3512d56e084fcf2247c; vorherige .585 Basis d23b38d6c9c6bd952b271e8b7f447fcc1eb6452e. Vollständiger Blattvergleich 21 Pfade, 3 Überlappungen, kein alter Vollbaum.
+
 # MID v0.9.85.586 · Verlässlichere Radar-Niederschlagsmengen und Wetterzwilling-Belege
 
 - Main=mid-stable=latest v0.9.85.585 d23b38d6c9c6bd952b271e8b7f447fcc1eb6452e; Installer47906422157 SUCCESS.

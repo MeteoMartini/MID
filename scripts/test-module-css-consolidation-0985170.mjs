@@ -65,7 +65,33 @@ assert.ok(!hasEagerPollenDynamicImport("const LazyPollenForecast=lazy(()=>import
 assert.ok(!hasEagerPollenDynamicImport("const LazyPollenForecast=lazy(()=>import('./PollenForecast').then(module=>({default:module.PollenForecast})))"),'React.lazy with deferred then() module export remains accepted');
 assert.ok(!hasEagerPollenDynamicImport(appSource),'Eager dynamic pollen import would defeat CSS lazy loading');
 
-function declarations(file){const source=read(file),ast=ts.createSourceFile(file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX),result=new Map;for(const node of ast.statements){for(const name of node.name?[node.name.getText(ast)]:node.declarationList?.declarations.map(d=>d.name.getText(ast))||[])result.set(name,node.getText(ast));}return result;}
+// .588 reviewed meteorological contract update. Pin both COMPLETE Git blobs and
+// reverse only the exact independently reviewed hunks in the historical comparison.
+// This restores removed legacy functions ONLY for the immutable .187 comparison;
+// production code, CSS cascade, browser checks and the new runtime evidence tests
+// remain on the actual candidate, never on this historical copy.
+function historicalMountainZoneSource(file,source){
+ if(file!=='src/MountainWeather.tsx')return source;
+ const delta=JSON.parse(read('scripts/fixtures/mountain-zone-reviewed-delta-0985588.json'));
+ const blobSha=value=>createHash('sha1').update('blob '+Buffer.byteLength(value)+String.fromCharCode(0)).update(value).digest('hex');
+ assert.equal(delta.schema,1);
+ assert.equal(delta.source,file);
+ assert.equal(delta.beforeSha,'1037194e77277140e8f70601ac1c0ac9fe876993');
+ assert.equal(delta.afterSha,'711162774f813e17f32302ede0304eccd63b9fd3');
+ assert.equal(delta.helperPath,'src/mountainZoneEvidence.ts');
+ assert.equal(delta.helperSha,'a224a25ddc723b83a640e0a8370f2dd051dc7362');
+ assert.equal(blobSha(source),delta.afterSha,'Mountain .588 full reviewed source drift');
+ assert.equal(blobSha(read(delta.helperPath)),delta.helperSha,'Mountain .588 evidence helper drift');
+ assert.equal(delta.hunks.length,5);
+ for(const hunk of [...delta.hunks].reverse()){
+  assert.ok(typeof hunk.before==='string'&&typeof hunk.after==='string'&&hunk.before&&hunk.after&&hunk.before!==hunk.after);
+  assert.equal(source.split(hunk.after).length,2,'Mountain .588 exact reviewed hunk must occur once');
+  source=source.replace(hunk.after,hunk.before);
+ }
+ assert.equal(blobSha(source),delta.beforeSha,'Mountain historical reconstruction must equal complete pre-.588 Git blob');
+ return source;
+}
+function declarations(file){const source=historicalMountainZoneSource(file,read(file)),ast=ts.createSourceFile(file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX),result=new Map;for(const node of ast.statements){for(const name of node.name?[node.name.getText(ast)]:node.declarationList?.declarations.map(d=>d.name.getText(ast))||[])result.set(name,node.getText(ast));}return result;}
 // .365 intentionally changes only storage wiring in these three components.
 // Require each reviewed new expression, then restore only that expression on
 // the historical comparison copy. Every calculation, renderer and other byte
