@@ -159,3 +159,59 @@ const snowWindowCalc=(weather,now)=>{snowWindowContext.weather=weather;snowWindo
 assert.equal(runSnowWindowFixtures(snowWindowCalc,(actual,expected)=>assert.equal(actual,expected)),178);
 assert.ok(view.includes("mountainSnowWindowText(summit,'next24',true)")&&view.includes("mountainSnowWindowText(level,'past24',true)"),'Visible/accessible interval provenance is required');
 console.log('Native snowfall interval windows: 178 assertions passed.');
+
+/** Exact valid-time fusion: preserve native extrema, do not manufacture a common hour. */
+function runExactSnowLineFixtures(aggregate,eq){
+ const H=3600000,origin=Date.parse('2026-12-08T12:00:00Z');
+ const point=(epoch,mean,low=mean-100,high=mean+100)=>({epoch,time:new Date(epoch).toISOString(),mean,low,high,spread:78});
+ const model=(id,family,points,members=20)=>({id,label:id,provider:family,independenceGroup:family,members,maxDays:14,points});
+ let n=0;const check=(actual,expected)=>{eq(actual,expected);n++};
+ const a=model('A','A',[point(origin-H,900)]),b=model('B','B',[point(origin+H,1900)]);
+ const separate=aggregate([a,b]);
+ check(separate.points.length,2);check(separate.points[0].epoch,origin-H);check(separate.points[1].epoch,origin+H);check(separate.points[0].modelCount,1);check(separate.points[1].modelCount,1);
+ check(separate.points[0].median,900);check(separate.points[1].median,1900);
+ const m=aggregate([model('A','A',[point(origin,900)]),model('A2','A',[point(origin,1100)],40),model('B','B',[point(origin,1900)])]);
+ check(m.points[0].median,1450);check(m.points[0].modelCount,2);check(m.points[0].memberEquivalent,60);
+ const offGrid=aggregate([model('A','A',[point(origin+H/2,1200),point(origin+H,6800),point(origin+2*H,1200)])]);
+ check(offGrid.points.length,3);check(offGrid.points[0].epoch,origin+H/2);check(offGrid.points[1].median,6800);
+ check(aggregate([a,a]),undefined);
+ check(aggregate([a,{...a,independenceGroup:'B'}]),undefined);
+ check(aggregate([model('A','A',[point(origin,1200),point(origin,1300)])]),undefined);
+ check(aggregate([model('A','A',[point(origin,1200),point(origin,null)])]),undefined);
+ for(const bad of [null,undefined,false,true,'0','',[],{},NaN,Infinity,-Infinity,-1,8001]){
+  check(aggregate([model('A','A',[point(origin,bad,0,8000)])]),undefined);
+ }
+ for(const bad of [null,undefined,false,'',NaN,Infinity,946684799999,4102444800000,origin+.1]){
+  check(aggregate([model('A','A',[{epoch:bad,mean:1000,low:900,high:1100}])]),undefined);
+ }
+ for(const bad of ['',null,undefined]){
+  check(aggregate([model('A',bad,[point(origin,1000)])]),undefined);
+  check(aggregate([model(bad,'A',[point(origin,1000)])]),undefined);
+ }
+ for(const bad of [0,-1,'20',NaN,Infinity,20.5,null]){
+  check(aggregate([model('A','A',[point(origin,1000)],bad)]),undefined);
+ }
+ for(const [low,high] of [[null,1200],[900,null],[1001,1200],[900,999],[-1,1200],[900,8001],[1100,900],['900',1200]]){
+  const one=aggregate([model('A','A',[point(origin,1000,low,high)])]).points[0];
+  check(one.median,1000);check(one.p10,NaN);check(one.p90,NaN);
+ }
+ const zero=aggregate([model('A','A',[point(origin,0,0,0)])]).points[0];check(zero.median,0);check(zero.p10,0);check(zero.p90,0);
+ const mixed=aggregate([model('A','A',[point(origin,1000),point(origin+H,2000)]),model('B','B',[point(origin,3000)])]);
+ check(mixed.points[0].median,2000);check(mixed.points[1].median,2000);check(mixed.points[1].modelCount,1);
+ const conflict=aggregate([model('A','A',[point(origin,1000),point(origin,1200),point(origin+H,3000)]),model('B','B',[point(origin,2000),point(origin+H,1000)])]);
+ check(conflict.points.length,1);check(conflict.points[0].epoch,origin+H);check(conflict.points[0].median,2000);
+ const filtered=aggregate([model('bad','X',[point(origin,null)]),model('good','A',[point(origin,1200)])]);check(filtered.models.length,1);check(filtered.models[0].id,'good');
+ // Holdout: exact per-family means under offset, native gap and duplicate adversaries.
+ let seed=0x5eeda123;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed};
+ for(let k=0;k<2000;k++){
+  const t=origin+(rand()%168)*H,va=rand()%8001,vb=rand()%8001;
+  const rows=[model('A','A',[point(t,va,va,va)]),model('B','B',[point(t+H,vb,vb,vb)])];
+  const disjoint=aggregate(rows);check(disjoint.points.length,2);check(disjoint.points[0].median,va);check(disjoint.points[1].median,vb);
+  const same=aggregate([rows[0],model('B','B',[point(t,vb,vb,vb)])]);check(same.points.length,1);check(same.points[0].median,(va+vb)/2);check(same.points[0].modelCount,2);
+ }
+ return n;
+}
+const exactAggregate=models=>aggregateContext.combineSnowLineModels(models);
+const exactChecks=runExactSnowLineFixtures(exactAggregate,(actual,expected)=>assert.equal(actual,expected));
+assert.ok(exactChecks>=12000);
+console.log('Native snowline exact valid-time fusion: '+exactChecks+' assertions passed.');
