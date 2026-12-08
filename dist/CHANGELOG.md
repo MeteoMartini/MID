@@ -1,3 +1,8 @@
+# MID v0.9.85.592
+
+- Ungültige Radarwahrscheinlichkeiten und Niederschlagsraten werden strenger abgegrenzt. Fehlende Radarabdeckung wird nicht als trocken gewertet.
+- Die Prüfung archivierter Niederschlagsprognosen gegen Messdaten berücksichtigt Zeitbezug und fehlende Werte genauer. Zusätzliche wissenschaftliche Prüfmodule verändern keine amtlichen Warnungen oder Modellgewichte.
+
 # MID v0.9.85.591
 
 - Niederschlagssummenkarten unterscheiden Mess- und Prognosedaten strenger und weisen ungültige Rastermaxima oder vollständig fehlende Raster ab. Echte Nullwerte bleiben gültig.

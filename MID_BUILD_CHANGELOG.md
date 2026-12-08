@@ -1,3 +1,8 @@
+## MID v0.9.85.592 · 2026-12-08 · Verlässlichere Radar- und Prognoseverifikation
+
+- Exakter 26-Pfad-Intake der Donoren #923 dbdcba3ad402067c830476c801b533053438a0f5 und #911 f8821940b5ca5a2c61ee60c92ef9dacf23681068 aus gesichertem Commit 8ab0049ffdc307e77f6efcb9b9bb819c59dec9bf. Alle Vorblobs und Modi auf .591 identisch; keine fremden Altbäume.
+- Historische Einzel-Draft-QA 48045995682/48046095889 und 48042947129/48043022136; kombinierte native QA auf neuem Head erforderlich. #1045 vollständige Radarfenster, UTCI und Cache-Handoff bleiben offen; #911 Originaladapter, Stationsabdeckung, Zeitprovenienz, Produktwiring und unabhängige Messdaten bleiben offen; #922 CRPS separat. Keine amtliche Skillbehauptung, keine neuen Provider oder Kosten, keine Gateänderung. Rollback vor Merge: Draft halten; danach qualifizierter Gegenrelease.
+
 ## MID v0.9.85.591 · 2026-12-08 · Verlässlichere Niederschlagssummen und präzisere Release-Messung
 
 - LC2.5: selektiver exakter Vier-Pfad-Intake der Spezialdonoren 2f45a18d561a6e80a511a4474708e1e0b99a8e02 (#446) und ccca529b413a25ffdd4fce1b27cc3f3edbc0d9c6 (#526). Zweiter Donor auf .589; beide Vorblobs und Modi auf .590 identisch. Beobachtung der Full-/Fast-RUC-Guard-Dauer in Pages-Phasen vervollständigt; keine Änderung von Freigaben, Workflow, Reuse oder Deployverhalten.

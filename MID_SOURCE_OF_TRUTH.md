@@ -1,3 +1,8 @@
+# MID v0.9.85.592 · Verlässlichere Radar- und Prognoseverifikation
+
+- main=mid-stable=latest v0.9.85.591 d2e33c29ac68b6bcdb5cae1def5388d044cbe833; Installer 48047362133 einschließlich Worker, Pages, Finalizer und Katalog success; geschützte Nachabnahme 48050666978 Source-Signatur/Verifier success, Controller NO_QUEUED_SUCCESSOR.
+- Vollständiger untrunkierter Originalbaumvergleich .590/.591/Kandidat: 26 unveränderte Vorblobs und Modi, keine Überlappung. Versionsspiegel bleiben bis Installer auf .591.
+
 # MID v0.9.85.591 · Verlässlichere Niederschlagssummen und präzisere Release-Messung
 
 - main=mid-stable=Tag/latest v0.9.85.590 a78643d707f19cad318505c03c5e01657e3dae4b; geschützte Nachabnahme 48038421499 Source-Signatur und unabhängiger Verifier success, A/B-Signatur skipped, Controller NO_QUEUED_SUCCESSOR.
