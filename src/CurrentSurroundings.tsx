@@ -13,7 +13,7 @@ import {VectorReferenceLayer} from './MapLibreLegacyCompat';
 import UnifiedVectorBasemap from './UnifiedVectorBasemap';
 import {compositeReferenceLayers} from './mapReferenceLayers';
 import {chooseSurroundingsCities,citiesFromMapFeatures,type SurroundingsCityCandidate} from './surroundingsCitySelection';
-import {loadSurroundingsTemperatures} from './currentSurroundingsTemperature';
+import {loadSurroundingsTemperatures,surroundingsTemperaturePlacesKey,type SurroundingsTemperaturePlace} from './currentSurroundingsTemperature';
 import {currentSurroundingsTemperature,type SurroundingsTemperatureRequest} from './surroundingsTemperatureDisplay';
 import {observeSurroundingsVisibleClock} from './surroundingsVisibleClock';
 import './CurrentSurroundings.css';
@@ -99,16 +99,24 @@ export default function CurrentSurroundings(props:Props){
  useEffect(()=>{
   const element=mapFigureRef.current;
   if(!element)return;
-  const update=()=>{
+  let pendingFrame:number|undefined;
+  const measure=()=>{
    const width=Math.round(element.clientWidth),height=Math.round(element.clientHeight);
    if(width<1||height<1)return;
    setMapViewport(previous=>previous&&Math.abs(previous.width-width)<3&&Math.abs(previous.height-height)<3?previous:{width,height});
   };
-  update();
+  const update=()=>{
+   if(pendingFrame!==undefined)return;
+   pendingFrame=window.requestAnimationFrame(()=>{pendingFrame=undefined;measure()});
+  };
+  measure();
   const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(update):null;
   observer?.observe(element);
   window.addEventListener('resize',update);
-  return()=>{observer?.disconnect();window.removeEventListener('resize',update)};
+  return()=>{
+   observer?.disconnect();window.removeEventListener('resize',update);
+   if(pendingFrame!==undefined)window.cancelAnimationFrame(pendingFrame);
+  };
  },[]);
  useEffect(()=>{
   if(mode!=='radar')return;
@@ -257,10 +265,13 @@ export default function CurrentSurroundings(props:Props){
  const displayTime=displayedOpera?.time??displayedRadar?.time;
  const temperatureTarget=mode==='cloud'?(cloudForecast.image?cloudTarget:NaN):radarTarget;
  const siteId=`site:${lat.toFixed(5)}:${lon.toFixed(5)}`;
- const temperaturePlaces=useMemo(()=>[...nearbyCities,{id:siteId,lat,lon}], [nearbyCities,siteId,lat,lon]);
  const temperaturePlacesKey=useMemo(
-  ()=>temperaturePlaces.map(place=>`${place.id}:${place.lat.toFixed(5)}:${place.lon.toFixed(5)}`).join('|'),
-  [temperaturePlaces]
+  ()=>surroundingsTemperaturePlacesKey([...nearbyCities,{id:siteId,lat,lon}]),
+  [nearbyCities,siteId,lat,lon]
+ );
+ const temperaturePlaces=useMemo(
+  ()=>temperaturePlacesKey?JSON.parse(temperaturePlacesKey) as SurroundingsTemperaturePlace[]:[],
+  [temperaturePlacesKey]
  );
  const temperatureInterpolate=false; // Current cloud slots are exact hourly originals.
  const [temperatureRequest,setTemperatureRequest]=useState<SurroundingsTemperatureRequest>();
@@ -275,7 +286,7 @@ export default function CurrentSurroundings(props:Props){
    .then(result=>{if(!controller.signal.aborted)setTemperatureRequest({...requested,snapshot:result})})
    .catch(()=>{if(!controller.signal.aborted)setTemperatureRequest({...requested,snapshot:undefined})});
   return ()=>controller.abort();
- },[radarAtNow,mode,temperatureTarget,temperaturePlaces,temperaturePlacesKey,temperatureInterpolate,nearbyCities.length]);
+ },[radarAtNow,mode,temperatureTarget,temperaturePlaces,temperaturePlacesKey,temperatureInterpolate]);
  const temperatureCandidate=currentSurroundingsTemperature(temperatureRequest,temperatureTarget,temperaturePlacesKey,temperatureInterpolate);
  const temperatureGrid=mode==='radar'&&!radarAtNow||mode==='cloud'&&(cloudPaintStatus!=='ready'||temperatureCandidate?.validTime!==temperatureTarget)?undefined:temperatureCandidate;
  const temperatures=temperatureGrid?.values;

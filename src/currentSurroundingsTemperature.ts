@@ -17,6 +17,13 @@ const MINUTE=60000;
 let shortLivedForecast:{key:string;raw:unknown;checkedAt:number}|null=null;
 const finite=(value:unknown):value is number=>typeof value==='number'&&Number.isFinite(value);
 
+/** Exact, ordered, validated request identity; coordinates are not rounded here.
+ * Open-Meteo multi-point results are position-bound, so never sort this list. */
+export function surroundingsTemperaturePlacesKey(places:readonly SurroundingsTemperaturePlace[]):string{
+ if(places.length<1||places.length>5||places.some(p=>!p.id||!finite(p.lat)||Math.abs(p.lat)>90||!finite(p.lon)||Math.abs(p.lon)>180))return '';
+ return JSON.stringify(places.map(({id,lat,lon})=>({id,lat,lon})));
+}
+
 export function surroundingsTemperatureUrl(places:readonly SurroundingsTemperaturePlace[]):string|undefined{
  if(places.length<1||places.length>5||places.some(p=>!p.id||!finite(p.lat)||Math.abs(p.lat)>90||!finite(p.lon)||Math.abs(p.lon)>180))return;
  const url=new URL('https://api.open-meteo.com/v1/forecast');

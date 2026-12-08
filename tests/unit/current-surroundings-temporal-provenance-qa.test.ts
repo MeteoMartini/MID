@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {currentSurroundingsTemperature,type SurroundingsTemperatureRequest} from '../../src/surroundingsTemperatureDisplay';
-import type {SurroundingsTemperatureSnapshot} from '../../src/currentSurroundingsTemperature';
+import {surroundingsTemperaturePlacesKey,type SurroundingsTemperatureSnapshot} from '../../src/currentSurroundingsTemperature';
 
 const t0=Date.parse('2026-11-15T12:00:00Z');
 const keyA='city:50.00000:7.00000|site:50.10000:7.10000';
@@ -47,10 +47,27 @@ describe('MID Umfeld-Wetter: Temperaturwerte dürfen nicht über Zieltermine wan
   expect(currentSurroundingsTemperature(state(),NaN,keyA,false)).toBeUndefined();
   expect(currentSurroundingsTemperature(state(),t0,'',false)).toBeUndefined();
  });
+ it('preserves ordered exact place identity across cloned viewport inventories',()=>{
+  const places=[{id:'city|a:1',lat:50.1,lon:7.2},{id:'site',lat:50.2,lon:7.3}];
+  const key=surroundingsTemperaturePlacesKey(places);
+  expect(key).not.toBe('');
+  expect(surroundingsTemperaturePlacesKey(places.map(p=>({...p})))).toBe(key);
+  expect(JSON.parse(key)).toEqual(places);
+  expect(surroundingsTemperaturePlacesKey([...places].reverse())).not.toBe(key);
+  expect(surroundingsTemperaturePlacesKey([{...places[0],lat:50.10000001},places[1]])).not.toBe(key);
+  expect(surroundingsTemperaturePlacesKey([{...places[0],id:'city:a|1'},places[1]])).not.toBe(key);
+  for(const lat of [NaN,Infinity,-Infinity,91,-91])
+   expect(surroundingsTemperaturePlacesKey([{...places[0],lat}])).toBe('');
+  expect(surroundingsTemperaturePlacesKey([])).toBe('');
+  expect(surroundingsTemperaturePlacesKey(Array(6).fill(places[0]))).toBe('');
+ });
  it('the real surroundings UI gates markers, site and provenance on the same request identity',()=>{
   const ui=readFileSync('src/CurrentSurroundings.tsx','utf8');
   const helper=readFileSync('src/surroundingsTemperatureDisplay.ts','utf8');
   expect(ui).toContain('temperaturePlacesKey=useMemo(');
+  expect(ui).toContain('JSON.parse(temperaturePlacesKey) as SurroundingsTemperaturePlace[]');
+  expect(ui).toContain('[temperaturePlacesKey]');
+  expect(ui).toContain('window.cancelAnimationFrame(pendingFrame)');
   expect(ui).toContain('const requested={targetTime:temperatureTarget,placesKey:temperaturePlacesKey,interpolate:temperatureInterpolate}');
   expect(ui).toContain('currentSurroundingsTemperature(temperatureRequest,temperatureTarget,temperaturePlacesKey,temperatureInterpolate)');
   expect(ui).toContain('const temperatures=temperatureGrid?.values;');

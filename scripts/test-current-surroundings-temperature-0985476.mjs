@@ -72,6 +72,8 @@ assert.ok(component.includes("if(mode!=='radar')return")&&component.includes("co
 assert.ok(component.includes('id="surroundings-model-cloud-weather"')&&component.includes('cloudForecast.image.bounds'),'Wolken/SigWx müssen das geprüfte Modellraster georeferenziert nutzen.');
 assert.ok(component.includes("ecmwfTemperatureColor(value)")&&component.includes("ecmwfTemperatureColor(displaySiteTemperature!)"),'Temperaturzahlen und Standort verwenden dieselbe ECMWF-MID-Skala.');
 assert.ok(css.includes('background:transparent!important;box-shadow:none!important')&&css.includes('.current-surroundings-center-dot>strong')&&css.includes('-webkit-text-stroke:1.15px'),'High-contrast ECMWF-colored temperature numerals require no opaque background plates.');
+assert.ok(component.includes('surroundingsTemperaturePlacesKey([...nearbyCities,{id:siteId,lat,lon}])')&&component.includes('JSON.parse(temperaturePlacesKey) as SurroundingsTemperaturePlace[]'),'Semantic ordered exact coordinates drive a stable temperature payload');
+assert.ok(component.includes('if(pendingFrame!==undefined)return')&&component.includes('window.cancelAnimationFrame(pendingFrame)'),'Resize work is coalesced and cancelled on unmount');
 const cloudSource=await read('src/currentSurroundingsCloudImage.ts');
 assert.ok(cloudSource.includes('loadEstablishedSynopticIndex(signal)')&&cloudSource.includes('loadNativeIndex(signal)')&&cloudSource.includes('nativeCloudWeatherPair('),'Nur die originalen, SHA-validierten MID-Wolken-/SigWx-Daten verwenden.');
 assert.ok(cloudSource.includes("cloudWeatherRaster(data,'pseudo')")&&cloudSource.includes('admissibleSurroundingsCloudTime'),'Kein Fake-Satellitenbild und keine ungebundene Modellzeit.');
