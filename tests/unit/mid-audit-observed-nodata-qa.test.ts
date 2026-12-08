@@ -2,6 +2,18 @@ import {afterEach,describe,expect,it,vi} from 'vitest';
 import {isTwinVerifiedNonnegative,isTwinVerifiedTemperaturePair} from '../../src/twinObservationEvidence';
 import {buildForecastVerificationReport,inferRegime,twinBiasEvidenceText,weightedPrediction,referenceRows,type BiasCorrection,type ModelWeight,type ForecastPrediction} from '../../src/forecastVerification';
 
+import {verifyTwinDailyAccumulation,type TwinDailyRainProof} from '../../src/twinPrecipitationPeriodEvidence';
+
+// Synthetic January CET fixture only. Real adapters must supply native intervals.
+function syntheticRainProof(date:string,sourceId:string,amount:unknown):TwinDailyRainProof|undefined{
+ if(typeof amount!=='number'||!Number.isFinite(amount)||amount<0)return undefined;
+ const startMs=Date.parse(date+'T00:00:00+01:00'),endMs=startMs+86400000;
+ const intervals=Array.from({length:24},(_,i)=>({sourceId,startMs:startMs+i*3600000,endMs:startMs+(i+1)*3600000,amountMm:i===0?amount:0}));
+ const result=verifyTwinDailyAccumulation({sourceId,startMs,endMs},intervals);
+ if(result.status!=='complete')throw new Error('Invalid synthetic daily rain fixture');
+ return {schema:'mid-native-daily-rain.v1',sourceId,timezone:'Europe/Berlin',startMs,endMs,totalMm:result.totalMm,intervals:result.intervals};
+}
+
 afterEach(()=>vi.unstubAllGlobals());
 
 describe('MID Audit 1.0 · unabhängige Messwerte bleiben NoData statt falscher Dry-Day-Skill',()=>{
@@ -32,8 +44,9 @@ describe('MID Audit 1.0 · unabhängige Messwerte bleiben NoData statt falscher 
   const maxValues:[unknown,unknown][]= [[10,2],[10,2],[10,2],[null,2],[2,10],['10',2],[10,null]];
   const references=precipitation.map(([amount],i)=>{
    const source={id:'synthetic-measured',label:'Synthetische DWD-ähnliche Referenz',kind:'measured',quality:.95};
-   return {date:'2024-01-'+String(i+1).padStart(2,'0'),
-    max:maxValues[i][0],min:maxValues[i][1],precipitation:amount,gust:18,
+   const date='2024-01-'+String(i+1).padStart(2,'0');
+   return {date,
+    max:maxValues[i][0],min:maxValues[i][1],precipitation:amount,precipitationEvidence:syntheticRainProof(date,source.id,amount),gust:18,
     regime:'wechselhaft',source:source.label,quality:.95,confidence:'high',kind:'measured',sources:[source],coverageHours:24};
   });
   const captures=references.map((ref,i)=>{

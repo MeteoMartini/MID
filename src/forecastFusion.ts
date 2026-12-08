@@ -857,10 +857,13 @@ export function applyForecastFusionHours(hours:Hour[],baseDays:Day[],fusedDays:D
 
 export type DryRadarNowcastProbabilityBlend={probability:number;radarWeight:number;radarProbability:number};
 export function dryRadarNowcastProbability(modelProbability:number,radar:RadarNowcast|null|undefined,leadMinutes=0):DryRadarNowcastProbabilityBlend|null{
- if(!radar||radar.source==='model'||radar.coverage===false)return null;
- const radarProbability=clamp(Number(radar.radarProbability)||0,0,100),hasArrival=Number.isFinite(radar.arrivalMinutes),arrival=hasArrival?Math.max(0,Number(radar.arrivalMinutes)):Number.POSITIVE_INFINITY,rate=Math.max(0,Number(radar.currentRate)||Number(radar.peakRate)||0),dryHorizon=radar.quality==='high'?180:radar.quality==='medium'?150:120,dryThreshold=radar.quality==='high'?12:radar.quality==='medium'?8:4,drySignal=radarProbability<=dryThreshold&&rate<=.08&&(!hasArrival||arrival>dryHorizon),minutes=Math.max(0,Number(leadMinutes)||0);
+ const nonnegative=(value:unknown):value is number=>typeof value==='number'&&Number.isFinite(value)&&value>=0;
+ // An absent or malformed aggregate is not an evidenced dry radar signal.
+ // The complete native time-window admission remains a separate requirement.
+ if(!radar||radar.source==='model'||radar.coverage!==true||!nonnegative(modelProbability)||modelProbability>100||!nonnegative(radar.radarProbability)||radar.radarProbability>100||!nonnegative(radar.currentRate)||!nonnegative(radar.peakRate)||!Number.isFinite(leadMinutes)||(radar.arrivalMinutes!==undefined&&!nonnegative(radar.arrivalMinutes)))return null;
+ const radarProbability=radar.radarProbability,hasArrival=radar.arrivalMinutes!==undefined,arrival=radar.arrivalMinutes??Number.POSITIVE_INFINITY,rate=Math.max(radar.currentRate,radar.peakRate),dryHorizon=radar.quality==='high'?180:radar.quality==='medium'?150:120,dryThreshold=radar.quality==='high'?12:radar.quality==='medium'?8:4,drySignal=radarProbability<=dryThreshold&&rate<=.08&&(!hasArrival||arrival>dryHorizon),minutes=Math.max(0,leadMinutes);
  if(!drySignal||minutes>dryHorizon)return null;
- const directFactor=minutes<=120?clamp(1-minutes/180,.33,1):clamp(1-(minutes-120)/Math.max(1,dryHorizon-120),0,.33),radarWeight=(radar.quality==='high'?.94:radar.quality==='medium'?.82:.58)*directFactor,safeModelProbability=clamp(Number(modelProbability)||0,0,100),probability=safeModelProbability<=5&&radarProbability<=5?0:clamp(safeModelProbability*(1-radarWeight)+radarProbability*radarWeight,0,100);
+ const directFactor=minutes<=120?clamp(1-minutes/180,.33,1):clamp(1-(minutes-120)/Math.max(1,dryHorizon-120),0,.33),radarWeight=(radar.quality==='high'?.94:radar.quality==='medium'?.82:.58)*directFactor,safeModelProbability=modelProbability,probability=safeModelProbability<=5&&radarProbability<=5?0:clamp(safeModelProbability*(1-radarWeight)+radarProbability*radarWeight,0,100);
  return{probability,radarWeight,radarProbability};
 }
 

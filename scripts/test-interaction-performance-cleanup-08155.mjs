@@ -69,7 +69,20 @@ for(const token of [
 
 const srcDir=resolve(dirname(fileURLToPath(import.meta.url)),'../src'),sourceNames=(await readdir(srcDir)).filter(name=>['.ts','.tsx'].includes(extname(name))&&!name.endsWith('.d.ts')),sourcePaths=new Set(sourceNames.map(name=>join(srcDir,name))),reachable=new Set(),pending=[join(srcDir,'main.tsx')],importPattern=/(?:import|export)\s+(?:[^'"]*?\s+from\s+)?['"](\.[^'"]+)['"]|import\(\s*['"](\.[^'"]+)['"]\s*\)/g;
 while(pending.length){const file=pending.pop();if(!file||reachable.has(file)||!sourcePaths.has(file))continue;reachable.add(file);const text=await readFile(file,'utf8');for(const match of text.matchAll(importPattern)){const spec=match[1]||match[2],base=resolve(dirname(file),spec),candidates=[base,`${base}.ts`,`${base}.tsx`,join(base,'index.ts'),join(base,'index.tsx')],target=candidates.find(candidate=>sourcePaths.has(candidate));if(target&&!reachable.has(target))pending.push(target)}}
-const expectedDormant=new Set(['openMeteoSpatialByteRange.ts','openMeteoSpatialCellIntegrity.ts','openMeteoSpatialEvidenceCapture.ts','openMeteoSpatialManifest.ts','openMeteoSpatialRangeProof.ts',
+// Explicit, separately tested audit-only modules. Keep both reachability checks:
+// an accidental production import OR an unclassified dormant module is a failure.
+const auditOnlyTests=new Map([
+ ['twinCaptureCoverageEvidence.ts','mid-audit11-twin-capture-coverage.test.ts'],
+ ['twinIndependentStationSkillEvidence.ts','mid-audit11-station-paired-skill.test.ts'],
+ ['twinNowcastVerificationEvidence.ts','mid-audit12-nowcast-station-skill.test.ts']
+]);
+for(const [name,test] of auditOnlyTests){
+ if(!sourceNames.includes(name))failures.push('Audit-only module missing: '+name);
+ const testSource=await readFile(new URL('../tests/unit/'+test,import.meta.url),'utf8');
+ if(!testSource.includes("from '../../src/"+name.slice(0,-3)+"'")||!testSource.includes("from 'vitest'"))failures.push('Audit-only test no longer exercises '+name);
+ if(reachable.has(join(srcDir,name)))failures.push('Unqualified audit-only module entered production: '+name);
+}
+const expectedDormant=new Set([...auditOnlyTests.keys(),'openMeteoSpatialByteRange.ts','openMeteoSpatialCellIntegrity.ts','openMeteoSpatialEvidenceCapture.ts','openMeteoSpatialManifest.ts','openMeteoSpatialRangeProof.ts',
  'RouteWeatherPanel.tsx','routeWeather.ts','SynopticPanel.tsx','DwdPrecipitationMap.tsx','HymecNgOverlay.tsx','HymecNgSource.ts','NativeModelMap.tsx','WeatherMapGridOverlay.tsx','WeatherMapsPanel.tsx','WmsWindUnitGuide.tsx']),unexpectedDormant=sourceNames.filter(name=>!reachable.has(join(srcDir,name))&&!expectedDormant.has(name)),unexpectedActive=[...expectedDormant].filter(name=>reachable.has(join(srcDir,name)));
 
 if(!reachable.has(join(srcDir,'CrossSectionPanel.tsx')))failures.push('Das reaktivierte Flug-Streckenbriefing CrossSectionPanel.tsx ist nicht im aktiven Flugmeteorologiepfad erreichbar.');

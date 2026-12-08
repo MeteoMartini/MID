@@ -928,8 +928,9 @@ export async function officialWarnings(lat:number,lon:number,country?:string,nam
 }
 
 function normaliseRadarNowcast(result:(RadarNowcast&{error?:string})|null|undefined):RadarNowcast|null{
- if(!result||!Number.isFinite(Number(result.radarProbability)))return null;
- return{...result,radarProbability:Math.max(0,Math.min(100,Number(result.radarProbability))),currentRate:Number.isFinite(Number(result.currentRate))?Number(result.currentRate):undefined,arrivalMinutes:Number.isFinite(Number(result.arrivalMinutes))?Number(result.arrivalMinutes):undefined,endMinutes:Number.isFinite(Number(result.endMinutes))?Number(result.endMinutes):undefined};
+ if(!result||typeof result.radarProbability!=='number'||!Number.isFinite(result.radarProbability)||result.radarProbability<0||result.radarProbability>100)return null;
+ const nonnegative=(value:unknown):number|undefined=>typeof value==='number'&&Number.isFinite(value)&&value>=0?value:undefined;
+ return{...result,radarProbability:result.radarProbability,currentRate:nonnegative(result.currentRate),peakRate:nonnegative(result.peakRate),arrivalMinutes:nonnegative(result.arrivalMinutes),endMinutes:nonnegative(result.endMinutes)};
 }
 function operaRadarApplies(lat:number,lon:number){return lat>=31.5&&lat<=72.5&&lon>=-30.5&&lon<=50.5}
 function dwdRadarExpected(lat:number,lon:number,countryCode:string){return countryCode==='DE'||(!countryCode&&lat>=47.2&&lat<=55.2&&lon>=5.5&&lon<=15.6)}
