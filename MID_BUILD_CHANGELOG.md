@@ -1,3 +1,9 @@
+## MID v0.9.85.588 · 2026-12-08 · Belastbarere Bergwetter- und Gewittersignale
+
+- Selektiver P0-Intake der sieben unveränderten Endblobs aus Meteorologie-Donor 573310b0087b1f940403193f75f59d0f7cc9206a (#1045, #510) auf Stable .587. Alle sieben Ausgangspfade gegenüber .586 identisch bzw. neu und nicht vorhanden; keine alte Gesamtstruktur übernommen.
+- Originaltests des Spezialchats nur isolierte Evidenz; neue native Draft-/Source-/Installer-/Worker-/Pages-Gates erforderlich. Zeitgrenzen, NoData, echte Null, WMO-Codes, Vergleichbarkeit und Risiken getestet; keine empirisch kalibrierte Tourensicherheit. Primärquellen: https://open-meteo.com/en/docs und https://weather.metoffice.gov.uk/guides/mountain/forecast .
+- Vorherige Produktänderungen bleiben erhalten. #1045/#510 bleiben offen für UTCI, Schnee-/Stations-/Zeit-/Feld-/Originaldaten, Upstream-Coercion sowie Browser/iOS. #911/#914 grüne ältere Draft-QA, aber noch separater Intake und native Stationsperioden-/Archivqualität offen. #1111 separat. Kein neuer Provider, keine Kosten, keine Änderung an Gates/Rulesets/Versionierung. Rollback vor Merge: Draft halten; danach qualifizierter Gegenrelease.
+
 ## MID v0.9.85.587 · 2026-12-08 · Verlässlichere Luftqualitätsangaben und getrennte Quellen
 
 - Selektiver Intake #1027 auf .586: 18 unveränderte bzw. neue Original-Endblobs, vier konfliktfreie AQI-Hunks in App.tsx und ein Hunk in den identischen Workeraggregaten. Donor-Patch exakt reproduziert und Rückwärtsanwendung auf Stable bytegenau. Kanonischer Workerfragment-Austausch ergibt identischen Workerinhalt; die .586-Version und Radaränderungen bleiben erhalten.
