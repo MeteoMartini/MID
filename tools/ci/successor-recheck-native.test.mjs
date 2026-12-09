@@ -39,39 +39,49 @@ test('the existing planner remains mandatory: failed or altered plan never becom
 });
 const bytes=Buffer.from('trusted Stable workflow\n'),hash=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
 const file={type:'file',path,encoding:'base64',sha:hash,size:bytes.length,content:bytes.toString('base64')};
-const pr={number:1140,state:'open',draft:true,head:{sha:head,ref:'chatgpt/v0.9.85.597-test',repo},base:{ref:'main',sha:base,repo}};
-const env={GITHUB_ACTIONS:'true',GITHUB_REPOSITORY:repo.full_name,GITHUB_REPOSITORY_ID:String(repo.id),GITHUB_EVENT_NAME:'pull_request',GITHUB_SHA:merge,GITHUB_WORKFLOW_SHA:merge,GITHUB_REF:'refs/pull/1140/merge',GITHUB_WORKFLOW_REF:repo.full_name+'/'+path+'@refs/pull/1140/merge',GITHUB_RUN_ID:'50',GITHUB_RUN_ATTEMPT:'1'};
-const event={repository:repo,action:'labeled',label:{name:'mid-cd-successor'},pull_request:pr};
-const get=async p=>p.startsWith('branches/')?{name:p.split('/')[1],protected:true,commit:{sha:base}}:file;
+const owner={id:75040651,login:'MeteoMartini'};
+const pr={number:1140,state:'open',draft:true,head:{sha:head,ref:'chatgpt/v0.9.85.597-test',repo},base:{ref:'main',sha:base,repo},labels:[{name:'mid-cd-successor'}]};
+const comment={id:57,body:'MID_NATIVE_SUCCESSOR_RECHECK '+head,user:owner,author_association:'OWNER',created_at:'2026-12-09T22:00:00Z',updated_at:'2026-12-09T22:00:00Z',issue_url:'https://api.github.com/repos/'+repo.full_name+'/issues/1140'};
+const env={GITHUB_ACTIONS:'true',GITHUB_REPOSITORY:repo.full_name,GITHUB_REPOSITORY_ID:String(repo.id),GITHUB_EVENT_NAME:'issue_comment',GITHUB_ACTOR:owner.login,GITHUB_ACTOR_ID:String(owner.id),GITHUB_SHA:base,GITHUB_WORKFLOW_SHA:base,GITHUB_REF:'refs/heads/main',GITHUB_REF_PROTECTED:'true',GITHUB_WORKFLOW_REF:repo.full_name+'/'+path+'@refs/heads/main',GITHUB_RUN_ID:'50',GITHUB_RUN_ATTEMPT:'1'};
+const event={repository:repo,action:'created',sender:owner,comment,issue:{number:1140,state:'open',pull_request:{url:'https://api.github.com/repos/'+repo.full_name+'/pulls/1140'},labels:pr.labels}};
+const get=async p=>p.startsWith('branches/')?{name:p.split('/')[1],protected:true,commit:{sha:base}}:p==='issues/comments/57'?comment:p==='pulls/1140'?pr:file;
 const host=(p={})=>({env,event,stableSha:base,workflowBytes:bytes,get,...p});
-test('label event uses the exact immutable Stable workflow, rejects fork, stale PR and foreign labels',async()=>{
+test('owner comment is bound to the exact protected workflow and enrolled live candidate',async()=>{
  assert.deepEqual(await verifyNativeHost(host()),{candidate:{pr:1140,headSha:head},workflowBlob:hash});
- for(const bad of [{...event,label:{name:'other'}},{...event,pull_request:{...pr,draft:false}},{...event,pull_request:{...pr,head:{...pr.head,repo:{...repo,id:9}}}},{...event,pull_request:{...pr,base:{...pr.base,sha:merge}}}])await assert.rejects(verifyNativeHost(host({event:bad})),/PR_EVENT/);
+ for(const bad of [{...event,action:'edited'},{...event,sender:{...owner,id:9}},{...event,comment:{...comment,user:{...owner,id:9}}},{...event,comment:{...comment,author_association:'MEMBER'}},{...event,comment:{...comment,body:'MID_NATIVE_SUCCESSOR_RECHECK '+head+'\n'}},{...event,comment:{...comment,body:'other'}},{...event,issue:{...event.issue,pull_request:null}},{...event,issue:{...event.issue,state:'closed'}}])await assert.rejects(verifyNativeHost(host({event:bad})),/COMMENT_EVENT/);
+ for(const bad of [{...comment,body:'MID_NATIVE_SUCCESSOR_RECHECK '+merge},{...comment,issue_url:comment.issue_url+'1'},{...comment,updated_at:'2026-12-09T22:01:00Z'},{...comment,user:{...owner,id:9}}])await assert.rejects(verifyNativeHost(host({get:async p=>p==='issues/comments/57'?bad:get(p)})),/COMMENT_READBACK/);
+ for(const bad of [{...pr,draft:false},{...pr,state:'closed'},{...pr,head:{...pr.head,repo:{...repo,id:9}}},{...pr,head:{...pr.head,sha:merge}},{...pr,base:{...pr.base,sha:merge}},{...pr,labels:[]},{...pr,labels:[{name:'mid-cd-successor'},{name:'mid-cd-successor'}]},{...pr,head:{...pr.head,ref:'foreign-branch'}}])await assert.rejects(verifyNativeHost(host({get:async p=>p==='pulls/1140'?bad:get(p)})),/PR_EVENT/);
+});
+test('PR-supplied workflow, unpublished Main and wrong actor cannot reach the planner',async()=>{
+ for(const bad of [{...env,GITHUB_SHA:merge},{...env,GITHUB_WORKFLOW_SHA:merge},{...env,GITHUB_REF:'refs/pull/1140/merge'},{...env,GITHUB_REF_PROTECTED:'false'}])await assert.rejects(verifyNativeHost(host({env:bad})),/PROTECTED_BASE/);
+ await assert.rejects(verifyNativeHost(host({env:{...env,GITHUB_WORKFLOW_REF:repo.full_name+'/'+path+'@refs/heads/foreign'}})),/WORKFLOW_REF/);
+ await assert.rejects(verifyNativeHost(host({env:{...env,GITHUB_EVENT_NAME:'pull_request'}})),/EVENT/);
+ await assert.rejects(verifyNativeHost(host({env:{...env,GITHUB_ACTOR_ID:'9'}})),/COMMENT_EVENT/);
 });
 test('the independently verified workflow content cannot be altered or normalized without its envelope',async()=>{
- for(const bad of [{...file,sha:head},{...file,content:Buffer.from('untrusted').toString('base64')},{...file,size:file.size+1},{content:bytes.toString()}])await assert.rejects(verifyNativeHost(host({get:async p=>p.startsWith('branches/')?get(p):bad})),/WORKFLOW_BLOB/);
+ for(const bad of [{...file,sha:head},{...file,content:Buffer.from('untrusted').toString('base64')},{...file,size:file.size+1},{content:bytes.toString()}])await assert.rejects(verifyNativeHost(host({get:async p=>p.startsWith('contents/')?bad:get(p)})),/WORKFLOW_BLOB/);
  await assert.rejects(verifyNativeHost(host({get:async p=>p==='branches/main'?{name:'main',protected:true,commit:{sha:head}}:get(p)})),/REF_DRIFT/);
 });
 test('manual audit mode is explicit, protected main only, and still read-only',async()=>{
  const manual={...env,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:base,GITHUB_WORKFLOW_SHA:base,GITHUB_REF:'refs/heads/main',GITHUB_REF_PROTECTED:'true',GITHUB_WORKFLOW_REF:repo.full_name+'/'+path+'@refs/heads/main'};
  const e={repository:repo,inputs:{successor_recheck:'true'}};
  assert.deepEqual(await verifyNativeHost(host({env:manual,event:e})),{candidate:null,workflowBlob:hash});
- await assert.rejects(verifyNativeHost(host({env:{...manual,GITHUB_REF_PROTECTED:'false'},event:e})),/DISPATCH/);
+ await assert.rejects(verifyNativeHost(host({env:{...manual,GITHUB_REF_PROTECTED:'false'},event:e})),/PROTECTED_BASE/);
  await assert.rejects(verifyNativeHost(host({env:manual,event:{...e,inputs:{successor_recheck:'false'}}})),/DISPATCH/);
 });
 test('native observer is mirrored, triggered only by the explicit lane, and has no mutation capabilities',async()=>{
  const {readFile}=await import('node:fs/promises');
  const read=p=>readFile(new URL('../../'+p,import.meta.url),'utf8');
  const w=await read(path);assert.equal(w,await read('ci/github/workflows/release-timing-audit.yml'));
- assert.match(w,/pull_request:\n    branches: \[main\]\n    types: \[labeled\]/);
- assert.doesNotMatch(w,/pull_request_target:|secrets\.|(?:actions|contents|pull-requests|issues|id-token|attestations): write/);
+ assert.match(w,/issue_comment:\n    types: \[created\]/);
+ assert.doesNotMatch(w,/pull_request(?:_target)?:|secrets\.|(?:actions|contents|pull-requests|issues|id-token|attestations): write/);
  const lane=w.slice(w.indexOf('\n  successor_recheck:'));
  assert.match(lane,/permissions:\n      actions: read\n      contents: read\n      pull-requests: read/);
- for(const term of ["github.event.label.name == 'mid-cd-successor'",'ref: ${{ steps.recheck_base.outputs.sha }}','persist-credentials: false','node tools/ci/successor-recheck-native.mjs','recheckAuthorized==false','releaseAuthorized==false'])assert.ok(lane.includes(term),term);
+ for(const term of ["contains(github.event.issue.labels.*.name, 'mid-cd-successor')",'test "$GITHUB_WORKFLOW_SHA" = "$sha"','MID_NATIVE_RECHECK_HOST_NOT_PUBLISHED','ref: ${{ steps.recheck_base.outputs.sha }}','persist-credentials: false','node tools/ci/successor-recheck-native.mjs','recheckAuthorized==false','releaseAuthorized==false'])assert.ok(lane.includes(term),term);
  assert.doesNotMatch(lane,/gh api --method (POST|PATCH|PUT|DELETE)|gh (pr|run|workflow) |git push/);
 });
 
-test('unrelated labels and invalid recheck requests cannot replace a pending valid recheck',async()=>{
+test('unrelated comments and invalid recheck requests cannot replace a pending valid recheck',async()=>{
  const {readFile}=await import('node:fs/promises');
  const w=await readFile(new URL('../../'+path,import.meta.url),'utf8');
  const compact=s=>s.replace(/\s+/g,' ').trim();
@@ -79,16 +89,16 @@ test('unrelated labels and invalid recheck requests cannot replace a pending val
  const group=w.match(/\nconcurrency:\n  group: >-\n([\s\S]*?)\n  cancel-in-progress: false\n/);
  assert.ok(job&&group,'existing observation group and admission required');
  const predicate=compact(job[1]);
- assert.equal(compact(group[1]),'${{ ('+predicate+" ) && 'mid-successor-recheck-observation' || (github.event_name == 'pull_request' || inputs.successor_recheck == true) && format('mid-release-timing-ignored-{0}', github.run_id) || 'mid-release-timing-audit' }}");
+ assert.equal(compact(group[1]),'${{ ('+predicate+" ) && 'mid-successor-recheck-observation' || (github.event_name == 'issue_comment' || inputs.successor_recheck == true) && format('mid-release-timing-ignored-{0}', github.run_id) || 'mid-release-timing-audit' }}");
  // Deterministic model of the exact source expression; not a hosted event test.
- const event={repository:'MeteoMartini/MID',name:'pull_request',action:'labeled',label:'mid-cd-successor',draft:true,headRepo:'MeteoMartini/MID',base:'main',id:1};
- const manual={repository:event.repository,name:'workflow_dispatch',ref:'refs/heads/main',recheck:true,id:2};
- const admit=e=>e.repository===event.repository&&((e.name==='workflow_dispatch'&&e.ref==='refs/heads/main'&&e.recheck===true)||(e.name==='pull_request'&&e.action==='labeled'&&e.label==='mid-cd-successor'&&e.draft===true&&e.headRepo===e.repository&&e.base==='main'));
- const key=e=>admit(e)?'mid-successor-recheck-observation':(e.name==='pull_request'||e.recheck===true)?'mid-release-timing-ignored-'+e.id:'mid-release-timing-audit';
+ const event={repository:'MeteoMartini/MID',name:'issue_comment',action:'created',ref:'refs/heads/main',protected:true,actor:'MeteoMartini',actorId:'75040651',senderId:75040651,userId:75040651,association:'OWNER',pr:true,state:'open',labels:['mid-cd-successor'],body:'MID_NATIVE_SUCCESSOR_RECHECK '+head,id:1};
+ const manual={repository:event.repository,name:'workflow_dispatch',ref:'refs/heads/main',protected:true,recheck:true,id:2};
+ const admit=e=>e.repository===event.repository&&e.ref==='refs/heads/main'&&e.protected===true&&((e.name==='workflow_dispatch'&&e.recheck===true)||(e.name==='issue_comment'&&e.action==='created'&&e.actor===event.actor&&e.actorId===event.actorId&&e.senderId===event.senderId&&e.userId===event.userId&&e.association==='OWNER'&&e.pr===true&&e.state==='open'&&e.labels.includes('mid-cd-successor')&&e.body.startsWith('MID_NATIVE_SUCCESSOR_RECHECK ')));
+ const key=e=>admit(e)?'mid-successor-recheck-observation':(e.name==='issue_comment'||e.recheck===true)?'mid-release-timing-ignored-'+e.id:'mid-release-timing-audit';
  const recheck=key(event);
  assert.equal(recheck,'mid-successor-recheck-observation');
  assert.equal(key(manual),recheck);
- const invalid=[{...event,label:'other'},{...event,draft:false},{...event,headRepo:'foreign/repo'},{...event,base:'other'},{...event,repository:'foreign/repo'},{...event,action:'unlabeled'},{...manual,ref:'refs/heads/other'},{...manual,repository:'foreign/repo'}];
+ const invalid=[{...event,labels:[]},{...event,pr:false},{...event,state:'closed'},{...event,actor:'foreign'},{...event,actorId:'9'},{...event,senderId:9},{...event,userId:9},{...event,association:'MEMBER'},{...event,body:'ordinary comment'},{...event,ref:'refs/heads/other'},{...event,repository:'foreign/repo'},{...event,action:'edited'},{...manual,ref:'refs/heads/other'},{...manual,protected:false},{...manual,repository:'foreign/repo'}];
  const keys=invalid.map((e,i)=>key({...e,id:10+i}));
  assert.ok(keys.every(k=>k.startsWith('mid-release-timing-ignored-')&&k!==recheck));
  assert.equal(new Set(keys).size,invalid.length);

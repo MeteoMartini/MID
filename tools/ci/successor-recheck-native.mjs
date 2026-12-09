@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
-const REPO='MeteoMartini/MID', RID=1305110795, WORKFLOW='.github/workflows/release-timing-audit.yml';
+const REPO='MeteoMartini/MID', RID=1305110795, OWNER_ID=75040651, OWNER='MeteoMartini', WORKFLOW='.github/workflows/release-timing-audit.yml';
 const QUAL='.github/workflows/attested-source-qualification.yml', QID=402176162;
 const sha=x=>typeof x==='string'&&/^[a-f0-9]{40}$/.test(x);
 const pos=x=>Number.isSafeInteger(x)&&x>0;
@@ -36,17 +36,22 @@ export async function verifyNativeHost({env,event,stableSha,workflowBytes,get}){
  if(env?.GITHUB_ACTIONS!=='true'||env.GITHUB_REPOSITORY!==REPO||env.GITHUB_REPOSITORY_ID!==String(RID)||!own(event?.repository)||!sha(stableSha)||!sha(env.GITHUB_SHA)||!sha(env.GITHUB_WORKFLOW_SHA)||!Buffer.isBuffer(workflowBytes)||!pos(Number(env.GITHUB_RUN_ID))||!pos(Number(env.GITHUB_RUN_ATTEMPT)))fail('HOST');
  const [main,stable]=await Promise.all(['branches/main','branches/mid-stable'].map(get));
  if([main,stable].some((r,i)=>r?.name!==['main','mid-stable'][i]||r.protected!==true||r.commit?.sha!==stableSha))fail('REF_DRIFT');
+ if(env.GITHUB_REF!=='refs/heads/main'||env.GITHUB_REF_PROTECTED!=='true'||env.GITHUB_SHA!==stableSha||env.GITHUB_WORKFLOW_SHA!==stableSha)fail('PROTECTED_BASE');
+ if(env.GITHUB_WORKFLOW_REF!==REPO+'/'+WORKFLOW+'@refs/heads/main')fail('WORKFLOW_REF');
  let candidate=null;
  if(env.GITHUB_EVENT_NAME==='workflow_dispatch'){
-  if(env.GITHUB_REF!=='refs/heads/main'||env.GITHUB_REF_PROTECTED!=='true'||env.GITHUB_SHA!==stableSha||env.GITHUB_WORKFLOW_SHA!==stableSha||![true,'true'].includes(event.inputs?.successor_recheck))fail('DISPATCH');
- }else if(env.GITHUB_EVENT_NAME==='pull_request'){
-  const p=event.pull_request;
-  if(event.action!=='labeled'||event.label?.name!=='mid-cd-successor'||!pos(p?.number)||p.draft!==true||p.state!=='open'||!own(p.head?.repo)||!own(p.base?.repo)||p.base.ref!=='main'||p.base.sha!==stableSha||!sha(p.head?.sha)||!/^(chatgpt|codex)\/v\d+\.\d+\.\d+\.\d+-[A-Za-z0-9._-]+$/.test(p.head.ref)||env.GITHUB_REF!=='refs/pull/'+p.number+'/merge')fail('PR_EVENT');
+  if(![true,'true'].includes(event.inputs?.successor_recheck))fail('DISPATCH');
+ }else if(env.GITHUB_EVENT_NAME==='issue_comment'){
+  const c=event.comment,i=event.issue,marker=typeof c?.body==='string'?/^MID_NATIVE_SUCCESSOR_RECHECK ([a-f0-9]{40})$/.exec(c.body):null;
+  const owner=u=>u?.id===OWNER_ID&&u.login===OWNER;
+  if(event.action!=='created'||env.GITHUB_ACTOR!==OWNER||env.GITHUB_ACTOR_ID!==String(OWNER_ID)||!owner(event.sender)||!owner(c?.user)||c?.author_association!=='OWNER'||!pos(c?.id)||!pos(i?.number)||!i.pull_request||i.state!=='open'||!marker||c.body!=='MID_NATIVE_SUCCESSOR_RECHECK '+marker[1]||typeof c.created_at!=='string'||c.created_at!==c.updated_at)fail('COMMENT_EVENT');
+  const [liveComment,p]=await Promise.all([get('issues/comments/'+c.id),get('pulls/'+i.number)]);
+  if(liveComment?.id!==c.id||!owner(liveComment.user)||liveComment.author_association!=='OWNER'||liveComment.body!==c.body||liveComment.created_at!==c.created_at||liveComment.updated_at!==c.updated_at||liveComment.issue_url!=='https://api.github.com/repos/'+REPO+'/issues/'+i.number)fail('COMMENT_READBACK');
+  if(p?.number!==i.number||p.state!=='open'||p.draft!==true||!own(p.head?.repo)||!own(p.base?.repo)||p.base.ref!=='main'||p.base.sha!==stableSha||p.head?.sha!==marker[1]||!/^(chatgpt|codex)\/v\d+\.\d+\.\d+\.\d+-[A-Za-z0-9._-]+$/.test(p.head.ref)||!Array.isArray(p.labels)||p.labels.filter(l=>l?.name==='mid-cd-successor').length!==1)fail('PR_EVENT');
   candidate={pr:p.number,headSha:p.head.sha};
  }else fail('EVENT');
- if(env.GITHUB_WORKFLOW_REF!==REPO+'/'+WORKFLOW+'@'+env.GITHUB_REF)fail('WORKFLOW_REF');
- // This job runs only Stable code. The coordinator must also independently
- // compare the actual run's workflow blob with protected Stable before use.
+ // Only the protected default-branch workflow and Stable code execute.
+ // The candidate workflow blob is retained as an additional independent guard.
  const hash=blobHash(workflowBytes),refs=[...new Set([stableSha,env.GITHUB_WORKFLOW_SHA,...(candidate?[candidate.headSha]:[])])];
  for(const ref of refs)verifyWorkflowBlob(await get('contents/'+WORKFLOW+'?ref='+ref),hash);
  return {candidate,workflowBlob:hash};
