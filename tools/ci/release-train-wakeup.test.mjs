@@ -35,3 +35,41 @@ for(const [name,make,path] of [['HTTP 429',u=>response(u,'{}',{status:429}),run]
 test('unrelated workflow after discovery is not a false conflict',async()=>{const {r}=await replay(()=>{},(v,p,n)=>{if(p===inventoryPath&&n===2){v.workflow_runs.push({...v.workflow_runs[2],id:46});v.total_count++}});assert.equal(r.state,'PROMOTION_OBSERVED_BACKLOG_REFRESHED');});
 
 test('wakeup accepts genuine rerun clock pattern and rejects attempt-only final drift',async()=>{const change=d=>{for(const r of [d[run],d[inventoryPath].workflow_runs[0]]){r.run_started_at='2026-11-29T09:31:00Z';r.updated_at='2026-11-29T09:32:00Z'}Object.assign(d[original],d[run],{created_at:'2026-11-29T09:31:03Z',updated_at:'2026-11-29T09:32:01Z'});};assert.equal((await replay(change)).r.state,'PROMOTION_OBSERVED_BACKLOG_REFRESHED');assert.equal((await replay(change,(v,p,n)=>{if(p===original&&n===2)v.updated_at='2026-11-29T09:32:02Z'})).r.state,'HOLD_OBSERVATION_DRIFT');});
+
+const signedVersion='0.9.85.594';
+const signerName='Installer-Build unabhängig prüfen und signieren';
+function signedWakeup(d){
+ d[latest].tag_name='v'+signedVersion;
+ d['git/ref/tags/v'+signedVersion]={...d[tag],ref:'refs/tags/v'+signedVersion};
+ d[jobs].jobs.push({...d[jobs].jobs[0],id:99,name:signerName});
+ d[jobs].total_count++;
+ for(const j of d[jobs].jobs)if(j.name.startsWith('Release-Core-Regression · ')||j.name.startsWith('Release-Heavy · ')){
+  j.steps=[{number:10,name:'Signierten Installer-Build vor Regressionen unabhängig prüfen',status:'completed',conclusion:'success'},{number:11,name:'Unveränderliche Consumerquittung übertragen',status:'completed',conclusion:'success'}];
+ }
+}
+test('modern wakeup accepts exact signed 23-job topology without granting authority',async()=>{
+ const {r,calls,discoveries}=await replay(signedWakeup,()=>{},{stableVersion:signedVersion});
+ assert.equal(r.state,'PROMOTION_OBSERVED_BACKLOG_REFRESHED');assert.equal(r.jobCount,23);assert.equal(calls.length,16);assert.equal(discoveries,1);
+});
+for(const kind of ['missing signer','failed signer','missing consumer','failed consumer','missing receipt','skipped receipt','reordered receipt']){
+ test('modern wakeup rejects '+kind+' before backlog discovery',async()=>{
+  const {r,discoveries}=await replay(d=>{
+   signedWakeup(d);
+   const inv=d[jobs],signer=inv.jobs.find(j=>j.name===signerName),consumer=inv.jobs.find(j=>j.name.startsWith('Release-Core-Regression · '));
+   if(kind==='missing signer'){inv.jobs=inv.jobs.filter(j=>j!==signer);inv.total_count--;}
+   if(kind==='failed signer')signer.conclusion='failure';
+   if(kind==='missing consumer')consumer.steps.shift();
+   if(kind==='failed consumer')consumer.steps[0].conclusion='failure';
+   if(kind==='missing receipt')consumer.steps.pop();
+   if(kind==='skipped receipt')consumer.steps[1].conclusion='skipped';
+   if(kind==='reordered receipt')consumer.steps[1].number=9;
+  },()=>{},{stableVersion:signedVersion});
+  assert.equal(r.state,'HOLD_INSTALLER_GATES_UNVERIFIED');assert.equal(discoveries,0);
+ });
+}
+test('exact .573 bootstrap retains legacy profile while .574 requires signer',async()=>{
+ for(const [v,state] of [['0.9.85.573','PROMOTION_OBSERVED_BACKLOG_REFRESHED'],['0.9.85.574','HOLD_INSTALLER_GATES_UNVERIFIED']]){
+  const {r}=await replay(d=>{d[latest].tag_name='v'+v;d['git/ref/tags/v'+v]={...d[tag],ref:'refs/tags/v'+v};},()=>{},{stableVersion:v});
+  assert.equal(r.state,state);
+ }
+});
