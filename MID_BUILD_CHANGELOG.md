@@ -1,3 +1,10 @@
+## MID v0.9.85.596 · 2026-12-09 · Verlässlichere lokale Wetterdaten und Karten sowie abgesicherte Update-Abläufe
+
+- Exakte Übernahme der elf Original-Endblobs aus #1132 a9342f503a574bbdfd65481e41f4c6eb422eb8c3 und #1133 339cb80a0bea0b6f984a337961034b40be63bc29; vollständige untrunkierte Basis-/Donor-/Stable-Bäume, alle elf Vorblobs und Modi identisch. Historischer #868-Aggregatpfad bleibt separater Scope; kein alter Vollbaum.
+- Der alte statische Cache-Regressionstest scripts/test-source-quality-performance-08210.mjs wird an die strengere gemeinsame Altersprüfung angepasst und führt die tatsächliche Prädikatsfunktion mit Grenzen, negativer Zeitdifferenz und ungültigen Werten aus. Alle übrigen Assertions bleiben erhalten; native kombinierte QA ist erforderlich.
+- APT-Optimierung ausschließlich Beschreibungstranslationen, signierte Index-/Authentifizierungs-/Timeout-Gates unverändert. Keine Behauptung gemessener Beschleunigung, vollständiger operativer Reuse-Abnahme oder live iOS-Freigabe. #526/#983/#1045/#422 bleiben mit Restscope offen.
+- Rollback vor Merge durch Draft-Hold, danach ausschließlich qualifizierter Gegenrelease. Keine Änderung der Warn-, Sicherheits-, Kosten-, Produktions- oder Release-Berechtigungen.
+
 ## MID v0.9.85.595 · 2026-12-09 · Wissenschaftliche Prognoseprüfung vorbereiten
 
 - Selektiver Intake von exakt drei additiven Originalblobs aus #922 HEAD 430ab01090b1a40114843af58b710bf5ea1249dc auf .594. Empirische CRPS, unabhängige qualitätsgesicherte Stationsmessungen, native Member und vollständige Intervalle als Zulassungsbedingungen; keine Verifikation durch Modellrückblick oder Missing=0.

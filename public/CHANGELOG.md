@@ -1,3 +1,9 @@
+# MID v0.9.85.596
+
+- Lokale Wetterdaten werden bei Änderungen der Gerätezeit zuverlässiger auf Aktualität geprüft; veraltete oder zukünftige Cache-Einträge werden nicht als gültige Mess- oder Modelldaten verwendet.
+- Die Verarbeitung geprüfter Kartenfelder begrenzt den Speicherbedarf und weist unvollständige oder übergroße Datenströme zurück.
+- Die interne Update-Prüfung berücksichtigt versionsgenaue Installationsnachweise und unterscheidet ausgeführte Jobzeit von unbelegten Zwischenzeiten.
+
 # MID v0.9.85.595
 
 - Die interne wissenschaftliche Prüfung von Ensemble-Prognosen wird vorbereitet. Vorhersagen, Modellgewichte und Warnungen bleiben unverändert.

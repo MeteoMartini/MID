@@ -1,3 +1,8 @@
+# MID v0.9.85.596 · Verlässlichere lokale Wetterdaten und Karten sowie abgesicherte Update-Abläufe
+
+- main=mid-stable=Tag/latest .595 e6940b5e078dfaa53e3a38a35629331d7ef707ee; Source 48252599487, Publisher 48254297494, Installer 48254478979 und Katalog success; geschützte Nachabnahme 48256553122 NO_QUEUED_SUCCESSOR.
+- Historische Draft-QA #1132 48253418394 success, #1133 48253873487 failure im alten Literaltest; keine Übertragung auf diesen HEAD. Versionsspiegel bleiben bis Installer auf .595.
+
 # MID v0.9.85.595 · Wissenschaftliche Prognoseprüfung vorbereiten
 
 - main=mid-stable=latest v0.9.85.594 a89e1e96dd2d99b38c254e3d64e6417b901baad9; Installer 48189028209 success und geschützte Nachabnahme 48191684972 NO_QUEUED_SUCCESSOR.
