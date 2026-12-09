@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "0.9.85.595",
+  "date": "2026-12-09",
+  "title": "Wissenschaftliche Prognoseprüfung vorbereiten",
+  "external": [
+    "Die interne wissenschaftliche Prüfung von Ensemble-Prognosen wird vorbereitet. Vorhersagen, Modellgewichte und Warnungen bleiben unverändert."
+  ],
+  "internal": [
+    "Selektiver Intake von exakt drei additiven Originalblobs aus #922 HEAD 430ab01090b1a40114843af58b710bf5ea1249dc auf .594. Empirische CRPS, unabhängige qualitätsgesicherte Stationsmessungen, native Member und vollständige Intervalle als Zulassungsbedingungen; keine Verifikation durch Modellrückblick oder Missing=0.",
+    "Historische native Draft-QA 48091135253 success; keine Übertragung auf diesen HEAD. Neue vollständige Draft-/Source-/Installer-/Worker-/Pages-/Stable-Abnahme erforderlich. Keine Laufzeitintegration oder Aussage über Skill, Modellgewichtung, tatsächliche Messdaten, UI oder Geräteabnahme. #422/#1045 wissenschaftliche Restaufgaben bleiben offen.",
+    "Vor Merge Draft halten bei Abweichung; nach Merge ausschließlich normaler qualifizierter Gegenrelease. Keine Änderung der Release-/Security-/Kosten-/Warnverträge."
+  ],
+  "sourceOfTruth": [
+    "main=mid-stable=latest v0.9.85.594 a89e1e96dd2d99b38c254e3d64e6417b901baad9; Installer 48189028209 success und geschützte Nachabnahme 48191684972 NO_QUEUED_SUCCESSOR.",
+    "Vollständiger untrunkierter Stable-/Donor-Baumvergleich, exakt drei additive Originalblobs und zwei Release-Metadaten; kein historischer Vollbaum, kein ZIP. Versionen bleiben bis Installer auf .594."
+  ]
+}
