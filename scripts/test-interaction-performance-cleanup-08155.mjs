@@ -74,7 +74,8 @@ while(pending.length){const file=pending.pop();if(!file||reachable.has(file)||!s
 const auditOnlyTests=new Map([
  ['twinCaptureCoverageEvidence.ts','mid-audit11-twin-capture-coverage.test.ts'],
  ['twinIndependentStationSkillEvidence.ts','mid-audit11-station-paired-skill.test.ts'],
- ['twinNowcastVerificationEvidence.ts','mid-audit12-nowcast-station-skill.test.ts']
+ ['twinNowcastVerificationEvidence.ts','mid-audit12-nowcast-station-skill.test.ts'],
+ ['twinEnsembleCrpsEvidence.ts','mid-audit12-native-ensemble-crps.test.ts']
 ]);
 for(const [name,test] of auditOnlyTests){
  if(!sourceNames.includes(name))failures.push('Audit-only module missing: '+name);
