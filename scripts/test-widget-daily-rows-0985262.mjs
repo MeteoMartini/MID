@@ -25,5 +25,32 @@ try{
  assert.deepEqual(m.widgetCurveDailyPrecipitation({precipitation:null,probability:null}),{amount:'– mm',probability:'–%',title:'– mm · Maximale Stundenwahrscheinlichkeit des lokalen Tages: keine Daten'});
  const base='https://www.midwx.app/?widget=malatya&ansicht=kurve&tage=7&design=light';
  assert.equal(m.readWidgetUrlExportRequest(base).showSkybar,true);assert.equal(m.readWidgetUrlExportRequest(base+'&skybar=0&regen=0&sonne=0').showSkybar,false);assert.equal(m.readWidgetUrlExportRequest(base+'&skybar=1&regen=0&sonne=0').showSkybar,true);
+
+ // Exercise the real shared React/SVG consumer, including true Berlin DST days.
+ const localTime=(epoch,zone)=>new Intl.DateTimeFormat('sv-SE',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(epoch).replace(' ','T');
+ const cases=[
+  {name:'contiguous',start:Date.UTC(2026,0,1),zone:'UTC',values:[-30,0,40],moves:1,dots:0},
+  {name:'gap',start:Date.UTC(2026,0,1),zone:'UTC',values:[-30,NaN,40,38],moves:1,dots:1},
+  {name:'single',start:Date.UTC(2026,0,1),zone:'UTC',values:[NaN,0,NaN],moves:0,dots:1},
+  {name:'missing',start:Date.UTC(2026,0,1),zone:'UTC',values:[NaN,null,Infinity],moves:0,dots:0},
+  {name:'duplicate',start:Date.UTC(2026,0,1),zone:'UTC',values:[-30,0,40],duplicate:true,moves:0,dots:2},
+  {name:'spring-23h',start:Date.UTC(2026,2,28,23),zone:'Europe/Berlin',values:Array.from({length:23},(_,i)=>i-10),moves:1,dots:0},
+  {name:'autumn-25h',start:Date.UTC(2026,9,24,22),zone:'Europe/Berlin',values:Array.from({length:25},(_,i)=>i-10),moves:1,dots:0}
+ ];
+ for(const c of cases){
+  const fixture=c.values.map((temperature,i)=>({...hours[0],epoch:c.start+i*3600000,time:localTime(c.start+i*3600000,c.zone),timezone:c.zone,temperature}));
+  if(c.duplicate)fixture.push({...fixture[1],temperature:7});
+  const day={...days[0],date:fixture[0].time.slice(0,10),min:-30,max:40};
+  if(c.name==='spring-23h'||c.name==='autumn-25h')assert.equal(new Set(fixture.map(h=>h.time.slice(0,10))).size,1,c.name+' stays in its actual local day');
+  for(const presentationReady of [false,true])for(const ecmwfTemperatureColors of [false,true]){
+   const html=render({days:[day],hours:fixture,timezone:c.zone,presentationReady,ecmwfTemperatureColors,showSkybar:false});
+   const path=html.match(/class="seven-day-curve-temperature-line"[^>]* d="([^"]*)"/)?.[1];assert.notEqual(path,undefined,c.name+' actual temperature path');
+   assert.equal((path.match(/M/g)||[]).length,c.moves,c.name+' segment count');
+   assert.ok(!/[CQ]|NaN|Infinity/.test(path),c.name+' bounded linear path');
+   assert.equal((html.match(/Stündlicher Temperaturwert/g)||[]).length,c.dots,c.name+' singleton count');
+   if(c.name==='missing')assert.ok(html.includes('Stündliche Temperatur nicht verfügbar'));
+   if(c.name==='contiguous')assert.ok(path.split(/L|M/).length>=4,'true zero retains its point');
+  }
+ }
  console.log('Widget262: daily rows/order, all eight independent visibility combinations, canonical full Skybar/night shading, stored settings and URL overrides passed.');
 }finally{rmSync(out,{recursive:true,force:true})}
