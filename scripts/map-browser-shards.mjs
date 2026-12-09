@@ -13,7 +13,11 @@ export function mapBrowserCases(shard=''){
   if(row.width===1024)return row.theme==='light'&&row.design==='next'?1:2;
   // Source #47819061187: 2/3 exhausted 780s after seven passing cases;
   // 3/3 completed in 516s. Move the full desktop case to its spare capacity.
-  if(row.width===1440)return 3;
+  // Source #48094326570: group 3 timed out at 780s after seven passes.
+  // Transfer the complete 412 dark pair to 1 and 1440 dark/classic to 2.
+  // Keep the 412 light pair in 3; all other case assignments stay identical.
+  if(row.width===412&&row.theme==='dark')return 1;
+  if(row.width===1440)return row.theme==='dark'&&row.design==='classic'?2:3;
   return MAP_BROWSER_WIDTHS.indexOf(row.width)%3+1;
  };
  return cases.filter(row=>caseGroup(row)===group);
@@ -41,6 +45,8 @@ export function mapBrowserRunPlan(shard=''){
  * and the original 20 memory cycles on 1/3. Native timing remains to be verified.
  * #47819061187 rebalance: desktop light/classic 2->3 gives 9/7/8 cases;
  * all assertions, engine, concurrency and step budgets stay unchanged.
+ * #48094326570: 412 dark pair 3->1 and 1440 dark/classic 3->2;
+ * 11/8/5 complete cases, unchanged 20-cycle memory probe and 780s limit.
  * No removed viewport, reduced assertions, changed browser timeout,
  * synthetic success, or removed release/installer gate. */
 export function mapBrowserMemoryProbe(shard=''){

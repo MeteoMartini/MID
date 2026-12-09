@@ -4,7 +4,7 @@
 import {createHash} from 'node:crypto';
 import {isDeepStrictEqual as same} from 'node:util';
 import {validateManifest} from './build-parity.mjs';
-import {parseInstallerSourceSnapshot,installerBuildTimeWithinStep} from './protected-installer-payload.mjs';
+import {parseInstallerSourceSnapshot,installerBuildTimeWithinStep,canonicalInstallerApiTime} from './protected-installer-payload.mjs';
 
 const REPO='MeteoMartini/MID',RID=1305110795;
 export const INSTALLER_REUSE_WORKFLOW=REPO+'/.github/workflows/install-mid.yml';
@@ -46,11 +46,18 @@ function completeInventory(v,field){
  return a;
 }
 function successfulStep(job,name){
+ const index=INSTALLER_BUILD_STEPS.indexOf(name);
+ if(index<0)fail('CORE_STEP_CONTRACT');
+ const suffix='_'+String(index+1).padStart(2,'0');
  const found=job.steps.filter(s=>s.name===name);
- if(found.length!==1)fail('CORE_STEP');
+ if(found.length!==1)fail((found.length?'CORE_STEP_DUPLICATE':'CORE_STEP_MISSING')+suffix);
  const s=found[0];
- if(!pos(s.number)||s.status!=='completed'||s.conclusion!=='success'||!stamp(s.started_at)||!stamp(s.completed_at)||Date.parse(s.started_at)>Date.parse(s.completed_at))fail('CORE_STEP');
- return s;
+ if(!pos(s.number))fail('CORE_STEP_NUMBER'+suffix);
+ if(s.status!=='completed'||s.conclusion!=='success')fail('CORE_STEP_STATUS'+suffix);
+ const start=canonicalInstallerApiTime(s.started_at),end=canonicalInstallerApiTime(s.completed_at);
+ if(!start||!end)fail('CORE_STEP_TIME'+suffix);
+ if(Date.parse(start)>Date.parse(end))fail('CORE_STEP_ORDER'+suffix);
+ return {...s,started_at:start,completed_at:end};
 }
 // All artifact IDs are selected from a complete inventory by exact fixed names.
 // In particular, a deleted/reuploaded capture artifact created after the real
@@ -64,7 +71,7 @@ export function inspectInstallerBuildProducer({run,attempt,jobs,artifacts},c){
  const core=list.filter(j=>j.name==='Release-Core, Build, Audit und iOS prüfen');
  if(core.length!==1)fail('CORE');
  const job=core[0];
- if(job.status!=='completed'||job.conclusion!=='success'||!stamp(job.started_at)||!stamp(job.completed_at)||!Array.isArray(job.steps)||new Set(job.steps.map(s=>s.number)).size!==job.steps.length)fail('CORE');
+ if(job.status!=='completed'||job.conclusion!=='success'||!canonicalInstallerApiTime(job.started_at)||!canonicalInstallerApiTime(job.completed_at)||!Array.isArray(job.steps)||new Set(job.steps.map(s=>s.number)).size!==job.steps.length)fail('CORE');
  const steps=INSTALLER_BUILD_STEPS.map(n=>successfulStep(job,n));
  for(let i=1;i<steps.length;i++)if(steps[i].number<=steps[i-1].number||Date.parse(steps[i].started_at)<Date.parse(steps[i-1].completed_at))fail('CORE_ORDER');
  const build=successfulStep(job,'Produktionsbuild und Worker-Syntax verifizieren');
@@ -74,9 +81,9 @@ export function inspectInstallerBuildProducer({run,attempt,jobs,artifacts},c){
  for(const [key,[prefix,stepName,max]] of Object.entries(names)){
   const found=inventory.filter(a=>a.name===prefix+'-'+c.runId+'-'+c.attempt);
   if(found.length!==1)fail('ARTIFACT');
-  const a=found[0],w=a.workflow_run,s=successfulStep(job,stepName);
-  if(!pos(a.id)||a.expired!==false||!matches(/^sha256:[a-f0-9]{64}$/,a.digest)||!pos(a.size_in_bytes)||a.size_in_bytes>max||w?.id!==c.runId||w.repository_id!==RID||w.head_repository_id!==RID||w.head_branch!=='main'||w.head_sha!==c.packageSha||!contains(a.created_at,s.started_at,s.completed_at)||!stamp(a.expires_at)||Date.parse(a.expires_at)<=Date.parse(a.created_at))fail('ARTIFACT');
-  selected[key]={id:a.id,name:a.name,digest:a.digest,size:a.size_in_bytes,createdAt:a.created_at,expiresAt:a.expires_at};
+  const a=found[0],w=a.workflow_run,s=successfulStep(job,stepName),createdAt=canonicalInstallerApiTime(a.created_at),expiresAt=canonicalInstallerApiTime(a.expires_at);
+  if(!pos(a.id)||a.expired!==false||!matches(/^sha256:[a-f0-9]{64}$/,a.digest)||!pos(a.size_in_bytes)||a.size_in_bytes>max||w?.id!==c.runId||w.repository_id!==RID||w.head_repository_id!==RID||w.head_branch!=='main'||w.head_sha!==c.packageSha||!contains(createdAt,s.started_at,s.completed_at)||!expiresAt||Date.parse(expiresAt)<=Date.parse(createdAt))fail('ARTIFACT');
+  selected[key]={id:a.id,name:a.name,digest:a.digest,size:a.size_in_bytes,createdAt,expiresAt};
  }
  const capture=successfulStep(job,'Kanonische Installer-Eingaben vor dem Build erfassen');
  if(Date.parse(selected.inputs.createdAt)>=Date.parse(build.started_at)+1000)fail('CAPTURE_AFTER_BUILD');

@@ -27,7 +27,7 @@ def fetch(url:str,timeout=30,retries=DEFAULT_FETCH_RETRIES)->bytes:
             if e.code not in TRANSIENT_HTTP_CODES or attempt>=retries:raise
             delay=_retry_delay(url,attempt,e.headers.get('Retry-After') if e.headers else None)
             print(f'Transient RUC HTTP {e.code}; retry {attempt+2}/{retries+1} in {delay:.2f}s: {url}',flush=True)
-        except (urllib.error.URLError,TimeoutError,http.client.IncompleteRead) as e:
+        except (urllib.error.URLError,TimeoutError,http.client.IncompleteRead,http.client.RemoteDisconnected) as e:
             if attempt>=retries:raise
             delay=_retry_delay(url,attempt)
             print(f'Transient RUC network error; retry {attempt+2}/{retries+1} in {delay:.2f}s: {url} ({e})',flush=True)

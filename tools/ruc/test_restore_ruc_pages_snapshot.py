@@ -48,6 +48,35 @@ def run():
         except urllib.error.HTTPError as exc:assert exc.code==503
         assert len(calls)==3 and len(sleeps)==2
 
+        # Native .593 Pages job 147819210497: a remote close before headers
+        # escaped the existing bounded network retry. Cover both open and read.
+        class ClosedResponse(Response):
+            def read(self):raise http.client.RemoteDisconnected('remote closed before headers')
+        for during_read in (False,True):
+            for failures in (1,3):
+                calls.clear();sleeps.clear()
+                def closed_connection(req,timeout=0):
+                    calls.append(req.full_url)
+                    if len(calls)<=failures:
+                        if during_read:return ClosedResponse()
+                        raise http.client.RemoteDisconnected('remote closed before headers')
+                    return Response(b'complete-after-close')
+                module.urllib.request.urlopen=closed_connection
+                if failures==1:
+                    assert module.fetch('https://midwx.app/ruc/x.bin',1,retries=2)==b'complete-after-close'
+                    assert len(calls)==2 and len(sleeps)==1
+                else:
+                    try:module.fetch('https://midwx.app/ruc/x.bin',1,retries=2);raise AssertionError('remote close must exhaust and stay closed')
+                    except http.client.RemoteDisconnected:pass
+                    assert len(calls)==3 and len(sleeps)==2
+        calls.clear();sleeps.clear()
+        def malformed_protocol(req,timeout=0):
+            calls.append(req.full_url);raise http.client.BadStatusLine('invalid status')
+        module.urllib.request.urlopen=malformed_protocol
+        try:module.fetch('https://midwx.app/ruc/x.bin',1,retries=2);raise AssertionError('unknown protocol error must not retry')
+        except http.client.BadStatusLine:pass
+        assert len(calls)==1 and not sleeps
+
         calls.clear();sleeps.clear()
         sequence=[InterruptedResponse(),Response(b'complete')]
         def interrupted(req,timeout=0):calls.append(req.full_url);return sequence.pop(0)

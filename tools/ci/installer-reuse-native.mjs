@@ -1,6 +1,7 @@
 // Protected native adapter. Only GET API calls; signing is a separate pinned
 // action in a job that never executes application code or holds deploy secrets.
 import {execFileSync} from 'node:child_process';
+import {canonicalInstallerApiTime} from './protected-installer-payload.mjs';
 import {readFile,writeFile,mkdir,mkdtemp,rm,appendFile,lstat,realpath} from 'node:fs/promises';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -88,11 +89,12 @@ export function verifiedSubjectMeta({jobs,artifacts},c){
  const a=artifacts.artifacts.filter(a=>a.name==='mid-installer-signed-'+c.runId+'-'+c.attempt);
  if(a.length!==1)fail('SIGNER_ARTIFACT');const m=a[0],w=m.workflow_run;
  const upload=j.steps.find(s=>s.name==='Signierten Installer-Buildbeleg übertragen');
- if(m.expired!==false||!Number.isSafeInteger(m.id)||m.id<1||!Number.isSafeInteger(m.size_in_bytes)||m.size_in_bytes<1||m.size_in_bytes>2097152||typeof m.digest!=='string'||!/^sha256:[a-f0-9]{64}$/.test(m.digest)||w?.id!==c.runId||w.repository_id!==c.repoId||w.head_repository_id!==c.repoId||w.head_branch!=='main'||w.head_sha!==c.packageSha||!Number.isFinite(Date.parse(m.created_at))||!Number.isFinite(Date.parse(upload.started_at))||!Number.isFinite(Date.parse(upload.completed_at))||Date.parse(m.created_at)<Date.parse(upload.started_at)||Date.parse(m.created_at)>=Date.parse(upload.completed_at)+1000)fail('SIGNER_ARTIFACT');
+ const subjectUploadedAt=canonicalInstallerApiTime(m.created_at),uploadStartedAt=canonicalInstallerApiTime(upload.started_at),uploadCompletedAt=canonicalInstallerApiTime(upload.completed_at);
+ if(m.expired!==false||!Number.isSafeInteger(m.id)||m.id<1||!Number.isSafeInteger(m.size_in_bytes)||m.size_in_bytes<1||m.size_in_bytes>2097152||typeof m.digest!=='string'||!/^sha256:[a-f0-9]{64}$/.test(m.digest)||w?.id!==c.runId||w.repository_id!==c.repoId||w.head_repository_id!==c.repoId||w.head_branch!=='main'||w.head_sha!==c.packageSha||!subjectUploadedAt||!uploadStartedAt||!uploadCompletedAt||Date.parse(uploadStartedAt)>Date.parse(uploadCompletedAt)||Date.parse(subjectUploadedAt)<Date.parse(uploadStartedAt)||Date.parse(subjectUploadedAt)>=Date.parse(uploadCompletedAt)+1000)fail('SIGNER_ARTIFACT');
  const signing=j.steps.find(s=>s.name==='Nur verifizierten Installer-Build signieren');
- const time=s=>typeof s==='string'&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,19)===s.slice(0,19)&&s.endsWith('Z');
- if(![signing.started_at,signing.completed_at,m.created_at].every(time)||Date.parse(signing.started_at)>Date.parse(signing.completed_at)||Date.parse(signing.completed_at)>Date.parse(m.created_at)+1000)fail('SIGNER_CHRONOLOGY');
- return {id:m.id,size:m.size_in_bytes,digest:m.digest,jobId:j.id,signingStartedAt:signing.started_at,signingCompletedAt:signing.completed_at,subjectUploadedAt:m.created_at};
+ const signingStartedAt=canonicalInstallerApiTime(signing.started_at),signingCompletedAt=canonicalInstallerApiTime(signing.completed_at);
+ if(!signingStartedAt||!signingCompletedAt||Date.parse(signingStartedAt)>Date.parse(signingCompletedAt)||Date.parse(signingCompletedAt)>Date.parse(subjectUploadedAt)+1000)fail('SIGNER_CHRONOLOGY');
+ return {id:m.id,size:m.size_in_bytes,digest:m.digest,jobId:j.id,signingStartedAt,signingCompletedAt,subjectUploadedAt};
 }
 export function verifyInstallerSigningChronology(verified,meta){
  const stamps=verified?.[0]?.verificationResult?.verifiedTimestamps;

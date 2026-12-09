@@ -1,3 +1,14 @@
+# MID v0.9.85.594
+
+- Die Prüfung von App-Updates verarbeitet gültige Zeitangaben des Build-Dienstes robuster.
+- Abgebrochene Updateprüfungen lassen sich anhand präziserer Fehlerangaben gezielter beheben.
+- Unbekannte Installer-Konfigurationen werden vor dem Zusammenführen eines Updates erkannt, damit kein bereits integrierter Stand unnötig festhängt.
+
+# MID v0.9.85.593
+
+- RainViewer-Radarkarten übernehmen ausschließlich belegte historische Beobachtungen. Mehrdeutige oder ungültige Datenstände werden ausgeschlossen.
+- Der Radar-Ersatzabruf pausiert im Hintergrund und prüft beim Wiederöffnen die Aktualität; amtliche DWD-/OPERA-Prognosepfade bleiben getrennt.
+
 # MID v0.9.85.592
 
 - Ungültige Radarwahrscheinlichkeiten und Niederschlagsraten werden strenger abgegrenzt. Fehlende Radarabdeckung wird nicht als trocken gewertet.
