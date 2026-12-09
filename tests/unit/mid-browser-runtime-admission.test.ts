@@ -76,19 +76,58 @@ describe('MID pinned Chromium + WebKit smoke-before-apt',()=>{
   expect(code).toContain("'APT_CONFIG='+aptConfig");
   expect(code).not.toMatch(/allow-unauthenticated|AllowInsecureRepositories|Check-Valid-Until\s+\"false\"|Verify-Peer\s+\"false\"/i);
  });
- it('prefers Canonical only with positive evidence for all three pockets and a failed Kernel probe',async()=>{
-  for(const [kernel,canonical,expected] of [[true,true,'kernel'],[false,true,'canonical'],[true,false,'kernel'],[false,false,'kernel']] as const){
+ it('preserves HEAD fallback and prefers the archive with complete bounded index transfer evidence',async()=>{
+  const headers={'content-range':'bytes 0-65535/987654','content-length':'65536'};
+  const good=()=>new Response(new Uint8Array(65536),{status:206,headers});
+  const fixture=(kernel:boolean,canonical:boolean,kSample:(url:string)=>Response=good,cSample:(url:string)=>Response=good)=>{
+   const signals=new Map<string,AbortSignal>();
    const mock=vi.fn(async(url:string,options:any)=>{
-    expect(options).toMatchObject({method:'HEAD',redirect:'error',credentials:'omit',cache:'no-store'});
+    expect(options).toMatchObject({redirect:'error',credentials:'omit',cache:'no-store'});
     expect(options.signal).toBeInstanceOf(AbortSignal);
-    expect(url).toMatch(/^https:\/\/(mirrors\.edge\.kernel\.org|archive\.ubuntu\.com)\/ubuntu\/dists\/(noble|noble-updates|noble-backports)\/InRelease$/);
-    if(url.includes('mirrors.edge.kernel.org')&&!kernel)throw Error('unreachable');
-    return new Response(null,{status:url.includes('archive.ubuntu.com')&&!canonical?503:200});
+    const host=url.includes('mirrors.edge.kernel.org')?'kernel':'canonical';
+    if(signals.has(host))expect(options.signal).toBe(signals.get(host));else signals.set(host,options.signal);
+    if(options.method==='HEAD'){
+     expect(url).toMatch(/^https:\/\/(mirrors\.edge\.kernel\.org|archive\.ubuntu\.com)\/ubuntu\/dists\/(noble|noble-updates|noble-backports)\/InRelease$/);
+     return new Response(null,{status:(host==='kernel'?kernel:canonical)?200:503});
+    }
+    expect(options.method).toBe('GET');
+    expect(options.headers).toEqual({Range:'bytes=0-65535','Accept-Encoding':'identity'});
+    expect(url).toMatch(/^https:\/\/(mirrors\.edge\.kernel\.org|archive\.ubuntu\.com)\/ubuntu\/dists\/noble-updates\/(main|universe)\/binary-amd64\/Packages\.xz$/);
+    return (host==='kernel'?kSample:cSample)(url);
    });
-   expect(await probeMidUbuntuArchivePriority(mock)).toBe(expected);
-   expect(mock).toHaveBeenCalledTimes(6);
+   return {mock,signals};
+  };
+  for(const [kernel,canonical,expected] of [[true,true,'kernel'],[false,true,'canonical'],[true,false,'kernel'],[false,false,'kernel']] as const){
+   const f=fixture(kernel,canonical);
+   expect(await probeMidUbuntuArchivePriority(f.mock)).toBe(expected);
+   expect(f.mock).toHaveBeenCalledTimes(10);
+   expect(f.signals.size).toBe(2);
   }
-  expect(await probeMidUbuntuArchivePriority(async(url:string)=>new Response(null,{status:url.includes('mirrors.edge.kernel.org')||url.includes('noble-backports')?503:200}))).toBe('kernel');
+  const bad=()=>new Response(null,{status:503});
+  const kFail=fixture(true,true,url=>url.includes('/universe/')?bad():good());
+  expect(await probeMidUbuntuArchivePriority(kFail.mock)).toBe('canonical');
+  expect(await probeMidUbuntuArchivePriority(fixture(true,true,bad,bad).mock)).toBe('kernel');
+  expect(await probeMidUbuntuArchivePriority(fixture(false,true,bad,bad).mock)).toBe('canonical');
+  expect(await probeMidUbuntuArchivePriority(fixture(true,true,good,bad).mock)).toBe('kernel');
+  for(const rejected of [
+   ()=>new Response(null,{status:200}),
+   ()=>new Response(new Uint8Array(65535),{status:206,headers}),
+   ()=>new Response(new Uint8Array(65537),{status:206,headers}),
+   ()=>new Response(new Uint8Array(65536),{status:206,headers:{...headers,'content-range':'bytes 1-65536/987654'}}),
+   ()=>new Response(new Uint8Array(65536),{status:206,headers:{...headers,'content-range':'bytes 0-65535/42'}}),
+   ()=>new Response(new Uint8Array(65536),{status:206}),
+   ()=>new Response(new Uint8Array(65536),{status:206,headers:{...headers,'content-length':'42'}}),
+   ()=>new Response(new Uint8Array(65536),{status:206,headers:{...headers,'content-encoding':'gzip'}}),
+   ()=>new Response(null,{status:206,headers}),
+   ()=>{const r=good();Object.defineProperty(r,'redirected',{value:true});return r},
+   ()=>new Response(new ReadableStream({start(c){c.error(Error('socket reset'))}}),{status:206,headers})
+  ])expect(await probeMidUbuntuArchivePriority(fixture(true,true,rejected).mock)).toBe('canonical');
+  const fragmented=()=>new Response(new ReadableStream({start(c){c.enqueue(new Uint8Array(100));c.enqueue(new Uint8Array(65436));c.close()}}),{status:206,headers});
+  expect(await probeMidUbuntuArchivePriority(fixture(true,true,fragmented).mock)).toBe('kernel');
+  let canceled=0;
+  const ignored=()=>new Response(new ReadableStream({cancel(){canceled++}}),{status:200});
+  expect(await probeMidUbuntuArchivePriority(fixture(true,true,ignored).mock)).toBe('canonical');
+  expect(canceled).toBe(2);
  });
  it('reorders only known archives, preserving security and fallback',()=>{
   const kernel='https://mirrors.edge.kernel.org/ubuntu/';
