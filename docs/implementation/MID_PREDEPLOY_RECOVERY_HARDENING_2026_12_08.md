@@ -53,3 +53,52 @@ Current coordinated app repair is PR1128; Main61d7e0d38b95abf0203043420be977990a
 Stable6ffbf2b6658aca37dd6b76dad1d35375cb65816c. The .593 published baseline is
 qualified separately in that app source, with immutable original archive and
 actual public-byte proof; this root does not rewrite its failed run history.
+
+## Native execution and merge-response compatibility
+
+PR1129 installed root e2dfb6c04a4794248ec4844b992ec6413bbc6f97 after a
+specific one-time owner exception for that maintenance PR. The ruleset, native
+environment and App scopes were not changed. Recovery48187513330 passed all
+49 native regression groups and the complete read-only admission. Its exact
+owner75040651 challenge approved PR1128/headc1b850529a8efd4f2a79199ad870a15f10cdc945,
+Source48183787874 and original failed publisher48187323637.
+
+The immutable reservation a5fc649c9d3ae2ba92cc99db3da483a2fb52b885 and normal
+App-authored merge1cbb74b00e70888c5469be1cf8803d5dda8aa751 were independently
+read back with exact source tree e8283e5e8d1c133767925a843200893fa971af9a,
+parent61d7e0d38b95abf0203043420be977990a1270c7 and unchanged old Stable.
+The controller stopped at MERGE_UNCONFIRMED before publisher resume. This is
+not a successful overall recovery run.
+
+The cause is now reproduced independently: GET pulls/1128 with API2026-03-10
+returns HTTP200, merged=true and the exact head/App actor but NO
+merge_commit_sha property. The same read using supported API2022-11-28 returns
+the exact merge SHA. This is a response-contract change, not evidence that a
+later repeated request to the same API would restore the missing property.
+
+Pin ONLY exact MID PR-detail GETs to supported API2022-11-28. All mutations,
+GraphQL, reviews, lists, other repositories and other endpoints retain the
+existing API2026-03-10 contract. No missing SHA is inferred or substituted.
+Post-merge incomplete summaries additionally permit two GET-only waits (1s/2s).
+Known foreign identities fail immediately; permanently incomplete metadata or
+unknown transport fails closed. Exact App ID/type, PR/head/base, immutable
+merge tree/parent, unchanged Main/Stable and the original single PUT response
+must all agree before the existing one publisher resume. The 100-request cap,
+native owner gate and immutable reservation remain unchanged.
+
+All 49 prior cases plus five new adapter/readback groups pass locally (54/54).
+They cover the changed response contract, exact endpoint scope, incomplete
+summary settling, foreign identities, permanent absence, unknown transport and
+a complete predeploy recovery with one claim/PUT/resume. These fixtures do not
+claim another native recovery execution or publication.
+
+After the original merge was independently confirmed, only its already
+approved publisher resume was requested once. Attempt2 generated bot ZIP
+ffbc19e65acc035c97d9aa8f41169794b8a8c55f and stopped before dispatch at
+REF_DRIFT: the existing automatic dispatcher requires Stable=workflow SHA,
+which deliberately does not hold for this unpromoted-Main recovery. Do not
+weaken that fence or repeat its POST. The existing documented manual Installer
+input was invoked once with that exact server-generated ZIP (48189028209).
+It retains all product/build/signature/consumer/deployment/promotion gates.
+Core/build/audit/iOS and the formerly blocked public baseline have succeeded;
+publication remains pending until every normal release gate is verified.

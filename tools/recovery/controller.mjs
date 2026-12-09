@@ -77,7 +77,11 @@ export function client(token,fetchImpl=fetch,execImpl=execFileSync){
  const api=async(method,path,body)=>{
   if(++count>100||!['GET','POST','PUT'].includes(method)||typeof path!=='string'||path.includes('..')||path.startsWith('/')||path.includes('://'))fail('REQUEST');
   const url='https://api.github.com/'+path;
-  let r;try{r=await fetchImpl(url,{method,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(20000),headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2026-03-10',Authorization:'Bearer '+token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})})}catch{fail('TRANSPORT_UNKNOWN')}
+  // The supported 2026 PR response omits merge_commit_sha. Pin ONLY exact
+  // PR-detail GETs to the supported previous response contract. Neither
+  // mutation APIs nor any other endpoint inherit this compatibility pin.
+  const version=method==='GET'&&/^repos\/MeteoMartini\/MID\/pulls\/[1-9][0-9]*$/.test(path)?'2022-11-28':'2026-03-10';
+  let r;try{r=await fetchImpl(url,{method,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(20000),headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':version,Authorization:'Bearer '+token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})})}catch{fail('TRANSPORT_UNKNOWN')}
   if(!r.redirected&&r.url===url&&method==='POST'&&path.endsWith('/rerun-failed-jobs')&&r.status===201)return {status:201,data:null};
   if(r.redirected||r.url!==url||!/^application\/(?:json|vnd\.github\+json)(?:;|$)/.test(r.headers.get('content-type')??''))fail('RESPONSE');
   const reader=r.body?.getReader();if(!reader)fail('RESPONSE');let n=0,text='';const d=new TextDecoder('utf-8',{fatal:true});
@@ -208,6 +212,24 @@ export async function preflight(api,m,host,{readOnlyObservation=false}={}){
  if(!new RegExp('(?:^|\\n)[^\\n]*EXPECTED_HEAD_SHA: '+m.headSha+'\\r?(?:\\n|$)').test(clean)||!new RegExp('(?:^|\\n)[^\\n]*PR_NUMBER: '+m.pr+'\\r?(?:\\n|$)').test(clean)||!new RegExp('(?:^|\\n)[^\\n]*EXPECTED_SOURCE_BASE_SHA: '+m.baseSha+'\\r?(?:\\n|$)').test(clean)||!clean.includes(predeploy?'MID_PREMERGE_AB_SNAPSHOT':'MID_SOURCE_CLAIM_MID_CLAIM_POLICY_UNVERIFIED'))fail('BOT_ASSOCIATION');
  return{treeSha:synthetic.tree.sha,syntheticSha:synthetic.sha,baseSha:m.baseSha,...(predeployEvidence?{predeploy:predeployEvidence}:{})};
 }
+// Reconcile only the PR summary after ONE merge PUT. Incomplete native
+// metadata permits at most two read-only waits; contradictions are terminal.
+// No response, fixture or merge acknowledgement grants another mutation.
+export async function readConfirmedRecoveryMerge(api,m,wait=ms=>new Promise(r=>setTimeout(r,ms))){
+ const delays=[1000,2000];
+ for(let i=0;i<=delays.length;i++){
+  const pr=await get(api,repo('pulls/'+m.pr));
+  if(pr.number!==m.pr||pr.head?.sha!==m.headSha||pr.base?.sha!==m.baseSha||pr.base?.ref!=='main')fail('MERGE_UNCONFIRMED');
+  const actor=pr.merged_by;
+  if((actor?.login!=null&&actor.login!=='mid-release-bot-meteomartini[bot]')||
+     (actor?.type!=null&&actor.type!=='Bot')||(actor?.id!=null&&actor.id!==333327823)||
+     (pr.merge_commit_sha!=null&&!SHA.test(pr.merge_commit_sha)))fail('MERGE_UNCONFIRMED');
+  if(pr.merged===true&&pr.state==='closed'&&SHA.test(pr.merge_commit_sha??'')&&actor?.login==='mid-release-bot-meteomartini[bot]'&&actor.type==='Bot'&&actor.id===333327823)return pr;
+  if(i===delays.length||!['open','closed'].includes(pr.state)||![true,false,null,undefined].includes(pr.merged))fail('MERGE_UNCONFIRMED');
+  await wait(delays[i]);
+ }
+ fail('MERGE_UNCONFIRMED');
+}
 export async function recover(api,m,host,pins){
  const plan=await preflight(api,m,host);if(m.operation!=='recover')fail('OPERATION');
  const scope=await get(api,'installation/repositories?per_page=100');
@@ -228,8 +250,7 @@ export async function recover(api,m,host,pins){
  policies(await Promise.all([28565059,28564924].map(id=>get(api,repo('rulesets/'+id)))),pins);
  // Exactly one merge PUT; after any uncertain result only GET reconciliation.
  let merge;try{merge=await api('PUT',repo('pulls/'+m.pr+'/merge'),{merge_method:'squash',sha:m.headSha,commit_title:'MID Agent-Release PR #'+m.pr})}catch{}
- const pr=await get(api,repo('pulls/'+m.pr));
- if(!pr.merged||pr.head?.sha!==m.headSha||!SHA.test(pr.merge_commit_sha)||pr.merged_by?.login!=='mid-release-bot-meteomartini[bot]'||pr.merged_by.type!=='Bot')fail('MERGE_UNCONFIRMED');
+ const pr=await readConfirmedRecoveryMerge(api,m);
  const c=await get(api,repo('git/commits/'+pr.merge_commit_sha));
  if(c.tree?.sha!==plan.treeSha||!same(c.parents?.map(x=>x.sha),[m.baseSha]))fail('MERGE_TREE');
  const main=await get(api,repo('git/ref/heads/main')),stable=await get(api,repo('git/ref/heads/mid-stable'));
