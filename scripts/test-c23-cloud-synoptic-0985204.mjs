@@ -19,5 +19,29 @@ assert.equal(aggregateProfileHour([point(30,61),point(70,61)],'Europe/Berlin',0)
 const originalFetch=globalThis.fetch,core=[0,3,6,9,12,18,24,36,48];
 async function catalog(id,end,runHour=0){let stamp=new Date();stamp.setUTCMinutes(0,0,0);stamp.setUTCHours(runHour);if(stamp>Date.now())stamp=new Date(stamp-86400000);const run=stamp.toISOString(),models={[id]:{label:id,run,resolutionKm:28,license:'test',frames:[...core,end].map(hour=>({hour,time:new Date(+stamp+hour*3600000).toISOString(),file:`${id}-${String(hour).padStart(3,'0')}.bin`,sha256:'a'.repeat(64),encoding:'gzip-json',bytes:100,decodedBytes:200,resolutionKm:hour>72?56:28}))}},bytes=Buffer.from(JSON.stringify({schema:'mid.synoptic.fields.v1',models})),digest=createHash('sha256').update(bytes).digest('hex').slice(0,16);globalThis.fetch=async url=>new Response(String(url).startsWith('/ruc/latest')?JSON.stringify({synopticFields:{key:`runs/test__synoptic_${digest}/synoptic-fields/index.json`}}):bytes);return loadSynopticIndex(new AbortController().signal)}
 try{for(const [id,end] of [['icon',180],['icon-eu',120],['gfs',384],['ifs',360]])assert.equal((await catalog(id,end)).index.models[id].frames.at(-1).hour,end);await assert.rejects(catalog('icon-eu',144));await assert.rejects(catalog('icon',180,6));await assert.rejects(catalog('ifs',384));await assert.rejects(catalog('icon-d2',60));}finally{globalThis.fetch=originalFetch}
+// Invalid model metadata may not discard an independently valid sibling.
+const siblingStamp=Math.floor(Date.now()/3600000)*3600000;
+const siblingModel=id=>({label:id,run:new Date(siblingStamp).toISOString(),resolutionKm:28,license:'test',frames:core.map(hour=>({hour,time:new Date(siblingStamp+hour*3600000).toISOString(),file:`${id}-${String(hour).padStart(3,'0')}.bin`,sha256:'a'.repeat(64),encoding:'gzip-json',bytes:100,decodedBytes:200}))});
+async function siblingCatalog(models,wrongHash=false){
+ const bytes=Buffer.from(JSON.stringify({schema:'mid.synoptic.fields.v1',models}));
+ const digest=wrongHash?'0'.repeat(16):createHash('sha256').update(bytes).digest('hex').slice(0,16);
+ globalThis.fetch=async url=>new Response(String(url).startsWith('/ruc/latest')?JSON.stringify({synopticFields:{key:`runs/test__synoptic_${digest}/synoptic-fields/index.json`}}):bytes);
+ return loadSynopticIndex(new AbortController().signal);
+}
+try{
+ const good=siblingModel('gfs'),bad=siblingModel('icon-eu');bad.frames[0].sha256='invalid';
+ assert.deepEqual(Object.keys((await siblingCatalog({gfs:good,'icon-eu':bad})).index.models),['gfs']);
+ const stale=siblingModel('icon-eu');stale.run=new Date(siblingStamp-25*3600000).toISOString();
+ assert.deepEqual(Object.keys((await siblingCatalog({'icon-eu':stale,gfs:good})).index.models),['gfs']);
+ const malformed=siblingModel('icon-eu');malformed.cloudWeatherFrames=[{hour:99}];
+ assert.deepEqual(Object.keys((await siblingCatalog({'icon-eu':malformed,gfs:good})).index.models),['gfs']);
+ assert.deepEqual(Object.keys((await siblingCatalog({gfs:good,'icon-eu':null})).index.models),['gfs']);
+ const evil={...good,base:'https://invalid.example/'};
+ assert.equal((await siblingCatalog({gfs:evil})).index.models.gfs.base,undefined);
+ assert.equal(Object.keys((await siblingCatalog({gfs:good,'icon-eu':siblingModel('icon-eu')})).index.models).length,2);
+ await assert.rejects(siblingCatalog({'icon-eu':bad}));
+ await assert.rejects(siblingCatalog({gfs:good},true));
+ await assert.rejects(siblingCatalog([]));
+}finally{globalThis.fetch=originalFetch}
 const radar=readFileSync('src/RadarPanel.tsx','utf8');assert.match(radar,/formatInZone\(f.time\*1000,timezone,\{weekday:'short',day:'2-digit'/);assert.match(radar,/formatInZone\(targetMs,timezone,\{weekday:'short',day:'2-digit'/);
 console.log('C23: screenshot 41% night, all cloud boundaries, missing data, shared sky sources, model/cycle horizon guards and weekday labels passed.');
