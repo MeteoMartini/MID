@@ -80,8 +80,18 @@ export function dispatchReceiptId(response){
  if(response?.status!==200||!positive(id)||d.run_url!==ROOT+'actions/runs/'+id||d.html_url!==HTML+id)fail('RECEIPT_UNVERIFIED');
  return id;
 }
-export function exactInstallerRun(r,id,packageSha){
- return r?.id===id&&r.workflow_id===WID&&r.path==='.github/workflows/install-mid.yml'&&r.event==='workflow_dispatch'&&r.head_branch==='main'&&r.head_sha===packageSha&&sameRepo(r.repository)&&sameRepo(r.head_repository)&&bot(r.actor)&&bot(r.triggering_actor)&&r.run_attempt===1;
+export function installerRunIdentityFailures(r,id,packageSha){
+ const checks={ID:r?.id===id,WORKFLOW:r?.workflow_id===WID,PATH:r?.path==='.github/workflows/install-mid.yml',EVENT:r?.event==='workflow_dispatch',BRANCH:r?.head_branch==='main',SHA:r?.head_sha===packageSha,REPO:sameRepo(r?.repository),HEAD_REPO:sameRepo(r?.head_repository),ACTOR:bot(r?.actor),TRIGGERING_ACTOR:bot(r?.triggering_actor),ATTEMPT:r?.run_attempt===1};
+ return Object.keys(checks).filter(key=>!checks[key]);
+}
+export function exactInstallerRun(r,id,packageSha){return installerRunIdentityFailures(r,id,packageSha).length===0}
+// Only incomplete auxiliary metadata may settle after a receipt-bound POST.
+// Complete foreign values, changed SHA/attempt or missing core identity halt
+// immediately. Acceptance still requires the unchanged FULL exact predicate.
+function installerRunMetadataPending(r,id,packageSha){
+ const partial=(value,expected)=>value==null||(typeof value==='object'&&!Array.isArray(value)&&Object.entries(expected).every(([key,want])=>value[key]==null||value[key]===want));
+ return r?.id===id&&r.workflow_id===WID&&r.path==='.github/workflows/install-mid.yml'&&r.event==='workflow_dispatch'&&r.head_branch==='main'&&r.head_sha===packageSha&&sameRepo(r.repository)&&
+  partial(r.head_repository,{id:RID,full_name:REPO})&&partial(r.actor,{id:BID,login:BOT,type:'Bot'})&&partial(r.triggering_actor,{id:BID,login:BOT,type:'Bot'})&&(r.run_attempt==null||r.run_attempt===1);
 }
 export function verifyMergedInstallerPR(pr,{prNumber,merge,sourceHead,branch,workflow}){
  const checks={NUMBER:pr?.number===prNumber,STATE:pr?.state==='closed',MERGED:pr?.merged===true,DRAFT:pr?.draft===false,BOT:bot(pr?.merged_by),MERGE_SHA:pr?.merge_commit_sha===merge,HEAD_SHA:pr?.head?.sha===sourceHead,HEAD_BRANCH:pr?.head?.ref===branch,HEAD_REPO:sameRepo(pr?.head?.repo),BASE_SHA:pr?.base?.sha===workflow,BASE_BRANCH:pr?.base?.ref==='main',BASE_REPO:sameRepo(pr?.base?.repo)};
@@ -193,8 +203,10 @@ export async function dispatchInstallerOnce({scope,sourceRunId,publisherRunId,pu
  await checkpoint('RECEIPT_PERSISTED');
  for(let attempt=1;attempt<=3;attempt++){
   const r=await get('actions/runs/'+id);
-  if(r?.status===200){if(!exactInstallerRun(r.data,id,zip))fail('RUN_IDENTITY');await checkpoint('RUN_OBSERVED');return {runId:id,packageSha:zip,claimRef:claim.ref,releaseAuthorized:false}}
-  if(r?.status!==404)fail('RUN_READBACK');
+  if(r?.status===200){
+   if(exactInstallerRun(r.data,id,zip)){await checkpoint('RUN_OBSERVED');return {runId:id,packageSha:zip,claimRef:claim.ref,releaseAuthorized:false}}
+   if(attempt===3||!installerRunMetadataPending(r.data,id,zip))fail('RUN_IDENTITY_'+installerRunIdentityFailures(r.data,id,zip).join('_'));
+  }else if(r?.status!==404)fail('RUN_READBACK');
   if(attempt<3)await pause(attempt);
  }
  fail('RUN_VISIBILITY_UNKNOWN');

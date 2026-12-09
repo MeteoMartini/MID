@@ -199,6 +199,48 @@ function dispatchFixture({mode='normal',shared=backend(),workflowSha}={}){
 test('exact receipt, delayed GET visibility and package-bound run; no repeated POST',async()=>{
  for(const mode of ['normal','lag']){const f=dispatchFixture({mode});const r=await dispatchInstallerOnce(f.args);assert.equal(r.runId,123);assert.equal(r.releaseAuthorized,false);assert.equal(f.posts,1);assert.equal(f.reads,mode==='lag'?3:1)}
 });
+test('receipt-bound partial auxiliary Run metadata settles by GET only, within the existing three-read limit',async()=>{
+ for(const field of ['head_repository','actor','triggering_actor','run_attempt']){
+  const f=dispatchFixture(),get=f.args.get;let reads=0,pauses=[];
+  f.args.get=async path=>{const r=await get(path);if(path==='actions/runs/123'&&++reads<3)return {...r,data:{...r.data,[field]:null}};return r};
+  f.args.pause=async n=>pauses.push(n);
+  const result=await dispatchInstallerOnce(f.args);
+  assert.equal(result.runId,123);assert.equal(result.releaseAuthorized,false);assert.equal(f.posts,1);assert.equal(f.receipts.length,1);assert.equal(reads,3);assert.deepEqual(pauses,[1,2]);
+ }
+});
+test('persistent partial Run identity retains receipt and halts with safe predicate diagnostics',async()=>{
+ const f=dispatchFixture(),get=f.args.get;let reads=0;
+ f.args.get=async path=>{const r=await get(path);if(path==='actions/runs/123'){reads++;return {...r,data:{...r.data,triggering_actor:null}}}return r};
+ await assert.rejects(dispatchInstallerOnce(f.args),{message:'MID_INSTALL_DISPATCH_RUN_IDENTITY_TRIGGERING_ACTOR'});
+ assert.equal(reads,3);assert.equal(f.posts,1);assert.equal(f.receipts.length,1);
+ await assert.rejects(dispatchInstallerOnce(f.args));assert.equal(f.posts,1);
+});
+test('complete foreign or missing core Run identity never receives a visibility retry',async()=>{
+ const variants=[{id:124},{workflow_id:1},{path:'foreign.yml'},{event:'push'},{head_branch:'other'},{head_sha:sha('f')},{repository:null},{repository:{id:1,full_name:'foreign/repo'}},{head_repository:{id:1}},{actor:{id:1}},{triggering_actor:{type:'User'}},{run_attempt:2},{run_attempt:0}];
+ for(const change of variants){
+  const f=dispatchFixture(),get=f.args.get;let reads=0,pauses=0;
+  f.args.get=async path=>{const r=await get(path);if(path==='actions/runs/123'){reads++;return {...r,data:{...r.data,triggering_actor:null,...change}}}return r};
+  f.args.pause=async()=>pauses++;
+  await assert.rejects(dispatchInstallerOnce(f.args),/^Error: MID_INSTALL_DISPATCH_RUN_IDENTITY_[A-Z_]+$/);
+  assert.equal(reads,1);assert.equal(pauses,0);assert.equal(f.posts,1);assert.equal(f.receipts.length,1);
+ }
+});
+test('partial metadata does not make transport errors retryable or refund a claim',async()=>{
+ for(const status of [403,429,500]){
+  const f=dispatchFixture(),get=f.args.get;let reads=0,pauses=0;
+  f.args.get=async path=>{if(path==='actions/runs/123'){reads++;return {status}}return get(path)};
+  f.args.pause=async()=>pauses++;
+  await assert.rejects(dispatchInstallerOnce(f.args),/RUN_READBACK/);assert.equal(reads,1);assert.equal(pauses,0);assert.equal(f.posts,1);
+ }
+});
+test('404 and partial metadata share one three-GET budget; later foreign metadata never settles',async()=>{
+ for(const sequence of [['404','partial','good'],['partial','404','good'],['partial','partial','partial'],['partial','foreign','good'],['404','404','partial']]){
+  const f=dispatchFixture(),get=f.args.get;let reads=0;
+  f.args.get=async path=>{const r=await get(path);if(path!=='actions/runs/123')return r;const item=sequence[reads++];if(item==='404')return {status:404};if(item==='partial')return {...r,data:{...r.data,triggering_actor:null}};if(item==='foreign')return {...r,data:{...r.data,actor:{id:1,login:'other',type:'Bot'}}};return r};
+  if(sequence[2]==='good'&&!sequence.includes('foreign'))await dispatchInstallerOnce(f.args);else await assert.rejects(dispatchInstallerOnce(f.args),/RUN_IDENTITY/);
+  assert.equal(reads,sequence.includes('foreign')?2:3);assert.equal(f.posts,1);assert.equal(f.receipts.length,1);
+ }
+});
 test('only a fully verified inert bot push is ignored by both fences',async()=>{
  for(const mode of ['skipGood','skipNewGood']){const good=dispatchFixture({mode});await dispatchInstallerOnce(good.args);assert.equal(good.posts,1)}
  for(const mode of ['skipActor','skipBlob','skipSteps','skipDuplicate','skipMissing','skipRunId','skipNewLegacyJobs','skipLegacyExtra','skipNewForeign','skipNewExecuted','skipNewDuplicate','skipNewActive']){const f=dispatchFixture({mode});await assert.rejects(dispatchInstallerOnce(f.args),/EXISTING_OR_UNKNOWN_RUN|INERT_VISIBILITY_EXHAUSTED/);assert.equal(f.posts,0)}
