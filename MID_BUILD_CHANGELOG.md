@@ -1,3 +1,10 @@
+## MID v0.9.85.597 · 2026-12-09 · Zuverlässigere Erkennung bereits gestarteter Updates
+
+- Exakte Übernahme von drei Endblobs aus #1139 eeae44e1c74dd833ebcd4acf07adcce5f9a4d6e8 auf .596. Vollständige untrunkierte Originalbaumprüfung: zwei Vorblobs und Modi identisch, neuer Dokumentationspfad frei. Alle 29 anderen offenen PR-Dateiinventare inkl. #868 (213 Pfade) auf Überschneidungen geprüft.
+- Unveränderte vollständige Run-Identität; innerhalb der bestehenden drei GETs werden ausschließlich noch fehlende kompatible Zusatzmetadaten toleriert. Falsche oder fehlende Kernidentität, widersprüchliche Metadaten und nicht erlaubte HTTP-Fehler stoppen. Kein weiterer POST oder Claim-Refund; statische Diagnosecodes statt roher Antworten.
+- Donor-Vitest und gezielte Regressionen 48325364955 erfolgreich; SHA-Prüfung 48325452079 stoppte mit MID_CLEANER_STABLE_DRIFT. Keine Übertragung auf den neuen HEAD. Frische native Draft- und vollständige Source-/Installer-Gates erforderlich. Der Publisher nutzt die geschützte Vorgängerbasis; produktive Wirkung des neuen Dispatchcodes erst bei nachfolgendem natürlichen Release nachweisbar.
+- Rollback vor Merge durch HOLD; nach Promotion ausschließlich qualifizierter Gegenrelease. #526/#983/#541 bleiben offen; kein operativer REUSE-, SLO- oder Architektur-Gesamt-PASS.
+
 ## MID v0.9.85.596 · 2026-12-09 · Verlässlichere lokale Wetterdaten und Karten sowie abgesicherte Update-Abläufe
 
 - Exakte Übernahme der elf Original-Endblobs aus #1132 a9342f503a574bbdfd65481e41f4c6eb422eb8c3 und #1133 339cb80a0bea0b6f984a337961034b40be63bc29; vollständige untrunkierte Basis-/Donor-/Stable-Bäume, alle elf Vorblobs und Modi identisch. Historischer #868-Aggregatpfad bleibt separater Scope; kein alter Vollbaum.

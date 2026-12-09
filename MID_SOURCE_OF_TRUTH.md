@@ -1,3 +1,8 @@
+# MID v0.9.85.597 · Zuverlässigere Erkennung bereits gestarteter Updates
+
+- main=mid-stable=Tag/latest .596 afb40f5bc8c4989bdc02e1956bdec827fe67b98c; Source 48321178897, Installer 48324047385 erfolgreich. Publisher 48323773455 meldete MID_INSTALL_DISPATCH_RUN_IDENTITY nach einmaligem POST; Installer wurde unabhängig erfolgreich finalisiert. Die konkrete fehlende initiale Identitätsinformation ist unbekannt.
+- Versionsspiegel bleiben bis zum Installer auf .596. Exakte aktuelle Draft-QA und Reviews sind Voraussetzung für Einreihung.
+
 # MID v0.9.85.596 · Verlässlichere lokale Wetterdaten und Karten sowie abgesicherte Update-Abläufe
 
 - main=mid-stable=Tag/latest .595 e6940b5e078dfaa53e3a38a35629331d7ef707ee; Source 48252599487, Publisher 48254297494, Installer 48254478979 und Katalog success; geschützte Nachabnahme 48256553122 NO_QUEUED_SUCCESSOR.

@@ -1,3 +1,8 @@
+# MID v0.9.85.597
+
+- Die interne Update-Steuerung soll bereits gestartete Installationsläufe zuverlässiger erkennen, wenn GitHub ergänzende Metadaten kurzzeitig noch nicht vollständig liefert.
+- Unklare oder widersprüchliche Installationsidentitäten stoppen weiterhin sicher; keine doppelte Auslösung und keine verkürzte Qualitätsprüfung.
+
 # MID v0.9.85.596
 
 - Lokale Wetterdaten werden bei Änderungen der Gerätezeit zuverlässiger auf Aktualität geprüft; veraltete oder zukünftige Cache-Einträge werden nicht als gültige Mess- oder Modelldaten verwendet.
