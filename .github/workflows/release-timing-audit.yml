@@ -21,9 +21,11 @@ permissions:
 
 concurrency:
   group: >-
-    ${{ (github.repository == 'MeteoMartini/MID' && github.ref == 'refs/heads/main' && github.ref_protected == true && ((github.event_name == 'workflow_dispatch' && inputs.successor_recheck == true) || (github.event_name == 'issue_comment' && github.event.action == 'created' && github.actor == 'MeteoMartini' && github.actor_id == '75040651' && github.event.sender.id == 75040651 && github.event.comment.user.id == 75040651 && github.event.comment.author_association == 'OWNER' && github.event.issue.pull_request && github.event.issue.state == 'open' && contains(github.event.issue.labels.*.name, 'mid-cd-successor') && startsWith(github.event.comment.body, 'MID_NATIVE_SUCCESSOR_RECHECK '))) )
+    ${{ github.event_name == 'issue_comment'
+        && format('mid-successor-comment-{0}', github.run_id) ||
+        (github.repository == 'MeteoMartini/MID' && github.ref == 'refs/heads/main' && github.ref_protected == true && github.event_name == 'workflow_dispatch' && inputs.successor_recheck == true)
         && 'mid-successor-recheck-observation' ||
-        (github.event_name == 'issue_comment' || inputs.successor_recheck == true)
+        inputs.successor_recheck == true
         && format('mid-release-timing-ignored-{0}', github.run_id) || 'mid-release-timing-audit' }}
   cancel-in-progress: false
 
