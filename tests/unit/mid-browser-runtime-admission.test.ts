@@ -1,6 +1,7 @@
 import {describe,it,expect,vi} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
+import {createServer} from 'node:http';
 import {verifyMidBrowserEngines,midBrowserNeedsHostDependencies,planMidUbuntuMirrorList,probeMidUbuntuArchivePriority} from '../../tools/ci/browser-runtime-admission.mjs';
 
 const make=(broken?:'chromium'|'webkit'|'dom')=>{
@@ -129,6 +130,36 @@ describe('MID pinned Chromium + WebKit smoke-before-apt',()=>{
   expect(await probeMidUbuntuArchivePriority(fixture(true,true,ignored).mock)).toBe('canonical');
   expect(canceled).toBe(2);
  });
+ it('aborts an actual stalled HTTP response body and selects the complete archive',async()=>{
+  const requests:{method?:string,range?:string}[]=[];
+  const signals=new Map<string,AbortSignal>();
+  const server=createServer((req,res)=>{
+   const kernel=req.url?.startsWith('/kernel/');
+   requests.push({method:req.method,range:req.headers.range});
+   if(req.method==='HEAD'){res.writeHead(200);res.end();return}
+   res.writeHead(206,{'Content-Range':'bytes 0-65535/987654','Content-Length':'65536'});
+   if(kernel){res.write(Buffer.alloc(1));return}
+   res.end(Buffer.alloc(65536));
+  });
+  try{
+   await new Promise<void>((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',()=>resolve())});
+   const address=server.address();
+   if(!address||typeof address==='string')throw Error('Local HTTP fixture missing');
+   // Only the test adapter rewrites URLs; production remains HTTPS-only.
+   const fetchImpl=(url:string,options:any)=>{
+    const upstream=new URL(url),host=upstream.hostname==='mirrors.edge.kernel.org'?'kernel':'canonical';
+    signals.set(host,options.signal);
+    return fetch('http://127.0.0.1:'+address.port+'/'+host+upstream.pathname,options);
+   };
+   expect(await probeMidUbuntuArchivePriority(fetchImpl)).toBe('canonical');
+   expect(signals.get('kernel')?.aborted).toBe(true);
+   expect(requests.filter(r=>r.method==='HEAD')).toHaveLength(6);
+   expect(requests.filter(r=>r.method==='GET'&&r.range==='bytes=0-65535')).toHaveLength(4);
+  }finally{
+   server.closeAllConnections();
+   await new Promise<void>(resolve=>server.close(()=>resolve()));
+  }
+ },12000);
  it('reorders only known archives, preserving security and fallback',()=>{
   const kernel='https://mirrors.edge.kernel.org/ubuntu/';
   const canonical='https://archive.ubuntu.com/ubuntu/';
