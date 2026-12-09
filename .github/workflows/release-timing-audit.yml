@@ -21,7 +21,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ (github.event_name == 'pull_request' || inputs.successor_recheck == true) && 'mid-successor-recheck-observation' || 'mid-release-timing-audit' }}
+  group: >-
+    ${{ (github.repository == 'MeteoMartini/MID' && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.successor_recheck == true) || (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'mid-cd-successor' && github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == 'main')) )
+        && 'mid-successor-recheck-observation' ||
+        (github.event_name == 'pull_request' || inputs.successor_recheck == true)
+        && format('mid-release-timing-ignored-{0}', github.run_id) || 'mid-release-timing-audit' }}
   cancel-in-progress: false
 
 jobs:

@@ -70,3 +70,28 @@ test('native observer is mirrored, triggered only by the explicit lane, and has 
  for(const term of ["github.event.label.name == 'mid-cd-successor'",'ref: ${{ steps.recheck_base.outputs.sha }}','persist-credentials: false','node tools/ci/successor-recheck-native.mjs','recheckAuthorized==false','releaseAuthorized==false'])assert.ok(lane.includes(term),term);
  assert.doesNotMatch(lane,/gh api --method (POST|PATCH|PUT|DELETE)|gh (pr|run|workflow) |git push/);
 });
+
+test('unrelated labels and invalid recheck requests cannot replace a pending valid recheck',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const w=await readFile(new URL('../../'+path,import.meta.url),'utf8');
+ const compact=s=>s.replace(/\s+/g,' ').trim();
+ const job=w.match(/  successor_recheck:\n    if: >-\n([\s\S]*?)\n    name:/);
+ const group=w.match(/\nconcurrency:\n  group: >-\n([\s\S]*?)\n  cancel-in-progress: false\n/);
+ assert.ok(job&&group,'existing observation group and admission required');
+ const predicate=compact(job[1]);
+ assert.equal(compact(group[1]),'${{ ('+predicate+" ) && 'mid-successor-recheck-observation' || (github.event_name == 'pull_request' || inputs.successor_recheck == true) && format('mid-release-timing-ignored-{0}', github.run_id) || 'mid-release-timing-audit' }}");
+ // Deterministic model of the exact source expression; not a hosted event test.
+ const event={repository:'MeteoMartini/MID',name:'pull_request',action:'labeled',label:'mid-cd-successor',draft:true,headRepo:'MeteoMartini/MID',base:'main',id:1};
+ const manual={repository:event.repository,name:'workflow_dispatch',ref:'refs/heads/main',recheck:true,id:2};
+ const admit=e=>e.repository===event.repository&&((e.name==='workflow_dispatch'&&e.ref==='refs/heads/main'&&e.recheck===true)||(e.name==='pull_request'&&e.action==='labeled'&&e.label==='mid-cd-successor'&&e.draft===true&&e.headRepo===e.repository&&e.base==='main'));
+ const key=e=>admit(e)?'mid-successor-recheck-observation':(e.name==='pull_request'||e.recheck===true)?'mid-release-timing-ignored-'+e.id:'mid-release-timing-audit';
+ const recheck=key(event);
+ assert.equal(recheck,'mid-successor-recheck-observation');
+ assert.equal(key(manual),recheck);
+ const invalid=[{...event,label:'other'},{...event,draft:false},{...event,headRepo:'foreign/repo'},{...event,base:'other'},{...event,repository:'foreign/repo'},{...event,action:'unlabeled'},{...manual,ref:'refs/heads/other'},{...manual,repository:'foreign/repo'}];
+ const keys=invalid.map((e,i)=>key({...e,id:10+i}));
+ assert.ok(keys.every(k=>k.startsWith('mid-release-timing-ignored-')&&k!==recheck));
+ assert.equal(new Set(keys).size,invalid.length);
+ assert.equal(key({...manual,recheck:false}),'mid-release-timing-audit');
+ assert.equal(key({name:'workflow_run',id:99}),'mid-release-timing-audit');
+});
