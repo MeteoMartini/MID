@@ -16,6 +16,14 @@ struct MIDWidgetEntryView: View {
         return value.rounded() == value ? "\(Int(value)) h" : String(format: "%.1f h", value).replacingOccurrences(of: ".", with: ",")
     }
 
+    private var temperatureSize: CGFloat {
+        switch family {
+        case .systemLarge: return 88
+        case .systemMedium: return 64
+        default: return 52
+        }
+    }
+
     var body: some View {
         Group {
             if let snapshot = entry.snapshot {
@@ -50,7 +58,7 @@ struct MIDWidgetEntryView: View {
                 Image(systemName: snapshot.current.symbolName).font(.title2)
                 VStack(alignment: .leading) {
                     Text(snapshot.location.name).font(.caption).bold()
-                    Text("\(Int(snapshot.current.temperature.rounded()))° · Regen \(Int((snapshot.hourly.first?.precipitationProbability ?? 0).rounded())) %")
+                    Text("\(Int(snapshot.current.temperature.rounded()))° · Regen \(snapshot.hourly.first?.precipitationProbabilityLabel ?? "–")")
                     Text("Böen \(Int(snapshot.current.windGust.rounded())) \(snapshot.units.wind) · ☀ \(sunshineMinutes(snapshot.hourly.first?.sunshineDurationSeconds))").font(.caption2)
                 }
             }
@@ -58,15 +66,21 @@ struct MIDWidgetEntryView: View {
             VStack(alignment: .leading, spacing: 5) {
                 HStack {
                     Image(systemName: snapshot.current.symbolName)
-                    Text(snapshot.location.name).font(.headline).lineLimit(1)
+                    Text(snapshot.location.name).font(.headline).lineLimit(1).minimumScaleFactor(0.75)
                 }
-                Text("\(Int(snapshot.current.temperature.rounded()))°").font(.system(size: 34, weight: .bold))
-                Text(snapshot.current.condition).font(.caption).lineLimit(1)
+                Text("\(Int(snapshot.current.temperature.rounded()))°").font(.system(size: temperatureSize, weight: .bold, design: .rounded))
+                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.55)
+                Text(snapshot.current.condition).font(.subheadline).lineLimit(1).minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
                 if let day = snapshot.daily.first {
-                    Text("\(Int(day.temperatureMin.rounded()))° / \(Int(day.temperatureMax.rounded()))° · Regen \(day.probabilityAvailable == false ? "–" : String(Int(day.precipitationProbabilityMax.rounded()))) % · ☀ \(sunshineHours(day.sunshineDurationSeconds))")
-                        .font(.caption2)
+                    HStack(spacing: 8) {
+                        Text("Tief \(Int(day.temperatureMin.rounded()))°")
+                        Text("Hoch \(Int(day.temperatureMax.rounded()))°")
+                    }.font(.subheadline.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                    Text("Regen \(day.probabilityAvailable == false ? "–" : String(Int(day.precipitationProbabilityMax.rounded())) + " %") · ☀ \(sunshineHours(day.sunshineDurationSeconds))")
+                        .font(.caption2).lineLimit(1).minimumScaleFactor(0.75)
                 }
-            }
+            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
     }
 }

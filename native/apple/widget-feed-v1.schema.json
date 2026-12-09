@@ -12,7 +12,13 @@
     "location": {"type": "object"},
     "units": {"type": "object", "properties": {"sunshineDuration": {"const": "s"}}},
     "current": {"type": "object", "properties": {"sunshineDurationSeconds": {"type": ["number", "null"], "minimum": 0}}},
-    "hourly": {"type": "array", "maxItems": 12, "items": {"type": "object", "properties": {"sunshineDurationSeconds": {"type": ["number", "null"], "minimum": 0, "maximum": 3600}}}},
+    "hourly": {"type": "array", "maxItems": 12, "items": {"type": "object", "properties": {
+      "precipitation": {"type": ["number", "null"], "minimum": 0, "description": "Hourly water-equivalent mm; null when unknown."},
+      "precipitationAvailable": {"type": "boolean", "description": "False means unknown hourly amount."},
+      "precipitationProbability": {"type": "number", "minimum": 0, "maximum": 100, "description": "Percent; zero with probabilityAvailable=false is only the v1 numeric decoder placeholder."},
+      "probabilityAvailable": {"type": "boolean", "description": "Optional for legacy snapshots. False or an unmarked legacy zero must not be displayed as a known zero."},
+      "sunshineDurationSeconds": {"type": ["number", "null"], "minimum": 0, "maximum": 3600}
+    }}},
     "daily": {"type": "array", "maxItems": 5, "items": {"type": "object", "properties": {
       "precipitationSum": {"type": "number", "minimum": 0, "description": "Water equivalent in mm; when precipitationAvailable=false, numeric zero is only the v1 decoder placeholder."},
       "precipitationAvailable": {"type": "boolean", "description": "Optional for legacy snapshots. False means no known daily total, never dry weather."},

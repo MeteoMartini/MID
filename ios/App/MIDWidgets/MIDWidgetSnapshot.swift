@@ -37,6 +37,15 @@ struct MIDWidgetSnapshot: Codable, Sendable {
         let time: String
         let temperature: Double
         let precipitationProbability: Double
+        let probabilityAvailable: Bool?
+        // Old cached v1 snapshots did not distinguish a real 0% from missing.
+        // Require an explicit true marker for zero; valid legacy positive PoP remains usable.
+        var precipitationProbabilityLabel: String {
+            guard precipitationProbability.isFinite, (0...100).contains(precipitationProbability),
+                  probabilityAvailable != false,
+                  probabilityAvailable == true || precipitationProbability > 0 else { return "–" }
+            return "\(Int(precipitationProbability.rounded())) %"
+        }
         let weatherCode: Int
         let condition: String
         let symbolName: String

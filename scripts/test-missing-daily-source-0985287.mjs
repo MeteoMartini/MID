@@ -67,6 +67,50 @@ try{
  const swift=await readFile('ios/App/MIDWidgets/MIDWidget.swift','utf8'),snapshot=await readFile('ios/App/MIDWidgets/MIDWidgetSnapshot.swift','utf8');
  assert(swift.includes('day.probabilityAvailable == false ? "–"'),'native UI must honor missing-probability mask');
  assert(snapshot.includes('let precipitationAvailable: Bool?')&&snapshot.includes('let probabilityAvailable: Bool?'),'old cached snapshots may omit additive masks');
+
+ // Exercise the actual native hourly adapter and existing reconciliation, not a
+ // copy of the proposed formula. The daily contract and source helper stay intact.
+ const coreStart=source.indexOf('function number('),coreEnd=source.indexOf('\nfunction distance(',coreStart);
+ const popStart=source.indexOf('function fusionHourlyProbability('),popEnd=source.indexOf('\nfunction fusionDailyPrecipitation(',popStart);
+ const hourStart=source.indexOf('function nativeWidgetHourlyPrecipitation('),hourEnd=source.indexOf('\nasync function nativeWidgetFeed(',hourStart);
+ assert(coreStart>=0&&coreEnd>coreStart&&popStart>=0&&popEnd>popStart&&hourStart>=0&&hourEnd>hourStart);
+ const hourContext={};vm.createContext(hourContext);
+ vm.runInContext(source.slice(coreStart,coreEnd)+'\n'+source.slice(popStart,popEnd)+'\n'+source.slice(hourStart,hourEnd)+';this.hour=nativeWidgetHourlyPrecipitation;this.original=reconcileForecastPrecipitation;',hourContext);
+ const wetContext={rain:5,showers:0,snowfall:0,leadHours:1};
+ const invalid=[null,undefined,'',' ',false,true,'0','50',[],{},NaN,Infinity,-Infinity,-1,101];
+ for(const value of invalid){
+  const row=hourContext.hour(5,value,63,100,wetContext);
+  assert.equal(row.precipitation,5);assert.equal(row.rain,5);assert.equal(row.code,63);
+  assert.equal(row.probabilityAvailable,false);assert.equal(row.precipitationProbability,0);assert(Number.isNaN(row.probability));
+  assert.equal(row.traceSuppressed,false);
+ }
+ for(const value of [0,70]){
+  const masked=hourContext.hour(5,value,63,100,wetContext,{probabilityAvailable:false});
+  assert.equal(masked.precipitation,5);assert.equal(masked.code,63);assert.equal(masked.probabilityAvailable,false);
+ }
+ for(const value of [0,2,5,10,50,100]){
+  const legacy=hourContext.original(5,value,63,100,wetContext),row=hourContext.hour(5,value,63,100,wetContext);
+  for(const key of ['precipitation','rain','showers','snowfall','probability','code','traceSuppressed'])assert.equal(row[key],legacy[key],'known reconciliation '+key);
+  assert.equal(row.probabilityAvailable,true);assert.equal(row.precipitationProbability,value);
+ }
+ for(const raw of [null,undefined,false,'0',-1,NaN,Infinity])for(const value of [0,75]){
+  const row=hourContext.hour(raw,value,63,100,{rain:2,showers:null,snowfall:3});
+  const wire=JSON.parse(JSON.stringify(row));
+  assert.equal(wire.precipitation,null);assert.equal(wire.precipitationAvailable,false);
+  assert.equal(wire.rain,2);assert.equal(wire.showers,null);assert.equal(wire.snowfall,3);
+  assert.equal(wire.probabilityAvailable,true);assert.equal(wire.precipitationProbability,value);assert.equal(wire.code,63);
+ }
+ const maskedAmount=hourContext.hour(5,70,63,100,wetContext,{precipitationAvailable:false,precipitationComponentsAvailable:{rain:false}});
+ assert(Number.isNaN(maskedAmount.precipitation)&&Number.isNaN(maskedAmount.rain));
+ assert.equal(maskedAmount.code,63);assert.equal(maskedAmount.precipitationProbability,70);
+ const knownZero=hourContext.hour(0,0,3,100,{rain:0,showers:0,snowfall:0});
+ assert.equal(knownZero.precipitationAvailable,true);assert.equal(knownZero.precipitationProbability,0);assert.equal(knownZero.probabilityAvailable,true);
+ const hourSchema=JSON.parse(await readFile('native/apple/widget-feed-v1.schema.json','utf8')).properties.hourly.items.properties;
+ assert.equal(hourSchema.probabilityAvailable.type,'boolean');assert.equal(hourSchema.precipitationProbability.maximum,100);
+ assert(swift.includes('snapshot.hourly.first?.precipitationProbabilityLabel ?? "–"'),'native view must use the availability-aware label');
+ assert(snapshot.includes('probabilityAvailable == true || precipitationProbability > 0'),'legacy unmarked zero must remain ambiguous');
+ const nativeClient=await readFile('src/nativeWidget.ts','utf8');
+ assert(nativeClient.includes('precipitationProbability:number;probabilityAvailable?:boolean;'),'TS wire contract retains optional availability');
  const cockpit=await readFile('src/ForecastCockpit.tsx','utf8'),uiOutput=join(temp,'cockpit.cjs');
  await build({stdin:{contents:cockpit+`\nimport{renderToStaticMarkup}from'react-dom/server';export function renderMissingDay(days){return renderToStaticMarkup(<FourteenDayHorizon ensemble={[]} days={days} hours={[]} scenarios={[]} climate={[]} selectedDate={days[0].date} onSelectedDate={()=>{}} loading={false} unit="kn" advancedMode={false} confidenceDisplayMode="compact" timezone="Europe/Berlin" location={{id:1,name:'Fixture',latitude:50,longitude:7}}/>);}`,loader:'tsx',resolveDir:join(process.cwd(),'src')},bundle:true,platform:'node',format:'cjs',outfile:uiOutput,jsx:'automatic',loader:{'.css':'empty'},define:{'import.meta.env':'{}'},logLevel:'silent'});
  const ui=createRequire(import.meta.url)(uiOutput),html=ui.renderMissingDay([JSON.parse(JSON.stringify(missingDay))]);
