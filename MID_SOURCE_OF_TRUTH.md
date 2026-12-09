@@ -1,3 +1,8 @@
+# MID v0.9.85.595 · Wissenschaftliche Prognoseprüfung vorbereiten
+
+- main=mid-stable=latest v0.9.85.594 a89e1e96dd2d99b38c254e3d64e6417b901baad9; Installer 48189028209 success und geschützte Nachabnahme 48191684972 NO_QUEUED_SUCCESSOR.
+- Vollständiger untrunkierter Stable-/Donor-Baumvergleich, exakt drei additive Originalblobs und zwei Release-Metadaten; kein historischer Vollbaum, kein ZIP. Versionen bleiben bis Installer auf .594.
+
 # MID v0.9.85.594 · Zuverlässigere Prüfung von App-Updates
 
 - main=mid-stable v0.9.85.593 6ffbf2b6658aca37dd6b76dad1d35375cb65816c; bestehender Installer 48102005731: vollständiger Neuversuch 3 mit Build, Signatur, vier Core- und sechs Heavy-Gruppen, Worker und Pages3 erfolgreich; isolierter Finalizer-Neuversuch erfolgreich, Release-Katalog v0.9.85.593 SHA-genau bestätigt.
