@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "0.9.85.598",
+  "date": "2026-12-09",
+  "title": "Robustere Vorbereitung und Prüfung von App-Updates",
+  "external": [
+    "Die interne Release-Steuerung soll nach abgeschlossenen Updates bereits vorbereitete Nachfolger zuverlässiger und ohne zusätzliche Veröffentlichungsroute prüfen.",
+    "Die Browser-Prüfumgebung berücksichtigt begrenzte tatsächliche Paketindex-Transfers bei der Auswahl der vorhandenen Ubuntu-Archive. Alle Qualitäts- und Sicherheitsprüfungen bleiben verpflichtend."
+  ],
+  "internal": [
+    "LC 2.17: exakt neun Original-Endblobs aus Draft #1143 41c9b76e06c816bc0cae9ed23acf57526b9bd8bc selektiv auf Stable 10deb7424ede743188a94da975a5f6cfde393f41 übernommen. Vollständige Git-Bäume ohne Trunkierung: fünf unveränderte Vorblobs und Modi, vier neue freie Pfade; zwei zusätzliche Release-Metadaten. Keine Übernahme eines alten Vollbaums, keine ZIP-/Versionsspiegeländerung.",
+    "Historische exakte Draft-Evidenz #1143: Cleaner 48387728286 success, Vitest/gezielte Regressionen 48387669245 success (1169 Tests bestanden, 3 skipped; 17 Browser-Runtime-Admission-Tests). Neue kombinierte SHA-gebundene Draft-QA und vollständige Source-/Installer-/Review-Gates auf .597 erforderlich.",
+    "Native Recheck-Lane ausschließlich lesend; keine neue Schreibautorität, keine neue Scheduler-/Publisher-Route. APT-Transferproben sind begrenzte Transporthinweise, keine Authentizitäts- oder Laufzeitgarantie. Native Recheck-Wirkung und REUSE/SLO bleiben nach Promotion separat nachzuweisen. Historische Überschneidungen #1020 (Regression) und #1111 (Workflow) nicht importiert; keine konkurrierende Source-Aktivierung. #1142 bleibt eigener P0-Widget-Vorbereitungsfokus wegen Worker-Versionsdrift und gesonderter QA.",
+    "Rollback vor Merge: HOLD, Originaldonoren unverändert erhalten. Nach Promotion ausschließlich qualifizierter Gegenrelease. #526/#983/#541 bleiben offen; #1143 erst nach vollständiger Stable-Auslieferung schließen."
+  ],
+  "sourceOfTruth": [
+    "main=mid-stable=Tag/latest .597 10deb7424ede743188a94da975a5f6cfde393f41; Installer 48392553316 success, Finalizer und Katalog success. Geschützte Nachabnahme 48397233017 attempt 1 meldete NO_QUEUED_SUCCESSOR; keine Replay-Autorisierung.",
+    "Versionsspiegel bleiben bis zum Installer auf .597. Neuer Draft, keine Queue/Ready vor exakter QA und erneuter Prüfung der Idle-/Orphan-/Claim-/Review-Vorgaben."
+  ]
+}
