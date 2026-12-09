@@ -1,3 +1,9 @@
+## MID v0.9.85.595 · 2026-12-09 · Wissenschaftliche Prognoseprüfung vorbereiten
+
+- Selektiver Intake von exakt drei additiven Originalblobs aus #922 HEAD 430ab01090b1a40114843af58b710bf5ea1249dc auf .594. Empirische CRPS, unabhängige qualitätsgesicherte Stationsmessungen, native Member und vollständige Intervalle als Zulassungsbedingungen; keine Verifikation durch Modellrückblick oder Missing=0.
+- Historische native Draft-QA 48091135253 success; keine Übertragung auf diesen HEAD. Neue vollständige Draft-/Source-/Installer-/Worker-/Pages-/Stable-Abnahme erforderlich. Keine Laufzeitintegration oder Aussage über Skill, Modellgewichtung, tatsächliche Messdaten, UI oder Geräteabnahme. #422/#1045 wissenschaftliche Restaufgaben bleiben offen.
+- Vor Merge Draft halten bei Abweichung; nach Merge ausschließlich normaler qualifizierter Gegenrelease. Keine Änderung der Release-/Security-/Kosten-/Warnverträge.
+
 ## MID v0.9.85.594 · 2026-12-08 · Zuverlässigere Prüfung von App-Updates
 
 - Exakter selektiver Intake der vier Code-/Testblobs aus #1126 HEAD 037d93de16c2079f5516436c86ae8134e84844bf, Originalpatch #526/7525168202. Nur native GitHub-REST-Zeiten werden strikt kalendervalidiert in UTC normalisiert; Sekunden- und explizite Millisekundenpräzision bleiben erhalten. Signierte interne Evidenz bleibt strikt UTC. Keine neue Retry-/Fallback-/Freigabeautorität.

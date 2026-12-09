@@ -1,3 +1,7 @@
+# MID v0.9.85.595
+
+- Die interne wissenschaftliche Prüfung von Ensemble-Prognosen wird vorbereitet. Vorhersagen, Modellgewichte und Warnungen bleiben unverändert.
+
 # MID v0.9.85.594
 
 - Die Prüfung von App-Updates verarbeitet gültige Zeitangaben des Build-Dienstes robuster.
