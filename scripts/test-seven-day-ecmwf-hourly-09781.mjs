@@ -10,6 +10,22 @@ const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw),test='scripts/test
 // the presence of legacy gradient stops that CSS can override.
 const loadTs=async source=>import('data:text/javascript;base64,'+Buffer.from((await transform(source,{loader:'ts',format:'esm'})).code).toString('base64'));
 const tones=await loadTs(tone);
+const geometry=await loadTs(await read('src/sevenDayTemperatureGeometry.ts'));
+const hour=3600000,point=(i,value,x=i)=>({epoch:i*hour,x,value});
+const segments=(points)=>geometry.sevenDayTemperatureSegments(points,hour).segments.map(s=>s.map(p=>p.value));
+assert.deepEqual(segments([point(0,-20),point(1,0),point(2,NaN),point(3,40),point(4,38),point(6,-30)]),[[-20,0],[40,38],[-30]],'Missing hours must split actual data; extrema and true zero survive');
+assert.deepEqual(segments([point(3,20),point(1,0),point(1,5),point(0,-5)]),[[-5],[20]],'Duplicate epoch is ambiguous; no cross-gap connection');
+assert.deepEqual(segments([point(0,0,0),point(1,1,24/25),point(2,-1,48/25)]),[[0,1,-1]],'Absolute adjacent hours remain connected on a normalized 25-hour day');
+assert.deepEqual(segments([point(0,0,0),point(1,1,24/23),point(2,-1,48/23)]),[[0,1,-1]],'Absolute adjacent hours remain connected on a normalized 23-hour day');
+assert.deepEqual(segments([point(0,1),point(1,2,0),point(2,3,2)]),[[1],[2,3]],'Non-increasing projected positions split the line');
+assert.deepEqual(geometry.sevenDayTemperatureSegments([point(0,NaN),point(1,Infinity),point(2,null),{epoch:NaN,x:3,value:1}],hour),{points:[],segments:[]});
+assert.equal(geometry.sevenDayTemperatureAxis([NaN,Infinity,null]),null);
+assert.equal(geometry.sevenDayTemperatureAxis([-1e308,1e308]),null);
+for(const values of [[0],[-.5,0],[40,45],[-40,40],[-99,99],[-10,-2],[1,1]]){const a=geometry.sevenDayTemperatureAxis(values);assert.ok(a&&a.min<=Math.min(...values)&&a.max>=Math.max(...values)&&a.ticks.length<=15&&a.ticks.every(Number.isFinite),'Finite bounded axis retains data extrema');}
+const curveGeometrySource=cockpit.slice(cockpit.indexOf('function SevenDayCurveOverview('),cockpit.indexOf('\nfunction cockpitDaySkyBarSegments('));
+assert.ok(!curveGeometrySource.includes('fallbackPoints')&&!curveGeometrySource.includes('smoothCurvePath')&&curveGeometrySource.includes("temperatureGeometry.segments.filter(segment=>segment.length>1).map(segment=>buildShortTermChartPath"),'No fabricated daily-to-hourly fallback or uncontrolled smoothing');
+assert.ok(curveGeometrySource.includes('isolatedTemperaturePoints.map')&&curveGeometrySource.includes('Stündliche Temperatur nicht verfügbar')&&curveGeometrySource.includes("formatWeatherValue(day.min,'temperature','overview')")&&curveGeometrySource.includes("formatWeatherValue(day.max,'temperature','overview')"),'Singletons, all-missing and canonical daily labels are preserved');
+
 for(const value of [-15,0,10,25,40])for(const kind of ['min','max']){
  assert.equal(tones.parameterTemperatureTone(value,kind,false).color,kind==='min'?'var(--param-temperature-min)':'var(--param-temperature-max)');
  assert.deepEqual(tones.parameterTemperatureTone(value,kind,true),tones.ecmwfTemperatureTone(value));
