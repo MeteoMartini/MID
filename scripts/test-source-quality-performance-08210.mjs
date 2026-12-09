@@ -30,8 +30,10 @@ for(const token of [
  'const localBackgroundCache=new Map',
  'const LOCAL_BACKGROUND_FRESH_MS=5*60000',
  'const LOCAL_BACKGROUND_STALE_MS=30*60000',
- 'Date.now()-cached.at<=LOCAL_BACKGROUND_FRESH_MS',
- 'Date.now()-cached.at<=LOCAL_BACKGROUND_STALE_MS',
+ 'localBackgroundCacheAgeValid(cached,Date.now(),LOCAL_BACKGROUND_FRESH_MS)',
+ 'localBackgroundCacheAgeValid(cached,Date.now(),LOCAL_BACKGROUND_STALE_MS)',
+ 'localBackgroundCacheAgeValid(rawMemory,now,LOCAL_BACKGROUND_STALE_MS)',
+ 'localBackgroundCacheAgeValid(rawStored,now,LOCAL_BACKGROUND_STALE_MS)',
  'age<=20*60000',
  'const stationAnalysisCache=new Map',
  'freshMs=fast?4*60000:6*60000',
@@ -69,6 +71,25 @@ try{
   if(!(wind.distanceScaleKm>temperature.distanceScaleKm))failures.push('Wind erhält keine größere räumliche Repräsentativität als Temperatur.');
   if(Math.abs(module.normalisePrecipitationAccumulation(1,10,60)-6)>.001)failures.push('10-Minuten-Niederschlag wird nicht korrekt auf 60 Minuten normalisiert.');
   if(Math.abs(module.fieldSiteCompatibility('temperature','urban','rural')-.58)>.001)failures.push('Standorttyp-Kompatibilität wird nicht korrekt gewichtet.');
+ }
+}catch(error){failures.push(error instanceof Error?error.message:String(error))}
+
+// Qualify the exact runtime predicate, not its former source spelling.
+// Full cache restore/fallback/clock-shift behavior is exercised in the native unit suite.
+try{
+ const helpers=weather.split('\n').filter(line=>line.startsWith('function localBackgroundCacheAgeValid('));
+ if(helpers.length!==1)throw new Error('Exactly one cache-age predicate required.');
+ const compiled=ts.transpileModule(helpers[0]+'\nexport {localBackgroundCacheAgeValid};',{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022,strict:true},reportDiagnostics:true,fileName:'cacheAge.ts'});
+ if(compiled.diagnostics?.length)throw new Error('Cache-age predicate could not be transpiled.');
+ const {localBackgroundCacheAgeValid:valid}=await import(`data:text/javascript;base64,${Buffer.from(compiled.outputText).toString('base64')}`);
+ const now=10000000;
+ for(const limit of [5*60000,30*60000]){
+  for(const [age,expected] of [[-1,false],[0,true],[1,true],[limit,true],[limit+1,false],[NaN,false],[Infinity,false],[-Infinity,false]]){
+   if(valid({at:now-age},now,limit)!==expected)failures.push(`Cache age boundary: limit=${limit}, age=${age}`);
+  }
+ }
+ for(const [entry,clock,limit] of [[null,now,300000],[undefined,now,300000],[{at:now},NaN,300000],[{at:now},Infinity,300000],[{at:now},now,-1],[{at:now},now,NaN],[{at:now},now,Infinity]]){
+  if(valid(entry,clock,limit)!==false)failures.push('Invalid cache age input admitted.');
  }
 }catch(error){failures.push(error instanceof Error?error.message:String(error))}
 

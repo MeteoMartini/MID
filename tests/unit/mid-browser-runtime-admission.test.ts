@@ -121,6 +121,14 @@ describe('MID pinned Chromium + WebKit smoke-before-apt',()=>{
    expect(planMidUbuntuMirrorList(unknown)).toEqual({status:'RETAIN_UNRECOGNIZED',sedArgs:[]});
   }
  });
+ it('suppresses only package-description translations in the existing temporary APT_CONFIG',()=>{
+  const code=readFileSync('scripts/prepare-browser-runtimes.mjs','utf8');
+  const expected=String.raw`await writeFile(aptConfig,'Acquire::http::Timeout "20";\nAcquire::https::Timeout "20";\nAcquire::Retries "1";\nAPT::Update::Error-Mode "any";\n#clear Acquire::Languages;\nAcquire::Languages "none";\n',{mode:0o600});`;
+  expect(code.split(expected)).toHaveLength(2);
+  expect(code).toContain("'APT_CONFIG='+aptConfig,process.execPath,cli,'install-deps','chromium','webkit'");
+  expect(code).toContain("await rm(aptDir,{recursive:true,force:true})");
+  expect(code).not.toMatch(/Acquire::IndexTargets|Dir::Etc::source|allow-unauthenticated|AllowInsecureRepositories|Check-Valid-Until\s+\"false\"|Verify-Peer\s+\"false\"/i);
+ });
  it('retains pinned versions and mandatory browser test contract',()=>{
   const code=readFileSync('scripts/prepare-browser-runtimes.mjs','utf8');
   expect(code).toContain('playwright@1.56.1');

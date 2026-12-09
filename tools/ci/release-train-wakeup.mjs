@@ -30,7 +30,7 @@ export async function observePromotionWakeup({event,stableVersion,get,discover}=
   const selected=selectUniqueCompletedInstaller(dispatchInventory,e.packageSha);
   if(!matches(selected,e)||fp(selected)!==fingerprint)return out('HOLD_INSTALLER_INVENTORY');
   let installer;
-  try{installer=inspectInstallerJobObservation(original,inventory);}catch{return out('HOLD_INSTALLER_GATES_UNVERIFIED');}
+  try{installer=inspectInstallerJobObservation(original,inventory,{version:v});}catch{return out('HOLD_INSTALLER_GATES_UNVERIFIED');}
   if(commit?.sha!==e.checkoutSha||!Array.isArray(commit.parents)||commit.parents.length!==1||commit.parents[0]?.sha!==e.packageSha)return out('HOLD_PROMOTION_LINEAGE');
   if(!publishedCatalogue(release,tagRef,e.checkoutSha,v))return out('HOLD_RELEASE_CATALOG');
   const backlog=await discover();

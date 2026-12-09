@@ -68,16 +68,24 @@ export function summarizeRun(run) {
   const durationSeconds = !incomplete && start !== null && end !== null && end >= start
     ? Math.round((end - start)/1000) : null;
   // Union of observed job intervals; gaps do not identify their cause.
-  let largestNoJobGapSeconds=null;
+  let largestNoJobGapSeconds=null, activeWallSeconds=null, totalNoJobGapSeconds=null;
   if(durationSeconds!==null){
     const ordered=measured.slice().sort((a,b)=>asMs(a.started_at)-asMs(b.started_at));
-    let frontier=asMs(ordered[0].completed_at),largest=0;
+    let frontier=asMs(ordered[0].completed_at),largest=0,gap=0;
     for(const job of ordered.slice(1)){
       const s=asMs(job.started_at),e=asMs(job.completed_at);
-      largest=Math.max(largest,s-frontier);
+      const uncovered=Math.max(0,s-frontier);
+      largest=Math.max(largest,uncovered);
+      gap+=uncovered;
       frontier=Math.max(frontier,e);
     }
     largestNoJobGapSeconds=Math.round(largest/1000);
+    // Partition the observed span only with known attempt history. Round gaps
+    // once, then use the complement so integer-second totals always reconcile.
+    if(historyKnown){
+      totalNoJobGapSeconds=Math.round(gap/1000);
+      activeWallSeconds=durationSeconds-totalNoJobGapSeconds;
+    }
   }
   const created = asMs(run.created_at);
   const queueStarts=[...executions.values()].map(j=>asMs(j.started_at));
@@ -100,7 +108,7 @@ export function summarizeRun(run) {
     cancelledExecutions:measured.filter(j=>j.conclusion==='cancelled').length,
     jobCount: jobs.length,
     incompleteJobs: incomplete,
-    durationSeconds, queueSeconds, largestNoJobGapSeconds,
+    durationSeconds, queueSeconds, largestNoJobGapSeconds, activeWallSeconds, totalNoJobGapSeconds,
     longestJob: critical ? {name:String(critical.name??'(unnamed)'), seconds:critical.elapsed} : null,
     expensiveSteps,
     // Reporting never interprets missing timestamps, runs or data as zero.
@@ -121,6 +129,11 @@ export function summarizeCohort(runs) {
       p50Seconds:percentile(successful.map(d=>d.durationSeconds),0.5),
       p95Seconds:percentile(successful.map(d=>d.durationSeconds),0.95),
       queueP50Seconds:percentile(successful.map(d=>d.queueSeconds),0.5),
+      partitionMeasuredSuccessCount:successful.filter(d=>d.activeWallSeconds!==null).length,
+      activeWallP50Seconds:percentile(successful.map(d=>d.activeWallSeconds),0.5),
+      activeWallP95Seconds:percentile(successful.map(d=>d.activeWallSeconds),0.95),
+      noJobGapP50Seconds:percentile(successful.map(d=>d.totalNoJobGapSeconds),0.5),
+      noJobGapP95Seconds:percentile(successful.map(d=>d.totalNoJobGapSeconds),0.95),
       failureCount:sample.filter(d => d.conclusion === 'failure').length,
       cancelledCount:sample.filter(d => d.conclusion === 'cancelled').length,
       timedOutCount:sample.filter(d => d.conclusion === 'timed_out').length,
@@ -143,11 +156,16 @@ export function renderMarkdown(report) {
   }
   if(report.samplePolicy==='success-quota-capped-nonsuccess')out += '\nSuccess-quota sample with capped non-success diagnostics; outcome counts are not a failure rate.\n';
   out += '\nWith fewer than 20 measured successes, nearest-rank P95 is the sample maximum. Job-free gaps do not identify their cause.\n';
+  out += '\n| Workflow | Partition measured / success | Active wall P50 | Active wall P95 | Job-free total P50 | Job-free total P95 |\n|---|---:|---:|---:|---:|---:|\n';
+  for(const [name,c] of Object.entries(report.byWorkflow)){
+    out += '| '+safe(name)+' | '+c.partitionMeasuredSuccessCount+'/'+c.successful+' | '+format(c.activeWallP50Seconds??null)+' | '+format(c.activeWallP95Seconds??null)+' | '+format(c.noJobGapP50Seconds??null)+' | '+format(c.noJobGapP95Seconds??null)+' |\n';
+  }
+  out += '\nActive wall is the union of observed executed-job intervals, not CPU time. Job-free total is its complement inside elapsed job span, excludes initial queue, and is not proven avoidable delay. Unknown attempt history or incomplete timing stays n/a. Percentiles of separate components are not additive.\n';
   out += '\nRunner time sums actual measured job executions (not billed minutes); retries and waiting gaps remain in elapsed time. Cancelled/skipped results never become successful samples.\n\n';
   out += 'Prior-only runner time is measured earlier-inventory work absent from the latest inventory, not necessarily avoidable rework or billed minutes; unknown attempt history is n/a.\n\n';
-  out += '| Run | Status | Elapsed | Attempts | Runner time | Prior-only runner | Largest no-job gap | Slowest job | Slowest duration | Incomplete timing |\n|---|---|---:|---:|---:|---:|---:|---|---:|---:|\n';
+  out += '| Run | Status | Elapsed | Attempts | Runner time | Prior-only runner | Active wall | Job-free total | Largest no-job gap | Slowest job | Slowest duration | Incomplete timing |\n|---|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|\n';
   for (const r of report.details) {
-    out += '| '+r.id+' | '+safe(r.conclusion)+' | '+format(r.durationSeconds)+' | '+(r.attemptCount??'n/a')+' | '+format(r.runnerSeconds)+' | '+format(r.priorOnlyRunnerSeconds??null)+' | '+format(r.largestNoJobGapSeconds??null)+' | '+
+    out += '| '+r.id+' | '+safe(r.conclusion)+' | '+format(r.durationSeconds)+' | '+(r.attemptCount??'n/a')+' | '+format(r.runnerSeconds)+' | '+format(r.priorOnlyRunnerSeconds??null)+' | '+format(r.activeWallSeconds??null)+' | '+format(r.totalNoJobGapSeconds??null)+' | '+format(r.largestNoJobGapSeconds??null)+' | '+
       safe(r.longestJob?.name ?? 'n/a')+' | '+format(r.longestJob?.seconds ?? null)+
       ' | '+r.incompleteJobs+' |\n';
   }
