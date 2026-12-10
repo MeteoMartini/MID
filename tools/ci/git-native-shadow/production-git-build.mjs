@@ -103,7 +103,7 @@ export function runProductionGitBuild({reference,mergeSha,mergeTreeSha,environme
 async function main(){
  const e=process.env,event=JSON.parse(readFileSync(e.GITHUB_EVENT_PATH,'utf8'));
  assert.equal(e.GITHUB_ACTIONS,'true');assert.equal(e.GITHUB_REPOSITORY,repo);assert.equal(e.GITHUB_REPOSITORY_ID,'1305110795');
- assert.equal(e.GITHUB_EVENT_NAME,'workflow_dispatch');assert.equal(e.GITHUB_JOB,'verify_production_git_build');
+ assert.equal(e.GITHUB_EVENT_NAME,'workflow_dispatch');assert.equal(e.GITHUB_JOB,'verify_observation');
  assert.equal(e.GITHUB_REF,'refs/heads/main');assert.equal(e.GITHUB_REF_PROTECTED,'true');
  assert.ok(event.inputs?.native_build_probe===true||event.inputs?.native_build_probe==='true');
  const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();assert.equal(head,e.GITHUB_SHA);assert.match(head,sha);

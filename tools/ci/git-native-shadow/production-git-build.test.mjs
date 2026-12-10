@@ -41,8 +41,8 @@ test('Q3f application processes receive public build inputs but no controller cr
 test('Q3f protected build remains opt-in, read-only and outside successor activation dependencies',()=>{
  const canonical=readFileSync(new URL('../../../ci/github/workflows/attested-source-qualification.yml',import.meta.url),'utf8');
  assert.equal(canonical,readFileSync(new URL('../../../.github/workflows/attested-source-qualification.yml',import.meta.url),'utf8'));
- const block=canonical.split('\n  verify_production_git_build:')[1].split('\n  activate_successor:')[0];
+ const block=canonical.split('\n  verify_observation:')[1].split('\n  verify_build_ab:')[0];
  assert.ok(block.includes("github.event_name == 'workflow_dispatch' && inputs.native_build_probe == true"));
- assert.ok(block.includes('needs: [attest_source, verify_observation]'));assert.ok(!block.includes('write')&&!block.includes('secrets.')&&!block.includes('id-token:'));
+ assert.ok(block.indexOf('verify-protected-source-pilot.mjs')<block.indexOf('production-git-build.mjs'));assert.ok(!canonical.includes('\n  verify_production_git_build:'));assert.ok(!block.includes('write')&&!block.includes('secrets.')&&!block.includes('id-token:'));
  assert.ok(canonical.includes('needs: [attest_source, verify_observation, verify_build_ab]'));
 });
