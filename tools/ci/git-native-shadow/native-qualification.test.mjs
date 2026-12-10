@@ -15,6 +15,7 @@ import './build-evidence-shadow.test.mjs';
 import {inspectCutoverReferencePaths} from './shared-dispatch-shadow.mjs';
 import './shared-dispatch-shadow.test.mjs';
 import './actions-artifact-shadow.test.mjs';
+import './actions-artifact-consumer-shadow.test.mjs';
 import {runOriginalDispatchEvidence} from './original-dispatch-evidence.mjs';
 
 // Historical, independently observed GitHub tree metadata for released .598.
@@ -134,6 +135,14 @@ test('Git-native Draft: real released .598 Git/ZIP/prepared-tree parity (read-on
       return p.stdout;
     };
     try {
+      const exportEnabled=process.env.MID_GIT_NATIVE_ARTIFACT_EXPORT==='1';
+      let exportDirectory=null;
+      if(exportEnabled){
+        assert.ok(/^\/[\w./-]+$/.test(process.env.RUNNER_TEMP??''));
+        assert.ok(/^[1-9]\d*$/.test(process.env.GITHUB_RUN_ID??''));
+        assert.ok(/^[1-9]\d*$/.test(process.env.GITHUB_RUN_ATTEMPT??''));
+        exportDirectory=join(process.env.RUNNER_TEMP,'mid-git-native-shadow-'+process.env.GITHUB_RUN_ID+'-'+process.env.GITHUB_RUN_ATTEMPT);
+      }
       assert.match(pr?.base?.sha, sha);
       validateNativeContext(event, process.env, run('git', ['rev-parse', 'HEAD']).trim(),
         run('git', ['cat-file', '-t', pr.base.sha]).trim());
@@ -152,7 +161,7 @@ test('Git-native Draft: real released .598 Git/ZIP/prepared-tree parity (read-on
       console.log('MID_GIT_NATIVE_ORIGINAL_DISPATCH_EVIDENCE ' + JSON.stringify(dispatch));
       const {build,...transport} = runTransportShadow({repoDir:scratch, historical, sourceScript:join(here,'git_tree_source.py'), run,
         afterTransport: args => runBuildShadow({...args,imageVersion:process.env.ImageVersion,
-          afterBuilds: records => runBuildEvidenceShadow({...records,report,execution:{
+          afterBuilds: records => runBuildEvidenceShadow({...records,report,exportDirectory,execution:{
             repository:repo,repositoryId:1305110795,workflow:process.env.GITHUB_WORKFLOW,job:process.env.GITHUB_JOB,
             pr:pr.number,candidateHead:pr.head.sha,candidateBase:pr.base.sha,runId:Number(process.env.GITHUB_RUN_ID),attempt:Number(process.env.GITHUB_RUN_ATTEMPT)}})})});
       assert.equal(build.evidence.state,'DIAGNOSTIC_LOCAL_ARTIFACT_ROUNDTRIP_MATCH');

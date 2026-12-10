@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {draftArtifactName,inspectDraftArtifact,inspectDraftArtifactReadback} from './actions-artifact-shadow.mjs';
+import {draftArtifactName,inspectDraftArtifact,inspectDraftArtifactMetadata,inspectDraftArtifactReadback} from './actions-artifact-shadow.mjs';
 const A='a'.repeat(40),B='b'.repeat(40),C='c'.repeat(40);
 function fixture(mode='git-tree-v2',kind='payload'){
   const repository='MeteoMartini/MID',repositoryId=1305110795;
@@ -48,4 +48,11 @@ test('Q3d re-read rejects replacement and expiry; allows only immutable transpor
   assert.throws(()=>inspectDraftArtifactReadback(a,reversed),/READBACK_TIME/);
   const expired=fixture();expired.now=Date.parse('2026-12-11T18:00:01Z');
   assert.throws(()=>inspectDraftArtifactReadback(a,expired),/ARTIFACT_CHRONOLOGY/);
+});
+
+test('Q3d metadata is validated without archive bytes before any download',()=>{
+  const a=fixture();delete a.archive;
+  const meta=inspectDraftArtifactMetadata(a);
+  assert.equal(meta.state,'DIAGNOSTIC_ARTIFACT_METADATA_MATCH');assert.equal(meta.nativeArtifactTransfer,false);
+  a.receipt.id++;assert.throws(()=>inspectDraftArtifactMetadata(a),/ARTIFACT_IDENTITY/);
 });

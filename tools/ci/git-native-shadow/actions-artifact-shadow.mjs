@@ -26,7 +26,7 @@ export function draftArtifactName(c,mode,kind){
   require(pos(c?.runId)&&pos(c?.attempt)&&c.attempt<=20&&modes.includes(mode)&&kinds.includes(kind),'IDENTITY');
   return 'mid-git-native-shadow-'+mode+'-'+kind+'-'+c.runId+'-'+c.attempt;
 }
-export function inspectDraftArtifact({context:c,mode,kind,receipt,run,attempt,jobs,artifacts,archive,now}){
+export function inspectDraftArtifactMetadata({context:c,mode,kind,receipt,run,attempt,jobs,artifacts,now}){
   require(c?.repository===repo&&c.repositoryId===repoId&&c.workflowId===370984997&&sha.test(c.apiHead??'')&&c.apiHead===c.candidateHead&&
     sha.test(c.candidateHead??'')&&sha.test(c.candidateBase??'')&&c.candidateHead!==c.candidateBase&&
     typeof c.headBranch==='string'&&/^(chatgpt|codex)\/v[\w.-]+$/.test(c.headBranch)&&pos(c.pr),'CONTEXT');
@@ -56,13 +56,17 @@ export function inspectDraftArtifact({context:c,mode,kind,receipt,run,attempt,jo
     w?.id===c.runId&&w.repository_id===repoId&&w.head_repository_id===repoId&&w.head_sha===c.apiHead&&w.head_branch===c.headBranch,'ARTIFACT_IDENTITY');
   const created=stamp(a.created_at),expires=stamp(a.expires_at);
   require(created>=start&&created<end+1000&&created<=now&&expires>now,'ARTIFACT_CHRONOLOGY');
-  require(Buffer.isBuffer(archive)&&archive.length===a.size_in_bytes&&hash(archive)===receipt.digest,'ARCHIVE_BYTES');
-  return Object.freeze({schema:'mid.draft-artifact-transport-shadow.v1',state:'DIAGNOSTIC_OUTER_ARCHIVE_MATCH',diagnosticOnly:true,
+  return Object.freeze({schema:'mid.draft-artifact-transport-shadow.v1',state:'DIAGNOSTIC_ARTIFACT_METADATA_MATCH',diagnosticOnly:true,
     mode,kind,name,artifactId:a.id,runId:c.runId,attempt:c.attempt,apiHead:c.apiHead,candidateHead:c.candidateHead,
     candidateBase:c.candidateBase,pr:c.pr,workflowId:c.workflowId,headBranch:c.headBranch,producerJobId:producer[0].id,
     uploadStepNumber:s[0].number,uploadStartedAt:s[0].started_at,uploadCompletedAt:s[0].completed_at,archiveSha256:receipt.digest,archiveBytes:a.size_in_bytes,
     createdAt:a.created_at,expiresAt:a.expires_at,nativeArtifactTransfer:false,signatureVerified:false,
     releaseAuthorized:false,reuseAuthorized:false,writeAuthorized:false,replayAuthorized:false});
+}
+export function inspectDraftArtifact(input){
+  const metadata=inspectDraftArtifactMetadata(input), archive=input.archive;
+  require(Buffer.isBuffer(archive)&&archive.length===metadata.archiveBytes&&hash(archive)===metadata.archiveSha256,'ARCHIVE_BYTES');
+  return Object.freeze({...metadata,state:'DIAGNOSTIC_OUTER_ARCHIVE_MATCH'});
 }
 // Revalidate after download, compare immutable identity; a changing sibling job is irrelevant.
 export function inspectDraftArtifactReadback(before,after){

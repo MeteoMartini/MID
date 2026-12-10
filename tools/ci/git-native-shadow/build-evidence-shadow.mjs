@@ -120,7 +120,7 @@ await assert.rejects(verifyInstallerPayloadArchive(readFileSync(otherPayloadZip)
 process.stdout.write(JSON.stringify({subject,verified,crossPayloadRejected:true}));
 `;
 
-export function runBuildEvidenceShadow({records,roots,work,report,execution,run}){
+export function runBuildEvidenceShadow({records,roots,work,report,execution,run,exportDirectory=null}){
   assert.ok(contextValid(execution));assert.equal(records.length,2);assert.equal(roots.length,2);
   const identities=historicalReleaseIdentities(report);
   const items=[];
@@ -160,6 +160,16 @@ export function runBuildEvidenceShadow({records,roots,work,report,execution,run}
   }
   assert.notEqual(observations[0].subjectSha256,observations[1].subjectSha256);
   assert.notEqual(observations[0].payloadArchive.sha256,observations[1].payloadArchive.sha256);
+  // Export only already verified diagnostic archives; do not rebuild or activate.
+  if(exportDirectory!==null){
+    mkdirSync(exportDirectory,{mode:0o700});
+    for(const [i,item] of items.entries()){
+      const mode=identities[i===0?'legacy':'direct'].transport.kind;
+      const out=join(exportDirectory,mode);mkdirSync(out,{mode:0o700});
+      for(const [name,bytes] of [['subject.zip',readFileSync(item.subjectZip)],['payload.zip',readFileSync(item.payloadZip)],['subject.json',item.subjectBytes]])
+        writeFileSync(join(out,name),bytes,{flag:'wx',mode:0o600});
+    }
+  }
   return hold('DIAGNOSTIC_LOCAL_ARTIFACT_ROUNDTRIP_MATCH',{execution,observations,crossSubjectRejected:true,
     crossConsumerRejected:true,environmentDriftRequiresFullBuild:true,localArchiveVerification:true,nativeArtifactTransfer:false,
     limitations:['Actual historical diagnostic build bytes packed/decoded locally using original transport verifier.',
