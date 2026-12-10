@@ -12,6 +12,8 @@ import './build-transport-shadow.test.mjs';
 import './dispatch-identity-shadow.test.mjs';
 import {runBuildEvidenceShadow} from './build-evidence-shadow.mjs';
 import './build-evidence-shadow.test.mjs';
+import {inspectCutoverReferencePaths} from './shared-dispatch-shadow.mjs';
+import './shared-dispatch-shadow.test.mjs';
 import {runOriginalDispatchEvidence} from './original-dispatch-evidence.mjs';
 
 // Historical, independently observed GitHub tree metadata for released .598.
@@ -134,6 +136,8 @@ test('Git-native Draft: real released .598 Git/ZIP/prepared-tree parity (read-on
       assert.match(pr?.base?.sha, sha);
       validateNativeContext(event, process.env, run('git', ['rev-parse', 'HEAD']).trim(),
         run('git', ['cat-file', '-t', pr.base.sha]).trim());
+      const references=inspectCutoverReferencePaths(run('git',['grep','-I','-l','-E','MID-professional-replacement\\.zip|expected_package_sha|EXPECTED_PACKAGE_SHA|packageSha|mid-installer-dispatch|legacy-zip-v1|git-tree-v2',pr.base.sha,'--','.github','ci','workflow-patches','tools','scripts','contracts','tests','docs','AGENTS.md','README.md','MID_CHATGPT_GITHUB_CONTRACT.md','MID_BASELINE.json','MID_SOURCE_OF_TRUTH.md','package.json']).trimEnd(),pr.base.sha);
+      console.log('MID_GIT_NATIVE_CUTOVER_REFERENCE_INVENTORY ' + JSON.stringify(references));
       run('python3', ['-B', '-m', 'unittest', 'discover', '-s', here, '-v'], undefined, 30000);
       run('git', ['init', '-q'], scratch);
       run('git', ['-c', 'credential.helper=', 'fetch', '--no-tags', '--no-recurse-submodules', '--depth=2',
