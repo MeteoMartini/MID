@@ -2,7 +2,7 @@ import test from 'node:test';
 import './successor-job-log.test.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {selectQualification,verifyNativeHost,collectNativeRecheck} from './successor-recheck-native.mjs';
+import {selectQualification,verifyNativeHost,collectNativeRecheck,nativeRecheckJson} from './successor-recheck-native.mjs';
 const base='a'.repeat(40),head='b'.repeat(40),merge='c'.repeat(40),repo={id:1305110795,full_name:'MeteoMartini/MID'},path='.github/workflows/release-timing-audit.yml';
 const run=(p={})=>({id:42,workflow_id:402176162,path:'.github/workflows/attested-source-qualification.yml',head_sha:base,head_branch:'main',repository:repo,head_repository:repo,run_attempt:1,event:'workflow_run',status:'completed',conclusion:'success',...p});
 const inventory=(...runs)=>({total_count:runs.length,workflow_runs:runs});
@@ -145,4 +145,21 @@ test('every issue comment has a run-specific group before exact host validation'
  assert.ok(keys.slice(16).every(k=>k.startsWith('mid-release-timing-ignored-')));
  assert.equal(key({...manual,recheck:false}),'mid-release-timing-audit');
  assert.equal(key({name:'workflow_run',id:99}),'mid-release-timing-audit');
+});
+
+test('native JSON reads expose fixed diagnostic classes without payload or endpoint leakage',()=>{
+ for(const [path,lane] of [['contents/a','CONTENTS'],['actions/runs','ACTIONS'],['branches/main','REFS'],['pulls/1','PULLS'],['git/ref/x','GIT'],['issues/comments/1','COMMENT'],['anything','OTHER']]){
+  const calls=[];
+  assert.deepEqual(nativeRecheckJson(path,(cmd,args,opts)=>{calls.push({cmd,args,opts});return '{"ok":true}'}),{ok:true});
+  assert.equal(calls.length,1);assert.equal(calls[0].cmd,'gh');assert.deepEqual(calls[0].args,['api','--method','GET','repos/MeteoMartini/MID/'+path]);
+  for(const [code,kind] of [['ETIMEDOUT','TIMEOUT'],['ENOBUFS','SIZE'],['EACCES','TRANSPORT']]){
+   let n=0;assert.throws(()=>nativeRecheckJson(path,()=>{n++;throw Object.assign(Error('private'),{code,stderr:'private'})}),new RegExp('^Error: MID_NATIVE_RECHECK_'+lane+'_'+kind+'$'));assert.equal(n,1);
+  }
+  assert.throws(()=>nativeRecheckJson(path,()=>'{private'),new RegExp('^Error: MID_NATIVE_RECHECK_'+lane+'_JSON$'));
+  assert.throws(()=>nativeRecheckJson(path,()=>{throw Object.assign(Error('private'),{stderr:'gh: Not Found (HTTP 404)',stdout:'{"status":"404","message":"Not Found"}'})}),e=>e.status===404&&e.message==='MID_NATIVE_RECHECK_'+lane+'_HTTP404');
+ }
+});
+
+test('partial 404, permission failures and malformed API bytes are never absence',()=>{
+ for(const e of [{status:404},{stderr:'(HTTP 404)'},{stdout:'{"status":"404","message":"Not Found"}'},{stderr:'(HTTP 404)',stdout:'invalid'},{stderr:'(HTTP 403)',stdout:'{"status":"404","message":"Not Found"}'}])assert.throws(()=>nativeRecheckJson('contents/x',()=>{throw e}),x=>x.status!==404&&x.message==='MID_NATIVE_RECHECK_CONTENTS_TRANSPORT');
 });

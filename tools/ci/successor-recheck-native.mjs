@@ -1,6 +1,7 @@
 // Native, read-only host for the existing Stable successor recheck planner.
 // No enrollment, retry, Ready, claim, release, or reuse authority.
 import {execFileSync} from 'node:child_process';
+import {successorMissingTarget} from './activate-release-successor.mjs';
 import {readSuccessorJobLog} from './successor-job-log.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -74,13 +75,26 @@ export async function collectNativeRecheck({stableSha,version,expectedCandidate=
  if(expectedCandidate&&(result.candidate.pr!==expectedCandidate.pr||result.candidate.headSha!==expectedCandidate.headSha))fail('EVENT_CANDIDATE_DRIFT');
  return {...result,...deny};
 }
+// Fixed diagnostic classes only: never print endpoint, API body, CLI stderr or cause.
+export function nativeRecheckJson(path,invoke=execFileSync){
+ const lane=path.startsWith('contents/')?'CONTENTS':path.startsWith('actions/')?'ACTIONS':path.startsWith('branches/')?'REFS':path.startsWith('pulls')?'PULLS':path.startsWith('git/')?'GIT':path.startsWith('issues/')?'COMMENT':'OTHER';
+ let raw;
+ try{raw=invoke('gh',['api','--method','GET','repos/'+REPO+'/'+path],{encoding:'utf8',timeout:20000,maxBuffer:8388608,stdio:['ignore','pipe','pipe']});}
+ catch(e){
+  // Preserve the established HTTP404 proof for the planner, never broaden it.
+  const missing=successorMissingTarget(e);
+  if(missing)throw Object.assign(Error('MID_NATIVE_RECHECK_'+lane+'_HTTP404'),{status:404});
+  const kind=e?.code==='ETIMEDOUT'?'TIMEOUT':e?.code==='ENOBUFS'?'SIZE':'TRANSPORT';
+  fail(lane+'_'+kind);
+ }
+ try{return JSON.parse(raw);}catch{fail(lane+'_JSON');}
+}
 async function main(){
  const env=process.env, stableSha=env.MID_RECHECK_STABLE_SHA;
- const {planSuccessorRecheck,successorMissingTarget}=await import('./activate-release-successor.mjs');
+ const {planSuccessorRecheck}=await import('./activate-release-successor.mjs');
  if(!sha(stableSha)||execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8',timeout:10000}).trim()!==stableSha||typeof env.GH_TOKEN!=='string'||env.GH_TOKEN.length<12)fail('CHECKOUT');
  const event=JSON.parse(readFileSync(env.GITHUB_EVENT_PATH,'utf8'));
- const gh=p=>execFileSync('gh',['api','--method','GET','repos/'+REPO+'/'+p],{encoding:'utf8',timeout:20000,maxBuffer:8388608,stdio:['ignore','pipe','pipe']});
- const get=async p=>{try{return JSON.parse(gh(p))}catch(e){if(successorMissingTarget(e))throw Object.assign(Error('MID_NATIVE_RECHECK_NATIVE_404'),{status:404});throw e}};
+ const get=async p=>nativeRecheckJson(p);
  const version=JSON.parse(readFileSync('package.json','utf8')).version;
  const baseline=JSON.parse(readFileSync('MID_BASELINE.json','utf8')),contracts=JSON.parse(readFileSync('contracts/index.json','utf8'));
  if(version!==baseline.version||version!==baseline.releaseVersion||version!==contracts.releaseVersion||!readFileSync('MID_SOURCE_OF_TRUTH.md','utf8').startsWith('# MID v'+version+' '))fail('VERSION_DRIFT');
