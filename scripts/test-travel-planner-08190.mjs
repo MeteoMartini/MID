@@ -99,8 +99,12 @@ try{
   const compiledSource=(await readFile(compiledPath,'utf8'))
    .replace("from './travelPeriodIntegrity'","from './travelPeriodIntegrity.js'").replace("from './cachePolicy'","from './cachePolicy.js'")
    .replace("from './openMeteoGuard'","from './openMeteoGuard.js'")
-   .replace("from './workerClient'","from './workerClientMock.js'");
+   .replace("from './workerClient'","from './workerClientMock.js'").replace("from './weatherValueFormat'","from './weatherValueFormat.js'");
   await writeFile(compiledPath,compiledSource);
+  const weatherFormatterPath=path.join(compileDir,'weatherValueFormat.js');
+  const weatherFormatter=await readFile(weatherFormatterPath,'utf8');
+  if(!weatherFormatter.includes("from './format'")||!weatherFormatter.includes("from './precipitation'"))throw Error('Travel QA: shared formatter import inventory drift');
+  await writeFile(weatherFormatterPath,weatherFormatter.replace("from './format'","from './format.js'").replace("from './precipitation'","from './precipitation.js'"));
   await writeFile(path.join(compileDir,'workerClientMock.js'),"export async function fetchWorkerJson(){throw new Error('SST ist in diesem Atmosphärenlogiktest nicht aktiv.')}\n");
   const module=await import(`${pathToFileURL(compiledPath).href}?v=${Date.now()}`);
   const daily={time:[],weather_code:[],temperature_2m_mean:[],temperature_2m_max:[],temperature_2m_min:[],precipitation_sum:[],precipitation_hours:[],sunshine_duration:[],daylight_duration:[],wind_speed_10m_max:[],snowfall_sum:[],cloud_cover_mean:[],relative_humidity_2m_mean:[]};
