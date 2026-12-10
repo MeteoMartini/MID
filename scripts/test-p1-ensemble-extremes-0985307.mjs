@@ -12,9 +12,12 @@ const q=(values,p)=>{const sorted=[...values].sort((a,b)=>a-b);return sorted[Mat
 const build=new Function('exports','formatDecimal','quantile',js+'\nreturn buildEnsembleScenarios;')({},x=>String(Number(x).toFixed(1)),q);
 const dates=Array.from({length:7},(_,i)=>'2026-10-'+String(i+1).padStart(2,'0'));
 const days=dates.map(date=>({date,maxMean:20,minMean:10,precipitationMean:1,modelSummaries:[]}));
-const members=new Map(Array.from({length:42},(_,index)=>['member'+String(index).padStart(2,'0'),dates.map(date=>({date,max:20,min:10,precipitation:index<28?0:index<40?3:320,gust:12,sunshineDuration:3000}))]));
+const members=new Map(Array.from({length:42},(_,index)=>['member'+String(index).padStart(2,'0'),dates.map(date=>({date,max:20,min:10,precipitation:index<28?0:index<40?3:320,complete:{precipitation:true},gust:12,sunshineDuration:3000}))]));
 const clusters=build([{model:{id:'ifs_test',independenceGroup:'ecmwf',family:'ifs',label:'IFS-Test',resolutionKm:9},members}],days);
 assert.ok(clusters.length>=2,'Szenarien existieren');
+const unknownRainMembers=new Map([...members].map(([key,rows])=>[key,rows.map(row=>({...row,complete:{precipitation:false}}))]));
+assert.equal(build([{model:{id:'ifs_test',independenceGroup:'ecmwf',family:'ifs',label:'IFS-Test',resolutionKm:9},members:unknownRainMembers}],days).length,0,'Missing interval completeness must not be interpreted as a dry ensemble member');
+
 assert.equal(clusters.reduce((sum,row)=>sum+row.memberCount,0),42,'Alle Member bleiben enthalten');
 assert.ok(Math.abs(clusters.reduce((sum,row)=>sum+row.probability,0)-100)<1e-7);
 assert.ok(clusters.some(row=>row.probability<6),'Seltenes Extrem erscheint');
