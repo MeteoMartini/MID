@@ -2,6 +2,24 @@
 
 **QUALIFICATION_ONLY / NOT OPERATIVE.** Auftrag 10.12.2026, [#526](https://github.com/MeteoMartini/MID/issues/526#issuecomment-7592087179), Recovery/Provenienz [#983](https://github.com/MeteoMartini/MID/issues/983). Nicht mit Adaptive Precipitation Ranges (#1147) verwechseln. Keine Versionsreservierung, kein zweiter Publisher, kein Ready/Queue. Promovierte Verträge und Legacy-Pfad gelten bis zur vollständigen nativen Abnahme und kontrollierten Promotion.
 
+## Aktueller Abnahmestand und Reihenfolge – LW 1.14, 10.12.2026
+
+Diese Übersicht ordnet die nachfolgenden historischen Einträge ein; sie erteilt keine Aktivierungsautorität. Technischer Stand vor dieser redaktionellen Fortschreibung: `2a368d6c3e9edc500fd892ef2fc1f0d194875de0`.
+
+| Teil | Beleg / Stand | Verbleibende Grenze |
+| --- | --- | --- |
+| Q1/Q2a/Q2b | Historische Originaltransport-, Snapshot- und diagnostische Buildparität nativ belegt, siehe Original-Runs unten | Diagnostisches Profil ersetzt kein Produktionsprofil; getrennte Identitäten erhalten |
+| Q3d Actions-Transport | Run 48631356299 vollständig success; vier Originaluploads und unabhängiger Consumer laut Handoff #526/7598358621 | Keine Signatur-/Reuse-/Release-Autorisierung; Messwerte kein vollständiger Release-Speedup |
+| Gemeinsame Reservierung | Speicherbasierte Race-/Recovery-Gegenproben | Geschützter GitHub-Host, reale Publisher-Fence und vollständiges Inventar fehlen |
+| Signer/Consumer/Recovery | Typisierte diagnostische Belege | Produktive Signatur-, Freshness-, Consumer- und Recovery-End-to-End-Abnahme offen |
+| Q4 Verweise | 82 lexikalische Ausgangstreffer, fünf semantische Arbeitspakete | Vollständigen semantischen Graph, Workflowspiegel, Vertragsregistry und tatsächliche Automationsprompts beim Cutover gemeinsam prüfen |
+| Operativer Cutover | NICHT erfolgt | Erst Komponenten regulär promovieren, dann native A/B-/Pflichtgate-Parität und einen Publisher belegen |
+
+**Verbindliche Anschlussreihenfolge:** Produktionsprofil und geschützte Identitäts-/Signer-/Consumer-/Recovery-Kette qualifizieren; gemeinsame Reservierung und Ausschluss des alten Publishers nativ nachweisen; vollständige A/B und Nettoaufwand belegen; erst danach normative Verweise im versionierten Integrationsrelease gemeinsam umstellen. Historische ZIP-Belege und Legacy-Lesbarkeit erhalten. Kein globaler Textersatz und keine normative Git-native-Aktivierung allein durch Dokumentfortschreibung. Automationsprompts sind externe Referenzen: ihr aktueller Inhalt wurde durch diesen redaktionellen Schritt nicht geprüft oder geändert.
+
+**Getrennte P0-Abhängigkeit:** #1151 enthält den Nachfolger-Logtransport und nun payloadfreie native JSON-GET-Diagnose auf HEAD `513b29dd72f5748d8701432400bb3aca2a7e6603`; native gezielte Regression 149466989496 success. Dies ist keine produktive Behebung des auf Stable noch reproduzierten `MID_NATIVE_RECHECK_UNVERIFIED`. #1150 bleibt exklusiver Queue-Owner. Diese Migration importiert den Reparaturscope nicht parallel. Vor jedem nächsten Schritt aktuelle Refs/Owner/Reviews/Claims erneut lesen.
+
+
 ## Ziel
 Vollständiger Source-PR-Gate → kontrollierter SHA-Bot-Merge → exakte Git-Tree-Projektion → bestehender Installer mit eigenständigen Pflichtprüfungen, attestiertem Produktionsbuild und unabhängiger Verbraucherprüfung → betroffene Worker-/Pages-Gates → Stable-Promotion/Katalog. Nur obligatorischen Quellcode-ZIP-Commit und überflüssige Transport-/Kopierarbeit ablösen. Bestehende Installer-Buildwiederverwendung erhalten, weitere Build-/Testwiederverwendung nur nach separat nachgewiesener Gleichwertigkeit. Keine Rechteerweiterung, Gate-Skips, neuen Kosten oder Änderung der Wetter-/Warnsemantik.
 
