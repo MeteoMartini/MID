@@ -132,7 +132,11 @@ try{
     const q=await inspect();assert.deepEqual(q,{count:1,focused:true,scrollable:true,fit:true,visible:true,target:true,hit:true},'Default sticky close: '+JSON.stringify({width,height,theme,zoom,q}));
     await evaluate("(()=>{const d=Array.from(document.querySelectorAll('[role=dialog]')).find(e=>e.getAttribute('aria-label')==='MID QA long info');d.scrollTop=d.scrollHeight;return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))})()");
     assert.equal(await evaluate("(()=>{const d=Array.from(document.querySelectorAll('[role=dialog]')).find(e=>e.getAttribute('aria-label')==='MID QA long info'),p=d.querySelector('[data-qa-last=yes]').getBoundingClientRect(),b=d.querySelector('button.thunder-info-close').getBoundingClientRect(),r=d.getBoundingClientRect();return p.bottom<=b.top+1&&p.bottom>r.top+1})()"),true,'Final info text must be reachable above sticky close');
-    for(const type of ['keyDown','keyUp'])await cdp('Input.dispatchKeyEvent',{type,key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
+    assert.equal(await evaluate("document.activeElement===Array.from(document.querySelectorAll('[role=dialog]')).find(e=>e.getAttribute('aria-label')==='MID QA long info')?.querySelector('button.thunder-info-close')"),true,'Close button must retain focus after scrolling');
+    // CDP keyDown without Enter text becomes a raw key event in Chromium and
+    // does not activate a native focused button. Supply the actual CR only on
+    // keyDown; keyUp remains text-free. Keep the real keyboard/focus assertions.
+    for(const type of ['keyDown','keyUp'])await cdp('Input.dispatchKeyEvent',{type,key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13,...(type==='keyDown'?{text:'\r',unmodifiedText:'\r'}:{})});
     await restored('MID QA long info');
     console.log('MID shared info close '+width+'x'+height+' '+theme+' zoom '+zoom+': default, hit target, scroll, keyboard close and trigger restore PASS');
    }
