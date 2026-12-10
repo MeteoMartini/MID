@@ -16,6 +16,14 @@ struct MIDWidgetEntryView: View {
         return value.rounded() == value ? "\(Int(value)) h" : String(format: "%.1f h", value).replacingOccurrences(of: ".", with: ",")
     }
 
+    private var temperatureSize: CGFloat {
+        switch family {
+        case .systemLarge: return 88
+        case .systemMedium: return 64
+        default: return 52
+        }
+    }
+
     var body: some View {
         Group {
             if let snapshot = entry.snapshot {
@@ -30,43 +38,77 @@ struct MIDWidgetEntryView: View {
         .containerBackground(.fill.tertiary, for: .widget)
     }
 
+    // Small and medium widgets have a short vertical budget. Keep all daily
+    // values in both candidates; let the actual available height choose the fit.
+    private func compactSystemContent(_ snapshot: MIDWidgetSnapshot, temperatureSize: CGFloat, spacing: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: spacing) {
+            HStack(spacing: 4) {
+                Image(systemName: snapshot.current.symbolName)
+                Text(snapshot.location.name).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            Text(snapshot.current.temperatureLabel)
+                .font(.system(size: temperatureSize, weight: .bold, design: .rounded))
+                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.55)
+            Text(snapshot.current.condition).font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
+            if let day = snapshot.daily.first {
+                HStack(spacing: 4) {
+                    Text("Tief \(day.temperatureMinLabel)")
+                    Text("Hoch \(day.temperatureMaxLabel)")
+                }.font(.caption2.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                Text("Regen \(day.precipitationProbabilityLabel) · ☀ \(sunshineHours(day.sunshineDurationSeconds))")
+                    .font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
+            }
+        }.fixedSize(horizontal: false, vertical: true)
+    }
+
     @ViewBuilder
     private func content(_ snapshot: MIDWidgetSnapshot) -> some View {
         switch family {
         case .accessoryInline:
-            Text("\(snapshot.location.name) \(Int(snapshot.current.temperature.rounded()))° · \(snapshot.current.condition)")
+            Text("\(snapshot.location.name) \(snapshot.current.temperatureLabel) · \(snapshot.current.condition)")
         case .accessoryCircular:
             VStack(spacing: 1) {
                 Image(systemName: snapshot.current.symbolName)
-                Text("\(Int(snapshot.current.temperature.rounded()))°").font(.headline)
+                Text("\(snapshot.current.temperatureLabel)").font(.headline)
             }
 #if os(watchOS)
         case .accessoryCorner:
             Image(systemName: snapshot.current.symbolName)
-                .widgetLabel("\(Int(snapshot.current.temperature.rounded()))°")
+                .widgetLabel("\(snapshot.current.temperatureLabel)")
 #endif
         case .accessoryRectangular:
             HStack {
                 Image(systemName: snapshot.current.symbolName).font(.title2)
                 VStack(alignment: .leading) {
                     Text(snapshot.location.name).font(.caption).bold()
-                    Text("\(Int(snapshot.current.temperature.rounded()))° · Regen \(Int((snapshot.hourly.first?.precipitationProbability ?? 0).rounded())) %")
+                    Text("\(snapshot.current.temperatureLabel) · Regen \(snapshot.hourly.first?.precipitationProbabilityLabel ?? "–")")
                     Text("Böen \(Int(snapshot.current.windGust.rounded())) \(snapshot.units.wind) · ☀ \(sunshineMinutes(snapshot.hourly.first?.sunshineDurationSeconds))").font(.caption2)
                 }
             }
+        case .systemSmall, .systemMedium:
+            ViewThatFits(in: .vertical) {
+                compactSystemContent(snapshot, temperatureSize: family == .systemMedium ? 42 : 36, spacing: 3)
+                compactSystemContent(snapshot, temperatureSize: 28, spacing: 1)
+            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         default:
             VStack(alignment: .leading, spacing: 5) {
                 HStack {
                     Image(systemName: snapshot.current.symbolName)
-                    Text(snapshot.location.name).font(.headline).lineLimit(1)
+                    Text(snapshot.location.name).font(.headline).lineLimit(1).minimumScaleFactor(0.75)
                 }
-                Text("\(Int(snapshot.current.temperature.rounded()))°").font(.system(size: 34, weight: .bold))
-                Text(snapshot.current.condition).font(.caption).lineLimit(1)
+                Text("\(snapshot.current.temperatureLabel)").font(.system(size: temperatureSize, weight: .bold, design: .rounded))
+                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.55)
+                Text(snapshot.current.condition).font(.subheadline).lineLimit(1).minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
                 if let day = snapshot.daily.first {
-                    Text("\(Int(day.temperatureMin.rounded()))° / \(Int(day.temperatureMax.rounded()))° · Regen \(day.probabilityAvailable == false ? "–" : String(Int(day.precipitationProbabilityMax.rounded()))) % · ☀ \(sunshineHours(day.sunshineDurationSeconds))")
-                        .font(.caption2)
+                    HStack(spacing: 8) {
+                        Text("Tief \(day.temperatureMinLabel)")
+                        Text("Hoch \(day.temperatureMaxLabel)")
+                    }.font(.subheadline.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                    Text("Regen \(day.precipitationProbabilityLabel) · ☀ \(sunshineHours(day.sunshineDurationSeconds))")
+                        .font(.caption2).lineLimit(1).minimumScaleFactor(0.75)
                 }
-            }
+            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
     }
 }
