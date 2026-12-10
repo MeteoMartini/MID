@@ -55,11 +55,13 @@ export function deriveAprSourceEvidence(window:unknown,rosters:readonly AprSourc
  if(counts.some(c=>c.validMembers<Math.ceil(.8*c.expectedMembers))||weighted.length<6)return null;
  // Scale weights first to avoid overflow while retaining relative weights and effective sample size.
  const maxWeight=Math.max(...weighted.map(x=>x.weight)),scaled=weighted.map(x=>({value:x.value,weight:x.weight/maxWeight}));
+ if(scaled.some(x=>!Number.isFinite(x.weight)||x.weight<=0))return null;
  const sum=scaled.reduce((s,x)=>s+x.weight,0),sumSquares=scaled.reduce((s,x)=>s+x.weight*x.weight,0);
  const effectiveN=Math.min(weighted.length,sum*sum/sumSquares);
  if(!Number.isFinite(effectiveN)||effectiveN<6-1e-9)return null;
  const n=effectiveN<6?6:effectiveN;
- const q=(p:number)=>quantile(scaled.map(x=>({...x})),p);
+ const observedValues=new Set(scaled.map(x=>x.value));
+ const q=(p:number)=>{const value=quantile(scaled.map(x=>({...x})),p);return observedValues.has(value)?value:NaN;};
  const p25=q(.25),p50=q(.5),p75=q(.75);
  if(!nonneg(p25)||!nonneg(p50)||!nonneg(p75)||p25>p50||p50>p75)return null;
  const quantiles:AprQualifiedDistribution['quantiles']={p25,p50,p75};

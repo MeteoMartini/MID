@@ -1,3 +1,8 @@
+# MID v0.9.85.599
+
+- Apple-Widget-Daten unterscheiden bekannte Nullwerte besser von fehlender Temperatur und Niederschlagswahrscheinlichkeit.
+- Die vorbereiteten nativen Widget-Ansichten verwenden eine einheitliche Temperaturhierarchie und zeigen unbekannte Werte als Strich statt als scheinbar gemessene Null.
+
 # MID v0.9.85.598
 
 - Die interne Release-Steuerung soll nach abgeschlossenen Updates bereits vorbereitete Nachfolger zuverlässiger und ohne zusätzliche Veröffentlichungsroute prüfen.

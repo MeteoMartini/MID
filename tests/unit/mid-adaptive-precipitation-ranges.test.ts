@@ -23,5 +23,7 @@ describe('APR #1147 candidate primitives',()=>{
   for(const provenance of [undefined,{...evidence.provenance,expiresAtEpoch:86400001},{...evidence.provenance,runs:[evidence.provenance.runs[0],evidence.provenance.runs[0]]},{...evidence.provenance,runs:[{...evidence.provenance.runs[0],parameter:'liquid'},evidence.provenance.runs[1]]},{...evidence.provenance,runs:[{...evidence.provenance.runs[0],fieldDefinitionRef:''},evidence.provenance.runs[1]]}])expect(selectAprDisplay(w,3,{...evidence,provenance}).kind).toBe('single');
   expect(selectAprDisplay(w,3,{...evidence,memberMaximum:2}).kind).toBe('single');
  });
+ it('does not turn a positive rare wet tail into zero percent or near certainty into 100 percent',()=>{expect(selectAprDisplay(w,3,{...evidence,wetTail:{threshold:59,weightedFraction:.0001}}).tailLabel).toContain('<0,1 %');expect(selectAprDisplay(w,3,{...evidence,quantiles:{p10:1,p25:2,p50:3,p75:8,p90:15},wetTail:{threshold:0,weightedFraction:.9999}}).tailLabel).toContain('>99,9 %');});
+ it('rejects contradictions between the admitted maximum and wet tail',()=>{for(const wetTail of [{threshold:60,weightedFraction:.1},{threshold:5,weightedFraction:0}])expect(selectAprDisplay(w,3,{...evidence,wetTail}).kind).toBe('single');});
  it('allows core without claiming outer where effective sample is insufficient',()=>{const result=selectAprDisplay(w,3,{...evidence,effectiveN:6},true);expect(result.kind).toBe('core');expect(result.outerLabel).toBeUndefined();});
 });

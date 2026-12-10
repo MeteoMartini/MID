@@ -70,6 +70,7 @@ export function parseAprDistribution(input:unknown):AprQualifiedDistribution|nul
  let wetTail:AprQualifiedDistribution['wetTail'];
  if(input.wetTail!==undefined){
   if(!record(input.wetTail)||!valid(input.wetTail.threshold)||!valid(input.wetTail.weightedFraction)||input.wetTail.weightedFraction>1)return null;
+  if((input.memberMaximum>input.wetTail.threshold)!==(input.wetTail.weightedFraction>0))return null;
   wetTail={threshold:input.wetTail.threshold,weightedFraction:input.wetTail.weightedFraction};
  }
  return {window:{...input.window},provenance,memberMaximum:input.memberMaximum,sourceKind:'native-members',qualityStatus:'valid',groups,effectiveN:input.effectiveN,quantiles,...(wetTail?{wetTail}:{})};
@@ -105,7 +106,7 @@ export function selectAprDisplay(expected:unknown,bestMatch:unknown,input?:unkno
  const core=aprRangeLabel(p25,p75,expected.parameter)!;
  const outer=n>=10&&ne>=10&&valid(p10)&&valid(p90)?aprRangeLabel(p10,p90,expected.parameter):null;
  const kind=preferOuter&&outer?'outer':'core',label=kind==='outer'?outer!:core;
- const tail=evidence.wetTail,tailLabel=tail&&valid(tail.threshold)&&valid(tail.weightedFraction)&&tail.weightedFraction>0&&tail.weightedFraction<=1?formatDecimal(tail.weightedFraction*100,1)+' % Modellgewicht über '+point(tail.threshold,expected.parameter):undefined;
+ const tail=evidence.wetTail,tailLabel=tail&&valid(tail.threshold)&&valid(tail.weightedFraction)&&tail.weightedFraction>0&&tail.weightedFraction<=1?(tail.weightedFraction<.001?'<0,1':tail.weightedFraction>.999&&tail.weightedFraction<1?'>99,9':formatDecimal(tail.weightedFraction*100,1))+' % Modellgewicht über '+point(tail.threshold,expected.parameter):undefined;
  const medianLabel=point(p50,expected.parameter);
  const extremeLabel=evidence.memberMaximum>(outer?p90!:p75)?'Höchster zugelassener Modellmember: '+point(evidence.memberMaximum,expected.parameter):undefined;
  return {kind,label,pointLabel,medianLabel,outerLabel:outer??undefined,tailLabel,extremeLabel,accessibleLabel:(kind==='outer'?'Erweiterte Modellspanne P10–P90 ':'Modell-Kernbereich P25–P75 ')+label+(p25===p75?'; Kernbereich fällt zusammen':'')+'; Median '+medianLabel+'; Best Match '+pointLabel+(outer?'; erweiterte Modellspanne '+outer:'')+(tailLabel?'; '+tailLabel:'')+(extremeLabel?'; '+extremeLabel:'')+'; unkalibrierte Modellverteilung, keine garantierten Grenzen'};

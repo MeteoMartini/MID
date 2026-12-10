@@ -1,1 +1,0 @@
-import{ga as e}from"./index-C2d3TOBE.js";var t=class extends e{async show(e){}async hide(e){}};export{t as SplashScreenWeb};

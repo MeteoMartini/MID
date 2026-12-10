@@ -1,3 +1,8 @@
+# MID v0.9.85.599 · Verlässlichere Wetterwerte für Apple-Widgets
+
+- main=mid-stable=Tag/latest .598 aa952c418a2a9b431143c39b3829521a70b581a9; Source 48474812275, Publisher 48476095814, Installer 48476287390 success. Neue native QA und Queue-/Claim-/Review-Prüfung erforderlich.
+- Versionsspiegel bleiben bis zum Installer auf .598.
+
 # MID v0.9.85.598 · Robustere Vorbereitung und Prüfung von App-Updates
 
 - main=mid-stable=Tag/latest .597 10deb7424ede743188a94da975a5f6cfde393f41; Installer 48392553316 success, Finalizer und Katalog success. Geschützte Nachabnahme 48397233017 attempt 1 meldete NO_QUEUED_SUCCESSOR; keine Replay-Autorisierung.

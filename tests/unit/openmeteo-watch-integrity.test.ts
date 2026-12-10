@@ -75,6 +75,31 @@ describe('Strict hourly probability admission in both actual Open-Meteo parser p
   expect(batch.weatherBundleReady).toBe(false);
   expect(single.weatherBundleReady).toBe(false);
  });
+ it.each([null,undefined,false,true,'',' ','0x10','0b10',[],[0],{},NaN,Infinity,-Infinity])('keeps invalid provider temperatures missing across batch and single model paths: %s',async value=>{
+  const p=makePayload(50);
+  p.daily.temperature_2m_min=[value as unknown as number];
+  p.hourly.temperature_2m[0]=value;
+  const batch=parse(p),single=await runSingle(p);
+  for(const result of [batch,single]){
+   expect(result.successful).toBe(true);
+   expect(result.days[0].max).toBe(10);
+   expect(result.days[0].min).toBeNaN();
+   expect(JSON.parse(JSON.stringify(result.days[0])).min).toBeNull();
+  }
+  expect(batch.hours[0].temperature).toBeNaN();
+ });
+ it.each([0,-8,12.5,'0',' -2.5 ','+3e1'])('preserves actual signed temperatures %s across both model paths',async value=>{
+  const p=makePayload(50);
+  p.daily.temperature_2m_max=[value as unknown as number];
+  p.daily.temperature_2m_min=[-10];
+  p.hourly.temperature_2m[0]=value;
+  const batch=parse(p),single=await runSingle(p),expected=Number(value);
+  for(const result of [batch,single]){
+   expect(result.days[0].max).toBe(expected);
+   expect(result.days[0].min).toBe(-10);
+  }
+  expect(batch.hours[0].temperature).toBe(expected);
+ });
  it.each([0,25.5,85,100])('keeps valid numeric PoP %s and genuine zero precipitation',async value=>{
   const p=makePayload(value);
   for(const result of [parse(p),await runSingle(p)]){
