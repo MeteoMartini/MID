@@ -69,21 +69,48 @@ test('Git-native historical observation schema binds exact fixture and never gra
   }
 });
 
-// Reuse existing MID Unit Coverage on the explicit same-repository Draft only.
-// Other invocations never fetch, create a publisher, or affect release gates.
-const selected = process.env.GITHUB_EVENT_NAME === 'pull_request' &&
-  process.env.GITHUB_WORKFLOW === 'MID Unit Coverage' &&
-  trustedBranch.test(process.env.GITHUB_HEAD_REF || '');
+// The existing targeted preflight checks out the PR HEAD; the separate coverage
+// job checks out GitHub's synthetic merge. Fetch historical objects only once.
+export function selectedNativeJob(env) {
+  return env.GITHUB_EVENT_NAME === 'pull_request' && env.GITHUB_WORKFLOW === 'MID Unit Coverage' &&
+    env.GITHUB_JOB === 'draft-regression-preflight' && trustedBranch.test(env.GITHUB_HEAD_REF || '');
+}
 
+export function validateNativeContext(event, env, actualHead, baseType) {
+  const pr = event.pull_request;
+  assert.equal(selectedNativeJob(env), true);
+  assert.equal(env.GITHUB_REPOSITORY, repo);
+  assert.equal(event.repository?.full_name, repo); assert.equal(event.repository?.id, 1305110795);
+  assert.equal(pr?.draft, true); assert.equal(pr.head.repo.full_name, repo); assert.equal(pr.base.repo.full_name, repo);
+  assert.equal(pr.head.ref, env.GITHUB_HEAD_REF); assert.equal(pr.base.ref, 'main');
+  assert.match(pr.head.sha, sha); assert.match(pr.base.sha, sha); assert.match(env.GITHUB_SHA, sha);
+  assert.equal(env.HEAD_SHA, pr.head.sha); assert.equal(env.BASE_SHA, pr.base.sha);
+  assert.equal(actualHead, pr.head.sha); assert.equal(baseType, 'commit');
+  return true;
+}
+
+test('Native shadow selects only exact Draft-head job, not synthetic-merge coverage', () => {
+  const head = 'a'.repeat(40), base = 'b'.repeat(40);
+  const env = {GITHUB_EVENT_NAME:'pull_request', GITHUB_WORKFLOW:'MID Unit Coverage', GITHUB_JOB:'draft-regression-preflight',
+    GITHUB_HEAD_REF:'chatgpt/v0.9.85.599-git-native-release-shadow', GITHUB_REPOSITORY:repo,
+    GITHUB_SHA:'c'.repeat(40), HEAD_SHA:head, BASE_SHA:base};
+  const event = {repository:{id:1305110795,full_name:repo},pull_request:{draft:true,
+    head:{ref:env.GITHUB_HEAD_REF,sha:head,repo:{full_name:repo}},base:{ref:'main',sha:base,repo:{full_name:repo}}}};
+  assert.equal(validateNativeContext(event,env,head,'commit'),true);
+  assert.equal(selectedNativeJob({...env,GITHUB_JOB:'unit-coverage'}),false);
+  for(const [e,v,actual,type] of [[event,env,env.GITHUB_SHA,'commit'],[event,{...env,BASE_SHA:head},head,'commit'],
+    [event,{...env,HEAD_SHA:base},head,'commit'],[event,env,head,'blob'],
+    [{...event,pull_request:{...event.pull_request,draft:false}},env,head,'commit'],
+    [{...event,repository:{...event.repository,id:1}},env,head,'commit']]){
+    assert.throws(()=>validateNativeContext(e,v,actual,type));
+  }
+});
+
+const selected = selectedNativeJob(process.env);
 test('Git-native Draft: real released .598 Git/ZIP/prepared-tree parity (read-only)',
-  {skip: selected ? false : 'only explicit Git-native shadow Draft in MID Unit Coverage', timeout: 240000}, () => {
+  {skip: selected ? false : 'only explicit Git-native shadow in targeted Draft preflight', timeout: 240000}, () => {
     const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
     const pr = event.pull_request;
-    assert.equal(process.env.GITHUB_REPOSITORY, repo);
-    assert.equal(event.repository?.full_name, repo); assert.equal(event.repository?.id, 1305110795);
-    assert.equal(pr?.draft, true); assert.equal(pr.head.repo.full_name, repo); assert.equal(pr.base.repo.full_name, repo);
-    assert.equal(pr.head.ref, process.env.GITHUB_HEAD_REF); assert.equal(pr.base.ref, 'main');
-    assert.match(pr.head.sha, sha); assert.match(pr.base.sha, sha); assert.match(process.env.GITHUB_SHA, sha);
     const scratch = mkdtempSync(join(tmpdir(), 'mid-git-native-native-'));
     // Do not pass GITHUB_TOKEN, GH_TOKEN, credentials, signing or deploy env to candidate processes.
     const env = {PATH: process.env.PATH, HOME: scratch, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8',
@@ -95,9 +122,9 @@ test('Git-native Draft: real released .598 Git/ZIP/prepared-tree parity (read-on
       return p.stdout;
     };
     try {
-      assert.equal(run('git', ['rev-parse', 'HEAD']).trim(), process.env.GITHUB_SHA);
-      const rawCommit = run('git', ['cat-file', '-p', process.env.GITHUB_SHA]).split('\n\n')[0];
-      assert.deepEqual(rawCommit.split('\n').filter(l => l.startsWith('parent ')).map(l => l.slice(7)), [pr.base.sha, pr.head.sha]);
+      assert.match(pr?.base?.sha, sha);
+      validateNativeContext(event, process.env, run('git', ['rev-parse', 'HEAD']).trim(),
+        run('git', ['cat-file', '-t', pr.base.sha]).trim());
       run('python3', ['-B', '-m', 'unittest', 'discover', '-s', here, '-v'], undefined, 30000);
       run('git', ['init', '-q'], scratch);
       run('git', ['-c', 'credential.helper=', 'fetch', '--no-tags', '--no-recurse-submodules', '--depth=2',
