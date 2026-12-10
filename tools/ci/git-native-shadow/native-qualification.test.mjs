@@ -14,6 +14,7 @@ import {runBuildEvidenceShadow} from './build-evidence-shadow.mjs';
 import './build-evidence-shadow.test.mjs';
 import {inspectCutoverReferencePaths} from './shared-dispatch-shadow.mjs';
 import './shared-dispatch-shadow.test.mjs';
+import './actions-artifact-shadow.test.mjs';
 import {runOriginalDispatchEvidence} from './original-dispatch-evidence.mjs';
 
 // Historical, independently observed GitHub tree metadata for released .598.
