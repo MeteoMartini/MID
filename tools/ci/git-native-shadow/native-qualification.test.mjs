@@ -10,6 +10,7 @@ import './installer-transport-shadow.test.mjs';
 import {runBuildShadow, publicInputKeys} from './build-transport-shadow.mjs';
 import './build-transport-shadow.test.mjs';
 import './dispatch-identity-shadow.test.mjs';
+import {runOriginalDispatchEvidence} from './original-dispatch-evidence.mjs';
 
 // Historical, independently observed GitHub tree metadata for released .598.
 // This diagnostic is deliberately not a source/installer gate or a publisher.
@@ -139,6 +140,9 @@ test('Git-native Draft: real released .598 Git/ZIP/prepared-tree parity (read-on
         '--merge', historical.merge, '--package', historical.package], undefined, 60000));
       assert.equal(validateShadowReport(report), true);
       console.log('MID_GIT_NATIVE_HISTORICAL_SHADOW ' + JSON.stringify(report));
+      const dispatch=runOriginalDispatchEvidence({repoDir:scratch,report,run});
+      assert.equal(dispatch.state,'HOLD_ALREADY_DISPATCHED');
+      console.log('MID_GIT_NATIVE_ORIGINAL_DISPATCH_EVIDENCE ' + JSON.stringify(dispatch));
       const {build,...transport} = runTransportShadow({repoDir:scratch, historical, sourceScript:join(here,'git_tree_source.py'), run,
         afterTransport: args => runBuildShadow({...args,imageVersion:process.env.ImageVersion})});
       assert.equal(build.payloadParity,true);

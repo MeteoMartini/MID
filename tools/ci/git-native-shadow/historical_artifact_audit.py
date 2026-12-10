@@ -20,6 +20,7 @@ PINS = {
     'payload': (16368925155, 7119132, 'dc6e2d3cd2fc0b506619722cbd90d71e485a56cf5dcd35ebc7621e4b414cbc26'),
     'snapshot': (16368042053, 41171720, 'eb7dfe01dac5b6291beb0c9ae3e7ddd5c0a11adfb3beed532086a8aa0a35c035'),
     'signed': (16367358080, 10034, 'e16325cbecc60008e92ec8badc80d34141ded8fa47c3b9672561e47997cdb7a3'),
+    'receipt': (16368049259, 519, 'f8315ea3928bfffe15cdf0b7ccb1cba450452a853612f87b7d07b5acc84bf480'),
 }
 SHADOW = {'environmentSha': '9e6de09b51ab3d1a604c10e3540572f76efd3225224b7df20d03c86d61b61e8a',
           'assetsSha256': '3a8616023c5821286918d00a940595ba57ff077ef7345b9a042f8eda46764105',
@@ -149,6 +150,17 @@ def audit(directory):
         aid, size, digest = PINS[role]
         a = subject['observation']['artifacts'][role]
         require(a['id'] == aid and a['size'] == size and a['digest'] == 'sha256:' + digest, 'subject artifact binding')
+    receipt_name = 'mid-installer-receipt-48476095814-1.json'
+    receipt_bytes = checked_zip(raw['receipt'], {receipt_name}, 8192)[receipt_name]
+    receipt = parse(receipt_bytes)
+    require(receipt == {'schema': 'mid.installer-dispatch-receipt.v1',
+                        'state': 'POST_RECEIPT_VALIDATED_READBACK_PENDING', 'runId': CONTEXT['runId'],
+                        'packageSha': CONTEXT['packageSha'],
+                        'claimRef': 'refs/tags/mid-cd-claims/installer-dispatch/c8c02973ba082255485e181ad931aae7043297b6f455f5cdda56eacfb89488ab',
+                        'claimCommitSha': 'f481c820a4344f5759bfb5ce020e4951b7992422',
+                        'sourceRunId': 48474812275, 'publisherRunId': 48476095814,
+                        'publisherAttempt': 1, 'releaseAuthorized': False}
+            and receipt['releaseAuthorized'] is False, 'historical receipt identity')
     payload, payload_bytes, assets = verify_payload(raw['payload'], manifest)
     snapshot = verify_snapshot(raw['snapshot'], payload)
     require(subject['sourceInventory'] == {'sourceInventorySha256': prep['sourceInventorySha256'], 'sourceInventoryFiles': prep['sourceInventoryFiles']}
@@ -157,6 +169,7 @@ def audit(directory):
             and prep['sourceInventorySha256'] == SHADOW['sourceInventorySha256'], 'historical/shadow preparation mismatch')
     return {'schema': 'mid.historical-artifact-audit.v1', 'diagnosticOnly': True, 'releaseAuthorized': False,
             'reuseAuthorized': False, 'signatureVerified': False, 'context': CONTEXT, 'artifactsVerified': len(PINS),
+            'receiptSha256': sha(receipt_bytes), 'receiptState': receipt['state'],
             'payloadFiles': len(payload), 'payloadBytes': payload_bytes, 'assetsSha256': assets, **snapshot,
             'preparedSourceMatchesShadow': True, 'environmentMatchesShadow': original['environmentSha'] == SHADOW['environmentSha'],
             'assetsMatchShadow': assets == SHADOW['assetsSha256'], 'productionEnvironmentSha': original['environmentSha'],
