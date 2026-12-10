@@ -22,8 +22,8 @@ need('MapLibre-Layerreihenfolge',compat,'paneZIndex');
 const sourceFiles=[];async function walk(dir){for(const entry of await readdir(dir,{withFileTypes:true})){const absolute=path.join(dir,entry.name);if(entry.isDirectory())await walk(absolute);else if(/\.(ts|tsx)$/.test(entry.name))sourceFiles.push(absolute)}}await walk(path.join(root,'src'));
 for(const file of sourceFiles){const text=await readFile(file,'utf8');if(/from\s+['"]leaflet['"]|from\s+['"]react-leaflet['"]|import\(['"]leaflet['"]\)|import\(['"]react-leaflet['"]\)/.test(text))failures.push(`Leaflet-Import verbleibt: ${path.relative(root,file)}`)}
 need('Tages-PoP',weather,"probabilitySource?:'ensemble-members-dwd'|'daily-wet-derived'|'hourly-max-fallback'");
-need('Tages-PoP',weather,'precipitationProbability:weightedProbability(probabilityValues,DWD_PRECIPITATION_PROBABILITY_THRESHOLD_MM,true)');
-need('Tages-PoP',weather,'precipitationProbabilitySignificant:weightedProbability(probabilityValues,DWD_SIGNIFICANT_PRECIPITATION_PROBABILITY_THRESHOLD_MM,true)');
+need('Tages-PoP',weather,'precipitationProbability:probabilityValues.length?weightedProbability(probabilityValues,DWD_PRECIPITATION_PROBABILITY_THRESHOLD_MM,true):NaN');
+need('Tages-PoP',weather,'precipitationProbabilitySignificant:probabilityValues.length?weightedProbability(probabilityValues,DWD_SIGNIFICANT_PRECIPITATION_PROBABILITY_THRESHOLD_MM,true):NaN');
 need('Tages-PoP',weather,'applyEnsembleDailyPrecipitationProbability');
 need('Tages-PoP',weather,"DWD-Ereigniswahrscheinlichkeit${period?` · ${period}`:''}: >0,2 mm");
 need('Tages-PoP',weather,'precipitationProbabilityWindows');

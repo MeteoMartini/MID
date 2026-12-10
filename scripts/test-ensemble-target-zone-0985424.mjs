@@ -40,6 +40,18 @@ try{
   damaged.hourly.precipitation[index]=null;damaged.hourly.precipitation_member01[index]=null;
   assert.deepEqual(event(damaged,date,'00:00','04:00'),[],'NoData cannot become dry zero or complete event');
   assert.equal(parse(damaged,{id:'probe'}).members.get('_control').find(row=>row.date===date).complete.precipitation,false);
+  if(complete){
+   // Missing 01:00 rain plus duplicated following-midnight end stamp keeps the
+   // apparent count unchanged, and leaves target-day temperature stamps intact.
+   const corrupt=structuredClone(w),ends=corrupt.hourly.time.map(t=>providerIsoEpoch(t,corrupt.timezone,corrupt.utc_offset_seconds)),first=ends.findIndex(t=>t===begin+3600000),midnight=ends.findIndex(t=>t===end),following=ends.findIndex(t=>t===end+3600000);
+   assert.ok(first>=0&&midnight>=0&&following>=0);
+   corrupt.hourly.precipitation[first]=null;
+   corrupt.hourly.time[following]=corrupt.hourly.time[midnight];
+   const damagedRow=parse(corrupt,{id:'probe'}).members.get('_control').find(row=>row.date===date);
+   assert.equal(damagedRow.complete.temperature,true);
+   assert.equal(damagedRow.precipitation,expected);
+   assert.equal(damagedRow.complete.precipitation,false,'Duplicated END stamp must not qualify daily rain');
+  }
   console.log(JSON.stringify({zone,date,expectedDayHours:duration,actualComplete:row.complete.precipitation,actualPrecipitation:row.precipitation,expectedPrecipitation:expected,memberCount:result.members.size,epochs:'exact',noData:'excluded',fractionalGrid:complete?'aligned':'conservatively incomplete'}));
  }
  const sourceFragment=readFileSync('src/weather-src/30-ensemble-climate-hazards.tsfrag','utf8');
@@ -56,7 +68,8 @@ try{
  const storage=new Map();globalThis.localStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)};
  const day={precipitationProbabilityWindows:[],cumulativePrecipitationMean:1,cumulativePrecipitationLow:1,cumulativePrecipitationHigh:1,cumulativePrecipitationQ25:1,cumulativePrecipitationQ75:1};
  writeEnsembleCache(50,7,{days:Array(5).fill(day),models:[],runs:[]},'Europe/Berlin');
- assert.ok(readEnsembleCache(50,7,'Europe/Berlin'));assert.equal(readEnsembleCache(50,7,'UTC'),null);assert.equal(readEnsembleCache(50,7),null);
+ const restored=readEnsembleCache(50,7,'Europe/Berlin');assert.ok(restored);assert.ok(Number.isNaN(restored.days[0].precipitationLow));assert.equal(readEnsembleCache(50,7,'UTC'),null);assert.equal(readEnsembleCache(50,7),null);
+ const storedKey=[...storage.keys()][0],old=JSON.parse(storage.get(storedKey));delete old.dailyRainIntegrity;storage.set(storedKey,JSON.stringify(old));assert.equal(readEnsembleCache(50,7,'Europe/Berlin'),null,'Pre-integrity daily cache must not supply false dry values');
  console.log('PASS actual proxy request/ingest, missing destination metadata fails closed, derived cache bound to destination zone');
  assert.throws(()=>bind({timezone:'GMT'},'invalid/zone'),RangeError);
  console.log('PASS ensemble target-zone ingest: UTC instants, source provenance, 23/25h Berlin, Lord Howe 23.5/24.5h, Kathmandu, local events and NoData');

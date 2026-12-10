@@ -21,7 +21,7 @@ const failures=[];
 const need=(label,text,token)=>{if(!text.includes(token))failures.push(`${label}: fehlt ${token}`)};
 for(const token of [
  'export function precipitationAmountLabel',
- "snowfall>=.05?`${base} · ${snowSymbol?'❄ ':''}${formatDecimalFixed(snowfall,1)} cm`:base",
+ "snowfall>0?`${base} · ${snowSymbol?'❄ ':''}${compactSnowfallAmount(snowfall)} cm`:base",
  'export function dominantPrecipitationForm',
  "if(type==='sleet')return'Schneeregen'",
  "if(type==='sleetShowers')return'Schneeregenschauer'",
@@ -67,6 +67,8 @@ const mod=await import(`${pathToFileURL(path.join(outDir,'precipitation.js')).hr
 const sample=(overrides={})=>({precipitation:0,rain:0,showers:0,snowfall:0,probability:0,code:0,...overrides});
 if(mod.precipitationAmountLabel({precipitation:2,snowfall:3.4})!=='2 mm · ❄ 3,4 cm')failures.push(`Schneemenge nicht zusätzlich in cm: ${mod.precipitationAmountLabel({precipitation:2,snowfall:3.4})}`);
 if(mod.precipitationAmountLabel({precipitation:2,snowfall:0})!=='2 mm')failures.push('Reiner Flüssigniederschlag darf keine cm-Angabe erhalten.');
+if(mod.precipitationAmountLabel({precipitation:1,snowfall:.03})!=='1 mm · ❄ <0,1 cm')failures.push('Positive Neuschneespur muss sichtbar bleiben.');
+if(mod.precipitationAmountLabel({precipitation:1,snowfall:12.7})!=='1 mm · ❄ 13 cm')failures.push('Neuschnee ab 10 cm muss ganzzahlig angezeigt werden.');
 const snow=mod.precipitationParts(sample({code:75,precipitation:2,snowfall:3.4,probability:90,temperature:-2}));
 if(snow.type!=='snow'||!snow.label.includes('2 mm · ❄ 3,4 cm'))failures.push(`Schneefall nicht phasen-/mengentreu: ${snow.type}/${snow.label}`);
 const sleet=mod.precipitationParts(sample({code:68,precipitation:1.2,rain:.6,snowfall:.8,probability:80,temperature:1}));
