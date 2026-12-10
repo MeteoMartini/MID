@@ -10,6 +10,18 @@ const [panel,app,nativeClient,widgetSettings,worker,styles,swift,readme]=await P
  readFile(new URL('../native/apple/README.md',import.meta.url),'utf8')
 ]);
 const failures=[];
+// Contract regression: required numeric PoP matches Swift Hour decoding;
+// optional availability preserves legacy v1 compatibility. Static layout
+// checks are structural, not a physical WidgetKit rendering claim.
+const hourlyItem=JSON.parse(await readFile(new URL('../native/apple/widget-feed-v1.schema.json',import.meta.url),'utf8')).properties.hourly.items;
+const popRule=hourlyItem.properties.precipitationProbability;
+if(!hourlyItem.required?.includes('precipitationProbability')||hourlyItem.required.includes('probabilityAvailable')||popRule.type!=='number'||popRule.minimum!==0||popRule.maximum!==100||hourlyItem.properties.probabilityAvailable.type!=='boolean')failures.push('Hourly widget schema must require numeric PoP but keep the availability marker optional.');
+const compactStart=swift.indexOf('private func compactSystemContent('),compactEnd=swift.indexOf('private func content(',compactStart);
+const compactLayout=swift.slice(compactStart,compactEnd);
+const compactCaseStart=swift.indexOf('case .systemSmall, .systemMedium:'),compactCaseEnd=swift.indexOf('default:',compactCaseStart);
+const compactFamily=swift.slice(compactCaseStart,compactCaseEnd);
+if(compactStart<0||compactEnd<=compactStart||compactCaseStart<0||compactCaseEnd<=compactCaseStart||!compactFamily.includes('ViewThatFits(in: .vertical)')||!compactFamily.includes('temperatureSize: 28, spacing: 1')||!compactFamily.includes('temperatureSize: family == .systemMedium ? 42 : 36, spacing: 3')||!compactLayout.includes('.fixedSize(horizontal: false, vertical: true)')||compactLayout.includes('Spacer('))failures.push('Compact system widgets must use height-fitting candidates without a Spacer.');
+for(const field of ['snapshot.current.temperatureLabel','snapshot.current.condition','day.temperatureMinLabel','day.temperatureMaxLabel','day.precipitationProbabilityLabel','day.sunshineDurationSeconds'])if(!compactLayout.includes(field))failures.push('Compact widget loses '+field);
 const need=(text,token,message)=>{if(!text.includes(token))failures.push(message)};
 need(panel,'<details className="weather-twin-site"','Standortprofil ist nicht einklappbar umgesetzt.');
 need(panel,'<strong>Lokales Standortprofil</strong>','Neue Bezeichnung „Lokales Standortprofil“ fehlt.');
@@ -57,6 +69,7 @@ try{
  const module=await import('../worker/metar-proxy.js?native-widget-test='+Date.now());
  const response=await module.default.fetch(new Request('https://mid.test/?mode=native-widget-feed&lat=50.8&lon=7.0&name=Niederkassel&unit=kn'),{}),data=await response.json();
  if(!response.ok||data.schema!=='mid.native.widget.v1'||data.location?.name!=='Niederkassel'||data.hourly?.length!==4||data.daily?.length!==1||data.current?.symbolName!=='cloud.sun.fill')failures.push(`Funktionaler Widgetfeed ungültig: ${JSON.stringify(data)}`);
+ if(!data.hourly?.every(hour=>hourlyItem.required.every(key=>Object.hasOwn(hour,key))&&Number.isFinite(hour.precipitationProbability)&&hour.precipitationProbability>=popRule.minimum&&hour.precipitationProbability<=popRule.maximum))failures.push('Produced hourly feed violates the required numeric PoP contract.');
  const missing=data.hourly?.[2],zero=data.hourly?.[3];
  if(missing?.probabilityAvailable!==false||missing?.precipitationProbability!==0||missing?.precipitationAvailable!==true||missing?.precipitation!==5||missing?.weatherCode!==63)failures.push('Native hourly missing PoP suppressed known wet evidence: '+JSON.stringify(missing));
  if(zero?.probabilityAvailable!==true||zero?.precipitationProbability!==0||zero?.precipitation!==0)failures.push('Native hourly explicit zero lost: '+JSON.stringify(zero));

@@ -18,7 +18,7 @@
       "apparentTemperatureAvailable": {"type": "boolean", "description": "False means no actual apparent temperature; numeric v1 fallback is not measured apparent temperature."},
       "sunshineDurationSeconds": {"type": ["number", "null"], "minimum": 0}
     }},
-    "hourly": {"type": "array", "maxItems": 12, "items": {"type": "object", "properties": {
+    "hourly": {"type": "array", "maxItems": 12, "items": {"type": "object", "required": ["precipitationProbability"], "properties": {
       "temperature": {"type": "number"},
       "temperatureAvailable": {"type": "boolean", "description": "Optional v1 marker. False or unmarked legacy zero means unknown; true confirms even real zero degrees."},
       "precipitation": {"type": ["number", "null"], "minimum": 0, "description": "Hourly water-equivalent mm; null when unknown."},

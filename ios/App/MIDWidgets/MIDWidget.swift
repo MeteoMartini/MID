@@ -38,6 +38,29 @@ struct MIDWidgetEntryView: View {
         .containerBackground(.fill.tertiary, for: .widget)
     }
 
+    // Small and medium widgets have a short vertical budget. Keep all daily
+    // values in both candidates; let the actual available height choose the fit.
+    private func compactSystemContent(_ snapshot: MIDWidgetSnapshot, temperatureSize: CGFloat, spacing: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: spacing) {
+            HStack(spacing: 4) {
+                Image(systemName: snapshot.current.symbolName)
+                Text(snapshot.location.name).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            Text(snapshot.current.temperatureLabel)
+                .font(.system(size: temperatureSize, weight: .bold, design: .rounded))
+                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.55)
+            Text(snapshot.current.condition).font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
+            if let day = snapshot.daily.first {
+                HStack(spacing: 4) {
+                    Text("Tief \(day.temperatureMinLabel)")
+                    Text("Hoch \(day.temperatureMaxLabel)")
+                }.font(.caption2.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                Text("Regen \(day.precipitationProbabilityLabel) · ☀ \(sunshineHours(day.sunshineDurationSeconds))")
+                    .font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
+            }
+        }.fixedSize(horizontal: false, vertical: true)
+    }
+
     @ViewBuilder
     private func content(_ snapshot: MIDWidgetSnapshot) -> some View {
         switch family {
@@ -62,6 +85,11 @@ struct MIDWidgetEntryView: View {
                     Text("Böen \(Int(snapshot.current.windGust.rounded())) \(snapshot.units.wind) · ☀ \(sunshineMinutes(snapshot.hourly.first?.sunshineDurationSeconds))").font(.caption2)
                 }
             }
+        case .systemSmall, .systemMedium:
+            ViewThatFits(in: .vertical) {
+                compactSystemContent(snapshot, temperatureSize: family == .systemMedium ? 42 : 36, spacing: 3)
+                compactSystemContent(snapshot, temperatureSize: 28, spacing: 1)
+            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         default:
             VStack(alignment: .leading, spacing: 5) {
                 HStack {
