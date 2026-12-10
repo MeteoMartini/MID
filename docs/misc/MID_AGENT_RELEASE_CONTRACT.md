@@ -14,6 +14,8 @@ Agentenänderungen werden nicht mehr als manuell hochzuladendes Release-ZIP übe
 6. Der vorhandene Installer bleibt die Release-Autorität für erneute Verifikation, Worker-Entscheidung, Pages-Deployment und Promotion nach `mid-stable`.
 7. Der Browser-/iPhone-ZIP-Upload bleibt ausschließlich Notfall-Fallback.
 
+Die beauftragte [Git-native Zielarchitektur v2](../releases/MID_GIT_NATIVE_RELEASE_V2_MIGRATION.md) befindet sich ausschließlich in Qualifikation. Der vorstehende Normalweg gilt bis zur vollständigen nativen Abnahme und kontrollierten Promotion unverändert.
+
 ## Fortsetzungsauftrag und Freigabe
 
 Ein MID-Auftrag wie „fortsetzen“, „fahre fort“, „veröffentlichen“ oder „nutze den etablierten Veröffentlichungsweg“ autorisiert Agenten verbindlich, den vorstehenden Normalweg vollständig weiterzuführen: Source-PR, grünes Gate, regulärer geschützter Merge, Installer, Deployment und Stable-Promotion.
