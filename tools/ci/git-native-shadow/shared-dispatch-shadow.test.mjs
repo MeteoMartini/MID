@@ -9,7 +9,7 @@ const direct={...legacy,transport:{kind:'git-tree-v2',eventSha:legacy.mergeSha,p
 const fromVersion='0.9.85.597',fixture={publisherFence:'fenced',legacyInventory:'empty'};
 const attempt=(mode,behavior='ok',owner='simulation:'+mode)=>({mode,behavior,owner});
 const run=(attempts,other={})=>simulateSharedDispatch({legacy,direct,fromVersion,fixture,attempts,...other});
-const noAuthority=r=>{for(const key of ['releaseAuthorized','writeAuthorized','replayAuthorized','reuseAuthorized','signatureVerified'])assert.equal(r[key],false);};
+const noAuthority=r=>{assert.equal(r.diagnosticOnly,true);for(const key of ['releaseAuthorized','writeAuthorized','replayAuthorized','reuseAuthorized','signatureVerified'])assert.equal(r[key],false);};
 test('Q3c canonical immutable claim ref is shared by both transports; historical package ref is distinct',async()=>{
   assert.deepEqual(commonClaimScope(legacy,fromVersion),commonClaimScope(direct,fromVersion));
   assert.throws(()=>commonClaimScope(legacy,legacy.version));
@@ -43,6 +43,7 @@ test('Q3c unknown POST, lost receipt, missing/foreign run never opens another di
   for(const behavior of ['post-unknown','receipt-failure','run-missing','run-foreign']){
     const r=await run([attempt('direct',behavior),attempt('legacy')]);
     assert.equal(r.storedClaims,1);assert.equal(r.mockPosts,1);
+    assert.equal(r.persistedReceipts,['post-unknown','receipt-failure'].includes(behavior)?0:1);
     assert.equal(r.recovery.state,'HOLD_UNCERTAIN_OR_RESERVED');[r,r.recovery,...r.results].forEach(noAuthority);
   }
 });

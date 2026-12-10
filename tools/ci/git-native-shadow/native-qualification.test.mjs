@@ -36,6 +36,19 @@ const hash = /^[a-f0-9]{64}$/;
 const trustedBranch = /^(chatgpt|codex)\/v\d+\.\d+\.\d+\.\d+-git-native-release-shadow$/;
 const here = dirname(fileURLToPath(import.meta.url));
 
+test('Git-native offline Python boundaries run in the existing source regression without credentials', {timeout: 60000}, () => {
+  const home = mkdtempSync(join(tmpdir(), 'mid-git-native-offline-'));
+  try {
+    const result = spawnSync('python3', ['-B', '-m', 'unittest', 'discover', '-s', here, '-v'], {
+      cwd: here, env: {PATH: process.env.PATH, HOME: home, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8',
+        GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_COUNT: '0',
+        GIT_TERMINAL_PROMPT: '0', PYTHONDONTWRITEBYTECODE: '1'},
+      encoding: 'utf8', timeout: 50000, maxBuffer: 2 * 1024 * 1024,
+    });
+    assert.equal(result.status, 0, String(result.error || result.stderr).slice(-2000));
+  } finally { rmSync(home, {recursive: true, force: true}); }
+});
+
 export function validateShadowReport(report) {
   const h = historical, s = report?.sourceIdentity, a = report?.legacyArchive;
   assert.equal(report?.schema, 'mid.git-native-shadow-result.v2');
@@ -151,7 +164,6 @@ test('Git-native Draft: real released .598 Git/ZIP/prepared-tree parity (read-on
         run('git', ['cat-file', '-t', pr.base.sha]).trim());
       const references=inspectCutoverReferencePaths(run('git',['grep','-I','-l','-E','MID-professional-replacement\\.zip|expected_package_sha|EXPECTED_PACKAGE_SHA|packageSha|mid-installer-dispatch|legacy-zip-v1|git-tree-v2',pr.base.sha,'--','.github','ci','workflow-patches','tools','scripts','contracts','tests','docs','AGENTS.md','README.md','MID_CHATGPT_GITHUB_CONTRACT.md','MID_BASELINE.json','MID_SOURCE_OF_TRUTH.md','package.json']).trimEnd(),pr.base.sha);
       console.log('MID_GIT_NATIVE_CUTOVER_REFERENCE_INVENTORY ' + JSON.stringify(references));
-      run('python3', ['-B', '-m', 'unittest', 'discover', '-s', here, '-v'], undefined, 30000);
       run('git', ['init', '-q'], scratch);
       run('git', ['-c', 'credential.helper=', 'fetch', '--no-tags', '--no-recurse-submodules', '--depth=2',
         `https://github.com/${repo}.git`, historical.package], scratch, 120000);

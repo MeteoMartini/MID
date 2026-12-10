@@ -3,11 +3,12 @@
 // requires independently proved old-publisher fencing and protected migration.
 import {createHash} from 'node:crypto';
 import {isDeepStrictEqual as same} from 'node:util';
-import {validateReleaseIdentity,compareReleaseIdentity,legacyPackageSha} from './release-identity-v2.mjs';
+import {validateReleaseIdentity,compareReleaseIdentity,legacyPackageSha,validReleaseVersion} from './release-identity-v2.mjs';
 import {claimIdentity} from '../cd-atomic-claim.mjs';
 import {exactInstallerRun} from '../mid-installer-dispatch.mjs';
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const SHA=/^[a-f0-9]{40}$/,positive=n=>Number.isSafeInteger(n)&&n>0;
+const older=(from,to)=>{const a=from.split('.').map(Number),b=to.split('.').map(Number);for(let i=0;i<4;i++)if(a[i]!==b[i])return a[i]<b[i];return false;};
 const exact=(x,keys)=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join(',')===keys.split(',').sort().join(',');
 const require=(ok,code)=>{if(!ok)throw Error('MID_DISPATCH_SHADOW_'+code)};
 const hold=(state,extra={})=>Object.freeze({schema:'mid.installer-dispatch-shadow.v1',diagnosticOnly:true,state,...extra,
@@ -24,7 +25,7 @@ export function inspectLegacyDispatchHistory(record,obs){
   compareReleaseIdentity(record,obs.identity);
   const pkg=legacyPackageSha(record);
   const {claim,claimRef,claimCommit,claimBlobSha,receipt,runInventory,run,fromVersion,publisherRunId,publisherAttempt}=obs;
-  require(typeof fromVersion==='string'&&/^0(?:\.(?:0|[1-9]\d*)){3}$/.test(fromVersion)&&fromVersion!==record.version&&positive(publisherRunId)&&positive(publisherAttempt)&&publisherAttempt<=20,'VERSION_OR_PUBLISHER');
+  require(validReleaseVersion(fromVersion)&&older(fromVersion,record.version)&&positive(publisherRunId)&&positive(publisherAttempt)&&publisherAttempt<=3,'VERSION_OR_PUBLISHER');
   const scope={kind:'installer-dispatch',pr:record.pr,version:fromVersion,epochSha:record.workflowSha,baseSha:record.mergeSha,headSha:pkg,round:0};
   const identity=claimIdentity(scope);
   const expected={schema:'mid.atomic-claim-record.v2',repository:record.repository,...identity,

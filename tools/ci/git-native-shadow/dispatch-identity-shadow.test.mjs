@@ -8,8 +8,8 @@ const legacy={schema:'mid.release-identity.v2',repository:'MeteoMartini/MID',rep
   baseSha:sha('a'),headSha:sha('b'),mergeSha:sha('c'),mergeTreeSha:sha('d'),workflowSha:sha('a'),sourceRunId:48474812275,sourceAttempt:1,
   transport:{kind:'legacy-zip-v1',eventSha:sha('e'),packageSha:sha('e'),archiveSha256:hash('f')}};
 const direct={...legacy,transport:{kind:'git-tree-v2',eventSha:legacy.mergeSha,projection:'mid.prebuild-source.v1',sourceInventorySha256:hash('1'),sourcePaths:4301}};
-function fixture(){
-  const fromVersion='0.9.85.597',publisherRunId=48476095814,publisherAttempt=1,runId=48476287390;
+function fixture({fromVersion='0.9.85.597',publisherAttempt=1}={}){
+  const publisherRunId=48476095814,runId=48476287390;
   const scope={kind:'installer-dispatch',pr:legacy.pr,version:fromVersion,epochSha:legacy.workflowSha,baseSha:legacy.mergeSha,headSha:legacy.transport.packageSha,round:0};
   const id=claimIdentity(scope),claim={schema:'mid.atomic-claim-record.v2',repository:legacy.repository,...id,
     owner:'installer-dispatch:'+publisherRunId+':'+publisherAttempt+':'+legacy.sourceRunId,actionAuthorized:false,releaseAuthorized:false};
@@ -35,11 +35,17 @@ test('Q3a same logical release cannot gain a second slot by changing transport',
 });
 test('Q3a legacy claim, receipt, run and independently observed identity fail closed',()=>{
   assert.equal(inspectLegacyDispatchHistory(legacy,fixture()).observedInstallerRunId,48476287390);
-  for(const mutate of [x=>x.identity.headSha=sha('9'),x=>x.fromVersion=legacy.version,x=>x.claim.scope.version=legacy.version,
+  for(const mutate of [x=>x.identity.headSha=sha('9'),x=>x.fromVersion=legacy.version,x=>x.fromVersion='0.9.85.599',x=>x.fromVersion='0.10.0.1',x=>x.publisherAttempt=4,x=>x.publisherAttempt=20,x=>x.fromVersion='0.9.85.9007199254740992',x=>x.claim.scope.version=legacy.version,
     x=>x.claimBlobSha=sha('8'),x=>x.claimRef.object.sha=sha('3'),x=>x.claimCommit.parents[0].sha=sha('8'),
     x=>x.receipt.claimCommitSha=sha('4'),x=>x.receipt.releaseAuthorized=true,x=>x.receipt.publisherAttempt=2,
     x=>x.runInventory.total_count=2,x=>x.runInventory.workflow_runs.push(structuredClone(x.run)),x=>x.run.head_sha=legacy.mergeSha,
     x=>x.run.run_attempt=2,x=>x.run.triggering_actor.id=1,x=>x.run.status='in_progress',x=>delete x.receipt]){
     const x=fixture();mutate(x);assert.throws(()=>inspectLegacyDispatchHistory(legacy,x));
   }
+});
+
+test('Q3a fully consistent history still rejects future versions and publisher attempts above three',()=>{
+ assert.equal(inspectLegacyDispatchHistory(legacy,fixture({publisherAttempt:3})).state,'HOLD_ALREADY_DISPATCHED');
+ for(const options of [{publisherAttempt:4},{publisherAttempt:20},{fromVersion:'0.9.85.599'},{fromVersion:'0.10.0.1'}])
+  assert.throws(()=>inspectLegacyDispatchHistory(legacy,fixture(options)),/VERSION_OR_PUBLISHER/);
 });

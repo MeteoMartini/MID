@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {unwrapDiagnosticArchive,nativeDiagnosticContext,consumeDiagnosticArchives} from './actions-artifact-consumer-shadow.mjs';
 import {draftArtifactName} from './actions-artifact-shadow.mjs';
+import {fixture as artifactFixture} from './actions-artifact-shadow.test.mjs';
 const zip=(name,extra=false,symlink=false)=>execFileSync('python3',['-I','-S','-c',
   'import io,sys,zipfile,stat; b=io.BytesIO(); z=zipfile.ZipFile(b,"w"); i=zipfile.ZipInfo(sys.argv[1]); i.create_system=3; i.external_attr=((stat.S_IFLNK if sys.argv[3]=="1" else stat.S_IFREG)|0o600)<<16; z.writestr(i,b"inner bytes"); z.writestr("extra",b"x") if sys.argv[2]=="1" else None; z.close();sys.stdout.buffer.write(b.getvalue())',name,extra?'1':'0',symlink?'1':'0']);
 test('Q3d native consumer unwraps fixed single outer member only',()=>{
@@ -33,9 +34,19 @@ test('Q3d native consumer fails closed on incomplete or duplicate receipts befor
 });
 
 test('Q3d consumer rejects foreign metadata before downloading any artifact',async()=>{
-  const c={repository:'MeteoMartini/MID',repositoryId:1305110795,workflowId:370984997,apiHead:'a'.repeat(40),candidateHead:'a'.repeat(40),candidateBase:'b'.repeat(40),headBranch:'chatgpt/v0.9.85.599-git-native-release-shadow',pr:1149,runId:15,attempt:1};
-  const receipts=['legacy-zip-v1','git-tree-v2'].flatMap(mode=>['subject','payload'].map(kind=>({name:draftArtifactName(c,mode,kind),digest:'a'.repeat(64),innerDigest:'b'.repeat(64),subjectDigest:'c'.repeat(64)}))).map((r,i)=>({...r,id:i+1}));
-  let downloads=0;const api={get:async()=>({}),download:async()=>{downloads++;return Buffer.from('bad');}};
-  await assert.rejects(consumeDiagnosticArchives({context:c,receipts,api}),/MID_DRAFT_ARTIFACT_RUN/);
-  assert.equal(downloads,0);
+ function native(){
+  const f=artifactFixture(),all=['legacy-zip-v1','git-tree-v2'].flatMap(mode=>['subject','payload'].map(kind=>artifactFixture(mode,kind)));
+  const receipts=all.map((x,i)=>({...x.receipt,id:i+1,innerDigest:'b'.repeat(64),subjectDigest:'c'.repeat(64)}));
+  const snapshot={run:f.run,attempt:f.attempt,jobs:{total_count:1,jobs:[{...f.jobs.jobs[0],steps:all.map((x,i)=>({...x.jobs.jobs[0].steps[0],number:i+1}))}]},artifacts:{total_count:4,artifacts:all.map((x,i)=>({...x.artifacts.artifacts[0],id:i+1}))}};
+  return {context:f.context,receipts,snapshot,now:()=>f.now};
+ }
+ const cases=[['RUN',f=>f.snapshot.run.head_repository.id=1],['RUN',f=>f.snapshot.attempt.head_sha='e'.repeat(40)],
+  ['JOB_IDENTITY',f=>f.snapshot.jobs.jobs[0].head_sha='e'.repeat(40)],['ARTIFACT_IDENTITY',f=>f.snapshot.artifacts.artifacts[2].workflow_run.id=16]];
+ for(const [code,mutate] of [[null,()=>{}],...cases]){
+  const f=native();mutate(f);let downloads=0;
+  const api={get:async p=>p.endsWith('/jobs?per_page=100')?f.snapshot.jobs:p.endsWith('/artifacts?per_page=100')?f.snapshot.artifacts:p.includes('/attempts/')?f.snapshot.attempt:f.snapshot.run,
+   download:async()=>{downloads++;throw Error('REACHED_DOWNLOAD');}};
+  await assert.rejects(consumeDiagnosticArchives({...f,api}),code?new RegExp('MID_DRAFT_ARTIFACT_'+code):/REACHED_DOWNLOAD/);
+  assert.equal(downloads,code?0:4);
+ }
 });

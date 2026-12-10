@@ -1,5 +1,5 @@
 """Offline audit of the actual public .598 Installer artifact downloads.
-Diagnostic only: no network, extraction, execution, signature or release authority.
+Diagnostic only: no network, extraction, application build, signature or release authority.
 Pins are independently observed GitHub run/attempt/artifact metadata, not fixtures.
 """
 import argparse
@@ -8,6 +8,7 @@ import io
 import json
 from pathlib import Path, PurePosixPath
 import stat
+import subprocess
 import tarfile
 import zipfile
 
@@ -36,6 +37,19 @@ def require(condition, reason):
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def validate_manifest(manifest):
+    # Invoke the unchanged canonical validator, not a second weaker schema.
+    helper = Path(__file__).resolve().parents[1] / 'build-parity.mjs'
+    code = "import {readFileSync} from 'node:fs';import {pathToFileURL} from 'node:url';const {validateManifest}=await import(pathToFileURL(process.argv[2]));validateManifest(JSON.parse(readFileSync(0,'utf8')));"
+    try:
+        result = subprocess.run(['node', '--input-type=module', '-e', code, 'historical-manifest-validation', str(helper)],
+                                input=json.dumps(manifest, ensure_ascii=False).encode(),
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+    except (OSError, subprocess.TimeoutExpired):
+        raise ValueError('canonical build manifest validator unavailable') from None
+    require(result.returncode == 0, 'invalid canonical build manifest')
 
 
 def unique(pairs):
@@ -137,6 +151,7 @@ def audit(directory):
         require(len(raw[role]) == size and sha(raw[role]) == digest, 'artifact digest: ' + role)
     capture = parse(checked_zip(raw['inputs'], {'inputs.json'}, 2097152)['inputs.json'])
     manifest = parse(checked_zip(raw['build'], {'build.json'}, 2097152)['build.json'])
+    validate_manifest(manifest)
     subject = parse(checked_zip(raw['signed'], {'subject.json'}, 2097152)['subject.json'])
     require(capture['schema'] == 'mid.installer-build-inputs.v1' and subject['schema'] == 'mid.installer-build-evidence.v1'
             and manifest['schema'] == 'mid.build-parity.v1' and capture['context'] == subject['context'] == CONTEXT

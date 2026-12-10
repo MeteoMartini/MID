@@ -66,5 +66,5 @@ test('Q3e actual production profile differences require a new production build',
 });
 test('Q3e wrong release/source/package/signature/freshness or canonical bytes fail closed',()=>{
  for(const mutate of [x=>x.referenceIdentity.headSha='8'.repeat(40),x=>x.context.packageSha=x.referenceIdentity.mergeSha,x=>x.verified=[],x=>x.now=Date.parse(t(4000)),x=>x.productionBytes=Buffer.from('{}'),x=>x.subjectSha256='0'.repeat(64),x=>x.referenceIdentity.transport.kind='git-tree-v2',x=>x.expectedSubject.sourceInventory.sourceInventoryFiles++]){const f=profile('direct');mutate(f);assert.throws(()=>inspectProductionProfile(f));}
- for(const key of ['preparedLockSha','preparedTreeSha256']){const f=profile();f.expectedSubject.manifest.inputs[key]='9'.repeat(64);f.subjectBytes=Buffer.from(canonical(f.expectedSubject));f.subjectSha256=h(f.subjectBytes);assert.throws(()=>inspectProductionProfile(f));}
+ for(const key of ['lockSha','preparedLockSha','preparedTreeSha256']){const f=profile();f.expectedSubject.manifest.inputs[key]='9'.repeat(64);f.subjectBytes=Buffer.from(canonical(f.expectedSubject));f.subjectSha256=h(f.subjectBytes);assert.throws(()=>inspectProductionProfile(f));}
 });

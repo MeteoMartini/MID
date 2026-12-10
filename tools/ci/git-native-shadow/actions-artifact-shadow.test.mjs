@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {draftArtifactName,inspectDraftArtifact,inspectDraftArtifactMetadata,inspectDraftArtifactReadback} from './actions-artifact-shadow.mjs';
 const A='a'.repeat(40),B='b'.repeat(40),C='c'.repeat(40);
-function fixture(mode='git-tree-v2',kind='payload'){
+export function fixture(mode='git-tree-v2',kind='payload'){
   const repository='MeteoMartini/MID',repositoryId=1305110795;
   const context={repository,repositoryId,workflowId:370984997,runId:15,attempt:2,apiHead:A,candidateHead:A,candidateBase:B,headBranch:'chatgpt/v0.9.85.599-git-native-release-shadow',pr:1149};
   const name=draftArtifactName(context,mode,kind),archive=Buffer.from(mode+':'+kind),digest=createHash('sha256').update(archive).digest('hex');
@@ -55,4 +55,10 @@ test('Q3d metadata is validated without archive bytes before any download',()=>{
   const meta=inspectDraftArtifactMetadata(a);
   assert.equal(meta.state,'DIAGNOSTIC_ARTIFACT_METADATA_MATCH');assert.equal(meta.nativeArtifactTransfer,false);
   a.receipt.id++;assert.throws(()=>inspectDraftArtifactMetadata(a),/ARTIFACT_IDENTITY/);
+});
+
+test('Q3d metadata rejects unrelated branches before examining run provenance',()=>{
+ for(const branch of ['chatgpt/v0.9.85.599-other','chatgpt/vx-git-native-release-shadow','codex/v0.9.85-git-native-release-shadow','foreign/v0.9.85.599-git-native-release-shadow']){
+  const f=fixture();f.context.headBranch=branch;assert.throws(()=>inspectDraftArtifactMetadata(f),/MID_DRAFT_ARTIFACT_CONTEXT/);
+ }
 });

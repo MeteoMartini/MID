@@ -67,6 +67,7 @@ def compare(repo, merge, package):
     require(git(repo, 'rev-list', '--parents', '-n', '1', package).decode().split() == [package, merge], 'package is not the sole child of the merge')
     changes = {p for p in source.keys() | packaged.keys() if source.get(p) != packaged.get(p)}
     require(changes == {ZIP} and ZIP in packaged, 'package commit is not ZIP-only')
+    require(packaged[ZIP][0] == '100644' and (ZIP not in source or source[ZIP][0] == '100644'), 'transport ZIP must be non-executable')
     expected = {p: v for p, v in source.items() if p.split('/')[0] not in EXCLUDED_ROOTS and p.split('/')[-1] != ZIP}
     # dist is deliberately regenerated; protected workflows are preserved separately.
     unexpected_exclusions = sorted(p for p in source if p not in expected and p != ZIP and p.split('/')[0] not in {'.github', 'dist'})
@@ -82,6 +83,7 @@ def compare(repo, merge, package):
     manifest = []
     total = 0
     archive_hash = hashlib.sha256()
+    archive_git_hash = hashlib.sha1(f'blob {archive_size}\0'.encode(), usedforsecurity=False)
     with tempfile.TemporaryFile() as spool:
         with subprocess.Popen(['git', '-C', str(repo), '--no-replace-objects', 'cat-file', 'blob', archive_oid], stdout=subprocess.PIPE) as producer:
             remaining = archive_size
@@ -90,8 +92,10 @@ def compare(repo, merge, package):
                 require(bool(chunk), 'short archive blob')
                 remaining -= len(chunk)
                 archive_hash.update(chunk)
+                archive_git_hash.update(chunk)
                 spool.write(chunk)
             require(producer.stdout.read(1) == b'' and producer.wait() == 0, 'archive blob read failure')
+        require(archive_git_hash.hexdigest() == archive_oid, 'archive Git blob identity mismatch')
         spool.seek(0)
         with zipfile.ZipFile(spool) as archive, subprocess.Popen(['git', '-C', str(repo), '--no-replace-objects', 'cat-file', '--batch'], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as batch:
             try:
@@ -112,6 +116,7 @@ def compare(repo, merge, package):
                     header = batch.stdout.readline(256).decode('ascii').strip().split()
                     require(header == [oid, 'blob', str(entry.file_size)], 'size or Git blob mismatch: ' + name)
                     h = hashlib.sha256()
+                    git_hash = hashlib.sha1(f'blob {entry.file_size}\0'.encode(), usedforsecurity=False)
                     remaining = entry.file_size
                     with archive.open(entry) as stream:
                         while remaining:
@@ -119,9 +124,11 @@ def compare(repo, merge, package):
                             source_bytes = batch.stdout.read(n)
                             require(len(source_bytes) == n and stream.read(n) == source_bytes, 'content mismatch: ' + name)
                             h.update(source_bytes)
+                            git_hash.update(source_bytes)
                             remaining -= n
                         require(stream.read(1) == b'', 'extra archive bytes: ' + name)
                     require(batch.stdout.read(1) == b'\n', 'invalid Git batch terminator')
+                    require(git_hash.hexdigest() == oid, 'source Git blob identity mismatch: ' + name)
                     if bool(archive_mode & 0o111) != (mode == '100755'):
                         modes.append(name)
                     manifest.append({'path': name, 'gitMode': mode, 'gitBlob': oid, 'sha256': h.hexdigest()})

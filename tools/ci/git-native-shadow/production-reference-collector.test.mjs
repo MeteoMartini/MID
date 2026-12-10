@@ -35,7 +35,7 @@ test('native online verification uses original pinned arguments and private boun
 });
 import {productionReferenceGet} from './production-reference-native.mjs';
 test('native production reference GET is restricted, bounded and never prints payload errors',()=>{
- for(const path of ['branches/main','releases/latest','git/ref/tags/v0.9.85.600','actions/runs/700/attempts/1/jobs?per_page=100'])assert.deepEqual(productionReferenceGet(path,(cmd,args,opts)=>{assert.equal(cmd,'gh');assert.deepEqual(args,['api','--method','GET','repos/MeteoMartini/MID/'+path]);assert.equal(opts.timeout,20000);return Buffer.from('{}')}),{});
+ for(const path of ['branches/main','releases/latest','git/ref/tags/v0.9.85.600','actions/runs/700/attempts/1/jobs?per_page=100'])assert.deepEqual(productionReferenceGet(path,(cmd,args,opts)=>{assert.equal(cmd,'gh');assert.deepEqual(args,['api','--hostname','github.com','--method','GET','repos/MeteoMartini/MID/'+path]);assert.equal(opts.timeout,20000);return Buffer.from('{}')}),{});
  for(const path of ['../secrets','https://foreign/','actions/runs/1?method=POST','branches/main --help','git/ref/tags/evil'])assert.throws(()=>productionReferenceGet(path,()=>assert.fail('no invocation')));
  assert.throws(()=>productionReferenceGet('branches/main',()=>{throw Error('private stdout')}),/^Error: MID_PRODUCTION_REFERENCE_GET_UNVERIFIED$/);
 });

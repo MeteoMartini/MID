@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import zipfile
+import zlib
 from git_tree_zip_parity import compare, Rejected, ZIP, EXCLUDED_ROOTS
 
 class ParityTests(unittest.TestCase):
@@ -78,5 +79,37 @@ class ParityTests(unittest.TestCase):
         self.package()
         with tempfile.TemporaryDirectory() as out, zipfile.ZipFile(self.root/ZIP) as archive:
             archive.extractall(out); self.assertFalse((Path(out)/'tools/executable.sh').stat().st_mode & 0o111)
+    def test_executable_package_transport_rejected(self):
+        package = self.package()
+        (self.root/ZIP).chmod(0o755)
+        package = self.commit('executable transport')
+        # Keep the actual ZIP-only sole-child relationship for this case.
+        merge = self.git('rev-parse', package+'^')
+        with self.assertRaisesRegex(Rejected, 'non-executable'):
+            compare(self.root, merge, package)
+    def test_executable_prior_transport_rejected(self):
+        (self.root/ZIP).write_bytes(b'old transport')
+        (self.root/ZIP).chmod(0o755)
+        self.merge = self.commit('source with executable prior transport')
+        (self.root/ZIP).chmod(0o644)
+        with self.assertRaisesRegex(Rejected, 'non-executable'):
+            compare(self.root, self.merge, self.package())
+    def corrupt_blob(self, oid, content):
+        location = self.root/'.git/objects'/oid[:2]/oid[2:]
+        location.chmod(0o644)
+        location.write_bytes(zlib.compress(b'blob '+str(len(content)).encode()+b'\0'+content))
+    def test_damaged_source_object_matching_archive_is_not_identity_proof(self):
+        package = self.package('bytes')
+        oid = self.git('rev-parse', self.merge+':src/a.ts')
+        self.corrupt_blob(oid, b'X'*(self.root/'src/a.ts').stat().st_size)
+        with self.assertRaisesRegex(Rejected, 'source Git blob identity mismatch'):
+            compare(self.root, self.merge, package)
+    def test_damaged_outer_archive_object_is_not_identity_proof(self):
+        package = self.package()
+        oid = self.git('rev-parse', package+':'+ZIP)
+        raw = bytearray((self.root/ZIP).read_bytes()); raw[10] ^= 1
+        self.corrupt_blob(oid, bytes(raw))
+        with self.assertRaisesRegex(Rejected, 'archive Git blob identity mismatch'):
+            compare(self.root, self.merge, package)
 
 if __name__ == '__main__': unittest.main()

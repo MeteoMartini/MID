@@ -26,7 +26,7 @@ export function inspectProductionProfile({subjectBytes,expectedSubject,subjectSh
  assert.equal(production.manifest.identity.version,candidate.version);
  assert.equal(production.manifest.inputs.preparedVersion,candidate.version);
  const actual=expectedSubject.manifest.inputs,original=production.manifest.inputs;
- const sourceKeys=['preparedVersion','preparedLockSha','preparedTreeSha256'];
+ const sourceKeys=['lockSha','preparedVersion','preparedLockSha','preparedTreeSha256'];
  for(const k of sourceKeys)assert.equal(actual[k],original[k],'prepared production source: '+k);
  assert.deepEqual(expectedSubject.sourceInventory,production.sourceInventory);
  const differences=['environmentSha','node','npm','platform','arch','image'].filter(k=>actual[k]!==original[k]);

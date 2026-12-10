@@ -29,7 +29,7 @@ export function draftArtifactName(c,mode,kind){
 export function inspectDraftArtifactMetadata({context:c,mode,kind,receipt,run,attempt,jobs,artifacts,now}){
   require(c?.repository===repo&&c.repositoryId===repoId&&c.workflowId===370984997&&sha.test(c.apiHead??'')&&c.apiHead===c.candidateHead&&
     sha.test(c.candidateHead??'')&&sha.test(c.candidateBase??'')&&c.candidateHead!==c.candidateBase&&
-    typeof c.headBranch==='string'&&/^(chatgpt|codex)\/v[\w.-]+$/.test(c.headBranch)&&pos(c.pr),'CONTEXT');
+    typeof c.headBranch==='string'&&/^(chatgpt|codex)\/v\d+\.\d+\.\d+\.\d+-git-native-release-shadow$/.test(c.headBranch)&&pos(c.pr),'CONTEXT');
   const name=draftArtifactName(c,mode,kind);
   for(const r of [run,attempt]){
     require(r?.id===c.runId&&r.run_attempt===c.attempt&&r.workflow_id===c.workflowId&&r.head_sha===c.apiHead&&
