@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {unwrapDiagnosticArchive,nativeDiagnosticContext,consumeDiagnosticArchives} from './actions-artifact-consumer-shadow.mjs';
 import {draftArtifactName} from './actions-artifact-shadow.mjs';
-import {fixture as artifactFixture} from './actions-artifact-shadow.test.mjs';
+import {fixture as artifactFixture} from './actions-artifact-shadow.fixture.mjs';
 const zip=(name,extra=false,symlink=false)=>execFileSync('python3',['-I','-S','-c',
   'import io,sys,zipfile,stat; b=io.BytesIO(); z=zipfile.ZipFile(b,"w"); i=zipfile.ZipInfo(sys.argv[1]); i.create_system=3; i.external_attr=((stat.S_IFLNK if sys.argv[3]=="1" else stat.S_IFREG)|0o600)<<16; z.writestr(i,b"inner bytes"); z.writestr("extra",b"x") if sys.argv[2]=="1" else None; z.close();sys.stdout.buffer.write(b.getvalue())',name,extra?'1':'0',symlink?'1':'0']);
 test('Q3d native consumer unwraps fixed single outer member only',()=>{

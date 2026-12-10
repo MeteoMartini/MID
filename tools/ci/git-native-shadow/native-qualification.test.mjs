@@ -5,6 +5,8 @@ import {tmpdir} from 'node:os';
 import {join, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
+import {isolatedPythonRuntime} from './offline-python-runtime.mjs';
+import './offline-python-runtime.test.mjs';
 import {runTransportShadow} from './installer-transport-shadow.mjs';
 import './installer-transport-shadow.test.mjs';
 import {runBuildShadow, publicInputKeys} from './build-transport-shadow.mjs';
@@ -39,10 +41,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 test('Git-native offline Python boundaries run in the existing source regression without credentials', {timeout: 60000}, () => {
   const home = mkdtempSync(join(tmpdir(), 'mid-git-native-offline-'));
   try {
-    const result = spawnSync('python3', ['-B', '-m', 'unittest', 'discover', '-s', here, '-v'], {
-      cwd: here, env: {PATH: process.env.PATH, HOME: home, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8',
-        GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_COUNT: '0',
-        GIT_TERMINAL_PROMPT: '0', PYTHONDONTWRITEBYTECODE: '1'},
+    const {command,env} = isolatedPythonRuntime(process.env, home);
+    const result = spawnSync(command, ['-B', '-m', 'unittest', 'discover', '-s', here, '-v'], {
+      cwd: here, env,
       encoding: 'utf8', timeout: 50000, maxBuffer: 2 * 1024 * 1024,
     });
     assert.equal(result.status, 0, String(result.error || result.stderr).slice(-2000));
