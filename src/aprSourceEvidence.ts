@@ -1,4 +1,4 @@
-import {validAprWindow,type AprWindow,type AprQualifiedDistribution,type AprGroupCoverage} from './adaptivePrecipitationRanges';
+import {validAprWindow,type AprQualifiedDistribution,type AprGroupCoverage} from './adaptivePrecipitationRanges';
 
 /** Exact source roster, defined by a qualified provider adapter, NOT inferred from response counts.
  *  This helper validates the supplied evidence; it does not authenticate a remote response.
@@ -24,7 +24,7 @@ export function deriveAprSourceEvidence(window:unknown,rosters:readonly AprSourc
  const rosterByModel=new Map<string,AprSourceRoster>(),groups=new Set<string>();
  for(const r of rosters){
   if(!rec(r)||r.native!==true||r.interpolated!==false||!str(r.modelId)||!str(r.group)||!str(r.runId)||!str(r.fieldId)||!epoch(r.initialisationEpoch)||!epoch(r.availableEpoch)||!num(r.maxAgeMs)||r.maxAgeMs<=0||r.initialisationEpoch>r.availableEpoch||r.availableEpoch>issuedAt||r.initialisationEpoch>window.startEpoch||r.availableEpoch>window.startEpoch||issuedAt-r.initialisationEpoch>r.maxAgeMs||!num(r.memberWeight)||r.memberWeight<=0||!Array.isArray(r.memberIds)||r.memberIds.length<1||r.memberIds.length>512||r.memberIds.some(id=>!str(id))||new Set(r.memberIds).size!==r.memberIds.length||rosterByModel.has(r.modelId)||groups.has(r.group))return null;
-  rosterByModel.set(r.modelId,r);groups.add(r.group);
+  rosterByModel.set(r.modelId,{modelId:r.modelId,group:r.group,runId:r.runId,initialisationEpoch:r.initialisationEpoch,availableEpoch:r.availableEpoch,maxAgeMs:r.maxAgeMs,fieldId:r.fieldId,memberIds:r.memberIds.filter(str),memberWeight:r.memberWeight,native:true,interpolated:false});groups.add(r.group);
  }
  const members=new Map<string,{roster:AprSourceRoster;total:number}>();
  const seen=new Set<string>();

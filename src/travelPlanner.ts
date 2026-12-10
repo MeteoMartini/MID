@@ -547,7 +547,7 @@ export function travelNarrative(summary:TravelSummary,preference:TravelPreferenc
  if(preference==='snow'){
   if(snowDepthIncluded&&Number.isFinite(summary.snowDepthMean))parts.push(`Die mittlere modellierte Tagesmaximal-Schneehöhe aus Stundenwerten liegt bei rund ${formatWeatherAmount(summary.snowDepthMean,'snowDepth')}.`);
   else parts.push('Für die Schneehöhenoptimierung fehlen belastbare historische Schneehöhendaten.');
-  if(Number.isFinite(summary.snowfallTotal))parts.push('Im Reisezeitraum ergibt sich zusätzlich rund '+Math.round(summary.snowfallTotal)+' cm Schnee.');
+  if(Number.isFinite(summary.snowfallTotal))parts.push('Im Reisezeitraum ergibt sich zusätzlich rund '+formatWeatherAmount(summary.snowfallTotal,'snowfall')+' Schnee.');
  }
  return parts.join(' ');
 }
