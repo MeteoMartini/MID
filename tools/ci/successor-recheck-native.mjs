@@ -58,11 +58,19 @@ export async function verifyNativeHost({env,event,stableSha,workflowBytes,get}){
  for(const ref of refs)verifyWorkflowBlob(await get('contents/'+WORKFLOW+'?ref='+ref),hash);
  return {candidate,workflowBlob:hash};
 }
+// Query the complete original qualification scope, not unrelated comment/schedule runs.
+// Keep the existing completeness bound and reject any server-side filter mismatch.
+export async function originalQualificationInventory(get,stableSha){
+ if(typeof get!=='function'||!sha(stableSha))fail('INPUT');
+ const result=await get('actions/workflows/'+QID+'/runs?head_sha='+stableSha+'&event=workflow_run&per_page=100');
+ if(!Array.isArray(result?.workflow_runs)||result.workflow_runs.some(r=>r?.workflow_id!==QID||r.path!==QUAL||r.event!=='workflow_run'))fail('ORIGINAL_SCOPE');
+ return result;
+}
 export async function collectNativeRecheck({stableSha,version,expectedCandidate=null,get,readLog,plan,pause=()=>new Promise(r=>setTimeout(r,10000))}){
  if(!sha(stableSha)||!/^0(?:\.(?:0|[1-9]\d*)){3}$/.test(version??'')||[get,readLog,plan,pause].some(f=>typeof f!=='function'))fail('INPUT');
  let selection;
  for(let i=0;i<6;i++){
-  selection=selectQualification(await get('actions/runs?head_sha='+stableSha+'&per_page=100'),stableSha);
+  selection=selectQualification(await originalQualificationInventory(get,stableSha),stableSha);
   if(selection.reason!=='ORIGINAL_NOT_TERMINAL'||i===5)break;
   await pause();
  }

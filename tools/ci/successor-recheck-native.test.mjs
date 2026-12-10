@@ -2,7 +2,7 @@ import test from 'node:test';
 import './successor-job-log.test.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {selectQualification,verifyNativeHost,collectNativeRecheck,nativeRecheckJson} from './successor-recheck-native.mjs';
+import {selectQualification,verifyNativeHost,collectNativeRecheck,nativeRecheckJson,originalQualificationInventory} from './successor-recheck-native.mjs';
 const base='a'.repeat(40),head='b'.repeat(40),merge='c'.repeat(40),repo={id:1305110795,full_name:'MeteoMartini/MID'},path='.github/workflows/release-timing-audit.yml';
 const run=(p={})=>({id:42,workflow_id:402176162,path:'.github/workflows/attested-source-qualification.yml',head_sha:base,head_branch:'main',repository:repo,head_repository:repo,run_attempt:1,event:'workflow_run',status:'completed',conclusion:'success',...p});
 const inventory=(...runs)=>({total_count:runs.length,workflow_runs:runs});
@@ -162,4 +162,17 @@ test('native JSON reads expose fixed diagnostic classes without payload or endpo
 
 test('partial 404, permission failures and malformed API bytes are never absence',()=>{
  for(const e of [{status:404},{stderr:'(HTTP 404)'},{stdout:'{"status":"404","message":"Not Found"}'},{stderr:'(HTTP 404)',stdout:'invalid'},{stderr:'(HTTP 403)',stdout:'{"status":"404","message":"Not Found"}'}])assert.throws(()=>nativeRecheckJson('contents/x',()=>{throw e}),x=>x.status!==404&&x.message==='MID_NATIVE_RECHECK_CONTENTS_TRANSPORT');
+});
+
+test('original qualification discovery excludes noisy unrelated Actions runs at the API boundary',async()=>{
+ let calls=[];const get=async path=>{calls.push(path);return inventory(run())};
+ const result=await originalQualificationInventory(get,base);
+ assert.equal(selectQualification(result,base).qualificationRunId,42);
+ assert.deepEqual(calls,['actions/workflows/402176162/runs?head_sha='+base+'&event=workflow_run&per_page=100']);
+ for(const row of [run({workflow_id:1}),run({path:'other.yml'}),run({event:'workflow_dispatch'}),run({event:'issue_comment'})])await assert.rejects(originalQualificationInventory(async()=>inventory(row),base),/ORIGINAL_SCOPE/);
+});
+test('scoped query preserves complete inventory, duplicate original and foreign-run protection',async()=>{
+ for(const inv of [{...inventory(run()),total_count:100}, {...inventory(run()),total_count:2},inventory(run(),run()),inventory(run({head_sha:head}))])await assert.rejects(collectNativeRecheck(inputs({get:async()=>inv})),/MID_NATIVE_RECHECK_/);
+ const duplicate=await collectNativeRecheck(inputs({get:async()=>inventory(run(),run({id:43}))}));
+ assert.equal(duplicate.reason,'AMBIGUOUS_ORIGINAL');noAuth(duplicate);
 });
