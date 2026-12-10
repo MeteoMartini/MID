@@ -1,4 +1,5 @@
 import test from 'node:test';
+import './successor-job-log.test.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {inspectReleaseSuccessor,activateReleaseSuccessor,successorJson,runSuccessorActivation,inspectUnenrolledSuccessors,successorMissingTarget,planSuccessorRecheck} from './activate-release-successor.mjs';

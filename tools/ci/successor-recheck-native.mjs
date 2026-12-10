@@ -1,6 +1,7 @@
 // Native, read-only host for the existing Stable successor recheck planner.
 // No enrollment, retry, Ready, claim, release, or reuse authority.
 import {execFileSync} from 'node:child_process';
+import {readSuccessorJobLog} from './successor-job-log.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
@@ -84,7 +85,7 @@ async function main(){
  const baseline=JSON.parse(readFileSync('MID_BASELINE.json','utf8')),contracts=JSON.parse(readFileSync('contracts/index.json','utf8'));
  if(version!==baseline.version||version!==baseline.releaseVersion||version!==contracts.releaseVersion||!readFileSync('MID_SOURCE_OF_TRUTH.md','utf8').startsWith('# MID v'+version+' '))fail('VERSION_DRIFT');
  const host=await verifyNativeHost({env,event,stableSha,workflowBytes:readFileSync(WORKFLOW),get});
- const result=await collectNativeRecheck({stableSha,version,expectedCandidate:host.candidate,get,readLog:async j=>{if(!pos(j))fail('LOG_ID');return gh('actions/jobs/'+j+'/logs')},plan:planSuccessorRecheck});
+ const result=await collectNativeRecheck({stableSha,version,expectedCandidate:host.candidate,get,readLog:async j=>readSuccessorJobLog(j),plan:planSuccessorRecheck});
  console.log(JSON.stringify({schema:'mid.native-successor-recheck.v1',stableSha,version,workflowBlob:host.workflowBlob,observerRunId:Number(env.GITHUB_RUN_ID),observerAttempt:Number(env.GITHUB_RUN_ATTEMPT),event:env.GITHUB_EVENT_NAME,...result}));
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error(/^MID_(?:NATIVE_RECHECK|SUCCESSOR)_[A-Z0-9_]+$/.test(e?.message??'')?e.message:'MID_NATIVE_RECHECK_UNVERIFIED');process.exitCode=1});
