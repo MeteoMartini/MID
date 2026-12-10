@@ -53,10 +53,21 @@ const pr={number:1144,state:'open',draft:true,head:{sha:head,ref:'chatgpt/v0.9.8
 const comment={id:57,body:'MID_NATIVE_SUCCESSOR_RECHECK '+head,user:owner,author_association:'OWNER',created_at:'2026-12-09T22:00:00Z',updated_at:'2026-12-09T22:00:00Z',issue_url:'https://api.github.com/repos/'+repo.full_name+'/issues/1144'};
 const env={GITHUB_ACTIONS:'true',GITHUB_REPOSITORY:repo.full_name,GITHUB_REPOSITORY_ID:String(repo.id),GITHUB_EVENT_NAME:'issue_comment',GITHUB_ACTOR:owner.login,GITHUB_ACTOR_ID:String(owner.id),GITHUB_SHA:base,GITHUB_WORKFLOW_SHA:base,GITHUB_REF:'refs/heads/main',GITHUB_REF_PROTECTED:'true',GITHUB_WORKFLOW_REF:repo.full_name+'/'+path+'@refs/heads/main',GITHUB_RUN_ID:'50',GITHUB_RUN_ATTEMPT:'1'};
 const event={repository:repo,action:'created',sender:owner,comment,issue:{number:1144,state:'open',pull_request:{url:'https://api.github.com/repos/'+repo.full_name+'/pulls/1144'},labels:pr.labels}};
-const get=async p=>p.startsWith('branches/')?{name:p.split('/')[1],protected:true,commit:{sha:base}}:p==='issues/comments/57'?comment:p==='pulls/1144'?pr:file;
+const contentsRef=ref=>'contents/'+path+'?ref='+ref;
+const get=async p=>{
+ if(p==='branches/main'||p==='branches/mid-stable')return {name:p.split('/')[1],protected:true,commit:{sha:base}};
+ if(p==='issues/comments/57')return comment;
+ if(p==='pulls/1144')return pr;
+ if(p===contentsRef(base)||p===contentsRef(head))return file;
+ assert.fail('Unexpected GET '+p);
+};
 const host=(p={})=>({env,event,stableSha:base,workflowBytes:bytes,get,...p});
 test('owner comment is bound to the exact protected workflow and enrolled live candidate',async()=>{
- assert.deepEqual(await verifyNativeHost(host()),{candidate:{pr:1144,headSha:head},workflowBlob:hash});
+ const calls=[];
+ const read=async p=>{calls.push(p);return get(p)};
+ assert.deepEqual(await verifyNativeHost(host({get:read})),{candidate:{pr:1144,headSha:head},workflowBlob:hash});
+ // Stable and GITHUB_WORKFLOW_SHA are required to be identical; their GET is deduplicated.
+ assert.deepEqual(calls.filter(p=>p.startsWith('contents/')),[contentsRef(base),contentsRef(head)]);
  for(const bad of [{...event,action:'edited'},{...event,sender:{...owner,id:9}},{...event,comment:{...comment,user:{...owner,id:9}}},{...event,comment:{...comment,author_association:'MEMBER'}},{...event,comment:{...comment,body:'MID_NATIVE_SUCCESSOR_RECHECK '+head+'\n'}},{...event,comment:{...comment,body:'MID_NATIVE_SUCCESSOR_RECHECK garbage'}},{...event,comment:{...comment,body:'MID_NATIVE_SUCCESSOR_RECHECK '+head.toUpperCase()}},{...event,comment:{...comment,body:'other'}},{...event,issue:{...event.issue,pull_request:null}},{...event,issue:{...event.issue,state:'closed'}}])await assert.rejects(verifyNativeHost(host({event:bad})),/COMMENT_EVENT/);
  for(const bad of [{...comment,body:'MID_NATIVE_SUCCESSOR_RECHECK '+merge},{...comment,issue_url:comment.issue_url+'1'},{...comment,updated_at:'2026-12-09T22:01:00Z'},{...comment,user:{...owner,id:9}}])await assert.rejects(verifyNativeHost(host({get:async p=>p==='issues/comments/57'?bad:get(p)})),/COMMENT_READBACK/);
  for(const bad of [{...pr,draft:false},{...pr,state:'closed'},{...pr,head:{...pr.head,repo:{...repo,id:9}}},{...pr,head:{...pr.head,sha:merge}},{...pr,base:{...pr.base,sha:merge}},{...pr,labels:[]},{...pr,labels:[{name:'mid-cd-successor'},{name:'mid-cd-successor'}]},{...pr,head:{...pr.head,ref:'foreign-branch'}}])await assert.rejects(verifyNativeHost(host({get:async p=>p==='pulls/1144'?bad:get(p)})),/PR_EVENT/);
@@ -68,15 +79,29 @@ test('PR-supplied workflow, unpublished Main and wrong actor cannot reach the pl
  await assert.rejects(verifyNativeHost(host({env:{...env,GITHUB_ACTOR_ID:'9'}})),/COMMENT_EVENT/);
 });
 test('the independently verified workflow content cannot be altered or normalized without its envelope',async()=>{
- for(const bad of [{...file,sha:head},{...file,content:Buffer.from('untrusted').toString('base64')},{...file,size:file.size+1},{content:bytes.toString()}])await assert.rejects(verifyNativeHost(host({get:async p=>p.startsWith('contents/')?bad:get(p)})),/WORKFLOW_BLOB/);
+ for(const ref of [base,head]){
+  for(const bad of [{...file,sha:head},{...file,content:Buffer.from('untrusted').toString('base64')},{...file,size:file.size+1},{content:bytes.toString()},null]){
+   await assert.rejects(verifyNativeHost(host({get:async p=>p===contentsRef(ref)?bad:get(p)})),/WORKFLOW_BLOB/);
+  }
+  await assert.rejects(verifyNativeHost(host({get:async p=>p===contentsRef(ref)?get(contentsRef(merge)):get(p)})),/Unexpected GET/);
+ }
  await assert.rejects(verifyNativeHost(host({get:async p=>p==='branches/main'?{name:'main',protected:true,commit:{sha:head}}:get(p)})),/REF_DRIFT/);
 });
 test('manual audit mode is explicit, protected main only, and still read-only',async()=>{
  const manual={...env,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:base,GITHUB_WORKFLOW_SHA:base,GITHUB_REF:'refs/heads/main',GITHUB_REF_PROTECTED:'true',GITHUB_WORKFLOW_REF:repo.full_name+'/'+path+'@refs/heads/main'};
  const e={repository:repo,inputs:{successor_recheck:'true'}};
- assert.deepEqual(await verifyNativeHost(host({env:manual,event:e})),{candidate:null,workflowBlob:hash});
+ const calls=[];
+ assert.deepEqual(await verifyNativeHost(host({env:manual,event:e,get:async p=>{calls.push(p);return get(p)}})),{candidate:null,workflowBlob:hash});
+ assert.deepEqual(calls.filter(p=>p.startsWith('contents/')),[contentsRef(base)]);
  await assert.rejects(verifyNativeHost(host({env:{...manual,GITHUB_REF_PROTECTED:'false'},event:e})),/PROTECTED_BASE/);
  await assert.rejects(verifyNativeHost(host({env:manual,event:{...e,inputs:{successor_recheck:'false'}}})),/DISPATCH/);
+});
+// Conservative text guard: reject broad write-all and any scalar write grant,
+// including quoted scalars and flow mappings. The existing exact lane contract remains mandatory.
+const forbiddenWorkflowPermissions=/\bwrite-all\b|(?:^|[\s{,])["']?[A-Za-z][\w-]*["']?\s*:\s*["']?write["']?(?=\s|[,}#]|$)/m;
+test('workflow permissions guard rejects broad and explicit write grants',()=>{
+ for(const bad of ['permissions: write-all',"permissions: 'write-all'",'permissions: "write-all"','permissions: { contents: write }','permissions:\n  deployments: write','permissions:\n  checks: "write"'])assert.match(bad,forbiddenWorkflowPermissions);
+ for(const good of ['permissions: read-all','permissions: {}','permissions:\n  contents: read\n  pull-requests: read'])assert.doesNotMatch(good,forbiddenWorkflowPermissions);
 });
 test('native observer is mirrored, triggered only by the explicit lane, and has no mutation capabilities',async()=>{
  const {readFile}=await import('node:fs/promises');
@@ -84,6 +109,7 @@ test('native observer is mirrored, triggered only by the explicit lane, and has 
  const w=await read(path);assert.equal(w,await read('ci/github/workflows/release-timing-audit.yml'));
  assert.match(w,/issue_comment:\n    types: \[created\]/);
  assert.doesNotMatch(w,/pull_request(?:_target)?:|secrets\.|(?:actions|contents|pull-requests|issues|id-token|attestations): write/);
+ assert.doesNotMatch(w,forbiddenWorkflowPermissions);
  const lane=w.slice(w.indexOf('\n  successor_recheck:'));
  assert.match(lane,/permissions:\n      actions: read\n      contents: read\n      pull-requests: read/);
  for(const term of ["contains(github.event.issue.labels.*.name, 'mid-cd-successor')",'test "$GITHUB_WORKFLOW_SHA" = "$sha"','MID_NATIVE_RECHECK_HOST_NOT_PUBLISHED','ref: ${{ steps.recheck_base.outputs.sha }}','persist-credentials: false','node tools/ci/successor-recheck-native.mjs','recheckAuthorized==false','releaseAuthorized==false'])assert.ok(lane.includes(term),term);
