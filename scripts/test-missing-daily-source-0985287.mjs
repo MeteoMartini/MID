@@ -82,8 +82,18 @@ try{
  const popStart=source.indexOf('function fusionHourlyProbability('),popEnd=source.indexOf('\nfunction fusionDailyPrecipitation(',popStart);
  const hourStart=source.indexOf('function nativeWidgetHourlyPrecipitation('),hourEnd=source.indexOf('\nasync function nativeWidgetFeed(',hourStart);
  assert(coreStart>=0&&coreEnd>coreStart&&popStart>=0&&popEnd>popStart&&hourStart>=0&&hourEnd>hourStart);
+ // Load the actual shared clamp from its canonical Worker shard; a partial VM
+ // extraction otherwise omits this production dependency of the sunshine adapter.
+ const radarSource=await readFile('worker-src/10-radar-nowcast.js','utf8');
+ const clampFunctions=radarSource.match(/^function clamp\([^\n]+\}$/gm);
+ assert.equal(clampFunctions?.length,1,'canonical Worker clamp must be unique');
+ const clampSource=clampFunctions[0];
+ for(const aggregate of ['worker.js','worker/metar-proxy.js']){
+  const code=await readFile(aggregate,'utf8');
+  assert.equal(code.split(clampSource).length,2,'canonical clamp must appear exactly once in '+aggregate);
+ }
  const hourContext={};vm.createContext(hourContext);
- vm.runInContext(source.slice(coreStart,coreEnd)+'\n'+source.slice(popStart,popEnd)+'\n'+source.slice(hourStart,hourEnd)+';this.hour=nativeWidgetHourlyPrecipitation;this.original=reconcileForecastPrecipitation;',hourContext);
+ vm.runInContext(clampSource+'\n'+source.slice(coreStart,coreEnd)+'\n'+source.slice(popStart,popEnd)+'\n'+source.slice(hourStart,hourEnd)+';this.hour=nativeWidgetHourlyPrecipitation;this.original=reconcileForecastPrecipitation;',hourContext);
  const wetContext={rain:5,showers:0,snowfall:0,leadHours:1};
  const invalid=[null,undefined,'',' ',false,true,'0','50',[],{},NaN,Infinity,-Infinity,-1,101];
  for(const value of invalid){
