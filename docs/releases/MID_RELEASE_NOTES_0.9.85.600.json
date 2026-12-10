@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "0.9.85.600",
+  "date": "2026-12-10",
+  "title": "Klarere Wetterkurven, Widgets und mobile Info-Dialoge",
+  "external": [
+    "Die 7-Tage-Temperaturkurve und ihre Widget-Ausgabe zeigen echte Stundenlücken und Einzelwerte, ohne fehlende Werte durch Kurven zu verbinden.",
+    "Tageshöchst- und Tiefsttemperaturen in Widgets sind leichter unterscheidbar; fehlende Werte bleiben als solche erkennbar.",
+    "Info-Dialoge passen sich kleinen Ansichtsflächen besser an und bieten standardmäßig eine sichtbare Schließen-Aktion."
+  ],
+  "internal": [
+    "LC 2.25: selektiver Intake des exakten #1146 HEAD ec8133f9ab719935a8ab001b71377c946671be9d auf Stable 2a8373d6e2fe8877509a1c7baf8fdc3d23807eda. Vollständige untrunkierte Basis-/Donor-/Stable-Bäume: exakt 24 Delta-Pfade, alle Preimages und Modi unverändert; keine Neuimplementierung, kein alter Gesamtbaum, kein ZIP.",
+    "Donor #1146 konsolidiert #1141/#1138/#1137/#1136 und Portal-Reflow. Historische SHA- und Draft-QA 48562824447/48562658247 success am Donor; neue kombinierte Draft-/Source-/Review-/Installer-QA erforderlich. Physische Geräte/VoiceOver, native WidgetKit und exportbezogene Live-Abnahme nicht behauptet.",
+    "Pfaddisjunkt zu #1145/#1148/#1149. Historische Überschneidungen #745/#868 vor deren späterer Integration erneut qualifizieren. Keine Änderung der Wetterquellen, Warnschwellen oder Releasegates. #1148 APR und #1149 Git-native Shadow separat halten. Vor Merge HOLD; danach nur qualifizierter Gegenrelease. Donoren erst nach belegtem vollständigen Transfer schließen."
+  ],
+  "sourceOfTruth": [
+    "main=mid-stable=latest v0.9.85.599 2a8373d6e2fe8877509a1c7baf8fdc3d23807eda; veröffentlicht 2026-12-10T16:38:51Z. Nachabnahme 48595378907 NO_QUEUED_SUCCESSOR; keine Replay-Autorisierung.",
+    "Versionsspiegel bleiben bis zum Installer auf .599. Neue exakte QA, Review- und Idle-/Claim-/Queue-Prüfung erforderlich."
+  ]
+}
