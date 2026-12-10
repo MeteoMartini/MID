@@ -29,6 +29,12 @@ try{
  assert.equal(applyFusion([missingDay],{active:true,days:[fusedRow]})[0],missingDay,'fused null must not turn into zero');
  const accepted=applyFusion([missingDay],{active:true,days:[{...fusedRow,precipitation:5}]})[0];
  assert.equal(accepted.precipitation,5);assert.equal(accepted.precipitationAvailable,true);assert.equal(accepted.rain,undefined);assert.equal(accepted.snowfall,undefined);
+ for(const field of ['max','min'])for(const unavailable of [null,undefined,false,true,'',' ','0',NaN,Infinity,-Infinity]){
+  const incomplete={...fusedRow,precipitation:5,[field]:unavailable};
+  assert.equal(applyFusion([missingDay],{active:true,days:[incomplete]})[0],missingDay,'invalid fused temperature must not overwrite the base');
+  assert.equal(applyFusion([missingDay],{active:true,days:[JSON.parse(JSON.stringify(incomplete))]})[0],missingDay,'serialized null must not become freezing');
+ }
+ const freezing=applyFusion([missingDay],{active:true,days:[{...fusedRow,max:0,min:-8,precipitation:5}]})[0];assert.equal(freezing.max,0);assert.equal(freezing.min,-8);
  const hourlyPayload=fixture(null);hourlyPayload.hourly=new Proxy({time:['2026-10-18T01:00'],temperature_2m:[10],relative_humidity_2m:[80],dew_point_2m:[7],precipitation:[null],precipitation_probability:[null],rain:[null],showers:[0],snowfall:[0]}, {get:(target,key)=>key in target?target[key]:[0]});
  const missingHour=mapHours(hourlyPayload)[0];assert.equal(missingHour.precipitationAvailable,false);assert.equal(missingHour.probabilityAvailable,false);assert.equal(missingHour.precipitationComponentsAvailable.rain,false);assert.equal(missingHour.precipitationComponentsAvailable.snowfall,true);
  const snowy=fixture(null);snowy.daily.rain_sum=[1];snowy.daily.showers_sum=[2];snowy.daily.snowfall_sum=[3];
