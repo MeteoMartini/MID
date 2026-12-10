@@ -1,8 +1,3 @@
-# MID v0.9.85.601
-
-- Die interne Vorbereitung des neuen Update-Verfahrens erhält eine geschützte Vergleichsprüfung mit tatsächlich veröffentlichten Produktionsdaten.
-- Die bestehende Veröffentlichung und sämtliche Qualitätsprüfungen bleiben bis zur vollständigen Abnahme verbindlich.
-
 # MID v0.9.85.600
 
 - Die Vorbereitung weiterer App-Updates wird gegen Fehler beim Lesen von Prüfprotokollen abgesichert.

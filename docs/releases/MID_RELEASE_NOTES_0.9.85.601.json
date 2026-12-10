@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "0.9.85.601",
+  "date": "2026-12-10",
+  "title": "Geschützter Vergleich der Git-Quellprojektion",
+  "external": [
+    "Die interne Vorbereitung des neuen Update-Verfahrens erhält eine geschützte Vergleichsprüfung mit tatsächlich veröffentlichten Produktionsdaten.",
+    "Die bestehende Veröffentlichung und sämtliche Qualitätsprüfungen bleiben bis zur vollständigen Abnahme verbindlich."
+  ],
+  "internal": [
+    "LW1.14 Komponentenintegration aus verifizierter Stable a4f273073afe73dd12a0e28c589a86f2aea0417a (.600), QA-Donor #1149 7824ed73d2af9c8316358acb50ebe58010bd9252. Historische Q1–Q3e-Belege bleiben unverändert; echte .600 Referenz: Consumer149523549582 / CI48650060355 success. Keine Übernahme fremder UI-/APR-Donoren, keine native v2-Cutoverbehauptung.",
+    "Q3f: ausdrücklich opt-in geschützter Produktionsprofilbuild nach Original-Source-Signer und unabhängigem Verifier, ein Direkt-Git-Build gegen vorhandene signierte Legacybytes. Keine neue Release-Autorität, Credentials in Buildprozessen, zweite Veröffentlichung, Testwiederverwendung oder wiederkehrende Zusatzbuilds. Original-Prüfungen und getrennte Quellidentitäten erhalten; Drift/Hold unverändert.",
+    "Lokale gezielte Q3e/Q3f-Gegenproben 7/7; native-qualification offline 34 PASS/1 nativer historischer Test nicht ausgeführt, Runtime-/Workflow-Synchronisationsprüfungen success. Neue exakte kombinierte Draft-/Source-/Installer-QA und geschützte native Q3f-Ausführung erforderlich. OpenRouter-Zusatzreview abgeschnitten, kein Review-PASS.",
+    "Veröffentlichungsziel .600→.601 wird ausschließlich durch den autorisierten Releaseprozess konsumiert; Versionsspiegel bleiben bis zum Build .600. Donor #1149/#526 erst nach belegtem Transfer bzw. vollständiger Migration schließen. Vor Merge HOLD, danach ausschließlich vertragliche Recovery oder Gegenrelease."
+  ],
+  "sourceOfTruth": [
+    "Main=mid-stable=latest v0.9.85.600 a4f273073afe73dd12a0e28c589a86f2aea0417a; Installer48639420068 und nachgeschützte Qualifikation48643574026 success.",
+    "Komponentenimport #1149/7824ed73d2af9c8316358acb50ebe58010bd9252 plus opt-in Q3f; kein Cutover, kein zusätzlicher Publisher. Versionsspiegel ausschließlich durch Original-Releaseprozess synchronisieren."
+  ]
+}
