@@ -1,5 +1,7 @@
 # MID v0.9.84.21 – einmalige GitHub-Workflow-Aktivierung
 
+**Historischer Ablauf für v0.9.84.21, keine heutige Schreibfreigabe.** Aktuell gelten [AGENTS.md](../../AGENTS.md) und der [GitHub-Vertrag](../../MID_CHATGPT_GITHUB_CONTRACT.md); keine direkten Main-/Stable-Writes. Git-native v2 ist [separat in Qualifikation](../releases/MID_GIT_NATIVE_RELEASE_V2_MIGRATION.md).
+
 Der normale MID-Release-Installer ersetzt `.github/` absichtlich nicht. Dadurch kann ein
 Release-Token keine produktiven GitHub-Actions selbst umschreiben. Die Workflow-Optimierung
 wird deshalb nach einem erfolgreichen v0.9.84.21-Release einmal administrativ synchronisiert.

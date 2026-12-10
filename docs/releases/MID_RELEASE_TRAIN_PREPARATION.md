@@ -2,6 +2,8 @@
 
 Diese Arbeitsregel gilt für vom Nutzer autorisierte Folge-Releases. Sie schafft keine neue autonome Aufgabe oder Berechtigung und ersetzt keine bestehenden Verträge.
 
+Git-native Release-Pipeline v2: [Qualifikationsauftrag #526](MID_GIT_NATIVE_RELEASE_V2_MIGRATION.md), nicht operativ. Keine neue produktive Kette, kein vorgezogener Transportwechsel, keine zusätzliche Ready-Berechtigung.
+
 ## Zwei getrennte Arbeitsstände
 - Genau ein produktiver Release-Train durchläuft Source-Gate, SHA-Bot-Merge, serverseitiges ZIP, Installer, betroffene Worker/Pages, Stable-Promotion und Katalog.
 - Während dessen Laufzeit werden priorisierte Folgepakete auf autorisierten chatgpt/*-/codex/*-Branches vorbereitet: vorhandene Spezial-PRs abgleichen, überlappende Scopes konsolidieren, Herkunfts-SHAs sichern, semantisch integrieren, Regressionen und Reviews bearbeiten, Nutzer-/Technik-Notes und Scope-Abschlussliste fertigstellen.

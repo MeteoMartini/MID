@@ -21,6 +21,8 @@ This contract makes AI-assisted MID changes durable in GitHub without bypassing 
 7. `install-mid.yml` remains the release authority for re-verification, Installer processing, Worker/Pages decisions where affected, deployment checks, and fast-forward promotion to `mid-stable`.
 8. No force update and no manual direct stable promotion. The browser/manual ZIP path is only the documented emergency fallback.
 
+The [Git-native v2 migration qualification](docs/releases/MID_GIT_NATIVE_RELEASE_V2_MIGRATION.md) (#526) is non-operative; steps 1–8 remain mandatory until separately qualified and promoted. No gate, permission, signature, recovery or review exception is created.
+
 ## Draft, Review und tatsächlicher Eintritt in das Source-Gate (Präzisierung 08.11.2026)
 
 - **Draft ist Staging, nicht Freigabe.** Nach SHA-/Stable-/Vertrags-/Parallel-PR-Prüfung und fachlicher Draft-Vorqualifikation die konkrete autorisierte Integrations-PR von Draft auf `Ready for review` setzen, sobald keine belegten Blocker vorliegen. Erst dieses Ereignis startet das **volle** `MID ChatGPT/Codex Source-PR Gate`; dessen grünes Ergebnis kann logisch nicht Voraussetzung sein, bereits zuvor Draft zu verlassen. Das Gate darf weder deaktiviert noch durch grüne Draft-Tests ersetzt werden.

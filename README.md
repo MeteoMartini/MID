@@ -79,6 +79,8 @@ Source-PR → Source-PR-Gate → Auto-Merge → Release-ZIP → Installer → Wo
 
 Direkte Änderungen an `main` oder `mid-stable` sind nicht zulässig. Siehe [AGENTS.md](AGENTS.md) für die vollständigen Regeln.
 
+Die Git-native Release-Pipeline v2 befindet sich in [Qualifikation](docs/releases/MID_GIT_NATIVE_RELEASE_V2_MIGRATION.md). Der oben genannte produktive Pfad bleibt bis zur kontrollierten Umstellung gültig.
+
 ## Repository-Struktur
 
 ```
