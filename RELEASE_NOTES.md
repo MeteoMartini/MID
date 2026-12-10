@@ -1,3 +1,8 @@
+# MID v0.9.85.598
+
+- Die interne Release-Steuerung soll nach abgeschlossenen Updates bereits vorbereitete Nachfolger zuverlässiger und ohne zusätzliche Veröffentlichungsroute prüfen.
+- Die Browser-Prüfumgebung berücksichtigt begrenzte tatsächliche Paketindex-Transfers bei der Auswahl der vorhandenen Ubuntu-Archive. Alle Qualitäts- und Sicherheitsprüfungen bleiben verpflichtend.
+
 # MID v0.9.85.597
 
 - Die interne Update-Steuerung soll bereits gestartete Installationsläufe zuverlässiger erkennen, wenn GitHub ergänzende Metadaten kurzzeitig noch nicht vollständig liefert.

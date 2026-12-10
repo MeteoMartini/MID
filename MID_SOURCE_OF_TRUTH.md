@@ -1,3 +1,8 @@
+# MID v0.9.85.598 · Robustere Vorbereitung und Prüfung von App-Updates
+
+- main=mid-stable=Tag/latest .597 10deb7424ede743188a94da975a5f6cfde393f41; Installer 48392553316 success, Finalizer und Katalog success. Geschützte Nachabnahme 48397233017 attempt 1 meldete NO_QUEUED_SUCCESSOR; keine Replay-Autorisierung.
+- Versionsspiegel bleiben bis zum Installer auf .597. Neuer Draft, keine Queue/Ready vor exakter QA und erneuter Prüfung der Idle-/Orphan-/Claim-/Review-Vorgaben.
+
 # MID v0.9.85.597 · Zuverlässigere Erkennung bereits gestarteter Updates
 
 - main=mid-stable=Tag/latest .596 afb40f5bc8c4989bdc02e1956bdec827fe67b98c; Source 48321178897, Installer 48324047385 erfolgreich. Publisher 48323773455 meldete MID_INSTALL_DISPATCH_RUN_IDENTITY nach einmaligem POST; Installer wurde unabhängig erfolgreich finalisiert. Die konkrete fehlende initiale Identitätsinformation ist unbekannt.
