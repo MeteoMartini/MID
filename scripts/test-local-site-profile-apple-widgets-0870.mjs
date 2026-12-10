@@ -60,6 +60,8 @@ globalThis.fetch=async input=>{
    payload.daily.temperature_2m_max=[0];payload.daily.temperature_2m_min=[' '];
   }else if(temperatureFixture===2){
    payload.current.temperature_2m=0;payload.current.apparent_temperature=-3.5;
+  }else if(temperatureFixture===3){
+   payload.current.temperature_2m=2;payload.current.apparent_temperature=0;
   }
   return new Response(JSON.stringify(payload),{status:200,headers:{'content-type':'application/json'}});
  }
@@ -83,6 +85,9 @@ try{
  temperatureFixture=2;
  const zeroResponse=await module.default.fetch(new Request('https://mid.test/?mode=native-widget-feed&lat=50.82&lon=7.0&name=Niederkassel&unit=kn'),{}),zeroData=await zeroResponse.json();
  if(!zeroResponse.ok||zeroData.current?.temperature!==0||zeroData.current?.temperatureAvailable!==true||zeroData.current?.apparentTemperature!==-3.5||zeroData.current?.apparentTemperatureAvailable!==true)failures.push('Known freezing/apparent temperature lost: '+JSON.stringify(zeroData.current));
+ temperatureFixture=3;
+ const apparentZeroResponse=await module.default.fetch(new Request('https://mid.test/?mode=native-widget-feed&lat=50.83&lon=7.0&name=Niederkassel&unit=kn'),{}),apparentZeroData=await apparentZeroResponse.json();
+ if(!apparentZeroResponse.ok||apparentZeroData.current?.temperature!==2||apparentZeroData.current?.temperatureAvailable!==true||apparentZeroData.current?.apparentTemperature!==0||apparentZeroData.current?.apparentTemperatureAvailable!==true)failures.push('Known zero apparent temperature lost: '+JSON.stringify(apparentZeroData.current));
 }finally{globalThis.fetch=originalFetch}
 
 if(failures.length){console.error('Standortprofil-/Apple-Widget-Prüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
