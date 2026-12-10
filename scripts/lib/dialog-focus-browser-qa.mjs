@@ -26,9 +26,9 @@ const evaluate=async expression=>{const p=await cdp('Runtime.evaluate',{expressi
 const call=(declaration,...values)=>callCdpFunction(cdp,declaration,values);
 
 /** Production React portal integration fixture; no remote weather requests or physical-device claim. */
-const entry=`import React,{useState,useRef} from 'react';import{createRoot}from'react-dom/client';import{flushSync}from'react-dom';import{AppPortalPopover,AppPortalFullscreen}from'./src/AppPortalPopover';import{appLayerFocusEligibleElement}from'./src/appLayerFocusEligibility';
+const entry=`import React,{useState,useRef} from 'react';import{createRoot}from'react-dom/client';import{flushSync}from'react-dom';import{AppPortalPopover,AppPortalFullscreen}from'./src/AppPortalPopover';import{appLayerFocusEligibleElement}from'./src/appLayerFocusEligibility';import{AppInfoHint}from'./src/AppInfoPopover';
 window.focusPolicy=id=>appLayerFocusEligibleElement(document.getElementById(id));
-function Fixture(){const [open,setOpen]=useState(false),[inner,setInner]=useState(false),[which,setWhich]=useState('a');const a=useRef(null),b=useRef(null);const close=()=>{setInner(false);setOpen(false)};window.switchDialog=()=>{flushSync(close);b.current.focus();flushSync(()=>{setWhich('b');setOpen(true)})};return <><button id="trigger-a" ref={a} onClick={()=>{setWhich('a');setOpen(true)}}>A</button><button id="trigger-b" ref={b} onClick={()=>{setWhich('b');setOpen(true)}}>B</button><button id="outside">Outside</button><AppPortalPopover anchorRef={which==='a'?a:b} open={open} onClose={close} role="dialog" id="outer" ariaLabel="MID QA dialog"><div data-mid-autofocus>not focusable</div><h2 id="start" tabIndex={-1} data-mid-autofocus>Dialog</h2><button id="first">First</button><button id="disabled" disabled>Disabled</button><fieldset disabled><button id="fieldset-disabled">Disabled descendant</button></fieldset><div aria-hidden="true"><button id="hidden">Hidden</button></div><button id="nested" onClick={()=>setInner(true)}>Nested</button><button id="last">Last</button><AppPortalFullscreen open={inner} onClose={()=>setInner(false)} className="qa-sheet"><div id="inner-scroll" style={{height:150,overflow:'auto'}}><button id="inner-first" data-mid-autofocus>Inner first</button><div style={{height:500}}/><button id="inner-last">Inner last</button></div></AppPortalFullscreen></AppPortalPopover></>}
+function Fixture(){const [open,setOpen]=useState(false),[inner,setInner]=useState(false),[which,setWhich]=useState('a');const a=useRef(null),b=useRef(null);const close=()=>{setInner(false);setOpen(false)};window.switchDialog=()=>{flushSync(close);b.current.focus();flushSync(()=>{setWhich('b');setOpen(true)})};return <><button id="trigger-a" ref={a} onClick={()=>{setWhich('a');setOpen(true)}}>A</button><button id="trigger-b" ref={b} onClick={()=>{setWhich('b');setOpen(true)}}>B</button><button id="outside">Outside</button><AppInfoHint label="MID QA long info" touchTargetSize={44}><strong>Methodik</strong>{Array.from({length:18},(_,i)=><p key={i} data-qa-last={i===17?"yes":undefined}>Synthetischer Fachtext ohne Wetterdaten. Modelllauf, Gültigkeit und Unsicherheit bleiben getrennt.</p>)}</AppInfoHint><AppInfoHint label="MID QA explicit close" showClose><p>Explizite Schließen-Aktion</p></AppInfoHint><AppInfoHint label="MID QA opt out" showClose={false}><p>Expliziter Test des unveränderten Opt-out-Vertrags</p></AppInfoHint><AppPortalPopover anchorRef={which==='a'?a:b} open={open} onClose={close} role="dialog" id="outer" ariaLabel="MID QA dialog"><div data-mid-autofocus>not focusable</div><h2 id="start" tabIndex={-1} data-mid-autofocus>Dialog</h2><button id="first">First</button><button id="disabled" disabled>Disabled</button><fieldset disabled><button id="fieldset-disabled">Disabled descendant</button></fieldset><div aria-hidden="true"><button id="hidden">Hidden</button></div><button id="nested" onClick={()=>setInner(true)}>Nested</button><button id="last">Last</button><AppPortalFullscreen open={inner} onClose={()=>setInner(false)} className="qa-sheet"><div id="inner-scroll" style={{height:150,overflow:'auto'}}><button id="inner-first" data-mid-autofocus>Inner first</button><div style={{height:500}}/><button id="inner-last">Inner last</button></div></AppPortalFullscreen></AppPortalPopover></>}
 createRoot(document.getElementById('root')).render(<Fixture/>);`;
 try{
  await build({stdin:{contents:entry,loader:'tsx',resolveDir:process.cwd()},bundle:true,platform:'browser',format:'esm',outfile:join(temp,'fixture.js'),jsx:'automatic',logLevel:'silent'});
@@ -107,6 +107,37 @@ try{
    assert.equal(await evaluate("Boolean(document.getElementById('outer'))&&!document.getElementById('inner-first')"),true,'fresh external scroll closes only top layer');
    await key('Escape');await focus('trigger-a');
    console.log('MID nested parent-scroll ordering QA '+theme+': pending pre-open event ignored, fresh external movement dismissed, focus restored PASS');
+  }
+  // Actual shared AppInfoHint + production presentation CSS, not a second UI.
+  // Existing focus cases above are retained. The compact profiles also exercise
+  // a real Chromium visual viewport under CDP zoom, not physical iOS/VoiceOver.
+  if(width===320||width===844){
+   const openInfo=async label=>{
+    await call("function(label){const e=Array.from(document.querySelectorAll('button[aria-label]')).find(e=>e.getAttribute('aria-label')===label);if(!e)throw Error('Missing info trigger');e.focus({preventScroll:true});e.click();return true}",label);
+    await wait(()=>call("function(label){return Array.from(document.querySelectorAll('[role=dialog]')).some(e=>e.getAttribute('aria-label')===label)}",label),'Info dialog '+label);
+   };
+   const restored=async label=>{await wait(()=>call("function(label){return document.activeElement?.getAttribute('aria-label')===label&&!Array.from(document.querySelectorAll('[role=dialog]')).some(e=>e.getAttribute('aria-label')===label)}",label),'Info close and focus restore '+label)};
+   for(const [label,expected] of [['MID QA explicit close',1],['MID QA opt out',0]]){
+    await openInfo(label);
+    assert.equal(await call("function(label){return Array.from(document.querySelectorAll('[role=dialog]')).find(e=>e.getAttribute('aria-label')===label).querySelectorAll('button.thunder-info-close').length}",label),expected,'Explicit close policy');
+    await key('Escape');await restored(label);
+   }
+   for(const zoom of [1,2]){
+    await cdp('Emulation.setPageScaleFactor',{pageScaleFactor:zoom});
+    await call("function(zoom){document.documentElement.style.fontSize=zoom===2?'200%':'';return true}",zoom);
+    await wait(()=>call("function(zoom){return Math.abs((visualViewport?.scale??1)-zoom)<.02}",zoom),'actual visual viewport zoom');
+    await openInfo('MID QA long info');
+    const inspect=()=>evaluate("(()=>{const d=Array.from(document.querySelectorAll('[role=dialog]')).find(e=>e.getAttribute('aria-label')==='MID QA long info');const buttons=d?.querySelectorAll('button.thunder-info-close');const b=buttons?.[0];if(!b)return {count:buttons?.length??0};const r=d.getBoundingClientRect(),q=b.getBoundingClientRect(),v=visualViewport,l=v?.offsetLeft??0,t=v?.offsetTop??0,w=v?.width??innerWidth,h=v?.height??innerHeight;return {count:buttons.length,focused:document.activeElement===b,scrollable:d.scrollHeight>d.clientHeight,fit:r.left>=l-1&&r.top>=t-1&&r.right<=l+w+1&&r.bottom<=t+h+1,visible:q.left>=r.left-1&&q.right<=r.right+1&&q.top>=r.top-1&&q.bottom<=r.bottom+1,target:q.width>=44&&q.height>=44,hit:document.elementFromPoint(q.x+q.width/2,q.y+q.height/2)===b}})()");
+    await wait(async()=>{const q=await inspect();return q.count===1&&q.focused&&q.fit&&q.visible},'Default close focus and visible geometry');
+    const q=await inspect();assert.deepEqual(q,{count:1,focused:true,scrollable:true,fit:true,visible:true,target:true,hit:true},'Default sticky close: '+JSON.stringify({width,height,theme,zoom,q}));
+    await evaluate("(()=>{const d=Array.from(document.querySelectorAll('[role=dialog]')).find(e=>e.getAttribute('aria-label')==='MID QA long info');d.scrollTop=d.scrollHeight;return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))})()");
+    assert.equal(await evaluate("(()=>{const d=Array.from(document.querySelectorAll('[role=dialog]')).find(e=>e.getAttribute('aria-label')==='MID QA long info'),p=d.querySelector('[data-qa-last=yes]').getBoundingClientRect(),b=d.querySelector('button.thunder-info-close').getBoundingClientRect(),r=d.getBoundingClientRect();return p.bottom<=b.top+1&&p.bottom>r.top+1})()"),true,'Final info text must be reachable above sticky close');
+    for(const type of ['keyDown','keyUp'])await cdp('Input.dispatchKeyEvent',{type,key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
+    await restored('MID QA long info');
+    console.log('MID shared info close '+width+'x'+height+' '+theme+' zoom '+zoom+': default, hit target, scroll, keyboard close and trigger restore PASS');
+   }
+   await cdp('Emulation.setPageScaleFactor',{pageScaleFactor:1});
+   await evaluate("document.documentElement.style.fontSize='';true");
   }
   console.log('MID actual React portal component QA '+width+'x'+height+' '+theme+': autofocus, Tab/Shift+Tab, nested Escape/restore, internal scroll, viewport, native-disabled policy and rapid reopen PASS');
  }
