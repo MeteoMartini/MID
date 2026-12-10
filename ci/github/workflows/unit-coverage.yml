@@ -609,3 +609,8 @@ jobs:
           DIRECT_PAYLOAD_DIGEST: ${{ needs.draft-regression-preflight.outputs.direct_payload_digest }}
           DIRECT_PAYLOAD_INNER: ${{ needs.draft-regression-preflight.outputs.direct_payload_inner }}
         run: node tools/ci/git-native-shadow/actions-artifact-consumer-shadow.mjs
+      - name: Aktuellen signierten Produktionsbeleg lesend gegenprüfen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/ci/git-native-shadow/production-reference-native.mjs

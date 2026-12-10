@@ -45,7 +45,7 @@ function verified(bytes){
 import {inspectProductionProfile} from './production-profile-shadow.mjs';
 import {expectedBuildSubject} from './build-evidence-shadow.mjs';
 
-function profile(mode='legacy'){
+export function profile(mode='legacy'){
  const f=fixture(),proof=createInstallerBuildEvidence(f.args),productionBytes=Buffer.from(canonical(proof));
  const common={schema:'mid.release-identity.v2',repository:'MeteoMartini/MID',repositoryId:1305110795,version,pr:12,baseSha:'1'.repeat(40),headSha:'2'.repeat(40),mergeSha:'3'.repeat(40),mergeTreeSha:'4'.repeat(40),workflowSha:'5'.repeat(40),sourceRunId:600,sourceAttempt:1};
  const referenceIdentity={...common,transport:{kind:'legacy-zip-v1',eventSha:SHA,packageSha:SHA,archiveSha256:HASH}};
@@ -53,7 +53,7 @@ function profile(mode='legacy'){
  const manifest=clone(f.manifest);manifest.inputs.sourceSha=id.transport.eventSha;manifest.inputs.treeSha=mode==='legacy'?f.manifest.inputs.treeSha:id.mergeTreeSha;manifest.identity.sourceGitSha=id.transport.eventSha;const identityRaw=canonical(manifest.identity);const row=manifest.files.find(x=>x.path==='mid-build-identity.json');row.bytes=Buffer.byteLength(identityRaw);row.sha256=h(identityRaw);
  const expectedSubject=expectedBuildSubject({releaseIdentity:id,execution:{repository:'MeteoMartini/MID',repositoryId:1305110795,workflow:'MID Unit Coverage',job:'draft-regression-preflight',pr:99,candidateHead:'6'.repeat(40),candidateBase:'7'.repeat(40),runId:123,attempt:1},eventTreeSha:manifest.inputs.treeSha,manifest,prepared:{version,lockSha:manifest.inputs.preparedLockSha,treeSha256:manifest.inputs.preparedTreeSha256,...f.fp},payloadArchive:{sha256:HASH,bytes:100}});
  const subjectBytes=Buffer.from(canonical(expectedSubject));
- return {subjectBytes,expectedSubject,subjectSha256:h(subjectBytes),productionBytes,verified:verified(productionBytes),context:clone(ctx),referenceIdentity,now:Date.parse(t(61))};
+ return {subjectBytes,expectedSubject,subjectSha256:h(subjectBytes),productionBytes,verified:verified(productionBytes),context:clone(ctx),referenceIdentity,now:Date.parse(t(61)),native:f.native};
 }
 test('Q3e both transport profiles bind original signed production without aliasing or release authority',()=>{
  for(const mode of ['legacy','direct']){const result=inspectProductionProfile(profile(mode));assert.equal(result.state,'DIAGNOSTIC_PRODUCTION_PROFILE_MATCH');for(const k of ['productionChainVerified','releaseAuthorized','reuseAuthorized','writeAuthorized','testResultsReused'])assert.equal(result[k],false);}
