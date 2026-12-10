@@ -13,7 +13,7 @@ const need=(text,token,message)=>{if(!text.includes(token))failures.push(message
 need(weather,"const ENSEMBLE_CACHE_PREFIX='mid:ensemble:v20:'",'Alter Ensemblecache wird nicht invalidiert.');
 need(weather,'const trajectories=collected;if(trajectories.length<10)return[];','Vollständige Member-Trajektorien werden nicht in die Cluster übernommen.');
 need(weather,'if(complete.length!==dates.length)continue','Unvollständige Member-Trajektorien müssen weiterhin ausgeschlossen bleiben.');
-need(weather,'if(!row||![row.max,row.min,row.precipitation].every(Number.isFinite))return[];','Numerisch ungültige Szenariowerte müssen ausgeschlossen bleiben.');
+need(weather,'if(!row||row.complete?.precipitation!==true||row.precipitation<0||![row.max,row.min,row.precipitation].every(Number.isFinite))return[];','Unvollständige, negative oder numerisch ungültige Szenariowerte müssen ausgeschlossen bleiben.');
 need(weather,'.filter(cluster=>cluster.memberCount>0).sort((a,b)=>b.probability-a.probability);','Szenariocluster dürfen kleine positive Mitgliedsanteile nicht ausblenden.');
 if(weather.includes('filterScenarioRainOutliers(')||weather.includes('cluster.probability>=6'))failures.push('Unbelegte Extremwert-Ausreißerunterdrückung darf nicht zurückkehren.');
 need(weather,'gust:mean(row=>row.gust)','Böen werden in den Szenariokennwerten nicht fortgeführt.');
