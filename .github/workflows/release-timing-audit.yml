@@ -3,6 +3,13 @@ run-name: MID CI/CD-Dauern und Engpässe messen
 
 on:
   workflow_dispatch:
+    inputs:
+      successor_recheck:
+        description: 'Exakten leeren Nachfolgerlauf nativ erneut prüfen (nur lesend)'
+        type: boolean
+        default: false
+  issue_comment:
+    types: [created]
   workflow_run:
     workflows: [Install MID release and deploy]
     types: [completed]
@@ -13,12 +20,18 @@ permissions:
   contents: read
 
 concurrency:
-  group: mid-release-timing-audit
+  group: >-
+    ${{ github.event_name == 'issue_comment'
+        && format('mid-successor-comment-{0}', github.run_id) ||
+        (github.repository == 'MeteoMartini/MID' && github.ref == 'refs/heads/main' && github.ref_protected == true && github.event_name == 'workflow_dispatch' && inputs.successor_recheck == true)
+        && 'mid-successor-recheck-observation' ||
+        inputs.successor_recheck == true
+        && format('mid-release-timing-ignored-{0}', github.run_id) || 'mid-release-timing-audit' }}
   cancel-in-progress: false
 
 jobs:
   report:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: (github.event_name == 'workflow_dispatch' && inputs.successor_recheck != true) || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
     name: GitHub-Actions-Laufzeiten zuverlässig auswerten
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -106,3 +119,75 @@ jobs:
           path: ${{ runner.temp }}/mid-release-wakeup.json
           retention-days: 7
           if-no-files-found: warn
+
+  # Read-only native execution of the unchanged protected successor planner.
+  # No release App, claim, rerun, enrollment or Ready mutation in this job.
+  successor_recheck:
+    if: >-
+      github.repository == 'MeteoMartini/MID' && github.ref == 'refs/heads/main' && github.ref_protected == true && ((github.event_name == 'workflow_dispatch' && inputs.successor_recheck == true) || (github.event_name == 'issue_comment' && github.event.action == 'created' && github.actor == 'MeteoMartini' && github.actor_id == '75040651' && github.event.sender.id == 75040651 && github.event.comment.user.id == 75040651 && github.event.comment.author_association == 'OWNER' && github.event.issue.pull_request && github.event.issue.state == 'open' && contains(github.event.issue.labels.*.name, 'mid-cd-successor') && startsWith(github.event.comment.body, 'MID_NATIVE_SUCCESSOR_RECHECK ')))
+    name: Exakten leeren Nachfolgerlauf nativ erneut prüfen (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Geschützten unveränderlichen Stable-SHA feststellen
+        id: recheck_base
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = MeteoMartini/MID
+          main="$(gh api --method GET "repos/$GITHUB_REPOSITORY/branches/main")"
+          stable="$(gh api --method GET "repos/$GITHUB_REPOSITORY/branches/mid-stable")"
+          sha="$(jq -er '.commit.sha' <<< "$stable")"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          jq -e --arg sha "$sha" '.name=="main" and .protected==true and .commit.sha==$sha' <<< "$main" >/dev/null
+          jq -e --arg sha "$sha" '.name=="mid-stable" and .protected==true and .commit.sha==$sha' <<< "$stable" >/dev/null
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_REF_PROTECTED" = true
+          test "$GITHUB_SHA" = "$sha"
+          test "$GITHUB_WORKFLOW_SHA" = "$sha"
+          test "$GITHUB_WORKFLOW_REF" = "$GITHUB_REPOSITORY/.github/workflows/release-timing-audit.yml@refs/heads/main"
+          printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
+      - name: Ausschließlich exakten veröffentlichten Stable-Code laden
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.recheck_base.outputs.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Gepinntes Node einrichten
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+          package-manager-cache: false
+      - name: Native Recheck-Regressionen auf Stable
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ steps.recheck_base.outputs.sha }}"
+          for f in tools/ci/successor-recheck-native.mjs tools/ci/successor-recheck-native.test.mjs; do
+            test -f "$f" || { echo 'MID_NATIVE_RECHECK_HOST_NOT_PUBLISHED'; exit 1; }
+          done
+          node --test tools/ci/successor-recheck-native.test.mjs
+      - name: Originalen Planner mit vollständigen nativen GitHub-Antworten ausführen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MID_RECHECK_STABLE_SHA: ${{ steps.recheck_base.outputs.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tools/ci/successor-recheck-native.mjs > "$RUNNER_TEMP/mid-native-successor-recheck.json"
+          jq -e '(.state=="SUCCESSOR_EMPTY_PASS_RECHECK_ELIGIBLE" or .state=="SUCCESSOR_NATIVE_RECHECK_HOLD") and .recheckAuthorized==false and .readyAuthorized==false and .writeAuthorized==false and .mergeAuthorized==false and .releaseAuthorized==false and .reuseAuthorized==false' "$RUNNER_TEMP/mid-native-successor-recheck.json" >/dev/null
+          cat "$RUNNER_TEMP/mid-native-successor-recheck.json"
+      - name: Lesenden Nachweis archivieren
+        if: success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-native-successor-recheck-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mid-native-successor-recheck.json
+          retention-days: 7
+          if-no-files-found: error
