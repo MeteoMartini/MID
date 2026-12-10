@@ -13,25 +13,32 @@ export type Sample = { condition: Condition | null; hazards?: Partial<Record<Haz
 export type Grid = { model: 'icon-d2' | 'icon-d2-ruc'; runMs: number; gridSha256: string; cellAreaM2: readonly number[] };
 export type Frame = { model: Grid['model']; runMs: number; validMs: number; gridSha256: string; cells: readonly (Sample | null)[] };
 export type JetPoint = { lat: number; lon: number; speedKt: number; flightLevel: number };
-const HOUR = 3600000, FT_PER_M = 1 / 0.3048;
+const HOUR = 3600000, METRES_PER_FOOT = 0.3048;
 const fraction = (numerator: number, denominator: number) => Math.min(1, numerator / denominator);
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
-const rank = (v: number, cuts: readonly number[]): Rank => (v < cuts[0] ? 3 : v < cuts[1] ? 2 : v < cuts[2] ? 1 : 0);
+/** Single MID diagnostic policy for both the combined class and quantitative metric details. */
+export function aviationMetricRank(kind: 'visibility-m' | 'ceiling-ft-agl', value: number): Rank {
+  if (!finite(value) || value < 0) throw new Error('Invalid aviation metric value');
+  if (kind === 'visibility-m') return value < 1500 ? 3 : value < 5000 ? 2 : value < 8000 ? 1 : 0;
+  if (kind === 'ceiling-ft-agl') return value > 3000 ? 0 : value >= 1500 ? 1 : value >= 500 ? 2 : 3;
+  throw new Error('Invalid aviation metric kind');
+}
 export function frequency(f: number): Frequency {
   if (!finite(f) || f < 0 || f > 1) throw new Error('Invalid area fraction');
   return f === 0 ? 'NONE' : f < .125 ? 'ISOL' : f < .25 ? 'LOCL' : f < .5 ? 'FRQ' : 'PREV';
 }
 export function ceilingAglFt(c: Ceiling | null): number | null {
   if (!c || c.kind !== 'base' || !finite(c.amslM) || !finite(c.terrainM) || c.amslM < c.terrainM) return null;
-  return (c.amslM - c.terrainM) * FT_PER_M;
+  const value = (c.amslM - c.terrainM) / METRES_PER_FOOT;
+  return finite(value) ? value : null;
 }
 // Proposed MID diagnostic bands, not legal SERA VMC minima. VIS is near-surface visibility.
 export function conditionRank(c: Condition | null): Rank | null {
   if (!c || !finite(c.visM) || c.visM < 0) return null;
   const h = ceilingAglFt(c.ceiling);
   if (c.ceiling?.kind !== 'verified-absent' && h === null) return null;
-  const visibilityRank = rank(c.visM, [1500, 5000, 8000]);
-  const cloudRank = h === null || h > 3000 ? 0 : h >= 1500 ? 1 : h >= 500 ? 2 : 3;
+  const visibilityRank = aviationMetricRank('visibility-m', c.visM);
+  const cloudRank = h === null ? 0 : aviationMetricRank('ceiling-ft-agl', h);
   return Math.max(visibilityRank, cloudRank) as Rank;
 }
 function validClouds(layers: readonly CloudLayer[] | null): layers is readonly CloudLayer[] {
