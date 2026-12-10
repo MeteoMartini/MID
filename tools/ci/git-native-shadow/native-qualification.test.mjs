@@ -7,6 +7,8 @@ import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {runTransportShadow} from './installer-transport-shadow.mjs';
 import './installer-transport-shadow.test.mjs';
+import {runBuildShadow, publicInputKeys} from './build-transport-shadow.mjs';
+import './build-transport-shadow.test.mjs';
 
 // Historical, independently observed GitHub tree metadata for released .598.
 // This diagnostic is deliberately not a source/installer gate or a publisher.
@@ -110,7 +112,7 @@ test('Native shadow selects only exact Draft-head job, not synthetic-merge cover
 
 const selected = selectedNativeJob(process.env);
 test('Git-native Draft: real released .598 Git/ZIP/prepared-tree parity (read-only)',
-  {skip: selected ? false : 'only explicit Git-native shadow in targeted Draft preflight', timeout: 240000}, () => {
+  {skip: selected ? false : 'only explicit Git-native shadow in targeted Draft preflight', timeout: 450000}, () => {
     const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
     const pr = event.pull_request;
     const scratch = mkdtempSync(join(tmpdir(), 'mid-git-native-native-'));
@@ -119,7 +121,7 @@ test('Git-native Draft: real released .598 Git/ZIP/prepared-tree parity (read-on
       GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_COUNT: '0',
       GIT_TERMINAL_PROMPT: '0', PYTHONDONTWRITEBYTECODE: '1'};
     const run = (cmd, args, cwd, timeout = 30000, extraEnv = {}) => {
-      assert.ok(Object.keys(extraEnv).every(key => ['GITHUB_SHA', 'MID_SNAPSHOT_SHA'].includes(key)));
+      assert.ok(Object.keys(extraEnv).every(key => ['GITHUB_SHA','MID_SNAPSHOT_SHA','HOME','GITHUB_ACTIONS','GITHUB_ENV','TZ','ImageVersion',...publicInputKeys].includes(key)));
       const p = spawnSync(cmd, args, {cwd, env: {...env, ...extraEnv}, encoding: 'utf8', timeout, maxBuffer: 2 * 1024 * 1024});
       assert.equal(p.status, 0, `${cmd} failed: ${String(p.error || p.stderr).slice(0, 1000)}`);
       return p.stdout;
@@ -136,7 +138,11 @@ test('Git-native Draft: real released .598 Git/ZIP/prepared-tree parity (read-on
         '--merge', historical.merge, '--package', historical.package], undefined, 60000));
       assert.equal(validateShadowReport(report), true);
       console.log('MID_GIT_NATIVE_HISTORICAL_SHADOW ' + JSON.stringify(report));
-      const transport = runTransportShadow({repoDir:scratch, historical, sourceScript:join(here,'git_tree_source.py'), run});
+      const {build,...transport} = runTransportShadow({repoDir:scratch, historical, sourceScript:join(here,'git_tree_source.py'), run,
+        afterTransport: args => runBuildShadow({...args,imageVersion:process.env.ImageVersion})});
+      assert.equal(build.payloadParity,true);
+      assert.equal(build.releaseAuthorized,false);
+      console.log('MID_GIT_NATIVE_BUILD_TRANSPORT_SHADOW ' + JSON.stringify(build));
       assert.equal(transport.installerPreparedParity, true);
       assert.equal(transport.snapshotRestoredParity, true);
       assert.equal(transport.releaseAuthorized, false);

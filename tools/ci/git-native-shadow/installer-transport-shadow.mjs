@@ -66,7 +66,7 @@ export function validateSnapshotManifest(meta, event, expected) {
   }
 }
 
-export function runTransportShadow({repoDir, historical, sourceScript, run}) {
+export function runTransportShadow({repoDir, historical, sourceScript, run, afterTransport}) {
   const work = mkdtempSync(join(tmpdir(), 'mid-git-native-q2a-'));
   try {
     const {merge, package:pkg, paths} = historical;
@@ -110,7 +110,8 @@ export function runTransportShadow({repoDir, historical, sourceScript, run}) {
       sameInventory(expected, inventory(restored));
       snapshots.push({transport:name, event, manifestSha256, archiveSha256:meta.archiveSha256});
     }
-    return {schema:'mid.git-native-installer-transport-shadow.v1', diagnosticOnly:true, releaseAuthorized:false,
+    const build = afterTransport?.({repoDir,direct,work,historical,run});
+    return {build,schema:'mid.git-native-installer-transport-shadow.v1', diagnosticOnly:true, releaseAuthorized:false,
       reuseAuthorized:false, signatureVerified:false, workflowBlob, snapshotBlob, paths:expected.size,
       installerPreparedParity:true, snapshotRestoredParity:true, staleEventRejected:true, snapshots,
       limitations:['Exact historical extract/rsync/diff scripts with isolated temp path; no production installer job.',
