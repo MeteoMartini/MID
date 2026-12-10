@@ -1,3 +1,7 @@
+# MID v0.9.85.600
+
+- Die Vorbereitung weiterer App-Updates wird gegen Fehler beim Lesen von Prüfprotokollen abgesichert.
+
 # MID v0.9.85.599
 
 - Apple-Widget-Daten unterscheiden bekannte Nullwerte besser von fehlender Temperatur und Niederschlagswahrscheinlichkeit.

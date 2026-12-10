@@ -12,6 +12,7 @@ import './build-transport-shadow.test.mjs';
 import './dispatch-identity-shadow.test.mjs';
 import {runBuildEvidenceShadow} from './build-evidence-shadow.mjs';
 import './build-evidence-shadow.test.mjs';
+import './production-profile-shadow.test.mjs';
 import {inspectCutoverReferencePaths} from './shared-dispatch-shadow.mjs';
 import './shared-dispatch-shadow.test.mjs';
 import './actions-artifact-shadow.test.mjs';

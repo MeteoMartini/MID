@@ -1,3 +1,10 @@
+## MID v0.9.85.600 · 2026-12-10 · Zuverlässigere Vorbereitung von App-Updates
+
+- LW 1.14: P0-Reparatur auf Stable 2a8373d6e2fe8877509a1c7baf8fdc3d23807eda; Originaldonor #1151 44873d67f6ed67fe39d4eaa55c5918b6c6e222c7 plus Diagnose 513b29dd72f5748d8701432400bb3aca2a7e6603. Begrenzter privater Joblog-GET mit CLI-Escape-Capability; feste payloadfreie native JSON-Fehlerklassen, keine Lockerung von 404- oder Claim-Prüfungen.
+- Native Discovery fragt ausschließlich den vollständigen Original-Qualifikationsscope workflow402176162/eventworkflow_run am exakten Stable ab statt sämtlicher irrelevanter Actions-Läufe. Vorhandene Vollständigkeits-, Identitäts-, Attempt-/Origin-/Driftprüfungen bleiben verpflichtend; Filterabweichungen werden abgelehnt.
+- Vom Nutzer ausdrücklich autorisierter P0-Reparaturrelease über normalen Source-PR-Einstieg, vollständiger Source-/Review-/Bot-/Installer-/Pages-/Stable-Pfad. Keine direkte Ready-Aktivierung des gesperrten Designnachfolgers #1150. Dieser bleibt SHA-gesichert und wird nach Promotion auf tatsächlicher Stable erneut qualifiziert. Keine produktive Git-native-v2-Umschaltung oder Gesamtabschluss von #526.
+- Lokale Node24.22.3-Recheck/Log/Aktivierungstests95/95, keine Skips. Vorherige native CI48634475441 und SHA48634544813 success gelten nur für Parent513b29dd. Neue exakte kombinierte Draft-/Source-/Installer-QA erforderlich. Vor Merge HOLD, danach nur regulärer Gegenrelease.
+
 ## MID v0.9.85.599 · 2026-12-10 · Verlässlichere Wetterwerte für Apple-Widgets
 
 - LC 2.21: kumulativer Donor #1142 6d4c6eb704d5f01c29087e8d0283d42629b378c7, inklusive #1135, exakt zehn Pfade. .598 Stable aa952c418a2a9b431143c39b3829521a70b581a9; sieben unveränderte Preimages/freie Pfade, drei Worker-Preimages und Donor nur im jeweiligen einmaligen Versionsliteral .597 auf .598 angepasst. Beide Aggregate byteidentisch. Keine Übernahme eines alten Gesamtbaums.
