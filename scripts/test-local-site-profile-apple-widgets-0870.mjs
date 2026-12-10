@@ -31,21 +31,45 @@ for(const family of ['.systemSmall','.systemMedium','.systemLarge','.accessoryIn
 need(readme,'App Group','Native App-Group-Vorbereitung fehlt in der Dokumentation.');
 
 const originalFetch=globalThis.fetch;
+let temperatureFixture=0;
 globalThis.fetch=async input=>{
  const url=new URL(typeof input==='string'?input:input.url);
  if(url.hostname==='api.open-meteo.com'&&String(url.searchParams.get('models')||'').includes(','))return new Response(JSON.stringify({error:true,reason:'fusion fixture unavailable'}),{status:500,headers:{'content-type':'application/json'}});
- if(url.hostname==='api.open-meteo.com')return new Response(JSON.stringify({
+ if(url.hostname==='api.open-meteo.com'){
+  const payload={
   latitude:50.8,longitude:7.0,elevation:60,timezone:'Europe/Berlin',
   current:{time:'2026-07-28T10:00',temperature_2m:23.4,apparent_temperature:23.0,precipitation:0,weather_code:1,wind_speed_10m:8,wind_gusts_10m:12,wind_direction_10m:245,is_day:1},
-  hourly:{time:['2026-07-28T10:00','2026-07-28T11:00'],temperature_2m:[23.4,24.1],precipitation_probability:[10,15],weather_code:[1,2],wind_speed_10m:[8,9],wind_gusts_10m:[12,14],wind_direction_10m:[245,250],is_day:[1,1]},
+  hourly:{time:['2026-07-28T10:00','2026-07-28T11:00','2026-07-28T12:00','2026-07-28T13:00'],temperature_2m:[23.4,24.1,23.0,23.0],precipitation:[0,0,5,0],precipitation_probability:[10,15,null,0],rain:[0,0,5,0],showers:[0,0,0,0],snowfall:[0,0,0,0],weather_code:[1,2,63,3],cloud_cover:[20,50,100,100],wind_speed_10m:[8,9,10,10],wind_gusts_10m:[12,14,15,15],wind_direction_10m:[245,250,250,250],is_day:[1,1,1,1]},
   daily:{time:['2026-07-28'],weather_code:[2],temperature_2m_max:[27],temperature_2m_min:[16],precipitation_sum:[0.2],precipitation_probability_max:[20],wind_gusts_10m_max:[18],sunrise:['2026-07-28T05:50'],sunset:['2026-07-28T21:20']}
- }),{status:200,headers:{'content-type':'application/json'}});
+  };
+  if(temperatureFixture===1){
+   payload.current.temperature_2m=false;payload.current.apparent_temperature=null;
+   payload.hourly.temperature_2m=[-8,null,false,0];
+   payload.daily.temperature_2m_max=[0];payload.daily.temperature_2m_min=[' '];
+  }else if(temperatureFixture===2){
+   payload.current.temperature_2m=0;payload.current.apparent_temperature=-3.5;
+  }
+  return new Response(JSON.stringify(payload),{status:200,headers:{'content-type':'application/json'}});
+ }
  throw new Error(`Unerwarteter Testabruf: ${url}`);
 };
 try{
  const module=await import('../worker/metar-proxy.js?native-widget-test='+Date.now());
  const response=await module.default.fetch(new Request('https://mid.test/?mode=native-widget-feed&lat=50.8&lon=7.0&name=Niederkassel&unit=kn'),{}),data=await response.json();
- if(!response.ok||data.schema!=='mid.native.widget.v1'||data.location?.name!=='Niederkassel'||data.hourly?.length!==2||data.daily?.length!==1||data.current?.symbolName!=='cloud.sun.fill')failures.push(`Funktionaler Widgetfeed ungültig: ${JSON.stringify(data)}`);
+ if(!response.ok||data.schema!=='mid.native.widget.v1'||data.location?.name!=='Niederkassel'||data.hourly?.length!==4||data.daily?.length!==1||data.current?.symbolName!=='cloud.sun.fill')failures.push(`Funktionaler Widgetfeed ungültig: ${JSON.stringify(data)}`);
+ const missing=data.hourly?.[2],zero=data.hourly?.[3];
+ if(missing?.probabilityAvailable!==false||missing?.precipitationProbability!==0||missing?.precipitationAvailable!==true||missing?.precipitation!==5||missing?.weatherCode!==63)failures.push('Native hourly missing PoP suppressed known wet evidence: '+JSON.stringify(missing));
+ if(zero?.probabilityAvailable!==true||zero?.precipitationProbability!==0||zero?.precipitation!==0)failures.push('Native hourly explicit zero lost: '+JSON.stringify(zero));
+ if(data.current?.temperature!==23.4||data.current?.temperatureAvailable!==true||data.current?.apparentTemperature!==23||data.current?.apparentTemperatureAvailable!==true||data.daily?.[0]?.temperatureMaxAvailable!==true||data.daily?.[0]?.temperatureMinAvailable!==true)failures.push('Known native temperatures lost: '+JSON.stringify(data.current));
+ temperatureFixture=1;
+ const missingResponse=await module.default.fetch(new Request('https://mid.test/?mode=native-widget-feed&lat=50.81&lon=7.0&name=Niederkassel&unit=kn'),{}),missingData=await missingResponse.json();
+ const c=missingData.current,h=missingData.hourly,d=missingData.daily?.[0];
+ if(!missingResponse.ok||c?.temperature!==0||c?.temperatureAvailable!==false||c?.apparentTemperatureAvailable!==false)failures.push('Missing current temperature not masked: '+JSON.stringify(c));
+ if(JSON.stringify(h?.map(x=>[x.temperature,x.temperatureAvailable]))!==JSON.stringify([[-8,true],[0,false],[0,false],[0,true]]))failures.push('Hourly temperature mask/zero mismatch: '+JSON.stringify(h));
+ if(d?.temperatureMax!==0||d?.temperatureMaxAvailable!==true||d?.temperatureMin!==0||d?.temperatureMinAvailable!==false)failures.push('Daily extrema mask mismatch: '+JSON.stringify(d));
+ temperatureFixture=2;
+ const zeroResponse=await module.default.fetch(new Request('https://mid.test/?mode=native-widget-feed&lat=50.82&lon=7.0&name=Niederkassel&unit=kn'),{}),zeroData=await zeroResponse.json();
+ if(!zeroResponse.ok||zeroData.current?.temperature!==0||zeroData.current?.temperatureAvailable!==true||zeroData.current?.apparentTemperature!==-3.5||zeroData.current?.apparentTemperatureAvailable!==true)failures.push('Known freezing/apparent temperature lost: '+JSON.stringify(zeroData.current));
 }finally{globalThis.fetch=originalFetch}
 
 if(failures.length){console.error('Standortprofil-/Apple-Widget-Prüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
