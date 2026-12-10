@@ -5,6 +5,8 @@ import {tmpdir} from 'node:os';
 import {join, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
+import {runTransportShadow} from './installer-transport-shadow.mjs';
+import './installer-transport-shadow.test.mjs';
 
 // Historical, independently observed GitHub tree metadata for released .598.
 // This diagnostic is deliberately not a source/installer gate or a publisher.
@@ -116,8 +118,9 @@ test('Git-native Draft: real released .598 Git/ZIP/prepared-tree parity (read-on
     const env = {PATH: process.env.PATH, HOME: scratch, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8',
       GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_COUNT: '0',
       GIT_TERMINAL_PROMPT: '0', PYTHONDONTWRITEBYTECODE: '1'};
-    const run = (cmd, args, cwd, timeout = 30000) => {
-      const p = spawnSync(cmd, args, {cwd, env, encoding: 'utf8', timeout, maxBuffer: 2 * 1024 * 1024});
+    const run = (cmd, args, cwd, timeout = 30000, extraEnv = {}) => {
+      assert.ok(Object.keys(extraEnv).every(key => ['GITHUB_SHA', 'MID_SNAPSHOT_SHA'].includes(key)));
+      const p = spawnSync(cmd, args, {cwd, env: {...env, ...extraEnv}, encoding: 'utf8', timeout, maxBuffer: 2 * 1024 * 1024});
       assert.equal(p.status, 0, `${cmd} failed: ${String(p.error || p.stderr).slice(0, 1000)}`);
       return p.stdout;
     };
@@ -133,5 +136,10 @@ test('Git-native Draft: real released .598 Git/ZIP/prepared-tree parity (read-on
         '--merge', historical.merge, '--package', historical.package], undefined, 60000));
       assert.equal(validateShadowReport(report), true);
       console.log('MID_GIT_NATIVE_HISTORICAL_SHADOW ' + JSON.stringify(report));
+      const transport = runTransportShadow({repoDir:scratch, historical, sourceScript:join(here,'git_tree_source.py'), run});
+      assert.equal(transport.installerPreparedParity, true);
+      assert.equal(transport.snapshotRestoredParity, true);
+      assert.equal(transport.releaseAuthorized, false);
+      console.log('MID_GIT_NATIVE_INSTALLER_TRANSPORT_SHADOW ' + JSON.stringify(transport));
     } finally { rmSync(scratch, {recursive: true, force: true}); }
   });
