@@ -129,7 +129,7 @@ if(phase==='prepare'){
 } else throw Error('Unknown diagnostic phase');
 `;
 
-export function runBuildShadow({repoDir,direct,work,historical,run,imageVersion}) {
+export function runBuildShadow({repoDir,direct,work,historical,run,imageVersion,afterBuilds}) {
   assert.equal(process.version,'v22.23.5');
   assert.equal(process.platform,'linux');assert.equal(process.arch,'x64');
   assert.match(imageVersion,/^[A-Za-z0-9._-]{1,100}$/);
@@ -166,5 +166,7 @@ export function runBuildShadow({repoDir,direct,work,historical,run,imageVersion}
     run('bash',['-c',scripts[2]],root,150000,env);
     results.push(JSON.parse(run('node',['--input-type=module','-e',observe,'finish',mode,receipt],root,60000,env)));
   }
-  return compareTransportBuilds(results[0],results[1],{...historical,packageTree});
+  const parity=compareTransportBuilds(results[0],results[1],{...historical,packageTree});
+  const evidence=afterBuilds?.({records:results,roots:[repoDir,directGit],work,run});
+  return {...parity,...(evidence?{evidence}:{})};
 }

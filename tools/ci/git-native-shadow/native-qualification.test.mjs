@@ -10,6 +10,8 @@ import './installer-transport-shadow.test.mjs';
 import {runBuildShadow, publicInputKeys} from './build-transport-shadow.mjs';
 import './build-transport-shadow.test.mjs';
 import './dispatch-identity-shadow.test.mjs';
+import {runBuildEvidenceShadow} from './build-evidence-shadow.mjs';
+import './build-evidence-shadow.test.mjs';
 import {runOriginalDispatchEvidence} from './original-dispatch-evidence.mjs';
 
 // Historical, independently observed GitHub tree metadata for released .598.
@@ -144,7 +146,13 @@ test('Git-native Draft: real released .598 Git/ZIP/prepared-tree parity (read-on
       assert.equal(dispatch.state,'HOLD_ALREADY_DISPATCHED');
       console.log('MID_GIT_NATIVE_ORIGINAL_DISPATCH_EVIDENCE ' + JSON.stringify(dispatch));
       const {build,...transport} = runTransportShadow({repoDir:scratch, historical, sourceScript:join(here,'git_tree_source.py'), run,
-        afterTransport: args => runBuildShadow({...args,imageVersion:process.env.ImageVersion})});
+        afterTransport: args => runBuildShadow({...args,imageVersion:process.env.ImageVersion,
+          afterBuilds: records => runBuildEvidenceShadow({...records,report,execution:{
+            repository:repo,repositoryId:1305110795,workflow:process.env.GITHUB_WORKFLOW,job:process.env.GITHUB_JOB,
+            pr:pr.number,candidateHead:pr.head.sha,candidateBase:pr.base.sha,runId:Number(process.env.GITHUB_RUN_ID),attempt:Number(process.env.GITHUB_RUN_ATTEMPT)}})})});
+      assert.equal(build.evidence.state,'DIAGNOSTIC_LOCAL_ARTIFACT_ROUNDTRIP_MATCH');
+      assert.equal(build.evidence.signatureVerified,false);
+      console.log('MID_GIT_NATIVE_BUILD_EVIDENCE_SHADOW ' + JSON.stringify(build.evidence));
       assert.equal(build.payloadParity,true);
       assert.equal(build.releaseAuthorized,false);
       console.log('MID_GIT_NATIVE_BUILD_TRANSPORT_SHADOW ' + JSON.stringify(build));
