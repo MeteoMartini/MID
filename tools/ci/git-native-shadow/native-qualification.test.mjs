@@ -9,6 +9,7 @@ import {runTransportShadow} from './installer-transport-shadow.mjs';
 import './installer-transport-shadow.test.mjs';
 import {runBuildShadow, publicInputKeys} from './build-transport-shadow.mjs';
 import './build-transport-shadow.test.mjs';
+import './dispatch-identity-shadow.test.mjs';
 
 // Historical, independently observed GitHub tree metadata for released .598.
 // This diagnostic is deliberately not a source/installer gate or a publisher.
