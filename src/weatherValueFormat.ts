@@ -1,5 +1,5 @@
 import {formatDecimal} from './format';
-import {compactPrecipitationAmount} from './precipitation';
+import {compactPrecipitationAmount,compactSnowfallAmount} from './precipitation';
 
 /** Presentation only: calculations, stored data, intervals and thresholds retain native values. */
 export type WeatherDisplayParameter='temperature'|'dewPoint'|'pressure'|'pressureChange'|'precipitation'|'precipitationRate'|'snowfall'|'snowDepth'|'percent'|'windSpeed'|'windDirection'|'visibility'|'height'|'energy'|'radiation'|'uvi'|'waveHeight'|'wavePeriod'|'waterLevel'|'currentSpeed';
@@ -9,10 +9,11 @@ export function formatWeatherValue(value:unknown,parameter:WeatherDisplayParamet
  if(['precipitation','precipitationRate','snowfall','snowDepth','visibility','height','energy','radiation','uvi','waveHeight','wavePeriod','currentSpeed'].includes(parameter)&&value<0)return '–';
  if(parameter==='visibility')return formatVisibility(value);
  if(parameter==='precipitation')return compactPrecipitationAmount(value);
+ if(parameter==='snowfall')return compactSnowfallAmount(value);
  if(parameter==='windDirection')return formatDecimal((Math.round(((value%360+360)%360)/10)*10)%360,0);
  let digits=0;
  if(['temperature','dewPoint','pressure','pressureChange'].includes(parameter))digits=context==='overview'&&parameter==='temperature'?0:1;
- if(parameter==='precipitationRate'||parameter==='snowfall')digits=value<10?1:0;
+ if(parameter==='precipitationRate')digits=value<10?1:0;
  if(['waveHeight','wavePeriod','waterLevel','currentSpeed'].includes(parameter))digits=1;
  if(['precipitation','precipitationRate','snowfall','snowDepth','waveHeight','currentSpeed'].includes(parameter)&&value>0&&value<10**-digits)return `<${formatDecimal(10**-digits,digits,digits)}`;
  // Decimal formatting can produce a misleading negative zero around the rounding boundary.
@@ -40,4 +41,10 @@ export function formatCurrentSpeed(knots:number,unit:'kn'|'kmh'|'ms'|'mph'){
  const value=unit==='kmh'?knots*1.852:unit==='ms'?knots*.514444:unit==='mph'?knots*1.15078:knots;
  const label=formatWeatherValue(value,'currentSpeed');
  return label==='–'?label:`${label} ${unit==='kn'?'kt':unit==='kmh'?'km/h':unit==='ms'?'m/s':'mph'}`;
+}
+
+/** Visible quantity and unit; missing must not resemble a measured amount. */
+export function formatWeatherAmount(value:unknown,parameter:'precipitation'|'precipitationRate'|'snowfall'|'snowDepth'):string{
+ const label=formatWeatherValue(value,parameter);
+ return label==='–'?label:`${label} ${parameter==='precipitation'?'mm':parameter==='precipitationRate'?'mm/h':'cm'}`;
 }
