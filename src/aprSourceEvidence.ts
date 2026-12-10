@@ -1,10 +1,10 @@
-import {validAprWindow,type AprQualifiedDistribution,type AprGroupCoverage} from './adaptivePrecipitationRanges';
+import {validAprWindow,type AprQualifiedDistribution,type AprGroupCoverage,type AprRunEvidence} from './adaptivePrecipitationRanges';
 
 /** Exact source roster, defined by a qualified provider adapter, NOT inferred from response counts.
  *  This helper validates the supplied evidence; it does not authenticate a remote response.
  *  Use existing model/independence-group/freshness weights and the canonical weightedQuantile callback.
  */
-export type AprSourceRoster={modelId:string;group:string;runId:string;initialisationEpoch:number;availableEpoch:number;maxAgeMs:number;fieldId:string;memberIds:readonly string[];memberWeight:number;native:true;interpolated:false};
+export type AprSourceRoster=AprRunEvidence&{memberIds:readonly string[];memberWeight:number;native:true;interpolated:false};
 export type AprWeightedValue={value:number;weight:number};
 export type AprCanonicalQuantile=(values:AprWeightedValue[],p:number)=>number;
 const rec=(v:unknown):v is Record<string,unknown>=>typeof v==='object'&&v!==null&&!Array.isArray(v);
@@ -23,8 +23,8 @@ export function deriveAprSourceEvidence(window:unknown,rosters:readonly AprSourc
  if(!validAprWindow(window)||!epoch(issuedAt)||!Array.isArray(rosters)||rosters.length<2||rosters.length>64||!Array.isArray(raw)||raw.length>8192||typeof quantile!=='function'||(wetThreshold!==undefined&&!nonneg(wetThreshold)))return null;
  const rosterByModel=new Map<string,AprSourceRoster>(),groups=new Set<string>();
  for(const r of rosters){
-  if(!rec(r)||r.native!==true||r.interpolated!==false||!str(r.modelId)||!str(r.group)||!str(r.runId)||!str(r.fieldId)||!epoch(r.initialisationEpoch)||!epoch(r.availableEpoch)||!num(r.maxAgeMs)||r.maxAgeMs<=0||r.initialisationEpoch>r.availableEpoch||r.availableEpoch>issuedAt||r.initialisationEpoch>window.startEpoch||r.availableEpoch>window.startEpoch||issuedAt-r.initialisationEpoch>r.maxAgeMs||!num(r.memberWeight)||r.memberWeight<=0||!Array.isArray(r.memberIds)||r.memberIds.length<1||r.memberIds.length>512||r.memberIds.some(id=>!str(id))||new Set(r.memberIds).size!==r.memberIds.length||rosterByModel.has(r.modelId)||groups.has(r.group))return null;
-  rosterByModel.set(r.modelId,{modelId:r.modelId,group:r.group,runId:r.runId,initialisationEpoch:r.initialisationEpoch,availableEpoch:r.availableEpoch,maxAgeMs:r.maxAgeMs,fieldId:r.fieldId,memberIds:r.memberIds.filter(str),memberWeight:r.memberWeight,native:true,interpolated:false});groups.add(r.group);
+  if(!rec(r)||r.native!==true||r.interpolated!==false||!str(r.modelId)||!str(r.group)||!str(r.runId)||!str(r.fieldId)||!str(r.sourceRef)||!str(r.fieldDefinitionRef)||r.parameter!==window.parameter||r.unit!==window.unit||!epoch(r.initialisationEpoch)||!epoch(r.availableEpoch)||!epoch(r.maxAgeMs)||r.maxAgeMs<=0||!epoch(r.initialisationEpoch+r.maxAgeMs)||r.initialisationEpoch>r.availableEpoch||r.availableEpoch>issuedAt||r.initialisationEpoch>window.startEpoch||r.availableEpoch>window.startEpoch||issuedAt-r.initialisationEpoch>=r.maxAgeMs||!num(r.memberWeight)||r.memberWeight<=0||!Array.isArray(r.memberIds)||r.memberIds.length<1||r.memberIds.length>512||r.memberIds.some(id=>!str(id))||new Set(r.memberIds).size!==r.memberIds.length||rosterByModel.has(r.modelId)||groups.has(r.group))return null;
+  rosterByModel.set(r.modelId,{modelId:r.modelId,group:r.group,runId:r.runId,initialisationEpoch:r.initialisationEpoch,availableEpoch:r.availableEpoch,maxAgeMs:r.maxAgeMs,fieldId:r.fieldId,parameter:window.parameter,unit:window.unit,sourceRef:r.sourceRef,fieldDefinitionRef:r.fieldDefinitionRef,memberIds:r.memberIds.filter(str),memberWeight:r.memberWeight,native:true,interpolated:false});groups.add(r.group);
  }
  const members=new Map<string,{roster:AprSourceRoster;total:number}>();
  const seen=new Set<string>();
@@ -67,7 +67,8 @@ export function deriveAprSourceEvidence(window:unknown,rosters:readonly AprSourc
   const p10=q(.1),p90=q(.9);if(!nonneg(p10)||!nonneg(p90)||p10>p25||p90<p75)return null;
   quantiles.p10=p10;quantiles.p90=p90;
  }
- const result:AprQualifiedDistribution={window:{...window},sourceKind:'native-members',qualityStatus:'valid',groups:counts,effectiveN:n>=10-1e-9&&weighted.length>=10?Math.max(n,10):n,quantiles};
+ const runs:AprRunEvidence[]=[...rosterByModel.values()].map(({modelId,group,runId,fieldId,parameter,unit,sourceRef,fieldDefinitionRef,initialisationEpoch,availableEpoch,maxAgeMs})=>({modelId,group,runId,fieldId,parameter,unit,sourceRef,fieldDefinitionRef,initialisationEpoch,availableEpoch,maxAgeMs}));
+ const result:AprQualifiedDistribution={window:{...window},provenance:{qualifiedAtEpoch:issuedAt,expiresAtEpoch:Math.min(...runs.map(r=>r.initialisationEpoch+r.maxAgeMs)),runs},memberMaximum:Math.max(...weighted.map(x=>x.value)),sourceKind:'native-members',qualityStatus:'valid',groups:counts,effectiveN:n>=10-1e-9&&weighted.length>=10?Math.max(n,10):n,quantiles};
  if(wetThreshold!==undefined)result.wetTail={threshold:wetThreshold,weightedFraction:Math.min(1,scaled.filter(x=>x.value>wetThreshold).reduce((s,x)=>s+x.weight,0)/sum)};
  return result;
 }
