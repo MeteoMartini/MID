@@ -203,6 +203,7 @@ export const AB_TRIGGER_PATHS=Object.freeze([
  "scripts/map-browser-shards.mjs",
  "scripts/test-installer-sharding-0985193.mjs",
  "scripts/test-regression-sharding-0985171.mjs",
+ "scripts/test-unified-map-layers-0985167.mjs",
 ]);
 export function inspectABTriggerFiles(files,count){
  if(!Number.isSafeInteger(count)||count<1||count>300||!Array.isArray(files)||files.length!==count)fail('TRIGGER_INVENTORY');

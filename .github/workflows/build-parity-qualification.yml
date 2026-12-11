@@ -76,6 +76,7 @@ on:
       - scripts/map-browser-shards.mjs
       - scripts/test-installer-sharding-0985193.mjs
       - scripts/test-regression-sharding-0985171.mjs
+      - scripts/test-unified-map-layers-0985167.mjs
 
 # No release credentials, attestations permission or consumed production artifact.
 permissions:
