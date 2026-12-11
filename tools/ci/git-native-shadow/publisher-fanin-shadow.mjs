@@ -7,7 +7,7 @@ export function planPublisherWakeup({wake,liveRun,inventory,pr,main,stable,synth
   const sha=x=>typeof x==='string'&&/^[a-f0-9]{40}$/.test(x);
   const pos=x=>Number.isSafeInteger(x)&&x>0;
   const own=x=>x?.id===repositoryId&&x.full_name===repository;
-  const out=(state,extra={})=>Object.freeze({schema:'mid.publisher-fanin-shadow.v1',state,...extra,diagnosticOnly:true,mergeAuthorized:false,claimAuthorized:false,writeAuthorized:false,releaseAuthorized:false,replayAuthorized:false,reuseAuthorized:false});
+  const out=(state,extra={})=>Object.freeze({schema:'mid.publisher-fanin-shadow.v1',state,...extra,diagnosticOnly:true,mergeAuthorized:false,claimAuthorized:false,writeAuthorized:false,releaseAuthorized:false,replayAuthorized:false,reuseAuthorized:false,signatureVerified:false});
   const ready=x=>x?.status==='completed'&&x.conclusion==='success';
   const waiting=x=>['queued','in_progress','pending','requested','waiting','startup'].includes(x?.status)&&x.conclusion===null;
   try {
@@ -21,7 +21,7 @@ export function planPublisherWakeup({wake,liveRun,inventory,pr,main,stable,synth
     const related=(r,s)=>r?.workflow_id===s.id||r?.path===s.path;
     const exact=(r,s)=>{
       const p=r?.pull_requests?.[0];
-      return r?.workflow_id===s.id&&r.path===s.path&&pos(r.id)&&pos(r.run_number)&&pos(r.run_attempt)&&r.run_attempt<=20&&r.event==='pull_request'&&r.head_sha===head&&r.head_branch===branch&&own(r.repository)&&own(r.head_repository)&&r.pull_requests?.length===1&&p?.number===pr.number&&p.head?.sha===head&&p.head?.ref===branch&&p.head?.repo?.id===repositoryId&&p.base?.sha===base&&p.base?.ref==='main'&&p.base?.repo?.id===repositoryId;
+      return r?.workflow_id===s.id&&r.path===s.path&&pos(r.id)&&pos(r.run_number)&&pos(r.run_attempt)&&r.event==='pull_request'&&r.head_sha===head&&r.head_branch===branch&&own(r.repository)&&own(r.head_repository)&&r.pull_requests?.length===1&&p?.number===pr.number&&p.head?.sha===head&&p.head?.ref===branch&&p.head?.repo?.id===repositoryId&&p.base?.sha===base&&p.base?.ref==='main'&&p.base?.repo?.id===repositoryId;
     };
     const fingerprint=r=>[r.id,r.workflow_id,r.path,r.run_number,r.run_attempt,r.event,r.head_sha,r.head_branch,r.status,r.conclusion,r.pull_requests[0].number,r.pull_requests[0].head.sha,r.pull_requests[0].base.sha];
     const kind=related(wake,source)?source:related(wake,ab)?ab:null;
@@ -57,7 +57,7 @@ export function planPublisherWakeup({wake,liveRun,inventory,pr,main,stable,synth
 }
 
 export async function observePublisherWakeup({collect,inspectABTriggerFiles,selectABRun}={}) {
-  const hold=state=>Object.freeze({schema:'mid.publisher-fanin-shadow.v1',state,diagnosticOnly:true,mergeAuthorized:false,claimAuthorized:false,writeAuthorized:false,releaseAuthorized:false,replayAuthorized:false,reuseAuthorized:false});
+  const hold=state=>Object.freeze({schema:'mid.publisher-fanin-shadow.v1',state,diagnosticOnly:true,mergeAuthorized:false,claimAuthorized:false,writeAuthorized:false,releaseAuthorized:false,replayAuthorized:false,reuseAuthorized:false,signatureVerified:false});
   if(typeof collect!=='function')return hold('HOLD_INPUT');
   try{
     const first=planPublisherWakeup({...await collect(),inspectABTriggerFiles,selectABRun});

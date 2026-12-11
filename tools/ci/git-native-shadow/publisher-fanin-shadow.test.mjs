@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {planPublisherWakeup,observePublisherWakeup} from './publisher-fanin-shadow.mjs';
+import {AB_TRIGGER_PATHS,inspectABTriggerFiles} from '../protected-build-ab.mjs';
+import {readFileSync} from 'node:fs';
 
 function fixture() {
   const repo={id:1305110795,full_name:'MeteoMartini/MID'},head='e81270876c8b6970d1ba352bdbd70a3f6d0ccc63',base='a4f273073afe73dd12a0e28c589a86f2aea0417a',branch='chatgpt/v0.9.85.601-git-native-production-profile';
@@ -42,8 +44,8 @@ function cases(){
     ['incomplete pagination',f=>({...f,inventory:{...f.inventory,total_count:3}}),'HOLD_INVENTORY'],
     ['duplicate native run ids',f=>withRows(f,[f.wake,f.wake]),'HOLD_INVENTORY'],
     ['newer Source queued blocks old wake',f=>withRows(f,[...f.inventory.workflow_runs,{...f.wake,id:f.wake.id+100,run_number:101,status:'queued',conclusion:null}]),'HOLD_STALE_WAKE'],
-    ['older terminal cancelled A/B accepted by original selector',f=>withRows(f,[...f.inventory.workflow_runs,{...f.inventory.workflow_runs[1],id:48712691000,run_number:199,status:'completed',conclusion:'cancelled'}]),'PUBLISHER_WAKEUP_PRECHECK_ONLY'],
-    ['older failed A/B rejected by original selector',f=>withRows(f,[...f.inventory.workflow_runs,{...f.inventory.workflow_runs[1],id:48712691000,run_number:199,status:'completed',conclusion:'failure'}]),'HOLD_UNVERIFIED'],
+    ['older terminal cancelled A/B accepted under fixture selector double',f=>withRows(f,[...f.inventory.workflow_runs,{...f.inventory.workflow_runs[1],id:48712691000,run_number:199,status:'completed',conclusion:'cancelled'}]),'PUBLISHER_WAKEUP_PRECHECK_ONLY'],
+    ['older failed A/B rejected under fixture selector double',f=>withRows(f,[...f.inventory.workflow_runs,{...f.inventory.workflow_runs[1],id:48712691000,run_number:199,status:'completed',conclusion:'failure'}]),'HOLD_UNVERIFIED'],
     ['current PR draft',f=>({...f,pr:{...f.pr,draft:true}}),'HOLD_PR'],
     ['stable drift',f=>({...f,stable:{...f.stable,commit:{sha:'a'.repeat(40)}}}),'HOLD_REFS'],
     ['synthetic tree parents drift',f=>({...f,synthetic:{...f.synthetic,parents:[{sha:f.pr.head.sha},{sha:f.pr.base.sha}]}}),'HOLD_SYNTHETIC'],
@@ -53,7 +55,7 @@ function cases(){
 
 function checkCase(result,expected){
   if(result.state!==expected)throw Error('expected '+expected+' got '+result.state);
-  for(const key of ['mergeAuthorized','claimAuthorized','writeAuthorized','releaseAuthorized','replayAuthorized','reuseAuthorized'])if(result[key]!==false)throw Error(key);
+  for(const key of ['mergeAuthorized','claimAuthorized','writeAuthorized','releaseAuthorized','replayAuthorized','reuseAuthorized','signatureVerified'])if(result[key]!==false)throw Error(key);
   if(result.diagnosticOnly!==true)throw Error('diagnostic boundary');
   if(expected==='PUBLISHER_WAKEUP_PRECHECK_ONLY'&&result.sourceRunId!==48712691710)throw Error('wrong source association');
 }
@@ -61,3 +63,22 @@ function checkCase(result,expected){
 for(const [name,mutate,expected] of cases())test(name,()=>checkCase(planPublisherWakeup({...mutate(fixture()),...testSelectors()}),expected));
 test('stable double read',async()=>{let reads=0;checkCase(await observePublisherWakeup({collect:async()=>{reads++;return fixture()},...testSelectors()}),'PUBLISHER_WAKEUP_PRECHECK_ONLY');assert.equal(reads,2);});
 test('readback drift',async()=>{let reads=0;checkCase(await observePublisherWakeup({collect:async()=>{const f=fixture();if(++reads===2)f.files[0].sha='e'.repeat(40);return f},...testSelectors()}),'HOLD_READBACK_DRIFT');});
+
+test('new native installer safety modules trigger original A/B qualification in both mirrors',()=>{
+ const paths=['tools/ci/installer-signature-envelope.mjs','tools/ci/installer-signature-envelope.test.mjs','tools/ci/installer-payload-stage.mjs','tools/ci/installer-payload-stage.test.mjs'];
+ const active=readFileSync(new URL('../../../.github/workflows/build-parity-qualification.yml',import.meta.url),'utf8');
+ const mirror=readFileSync(new URL('../../../ci/github/workflows/build-parity-qualification.yml',import.meta.url),'utf8');
+ assert.equal(active,mirror);
+ const workflowPaths=active.split('\n').slice(active.split('\n').findIndex(l=>l.trim()==='paths:')+1).filter(l=>/^      - /.test(l)).map(l=>l.slice(8));
+ for(const path of paths){assert.ok(workflowPaths.includes(path),path);assert.ok(AB_TRIGGER_PATHS.includes(path),path);assert.deepEqual(inspectABTriggerFiles([{filename:path,status:'modified'}],1),[path]);assert.deepEqual(inspectABTriggerFiles([{filename:'unrelated',previous_filename:path,status:'renamed'}],1),[path]);}
+ assert.deepEqual(inspectABTriggerFiles([{filename:'src/unrelated.ts',status:'modified'}],1),[]);
+});
+test('fan-in refuses invalid inputs and selector drift without granting authority',async()=>{
+ const c=()=>({...fixture(),...testSelectors()});
+ checkCase(planPublisherWakeup({...c(),workflowSha:null}),'HOLD_INPUT');
+ checkCase(planPublisherWakeup({...c(),selectABRun:()=>({latest:{}})}),'HOLD_AB_SELECTION');
+ checkCase(planPublisherWakeup({...c(),inspectABTriggerFiles:()=>['wrong',4]}),'HOLD_FILE_INVENTORY');
+ checkCase(await observePublisherWakeup({collect:async()=>{throw Error('offline')},...testSelectors()}),'HOLD_READ_FAILED');
+ for(const attempt of [0,-1,1.5,'1',NaN]){const f=c(),rows=f.inventory.workflow_runs.map(r=>({...r,run_attempt:attempt}));f.inventory={total_count:rows.length,workflow_runs:rows};f.wake=f.liveRun=rows[0];checkCase(planPublisherWakeup(f),'HOLD_WAKE_IDENTITY');}
+ const f=c(),rows=f.inventory.workflow_runs.map(r=>({...r,run_attempt:21}));f.inventory={total_count:rows.length,workflow_runs:rows};f.wake=f.liveRun=rows[0];checkCase(planPublisherWakeup(f),'PUBLISHER_WAKEUP_PRECHECK_ONLY');
+});

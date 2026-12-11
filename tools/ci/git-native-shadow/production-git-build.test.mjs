@@ -65,7 +65,7 @@ test('Q3f actual rolling image mismatch stops before a build and never claims pa
  const mismatch=preflightProductionRunnerImage(f.reference,{ImageVersion:'20261129.15.1'});
  assert.equal(mismatch.state,'HOLD_PRODUCTION_PARITY');assert.deepEqual(mismatch.inputDifferences,['image']);
  for(const r of [matched,mismatch]){
-  assert.equal(r.referenceImage,expected);assert.equal(r.buildExecuted,false);
+  assert.equal(r.referenceImage,expected);assert.equal(r.buildExecuted,false);assert.equal(r.diagnosticOnly,true);
   for(const key of ['releaseAuthorized','reuseAuthorized','writeAuthorized','testResultsReused','productionChainVerified'])assert.equal(r[key],false);
   for(const key of ['payloadParity','preparedParity','productionProfileMatched'])assert.equal(Object.hasOwn(r,key),false);
  }

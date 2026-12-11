@@ -13,7 +13,7 @@ async function probe(ref=absent,runs=empty){
   const paths=[];
   const result=await readMergeSlot({mergeSha,canonicalRef,get:async path=>{paths.push(path);return path.startsWith('git/ref/')?ref:runs;}});
   assert.deepEqual(paths,['git/ref/'+canonicalRef.slice(5),'actions/runs?head_sha='+mergeSha+'&per_page=100']);
-  for(const key of ['releaseAuthorized','writeAuthorized','replayAuthorized','claimAuthorized','signatureVerified'])assert.equal(result[key],false,key);
+  for(const key of ['releaseAuthorized','writeAuthorized','replayAuthorized','claimAuthorized','reuseAuthorized','signatureVerified'])assert.equal(result[key],false,key);
   assert.equal(result.diagnosticOnly,true);
   return result;
 }

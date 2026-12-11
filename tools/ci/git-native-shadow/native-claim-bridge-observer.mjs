@@ -13,7 +13,7 @@ const id = value => Number.isSafeInteger(value) && value > 0;
 const sha = value => typeof value === 'string' && SHA.test(value);
 const version = value => typeof value === 'string' && /^0(?:\.(?:0|[1-9]\d*)){3}$/.test(value) && value.split('.').every(p => Number.isSafeInteger(Number(p)));
 const older = (a,b) => {const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<4;i++){if(x[i]!==y[i])return x[i]<y[i];}return false;};
-const hold = (state, details={}) => Object.freeze({schema:'mid.native-claim-bridge-observation.v1',state,...details,diagnosticOnly:true,releaseAuthorized:false,writeAuthorized:false,replayAuthorized:false,claimAuthorized:false,signatureVerified:false});
+const hold = (state, details={}) => Object.freeze({schema:'mid.native-claim-bridge-observation.v1',state,...details,diagnosticOnly:true,releaseAuthorized:false,writeAuthorized:false,replayAuthorized:false,claimAuthorized:false,reuseAuthorized:false,signatureVerified:false});
 
 // Read both native namespaces; a genuine 404 is not a permission to dispatch.
 export async function readMergeSlot({mergeSha,canonicalRef,get}={}) {
