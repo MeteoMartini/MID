@@ -1,0 +1,73 @@
+import {test,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createRequire} from 'node:module';
+const out=mkdtempSync(join(tmpdir(),'mid-jet-ridges-'));after(()=>rmSync(out,{recursive:true,force:true}));
+const require=createRequire(import.meta.url);
+execFileSync(process.execPath,[require.resolve('typescript/bin/tsc'),'--strict','--noUnusedLocals','--noUnusedParameters','--target','ES2022','--module','commonjs','--outDir',out,'src/aviationAreaJetRidges.ts'],{stdio:'inherit'});
+const {createAviationJetRidgeReference,prepareAviationJetRidgeGeometry,partitionAviationRidgeGraph,RIDGE_POLICY}=require(join(out,'aviationAreaJetRidges.js'));
+const {buildAviationMeshTopology}=require(join(out,'aviationAreaNativeMesh.js'));
+const gridSha256='a'.repeat(64),runMs=Date.UTC(2026,11,10),H=3600000;
+// Synthetic edge-connected triangular mesh; true shared vertices, no invented raster adjacency.
+// This helper is a fixture generator, NOT the production topology builder.
+function fixture(w=12,h=7){
+  const triangles=[],coordinates=[],rows=[],cols=[],verts=(x,y)=>y*(w+1)+x;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const a=verts(x,y),b=verts(x+1,y),c=verts(x,y+1),d=verts(x+1,y+1);
+    for(const t of [[a,b,d],[a,d,c]]){
+      triangles.push(...t);let cx=0,cy=0;for(const z of t){cx+=z%(w+1);cy+=Math.floor(z/(w+1));}
+      coordinates.push(7+cx/3*.028,50+cy/3*.018);rows.push(y);cols.push(x);
+    }
+  }
+  const edges=new Int32Array(triangles.length).fill(-1),seen=new Map();
+  for(let e=0;e<triangles.length;e++){const a=triangles[e],b=triangles[e%3===2?e-2:e+1],key=`${Math.min(a,b)}:${Math.max(a,b)}`;if(seen.has(key)){const f=seen.get(key);edges[e]=f;edges[f]=e;}else seen.set(key,e);}
+  const cellCount=triangles.length/3,mesh={gridSha256,cellCount,vertexCount:(w+1)*(h+1),triangles:Uint32Array.from(triangles),neighbourEdge:edges},centres={gridSha256,lonLat:Float64Array.from(coordinates)};
+  return {mesh,centres,rows,cols,id:{model:'icon-d2',runMs,validMs:runMs+H,gridSha256,verticalGridSha256:'b'.repeat(64),cellCount}};
+}
+const levels=[10,11,12,13,14,15,16],pressure=[8000,13000,18000,23000,28000,35000,45000];
+function input(g,k,fn){
+  const u=new Float64Array(g.id.cellCount),v=new Float64Array(u.length),p=new Float64Array(u.length);
+  for(let c=0;c<u.length;c++){const a=fn(k,c,g);u[c]=a[0];v[c]=a[1];p[c]=a[2]??pressure[k];}
+  const f={...g.id,level:levels[k],stepType:'instant'};
+  return {u:{...f,sourceSha256:'c'.repeat(64),parameter:'U',unit:'m s-1',orientation:'earth-east-north',values:u},v:{...f,sourceSha256:'d'.repeat(64),parameter:'V',unit:'m s-1',orientation:'earth-east-north',values:v},p:{...f,sourceSha256:'e'.repeat(64),parameter:'P',unit:'Pa',verticalLocation:'full-model-level',values:p}};
+}
+const flow=(k,c,g)=>[(k===2||k===4)?(g.rows[c]===3?70:25):20,0];
+function build(g=fixture(),fn=flow,missing=-1){const b=createAviationJetRidgeReference(g.id,levels,g.mesh,g.centres);for(let k=0;k<levels.length;k++)b.push(k===missing?null:input(g,k,fn));return b.finish();}
+const all=r=>[...r.chains.flatMap(x=>x.points),...r.isolated,...r.branchPoints,...r.cyclePoints];
+const unique=r=>new Set(all(r).map(x=>`${x.level}:${x.cell}`));
+test('two separated vertical ridges retained, identical cells never fused across levels',()=>{const r=build();assert.ok(r.pointCount>0);assert.deepEqual([...new Set(all(r).map(p=>p.level))].sort(),[12,14]);assert.equal(unique(r).size,r.pointCount);assert.ok(r.chains.some(x=>x.points.length>=3));assert.ok(r.chains.every(x=>x.points.every(p=>p.level===x.points[0].level)));assert.equal(r.presence,'unqualified');assert.equal(r.releaseAuthorized,false);});
+test('broad strong wind plateau never creates artificial ridge',()=>{const r=build(fixture(),k=>[k===2||k===4?70:20,0]);assert.equal(r.pointCount,0);assert.ok(r.rejected.noLateralContrast>0);assert.equal(r.presence,'unqualified')});
+test('weak wind does not become jet core',()=>{assert.equal(build(fixture(),k=>[k===2?35:20,0]).pointCount,0)});
+test('all missing explicitly unknown',()=>{const g=fixture(),b=createAviationJetRidgeReference(g.id,levels,g.mesh,g.centres);for(const _ of levels)b.push(null);const r=b.finish();assert.equal(r.profileCounts[0],g.id.cellCount);assert.equal(r.pointCount,0);assert.equal(r.presence,'unqualified')});
+test('missing unrelated vertical level suppresses pending candidate without manufacturing absence',()=>{const r=build(fixture(),flow,0);assert.equal(r.pointCount,0);assert.ok(r.rejected.incompleteProfile>0);assert.equal(r.presence,'unqualified')});
+test('gap in along-flow corridor never linked through missing cell',()=>{const g=fixture(),r=build(g,(k,c,g)=>g.cols[c]===5?[NaN,NaN]:flow(k,c,g));assert.ok(r.pointCount>0);for(const x of r.chains){assert.ok(!x.points.some(p=>g.cols[p.cell]===5));assert.ok(x.points.every(p=>g.cols[p.cell]<5)||x.points.every(p=>g.cols[p.cell]>5));}});
+test('missing flank cannot be treated as weaker wind',()=>{const g=fixture(),r=build(g,(k,c,g)=>g.rows[c]===2?[NaN,NaN]:flow(k,c,g));assert.equal(r.pointCount,0);assert.ok(r.rejected.unresolvedLateral>0)});
+test('incompatible pressure across flank cannot be treated as weak',()=>{const g=fixture(),r=build(g,(k,c,g)=>[...flow(k,c,g),g.rows[c]===2?pressure[k]*1.3:pressure[k]]);assert.equal(r.pointCount,0);assert.ok(r.rejected.unresolvedLateral>0)});
+test('flat vertical peak not accepted',()=>{const r=build(fixture(),(k,c,g)=>[(k===2||k===3||k===4)&&g.rows[c]===3?70:20,0]);assert.equal(r.pointCount,0)});
+test('each linked pair is an original shared edge, same level, exact witnesses, downstream orientation',()=>{const g=fixture(),r=build(g);for(const chain of r.chains){for(let i=1;i<chain.points.length;i++){const a=chain.points[i-1],b=chain.points[i];assert.ok([...g.mesh.neighbourEdge.slice(a.cell*3,a.cell*3+3)].some(e=>e>=0&&Math.floor(e/3)===b.cell));assert.ok(b.lon>a.lon);assert.equal(a.level,b.level);} }for(const p of all(r)){assert.equal(p.speedKt,70*(3600/1852));assert.equal(p.windFromDegrees,270);assert.equal(p.lon,g.centres.lonLat[p.cell*2]);assert.equal(p.lat,g.centres.lonLat[p.cell*2+1]);assert.equal(p.pressurePa,pressure[levels.indexOf(p.level)]);assert.ok(p.leftCell!==p.rightCell);assert.notEqual(p.leftCell,p.cell);assert.notEqual(p.rightCell,p.cell);}});
+test('westward flow reverses chain orientation',()=>{const r=build(fixture(),(k,c,g)=>[-flow(k,c,g)[0],0]);assert.ok(r.chains.length);for(const chain of r.chains)for(let i=1;i<chain.points.length;i++)assert.ok(chain.points[i].lon<chain.points[i-1].lon);assert.ok(all(r).every(p=>p.windFromDegrees===90))});
+test('input buffer mutation after push cannot rewrite stored witness',()=>{const g=fixture(),b=createAviationJetRidgeReference(g.id,levels,g.mesh,g.centres);for(let k=0;k<levels.length;k++){const a=input(g,k,flow);b.push(a);a.u.values.fill(0);a.p.values.fill(1);}assert.deepEqual(b.finish(),build(g));});
+test('geometry arrays copied; caller changes do not rewrite topology',()=>{const g=fixture(),b=createAviationJetRidgeReference(g.id,levels,g.mesh,g.centres);g.centres.lonLat.fill(0);g.mesh.neighbourEdge.fill(-1);for(let k=0;k<levels.length;k++)b.push(input(g,k,flow));assert.deepEqual(b.finish(),build());});
+test('rejected input may be corrected before accepting the next level',()=>{const g=fixture(),b=createAviationJetRidgeReference(g.id,levels,g.mesh,g.centres),bad=input(g,0,flow);bad.u.validMs+=H;assert.throws(()=>b.push(bad));for(let k=0;k<levels.length;k++)b.push(input(g,k,flow));assert.deepEqual(b.finish(),build());});
+test('exact inventory, no premature or duplicate finish or extra level',()=>{const g=fixture(),b=createAviationJetRidgeReference(g.id,levels,g.mesh,g.centres);assert.throws(()=>b.finish());for(let k=0;k<levels.length;k++)b.push(input(g,k,flow));assert.throws(()=>b.push(null));b.finish();assert.throws(()=>b.finish());assert.throws(()=>b.push(null));});
+for(const [name,mutate] of [['foreign grid',g=>g.mesh.gridSha256='f'.repeat(64)],['foreign centre grid',g=>g.centres.gridSha256='f'.repeat(64)],['short centres',g=>g.centres.lonLat=new Float64Array(2)],['bad coordinate',g=>g.centres.lonLat[0]=NaN],['pole',g=>g.centres.lonLat[1]=90],['duplicate centre',g=>{const e=g.mesh.neighbourEdge.findIndex(x=>x>=0),c=Math.floor(e/3),d=Math.floor(g.mesh.neighbourEdge[e]/3);g.centres.lonLat[d*2]=g.centres.lonLat[c*2];g.centres.lonLat[d*2+1]=g.centres.lonLat[c*2+1]}],['overlong edge',g=>g.centres.lonLat[0]-=10],['asymmetric edge',g=>{const e=g.mesh.neighbourEdge.findIndex(x=>x>=0);g.mesh.neighbourEdge[e]=-1}],['invalid edge',g=>g.mesh.neighbourEdge[0]=999999],['foreign vertex',g=>g.mesh.triangles[0]=999999],['invalid negative edge',g=>g.mesh.neighbourEdge[0]=-2]])test(`reject ${name}`,()=>{const g=fixture();mutate(g);assert.throws(()=>createAviationJetRidgeReference(g.id,levels,g.mesh,g.centres))});
+test('source and time identity preserved, all certification flags remain false',()=>{const r=build();assert.equal(r.validMs,runMs+H);assert.equal(r.sources.length,7);assert.equal(r.sources[2].uSha256,'c'.repeat(64));assert.equal(r.originalBytesVerified,false);assert.equal(r.nativeSpatialCoverageVerified,false);assert.equal(r.meteorologicalDiagnosisVerified,false);assert.equal(r.flightAuthorization,false);assert.equal(r.policy,RIDGE_POLICY);});
+
+test('strongest actual sampled wind retained even without a ridge or complete profile',()=>{let r=build(fixture(),k=>[k===2?95:20,0]);assert.equal(r.pointCount,0);assert.equal(r.strongestSample.speedKt,95*(3600/1852));assert.equal(r.strongestSample.level,12);r=build(fixture(),flow,0);assert.equal(r.pointCount,0);assert.equal(r.strongestSample.speedKt,70*(3600/1852));assert.equal(r.strongestSample.status,0);assert.equal(r.strongestSample.source.uSha256,'c'.repeat(64));});
+test('paired vertical and strongest bilateral evidence remains directly inspectable',()=>{const r=build();for(const p of all(r)){assert.equal(p.leftSpeedKt,25*(3600/1852));assert.equal(p.rightSpeedKt,25*(3600/1852));assert.equal(p.leftPressurePa,p.pressurePa);assert.equal(p.rightPressurePa,p.pressurePa);assert.equal(p.aboveSpeedKt,20*(3600/1852));assert.equal(p.belowSpeedKt,20*(3600/1852));assert.ok(p.abovePressurePa<p.pressurePa&&p.belowPressurePa>p.pressurePa)}});
+test('stronger flank is not ignored in favour of weaker samples',()=>{const g=fixture(),r=build(g,(k,c,g)=>[(k===2||k===4)?(g.rows[c]===3?70:g.rows[c]===2?69:25):20,0]);assert.ok(r.rejected.noLateralContrast>0);assert.ok(all(r).every(p=>g.rows[p.cell]!==3));});
+test('prepared geometry reused for independent hours, no cross-time fill',()=>{const g=fixture(),plan=prepareAviationJetRidgeGeometry(g.mesh,g.centres),g2={...g,id:{...g.id,validMs:g.id.validMs+H}},a=plan.createScreen(g.id,levels),b=plan.createScreen(g2.id,levels);for(let k=0;k<levels.length;k++){a.push(input(g,k,flow));b.push(null)}const x=a.finish(),y=b.finish();assert.ok(x.pointCount);assert.equal(y.pointCount,0);assert.equal(y.strongestSample,null);assert.equal(y.validMs,x.validMs+H);assert.throws(()=>plan.createScreen({...g.id,gridSha256:'f'.repeat(64)},levels));});
+test('geometry preparation is independent from subsequent geometry input mutation',()=>{const g=fixture(),plan=prepareAviationJetRidgeGeometry(g.mesh,g.centres);g.mesh.gridSha256='f'.repeat(64);g.mesh.cellCount=1;g.centres.lonLat.fill(0);const a=plan.createScreen(g.id,levels);for(let k=0;k<levels.length;k++)a.push(input(g,k,flow));assert.deepEqual(a.finish(),build());});
+test('ridge qualification cannot join non-neighbouring or differing native levels',()=>{const g=fixture(),r=build(g,(k,c,g)=>[(k===(g.cols[c]<6?2:4)&&g.rows[c]===3)?70:20,0]);assert.ok(r.chains.some(x=>x.points[0].level===12));assert.ok(r.chains.some(x=>x.points[0].level===14));assert.ok(r.chains.every(x=>x.points.every(p=>p.level===x.points[0].level)));});
+test('missing whole flank supports no positive ridge, but preserves strongest sample',()=>{const r=build(fixture(),(k,c,g)=>g.rows[c]===2?[NaN,NaN]:flow(k,c,g));assert.equal(r.pointCount,0);assert.equal(r.strongestSample.speedKt,70*(3600/1852))});
+
+test('directed graph fork and merge preserve all nodes without arbitrary branch choice',()=>{let r=partitionAviationRidgeGraph(5,[[0,1],[1,2],[1,3],[3,4]]);assert.deepEqual(r,{chains:[[3,4]],isolated:[0,2],branchPoints:[1],cyclePoints:[]});r=partitionAviationRidgeGraph(4,[[0,2],[1,2],[2,3]]);assert.deepEqual(r,{chains:[],isolated:[0,1,3],branchPoints:[2],cyclePoints:[]})});
+test('cycles are not silently cut or rendered as open paths',()=>{const r=partitionAviationRidgeGraph(6,[[0,1],[1,2],[2,0],[3,4]]);assert.deepEqual(r,{chains:[[3,4]],isolated:[5],branchPoints:[],cyclePoints:[0,1,2]})});
+test('invalid graph edge, duplicate, self-edge and degree rejected',()=>{for(const links of [[[0,1],[0,1]],[[0,0]],[[0,4]],[[0,-1]],[[0,1],[0,2],[0,3],[0,4]]])assert.throws(()=>partitionAviationRidgeGraph(4,links));assert.throws(()=>partitionAviationRidgeGraph(6,[[0,1],[0,2],[0,3],[0,4]]));assert.throws(()=>partitionAviationRidgeGraph(RIDGE_POLICY.maxCandidates+1,[]))});
+test('seeded graph partition conservation and deterministic result, 1000 cases',()=>{let seed=987654321;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed};for(let k=0;k<1000;k++){const n=1+rand()%30,links=[],seen=new Set(),ins=Array(n).fill(0),outs=Array(n).fill(0);for(let t=0;t<n*4;t++){let i=rand()%n,j=rand()%n;if(i===j||seen.has(i*n+j)||ins[j]===3||outs[i]===3)continue;links.push([i,j]);seen.add(i*n+j);ins[j]++;outs[i]++;}const r=partitionAviationRidgeGraph(n,links),values=[...r.chains.flat(),...r.isolated,...r.branchPoints,...r.cyclePoints];assert.equal(values.length,n);assert.equal(new Set(values).size,n);assert.deepEqual(r,partitionAviationRidgeGraph(n,[...links].reverse()));for(const chain of r.chains){for(let z=1;z<chain.length;z++){assert.ok(seen.has(chain[z-1]*n+chain[z]));assert.equal(outs[chain[z-1]],1);assert.equal(ins[chain[z]],1);}}}});
+
+test('original donor topology is accepted and matches independent synthetic fixture edges',()=>{const g=fixture(),canonical=buildAviationMeshTopology(gridSha256,g.mesh.vertexCount,g.mesh.triangles);assert.deepEqual(canonical,g.mesh);assert.deepEqual(build({...g,mesh:canonical}),build(g));});
+test('symmetrically omitted shared edge cannot disguise a gap',()=>{const g=fixture(),e=g.mesh.neighbourEdge.findIndex(x=>x>=0),f=g.mesh.neighbourEdge[e];g.mesh.neighbourEdge[e]=-1;g.mesh.neighbourEdge[f]=-1;assert.throws(()=>prepareAviationJetRidgeGeometry(g.mesh,g.centres),/Contradictory canonical native topology/);});

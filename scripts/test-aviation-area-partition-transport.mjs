@@ -1,0 +1,41 @@
+import {test,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createRequire} from 'node:module';
+import {createHash} from 'node:crypto';
+const out=mkdtempSync(join(tmpdir(),'mid-wire-'));after(()=>rmSync(out,{recursive:true,force:true}));
+const require=createRequire(import.meta.url);
+execFileSync(process.execPath,[require.resolve('typescript/bin/tsc'),'--strict','--noUnusedLocals','--noUnusedParameters','--target','ES2022','--module','commonjs','--outDir',out,'src/aviationAreaPartitionTransport.ts'],{stdio:'inherit'});
+const {createAviationPartitionEncoder:encoder,decodeAviationPartitionWindow:decode,decodeVerifiedAviationPartitionWindow:verified}=require(join(out,'aviationAreaPartitionTransport.js'));
+const {createAviationAreaFullGrid:producer,AREA_PARTITION_LAYERS:layers}=require(join(out,'aviationAreaFullGrid.js'));
+const H=3600000,runMs=Date.UTC(2026,11,10),gridSha256='a'.repeat(64),hash='c'.repeat(64),max=[3,4,4,1,4];
+function fixture(w=3,h=2,startHour=0){const t=[];for(let y=0;y<h;y++)for(let x=0;x<w;x++){const a=y*(w+1)+x,b=a+1,c=a+w+1,d=c+1;t.push(a,b,d,a,d,c);}const n=t.length/3,id={model:'icon-d2',runMs,gridSha256,cellCount:n,startHour},geo={gridSha256,vertexCount:(w+1)*(h+1),triangles:Uint32Array.from(t),areas:Float64Array.from({length:n},(_,i)=>i%5+.1)};
+ const slot=(hour,fn=()=>0)=>({...id,validMs:runMs+hour*H,sourceManifestSha256:hash,layers:Object.fromEntries(layers.map((k,i)=>[k,Int8Array.from({length:n},(_,c)=>fn(i,c,hour))]))});return {id,geo,slot,n};}
+const encode=(f,slots)=>{const e=encoder(f.id);for(const s of slots)e.push(s);return e.finish();};
+const slots=(f,fn)=>Array.from({length:9},(_,h)=>f.slot(h+f.id.startHour,fn));
+const collect=p=>{const a=[];for(let l;(l=p.nextLayer())!==null;)a.push(l);return a;};
+const oracle=(f,rows)=>{const p=producer(f.id,f.id.startHour,f.geo);for(const r of rows)p.push(r);return {manifest:p.seal(),data:collect(p)};};
+const eq=(f,rows)=>{const a=oracle(f,rows),b=decode(encode(f,rows),f.id,f.geo);assert.deepEqual(b.manifest,a.manifest);assert.deepEqual(collect(b),a.data);};
+// Independently implemented bit-by-bit decoder, no production reader/helpers, reconstruct original planes.
+function independent(bytes){const b=Buffer.from(bytes),n=b.readUInt32LE(6),model=b[4]===0?'icon-d2':'icon-d2-ruc',startHour=b[5],runMs=b.readDoubleLE(10),gridSha256=b.subarray(18,50).toString('hex');let p=50;const rows=[];assert.equal(b.subarray(0,4).toString(),'MAP1');for(let h=0;h<9;h++){if(b[p++]===0){rows.push(null);continue;}const sourceManifestSha256=b.subarray(p,p+32).toString('hex');p+=32;const planes={};for(const [i,k] of layers.entries()){const mode=b[p++],w=i===3?2:3,row=new Int8Array(n);if(mode===0)row.fill(b[p++]-1);else{assert.equal(mode,1);for(let c=0;c<n;c++){let v=0;for(let bit=0;bit<w;bit++){const off=c*w+bit;v+=((b[p+Math.floor(off/8)]>>>(off%8))&1)*2**bit;}row[c]=v-1;}p+=Math.ceil(n*w/8);}planes[k]=row;}rows.push({model,startHour,runMs,gridSha256,cellCount:n,validMs:runMs+(startHour+h)*H,sourceManifestSha256,layers:planes});}assert.equal(p,b.length);return rows;}
+test('all absent: fixed 59 bytes; never zero',()=>{const f=fixture(),r=Array(9).fill(null);assert.equal(encode(f,r).length,59);eq(f,r);});
+test('known zero and unknown constant distinct',()=>{const f=fixture();eq(f,slots(f,()=>0));eq(f,slots(f,()=>-1));assert.notDeepEqual(encode(f,slots(f,()=>0)),encode(f,slots(f,()=>-1)));});
+test('explicit unknown plane and missing slot preserve provenance difference',()=>{const f=fixture(),r=slots(f,()=>-1);r[0]=null;eq(f,r);assert.deepEqual(independent(encode(f,r)),r);});
+test('exact second window, extremes and incomplete cases',()=>{const f=fixture(3,3,9),r=slots(f,(i,c,h)=>(c+h)%5===0?-1:max[i]);r[3]=null;eq(f,r);assert.deepEqual(independent(encode(f,r)),r);});
+test('independent reader and canonical producer equality: 250 seeded randomized windows',()=>{let seed=123456;const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;};for(let i=0;i<250;i++){const f=fixture(1+random(5),1+random(4),random(2)*9),r=slots(f,(i)=>random(max[i]+2)-1).map(s=>random(6)===0?null:s);assert.deepEqual(independent(encode(f,r)),r);eq(f,r);}});
+test('same bytes on repeat; copy input at push',()=>{const f=fixture(),r=slots(f,(i,c)=>c%(max[i]+2)-1),a=encode(f,r),e=encoder(f.id);for(const s of r){e.push(s);for(const v of Object.values(s.layers))v.fill(0);}assert.deepEqual(e.finish(),a);});
+test('encoder rejects bad identity, order, count and excess',()=>{const f=fixture(),e=encoder(f.id);assert.throws(()=>encoder({...f.id,cellCount:1000001}));assert.throws(()=>e.push(f.slot(1)));assert.throws(()=>e.finish());for(const r of slots(f))e.push(r);assert.throws(()=>e.push(null));e.finish();assert.throws(()=>e.finish());});
+test('failed plane push does not advance slot',()=>{const f=fixture(),e=encoder(f.id),s=f.slot(0);s.layers.cat[0]=5;assert.throws(()=>e.push(s));for(const r of slots(f))e.push(r);assert.deepEqual(e.finish(),encode(f,slots(f)));});
+test('header binds full identity and version',()=>{const f=fixture(),b=encode(f,slots(f));for(const x of [{startHour:9},{model:'icon-d2-ruc'},{runMs:runMs+3*H},{gridSha256:'b'.repeat(64)},{cellCount:f.n+1}])assert.throws(()=>decode(b,{...f.id,...x},f.geo));for(const off of [0,1,2,3,4,5,6,10,18]){const m=b.slice();m[off]^=1;assert.throws(()=>decode(m,f.id,f.geo));}});
+test('foreign geometry rejected',()=>{const f=fixture(),b=encode(f,slots(f));assert.throws(()=>decode(b,f.id,{...f.geo,gridSha256:'b'.repeat(64)}));});
+test('all truncated prefixes rejected, trailing byte rejected',()=>{const f=fixture(1,1),b=encode(f,slots(f,(i,c)=>c-1));for(let n=0;n<b.length;n++)assert.throws(()=>decode(b.subarray(0,n),f.id,f.geo));assert.throws(()=>decode(Uint8Array.from([...b,0]),f.id,f.geo));});
+test('invalid markers, rank codes and padding rejected',()=>{const f=fixture(1,1),r=slots(f,(i,c)=>c-1),b=encode(f,r);for(const [off,v] of [[50,2],[83,2],[84,7],[84,128],[90,255]]){const m=b.slice();m[off]=v;assert.throws(()=>decode(m,f.id,f.geo));}});
+test('noncanonical packed constant rejected',()=>{const f=fixture(1,1),b=encode(f,slots(f,(i,c)=>c-1));b[84]=0;assert.throws(()=>decode(b,f.id,f.geo),/Noncanonical/);});
+test('digest pin detects even valid altered source hash',async()=>{const f=fixture(),r=slots(f),b=encode(f,r),sha=createHash('sha256').update(b).digest('hex');const p=await verified(b,f.id,f.geo,sha);assert.deepEqual(collect(p),oracle(f,r).data);b[51]^=1;await assert.rejects(verified(b,f.id,f.geo,sha),/SHA-256 mismatch/);});
+test('digest snapshots payload before asynchronous hash',async()=>{const f=fixture(),r=slots(f),b=encode(f,r),sha=createHash('sha256').update(b).digest('hex'),p=verified(b,f.id,f.geo,sha);b.fill(0);assert.deepEqual(collect(await p),oracle(f,r).data);});
+test('typed subarray with nonzero byteOffset',()=>{const f=fixture(),r=slots(f),b=encode(f,r),p=new Uint8Array(b.length+20);p.set(b,7);assert.deepEqual(collect(decode(p.subarray(7,7+b.length),f.id,f.geo)),oracle(f,r).data);});
+test('odd cell counts and one-cell constant planes',()=>{for(const n of [1,3,5,7,9,17]){const f=fixture(n,1);f.id.cellCount=n;f.geo.triangles=f.geo.triangles.slice(0,n*3);f.geo.areas=f.geo.areas.slice(0,n);const rows=Array.from({length:9},(_,h)=>({...f.id,validMs:runMs+h*H,sourceManifestSha256:hash,layers:Object.fromEntries(layers.map((k,i)=>[k,Int8Array.from({length:n},(_,c)=>(c+h)%(max[i]+2)-1)]))}));assert.deepEqual(independent(encode(f,rows)),rows);eq(f,rows);}});
+test('RUC identity and valid non-three-hour run retained',()=>{const f=fixture();f.id.model='icon-d2-ruc';f.id.runMs+=H;const rows=Array.from({length:9},(_,h)=>({...f.id,validMs:f.id.runMs+h*H,sourceManifestSha256:hash,layers:Object.fromEntries(layers.map((k,i)=>[k,new Int8Array(f.n).fill(max[i])]))}));assert.deepEqual(independent(encode(f,rows)),rows);eq(f,rows);});

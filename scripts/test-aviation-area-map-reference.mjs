@@ -1,0 +1,62 @@
+import {test,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createRequire} from 'node:module';
+const out=mkdtempSync(join(tmpdir(),'mid-map-reference-'));after(()=>rmSync(out,{recursive:true,force:true}));
+const require=createRequire(import.meta.url);
+execFileSync(process.execPath,[require.resolve('typescript/bin/tsc'),'--strict','--noUnusedLocals','--noUnusedParameters','--target','ES2022','--module','commonjs','--outDir',out,'src/aviationAreaMapReference.ts'],{stdio:'inherit'});
+const {buildAviationAreaMapReference:build,MAX_REFERENCE_MAP_CELLS,selectAviationAreaMapReference:select}=require(join(out,'aviationAreaMapReference.js'));
+const {createAviationJetRidgeReference}=require(join(out,'aviationAreaJetRidges.js'));
+const {buildAviationMeshTopology}=require(join(out,'aviationAreaNativeMesh.js'));
+const H=3600000,runMs=Date.UTC(2026,11,10),gridSha256='a'.repeat(64),hash='c'.repeat(64);
+const cond=(visM=10000,feet=4000)=>({visM,ceiling:{kind:'base',amslM:feet*.3048,terrainM:0},ww:0,clouds:[]});
+const absent={kind:'verified-absent'},haz=(severity=1)=>({kind:'present',layers:[{severity,lower:40,upper:80,reference:'FL'}]});
+function fixture(w=2,h=2){
+  const vertices=[],triangles=[],centres=[],rows=[];
+  for(let y=0;y<=h;y++)for(let x=0;x<=w;x++)vertices.push(7+x*.028,50+y*.018);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const a=y*(w+1)+x,b=a+1,c=a+w+1,d=c+1;
+    for(const t of [[a,b,d],[a,d,c]]){triangles.push(...t);centres.push(t.reduce((s,z)=>s+vertices[z*2],0)/3,t.reduce((s,z)=>s+vertices[z*2+1],0)/3);rows.push(y);}
+  }
+  const cellCount=triangles.length/3,grid={model:'icon-d2',runMs,gridSha256,cellAreaM2:Array.from({length:cellCount},(_,i)=>1+i)};
+  const geometry={gridSha256,vertices:Float64Array.from(vertices),triangles:Uint32Array.from(triangles),centres:Float64Array.from(centres)};
+  const hourly=(fn=()=>({condition:cond(),hazards:{icing:absent,turbulence:absent,cb:absent,cat:absent}}))=>Array.from({length:18},(_,h)=>({sourceManifestSha256:hash,frame:{model:grid.model,runMs:grid.runMs,validMs:grid.runMs+h*H,gridSha256,cells:grid.cellAreaM2.map((_,c)=>fn(h,c))}}));
+  return {grid,geometry,hourly,rows};
+}
+const missing=()=>Array(18).fill(null),make=(f=fixture(),hourly=f.hourly(),r=missing())=>build(f.grid,f.geometry,hourly,r);
+const layer=(p,k)=>p.hazards.find(x=>x.kind===k),region=(layer,c)=>layer.regions[layer.regionOfCell[c]];
+function ridge(f,h=0,mode='flow'){
+ const n=f.grid.cellAreaM2.length,mesh=buildAviationMeshTopology(gridSha256,f.geometry.vertices.length/2,f.geometry.triangles),id={model:f.grid.model,runMs,validMs:runMs+h*H,gridSha256,verticalGridSha256:'b'.repeat(64),cellCount:n},levels=[10,11,12,13,14,15,16],pressure=[8000,13000,18000,23000,28000,35000,45000];
+ const screen=createAviationJetRidgeReference(id,levels,mesh,{gridSha256,lonLat:f.geometry.centres});
+ for(let k=0;k<levels.length;k++){
+   const meta={...id,level:levels[k],stepType:'instant'};
+   if(mode==='missing'){screen.push(null);continue;}
+   const u=Float64Array.from({length:n},(_,c)=>(k===2||k===4)?(mode==='plateau'||f.rows[c]===3?70:25):20);
+   screen.push({u:{...meta,sourceSha256:'c'.repeat(64),parameter:'U',unit:'m s-1',orientation:'earth-east-north',values:u},v:{...meta,sourceSha256:'d'.repeat(64),parameter:'V',unit:'m s-1',orientation:'earth-east-north',values:new Float64Array(n)},p:{...meta,sourceSha256:'e'.repeat(64),parameter:'P',unit:'Pa',verticalLocation:'full-model-level',values:new Float64Array(n).fill(pressure[k])}});
+ }
+ return screen.finish();
+}
+test('common native geometry exact, stored once, both nine-hour windows and area identity',()=>{const f=fixture(),m=make(f);assert.deepEqual(m.geometry.vertices,f.geometry.vertices);assert.deepEqual(m.geometry.triangles,f.geometry.triangles);assert.deepEqual([...m.geometry.cellAreaM2],f.grid.cellAreaM2);assert.deepEqual(m.periods.map(p=>p.windowHours),[[0,9],[9,18]]);assert.equal(m.periods[0].endExclusiveMs,m.periods[1].startMs);assert.equal(m.periods[1].endExclusiveMs,runMs+18*H);assert.equal(m.periods[0].surface.regions[0].areaM2,36);});
+test('all missing is unavailable on both maps and all jet hours',()=>{const m=make(fixture(),missing());for(const p of m.periods){assert.equal(p.surface.regions[0].mapRank,null);assert.equal(p.surface.regions[0].coverage,0);for(const l of p.hazards){assert.equal(l.regions[0].mapSeverity,null);assert.equal(l.regions[0].status,'unavailable');}assert.ok(p.jets.every(j=>j.status==='missing'));}});
+test('complete absence is separate from partial zero and unknown',()=>{const f=fixture();const p=make(f,f.hourly((h,c)=>({condition:cond(),hazards:{icing:c===0&&h===0?null:absent,cb:null}}))).periods[0];assert.equal(region(layer(p,'icing'),0).mapSeverity,null);assert.equal(region(layer(p,'icing'),0).status,'partial');assert.equal(region(layer(p,'icing'),1).mapSeverity,0);assert.equal(region(layer(p,'cb'),0).status,'unavailable');});
+test('hazards independent of surface partition and one another',()=>{const f=fixture();const p=make(f,f.hourly((h,c)=>({condition:cond(),hazards:{icing:c===0?haz(2):absent,cat:c===7?haz(4):absent,cb:c===4?haz():absent}}))).periods[0];assert.equal(p.surface.regions.length,1);assert.equal(region(layer(p,'icing'),0).mapSeverity,2);assert.equal(region(layer(p,'cat'),7).mapSeverity,4);assert.equal(region(layer(p,'cb'),4).mapSeverity,1);assert.equal(region(layer(p,'cat'),0).mapSeverity,0);});
+test('partial positive hazard remains positive and partial',()=>{const f=fixture();const p=make(f,f.hourly((h)=>({condition:null,hazards:{turbulence:h===3?haz(4):null}}))).periods[0];const r=layer(p,'turbulence').regions[0];assert.equal(r.mapSeverity,4);assert.equal(r.coverage,1/9);assert.equal(r.status,'partial');assert.equal(p.surface.regions[0].status,'unavailable');});
+test('separate windows retain extreme and correct hour',()=>{const f=fixture();const m=make(f,f.hourly((h,c)=>({condition:cond(h===9&&c===2?0:10000),hazards:{icing:h===8?haz(4):absent}})));assert.equal(m.periods[0].surface.regions[0].worstRank,0);const r=region(m.periods[1].surface,2);assert.equal(r.minimumVisibility.value,0);assert.equal(r.minimumVisibility.hour,9);assert.equal(r.minimumVisibility.cell,2);assert.equal(layer(m.periods[0],'icing').regions[0].maxSeverity,4);assert.equal(layer(m.periods[1],'icing').regions[0].maxSeverity,0);});
+test('point-only contact stays in separate native connected regions',()=>{const f=fixture(),p=make(f,f.hourly((h,c)=>({condition:cond(c===0||c===6?100:10000),hazards:{cb:c===0||c===6?haz():absent}}))).periods[0];assert.notEqual(p.surface.regionOfCell[0],p.surface.regionOfCell[6]);assert.notEqual(layer(p,'cb').regionOfCell[0],layer(p,'cb').regionOfCell[6]);});
+test('missing island preserved by same native cell membership, not fill or smoothing',()=>{const f=fixture(3,3),p=make(f,f.hourly((h,c)=>c===8?null:{condition:cond(),hazards:{icing:absent}})).periods[0];assert.equal(region(p.surface,8).status,'unavailable');assert.equal(region(layer(p,'icing'),8).status,'unavailable');assert.equal(p.surface.regions.reduce((a,r)=>a+r.cellCount,0),18);assert.equal(region(p.surface,8).cellCount,1);});
+test('exact source identities and missing provenance survive per hour',()=>{const f=fixture(),a=f.hourly();a[4]=null;a[9].sourceManifestSha256='d'.repeat(64);const m=make(f,a);assert.equal(m.periods[0].sampleSources[4].sourceManifestSha256,null);assert.equal(m.periods[1].sampleSources[0].sourceManifestSha256,'d'.repeat(64));assert.equal(m.periods[1].sampleSources[0].validMs,runMs+9*H);});
+test('real synthetic ridge producer integrates both vertical levels without upgrading candidate status',()=>{const f=fixture(12,7),r=ridge(f,9),a=missing();a[9]=r;const m=make(f,f.hourly(),a),j=m.periods[1].jets[0];assert.equal(j.status,'diagnostic-only');assert.ok(j.lines.length>0);assert.deepEqual(j.lines,r.chains);assert.equal(j.pointCount,r.pointCount);assert.deepEqual(j.diagnostic.isolated,r.isolated);assert.deepEqual(j.sources,r.sources);assert.deepEqual(j.strongestSample,r.strongestSample);assert.equal(m.periods[0].jets[8].status,'missing');assert.equal(m.releaseAuthorized,false);});
+test('strong plateau and missing wind do not become jet absence or disappear as extrema',()=>{const f=fixture(12,7),a=missing();a[0]=ridge(f,0,'plateau');a[1]=ridge(f,1,'missing');const m=make(f,f.hourly(),a),[p,q]=m.periods[0].jets;assert.equal(p.status,'diagnostic-only');assert.equal(p.lines.length,0);assert.ok(p.strongestSample.speedKt>130);assert.equal(q.status,'diagnostic-only');assert.equal(q.strongestSample,null);});
+test('copied geometry and jet witnesses insulated from later input mutation',()=>{const f=fixture(12,7),r=ridge(f),a=missing();a[0]=r;const m=make(f,f.hourly(),a),j=m.periods[0].jets[0];f.geometry.vertices.fill(0);r.chains[0].points[0].speedKt=0;r.sources[0].uSha256='f'.repeat(64);assert.ok(m.geometry.vertices[0]>0);assert.ok(j.lines[0].points[0].speedKt>80);assert.equal(j.sources[0].uSha256,'c'.repeat(64));});
+for(const [name,mutate] of [['foreign grid',f=>f.geometry.gridSha256='d'.repeat(64)],['short triangle array',f=>f.geometry.triangles=new Uint32Array(3)],['invalid coordinate',f=>f.geometry.vertices[0]=NaN],['reversed triangle',f=>{const t=f.geometry.triangles;[t[0],t[1]]=[t[1],t[0]]}],['outside centre',f=>f.geometry.centres[0]=20],['duplicate vertex',f=>{f.geometry.vertices[2]=f.geometry.vertices[0];f.geometry.vertices[3]=f.geometry.vertices[1]}],['negative area',f=>f.grid.cellAreaM2[0]=-1],['foreign model',f=>f.grid.model='other'],['non-cycle model run',f=>f.grid.runMs+=H],['invalid grid hash',f=>{f.grid.gridSha256=f.geometry.gridSha256='bad'}]])test(`reject ${name}`,()=>{const f=fixture();mutate(f);assert.throws(()=>make(f));});
+for(const [name,mutate] of [['foreign source',a=>a[0].sourceManifestSha256='bad'],['foreign hour',a=>a[0].frame.validMs+=H],['foreign run',a=>a[0].frame.runMs+=H],['foreign grid',a=>a[0].frame.gridSha256='d'.repeat(64)],['sparse hour',a=>delete a[0]],['sparse cell',a=>delete a[0].frame.cells[0]],['extra hour',a=>a.push(null)],['short cell list',a=>a[0].frame.cells.pop()]])test(`reject surface ${name}`,()=>{const f=fixture(),a=f.hourly();mutate(a);assert.throws(()=>make(f,a));});
+for(const [name,mutate] of [['foreign time',r=>r.validMs+=H],['foreign grid',r=>r.gridSha256='d'.repeat(64)],['false authorization',r=>r.releaseAuthorized=true],['foreign point position',r=>r.chains[0].points[0].lon+=1],['lost candidate',r=>r.pointCount++],['duplicate candidate',r=>r.isolated.push(r.chains[0].points[0])]])test(`reject ridge ${name}`,()=>{const f=fixture(12,7),r=ridge(f),a=missing();mutate(r);a[0]=r;assert.throws(()=>make(f,f.hourly(),a));});
+test('mixed vertical-grid results rejected',()=>{const f=fixture(12,7),a=missing();a[0]=ridge(f);a[1]=ridge(f,1);a[1].verticalGridSha256='f'.repeat(64);assert.throws(()=>make(f,f.hourly(),a));});
+test('bounded QA oracle cannot accept full native grid',()=>{const f=fixture(17,16);assert.ok(f.grid.cellAreaM2.length>MAX_REFERENCE_MAP_CELLS);assert.throws(()=>make(f));});
+test('all result flags remain false even with complete synthetic data',()=>{const m=make();for(const k of ['originalBytesVerified','geometryQualified','meteorologicalDiagnosisVerified','flightAuthorization','releaseAuthorized'])assert.equal(m[k],false);});
+test('renderer selects same exact window and shared geometry for both maps',()=>{const f=fixture(),m=make(f);const s=select(m,9,runMs+10*H);assert.equal(s.geometry,m.geometry);assert.equal(s.surface,m.periods[1].surface);assert.equal(s.hazards,m.periods[1].hazards);assert.equal(s.jet,m.periods[1].jets[1]);assert.equal(s.jet.status,'missing');assert.equal(s.releaseAuthorized,false);});
+test('renderer refuses cross-window, off-hour and +18 endpoint',()=>{const m=make();for(const [w,t] of [[0,runMs+9*H],[9,runMs+8*H],[9,runMs+18*H],[0,runMs+H/2],[1,runMs],[0,NaN]])assert.throws(()=>select(m,w,t));});
+test('area-weighted statistics retain the actual expected area-time',()=>{const f=fixture(),m=make(f,f.hourly((h,c)=>({condition:cond(),hazards:{icing:h===0&&c===0?haz(2):h===0&&c===1?haz(2):absent}})));const r=region(layer(m.periods[0],'icing'),0);assert.equal(r.cellCount,2);assert.equal(r.areaTimeFractions[2],1/9);assert.equal(r.peakAreaFractions[2],1);assert.equal(m.periods[0].surface.regions[0].rankFractions[0],1);});

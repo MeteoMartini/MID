@@ -1,0 +1,24 @@
+/* Scoped reference component; uses shared MID theme and touch tokens. */
+.flight-area-reference{display:grid;gap:var(--mid-ui-gap,12px);min-width:0;color:var(--text);container-type:inline-size}
+.flight-area-reference p{margin:0;overflow-wrap:anywhere;line-height:1.45}
+.flight-area-reference header{display:grid;gap:.45rem}
+.flight-area-reference header p,.flight-area-meta,.flight-area-region-list small{color:var(--muted);font-size:.875rem}
+.flight-area-reference button{min-height:max(44px,var(--mid-ui-touch,44px));min-width:44px;border:1px solid var(--border);border-radius:var(--mid-ui-radius,10px);background:var(--s2);color:var(--text);padding:.45rem .7rem;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation}
+.flight-area-reference button[aria-pressed=true]{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
+.flight-area-reference button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.flight-area-reference button:disabled{opacity:.45;cursor:default}
+.flight-area-window{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.flight-area-layout{display:grid;gap:var(--mid-ui-gap,12px);grid-template-columns:minmax(0,1fr)}
+.flight-area-map-column,.flight-area-detail-column,.flight-area-regions{min-width:0;display:grid;align-content:start;gap:.65rem}
+.flight-area-map{width:100%;height:clamp(240px,55cqi,460px);min-width:0;position:relative;overflow:hidden;border:1px solid var(--border);border-radius:var(--mid-ui-radius,10px)}
+.flight-area-legend{display:flex;flex-wrap:wrap;gap:.5rem .85rem;font-size:.875rem}
+.flight-area-legend span{display:inline-flex;gap:.35rem;align-items:center;min-width:0}
+.flight-area-legend i{width:.9rem;height:.9rem;flex:none;border:1px solid var(--muted);border-radius:3px}
+.flight-area-legend .flight-area-no-data{border-style:dashed}
+.flight-area-detail{padding:var(--mid-ui-card-pad,12px);border:1px solid var(--border);border-radius:var(--mid-ui-radius,10px);background:var(--surface);display:grid;gap:.6rem}
+.flight-area-detail-head,.flight-area-page,.flight-area-page>div,.flight-area-detail dl>div{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.flight-area-detail dl{display:grid;gap:.4rem;margin:0}.flight-area-detail dt{color:var(--muted)}.flight-area-detail dd{margin:0;font-variant-numeric:tabular-nums}
+.flight-area-region-list{list-style:none;padding:0;margin:0;display:grid;gap:.4rem;max-height:22rem;overflow:auto;overscroll-behavior:contain}
+.flight-area-region-list button{width:100%;display:grid;gap:.2rem;text-align:start}
+@container (min-width:760px){.flight-area-layout{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}}
+.flight-area-map-frame{min-width:0;display:grid;gap:.45rem;position:relative}.flight-area-map-frame[aria-busy=true]>p{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:1rem}.flight-area-map-pending{visibility:hidden;pointer-events:none}.flight-area-briefing,.flight-area-brief-metric{display:grid;gap:.4rem;min-width:0}.flight-area-brief-metric{border-top:1px solid var(--border);padding-top:.6rem}.flight-area-brief-metric small{color:var(--muted);overflow-wrap:anywhere}.flight-area-brief-metric ul{margin:0;padding-inline-start:1.2em;max-height:14rem;overflow:auto;overflow-wrap:anywhere}
