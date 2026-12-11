@@ -1,3 +1,11 @@
+## MID v0.9.85.601 · 2026-12-10 · Geschützter Vergleich der Git-Quellprojektion
+
+- LW1.14 Komponentenintegration aus verifizierter Stable a4f273073afe73dd12a0e28c589a86f2aea0417a (.600), QA-Donor #1149 7824ed73d2af9c8316358acb50ebe58010bd9252. Historische Q1–Q3e-Belege bleiben unverändert; echte .600 Referenz: Consumer149523549582 / CI48650060355 success. Keine Übernahme fremder UI-/APR-Donoren, keine native v2-Cutoverbehauptung.
+- Q3f: ausdrücklich opt-in geschützter Produktionsprofilbuild nach Original-Source-Signer und unabhängigem Verifier, ein Direkt-Git-Build gegen vorhandene signierte Legacybytes. Keine neue Release-Autorität, Credentials in Buildprozessen, zweite Veröffentlichung, Testwiederverwendung oder wiederkehrende Zusatzbuilds. Original-Prüfungen und getrennte Quellidentitäten erhalten; Drift/Hold unverändert.
+- Lokale gezielte Q3e/Q3f-Gegenproben 7/7; native-qualification offline 34 PASS/1 nativer historischer Test nicht ausgeführt, Runtime-/Workflow-Synchronisationsprüfungen success. Neue exakte kombinierte Draft-/Source-/Installer-QA und geschützte native Q3f-Ausführung erforderlich. OpenRouter-Zusatzreview abgeschnitten, kein Review-PASS.
+- Veröffentlichungsziel .600→.601 wird ausschließlich durch den autorisierten Releaseprozess konsumiert; Versionsspiegel bleiben auf .600 bis zur Synchronisierung durch den autorisierten .601-Installer/Build. Donor #1149/#526 erst nach belegtem Transfer bzw. vollständiger Migration schließen. Vor Merge HOLD, danach ausschließlich vertragliche Recovery oder Gegenrelease.
+- Vor Merge 21 Cubic-Hinweise vollständig qualifiziert: zwei P1-Annahmen durch Native-Originaldaten widerlegt; 19 Grenz-, Beleg-, Gegenproben- und Dokumentationskorrekturen gesammelt. Offline-Python-Git-/Manifestprüfungen in bestehenden Source-Evidence-Test eingebunden; keine Prüf- oder Rechteabschwächung. Alte Source-/A/B-Erfolge gelten nur für Parent82314f98, neue vollständige Gates zwingend.
+
 ## MID v0.9.85.600 · 2026-12-10 · Zuverlässigere Vorbereitung von App-Updates
 
 - LW 1.14: P0-Reparatur auf Stable 2a8373d6e2fe8877509a1c7baf8fdc3d23807eda; Originaldonor #1151 44873d67f6ed67fe39d4eaa55c5918b6c6e222c7 plus Diagnose 513b29dd72f5748d8701432400bb3aca2a7e6603. Begrenzter privater Joblog-GET mit CLI-Escape-Capability; feste payloadfreie native JSON-Fehlerklassen, keine Lockerung von 404- oder Claim-Prüfungen.

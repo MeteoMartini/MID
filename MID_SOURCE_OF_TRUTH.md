@@ -1,3 +1,8 @@
+# MID v0.9.85.601 · Geschützter Vergleich der Git-Quellprojektion
+
+- Main=mid-stable=latest v0.9.85.600 a4f273073afe73dd12a0e28c589a86f2aea0417a; Installer48639420068 und nachgeschützte Qualifikation48643574026 success.
+- Komponentenimport #1149/7824ed73d2af9c8316358acb50ebe58010bd9252 plus opt-in Q3f; kein Cutover, kein zusätzlicher Publisher. Versionsspiegel ausschließlich durch Original-Releaseprozess synchronisieren.
+
 # MID v0.9.85.600 · Zuverlässigere Vorbereitung von App-Updates
 
 - main=mid-stable=latest v0.9.85.599 2a8373d6e2fe8877509a1c7baf8fdc3d23807eda; Installer48591112323 success.
