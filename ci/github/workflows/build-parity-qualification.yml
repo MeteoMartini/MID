@@ -31,6 +31,13 @@ on:
       - tools/ci/git-native-shadow/production-git-build.test.mjs
       - tools/ci/git-native-shadow/native-qualification.test.mjs
       - tools/ci/installer-build-reuse.test.mjs
+      - ci/github/staged/native-install-mid.yml
+      - tools/ci/native-installer-dispatch.mjs
+      - tools/ci/native-installer-source.mjs
+      - tools/ci/native-installer-runtime.test.mjs
+      - tools/ci/release-transport-policy.json
+      - tools/release/publish-verified-release-catalog.mjs
+      - tools/ci/verify-protected-source-pilot.mjs
       - tools/ci/installer-reuse-native.mjs
       - tools/ci/installer-reuse-native.test.mjs
       - tools/ci/release-chain-integrity.mjs

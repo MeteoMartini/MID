@@ -1,5 +1,7 @@
 // Read-only evidence for the existing MID broker; no lease acquisition or mutation.
 // A GET snapshot is not a CAS. Full Source/Installer/Review gates remain mandatory.
+import {createHash} from 'node:crypto';
+import {validateReleaseIdentity} from './git-native-shadow/release-identity-v2.mjs';
 import {inspectRunAttemptClock} from './run-attempt-clock.mjs';
 const repo='MeteoMartini/MID',repoId=1305110795;
 const root='https://api.github.com/repos/'+repo;
@@ -31,13 +33,41 @@ export function observePredecessorClosure(e){
  if(!samePublishedCatalogue(b,a,h,v))return output('HOLD_CATALOG_NOT_CONFIRMED');
  const c=e.stableCommit;
  if(c?.sha!==h||!Array.isArray(c.parents)||c.parents.length!==1||!sha(c.parents[0]?.sha)||c.parents[0].sha===h)return output('HOLD_PACKAGE_LINEAGE');
- const packageSha=c.parents[0].sha;
- if(!sameCompletedInstallerRun(b.installer,a.installer,packageSha)||!sameCompletedInstallerAttempt(b.installer,e.installerAttempt,packageSha))return output('HOLD_INSTALLER_ATTEMPT');
+ const eventSha=c.parents[0].sha;
+ const native=e.releaseIdentity;
+ if(native){try{validateReleaseIdentity(native);}catch{return output('HOLD_NATIVE_IDENTITY');}
+  if(native.transport.kind!=='git-tree-v2'||native.mergeSha!==eventSha||native.version!==v)return output('HOLD_NATIVE_IDENTITY');
+ }
+
+ if(!sameCompletedInstallerRun(b.installer,a.installer,eventSha)||!sameCompletedInstallerAttempt(b.installer,e.installerAttempt,eventSha))return output('HOLD_INSTALLER_ATTEMPT');
  const r=b.installer,inv=e.installerJobs,j=inv?.jobs;
- if(!Array.isArray(j)||!id(inv.total_count)||inv.total_count>=100||j.length!==inv.total_count||j.some(x=>!id(x?.id)||x.run_id!==r.id||x.run_attempt!==r.run_attempt||x.head_sha!==packageSha||x.status!=='completed'||typeof x.name!=='string')||new Set(j.map(x=>x.id)).size!==j.length||new Set(j.map(x=>x.name)).size!==j.length)return output('HOLD_INSTALLER_INVENTORY');
+ if(!Array.isArray(j)||!id(inv.total_count)||inv.total_count>=100||j.length!==inv.total_count||j.some(x=>!id(x?.id)||x.run_id!==r.id||x.run_attempt!==r.run_attempt||x.head_sha!==eventSha||x.status!=='completed'||typeof x.name!=='string')||new Set(j.map(x=>x.id)).size!==j.length||new Set(j.map(x=>x.name)).size!==j.length)return output('HOLD_INSTALLER_INVENTORY');
  if([catalogName,finalizerName].some(name=>j.find(x=>x.name===name)?.conclusion!=='success'))return output('HOLD_CATALOG_OR_FINALIZER_JOB');
- return output('PREDECESSOR_CATALOG_CLOSURE_OBSERVED',{baseSha:h,version:v,packageSha,installerRunId:r.id,installerAttempt:r.run_attempt,jobCount:j.length});
+ return output('PREDECESSOR_CATALOG_CLOSURE_OBSERVED',{baseSha:h,version:v,...(native?{eventSha,releaseIdentity:native}:{packageSha:eventSha}),installerRunId:r.id,installerAttempt:r.run_attempt,jobCount:j.length});
 }
+// Read the persistent transport discriminator through raw Git objects. Absence
+// means historical legacy; a malformed/present native record always fails closed.
+export function stableReleaseIdentityEntry(stableCommit,tree){
+ if(!sha(stableCommit?.tree?.sha)||tree?.sha!==stableCommit.tree.sha||tree.truncated!==false||!Array.isArray(tree.tree)||tree.tree.length>60000)throw Error('MID_STABLE_IDENTITY_TREE');
+ const entries=tree.tree.filter(e=>e.path==='.mid/release-identity.json');
+ if(!entries.length)return null;
+ if(entries.length!==1||entries[0].type!=='blob'||entries[0].mode!=='100644'||!sha(entries[0].sha))throw Error('MID_STABLE_IDENTITY_ENTRY');
+ return entries[0];
+}
+export function decodeStableReleaseIdentity(stableCommit,entry,blob){
+ if(blob?.sha!==entry.sha||blob.encoding!=='base64'||!id(blob.size)||blob.size>16384||typeof blob.content!=='string'||blob.content.length>24576)throw Error('MID_STABLE_IDENTITY_BLOB');
+ const encoded=blob.content.replace(/\r?\n/g,''),bytes=Buffer.from(encoded,'base64');
+ if(bytes.length!==blob.size||bytes.toString('base64')!==encoded||createHash('sha1').update(Buffer.concat([Buffer.from('blob '+bytes.length+'\0'),bytes])).digest('hex')!==blob.sha)throw Error('MID_STABLE_IDENTITY_DIGEST');
+ const record=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));validateReleaseIdentity(record);
+ if(JSON.stringify(record,null,2)+'\n'!==bytes.toString('utf8')||record.transport.kind!=='git-tree-v2'||stableCommit.parents?.length!==1||stableCommit.parents[0].sha!==record.mergeSha)throw Error('MID_STABLE_IDENTITY_LINEAGE');
+ return record;
+}
+export async function collectStableReleaseIdentity(stableCommit,get){
+ if(!sha(stableCommit?.tree?.sha))throw Error('MID_STABLE_IDENTITY_TREE');
+ const entry=stableReleaseIdentityEntry(stableCommit,await get('git/trees/'+stableCommit.tree.sha+'?recursive=1'));
+ return entry?decodeStableReleaseIdentity(stableCommit,entry,await get('git/blobs/'+entry.sha)):null;
+}
+
 function membership(g,self){
  if(g?.group_name!==groupName||g.group_url!==root+'/actions/concurrency_groups/'+groupName||!Array.isArray(g.group_members)||!id(g.total_count)||g.total_count>101||g.group_members.length!==g.total_count)return null;
  const seen=new Set(),entries=[];
@@ -62,25 +92,25 @@ export function observeBrokerReservation(e){
 }
 
 // Shared strict inventory selection for predecessor, broker and promotion wakeup.
-export function sameCompletedInstallerRun(a,b,packageSha){
- const valid=r=>identity(r,315863138,'.github/workflows/install-mid.yml','workflow_dispatch',packageSha)&&r.status==='completed'&&r.conclusion==='success';
+export function sameCompletedInstallerRun(a,b,eventSha){
+ const valid=r=>identity(r,315863138,'.github/workflows/install-mid.yml','workflow_dispatch',eventSha)&&r.status==='completed'&&r.conclusion==='success';
  return valid(a)&&valid(b)&&runFp(a)===runFp(b);
 }
 // Compare cross-endpoint identity separately from per-record clocks.
-export function sameCompletedInstallerAttempt(run,attempt,packageSha){
- const valid=r=>identity(r,315863138,'.github/workflows/install-mid.yml','workflow_dispatch',packageSha)&&r.status==='completed'&&r.conclusion==='success';
+export function sameCompletedInstallerAttempt(run,attempt,eventSha){
+ const valid=r=>identity(r,315863138,'.github/workflows/install-mid.yml','workflow_dispatch',eventSha)&&r.status==='completed'&&r.conclusion==='success';
  return valid(run)&&valid(attempt)&&JSON.stringify(commonRunFields(run))===JSON.stringify(commonRunFields(attempt))&&inspectRunAttemptClock(run,attempt)!==null;
 }
-export function selectUniqueCompletedInstaller(inventory,packageSha){
+export function selectUniqueCompletedInstaller(inventory,eventSha){
  const runs=inventory?.workflow_runs;
- if(!Array.isArray(runs)||!id(inventory.total_count)||inventory.total_count>=100||runs.length!==inventory.total_count||runs.some(r=>!id(r?.id)||r.head_sha!==packageSha)||new Set(runs.map(r=>r.id)).size!==runs.length)return null;
+ if(!Array.isArray(runs)||!id(inventory.total_count)||inventory.total_count>=100||runs.length!==inventory.total_count||runs.some(r=>!id(r?.id)||r.head_sha!==eventSha)||new Set(runs.map(r=>r.id)).size!==runs.length)return null;
  // Ignore unrelated runs, but never a second or mismatched Installer.
  const candidates=runs.filter(r=>r.workflow_id===315863138||r.path==='.github/workflows/install-mid.yml');
  if(candidates.some(r=>r.workflow_id!==315863138||r.path!=='.github/workflows/install-mid.yml'||(r.event!=='workflow_dispatch'&&!(r.event==='push'&&r.status==='completed'&&r.conclusion==='skipped'))))return null;
  const dispatches=candidates.filter(r=>r.event==='workflow_dispatch');
  if(dispatches.length!==1)return null;
  const r=dispatches[0];
- return identity(r,315863138,'.github/workflows/install-mid.yml','workflow_dispatch',packageSha)&&r.status==='completed'&&r.conclusion==='success'?r:null;
+ return identity(r,315863138,'.github/workflows/install-mid.yml','workflow_dispatch',eventSha)&&r.status==='completed'&&r.conclusion==='success'?r:null;
 }
 
 /** Check predecessor closure under the existing native release lock.
@@ -97,22 +127,28 @@ export async function collectClosedPredecessor({baseSha,version:v,get,inspectIns
   if(!publishedCatalogue(before.release,before.tag,baseSha,v))return output('HOLD_CATALOG_NOT_CONFIRMED');
   const stableCommit=await get('git/commits/'+baseSha);
   if(stableCommit?.sha!==baseSha||!Array.isArray(stableCommit.parents)||stableCommit.parents.length!==1||!sha(stableCommit.parents[0]?.sha)||stableCommit.parents[0].sha===baseSha)return output('HOLD_PACKAGE_LINEAGE');
-  const packageSha=stableCommit.parents[0].sha;
-  const inventoryPath='actions/runs?head_sha='+packageSha+'&per_page=100';
-  const first=selectUniqueCompletedInstaller(await get(inventoryPath),packageSha);
+  const releaseIdentity=await collectStableReleaseIdentity(stableCommit,get);
+  const eventSha=stableCommit.parents[0].sha;
+  const eventCommit=await get('commits/'+eventSha);
+  if(eventCommit?.sha!==eventSha)return output('HOLD_PACKAGE_LINEAGE');
+  if(releaseIdentity){
+   if(eventCommit.commit?.tree?.sha!==releaseIdentity.mergeTreeSha)return output('HOLD_NATIVE_IDENTITY');
+  }else if(!Array.isArray(eventCommit.files)||eventCommit.files.length!==1||eventCommit.files[0]?.filename!=='MID-professional-replacement.zip'||eventCommit.files[0]?.status!=='added')return output('HOLD_PACKAGE_LINEAGE');
+  const inventoryPath='actions/runs?head_sha='+eventSha+'&per_page=100';
+  const first=selectUniqueCompletedInstaller(await get(inventoryPath),eventSha);
   if(!first)return output('HOLD_INSTALLER_INVENTORY');
   const runPath='actions/runs/'+first.id,attemptPath=runPath+'/attempts/'+first.run_attempt;
   const [installer,installerAttempt,installerJobs]=await Promise.all([runPath,attemptPath,attemptPath+'/jobs?per_page=100'].map(get));
-  const closure=observePredecessorClosure({baseSha,version:v,before:{...before,installer:first},after:{...before,installer},stableCommit,installerAttempt,installerJobs});
+  const closure=observePredecessorClosure({baseSha,version:v,before:{...before,installer:first},after:{...before,installer},stableCommit,releaseIdentity,installerAttempt,installerJobs});
   if(closure.state!=='PREDECESSOR_CATALOG_CLOSURE_OBSERVED')return closure;
   let gates;
   try{gates=inspectInstaller(installerAttempt,installerJobs,{version:v});}catch{return output('HOLD_INSTALLER_GATES_UNVERIFIED');}
   if(gates?.releaseAuthorized!==false||gates.jobCount!==installerJobs.total_count||![1,2,3].includes(gates.pagesAttempt))return output('HOLD_INSTALLER_GATES_UNVERIFIED');
   const [lastInventory,latest,after,lastAttempt]=await Promise.all([get(inventoryPath),get(runPath),snapshot(),get(attemptPath)]);
-  if(!sameCompletedInstallerRun(installerAttempt,lastAttempt,packageSha))return output('HOLD_INSTALLER_ATTEMPT');
-  const last=selectUniqueCompletedInstaller(lastInventory,packageSha);
-  if(!sameCompletedInstallerRun(first,last,packageSha))return output('HOLD_INSTALLER_INVENTORY_DRIFT');
-  const final=observePredecessorClosure({baseSha,version:v,before:{...before,installer},after:{...after,installer:latest},stableCommit,installerAttempt,installerJobs});
+  if(!sameCompletedInstallerRun(installerAttempt,lastAttempt,eventSha))return output('HOLD_INSTALLER_ATTEMPT');
+  const last=selectUniqueCompletedInstaller(lastInventory,eventSha);
+  if(!sameCompletedInstallerRun(first,last,eventSha))return output('HOLD_INSTALLER_INVENTORY_DRIFT');
+  const final=observePredecessorClosure({baseSha,version:v,before:{...before,installer},after:{...after,installer:latest},stableCommit,releaseIdentity,installerAttempt,installerJobs});
   return final.state==='PREDECESSOR_CATALOG_CLOSURE_OBSERVED'?output(final.state,{...final,pagesAttempt:gates.pagesAttempt}):final;
  }catch{return output('HOLD_READ_FAILED');}
 }

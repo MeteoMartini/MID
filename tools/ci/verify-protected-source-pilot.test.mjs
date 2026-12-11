@@ -47,6 +47,16 @@ test('synthetic signed-source observation verifies but grants zero production pe
  assert.equal(result.reuseAuthorized,false);
  assert.equal(result.releaseAuthorized,false);
 });
+test('typed native signed Source lineage requires independently identical identity without legacy aliases',()=>{
+ const f=fixture(),report=JSON.parse(f.bytes);
+ const identity={schema:'mid.release-identity.v2',repository:'MeteoMartini/MID',repositoryId:1305110795,version:'0.9.85.604',pr:report.sourcePrNumber,baseSha:report.originalBaseSha,headSha:report.sourceSha,mergeSha:'e'.repeat(40),mergeTreeSha:'f'.repeat(40),workflowSha:report.originalBaseSha,sourceRunId:report.sourceRunId,sourceAttempt:report.runAttempt,transport:{kind:'git-tree-v2',eventSha:'e'.repeat(40),projection:'mid.prebuild-source.v1',sourceInventorySha256:'1'.repeat(64),sourcePaths:4300}};
+ report.lineage={...report.lineage,schema:'mid.promoted-source-lineage.v2',releaseIdentity:identity,eventSha:identity.mergeSha,mergedSourceTreeSha:identity.mergeTreeSha};
+ const seal=()=>{f.bytes=Buffer.from(JSON.stringify(report,null,2)+'\n');f.verified[0].verificationResult.statement.subject[0].digest.sha256=H(f.bytes);};
+ seal();f.independent=clone(report);assert.equal(inspectSignedObservation(f,f.expected).signatureVerified,true);
+ for(const mutate of [r=>r.lineage.releaseIdentity.transport.sourceInventorySha256='2'.repeat(64),r=>r.lineage.eventSha='9'.repeat(40),r=>r.lineage.packageCommitSha=identity.mergeSha,r=>r.lineage.packageTreeSha=identity.mergeTreeSha,r=>r.runAttempt=2]){
+  const copy=clone(report);mutate(report);seal();assert.throws(()=>inspectSignedObservation(f,f.expected));Object.keys(report).forEach(k=>delete report[k]);Object.assign(report,copy);
+ }
+});
 test('actual gh verifier parameters restrict workflow, SHA and ref without --bundle',()=>{
  const args=verificationArgs('/tmp/mid-source-observation.json',SIGNER).join(' ');
  for(const token of ['--repo MeteoMartini/MID','--signer-digest '+SIGNER,

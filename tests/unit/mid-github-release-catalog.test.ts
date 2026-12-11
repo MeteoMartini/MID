@@ -1,5 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {assessMidCatalogEvidence,renderMidCatalogBody,verifyMidCatalogReadback,verifyMidExistingCatalogLatest,verifyMidTagReservation,verifyMidNoopCatalog,observeMidCatalogAfterAmbiguousPost} from '../../tools/release/publish-verified-release-catalog.mjs';
 import {validMidCatalogNotes} from '../../tools/release/release-notes-schema.mjs';
 const sha='a'.repeat(40),packageSha='b'.repeat(40),mergeSha='c'.repeat(40),
@@ -26,7 +27,8 @@ const baseline=()=>({
  run:{id:runId,run_attempt:1,repository:{full_name:'MeteoMartini/MID'},
   path:'.github/workflows/install-mid.yml',
   event:'workflow_dispatch',status:'in_progress',conclusion:null,head_sha:packageSha},
- stableCommit:{sha,parents:[{sha:packageSha}]},
+ stableCommit:{sha,tree:{sha:'d'.repeat(40)},parents:[{sha:packageSha}]},
+ stableTree:{sha:'d'.repeat(40),truncated:false,tree:[]},
  packageCommit:{sha:packageSha,parents:[{sha:mergeSha}]},
  packageCompare:{status:'ahead',ahead_by:1,behind_by:0,total_commits:1,
   base_commit:{sha:mergeSha},commits:[{sha:packageSha}],
@@ -56,6 +58,20 @@ describe('MID post-Stable GitHub Releases catalog eligibility (not recovery auth
  it('accepts only exact full Source/Core/Heavy/Worker/Pages/Stable receipts',()=>{
   expect(evalWith({})).toMatchObject({state:'ELIGIBLE_METADATA_ONLY',
    createAllowed:true,recoveryAuthorized:false});
+ });
+ it('native catalog binds raw Git identity bytes and forbids legacy aliases',()=>{
+  const identity={schema:'mid.release-identity.v2',repository:'MeteoMartini/MID',repositoryId:1305110795,version,pr:1158,baseSha:'e'.repeat(40),headSha:'f'.repeat(40),mergeSha,mergeTreeSha:'1'.repeat(40),workflowSha:'e'.repeat(40),sourceRunId:100,sourceAttempt:1,transport:{kind:'git-tree-v2',eventSha:mergeSha,projection:'mid.prebuild-source.v1',sourceInventorySha256:'2'.repeat(64),sourcePaths:8}};
+  const bytes=Buffer.from(JSON.stringify(identity,null,2)+'\n');
+  const blobSha=createHash('sha1').update(Buffer.concat([Buffer.from('blob '+bytes.length+'\0'),bytes])).digest('hex');
+  const native={...baseline(),run:{...baseline().run,head_sha:mergeSha},stableCommit:{sha,tree:{sha:'d'.repeat(40)},parents:[{sha:mergeSha}]},stableTree:{sha:'d'.repeat(40),truncated:false,tree:[{path:'.mid/release-identity.json',type:'blob',mode:'100644',sha:blobSha}]},identityBlob:{sha:blobSha,size:bytes.length,encoding:'base64',content:bytes.toString('base64')},packageCommit:null,packageCompare:null};
+  expect(assessMidCatalogEvidence(native)).toMatchObject({state:'ELIGIBLE_METADATA_ONLY',createAllowed:true});
+  for(const patch of [
+   {stableTree:undefined},{stableTree:{...native.stableTree,truncated:true}},
+   {identityBlob:{...native.identityBlob,content:Buffer.from('{}').toString('base64')}},
+   {run:{...native.run,head_sha:packageSha}},
+   {packageCommit:baseline().packageCommit},{packageCompare:baseline().packageCompare},
+   {stableCommit:{...native.stableCommit,parents:[{sha:packageSha}]}},
+  ])expect(assessMidCatalogEvidence({...native,...patch})).toMatchObject({state:'BLOCKED',createAllowed:false});
  });
  it('fail-closes on SHA or repository mismatch',()=>{
   reject({mainSha:'b'.repeat(40)});reject({stableSha:'b'.repeat(40)});

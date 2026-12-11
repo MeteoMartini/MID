@@ -40,11 +40,14 @@ const SIGNED_SKIP_WORKFLOW_BLOB='93ec7e7157a9ad98f0505f54ba2bd56f07267461';
 const SIGNED_NODE_720_SKIP_WORKFLOW_BLOB='dc4cb28eda0c2bd579f5562b44d387c9f7e518f2';
 // .594: bounded finalizer status-lag retry only; identical signed job graph.
 const SIGNED_PROMOTION_RETRY_WORKFLOW_BLOB='f19bca35799d1b7402153fccde7c0e74f6fbb18f';
+// Merge-reviewed native workflow staged for the next protected source release.
+// Registration verifies inert bot pushes only; it grants no native activation.
+const SIGNED_NATIVE_INSTALLER_WORKFLOW_BLOB='2a7ba2753d0a341c35958b47239cf41cda17d027';
 const SIGNED_SKIP_JOBS=Object.freeze([...SKIP_JOBS,'Installer-Build unabhängig prüfen und signieren']);
 // Exact immutable workflow identity selects one complete profile, not a union.
 export function installerInertJobNames(blob){
  if(blob===SKIP_WORKFLOW_BLOB)return SKIP_JOBS;
- if(blob===SIGNED_SKIP_WORKFLOW_BLOB||blob===SIGNED_NODE_720_SKIP_WORKFLOW_BLOB||blob===SIGNED_PROMOTION_RETRY_WORKFLOW_BLOB)return SIGNED_SKIP_JOBS;
+ if(blob===SIGNED_SKIP_WORKFLOW_BLOB||blob===SIGNED_NODE_720_SKIP_WORKFLOW_BLOB||blob===SIGNED_PROMOTION_RETRY_WORKFLOW_BLOB||blob===SIGNED_NATIVE_INSTALLER_WORKFLOW_BLOB)return SIGNED_SKIP_JOBS;
  return null;
 }
 function exactBotPushIdentity(r,zip){return positive(r?.id)&&r.workflow_id===WID&&r.path==='.github/workflows/install-mid.yml'&&r.event==='push'&&r.head_branch==='main'&&r.head_sha===zip&&sameRepo(r.repository)&&sameRepo(r.head_repository)&&bot(r.actor)&&bot(r.triggering_actor)&&r.run_attempt===1}
@@ -247,6 +250,8 @@ const BRIDGE_READ_PATHS=Object.freeze([
  /^git\/ref\/tags\/v0(?:\.(?:0|[1-9]\d*)){3}$/,
  /^git\/ref\/tags\/mid-cd-claims\/installer-dispatch\/[a-f0-9]{64}$/,
  /^git\/commits\/[a-f0-9]{40}$/,
+ /^git\/trees\/[a-f0-9]{40}\?recursive=1$/,
+ /^git\/blobs\/[a-f0-9]{40}$/,
  /^actions\/runs\?head_sha=[a-f0-9]{40}&per_page=100$/,
  /^actions\/runs\/[1-9]\d*(?:\/attempts\/[1-9]\d*(?:\/jobs\?per_page=100)?)?$/,
  /^actions\/workflows\/315863138(?:\/runs\?head_sha=[a-f0-9]{40}&event=workflow_dispatch&per_page=100)?$/,

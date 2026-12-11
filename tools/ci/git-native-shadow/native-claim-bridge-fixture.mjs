@@ -87,7 +87,9 @@ export function historical601(){
   'branches/mid-stable':ok({name:'mid-stable',protected:true,commit:{sha:S}}),
   'releases/latest':ok({id:477722952,published_at:'2026-12-11T05:37:38Z',tag_name:'v0.9.85.601',target_commitish:S,draft:false,prerelease:false}),
   'git/ref/tags/v0.9.85.601':ok(ref('refs/tags/v0.9.85.601',S)),
-  ['git/commits/'+S]:ok({sha:S,parents:[{sha:P}]}),
+  // Synthetic raw Git tree proves the historical fixture has no native record.
+  ['git/commits/'+S]:ok({sha:S,tree:{sha:'9'.repeat(40)},parents:[{sha:P}]}),
+  ['git/trees/'+'9'.repeat(40)+'?recursive=1']:ok({sha:'9'.repeat(40),truncated:false,tree:[]}),
   [mp]:ok({total_count:0,workflow_runs:[]}),
   [pp]:ok({total_count:12,workflow_runs:rows}),
   [ip]:ok(run),[ap]:ok(structuredClone(run)),[jp]:ok({total_count:23,jobs}),

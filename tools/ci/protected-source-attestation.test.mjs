@@ -128,13 +128,14 @@ test('the pilot queries fixed authenticated GitHub GET endpoints and rechecks co
   if(endpoint.endsWith('/attempts/1'))return JSON.stringify(f.attemptRun);
   if(endpoint.startsWith('actions/runs/'))return JSON.stringify(f.run);
   if(endpoint.startsWith('pulls/'))return JSON.stringify(f.pr);
+  if(endpoint.startsWith('git/trees/'))return JSON.stringify({sha:f.stableCommit.tree.sha,truncated:false,tree:[]});
   if(endpoint.startsWith('git/commits/')){const sha=endpoint.split('/').at(-1);return JSON.stringify([f.sourceCommit,f.mergedCommit,f.packageCommit,f.stableCommit].find(c=>c.sha===sha));}
   if(endpoint==='git/ref/heads/main')return JSON.stringify(f.main);
   if(endpoint==='git/ref/heads/mid-stable')return JSON.stringify(f.stable);
   throw Error('unrecognized endpoint');
  };
  const call=invoke=>observeProtectedSource({runId:f.run.id,prNumber:531,signerSha:STABLE,now:NOW,invoke});
- const r=call(reader);assert.equal(r.mandatoryJobs.length,13);assert.equal(r.schema,'mid.protected-source-observation.v3');assert.equal(seen.length,20);
+ const r=call(reader);assert.equal(r.mandatoryJobs.length,13);assert.equal(r.schema,'mid.protected-source-observation.v3');assert.equal(seen.length,22);
  assert.equal(seen.filter(s=>s==='git/ref/heads/main').length,2);
  for(const mutate of [()=>{f.run.run_attempt=2},()=>{f.jobs.jobs[0].id++},()=>{f.pr.merge_commit_sha=HEAD},()=>{f.stable.object.sha=HEAD},()=>{f.attemptRun.created_at='2026-10-30T18:00:01.000Z'},()=>{f.attemptRun.updated_at='2026-10-30T18:14:59.000Z'}]){
   const before=JSON.stringify(f);let reads=0;
@@ -262,4 +263,11 @@ test('publisher-bound association is reread and immutable claim drift blocks the
  const q=publisherBindingFixture(),get=q.input.get;let claims=0;
  q.input.get=async p=>{const d=await get(p);if(p==='commits/'+'1'.repeat(40)&&++claims===2)d.sha='3'.repeat(40);return d};
  await assert.rejects(resolvePromotionSource(q.input));
+});
+
+test('native source lineage uses actual event merge and full typed record; legacy package fields stay absent',()=>{
+ const f=fixture();delete f.packageCommit;f.stableCommit.parents=[{sha:MERGE}];
+ f.releaseIdentity={schema:'mid.release-identity.v2',repository:REPO,repositoryId:1305110795,version:'0.9.85.531',pr:f.pr.number,baseSha:f.pr.base.sha,headSha:HEAD,mergeSha:MERGE,mergeTreeSha:f.mergedCommit.tree.sha,workflowSha:f.pr.base.sha,sourceRunId:f.run.id,sourceAttempt:f.run.run_attempt,transport:{kind:'git-tree-v2',eventSha:MERGE,projection:'mid.prebuild-source.v1',sourceInventorySha256:'c'.repeat(64),sourcePaths:20}};
+ const result=inspectPromotedSourceLineage(f,STABLE);assert.equal(result.eventSha,MERGE);assert.equal(result.schema,'mid.promoted-source-lineage.v2');assert.equal(Object.hasOwn(result,'packageCommitSha'),false);
+ for(const mutate of [x=>x.releaseIdentity.sourceRunId++,x=>x.releaseIdentity.sourceAttempt++,x=>x.releaseIdentity.mergeTreeSha=HEAD,x=>x.stableCommit.parents[0].sha=PACKAGE]){const bad=structuredClone(f);mutate(bad);assert.throws(()=>inspectPromotedSourceLineage(bad,STABLE));}
 });

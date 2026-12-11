@@ -1,0 +1,72 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {execFileSync} from 'node:child_process';
+import {materializeNativeInstallerSource,nativeInstallerIdentity} from './native-installer-source.mjs';
+import {dispatchNativeInstallerOnce,selectReleaseTransport} from './native-installer-dispatch.mjs';
+const REPO='MeteoMartini/MID',repo={id:1305110795,full_name:REPO},bot={id:333327823,login:'mid-release-bot-meteomartini[bot]',type:'Bot'};
+const B='a'.repeat(40),H='b'.repeat(40),M='c'.repeat(40),T='d'.repeat(40),C='e'.repeat(40);
+function fixture(){
+ const identity={schema:'mid.release-identity.v2',repository:REPO,repositoryId:repo.id,version:'0.9.85.604',pr:1158,baseSha:B,headSha:H,mergeSha:M,mergeTreeSha:T,workflowSha:B,sourceRunId:100,sourceAttempt:2,transport:{kind:'git-tree-v2',eventSha:M,projection:'mid.prebuild-source.v1',sourceInventorySha256:'f'.repeat(64),sourcePaths:8}};
+ const branch='chatgpt/native';const records={
+ 'pulls/1158':{number:1158,state:'closed',merged:true,draft:false,merged_by:bot,merge_commit_sha:M,head:{sha:H,ref:branch,repo},base:{sha:B,ref:'main',repo}},
+ 'actions/runs/100':{id:100,run_attempt:2,workflow_id:358449552,path:'.github/workflows/chatgpt-pr-gate.yml',event:'pull_request',status:'completed',conclusion:'success',head_sha:H,head_branch:branch,repository:repo,head_repository:repo},
+ 'actions/runs/200':{id:200,run_attempt:1,workflow_id:358777143,path:'.github/workflows/agent-source-release.yml',event:'workflow_run',status:'in_progress',head_sha:B,head_branch:'main',repository:repo,head_repository:repo},
+ ['git/commits/'+M]:{sha:M,tree:{sha:T},parents:[{sha:B}],message:'MID Agent-Release PR #1158'},
+ 'actions/workflows/315863138':{id:315863138,path:'.github/workflows/install-mid.yml',state:'active'},
+ ['actions/workflows/315863138/runs?head_sha='+M+'&per_page=100']:{total_count:0,workflow_runs:[]},
+ 'branches/main':{protected:true,commit:{sha:M}},'branches/mid-stable':{protected:true,commit:{sha:B}},
+ 'actions/runs/300':{id:300,workflow_id:315863138,path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',head_branch:'main',head_sha:M,repository:repo,head_repository:repo,actor:bot,triggering_actor:bot,run_attempt:1}
+ };const posts=[],receipts=[],claims=[];
+ const args={identity,branch,publisherRunId:200,publisherAttempt:1,get:async p=>{if(p.startsWith('git/ref/'))return {status:404,data:{message:'Not Found',documentation_url:'https://docs.github.com/rest/git/refs'}};assert.ok(Object.hasOwn(records,p),p);return {status:200,data:structuredClone(records[p])}},post:async(p,b)=>{posts.push([p,b]);return {status:200,data:{workflow_run_id:300,run_url:'https://api.github.com/repos/'+REPO+'/actions/runs/300',html_url:'https://github.com/'+REPO+'/actions/runs/300'}}},acquire:async(s,owner)=>{claims.push([s,owner]);const {claimIdentity}=await import('./cd-atomic-claim.mjs');return {acquired:true,ref:claimIdentity(s).ref,commitSha:C}},verifyClaim:async()=>{},recordReceipt:async r=>receipts.push(r)};
+ return {args,records,posts,receipts,claims};
+}
+test('native dispatcher acquires once and persists typed receipt before observation',async()=>{const f=fixture();let persisted=false;const get=f.args.get;f.args.recordReceipt=async r=>{persisted=true;f.receipts.push(r)};f.args.get=async p=>{if(p==='actions/runs/300')assert.equal(persisted,true);return get(p)};const result=await dispatchNativeInstallerOnce(f.args);assert.equal(result.eventSha,M);assert.equal(f.posts.length,1);assert.equal(f.claims.length,1);assert.equal(f.claims[0][0].version,'0.0.0.0');assert.equal(f.posts[0][1].inputs.expected_event_sha,M);assert.equal(Object.hasOwn(f.posts[0][1].inputs,'expected_package_sha'),false);assert.equal(f.receipts[0].schema,'mid.installer-dispatch-receipt.v2');assert.equal(Object.hasOwn(f.receipts[0],'packageSha'),false)});
+for(const [name,mutate] of [
+ ['source attempt',f=>f.records['actions/runs/100'].run_attempt=1],['tree',f=>f.records['git/commits/'+M].tree.sha=B],['stable drift',f=>f.records['branches/mid-stable'].commit.sha=H],['existing installer',f=>f.records['actions/workflows/315863138/runs?head_sha='+M+'&per_page=100']={total_count:1,workflow_runs:[{id:999}]}],['publisher',f=>f.records['actions/runs/200'].head_sha=M]
+])test('native '+name+' fails before claim/POST',async()=>{const f=fixture();mutate(f);await assert.rejects(dispatchNativeInstallerOnce(f.args));assert.equal(f.claims.length,0);assert.equal(f.posts.length,0)});
+test('unknown claim absence fails closed',async()=>{const f=fixture(),get=f.args.get;f.args.get=p=>p.startsWith('git/ref/')?{status:404}:get(p);await assert.rejects(dispatchNativeInstallerOnce(f.args),/CLAIM_NOT_ABSENT/);assert.equal(f.posts.length,0)});
+test('final ref drift after acquired claim forbids POST',async()=>{const f=fixture(),acquire=f.args.acquire;f.args.acquire=async(...a)=>{const c=await acquire(...a);f.records['branches/main'].commit.sha=H;return c};await assert.rejects(dispatchNativeInstallerOnce(f.args),/REF_DRIFT/);assert.equal(f.claims.length,1);assert.equal(f.posts.length,0)});
+test('unknown POST never retries',async()=>{const f=fixture();let n=0;f.args.post=async()=>{n++;throw Error('network')};await assert.rejects(dispatchNativeInstallerOnce(f.args),/POST_UNKNOWN/);assert.equal(n,1);assert.equal(f.claims.length,1);assert.equal(f.receipts.length,0)});
+
+test('native materializer verifies raw Git projection and exact host inputs without ZIP',()=>{
+ const tmp=mkdtempSync(join(tmpdir(),'mid-native-runtime-')),root=join(tmp,'repo'),target=join(tmp,'stage');mkdirSync(root);mkdirSync(target);
+ const git=(...args)=>execFileSync('git',['-C',root,...args],{encoding:'utf8'}).trim();
+ try{
+  git('init','--quiet');git('config','user.name','Synthetic fixture');git('config','user.email','fixture@example.invalid');
+  for(const name of ['package.json','package-lock.json','MID_BASELINE.json','MID_SOURCE_OF_TRUTH.md','src/index.js','worker/index.js','public/index.html','ios/App.swift']){mkdirSync(join(root,name,'..'),{recursive:true});writeFileSync(join(root,name),name==='package.json'?JSON.stringify({version:'0.9.85.604'}):'fixture '+name+'\n');}
+  writeFileSync(join(root,'MID-professional-replacement.zip'),'historical transport, never source');
+  git('add','.');git('commit','--quiet','-m','fixture base');const base=git('rev-parse','HEAD');
+  writeFileSync(join(root,'src/index.js'),'new exact native source\n');git('add','.');git('commit','--quiet','-m','fixture merge');
+  const merge=git('rev-parse','HEAD'),tree=git('rev-parse','HEAD^{tree}');
+  const helper=new URL('./git-native-shadow/',import.meta.url).pathname;
+  const projection=JSON.parse(execFileSync('python3',['-I','-B','-c','import json,sys;sys.path.insert(0,sys.argv[1]);from git_tree_source import source_identity;print(json.dumps(source_identity(sys.argv[2],sys.argv[3])))',helper,root,merge],{encoding:'utf8'}));
+  const identity={...fixture().args.identity,baseSha:base,workflowSha:base,mergeSha:merge,mergeTreeSha:tree,transport:{kind:'git-tree-v2',eventSha:merge,projection:projection.projection,sourceInventorySha256:projection.sourceInventorySha256,sourcePaths:projection.sourcePaths}};
+  const env={GITHUB_ACTIONS:'true',GITHUB_REPOSITORY:REPO,GITHUB_REPOSITORY_ID:String(repo.id),GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_JOB:'prepare_release',GITHUB_REF:'refs/heads/main',GITHUB_REF_PROTECTED:'true',GITHUB_WORKFLOW_REF:REPO+'/.github/workflows/install-mid.yml@refs/heads/main',GITHUB_SHA:merge,GITHUB_WORKFLOW_SHA:merge,MID_RELEASE_TRANSPORT:'git-tree-v2',MID_RELEASE_IDENTITY_JSON:JSON.stringify(identity),GITHUB_ACTOR:bot.login};
+  const event={repository:repo,inputs:{source_transport:'git-tree-v2',expected_event_sha:merge,release_identity:env.MID_RELEASE_IDENTITY_JSON}};
+  assert.deepEqual(nativeInstallerIdentity(env,event),identity);
+  for(const patch of [{GITHUB_ACTOR:'foreign'},{GITHUB_SHA:base},{MID_RELEASE_TRANSPORT:'legacy-zip-v1'}])assert.throws(()=>nativeInstallerIdentity({...env,...patch},event));
+  assert.throws(()=>nativeInstallerIdentity(env,{...event,inputs:{...event.inputs,expected_package_sha:merge}}));
+  const result=materializeNativeInstallerSource({identity,root,target});assert.equal(result.releaseAuthorized,false);assert.equal(result.sourceInventorySha256,projection.sourceInventorySha256);assert.equal(readFileSync(join(target,'src/index.js'),'utf8'),'new exact native source\n');
+  assert.throws(()=>readFileSync(join(target,'MID-professional-replacement.zip')),{code:'ENOENT'});
+  assert.throws(()=>materializeNativeInstallerSource({identity,root,target}),/STAGING/);
+  const empty=join(tmp,'empty');mkdirSync(empty);assert.throws(()=>materializeNativeInstallerSource({identity:{...identity,mergeTreeSha:B},root,target:empty}),/CHECKOUT/);
+ }finally{rmSync(tmp,{recursive:true,force:true});}
+});
+test('legacy policy emits no native identity and native selection requires merge checkout',()=>{
+ const root=mkdtempSync(join(tmpdir(),'mid-native-policy-'));try{mkdirSync(join(root,'tools/ci'),{recursive:true});const p=join(root,'tools/ci/release-transport-policy.json');writeFileSync(p,JSON.stringify({schema:'mid.release-transport-policy.v1',transport:'legacy-zip-v1'}));assert.deepEqual(selectReleaseTransport({},root),{transport:'legacy-zip-v1'});writeFileSync(p,JSON.stringify({schema:'mid.release-transport-policy.v1',transport:'git-tree-v2'}));assert.throws(()=>selectReleaseTransport({},root),/MERGED_CHECKOUT/);writeFileSync(p,JSON.stringify({schema:'mid.release-transport-policy.v1',transport:'unknown'}));assert.throws(()=>selectReleaseTransport({},root),/POLICY/);}finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test('staged native workflow has exact inert and RUC profiles while .603 keeps its admitted Installer',async()=>{
+ const {createHash}=await import('node:crypto');const {installerInertJobNames}=await import('./mid-installer-dispatch.mjs');
+ const staged=readFileSync(new URL('../../ci/github/staged/native-install-mid.yml',import.meta.url));
+ const blob=createHash('sha1').update('blob '+staged.length+'\0').update(staged).digest('hex');
+ assert.equal(installerInertJobNames(blob)?.length,15);
+ assert.ok(readFileSync(new URL('../ruc/resolve_fast_pages_base.py',import.meta.url),'utf8').includes("'"+blob+"': (CATALOG_SIGNER_JOB,)"));
+ const active=readFileSync(new URL('../../ci/github/workflows/install-mid.yml',import.meta.url));
+ assert.ok(active.equals(readFileSync(new URL('../../.github/workflows/install-mid.yml',import.meta.url))));
+ assert.ok(active.equals(readFileSync(new URL('../../workflow-patches/install-mid.yml',import.meta.url))));
+ assert.notEqual(active.equals(staged),true);assert.equal(JSON.parse(readFileSync(new URL('./release-transport-policy.json',import.meta.url))).transport,'legacy-zip-v1');
+});

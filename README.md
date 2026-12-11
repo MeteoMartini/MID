@@ -74,12 +74,12 @@ npm run test:regressions  # Nur Regressionstests
 Der reguläre Veröffentlichungspfad ist:
 
 ```
-Source-PR → Source-PR-Gate → Auto-Merge → Release-ZIP → Installer → Worker/Pages-Prüfung → Stable-Promotion
+Source-PR → Source-PR-Gate → SHA-Bot-Merge → qualifizierter Git-/Legacy-Quelltransport → bestehender Installer → Worker/Pages-Prüfung → Stable-Promotion → Release-Katalog
 ```
 
 Direkte Änderungen an `main` oder `mid-stable` sind nicht zulässig. Siehe [AGENTS.md](AGENTS.md) für die vollständigen Regeln.
 
-Die Git-native Release-Pipeline v2 befindet sich in [Qualifikation](docs/releases/MID_GIT_NATIVE_RELEASE_V2_MIGRATION.md). Der oben genannte produktive Pfad bleibt bis zur kontrollierten Umstellung gültig.
+Die Auswahl und Aktivierung des Quelltransports richtet sich nach dem [zentralen Transportvertrag](docs/releases/MID_RELEASE_TRAIN_PREPARATION.md). Git-native v2 ersetzt nach vollständiger geschützter Cutover-Promotion den obligatorischen Quellcode-ZIP-Commit durch eine verifizierte Git-Tree-Projektion. Bis dahin bleibt der tatsächlich promovierte Legacy-Pfad verbindlich; [historische Abnahmebelege](docs/releases/MID_GIT_NATIVE_RELEASE_V2_MIGRATION.md) bleiben erhalten.
 
 ## Repository-Struktur
 

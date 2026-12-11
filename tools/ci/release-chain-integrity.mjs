@@ -1,3 +1,4 @@
+import {validateReleaseIdentity} from './git-native-shadow/release-identity-v2.mjs';
 // MID read-only cross-gate release observation. This is NOT a signing, reuse or deployment gate.
 // Inputs MUST be fetched independently from GitHub; no release authorization can be inferred.
 const SHA=/^[a-f0-9]{40}$/;
@@ -82,8 +83,10 @@ function observeCurrentInstaller(installMap){
  return attempt;
 }
 export function inspectPublishedChain(e){
- if(!isObj(e)||!['mid.readonly-release-chain.v1','mid.readonly-release-chain.v2'].includes(e.schema)||e.repository!=='MeteoMartini/MID'||!versionParts(e.version))fail('Unknown provenance/schema/version');
- const current=e.schema==='mid.readonly-release-chain.v2';
+ if(!isObj(e)||!['mid.readonly-release-chain.v1','mid.readonly-release-chain.v2','mid.readonly-release-chain.v3'].includes(e.schema)||e.repository!=='MeteoMartini/MID'||!versionParts(e.version))fail('Unknown provenance/schema/version');
+ const native=e.schema==='mid.readonly-release-chain.v3';
+ const current=e.schema==='mid.readonly-release-chain.v2'||native;
+ if(native){validateReleaseIdentity(e.releaseIdentity);if(e.releaseIdentity.transport.kind!=='git-tree-v2'||Object.hasOwn(e,'packageCommit')||Object.hasOwn(e,'packageFiles'))fail('Native transport identity');}
  // Historical v1 remains a descriptive legacy report only. Do not silently downgrade modern releases.
  if(!current&&atLeast527(e.version))fail('Current release requires v2 job inventory');
  if(current){
@@ -110,13 +113,21 @@ export function inspectPublishedChain(e){
  if(current&&requiredJobs(e.botJobs,[botJob],botRun,'Bot').size!==1)fail('Unknown Bot job');
  // A workflow_run bot follows terminal Source evidence. Bot/Installer overlap is separately permitted.
  if(bot.first<source.last||bot.last<source.last)fail('Source/Bot impossible ordering');
- sha(mergeCommit?.sha,'merge commit');sha(packageCommit?.sha,'package commit');
+ sha(mergeCommit?.sha,'merge commit');if(!native)sha(packageCommit?.sha,'package commit');
  if(!Array.isArray(mergeCommit.parents)||mergeCommit.parents.length!==1||mergeCommit.parents[0]?.sha!==pr.baseSha)fail('Merged Source parent is not the verified PR base');
- if(!Array.isArray(packageCommit?.parents)||packageCommit.parents.length!==1||packageCommit.parents[0]?.sha!==mergeCommit.sha)fail('Package parent is not Source merge');
- if(!Array.isArray(packageFiles)||packageFiles.length!==1||packageFiles[0]?.filename!=='MID-professional-replacement.zip'||packageFiles[0]?.status!=='added')fail('Package not ZIP-only');
- if(!Array.isArray(stableCommit.parents)||stableCommit.parents.length!==1||stableCommit.parents[0]?.sha!==packageCommit.sha)fail('Stable parent not package');
- if(installerRun?.head_sha!==packageCommit.sha)fail('Installer did not use package SHA');
- const installer=checkRun(installerRun,'MID-Release aus ZIP installieren und veröffentlichen','.github/workflows/install-mid.yml','workflow_dispatch',packageCommit.sha);
+ let installerEvent;
+ if(native){
+  const r=e.releaseIdentity;
+  if(r.pr!==pr.number||r.baseSha!==pr.baseSha||r.headSha!==pr.headSha||r.mergeSha!==mergeCommit.sha||r.mergeTreeSha!==mergeCommit.tree?.sha||r.version!==e.version||r.sourceRunId!==sourceRun.id||r.sourceAttempt!==sourceRun.run_attempt||stableCommit.parents?.length!==1||stableCommit.parents[0].sha!==r.mergeSha)fail('Native promoted lineage');
+  installerEvent=r.transport.eventSha;
+ }else{
+  if(!Array.isArray(packageCommit?.parents)||packageCommit.parents.length!==1||packageCommit.parents[0]?.sha!==mergeCommit.sha)fail('Package parent is not Source merge');
+  if(!Array.isArray(packageFiles)||packageFiles.length!==1||packageFiles[0]?.filename!=='MID-professional-replacement.zip'||packageFiles[0]?.status!=='added')fail('Package not ZIP-only');
+  if(!Array.isArray(stableCommit.parents)||stableCommit.parents.length!==1||stableCommit.parents[0]?.sha!==packageCommit.sha)fail('Stable parent not package');
+  installerEvent=packageCommit.sha;
+ }
+ if(installerRun?.head_sha!==installerEvent)fail('Installer did not use authenticated event SHA');
+ const installer=checkRun(installerRun,'MID-Release aus ZIP installieren und veröffentlichen','.github/workflows/install-mid.yml','workflow_dispatch',installerEvent);
  const mandatoryInstall=current?[...installerRequired.filter(n=>n!==prep),catalog]:installerRequired;
  const installMap=requiredJobs(installerJobs,mandatoryInstall,installerRun,'Installer');
  if(installerRequiresSignedBuild(e.version)&&!installMap.has(installerSigner))fail('Current release requires Installer build signer');
@@ -129,7 +140,7 @@ export function inspectPublishedChain(e){
   for(const [name,j] of installMap)if(!allowedLegacy.has(name)||!['success','skipped'].includes(j.conclusion))fail('Unknown legacy Installer job '+name);
  }
  if(installer.first<source.first||installer.first<bot.first||installer.last<bot.last)fail('Impossible installer order');
- return Object.freeze({schema:current?'mid.readonly-release-chain-result.v2':'mid.readonly-release-chain-result.v1',...(current?{pagesAttempt,jobProfile:'mid-527',sourceJobCount:sourceMap.size,botJobCount:e.botJobCount,installerJobCount:installMap.size}:{}),version:e.version,prNumber:pr.number,sourceHeadSha:pr.headSha,packageSha:packageCommit.sha,stableSha:mainSha,sourceSeconds:Math.round((source.last-source.first)/1000),botSeconds:Math.round((bot.last-bot.first)/1000),installerSeconds:Math.round((installer.last-installer.first)/1000),sourceToInstallerEndSeconds:Math.round((installer.last-source.first)/1000),releaseAuthorized:false,reuseAuthorized:false,signatureVerified:false,interpretation:'Descriptive read-only job and SHA lineage. Independently validated signature, A/B artifact parity and release authorization NOT provided.'});
+ return Object.freeze({schema:native?'mid.readonly-release-chain-result.v3':current?'mid.readonly-release-chain-result.v2':'mid.readonly-release-chain-result.v1',...(current?{pagesAttempt,jobProfile:'mid-527',sourceJobCount:sourceMap.size,botJobCount:e.botJobCount,installerJobCount:installMap.size}:{}),version:e.version,prNumber:pr.number,sourceHeadSha:pr.headSha,...(native?{eventSha:installerEvent,releaseIdentity:e.releaseIdentity}:{packageSha:packageCommit.sha}),stableSha:mainSha,sourceSeconds:Math.round((source.last-source.first)/1000),botSeconds:Math.round((bot.last-bot.first)/1000),installerSeconds:Math.round((installer.last-installer.first)/1000),sourceToInstallerEndSeconds:Math.round((installer.last-source.first)/1000),releaseAuthorized:false,reuseAuthorized:false,signatureVerified:false,interpretation:'Descriptive read-only job and SHA lineage. Independently validated signature, A/B artifact parity and release authorization NOT provided.'});
 }
 
 // A narrow read-only view of the existing Installer topology for event wakeups.

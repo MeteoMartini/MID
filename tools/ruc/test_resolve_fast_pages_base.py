@@ -730,7 +730,8 @@ class InstallerPagesResolverTest(unittest.TestCase):
         }]
         if workflow_sha in ('93ec7e7157a9ad98f0505f54ba2bd56f07267461',
                             'dc4cb28eda0c2bd579f5562b44d387c9f7e518f2',
-                            'f19bca35799d1b7402153fccde7c0e74f6fbb18f'):
+                            'f19bca35799d1b7402153fccde7c0e74f6fbb18f',
+                            '2a7ba2753d0a341c35958b47239cf41cda17d027'):
             by_name[CATALOG_SIGNER_JOB] = {
                 **make_job(90, CATALOG_SIGNER_JOB), 'conclusion': 'success',
                 'steps': [{'name': name, 'conclusion': 'success'}
@@ -749,7 +750,8 @@ class InstallerPagesResolverTest(unittest.TestCase):
                                  23 if workflow_sha in (
                                      '93ec7e7157a9ad98f0505f54ba2bd56f07267461',
                                      'dc4cb28eda0c2bd579f5562b44d387c9f7e518f2',
-                            'f19bca35799d1b7402153fccde7c0e74f6fbb18f') else 22)
+                            'f19bca35799d1b7402153fccde7c0e74f6fbb18f',
+                            '2a7ba2753d0a341c35958b47239cf41cda17d027') else 22)
                 self.assertEqual(self.resolve()['artifact_id'], 4)
 
     def test_signed_catalog_profile_never_accepts_another_graph_or_unverified_signer(self):
@@ -760,7 +762,8 @@ class InstallerPagesResolverTest(unittest.TestCase):
                 (profile, case)
                 for profile in ('93ec7e7157a9ad98f0505f54ba2bd56f07267461',
                                 'dc4cb28eda0c2bd579f5562b44d387c9f7e518f2',
-                            'f19bca35799d1b7402153fccde7c0e74f6fbb18f')
+                            'f19bca35799d1b7402153fccde7c0e74f6fbb18f',
+                            '2a7ba2753d0a341c35958b47239cf41cda17d027')
                 for case in cases):
             with self.subTest(workflow_sha=workflow_sha, case=case):
                 self.setUp()

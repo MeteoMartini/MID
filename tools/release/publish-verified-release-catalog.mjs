@@ -7,6 +7,7 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {githubApi} from './github-catalog-api.mjs';
 import {validMidCatalogNotes} from './release-notes-schema.mjs';
+import {stableReleaseIdentityEntry,decodeStableReleaseIdentity} from '../ci/release-reservation-observation.mjs';
 
 const REPO='MeteoMartini/MID';
 const SHA=/^[a-f0-9]{40}$/;
@@ -61,10 +62,13 @@ export function verifyMidTagReservation({createdTag,readback,tag,sha}={}){
 // A duplicate/no-op Installer may confirm an already-issued catalog receipt,
  // but must NEVER generate or backfill a new tag on its own event SHA.
 export function verifyMidNoopCatalog({sha,versions,notes,currentRun,currentRunId,
- tagRef,existingRelease,latestRelease,previousRun,packageSha}={}){
+ tagRef,existingRelease,latestRelease,previousRun,packageSha,eventSha}={}){
  const version=versions?.package,tag='v'+version;
+ // Keep transport identities distinct: native callers provide eventSha only.
+ if(eventSha!==undefined&&packageSha!==undefined)return false;
+ const previousEvent=eventSha??packageSha;
  const keys=['baseline','notes','package','public','registry','source'];
- if(!SHA.test(sha||'')||!SHA.test(packageSha||'')||!VERSION.test(version||'')||
+ if(!SHA.test(sha||'')||!SHA.test(previousEvent||'')||!VERSION.test(version||'')||
    !versions||Object.keys(versions).sort().join('|')!==keys.join('|')||
    keys.some(k=>versions[k]!==version)||notes?.version!==version||
    notes?.schema!==1||!Array.isArray(notes.external)||notes.external.length===0||
@@ -84,7 +88,7 @@ export function verifyMidNoopCatalog({sha,versions,notes,currentRun,currentRunId
     previousRun?.id!==oldId||previousRun.status!=='completed'||
     previousRun.conclusion!=='success'||previousRun.event!=='workflow_dispatch'||
     previousRun.path!=='.github/workflows/install-mid.yml'||
-    previousRun.head_sha!==packageSha||previousRun.repository?.full_name!==REPO)
+    previousRun.head_sha!==previousEvent||previousRun.repository?.full_name!==REPO)
   return false;
  const body=renderMidCatalogBody({tag,notes,sha,runId:oldId});
  return verifyMidExistingCatalogLatest({existingRelease,tagRef,latestRelease,tag,sha,body});
@@ -121,7 +125,7 @@ export function verifyMidExistingCatalogLatest({existingRelease,tagRef,latestRel
 
 export function assessMidCatalogEvidence(data={}){
  const {repo,releaseSha,localSha,mainSha,stableSha,versions,notes,
-  run,runId,attempt,jobs,stableCommit,packageCommit,packageCompare,
+  run,runId,attempt,jobs,stableCommit,packageCommit,packageCompare,stableTree,identityBlob,
   tagRef,existingRelease}=data;
  if(repo!==REPO||![releaseSha,localSha,mainSha,stableSha].every(x=>SHA.test(x||'')))
   return block('INVALID_SHA_OR_REPOSITORY');
@@ -139,6 +143,16 @@ export function assessMidCatalogEvidence(data={}){
    run.path!=='.github/workflows/install-mid.yml'||
    run.event!=='workflow_dispatch'||run.status!=='in_progress'||run.conclusion!==null)
   return block('INVALID_INSTALLER_RUN');
+ let nativeIdentity;
+ try{
+  const entry=stableReleaseIdentityEntry(stableCommit,stableTree);
+  nativeIdentity=entry?decodeStableReleaseIdentity(stableCommit,entry,identityBlob):null;
+ }catch{return block('NATIVE_STABLE_IDENTITY_INVALID');}
+ if(nativeIdentity){
+  if(stableCommit?.sha!==releaseSha||nativeIdentity.version!==version||
+     run.head_sha!==nativeIdentity.transport.eventSha||packageCommit!=null||packageCompare!=null)
+   return block('RELEASE_STABLE_NATIVE_LINEAGE_MISMATCH');
+ }else{
  const zipSha=packageCommit?.sha;
  const mergeSha=packageCommit?.parents?.[0]?.sha;
  if(stableCommit?.sha!==releaseSha||stableCommit.parents?.length!==1||
@@ -153,6 +167,7 @@ export function assessMidCatalogEvidence(data={}){
     packageCompare.files[0]?.filename!=='MID-professional-replacement.zip'||
     !['added','modified'].includes(packageCompare.files[0]?.status))
   return block('PACKAGE_NOT_ZIP_ONLY_OR_UNPROVEN');
+ }
  if(!Array.isArray(jobs)||jobs.length===0||jobs.length>=100)return block('INCOMPLETE_JOB_INVENTORY');
  const catalogJobs=jobs.filter(j=>j?.name==='SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren');
  if(catalogJobs.length!==1||catalogJobs[0].status!=='in_progress'||catalogJobs[0].conclusion!==null)
@@ -237,12 +252,21 @@ export function publishMidCatalogFromInstaller(){
  const run=githubApi('repos/'+REPO+'/actions/runs/'+runId);
  const inventory=githubApi('repos/'+REPO+'/actions/runs/'+runId+'/jobs?per_page=100');
  const stableCommit=githubApi('repos/'+REPO+'/git/commits/'+sha);
- const packageSha=stableCommit?.parents?.[0]?.sha;
- if(!SHA.test(packageSha||''))throw Error('No verified package parent');
- const packageCommit=githubApi('repos/'+REPO+'/git/commits/'+packageSha);
- const mergeSha=packageCommit?.parents?.[0]?.sha;
- if(!SHA.test(mergeSha||''))throw Error('No verified Source merge parent');
- const packageCompare=githubApi('repos/'+REPO+'/compare/'+mergeSha+'...'+packageSha);
+ const stableTree=githubApi('repos/'+REPO+'/git/trees/'+stableCommit?.tree?.sha+'?recursive=1');
+ const entry=stableReleaseIdentityEntry(stableCommit,stableTree);
+ const identityBlob=entry?githubApi('repos/'+REPO+'/git/blobs/'+entry.sha):null;
+ const nativeIdentity=entry?decodeStableReleaseIdentity(stableCommit,entry,identityBlob):null;
+ const eventSha=stableCommit?.parents?.[0]?.sha;
+ if(!SHA.test(eventSha||''))throw Error('No verified Installer event parent');
+ // Native merge events are never relabelled as package SHAs. Legacy still
+ // requires its distinct one-commit, ZIP-only Source merge successor.
+ let packageCommit=null,packageCompare=null;
+ if(!nativeIdentity){
+  packageCommit=githubApi('repos/'+REPO+'/git/commits/'+eventSha);
+  const mergeSha=packageCommit?.parents?.[0]?.sha;
+  if(!SHA.test(mergeSha||''))throw Error('No verified Source merge parent');
+  packageCompare=githubApi('repos/'+REPO+'/compare/'+mergeSha+'...'+eventSha);
+ }
  if(!Array.isArray(inventory.jobs)||inventory.total_count!==inventory.jobs.length)
   throw Error('Installer jobs truncated');
  const tag='v'+version;
@@ -265,7 +289,7 @@ export function publishMidCatalogFromInstaller(){
   if(refSha('main')!==sha||refSha('mid-stable')!==sha||
      git.stdout.trim()!==sha||
      !verifyMidNoopCatalog({sha,versions,notes,currentRun:run,currentRunId:runId,
-       tagRef:freshTagRef,existingRelease:freshRelease,latestRelease,previousRun,packageSha}))
+       tagRef:freshTagRef,existingRelease:freshRelease,latestRelease,previousRun,...(nativeIdentity?{eventSha}:{packageSha:eventSha})}))
    throw Error('No-op requires existing exact verified latest Catalog; no new publication');
   console.log('MID_GITHUB_CATALOG_NOOP_VERIFIED='+JSON.stringify({sha,tag,runId,catalogOnly:true}));
   return;
@@ -274,7 +298,7 @@ export function publishMidCatalogFromInstaller(){
   repo:REPO,releaseSha:sha,localSha:git.stdout.trim(),
   mainSha:refSha('main'),stableSha:refSha('mid-stable'),
   versions,notes,run,runId,attempt,jobs:inventory.jobs,
-  stableCommit,packageCommit,packageCompare,tagRef,existingRelease
+  stableCommit,packageCommit,packageCompare,stableTree,identityBlob,tagRef,existingRelease
  });
  if(evidence.state==='EXISTS'){
   const latestRelease=githubApi('repos/'+REPO+'/releases/latest');

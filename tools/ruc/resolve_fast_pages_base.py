@@ -163,6 +163,8 @@ CATALOG_SIGNER_STEPS = (
     'Signierten Installer-Buildbeleg übertragen',
 )
 CATALOG_ONLY_INSTALLER_PROFILES = {
+    # Reviewed staged native successor; exact graph, no activation authority.
+    '2a7ba2753d0a341c35958b47239cf41cda17d027': (CATALOG_SIGNER_JOB,),
     # .594: only bounded finalizer status retry; unchanged jobs/signing contract.
     'f19bca35799d1b7402153fccde7c0e74f6fbb18f': (CATALOG_SIGNER_JOB,),
     'f524bb0b7eaa9b86c350194472ae56e16b10eac1': (),

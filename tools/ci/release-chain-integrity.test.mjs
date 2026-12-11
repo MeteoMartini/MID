@@ -165,3 +165,12 @@ test('bootstrap .573 remains an exact legacy observation; activation is .574 and
  // A signer that happens to be present in a legacy inventory is never ignored.
  const g=signedInstallerFixture();g.version='0.9.85.573';g.installerJobs.find(j=>j.name==='Installer-Build unabhängig prüfen und signieren').conclusion='failure';assert.throws(()=>inspectPublishedChain(g));
 });
+
+test('native chain retains original full job chronology and carries merge identity without a package alias',()=>{
+ const f=original527();f.schema='mid.readonly-release-chain.v3';
+ const event=f.pr.mergeSha,tree='c'.repeat(40);f.mergeCommit.tree={sha:tree};
+ f.releaseIdentity={schema:'mid.release-identity.v2',repository:f.repository,repositoryId:1305110795,version:f.version,pr:f.pr.number,baseSha:f.pr.baseSha,headSha:f.pr.headSha,mergeSha:event,mergeTreeSha:tree,workflowSha:f.pr.baseSha,sourceRunId:f.sourceRun.id,sourceAttempt:f.sourceRun.run_attempt,transport:{kind:'git-tree-v2',eventSha:event,projection:'mid.prebuild-source.v1',sourceInventorySha256:'c'.repeat(64),sourcePaths:12}};
+ delete f.packageCommit;delete f.packageFiles;f.installerRun.head_sha=event;for(const j of f.installerJobs)j.head_sha=event;f.stableCommit.parents=[{sha:event}];
+ const r=inspectPublishedChain(f);assert.equal(r.eventSha,event);assert.equal(Object.hasOwn(r,'packageSha'),false);assert.equal(r.pagesAttempt,2);assert.equal(r.signatureVerified,false);
+ for(const mutate of [x=>x.releaseIdentity.sourceRunId++,x=>x.releaseIdentity.mergeTreeSha='4'.repeat(40),x=>x.stableCommit.parents[0].sha=x.pr.baseSha,x=>x.packageCommit={sha:event},x=>x.installerJobs[0].conclusion='failure']){const bad=structuredClone(f);mutate(bad);assert.throws(()=>inspectPublishedChain(bad));}
+});

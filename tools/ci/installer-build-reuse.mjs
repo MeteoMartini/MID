@@ -1,6 +1,7 @@
 // Same-run Installer build reuse boundary. Pure validators grant no release,
 // promotion or test-result authority. The isolated native adapter must supply
 // original API responses, original archives and successful online Sigstore output.
+import {validateReleaseIdentity} from './git-native-shadow/release-identity-v2.mjs';
 import {createHash} from 'node:crypto';
 import {isDeepStrictEqual as same} from 'node:util';
 import {validateManifest} from './build-parity.mjs';
@@ -37,10 +38,20 @@ export const INSTALLER_BUILD_STEPS=Object.freeze([
  'Unveränderlichen Snapshot übertragen'
 ]);
 
-function context(c){
- if(!keys(c,'repo,repoId,runId,attempt,packageSha')||c.repo!==REPO||c.repoId!==RID||!pos(c.runId)||!pos(c.attempt)||c.attempt>20||!matches(SHA,c.packageSha))fail('CONTEXT');
+export function installerReleaseContext(c){
+ const native=keys(c,'repo,repoId,runId,attempt,eventSha,releaseIdentity');
+ const legacy=keys(c,'repo,repoId,runId,attempt,packageSha');
+ if((!native&&!legacy)||c.repo!==REPO||c.repoId!==RID||!pos(c.runId)||!pos(c.attempt)||c.attempt>20)fail('CONTEXT');
+ if(native){
+  validateReleaseIdentity(c.releaseIdentity);
+  if(c.releaseIdentity.transport.kind!=='git-tree-v2'||c.eventSha!==c.releaseIdentity.transport.eventSha)fail('CONTEXT');
+ }else if(!matches(SHA,c.packageSha))fail('CONTEXT');
  return c;
 }
+const context=installerReleaseContext;
+export function installerEventSha(c){context(c);return Object.hasOwn(c,'eventSha')?c.eventSha:c.packageSha;}
+export function installerSnapshotContext(c){context(c);return Object.hasOwn(c,'eventSha')?{eventSha:c.eventSha,releaseIdentity:c.releaseIdentity}:{packageSha:c.packageSha};}
+
 function completeInventory(v,field){
  const a=v?.[field];
  if(!pos(v?.total_count)||v.total_count>=100||!Array.isArray(a)||a.length!==v.total_count||new Set(a.map(x=>x?.id)).size!==a.length)fail('INVENTORY');
@@ -65,10 +76,10 @@ function successfulStep(job,name){
 // build cannot replace the original pre-build capture, regardless of its name.
 export function inspectInstallerBuildProducer({run,attempt,jobs,artifacts},c){
  context(c);
- for(const r of [run,attempt])if(r?.id!==c.runId||r.run_attempt!==c.attempt||r.head_sha!==c.packageSha||r.event!=='workflow_dispatch'||r.head_branch!=='main'||r.path!=='.github/workflows/install-mid.yml'||r.repository?.id!==RID||r.repository.full_name!==REPO||r.head_repository?.id!==RID||r.head_repository.full_name!==REPO||!pos(r.workflow_id)||!['in_progress','completed'].includes(r.status)||r.status==='completed'&&r.conclusion!=='success')fail('RUN');
+ for(const r of [run,attempt])if(r?.id!==c.runId||r.run_attempt!==c.attempt||r.head_sha!==installerEventSha(c)||r.event!=='workflow_dispatch'||r.head_branch!=='main'||r.path!=='.github/workflows/install-mid.yml'||r.repository?.id!==RID||r.repository.full_name!==REPO||r.head_repository?.id!==RID||r.head_repository.full_name!==REPO||!pos(r.workflow_id)||!['in_progress','completed'].includes(r.status)||r.status==='completed'&&r.conclusion!=='success')fail('RUN');
  if(run.workflow_id!==attempt.workflow_id)fail('RUN');
  const list=completeInventory(jobs,'jobs');
- if(new Set(list.map(j=>j.name)).size!==list.length||list.some(j=>!pos(j.id)||j.run_id!==c.runId||j.run_attempt!==c.attempt||j.head_sha!==c.packageSha))fail('JOBS');
+ if(new Set(list.map(j=>j.name)).size!==list.length||list.some(j=>!pos(j.id)||j.run_id!==c.runId||j.run_attempt!==c.attempt||j.head_sha!==installerEventSha(c)))fail('JOBS');
  const core=list.filter(j=>j.name==='Release-Core, Build, Audit und iOS prüfen');
  if(core.length!==1)fail('CORE');
  const job=core[0];
@@ -83,7 +94,7 @@ export function inspectInstallerBuildProducer({run,attempt,jobs,artifacts},c){
   const found=inventory.filter(a=>a.name===prefix+'-'+c.runId+'-'+c.attempt);
   if(found.length!==1)fail('ARTIFACT');
   const a=found[0],w=a.workflow_run,s=successfulStep(job,stepName),createdAt=canonicalInstallerApiTime(a.created_at),expiresAt=canonicalInstallerApiTime(a.expires_at);
-  if(!pos(a.id)||a.expired!==false||!matches(/^sha256:[a-f0-9]{64}$/,a.digest)||!pos(a.size_in_bytes)||a.size_in_bytes>max||w?.id!==c.runId||w.repository_id!==RID||w.head_repository_id!==RID||w.head_branch!=='main'||w.head_sha!==c.packageSha||!contains(createdAt,s.started_at,s.completed_at)||!expiresAt||Date.parse(expiresAt)<=Date.parse(createdAt))fail('ARTIFACT');
+  if(!pos(a.id)||a.expired!==false||!matches(/^sha256:[a-f0-9]{64}$/,a.digest)||!pos(a.size_in_bytes)||a.size_in_bytes>max||w?.id!==c.runId||w.repository_id!==RID||w.head_repository_id!==RID||w.head_branch!=='main'||w.head_sha!==installerEventSha(c)||!contains(createdAt,s.started_at,s.completed_at)||!expiresAt||Date.parse(expiresAt)<=Date.parse(createdAt))fail('ARTIFACT');
   selected[key]={id:a.id,name:a.name,digest:a.digest,size:a.size_in_bytes,createdAt,expiresAt};
  }
  const capture=successfulStep(job,'Kanonische Installer-Eingaben vor dem Build erfassen');
@@ -113,7 +124,8 @@ export function verifyCapturedInstallerBuild(capture,manifest,parsed,observation
  context(c);validateManifest(manifest);
  if(!keys(capture,'schema,context,capturedAt,record,releaseAuthorized,reuseAuthorized')||capture.schema!=='mid.installer-build-inputs.v1'||capture.releaseAuthorized!==false||capture.reuseAuthorized!==false||!same(capture.context,c)||!contains(capture.capturedAt,observation.captureStartedAt,observation.captureCompletedAt))fail('CAPTURE');
  const r=capture.record,p=r?.preparation,o=r?.original;
- if(!keys(r,'original,preparation')||!keys(o,'sourceSha,treeSha,lockSha,environmentSha,node,npm,platform,arch,image')||!keys(p,'version,exactSha256,treeSha256,lockSha,sourceInventorySha256,sourceInventoryFiles')||!matches(VERSION,p.version)||!['exactSha256','treeSha256','lockSha','sourceInventorySha256'].every(k=>matches(HASH,p[k]))||!pos(p.sourceInventoryFiles)||p.sourceInventoryFiles>30000||o?.sourceSha!==c.packageSha)fail('CAPTURE_INPUTS');
+ if(!keys(r,'original,preparation')||!keys(o,'sourceSha,treeSha,lockSha,environmentSha,node,npm,platform,arch,image')||!keys(p,'version,exactSha256,treeSha256,lockSha,sourceInventorySha256,sourceInventoryFiles')||!matches(VERSION,p.version)||!['exactSha256','treeSha256','lockSha','sourceInventorySha256'].every(k=>matches(HASH,p[k]))||!pos(p.sourceInventoryFiles)||p.sourceInventoryFiles>30000||o?.sourceSha!==installerEventSha(c))fail('CAPTURE_INPUTS');
+ if(Object.hasOwn(c,'eventSha')&&(o.treeSha!==c.releaseIdentity.mergeTreeSha||p.version!==c.releaseIdentity.version))fail('CAPTURE_NATIVE_IDENTITY');
  const inputs={...o,preparedVersion:p.version,preparedLockSha:p.lockSha,preparedTreeSha256:p.treeSha256};
  if(!same(manifest.inputs,inputs)||manifest.identity.version!==p.version||!installerBuildTimeWithinStep(manifest.identity.builtAtUtc,observation.buildStartedAt,observation.buildCompletedAt))fail('CAPTURE_BUILD');
  const actualSource=installerSnapshotSourceInventory(parsed,p.version);
@@ -132,7 +144,8 @@ export function createInstallerBuildEvidence({capture,manifest,parsed,observatio
 export function validateInstallerBuildEvidence(r,now=Date.now()){
  if(!keys(r,'schema,context,scope,issuedAt,notAfter,observation,manifest,sourceInventory,releaseAuthorized,testResultsReused')||r.schema!=='mid.installer-build-evidence.v1'||r.scope!=='same-installer-run-attempt-web-build-only'||r.releaseAuthorized!==false||r.testResultsReused!==false)fail('EVIDENCE_SCHEMA');
  context(r.context);validateManifest(r.manifest);
- if(r.manifest.inputs.sourceSha!==r.context.packageSha||!r.manifest.inputs.preparedVersion||!keys(r.sourceInventory,'sourceInventorySha256,sourceInventoryFiles')||!matches(HASH,r.sourceInventory.sourceInventorySha256)||!pos(r.sourceInventory.sourceInventoryFiles)||r.sourceInventory.sourceInventoryFiles>30000)fail('EVIDENCE_INPUTS');
+ if(Object.hasOwn(r.context,'eventSha')&&(r.manifest.inputs.treeSha!==r.context.releaseIdentity.mergeTreeSha||r.manifest.identity.version!==r.context.releaseIdentity.version))fail('EVIDENCE_NATIVE_IDENTITY');
+ if(r.manifest.inputs.sourceSha!==installerEventSha(r.context)||!r.manifest.inputs.preparedVersion||!keys(r.sourceInventory,'sourceInventorySha256,sourceInventoryFiles')||!matches(HASH,r.sourceInventory.sourceInventorySha256)||!pos(r.sourceInventory.sourceInventoryFiles)||r.sourceInventory.sourceInventoryFiles>30000)fail('EVIDENCE_INPUTS');
  if(!Number.isFinite(now)||!stamp(r.issuedAt)||!stamp(r.notAfter)||Date.parse(r.issuedAt)>now+60000||Date.parse(r.notAfter)<=now||Date.parse(r.notAfter)<=Date.parse(r.issuedAt)||Date.parse(r.notAfter)-Date.parse(r.issuedAt)>7200000)fail('EVIDENCE_FRESHNESS');
  const o=r.observation;
  if(!keys(o,'coreJobId,artifacts,captureStartedAt,captureCompletedAt,buildStartedAt,buildCompletedAt')||!pos(o.coreJobId)||!['captureStartedAt','captureCompletedAt','buildStartedAt','buildCompletedAt'].every(k=>stamp(o[k]))||Date.parse(o.captureStartedAt)>Date.parse(o.captureCompletedAt)||Date.parse(o.captureCompletedAt)>Date.parse(o.buildStartedAt)||Date.parse(o.buildStartedAt)>Date.parse(o.buildCompletedAt)||Date.parse(o.buildCompletedAt)>Date.parse(r.issuedAt)||!keys(o.artifacts,'inputs,build,payload,snapshot'))fail('EVIDENCE_OBSERVATION');
@@ -146,7 +159,7 @@ export function validateInstallerBuildEvidence(r,now=Date.now()){
 }
 export function verifyInstallerReuseSignature(bytes,verified,c,now=Date.now()){
  context(c);
- const v=inspectInstallerSignatureEnvelope(bytes,verified,{eventSha:c.packageSha,runId:c.runId,attempt:c.attempt});
+ const v=inspectInstallerSignatureEnvelope(bytes,verified,{eventSha:installerEventSha(c),runId:c.runId,attempt:c.attempt});
  let r;try{r=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{fail('SIGNATURE_SUBJECT');}
  if(canonical(r)!==bytes.toString('utf8')||!same(r.context,c))fail('SIGNATURE_CONTEXT');
  validateInstallerBuildEvidence(r,now);
@@ -155,7 +168,7 @@ export function verifyInstallerReuseSignature(bytes,verified,c,now=Date.now()){
 }
 export function installerReuseVerificationArgs(file,c){
  context(c);
- return installerSignatureVerificationArgs(file,{eventSha:c.packageSha,runId:c.runId,attempt:c.attempt});
+ return installerSignatureVerificationArgs(file,{eventSha:installerEventSha(c),runId:c.runId,attempt:c.attempt});
 }
 // Caller must already have independently verified the signed subject and fresh
 // native observation. Input drift is not a license to accept altered provenance.
@@ -177,7 +190,7 @@ export async function collectInstallerBuildEvidence({context:c,get,download,deco
   if(!Buffer.isBuffer(b)||b.length!==a.size||'sha256:'+hash(b)!==a.digest||(total+=b.length)>85000000)fail('ARCHIVE_DIGEST');raw[k]=b;
  }
  const capture=await decodeJsonArchive(raw.inputs,'inputs.json',262144),manifest=await decodeJsonArchive(raw.build,'build.json',2097152);
- const parsed=parseInstallerSourceSnapshot(raw.snapshot,{...o.artifacts.snapshot,packageSha:c.packageSha});
+ const parsed=parseInstallerSourceSnapshot(raw.snapshot,{...o.artifacts.snapshot,...installerSnapshotContext(c)});
  verifyCapturedInstallerBuild(capture,manifest,parsed,o,c);
  await verifyPayload(raw.payload,manifest);
  const after=await snapshot();
