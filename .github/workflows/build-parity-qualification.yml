@@ -56,8 +56,6 @@ on:
       - .github/workflows/agent-source-release.yml
       - ci/github/workflows/attested-source-qualification.yml
       - .github/workflows/attested-source-qualification.yml
-
-# No release credentials, attestations permission or consumed production artifact.
       - MID_RELEASE_TARGET.json
       - tools/ci/cd-atomic-claim.mjs
       - tools/ci/git-native-shadow/build-transport-shadow.mjs
@@ -76,6 +74,7 @@ on:
       - tools/ci/git-native-shadow/installer-transport-shadow.mjs
       - tools/ci/git-native-shadow/git_tree_source.py
 
+# No release credentials, attestations permission or consumed production artifact.
 permissions:
   contents: read
   packages: read
