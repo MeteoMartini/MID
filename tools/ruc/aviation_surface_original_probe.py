@@ -23,6 +23,8 @@ from urllib.parse import unquote, urlsplit
 
 import numpy as np
 
+from aviation_surface_dwd_identity import require_documented_identity
+
 FIELDS = ('VIS', 'CEILING', 'WW', 'HSURF')
 SEMANTIC_UNITS = {'VIS': 'm', 'CEILING': 'm AMSL', 'WW': 'WMO code', 'HSURF': 'm AMSL'}
 HOUR = 3_600_000
@@ -132,6 +134,7 @@ def validate_field_policy(field, policy):
         if (not isinstance(v, list) or len(v) != 2 or type(v[0]) is not int or not 0 <= v[0] <= 255
                 or not (v[1] is None or isinstance(v[1], str) and re.fullmatch(r'-?\d+(?:\.\d+)?', v[1]))):
             raise ValueError('Invalid calibrated fixed-surface identity')
+    require_documented_identity(field, policy)
     if not all(isinstance(policy[k], str) and 0 < len(policy[k]) <= 128 for k in ('levelType', 'sourceUnit')):
         raise ValueError('Invalid calibrated level/unit')
     # No hidden unit conversion: a metric source must actually be metres.

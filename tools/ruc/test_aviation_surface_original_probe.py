@@ -20,8 +20,11 @@ GRID = ['c6b12daa91ad64045b26c1b6452a2a20', 47, 1, p.NATIVE_POINTS]
 
 
 def policy(field):
-    # Deliberately synthetic identities/ranges; NOT DWD calibration.
-    return {'parameter': [0, 0, 1], 'firstSurface': [1, '0'], 'secondSurface': [255, None],
+    # DWD-documented field identity, synthetic levels/ranges; NOT original calibration.
+    identities = {'VIS': ([0, 19, 0], 1, 255), 'CEILING': ([0, 6, 13], 2, 101),
+                  'WW': ([0, 19, 25], 1, 255), 'HSURF': ([0, 3, 6], 1, 101)}
+    parameter, first, second = identities[field]
+    return {'parameter': parameter, 'firstSurface': [first, '0'], 'secondSurface': [second, None],
             'levelType': 'surface', 'sourceUnit': '1' if field == 'WW' else 'm',
             'semanticUnit': p.SEMANTIC_UNITS[field], 'min': 0 if field in ('VIS', 'WW') else -500,
             'max': 99 if field == 'WW' else 100000, 'excludedFiniteValues': []}
@@ -116,6 +119,15 @@ class SourceProbeTests(unittest.TestCase):
         request, contract = fixture(); request['fields'].pop('CEILING')
         with self.assertRaises(ValueError): p.validate_inputs(request, contract)
 
+    def test_documented_identity_cannot_be_overridden_by_calibration(self):
+        for field in p.FIELDS:
+            for component in ('parameter', 'firstSurface', 'secondSurface'):
+                request, contract = fixture()
+                pol = contract['fields'][field]
+                pol[component][0] = 123
+                with self.subTest(field=field, component=component), self.assertRaises(ValueError):
+                    p.validate_inputs(request, contract)
+
     def test_explicit_missing_field_allowed(self):
         request, contract = fixture(); request['fields']['CEILING'] = None
         self.assertEqual(p.validate_inputs(request, contract), (p.utc_ms(RUN), p.utc_ms(RUN)))
@@ -174,7 +186,7 @@ class SourceProbeTests(unittest.TestCase):
             fake_eccodes.codes_get_array=lambda _g,k:[0,9999] if k=='values' else [1,0]
             fake_eccodes.codes_release=lambda g:released.append(g)
             grid = ['c6b12daa91ad64045b26c1b6452a2a20',47,1,2]
-            fake_header.inspect_grib_header=lambda g,expected:(run,(0,0,1,'surface',0,(1,Decimal(0)),(255,None),None,tuple(grid),'unstructured_grid',2))
+            fake_header.inspect_grib_header=lambda g,expected:(run,(0,19,0,'surface',0,(1,Decimal(0)),(255,None),None,tuple(grid),'unstructured_grid',2))
             fake_header.validate_time_window=lambda *args:validated.append(args)
             fake_inventory.assert_bitmap_decoding=lambda *args:validated.append(args)
             fake_inventory.native_coordinates=lambda *args:(coordinate_checks.append(args) or (np.array([50,51]),np.array([7,8]),{'synthetic':True}))
