@@ -34,6 +34,21 @@ export function productionBuildEnvironment(env,home,mergeSha){
  return result;
 }
 
+// Compare the actual host image in the authenticated reference, not a mutable runner label.
+// An early mismatch cannot establish any new payload or prepared-source parity.
+export function preflightProductionRunnerImage(reference,env){
+ const manifest=validateManifest(reference.manifest);
+ const image=env.ImageVersion;
+ assert.ok(typeof image==='string'&&/^[A-Za-z0-9._-]{1,100}$/.test(image)&&image!=='local-unqualified');
+ assert.ok(!env.MID_BUILD_CONTAINER_IMAGE);
+ const expected=manifest.inputs.image;
+ assert.ok(/^[A-Za-z0-9._-]{1,100}$/.test(expected)&&expected!=='local-unqualified');
+ return Object.freeze({...deny,schema:'mid.production-git-build-precheck.v1',
+  state:image===expected?'RUNNER_IMAGE_MATCHED':'HOLD_PRODUCTION_PARITY',
+  referenceImage:expected,runnerImage:image,buildExecuted:false,
+  inputDifferences:image===expected?[]:['image']});
+}
+
 export function compareProductionGitBuild(reference,direct,{mergeSha,mergeTreeSha}){
  assert.match(mergeSha,sha);assert.match(mergeTreeSha,sha);
  const a=validateManifest(reference.manifest),b=validateManifest(direct.manifest);
@@ -115,9 +130,14 @@ async function main(){
  const commit=await get('git/commits/'+context.packageSha);assert.equal(commit.sha,context.packageSha);assert.equal(commit.parents.length,1);
  const mergeSha=commit.parents[0].sha;assert.match(mergeSha,sha);
  const merge=await get('git/commits/'+mergeSha);assert.equal(merge.sha,mergeSha);assert.match(merge.tree.sha,sha);
- const result=runProductionGitBuild({reference:reference.evidence,mergeSha,mergeTreeSha:merge.tree.sha});
+ const preflight=preflightProductionRunnerImage(reference.evidence,e);
+ const result=preflight.state==='RUNNER_IMAGE_MATCHED'?runProductionGitBuild({reference:reference.evidence,mergeSha,mergeTreeSha:merge.tree.sha}):null;
  verifyInstallerReuseSignature(reference.bytes,reference.verified,context,Date.now());
  const after=await collectClosedPredecessor({baseSha:head,version,get,inspectInstaller:inspectInstallerJobObservation});assert.deepEqual(after,before);
+ if(!result){
+  console.log('MID_PRODUCTION_GIT_PREFLIGHT '+JSON.stringify({...preflight,context,stableSha:head,signatureVerified:true,referencePayloadBytesVerified:true,producerReobserved:true}));
+  throw Error('MID_PRODUCTION_GIT_BUILD_IMAGE_MISMATCH');
+ }
  console.log('MID_PRODUCTION_GIT_BUILD '+JSON.stringify({...result,context,stableSha:head,signatureVerified:true,payloadBytesVerified:true,producerReobserved:true}));
  assert.equal(result.state,'PRODUCTION_GIT_PAYLOAD_PARITY_OBSERVED');
 }
