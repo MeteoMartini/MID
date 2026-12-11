@@ -76,7 +76,7 @@ test('new native installer safety modules trigger original A/B qualification in 
 test('fan-in refuses invalid inputs and selector drift without granting authority',async()=>{
  const c=()=>({...fixture(),...testSelectors()});
  checkCase(planPublisherWakeup({...c(),workflowSha:null}),'HOLD_INPUT');
- checkCase(planPublisherWakeup({...c(),selectABRun:()=>({latest:{}})}),'HOLD_AB_SELECTION');
+ checkCase(planPublisherWakeup({...c(),selectABRun:rows=>({latest:{...rows.at(-1),id:rows.at(-1).id+1}})}),'HOLD_AB_SELECTION');
  checkCase(planPublisherWakeup({...c(),inspectABTriggerFiles:()=>['wrong',4]}),'HOLD_FILE_INVENTORY');
  checkCase(await observePublisherWakeup({collect:async()=>{throw Error('offline')},...testSelectors()}),'HOLD_READ_FAILED');
  for(const attempt of [0,-1,1.5,'1',NaN]){const f=c(),rows=f.inventory.workflow_runs.map(r=>({...r,run_attempt:attempt}));f.inventory={total_count:rows.length,workflow_runs:rows};f.wake=f.liveRun=rows[0];checkCase(planPublisherWakeup(f),'HOLD_WAKE_IDENTITY');}
