@@ -218,6 +218,7 @@ test('historical bridge fails before legacy reads on policy, catalogue or signed
 test('historical bridge rejects immutable claim-byte or original receipt substitution',async()=>{
  const claim=historical601();claim.responses[claim.claimPath].data.content=Buffer.alloc(609,120).toString('base64');
  await checkBridge(claim,'HOLD_LEGACY_BRIDGE_UNVERIFIED');
+ assert.equal(claim.counts.get(claim.claimPath),1);assert.equal(claim.counts.has(claim.filtered),false);
  const receipt=historical601();receipt.args.originalReceipt={...receipt.args.originalReceipt,runId:receipt.run.id+1};
  await checkBridge(receipt,'HOLD_LEGACY_BRIDGE_UNVERIFIED');
 });

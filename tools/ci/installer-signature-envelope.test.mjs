@@ -29,7 +29,17 @@ test('subject size, bytes, ambiguous verifier and event context fail closed',()=
  for(const c of [{packageSha:zip,runId:701,attempt:1},{...context(zip),packageSha:zip},{...context(zip),attempt:21},{...context(zip),runId:702,attempt:0}])assert.throws(()=>inspectInstallerSignatureEnvelope(subject,fixture(),c),/MID_INSTALLER_REUSE_CONTEXT$/);
 });
 for(const [name,timestamps] of [['empty',[]],['too many',Array(17).fill({type:'Tlog',uri:'https://rekor.sigstore.dev',timestamp:issuedAt})],['too early',[{type:'Tlog',uri:'https://rekor.sigstore.dev',timestamp:'2026-12-10T17:59:59Z'}]],['too late',[{type:'Tlog',uri:'https://rekor.sigstore.dev',timestamp:notAfter}]],['future',[{type:'Tlog',uri:'https://rekor.sigstore.dev',timestamp:'2026-12-10T18:02:01Z'}]],['non-HTTPS',[{type:'Tlog',uri:'http://rekor.sigstore.dev',timestamp:issuedAt}]],['credentials',[{type:'Tlog',uri:'https://user:pass@rekor.sigstore.dev',timestamp:issuedAt}]],['invalid date',[{type:'Tlog',uri:'https://rekor.sigstore.dev',timestamp:'2026-02-30T18:00:00Z'}]]])test('reject timestamp '+name,()=>{assert.throws(()=>inspectInstallerSignatureTimestamps({verifiedTimestamps:timestamps},{issuedAt,notAfter},now),/MID_INSTALLER_REUSE_SIGNATURE_TIME$/);});
-test('expired or invalid subject freshness never passes timestamp validation',()=>{
+test('expired or invalid evidence freshness never passes timestamp validation',()=>{
  const v=fixture()[0].verificationResult;
  for(const w of [{issuedAt,notAfter:'2026-12-10T18:00:59Z'},{issuedAt,notAfter:'2026-12-10T21:00:00Z'},{issuedAt:'bad',notAfter}])assert.throws(()=>inspectInstallerSignatureTimestamps(v,w,now),/MID_INSTALLER_REUSE_EVIDENCE_FRESHNESS$/);
+});
+
+test('inclusive accepted envelope boundaries: attempt twenty and sixteen timestamps',()=>{
+ const v=fixture();const invocation20=invocation.replace('/attempts/1','/attempts/20');
+ v[0].verificationResult.signature.certificate.runInvocationURI=invocation20;
+ v[0].verificationResult.statement.predicate.runDetails.metadata.invocationId=invocation20;
+ const result=inspectInstallerSignatureEnvelope(subject,v,{...context(zip),attempt:20});
+ result.verifiedTimestamps=Array.from({length:16},()=>({...result.verifiedTimestamps[0]}));
+ assert.equal(inspectInstallerSignatureTimestamps(result,{issuedAt,notAfter},now),true);
+ assert.ok(installerSignatureVerificationArgs('subject.json',{...context(zip),attempt:20}).includes(zip));
 });
