@@ -77,6 +77,7 @@ These rules are binding for repository changes.
 - After a green Source-PR Gate, `MID Agent Source Release` performs the controlled SHA-bound merge, creates `MID-professional-replacement.zip` server-side from the current `main` source and starts `install-mid.yml`.
 - `install-mid.yml` remains the only normal path that verifies, deploys Worker/Pages and fast-forward promotes a successful release to `mid-stable`.
 - Never force-update or manually promote `mid-stable`.
+- Git-native release v2 is a user-authorized qualification target only; see `docs/releases/MID_GIT_NATIVE_RELEASE_V2_MIGRATION.md` (#526). The promoted legacy path and all gates remain mandatory until separately accepted and promoted.
 
 ## Release train: controlled batching (supplement; does not replace release gates)
 - Save each independent change in its own SHA-verifiable authorized development branch. Do not accumulate unpublished work only in an ephemeral workspace.
