@@ -65,7 +65,7 @@ test('validated staging is reverified at activation, including changes made afte
    else{await rm(file);await symlink(sentinel,file);}
    // This is the real activation path, not a mock of the final byte verifier.
    return activateVerifiedPayload(checkout,p,f.manifest);
-  }),error=>/^MID_BUILD_AB_/.test(error?.message??''));
+  }),error=>/^Build transfer observation rejected: /.test(error?.message??''));
   assert.ok(stage,'archive verification must have completed before mutation');
   assert.equal(await readFile(sentinel,'utf8'),'old');
   assert.deepEqual(await readdir(target),['old-asset.js']);
