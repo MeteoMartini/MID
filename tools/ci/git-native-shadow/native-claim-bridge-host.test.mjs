@@ -50,7 +50,7 @@ test('Q3g host binds original signed claim validators, bounded exact GETs and re
  const x=fixture(),r=await x.run();
  assert.equal(r.state,'HOLD_ALREADY_DISPATCHED_ACROSS_TRANSPORTS',JSON.stringify(x.calls));
  assert.equal(r.sourceClaimSha,x.sourceClaim);assert.equal(r.installerRunId,x.f.run.id);
- assert.equal(r.bootstrapReadbackVerified,true);
+ assert.equal(r.bootstrapReadbackVerified,true);assert.equal(r.diagnosticOnly,true);
  for(const k of ['releaseAuthorized','writeAuthorized','replayAuthorized','claimAuthorized','reuseAuthorized','signatureVerified','productionChainVerified','originalReceiptDownloaded','legacyReceiptMatched'])assert.equal(r[k],false,k);
  assert.ok(x.calls.bootstrap.length<=42);assert.ok(x.calls.bridge.length<=42);
  assert.equal(x.calls.bootstrap.filter(p=>p==='pulls/1153').length,2);
@@ -70,7 +70,7 @@ test('Q3g host refuses wrong source, forged claim signature, policy/PR drift and
    if(mode==='403'&&which==='bridge'&&p===x.f.newPath)r.status=403;
    return r;
   });
-  const r=await x.run();assert.notEqual(r.state,'HOLD_ALREADY_DISPATCHED_ACROSS_TRANSPORTS',mode);assert.equal(r.releaseAuthorized,false);
+  const r=await x.run();assert.notEqual(r.state,'HOLD_ALREADY_DISPATCHED_ACROSS_TRANSPORTS',mode);assert.equal(r.releaseAuthorized,false);assert.equal(r.diagnosticOnly,true);
  }
 });
 test('Q3g host binds actual promotion trigger and never reports receipt acquisition',async()=>{
@@ -107,3 +107,5 @@ test('unsafe version components stop before any GET',async()=>{
  const api=createHistoricalBridgeGet({GH_TOKEN:'synthetic-noncredential'},get);
  await assert.rejects(api('git/ref/tags/v0.9.85.9007199254740992'),/BRIDGE_GET_PATH/);assert.equal(calls,0);
 });
+
+test('historical bridge cannot process a native promotion trigger as a legacy package',async()=>{const x=fixture();x.request.trigger={schema:'mid.protected-promotion-trigger.v2',releaseIdentity:{}};const r=await x.run();assert.equal(r.state,'HOLD_HISTORICAL_LEGACY_ONLY');assert.equal(r.diagnosticOnly,true);assert.equal(r.releaseAuthorized,false);assert.equal(x.calls.bootstrap.length+x.calls.bridge.length+x.calls.policy.length,0);});

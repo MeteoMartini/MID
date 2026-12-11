@@ -12,9 +12,16 @@ import {collectProductionReference} from './production-reference-collector.mjs';
 const repo='MeteoMartini/MID',sha=/^[a-f0-9]{40}$/;
 const deny={diagnosticOnly:true,releaseAuthorized:false,reuseAuthorized:false,writeAuthorized:false,productionChainVerified:false};
 export function productionReferenceGet(path,invoke=execFileSync){
- assert.ok(/^(?:branches\/(?:main|mid-stable)|releases\/latest|git\/ref\/tags\/v0(?:\.\d+){3}|git\/commits\/[a-f0-9]{40}|actions\/runs\?head_sha=[a-f0-9]{40}&per_page=100|actions\/runs\/[1-9]\d*(?:\/attempts\/[1-9]\d*(?:\/jobs\?per_page=100)?|\/artifacts\?per_page=100)?)$/.test(path));
+ assert.ok(/^(?:branches\/(?:main|mid-stable)|releases\/latest|git\/ref\/tags\/v0(?:\.\d+){3}|(?:git\/commits|commits|git\/blobs)\/[a-f0-9]{40}|git\/trees\/[a-f0-9]{40}\?recursive=1|actions\/runs\?head_sha=[a-f0-9]{40}&per_page=100|actions\/runs\/[1-9]\d*(?:\/attempts\/[1-9]\d*(?:\/jobs\?per_page=100)?|\/artifacts\?per_page=100)?)$/.test(path));
  try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(invoke('gh',['api','--hostname','github.com','--method','GET','repos/'+repo+'/'+path],{timeout:20000,maxBuffer:8388608,stdio:['ignore','pipe','pipe']})));}
  catch{throw Error('MID_PRODUCTION_REFERENCE_GET_UNVERIFIED');}
+}
+// The original published predecessor may be either transport. Never alias its event SHA.
+export function productionReferenceContext(closure){
+ assert.equal(closure.state,'PREDECESSOR_CATALOG_CLOSURE_OBSERVED');
+ const c={repo,repoId:1305110795,runId:closure.installerRunId,attempt:closure.installerAttempt};
+ if(closure.releaseIdentity){assert.equal(Object.hasOwn(closure,'packageSha'),false);assert.equal(closure.releaseIdentity.transport.kind,'git-tree-v2');assert.equal(closure.releaseIdentity.transport.eventSha,closure.eventSha);assert.match(closure.eventSha,sha);return {...c,eventSha:closure.eventSha,releaseIdentity:closure.releaseIdentity};}
+ assert.equal(Object.hasOwn(closure,'eventSha'),false);assert.match(closure.packageSha,sha);return {...c,packageSha:closure.packageSha};
 }
 async function main(){
  const env=process.env,event=JSON.parse(readFileSync(env.GITHUB_EVENT_PATH,'utf8')),pr=event.pull_request;
@@ -24,7 +31,7 @@ async function main(){
  const version=JSON.parse(readFileSync('package.json','utf8')).version;
  const get=async p=>productionReferenceGet(p),before=await collectClosedPredecessor({baseSha:pr.base.sha,version,get,inspectInstaller:inspectInstallerJobObservation});
  if(before.state!=='PREDECESSOR_CATALOG_CLOSURE_OBSERVED'){console.log('MID_NATIVE_PRODUCTION_REFERENCE '+JSON.stringify({...deny,state:before.state}));return;}
- const context={repo,repoId:1305110795,runId:before.installerRunId,attempt:before.installerAttempt,packageSha:before.packageSha};
+ const context=productionReferenceContext(before);
  let proof;
  try{proof=await collectProductionReference({context,api:{get,download:installerReadApi().download}});}
  catch(e){if(e?.message==='MID_INSTALLER_REUSE_EVIDENCE_FRESHNESS'){console.log('MID_NATIVE_PRODUCTION_REFERENCE '+JSON.stringify({...deny,state:'HOLD_REFERENCE_EXPIRED',signatureVerified:false}));return;}throw e;}

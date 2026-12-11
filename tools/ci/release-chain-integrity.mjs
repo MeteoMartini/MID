@@ -118,7 +118,7 @@ export function inspectPublishedChain(e){
  let installerEvent;
  if(native){
   const r=e.releaseIdentity;
-  if(r.pr!==pr.number||r.baseSha!==pr.baseSha||r.headSha!==pr.headSha||r.mergeSha!==mergeCommit.sha||r.mergeTreeSha!==mergeCommit.tree?.sha||r.version!==e.version||r.sourceRunId!==sourceRun.id||r.sourceAttempt!==sourceRun.run_attempt||stableCommit.parents?.length!==1||stableCommit.parents[0].sha!==r.mergeSha)fail('Native promoted lineage');
+  if(r.pr!==pr.number||r.baseSha!==pr.baseSha||r.workflowSha!==botRun.head_sha||r.headSha!==pr.headSha||r.mergeSha!==mergeCommit.sha||r.mergeTreeSha!==mergeCommit.tree?.sha||r.version!==e.version||r.sourceRunId!==sourceRun.id||r.sourceAttempt!==sourceRun.run_attempt||stableCommit.parents?.length!==1||stableCommit.parents[0].sha!==r.mergeSha)fail('Native promoted lineage');
   installerEvent=r.transport.eventSha;
  }else{
   if(!Array.isArray(packageCommit?.parents)||packageCommit.parents.length!==1||packageCommit.parents[0]?.sha!==mergeCommit.sha)fail('Package parent is not Source merge');

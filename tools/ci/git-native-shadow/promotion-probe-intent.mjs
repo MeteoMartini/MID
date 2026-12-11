@@ -63,7 +63,9 @@ export async function bindNativeProbe(intent,env,get,resolve=resolveProtectedSou
  if(!intent||(!intent.build&&!intent.bridge)||typeof get!=='function')fail();
  const request=await resolve(env);
  if(intent.automatic){
-  if(request?.originalBaseSha!==intent.baseSha||request.trigger?.stableSha!==env.GITHUB_SHA||request.trigger?.installerAttempt!==1)fail();
+  // The nominated Q3f/Q3g pair compares against a promoted legacy release.
+  // Native promotions require their own typed production acceptance, never a package alias.
+  if(request?.trigger?.schema!=='mid.protected-promotion-trigger.v1'||request.trigger.releaseIdentity!==undefined||request.originalBaseSha!==intent.baseSha||request.trigger.stableSha!==env.GITHUB_SHA||request.trigger.installerAttempt!==1)fail();
   assertProbeRunInventory(await get('actions/runs?head_sha='+env.GITHUB_SHA+'&per_page=100'),env);
  }else if(request?.trigger!==null)fail();
  if(!pos(request?.runId)||!pos(request?.prNumber))fail();

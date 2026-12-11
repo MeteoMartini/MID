@@ -128,7 +128,7 @@ test('the pilot queries fixed authenticated GitHub GET endpoints and rechecks co
   if(endpoint.endsWith('/attempts/1'))return JSON.stringify(f.attemptRun);
   if(endpoint.startsWith('actions/runs/'))return JSON.stringify(f.run);
   if(endpoint.startsWith('pulls/'))return JSON.stringify(f.pr);
-  if(endpoint.startsWith('git/trees/'))return JSON.stringify({sha:f.stableCommit.tree.sha,truncated:false,tree:[]});
+  if(endpoint.startsWith('git/trees/')){assert.equal(endpoint,'git/trees/'+f.stableCommit.tree.sha+'?recursive=1');return JSON.stringify({sha:f.stableCommit.tree.sha,truncated:false,tree:[]});}
   if(endpoint.startsWith('git/commits/')){const sha=endpoint.split('/').at(-1);return JSON.stringify([f.sourceCommit,f.mergedCommit,f.packageCommit,f.stableCommit].find(c=>c.sha===sha));}
   if(endpoint==='git/ref/heads/main')return JSON.stringify(f.main);
   if(endpoint==='git/ref/heads/mid-stable')return JSON.stringify(f.stable);

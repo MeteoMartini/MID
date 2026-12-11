@@ -123,6 +123,8 @@ async function main(){
  const request=await bindNativeProbe(intent,e,get);
  const before=await collectClosedPredecessor({baseSha:head,version,get,inspectInstaller:inspectInstallerJobObservation});
  assert.equal(before.state,'PREDECESSOR_CATALOG_CLOSURE_OBSERVED');
+ // Q3f is specifically the original legacy-to-direct comparison, not native-v2 acceptance.
+ assert.ok(!before.releaseIdentity&&typeof before.packageSha==='string','Q3f requires a genuine legacy predecessor');
  if(intent.automatic){
   assert.equal(request.trigger.installerRunId,before.installerRunId);
   assert.equal(request.trigger.installerAttempt,before.installerAttempt);

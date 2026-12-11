@@ -16,6 +16,7 @@ const fail=()=>{throw Error('MID_NATIVE_BRIDGE_HOST_UNVERIFIED')};
 const read=async(get,path)=>{const r=await get(path);if(r?.status!==200)fail();return r.data;};
 export async function observeCurrentClaimBridge({stableSha,releaseVersion,request,getBootstrap,getBridge,getPolicy}={}){
  if(!sha(stableSha)||typeof releaseVersion!=='string'||!/^0(?:\.(?:0|[1-9]\d*)){3}$/.test(releaseVersion)||!releaseVersion.split('.').every(p=>Number.isSafeInteger(Number(p)))||!pos(request?.runId)||!pos(request?.prNumber)||typeof getBootstrap!=='function'||typeof getBridge!=='function'||typeof getPolicy!=='function')return out('HOLD_INVALID_INPUT');
+ if(request.trigger?.schema==='mid.protected-promotion-trigger.v2'||request.trigger?.releaseIdentity!==undefined)return out('HOLD_HISTORICAL_LEGACY_ONLY');
  const get=path=>read(getBootstrap,path);
  const verifyPolicy=async()=>claimPolicyMatchesSnapshot(await read(getPolicy,'rulesets/28565059'),await read(getPolicy,'rulesets/28564924'));
  const bootstrap=async()=>{

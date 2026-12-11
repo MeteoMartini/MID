@@ -5,7 +5,7 @@ import {resolve,dirname} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {validateReleaseIdentity} from './git-native-shadow/release-identity-v2.mjs';
 import {claimIdentity,acquireAtomicClaim,githubClaimTransport} from './cd-atomic-claim.mjs';
-import {createInstallerApi,readMergedInstallerPR,dispatchReceiptId,exactInstallerRun,persistInstallerReceipt,packageVersion} from './mid-installer-dispatch.mjs';
+import {createInstallerApi,readMergedInstallerPR,dispatchReceiptId,exactInstallerRun,persistInstallerReceipt,packageVersion,isRegisteredNativeInstallerWorkflowBlob} from './mid-installer-dispatch.mjs';
 const REPO='MeteoMartini/MID',RID=1305110795,SHA=/^[a-f0-9]{40}$/;
 const fail=s=>{throw Error('MID_NATIVE_DISPATCH_'+s)},sameRepo=r=>r?.id===RID&&r.full_name===REPO;
 export async function dispatchNativeInstallerOnce({identity,branch,publisherRunId,publisherAttempt,get,post,acquire,verifyClaim,recordReceipt}){
@@ -24,6 +24,8 @@ export async function dispatchNativeInstallerOnce({identity,branch,publisherRunI
   const c=await read('git/commits/'+identity.mergeSha);
   if(c.sha!==identity.mergeSha||c.tree?.sha!==identity.mergeTreeSha||c.parents?.length!==1||c.parents[0].sha!==identity.baseSha||c.message?.split('\n')[0]!=='MID Agent-Release PR #'+identity.pr)fail('MERGE');
   const w=await read('actions/workflows/315863138');if(w.id!==315863138||w.path!=='.github/workflows/install-mid.yml'||w.state!=='active')fail('WORKFLOW');
+  const file=await read('contents/.github/workflows/install-mid.yml?ref='+identity.mergeSha);
+  if(file?.type!=='file'||file.path!=='.github/workflows/install-mid.yml'||!isRegisteredNativeInstallerWorkflowBlob(file.sha))fail('WORKFLOW_PROFILE');
   const inventory=await read('actions/workflows/315863138/runs?head_sha='+identity.mergeSha+'&per_page=100');
   if(inventory.total_count!==0||!Array.isArray(inventory.workflow_runs)||inventory.workflow_runs.length!==0)fail('INSTALLER_INVENTORY');
   const main=await read('branches/main'),stable=await read('branches/mid-stable');

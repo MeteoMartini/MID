@@ -11,7 +11,7 @@ function fixture(){
  return {env,event,plan,currentVersion:plan.version,current};
 }
 test('only the nominated promotion or explicit manual opt-in selects diagnostics',()=>{
- const f=fixture(),r=selectNativeProbe(f);assert.equal(r.build,true);assert.equal(r.bridge,true);assert.equal(r.automatic,true);
+ const f=fixture(),r=selectNativeProbe(f);assert.equal(r.diagnosticOnly,true);assert.equal(r.build,true);assert.equal(r.bridge,true);assert.equal(r.automatic,true);
  for(const k of ['releaseAuthorized','writeAuthorized','reuseAuthorized','claimAuthorized','replayAuthorized'])assert.equal(r[k],false);
  assert.equal(selectNativeProbe({...f,currentVersion:'0.9.85.604'}).build,false);
  assert.equal(selectNativeProbe({...f,plan:null}).bridge,false);
@@ -30,9 +30,10 @@ test('auto-probe inventory allows only current run and inert skipped predecessor
  assert.throws(()=>assertProbeRunInventory({total_count:100,workflow_runs:[f.current]},f.env));
 });
 test('promotion base and current protected workflow inventory bind independently resolved source',async()=>{
- const f=fixture(),intent=selectNativeProbe(f),request={runId:9,prNumber:8,originalBaseSha:base,trigger:{stableSha:h,installerAttempt:1}};
- const get=async p=>{assert.equal(p,'actions/runs?head_sha='+h+'&per_page=100');return {total_count:1,workflow_runs:[f.current]};};
- assert.deepEqual(await bindNativeProbe(intent,f.env,get,async()=>request),request);
+ const f=fixture(),intent=selectNativeProbe(f),request={runId:9,prNumber:8,originalBaseSha:base,trigger:{schema:'mid.protected-promotion-trigger.v1',stableSha:h,installerAttempt:1}};
+ let calls=0;const get=async p=>{calls++;assert.equal(p,'actions/runs?head_sha='+h+'&per_page=100');return {total_count:1,workflow_runs:[f.current]};};
+ assert.deepEqual(await bindNativeProbe(intent,f.env,get,async()=>request),request);assert.equal(calls,1);
+ await assert.rejects(bindNativeProbe(intent,f.env,get,async()=>({...request,trigger:{...request.trigger,schema:'mid.protected-promotion-trigger.v2',releaseIdentity:{}}})));assert.equal(calls,1);
  await assert.rejects(bindNativeProbe(intent,f.env,get,async()=>({...request,originalBaseSha:h})));
 });
 

@@ -123,9 +123,12 @@ export function verifyMidExistingCatalogLatest({existingRelease,tagRef,latestRel
    postRelease:existingRelease,latestRelease,tag,sha,body});
 }
 
+export function nativeCatalogueEventMatches(identity,commit,version){
+ return identity?.transport?.kind==='git-tree-v2'&&identity.version===version&&identity.transport.eventSha===identity.mergeSha&&commit?.sha===identity.mergeSha&&commit.tree?.sha===identity.mergeTreeSha&&Array.isArray(commit.parents)&&commit.parents.length===1&&commit.parents[0]?.sha===identity.baseSha;
+}
 export function assessMidCatalogEvidence(data={}){
  const {repo,releaseSha,localSha,mainSha,stableSha,versions,notes,
-  run,runId,attempt,jobs,stableCommit,packageCommit,packageCompare,stableTree,identityBlob,
+  run,runId,attempt,jobs,stableCommit,packageCommit,packageCompare,stableTree,identityBlob,nativeEventCommit,
   tagRef,existingRelease}=data;
  if(repo!==REPO||![releaseSha,localSha,mainSha,stableSha].every(x=>SHA.test(x||'')))
   return block('INVALID_SHA_OR_REPOSITORY');
@@ -150,7 +153,7 @@ export function assessMidCatalogEvidence(data={}){
  }catch{return block('NATIVE_STABLE_IDENTITY_INVALID');}
  if(nativeIdentity){
   if(stableCommit?.sha!==releaseSha||nativeIdentity.version!==version||
-     run.head_sha!==nativeIdentity.transport.eventSha||packageCommit!=null||packageCompare!=null)
+     run.head_sha!==nativeIdentity.transport.eventSha||packageCommit!=null||packageCompare!=null||!nativeCatalogueEventMatches(nativeIdentity,nativeEventCommit,version))
    return block('RELEASE_STABLE_NATIVE_LINEAGE_MISMATCH');
  }else{
  const zipSha=packageCommit?.sha;
@@ -260,8 +263,11 @@ export function publishMidCatalogFromInstaller(){
  if(!SHA.test(eventSha||''))throw Error('No verified Installer event parent');
  // Native merge events are never relabelled as package SHAs. Legacy still
  // requires its distinct one-commit, ZIP-only Source merge successor.
- let packageCommit=null,packageCompare=null;
- if(!nativeIdentity){
+ let packageCommit=null,packageCompare=null,nativeEventCommit=null;
+ if(nativeIdentity){
+  nativeEventCommit=githubApi('repos/'+REPO+'/git/commits/'+eventSha);
+  if(!nativeCatalogueEventMatches(nativeIdentity,nativeEventCommit,version))throw Error('Native identity version or event lineage mismatch');
+ }else{
   packageCommit=githubApi('repos/'+REPO+'/git/commits/'+eventSha);
   const mergeSha=packageCommit?.parents?.[0]?.sha;
   if(!SHA.test(mergeSha||''))throw Error('No verified Source merge parent');
@@ -298,7 +304,7 @@ export function publishMidCatalogFromInstaller(){
   repo:REPO,releaseSha:sha,localSha:git.stdout.trim(),
   mainSha:refSha('main'),stableSha:refSha('mid-stable'),
   versions,notes,run,runId,attempt,jobs:inventory.jobs,
-  stableCommit,packageCommit,packageCompare,stableTree,identityBlob,tagRef,existingRelease
+  stableCommit,packageCommit,packageCompare,stableTree,identityBlob,nativeEventCommit,tagRef,existingRelease
  });
  if(evidence.state==='EXISTS'){
   const latestRelease=githubApi('repos/'+REPO+'/releases/latest');
