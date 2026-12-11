@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {claimIdentity} from '../cd-atomic-claim.mjs';
-import {createHistoricalBridgeBootstrapGet,createHistoricalBridgeGet} from '../mid-installer-dispatch.mjs';
+import {createHistoricalBridgeBootstrapGet,createHistoricalBridgeGet,createHistoricalBridgePolicyGet} from '../mid-installer-dispatch.mjs';
 import {historical601} from './native-claim-bridge-fixture.mjs';
 import {observeCurrentClaimBridge} from './native-claim-bridge-host.mjs';
 function fixture(){
@@ -29,7 +29,7 @@ function fixture(){
  addClaim(claimIdentity(scope),'source-bot:'+publisherRunId+':'+publisherAttempt,sourceClaim,f.E,'2026-12-11T05:15:20Z');
  f.responses['contents/package.json?ref='+f.E]=ok({...blob(Buffer.from(JSON.stringify({version:'0.9.85.600'}))),path:'package.json',type:'file'});
  for(const rule of f.rules)f.responses['rulesets/'+rule.id]=ok(rule);
- const calls={bootstrap:[],bridge:[]},counts=new Map();
+ const calls={bootstrap:[],bridge:[],policy:[]},counts=new Map();
  let hook=null;
  const fetchFor=which=>async(url,options)=>{
   assert.equal(options.method,'GET');assert.equal(options.redirect,'error');assert.equal(options.body,undefined);
@@ -43,11 +43,11 @@ function fixture(){
  };
  const env={GH_TOKEN:'synthetic-noncredential'};
  const request={runId:sourceRunId,prNumber:1153,trigger:null};
- return {f,calls,request,sourceClaim,setHook:x=>hook=x,run:()=>observeCurrentClaimBridge({stableSha:f.S,releaseVersion:'0.9.85.601',request,getBootstrap:createHistoricalBridgeBootstrapGet(env,fetchFor('bootstrap')),getBridge:createHistoricalBridgeGet(env,fetchFor('bridge'))})};
+ return {f,calls,request,sourceClaim,setHook:x=>hook=x,run:()=>observeCurrentClaimBridge({stableSha:f.S,releaseVersion:'0.9.85.601',request,getBootstrap:createHistoricalBridgeBootstrapGet(env,fetchFor('bootstrap')),getBridge:createHistoricalBridgeGet(env,fetchFor('bridge')),getPolicy:createHistoricalBridgePolicyGet(env,fetchFor('policy'))})};
 }
 test('Q3g host binds original signed claim validators, bounded exact GETs and repeated catalogue/PR readback',async()=>{
  const x=fixture(),r=await x.run();
- assert.equal(r.state,'HOLD_ALREADY_DISPATCHED_ACROSS_TRANSPORTS');
+ assert.equal(r.state,'HOLD_ALREADY_DISPATCHED_ACROSS_TRANSPORTS',JSON.stringify(x.calls));
  assert.equal(r.sourceClaimSha,x.sourceClaim);assert.equal(r.installerRunId,x.f.run.id);
  assert.equal(r.bootstrapReadbackVerified,true);
  for(const k of ['releaseAuthorized','writeAuthorized','replayAuthorized','claimAuthorized','reuseAuthorized','signatureVerified','productionChainVerified','originalReceiptDownloaded','legacyReceiptMatched'])assert.equal(r[k],false,k);
@@ -55,14 +55,16 @@ test('Q3g host binds original signed claim validators, bounded exact GETs and re
  assert.equal(x.calls.bootstrap.filter(p=>p==='pulls/1153').length,2);
  assert.equal(x.calls.bridge.filter(p=>p===x.f.newPath).length,2);
  assert.equal(x.calls.bootstrap.filter(p=>p==='rulesets/28565059').length,4);
- assert.equal(x.calls.bridge.filter(p=>p==='rulesets/28565059').length,4);
+ assert.equal(x.calls.bridge.filter(p=>p.startsWith('rulesets/')).length,0);
+ assert.equal(x.calls.policy.filter(p=>p==='rulesets/28565059').length,4);
+ assert.equal(x.calls.policy.length,8);
 });
 test('Q3g host refuses wrong source, forged claim signature, policy/PR drift and denied native namespace',async()=>{
  for(const mode of ['source','signature','policy','pr','403']){
   const x=fixture();if(mode==='source')x.request.runId++;
   x.setHook((which,p,r,n)=>{
    if(mode==='signature'&&which==='bootstrap'&&p==='commits/'+x.f.C)r.data.commit.verification.verified=false;
-   if(mode==='policy'&&which==='bridge'&&p==='rulesets/28565059')r.data.updated_at='2026-12-02T13:27:22.672+01:00';
+   if(mode==='policy'&&which==='policy'&&p==='rulesets/28565059')r.data.updated_at='2026-12-02T13:27:22.672+01:00';
    if(mode==='pr'&&which==='bootstrap'&&p==='pulls/1153'&&n===2)r.data.merged_at='2026-12-11T05:16:01Z';
    if(mode==='403'&&which==='bridge'&&p===x.f.newPath)r.status=403;
    return r;
@@ -82,4 +84,13 @@ test('Q3g bootstrap adapter exposes only GET allowlist, not ref mutation',async(
  for(const p of ['git/refs','git/blobs','pulls/1/merge','actions/workflows/315863138/dispatches','rulesets/1','contents/package.json?ref=main','git/ref/tags/mid-cd-claims/v0.9.85.600/../x'])await assert.rejects(get(p));
  assert.equal(calls,0);
  await get('git/blobs/'+'a'.repeat(40));assert.equal(calls,1);
+});
+
+test('Q3g policy adapter permits exactly eight bounded ruleset GETs and no other endpoint',async()=>{
+ const env={GH_TOKEN:'synthetic-noncredential'};let calls=0;
+ const get=createHistoricalBridgePolicyGet(env,async(url,o)=>{calls++;assert.equal(o.method,'GET');const r=new Response('{}',{status:200,headers:{'content-type':'application/json'}});Object.defineProperty(r,'url',{value:url});return r;});
+ for(const p of ['rulesets/1','branches/main','git/refs','rulesets/28565059?x=1'])await assert.rejects(get(p));
+ assert.equal(calls,0);
+ for(let i=0;i<4;i++){await get('rulesets/28565059');await get('rulesets/28564924');}
+ await assert.rejects(get('rulesets/28565059'),/BRIDGE_POLICY_REQUEST_LIMIT/);assert.equal(calls,8);
 });

@@ -3,7 +3,7 @@ import {isDeepStrictEqual} from 'node:util';
 import {pathToFileURL} from 'node:url';
 import {claimPolicyMatchesSnapshot} from '../cd-atomic-claim.mjs';
 import {collectPublisherBoundSource,isTrustedAttestedBranch} from '../protected-source-attestation.mjs';
-import {createHistoricalBridgeBootstrapGet,createHistoricalBridgeGet,packageVersion,verifyMergedInstallerPR} from '../mid-installer-dispatch.mjs';
+import {createHistoricalBridgeBootstrapGet,createHistoricalBridgeGet,createHistoricalBridgePolicyGet,packageVersion,verifyMergedInstallerPR} from '../mid-installer-dispatch.mjs';
 import {publishedCatalogue} from '../release-reservation-observation.mjs';
 import {observeHistoricalClaimBridge} from './native-claim-bridge-observer.mjs';
 import {readNativeProbeIntent,bindNativeProbe,assertProbeRunInventory} from './promotion-probe-intent.mjs';
@@ -14,10 +14,10 @@ const deny={diagnosticOnly:true,releaseAuthorized:false,writeAuthorized:false,re
 const out=(state,extra={})=>Object.freeze({schema:'mid.native-claim-bridge-host.v1',state,...extra,...deny});
 const fail=()=>{throw Error('MID_NATIVE_BRIDGE_HOST_UNVERIFIED')};
 const read=async(get,path)=>{const r=await get(path);if(r?.status!==200)fail();return r.data;};
-export async function observeCurrentClaimBridge({stableSha,releaseVersion,request,getBootstrap,getBridge}={}){
- if(!sha(stableSha)||typeof releaseVersion!=='string'||!/^0(?:\.(?:0|[1-9]\d*)){3}$/.test(releaseVersion)||!pos(request?.runId)||!pos(request?.prNumber)||typeof getBootstrap!=='function'||typeof getBridge!=='function')return out('HOLD_INVALID_INPUT');
+export async function observeCurrentClaimBridge({stableSha,releaseVersion,request,getBootstrap,getBridge,getPolicy}={}){
+ if(!sha(stableSha)||typeof releaseVersion!=='string'||!/^0(?:\.(?:0|[1-9]\d*)){3}$/.test(releaseVersion)||!pos(request?.runId)||!pos(request?.prNumber)||typeof getBootstrap!=='function'||typeof getBridge!=='function'||typeof getPolicy!=='function')return out('HOLD_INVALID_INPUT');
  const get=path=>read(getBootstrap,path);
- const verifyPolicy=async()=>claimPolicyMatchesSnapshot(await read(getBridge,'rulesets/28565059'),await read(getBridge,'rulesets/28564924'));
+ const verifyPolicy=async()=>claimPolicyMatchesSnapshot(await read(getPolicy,'rulesets/28565059'),await read(getPolicy,'rulesets/28564924'));
  const bootstrap=async()=>{
   const [main,stable,release,tag]=await Promise.all(['branches/main','branches/mid-stable','releases/latest','git/ref/tags/v'+releaseVersion].map(get));
   if(main?.name!=='main'||stable?.name!=='mid-stable'||main.protected!==true||stable.protected!==true||main.commit?.sha!==stableSha||stable.commit?.sha!==stableSha||!publishedCatalogue(release,tag,stableSha,releaseVersion))fail();
@@ -47,11 +47,11 @@ export async function observeCurrentClaimBridge({stableSha,releaseVersion,reques
 async function main(){
  const env=process.env,{intent,version}=readNativeProbeIntent(env);
  if(!intent.bridge)fail();
- const getBootstrap=createHistoricalBridgeBootstrapGet(env),getBridge=createHistoricalBridgeGet(env);
+ const getBootstrap=createHistoricalBridgeBootstrapGet(env),getBridge=createHistoricalBridgeGet(env),getPolicy=createHistoricalBridgePolicyGet(env);
  // The host-level inventory is a separate, bounded read-only adapter.
  const getInventory=createHistoricalBridgeGet(env);
  const request=await bindNativeProbe(intent,env,p=>read(getInventory,p));
- const result=await observeCurrentClaimBridge({stableSha:env.GITHUB_SHA,releaseVersion:version,request,getBootstrap,getBridge});
+ const result=await observeCurrentClaimBridge({stableSha:env.GITHUB_SHA,releaseVersion:version,request,getBootstrap,getBridge,getPolicy});
  if(intent.automatic)assertProbeRunInventory(await read(getInventory,'actions/runs?head_sha='+env.GITHUB_SHA+'&per_page=100'),env);
  console.log('MID_NATIVE_CLAIM_BRIDGE_HOST '+JSON.stringify(result));
  if(result.state!=='HOLD_ALREADY_DISPATCHED_ACROSS_TRANSPORTS')fail();

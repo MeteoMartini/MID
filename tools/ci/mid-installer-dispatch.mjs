@@ -252,11 +252,11 @@ const BRIDGE_READ_PATHS=Object.freeze([
  /^actions\/workflows\/315863138(?:\/runs\?head_sha=[a-f0-9]{40}&event=workflow_dispatch&per_page=100)?$/,
  /^contents\/\.mid\/cd-claim\.json\?ref=[a-f0-9]{40}$/,
  /^pulls\/[1-9]\d*$/,
- /^commits\/[a-f0-9]{40}$/,
- /^rulesets\/(?:28565059|28564924)$/
+ /^commits\/[a-f0-9]{40}$/
 ]);
+const BRIDGE_POLICY_PATHS=Object.freeze([/^rulesets\/(?:28565059|28564924)$/]);
 const BRIDGE_BOOTSTRAP_PATHS=Object.freeze([
- ...BRIDGE_READ_PATHS,
+ ...BRIDGE_READ_PATHS,...BRIDGE_POLICY_PATHS,
  /^git\/ref\/tags\/mid-cd-claims\/v0(?:\.(?:0|[1-9]\d*)){3}\/[a-f0-9]{64}$/,
  /^git\/blobs\/[a-f0-9]{40}$/,
  /^contents\/package\.json\?ref=[a-f0-9]{40}$/
@@ -274,6 +274,15 @@ export function createHistoricalBridgeGet(env,fetchImpl=globalThis.fetch){
 }
 export function createHistoricalBridgeBootstrapGet(env,fetchImpl=globalThis.fetch){
  return historicalBridgeGet(env,fetchImpl,BRIDGE_BOOTSTRAP_PATHS);
+}
+export function createHistoricalBridgePolicyGet(env,fetchImpl=globalThis.fetch){
+ const get=historicalBridgeGet(env,fetchImpl,BRIDGE_POLICY_PATHS);
+ let reads=0;
+ return async path=>{
+  if(typeof path!=='string'||!BRIDGE_POLICY_PATHS.some(re=>re.test(path)))fail('BRIDGE_GET_PATH');
+  if(++reads>8)fail('BRIDGE_POLICY_REQUEST_LIMIT');
+  return get(path);
+ };
 }
 export async function runInstallerDispatch(env=process.env,fetchImpl=globalThis.fetch){
  nativeScope(env);
