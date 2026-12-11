@@ -154,10 +154,18 @@ export function parseInstallerSnapshot(raw,meta,invoke=execFileSync){
 }
 // Same bounded original archive parser, additionally exposing verified source
 // hashes/modes for the isolated Installer signer; never extracts application code.
-export function parseInstallerSourceSnapshot(raw,meta,invoke=execFileSync){
- if(!Buffer.isBuffer(raw)||raw.length!==meta.size||raw.length>ZIP_MAX||'sha256:'+hash(raw)!==meta.digest||!SHA.test(meta.packageSha??''))fail('ARCHIVE_DIGEST');
- try{return JSON.parse(invoke('python3',['-I','-S','-c',archiveReader,meta.packageSha,'source-inputs'],{input:raw,encoding:'utf8',timeout:45000,maxBuffer:8388608,stdio:['pipe','pipe','pipe']}));}
+function parseInstallerSourceSnapshotEvent(raw,meta,eventSha,invoke){
+ if(!Buffer.isBuffer(raw)||raw.length!==meta.size||raw.length>ZIP_MAX||'sha256:'+hash(raw)!==meta.digest||typeof eventSha!=='string'||!SHA.test(eventSha))fail('ARCHIVE_DIGEST');
+ try{return JSON.parse(invoke('python3',['-I','-S','-c',archiveReader,eventSha,'source-inputs'],{input:raw,encoding:'utf8',timeout:45000,maxBuffer:8388608,stdio:['pipe','pipe','pipe']}));}
  catch{fail('ARCHIVE_CONTENT');}
+}
+export function parseInstallerSourceSnapshot(raw,meta,invoke=execFileSync){
+ return parseInstallerSourceSnapshotEvent(raw,meta,meta.packageSha,invoke);
+}
+// The merge event is a distinct transport identity, not a legacy package alias.
+export function parseNativeInstallerSourceSnapshot(raw,meta,invoke=execFileSync){
+ if(!meta||Object.hasOwn(meta,'packageSha'))fail('ARCHIVE_CONTEXT');
+ return parseInstallerSourceSnapshotEvent(raw,meta,meta.eventSha,invoke);
 }
 export function comparePromotedInstallerPayload(seed,parsed,meta,version){
  validateManifest(seed);

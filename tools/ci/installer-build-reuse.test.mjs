@@ -275,3 +275,55 @@ test('signer native metadata uses the same canonical time contract',()=>{
  input.artifacts.artifacts[0].created_at='2026-02-31T00:00:00-08:00';
  assert.throws(()=>verifiedSubjectMeta(input,ctx),/SIGNER_ARTIFACT/);
 });
+
+import {inspectNativeInstallerBuildProducer,verifyCapturedNativeInstallerBuild,createNativeInstallerBuildEvidence,validateNativeInstallerBuildEvidence,verifyNativeInstallerReuseSignature,nativeInstallerReuseVerificationArgs,collectNativeInstallerBuildEvidence} from './installer-build-reuse.mjs';
+import {parseNativeInstallerSourceSnapshot} from './protected-installer-payload.mjs';
+
+function nativeV2Fixture(){
+ const f=fixture(),releaseIdentity={schema:'mid.release-identity.v2',repository:ctx.repo,repositoryId:ctx.repoId,version,pr:99,baseSha:'d'.repeat(40),headSha:'e'.repeat(40),mergeSha:SHA,mergeTreeSha:f.inputs.treeSha,workflowSha:'d'.repeat(40),sourceRunId:600,sourceAttempt:1,transport:{kind:'git-tree-v2',eventSha:SHA,projection:'mid.prebuild-source.v1',sourceInventorySha256:'c'.repeat(64),sourcePaths:123}};
+ const c={repo:ctx.repo,repoId:ctx.repoId,runId:ctx.runId,attempt:ctx.attempt,eventSha:SHA,releaseIdentity};
+ for(const r of [f.native.run,f.native.attempt])r.workflow_id=315863138;
+ f.capture.schema='mid.installer-build-inputs.v2';
+ f.capture.context=clone(c);
+ f.args.context=c;
+ f.args.observation=inspectNativeInstallerBuildProducer(f.native,c);
+ return {f,c};
+}
+test('v2 typed merge build evidence binds the same real-byte validators without a package alias',()=>{
+ const {f,c}=nativeV2Fixture(),proof=verifyCapturedNativeInstallerBuild(f.capture,f.manifest,f.parsed,f.args.observation,c);
+ assert.deepEqual(proof.sourceInventory,f.fp);
+ const r=createNativeInstallerBuildEvidence(f.args),bytes=Buffer.from(canonical(r));
+ assert.equal(r.schema,'mid.installer-build-evidence.v2');
+ assert.equal(Object.hasOwn(r.context,'packageSha'),false);
+ assert.deepEqual(verifyNativeInstallerReuseSignature(bytes,verified(bytes),c,Date.parse(t(61))),r);
+ assert.throws(()=>verifyInstallerReuseSignature(bytes,verified(bytes),ctx,Date.parse(t(61))));
+ assert.throws(()=>validateInstallerBuildEvidence(r,Date.parse(t(61))));
+ assert.equal(compareInstallerConsumerInputs(r,f.inputs,f.fp).state,'AUTHENTICATED_INPUTS_MATCH');
+ assert.equal(nativeInstallerReuseVerificationArgs('/private/subject.json',c).filter(x=>x===SHA).length,2);
+ assert.equal(r.releaseAuthorized,false);assert.equal(r.testResultsReused,false);
+});
+for(const [name,mutate] of [
+ ['legacy alias',c=>c.packageSha=SHA],['transport switch',c=>c.releaseIdentity.transport.kind='legacy-zip-v1'],
+ ['event drift',c=>c.eventSha='f'.repeat(40)],['merge tree drift',c=>c.releaseIdentity.mergeTreeSha='f'.repeat(40)],
+ ['source workflow drift',c=>c.releaseIdentity.workflowSha='f'.repeat(40)],['version drift',c=>c.releaseIdentity.version='0.9.85.574']
+])test('v2 build proof rejects '+name,()=>{
+ const {f,c}=nativeV2Fixture();mutate(c);f.capture.context=clone(c);assert.throws(()=>createNativeInstallerBuildEvidence(f.args));
+});
+test('native run workflow identity and signed independently expected context cannot be substituted',()=>{
+ const {f,c}=nativeV2Fixture(),r=createNativeInstallerBuildEvidence(f.args),bytes=Buffer.from(canonical(r));
+ f.native.run.workflow_id=999;f.native.attempt.workflow_id=999;
+ assert.throws(()=>inspectNativeInstallerBuildProducer(f.native,c));
+ const expected=clone(c);expected.releaseIdentity.sourceRunId++;
+ assert.throws(()=>verifyNativeInstallerReuseSignature(bytes,verified(bytes),expected,Date.parse(t(61))));
+ assert.throws(()=>validateNativeInstallerBuildEvidence(r,Date.parse(t(3660))));
+});
+test('native collector independently reads original-format four artifacts, including exact merge-event TAR',async()=>{
+ const {f,c}=nativeV2Fixture(),table=originalFixtureArchives(f);let gets=0,downloads=0;
+ const get=async p=>{gets++;return clone(p.endsWith('/jobs?per_page=100')?f.native.jobs:p.endsWith('/artifacts?per_page=100')?f.native.artifacts:p.includes('/attempts/')?f.native.attempt:f.native.run);};
+ const r=await collectNativeInstallerBuildEvidence({context:c,get,download:async id=>{downloads++;return table.get(id);},decodeJsonArchive:decodeInstallerJsonArchive,verifyPayload:verifyInstallerPayloadArchive,now:Date.parse(t(60))});
+ assert.equal(gets,8);assert.equal(downloads,4);assert.deepEqual(r.sourceInventory,f.fp);
+ const meta={size:table.get(804).length,digest:'sha256:'+h(table.get(804)),eventSha:SHA};
+ assert.deepEqual(parseNativeInstallerSourceSnapshot(table.get(804),meta).sources.length,2);
+ assert.throws(()=>parseNativeInstallerSourceSnapshot(table.get(804),{...meta,packageSha:SHA}));
+ assert.throws(()=>parseNativeInstallerSourceSnapshot(table.get(804),{...meta,eventSha:'f'.repeat(40)}));
+});
