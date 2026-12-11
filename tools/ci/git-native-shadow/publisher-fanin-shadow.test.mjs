@@ -82,3 +82,11 @@ test('fan-in refuses invalid inputs and selector drift without granting authorit
  for(const attempt of [0,-1,1.5,'1',NaN]){const f=c(),rows=f.inventory.workflow_runs.map(r=>({...r,run_attempt:attempt}));f.inventory={total_count:rows.length,workflow_runs:rows};f.wake=f.liveRun=rows[0];checkCase(planPublisherWakeup(f),'HOLD_WAKE_IDENTITY');}
  const f=c(),rows=f.inventory.workflow_runs.map(r=>({...r,run_attempt:21}));f.inventory={total_count:rows.length,workflow_runs:rows};f.wake=f.liveRun=rows[0];checkCase(planPublisherWakeup(f),'PUBLISHER_WAKEUP_PRECHECK_ONLY');
 });
+
+
+test('a current successful A/B wake cannot hide nonterminal older Source history',()=>{
+ const f=fixture(),[s,a]=f.inventory.workflow_runs;
+ const older={...s,id:s.id-1,run_number:s.run_number-1,status:'queued',conclusion:null};
+ f.wake=f.liveRun=a;f.inventory={total_count:3,workflow_runs:[older,s,a]};
+ checkCase(planPublisherWakeup({...f,...testSelectors()}),'HOLD_SOURCE_HISTORY');
+});
