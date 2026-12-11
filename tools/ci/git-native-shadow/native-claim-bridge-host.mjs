@@ -6,7 +6,7 @@ import {collectPublisherBoundSource,isTrustedAttestedBranch} from '../protected-
 import {createHistoricalBridgeBootstrapGet,createHistoricalBridgeGet,packageVersion,verifyMergedInstallerPR} from '../mid-installer-dispatch.mjs';
 import {publishedCatalogue} from '../release-reservation-observation.mjs';
 import {observeHistoricalClaimBridge} from './native-claim-bridge-observer.mjs';
-import {readNativeProbeIntent,bindNativeProbe} from './promotion-probe-intent.mjs';
+import {readNativeProbeIntent,bindNativeProbe,assertProbeRunInventory} from './promotion-probe-intent.mjs';
 const sha=x=>typeof x==='string'&&/^[a-f0-9]{40}$/.test(x);
 const pos=x=>Number.isSafeInteger(x)&&x>0;
 const own=x=>x?.id===1305110795&&x.full_name==='MeteoMartini/MID';
@@ -52,6 +52,7 @@ async function main(){
  const getInventory=createHistoricalBridgeGet(env);
  const request=await bindNativeProbe(intent,env,p=>read(getInventory,p));
  const result=await observeCurrentClaimBridge({stableSha:env.GITHUB_SHA,releaseVersion:version,request,getBootstrap,getBridge});
+ if(intent.automatic)assertProbeRunInventory(await read(getInventory,'actions/runs?head_sha='+env.GITHUB_SHA+'&per_page=100'),env);
  console.log('MID_NATIVE_CLAIM_BRIDGE_HOST '+JSON.stringify(result));
  if(result.state!=='HOLD_ALREADY_DISPATCHED_ACROSS_TRANSPORTS')fail();
 }

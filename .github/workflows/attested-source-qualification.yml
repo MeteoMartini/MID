@@ -148,6 +148,7 @@ jobs:
         timeout-minutes: 1
         run: node tools/ci/git-native-shadow/promotion-probe-intent.mjs
       - name: Identisches produktives Node für ausgewählte native Probe bereitstellen
+        id: native_probe_node
         if: steps.native_probe.outputs.build == 'true' || steps.native_probe.outputs.bridge == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -169,7 +170,8 @@ jobs:
           VITE_POSTHOG_HOST: ${{vars.VITE_POSTHOG_HOST}}
         run: node tools/ci/git-native-shadow/production-git-build.mjs
       - name: Historische Claim-Brücke am geschützten Host ausschließlich lesend prüfen
-        if: steps.native_probe.outputs.bridge == 'true'
+        # Observe both independent diagnostics even if the build reports HOLD.
+        if: ${{!cancelled() && steps.native_probe.outcome == 'success' && steps.native_probe_node.outcome == 'success' && steps.native_probe.outputs.bridge == 'true'}}
         env:
           GH_TOKEN: ${{github.token}}
           MID_SOURCE_RUN_ID: ${{inputs.source_run_id}}

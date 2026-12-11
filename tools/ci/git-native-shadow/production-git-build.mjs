@@ -16,7 +16,7 @@ import {installerReadApi} from '../installer-reuse-native.mjs';
 import {collectProductionReference} from './production-reference-collector.mjs';
 import {productionReferenceGet} from './production-reference-native.mjs';
 import {verifyInstallerReuseSignature} from '../installer-build-reuse.mjs';
-import {readNativeProbeIntent,bindNativeProbe} from './promotion-probe-intent.mjs';
+import {readNativeProbeIntent,bindNativeProbe,assertProbeRunInventory} from './promotion-probe-intent.mjs';
 const repo='MeteoMartini/MID',sha=/^[a-f0-9]{40}$/;
 const deny={diagnosticOnly:true,releaseAuthorized:false,reuseAuthorized:false,writeAuthorized:false,testResultsReused:false,productionChainVerified:false};
 const omit=(o,keys)=>Object.fromEntries(Object.entries(o).filter(([k])=>!keys.includes(k)));
@@ -138,6 +138,7 @@ async function main(){
  const result=preflight.state==='RUNNER_IMAGE_MATCHED'?runProductionGitBuild({reference:reference.evidence,mergeSha,mergeTreeSha:merge.tree.sha}):null;
  verifyInstallerReuseSignature(reference.bytes,reference.verified,context,Date.now());
  const after=await collectClosedPredecessor({baseSha:head,version,get,inspectInstaller:inspectInstallerJobObservation});assert.deepEqual(after,before);
+ if(intent.automatic)assertProbeRunInventory(await get('actions/runs?head_sha='+head+'&per_page=100'),e);
  if(!result){
   console.log('MID_PRODUCTION_GIT_PREFLIGHT '+JSON.stringify({...preflight,context,stableSha:head,signatureVerified:true,referencePayloadBytesVerified:true,producerReobserved:true}));
   throw Error('MID_PRODUCTION_GIT_BUILD_IMAGE_MISMATCH');
