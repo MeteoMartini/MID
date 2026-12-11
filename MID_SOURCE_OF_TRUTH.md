@@ -1,3 +1,8 @@
+# MID v0.9.85.602 · Robustere Vorbereitung des Git-nativen Update-Verfahrens
+
+- Main=mid-stable=latest v0.9.85.601 5908efac038c60e16c05269fa7c2ba97e3a1ecf0; Release477722952; Installer48719433334/1 und geschützte Nachabnahme48722095380/1 SUCCESS.
+- Migrationsowner #526; Donors #1149 und #1154 bleiben bis belegtem Stable-Transfer erhalten. Referenz https://github.com/MeteoMartini/MID/issues/526#issuecomment-7612149143. Versionsspiegel nur autorisierter Releaseprozess.
+
 # MID v0.9.85.601 · Geschützter Vergleich der Git-Quellprojektion
 
 - Main=mid-stable=latest v0.9.85.600 a4f273073afe73dd12a0e28c589a86f2aea0417a; Installer48639420068 und nachgeschützte Qualifikation48643574026 success.

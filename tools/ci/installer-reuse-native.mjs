@@ -2,7 +2,7 @@
 // action in a job that never executes application code or holds deploy secrets.
 import {execFileSync} from 'node:child_process';
 import {canonicalInstallerApiTime} from './protected-installer-payload.mjs';
-import {readFile,writeFile,mkdir,mkdtemp,rm,appendFile,lstat,realpath} from 'node:fs/promises';
+import {readFile,writeFile,mkdir,appendFile,lstat,realpath} from 'node:fs/promises';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
@@ -11,6 +11,7 @@ import {prepareInstallerBuildInputs,verifyInstallerBuildInputs,verifyInstallerIn
 import {AB_SLOTS,activateVerifiedPayload} from './build-once-ab.mjs';
 import {INSTALLER_REUSE_WORKFLOW,INSTALLER_REUSE_JOB,inspectInstallerBuildProducer,collectInstallerBuildEvidence,verifyInstallerReuseSignature,installerReuseVerificationArgs,compareInstallerConsumerInputs} from './installer-build-reuse.mjs';
 import {decodeInstallerJsonArchive,verifyInstallerPayloadArchive} from './installer-reuse-transport.mjs';
+import {withVerifiedInstallerPayload} from './installer-payload-stage.mjs';
 import {setTimeout as delay} from 'node:timers/promises';
 const REPO='MeteoMartini/MID',SHA=/^[a-f0-9]{40}$/;
 const hash=b=>createHash('sha256').update(b).digest('hex'),canonical=x=>JSON.stringify(x,null,2)+'\n';
@@ -123,18 +124,21 @@ async function consume(c,env,root){
  const payloadMeta=producer.artifacts.payload,payload=await download(payloadMeta.id);
  if(payload.length!==payloadMeta.size||'sha256:'+hash(payload)!==payloadMeta.digest)fail('PAYLOAD_ARCHIVE_DIGEST');
  // Signature/provenance/actual payload checks precede any compatibility fallback.
- await verifyInstallerPayloadArchive(payload,evidence.manifest);
- const record=await installerPhase('INPUT_PREPARATION',()=>prepareInstallerBuildInputs(root,env)),inputs=await installerPhase('INPUT_VERIFICATION',()=>verifyInstallerBuildInputs(record,root,env)),inventory={sourceInventorySha256:record.preparation.sourceInventorySha256,sourceInventoryFiles:record.preparation.sourceInventoryFiles};
- const compatibility=compareInstallerConsumerInputs(evidence,inputs,inventory);
- const after=await read();if(!same(producer,inspectInstallerBuildProducer(after,c))||!same(meta,verifiedSubjectMeta(after,c)))fail('CONSUMER_NATIVE_DRIFT');
- // Expiration is checked again after downloads/preparation, immediately before use.
- verifyInstallerReuseSignature(bytes,verified,c);
- const reuse=compatibility.state==='AUTHENTICATED_INPUTS_MATCH';
- if(reuse){
-  const staging=await installerPhase('PAYLOAD_DIRECTORY',()=>mkdtemp(path.join(dir,'payload-')));
-  try{await verifyInstallerPayloadArchive(payload,evidence.manifest,{staging});await installerPhase('PAYLOAD_ACTIVATION',()=>activateVerifiedPayload(root,staging,evidence.manifest));await installerPhase('ACTIVATED_INPUTS',()=>verifyInstallerBuildInputs(record,root,env));}
-  finally{await rm(staging,{recursive:true,force:true});}
- }
+ // Verify and stage once; activation still rehashes the complete staged, copied
+ // and installed directory. No checkout payload is touched on input drift.
+ const {compatibility,reuse}=await withVerifiedInstallerPayload(payload,evidence.manifest,dir,async staging=>{
+  const record=await installerPhase('INPUT_PREPARATION',()=>prepareInstallerBuildInputs(root,env)),inputs=await installerPhase('INPUT_VERIFICATION',()=>verifyInstallerBuildInputs(record,root,env)),inventory={sourceInventorySha256:record.preparation.sourceInventorySha256,sourceInventoryFiles:record.preparation.sourceInventoryFiles};
+  const compatibility=compareInstallerConsumerInputs(evidence,inputs,inventory);
+  const after=await read();if(!same(producer,inspectInstallerBuildProducer(after,c))||!same(meta,verifiedSubjectMeta(after,c)))fail('CONSUMER_NATIVE_DRIFT');
+  // Expiration is checked again after downloads/preparation, immediately before use.
+  verifyInstallerReuseSignature(bytes,verified,c);
+  const reuse=compatibility.state==='AUTHENTICATED_INPUTS_MATCH';
+  if(reuse){
+   await installerPhase('PAYLOAD_ACTIVATION',()=>activateVerifiedPayload(root,staging,evidence.manifest));
+   await installerPhase('ACTIVATED_INPUTS',()=>verifyInstallerBuildInputs(record,root,env));
+  }
+  return {compatibility,reuse};
+ });
  await save(path.join(dir,'receipt.json'),{schema:'mid.installer-build-consumption.v1',context:c,slot:slot.slot,jobKey:env.GITHUB_JOB,subjectSha256:hash(bytes),signatureVerified:true,producerReobserved:true,payloadBytesVerified:true,sourceInputsVerified:true,compatibility,state:reuse?'VERIFIED_SAME_RUN_BUILD_INSTALLED':'VERIFIED_INPUT_DIFFERENCE_REQUIRES_FULL_BUILD',testResultsReused:false,releaseAuthorized:false});
  await appendFile(env.GITHUB_OUTPUT,'reuse='+String(reuse)+'\n');
  console.log(reuse?'Signed same-run Installer build installed; all assigned regressions remain mandatory.':'Signed build authenticated; input compatibility differs, original full build required.');
