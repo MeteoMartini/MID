@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
-import {chmod,lstat,mkdtemp,readFile,readdir,rm,symlink,writeFile} from 'node:fs/promises';
+import {chmod,lstat,mkdir,mkdtemp,readFile,readdir,rm,symlink,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {withVerifiedInstallerPayload} from './installer-payload-stage.mjs';
+import {activateVerifiedPayload} from './build-once-ab.mjs';
 const hash=b=>createHash('sha256').update(b).digest('hex'),canonical=x=>JSON.stringify(x,null,2)+'\n';
 function fixture(){
  const sourceSha='a'.repeat(40),version='0.9.85.601',h='b'.repeat(64);
@@ -46,4 +47,35 @@ for(const [name,mutate] of [['modified bytes',a=>a[0].data+='x'],['missing membe
 }));
 test('reject nonprivate, symlink and noncanonical stage roots',()=>isolated(async root=>{
  const f=fixture(),raw=zip(f.entries),never=()=>assert.fail('continuation must not run');await chmod(root,0o755);await assert.rejects(withVerifiedInstallerPayload(raw,f.manifest,root,never),/MID_INSTALLER_REUSE_PAYLOAD_STAGE/);await chmod(root,0o700);const link=path.join(root,'link');await symlink(root,link);await assert.rejects(withVerifiedInstallerPayload(raw,f.manifest,link,never),/MID_INSTALLER_REUSE_PAYLOAD_STAGE/);await assert.rejects(withVerifiedInstallerPayload(raw,f.manifest,root+'/../'+path.basename(root),never),/MID_INSTALLER_REUSE_PAYLOAD_STAGE/);assert.deepEqual(await readdir(root),['link']);
+}));
+
+test('validated staging is reverified at activation, including changes made after archive verification',()=>isolated(async root=>{
+ const f=fixture(),checkout=path.join(root,'checkout'),privateRoot=path.join(root,'consumer');
+ await mkdir(checkout,{mode:0o700});await mkdir(privateRoot,{mode:0o700});
+ const target=path.join(checkout,'dist');await mkdir(target);
+ const sentinel=path.join(target,'old-asset.js');await writeFile(sentinel,'old');
+ const original=Buffer.from(f.entries[0].data);
+ for(const mutation of ['changed bytes','symlink substitution']){
+  let stage;
+  await assert.rejects(withVerifiedInstallerPayload(zip(f.entries),f.manifest,privateRoot,async p=>{
+   stage=p;
+   const file=path.join(p,'index.html');
+   assert.deepEqual(await readFile(file),original);
+   if(mutation==='changed bytes')await writeFile(file,Buffer.alloc(original.length,0x78));
+   else{await rm(file);await symlink(sentinel,file);}
+   // This is the real activation path, not a mock of the final byte verifier.
+   return activateVerifiedPayload(checkout,p,f.manifest);
+  }));
+  assert.ok(stage,'archive verification must have completed before mutation');
+  assert.equal(await readFile(sentinel,'utf8'),'old');
+  assert.deepEqual(await readdir(target),['old-asset.js']);
+  await assert.rejects(lstat(stage),{code:'ENOENT'});
+  assert.deepEqual(await readdir(privateRoot),[]);
+ }
+ const activated=await withVerifiedInstallerPayload(zip(f.entries),f.manifest,privateRoot,p=>activateVerifiedPayload(checkout,p,f.manifest));
+ assert.equal(activated.state,'VERIFIED_PAYLOAD_INSTALLED_FOR_REGRESSION');
+ assert.equal(activated.releaseAuthorized,false);
+ assert.deepEqual(await readFile(path.join(target,'index.html')),original);
+ await assert.rejects(lstat(sentinel),{code:'ENOENT'});
+ assert.deepEqual(await readdir(privateRoot),[]);
 }));
