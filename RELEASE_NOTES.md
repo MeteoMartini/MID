@@ -1,3 +1,8 @@
+# MID v0.9.85.602
+
+- Die geschützte Vergleichsprüfung des neuen Update-Verfahrens wird an die tatsächliche Produktionsumgebung angeglichen.
+- Die interne Prüfung vermeidet unnötige Build-Schritte bei einer abweichenden Laufzeitumgebung und überprüft bereitgestellte Build-Dateien weiterhin vollständig. Die bestehende Veröffentlichung und sämtliche Qualitätsprüfungen bleiben verbindlich.
+
 # MID v0.9.85.601
 
 - Die interne Vorbereitung des neuen Update-Verfahrens erhält eine geschützte Vergleichsprüfung mit tatsächlich veröffentlichten Produktionsdaten.
