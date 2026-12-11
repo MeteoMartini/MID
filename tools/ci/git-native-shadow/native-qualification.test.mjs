@@ -19,6 +19,8 @@ import './production-reference-collector.test.mjs';
 import './production-git-build.test.mjs';
 import {inspectCutoverReferencePaths} from './shared-dispatch-shadow.mjs';
 import './shared-dispatch-shadow.test.mjs';
+import './native-claim-bridge-observer.test.mjs';
+import './publisher-fanin-shadow.test.mjs';
 import './actions-artifact-shadow.test.mjs';
 import './actions-artifact-consumer-shadow.test.mjs';
 import {runOriginalDispatchEvidence} from './original-dispatch-evidence.mjs';

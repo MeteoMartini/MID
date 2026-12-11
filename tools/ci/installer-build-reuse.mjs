@@ -4,10 +4,11 @@
 import {createHash} from 'node:crypto';
 import {isDeepStrictEqual as same} from 'node:util';
 import {validateManifest} from './build-parity.mjs';
+import {INSTALLER_SIGNATURE_WORKFLOW,inspectInstallerSignatureEnvelope,inspectInstallerSignatureTimestamps,installerSignatureVerificationArgs} from './installer-signature-envelope.mjs';
 import {parseInstallerSourceSnapshot,installerBuildTimeWithinStep,canonicalInstallerApiTime} from './protected-installer-payload.mjs';
 
 const REPO='MeteoMartini/MID',RID=1305110795;
-export const INSTALLER_REUSE_WORKFLOW=REPO+'/.github/workflows/install-mid.yml';
+export const INSTALLER_REUSE_WORKFLOW=INSTALLER_SIGNATURE_WORKFLOW;
 export const INSTALLER_REUSE_JOB='Installer-Build unabhängig prüfen und signieren';
 const SHA=/^[a-f0-9]{40}$/,HASH=/^[a-f0-9]{64}$/,VERSION=/^0(?:\.(?:0|[1-9]\d*)){3}$/;
 const hash=b=>createHash('sha256').update(b).digest('hex');
@@ -145,29 +146,16 @@ export function validateInstallerBuildEvidence(r,now=Date.now()){
 }
 export function verifyInstallerReuseSignature(bytes,verified,c,now=Date.now()){
  context(c);
- if(!Buffer.isBuffer(bytes)||bytes.length<1||bytes.length>2097152)fail('SIGNATURE_SUBJECT');
- const v=Array.isArray(verified)&&verified.length===1?verified[0].verificationResult:null,cert=v?.signature?.certificate,s=v?.statement;
- const workflow='https://github.com/'+INSTALLER_REUSE_WORKFLOW+'@refs/heads/main';
- const invocation='https://github.com/'+REPO+'/actions/runs/'+c.runId+'/attempts/'+c.attempt;
- if(cert?.sourceRepositoryURI!=='https://github.com/'+REPO||cert.sourceRepositoryIdentifier!==String(RID)||cert.sourceRepositoryDigest!==c.packageSha||cert.sourceRepositoryRef!=='refs/heads/main'||cert.issuer!=='https://token.actions.githubusercontent.com'||cert.runnerEnvironment!=='github-hosted'||cert.buildSignerURI!==workflow||cert.buildSignerDigest!==c.packageSha||cert.buildConfigURI!==workflow||cert.buildConfigDigest!==c.packageSha||cert.buildTrigger!=='workflow_dispatch'||cert.runInvocationURI!==invocation||s?._type!=='https://in-toto.io/Statement/v1'||s.predicateType!=='https://slsa.dev/provenance/v1'||!Array.isArray(s.subject)||s.subject.length!==1||s.subject[0]?.digest?.sha256!==hash(bytes))fail('SIGNATURE');
- // The certificate is issuer-bound; predicate metadata is only cross-checked.
- if(s.predicate?.runDetails?.metadata?.invocationId!==invocation)fail('SIGNATURE_INVOCATION');
+ const v=inspectInstallerSignatureEnvelope(bytes,verified,{eventSha:c.packageSha,runId:c.runId,attempt:c.attempt});
  let r;try{r=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{fail('SIGNATURE_SUBJECT');}
  if(canonical(r)!==bytes.toString('utf8')||!same(r.context,c))fail('SIGNATURE_CONTEXT');
  validateInstallerBuildEvidence(r,now);
- if(!Array.isArray(v.verifiedTimestamps)||!v.verifiedTimestamps.length||v.verifiedTimestamps.length>16)fail('SIGNATURE_TIME');
- for(const t of v.verifiedTimestamps){
-  let uri;try{uri=new URL(t?.uri);}catch{fail('SIGNATURE_TIME');}
-  if(typeof t?.type!=='string'||!t.type||t.type.length>100||uri.protocol!=='https:'||uri.username||uri.password||!stamp(t.timestamp))fail('SIGNATURE_TIME');
-  const at=Date.parse(t.timestamp);
-  // Log timestamps have second precision; preserve their reported interval.
-  if(at+1000<=Date.parse(r.issuedAt)||at>=Date.parse(r.notAfter)||at>now+60000)fail('SIGNATURE_TIME');
- }
+ inspectInstallerSignatureTimestamps(v,r,now);
  return r;
 }
 export function installerReuseVerificationArgs(file,c){
  context(c);
- return ['attestation','verify',file,'--hostname','github.com','--repo',REPO,'--signer-workflow',INSTALLER_REUSE_WORKFLOW,'--signer-digest',c.packageSha,'--source-ref','refs/heads/main','--source-digest',c.packageSha,'--deny-self-hosted-runners','--format','json'];
+ return installerSignatureVerificationArgs(file,{eventSha:c.packageSha,runId:c.runId,attempt:c.attempt});
 }
 // Caller must already have independently verified the signed subject and fresh
 // native observation. Input drift is not a license to accept altered provenance.
