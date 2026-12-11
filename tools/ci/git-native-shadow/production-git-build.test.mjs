@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {profile} from './production-profile-shadow.test.mjs';
-import {compareProductionGitBuild,productionBuildEnvironment} from './production-git-build.mjs';
+import {compareProductionGitBuild,productionBuildEnvironment,preflightProductionRunnerImage} from './production-git-build.mjs';
 import {productionBuildObserver} from './build-transport-shadow.mjs';
 function fixture(){
  const p=profile('direct'),reference=JSON.parse(p.productionBytes),manifest=p.expectedSubject.manifest;
@@ -42,7 +42,32 @@ test('Q3f protected build remains opt-in, read-only and outside successor activa
  const canonical=readFileSync(new URL('../../../ci/github/workflows/attested-source-qualification.yml',import.meta.url),'utf8');
  assert.equal(canonical,readFileSync(new URL('../../../.github/workflows/attested-source-qualification.yml',import.meta.url),'utf8'));
  const block=canonical.split('\n  verify_observation:')[1].split('\n  verify_build_ab:')[0];
+ const installer=readFileSync(new URL('../../../ci/github/workflows/install-mid.yml',import.meta.url),'utf8');
+ assert.equal(installer,readFileSync(new URL('../../../.github/workflows/install-mid.yml',import.meta.url),'utf8'));
+ const core=installer.split('\n  verify_core:')[1].split('\n  attest_installer_build:')[0];
+ const labels=section=>[...section.matchAll(/^    runs-on: ([^\r\n]+)$/gm)].map(m=>m[1]);
+ assert.deepEqual(labels(core),['ubuntu-24.04']);assert.deepEqual(labels(block),labels(core));
+ assert.doesNotMatch(block,/^\s*ImageVersion\s*:/m);
+ const code=readFileSync(new URL('./production-git-build.mjs',import.meta.url),'utf8').split('\nasync function main(){')[1];
+ assert.ok(code.indexOf('await collectProductionReference(')<code.indexOf('preflightProductionRunnerImage(reference.evidence,e)'));
+ assert.match(code,/const result=preflight.state==='RUNNER_IMAGE_MATCHED'\?runProductionGitBuild\(/);
+ assert.ok(code.indexOf('verifyInstallerReuseSignature(reference.bytes')<code.indexOf('MID_PRODUCTION_GIT_PREFLIGHT'));
+ assert.ok(code.indexOf('assert.deepEqual(after,before)')<code.indexOf('MID_PRODUCTION_GIT_PREFLIGHT'));
  assert.ok(block.includes("github.event_name == 'workflow_dispatch' && inputs.native_build_probe == true"));
  assert.ok(block.indexOf('verify-protected-source-pilot.mjs')<block.indexOf('production-git-build.mjs'));assert.ok(!canonical.includes('\n  verify_production_git_build:'));assert.ok(!block.includes('write')&&!block.includes('secrets.')&&!block.includes('id-token:'));
  assert.ok(canonical.includes('needs: [attest_source, verify_observation, verify_build_ab]'));
+});
+
+test('Q3f actual rolling image mismatch stops before a build and never claims parity',()=>{
+ const f=fixture(),expected=f.reference.manifest.inputs.image;
+ const matched=preflightProductionRunnerImage(f.reference,{ImageVersion:expected});
+ assert.equal(matched.state,'RUNNER_IMAGE_MATCHED');assert.deepEqual(matched.inputDifferences,[]);
+ const mismatch=preflightProductionRunnerImage(f.reference,{ImageVersion:'20261129.15.1'});
+ assert.equal(mismatch.state,'HOLD_PRODUCTION_PARITY');assert.deepEqual(mismatch.inputDifferences,['image']);
+ for(const r of [matched,mismatch]){
+  assert.equal(r.referenceImage,expected);assert.equal(r.buildExecuted,false);assert.equal(r.diagnosticOnly,true);
+  for(const key of ['releaseAuthorized','reuseAuthorized','writeAuthorized','testResultsReused','productionChainVerified'])assert.equal(r[key],false);
+  for(const key of ['payloadParity','preparedParity','productionProfileMatched'])assert.equal(Object.hasOwn(r,key),false);
+ }
+ for(const env of [{},{ImageVersion:''},{ImageVersion:'local-unqualified'},{ImageVersion:'abc\nxyz'},{ImageVersion:expected,MID_BUILD_CONTAINER_IMAGE:'foreign'}])assert.throws(()=>preflightProductionRunnerImage(f.reference,env));
 });

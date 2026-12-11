@@ -112,7 +112,8 @@ jobs:
     name: Verifizierte Source-Signatur unabhängig gegenprüfen
     needs: attest_source
     if: github.repository == 'MeteoMartini/MID' && github.ref == 'refs/heads/main' && needs.attest_source.result == 'success'
-    runs-on: ubuntu-latest
+    # Match the production verify_core OS; the actual image version is checked separately.
+    runs-on: ubuntu-24.04
     timeout-minutes: ${{inputs.native_build_probe && 25 || 10}}
     # Only read-only GitHub API, verified artifact and authenticated Sigstore claims.
     permissions:
