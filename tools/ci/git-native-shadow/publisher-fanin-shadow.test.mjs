@@ -90,3 +90,13 @@ test('a current successful A/B wake cannot hide nonterminal older Source history
  f.wake=f.liveRun=a;f.inventory={total_count:3,workflow_runs:[older,s,a]};
  checkCase(planPublisherWakeup({...f,...testSelectors()}),'HOLD_SOURCE_HISTORY');
 });
+
+test('double-read binds branch and embedded PR/repository identities',async()=>{
+ for(const mutation of [
+  f=>{const branch='chatgpt/renamed-candidate';f.pr.head.ref=branch;for(const r of f.inventory.workflow_runs){r.head_branch=branch;r.pull_requests[0].head.ref=branch;}},
+  f=>{for(const r of f.inventory.workflow_runs)r.pull_requests[0].head.repo={id:1305110795,full_name:'changed/metadata'};},
+ ]){
+  let reads=0;const collect=async()=>{const f=structuredClone(fixture());if(++reads===2)mutation(f);return f;};
+  checkCase(await observePublisherWakeup({collect,...testSelectors()}),'HOLD_READBACK_DRIFT');assert.equal(reads,2);
+ }
+});

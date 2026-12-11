@@ -23,7 +23,7 @@ export function planPublisherWakeup({wake,liveRun,inventory,pr,main,stable,synth
       const p=r?.pull_requests?.[0];
       return r?.workflow_id===s.id&&r.path===s.path&&pos(r.id)&&pos(r.run_number)&&pos(r.run_attempt)&&r.event==='pull_request'&&r.head_sha===head&&r.head_branch===branch&&own(r.repository)&&own(r.head_repository)&&r.pull_requests?.length===1&&p?.number===pr.number&&p.head?.sha===head&&p.head?.ref===branch&&p.head?.repo?.id===repositoryId&&p.base?.sha===base&&p.base?.ref==='main'&&p.base?.repo?.id===repositoryId;
     };
-    const fingerprint=r=>[r.id,r.workflow_id,r.path,r.run_number,r.run_attempt,r.event,r.head_sha,r.head_branch,r.status,r.conclusion,r.pull_requests[0].number,r.pull_requests[0].head.sha,r.pull_requests[0].base.sha];
+    const fingerprint=r=>[r.id,r.workflow_id,r.path,r.run_number??null,r.run_attempt??null,r.event??null,r.head_sha,r.head_branch??null,r.status??null,r.conclusion??null,r.repository?.id??null,r.repository?.full_name??null,r.head_repository?.id??null,r.head_repository?.full_name??null,(r.pull_requests??[]).map(p=>[p.number,p.head?.sha??null,p.head?.ref??null,p.head?.repo?.id??null,p.head?.repo?.full_name??null,p.base?.sha??null,p.base?.ref??null,p.base?.repo?.id??null,p.base?.repo?.full_name??null])];
     const kind=related(wake,source)?source:related(wake,ab)?ab:null;
     if(!kind||!exact(wake,kind)||!exact(liveRun,kind)||!ready(wake)||!ready(liveRun)||JSON.stringify(fingerprint(wake))!==JSON.stringify(fingerprint(liveRun)))return out('HOLD_WAKE_IDENTITY');
     const listed=rows.find(r=>r.id===wake.id);
@@ -50,9 +50,9 @@ export function planPublisherWakeup({wake,liveRun,inventory,pr,main,stable,synth
       const chosen=selectABRun(abs,{headSha:head,prNumber:pr.number,workflowId:ab.id});
       if(!chosen?.latest||JSON.stringify(fingerprint(chosen.latest))!==JSON.stringify(fingerprint(a)))return out('HOLD_AB_SELECTION');
     }
-    const all=rows.map(r=>[r.id,r.workflow_id,r.path,r.run_number??null,r.run_attempt??null,r.status??null,r.conclusion??null]).sort((a,b)=>a[0]-b[0]);
+    const all=rows.map(fingerprint).sort((a,b)=>a[0]-b[0]);
     const fileIdentity=files.map(f=>[f.filename,f.previous_filename??null,f.status,f.sha??null]).sort((a,b)=>a[0].localeCompare(b[0]));
-    return out('PUBLISHER_WAKEUP_PRECHECK_ONLY',{prNumber:pr.number,prId:pr.id,headSha:head,baseSha:base,syntheticSha:synthetic.sha,syntheticTree:synthetic.tree.sha,sourceRunId:s.id,sourceAttempt:s.run_attempt,abRunId:a?.id??null,abAttempt:a?.run_attempt??null,wakeRunId:wake.id,wakeAttempt:wake.run_attempt,matchedPaths:[...matched].sort(),inventoryFingerprint:JSON.stringify(all),filesFingerprint:JSON.stringify(fileIdentity)});
+    return out('PUBLISHER_WAKEUP_PRECHECK_ONLY',{prNumber:pr.number,prId:pr.id,branch,headSha:head,baseSha:base,syntheticSha:synthetic.sha,syntheticTree:synthetic.tree.sha,sourceRunId:s.id,sourceAttempt:s.run_attempt,abRunId:a?.id??null,abAttempt:a?.run_attempt??null,wakeRunId:wake.id,wakeAttempt:wake.run_attempt,matchedPaths:[...matched].sort(),inventoryFingerprint:JSON.stringify(all),filesFingerprint:JSON.stringify(fileIdentity)});
   }catch{return out('HOLD_UNVERIFIED');}
 }
 
