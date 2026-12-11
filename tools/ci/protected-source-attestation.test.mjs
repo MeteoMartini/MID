@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {inspectProtectedSource,observeProtectedSource,inspectPromotedSourceLineage,PROTECTED_SOURCE_REQUIRED_JOBS,resolvePromotionSource,bindPromotionObservation,isTrustedAttestedBranch} from './protected-source-attestation.mjs';
+import {inspectProtectedSource,observeProtectedSource,inspectPromotedSourceLineage,PROTECTED_SOURCE_REQUIRED_JOBS,resolvePromotionSource,bindPromotionObservation,isTrustedAttestedBranch,collectPublisherBoundSource} from './protected-source-attestation.mjs';
 const NOW=Date.parse('2026-10-30T20:00:00.000Z');
 const HEAD='a'.repeat(40),STABLE='f'.repeat(40),MERGE='d'.repeat(40),PACKAGE='e'.repeat(40),REPO='MeteoMartini/MID';
 const own=()=>({full_name:REPO,id:1305110795});
@@ -270,4 +270,12 @@ test('native source lineage uses actual event merge and full typed record; legac
  f.releaseIdentity={schema:'mid.release-identity.v2',repository:REPO,repositoryId:1305110795,version:'0.9.85.531',pr:f.pr.number,baseSha:f.pr.base.sha,headSha:HEAD,mergeSha:MERGE,mergeTreeSha:f.mergedCommit.tree.sha,workflowSha:f.pr.base.sha,sourceRunId:f.run.id,sourceAttempt:f.run.run_attempt,transport:{kind:'git-tree-v2',eventSha:MERGE,projection:'mid.prebuild-source.v1',sourceInventorySha256:'c'.repeat(64),sourcePaths:20}};
  const result=inspectPromotedSourceLineage(f,STABLE);assert.equal(result.eventSha,MERGE);assert.equal(result.schema,'mid.promoted-source-lineage.v2');assert.equal(Object.hasOwn(result,'packageCommitSha'),false);
  for(const mutate of [x=>x.releaseIdentity.sourceRunId++,x=>x.releaseIdentity.sourceAttempt++,x=>x.releaseIdentity.mergeTreeSha=HEAD,x=>x.stableCommit.parents[0].sha=PACKAGE]){const bad=structuredClone(f);mutate(bad);assert.throws(()=>inspectPromotedSourceLineage(bad,STABLE));}
+});
+
+test('native dispatch and source reservations retain the same actual predecessor version',async()=>{
+ const q=publisherBindingFixture({scopeChange:{baseSha:'b'.repeat(40),headSha:MERGE}});
+ const pr=q.f.pr;
+ const releaseIdentity={schema:'mid.release-identity.v2',repository:REPO,repositoryId:1305110795,version:'0.9.85.531',pr:pr.number,baseSha:pr.base.sha,headSha:pr.head.sha,mergeSha:MERGE,mergeTreeSha:q.f.mergedCommit.tree.sha,workflowSha:pr.base.sha,sourceRunId:q.f.run.id,sourceAttempt:q.f.run.run_attempt,transport:{kind:'git-tree-v2',eventSha:MERGE,projection:'mid.prebuild-source.v1',sourceInventorySha256:'c'.repeat(64),sourcePaths:20}};
+ const r=await collectPublisherBoundSource({pr,eventSha:MERGE,releaseIdentity,get:q.input.get});
+ assert.equal(r.sourceRunId,q.f.run.id);assert.equal(r.sourceClaimSha,'2'.repeat(40));assert.equal(r.dispatchClaimSha,'1'.repeat(40));
 });

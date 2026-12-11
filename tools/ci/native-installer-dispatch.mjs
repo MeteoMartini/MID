@@ -5,13 +5,15 @@ import {resolve,dirname} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {validateReleaseIdentity} from './git-native-shadow/release-identity-v2.mjs';
 import {claimIdentity,acquireAtomicClaim,githubClaimTransport} from './cd-atomic-claim.mjs';
-import {createInstallerApi,readMergedInstallerPR,dispatchReceiptId,exactInstallerRun,persistInstallerReceipt} from './mid-installer-dispatch.mjs';
+import {createInstallerApi,readMergedInstallerPR,dispatchReceiptId,exactInstallerRun,persistInstallerReceipt,packageVersion} from './mid-installer-dispatch.mjs';
 const REPO='MeteoMartini/MID',RID=1305110795,SHA=/^[a-f0-9]{40}$/;
 const fail=s=>{throw Error('MID_NATIVE_DISPATCH_'+s)},sameRepo=r=>r?.id===RID&&r.full_name===REPO;
 export async function dispatchNativeInstallerOnce({identity,branch,publisherRunId,publisherAttempt,get,post,acquire,verifyClaim,recordReceipt}){
  validateReleaseIdentity(identity);
  if(identity.transport.kind!=='git-tree-v2'||!Number.isSafeInteger(publisherRunId)||publisherRunId<1||!Number.isSafeInteger(publisherAttempt)||publisherAttempt<1||publisherAttempt>3||!/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/.test(branch??''))fail('CONTEXT');
- const scope={kind:'installer-dispatch',pr:identity.pr,version:'0.0.0.0',epochSha:identity.workflowSha,baseSha:identity.baseSha,headSha:identity.mergeSha,round:0};
+ // Bind both immutable reservations to the actual predecessor version.
+ const baseVersion=packageVersion(await get('contents/package.json?ref='+identity.baseSha));
+ const scope={kind:'installer-dispatch',pr:identity.pr,version:baseVersion,epochSha:identity.workflowSha,baseSha:identity.baseSha,headSha:identity.mergeSha,round:0};
  const ref=claimIdentity(scope).ref,read=async p=>{const r=await get(p);if(r?.status!==200)fail('READBACK');return r.data};
  const fence=async()=>{
   await readMergedInstallerPR({read,prNumber:identity.pr,merge:identity.mergeSha,sourceHead:identity.headSha,branch,workflow:identity.baseSha});
