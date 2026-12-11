@@ -15,7 +15,7 @@ const out=(state,extra={})=>Object.freeze({schema:'mid.native-claim-bridge-host.
 const fail=()=>{throw Error('MID_NATIVE_BRIDGE_HOST_UNVERIFIED')};
 const read=async(get,path)=>{const r=await get(path);if(r?.status!==200)fail();return r.data;};
 export async function observeCurrentClaimBridge({stableSha,releaseVersion,request,getBootstrap,getBridge,getPolicy}={}){
- if(!sha(stableSha)||typeof releaseVersion!=='string'||!/^0(?:\.(?:0|[1-9]\d*)){3}$/.test(releaseVersion)||!pos(request?.runId)||!pos(request?.prNumber)||typeof getBootstrap!=='function'||typeof getBridge!=='function'||typeof getPolicy!=='function')return out('HOLD_INVALID_INPUT');
+ if(!sha(stableSha)||typeof releaseVersion!=='string'||!/^0(?:\.(?:0|[1-9]\d*)){3}$/.test(releaseVersion)||!releaseVersion.split('.').every(p=>Number.isSafeInteger(Number(p)))||!pos(request?.runId)||!pos(request?.prNumber)||typeof getBootstrap!=='function'||typeof getBridge!=='function'||typeof getPolicy!=='function')return out('HOLD_INVALID_INPUT');
  const get=path=>read(getBootstrap,path);
  const verifyPolicy=async()=>claimPolicyMatchesSnapshot(await read(getPolicy,'rulesets/28565059'),await read(getPolicy,'rulesets/28564924'));
  const bootstrap=async()=>{
@@ -32,8 +32,10 @@ export async function observeCurrentClaimBridge({stableSha,releaseVersion,reques
   if(request.trigger!==null&&(request.trigger?.stableSha!==stableSha||request.trigger?.packageSha!==pkg||request.originalBaseSha!==pr.base.sha||request.mergeSha!==merge||request.sourceSha!==pr.head.sha))fail();
   const epochVersion=packageVersion(await getBootstrap('contents/package.json?ref='+pr.base.sha));
   const bound=await collectPublisherBoundSource({pr,packageSha:pkg,get});
+  const source=await get('actions/runs/'+bound.sourceRunId);
+  if(!pos(source?.run_attempt)||request.sourceAttempt!==undefined&&source.run_attempt!==request.sourceAttempt||request.trigger!==null&&source.run_attempt!==request.trigger?.sourceAttempt)fail();
   if(bound.sourceRunId!==request.runId||!sha(bound.dispatchClaimSha)||!sha(bound.sourceClaimSha))fail();
-  return {stableSha,releaseVersion,legacyScope:{kind:'installer-dispatch',pr:request.prNumber,version:epochVersion,epochSha:pr.base.sha,baseSha:merge,headSha:pkg,round:0},sourceRunId:bound.sourceRunId,publisherRunId:bound.publisherRunId,publisherAttempt:bound.publisherAttempt,sourceHead:pr.head.sha,branch:pr.head.ref,claimCommitSha:bound.dispatchClaimSha,sourceClaimSha:bound.sourceClaimSha,sourceClaimedAt:bound.sourceClaimedAt,mergedAt:pr.merged_at,catalogue:[release.id,release.published_at,tag.object.sha]};
+  return {stableSha,releaseVersion,sourceAttempt:source.run_attempt,legacyScope:{kind:'installer-dispatch',pr:request.prNumber,version:epochVersion,epochSha:pr.base.sha,baseSha:merge,headSha:pkg,round:0},sourceRunId:bound.sourceRunId,publisherRunId:bound.publisherRunId,publisherAttempt:bound.publisherAttempt,sourceHead:pr.head.sha,branch:pr.head.ref,claimCommitSha:bound.dispatchClaimSha,sourceClaimSha:bound.sourceClaimSha,sourceClaimedAt:bound.sourceClaimedAt,mergedAt:pr.merged_at,catalogue:[release.id,release.published_at,tag.object.sha]};
  };
  try{
   const before=await bootstrap();

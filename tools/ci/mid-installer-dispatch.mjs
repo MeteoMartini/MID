@@ -266,6 +266,8 @@ function historicalBridgeGet(env,fetchImpl,paths){
  const api=createInstallerApi(env,fetchImpl,{preserveClaim404:true});
  return async path=>{
   if(typeof path!=='string'||!paths.some(re=>re.test(path)))fail('BRIDGE_GET_PATH');
+  const versionPath=/^git\/ref\/tags\/(?:v(0(?:\.[0-9]+){3})$|mid-cd-claims\/v(0(?:\.[0-9]+){3})\/)/.exec(path);
+  if(versionPath&&!(versionPath[1]??versionPath[2]).split('.').every(p=>Number.isSafeInteger(Number(p))))fail('BRIDGE_GET_PATH');
   return api('GET',path);
  };
 }

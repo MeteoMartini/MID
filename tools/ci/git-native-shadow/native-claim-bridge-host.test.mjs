@@ -42,6 +42,7 @@ function fixture(){
   Object.defineProperty(response,'url',{value:url});return response;
  };
  const env={GH_TOKEN:'synthetic-noncredential'};
+ f.responses['actions/runs/'+sourceRunId].data.run_attempt=1;
  const request={runId:sourceRunId,prNumber:1153,trigger:null};
  return {f,calls,request,sourceClaim,setHook:x=>hook=x,run:()=>observeCurrentClaimBridge({stableSha:f.S,releaseVersion:'0.9.85.601',request,getBootstrap:createHistoricalBridgeBootstrapGet(env,fetchFor('bootstrap')),getBridge:createHistoricalBridgeGet(env,fetchFor('bridge')),getPolicy:createHistoricalBridgePolicyGet(env,fetchFor('policy'))})};
 }
@@ -73,7 +74,7 @@ test('Q3g host refuses wrong source, forged claim signature, policy/PR drift and
  }
 });
 test('Q3g host binds actual promotion trigger and never reports receipt acquisition',async()=>{
- const x=fixture();Object.assign(x.request,{sourceSha:x.f.H,originalBaseSha:x.f.E,mergeSha:x.f.M,trigger:{stableSha:x.f.S,packageSha:x.f.P,installerRunId:x.f.run.id,installerAttempt:1}});
+ const x=fixture();Object.assign(x.request,{sourceSha:x.f.H,originalBaseSha:x.f.E,mergeSha:x.f.M,trigger:{stableSha:x.f.S,packageSha:x.f.P,installerRunId:x.f.run.id,installerAttempt:1,sourceAttempt:1},sourceAttempt:1});
  assert.equal((await x.run()).state,'HOLD_ALREADY_DISPATCHED_ACROSS_TRANSPORTS');
  const y=fixture();Object.assign(y.request,x.request,{trigger:{...x.request.trigger,installerRunId:x.f.run.id+1}});
  assert.equal((await y.run()).state,'HOLD_BRIDGE_IDENTITY');
@@ -93,4 +94,16 @@ test('Q3g policy adapter permits exactly eight bounded ruleset GETs and no other
  assert.equal(calls,0);
  for(let i=0;i<4;i++){await get('rulesets/28565059');await get('rulesets/28564924');}
  await assert.rejects(get('rulesets/28565059'),/BRIDGE_POLICY_REQUEST_LIMIT/);assert.equal(calls,8);
+});
+
+test('Q3g Source attempt mismatch and rerun drift are terminal',async()=>{
+ for(const mode of ['mismatch','drift']){const x=fixture();x.request.sourceAttempt=1;x.setHook((which,p,r,n)=>{if(which==='bootstrap'&&p==='actions/runs/'+x.request.runId&&(mode==='mismatch'||n===2))r.data.run_attempt=2;return r;});assert.notEqual((await x.run()).state,'HOLD_ALREADY_DISPATCHED_ACROSS_TRANSPORTS');}
+});
+
+test('unsafe version components stop before any GET',async()=>{
+ let calls=0;const get=async()=>{calls++;throw Error('unexpected GET');};
+ const r=await observeCurrentClaimBridge({stableSha:'a'.repeat(40),releaseVersion:'0.9.85.9007199254740992',request:{runId:1,prNumber:1,trigger:null},getBootstrap:get,getBridge:get,getPolicy:get});
+ assert.equal(r.state,'HOLD_INVALID_INPUT');assert.equal(calls,0);
+ const api=createHistoricalBridgeGet({GH_TOKEN:'synthetic-noncredential'},get);
+ await assert.rejects(api('git/ref/tags/v0.9.85.9007199254740992'),/BRIDGE_GET_PATH/);assert.equal(calls,0);
 });

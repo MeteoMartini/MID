@@ -182,7 +182,24 @@ export const AB_TRIGGER_PATHS=Object.freeze([
  "ci/github/workflows/agent-source-release.yml",
  ".github/workflows/agent-source-release.yml",
  "ci/github/workflows/attested-source-qualification.yml",
- ".github/workflows/attested-source-qualification.yml"
+ ".github/workflows/attested-source-qualification.yml",
+ "MID_RELEASE_TARGET.json",
+ "tools/ci/cd-atomic-claim.mjs",
+ "tools/ci/git-native-shadow/build-transport-shadow.mjs",
+ "tools/ci/git-native-shadow/dispatch-identity-shadow.mjs",
+ "tools/ci/git-native-shadow/publisher-fanin-shadow.mjs",
+ "tools/ci/git-native-shadow/production-reference-native.mjs",
+ "tools/ci/git-native-shadow/actions-artifact-shadow.mjs",
+ "tools/ci/git-native-shadow/release-identity-v2.mjs",
+ "tools/ci/git-native-shadow/actions-artifact-consumer-shadow.mjs",
+ "tools/ci/git-native-shadow/shared-dispatch-shadow.mjs",
+ "tools/ci/git-native-shadow/build-evidence-shadow.mjs",
+ "tools/ci/git-native-shadow/production-reference-collector.mjs",
+ "tools/ci/git-native-shadow/production-profile-shadow.mjs",
+ "tools/ci/git-native-shadow/original-dispatch-evidence.mjs",
+ "tools/ci/git-native-shadow/offline-python-runtime.mjs",
+ "tools/ci/git-native-shadow/installer-transport-shadow.mjs",
+ "tools/ci/git-native-shadow/git_tree_source.py",
 ]);
 export function inspectABTriggerFiles(files,count){
  if(!Number.isSafeInteger(count)||count<1||count>300||!Array.isArray(files)||files.length!==count)fail('TRIGGER_INVENTORY');

@@ -35,3 +35,6 @@ test('promotion base and current protected workflow inventory bind independently
  assert.deepEqual(await bindNativeProbe(intent,f.env,get,async()=>request),request);
  await assert.rejects(bindNativeProbe(intent,f.env,get,async()=>({...request,originalBaseSha:h})));
 });
+
+test('exact installer trigger fields fail closed independently',()=>{for(const [k,v] of Object.entries({workflow_id:1,path:'.github/workflows/foreign.yml',event:'push',head_branch:'foreign',head_repository:{id:2},status:'in_progress',id:0})){const f=fixture();f.event.workflow_run[k]=v;assert.throws(()=>selectNativeProbe(f),k);}});
+test('related run identities fail closed independently',()=>{for(const [k,v] of Object.entries({workflow_id:1,path:'.github/workflows/foreign.yml',repository:{id:2},head_repository:{id:2},head_branch:'foreign',run_attempt:0})){const f=fixture();const r={...f.current,[k]:v};assert.throws(()=>assertProbeRunInventory({total_count:1,workflow_runs:[r]},f.env),k);}});
