@@ -53,7 +53,8 @@ test('Q3f protected build remains opt-in, read-only and outside successor activa
  assert.match(code,/const result=preflight.state==='RUNNER_IMAGE_MATCHED'\?runProductionGitBuild\(/);
  assert.ok(code.indexOf('verifyInstallerReuseSignature(reference.bytes')<code.indexOf('MID_PRODUCTION_GIT_PREFLIGHT'));
  assert.ok(code.indexOf('assert.deepEqual(after,before)')<code.indexOf('MID_PRODUCTION_GIT_PREFLIGHT'));
- assert.ok(block.includes("github.event_name == 'workflow_dispatch' && inputs.native_build_probe == true"));
+ assert.ok(block.includes("steps.native_probe.outputs.build == 'true'"));
+ assert.ok(block.indexOf('verify-protected-source-pilot.mjs')<block.indexOf('promotion-probe-intent.mjs'));
  assert.ok(block.indexOf('verify-protected-source-pilot.mjs')<block.indexOf('production-git-build.mjs'));assert.ok(!canonical.includes('\n  verify_production_git_build:'));assert.ok(!block.includes('write')&&!block.includes('secrets.')&&!block.includes('id-token:'));
  assert.ok(canonical.includes('needs: [attest_source, verify_observation, verify_build_ab]'));
 });

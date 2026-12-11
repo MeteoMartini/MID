@@ -17,6 +17,19 @@ on:
       - tools/ci/installer-signature-envelope.test.mjs
       - tools/ci/installer-payload-stage.mjs
       - tools/ci/installer-payload-stage.test.mjs
+      - tools/ci/mid-installer-dispatch.mjs
+      - tools/ci/cd-atomic-claim.test.mjs
+      - tools/ci/git-native-shadow/native-claim-bridge-observer.mjs
+      - tools/ci/git-native-shadow/native-claim-bridge-observer.test.mjs
+      - tools/ci/git-native-shadow/native-claim-bridge-fixture.mjs
+      - tools/ci/git-native-shadow/native-claim-bridge-host.mjs
+      - tools/ci/git-native-shadow/native-claim-bridge-host.test.mjs
+      - tools/ci/git-native-shadow/promotion-probe-intent.mjs
+      - tools/ci/git-native-shadow/promotion-probe-intent.test.mjs
+      - tools/ci/git-native-shadow/qualification-plan.json
+      - tools/ci/git-native-shadow/production-git-build.mjs
+      - tools/ci/git-native-shadow/production-git-build.test.mjs
+      - tools/ci/git-native-shadow/native-qualification.test.mjs
       - tools/ci/installer-build-reuse.test.mjs
       - tools/ci/installer-reuse-native.mjs
       - tools/ci/installer-reuse-native.test.mjs

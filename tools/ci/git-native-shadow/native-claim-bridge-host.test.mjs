@@ -1,0 +1,85 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {claimIdentity} from '../cd-atomic-claim.mjs';
+import {createHistoricalBridgeBootstrapGet,createHistoricalBridgeGet} from '../mid-installer-dispatch.mjs';
+import {historical601} from './native-claim-bridge-fixture.mjs';
+import {observeCurrentClaimBridge} from './native-claim-bridge-host.mjs';
+function fixture(){
+ const f=historical601(),{legacyScope,sourceRunId,publisherRunId,publisherAttempt}=f.args;
+ const bot={id:333327823,login:'mid-release-bot-meteomartini[bot]',type:'Bot'};
+ const ok=f.ok,root='https://api.github.com/repos/MeteoMartini/MID/';
+ const pr=f.responses['pulls/1153'].data;
+ // Additional bootstrap envelopes are explicitly synthetic, not new original REST evidence.
+ pr.merged_at='2026-12-11T05:16:00Z';
+ Object.assign(f.responses['actions/runs/'+publisherRunId].data,{run_started_at:'2026-12-11T05:15:00Z',updated_at:'2026-12-11T05:17:00Z'});
+ f.responses['git/commits/'+f.P]=ok({sha:f.P,parents:[{sha:f.M}]});
+ const hash=(k,b)=>createHash(k).update(b).digest('hex');
+ const blob=bytes=>({sha:hash('sha1',Buffer.concat([Buffer.from('blob '+bytes.length+'\0'),bytes])),encoding:'base64',size:bytes.length,content:bytes.toString('base64')});
+ const addClaim=(identity,owner,commit,parent,date)=>{
+  const bytes=Buffer.from(JSON.stringify({schema:'mid.atomic-claim-record.v2',repository:'MeteoMartini/MID',...identity,owner,actionAuthorized:false,releaseAuthorized:false},null,2)+'\n');
+  const b=blob(bytes);
+  f.responses['git/ref/'+identity.ref.slice(5)]=ok({ref:identity.ref,object:{type:'commit',sha:commit}});
+  f.responses['commits/'+commit]=ok({sha:commit,author:bot,parents:[{sha:parent}],commit:{author:{date},verification:{verified:true,reason:'valid'},message:'MID CD claim '+hash('sha256',bytes)},files:[{filename:'.mid/cd-claim.json',status:'added',sha:b.sha}]});
+  f.responses['git/blobs/'+b.sha]=ok(b);
+ };
+ addClaim(claimIdentity(legacyScope),'installer-dispatch:'+publisherRunId+':'+publisherAttempt+':'+sourceRunId,f.C,f.M,'2026-12-11T05:16:20Z');
+ const scope={...legacyScope,kind:'source-merge',baseSha:f.E,headSha:f.H};
+ const sourceClaim='a'.repeat(40);
+ addClaim(claimIdentity(scope),'source-bot:'+publisherRunId+':'+publisherAttempt,sourceClaim,f.E,'2026-12-11T05:15:20Z');
+ f.responses['contents/package.json?ref='+f.E]=ok({...blob(Buffer.from(JSON.stringify({version:'0.9.85.600'}))),path:'package.json',type:'file'});
+ for(const rule of f.rules)f.responses['rulesets/'+rule.id]=ok(rule);
+ const calls={bootstrap:[],bridge:[]},counts=new Map();
+ let hook=null;
+ const fetchFor=which=>async(url,options)=>{
+  assert.equal(options.method,'GET');assert.equal(options.redirect,'error');assert.equal(options.body,undefined);
+  assert.ok(url.startsWith(root));const path=url.slice(root.length);
+  calls[which].push(path);const key=which+':'+path;
+  counts.set(key,(counts.get(key)??0)+1);
+  assert.ok(Object.hasOwn(f.responses,path),path);
+  let r=structuredClone(f.responses[path]);if(hook)r=hook(which,path,r,counts.get(key));
+  const response=new Response(JSON.stringify(r.data),{status:r.status,headers:{'content-type':'application/json'}});
+  Object.defineProperty(response,'url',{value:url});return response;
+ };
+ const env={GH_TOKEN:'synthetic-noncredential'};
+ const request={runId:sourceRunId,prNumber:1153,trigger:null};
+ return {f,calls,request,sourceClaim,setHook:x=>hook=x,run:()=>observeCurrentClaimBridge({stableSha:f.S,releaseVersion:'0.9.85.601',request,getBootstrap:createHistoricalBridgeBootstrapGet(env,fetchFor('bootstrap')),getBridge:createHistoricalBridgeGet(env,fetchFor('bridge'))})};
+}
+test('Q3g host binds original signed claim validators, bounded exact GETs and repeated catalogue/PR readback',async()=>{
+ const x=fixture(),r=await x.run();
+ assert.equal(r.state,'HOLD_ALREADY_DISPATCHED_ACROSS_TRANSPORTS');
+ assert.equal(r.sourceClaimSha,x.sourceClaim);assert.equal(r.installerRunId,x.f.run.id);
+ assert.equal(r.bootstrapReadbackVerified,true);
+ for(const k of ['releaseAuthorized','writeAuthorized','replayAuthorized','claimAuthorized','reuseAuthorized','signatureVerified','productionChainVerified','originalReceiptDownloaded','legacyReceiptMatched'])assert.equal(r[k],false,k);
+ assert.ok(x.calls.bootstrap.length<=42);assert.ok(x.calls.bridge.length<=42);
+ assert.equal(x.calls.bootstrap.filter(p=>p==='pulls/1153').length,2);
+ assert.equal(x.calls.bridge.filter(p=>p===x.f.newPath).length,2);
+ assert.equal(x.calls.bootstrap.filter(p=>p==='rulesets/28565059').length,4);
+ assert.equal(x.calls.bridge.filter(p=>p==='rulesets/28565059').length,4);
+});
+test('Q3g host refuses wrong source, forged claim signature, policy/PR drift and denied native namespace',async()=>{
+ for(const mode of ['source','signature','policy','pr','403']){
+  const x=fixture();if(mode==='source')x.request.runId++;
+  x.setHook((which,p,r,n)=>{
+   if(mode==='signature'&&which==='bootstrap'&&p==='commits/'+x.f.C)r.data.commit.verification.verified=false;
+   if(mode==='policy'&&which==='bridge'&&p==='rulesets/28565059')r.data.updated_at='2026-12-02T13:27:22.672+01:00';
+   if(mode==='pr'&&which==='bootstrap'&&p==='pulls/1153'&&n===2)r.data.merged_at='2026-12-11T05:16:01Z';
+   if(mode==='403'&&which==='bridge'&&p===x.f.newPath)r.status=403;
+   return r;
+  });
+  const r=await x.run();assert.notEqual(r.state,'HOLD_ALREADY_DISPATCHED_ACROSS_TRANSPORTS',mode);assert.equal(r.releaseAuthorized,false);
+ }
+});
+test('Q3g host binds actual promotion trigger and never reports receipt acquisition',async()=>{
+ const x=fixture();Object.assign(x.request,{sourceSha:x.f.H,originalBaseSha:x.f.E,mergeSha:x.f.M,trigger:{stableSha:x.f.S,packageSha:x.f.P,installerRunId:x.f.run.id,installerAttempt:1}});
+ assert.equal((await x.run()).state,'HOLD_ALREADY_DISPATCHED_ACROSS_TRANSPORTS');
+ const y=fixture();Object.assign(y.request,x.request,{trigger:{...x.request.trigger,installerRunId:x.f.run.id+1}});
+ assert.equal((await y.run()).state,'HOLD_BRIDGE_IDENTITY');
+});
+test('Q3g bootstrap adapter exposes only GET allowlist, not ref mutation',async()=>{
+ const env={GH_TOKEN:'synthetic-noncredential'};let calls=0;
+ const get=createHistoricalBridgeBootstrapGet(env,async(url,o)=>{calls++;assert.equal(o.method,'GET');const r=new Response('{}',{status:200,headers:{'content-type':'application/json'}});Object.defineProperty(r,'url',{value:url});return r;});
+ for(const p of ['git/refs','git/blobs','pulls/1/merge','actions/workflows/315863138/dispatches','rulesets/1','contents/package.json?ref=main','git/ref/tags/mid-cd-claims/v0.9.85.600/../x'])await assert.rejects(get(p));
+ assert.equal(calls,0);
+ await get('git/blobs/'+'a'.repeat(40));assert.equal(calls,1);
+});

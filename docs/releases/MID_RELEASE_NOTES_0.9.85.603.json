@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "0.9.85.603",
+  "date": "2026-12-11",
+  "title": "Verlässliche zeitnahe Qualifikation des neuen Update-Verfahrens",
+  "external": [
+    "Die interne Vergleichsprüfung wird an die tatsächliche Veröffentlichung gekoppelt, damit gültige Prüfbelege zeitnah genutzt werden können. Die bisherige Veröffentlichung und alle Qualitätsprüfungen bleiben verbindlich."
+  ],
+  "internal": [
+    "Q3g: zwei exakte Originaldonorblobs #1157 auf .602; neu rekonstruierter Host, nicht der lokal nicht abrufbare LW-Commit. Ausschließlich GET, ursprüngliche Publisher-Claim-Prüfer, zwei begrenzte Adapter und wiederholte Provenienz-/Policy-/Katalogprüfung; alle Autoritätsflags false.",
+    "Q3f: explizite versions- und Base-SHA-gebundene einmalige Qualifikationsabsicht innerhalb des bestehenden geschützten Verify-Jobs nach originaler unabhängiger Source-Signaturprüfung. Keine neue Job-/Publisher-/Scheduler-/Rechteautorität, keine Lockerung von Signatur-Freshness/Image-/Gate-Parität. Unabhängige Produktionsbelege bleiben offen bis echte Ausführung.",
+    "Automatische Probe nur für nominierte aktuelle Version, exakter erfolgreicher Installer-Trigger/Attempt 1 und aktueller Protected-Workflow-Run; frühere nicht-inerte Qualifikationsläufe oder Wiederholung blockieren automatische Probe. Kein blindes Replay, keine Version durch Draft reserviert. Originale Signatur-/Review-/Source-/Installer-/Worker-/Pages-/Stable-Gates bleiben vollständig."
+  ],
+  "sourceOfTruth": [
+    "Main=mid-stable=latest v0.9.85.602 e2a34e885aa2b2820bd8f8d7e485d4d3e60449f0; Source48769026213/1, A/B48769026242/1, Bot48770620288/2 und Installer48773104227/1 SUCCESS.",
+    "Postpromotion48775588517/2 tlog HTTP500; keine native Q3f-Abnahme. #526/7624283018; Legacy bleibt operativ bis vollständiger native Q3f/Q3g/Q4 und promoviertem Cutover."
+  ]
+}

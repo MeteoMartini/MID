@@ -252,15 +252,28 @@ const BRIDGE_READ_PATHS=Object.freeze([
  /^actions\/workflows\/315863138(?:\/runs\?head_sha=[a-f0-9]{40}&event=workflow_dispatch&per_page=100)?$/,
  /^contents\/\.mid\/cd-claim\.json\?ref=[a-f0-9]{40}$/,
  /^pulls\/[1-9]\d*$/,
- /^commits\/[a-f0-9]{40}$/
+ /^commits\/[a-f0-9]{40}$/,
+ /^rulesets\/(?:28565059|28564924)$/
 ]);
-export function createHistoricalBridgeGet(env,fetchImpl=globalThis.fetch){
+const BRIDGE_BOOTSTRAP_PATHS=Object.freeze([
+ ...BRIDGE_READ_PATHS,
+ /^git\/ref\/tags\/mid-cd-claims\/v0(?:\.(?:0|[1-9]\d*)){3}\/[a-f0-9]{64}$/,
+ /^git\/blobs\/[a-f0-9]{40}$/,
+ /^contents\/package\.json\?ref=[a-f0-9]{40}$/
+]);
+function historicalBridgeGet(env,fetchImpl,paths){
  if(typeof env?.GH_TOKEN!=='string'||env.GH_TOKEN.length<12||env.GH_TOKEN.length>4096||/\s/.test(env.GH_TOKEN)||typeof fetchImpl!=='function')fail('BRIDGE_GET_CREDENTIAL');
  const api=createInstallerApi(env,fetchImpl,{preserveClaim404:true});
  return async path=>{
-  if(typeof path!=='string'||!BRIDGE_READ_PATHS.some(re=>re.test(path)))fail('BRIDGE_GET_PATH');
+  if(typeof path!=='string'||!paths.some(re=>re.test(path)))fail('BRIDGE_GET_PATH');
   return api('GET',path);
  };
+}
+export function createHistoricalBridgeGet(env,fetchImpl=globalThis.fetch){
+ return historicalBridgeGet(env,fetchImpl,BRIDGE_READ_PATHS);
+}
+export function createHistoricalBridgeBootstrapGet(env,fetchImpl=globalThis.fetch){
+ return historicalBridgeGet(env,fetchImpl,BRIDGE_BOOTSTRAP_PATHS);
 }
 export async function runInstallerDispatch(env=process.env,fetchImpl=globalThis.fetch){
  nativeScope(env);
