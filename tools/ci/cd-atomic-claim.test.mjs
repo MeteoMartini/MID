@@ -132,7 +132,7 @@ test('policy clock rejects invalid calendar, offset, missing precision and silen
  assert.equal(claimPolicyInstant('2025-02-29T12:27:21.672Z'),null);
 });
 
-import {dispatchInstallerOnce,dispatchReceiptId,exactInstallerRun,packageVersion,persistInstallerReceipt,persistInstallerPhase,createInstallerApi,runInstallerObservation} from './mid-installer-dispatch.mjs';
+import {dispatchInstallerOnce,dispatchReceiptId,exactInstallerRun,packageVersion,persistInstallerReceipt,persistInstallerPhase,createInstallerApi,createHistoricalBridgeGet,runInstallerObservation} from './mid-installer-dispatch.mjs';
 import {mkdtemp,rm,stat} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -466,4 +466,71 @@ test('phase files are private, create-only and run-attempt bound',async()=>{
   await assert.rejects(persistInstallerPhase(env,rows[0]));
   for(const change of [{phase:'../../foreign'},{publisherAttempt:2},{publisherRunId:456},{releaseAuthorized:true},{replayAuthorized:true},{writeAuthorized:true}])await assert.rejects(persistInstallerPhase(env,{...rows[0],...change}));
  }finally{await rm(dir,{recursive:true,force:true})}
+});
+
+
+// Migration-only diagnostic adapter. Exercise the original protected HTTP
+// transport, not a second GitHub client, and preserve the ordinary default.
+test('Q3g bridge GET preserves genuine claim-ref 404 bodies, never exposing write paths',async()=>{
+ const token='synthetic-noncredential',hash='a'.repeat(64);
+ const path='git/ref/tags/mid-cd-claims/installer-dispatch/'+hash;
+ const absent={message:'Not Found',status:'404',documentation_url:'https://docs.github.com/rest/git/refs#get-a-reference'};
+ const calls=[];
+ const get=createHistoricalBridgeGet({GH_TOKEN:token},async(url,options)=>{
+  calls.push([url,options.method]);assert.equal(options.method,'GET');assert.equal(options.redirect,'error');assert.equal(options.cache,'no-store');
+  const response=new Response(JSON.stringify(absent),{status:404,headers:{'content-type':'application/json; charset=utf-8'}});
+  Object.defineProperty(response,'url',{value:url});return response;
+ });
+ assert.deepEqual(await get(path),{status:404,data:absent});
+ assert.deepEqual(await get('branches/main'),{status:404});
+ for(const forbidden of ['actions/workflows/315863138/dispatches','git/refs','git/ref/tags/mid-cd-claims/installer-dispatch/../bad','git/ref/tags/mid-cd-claims/installer-dispatch/'+hash.toUpperCase(),'pulls/1/merge','actions/runs?status=in_progress&per_page=100',null]){
+  await assert.rejects(get(forbidden),/MID_INSTALL_DISPATCH_BRIDGE_GET_PATH/);
+ }
+ assert.equal(calls.length,2);
+ assert.throws(()=>createHistoricalBridgeGet({GH_TOKEN:'bad'},async()=>{}),/BRIDGE_GET_CREDENTIAL/);
+ assert.throws(()=>createHistoricalBridgeGet({GH_TOKEN:token},null),/BRIDGE_GET_CREDENTIAL/);
+});
+test('Q3g bridge GET permits only expected original legacy/claim/Installer lineage reads',async()=>{
+ const h='a'.repeat(40),call=[];
+ const paths=['branches/main','branches/mid-stable','releases/latest','git/ref/tags/v0.9.85.601',
+ 'git/commits/'+h,'actions/runs?head_sha='+h+'&per_page=100','actions/runs/48719433334',
+ 'actions/runs/48719433334/attempts/1','actions/runs/48719433334/attempts/1/jobs?per_page=100',
+ 'actions/workflows/315863138','actions/workflows/315863138/runs?head_sha='+h+'&event=workflow_dispatch&per_page=100',
+ 'contents/.mid/cd-claim.json?ref='+h,'pulls/1153','commits/'+h];
+ const get=createHistoricalBridgeGet({GH_TOKEN:'synthetic-noncredential'},async(url,o)=>{
+  call.push([url,o]);assert.equal(o.method,'GET');assert.equal(o.body,undefined);
+  const x=new Response('{"shape":"diagnostic"}',{status:200,headers:{'content-type':'application/json'}});
+  Object.defineProperty(x,'url',{value:url});return x;
+ });
+ for(const path of paths)assert.deepEqual(await get(path),{status:200,data:{shape:'diagnostic'}});
+ assert.deepEqual(call.map(([url])=>url.replace('https://api.github.com/repos/MeteoMartini/MID/','')),paths);
+ assert.equal(call.find(([url])=>url.endsWith('pulls/1153'))?.[1].headers['X-GitHub-Api-Version'],'2022-11-28');
+ assert.equal(call.find(([url])=>url.endsWith('git/commits/'+h))?.[1].headers['X-GitHub-Api-Version'],'2026-03-10');
+});
+test('Q3g bridge GET rejects malformed/proxy 404, never treats 403/429 as absence',async()=>{
+ const path='git/ref/tags/mid-cd-claims/installer-dispatch/'+'f'.repeat(64),token='synthetic-noncredential';
+ const mk=(status,body,type,url,redirected=false)=>{
+  const response=new Response(body,{status,headers:{'content-type':type}});
+  Object.defineProperty(response,'url',{value:url});Object.defineProperty(response,'redirected',{value:redirected});return response;
+ };
+ const cases=[
+  {status:403,body:'{"message":"Not Found","status":"404"}',expected:403},
+  {status:429,body:'{"message":"Not Found","status":"404"}',expected:429},
+  {status:404,body:'{}',expected:404},
+  {status:404,body:'{',error:SyntaxError},
+  {status:404,body:'<html>Not Found</html>',type:'text/html',error:/RESPONSE_TYPE/},
+  {status:404,body:null,error:/RESPONSE_BODY/},
+  {status:404,body:'{"message":"Not Found","status":"404"}',redirected:true,error:/RESPONSE_HOST/},
+  {status:404,body:'{"message":"Not Found","status":"404"}',foreignUrl:true,error:/RESPONSE_HOST/}
+ ];
+ for(const item of cases){
+  let calls=0;
+  const get=createHistoricalBridgeGet({GH_TOKEN:token},async(url,o)=>{
+   calls++;assert.equal(o.method,'GET');
+   return mk(item.status,item.body,item.type??'application/json',item.foreignUrl?'https://untrusted.invalid/':url,item.redirected??false);
+  });
+  if(item.error)await assert.rejects(get(path),item.error);
+  else {const r=await get(path);assert.equal(r.status,item.expected);assert.deepEqual(r.data,JSON.parse(item.body))}
+  assert.equal(calls,1,'no retry after any denied/malformed read');
+ }
 });
