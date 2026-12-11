@@ -13,7 +13,8 @@ from verify_fast_pages_publish import verify_delivery
 
 from resolve_fast_pages_base import (REPOSITORY, resolve_installer_pages,
                                      CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS,
-                                     CATALOG_SIGNER_JOB, CATALOG_SIGNER_STEPS)
+                                     CATALOG_SIGNER_JOB, CATALOG_SIGNER_STEPS,
+                                     marked_catalog_pages_attempt)
 
 STABLE = 'a' * 40
 SOURCE = 'b' * 40
@@ -731,7 +732,7 @@ class InstallerPagesResolverTest(unittest.TestCase):
         if workflow_sha in ('93ec7e7157a9ad98f0505f54ba2bd56f07267461',
                             'dc4cb28eda0c2bd579f5562b44d387c9f7e518f2',
                             'f19bca35799d1b7402153fccde7c0e74f6fbb18f',
-                            '2a7ba2753d0a341c35958b47239cf41cda17d027'):
+                            '1a8bfb780372e55e0650a973b3978bb9cfdcc0bf'):
             by_name[CATALOG_SIGNER_JOB] = {
                 **make_job(90, CATALOG_SIGNER_JOB), 'conclusion': 'success',
                 'steps': [{'name': name, 'conclusion': 'success'}
@@ -740,6 +741,30 @@ class InstallerPagesResolverTest(unittest.TestCase):
         key = 'actions/runs/2/attempts/1/jobs?per_page=100'
         self.manifest[key] = {'total_count': len(by_name), 'jobs': list(by_name.values())}
         return key, by_name
+
+    def test_marked_current_pages_outcome_distinguishes_masked_retry(self):
+        _, jobs = self.catalog_only_fixture('1a8bfb780372e55e0650a973b3978bb9cfdcc0bf')
+        def page(n, marker):
+            return {'status': 'completed', 'conclusion': 'success', 'steps': [
+                {'name': f'GitHub-Pages-Deployment · Versuch {n}', 'number': 10,
+                 'status': 'completed', 'conclusion': 'success'},
+                {'name': 'Erfolgreichen Pages-Versuch markieren', 'number': 11,
+                 'status': 'completed', 'conclusion': marker},
+            ]}
+        first, second, third = (jobs[f'MID auf GitHub Pages veröffentlichen · Versuch {n}']
+                                for n in range(1, 4))
+        first.update(page(1, 'skipped'))
+        second.update(page(2, 'success'))
+        third.update(status='completed', conclusion='skipped', steps=[])
+        jobs['Pages-Retry abkühlen · 1']['conclusion'] = 'success'
+        jobs['Pages-Retry abkühlen · 2']['conclusion'] = 'skipped'
+        self.assertIs(marked_catalog_pages_attempt(jobs), second)
+        first['steps'][1]['conclusion'] = 'success'
+        self.assertIsNone(marked_catalog_pages_attempt(jobs))
+        first['steps'][1]['conclusion'] = 'skipped'
+        self.assertIs(marked_catalog_pages_attempt(jobs), second)
+        second['steps'].pop()
+        self.assertIsNone(marked_catalog_pages_attempt(jobs))
 
     def test_catalog_only_failure_can_underpin_exact_promoted_pages(self):
         for workflow_sha in CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS:
@@ -751,7 +776,7 @@ class InstallerPagesResolverTest(unittest.TestCase):
                                      '93ec7e7157a9ad98f0505f54ba2bd56f07267461',
                                      'dc4cb28eda0c2bd579f5562b44d387c9f7e518f2',
                             'f19bca35799d1b7402153fccde7c0e74f6fbb18f',
-                            '2a7ba2753d0a341c35958b47239cf41cda17d027') else 22)
+                            '1a8bfb780372e55e0650a973b3978bb9cfdcc0bf') else 22)
                 self.assertEqual(self.resolve()['artifact_id'], 4)
 
     def test_signed_catalog_profile_never_accepts_another_graph_or_unverified_signer(self):
@@ -763,7 +788,7 @@ class InstallerPagesResolverTest(unittest.TestCase):
                 for profile in ('93ec7e7157a9ad98f0505f54ba2bd56f07267461',
                                 'dc4cb28eda0c2bd579f5562b44d387c9f7e518f2',
                             'f19bca35799d1b7402153fccde7c0e74f6fbb18f',
-                            '2a7ba2753d0a341c35958b47239cf41cda17d027')
+                            '1a8bfb780372e55e0650a973b3978bb9cfdcc0bf')
                 for case in cases):
             with self.subTest(workflow_sha=workflow_sha, case=case):
                 self.setUp()

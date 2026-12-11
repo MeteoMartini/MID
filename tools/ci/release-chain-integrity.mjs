@@ -51,7 +51,53 @@ function requiredJobs(jobs,required,run,scope){
 function completeInventory(jobs,count,scope){
  if(!Array.isArray(jobs)||!positive(count)||count>=100||jobs.length!==count)fail(scope+' incomplete original job inventory');
 }
-function observeCurrentInstaller(installMap){
+// .603 and later: job conclusion alone cannot identify a Pages deployment.
+// The exact admitted Installer emits its marker only on deployment.outcome == success.
+// Preserve historical observations, but never infer a current success from a masked step.
+export function installerRequiresPagesOutcome(v){
+ const p=versionParts(v);if(!p)fail('Invalid Pages outcome profile version');
+ return p[1]>9||(p[1]===9&&(p[2]>85||(p[2]===85&&p[3]>=603)));
+}
+export function classifyInstallerPagesAttempts(jobs){
+ if(!Array.isArray(jobs))fail('Pages outcome inventory');
+ const names=[...pagesNames,...cooldowns],map=new Map();
+ for(const j of jobs)if(names.includes(j?.name)){
+  if(map.has(j.name)||j.status!=='completed')fail('Pages outcome job identity');
+  map.set(j.name,j);
+ }
+ if(map.size!==names.length)fail('Pages outcome incomplete topology');
+ const states=pagesNames.map((name,i)=>{
+  const j=map.get(name),steps=j.steps;
+  if(!Array.isArray(steps))fail('Pages outcome missing steps');
+  if(j.conclusion==='skipped'){
+   if(steps.length!==0)fail('Pages skipped job contains steps');
+   return 'skipped';
+  }
+  if(!['success','failure'].includes(j.conclusion)||!steps.length)fail('Pages outcome job conclusion');
+  let last=0;
+  for(const s of steps){
+   if(!s||!positive(s.number)||s.number<=last||s.status!=='completed'||!['success','skipped','failure'].includes(s.conclusion))fail('Pages outcome step inventory');
+   last=s.number;
+  }
+  const deployment=steps.filter(s=>s.name==='GitHub-Pages-Deployment · Versuch '+(i+1));
+  const marker=steps.filter(s=>s.name==='Erfolgreichen Pages-Versuch markieren');
+  if(deployment.length!==1||marker.length!==1||deployment[0].number>=marker[0].number)fail('Pages outcome exact step identity');
+  const d=deployment[0],m=marker[0];
+  if(steps.some(s=>s!==d&&s.conclusion==='failure'))fail('Pages non-deployment failure');
+  if(j.conclusion==='success'&&d.conclusion==='success'&&m.conclusion==='success')return 'deployed';
+  if(m.conclusion==='skipped'&&((j.conclusion==='success'&&['success','skipped'].includes(d.conclusion))||
+    (j.conclusion==='failure'&&d.conclusion==='failure')))return 'not_deployed';
+  fail('Pages outcome contradictory marker');
+ });
+ const winners=states.map((s,i)=>s==='deployed'?i+1:0).filter(Boolean);
+ if(winners.length!==1)fail('Exactly one marked Pages deployment required');
+ const pagesAttempt=winners[0];
+ for(let i=1;i<=3;i++)if((i<pagesAttempt&&!['skipped','not_deployed'].includes(states[i-1]))||(i>pagesAttempt&&states[i-1]!=='skipped'))fail('Pages attempt order unverified');
+ for(let i=1;i<=2;i++)if(map.get(cooldownName(i)).conclusion!==(i<pagesAttempt?'success':'skipped'))fail('Pages cooldown order unverified');
+ return {pagesAttempt,supersededFailures:pagesNames.slice(0,pagesAttempt-1).map(n=>map.get(n)).filter(j=>j.conclusion==='failure')};
+}
+
+function observeCurrentInstaller(installMap,version){
  const expected=new Set([...installerRequired,catalog,...pagesNames,...cooldowns]);
  // Legacy observations remain readable. A present signer is never ignored:
  // require its success and all ten independent executing consumer steps.
@@ -70,6 +116,11 @@ function observeCurrentInstaller(installMap){
   }
  }
  if(installMap.size!==expected.size||[...installMap.keys()].some(n=>!expected.has(n)))fail('Unknown or incomplete Installer topology');
+ if(version!==undefined&&installerRequiresPagesOutcome(version)){
+  const result=classifyInstallerPagesAttempts([...installMap.values()]);
+  if(!['success','skipped'].includes(installMap.get(prep).conclusion))fail('Pages preparation unverified');
+  return result.pagesAttempt;
+ }
  const pages=pagesNames.map(n=>installMap.get(n));
  const successes=pages.map((j,i)=>j.conclusion==='success'?i+1:0).filter(Boolean);
  if(successes.length!==1)fail('Exactly one successful Pages deploy required');
@@ -132,7 +183,7 @@ export function inspectPublishedChain(e){
  const installMap=requiredJobs(installerJobs,mandatoryInstall,installerRun,'Installer');
  if(installerRequiresSignedBuild(e.version)&&!installMap.has(installerSigner))fail('Current release requires Installer build signer');
  let pagesAttempt;
- if(current)pagesAttempt=observeCurrentInstaller(installMap);
+ if(current)pagesAttempt=observeCurrentInstaller(installMap,e.version);
  else {
   const pages=pagesNames.filter(n=>installMap.has(n)).map(n=>installMap.get(n));
   if(!pages.length||pages.filter(j=>j.conclusion==='success').length!==1||pages.some(j=>!['success','skipped'].includes(j.conclusion)))fail('Exactly one successful Pages deploy required');
@@ -153,5 +204,5 @@ export function inspectInstallerJobObservation(run,inventory,{version}={}){
  const required=[...installerRequired.filter(n=>n!==prep),catalog];
  const map=requiredJobs(inventory.jobs,required,run,'Installer');
  if(version!==undefined&&installerRequiresSignedBuild(version)&&!map.has(installerSigner))fail('Current release requires Installer build signer');
- return Object.freeze({pagesAttempt:observeCurrentInstaller(map),jobCount:map.size,releaseAuthorized:false});
+ return Object.freeze({pagesAttempt:observeCurrentInstaller(map,version),jobCount:map.size,releaseAuthorized:false});
 }

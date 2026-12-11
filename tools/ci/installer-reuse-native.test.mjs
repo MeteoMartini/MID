@@ -46,9 +46,24 @@ async function fixture(native=false){
 if(!existsSync('MID_RELEASE_TARGET.json'))process.exit(0);
 const t=JSON.parse(readFileSync('MID_RELEASE_TARGET.json'));
 for(const name of ['package.json','package-lock.json','MID_IOS_STATUS.json']){const p=JSON.parse(readFileSync(name));if(name==='MID_IOS_STATUS.json'){p.releaseVersion=t.toVersion;p.updatedAt='2026-12-05T00:01:00.000Z';}else{p.version=t.toVersion;if(p.packages)p.packages[''].version=t.toVersion;}writeFileSync(name,JSON.stringify(p,null,2)+'\\n');}unlinkSync('MID_RELEASE_TARGET.json');`);
+ // Supply the production projection's mandatory inventory, only in the Git-tree fixture.
+ if(native){
+  await write('MID_BASELINE.json',{releaseVersion:from});
+  await write('MID_SOURCE_OF_TRUTH.md','# Synthetic MID source fixture\n');
+  for(const name of ['src','worker','public','ios']){await mkdir(path.join(root,name));await write(name+'/fixture.txt',name+' fixture\n');}
+ }
  const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']});
  git('init','-q','--template=');git('config','user.name','Fixture');git('config','user.email','fixture@example.invalid');git('add','.');git('-c','commit.gpgsign=false','commit','-qm','fixture package');const sha=git('rev-parse','HEAD').trim();
- const releaseIdentity=native?{schema:'mid.release-identity.v2',repository:'MeteoMartini/MID',repositoryId:1305110795,version,pr:100,baseSha:'1'.repeat(40),headSha:'2'.repeat(40),mergeSha:sha,mergeTreeSha:git('rev-parse','HEAD^{tree}').trim(),workflowSha:'3'.repeat(40),sourceRunId:600,sourceAttempt:1,transport:{kind:'git-tree-v2',eventSha:sha,projection:'mid.prebuild-source.v1',sourceInventorySha256:'c'.repeat(64),sourcePaths:12}}:null;
+ const projection=native?JSON.parse(execFileSync('python3',['-I','-B','-c',
+  'import json,sys;sys.path.insert(0,sys.argv[1]);from git_tree_source import source_identity;print(json.dumps(source_identity(sys.argv[2],sys.argv[3])))',
+  fileURLToPath(new URL('./git-native-shadow/',import.meta.url)),root,sha],{encoding:'utf8',timeout:30000,maxBuffer:1048576,stdio:['ignore','pipe','pipe']})):null;
+ if(native){
+  assert.equal(projection.schema,'mid.release-source-identity.v2');assert.equal(projection.transport,'git-tree-v2');
+  assert.equal(projection.sourceCommitSha,sha);assert.equal(projection.sourceTreeSha,git('rev-parse','HEAD^{tree}').trim());
+  assert.equal(projection.projection,'mid.prebuild-source.v1');assert.equal(projection.releaseAuthorized,false);
+  assert.match(projection.sourceInventorySha256,/^[a-f0-9]{64}$/);assert.ok(Number.isSafeInteger(projection.sourcePaths)&&projection.sourcePaths>0);
+ }
+ const releaseIdentity=native?{schema:'mid.release-identity.v2',repository:'MeteoMartini/MID',repositoryId:1305110795,version,pr:100,baseSha:'1'.repeat(40),headSha:'2'.repeat(40),mergeSha:sha,mergeTreeSha:projection.sourceTreeSha,workflowSha:'3'.repeat(40),sourceRunId:600,sourceAttempt:1,transport:{kind:'git-tree-v2',eventSha:sha,projection:projection.projection,sourceInventorySha256:projection.sourceInventorySha256,sourcePaths:projection.sourcePaths}}:null;
  if(!native)await rm(path.join(root,'MID-professional-replacement.zip'));await writeFile(path.join(bin,'gh'),ghMock);await chmod(path.join(bin,'gh'),0o755);
  const apiFile=path.join(dir,'api.json'),verifiedFile=path.join(dir,'verified.json'),log=path.join(dir,'gh.log');await writeFile(log,'');
  const environment=(job,temp)=>({...process.env,PATH:bin+path.delimiter+process.env.PATH,
@@ -204,5 +219,15 @@ test('phase diagnostics preserve integrity failure and never expose subprocess o
   const c=await f.consumer();c.run();assert.equal(await readFile(c.output,'utf8'),'reuse=true\n');
   const receipt=JSON.parse(await readFile(path.join(c.temp,'mid-installer-consumer-core-1-700-1/receipt.json')));assert.deepEqual(receipt.context,f.subject.context);
   const mismatch=await f.consumer({MID_RELEASE_IDENTITY_JSON:JSON.stringify({...f.subject.context.releaseIdentity,sourceRunId:601})});assert.throws(()=>mismatch.run());await assert.rejects(readFile(path.join(mismatch.cwd,'dist/index.html')));
+  const signed=f.subject.context.releaseIdentity,t=signed.transport;
+  for(const transport of [
+   {...t,sourceInventorySha256:(t.sourceInventorySha256[0]==='0'?'1':'0')+t.sourceInventorySha256.slice(1)},
+   {...t,sourcePaths:t.sourcePaths+1}
+  ]){
+   const mismatch=await f.consumer({MID_RELEASE_IDENTITY_JSON:JSON.stringify({...signed,transport})});
+   assert.throws(()=>mismatch.run());
+   await assert.rejects(readFile(mismatch.output));
+   await assert.rejects(readFile(path.join(mismatch.cwd,'dist/index.html')));
+  }
  }finally{await f.cleanup();}
  });

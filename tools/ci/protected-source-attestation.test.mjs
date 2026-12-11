@@ -279,3 +279,43 @@ test('native dispatch and source reservations retain the same actual predecessor
  const r=await collectPublisherBoundSource({pr,eventSha:MERGE,releaseIdentity,get:q.input.get});
  assert.equal(r.sourceRunId,q.f.run.id);assert.equal(r.sourceClaimSha,'2'.repeat(40));assert.equal(r.dispatchClaimSha,'1'.repeat(40));
 });
+
+function nativePromotionFixture(){
+ const q=publisherBindingFixture({scopeChange:{baseSha:'b'.repeat(40),headSha:MERGE}});
+ const pr=q.f.pr;
+ const identity={schema:'mid.release-identity.v2',repository:REPO,repositoryId:1305110795,version:q.closure.version,pr:pr.number,baseSha:pr.base.sha,headSha:pr.head.sha,mergeSha:MERGE,mergeTreeSha:q.f.mergedCommit.tree.sha,workflowSha:pr.base.sha,sourceRunId:q.f.run.id,sourceAttempt:q.f.run.run_attempt,transport:{kind:'git-tree-v2',eventSha:MERGE,projection:'mid.prebuild-source.v1',sourceInventorySha256:'c'.repeat(64),sourcePaths:20}};
+ // Isolated Source association fixture: independent closure is a stub, not a
+ // projection, signature, actual Installer or protected production acceptance.
+ q.installer.head_sha=MERGE;
+ delete q.closure.packageSha;
+ Object.assign(q.closure,{eventSha:MERGE,releaseIdentity:identity});
+ delete q.data['git/commits/'+PACKAGE];
+ q.data['git/commits/'+MERGE]=q.f.mergedCommit;
+ return {...q,identity};
+}
+
+test('native automatic promotion binds complete typed request, original claims and v2 trigger without ZIP alias',async()=>{
+ const q=nativePromotionFixture(),paths=[],get=q.input.get;
+ q.input.get=async p=>{paths.push(p);return get(p)};
+ const request=await resolvePromotionSource(q.input);
+ const expected={runId:q.f.run.id,sourceAttempt:1,prNumber:531,sourceSha:HEAD,originalBaseSha:q.f.pr.base.sha,mergeSha:MERGE,releaseIdentity:q.identity,eventTree:q.f.mergedCommit.tree.sha,mergedAt:q.f.pr.merged_at,sourceSelection:{sourceRunId:q.f.run.id,publisherRunId:999,publisherAttempt:1,sourceClaimSha:'2'.repeat(40),dispatchClaimSha:'1'.repeat(40),sourceClaimedAt:'2026-10-30T18:15:40Z'},trigger:{schema:'mid.protected-promotion-trigger.v2',installerRunId:12345,installerAttempt:1,eventSha:MERGE,releaseIdentity:q.identity,stableSha:STABLE,sourceAttempt:1}};
+ assert.deepEqual(request,expected);
+ assert.ok(Object.isFrozen(request)&&Object.isFrozen(request.trigger));
+ assert.equal(paths.filter(p=>p==='git/commits/'+MERGE).length,2);
+ assert.ok(paths.every(p=>!p.includes(PACKAGE)&&!p.includes('dispatches')&&!p.includes('rerun')));
+ assert.equal(paths.filter(p=>p.startsWith('rulesets/')).length,8);
+ const report={sourceRunId:q.f.run.id,sourcePrNumber:531,runAttempt:1,sourceSha:HEAD,originalBaseSha:q.f.pr.base.sha,signerSourceSha:STABLE,lineage:{mergedSourceSha:MERGE,mergedSourceTreeSha:q.f.mergedCommit.tree.sha,eventSha:MERGE,releaseIdentity:q.identity},releaseAuthorized:false,reuseAuthorized:false};
+ assert.deepEqual(bindPromotionObservation(report,request),{...report,schema:'mid.protected-source-observation.v4',promotionTrigger:expected.trigger});
+ for(const mutate of [r=>r.lineage.eventSha=PACKAGE,r=>r.lineage.mergedSourceTreeSha=HEAD,r=>delete r.lineage.releaseIdentity,r=>r.lineage.releaseIdentity.transport.sourceInventorySha256='f'.repeat(64),r=>r.runAttempt=2,r=>r.signerSourceSha=HEAD]){
+  const bad=structuredClone(report);mutate(bad);assert.throws(()=>bindPromotionObservation(bad,request),/promotion and Source observation mismatch/);
+ }
+});
+
+test('native automatic promotion rejects event/tree/attempt mismatch and changing independent closure',async()=>{
+ for(const mutate of [q=>q.closure.eventSha=PACKAGE,q=>q.identity.mergeTreeSha='9'.repeat(40),q=>q.identity.transport.eventSha=PACKAGE,q=>q.identity.sourceRunId++,q=>q.identity.sourceAttempt++,q=>q.installer.head_sha=PACKAGE]){
+  const q=nativePromotionFixture();mutate(q);await assert.rejects(resolvePromotionSource(q.input));
+ }
+ const q=nativePromotionFixture();let reads=0;
+ q.input.closePredecessor=async()=>{const r=structuredClone(q.closure);if(++reads===2)r.releaseIdentity.transport.sourcePaths++;return r};
+ await assert.rejects(resolvePromotionSource(q.input),/promotion\/source readback changed/);
+});

@@ -69,6 +69,10 @@ test('staged native workflow has exact inert and RUC profiles while .603 keeps i
  const staged=readFileSync(new URL('../../ci/github/staged/native-install-mid.yml',import.meta.url));
  const blob=createHash('sha1').update('blob '+staged.length+'\0').update(staged).digest('hex');
  assert.equal(installerInertJobNames(blob)?.length,15);
+ const source=staged.toString('utf8');
+ assert.ok(source.includes("- name: ZIP-Push ohne vollständigen Installer-Dispatch abweisen\n        if: github.event_name != 'workflow_dispatch'"));
+ assert.ok(source.indexOf('ZIP-Push ohne vollständigen Installer-Dispatch abweisen')<source.indexOf('Ereignis-SHA gegen aktuelles main verifizieren'));
+ assert.ok(source.includes('workflow_dispatch:')&&source.includes('options: [legacy-zip-v1, git-tree-v2]'));
  assert.ok(readFileSync(new URL('../ruc/resolve_fast_pages_base.py',import.meta.url),'utf8').includes("'"+blob+"': (CATALOG_SIGNER_JOB,)"));
  const active=readFileSync(new URL('../../ci/github/workflows/install-mid.yml',import.meta.url));
  assert.ok(active.equals(readFileSync(new URL('../../.github/workflows/install-mid.yml',import.meta.url))));

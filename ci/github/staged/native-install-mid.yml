@@ -57,6 +57,12 @@ jobs:
       snapshot_sha: ${{ steps.snapshot.outputs.snapshot_sha }}
       snapshot_id: ${{ steps.snapshot_upload.outputs.artifact-id }}
     steps:
+      - name: ZIP-Push ohne vollständigen Installer-Dispatch abweisen
+        if: github.event_name != 'workflow_dispatch'
+        shell: bash
+        run: |
+          echo '::error::ZIP-Push alone cannot authorize signed Installer, consumer or catalogue completion. Use the existing protected manual legacy workflow_dispatch for the documented emergency fallback, after verifying the exact current event SHA.'
+          exit 1
       - name: Ereignis-SHA gegen aktuelles main verifizieren
         shell: bash
         env:

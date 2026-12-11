@@ -42,7 +42,7 @@ const SIGNED_NODE_720_SKIP_WORKFLOW_BLOB='dc4cb28eda0c2bd579f5562b44d387c9f7e518
 const SIGNED_PROMOTION_RETRY_WORKFLOW_BLOB='f19bca35799d1b7402153fccde7c0e74f6fbb18f';
 // Merge-reviewed native workflow staged for the next protected source release.
 // Registration verifies inert bot pushes only; it grants no native activation.
-const SIGNED_NATIVE_INSTALLER_WORKFLOW_BLOB='2a7ba2753d0a341c35958b47239cf41cda17d027';
+const SIGNED_NATIVE_INSTALLER_WORKFLOW_BLOB='1a8bfb780372e55e0650a973b3978bb9cfdcc0bf';
 export const isRegisteredNativeInstallerWorkflowBlob=blob=>blob===SIGNED_NATIVE_INSTALLER_WORKFLOW_BLOB;
 const SIGNED_SKIP_JOBS=Object.freeze([...SKIP_JOBS,'Installer-Build unabhängig prüfen und signieren']);
 // Exact immutable workflow identity selects one complete profile, not a union.

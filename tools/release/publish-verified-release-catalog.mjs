@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {githubApi} from './github-catalog-api.mjs';
 import {validMidCatalogNotes} from './release-notes-schema.mjs';
 import {stableReleaseIdentityEntry,decodeStableReleaseIdentity} from '../ci/release-reservation-observation.mjs';
+import {classifyInstallerPagesAttempts,installerRequiresPagesOutcome} from '../ci/release-chain-integrity.mjs';
 
 const REPO='MeteoMartini/MID';
 const SHA=/^[a-f0-9]{40}$/;
@@ -178,6 +179,11 @@ export function assessMidCatalogEvidence(data={}){
  // Only genuine earlier Pages retry failures may be superseded by an
  // independently successful later deployment. Every other failed/cancelled
  // Installer job remains a hard blocker (including cancelled Heavy shards).
+ let supersededPages;
+ try{
+ if(installerRequiresPagesOutcome(version)){
+  supersededPages=new Set(classifyInstallerPagesAttempts(jobs).supersededFailures);
+ }else{
  const pagesName=/^MID auf GitHub Pages veröffentlichen · Versuch ([123])$/;
  const pageJobs=jobs.filter(j=>pagesName.test(j?.name||''));
  const pageAttempts=pageJobs.map(j=>Number(pagesName.exec(j.name)[1]));
@@ -186,11 +192,13 @@ export function assessMidCatalogEvidence(data={}){
     new Set(pageAttempts).size!==pageAttempts.length||successes.length!==1)
   return block('PAGES_DEPLOYMENT_NOT_GREEN');
  const successfulAttempt=Number(pagesName.exec(successes[0].name)[1]);
- const supersededPages=new Set(pageJobs.filter(j=>j.conclusion==='failure'&&
+ supersededPages=new Set(pageJobs.filter(j=>j.conclusion==='failure'&&
    Number(pagesName.exec(j.name)[1])<successfulAttempt));
  if(pageJobs.some(j=>j.status!=='completed'||
     !['success','skipped'].includes(j.conclusion)&&!supersededPages.has(j)))
   return block('PAGES_DEPLOYMENT_NOT_GREEN');
+ }
+ }catch{return block('PAGES_DEPLOYMENT_NOT_GREEN');}
  if(jobs.some(j=>j?.name!=='SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren'&&
     !supersededPages.has(j)&&
     (j?.status!=='completed'||!['success','skipped'].includes(j.conclusion))))

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {inspectPublishedChain,installerRequiresSignedBuild} from './release-chain-integrity.mjs';
+import {inspectPublishedChain,installerRequiresSignedBuild,classifyInstallerPagesAttempts,installerRequiresPagesOutcome} from './release-chain-integrity.mjs';
 const a='a'.repeat(40),b='b'.repeat(40),c='c'.repeat(40),d='d'.repeat(40),e='e'.repeat(40);
 const source=['Source-Kern vollständig prüfen',...[1,2,3,4].map(n=>'Core-Regression · core-'+n+'/4'),'Heavy-Regression · heavy-browser-state ·','Heavy-Regression · heavy-native-map ·','Heavy-Regression · heavy-mountain-visual ·',...[1,2,3].map(n=>'Heavy-Regression · heavy-unified-map · '+n+'/3'),'Agent-Quellstand vollständig prüfen'];
 const install=['Release-ZIP prüfen und immutable Snapshot vorbereiten','Release-Core, Build, Audit und iOS prüfen',...[1,2,3,4].map(n=>'Release-Core-Regression · core-'+n+'/4'),...[1,2,3].map(n=>'Release-Heavy · heavy-unified-map · '+n+'/3'),'Release-Heavy · heavy-mountain-visual ·','Release-Heavy · heavy-native-map ·','Release-Heavy · heavy-browser-state ·','Vollständig geprüften Release sammeln und committen','GitHub-Pages-Artefakt parallel vorbereiten','Geprüften MID-Worker sicher automatisch veröffentlichen','Erfolgreichen Pages-/Worker-Release finalisieren','MID auf GitHub Pages veröffentlichen · Versuch 1','MID auf GitHub Pages veröffentlichen · Versuch 2'];
@@ -173,4 +173,45 @@ test('native chain retains original full job chronology and carries merge identi
  delete f.packageCommit;delete f.packageFiles;f.installerRun.head_sha=event;for(const j of f.installerJobs)j.head_sha=event;f.stableCommit.parents=[{sha:event}];
  const r=inspectPublishedChain(f);assert.equal(r.eventSha,event);assert.equal(Object.hasOwn(r,'packageSha'),false);assert.equal(r.pagesAttempt,2);assert.equal(r.signatureVerified,false);
  for(const mutate of [x=>x.releaseIdentity.sourceRunId++,x=>x.releaseIdentity.workflowSha=x.pr.headSha,x=>x.releaseIdentity.mergeTreeSha='4'.repeat(40),x=>x.stableCommit.parents[0].sha=x.pr.baseSha,x=>x.packageCommit={sha:event},x=>x.installerJobs[0].conclusion='failure']){const bad=structuredClone(f);mutate(bad);assert.throws(()=>inspectPublishedChain(bad));}
+});
+
+const markedPagesFixture=()=>{
+ const f=signedInstallerFixture();f.version='0.9.85.603';f.pr.head='codex/v0.9.85.603-pages-outcome';
+ for(const j of f.installerJobs)if(j.name.startsWith('MID auf GitHub Pages veröffentlichen · Versuch ')){
+  const n=Number(j.name.at(-1));j.steps=j.conclusion==='skipped'?[]:[
+   {number:11,name:'GitHub-Pages-Deployment · Versuch '+n,status:'completed',conclusion:'success'},
+   {number:12,name:'Erfolgreichen Pages-Versuch markieren',status:'completed',conclusion:'success'}];
+ }
+ return f;
+};
+const maskedEarlierPages=f=>{
+ const j=f.installerJobs.find(j=>j.name==='MID auf GitHub Pages veröffentlichen · Versuch 1');
+ j.conclusion='success';j.steps=[
+  {number:10,name:'GitHub-Pages-Deployment · Versuch 1',status:'completed',conclusion:'success'},
+  {number:11,name:'Erfolgreichen Pages-Versuch markieren',status:'completed',conclusion:'skipped'}];
+ return f;
+};
+test('current .603 Pages outcome uses original success marker, not masked job conclusion',()=>{
+ assert.equal(installerRequiresPagesOutcome('0.9.85.602'),false);
+ assert.equal(installerRequiresPagesOutcome('0.9.85.603'),true);
+ assert.equal(inspectPublishedChain(markedPagesFixture()).pagesAttempt,2);
+ const f=maskedEarlierPages(markedPagesFixture());
+ assert.equal(inspectPublishedChain(f).pagesAttempt,2);
+ const jobs=f.installerJobs;
+ const first=jobs.find(j=>j.name==='MID auf GitHub Pages veröffentlichen · Versuch 1');
+ first.conclusion='failure';first.steps[0].conclusion='failure';
+ assert.equal(classifyInstallerPagesAttempts(jobs).supersededFailures[0],first);
+});
+for(const [name,mutate] of [
+ ['missing marker',j=>j[0].steps.pop()],
+ ['duplicate marker',j=>j[0].steps.push({...j[0].steps[1],number:12})],
+ ['reordered marker',j=>j[0].steps[1].number=9],
+ ['second actual deployment',j=>j[0].steps[1].conclusion='success'],
+ ['nondeployment failure',j=>j[0].steps.unshift({number:1,name:'prep',status:'completed',conclusion:'failure'})],
+ ['missing successful marker',j=>j[1].steps.pop()],
+ ['cancelled step',j=>j[1].steps[0].conclusion='cancelled'],
+ ['later execution',j=>{j[2].conclusion='success';j[2].steps=[{...j[1].steps[0],name:'GitHub-Pages-Deployment · Versuch 3'},{...j[1].steps[1],conclusion:'skipped'}];}]
+])test('current .603 Pages outcome rejects '+name,()=>{
+ const f=maskedEarlierPages(markedPagesFixture()),j=f.installerJobs.filter(j=>j.name.startsWith('MID auf GitHub Pages veröffentlichen · Versuch ')).sort((a,b)=>a.name.localeCompare(b.name));mutate(j);
+ assert.throws(()=>inspectPublishedChain(f));
 });
