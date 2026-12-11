@@ -7,6 +7,9 @@ const sha=/^[a-f0-9]{40}$/, digest=/^[a-f0-9]{64}$/;
 const pos=n=>Number.isSafeInteger(n)&&n>0;
 const maxBytes=41943040;
 const modes=['legacy-zip-v1','git-tree-v2'], kinds=['subject','payload'];
+// REST step numbers include Set up job; native producers 149455853874 and
+// 149522730403 establish this exact workflow layout. Drift must fail closed.
+const uploadStepNumbers=Object.freeze({'legacy-zip-v1 subject':10,'legacy-zip-v1 payload':11,'git-tree-v2 subject':12,'git-tree-v2 payload':13});
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const require=(ok,code)=>assert.ok(ok,'MID_DRAFT_ARTIFACT_'+code);
 function stamp(s){
@@ -44,8 +47,11 @@ export function inspectDraftArtifactMetadata({context:c,mode,kind,receipt,run,at
   require(jl.every(j=>j.run_id===c.runId&&j.run_attempt===c.attempt&&j.head_sha===c.apiHead),'JOB_IDENTITY');
   const producer=jl.filter(j=>j.name==='MID Draft · gezielte Regressionen');
   require(producer.length===1&&producer[0].status==='completed'&&producer[0].conclusion==='success'&&Array.isArray(producer[0].steps),'PRODUCER');
-  const s=producer[0].steps.filter(s=>s.name==='Git-native Shadow '+mode+' '+kind+' upload');
-  require(s.length===1&&pos(s[0].number)&&s[0].status==='completed'&&s[0].conclusion==='success','UPLOAD_STEP');
+  const expectedNumber=uploadStepNumbers[mode+' '+kind];
+  const steps=producer[0].steps;
+  const s=steps.filter(s=>s.name==='Git-native Shadow '+mode+' '+kind+' upload');
+  require(s.length===1&&s[0].number===expectedNumber&&steps.filter(step=>step.number===expectedNumber).length===1&&
+    s[0].status==='completed'&&s[0].conclusion==='success','UPLOAD_STEP');
   const start=stamp(s[0].started_at),end=stamp(s[0].completed_at);
   require(Number.isSafeInteger(now)&&start<=end&&now>=end,'CHRONOLOGY');
   const matches=inventory(artifacts,'artifacts').filter(a=>a.name===name);

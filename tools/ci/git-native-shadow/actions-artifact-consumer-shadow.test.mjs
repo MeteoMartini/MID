@@ -37,11 +37,14 @@ test('Q3d consumer rejects foreign metadata before downloading any artifact',asy
  function native(){
   const f=artifactFixture(),all=['legacy-zip-v1','git-tree-v2'].flatMap(mode=>['subject','payload'].map(kind=>artifactFixture(mode,kind)));
   const receipts=all.map((x,i)=>({...x.receipt,id:i+1,innerDigest:'b'.repeat(64),subjectDigest:'c'.repeat(64)}));
-  const snapshot={run:f.run,attempt:f.attempt,jobs:{total_count:1,jobs:[{...f.jobs.jobs[0],steps:all.map((x,i)=>({...x.jobs.jobs[0].steps[0],number:i+1}))}]},artifacts:{total_count:4,artifacts:all.map((x,i)=>({...x.artifacts.artifacts[0],id:i+1}))}};
+  const snapshot={run:f.run,attempt:f.attempt,jobs:{total_count:1,jobs:[{...f.jobs.jobs[0],steps:all.map(x=>({...x.jobs.jobs[0].steps[0]}))}]},artifacts:{total_count:4,artifacts:all.map((x,i)=>({...x.artifacts.artifacts[0],id:i+1}))}};
   return {context:f.context,receipts,snapshot,now:()=>f.now};
  }
  const cases=[['RUN',f=>f.snapshot.run.head_repository.id=1],['RUN',f=>f.snapshot.attempt.head_sha='e'.repeat(40)],
-  ['JOB_IDENTITY',f=>f.snapshot.jobs.jobs[0].head_sha='e'.repeat(40)],['ARTIFACT_IDENTITY',f=>f.snapshot.artifacts.artifacts[2].workflow_run.id=16]];
+  ['JOB_IDENTITY',f=>f.snapshot.jobs.jobs[0].head_sha='e'.repeat(40)],
+  ['UPLOAD_STEP',f=>{const s=f.snapshot.jobs.jobs[0].steps;[s[0].number,s[1].number]=[s[1].number,s[0].number];}],
+  ['UPLOAD_STEP',f=>{const s=f.snapshot.jobs.jobs[0].steps;s[1].number=s[0].number;}],
+  ['UPLOAD_STEP',f=>{f.snapshot.jobs.jobs[0].steps.pop();}],['ARTIFACT_IDENTITY',f=>f.snapshot.artifacts.artifacts[2].workflow_run.id=16]];
  for(const [code,mutate] of [[null,()=>{}],...cases]){
   const f=native();mutate(f);let downloads=0;
   const api={get:async p=>p.endsWith('/jobs?per_page=100')?f.snapshot.jobs:p.endsWith('/artifacts?per_page=100')?f.snapshot.artifacts:p.includes('/attempts/')?f.snapshot.attempt:f.snapshot.run,
