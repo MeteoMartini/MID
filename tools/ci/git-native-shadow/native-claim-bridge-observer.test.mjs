@@ -195,9 +195,11 @@ test('real .601-shaped historical bridge observes original dispatch, never autho
  assert.equal(f.counts.get(f.oldPath),2);
  assert.equal(f.trace.filter(x=>x==='policy').length,4);
 });
-test('historical namespace alias is rejected at distinct-SHA scope boundary without hashing mocks',async()=>{
+test('non-distinct historical scope is rejected before API reads, without simulating SHA256 collisions',async()=>{
  const f=historical601();f.args.legacyScope={...f.args.legacyScope,epochSha:f.S};
  await checkBridge(f,'HOLD_LEGACY_SCOPE');assert.deepEqual(f.trace,[]);
+ const sameHead=historical601();sameHead.args.legacyScope={...sameHead.args.legacyScope,headSha:sameHead.M};
+ await checkBridge(sameHead,'HOLD_LEGACY_BRIDGE_UNVERIFIED');assert.deepEqual(sameHead.trace,[]);
 });
 test('historical bridge cannot interpret status-only, forbidden or occupied canonical claims as absent',async()=>{
  for(const [response,state] of [[{status:404},'HOLD_CANONICAL_REF_UNVERIFIED'],[{status:403,data:{message:'Not Found',status:'404'}},'HOLD_CANONICAL_REF_UNVERIFIED'],[{status:200,data:{ref:historical601().newRef,object:{type:'commit',sha:'a'.repeat(40)}}},'HOLD_CANONICAL_SLOT_OCCUPIED']]){
