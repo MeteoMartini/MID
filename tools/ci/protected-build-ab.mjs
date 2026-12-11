@@ -200,6 +200,9 @@ export const AB_TRIGGER_PATHS=Object.freeze([
  "tools/ci/git-native-shadow/offline-python-runtime.mjs",
  "tools/ci/git-native-shadow/installer-transport-shadow.mjs",
  "tools/ci/git-native-shadow/git_tree_source.py",
+ "scripts/map-browser-shards.mjs",
+ "scripts/test-installer-sharding-0985193.mjs",
+ "scripts/test-regression-sharding-0985171.mjs",
 ]);
 export function inspectABTriggerFiles(files,count){
  if(!Number.isSafeInteger(count)||count<1||count>300||!Array.isArray(files)||files.length!==count)fail('TRIGGER_INVENTORY');
