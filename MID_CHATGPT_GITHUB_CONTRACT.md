@@ -17,7 +17,7 @@ This contract makes AI-assisted MID changes durable in GitHub without bypassing 
 3. Do **not** commit or transport `MID-professional-replacement.zip` in the normal agent pull request.
 4. The `MID ChatGPT/Codex Source-PR Gate` validates repository structure, lockfile/dependency integrity, production dependencies, production build, full regressions, the shared Web/iOS shell, and server-side packaging readiness.
 5. Only after the required source gate is green may the established SHA-bound release automation perform the controlled merge.
-6. The same protected publisher binds the qualified source transport defined in `docs/releases/MID_RELEASE_TRAIN_PREPARATION.md`: `git-tree-v2` uses the exact merged commit/tree and independently verified projection; `legacy-zip-v1` retains its distinct package/event SHA and archive digest. There is no implicit fallback or identity alias.
+6. The same protected publisher binds the qualified source transport defined in `docs/releases/MID_RELEASE_TRAIN_PREPARATION.md`: `git-tree-v2` uses the exact merged commit/tree and independently verified projection; `legacy-zip-v1` creates its ZIP server-side from the merged `main` source and retains its distinct package/event SHA and archive digest. There is no implicit fallback or identity alias.
 7. `install-mid.yml` remains the release authority for re-verification, Installer processing, Worker/Pages decisions where affected, deployment checks, and fast-forward promotion to `mid-stable`.
 8. No force update and no manual direct stable promotion. The browser/manual ZIP path is only the documented emergency fallback.
 

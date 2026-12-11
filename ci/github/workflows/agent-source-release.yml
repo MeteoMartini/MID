@@ -401,7 +401,7 @@ jobs:
         working-directory: mid-dispatch-trusted
         run: |
           set -euo pipefail
-          if [ "$MID_RELEASE_TRANSPORT" = git-tree-v2 ]; then
+          if [ "${MID_RELEASE_TRANSPORT:-legacy-zip-v1}" = git-tree-v2 ]; then
             node tools/ci/native-installer-dispatch.mjs
             exit 0
           fi

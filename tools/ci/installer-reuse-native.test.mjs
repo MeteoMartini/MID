@@ -41,7 +41,7 @@ async function fixture(native=false){
  await write('package.json',{version:from,scripts:{prebuild:'node prebuild.mjs'}});await write('package-lock.json',{version:from,packages:{'':{version:from}}});
  await write('MID_RELEASE_TARGET.json',{fromVersion:from,toVersion:version,requireSourceOfTruth:true});
  await write('MID_IOS_STATUS.json',{releaseVersion:from,updatedAt:'2026-12-05T00:00:00.000Z',other:1});
- await write('source.js','source');await write('.gitignore','node_modules/\n');await write('MID-professional-replacement.zip','opaque fixture transport');
+ await write('source.js','source');await write('.gitignore','node_modules/\n');if(!native)await write('MID-professional-replacement.zip','opaque fixture transport');
  await write('prebuild.mjs',`import {existsSync,readFileSync,writeFileSync,unlinkSync} from 'node:fs';
 if(!existsSync('MID_RELEASE_TARGET.json'))process.exit(0);
 const t=JSON.parse(readFileSync('MID_RELEASE_TARGET.json'));
@@ -49,7 +49,7 @@ for(const name of ['package.json','package-lock.json','MID_IOS_STATUS.json']){co
  const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']});
  git('init','-q','--template=');git('config','user.name','Fixture');git('config','user.email','fixture@example.invalid');git('add','.');git('-c','commit.gpgsign=false','commit','-qm','fixture package');const sha=git('rev-parse','HEAD').trim();
  const releaseIdentity=native?{schema:'mid.release-identity.v2',repository:'MeteoMartini/MID',repositoryId:1305110795,version,pr:100,baseSha:'1'.repeat(40),headSha:'2'.repeat(40),mergeSha:sha,mergeTreeSha:git('rev-parse','HEAD^{tree}').trim(),workflowSha:'3'.repeat(40),sourceRunId:600,sourceAttempt:1,transport:{kind:'git-tree-v2',eventSha:sha,projection:'mid.prebuild-source.v1',sourceInventorySha256:'c'.repeat(64),sourcePaths:12}}:null;
- await rm(path.join(root,'MID-professional-replacement.zip'));await writeFile(path.join(bin,'gh'),ghMock);await chmod(path.join(bin,'gh'),0o755);
+ if(!native)await rm(path.join(root,'MID-professional-replacement.zip'));await writeFile(path.join(bin,'gh'),ghMock);await chmod(path.join(bin,'gh'),0o755);
  const apiFile=path.join(dir,'api.json'),verifiedFile=path.join(dir,'verified.json'),log=path.join(dir,'gh.log');await writeFile(log,'');
  const environment=(job,temp)=>({...process.env,PATH:bin+path.delimiter+process.env.PATH,
   // This is a simulated hosted Installer, including when its tests themselves
@@ -101,7 +101,7 @@ sys.stdout.buffer.write(o.getvalue())`,root,sha],{maxBuffer:41943041});
  const verified=[{verificationResult:{signature:{certificate:{sourceRepositoryURI:'https://github.com/MeteoMartini/MID',sourceRepositoryIdentifier:'1305110795',sourceRepositoryDigest:sha,sourceRepositoryRef:'refs/heads/main',issuer:'https://token.actions.githubusercontent.com',runnerEnvironment:'github-hosted',buildSignerURI:workflow,buildSignerDigest:sha,buildConfigURI:workflow,buildConfigDigest:sha,buildTrigger:'workflow_dispatch',runInvocationURI:invocation}},verifiedTimestamps:[{type:'Tlog',uri:'https://rekor.sigstore.dev',timestamp:now}],statement:{_type:'https://in-toto.io/Statement/v1',predicateType:'https://slsa.dev/provenance/v1',subject:[{name:'subject.json',digest:{sha256:hash(canonical(subject))}}],predicate:{runDetails:{metadata:{invocationId:invocation}}}}}}];await writeFile(verifiedFile,canonical(verified));
  let index=0;
  const consumer=async(extra={})=>{
-  const cwd=path.join(dir,'consumer-'+(++index));execFileSync('git',['clone','-q','--shared',root,cwd],{stdio:['ignore','pipe','pipe']});await rm(path.join(cwd,'MID-professional-replacement.zip'));
+  const cwd=path.join(dir,'consumer-'+(++index));execFileSync('git',['clone','-q','--shared',root,cwd],{stdio:['ignore','pipe','pipe']});if(!native)await rm(path.join(cwd,'MID-professional-replacement.zip'));
   const temp=path.join(dir,'consumer-temp-'+index);await mkdir(temp);const output=path.join(temp,'output');
   const e={...environment('verify_core_shards',temp),GITHUB_OUTPUT:output,MID_REGRESSION_SHARD:'core-1/4',...extra};
   return {cwd,temp,output,env:e,run:()=>run('consume',cwd,e)};
