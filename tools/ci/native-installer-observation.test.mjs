@@ -76,6 +76,8 @@ test('native recovery holds missing/conflicting receipt, forged claims, duplicat
  f=>f.records['commits/'+'1'.repeat(40)].commit.verification.verified=false,
  f=>f.records['commits/'+'2'.repeat(40)].author={...bot,id:99},
  f=>f.records['actions/runs/200'].status='in_progress',
+ f=>f.records['actions/runs/200'].head_sha=f.args.identity.headSha,
+ f=>f.args.identity.workflowSha=f.args.identity.headSha,
  f=>f.records['actions/runs/100'].run_attempt=2,
  f=>f.records['contents/.github/workflows/install-mid.yml?ref='+f.args.identity.mergeSha].sha='f'.repeat(40),
  f=>f.records['commits/'+'1'.repeat(40)].files[0].sha='f'.repeat(40),

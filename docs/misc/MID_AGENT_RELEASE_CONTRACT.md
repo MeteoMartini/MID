@@ -8,7 +8,7 @@ Agentenänderungen werden nicht mehr als manuell hochzuladendes Release-ZIP übe
 
 1. Agent ändert ausschließlich den Quellstand auf Basis des aktuellen `mid-stable`-Stands.
 2. Ein PR gegen `main` startet `MID ChatGPT/Codex Source-PR Gate`.
-3. Das Gate prüft Struktur, Lockfile, Abhängigkeiten, vollständigen Produktionsbuild, Regressionen, iOS-Web-Hülle und die qualifizierte transportbezogene Quellprüfung gemäß zentralem Transportvertrag. Serverseitige Release-Paketierung bleibt im Legacy-Modus erforderlich; im qualifizierten nativen Modus gilt die exakte Git-Tree-Projektion.
+3. Das Source-Gate prüft Struktur, Lockfile, Abhängigkeiten, vollständigen Produktionsbuild, Regressionen, iOS-Web-Hülle und weiterhin die serverseitige Release-Paketierung als Vorprüfung in beiden Transportmodi. Diese Prüfung wird im nativen Modus nicht übersprungen. Erst nach dem geschützten Merge bindet der Publisher gemäß Schritt 5 den tatsächlichen Quelltransport: Legacy-Release-ZIP oder qualifizierte Git-Tree-Projektion. Die Source-Vorprüfung erzeugt dadurch keinen obligatorischen Quellcode-ZIP-Commit.
 4. Nur bei grünem Gate darf `MID Agent Source Release` den PR automatisch per Squash-Merge zusammenführen.
 5. Derselbe geschützte Publisher bindet den qualifizierten typisierten Quelltransport gemäß `docs/releases/MID_RELEASE_TRAIN_PREPARATION.md` und startet den bestehenden `install-mid.yml` ausdrücklich. Im qualifizierten `git-tree-v2`-Modus ersetzen exakter Merge-/Tree-SHA und unabhängig verifizierte Projektion den obligatorischen Quellcode-ZIP-Commit; historische Legacy-Paket-/Event-SHAs bleiben ausdrücklich getrennt.
 6. Der vorhandene Installer bleibt die Release-Autorität für erneute Verifikation, Worker-Entscheidung, Pages-Deployment und Promotion nach `mid-stable`.

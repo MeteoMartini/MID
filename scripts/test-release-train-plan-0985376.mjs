@@ -476,6 +476,8 @@ test('installer dispatch pins each typed transport while preserving optional leg
  if(transport==='git-tree-v2'){
   assert.match(installer,/if: github\.event_name == 'workflow_dispatch' && inputs\.source_transport != 'git-tree-v2' && inputs\.expected_package_sha != ''/);
   assert.match(installer,/expected_event_sha:/);
+  const materializer=await readRepositoryFile(new URL('../tools/ci/native-installer-source.mjs',import.meta.url),'utf8');
+  assert.ok(materializer.includes('inputs.expected_event_sha!==env.GITHUB_SHA'),'native event pin must be enforced by the actual input validator');
   assert.match(installer,/if: inputs\.source_transport == 'git-tree-v2'/);
   const native=await readRepositoryFile(new URL('../tools/ci/native-installer-dispatch.mjs',import.meta.url),'utf8');
   assert.ok(native.includes("source_transport:'git-tree-v2',expected_event_sha:identity.mergeSha,release_identity:JSON.stringify(identity)"));

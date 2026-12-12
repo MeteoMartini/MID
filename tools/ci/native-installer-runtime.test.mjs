@@ -77,6 +77,7 @@ test('native materializer verifies raw Git projection and exact host inputs with
   assert.deepEqual(nativeInstallerIdentity(env,event),identity);
   for(const patch of [{GITHUB_ACTOR:'foreign'},{GITHUB_SHA:base},{MID_RELEASE_TRANSPORT:'legacy-zip-v1'}])assert.throws(()=>nativeInstallerIdentity({...env,...patch},event));
   assert.throws(()=>nativeInstallerIdentity(env,{...event,inputs:{...event.inputs,expected_package_sha:merge}}));
+  assert.throws(()=>nativeInstallerIdentity(env,{...event,inputs:{...event.inputs,expected_event_sha:base}}));
   const result=materializeNativeInstallerSource({identity,root,target});assert.equal(result.releaseAuthorized,false);assert.equal(result.sourceInventorySha256,projection.sourceInventorySha256);assert.equal(readFileSync(join(target,'src/index.js'),'utf8'),'new exact native source\n');
   assert.throws(()=>readFileSync(join(target,'MID-professional-replacement.zip')),{code:'ENOENT'});
   assert.throws(()=>materializeNativeInstallerSource({identity,root,target}),/STAGING/);
@@ -102,9 +103,8 @@ test('registered native workflow and selected transport bind all three operative
  assert.ok(active.equals(readFileSync(new URL('../../workflow-patches/install-mid.yml',import.meta.url))));
  const policy=JSON.parse(readFileSync(new URL('./release-transport-policy.json',import.meta.url)));
  assert.equal(policy.schema,'mid.release-transport-policy.v1');
- assert.ok(['legacy-zip-v1','git-tree-v2'].includes(policy.transport));
- if(policy.transport==='git-tree-v2')assert.ok(active.equals(staged),'native activation requires the exact registered staged workflow in every mirror');
- else{assert.equal(createHash('sha1').update('blob '+active.length+'\0').update(active).digest('hex'),'f19bca35799d1b7402153fccde7c0e74f6fbb18f');assert.equal(active.equals(staged),false);}
+ assert.equal(policy.transport,'git-tree-v2');
+ assert.ok(active.equals(staged),'native activation requires the exact registered staged workflow in every mirror');
 });
 
 test('staged native last Pages retry fails without positive deployment marker',()=>{
