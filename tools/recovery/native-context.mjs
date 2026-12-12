@@ -52,7 +52,7 @@ function candidate(m){
  const run=nativeCandidateRun(dir,env);
  const git=(...args)=>run('git',args,{cwd:dir,encoding:'utf8',timeout:60000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']}).trim();
  try{
-  git('init','-q','--template=');git('config','core.hooksPath','/dev/null');git('remote','add','origin','https://github.com/'+REPO+'.git');git('fetch','--no-tags','--depth=1','origin',m.headSha);git('checkout','-q','--detach','FETCH_HEAD');
+  git('init','-q','--template=');git('config','core.hooksPath','/dev/null');git('remote','add','origin','https://github.com/'+REPO+'.git');git('fetch','--no-tags','--depth=1','origin',m.headSha);git('checkout','-q','--detach',m.headSha);
   if(git('rev-parse','HEAD')!==p.headSha||git('rev-parse','HEAD^{tree}')!==p.treeSha)fail('GIT');
   for(const f of p.files){const path=resolve(dir,f.path);if(!path.startsWith(dir+'/')||!lstatSync(path).isFile())fail('LOCAL_PATH');const bytes=readFileSync(path),hash=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');if(hash!==f.sha)fail('LOCAL_BLOB');}
   const value={dir,run,git,import:async path=>import(pathToFileURL(join(dir,path)).href)};cache.set(m.headSha,value);return value;
