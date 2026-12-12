@@ -32,7 +32,7 @@ export function nativeRecoveryDiagnostic(stage,error){
 async function nativePhase(stage,run){try{return await run();}catch(e){console.error(JSON.stringify(nativeRecoveryDiagnostic(stage,e)));throw e;}}
 export function nativeIncident(m,stable){return m.pr===1170&&m.operation==='recover'&&m.baseSha===BASE&&stable===STABLE;}
 export function validateNativeCandidatePins(m,pr,files,p=pins()){
- if(p.schema!=='mid.native-recovery-candidate.v1'||p.baseSha!==BASE||p.stableSha!==STABLE||p.pr!==1170||m.baseSha!==p.baseSha||m.pr!==p.pr||m.headSha!==p.headSha||!sha(p.headSha)||!sha(p.treeSha)||!Array.isArray(p.files)||p.files.length!==7||new Set(p.files.map(f=>f.path)).size!==p.files.length)fail('PINS');
+ if(p.schema!=='mid.native-recovery-candidate.v1'||p.baseSha!==BASE||p.stableSha!==STABLE||p.pr!==1170||m.baseSha!==p.baseSha||m.pr!==p.pr||m.headSha!==p.headSha||!sha(p.headSha)||!sha(p.treeSha)||!Array.isArray(p.files)||p.files.length!==10||new Set(p.files.map(f=>f.path)).size!==p.files.length)fail('PINS');
  if(pr.number!==1170||pr.head?.sha!==p.headSha||pr.base?.sha!==BASE||pr.base?.ref!=='main'||pr.head?.ref!=='chatgpt/v0.9.85.604-native-postmerge-counterrelease'||pr.head?.repo?.id!==1305110795||pr.base?.repo?.id!==1305110795||pr.head?.repo?.full_name!==REPO||pr.base?.repo?.full_name!==REPO||pr.state!=='open'||pr.merged!==false||pr.draft!==false||pr.changed_files!==p.files.length||!Array.isArray(files)||files.length!==p.files.length||new Set(files.map(x=>x.filename)).size!==p.files.length)fail('FILES');
  for(const expected of p.files){
   if(typeof expected.path!=='string'||expected.path.includes('..')||!sha(expected.sha))fail('PIN_PATH');
