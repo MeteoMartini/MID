@@ -264,7 +264,7 @@ export async function recover(api,m,host,pins,{token}={}){
  const main=await get(api,repo('git/ref/heads/main')),stable=await get(api,repo('git/ref/heads/mid-stable'));
  if(main.object?.sha!==c.sha||stable.object?.sha!==(plan.native?.stableSha??plan.predeploy?.stableSha??m.baseSha)||(merge&&!(merge.status===200&&merge.data.merged===true&&merge.data.sha===c.sha)))fail('MERGE_DRIFT');
  if(plan.native){
-  const receipt=await dispatchNativeRecovery(api,m,host,c.sha,token);
+  const receipt=await dispatchNativeRecovery(api,m,host,c.sha,token,{expectedSourceAttempt:plan.native.sourceAttempt});
   return {schema:'mid.recovery-result.v2',nativeCounterrelease:true,mergeSha:c.sha,treeSha:plan.treeSha,claimRef:ref,installerRunId:receipt.runId,rootApiRequests:api.requestCount?.(),resumeRequested:false,releaseAuthorized:false,stablePromoted:false};
  }
  const resumed=await api('POST',repo('actions/runs/'+m.failedBotRunId+'/rerun-failed-jobs'),{});

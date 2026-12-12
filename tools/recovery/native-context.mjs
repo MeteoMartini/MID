@@ -13,8 +13,8 @@ const cache=new Map(),downloads=new Map();
 const pins=()=>JSON.parse(readFileSync(new URL('./native-candidate-pins.json',import.meta.url),'utf8'));
 export function nativeIncident(m,stable){return m.pr===1165&&m.operation==='recover'&&m.baseSha===BASE&&stable===STABLE;}
 export function validateNativeCandidatePins(m,pr,files,p=pins()){
- if(p.schema!=='mid.native-recovery-candidate.v1'||p.baseSha!==BASE||p.stableSha!==STABLE||p.pr!==1165||m.baseSha!==p.baseSha||m.pr!==p.pr||m.headSha!==p.headSha||!sha(p.headSha)||!sha(p.treeSha)||!Array.isArray(p.files)||p.files.length!==17||new Set(p.files.map(f=>f.path)).size!==17)fail('PINS');
- if(pr.number!==1165||pr.head?.sha!==p.headSha||pr.base?.sha!==BASE||pr.base?.ref!=='main'||pr.head?.ref!=='chatgpt/v0.9.85.604-native-fixture-recovery'||pr.head?.repo?.id!==1305110795||pr.base?.repo?.id!==1305110795||pr.head?.repo?.full_name!==REPO||pr.base?.repo?.full_name!==REPO||pr.state!=='open'||pr.merged!==false||pr.draft!==false||pr.changed_files!==17||!Array.isArray(files)||files.length!==17||new Set(files.map(x=>x.filename)).size!==17)fail('FILES');
+ if(p.schema!=='mid.native-recovery-candidate.v1'||p.baseSha!==BASE||p.stableSha!==STABLE||p.pr!==1165||m.baseSha!==p.baseSha||m.pr!==p.pr||m.headSha!==p.headSha||!sha(p.headSha)||!sha(p.treeSha)||!Array.isArray(p.files)||p.files.length!==18||new Set(p.files.map(f=>f.path)).size!==18)fail('PINS');
+ if(pr.number!==1165||pr.head?.sha!==p.headSha||pr.base?.sha!==BASE||pr.base?.ref!=='main'||pr.head?.ref!=='chatgpt/v0.9.85.604-native-fixture-recovery'||pr.head?.repo?.id!==1305110795||pr.base?.repo?.id!==1305110795||pr.head?.repo?.full_name!==REPO||pr.base?.repo?.full_name!==REPO||pr.state!=='open'||pr.merged!==false||pr.draft!==false||pr.changed_files!==18||!Array.isArray(files)||files.length!==18||new Set(files.map(x=>x.filename)).size!==18)fail('FILES');
  for(const expected of p.files){
   if(typeof expected.path!=='string'||expected.path.includes('..')||!sha(expected.sha))fail('PIN_PATH');
   const f=files.find(x=>x.filename===expected.path);
@@ -60,16 +60,19 @@ export async function reserveNativeSource(api,m,host,token,{load=candidate}={}){
  if(result.acquired!==true)fail('SOURCE_RESERVATION');
  return result;
 }
-export async function dispatchNativeRecovery(api,m,host,mergeSha,token,{load=candidate,pinned=pins(),receiptDir=process.env.RUNNER_TEMP}={}){
+export async function dispatchNativeRecovery(api,m,host,mergeSha,token,{load=candidate,pinned=pins(),receiptDir=process.env.RUNNER_TEMP,expectedSourceAttempt}={}){
  const code=await load(m),{dispatchNativeInstallerOnce}=await code.import('tools/ci/native-installer-dispatch.mjs'),{acquireAtomicClaim,githubClaimTransport}=await code.import('tools/ci/cd-atomic-claim.mjs');
  const source=await read(api,'actions/runs/'+m.sourceRunId);
- if(source.id!==m.sourceRunId||source.head_sha!==m.headSha||source.status!=='completed'||source.conclusion!=='success'||!Number.isSafeInteger(source.run_attempt)||source.run_attempt<1||source.run_attempt>20)fail('SOURCE_ATTEMPT');
+ if(source.id!==m.sourceRunId||source.head_sha!==m.headSha||source.status!=='completed'||source.conclusion!=='success'||!Number.isSafeInteger(source.run_attempt)||source.run_attempt<1||source.run_attempt>20||source.run_attempt!==expectedSourceAttempt)fail('SOURCE_ATTEMPT');
  const merge=await read(api,'git/commits/'+mergeSha);
  if(merge.parents?.length!==1||merge.parents[0].sha!==m.baseSha||merge.tree?.sha!==pinned.treeSha)fail('MERGE_TREE');
  // The canonical projection is computed from the independently fetched, actual
  // merge object, never from an alias for the previous Stable or old ZIP.
  code.git('fetch','--no-tags','--depth=1','origin',mergeSha);
  const projection=JSON.parse(code.run('python3',['-I','-B','-c','import json,sys;sys.path.insert(0,sys.argv[1]);from git_tree_source import source_identity;print(json.dumps(source_identity(sys.argv[2],sys.argv[3])))',join(code.dir,'tools/ci/git-native-shadow'),code.dir,mergeSha],{encoding:'utf8',timeout:30000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']}));
+ // workflowSha retains the production Source/claim epoch at actual PR base.
+ // The separate recovery.rootSha binds the observed maintenance publisher HEAD;
+ // its run, approval and signed claim owner are independently authenticated.
  const identity={schema:'mid.release-identity.v2',repository:REPO,repositoryId:1305110795,version:'0.9.85.604',pr:m.pr,baseSha:m.baseSha,headSha:m.headSha,mergeSha,mergeTreeSha:merge.tree.sha,workflowSha:m.baseSha,sourceRunId:m.sourceRunId,sourceAttempt:source.run_attempt,transport:{kind:'git-tree-v2',eventSha:mergeSha,projection:'mid.prebuild-source.v1',sourceInventorySha256:projection.sourceInventorySha256,sourcePaths:projection.sourcePaths,recovery:{stableSha:STABLE,predecessorRunId:48964386335,rootRunId:host.runId,rootSha:host.rootSha,failedBotRunId:m.failedBotRunId}}};
  const transport=githubClaimTransport({token,baseSha:mergeSha});
  const receipt=await dispatchNativeInstallerOnce({identity,branch:'chatgpt/v0.9.85.604-native-fixture-recovery',publisherRunId:host.runId,publisherAttempt:1,get:p=>api('GET',repo(p)),post:(p,b)=>api('POST',repo(p),b),acquire:(scope,owner)=>acquireAtomicClaim({scope,owner,...transport}),verifyClaim:async c=>{await transport.verifyPolicy();const r=await transport.readRef(c.ref);if(r.object?.sha!==c.commitSha)fail('DISPATCH_CLAIM');},recordReceipt:async r=>{const {writeFile}=await import('node:fs/promises');await writeFile(join(receiptDir,'mid-native-recovery-dispatch.json'),JSON.stringify(r,null,2)+'\n',{flag:'wx',mode:0o600});},pause:n=>new Promise(r=>setTimeout(r,n*1000))});
@@ -79,7 +82,7 @@ export async function dispatchNativeRecovery(api,m,host,mergeSha,token,{load=can
 export function verifyQualificationCheckout(m,pr,files,pinned,workspace){
  validateNativeCandidatePins(m,pr,files,pinned);
  for(const f of pinned.files){const path=resolve(workspace,f.path);if(!path.startsWith(resolve(workspace)+'/')||!lstatSync(path).isFile())fail('QA_PATH');const bytes=readFileSync(path),hash=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');if(hash!==f.sha)fail('QA_BLOB');}
- return {qualificationOnly:true,releaseAuthorized:false,writeAuthorized:false,headSha:pinned.headSha,treeSha:pinned.treeSha};
+ return {qualificationOnly:true,releaseAuthorized:false,writeAuthorized:false,pinnedHeadSha:pinned.headSha,pinnedTreeSha:pinned.treeSha,fileBlobsVerified:true};
 }
 async function qualificationCli(env=process.env){
  if(env.GITHUB_REPOSITORY!==REPO||env.GITHUB_REPOSITORY_ID!=='1305110795'||env.GITHUB_EVENT_NAME!=='pull_request'||env.HEAD_REPO!==REPO||Number(env.PR_NUMBER)!==1165||env.PR_BASE!==BASE||!sha(env.PR_HEAD)||!sha(env.MID_RECOVERY_ROOT_SHA))fail('QA_HOST');

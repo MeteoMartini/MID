@@ -3,8 +3,8 @@
   "pr": 1165,
   "baseSha": "9fb791352e7b11f89d243f644c3fce8c457f9cf9",
   "stableSha": "b8d6fc27364fdc86dbec6d560ab727e1ff4394f0",
-  "headSha": "9a5244fa5b28fc6b42c5dda61288359f2cec3e32",
-  "treeSha": "4483ece2a40944efdbcc0b7b90c19bc37ef99414",
+  "headSha": "92e1cc98c5dfb196cca4922f2cff455683b97010",
+  "treeSha": "2a3ca42d99b42d69f0ffa5e6a524dd7db47e7cea",
   "files": [
     {
       "path": ".github/workflows/build-parity-qualification.yml",
@@ -35,12 +35,16 @@
       "sha": "56d333f2253f286ff27c8f5d4574756ae01ddd75"
     },
     {
+      "path": "tools/ci/mid-installer-dispatch.mjs",
+      "sha": "70ff74ff39e6af72eee1a6417e821c4959b20209"
+    },
+    {
       "path": "tools/ci/native-installer-dispatch.mjs",
       "sha": "cceafe254ddf93d397b8cfa4664428585690e94c"
     },
     {
       "path": "tools/ci/native-installer-observation.mjs",
-      "sha": "77fb9419a2f424bed6aa1009c4db143abcbb6be5"
+      "sha": "e01342fe4f7873991d3a96ed8a36acb369b01e2c"
     },
     {
       "path": "tools/ci/native-recovery-authority.mjs",
@@ -48,15 +52,15 @@
     },
     {
       "path": "tools/ci/native-recovery-authority.test.mjs",
-      "sha": "2f8a9fa8c279b81570c717c21ccaa7fde5863c33"
+      "sha": "a261d7c39a3ff79e320d26fad9e0ec43d45e5ccf"
     },
     {
       "path": "tools/ci/native-repair-admission.mjs",
-      "sha": "63a98517c63ce51ffbc1bd726f8c519f54f90941"
+      "sha": "c73e6af4e6e7b568d69a885c228218bd4cae2425"
     },
     {
       "path": "tools/ci/native-repair-admission.test.mjs",
-      "sha": "ca099e118fcf7e28730b297448f4f735587b3477"
+      "sha": "7504669c48c17206e7672c5c692dd09bfbf2bdf4"
     },
     {
       "path": "tools/ci/premerge-ab-admission.mjs",

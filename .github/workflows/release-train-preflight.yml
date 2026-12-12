@@ -156,20 +156,27 @@ jobs:
           MID_RECOVERY_RESULT: ${{ runner.temp }}/mid-recovery-result.json
           GH_TOKEN: ${{ steps.recovery_app.outputs.token }}
         run: node tools/recovery/controller.mjs
-      - name: Native typisierte Dispatchquittung sichern
-        if: steps.execute.outputs.native_dispatched == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: mid-installer-receipt-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/mid-native-recovery-dispatch.json
-          if-no-files-found: error
-          retention-days: 30
-
+      - name: Geschriebene Wartungs- und Dispatchbelege auch nach Fehler erfassen
+        id: receipt_inventory
+        if: always()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/mid-recovery-result.json" ]; then echo 'maintenance=true' >> "$GITHUB_OUTPUT"; fi
+          if [ -f "$RUNNER_TEMP/mid-native-recovery-dispatch.json" ]; then echo 'native=true' >> "$GITHUB_OUTPUT"; fi
       - name: Unveränderlichen Wartungsbeleg sichern
+        if: always() && (steps.execute.outcome == 'success' || steps.receipt_inventory.outputs.maintenance == 'true')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mid-recovery-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/mid-recovery-result.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Native typisierte Dispatchquittung sichern
+        if: always() && (steps.execute.outputs.native_dispatched == 'true' || steps.receipt_inventory.outputs.native == 'true')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-installer-receipt-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mid-native-recovery-dispatch.json
           if-no-files-found: error
           retention-days: 30
 
