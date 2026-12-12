@@ -1,3 +1,4 @@
+import {collectOwnerPremergeABAdmission,ownerABFailureCodes} from './native-ab-admission.mjs';
 // Existing protected maintenance root: native counterrelease adapter.
 // Candidate code is loaded only after ordinary Source/review preflight and
 // exact owner-reviewed file/blob pins. No npm install or candidate build here.
@@ -27,7 +28,7 @@ export function nativeRecoveryDiagnostic(stage,error){
  const stderr=typeof error?.stderr==='string'?error.stderr:Buffer.isBuffer(error?.stderr)?error.stderr.toString('utf8'):'';
  const http=stderr.match(/\bHTTP ([1-5][0-9]{2})\b/),message=typeof error?.message==='string'?error.message:'';
  const family=/^MID_(?:NATIVE_REPAIR|NATIVE_COUNTERRELEASE|PREMERGE_AB|PROTECTED_AB)_/.exec(message)?.[0]??(message.startsWith('Gate parity observation rejected:')?'GATE_PARITY':null);
- return {schema:'mid.native-recovery-diagnostic.v1',stage,errorClass:['Error','TypeError','RangeError','SyntaxError'].includes(error?.name)?error.name:'OTHER',code:['ENOENT','EACCES','ENOBUFS','ETIMEDOUT','ERR_MODULE_NOT_FOUND'].includes(error?.code)?error.code:null,status:Number.isInteger(error?.status)&&error.status>=0&&error.status<=255?error.status:null,httpStatus:http?Number(http[1]):null,reason:/Could not resolve host/.test(stderr)?'DNS':/SSL certificate problem/.test(stderr)?'TLS':/Failed to connect/.test(stderr)?'CONNECTION':/unknown flag/.test(stderr)?'CLI_CAPABILITY':family};
+ return {schema:'mid.native-recovery-diagnostic.v1',stage,errorClass:['Error','TypeError','RangeError','SyntaxError'].includes(error?.name)?error.name:'OTHER',code:['ENOENT','EACCES','ENOBUFS','ETIMEDOUT','ERR_MODULE_NOT_FOUND'].includes(error?.code)?error.code:null,status:Number.isInteger(error?.status)&&error.status>=0&&error.status<=255?error.status:null,httpStatus:http?Number(http[1]):null,reason:ownerABFailureCodes.has(message)?message:/Could not resolve host/.test(stderr)?'DNS':/SSL certificate problem/.test(stderr)?'TLS':/Failed to connect/.test(stderr)?'CONNECTION':/unknown flag/.test(stderr)?'CLI_CAPABILITY':family};
 }
 async function nativePhase(stage,run){try{return await run();}catch(e){console.error(JSON.stringify(nativeRecoveryDiagnostic(stage,e)));throw e;}}
 export function nativeIncident(m,stable){return m.pr===1170&&m.operation==='recover'&&m.baseSha===BASE&&stable===STABLE;}
@@ -57,17 +58,17 @@ function candidate(m){
 }
 const repo=p=>'repos/'+REPO+'/'+p;
 async function read(api,path){const r=await api('GET',repo(path));if(r.status!==200)fail('READ');return r.data;}
-export async function nativeRecoveryPlan(api,m,host,pr,synthetic,{load=candidate,pinned=pins()}={}){
+export async function nativeRecoveryPlan(api,m,host,pr,synthetic,{load=candidate,pinned=pins(),collect=collectOwnerPremergeABAdmission}={}){
  const files=await read(api,'pulls/'+m.pr+'/files?per_page=100');
  validateNativeCandidatePins(m,pr,files,pinned);
- const code=await load(m),module=await nativePhase('collector_import',()=>code.import('tools/ci/premerge-ab-admission.mjs'));
+ const code=await load(m),dependencies=await nativePhase('collector_import',async()=>({...await code.import('tools/ci/native-repair-admission.mjs'),...await code.import('tools/ci/protected-build-ab.mjs')}));
  const snapshot={schema:'mid.merge-outcome-snapshot.v1',scope:{schema:'mid.merge-outcome-scope.v1',number:m.pr,headSha:m.headSha,baseSha:m.baseSha,workflowSha:m.baseSha,branch:pr.head.ref,botRunId:m.failedBotRunId,botAttempt:1},syntheticSha:synthetic.sha,treeSha:synthetic.tree.sha,stableSha:STABLE};
  const download=async id=>{
   if(!Number.isSafeInteger(id)||id<1)fail('ARTIFACT_ID');
   if(!downloads.has(id))downloads.set(id,nativePhase('artifact_download',()=>code.run('gh',['api','--hostname','github.com',repo('actions/artifacts/'+id+'/zip')],{encoding:null,timeout:60000,maxBuffer:40*1024*1024+1,stdio:['ignore','pipe','pipe']})));
   return downloads.get(id);
  };
- const ab=await nativePhase('full_ab_evidence',async()=>{const ab=await module.collectPremergeABAdmission({snapshot,root:code.dir,get:p=>read(api,p),download,invoke:code.run,stage:'pre_merge',nativeRecovery:true});
+ const ab=await nativePhase('full_ab_evidence',async()=>{const ab=await collect({snapshot,dependencies,root:code.dir,get:p=>read(api,p),download,invoke:code.run,stage:'pre_merge',nativeRecovery:true});
  if(ab.schema!=='mid.premerge-ab-admission.v1'||ab.repository!==REPO||ab.repositoryId!==1305110795||ab.stage!=='pre_merge'||ab.applicable!==true||ab.exactPayloadBytesVerified!==true||ab.version!=='0.9.85.604'||ab.sourceTree!==pinned.treeSha||!Number.isSafeInteger(ab.runId)||ab.runId<1||!Number.isSafeInteger(ab.attempt)||ab.attempt<1||ab.attempt>20||ab.ab?.state!=='FULL_REGRESSION_AB_OBSERVED'||ab.ab.slotsPerArm!==10||!Number.isSafeInteger(ab.ab.testExecutions)||ab.ab.testExecutions<1||ab.snapshot?.treeSha!==pinned.treeSha||ab.snapshot.scope.headSha!==m.headSha||ab.releaseAuthorized!==false||ab.reuseAuthorized!==false)fail('AB');return ab;});
  return {kind:'verified-native-predeploy',stableSha:STABLE,headSha:m.headSha,treeSha:pinned.treeSha,sourceRunId:m.sourceRunId,abRunId:ab.runId,abAttempt:ab.attempt,sourceTree:ab.sourceTree,rootSha:host.rootSha};
 }
