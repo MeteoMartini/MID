@@ -8,6 +8,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {observeProtectedSource,PROTECTED_SOURCE_REQUIRED_JOBS,resolveProtectedSourceRequest,bindPromotionObservation} from './protected-source-attestation.mjs';
+import {compareReleaseIdentity} from './git-native-shadow/release-identity-v2.mjs';
 
 const REPO='MeteoMartini/MID', REPO_ID=1305110795;
 const WORKFLOW='.github/workflows/attested-source-qualification.yml';
@@ -55,7 +56,13 @@ export function inspectSignedObservation({run,jobs,bytes,verified,independent},e
     report.signerSourceSha!==signerSha||report.sourceRunId!==sourceRunId||
     report.sourcePrNumber!==prNumber||report.releaseAuthorized!==false||
     report.reuseAuthorized!==false)fail('schema/source/permissions mismatch');
- if(report.lineage?.schema!=='mid.promoted-source-lineage.v1'||report.lineage.testedMergeTreeVerified!==false||report.lineage.installerEvidenceVerified!==false||report.lineage.reuseAuthorized!==false||report.lineage.releaseAuthorized!==false)fail('missing promoted lineage or fabricated execution proof');
+ const lineage=report.lineage;
+ if(!['mid.promoted-source-lineage.v1','mid.promoted-source-lineage.v2'].includes(lineage?.schema)||lineage.testedMergeTreeVerified!==false||lineage.installerEvidenceVerified!==false||lineage.reuseAuthorized!==false||lineage.releaseAuthorized!==false)fail('missing promoted lineage or fabricated execution proof');
+ if(lineage.schema==='mid.promoted-source-lineage.v2'){
+  try{compareReleaseIdentity(lineage.releaseIdentity,independent?.lineage?.releaseIdentity);}catch{fail('native release identity not independently matched');}
+  const identity=lineage.releaseIdentity;
+  if(identity.transport.kind!=='git-tree-v2'||lineage.eventSha!==identity.mergeSha||lineage.mergedSourceSha!==identity.mergeSha||lineage.mergedSourceTreeSha!==identity.mergeTreeSha||report.sourceSha!==identity.headSha||report.originalBaseSha!==identity.baseSha||report.sourceRunId!==identity.sourceRunId||report.runAttempt!==identity.sourceAttempt||report.sourcePrNumber!==identity.pr||Object.hasOwn(lineage,'packageCommitSha')||Object.hasOwn(lineage,'packageTreeSha'))fail('native source identity or legacy alias mismatch');
+ }
  const issued=Date.parse(report.issuedAt),expires=Date.parse(report.expiresAt),
   created=Date.parse(run.created_at);
  if(![issued,expires,created].every(Number.isFinite)||

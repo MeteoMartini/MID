@@ -275,3 +275,29 @@ test('signer native metadata uses the same canonical time contract',()=>{
  input.artifacts.artifacts[0].created_at='2026-02-31T00:00:00-08:00';
  assert.throws(()=>verifiedSubjectMeta(input,ctx),/SIGNER_ARTIFACT/);
 });
+
+function gitContext(){
+ return {repo:ctx.repo,repoId:ctx.repoId,runId:ctx.runId,attempt:ctx.attempt,eventSha:SHA,releaseIdentity:{schema:'mid.release-identity.v2',repository:ctx.repo,repositoryId:ctx.repoId,version,pr:100,baseSha:'1'.repeat(40),headSha:'2'.repeat(40),mergeSha:SHA,mergeTreeSha:'c'.repeat(40),workflowSha:'3'.repeat(40),sourceRunId:600,sourceAttempt:1,transport:{kind:'git-tree-v2',eventSha:SHA,projection:'mid.prebuild-source.v1',sourceInventorySha256:HASH,sourcePaths:2}}};
+}
+test('Git-tree consumer authenticates full typed identity with original producer, capture, signature and inputs',()=>{
+ const f=fixture(),context=gitContext();f.capture.context=clone(context);f.args.context=context;
+ const r=createInstallerBuildEvidence(f.args),bytes=Buffer.from(canonical(r));
+ assert.deepEqual(verifyInstallerReuseSignature(bytes,verified(bytes),context,Date.parse(t(61))),r);
+ assert.equal(Object.hasOwn(r.context,'packageSha'),false);
+ assert.equal(compareInstallerConsumerInputs(r,f.inputs,f.fp).state,'AUTHENTICATED_INPUTS_MATCH');
+ assert.equal(installerReuseVerificationArgs('/private/subject.json',context).filter(x=>x===SHA).length,2);
+ for(const mutate of [c=>c.packageSha=SHA,c=>c.eventSha='4'.repeat(40),c=>c.releaseIdentity.transport.kind='legacy-zip-v1',c=>c.releaseIdentity.transport.sourceInventorySha256='invalid']){
+  const bad=clone(context);mutate(bad);assert.throws(()=>inspectInstallerBuildProducer(f.native,bad));
+ }
+ const badTree=clone(context);badTree.releaseIdentity.mergeTreeSha='4'.repeat(40);f.capture.context=clone(badTree);
+ assert.throws(()=>createInstallerBuildEvidence({...f.args,context:badTree}),/CAPTURE_NATIVE_IDENTITY/);
+ const drift=clone(context);drift.releaseIdentity.transport.sourceInventorySha256='4'.repeat(64);
+ assert.throws(()=>verifyInstallerReuseSignature(bytes,verified(bytes),drift,Date.parse(t(61))),/SIGNATURE_CONTEXT/);
+});
+
+test('promotion trigger schemas cannot downconvert Git-tree evidence into package identity',async()=>{
+ const {installerSnapshotEvent}=await import('./protected-installer-payload.mjs');const c=gitContext();
+ assert.equal(installerSnapshotEvent({schema:'mid.protected-promotion-trigger.v2',eventSha:c.eventSha,releaseIdentity:c.releaseIdentity}),SHA);
+ assert.equal(installerSnapshotEvent({schema:'mid.protected-promotion-trigger.v1',packageSha:SHA}),SHA);
+ for(const meta of [{schema:'mid.protected-promotion-trigger.v1',eventSha:c.eventSha,releaseIdentity:c.releaseIdentity},{schema:'mid.protected-promotion-trigger.v2',packageSha:SHA},{schema:'mid.protected-promotion-trigger.v2',eventSha:c.eventSha,releaseIdentity:c.releaseIdentity,packageSha:SHA}])assert.throws(()=>installerSnapshotEvent(meta));
+});

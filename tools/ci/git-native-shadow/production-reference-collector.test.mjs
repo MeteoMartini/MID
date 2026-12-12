@@ -33,9 +33,11 @@ test('native online verification uses original pinned arguments and private boun
  assert.deepEqual(result,[]);assert.equal(existsSync(file),false);
  await assert.rejects(verifyNativeProductionSignature(f.productionBytes,f.context,()=>{throw Error('sensitive raw output')}),/^Error: MID_PRODUCTION_REFERENCE_ONLINE_UNVERIFIED$/);
 });
-import {productionReferenceGet} from './production-reference-native.mjs';
+import {productionReferenceGet,productionReferenceContext} from './production-reference-native.mjs';
 test('native production reference GET is restricted, bounded and never prints payload errors',()=>{
- for(const path of ['branches/main','releases/latest','git/ref/tags/v0.9.85.600','actions/runs/700/attempts/1/jobs?per_page=100'])assert.deepEqual(productionReferenceGet(path,(cmd,args,opts)=>{assert.equal(cmd,'gh');assert.deepEqual(args,['api','--hostname','github.com','--method','GET','repos/MeteoMartini/MID/'+path]);assert.equal(opts.timeout,20000);return Buffer.from('{}')}),{});
+ for(const path of ['branches/main','releases/latest','git/ref/tags/v0.9.85.600','git/commits/'+'a'.repeat(40),'commits/'+'a'.repeat(40),'git/trees/'+'a'.repeat(40)+'?recursive=1','git/blobs/'+'a'.repeat(40),'actions/runs/700/attempts/1/jobs?per_page=100'])assert.deepEqual(productionReferenceGet(path,(cmd,args,opts)=>{assert.equal(cmd,'gh');assert.deepEqual(args,['api','--hostname','github.com','--method','GET','repos/MeteoMartini/MID/'+path]);assert.equal(opts.timeout,20000);return Buffer.from('{}')}),{});
  for(const path of ['../secrets','https://foreign/','actions/runs/1?method=POST','branches/main --help','git/ref/tags/evil'])assert.throws(()=>productionReferenceGet(path,()=>assert.fail('no invocation')));
  assert.throws(()=>productionReferenceGet('branches/main',()=>{throw Error('private stdout')}),/^Error: MID_PRODUCTION_REFERENCE_GET_UNVERIFIED$/);
 });
+
+test('published reference context distinguishes native event from legacy package',()=>{const event='a'.repeat(40),base={state:'PREDECESSOR_CATALOG_CLOSURE_OBSERVED',installerRunId:7,installerAttempt:1};const legacy=productionReferenceContext({...base,packageSha:event});assert.equal(legacy.packageSha,event);assert.equal(Object.hasOwn(legacy,'eventSha'),false);const identity={transport:{kind:'git-tree-v2',eventSha:event}};const native=productionReferenceContext({...base,eventSha:event,releaseIdentity:identity});assert.equal(native.eventSha,event);assert.equal(Object.hasOwn(native,'packageSha'),false);assert.throws(()=>productionReferenceContext({...base,eventSha:event,releaseIdentity:identity,packageSha:event}));assert.throws(()=>productionReferenceContext({...base,eventSha:'b'.repeat(40),releaseIdentity:identity}));});

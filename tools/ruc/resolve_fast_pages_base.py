@@ -163,6 +163,8 @@ CATALOG_SIGNER_STEPS = (
     'Signierten Installer-Buildbeleg übertragen',
 )
 CATALOG_ONLY_INSTALLER_PROFILES = {
+    # Reviewed staged native successor; exact graph, no activation authority.
+    'be39a205c29eef23481544b38c9b2534be924955': (CATALOG_SIGNER_JOB,),
     # .594: only bounded finalizer status retry; unchanged jobs/signing contract.
     'f19bca35799d1b7402153fccde7c0e74f6fbb18f': (CATALOG_SIGNER_JOB,),
     'f524bb0b7eaa9b86c350194472ae56e16b10eac1': (),
@@ -173,6 +175,56 @@ CATALOG_ONLY_INSTALLER_PROFILES = {
 }
 CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS = frozenset(CATALOG_ONLY_INSTALLER_PROFILES)
 CATALOG_JOB = 'SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren'
+
+
+def marked_catalog_pages_attempt(by_name):
+    """For the .603+ exact signed profile, do not count a masked retry as deployment."""
+    states = []
+    for n in range(1, 4):
+        job = by_name.get(f'MID auf GitHub Pages veröffentlichen · Versuch {n}')
+        if not isinstance(job, dict) or job.get('status') != 'completed':
+            return None
+        steps = job.get('steps')
+        if not isinstance(steps, list):
+            return None
+        if job.get('conclusion') == 'skipped':
+            if steps:
+                return None
+            states.append('skipped')
+            continue
+        # This recovery path remains catalogue-only: any genuinely failed
+        # non-catalogue job still blocks, even when a later retry deployed.
+        if job.get('conclusion') != 'success' or not steps:
+            return None
+        last = 0
+        for step in steps:
+            if (not isinstance(step, dict) or type(step.get('number')) is not int
+                    or step['number'] <= last or step.get('status') != 'completed'
+                    or step.get('conclusion') not in ('success', 'skipped')):
+                return None
+            last = step['number']
+        deploy = [x for x in steps if x.get('name') == f'GitHub-Pages-Deployment · Versuch {n}']
+        marker = [x for x in steps if x.get('name') == 'Erfolgreichen Pages-Versuch markieren']
+        if len(deploy) != 1 or len(marker) != 1 or deploy[0]['number'] >= marker[0]['number']:
+            return None
+        if deploy[0]['conclusion'] == marker[0]['conclusion'] == 'success':
+            states.append('deployed')
+        elif marker[0]['conclusion'] == 'skipped' and deploy[0]['conclusion'] == 'skipped':
+            states.append('not_deployed')
+        else:
+            return None
+    winners = [n for n, state in enumerate(states, 1) if state == 'deployed']
+    if len(winners) != 1:
+        return None
+    n = winners[0]
+    if any(state != 'skipped' for state in states[n:]):
+        return None
+    for i in (1, 2):
+        cooldown = by_name.get(f'Pages-Retry abkühlen · {i}')
+        if (not isinstance(cooldown, dict) or cooldown.get('status') != 'completed'
+                or cooldown.get('conclusion') != ('success' if i < n else 'skipped')):
+            return None
+    return by_name[f'MID auf GitHub Pages veröffentlichen · Versuch {n}']
 
 
 def verified_catalog_only_installer(api, run, job, stable_sha, source_sha, installed):
@@ -235,7 +287,12 @@ def verified_catalog_only_installer(api, run, job, stable_sha, source_sha, insta
             and all(by_name[n].get('conclusion') in ('success', 'skipped') for n in pages)
             and by_name[CATALOG_JOB].get('conclusion') == 'failure'):
         return None
-    selected = [by_name[n] for n in pages if by_name[n]['conclusion'] == 'success']
+    version = tuple(int(part) for part in commit['commit']['message'].strip().split('v')[-1].split('.'))
+    if version >= (0, 9, 85, 603):
+        marked = marked_catalog_pages_attempt(by_name)
+        selected = [marked] if marked is not None else []
+    else:
+        selected = [by_name[n] for n in pages if by_name[n]['conclusion'] == 'success']
     if not (len(selected) == 1 and selected[0]['id'] == job.get('id')
             and selected[0].get('steps') == job.get('steps')
             and selected[0].get('name') == job.get('name')

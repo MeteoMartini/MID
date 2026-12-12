@@ -14,7 +14,7 @@ import {AB_SLOTS,verifyABRows} from './build-once-ab.mjs';
 import {validateManifest,validateReleaseTarget} from './build-parity.mjs';
 import {verifyArtifactDirectory} from './build-transfer-observation.mjs';
 import {verificationArgs} from './verify-protected-source-pilot.mjs';
-import {collectPromotedInstallerPayload} from './protected-installer-payload.mjs';
+import {collectPromotedInstallerPayload,installerSnapshotEvent} from './protected-installer-payload.mjs';
 const REPO='MeteoMartini/MID',RID=1305110795,SHA=/^[a-f0-9]{40}$/;
 const PILOT='.github/workflows/build-parity-qualification.yml',SIGNER='.github/workflows/attested-source-qualification.yml';
 const hash=b=>createHash('sha256').update(b).digest('hex'),canonical=v=>JSON.stringify(v,null,2)+'\n';
@@ -28,7 +28,7 @@ function abCanonicalTime(value){
  const t=Date.parse(value);return Number.isFinite(t)&&new Date(t).toISOString()===value.replace(/(\d\d:\d\d:\d\d)Z$/,'$1.000Z')?t:NaN;
 }
 export async function collectPromotionABAssociation({request,signerSha,get}){
- if(request?.trigger?.schema!=='mid.protected-promotion-trigger.v1'||request.trigger.stableSha!==signerSha||!SHA.test(signerSha??'')||!SHA.test(request.sourceSha??'')||!SHA.test(request.originalBaseSha??'')||!SHA.test(request.mergeSha??'')||!SHA.test(request.trigger.packageSha??'')||!positive(request.prNumber)||!positive(request.trigger.installerRunId)||!positive(request.trigger.installerAttempt)||!positive(request.sourceAttempt)||request.trigger.sourceAttempt!==request.sourceAttempt||!Number.isFinite(abCanonicalTime(request.mergedAt)))fail('PROMOTION_ASSOCIATION');
+ if(!['mid.protected-promotion-trigger.v1','mid.protected-promotion-trigger.v2'].includes(request?.trigger?.schema)||request.trigger.stableSha!==signerSha||!SHA.test(signerSha??'')||!SHA.test(request.sourceSha??'')||!SHA.test(request.originalBaseSha??'')||!SHA.test(request.mergeSha??'')||!SHA.test(installerSnapshotEvent(request.trigger))||!positive(request.prNumber)||!positive(request.trigger.installerRunId)||!positive(request.trigger.installerAttempt)||!positive(request.sourceAttempt)||request.trigger.sourceAttempt!==request.sourceAttempt||!Number.isFinite(abCanonicalTime(request.mergedAt)))fail('PROMOTION_ASSOCIATION');
  const [head,merge,pr]=await Promise.all([get('commits/'+request.sourceSha+'/pulls?per_page=100&page=1'),get('commits/'+request.mergeSha+'/pulls?per_page=100&page=1'),get('pulls/'+request.prNumber)]);
  const validate=p=>{
   if(!positive(p?.id)||p.number!==request.prNumber||p.state!=='closed'||p.draft!==false||p.merged_at!==request.mergedAt||p.merge_commit_sha!==request.mergeSha||p.head?.sha!==request.sourceSha||p.base?.sha!==request.originalBaseSha||p.base?.ref!=='main'||typeof p.head?.ref!=='string'||!p.head.ref||!own(p.head?.repo)||!own(p.base?.repo))fail('PROMOTION_ASSOCIATION');
@@ -144,7 +144,30 @@ export const AB_TRIGGER_PATHS=Object.freeze([
  "tools/ci/installer-signature-envelope.test.mjs",
  "tools/ci/installer-payload-stage.mjs",
  "tools/ci/installer-payload-stage.test.mjs",
+ "tools/ci/mid-installer-dispatch.mjs",
+ "tools/ci/cd-atomic-claim.test.mjs",
+ "tools/ci/git-native-shadow/native-claim-bridge-observer.mjs",
+ "tools/ci/git-native-shadow/native-claim-bridge-observer.test.mjs",
+ "tools/ci/git-native-shadow/native-claim-bridge-fixture.mjs",
+ "tools/ci/git-native-shadow/native-claim-bridge-host.mjs",
+ "tools/ci/git-native-shadow/native-claim-bridge-host.test.mjs",
+ "tools/ci/git-native-shadow/promotion-probe-intent.mjs",
+ "tools/ci/git-native-shadow/promotion-probe-intent.test.mjs",
+ "tools/ci/git-native-shadow/qualification-plan.json",
+ "tools/ci/git-native-shadow/production-git-build.mjs",
+ "tools/ci/git-native-shadow/production-git-build.test.mjs",
+ "tools/ci/git-native-shadow/native-qualification.test.mjs",
  "tools/ci/installer-build-reuse.test.mjs",
+ "ci/github/staged/native-install-mid.yml",
+ "tools/ci/native-installer-dispatch.mjs",
+ "tools/ci/native-installer-source.mjs",
+ "tools/ci/native-installer-runtime.test.mjs",
+ "tools/ci/release-transport-policy.json",
+ "tools/release/publish-verified-release-catalog.mjs",
+ "tools/ci/verify-protected-source-pilot.mjs",
+ "tools/ci/verify-protected-source-pilot.test.mjs",
+ "tools/ci/git-native-shadow/production-reference-collector.test.mjs",
+ "tests/unit/mid-github-release-catalog.test.ts",
  "tools/ci/installer-reuse-native.mjs",
  "tools/ci/installer-reuse-native.test.mjs",
  "tools/ci/release-chain-integrity.mjs",
@@ -169,7 +192,28 @@ export const AB_TRIGGER_PATHS=Object.freeze([
  "ci/github/workflows/agent-source-release.yml",
  ".github/workflows/agent-source-release.yml",
  "ci/github/workflows/attested-source-qualification.yml",
- ".github/workflows/attested-source-qualification.yml"
+ ".github/workflows/attested-source-qualification.yml",
+ "MID_RELEASE_TARGET.json",
+ "tools/ci/cd-atomic-claim.mjs",
+ "tools/ci/git-native-shadow/build-transport-shadow.mjs",
+ "tools/ci/git-native-shadow/dispatch-identity-shadow.mjs",
+ "tools/ci/git-native-shadow/publisher-fanin-shadow.mjs",
+ "tools/ci/git-native-shadow/production-reference-native.mjs",
+ "tools/ci/git-native-shadow/actions-artifact-shadow.mjs",
+ "tools/ci/git-native-shadow/release-identity-v2.mjs",
+ "tools/ci/git-native-shadow/actions-artifact-consumer-shadow.mjs",
+ "tools/ci/git-native-shadow/shared-dispatch-shadow.mjs",
+ "tools/ci/git-native-shadow/build-evidence-shadow.mjs",
+ "tools/ci/git-native-shadow/production-reference-collector.mjs",
+ "tools/ci/git-native-shadow/production-profile-shadow.mjs",
+ "tools/ci/git-native-shadow/original-dispatch-evidence.mjs",
+ "tools/ci/git-native-shadow/offline-python-runtime.mjs",
+ "tools/ci/git-native-shadow/installer-transport-shadow.mjs",
+ "tools/ci/git-native-shadow/git_tree_source.py",
+ "scripts/map-browser-shards.mjs",
+ "scripts/test-installer-sharding-0985193.mjs",
+ "scripts/test-regression-sharding-0985171.mjs",
+ "scripts/test-unified-map-layers-0985167.mjs",
 ]);
 export function inspectABTriggerFiles(files,count){
  if(!Number.isSafeInteger(count)||count<1||count>300||!Array.isArray(files)||files.length!==count)fail('TRIGGER_INVENTORY');
@@ -295,9 +339,9 @@ export async function collectProtectedAB({request,signerSha,root,get,download,in
  const {seed,ab,payload,synthetic,total}=await collectVerifiedABPayload({before,request,root,get,download,invoke});
  // Compare the independently verified A/B payload against the actual promoted installer snapshot.
  const version=JSON.parse(readFileSync(path.join(root,'package.json'),'utf8')).version;
- invoke('git',['fetch','--no-tags','--depth=2','origin',request.trigger.packageSha],{cwd:root,timeout:60000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']});
+ invoke('git',['fetch','--no-tags','--depth=2','origin',installerSnapshotEvent(request.trigger)],{cwd:root,timeout:60000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']});
  for(const file of ['.github/workflows/install-mid.yml','ci/github/workflows/install-mid.yml','tools/ci/release-snapshot.mjs']){
-  const bytes=invoke('git',['show',request.trigger.packageSha+':'+file],{cwd:root,timeout:10000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']});
+  const bytes=invoke('git',['show',installerSnapshotEvent(request.trigger)+':'+file],{cwd:root,timeout:10000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']});
   if(!Buffer.from(bytes).equals(readFileSync(path.join(root,file))))fail('INSTALLER_PRODUCER_CODE_DRIFT');
  }
  const installerPayload=await collectPromotedInstallerPayload({trigger:request.trigger,seed,version,get,download,invoke,maxArchiveBytes:64*1024*1024-total});

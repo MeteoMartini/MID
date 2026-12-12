@@ -109,3 +109,22 @@ test('normal npm build may repeat canonical prebuild without skipping lifecycle 
   await assert.rejects(verifyInstallerInputsAfterCanonicalBuild(record,f.root,f.env));
  }finally{await f.cleanup();}
 });
+
+test('native canonical Installer inputs require the exact Git identity and no committed ZIP',async()=>{
+ const f=await fixture({transport:false});try{
+  const merge=f.git('rev-parse','HEAD').toString().trim(),tree=f.git('rev-parse','HEAD^{tree}').toString().trim();
+  const identity={schema:'mid.release-identity.v2',repository:'MeteoMartini/MID',repositoryId:1305110795,version:f.to,pr:100,baseSha:'1'.repeat(40),headSha:'2'.repeat(40),mergeSha:merge,mergeTreeSha:tree,workflowSha:'1'.repeat(40),sourceRunId:600,sourceAttempt:1,transport:{kind:'git-tree-v2',eventSha:merge,projection:'mid.prebuild-source.v1',sourceInventorySha256:'c'.repeat(64),sourcePaths:12}};
+  const env={...f.env,MID_RELEASE_TRANSPORT:'git-tree-v2',MID_RELEASE_IDENTITY_JSON:JSON.stringify(identity)};
+  assert.equal(f.git('ls-tree','HEAD','--','MID-professional-replacement.zip').toString(),'');
+  for(const patch of [
+   {MID_RELEASE_IDENTITY_JSON:''},
+   {MID_RELEASE_IDENTITY_JSON:JSON.stringify({...identity,mergeTreeSha:'4'.repeat(40)})},
+   {MID_RELEASE_TRANSPORT:'legacy-zip-v1'},
+   {MID_RELEASE_TRANSPORT:'unknown'},
+  ])await assert.rejects(prepareInstallerBuildInputs(f.root,{...env,...patch}));
+  const record=await prepareInstallerBuildInputs(f.root,env),manifest=await verifyInstallerBuildInputs(record,f.root,env);
+  assert.equal(manifest.sourceSha,merge);assert.equal(manifest.treeSha,tree);assert.equal(manifest.preparedVersion,f.to);
+  await assert.rejects(verifyInstallerBuildInputs(record,f.root,{...env,MID_RELEASE_IDENTITY_JSON:''}));
+  await f.write('source.js','foreign native source');await assert.rejects(verifyInstallerBuildInputs(record,f.root,env));
+ }finally{await f.cleanup();}
+});

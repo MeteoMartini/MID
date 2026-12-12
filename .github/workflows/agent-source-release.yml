@@ -253,8 +253,28 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
-      - name: Release-ZIP aus dem aktuellen main-Quellstand erzeugen und committen
+      - name: Vertrauenswürdigen Installer-Dispatch-Adapter laden
+        if: steps.pr.outputs.eligible == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: mid-dispatch-trusted
+          persist-credentials: false
+
+      - name: Mergegebundenen Quelltransport auswählen
         if: steps.pr.outputs.eligible == 'true' && steps.pr.outputs.package_recovered != 'true'
+        id: source_transport
+        shell: bash
+        env:
+          EXPECTED_MERGE_SHA: ${{ steps.merge.outputs.merge_sha || steps.pr.outputs.merge_sha }}
+          EXPECTED_HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+          SOURCE_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        run: node mid-dispatch-trusted/tools/ci/native-installer-dispatch.mjs select "$GITHUB_WORKSPACE"
+
+      - name: Release-ZIP aus dem aktuellen main-Quellstand erzeugen und committen
+        if: steps.pr.outputs.eligible == 'true' && steps.pr.outputs.package_recovered != 'true' && steps.source_transport.outputs.transport == 'legacy-zip-v1'
         id: package
         shell: bash
         env:
@@ -358,14 +378,6 @@ jobs:
             exit 1
           fi
 
-      - name: Vertrauenswürdigen Installer-Dispatch-Adapter laden
-        if: steps.pr.outputs.eligible == 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.workflow_sha }}
-          path: mid-dispatch-trusted
-          persist-credentials: false
-
       - name: Node.js 22 für Installer-Recovery
         if: steps.pr.outputs.eligible == 'true' && steps.pr.outputs.already_merged == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -376,6 +388,8 @@ jobs:
         if: steps.pr.outputs.eligible == 'true'
         shell: bash
         env:
+          MID_RELEASE_TRANSPORT: ${{ steps.source_transport.outputs.transport || 'legacy-zip-v1' }}
+          MID_RELEASE_IDENTITY_JSON: ${{ steps.source_transport.outputs.identity }}
           GH_TOKEN: ${{ steps.release_app_token.outputs.token }}
           EXPECTED_PACKAGE_SHA: ${{ steps.package.outputs.package_sha || steps.pr.outputs.package_sha }}
           EXPECTED_MERGE_SHA: ${{ steps.merge.outputs.merge_sha || steps.pr.outputs.merge_sha }}
@@ -387,6 +401,10 @@ jobs:
         working-directory: mid-dispatch-trusted
         run: |
           set -euo pipefail
+          if [ "${MID_RELEASE_TRANSPORT:-legacy-zip-v1}" = git-tree-v2 ]; then
+            node tools/ci/native-installer-dispatch.mjs
+            exit 0
+          fi
           if [[ ! "$EXPECTED_PACKAGE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::Installer dispatch refused: missing or invalid approved package SHA."
             exit 1

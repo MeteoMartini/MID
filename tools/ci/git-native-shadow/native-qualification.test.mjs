@@ -20,6 +20,8 @@ import './production-git-build.test.mjs';
 import {inspectCutoverReferencePaths} from './shared-dispatch-shadow.mjs';
 import './shared-dispatch-shadow.test.mjs';
 import './native-claim-bridge-observer.test.mjs';
+import './native-claim-bridge-host.test.mjs';
+import './promotion-probe-intent.test.mjs';
 import './publisher-fanin-shadow.test.mjs';
 import './actions-artifact-shadow.test.mjs';
 import './actions-artifact-consumer-shadow.test.mjs';

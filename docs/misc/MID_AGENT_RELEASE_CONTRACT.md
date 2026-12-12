@@ -10,11 +10,11 @@ Agentenänderungen werden nicht mehr als manuell hochzuladendes Release-ZIP übe
 2. Ein PR gegen `main` startet `MID ChatGPT/Codex Source-PR Gate`.
 3. Das Gate prüft Struktur, Lockfile, Abhängigkeiten, vollständigen Produktionsbuild, Regressionen, iOS-Web-Hülle und die serverseitige Release-Paketierung.
 4. Nur bei grünem Gate darf `MID Agent Source Release` den PR automatisch per Squash-Merge zusammenführen.
-5. GitHub Actions erzeugt anschließend `MID-professional-replacement.zip` selbst aus dem aktuellen `main`-Quellstand und startet `install-mid.yml` ausdrücklich per `workflow_dispatch`.
+5. Derselbe geschützte Publisher bindet den qualifizierten typisierten Quelltransport gemäß `docs/releases/MID_RELEASE_TRAIN_PREPARATION.md` und startet den bestehenden `install-mid.yml` ausdrücklich. Im qualifizierten `git-tree-v2`-Modus ersetzen exakter Merge-/Tree-SHA und unabhängig verifizierte Projektion den obligatorischen Quellcode-ZIP-Commit; historische Legacy-Paket-/Event-SHAs bleiben ausdrücklich getrennt.
 6. Der vorhandene Installer bleibt die Release-Autorität für erneute Verifikation, Worker-Entscheidung, Pages-Deployment und Promotion nach `mid-stable`.
 7. Der Browser-/iPhone-ZIP-Upload bleibt ausschließlich Notfall-Fallback.
 
-Die beauftragte [Git-native Zielarchitektur v2](../releases/MID_GIT_NATIVE_RELEASE_V2_MIGRATION.md) befindet sich ausschließlich in Qualifikation. Der vorstehende Normalweg gilt bis zur vollständigen nativen Abnahme und kontrollierten Promotion unverändert.
+Der [zentrale Transportvertrag](../releases/MID_RELEASE_TRAIN_PREPARATION.md) entscheidet über die Aktivierung. Diese Vertragsvorbereitung allein schaltet Git-native v2 nicht frei: Bis zur vollständig qualifizierten geschützten Cutover-Promotion gilt der tatsächlich promovierte Legacy-Pfad. [Historische Migrationsbelege](../releases/MID_GIT_NATIVE_RELEASE_V2_MIGRATION.md) und vertragliche Recovery bleiben erhalten.
 
 ## Fortsetzungsauftrag und Freigabe
 
@@ -22,7 +22,7 @@ Ein MID-Auftrag wie „fortsetzen“, „fahre fort“, „veröffentlichen“ o
 
 Eine erneute Nachfrage beim Beginn eines neuen MID-Chats ist nicht erforderlich. Agenten halten nur bei einem echten Blocker an: einem roten oder noch laufenden Pflichtgate, einem Konflikt, fehlenden Berechtigungen, einer geänderten PR-Spitze, einer sicherheitsrelevanten Auffälligkeit oder einer fachlich nicht ableitbaren Produktentscheidung. Sie umgehen dabei niemals Schutzregeln, force-pushen nicht und promoten `mid-stable` nicht manuell.
 
-Ist das Repository-Auto-Merge deaktiviert, verwenden Agenten nach erfolgreichem Source-Gate den dort vorgesehenen normalen, geschützten PR-Merge mit gebundenem Head-SHA. Die anschließende Installer-/Promotion-Kette bleibt unverändert verpflichtend.
+Der Status der generischen Repository-Auto-Merge-Funktion ermächtigt keine zusätzliche Mergeinstanz. Auch dann bleibt ausschließlich der bestehende kontrollierte SHA-gebundene MID-Releasebot nach vollständigem Source-Gate zuständig; Installer-/Promotion-Gates und typisierte Transportbindung bleiben unverändert verpflichtend.
 
 ## Fehlerbehandlung
 

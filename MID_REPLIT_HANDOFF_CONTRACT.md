@@ -9,7 +9,7 @@ Replit ist die bevorzugte UI-/Design-Werkbank für MID. ChatGPT ist die alleinig
 - `main` und `mid-stable`: produktive, geschützte Quellstände.
 - `replit/*`: ausschließlich unprivilegierte Handoff-Branches aus Replit.
 - `chatgpt/*` und `codex/*`: geprüfte Integrationsbranches für den bestehenden MID Source-PR-Gate.
-- Releasepfad: Source-PR-Gate → kontrollierter Merge → serverseitiges Release-ZIP → Installer → Worker/Pages → Stable-Promotion.
+- Releasepfad: Source-PR-Gate → kontrollierter Merge → qualifizierter typisierter Quelltransport gemäß `docs/releases/MID_RELEASE_TRAIN_PREPARATION.md` → bestehender Installer → Worker/Pages → Stable-Promotion/Katalog. Replit erhält dadurch keine Berechtigung zum qualifizierten Release-Transport, für Claims, Dispatch oder Releases. Solange `legacy-zip-v1` operativ ist, erzeugt ausschließlich der autorisierte Publisher ein serverseitiges Release-ZIP (serverseitige Paketierung); bei qualifiziertem `git-tree-v2` entfällt dieser obligatorische Quellcode-ZIP-Commit zugunsten der verifizierten Merge-/Tree-Projektion. Replit erzeugt oder transportiert in keinem Modus ein Releasepaket.
 
 Ein `replit/*`-Branch darf niemals direkt nach `main` oder `mid-stable` promoted werden.
 
@@ -81,7 +81,7 @@ Nach grünem Handoff:
 3. Erst nach dieser Prüfung wird ein `chatgpt/*`-Integrationsbranch erzeugt.
 4. Notwendige fachliche, sicherheitsbezogene oder releasebezogene Korrekturen erfolgen ausschließlich dort.
 5. Der Integrationsbranch geht durch den bestehenden MID ChatGPT/Codex Source-PR Gate.
-6. Nur der bereits vorhandene kontrollierte GitHub-Releasepfad darf anschließend mergen, paketieren, installieren, deployen und `mid-stable` promovieren.
+6. Nur der bereits vorhandene kontrollierte GitHub-Releasepfad darf anschließend mergen, den qualifizierten Quelltransport binden, installieren, deployen und `mid-stable` promovieren.
 
 ## GitHub-Zugriff von Replit
 

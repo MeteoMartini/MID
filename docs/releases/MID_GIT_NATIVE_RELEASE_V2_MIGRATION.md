@@ -2,6 +2,12 @@
 
 **QUALIFICATION_ONLY / NOT OPERATIVE.** Auftrag 10.12.2026, [#526](https://github.com/MeteoMartini/MID/issues/526#issuecomment-7592087179), Recovery/Provenienz [#983](https://github.com/MeteoMartini/MID/issues/983). Nicht mit Adaptive Precipitation Ranges (#1147) verwechseln. Keine Versionsreservierung, kein zweiter Publisher, kein Ready/Queue. Promovierte Verträge und Legacy-Pfad gelten bis zur vollständigen nativen Abnahme und kontrollierten Promotion.
 
+## Anschlussvorbereitung LC 2.31 – 11.12.2026 (QUALIFICATION_ONLY)
+
+Stable .602 `e2a34e885aa2b2820bd8f8d7e485d4d3e60449f0`, Installer48773104227/1 SUCCESS. Geschützte Nachabnahme48775588517/2 HTTP500 beim Transparenzlog; alte .602-Signaturreferenz außerhalb des maximalen 2h-Fensters. Kein Signaturskip, kein künstliches Refresh, keine native Freigabe. #1157 wurde auf .602 mit zwei Originalblobs synchronisiert und nativ vorqualifiziert (422 PASS/0 FAIL/1 historischer SKIP).
+
+Dieser vorbereitete Nachfolger rekonstruiert den fehlenden read-only Host auf Basis vorhandener Originalvalidatoren (nicht der unveröffentlichte LW-Commit) und nominiert eine versions- und Base-SHA-gebundene Q3f/Q3g-Qualifikationsprobe im bestehenden Verify-Job. Die automatische Probe läuft nur nach regulärer Promotion, originaler Source-Signaturprüfung, exaktem geschütztem Ereignis/Run/Attempt und unabhängig bestätigter aktueller Kette. Der ausdrücklich gewählte manuelle workflow_dispatch ist eine getrennte lesende Diagnose ohne Installer-Ereignistrigger: Er prüft die tatsächliche aktuelle promovierte Kette unabhängig erneut, belegt aber keine automatische Post-Promotion-Aktivierung. Keine Autorität aus beiden Diagnosemodi ableiten. Keine neue operative Autorität, keine zusätzliche Job-/Publisher-/Scheduler-/Claim-Mutation, keine automatische Wiederholung bei nicht-inerter Historie. Unveränderte echte Image-/Freshness-/Payload-Prüfung. Bei nicht bestandenem Probe-Gate HOLD; spätere andere Versionen sind nicht nominiert. Tatsächliche native Q3f/Q3g-Host-, Signer-/Consumer-/Fence-/Recovery-/A/B-/Q4-Abnahmen bleiben offen.
+
 ## Aktueller Abnahmestand und Reihenfolge – LW 1.14, 10.12.2026
 
 Diese Übersicht ordnet die nachfolgenden historischen Einträge ein; sie erteilt keine Aktivierungsautorität. Verifizierte produktive Basis: v0.9.85.600, Main=Stable `a4f273073afe73dd12a0e28c589a86f2aea0417a`. Qualifizierter Q3e-Donor: `7824ed73d2af9c8316358acb50ebe58010bd9252`. Die nachfolgende Komponentenintegration ergänzt eine ausdrücklich ausgelöste geschützte Produktionsprofilprobe; sie ist kein Git-native-Cutover.

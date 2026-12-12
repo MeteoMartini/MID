@@ -17,7 +17,30 @@ on:
       - tools/ci/installer-signature-envelope.test.mjs
       - tools/ci/installer-payload-stage.mjs
       - tools/ci/installer-payload-stage.test.mjs
+      - tools/ci/mid-installer-dispatch.mjs
+      - tools/ci/cd-atomic-claim.test.mjs
+      - tools/ci/git-native-shadow/native-claim-bridge-observer.mjs
+      - tools/ci/git-native-shadow/native-claim-bridge-observer.test.mjs
+      - tools/ci/git-native-shadow/native-claim-bridge-fixture.mjs
+      - tools/ci/git-native-shadow/native-claim-bridge-host.mjs
+      - tools/ci/git-native-shadow/native-claim-bridge-host.test.mjs
+      - tools/ci/git-native-shadow/promotion-probe-intent.mjs
+      - tools/ci/git-native-shadow/promotion-probe-intent.test.mjs
+      - tools/ci/git-native-shadow/qualification-plan.json
+      - tools/ci/git-native-shadow/production-git-build.mjs
+      - tools/ci/git-native-shadow/production-git-build.test.mjs
+      - tools/ci/git-native-shadow/native-qualification.test.mjs
       - tools/ci/installer-build-reuse.test.mjs
+      - ci/github/staged/native-install-mid.yml
+      - tools/ci/native-installer-dispatch.mjs
+      - tools/ci/native-installer-source.mjs
+      - tools/ci/native-installer-runtime.test.mjs
+      - tools/ci/release-transport-policy.json
+      - tools/release/publish-verified-release-catalog.mjs
+      - tools/ci/verify-protected-source-pilot.mjs
+      - tools/ci/verify-protected-source-pilot.test.mjs
+      - tools/ci/git-native-shadow/production-reference-collector.test.mjs
+      - tests/unit/mid-github-release-catalog.test.ts
       - tools/ci/installer-reuse-native.mjs
       - tools/ci/installer-reuse-native.test.mjs
       - tools/ci/release-chain-integrity.mjs
@@ -43,6 +66,27 @@ on:
       - .github/workflows/agent-source-release.yml
       - ci/github/workflows/attested-source-qualification.yml
       - .github/workflows/attested-source-qualification.yml
+      - MID_RELEASE_TARGET.json
+      - tools/ci/cd-atomic-claim.mjs
+      - tools/ci/git-native-shadow/build-transport-shadow.mjs
+      - tools/ci/git-native-shadow/dispatch-identity-shadow.mjs
+      - tools/ci/git-native-shadow/publisher-fanin-shadow.mjs
+      - tools/ci/git-native-shadow/production-reference-native.mjs
+      - tools/ci/git-native-shadow/actions-artifact-shadow.mjs
+      - tools/ci/git-native-shadow/release-identity-v2.mjs
+      - tools/ci/git-native-shadow/actions-artifact-consumer-shadow.mjs
+      - tools/ci/git-native-shadow/shared-dispatch-shadow.mjs
+      - tools/ci/git-native-shadow/build-evidence-shadow.mjs
+      - tools/ci/git-native-shadow/production-reference-collector.mjs
+      - tools/ci/git-native-shadow/production-profile-shadow.mjs
+      - tools/ci/git-native-shadow/original-dispatch-evidence.mjs
+      - tools/ci/git-native-shadow/offline-python-runtime.mjs
+      - tools/ci/git-native-shadow/installer-transport-shadow.mjs
+      - tools/ci/git-native-shadow/git_tree_source.py
+      - scripts/map-browser-shards.mjs
+      - scripts/test-installer-sharding-0985193.mjs
+      - scripts/test-regression-sharding-0985171.mjs
+      - scripts/test-unified-map-layers-0985167.mjs
 
 # No release credentials, attestations permission or consumed production artifact.
 permissions:

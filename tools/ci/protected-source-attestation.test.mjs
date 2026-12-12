@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {inspectProtectedSource,observeProtectedSource,inspectPromotedSourceLineage,PROTECTED_SOURCE_REQUIRED_JOBS,resolvePromotionSource,bindPromotionObservation,isTrustedAttestedBranch} from './protected-source-attestation.mjs';
+import {inspectProtectedSource,observeProtectedSource,inspectPromotedSourceLineage,PROTECTED_SOURCE_REQUIRED_JOBS,resolvePromotionSource,bindPromotionObservation,isTrustedAttestedBranch,collectPublisherBoundSource} from './protected-source-attestation.mjs';
 const NOW=Date.parse('2026-10-30T20:00:00.000Z');
 const HEAD='a'.repeat(40),STABLE='f'.repeat(40),MERGE='d'.repeat(40),PACKAGE='e'.repeat(40),REPO='MeteoMartini/MID';
 const own=()=>({full_name:REPO,id:1305110795});
@@ -128,13 +128,14 @@ test('the pilot queries fixed authenticated GitHub GET endpoints and rechecks co
   if(endpoint.endsWith('/attempts/1'))return JSON.stringify(f.attemptRun);
   if(endpoint.startsWith('actions/runs/'))return JSON.stringify(f.run);
   if(endpoint.startsWith('pulls/'))return JSON.stringify(f.pr);
+  if(endpoint.startsWith('git/trees/')){assert.equal(endpoint,'git/trees/'+f.stableCommit.tree.sha+'?recursive=1');return JSON.stringify({sha:f.stableCommit.tree.sha,truncated:false,tree:[]});}
   if(endpoint.startsWith('git/commits/')){const sha=endpoint.split('/').at(-1);return JSON.stringify([f.sourceCommit,f.mergedCommit,f.packageCommit,f.stableCommit].find(c=>c.sha===sha));}
   if(endpoint==='git/ref/heads/main')return JSON.stringify(f.main);
   if(endpoint==='git/ref/heads/mid-stable')return JSON.stringify(f.stable);
   throw Error('unrecognized endpoint');
  };
  const call=invoke=>observeProtectedSource({runId:f.run.id,prNumber:531,signerSha:STABLE,now:NOW,invoke});
- const r=call(reader);assert.equal(r.mandatoryJobs.length,13);assert.equal(r.schema,'mid.protected-source-observation.v3');assert.equal(seen.length,20);
+ const r=call(reader);assert.equal(r.mandatoryJobs.length,13);assert.equal(r.schema,'mid.protected-source-observation.v3');assert.equal(seen.length,22);
  assert.equal(seen.filter(s=>s==='git/ref/heads/main').length,2);
  for(const mutate of [()=>{f.run.run_attempt=2},()=>{f.jobs.jobs[0].id++},()=>{f.pr.merge_commit_sha=HEAD},()=>{f.stable.object.sha=HEAD},()=>{f.attemptRun.created_at='2026-10-30T18:00:01.000Z'},()=>{f.attemptRun.updated_at='2026-10-30T18:14:59.000Z'}]){
   const before=JSON.stringify(f);let reads=0;
@@ -262,4 +263,59 @@ test('publisher-bound association is reread and immutable claim drift blocks the
  const q=publisherBindingFixture(),get=q.input.get;let claims=0;
  q.input.get=async p=>{const d=await get(p);if(p==='commits/'+'1'.repeat(40)&&++claims===2)d.sha='3'.repeat(40);return d};
  await assert.rejects(resolvePromotionSource(q.input));
+});
+
+test('native source lineage uses actual event merge and full typed record; legacy package fields stay absent',()=>{
+ const f=fixture();delete f.packageCommit;f.stableCommit.parents=[{sha:MERGE}];
+ f.releaseIdentity={schema:'mid.release-identity.v2',repository:REPO,repositoryId:1305110795,version:'0.9.85.531',pr:f.pr.number,baseSha:f.pr.base.sha,headSha:HEAD,mergeSha:MERGE,mergeTreeSha:f.mergedCommit.tree.sha,workflowSha:f.pr.base.sha,sourceRunId:f.run.id,sourceAttempt:f.run.run_attempt,transport:{kind:'git-tree-v2',eventSha:MERGE,projection:'mid.prebuild-source.v1',sourceInventorySha256:'c'.repeat(64),sourcePaths:20}};
+ const result=inspectPromotedSourceLineage(f,STABLE);assert.equal(result.eventSha,MERGE);assert.equal(result.schema,'mid.promoted-source-lineage.v2');assert.equal(Object.hasOwn(result,'packageCommitSha'),false);
+ for(const mutate of [x=>x.releaseIdentity.sourceRunId++,x=>x.releaseIdentity.sourceAttempt++,x=>x.releaseIdentity.mergeTreeSha=HEAD,x=>x.stableCommit.parents[0].sha=PACKAGE]){const bad=structuredClone(f);mutate(bad);assert.throws(()=>inspectPromotedSourceLineage(bad,STABLE));}
+});
+
+test('native dispatch and source reservations retain the same actual predecessor version',async()=>{
+ const q=publisherBindingFixture({scopeChange:{baseSha:'b'.repeat(40),headSha:MERGE}});
+ const pr=q.f.pr;
+ const releaseIdentity={schema:'mid.release-identity.v2',repository:REPO,repositoryId:1305110795,version:'0.9.85.531',pr:pr.number,baseSha:pr.base.sha,headSha:pr.head.sha,mergeSha:MERGE,mergeTreeSha:q.f.mergedCommit.tree.sha,workflowSha:pr.base.sha,sourceRunId:q.f.run.id,sourceAttempt:q.f.run.run_attempt,transport:{kind:'git-tree-v2',eventSha:MERGE,projection:'mid.prebuild-source.v1',sourceInventorySha256:'c'.repeat(64),sourcePaths:20}};
+ const r=await collectPublisherBoundSource({pr,eventSha:MERGE,releaseIdentity,get:q.input.get});
+ assert.equal(r.sourceRunId,q.f.run.id);assert.equal(r.sourceClaimSha,'2'.repeat(40));assert.equal(r.dispatchClaimSha,'1'.repeat(40));
+});
+
+function nativePromotionFixture(){
+ const q=publisherBindingFixture({scopeChange:{baseSha:'b'.repeat(40),headSha:MERGE}});
+ const pr=q.f.pr;
+ const identity={schema:'mid.release-identity.v2',repository:REPO,repositoryId:1305110795,version:q.closure.version,pr:pr.number,baseSha:pr.base.sha,headSha:pr.head.sha,mergeSha:MERGE,mergeTreeSha:q.f.mergedCommit.tree.sha,workflowSha:pr.base.sha,sourceRunId:q.f.run.id,sourceAttempt:q.f.run.run_attempt,transport:{kind:'git-tree-v2',eventSha:MERGE,projection:'mid.prebuild-source.v1',sourceInventorySha256:'c'.repeat(64),sourcePaths:20}};
+ // Isolated Source association fixture: independent closure is a stub, not a
+ // projection, signature, actual Installer or protected production acceptance.
+ q.installer.head_sha=MERGE;
+ delete q.closure.packageSha;
+ Object.assign(q.closure,{eventSha:MERGE,releaseIdentity:identity});
+ delete q.data['git/commits/'+PACKAGE];
+ q.data['git/commits/'+MERGE]=q.f.mergedCommit;
+ return {...q,identity};
+}
+
+test('native automatic promotion binds complete typed request, original claims and v2 trigger without ZIP alias',async()=>{
+ const q=nativePromotionFixture(),paths=[],get=q.input.get;
+ q.input.get=async p=>{paths.push(p);return get(p)};
+ const request=await resolvePromotionSource(q.input);
+ const expected={runId:q.f.run.id,sourceAttempt:1,prNumber:531,sourceSha:HEAD,originalBaseSha:q.f.pr.base.sha,mergeSha:MERGE,releaseIdentity:q.identity,eventTree:q.f.mergedCommit.tree.sha,mergedAt:q.f.pr.merged_at,sourceSelection:{sourceRunId:q.f.run.id,publisherRunId:999,publisherAttempt:1,sourceClaimSha:'2'.repeat(40),dispatchClaimSha:'1'.repeat(40),sourceClaimedAt:'2026-10-30T18:15:40Z'},trigger:{schema:'mid.protected-promotion-trigger.v2',installerRunId:12345,installerAttempt:1,eventSha:MERGE,releaseIdentity:q.identity,stableSha:STABLE,sourceAttempt:1}};
+ assert.deepEqual(request,expected);
+ assert.ok(Object.isFrozen(request)&&Object.isFrozen(request.trigger));
+ assert.equal(paths.filter(p=>p==='git/commits/'+MERGE).length,2);
+ assert.ok(paths.every(p=>!p.includes(PACKAGE)&&!p.includes('dispatches')&&!p.includes('rerun')));
+ assert.equal(paths.filter(p=>p.startsWith('rulesets/')).length,8);
+ const report={sourceRunId:q.f.run.id,sourcePrNumber:531,runAttempt:1,sourceSha:HEAD,originalBaseSha:q.f.pr.base.sha,signerSourceSha:STABLE,lineage:{mergedSourceSha:MERGE,mergedSourceTreeSha:q.f.mergedCommit.tree.sha,eventSha:MERGE,releaseIdentity:q.identity},releaseAuthorized:false,reuseAuthorized:false};
+ assert.deepEqual(bindPromotionObservation(report,request),{...report,schema:'mid.protected-source-observation.v4',promotionTrigger:expected.trigger});
+ for(const mutate of [r=>r.lineage.eventSha=PACKAGE,r=>r.lineage.mergedSourceTreeSha=HEAD,r=>delete r.lineage.releaseIdentity,r=>r.lineage.releaseIdentity.transport.sourceInventorySha256='f'.repeat(64),r=>r.runAttempt=2,r=>r.signerSourceSha=HEAD]){
+  const bad=structuredClone(report);mutate(bad);assert.throws(()=>bindPromotionObservation(bad,request),/promotion and Source observation mismatch/);
+ }
+});
+
+test('native automatic promotion rejects event/tree/attempt mismatch and changing independent closure',async()=>{
+ for(const mutate of [q=>q.closure.eventSha=PACKAGE,q=>q.identity.mergeTreeSha='9'.repeat(40),q=>q.identity.transport.eventSha=PACKAGE,q=>q.identity.sourceRunId++,q=>q.identity.sourceAttempt++,q=>q.installer.head_sha=PACKAGE]){
+  const q=nativePromotionFixture();mutate(q);await assert.rejects(resolvePromotionSource(q.input));
+ }
+ const q=nativePromotionFixture();let reads=0;
+ q.input.closePredecessor=async()=>{const r=structuredClone(q.closure);if(++reads===2)r.releaseIdentity.transport.sourcePaths++;return r};
+ await assert.rejects(resolvePromotionSource(q.input),/promotion\/source readback changed/);
 });

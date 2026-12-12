@@ -1,3 +1,4 @@
+import {validateReleaseIdentity} from './git-native-shadow/release-identity-v2.mjs';
 // MID read-only cross-gate release observation. This is NOT a signing, reuse or deployment gate.
 // Inputs MUST be fetched independently from GitHub; no release authorization can be inferred.
 const SHA=/^[a-f0-9]{40}$/;
@@ -50,7 +51,53 @@ function requiredJobs(jobs,required,run,scope){
 function completeInventory(jobs,count,scope){
  if(!Array.isArray(jobs)||!positive(count)||count>=100||jobs.length!==count)fail(scope+' incomplete original job inventory');
 }
-function observeCurrentInstaller(installMap){
+// .603 and later: job conclusion alone cannot identify a Pages deployment.
+// The exact admitted Installer emits its marker only on deployment.outcome == success.
+// Preserve historical observations, but never infer a current success from a masked step.
+export function installerRequiresPagesOutcome(v){
+ const p=versionParts(v);if(!p)fail('Invalid Pages outcome profile version');
+ return p[1]>9||(p[1]===9&&(p[2]>85||(p[2]===85&&p[3]>=603)));
+}
+export function classifyInstallerPagesAttempts(jobs){
+ if(!Array.isArray(jobs))fail('Pages outcome inventory');
+ const names=[...pagesNames,...cooldowns],map=new Map();
+ for(const j of jobs)if(names.includes(j?.name)){
+  if(map.has(j.name)||j.status!=='completed')fail('Pages outcome job identity');
+  map.set(j.name,j);
+ }
+ if(map.size!==names.length)fail('Pages outcome incomplete topology');
+ const states=pagesNames.map((name,i)=>{
+  const j=map.get(name),steps=j.steps;
+  if(!Array.isArray(steps))fail('Pages outcome missing steps');
+  if(j.conclusion==='skipped'){
+   if(steps.length!==0)fail('Pages skipped job contains steps');
+   return 'skipped';
+  }
+  if(!['success','failure'].includes(j.conclusion)||!steps.length)fail('Pages outcome job conclusion');
+  let last=0;
+  for(const s of steps){
+   if(!s||!positive(s.number)||s.number<=last||s.status!=='completed'||!['success','skipped','failure'].includes(s.conclusion))fail('Pages outcome step inventory');
+   last=s.number;
+  }
+  const deployment=steps.filter(s=>s.name==='GitHub-Pages-Deployment · Versuch '+(i+1));
+  const marker=steps.filter(s=>s.name==='Erfolgreichen Pages-Versuch markieren');
+  if(deployment.length!==1||marker.length!==1||deployment[0].number>=marker[0].number)fail('Pages outcome exact step identity');
+  const d=deployment[0],m=marker[0];
+  if(steps.some(s=>s!==d&&s.conclusion==='failure'))fail('Pages non-deployment failure');
+  if(j.conclusion==='success'&&d.conclusion==='success'&&m.conclusion==='success')return 'deployed';
+  if(m.conclusion==='skipped'&&((j.conclusion==='success'&&d.conclusion==='skipped')||
+    (j.conclusion==='failure'&&d.conclusion==='failure')))return 'not_deployed';
+  fail('Pages outcome contradictory marker');
+ });
+ const winners=states.map((s,i)=>s==='deployed'?i+1:0).filter(Boolean);
+ if(winners.length!==1)fail('Exactly one marked Pages deployment required');
+ const pagesAttempt=winners[0];
+ for(let i=1;i<=3;i++)if((i<pagesAttempt&&!['skipped','not_deployed'].includes(states[i-1]))||(i>pagesAttempt&&states[i-1]!=='skipped'))fail('Pages attempt order unverified');
+ for(let i=1;i<=2;i++)if(map.get(cooldownName(i)).conclusion!==(i<pagesAttempt?'success':'skipped'))fail('Pages cooldown order unverified');
+ return {pagesAttempt,supersededFailures:pagesNames.slice(0,pagesAttempt-1).map(n=>map.get(n)).filter(j=>j.conclusion==='failure')};
+}
+
+function observeCurrentInstaller(installMap,version){
  const expected=new Set([...installerRequired,catalog,...pagesNames,...cooldowns]);
  // Legacy observations remain readable. A present signer is never ignored:
  // require its success and all ten independent executing consumer steps.
@@ -69,6 +116,11 @@ function observeCurrentInstaller(installMap){
   }
  }
  if(installMap.size!==expected.size||[...installMap.keys()].some(n=>!expected.has(n)))fail('Unknown or incomplete Installer topology');
+ if(version!==undefined&&installerRequiresPagesOutcome(version)){
+  const result=classifyInstallerPagesAttempts([...installMap.values()]);
+  if(!['success','skipped'].includes(installMap.get(prep).conclusion))fail('Pages preparation unverified');
+  return result.pagesAttempt;
+ }
  const pages=pagesNames.map(n=>installMap.get(n));
  const successes=pages.map((j,i)=>j.conclusion==='success'?i+1:0).filter(Boolean);
  if(successes.length!==1)fail('Exactly one successful Pages deploy required');
@@ -82,8 +134,10 @@ function observeCurrentInstaller(installMap){
  return attempt;
 }
 export function inspectPublishedChain(e){
- if(!isObj(e)||!['mid.readonly-release-chain.v1','mid.readonly-release-chain.v2'].includes(e.schema)||e.repository!=='MeteoMartini/MID'||!versionParts(e.version))fail('Unknown provenance/schema/version');
- const current=e.schema==='mid.readonly-release-chain.v2';
+ if(!isObj(e)||!['mid.readonly-release-chain.v1','mid.readonly-release-chain.v2','mid.readonly-release-chain.v3'].includes(e.schema)||e.repository!=='MeteoMartini/MID'||!versionParts(e.version))fail('Unknown provenance/schema/version');
+ const native=e.schema==='mid.readonly-release-chain.v3';
+ const current=e.schema==='mid.readonly-release-chain.v2'||native;
+ if(native){validateReleaseIdentity(e.releaseIdentity);if(e.releaseIdentity.transport.kind!=='git-tree-v2'||Object.hasOwn(e,'packageCommit')||Object.hasOwn(e,'packageFiles'))fail('Native transport identity');}
  // Historical v1 remains a descriptive legacy report only. Do not silently downgrade modern releases.
  if(!current&&atLeast527(e.version))fail('Current release requires v2 job inventory');
  if(current){
@@ -110,18 +164,26 @@ export function inspectPublishedChain(e){
  if(current&&requiredJobs(e.botJobs,[botJob],botRun,'Bot').size!==1)fail('Unknown Bot job');
  // A workflow_run bot follows terminal Source evidence. Bot/Installer overlap is separately permitted.
  if(bot.first<source.last||bot.last<source.last)fail('Source/Bot impossible ordering');
- sha(mergeCommit?.sha,'merge commit');sha(packageCommit?.sha,'package commit');
+ sha(mergeCommit?.sha,'merge commit');if(!native)sha(packageCommit?.sha,'package commit');
  if(!Array.isArray(mergeCommit.parents)||mergeCommit.parents.length!==1||mergeCommit.parents[0]?.sha!==pr.baseSha)fail('Merged Source parent is not the verified PR base');
- if(!Array.isArray(packageCommit?.parents)||packageCommit.parents.length!==1||packageCommit.parents[0]?.sha!==mergeCommit.sha)fail('Package parent is not Source merge');
- if(!Array.isArray(packageFiles)||packageFiles.length!==1||packageFiles[0]?.filename!=='MID-professional-replacement.zip'||packageFiles[0]?.status!=='added')fail('Package not ZIP-only');
- if(!Array.isArray(stableCommit.parents)||stableCommit.parents.length!==1||stableCommit.parents[0]?.sha!==packageCommit.sha)fail('Stable parent not package');
- if(installerRun?.head_sha!==packageCommit.sha)fail('Installer did not use package SHA');
- const installer=checkRun(installerRun,'MID-Release aus ZIP installieren und veröffentlichen','.github/workflows/install-mid.yml','workflow_dispatch',packageCommit.sha);
+ let installerEvent;
+ if(native){
+  const r=e.releaseIdentity;
+  if(r.pr!==pr.number||r.baseSha!==pr.baseSha||r.workflowSha!==botRun.head_sha||r.headSha!==pr.headSha||r.mergeSha!==mergeCommit.sha||r.mergeTreeSha!==mergeCommit.tree?.sha||r.version!==e.version||r.sourceRunId!==sourceRun.id||r.sourceAttempt!==sourceRun.run_attempt||stableCommit.parents?.length!==1||stableCommit.parents[0].sha!==r.mergeSha)fail('Native promoted lineage');
+  installerEvent=r.transport.eventSha;
+ }else{
+  if(!Array.isArray(packageCommit?.parents)||packageCommit.parents.length!==1||packageCommit.parents[0]?.sha!==mergeCommit.sha)fail('Package parent is not Source merge');
+  if(!Array.isArray(packageFiles)||packageFiles.length!==1||packageFiles[0]?.filename!=='MID-professional-replacement.zip'||packageFiles[0]?.status!=='added')fail('Package not ZIP-only');
+  if(!Array.isArray(stableCommit.parents)||stableCommit.parents.length!==1||stableCommit.parents[0]?.sha!==packageCommit.sha)fail('Stable parent not package');
+  installerEvent=packageCommit.sha;
+ }
+ if(installerRun?.head_sha!==installerEvent)fail('Installer did not use authenticated event SHA');
+ const installer=checkRun(installerRun,'MID-Release aus ZIP installieren und veröffentlichen','.github/workflows/install-mid.yml','workflow_dispatch',installerEvent);
  const mandatoryInstall=current?[...installerRequired.filter(n=>n!==prep),catalog]:installerRequired;
  const installMap=requiredJobs(installerJobs,mandatoryInstall,installerRun,'Installer');
  if(installerRequiresSignedBuild(e.version)&&!installMap.has(installerSigner))fail('Current release requires Installer build signer');
  let pagesAttempt;
- if(current)pagesAttempt=observeCurrentInstaller(installMap);
+ if(current)pagesAttempt=observeCurrentInstaller(installMap,e.version);
  else {
   const pages=pagesNames.filter(n=>installMap.has(n)).map(n=>installMap.get(n));
   if(!pages.length||pages.filter(j=>j.conclusion==='success').length!==1||pages.some(j=>!['success','skipped'].includes(j.conclusion)))fail('Exactly one successful Pages deploy required');
@@ -129,7 +191,7 @@ export function inspectPublishedChain(e){
   for(const [name,j] of installMap)if(!allowedLegacy.has(name)||!['success','skipped'].includes(j.conclusion))fail('Unknown legacy Installer job '+name);
  }
  if(installer.first<source.first||installer.first<bot.first||installer.last<bot.last)fail('Impossible installer order');
- return Object.freeze({schema:current?'mid.readonly-release-chain-result.v2':'mid.readonly-release-chain-result.v1',...(current?{pagesAttempt,jobProfile:'mid-527',sourceJobCount:sourceMap.size,botJobCount:e.botJobCount,installerJobCount:installMap.size}:{}),version:e.version,prNumber:pr.number,sourceHeadSha:pr.headSha,packageSha:packageCommit.sha,stableSha:mainSha,sourceSeconds:Math.round((source.last-source.first)/1000),botSeconds:Math.round((bot.last-bot.first)/1000),installerSeconds:Math.round((installer.last-installer.first)/1000),sourceToInstallerEndSeconds:Math.round((installer.last-source.first)/1000),releaseAuthorized:false,reuseAuthorized:false,signatureVerified:false,interpretation:'Descriptive read-only job and SHA lineage. Independently validated signature, A/B artifact parity and release authorization NOT provided.'});
+ return Object.freeze({schema:native?'mid.readonly-release-chain-result.v3':current?'mid.readonly-release-chain-result.v2':'mid.readonly-release-chain-result.v1',...(current?{pagesAttempt,jobProfile:'mid-527',sourceJobCount:sourceMap.size,botJobCount:e.botJobCount,installerJobCount:installMap.size}:{}),version:e.version,prNumber:pr.number,sourceHeadSha:pr.headSha,...(native?{eventSha:installerEvent,releaseIdentity:e.releaseIdentity}:{packageSha:packageCommit.sha}),stableSha:mainSha,sourceSeconds:Math.round((source.last-source.first)/1000),botSeconds:Math.round((bot.last-bot.first)/1000),installerSeconds:Math.round((installer.last-installer.first)/1000),sourceToInstallerEndSeconds:Math.round((installer.last-source.first)/1000),releaseAuthorized:false,reuseAuthorized:false,signatureVerified:false,interpretation:'Descriptive read-only job and SHA lineage. Independently validated signature, A/B artifact parity and release authorization NOT provided.'});
 }
 
 // A narrow read-only view of the existing Installer topology for event wakeups.
@@ -142,5 +204,5 @@ export function inspectInstallerJobObservation(run,inventory,{version}={}){
  const required=[...installerRequired.filter(n=>n!==prep),catalog];
  const map=requiredJobs(inventory.jobs,required,run,'Installer');
  if(version!==undefined&&installerRequiresSignedBuild(version)&&!map.has(installerSigner))fail('Current release requires Installer build signer');
- return Object.freeze({pagesAttempt:observeCurrentInstaller(map),jobCount:map.size,releaseAuthorized:false});
+ return Object.freeze({pagesAttempt:observeCurrentInstaller(map,version),jobCount:map.size,releaseAuthorized:false});
 }

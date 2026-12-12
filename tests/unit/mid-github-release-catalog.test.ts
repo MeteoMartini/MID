@@ -1,6 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {readFileSync} from 'node:fs';
-import {assessMidCatalogEvidence,renderMidCatalogBody,verifyMidCatalogReadback,verifyMidExistingCatalogLatest,verifyMidTagReservation,verifyMidNoopCatalog,observeMidCatalogAfterAmbiguousPost} from '../../tools/release/publish-verified-release-catalog.mjs';
+import {createHash} from 'node:crypto';
+import {assessMidCatalogEvidence,renderMidCatalogBody,verifyMidCatalogReadback,verifyMidExistingCatalogLatest,verifyMidTagReservation,verifyMidNoopCatalog,observeMidCatalogAfterAmbiguousPost,nativeCatalogueEventMatches} from '../../tools/release/publish-verified-release-catalog.mjs';
 import {validMidCatalogNotes} from '../../tools/release/release-notes-schema.mjs';
 const sha='a'.repeat(40),packageSha='b'.repeat(40),mergeSha='c'.repeat(40),
  version='0.9.85.497',runId=44121560818;
@@ -26,7 +27,8 @@ const baseline=()=>({
  run:{id:runId,run_attempt:1,repository:{full_name:'MeteoMartini/MID'},
   path:'.github/workflows/install-mid.yml',
   event:'workflow_dispatch',status:'in_progress',conclusion:null,head_sha:packageSha},
- stableCommit:{sha,parents:[{sha:packageSha}]},
+ stableCommit:{sha,tree:{sha:'d'.repeat(40)},parents:[{sha:packageSha}]},
+ stableTree:{sha:'d'.repeat(40),truncated:false,tree:[]},
  packageCommit:{sha:packageSha,parents:[{sha:mergeSha}]},
  packageCompare:{status:'ahead',ahead_by:1,behind_by:0,total_commits:1,
   base_commit:{sha:mergeSha},commits:[{sha:packageSha}],
@@ -56,6 +58,23 @@ describe('MID post-Stable GitHub Releases catalog eligibility (not recovery auth
  it('accepts only exact full Source/Core/Heavy/Worker/Pages/Stable receipts',()=>{
   expect(evalWith({})).toMatchObject({state:'ELIGIBLE_METADATA_ONLY',
    createAllowed:true,recoveryAuthorized:false});
+ });
+ it('native catalog binds raw Git identity bytes and forbids legacy aliases',()=>{
+  const identity={schema:'mid.release-identity.v2',repository:'MeteoMartini/MID',repositoryId:1305110795,version,pr:1158,baseSha:'e'.repeat(40),headSha:'f'.repeat(40),mergeSha,mergeTreeSha:'1'.repeat(40),workflowSha:'e'.repeat(40),sourceRunId:100,sourceAttempt:1,transport:{kind:'git-tree-v2',eventSha:mergeSha,projection:'mid.prebuild-source.v1',sourceInventorySha256:'2'.repeat(64),sourcePaths:8}};
+  const bytes=Buffer.from(JSON.stringify(identity,null,2)+'\n');
+  const blobSha=createHash('sha1').update(Buffer.concat([Buffer.from('blob '+bytes.length+'\0'),bytes])).digest('hex');
+  const native={...baseline(),run:{...baseline().run,head_sha:mergeSha},stableCommit:{sha,tree:{sha:'d'.repeat(40)},parents:[{sha:mergeSha}]},stableTree:{sha:'d'.repeat(40),truncated:false,tree:[{path:'.mid/release-identity.json',type:'blob',mode:'100644',sha:blobSha}]},identityBlob:{sha:blobSha,size:bytes.length,encoding:'base64',content:bytes.toString('base64')},packageCommit:null,packageCompare:null,nativeEventCommit:{sha:mergeSha,tree:{sha:identity.mergeTreeSha},parents:[{sha:identity.baseSha}]}};
+  expect(assessMidCatalogEvidence(native)).toMatchObject({state:'ELIGIBLE_METADATA_ONLY',createAllowed:true});
+  expect(nativeCatalogueEventMatches(identity,native.nativeEventCommit,version)).toBe(true);
+  expect(nativeCatalogueEventMatches(identity,native.nativeEventCommit,'0.9.85.498')).toBe(false);
+  for(const patch of [
+   {stableTree:undefined},{stableTree:{...native.stableTree,truncated:true}},
+   {identityBlob:{...native.identityBlob,content:Buffer.from('{}').toString('base64')}},
+   {run:{...native.run,head_sha:packageSha}},
+   {packageCommit:baseline().packageCommit},{packageCompare:baseline().packageCompare},
+   {nativeEventCommit:undefined},{nativeEventCommit:{...native.nativeEventCommit,tree:{sha:packageSha}}},{nativeEventCommit:{...native.nativeEventCommit,parents:[{sha:packageSha}]}},{nativeEventCommit:{...native.nativeEventCommit,sha:packageSha}},
+   {stableCommit:{...native.stableCommit,parents:[{sha:packageSha}]}},
+  ])expect(assessMidCatalogEvidence({...native,...patch})).toMatchObject({state:'BLOCKED',createAllowed:false});
  });
  it('fail-closes on SHA or repository mismatch',()=>{
   reject({mainSha:'b'.repeat(40)});reject({stableSha:'b'.repeat(40)});
@@ -302,5 +321,36 @@ describe('MID post-Stable GitHub Releases catalog eligibility (not recovery auth
   expect(verifyMidCatalogReadback({...original,postTag:{...postTag,object:{type:'tag',sha}}})).toBe(false);
   expect(verifyMidCatalogReadback({...original,postRelease:{...postRelease,body:'stale '+sha}})).toBe(false);
   expect(verifyMidCatalogReadback({...original,postRelease:{...postRelease,assets:[{name:'recovery.zip'}]}})).toBe(false);
+ });
+});
+
+describe('MID .603 Pages marker outcome, legacy and future native publication',()=>{
+ const current=()=>{
+  const f=baseline(),version='0.9.85.603';
+  f.versions=Object.fromEntries(Object.keys(f.versions).map(k=>[k,version])) as typeof f.versions;
+  f.notes={...f.notes,version};
+  const page=(n:number,conclusion:string,marker='skipped')=>({name:'MID auf GitHub Pages veröffentlichen · Versuch '+n,status:'completed',conclusion,steps:conclusion==='skipped'?[]:[
+   {number:10,name:'GitHub-Pages-Deployment · Versuch '+n,status:'completed',conclusion:'success'},
+   {number:11,name:'Erfolgreichen Pages-Versuch markieren',status:'completed',conclusion:marker}]});
+  const pages=[page(1,'success'),page(2,'success','success'),page(3,'skipped')];
+  pages[0].steps[0].conclusion='skipped';
+  const jobs=[...f.jobs.filter(j=>!j.name.startsWith('MID auf GitHub Pages veröffentlichen · Versuch ')),...pages,
+   green('Pages-Retry abkühlen · 1'),{...green('Pages-Retry abkühlen · 2'),conclusion:'skipped'}];
+  return {fixture:{...f,jobs},pages};
+ };
+ it('accepts only explicitly skipped earlier deployment and independently marked later deploy',()=>{
+  expect(assessMidCatalogEvidence(current().fixture)).toMatchObject({state:'ELIGIBLE_METADATA_ONLY',createAllowed:true});
+  const mutations:Array<(j:ReturnType<typeof current>['pages'])=>void>=[
+   j=>{j[0].steps[0].conclusion='success';},
+   j=>{j[0].steps.pop();},
+   j=>{j[0].steps[1].conclusion='success';},
+   j=>{j[1].steps[1].conclusion='skipped';},
+   j=>{j[2].conclusion='success';},
+   j=>{j[1].steps[1].number=9;},
+  ];
+  for(const mutate of mutations){
+   const f=current();mutate(f.pages);
+   expect(assessMidCatalogEvidence(f.fixture)).toMatchObject({state:'BLOCKED',reason:'PAGES_DEPLOYMENT_NOT_GREEN'});
+  }
  });
 });

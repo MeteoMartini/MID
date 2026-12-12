@@ -16,6 +16,7 @@ import {installerReadApi} from '../installer-reuse-native.mjs';
 import {collectProductionReference} from './production-reference-collector.mjs';
 import {productionReferenceGet} from './production-reference-native.mjs';
 import {verifyInstallerReuseSignature} from '../installer-build-reuse.mjs';
+import {readNativeProbeIntent,bindNativeProbe,assertProbeRunInventory} from './promotion-probe-intent.mjs';
 const repo='MeteoMartini/MID',sha=/^[a-f0-9]{40}$/;
 const deny={diagnosticOnly:true,releaseAuthorized:false,reuseAuthorized:false,writeAuthorized:false,testResultsReused:false,productionChainVerified:false};
 const omit=(o,keys)=>Object.fromEntries(Object.entries(o).filter(([k])=>!keys.includes(k)));
@@ -116,24 +117,30 @@ export function runProductionGitBuild({reference,mergeSha,mergeTreeSha,environme
 }
 
 async function main(){
- const e=process.env,event=JSON.parse(readFileSync(e.GITHUB_EVENT_PATH,'utf8'));
- assert.equal(e.GITHUB_ACTIONS,'true');assert.equal(e.GITHUB_REPOSITORY,repo);assert.equal(e.GITHUB_REPOSITORY_ID,'1305110795');
- assert.equal(e.GITHUB_EVENT_NAME,'workflow_dispatch');assert.equal(e.GITHUB_JOB,'verify_observation');
- assert.equal(e.GITHUB_REF,'refs/heads/main');assert.equal(e.GITHUB_REF_PROTECTED,'true');
- assert.ok(event.inputs?.native_build_probe===true||event.inputs?.native_build_probe==='true');
- const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();assert.equal(head,e.GITHUB_SHA);assert.match(head,sha);
- const version=JSON.parse(readFileSync('package.json','utf8')).version;
- const get=async p=>productionReferenceGet(p),before=await collectClosedPredecessor({baseSha:head,version,get,inspectInstaller:inspectInstallerJobObservation});
+ const e=process.env,{intent,version}=readNativeProbeIntent(e);
+ assert.equal(intent.build,true);
+ const head=e.GITHUB_SHA,get=async p=>productionReferenceGet(p);
+ const request=await bindNativeProbe(intent,e,get);
+ const before=await collectClosedPredecessor({baseSha:head,version,get,inspectInstaller:inspectInstallerJobObservation});
  assert.equal(before.state,'PREDECESSOR_CATALOG_CLOSURE_OBSERVED');
+ // Q3f is specifically the original legacy-to-direct comparison, not native-v2 acceptance.
+ assert.ok(!before.releaseIdentity&&typeof before.packageSha==='string','Q3f requires a genuine legacy predecessor');
+ if(intent.automatic){
+  assert.equal(request.trigger.installerRunId,before.installerRunId);
+  assert.equal(request.trigger.installerAttempt,before.installerAttempt);
+  assert.equal(request.trigger.packageSha,before.packageSha);
+ }
  const context={repo,repoId:1305110795,runId:before.installerRunId,attempt:before.installerAttempt,packageSha:before.packageSha};
  const reference=await collectProductionReference({context,api:{get,download:installerReadApi().download}});
  const commit=await get('git/commits/'+context.packageSha);assert.equal(commit.sha,context.packageSha);assert.equal(commit.parents.length,1);
  const mergeSha=commit.parents[0].sha;assert.match(mergeSha,sha);
+ if(intent.automatic)assert.equal(mergeSha,request.mergeSha);
  const merge=await get('git/commits/'+mergeSha);assert.equal(merge.sha,mergeSha);assert.match(merge.tree.sha,sha);
  const preflight=preflightProductionRunnerImage(reference.evidence,e);
  const result=preflight.state==='RUNNER_IMAGE_MATCHED'?runProductionGitBuild({reference:reference.evidence,mergeSha,mergeTreeSha:merge.tree.sha}):null;
  verifyInstallerReuseSignature(reference.bytes,reference.verified,context,Date.now());
  const after=await collectClosedPredecessor({baseSha:head,version,get,inspectInstaller:inspectInstallerJobObservation});assert.deepEqual(after,before);
+ if(intent.automatic)assertProbeRunInventory(await get('actions/runs?head_sha='+head+'&per_page=100'),e);
  if(!result){
   console.log('MID_PRODUCTION_GIT_PREFLIGHT '+JSON.stringify({...preflight,context,stableSha:head,signatureVerified:true,referencePayloadBytesVerified:true,producerReobserved:true}));
   throw Error('MID_PRODUCTION_GIT_BUILD_IMAGE_MISMATCH');

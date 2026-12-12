@@ -33,7 +33,7 @@ if(args[0]==='attestation'&&args[1]==='verify'&&!args.includes('--bundle')&&args
 }
 process.stderr.write('Unexpected or mutating gh operation rejected');process.exit(1);
 `;
-async function fixture(){
+async function fixture(native=false){
  const dir=await mkdtemp(path.join(tmpdir(),'mid-installer-native-')),root=path.join(dir,'producer'),artifactDir=path.join(dir,'artifacts'),bin=path.join(dir,'bin');
  for(const p of [root,artifactDir,bin])await mkdir(p);
  const write=async(p,v)=>writeFile(path.join(root,p),typeof v==='string'?v:canonical(v));
@@ -41,19 +41,36 @@ async function fixture(){
  await write('package.json',{version:from,scripts:{prebuild:'node prebuild.mjs'}});await write('package-lock.json',{version:from,packages:{'':{version:from}}});
  await write('MID_RELEASE_TARGET.json',{fromVersion:from,toVersion:version,requireSourceOfTruth:true});
  await write('MID_IOS_STATUS.json',{releaseVersion:from,updatedAt:'2026-12-05T00:00:00.000Z',other:1});
- await write('source.js','source');await write('.gitignore','node_modules/\n');await write('MID-professional-replacement.zip','opaque fixture transport');
+ await write('source.js','source');await write('.gitignore','node_modules/\n');if(!native)await write('MID-professional-replacement.zip','opaque fixture transport');
  await write('prebuild.mjs',`import {existsSync,readFileSync,writeFileSync,unlinkSync} from 'node:fs';
 if(!existsSync('MID_RELEASE_TARGET.json'))process.exit(0);
 const t=JSON.parse(readFileSync('MID_RELEASE_TARGET.json'));
 for(const name of ['package.json','package-lock.json','MID_IOS_STATUS.json']){const p=JSON.parse(readFileSync(name));if(name==='MID_IOS_STATUS.json'){p.releaseVersion=t.toVersion;p.updatedAt='2026-12-05T00:01:00.000Z';}else{p.version=t.toVersion;if(p.packages)p.packages[''].version=t.toVersion;}writeFileSync(name,JSON.stringify(p,null,2)+'\\n');}unlinkSync('MID_RELEASE_TARGET.json');`);
+ // Supply the production projection's mandatory inventory, only in the Git-tree fixture.
+ if(native){
+  await write('MID_BASELINE.json',{releaseVersion:from});
+  await write('MID_SOURCE_OF_TRUTH.md','# Synthetic MID source fixture\n');
+  for(const name of ['src','worker','public','ios']){await mkdir(path.join(root,name));await write(name+'/fixture.txt',name+' fixture\n');}
+ }
  const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']});
  git('init','-q','--template=');git('config','user.name','Fixture');git('config','user.email','fixture@example.invalid');git('add','.');git('-c','commit.gpgsign=false','commit','-qm','fixture package');const sha=git('rev-parse','HEAD').trim();
- await rm(path.join(root,'MID-professional-replacement.zip'));await writeFile(path.join(bin,'gh'),ghMock);await chmod(path.join(bin,'gh'),0o755);
+ const projection=native?JSON.parse(execFileSync('python3',['-I','-B','-c',
+  'import json,sys;sys.path.insert(0,sys.argv[1]);from git_tree_source import source_identity;print(json.dumps(source_identity(sys.argv[2],sys.argv[3])))',
+  fileURLToPath(new URL('./git-native-shadow/',import.meta.url)),root,sha],{encoding:'utf8',timeout:30000,maxBuffer:1048576,stdio:['ignore','pipe','pipe']})):null;
+ if(native){
+  assert.equal(projection.schema,'mid.release-source-identity.v2');assert.equal(projection.transport,'git-tree-v2');
+  assert.equal(projection.sourceCommitSha,sha);assert.equal(projection.sourceTreeSha,git('rev-parse','HEAD^{tree}').trim());
+  assert.equal(projection.projection,'mid.prebuild-source.v1');assert.equal(projection.releaseAuthorized,false);
+  assert.match(projection.sourceInventorySha256,/^[a-f0-9]{64}$/);assert.ok(Number.isSafeInteger(projection.sourcePaths)&&projection.sourcePaths>0);
+ }
+ const releaseIdentity=native?{schema:'mid.release-identity.v2',repository:'MeteoMartini/MID',repositoryId:1305110795,version,pr:100,baseSha:'1'.repeat(40),headSha:'2'.repeat(40),mergeSha:sha,mergeTreeSha:projection.sourceTreeSha,workflowSha:'3'.repeat(40),sourceRunId:600,sourceAttempt:1,transport:{kind:'git-tree-v2',eventSha:sha,projection:projection.projection,sourceInventorySha256:projection.sourceInventorySha256,sourcePaths:projection.sourcePaths}}:null;
+ if(!native)await rm(path.join(root,'MID-professional-replacement.zip'));await writeFile(path.join(bin,'gh'),ghMock);await chmod(path.join(bin,'gh'),0o755);
  const apiFile=path.join(dir,'api.json'),verifiedFile=path.join(dir,'verified.json'),log=path.join(dir,'gh.log');await writeFile(log,'');
  const environment=(job,temp)=>({...process.env,PATH:bin+path.delimiter+process.env.PATH,
   // This is a simulated hosted Installer, including when its tests themselves
   // run inside the separate qualified A/B container. No real credentials enter.
   MID_BUILD_CONTAINER_IMAGE:'',GH_TOKEN:'',GITHUB_TOKEN:'',ACTIONS_ID_TOKEN_REQUEST_TOKEN:'',ACTIONS_ID_TOKEN_REQUEST_URL:'',ACTIONS_RUNTIME_TOKEN:'',
+  ...(native?{MID_RELEASE_TRANSPORT:'git-tree-v2',MID_RELEASE_IDENTITY_JSON:canonical(releaseIdentity)}:{MID_RELEASE_TRANSPORT:'legacy-zip-v1',MID_RELEASE_IDENTITY_JSON:''}),
   GITHUB_JOB:job,GITHUB_ACTIONS:'true',GITHUB_REPOSITORY:'MeteoMartini/MID',GITHUB_REPOSITORY_ID:'1305110795',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_REF:'refs/heads/main',GITHUB_REF_PROTECTED:'true',GITHUB_WORKFLOW_REF:'MeteoMartini/MID/.github/workflows/install-mid.yml@refs/heads/main',GITHUB_SHA:sha,GITHUB_WORKFLOW_SHA:sha,GITHUB_RUN_ID:'700',GITHUB_RUN_ATTEMPT:'1',ImageVersion:'fixture-image',RUNNER_TEMP:temp,MID_TEST_API:apiFile,MID_TEST_VERIFIED:verifiedFile,MID_TEST_GH_LOG:log,MID_TEST_ARTIFACTS:artifactDir});
  const temp=path.join(dir,'producer-temp');await mkdir(temp);const env=environment('verify_core',temp);
  const run=(mode,cwd=root,e=env)=>execFileSync(process.execPath,[tool,mode],{cwd,env:e,encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:60000,maxBuffer:1048576});
@@ -99,7 +116,7 @@ sys.stdout.buffer.write(o.getvalue())`,root,sha],{maxBuffer:41943041});
  const verified=[{verificationResult:{signature:{certificate:{sourceRepositoryURI:'https://github.com/MeteoMartini/MID',sourceRepositoryIdentifier:'1305110795',sourceRepositoryDigest:sha,sourceRepositoryRef:'refs/heads/main',issuer:'https://token.actions.githubusercontent.com',runnerEnvironment:'github-hosted',buildSignerURI:workflow,buildSignerDigest:sha,buildConfigURI:workflow,buildConfigDigest:sha,buildTrigger:'workflow_dispatch',runInvocationURI:invocation}},verifiedTimestamps:[{type:'Tlog',uri:'https://rekor.sigstore.dev',timestamp:now}],statement:{_type:'https://in-toto.io/Statement/v1',predicateType:'https://slsa.dev/provenance/v1',subject:[{name:'subject.json',digest:{sha256:hash(canonical(subject))}}],predicate:{runDetails:{metadata:{invocationId:invocation}}}}}}];await writeFile(verifiedFile,canonical(verified));
  let index=0;
  const consumer=async(extra={})=>{
-  const cwd=path.join(dir,'consumer-'+(++index));execFileSync('git',['clone','-q','--shared',root,cwd],{stdio:['ignore','pipe','pipe']});await rm(path.join(cwd,'MID-professional-replacement.zip'));
+  const cwd=path.join(dir,'consumer-'+(++index));execFileSync('git',['clone','-q','--shared',root,cwd],{stdio:['ignore','pipe','pipe']});if(!native)await rm(path.join(cwd,'MID-professional-replacement.zip'));
   const temp=path.join(dir,'consumer-temp-'+index);await mkdir(temp);const output=path.join(temp,'output');
   const e={...environment('verify_core_shards',temp),GITHUB_OUTPUT:output,MID_REGRESSION_SHARD:'core-1/4',...extra};
   return {cwd,temp,output,env:e,run:()=>run('consume',cwd,e)};
@@ -195,3 +212,22 @@ test('phase diagnostics preserve integrity failure and never expose subprocess o
  await assert.rejects(installerPhase('INPUT_PREPARATION',()=>{throw Error('SECRET private file');}),{message:'MID_INSTALLER_REUSE_INPUT_PREPARATION_UNVERIFIED'});
  await assert.rejects(installerPhase('PAYLOAD_ACTIVATION',()=>{throw Error('MID_INSTALLER_REUSE_PAYLOAD_ARCHIVE_DIGEST');}),{message:'MID_INSTALLER_REUSE_PAYLOAD_ARCHIVE_DIGEST'});
 });
+
+ test('actual Git-tree typed signer and consumer execute all four modes without any package identity alias',async()=>{
+ const f=await fixture(true);try{
+  assert.equal(f.subject.context.eventSha,f.sha);assert.equal(Object.hasOwn(f.subject.context,'packageSha'),false);
+  const c=await f.consumer();c.run();assert.equal(await readFile(c.output,'utf8'),'reuse=true\n');
+  const receipt=JSON.parse(await readFile(path.join(c.temp,'mid-installer-consumer-core-1-700-1/receipt.json')));assert.deepEqual(receipt.context,f.subject.context);
+  const mismatch=await f.consumer({MID_RELEASE_IDENTITY_JSON:JSON.stringify({...f.subject.context.releaseIdentity,sourceRunId:601})});assert.throws(()=>mismatch.run());await assert.rejects(readFile(path.join(mismatch.cwd,'dist/index.html')));
+  const signed=f.subject.context.releaseIdentity,t=signed.transport;
+  for(const transport of [
+   {...t,sourceInventorySha256:(t.sourceInventorySha256[0]==='0'?'1':'0')+t.sourceInventorySha256.slice(1)},
+   {...t,sourcePaths:t.sourcePaths+1}
+  ]){
+   const mismatch=await f.consumer({MID_RELEASE_IDENTITY_JSON:JSON.stringify({...signed,transport})});
+   assert.throws(()=>mismatch.run());
+   await assert.rejects(readFile(mismatch.output));
+   await assert.rejects(readFile(path.join(mismatch.cwd,'dist/index.html')));
+  }
+ }finally{await f.cleanup();}
+ });

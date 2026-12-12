@@ -40,11 +40,15 @@ const SIGNED_SKIP_WORKFLOW_BLOB='93ec7e7157a9ad98f0505f54ba2bd56f07267461';
 const SIGNED_NODE_720_SKIP_WORKFLOW_BLOB='dc4cb28eda0c2bd579f5562b44d387c9f7e518f2';
 // .594: bounded finalizer status-lag retry only; identical signed job graph.
 const SIGNED_PROMOTION_RETRY_WORKFLOW_BLOB='f19bca35799d1b7402153fccde7c0e74f6fbb18f';
+// Merge-reviewed native workflow staged for the next protected source release.
+// Registration verifies inert bot pushes only; it grants no native activation.
+const SIGNED_NATIVE_INSTALLER_WORKFLOW_BLOB='be39a205c29eef23481544b38c9b2534be924955';
+export const isRegisteredNativeInstallerWorkflowBlob=blob=>blob===SIGNED_NATIVE_INSTALLER_WORKFLOW_BLOB;
 const SIGNED_SKIP_JOBS=Object.freeze([...SKIP_JOBS,'Installer-Build unabhängig prüfen und signieren']);
 // Exact immutable workflow identity selects one complete profile, not a union.
 export function installerInertJobNames(blob){
  if(blob===SKIP_WORKFLOW_BLOB)return SKIP_JOBS;
- if(blob===SIGNED_SKIP_WORKFLOW_BLOB||blob===SIGNED_NODE_720_SKIP_WORKFLOW_BLOB||blob===SIGNED_PROMOTION_RETRY_WORKFLOW_BLOB)return SIGNED_SKIP_JOBS;
+ if(blob===SIGNED_SKIP_WORKFLOW_BLOB||blob===SIGNED_NODE_720_SKIP_WORKFLOW_BLOB||blob===SIGNED_PROMOTION_RETRY_WORKFLOW_BLOB||blob===SIGNED_NATIVE_INSTALLER_WORKFLOW_BLOB)return SIGNED_SKIP_JOBS;
  return null;
 }
 function exactBotPushIdentity(r,zip){return positive(r?.id)&&r.workflow_id===WID&&r.path==='.github/workflows/install-mid.yml'&&r.event==='push'&&r.head_branch==='main'&&r.head_sha===zip&&sameRepo(r.repository)&&sameRepo(r.head_repository)&&bot(r.actor)&&bot(r.triggering_actor)&&r.run_attempt===1}
@@ -88,7 +92,7 @@ export function exactInstallerRun(r,id,packageSha){return installerRunIdentityFa
 // Only incomplete auxiliary metadata may settle after a receipt-bound POST.
 // Complete foreign values, changed SHA/attempt or missing core identity halt
 // immediately. Acceptance still requires the unchanged FULL exact predicate.
-function installerRunMetadataPending(r,id,packageSha){
+export function installerRunMetadataPending(r,id,packageSha){
  const partial=(value,expected)=>value==null||(typeof value==='object'&&!Array.isArray(value)&&Object.entries(expected).every(([key,want])=>value[key]==null||value[key]===want));
  return r?.id===id&&r.workflow_id===WID&&r.path==='.github/workflows/install-mid.yml'&&r.event==='workflow_dispatch'&&r.head_branch==='main'&&r.head_sha===packageSha&&sameRepo(r.repository)&&
   partial(r.head_repository,{id:RID,full_name:REPO})&&partial(r.actor,{id:BID,login:BOT,type:'Bot'})&&partial(r.triggering_actor,{id:BID,login:BOT,type:'Bot'})&&(r.run_attempt==null||r.run_attempt===1);
@@ -221,7 +225,7 @@ function nativeScope(env){
  if(env.GITHUB_ACTIONS!=='true'||env.GITHUB_REPOSITORY!==REPO||env.GITHUB_REPOSITORY_ID!==String(RID)||env.GITHUB_EVENT_NAME!=='workflow_run'||env.GITHUB_JOB!=='merge_package_dispatch'||env.GITHUB_REF!=='refs/heads/main'||env.GITHUB_REF_PROTECTED!=='true'||env.GITHUB_WORKFLOW_REF!==REPO+'/.github/workflows/agent-source-release.yml@refs/heads/main'||env.GITHUB_SHA!==env.GITHUB_WORKFLOW_SHA||env.RELEASE_BOT_SLUG!=='mid-release-bot-meteomartini'||!valid(env.GITHUB_WORKFLOW_SHA)||![env.PR_NUMBER,env.SOURCE_RUN_ID,env.GITHUB_RUN_ID,env.GITHUB_RUN_ATTEMPT].every(x=>/^[1-9][0-9]{0,14}$/.test(x??''))||typeof env.GH_TOKEN!=='string'||env.GH_TOKEN.length<12)fail('HOST');
  if(execFileSync('git',['rev-parse','--verify','HEAD'],{encoding:'utf8',timeout:2000,stdio:['ignore','pipe','ignore']}).trim()!==env.GITHUB_WORKFLOW_SHA)fail('CHECKOUT');
 }
-export function createInstallerApi(env,fetchImpl=globalThis.fetch){
+export function createInstallerApi(env,fetchImpl=globalThis.fetch,{preserveClaim404=false}={}){
  let count=0;
  const api=async(method,path,body)=>{
   if(++count>42)fail('REQUEST_LIMIT');
@@ -231,13 +235,62 @@ export function createInstallerApi(env,fetchImpl=globalThis.fetch){
   const version=method==='GET'&&/^pulls\/[1-9][0-9]*$/.test(path)?'2022-11-28':'2026-03-10';
   const response=await fetchImpl(ROOT+path,{method,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(20000),headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':version,Authorization:'Bearer '+env.GH_TOKEN,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
   if(response.redirected||response.url!==ROOT+path)fail('RESPONSE_HOST');
-  if(response.status===404&&method==='GET')return {status:404};
+  if(response.status===404&&method==='GET'&&!(preserveClaim404&&/^git\/ref\/tags\/mid-cd-claims\/installer-dispatch\/[a-f0-9]{64}$/.test(path)))return {status:404};
   if(!/^application\/(?:json|vnd\.github\+json)(?:\s*;|$)/i.test(response.headers.get('content-type')??''))fail('RESPONSE_TYPE');
   const reader=response.body?.getReader();if(!reader)fail('RESPONSE_BODY');let length=0,text='';const decoder=new TextDecoder('utf-8',{fatal:true});
   try{while(true){const {done,value}=await reader.read();if(done)break;if(!(value instanceof Uint8Array)||(length+=value.length)>4*1024*1024)fail('RESPONSE_LIMIT');text+=decoder.decode(value,{stream:true})}text+=decoder.decode()}finally{try{await reader.cancel()}catch{}reader.releaseLock()}
   return {status:response.status,data:JSON.parse(text)};
  };
  return api;
+}
+// Q3g preparation only: bounded read-only view over the existing exact-host API.
+// Production dispatch and recovery keep the historical status-only GET 404.
+const BRIDGE_READ_PATHS=Object.freeze([
+ /^branches\/(?:main|mid-stable)$/,
+ /^releases\/latest$/,
+ /^git\/ref\/tags\/v0(?:\.(?:0|[1-9]\d*)){3}$/,
+ /^git\/ref\/tags\/mid-cd-claims\/installer-dispatch\/[a-f0-9]{64}$/,
+ /^git\/commits\/[a-f0-9]{40}$/,
+ /^git\/trees\/[a-f0-9]{40}\?recursive=1$/,
+ /^git\/blobs\/[a-f0-9]{40}$/,
+ /^actions\/runs\?head_sha=[a-f0-9]{40}&per_page=100$/,
+ /^actions\/runs\/[1-9]\d*(?:\/attempts\/[1-9]\d*(?:\/jobs\?per_page=100)?)?$/,
+ /^actions\/workflows\/315863138(?:\/runs\?head_sha=[a-f0-9]{40}&event=workflow_dispatch&per_page=100)?$/,
+ /^contents\/\.mid\/cd-claim\.json\?ref=[a-f0-9]{40}$/,
+ /^pulls\/[1-9]\d*$/,
+ /^commits\/[a-f0-9]{40}$/
+]);
+const BRIDGE_POLICY_PATHS=Object.freeze([/^rulesets\/(?:28565059|28564924)$/]);
+const BRIDGE_BOOTSTRAP_PATHS=Object.freeze([
+ ...BRIDGE_READ_PATHS,...BRIDGE_POLICY_PATHS,
+ /^git\/ref\/tags\/mid-cd-claims\/v0(?:\.(?:0|[1-9]\d*)){3}\/[a-f0-9]{64}$/,
+ /^git\/blobs\/[a-f0-9]{40}$/,
+ /^contents\/package\.json\?ref=[a-f0-9]{40}$/
+]);
+function historicalBridgeGet(env,fetchImpl,paths){
+ if(typeof env?.GH_TOKEN!=='string'||env.GH_TOKEN.length<12||env.GH_TOKEN.length>4096||/\s/.test(env.GH_TOKEN)||typeof fetchImpl!=='function')fail('BRIDGE_GET_CREDENTIAL');
+ const api=createInstallerApi(env,fetchImpl,{preserveClaim404:true});
+ return async path=>{
+  if(typeof path!=='string'||!paths.some(re=>re.test(path)))fail('BRIDGE_GET_PATH');
+  const versionPath=/^git\/ref\/tags\/(?:v(0(?:\.[0-9]+){3})$|mid-cd-claims\/v(0(?:\.[0-9]+){3})\/)/.exec(path);
+  if(versionPath&&!(versionPath[1]??versionPath[2]).split('.').every(p=>Number.isSafeInteger(Number(p))))fail('BRIDGE_GET_PATH');
+  return api('GET',path);
+ };
+}
+export function createHistoricalBridgeGet(env,fetchImpl=globalThis.fetch){
+ return historicalBridgeGet(env,fetchImpl,BRIDGE_READ_PATHS);
+}
+export function createHistoricalBridgeBootstrapGet(env,fetchImpl=globalThis.fetch){
+ return historicalBridgeGet(env,fetchImpl,BRIDGE_BOOTSTRAP_PATHS);
+}
+export function createHistoricalBridgePolicyGet(env,fetchImpl=globalThis.fetch){
+ const get=historicalBridgeGet(env,fetchImpl,BRIDGE_POLICY_PATHS);
+ let reads=0;
+ return async path=>{
+  if(typeof path!=='string'||!BRIDGE_POLICY_PATHS.some(re=>re.test(path)))fail('BRIDGE_GET_PATH');
+  if(++reads>8)fail('BRIDGE_POLICY_REQUEST_LIMIT');
+  return get(path);
+ };
 }
 export async function runInstallerDispatch(env=process.env,fetchImpl=globalThis.fetch){
  nativeScope(env);
