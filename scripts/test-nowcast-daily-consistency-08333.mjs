@@ -56,8 +56,10 @@ try{
  assert.equal(fusedHours[0].probability,1,'MOSMIX darf die Niederschlagswahrscheinlichkeit nicht verändern');
  assert.equal(fusedHours[0].code,3,'der trockene Modellzustand muss vollständig übernommen werden');
  assert.equal(fusedHours[0].weatherSourceId,'icon_d2');
- const radarDry={source:'dwd',provider:'DWD Radar',quality:'high',radarProbability:0,currentRate:0,peakRate:0,coverage:true,summary:'Kein Echo'};
+ const radarDry={source:'dwd',provider:'DWD Radar',quality:'high',radarProbability:0,currentRate:0,peakRate:0,coverage:true,summary:'Kein Echo',observedAt:new Date(now).toISOString(),nowcastSeries:Array.from({length:12},(_,i)=>{const end=now+(-25+i*5)*60000;return{time:new Date(end).toISOString(),intervalStartAt:new Date(end-300000).toISOString(),intervalEndAt:new Date(end).toISOString(),future:end>now,rate:0,amountMm:0,hitClass:'dry'}})};
  const radarHours=mod.applyOperationalNowcastHours(fusedHours,radarDry);
+ assert.equal(radarHours[0].probability,0,'complete observed and forecast native coverage must reach the dry branch');
+ assert.equal(mod.applyOperationalNowcastHours(fusedHours,{...radarDry,nowcastSeries:radarDry.nowcastSeries.slice(1)}),fusedHours,'missing historical edge must preserve the canonical model');
  assert.ok(radarHours[0].probability<=1,'hochwertiges trockenes Radar muss kurzfristig dominieren');
  assert.equal(radarHours[0].precipitation,0);
  assert.equal(radarHours[0].code,3);

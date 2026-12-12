@@ -1,11 +1,15 @@
 import type {RadarNowcast,RadarNowcastFrame} from './weather';
 
 const finiteNonnegative=(value:unknown):value is number=>typeof value==='number'&&Number.isFinite(value)&&value>=0;
+/** Numeric admission shared by radar sources; cadence remains source-specific. */
+export function radarFrameNumericAvailable(frame:RadarNowcastFrame){
+ return frame.dataAvailable!==false&&frame.hitClass!=='missing'&&finiteNonnegative(frame.rate)&&
+  (frame.amountMm===undefined||finiteNonnegative(frame.amountMm));
+}
 /** A runtime null/NaN is not a measured dry value. Legacy omitted amountMm may still use the documented rate estimate. */
 export function radarFrameAvailable(frame:RadarNowcastFrame){
  const end=Date.parse(frame.time);
- return Number.isFinite(end)&&frame.dataAvailable!==false&&frame.hitClass!=='missing'&&finiteNonnegative(frame.rate)&&
-  (frame.amountMm===undefined||finiteNonnegative(frame.amountMm))&&
+ return Number.isFinite(end)&&radarFrameNumericAvailable(frame)&&
   (frame.intervalStartAt===undefined||Date.parse(frame.intervalStartAt)===end-300000)&&
   (frame.intervalEndAt===undefined||Date.parse(frame.intervalEndAt)===end);
 }
@@ -31,6 +35,28 @@ export function radarEvidenceByTime(frames:RadarNowcastFrame[],anchor?:number){
   }
  }
  return byTime;
+}
+export type RadarEvidenceWindow={startEpoch:number;endEpoch:number};
+/**
+ * Every original DWD RV period overlapping the requested window must exist.
+ * Observations may cover its past part; their phase must never stand in for a
+ * forecast. Partial edge periods require evidence too, without redistributing
+ * their amounts. This is coverage admission, not a probability calibration.
+ */
+export function dwdRadarWindowEvidence(radar:RadarNowcast,window:RadarEvidenceWindow):RadarNowcastFrame[]|null{
+ const origin=Date.parse(radar.observedAt||''),{startEpoch,endEpoch}=window;
+ if(radar.source!=='dwd'||radar.coverage===false||!Number.isSafeInteger(origin)||
+  !Number.isSafeInteger(startEpoch)||!Number.isSafeInteger(endEpoch)||endEpoch<=startEpoch||endEpoch>origin+120*60000)return null;
+ const byTime=radarEvidenceByTime(radar.nowcastSeries??[],origin),first=Math.floor((startEpoch-origin)/300000)+1,last=Math.ceil((endEpoch-origin)/300000);
+ // Bound work by actual evidence, including malformed oversized windows.
+ if(last-first+1>byTime.size)return null;
+ const frames:RadarNowcastFrame[]=[];
+ for(let slot=first;slot<=last;slot++){
+  const frame=byTime.get(origin+slot*300000);
+  if(!frame)return null;
+  frames.push(frame);
+ }
+ return frames;
 }
 export function radarForecastCoverage(radar:RadarNowcast,minutes=120){
  const base=Date.parse(radar.observedAt||''),expectedSlots=minutes/5;

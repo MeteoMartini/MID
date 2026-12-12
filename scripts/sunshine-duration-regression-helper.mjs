@@ -21,5 +21,12 @@ export function inlineSunshineDurationContract(source){
   const bundled=buildSync({entryPoints:[fileURLToPath(new URL('../src/fullCalendarForecastDay.ts',import.meta.url))],bundle:true,platform:'node',format:'iife',globalName:'calendarCoverageRegression',write:false,logLevel:'silent'}).outputFiles[0].text;
   executable=executable.replace(calendarImport,`${bundled}\nconst {fullCalendarDayHourlyPrecipitationCoverage}=calendarCoverageRegression;`);
  }
+ // Legacy single-file fixtures must execute the real shared radar admission,
+ // just as they execute the real calendar contract above. Never stub coverage.
+ const radarImport="import {radarFrameAvailable,radarFrameNumericAvailable,dwdRadarWindowEvidence,type RadarEvidenceWindow} from './radarCoverage';";
+ if(executable.includes(radarImport)){
+  const bundled=buildSync({entryPoints:[fileURLToPath(new URL('../src/radarCoverage.ts',import.meta.url))],bundle:true,platform:'node',format:'iife',globalName:'radarCoverageRegression',write:false,logLevel:'silent'}).outputFiles[0].text;
+  executable=executable.replace(radarImport,`${bundled}\nconst {radarFrameAvailable,radarFrameNumericAvailable,dwdRadarWindowEvidence}=radarCoverageRegression;`);
+ }
  return executable;
 }

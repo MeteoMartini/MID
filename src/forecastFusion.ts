@@ -6,6 +6,7 @@ import {readStoredJsonCache,writeStoredJsonCache} from './cachePolicy';
 import type {Day,Hour,Minute15,RadarNowcast,RadarNowcastFrame,RadarNowcastInterval,ThunderstormNowcast} from './weather';
 import {sunshineAfterSkyCorrection,boundedSunshineSeconds,canonicalSunshineDaySeconds,coherentSunshineDurationSeconds,daylightSecondsFromLocalTimes} from './sunshineDuration';
 import {utciFromOutdoorState} from './utci';
+import {radarFrameAvailable,radarFrameNumericAvailable,dwdRadarWindowEvidence,type RadarEvidenceWindow} from './radarCoverage';
 
 export type ForecastFusionTier=1|2|3|4;
 
@@ -359,6 +360,8 @@ export type RadarTargetBlend={
  interrupted?:boolean;
  intervalStartAt?:string;
  intervalEndAt?:string;
+ /** DWD local dry coverage, preserved through downstream ground-layer refinement. */
+ localDryEvidenceComplete?:boolean;
 };
 
 type RadarTargetBlendInput={
@@ -408,7 +411,18 @@ function rateProbability(rate:number,threshold:number,nearbyOnly:boolean){
 function intervalBounds(targetEpoch:number,intervalMinutes:number){const span=Math.max(1,intervalMinutes)*60000;return{start:targetEpoch-span,end:targetEpoch}}
 function radarFrames(radar:RadarNowcast){return(radar.nowcastSeries??[]).map(frame=>({...frame,epoch:frameEpoch(frame)})).filter(frame=>Number.isFinite(frame.epoch)).sort((a,b)=>a.epoch-b.epoch)}
 function framesForInterval(radar:RadarNowcast,targetEpoch:number,intervalMinutes:number){const bounds=intervalBounds(targetEpoch,intervalMinutes),padding=2.6*60000;return radarFrames(radar).filter(frame=>{const begin=Date.parse(frame.intervalStartAt||''),end=Date.parse(frame.intervalEndAt||'');return Number.isFinite(begin)&&Number.isFinite(end)?begin<bounds.end&&end>bounds.start:frame.epoch>=bounds.start-padding&&frame.epoch<=bounds.end+padding})}
-function radarFrameClass(frame:RadarNowcastFrame,radar:RadarNowcast):RadarFrameEvidenceClass{if(frame.dataAvailable===false||frame.hitClass==='missing')return'missing';if(frame.hitClass==='site'||frame.hitClass==='nearby'||frame.hitClass==='dry')return frame.hitClass;const siteRate=Math.max(0,radarFinite(frame.rate)),nearbyRate=Math.max(siteRate,radarFinite(frame.nearbyRate));return siteRate>=siteThreshold(radar)?'site':nearbyRate>=nearbyThreshold(radar)?'nearby':'dry'}
+function radarFrameClass(frame:RadarNowcastFrame,radar:RadarNowcast):RadarFrameEvidenceClass{
+ if(!(radar.source==='dwd'?radarFrameAvailable(frame):radarFrameNumericAvailable(frame)))return'missing';
+ const siteRate=frame.rate,nearbyRate=Math.max(siteRate,radarFinite(frame.nearbyRate));
+ // A declared local dry class cannot contradict the source's own wet threshold.
+ if((frame.hitClass==='dry'||frame.hitClass==='nearby')&&siteRate>=siteThreshold(radar)||frame.hitClass==='dry'&&nearbyRate>=nearbyThreshold(radar))return'missing';
+ if(frame.hitClass==='site'||frame.hitClass==='nearby'||frame.hitClass==='dry')return frame.hitClass;
+ return siteRate>=siteThreshold(radar)?'site':nearbyRate>=nearbyThreshold(radar)?'nearby':'dry';
+}
+export function dwdRadarWindowIsLocallyDry(radar:RadarNowcast,window:RadarEvidenceWindow,allowNearby=false){
+ const frames=dwdRadarWindowEvidence(radar,window);
+ return Boolean(frames?.length&&frames.every(frame=>{const kind=radarFrameClass(frame,radar);return kind==='dry'||allowNearby&&kind==='nearby'}));
+}
 function median(values:number[]){if(!values.length)return 5;const rows=[...values].sort((a,b)=>a-b),middle=Math.floor(rows.length/2);return rows.length%2?rows[middle]:(rows[middle-1]+rows[middle])/2}
 function sampleMinutes(frames:Array<RadarNowcastFrame&{epoch:number}>){const differences=frames.slice(1).map((frame,index)=>(frame.epoch-frames[index].epoch)/60000).filter(value=>value>=2&&value<=15);return clamp(median(differences),2.5,10)}
 function parseInterval(interval:RadarNowcastInterval):(RadarNowcastInterval&{start:number;end:number})|null{const start=Date.parse(interval.startAt),end=Date.parse(interval.endAt);return Number.isFinite(start)&&Number.isFinite(end)?{...interval,start,end}:null}
@@ -442,12 +456,13 @@ export function blendRadarAtTarget({radar,targetEpoch,intervalMinutes,modelAmoun
   if(leadMinutes<=DIRECT_RADAR_HORIZON_MINUTES){const radarAmount=Math.max(0,directAmount),amount=safeModelAmount*(1-amountWeight)+radarAmount*amountWeight,probability=safeModelProbability*(1-probabilityWeight)+radarProbability*probabilityWeight;return{amount:Math.max(0,amount),probability:clamp(probability,0,100),radarRateMmh:clamp(directPeak,0,rateCap(radar)),radarAmount,radarWeight:amountWeight,probabilityWeight,mode:'direct',hitClass:'site',siteSupport:support,frameCount:availableFrames.length,siteFrameCount:directFrameCount,nearestWetKm,interrupted,intervalStartAt:iso.startAt,intervalEndAt:iso.endAt}}
   if(probabilityWeight>0){const probability=safeModelProbability*(1-probabilityWeight)+radarProbability*probabilityWeight;return{amount:safeModelAmount,probability:clamp(probability,0,100),radarRateMmh:clamp(directPeak,0,rateCap(radar)),radarWeight:0,probabilityWeight,mode:'transition',hitClass:'site',siteSupport:support,frameCount:availableFrames.length,siteFrameCount:directFrameCount,nearestWetKm,interrupted,intervalStartAt:iso.startAt,intervalEndAt:iso.endAt}}
  }
- if(nearbyFrames.length){const nearbyPeak=nearbyFrames.reduce((maximum,frame)=>Math.max(maximum,radarFinite(frame.nearbyRate)),0),localProbability=clamp(Math.min(55,Math.max(rateProbability(nearbyPeak,nearby,true),radarFinite(radar.radarProbability)*.55)),0,55),coverage=clamp(availableFrames.length/expectedFrames,0,1),probabilityWeight=clamp(probabilityBase(radar)*probabilityFactor*(leadMinutes<=DIRECT_RADAR_HORIZON_MINUTES?(.72+.20*coverage):.42),0,leadMinutes<=DIRECT_RADAR_HORIZON_MINUTES?.90:.48),probability=safeModelProbability*(1-probabilityWeight)+localProbability*probabilityWeight,siteDryAmountWeight=leadMinutes<=DIRECT_RADAR_HORIZON_MINUTES?clamp(qualityBase(radar)*amountFactor*(.76+.19*coverage),0,.90):0,amount=safeModelAmount*(1-siteDryAmountWeight);
+ if(nearbyFrames.length){const localDryCovered=radar.source!=='dwd'||dwdRadarWindowIsLocallyDry(radar,{startEpoch:targetEpoch-intervalMinutes*60000,endEpoch:targetEpoch},true),nearbyPeak=nearbyFrames.reduce((maximum,frame)=>Math.max(maximum,radarFinite(frame.nearbyRate)),0),localProbability=clamp(Math.min(55,Math.max(rateProbability(nearbyPeak,nearby,true),radarFinite(radar.radarProbability)*.55)),0,55),coverage=clamp(availableFrames.length/expectedFrames,0,1),probabilityWeight=clamp(probabilityBase(radar)*probabilityFactor*(leadMinutes<=DIRECT_RADAR_HORIZON_MINUTES?(.72+.20*coverage):.42),0,leadMinutes<=DIRECT_RADAR_HORIZON_MINUTES?.90:.48),blendedProbability=safeModelProbability*(1-probabilityWeight)+localProbability*probabilityWeight,probability=localDryCovered?blendedProbability:Math.max(safeModelProbability,blendedProbability),siteDryAmountWeight=localDryCovered&&leadMinutes<=DIRECT_RADAR_HORIZON_MINUTES?clamp(qualityBase(radar)*amountFactor*(.76+.19*coverage),0,.90):0,amount=safeModelAmount*(1-siteDryAmountWeight);
   // Nahe Echos dürfen die Eintrittswahrscheinlichkeit stützen, sind aber KEIN Standorttreffer.
   // Innerhalb des direkten Nowcast-Horizonts wird deshalb eine nasse NWP-Stundenmenge
-  // am lokal trockenen Radarweg gedämpft, statt unverändert durchzureichen.
-  return{amount:Math.max(0,amount),probability:clamp(probability,0,100),radarRateMmh:nearbyPeak,radarWeight:siteDryAmountWeight,probabilityWeight,mode:'proximity',hitClass:'nearby',nearbyOnly:true,nearestWetKm,siteSupport:0,frameCount:availableFrames.length,siteFrameCount:0,interrupted,intervalStartAt:iso.startAt,intervalEndAt:iso.endAt}}
- const exactDryCoverage=availableFrames.length>0&&dryFrames.length===availableFrames.length&&!siteIntervals.length;
+  // nur bei vollständig belegter lokaler Trockenheit gedämpft. Teilabdeckung
+  // darf positive Umfeldinformation ergänzen, aber keine lokale Trockenheit erfinden.
+  return{amount:Math.max(0,amount),probability:clamp(probability,0,100),radarRateMmh:nearbyPeak,radarWeight:siteDryAmountWeight,probabilityWeight:probability===safeModelProbability?0:probabilityWeight,localDryEvidenceComplete:radar.source==='dwd'?localDryCovered:undefined,mode:'proximity',hitClass:'nearby',nearbyOnly:true,nearestWetKm,siteSupport:0,frameCount:availableFrames.length,siteFrameCount:0,interrupted,intervalStartAt:iso.startAt,intervalEndAt:iso.endAt}}
+ const exactDryCoverage=availableFrames.length>0&&dryFrames.length===availableFrames.length&&!siteIntervals.length&&(radar.source!=='dwd'||dwdRadarWindowIsLocallyDry(radar,{startEpoch:targetEpoch-intervalMinutes*60000,endEpoch:targetEpoch}));
  if(exactDryCoverage&&probabilityFactor>0){const localDryProbability=0,dryWeight=clamp(probabilityBase(radar)*probabilityFactor*(availableFrames.length>=Math.max(1,expectedFrames-1)?1:.72),0,.95),blendedProbability=safeModelProbability*(1-dryWeight)+localDryProbability*dryWeight,probability=safeModelProbability<=5?0:blendedProbability,amountWeight=leadMinutes<=DIRECT_RADAR_HORIZON_MINUTES?clamp(Math.max(dryWeight,qualityBase(radar)*amountFactor*.88),0,.95):0,amount=safeModelAmount*(1-amountWeight);
   // Kein Sonderweg für große Modellmengen: Gerade konvektive NWP-Ausreißer müssen im
   // 0–2-h-Fenster an einer belastbaren trockenen Radar-Strecke korrigiert werden.
@@ -816,7 +831,8 @@ function refineOperationalRadarBlend(hour:Hour,radar:RadarNowcast,blend:RadarTar
   probabilityFactor=clamp(1-(1-amountFactor)*.42,.68,1);
  const baseAmount=Math.max(0,Number(hour.precipitation)||0)*(1-clamp(blend.radarWeight,0,1)),amountIncrement=blend.amount-baseAmount,amount=amountIncrement>0?baseAmount+amountIncrement*amountFactor:blend.amount;
  const baseProbability=clamp(Number(hour.probability)||0,0,100)*(1-clamp(blend.probabilityWeight,0,1)),probabilityIncrement=blend.probability-baseProbability,probability=probabilityIncrement>0?baseProbability+probabilityIncrement*probabilityFactor:blend.probability;
- return{...blend,amount:Math.max(0,amount),probability:clamp(probability,0,100)};
+ const admittedProbability=blend.localDryEvidenceComplete===false&&Number.isFinite(hour.probability)?Math.max(hour.probability,probability):probability;
+ return{...blend,amount:Math.max(0,amount),probability:clamp(admittedProbability,0,100),probabilityWeight:blend.localDryEvidenceComplete===false&&admittedProbability===hour.probability?0:blend.probabilityWeight};
 }
 
 // An incomplete remote precipitation bundle must not be reconciled into artificial dry values.
@@ -856,13 +872,13 @@ export function applyForecastFusionHours(hours:Hour[],baseDays:Day[],fusedDays:D
 }
 
 export type DryRadarNowcastProbabilityBlend={probability:number;radarWeight:number;radarProbability:number};
-export function dryRadarNowcastProbability(modelProbability:number,radar:RadarNowcast|null|undefined,leadMinutes=0):DryRadarNowcastProbabilityBlend|null{
+export function dryRadarNowcastProbability(modelProbability:number,radar:RadarNowcast|null|undefined,leadMinutes=0,window?:RadarEvidenceWindow):DryRadarNowcastProbabilityBlend|null{
  const nonnegative=(value:unknown):value is number=>typeof value==='number'&&Number.isFinite(value)&&value>=0;
  // An absent or malformed aggregate is not an evidenced dry radar signal.
- // The complete native time-window admission remains a separate requirement.
+ // DWD aggregates cannot substitute complete evidence for the actual model window.
  if(!radar||radar.source==='model'||radar.coverage!==true||!nonnegative(modelProbability)||modelProbability>100||!nonnegative(radar.radarProbability)||radar.radarProbability>100||!nonnegative(radar.currentRate)||!nonnegative(radar.peakRate)||!Number.isFinite(leadMinutes)||(radar.arrivalMinutes!==undefined&&!nonnegative(radar.arrivalMinutes)))return null;
  const radarProbability=radar.radarProbability,hasArrival=radar.arrivalMinutes!==undefined,arrival=radar.arrivalMinutes??Number.POSITIVE_INFINITY,rate=Math.max(radar.currentRate,radar.peakRate),dryHorizon=radar.quality==='high'?180:radar.quality==='medium'?150:120,dryThreshold=radar.quality==='high'?12:radar.quality==='medium'?8:4,drySignal=radarProbability<=dryThreshold&&rate<=.08&&(!hasArrival||arrival>dryHorizon),minutes=Math.max(0,leadMinutes);
- if(!drySignal||minutes>dryHorizon)return null;
+ if(!drySignal||minutes>dryHorizon||radar.source==='dwd'&&(!window||!dwdRadarWindowIsLocallyDry(radar,window)))return null;
  const directFactor=minutes<=120?clamp(1-minutes/180,.33,1):clamp(1-(minutes-120)/Math.max(1,dryHorizon-120),0,.33),radarWeight=(radar.quality==='high'?.94:radar.quality==='medium'?.82:.58)*directFactor,safeModelProbability=modelProbability,probability=safeModelProbability<=5&&radarProbability<=5?0:clamp(safeModelProbability*(1-radarWeight)+radarProbability*radarWeight,0,100);
  return{probability,radarWeight,radarProbability};
 }
@@ -873,7 +889,7 @@ export function applyOperationalNowcastHours(hours:Hour[],radar:RadarNowcast|nul
  const now=Date.now();let changed=false;
  const result=hours.map(hour=>{
   const minutes=(hour.epoch-now)/60000;if(minutes<-30||minutes>RADAR_TRANSITION_HORIZON_MINUTES)return hour;
-  const dryBlend=dryRadarNowcastProbability(hour.probability,radar,Math.max(0,minutes));
+  const dryBlend=dryRadarNowcastProbability(hour.probability,radar,Math.max(0,minutes),{startEpoch:hour.epoch-3600000,endEpoch:hour.epoch});
   if(dryBlend){
    const precipitation=minutes<=RADAR_DIRECT_HORIZON_MINUTES&&hour.precipitation<=.6?hour.precipitation*(1-dryBlend.radarWeight):hour.precipitation,adjusted=dryAdjustedHour(hour,dryBlend.probability,precipitation<.04?0:precipitation);
    if(adjusted.code===hour.code&&Math.abs(adjusted.probability-hour.probability)<.1&&Math.abs(adjusted.precipitation-hour.precipitation)<.01)return hour;

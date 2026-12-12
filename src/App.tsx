@@ -88,7 +88,7 @@ import {dayPeriodHoursForDate,followingNightHoursForDate} from './forecastPeriod
 import {detailSkyBarHourCells} from './detailSkyBar';
 import {detailSkyBarTimedSegments} from './detailSkyBar';
 import {SkyBarHourCellsSvg,SkyBarSegmentsSvg} from './SkyBarSegments';
-import {applyForecastFusionDays,applyForecastFusionHours,applyForecastFusionModelDays,applyHyperlocalForecastHours,dryRadarNowcastProbability,finalizeForecastHours,finalizeForecastMinute15,reconcileForecastDaysWithHours,forecastFusionLabel,loadForecastFusion,significantRapidThunderRisk,type ForecastFusionResult} from './forecastFusion';
+import {applyForecastFusionDays,applyForecastFusionHours,applyForecastFusionModelDays,applyHyperlocalForecastHours,dryRadarNowcastProbability,dwdRadarWindowIsLocallyDry,finalizeForecastHours,finalizeForecastMinute15,reconcileForecastDaysWithHours,forecastFusionLabel,loadForecastFusion,significantRapidThunderRisk,type ForecastFusionResult} from './forecastFusion';
 import {parameterLineStyle} from './parameterLineStyle';
 import {initialForecastDetailsOpen} from './forecastDetailStorage';
 import {isAvailablePrecipitation,isAvailableProbability,sumCompletePrecipitation,maxCompleteProbability,contiguousFinitePrecipitationSegments,completePrecipitationWindowCoverage} from './precipitationAvailability';
@@ -1384,10 +1384,12 @@ function combineRadarAndModel(model:PrecipNowResult,radar:RadarNowcast|null,load
   return{...model,summary:[observedText,'Modellwahrscheinlichkeit fehlt; kein Prozentwert verfügbar.'].filter(Boolean).join(' '),source:'Radar '+radar.provider+' · Modellwahrscheinlichkeit nicht auswertbar'};
  }
  const modelProbability=Math.max(0,Math.min(100,model.probability as number)),radarProbability=Math.max(0,Math.min(100,nearbyOnly?Math.min(45,Number(radar.radarProbability)||0):Number(radar.radarProbability)||0));
- const dryBlend=!siteSignal&&!nearbyOnly?dryRadarNowcastProbability(modelProbability,radar,0):null;if(arrival>180&&!dryBlend&&!nearbyOnly)return{...model,source:`${model.source} · Radarsignal außerhalb des 3-Stunden-Abgleichs`};
+ const dryBlend=!siteSignal&&!nearbyOnly?dryRadarNowcastProbability(modelProbability,radar,0,model.probabilityWindow):null;
+ if(!siteSignal&&!dryBlend&&(!nearbyOnly||radar.source==='dwd'&&(!model.probabilityWindow||!dwdRadarWindowIsLocallyDry(radar,model.probabilityWindow,true))))return{...model,source:`${model.source} · Radar für dieses Zeitfenster nicht auswertbar`};
+ if(arrival>180&&!dryBlend&&!nearbyOnly)return{...model,source:`${model.source} · Radarsignal außerhalb des 3-Stunden-Abgleichs`};
  const horizonWeight=arrival<=30?.85:arrival<=60?.70:arrival<=120?.58:.42,qualityFactor=radar.quality==='high'?1:radar.quality==='medium'?.82:.65,radarWeight=nearbyOnly?.72:(dryBlend?.radarWeight??Math.max(.25,Math.min(.85,horizonWeight*qualityFactor)));let probability=Math.round(dryBlend?.probability??(radarWeight*radarProbability+(1-radarWeight)*modelProbability));if(Number(radar.currentRate||0)>=radarSiteThreshold(radar))probability=Math.max(probability,90);if(nearbyOnly)probability=Math.min(probability,55);
  const quality=radar.quality==='high'?'hoch':radar.quality==='medium'?'mittel':'eingeschränkt',observed=radarClock(radar.observedAt,timezone),seasonal=radar.seasonalEchoLabel?` · ${radar.seasonalEchoLabel}`:'',radarFinding=dryBlend?' · Radarbefund: kein Niederschlag am Standort':nearbyOnly?' · Radarbefund: Echo nur im Umfeld, kein direkter Standorttreffer':'';
- const radarText=radarSummary(radar,timezone)||model.summary,continuation=model.continuation&&!radarText.includes(model.continuation)?model.continuation:'';return{probability,summary:[radarText,continuation].filter(Boolean).join(' '),source:`Radar- und Modellabgleich${radarFinding} · ${radar.provider}${radar.observationProvider?` · Beobachtung: ${radar.observationProvider}`:''}${observed?` · Datenstand ${observed} Uhr`:''} · Aktualität ${ageMinutes} min · Radarqualität: ${quality}${seasonal} · Gewichtung: Radar ${Math.round(radarWeight*100)} % / Modell ${Math.round((1-radarWeight)*100)} %`,continuation:model.continuation};
+ const radarText=radarSummary(radar,timezone)||model.summary,continuation=model.continuation&&!radarText.includes(model.continuation)?model.continuation:'';return{probability,summary:[radarText,continuation].filter(Boolean).join(' '),source:`Radar- und Modellabgleich${radarFinding} · ${radar.provider}${radar.observationProvider?` · Beobachtung: ${radar.observationProvider}`:''}${observed?` · Datenstand ${observed} Uhr`:''} · Aktualität ${ageMinutes} min · Radarqualität: ${quality}${seasonal} · Gewichtung: Radar ${Math.round(radarWeight*100)} % / Modell ${Math.round((1-radarWeight)*100)} %`,continuation:model.continuation,probabilityWindow:model.probabilityWindow};
 }
 
 

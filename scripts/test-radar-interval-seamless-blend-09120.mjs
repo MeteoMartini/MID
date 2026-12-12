@@ -49,7 +49,10 @@ try{
  assert.ok(Number(transition?.probability)>35,'Radar-Timing sollte die Modellwahrscheinlichkeit im Übergangsfenster noch schwach beeinflussen.');
  const beyond=blendRadarAtTarget({radar,targetEpoch:now+181*60000,intervalMinutes:60,modelAmount:2.4,modelProbability:35,now});
  assert.equal(beyond,null,'Nach drei Stunden darf der Radarblend nicht mehr wirken.');
- const target=now+15*60000,dryRadar={source:'dwd',provider:'DWD',quality:'high',coverage:true,currentRate:0,peakRate:0,nowcastSeries:[{time:new Date(target-5*60000).toISOString(),rate:0,nearbyRate:0,hitClass:'dry'}]},minute={epoch:target,precipitation:0,rain:0,showers:0,snowfall:0,probability:27,code:61,isDay:true},reference={epoch:target,precipitation:0,rain:0,showers:0,snowfall:0,probability:27,code:61,isDay:true,cloud:90,temperature:12};
+ const target=now+15*60000,dryRadar={source:'dwd',provider:'DWD',quality:'high',coverage:true,currentRate:0,peakRate:0,observedAt:new Date(now).toISOString(),nowcastSeries:[1,2,3].map(slot=>({time:new Date(now+slot*300000).toISOString(),intervalStartAt:new Date(now+(slot-1)*300000).toISOString(),intervalEndAt:new Date(now+slot*300000).toISOString(),future:true,rate:0,amountMm:0,nearbyRate:0,hitClass:'dry'}))},minute={epoch:target,precipitation:0,rain:0,showers:0,snowfall:0,probability:27,code:61,isDay:true},reference={epoch:target,precipitation:0,rain:0,showers:0,snowfall:0,probability:27,code:61,isDay:true,cloud:90,temperature:12};
+ // Complete original periods replace the old incomplete single-frame dry fixture.
+ assert.equal(blendRadarAtTarget({radar:dryRadar,targetEpoch:target,intervalMinutes:15,modelAmount:1,modelProbability:80,now})?.mode,'dry');
+ assert.equal(blendRadarAtTarget({radar:{...dryRadar,nowcastSeries:[dryRadar.nowcastSeries[1]]},targetEpoch:target,intervalMinutes:15,modelAmount:1,modelProbability:80,now}),null,'one dry five-minute period cannot suppress the full quarter');
  const radarDry=finalizeForecastMinute15([minute],[],[reference],{radar:dryRadar,now})[0];
  assert.equal(radarDry.precipitation,0,'Ein frischer trockener Radarabschnitt darf keine 15-Minuten-Menge erzeugen.');
  assert.equal(radarDry.code,3,'Ein trockener Radarabschnitt darf keinen Regen-Code auf der 90-Minuten-Karte behalten.');
