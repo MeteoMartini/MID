@@ -1,1 +1,0 @@
-export {compactPrecipitationAmount} from './precipitation';
