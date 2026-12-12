@@ -7,6 +7,7 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {materializeNativeInstallerSource,nativeInstallerIdentity} from './native-installer-source.mjs';
 import {dispatchNativeInstallerOnce,selectReleaseTransport} from './native-installer-dispatch.mjs';
+import {isRegisteredNativeInstallerWorkflowBlob,installerInertJobNames} from './mid-installer-dispatch.mjs';
 const REPO='MeteoMartini/MID',repo={id:1305110795,full_name:REPO},bot={id:333327823,login:'mid-release-bot-meteomartini[bot]',type:'Bot'};
 const B='a'.repeat(40),H='b'.repeat(40),M='c'.repeat(40),T='d'.repeat(40),C='e'.repeat(40);
 function fixture(){
@@ -117,3 +118,37 @@ test('staged native last Pages retry fails without positive deployment marker',(
  assert.ok(!source.split('\n  deploy_pages_3:')[0].includes(guard));
 });
 test('native workflow profile is reread after claim and drift forbids POST',async()=>{const f=fixture(),acquire=f.args.acquire;f.args.acquire=async(...a)=>{const c=await acquire(...a);f.records['contents/.github/workflows/install-mid.yml?ref='+M].sha=B;return c};await assert.rejects(dispatchNativeInstallerOnce(f.args),/WORKFLOW_PROFILE/);assert.equal(f.claims.length,1);assert.equal(f.posts.length,0)});
+
+test('native setup-node successor is exactly six verified action pins and no unrelated bytes',async()=>{
+ const oldPin='actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0';
+ const newPin='actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0';
+ const blob=bytes=>createHash('sha1').update('blob '+Buffer.byteLength(bytes)+'\0').update(bytes).digest('hex');
+ const staged=readFileSync(new URL('../../ci/github/staged/native-install-mid.yml',import.meta.url),'utf8');
+ // Permit the current predecessor or its eventual exact pin-only successor.
+ // Reversing the pin delta must recover the immutable promoted .605 workflow.
+ const original=staged.replaceAll(newPin,oldPin);
+ assert.equal(blob(original),'be39a205c29eef23481544b38c9b2534be924955');
+ assert.equal(original.split(oldPin).length-1,6);
+ const successor=original.replaceAll(oldPin,newPin);
+ assert.equal(blob(successor),'276f70cdf8e02c58b58a34c70200ca8b162cfeaf');
+ assert.equal(successor.split(newPin).length-1,6);
+ assert.equal(successor.replaceAll(newPin,oldPin),original);
+ assert.ok(staged===original||staged===successor,'no mixed or unrelated staged profile');
+ for(const bytes of [original,successor]){
+  const hash=blob(bytes);assert.equal(isRegisteredNativeInstallerWorkflowBlob(hash),true);
+  assert.deepEqual(installerInertJobNames(hash),installerInertJobNames(blob(original)));
+  const f=fixture();f.records['contents/.github/workflows/install-mid.yml?ref='+M].sha=hash;
+  const result=await dispatchNativeInstallerOnce(f.args);
+  assert.equal(result.releaseAuthorized,false);assert.equal(f.claims.length,1);assert.equal(f.posts.length,1);
+  assert.equal(f.posts[0][1].inputs.source_transport,'git-tree-v2');
+ }
+ for(const [from,to] of [[newPin,oldPin],['contents: read','contents: write'],['node-version: 22.23.5','node-version: 24'],['queue: max','queue: 1'],['Installer-Build unabhängig prüfen und signieren','Ungeprüften Build signieren']]){
+  assert.ok(successor.includes(from));const changed=successor.replace(from,to);assert.notEqual(changed,successor);
+  const hash=blob(changed);assert.equal(isRegisteredNativeInstallerWorkflowBlob(hash),false);
+  assert.equal(installerInertJobNames(hash),null);
+  const f=fixture();f.records['contents/.github/workflows/install-mid.yml?ref='+M].sha=hash;
+  await assert.rejects(dispatchNativeInstallerOnce(f.args),/WORKFLOW_PROFILE/);
+  assert.equal(f.claims.length,0);assert.equal(f.posts.length,0);
+ }
+ assert.equal(isRegisteredNativeInstallerWorkflowBlob('dc4cb28eda0c2bd579f5562b44d387c9f7e518f2'),false,'legacy setup-node profile must not become native');
+});

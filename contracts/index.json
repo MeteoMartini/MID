@@ -233,5 +233,24 @@
       "status": "active",
       "format": "markdown"
     }
-  ]
+  ],
+  "releaseGovernance": {
+    "canonicalPolicy": "docs/releases/MID_RELEASE_TRAIN_PREPARATION.md",
+    "entryPoints": [
+      "AGENTS.md",
+      "MID_CHATGPT_GITHUB_CONTRACT.md",
+      "README.md",
+      "contracts/README.md",
+      "MID_REPLIT_HANDOFF_CONTRACT.md",
+      "replit.md",
+      ".github/copilot-instructions.md",
+      ".github/agents/mid-auditor.agent.md",
+      ".agents/skills/mid-handoff/SKILL.md",
+      ".kilo/skills/mid-handoff/SKILL.md",
+      "docs/misc/MID_AGENT_RELEASE_CONTRACT.md",
+      "docs/implementation/MID_AGENT_PLUGIN_ROUTING_2026_11_07.md",
+      "docs/implementation/MID_CANONICAL_RELEASE_ENTRY_2026_11_08.md",
+      "docs/releases/MID_GIT_NATIVE_RELEASE_V2_MIGRATION.md"
+    ]
+  }
 }

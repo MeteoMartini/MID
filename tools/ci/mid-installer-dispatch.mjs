@@ -43,12 +43,15 @@ const SIGNED_PROMOTION_RETRY_WORKFLOW_BLOB='f19bca35799d1b7402153fccde7c0e74f6fb
 // Merge-reviewed native workflow staged for the next protected source release.
 // Registration verifies inert bot pushes only; it grants no native activation.
 const SIGNED_NATIVE_INSTALLER_WORKFLOW_BLOB='be39a205c29eef23481544b38c9b2534be924955';
-export const isRegisteredNativeInstallerWorkflowBlob=blob=>blob===SIGNED_NATIVE_INSTALLER_WORKFLOW_BLOB;
+// #1111 native successor: only six exact setup-node 7.1.0 -> 7.2.0 pins.
+// Preregister before changing workflow bytes; preserve historical observation.
+const SIGNED_NATIVE_NODE_720_INSTALLER_WORKFLOW_BLOB='276f70cdf8e02c58b58a34c70200ca8b162cfeaf';
+export const isRegisteredNativeInstallerWorkflowBlob=blob=>blob===SIGNED_NATIVE_INSTALLER_WORKFLOW_BLOB||blob===SIGNED_NATIVE_NODE_720_INSTALLER_WORKFLOW_BLOB;
 const SIGNED_SKIP_JOBS=Object.freeze([...SKIP_JOBS,'Installer-Build unabhängig prüfen und signieren']);
 // Exact immutable workflow identity selects one complete profile, not a union.
 export function installerInertJobNames(blob){
  if(blob===SKIP_WORKFLOW_BLOB)return SKIP_JOBS;
- if(blob===SIGNED_SKIP_WORKFLOW_BLOB||blob===SIGNED_NODE_720_SKIP_WORKFLOW_BLOB||blob===SIGNED_PROMOTION_RETRY_WORKFLOW_BLOB||blob===SIGNED_NATIVE_INSTALLER_WORKFLOW_BLOB)return SIGNED_SKIP_JOBS;
+ if(blob===SIGNED_SKIP_WORKFLOW_BLOB||blob===SIGNED_NODE_720_SKIP_WORKFLOW_BLOB||blob===SIGNED_PROMOTION_RETRY_WORKFLOW_BLOB||isRegisteredNativeInstallerWorkflowBlob(blob))return SIGNED_SKIP_JOBS;
  return null;
 }
 function exactBotPushIdentity(r,zip){return positive(r?.id)&&r.workflow_id===WID&&r.path==='.github/workflows/install-mid.yml'&&r.event==='push'&&r.head_branch==='main'&&r.head_sha===zip&&sameRepo(r.repository)&&sameRepo(r.head_repository)&&bot(r.actor)&&bot(r.triggering_actor)&&r.run_attempt===1}

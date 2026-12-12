@@ -250,6 +250,11 @@ test('setup-node 7.2.0 exact signed graph preserves both inert fences',async()=>
  const good=dispatchFixture({mode:'skipNewGood',workflowSha});const receipt=await dispatchInstallerOnce(good.args);assert.equal(good.posts,1);assert.equal(receipt.releaseAuthorized,false);
  for(const mode of ['skipActor','skipSteps','skipDuplicate','skipMissing','skipRunId','skipNewLegacyJobs','skipNewForeign','skipNewExecuted','skipNewDuplicate','skipNewActive']){const f=dispatchFixture({mode,workflowSha});await assert.rejects(dispatchInstallerOnce(f.args),/EXISTING_OR_UNKNOWN_RUN|INERT_VISIBILITY_EXHAUSTED/);assert.equal(f.posts,0)}
 });
+test('native setup-node 7.2.0 exact profile preserves both inert fences',async()=>{
+ const workflowSha='276f70cdf8e02c58b58a34c70200ca8b162cfeaf';
+ const good=dispatchFixture({mode:'skipNewGood',workflowSha});const receipt=await dispatchInstallerOnce(good.args);assert.equal(good.posts,1);assert.equal(receipt.releaseAuthorized,false);
+ for(const mode of ['skipActor','skipSteps','skipDuplicate','skipMissing','skipRunId','skipNewLegacyJobs','skipNewForeign','skipNewExecuted','skipNewDuplicate','skipNewActive']){const f=dispatchFixture({mode,workflowSha});await assert.rejects(dispatchInstallerOnce(f.args),/EXISTING_OR_UNKNOWN_RUN|INERT_VISIBILITY_EXHAUSTED/);assert.equal(f.posts,0)}
+});
 test('.594 bounded finalizer retry exact signed graph preserves both inert fences',async()=>{
  const workflowSha='f19bca35799d1b7402153fccde7c0e74f6fbb18f';
  const good=dispatchFixture({mode:'skipNewGood',workflowSha});const receipt=await dispatchInstallerOnce(good.args);assert.equal(good.posts,1);assert.equal(receipt.releaseAuthorized,false);

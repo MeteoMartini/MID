@@ -14,7 +14,7 @@ Agentenänderungen werden nicht mehr als manuell hochzuladendes Release-ZIP übe
 6. Der vorhandene Installer bleibt die Release-Autorität für erneute Verifikation, Worker-Entscheidung, Pages-Deployment und Promotion nach `mid-stable`.
 7. Der Browser-/iPhone-ZIP-Upload bleibt ausschließlich Notfall-Fallback.
 
-Der [zentrale Transportvertrag](../releases/MID_RELEASE_TRAIN_PREPARATION.md) entscheidet über die Aktivierung. Diese Vertragsvorbereitung allein schaltet Git-native v2 nicht frei: Bis zur vollständig qualifizierten geschützten Cutover-Promotion gilt der tatsächlich promovierte Legacy-Pfad. [Historische Migrationsbelege](../releases/MID_GIT_NATIVE_RELEASE_V2_MIGRATION.md) und vertragliche Recovery bleiben erhalten.
+Der [zentrale Transportvertrag](../releases/MID_RELEASE_TRAIN_PREPARATION.md) entscheidet über die Aktivierung. Der jeweils promovierte zentrale Vertrag und die geprüfte Transportpolicy bestimmen den Betrieb. `git-tree-v2` ist produktiv promoviert; ein unpromovierter Text, Plan oder Probe aktiviert keinen Transport. Legacy-Paket-/Eventidentitäten bleiben ausschließlich für ihre historischen Belege und ausdrücklich zulässige Recovery getrennt; kein impliziter ZIP-Fallback. [Historische Migrationsbelege](../releases/MID_GIT_NATIVE_RELEASE_V2_MIGRATION.md) und vertragliche Recovery bleiben erhalten.
 
 ## Fortsetzungsauftrag und Freigabe
 
