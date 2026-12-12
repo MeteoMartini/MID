@@ -3,7 +3,7 @@
  * Contour segments are preserved or explicitly omitted on incomplete shared masks;
  * no synthetic smoothing. Named locations only; bounded symbol inventory.
  */
-import {nativeOverviewCell,nativeOverviewCellValid,nativeOverviewRaster,OVERVIEW_NODATA,type NativeOverviewFrame} from './nativeOverviewFrame';
+import {nativeOverviewCell,nativeOverviewCellValid,nativeOverviewRaster,nativeOverviewRasterGeometry,nativeOverviewImageSample,OVERVIEW_NODATA,type NativeOverviewFrame} from './nativeOverviewFrame';
 import {WMO_PRECIP_TYPE,compactPrecipitationTypeLabel} from './precipitation';
 import {modelMapValue} from './modelMapUnits';
 import {nativeIsobarFeatures} from './unifiedMapPresentation';
@@ -43,6 +43,27 @@ export function nativeOverviewProbe(frame:NativeOverviewFrame,lat:number,lon:num
 }
 export function nativeOverviewAt(frame:NativeOverviewFrame,lat:number,lon:number){
  return nativeOverviewProbe(frame,lat,lon).value;
+}
+/** Source-image probe contract. The historical API name is retained; returned
+ * metadata identifies the unquantized image cell, never a GPU screen pixel.
+ * Existing nearest-grid APIs, named-place values and isobar masks retain their
+ * semantics. Coordinates identify the regular display grid, not DWD centres. */
+export const OVERVIEW_DISPLAYED_PROBE=Object.freeze({
+ sampling:'source-image-nearest' as const,
+ geometry:'declared-image-bounds' as const,
+ renderedPixelParity:'not-asserted' as const,
+ label:'Rasterwert des Quellbilds',
+ outsideLabel:'Außerhalb des Quellbildrasters',
+ description:'Zellwert im Quellbild innerhalb seiner angegebenen Grenzen. Gerundete Kartenpositionen und Bildverkleinerung können sichtbare Pixel verändern. Gitterkoordinaten beziehen sich auf das reguläre Darstellungsraster, nicht auf ursprüngliche DWD-Zellzentren.',
+});
+export function nativeOverviewDisplayedProbe(frame:NativeOverviewFrame,lat:number,lon:number){
+ const sample=nativeOverviewImageSample(frame,lat,lon);
+ const meaning={sampling:OVERVIEW_DISPLAYED_PROBE.sampling,samplingLabel:OVERVIEW_DISPLAYED_PROBE.label,
+  geometry:OVERVIEW_DISPLAYED_PROBE.geometry,renderedPixelParity:OVERVIEW_DISPLAYED_PROBE.renderedPixelParity};
+ if(!sample)return {...meaning,status:'outside-grid' as const,value:null,label:OVERVIEW_DISPLAYED_PROBE.outsideLabel,sample:null};
+ const value=nativeOverviewCell(frame,sample.displayGridSample.index);
+ if(!value)return {...meaning,status:'missing' as const,value:null,label:OVERVIEW_NODATA.label,sample};
+ return {...meaning,status:'available' as const,value:{...value,endpointWeather:overviewEndpointWeather(value.weatherCode)},label:null,sample};
 }
 export function overviewPressureFeatures(frame:NativeOverviewFrame){
  let omittedSegments=0;
@@ -97,9 +118,10 @@ export function createNativeOverviewPresentation(frame:NativeOverviewFrame,place
   layers:[{id:'labels',type:'symbol',layout:{'text-field':['get','label'],'text-font':['Noto Sans Regular'],'text-size':12,
    'text-allow-overlap':false,'text-ignore-placement':false,'text-padding':4,'text-max-width':12},
    paint:{'text-color':'#182d43','text-halo-color':'#fff','text-halo-width':1.4}}]});
+ const grid=nativeOverviewRasterGeometry(frame);
  const mapFrame:TemporalMapFrameData={key:JSON.stringify([frame.key,variant,locations.features.map(f=>[f.geometry.coordinates,f.properties.name,f.properties.label])]),
-  raster:{url:raster,bounds:[[frame.cloud.lats[0],frame.cloud.lons[0]],[frame.cloud.lats[frame.height-1],frame.cloud.lons[frame.width-1]]],resampling:'nearest',zIndex:300},groups};
- return {mapFrame,frame,variant,pressure,locations,noData:OVERVIEW_NODATA,
+  raster:{url:raster,bounds:[[grid.southLatitude,grid.west],[grid.northLatitude,grid.east]],resampling:'nearest',zIndex:300},groups};
+ return {mapFrame,frame,variant,pressure,locations,noData:OVERVIEW_NODATA,displayedProbe:OVERVIEW_DISPLAYED_PROBE,
   amountLabel:'Niederschlag der vorangegangenen Stunde · mm/1 h',
   weatherLabel:'WW zum Modelltermin · keine Aussage über die Phase der gesamten Stunde',
   sourceLabel:'DWD ICON-D2 · Originalfelder · DWD Open Data · CC BY 4.0'};

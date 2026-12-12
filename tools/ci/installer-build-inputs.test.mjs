@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {prepareInstallerBuildInputs,verifyInstallerBuildInputs,verifyInstallerInputsAfterCanonicalBuild,preparedSnapshot,installerSourceInventory,captureInputs,assertPreparedSnapshot} from './build-parity.mjs';
-async function fixture({target=true,transport=true}={}){
+async function fixture({target=true,transport=true,hostEnv=process.env}={}){
  const root=await mkdtemp(path.join(tmpdir(),'mid-installer-input-')),from='0.9.85.572',to='0.9.85.573';
  const write=async(p,v)=>{await mkdir(path.dirname(path.join(root,p)),{recursive:true});await writeFile(path.join(root,p),typeof v==='string'?v:JSON.stringify(v,null,2)+'\n');};
  const git=(...args)=>execFileSync('git',args,{cwd:root,stdio:'pipe'});
@@ -25,9 +25,20 @@ unlinkSync('MID_RELEASE_TARGET.json');`);
  git('init','-q','--template=');git('config','user.name','Fixture');git('config','user.email','fixture@example.invalid');git('add','.');git('-c','commit.gpgsign=false','commit','-qm','original');
  if(transport)await rm(path.join(root,'MID-professional-replacement.zip'));
  await rm(path.join(root,'dist'),{recursive:true});await rm(path.join(root,'ios/App/App/public'),{recursive:true});
- const env={...process.env,ImageVersion:'fixture-image-1'};
+ // A synthetic Legacy repository owns its transport context. The real native
+ // Installer identity belongs to the outer production checkout, never this fixture.
+ const env={...hostEnv,MID_RELEASE_TRANSPORT:'legacy-zip-v1',MID_RELEASE_IDENTITY_JSON:'',ImageVersion:'fixture-image-1'};
  return {root,from,to,write,git,env,cleanup:()=>rm(root,{recursive:true,force:true})};
 }
+test('Legacy fixture isolates native host identity without changing the production environment',async()=>{
+ const hostEnv={...process.env,MID_RELEASE_TRANSPORT:'git-tree-v2',MID_RELEASE_IDENTITY_JSON:'outer-production-identity'};
+ const f=await fixture({hostEnv});try{
+  assert.equal(f.env.MID_RELEASE_TRANSPORT,'legacy-zip-v1');assert.equal(f.env.MID_RELEASE_IDENTITY_JSON,'');
+  const r=await prepareInstallerBuildInputs(f.root,f.env);
+  assert.equal((await verifyInstallerBuildInputs(r,f.root,f.env)).preparedVersion,f.to);
+  assert.equal(hostEnv.MID_RELEASE_TRANSPORT,'git-tree-v2');assert.equal(hostEnv.MID_RELEASE_IDENTITY_JSON,'outer-production-identity');
+ }finally{await f.cleanup();}
+});
 test('Installer uses the actual canonical prebuild and proves complete prepared inputs with original transport identity',async()=>{
  const f=await fixture();try{
   await assert.rejects(captureInputs(f.root,f.env),/clean/);

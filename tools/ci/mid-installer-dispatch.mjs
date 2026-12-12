@@ -225,10 +225,11 @@ function nativeScope(env){
  if(env.GITHUB_ACTIONS!=='true'||env.GITHUB_REPOSITORY!==REPO||env.GITHUB_REPOSITORY_ID!==String(RID)||env.GITHUB_EVENT_NAME!=='workflow_run'||env.GITHUB_JOB!=='merge_package_dispatch'||env.GITHUB_REF!=='refs/heads/main'||env.GITHUB_REF_PROTECTED!=='true'||env.GITHUB_WORKFLOW_REF!==REPO+'/.github/workflows/agent-source-release.yml@refs/heads/main'||env.GITHUB_SHA!==env.GITHUB_WORKFLOW_SHA||env.RELEASE_BOT_SLUG!=='mid-release-bot-meteomartini'||!valid(env.GITHUB_WORKFLOW_SHA)||![env.PR_NUMBER,env.SOURCE_RUN_ID,env.GITHUB_RUN_ID,env.GITHUB_RUN_ATTEMPT].every(x=>/^[1-9][0-9]{0,14}$/.test(x??''))||typeof env.GH_TOKEN!=='string'||env.GH_TOKEN.length<12)fail('HOST');
  if(execFileSync('git',['rev-parse','--verify','HEAD'],{encoding:'utf8',timeout:2000,stdio:['ignore','pipe','ignore']}).trim()!==env.GITHUB_WORKFLOW_SHA)fail('CHECKOUT');
 }
-export function createInstallerApi(env,fetchImpl=globalThis.fetch,{preserveClaim404=false}={}){
+export function createInstallerApi(env,fetchImpl=globalThis.fetch,{preserveClaim404=false,nativeRecoveryReadOnly=false}={}){
  let count=0;
  const api=async(method,path,body)=>{
-  if(++count>42)fail('REQUEST_LIMIT');
+  if(nativeRecoveryReadOnly&&method!=='GET')fail('RECOVERY_READ_ONLY');
+  if(++count>(nativeRecoveryReadOnly?66:42))fail('REQUEST_LIMIT');
   // 2026-03-10 removes merge_commit_sha from PR responses but supplies the
   // original run identity for dispatch POSTs. Pin only exact PR detail GETs
   // to the supported previous contract; never infer or omit the merge SHA.

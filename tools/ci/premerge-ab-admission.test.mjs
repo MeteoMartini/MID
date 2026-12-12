@@ -123,3 +123,5 @@ test('post-reservation ref drift halts without a second reservation or merge aut
  const f=reservationFixture();let n=0;f.prepare=async()=>{f.calls.push('fence');return ++n===1?structuredClone(f.current):{...f.current,treeSha:sha('e')};};
  await assert.rejects(admitAndReserveSourceMerge(f),/MID_CLAIM_FINAL_REF_DRIFT/);assert.deepEqual(f.calls,['admit','fence','reserve','fence']);
 });
+
+test('native recovery cannot be requested without fresh original incident evidence',async()=>{let writes=0;await assert.rejects(collectPremergeABAdmission({snapshot:null,nativeRecovery:true,get:async()=>{writes++;throw Error('missing original');},download:async()=>{throw Error('no download');}}));assert.equal(writes,0);});

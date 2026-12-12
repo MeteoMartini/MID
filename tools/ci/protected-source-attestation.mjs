@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {verifyNativeRecoveryAuthority} from './native-recovery-authority.mjs';
 // Protected-main ONLY: sign independent read-only Source-PR gate
 // observations. NO build/test reuse or release authority is implied.
 import {execFileSync} from 'node:child_process';
@@ -197,14 +198,19 @@ export async function collectPublisherBoundSource({pr,packageSha,eventSha,releas
  await policy();
  const dispatch=await readClaim(claimIdentity(scope).ref,pr.merge_commit_sha),s=dispatch.record.scope;
  if(s.kind!==scope.kind||s.pr!==scope.pr||s.epochSha!==scope.epochSha||s.baseSha!==scope.baseSha||s.headSha!==scope.headSha||s.round!==0)fail('publisher dispatch scope');
- const owner=/^installer-dispatch:([1-9][0-9]{0,14}):([1-3]):([1-9][0-9]{0,14})$/.exec(dispatch.record.owner??'');
+ const recovering=Boolean(releaseIdentity?.transport?.recovery);
+ const owner=(recovering?/^native-recovery-dispatch:([1-9][0-9]{0,14}):([1]):([1-9][0-9]{0,14})$/:/^installer-dispatch:([1-9][0-9]{0,14}):([1-3]):([1-9][0-9]{0,14})$/).exec(dispatch.record.owner??'');
  if(!owner||!owner.slice(1).every(x=>number(Number(x))))fail('publisher dispatch owner');
  const [,pubId,pubAttempt,sourceId]=owner.map((x,i)=>i?Number(x):x),publisher=await get('actions/runs/'+pubId);
  const own=r=>r?.id===REPO_ID&&r.full_name===REPO;
- if(publisher?.id!==pubId||publisher.run_attempt!==pubAttempt||publisher.workflow_id!==358777143||publisher.path!=='.github/workflows/agent-source-release.yml'||publisher.event!=='workflow_run'||publisher.head_branch!=='main'||publisher.head_sha!==pr.base.sha||publisher.status!=='completed'||!['success','failure'].includes(publisher.conclusion)||!own(publisher.repository)||!own(publisher.head_repository)||!canonicalUtc(publisher.run_started_at)||!canonicalUtc(publisher.updated_at))fail('publisher run identity');
+ if(recovering){
+  const authority=await verifyNativeRecoveryAuthority({identity:releaseIdentity,get});
+  if(pubId!==authority.rootRunId||pubAttempt!==1||sourceId!==releaseIdentity.sourceRunId||publisher.status!=='completed'||publisher.conclusion!=='success')fail('recovery publisher identity');
+ }else if(publisher?.id!==pubId||publisher.run_attempt!==pubAttempt||publisher.workflow_id!==358777143||publisher.path!=='.github/workflows/agent-source-release.yml'||publisher.event!=='workflow_run'||publisher.head_branch!=='main'||publisher.head_sha!==pr.base.sha||publisher.status!=='completed'||!['success','failure'].includes(publisher.conclusion)||!own(publisher.repository)||!own(publisher.head_repository)||!canonicalUtc(publisher.run_started_at)||!canonicalUtc(publisher.updated_at))fail('publisher run identity');
+ if(!canonicalUtc(publisher.run_started_at)||!canonicalUtc(publisher.updated_at))fail('publisher run time');
  const mergeScope={kind:'source-merge',pr:s.pr,version:s.version,epochSha:s.epochSha,baseSha:pr.base.sha,headSha:pr.head.sha,round:0};
  const merge=await readClaim(claimIdentity(mergeScope).ref,pr.base.sha);
- if(JSON.stringify(merge.record.scope)!==JSON.stringify(claimIdentity(mergeScope).scope)||merge.record.owner!=='source-bot:'+pubId+':'+pubAttempt)fail('publisher merge scope');
+ if(JSON.stringify(merge.record.scope)!==JSON.stringify(claimIdentity(mergeScope).scope)||merge.record.owner!==(recovering?'native-recovery-source:':'source-bot:')+pubId+':'+pubAttempt)fail('publisher merge scope');
  const times=[publisher.run_started_at,merge.time,pr.merged_at,dispatch.time,publisher.updated_at];
  if(!times.every(canonicalUtc)||times.some((t,i)=>i>0&&Date.parse(t)<Date.parse(times[i-1])))fail('publisher claim chronology');
  await policy();

@@ -7,9 +7,9 @@ vi.mock('../../src/nativeModelFields',async(importOriginal)=>{
 });
 import {nativeFrameIdentity,nativeMapScale} from '../../src/nativeModelFields';
 import {mapColorAt} from '../../src/modelMapColorScale';
-import {nativeOverviewPlan,prepareNativeOverview,nativeOverviewCell,nativeOverviewRaster,createOverviewRainColorLookup,OVERVIEW_NODATA,type NativeOverviewFrame} from '../../src/nativeOverviewFrame';
+import {nativeOverviewPlan,prepareNativeOverview,nativeOverviewCell,nativeOverviewRaster,nativeOverviewRasterGeometry,nativeOverviewImageSample,createOverviewRainColorLookup,OVERVIEW_NODATA,type NativeOverviewFrame} from '../../src/nativeOverviewFrame';
 import {dwdSnowIntervalSwe,geometricSnowDepthCm,type SnowSourceField} from '../../src/nativeSnowMapValues';
-import {overviewEndpointWeather,nativeOverviewAt,nativeOverviewProbe,overviewPressureFeatures,overviewPlaceFeatures,createNativeOverviewPresentation} from '../../src/nativeOverviewPresentation';
+import {overviewEndpointWeather,nativeOverviewAt,nativeOverviewProbe,nativeOverviewDisplayedProbe,OVERVIEW_DISPLAYED_PROBE,overviewPressureFeatures,overviewPlaceFeatures,createNativeOverviewPresentation} from '../../src/nativeOverviewPresentation';
 import {nativeOverviewSvg} from '../../src/nativeOverviewExport';
 const run='2026-11-27T00:00:00Z',time='2026-11-27T01:00:00Z';
 const specs=[['cloud','%',20],['precipitation','mm/1 h',0],['pressure','hPa',1010],['temperature','°C',-2],['sigwx','WMO',71]] as const;
@@ -221,6 +221,231 @@ describe('Overview shared NoData mask without replacement weather values',()=>{
   const {index,fields}=completeFixture(),frame=prepareNativeOverview(index,time,fields)!;
   expect(nativeOverviewProbe(frame,lat,lon)).toEqual({status:'outside-grid',value:null,label:OVERVIEW_NODATA.outsideLabel});
   expect(nativeOverviewAt(frame,lat,lon)).toBeNull();
+ });
+});
+describe('Overview source-image probe – declared image geometry, no screen-pixel parity',()=>{
+ const imageOrigin={imagePixel:{x:0,y:2},displayGridSample:{row:0,column:0,index:0,latitude:50,longitude:0}};
+ it('keeps declared-image geometry at the independently observed rounded GPU-edge counterexample',()=>{
+  const {index,fields}=completeFixture([50,51,52],[0,1,2]);
+  fields[3].values[3]=-20;fields[3].values[4]=80;
+  const frame=prepareNativeOverview(index,time,fields)!;
+  // Real MapLibre 6.20 / WebGL2 readPixels selected image column 0 at this
+  // screen-pixel centre after ImageSource corner rounding. This API deliberately
+  // retains column 1 of the declared source image, without claiming GPU parity.
+  expect(nativeOverviewDisplayedProbe(frame,51.09999957891824,.6667003979288495)).toMatchObject({
+   sampling:'source-image-nearest',geometry:'declared-image-bounds',renderedPixelParity:'not-asserted',
+   status:'available',value:{temperature:8},
+   sample:{imagePixel:{x:1,y:1},displayGridSample:{row:1,column:1,index:4,latitude:51,longitude:1}},
+  });
+  // The observed GPU east edge was 2.0001983642578125 degrees; nominal
+  // image availability must still stop at 2 degrees and say which extent it is.
+  expect(nativeOverviewDisplayedProbe(frame,51,2.0001)).toMatchObject({
+   status:'outside-grid',value:null,sample:null,label:'Außerhalb des Quellbildrasters',
+   geometry:'declared-image-bounds',renderedPixelParity:'not-asserted',
+  });
+ });
+ it.each([
+  {axis:'longitude',latitude:50.1,longitude:.6,nearestIndex:1,masked:'nearest'},
+  {axis:'longitude',latitude:50.1,longitude:.6,nearestIndex:1,masked:'displayed'},
+  {axis:'latitude',latitude:50.6,longitude:.1,nearestIndex:3,masked:'nearest'},
+  {axis:'latitude',latitude:50.6,longitude:.1,nearestIndex:3,masked:'displayed'},
+ ])('separates the documented $axis counterexample with the $masked cell missing',({latitude,longitude,nearestIndex,masked})=>{
+  const {index,fields}=completeFixture([50,51,52],[0,1,2]);
+  for(const field of fields)if(field.kind!=='pressure')field.values.fill(0);
+  fields[2].values[masked==='nearest'?nearestIndex:0]=NaN;
+  const before=fields.map(field=>[...field.values]),frame=prepareNativeOverview(index,time,fields)!;
+  const displayed=nativeOverviewDisplayedProbe(frame,latitude,longitude),legacy=nativeOverviewProbe(frame,latitude,longitude);
+  expect(nativeOverviewImageSample(frame,latitude,longitude)).toEqual(imageOrigin);
+  expect(displayed).toMatchObject({sampling:'source-image-nearest',samplingLabel:'Rasterwert des Quellbilds',
+   geometry:'declared-image-bounds',renderedPixelParity:'not-asserted',sample:imageOrigin});
+  // Independent golden image coordinate from the reproduced 3x3 PNG: x=0,y=2.
+  const rgba=rasterBytes(frame).slice(24,28);
+  if(masked==='nearest'){
+   expect(displayed).toMatchObject({status:'available',label:null,value:{cloud:0,precipitation:0,pressure:1010,temperature:0,weatherCode:0}});
+   expect(legacy).toEqual({status:'missing',value:null,label:OVERVIEW_NODATA.label});
+   expect(rgba).toEqual([142,142,142,0]);
+  }else{
+   expect(displayed).toMatchObject({status:'missing',value:null,label:OVERVIEW_NODATA.label,sample:imageOrigin});
+   expect(legacy).toMatchObject({status:'available',label:null,value:{cloud:0,precipitation:0,pressure:1010,temperature:0,weatherCode:0}});
+   expect(rgba).toEqual([82,98,113,255]);
+  }
+  expect(nativeOverviewAt(frame,latitude,longitude)).toEqual(legacy.value);
+  expect(fields.map(field=>field.values)).toEqual(before);
+ });
+ it.each(specs.map(([kind])=>kind))('retains the sampled coordinate for missing %s without filling from a valid neighbour',kind=>{
+  const {index,fields}=completeFixture([50,51,52],[0,1,2]);
+  fields.find(field=>field.kind===kind)!.values[1]=NaN;
+  const frame=prepareNativeOverview(index,time,fields)!;
+  expect(nativeOverviewDisplayedProbe(frame,50.1,.8)).toMatchObject({
+   status:'missing',value:null,label:OVERVIEW_NODATA.label,
+   sample:{imagePixel:{x:1,y:2},displayGridSample:{row:0,column:1,index:1,latitude:50,longitude:1}},
+  });
+  expect(nativeOverviewDisplayedProbe(frame,50.1,.6)).toMatchObject({status:'available',value:{precipitation:0},sample:imageOrigin});
+  expect(rasterBytes(frame).slice(24,36)).toEqual([142,142,142,34,215,224,232,255,142,142,142,34]);
+ });
+ it('returns all real zero fields and complete temporal provenance for a transparent pixel',()=>{
+  const {index,fields}=completeFixture([50,51,52],[0,1,2]);
+  for(const field of fields)if(field.kind!=='pressure')field.values.fill(0);
+  const frame=prepareNativeOverview(index,time,fields)!;
+  expect(nativeOverviewDisplayedProbe(frame,50.6,.6)).toMatchObject({
+   sampling:'source-image-nearest',geometry:'declared-image-bounds',renderedPixelParity:'not-asserted',status:'available',label:null,sample:imageOrigin,
+   value:{cloud:0,precipitation:0,pressure:1010,temperature:0,weatherCode:0,
+    model:'icon-d2',run,time,intervalStart:'2026-11-27T00:00:00.000Z',endpointWeather:{code:0}},
+  });
+  expect(rasterBytes(frame)).toEqual(Array(9).fill([142,142,142,0]).flat());
+ });
+ it('reports the original display-grid tuple at every image pixel centre on both axes',()=>{
+  const {index,fields}=completeFixture([50,51,52],[0,1.5,3]);
+  fields[3].values=Array.from({length:9},(_,i)=>i*10);
+  const frame=prepareNativeOverview(index,time,fields)!;
+  // Independently calculated Mercator centre latitudes; no production selector supplies the expected indices.
+  const centres=[51.67264495367121,51.010779130801694,50.33933138886357];
+  for(let y=0;y<3;y++)for(let x=0;x<3;x++){
+   const row=2-y,cell=row*3+x;
+   expect(nativeOverviewDisplayedProbe(frame,centres[y],x+.5)).toMatchObject({
+    status:'available',value:{temperature:cell},
+    sample:{imagePixel:{x,y},displayGridSample:{row,column:x,index:cell,latitude:50+row,longitude:x*1.5}},
+   });
+  }
+ });
+ it('shares repeated Mercator rows, common masks and checker parity without inventing edge samples',()=>{
+  const {index,fields}=completeFixture([0,20,40,60,80],[7,8]);
+  fields[0].values=Array.from({length:10},(_,i)=>Math.floor(i/2)*200);
+  fields[3].values=Array.from({length:10},(_,i)=>Math.floor(i/2)*100);
+  fields[2].values[6]=NaN;
+  const frame=prepareNativeOverview(index,time,fields)!;
+  const centres=[77.26159220971192,69.40289122124551,57.04516467328688,38.579479148595624,13.82259459306431];
+  const rows=[4,3,3,2,1];
+  for(let y=0;y<5;y++)for(let x=0;x<2;x++){
+   const row=rows[y],probe=nativeOverviewDisplayedProbe(frame,centres[y],7.25+x*.5);
+   expect(probe.sample).toEqual({imagePixel:{x,y},displayGridSample:{row,column:x,index:row*2+x,latitude:row*20,longitude:7+x}});
+   expect(probe.status).toBe(row===3&&x===0?'missing':'available');
+   if(probe.value)expect(probe.value.temperature).toBe(row*10);
+  }
+  expect(rasterBytes(frame)).toEqual([
+   142,142,142,136,142,142,142,136,
+   215,224,232,255,142,142,142,102,
+   215,224,232,255,142,142,142,102,
+   142,142,142,68,142,142,142,68,
+   142,142,142,34,142,142,142,34,
+  ]);
+  // The declared south edge belongs to the final image pixel, whose sampled row is 1, not 0.
+  expect(nativeOverviewImageSample(frame,0,7)).toEqual({imagePixel:{x:0,y:4},displayGridSample:{row:1,column:0,index:2,latitude:20,longitude:7}});
+  expect(nativeOverviewAt(frame,0,7)?.temperature).toBe(0);
+ });
+ it('includes exactly the declared outer corners without half-cell extension',()=>{
+  const {index,fields}=completeFixture([50,51,52],[0,1,2]),frame=prepareNativeOverview(index,time,fields)!;
+  for(const [lat,lon,x,y,row,cell] of [[50,0,0,2,0,0],[50,2,2,2,0,2],[52,0,0,0,2,6],[52,2,2,0,2,8]]){
+   expect(nativeOverviewImageSample(frame,lat,lon)).toEqual({imagePixel:{x,y},displayGridSample:{row,column:x,index:cell,latitude:lat,longitude:lon}});
+   expect(nativeOverviewDisplayedProbe(frame,lat,lon).status).toBe('available');
+  }
+ });
+ it('rejects just-outside, non-finite and unwrapped world-copy coordinates without any sampled metadata',()=>{
+  const {index,fields}=completeFixture([50,51,52],[0,1,2]),frame=prepareNativeOverview(index,time,fields)!;
+  for(const [lat,lon] of [
+   [50-1e-8,1],[52+1e-8,1],[51,-1e-8],[51,2+1e-8],
+   [NaN,1],[51,NaN],[Infinity,1],[-Infinity,1],[51,Infinity],[51,-Infinity],
+   [50.1,.6+360],[50.1,.6-360],
+  ]){
+   expect(nativeOverviewImageSample(frame,lat,lon)).toBeNull();
+   expect(nativeOverviewDisplayedProbe(frame,lat,lon)).toEqual({
+    sampling:'source-image-nearest',samplingLabel:'Rasterwert des Quellbilds',
+    geometry:'declared-image-bounds',renderedPixelParity:'not-asserted',
+    status:'outside-grid',value:null,label:'Außerhalb des Quellbildrasters',sample:null,
+   });
+  }
+ });
+ it('selects east pixels at exactly representable internal longitude boundaries and their two sides',()=>{
+  const {index,fields}=completeFixture([50,51,52],[0,1.5,3]),frame=prepareNativeOverview(index,time,fields)!;
+  for(const boundary of [1,2])for(const delta of [-1e-8,0,1e-8]){
+   const x=delta<0?boundary-1:boundary;
+   expect(nativeOverviewImageSample(frame,51.1,boundary+delta)).toEqual({
+    imagePixel:{x,y:1},displayGridSample:{row:1,column:x,index:3+x,latitude:51,longitude:x*1.5},
+   });
+  }
+ });
+ it('selects the correct two sides of Mercator row boundaries without asserting GPU tie behavior',()=>{
+  const {index,fields}=completeFixture([50,51,52],[0,1,2]),frame=prepareNativeOverview(index,time,fields)!;
+  // Inverse/forward Mercator round trips need not land exactly on an integer pixel boundary.
+  for(const [latitude,northY,southY] of [[51.34290678009563,0,1],[50.67625593132516,1,2]]){
+   for(const [lat,y] of [[latitude+1e-8,northY],[latitude-1e-8,southY]]){
+    const row=2-y;
+    expect(nativeOverviewImageSample(frame,lat,1)).toEqual({imagePixel:{x:1,y},displayGridSample:{row,column:1,index:row*3+1,latitude:50+row,longitude:1}});
+   }
+  }
+ });
+ it('caches frozen scalar geometry per frame and keeps image bounds and semantic labels unchanged across variants',()=>{
+  const {index,fields}=completeFixture([50,51,52],[0,1,2]),frame=prepareNativeOverview(index,time,fields)!;
+  const arrays=fields.map(field=>({lats:field.lats,lons:field.lons,values:field.values}));
+  const geometry=nativeOverviewRasterGeometry(frame),raster=canvasHarness();
+  try{
+   const scene=createNativeOverviewPresentation(frame,[],'overview'),winter=createNativeOverviewPresentation(frame,[],'winter-overview');
+   nativeOverviewDisplayedProbe(frame,50.6,.6);
+   expect(nativeOverviewRasterGeometry(frame)).toBe(geometry);expect(Object.isFrozen(geometry)).toBe(true);
+   expect(geometry).toMatchObject({width:3,height:3,west:0,east:2,southLatitude:50,northLatitude:52,latitudeStep:1});
+   expect(geometry.south).toBeCloseTo(1.010683188683021,14);expect(geometry.north).toBeCloseTo(1.0661617106056688,14);
+   expect(Object.values(geometry).every(value=>typeof value==='number')).toBe(true);
+   for(const variant of [scene,winter]){
+    expect(variant.mapFrame.raster).toMatchObject({bounds:[[50,0],[52,2]],resampling:'nearest'});
+    expect(variant.displayedProbe).toBe(OVERVIEW_DISPLAYED_PROBE);
+   }
+   expect(Object.isFrozen(OVERVIEW_DISPLAYED_PROBE)).toBe(true);
+   expect(OVERVIEW_DISPLAYED_PROBE).toMatchObject({sampling:'source-image-nearest',label:'Rasterwert des Quellbilds',
+    geometry:'declared-image-bounds',renderedPixelParity:'not-asserted'});
+   expect(OVERVIEW_DISPLAYED_PROBE.description).toContain('reguläre Darstellungsraster, nicht auf ursprüngliche DWD-Zellzentren');
+   expect(raster.createElement).toHaveBeenCalledTimes(1);
+   const next=completeFixture([50,51,52],[0,1,2]),nextFrame=prepareNativeOverview(next.index,time,next.fields)!;
+   expect(nativeOverviewRasterGeometry(nextFrame)).not.toBe(geometry);
+   expect(nativeOverviewRasterGeometry(nextFrame)).toEqual(geometry);
+   fields.forEach((field,i)=>{
+    expect(field.lats).toBe(arrays[i].lats);expect(field.lons).toBe(arrays[i].lons);expect(field.values).toBe(arrays[i].values);
+   });
+  }finally{vi.unstubAllGlobals()}
+ });
+ it('keeps nearest-grid places, isobar masks and export rows separate where the displayed image is valid',()=>{
+  const {index,fields}=completeFixture([50,51,52],[0,1,2]);
+  fields[2].values[1]=NaN;
+  fields[2].isobars=[{level:1010,paths:[[[50.1,.6],[50.2,.7]],[[50.1,.1],[50.2,.2]]]}];
+  const frame=prepareNativeOverview(index,time,fields)!,places=[{name:'Nearest missing',latitude:50.1,longitude:.6},{name:'Nearest valid',latitude:50.1,longitude:.1}];
+  expect(nativeOverviewDisplayedProbe(frame,50.1,.6).status).toBe('available');
+  expect(nativeOverviewProbe(frame,50.1,.6)).toEqual({status:'missing',value:null,label:OVERVIEW_NODATA.label});
+  expect(nativeOverviewAt(frame,50.1,.6)).toBeNull();
+  expect(overviewPlaceFeatures(frame,places,'overview').features.map(feature=>feature.properties.name)).toEqual(['Nearest valid']);
+  const pressure=overviewPressureFeatures(frame);
+  expect(pressure.omittedSegments).toBe(1);expect(pressure.data.features).toHaveLength(1);
+  expect(pressure.data.features[0].geometry.coordinates).toEqual([[.1,50.1],[.2,50.2]]);
+  const raster=canvasHarness();
+  try{
+   const svg=nativeOverviewSvg(createNativeOverviewPresentation(frame,places,'overview'),places);
+   const rows=[...svg.matchAll(/<text x="775" y="\d+" font-size="13">([^<]*)<\/text>/g)].map(match=>match[1]);
+   expect(rows).toEqual(['– · Keine gemeinsamen Rasterdaten','-2 °C · 0 mm/1 h · 1010 hPa · 20 %']);
+   expect(raster.put).toHaveBeenCalledTimes(1);
+  }finally{vi.unstubAllGlobals()}
+ });
+ it('keeps nonuniform, reversed, duplicate and dateline-crossing axes outside admission on both axes',()=>{
+  for(const [lats,lons] of [
+   [[50,51,52.1],[0,1,2]],[[50,51,52],[0,1,2.1]],
+   [[52,51,50],[0,1,2]],[[50,51,52],[2,1,0]],
+   [[50,50,51],[0,1,2]],[[50,51,52],[0,0,1]],
+   [[50,51],[179,-179]],[[50,51],[179,181]],
+  ]){
+   const {index,fields}=completeFixture(lats,lons);
+   expect(prepareNativeOverview(index,time,fields)).toBeNull();
+  }
+ });
+ it('fails closed when distinct admitted latitude numbers collapse to one Mercator coordinate',()=>{
+  const {index,fields}=completeFixture([0,Number.EPSILON],[0,1]),frame=prepareNativeOverview(index,time,fields)!;
+  expect(frame).not.toBeNull();
+  expect(frame.cloud.lats[1]).toBeGreaterThan(frame.cloud.lats[0]);
+  const message='Overview-Rastergrenzen sind in Mercator nicht unterscheidbar.';
+  expect(()=>nativeOverviewRasterGeometry(frame)).toThrow(message);
+  expect(()=>nativeOverviewImageSample(frame,0,0)).toThrow(message);
+  expect(()=>nativeOverviewDisplayedProbe(frame,0,0)).toThrow(message);
+  const raster=canvasHarness();
+  try{
+   expect(()=>nativeOverviewRaster(frame)).toThrow(message);
+   expect(raster.put).not.toHaveBeenCalled();expect(raster.toDataURL).not.toHaveBeenCalled();
+  }finally{vi.unstubAllGlobals()}
  });
 });
 const end='2026-11-27T03:00:00Z';

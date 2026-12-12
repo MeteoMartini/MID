@@ -1,3 +1,8 @@
+# MID v0.9.85.604 · Git-basierte Quellübertragung im geschützten Update-Verfahren
+
+- Basis: promovierte v0.9.85.603 b8d6fc27364fdc86dbec6d560ab727e1ff4394f0; Original-Installer 48950367252/1 und Post-Qualifikation 48951959632/1 SUCCESS.
+- Q3f belegt echte Produktionsprofil-/Payloadparität; Q3g ist authentifizierte historische Nicht-Replay-Beobachtung. Tatsächliche native Signer-/Consumer-/Reservierungs-/Fence-/Recovery- und vollständige Q1–Q4-Abnahme bleiben Pflicht vor Aktivierung. #526 bleibt bis vollständiger vertraglicher Abschlussabnahme offen.
+
 # MID v0.9.85.603 · Verlässliche zeitnahe Qualifikation des neuen Update-Verfahrens
 
 - Main=mid-stable=latest v0.9.85.602 e2a34e885aa2b2820bd8f8d7e485d4d3e60449f0; Source48769026213/1, A/B48769026242/1, Bot48770620288/2 und Installer48773104227/1 SUCCESS.

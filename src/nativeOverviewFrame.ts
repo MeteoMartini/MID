@@ -84,6 +84,48 @@ export function prepareNativeOverview(index:NativeIndex|null,time:string,fields:
 }
 export type NativeOverviewFrame=NonNullable<ReturnType<typeof prepareNativeOverview>>;
 
+/** Image corners remain the outer display-grid sample centres. These are not
+ * physical native cell boundaries. An admitted frame is immutable; retain only
+ * this constant-size geometry, never a second grid or per-cell objects. */
+type OverviewRasterGeometry=Readonly<{
+ width:number;height:number;west:number;east:number;southLatitude:number;northLatitude:number;
+ south:number;north:number;latitudeStep:number;
+}>;
+const rasterGeometryCache=new WeakMap<NativeOverviewFrame,OverviewRasterGeometry>();
+export function nativeOverviewRasterGeometry(frame:NativeOverviewFrame){
+ let grid=rasterGeometryCache.get(frame);
+ if(!grid){
+  const {lats,lons}=frame.cloud;
+  const south=mercatorY(lats[0]),north=mercatorY(lats[frame.height-1]);
+  if(!Number.isFinite(south)||!Number.isFinite(north)||north<=south)
+   throw Error('Overview-Rastergrenzen sind in Mercator nicht unterscheidbar.');
+  grid=Object.freeze({width:frame.width,height:frame.height,west:lons[0],east:lons[frame.width-1],
+   southLatitude:lats[0],northLatitude:lats[frame.height-1],south,north,latitudeStep:lats[1]-lats[0]});
+  rasterGeometryCache.set(frame,grid);
+ }
+ return grid;
+}
+function rasterSampleRow(grid:OverviewRasterGeometry,y:number){
+ const lat=(2*Math.atan(Math.exp(grid.north-(y+.5)/grid.height*(grid.north-grid.south)))-Math.PI/2)*180/Math.PI;
+ return Math.min(grid.height-1,Math.max(0,Math.round((lat-grid.southLatitude)/grid.latitudeStep)));
+}
+/** Nearest source-image cell in the declared, unquantized image rectangle.
+ * Floor uses the represented floating quotient without an epsilon. An exact
+ * integer quotient selects east/south; inverse geographic round-trips can fall
+ * on either neighbour. Closed far edges select the last pixel. No longitude
+ * wrapping or footprint growth. This is not a GPU framebuffer lookup: rounded
+ * ImageSource corners and texture minification can change the visible pixel. */
+export function nativeOverviewImageSample(frame:NativeOverviewFrame,lat:number,lon:number){
+ const grid=nativeOverviewRasterGeometry(frame);
+ if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<grid.southLatitude||lat>grid.northLatitude||
+  lon<grid.west||lon>grid.east)return null;
+ const x=Math.min(grid.width-1,Math.max(0,Math.floor(grid.width*(lon-grid.west)/(grid.east-grid.west))));
+ const y=Math.min(grid.height-1,Math.max(0,Math.floor(grid.height*(grid.north-mercatorY(lat))/(grid.north-grid.south))));
+ const row=rasterSampleRow(grid,y);
+ return {imagePixel:{x,y},displayGridSample:{row,column:x,index:row*grid.width+x,
+  latitude:frame.cloud.lats[row],longitude:frame.cloud.lons[x]}};
+}
+
 /** Shared presentation only: missing common tuples, never replacement values.
  * The existing sample-centre rectangle is the displayed extent, not evidence
  * of a physical native footprint or the cause of remapping/source NoData.
@@ -148,12 +190,10 @@ export function nativeOverviewRaster(frame:NativeOverviewFrame){
  canvas.width=frame.width;canvas.height=frame.height;
  const ctx=canvas.getContext('2d');if(!ctx)throw Error('Overview-Raster nicht verfügbar.');
  const image=ctx.createImageData(frame.width,frame.height);
- const north=mercatorY(frame.cloud.lats[frame.height-1]),south=mercatorY(frame.cloud.lats[0]);
- const step=frame.cloud.lats[1]-frame.cloud.lats[0],scale=nativeMapScale(frame.precipitation,'absolute');
+ const grid=nativeOverviewRasterGeometry(frame),scale=nativeMapScale(frame.precipitation,'absolute');
  const rainColor=createOverviewRainColorLookup(frame.width*frame.height,raw=>mapColorAt(scale,raw*frame.precipitation.scale));
  for(let y=0;y<frame.height;y++){
-  const lat=(2*Math.atan(Math.exp(north-(y+.5)/frame.height*(north-south)))-Math.PI/2)*180/Math.PI;
-  const row=Math.min(frame.height-1,Math.max(0,Math.round((lat-frame.cloud.lats[0])/step)));
+  const row=rasterSampleRow(grid,y);
   for(let x=0;x<frame.width;x++){
    const i=row*frame.width+x,p=(y*frame.width+x)*4;
    if(!nativeOverviewCellValid(frame,i)){

@@ -1,3 +1,4 @@
+import {verifyNativeRecoveryAuthority,recoveryStableSha} from './native-recovery-authority.mjs';
 // Protected publisher adapter. One immutable merge-scoped claim and one POST.
 import {execFileSync} from 'node:child_process';
 import {readFileSync,appendFileSync} from 'node:fs';
@@ -32,8 +33,10 @@ export async function dispatchNativeInstallerOnce({identity,branch,publisherRunI
   await readMergedInstallerPR({read,prNumber:identity.pr,merge:identity.mergeSha,sourceHead:identity.headSha,branch,workflow:identity.baseSha});
   const s=await read('actions/runs/'+identity.sourceRunId);
   if(s.id!==identity.sourceRunId||s.run_attempt!==identity.sourceAttempt||s.workflow_id!==358449552||s.path!=='.github/workflows/chatgpt-pr-gate.yml'||s.event!=='pull_request'||s.status!=='completed'||s.conclusion!=='success'||s.head_sha!==identity.headSha||s.head_branch!==branch||!sameRepo(s.repository)||!sameRepo(s.head_repository))fail('SOURCE');
+  const recovery=identity.transport.recovery;
+  if(recovery){await verifyNativeRecoveryAuthority({identity,get:read,requireRunning:true});if(publisherRunId!==recovery.rootRunId||publisherAttempt!==1)fail('RECOVERY_OWNER');}
   const p=await read('actions/runs/'+publisherRunId);
-  if(p.id!==publisherRunId||p.run_attempt!==publisherAttempt||p.workflow_id!==358777143||p.path!=='.github/workflows/agent-source-release.yml'||p.event!=='workflow_run'||p.head_sha!==identity.workflowSha||p.head_branch!=='main'||p.status!=='in_progress'||!sameRepo(p.repository)||!sameRepo(p.head_repository))fail('PUBLISHER');
+  if(!recovery&&(p.id!==publisherRunId||p.run_attempt!==publisherAttempt||p.workflow_id!==358777143||p.path!=='.github/workflows/agent-source-release.yml'||p.event!=='workflow_run'||p.head_sha!==identity.workflowSha||p.head_branch!=='main'||p.status!=='in_progress'||!sameRepo(p.repository)||!sameRepo(p.head_repository)))fail('PUBLISHER');
   const c=await read('git/commits/'+identity.mergeSha);
   if(c.sha!==identity.mergeSha||c.tree?.sha!==identity.mergeTreeSha||c.parents?.length!==1||c.parents[0].sha!==identity.baseSha||c.message?.split('\n')[0]!=='MID Agent-Release PR #'+identity.pr)fail('MERGE');
   const w=await read('actions/workflows/315863138');if(w.id!==315863138||w.path!=='.github/workflows/install-mid.yml'||w.state!=='active')fail('WORKFLOW');
@@ -42,12 +45,12 @@ export async function dispatchNativeInstallerOnce({identity,branch,publisherRunI
   const inventory=await read('actions/workflows/315863138/runs?head_sha='+identity.mergeSha+'&per_page=100');
   if(inventory.total_count!==0||!Array.isArray(inventory.workflow_runs)||inventory.workflow_runs.length!==0)fail('INSTALLER_INVENTORY');
   const main=await read('branches/main'),stable=await read('branches/mid-stable');
-  if(main.protected!==true||stable.protected!==true||main.commit?.sha!==identity.mergeSha||stable.commit?.sha!==identity.baseSha)fail('REF_DRIFT');
+  if(main.protected!==true||stable.protected!==true||main.commit?.sha!==identity.mergeSha||stable.commit?.sha!==recoveryStableSha(identity))fail('REF_DRIFT');
  };
  await fence();
  const absent=await get('git/ref/'+ref.slice(5));
  if(absent?.status!==404||absent.data?.message!=='Not Found'||typeof absent.data?.documentation_url!=='string')fail('CLAIM_NOT_ABSENT');
- const claim=await acquire(scope,'installer-dispatch:'+publisherRunId+':'+publisherAttempt+':'+identity.sourceRunId);
+ const claim=await acquire(scope,(identity.transport.recovery?'native-recovery-dispatch:':'installer-dispatch:')+publisherRunId+':'+publisherAttempt+':'+identity.sourceRunId);
  if(claim?.acquired!==true||claim.ref!==ref||!SHA.test(claim.commitSha??''))fail('CLAIM_HOLD');
  await verifyClaim(claim);
  await fence();

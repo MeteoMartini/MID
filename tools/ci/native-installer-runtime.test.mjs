@@ -77,6 +77,7 @@ test('native materializer verifies raw Git projection and exact host inputs with
   assert.deepEqual(nativeInstallerIdentity(env,event),identity);
   for(const patch of [{GITHUB_ACTOR:'foreign'},{GITHUB_SHA:base},{MID_RELEASE_TRANSPORT:'legacy-zip-v1'}])assert.throws(()=>nativeInstallerIdentity({...env,...patch},event));
   assert.throws(()=>nativeInstallerIdentity(env,{...event,inputs:{...event.inputs,expected_package_sha:merge}}));
+  assert.throws(()=>nativeInstallerIdentity(env,{...event,inputs:{...event.inputs,expected_event_sha:base}}));
   const result=materializeNativeInstallerSource({identity,root,target});assert.equal(result.releaseAuthorized,false);assert.equal(result.sourceInventorySha256,projection.sourceInventorySha256);assert.equal(readFileSync(join(target,'src/index.js'),'utf8'),'new exact native source\n');
   assert.throws(()=>readFileSync(join(target,'MID-professional-replacement.zip')),{code:'ENOENT'});
   assert.throws(()=>materializeNativeInstallerSource({identity,root,target}),/STAGING/);
@@ -87,7 +88,7 @@ test('legacy policy emits no native identity and native selection requires merge
  const root=mkdtempSync(join(tmpdir(),'mid-native-policy-'));try{mkdirSync(join(root,'tools/ci'),{recursive:true});const p=join(root,'tools/ci/release-transport-policy.json');writeFileSync(p,JSON.stringify({schema:'mid.release-transport-policy.v1',transport:'legacy-zip-v1'}));assert.deepEqual(selectReleaseTransport({},root),{transport:'legacy-zip-v1'});writeFileSync(p,JSON.stringify({schema:'mid.release-transport-policy.v1',transport:'git-tree-v2'}));assert.throws(()=>selectReleaseTransport({},root),/MERGED_CHECKOUT/);writeFileSync(p,JSON.stringify({schema:'mid.release-transport-policy.v1',transport:'unknown'}));assert.throws(()=>selectReleaseTransport({},root),/POLICY/);}finally{rmSync(root,{recursive:true,force:true});}
 });
 
-test('staged native workflow has exact inert and RUC profiles while .603 keeps its admitted Installer',async()=>{
+test('registered native workflow and selected transport bind all three operative mirrors',async()=>{
  const {createHash}=await import('node:crypto');const {installerInertJobNames}=await import('./mid-installer-dispatch.mjs');
  const staged=readFileSync(new URL('../../ci/github/staged/native-install-mid.yml',import.meta.url));
  const blob=createHash('sha1').update('blob '+staged.length+'\0').update(staged).digest('hex');
@@ -100,7 +101,10 @@ test('staged native workflow has exact inert and RUC profiles while .603 keeps i
  const active=readFileSync(new URL('../../ci/github/workflows/install-mid.yml',import.meta.url));
  assert.ok(active.equals(readFileSync(new URL('../../.github/workflows/install-mid.yml',import.meta.url))));
  assert.ok(active.equals(readFileSync(new URL('../../workflow-patches/install-mid.yml',import.meta.url))));
- assert.notEqual(active.equals(staged),true);assert.equal(JSON.parse(readFileSync(new URL('./release-transport-policy.json',import.meta.url))).transport,'legacy-zip-v1');
+ const policy=JSON.parse(readFileSync(new URL('./release-transport-policy.json',import.meta.url)));
+ assert.equal(policy.schema,'mid.release-transport-policy.v1');
+ assert.equal(policy.transport,'git-tree-v2');
+ assert.ok(active.equals(staged),'native activation requires the exact registered staged workflow in every mirror');
 });
 
 test('staged native last Pages retry fails without positive deployment marker',()=>{
