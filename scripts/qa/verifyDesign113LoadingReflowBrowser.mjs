@@ -39,9 +39,10 @@ try{
      panels:panels.map(panel=>{
       const status=panel.querySelector('.module-loading-state'),label=status?.querySelector('span'),decoration=status?.querySelector('[aria-hidden="true"]');
       if(!(status instanceof HTMLElement)||!(label instanceof HTMLElement)||!(decoration instanceof HTMLElement))throw Error('Real component DOM/accessible decoration missing');
+      const statusStyle=getComputedStyle(status);
       return {kind:panel.getAttribute('data-kind'),overflow:panel.scrollWidth>panel.clientWidth+1||status.scrollWidth>status.clientWidth+1||label.scrollWidth>label.clientWidth+1,
        wrap:getComputedStyle(label).overflowWrap,fontPx:parseFloat(getComputedStyle(label).fontSize),live:status.getAttribute('aria-live'),role:status.getAttribute('role'),
-       gridColumns:getComputedStyle(status).gridTemplateColumns,hasText:label.textContent?.includes('NiederkasselUndSeineUntrennbarenKartennamen'),visible:label.getBoundingClientRect().width>0,
+       gridDisplay:statusStyle.display,gridColumns:statusStyle.gridTemplateColumns,hasText:label.textContent?.includes('NiederkasselUndSeineUntrennbarenKartennamen'),visible:label.getBoundingClientRect().width>0,
        decorationHidden:decoration.getAttribute('aria-hidden')==='true',noFalseData:!status.textContent?.includes('°C')&&!status.textContent?.includes('mm/h')};
      })
     };
@@ -59,7 +60,9 @@ try{
     assert.equal(item.decorationHidden,true,'Decorative skeleton exposed to assistive technologies');
     assert.equal(item.noFalseData,true,'Synthetic weather value leaked into loading state');
     assert.ok(item.fontPx>=16*scale,'Text scale not inherited');
-    assert.ok(item.gridColumns.length>0,'Missing shrinkable grid track');
+    assert.equal(item.gridDisplay,'grid','Shared loading status must retain CSS grid');
+    const trackWidths=item.gridColumns.trim().split(/\s+/).filter(value=>/^\d+(?:\.\d+)?px$/.test(value)).map(Number.parseFloat);
+    assert.ok(item.gridColumns!=='none'&&trackWidths.length>0&&trackWidths.some(value=>Number.isFinite(value)&&value>0),'Missing positive computed grid track');
    }
    assert.deepEqual(errors,[],'Runtime errors');
    evidence.cases.push({width,height,theme,scale,renderedKinds:geometry.panels.map(row=>row.kind),overflow:false,labelsComplete:true});
