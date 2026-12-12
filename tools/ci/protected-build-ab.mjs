@@ -162,6 +162,8 @@ export const AB_TRIGGER_PATHS=Object.freeze([
  "tools/ci/native-installer-dispatch.mjs",
  "tools/ci/native-installer-source.mjs",
  "tools/ci/native-installer-runtime.test.mjs",
+ "tools/ci/native-installer-observation.mjs",
+ "tools/ci/native-installer-observation.test.mjs",
  "tools/ci/release-transport-policy.json",
  "tools/release/publish-verified-release-catalog.mjs",
  "tools/ci/verify-protected-source-pilot.mjs",

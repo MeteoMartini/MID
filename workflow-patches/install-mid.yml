@@ -1,5 +1,5 @@
 name: Install MID release and deploy
-run-name: MID-Release aus ZIP installieren und veröffentlichen
+run-name: MID-Release installieren und veröffentlichen
 
 on:
   push:
@@ -9,10 +9,28 @@ on:
       - MID-professional-replacement.zip
   workflow_dispatch:
     inputs:
+      source_transport:
+        description: "Qualifizierter Quelltransport; Native nur durch geschützten Publisher"
+        required: false
+        type: choice
+        default: legacy-zip-v1
+        options: [legacy-zip-v1, git-tree-v2]
+      expected_event_sha:
+        description: "Native Merge-Ereignis-SHA"
+        required: false
+        type: string
+      release_identity:
+        description: "Typisierte native Releaseidentität"
+        required: false
+        type: string
       expected_package_sha:
         description: "Optionale SHA-Bindung der Bot-ZIP-Veröffentlichung; bisheriger manueller Installer bleibt möglich"
         required: false
         type: string
+
+env:
+  MID_RELEASE_TRANSPORT: ${{ inputs.source_transport || 'legacy-zip-v1' }}
+  MID_RELEASE_IDENTITY_JSON: ${{ inputs.release_identity }}
 
 permissions:
   contents: read
@@ -39,6 +57,12 @@ jobs:
       snapshot_sha: ${{ steps.snapshot.outputs.snapshot_sha }}
       snapshot_id: ${{ steps.snapshot_upload.outputs.artifact-id }}
     steps:
+      - name: ZIP-Push ohne vollständigen Installer-Dispatch abweisen
+        if: github.event_name != 'workflow_dispatch'
+        shell: bash
+        run: |
+          echo '::error::ZIP-Push alone cannot authorize signed Installer, consumer or catalogue completion. Use the existing protected manual legacy workflow_dispatch for the documented emergency fallback, after verifying the exact current event SHA.'
+          exit 1
       - name: Ereignis-SHA gegen aktuelles main verifizieren
         shell: bash
         env:
@@ -53,7 +77,7 @@ jobs:
           fi
 
       - name: Bot-Installer gegen eventgebundene ZIP-Commit-SHA prüfen
-        if: github.event_name == 'workflow_dispatch' && inputs.expected_package_sha != ''
+        if: github.event_name == 'workflow_dispatch' && inputs.source_transport != 'git-tree-v2' && inputs.expected_package_sha != ''
         shell: bash
         env:
           EXPECTED_PACKAGE_SHA: ${{ inputs.expected_package_sha }}
@@ -73,7 +97,16 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      - name: Verifizierte Git-Tree-Projektion materialisieren
+        if: inputs.source_transport == 'git-tree-v2'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir /tmp/mid-new
+          node tools/ci/native-installer-source.mjs
+
       - name: Release-ZIP sicher entpacken
+        if: inputs.source_transport != 'git-tree-v2'
         shell: bash
         timeout-minutes: 3
         run: |
@@ -872,6 +905,14 @@ jobs:
           client-id: ${{ vars.MID_RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.MID_RELEASE_APP_PRIVATE_KEY }}
           permission-contents: write
+
+      - name: Geprüfte native Releaseidentität im Installationsstand sichern
+        if: inputs.source_transport == 'git-tree-v2'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tools/ci/native-installer-source.mjs persist
+          git add -- .mid/release-identity.json
 
       - name: Neue MID-Version committen
         id: commit
@@ -1706,6 +1747,13 @@ jobs:
         if: steps.deployment.outcome == 'success'
         shell: bash
         run: echo 'deployed=true' >> "$GITHUB_OUTPUT"
+
+      - name: Letzten Pages-Versuch ohne Deployment eindeutig fehlschlagen lassen
+        if: ${{ !cancelled() && steps.mark_deployed.outputs.deployed != 'true' }}
+        shell: bash
+        run: |
+          echo "::error::Kein erfolgreicher Pages-Deployment-Nachweis nach drei Versuchen."
+          exit 1
 
   finalize_release:
     name: Erfolgreichen Pages-/Worker-Release finalisieren
