@@ -1,12 +1,17 @@
 import {execFileSync} from 'node:child_process';
-import {createHash} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
+import {mkdtempSync,chmodSync,lstatSync,readFileSync,writeFileSync,renameSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
 const SHA=/^[a-f0-9]{40}$/;
 const operations=['FETCH','READ_OBJECT','READ_TREE','READ_FILE','READ_IDENTITY','SETUP','OTHER'];
-const causes=['DNS','TLS','CONNECTION','OBJECT_MISSING','OBJECT_CORRUPT','REMOTE_REF','SHALLOW_STATE','LOCAL_LOCK','ACCESS','OWNERSHIP','REPOSITORY','SPACE','REMOTE_TRANSFER','TIMEOUT','UNKNOWN'];
+const causes=['DNS','TLS','CONNECTION','OBJECT_MISSING','OBJECT_CORRUPT','REMOTE_REF','SHALLOW_LOCK','SHALLOW_CHANGED','SHALLOW_UPDATE','SHALLOW_STATE','LOCAL_LOCK','ACCESS','OWNERSHIP','REPOSITORY','SPACE','REMOTE_TRANSFER','TIMEOUT','UNKNOWN'];
 const codes=new Map(operations.flatMap(operation=>causes.map(cause=>['MID_RECOVERY_NATIVE_GIT_'+operation+'_'+cause,{operation,cause}])));
+codes.set('MID_RECOVERY_NATIVE_GIT_FETCH_SCOPE',{operation:'FETCH',cause:'SCOPE'});
+codes.set('MID_RECOVERY_NATIVE_GIT_STORE_SCOPE',{operation:'SETUP',cause:'STORE_SCOPE'});
 codes.set('MID_RECOVERY_NATIVE_GIT_OBJECT_IDENTITY',{operation:'READ_OBJECT',cause:'OBJECT_IDENTITY'});
 function operation(args){
- const words=Array.isArray(args)?(args[0]==='--no-replace-objects'?args.slice(1):args):[];
+ const words=Array.isArray(args)?args.filter(a=>typeof a!=='string'||(!a.startsWith('--git-dir=')&&a!=='--no-replace-objects')):[];
  return words[0]==='fetch'?'FETCH':words[0]==='cat-file'?'READ_OBJECT':words[0]==='ls-tree'?'READ_TREE':words[0]==='show'?'READ_FILE':words[0]==='rev-parse'?'READ_IDENTITY':['init','config','remote','checkout'].includes(words[0])?'SETUP':'OTHER';
 }
 function cause(error){
@@ -19,7 +24,10 @@ function cause(error){
   ['OBJECT_MISSING',/Could not read [a-f0-9]{40}|git cat-file [a-f0-9]{40}: bad file|unable to parse commit|[Nn]ot a valid object|bad object|could not get object info|unable to read tree/],
   ['OBJECT_CORRUPT',/corrupt|inflate: data stream error|object file .* is empty/],
   ['REMOTE_REF',/not our ref|couldn't find remote ref|unadvertised object/],
-  ['SHALLOW_STATE',/shallow\.lock|shallow.*(?:update|file|lock)/],
+  ['SHALLOW_LOCK',/shallow\.lock/],
+  ['SHALLOW_CHANGED',/shallow file has changed since we read it/],
+  ['SHALLOW_UPDATE',/shallow update not allowed|shallow roots are not allowed to be updated|cannot update shallow|refusing to update shallow/],
+  ['SHALLOW_STATE',/shallow.*(?:update|file|lock)/],
   ['LOCAL_LOCK',/cannot lock ref|\.lock.*(?:File exists|Permission denied)/],
   ['ACCESS',/Authentication failed|could not read Username|terminal prompts disabled|HTTP (?:401|403)/],
   ['OWNERSHIP',/detected dubious ownership/],
@@ -43,23 +51,47 @@ export function nativeGitError(error,cmd=null,args=[]){
  return typed;
 }
 export function nativeGitDiagnostic(error){return codes.get(error?.message)??null;}
-export function nativeCandidateRun(dir,env,{invoke=execFileSync,hostEnv=process.env}={}){
- const fetched=new Map(),failed=new Map();
+// The common candidate never fetches or mutates a shallow frontier. Each exact
+// immutable object is acquired once in its own private, depth-one bare store.
+// This adapter promises commit/tree/blob objects, never ancestry traversal.
+export function nativeCandidateRun(dir,env,{invoke=execFileSync,hostEnv=process.env,origin='https://github.com/MeteoMartini/MID.git',storeParent=tmpdir()}={}){
+ const fetched=new Map(),failed=new Map(),attached=[];
+ const objects=join(dir,'.git','objects'),info=join(objects,'info'),alternates=join(info,'alternates');
  const invokeGit=(args,options)=>{try{return invoke('git',args,{...options,env})}catch(error){throw nativeGitError(error,'git',args)}};
- const validate=sha=>{
-  const raw=invokeGit(['--no-replace-objects','cat-file','commit',sha],{cwd:dir,timeout:10000,maxBuffer:2097152,stdio:['ignore','pipe','pipe']});
+ const directory=p=>{const s=lstatSync(p);if(!s.isDirectory()||s.isSymbolicLink())throw Error('MID_RECOVERY_NATIVE_GIT_STORE_SCOPE');};
+ const stores=()=>{
+  try{
+   for(const p of [dir,join(dir,'.git'),objects,info])directory(p);
+   for(const objectPath of attached){directory(objectPath);const s=lstatSync(join(objectPath,'..'));if(!s.isDirectory()||s.isSymbolicLink()||(s.mode&0o777)!==0o700)throw Error('invalid private store');}
+   let current=null;try{const s=lstatSync(alternates);if(!s.isFile()||s.isSymbolicLink())throw Error('invalid alternates');current=readFileSync(alternates,'utf8');}catch(error){if(error.code!=='ENOENT')throw error;}
+   if(current!==(attached.length?attached.join('\n')+'\n':null))throw Error('foreign alternates');
+  }catch{throw Error('MID_RECOVERY_NATIVE_GIT_STORE_SCOPE');}
+ };
+ const validate=(sha,store=null)=>{
+  const raw=invokeGit([...(store?['--git-dir='+store]:[]),'--no-replace-objects','cat-file','commit',sha],{cwd:dir,timeout:10000,maxBuffer:2097152,stdio:['ignore','pipe','pipe']});
   const bytes=Buffer.isBuffer(raw)?raw:Buffer.from(raw);
   if(createHash('sha1').update('commit '+bytes.length+'\0').update(bytes).digest('hex')!==sha)throw Error('MID_RECOVERY_NATIVE_GIT_OBJECT_IDENTITY');
  };
+ const result=(value,options)=>options.encoding?Buffer.from(value).toString(options.encoding):Buffer.from(value);
  return(cmd,args,options={})=>{
-  // Cache only this exact successful immutable request in this one isolated repo.
   const exact=cmd==='git'&&options.cwd===dir&&Array.isArray(args)&&args.length===5&&args[0]==='fetch'&&args[1]==='--no-tags'&&['--depth=1','--depth=2'].includes(args[2])&&args[3]==='origin'&&typeof args[4]==='string'&&SHA.test(args[4]);
-  if(!exact)return cmd==='git'?invokeGit(args,options):invoke(cmd,args,{...options,env:cmd==='gh'?hostEnv:env});
-  const key=JSON.stringify(args);
-  if(failed.has(key))throw failed.get(key);
+  if(!exact){
+   if(cmd==='git'&&Array.isArray(args)&&args.includes('fetch'))throw Error('MID_RECOVERY_NATIVE_GIT_FETCH_SCOPE');
+   return cmd==='git'?invokeGit(args,options):invoke(cmd,args,{...options,env:cmd==='gh'?hostEnv:env});
+  }
+  const sha=args[4];if(failed.has(sha))throw failed.get(sha);
   try{
-   if(fetched.has(key)){validate(args[4]);const value=fetched.get(key);return Buffer.isBuffer(value)?Buffer.from(value):value;}
-   const value=invokeGit(args,options);validate(args[4]);fetched.set(key,value);return value;
-  }catch(error){failed.set(key,error);throw error;}
+   stores();
+   if(fetched.has(sha)){validate(sha);return result(fetched.get(sha),options);}
+   const store=mkdtempSync(join(storeParent,'mid-native-object-'));chmodSync(store,0o700);
+   const setup={cwd:dir,timeout:10000,maxBuffer:2097152,stdio:['ignore','pipe','pipe']};
+   invokeGit(['init','--bare','-q','--template=',store],setup);
+   invokeGit(['--git-dir='+store,'config','core.hooksPath','/dev/null'],setup);
+   const value=invokeGit(['--git-dir='+store,'fetch','--no-tags','--depth=1','--no-write-fetch-head','--no-auto-maintenance',origin,sha],{...options,encoding:null});
+   validate(sha,store);stores();
+   const objectPath=join(store,'objects'),temp=alternates+'.'+randomUUID();directory(objectPath);
+   writeFileSync(temp,[...attached,objectPath].join('\n')+'\n',{flag:'wx',mode:0o600});renameSync(temp,alternates);attached.push(objectPath);
+   validate(sha);fetched.set(sha,value);return result(value,options);
+  }catch(error){failed.set(sha,error);throw error;}
  };
 }
