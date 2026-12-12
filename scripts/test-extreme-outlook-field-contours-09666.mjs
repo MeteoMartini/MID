@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {build} from 'esbuild';
 import {readFile} from 'node:fs/promises';
 import ts from 'typescript-strada';
 
@@ -16,7 +17,7 @@ assert.ok(baseline.requiredRegressionTests?.includes(test)&&baseline.regressionT
 for(const file of[test,'MID_IMPLEMENTATION_0.9.66.6.md'])assert.ok(baseline.requiredFiles?.includes(file),`Baseline-Datei fehlt: ${file}`);
 assert.ok(workerCore.includes(`const WORKER_VERSION='${pkg.version}';`),'Professional- und Worker-Version sind nicht gekoppelt.');
 
-for(const token of ['probabilityFields?:','extremeProbabilityLevelsForCell',"cacheKey:'dach-extreme-outlook:v6'",'monotone[index]=Math.min'])assert.ok(client.includes(token),`Client-Feldvertrag fehlt: ${token}`);
+for(const token of ['probabilityFields?:','extremeProbabilityLevelsForCell',"cacheKey:'dach-extreme-outlook:v6'",'isCompleteExtremeProbabilityLevels'])assert.ok(client.includes(token),`Client-Feldvertrag fehlt: ${token}`);
 for(const token of ['probabilityFields={}','assessment.probabilities','assessment.signal','probabilities[index]=Math.min','Math.round(clamp'])assert.ok(workerSource.includes(token),`Worker-Feldvertrag fehlt: ${token}`);
 const canonicalDirectSource=workerSource.trim().replace(
  'const dachExtremeOutlookCache=new Map(),dachExtremeBatchCache=new Map();',
@@ -50,7 +51,7 @@ assert.match(statusText(false,{visibleCount:0},true),/nicht verfügbar/,'Fehlend
 assert.ok(panel.includes('räumliche Gradienten bestimmen Lage, Ausdehnung und Rand'));
 assert.ok(panel.includes('keine Stützpunktsymbole und keine amtlichen Warnpolygone'));
 
-const compiled=ts.transpileModule(canvasSource,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText,canvasModule=await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
+const compiled=(await build({entryPoints:[new URL('src/extremeOutlookAreaCanvas.ts',root).pathname],bundle:true,platform:'node',format:'esm',target:'es2022',write:false,logLevel:'silent'})).outputFiles[0].text,canvasModule=await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
 const probabilities=[
  [8,12,18,15,8,4,2,1,0],
  [15,31,43,38,29,10,5,3,2],

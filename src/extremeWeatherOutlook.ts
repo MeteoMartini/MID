@@ -1,5 +1,6 @@
 import {readStoredJsonCache,writeStoredJsonCache} from './cachePolicy';
 import {fetchWorkerJson} from './workerClient';
+import {EXTREME_PROBABILITY_KINDS,isCompleteExtremeProbabilityLevels,type ExtremeProbabilityLevels} from './extremeOutlookProbability';
 
 export type ExtremeHazardKind='thunderstorm'|'rain'|'wind'|'snow'|'ice';
 export type ExtremeHazardId='overall'|ExtremeHazardKind;
@@ -169,8 +170,9 @@ export async function loadExtremeWeatherOutlook(signal?:AbortSignal):Promise<Ext
 
 export function extremeSignalForCell(cell:ExtremeOutlookCell,periodId:string,hazard:ExtremeHazardId):ResolvedExtremeSignal|null{
  const period=cell.periods?.[periodId];if(!period)return null;
- if(hazard!=='overall'){const signal=period.hazards?.[hazard];return signal?{...signal,hazard}:null}
- const entries=Object.entries(period.hazards||{}) as Array<[ExtremeHazardKind,ExtremeOutlookSignal]>;
+ const valid=(signal:ExtremeOutlookSignal|undefined):signal is ExtremeOutlookSignal=>Boolean(signal&&Number.isInteger(signal.intensity)&&signal.intensity>=1&&signal.intensity<=4&&typeof signal.probability==='number'&&Number.isFinite(signal.probability)&&signal.probability>=0&&signal.probability<=100);
+ if(hazard!=='overall'){const signal=period.hazards?.[hazard];return EXTREME_PROBABILITY_KINDS.includes(hazard)&&valid(signal)?{...signal,hazard}:null}
+ const entries=EXTREME_PROBABILITY_KINDS.flatMap(kind=>{const signal=period.hazards?.[kind];return valid(signal)?[[kind,signal] as const]:[]});
  const selected=entries.sort((a,b)=>b[1].intensity-a[1].intensity||b[1].probability-a[1].probability)[0];
  return selected?{...selected[1],hazard:selected[0]}:null;
 }
@@ -181,14 +183,23 @@ export function extremeSignalVisible(signal:ResolvedExtremeSignal|null,hazard:Ex
  return signal.probability>=minimum||signal.intensity===4&&signal.probability>=thresholds.probability.extremeExceptionMin;
 }
 
-export function extremeProbabilityLevelsForCell(cell:ExtremeOutlookCell,periodId:string,hazard:ExtremeHazardId):[number,number,number,number]{
- const period=cell.periods?.[periodId],fields=period?.probabilityFields;
- if(fields){
-  const values=hazard==='overall'?([0,1,2,3].map(index=>Math.max(0,...Object.values(fields).map(levels=>Number(levels?.[index])||0))) as [number,number,number,number]):fields[hazard];
-  if(values){const monotone=[...values].map(value=>Math.max(0,Math.min(100,Number(value)||0))) as [number,number,number,number];for(let index=1;index<monotone.length;index++)monotone[index]=Math.min(monotone[index-1],monotone[index]);return monotone}
+export function extremeProbabilityLevelsForCell(cell:ExtremeOutlookCell,periodId:string,hazard:ExtremeHazardId):ExtremeProbabilityLevels|null{
+ const fields=cell.periods?.[periodId]?.probabilityFields;
+ const forKind=(kind:ExtremeHazardKind):ExtremeProbabilityLevels|null=>{
+  const values=fields?.[kind];
+  if(isCompleteExtremeProbabilityLevels(values))return [...values];
+  // A positive legacy signal remains usable at its support point. It does
+  // not establish complete field coverage or turn missing neighbours to zero.
+  const signal=extremeSignalForCell(cell,periodId,kind);
+  return signal&&signal.probability>0?[1,2,3,4].map(level=>level<=signal.intensity?signal.probability:0) as ExtremeProbabilityLevels:null;
+ };
+ if(hazard!=='overall')return EXTREME_PROBABILITY_KINDS.includes(hazard)?forKind(hazard):null;
+ let result:ExtremeProbabilityLevels|null=null;
+ for(const kind of EXTREME_PROBABILITY_KINDS){
+  const values=forKind(kind);if(!values)continue;
+  if(!result)result=[...values];else for(let index=0;index<4;index++)result[index]=Math.max(result[index],values[index]);
  }
- const signal=extremeSignalForCell(cell,periodId,hazard);if(!signal)return[0,0,0,0];
- return[1,2,3,4].map(level=>level<=signal.intensity?signal.probability:0) as [number,number,number,number];
+ return result;
 }
 
 export function extremeProbabilityOpacity(probability:number){return probability>=80?.82:probability>=60?.7:probability>=30?.54:probability>=10?.4:.3}

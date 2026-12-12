@@ -1,3 +1,5 @@
+import {isCompleteExtremeProbabilityLevels,type ExtremeProbabilityLevels} from './extremeOutlookProbability';
+
 export type ExtremeAreaIntensity=1|2|3|4;
 export type ExtremeAreaPaintCell={
  row?:number;
@@ -8,7 +10,7 @@ export type ExtremeAreaPaintCell={
  opacity?:number;
  probability?:number;
  intensity?:0|ExtremeAreaIntensity;
- probabilityLevels?:[number,number,number,number];
+ probabilityLevels?:ExtremeProbabilityLevels|null;
 };
 export type ExtremeAreaCanvasGrid={
  rows?:number;
@@ -28,7 +30,7 @@ export type ExtremeAreaGeoPoint={lon:number;lat:number};
 export type ExtremeAreaContour={intensity:ExtremeAreaIntensity;color:string;opacity:number;probability:number;rings:ExtremeAreaGeoPoint[][]};
 
 type GridPoint={x:number;y:number};
-type GridEdge={start:GridPoint;end:GridPoint};
+type GridEdge={start:GridPoint;end:GridPoint;noDataAdjacent?:boolean};
 type ProjectedPoint={x:number;y:number};
 type ProjectedContour=Omit<ExtremeAreaContour,'rings'>&{rings:ProjectedPoint[][]};
 type IndexedCell=ExtremeAreaPaintCell&{row:number;col:number};
@@ -57,8 +59,12 @@ function indexField(areas:ExtremeAreaPaintCell[],grid:ExtremeAreaCanvasGrid):Ind
 }
 
 function probabilityForLevel(cell:IndexedCell,level:ExtremeAreaIntensity,explicitLevels:boolean){
- if(explicitLevels)return Math.max(0,Math.min(100,finite(cell.probabilityLevels?.[level-1])));
- return cell.intensity===level?Math.max(0,Math.min(100,finite(cell.probability))):0;
+ if(explicitLevels)return cell.probabilityLevels![level-1];
+ return cell.intensity===level?cell.probability!:0;
+}
+
+function hasLegacyProbability(cell:IndexedCell){
+ return typeof cell.probability==='number'&&Number.isFinite(cell.probability)&&cell.probability>=0&&cell.probability<=100&&typeof cell.intensity==='number'&&Number.isInteger(cell.intensity)&&cell.intensity>=0&&cell.intensity<=4&&(cell.intensity!==0||cell.probability===0);
 }
 
 function bilinear(matrix:number[][],row:number,col:number){
@@ -66,14 +72,25 @@ function bilinear(matrix:number[][],row:number,col:number){
  return finite(matrix[row0]?.[col0])*(1-rowFraction)*(1-colFraction)+finite(matrix[row0]?.[col0+1])*(1-rowFraction)*colFraction+finite(matrix[row0+1]?.[col0])*rowFraction*(1-colFraction)+finite(matrix[row0+1]?.[col0+1])*rowFraction*colFraction;
 }
 
+/** Only outer-grid padding may lack a contributor. An unknown in-grid value
+ * with positive weight cannot be replaced by zero or normalized away. */
+function missingBilinearSupport(validity:boolean[][],row:number,col:number){
+ const row0=Math.floor(row),col0=Math.floor(col),rowFraction=row-row0,colFraction=col-col0,rows=validity.length,cols=validity[0]?.length||0;
+ const leftInGrid=col0>=0&&col0<cols,rightHasWeight=colFraction>0&&col0+1>=0&&col0+1<cols;
+ return row0>=0&&row0<rows&&(leftInGrid&&!validity[row0][col0]||rightHasWeight&&!validity[row0][col0+1])||rowFraction>0&&row0+1>=0&&row0+1<rows&&(leftInGrid&&!validity[row0+1][col0]||rightHasWeight&&!validity[row0+1][col0+1]);
+}
+
 function smoothRing(points:ExtremeAreaGeoPoint[],passes=2){let result=points;for(let pass=0;pass<passes;pass++){const next:ExtremeAreaGeoPoint[]=[];for(let index=0;index<result.length;index++){const current=result[index],following=result[(index+1)%result.length];next.push({lon:current.lon*.75+following.lon*.25,lat:current.lat*.75+following.lat*.25},{lon:current.lon*.25+following.lon*.75,lat:current.lat*.25+following.lat*.75})}result=next}return result}
 function ringArea(points:ExtremeAreaGeoPoint[]){let area=0;for(let index=0;index<points.length;index++){const current=points[index],next=points[(index+1)%points.length];area+=current.lon*next.lat-next.lon*current.lat}return area/2}
 
-function traceMask(mask:boolean[][],west:number,north:number,lonStep:number,latStep:number){
+function traceMask(mask:boolean[][],west:number,north:number,lonStep:number,latStep:number,noDataAt?:(row:number,col:number)=>boolean){
  const rows=mask.length,cols=mask[0]?.length||0,edges:GridEdge[]=[];
- for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){if(!mask[row][col])continue;if(!mask[row-1]?.[col])edges.push({start:{x:col,y:row},end:{x:col+1,y:row}});if(!mask[row]?.[col+1])edges.push({start:{x:col+1,y:row},end:{x:col+1,y:row+1}});if(!mask[row+1]?.[col])edges.push({start:{x:col+1,y:row+1},end:{x:col,y:row+1}});if(!mask[row]?.[col-1])edges.push({start:{x:col,y:row+1},end:{x:col,y:row}})}
+ for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){if(!mask[row][col])continue;if(!mask[row-1]?.[col])edges.push({start:{x:col,y:row},end:{x:col+1,y:row},noDataAdjacent:noDataAt?.(row-1,col)});if(!mask[row]?.[col+1])edges.push({start:{x:col+1,y:row},end:{x:col+1,y:row+1},noDataAdjacent:noDataAt?.(row,col+1)});if(!mask[row+1]?.[col])edges.push({start:{x:col+1,y:row+1},end:{x:col,y:row+1},noDataAdjacent:noDataAt?.(row+1,col)});if(!mask[row]?.[col-1])edges.push({start:{x:col,y:row+1},end:{x:col,y:row},noDataAdjacent:noDataAt?.(row,col-1)})}
  const byStart=new Map<string,number[]>();edges.forEach((edge,index)=>{const key=pointKey(edge.start),items=byStart.get(key)||[];items.push(index);byStart.set(key,items)});const unused=new Set(edges.map((_,index)=>index)),rings:ExtremeAreaGeoPoint[][]=[];
- while(unused.size){const first=unused.values().next().value as number,start=edges[first].start,ring:GridPoint[]=[start];let edgeIndex=first,closed=false;for(let guard=0;guard<=edges.length;guard++){if(!unused.delete(edgeIndex))break;const end=edges[edgeIndex].end;if(end.x===start.x&&end.y===start.y){closed=true;break}ring.push(end);const next=(byStart.get(pointKey(end))||[]).find(candidate=>unused.has(candidate));if(next===undefined)break;edgeIndex=next}if(!closed||ring.length<8)continue;const geographic=smoothRing(ring.map(point=>({lon:west+point.x*lonStep,lat:north-point.y*latStep})));if(Math.abs(ringArea(geographic))>=lonStep*latStep*2)rings.push(geographic)}
+ while(unused.size){const first=unused.values().next().value as number,start=edges[first].start,ring:GridPoint[]=[start];let edgeIndex=first,closed=false,touchesNoData=false;for(let guard=0;guard<=edges.length;guard++){if(!unused.delete(edgeIndex))break;touchesNoData||=!!edges[edgeIndex].noDataAdjacent;const end=edges[edgeIndex].end;if(end.x===start.x&&end.y===start.y){closed=true;break}ring.push(end);const next=(byStart.get(pointKey(end))||[]).find(candidate=>unused.has(candidate));if(next===undefined)break;edgeIndex=next}if(!closed||ring.length<8)continue;const points=ring.map(point=>({lon:west+point.x*lonStep,lat:north-point.y*latStep}));
+  // Chaikin would cut into a NoData hole or concave boundary. Preserve that
+  // ring's traced support boundary; distant and fully known rings stay unchanged.
+  const geographic=touchesNoData?points:smoothRing(points);if(Math.abs(ringArea(geographic))>=lonStep*latStep*2)rings.push(geographic)}
  return rings;
 }
 
@@ -83,24 +100,33 @@ function fieldComponents(mask:boolean[][],values:number[][]){
  return components;
 }
 
-function componentRings(component:{cells:GridPoint[]},globalWest:number,globalNorth:number,lonStep:number,latStep:number){
+function componentRings(component:{cells:GridPoint[]},globalWest:number,globalNorth:number,lonStep:number,latStep:number,noData:boolean[][]|null){
  const minX=Math.max(0,Math.min(...component.cells.map(point=>point.x))-1),maxX=Math.max(...component.cells.map(point=>point.x))+1,minY=Math.max(0,Math.min(...component.cells.map(point=>point.y))-1),maxY=Math.max(...component.cells.map(point=>point.y))+1,mask=Array.from({length:maxY-minY+1},()=>Array(maxX-minX+1).fill(false));
  for(const point of component.cells)mask[point.y-minY][point.x-minX]=true;
- return traceMask(mask,globalWest+minX*lonStep,globalNorth-minY*latStep,lonStep,latStep);
+ return traceMask(mask,globalWest+minX*lonStep,globalNorth-minY*latStep,lonStep,latStep,noData?(row,col)=>!!noData[row+minY]?.[col+minX]:undefined);
 }
 
 export function buildExtremeOutlookContours(areas:ExtremeAreaPaintCell[],grid:ExtremeAreaCanvasGrid,options:ExtremeAreaContourOptions={}){
  const indexed=indexField(areas,grid);if(!indexed)return[];
- const explicitLevels=indexed.cells.some(area=>Array.isArray(area.probabilityLevels)),minimumProbability=Math.max(0,Math.min(100,finite(options.minimumProbability,40))),extremeMinimumProbability=Math.max(0,Math.min(minimumProbability,finite(options.extremeMinimumProbability,5))),maximumProbability=Math.max(minimumProbability,Math.min(101,finite(options.maximumProbability,101))),coverage=Array.from({length:indexed.rows},()=>Array(indexed.cols).fill(0));
- for(const cell of indexed.cells)coverage[cell.row][cell.col]=1;
+ const explicitLevels=indexed.cells.some(area=>Object.hasOwn(area,'probabilityLevels')),minimumProbability=Math.max(0,Math.min(100,finite(options.minimumProbability,40))),extremeMinimumProbability=Math.max(0,Math.min(minimumProbability,finite(options.extremeMinimumProbability,5))),maximumProbability=Math.max(minimumProbability,Math.min(101,finite(options.maximumProbability,101))),coverage=Array.from({length:indexed.rows},()=>Array(indexed.cols).fill(0)),validity:boolean[][]=Array.from({length:indexed.rows},()=>Array(indexed.cols).fill(false)),validCells:IndexedCell[]=[];
+ for(const cell of indexed.cells){coverage[cell.row][cell.col]=1;const valid=explicitLevels?isCompleteExtremeProbabilityLevels(cell.probabilityLevels):hasLegacyProbability(cell);validity[cell.row][cell.col]=valid;if(valid)validCells.push(cell)}
+ if(!validCells.length)return[];
  const subdivisions=FIELD_SUBDIVISIONS,fineRows=(indexed.rows+FIELD_PADDING_STEPS*2)*subdivisions,fineCols=(indexed.cols+FIELD_PADDING_STEPS*2)*subdivisions,fineLatStep=grid.latStep/subdivisions,fineLonStep=grid.lonStep/subdivisions,globalNorth=indexed.north+FIELD_PADDING_STEPS*grid.latStep,globalWest=indexed.west-FIELD_PADDING_STEPS*grid.lonStep,contours:ExtremeAreaContour[]=[];
+ const noData=validity.some(row=>row.some(valid=>!valid))?Array.from({length:fineRows},(_,row)=>Array.from({length:fineCols},(_,col)=>missingBilinearSupport(validity,-FIELD_PADDING_STEPS+(row+.5)/subdivisions,-FIELD_PADDING_STEPS+(col+.5)/subdivisions))):null;
  for(const level of[1,2,3,4] as const){
   const threshold=level===4?extremeMinimumProbability:minimumProbability,nodeValues=Array.from({length:indexed.rows},()=>Array(indexed.cols).fill(0));
-  for(const cell of indexed.cells)nodeValues[cell.row][cell.col]=probabilityForLevel(cell,level,explicitLevels);
-  if(!indexed.cells.some(cell=>probabilityForLevel(cell,level,explicitLevels)>=threshold))continue;
+  let nodeMinimum=Number.POSITIVE_INFINITY,nodeMaximum=Number.NEGATIVE_INFINITY;
+  for(const cell of validCells){const probability=probabilityForLevel(cell,level,explicitLevels);nodeValues[cell.row][cell.col]=probability;nodeMinimum=Math.min(nodeMinimum,probability);nodeMaximum=Math.max(nodeMaximum,probability)}
+  if(nodeMaximum<threshold||nodeMinimum>=maximumProbability)continue;
+  // Compare weighted differences before dividing: a constant60% field must
+  // not become59.999... and hatch. Outside padding contributes zero coverage,
+  // and a genuine adjacent floating-point value retains its own sign.
+  // Nonnegative weights keep supported interpolation within the valid node
+  // bounds, so globally established comparisons need no per-pixel sampling.
+  const minimumOffsets=nodeMinimum>=threshold?null:nodeValues.map((row,y)=>row.map((probability,x)=>probability-threshold*coverage[y][x])),maximumOffsets=nodeMaximum<maximumProbability?null:nodeValues.map((row,y)=>row.map((probability,x)=>probability-maximumProbability*coverage[y][x]));
   const values=Array.from({length:fineRows},()=>Array(fineCols).fill(0)),mask=Array.from({length:fineRows},()=>Array(fineCols).fill(false));
-  for(let row=0;row<fineRows;row++)for(let col=0;col<fineCols;col++){const fieldRow=-FIELD_PADDING_STEPS+(row+.5)/subdivisions,fieldCol=-FIELD_PADDING_STEPS+(col+.5)/subdivisions,coverageValue=bilinear(coverage,fieldRow,fieldCol);if(coverageValue<COVERAGE_THRESHOLD)continue;const probability=bilinear(nodeValues,fieldRow,fieldCol)/coverageValue;values[row][col]=probability;mask[row][col]=probability>=threshold&&probability<maximumProbability}
-  for(const component of fieldComponents(mask,values)){const rings=componentRings(component,globalWest,globalNorth,fineLonStep,fineLatStep);if(!rings.length)continue;const roundedProbability=Math.min(100,Math.round(component.probability/5)*5),probability=Math.max(threshold,maximumProbability<101?Math.min(maximumProbability-1,roundedProbability):roundedProbability),color=options.colors?.[level]||DEFAULT_COLORS[level];contours.push({intensity:level,color,probability,opacity:Math.max(.34,Math.min(.7,probabilityOpacity(probability)-.04)),rings})}
+  for(let row=0;row<fineRows;row++)for(let col=0;col<fineCols;col++){if(noData?.[row][col])continue;const fieldRow=-FIELD_PADDING_STEPS+(row+.5)/subdivisions,fieldCol=-FIELD_PADDING_STEPS+(col+.5)/subdivisions,coverageValue=bilinear(coverage,fieldRow,fieldCol);if(coverageValue<COVERAGE_THRESHOLD)continue;const probability=bilinear(nodeValues,fieldRow,fieldCol)/coverageValue;values[row][col]=probability;mask[row][col]=(!minimumOffsets||bilinear(minimumOffsets,fieldRow,fieldCol)>=0)&&(!maximumOffsets||bilinear(maximumOffsets,fieldRow,fieldCol)<0)}
+  for(const component of fieldComponents(mask,values)){const rings=componentRings(component,globalWest,globalNorth,fineLonStep,fineLatStep,noData);if(!rings.length)continue;const roundedProbability=Math.min(100,Math.round(component.probability/5)*5),probability=Math.max(threshold,maximumProbability<101?Math.min(maximumProbability-1,roundedProbability):roundedProbability),color=options.colors?.[level]||DEFAULT_COLORS[level];contours.push({intensity:level,color,probability,opacity:Math.max(.34,Math.min(.7,probabilityOpacity(probability)-.04)),rings})}
  }
  return contours.sort((a,b)=>a.intensity-b.intensity||a.probability-b.probability);
 }

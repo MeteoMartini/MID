@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import ts from 'typescript-strada';
+import {build} from 'esbuild';
 
 const root=new URL('../',import.meta.url);
 const read=path=>readFile(new URL(path,root),'utf8');
@@ -26,7 +26,7 @@ const executable=source
   "const fetchWorkerJson=globalThis.__midTestFetchWorker;")
  .replaceAll("await import('./extremeWeatherOutlookDirect.generated.js')",
   "await globalThis.__midTestDirectImport()");
-const js=ts.transpileModule(executable,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+const js=(await build({stdin:{contents:executable,resolveDir:new URL('src/',root).pathname,loader:'ts'},bundle:true,platform:'node',format:'esm',target:'es2022',write:false,logLevel:'silent'})).outputFiles[0].text;
 assert.ok(!js.includes("from './workerClient'")&&!js.includes("from './cachePolicy'"));
 assert.ok(!js.includes("import('./extremeWeatherOutlookDirect.generated.js')"),'Beide optionalen Diensteinstiege müssen über denselben kontrollierten Import-Mock laufen');
 const saved={storage:globalThis.localStorage,fetch:globalThis.__midTestFetchWorker,importer:globalThis.__midTestDirectImport,read:globalThis.__midTestCacheRead,write:globalThis.__midTestCacheWrite};

@@ -148,6 +148,94 @@ try{
  assert.equal(assessExtremeOutlookPeriod(mismatchedGrid,'0-6','rain','extended').coverageIncomplete,true,'Widersprüchliche Rasteranzahlen beweisen keine vollständige Abdeckung.');
  for(const value of [undefined,null,'',false,'100',Number.NaN,Number.POSITIVE_INFINITY,-1,101])assert.equal(extremeOutlookCoveragePercent(value),null,'Fehlende oder ungültige Abdeckung ist unbekannt, nie pauschal 100%.');
  for(const value of [0,60,99.5,100])assert.equal(extremeOutlookCoveragePercent(value),value,'Echte numerische Abdeckung bleibt unverändert.');
+
+ // Execute the actual probability reader as well as the real contour builder.
+ // Partial overall maxima prove positive signals, but not an upper bound <60%.
+ {
+  const probabilityPath=path.join(tempDir,'extreme-probability-reader.mjs');
+  await build({stdin:{contents:"export {extremeProbabilityLevelsForCell} from './src/extremeWeatherOutlook.ts';",resolveDir:root,sourcefile:'extreme-probability-entry.ts',loader:'ts'},outfile:probabilityPath,bundle:true,platform:'node',format:'esm',target:'es2022',logLevel:'silent'});
+  const {extremeProbabilityLevelsForCell:levelsFor}=await import(pathToFileURL(probabilityPath).href);
+  const probabilityCell=(probabilityFields={},hazards={})=>({...cells[0],periods:{qa:{hazards,probabilityFields}}});
+  const originalLevels=[83.25,61.5,10,0],originalCell=probabilityCell({rain:originalLevels});
+  assert.deepEqual(levelsFor(originalCell,'qa','rain'),originalLevels,'Vollständige gültige Felder bleiben exakt erhalten, ohne Rundung oder Monotoniekorrektur.');
+  assert.deepEqual(originalLevels,[83.25,61.5,10,0],'Der Feldleser darf Originalwerte nicht mutieren.');
+  assert.deepEqual(levelsFor(probabilityCell({rain:[0,0,0,0]}),'qa','rain'),[0,0,0,0],'Echte Nullwerte bleiben gültige Konturstützung.');
+  assert.equal(levelsFor(probabilityCell(),'qa','rain'),null,'Fehlende Felder ohne Signal liefern keine erfundenen vier Nullen.');
+  for(const field of [undefined,null,Array(4),[55,,0,0],inheritedLevels,[null,0,0,0],[true,0,0,0],['55',0,0,0],[Number.NaN,0,0,0],[Number.POSITIVE_INFINITY,0,0,0],[-1,0,0,0],[101,0,0,0],[0,80,40,0]]){
+   assert.equal(levelsFor(probabilityCell({rain:field}),'qa','rain'),null,'Ungültige, geerbte oder sparse Feldwerte bleiben auch am Kontureingang unbekannt.');
+  }
+  assert.deepEqual(levelsFor(probabilityCell({rain:[55,30,0,0],wind:[45,40,5,0],unknown:[100,100,100,100]}),'qa','overall'),[55,40,5,0],'Die Gesamtlage verwendet ausschließlich Maxima gültiger bekannter Gefahren.');
+  assert.equal(levelsFor(probabilityCell({unknown:[100,100,100,100]}),'qa','overall'),null,'Ein unbekannter Gefahrenschlüssel erzeugt kein Gesamtfeld.');
+  assert.equal(levelsFor(probabilityCell({unknown:[100,100,100,100]}),'qa','unknown'),null,'Auch eine unbekannte Einzelauswahl darf kein Feld erfinden.');
+  const legacySignal={intensity:4,probability:5};
+  assert.deepEqual(levelsFor(probabilityCell({}, {rain:legacySignal}),'qa','rain'),[5,5,5,5],'Ein echtes positives Legacy-I4-Signal bleibt ohne neue Feldmetadaten nutzbar.');
+  assert.deepEqual(levelsFor(probabilityCell({rain:[0,80,40,0]}, {rain:legacySignal}),'qa','rain'),[5,5,5,5],'Ein ungültiges Feld darf ein separates gültiges positives Altsignal nicht verdecken.');
+  assert.equal(levelsFor(probabilityCell({}, {rain:{intensity:4,probability:0}}),'qa','rain'),null,'Ein Null-Legacy-Signal beweist kein vollständiges Nullfeld.');
+  for(const signal of [{intensity:4,probability:'5'},{intensity:4,probability:101},{intensity:9,probability:100},{intensity:4,probability:Number.NaN}])assert.equal(levelsFor(probabilityCell({}, {rain:signal}),'qa','rain'),null,'Ungültige Altsignale sind keine numerische Konturstützung.');
+  assert.deepEqual(levelsFor(probabilityCell({}, {rain:legacySignal,unknown:{intensity:99,probability:100},wind:{intensity:9,probability:100}}),'qa','overall'),[5,5,5,5],'Unbekannte oder ungültige Dominanz darf ein echtes bekanntes Altsignal nicht verdecken.');
+  assert.deepEqual(levelsFor(probabilityCell({}, {rain:{intensity:4,probability:1},wind:{intensity:2,probability:70}}),'qa','overall'),[70,70,1,1],'Ein seltenes I4 darf eine stärkere gültige I2-Wahrscheinlichkeit nicht aus dem Gesamtfeld verdrängen.');
+
+  const allKinds=['thunderstorm','rain','wind','snow','ice'];
+  const completeFields={thunderstorm:[0,0,0,0],rain:[55,0,0,0],wind:[0,0,0,0],snow:[0,0,0,0],ice:[0,0,0,0]};
+  const extendedFields={rain:[55,0,0,0],wind:[0,0,0,0],snow:[0,0,0,0]};
+  const period=(startHour=0,endHour=6)=>({id:'qa',label:'Synthetische Prüfung',startHour,endHour,start:new Date(0).toISOString(),end:new Date(21600000).toISOString()});
+  const makeField=(fieldsAt,periods=[period()],hazards={})=>({...data,periods,cells:Array.from({length:7*9},(_,index)=>{const row=Math.floor(index/9),col=index%9;return{id:`qa-${row}-${col}`,row,col,lat:7-row,lon:col,region:'Synthetische Testregion',elevationM:0,periods:{qa:{hazards:structuredClone(typeof hazards==='function'?hazards(row,col):hazards),probabilityFields:structuredClone(typeof fieldsAt==='function'?fieldsAt(row,col):fieldsAt)}}}}),grid:{rows:7,cols:9,latStep:1,lonStep:1,pointCount:7*9,bounds:{north:7,south:1,west:0,east:8}}});
+  const setFor=(field,hazard='overall')=>buildExtremeOutlookContourSet(field,'qa',hazard);
+  const ringContains=(ring,{lon,lat})=>{let inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if((a.lat>lat)!==(b.lat>lat)&&lon<(b.lon-a.lon)*(lat-a.lat)/(b.lat-a.lat)+a.lon)inside=!inside}return inside};
+  const contoursContain=(contours,point)=>contours.some(contour=>contour.rings.reduce((inside,ring)=>ringContains(ring,point)?!inside:inside,false));
+
+  const completeSet=setFor(makeField(completeFields));
+  assert.ok(completeSet.contours.length>0&&completeSet.hatchContours.length>0,'Alle fünf vollständig bekannten Kurzfristfelder erlauben die lokale unter-60%-Schraffur, auch mit freier Perioden-ID.');
+  const partialField=makeField({rain:[55,0,0,0]}),partialSet=setFor(partialField);
+  assert.deepEqual(partialSet.contours,completeSet.contours,'Ein positives bekanntes Gesamt-Untergrenzenfeld darf wegen anderer unbekannter Gefahren nicht verschwinden.');
+  assert.equal(partialSet.hatchContours.length,0,'Ein partielles Gesamtmaximum von 55% beweist nicht, dass die unbekannten Gefahren unter 60% liegen.');
+  assert.ok(setFor(partialField,'rain').hatchContours.length>0,'Die vollständig bekannte ausgewählte Einzelgefahr darf weiterhin geschraffiert werden.');
+  const legacySet=setFor(makeField({},[period()],Object.fromEntries(allKinds.map(kind=>[kind,{intensity:2,probability:55}]))));
+  assert.ok(legacySet.contours.length>0,'Reale positive Legacy-Signale behalten ihre Gesamtfüllung.');
+  assert.equal(legacySet.hatchContours.length,0,'Auch fünf Altsignale ersetzen nicht fünf vollständige I1–I4-Felder für eine Gesamt-Obergrenze.');
+  const localSet=setFor(makeField((row,col)=>col<=3?completeFields:{rain:[55,0,0,0]}));
+  assert.ok(contoursContain(localSet.hatchContours,{lon:1.5,lat:4.5}),'Ein vollständig belegter lokaler Teilbereich muss trotz anderer Datenlücken weiter geschraffiert bleiben.');
+  assert.ok(contoursContain(localSet.contours,{lon:5.5,lat:4.5}),'Der bekannte positive Füllbeleg bleibt auch im unvollständig bewerteten Teil erhalten.');
+  assert.equal(contoursContain(localSet.hatchContours,{lon:3.5,lat:4.5}),false,'Eine bilineare Stützung mit unbekannter Nachbarecke darf nicht durch Wegfiltern und Renormalisierung eine unter-60%-Aussage erhalten.');
+  assert.equal(contoursContain(localSet.hatchContours,{lon:5.5,lat:4.5}),false,'Unvollständige lokale Gefahrenabdeckung ist kein Schraffurnachweis.');
+  const holeSet=setFor(makeField((row,col)=>row===3&&col===4?{rain:[55,0,0,0]}:completeFields));
+  assert.ok(holeSet.hatchContours.length>0,'Eine einzelne Datenlücke schaltet nicht die gesamte gültige Schraffur ab.');
+  assert.equal(contoursContain(holeSet.hatchContours,{lon:4,lat:4}),false,'Ein unbekannter innerer Gesamt-Stützpunkt bleibt als Loch ausgespart.');
+  const rainRing=setFor(makeField((row,col)=>row===3&&col===4?{}:{rain:[55,0,0,0]},[period()],(row,col)=>row===3&&col===4?{}:{rain:{intensity:1,probability:55,metrics:{rainMm:25,windowHours:6}}}),'rain');
+  assert.ok(rainRing.areas.length>0,'Ein gültiger positiver Regenring mit Metadaten bleibt als benannte Fläche erhalten.');
+  assert.equal(contoursContain(rainRing.contours,{lon:4,lat:4}),false,'Das fehlende Ringzentrum wird durch benachbarte Legacy-Metadaten nicht aufgefüllt.');
+  assert.ok(rainRing.areas.every(area=>contoursContain([area.contour],{lon:area.longitude,lat:area.latitude})),'Jeder Flächenanker liegt im eigenen Evenodd-Gefahrenpolygon, nicht im NoData-Loch seines geometrischen Zentrums.');
+  // Fixed 49-cell counterexample: this interpolated L-shaped region has
+  // neither its centroid nor any original grid node inside its own polygon.
+  const sourceLabelStates=[0,80,80,80,0,80,null,80,0,0,80,0,80,80,null,80,0,0,80,0,0,0,80,null,80,80,0,80,80,80,0,null,null,80,80,0,0,80,80,80,0,0,80,80,80,null,80,80,80];
+  const sourceLabelFixture={...data,periods:[{...period(),id:'review'}],grid:{rows:7,cols:7,latStep:1,lonStep:1,pointCount:49,bounds:{north:53,south:47,west:7,east:13}},thresholds:{...data.thresholds,rain:{...data.thresholds.rain,levels:[20,35,50,70].map(value=>({values:{6:value}}))}},cells:sourceLabelStates.map((value,index)=>{const row=Math.floor(index/7),col=index%7;return{id:`${row}-${col}`,row,col,lat:53-row,lon:7+col,region:'Review region',periods:{review:{probabilityFields:value===null?{}:{rain:[value,0,0,0]},hazards:value>0?{rain:{intensity:1,probability:value,probabilityBand:'P2',drivers:[],subhazards:[],metrics:{rainMm:25,windowHours:6,gustKmh:85,terrain:'lowland'}}}:{}}}}})};
+  const sourceLabelSnapshot=JSON.stringify(sourceLabelFixture),sourceLabelSet=buildExtremeOutlookContourSet(sourceLabelFixture,'review','rain');
+  const unsupportedSourceArea=sourceLabelSet.areas.find(area=>area.id==='review:rain:I1:1-5:52.229:12.229');
+  assert.ok(unsupportedSourceArea,'Die tatsächlich modellierte L-Fläche ohne enthaltenen Rasterknoten muss erhalten bleiben.');
+  assert.equal(sourceLabelFixture.cells.some(cell=>contoursContain([unsupportedSourceArea.contour],cell)),false,'Die feste Gegenprobe muss den bisher ungesicherten Zweig ohne enthaltene Originalstützzelle erreichen.');
+  assert.ok(contoursContain([unsupportedSourceArea.contour],{lon:unsupportedSourceArea.longitude,lat:unsupportedSourceArea.latitude}),'Auch ohne enthaltene Originalstützzelle braucht die L-Fläche eine geprüfte interpolierte Labelposition innerhalb ihres eigenen Evenodd-Polygons.');
+  assert.ok(sourceLabelSet.areas.every(area=>contoursContain([area.contour],{lon:area.longitude,lat:area.latitude})),'Keine weitere Fläche derselben festen NoData-Maske darf ihr Label außerhalb setzen.');
+  assert.equal(unsupportedSourceArea.cell,sourceLabelFixture.cells.find(cell=>cell.id==='1-5'),'Eine interpolierte Labelposition darf den unveränderten ursprünglichen Metrikbeleg nicht ersetzen.');
+  assert.equal(unsupportedSourceArea.signal.hazard,'rain');
+  assert.equal(unsupportedSourceArea.probability,75);
+  assert.equal(unsupportedSourceArea.signal.metrics.rainMm,25);
+  assert.equal(JSON.stringify(sourceLabelFixture),sourceLabelSnapshot,'Die Labelsuche darf weder die Originalmaske noch ihre meteorologischen Werte verändern.');
+  const mixedProvenance=setFor(makeField({rain:[90,1,0,0]},[period()],{rain:{intensity:1,probability:90,metrics:{rainMm:25,windowHours:6}},wind:{intensity:2,probability:80,metrics:{gustKmh:100}}}));
+  const windAreas=mixedProvenance.areas.filter(area=>area.intensity===2);
+  assert.ok(windAreas.length>0,'Ein gültiges Wind-Altsignal mit I2/80% bleibt neben einem vollständigen I1-Regenfeld sichtbar.');
+  assert.ok(windAreas.every(area=>area.signal.hazard==='wind'&&area.probability===80&&area.signal.probability===80),'Die I2-Kontur stammt vom Wind-Altsignal; Regenmetadaten mit I2=1% dürfen nicht als Regen80% etikettiert werden.');
+
+  assert.equal(setFor(makeField(extendedFields,[period(24,48)])).hatchContours.length,0,'24–48h ist weiterhin Kurzfrist und verlangt fünf bekannte Gefahren.');
+  assert.ok(setFor(makeField(completeFields,[period(24,48)])).hatchContours.length>0,'Vollständige Kurzfrist bleibt bis einschließlich Ende48h schraffierbar.');
+  assert.ok(setFor(makeField(extendedFields,[period(48,72)])).hatchContours.length>0,'Ab Start48h reichen die drei tatsächlich vorgesehenen Langfristgefahren.');
+  assert.ok(setFor(makeField(extendedFields,[period(144,168)])).hatchContours.length>0,'Der letzte reguläre Langfristzeitraum behält seine drei Gefahren.');
+  for(const periods of [[],[{...period(),id:'anderer-Zeitraum'}],[period(),period()],[period('0',6)],[period(0,null)],[period(Number.NaN,6)],[period(0,Number.POSITIVE_INFINITY)],[period(-1,6)],[period(6,6)],[period(24,72)],[period(168,192)]]){
+   const unknownPeriod=setFor(makeField(completeFields,periods));
+   assert.deepEqual(unknownPeriod.contours,completeSet.contours,'Unbekannte oder widersprüchliche Bereichsmetadaten dürfen echte positive Füllung nicht abschalten.');
+   assert.equal(unknownPeriod.hatchContours.length,0,'Fehlende, doppelte, ungültige oder horizontüberschreitende Perioden sperren nur die unbelegte Gesamt-Schraffur.');
+  }
+  assert.equal(setFor(makeField({...completeFields,rain:[60,0,0,0]})).hatchContours.length,0,'Die obere Schraffurgrenze bleibt strikt: genau60% wird nicht geschraffiert.');
+ }
 }finally{fs.rmSync(tempDir,{recursive:true,force:true})}
 
 const panel=fs.readFileSync(path.join(root,'src','ExtremeWeatherOutlookPanel.tsx'),'utf8');

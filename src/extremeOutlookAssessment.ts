@@ -1,4 +1,5 @@
 import type {ExtremeHazardId,ExtremeHazardKind,ExtremeWeatherOutlook} from './extremeWeatherOutlook';
+import {EXTREME_PROBABILITY_KINDS,isCompleteExtremeProbabilityLevels} from './extremeOutlookProbability';
 
 /**
  * One grid traversal for the read-only extreme-outlook status. Coverage is
@@ -7,17 +8,12 @@ import type {ExtremeHazardId,ExtremeHazardKind,ExtremeWeatherOutlook} from './ex
  * This deliberately preserves the existing 65% extended-product admission
  * threshold and never changes the modeled hazard/contour calculation.
  */
-/** A present but invalid 4-level field is missing evidence, never an all-clear. */
-function completeProbabilityLevels(value:unknown):boolean{
- return Array.isArray(value)&&value.length===4&&[0,1,2,3].every(index=>Object.hasOwn(value,index)&&typeof value[index]==='number'&&Number.isFinite(value[index])&&value[index]>=0&&value[index]<=100)&&[1,2,3].every(index=>value[index]<=value[index-1]);
-}
-
 /** Missing coverage metadata is unknown, never an assumed 100%. */
 export function extremeOutlookCoveragePercent(value:unknown):number|null{
  return typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=100?value:null;
 }
 
-const SHORT_KINDS:readonly ExtremeHazardKind[]=['thunderstorm','rain','wind','snow','ice'];
+const SHORT_KINDS:readonly ExtremeHazardKind[]=EXTREME_PROBABILITY_KINDS;
 const EXTENDED_KINDS:readonly ExtremeHazardKind[]=['rain','wind','snow'];
 
 export function assessExtremeOutlookPeriod(
@@ -35,7 +31,7 @@ export function assessExtremeOutlookPeriod(
   const period=cell?.periods?.[periodId],fields=period?.probabilityFields;
   let assessed=false,visible=false;
   for(const kind of expectedKinds){
-   const levels=fields?.[kind],complete=completeProbabilityLevels(levels);
+   const levels=fields?.[kind],complete=isCompleteExtremeProbabilityLevels(levels);
    if(complete)counts[kind]++;
    if(hazard!=='overall'&&hazard!==kind)continue;
    assessed||=complete;
