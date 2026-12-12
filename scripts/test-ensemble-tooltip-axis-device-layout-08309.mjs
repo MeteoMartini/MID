@@ -11,7 +11,7 @@ const need=(scope,text,token)=>{if(!text.includes(token))failures.push(`${scope}
 const forbid=(scope,text,token)=>{if(text.includes(token))failures.push(`${scope}: unerlaubt ${token}`)};
 for(const token of [
   'onDismiss:()=>void',
-  'title="Zum Schließen antippen"',
+  'role="group" aria-label="Ensemble-Tagesdetails"',
   'onClick={close}',
   'if(insideTooltip)return',
   'onDismiss={tooltip.dismiss}',
