@@ -1,3 +1,10 @@
+## MID v0.9.85.604 · 2026-12-12 · Git-basierte Quellübertragung im geschützten Update-Verfahren
+
+- Einziger nativer Cutover-Kandidat auf promovierter .603; drei Installer-Spiegel exakt be39a205c29eef23481544b38c9b2534be924955 und merge-gebundene git-tree-v2-Policy.
+- Typisierte Event-/Merge-/Tree-/Projektionsidentität bleibt vom historischen Legacy-Paket getrennt. Historische ZIP-Belege und Recovery bleiben erhalten.
+- Der Owner hat den finalen Cutover-Kandidaten für die normale geschützte Source-Kette freigegeben; alle nativen Produktions-, Signatur-, Consumer-, Claim-, Deployment- und Promotionsgates bleiben zwingend. Release-Notizen und Ziel sind keine Produktionsfreigabe. Keine behauptete native Produktion vor tatsächlicher Promotion.
+- Explizite GET-only native Recovery-Beobachtung mit originalen signierten Claims, vollständiger Git-Projektion, typisiertem Receipt und wiederholtem Inventar-/Ref-Readback. Kein Redispatch, Claim-Refund oder Signatur-/Release-PASS aus Beobachtung; Legacy separat erhalten.
+
 ## MID v0.9.85.603 · 2026-12-11 · Verlässliche zeitnahe Qualifikation des neuen Update-Verfahrens
 
 - Q3g: zwei exakte Originaldonorblobs #1157 auf .602; neu rekonstruierter Host, nicht der lokal nicht abrufbare LW-Commit. Ausschließlich GET, ursprüngliche Publisher-Claim-Prüfer, zwei begrenzte Adapter und wiederholte Provenienz-/Policy-/Katalogprüfung; alle Autoritätsflags false.
