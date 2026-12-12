@@ -759,3 +759,5 @@ test('current Installer workflow mirrors have an explicitly reviewed inert and c
  const resolver=await readFile(new URL('../tools/ruc/resolve_fast_pages_base.py',import.meta.url),'utf8');
  assert.ok(resolver.includes("'"+blob+"': "+(signed?'(CATALOG_SIGNER_JOB,)':'()')),'missing exact RUC catalog profile');
 });
+
+await import('../tools/ci/native-recovery-authority.test.mjs');

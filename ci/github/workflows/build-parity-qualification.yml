@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - tools/ci/native-recovery-authority.mjs
+      - tools/ci/native-recovery-authority.test.mjs
+      - tools/ci/native-repair-admission.mjs
+      - tools/ci/native-repair-admission.test.mjs
       - tools/ci/protected-source-attestation.mjs
       - tools/ci/protected-source-attestation.test.mjs
       - tools/ci/build-once-ab.mjs
@@ -123,12 +127,28 @@ jobs:
           test "$GITHUB_REPOSITORY" = MeteoMartini/MID
           test "$GITHUB_REPOSITORY_ID" = 1305110795
           [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
-          main=$(gh api --method GET "repos/$GITHUB_REPOSITORY/branches/main")
-          stable=$(gh api --method GET "repos/$GITHUB_REPOSITORY/branches/mid-stable")
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            test "$HEAD_REPO" = MeteoMartini/MID
+            [[ "$PR_HEAD" =~ ^[a-f0-9]{40}$ ]]
+            [[ "$PR_BASE" =~ ^[a-f0-9]{40}$ ]]
+          fi
+          main=$(gh api --hostname github.com --method GET "repos/$GITHUB_REPOSITORY/branches/main")
+          stable=$(gh api --hostname github.com --method GET "repos/$GITHUB_REPOSITORY/branches/mid-stable")
           base=$(jq -er '.commit.sha' <<< "$main")
           [[ "$base" =~ ^[a-f0-9]{40}$ ]]
           stable_base=$(jq -er '.commit.sha' <<< "$stable")
           if [ "$stable_base" != "$base" ]; then
+            test "$GITHUB_EVENT_NAME" = pull_request
+            test "$HEAD_REPO" = MeteoMartini/MID
+            test "$PR_BASE" = "$base"
+            recovery_dir="$(mktemp -d "$RUNNER_TEMP/mid-owner-qa.XXXXXXXX")"
+            root_ref=chatgpt/v0.9.85.562-protected-recovery
+            root_sha="$(gh api --hostname github.com --method GET "repos/$GITHUB_REPOSITORY/branches/$root_ref" --jq '.commit.sha')"
+            [[ "$root_sha" =~ ^[a-f0-9]{40}$ ]]
+            for file in native-context.mjs native-candidate-pins.json; do
+              gh api --hostname github.com --method GET "repos/$GITHUB_REPOSITORY/contents/tools/recovery/$file?ref=$root_sha" --jq '.content' | base64 --decode > "$recovery_dir/$file"
+            done
+            MID_RECOVERY_ROOT_SHA="$root_sha" node "$recovery_dir/native-context.mjs" qa-admission
             node --test tools/ci/native-repair-admission.test.mjs
             node tools/ci/native-repair-admission.mjs
           else
@@ -137,7 +157,7 @@ jobs:
               exit 1
             fi
           fi
-          commit=$(gh api --method GET "repos/$GITHUB_REPOSITORY/git/commits/$GITHUB_SHA")
+          commit=$(gh api --hostname github.com --method GET "repos/$GITHUB_REPOSITORY/git/commits/$GITHUB_SHA")
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             test "$HEAD_REPO" = MeteoMartini/MID
             test "$PR_BASE" = "$base"
@@ -150,7 +170,7 @@ jobs:
           fi
           for branch in main mid-stable; do
             expected="$base"; if [ "$branch" = mid-stable ]; then expected="$stable_base"; fi
-            gh api --method GET "repos/$GITHUB_REPOSITORY/branches/$branch" | jq -e --arg branch "$branch" --arg base "$expected" '.name==$branch and .protected==true and .commit.sha==$base' >/dev/null
+            gh api --hostname github.com --method GET "repos/$GITHUB_REPOSITORY/branches/$branch" | jq -e --arg branch "$branch" --arg base "$expected" '.name==$branch and .protected==true and .commit.sha==$base' >/dev/null
           done
 
   independent_build:

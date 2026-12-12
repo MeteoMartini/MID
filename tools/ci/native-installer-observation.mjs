@@ -1,3 +1,4 @@
+import {verifyNativeRecoveryAuthority,recoveryStableSha} from './native-recovery-authority.mjs';
 // Explicit native recovery observation. GET-only; never refunds a reservation,
 // dispatches, reruns, merges, promotes, or infers release authority from a receipt.
 import {mkdtempSync,rmSync} from 'node:fs';
@@ -45,6 +46,7 @@ export async function observeNativeInstallerDispatch({identity,branch,receipt,ge
  validateReleaseIdentity(identity);
  if(identity.transport.kind!=='git-tree-v2'||identity.workflowSha!==identity.baseSha||!/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/.test(branch??'')||typeof get!=='function')fail('CONTEXT');
  const ref=receiptContext(receipt,identity);
+ if(identity.transport.recovery)await verifyNativeRecoveryAuthority({identity,get:async p=>{const r=await get(p);if(r?.status!==200)fail('RECOVERY_READ');return r.data;}});
  const read=async p=>{const r=await get(p);if(r?.status!==200)fail('READ');return r.data};
  const projection=verifyProjection(identity,sourceRoot);
  const baseVersion=packageVersion(await get('contents/package.json?ref='+identity.baseSha));
@@ -61,9 +63,9 @@ export async function observeNativeInstallerDispatch({identity,branch,receipt,ge
   const main=await read('branches/main'),stable=await read('branches/mid-stable');
   if(main?.name!=='main'||stable?.name!=='mid-stable'||main.protected!==true||stable.protected!==true||!SHA.test(main.commit?.sha??'')||!SHA.test(stable.commit?.sha??''))fail('REFS');
   let stage='MERGE_OBSERVED';
-  if(main.commit.sha===identity.mergeSha){if(stable.commit.sha!==identity.baseSha)fail('REFS');}
+  if(main.commit.sha===identity.mergeSha){if(stable.commit.sha!==recoveryStableSha(identity))fail('REFS');}
   else{
-   if(![identity.baseSha,main.commit.sha].includes(stable.commit.sha))fail('REFS');
+   if(![recoveryStableSha(identity),main.commit.sha].includes(stable.commit.sha))fail('REFS');
    const installed=await read('git/commits/'+main.commit.sha);
    const record=await collectStableReleaseIdentity(installed,read);
    if(!same(record,identity))fail('INSTALLED_IDENTITY');
@@ -103,18 +105,25 @@ export async function observeNativeInstallerDispatch({identity,branch,receipt,ge
  return {schema:'mid.native-installer-observation.v1',state:'OBSERVED_NATIVE_INSTALLER_TRACK_ONLY',deliveryStage:before.stage,runId:receipt.runId,installerAttempt:1,eventSha:identity.mergeSha,releaseIdentity:identity,claimRef:ref,claimCommitSha:bound.dispatchClaimSha,sourceClaimSha:bound.sourceClaimSha,jobCount:before.jobs.total_count,runStatus:before.run.status,runConclusion:before.run.conclusion,receiptMatched:true,receiptOriginalVerified:false,sourceProjectionVerified:true,...deny};
 }
 // Deliberately narrow wrapper: no arbitrary method/host and no POST adapter.
-// The existing exact-host API enforces the unchanged 42-request ceiling.
-export function nativeObservationGet(env,fetchImpl=globalThis.fetch){
+// Normal observations retain 42 GETs; typed incident recovery needs exactly
+// 24 additional authority GETs (two independent six-resource readbacks twice).
+export function nativeObservationGet(env,fetchImpl=globalThis.fetch,identity=null){
  if(typeof env?.GH_TOKEN!=='string'||env.GH_TOKEN.length<12)fail('TOKEN');
- const api=createInstallerApi(env,fetchImpl);
+ const recovery=Boolean(identity?.transport?.recovery);
+ if(recovery)validateReleaseIdentity(identity);
+ const api=createInstallerApi(env,fetchImpl,{nativeRecoveryReadOnly:recovery});
  return p=>{
-  if(typeof p!=='string'||!/^(?:branches\/(?:main|mid-stable)|pulls\/[1-9]\d*|rulesets\/(?:28565059|28564924)|(?:git\/commits|commits|git\/blobs)\/[a-f0-9]{40}|git\/trees\/[a-f0-9]{40}\?recursive=1|git\/ref\/tags\/mid-cd-claims\/(?:installer-dispatch\/[a-f0-9]{64}|v0(?:\.(?:0|[1-9]\d*)){3}\/[a-f0-9]{64})|contents\/(?:package\.json|\.github\/workflows\/install-mid\.yml)\?ref=[a-f0-9]{40}|actions\/runs\/[1-9]\d*(?:\/attempts\/1\/jobs\?per_page=100)?|actions\/workflows\/315863138\/runs\?head_sha=[a-f0-9]{40}&per_page=100)$/.test(p))fail('GET_PATH');
+  const authority=recovery&&[
+   'branches/chatgpt/v0.9.85.562-protected-recovery','rulesets/28641040',
+   'actions/runs/'+identity.transport.recovery.rootRunId+'/approvals'
+  ].includes(p);
+  if(typeof p!=='string'||(!authority&&!/^(?:branches\/(?:main|mid-stable)|pulls\/[1-9]\d*|rulesets\/(?:28565059|28564924)|(?:git\/commits|commits|git\/blobs)\/[a-f0-9]{40}|git\/trees\/[a-f0-9]{40}\?recursive=1|git\/ref\/tags\/mid-cd-claims\/(?:installer-dispatch\/[a-f0-9]{64}|v0(?:\.(?:0|[1-9]\d*)){3}\/[a-f0-9]{64})|contents\/(?:package\.json|\.github\/workflows\/install-mid\.yml)\?ref=[a-f0-9]{40}|actions\/runs\/[1-9]\d*(?:\/attempts\/1\/jobs\?per_page=100)?|actions\/workflows\/315863138\/runs\?head_sha=[a-f0-9]{40}&per_page=100)$/.test(p)))fail('GET_PATH');
   return api('GET',p);
  };
 }
 export async function runNativeInstallerObservation(input,env=process.env,fetchImpl=globalThis.fetch){
  if(!keys(input,'identity,branch,receipt,sourceRoot'))fail('INPUT');
- return observeNativeInstallerDispatch({...input,get:nativeObservationGet(env,fetchImpl)});
+ return observeNativeInstallerDispatch({...input,get:nativeObservationGet(env,fetchImpl,input.identity)});
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  try{if(process.argv.length!==2)fail('MODE');console.log(JSON.stringify(await runNativeInstallerObservation(JSON.parse(process.env.MID_NATIVE_INSTALLER_OBSERVATION??''))));}

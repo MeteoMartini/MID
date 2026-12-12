@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {qualifyNativeRepair} from './native-repair-admission.mjs';
 // Read-only admission before the existing Source merge reservation. No claims,
 // dispatches, candidate execution, reruns or independent release authority.
 import {execFileSync} from 'node:child_process';
@@ -15,9 +16,9 @@ function nativeTime(x){
  if(typeof x!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(x))fail('RUN_TIME');
  const t=Date.parse(x);if(!Number.isFinite(t)||new Date(t).toISOString()!==x.replace(/(\d\d:\d\d:\d\d)Z$/,'$1.000Z'))fail('RUN_TIME');return t;
 }
-function validateSnapshot(s){
+function validateSnapshot(s,recovery=null){
  const p=s?.scope;
- if(s?.schema!=='mid.merge-outcome-snapshot.v1'||p?.schema!=='mid.merge-outcome-scope.v1'||!positive(p.number)||![p.headSha,p.baseSha,p.workflowSha,s.syntheticSha,s.treeSha,s.stableSha].every(valid)||p.headSha===p.baseSha||p.workflowSha!==p.baseSha||s.stableSha!==p.baseSha||typeof p.branch!=='string'||!/^(codex|chatgpt)\/[^/]+(?:\/[^/]+)*$/.test(p.branch)||!positive(p.botRunId)||!positive(p.botAttempt))fail('SNAPSHOT');
+ if(s?.schema!=='mid.merge-outcome-snapshot.v1'||p?.schema!=='mid.merge-outcome-scope.v1'||!positive(p.number)||![p.headSha,p.baseSha,p.workflowSha,s.syntheticSha,s.treeSha,s.stableSha].every(valid)||p.headSha===p.baseSha||p.workflowSha!==p.baseSha||(s.stableSha!==p.baseSha&&!(recovery?.schema==='mid.native-repair-admission.v1'&&recovery.main===p.baseSha&&recovery.stable===s.stableSha&&recovery.head===p.headSha&&recovery.synthetic===s.syntheticSha&&recovery.qualificationOnly===true&&recovery.releaseAuthorized===false&&recovery.writeAuthorized===false))||typeof p.branch!=='string'||!/^(codex|chatgpt)\/[^/]+(?:\/[^/]+)*$/.test(p.branch)||!positive(p.botRunId)||!positive(p.botAttempt))fail('SNAPSHOT');
 }
 function runInventory(list,head){
  if(!positive(list?.total_count)||list.total_count>=100||!Array.isArray(list.workflow_runs)||list.workflow_runs.length!==list.total_count||new Set(list.workflow_runs.map(r=>r?.id)).size!==list.total_count||list.workflow_runs.some(r=>!positive(r?.id)||r.head_sha!==head))fail('RUN_INVENTORY');
@@ -29,8 +30,10 @@ function validateRunPR(run,s,now){
  const a=nativeTime(run.created_at),b=nativeTime(run.run_started_at),c=nativeTime(run.updated_at);
  if(a>b||b>c||c>now)fail('RUN_TIME');
 }
-export async function collectPremergeABAdmission({snapshot,root,get,download,invoke=execFileSync,now=Date.now(),stage='pre_merge'}){
- validateSnapshot(snapshot);
+export async function collectPremergeABAdmission({snapshot,root,get,download,invoke=execFileSync,now=Date.now(),stage='pre_merge',nativeRecovery=false}){
+ if(typeof nativeRecovery!=='boolean')fail('RECOVERY_MODE');
+ const recovery=nativeRecovery?await qualifyNativeRepair({get,head:snapshot?.scope?.headSha,synthetic:snapshot?.syntheticSha,prNumber:snapshot?.scope?.number,event:'pull_request'}):null;
+ validateSnapshot(snapshot,recovery);
  if(!['pre_ready','pre_merge'].includes(stage)||!Number.isSafeInteger(now)||now<1||typeof get!=='function'||typeof download!=='function')fail('INPUT');
  const s=snapshot.scope,prPath='pulls/'+s.number,runPath='actions/runs?head_sha='+s.headSha+'&per_page=100';
  const observe=async()=>{
@@ -78,6 +81,7 @@ export async function collectPremergeABAdmission({snapshot,root,get,download,inv
   const after=await readAB();if(!same(before,after))fail('AB_DRIFT');
   result={applicable:true,matchedPaths:first.matchedPaths,runId:id,attempt,version:payload.sourceRelease.version,sourceTree:payload.synthetic.tree.sha,observedArtifacts:before.selected,supersededRuns:before.superseded,ab:payload.ab,exactPayloadBytesVerified:true};
  }
+ if(nativeRecovery){const finalRecovery=await qualifyNativeRepair({get,head:snapshot.scope.headSha,synthetic:snapshot.syntheticSha,prNumber:snapshot.scope.number,event:'pull_request'});if(!same(recovery,finalRecovery))fail('RECOVERY_DRIFT');}
  const last=await observe();
  const facts=({list,...identity})=>identity;
  if(!same(facts(first),facts(last))||!same(workflow,await get('actions/workflows/build-parity-qualification.yml')))fail('FINAL_DRIFT');

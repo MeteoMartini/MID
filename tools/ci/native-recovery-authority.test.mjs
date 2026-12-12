@@ -1,0 +1,89 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {validateReleaseIdentity} from './git-native-shadow/release-identity-v2.mjs';
+import {NATIVE_RECOVERY_ROOT as root,NATIVE_RECOVERY_MAIN as base,NATIVE_RECOVERY_STABLE as stable,validateNativeRecoveryShape,recoveryStableSha,verifyNativeRecoveryAuthority} from './native-recovery-authority.mjs';
+const own={id:1305110795,full_name:'MeteoMartini/MID'},head='b'.repeat(40),merge='c'.repeat(40),rootSha='d'.repeat(40);
+function fixture(){
+ const identity={schema:'mid.release-identity.v2',repository:own.full_name,repositoryId:own.id,pr:1165,version:'0.9.85.604',baseSha:base,workflowSha:base,headSha:head,mergeSha:merge,mergeTreeSha:'e'.repeat(40),sourceRunId:100,sourceAttempt:1,transport:{kind:'git-tree-v2',eventSha:merge,projection:'mid.prebuild-source.v1',sourceInventorySha256:'f'.repeat(64),sourcePaths:4400,recovery:{stableSha:stable,predecessorRunId:48964386335,rootRunId:300,rootSha,failedBotRunId:200}}};
+ const manifest={operation:'recover',pr:1165,headSha:head,baseSha:base,sourceRunId:100,failedBotRunId:200};
+ const challenge='MID-RECOVERY-V1 '+rootSha+' '+createHash('sha256').update(JSON.stringify(manifest)).digest('hex');
+ const data={
+ 'actions/runs/300':{id:300,run_attempt:1,path:'.github/workflows/release-train-preflight.yml',event:'workflow_dispatch',head_branch:root,head_sha:rootSha,repository:own,head_repository:own,status:'in_progress',conclusion:null,run_started_at:'2026-12-12T13:00:00Z',updated_at:'2026-12-12T13:00:01Z'},
+ 'actions/runs/300/approvals':[{state:'approved',user:{id:75040651},comment:challenge,environments:[{id:7,name:'mid-release-maintenance'}]}],
+ ['branches/'+root]:{name:root,protected:true,commit:{sha:rootSha}},
+ 'rulesets/28641040':{id:28641040,name:'MID Protected Recovery Root',source:own.full_name,source_type:'Repository',created_at:'2026-12-03T08:36:14.553Z',updated_at:'2026-12-03T08:36:14.597Z',target:'branch',enforcement:'active',bypass_actors:[{actor_id:75040651,actor_type:'User',bypass_mode:'always'}],rules:[{type:'deletion'},{type:'non_fast_forward'},{type:'update'}],conditions:{ref_name:{exclude:[],include:['refs/heads/'+root]}}},
+ 'actions/runs/48964386335':{id:48964386335,run_attempt:1,path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',head_sha:base,status:'completed',conclusion:'failure',repository:own,head_repository:own},
+ 'actions/runs/200':{id:200,run_attempt:1,path:'.github/workflows/agent-source-release.yml',event:'workflow_run',head_sha:base,status:'completed',conclusion:'failure',repository:own,head_repository:own}
+ };let reads=0;return {identity,data,get:async p=>{reads++;assert.ok(Object.hasOwn(data,p),'unmodelled GET '+p);return structuredClone(data[p]);},count:()=>reads};
+}
+test('native recovery preserves actual PR base and distinct promoted Stable; grants no write authority',async()=>{const f=fixture();assert.equal(validateReleaseIdentity(f.identity),true);assert.equal(validateNativeRecoveryShape(f.identity).stableSha,stable);assert.equal(recoveryStableSha(f.identity),stable);assert.notEqual(f.identity.baseSha,stable);const r=await verifyNativeRecoveryAuthority({...f,requireRunning:true});assert.equal(r.writeAuthorized,false);assert.equal(r.releaseAuthorized,false);assert.equal(f.count(),12);});
+test('ordinary identities retain exact existing base semantics',()=>{const f=fixture();delete f.identity.transport.recovery;assert.equal(validateReleaseIdentity(f.identity),true);assert.equal(recoveryStableSha(f.identity),base);});
+for(const [name,mutate] of [
+ ['foreign PR',f=>f.identity.pr++],['changed promoted Stable',f=>f.identity.transport.recovery.stableSha=head],['different failed predecessor',f=>f.identity.transport.recovery.predecessorRunId++],['different base',f=>f.identity.baseSha=head],['different workflow',f=>f.identity.workflowSha=head],['unknown recovery field',f=>f.identity.transport.recovery.extra=true],
+ ['normal publisher impersonates root',f=>f.data['actions/runs/300'].path='.github/workflows/agent-source-release.yml'],['untrusted root branch',f=>f.data['actions/runs/300'].head_branch='chatgpt/untrusted'],['wrong root commit',f=>f.data['actions/runs/300'].head_sha=head],['foreign repository',f=>f.data['actions/runs/300'].repository={id:7}],['second root attempt',f=>f.data['actions/runs/300'].run_attempt=2],['drifted protected root',f=>f.data['branches/'+root].commit.sha=head],['unprotected root',f=>f.data['branches/'+root].protected=false],
+ ['approval missing',f=>f.data['actions/runs/300/approvals']=[]],['wrong approver',f=>f.data['actions/runs/300/approvals'][0].user.id=7],['approval challenge drift',f=>f.data['actions/runs/300/approvals'][0].comment+='x'],['wrong environment',f=>f.data['actions/runs/300/approvals'][0].environments[0].name='other'],
+ ['disabled root guard',f=>f.data['rulesets/28641040'].enforcement='disabled'],['App root bypass',f=>f.data['rulesets/28641040'].bypass_actors.push({actor_id:5059236,actor_type:'Integration',bypass_mode:'always'})],['root exclusions',f=>f.data['rulesets/28641040'].conditions.ref_name.exclude=['refs/heads/*']],
+ ['retried predecessor',f=>f.data['actions/runs/48964386335'].run_attempt=2],['successful predecessor',f=>f.data['actions/runs/48964386335'].conclusion='success'],['running failed publisher',f=>f.data['actions/runs/200'].status='in_progress'],['different publisher base',f=>f.data['actions/runs/200'].head_sha=head]
+])test('recovery denies '+name,async()=>{const f=fixture();mutate(f);await assert.rejects(verifyNativeRecoveryAuthority({...f,requireRunning:true}),/MID_NATIVE_RECOVERY_/);});
+test('root final-readback drift remains a terminal denial',async()=>{const f=fixture();let reads=0;const get=f.get;f.get=p=>{if(++reads===7)f.data['branches/'+root].commit.sha=head;return get(p);};await assert.rejects(verifyNativeRecoveryAuthority(f),/MID_NATIVE_RECOVERY_/);});
+test('completed root may be audited, never used to dispatch again',async()=>{const f=fixture();f.data['actions/runs/300'].status='completed';f.data['actions/runs/300'].conclusion='success';await verifyNativeRecoveryAuthority(f);await assert.rejects(verifyNativeRecoveryAuthority({...f,requireRunning:true}),/ROOT_RUN/);});
+
+import {dispatchNativeInstallerOnce} from './native-installer-dispatch.mjs';
+import {readFileSync} from 'node:fs';
+import {claimIdentity} from './cd-atomic-claim.mjs';
+function dispatchFixture(){
+ const f=fixture(),i=f.identity,bot={id:333327823,login:'mid-release-bot-meteomartini[bot]',type:'Bot'};
+ const bytes=Buffer.from(JSON.stringify({version:'0.9.85.603'}));
+ const hash=createHash('sha1').update(Buffer.from('blob '+bytes.length+'\0')).update(bytes).digest('hex');
+ const profile=readFileSync(new URL('../../ci/github/staged/native-install-mid.yml',import.meta.url));
+ const branch='chatgpt/v0.9.85.604-native-fixture-recovery';
+ Object.assign(f.data,{
+  ['contents/package.json?ref='+base]:{type:'file',path:'package.json',sha:hash,size:bytes.length,encoding:'base64',content:bytes.toString('base64')},
+  'pulls/1165':{number:1165,state:'closed',merged:true,draft:false,merged_by:bot,merge_commit_sha:i.mergeSha,head:{sha:i.headSha,ref:branch,repo:own},base:{sha:base,ref:'main',repo:own}},
+  'actions/runs/100':{id:100,run_attempt:1,workflow_id:358449552,path:'.github/workflows/chatgpt-pr-gate.yml',event:'pull_request',status:'completed',conclusion:'success',head_sha:head,head_branch:branch,repository:own,head_repository:own},
+  ['git/commits/'+merge]:{sha:merge,tree:{sha:i.mergeTreeSha},parents:[{sha:base}],message:'MID Agent-Release PR #1165'},
+  'actions/workflows/315863138':{id:315863138,path:'.github/workflows/install-mid.yml',state:'active'},
+  ['contents/.github/workflows/install-mid.yml?ref='+merge]:{type:'file',path:'.github/workflows/install-mid.yml',sha:createHash('sha1').update('blob '+profile.length+'\0').update(profile).digest('hex')},
+  ['actions/workflows/315863138/runs?head_sha='+merge+'&per_page=100']:{total_count:0,workflow_runs:[]},
+  'branches/main':{protected:true,commit:{sha:merge}},'branches/mid-stable':{protected:true,commit:{sha:stable}},
+  'actions/runs/400':{id:400,workflow_id:315863138,path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',head_branch:'main',head_sha:merge,repository:own,head_repository:own,actor:bot,triggering_actor:bot,run_attempt:1}
+ });
+ const claims=[],posts=[],receipts=[];
+ const get=async p=>p.startsWith('git/ref/tags/mid-cd-claims/installer-dispatch/')?{status:404,data:{message:'Not Found',documentation_url:'https://docs.github.com/rest/git/refs'}}:{status:200,data:await f.get(p)};
+ const args={identity:i,branch,publisherRunId:300,publisherAttempt:1,get,post:async(p,b)=>{posts.push([p,b]);return {status:200,data:{workflow_run_id:400,run_url:'https://api.github.com/repos/MeteoMartini/MID/actions/runs/400',html_url:'https://github.com/MeteoMartini/MID/actions/runs/400'}}},acquire:async(scope,owner)=>{claims.push([scope,owner]);return {acquired:true,ref:claimIdentity(scope).ref,commitSha:'f'.repeat(40)};},verifyClaim:async()=>{},recordReceipt:async r=>receipts.push(r)};
+ return {...f,args,claims,posts,receipts};
+}
+test('native recovery dispatch keeps actual merge base, promoted Stable and typed root owner separate',async()=>{const f=dispatchFixture(),r=await dispatchNativeInstallerOnce(f.args);assert.equal(r.runId,400);assert.equal(f.claims.length,1);assert.equal(f.claims[0][0].baseSha,base);assert.equal(f.claims[0][1],'native-recovery-dispatch:300:1:100');assert.equal(f.posts.length,1);assert.equal(f.posts[0][1].inputs.expected_event_sha,merge);assert.equal(Object.hasOwn(f.posts[0][1].inputs,'expected_package_sha'),false);assert.equal(f.receipts[0].releaseIdentity.transport.recovery.stableSha,stable);});
+for(const [name,mutate] of [
+ ['missing native owner approval',f=>f.data['actions/runs/300/approvals']=[]],
+ ['wrong root publisher',f=>f.args.publisherRunId=200],
+ ['wrong promoted Stable',f=>f.data['branches/mid-stable'].commit.sha=base],
+ ['existing Installer',f=>f.data['actions/workflows/315863138/runs?head_sha='+merge+'&per_page=100']={total_count:1,workflow_runs:[{id:400}]}]
+])test('recovery '+name+' prevents both reservation and POST',async()=>{const f=dispatchFixture();mutate(f);await assert.rejects(dispatchNativeInstallerOnce(f.args));assert.equal(f.claims.length,0);assert.equal(f.posts.length,0);});
+test('recovery final Stable drift after reservation prevents POST',async()=>{const f=dispatchFixture(),acquire=f.args.acquire;f.args.acquire=async(...args)=>{const r=await acquire(...args);f.data['branches/mid-stable'].commit.sha=head;return r;};await assert.rejects(dispatchNativeInstallerOnce(f.args),/REF_DRIFT/);assert.equal(f.claims.length,1);assert.equal(f.posts.length,0);});
+test('recovery unknown POST result never retries or replenishes its claim',async()=>{const f=dispatchFixture();let posts=0;f.args.post=async()=>{posts++;throw Error('response lost');};await assert.rejects(dispatchNativeInstallerOnce(f.args),/POST_UNKNOWN/);assert.equal(posts,1);assert.equal(f.claims.length,1);assert.equal(f.receipts.length,0);});
+
+test('App-hidden root actors require the exact owner-verified policy snapshot',async()=>{const f=fixture();delete f.data['rulesets/28641040'].bypass_actors;await verifyNativeRecoveryAuthority(f);f.data['rulesets/28641040'].updated_at='2026-12-03T08:36:14.598Z';await assert.rejects(verifyNativeRecoveryAuthority(f),/ROOT_POLICY/);});
+
+// Real host adapter: root proof endpoints and a measured 42+24 read ceiling.
+import {nativeObservationGet} from './native-installer-observation.mjs';
+import {createInstallerApi} from './mid-installer-dispatch.mjs';
+test('typed recovery GET adapter admits only exact owner-root proof endpoints within 66 reads',async()=>{
+ const f=fixture(),paths=[],fetcher=async(url,o)=>{assert.equal(o.method,'GET');assert.equal(o.redirect,'error');paths.push(url);const r=new Response('{}',{headers:{'content-type':'application/json'}});Object.defineProperty(r,'url',{value:url});return r;};
+ const get=nativeObservationGet({GH_TOKEN:'x'.repeat(12)},fetcher,f.identity);
+ for(const p of ['branches/'+root,'rulesets/28641040','actions/runs/300/approvals'])await get(p);
+ for(let i=3;i<66;i++)await get('branches/main');
+ await assert.rejects(get('branches/main'),/REQUEST_LIMIT/);assert.equal(paths.length,66);
+ for(const p of ['actions/runs/301/approvals','rulesets/1','branches/other','actions/runs/300/rerun'])await assert.rejects(async()=>get(p),/GET_PATH/);
+ assert.equal(paths.length,66);
+});
+test('ordinary adapter cannot read recovery proof endpoints and preserves 42-read bound',async()=>{
+ let calls=0;const get=nativeObservationGet({GH_TOKEN:'x'.repeat(12)},async(url)=>{calls++;const r=new Response('{}',{headers:{'content-type':'application/json'}});Object.defineProperty(r,'url',{value:url});return r;});
+ for(const p of ['branches/'+root,'rulesets/28641040','actions/runs/300/approvals'])await assert.rejects(async()=>get(p),/GET_PATH/);
+ for(let i=0;i<42;i++)await get('branches/main');await assert.rejects(get('branches/main'),/REQUEST_LIMIT/);assert.equal(calls,42);
+});
+test('additional recovery read budget cannot authorize a mutation',async()=>{
+ let calls=0;const api=createInstallerApi({GH_TOKEN:'x'.repeat(12)},async()=>{calls++;throw Error('must not fetch')},{nativeRecoveryReadOnly:true});
+ for(const method of ['POST','PUT','PATCH','DELETE'])await assert.rejects(api(method,'branches/main',{}),/RECOVERY_READ_ONLY/);assert.equal(calls,0);
+});
