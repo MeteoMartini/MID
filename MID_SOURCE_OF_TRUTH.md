@@ -1,3 +1,28 @@
+# MID v0.9.85.604 · Git-basierte Quellübertragung im geschützten Update-Verfahren
+
+- Basis: promovierte v0.9.85.603 b8d6fc27364fdc86dbec6d560ab727e1ff4394f0; Original-Installer 48950367252/1 und Post-Qualifikation 48951959632/1 SUCCESS.
+- Q3f belegt echte Produktionsprofil-/Payloadparität; Q3g ist authentifizierte historische Nicht-Replay-Beobachtung. Tatsächliche native Signer-/Consumer-/Reservierungs-/Fence-/Recovery- und vollständige Q1–Q4-Abnahme bleiben Pflicht vor Aktivierung. #526 bleibt bis vollständiger vertraglicher Abschlussabnahme offen.
+
+# MID v0.9.85.603 · Verlässliche zeitnahe Qualifikation des neuen Update-Verfahrens
+
+- Main=mid-stable=latest v0.9.85.602 e2a34e885aa2b2820bd8f8d7e485d4d3e60449f0; Source48769026213/1, A/B48769026242/1, Bot48770620288/2 und Installer48773104227/1 SUCCESS.
+- Postpromotion48775588517/2 tlog HTTP500; keine native Q3f-Abnahme. #526/7624283018; Legacy bleibt operativ bis vollständiger native Q3f/Q3g/Q4 und promoviertem Cutover.
+
+# MID v0.9.85.602 · Robustere Vorbereitung des Git-nativen Update-Verfahrens
+
+- Main=mid-stable=latest v0.9.85.601 5908efac038c60e16c05269fa7c2ba97e3a1ecf0; Release477722952; Installer48719433334/1 und geschützte Nachabnahme48722095380/1 SUCCESS.
+- Migrationsowner #526; Donors #1149 und #1154 bleiben bis belegtem Stable-Transfer erhalten. Referenz https://github.com/MeteoMartini/MID/issues/526#issuecomment-7612149143. Versionsspiegel nur autorisierter Releaseprozess.
+
+# MID v0.9.85.601 · Geschützter Vergleich der Git-Quellprojektion
+
+- Main=mid-stable=latest v0.9.85.600 a4f273073afe73dd12a0e28c589a86f2aea0417a; Installer48639420068 und nachgeschützte Qualifikation48643574026 success.
+- Komponentenimport #1149/7824ed73d2af9c8316358acb50ebe58010bd9252 plus opt-in Q3f; kein Cutover, kein zusätzlicher Publisher. Versionsspiegel ausschließlich durch Original-Releaseprozess synchronisieren.
+
+# MID v0.9.85.600 · Zuverlässigere Vorbereitung von App-Updates
+
+- main=mid-stable=latest v0.9.85.599 2a8373d6e2fe8877509a1c7baf8fdc3d23807eda; Installer48591112323 success.
+- Versionsspiegel bleiben bis Installer auf .599; keine Gate-, Rechte-, Ruleset- oder Secretänderung.
+
 # MID v0.9.85.599 · Verlässlichere Wetterwerte für Apple-Widgets
 
 - main=mid-stable=Tag/latest .598 aa952c418a2a9b431143c39b3829521a70b581a9; Source 48474812275, Publisher 48476095814, Installer 48476287390 success. Neue native QA und Queue-/Claim-/Review-Prüfung erforderlich.

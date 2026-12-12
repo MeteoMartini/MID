@@ -1,6 +1,8 @@
 // Native, read-only host for the existing Stable successor recheck planner.
 // No enrollment, retry, Ready, claim, release, or reuse authority.
 import {execFileSync} from 'node:child_process';
+import {successorMissingTarget} from './activate-release-successor.mjs';
+import {readSuccessorJobLog} from './successor-job-log.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
@@ -56,11 +58,19 @@ export async function verifyNativeHost({env,event,stableSha,workflowBytes,get}){
  for(const ref of refs)verifyWorkflowBlob(await get('contents/'+WORKFLOW+'?ref='+ref),hash);
  return {candidate,workflowBlob:hash};
 }
+// Query the complete original qualification scope, not unrelated comment/schedule runs.
+// Keep the existing completeness bound and reject any server-side filter mismatch.
+export async function originalQualificationInventory(get,stableSha){
+ if(typeof get!=='function'||!sha(stableSha))fail('INPUT');
+ const result=await get('actions/workflows/'+QID+'/runs?head_sha='+stableSha+'&event=workflow_run&per_page=100');
+ if(!Array.isArray(result?.workflow_runs)||result.workflow_runs.some(r=>r?.workflow_id!==QID||r.path!==QUAL||r.event!=='workflow_run'))fail('ORIGINAL_SCOPE');
+ return result;
+}
 export async function collectNativeRecheck({stableSha,version,expectedCandidate=null,get,readLog,plan,pause=()=>new Promise(r=>setTimeout(r,10000))}){
  if(!sha(stableSha)||!/^0(?:\.(?:0|[1-9]\d*)){3}$/.test(version??'')||[get,readLog,plan,pause].some(f=>typeof f!=='function'))fail('INPUT');
  let selection;
  for(let i=0;i<6;i++){
-  selection=selectQualification(await get('actions/runs?head_sha='+stableSha+'&per_page=100'),stableSha);
+  selection=selectQualification(await originalQualificationInventory(get,stableSha),stableSha);
   if(selection.reason!=='ORIGINAL_NOT_TERMINAL'||i===5)break;
   await pause();
  }
@@ -73,18 +83,31 @@ export async function collectNativeRecheck({stableSha,version,expectedCandidate=
  if(expectedCandidate&&(result.candidate.pr!==expectedCandidate.pr||result.candidate.headSha!==expectedCandidate.headSha))fail('EVENT_CANDIDATE_DRIFT');
  return {...result,...deny};
 }
+// Fixed diagnostic classes only: never print endpoint, API body, CLI stderr or cause.
+export function nativeRecheckJson(path,invoke=execFileSync){
+ const lane=path.startsWith('contents/')?'CONTENTS':path.startsWith('actions/')?'ACTIONS':path.startsWith('branches/')?'REFS':path.startsWith('pulls')?'PULLS':path.startsWith('git/')?'GIT':path.startsWith('issues/')?'COMMENT':'OTHER';
+ let raw;
+ try{raw=invoke('gh',['api','--method','GET','repos/'+REPO+'/'+path],{encoding:'utf8',timeout:20000,maxBuffer:8388608,stdio:['ignore','pipe','pipe']});}
+ catch(e){
+  // Preserve the established HTTP404 proof for the planner, never broaden it.
+  const missing=successorMissingTarget(e);
+  if(missing)throw Object.assign(Error('MID_NATIVE_RECHECK_'+lane+'_HTTP404'),{status:404});
+  const kind=e?.code==='ETIMEDOUT'?'TIMEOUT':e?.code==='ENOBUFS'?'SIZE':'TRANSPORT';
+  fail(lane+'_'+kind);
+ }
+ try{return JSON.parse(raw);}catch{fail(lane+'_JSON');}
+}
 async function main(){
  const env=process.env, stableSha=env.MID_RECHECK_STABLE_SHA;
- const {planSuccessorRecheck,successorMissingTarget}=await import('./activate-release-successor.mjs');
+ const {planSuccessorRecheck}=await import('./activate-release-successor.mjs');
  if(!sha(stableSha)||execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8',timeout:10000}).trim()!==stableSha||typeof env.GH_TOKEN!=='string'||env.GH_TOKEN.length<12)fail('CHECKOUT');
  const event=JSON.parse(readFileSync(env.GITHUB_EVENT_PATH,'utf8'));
- const gh=p=>execFileSync('gh',['api','--method','GET','repos/'+REPO+'/'+p],{encoding:'utf8',timeout:20000,maxBuffer:8388608,stdio:['ignore','pipe','pipe']});
- const get=async p=>{try{return JSON.parse(gh(p))}catch(e){if(successorMissingTarget(e))throw Object.assign(Error('MID_NATIVE_RECHECK_NATIVE_404'),{status:404});throw e}};
+ const get=async p=>nativeRecheckJson(p);
  const version=JSON.parse(readFileSync('package.json','utf8')).version;
  const baseline=JSON.parse(readFileSync('MID_BASELINE.json','utf8')),contracts=JSON.parse(readFileSync('contracts/index.json','utf8'));
  if(version!==baseline.version||version!==baseline.releaseVersion||version!==contracts.releaseVersion||!readFileSync('MID_SOURCE_OF_TRUTH.md','utf8').startsWith('# MID v'+version+' '))fail('VERSION_DRIFT');
  const host=await verifyNativeHost({env,event,stableSha,workflowBytes:readFileSync(WORKFLOW),get});
- const result=await collectNativeRecheck({stableSha,version,expectedCandidate:host.candidate,get,readLog:async j=>{if(!pos(j))fail('LOG_ID');return gh('actions/jobs/'+j+'/logs')},plan:planSuccessorRecheck});
+ const result=await collectNativeRecheck({stableSha,version,expectedCandidate:host.candidate,get,readLog:async j=>readSuccessorJobLog(j),plan:planSuccessorRecheck});
  console.log(JSON.stringify({schema:'mid.native-successor-recheck.v1',stableSha,version,workflowBlob:host.workflowBlob,observerRunId:Number(env.GITHUB_RUN_ID),observerAttempt:Number(env.GITHUB_RUN_ATTEMPT),event:env.GITHUB_EVENT_NAME,...result}));
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error(/^MID_(?:NATIVE_RECHECK|SUCCESSOR)_[A-Z0-9_]+$/.test(e?.message??'')?e.message:'MID_NATIVE_RECHECK_UNVERIFIED');process.exitCode=1});

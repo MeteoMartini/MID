@@ -1456,7 +1456,7 @@ footer .data-disclaimer{grid-column:1/-1;display:block;margin-top:5px;color:var(
 .settings-content{min-width:0;overflow:auto;padding:22px}.settings-section{max-width:900px}.settings-section>header{margin-bottom:16px}.settings-section>header h3{margin:3px 0 0;font-size:24px}.settings-section>header p{max-width:720px;margin:7px 0 0;color:var(--muted);font-size:11px}
 .settings-choice-grid,.settings-unit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.settings-choice-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.settings-unit-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 .settings-choice-grid button,.settings-unit-grid button{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"icon title" "icon caption";align-items:center;column-gap:11px;min-width:0;min-height:92px;padding:14px;border:1px solid var(--border);border-radius:17px;background:var(--s2);color:var(--text);text-align:left;transition:border-color .15s ease,background .15s ease,transform .15s ease}
-.settings-choice-grid button>svg,.settings-unit-grid button>svg{grid-area:icon;color:var(--muted)}.settings-choice-grid button strong,.settings-unit-grid button strong{grid-area:title;font-size:14px}.settings-choice-grid button small,.settings-unit-grid button small{grid-area:caption;color:var(--muted);font-size:9px;line-height:1.35}.settings-choice-grid button:hover,.settings-unit-grid button:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--primary) 40%,var(--border))}.settings-choice-grid button.active,.settings-unit-grid button.active{border-color:color-mix(in srgb,var(--primary) 70%,var(--border));background:color-mix(in srgb,var(--primary) 13%,var(--s2));box-shadow:0 0 0 2px color-mix(in srgb,var(--primary) 14%,transparent)}.settings-choice-grid button.active>svg,.settings-unit-grid button.active>svg{color:var(--primary)}
+.settings-choice-grid button>svg,.settings-unit-grid button>svg{grid-area:icon;color:var(--muted)}.settings-choice-grid button strong,.settings-unit-grid button strong{grid-area:title;font-size:14px;overflow-wrap:anywhere}.settings-choice-grid button small,.settings-unit-grid button small{grid-area:caption;color:var(--muted);font-size:9px;line-height:1.35;overflow-wrap:anywhere}.settings-choice-grid button:hover,.settings-unit-grid button:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--primary) 40%,var(--border))}.settings-choice-grid button.active,.settings-unit-grid button.active{border-color:color-mix(in srgb,var(--primary) 70%,var(--border));background:color-mix(in srgb,var(--primary) 13%,var(--s2));box-shadow:0 0 0 2px color-mix(in srgb,var(--primary) 14%,transparent)}.settings-choice-grid button.active>svg,.settings-unit-grid button.active>svg{color:var(--primary)}
 .settings-embedded-panel{display:block;min-width:0}.favorite-modal.embedded,.system-update-dialog.embedded{width:100%;max-height:none;overflow:visible;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}.favorite-modal.embedded{height:auto}.favorite-modal.embedded>header,.system-update-dialog.embedded>header{padding:0 0 14px;margin:0 0 12px;border-bottom:1px solid var(--border)}.favorite-modal.embedded>header h2,.system-update-dialog.embedded>header h2{font-size:24px}.favorite-modal.embedded .favorite-location-option{margin:0 0 12px}.favorite-modal.embedded .favorite-manager-actions{padding:12px 0;background:transparent}.favorite-modal.embedded .favorite-manager-list{overflow:visible;padding:14px 0 0}.system-update-dialog.embedded .system-update-actions{margin-bottom:2px}
 @media(max-width:900px){.settings-dialog{max-height:calc(100dvh - 18px)}.settings-layout{grid-template-columns:190px minmax(0,1fr)}.settings-nav{padding:10px}.settings-nav button{min-height:54px;padding:8px}.settings-unit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.settings-backdrop{padding:0}.settings-dialog{width:100%;max-height:none;border-radius:0}.settings-titlebar{padding:12px 14px}.settings-titlebar h2{font-size:21px}.settings-layout{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.settings-nav{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:8px;border-right:0;border-bottom:1px solid var(--border);scroll-snap-type:x proximity}.settings-nav button{flex:0 0 auto;width:auto;min-width:52px;min-height:46px;grid-template-columns:auto;padding:8px 10px;scroll-snap-align:start;text-align:center}.settings-nav button span{display:none}.settings-content{padding:14px}.settings-section>header h3,.favorite-modal.embedded>header h2,.system-update-dialog.embedded>header h2{font-size:20px}.settings-choice-grid,.settings-choice-grid.three{grid-template-columns:1fr}.favorite-modal.embedded{width:100%;height:auto;max-height:none;border-radius:0}.favorite-modal.embedded .favorite-manager-actions{padding:10px 0}.favorite-modal.embedded .favorite-manager-list{padding:10px 0 0}.system-update-dialog.embedded{padding:0}.settings-header{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'brand actions' 'search search'}.settings-header .search-stack{grid-area:search}.compact-actions{grid-area:actions}}
@@ -12090,14 +12090,12 @@ html[data-mid-design='next'] :is(.modern-forecast-horizons,.forecast-cockpit-tab
 @media (min-width:700px){
  html[data-mid-design='next'] .dashboard-section-anchor{margin-bottom:var(--mid-next-gap)}
  html[data-mid-design='next'] :is(.card,.forecast-cockpit,.event-center-shelf,.modern-map-focus-shell,.module-shell){border-radius:var(--mid-next-radius)}
- html[data-mid-design='next'] .settings-choice-grid:not(.three){grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (min-width:1024px){
  html[data-mid-design='next'] .app{padding-inline:clamp(14px,2vw,34px)}
  html[data-mid-design='next'] .dashboard-section-anchor{max-width:1480px;margin-inline:auto}
 }
 @media (max-width:480px){
- html[data-mid-design='next'] .settings-choice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  html[data-mid-design='next'] .settings-choice-grid>button{min-width:0;padding:12px 10px}
  html[data-mid-design='next'] .dashboard-bottom-tabs button span{white-space:nowrap;font-size:max(9px,.65rem)}
  html[data-mid-design='next'] .hero.current-compact{gap:8px}
@@ -24878,13 +24876,13 @@ html[data-mid-design='next'] .cockpit-weather-profile .profile-time-axis.bottom{
 .settings-split-weather>.settings-section:first-child>.layout-mode-settings-grid,.settings-split-weather>.settings-section:first-child>.ui-density-settings,.settings-split-weather>.settings-section:first-child>.favorite-strip-display-settings{display:none!important}
 .settings-split-navigation>.settings-section,.settings-split-navigation>.time-display-settings,.settings-split-navigation>.settings-units-section{display:none!important}
 .settings-split-navigation>.dashboard-module-settings{display:block!important}
-.settings-split-units>.settings-section:first-child,.settings-split-units>.dashboard-module-settings,.settings-split-units>.settings-theme-section,.settings-split-units>.settings-branding-section{display:none!important}
+.settings-split-units>.dashboard-module-settings,.settings-split-units>.settings-theme-section,.settings-split-units>.settings-branding-section{display:none!important}
 .settings-split-units>.time-display-settings,.settings-split-units>.settings-units-section{display:block!important}
 .settings-data-quality-intro p{max-width:72ch}
 .dashboard-module-item input[disabled]{opacity:.7;cursor:not-allowed}
 @media (max-width:720px){
  .modern-more-drawer{max-height:calc(100dvh - max(10px,env(safe-area-inset-top)));border-radius:24px 24px 0 0}
- .settings-dialog{width:100%;max-width:none;height:100dvh;max-height:100dvh;border-radius:0}
+ .settings-dialog{width:100%;max-width:none;height:100%;max-height:100dvh;border-radius:0}
  .settings-layout{display:flex;flex-direction:column}
  .settings-nav{flex:0 0 auto;display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:8px 12px}
  .settings-nav::-webkit-scrollbar{display:none}
@@ -25028,7 +25026,7 @@ html[data-mid-design='next'] .cockpit-weather-profile .profile-time-axis.bottom{
  .settings-titlebar>div>span{font-size:9px!important;letter-spacing:.14em!important}
  .settings-titlebar h2{font-size:24px!important;line-height:1.05!important}
  .settings-titlebar>button{
-  width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;border-radius:13px!important
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;border-radius:13px!important
  }
  .settings-layout{grid-template-columns:minmax(0,1fr)!important;min-height:0!important}
  .settings-nav{
@@ -25041,7 +25039,7 @@ html[data-mid-design='next'] .cockpit-weather-profile .profile-time-axis.bottom{
  .settings-nav::-webkit-scrollbar{display:none!important}
  .settings-nav button{
   flex:0 0 auto!important;display:inline-flex!important;grid-template-columns:none!important;align-items:center!important;
-  width:auto!important;min-width:max-content!important;max-width:none!important;min-height:42px!important;height:42px!important;
+  width:auto!important;min-width:max-content!important;max-width:none!important;min-height:44px!important;height:44px!important;
   gap:6px!important;padding:6px 9px!important;border-radius:12px!important
  }
  .settings-nav button>svg{width:17px!important;height:17px!important;flex:0 0 17px!important}

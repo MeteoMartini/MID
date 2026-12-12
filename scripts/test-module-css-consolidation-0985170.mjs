@@ -281,6 +281,85 @@ const reviewedCurrentSourceInfoCss=[
  ]
 ];
 const infoCssBlob=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+String.fromCharCode(0)).update(source).digest('hex');
+// Design Evolution 1.13: exact Settings reflow and visible time-basis controls.
+// Verify all four complete current blobs, then reverse only the eight reviewed
+// hunks in the historical comparison copy. Production entries and the immutable
+// .169 golden remain unchanged; the existing curve badge check follows below.
+const reviewedSettingsReflowCss=[
+ [
+  "src/styles-src/00-foundation.css",
+  "83d9a0b3a015b826dddbe939f3d79fe529d0b2a4",
+  "8bfd9c80702dc7ff7af7bf17350cf3253cda6d7a",
+  [
+   [
+    ".settings-choice-grid button strong,.settings-unit-grid button strong{grid-area:title;font-size:14px;overflow-wrap:anywhere}",
+    ".settings-choice-grid button strong,.settings-unit-grid button strong{grid-area:title;font-size:14px}"
+   ],
+   [
+    ".settings-choice-grid button small,.settings-unit-grid button small{grid-area:caption;color:var(--muted);font-size:9px;line-height:1.35;overflow-wrap:anywhere}",
+    ".settings-choice-grid button small,.settings-unit-grid button small{grid-area:caption;color:var(--muted);font-size:9px;line-height:1.35}"
+   ]
+  ]
+ ],
+ [
+  "src/midNext.css",
+  "8bb6f82540c22603f2fe0179897b6791cbcf0bfe",
+  "cf8bf93df62a84787b62e35d2550cf35df80f594",
+  [
+   [
+    "@media (min-width:700px){\n html[data-mid-design='next'] .dashboard-section-anchor{margin-bottom:var(--mid-next-gap)}\n html[data-mid-design='next'] :is(.card,.forecast-cockpit,.event-center-shelf,.modern-map-focus-shell,.module-shell){border-radius:var(--mid-next-radius)}\n}",
+    "@media (min-width:700px){\n html[data-mid-design='next'] .dashboard-section-anchor{margin-bottom:var(--mid-next-gap)}\n html[data-mid-design='next'] :is(.card,.forecast-cockpit,.event-center-shelf,.modern-map-focus-shell,.module-shell){border-radius:var(--mid-next-radius)}\n html[data-mid-design='next'] .settings-choice-grid:not(.three){grid-template-columns:repeat(2,minmax(0,1fr))}\n}"
+   ],
+   [
+    "@media (max-width:480px){\n html[data-mid-design='next'] .settings-choice-grid>button{min-width:0;padding:12px 10px}\n html[data-mid-design='next'] .dashboard-bottom-tabs button span{white-space:nowrap;font-size:max(9px,.65rem)}\n html[data-mid-design='next'] .hero.current-compact{gap:8px}\n}",
+    "@media (max-width:480px){\n html[data-mid-design='next'] .settings-choice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}\n html[data-mid-design='next'] .settings-choice-grid>button{min-width:0;padding:12px 10px}\n html[data-mid-design='next'] .dashboard-bottom-tabs button span{white-space:nowrap;font-size:max(9px,.65rem)}\n html[data-mid-design='next'] .hero.current-compact{gap:8px}\n}"
+   ]
+  ]
+ ],
+ [
+  "src/midC18WorkPackageI.css",
+  "c6080c016ed1ef068578a9450ef68b889302a881",
+  "2db19d5108b2707b4a3f6ec32d764041350475ab",
+  [
+   [
+    ".settings-split-units>.dashboard-module-settings,.settings-split-units>.settings-theme-section,.settings-split-units>.settings-branding-section{display:none!important}",
+    ".settings-split-units>.settings-section:first-child,.settings-split-units>.dashboard-module-settings,.settings-split-units>.settings-theme-section,.settings-split-units>.settings-branding-section{display:none!important}"
+   ],
+   [
+    ".settings-dialog{width:100%;max-width:none;height:100%;max-height:100dvh;border-radius:0}",
+    ".settings-dialog{width:100%;max-width:none;height:100dvh;max-height:100dvh;border-radius:0}"
+   ]
+  ]
+ ],
+ [
+  "src/midC18I7ResponsiveFixes.css",
+  "fa5a2455f86641d3c3686c2acef568f09cd19e66",
+  "3494928124e45723717bd92eb4dba24abdb7d353",
+  [
+   [
+    " .settings-titlebar>button{\n  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;border-radius:13px!important\n }",
+    " .settings-titlebar>button{\n  width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;border-radius:13px!important\n }"
+   ],
+   [
+    " .settings-nav button{\n  flex:0 0 auto!important;display:inline-flex!important;grid-template-columns:none!important;align-items:center!important;\n  width:auto!important;min-width:max-content!important;max-width:none!important;min-height:44px!important;height:44px!important;\n  gap:6px!important;padding:6px 9px!important;border-radius:12px!important\n }",
+    " .settings-nav button{\n  flex:0 0 auto!important;display:inline-flex!important;grid-template-columns:none!important;align-items:center!important;\n  width:auto!important;min-width:max-content!important;max-width:none!important;min-height:42px!important;height:42px!important;\n  gap:6px!important;padding:6px 9px!important;border-radius:12px!important\n }"
+   ]
+  ]
+ ]
+];
+for(const [file,currentSha,previousSha,pairs] of reviewedSettingsReflowCss){
+ const matches=originalEntries.filter(entry=>entry.file===file);
+ assert.equal(matches.length,1,'Exactly one reviewed Settings CSS owner '+file);
+ const entry=matches[0];
+ assert.equal(infoCssBlob(entry.original),currentSha,'Settings reflow current CSS drift '+file);
+ let historical=entry.original;
+ for(const [current,previous] of pairs){
+  assert.equal(historical.split(current).length,2,'Settings reflow exact inverse anchor '+file);
+  historical=historical.replace(current,previous);
+ }
+ assert.equal(infoCssBlob(historical),previousSha,'Settings reflow historical blob reconstruction '+file);
+ entry.original=historical;entry.tree=postcss.parse(historical,{from:file});
+}
  // Restore only the reviewed curve badge cascade change in the immutable comparison copy.
  const curveBadgeOwner=originalEntries.find(item=>item.file==='src/styles-src/00-foundation.css');
  assert.ok(curveBadgeOwner,'Missing curve badge CSS owner');

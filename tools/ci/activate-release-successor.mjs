@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Ready requests the original full Source gate; it is never test/merge approval.
 import {execFileSync} from 'node:child_process';
+import {readSuccessorJobLog} from './successor-job-log.mjs';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
@@ -220,7 +221,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
     catch(e){if(successorMissingTarget(e))throw Object.assign(Error('MID_SUCCESSOR_NATIVE_ABSENCE'),{status:404});throw e;}
    };
    console.log(JSON.stringify(await planSuccessorRecheck({stableSha,version,qualificationRunId:Number(id),get,
-    readLog:async jobId=>gh(['api','--method','GET','repos/'+REPO+'/actions/jobs/'+jobId+'/logs'])})));
+    readLog:async jobId=>readSuccessorJobLog(jobId)})));
   }else{
    if(process.argv.length!==2)fail('INPUT');
    console.log(JSON.stringify(await runSuccessorActivation()));

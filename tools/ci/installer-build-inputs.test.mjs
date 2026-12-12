@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {prepareInstallerBuildInputs,verifyInstallerBuildInputs,verifyInstallerInputsAfterCanonicalBuild,preparedSnapshot,installerSourceInventory,captureInputs,assertPreparedSnapshot} from './build-parity.mjs';
-async function fixture({target=true,transport=true}={}){
+async function fixture({target=true,transport=true,hostEnv=process.env}={}){
  const root=await mkdtemp(path.join(tmpdir(),'mid-installer-input-')),from='0.9.85.572',to='0.9.85.573';
  const write=async(p,v)=>{await mkdir(path.dirname(path.join(root,p)),{recursive:true});await writeFile(path.join(root,p),typeof v==='string'?v:JSON.stringify(v,null,2)+'\n');};
  const git=(...args)=>execFileSync('git',args,{cwd:root,stdio:'pipe'});
@@ -25,9 +25,20 @@ unlinkSync('MID_RELEASE_TARGET.json');`);
  git('init','-q','--template=');git('config','user.name','Fixture');git('config','user.email','fixture@example.invalid');git('add','.');git('-c','commit.gpgsign=false','commit','-qm','original');
  if(transport)await rm(path.join(root,'MID-professional-replacement.zip'));
  await rm(path.join(root,'dist'),{recursive:true});await rm(path.join(root,'ios/App/App/public'),{recursive:true});
- const env={...process.env,ImageVersion:'fixture-image-1'};
+ // A synthetic Legacy repository owns its transport context. The real native
+ // Installer identity belongs to the outer production checkout, never this fixture.
+ const env={...hostEnv,MID_RELEASE_TRANSPORT:'legacy-zip-v1',MID_RELEASE_IDENTITY_JSON:'',ImageVersion:'fixture-image-1'};
  return {root,from,to,write,git,env,cleanup:()=>rm(root,{recursive:true,force:true})};
 }
+test('Legacy fixture isolates native host identity without changing the production environment',async()=>{
+ const hostEnv={...process.env,MID_RELEASE_TRANSPORT:'git-tree-v2',MID_RELEASE_IDENTITY_JSON:'outer-production-identity'};
+ const f=await fixture({hostEnv});try{
+  assert.equal(f.env.MID_RELEASE_TRANSPORT,'legacy-zip-v1');assert.equal(f.env.MID_RELEASE_IDENTITY_JSON,'');
+  const r=await prepareInstallerBuildInputs(f.root,f.env);
+  assert.equal((await verifyInstallerBuildInputs(r,f.root,f.env)).preparedVersion,f.to);
+  assert.equal(hostEnv.MID_RELEASE_TRANSPORT,'git-tree-v2');assert.equal(hostEnv.MID_RELEASE_IDENTITY_JSON,'outer-production-identity');
+ }finally{await f.cleanup();}
+});
 test('Installer uses the actual canonical prebuild and proves complete prepared inputs with original transport identity',async()=>{
  const f=await fixture();try{
   await assert.rejects(captureInputs(f.root,f.env),/clean/);
@@ -107,5 +118,24 @@ test('normal npm build may repeat canonical prebuild without skipping lifecycle 
   const m=await verifyInstallerInputsAfterCanonicalBuild(record,f.root,f.env);assert.equal(m.preparedVersion,f.to);
   await f.write('MID_IOS_STATUS.json',{...s,updatedAt:'2026-12-05T00:02:00.000Z',other:2});
   await assert.rejects(verifyInstallerInputsAfterCanonicalBuild(record,f.root,f.env));
+ }finally{await f.cleanup();}
+});
+
+test('native canonical Installer inputs require the exact Git identity and no committed ZIP',async()=>{
+ const f=await fixture({transport:false});try{
+  const merge=f.git('rev-parse','HEAD').toString().trim(),tree=f.git('rev-parse','HEAD^{tree}').toString().trim();
+  const identity={schema:'mid.release-identity.v2',repository:'MeteoMartini/MID',repositoryId:1305110795,version:f.to,pr:100,baseSha:'1'.repeat(40),headSha:'2'.repeat(40),mergeSha:merge,mergeTreeSha:tree,workflowSha:'1'.repeat(40),sourceRunId:600,sourceAttempt:1,transport:{kind:'git-tree-v2',eventSha:merge,projection:'mid.prebuild-source.v1',sourceInventorySha256:'c'.repeat(64),sourcePaths:12}};
+  const env={...f.env,MID_RELEASE_TRANSPORT:'git-tree-v2',MID_RELEASE_IDENTITY_JSON:JSON.stringify(identity)};
+  assert.equal(f.git('ls-tree','HEAD','--','MID-professional-replacement.zip').toString(),'');
+  for(const patch of [
+   {MID_RELEASE_IDENTITY_JSON:''},
+   {MID_RELEASE_IDENTITY_JSON:JSON.stringify({...identity,mergeTreeSha:'4'.repeat(40)})},
+   {MID_RELEASE_TRANSPORT:'legacy-zip-v1'},
+   {MID_RELEASE_TRANSPORT:'unknown'},
+  ])await assert.rejects(prepareInstallerBuildInputs(f.root,{...env,...patch}));
+  const record=await prepareInstallerBuildInputs(f.root,env),manifest=await verifyInstallerBuildInputs(record,f.root,env);
+  assert.equal(manifest.sourceSha,merge);assert.equal(manifest.treeSha,tree);assert.equal(manifest.preparedVersion,f.to);
+  await assert.rejects(verifyInstallerBuildInputs(record,f.root,{...env,MID_RELEASE_IDENTITY_JSON:''}));
+  await f.write('source.js','foreign native source');await assert.rejects(verifyInstallerBuildInputs(record,f.root,env));
  }finally{await f.cleanup();}
 });

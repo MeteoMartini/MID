@@ -2,19 +2,18 @@
   "schema": 1,
   "version": "0.9.85.600",
   "date": "2026-12-10",
-  "title": "Klarere Wetterkurven, Widgets und mobile Info-Dialoge",
+  "title": "Zuverlässigere Vorbereitung von App-Updates",
   "external": [
-    "Die 7-Tage-Temperaturkurve und ihre Widget-Ausgabe zeigen echte Stundenlücken und Einzelwerte, ohne fehlende Werte durch Kurven zu verbinden.",
-    "Tageshöchst- und Tiefsttemperaturen in Widgets sind leichter unterscheidbar; fehlende Werte bleiben als solche erkennbar.",
-    "Info-Dialoge passen sich kleinen Ansichtsflächen besser an und bieten standardmäßig eine sichtbare Schließen-Aktion."
+    "Die Vorbereitung weiterer App-Updates wird gegen Fehler beim Lesen von Prüfprotokollen abgesichert."
   ],
   "internal": [
-    "LC 2.25: selektiver Intake des exakten #1146 HEAD ec8133f9ab719935a8ab001b71377c946671be9d auf Stable 2a8373d6e2fe8877509a1c7baf8fdc3d23807eda. Vollständige untrunkierte Basis-/Donor-/Stable-Bäume: exakt 24 Delta-Pfade, alle Preimages und Modi unverändert; keine Neuimplementierung, kein alter Gesamtbaum, kein ZIP.",
-    "Donor #1146 konsolidiert #1141/#1138/#1137/#1136 und Portal-Reflow. Historische SHA- und Draft-QA 48562824447/48562658247 success am Donor; neue kombinierte Draft-/Source-/Review-/Installer-QA erforderlich. Physische Geräte/VoiceOver, native WidgetKit und exportbezogene Live-Abnahme nicht behauptet.",
-    "Pfaddisjunkt zu #1145/#1148/#1149. Historische Überschneidungen #745/#868 vor deren späterer Integration erneut qualifizieren. Keine Änderung der Wetterquellen, Warnschwellen oder Releasegates. #1148 APR und #1149 Git-native Shadow separat halten. Vor Merge HOLD; danach nur qualifizierter Gegenrelease. Donoren erst nach belegtem vollständigen Transfer schließen."
+    "LW 1.14: P0-Reparatur auf Stable 2a8373d6e2fe8877509a1c7baf8fdc3d23807eda; Originaldonor #1151 44873d67f6ed67fe39d4eaa55c5918b6c6e222c7 plus Diagnose 513b29dd72f5748d8701432400bb3aca2a7e6603. Begrenzter privater Joblog-GET mit CLI-Escape-Capability; feste payloadfreie native JSON-Fehlerklassen, keine Lockerung von 404- oder Claim-Prüfungen.",
+    "Native Discovery fragt ausschließlich den vollständigen Original-Qualifikationsscope workflow402176162/eventworkflow_run am exakten Stable ab statt sämtlicher irrelevanter Actions-Läufe. Vorhandene Vollständigkeits-, Identitäts-, Attempt-/Origin-/Driftprüfungen bleiben verpflichtend; Filterabweichungen werden abgelehnt.",
+    "Vom Nutzer ausdrücklich autorisierter P0-Reparaturrelease über normalen Source-PR-Einstieg, vollständiger Source-/Review-/Bot-/Installer-/Pages-/Stable-Pfad. Keine direkte Ready-Aktivierung des gesperrten Designnachfolgers #1150. Dieser bleibt SHA-gesichert und wird nach Promotion auf tatsächlicher Stable erneut qualifiziert. Keine produktive Git-native-v2-Umschaltung oder Gesamtabschluss von #526.",
+    "Lokale Node24.22.3-Recheck/Log/Aktivierungstests95/95, keine Skips. Vorherige native CI48634475441 und SHA48634544813 success gelten nur für Parent513b29dd. Neue exakte kombinierte Draft-/Source-/Installer-QA erforderlich. Vor Merge HOLD, danach nur regulärer Gegenrelease."
   ],
   "sourceOfTruth": [
-    "main=mid-stable=latest v0.9.85.599 2a8373d6e2fe8877509a1c7baf8fdc3d23807eda; veröffentlicht 2026-12-10T16:38:51Z. Nachabnahme 48595378907 NO_QUEUED_SUCCESSOR; keine Replay-Autorisierung.",
-    "Versionsspiegel bleiben bis zum Installer auf .599. Neue exakte QA, Review- und Idle-/Claim-/Queue-Prüfung erforderlich."
+    "main=mid-stable=latest v0.9.85.599 2a8373d6e2fe8877509a1c7baf8fdc3d23807eda; Installer48591112323 success.",
+    "Versionsspiegel bleiben bis Installer auf .599; keine Gate-, Rechte-, Ruleset- oder Secretänderung."
   ]
 }
