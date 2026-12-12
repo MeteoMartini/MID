@@ -11,6 +11,25 @@ const BASE='9fb791352e7b11f89d243f644c3fce8c457f9cf9',STABLE='b8d6fc27364fdc86db
 const fail=s=>{throw Error('MID_RECOVERY_NATIVE_'+s)},sha=s=>typeof s==='string'&&/^[a-f0-9]{40}$/.test(s);
 const cache=new Map(),downloads=new Map();
 const pins=()=>JSON.parse(readFileSync(new URL('./native-candidate-pins.json',import.meta.url),'utf8'));
+// Preserve the runner's existing HTTPS transport, never production identity,
+// credentials, Git injection or certificate-verification bypass settings.
+export function nativeCandidateEnvironment(parent,home){
+ const allowed=['PATH','HTTP_PROXY','HTTPS_PROXY','ALL_PROXY','NO_PROXY','http_proxy','https_proxy','all_proxy','no_proxy','SSL_CERT_FILE','SSL_CERT_DIR','GIT_SSL_CAINFO'];
+ for(const key of allowed.filter(k=>/^(?:https?|all)_proxy$/i.test(k))){
+  const value=parent[key];if(typeof value!=='string'||!value)continue;
+  let parsed;try{parsed=new URL(value.includes('://')?value:'http://'+value);}catch{fail('PROXY_CONFIG');}
+  if(parsed.username||parsed.password)fail('PROXY_CREDENTIALS');
+ }
+ return {...Object.fromEntries(allowed.filter(k=>typeof parent[k]==='string'&&parent[k]).map(k=>[k,parent[k]])),HOME:home,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null',GIT_TERMINAL_PROMPT:'0'};
+}
+export function nativeRecoveryDiagnostic(stage,error){
+ if(!['candidate_checkout','collector_import','artifact_download','full_ab_evidence'].includes(stage))throw Error('MID_RECOVERY_NATIVE_DIAGNOSTIC_STAGE');
+ const stderr=typeof error?.stderr==='string'?error.stderr:Buffer.isBuffer(error?.stderr)?error.stderr.toString('utf8'):'';
+ const http=stderr.match(/\bHTTP ([1-5][0-9]{2})\b/),message=typeof error?.message==='string'?error.message:'';
+ const family=/^MID_(?:NATIVE_REPAIR|PREMERGE_AB|PROTECTED_AB)_/.exec(message)?.[0]??(message.startsWith('Gate parity observation rejected:')?'GATE_PARITY':null);
+ return {schema:'mid.native-recovery-diagnostic.v1',stage,errorClass:['Error','TypeError','RangeError','SyntaxError'].includes(error?.name)?error.name:'OTHER',code:['ENOENT','EACCES','ENOBUFS','ETIMEDOUT','ERR_MODULE_NOT_FOUND'].includes(error?.code)?error.code:null,status:Number.isInteger(error?.status)&&error.status>=0&&error.status<=255?error.status:null,httpStatus:http?Number(http[1]):null,reason:/Could not resolve host/.test(stderr)?'DNS':/SSL certificate problem/.test(stderr)?'TLS':/Failed to connect/.test(stderr)?'CONNECTION':/unknown flag/.test(stderr)?'CLI_CAPABILITY':family};
+}
+async function nativePhase(stage,run){try{return await run();}catch(e){console.error(JSON.stringify(nativeRecoveryDiagnostic(stage,e)));throw e;}}
 export function nativeIncident(m,stable){return m.pr===1165&&m.operation==='recover'&&m.baseSha===BASE&&stable===STABLE;}
 export function validateNativeCandidatePins(m,pr,files,p=pins()){
  if(p.schema!=='mid.native-recovery-candidate.v1'||p.baseSha!==BASE||p.stableSha!==STABLE||p.pr!==1165||m.baseSha!==p.baseSha||m.pr!==p.pr||m.headSha!==p.headSha||!sha(p.headSha)||!sha(p.treeSha)||!Array.isArray(p.files)||p.files.length!==18||new Set(p.files.map(f=>f.path)).size!==18)fail('PINS');
@@ -26,7 +45,7 @@ function candidate(m){
  const p=pins();if(m.headSha!==p.headSha)fail('HEAD');
  if(cache.has(m.headSha))return cache.get(m.headSha);
  const dir=mkdtempSync(join(tmpdir(),'mid-native-root-'));
- const env={PATH:process.env.PATH,HOME:dir,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null',GIT_TERMINAL_PROMPT:'0'};
+ const env=nativeCandidateEnvironment(process.env,dir);
  const run=(cmd,args,options={})=>execFileSync(cmd,args,{...options,env:cmd==='gh'?process.env:env});
  const git=(...args)=>run('git',args,{cwd:dir,encoding:'utf8',timeout:60000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']}).trim();
  try{
@@ -34,22 +53,22 @@ function candidate(m){
   if(git('rev-parse','HEAD')!==p.headSha||git('rev-parse','HEAD^{tree}')!==p.treeSha)fail('GIT');
   for(const f of p.files){const path=resolve(dir,f.path);if(!path.startsWith(dir+'/')||!lstatSync(path).isFile())fail('LOCAL_PATH');const bytes=readFileSync(path),hash=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');if(hash!==f.sha)fail('LOCAL_BLOB');}
   const value={dir,run,git,import:async path=>import(pathToFileURL(join(dir,path)).href)};cache.set(m.headSha,value);return value;
- }catch(e){rmSync(dir,{recursive:true,force:true});throw e;}
+ }catch(e){console.error(JSON.stringify(nativeRecoveryDiagnostic('candidate_checkout',e)));rmSync(dir,{recursive:true,force:true});throw e;}
 }
 const repo=p=>'repos/'+REPO+'/'+p;
 async function read(api,path){const r=await api('GET',repo(path));if(r.status!==200)fail('READ');return r.data;}
 export async function nativeRecoveryPlan(api,m,host,pr,synthetic,{load=candidate,pinned=pins()}={}){
  const files=await read(api,'pulls/'+m.pr+'/files?per_page=100');
  validateNativeCandidatePins(m,pr,files,pinned);
- const code=await load(m),module=await code.import('tools/ci/premerge-ab-admission.mjs');
+ const code=await load(m),module=await nativePhase('collector_import',()=>code.import('tools/ci/premerge-ab-admission.mjs'));
  const snapshot={schema:'mid.merge-outcome-snapshot.v1',scope:{schema:'mid.merge-outcome-scope.v1',number:m.pr,headSha:m.headSha,baseSha:m.baseSha,workflowSha:m.baseSha,branch:pr.head.ref,botRunId:m.failedBotRunId,botAttempt:1},syntheticSha:synthetic.sha,treeSha:synthetic.tree.sha,stableSha:STABLE};
  const download=async id=>{
   if(!Number.isSafeInteger(id)||id<1)fail('ARTIFACT_ID');
-  if(!downloads.has(id))downloads.set(id,code.run('gh',['api','--hostname','github.com',repo('actions/artifacts/'+id+'/zip')],{encoding:null,timeout:60000,maxBuffer:40*1024*1024+1,stdio:['ignore','pipe','pipe']}));
+  if(!downloads.has(id))downloads.set(id,nativePhase('artifact_download',()=>code.run('gh',['api','--hostname','github.com',repo('actions/artifacts/'+id+'/zip')],{encoding:null,timeout:60000,maxBuffer:40*1024*1024+1,stdio:['ignore','pipe','pipe']})));
   return downloads.get(id);
  };
- const ab=await module.collectPremergeABAdmission({snapshot,root:code.dir,get:p=>read(api,p),download,invoke:code.run,stage:'pre_merge',nativeRecovery:true});
- if(ab.schema!=='mid.premerge-ab-admission.v1'||ab.repository!==REPO||ab.repositoryId!==1305110795||ab.stage!=='pre_merge'||ab.applicable!==true||ab.exactPayloadBytesVerified!==true||ab.version!=='0.9.85.604'||ab.sourceTree!==pinned.treeSha||!Number.isSafeInteger(ab.runId)||ab.runId<1||!Number.isSafeInteger(ab.attempt)||ab.attempt<1||ab.attempt>20||ab.ab?.state!=='FULL_REGRESSION_AB_OBSERVED'||ab.ab.slotsPerArm!==10||!Number.isSafeInteger(ab.ab.testExecutions)||ab.ab.testExecutions<1||ab.snapshot?.treeSha!==pinned.treeSha||ab.snapshot.scope.headSha!==m.headSha||ab.releaseAuthorized!==false||ab.reuseAuthorized!==false)fail('AB');
+ const ab=await nativePhase('full_ab_evidence',async()=>{const ab=await module.collectPremergeABAdmission({snapshot,root:code.dir,get:p=>read(api,p),download,invoke:code.run,stage:'pre_merge',nativeRecovery:true});
+ if(ab.schema!=='mid.premerge-ab-admission.v1'||ab.repository!==REPO||ab.repositoryId!==1305110795||ab.stage!=='pre_merge'||ab.applicable!==true||ab.exactPayloadBytesVerified!==true||ab.version!=='0.9.85.604'||ab.sourceTree!==pinned.treeSha||!Number.isSafeInteger(ab.runId)||ab.runId<1||!Number.isSafeInteger(ab.attempt)||ab.attempt<1||ab.attempt>20||ab.ab?.state!=='FULL_REGRESSION_AB_OBSERVED'||ab.ab.slotsPerArm!==10||!Number.isSafeInteger(ab.ab.testExecutions)||ab.ab.testExecutions<1||ab.snapshot?.treeSha!==pinned.treeSha||ab.snapshot.scope.headSha!==m.headSha||ab.releaseAuthorized!==false||ab.reuseAuthorized!==false)fail('AB');return ab;});
  return {kind:'verified-native-predeploy',stableSha:STABLE,headSha:m.headSha,treeSha:pinned.treeSha,sourceRunId:m.sourceRunId,abRunId:ab.runId,abAttempt:ab.attempt,sourceTree:ab.sourceTree,rootSha:host.rootSha};
 }
 export async function reserveNativeSource(api,m,host,token,{load=candidate}={}){
