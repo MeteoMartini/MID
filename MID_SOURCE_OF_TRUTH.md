@@ -1,5 +1,9 @@
 # MID v0.9.85.604 · Git-basierte Quellübertragung im geschützten Update-Verfahren
 
+- Produktiv promovierte Basis v0.9.85.604 `ebbfab5b0250b9fb517bc51dd83ca962036c5d12`; nativer Merge/Event `a6a066b08b4d4ef31b8c51bc920ae450b4fd0a85`; Original-Installer [49013593931/1](https://github.com/MeteoMartini/MID/actions/runs/49013593931), erfolgreiche Signer-/zehn Consumer-/Regressions-/Worker-/Pages-/Daten-Gates sowie Stable-/Katalogabschluss anhand der ursprünglichen Jobinventare beobachtet. Die separate Original-Postqualifikation [49015476813/1](https://github.com/MeteoMartini/MID/actions/runs/49015476813) scheiterte bereits im lesenden Source-Schritt an der veralteten Installer-Anzeigenamenerwartung; A/B-Nachbeobachtung sowie abhängige Verifier und Nachfolgercontroller wurden übersprungen. Dieser fehlgeschlagene Originalstand bleibt erhalten. Vollständige Postqualifikation und automatische Ready-/Claim-Abnahme sind damit nicht nachgewiesen.
+- Dieser reguläre .605-Kandidat synchronisiert Betriebsverweise und repariert die getrennte Run-/Attempt-Zeitbindung sowie strikt typisierte native Installer-Namensprofile. Die aktuell veröffentlichten Versionsspiegel bleiben .604; der bestehende Installer wendet das Einmal-Target und die .605-Notes an.
+- Keine neue Publisher-/Claim-/Releaseberechtigung folgt aus diesem Dokumentstand.
+
 - Basis: promovierte v0.9.85.603 b8d6fc27364fdc86dbec6d560ab727e1ff4394f0; Original-Installer 48950367252/1 und Post-Qualifikation 48951959632/1 SUCCESS.
 - Q3f belegt echte Produktionsprofil-/Payloadparität; Q3g ist authentifizierte historische Nicht-Replay-Beobachtung. Tatsächliche native Signer-/Consumer-/Reservierungs-/Fence-/Recovery- und vollständige Q1–Q4-Abnahme bleiben Pflicht vor Aktivierung. #526 bleibt bis vollständiger vertraglicher Abschlussabnahme offen.
 

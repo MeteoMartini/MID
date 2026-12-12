@@ -7,19 +7,13 @@ export function mapBrowserCases(shard=''){
  const group=Number(match[1]);
  // Keep every 6x2x2 browser case; measured CI runtimes require balanced heavy shards.
  const caseGroup=row=>{
-  // Move 844px dark/classic into 1/3: it shares the already bounded two-case
-  // dark batch with 844px dark/next, preserving full per-case assertions.
-  if(row.width===844)return 1;
+  // Source49021160867: shard3 reached780s during its fourth desktop case;
+  // shards1/2 completed565s/395s. Keep each mobile theme pair together and
+  // distribute the complete desktop themes without changing any assertion.
+  if(row.width===844)return row.theme==='dark'?2:1;
   if(row.width===1024)return row.theme==='light'&&row.design==='next'?1:2;
-  // Source #47819061187: 2/3 exhausted 780s after seven passing cases;
-  // 3/3 completed in 516s. Move the full desktop case to its spare capacity.
-  // Source #48094326570: group 3 timed out at 780s after seven passes.
-  // Transfer the complete 412 dark pair to 1 and 1440 dark/classic to 2.
-  // Keep the 412 light pair in 3; all other case assignments stay identical.
   if(row.width===412&&row.theme==='dark')return 1;
-  // Source48823607426: group2 timed out after7passes; group3 completed425s.
-  // Transfer the entire1440darkclassic case to group3; no assertion removed.
-  if(row.width===1440)return 3;
+  if(row.width===1440)return row.theme==='light'?3:row.design==='next'?1:2;
   return MAP_BROWSER_WIDTHS.indexOf(row.width)%3+1;
  };
  return cases.filter(row=>caseGroup(row)===group);
@@ -61,4 +55,4 @@ export function mapBrowserSurroundingsCases(cases){
  return cases.filter(row=>row.design==='next'&&row.width<1024);
 }
 
-// 11 Dec 2026: 11/7/6 complete cases, unchanged concurrency and780s step cap.
+// 12 Dec 2026: 10/10/4 complete cases, unchanged concurrency and780s step cap.

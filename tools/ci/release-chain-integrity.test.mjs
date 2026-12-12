@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {inspectPublishedChain,installerRequiresSignedBuild,classifyInstallerPagesAttempts,installerRequiresPagesOutcome} from './release-chain-integrity.mjs';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {inspectInstallerJobObservation,installerWorkflowRunName,inspectPublishedChain,installerRequiresSignedBuild,classifyInstallerPagesAttempts,installerRequiresPagesOutcome} from './release-chain-integrity.mjs';
 const a='a'.repeat(40),b='b'.repeat(40),c='c'.repeat(40),d='d'.repeat(40),e='e'.repeat(40);
 const source=['Source-Kern vollständig prüfen',...[1,2,3,4].map(n=>'Core-Regression · core-'+n+'/4'),'Heavy-Regression · heavy-browser-state ·','Heavy-Regression · heavy-native-map ·','Heavy-Regression · heavy-mountain-visual ·',...[1,2,3].map(n=>'Heavy-Regression · heavy-unified-map · '+n+'/3'),'Agent-Quellstand vollständig prüfen'];
 const install=['Release-ZIP prüfen und immutable Snapshot vorbereiten','Release-Core, Build, Audit und iOS prüfen',...[1,2,3,4].map(n=>'Release-Core-Regression · core-'+n+'/4'),...[1,2,3].map(n=>'Release-Heavy · heavy-unified-map · '+n+'/3'),'Release-Heavy · heavy-mountain-visual ·','Release-Heavy · heavy-native-map ·','Release-Heavy · heavy-browser-state ·','Vollständig geprüften Release sammeln und committen','GitHub-Pages-Artefakt parallel vorbereiten','Geprüften MID-Worker sicher automatisch veröffentlichen','Erfolgreichen Pages-/Worker-Release finalisieren','MID auf GitHub Pages veröffentlichen · Versuch 1','MID auf GitHub Pages veröffentlichen · Versuch 2'];
@@ -170,7 +172,7 @@ test('native chain retains original full job chronology and carries merge identi
  const f=original527();f.schema='mid.readonly-release-chain.v3';
  const event=f.pr.mergeSha,tree='c'.repeat(40);f.mergeCommit.tree={sha:tree};
  f.releaseIdentity={schema:'mid.release-identity.v2',repository:f.repository,repositoryId:1305110795,version:f.version,pr:f.pr.number,baseSha:f.pr.baseSha,headSha:f.pr.headSha,mergeSha:event,mergeTreeSha:tree,workflowSha:f.pr.baseSha,sourceRunId:f.sourceRun.id,sourceAttempt:f.sourceRun.run_attempt,transport:{kind:'git-tree-v2',eventSha:event,projection:'mid.prebuild-source.v1',sourceInventorySha256:'c'.repeat(64),sourcePaths:12}};
- delete f.packageCommit;delete f.packageFiles;f.installerRun.head_sha=event;for(const j of f.installerJobs)j.head_sha=event;f.stableCommit.parents=[{sha:event}];
+ delete f.packageCommit;delete f.packageFiles;Object.assign(f.installerRun,{name:'MID-Release installieren und veröffentlichen',workflow_id:315863138,head_branch:'main',repository:{id:1305110795,full_name:f.repository},head_repository:{id:1305110795,full_name:f.repository}});f.installerRun.head_sha=event;for(const j of f.installerJobs)j.head_sha=event;f.stableCommit.parents=[{sha:event}];
  const r=inspectPublishedChain(f);assert.equal(r.eventSha,event);assert.equal(Object.hasOwn(r,'packageSha'),false);assert.equal(r.pagesAttempt,2);assert.equal(r.signatureVerified,false);
  for(const mutate of [x=>x.releaseIdentity.sourceRunId++,x=>x.releaseIdentity.workflowSha=x.pr.headSha,x=>x.releaseIdentity.mergeTreeSha='4'.repeat(40),x=>x.stableCommit.parents[0].sha=x.pr.baseSha,x=>x.packageCommit={sha:event},x=>x.installerJobs[0].conclusion='failure']){const bad=structuredClone(f);mutate(bad);assert.throws(()=>inspectPublishedChain(bad));}
 });
@@ -216,4 +218,33 @@ for(const [name,mutate] of [
 ])test('current .603 Pages outcome rejects '+name,()=>{
  const f=maskedEarlierPages(markedPagesFixture()),j=f.installerJobs.filter(j=>j.name.startsWith('MID auf GitHub Pages veröffentlichen · Versuch ')).sort((a,b)=>a.name.localeCompare(b.name));mutate(j);
  assert.throws(()=>inspectPublishedChain(f));
+});
+
+// Original authenticated .604 run/jobs and the unchanged identity recorded by
+// all ten independent consumers. Observing them grants no release authority.
+const native604Raw=readFileSync(new URL('../../tests/fixtures/github/installer-native-604-original-20261212.json',import.meta.url));
+const native604IdentityRaw=readFileSync(new URL('../../tests/fixtures/github/installer-native-604-identity-20261212.json',import.meta.url));
+const actual604=()=>({observation:JSON.parse(native604Raw),releaseIdentity:JSON.parse(native604IdentityRaw)});
+test('original native .604 workflow name binds the exact typed transport and all 23 genuine jobs',()=>{
+ for(const [bytes,blob]of[[native604Raw,'65128cbbccbde756029c95eff77038ee064e3700'],[native604IdentityRaw,'6568347b454d822cac2357998a1dfe010ca2aba3']])assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),blob);
+ const f=actual604(),before=JSON.stringify(f);
+ assert.equal(f.observation.run.name,'MID-Release installieren und veröffentlichen');
+ assert.equal(installerWorkflowRunName(f.observation.run,{version:'0.9.85.604',releaseIdentity:f.releaseIdentity}),f.observation.run.name);
+ assert.deepEqual(inspectInstallerJobObservation(f.observation.run,f.observation.jobs,{version:'0.9.85.604',releaseIdentity:f.releaseIdentity}),{pagesAttempt:2,jobCount:23,releaseAuthorized:false});
+ assert.equal(JSON.stringify(f),before);
+ assert.throws(()=>inspectInstallerJobObservation(f.observation.run,f.observation.jobs,{version:'0.9.85.604'}),/Untrusted MID-Release aus ZIP/);
+});
+for(const [name,mutate]of[
+ ['legacy name under native identity',f=>f.observation.run.name='MID-Release aus ZIP installieren und veröffentlichen'],
+ ['unknown workflow name',f=>f.observation.run.name='other'],['workflow ID',f=>f.observation.run.workflow_id++],
+ ['workflow path',f=>f.observation.run.path='other'],['event',f=>f.observation.run.event='push'],['branch',f=>f.observation.run.head_branch='other'],
+ ['repository ID',f=>f.observation.run.repository.id++],['head repository',f=>f.observation.run.head_repository.full_name='other/repo'],
+ ['event SHA',f=>f.observation.run.head_sha='e'.repeat(40)],['run ID',f=>f.observation.run.id++],['attempt',f=>f.observation.run.run_attempt++],
+ ['identity version',f=>f.releaseIdentity.version='0.9.85.605'],['identity missing',f=>f.releaseIdentity=null],
+ ['missing native job',f=>f.observation.jobs.jobs.pop()],['missing signer',f=>{f.observation.jobs.jobs=f.observation.jobs.jobs.filter(j=>j.name!=='Installer-Build unabhängig prüfen und signieren');f.observation.jobs.total_count--;}],
+ ['failed consumer',f=>f.observation.jobs.jobs.find(j=>j.name.startsWith('Release-Core-Regression')).steps.find(s=>s.name==='Signierten Installer-Build vor Regressionen unabhängig prüfen').conclusion='failure'],
+])test('typed native Installer profile rejects '+name,()=>{const f=actual604();mutate(f);assert.throws(()=>inspectInstallerJobObservation(f.observation.run,f.observation.jobs,{version:'0.9.85.604',releaseIdentity:f.releaseIdentity}));});
+test('historical ZIP observation remains exact and cannot acquire the native name without identity',()=>{
+ const f=original527();assert.equal(inspectInstallerJobObservation(f.installerRun,{total_count:f.installerJobs.length,jobs:f.installerJobs},{version:f.version}).jobCount,22);
+ f.installerRun.name='MID-Release installieren und veröffentlichen';assert.throws(()=>inspectInstallerJobObservation(f.installerRun,{total_count:f.installerJobs.length,jobs:f.installerJobs},{version:f.version}),/Untrusted MID-Release aus ZIP/);
 });

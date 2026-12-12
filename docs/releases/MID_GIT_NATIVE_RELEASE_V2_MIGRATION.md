@@ -1,3 +1,11 @@
+# MID Git-native Release-Pipeline v2 – aktueller Betriebsstand
+
+Produktiv promovierte Basis v0.9.85.604 `ebbfab5b0250b9fb517bc51dd83ca962036c5d12`; nativer Merge/Event `a6a066b08b4d4ef31b8c51bc920ae450b4fd0a85`; Original-Installer [49013593931/1](https://github.com/MeteoMartini/MID/actions/runs/49013593931), erfolgreiche Signer-/zehn Consumer-/Regressions-/Worker-/Pages-/Daten-Gates sowie Stable-/Katalogabschluss anhand der ursprünglichen Jobinventare beobachtet. Die separate Original-Postqualifikation [49015476813/1](https://github.com/MeteoMartini/MID/actions/runs/49015476813) scheiterte bereits im lesenden Source-Schritt an der veralteten Installer-Anzeigenamenerwartung; A/B-Nachbeobachtung sowie abhängige Verifier und Nachfolgercontroller wurden übersprungen. Dieser fehlgeschlagene Originalstand bleibt erhalten. Vollständige Postqualifikation und automatische Ready-/Claim-Abnahme sind damit nicht nachgewiesen. Die Veröffentlichung des regulären .605-Nachfolgers ist anhand seiner eigenen vollständigen Originalbelege zu prüfen. Langzeitmessungen und offene restliche #526-Abnahme werden getrennt geführt; kein fiktiver Performance- oder Gesamtabschluss.
+
+## Historische Migrations- und Qualifikationsevidenz
+
+Die nachfolgenden ursprünglichen Statusangaben beschreiben ihre jeweiligen historischen Arbeitsstände und ändern den oben belegten promovierten Betrieb nicht.
+
 # MID Git-native Release-Pipeline v2 – Migrations- und Abnahmevertrag (Entwurf)
 
 **QUALIFICATION_ONLY / NOT OPERATIVE.** Auftrag 10.12.2026, [#526](https://github.com/MeteoMartini/MID/issues/526#issuecomment-7592087179), Recovery/Provenienz [#983](https://github.com/MeteoMartini/MID/issues/983). Nicht mit Adaptive Precipitation Ranges (#1147) verwechseln. Keine Versionsreservierung, kein zweiter Publisher, kein Ready/Queue. Promovierte Verträge und Legacy-Pfad gelten bis zur vollständigen nativen Abnahme und kontrollierten Promotion.

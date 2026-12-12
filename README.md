@@ -79,7 +79,7 @@ Source-PR → Source-PR-Gate → SHA-Bot-Merge → qualifizierter Git-/Legacy-Qu
 
 Direkte Änderungen an `main` oder `mid-stable` sind nicht zulässig. Siehe [AGENTS.md](AGENTS.md) für die vollständigen Regeln.
 
-Die Auswahl und Aktivierung des Quelltransports richtet sich nach dem [zentralen Transportvertrag](docs/releases/MID_RELEASE_TRAIN_PREPARATION.md). Git-native v2 ersetzt nach vollständiger geschützter Cutover-Promotion den obligatorischen Quellcode-ZIP-Commit durch eine verifizierte Git-Tree-Projektion. Bis dahin bleibt der tatsächlich promovierte Legacy-Pfad verbindlich; [historische Abnahmebelege](docs/releases/MID_GIT_NATIVE_RELEASE_V2_MIGRATION.md) bleiben erhalten.
+Die Auswahl und Aktivierung des Quelltransports richtet sich nach dem [zentralen Transportvertrag](docs/releases/MID_RELEASE_TRAIN_PREPARATION.md). Seit der produktiven Promotion v0.9.85.604 ist Git-native v2 der reguläre Transport: Der obligatorische Quellcode-ZIP-Commit wird durch die unabhängig verifizierte Git-Tree-Projektion ersetzt. Historische Legacy-Identitäten und [Abnahmebelege](docs/releases/MID_GIT_NATIVE_RELEASE_V2_MIGRATION.md) bleiben erhalten.
 
 ## Repository-Struktur
 

@@ -21,7 +21,7 @@ This contract makes AI-assisted MID changes durable in GitHub without bypassing 
 7. `install-mid.yml` remains the release authority for re-verification, Installer processing, Worker/Pages decisions where affected, deployment checks, and fast-forward promotion to `mid-stable`.
 8. No force update and no manual direct stable promotion. The browser/manual ZIP path is only the documented emergency fallback.
 
-The central transport contract in `docs/releases/MID_RELEASE_TRAIN_PREPARATION.md` governs activation. This text does not activate a transport: the current promoted path remains binding until the fully qualified protected native cutover promotion. Preserve the [migration evidence](docs/releases/MID_GIT_NATIVE_RELEASE_V2_MIGRATION.md) (#526). No gate, permission, signature, recovery or review exception is created.
+The central transport contract in `docs/releases/MID_RELEASE_TRAIN_PREPARATION.md` governs activation. The productive native v0.9.85.604 promotion establishes the current `git-tree-v2` transport; separate postqualification and automatic successor acceptance remain subject to original evidence. A policy/document patch never substitutes for the original native proof. Preserve the [migration evidence](docs/releases/MID_GIT_NATIVE_RELEASE_V2_MIGRATION.md) (#526), separate historical Legacy identities, all protected gates and the single publisher.
 
 ## Draft, Review und tatsächlicher Eintritt in das Source-Gate (Präzisierung 08.11.2026)
 

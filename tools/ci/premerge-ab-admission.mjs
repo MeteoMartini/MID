@@ -24,11 +24,25 @@ function runInventory(list,head){
  if(!positive(list?.total_count)||list.total_count>=100||!Array.isArray(list.workflow_runs)||list.workflow_runs.length!==list.total_count||new Set(list.workflow_runs.map(r=>r?.id)).size!==list.total_count||list.workflow_runs.some(r=>!positive(r?.id)||r.head_sha!==head))fail('RUN_INVENTORY');
  return [...list.workflow_runs].sort((a,b)=>a.id-b.id).map(r=>({id:r.id,workflow:r.workflow_id,path:r.path,head:r.head_sha,event:r.event,attempt:r.run_attempt,...(r.path===PILOT||r.workflow_id===401926482?{status:r.status,conclusion:r.conclusion}:{})}));
 }
-function validateRunPR(run,s,now){
+function validateRunPR(run,s,now,globalRun=null){
  const p=run?.pull_requests?.[0],scope=s.scope;
  if(run.pull_requests?.length!==1||p.number!==scope.number||run.head_branch!==scope.branch||p.head?.sha!==scope.headSha||p.head?.ref!==scope.branch||p.head?.repo?.id!==RID||p.base?.sha!==scope.baseSha||p.base?.ref!=='main'||p.base?.repo?.id!==RID||!own(run.repository)||!own(run.head_repository))fail('RUN_PR');
  const a=nativeTime(run.created_at),b=nativeTime(run.run_started_at),c=nativeTime(run.updated_at);
- if(a>b||b>c||c>now)fail('RUN_TIME');
+ if(globalRun){
+  // The attempt endpoint creates its secondary record independently of the
+  // run start. GitHub may publish created_at after run_started_at; it must
+  // still belong to this exact global run and its unchanged time interval.
+  const identity=r=>[r.id,r.run_number,r.run_attempt,r.workflow_id,r.path,r.event,r.name,r.status,r.conclusion,r.head_sha,r.head_branch,r.repository?.id,r.repository?.full_name,r.head_repository?.id,r.head_repository?.full_name];
+  if(!same(identity(run),identity(globalRun)))fail('ATTEMPT_DRIFT');
+  if(run.run_started_at!==globalRun.run_started_at||run.updated_at!==globalRun.updated_at||a<nativeTime(globalRun.created_at)||a>c||c>now)fail('RUN_TIME');
+ }else if(a>b||b>c||c>now)fail('RUN_TIME');
+}
+export function validateABRunPair(run,attempt,snapshot,now){
+ if(!positive(now))fail('INPUT');
+ const expected={headSha:snapshot.scope.headSha,prNumber:snapshot.scope.number,workflowId:401926482};
+ for(const r of [run,attempt])selectABRun([r],expected);
+ validateRunPR(run,snapshot,now);
+ validateRunPR(attempt,snapshot,now,run);
 }
 export async function collectPremergeABAdmission({snapshot,root,get,download,invoke=execFileSync,now=Date.now(),stage='pre_merge',nativeRecovery=false}){
  if(typeof nativeRecovery!=='boolean')fail('RECOVERY_MODE');
@@ -65,7 +79,8 @@ export async function collectPremergeABAdmission({snapshot,root,get,download,inv
   const chosen=selectABRun(matches,expected),id=chosen.latest.id,attempt=chosen.latest.run_attempt;
   const readAB=async()=>{
    const [run,nativeAttempt,jobs,artifacts]=await Promise.all([get('actions/runs/'+id),get('actions/runs/'+id+'/attempts/'+attempt),get('actions/runs/'+id+'/attempts/'+attempt+'/jobs?per_page=100'),get('actions/runs/'+id+'/artifacts?per_page=100')]);
-   for(const r of [run,nativeAttempt]){validateRunPR(r,snapshot,now);inspectABRun(r,jobs,artifacts,expected);if(r.id!==id||r.run_attempt!==attempt)fail('ATTEMPT_DRIFT');}
+   validateABRunPair(run,nativeAttempt,snapshot,now);
+   for(const r of [run,nativeAttempt]){inspectABRun(r,jobs,artifacts,expected);if(r.id!==id||r.run_attempt!==attempt)fail('ATTEMPT_DRIFT');}
    const superseded=[];
    for(const old of chosen.superseded){
     const r=await get('actions/runs/'+old.id),j=await get('actions/runs/'+old.id+'/attempts/'+old.run_attempt+'/jobs?per_page=100');
