@@ -55,8 +55,9 @@ const thresholdOnly=probabilities.map(row=>row.map(value=>value<40?0:value)),thr
 assert.ok((right.east-right.west)-(thresholdRight.east-thresholdRight.west)>.5,'Unterschwellenwerte müssen den tatsächlichen Konturrand messbar formen.');
 
 const calls={fill:0,stroke:0,clip:0,line:0},context={beginPath(){},moveTo(){},lineTo(){calls.line++},closePath(){},fill(){calls.fill++},stroke(){calls.stroke++},clip(){calls.clip++},save(){},restore(){},setTransform(){},clearRect(){},lineJoin:'',lineCap:'',fillStyle:'',strokeStyle:'',lineWidth:0},canvas={width:0,height:0,style:{},getContext:()=>context},map={getCanvas:()=>({clientWidth:390,clientHeight:455}),project:([lon,lat])=>({x:lon*18,y:lat*18})};
-canvasModule.drawExtremeOutlookContours(map,canvas,contours);
-assert.equal(calls.fill,contours.length);assert.ok(calls.clip>=2&&calls.stroke>contours.length*2&&calls.line>700,'Gefahrenfelder müssen gefüllt, geschraffiert und mit vollständigen Konturen gezeichnet werden.');
+const hatchContours=canvasModule.buildExtremeOutlookContours(cellsFor(probabilities),grid,{...options,maximumProbability:60});
+canvasModule.drawExtremeOutlookContours(map,canvas,contours,hatchContours);
+assert.equal(calls.fill,contours.length);assert.equal(calls.clip,hatchContours.length);assert.ok(calls.clip>=2&&calls.stroke>contours.length*2&&calls.line>700,'Gefahrenfelder müssen gefüllt, geschraffiert und mit vollständigen Konturen gezeichnet werden.');
 
 assert.ok(changelog.includes('## 0.9.66.6'));
 for(const token of ['vollständigen, monotonen Überschreitungswahrscheinlichkeiten','bilinear interpoliert','amtlichen Warnpolygonen','älterer Worker bleibt technisch kompatibel'])assert.ok(implementation.includes(token),`Umsetzungsnachweis unvollständig: ${token}`);
