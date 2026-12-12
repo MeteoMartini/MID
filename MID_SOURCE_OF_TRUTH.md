@@ -1,3 +1,8 @@
+# MID v0.9.85.603 · Verlässliche zeitnahe Qualifikation des neuen Update-Verfahrens
+
+- Main=mid-stable=latest v0.9.85.602 e2a34e885aa2b2820bd8f8d7e485d4d3e60449f0; Source48769026213/1, A/B48769026242/1, Bot48770620288/2 und Installer48773104227/1 SUCCESS.
+- Postpromotion48775588517/2 tlog HTTP500; keine native Q3f-Abnahme. #526/7624283018; Legacy bleibt operativ bis vollständiger native Q3f/Q3g/Q4 und promoviertem Cutover.
+
 # MID v0.9.85.602 · Robustere Vorbereitung des Git-nativen Update-Verfahrens
 
 - Main=mid-stable=latest v0.9.85.601 5908efac038c60e16c05269fa7c2ba97e3a1ecf0; Release477722952; Installer48719433334/1 und geschützte Nachabnahme48722095380/1 SUCCESS.

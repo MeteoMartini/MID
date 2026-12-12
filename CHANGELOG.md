@@ -1,3 +1,7 @@
+# MID v0.9.85.603
+
+- Die interne Vergleichsprüfung wird an die tatsächliche Veröffentlichung gekoppelt, damit gültige Prüfbelege zeitnah genutzt werden können. Die bisherige Veröffentlichung und alle Qualitätsprüfungen bleiben verbindlich.
+
 # MID v0.9.85.602
 
 - Die geschützte Vergleichsprüfung des neuen Update-Verfahrens wird an die tatsächliche Produktionsumgebung angeglichen.
