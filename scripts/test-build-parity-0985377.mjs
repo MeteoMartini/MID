@@ -741,6 +741,7 @@ await import('../tools/ci/installer-build-reuse.test.mjs');
 
 // Execute the real adapter with isolated GET-only transport fixtures.
 await import('../tools/ci/installer-reuse-native.test.mjs');
+await import('../tools/ci/native-installer-observation.test.mjs');
 
 // A workflow change must independently qualify the exact new graph in both
 // the publisher's inert-push guard and the RUC's catalog-only observer.
