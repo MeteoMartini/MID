@@ -1,3 +1,9 @@
+# MID v0.9.85.605 · Konsistenter Betrieb des nativen Update-Verfahrens
+- Strikt typisierte native Installer-Namensprofile und getrennte originale Run-/Attempt-Zeitbindung reparieren die lesende Nachabnahme; sämtliche ursprünglichen SHA-/Tree-/Signatur-/Consumer-/Produktionsgates bleiben erforderlich.
+
+- Produktiv promovierte Basis v0.9.85.604 `ebbfab5b0250b9fb517bc51dd83ca962036c5d12`; nativer Merge/Event `a6a066b08b4d4ef31b8c51bc920ae450b4fd0a85`; Original-Installer [49013593931/1](https://github.com/MeteoMartini/MID/actions/runs/49013593931), erfolgreiche Signer-/zehn Consumer-/Regressions-/Worker-/Pages-/Daten-Gates sowie Stable-/Katalogabschluss anhand der ursprünglichen Jobinventare beobachtet. Die separate Original-Postqualifikation [49015476813/1](https://github.com/MeteoMartini/MID/actions/runs/49015476813) scheiterte bereits im lesenden Source-Schritt an der veralteten Installer-Anzeigenamenerwartung; A/B-Nachbeobachtung sowie abhängige Verifier und Nachfolgercontroller wurden übersprungen. Dieser fehlgeschlagene Originalstand bleibt erhalten. Vollständige Postqualifikation und automatische Ready-/Claim-Abnahme sind damit nicht nachgewiesen.
+- Dieser reguläre Nachfolger synchronisiert aktive Betriebsanweisungen und korrigiert die native A/B-Versuchszeitbindung in vier CI-Dateien; keine neuen Publisher, Claimverfahren, Rechte oder Gates. Keine Behauptung einer .605-Promotion vor deren tatsächlichem Abschluss.
+
 # MID v0.9.85.604 · Git-basierte Quellübertragung im geschützten Update-Verfahren
 
 - Basis: promovierte v0.9.85.603 b8d6fc27364fdc86dbec6d560ab727e1ff4394f0; Original-Installer 48950367252/1 und Post-Qualifikation 48951959632/1 SUCCESS.
