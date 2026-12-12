@@ -1,3 +1,18 @@
+## MID v0.9.85.605 · 2026-12-12 · Konsistenter Betrieb des nativen Update-Verfahrens
+
+- Regulärer nativer Nachfolger auf tatsächlich promovierter .604; historische Legacy- und Recoverybelege bleiben unverändert.
+- Aktive Projekt-/Copilot-/Vertragsverweise konsistent; Appfunktionen und drei bytegleiche Installer-Spiegel bleiben erhalten.
+- Vier notwendige CI-Dateien korrigieren die getrennte Zeitbindung nativer A/B-Versuchsdatensätze vor Merge und nach Promotion: tools/ci/premerge-ab-admission.mjs, tools/ci/premerge-ab-admission.test.mjs, tools/ci/protected-build-ab.mjs und tools/ci/native-counterrelease-admission.test.mjs. Originalzeitstempel, SHA-/Tree-Identität, Signaturen, Kosten-/Rechte-/Qualitätsgates bleiben erhalten; keine Zeittoleranz oder Gateabschaltung.
+- Strikt typisierte Installer-Namensprofile binden den nativen Workflow an die ursprüngliche v2-Releaseidentität und das exakte Event. Vorgängerabschluss, Produktionspayload und ausführende Gatebeobachtung erhalten diese Bindung; Legacy bleibt getrennt. Unveränderte Originaldaten des .604-Installers und Gegenproben sichern alle Pflichtgates.
+- Vollständige Karten-QA nach belegtem Source-Timeout auf drei bestehende Shards10/10/4 verteilen: alle24Profile, achtSurroundingsfälle,20Speicherzyklen, Parallelität und780s-Grenze bleiben erhalten. Neue native QA/A-B/Sourcebelege erforderlich; Originalfehllauf bleibt erhalten.
+
+## MID v0.9.85.604 · 2026-12-12 · Git-basierte Quellübertragung im geschützten Update-Verfahren
+
+- Einziger nativer Cutover-Kandidat auf promovierter .603; drei Installer-Spiegel exakt be39a205c29eef23481544b38c9b2534be924955 und merge-gebundene git-tree-v2-Policy.
+- Typisierte Event-/Merge-/Tree-/Projektionsidentität bleibt vom historischen Legacy-Paket getrennt. Historische ZIP-Belege und Recovery bleiben erhalten.
+- Der Owner hat den finalen Cutover-Kandidaten für die normale geschützte Source-Kette freigegeben; alle nativen Produktions-, Signatur-, Consumer-, Claim-, Deployment- und Promotionsgates bleiben zwingend. Release-Notizen und Ziel sind keine Produktionsfreigabe. Keine behauptete native Produktion vor tatsächlicher Promotion.
+- Explizite GET-only native Recovery-Beobachtung mit originalen signierten Claims, vollständiger Git-Projektion, typisiertem Receipt und wiederholtem Inventar-/Ref-Readback. Kein Redispatch, Claim-Refund oder Signatur-/Release-PASS aus Beobachtung; Legacy separat erhalten.
+
 ## MID v0.9.85.603 · 2026-12-11 · Verlässliche zeitnahe Qualifikation des neuen Update-Verfahrens
 
 - Q3g: zwei exakte Originaldonorblobs #1157 auf .602; neu rekonstruierter Host, nicht der lokal nicht abrufbare LW-Commit. Ausschließlich GET, ursprüngliche Publisher-Claim-Prüfer, zwei begrenzte Adapter und wiederholte Provenienz-/Policy-/Katalogprüfung; alle Autoritätsflags false.

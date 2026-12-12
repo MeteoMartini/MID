@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {collectPremergeABAdmission,runPremergeABAdmission} from './premerge-ab-admission.mjs';
+import {collectPremergeABAdmission,runPremergeABAdmission,validateABRunPair} from './premerge-ab-admission.mjs';
 import {admitAndReserveSourceMerge} from './mid-source-claim.mjs';
 import {resolveABReleaseVersion} from './protected-build-ab.mjs';
 const sha=c=>c.repeat(40),own={id:1305110795,full_name:'MeteoMartini/MID'};
@@ -82,6 +82,82 @@ function observedAB(f){
  const r={id:102,run_number:1,run_attempt:1,workflow_id:f.workflow.id,path:f.workflow.path,event:'pull_request',status:'completed',conclusion:'success',head_sha:f.snapshot.scope.headSha,head_branch:f.snapshot.scope.branch,repository:own,head_repository:own,pull_requests:[{number:42,head:f.pr.head,base:f.pr.base}],created_at:'2026-12-05T13:00:00Z',run_started_at:'2026-12-05T13:01:00Z',updated_at:'2026-12-05T13:30:00Z'};
  f.runs.total_count++;f.runs.workflow_runs.push(r);return r;
 }
+function nativeAttemptFixture(attemptNumber=2){
+ const f=fixture(),run=observedAB(f);
+ Object.assign(run,{id:48998706908,run_attempt:attemptNumber,name:'Zwei unabhängige MID-Builds ohne Wiederverwendungsfreigabe vergleichen',created_at:'2026-12-12T16:37:48Z',run_started_at:'2026-12-12T17:01:21Z',updated_at:'2026-12-12T17:25:04Z'});
+ const attempt=structuredClone(run);
+ attempt.repository=structuredClone(own);attempt.head_repository=structuredClone(own);
+ attempt.pull_requests[0].head.repo=structuredClone(own);attempt.pull_requests[0].base.repo=structuredClone(own);
+ attempt.created_at=attemptNumber===2?'2026-12-12T17:01:22Z':run.created_at;
+ return {...f,run,attempt,now:Date.parse('2026-12-12T17:26:00Z')};
+}
+test('native original attempt 2 record created one second after start remains globally bound',()=>{
+ const f=nativeAttemptFixture();
+ assert.doesNotThrow(()=>validateABRunPair(f.run,f.attempt,f.snapshot,f.now));
+ assert.ok(Date.parse(f.attempt.created_at)>Date.parse(f.attempt.run_started_at));
+});
+test('attempt 1 retains the original strict global chronology',()=>{
+ const f=nativeAttemptFixture(1);
+ assert.doesNotThrow(()=>validateABRunPair(f.run,f.attempt,f.snapshot,f.now));
+});
+test('attempt creation bounds are inclusive without rewriting either native timestamp',()=>{
+ const f=nativeAttemptFixture();
+ for(const created of [f.run.created_at,f.run.updated_at]){
+  f.attempt.created_at=created;
+  assert.doesNotThrow(()=>validateABRunPair(f.run,f.attempt,f.snapshot,f.now));
+  assert.equal(f.attempt.created_at,created);
+ }
+});
+test('pair chronology requires a trustworthy finite integer observation time',()=>{
+ const f=nativeAttemptFixture();
+ for(const now of [undefined,NaN,Infinity,0,-1,'2026-12-12T17:26:00Z',f.now+0.5])
+  assert.throws(()=>validateABRunPair(f.run,f.attempt,f.snapshot,now),/MID_PREMERGE_AB_INPUT/);
+});
+for(const [name,mutate] of [
+ ['global creation after start',f=>f.run.created_at='2026-12-12T17:01:22Z'],
+ ['global start after completion',f=>f.run.run_started_at='2026-12-12T17:25:05Z'],
+ ['global completion in future',f=>f.run.updated_at='2026-12-12T17:26:01Z'],
+ ['attempt creation before global creation',f=>f.attempt.created_at='2026-12-12T16:37:47Z'],
+ ['attempt creation after completion',f=>f.attempt.created_at='2026-12-12T17:25:05Z'],
+ ['attempt start differs',f=>f.attempt.run_started_at='2026-12-12T17:01:20Z'],
+ ['attempt completion differs',f=>f.attempt.updated_at='2026-12-12T17:25:03Z'],
+ ['equivalent start representation differs',f=>f.attempt.run_started_at='2026-12-12T17:01:21.000Z'],
+ ['equivalent completion representation differs',f=>f.attempt.updated_at='2026-12-12T17:25:04.000Z'],
+ ['noncanonical global creation',f=>f.run.created_at='2026-12-12 16:37:48Z'],
+ ['noncanonical attempt creation',f=>f.attempt.created_at='2026-12-12 17:01:22Z'],
+ ['missing global start',f=>delete f.run.run_started_at],
+ ['missing attempt completion',f=>delete f.attempt.updated_at],
+ ['missing attempt creation',f=>delete f.attempt.created_at]
+])test('native chronology rejects '+name,()=>{
+ const f=nativeAttemptFixture();mutate(f);
+ assert.throws(()=>validateABRunPair(f.run,f.attempt,f.snapshot,f.now),/MID_PREMERGE_AB_RUN_TIME/);
+});
+for(const [name,mutate] of [
+ ['run ID',r=>r.id++],['run number',r=>r.run_number++],['attempt',r=>r.run_attempt++],
+ ['workflow ID',r=>r.workflow_id++],['workflow path',r=>r.path='.github/workflows/other.yml'],
+ ['workflow name',r=>r.name+=' changed'],['event',r=>r.event='workflow_dispatch'],
+ ['status',r=>r.status='in_progress'],['conclusion',r=>r.conclusion='failure'],
+ ['head',r=>r.head_sha=sha('e')],['branch',r=>r.head_branch+='-other'],
+ ['repository ID',r=>r.repository.id++],['repository name',r=>r.repository.full_name='other/MID'],
+ ['head repository ID',r=>r.head_repository.id++],['head repository name',r=>r.head_repository.full_name='other/MID'],
+ ['PR number',r=>r.pull_requests[0].number++],['PR head',r=>r.pull_requests[0].head.sha=sha('e')],
+ ['PR branch',r=>r.pull_requests[0].head.ref+='-other'],['PR head repository',r=>r.pull_requests[0].head.repo.id++],
+ ['PR base',r=>r.pull_requests[0].base.sha=sha('e')],['PR base branch',r=>r.pull_requests[0].base.ref='other'],
+ ['PR base repository',r=>r.pull_requests[0].base.repo.id++]
+])test('native attempt cannot substitute '+name,()=>{
+ const f=nativeAttemptFixture();mutate(f.attempt);
+ assert.throws(()=>validateABRunPair(f.run,f.attempt,f.snapshot,f.now));
+});
+for(const validAttempt of [true,false])test('actual collector '+(validAttempt?'passes native one-second chronology to unchanged 25-job gate':'rejects unbound native time before the 25-job gate'),async()=>{
+ const f=nativeAttemptFixture();
+ if(!validAttempt)f.attempt.run_started_at='2026-12-12T17:01:20Z';
+ Object.assign(f.data,{['actions/runs/'+f.run.id]:f.run,['actions/runs/'+f.run.id+'/attempts/2']:f.attempt,
+  ['actions/runs/'+f.run.id+'/attempts/2/jobs?per_page=100']:{total_count:0,jobs:[]},
+  ['actions/runs/'+f.run.id+'/artifacts?per_page=100']:{total_count:0,artifacts:[]}});
+ let downloads=0;
+ await assert.rejects(collectPremergeABAdmission({...f,download:async()=>{downloads++;throw Error('NO_ARCHIVE_AUTHORITY');}}),validAttempt?/MID_PROTECTED_AB_JOB_INVENTORY/:/MID_PREMERGE_AB_RUN_TIME/);
+ assert.equal(downloads,0);
+});
 for(const [name,mutate] of [
  ['future completion',r=>r.updated_at='2026-12-05T14:01:00Z'],['started before creation',r=>r.run_started_at='2026-12-05T12:59:00Z'],
  ['noncanonical time',r=>r.created_at='2026-12-05 13:00:00Z'],['missing completion',r=>delete r.updated_at],
@@ -123,3 +199,5 @@ test('post-reservation ref drift halts without a second reservation or merge aut
  const f=reservationFixture();let n=0;f.prepare=async()=>{f.calls.push('fence');return ++n===1?structuredClone(f.current):{...f.current,treeSha:sha('e')};};
  await assert.rejects(admitAndReserveSourceMerge(f),/MID_CLAIM_FINAL_REF_DRIFT/);assert.deepEqual(f.calls,['admit','fence','reserve','fence']);
 });
+
+test('native recovery cannot be requested without fresh original incident evidence',async()=>{let writes=0;await assert.rejects(collectPremergeABAdmission({snapshot:null,nativeRecovery:true,get:async()=>{writes++;throw Error('missing original');},download:async()=>{throw Error('no download');}}));assert.equal(writes,0);});

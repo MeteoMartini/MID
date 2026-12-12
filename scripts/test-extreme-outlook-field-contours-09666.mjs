@@ -27,7 +27,26 @@ for(const token of ['data.cells.map','probabilityLevels:extremeProbabilityLevels
 assert.ok(!modelledAreas.includes('paintAreas=data.cells.filter'),'Das Overlay darf Unterschwellen-Stützfelder nicht vor der Konturberechnung verwerfen.');
 for(const token of ['FIELD_SUBDIVISIONS=10','COVERAGE_THRESHOLD=.28','bilinear','fieldComponents','probabilityLevels','level===4?extremeMinimumProbability:minimumProbability'])assert.ok(canvasSource.includes(token),`Isoplethenvertrag fehlt: ${token}`);
 assert.ok(!canvasSource.includes('KERNEL_RADIUS_STEPS')&&!canvasSource.includes('supportAt(')&&!canvasSource.includes('connectedComponents('),'Gleichförmige Stützkern-/Symbolgeometrie darf nicht mehr aktiv sein.');
-assert.ok(panel.includes('Flächen aus dem vollständigen Wahrscheinlichkeitsfeld'));
+// Exercise the actual status expression: complete and partial field evidence
+// must remain distinguishable, including when positive signals are present.
+const panelAst=ts.createSourceFile('ExtremeWeatherOutlookPanel.tsx',panel,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX),statusExpressions=[];
+const collectStatus=node=>{
+ if(ts.isJsxElement(node)&&node.openingElement.tagName.getText(panelAst)==='em')for(const child of node.children){
+  if(ts.isJsxExpression(child)&&child.expression&&/\bassessmentAvailable\b/.test(child.expression.getText(panelAst)))statusExpressions.push(child.expression.getText(panelAst));
+ }
+ ts.forEachChild(node,collectStatus);
+};
+collectStatus(panelAst);
+assert.equal(statusExpressions.length,1,'Der Auswahlstatus benötigt genau eine auswertbare, verfügbarkeitsgebundene Aussage.');
+const statusText=new Function('assessmentAvailable','assessment','coverageIncomplete',`return (${statusExpressions[0]});`);
+assert.match(statusText(true,{visibleCount:2},false),/vollständige Wahrscheinlichkeitsfelder/,'Vollständige positive Felder müssen weiterhin als solche erkennbar sein.');
+for(const visibleCount of [0,2]){
+ const text=statusText(true,{visibleCount},true);
+ assert.match(text,/unvollständig/,'Teilabdeckung muss mit und ohne positive Signale ausdrücklich sichtbar sein.');
+ assert.doesNotMatch(text,/vollständige[n]? Wahrscheinlichkeitsfeld/,'Teilabdeckung darf keinen vollständigen Feldnachweis behaupten.');
+}
+assert.match(statusText(true,{visibleCount:0},false),/Kein Signal oberhalb der Darstellungsschwelle/,'Ein tatsächlich bekannter Nullbefund muss erhalten bleiben.');
+assert.match(statusText(false,{visibleCount:0},true),/nicht verfügbar/,'Fehlende Evidenz darf nicht zum bekannten Nullbefund werden.');
 assert.ok(panel.includes('räumliche Gradienten bestimmen Lage, Ausdehnung und Rand'));
 assert.ok(panel.includes('keine Stützpunktsymbole und keine amtlichen Warnpolygone'));
 

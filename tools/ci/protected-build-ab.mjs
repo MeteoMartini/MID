@@ -39,14 +39,22 @@ export async function collectPromotionABAssociation({request,signerSha,get}){
  if(!same(identity,validate(head[0]))||!same(identity,validate(merge[0])))fail('PROMOTION_ASSOCIATION');
  return identity;
 }
-function abRunPrBound(run,{headSha,prNumber,association}){
+export function abRunPrBound(run,{headSha,prNumber,association,globalRun}){
  const prs=run?.pull_requests;
  if(!Array.isArray(prs)||prs.length>1)return false;
  if(prs.length===1&&prs[0]?.number!==prNumber)return false;
  if(!association)return prs.length===1;
  if(association.number!==prNumber||association.headSha!==headSha||association.repositoryId!==RID||!positive(association.id)||association.headBranch!==run.head_branch||association.baseBranch!=='main'||!SHA.test(association.baseSha??'')||!SHA.test(association.mergeSha??''))return false;
  const created=abCanonicalTime(run.created_at),started=abCanonicalTime(run.run_started_at),updated=abCanonicalTime(run.updated_at),merged=abCanonicalTime(association.mergedAt);
- if(![created,started,updated,merged].every(Number.isFinite)||created>started||started>updated||updated>merged)return false;
+ if(![created,started,updated,merged].every(Number.isFinite)||started>updated||updated>merged)return false;
+ if(globalRun!==undefined){
+  // An attempt is a separate native record. Its creation may follow the run
+  // start, but only the independently checked original run can bind that clock.
+  const fields=['id','run_number','run_attempt','head_sha','head_branch','workflow_id','path','event','name','status','conclusion'];
+  if(!globalRun||fields.some(k=>run[k]!==globalRun[k])||!own(globalRun.repository)||!own(globalRun.head_repository)||
+     !abRunPrBound(globalRun,{headSha,prNumber,association})||run.run_started_at!==globalRun.run_started_at||run.updated_at!==globalRun.updated_at||
+     created<abCanonicalTime(globalRun.created_at)||created>updated)return false;
+ }else if(created>started)return false;
  if(prs.length===1){
   const p=prs[0];
   for(const [side,sha,ref] of [['head',association.headSha,association.headBranch],['base',association.baseSha,association.baseBranch]]){
@@ -56,8 +64,8 @@ function abRunPrBound(run,{headSha,prNumber,association}){
  }
  return true;
 }
-export function inspectABRun(run,jobs,artifacts,{headSha,prNumber,workflowId,association}){
- if(!positive(run?.id)||!positive(run.run_attempt)||run.workflow_id!==workflowId||run.path!==PILOT||run.event!=='pull_request'||run.name!=='Zwei unabhängige MID-Builds ohne Wiederverwendungsfreigabe vergleichen'||run.status!=='completed'||run.conclusion!=='success'||run.head_sha!==headSha||!own(run.repository)||!own(run.head_repository)||!abRunPrBound(run,{headSha,prNumber,association}))fail('RUN_IDENTITY');
+export function inspectABRun(run,jobs,artifacts,{headSha,prNumber,workflowId,association,globalRun}){
+ if(!positive(run?.id)||!positive(run.run_attempt)||run.workflow_id!==workflowId||run.path!==PILOT||run.event!=='pull_request'||run.name!=='Zwei unabhängige MID-Builds ohne Wiederverwendungsfreigabe vergleichen'||run.status!=='completed'||run.conclusion!=='success'||run.head_sha!==headSha||!own(run.repository)||!own(run.head_repository)||!abRunPrBound(run,{headSha,prNumber,association,globalRun}))fail('RUN_IDENTITY');
  const names=['Aktuelle geschützte A/B-Basis prüfen','Unabhängiger Paritätsbuild · a','Unabhängiger Paritätsbuild · b','Vollständige Byte- und Eingabeparität vergleichen','Alle zwanzig A/B-Ausführungen unabhängig vergleichen',...['a','b'].flatMap(a=>AB_SLOTS.map(s=>'Vollständige A/B-Regression · '+a+' · '+s.slot))];
  if(jobs?.total_count!==25||jobs.jobs?.length!==25||new Set(jobs.jobs.map(j=>j.id)).size!==25||new Set(jobs.jobs.map(j=>j.name)).size!==25||jobs.jobs.some(j=>!positive(j.id)||!names.includes(j.name)||j.workflow_name!==run.name||j.status!=='completed'||j.conclusion!=='success'||j.run_id!==run.id||j.run_attempt!==run.run_attempt||j.head_sha!==headSha))fail('JOB_INVENTORY');
  for(const arm of ['a','b'])for(const slot of AB_SLOTS){
@@ -133,6 +141,12 @@ export function inspectSupersededABJobs(run,jobs){
 // Negative evidence is not an empty run list. Exact paths mirror the protected
 // A/B pull_request trigger; a renamed or deleted trigger path also requires QA.
 export const AB_TRIGGER_PATHS=Object.freeze([
+ "tools/ci/native-counterrelease-admission.mjs",
+ "tools/ci/native-counterrelease-admission.test.mjs",
+ "tools/ci/native-recovery-authority.mjs",
+ "tools/ci/native-recovery-authority.test.mjs",
+ "tools/ci/native-repair-admission.mjs",
+ "tools/ci/native-repair-admission.test.mjs",
  "tools/ci/protected-source-attestation.mjs",
  "tools/ci/protected-source-attestation.test.mjs",
  "tools/ci/build-once-ab.mjs",
@@ -162,6 +176,8 @@ export const AB_TRIGGER_PATHS=Object.freeze([
  "tools/ci/native-installer-dispatch.mjs",
  "tools/ci/native-installer-source.mjs",
  "tools/ci/native-installer-runtime.test.mjs",
+ "tools/ci/native-installer-observation.mjs",
+ "tools/ci/native-installer-observation.test.mjs",
  "tools/ci/release-transport-policy.json",
  "tools/release/publish-verified-release-catalog.mjs",
  "tools/ci/verify-protected-source-pilot.mjs",
@@ -324,7 +340,7 @@ export async function collectProtectedAB({request,signerSha,root,get,download,in
   const observedAssociation=await collectPromotionABAssociation({request,signerSha,get});
   if(!same(association,observedAssociation))fail('PROMOTION_ASSOCIATION_DRIFT');
   const selected=inspectABRun(run,jobs,artifacts,expected);
-  inspectABRun(attempt,jobs,artifacts,expected);
+  inspectABRun(attempt,jobs,artifacts,{...expected,globalRun:run});
   if(attempt.run_attempt!==at||run.run_attempt!==at||attempt.id!==id||run.id!==id)fail('ATTEMPT_DRIFT');
   const superseded=[];
   for(const old of chosen.superseded){

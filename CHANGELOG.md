@@ -1,3 +1,11 @@
+# MID v0.9.85.605
+
+- Die internen Betriebsanweisungen sind auf das veröffentlichte Git-basierte Update-Verfahren abgestimmt.
+
+# MID v0.9.85.604
+
+- Das interne Update-Verfahren überträgt den geprüften Quellstand direkt aus Git. Die bestehenden Funktions-, Sicherheits- und Veröffentlichungsprüfungen bleiben verbindlich.
+
 # MID v0.9.85.603
 
 - Die interne Vergleichsprüfung wird an die tatsächliche Veröffentlichung gekoppelt, damit gültige Prüfbelege zeitnah genutzt werden können. Die bisherige Veröffentlichung und alle Qualitätsprüfungen bleiben verbindlich.

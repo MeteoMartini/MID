@@ -22,7 +22,7 @@ try{
 
  const assessmentPath=path.join(tempDir,'extreme-assessment.mjs');
  await build({entryPoints:[path.join(root,'src','extremeOutlookAssessment.ts')],outfile:assessmentPath,bundle:true,platform:'node',format:'esm',target:'es2022',logLevel:'silent'});
- const {assessExtremeOutlookPeriod}=await import(pathToFileURL(assessmentPath).href);
+ const {assessExtremeOutlookPeriod,extremeOutlookCoveragePercent}=await import(pathToFileURL(assessmentPath).href);
  const actual=assessExtremeOutlookPeriod(data,'0-6','thunderstorm','short');
  const expectedVisible=cells.filter(cell=>cell.periods['0-6'].hazards.thunderstorm.probability>=data.thresholds.probability.hazardMin).length;
  assert.equal(actual.visibleCount,expectedVisible,'Einpassige Zählung muss alle wirklichen Schwellenüberschreitungen beibehalten.');
@@ -67,6 +67,87 @@ try{
  const shorter=structuredClone(zeros);
  shorter.cells[0].periods['0-6'].probabilityFields.rain=[0,0];
  assert.equal(assessExtremeOutlookPeriod(shorter,'0-6','rain','extended').assessedCells,3,'Unvollständiges Level-Tupel darf nicht als vollständige Ensembleabdeckung zählen.');
+
+ // Missing short-range evidence is unknown, while genuine zero remains usable.
+ const missingShort={...zeros,cells:zeros.cells.map(cell=>({...cell,periods:{'0-6':{hazards:{},probabilityFields:{}}}}))};
+ assert.equal(assessExtremeOutlookPeriod(missingShort,'0-6','rain','short').assessmentAvailable,false,'Vollständig fehlende Kurzfristfelder dürfen keinen Nullbefund erzeugen.');
+ assert.equal(assessExtremeOutlookPeriod(missingShort,'0-6','overall','short').assessmentAvailable,false,'Ohne bekannte Gefahrfelder bleibt auch die Gesamtansicht unbekannt.');
+ const shortZero=assessExtremeOutlookPeriod(zeros,'0-6','rain','short');
+ assert.equal(shortZero.assessmentAvailable,true,'Vier echte Nullfelder bleiben auswertbar.');
+ assert.equal(shortZero.coverageIncomplete,false,'Vollständige Nullfelder sind keine Datenlücke.');
+ const partialShort=assessExtremeOutlookPeriod(missingTwo,'0-6','rain','short');
+ assert.equal(partialShort.assessmentAvailable,true,'Für Kurzfrist wird keine neue prozentuale Zulassungsschwelle erfunden.');
+ assert.equal(partialShort.coverageIncomplete,true,'Teilabdeckung darf keinen vollständigen Nullbefund vortäuschen.');
+ const shortOverall=assessExtremeOutlookPeriod(zeros,'0-6','overall','short');
+ assert.equal(shortOverall.assessmentAvailable,true);
+ assert.equal(shortOverall.coverageIncomplete,true,'Drei vorhandene Gefahren ersetzen nicht alle fünf Kurzfristgefahren.');
+ assert.deepEqual(shortOverall.incompleteKinds,['thunderstorm','ice']);
+ const completeShort={...zeros,cells:zeros.cells.map(cell=>({...cell,periods:{'0-6':{hazards:{},probabilityFields:{...zeroFields,thunderstorm:[0,0,0,0],ice:[0,0,0,0]}}}}))};
+ assert.equal(assessExtremeOutlookPeriod(completeShort,'0-6','overall','short').coverageIncomplete,false,'Alle fünf vollständigen Nullfelder sind ein bekannter Nullbefund.');
+ assert.equal(assessExtremeOutlookPeriod(zeros,'0-6','overall','extended').coverageIncomplete,false,'Langfrist benötigt unverändert nur Regen, Wind und Schnee.');
+ assert.equal(assessExtremeOutlookPeriod(missingOne,'0-6','rain','extended').coverageIncomplete,true,'Die bestehende 65%-Admission behauptet keine 100%-Abdeckung.');
+
+ const inheritedLevels=Array(4);Object.setPrototypeOf(inheritedLevels,[0,0,0,0]);
+ for(const field of [Array(4),[0,,0,0],inheritedLevels,[null,null,null,null],[Number.NaN,0,0,0],['0',0,0,0],[101,0,0,0],[-1,0,0,0],[0,80,40,0]]){
+  const malformed={...missingShort,cells:missingShort.cells.map(cell=>({...cell,periods:{'0-6':{hazards:{},probabilityFields:{rain:field}}}}))};
+  const result=assessExtremeOutlookPeriod(malformed,'0-6','rain','short');
+  assert.equal(result.assessedCells,0,'Ungültige oder sparse Vier-Level-Felder sind Missing.');
+  assert.equal(result.assessmentAvailable,false);
+ }
+ const foreignFields={...missingShort,cells:missingShort.cells.map(cell=>({...cell,periods:{'0-6':{hazards:{},probabilityFields:{unknown:[0,0,0,0]}}}}))};
+ assert.equal(assessExtremeOutlookPeriod(foreignFields,'0-6','overall','short').assessmentAvailable,false,'Unbekannte Gefahrfelder dürfen die Gesamtansicht nicht freischalten.');
+ const legacy=structuredClone(missingShort);
+ legacy.cells[0].periods['0-6'].hazards.rain={...cells[0].periods['0-6'].hazards.thunderstorm,intensity:4,probability:5};
+ const legacyResult=assessExtremeOutlookPeriod(legacy,'0-6','rain','short');
+ assert.equal(legacyResult.visibleCount,1,'Vorhandenes I4-Signal an der bestehenden 5%-Schwelle bleibt sichtbar.');
+ assert.equal(legacyResult.assessmentAvailable,true,'Fehlende Feldmetadaten dürfen ein echtes positives Legacy-Signal nicht verbergen.');
+ assert.equal(legacyResult.coverageIncomplete,true);
+ const contradictoryLevels=structuredClone(legacy);contradictoryLevels.cells[0].periods['0-6'].probabilityFields.rain=[0,80,40,0];
+ const contradictoryResult=assessExtremeOutlookPeriod(contradictoryLevels,'0-6','rain','short');
+ assert.equal(contradictoryResult.assessedCells,0,'Die Überschreitungswahrscheinlichkeit einer höheren Intensität darf nicht größer sein als die einer niedrigeren.');
+ assert.equal(contradictoryResult.assessmentAvailable,true,'Ein widersprüchliches Feld hebt ein separat vorhandenes gültiges positives Signal nicht auf.');
+ assert.equal(contradictoryResult.coverageIncomplete,true);
+ for(const pointCount of [0,-1,Number.NaN,4.5]){
+  const unknownGrid=assessExtremeOutlookPeriod({...legacy,grid:{...legacy.grid,pointCount}},'0-6','rain','short');
+  assert.equal(unknownGrid.assessmentAvailable,true,'Unbekannter Rasterumfang hebt ein vorhandenes positives Signal nicht auf.');
+  assert.equal(unknownGrid.coverageIncomplete,true,'Unbekannter Rasterumfang ist niemals vollständige Abdeckung.');
+ }
+ for(const signal of [{intensity:4,probability:'5'},{intensity:9,probability:100},{intensity:4,probability:101},{intensity:4,probability:Number.NaN}]){
+  const malformed=structuredClone(missingShort);malformed.cells[0].periods['0-6'].hazards.rain=signal;
+  assert.equal(assessExtremeOutlookPeriod(malformed,'0-6','rain','short').assessmentAvailable,false,'Malformed Legacy-Signal ist kein positiver Nachweis.');
+ }
+ const foreignSignal=structuredClone(missingShort);foreignSignal.cells[0].periods['0-6'].hazards.unknown={intensity:4,probability:100};
+ assert.equal(assessExtremeOutlookPeriod(foreignSignal,'0-6','overall','short').assessmentAvailable,false,'Unbekannte Gefahren dürfen keine bekannte Gesamtbewertung ersetzen.');
+ const mixedSignals=structuredClone(legacy);
+ mixedSignals.cells[0].periods['0-6'].hazards.unknown={intensity:99,probability:100};
+ mixedSignals.cells[0].periods['0-6'].hazards.wind={intensity:9,probability:100};
+ assert.equal(assessExtremeOutlookPeriod(mixedSignals,'0-6','overall','short').visibleCount,1,'Unbekannte oder ungültige dominierende Signale dürfen ein echtes I4-Signal nicht verdecken.');
+ const mixedIntensity=structuredClone(legacy);
+ mixedIntensity.cells[0].periods['0-6'].hazards.rain={intensity:4,probability:1};
+ mixedIntensity.cells[0].periods['0-6'].hazards.wind={intensity:2,probability:70};
+ const mixedIntensityResult=assessExtremeOutlookPeriod(mixedIntensity,'0-6','overall','short');
+ assert.equal(mixedIntensityResult.visibleCount,1,'Ein I4-Signal unter der Schwelle darf ein sichtbares I2-Signal derselben Zelle nicht verdecken.');
+ assert.equal(mixedIntensityResult.assessmentAvailable,true);
+ mixedIntensity.cells[0].periods['0-6'].hazards.rain={intensity:4,probability:60};
+ assert.equal(assessExtremeOutlookPeriod(mixedIntensity,'0-6','overall','short').visibleCount,1,'Mehrere sichtbare Gefahren derselben Zelle zählen nur einmal.');
+ const zeroLegacy=structuredClone(legacy);zeroLegacy.cells[0].periods['0-6'].hazards.rain.probability=0;
+ assert.equal(assessExtremeOutlookPeriod(zeroLegacy,'0-6','rain','short').assessmentAvailable,false,'Ein Null-Legacy-Signal ohne Feldbeleg beweist keine vollständige Nullwahrscheinlichkeit.');
+ const fieldOnly={...zeros,cells:zeros.cells.map(cell=>({...cell,periods:{'0-6':{hazards:{},probabilityFields:{rain:[80,70,0,0]}}}}))};
+ const fieldOnlyResult=assessExtremeOutlookPeriod(fieldOnly,'0-6','rain','short');
+ assert.equal(fieldOnlyResult.visibleCount,4,'Positive vollständige Felder bleiben sichtbare Evidenz, auch ohne Legacy-Signalmetadaten.');
+ assert.equal(fieldOnlyResult.coverageIncomplete,false);
+ const lowI4Field={...fieldOnly,cells:fieldOnly.cells.map(cell=>({...cell,periods:{'0-6':{hazards:{},probabilityFields:{rain:[5,5,5,5]}}}}))};
+ assert.equal(assessExtremeOutlookPeriod(lowI4Field,'0-6','rain','short').visibleCount,4,'Die unveränderte I4-Ausnahmeschwelle gilt auch für das vollständige Originalfeld.');
+ assert.equal(assessExtremeOutlookPeriod(zeros,'0-6','rain','short').visibleCount,0,'Vollständige Nullfelder bleiben ohne sichtbares Signal.');
+ const fieldAndLegacy=structuredClone(zeros);
+ fieldAndLegacy.cells[0].periods['0-6'].probabilityFields.rain=[80,70,0,0];
+ fieldAndLegacy.cells[0].periods['0-6'].hazards.rain={intensity:2,probability:70};
+ assert.equal(assessExtremeOutlookPeriod(fieldAndLegacy,'0-6','rain','short').visibleCount,1,'Positive Feld- und Legacy-Evidenz derselben Zelle dürfen nicht doppelt zählen.');
+ const mismatchedGrid={...zeros,grid:{...zeros.grid,pointCount:3}};
+ assert.equal(assessExtremeOutlookPeriod(mismatchedGrid,'0-6','rain','extended').assessmentAvailable,true,'Ein Anzahlfehler ändert nicht nachträglich die bisherige 65%-Admission.');
+ assert.equal(assessExtremeOutlookPeriod(mismatchedGrid,'0-6','rain','extended').coverageIncomplete,true,'Widersprüchliche Rasteranzahlen beweisen keine vollständige Abdeckung.');
+ for(const value of [undefined,null,'',false,'100',Number.NaN,Number.POSITIVE_INFINITY,-1,101])assert.equal(extremeOutlookCoveragePercent(value),null,'Fehlende oder ungültige Abdeckung ist unbekannt, nie pauschal 100%.');
+ for(const value of [0,60,99.5,100])assert.equal(extremeOutlookCoveragePercent(value),value,'Echte numerische Abdeckung bleibt unverändert.');
 }finally{fs.rmSync(tempDir,{recursive:true,force:true})}
 
 const panel=fs.readFileSync(path.join(root,'src','ExtremeWeatherOutlookPanel.tsx'),'utf8');

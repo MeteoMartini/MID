@@ -45,7 +45,7 @@ Am Ende jedes Arbeitspakets exakt melden:
 - ausdrücklich: keine Promotion/kein Release
 - offene Blocker oder geschützte Änderungen, die ChatGPT separat übernehmen muss
 
-ChatGPT prüft anschließend Diff, Provenienz und Gate-Status und überführt nur den freigegebenen Inhalt in einen `chatgpt/*`-Integrationsbranch. Erst der bestehende Source-PR-Gate → kontrollierter Merge → serverseitiges Release-ZIP → Installer → Worker/Pages → Stable-Promotion-Pfad darf veröffentlichen.
+ChatGPT prüft anschließend Diff, Provenienz und Gate-Status und überführt nur den freigegebenen Inhalt in einen `chatgpt/*`-Integrationsbranch. Erst der bestehende Source-PR-Gate → kontrollierter Merge → qualifizierter typisierter Quelltransport gemäß `docs/releases/MID_RELEASE_TRAIN_PREPARATION.md` → Installer → Worker/Pages → Stable-Promotion-Pfad darf veröffentlichen. Im operativen Legacy-Modus bleibt das serverseitige Release-ZIP erforderlich; nach qualifiziertem nativem Cutover gilt die verifizierte Git-Tree-Projektion. Replit erhält in keinem Modus Release-, Claim- oder Dispatch-Berechtigung.
 
 ## MID-Fach- und Designregeln
 - WMO und zuständige nationale Wetterdienste, für Deutschland insbesondere DWD, bleiben fachliche Referenz.

@@ -45,7 +45,7 @@ export function inspectPromotedInstallerPayload({run,attempt,jobs,artifacts},tri
  const native=trigger?.schema==='mid.protected-promotion-trigger.v2';
  const eventSha=installerSnapshotEvent(trigger);
  if(!['mid.protected-promotion-trigger.v1','mid.protected-promotion-trigger.v2'].includes(trigger?.schema)||!SHA.test(eventSha)||!SHA.test(trigger.stableSha??'')||!pos(trigger.installerRunId)||!pos(trigger.installerAttempt)||run?.id!==trigger.installerRunId||attempt?.id!==run.id||run.run_attempt!==trigger.installerAttempt||attempt.run_attempt!==run.run_attempt||!sameCompletedInstallerAttempt(run,attempt,eventSha))fail('RUN');
- const gates=inspectInstallerJobObservation(attempt,jobs,{version});
+ const gates=inspectInstallerJobObservation(attempt,jobs,{version,...(native?{releaseIdentity:trigger.releaseIdentity}:{})});
  if(gates.releaseAuthorized!==false||gates.jobCount!==jobs.total_count||![1,2,3].includes(gates.pagesAttempt))fail('GATES');
  const core=jobs.jobs.filter(j=>j.name==='Release-Core, Build, Audit und iOS prüfen');
  if(core.length!==1)fail('CORE');

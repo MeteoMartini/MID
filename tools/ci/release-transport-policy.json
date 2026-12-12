@@ -1,4 +1,4 @@
 {
   "schema": "mid.release-transport-policy.v1",
-  "transport": "legacy-zip-v1"
+  "transport": "git-tree-v2"
 }

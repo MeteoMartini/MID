@@ -164,7 +164,7 @@ async function collectFixture(f,mutateFinal=()=>{},mutateDownload=null){
   if(p===root)return copy(f.gate.run);if(p===at)return copy(f.attemptRun);if(p===at+'/jobs?per_page=100')return copy(f.gate.jobs);if(p===root+'/artifacts?per_page=100')return copy(f.gate.artifacts);throw Error('unexpected path');
  };
  const download=async id=>{downloads.push(id);return mutateDownload?mutateDownload(f,id):f.bytes.get(id)};
- const result=await collectExecutionEvidence({phase:f.phase,...f.pinned,expected:f.expected,get,download});return {result,calls,downloads};
+ const result=await collectExecutionEvidence({phase:f.phase,...f.pinned,expected:f.expected,get,download,...(f.gate.releaseIdentity?{releaseIdentity:f.gate.releaseIdentity}:{})});return {result,calls,downloads};
 }
 test('collector reads exact attempt twice and downloads ten digest-bound archives only',async()=>{
  for(const source of [true,false]){
@@ -458,3 +458,29 @@ test('native blob batch binds exact binary framing, order, bytes and SHA-1',asyn
   assert.throws(()=>parseGitBlobBatch(Buffer.from(ids[0]+' missing\n'),[ids[0]]));
  }finally{await rm(root,{recursive:true,force:true});}
 });
+
+const actualNative604=JSON.parse(await readFile(new URL('../../tests/fixtures/github/installer-native-604-original-20261212.json',import.meta.url),'utf8'));
+const actualNative604Identity=JSON.parse(await readFile(new URL('../../tests/fixtures/github/installer-native-604-identity-20261212.json',import.meta.url),'utf8'));
+const actualNative604Artifacts=JSON.parse(await readFile(new URL('../../tests/fixtures/github/installer-native-604-artifacts-20261212.json',import.meta.url),'utf8'));
+test('original native installer metadata preserves ten genuine regression slots under typed name profile',()=>{
+ const gate={...copy(actualNative604),artifacts:copy(actualNative604Artifacts),releaseIdentity:copy(actualNative604Identity)},before=JSON.stringify(gate),r=observeRegressionGate('installer',gate);
+ assert.equal(r.runId,49013593931);assert.equal(r.attempt,1);assert.equal(r.slots.length,10);assert.equal(r.timingArtifacts,10);assert.equal(r.allArtifacts,27);
+ for(const k of ['signatureVerified','reuseAuthorized','releaseAuthorized'])assert.equal(r[k],false);assert.equal(JSON.stringify(gate),before);
+ delete gate.releaseIdentity;assert.throws(()=>observeRegressionGate('installer',gate),/Gate parity observation rejected/);
+});
+function syntheticNativeGate(gate){
+ // Synthetic transport context for existing diagnostic collector fixtures only.
+ const merge=gate.run.head_sha,base=sha('1'),head=sha('2');
+ gate.releaseIdentity={schema:'mid.release-identity.v2',repository:repo.full_name,repositoryId:repo.id,version:'0.9.85.605',pr:1200,baseSha:base,headSha:head,mergeSha:merge,mergeTreeSha:sha('3'),workflowSha:base,sourceRunId:77,sourceAttempt:1,transport:{kind:'git-tree-v2',eventSha:merge,projection:'mid.prebuild-source.v1',sourceInventorySha256:hash('4'),sourcePaths:12}};
+ Object.assign(gate.run,{name:'MID-Release installieren und veröffentlichen',workflow_id:315863138,head_branch:'main'});for(const j of gate.jobs.jobs)j.workflow_name=gate.run.name;
+}
+test('native transport identity survives parity comparison and exact snapshot/collector observations',async()=>{
+ const f=fixture();syntheticNativeGate(f.installer);assert.equal(compareGateParity(f).status,'MATCHED_REPORTED_EVIDENCE_ONLY');
+ const native=snapshotFixture(false);syntheticNativeGate(native.gate);native.attemptRun.name=native.gate.run.name;
+ assert.equal(snap(native).slots.length,10);
+ const {result,calls,downloads}=await collectFixture(native);assert.equal(result.status,'MATCHED_DIGEST_BOUND_RUN_ONLY');assert.equal(calls.length,8);assert.equal(downloads.length,10);assert.equal(result.releaseAuthorized,false);
+});
+for(const [name,mutate]of[
+ ['missing transport',g=>delete g.releaseIdentity],['malformed transport',g=>g.releaseIdentity=null],['wrong transport event',g=>g.releaseIdentity.transport.eventSha=sha('f')],
+ ['legacy name',g=>g.run.name='MID-Release aus ZIP installieren und veröffentlichen'],['wrong workflow ID',g=>g.run.workflow_id++],['foreign job workflow name',g=>g.jobs.jobs[0].workflow_name='other'],
+])test('native regression profile rejects '+name,()=>{const g=copy(actualNative604);g.artifacts=copy(actualNative604Artifacts);g.releaseIdentity=copy(actualNative604Identity);mutate(g);assert.throws(()=>observeRegressionGate('installer',g),/Gate parity observation rejected/);});
