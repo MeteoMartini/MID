@@ -67,3 +67,19 @@ test('catalog race: exit instead of waiting under lock; later observation still 
 
 // GitHub may create the attempt record after execution started on reruns.
 test('installer rerun clocks differ but original identity and no-authority boundary remain',()=>{const e=fixture();both(e,s=>{s.installer.run_attempt=2;s.installer.run_started_at='2026-11-29T12:13:00Z';s.installer.updated_at='2026-11-29T12:14:00Z'});e.installerAttempt=structuredClone(e.before.installer);e.installerAttempt.created_at='2026-11-29T12:13:03Z';e.installerAttempt.updated_at='2026-11-29T12:14:01Z';for(const j of e.installerJobs.jobs)j.run_attempt=2;verify(e,'PREDECESSOR_CATALOG_CLOSURE_OBSERVED',observePredecessorClosure);for(const mutate of [x=>x.head_sha=head,x=>x.run_attempt=1,x=>x.run_started_at=stamp,x=>x.created_at='2026-11-29T12:11:00Z',x=>x.updated_at='2026-11-29T12:12:59Z',x=>x.created_at='2026-11-31T12:13:03Z']){const c=structuredClone(e);mutate(c.installerAttempt);verify(c,'HOLD_INSTALLER_ATTEMPT',observePredecessorClosure)}});
+
+test('native persistent identity uses canonical raw Git blob and never downgrades malformed metadata',async()=>{
+ const {createHash}=await import('node:crypto');
+ const {collectStableReleaseIdentity}=await import('./release-reservation-observation.mjs');
+ const e=fixture(),treeSha='c'.repeat(40);e.stableCommit.tree={sha:treeSha};
+ const record={schema:'mid.release-identity.v2',repository:repo.full_name,repositoryId:repo.id,version:e.version,pr:100,baseSha:'1'.repeat(40),headSha:'2'.repeat(40),mergeSha:pack,mergeTreeSha:'3'.repeat(40),workflowSha:'4'.repeat(40),sourceRunId:600,sourceAttempt:1,transport:{kind:'git-tree-v2',eventSha:pack,projection:'mid.prebuild-source.v1',sourceInventorySha256:'c'.repeat(64),sourcePaths:12}};
+ const bytes=Buffer.from(JSON.stringify(record,null,2)+'\n'),oid=createHash('sha1').update(Buffer.concat([Buffer.from('blob '+bytes.length+'\0'),bytes])).digest('hex');
+ const tree={sha:treeSha,truncated:false,tree:[{path:'.mid/release-identity.json',type:'blob',mode:'100644',sha:oid}]},blob={sha:oid,encoding:'base64',size:bytes.length,content:bytes.toString('base64')};
+ const get=async p=>{if(p==='git/trees/'+treeSha+'?recursive=1')return tree;if(p==='git/blobs/'+oid)return blob;throw Error('unexpected GET');};
+ assert.deepEqual(await collectStableReleaseIdentity(e.stableCommit,get),record);e.releaseIdentity=record;
+ const closure=observePredecessorClosure(e);assert.equal(closure.state,'PREDECESSOR_CATALOG_CLOSURE_OBSERVED');assert.equal(Object.hasOwn(closure,'packageSha'),false);assert.equal(closure.eventSha,pack);
+ for(const mutate of [()=>tree.truncated=true,()=>tree.tree[0].mode='100755',()=>blob.content=Buffer.from('bad').toString('base64'),()=>blob.sha='f'.repeat(40)]){
+  const before=structuredClone({tree,blob});mutate();await assert.rejects(collectStableReleaseIdentity(e.stableCommit,get));Object.assign(tree,before.tree);Object.assign(blob,before.blob);
+ }
+ tree.tree=[];assert.equal(await collectStableReleaseIdentity(e.stableCommit,get),null);
+});

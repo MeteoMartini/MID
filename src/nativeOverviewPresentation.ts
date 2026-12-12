@@ -3,7 +3,7 @@
  * Contour segments are preserved or explicitly omitted on incomplete shared masks;
  * no synthetic smoothing. Named locations only; bounded symbol inventory.
  */
-import {nativeOverviewCell,nativeOverviewCellValid,nativeOverviewRaster,type NativeOverviewFrame} from './nativeOverviewFrame';
+import {nativeOverviewCell,nativeOverviewCellValid,nativeOverviewRaster,OVERVIEW_NODATA,type NativeOverviewFrame} from './nativeOverviewFrame';
 import {WMO_PRECIP_TYPE,compactPrecipitationTypeLabel} from './precipitation';
 import {modelMapValue} from './modelMapUnits';
 import {nativeIsobarFeatures} from './unifiedMapPresentation';
@@ -30,11 +30,19 @@ function gridPoint(frame:NativeOverviewFrame,lat:number,lon:number){
  if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<lats[0]||lat>lats[lats.length-1]||lon<lons[0]||lon>lons[lons.length-1])return null;
  return {row:Math.round((lat-lats[0])/(lats[1]-lats[0])),col:Math.round((lon-lons[0])/(lons[1]-lons[0]))};
 }
-export function nativeOverviewAt(frame:NativeOverviewFrame,lat:number,lon:number){
+/** Cause-neutral availability, shared by the eventual map probe and export.
+ * Outside refers only to the unchanged declared raster extent, not a recovered
+ * native-domain polygon. Keep the existing nullable value API below intact.
+ */
+export function nativeOverviewProbe(frame:NativeOverviewFrame,lat:number,lon:number){
  const cell=gridPoint(frame,lat,lon);
- if(!cell)return null;
+ if(!cell)return {status:'outside-grid' as const,value:null,label:OVERVIEW_NODATA.outsideLabel};
  const value=nativeOverviewCell(frame,cell.row*frame.width+cell.col);
- return value?{...value,endpointWeather:overviewEndpointWeather(value.weatherCode)}:null;
+ if(!value)return {status:'missing' as const,value:null,label:OVERVIEW_NODATA.label};
+ return {status:'available' as const,value:{...value,endpointWeather:overviewEndpointWeather(value.weatherCode)},label:null};
+}
+export function nativeOverviewAt(frame:NativeOverviewFrame,lat:number,lon:number){
+ return nativeOverviewProbe(frame,lat,lon).value;
 }
 export function overviewPressureFeatures(frame:NativeOverviewFrame){
  let omittedSegments=0;
@@ -91,7 +99,7 @@ export function createNativeOverviewPresentation(frame:NativeOverviewFrame,place
    paint:{'text-color':'#182d43','text-halo-color':'#fff','text-halo-width':1.4}}]});
  const mapFrame:TemporalMapFrameData={key:JSON.stringify([frame.key,variant,locations.features.map(f=>[f.geometry.coordinates,f.properties.name,f.properties.label])]),
   raster:{url:raster,bounds:[[frame.cloud.lats[0],frame.cloud.lons[0]],[frame.cloud.lats[frame.height-1],frame.cloud.lons[frame.width-1]]],resampling:'nearest',zIndex:300},groups};
- return {mapFrame,frame,variant,pressure,locations,
+ return {mapFrame,frame,variant,pressure,locations,noData:OVERVIEW_NODATA,
   amountLabel:'Niederschlag der vorangegangenen Stunde · mm/1 h',
   weatherLabel:'WW zum Modelltermin · keine Aussage über die Phase der gesamten Stunde',
   sourceLabel:'DWD ICON-D2 · Originalfelder · DWD Open Data · CC BY 4.0'};

@@ -1,3 +1,4 @@
+import '../tools/ci/successor-recheck-native.test.mjs';
 import {spawnSync} from 'node:child_process';
 import {access,readdir,readFile as readRepositoryFile} from 'node:fs/promises';
 import {classifyReleaseFailure} from '../tools/ci/release-self-heal-classify.mjs';

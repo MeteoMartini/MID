@@ -7,6 +7,7 @@ import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
+import {validateReleaseIdentity} from './git-native-shadow/release-identity-v2.mjs';
 
 const SHA=/^[a-f0-9]{40}$/, HASH=/^[a-f0-9]{64}$/, VERSION=/^\d+\.\d+\.\d+\.\d+$/;
 const matches=(pattern,value)=>typeof value==='string'&&pattern.test(value);
@@ -176,12 +177,26 @@ export async function installerSourceInventory(root,version){
  if(!rows.length||!rows.some(r=>r.path==='package.json')||!rows.some(r=>r.path==='MID_IOS_STATUS.json'))throw Error('Incomplete Installer source inventory');
  return {sourceInventorySha256:hash(JSON.stringify(rows)),sourceInventoryFiles:rows.length};
 }
-function verifyInstallerTransport(root){
+function installerTransportIdentity(env){
+ if(env.MID_RELEASE_TRANSPORT==='git-tree-v2'){
+  const identity=JSON.parse(env.MID_RELEASE_IDENTITY_JSON);validateReleaseIdentity(identity);
+  if(identity.transport.kind!=='git-tree-v2')throw Error('Invalid native Installer transport');
+  return identity;
+ }
+ if(env.MID_RELEASE_TRANSPORT&&env.MID_RELEASE_TRANSPORT!=='legacy-zip-v1'||env.MID_RELEASE_IDENTITY_JSON)throw Error('Invalid Installer transport context');
+ return null;
+}
+function verifyInstallerTransport(root,identity=null){
+ if(identity){
+  validateReleaseIdentity(identity);
+  if(identity.transport.kind!=='git-tree-v2'||gitText(root,'rev-parse','HEAD').trim()!==identity.mergeSha||gitText(root,'rev-parse','HEAD^{tree}').trim()!==identity.mergeTreeSha)throw Error('Native Installer Git identity mismatch');
+  return;
+ }
  const zip=gitText(root,'ls-tree','-z','HEAD','--','MID-professional-replacement.zip');
  if(!/^100644 blob [a-f0-9]{40}\tMID-professional-replacement\.zip\x00$/.test(zip))throw Error('Missing immutable Installer transport');
 }
 async function captureInstallerInputs(root,env){
- verifyInstallerTransport(root);
+ verifyInstallerTransport(root,installerTransportIdentity(env));
  if(gitText(root,'diff','--cached','--name-only','HEAD','--').trim())throw Error('Unexpected Installer index mutation');
  gitText(root,'diff','--quiet','HEAD','--','.',':(exclude)dist/**',':(exclude)ios/App/App/public/**',':(exclude)MID-professional-replacement.zip',':(exclude)artifacts/dependency-audit.json');
  const unknown=gitText(root,'ls-files','--others','--exclude-standard','-z').split('\0').filter(Boolean);
@@ -204,8 +219,8 @@ export function validateReleaseTarget(target,pkg){
 // Canonical prebuild is executed from the clean original commit. Only its known
 // mirrors may differ; exact post-preparation bytes are checked again after build.
 // The sole normalized field is the validated iOS status timestamp (not a build input).
-export async function preparedSnapshot(root,version,{allowOutput=false,installerTransport=false}={}){
-  if(installerTransport)verifyInstallerTransport(root);
+export async function preparedSnapshot(root,version,{allowOutput=false,installerTransport=false,installerIdentity=null}={}){
+  if(installerTransport)verifyInstallerTransport(root,installerIdentity);
   const target=originalJson(root,targetPath),originalPkg=originalJson(root,'package.json');
   if(validateReleaseTarget(target,originalPkg)!==version)throw Error('Prepared target identity changed');
   const actualPkg=await readJson(root,'package.json');
@@ -250,7 +265,7 @@ async function prepareBuildInputs(root,env,installerTransport=false){
   const version=validateReleaseTarget(await readJson(root,targetPath),await readJson(root,'package.json'));
   // No alternative versioning algorithm: run the existing prebuild exactly.
   execFileSync('npm',['run','prebuild'],{cwd:root,env,stdio:['ignore','pipe','pipe'],timeout:120000});
-  const preparation=await preparedSnapshot(root,version,{installerTransport});
+  const preparation=await preparedSnapshot(root,version,{installerTransport,installerIdentity:installerTransport?installerTransportIdentity(env):null});
   const after=await captureBuildState(root,env);
   assertUnchangedInputs(original,{...after,lockSha:original.lockSha});
   return {original,preparation};
@@ -258,7 +273,7 @@ async function prepareBuildInputs(root,env,installerTransport=false){
 async function verifyBuildInputs(record,root,env,installerTransport=false){
   if(record?.original&&record?.preparation){
     const {original,preparation}=record;
-    const after=await preparedSnapshot(root,preparation.version,{allowOutput:true,installerTransport});
+    const after=await preparedSnapshot(root,preparation.version,{allowOutput:true,installerTransport,installerIdentity:installerTransport?installerTransportIdentity(env):null});
     assertPreparedSnapshot(preparation,after);
     const state=await captureBuildState(root,env);
     assertUnchangedInputs(original,{...state,lockSha:original.lockSha});
@@ -267,7 +282,7 @@ async function verifyBuildInputs(record,root,env,installerTransport=false){
   }
   // Existing no-target diagnostics still require an unchanged source.
   const exclusions=installerTransport?[...installerOutputPaths].map(p=>':(exclude)'+p):[];
-  if(installerTransport)verifyInstallerTransport(root);
+  if(installerTransport)verifyInstallerTransport(root,installerTransportIdentity(env));
   gitText(root,'diff','--quiet','HEAD','--','.',':(exclude)dist/**',':(exclude)ios/App/App/public/**',...exclusions);
   if(gitText(root,'ls-files','--others','--exclude-standard','-z').split('\0').filter(Boolean).some(p=>!outputPath(p)&&(!installerTransport||!installerOutputPaths.has(p))))throw Error('Unexpected untracked source');
   assertUnchangedInputs(record,await captureBuildState(root,env));
@@ -293,7 +308,7 @@ export async function verifyInstallerBuildInputs(record,root,env=process.env){
 // and actual runtime input to stay identical. No lifecycle hook is skipped.
 export async function verifyInstallerInputsAfterCanonicalBuild(record,root,env=process.env){
  if(!record?.preparation)throw Error('Prepared Installer inputs required');
- const after=await preparedSnapshot(root,record.preparation.version,{allowOutput:true,installerTransport:true});
+ const after=await preparedSnapshot(root,record.preparation.version,{allowOutput:true,installerTransport:true,installerIdentity:installerTransportIdentity(env)});
  assertPreparedSnapshot({...record.preparation,exactSha256:after.exactSha256},after);
  return verifyInstallerBuildInputs({...record,preparation:after},root,env);
 }

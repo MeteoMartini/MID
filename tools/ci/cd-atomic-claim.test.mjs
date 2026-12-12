@@ -132,7 +132,7 @@ test('policy clock rejects invalid calendar, offset, missing precision and silen
  assert.equal(claimPolicyInstant('2025-02-29T12:27:21.672Z'),null);
 });
 
-import {dispatchInstallerOnce,dispatchReceiptId,exactInstallerRun,packageVersion,persistInstallerReceipt,persistInstallerPhase,createInstallerApi,runInstallerObservation} from './mid-installer-dispatch.mjs';
+import {dispatchInstallerOnce,dispatchReceiptId,exactInstallerRun,packageVersion,persistInstallerReceipt,persistInstallerPhase,createInstallerApi,createHistoricalBridgeGet,runInstallerObservation} from './mid-installer-dispatch.mjs';
 import {mkdtemp,rm,stat} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -198,6 +198,48 @@ function dispatchFixture({mode='normal',shared=backend(),workflowSha}={}){
 }
 test('exact receipt, delayed GET visibility and package-bound run; no repeated POST',async()=>{
  for(const mode of ['normal','lag']){const f=dispatchFixture({mode});const r=await dispatchInstallerOnce(f.args);assert.equal(r.runId,123);assert.equal(r.releaseAuthorized,false);assert.equal(f.posts,1);assert.equal(f.reads,mode==='lag'?3:1)}
+});
+test('receipt-bound partial auxiliary Run metadata settles by GET only, within the existing three-read limit',async()=>{
+ for(const field of ['head_repository','actor','triggering_actor','run_attempt']){
+  const f=dispatchFixture(),get=f.args.get;let reads=0,pauses=[];
+  f.args.get=async path=>{const r=await get(path);if(path==='actions/runs/123'&&++reads<3)return {...r,data:{...r.data,[field]:null}};return r};
+  f.args.pause=async n=>pauses.push(n);
+  const result=await dispatchInstallerOnce(f.args);
+  assert.equal(result.runId,123);assert.equal(result.releaseAuthorized,false);assert.equal(f.posts,1);assert.equal(f.receipts.length,1);assert.equal(reads,3);assert.deepEqual(pauses,[1,2]);
+ }
+});
+test('persistent partial Run identity retains receipt and halts with safe predicate diagnostics',async()=>{
+ const f=dispatchFixture(),get=f.args.get;let reads=0;
+ f.args.get=async path=>{const r=await get(path);if(path==='actions/runs/123'){reads++;return {...r,data:{...r.data,triggering_actor:null}}}return r};
+ await assert.rejects(dispatchInstallerOnce(f.args),{message:'MID_INSTALL_DISPATCH_RUN_IDENTITY_TRIGGERING_ACTOR'});
+ assert.equal(reads,3);assert.equal(f.posts,1);assert.equal(f.receipts.length,1);
+ await assert.rejects(dispatchInstallerOnce(f.args));assert.equal(f.posts,1);
+});
+test('complete foreign or missing core Run identity never receives a visibility retry',async()=>{
+ const variants=[{id:124},{workflow_id:1},{path:'foreign.yml'},{event:'push'},{head_branch:'other'},{head_sha:sha('f')},{repository:null},{repository:{id:1,full_name:'foreign/repo'}},{head_repository:{id:1}},{actor:{id:1}},{triggering_actor:{type:'User'}},{run_attempt:2},{run_attempt:0}];
+ for(const change of variants){
+  const f=dispatchFixture(),get=f.args.get;let reads=0,pauses=0;
+  f.args.get=async path=>{const r=await get(path);if(path==='actions/runs/123'){reads++;return {...r,data:{...r.data,triggering_actor:null,...change}}}return r};
+  f.args.pause=async()=>pauses++;
+  await assert.rejects(dispatchInstallerOnce(f.args),/^Error: MID_INSTALL_DISPATCH_RUN_IDENTITY_[A-Z_]+$/);
+  assert.equal(reads,1);assert.equal(pauses,0);assert.equal(f.posts,1);assert.equal(f.receipts.length,1);
+ }
+});
+test('partial metadata does not make transport errors retryable or refund a claim',async()=>{
+ for(const status of [403,429,500]){
+  const f=dispatchFixture(),get=f.args.get;let reads=0,pauses=0;
+  f.args.get=async path=>{if(path==='actions/runs/123'){reads++;return {status}}return get(path)};
+  f.args.pause=async()=>pauses++;
+  await assert.rejects(dispatchInstallerOnce(f.args),/RUN_READBACK/);assert.equal(reads,1);assert.equal(pauses,0);assert.equal(f.posts,1);
+ }
+});
+test('404 and partial metadata share one three-GET budget; later foreign metadata never settles',async()=>{
+ for(const sequence of [['404','partial','good'],['partial','404','good'],['partial','partial','partial'],['partial','foreign','good'],['404','404','partial']]){
+  const f=dispatchFixture(),get=f.args.get;let reads=0;
+  f.args.get=async path=>{const r=await get(path);if(path!=='actions/runs/123')return r;const item=sequence[reads++];if(item==='404')return {status:404};if(item==='partial')return {...r,data:{...r.data,triggering_actor:null}};if(item==='foreign')return {...r,data:{...r.data,actor:{id:1,login:'other',type:'Bot'}}};return r};
+  if(sequence[2]==='good'&&!sequence.includes('foreign'))await dispatchInstallerOnce(f.args);else await assert.rejects(dispatchInstallerOnce(f.args),/RUN_IDENTITY/);
+  assert.equal(reads,sequence.includes('foreign')?2:3);assert.equal(f.posts,1);assert.equal(f.receipts.length,1);
+ }
 });
 test('only a fully verified inert bot push is ignored by both fences',async()=>{
  for(const mode of ['skipGood','skipNewGood']){const good=dispatchFixture({mode});await dispatchInstallerOnce(good.args);assert.equal(good.posts,1)}
@@ -424,4 +466,71 @@ test('phase files are private, create-only and run-attempt bound',async()=>{
   await assert.rejects(persistInstallerPhase(env,rows[0]));
   for(const change of [{phase:'../../foreign'},{publisherAttempt:2},{publisherRunId:456},{releaseAuthorized:true},{replayAuthorized:true},{writeAuthorized:true}])await assert.rejects(persistInstallerPhase(env,{...rows[0],...change}));
  }finally{await rm(dir,{recursive:true,force:true})}
+});
+
+
+// Migration-only diagnostic adapter. Exercise the original protected HTTP
+// transport, not a second GitHub client, and preserve the ordinary default.
+test('Q3g bridge GET preserves genuine claim-ref 404 bodies, never exposing write paths',async()=>{
+ const token='synthetic-noncredential',hash='a'.repeat(64);
+ const path='git/ref/tags/mid-cd-claims/installer-dispatch/'+hash;
+ const absent={message:'Not Found',status:'404',documentation_url:'https://docs.github.com/rest/git/refs#get-a-reference'};
+ const calls=[];
+ const get=createHistoricalBridgeGet({GH_TOKEN:token},async(url,options)=>{
+  calls.push([url,options.method]);assert.equal(options.method,'GET');assert.equal(options.redirect,'error');assert.equal(options.cache,'no-store');
+  const response=new Response(JSON.stringify(absent),{status:404,headers:{'content-type':'application/json; charset=utf-8'}});
+  Object.defineProperty(response,'url',{value:url});return response;
+ });
+ assert.deepEqual(await get(path),{status:404,data:absent});
+ assert.deepEqual(await get('branches/main'),{status:404});
+ for(const forbidden of ['actions/workflows/315863138/dispatches','git/refs','git/ref/tags/mid-cd-claims/installer-dispatch/../bad','git/ref/tags/mid-cd-claims/installer-dispatch/'+hash.toUpperCase(),'pulls/1/merge','actions/runs?status=in_progress&per_page=100',null]){
+  await assert.rejects(get(forbidden),/MID_INSTALL_DISPATCH_BRIDGE_GET_PATH/);
+ }
+ assert.equal(calls.length,2);
+ assert.throws(()=>createHistoricalBridgeGet({GH_TOKEN:'bad'},async()=>{}),/BRIDGE_GET_CREDENTIAL/);
+ assert.throws(()=>createHistoricalBridgeGet({GH_TOKEN:token},null),/BRIDGE_GET_CREDENTIAL/);
+});
+test('Q3g bridge GET permits only expected original legacy/claim/Installer lineage reads',async()=>{
+ const h='a'.repeat(40),call=[];
+ const paths=['branches/main','branches/mid-stable','releases/latest','git/ref/tags/v0.9.85.601',
+ 'git/commits/'+h,'actions/runs?head_sha='+h+'&per_page=100','actions/runs/48719433334',
+ 'actions/runs/48719433334/attempts/1','actions/runs/48719433334/attempts/1/jobs?per_page=100',
+ 'actions/workflows/315863138','actions/workflows/315863138/runs?head_sha='+h+'&event=workflow_dispatch&per_page=100',
+ 'contents/.mid/cd-claim.json?ref='+h,'pulls/1153','commits/'+h];
+ const get=createHistoricalBridgeGet({GH_TOKEN:'synthetic-noncredential'},async(url,o)=>{
+  call.push([url,o]);assert.equal(o.method,'GET');assert.equal(o.body,undefined);
+  const x=new Response('{"shape":"diagnostic"}',{status:200,headers:{'content-type':'application/json'}});
+  Object.defineProperty(x,'url',{value:url});return x;
+ });
+ for(const path of paths)assert.deepEqual(await get(path),{status:200,data:{shape:'diagnostic'}});
+ assert.deepEqual(call.map(([url])=>url.replace('https://api.github.com/repos/MeteoMartini/MID/','')),paths);
+ assert.equal(call.find(([url])=>url.endsWith('pulls/1153'))?.[1].headers['X-GitHub-Api-Version'],'2022-11-28');
+ assert.equal(call.find(([url])=>url.endsWith('git/commits/'+h))?.[1].headers['X-GitHub-Api-Version'],'2026-03-10');
+});
+test('Q3g bridge GET rejects malformed/proxy 404, never treats 403/429 as absence',async()=>{
+ const path='git/ref/tags/mid-cd-claims/installer-dispatch/'+'f'.repeat(64),token='synthetic-noncredential';
+ const mk=(status,body,type,url,redirected=false)=>{
+  const response=new Response(body,{status,headers:{'content-type':type}});
+  Object.defineProperty(response,'url',{value:url});Object.defineProperty(response,'redirected',{value:redirected});return response;
+ };
+ const cases=[
+  {status:403,body:'{"message":"Not Found","status":"404"}',expected:403},
+  {status:429,body:'{"message":"Not Found","status":"404"}',expected:429},
+  {status:404,body:'{}',expected:404},
+  {status:404,body:'{',error:SyntaxError},
+  {status:404,body:'<html>Not Found</html>',type:'text/html',error:/RESPONSE_TYPE/},
+  {status:404,body:null,error:/RESPONSE_BODY/},
+  {status:404,body:'{"message":"Not Found","status":"404"}',redirected:true,error:/RESPONSE_HOST/},
+  {status:404,body:'{"message":"Not Found","status":"404"}',foreignUrl:true,error:/RESPONSE_HOST/}
+ ];
+ for(const item of cases){
+  let calls=0;
+  const get=createHistoricalBridgeGet({GH_TOKEN:token},async(url,o)=>{
+   calls++;assert.equal(o.method,'GET');
+   return mk(item.status,item.body,item.type??'application/json',item.foreignUrl?'https://untrusted.invalid/':url,item.redirected??false);
+  });
+  if(item.error)await assert.rejects(get(path),item.error);
+  else {const r=await get(path);assert.equal(r.status,item.expected);assert.deepEqual(r.data,JSON.parse(item.body))}
+  assert.equal(calls,1,'no retry after any denied/malformed read');
+ }
 });

@@ -395,6 +395,23 @@ jobs:
 
   draft-regression-preflight:
     name: MID Draft · gezielte Regressionen
+    outputs:
+      shadow_event_sha: ${{ steps.shadow-receipt.outputs.event_sha }}
+      shadow_workflow_sha: ${{ steps.shadow-receipt.outputs.workflow_sha }}
+      legacy_subject_id: ${{ steps.shadow-legacy-subject.outputs.artifact-id }}
+      legacy_subject_digest: ${{ steps.shadow-legacy-subject.outputs.artifact-digest }}
+      legacy_subject_inner: ${{ steps.shadow-receipt.outputs.legacy_subject_inner }}
+      legacy_subject_json: ${{ steps.shadow-receipt.outputs.legacy_subject_json }}
+      legacy_payload_id: ${{ steps.shadow-legacy-payload.outputs.artifact-id }}
+      legacy_payload_digest: ${{ steps.shadow-legacy-payload.outputs.artifact-digest }}
+      legacy_payload_inner: ${{ steps.shadow-receipt.outputs.legacy_payload_inner }}
+      direct_subject_id: ${{ steps.shadow-direct-subject.outputs.artifact-id }}
+      direct_subject_digest: ${{ steps.shadow-direct-subject.outputs.artifact-digest }}
+      direct_subject_inner: ${{ steps.shadow-receipt.outputs.direct_subject_inner }}
+      direct_subject_json: ${{ steps.shadow-receipt.outputs.direct_subject_json }}
+      direct_payload_id: ${{ steps.shadow-direct-payload.outputs.artifact-id }}
+      direct_payload_digest: ${{ steps.shadow-direct-payload.outputs.artifact-digest }}
+      direct_payload_inner: ${{ steps.shadow-receipt.outputs.direct_payload_inner }}
     if: >-
       github.event_name == 'pull_request' &&
       github.event.pull_request.draft == true &&
@@ -463,7 +480,76 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          MID_GIT_NATIVE_ARTIFACT_EXPORT: ${{ ((startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/')) && endsWith(github.head_ref, '-git-native-release-shadow')) && '1' || '0' }}
         run: node tools/ci/mid-draft-regression-preflight.mjs --base "$BASE_SHA" --head "$HEAD_SHA" --run
+
+      - name: Git-native Shadow Originalarchive und Identität erfassen
+        if: (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/')) && endsWith(github.head_ref, '-git-native-release-shadow')
+        id: shadow-receipt
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/mid-git-native-shadow-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ && "$GITHUB_WORKFLOW_SHA" =~ ^[0-9a-f]{40}$ ]]
+          printf 'event_sha=%s\nworkflow_sha=%s\n' "$GITHUB_SHA" "$GITHUB_WORKFLOW_SHA" >> "$GITHUB_OUTPUT"
+          printf 'legacy_subject_inner=%s\n' "$(sha256sum "$root/legacy-zip-v1/subject.zip" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          printf 'legacy_subject_json=%s\n' "$(sha256sum "$root/legacy-zip-v1/subject.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          printf 'legacy_payload_inner=%s\n' "$(sha256sum "$root/legacy-zip-v1/payload.zip" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          printf 'direct_subject_inner=%s\n' "$(sha256sum "$root/git-tree-v2/subject.zip" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          printf 'direct_subject_json=%s\n' "$(sha256sum "$root/git-tree-v2/subject.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          printf 'direct_payload_inner=%s\n' "$(sha256sum "$root/git-tree-v2/payload.zip" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Git-native Shadow legacy-zip-v1 subject upload
+        if: (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/')) && endsWith(github.head_ref, '-git-native-release-shadow')
+        id: shadow-legacy-subject
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-git-native-shadow-legacy-zip-v1-subject-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mid-git-native-shadow-${{ github.run_id }}-${{ github.run_attempt }}/legacy-zip-v1/subject.zip
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+          overwrite: false
+          archive: true
+
+      - name: Git-native Shadow legacy-zip-v1 payload upload
+        if: (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/')) && endsWith(github.head_ref, '-git-native-release-shadow')
+        id: shadow-legacy-payload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-git-native-shadow-legacy-zip-v1-payload-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mid-git-native-shadow-${{ github.run_id }}-${{ github.run_attempt }}/legacy-zip-v1/payload.zip
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+          overwrite: false
+          archive: true
+
+      - name: Git-native Shadow git-tree-v2 subject upload
+        if: (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/')) && endsWith(github.head_ref, '-git-native-release-shadow')
+        id: shadow-direct-subject
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-git-native-shadow-git-tree-v2-subject-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mid-git-native-shadow-${{ github.run_id }}-${{ github.run_attempt }}/git-tree-v2/subject.zip
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+          overwrite: false
+          archive: true
+
+      - name: Git-native Shadow git-tree-v2 payload upload
+        if: (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/')) && endsWith(github.head_ref, '-git-native-release-shadow')
+        id: shadow-direct-payload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-git-native-shadow-git-tree-v2-payload-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mid-git-native-shadow-${{ github.run_id }}-${{ github.run_attempt }}/git-tree-v2/payload.zip
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+          overwrite: false
+          archive: true
 
       - name: SHA-gebundene Ensemble-Browserbilder und Recharts-Geometriemessungen aufbewahren
         if: always() && steps.regression-plan.outputs.needs_npm == 'true'
@@ -473,3 +559,58 @@ jobs:
           path: artifacts/ensemble-952-browser-qa/
           if-no-files-found: ignore
           retention-days: 7
+
+  git-native-shadow-consumer:
+    name: MID Draft · Git-native Actions-Artefakttransport
+    needs: draft-regression-preflight
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.draft == true &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/')) && endsWith(github.head_ref, '-git-native-release-shadow') &&
+      needs.draft-regression-preflight.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Exakten diagnostischen Consumer laden
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Workflow- und Event-Git-Objekte lesend prüfen
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ && "$GITHUB_WORKFLOW_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags --depth=1 origin "$GITHUB_SHA" "$GITHUB_WORKFLOW_SHA"
+          test "$(git rev-parse "$GITHUB_SHA:.github/workflows/unit-coverage.yml")" = "$(git rev-parse HEAD:.github/workflows/unit-coverage.yml)"
+          test "$(git rev-parse "$GITHUB_WORKFLOW_SHA:.github/workflows/unit-coverage.yml")" = "$(git rev-parse HEAD:.github/workflows/unit-coverage.yml)"
+      - name: Originalarchive ID-gebunden herunterladen und unabhängig prüfen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRODUCER_EVENT_SHA: ${{ needs.draft-regression-preflight.outputs.shadow_event_sha }}
+          PRODUCER_WORKFLOW_SHA: ${{ needs.draft-regression-preflight.outputs.shadow_workflow_sha }}
+          LEGACY_SUBJECT_ID: ${{ needs.draft-regression-preflight.outputs.legacy_subject_id }}
+          LEGACY_SUBJECT_DIGEST: ${{ needs.draft-regression-preflight.outputs.legacy_subject_digest }}
+          LEGACY_SUBJECT_INNER: ${{ needs.draft-regression-preflight.outputs.legacy_subject_inner }}
+          LEGACY_SUBJECT_JSON: ${{ needs.draft-regression-preflight.outputs.legacy_subject_json }}
+          LEGACY_PAYLOAD_ID: ${{ needs.draft-regression-preflight.outputs.legacy_payload_id }}
+          LEGACY_PAYLOAD_DIGEST: ${{ needs.draft-regression-preflight.outputs.legacy_payload_digest }}
+          LEGACY_PAYLOAD_INNER: ${{ needs.draft-regression-preflight.outputs.legacy_payload_inner }}
+          DIRECT_SUBJECT_ID: ${{ needs.draft-regression-preflight.outputs.direct_subject_id }}
+          DIRECT_SUBJECT_DIGEST: ${{ needs.draft-regression-preflight.outputs.direct_subject_digest }}
+          DIRECT_SUBJECT_INNER: ${{ needs.draft-regression-preflight.outputs.direct_subject_inner }}
+          DIRECT_SUBJECT_JSON: ${{ needs.draft-regression-preflight.outputs.direct_subject_json }}
+          DIRECT_PAYLOAD_ID: ${{ needs.draft-regression-preflight.outputs.direct_payload_id }}
+          DIRECT_PAYLOAD_DIGEST: ${{ needs.draft-regression-preflight.outputs.direct_payload_digest }}
+          DIRECT_PAYLOAD_INNER: ${{ needs.draft-regression-preflight.outputs.direct_payload_inner }}
+        run: node tools/ci/git-native-shadow/actions-artifact-consumer-shadow.mjs
+      - name: Aktuellen signierten Produktionsbeleg lesend gegenprüfen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/ci/git-native-shadow/production-reference-native.mjs

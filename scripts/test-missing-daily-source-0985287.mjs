@@ -29,6 +29,12 @@ try{
  assert.equal(applyFusion([missingDay],{active:true,days:[fusedRow]})[0],missingDay,'fused null must not turn into zero');
  const accepted=applyFusion([missingDay],{active:true,days:[{...fusedRow,precipitation:5}]})[0];
  assert.equal(accepted.precipitation,5);assert.equal(accepted.precipitationAvailable,true);assert.equal(accepted.rain,undefined);assert.equal(accepted.snowfall,undefined);
+ for(const field of ['max','min'])for(const unavailable of [null,undefined,false,true,'',' ','0',NaN,Infinity,-Infinity]){
+  const incomplete={...fusedRow,precipitation:5,[field]:unavailable};
+  assert.equal(applyFusion([missingDay],{active:true,days:[incomplete]})[0],missingDay,'invalid fused temperature must not overwrite the base');
+  assert.equal(applyFusion([missingDay],{active:true,days:[JSON.parse(JSON.stringify(incomplete))]})[0],missingDay,'serialized null must not become freezing');
+ }
+ const freezing=applyFusion([missingDay],{active:true,days:[{...fusedRow,max:0,min:-8,precipitation:5}]})[0];assert.equal(freezing.max,0);assert.equal(freezing.min,-8);
  const hourlyPayload=fixture(null);hourlyPayload.hourly=new Proxy({time:['2026-10-18T01:00'],temperature_2m:[10],relative_humidity_2m:[80],dew_point_2m:[7],precipitation:[null],precipitation_probability:[null],rain:[null],showers:[0],snowfall:[0]}, {get:(target,key)=>key in target?target[key]:[0]});
  const missingHour=mapHours(hourlyPayload)[0];assert.equal(missingHour.precipitationAvailable,false);assert.equal(missingHour.probabilityAvailable,false);assert.equal(missingHour.precipitationComponentsAvailable.rain,false);assert.equal(missingHour.precipitationComponentsAvailable.snowfall,true);
  const snowy=fixture(null);snowy.daily.rain_sum=[1];snowy.daily.showers_sum=[2];snowy.daily.snowfall_sum=[3];
@@ -65,8 +71,98 @@ try{
  assert.equal(context.widget(0,null,3,0,0,0,12).precipitationAvailable,true,'known zero differs from masked wire placeholder');
  assert.equal(context.widget(null,null,null,null,null,null,12).code,3,'native numeric weather-code decoder remains valid when an optional code is absent');
  const swift=await readFile('ios/App/MIDWidgets/MIDWidget.swift','utf8'),snapshot=await readFile('ios/App/MIDWidgets/MIDWidgetSnapshot.swift','utf8');
- assert(swift.includes('day.probabilityAvailable == false ? "–"'),'native UI must honor missing-probability mask');
+ assert(swift.includes('day.precipitationProbabilityLabel'),'native daily UI must use the availability-aware label');
+ assert(!swift.includes('Int(day.precipitationProbabilityMax.rounded())'),'native daily UI must not bypass bounded formatting');
+ assert(snapshot.includes('MIDWidgetSnapshot.probabilityLabel(precipitationProbabilityMax, probabilityAvailable: probabilityAvailable)'),'native day must use the shared probability formatter');
  assert(snapshot.includes('let precipitationAvailable: Bool?')&&snapshot.includes('let probabilityAvailable: Bool?'),'old cached snapshots may omit additive masks');
+
+ // Exercise the actual native hourly adapter and existing reconciliation, not a
+ // copy of the proposed formula. The daily contract and source helper stay intact.
+ const coreStart=source.indexOf('function number('),coreEnd=source.indexOf('\nfunction distance(',coreStart);
+ const popStart=source.indexOf('function fusionHourlyProbability('),popEnd=source.indexOf('\nfunction fusionDailyPrecipitation(',popStart);
+ const hourStart=source.indexOf('function nativeWidgetHourlyPrecipitation('),hourEnd=source.indexOf('\nasync function nativeWidgetFeed(',hourStart);
+ assert(coreStart>=0&&coreEnd>coreStart&&popStart>=0&&popEnd>popStart&&hourStart>=0&&hourEnd>hourStart);
+ // Load the actual shared clamp from its canonical Worker shard; a partial VM
+ // extraction otherwise omits this production dependency of the sunshine adapter.
+ const radarSource=await readFile('worker-src/10-radar-nowcast.js','utf8');
+ const clampFunctions=radarSource.match(/^function clamp\([^\n]+\}$/gm);
+ assert.equal(clampFunctions?.length,1,'canonical Worker clamp must be unique');
+ const clampSource=clampFunctions[0];
+ for(const aggregate of ['worker.js','worker/metar-proxy.js']){
+  const code=await readFile(aggregate,'utf8');
+  assert.equal(code.split(clampSource).length,2,'canonical clamp must appear exactly once in '+aggregate);
+ }
+ const hourContext={};vm.createContext(hourContext);
+ vm.runInContext(clampSource+'\n'+source.slice(coreStart,coreEnd)+'\n'+source.slice(popStart,popEnd)+'\n'+source.slice(hourStart,hourEnd)+';this.hour=nativeWidgetHourlyPrecipitation;this.original=reconcileForecastPrecipitation;',hourContext);
+ const wetContext={rain:5,showers:0,snowfall:0,leadHours:1};
+ const invalid=[null,undefined,'',' ',false,true,'0','50',[],{},NaN,Infinity,-Infinity,-1,101];
+ for(const value of invalid){
+  const row=hourContext.hour(5,value,63,100,wetContext);
+  assert.equal(row.precipitation,5);assert.equal(row.rain,5);assert.equal(row.code,63);
+  assert.equal(row.probabilityAvailable,false);assert.equal(row.precipitationProbability,0);assert(Number.isNaN(row.probability));
+  assert.equal(row.traceSuppressed,false);
+ }
+ for(const value of [0,70]){
+  const masked=hourContext.hour(5,value,63,100,wetContext,{probabilityAvailable:false});
+  assert.equal(masked.precipitation,5);assert.equal(masked.code,63);assert.equal(masked.probabilityAvailable,false);
+ }
+ for(const value of [0,2,5,10,50,100]){
+  const legacy=hourContext.original(5,value,63,100,wetContext),row=hourContext.hour(5,value,63,100,wetContext);
+  for(const key of ['precipitation','rain','showers','snowfall','probability','code','traceSuppressed'])assert.equal(row[key],legacy[key],'known reconciliation '+key);
+  assert.equal(row.probabilityAvailable,true);assert.equal(row.precipitationProbability,value);
+ }
+ for(const raw of [null,undefined,false,'0',-1,NaN,Infinity])for(const value of [0,75]){
+  const row=hourContext.hour(raw,value,63,100,{rain:2,showers:null,snowfall:3});
+  const wire=JSON.parse(JSON.stringify(row));
+  assert.equal(wire.precipitation,null);assert.equal(wire.precipitationAvailable,false);
+  assert.equal(wire.rain,2);assert.equal(wire.showers,null);assert.equal(wire.snowfall,3);
+  assert.equal(wire.probabilityAvailable,true);assert.equal(wire.precipitationProbability,value);assert.equal(wire.code,63);
+ }
+ const maskedAmount=hourContext.hour(5,70,63,100,wetContext,{precipitationAvailable:false,precipitationComponentsAvailable:{rain:false}});
+ assert(Number.isNaN(maskedAmount.precipitation)&&Number.isNaN(maskedAmount.rain));
+ assert.equal(maskedAmount.code,63);assert.equal(maskedAmount.precipitationProbability,70);
+ const knownZero=hourContext.hour(0,0,3,100,{rain:0,showers:0,snowfall:0});
+ assert.equal(knownZero.precipitationAvailable,true);assert.equal(knownZero.precipitationProbability,0);assert.equal(knownZero.probabilityAvailable,true);
+ // Sunshine raw-value admission: only finite numeric values or explicit decimal
+ // legacy strings. Missingness must survive even a night/coherence cap.
+ const sunStart=source.indexOf('function widgetSunshineSeconds('),sunEnd=source.indexOf('\nfunction widgetWeatherDescriptor(',sunStart);
+ assert(sunStart>=0&&sunEnd>sunStart);
+ vm.runInContext(source.slice(sunStart,sunEnd)+';this.sunRaw=widgetSunshineSeconds;this.sunCoherent=coherentWidgetSunshineSeconds;',hourContext);
+ for(const [value,expected] of [[null,null],[undefined,null],['',null],[' ',null],['\t\n',null],[false,null],[true,null],[[],null],[[0],null],[[5],null],[{},null],[NaN,null],[Infinity,null],[-Infinity,null],['NaN',null],['Infinity',null],['0x10',null],['0b10',null],['0o10',null],['1,5',null],['1 2',null],[0,0],[1,1],[900,900],[3600,3600],[4000,3600],[-1,0],['0',0],[' 0 ',0],['-0',0],['.5',.5],['1.',1],['1e2',100],['+2.5e+2',250],['1e999',null]]){
+  assert.equal(hourContext.sunRaw(value,3600),expected);
+  assert.equal(hourContext.sunCoherent(value,3600,{isDay:true,code:0}),expected);
+  assert.equal(hourContext.sunCoherent(value,3600,{isDay:false,code:0}),expected===null?null:0);
+  assert.equal(hourContext.sunCoherent(value,3600,{isDay:true,daylightSeconds:1800,code:0}),expected===null?null:Math.min(expected,1800));
+ }
+ assert.equal(hourContext.sunCoherent(3600,3600,{isDay:true,code:61,precipitation:.1,rain:.1,probability:66,cloud:80,lowCloud:80}),600);
+ assert.equal(hourContext.sunCoherent(3600,3600,{isDay:true,code:80,precipitation:.1,showers:.1,probability:66,cloud:80,lowCloud:80}),3600);
+ for(const aggregate of ['worker.js','worker/metar-proxy.js']){
+  const code=await readFile(aggregate,'utf8');
+  assert.equal(code.split(source.slice(sunStart,sunEnd)).length,2,'canonical widget sunshine functions must appear exactly once in '+aggregate);
+ }
+ const hourSchema=JSON.parse(await readFile('native/apple/widget-feed-v1.schema.json','utf8')).properties.hourly.items.properties;
+ assert.equal(hourSchema.probabilityAvailable.type,'boolean');assert.equal(hourSchema.precipitationProbability.maximum,100);
+ assert(swift.includes('snapshot.hourly.first?.precipitationProbabilityLabel ?? "–"'),'native view must use the availability-aware label');
+ assert(snapshot.includes('MIDWidgetSnapshot.probabilityLabel(precipitationProbability, probabilityAvailable: probabilityAvailable)'),'native hour must use the shared probability formatter');
+ assert(snapshot.includes('probabilityAvailable == true || precipitationProbability > 0'),'legacy unmarked zero must remain ambiguous for both periods');
+ assert(snapshot.includes('precipitationProbability.isFinite, (0...100).contains(precipitationProbability)')&&snapshot.includes('probabilityAvailable != false'),'shared formatter must guard range, finiteness and explicit missing marker before integer conversion');
+ const daySchema=JSON.parse(await readFile('native/apple/widget-feed-v1.schema.json','utf8')).properties.daily.items.properties;
+ assert.equal(daySchema.probabilityAvailable.type,'boolean');assert.equal(daySchema.precipitationProbabilityMax.maximum,100);assert.equal(daySchema.precipitationProbabilityMax.minimum,0);
+ assert(daySchema.probabilityAvailable.description.includes('unmarked legacy zero'),'daily legacy ambiguity documented');
+ const nativeClient=await readFile('src/nativeWidget.ts','utf8');
+ assert(nativeClient.includes('precipitationProbability:number;probabilityAvailable?:boolean;'),'TS wire contract retains optional availability');
+ const tempStart=source.indexOf('function nativeWidgetTemperatureValue('),tempEnd=source.indexOf('\nfunction widgetWindUnit(',tempStart);
+ assert(tempStart>=0&&tempEnd>tempStart,'temperature parser must be independently testable');
+ vm.runInContext(source.slice(tempStart,tempEnd)+';this.widgetTemp=nativeWidgetTemperatureValue;',hourContext);
+ for(const value of [null,undefined,false,true,[],[1],{},'', ' ', '0x10','0b10','0o10',NaN,Infinity,-Infinity,'1e999']){
+  assert.equal(hourContext.widgetTemp(value),null);assert.equal(hourContext.widgetTemp(value,-7),-7);assert.equal(hourContext.widgetTemp(value,0),0);
+ }
+ for(const [value,expected] of [[0,0],[-8,-8],[23.4,23.4],['0',0],[' -2.5 ',-2.5],['+3e1',30]]){
+  assert.equal(hourContext.widgetTemp(value),expected);assert.equal(hourContext.widgetTemp(value,-7),expected);
+ }
+ assert(swift.includes('snapshot.current.temperatureLabel'),'current widget renders availability-aware temperature');
+ assert(snapshot.includes('Int(exactly: value.rounded())'),'temperature conversion must not trap on extreme finite input');
+
  const cockpit=await readFile('src/ForecastCockpit.tsx','utf8'),uiOutput=join(temp,'cockpit.cjs');
  await build({stdin:{contents:cockpit+`\nimport{renderToStaticMarkup}from'react-dom/server';export function renderMissingDay(days){return renderToStaticMarkup(<FourteenDayHorizon ensemble={[]} days={days} hours={[]} scenarios={[]} climate={[]} selectedDate={days[0].date} onSelectedDate={()=>{}} loading={false} unit="kn" advancedMode={false} confidenceDisplayMode="compact" timezone="Europe/Berlin" location={{id:1,name:'Fixture',latitude:50,longitude:7}}/>);}`,loader:'tsx',resolveDir:join(process.cwd(),'src')},bundle:true,platform:'node',format:'cjs',outfile:uiOutput,jsx:'automatic',loader:{'.css':'empty'},define:{'import.meta.env':'{}'},logLevel:'silent'});
  const ui=createRequire(import.meta.url)(uiOutput),html=ui.renderMissingDay([JSON.parse(JSON.stringify(missingDay))]);

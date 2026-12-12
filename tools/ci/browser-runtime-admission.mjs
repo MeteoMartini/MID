@@ -40,23 +40,59 @@ const securityEntry='https://security.ubuntu.com/ubuntu/\tpriority:3';
 const kernelArchive='https://mirrors.edge.kernel.org/ubuntu/';
 const canonicalArchive='https://archive.ubuntu.com/ubuntu/';
 
-// A short, HTTPS-only reachability hint for the existing two approved archives.
-// This neither authenticates index contents nor authorizes skipping signed APT.
-// A failed/ambiguous probe retains the existing fallback policy.
+// A bounded HTTPS transport hint, never a package-authenticity decision.
+// HEAD alone cannot demonstrate that the package-index body is transferable.
+// Sample two representative noble-updates indexes without changing APT's
+// suites, trust settings, installation deadline, or existing fallback.
+const aptSampleBytes=65536;
+async function probeMidUbuntuIndexSample(fetchImpl,url,signal){
+ let body,reader;
+ try{
+  const response=await fetchImpl(url,{method:'GET',redirect:'error',credentials:'omit',cache:'no-store',signal,
+   headers:{Range:'bytes=0-65535','Accept-Encoding':'identity'}});
+  body=response.body;
+  const range=/^bytes 0-65535\/([0-9]+)$/.exec(response.headers.get('content-range')??'');
+  const total=Number(range?.[1]),length=response.headers.get('content-length'),encoding=response.headers.get('content-encoding');
+  if(signal.aborted||response.redirected||response.status!==206||!Number.isSafeInteger(total)||total<aptSampleBytes||
+   (length!==null&&length!==String(aptSampleBytes))||(encoding!==null&&encoding.toLowerCase()!=='identity')||!body)return false;
+  reader=body.getReader();
+  let received=0;
+  for(;;){
+   const {done,value}=await reader.read();
+   if(signal.aborted)return false;
+   if(done)return received===aptSampleBytes;
+   if(!(value instanceof Uint8Array)||!value.byteLength)return false;
+   received+=value.byteLength;
+   if(received>aptSampleBytes)return false;
+  }
+ }catch{return false}
+ finally{
+  // Native fetch observes the same abort deadline through body reads. Do not
+  // await cancellation or read an unsolicited full index into memory.
+  try{const canceled=reader?reader.cancel():body?.cancel();void canceled?.catch(()=>{});}catch{}
+ }
+}
 export async function probeMidUbuntuArchivePriority(fetchImpl=globalThis.fetch){
  const reachable=async archive=>{
-  const results=await Promise.all(['noble','noble-updates','noble-backports'].map(async suite=>{
+  const signal=AbortSignal.timeout(6000);
+  const head=Promise.all(['noble','noble-updates','noble-backports'].map(async suite=>{
    try{
     const response=await fetchImpl(`${archive}dists/${suite}/InRelease`,{
-     method:'HEAD',redirect:'error',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(6000)
+     method:'HEAD',redirect:'error',credentials:'omit',cache:'no-store',signal
     });
-    return response.status===200&&!response.redirected;
+    return !signal.aborted&&response.status===200&&!response.redirected;
    }catch{return false}
-  }));
-  return results.every(Boolean);
+  })).then(results=>results.every(Boolean));
+  const samples=Promise.all(['main','universe'].map(component=>probeMidUbuntuIndexSample(fetchImpl,
+   `${archive}dists/noble-updates/${component}/binary-amd64/Packages.xz`,signal))).then(results=>results.every(Boolean));
+  const [headOk,bodyOk]=await Promise.all([head,samples]);
+  return {headOk,transferOk:headOk&&bodyOk};
  };
  const [kernel,canonical]=await Promise.all([reachable(kernelArchive),reachable(canonicalArchive)]);
- return !kernel&&canonical?'canonical':'kernel';
+ if(kernel.transferOk!==canonical.transferOk)return canonical.transferOk?'canonical':'kernel';
+ // If both or neither transfers are proven, retain the established HEAD
+ // selection and deterministic Kernel tie-break. Signed APT stays mandatory.
+ return !kernel.headOk&&canonical.headOk?'canonical':'kernel';
 }
 
 export function planMidUbuntuMirrorList(text,preferred='kernel'){

@@ -84,6 +84,20 @@ export function prepareNativeOverview(index:NativeIndex|null,time:string,fields:
 }
 export type NativeOverviewFrame=NonNullable<ReturnType<typeof prepareNativeOverview>>;
 
+/** Shared presentation only: missing common tuples, never replacement values.
+ * The existing sample-centre rectangle is the displayed extent, not evidence
+ * of a physical native footprint or the cause of remapping/source NoData.
+ * Opaque neutral checker cells stay distinct from transparent clear/dry data.
+ */
+export const OVERVIEW_NODATA=Object.freeze({
+ label:'Keine gemeinsamen Rasterdaten',
+ legend:'Karomuster: keine gemeinsamen Rasterdaten',
+ description:'Für mindestens eines der fünf Originalfelder fehlen gültige Werte. Ursache und native Gebietsabdeckung werden daraus nicht abgeleitet.',
+ outsideLabel:'Außerhalb des dargestellten Rasters',
+ dark:Object.freeze([82,98,113] as const),
+ light:Object.freeze([215,224,232] as const),
+});
+
 export function nativeOverviewCellValid(frame:NativeOverviewFrame,i:number){
  // The qualified native schemas both use tenths. Do not silently coerce a
  // negative amount to transparent/dry or round a fractional WW category.
@@ -142,7 +156,13 @@ export function nativeOverviewRaster(frame:NativeOverviewFrame){
   const row=Math.min(frame.height-1,Math.max(0,Math.round((lat-frame.cloud.lats[0])/step)));
   for(let x=0;x<frame.width;x++){
    const i=row*frame.width+x,p=(y*frame.width+x)*4;
-   if(!nativeOverviewCellValid(frame,i))continue;
+   if(!nativeOverviewCellValid(frame,i)){
+    // Anchor to the sampled grid, not viewport or projected image-row parity.
+    // No extra raster, array, neighbour scan or expansion beyond declared bounds.
+    const color=(x+row)%2?OVERVIEW_NODATA.light:OVERVIEW_NODATA.dark;
+    image.data[p]=color[0];image.data[p+1]=color[1];image.data[p+2]=color[2];image.data[p+3]=255;
+    continue;
+   }
    const rgb=rainColor(frame.precipitation.values[i]);
    if(rgb!==-1){
     image.data[p]=(rgb>>>16)&255;image.data[p+1]=(rgb>>>8)&255;

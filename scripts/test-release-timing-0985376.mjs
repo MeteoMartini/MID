@@ -371,3 +371,45 @@ test('prior-only work excludes retained offset-equivalent clones, preserves fail
  delete r.run_attempt;
  assert.equal(summarizeRun(r).priorOnlyRunnerSeconds,null);
 });
+
+test('partition separates active union and every job-free interval, never initial queue or runner sum',()=>{
+ const r=sample(9301,'Partition');r.run_attempt=2;
+ r.previousAttemptJobs=[
+  {...r.jobs[0],id:99,started_at:'2026-10-30T01:00:00-08:00',completed_at:'2026-10-30T01:10:00-08:00'},
+  {name:'Early',conclusion:'failure',started_at:'2026-10-30T08:00:00Z',completed_at:'2026-10-30T08:05:00Z'},
+  {name:'Nested',conclusion:'cancelled',started_at:'2026-10-30T08:01:00Z',completed_at:'2026-10-30T08:03:00Z'},
+  {name:'Middle',conclusion:'success',started_at:'2026-10-30T08:30:00Z',completed_at:'2026-10-30T08:35:00Z'},
+  {name:'Skipped',conclusion:'skipped',started_at:'2020-01-01T00:00:00Z',completed_at:'2030-01-01T00:00:00Z'}];
+ r.created_at='2026-10-30T07:59:00Z';
+ const s=summarizeRun(r);
+ assert.equal(s.activeWallSeconds,1200);assert.equal(s.totalNoJobGapSeconds,3000);
+ assert.equal(s.largestNoJobGapSeconds,1500);assert.equal(s.durationSeconds,4200);
+ assert.equal(s.runnerSeconds,1740);assert.equal(s.queueSeconds,60);
+ assert.equal(s.activeWallSeconds+s.totalNoJobGapSeconds,s.durationSeconds);
+});
+test('partition preserves genuine zero, fractional rounding and unknown history',()=>{
+ const r=sample(9302,'Partition');r.run_attempt=1;
+ assert.equal(summarizeRun(r).totalNoJobGapSeconds,0);
+ r.jobs=[{name:'a',conclusion:'success',started_at:'2026-10-30T09:00:00.100Z',completed_at:'2026-10-30T09:00:00.200Z'},
+ {name:'b',conclusion:'success',started_at:'2026-10-30T09:00:00.800Z',completed_at:'2026-10-30T09:00:01.100Z'}];
+ let s=summarizeRun(r);assert.equal(s.durationSeconds,1);assert.equal(s.totalNoJobGapSeconds,1);assert.equal(s.activeWallSeconds,0);
+ r.jobs=[{...r.jobs[0],completed_at:r.jobs[0].started_at}];s=summarizeRun(r);
+ assert.equal(s.activeWallSeconds,0);assert.equal(s.totalNoJobGapSeconds,0);
+ r.run_attempt=2;assert.equal(summarizeRun(r).activeWallSeconds,null);
+ r.previousAttemptJobs=[];assert.equal(summarizeRun(r).totalNoJobGapSeconds,null);
+ delete r.run_attempt;assert.equal(summarizeRun(r).activeWallSeconds,null);
+ r.run_attempt=1;r.previousAttemptJobs=[];r.jobs[0].completed_at=null;
+ assert.equal(summarizeRun(r).activeWallSeconds,null);assert.equal(summarizeRun(r).totalNoJobGapSeconds,null);
+});
+test('partition cohort reports explicit denominator, excludes failures and avoids additive percentile claims',()=>{
+ const r=sample(9303,'Partition');r.run_attempt=1;
+ const missing=sample(9304,'Partition');missing.run_attempt=2;
+ const bad=sample(9305,'Partition','failure');bad.run_attempt=1;bad.jobs[0].completed_at='2026-10-30T12:00:00Z';
+ const c=summarizeCohort([r,missing,bad]);const x=c.byWorkflow.Partition;
+ assert.equal(x.partitionMeasuredSuccessCount,1);assert.equal(x.successful,2);
+ assert.equal(x.activeWallP50Seconds,600);assert.equal(x.activeWallP95Seconds,600);
+ assert.equal(x.noJobGapP50Seconds,0);assert.equal(x.noJobGapP95Seconds,0);
+ const md=renderMarkdown(c);assert.match(md,/Partition measured \/ success/);assert.match(md,/Percentiles of separate components are not additive/);
+ const n=summarizeCohort([missing]).byWorkflow.Partition;
+ assert.equal(n.activeWallP95Seconds,null);assert.equal(n.noJobGapP95Seconds,null);
+});

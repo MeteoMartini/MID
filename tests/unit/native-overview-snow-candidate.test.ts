@@ -7,9 +7,9 @@ vi.mock('../../src/nativeModelFields',async(importOriginal)=>{
 });
 import {nativeFrameIdentity,nativeMapScale} from '../../src/nativeModelFields';
 import {mapColorAt} from '../../src/modelMapColorScale';
-import {nativeOverviewPlan,prepareNativeOverview,nativeOverviewCell,nativeOverviewRaster,createOverviewRainColorLookup} from '../../src/nativeOverviewFrame';
+import {nativeOverviewPlan,prepareNativeOverview,nativeOverviewCell,nativeOverviewRaster,createOverviewRainColorLookup,OVERVIEW_NODATA,type NativeOverviewFrame} from '../../src/nativeOverviewFrame';
 import {dwdSnowIntervalSwe,geometricSnowDepthCm,type SnowSourceField} from '../../src/nativeSnowMapValues';
-import {overviewEndpointWeather,nativeOverviewAt,overviewPressureFeatures,overviewPlaceFeatures,createNativeOverviewPresentation} from '../../src/nativeOverviewPresentation';
+import {overviewEndpointWeather,nativeOverviewAt,nativeOverviewProbe,overviewPressureFeatures,overviewPlaceFeatures,createNativeOverviewPresentation} from '../../src/nativeOverviewPresentation';
 import {nativeOverviewSvg} from '../../src/nativeOverviewExport';
 const run='2026-11-27T00:00:00Z',time='2026-11-27T01:00:00Z';
 const specs=[['cloud','%',20],['precipitation','mm/1 h',0],['pressure','hPa',1010],['temperature','°C',-2],['sigwx','WMO',71]] as const;
@@ -22,6 +22,36 @@ function fixture(){
   evidence.set(field,nativeFrameIdentity(index,ref,kind));return field;
  });
  return {index,fields};
+}
+function completeFixture(lats=[50,51],lons=[7,8]){
+ const result=fixture();
+ for(const field of result.fields){
+  field.lats=[...lats];field.lons=[...lons];
+  field.values=Array(lats.length*lons.length).fill(field.values[0]);
+ }
+ return result;
+}
+function canvasHarness(){
+ const images:Uint8ClampedArray[]=[];
+ const put=vi.fn(),toDataURL=vi.fn(()=> 'data:image/png;base64,fixture');
+ const createImageData=vi.fn((width:number,height:number)=>{
+  const data=new Uint8ClampedArray(width*height*4);images.push(data);return {data};
+ });
+ const canvas={width:0,height:0,getContext:()=>({createImageData,putImageData:put}),toDataURL};
+ const createElement=vi.fn(()=>canvas);
+ vi.stubGlobal('document',{createElement});
+ return {canvas,images,put,toDataURL,createImageData,createElement};
+}
+function rasterBytes(frame:NativeOverviewFrame){
+ const raster=canvasHarness();
+ try{
+  expect(nativeOverviewRaster(frame)).toBe('data:image/png;base64,fixture');
+  expect(raster.createElement).toHaveBeenCalledExactlyOnceWith('canvas');
+  expect(raster.createImageData).toHaveBeenCalledExactlyOnceWith(frame.width,frame.height);
+  expect(raster.put).toHaveBeenCalledTimes(1);
+  expect(raster.toDataURL).toHaveBeenCalledExactlyOnceWith('image/png');
+  return Array.from(raster.images[0]);
+ }finally{vi.unstubAllGlobals()}
 }
 describe('original overview core – candidate, no UI admission',()=>{
  it('requires all five exact original identities and preserves values and arrays',()=>{
@@ -41,7 +71,7 @@ describe('original overview core – candidate, no UI admission',()=>{
   try{
    expect(nativeOverviewRaster(frame)).toBe('data:image/png;base64,fixture');
    expect([canvas.width,canvas.height]).toEqual([2,2]);expect(put).toHaveBeenCalledTimes(1);
-   expect(Array.from(pixels)).toEqual([0,0,0,0,20,90,145,215,142,142,142,34,142,142,142,34]);
+   expect(Array.from(pixels)).toEqual([215,224,232,255,20,90,145,215,142,142,142,34,142,142,142,34]);
    expect(nativeOverviewCell(frame,0)?.precipitation).toBe(0);
   }finally{vi.unstubAllGlobals()}
  });
@@ -92,6 +122,105 @@ describe('original overview core – candidate, no UI admission',()=>{
   fields[4].lons=[7,9];expect(prepareNativeOverview(index,time,fields)).toBeNull();
   fields[4].lons=[7,8];fields[4].values=[NaN,NaN,71,NaN];
   expect(prepareNativeOverview(index,time,fields)).toBeNull();
+ });
+});
+describe('Overview shared NoData mask without replacement weather values',()=>{
+ it.each(specs.map(([kind])=>kind))('marks a missing %s cell in raster and probe without hiding valid neighbours',kind=>{
+  const {index,fields}=completeFixture(),masked=fields.find(field=>field.kind===kind)!;
+  masked.values[0]=NaN;
+  const before=fields.map(field=>[...field.values]);
+  const frame=prepareNativeOverview(index,time,fields)!;
+  expect(frame).not.toBeNull();
+  expect(nativeOverviewCell(frame,0)).toBeNull();
+  expect(nativeOverviewProbe(frame,50,7)).toEqual({status:'missing',value:null,label:'Keine gemeinsamen Rasterdaten'});
+  expect(nativeOverviewProbe(frame,50,8)).toMatchObject({status:'available',value:{precipitation:0,temperature:-2},label:null});
+  expect(rasterBytes(frame)).toEqual([
+   142,142,142,34,142,142,142,34,
+   82,98,113,255,142,142,142,34,
+  ]);
+  expect(fields.map(field=>field.values)).toEqual(before);
+  // With no complete tuple anywhere, the existing admission gate stays shut.
+  masked.values.fill(NaN);
+  expect(prepareNativeOverview(index,time,fields)).toBeNull();
+ });
+ it('keeps wholly missing data inadmissible and freezes the shared cause-neutral legend',()=>{
+  const {index,fields}=completeFixture();
+  for(const field of fields)field.values.fill(NaN);
+  expect(prepareNativeOverview(index,time,fields)).toBeNull();
+  expect(Object.isFrozen(OVERVIEW_NODATA)).toBe(true);
+  expect(Object.isFrozen(OVERVIEW_NODATA.dark)).toBe(true);
+  expect(Object.isFrozen(OVERVIEW_NODATA.light)).toBe(true);
+  expect(OVERVIEW_NODATA).toEqual({
+   label:'Keine gemeinsamen Rasterdaten',
+   legend:'Karomuster: keine gemeinsamen Rasterdaten',
+   description:'Für mindestens eines der fünf Originalfelder fehlen gültige Werte. Ursache und native Gebietsabdeckung werden daraus nicht abgeleitet.',
+   outsideLabel:'Außerhalb des dargestellten Rasters',
+   dark:[82,98,113],light:[215,224,232],
+  });
+ });
+ it('preserves actual zero values as available, including transparent clear and dry weather',()=>{
+  const {index,fields}=completeFixture();
+  for(const field of fields)if(field.kind!=='pressure')field.values.fill(0);
+  const frame=prepareNativeOverview(index,time,fields)!;
+  const probe=nativeOverviewProbe(frame,50,7);
+  expect(probe).toMatchObject({status:'available',label:null,value:{cloud:0,precipitation:0,pressure:1010,temperature:0,weatherCode:0}});
+  expect(nativeOverviewAt(frame,50,7)).toEqual(probe.value);
+  expect(rasterBytes(frame)).toEqual(Array(4).fill([142,142,142,0]).flat());
+ });
+ it('preserves the original exact cloud 0/50/100 and 10 mm rain raster bytes',()=>{
+  const {index,fields}=completeFixture([50,51],[7,8,9,10]);
+  fields[0].values=[0,500,1000,200,0,500,1000,200];
+  fields[1].values=[0,0,0,100,0,0,0,100];
+  const frame=prepareNativeOverview(index,time,fields)!;
+  // Golden bytes from the admitted pre-change palette and original opacity.
+  const originalRow=[142,142,142,0,142,142,142,85,142,142,142,170,20,90,145,215];
+  expect(rasterBytes(frame)).toEqual([...originalRow,...originalRow]);
+ });
+ it('anchors checker parity to sampled source rows even when Mercator repeats one row',()=>{
+  const {index,fields}=completeFixture([0,20,40,60,80],[7,8]);
+  // One valid tuple admits the source grid; the sampled rows below are missing.
+  fields[0].values.fill(NaN);fields[0].values[0]=200;
+  const frame=prepareNativeOverview(index,time,fields)!;
+  const dark=[82,98,113,255],light=[215,224,232,255];
+  // These five Mercator pixel centres sample source rows 4,3,3,2,1.
+  // Adjacent output rows 1 and 2 must therefore have identical checker phase.
+  expect(rasterBytes(frame)).toEqual([
+   ...dark,...light,
+   ...light,...dark,
+   ...light,...dark,
+   ...dark,...light,
+   ...light,...dark,
+  ]);
+ });
+ it('paints missing edge cells inside exact declared bounds without extending or claiming native coverage',()=>{
+  const {index,fields}=completeFixture([50,51,52],[7,8,9]);
+  fields[0].values.fill(NaN);fields[0].values[4]=200;
+  const frame=prepareNativeOverview(index,time,fields)!,raster=canvasHarness();
+  try{
+   const scene=createNativeOverviewPresentation(frame,[],'overview');
+   expect([raster.canvas.width,raster.canvas.height]).toEqual([3,3]);
+   expect(scene.mapFrame.raster).toMatchObject({bounds:[[50,7],[52,9]],resampling:'nearest'});
+   expect(scene.noData).toBe(OVERVIEW_NODATA);
+   const dark=[82,98,113,255],light=[215,224,232,255];
+   expect(Array.from(raster.images[0])).toEqual([
+    ...dark,...light,...dark,
+    ...light,142,142,142,34,...light,
+    ...dark,...light,...dark,
+   ]);
+   for(const [lat,lon] of [[50,7],[50,9],[52,7],[52,9]]){
+    expect(nativeOverviewProbe(frame,lat,lon)).toEqual({status:'missing',value:null,label:OVERVIEW_NODATA.label});
+   }
+   for(const [lat,lon] of [[49.999999,8],[52.000001,8],[51,6.999999],[51,9.000001]]){
+    expect(nativeOverviewProbe(frame,lat,lon)).toEqual({status:'outside-grid',value:null,label:OVERVIEW_NODATA.outsideLabel});
+    expect(nativeOverviewAt(frame,lat,lon)).toBeNull();
+   }
+   expect(nativeOverviewProbe(frame,51,8)).toMatchObject({status:'available',label:null,value:{cloud:20,precipitation:0}});
+  }finally{vi.unstubAllGlobals()}
+ });
+ it.each([[NaN,7],[50,NaN],[Infinity,7],[50,-Infinity]])('rejects non-finite probe coordinates %s/%s without a weather value',(lat,lon)=>{
+  const {index,fields}=completeFixture(),frame=prepareNativeOverview(index,time,fields)!;
+  expect(nativeOverviewProbe(frame,lat,lon)).toEqual({status:'outside-grid',value:null,label:OVERVIEW_NODATA.outsideLabel});
+  expect(nativeOverviewAt(frame,lat,lon)).toBeNull();
  });
 });
 const end='2026-11-27T03:00:00Z';
@@ -177,6 +306,49 @@ describe('Overview presentation preparation',()=>{
 });
 
 describe('Overview shared temporal scene and export',()=>{
+ it('exports the same cached PNG and distinct missing/outside rows with an accessible checker legend',()=>{
+  const {index,fields}=fixture(),frame=prepareNativeOverview(index,time,fields)!;
+  const raster=canvasHarness();
+  try{
+   const places=[
+    {name:'A & Tal',latitude:50,longitude:7},
+    {name:'Maskierte Zelle',latitude:51,longitude:7},
+    {name:'Außerhalb',latitude:49.999999,longitude:7},
+   ];
+   const scene=createNativeOverviewPresentation(frame,places,'overview');
+   const winter=createNativeOverviewPresentation(frame,places,'winter-overview');
+   expect(scene.noData).toBe(OVERVIEW_NODATA);expect(winter.noData).toBe(scene.noData);
+   expect(scene.mapFrame.raster?.url).toBe(winter.mapFrame.raster?.url);
+   expect(scene.pressure).toBe(winter.pressure);
+   for(const candidate of [scene,winter]){
+    const svg=nativeOverviewSvg(candidate,places);
+    expect(svg.match(/<image\b/g)).toHaveLength(1);
+    expect(svg).toContain(`href="${candidate.mapFrame.raster!.url}"`);
+    expect(svg).toContain('<desc>'+OVERVIEW_NODATA.legend+'. '+OVERVIEW_NODATA.description+'</desc>');
+    expect(svg).toContain('>Karomuster: keine gemeinsamen Rasterdaten</text>');
+    expect(svg.match(/fill="rgb\(82,98,113\)"/g)).toHaveLength(2);
+    expect(svg.match(/fill="rgb\(215,224,232\)"/g)).toHaveLength(2);
+    expect(svg).toContain('A &amp; Tal');expect(svg).not.toContain('A & Tal');
+    const rows=[...svg.matchAll(/<text x="775" y="\d+" font-size="13">([^<]*)<\/text>/g)].map(match=>match[1]);
+    expect(rows).toEqual([
+     '-2 °C · 0 mm/1 h · 1010 hPa · 20 %',
+     '– · Keine gemeinsamen Rasterdaten',
+     '– · Außerhalb des dargestellten Rasters',
+    ]);
+    expect(svg.match(/WW 71 · Schnee/g)).toHaveLength(1);
+   }
+   // Variants, named-place changes and export all reuse one admitted frame raster.
+   createNativeOverviewPresentation(frame,[{name:'B',latitude:51,longitude:8}],'overview');
+   expect(raster.createElement).toHaveBeenCalledTimes(1);
+   expect(raster.put).toHaveBeenCalledTimes(1);
+   expect(raster.toDataURL).toHaveBeenCalledTimes(1);
+   const next=completeFixture();
+   createNativeOverviewPresentation(prepareNativeOverview(next.index,time,next.fields)!,[],'overview');
+   expect(raster.createElement).toHaveBeenCalledTimes(2);
+   expect(raster.put).toHaveBeenCalledTimes(2);
+  }finally{vi.unstubAllGlobals()}
+ });
+
  it('reuses one raster across variants and preserves original pressure/labels in one frame',()=>{
   const {index,fields}=fixture();
   fields[2].isobars=[{level:1010,paths:[[[50,7],[50,8]]]}];
@@ -192,7 +364,7 @@ describe('Overview shared temporal scene and export',()=>{
    const svg=nativeOverviewSvg(b,places);
    expect(svg).toContain('Winter Overview');expect(svg).toContain('image-rendering:pixelated');
    expect(svg).toContain('A &amp; Tal');expect(svg).toContain('0 mm/1 h');expect(svg).toContain('WW 71 · Schnee');
-   expect(svg).toContain('Keine gemeinsame Rasterabdeckung');expect(svg).toContain('keine Aussage über die Phase der gesamten Stunde');
+   expect(svg).toContain('Keine gemeinsamen Rasterdaten');expect(svg).toContain('keine Aussage über die Phase der gesamten Stunde');
    expect(svg).toContain('2026-11-27 00:00 UTC');expect(svg).toContain('2026-11-27 01:00 UTC');
    expect(svg).not.toContain('A & Tal');
    expect(()=>nativeOverviewSvg({...b,mapFrame:{...b.mapFrame,raster:undefined}},places)).toThrow('Raster fehlt');

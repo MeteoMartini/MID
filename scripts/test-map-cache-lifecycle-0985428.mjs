@@ -73,4 +73,19 @@ await run('field maximum and URL allowlist unchanged',async()=>{
  await assert.rejects(cache.fetchVerifiedMapFrameBytes(path,sha(body),12*1024*1024+1));
  await assert.rejects(cache.fetchVerifiedMapFrameBytes('https://evil.test'+path,sha(body),body.length));
 });
+await run('fragmented verified stream retains exact bytes',async()=>{
+ globalThis.fetch=async()=>new Response(new ReadableStream({start(c){for(let i=0;i<body.length;i++)c.enqueue(Uint8Array.from(body.subarray(i,i+1)));c.close()}}));
+ assert.deepEqual(Buffer.from(await cache.fetchVerifiedMapFrameBytes(path,sha(body),body.length)),body);
+});
+await run('oversized stream rejects without waiting for underlying cancel',async()=>{
+ let releaseCancel,canceled=false,settled=false,rejected=false;
+ const cancelDone=new Promise(r=>{releaseCancel=r});
+ globalThis.fetch=async()=>new Response(new ReadableStream({
+  start(c){c.enqueue(Uint8Array.from(Buffer.concat([body,Buffer.from('x')])));},
+  cancel(){canceled=true;return cancelDone}
+ }));
+ const outcome=cache.fetchVerifiedMapFrameBytes(path,sha(body),body.length).then(()=>{settled=true},()=>{settled=true;rejected=true});
+ try{await tick();assert.equal(canceled,true);assert.equal(settled,true);assert.equal(rejected,true)}
+ finally{releaseCancel();await outcome}
+});
 console.log(JSON.stringify({passed,failed,node:process.version}));if(failed)process.exitCode=1;

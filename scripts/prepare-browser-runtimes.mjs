@@ -49,7 +49,9 @@ if(needsApt){
  const aptDir=await mkdtemp(join(tmpdir(),'mid-browser-apt-'));
  try{
   const aptConfig=join(aptDir,'apt.conf');
-  await writeFile(aptConfig,'Acquire::http::Timeout "20";\nAcquire::https::Timeout "20";\nAcquire::Retries "1";\nAPT::Update::Error-Mode "any";\n',{mode:0o600});
+  // Package description translations are unnecessary for noninteractive CI.
+  // Leave all signed package indexes, authentication and bounds unchanged.
+  await writeFile(aptConfig,'Acquire::http::Timeout "20";\nAcquire::https::Timeout "20";\nAcquire::Retries "1";\nAPT::Update::Error-Mode "any";\n#clear Acquire::Languages;\nAcquire::Languages "none";\n',{mode:0o600});
   await runBounded('sudo',['-n','timeout','--signal=TERM','--kill-after=10s','300s','env','APT_CONFIG='+aptConfig,process.execPath,cli,'install-deps','chromium','webkit'],{timeoutMs:320000,graceMs:15000});
  }finally{await rm(aptDir,{recursive:true,force:true})}
  await verifyMidBrowserEngines(playwright);

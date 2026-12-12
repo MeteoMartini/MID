@@ -709,7 +709,7 @@ function applyForecastFusionDayRows(baseDays:Day[],rows:ForecastFusionDay[]|unde
  const result=baseDays.map(day=>{
   const fused=byDate.get(day.date);if(!fused?.applied||fused.confidence<48)return day;
   const localReference=localForecastDayReferenceEpoch(hours.filter(hour=>hour.time.startsWith(day.date))),leadHours=Number.isFinite(localReference)?(localReference-Date.now())/3600000:undefined;
-  const max=Number(fused.max),min=Number(fused.min),precipitation=Number(fused.precipitation),wind=Number(fused.wind),gust=Number(fused.gust);
+  const max=fused.max,min=fused.min,precipitation=Number(fused.precipitation),wind=Number(fused.wind),gust=Number(fused.gust);
   if(typeof fused.precipitation!=='number'||!Number.isFinite(fused.precipitation)||fused.precipitation<0||![max,min,precipitation].every(Number.isFinite)||max<min)return day;
   const component=(value:unknown,fallback:number|undefined)=>typeof value==='number'&&Number.isFinite(value)&&value>=0?value:fallback;
   const rain=component(fused.rain,day.rain),showers=component(fused.showers,day.showers),snowfall=component(fused.snowfall,day.snowfall),precipitationHours=component(fused.precipitationHours,day.precipitationHours);

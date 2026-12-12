@@ -1,3 +1,42 @@
+# MID v0.9.85.603
+
+- Die interne Vergleichsprüfung wird an die tatsächliche Veröffentlichung gekoppelt, damit gültige Prüfbelege zeitnah genutzt werden können. Die bisherige Veröffentlichung und alle Qualitätsprüfungen bleiben verbindlich.
+
+# MID v0.9.85.602
+
+- Die geschützte Vergleichsprüfung des neuen Update-Verfahrens wird an die tatsächliche Produktionsumgebung angeglichen.
+- Die interne Prüfung vermeidet unnötige Build-Schritte bei einer abweichenden Laufzeitumgebung und überprüft bereitgestellte Build-Dateien weiterhin vollständig. Die bestehende Veröffentlichung und sämtliche Qualitätsprüfungen bleiben verbindlich.
+
+# MID v0.9.85.601
+
+- Die interne Vorbereitung des neuen Update-Verfahrens erhält eine geschützte Vergleichsprüfung mit tatsächlich veröffentlichten Produktionsdaten.
+- Die bestehende Veröffentlichung und sämtliche Qualitätsprüfungen bleiben bis zur vollständigen Abnahme verbindlich.
+
+# MID v0.9.85.600
+
+- Die Vorbereitung weiterer App-Updates wird gegen Fehler beim Lesen von Prüfprotokollen abgesichert.
+
+# MID v0.9.85.599
+
+- Apple-Widget-Daten unterscheiden bekannte Nullwerte besser von fehlender Temperatur und Niederschlagswahrscheinlichkeit.
+- Die vorbereiteten nativen Widget-Ansichten verwenden eine einheitliche Temperaturhierarchie und zeigen unbekannte Werte als Strich statt als scheinbar gemessene Null.
+
+# MID v0.9.85.598
+
+- Die interne Release-Steuerung soll nach abgeschlossenen Updates bereits vorbereitete Nachfolger zuverlässiger und ohne zusätzliche Veröffentlichungsroute prüfen.
+- Die Browser-Prüfumgebung berücksichtigt begrenzte tatsächliche Paketindex-Transfers bei der Auswahl der vorhandenen Ubuntu-Archive. Alle Qualitäts- und Sicherheitsprüfungen bleiben verpflichtend.
+
+# MID v0.9.85.597
+
+- Die interne Update-Steuerung soll bereits gestartete Installationsläufe zuverlässiger erkennen, wenn GitHub ergänzende Metadaten kurzzeitig noch nicht vollständig liefert.
+- Unklare oder widersprüchliche Installationsidentitäten stoppen weiterhin sicher; keine doppelte Auslösung und keine verkürzte Qualitätsprüfung.
+
+# MID v0.9.85.596
+
+- Lokale Wetterdaten werden bei Änderungen der Gerätezeit zuverlässiger auf Aktualität geprüft; veraltete oder zukünftige Cache-Einträge werden nicht als gültige Mess- oder Modelldaten verwendet.
+- Die Verarbeitung geprüfter Kartenfelder begrenzt den Speicherbedarf und weist unvollständige oder übergroße Datenströme zurück.
+- Die interne Update-Prüfung berücksichtigt versionsgenaue Installationsnachweise und unterscheidet ausgeführte Jobzeit von unbelegten Zwischenzeiten.
+
 # MID v0.9.85.595
 
 - Die interne wissenschaftliche Prüfung von Ensemble-Prognosen wird vorbereitet. Vorhersagen, Modellgewichte und Warnungen bleiben unverändert.
