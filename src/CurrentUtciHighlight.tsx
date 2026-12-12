@@ -1,10 +1,11 @@
 import type {CSSProperties} from 'react';
 import {utciCategory} from './utci';
 
-/** Presentation only: receives the canonical current UTCI without recalculating it. */
-export function CurrentUtciHighlight({value}:{value:number}){
- const available=Number.isFinite(value),category=utciCategory(value);
- return <div className="current-utci-highlight" style={{'--current-utci-tone':available?category.color:'var(--muted)'} as CSSProperties} title="Universal Thermal Climate Index: thermisches Empfinden aus Temperatur, Feuchte, Wind und Strahlung">
-  <span>UTCI</span><strong>{available?Math.round(value):'–'}<small> °C</small></strong><em>{available?category.shortLabel:'nicht verfügbar'}</em>
+/** Presentation only: canonical UTCI and the provider apparent temperature are distinct. */
+export function CurrentUtciHighlight({value,modelValue}:{value:number;modelValue?:number}){
+ const available=Number.isFinite(value),fallback=!available&&typeof modelValue==='number'&&Number.isFinite(modelValue);
+ const category=available?utciCategory(value):null,displayValue=available?value:fallback?modelValue:undefined;
+ return <div className="current-utci-highlight" data-thermal-kind={available?'utci':fallback?'provider-fallback':'unavailable'} style={{'--current-utci-tone':category?.color??'var(--muted)'} as CSSProperties} title={available?'Universal Thermal Climate Index: thermisches Empfinden aus Temperatur, Feuchte, Wind und geschätzter Strahlung.':fallback?'Vom Wetterdienst berechnete Gefühlstemperatur; UTCI nicht verfügbar.':'UTCI nicht verfügbar.'}>
+  <span>{fallback?'Gefühlt':'UTCI'}</span><strong>{typeof displayValue==='number'?Math.round(displayValue):'–'}<small> °C</small></strong><em>{category?.shortLabel??(fallback?'Modellwert':'nicht verfügbar')}</em>
  </div>;
 }
