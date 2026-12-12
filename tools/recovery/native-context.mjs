@@ -7,7 +7,7 @@ import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-const BASE='9fb791352e7b11f89d243f644c3fce8c457f9cf9',STABLE='b8d6fc27364fdc86dbec6d560ab727e1ff4394f0',REPO='MeteoMartini/MID';
+const BASE='92304ec4639aeeb4c1ac5c98d786df2d330cc9de',STABLE='b8d6fc27364fdc86dbec6d560ab727e1ff4394f0',REPO='MeteoMartini/MID';
 const fail=s=>{throw Error('MID_RECOVERY_NATIVE_'+s)},sha=s=>typeof s==='string'&&/^[a-f0-9]{40}$/.test(s);
 const cache=new Map(),downloads=new Map();
 const pins=()=>JSON.parse(readFileSync(new URL('./native-candidate-pins.json',import.meta.url),'utf8'));
@@ -26,14 +26,14 @@ export function nativeRecoveryDiagnostic(stage,error){
  if(!['candidate_checkout','collector_import','artifact_download','full_ab_evidence'].includes(stage))throw Error('MID_RECOVERY_NATIVE_DIAGNOSTIC_STAGE');
  const stderr=typeof error?.stderr==='string'?error.stderr:Buffer.isBuffer(error?.stderr)?error.stderr.toString('utf8'):'';
  const http=stderr.match(/\bHTTP ([1-5][0-9]{2})\b/),message=typeof error?.message==='string'?error.message:'';
- const family=/^MID_(?:NATIVE_REPAIR|PREMERGE_AB|PROTECTED_AB)_/.exec(message)?.[0]??(message.startsWith('Gate parity observation rejected:')?'GATE_PARITY':null);
+ const family=/^MID_(?:NATIVE_REPAIR|NATIVE_COUNTERRELEASE|PREMERGE_AB|PROTECTED_AB)_/.exec(message)?.[0]??(message.startsWith('Gate parity observation rejected:')?'GATE_PARITY':null);
  return {schema:'mid.native-recovery-diagnostic.v1',stage,errorClass:['Error','TypeError','RangeError','SyntaxError'].includes(error?.name)?error.name:'OTHER',code:['ENOENT','EACCES','ENOBUFS','ETIMEDOUT','ERR_MODULE_NOT_FOUND'].includes(error?.code)?error.code:null,status:Number.isInteger(error?.status)&&error.status>=0&&error.status<=255?error.status:null,httpStatus:http?Number(http[1]):null,reason:/Could not resolve host/.test(stderr)?'DNS':/SSL certificate problem/.test(stderr)?'TLS':/Failed to connect/.test(stderr)?'CONNECTION':/unknown flag/.test(stderr)?'CLI_CAPABILITY':family};
 }
 async function nativePhase(stage,run){try{return await run();}catch(e){console.error(JSON.stringify(nativeRecoveryDiagnostic(stage,e)));throw e;}}
-export function nativeIncident(m,stable){return m.pr===1165&&m.operation==='recover'&&m.baseSha===BASE&&stable===STABLE;}
+export function nativeIncident(m,stable){return m.pr===1170&&m.operation==='recover'&&m.baseSha===BASE&&stable===STABLE;}
 export function validateNativeCandidatePins(m,pr,files,p=pins()){
- if(p.schema!=='mid.native-recovery-candidate.v1'||p.baseSha!==BASE||p.stableSha!==STABLE||p.pr!==1165||m.baseSha!==p.baseSha||m.pr!==p.pr||m.headSha!==p.headSha||!sha(p.headSha)||!sha(p.treeSha)||!Array.isArray(p.files)||p.files.length!==18||new Set(p.files.map(f=>f.path)).size!==18)fail('PINS');
- if(pr.number!==1165||pr.head?.sha!==p.headSha||pr.base?.sha!==BASE||pr.base?.ref!=='main'||pr.head?.ref!=='chatgpt/v0.9.85.604-native-fixture-recovery'||pr.head?.repo?.id!==1305110795||pr.base?.repo?.id!==1305110795||pr.head?.repo?.full_name!==REPO||pr.base?.repo?.full_name!==REPO||pr.state!=='open'||pr.merged!==false||pr.draft!==false||pr.changed_files!==18||!Array.isArray(files)||files.length!==18||new Set(files.map(x=>x.filename)).size!==18)fail('FILES');
+ if(p.schema!=='mid.native-recovery-candidate.v1'||p.baseSha!==BASE||p.stableSha!==STABLE||p.pr!==1170||m.baseSha!==p.baseSha||m.pr!==p.pr||m.headSha!==p.headSha||!sha(p.headSha)||!sha(p.treeSha)||!Array.isArray(p.files)||p.files.length<1||p.files.length>64||new Set(p.files.map(f=>f.path)).size!==p.files.length)fail('PINS');
+ if(pr.number!==1170||pr.head?.sha!==p.headSha||pr.base?.sha!==BASE||pr.base?.ref!=='main'||pr.head?.ref!=='chatgpt/v0.9.85.604-native-postmerge-counterrelease'||pr.head?.repo?.id!==1305110795||pr.base?.repo?.id!==1305110795||pr.head?.repo?.full_name!==REPO||pr.base?.repo?.full_name!==REPO||pr.state!=='open'||pr.merged!==false||pr.draft!==false||pr.changed_files!==p.files.length||!Array.isArray(files)||files.length!==p.files.length||new Set(files.map(x=>x.filename)).size!==p.files.length)fail('FILES');
  for(const expected of p.files){
   if(typeof expected.path!=='string'||expected.path.includes('..')||!sha(expected.sha))fail('PIN_PATH');
   const f=files.find(x=>x.filename===expected.path);
@@ -94,7 +94,7 @@ export async function dispatchNativeRecovery(api,m,host,mergeSha,token,{load=can
  // its run, approval and signed claim owner are independently authenticated.
  const identity={schema:'mid.release-identity.v2',repository:REPO,repositoryId:1305110795,version:'0.9.85.604',pr:m.pr,baseSha:m.baseSha,headSha:m.headSha,mergeSha,mergeTreeSha:merge.tree.sha,workflowSha:m.baseSha,sourceRunId:m.sourceRunId,sourceAttempt:source.run_attempt,transport:{kind:'git-tree-v2',eventSha:mergeSha,projection:'mid.prebuild-source.v1',sourceInventorySha256:projection.sourceInventorySha256,sourcePaths:projection.sourcePaths,recovery:{stableSha:STABLE,predecessorRunId:48964386335,rootRunId:host.runId,rootSha:host.rootSha,failedBotRunId:m.failedBotRunId}}};
  const transport=githubClaimTransport({token,baseSha:mergeSha});
- const receipt=await dispatchNativeInstallerOnce({identity,branch:'chatgpt/v0.9.85.604-native-fixture-recovery',publisherRunId:host.runId,publisherAttempt:1,get:p=>api('GET',repo(p)),post:(p,b)=>api('POST',repo(p),b),acquire:(scope,owner)=>acquireAtomicClaim({scope,owner,...transport}),verifyClaim:async c=>{await transport.verifyPolicy();const r=await transport.readRef(c.ref);if(r.object?.sha!==c.commitSha)fail('DISPATCH_CLAIM');},recordReceipt:async r=>{const {writeFile}=await import('node:fs/promises');await writeFile(join(receiptDir,'mid-native-recovery-dispatch.json'),JSON.stringify(r,null,2)+'\n',{flag:'wx',mode:0o600});},pause:n=>new Promise(r=>setTimeout(r,n*1000))});
+ const receipt=await dispatchNativeInstallerOnce({identity,branch:'chatgpt/v0.9.85.604-native-postmerge-counterrelease',publisherRunId:host.runId,publisherAttempt:1,get:p=>api('GET',repo(p)),post:(p,b)=>api('POST',repo(p),b),acquire:(scope,owner)=>acquireAtomicClaim({scope,owner,...transport}),verifyClaim:async c=>{const verifier=githubClaimTransport({token,baseSha:mergeSha});await verifier.verifyPolicy();const r=await verifier.readRef(c.ref);if(r.ref!==c.ref||r.object?.type!=='commit'||r.object.sha!==c.commitSha)fail('DISPATCH_CLAIM');},recordReceipt:async r=>{const {writeFile}=await import('node:fs/promises');await writeFile(join(receiptDir,'mid-native-recovery-dispatch.json'),JSON.stringify(r,null,2)+'\n',{flag:'wx',mode:0o600});},pause:n=>new Promise(r=>setTimeout(r,n*1000))});
  return receipt;
 }
 
@@ -104,11 +104,11 @@ export function verifyQualificationCheckout(m,pr,files,pinned,workspace){
  return {qualificationOnly:true,releaseAuthorized:false,writeAuthorized:false,pinnedHeadSha:pinned.headSha,pinnedTreeSha:pinned.treeSha,fileBlobsVerified:true};
 }
 async function qualificationCli(env=process.env){
- if(env.GITHUB_REPOSITORY!==REPO||env.GITHUB_REPOSITORY_ID!=='1305110795'||env.GITHUB_EVENT_NAME!=='pull_request'||env.HEAD_REPO!==REPO||Number(env.PR_NUMBER)!==1165||env.PR_BASE!==BASE||!sha(env.PR_HEAD)||!sha(env.MID_RECOVERY_ROOT_SHA))fail('QA_HOST');
+ if(env.GITHUB_REPOSITORY!==REPO||env.GITHUB_REPOSITORY_ID!=='1305110795'||env.GITHUB_EVENT_NAME!=='pull_request'||env.HEAD_REPO!==REPO||Number(env.PR_NUMBER)!==1170||env.PR_BASE!==BASE||!sha(env.PR_HEAD)||!sha(env.MID_RECOVERY_ROOT_SHA))fail('QA_HOST');
  const get=p=>JSON.parse(execFileSync('gh',['api','--hostname','github.com','--method','GET',repo(p)],{encoding:'utf8',timeout:20000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']}));
  const root=await get('branches/chatgpt/v0.9.85.562-protected-recovery'),rule=await get('rulesets/28641040');
  if(root.name!=='chatgpt/v0.9.85.562-protected-recovery'||root.protected!==true||root.commit?.sha!==env.MID_RECOVERY_ROOT_SHA||rule.id!==28641040||rule.name!=='MID Protected Recovery Root'||rule.enforcement!=='active'||rule.target!=='branch'||rule.source!==REPO||rule.source_type!=='Repository'||JSON.stringify(rule.conditions?.ref_name)!==JSON.stringify({exclude:[],include:['refs/heads/chatgpt/v0.9.85.562-protected-recovery']})||JSON.stringify(rule.rules?.map(r=>r.type).sort())!==JSON.stringify(['deletion','non_fast_forward','update'])||(Object.hasOwn(rule,'bypass_actors')&&JSON.stringify(rule.bypass_actors)!==JSON.stringify([{actor_id:75040651,actor_type:'User',bypass_mode:'always'}]))||!['2026-12-03T08:36:14.553Z','2026-12-03T09:36:14.553+01:00'].includes(rule.created_at)||!['2026-12-03T08:36:14.597Z','2026-12-03T09:36:14.597+01:00'].includes(rule.updated_at))fail('QA_ROOT_POLICY');
- const p=pins(),m={operation:'recover',pr:1165,headSha:env.PR_HEAD,baseSha:env.PR_BASE},pr=await get('pulls/1165'),files=await get('pulls/1165/files?per_page=100');
+ const p=pins(),m={operation:'recover',pr:1170,headSha:env.PR_HEAD,baseSha:env.PR_BASE},pr=await get('pulls/1170'),files=await get('pulls/1170/files?per_page=100');
  // This is QA admission only: the existing owner root's privileged preflight
  // still requires actual non-Draft Source, reviews, full A/B and native approval.
  const report=verifyQualificationCheckout(m,{...pr,draft:false},files,p,process.cwd());

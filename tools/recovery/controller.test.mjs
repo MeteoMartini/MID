@@ -328,3 +328,8 @@ test('predeploy mutable history drift and post-reservation drift cannot reach me
   if(!afterClaim)assert.equal(writes(f.calls).length,0);
  }
 });
+
+import {recoveryFailureCode} from './controller.mjs';
+test('CLI exposes only known fixed downstream codes and redacts unknown details',()=>{for(const code of ['MID_CLAIM_REQUEST_LIMIT','MID_NATIVE_DISPATCH_CLAIM_HOLD','MID_INSTALL_DISPATCH_RECEIPT_UNVERIFIED','MID_RELEASE_IDENTITY_V2_GIT_TRANSPORT','MID_NATIVE_RECOVERY_ROOT_REF'])assert.equal(recoveryFailureCode(new Error(code)),code);for(const detail of ['MID_CLAIM_SECRET_VALUE','Command https://private.invalid token SECRET','MID_NATIVE_DISPATCH_UNRECOGNIZED_SECRET'])assert.equal(recoveryFailureCode(new Error(detail)),'MID_RECOVERY_UNVERIFIED');assert.equal(recoveryFailureCode(new Error('MID_NATIVE_DISPATCH_RUN_IDENTITY_SECRET')),'MID_NATIVE_DISPATCH_RUN_IDENTITY');assert.equal(recoveryFailureCode(new Error('MID_INSTALL_DISPATCH_PR_SECRET')),'MID_INSTALL_DISPATCH_PR_IDENTITY');});
+
+test('second incident admission codes are known but arbitrary suffixes remain redacted',()=>{assert.equal(recoveryFailureCode(new Error('MID_NATIVE_COUNTERRELEASE_PREPOST_PHASE')),'MID_NATIVE_COUNTERRELEASE_PREPOST_PHASE');assert.equal(recoveryFailureCode(new Error('MID_NATIVE_COUNTERRELEASE_SECRET')),'MID_RECOVERY_UNVERIFIED');});
