@@ -38,7 +38,7 @@ try{
  const hourlyPayload=fixture(null);hourlyPayload.hourly=new Proxy({time:['2026-10-18T01:00'],temperature_2m:[10],relative_humidity_2m:[80],dew_point_2m:[7],precipitation:[null],precipitation_probability:[null],rain:[null],showers:[0],snowfall:[0]}, {get:(target,key)=>key in target?target[key]:[0]});
  const missingHour=mapHours(hourlyPayload)[0];assert.equal(missingHour.precipitationAvailable,false);assert.equal(missingHour.probabilityAvailable,false);assert.equal(missingHour.precipitationComponentsAvailable.rain,false);assert.equal(missingHour.precipitationComponentsAvailable.snowfall,true);
  const snowy=fixture(null);snowy.daily.rain_sum=[1];snowy.daily.showers_sum=[2];snowy.daily.snowfall_sum=[3];
- const snowDay=mapDays(snowy)[0];assert.equal(snowDay.precipitationAvailable,false);assert.match(label(snowDay),/^– mm.*3,0 cm$/,'independent snow cm may remain known');
+ const snowDay=mapDays(snowy)[0];assert.equal(snowDay.precipitationAvailable,false);assert.equal(label(snowDay),'– mm · ❄ 3 cm','independent known snowfall must survive missing water equivalent');assert.equal(label({...snowDay,snowfall:3.2}),'– mm · ❄ 3,2 cm','retain meaningful tenths of snowfall');assert.equal(label({...snowDay,snowfall:.03}),'– mm · ❄ <0,1 cm','positive snowfall trace must remain visible');
  for(const [date,count]of[['2026-10-18',24],['2026-03-29',23],['2026-10-25',25]]){
   const window=calendar(date,'Europe/Berlin'),base={...mapDays(fixture(null))[0],date},raw=Array.from({length:count+1},(_,i)=>{
    const epoch=window.startEpoch+i*3600000,parts=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(epoch)).replace(' ','T');
