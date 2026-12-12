@@ -1115,7 +1115,9 @@
     "scripts/test-www-proxy-hotfix-0985184.mjs",
     "scripts/test-css-ownership-0985484.mjs",
     "scripts/test-ensemble-plot-browser-0952.mjs",
-    "scripts/test-protected-recovery-0985562.mjs"
+    "scripts/test-protected-recovery-0985562.mjs",
+    "scripts/test-current-utci-query-contract.mjs",
+    "scripts/test-current-utci-caller-admission.mjs"
   ],
   "documentation": "MID_SOURCE_OF_TRUTH.md",
   "regressionTests": [
@@ -2220,7 +2222,9 @@
     "scripts/test-www-proxy-hotfix-0985184.mjs",
     "scripts/test-css-ownership-0985484.mjs",
     "scripts/test-ensemble-plot-browser-0952.mjs",
-    "scripts/test-protected-recovery-0985562.mjs"
+    "scripts/test-protected-recovery-0985562.mjs",
+    "scripts/test-current-utci-query-contract.mjs",
+    "scripts/test-current-utci-caller-admission.mjs"
   ],
   "requiredFiles": [
     ".github/workflows/chatgpt-pr-gate.yml",

@@ -56,7 +56,7 @@ for(const token of [
  "temperatureObservationConstraintSignificant=temperatureFresh&&",
  "<span>Temperatur · Best Match</span>",
  "modelApparentTemperature=typeof c.apparent_temperature==='number'&&Number.isFinite(c.apparent_temperature)?c.apparent_temperature:Number.NaN",
- "<CurrentUtciHighlight value={utciResult?.utci??Number.NaN} modelValue={modelApparentTemperature}/>"
+ "<CurrentUtciHighlight value={utciResult?.utci??Number.NaN} modelValue={modelApparentTemperature} windFloorApplied={utciResult?.windFloorApplied}/>"
 ])assert.ok(app.includes(token),`Current-/Cache-/Forecast-Konsistenzpfad fehlt: ${token}`);
 // .229 promotes the same canonical value into a dedicated presentation component.
 const utciHighlight=await readFile(new URL('../src/CurrentUtciHighlight.tsx',import.meta.url),'utf8');
@@ -78,10 +78,10 @@ const {CurrentUtciHighlight}=loadCjs(utciHighlight,'CurrentUtciHighlight.tsx',na
  throw Error('Unexpected Current import '+name);
 });
 const providerExpression=app.match(/modelApparentTemperature=([^,;]+),/)?.[1];
-const binding=app.match(/<CurrentUtciHighlight value=\{([^}]+)\} modelValue=\{([^}]+)\}\/>/);
+const binding=app.match(/<CurrentUtciHighlight value=\{([^}]+)\} modelValue=\{([^}]+)\} windFloorApplied=\{([^}]+)\}\/>/);
 assert.ok(providerExpression&&binding,'Actual App binding must be extractable');
 const readProvider=new Function('c','return ('+providerExpression+');');
-const bindCurrent=new Function('utciResult','modelApparentTemperature','return {value:'+binding[1]+',modelValue:'+binding[2]+'};');
+const bindCurrent=new Function('utciResult','modelApparentTemperature','return {value:'+binding[1]+',modelValue:'+binding[2]+',windFloorApplied:'+binding[3]+'};');
 const invalid=[undefined,null,NaN,Infinity,-Infinity,'0','18','',false,true,{},[],new Number(0)];
 const inspect=(utciResult,raw,kind,value,label,detail,tone,classified)=>{
  const before=categoryCalls,props=bindCurrent(utciResult,readProvider({apparent_temperature:raw})),node=CurrentUtciHighlight(props);
