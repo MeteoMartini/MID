@@ -7009,6 +7009,7 @@ button,[role="button"],summary{
  outline:2px solid color-mix(in srgb,var(--primary) 72%,white 8%);
  outline-offset:2px;
 }
+.widget-preview:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 @media(max-width:620px){
  :root{--mid-ui-popover-max-height:min(64dvh,560px)}
  .app-portal-popover{max-width:calc(100vw - 16px)!important}
@@ -7028,7 +7029,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
 @media(forced-colors:active){
- :is(button,[role="button"],summary,a,input,select,textarea):focus-visible{outline:2px solid Highlight;outline-offset:2px}
+ :is(button,[role="button"],summary,a,input,select,textarea,.widget-preview):focus-visible{outline:2px solid Highlight;outline-offset:2px}
 }
 
 /* MID v0.9.53.43 · Designsystem: semantische Farben, Typografie, Radien, Abstände und gemeinsame UI-Primitiven */

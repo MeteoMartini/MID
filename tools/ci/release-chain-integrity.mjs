@@ -133,6 +133,14 @@ function observeCurrentInstaller(installMap,version){
  if(!['success','skipped'].includes(installMap.get(prep).conclusion))fail('Pages preparation unverified');
  return attempt;
 }
+// Name selection is bound to the independently supplied transport identity.
+// A native run cannot enter a historical ZIP profile by renaming metadata.
+export function installerWorkflowRunName(run,{version,releaseIdentity}={}){
+ if(releaseIdentity===undefined)return 'MID-Release aus ZIP installieren und veröffentlichen';
+ validateReleaseIdentity(releaseIdentity);
+ if(releaseIdentity.transport.kind!=='git-tree-v2'||releaseIdentity.transport.eventSha!==run?.head_sha||releaseIdentity.mergeSha!==run.head_sha||(version!==undefined&&releaseIdentity.version!==version)||run.workflow_id!==315863138||run.path!=='.github/workflows/install-mid.yml'||run.event!=='workflow_dispatch'||run.head_branch!=='main'||run.repository?.id!==1305110795||run.repository?.full_name!=='MeteoMartini/MID'||run.head_repository?.id!==1305110795||run.head_repository?.full_name!=='MeteoMartini/MID')fail('Native Installer workflow identity');
+ return 'MID-Release installieren und veröffentlichen';
+}
 export function inspectPublishedChain(e){
  if(!isObj(e)||!['mid.readonly-release-chain.v1','mid.readonly-release-chain.v2','mid.readonly-release-chain.v3'].includes(e.schema)||e.repository!=='MeteoMartini/MID'||!versionParts(e.version))fail('Unknown provenance/schema/version');
  const native=e.schema==='mid.readonly-release-chain.v3';
@@ -178,7 +186,7 @@ export function inspectPublishedChain(e){
   installerEvent=packageCommit.sha;
  }
  if(installerRun?.head_sha!==installerEvent)fail('Installer did not use authenticated event SHA');
- const installer=checkRun(installerRun,'MID-Release aus ZIP installieren und veröffentlichen','.github/workflows/install-mid.yml','workflow_dispatch',installerEvent);
+ const installer=checkRun(installerRun,installerWorkflowRunName(installerRun,{version:e.version,...(native?{releaseIdentity:e.releaseIdentity}:{})}),'.github/workflows/install-mid.yml','workflow_dispatch',installerEvent);
  const mandatoryInstall=current?[...installerRequired.filter(n=>n!==prep),catalog]:installerRequired;
  const installMap=requiredJobs(installerJobs,mandatoryInstall,installerRun,'Installer');
  if(installerRequiresSignedBuild(e.version)&&!installMap.has(installerSigner))fail('Current release requires Installer build signer');
@@ -196,10 +204,10 @@ export function inspectPublishedChain(e){
 
 // A narrow read-only view of the existing Installer topology for event wakeups.
 // This is not a full Source/Bot/Installer lineage or authorization check.
-export function inspectInstallerJobObservation(run,inventory,{version}={}){
+export function inspectInstallerJobObservation(run,inventory,{version,releaseIdentity}={}){
  if(run?.repository?.full_name!=='MeteoMartini/MID'||run?.head_repository?.full_name!=='MeteoMartini/MID')fail('Installer repository identity');
  const head=sha(run.head_sha,'Installer');
- checkRun(run,'MID-Release aus ZIP installieren und veröffentlichen','.github/workflows/install-mid.yml','workflow_dispatch',head);
+ checkRun(run,installerWorkflowRunName(run,{version,releaseIdentity}),'.github/workflows/install-mid.yml','workflow_dispatch',head);
  completeInventory(inventory?.jobs,inventory?.total_count,'Installer');
  const required=[...installerRequired.filter(n=>n!==prep),catalog];
  const map=requiredJobs(inventory.jobs,required,run,'Installer');

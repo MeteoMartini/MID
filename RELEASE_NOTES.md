@@ -1,3 +1,7 @@
+# MID v0.9.85.605
+
+- Die internen Betriebsanweisungen sind auf das veröffentlichte Git-basierte Update-Verfahren abgestimmt.
+
 # MID v0.9.85.604
 
 - Das interne Update-Verfahren überträgt den geprüften Quellstand direkt aus Git. Die bestehenden Funktions-, Sicherheits- und Veröffentlichungsprüfungen bleiben verbindlich.

@@ -59,5 +59,45 @@ for(const kind of ['source','dispatch'])for(const [name,mutate] of [
 for(const [name,mutate]of [
  ['ID',r=>r.id++],['attempt',r=>r.run_attempt=2],['path',r=>r.path='.github/workflows/other.yml'],['head',r=>r.head_sha=head],['branch',r=>r.head_branch='other'],['event',r=>r.event='workflow_dispatch'],['status',r=>r.status='in_progress'],['conclusion',r=>r.conclusion='success'],['repository',r=>r.repository={id:1}],['head repository',r=>r.head_repository={id:1}]
 ])test('counterrelease denies original failed publisher '+name,async()=>{const f=fixture();mutate(f.data['actions/runs/'+i.failedBot]);await assert.rejects(qualifyNativeCounterrelease(f.options),/FAILED_BOT/);});
-import {AB_TRIGGER_PATHS,inspectABTriggerFiles} from './protected-build-ab.mjs';
+import {AB_TRIGGER_PATHS,inspectABTriggerFiles,abRunPrBound} from './protected-build-ab.mjs';
 test('new counterrelease verifier and countertests always trigger complete A/B and both managed workflow mirrors',()=>{for(const path of ['tools/ci/native-counterrelease-admission.mjs','tools/ci/native-counterrelease-admission.test.mjs']){assert.ok(AB_TRIGGER_PATHS.includes(path));for(const status of ['added','modified','removed'])assert.deepEqual(inspectABTriggerFiles([{filename:path,status}],1),[path]);assert.deepEqual(inspectABTriggerFiles([{filename:'unrelated',previous_filename:path,status:'renamed'}],1),[path]);for(const workflow of ['ci/github/workflows/build-parity-qualification.yml','.github/workflows/build-parity-qualification.yml'])assert.ok(readFileSync(workflow,'utf8').includes('      - '+path+'\n'));}});
+
+// Original attempt-2 clocks from run48998706908. The promotion association is
+// synthetic test data; these checks grant no merge, promotion or retry authority.
+function promotionClockFixture(){
+ const source='f7eec86b2e29dcd397d34b54a39a0682c4b203ae';
+ const run={id:48998706908,run_number:160,run_attempt:2,head_sha:source,head_branch:'chatgpt/v0.9.85.604-native-postmerge-counterrelease',
+  workflow_id:401926482,path:'.github/workflows/build-parity-qualification.yml',event:'pull_request',name:'A/B fixture',status:'completed',conclusion:'success',
+  repository:structuredClone(own),head_repository:structuredClone(own),pull_requests:[{number:1170}],
+  created_at:'2026-12-12T16:37:48Z',run_started_at:'2026-12-12T17:01:21Z',updated_at:'2026-12-12T17:25:04Z'};
+ const attempt={...structuredClone(run),created_at:'2026-12-12T17:01:22Z'};
+ const association={id:1234,number:1170,headSha:source,headBranch:run.head_branch,baseBranch:'main',baseSha:i.main,mergeSha:'f'.repeat(40),mergedAt:'2026-12-12T20:00:00Z',repositoryId:own.id};
+ return {run,attempt,options:{headSha:source,prNumber:1170,association,globalRun:run}};
+}
+test('post-promotion native attempt clock binds the unchanged original global run rather than a creation-before-start tolerance',()=>{
+ const f=promotionClockFixture(),before=JSON.stringify(f),{globalRun,...globalOptions}=f.options;
+ assert.equal(abRunPrBound(f.run,globalOptions),true);
+ assert.equal(abRunPrBound(f.attempt,globalOptions),false,'a secondary record cannot authenticate its own run clock');
+ assert.equal(abRunPrBound(f.attempt,f.options),true);
+ assert.equal(JSON.stringify(f),before,'all original timestamp bytes remain unchanged');
+ assert.equal(abRunPrBound(f.attempt,{headSha:f.options.headSha,prNumber:1170}),true,'premerge PR binding is unchanged');
+});
+for(const [name,mutate] of [
+ ['missing global record',f=>delete f.options.globalRun],['null global record',f=>f.options.globalRun=null],
+ ['different run number',f=>f.attempt.run_number++],['different completion instant',f=>f.attempt.updated_at='2026-12-12T17:25:05Z'],
+ ['different run ID',f=>f.run.id++],['different attempt',f=>f.run.run_attempt++],['different workflow',f=>f.run.workflow_id++],
+ ['different source',f=>f.run.head_sha='e'.repeat(40)],['different branch',f=>f.run.head_branch='other'],
+ ['foreign global repository',f=>f.run.repository={id:1}],['foreign global head repository',f=>f.run.head_repository={id:1}],
+ ['different global PR',f=>f.run.pull_requests=[{number:1165}]],
+ ['secondary used as global',f=>f.options.globalRun=structuredClone(f.attempt)],
+ ['invalid global chronology',f=>f.run.created_at='2026-12-12T17:01:22Z'],
+ ['attempt predates global creation',f=>f.attempt.created_at='2026-12-12T16:37:47Z'],
+ ['attempt created after completion',f=>f.attempt.created_at='2026-12-12T17:25:05Z'],
+ ['different start instant',f=>f.attempt.run_started_at='2026-12-12T17:01:20Z'],
+ ['attempt completed before start',f=>f.attempt.updated_at='2026-12-12T17:01:20Z'],
+ ['global completed after merge',f=>f.run.updated_at='2026-12-12T20:00:01Z'],
+ ['attempt completed after merge',f=>f.attempt.updated_at='2026-12-12T20:00:01Z'],
+ ['invalid timestamp',f=>f.attempt.created_at='unknown']
+])test('post-promotion attempt association rejects '+name,()=>{
+ const f=promotionClockFixture();mutate(f);assert.equal(abRunPrBound(f.attempt,f.options),false);
+});
