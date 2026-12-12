@@ -22,3 +22,17 @@ for(const path of ['AGENTS.md','MID_CHATGPT_GITHUB_CONTRACT.md','MID_COST_GOVERN
 const operatingPolicy=await readFile(new URL('../'+architecture,import.meta.url),'utf8');
 assert.ok(operatingPolicy.includes('## MID Adaptive Release Pipeline')&&operatingPolicy.includes('### Vertragsgeltung, automatisierter Betrieb und Abschluss'),'Canonical operating policy or acceptance section missing');
 console.log('MID v0.9.85.127: Vertragsregistry vollständig.');
+
+// Resolve the common policy for every active contract and every declared entry point.
+assert.equal(registry.releaseGovernance?.canonicalPolicy,architecture);
+const entryPoints=registry.releaseGovernance.entryPoints;
+assert.ok(Array.isArray(entryPoints)&&entryPoints.length>0);
+assert.equal(new Set(entryPoints).size,entryPoints.length);
+for(const path of entryPoints){
+ assert.ok(!path.startsWith('/')&&!path.split('/').includes('..'),'Entry point must be repository-relative');
+ const doc=await readFile(new URL('../'+path,import.meta.url),'utf8');
+ assert.ok(doc.includes(architecture),'Active release entry point lacks canonical policy: '+path);
+ for(const legacy of ['→ server-side ZIP →','→ serverseitiges ZIP →','gilt der tatsächlich promovierte Legacy-Pfad'])assert.ok(!doc.includes(legacy),'Active entry point requires obsolete legacy transport: '+path);
+}
+assert.ok(operatingPolicy.includes('## Verbindliche Regelgeltung und kontinuierliche Betriebsabnahme'));
+console.log(`Common release policy resolves for ${rows.filter(r=>r.status==='active').length} active contracts and ${entryPoints.length} entry points.`);

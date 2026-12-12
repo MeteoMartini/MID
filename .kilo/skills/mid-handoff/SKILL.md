@@ -40,3 +40,8 @@ For a task **initiated by ChatGPT in a GitHub Issue**, the official `@kilocode-b
 - Check small/large phones, tablet portrait/landscape and desktop in Light/Dark, including long place names, wrapping, first-tap behavior, focus, overlays/overflow, Safe Areas, existing 52px navigation and minimum 44px touch targets. Include actual screenshots and interaction results. Browser/fixture runs do not establish real iOS or VoiceOver acceptance.
 - Return task ID, exact Stable/base/parent/local HEAD/tree/remote candidate SHAs, path manifest with Git blob hashes, minimal diff, exact commands/exit codes/CI links, viewport evidence and remaining limitations. `Candidate-SHA` is the uploaded source; `Local-HEAD` is separate provenance, never silently interchangeable. Submission, independent acceptance, CI and publication are separate states.
 - The existing external MID Kilo-Handoff-Integration watcher is the intended intake. Do not build another workflow or grant Kilo ref/PR/release rights. #659 proves only the completed Blob/Issue permission test; do not repeat it or submit that QA_ONLY issue as a handoff. A complete live Tree/Commit/Issue-to-authorized-Draft-PR probe remains required before claiming end-to-end operation. Read `docs/implementation/MID_KILO_HANDOFF_BRIEFING_2026_11_05.md` and reverify all historical SHAs there.
+
+
+## Gemeinsame Release-Geltung
+
+`docs/releases/MID_RELEASE_TRAIN_PREPARATION.md` ist für diesen Einstieg verbindlich. Maßgeblich ist nur die tatsächlich promovierte Fassung; Rollen, Handoffgrenzen sowie sämtliche Fach-, Kosten-, Sicherheits- und Qualitätsgates bleiben erhalten. Historische ZIP-Belege sind keine aktuelle Transportvorgabe und erzeugen keine Ready-/Claim-/Releasebefugnis.

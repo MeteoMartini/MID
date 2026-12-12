@@ -10,7 +10,8 @@
     "releaseVersion",
     "normativeFormat",
     "policy",
-    "contracts"
+    "contracts",
+    "releaseGovernance"
   ],
   "properties": {
     "schema": {
@@ -60,6 +61,28 @@
           },
           "format": {
             "const": "markdown"
+          }
+        }
+      }
+    },
+    "releaseGovernance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "canonicalPolicy",
+        "entryPoints"
+      ],
+      "properties": {
+        "canonicalPolicy": {
+          "const": "docs/releases/MID_RELEASE_TRAIN_PREPARATION.md"
+        },
+        "entryPoints": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
           }
         }
       }
