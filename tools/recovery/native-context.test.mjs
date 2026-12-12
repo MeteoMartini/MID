@@ -31,11 +31,13 @@ test('Source attempt drift after preflight stops before claim, merge projection 
 
 import {nativeCandidateEnvironment,nativeRecoveryDiagnostic} from './native-context.mjs';
 test('candidate environment retains existing network/TLS transport and strips production identity, tokens and injection',()=>{
- const parent={PATH:'/trusted/bin',HTTPS_PROXY:'http://proxy.invalid:8080',https_proxy:'http://proxy.invalid:8080',NO_PROXY:'localhost',SSL_CERT_FILE:'/trusted/ca.pem',GIT_SSL_CAINFO:'/trusted/git-ca.pem',GH_TOKEN:'secret',MID_RELEASE_IDENTITY_JSON:'production',GIT_DIR:'/foreign',GIT_CONFIG_COUNT:'1',GIT_SSL_NO_VERIFY:'true',NODE_TLS_REJECT_UNAUTHORIZED:'0',HOME:'/old'};
- assert.deepEqual(nativeCandidateEnvironment(parent,'/private'),{PATH:'/trusted/bin',HTTPS_PROXY:'http://proxy.invalid:8080',https_proxy:'http://proxy.invalid:8080',NO_PROXY:'localhost',SSL_CERT_FILE:'/trusted/ca.pem',GIT_SSL_CAINFO:'/trusted/git-ca.pem',HOME:'/private',GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null',GIT_TERMINAL_PROMPT:'0'});
+ const transport={PATH:'/trusted/bin',HTTP_PROXY:'http://proxy.invalid:8080',HTTPS_PROXY:'http://proxy.invalid:8080',ALL_PROXY:'socks5://proxy.invalid:8080',NO_PROXY:'localhost',http_proxy:'http://proxy.invalid:8080',https_proxy:'http://proxy.invalid:8080',all_proxy:'socks5://proxy.invalid:8080',no_proxy:'localhost',SSL_CERT_FILE:'/trusted/ca.pem',SSL_CERT_DIR:'/trusted/certs',GIT_SSL_CAINFO:'/trusted/git-ca.pem'};
+ const parent={...transport,GH_TOKEN:'secret',MID_RELEASE_IDENTITY_JSON:'production',GIT_DIR:'/foreign',GIT_CONFIG_COUNT:'1',GIT_SSL_NO_VERIFY:'true',NODE_TLS_REJECT_UNAUTHORIZED:'0',HOME:'/old'};
+ assert.deepEqual(nativeCandidateEnvironment(parent,'/private'),{...transport,HOME:'/private',GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null',GIT_TERMINAL_PROMPT:'0'});
 });
 test('native diagnostics expose bounded phase/status but never raw subprocess, URL, token or stack',()=>{
  const e=Object.assign(new Error('Command with token SECRET and https://private.invalid'),{stderr:'HTTP 403 SECRET Authorization: Bearer SECRET',status:1,code:'EACCES'});
+ for(const stage of ['candidate_checkout','collector_import','artifact_download','full_ab_evidence'])assert.equal(nativeRecoveryDiagnostic(stage,e).stage,stage);
  const d=nativeRecoveryDiagnostic('artifact_download',e),text=JSON.stringify(d);
  assert.equal(d.httpStatus,403);assert.equal(d.status,1);assert.equal(d.code,'EACCES');for(const denied of ['SECRET','Authorization','private.invalid','stack','stderr','message'])assert.equal(text.includes(denied),false);
 });
@@ -47,3 +49,5 @@ test('AB diagnostic family remains typed without echoing a caller-controlled det
  assert.equal(nativeRecoveryDiagnostic('full_ab_evidence',new Error('MID_PREMERGE_AB_SECRET_DETAIL')).reason,'MID_PREMERGE_AB_');
  assert.equal(JSON.stringify(nativeRecoveryDiagnostic('full_ab_evidence',new Error('MID_PREMERGE_AB_SECRET_DETAIL'))).includes('SECRET_DETAIL'),false);
 });
+
+test('proxy credentials are rejected without leaking values',()=>{for(const key of ['HTTP_PROXY','HTTPS_PROXY','ALL_PROXY','http_proxy','https_proxy','all_proxy'])for(const value of ['http://user:SECRET@proxy.invalid','user:SECRET@proxy.invalid'])assert.throws(()=>nativeCandidateEnvironment({[key]:value},'/private'),e=>e.message==='MID_RECOVERY_NATIVE_PROXY_CREDENTIALS');});

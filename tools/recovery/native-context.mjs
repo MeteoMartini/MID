@@ -15,6 +15,11 @@ const pins=()=>JSON.parse(readFileSync(new URL('./native-candidate-pins.json',im
 // credentials, Git injection or certificate-verification bypass settings.
 export function nativeCandidateEnvironment(parent,home){
  const allowed=['PATH','HTTP_PROXY','HTTPS_PROXY','ALL_PROXY','NO_PROXY','http_proxy','https_proxy','all_proxy','no_proxy','SSL_CERT_FILE','SSL_CERT_DIR','GIT_SSL_CAINFO'];
+ for(const key of allowed.filter(k=>/^(?:https?|all)_proxy$/i.test(k))){
+  const value=parent[key];if(typeof value!=='string'||!value)continue;
+  let parsed;try{parsed=new URL(value.includes('://')?value:'http://'+value);}catch{fail('PROXY_CONFIG');}
+  if(parsed.username||parsed.password)fail('PROXY_CREDENTIALS');
+ }
  return {...Object.fromEntries(allowed.filter(k=>typeof parent[k]==='string'&&parent[k]).map(k=>[k,parent[k]])),HOME:home,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null',GIT_TERMINAL_PROMPT:'0'};
 }
 export function nativeRecoveryDiagnostic(stage,error){
@@ -59,11 +64,11 @@ export async function nativeRecoveryPlan(api,m,host,pr,synthetic,{load=candidate
  const snapshot={schema:'mid.merge-outcome-snapshot.v1',scope:{schema:'mid.merge-outcome-scope.v1',number:m.pr,headSha:m.headSha,baseSha:m.baseSha,workflowSha:m.baseSha,branch:pr.head.ref,botRunId:m.failedBotRunId,botAttempt:1},syntheticSha:synthetic.sha,treeSha:synthetic.tree.sha,stableSha:STABLE};
  const download=async id=>{
   if(!Number.isSafeInteger(id)||id<1)fail('ARTIFACT_ID');
-  if(!downloads.has(id))downloads.set(id,await nativePhase('artifact_download',()=>code.run('gh',['api','--hostname','github.com',repo('actions/artifacts/'+id+'/zip')],{encoding:null,timeout:60000,maxBuffer:40*1024*1024+1,stdio:['ignore','pipe','pipe']})));
+  if(!downloads.has(id))downloads.set(id,nativePhase('artifact_download',()=>code.run('gh',['api','--hostname','github.com',repo('actions/artifacts/'+id+'/zip')],{encoding:null,timeout:60000,maxBuffer:40*1024*1024+1,stdio:['ignore','pipe','pipe']})));
   return downloads.get(id);
  };
- const ab=await nativePhase('full_ab_evidence',()=>module.collectPremergeABAdmission({snapshot,root:code.dir,get:p=>read(api,p),download,invoke:code.run,stage:'pre_merge',nativeRecovery:true}));
- if(ab.schema!=='mid.premerge-ab-admission.v1'||ab.repository!==REPO||ab.repositoryId!==1305110795||ab.stage!=='pre_merge'||ab.applicable!==true||ab.exactPayloadBytesVerified!==true||ab.version!=='0.9.85.604'||ab.sourceTree!==pinned.treeSha||!Number.isSafeInteger(ab.runId)||ab.runId<1||!Number.isSafeInteger(ab.attempt)||ab.attempt<1||ab.attempt>20||ab.ab?.state!=='FULL_REGRESSION_AB_OBSERVED'||ab.ab.slotsPerArm!==10||!Number.isSafeInteger(ab.ab.testExecutions)||ab.ab.testExecutions<1||ab.snapshot?.treeSha!==pinned.treeSha||ab.snapshot.scope.headSha!==m.headSha||ab.releaseAuthorized!==false||ab.reuseAuthorized!==false)fail('AB');
+ const ab=await nativePhase('full_ab_evidence',async()=>{const ab=await module.collectPremergeABAdmission({snapshot,root:code.dir,get:p=>read(api,p),download,invoke:code.run,stage:'pre_merge',nativeRecovery:true});
+ if(ab.schema!=='mid.premerge-ab-admission.v1'||ab.repository!==REPO||ab.repositoryId!==1305110795||ab.stage!=='pre_merge'||ab.applicable!==true||ab.exactPayloadBytesVerified!==true||ab.version!=='0.9.85.604'||ab.sourceTree!==pinned.treeSha||!Number.isSafeInteger(ab.runId)||ab.runId<1||!Number.isSafeInteger(ab.attempt)||ab.attempt<1||ab.attempt>20||ab.ab?.state!=='FULL_REGRESSION_AB_OBSERVED'||ab.ab.slotsPerArm!==10||!Number.isSafeInteger(ab.ab.testExecutions)||ab.ab.testExecutions<1||ab.snapshot?.treeSha!==pinned.treeSha||ab.snapshot.scope.headSha!==m.headSha||ab.releaseAuthorized!==false||ab.reuseAuthorized!==false)fail('AB');return ab;});
  return {kind:'verified-native-predeploy',stableSha:STABLE,headSha:m.headSha,treeSha:pinned.treeSha,sourceRunId:m.sourceRunId,abRunId:ab.runId,abAttempt:ab.attempt,sourceTree:ab.sourceTree,rootSha:host.rootSha};
 }
 export async function reserveNativeSource(api,m,host,token,{load=candidate}={}){
