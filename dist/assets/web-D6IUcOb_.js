@@ -1,1 +1,0 @@
-import{ga as e}from"./index-BLT18wFt.js";var t=class extends e{async show(e){}async hide(e){}};export{t as SplashScreenWeb};

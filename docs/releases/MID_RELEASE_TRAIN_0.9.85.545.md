@@ -1,5 +1,0 @@
-# MID .545 – Node.js Security-LTS (P0)
-
-Basis: main=mid-stable=latest .544 `8d5d6a662ee903b1a65b745890d4be636b68b740`. Source 46639510750, Bot 46640824516, Installer 46640926297 einschließlich Worker, Pages, Finalizer und Katalog success. Separate Revision 46643599518 scheiterte beim APT-Browser-Setup; gezielter Retry angefordert. Keine erfolgreiche Wiederholung vorausgesetzt.
-
-#1065: Node 22.23.5 (2026-11-11) behebt High/Medium Security-Befunde, siehe https://nodejs.org/en/blog/release/v22.23.5 und https://nodejs.org/en/download/archive/v22.23.5. Herstellerbundle npm 10.9.9, deklarierter Pin entsprechend aktualisiert. 25 aktive Workflowpins und kanonische Spiegel, zwei Transportspiegel, zwei aktive Regressionstests. Historische Nachweise unverändert; Lockfile und Schutz-/Gate-Konfiguration unverändert. Keine npm-Installations-, Build-, Originaldaten- oder Browser-Erfolgsbehauptung für den neuen Head. Neue Draft-QA einschließlich tatsächlicher Node-/npm-Version, npm ci, Audits und unabhängige Doppelbuildqualifikation, dann regulärer Source-Gate, Bot, ZIP, Installer und Stable/Katalog erforderlich. Rollbackbasis .544. #1069 bleibt separater Architektur-Draft.

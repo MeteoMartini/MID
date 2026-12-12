@@ -1,3 +1,0 @@
-# MID .553 – PostCSS-Wartung
-
-Verifizierte Basis .5522b447209e3d5e7ab32627a5376b46bebd3c30283. Genau isolierter PostCSS8.5.31→8.5.33-Teil aus#985 mit npm-Lockfile, konkreten Parserregressionen und technischer Evidenz. Lokale Vorqualifikation in docs/implementation/MID_POSTCSS_8_5_33_2026_12_02.md. Native neue kombinierte Draft-/Review-/Source-/Installergates offen; vor Ready komplette SHA-/Parallelprüfung. Versionierung erfolgt ausschließlich über etablierten MID_RELEASE_TARGET-Vertrag und serverseitigen Installer. Keine alten dist/Versionsdateien transportiert, kein ZIP im Source-PR. #985/#1065 bleiben für weiterenScope offen, #1024 ist separater vollständigerCD-Owner. Kein zweiter produktiver Ready-Train.
