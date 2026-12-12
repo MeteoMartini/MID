@@ -1,4 +1,5 @@
 import test from 'node:test';
+import './reservation-continuation.test.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
@@ -52,6 +53,12 @@ function fixture(change=()=>{},mode='success',request=m){
  return {api,calls,paths};
 }
 const writes=c=>c.filter(x=>x.method!=='GET'&&x.path!=='graphql');
+test('actual original recovery reservation trace has four create requests and one immutable readback',async()=>{
+ const f=fixture();await recover(f.api,m,h,pins);
+ const record=f.calls.filter(c=>c.method==='POST'&&/\/git\/(?:blobs|trees|commits|refs)$/.test(c.path)||c.method==='GET'&&c.path.includes('/git/ref/tags/mid-cd-claims/recovery/'));
+ assert.deepEqual(record.map(c=>[c.method,c.path.split('/git/')[1].split('/')[0]]),[['POST','blobs'],['POST','trees'],['POST','commits'],['POST','refs'],['GET','ref']]);
+ assert.equal(record.length,5);
+});
 test('PR-detail compatibility uses the supported merge-SHA response contract only for exact GETs',async()=>{
  const calls=[];
  const api=client('fixture-token-only',async(url,options)=>{

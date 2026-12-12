@@ -1,3 +1,4 @@
+import './native-git-transport.test.mjs';
 import './native-ab-admission.test.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';

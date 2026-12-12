@@ -1,5 +1,6 @@
 // Independent manual recovery root. Deliberately imports no production claim code.
 import {nativeIncident,nativeRecoveryPlan,reserveNativeSource,dispatchNativeRecovery} from './native-context.mjs';
+import {isReservationContinuation,qualifyReservationContinuation,fenceReservationContinuation} from './reservation-continuation.mjs';
 import {assessFailedReleaseEvidence,inspectPredeployFiles} from './predeploy-evidence.mjs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
@@ -76,7 +77,7 @@ export function policies(live,pins){
 export function client(token,fetchImpl=fetch,execImpl=execFileSync,{nativeRecovery=false}={}){
  if(typeof token!=='string'||token.length<12||/\s/.test(token))fail('TOKEN');let count=0;
  const api=async(method,path,body)=>{
-  if(++count>(nativeRecovery?448:100)||!['GET','POST','PUT'].includes(method)||typeof path!=='string'||path.includes('..')||path.startsWith('/')||path.includes('://'))fail('REQUEST');
+  if(++count>(nativeRecovery?475:100)||!['GET','POST','PUT'].includes(method)||typeof path!=='string'||path.includes('..')||path.startsWith('/')||path.includes('://'))fail('REQUEST');
   const url='https://api.github.com/'+path;
   // The supported 2026 PR response omits merge_commit_sha. Pin ONLY exact
   // PR-detail GETs to the supported previous response contract. Neither
@@ -234,27 +235,33 @@ export async function readConfirmedRecoveryMerge(api,m,wait=ms=>new Promise(r=>s
  }
  fail('MERGE_UNCONFIRMED');
 }
-export async function recover(api,m,host,pins,{token}={}){
- const plan=await preflight(api,m,host);if(m.operation!=='recover')fail('OPERATION');
+export async function recover(api,m,host,pins,{token,inspect=preflight,reserveSource=reserveNativeSource,dispatchSource=dispatchNativeRecovery}={}){
+ const plan=await inspect(api,m,host);if(m.operation!=='recover')fail('OPERATION');
  const scope=await get(api,'installation/repositories?per_page=100');
  if(scope.total_count!==1||scope.repositories?.length!==1||scope.repositories[0].id!==RID||scope.repositories[0].full_name!==REPO)fail('APP_SCOPE');
  const app=await get(api,'apps/mid-release-bot-meteomartini');if(app.id!==5059236)fail('APP_ID');
  const live=await Promise.all([28565059,28564924].map(id=>get(api,repo('rulesets/'+id))));policies(live,pins);
+ // This exact incident failed after the independent reservation, before the
+ // FIRST Source claim. Its immutable reservation is retained, never recreated.
+ const continuation=isReservationContinuation(m)?await qualifyReservationContinuation(api,m,host,plan,{approve:approved}):null;
+ const ref='refs/tags/mid-cd-claims/recovery/'+hash(JSON.stringify([m.pr,m.baseSha,m.headSha]));
+ if(!continuation){
  const bytes=JSON.stringify({schema:'mid.recovery-reservation.v1',manifest:m,treeSha:plan.treeSha,approval:challenge(m,host.rootSha),...(plan.predeploy?{predeploy:plan.predeploy}:{}),...(plan.native?{native:plan.native}:{})});
  const blob=await api('POST',repo('git/blobs'),{content:bytes,encoding:'utf-8'});
  const blobSha=createHash('sha1').update('blob '+Buffer.byteLength(bytes)+'\0'+bytes).digest('hex');if(blob.status!==201||blob.data.sha!==blobSha)fail('RECORD');
  const tree=await api('POST',repo('git/trees'),{tree:[{path:'recovery.json',mode:'100644',type:'blob',sha:blobSha}]});if(tree.status!==201||!SHA.test(tree.data.sha))fail('RECORD');
  const record=await api('POST',repo('git/commits'),{message:'MID recovery '+hash(bytes),tree:tree.data.sha,parents:[m.baseSha]});if(record.status!==201||!SHA.test(record.data.sha)||record.data.tree?.sha!==tree.data.sha||!same(record.data.parents?.map(x=>x.sha),[m.baseSha]))fail('RECORD');
  // Reservation does not include run ID/attempt: restarting must not replenish it.
- const ref='refs/tags/mid-cd-claims/recovery/'+hash(JSON.stringify([m.pr,m.baseSha,m.headSha]));
  const claim=await api('POST',repo('git/refs'),{ref,sha:record.data.sha});
  if(claim.status!==201||claim.data.ref!==ref||claim.data.object?.sha!==record.data.sha||claim.data.object?.type!=='commit')fail('CLAIM_UNKNOWN');
  const observed=await get(api,repo('git/ref/'+ref.slice(5)));if(observed.ref!==ref||observed.object?.sha!==record.data.sha||observed.object?.type!=='commit')fail('CLAIM_READBACK');
- const again=await preflight(api,m,host);if(!same(plan,again))fail('FINAL_DRIFT');
+ }
+ const again=await inspect(api,m,host);if(!same(plan,again))fail('FINAL_DRIFT');
  policies(await Promise.all([28565059,28564924].map(id=>get(api,repo('rulesets/'+id)))),pins);
  if(plan.native){
-  await reserveNativeSource(api,m,host,token);
-  const final=await preflight(api,m,host);if(!same(plan,final))fail('NATIVE_FINAL_DRIFT');
+  if(continuation)await fenceReservationContinuation(api,m,host,plan);
+  await reserveSource(api,m,host,token);
+  const final=await inspect(api,m,host);if(!same(plan,final))fail('NATIVE_FINAL_DRIFT');
  }
  // Exactly one merge PUT; after any uncertain result only GET reconciliation.
  let merge;try{merge=await api('PUT',repo('pulls/'+m.pr+'/merge'),{merge_method:'squash',sha:m.headSha,commit_title:'MID Agent-Release PR #'+m.pr})}catch{}
@@ -264,8 +271,8 @@ export async function recover(api,m,host,pins,{token}={}){
  const main=await get(api,repo('git/ref/heads/main')),stable=await get(api,repo('git/ref/heads/mid-stable'));
  if(main.object?.sha!==c.sha||stable.object?.sha!==(plan.native?.stableSha??plan.predeploy?.stableSha??m.baseSha)||(merge&&!(merge.status===200&&merge.data.merged===true&&merge.data.sha===c.sha)))fail('MERGE_DRIFT');
  if(plan.native){
-  const receipt=await dispatchNativeRecovery(api,m,host,c.sha,token,{expectedSourceAttempt:plan.native.sourceAttempt});
-  return {schema:'mid.recovery-result.v2',nativeCounterrelease:true,mergeSha:c.sha,treeSha:plan.treeSha,claimRef:ref,installerRunId:receipt.runId,rootApiRequests:api.requestCount?.(),resumeRequested:false,releaseAuthorized:false,stablePromoted:false};
+  const receipt=await dispatchSource(api,m,host,c.sha,token,{expectedSourceAttempt:plan.native.sourceAttempt});
+  return {schema:'mid.recovery-result.v2',nativeCounterrelease:true,mergeSha:c.sha,treeSha:plan.treeSha,claimRef:ref,...(continuation?{continuation}:{}),installerRunId:receipt.runId,rootApiRequests:api.requestCount?.(),resumeRequested:false,releaseAuthorized:false,stablePromoted:false};
  }
  const resumed=await api('POST',repo('actions/runs/'+m.failedBotRunId+'/rerun-failed-jobs'),{});
  if(resumed.status!==201)fail('RESUME_UNKNOWN');
@@ -282,9 +289,9 @@ export async function cli(env=process.env){
  const api=client(env.GH_TOKEN,fetch,execFileSync,{nativeRecovery:nativeIncident(m,'b8d6fc27364fdc86dbec6d560ab727e1ff4394f0')});
  if(env.MID_RECOVERY_PHASE==='observe'){
   if(m.operation!=='recover')fail('OPERATION');
-  await preflight(api,m,h,{readOnlyObservation:true});console.log('Complete read-only Source/PR/review/tree/bot-log preflight verified; no approval or write authority.');return;
+  const plan=await preflight(api,m,h,{readOnlyObservation:true});if(isReservationContinuation(m))await qualifyReservationContinuation(api,m,h,plan,{approve:approved});console.log('Complete read-only Source/PR/review/tree/bot-log preflight verified; no approval or write authority.');return;
  }
- if(env.MID_RECOVERY_PHASE==='preflight'){if(m.operation!=='recover')fail('OPERATION');await preflight(api,m,h);console.log('Native owner approval and pinned recovery preflight verified.');return}
+ if(env.MID_RECOVERY_PHASE==='preflight'){if(m.operation!=='recover')fail('OPERATION');const plan=await preflight(api,m,h);if(isReservationContinuation(m))await qualifyReservationContinuation(api,m,h,plan,{approve:approved});console.log('Native owner approval and pinned recovery preflight verified.');return}
  if(env.MID_RECOVERY_PHASE!=='execute')fail('PHASE');
  const pins=JSON.parse(await readFile(new URL('../../ci/github/rulesets/mid-cd-claim-observed.json',import.meta.url),'utf8')).rules;
  const result=await recover(api,m,h,pins,{token:env.GH_TOKEN});await writeFile(env.MID_RECOVERY_RESULT,JSON.stringify(result,null,2)+'\n',{flag:'wx',mode:0o600});if(result.nativeCounterrelease&&env.GITHUB_OUTPUT)await appendFile(env.GITHUB_OUTPUT,'native_dispatched=true\n');console.log(JSON.stringify(result));
