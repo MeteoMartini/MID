@@ -6,6 +6,8 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - tools/ci/native-counterrelease-admission.mjs
+      - tools/ci/native-counterrelease-admission.test.mjs
       - tools/ci/native-recovery-authority.mjs
       - tools/ci/native-recovery-authority.test.mjs
       - tools/ci/native-repair-admission.mjs

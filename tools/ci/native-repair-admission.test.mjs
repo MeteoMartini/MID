@@ -45,3 +45,6 @@ test('execution jobs from independent_build onward remain byte-identical; mirror
 });
 
 test('second counterrelease context remains exact and does not admit arbitrary later PRs',async()=>{let reads=0;await assert.rejects(qualifyNativeRepair({get:async()=>{reads++;},head:'a'.repeat(40),synthetic:'b'.repeat(40),prNumber:1171,event:'pull_request'}));assert.equal(reads,0);});
+
+import {nativeAdmissionError} from './native-repair-admission.mjs';
+test('counterrelease CLI errors preserve typed codes and redact fallback details in their own namespace',()=>{assert.equal(nativeAdmissionError(new Error('private command or token'),1170),'MID_NATIVE_COUNTERRELEASE_UNVERIFIED');assert.equal(nativeAdmissionError(new Error('private command or token'),1165),'MID_NATIVE_REPAIR_UNVERIFIED');assert.equal(nativeAdmissionError(new Error('MID_NATIVE_COUNTERRELEASE_FAILED_BOT'),1170),'MID_NATIVE_COUNTERRELEASE_FAILED_BOT');assert.equal(nativeAdmissionError(new Error('MID_NATIVE_REPAIR_CONTEXT'),1165),'MID_NATIVE_REPAIR_CONTEXT');});

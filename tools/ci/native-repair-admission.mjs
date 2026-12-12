@@ -45,11 +45,14 @@ export async function qualifyNativeRepair({get,head,synthetic,prNumber,event}){
  const before=await observe(),after=await observe();if(JSON.stringify(before)!==JSON.stringify(after))fail('DRIFT');
  return {schema:'mid.native-repair-admission.v1',main:incident.main,stable:incident.stable,head,synthetic,qualificationOnly:true,releaseAuthorized:false,writeAuthorized:false};
 }
+export function nativeAdmissionError(error,prNumber){
+ const message=error?.message;return /^MID_NATIVE_(?:REPAIR|COUNTERRELEASE)_[A-Z_]+$/.test(message??'')?message:(prNumber===counterrelease.pr?'MID_NATIVE_COUNTERRELEASE_UNVERIFIED':prefix+'UNVERIFIED');
+}
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  try{
   if(process.env.GITHUB_REPOSITORY!==repo||process.env.GITHUB_REPOSITORY_ID!==String(rid))fail('HOST');
   verifyQualificationWorkflow(readFileSync('ci/github/workflows/build-parity-qualification.yml','utf8'),readFileSync('.github/workflows/build-parity-qualification.yml','utf8'));
   const get=path=>JSON.parse(execFileSync('gh',['api','--hostname','github.com','--method','GET','repos/'+repo+'/'+path],{encoding:'utf8',timeout:20000,maxBuffer:4*1024*1024,stdio:['ignore','pipe','pipe']}));
   console.log(JSON.stringify(await qualifyNativeRepair({get,head:process.env.PR_HEAD,synthetic:process.env.GITHUB_SHA,prNumber:Number(process.env.PR_NUMBER),event:process.env.GITHUB_EVENT_NAME})));
- }catch(e){console.error(/^MID_NATIVE_(?:REPAIR|COUNTERRELEASE)_[A-Z_]+$/.test(e?.message??'')?e.message:prefix+'UNVERIFIED');process.exitCode=1;}
+ }catch(e){console.error(nativeAdmissionError(e,Number(process.env.PR_NUMBER)));process.exitCode=1;}
 }
