@@ -36,6 +36,29 @@ test('unknown claim absence fails closed',async()=>{const f=fixture(),get=f.args
 test('final ref drift after acquired claim forbids POST',async()=>{const f=fixture(),acquire=f.args.acquire;f.args.acquire=async(...a)=>{const c=await acquire(...a);f.records['branches/main'].commit.sha=H;return c};await assert.rejects(dispatchNativeInstallerOnce(f.args),/REF_DRIFT/);assert.equal(f.claims.length,1);assert.equal(f.posts.length,0)});
 test('unknown POST never retries',async()=>{const f=fixture();let n=0;f.args.post=async()=>{n++;throw Error('network')};await assert.rejects(dispatchNativeInstallerOnce(f.args),/POST_UNKNOWN/);assert.equal(n,1);assert.equal(f.claims.length,1);assert.equal(f.receipts.length,0)});
 
+test('native dispatcher observes receipt visibility without replaying claim or POST',async()=>{
+ for(const mode of ['exact','404-then-exact','partial-then-exact','404-exhausted','wrong-sha','wrong-actor','wrong-attempt','403','429','500']){
+  const f=fixture(),get=f.args.get,pauses=[];let reads=0;
+  f.args.pause=async n=>pauses.push(n);
+  f.args.get=async p=>{
+   if(p!=='actions/runs/300')return get(p);
+   assert.equal(f.receipts.length,1);reads++;
+   if((mode==='404-then-exact'&&reads<3)||mode==='404-exhausted')return {status:404};
+   if(mode==='partial-then-exact'&&reads===1)return {status:200,data:{...f.records[p],actor:null}};
+   if(mode==='wrong-sha')return {status:200,data:{...f.records[p],head_sha:B}};
+   if(mode==='wrong-actor')return {status:200,data:{...f.records[p],actor:{...bot,id:99}}};
+   if(mode==='wrong-attempt')return {status:200,data:{...f.records[p],run_attempt:2}};
+   if(['403','429','500'].includes(mode))return {status:Number(mode)};
+   return get(p);
+  };
+  if(['exact','404-then-exact','partial-then-exact'].includes(mode))assert.equal((await dispatchNativeInstallerOnce(f.args)).runId,300);
+  else await assert.rejects(dispatchNativeInstallerOnce(f.args),/MID_NATIVE_DISPATCH_RUN_/);
+  assert.equal(f.claims.length,1,mode);assert.equal(f.posts.length,1,mode);assert.equal(f.receipts.length,1,mode);
+  const expected=['404-then-exact','404-exhausted'].includes(mode)?3:mode==='partial-then-exact'?2:1;
+  assert.equal(reads,expected,mode);assert.deepEqual(pauses,Array.from({length:expected-1},(_,i)=>i+1),mode);
+ }
+});
+
 test('native materializer verifies raw Git projection and exact host inputs without ZIP',()=>{
  const tmp=mkdtempSync(join(tmpdir(),'mid-native-runtime-')),root=join(tmp,'repo'),target=join(tmp,'stage');mkdirSync(root);mkdirSync(target);
  const git=(...args)=>execFileSync('git',['-C',root,...args],{encoding:'utf8'}).trim();
@@ -80,4 +103,13 @@ test('staged native workflow has exact inert and RUC profiles while .603 keeps i
  assert.notEqual(active.equals(staged),true);assert.equal(JSON.parse(readFileSync(new URL('./release-transport-policy.json',import.meta.url))).transport,'legacy-zip-v1');
 });
 
+test('staged native last Pages retry fails without positive deployment marker',()=>{
+ const source=readFileSync(new URL('../../ci/github/staged/native-install-mid.yml',import.meta.url),'utf8');
+ const lane=source.split('\n  deploy_pages_3:')[1].split('\n  finalize_release:')[0];
+ const guard="if: ${{ !cancelled() && steps.mark_deployed.outputs.deployed != 'true' }}";
+ assert.equal(source.split(guard).length,2);
+ assert.ok(lane.indexOf('id: mark_deployed')>=0&&lane.indexOf(guard)>lane.indexOf('id: mark_deployed'));
+ assert.ok(lane.slice(lane.indexOf(guard)).includes('exit 1'));
+ assert.ok(!source.split('\n  deploy_pages_3:')[0].includes(guard));
+});
 test('native workflow profile is reread after claim and drift forbids POST',async()=>{const f=fixture(),acquire=f.args.acquire;f.args.acquire=async(...a)=>{const c=await acquire(...a);f.records['contents/.github/workflows/install-mid.yml?ref='+M].sha=B;return c};await assert.rejects(dispatchNativeInstallerOnce(f.args),/WORKFLOW_PROFILE/);assert.equal(f.claims.length,1);assert.equal(f.posts.length,0)});

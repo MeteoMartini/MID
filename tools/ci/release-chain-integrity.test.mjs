@@ -196,6 +196,8 @@ test('current .603 Pages outcome uses original success marker, not masked job co
  assert.equal(installerRequiresPagesOutcome('0.9.85.603'),true);
  assert.equal(inspectPublishedChain(markedPagesFixture()).pagesAttempt,2);
  const f=maskedEarlierPages(markedPagesFixture());
+ assert.throws(()=>inspectPublishedChain(f));
+ f.installerJobs.find(j=>j.name==='MID auf GitHub Pages veröffentlichen · Versuch 1').steps[0].conclusion='skipped';
  assert.equal(inspectPublishedChain(f).pagesAttempt,2);
  const jobs=f.installerJobs;
  const first=jobs.find(j=>j.name==='MID auf GitHub Pages veröffentlichen · Versuch 1');

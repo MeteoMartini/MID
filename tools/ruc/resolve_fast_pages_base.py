@@ -164,7 +164,7 @@ CATALOG_SIGNER_STEPS = (
 )
 CATALOG_ONLY_INSTALLER_PROFILES = {
     # Reviewed staged native successor; exact graph, no activation authority.
-    '1a8bfb780372e55e0650a973b3978bb9cfdcc0bf': (CATALOG_SIGNER_JOB,),
+    'be39a205c29eef23481544b38c9b2534be924955': (CATALOG_SIGNER_JOB,),
     # .594: only bounded finalizer status retry; unchanged jobs/signing contract.
     'f19bca35799d1b7402153fccde7c0e74f6fbb18f': (CATALOG_SIGNER_JOB,),
     'f524bb0b7eaa9b86c350194472ae56e16b10eac1': (),
@@ -209,7 +209,7 @@ def marked_catalog_pages_attempt(by_name):
             return None
         if deploy[0]['conclusion'] == marker[0]['conclusion'] == 'success':
             states.append('deployed')
-        elif marker[0]['conclusion'] == 'skipped':
+        elif marker[0]['conclusion'] == 'skipped' and deploy[0]['conclusion'] == 'skipped':
             states.append('not_deployed')
         else:
             return None

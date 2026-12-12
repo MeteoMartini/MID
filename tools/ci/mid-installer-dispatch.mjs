@@ -42,7 +42,7 @@ const SIGNED_NODE_720_SKIP_WORKFLOW_BLOB='dc4cb28eda0c2bd579f5562b44d387c9f7e518
 const SIGNED_PROMOTION_RETRY_WORKFLOW_BLOB='f19bca35799d1b7402153fccde7c0e74f6fbb18f';
 // Merge-reviewed native workflow staged for the next protected source release.
 // Registration verifies inert bot pushes only; it grants no native activation.
-const SIGNED_NATIVE_INSTALLER_WORKFLOW_BLOB='1a8bfb780372e55e0650a973b3978bb9cfdcc0bf';
+const SIGNED_NATIVE_INSTALLER_WORKFLOW_BLOB='be39a205c29eef23481544b38c9b2534be924955';
 export const isRegisteredNativeInstallerWorkflowBlob=blob=>blob===SIGNED_NATIVE_INSTALLER_WORKFLOW_BLOB;
 const SIGNED_SKIP_JOBS=Object.freeze([...SKIP_JOBS,'Installer-Build unabhängig prüfen und signieren']);
 // Exact immutable workflow identity selects one complete profile, not a union.
@@ -92,7 +92,7 @@ export function exactInstallerRun(r,id,packageSha){return installerRunIdentityFa
 // Only incomplete auxiliary metadata may settle after a receipt-bound POST.
 // Complete foreign values, changed SHA/attempt or missing core identity halt
 // immediately. Acceptance still requires the unchanged FULL exact predicate.
-function installerRunMetadataPending(r,id,packageSha){
+export function installerRunMetadataPending(r,id,packageSha){
  const partial=(value,expected)=>value==null||(typeof value==='object'&&!Array.isArray(value)&&Object.entries(expected).every(([key,want])=>value[key]==null||value[key]===want));
  return r?.id===id&&r.workflow_id===WID&&r.path==='.github/workflows/install-mid.yml'&&r.event==='workflow_dispatch'&&r.head_branch==='main'&&r.head_sha===packageSha&&sameRepo(r.repository)&&
   partial(r.head_repository,{id:RID,full_name:REPO})&&partial(r.actor,{id:BID,login:BOT,type:'Bot'})&&partial(r.triggering_actor,{id:BID,login:BOT,type:'Bot'})&&(r.run_attempt==null||r.run_attempt===1);

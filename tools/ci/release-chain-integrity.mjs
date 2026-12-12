@@ -85,7 +85,7 @@ export function classifyInstallerPagesAttempts(jobs){
   const d=deployment[0],m=marker[0];
   if(steps.some(s=>s!==d&&s.conclusion==='failure'))fail('Pages non-deployment failure');
   if(j.conclusion==='success'&&d.conclusion==='success'&&m.conclusion==='success')return 'deployed';
-  if(m.conclusion==='skipped'&&((j.conclusion==='success'&&['success','skipped'].includes(d.conclusion))||
+  if(m.conclusion==='skipped'&&((j.conclusion==='success'&&d.conclusion==='skipped')||
     (j.conclusion==='failure'&&d.conclusion==='failure')))return 'not_deployed';
   fail('Pages outcome contradictory marker');
  });

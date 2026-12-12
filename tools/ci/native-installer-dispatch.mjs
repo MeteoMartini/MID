@@ -5,10 +5,23 @@ import {resolve,dirname} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {validateReleaseIdentity} from './git-native-shadow/release-identity-v2.mjs';
 import {claimIdentity,acquireAtomicClaim,githubClaimTransport} from './cd-atomic-claim.mjs';
-import {createInstallerApi,readMergedInstallerPR,dispatchReceiptId,exactInstallerRun,persistInstallerReceipt,packageVersion,isRegisteredNativeInstallerWorkflowBlob} from './mid-installer-dispatch.mjs';
+import {createInstallerApi,readMergedInstallerPR,dispatchReceiptId,installerRunIdentityFailures,installerRunMetadataPending,persistInstallerReceipt,packageVersion,isRegisteredNativeInstallerWorkflowBlob} from './mid-installer-dispatch.mjs';
 const REPO='MeteoMartini/MID',RID=1305110795,SHA=/^[a-f0-9]{40}$/;
 const fail=s=>{throw Error('MID_NATIVE_DISPATCH_'+s)},sameRepo=r=>r?.id===RID&&r.full_name===REPO;
-export async function dispatchNativeInstallerOnce({identity,branch,publisherRunId,publisherAttempt,get,post,acquire,verifyClaim,recordReceipt}){
+// Observe only the receipt-bound run; no POST, claim or fence replay.
+export async function observeNativeInstallerRun({get,id,eventSha,pause=async()=>{}}){
+ for(let attempt=1;attempt<=3;attempt++){
+  const r=await get('actions/runs/'+id);
+  if(r?.status===200){
+   const failures=installerRunIdentityFailures(r.data,id,eventSha);
+   if(!failures.length)return r.data;
+   if(attempt===3||!installerRunMetadataPending(r.data,id,eventSha))fail('RUN_IDENTITY_'+failures.join('_'));
+  }else if(r?.status!==404)fail('RUN_READBACK');
+  if(attempt<3)await pause(attempt);
+ }
+ fail('RUN_VISIBILITY_UNKNOWN');
+}
+export async function dispatchNativeInstallerOnce({identity,branch,publisherRunId,publisherAttempt,get,post,acquire,verifyClaim,recordReceipt,pause=async()=>{}}){
  validateReleaseIdentity(identity);
  if(identity.transport.kind!=='git-tree-v2'||!Number.isSafeInteger(publisherRunId)||publisherRunId<1||!Number.isSafeInteger(publisherAttempt)||publisherAttempt<1||publisherAttempt>3||!/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/.test(branch??''))fail('CONTEXT');
  // Bind both immutable reservations to the actual predecessor version.
@@ -43,7 +56,7 @@ export async function dispatchNativeInstallerOnce({identity,branch,publisherRunI
  const runId=dispatchReceiptId(result);
  const receipt={schema:'mid.installer-dispatch-receipt.v2',state:'POST_RECEIPT_VALIDATED_READBACK_PENDING',runId,eventSha:identity.mergeSha,releaseIdentity:identity,claimRef:ref,claimCommitSha:claim.commitSha,sourceRunId:identity.sourceRunId,publisherRunId,publisherAttempt,releaseAuthorized:false};
  await recordReceipt(receipt);
- const run=await read('actions/runs/'+runId);if(!exactInstallerRun(run,runId,identity.mergeSha))fail('RUN_IDENTITY');
+ await observeNativeInstallerRun({get,id:runId,eventSha:identity.mergeSha,pause});
  return {runId,eventSha:identity.mergeSha,claimRef:ref,releaseAuthorized:false};
 }
 export function selectReleaseTransport(env,root){
@@ -64,6 +77,6 @@ export async function runNativeInstallerDispatch(env=process.env,fetchImpl=globa
  validateReleaseIdentity(identity);
  if(identity.workflowSha!==env.GITHUB_WORKFLOW_SHA||identity.headSha!==env.EXPECTED_HEAD_SHA||identity.mergeSha!==env.EXPECTED_MERGE_SHA||identity.pr!==Number(env.PR_NUMBER)||identity.sourceRunId!==Number(env.SOURCE_RUN_ID))fail('HOST_IDENTITY');
  const transport=()=>githubClaimTransport({token:env.GH_TOKEN,baseSha:identity.mergeSha,fetchImpl});
- return dispatchNativeInstallerOnce({identity,branch:env.EXPECTED_BRANCH,publisherRunId:Number(env.GITHUB_RUN_ID),publisherAttempt:Number(env.GITHUB_RUN_ATTEMPT),get:p=>api('GET',p),post:(p,b)=>api('POST',p,b),acquire:(scope,owner)=>acquireAtomicClaim({scope,owner,...transport()}),verifyClaim:async c=>{const t=transport();await t.verifyPolicy();const r=await t.readRef(c.ref);if(r.ref!==c.ref||r.object?.type!=='commit'||r.object.sha!==c.commitSha)fail('CLAIM_READBACK')},recordReceipt:r=>persistInstallerReceipt(env,r)});
+ return dispatchNativeInstallerOnce({identity,branch:env.EXPECTED_BRANCH,publisherRunId:Number(env.GITHUB_RUN_ID),publisherAttempt:Number(env.GITHUB_RUN_ATTEMPT),get:p=>api('GET',p),post:(p,b)=>api('POST',p,b),acquire:(scope,owner)=>acquireAtomicClaim({scope,owner,...transport()}),verifyClaim:async c=>{const t=transport();await t.verifyPolicy();const r=await t.readRef(c.ref);if(r.ref!==c.ref||r.object?.type!=='commit'||r.object.sha!==c.commitSha)fail('CLAIM_READBACK')},recordReceipt:r=>persistInstallerReceipt(env,r),pause:n=>new Promise(r=>setTimeout(r,n*1000))});
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){try{if(process.argv[2]==='select'){const selected=selectReleaseTransport(process.env,resolve(process.argv[3]));appendFileSync(process.env.GITHUB_OUTPUT,'transport='+selected.transport+'\nidentity='+(selected.identity?JSON.stringify(selected.identity):'')+'\n');}else console.log(JSON.stringify(await runNativeInstallerDispatch()));}catch(error){console.error(/^MID_(NATIVE_DISPATCH|RELEASE_IDENTITY_V2|INSTALL_DISPATCH)_[A-Z_]+$/.test(error?.message??'')?error.message:'MID_NATIVE_DISPATCH_UNVERIFIED');process.exitCode=1;}}

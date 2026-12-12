@@ -14,7 +14,8 @@ from verify_fast_pages_publish import verify_delivery
 from resolve_fast_pages_base import (REPOSITORY, resolve_installer_pages,
                                      CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS,
                                      CATALOG_SIGNER_JOB, CATALOG_SIGNER_STEPS,
-                                     marked_catalog_pages_attempt)
+                                     marked_catalog_pages_attempt,
+                                     verified_catalog_only_installer)
 
 STABLE = 'a' * 40
 SOURCE = 'b' * 40
@@ -732,7 +733,7 @@ class InstallerPagesResolverTest(unittest.TestCase):
         if workflow_sha in ('93ec7e7157a9ad98f0505f54ba2bd56f07267461',
                             'dc4cb28eda0c2bd579f5562b44d387c9f7e518f2',
                             'f19bca35799d1b7402153fccde7c0e74f6fbb18f',
-                            '1a8bfb780372e55e0650a973b3978bb9cfdcc0bf'):
+                            'be39a205c29eef23481544b38c9b2534be924955'):
             by_name[CATALOG_SIGNER_JOB] = {
                 **make_job(90, CATALOG_SIGNER_JOB), 'conclusion': 'success',
                 'steps': [{'name': name, 'conclusion': 'success'}
@@ -743,7 +744,7 @@ class InstallerPagesResolverTest(unittest.TestCase):
         return key, by_name
 
     def test_marked_current_pages_outcome_distinguishes_masked_retry(self):
-        _, jobs = self.catalog_only_fixture('1a8bfb780372e55e0650a973b3978bb9cfdcc0bf')
+        _, jobs = self.catalog_only_fixture('be39a205c29eef23481544b38c9b2534be924955')
         def page(n, marker):
             return {'status': 'completed', 'conclusion': 'success', 'steps': [
                 {'name': f'GitHub-Pages-Deployment · Versuch {n}', 'number': 10,
@@ -754,6 +755,7 @@ class InstallerPagesResolverTest(unittest.TestCase):
         first, second, third = (jobs[f'MID auf GitHub Pages veröffentlichen · Versuch {n}']
                                 for n in range(1, 4))
         first.update(page(1, 'skipped'))
+        first['steps'][0]['conclusion'] = 'skipped'
         second.update(page(2, 'success'))
         third.update(status='completed', conclusion='skipped', steps=[])
         jobs['Pages-Retry abkühlen · 1']['conclusion'] = 'success'
@@ -763,8 +765,69 @@ class InstallerPagesResolverTest(unittest.TestCase):
         self.assertIsNone(marked_catalog_pages_attempt(jobs))
         first['steps'][1]['conclusion'] = 'skipped'
         self.assertIs(marked_catalog_pages_attempt(jobs), second)
+        first['steps'][0]['conclusion'] = 'success'
+        self.assertIsNone(marked_catalog_pages_attempt(jobs))
+        first['steps'][0]['conclusion'] = 'skipped'
         second['steps'].pop()
         self.assertIsNone(marked_catalog_pages_attempt(jobs))
+
+    def test_current_catalog_only_entrypoint_binds_marked_pages_winner(self):
+        # Exercise the .603+ admission branch, not the historical .518 fixture.
+        # An actually failed Pages job is deliberately not catalogue-only recovery.
+        profiles = ('f19bca35799d1b7402153fccde7c0e74f6fbb18f',
+                    'be39a205c29eef23481544b38c9b2534be924955')
+        cases = ('valid_skipped_deploy', 'wrong_selected_job', 'missing_marker',
+                 'double_winner', 'genuine_failed_earlier_job', 'later_execution',
+                 'wrong_cooldown', 'foreign_profile', 'worker_failure')
+        for workflow_sha in profiles:
+            for case in cases:
+                with self.subTest(workflow_sha=workflow_sha, case=case):
+                    self.setUp()
+                    key, jobs = self.catalog_only_fixture(workflow_sha)
+                    self.manifest['commits/' + STABLE]['commit']['message'] = 'Install MID v0.9.85.603'
+
+                    def page(n, deploy, marker):
+                        return {'status': 'completed', 'conclusion': 'success', 'steps': [
+                            {'name': f'GitHub-Pages-Deployment · Versuch {n}', 'number': 10,
+                             'status': 'completed', 'conclusion': deploy},
+                            {'name': 'Erfolgreichen Pages-Versuch markieren', 'number': 11,
+                             'status': 'completed', 'conclusion': marker},
+                        ]}
+
+                    first, second, third = (
+                        jobs[f'MID auf GitHub Pages veröffentlichen · Versuch {n}']
+                        for n in range(1, 4))
+                    first.update(page(1, 'skipped', 'skipped'))
+                    second.update(page(2, 'success', 'success'))
+                    third.update(status='completed', conclusion='skipped', steps=[])
+                    jobs['Pages-Retry abkühlen · 1']['conclusion'] = 'success'
+                    jobs['Pages-Retry abkühlen · 2']['conclusion'] = 'skipped'
+                    selected = second
+                    if case == 'wrong_selected_job':
+                        selected = first
+                    elif case == 'missing_marker':
+                        second['steps'].pop()
+                    elif case == 'double_winner':
+                        first.update(page(1, 'success', 'success'))
+                    elif case == 'genuine_failed_earlier_job':
+                        first.update(page(1, 'failure', 'skipped'))
+                        first['conclusion'] = 'failure'
+                    elif case == 'later_execution':
+                        third.update(page(3, 'skipped', 'skipped'))
+                    elif case == 'wrong_cooldown':
+                        jobs['Pages-Retry abkühlen · 1']['conclusion'] = 'skipped'
+                    elif case == 'foreign_profile':
+                        self.manifest['contents/.github/workflows/install-mid.yml?ref=' + SOURCE]['sha'] = 'f' * 40
+                    elif case == 'worker_failure':
+                        jobs['Geprüften MID-Worker sicher automatisch veröffentlichen']['conclusion'] = 'failure'
+
+                    receipt = verified_catalog_only_installer(
+                        self.manifest.__getitem__, self.manifest['actions/runs/2'],
+                        selected, STABLE, SOURCE, True)
+                    if case == 'valid_skipped_deploy':
+                        self.assertEqual(receipt, (key, self.manifest[key]))
+                    else:
+                        self.assertIsNone(receipt)
 
     def test_catalog_only_failure_can_underpin_exact_promoted_pages(self):
         for workflow_sha in CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS:
@@ -776,7 +839,7 @@ class InstallerPagesResolverTest(unittest.TestCase):
                                      '93ec7e7157a9ad98f0505f54ba2bd56f07267461',
                                      'dc4cb28eda0c2bd579f5562b44d387c9f7e518f2',
                             'f19bca35799d1b7402153fccde7c0e74f6fbb18f',
-                            '1a8bfb780372e55e0650a973b3978bb9cfdcc0bf') else 22)
+                            'be39a205c29eef23481544b38c9b2534be924955') else 22)
                 self.assertEqual(self.resolve()['artifact_id'], 4)
 
     def test_signed_catalog_profile_never_accepts_another_graph_or_unverified_signer(self):
@@ -788,7 +851,7 @@ class InstallerPagesResolverTest(unittest.TestCase):
                 for profile in ('93ec7e7157a9ad98f0505f54ba2bd56f07267461',
                                 'dc4cb28eda0c2bd579f5562b44d387c9f7e518f2',
                             'f19bca35799d1b7402153fccde7c0e74f6fbb18f',
-                            '1a8bfb780372e55e0650a973b3978bb9cfdcc0bf')
+                            'be39a205c29eef23481544b38c9b2534be924955')
                 for case in cases):
             with self.subTest(workflow_sha=workflow_sha, case=case):
                 self.setUp()

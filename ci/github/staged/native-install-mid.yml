@@ -1748,6 +1748,13 @@ jobs:
         shell: bash
         run: echo 'deployed=true' >> "$GITHUB_OUTPUT"
 
+      - name: Letzten Pages-Versuch ohne Deployment eindeutig fehlschlagen lassen
+        if: ${{ !cancelled() && steps.mark_deployed.outputs.deployed != 'true' }}
+        shell: bash
+        run: |
+          echo "::error::Kein erfolgreicher Pages-Deployment-Nachweis nach drei Versuchen."
+          exit 1
+
   finalize_release:
     name: Erfolgreichen Pages-/Worker-Release finalisieren
     needs:
