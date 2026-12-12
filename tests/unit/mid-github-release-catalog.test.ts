@@ -333,13 +333,15 @@ describe('MID .603 Pages marker outcome, legacy and future native publication',(
    {number:10,name:'GitHub-Pages-Deployment · Versuch '+n,status:'completed',conclusion:'success'},
    {number:11,name:'Erfolgreichen Pages-Versuch markieren',status:'completed',conclusion:marker}]});
   const pages=[page(1,'success'),page(2,'success','success'),page(3,'skipped')];
+  pages[0].steps[0].conclusion='skipped';
   const jobs=[...f.jobs.filter(j=>!j.name.startsWith('MID auf GitHub Pages veröffentlichen · Versuch ')),...pages,
    green('Pages-Retry abkühlen · 1'),{...green('Pages-Retry abkühlen · 2'),conclusion:'skipped'}];
   return {fixture:{...f,jobs},pages};
  };
- it('accepts a masked earlier retry only with independently marked later deploy',()=>{
+ it('accepts only explicitly skipped earlier deployment and independently marked later deploy',()=>{
   expect(assessMidCatalogEvidence(current().fixture)).toMatchObject({state:'ELIGIBLE_METADATA_ONLY',createAllowed:true});
   const mutations:Array<(j:ReturnType<typeof current>['pages'])=>void>=[
+   j=>{j[0].steps[0].conclusion='success';},
    j=>{j[0].steps.pop();},
    j=>{j[0].steps[1].conclusion='success';},
    j=>{j[1].steps[1].conclusion='skipped';},

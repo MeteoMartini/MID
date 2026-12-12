@@ -108,7 +108,7 @@ test('staged native last Pages retry fails without positive deployment marker',(
  const lane=source.split('\n  deploy_pages_3:')[1].split('\n  finalize_release:')[0];
  const guard="if: ${{ !cancelled() && steps.mark_deployed.outputs.deployed != 'true' }}";
  assert.equal(source.split(guard).length,2);
- assert.ok(lane.indexOf('id: mark_deployed')>=0&&lane.indexOf(guard)>lane.indexOf('id: mark_deployed'));
+ assert.ok(lane.includes("id: mark_deployed\n        if: steps.deployment.outcome == 'success'")&&lane.indexOf(guard)>lane.indexOf('id: mark_deployed'));
  assert.ok(lane.slice(lane.indexOf(guard)).includes('exit 1'));
  assert.ok(!source.split('\n  deploy_pages_3:')[0].includes(guard));
 });
