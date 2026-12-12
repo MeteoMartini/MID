@@ -1,3 +1,4 @@
+import {validateNativeRecoveryShape} from '../native-recovery-authority.mjs';
 // Qualification-only transport identity. Never grants release, write or reuse authority.
 import {isDeepStrictEqual} from 'node:util';
 
@@ -20,7 +21,8 @@ export function validateReleaseIdentity(r){
   if(t?.kind==='legacy-zip-v1'){
     if(!exact(t,'kind,eventSha,packageSha,archiveSha256')||!matches(sha,t.packageSha)||!matches(digest,t.archiveSha256)||t.eventSha!==t.packageSha||[r.baseSha,r.headSha,r.mergeSha,r.mergeTreeSha].includes(t.packageSha))fail('LEGACY_TRANSPORT');
   }else if(t?.kind==='git-tree-v2'){
-    if(!exact(t,'kind,eventSha,projection,sourceInventorySha256,sourcePaths')||t.eventSha!==r.mergeSha||t.projection!=='mid.prebuild-source.v1'||!matches(digest,t.sourceInventorySha256)||!positive(t.sourcePaths)||t.sourcePaths>20000)fail('GIT_TRANSPORT');
+    if(!exact(t,'kind,eventSha,projection,sourceInventorySha256,sourcePaths'+(Object.hasOwn(t,'recovery')?',recovery':''))||t.eventSha!==r.mergeSha||t.projection!=='mid.prebuild-source.v1'||!matches(digest,t.sourceInventorySha256)||!positive(t.sourcePaths)||t.sourcePaths>20000)fail('GIT_TRANSPORT');
+    if(Object.hasOwn(t,'recovery'))validateNativeRecoveryShape(r);
   }else fail('TRANSPORT_KIND');
   return true;
 }
