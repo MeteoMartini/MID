@@ -19,7 +19,7 @@ for(const token of [
  'borderlineMoisture=vaporPressure>=17.8',
  'windSuppressed=!strongMoisture&&windMs>=7',
  '&&score>=28',
- 'Temperatur / UTCI / Taupunkt',
+ 'Temperatur / ${shortTermApparentLabel(selectedPoint)} / Taupunkt',
  "{selectedThermal.sultry===null?' · Schwüle n. v.':selectedThermal.sultry?' · schwül':''}",
  'kein signifikantes Signal',
  "'keine Wettergefahren'"

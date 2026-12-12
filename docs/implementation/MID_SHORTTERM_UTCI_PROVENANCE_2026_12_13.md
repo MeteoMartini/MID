@@ -1,0 +1,102 @@
+# Kurzfrist: UTCI-Zulassung und Methodenprovenienz
+
+Stand: 13.12.2026, Europe/Berlin. Fortsetzung des bestehenden Meteorologie-Intakes #1045.
+
+## Verifizierte Ausgangsbasis und Zuständigkeit
+
+- Promovierte Basis: `main = mid-stable = a5d9d4606a8ee954ce418fd4ba75f737d088ad2e`, Version `0.9.85.605`.
+- Direkter Donor-Parent: `0ec6c1f5f2aac2ffad9d643696e107ecf3570802`, Tree `6bd7895cf3ca73a5ddd873d0227ec148a745790d`.
+- Bestehender Branch: `chatgpt/v0.9.85.605-meteo115-current-utci-intake`.
+- Produktpfade dieses Schritts: `src/ShortTermForecast.tsx` und `src/ForecastCockpit.tsx`. Der gemeinsame UTCI-Kern, die kanonischen Wetterfragmente, Fusion, Worker und Cachegeneration werden in diesem Schritt nicht geändert.
+- Design #1150 berührt ebenfalls `ForecastCockpit.tsx`; sein geprüfter Ausgangs-HEAD ist `8323c47c5124e89b3aeb610c16db4bc44e0d984d`. Alte Donoren #745/#868 dürfen keine vollständigen älteren Dateien darüberkopieren. APR #1148 berührt den mitgenutzten Mengenformatter, nicht diese beiden Produktdateien.
+- Die bestehende Leit-Integration #1179 und ihr nativer Anschluss bleiben maßgeblich. Dieser Donor beansprucht keinen zusätzlichen Release-Train, Queue-Slot oder Publisher und reserviert keine Versionsnummer.
+
+## Problem und tatsächlicher Datenweg
+
+`Hour → buildShortTermForecast → ShortTermForecastPoint → ForecastCockpit` verlor bisher die Methodenkennung. Beide Kurzfrist-Neuberechnungen verwendeten `Number(uvIndex) || 0`. Damit konnte aus fehlender UVI ein berechneter UTCI entstehen. Die Interpolation von `apparent` konnte verschiedene thermische Größen vermischen. Das Wetterprofil vergab zudem UTCI-Klassen auch für Anbieterwerte oder eine ersatzweise Lufttemperatur.
+
+Die Änderung schützt diesen vollständigen Consumer-Pfad. Sie ist kein empirischer Nachweis besserer Wetterprognosen und keine neue Validierung der gemeinsamen UTCI-Formel.
+
+## Fachliche Zulassung
+
+Die vorhandene UTCI-Funktion wird nur mit tatsächlich bekannten numerischen Eingaben aufgerufen. `null`, `undefined`, Booleans, numerische Strings und nichtendliche Werte werden nicht in thermische Zahlen umgewandelt. Geprüft werden sowohl die verwendeten Ausgangswerte vor lokaler Begrenzung als auch der endgültige Zustand.
+
+| Eingabe | Zulassung in diesem Adapter |
+| --- | --- |
+| Lufttemperatur | Endlicher Wert im UTCI-Anwendungsbereich −50 bis +50 °C am Berechnungszeitpunkt |
+| Relative Feuchte, Bewölkung | Tatsächliche Werte von 0 bis 100 %; physikalische Grenzen auch an den verwendeten Interpolationsstützen |
+| Wind | Bekannter nichtnegativer 10-m-Wind in kn; abgeleiteter Zustand höchstens 17 m/s, Umrechnung der Grenze mit 1852/3600 |
+| UVI | Tatsächlicher endlicher Wert ab 0; keine erfundene obere Grenze und kein Missing-zu-0-Ersatz |
+| Tag/Nacht | Bekannter boolescher Zustand; vorhandene gültige Sonnenereignisse dürfen ihn bestimmen |
+| Höhe | Tatsächlicher endlicher Wert zwischen −500 und 9000 m; diese Zulassungsgrenze ist MID-Policy |
+| Dampfdruck und MRT-Differenz | Bestehende Dampfdruckfunktion höchstens 5 kPa; berechnete MRT minus Lufttemperatur innerhalb −30 bis +70 K |
+
+Bekannter sehr schwacher Wind behält den vorhandenen Referenzboden von 0,5 m/s. Dieser Boden ersetzt keinen unbekannten Wind. Polynom, Dampfdruckformel und Strahlungsproxy bleiben numerisch unverändert. Insbesondere findet hier keine isolierte Hardy-Umstellung statt.
+
+Physikalische Eingangsprüfung und UTCI-Anwendungsbereich werden unterschieden: Windstützen von 34 und 10 kn sind meteorologisch mögliche Werte. Ihr interpolierter Mittelpunkt von 22 kn darf innerhalb des UTCI-Bereichs ausgewertet werden. Eine negative Windstütze darf dagegen durch Mittelung keinen gültigen Eingang erzeugen. Entsprechend werden Feuchte-/Wolkenstützen außerhalb 0–100 % nicht durch Interpolation rehabilitiert. Ein exakt passender gültiger Zeitpunkt braucht seinen ungültigen Nachbarn nicht.
+
+Die Zulassungsentscheidung wird innerhalb des Builders bis zur bestehenden Temperatur-Plausibilisierung mitgeführt. Ein bereits abgelehnter Rohwert darf durch späteres Begrenzen oder eine zweite Temperaturberechnung keinen UTCI zurückerhalten. Kriterien und Umfang der bestehenden Temperatur-Plausibilisierung werden nicht verändert; es wird keine zusätzliche Extremwertglättung eingeführt.
+
+## Zeitbezug und Ersatzwerte
+
+Open-Meteo definiert stündliche UVI als Mittel der vorangehenden Stunde. Die vorhandene MID-Strahlungsnäherung wird deshalb ausdrücklich als stundenbezogener Proxy beschrieben; sie liefert keine unabhängig belegte Viertelstunden-Strahlung.
+
+- Eine exakte gültige UVI-Stütze einschließlich 0 bleibt verwendbar.
+- Eine innere Interpolation braucht zwei bekannte unmittelbare Stützen, höchstens eine Stunde Abstand und denselben nichtleeren `weatherSourceId`.
+- Einseitige Lückenfüllung, Extrapolation, doppelte Stützzeitpunkte und Quellenwechsel liefern in diesem Pfad keinen UVI-Ersatz.
+- Die Stunde als maximale Stützweite ist eine konservative MID-Zulassungsregel, keine behauptete WMO-Schwelle.
+- Gleicher `weatherSourceId` beweist weder denselben Modelllauf noch vollständige feldbezogene Provenienz. Eine vollständige Intervall-/Strahlungs- und Laufidentität bleibt Folgearbeit.
+
+`apparentKind='utci'` wird nur gemeinsam mit einer erfolgreichen Neuberechnung gesetzt. Ein alter UTCI ist kein Fallback nach gescheiterter Ableitung. Verschiedene Apparent-Metriken werden nicht miteinander interpoliert.
+
+Ein endlicher Anbieter- oder Legacywert bleibt nur aus einem exakt zeitpassenden eingehenden `Hour` erhalten, wenn seine thermischen Felder innerhalb dieses Consumers unverändert bleiben. Die Kennung bleibt erhalten; unbekannte Herkunft wird nicht zu Anbieterprovenienz aufgewertet. Das ist ein Nachweis relativ zum eingehenden `Hour`, kein neuer Nachweis der ursprünglichen Providerlinie. Die promovierte zentrale Hyperlocal-/Fusion-Korrektur einschließlich ihrer Apparent-Verschiebung bleibt unangetastet.
+
+Nach einer zusätzlichen Kurzfrist-Temperaturänderung gibt es bei gescheiterter UTCI-Ableitung keinen Ersatz aus Lufttemperatur plus altem Apparent-Abstand.
+
+## Darstellung und Konsistenz
+
+Die gemeinsame Anzeige unterscheidet berechneten UTCI, endlichen Fallback und fehlenden Wert. Nur ein endlicher Wert mit UTCI-Kennung erhält eine UTCI-Belastungsklasse. Fallbacks heißen „Gefühlt“, tragen ihre Methodenbeschreibung und bleiben ohne UTCI-Klassifikation. Missing wird als Gedankenstrich mit „nicht bewertet / UTCI nicht verfügbar“ angezeigt; es erzeugt keine thermische Entwarnung.
+
+Die getrennte MID-Schwüleheuristik bleibt unverändert. Ihre vorhandene Lufttemperatur-Ersatzregel ist keine UTCI-Klassifikation und wird in der Hilfe als eigene Heuristik beschrieben.
+
+Die thermische Diagrammskala berücksichtigt nur endliche Werte. Kurven werden an Datenlücken und die Apparent-Kurve zusätzlich an Methodenwechseln getrennt. Fehlende Temperatur-/Windwerte erzeugen keine ungültigen SVG-Pfade; Temperaturmarkierungen und -extrema brauchen endliche Werte. Kurzfristtexte verwenden die vorhandenen Wetterformatter für Missing Data. Detailwerte, Legende, ausgewählter Zeitpunkt und Zusammenfassung tragen dieselbe Methodenkennzeichnung.
+
+Kurzfristpunkte werden aus den eingehenden Daten in diesen beiden Verbrauchern erzeugt; es wird kein neuer persistenter Cache eingeführt. Benutzer- und Ortsdaten werden nicht zurückgesetzt.
+
+## Regressions- und Integrationsnachweise
+
+Die Ergebnisse und exakten Kandidaten-/Kombinationstrees werden im #1045-Handoff dokumentiert. Reproduzierbare Prüfungen:
+
+- `tests/unit/shortterm-utci-provenance.test.ts`: öffentliche Builder-, Plausibilisierungs-, Profil- und Anzeige-APIs; Null/Missing/Typen, Domains, zeitliche Stützen, Methodenwechsel und der zweite Berechnungspass.
+- `scripts/test-shortterm-utci-provenance.mjs`: tatsächliche ForecastCockpit-Komponente mit ihren Produktionsabhängigkeiten im SSR, ohne thermische oder Renderer-Stubs. Prüft unter anderem Provider-Null, unbekannte Herkunft, Missing, gemischte Kurven, fehlenden Wind und fehlende Lufttemperatur.
+- `scripts/verify-shortterm-utci-browser.mjs`: tatsächliche Komponenten und CSS in 24 Kombinationen aus sechs Bildschirmgrößen, Light/Dark und Next/Classic; kontrollierte Daten, Methodenwechsel, Missing, Texte und verdoppelte CSS-Schrift. Dies ist Browser-Komponenten-QA, keine physische Geräte-, WidgetKit- oder VoiceOver-Abnahme.
+- Die bestehenden Thermik-/Schwüle-/Radar-/Auswahllinien-Gates bleiben erhalten. Ihre früher unbedingten UTCI-Textannahmen werden durch methodenabhängige Wiring-Prüfungen ergänzt beziehungsweise ersetzt; die neue verhaltensbasierte Rendererprüfung ist in beiden Baseline-Regressionsinventaren registriert.
+- App-/Node-TypeScript, forecast-/hyperlocal-/precipitationbezogene Regressionen, Versionierung, Aggregatidentität und Draft-Regressionsplanung bleiben eigenständige Prüfungen.
+
+Die drei neuen Baseline-Regressionen seit Stable werden außerdem in `REGRESSION_CORE_STABLE_ADDITIONS` geführt: Current-Caller in `core-1/4`, Current-Query in `core-3/4`, Kurzfrist-SSR in `core-4/4`. Ohne diesen vorhandenen Mechanismus würden ihre alphabetisch eingefügten Namen bestehende Modulo-Zuordnungen verschieben und die gemessenen Balance-Swaps ungültig machen. Alle bisherigen Tests, Heavy-Zuordnungen, Swaps und Budgets bleiben erhalten; die exakte Matrix-Erwartung wird additiv fortgeschrieben. Lokale Einzelzeiten dienen nur der Verteilung der neuen Aufgaben, nicht als neue native Laufzeit- oder P95-Evidenz.
+
+## Übernahme mit den parallelen Donoren
+
+Die Kombination mit Design #1150 auf `8323c47c5124e89b3aeb610c16db4bc44e0d984d` erfordert zwei ausdrückliche Auflösungen in `ForecastCockpit.tsx`. Im Canvas bleiben der erweiterte Tastaturhinweis, `aria-keyshortcuts="ArrowLeft ArrowRight Home End"` und `onKeyDown={handleProfileKeyDown}` aus Design erhalten; das SVG verwendet weiterhin das methodenabhängige `profileApparentLabel`. Im Stunden-Hitlayer bleibt `data-mid-profile-hour={item.point.id}` aus Design erhalten; der Temperaturtitel verwendet weiterhin den gemeinsamen Missing-Data-Formatter. Andere automatisch kombinierte Inhalte werden nicht durch vollständige ältere Dateien ersetzt. Der exakte kombinierte Tree und seine beiden Eingangsidentitäten gehören zum externen #1045-Handoff.
+
+Die getrennte APR-Übernahme #1148 auf `50dd20078c2f69535d2f4219bb491c9109455186` verwendet den verifizierten ursprünglichen 39-Pfad-Delta. Der Modell-/Extrema-Test hat eine gemeinsame Datei, aber getrennte, sauber anwendbare Änderungen. Eine erfolgreiche Meteo/Design- und Meteo/APR-Paarprüfung ist keine Abnahme ihrer Dreierkombination.
+
+Bei der Browserprüfung wurde ein bereits bestehender Design-Befund eingegrenzt: Unter coarse-pointer verbreitert die globale 44-px-Mindestbreite die unsichtbaren Stundenbuttons über ihre tatsächlichen Zeitspalten hinaus. Der Mittelpunkt des aufgeweiteten Buttons kann deshalb auf einen späteren Button treffen. Das Verhalten und die maßgeblichen CSS-Regeln sind in Stable und im geprüften Design-Donor vorhanden. Die meteorologische Browserprüfung tippt auf die frisch gemessene Mitte der tatsächlich gezeichneten ersten Zeitspalte und verlangt den richtigen Button sowie exakt die ausgewählte Stunde. Sie behauptet damit keine bestandene allgemeine Touch-/Accessibility-Geometrieprüfung. Der gesonderte Befund ist zur Bearbeitung an Design #1150 übergeben; hier werden keine konkurrierenden CSS-Änderungen eingeführt.
+
+Quelländerung, lokale Prüfungen, kombinierte Design-Vorqualifikation und native Releasefreigabe sind unterschiedliche Nachweise. Vor Übernahme bleiben die tatsächliche Stable-Neuqualifikation, Source-Gate, Bot-Merge, Consumer-/Signatur-/Worker-/Pages-/Datengates und Promotion durch die bestehende Leitkette erforderlich.
+
+## Wissenschaftliche Referenzen und offene Grenzen
+
+Primärquellen, am 13.12.2026 MEZ überprüft:
+
+1. [Open-Meteo Forecast API](https://open-meteo.com/en/docs): unterschiedliche Definitionen und Zeitbezüge von Apparent Temperature, Momentanwerten und stündlichem UVI.
+2. [ECMWF/Copernicus UTCI User Guide](https://confluence.ecmwf.int/spaces/CKB/pages/340759409/UTCI%2B-%2BUser%2BGuide): UTCI-Eingänge, Anwendungsbereich und Behandlung ungültiger Ergebnisse als Missing; Stand der Quelle 04.12.2026.
+3. [ECMWF heat/cold indices](https://confluence.ecmwf.int/spaces/FCST/pages/462912535/New%2Bparameters%2Bheat%2Band%2Bcold%2Bindices%2Bmean%2Bradiant%2Btemperature%2Band%2Bglobe%2Btemperature): Apparent Temperature und UTCI sind unterschiedliche Größen; die UTCI-Klassen sind keine universelle Skala für beliebige Anbieter-Gefühlstemperaturen.
+
+Offen bleiben insbesondere die schon upstream zu Zahlen umgewandelten Missing-Werte im kanonischen Stundenmapping, vollständige Modelllauf-/Feld-/Intervallprovenienz, die gemeinsame Kern-/Mountain-/Fusion-Migration und empirische Fehlermaße gegen unabhängige Beobachtungen. Die bestehenden Tetens-/Strahlungsnäherungen werden durch diesen Consumer-Fix nicht zusätzlich wissenschaftlich qualifiziert.
+
+OpenRouter MID wurde für einen öffentlichen Gegenreview auf einer live geprüften kostenlosen Route eingesetzt. Auftrag `mid-meteo115-shortterm-provenance-20261213-01` endete beim Anbieter mit HTTP 429 und `OUTCOME_UNKNOWN`; gespeicherter Readback bestätigte dies. Kein Reviewtext und kein verifizierter Kostenbeleg wurden erhalten; keine Inferenz wiederholt. Inhaltsprüfung und Gegenproben wurden unabhängig ausgeführt.
+
+## Nutzerhinweis für den nächsten Sammelrelease
+
+Die Kurzfristansicht unterscheidet UTCI und andere gefühlte Temperaturen zuverlässig. Fehlende Eingaben führen nicht mehr zu künstlichen Nullwerten in der UTCI-Ableitung. Unvollständige Reihen bleiben erkennbar, Diagramme behalten ihre gültigen Werte und verbinden unterschiedliche Methoden nicht zu einer durchgehenden Fühltemperaturkurve.

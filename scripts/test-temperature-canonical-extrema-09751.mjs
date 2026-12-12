@@ -26,19 +26,21 @@ for(const token of [
  'profileDisplayPoints=profileHourlyPoints',
  'pressureScale=shortTermPressureScale(profileStateSource)',
  'const temperatureCurvePoints=profileStateSource.map',
- 'apparentPath=buildShortTermChartPath(temperatureCurvePoints.map',
+ 'apparentPath=shortTermApparentChartPath(temperatureCurvePoints.map(item=>({x:item.x,y:item.apparentY,apparentKind:item.point.apparentKind})))',
  'dewPointPath=buildShortTermChartPath(temperatureCurvePoints.map',
  'pressurePath=buildShortTermChartPath(temperatureCurvePoints.filter',
  'const pressureTrend=shortTermPressureTrend(profileStateSource)',
  "const visibleTemperatureExtreme=(kind:'max'|'min')=>",
  "const temperatureExtremes=[visibleTemperatureExtreme('max'),visibleTemperatureExtreme('min')]",
  'const actualPath=buildShortTermChartPath(temperatureCurvePoints.map',
- "label:`${Math.round(item.point.temperature)}°`",
+ "label:`${formatWeatherValue(item.point.temperature,'temperature','overview')}°`",
  "Maximum':'Minimum'} im 24-Stunden-Fenster",
  'className={`temperature-extreme ${extreme.kind}`',
  '<circle cx={extreme.item.x} cy={extreme.item.tempY}',
  '<text x={extreme.item.x}'
 ])assert.ok(cockpit.includes(token),`24-h-Tmax/Tmin-Kurvenmarkierung fehlt: ${token}`);
+assert.ok(cockpit.includes("const command=connected&&point.apparentKind===previousKind?'L':'M'"),'Apparent-Kurve muss bei Methodenwechsel einen neuen Teilpfad beginnen.');
+assert.ok(cockpit.includes('if(!Number.isFinite(point.x)||!Number.isFinite(point.y)){connected=false;continue}'),'Apparent-Kurve darf fehlende Werte nicht überbrücken.');
 assert.ok(!cockpit.includes('ProfileResolution')&&!cockpit.includes('selectShortTermPoints('),'Tmax/Tmin dürfen nicht wieder an eine 1h/3h-Darstellungsumschaltung gekoppelt werden.');
 
 for(const token of [

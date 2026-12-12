@@ -13,9 +13,12 @@ const reject=(label,text,token)=>{if(text.includes(token))failures.push(`${label
 
 for(const token of [
   'function shortTermThermalFeel(point:ShortTermForecastPoint)',
+  "if(point.apparentKind!=='utci'||typeof point.apparent!=='number'||!Number.isFinite(point.apparent))",
+  "label:'nicht bewertet',burden:'UTCI nicht verfügbar'",
+  'shortTermApparentChartPath',
   "import {utciCategory,utciStressScore} from './utci';",
-  'category=utciCategory(felt)',
-  'score:utciStressScore(felt)',
+  'category=utciCategory(point.apparent)',
+  'score:utciStressScore(point.apparent)',
   'label:category.shortLabel',
   'burden:category.label',
   'color:category.color',
@@ -33,10 +36,10 @@ for(const token of [
   "className:'low'",
   'className={`cloud-opacity-band ${row.className}`}',
   'Thermisches Empfinden',
-  'Temperatur / UTCI / Taupunkt',
+  'Temperatur / ${shortTermApparentLabel(selectedPoint)} / Taupunkt',
   'className="profile-temperature-values"',
   '<small>Luft</small>',
-  '<small>UTCI</small>',
+  '<small>{shortTermApparentLabel(selectedPoint)}</small>',
   '<small>Taupunkt</small>',
   'Schwüle',
   'Wolken gesamt / hoch / mittel / tief + UVI',
@@ -45,7 +48,7 @@ for(const token of [
   "label:'Mittelhohe Wolken'",
   "label:'Tiefe Wolken'",
   'Wetter-Hazards',
-  'Thermische Einordnung nach UTCI-Klassen (Universal Thermal Climate Index).'
+  'Eine thermische Einordnung nach UTCI-Klassen (Universal Thermal Climate Index) erfolgt nur für gültige UTCI-Werte; die Strahlung ist geschätzt.'
 ])need('24-h-Wetterprofil',cockpit,token);
 for(const token of ['shortTermCloudBaseApprox','Wolkenbasis*','cockpit-meteogram-pro__overlay calendar',' K</dd>'])reject('24-h-Wetterprofil',cockpit,token);
 need('Nebelrisiko',fogRisk,'export function shortTermFogRisk(point:ShortTermFogRiskPoint):ShortTermFogRiskResult');

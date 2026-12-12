@@ -1117,7 +1117,8 @@
     "scripts/test-ensemble-plot-browser-0952.mjs",
     "scripts/test-protected-recovery-0985562.mjs",
     "scripts/test-current-utci-query-contract.mjs",
-    "scripts/test-current-utci-caller-admission.mjs"
+    "scripts/test-current-utci-caller-admission.mjs",
+    "scripts/test-shortterm-utci-provenance.mjs"
   ],
   "documentation": "MID_SOURCE_OF_TRUTH.md",
   "regressionTests": [
@@ -2224,7 +2225,8 @@
     "scripts/test-ensemble-plot-browser-0952.mjs",
     "scripts/test-protected-recovery-0985562.mjs",
     "scripts/test-current-utci-query-contract.mjs",
-    "scripts/test-current-utci-caller-admission.mjs"
+    "scripts/test-current-utci-caller-admission.mjs",
+    "scripts/test-shortterm-utci-provenance.mjs"
   ],
   "requiredFiles": [
     ".github/workflows/chatgpt-pr-gate.yml",
