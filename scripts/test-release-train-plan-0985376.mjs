@@ -436,6 +436,9 @@ test('trusted bot never repackages another SHA after approved merge or stale Sou
  assert.match(canonical,/if \[ "\$current_main" != "\$merge_sha" \]/);
  const dispatch=canonical.split('      - name: Bewährten MID-Installer explizit starten\n')[1].split('      - name:')[0];
  const script=dispatch.split('        run: |\n')[1].split('          {\n')[0];
+ // Exercise the Legacy shell fixture under both an ordinary and a native host.
+ // Only this synthetic child receives Legacy context; real dispatch guards stay intact.
+ for(const hostEnv of [process.env,{...process.env,MID_RELEASE_TRANSPORT:'git-tree-v2',MID_RELEASE_IDENTITY_JSON:'outer-production-identity'}])
  for(const [mode,sha,status,writes] of [['converges',a,0,1],['drift',a,1,0],['invalid','bad',1,0]]){
   const mock=[
    'reads=0',
@@ -453,7 +456,7 @@ test('trusted bot never repackages another SHA after approved merge or stale Sou
    'jq() { echo 123; }',
   ].join('\n');
   const result=spawnSync('bash',['-c',mock+'\n'+script],{
-   encoding:'utf8',env:{...process.env,MODE:mode,EXPECTED_PACKAGE_SHA:sha,OTHER_SHA:b,GITHUB_REPOSITORY:'MeteoMartini/MID'},
+   encoding:'utf8',env:{...hostEnv,MID_RELEASE_TRANSPORT:'legacy-zip-v1',MID_RELEASE_IDENTITY_JSON:'',MODE:mode,EXPECTED_PACKAGE_SHA:sha,OTHER_SHA:b,GITHUB_REPOSITORY:'MeteoMartini/MID'},
   });
   assert.equal(result.status,status,mode+': '+result.stderr);
   if(mode==='invalid') assert.doesNotMatch(result.stderr,/UNEXPECTED_API/);
