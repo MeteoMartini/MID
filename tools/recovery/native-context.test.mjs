@@ -11,8 +11,34 @@ test('owner-reviewed exact candidate file manifest is mandatory before loading c
 for(const [name,mutate] of [
  ['foreign repo',f=>f.pr.head.repo={id:7}],['retargeted PR',f=>f.pr.base.ref='other'],['duplicate pins',f=>f.pinned.files[1]=f.pinned.files[0]],['head',f=>f.m.headSha=tree],['base',f=>f.m.baseSha=tree],['version trust zone',f=>f.pinned.pr=7],['tree',f=>f.pinned.treeSha='bad'],['truncated file pins',f=>f.pinned.files.pop()],['truncated API files',f=>f.rows.pop()],['unknown file',f=>f.rows[0].filename='src/App.tsx'],['wrong blob',f=>f.rows[0].sha=head],['rename hidden',f=>f.rows[0].previous_filename='src/App.tsx'],['path escape',f=>f.pinned.files[0].path='../x'],['Draft',f=>f.pr.draft=true],['merged',f=>f.pr.merged=true]
 ])test('pins reject '+name,()=>{const f=fixture();mutate(f);assert.throws(()=>validateNativeCandidatePins(f.m,f.pr,f.rows,f.pinned),/MID_RECOVERY_NATIVE_/);});
-test('native plan invokes the owner full byte-verifying collector with distinct Stable snapshot',async()=>{const f=fixture(),calls=[];const api=async(method,path)=>{calls.push([method,path]);assert.equal(method,'GET');return {status:200,data:f.rows};};let options;const load=async()=>({dir:'/tmp/fixture',run:()=>{throw Error('no subprocess');},import:async()=>({collectPremergeABAdmission:async o=>{options=o;return {schema:'mid.premerge-ab-admission.v1',repository:'MeteoMartini/MID',repositoryId:1305110795,stage:'pre_merge',version:'0.9.85.604',applicable:true,exactPayloadBytesVerified:true,snapshot:o.snapshot,releaseAuthorized:false,reuseAuthorized:false,runId:400,attempt:1,sourceTree:tree,ab:{state:'FULL_REGRESSION_AB_OBSERVED',slotsPerArm:10,testExecutions:2000}};}})});const result=await nativeRecoveryPlan(api,f.m,{rootSha:head},f.pr,{sha:synthetic,tree:{sha:tree}},{load,pinned:f.pinned,collect:fixtureCollector(load)});assert.equal(options.nativeRecovery,true);assert.equal(options.snapshot.scope.baseSha,base);assert.equal(options.snapshot.stableSha,stable);assert.equal(options.snapshot.syntheticSha,synthetic);assert.equal(result.kind,'verified-native-predeploy');assert.equal(result.abRunId,400);assert.equal(calls.length,1);});
+test('native plan passes exact options to the injected collector with distinct Stable snapshot',async()=>{const f=fixture(),calls=[];const api=async(method,path)=>{calls.push([method,path]);assert.equal(method,'GET');return {status:200,data:f.rows};};let options;const load=async()=>({dir:'/tmp/fixture',run:()=>{throw Error('no subprocess');},import:async()=>({collectPremergeABAdmission:async o=>{options=o;return {schema:'mid.premerge-ab-admission.v1',repository:'MeteoMartini/MID',repositoryId:1305110795,stage:'pre_merge',version:'0.9.85.604',applicable:true,exactPayloadBytesVerified:true,snapshot:o.snapshot,releaseAuthorized:false,reuseAuthorized:false,runId:400,attempt:1,sourceTree:tree,ab:{state:'FULL_REGRESSION_AB_OBSERVED',slotsPerArm:10,testExecutions:2000}};}})});const result=await nativeRecoveryPlan(api,f.m,{rootSha:head},f.pr,{sha:synthetic,tree:{sha:tree}},{load,pinned:f.pinned,collect:fixtureCollector(load)});assert.equal(options.nativeRecovery,true);assert.equal(options.snapshot.scope.baseSha,base);assert.equal(options.snapshot.stableSha,stable);assert.equal(options.snapshot.syntheticSha,synthetic);assert.equal(result.kind,'verified-native-predeploy');assert.equal(result.abRunId,400);assert.equal(calls.length,1);});
 test('mismatched API file evidence stops before importing candidate code',async()=>{const f=fixture();f.rows[0].sha=head;let loads=0;await assert.rejects(nativeRecoveryPlan(async()=>({status:200,data:f.rows}),f.m,{rootSha:head},f.pr,{sha:synthetic,tree:{sha:tree}},{pinned:f.pinned,load:async()=>{loads++;}}),/FILE_BLOB/);assert.equal(loads,0);});
+test('default owner collector reads both inventories and rejects absent AB without importing candidate collector',async()=>{
+ const f=fixture(),imports=[],calls=[];let qualifications=0;
+ const pr={...f.pr,id:71,merge_commit_sha:synthetic};
+ const data={
+  'pulls/1170/files?per_page=100':f.rows,
+  'pulls/1170':pr,
+  'branches/main':{protected:true,commit:{sha:base}},
+  'branches/mid-stable':{protected:true,commit:{sha:stable}},
+  ['git/commits/'+synthetic]:{sha:synthetic,tree:{sha:tree},parents:[{sha:base},{sha:head}]},
+  'pulls/1170/files?per_page=100&page=1':f.rows,
+  ['actions/runs?head_sha='+head+'&per_page=100']:{total_count:1,workflow_runs:[{id:100,head_sha:head,path:'.github/workflows/chatgpt-pr-gate.yml',workflow_id:358449552}]},
+  'actions/workflows/build-parity-qualification.yml':{id:401926482,path:'.github/workflows/build-parity-qualification.yml',state:'active'}
+ };
+ const api=async(method,path)=>{assert.equal(method,'GET');calls.push(path);const key=path.replace('repos/MeteoMartini/MID/','');assert.ok(Object.hasOwn(data,key));return{status:200,data:structuredClone(data[key])};};
+ const load=async()=>({dir:'/tmp/fixture',run:()=>{throw Error('no subprocess authorized');},import:async path=>{
+  imports.push(path);
+  if(path==='tools/ci/native-repair-admission.mjs')return{qualifyNativeRepair:async options=>{qualifications++;assert.equal(options.head,head);assert.equal(options.synthetic,synthetic);assert.equal(options.prNumber,1170);return{schema:'mid.native-repair-admission.v1',main:base,stable,head,synthetic,qualificationOnly:true,releaseAuthorized:false,writeAuthorized:false};}};
+  if(path==='tools/ci/protected-build-ab.mjs')return{inspectABTriggerFiles:()=>[]};
+  throw Error('candidate premerge collector must never be imported');
+ }});
+ await assert.rejects(nativeRecoveryPlan(api,f.m,{rootSha:head},f.pr,{sha:synthetic,tree:{sha:tree}},{load,pinned:f.pinned}),{name:'Error',message:'MID_RECOVERY_NATIVE_AB'});
+ assert.deepEqual(imports,['tools/ci/native-repair-admission.mjs','tools/ci/protected-build-ab.mjs']);
+ assert.equal(qualifications,2);assert.equal(calls.length,15);
+ assert.equal(calls.filter(p=>p.endsWith('/pulls/1170')).length,2);
+ assert.equal(calls.filter(p=>p.endsWith('actions/workflows/build-parity-qualification.yml')).length,2);
+});
 test('Source reservation uses explicit recovery owner and preserves actual base without retry',async()=>{const f=fixture(),seen=[];const load=async()=>({import:async()=>({githubClaimTransport:()=>({}),acquireAtomicClaim:async p=>{seen.push(p);return {acquired:true};}})});await reserveNativeSource(null,f.m,{runId:300},'fixture-token',{load});assert.equal(seen.length,1);assert.equal(seen[0].owner,'native-recovery-source:300:1');assert.equal(seen[0].scope.baseSha,base);assert.equal(seen[0].scope.epochSha,base);assert.equal(seen[0].scope.version,'0.9.85.603');});
 test('unknown or spent Source reservation never retries',async()=>{const f=fixture();let calls=0;await assert.rejects(reserveNativeSource(null,f.m,{runId:300},'fixture-token',{load:async()=>({import:async()=>({githubClaimTransport:()=>({}),acquireAtomicClaim:async()=>{calls++;return {acquired:false};}})})}),/SOURCE_RESERVATION/);assert.equal(calls,1);});
 
