@@ -17,6 +17,9 @@ async function get(api,p){const r=await api('GET',path(p));if(r?.status!==200)fa
 function nativePlan(rootSha){return {kind:'verified-native-predeploy',stableSha:STABLE,headSha:HEAD,treeSha:TREE,sourceRunId:48998706958,abRunId:48998706908,abAttempt:2,sourceTree:TREE,rootSha,sourceAttempt:1};}
 const approval='MID-RECOVERY-V1 '+OLD_ROOT+' '+digest('sha256',JSON.stringify(EXPECTED));
 function originalRecord(){return {schema:'mid.recovery-reservation.v1',manifest:EXPECTED,treeSha:TREE,approval,native:nativePlan(OLD_ROOT)};}
+export function validateOriginalReservationBytes(bytes,commitMessage){
+ if(!Buffer.isBuffer(bytes)||bytes.toString('utf8')!==JSON.stringify(originalRecord())||commitMessage!=='MID recovery '+digest('sha256',bytes))fail('RESERVATION_BYTES');
+}
 function decode(file,expected,size){
  if(!Number.isSafeInteger(size)||size<1||size>131072||file?.encoding!=='base64'||file.sha!==expected||typeof file.content!=='string'||file.size!==size)fail('BLOB');
  const encoded=file.content.replace(/\n/g,''),bytes=Buffer.from(encoded,'base64');
@@ -78,7 +81,7 @@ export async function qualifyReservationContinuation(api,m,host,plan,{approve}={
  const tree=await get(api,'git/trees/'+RECORD_TREE+'?recursive=1');
  if(tree.sha!==RECORD_TREE||tree.truncated!==false||!Array.isArray(tree.tree)||tree.tree.length!==1||!same(Object.fromEntries(['path','mode','type','sha','size'].map(k=>[k,tree.tree[0][k]])),{path:'recovery.json',mode:'100644',type:'blob',sha:BLOB,size:830}))fail('RESERVATION_TREE');
  const bytes=decode(await get(api,'git/blobs/'+BLOB),BLOB,830);
- if(bytes.toString('utf8')!==JSON.stringify(originalRecord())||commit.message!=='MID recovery '+digest('sha256',bytes))fail('RESERVATION_BYTES');
+ validateOriginalReservationBytes(bytes,commit.message);
  if(!same(run,await get(api,'actions/runs/'+OLD_RUN)))fail('ORIGINAL_DRIFT');
  await fenceReservationContinuation(api,m,host,plan);
  return {schema:'mid.recovery-continuation.v1',originalRunId:OLD_RUN,originalRootSha:OLD_ROOT,reservationRef:REF,reservationCommit:COMMIT,sourceClaimAbsent:true,writeAuthorized:false,releaseAuthorized:false};

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
-import {qualifyReservationContinuation,fenceReservationContinuation,isReservationContinuation} from './reservation-continuation.mjs';
+import {qualifyReservationContinuation,fenceReservationContinuation,isReservationContinuation,validateOriginalReservationBytes} from './reservation-continuation.mjs';
 import {recover,approved,challenge,client,REPO,RID,ROOT,ENVIRONMENT} from './controller.mjs';
 import {acquireAtomicClaim} from '../ci/cd-atomic-claim.mjs';
 const own={id:RID,full_name:REPO},old='af63eb497565b57456c7859246b8c8c79b791e09';
@@ -77,29 +77,45 @@ test('exact signed original reservation qualifies purely by GET with 25 bounded 
  const original=['actions/runs/49006135581','actions/runs/49006135581/approvals','actions/runs/49006135581/attempts/1/jobs?per_page=100','contents/tools/recovery/controller.mjs?ref='+old,'contents/tools/recovery/native-context.mjs?ref='+old,'git/commits/'+commit,'git/trees/'+recordTree+'?recursive=1','git/blobs/'+blob,'actions/runs/49006135581'];
  assert.deepEqual(f.calls.map(c=>c.path.slice(prefix.length)),[...fences,...original,...fences,...fences]);
 });
+for(const [name,change,code] of [
+ ['source consumed',f=>f.state.claim='c'.repeat(40),'SOURCE_CONSUMED'],['reservation ref',f=>f.rows['git/ref/'+ref.slice(5)].object.sha='e'.repeat(40),'RESERVATION_REF'],
+ ['unsigned reservation',f=>f.rows['git/commits/'+commit].verification.verified=false,'RESERVATION_COMMIT'],['wrong signature',f=>f.rows['git/commits/'+commit].verification.reason='invalid','RESERVATION_COMMIT'],
+ ['wrong author',f=>f.rows['git/commits/'+commit].author.email='other@example.test','RESERVATION_COMMIT'],['wrong parent',f=>f.rows['git/commits/'+commit].parents[0].sha='e'.repeat(40),'RESERVATION_COMMIT'],
+ ['extra tree entry',f=>f.rows['git/trees/'+recordTree+'?recursive=1'].tree.push({}),'RESERVATION_TREE'],['truncated tree',f=>f.rows['git/trees/'+recordTree+'?recursive=1'].truncated=true,'RESERVATION_TREE'],
+ ['tampered blob',f=>f.rows['git/blobs/'+blob].content=Buffer.from('x'.repeat(830)).toString('base64'),'BLOB'],
+ ['corrupt blob containing duplicate JSON keys',f=>f.rows['git/blobs/'+blob].content=Buffer.from('{"schema":"x","schema":"mid.recovery-reservation.v1"}').toString('base64'),'BLOB'],
+ ['old approval',f=>f.rows['actions/runs/49006135581/approvals'][0].comment+='x','MID_RECOVERY_APPROVAL'],
+ ['original live',f=>f.rows['actions/runs/49006135581'].status='in_progress','ORIGINAL_RUN'],['original attempt2',f=>f.rows['actions/runs/49006135581'].run_attempt=2,'ORIGINAL_RUN'],
+ ['wrong workflow ID',f=>f.rows['actions/runs/49006135581'].workflow_id++,'ORIGINAL_RUN'],['wrong original timestamp',f=>f.rows['actions/runs/49006135581'].updated_at='2026-12-12T17:55:00Z','ORIGINAL_RUN'],
+ ['wrong original code',f=>f.rows['contents/tools/recovery/controller.mjs?ref='+old].sha='e'.repeat(40),'ORIGINAL_CODE'],
+ ['original jobs incomplete',f=>f.rows['actions/runs/49006135581/attempts/1/jobs?per_page=100'].jobs.pop(),'ORIGINAL_JOBS'],
+ ['receipt was uploaded',f=>f.rows['actions/runs/49006135581/attempts/1/jobs?per_page=100'].jobs[2].steps.at(-1).conclusion='success','ORIGINAL_STEPS'],
+ ['wrong diagnostic phase',f=>f.state.log=f.state.log.replace('full_ab_evidence','candidate_checkout'),'ORIGINAL_LOG'],
+ ['wrong diagnostic code',f=>f.state.log=f.state.log.replace('"status":128','"status":1'),'ORIGINAL_LOG'],
+ ['different manifest',f=>f.state.log=f.state.log.replace('"pr":1170','"pr":1165'),'ORIGINAL_LOG'],
+ ['main drift',f=>f.rows['branches/main'].commit.sha='e'.repeat(40),'REF_DRIFT'],['stable drift',f=>f.rows['branches/mid-stable'].commit.sha='e'.repeat(40),'REF_DRIFT'],
+ ['PR merged',f=>f.rows['pulls/1170'].merged=true,'PR_DRIFT'],['PR head drift',f=>f.rows['pulls/1170'].head.sha='e'.repeat(40),'PR_DRIFT'],
+ ['prior installer',f=>f.rows['actions/workflows/315863138/runs?head_sha='+m.baseSha+'&per_page=100']={total_count:1,workflow_runs:[{id:99}]},'INSTALLER_PRESENT'],
+ ['tag exists',f=>f.rows['git/ref/tags/v0.9.85.604']={},'PUBLICATION_PRESENT'],['catalog exists',f=>f.rows['releases/tags/v0.9.85.604']={},'PUBLICATION_PRESENT']
+])test('continuation rejects '+name+' without mutation',async()=>{const f=fixture();change(f);await assert.rejects(qualifyReservationContinuation(f.api,m,f.host,f.plan,{approve:approved}),{message:code.startsWith('MID_')?code:'MID_RECOVERY_CONTINUATION_'+code});assert(f.calls.every(c=>c.method==='GET'));});
+test('fixed original canonical bytes and commit message pass the actual production byte validator',()=>{
+ const bytes=Buffer.from(JSON.stringify(fixture().record));
+ assert.doesNotThrow(()=>validateOriginalReservationBytes(bytes,'MID recovery '+hash(bytes)));
+});
 for(const [name,change] of [
- ['source consumed',f=>f.state.claim='c'.repeat(40)],['reservation ref',f=>f.rows['git/ref/'+ref.slice(5)].object.sha='e'.repeat(40)],
- ['unsigned reservation',f=>f.rows['git/commits/'+commit].verification.verified=false],['wrong signature',f=>f.rows['git/commits/'+commit].verification.reason='invalid'],
- ['wrong author',f=>f.rows['git/commits/'+commit].author.email='other@example.test'],['wrong parent',f=>f.rows['git/commits/'+commit].parents[0].sha='e'.repeat(40)],
- ['extra tree entry',f=>f.rows['git/trees/'+recordTree+'?recursive=1'].tree.push({})],['truncated tree',f=>f.rows['git/trees/'+recordTree+'?recursive=1'].truncated=true],
- ['tampered blob',f=>f.rows['git/blobs/'+blob].content=Buffer.from('x'.repeat(830)).toString('base64')],
- ['duplicate JSON keys',f=>f.rows['git/blobs/'+blob].content=Buffer.from('{"schema":"x","schema":"mid.recovery-reservation.v1"}').toString('base64')],
- ['old approval',f=>f.rows['actions/runs/49006135581/approvals'][0].comment+='x'],
- ['original live',f=>f.rows['actions/runs/49006135581'].status='in_progress'],['original attempt2',f=>f.rows['actions/runs/49006135581'].run_attempt=2],
- ['wrong workflow ID',f=>f.rows['actions/runs/49006135581'].workflow_id++],['wrong original timestamp',f=>f.rows['actions/runs/49006135581'].updated_at='2026-12-12T17:55:00Z'],
- ['wrong original code',f=>f.rows['contents/tools/recovery/controller.mjs?ref='+old].sha='e'.repeat(40)],
- ['original jobs incomplete',f=>f.rows['actions/runs/49006135581/attempts/1/jobs?per_page=100'].jobs.pop()],
- ['receipt was uploaded',f=>f.rows['actions/runs/49006135581/attempts/1/jobs?per_page=100'].jobs[2].steps.at(-1).conclusion='success'],
- ['wrong diagnostic phase',f=>f.state.log=f.state.log.replace('full_ab_evidence','candidate_checkout')],
- ['wrong diagnostic code',f=>f.state.log=f.state.log.replace('"status":128','"status":1')],
- ['different manifest',f=>f.state.log=f.state.log.replace('"pr":1170','"pr":1165')],
- ['main drift',f=>f.rows['branches/main'].commit.sha='e'.repeat(40)],['stable drift',f=>f.rows['branches/mid-stable'].commit.sha='e'.repeat(40)],
- ['PR merged',f=>f.rows['pulls/1170'].merged=true],['PR head drift',f=>f.rows['pulls/1170'].head.sha='e'.repeat(40)],
- ['prior installer',f=>f.rows['actions/workflows/315863138/runs?head_sha='+m.baseSha+'&per_page=100']={total_count:1,workflow_runs:[{id:99}]}],
- ['tag exists',f=>f.rows['git/ref/tags/v0.9.85.604']={}],['catalog exists',f=>f.rows['releases/tags/v0.9.85.604']={}]
-])test('continuation rejects '+name+' without mutation',async()=>{const f=fixture();change(f);await assert.rejects(qualifyReservationContinuation(f.api,m,f.host,f.plan,{approve:approved}));assert(f.calls.every(c=>c.method==='GET'));});
+ ['duplicate key',s=>s.replace('{"schema":','{"schema":"other","schema":')],
+ ['noncanonical whitespace',s=>JSON.stringify(JSON.parse(s),null,2)],
+ ['extra key',s=>JSON.stringify({...JSON.parse(s),extra:true})]
+])test('fixed byte validator rejects '+name+' independently of the preceding pinned Git-blob guard',()=>{
+ const bytes=Buffer.from(change(JSON.stringify(fixture().record)));
+ assert.throws(()=>validateOriginalReservationBytes(bytes,'MID recovery '+hash(bytes)),{message:'MID_RECOVERY_CONTINUATION_RESERVATION_BYTES'});
+});
+test('fixed byte validator rejects a wrong commit message for original canonical bytes',()=>{
+ const bytes=Buffer.from(JSON.stringify(fixture().record));
+ assert.throws(()=>validateOriginalReservationBytes(bytes,'MID recovery '+'0'.repeat(64)),{message:'MID_RECOVERY_CONTINUATION_RESERVATION_BYTES'});
+});
 test('unknown HTTP absence and original run drift are fail-closed',async()=>{
- for(const drift of [false,true]){const f=fixture();let reads=0;const api=async(method,path,body)=>{const r=await f.api(method,path,body);if(path.endsWith('/'+sourceRef.slice(5))&&!drift)return {status:403,data:{message:'Forbidden'}};if(path.endsWith('/actions/runs/49006135581')&&++reads===2)r.data.updated_at='2026-12-12T17:55:00Z';return r;};api.readBotLog=f.api.readBotLog;await assert.rejects(qualifyReservationContinuation(api,m,f.host,f.plan,{approve:approved}));assert(f.calls.every(c=>c.method==='GET'));}
+ for(const drift of [false,true]){const f=fixture();let reads=0;const api=async(method,path,body)=>{const r=await f.api(method,path,body);if(path.endsWith('/'+sourceRef.slice(5))&&!drift)return {status:403,data:{message:'Forbidden'}};if(path.endsWith('/actions/runs/49006135581')&&++reads===2)r.data.updated_at='2026-12-12T17:55:00Z';return r;};api.readBotLog=f.api.readBotLog;await assert.rejects(qualifyReservationContinuation(api,m,f.host,f.plan,{approve:approved}),{message:'MID_RECOVERY_CONTINUATION_'+(drift?'ORIGINAL_DRIFT':'SOURCE_CONSUMED')});assert(f.calls.every(c=>c.method==='GET'));}
 });
 test('actual controller adopts no reservation write, consumes Source once, then merges and dispatches under NEW owner',async()=>{
  const f=fixture(),r=await recover(f.api,m,f.host,pins,f);
@@ -109,33 +125,33 @@ test('actual controller adopts no reservation write, consumes Source once, then 
 });
 test('lost Source claim POST consumes authority and never merges, dispatches or replays',async()=>{
  const f=fixture();f.state.loseSourceResponse=true;
- await assert.rejects(recover(f.api,m,f.host,pins,f),/SOURCE_RESERVATION/);
+ await assert.rejects(recover(f.api,m,f.host,pins,f),{message:'MID_RECOVERY_NATIVE_SOURCE_RESERVATION'});
  assert(f.state.claim);assert.equal(f.calls.filter(c=>c.path==='SOURCE_REF').length,1);assert(!f.state.merged);
- const before=f.calls.length;await assert.rejects(recover(f.api,m,{...f.host,runId:f.host.runId+1},pins,f),/SOURCE_CONSUMED/);
+ const before=f.calls.length;await assert.rejects(recover(f.api,m,{...f.host,runId:f.host.runId+1},pins,f),{message:'MID_RECOVERY_CONTINUATION_SOURCE_CONSUMED'});
  assert(f.calls.slice(before).every(c=>c.method==='GET'));
 });
 test('failure after the first Source claim cannot replay through a newly approved continuation run',async()=>{
  const f=fixture(),inspect=f.inspect;let phases=0;
  f.inspect=async(...args)=>{if(++phases===3)throw Error('FINAL_QUALIFICATION_FAILED');return inspect(...args);};
- await assert.rejects(recover(f.api,m,f.host,pins,f),/FINAL_QUALIFICATION_FAILED/);
+ await assert.rejects(recover(f.api,m,f.host,pins,f),{message:'FINAL_QUALIFICATION_FAILED'});
  assert(f.state.claim);assert(!f.state.merged);assert(!f.calls.some(c=>c.method==='DISPATCH'));
  f.inspect=inspect;const before=f.calls.length;
- await assert.rejects(recover(f.api,m,{...f.host,runId:f.host.runId+1},pins,f),/SOURCE_CONSUMED/);
+ await assert.rejects(recover(f.api,m,{...f.host,runId:f.host.runId+1},pins,f),{message:'MID_RECOVERY_CONTINUATION_SOURCE_CONSUMED'});
  assert(f.calls.slice(before).every(c=>c.method==='GET'));
 });
 test('last mutable fence blocks reference drift before the first Source mutation',async()=>{
  const f=fixture(),inspect=f.inspect;let phases=0;
  f.inspect=async(...args)=>{const r=await inspect(...args);if(++phases===2)f.rows['branches/main'].commit.sha='e'.repeat(40);return r;};
- await assert.rejects(recover(f.api,m,f.host,pins,f),/REF_DRIFT/);
+ await assert.rejects(recover(f.api,m,f.host,pins,f),{message:'MID_RECOVERY_CONTINUATION_REF_DRIFT'});
  assert(f.calls.every(c=>c.method==='GET'));
 });
 test('a missing new native owner approval still stops the actual controller before any mutation',async()=>{
  const f=fixture();f.inspect=async()=>approved([],m,f.host);
- await assert.rejects(recover(f.api,m,f.host,pins,f),/APPROVAL_HISTORY/);assert.equal(f.calls.length,0);
+ await assert.rejects(recover(f.api,m,f.host,pins,f),{message:'MID_RECOVERY_APPROVAL_HISTORY'});assert.equal(f.calls.length,0);
 });
 test('old root/run replay, new attempts and changed native qualification never enter continuity',async()=>{
  for(const change of [f=>f.host.rootSha=old,f=>f.host.runId=49006135581,f=>f.host.attempt='2',f=>f.plan.native.abAttempt=1,f=>f.plan.native.sourceAttempt=2,f=>f.plan.native.rootSha=old]){
-  const f=fixture();change(f);await assert.rejects(qualifyReservationContinuation(f.api,m,f.host,f.plan,{approve:approved}),/SCOPE/);assert.equal(f.calls.length,0);
+  const f=fixture();change(f);await assert.rejects(qualifyReservationContinuation(f.api,m,f.host,f.plan,{approve:approved}),{message:'MID_RECOVERY_CONTINUATION_SCOPE'});assert.equal(f.calls.length,0);
  }
 });
 test('two approved controller runs share one atomic Source claim; only one can merge or dispatch',async()=>{
@@ -143,17 +159,17 @@ test('two approved controller runs share one atomic Source claim; only one can m
  const reserveSource=async(...args)=>{if(++arrivals===2)release();await barrier;return reserve(...args);};
  const results=await Promise.allSettled([f.host,{...f.host,runId:f.host.runId+1}].map(h=>recover(f.api,m,h,pins,{...f,reserveSource})));
  assert.equal(results.filter(r=>r.status==='fulfilled').length,1);assert.equal(results.filter(r=>r.status==='rejected').length,1);
+ assert.equal(results.find(r=>r.status==='rejected').reason.message,'MID_RECOVERY_NATIVE_SOURCE_RESERVATION');
  assert.equal(f.calls.filter(c=>c.method==='PUT').length,1);assert.equal(f.calls.filter(c=>c.method==='DISPATCH').length,1);
 });
 test('new schema fields or operation cannot silently enter the incident-only continuation',()=>{
  for(const other of [{...m,operation:'continue'},{...m,continuation:true},{...m,sourceRunId:m.sourceRunId+1},{...m,pr:1165}])assert.equal(isReservationContinuation(other),false);
  assert.equal(isReservationContinuation(m),true);
 });
-test('33 exact continuation GETs replace 5 reservation requests; justified worst case 447-5+33=475 is enforced',async()=>{
+test('continuation trace measures 33 GETs and the native client enforces its configured 475-request ceiling',async()=>{
  const f=fixture();await qualifyReservationContinuation(f.api,m,f.host,f.plan,{approve:approved});await fenceReservationContinuation(f.api,m,f.host,f.plan);
  assert.equal(f.calls.length,33);assert(f.calls.every(c=>c.method==='GET'));
- assert.equal(447-5+f.calls.length,475);
  const api=client('fixture-token-only',async(url)=>({status:200,url,redirected:false,headers:new Headers({'content-type':'application/json'}),body:new Response('{}').body}),undefined,{nativeRecovery:true});
  for(let i=0;i<475;i++)await api('GET',prefix+'branches/main');
- await assert.rejects(api('GET',prefix+'branches/main'),/MID_RECOVERY_REQUEST$/);
+ await assert.rejects(api('GET',prefix+'branches/main'),{message:'MID_RECOVERY_REQUEST'});
 });
