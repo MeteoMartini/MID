@@ -295,7 +295,7 @@ const knownDownstreamFailures=new Set(["MID_CLAIM_BASE_UNVERIFIED","MID_CLAIM_BL
 export function recoveryFailureCode(error){
  const message=typeof error?.message==='string'?error.message:'';
  if(/^MID_RECOVERY_[A-Z_]+$/.test(message)||knownDownstreamFailures.has(message))return message;
- if(message.startsWith('MID_NATIVE_DISPATCH_RUN_IDENTITY_'))return 'MID_NATIVE_DISPATCH_RUN_IDENTITY';
+ if(message==='MID_NATIVE_DISPATCH_RUN_IDENTITY'||message.startsWith('MID_NATIVE_DISPATCH_RUN_IDENTITY_'))return 'MID_NATIVE_DISPATCH_RUN_IDENTITY';
  if(message.startsWith('MID_INSTALL_DISPATCH_PR_'))return 'MID_INSTALL_DISPATCH_PR_IDENTITY';
  return 'MID_RECOVERY_UNVERIFIED';
 }
