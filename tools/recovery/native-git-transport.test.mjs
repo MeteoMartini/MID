@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,readdirSync,lstatSync,existsSync,symlinkSync,rmSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,readdirSync,lstatSync,existsSync,symlinkSync,renameSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {nativeCandidateRun,nativeGitError,nativeGitDiagnostic} from './native-git-transport.mjs';
@@ -60,6 +60,59 @@ test('failed immutable fetch is never cached as success and never retried in tha
   let calls=0;const run=nativeCandidateRun(f.dir,f.env,{origin:'file://'+f.remote,storeParent:f.root,invoke:(cmd,args,options)=>{if(args.includes('fetch')){calls++;throw Object.assign(Error('raw SECRET'),{status:128,stderr:'fatal: not our ref SECRET'})}return f.invoke(cmd,args,options)}});
   for(let i=0;i<2;i++)assert.throws(()=>run('git',f.args,{cwd:f.dir}),{name:'Error',message:'MID_RECOVERY_NATIVE_GIT_FETCH_REMOTE_REF'});
   assert.equal(calls,1);assert.equal(existsSync(join(f.dir,'.git/objects/info/alternates')),false);
+  assert.deepEqual(readdirSync(f.root).filter(n=>n.startsWith('mid-native-object-')),[]);
+ }finally{f.clean()}
+});
+test('a later failed acquisition removes only its unattached store and preserves attached readers',()=>{
+ const f=fixture();try{
+  const run=nativeCandidateRun(f.dir,f.env,{origin:'file://'+f.remote,storeParent:f.root,invoke:(cmd,args,options)=>{
+   if(args.includes('fetch')&&args.at(-1)===f.parent)throw Object.assign(Error('SECRET'),{status:128,stderr:'fatal: not our ref SECRET'});
+   return f.invoke(cmd,args,options);
+  }});
+  run('git',f.args,{cwd:f.dir});const alt=join(f.dir,'.git/objects/info/alternates'),before=readFileSync(alt,'utf8');
+  assert.throws(()=>run('git',[...f.args.slice(0,-1),f.parent],{cwd:f.dir}),{name:'Error',message:'MID_RECOVERY_NATIVE_GIT_FETCH_REMOTE_REF'});
+  assert.equal(readFileSync(alt,'utf8'),before);assert.equal(readdirSync(f.root).filter(n=>n.startsWith('mid-native-object-')).length,1);
+  assert.equal(run('git',['show',f.sha+':evidence.txt'],{cwd:f.dir,encoding:'utf8'}),'immutable original bytes\n');
+ }finally{f.clean()}
+});
+for(const [errno,cause]of[['ENOSPC','SPACE'],['EDQUOT','SPACE'],['EACCES','ACCESS'],['EPERM','ACCESS'],['EIO','STORE'],['EFBIG','STORE'],['EINTR','STORE'],['UNRECOGNIZED_FS_ERRNO','STORE']])test('filesystem '+errno+' is fixed before caching and cleans owned temporary files',()=>{
+ const f=fixture();try{
+  const foreign=join(f.dir,'.git/objects/info/alternates.foreign');writeFileSync(foreign,'preserve foreign evidence');let attempts=0;
+  const run=nativeCandidateRun(f.dir,f.env,{origin:'file://'+f.remote,storeParent:f.root,invoke:f.invoke,attachAlternates:()=>{attempts++;throw Object.assign(Error('SECRET /private/path https://private.invalid'),{code:errno,syscall:'rename',path:'/private/path',stderr:'SECRET'})}});
+  const code='MID_RECOVERY_NATIVE_GIT_STORE'+(cause==='STORE'?'':'_'+cause);
+  for(let i=0;i<2;i++)assert.throws(()=>run('git',f.args,{cwd:f.dir}),{name:'Error',message:code});
+  assert.equal(attempts,1);assert.equal(f.calls.filter(c=>c.args.includes('fetch')).length,1);
+  assert.deepEqual(readdirSync(f.root).filter(n=>n.startsWith('mid-native-object-')),[]);
+  assert.deepEqual(readdirSync(join(f.dir,'.git/objects/info')),['alternates.foreign']);assert.equal(readFileSync(foreign,'utf8'),'preserve foreign evidence');
+  const diagnostic=nativeRecoveryDiagnostic('full_ab_evidence',Error(code));assert.equal(diagnostic.gitCause,cause);
+  for(const secret of ['SECRET','/private/path','private.invalid','stderr','message'])assert.equal(JSON.stringify(diagnostic).includes(secret),false);
+ }finally{f.clean()}
+});
+test('real mkdtemp filesystem failure before acquisition is fixed and consumes the SHA',()=>{
+ const f=fixture();try{
+  const parent=join(f.root,'missing-SECRET'),run=nativeCandidateRun(f.dir,f.env,{origin:'file://'+f.remote,storeParent:parent,invoke:f.invoke});
+  assert.throws(()=>run('git',f.args,{cwd:f.dir}),{name:'Error',message:'MID_RECOVERY_NATIVE_GIT_STORE'});
+  mkdirSync(parent);assert.throws(()=>run('git',f.args,{cwd:f.dir}),{name:'Error',message:'MID_RECOVERY_NATIVE_GIT_STORE'});
+  assert.equal(f.calls.filter(c=>c.args.includes('fetch')).length,0);assert.deepEqual(readdirSync(parent),[]);
+ }finally{f.clean()}
+});
+test('a store already linked before final validation failure must never be removed',()=>{
+ const f=fixture();try{
+  const run=nativeCandidateRun(f.dir,f.env,{origin:'file://'+f.remote,storeParent:f.root,invoke:(cmd,args,options)=>args[0]==='--no-replace-objects'&&args.includes('cat-file')?Buffer.from('invalid commit bytes'):f.invoke(cmd,args,options)});
+  assert.throws(()=>run('git',f.args,{cwd:f.dir}),{name:'Error',message:'MID_RECOVERY_NATIVE_GIT_OBJECT_IDENTITY'});
+  const objects=readFileSync(join(f.dir,'.git/objects/info/alternates'),'utf8').trim();assert.equal(existsSync(objects),true);
+  assert.equal(readdirSync(f.root).filter(n=>n.startsWith('mid-native-object-')).length,1);
+  assert.equal(execFileSync('git',['show',f.sha+':evidence.txt'],{cwd:f.dir,env:f.env,encoding:'utf8'}),'immutable original bytes\n');
+ }finally{f.clean()}
+});
+test('rename committed then EIO preserves the referenced store and consumes the failed SHA',()=>{
+ const f=fixture();try{
+  let attempts=0;const run=nativeCandidateRun(f.dir,f.env,{origin:'file://'+f.remote,storeParent:f.root,invoke:f.invoke,attachAlternates:(from,to)=>{attempts++;renameSync(from,to);throw Object.assign(Error('SECRET /private/path'),{code:'EIO',syscall:'rename'})}});
+  for(let i=0;i<2;i++)assert.throws(()=>run('git',f.args,{cwd:f.dir}),{name:'Error',message:'MID_RECOVERY_NATIVE_GIT_STORE'});
+  assert.equal(attempts,1);assert.equal(f.calls.filter(c=>c.args.includes('fetch')).length,1);
+  const alt=join(f.dir,'.git/objects/info/alternates'),objects=readFileSync(alt,'utf8').trim();assert.equal(existsSync(objects),true);
+  assert.deepEqual(readdirSync(join(f.dir,'.git/objects/info')),['alternates']);
+  assert.equal(execFileSync('git',['show',f.sha+':evidence.txt'],{cwd:f.dir,env:f.env,encoding:'utf8'}),'immutable original bytes\n');
  }finally{f.clean()}
 });
 test('nonexact arguments, ref names, extra options, depth and cwd are rejected before any fetch',()=>{
