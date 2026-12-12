@@ -92,10 +92,14 @@ test('uses platform-selected effort without disabling otherwise available Copilo
 test('routes simple tasks directly without needing Copilot evidence', () => {
   const input = eligibleInput({
     task: { complexity: 'simple' },
-    evidence: undefined,
-    github: undefined,
-    copilot: undefined,
   });
+  // The factory merges section defaults; undefined overrides do not remove them.
+  delete input.evidence;
+  delete input.github;
+  delete input.copilot;
+  assert.equal(Object.hasOwn(input, 'evidence'), false);
+  assert.equal(Object.hasOwn(input, 'github'), false);
+  assert.equal(Object.hasOwn(input, 'copilot'), false);
   const output = evaluateCopilotPreflight(input, { now: NOW });
   assert.equal(output.decision, 'DIRECT_SUFFICIENT');
   assert.equal(output.reasonCode, 'SIMPLE_TASK');
