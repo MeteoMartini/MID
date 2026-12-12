@@ -1,0 +1,82 @@
+{
+  "schema": "mid.native-recovery-candidate.v1",
+  "pr": 1165,
+  "baseSha": "9fb791352e7b11f89d243f644c3fce8c457f9cf9",
+  "stableSha": "b8d6fc27364fdc86dbec6d560ab727e1ff4394f0",
+  "headSha": "92e1cc98c5dfb196cca4922f2cff455683b97010",
+  "treeSha": "2a3ca42d99b42d69f0ffa5e6a524dd7db47e7cea",
+  "files": [
+    {
+      "path": ".github/workflows/build-parity-qualification.yml",
+      "sha": "21e7edf9d79f74f77403f4344e245f782ed92674"
+    },
+    {
+      "path": "ci/github/workflows/build-parity-qualification.yml",
+      "sha": "21e7edf9d79f74f77403f4344e245f782ed92674"
+    },
+    {
+      "path": "docs/releases/MID_RELEASE_TRAIN_PREPARATION.md",
+      "sha": "4296a05fd35a6c2f612033cbcf15247614cc9435"
+    },
+    {
+      "path": "scripts/test-build-parity-0985377.mjs",
+      "sha": "14e103cce43cfa294c548be948f6ff7fac586af7"
+    },
+    {
+      "path": "scripts/test-release-train-plan-0985376.mjs",
+      "sha": "b6d44ab8f6921c18acfa2392c1b22ce7995fa2a2"
+    },
+    {
+      "path": "tools/ci/git-native-shadow/release-identity-v2.mjs",
+      "sha": "b5bccd585a5bc207aed71d24cdb8a4388e748360"
+    },
+    {
+      "path": "tools/ci/installer-build-inputs.test.mjs",
+      "sha": "56d333f2253f286ff27c8f5d4574756ae01ddd75"
+    },
+    {
+      "path": "tools/ci/mid-installer-dispatch.mjs",
+      "sha": "70ff74ff39e6af72eee1a6417e821c4959b20209"
+    },
+    {
+      "path": "tools/ci/native-installer-dispatch.mjs",
+      "sha": "cceafe254ddf93d397b8cfa4664428585690e94c"
+    },
+    {
+      "path": "tools/ci/native-installer-observation.mjs",
+      "sha": "e01342fe4f7873991d3a96ed8a36acb369b01e2c"
+    },
+    {
+      "path": "tools/ci/native-recovery-authority.mjs",
+      "sha": "1bbba4d02a9e281867c3fc4b2a1c775bea7ea3f1"
+    },
+    {
+      "path": "tools/ci/native-recovery-authority.test.mjs",
+      "sha": "a261d7c39a3ff79e320d26fad9e0ec43d45e5ccf"
+    },
+    {
+      "path": "tools/ci/native-repair-admission.mjs",
+      "sha": "c73e6af4e6e7b568d69a885c228218bd4cae2425"
+    },
+    {
+      "path": "tools/ci/native-repair-admission.test.mjs",
+      "sha": "7504669c48c17206e7672c5c692dd09bfbf2bdf4"
+    },
+    {
+      "path": "tools/ci/premerge-ab-admission.mjs",
+      "sha": "607facdc8fd7d9aa23b6378f5aaa21d4205430a6"
+    },
+    {
+      "path": "tools/ci/premerge-ab-admission.test.mjs",
+      "sha": "15821ac08df43b2c33dd2306f3f66a8b8590135e"
+    },
+    {
+      "path": "tools/ci/protected-build-ab.mjs",
+      "sha": "21566e0a9c103cbd8dedca24e0ca7528fd3ac14b"
+    },
+    {
+      "path": "tools/ci/protected-source-attestation.mjs",
+      "sha": "8ba837b5222548dbd64fded2beb4152a8fcbf6c7"
+    }
+  ]
+}
