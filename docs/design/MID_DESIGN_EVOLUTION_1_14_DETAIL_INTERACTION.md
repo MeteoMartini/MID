@@ -82,6 +82,12 @@ Vite and all existing distribution/startup, feature and main-bundle limits remai
 unchanged. Exact final HEAD, tree, run IDs and measurements belong in the PR
 handoff and external evidence; exploratory runs are not exact-HEAD CI evidence.
 
+The historical CSS integrity guard separately pins the complete current and
+predecessor owner blobs. It reverses only the six exactly reviewed new rules in
+its historical AST, retains the immutable .169 fingerprint and verifies the real
+production aggregate independently. Nine source/AST mutation controls reject
+changed values, extra or duplicated rules and reordered declarations/rules.
+
 This browser evidence does not establish native iOS/Android, WidgetKit, physical
 devices, Safari/VoiceOver or full WCAG conformance. Double root text size is not a
 claim of native Dynamic Type coverage. Existing chart-wide keyboard/focus-return

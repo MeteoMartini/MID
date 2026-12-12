@@ -699,6 +699,55 @@ for(const entry of originalEntries){
  historicalFourteenRestored++;
 }
 assert.equal(historicalFourteenRestored,1,'Exactly one 14d candidate may be reverted in historical comparison AST');
+// Design Evolution 1.14: pin the complete reviewed owner and reconstruct its
+// exact predecessor before removing only the six added rules from this historical
+// AST. The actual entries, generated aggregate and immutable .169 golden stay intact.
+const reviewedEnsembleDetailFile='src/midC18EnsembleInteractionPolish.css';
+const reviewedEnsembleDetailAdded=`/* Design Evolution 1.14: interactive chart details keep their own controls reachable. */
+.ensemble-pro-tooltip>.ensemble-info-close{font-size:var(--mid-text-xs,12px);margin-bottom:6px}
+.ensemble-pro-tooltip .ensemble-hazard-context>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:6px 0;color:var(--text);font-size:var(--mid-text-xs,12px);font-weight:750;cursor:pointer}
+.ensemble-pro-tooltip .ensemble-hazard-context>summary>svg{flex-shrink:0}
+.ensemble-pro-tooltip :is(.ensemble-info-close,.ensemble-hazard-context>summary):focus-visible,.ensemble-desktop-tooltip-layer>.ensemble-desktop-tooltip-close:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ensemble-desktop-tooltip-layer>.ensemble-desktop-tooltip-close{width:44px;height:44px;background:var(--s2);color:var(--text);border:1px solid var(--border)}
+.ensemble-desktop-tooltip-layer>.ensemble-pro-tooltip{width:100%!important;max-width:100%!important;padding-top:52px!important;padding-right:11px}
+`;
+const reviewedEnsembleDetailRules=postcss.parse(reviewedEnsembleDetailAdded).nodes.filter(node=>node.type==='rule').map(rule=>rule.toString());
+assert.equal(reviewedEnsembleDetailRules.length,6,'Ensemble detail: exactly six reviewed rules');
+function restoreReviewedEnsembleDetailCss(entry){
+ assert.equal(entry.file,reviewedEnsembleDetailFile,'Ensemble detail: exact source owner');
+ assert.equal(cssGitBlobSha(entry.original),'fc1bdfeb650bfa4965893f11dbd7ee954d50d9c3','Ensemble detail: complete reviewed current source drift');
+ assert.equal(entry.original.split(reviewedEnsembleDetailAdded).length,2,'Ensemble detail: exact added block must occur once');
+ assert.ok(entry.original.endsWith(reviewedEnsembleDetailAdded),'Ensemble detail: reviewed block must retain its trailing order');
+ const historicalCss=entry.original.slice(0,-reviewedEnsembleDetailAdded.length);
+ assert.equal(cssGitBlobSha(historicalCss),'c8ca11ff583e2e8fa66c00e6c6dcf33acbf3e0d8','Ensemble detail: exact predecessor source reconstruction');
+ const rules=entry.tree.nodes.slice(-6);
+ assert.deepEqual(rules.map(rule=>[rule.type,rule.toString()]),reviewedEnsembleDetailRules.map(rule=>['rule',rule]),'Ensemble detail: six ordered reviewed AST rules must match exactly');
+ for(const rule of rules)rule.remove();
+ assert.equal(cssCascadeFingerprint([entry]),cssCascadeFingerprint([{tree:postcss.parse(historicalCss)}]),'Ensemble detail: every remaining historical declaration and its order must match');
+ return historicalCss;
+}
+const reviewedEnsembleDetailOwners=originalEntries.filter(entry=>entry.file===reviewedEnsembleDetailFile);
+assert.equal(reviewedEnsembleDetailOwners.length,1,'Ensemble detail: exactly one historical comparison owner');
+const reviewedEnsembleDetailCurrent=reviewedEnsembleDetailOwners[0].original;
+const reviewedEnsembleDetailFirstPair=reviewedEnsembleDetailRules.slice(0,2).join('\n');
+const reviewedEnsembleDetailMutations=[
+ ['value',reviewedEnsembleDetailCurrent.replace('margin-bottom:6px','margin-bottom:7px')],
+ ['duplicate rule',reviewedEnsembleDetailCurrent+reviewedEnsembleDetailRules[0]+'\n'],
+ ['additional rule',reviewedEnsembleDetailCurrent+'.ensemble-detail-unreviewed{color:red}\n'],
+ ['rule order',reviewedEnsembleDetailCurrent.replace(reviewedEnsembleDetailFirstPair,[reviewedEnsembleDetailRules[1],reviewedEnsembleDetailRules[0]].join('\n'))]
+];
+for(const [name,mutated] of reviewedEnsembleDetailMutations){
+ assert.notEqual(mutated,reviewedEnsembleDetailCurrent,'Ensemble detail: effective negative control '+name);
+ assert.throws(()=>restoreReviewedEnsembleDetailCss({file:reviewedEnsembleDetailFile,original:mutated,tree:postcss.parse(mutated)}),/Ensemble detail: complete reviewed current source drift/,'Ensemble detail: source must reject '+name);
+ // Keep the source pin valid to exercise the independent AST guards as well.
+ assert.throws(()=>restoreReviewedEnsembleDetailCss({file:reviewedEnsembleDetailFile,original:reviewedEnsembleDetailCurrent,tree:postcss.parse(mutated)}),/Ensemble detail:/,'Ensemble detail: AST must reject '+name);
+}
+const reviewedEnsembleDetailHistoricalOrder=postcss.parse(reviewedEnsembleDetailCurrent);
+const reviewedEnsembleDetailOldRules=reviewedEnsembleDetailHistoricalOrder.nodes.filter(node=>node.type==='rule');
+reviewedEnsembleDetailOldRules[0].before(reviewedEnsembleDetailOldRules[1]);
+assert.throws(()=>restoreReviewedEnsembleDetailCss({file:reviewedEnsembleDetailFile,original:reviewedEnsembleDetailCurrent,tree:reviewedEnsembleDetailHistoricalOrder}),/Ensemble detail: every remaining historical declaration and its order must match/,'Ensemble detail: historical rule order must remain immutable');
+restoreReviewedEnsembleDetailCss(reviewedEnsembleDetailOwners[0]);
+console.log('Ensemble detail historical CSS: exact current/predecessor blobs, six reviewed AST rules, nine source/AST mutation controls passed.');
 const originalRemoved=consolidateCssCascade(originalEntries);
 assert.equal(originalRemoved.length,baseline.removedIdenticalCssDeclarations);
 assert.equal(cssCascadeFingerprint(originalEntries),baseline.cssCascadeSha256,'Original canonical CSS cascade diverged from .169');
