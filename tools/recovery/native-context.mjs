@@ -1,3 +1,4 @@
+import {nativeCandidateRun,nativeGitError,nativeGitDiagnostic} from './native-git-transport.mjs';
 import {collectOwnerPremergeABAdmission,ownerABFailureCodes} from './native-ab-admission.mjs';
 // Existing protected maintenance root: native counterrelease adapter.
 // Candidate code is loaded only after ordinary Source/review preflight and
@@ -27,10 +28,11 @@ export function nativeRecoveryDiagnostic(stage,error){
  if(!['candidate_checkout','collector_import','artifact_download','full_ab_evidence'].includes(stage))throw Error('MID_RECOVERY_NATIVE_DIAGNOSTIC_STAGE');
  const stderr=typeof error?.stderr==='string'?error.stderr:Buffer.isBuffer(error?.stderr)?error.stderr.toString('utf8'):'';
  const http=stderr.match(/\bHTTP ([1-5][0-9]{2})\b/),message=typeof error?.message==='string'?error.message:'';
+ const git=nativeGitDiagnostic(error);
  const family=/^MID_(?:NATIVE_REPAIR|NATIVE_COUNTERRELEASE|PREMERGE_AB|PROTECTED_AB)_/.exec(message)?.[0]??(message.startsWith('Gate parity observation rejected:')?'GATE_PARITY':null);
- return {schema:'mid.native-recovery-diagnostic.v1',stage,errorClass:['Error','TypeError','RangeError','SyntaxError'].includes(error?.name)?error.name:'OTHER',code:['ENOENT','EACCES','ENOBUFS','ETIMEDOUT','ERR_MODULE_NOT_FOUND'].includes(error?.code)?error.code:null,status:Number.isInteger(error?.status)&&error.status>=0&&error.status<=255?error.status:null,httpStatus:http?Number(http[1]):null,reason:ownerABFailureCodes.has(message)?message:/Could not resolve host/.test(stderr)?'DNS':/SSL certificate problem/.test(stderr)?'TLS':/Failed to connect/.test(stderr)?'CONNECTION':/unknown flag/.test(stderr)?'CLI_CAPABILITY':family};
+ return {schema:'mid.native-recovery-diagnostic.v1',stage,errorClass:['Error','TypeError','RangeError','SyntaxError'].includes(error?.name)?error.name:'OTHER',code:['ENOENT','EACCES','ENOBUFS','ETIMEDOUT','ERR_MODULE_NOT_FOUND'].includes(error?.code)?error.code:null,status:Number.isInteger(error?.status)&&error.status>=0&&error.status<=255?error.status:null,httpStatus:http?Number(http[1]):null,...(git?{gitOperation:git.operation,gitCause:git.cause}:{}),reason:git?'GIT':ownerABFailureCodes.has(message)?message:/Could not resolve host/.test(stderr)?'DNS':/SSL certificate problem/.test(stderr)?'TLS':/Failed to connect/.test(stderr)?'CONNECTION':/unknown flag/.test(stderr)?'CLI_CAPABILITY':family};
 }
-async function nativePhase(stage,run){try{return await run();}catch(e){console.error(JSON.stringify(nativeRecoveryDiagnostic(stage,e)));throw e;}}
+async function nativePhase(stage,run){try{return await run();}catch(e){const error=nativeGitError(e);console.error(JSON.stringify(nativeRecoveryDiagnostic(stage,error)));throw error;}}
 export function nativeIncident(m,stable){return m.pr===1170&&m.operation==='recover'&&m.baseSha===BASE&&stable===STABLE;}
 export function validateNativeCandidatePins(m,pr,files,p=pins()){
  if(p.schema!=='mid.native-recovery-candidate.v1'||p.baseSha!==BASE||p.stableSha!==STABLE||p.pr!==1170||m.baseSha!==p.baseSha||m.pr!==p.pr||m.headSha!==p.headSha||!sha(p.headSha)||!sha(p.treeSha)||!Array.isArray(p.files)||p.files.length!==10||new Set(p.files.map(f=>f.path)).size!==p.files.length)fail('PINS');
@@ -47,7 +49,7 @@ function candidate(m){
  if(cache.has(m.headSha))return cache.get(m.headSha);
  const dir=mkdtempSync(join(tmpdir(),'mid-native-root-'));
  const env=nativeCandidateEnvironment(process.env,dir);
- const run=(cmd,args,options={})=>execFileSync(cmd,args,{...options,env:cmd==='gh'?process.env:env});
+ const run=nativeCandidateRun(dir,env);
  const git=(...args)=>run('git',args,{cwd:dir,encoding:'utf8',timeout:60000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']}).trim();
  try{
   git('init','-q','--template=');git('config','core.hooksPath','/dev/null');git('remote','add','origin','https://github.com/'+REPO+'.git');git('fetch','--no-tags','--depth=1','origin',m.headSha);git('checkout','-q','--detach','FETCH_HEAD');
