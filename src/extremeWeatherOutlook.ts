@@ -169,25 +169,46 @@ export async function loadExtremeWeatherOutlook(signal?:AbortSignal):Promise<Ext
 
 export function extremeSignalForCell(cell:ExtremeOutlookCell,periodId:string,hazard:ExtremeHazardId):ResolvedExtremeSignal|null{
  const period=cell.periods?.[periodId];if(!period)return null;
- if(hazard!=='overall'){const signal=period.hazards?.[hazard];return signal?{...signal,hazard}:null}
- const entries=Object.entries(period.hazards||{}) as Array<[ExtremeHazardKind,ExtremeOutlookSignal]>;
- const selected=entries.sort((a,b)=>b[1].intensity-a[1].intensity||b[1].probability-a[1].probability)[0];
- return selected?{...selected[1],hazard:selected[0]}:null;
+ if(hazard!=='overall'){
+  const signal=period.hazards?.[hazard],levels=period.probabilityFields?.[hazard];
+  return validExtremeProbabilitySignal(signal)?{...signal,probability:completeExtremeProbabilityLevels(levels)?levels[signal.intensity-1]:signal.probability,hazard}:null;
+ }
+ const entries=EXTREME_HAZARDS.flatMap(({id})=>id==='overall'?[]:extremeSignalForCell(cell,periodId,id)??[]);
+ return entries.sort((a,b)=>b.intensity-a.intensity||b.probability-a.probability)[0]??null;
 }
 
-export function extremeSignalVisible(signal:ResolvedExtremeSignal|null,hazard:ExtremeHazardId,thresholds:ExtremeOutlookThresholds){
- if(!signal)return false;
+type ExtremeProbabilitySignal=Pick<ExtremeOutlookSignal,'intensity'|'probability'>;
+function validExtremeProbabilitySignal(signal:ExtremeProbabilitySignal|null|undefined):signal is ExtremeProbabilitySignal{
+ return Boolean(signal&&Number.isInteger(signal.intensity)&&signal.intensity>=1&&signal.intensity<=4&&typeof signal.probability==='number'&&Number.isFinite(signal.probability)&&signal.probability>=0&&signal.probability<=100);
+}
+
+/** A present but invalid 4-level field is missing evidence, never an all-clear. */
+export function completeExtremeProbabilityLevels(value:unknown):value is [number,number,number,number]{
+ return Array.isArray(value)&&value.length===4&&[0,1,2,3].every(index=>Object.hasOwn(value,index)&&typeof value[index]==='number'&&Number.isFinite(value[index])&&value[index]>=0&&value[index]<=100)&&[1,2,3].every(index=>value[index]<=value[index-1]);
+}
+
+export function extremeSignalVisible(signal:ExtremeProbabilitySignal|null|undefined,hazard:ExtremeHazardId,thresholds:ExtremeOutlookThresholds){
+ if(!validExtremeProbabilitySignal(signal))return false;
  const minimum=hazard==='overall'?thresholds.probability.overviewMin:thresholds.probability.hazardMin;
  return signal.probability>=minimum||signal.intensity===4&&signal.probability>=thresholds.probability.extremeExceptionMin;
 }
 
 export function extremeProbabilityLevelsForCell(cell:ExtremeOutlookCell,periodId:string,hazard:ExtremeHazardId):[number,number,number,number]{
- const period=cell.periods?.[periodId],fields=period?.probabilityFields;
- if(fields){
-  const values=hazard==='overall'?([0,1,2,3].map(index=>Math.max(0,...Object.values(fields).map(levels=>Number(levels?.[index])||0))) as [number,number,number,number]):fields[hazard];
-  if(values){const monotone=[...values].map(value=>Math.max(0,Math.min(100,Number(value)||0))) as [number,number,number,number];for(let index=1;index<monotone.length;index++)monotone[index]=Math.min(monotone[index-1],monotone[index]);return monotone}
+ if(hazard==='overall'){
+  const combined:[number,number,number,number]=[0,0,0,0];
+  // Combine each known hazard before selecting an intensity. A rare I4 must
+  // not suppress a different hazard's visible I2 in a legacy-only payload.
+  for(const {id} of EXTREME_HAZARDS){
+   if(id==='overall')continue;
+   const levels=extremeProbabilityLevelsForCell(cell,periodId,id);
+   for(let index=0;index<4;index++)combined[index]=Math.max(combined[index],levels[index]);
+  }
+  return combined;
  }
- const signal=extremeSignalForCell(cell,periodId,hazard);if(!signal)return[0,0,0,0];
+ const period=cell.periods?.[periodId],levels=period?.probabilityFields?.[hazard];
+ if(completeExtremeProbabilityLevels(levels))return [...levels];
+ const signal=period?.hazards?.[hazard];if(!validExtremeProbabilitySignal(signal))return[0,0,0,0];
+ // This is render fallback evidence, not a complete original probability field.
  return[1,2,3,4].map(level=>level<=signal.intensity?signal.probability:0) as [number,number,number,number];
 }
 

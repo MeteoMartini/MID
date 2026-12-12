@@ -185,7 +185,7 @@ function dispatchFixture({mode='normal',shared=backend(),workflowSha}={}){
   else if(path.includes('/runs?head_sha='))d=mode==='existing'?{total_count:1,workflow_runs:[run]}:mode.startsWith('skip')?{total_count:1,workflow_runs:[{...skipped,...(mode==='skipActor'?{actor:{}}:{})}]}:{total_count:0,workflow_runs:[]};
   else if(path.startsWith('contents/.github/workflows/install-mid.yml?ref=')){assert.equal(path,'contents/.github/workflows/install-mid.yml?ref='+s.headSha);d={type:'file',path:'.github/workflows/install-mid.yml',sha:workflowSha??(mode==='skipBlob'?sha('e'):mode.startsWith('skipNew')?'93ec7e7157a9ad98f0505f54ba2bd56f07267461':'e679cb19a517e74ccca7ba57e0008e71b46ba74d')}}
   else if(path==='actions/runs/444')d=mode==='skipRunId'?{...skipped,id:445}:skipped;
-  else if(path==='actions/runs/444/attempts/1/jobs?per_page=100'){const names=((mode.startsWith('skipNew')||['dc4cb28eda0c2bd579f5562b44d387c9f7e518f2','f19bca35799d1b7402153fccde7c0e74f6fbb18f'].includes(workflowSha))&&mode!=='skipNewLegacyJobs'||mode==='skipLegacyExtra')?[...skippedNames,'Installer-Build unabhängig prüfen und signieren']:skippedNames;const jobs=names.map((name,i)=>({id:i+1,name,run_id:444,run_attempt:1,status:'completed',conclusion:'skipped',steps:[]}));if(mode==='skipSteps')jobs[0].steps=[{}];if(mode==='skipDuplicate')jobs[1].name=jobs[0].name;if(mode==='skipMissing')jobs.pop();if(mode==='skipNewForeign')jobs.at(-1).name='Unknown job';if(mode==='skipNewExecuted')jobs.at(-1).steps=[{}];if(mode==='skipNewDuplicate')jobs.at(-1).name=jobs[0].name;if(mode==='skipNewActive')Object.assign(jobs.at(-1),{status:'completed',conclusion:'success'});d={total_count:names.length,jobs}}
+  else if(path==='actions/runs/444/attempts/1/jobs?per_page=100'){const names=((mode.startsWith('skipNew')||['dc4cb28eda0c2bd579f5562b44d387c9f7e518f2','f19bca35799d1b7402153fccde7c0e74f6fbb18f','276f70cdf8e02c58b58a34c70200ca8b162cfeaf'].includes(workflowSha))&&mode!=='skipNewLegacyJobs'||mode==='skipLegacyExtra')?[...skippedNames,'Installer-Build unabhängig prüfen und signieren']:skippedNames;const jobs=names.map((name,i)=>({id:i+1,name,run_id:444,run_attempt:1,status:'completed',conclusion:'skipped',steps:[]}));if(mode==='skipSteps')jobs[0].steps=[{}];if(mode==='skipDuplicate')jobs[1].name=jobs[0].name;if(mode==='skipMissing')jobs.pop();if(mode==='skipNewForeign')jobs.at(-1).name='Unknown job';if(mode==='skipNewExecuted')jobs.at(-1).steps=[{}];if(mode==='skipNewDuplicate')jobs.at(-1).name=jobs[0].name;if(mode==='skipNewActive')Object.assign(jobs.at(-1),{status:'completed',conclusion:'success'});d={total_count:names.length,jobs}}
   else if(path==='branches/main'){refs++;d={protected:true,commit:{sha:mode==='drift'&&refs>1?sha('e'):s.headSha}}}
   else if(path==='branches/mid-stable')d={protected:true,commit:{sha:s.epochSha}};
   else if(path==='actions/runs/123'){reads++;if(mode==='missing'||(mode==='lag'&&reads<3))return {status:404};d={...run,...(mode==='foreign'?{head_sha:sha('e')}:mode==='attempt'?{run_attempt:2}: {})}}
@@ -254,6 +254,26 @@ test('native setup-node 7.2.0 exact profile preserves both inert fences',async()
  const workflowSha='276f70cdf8e02c58b58a34c70200ca8b162cfeaf';
  const good=dispatchFixture({mode:'skipNewGood',workflowSha});const receipt=await dispatchInstallerOnce(good.args);assert.equal(good.posts,1);assert.equal(receipt.releaseAuthorized,false);
  for(const mode of ['skipActor','skipSteps','skipDuplicate','skipMissing','skipRunId','skipNewLegacyJobs','skipNewForeign','skipNewExecuted','skipNewDuplicate','skipNewActive']){const f=dispatchFixture({mode,workflowSha});await assert.rejects(dispatchInstallerOnce(f.args),/EXISTING_OR_UNKNOWN_RUN|INERT_VISIBILITY_EXHAUSTED/);assert.equal(f.posts,0)}
+});
+test('native setup-node 7.2.0 negative fixtures recover after only their declared defect is repaired',async t=>{
+ const workflowSha='276f70cdf8e02c58b58a34c70200ca8b162cfeaf',jobsPath='actions/runs/444/attempts/1/jobs?per_page=100';
+ const healthyJobs=(await dispatchFixture({mode:'skipNewGood',workflowSha}).args.get(jobsPath)).data.jobs;
+ for(const mode of ['skipActor','skipSteps','skipDuplicate','skipMissing','skipRunId'])await t.test(mode,async()=>{
+  const f=dispatchFixture({mode,workflowSha}),get=f.args.get;
+  f.args.get=async path=>{
+   const r=await get(path);
+   if(mode==='skipActor'&&path.includes('/runs?head_sha='))r.data.workflow_runs[0].actor={...r.data.workflow_runs[0].triggering_actor};
+   if(mode==='skipRunId'&&path==='actions/runs/444')r.data.id=444;
+   if(path===jobsPath){
+    if(mode==='skipSteps')r.data.jobs[0].steps=[];
+    if(mode==='skipDuplicate')r.data.jobs[1].name=healthyJobs[1].name;
+    if(mode==='skipMissing')r.data.jobs.push(structuredClone(healthyJobs[r.data.jobs.length]));
+   }
+   return r;
+  };
+  const receipt=await dispatchInstallerOnce(f.args);
+  assert.equal(f.posts,1);assert.equal(receipt.releaseAuthorized,false);
+ });
 });
 test('.594 bounded finalizer retry exact signed graph preserves both inert fences',async()=>{
  const workflowSha='f19bca35799d1b7402153fccde7c0e74f6fbb18f';

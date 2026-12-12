@@ -143,6 +143,50 @@ try{
  fieldAndLegacy.cells[0].periods['0-6'].probabilityFields.rain=[80,70,0,0];
  fieldAndLegacy.cells[0].periods['0-6'].hazards.rain={intensity:2,probability:70};
  assert.equal(assessExtremeOutlookPeriod(fieldAndLegacy,'0-6','rain','short').visibleCount,1,'Positive Feld- und Legacy-Evidenz derselben Zelle dürfen nicht doppelt zählen.');
+ // Complete fields are authoritative for each hazard. An old summary may
+ // preserve missing evidence, but must not contradict a genuine zero field.
+ const staleSummary=structuredClone(zeros);
+ for(const cell of staleSummary.cells)cell.periods['0-6'].hazards.rain={intensity:4,probability:60};
+ const reviewedCases=[];
+ for(const hazard of ['rain','overall'])reviewedCases.push({kind:`complete-zero-${hazard}`,visible:assessExtremeOutlookPeriod(staleSummary,'0-6',hazard,'short').visibleCount,expectedVisible:0,contourLevels:buildExtremeOutlookContourSet(staleSummary,'0-6',hazard).contours.map(contour=>contour.intensity),expectedContourLevels:[]});
+ const legacySignal=(intensity,probability)=>({...cells[0].periods['0-6'].hazards.thunderstorm,intensity,probability,metrics:{}});
+ for(const variant of ['complete','absent','empty','partial']){
+  const fields=variant==='complete'?{thunderstorm:[0,0,0,0],rain:[1,1,1,1],wind:[70,70,0,0],snow:[0,0,0,0],ice:[0,0,0,0]}:variant==='partial'?{rain:[1,1,1,1]}:{};
+  const mixedField={...data,cells:cells.map(cell=>({...cell,periods:{'0-6':{hazards:{rain:legacySignal(4,1),wind:legacySignal(2,70)},...(variant==='absent'?{}:{probabilityFields:fields})}}}))};
+  const mixedContours=buildExtremeOutlookContourSet(mixedField,'0-6','overall');
+  reviewedCases.push({kind:`overall-visible-I2-${variant}`,visible:assessExtremeOutlookPeriod(mixedField,'0-6','overall','short').visibleCount,expectedVisible:cells.length,contourLevels:[...new Set(mixedContours.contours.map(contour=>contour.intensity))],expectedContourLevels:[1,2]});
+  if(mixedContours.areas.length)assert.ok(mixedContours.areas.every(area=>area.signal.hazard==='wind'&&area.intensity===2),'The representative hazard must follow the actually rendered I2 field, not an invisible I4 summary.');
+ }
+ assert.deepEqual(reviewedCases.map(({kind,visible,contourLevels})=>({kind,visible,contourLevels})),reviewedCases.map(({kind,expectedVisible:visible,expectedContourLevels:contourLevels})=>({kind,visible,contourLevels})),'Status and actual I1–I4 contour rendering must agree for complete-zero and legacy mixed-intensity evidence.');
+ const missingMatchingMetadata={...data,cells:cells.map(cell=>({...cell,periods:{'0-6':{hazards:{rain:legacySignal(4,60)},probabilityFields:{rain:[0,0,0,0],wind:[70,70,0,0]}}}}))};
+ const unlabelledContours=buildExtremeOutlookContourSet(missingMatchingMetadata,'0-6','overall');
+ assert.ok(unlabelledContours.contours.length>0,'A valid field remains rendered when its own signal metadata is absent.');
+ assert.equal(unlabelledContours.areas.length,0,'An unrelated stale legacy summary must not relabel a genuine wind field as rain.');
+ const outlookPath=path.join(tempDir,'extreme-outlook.mjs');
+ await build({entryPoints:[path.join(root,'src','extremeWeatherOutlook.ts')],outfile:outlookPath,bundle:true,platform:'node',format:'esm',target:'es2022',logLevel:'silent'});
+ const {extremeProbabilityLevelsForCell,extremeSignalForCell,extremeSignalVisible}=await import(pathToFileURL(outlookPath).href);
+ assert.equal(extremeSignalVisible(extremeSignalForCell(staleSummary.cells[0],'0-6','rain'),'rain',data.thresholds),false,'A complete zero field must also suppress stale positive hit-target metadata.');
+ for(const levels of [[0,0,0,0],[80,70,0,0],[100,99.5,70,5],[5,5,5,5]]){
+  const cell={...cells[0],periods:{'0-6':{hazards:{rain:legacySignal(4,99)},probabilityFields:{rain:levels}}}};
+  assert.deepEqual(extremeProbabilityLevelsForCell(cell,'0-6','rain'),levels,'Valid complete probabilities, including exact zero and extremes, remain numerically unchanged.');
+  assert.deepEqual(extremeProbabilityLevelsForCell(cell,'0-6','overall'),levels,'Known-hazard overview aggregation must preserve its original valid field.');
+ }
+ for(const levels of [[101,80,40,10],['80',70,40,10],[Number.NaN,80,40,10],[0,80,40,0]]){
+  const invalidField={...data,cells:cells.map(cell=>({...cell,periods:{'0-6':{hazards:{},probabilityFields:{rain:levels}}}}))};
+  const noEvidence=assessExtremeOutlookPeriod(invalidField,'0-6','rain','short');
+  assert.equal(noEvidence.assessmentAvailable,false,'Invalid original fields remain unavailable evidence, never a measured zero.');
+  assert.equal(noEvidence.coverageIncomplete,true);
+  assert.equal(buildExtremeOutlookContourSet(invalidField,'0-6','rain').contours.length,0,'No clamping or coercion may turn an invalid field into a plotted hazard.');
+  const preserved={...invalidField,cells:invalidField.cells.map(cell=>({...cell,periods:{'0-6':{hazards:{rain:legacySignal(4,5)},probabilityFields:{rain:levels}}}}))};
+  assert.equal(assessExtremeOutlookPeriod(preserved,'0-6','rain','short').visibleCount,cells.length,'A valid independent I4 signal remains visible when its new field is incomplete.');
+  assert.ok(buildExtremeOutlookContourSet(preserved,'0-6','rain').contours.some(contour=>contour.intensity===4),'The existing I4 exception must remain rendered, not merely counted.');
+ }
+ const foreignOnly={...data,cells:cells.map(cell=>({...cell,periods:{'0-6':{hazards:{unknown:legacySignal(4,100)},probabilityFields:{unknown:[100,100,100,100]}}}}))};
+ assert.equal(buildExtremeOutlookContourSet(foreignOnly,'0-6','overall').contours.length,0,'Unknown hazard keys cannot create an overview contour.');
+ const customThresholds={...data.thresholds,probability:{...data.thresholds.probability,hazardMin:10,overviewMin:40,extremeExceptionMin:5}};
+ for(const [hazard,intensity,probability,expected] of [['rain',1,9.99,false],['rain',1,10,true],['overall',1,39.99,false],['overall',1,40,true],['overall',4,4.99,false],['overall',4,5,true]]){
+  assert.equal(extremeSignalVisible({intensity,probability},hazard,customThresholds),expected,'Shared visibility keeps the exact normal and I4 exception boundaries.');
+ }
  const mismatchedGrid={...zeros,grid:{...zeros.grid,pointCount:3}};
  assert.equal(assessExtremeOutlookPeriod(mismatchedGrid,'0-6','rain','extended').assessmentAvailable,true,'Ein Anzahlfehler ändert nicht nachträglich die bisherige 65%-Admission.');
  assert.equal(assessExtremeOutlookPeriod(mismatchedGrid,'0-6','rain','extended').coverageIncomplete,true,'Widersprüchliche Rasteranzahlen beweisen keine vollständige Abdeckung.');

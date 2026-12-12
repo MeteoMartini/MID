@@ -42,6 +42,6 @@ For a task **initiated by ChatGPT in a GitHub Issue**, the official `@kilocode-b
 - The existing external MID Kilo-Handoff-Integration watcher is the intended intake. Do not build another workflow or grant Kilo ref/PR/release rights. #659 proves only the completed Blob/Issue permission test; do not repeat it or submit that QA_ONLY issue as a handoff. A complete live Tree/Commit/Issue-to-authorized-Draft-PR probe remains required before claiming end-to-end operation. Read `docs/implementation/MID_KILO_HANDOFF_BRIEFING_2026_11_05.md` and reverify all historical SHAs there.
 
 
-## Gemeinsame Release-Geltung
+## Common release policy
 
-`docs/releases/MID_RELEASE_TRAIN_PREPARATION.md` ist für diesen Einstieg verbindlich. Maßgeblich ist nur die tatsächlich promovierte Fassung; Rollen, Handoffgrenzen sowie sämtliche Fach-, Kosten-, Sicherheits- und Qualitätsgates bleiben erhalten. Historische ZIP-Belege sind keine aktuelle Transportvorgabe und erzeugen keine Ready-/Claim-/Releasebefugnis.
+[docs/releases/MID_RELEASE_TRAIN_PREPARATION.md](../../../docs/releases/MID_RELEASE_TRAIN_PREPARATION.md) governs this entry point. Only its actually promoted revision is authoritative. Roles, handoff boundaries, and all domain, cost, security and quality gates remain mandatory. Historical ZIP evidence is not a current transport instruction and grants no Ready, claim or release authority.

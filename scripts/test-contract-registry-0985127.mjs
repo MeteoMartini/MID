@@ -2,7 +2,16 @@ import assert from 'node:assert/strict';
 import {access,readdir,readFile} from 'node:fs/promises';
 const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
 const registry=JSON.parse(await readFile(new URL('../contracts/index.json',import.meta.url),'utf8'));
+const schema=JSON.parse(await readFile(new URL('../contracts/registry.schema.json',import.meta.url),'utf8'));
 assert.equal(registry.schema,'mid.contract-registry.v1');
+assert.equal(schema.properties.schema.const,registry.schema);
+// Governance is an additive v1 format extension, while the current release
+// still requires its canonical policy and complete entry-point inventory below.
+assert.ok(!schema.required.includes('releaseGovernance'),'Historical v1 registries must remain structurally valid');
+assert.deepEqual(schema.properties.releaseGovernance.required,['canonicalPolicy','entryPoints']);
+const entryPointPattern=new RegExp(schema.properties.releaseGovernance.properties.entryPoints.items.pattern);
+for(const path of ['AGENTS.md','.github/copilot-instructions.md','.kilo/skills/mid-handoff/SKILL.md','docs/releases/MID_RELEASE_TRAIN_PREPARATION.md'])assert.match(path,entryPointPattern);
+for(const path of ['', '/AGENTS.md','..','../AGENTS.md','docs/../../AGENTS.md','docs/..','C:/AGENTS.md','docs\\..\\AGENTS.md','AGENTS.md\n','%2e%2e/AGENTS.md','docs/%2e%2e/%2e%2e/AGENTS.md','AGENTS.md?query','AGENTS.md#fragment','.\t./AGENTS.md','AGENTS.md\u0000'])assert.doesNotMatch(path,entryPointPattern,'Unsafe registry entry point: '+JSON.stringify(path));
 assert.equal(registry.releaseVersion,pkg.version);
 assert.equal(registry.normativeFormat,'markdown');
 const rows=registry.contracts||[],paths=rows.map(row=>row.path);
@@ -29,7 +38,7 @@ const entryPoints=registry.releaseGovernance.entryPoints;
 assert.ok(Array.isArray(entryPoints)&&entryPoints.length>0);
 assert.equal(new Set(entryPoints).size,entryPoints.length);
 for(const path of entryPoints){
- assert.ok(!path.startsWith('/')&&!path.split('/').includes('..'),'Entry point must be repository-relative');
+ assert.match(path,entryPointPattern,'Entry point must be repository-relative');
  const doc=await readFile(new URL('../'+path,import.meta.url),'utf8');
  assert.ok(doc.includes(architecture),'Active release entry point lacks canonical policy: '+path);
  for(const legacy of ['→ server-side ZIP →','→ serverseitiges ZIP →','gilt der tatsächlich promovierte Legacy-Pfad'])assert.ok(!doc.includes(legacy),'Active entry point requires obsolete legacy transport: '+path);

@@ -101,7 +101,9 @@ describe('Extremwetter-Canvas: eigenständige Schraffurkonturen',()=>{
   drawExtremeOutlookContours(drawing.map,drawing.canvas,[main],[hatch]);
   expect(drawing.events.filter(event=>event.kind==='clip')).toEqual([{kind:'clip',path:projectedPath(hatch),rule:'evenodd'}]);
   expect(drawing.events.filter(event=>event.kind==='fill')).toHaveLength(1);
-  expect(drawing.events.filter(event=>event.kind==='stroke'&&event.clipped).every(event=>event.style==='rgba(143,23,79,0.78)'&&event.width===.8)).toBe(true);
+  const hatchStrokes=drawing.events.filter(event=>event.kind==='stroke'&&event.clipped);
+  expect(hatchStrokes.length).toBeGreaterThan(0);
+  expect(hatchStrokes.every(event=>event.style==='rgba(143,23,79,0.78)'&&event.width===.8)).toBe(true);
  });
 
  it('zeichnet alle Hauptfüllungen vor Hatchclips und abschließend beide unveränderten Randlagen',()=>{
