@@ -3,20 +3,28 @@
   "pr": 1170,
   "baseSha": "92304ec4639aeeb4c1ac5c98d786df2d330cc9de",
   "stableSha": "b8d6fc27364fdc86dbec6d560ab727e1ff4394f0",
-  "headSha": "bdeec301e27ff6608beadb874b5ba39dfcf0272c",
-  "treeSha": "37abf37a9e93c88c37b5166c5a9f96a3bb5e4872",
+  "headSha": "f7eec86b2e29dcd397d34b54a39a0682c4b203ae",
+  "treeSha": "a7259914ddb33c06d3eb2dad98d620eac11f5e4f",
   "files": [
+    {
+      "path": ".github/workflows/build-parity-qualification.yml",
+      "sha": "c8b6f73420961676ee90c75892cef00cb27e71de"
+    },
+    {
+      "path": "ci/github/workflows/build-parity-qualification.yml",
+      "sha": "c8b6f73420961676ee90c75892cef00cb27e71de"
+    },
     {
       "path": "docs/implementation/MID_NATIVE_POSTMERGE_COUNTERRELEASE_2026_12_12.md",
       "sha": "3b140fc64e0c53e841a9f3e342fdc08078531f6b"
     },
     {
       "path": "tools/ci/native-counterrelease-admission.mjs",
-      "sha": "2999deaf856104d101a1739194a8395058e48070"
+      "sha": "b25edaaecb72b09f3ab805fe93e962fc26d5141c"
     },
     {
       "path": "tools/ci/native-counterrelease-admission.test.mjs",
-      "sha": "830b42d0a000d0795dd2efd850115563305f9a8d"
+      "sha": "abf41389baae45d720fda3b1f862f94c73dc5ea6"
     },
     {
       "path": "tools/ci/native-recovery-authority.mjs",
@@ -28,11 +36,15 @@
     },
     {
       "path": "tools/ci/native-repair-admission.mjs",
-      "sha": "eb2390263bf926574465de2cb17ca9986706422e"
+      "sha": "ea5c14134d1374997e697709ab393b4577c2f64a"
     },
     {
       "path": "tools/ci/native-repair-admission.test.mjs",
-      "sha": "81561f9a9c743bd828666a1de0eb1d186f2fdd90"
+      "sha": "f4ca816a1d979608d72a747db845e76181e8d7af"
+    },
+    {
+      "path": "tools/ci/protected-build-ab.mjs",
+      "sha": "66ccd0bfaa4b97f5afa0c5b86aad06fdb468c4dc"
     }
   ]
 }
