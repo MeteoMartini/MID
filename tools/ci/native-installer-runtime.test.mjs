@@ -87,7 +87,7 @@ test('legacy policy emits no native identity and native selection requires merge
  const root=mkdtempSync(join(tmpdir(),'mid-native-policy-'));try{mkdirSync(join(root,'tools/ci'),{recursive:true});const p=join(root,'tools/ci/release-transport-policy.json');writeFileSync(p,JSON.stringify({schema:'mid.release-transport-policy.v1',transport:'legacy-zip-v1'}));assert.deepEqual(selectReleaseTransport({},root),{transport:'legacy-zip-v1'});writeFileSync(p,JSON.stringify({schema:'mid.release-transport-policy.v1',transport:'git-tree-v2'}));assert.throws(()=>selectReleaseTransport({},root),/MERGED_CHECKOUT/);writeFileSync(p,JSON.stringify({schema:'mid.release-transport-policy.v1',transport:'unknown'}));assert.throws(()=>selectReleaseTransport({},root),/POLICY/);}finally{rmSync(root,{recursive:true,force:true});}
 });
 
-test('staged native workflow has exact inert and RUC profiles while .603 keeps its admitted Installer',async()=>{
+test('registered native workflow and selected transport bind all three operative mirrors',async()=>{
  const {createHash}=await import('node:crypto');const {installerInertJobNames}=await import('./mid-installer-dispatch.mjs');
  const staged=readFileSync(new URL('../../ci/github/staged/native-install-mid.yml',import.meta.url));
  const blob=createHash('sha1').update('blob '+staged.length+'\0').update(staged).digest('hex');
@@ -100,7 +100,11 @@ test('staged native workflow has exact inert and RUC profiles while .603 keeps i
  const active=readFileSync(new URL('../../ci/github/workflows/install-mid.yml',import.meta.url));
  assert.ok(active.equals(readFileSync(new URL('../../.github/workflows/install-mid.yml',import.meta.url))));
  assert.ok(active.equals(readFileSync(new URL('../../workflow-patches/install-mid.yml',import.meta.url))));
- assert.notEqual(active.equals(staged),true);assert.equal(JSON.parse(readFileSync(new URL('./release-transport-policy.json',import.meta.url))).transport,'legacy-zip-v1');
+ const policy=JSON.parse(readFileSync(new URL('./release-transport-policy.json',import.meta.url)));
+ assert.equal(policy.schema,'mid.release-transport-policy.v1');
+ assert.ok(['legacy-zip-v1','git-tree-v2'].includes(policy.transport));
+ if(policy.transport==='git-tree-v2')assert.ok(active.equals(staged),'native activation requires the exact registered staged workflow in every mirror');
+ else{assert.equal(createHash('sha1').update('blob '+active.length+'\0').update(active).digest('hex'),'f19bca35799d1b7402153fccde7c0e74f6fbb18f');assert.equal(active.equals(staged),false);}
 });
 
 test('staged native last Pages retry fails without positive deployment marker',()=>{
