@@ -2,8 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {nativeIncident,validateNativeCandidatePins,nativeRecoveryPlan,reserveNativeSource} from './native-context.mjs';
 const own={id:1305110795,full_name:'MeteoMartini/MID'};
-const base='9fb791352e7b11f89d243f644c3fce8c457f9cf9',stable='b8d6fc27364fdc86dbec6d560ab727e1ff4394f0',head='b'.repeat(40),tree='c'.repeat(40),synthetic='d'.repeat(40);
-function fixture(){const files=Array.from({length:18},(_,i)=>({path:'tools/path'+i+'.mjs',sha:String(i%10).repeat(40)}));const pinned={schema:'mid.native-recovery-candidate.v1',pr:1165,baseSha:base,stableSha:stable,headSha:head,treeSha:tree,files};const m={operation:'recover',pr:1165,headSha:head,baseSha:base,sourceRunId:100,failedBotRunId:200};const pr={number:1165,state:'open',merged:false,draft:false,changed_files:18,head:{sha:head,ref:'chatgpt/v0.9.85.604-native-fixture-recovery',repo:own},base:{sha:base,ref:'main',repo:own}};const rows=files.map(f=>({filename:f.path,sha:f.sha,status:'modified'}));return {pinned,m,pr,rows};}
+const base='92304ec4639aeeb4c1ac5c98d786df2d330cc9de',stable='b8d6fc27364fdc86dbec6d560ab727e1ff4394f0',head='b'.repeat(40),tree='c'.repeat(40),synthetic='d'.repeat(40);
+function fixture(){const files=Array.from({length:7},(_,i)=>({path:'tools/path'+i+'.mjs',sha:String(i%10).repeat(40)}));const pinned={schema:'mid.native-recovery-candidate.v1',pr:1170,baseSha:base,stableSha:stable,headSha:head,treeSha:tree,files};const m={operation:'recover',pr:1170,headSha:head,baseSha:base,sourceRunId:100,failedBotRunId:200};const pr={number:1170,state:'open',merged:false,draft:false,changed_files:7,head:{sha:head,ref:'chatgpt/v0.9.85.604-native-postmerge-counterrelease',repo:own},base:{sha:base,ref:'main',repo:own}};const rows=files.map(f=>({filename:f.path,sha:f.sha,status:'modified'}));return {pinned,m,pr,rows};}
 test('native incident excludes all ordinary roots, PRs and transport epochs',()=>{const f=fixture();assert.equal(nativeIncident(f.m,stable),true);for(const patch of [{pr:1},{baseSha:head},{operation:'prepare-image'}])assert.equal(nativeIncident({...f.m,...patch},stable),false);assert.equal(nativeIncident(f.m,base),false);});
 test('owner-reviewed exact candidate file manifest is mandatory before loading code',()=>{const f=fixture();assert.equal(validateNativeCandidatePins(f.m,f.pr,f.rows,f.pinned),f.pinned);});
 for(const [name,mutate] of [
@@ -51,3 +51,36 @@ test('AB diagnostic family remains typed without echoing a caller-controlled det
 });
 
 test('proxy credentials are rejected without leaking values',()=>{for(const key of ['HTTP_PROXY','HTTPS_PROXY','ALL_PROXY','http_proxy','https_proxy','all_proxy'])for(const value of ['http://user:SECRET@proxy.invalid','user:SECRET@proxy.invalid'])assert.throws(()=>nativeCandidateEnvironment({[key]:value},'/private'),e=>e.message==='MID_RECOVERY_NATIVE_PROXY_CREDENTIALS');});
+
+import {githubClaimTransport as realClaimTransport,acquireAtomicClaim as realAcquireClaim} from '../ci/cd-atomic-claim.mjs';
+test('native root independently verifies through fresh bounded transport after all twelve acquisition requests',async()=>{
+ const f=fixture(),merge='f'.repeat(40),dir=mkdtempSync(join(tmpdir(),'mid-native-real-claim-'));
+ const rules=JSON.parse(readFileSync(new URL('../../ci/github/rulesets/mid-cd-claim-observed.json',import.meta.url),'utf8')).rules;
+ const scopes=[];let acquisition,claim,networkCalls=0,transports=0,dispatches=0;
+ const refData=ref=>({ref,object:{type:'commit',sha:'e'.repeat(40)}});
+ const fetchImpl=async(url,o)=>{
+  networkCalls++;const path=url.split('/repos/MeteoMartini/MID/')[1],body=o.body?JSON.parse(o.body):null;let data,status=200;
+  if(path==='rulesets?per_page=100')data=rules;
+  else if(path.startsWith('rulesets/'))data=rules.find(r=>r.id===Number(path.split('/')[1]));
+  else if(path==='git/commits/'+merge)data={sha:merge,tree:{sha:'a'.repeat(40)}};
+  else if(path==='git/blobs'){status=201;data={sha:createHash('sha1').update('blob '+Buffer.byteLength(body.content)+'\0').update(body.content).digest('hex')};}
+  else if(path==='git/trees'){status=201;data={sha:'b'.repeat(40)};}
+  else if(path==='git/commits'){status=201;data={sha:'e'.repeat(40),tree:{sha:body.tree},parents:body.parents.map(sha=>({sha})),message:body.message};}
+  else if(path==='git/refs'){status=201;data=refData(body.ref);}
+  else if(path.startsWith('git/ref/'))data=refData('refs/'+path.slice('git/ref/'.length));
+  else throw Error('unexpected fixture path');
+  const response=new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json'}});Object.defineProperty(response,'url',{value:url});return response;
+ };
+ // The immutable Root's transport predates installer-dispatch scopes. Its
+ // original source-merge namespace exercises the identical 12-request budget;
+ // native dispatch's scope/claim identity remains covered by the Source tests.
+ const scope={kind:'source-merge',pr:1170,version:'0.9.85.603',epochSha:base,baseSha:base,headSha:merge,round:0};
+ const api=async(method,path)=>{assert.equal(method,'GET');if(path.endsWith('/actions/runs/100'))return {status:200,data:{id:100,head_sha:head,status:'completed',conclusion:'success',run_attempt:2}};if(path.endsWith('/git/commits/'+merge))return {status:200,data:{sha:merge,tree:{sha:tree},parents:[{sha:base}]}};throw Error('unexpected root fixture path');};
+ const load=async()=>({dir:'/tmp/fixture',git:()=>{},run:()=>JSON.stringify({sourceInventorySha256:'e'.repeat(64),sourcePaths:4400}),import:async path=>path.endsWith('native-installer-dispatch.mjs')?{dispatchNativeInstallerOnce:async args=>{claim=await args.acquire(scope,'native-recovery-dispatch:300:1:100');assert.equal(claim.acquired,true);assert.equal(networkCalls,12);await assert.rejects(acquisition.readRef(claim.ref),/MID_CLAIM_REQUEST_LIMIT/);assert.equal(networkCalls,12);await args.verifyClaim(claim);assert.equal(networkCalls,16);dispatches++;await args.recordReceipt({runId:400});return {runId:400};}}:{acquireAtomicClaim:realAcquireClaim,githubClaimTransport:options=>{scopes.push(options.baseSha);transports++;const result=realClaimTransport({...options,fetchImpl});if(transports===1)acquisition=result;return result;}}});
+ try{const result=await dispatchNativeRecovery(api,f.m,{runId:300,rootSha:head},merge,'synthetic-fixture-token',{load,pinned:f.pinned,receiptDir:dir,expectedSourceAttempt:2});assert.equal(result.runId,400);assert.equal(transports,2);assert.deepEqual(scopes,[merge,merge]);assert.equal(dispatches,1);assert.deepEqual(JSON.parse(readFileSync(join(dir,'mid-native-recovery-dispatch.json'),'utf8')),{runId:400});}
+ finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test('closed first counterrelease cannot regain recovery admission in the second incident',()=>{assert.equal(nativeIncident({operation:'recover',pr:1165,baseSha:'9fb791352e7b11f89d243f644c3fce8c457f9cf9'},stable),false);const f=fixture();assert.throws(()=>validateNativeCandidatePins({...f.m,pr:1165},f.pr,f.rows,f.pinned),/PINS/);assert.throws(()=>validateNativeCandidatePins(f.m,{...f.pr,head:{...f.pr.head,ref:'chatgpt/v0.9.85.604-native-fixture-recovery'}},f.rows,f.pinned),/FILES/);});
+
+test('second counterrelease diagnostic emits only its fixed family',()=>{assert.equal(nativeRecoveryDiagnostic('full_ab_evidence',new Error('MID_NATIVE_COUNTERRELEASE_CLAIM_SIGNATURE')).reason,'MID_NATIVE_COUNTERRELEASE_');assert.equal(JSON.stringify(nativeRecoveryDiagnostic('full_ab_evidence',new Error('MID_NATIVE_COUNTERRELEASE_SECRET'))).includes('SECRET'),false);});
