@@ -41,3 +41,5 @@ test('execution jobs from independent_build onward remain byte-identical; mirror
  const weakened=a.replace('  independent_build:','  independent_build:\n    if: false');
  assert.throws(()=>verifyQualificationWorkflow(weakened,weakened),/WORKFLOW_GATES/);
 });
+
+test('second counterrelease context remains exact and does not admit arbitrary later PRs',async()=>{let reads=0;await assert.rejects(qualifyNativeRepair({get:async()=>{reads++;},head:'a'.repeat(40),synthetic:'b'.repeat(40),prNumber:1171,event:'pull_request'}));assert.equal(reads,0);});

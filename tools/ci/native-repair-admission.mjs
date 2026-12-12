@@ -1,3 +1,4 @@
+import {qualifyNativeCounterrelease,counterrelease} from './native-counterrelease-admission.mjs';
 // Read-only qualification admission for the single failed native cutover.
 // This grants no merge, dispatch, retry, claim or promotion authority.
 import {createHash} from 'node:crypto';
@@ -17,6 +18,7 @@ export function verifyQualificationWorkflow(a,b){
  return true;
 }
 export async function qualifyNativeRepair({get,head,synthetic,prNumber,event}){
+ if(prNumber===counterrelease.pr)return qualifyNativeCounterrelease({get,head,synthetic,prNumber,event});
  if(typeof get!=='function'||!sha(head)||!sha(synthetic)||prNumber!==incident.pr||event!=='pull_request')fail('CONTEXT');
  const observe=async()=>{
   const [main,stable,pr,merge,run,jobs,claim,files]=await Promise.all([
@@ -49,5 +51,5 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   verifyQualificationWorkflow(readFileSync('ci/github/workflows/build-parity-qualification.yml','utf8'),readFileSync('.github/workflows/build-parity-qualification.yml','utf8'));
   const get=path=>JSON.parse(execFileSync('gh',['api','--hostname','github.com','--method','GET','repos/'+repo+'/'+path],{encoding:'utf8',timeout:20000,maxBuffer:4*1024*1024,stdio:['ignore','pipe','pipe']}));
   console.log(JSON.stringify(await qualifyNativeRepair({get,head:process.env.PR_HEAD,synthetic:process.env.GITHUB_SHA,prNumber:Number(process.env.PR_NUMBER),event:process.env.GITHUB_EVENT_NAME})));
- }catch(e){console.error(/^MID_NATIVE_REPAIR_[A-Z_]+$/.test(e?.message??'')?e.message:prefix+'UNVERIFIED');process.exitCode=1;}
+ }catch(e){console.error(/^MID_NATIVE_(?:REPAIR|COUNTERRELEASE)_[A-Z_]+$/.test(e?.message??'')?e.message:prefix+'UNVERIFIED');process.exitCode=1;}
 }
