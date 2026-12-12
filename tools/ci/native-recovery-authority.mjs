@@ -4,13 +4,14 @@ import {createHash} from 'node:crypto';
 import {claimPolicyInstant} from './cd-atomic-claim.mjs';
 export const NATIVE_RECOVERY_ROOT='chatgpt/v0.9.85.562-protected-recovery';
 export const NATIVE_RECOVERY_MAIN='9fb791352e7b11f89d243f644c3fce8c457f9cf9';
+export const NATIVE_COUNTERRELEASE_MAIN='92304ec4639aeeb4c1ac5c98d786df2d330cc9de';
 export const NATIVE_RECOVERY_STABLE='b8d6fc27364fdc86dbec6d560ab727e1ff4394f0';
 const own=r=>r?.id===1305110795&&r.full_name==='MeteoMartini/MID';
 const sha=x=>typeof x==='string'&&/^[a-f0-9]{40}$/.test(x),pos=x=>Number.isSafeInteger(x)&&x>0;
 const fail=s=>{throw Error('MID_NATIVE_RECOVERY_'+s)},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export function validateNativeRecoveryShape(identity){
  const r=identity?.transport?.recovery;
- if(!r||Object.keys(r).sort().join(',')!=='failedBotRunId,predecessorRunId,rootRunId,rootSha,stableSha'||identity.pr!==1165||identity.version!=='0.9.85.604'||identity.baseSha!==NATIVE_RECOVERY_MAIN||identity.workflowSha!==NATIVE_RECOVERY_MAIN||identity.transport.kind!=='git-tree-v2'||r.stableSha!==NATIVE_RECOVERY_STABLE||r.predecessorRunId!==48964386335||!sha(r.rootSha)||!pos(r.rootRunId)||!pos(r.failedBotRunId))fail('SHAPE');
+ if(!r||Object.keys(r).sort().join(',')!=='failedBotRunId,predecessorRunId,rootRunId,rootSha,stableSha'||!((identity.pr===1165&&identity.baseSha===NATIVE_RECOVERY_MAIN)||(identity.pr===1170&&identity.baseSha===NATIVE_COUNTERRELEASE_MAIN))||identity.version!=='0.9.85.604'||identity.workflowSha!==identity.baseSha||identity.transport.kind!=='git-tree-v2'||r.stableSha!==NATIVE_RECOVERY_STABLE||r.predecessorRunId!==48964386335||!sha(r.rootSha)||!pos(r.rootRunId)||!pos(r.failedBotRunId))fail('SHAPE');
  return r;
 }
 export function recoveryStableSha(identity){return identity.transport?.recovery?validateNativeRecoveryShape(identity).stableSha:identity.baseSha;}
@@ -27,7 +28,7 @@ export async function verifyNativeRecoveryAuthority({identity,get,requireRunning
   if(rule?.id!==28641040||rule.name!=='MID Protected Recovery Root'||rule.source!=='MeteoMartini/MID'||rule.source_type!=='Repository'||rule.target!=='branch'||rule.enforcement!=='active'||(Object.hasOwn(rule,'bypass_actors')&&!same(rule.bypass_actors,[{actor_id:75040651,actor_type:'User',bypass_mode:'always'}]))||claimPolicyInstant(rule.created_at)!==Date.parse('2026-12-03T08:36:14.553Z')||claimPolicyInstant(rule.updated_at)!==Date.parse('2026-12-03T08:36:14.597Z')||!same(rule.rules?.map(x=>x.type).sort(),['deletion','non_fast_forward','update'])||!same(rule.conditions?.ref_name,{exclude:[],include:['refs/heads/'+NATIVE_RECOVERY_ROOT]}))fail('ROOT_POLICY');
   if(!Array.isArray(approvals)||approvals.length!==1||approvals[0].state!=='approved'||approvals[0].user?.id!==75040651||approvals[0].comment!==challenge||approvals[0].environments?.length!==1||approvals[0].environments[0].name!=='mid-release-maintenance'||!pos(approvals[0].environments[0].id))fail('OWNER_APPROVAL');
   if(failed?.id!==48964386335||failed.run_attempt!==1||failed.path!=='.github/workflows/install-mid.yml'||failed.event!=='workflow_dispatch'||failed.head_sha!==NATIVE_RECOVERY_MAIN||failed.status!=='completed'||failed.conclusion!=='failure'||!own(failed.repository)||!own(failed.head_repository))fail('PREDECESSOR');
-  if(publisher?.id!==r.failedBotRunId||publisher.run_attempt!==1||publisher.path!=='.github/workflows/agent-source-release.yml'||publisher.event!=='workflow_run'||publisher.head_sha!==NATIVE_RECOVERY_MAIN||publisher.status!=='completed'||publisher.conclusion!=='failure'||!own(publisher.repository)||!own(publisher.head_repository))fail('FAILED_PUBLISHER');
+  if(publisher?.id!==r.failedBotRunId||publisher.run_attempt!==1||publisher.path!=='.github/workflows/agent-source-release.yml'||publisher.event!=='workflow_run'||publisher.head_sha!==identity.baseSha||publisher.status!=='completed'||publisher.conclusion!=='failure'||!own(publisher.repository)||!own(publisher.head_repository))fail('FAILED_PUBLISHER');
   return {run,approvals,root,rule,failed,publisher};
  };
  const before=await observe(),after=await observe();if(!same(before,after))fail('DRIFT');

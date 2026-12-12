@@ -87,3 +87,16 @@ test('additional recovery read budget cannot authorize a mutation',async()=>{
  let calls=0;const api=createInstallerApi({GH_TOKEN:'x'.repeat(12)},async()=>{calls++;throw Error('must not fetch')},{nativeRecoveryReadOnly:true});
  for(const method of ['POST','PUT','PATCH','DELETE'])await assert.rejects(api(method,'branches/main',{}),/RECOVERY_READ_ONLY/);assert.equal(calls,0);
 });
+
+test('second exact counterrelease class preserves original failure, new base and new publisher epoch',async()=>{
+ const f=fixture(),next='92304ec4639aeeb4c1ac5c98d786df2d330cc9de';
+ f.identity.pr=1170;f.identity.baseSha=next;f.identity.workflowSha=next;
+ f.data['actions/runs/200'].head_sha=next;
+ const manifest={operation:'recover',pr:1170,headSha:head,baseSha:next,sourceRunId:100,failedBotRunId:200};
+ f.data['actions/runs/300/approvals'][0].comment='MID-RECOVERY-V1 '+rootSha+' '+createHash('sha256').update(JSON.stringify(manifest)).digest('hex');
+ assert.equal(validateReleaseIdentity(f.identity),true);assert.equal((await verifyNativeRecoveryAuthority({...f,requireRunning:true})).stableSha,stable);
+ // The old failed installer remains bound to its true 9fb epoch, never alias 923.
+ f.data['actions/runs/48964386335'].head_sha=next;
+ await assert.rejects(verifyNativeRecoveryAuthority({...f,requireRunning:true}),/PREDECESSOR/);
+});
+test('new base cannot be attached to historical PR1165 or an unrelated PR',()=>{for(const pr of [1165,1171]){const f=fixture();f.identity.pr=pr;f.identity.baseSha='92304ec4639aeeb4c1ac5c98d786df2d330cc9de';f.identity.workflowSha=f.identity.baseSha;assert.throws(()=>validateReleaseIdentity(f.identity),/SHAPE/);}});
