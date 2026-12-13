@@ -149,14 +149,6 @@ jobs:
           python3 - <<'PY'
           import sys,json
           sys.path.insert(0,'tools')
-          from data_plane import previous_pointer,read_public,digest
-          expected=json.load(open('publication.json'));p=previous_pointer()
-          assert p and digest(p[1])==expected['snapshotSha256']
-          # All public objects are checked, not only the pointer or sample.
-          from concurrent.futures import ThreadPoolExecutor
-          def verify(row):
-              data=read_public(row['key'],row['bytes'])
-              assert len(data)==row['bytes'] and digest(data)==row['sha256']
-          with ThreadPoolExecutor(max_workers=8) as pool:list(pool.map(verify,p[2]['pages']['objects']))
-          print('Complete public RUC bytes verified; application and Worker cutover remain separate gates.')
+          from data_plane import verify_public
+          print(json.dumps(verify_public(json.load(open('publication.json')))))
           PY

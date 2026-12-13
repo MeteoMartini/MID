@@ -1,0 +1,70 @@
+name: MID public RUC byte verification
+on:
+  workflow_dispatch:
+    inputs:
+      publication_run_id:
+        description: Original publication run with successful deployment and exact qualification artifact
+        type: string
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 128
+      - name: Authenticate original successful deploy and immutable qualification artifact
+        id: original
+        env:
+          ORIGINAL_RUN: ${{ inputs.publication_run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$ORIGINAL_RUN" =~ ^[1-9][0-9]*$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ORIGINAL_RUN" > original.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ORIGINAL_RUN/jobs?filter=latest&per_page=100" > jobs.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ORIGINAL_RUN/artifacts?per_page=100" > artifacts.json
+          python3 - <<'PY'
+          import json,subprocess,os,re
+          run=json.load(open('original.json'));jobs=json.load(open('jobs.json'));artifacts=json.load(open('artifacts.json'))
+          assert run['head_repository']['full_name']=='MeteoMartini/MID-Data'
+          assert run['event']=='workflow_dispatch' and run['head_branch']=='main'
+          assert run['path']=='.github/workflows/publish.yml'
+          assert re.fullmatch('[a-f0-9]{40}',run['head_sha'])
+          subprocess.run(['git','merge-base','--is-ancestor',run['head_sha'],'HEAD'],check=True)
+          assert jobs['total_count']==len(jobs['jobs'])<100
+          job=next(j for j in jobs['jobs'] if j['name']=='data')
+          required=['Full byte, lineage, freshness, Python codec and independent JS record admission',
+                    'Stage immutable snapshots and legacy-compatible atomic pointer',
+                    'Run actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346']
+          for name in required:
+              steps=[s for s in job['steps'] if s['name']==name]
+              assert len(steps)==1 and steps[0]['conclusion']=='success'
+          attempt=job['run_attempt']
+          matches=[a for a in artifacts['artifacts'] if a['name']==f"mid-data-qualification-{run['id']}-{attempt}" and not a['expired'] and re.fullmatch('sha256:[a-f0-9]{64}',a.get('digest',''))]
+          assert len(matches)==1
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('artifact_id='+str(matches[0]['id'])+'\n')
+          PY
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ steps.original.outputs.artifact_id }}
+          run-id: ${{ inputs.publication_run_id }}
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          digest-mismatch: error
+          path: evidence
+      - name: Verify every public original byte without deployment or recalculation
+        run: |
+          python3 - <<'PY'
+          import json,sys
+          sys.path.insert(0,'tools')
+          from data_plane import verify_public
+          print(json.dumps(verify_public(json.load(open('evidence/publication.json')))))
+          PY

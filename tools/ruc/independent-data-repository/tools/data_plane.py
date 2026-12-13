@@ -16,6 +16,7 @@ from pathlib import Path
 import re
 import shutil
 import tempfile
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -68,19 +69,44 @@ def inventory(meta):
     return rows
 
 
-def read_public(key, limit=MAX_JSON):
+def read_public(key, limit=MAX_JSON, *, fetcher=None, sleeper=time.sleep):
     if not (key == 'latest.json' or key == 'catalog.json' or safe_key(key)
             or re.fullmatch(r'snapshots/[a-f0-9]{64}\.json', key)):
         raise ValueError('unsafe remote key')
     request = urllib.request.Request(BASE+key+'?mid_data_read='+str(dt.datetime.now().timestamp()),
                                      headers={'Accept-Encoding': 'identity', 'Cache-Control': 'no-cache'})
-    with urllib.request.urlopen(request, timeout=30) as response:
-        if response.geturl().split('?')[0] != BASE+key:
-            raise ValueError('unexpected redirect')
-        data = response.read(limit+1)
+    fetcher=fetcher or urllib.request.urlopen
+    for attempt in range(4):
+        try:
+            with fetcher(request, timeout=30) as response:
+                if response.geturl().split('?')[0] != BASE+key:
+                    raise ValueError('unexpected redirect')
+                data = response.read(limit+1)
+            break
+        except urllib.error.HTTPError as error:
+            if error.code not in (429,500,502,503,504) or attempt==3:raise
+        except (urllib.error.URLError,TimeoutError):
+            if attempt==3:raise
+        sleeper(2**attempt+(int(digest(key.encode())[:4],16)%250)/1000)
     if len(data) > limit:
         raise ValueError('remote object exceeds descriptor')
     return data
+
+
+def verify_public(expected):
+    previous=previous_pointer()
+    if not previous or digest(previous[1])!=expected['snapshotSha256']:
+        raise ValueError('public deployment identity mismatch')
+    rows=inventory(previous[2])
+    def verify(row):
+        data=read_public(row['key'],row['bytes'])
+        if len(data)!=row['bytes'] or digest(data)!=row['sha256']:
+            raise ValueError('public object integrity: '+row['key'])
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(verify,rows))
+    # A pointer change during readback is not proof of this publication.
+    if read_public('latest.json')!=previous[0]:raise ValueError('public pointer changed during readback')
+    return {'snapshotSha256':expected['snapshotSha256'],'objects':len(rows),
+            'verifiedPublicBytes':sum(r['bytes'] for r in rows),'deploymentRepeated':False}
 
 
 def previous_pointer():

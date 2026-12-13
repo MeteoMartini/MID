@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import tempfile
+import urllib.error
 import unittest
 from unittest.mock import patch
 
@@ -205,6 +206,36 @@ class DataPlaneTests(unittest.TestCase):
         (site/'latest.json').write_bytes(plane.packed(pointer))
         with patch.object(plane, 'read_public', side_effect=read), self.assertRaisesRegex(ValueError, 'mismatch'):
             plane.previous_pointer()
+
+    def test_transient_public_reads_retry_bounded_and_permission_errors_do_not(self):
+        calls=[];delays=[]
+        class Response:
+            def __enter__(self):return self
+            def __exit__(self,*args):pass
+            def geturl(self):return plane.BASE+'latest.json'
+            def read(self,limit):return b'{}'
+        def eventually(request,**_):
+            calls.append(request.full_url)
+            if len(calls)<3:raise urllib.error.HTTPError(request.full_url,503,'busy',{},None)
+            return Response()
+        self.assertEqual(plane.read_public('latest.json',fetcher=eventually,sleeper=delays.append),b'{}')
+        self.assertEqual(len(calls),3);self.assertEqual(len(delays),2)
+        for status,attempts in [(503,4),(403,1),(404,1)]:
+            calls.clear();delays.clear()
+            def fail(request,**_):
+                calls.append(request.full_url)
+                raise urllib.error.HTTPError(request.full_url,status,'failure',{},None)
+            with self.assertRaises(urllib.error.HTTPError):plane.read_public('latest.json',fetcher=fail,sleeper=delays.append)
+            self.assertEqual(len(calls),attempts);self.assertEqual(len(delays),attempts-1)
+
+    def test_readonly_public_recovery_verifies_all_bytes_and_rejects_tampering(self):
+        proof=self.stage();site=self.root/'site'
+        with patch.object(plane,'read_public',side_effect=lambda key,*_: (site/key).read_bytes()):
+            report=plane.verify_public(proof)
+            self.assertEqual(report['verifiedPublicBytes'],6)
+            self.assertFalse(report['deploymentRepeated'])
+            (site/'runs/new/values.bin').write_bytes(b'broken')
+            with self.assertRaisesRegex(ValueError,'integrity'):plane.verify_public(proof)
 
 
 if __name__ == '__main__':

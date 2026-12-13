@@ -1,3 +1,5 @@
+import {execFileSync} from 'node:child_process';
+import '../tools/ruc/test_dispatch_independent_data.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -80,4 +82,10 @@ test('proxy rejects non-GET/HEAD, unqualified mode, foreign hosts and unsafe pat
   assert.ok((await f.context.midRucDataProxy(request,env)).status>=400);
  }
  assert.equal(f.calls.length,0);
+});
+
+
+test('canonical source regression executes full independent Python endpoint and publisher cases',()=>{
+ execFileSync('python3',['tools/ruc/test_independent_endpoint.py'],{stdio:'pipe'});
+ execFileSync('python3',['-m','unittest','discover','-s','tools/ruc/independent-data-repository/tools','-p','test_*.py'],{stdio:'pipe'});
 });

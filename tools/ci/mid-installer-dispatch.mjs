@@ -46,7 +46,12 @@ const SIGNED_NATIVE_INSTALLER_WORKFLOW_BLOB='be39a205c29eef23481544b38c9b2534be9
 // #1111 native successor: only six exact setup-node 7.1.0 -> 7.2.0 pins.
 // Preregister before changing workflow bytes; preserve historical observation.
 const SIGNED_NATIVE_NODE_720_INSTALLER_WORKFLOW_BLOB='276f70cdf8e02c58b58a34c70200ca8b162cfeaf';
-export const isRegisteredNativeInstallerWorkflowBlob=blob=>blob===SIGNED_NATIVE_INSTALLER_WORKFLOW_BLOB||blob===SIGNED_NATIVE_NODE_720_INSTALLER_WORKFLOW_BLOB;
+// A+C+D: exact reviewed mode-gated data omission and old-client proxy acceptance.
+// Same complete signed job graph; registration is not data-plane activation.
+const SIGNED_NATIVE_INDEPENDENT_DATA_WORKFLOW_BLOB='521e28374d94ac498cd23fc64f37f427ef5f4cd5';
+// Exactly six already-qualified setup-node 7.2.0 substitutions, no other delta.
+const SIGNED_NATIVE_INDEPENDENT_DATA_NODE_720_BLOB='f6b4ca735e317b8ec655e7d8bd81b8a4d06aeee5';
+export const isRegisteredNativeInstallerWorkflowBlob=blob=>blob===SIGNED_NATIVE_INSTALLER_WORKFLOW_BLOB||blob===SIGNED_NATIVE_NODE_720_INSTALLER_WORKFLOW_BLOB||blob===SIGNED_NATIVE_INDEPENDENT_DATA_WORKFLOW_BLOB||blob===SIGNED_NATIVE_INDEPENDENT_DATA_NODE_720_BLOB;
 const SIGNED_SKIP_JOBS=Object.freeze([...SKIP_JOBS,'Installer-Build unabhängig prüfen und signieren']);
 // Exact immutable workflow identity selects one complete profile, not a union.
 export function installerInertJobNames(blob){

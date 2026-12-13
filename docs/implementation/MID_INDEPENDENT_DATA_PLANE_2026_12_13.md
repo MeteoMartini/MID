@@ -102,3 +102,43 @@ Native completion requires:
 GitHub's installation settings currently stop at Confirm access (Passkey or
 GitHub Mobile). The user must authenticate; no credential or authentication
 bypass was attempted. Until then retain legacy data publication and all watches.
+
+
+## Native continuation · 13 December 2026, 17:57 CET
+
+The initial failure is historical, not the current access state. The user
+explicitly approved adding only MID-Data to the existing Connector and Release
+Bot installations. Both saves were read back: Connector retains its prior three
+repositories plus MID-Data, Release Bot retains MID plus MID-Data. No all-repo
+scope, new permission category, credential, paid service or autonomous timer.
+
+MID-Data initial reviewed PR1 was merged after target native tests49136485547
+SUCCESS. Target Main is75fd49e708b87c5c5a46c920b54cc23cec3d143f, exact bootstrap
+Treeb1cdfd915e41b2001dcf25d831af05b4827c25b3. Pages source is now GitHub Actions,
+HTTPS enforced. Real shadow49136775200 SUCCESS authenticated original MID
+producer49118693219, downloaded its immutable artifact and passed full original
+Python/JS byte/record/source/freshness admission and staging. Separate publish
+49137014166 was explicitly requested; its final readback must still be recorded.
+No MID Worker/data-origin flag or app-site route was activated.
+
+Original #1182 native focused QA49135835284, intake49135864333, D2 physical
+49135835349 and P1-P5 evidence49135835383 succeeded at HEAD7248f883d6b23b2c15c9357c42bb31cfdfbf2db4.
+Coverage49135835369 failed on one checkout-count assertion (1221 tests passed),
+and A/B49135835282 failed on exact installer profile admission. These failures
+are retained. The candidate now registers the new required source regression,
+updates the exact checkout inventory from7 to8 with all credential-negative
+mutations retained, archives the original90KB installer fixture to preserve
+historical six-pin tests, and explicitly qualifies only two new installer blobs.
+All92 native dispatch/observation/recovery/profile tests and the five actual
+artipacked Vitest tests pass locally. Both original and setup-node7.2.0 data-plane
+profiles preserve the full signed job graph and reject every unreviewed digest.
+
+Pre-registration must precede changes to active installer bytes. The existing
+.607 predecessor #1181 now preserves d7147ce5f8a5efee5816c11a828661e02cdd883f as
+parent and adds exactly two previously disjoint paths in
+4b53f7985a6a48eb0971c45cecfa47265bb6664d, Tree491db35d5135c3e097948a4818fb9af6cc071141.
+Only registration of521e28374d94ac498cd23fc64f37f427ef5f4cd5 and
+f6b4ca735e317b8ec655e7d8bd81b8a4d06aeee5 was added. Existing .607 product code,
+action pins, release target, notes and all original work remain; fresh exact-head
+QA is mandatory. Source Main=Stable remains .606. No new Ready, claim or competing
+publisher was started. #1182 must requalify on the actual promoted predecessor.
