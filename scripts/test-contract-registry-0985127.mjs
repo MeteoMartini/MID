@@ -8,7 +8,7 @@ assert.equal(schema.properties.schema.const,registry.schema);
 // Governance is an additive v1 format extension, while the current release
 // still requires its canonical policy and complete entry-point inventory below.
 assert.ok(!schema.required.includes('releaseGovernance'),'Historical v1 registries must remain structurally valid');
-assert.deepEqual(schema.properties.releaseGovernance.required,['canonicalPolicy','entryPoints']);
+assert.deepEqual([...schema.properties.releaseGovernance.required].sort(),['canonicalPolicy','entryPoints'].sort());
 const entryPointPattern=new RegExp(schema.properties.releaseGovernance.properties.entryPoints.items.pattern);
 // Format examples include the canonical policy; required inventory membership is checked below.
 for(const path of ['AGENTS.md','.github/copilot-instructions.md','.kilo/skills/mid-handoff/SKILL.md','docs/releases/MID_RELEASE_TRAIN_PREPARATION.md'])assert.match(path,entryPointPattern);

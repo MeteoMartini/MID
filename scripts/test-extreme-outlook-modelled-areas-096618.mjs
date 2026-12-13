@@ -282,7 +282,9 @@ try{
   assert.deepEqual(extremeProbabilityLevelsForCell(legacyI4.cells[0],'0-6','rain'),[5,5,5,5]);
   assert.equal(assessExtremeOutlookPeriod(legacyI4,'0-6','rain','short').assessedCells,0,'Legacy fallback never becomes complete original coverage.');
   assert.ok(buildExtremeOutlookContourSet(legacyI4,'0-6','overall').contours.some(contour=>contour.intensity===4));
-  assert.ok(hitSummary(legacyI4).every(signal=>signal.intensity===4&&signal.probability===5));
+  const legacyHits=hitSummary(legacyI4);
+  assert.equal(legacyHits.length,cells.length,'Every legacy I4 cell must retain its hit target.');
+  assert.ok(legacyHits.every(signal=>signal.intensity===4&&signal.probability===5));
  });
  for(const [name,rainLevels] of [['complete-zero',[0,0,0,0]],['rare-I4',[1,1,1,1]],['legacy',undefined]])reviewCase(`4901504025-hit-target-${name}`,()=>{
   const mixed=payloadFor({hazards:{rain:legacySignal(4,rainLevels?60:1),wind:legacySignal(2,70)},probabilityFields:rainLevels?{rain:rainLevels,wind:[70,70,0,0]}:{}});

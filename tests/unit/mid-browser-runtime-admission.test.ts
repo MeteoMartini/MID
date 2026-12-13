@@ -124,11 +124,64 @@ describe('MID pinned Chromium + WebKit smoke-before-apt',()=>{
    ()=>new Response(new ReadableStream({start(c){c.error(Error('socket reset'))}}),{status:206,headers})
   ])expect(await probeMidUbuntuArchivePriority(fixture(true,true,rejected).mock)).toBe('canonical');
   const fragmented=()=>new Response(new ReadableStream({start(c){c.enqueue(new Uint8Array(100));c.enqueue(new Uint8Array(65436));c.close()}}),{status:206,headers});
-  expect(await probeMidUbuntuArchivePriority(fixture(true,true,fragmented).mock)).toBe('kernel');
+  // Isolate fragmented-body acceptance from the relative completion order.
+  expect(await probeMidUbuntuArchivePriority(fixture(true,true,fragmented,bad).mock)).toBe('kernel');
   let canceled=0;
   const ignored=()=>new Response(new ReadableStream({cancel(){canceled++}}),{status:200});
   expect(await probeMidUbuntuArchivePriority(fixture(true,true,ignored).mock)).toBe('canonical');
   expect(canceled).toBe(2);
+ });
+ it.each([
+  {name:'complete canonical before slow kernel',phases:[['canonical:all'],['kernel:all']],invalid:[],expected:'canonical'},
+  {name:'complete kernel before slow canonical',phases:[['kernel:all'],['canonical:all']],invalid:[],expected:'kernel'},
+  {name:'early kernel HEAD and first body cannot outrank complete canonical',phases:[['kernel:head','kernel:main'],['canonical:all'],['kernel:universe']],invalid:[],expected:'canonical'},
+  {name:'fast invalid canonical cannot outrank complete kernel',phases:[['canonical:all'],['kernel:all']],invalid:['canonical'],expected:'kernel'},
+  {name:'both invalid retain deterministic HEAD/Kernel fallback',phases:[['canonical:all'],['kernel:all']],invalid:['kernel','canonical'],expected:'kernel'},
+  {name:'equally synchronous completion retains Kernel order',phases:[['kernel:all','canonical:all']],invalid:[],expected:'kernel'},
+ ])('uses the first fully validated archive: $name',async({phases,invalid,expected})=>{
+  const headRelease=new Map<string,()=>void>();
+  const headGate=new Map(['kernel','canonical'].map(host=>[host,new Promise<void>(resolve=>headRelease.set(host,resolve))]));
+  const bodies=new Map<string,ReadableStreamDefaultController<Uint8Array>>();
+  const signals=new Map<string,AbortSignal>();
+  const finished=new Set<string>();
+  const mock=vi.fn(async(url:string,options:any)=>{
+   const host=url.includes('mirrors.edge.kernel.org')?'kernel':'canonical';
+   if(signals.has(host))expect(options.signal).toBe(signals.get(host));else signals.set(host,options.signal);
+   if(options.method==='HEAD'){
+    await headGate.get(host);
+    return new Response(null,{status:200});
+   }
+   const component=url.includes('/universe/')?'universe':'main';
+   return new Response(new ReadableStream<Uint8Array>({start(controller){bodies.set(host+':'+component,controller)}}),{
+    status:206,headers:{'content-range':'bytes 0-65535/987654','content-length':'65536'}
+   });
+  });
+  const finish=(part:string)=>{
+   const [host,component]=part.split(':');
+   if(component==='all'){for(const field of ['head','main','universe'])finish(host+':'+field);return}
+   if(finished.has(part))return;
+   finished.add(part);
+   if(component==='head'){headRelease.get(host)!();return}
+   const body=bodies.get(part)!;
+   body.enqueue(new Uint8Array(component==='universe'&&invalid.includes(host)?65535:65536));
+   body.close();
+  };
+  const result=probeMidUbuntuArchivePriority(mock);
+  try{
+   for(const phase of phases){
+    phase.forEach(finish);
+    // Drain actual stream reads and validation; no clocks or timer races.
+    await new Promise<void>(resolve=>setImmediate(resolve));
+   }
+   expect(await result).toBe(expected);
+   expect(mock).toHaveBeenCalledTimes(10);
+   expect(signals.size).toBe(2);
+   expect(mock.mock.calls.filter(([,options])=>options.method==='HEAD')).toHaveLength(6);
+   expect(mock.mock.calls.filter(([,options])=>options.method==='GET')).toHaveLength(4);
+  }finally{
+   finish('kernel:all');finish('canonical:all');
+   await result;
+  }
  });
  it('aborts an actual stalled HTTP response body and selects the complete archive',async()=>{
   const requests:{method?:string,range?:string}[]=[];
