@@ -100,3 +100,8 @@ Die vorhandenen Timing-/Backlogberichte werden nach natürlichen Releases inkrem
 Mindestens zehn natürliche vergleichbare Releases nach Transport, Lane, Scope/Gates und Runtimebedingungen klassifizieren. P50/P95 mit Stichprobengröße, Zeitraum, Quantildefinition und Originalbelegen ausweisen; vor hinreichender Kohorte nur vorläufige Werte, kein Langzeit-PASS. Recovery-/Fehl-/Retryläufe separat sichtbar halten, keine künstlichen Messreleases oder Zusatzbuilds. Vergleich zum Legacy-Verfahren nur bei belegter Vergleichbarkeit. #526 bleibt bis tatsächlicher Automatikabnahme, Messkohorte und allen weiteren Restscopes offen; unabhängige qualifizierte Produktreleases dürfen weiterlaufen.
 
 Bestehende Automationsaufträge sind nach jeder qualifizierten Promotion mit genau diesem Stand abzugleichen und exakt zurückzulesen. Keine neue Frequenz, Trigger, Rollen, Modelle, Umgebung, Kosten oder Rechte aus einer Vertragsfortschreibung. Die laufende Leit-Integration bleibt die einzige Koordination.
+
+
+## Independent public data publication (A + C + D, 13 December 2026)
+
+The staged data-only publication contract is defined in `MID_INDEPENDENT_DATA_PLANE_CONTRACT.md`. Only after its native acceptance and promoted activation may independent RUC data use the separate `MeteoMartini/MID-Data` Pages target/lease, version `ruc-schema-v1` and immutable snapshot/pointer protocol. This mode supersedes the app-shell assembly, idle-Main and shared `mid-pages` requirements for data publication only; it creates no second application release train. Default/legacy and shadow mode retain existing app-site data preservation. No schema label, documentation update or configuration flag alone proves cutover, grants new access, or relaxes scientific, security, cost or release gates.

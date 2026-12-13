@@ -1,0 +1,90 @@
+# MID independent data publication · A + C + D
+
+User-authorized architecture change, 13 December 2026. Registry status is a code
+contract, not proof of production activation. Current promoted software remains
+authoritative until its replacement passes the existing source/release gates.
+
+## Independent identities and authorities
+
+- Application: ordinary promoted `v0.x.y.z`, protected Source → Bot → native
+  transport → installer → Worker/Pages → Stable → catalog chain, one train.
+- Data delivery: `ruc-schema-v1`, with unchanged `mid.dwd.ruc.grid.v2` wire schema
+  and qualified `pages-lossless-v1` codec. Neither name aliases an app version.
+- Model: original initialization/run, validity, intervals, grid, EPS20 members,
+  field units, source hashes and Missing semantics remain unchanged.
+- `MeteoMartini/MID-Data` publishes public data only. Its `mid-data-pages` lease
+  is independent of MID's app-site `mid-pages` lease. It cannot merge, build,
+  install, publish or promote application code or write Main/Stable in MID.
+- Existing MID preprocessing schedules/watchdogs remain the only data triggers.
+  The existing authenticated successful prepare can request one target dispatch;
+  no new scheduler, credential, paid storage or broad installation is authorized
+  by a code/contract change. Missing scoped access is HOLD.
+
+## Compatibility, integrity and publication
+
+Authenticate repository, workflow path/event, successful original prepare,
+attempt, artifact ID and digest. Verify original producer source/event ancestry
+against the pinned promoted consumer and existing conservative implementation
+fingerprint. The schema label is an additional reader boundary, never a substitute
+for compatibility or original provenance. Full Python byte/codec and independent
+JS meteorological record checks remain mandatory before publication.
+
+Publish exact immutable `snapshots/<manifest-sha256>.json` and unchanged original
+`runs/*` object keys/bytes. Root `latest.json` remains a complete old-reader
+manifest with additive `dataContract` and `snapshot` reference. Only a verified
+complete Pages deployment activates it. Source mutation, older model run,
+same-run changed content without a separately qualified data revision, unknown
+schema, stale/future candidate, path collision, changed target/source pin or
+unresolved concurrent mutation fails closed. Data does not require idle app Main;
+an actual change of promoted decoder while publishing requires readmission.
+
+Each active dataset stays below the existing 900MB data ceiling; the complete
+data site stays strictly below 950MB. Multiple ~530MB original archives cannot
+co-reside. Retain complete prior public snapshots where capacity permits; before
+eviction authenticate the original exact, unexpired artifact and at least four
+hours of remaining rollback availability. Public residency is finite, not an
+eternal URL availability guarantee. Evicted immutable keys return 404, never new
+bytes under the old identity. Original artifact retention remains two days.
+Rollback requires the original authenticated bytes, decoder, current source
+compatibility and explicit expected active identity; no blind workflow replay.
+
+## Reader and release migration
+
+`MID_DWD_RUC_STATIC_BASE_URL` selects Worker origin. Independent origin is exactly
+`https://meteomartini.github.io/MID-Data/`. Worker/new browser readers accept
+`ruc-schema-v1`, verify the immutable manifest bytes and SHA, and keep every
+request in that catalog's origin. Unknown contracts/corruption fail closed.
+Legacy wire readers remain available. No cross-origin or cross-run silent mix.
+
+The same-origin `/ruc/*` Worker route preserves deployed old browser clients.
+Read-only GET/HEAD; only fixed independent origin and safe runs/snapshot paths;
+no upstream credential, cookie or arbitrary client query forwarding. Missing
+objects remain explicit failures and the catalog can be reloaded, never zero.
+
+Only after that public route is independently verified may the installer omit
+RUC from app artifacts. Both initial preparation and final app Pages guards
+verify the route/header/immutable manifest/profile. New data model runs no longer
+invalidate an app artifact. Stale structurally valid data does not become fresh
+or delay an unrelated app release; runtime freshness remains fail closed.
+
+## Staged activation
+
+1. Default/unset: existing legacy publication and preservation fully active.
+2. `MID_RUC_DATA_PLANE_MODE=shadow-v1`: additionally dispatch qualification only;
+   target `publish=false`. No app, Worker or legacy publisher cutover.
+3. Qualify target rights, original data and byte readback; public CORS, old and new
+   clients, failures, concurrent app/data runs, source drift, bounds and rollback.
+4. Pin exact reviewed target Main as `MID_RUC_DATA_PUBLISHER_SHA`. Promote MID
+   source through its existing gates. Only with all native acceptance change the
+   mode to `independent-v1`, deploy qualified Worker bindings and same-origin
+   routes through existing tooling, then omit data from application artifacts.
+   Independent Fast-Lane transfer must also be qualified if Fast is enabled;
+   the full-data cutover must never disable an enabled Fast feature silently.
+5. Confirm real independent data publication while an app release runs and no
+   app build from a data update. Original success/failed/ambiguous evidence stays
+   intact. No production-complete claim from fixtures or documentation.
+
+For this qualified mode only, this contract supersedes the former requirement
+that data assemble the Stable app shell and share `mid-pages`, as described in
+MID_DWD_RUC_PIPELINE_CONTRACT.md and the central release preparation policy.
+All scientific, security, cost, review and application release gates remain.

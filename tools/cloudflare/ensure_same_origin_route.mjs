@@ -10,9 +10,16 @@ async function cf(path,init={}){const response=await fetch('https://api.cloudfla
 async function resolveZone(){if(configuredZone)return configuredZone;const rows=await cf('/zones?name='+encodeURIComponent(zoneName)+'&status=active&per_page=50');const matches=(Array.isArray(rows)?rows:[]).filter(row=>String(row?.name||'').toLowerCase()===zoneName&&String(row?.status||'')==='active');if(matches.length!==1)throw new Error('Cloudflare-Zone '+zoneName+' konnte nicht eindeutig bestimmt werden. Optional MID_CLOUDFLARE_ZONE_ID setzen; keine DNS-Rechte werden angefordert.');return String(matches[0].id||'')}
 const zone=await resolveZone();if(!/^[0-9a-f]{20,}$/i.test(zone))throw new Error('Ungültige Cloudflare-Zone-ID.');
 async function routes(){const result=await cf('/zones/'+encodeURIComponent(zone)+'/workers/routes');return Array.isArray(result)?result:[]}
-let rows=await routes(),exact=rows.find(row=>String(row?.pattern||'')===pattern);
-if(exact&&String(exact?.script||'')!==worker)throw new Error('Same-Origin-Route '+pattern+' zeigt bereits auf einen anderen Worker ('+String(exact?.script||'<leer>')+'). Fail-closed: bestehende Route wird nicht überschrieben.');
-if(!exact){await cf('/zones/'+encodeURIComponent(zone)+'/workers/routes',{method:'POST',body:JSON.stringify({pattern,script:worker})});rows=await routes();exact=rows.find(row=>String(row?.pattern||'')===pattern)}
-if(!exact||String(exact?.script||'')!==worker)throw new Error('Same-Origin-Route wurde nach dem Schreiben nicht SHA-/zielgenau bestätigt.');
-if(process.env.GITHUB_OUTPUT)await (await import('node:fs/promises')).appendFile(process.env.GITHUB_OUTPUT,'zone_id='+zone+'\nroute_id='+String(exact.id||'')+'\npattern='+pattern+'\n');
+const patterns=[pattern];
+if(process.env.MID_RUC_DATA_PLANE_MODE==='independent-v1')patterns.push('www.midwx.app/ruc/*','midwx.app/ruc/*');
+let primaryRouteId='';
+for(const requiredPattern of patterns){
+ let rows=await routes(),exact=rows.find(row=>String(row?.pattern||'')===requiredPattern);
+ if(exact&&String(exact?.script||'')!==worker)throw new Error('Same-Origin-Route '+requiredPattern+' zeigt bereits auf einen anderen Worker; fail closed.');
+ if(!exact){await cf('/zones/'+encodeURIComponent(zone)+'/workers/routes',{method:'POST',body:JSON.stringify({pattern:requiredPattern,script:worker})});rows=await routes();exact=rows.find(row=>String(row?.pattern||'')===requiredPattern)}
+ if(!exact||String(exact?.script||'')!==worker)throw new Error('Same-Origin-Route readback failed: '+requiredPattern);
+ if(requiredPattern===pattern)primaryRouteId=String(exact.id||'');
+ console.log('Same-Origin-Route bestätigt: '+requiredPattern+' -> '+worker);
+}
+if(process.env.GITHUB_OUTPUT)await (await import('node:fs/promises')).appendFile(process.env.GITHUB_OUTPUT,'zone_id='+zone+'\nroute_id='+primaryRouteId+'\npattern='+pattern+'\n');
 console.log('Same-Origin-Route bestätigt: '+pattern+' -> '+worker+'. DNS, TLS und andere Routes wurden nicht verändert.');

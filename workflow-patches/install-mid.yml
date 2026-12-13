@@ -1056,6 +1056,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           MID_CLOUDFLARE_WORKER_NAME: ${{ vars.MID_CLOUDFLARE_WORKER_NAME }}
+          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
           MID_RUC_R2_BUCKET: ${{ vars.MID_RUC_R2_BUCKET }}
           MID_RUC_BINDING_AUTO_APPROVED: ${{ vars.MID_RUC_BINDING_AUTO_APPROVED }}
         run: |
@@ -1210,6 +1211,7 @@ jobs:
         shell: bash
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DNS_API_TOKEN }}
+          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
           MID_CLOUDFLARE_ZONE_ID: ${{ vars.MID_CLOUDFLARE_ZONE_ID }}
         run: |
           set -euo pipefail
@@ -1221,6 +1223,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           MID_CLOUDFLARE_WORKER_NAME: ${{ vars.MID_CLOUDFLARE_WORKER_NAME }}
+          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
           MID_CLOUDFLARE_ZONE_ID: ${{ vars.MID_CLOUDFLARE_ZONE_ID }}
         run: |
           set -euo pipefail
@@ -1287,6 +1290,7 @@ jobs:
       - name: Bereits veröffentlichten kostenfreien RUC-Snapshot für Artefakt erhalten
         shell: bash
         env:
+          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
           MID_RUC_PIPELINE_ENABLED: ${{ vars.MID_RUC_PIPELINE_ENABLED }}
           MID_RUC_PAGES_BASE_URL: ${{ vars.MID_RUC_PAGES_BASE_URL }}
         run: |
@@ -1363,6 +1367,7 @@ jobs:
         id: ruc_guard
         env:
           RUC_BASE: ${{ vars.MID_RUC_PAGES_BASE_URL || 'https://midwx.app/ruc/' }}
+          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
           RUC_ENABLED: ${{ vars.MID_RUC_PIPELINE_ENABLED }}
           RUC_EXPECTED: ${{ needs.prepare_pages_artifact.outputs.ruc_run }}
         run: python3 tools/ruc/check_ruc_snapshot_current.py --base "$RUC_BASE" --enabled "$RUC_ENABLED" --expected "$RUC_EXPECTED"
@@ -1489,6 +1494,7 @@ jobs:
         if: steps.artifact_plan.outputs.needs_upload == 'true'
         shell: bash
         env:
+          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
           MID_RUC_PIPELINE_ENABLED: ${{ vars.MID_RUC_PIPELINE_ENABLED }}
           MID_RUC_PAGES_BASE_URL: ${{ vars.MID_RUC_PAGES_BASE_URL }}
         run: |
@@ -1536,12 +1542,13 @@ jobs:
         id: ruc_guard
         env:
           RUC_BASE: ${{ vars.MID_RUC_PAGES_BASE_URL || 'https://midwx.app/ruc/' }}
+          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
           RUC_ENABLED: ${{ vars.MID_RUC_PIPELINE_ENABLED }}
           RUC_EXPECTED: ${{ needs.prepare_pages_artifact.outputs.ruc_run }}
           NEEDS_UPLOAD: ${{ steps.artifact_plan.outputs.needs_upload }}
         shell: bash
         run: |
-          if [ "$NEEDS_UPLOAD" = true ] && [ "$RUC_ENABLED" = true ]; then
+          if [ "$NEEDS_UPLOAD" = true ] && [ "$RUC_ENABLED" = true ] && [ "$MID_RUC_DATA_PLANE_MODE" != independent-v1 ]; then
             RUC_EXPECTED="$(python3 -c 'import json; print(json.load(open("dist/ruc/latest.json"))["run"])')"
           fi
           python3 tools/ruc/check_ruc_snapshot_current.py --base "$RUC_BASE" --enabled "$RUC_ENABLED" --expected "$RUC_EXPECTED"
@@ -1669,6 +1676,7 @@ jobs:
         if: steps.artifact_plan.outputs.needs_upload == 'true'
         shell: bash
         env:
+          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
           MID_RUC_PIPELINE_ENABLED: ${{ vars.MID_RUC_PIPELINE_ENABLED }}
           MID_RUC_PAGES_BASE_URL: ${{ vars.MID_RUC_PAGES_BASE_URL }}
         run: |
@@ -1697,12 +1705,13 @@ jobs:
         id: ruc_guard
         env:
           RUC_BASE: ${{ vars.MID_RUC_PAGES_BASE_URL || 'https://midwx.app/ruc/' }}
+          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
           RUC_ENABLED: ${{ vars.MID_RUC_PIPELINE_ENABLED }}
           RUC_EXPECTED: ${{ needs.deploy_pages_2.outputs.ruc_run }}
           NEEDS_UPLOAD: ${{ steps.artifact_plan.outputs.needs_upload }}
         shell: bash
         run: |
-          if [ "$NEEDS_UPLOAD" = true ] && [ "$RUC_ENABLED" = true ]; then
+          if [ "$NEEDS_UPLOAD" = true ] && [ "$RUC_ENABLED" = true ] && [ "$MID_RUC_DATA_PLANE_MODE" != independent-v1 ]; then
             RUC_EXPECTED="$(python3 -c 'import json; print(json.load(open("dist/ruc/latest.json"))["run"])')"
           fi
           python3 tools/ruc/check_ruc_snapshot_current.py --base "$RUC_BASE" --enabled "$RUC_ENABLED" --expected "$RUC_EXPECTED"

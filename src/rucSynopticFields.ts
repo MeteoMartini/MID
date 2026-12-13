@@ -1,3 +1,4 @@
+import {readRucDataCatalog,rucDataObjectUrl} from './rucDataCatalog';
 import type {SynopticModel} from './nativeSynopticFields';
 import {modelInstant} from './modelForecastTime';
 export function validateRucSynopticIndexStructure(d:any):SynopticModel{
@@ -11,14 +12,13 @@ export function validateRucSynopticIndex(d:any):SynopticModel{
  return model;
 }
 export async function loadRucSynopticIndex(signal:AbortSignal){
- const r=await fetch(`/ruc/latest.json?mid_ruc_synoptic=${Date.now()}`,{signal,cache:'no-store'});if(!r.ok)throw Error('RUC-Synoptik-Katalog nicht erreichbar.');
- const meta=await r.json(),ref=meta.rucSynopticFields;
+ const {meta,base}=await readRucDataCatalog(signal),ref=meta.rucSynopticFields;
  if(meta.schema!=='mid.dwd.ruc.grid.v2'||!/^runs\/[a-zA-Z0-9_-]+__ruc_synoptic_[a-f0-9]{16}\/ruc-synoptic-fields\/index.json$/.test(ref?.key??'')||!/^[a-f0-9]{64}$/.test(ref?.sha256??'')||!Number.isInteger(ref?.bytes)||ref.bytes<1||ref.bytes>400000)throw Error('RUC-Synoptik noch nicht vollständig veröffentlicht.');
- const response=await fetch('/ruc/'+ref.key,{signal});if(!response.ok)throw Error('RUC-Synoptik-Index nicht erreichbar.');
+ const response=await fetch(rucDataObjectUrl(base,ref.key),{signal});if(!response.ok)throw Error('RUC-Synoptik-Index nicht erreichbar.');
  const bytes=await response.arrayBuffer();if(bytes.byteLength!==ref.bytes)throw Error('RUC-Synoptik-Indexgröße ungültig.');
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
  if(hash!==ref.sha256||!ref.key.includes('__ruc_synoptic_'+hash.slice(0,16)+'/'))throw Error('RUC-Synoptik-Indexprüfsumme ungültig.');
  const d=JSON.parse(new TextDecoder().decode(bytes)),m=validateRucSynopticIndex(d);
  if(modelInstant(m.run)!==modelInstant(meta.run))throw Error('RUC-Synoptik und Kern haben verschiedene Läufe.');
- return {...m,base:'/ruc/'+ref.key.slice(0,-10)};
+ return {...m,base:rucDataObjectUrl(base,ref.key).slice(0,-10)};
 }

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Preserve the currently deployed free RUC snapshot across normal MID Pages releases."""
 from __future__ import annotations
+import os
 import argparse,concurrent.futures,hashlib,http.client,json,shutil,time,unicodedata,urllib.error,urllib.parse,urllib.request
 from pathlib import Path
 
@@ -105,5 +106,12 @@ def restore(base:str,target:Path,required=False,workers=16):
     return True
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--base',default='https://midwx.app/ruc/');p.add_argument('--target',type=Path,default=Path('dist/ruc'));p.add_argument('--required',action='store_true');p.add_argument('--workers',type=int,default=16);a=p.parse_args();restore(a.base,a.target,a.required,a.workers)
+    p=argparse.ArgumentParser();p.add_argument('--base',default='https://midwx.app/ruc/');p.add_argument('--target',type=Path,default=Path('dist/ruc'));p.add_argument('--required',action='store_true');p.add_argument('--workers',type=int,default=16);a=p.parse_args()
+    if os.environ.get('MID_RUC_DATA_PLANE_MODE')=='independent-v1':
+        from independent_endpoint import verify
+        proof=verify()  # Confirm same-origin old-client route before omitting bytes.
+        if a.target.is_symlink():raise ValueError('unsafe application RUC target')
+        shutil.rmtree(a.target,ignore_errors=True)
+        print(json.dumps(proof));return
+    restore(a.base,a.target,a.required,a.workers)
 if __name__=='__main__':main()

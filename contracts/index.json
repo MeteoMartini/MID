@@ -78,6 +78,12 @@
       "format": "markdown"
     },
     {
+      "id": "MID_INDEPENDENT_DATA_PLANE_CONTRACT",
+      "path": "MID_INDEPENDENT_DATA_PLANE_CONTRACT.md",
+      "status": "active",
+      "format": "markdown"
+    },
+    {
       "id": "MID_IOS_26_27_DESIGN_CONTRACT",
       "path": "MID_IOS_26_27_DESIGN_CONTRACT.md",
       "status": "active",

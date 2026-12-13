@@ -116,6 +116,9 @@ const config={
  ...(settings?.limits&&typeof settings.limits==='object'?{limits:settings.limits}:{}),
  ...mapped.config
 };
+if(process.env.MID_RUC_DATA_PLANE_MODE==='independent-v1'){
+ config.vars={...(config.vars||{}),MID_RUC_DATA_PLANE_MODE:'independent-v1',MID_DWD_RUC_STATIC_BASE_URL:'https://meteomartini.github.io/MID-Data/'};
+}
 await writeFile(out,JSON.stringify(config,null,2)+'\n',{encoding:'utf8',mode:0o600,flag:'wx'});
 const meta={schema:'mid.cloudflare.worker-deploy.v1',workerName,previousVersionId:current.versionId,previousDeploymentId:current.deploymentId,compatibilityDate,bindingSummary:mapped.summary.map(({name,type,planned})=>({name,type,planned:Boolean(planned)})),rucBindingPresent:Boolean((config.r2_buckets||[]).some(row=>row.binding===rucBinding))};
 await writeFile(metaOut,JSON.stringify(meta,null,2)+'\n',{encoding:'utf8',mode:0o600,flag:'wx'});
