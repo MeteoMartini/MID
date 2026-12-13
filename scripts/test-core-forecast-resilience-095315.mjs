@@ -13,7 +13,7 @@ assert.match(weather,/FORECAST_CORE_NEARBY_FALLBACK_M=2500/);
 assert.match(weather,/primaryCoreForecast\(value:unknown\)/);
 assert.match(weather,/meta\?\.fallback!==true&&!\/MET Norway\/i/);
 assert.match(weather,/workerForecastCore/);
-assert.match(weather,/fetchWorkerJson<Weather&\{error\?:string\}>\('forecast-core'/);
+assert.match(weather,/fetchWorkerJsonWithEvidence<Weather&\{error\?:string\}>\('forecast-core'/);
 assert.match(weather,/const useDirectFirst=priority==='foreground'/);
 assert.match(weather,/directOpenMeteoCoreForecast\(lat,lon,signal,priority,options\)/);
 assert.match(weather,/guardedOpenMeteoJson<Weather>\(url,\{signal:request\.signal,cache:'no-store'\},\{priority,maxRetries:/);
