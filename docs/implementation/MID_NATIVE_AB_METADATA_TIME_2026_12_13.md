@@ -49,3 +49,25 @@ authority or change production refs directly.
 The historical documentation clarifications about unchanged browser/product
 assertions and updated partition-contract assertions are included in this child.
 The complete 10/9/5 map partition and all time budgets are unchanged.
+
+
+## Preserve the inherited creation bound explicitly
+
+Late review 4906268343 identified a derived bound that equality of the two update
+timestamps had previously implied: attempt creation must not follow the original
+global completion metadata time. The corrected independent-update policy must
+preserve that bound explicitly in both premerge and post-promotion admission.
+
+A precise countercase reproduces admission by the first correction: global
+updated_at 17:25:04, attempt created_at 17:25:05 and its own updated_at 17:25:06.
+The original negative cases only made creation later than its own update. Two new
+negative tests now cover the actual cross-record gap; two boundary positives
+allow creation exactly at global completion with a later independent update.
+All original timestamp bytes, identity/start bindings, inventory, artifact, byte,
+Source/Bot/Installer and merge bounds remain unchanged.
+
+Source 49164105534/1 on d28370fc93692e96e6fbf46a1dce31b0bc6056ea succeeded,
+but publisher 49166221583/1 halted before reservation/merge on the new open review
+thread. It is not retried. The bounded child requires fresh native qualification,
+complete current-head review and read-only admission before a new Source entry.
+Earlier original A/B/Source successes remain historical, not child authority.

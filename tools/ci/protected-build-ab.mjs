@@ -51,10 +51,11 @@ export function abRunPrBound(run,{headSha,prNumber,association,globalRun}){
   // Creation/update timestamps belong to separate native metadata records.
   // Their original intervals must each precede merge; only exact run/start,
   // source/workflow/attempt identity can bind the original global execution.
+  // The attempt record's creation still cannot follow global completion.
   const fields=['id','run_number','run_attempt','head_sha','head_branch','workflow_id','path','event','name','status','conclusion'];
   if(!globalRun||fields.some(k=>run[k]!==globalRun[k])||!own(globalRun.repository)||!own(globalRun.head_repository)||
      !abRunPrBound(globalRun,{headSha,prNumber,association})||run.run_started_at!==globalRun.run_started_at||
-     created<abCanonicalTime(globalRun.created_at)||created>updated)return false;
+     created<abCanonicalTime(globalRun.created_at)||created>abCanonicalTime(globalRun.updated_at)||created>updated)return false;
  }else if(created>started)return false;
  if(prs.length===1){
   const p=prs[0];

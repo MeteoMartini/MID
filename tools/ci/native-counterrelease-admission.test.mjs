@@ -86,6 +86,10 @@ for(const updated of ['2026-12-12T17:25:03Z','2026-12-12T17:25:05Z','2026-12-12T
  const f=promotionClockFixture();f.attempt.updated_at=updated;const before=JSON.stringify(f);
  assert.equal(abRunPrBound(f.attempt,f.options),true);assert.equal(JSON.stringify(f),before);
 });
+test('post-promotion attempt creation at global completion admits a later original metadata update',()=>{
+ const f=promotionClockFixture();f.attempt.created_at=f.run.updated_at;f.attempt.updated_at='2026-12-12T17:25:06Z';
+ const before=JSON.stringify(f);assert.equal(abRunPrBound(f.attempt,f.options),true);assert.equal(JSON.stringify(f),before);
+});
 for(const [name,mutate] of [
  ['missing global record',f=>delete f.options.globalRun],['null global record',f=>f.options.globalRun=null],
  ['different run number',f=>f.attempt.run_number++],['noncanonical completion instant',f=>f.attempt.updated_at='2026-12-12 17:25:05Z'],
@@ -97,6 +101,7 @@ for(const [name,mutate] of [
  ['invalid global chronology',f=>f.run.created_at='2026-12-12T17:01:22Z'],
  ['attempt predates global creation',f=>f.attempt.created_at='2026-12-12T16:37:47Z'],
  ['attempt created after completion',f=>f.attempt.created_at='2026-12-12T17:25:05Z'],
+ ['attempt created after global completion with later own update',f=>{f.attempt.created_at='2026-12-12T17:25:05Z';f.attempt.updated_at='2026-12-12T17:25:06Z';}],
  ['different start instant',f=>f.attempt.run_started_at='2026-12-12T17:01:20Z'],
  ['attempt completed before start',f=>f.attempt.updated_at='2026-12-12T17:01:20Z'],
  ['global completed after merge',f=>f.run.updated_at='2026-12-12T20:00:01Z'],
