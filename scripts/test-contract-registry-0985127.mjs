@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {access,readdir,readFile} from 'node:fs/promises';
+import {posix} from 'node:path';
 const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
 const registry=JSON.parse(await readFile(new URL('../contracts/index.json',import.meta.url),'utf8'));
 const schema=JSON.parse(await readFile(new URL('../contracts/registry.schema.json',import.meta.url),'utf8'));
@@ -53,11 +54,15 @@ const requiredEntryPoints=[
 ];
 function assertEntryPointInventory(inventory){
  assert.ok(Array.isArray(inventory)&&inventory.length>0);
- assert.equal(new Set(inventory).size,inventory.length);
- for(const path of requiredEntryPoints)assert.ok(inventory.includes(path),'Required entry point missing from inventory: '+path);
  for(const path of inventory)assert.match(path,entryPointPattern,'Entry point must be repository-relative');
+ assert.equal(new Set(inventory.map(path=>posix.normalize(path))).size,inventory.length,'Duplicate entry point identity');
+ for(const path of requiredEntryPoints)assert.ok(inventory.includes(path),'Required entry point missing from inventory: '+path);
 }
 assertEntryPointInventory(entryPoints);
+for(const alias of ['./AGENTS.md','docs//releases/MID_GIT_NATIVE_RELEASE_V2_MIGRATION.md','docs/releases/./MID_GIT_NATIVE_RELEASE_V2_MIGRATION.md'])assert.throws(()=>assertEntryPointInventory([...entryPoints,alias]),/Duplicate entry point identity/);
+// Keep v1 path syntax compatible when an additional identity is unique.
+for(const path of ['MID_COST_GOVERNANCE_CONTRACT.md','./MID_COST_GOVERNANCE_CONTRACT.md'])assert.doesNotThrow(()=>assertEntryPointInventory([...entryPoints,path]));
+assert.throws(()=>assertEntryPointInventory(entryPoints.map(path=>path==='AGENTS.md'?'./AGENTS.md':path)),/Required entry point missing/);
 for(const path of requiredEntryPoints)assert.throws(()=>assertEntryPointInventory(entryPoints.filter(value=>value!==path)),/Required entry point missing/,'Removing a required entry point must fail: '+path);
 for(const path of entryPoints){
  const doc=await readFile(new URL('../'+path,import.meta.url),'utf8');

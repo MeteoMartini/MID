@@ -124,8 +124,8 @@ describe('MID pinned Chromium + WebKit smoke-before-apt',()=>{
    ()=>new Response(new ReadableStream({start(c){c.error(Error('socket reset'))}}),{status:206,headers})
   ])expect(await probeMidUbuntuArchivePriority(fixture(true,true,rejected).mock)).toBe('canonical');
   const fragmented=()=>new Response(new ReadableStream({start(c){c.enqueue(new Uint8Array(100));c.enqueue(new Uint8Array(65436));c.close()}}),{status:206,headers});
-  // Isolate fragmented-body acceptance from the relative completion order.
-  expect(await probeMidUbuntuArchivePriority(fixture(true,true,fragmented,bad).mock)).toBe('kernel');
+  // A rejected fragmented body must differ from the Kernel fallback.
+  expect(await probeMidUbuntuArchivePriority(fixture(true,true,bad,fragmented).mock)).toBe('canonical');
   let canceled=0;
   const ignored=()=>new Response(new ReadableStream({cancel(){canceled++}}),{status:200});
   expect(await probeMidUbuntuArchivePriority(fixture(true,true,ignored).mock)).toBe('canonical');
