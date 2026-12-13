@@ -38,7 +38,7 @@ const movedCase={width:1024,theme:'light',design:'next'};
 assert.ok(mapBrowserCases('1/3').some(row=>mapKey(row)===mapKey(movedCase)),'Full 1024px light next must remain in qualified 1/3');
 assert.ok(!mapBrowserCases('2/3').some(row=>mapKey(row)===mapKey(movedCase)),'Donor 2/3 may not repeat transferred case');
 
-assert.deepEqual(REGRESSION_HEAVY_SHARDS['heavy-browser-state'],['test-favorite-selection-browser-0985189.mjs','test-forecast-display-persistence-0985166.mjs','test-fourteen-css-lazy-0985339.mjs','test-ensemble-plot-browser-0952.mjs'],'Real Recharts layout QA must run exactly once in existing mandatory browser-state shard, never bypassed or duplicated');
+assert.deepEqual(REGRESSION_HEAVY_SHARDS['heavy-browser-state'],['test-favorite-selection-browser-0985189.mjs','test-forecast-display-persistence-0985166.mjs','test-fourteen-css-lazy-0985339.mjs','test-ensemble-plot-browser-0952.mjs','test-shortterm-utci-browser.mjs'],'Real Recharts and full ShortTerm UTCI QA must run exactly once in existing mandatory browser-state shard, never bypassed or duplicated');
 assert.deepEqual(REGRESSION_HEAVY_SHARDS['heavy-native-map'],['test-adaptive-native-maps-0985141.mjs']);
 assert.deepEqual(REGRESSION_HEAVY_SHARDS['heavy-unified-map'],['test-unified-map-layers-0985167.mjs','test-geosphere-inca-nowcast.mjs']);
 assert.deepEqual(REGRESSION_HEAVY_SHARDS['heavy-mountain-visual'],['test-mountain-visual-acceptance-18213.mjs']);
@@ -49,6 +49,66 @@ const [canonical,active]=await Promise.all([
  readFile(path.join(root,'.github/workflows/chatgpt-pr-gate.yml'),'utf8')
 ]);
 assert.equal(canonical,active,'Kanonischer und aktiver Source-Gate-Workflow müssen bytegleich sein.');
+// The full existing ShortTerm browser matrix gains one real mandatory caller.
+// Browser assertions still execute natively; this contract protects discovery and
+// the narrow seven-file evidence boundary, not a simulated rendering result.
+const shorttermWrapper=await readFile(path.join(root,'scripts/test-shortterm-utci-browser.mjs'),'utf8');
+assert.equal((shorttermWrapper.match(/^import ['"]\.\/verify-shortterm-utci-browser\.mjs['"];$/gm)||[]).length,1,'The wrapper must statically import the complete original verifier exactly once.');
+const shorttermArtifacts=[
+ 'results.json',
+ 'shortterm-390-dark-next-utci.png',
+ 'shortterm-390-dark-next-provider.png',
+ 'shortterm-390-dark-next-missing.png',
+ 'shortterm-1024-light-classic-utci.png',
+ 'shortterm-1024-light-classic-provider.png',
+ 'shortterm-1024-light-classic-missing.png',
+];
+for(const name of shorttermArtifacts)assert.ok(shorttermWrapper.includes(" '"+name+"',"),'Wrapper must require each original output: '+name);
+const abCanonical=await readFile(path.join(root,'ci/github/workflows/build-parity-qualification.yml'),'utf8');
+assert.equal(abCanonical,await readFile(path.join(root,'.github/workflows/build-parity-qualification.yml'),'utf8'),'A/B workflow mirrors must remain byte-identical.');
+function shorttermArtifactStep(phase){
+ const condition=phase==='source'?"matrix.shard == 'heavy-browser-state'":"matrix.slot == 'browser-state'";
+ const artifact=phase==='source'?'mid-shortterm-utci-source-${{ github.run_id }}-${{ github.run_attempt }}':'mid-shortterm-utci-ab-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.arm }}';
+ return [
+  '      - name: ShortTerm-UTCI-Browserbelege des exakten Versuchs sichern',
+  '        if: ${{ always() && '+condition+' }}',
+  '        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2',
+  '        with:',
+  '          name: '+artifact,
+  '          path: |',
+  ...shorttermArtifacts.map(name=>'            artifacts/shortterm-utci-browser/'+name),
+  '          if-no-files-found: error',
+  '          retention-days: 7',
+  '          include-hidden-files: false',
+ ].join('\n');
+}
+function exactShorttermArtifactStep(workflow,phase){
+ const job=phase==='source'?'heavy_regressions':'ab_regression',jobs=workflow.split('\n  '+job+':\n');
+ if(jobs.length!==2)return false;
+ const body=jobs[1].split(/\n(?=  [a-z][a-z0-9_]*:)/)[0];
+ const marker='      - name: ShortTerm-UTCI-Browserbelege des exakten Versuchs sichern',parts=workflow.split(marker);
+ const execution=body.indexOf('        run: npm run test:regressions');
+ return execution>=0&&body.indexOf(marker)>execution&&parts.length===2&&(marker+parts[1].split(/\n(?= {0,6}\S)/)[0]).trimEnd()===shorttermArtifactStep(phase);
+}
+for(const [phase,workflow] of [['source',canonical],['ab',abCanonical]]){
+ assert.ok(exactShorttermArtifactStep(workflow,phase),'Only the exact original ShortTerm artifacts may be uploaded once in the native browser job.');
+ const block=shorttermArtifactStep(phase);
+ for(const mutation of [
+  block.replace('always() && ','always() || '),
+  block.replace('          if-no-files-found: error','          if-no-files-found: warn'),
+  block.replace('          include-hidden-files: false','          include-hidden-files: true'),
+  block.replace('            artifacts/shortterm-utci-browser/results.json','            artifacts/**'),
+  block.replace('        uses: actions/upload-artifact@','        continue-on-error: true\n        uses: actions/upload-artifact@'),
+  block.replace('mid-shortterm-utci-','mid-build-ab-'),
+  block.replace('          retention-days: 7','          retention-days: 8'),
+ ]){
+  assert.notEqual(mutation,block,'Effective artifact-boundary mutation required');
+  assert.equal(exactShorttermArtifactStep(workflow.replace(block,mutation),phase),false,'Artifact scope, mandatory outcome and namespace may not drift.');
+ }
+ assert.equal(exactShorttermArtifactStep(workflow+'\n'+block,phase),false,'No duplicate evidence step.');
+ assert.equal(exactShorttermArtifactStep(workflow.replace(block,'')+'\n  unrelated_job:\n'+block,phase),false,'Evidence must stay inside the existing browser job after actual regressions.');
+}
+
 // Keep the existing Playwright/browser binaries on their qualified Linux host.
 for(const relative of ['ci/github/workflows/chatgpt-pr-gate.yml','ci/github/workflows/install-mid.yml']){
  const workflow=await readFile(path.join(root,relative),'utf8'),runners=[...workflow.matchAll(/^\s*runs-on:\s*(.+)$/gm)].map(match=>match[1]);
@@ -82,7 +142,7 @@ for(const index of [1,2,3,4])assert.ok(coreMatrix.includes('shard: core-'+index+
 assert.equal((coreMatrix.match(/- shard: core-\d\/4/g)||[]).length,4,'Alle vier Core-Teiljobs sind Pflicht.');
 assert.ok(matrixRemainsFailClosed(coreMatrix,'core'),'Keine gescheiterten Core-Teile freigeben.');
 for(const [matrix,kind] of [[coreMatrix,'core'],[heavy,'heavy']]){
- for(const mutation of [matrix.replace('fail-fast: false','fail-fast: true'),matrix.replace('        run: npm run test:regressions','        continue-on-error: true\n        run: npm run test:regressions'),matrix.replace('retention-days: 7','retention-days: 8'),matrix.replace('include-hidden-files: false','include-hidden-files: true'),matrix.replace('if-no-files-found: warn','if-no-files-found: ignore'),matrix+'\n    continue-on-error: true'])assert.equal(matrixRemainsFailClosed(mutation,kind),false,'No soft-fail or drift outside the exact diagnostic block');
+ for(const mutation of [matrix.replace('fail-fast: false','fail-fast: true'),matrix.replace('        run: npm run test:regressions','        continue-on-error: true\n        run: npm run test:regressions'),matrix.replace('if-no-files-found: warn\n          retention-days: 7','if-no-files-found: warn\n          retention-days: 8'),matrix.replace('if-no-files-found: warn\n          retention-days: 7\n          include-hidden-files: false','if-no-files-found: warn\n          retention-days: 7\n          include-hidden-files: true'),matrix.replace('if-no-files-found: warn','if-no-files-found: ignore'),matrix+'\n    continue-on-error: true']){assert.notEqual(mutation,matrix,'Effective mutation of the intended matrix or timing upload required');assert.equal(matrixRemainsFailClosed(mutation,kind),false,'No soft-fail or drift outside the exact diagnostic block');}
 }
 assert.ok(canonical.includes('      - core_regressions')&&canonical.includes('needs.core_regressions.result'),'Der finale Freigabegate muss alle Core-Teile abwarten.');
 assert.ok(!canonical.split('  source_core:')[1].split('  core_regressions:')[0].includes('MID_REGRESSION_SHARD=core npm run test:regressions'),'Core-Ausführung muss pro isoliertem Job statt in überlangem Source-Step erfolgen.');

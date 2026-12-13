@@ -4,12 +4,13 @@ import * as ts from 'typescript-strada';
 import postcss from 'postcss';
 import {execFileSync} from 'node:child_process';
 import {describe,expect,it} from 'vitest';
+import {shortTermApparentValueLabel} from '../../src/ShortTermForecast';
 
 const cockpit=readFileSync(new URL('../../src/ForecastCockpit.tsx',import.meta.url),'utf8');
 const css=readFileSync(new URL('../../src/midDesignWeToday.css',import.meta.url),'utf8');
 const manifest=JSON.parse(readFileSync(new URL('../../src/styles-src/presentation-order.json',import.meta.url),'utf8')) as {sources:string[]};
 
-describe('Design-WE Heute (read-only source assertions)',()=>{
+describe('Design-WE Heute (source and shared-value assertions)',()=>{
  it('parses the complete real TSX chart source and the active CSS layer without syntax errors',()=>{
   const tree=ts.createSourceFile('ForecastCockpit.tsx',cockpit,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
   expect(tree.parseDiagnostics.map(issue=>ts.flattenDiagnosticMessageText(issue.messageText,' '))).toEqual([]);
@@ -47,7 +48,14 @@ describe('Design-WE Heute (read-only source assertions)',()=>{
   expect(cockpit).toContain('shortTermKnownProbabilityLabel(selectedPoint.probability)');
   expect(cockpit).toContain('Number.isFinite(selectedPoint.pressure)');
   expect(cockpit).toContain('Number.isFinite(selectedPoint.wind)');
-  expect(cockpit).toContain('Number.isFinite(selectedPoint.apparent)');
+  // The compact preview and full detail now use the same strict value formatter.
+  expect(cockpit.match(/shortTermApparentValueLabel\(selectedPoint\)/g)).toHaveLength(2);
+  for(const apparentKind of ['utci','provider-fallback',undefined] as const){
+   expect(shortTermApparentValueLabel({apparent:0,apparentKind})).toBe('0 °C');
+   for(const apparent of [null,undefined,Number.NaN,Infinity,-Infinity,'','0',false]){
+    expect(shortTermApparentValueLabel({apparent:apparent as number,apparentKind}),`${apparentKind}: ${String(apparent)}`).toBe('–');
+   }
+  }
   expect(cockpit).toContain('Number.isFinite(selectedPoint.temperature)');
   expect(cockpit).not.toContain('selectedPoint.pressure||0');
  });

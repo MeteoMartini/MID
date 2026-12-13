@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import ts from 'typescript-strada';
 
 const read=path=>readFile(new URL(`../${path}`,import.meta.url),'utf8');
 const [cockpit,styles,dwdWarnings,app,currentUtci,currentUtciHighlight,weatherTypes,weatherSpecialized,weatherMapping,workerCore,workerModels,meteogram,pkgRaw,baselineRaw]=await Promise.all([
@@ -92,15 +93,27 @@ assert.ok(!cockpit.includes("rows=[{key:'total',className:'total',y:cloudTop"),'
 
 // Current prüft ausgewählte Rohfelder und Quellenzeiten vor dem unveränderten UTCI-Core.
 // Die gemeinsame UTCI-Klassifikation darf keinen Provider-Fallback als UTCI bewerten.
+const appAst=ts.createSourceFile('App.tsx',app,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+assert.equal(appAst.parseDiagnostics.length,0,'Der tatsächliche App-Caller muss syntaktisch gültig sein.');
+const utciImports=appAst.statements.filter(node=>ts.isImportDeclaration(node)&&ts.isStringLiteral(node.moduleSpecifier)&&node.moduleSpecifier.text==='./currentUtci');
+assert.equal(utciImports.length,1,'Current muss seine Admission aus dem gemeinsamen Produktionsmodul importieren.');
+const utciImport=utciImports[0].importClause;
+assert.ok(utciImport&&!utciImport.isTypeOnly&&utciImport.namedBindings&&ts.isNamedImports(utciImport.namedBindings),'Current-Admission benötigt echte benannte Laufzeitimporte.');
+for(const name of ['currentUtciFieldEpochs','currentUtciProviderTimeValid','utciFromCurrentState']){
+ assert.ok(utciImport.namedBindings.elements.some(binding=>!binding.isTypeOnly&&binding.name.text===name&&(binding.propertyName??binding.name).text===name),`Current-UTCI-Importbindung fehlt: ${name}`);
+}
+const currentComponent=appAst.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='Current');
+assert.ok(currentComponent?.body,'Die Quellenprüfung muss den tatsächlichen Current-Caller binden.');
+const currentSource=currentComponent.body.getText(appAst);
 for(const token of [
- "import {currentUtciFieldEpochs,utciFromCurrentState} from './currentUtci';",
+ "modelMoistureEpoch=typeof c.time==='string'?providerIsoEpoch(c.time,w.timezone,w.utc_offset_seconds):Number.NaN",
  'const utciResult=utciFromCurrentState({temperatureC:temp,humidityPercent:hum,',
  "windSpeed:utciWindObserved?st!.windSpeed:c.wind_speed_10m,windUnit:utciWindObserved?st!.windUnit:'kt'",
  'cloudPercent:utciCloudObserved?st!.cloudCover:c.cloud_cover,cloudIsObserved:utciCloudObserved',
- 'uvIndex:c.uv_index,isDay:c.is_day,elevationM:w.elevation,currentEpochMs:modelMoistureEpoch',
+ 'uvIndex:c.uv_index,isDay:c.is_day,elevationM:w.elevation,currentEpochMs:currentUtciProviderTimeValid(c.time)?modelMoistureEpoch:Number.NaN',
  'fieldEpochsMs:currentUtciFieldEpochs(st,',
  '<CurrentUtciHighlight value={utciResult?.utci??Number.NaN} modelValue={modelApparentTemperature}'
-])assert.ok(app.includes(token),`Current-UTCI-Quellenvertrag fehlt: ${token}`);
+])assert.ok(currentSource.includes(token),`Current-UTCI-Quellenvertrag fehlt: ${token}`);
 for(const token of [
  "import {utciFromHour,vaporPressureKpa} from './utci';",
  "function finite(value:unknown):value is number{return typeof value==='number'&&Number.isFinite(value)}",
