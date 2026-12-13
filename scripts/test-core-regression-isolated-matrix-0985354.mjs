@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {regressionSuite} from './regression-suite.mjs';
@@ -61,6 +62,38 @@ for(const [index,name] of REGRESSION_CORE_SUBSHARDS.entries()){
  assert.deepEqual(parts[name],expected[name].sort(),'Shard membership or deterministic execution order drift: '+name);
  assert.equal(parts[name].length,previous.filter((_,i)=>i%REGRESSION_CORE_SUBSHARDS.length===index).length+REGRESSION_CORE_STABLE_ADDITIONS.filter(x=>x.destination===name).length,'Balancing and new scientific regression must preserve per-shard test counts: '+name);
  assert.ok(parts[name].length>0,`Core subshard empty: ${name}`);
+}
+// New scientific programs run through existing required wrappers. Keep the
+// promoted planner and its top-level inventory unchanged; the static imports
+// execute the complete programs and propagate every failure to the same shard.
+const ts=createRequire(import.meta.url)('typescript-strada');
+function mandatoryStaticImport(source,target){
+ const ast=ts.createSourceFile('required-regression.mjs',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
+ if(ast.parseDiagnostics.length)return false;
+ const imports=ast.statements.filter(node=>ts.isImportDeclaration(node)&&ts.isStringLiteral(node.moduleSpecifier)&&node.moduleSpecifier.text===target);
+ return imports.length===1&&!imports[0].importClause;
+}
+const requiredPrograms=[
+ ['test-current-shortterm-temperature-consistency-095340.mjs','verify-current-utci-caller-admission.mjs','core-1/4'],
+ ['test-openmeteo-update-audit-09540.mjs','verify-current-utci-query-contract.mjs','core-3/4'],
+ ['test-cockpit-shortterm-insight-09171.mjs','verify-shortterm-utci-provenance.mjs','core-4/4'],
+];
+for(const [wrapper,program,shard] of requiredPrograms){
+ assert.equal(parts[shard].filter(name=>name===wrapper).length,1,'The established scientific wrapper remains mandatory exactly once: '+wrapper);
+ assert.ok(!tests.includes(program),'Verifier must not become a second top-level regression: '+program);
+ const source=await readFile(path.join(root,'scripts',wrapper),'utf8'),target='./'+program,statement="import '"+target+"';";
+ assert.ok(mandatoryStaticImport(source,target),'Complete scientific verifier requires one unconditional static import: '+program);
+ for(const mutation of [
+  source.replace(statement,''),
+  source.replace(statement,'/* '+statement+' */'),
+  source.replace(statement,'if(false){ await import('+JSON.stringify(target)+'); }'),
+  source.replace(statement,'function deferred(){ return import('+JSON.stringify(target)+'); }'),
+  source.replace(statement,statement+'\n'+statement),
+  source.replace(statement,"import './unused-verifier.mjs';"),
+ ]){
+  assert.notEqual(mutation,source,'Effective mandatory-caller mutation required');
+  assert.equal(mandatoryStaticImport(mutation,target),false,'Missing, commented, conditional, deferred, duplicate or redirected verification must fail closed: '+program);
+ }
 }
 await assert.rejects(regressionShard(root,'core-0/4'),/Unknown MID regression shard/);
 await assert.rejects(regressionShard(root,'core-5/4'),/Unknown MID regression shard/);

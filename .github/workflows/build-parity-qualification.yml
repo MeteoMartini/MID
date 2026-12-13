@@ -66,6 +66,7 @@ on:
       - tools/ci/css-original-sheet-capture.test.mjs
       - tools/ci/independent-installer-profile.test.mjs
       - tools/ci/fixtures/native-install-mid-before-data-plane.yml
+      - tools/ci/fixtures/ab-attempt-time-49154806573.json
       - ci/github/workflows/build-parity-qualification.yml
       - .github/workflows/build-parity-qualification.yml
       - tools/ci/protected-build-ab.mjs

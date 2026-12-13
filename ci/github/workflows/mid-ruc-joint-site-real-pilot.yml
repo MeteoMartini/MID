@@ -140,7 +140,7 @@ jobs:
           set -euo pipefail
           python stable-shell/tools/ruc/prepared_snapshot.py admit --repo stable-shell --snapshot .original-ruc/ruc --run-id "$PRODUCER_ID" --event-sha "$PRODUCER_SHA" --attempt "$PRODUCER_ATTEMPT" --pages-base https://midwx.app/ruc/
       - name: Released independent JS decoder
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
       - name: Original EPS20 + 27h JavaScript independent decode
