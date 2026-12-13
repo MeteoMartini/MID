@@ -120,6 +120,26 @@ describe('MID worker response acquisition evidence and cache boundaries',()=>{
 });
 
 describe('MID original Worker → Core → persistent cache acquisition age',()=>{
+ it('replaces an unmarked legacy v5 write timestamp with a newly acquired online result',async()=>{
+  const h=createHarness(),key='mid:forecast-core:v5:52.520:13.405:e35:tzEurope%2FBerlin';
+  // Before the fix a stale Worker fallback was persisted at t0+10m even
+  // though its unchanged provider payload was acquired at t0. The v5 prefix
+  // alone therefore cannot certify the meaning of this stored timestamp.
+  h.entries.set(key,JSON.stringify({time:T0+10*MINUTE,value:weather({cached:false,stale:false,ageMs:0,checkedAt:new Date(T0).toISOString()}),origin:{lat:LAT,lon:LON}}));
+  h.now(T0+11*MINUTE);h.respond({...weather({checkedAt:new Date(T0+11*MINUTE).toISOString()}),marker:'verified post-upgrade acquisition'});
+  const current=await h.forecast();
+  expect(h.calls).toHaveLength(1);expect(current.marker).toBe('verified post-upgrade acquisition');expect(current._mid_core_proxy.ageMs).toBe(0);
+  expect(h.entry().time).toBe(T0+11*MINUTE);expect(h.entry().timeBasis).toBe('acquired-v1');
+ });
+
+ it('does not present an unmarked legacy v5 timestamp as valid offline or warm-start acquisition evidence',async()=>{
+  const h=createHarness(),key='mid:forecast-core:v5:52.520:13.405:e35:tzEurope%2FBerlin';
+  h.entries.set(key,JSON.stringify({time:T0+10*MINUTE,value:weather({cached:false,stale:false,ageMs:0,checkedAt:new Date(T0).toISOString()}),origin:{lat:LAT,lon:LON}}));
+  h.now(T0+11*MINUTE);h.online(false);h.fail();
+  await expect(h.forecast()).rejects.toThrow(/Offline/);
+  expect(h.core.instantCachedCoreForecast(LAT,LON,options)).toBeNull();expect(h.calls).toHaveLength(0);
+ });
+
  it('does not rejuvenate the reproduced t0 → 10min failure → 11min snapshot',async()=>{
   const h=createHarness(),first=await h.forecast();expect(h.entry().time).toBe(T0);
   h.now(T0+10*MINUTE);h.fail();const fallback=await h.forecast();
