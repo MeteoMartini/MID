@@ -3258,7 +3258,9 @@
     "scripts/qa-design-css-netzero-0985515.mjs",
     "scripts/qa-design-css-ownership-0985515.mjs",
     "scripts/test-ruc-independent-data.mjs",
-    "contracts/ruc-data-publisher.json"
+    "contracts/ruc-data-publisher.json",
+    "tools/ruc/independent_recovery.py",
+    "tools/ruc/test_independent_recovery.py"
   ],
   "requiredTests": [
     "scripts/test-mid279-pseudosat-isoheight-timeout.mjs",

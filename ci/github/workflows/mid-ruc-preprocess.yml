@@ -232,9 +232,14 @@ jobs:
           RUC_REUSE_RUN_ID: ${{ inputs.reuse_run_id }}
           RUC_PRODUCER_EVENT_SHA: ${{ steps.reuse.outputs.producer_event_sha }}
           RUC_PRODUCER_ATTEMPT: ${{ steps.reuse.outputs.producer_run_attempt }}
+          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
         run: |
           git fetch --no-tags --filter=blob:none --deepen=128 origin mid-stable
-          python tools/ruc/timed_command.py readmission -- python tools/ruc/prepared_snapshot.py admit --snapshot .ruc-pages/ruc --run-id "$RUC_REUSE_RUN_ID" --event-sha "$RUC_PRODUCER_EVENT_SHA" --attempt "$RUC_PRODUCER_ATTEMPT"
+          lineage=()
+          if [ "$MID_RUC_DATA_PLANE_MODE" = independent-v1 ]; then
+            lineage=(--independent-event-lineage)
+          fi
+          python tools/ruc/timed_command.py readmission -- python tools/ruc/prepared_snapshot.py admit --snapshot .ruc-pages/ruc --run-id "$RUC_REUSE_RUN_ID" --event-sha "$RUC_PRODUCER_EVENT_SHA" --attempt "$RUC_PRODUCER_ATTEMPT" "${lineage[@]}"
       - name: Exakten Kern-Checkpoint dieser Berechnung laden
         if: inputs.reuse_run_id == ''
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

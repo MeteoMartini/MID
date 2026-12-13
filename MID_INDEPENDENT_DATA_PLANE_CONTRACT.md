@@ -119,3 +119,10 @@ original stricter event/consumer ancestry. An app promotion with the same
 release-normalized scientific fingerprint can be re-admitted read-only; a
 changed decoder/contract must be freshly qualified. No application write or
 publication authority follows from a data event.
+
+The existing GitHub watchdog retains legacy Main=Stable admission outside the
+qualified independent mode. In that mode only, exact promoted publisher
+authority, protected target Main and complete active-run inventories replace
+the unrelated application-idle condition. An active data publication suppresses
+duplicate recovery; no scheduler is added. Reused prepared events pass the same
+independent ancestry admission as the target; legacy admission stays unchanged.

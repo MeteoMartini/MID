@@ -53,6 +53,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUC_WORKFLOW: mid-ruc-preprocess.yml
           DATA_CATCHUP: ${{ steps.data_freshness.outputs.should_run }}
+          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
+          MID_RUC_DATA_PUBLISHER_SHA: ${{ vars.MID_RUC_DATA_PUBLISHER_SHA }}
         shell: bash
         run: |
           set -euo pipefail
@@ -123,7 +125,13 @@ jobs:
           main_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq '.object.sha')"
           stable_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/mid-stable" --jq '.object.sha')"
           [[ "$main_sha" =~ ^[a-f0-9]{40}$ && "$stable_sha" =~ ^[a-f0-9]{40}$ ]] || exit 1
-          if [ "$main_sha" != "$stable_sha" ]; then
+          if [ "$MID_RUC_DATA_PLANE_MODE" = independent-v1 ]; then
+            python3 tools/ruc/independent_recovery.py > independent-recovery.json
+            if ! jq -e '.recover == true' independent-recovery.json >/dev/null; then
+              echo 'RUC recovery suppressed: independent data publication is already active.'
+              exit 0
+            fi
+          elif [ "$main_sha" != "$stable_sha" ]; then
             echo "RUC recovery deferred: MID release not yet promoted to stable."
             exit 0
           fi
