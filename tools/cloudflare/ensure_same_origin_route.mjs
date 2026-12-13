@@ -12,11 +12,21 @@ const zone=await resolveZone();if(!/^[0-9a-f]{20,}$/i.test(zone))throw new Error
 async function routes(){const result=await cf('/zones/'+encodeURIComponent(zone)+'/workers/routes');return Array.isArray(result)?result:[]}
 const patterns=[pattern];
 if(process.env.MID_RUC_DATA_PLANE_MODE==='independent-v1')patterns.push('www.midwx.app/ruc/*','midwx.app/ruc/*');
+const journal={zone,worker,routes:[]};
+const {writeFile}=await import('node:fs/promises');
 let primaryRouteId='';
 for(const requiredPattern of patterns){
  let rows=await routes(),exact=rows.find(row=>String(row?.pattern||'')===requiredPattern);
  if(exact&&String(exact?.script||'')!==worker)throw new Error('Same-Origin-Route '+requiredPattern+' zeigt bereits auf einen anderen Worker; fail closed.');
- if(!exact){await cf('/zones/'+encodeURIComponent(zone)+'/workers/routes',{method:'POST',body:JSON.stringify({pattern:requiredPattern,script:worker})});rows=await routes();exact=rows.find(row=>String(row?.pattern||'')===requiredPattern)}
+ if(!exact){
+  const created=await cf('/zones/'+encodeURIComponent(zone)+'/workers/routes',{method:'POST',body:JSON.stringify({pattern:requiredPattern,script:worker})});
+  if(requiredPattern!==pattern){
+   if(!created?.id||created.pattern!==requiredPattern||created.script!==worker)throw Error('New route receipt invalid; do not retry mutation');
+   journal.routes.push({id:created.id,pattern:requiredPattern});
+   await writeFile('.mid-created-ruc-routes.json',JSON.stringify(journal));
+  }
+  rows=await routes();exact=rows.find(row=>String(row?.pattern||'')===requiredPattern);
+ }
  if(!exact||String(exact?.script||'')!==worker)throw new Error('Same-Origin-Route readback failed: '+requiredPattern);
  if(requiredPattern===pattern)primaryRouteId=String(exact.id||'');
  console.log('Same-Origin-Route bestätigt: '+requiredPattern+' -> '+worker);

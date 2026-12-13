@@ -2,7 +2,9 @@ import {execFileSync} from 'node:child_process';
 import '../tools/ruc/test_dispatch_independent_data.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {webcrypto,createHash} from 'node:crypto';
 import vm from 'node:vm';
 import {readRucDataCatalog,rucDataBase,rucDataObjectUrl} from '../src/rucDataCatalog.ts';
@@ -88,4 +90,24 @@ test('proxy rejects non-GET/HEAD, unqualified mode, foreign hosts and unsafe pat
 test('canonical source regression executes full independent Python endpoint and publisher cases',()=>{
  execFileSync('python3',['tools/ruc/test_independent_endpoint.py'],{stdio:'pipe'});
  execFileSync('python3',['-m','unittest','discover','-s','tools/ruc/independent-data-repository/tools','-p','test_*.py'],{stdio:'pipe'});
+});
+
+// Execute the real rollback module with synthetic Cloudflare receipts and no network.
+test('route rollback deletes only this runner receipt, rejects ownership drift and verifies absence',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'mid-data-route-'));
+ const moduleUrl=new URL('../tools/cloudflare/rollback_independent_routes.mjs',import.meta.url).href;
+ const zone='a'.repeat(32),id='b'.repeat(32),pattern='www.midwx.app/ruc/*';
+ try{
+  writeFileSync(join(dir,'.mid-created-ruc-routes.json'),JSON.stringify({zone,worker:'mid-worker',routes:[{id,pattern}]}));
+  for(const drift of [false,true]){
+   const program=`let rows=[{id:${JSON.stringify(id)},pattern:${JSON.stringify(pattern)},script:${JSON.stringify(drift?'foreign-worker':'mid-worker')}},{id:'c'.repeat(32),pattern:'www.midwx.app/api/mid-worker*',script:'mid-worker'}];let deletes=0;
+    globalThis.fetch=async(url,init)=>{if(init.method==='DELETE'){if(url.split('/').at(-1)!==${JSON.stringify(id)})throw Error('wrong route');deletes++;rows=rows.filter(r=>r.id!==${JSON.stringify(id)});return new Response(JSON.stringify({success:true,result:{}}))}return new Response(JSON.stringify({success:true,result:rows}))};
+    let rejected=false;try{await import(${JSON.stringify(moduleUrl)})}catch(e){if(!/ownership drift/.test(e.message))throw e;rejected=true}
+    if(${JSON.stringify(drift)}?(!rejected||deletes!==0):(rejected||deletes!==1||rows.length!==1))throw Error('rollback invariant');`;
+   execFileSync(process.execPath,['--input-type=module','--eval',program],{cwd:dir,env:{...process.env,CLOUDFLARE_API_TOKEN:'synthetic-test-token',MID_CLOUDFLARE_WORKER_NAME:'mid-worker'},stdio:'pipe'});
+  }
+  const installer=readFileSync(new URL('../ci/github/workflows/install-mid.yml',import.meta.url),'utf8');
+  assert.match(installer,/steps\.rollback_data_routes\.conclusion == 'success'/);
+  assert.ok(installer.indexOf('id: rollback_data_routes')<installer.indexOf('id: rollback_worker'));
+ }finally{rmSync(dir,{recursive:true,force:true})}
 });

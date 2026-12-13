@@ -160,7 +160,7 @@ test('independent data profiles are exact, preserve six-pin lineage and deny any
  const original=raw.toString().replaceAll(next,old),successor=original.replaceAll(old,next);
  assert.equal(original.split(old).length-1,6);
  assert.equal(successor.replaceAll(next,old),original);
- for(const [text,expected] of [[original,'521e28374d94ac498cd23fc64f37f427ef5f4cd5'],[successor,'f6b4ca735e317b8ec655e7d8bd81b8a4d06aeee5']]){
+ for(const [text,expected] of [[original,'579a89bc1d9c3ef133d59033ca62c35a8fef5655'],[successor,'82a850599d9645d89a7b622220000626d54f96a0']]){
   const bytes=Buffer.from(text),sha=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
   assert.equal(sha,expected);assert.equal(isRegisteredNativeInstallerWorkflowBlob(sha),true);
   assert.deepEqual(installerInertJobNames(sha),installerInertJobNames('be39a205c29eef23481544b38c9b2534be924955'));

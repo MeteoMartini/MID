@@ -1245,8 +1245,17 @@ jobs:
           if [ "$REQUIRE_RUC" = "true" ]; then args+=(--require-ruc-ready); fi
           node tools/cloudflare/check_worker_health.mjs "${args[@]}"
 
-      - name: Bei fehlgeschlagenem Smoke automatisch auf vorherige Version zurückschalten
+      - name: Neue unabhängige Datenroutes vor Worker-Rollback zurücknehmen
         if: failure() && needs.install_build.outputs.worker_changed == 'true' && steps.staged_worker.conclusion == 'success'
+        id: rollback_data_routes
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          MID_CLOUDFLARE_WORKER_NAME: ${{ vars.MID_CLOUDFLARE_WORKER_NAME }}
+        run: node tools/cloudflare/rollback_independent_routes.mjs
+
+      - name: Bei fehlgeschlagenem Smoke automatisch auf vorherige Version zurückschalten
+        if: failure() && needs.install_build.outputs.worker_changed == 'true' && steps.staged_worker.conclusion == 'success' && steps.rollback_data_routes.conclusion == 'success'
         id: rollback_worker
         uses: cloudflare/wrangler-action@ebbaa1584979971c8614a24965b4405ff95890e0 # v4.0.0
         with:

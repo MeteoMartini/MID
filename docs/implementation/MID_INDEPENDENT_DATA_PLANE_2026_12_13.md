@@ -142,3 +142,13 @@ f6b4ca735e317b8ec655e7d8bd81b8a4d06aeee5 was added. Existing .607 product code,
 action pins, release target, notes and all original work remain; fresh exact-head
 QA is mandatory. Source Main=Stable remains .606. No new Ready, claim or competing
 publisher was started. #1182 must requalify on the actual promoted predecessor.
+
+## Live-Abnahme 13.12.2026, 18:12 MEZ
+
+- Beide vorhandenen GitHub-App-Installationen wurden nach der ausdrücklich einzelnen Nutzerbestätigung ausschließlich um `MeteoMartini/MID-Data` ergänzt; alle bisherigen Repository-Auswahlen bleiben erhalten.
+- Ziel-Main nach PR #2: `f50da5ef26df4e4fafbd6d39da9b55c63ff58334`. Native Zieltests 49137620774 erfolgreich (19 Python-Fälle). Öffentliche Originalveröffentlichung 49137014166 hatte erfolgreiches Pages-Deployment, danach vorübergehendes HTTP 503 beim lesenden Bytevergleich. Kein erneutes Deployment ausgelöst.
+- Die neu ergänzte, ausschließlich lesende Original-Run-Verifikation 49137862569/1 ist erfolgreich: 3.082 Objekte, 526.253.610 öffentliche Originalbytes, Snapshot SHA-256 `ea45bc9deeaa72cbee61f82e2fa174168c6f5b337d62f54400d33b945064e93a`, `deploymentRepeated=false`. Das ist ein Integritätsbeleg; daraus folgt keine aktuelle Frische oder bereits produktive MID-Umschaltung.
+- Zielrepository: aktiver Main-Regelsatz mit PR-Pflicht, quellgebundenem GitHub-Actions-Check `tests`, aktueller Basis, Konversationsauflösung sowie Force-Push-/Löschsperre. Keine Bypass-Akteure.
+- Zusätzliche Rückwegsicherung: Nur in diesem Runner neu erstellte `/ruc/`-Routes werden mit ID, Zone und Worker protokolliert. Vor einem Worker-Rollback werden ausschließlich diese eigenen Routes nach frischer Eigentümerprüfung entfernt und die Abwesenheit verifiziert; bei Drift kein Versionsrollback in eine inkompatible alte Proxy-Version. Vorhandene Routes bleiben erhalten. Reale Script-Ausführung mit synthetischen Cloudflare-Receipts prüft Erfolg und fremde Eigentümerschaft ohne Netzwerk.
+- Endgültige exakte Installerprofile vor Aktivierung vorregistrieren: `579a89bc1d9c3ef133d59033ca62c35a8fef5655` (sechs bisherige Node-Pins) beziehungsweise `82a850599d9645d89a7b622220000626d54f96a0` (genau sechs qualifizierte Nachfolgepins). Zuvor nur vorbereitete Profile `521e…`/`f6b4…` wurden ersetzt, nicht produktiv freigegeben. Historische promovierte Profile bleiben unverändert anerkannt.
+- #1181 enthält die begrenzte Vorregistrierung und dieselben adversarialen Signer-/Katalogtests. #1182 bleibt Draft bis vollständiger neuer nativer QA, tatsächlicher Stable-Integration und vollständiger Aktivierungsabnahme. Main/Stable sind weiterhin `a00739ef38c4b976a2eab23265c60161b4d2a430`, v0.9.85.606.
