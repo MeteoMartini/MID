@@ -22,3 +22,24 @@ Source/A-B gates. No new main program, budget or gate exclusion is introduced.
 The patch binds unchanged signed job graph and transactional RUC route recovery.
 Actual native source, independent full/Fast issuer, Worker/client and original
 rollback acceptance remain prerequisites for the later independent-mode cutover.
+
+## Future activation dependencies and trigger coverage
+
+The derived installer profile is inactive in the preregistration release. Its
+activation source must include tools/cloudflare/rollback_independent_routes.mjs,
+ensure_same_origin_route.mjs and the versioned data authority together, and pass
+original native Source/Installer/Worker gates. The implementation and executable
+route-journal countercases are carried by #1182, not this preregistration.
+
+The zero-context patch retains the original failure condition immediately after
+the renamed route-rollback step. Actual reconstructed YAML has
+`if: failure() && needs.install_build.outputs.worker_changed == 'true' && steps.staged_worker.conclusion == 'success'`
+on that step; the subsequent Worker rollback additionally requires the route
+rollback to succeed. Neither step runs on successful publication.
+
+The following data-plane release adds both workflow mirrors' explicit trigger
+paths for the reviewed patch, CSS diagnostic and two test modules. The current
+preregistration head already triggered and passed full exact-head A/B and byte
+admission through its changed mandatory wrapper and registered paths. A later
+patch-only change without A/B would fail protected premerge admission, not bypass
+it. The derivation test also asserts trigger coverage in the follow-up source.

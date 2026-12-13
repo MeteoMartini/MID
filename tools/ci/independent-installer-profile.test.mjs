@@ -7,11 +7,14 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 const gitBlob=bytes=>createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
 const oldPin='949feb2413d6458794dcd2491c4babbbce0c15c1',newPin='8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce';
-test('independent installer registration derives from exact promoted installer bytes and reviewed data-only patch',()=>{
- const staged=readFileSync(new URL('../../ci/github/staged/native-install-mid.yml',import.meta.url));
- const text=staged.toString().replaceAll('actions/setup-node@'+newPin+' # v7.2.0','actions/setup-node@'+oldPin+' # v7.1.0');
- const base=Buffer.from(text);assert.equal(gitBlob(base),'be39a205c29eef23481544b38c9b2534be924955');
+test('independent installer registration derives from exact promoted installer bytes and reviewed patch',()=>{
+ const base=readFileSync(new URL('./fixtures/native-install-mid-before-data-plane.yml',import.meta.url));
+ assert.equal(gitBlob(base),'be39a205c29eef23481544b38c9b2534be924955');
  const patch=readFileSync(new URL('../../docs/evidence/independent-data-installer.patch',import.meta.url));
+ for(const path of ['.github/workflows/build-parity-qualification.yml','ci/github/workflows/build-parity-qualification.yml']){
+  const workflow=readFileSync(new URL('../../'+path,import.meta.url),'utf8');
+  for(const input of ['docs/evidence/independent-data-installer.patch','scripts/lib/cssRuleUsageDiagnostic.mjs','tools/ci/css-original-sheet-capture.test.mjs','tools/ci/independent-installer-profile.test.mjs','tools/ci/fixtures/native-install-mid-before-data-plane.yml'])assert.ok(workflow.includes('      - '+input+'\n'),'A/B trigger must cover '+input);
+ }
  const files=patch.toString().match(/^diff --git .+$/gm);
  assert.deepEqual(files,['diff --git a/ci/github/workflows/install-mid.yml b/ci/github/workflows/install-mid.yml']);
  const dir=mkdtempSync(join(tmpdir(),'mid-installer-profile-'));

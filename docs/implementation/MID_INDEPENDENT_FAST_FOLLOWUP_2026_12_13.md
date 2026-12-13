@@ -94,7 +94,7 @@ rollback. Until then this is work in progress, not production completion.
   initial activation evidence. Corruption/foreign authority still HOLD.
 - Local independent wrapper: 37 Node cases, including real RSA transport,
   publisher/namespace/expiry countercases and real Worker binding change.
-  Python additionally covers three Installer cases and five recovery cases.
+  Python additionally covers four Installer cases and five recovery cases.
   This is implementation/fixture evidence, not native live Fast acceptance.
 - MID_RUC_DATA_PUBLISHER_SHA=86485971da2345f1412acb84b796d57e36c79f53 was
   saved and read back in repository variables. No mode or activation change.

@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "version": "0.9.85.608",
+  "date": "2026-12-13",
+  "title": "Unabhängige Wetterdatenversorgung und verifizierte Datenkataloge",
+  "external": [
+    "Karten und Niederschlagssummen verwenden einen gemeinsamen Datenkatalog. In der neuen Datenversorgung werden unveränderliche Kataloge vor ihrer Verwendung auf Identität, Größe und Vollständigkeit geprüft; fehlende Werte bleiben fehlend.",
+    "Die getrennte Veröffentlichung von Wetterdaten wird vorbereitet. Die bestehende Datenversorgung einschließlich der schnellen Kurzfristdaten bleibt bis zur vollständigen Abnahme und kontrollierten Umschaltung aktiv."
+  ],
+  "internal": [
+    "A+C+D: separates öffentliches MID-Data-Repository mit eigener Data-Pages-Lease, versionsunabhängigem ruc-schema-v1 und atomarem vollständigem latest.json auf SHA-256-gebundenen unveränderlichen Snapshots. Originale Runs, GRIB-/UTC-/Feld-/NoData-Semantik und verlustfreie Datenbytes bleiben erhalten.",
+    "Voll- und Fast-Lane verwenden promovierte wissenschaftliche Producer und Decoder. Die unabhängige native Fast-Signatur v2 ist auf das exakte Publisher-Commit, Repository, Workflow, Run/Attempt, Manifest und Decoder gebunden. Legacy-Vertrauen bleibt getrennt; unbekannte Autorität oder korrupte Bytes führen zu HOLD.",
+    "Versionierte Publisher-Autorität activationQualified=false. Keine produktive Umschaltung durch diesen Release. Reale Full-/Fast-Veröffentlichung, alte und neue Consumer, Überschneidung mit App-Releases sowie ursprünglicher Archiv-Rollback müssen vor der separaten Aktivierung nachgewiesen werden.",
+    "Bestehende Source-/Bot-/Installer-/Worker-/Pages-/Stable-/Katalog-Gates bleiben verbindlich. Vier Installer-Spiegel verwenden das bereits vorregistrierte exakte Profil. Im später qualifizierten Modus verbleiben keine RUC-Daten im App-Artefakt; aktive Endpunkte werden vor und nach dem App-Build unabhängig geprüft.",
+    "Bestehende Preprocess- und Watchdog-Trigger delegieren nur im qualifizierten Modus an den fest gepinnten Datenpublisher. Kein neuer Scheduler, App-Publisher, Secret, bezahlter Dienst oder breiter Repository-Zugriff."
+  ],
+  "sourceOfTruth": [
+    "MID_INDEPENDENT_DATA_PLANE_CONTRACT.md ergänzt für den separat qualifizierten unabhängigen Modus den RUC-Pipeline- und Release-Train-Vertrag; außerhalb dieses Modus gilt der bestehende operative Pfad.",
+    "MeteoMartini/MID-Data ist die getrennte Datenpublikationszone, ruc-schema-v1 die unabhängige Datenvertragsidentität. MID Main und mid-stable bleiben ausschließlich Teil der geschützten App-Releasekette.",
+    "contracts/ruc-data-publisher.json bindet den geprüften Publisher und hält activationQualified=false. Lokale Tests und erfolgreiche Draft-QA belegen keine produktive Aktivierung."
+  ]
+}
