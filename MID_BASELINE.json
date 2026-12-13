@@ -3260,7 +3260,10 @@
     "scripts/test-ruc-independent-data.mjs",
     "contracts/ruc-data-publisher.json",
     "tools/ruc/independent_recovery.py",
-    "tools/ruc/test_independent_recovery.py"
+    "tools/ruc/test_independent_recovery.py",
+    "tools/ruc/verify_independent_fast.mjs",
+    "tools/ruc/test_independent_fast_installer.mjs",
+    "tools/ruc/test_independent_fast_installer.py"
   ],
   "requiredTests": [
     "scripts/test-mid279-pseudosat-isoheight-timeout.mjs",

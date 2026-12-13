@@ -1,21 +1,21 @@
 /** Read-only Chromium CSS rule usage diagnostics. Byte counts are raw source slices, not transfer size. */
 export async function startCssRuleUsageTracking(context,page){
  const cdp=await context.newCDPSession(page),headers=new Map();
- const textSnapshots=new Map(),pendingTextReads=new Set(),removedIds=new Set(),changedIds=new Set();
+ const textSnapshots=new Map(),pendingTextReads=new Set(),removedIds=new Set(),changedIds=new Set(),ownerSheets=new Map();
  const readOriginalSheet=async id=>{
   if(!removedIds.has(id))try{const r=await cdp.send('CSS.getStyleSheetText',{styleSheetId:id});if(typeof r?.text==='string')return r.text}catch{}
-  // An inline STYLE node retains its exact original text after detachment.
-  // Resolve only the owner backend-node ID delivered for this original sheet;
-  // never fetch another URL or substitute a different stylesheet's content.
+  // Only the detached, inactive original STYLE owner is eligible. A live or
+  // rebound Vite owner may contain replacement CSS and must never supply text.
+  // No source URL or different stylesheet may substitute for this identity.
   const owner=headers.get(id)?.ownerNode;
-  if(!Number.isSafeInteger(owner)||owner<1||changedIds.has(id))return null;
+  if(!Number.isSafeInteger(owner)||owner<1||changedIds.has(id)||ownerSheets.get(owner)!==id)return null;
   let objectId;
   try{
    objectId=(await cdp.send('DOM.resolveNode',{backendNodeId:owner})).object?.objectId;
    if(!objectId)return null;
    const r=await cdp.send('Runtime.callFunctionOn',{objectId,returnByValue:true,
-    functionDeclaration:"function(){return this.nodeType===1&&this.localName==='style'?this.textContent:null}"});
-   if(!r.exceptionDetails&&typeof r.result?.value==='string'&&!changedIds.has(id))return r.result.value;
+    functionDeclaration:"function(){return this.nodeType===1&&this.localName==='style'&&!this.isConnected&&this.sheet===null?this.textContent:null}"});
+   if(!r.exceptionDetails&&typeof r.result?.value==='string'&&!changedIds.has(id)&&ownerSheets.get(owner)===id)return r.result.value;
   }catch{}finally{if(objectId)try{await cdp.send('Runtime.releaseObject',{objectId})}catch{}}
   return null;
  };
@@ -30,7 +30,9 @@ export async function startCssRuleUsageTracking(context,page){
  };
  cdp.on('CSS.styleSheetAdded',event=>{
   const id=event.header.styleSheetId;
-  headers.set(id,event.header);snapshotSheet(id);
+  headers.set(id,event.header);
+  if(Number.isSafeInteger(event.header.ownerNode))ownerSheets.set(event.header.ownerNode,id);
+  snapshotSheet(id);
  });
  cdp.on('CSS.styleSheetRemoved',event=>removedIds.add(event.styleSheetId));
  cdp.on('CSS.styleSheetChanged',event=>changedIds.add(event.styleSheetId));

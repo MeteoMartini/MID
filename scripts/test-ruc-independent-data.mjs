@@ -1,3 +1,5 @@
+import '../tools/ruc/test_independent_fast_installer.mjs';
+import '../tools/ci/worker-data-authority.test.mjs';
 import {execFileSync} from 'node:child_process';
 import '../tools/ruc/test_dispatch_independent_data.mjs';
 import '../tools/ruc/test_independent_fast_oidc.mjs';
@@ -91,6 +93,7 @@ test('proxy rejects non-GET/HEAD, unqualified mode, foreign hosts and unsafe pat
 test('canonical source regression executes full independent Python endpoint and publisher cases',()=>{
  execFileSync('python3',['tools/ruc/test_independent_endpoint.py'],{stdio:'pipe'});
  execFileSync('python3',['tools/ruc/test_independent_recovery.py'],{stdio:'pipe'});
+ execFileSync('python3',['tools/ruc/test_independent_fast_installer.py'],{stdio:'pipe'});
  execFileSync('python3',['-m','unittest','discover','-s','tools/ruc/independent-data-repository/tools','-p','test_*.py'],{stdio:'pipe'});
 });
 

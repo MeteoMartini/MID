@@ -72,3 +72,31 @@ rollback. Until then this is work in progress, not production completion.
   Versioned publisher authority activationQualified=false. Native full/Fast
   science, live issuer, consumer, concurrent publication and rollback acceptance
   on promoted source remain mandatory before the later protected cutover.
+
+## Late Source/review and enabled Fast Installer completion
+
+- Prerequisite c4b1 full Source 49147388042/1 passed. Bot 49148859381/1
+  stopped at its reviewguard before claim/merge: four late Cubic findings.
+- These are addressed in prerequisite 60bf0484f7940d7d2a276018d47c635d9f889a2f
+  (tree c796bd70cdc98d77c1b7e39d5ebd91b9539b8af9): detached/inactive and
+  unrebound CSS owner only; actual negative diagnostic results; mandatory
+  native wrapper imports; exact installer patch/hash derivation. All 42 threads
+  resolved. New Draft Unit/Coverage passes; 49149843243 A/B still running.
+- Local required parity wrapper: 873 pass, zero failures, one existing skip;
+  eight CSS countercases and exact installer derivation pass. Real 390 Light/
+  Dark management, navigation, Radar/WebGL and CSS checkpoint pass (45.3s).
+- The independent candidate now also removes the enabled Fast Installer's
+  remaining legacy app-archive download/copy. The unchanged Installer hook
+  reads activated versioned authority, verifies live same-origin routing,
+  GitHub issuer, immutable Fast manifest and shipped native point reader.
+  Models may advance without invalidating the app. Expired/absent Fast is
+  explicitly unavailable under existing fallback semantics, not admission or
+  initial activation evidence. Corruption/foreign authority still HOLD.
+- Local independent wrapper: 37 Node cases, including real RSA transport,
+  publisher/namespace/expiry countercases and real Worker binding change.
+  Python additionally covers three Installer cases and five recovery cases.
+  This is implementation/fixture evidence, not native live Fast acceptance.
+- MID_RUC_DATA_PUBLISHER_SHA=86485971da2345f1412acb84b796d57e36c79f53 was
+  saved and read back in repository variables. No mode or activation change.
+- Main/Stable remain .606. Do not retry the halted old publisher or old dispatch;
+  fresh exact-head Draft/Source review acceptance is mandatory before .607.

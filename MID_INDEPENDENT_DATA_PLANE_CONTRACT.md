@@ -126,3 +126,13 @@ authority, protected target Main and complete active-run inventories replace
 the unrelated application-idle condition. An active data publication suppresses
 duplicate recovery; no scheduler is added. Reused prepared events pass the same
 independent ancestry admission as the target; legacy admission stays unchanged.
+
+The already enabled Fast Installer hook uses the versioned activated authority
+to verify the actual same-origin endpoint, immutable Fast manifest, exact issuer
+and shipped point reader instead of downloading or carrying app Pages archives.
+No new Installer workflow bytes/profile are needed for this helper change.
+A newer admitted model does not invalidate the application artifact. Established
+Fast expiry or a genuinely absent proxy object is explicitly unavailable, never
+fresh, signed or zero; runtime falls back under existing semantics. Such missing
+data is not evidence for initial activation. Fresh invalid signatures, corruption,
+foreign routing, unqualified authority and reintroduced app data fail closed.

@@ -5,6 +5,7 @@ import argparse
 from datetime import datetime, timedelta, timezone
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -121,7 +122,48 @@ def active_pages(release, scratch=None):
     )
 
 
+def independent_authority():
+    path = Path('contracts/ruc-data-publisher.json')
+    if path.is_symlink():
+        raise ValueError('independent Installer authority symlink')
+    if not path.exists():
+        return None
+    value = json.loads(path.read_bytes())
+    if (value.get('repository') != 'MeteoMartini/MID-Data'
+            or not re.fullmatch('[a-f0-9]{40}', value.get('publisherSha', ''))
+            or type(value.get('activationQualified')) is not bool):
+        raise ValueError('independent Installer authority malformed')
+    return value if value['activationQualified'] else None
+
+
+def independent_admission(release, dist, authority):
+    if (not re.fullmatch('[a-f0-9]{40}', release)
+            or subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip() != release):
+        raise ValueError('independent Installer release identity')
+    if (dist / 'ruc').exists() or (dist / 'ruc').is_symlink():
+        raise ValueError('independent application must not carry a RUC namespace')
+    from independent_endpoint import verify as verify_endpoint
+    full = verify_endpoint()
+    fast = json.loads(subprocess.check_output(
+        ['node', 'tools/ruc/verify_independent_fast.mjs'], text=True, timeout=90))
+    admitted = (fast.get('fastAvailable') is True and fast.get('issuerVerified') is True
+                and fast.get('nativePointVerified') is True)
+    unavailable = (fast.get('fastAvailable') is False
+                   and fast.get('reason') in ('expired', 'not-published')
+                   and fast.get('issuerVerified') is False and fast.get('nativePointVerified') is False)
+    if (fast.get('schema') != 'mid.independent-fast-installer-admission.v1'
+            or fast.get('publisherSha') != authority['publisherSha']
+            or not (admitted or unavailable) or fast.get('appDataBytes') != 0):
+        raise ValueError('independent Fast Installer admission missing')
+    return {'schema': 'mid.independent-fast-installer-proof.v1',
+            'releaseSha': release, 'authority': authority, 'full': full, 'fast': fast}
+
+
 def retain(release, dist, proof):
+    authority = independent_authority()
+    if authority is not None:
+        proof.write_text(json.dumps(independent_admission(release, dist, authority)), encoding='utf-8')
+        return
     with tempfile.TemporaryDirectory(prefix='.mid-installer-fast-', dir=dist.parent) as scratch:
         scratch = Path(scratch)
         identity = active_pages(release, scratch)
@@ -136,6 +178,15 @@ def retain(release, dist, proof):
 
 def verify(release, dist, proof):
     document = json.loads(proof.read_text(encoding='utf-8'))
+    authority = independent_authority()
+    if authority is not None:
+        if (document.get('schema') != 'mid.independent-fast-installer-proof.v1'
+                or document.get('releaseSha') != release or document.get('authority') != authority):
+            raise ValueError('independent Installer proof identity')
+        # A newer admitted model does not invalidate this app artifact. Recheck
+        # actual current endpoints/issuer/reader, never freeze a data run to it.
+        independent_admission(release, dist, authority)
+        return
     if document['baseline'] != active_pages(release):
         raise ValueError('active Pages deployment changed before Installer publish')
     retention = document['retention']
