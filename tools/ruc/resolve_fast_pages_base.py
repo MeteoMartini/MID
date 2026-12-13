@@ -165,6 +165,9 @@ CATALOG_SIGNER_STEPS = (
 CATALOG_ONLY_INSTALLER_PROFILES = {
     # Reviewed staged native successor; exact graph, no activation authority.
     'be39a205c29eef23481544b38c9b2534be924955': (CATALOG_SIGNER_JOB,),
+    # A+C+D: exact mode-gated independent-data installer; unchanged signer graph.
+    '521e28374d94ac498cd23fc64f37f427ef5f4cd5': (CATALOG_SIGNER_JOB,),
+    'f6b4ca735e317b8ec655e7d8bd81b8a4d06aeee5': (CATALOG_SIGNER_JOB,),
     # #1111 native pin-only successor: six setup-node pins; unchanged job graph.
     '276f70cdf8e02c58b58a34c70200ca8b162cfeaf': (CATALOG_SIGNER_JOB,),
     # .594: only bounded finalizer status retry; unchanged jobs/signing contract.
