@@ -39,8 +39,19 @@ for(const token of [
  '<circle cx={extreme.item.x} cy={extreme.item.tempY}',
  '<text x={extreme.item.x}'
 ])assert.ok(cockpit.includes(token),`24-h-Tmax/Tmin-Kurvenmarkierung fehlt: ${token}`);
-assert.ok(cockpit.includes("const command=connected&&point.apparentKind===previousKind?'L':'M'"),'Apparent-Kurve muss bei Methodenwechsel einen neuen Teilpfad beginnen.');
-assert.ok(cockpit.includes('if(!Number.isFinite(point.x)||!Number.isFinite(point.y)){connected=false;continue}'),'Apparent-Kurve darf fehlende Werte nicht überbrücken.');
+const apparentFunction=source=>source.match(/^export function shortTermApparentChartPath\([\s\S]*?^\}/m)?.[0]??'';
+const apparentGapGuard='if(!Number.isFinite(point.x)||!Number.isFinite(point.y)){connected=false;continue}';
+function assertApparentBreaks(source){
+ const body=apparentFunction(source);
+ assert.ok(body,'Apparent-Pfadfunktion muss vorhanden sein.');
+ assert.ok(body.includes("const command=connected&&point.apparentKind===previousKind?'L':'M'"),'Apparent-Kurve muss bei Methodenwechsel einen neuen Teilpfad beginnen.');
+ assert.ok(body.includes(apparentGapGuard),'Apparent-Kurve darf fehlende Werte nicht überbrücken.');
+}
+assertApparentBreaks(cockpit);
+const withoutApparentGuard=cockpit.replace(apparentFunction(cockpit),apparentFunction(cockpit).replace(apparentGapGuard,''));
+assert.notEqual(withoutApparentGuard,cockpit,'Die negative Mutation muss den Apparent-Guard entfernen.');
+assert.ok(withoutApparentGuard.includes(apparentGapGuard),'Der allgemeine Kurven-Guard bleibt für diese negative Mutation erhalten.');
+assert.throws(()=>assertApparentBreaks(withoutApparentGuard),/fehlende Werte/,'Ein Guard in einer anderen Kurvenfunktion darf den Apparent-Guard nicht ersetzen.');
 assert.ok(!cockpit.includes('ProfileResolution')&&!cockpit.includes('selectShortTermPoints('),'Tmax/Tmin dürfen nicht wieder an eine 1h/3h-Darstellungsumschaltung gekoppelt werden.');
 
 for(const token of [

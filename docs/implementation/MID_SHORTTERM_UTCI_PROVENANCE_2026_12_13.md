@@ -2,14 +2,20 @@
 
 Stand: 13.12.2026, Europe/Berlin. Fortsetzung des bestehenden Meteorologie-Intakes #1045.
 
-## Verifizierte Ausgangsbasis und Zuständigkeit
+## Aktuelle Integration und historische Donorbasis
 
-- Promovierte Basis: `main = mid-stable = a5d9d4606a8ee954ce418fd4ba75f737d088ad2e`, Version `0.9.85.605`.
+Der kombinierte Nachfolger #1181 basiert auf der tatsächlich veröffentlichten
+.606 `a00739ef38c4b976a2eab23265c60161b4d2a430`, Tree
+`329adafbc393a4126127f1234fb41ba133728b07`. Die folgenden Donoridentitäten
+beschreiben die gesicherte Herkunft auf .605. Sie sind kein aktueller Main-/
+Stable-Stand und keine Aussage über einen bereits veröffentlichten .607-Stand.
+
+- Historische promovierte Donorbasis: `a5d9d4606a8ee954ce418fd4ba75f737d088ad2e`, Version `0.9.85.605`.
 - Direkter Donor-Parent: `0ec6c1f5f2aac2ffad9d643696e107ecf3570802`, Tree `6bd7895cf3ca73a5ddd873d0227ec148a745790d`.
 - Bestehender Branch: `chatgpt/v0.9.85.605-meteo115-current-utci-intake`.
 - Produktpfade dieses Schritts: `src/ShortTermForecast.tsx` und `src/ForecastCockpit.tsx`. Der gemeinsame UTCI-Kern, die kanonischen Wetterfragmente, Fusion, Worker und Cachegeneration werden in diesem Schritt nicht geändert.
 - Design #1150 berührt ebenfalls `ForecastCockpit.tsx`; sein geprüfter Ausgangs-HEAD ist `8323c47c5124e89b3aeb610c16db4bc44e0d984d`. Alte Donoren #745/#868 dürfen keine vollständigen älteren Dateien darüberkopieren. APR #1148 berührt den mitgenutzten Mengenformatter, nicht diese beiden Produktdateien.
-- Die bestehende Leit-Integration #1179 und ihr nativer Anschluss bleiben maßgeblich. Dieser Donor beansprucht keinen zusätzlichen Release-Train, Queue-Slot oder Publisher und reserviert keine Versionsnummer.
+- Die über #1179 veröffentlichte .606 und ihr einziger kombinierter Nachfolger #1181 bleiben maßgeblich. Dieser Donor beansprucht keinen zusätzlichen Release-Train, Queue-Slot oder Publisher und reserviert keine Versionsnummer.
 
 ## Problem und tatsächlicher Datenweg
 
@@ -53,6 +59,24 @@ Ein endlicher Anbieter- oder Legacywert bleibt nur aus einem exakt zeitpassenden
 
 Nach einer zusätzlichen Kurzfrist-Temperaturänderung gibt es bei gescheiterter UTCI-Ableitung keinen Ersatz aus Lufttemperatur plus altem Apparent-Abstand.
 
+## Fachliche Reviewkorrektur vom 13.12.2026
+
+Die ursprüngliche Quarter-Auswahl ersetzte auch ausdrücklich vorhandene ungültige
+Felder durch Stundenwerte. Der tatsächliche Builder erhält jetzt solche Werte als
+Missing in Anzeige und UTCI-Zulassung; nur eine wirklich abwesende optionale
+Eigenschaft nutzt den Stundenwert. Der Minute15-Finalizer fügt bei Änderungen
+anderer Parameter keine künstlichen `cloud`-/`lowCloud`-Eigenschaften hinzu.
+Gesamt-, tiefe, mittlere und hohe Bewölkung folgen derselben auf gültige
+unmittelbare Stützen begrenzten Interpolation. Bekannte genaue Stützzeitpunkte
+und echte Null bleiben erhalten; ein unabhängig bekannter Böenwert bleibt bei
+fehlendem Wind verfügbar. Die Pflichtprüfung enthält die sieben ursprünglichen
+SSR-Fälle und 159 zusätzliche reale Builder-/Mapper-/Finalizer-Fälle. Die
+native Qualifikation des konsolidierten Heads bleibt ein eigener Nachweis.
+Das bereits bestehende numerische Cloud-Clamping im vorgelagerten Finalizer
+(z. B. -1 → 0 oder 101 → 100) wird hier nicht verändert; die neue
+Abwesenheitsprüfung belegt keine vollständige Rohwertzulassung dieser
+vorgelagerten Kette. Diese Grenze bleibt im gemeinsamen #1045-Scope.
+
 ## Darstellung und Konsistenz
 
 Die gemeinsame Anzeige unterscheidet berechneten UTCI, endlichen Fallback und fehlenden Wert. Nur ein endlicher Wert mit UTCI-Kennung erhält eine UTCI-Belastungsklasse. Fallbacks heißen „Gefühlt“, tragen ihre Methodenbeschreibung und bleiben ohne UTCI-Klassifikation. Missing wird als Gedankenstrich mit „nicht bewertet / UTCI nicht verfügbar“ angezeigt; es erzeugt keine thermische Entwarnung.
@@ -68,12 +92,25 @@ Kurzfristpunkte werden aus den eingehenden Daten in diesen beiden Verbrauchern e
 Die Ergebnisse und exakten Kandidaten-/Kombinationstrees werden im #1045-Handoff dokumentiert. Reproduzierbare Prüfungen:
 
 - `tests/unit/shortterm-utci-provenance.test.ts`: öffentliche Builder-, Plausibilisierungs-, Profil- und Anzeige-APIs; Null/Missing/Typen, Domains, zeitliche Stützen, Methodenwechsel und der zweite Berechnungspass.
-- `scripts/test-shortterm-utci-provenance.mjs`: tatsächliche ForecastCockpit-Komponente mit ihren Produktionsabhängigkeiten im SSR, ohne thermische oder Renderer-Stubs. Prüft unter anderem Provider-Null, unbekannte Herkunft, Missing, gemischte Kurven, fehlenden Wind und fehlende Lufttemperatur.
+- `scripts/verify-shortterm-utci-provenance.mjs`: tatsächliche ForecastCockpit-Komponente mit ihren Produktionsabhängigkeiten im SSR, ohne thermische oder Renderer-Stubs. Prüft unter anderem Provider-Null, unbekannte Herkunft, Missing, gemischte Kurven, fehlenden Wind und fehlende Lufttemperatur.
 - `scripts/verify-shortterm-utci-browser.mjs`: tatsächliche Komponenten und CSS in 24 Kombinationen aus sechs Bildschirmgrößen, Light/Dark und Next/Classic; kontrollierte Daten, Methodenwechsel, Missing, Texte und verdoppelte CSS-Schrift. Dies ist Browser-Komponenten-QA, keine physische Geräte-, WidgetKit- oder VoiceOver-Abnahme.
-- Die bestehenden Thermik-/Schwüle-/Radar-/Auswahllinien-Gates bleiben erhalten. Ihre früher unbedingten UTCI-Textannahmen werden durch methodenabhängige Wiring-Prüfungen ergänzt beziehungsweise ersetzt; die neue verhaltensbasierte Rendererprüfung ist in beiden Baseline-Regressionsinventaren registriert.
+- Die bestehenden Thermik-/Schwüle-/Radar-/Auswahllinien-Gates bleiben erhalten. Ihre früher unbedingten UTCI-Textannahmen werden durch methodenabhängige Wiring-Prüfungen ergänzt beziehungsweise ersetzt; die neue verhaltensbasierte Rendererprüfung wird vom bestehenden registrierten Pflichtwrapper vollständig ausgeführt.
 - App-/Node-TypeScript, forecast-/hyperlocal-/precipitationbezogene Regressionen, Versionierung, Aggregatidentität und Draft-Regressionsplanung bleiben eigenständige Prüfungen.
 
-Die drei neuen Baseline-Regressionen seit Stable werden außerdem in `REGRESSION_CORE_STABLE_ADDITIONS` geführt: Current-Caller in `core-1/4`, Current-Query in `core-3/4`, Kurzfrist-SSR in `core-4/4`. Ohne diesen vorhandenen Mechanismus würden ihre alphabetisch eingefügten Namen bestehende Modulo-Zuordnungen verschieben und die gemessenen Balance-Swaps ungültig machen. Alle bisherigen Tests, Heavy-Zuordnungen, Swaps und Budgets bleiben erhalten; die exakte Matrix-Erwartung wird additiv fortgeschrieben. Lokale Einzelzeiten dienen nur der Verteilung der neuen Aufgaben, nicht als neue native Laufzeit- oder P95-Evidenz.
+Der geschützte Publisher verlangt die fünf promovierten Planermodule
+bytegleich. Deshalb bleiben `scripts/regression-shards.mjs`, die beiden
+1102er-Baseline-Inventare und alle ursprünglichen Zuordnungen unverändert.
+Neue vollständige Programme werden über passende vorhandene Pflichtwrapper
+aufgerufen: Current-Caller in Core 1, Current-Query in Core 3, Kurzfrist-SSR
+über `test-cockpit-shortterm-insight-09171.mjs` in Core 4 und die vollständige
+24/168-Browsermatrix über `test-forecast-display-persistence-0985166.mjs` im
+bestehenden Browser-State-Shard. Statische Imports erhalten die gesamte
+Prüflogik; Fehler propagieren. Der Browser-Artefaktwrapper
+`verify-shortterm-utci-browser-artifacts.mjs` verlangt alle sieben Originaldateien.
+Die ursprünglichen Wrapperprüfungen, Heavy-Zuordnungen, Swaps und Budgets bleiben
+erhalten. Source und beide A/B-Arme sichern sechs PNGs und `results.json`.
+Tatsächliche Laufzeit, vollständige Fälle und Uploads sind nativ zu belegen;
+lokale Vorprüfung ist keine Browser- oder P95-Evidenz.
 
 ## Übernahme mit den parallelen Donoren
 
@@ -87,7 +124,7 @@ Quelländerung, lokale Prüfungen, kombinierte Design-Vorqualifikation und nativ
 
 ## Wissenschaftliche Referenzen und offene Grenzen
 
-Primärquellen, am 13.12.2026 MEZ überprüft:
+Primärquellen erneut durch die Leit-Integration am 13.12.2026 geprüft; konkrete Abschnitte, sichtbare Quellenstände und begrenzte Schlussfolgerungen stehen im [Quellenabgleich](MID_UTCI_SOURCE_RECHECK_2026_12_13.md):
 
 1. [Open-Meteo Forecast API](https://open-meteo.com/en/docs): unterschiedliche Definitionen und Zeitbezüge von Apparent Temperature, Momentanwerten und stündlichem UVI.
 2. [ECMWF/Copernicus UTCI User Guide](https://confluence.ecmwf.int/spaces/CKB/pages/340759409/UTCI%2B-%2BUser%2BGuide): UTCI-Eingänge, Anwendungsbereich und Behandlung ungültiger Ergebnisse als Missing; Stand der Quelle 04.12.2026.
@@ -95,8 +132,8 @@ Primärquellen, am 13.12.2026 MEZ überprüft:
 
 Offen bleiben insbesondere die schon upstream zu Zahlen umgewandelten Missing-Werte im kanonischen Stundenmapping, vollständige Modelllauf-/Feld-/Intervallprovenienz, die gemeinsame Kern-/Mountain-/Fusion-Migration und empirische Fehlermaße gegen unabhängige Beobachtungen. Die bestehenden Tetens-/Strahlungsnäherungen werden durch diesen Consumer-Fix nicht zusätzlich wissenschaftlich qualifiziert.
 
-OpenRouter MID wurde für einen öffentlichen Gegenreview auf einer live geprüften kostenlosen Route eingesetzt. Auftrag `mid-meteo115-shortterm-provenance-20261213-01` endete beim Anbieter mit HTTP 429 und `OUTCOME_UNKNOWN`; gespeicherter Readback bestätigte dies. Kein Reviewtext und kein verifizierter Kostenbeleg wurden erhalten; keine Inferenz wiederholt. Inhaltsprüfung und Gegenproben wurden unabhängig ausgeführt.
+OpenRouter MID wurde für einen öffentlichen Gegenreview auf einer live geprüften kostenlosen Route eingesetzt. Auftrag `mid-meteo115-shortterm-provenance-20261213-01` endete beim Anbieter mit HTTP 429 und `OUTCOME_UNKNOWN`; gespeicherter Readback bestätigte dies. Kein Reviewtext und kein verifizierter Kostenbeleg wurden erhalten; keine Inferenz wiederholt. Die fehlgeschlagene Modellanfrage ist kein externer Reviewnachweis. Die separat dokumentierten lokalen Inhaltsprüfungen und Gegenfälle sowie der verlinkte erneute Primärquellenabgleich sind davon getrennte Nachweise; sie ersetzen keine native Browser-/Releaseabnahme.
 
 ## Nutzerhinweis für den nächsten Sammelrelease
 
-Die Kurzfristansicht unterscheidet UTCI und andere gefühlte Temperaturen zuverlässig. Fehlende Eingaben führen nicht mehr zu künstlichen Nullwerten in der UTCI-Ableitung. Unvollständige Reihen bleiben erkennbar, Diagramme behalten ihre gültigen Werte und verbinden unterschiedliche Methoden nicht zu einer durchgehenden Fühltemperaturkurve.
+Die Kurzfristansicht kennzeichnet berechneten UTCI und andere gefühlte Temperaturen getrennt. In der UTCI-Ableitung dieses Consumers bleiben fehlende Eingaben fehlend. Bereits upstream entstandene Ersatzwerte werden dadurch nicht rückwirkend erkannt. Diagramme trennen Datenlücken und Methodenwechsel; gültige Werte bleiben erhalten. Dieser Nutzerhinweis gilt erst nach vollständiger nativer Abnahme und Veröffentlichung des Sammelreleases.

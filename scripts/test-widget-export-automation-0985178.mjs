@@ -42,6 +42,7 @@ for(const sha of [
  'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333',
  'actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc'
 ])assert.ok(canonical.includes(sha),`Workflow-Action ist nicht freigegeben/gepinnt: ${sha}`);
+assert.ok(!canonical.includes('actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1'),'Alter setup-node-7.1.0-Pin darf im aktiven Widget-Workflow nicht verbleiben.');
 
 assert.match(renderer,/widgetUrlExportVariants\('https:\/\/www\.midwx\.app\/'\)/,'Renderer nutzt nicht den zentralen Widget-URL-Vertrag.');
 assert.match(renderer,/variants\.length!==12/,'Renderer erzwingt nicht exakt zwölf Varianten.');

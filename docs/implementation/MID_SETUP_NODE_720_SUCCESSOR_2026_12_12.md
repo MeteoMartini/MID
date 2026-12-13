@@ -2,18 +2,28 @@
 
 ## Quelle, Grenze und Reihenfolge
 
-Diese lokale Vorbereitung basiert auf dem explizit gesicherten Integrationscommit
-`acaea34584b942ca3b751e82a0c7620241677651`. Dessen Ausgangsbasis ist die
-promovierte `.605` `a5d9d4606a8ee954ce418fd4ba75f737d088ad2e`; der lokale
-Integrationsstand enthält die getrennte exakte Installer-Vorregistrierung und
-ist hier ausdrücklich kein Nachweis einer späteren Stable-Promotion.
+Die tatsächliche Integrationsbasis ist die veröffentlichte **.606**
+`a00739ef38c4b976a2eab23265c60161b4d2a430`, Tree
+`329adafbc393a4126127f1234fb41ba133728b07`. Die Vorregistrierung des nativen
+Installerprofils `276f70cdf8e02c58b58a34c70200ca8b162cfeaf` ist damit promoviert:
+siehe [geschützter Dispatcher auf .606](https://github.com/MeteoMartini/MID/blob/a00739ef38c4b976a2eab23265c60161b4d2a430/tools/ci/mid-installer-dispatch.mjs),
+[.606-Notes](../releases/MID_RELEASE_NOTES_0.9.85.606.json) und
+[veröffentlichte .606](https://github.com/MeteoMartini/MID/releases/tag/v0.9.85.606).
+Die aktiven Installerworkflows der .606 behalten noch das vorherige Profil
+`be39a205c29eef23481544b38c9b2534be924955`; der gesonderte Nachfolger aktiviert
+erst nach seiner eigenen vollständigen Gate-Abnahme das bereits registrierte Profil.
 
-Erst nach tatsächlicher Promotion der Vorregistrierung wird dieses Delta auf
-die dann verifizierte Stable übernommen und vollständig neu qualifiziert.
-Kein neuer Release-Target, keine Versionsreservierung, kein Remote-Ref, kein
-Queue-Label, Claim, Ready, Dispatch oder Release folgt aus dieser Vorbereitung.
-Das geerbte Target des Vorgängers wird nicht zum Ziel dieses Nachfolgers erklärt.
-#1111 bleibt bis zum belegten vollständigen Stable-Transfer offen.
+Das lokale `MID_RELEASE_TARGET.json` beschreibt den Kandidaten **.606 → .607**.
+Target und Draft reservieren keine Version und autorisieren weder Queue, Ready,
+Claim, Merge noch Veröffentlichung. #1111 bleibt bis zum tatsächlich belegten
+Stable-Transfer seines vollständigen Umfangs offen. Source-Versionsspiegel
+bleiben .606 bis zum autorisierten Installer.
+
+Historischer Ausgang der lokalen Vorbereitung war Integrationscommit
+`acaea34584b942ca3b751e82a0c7620241677651` auf .605
+`a5d9d4606a8ee954ce418fd4ba75f737d088ad2e`. Die unten dokumentierten lokalen
+Vorprüfungen gehören zu diesem ursprünglichen Donor. Sie werden nicht als
+neue .607-Produktionsabnahme ausgegeben.
 
 ## Exakter Pin und fachlicher Nutzen
 
@@ -37,7 +47,7 @@ gemessener MID-Laufzeit-, P50-/P95- oder Sicherheitsgewinn ist nicht belegt.
 
 | Bereich | Änderung |
 | --- | --- |
-| 27 aktive `.github/workflows` | Ausschließlich exakter setup-node-SHA und Versionskommentar |
+| 27 aktive `.github/workflows` | Exakter setup-node-SHA und Versionskommentar; Source-/A/B-Workflow ergänzen im kombinierten Nachfolger außerdem den gesondert geprüften Browserbeleg-Upload |
 | 27 kanonische `ci/github/workflows` | Derselbe Pinwechsel; vollständige Bytegleichheit zu aktiven Spiegeln |
 | `workflow-patches/install-mid.yml`, `workflow-patches/deploy.yml` | Bestehende Spiegel desselben kanonischen Inhalts |
 | `ci/github/staged/native-install-mid.yml` | Dieselben sechs Installer-Pinwechsel |
@@ -54,11 +64,15 @@ Die sechs bestehenden Regressionen sind
 `test-widget-export-automation-0985178.mjs`, jeweils unter `scripts/`.
 Kein Gate, negativer Fall oder Grenzwert wird entfernt oder gelockert.
 
-Alle 57 Workflow-/Referenzdateien werden bytegenau ausschließlich durch die
-Ersetzung des alten vollständigen Action-Pins mit Kommentar in den neuen Pin
-mit Kommentar verändert. Die Rücktransformation muss jeweils die ursprünglichen
-Bytes ergeben. Damit bleiben auch seltene Jobs und Release-Schutzkonfigurationen
-nachweislich unverändert.
+Für das ursprüngliche Infrastruktur-Donordelta bestanden die 57 Workflow-/
+Referenzänderungen ausschließlich aus dem vollständigen Action-Pinwechsel mit
+Versionskommentar; dessen Rücktransformation wurde bytegenau geprüft. Im
+kombinierten Nachfolger ergänzen `build-parity-qualification.yml` und
+`chatgpt-pr-gate.yml` samt kanonischen Spiegeln zusätzlich gepinnte Uploads der
+vollständigen ShortTerm-Browserbelege. Diese vier Workflowänderungen sind keine
+Pin-only-Änderungen und werden separat abgenommen. Die bestehenden Jobs,
+Berechtigungen, Zeitlimits und Budgets bleiben erhalten; die vier Installer-
+Referenzen behalten exakt das unten benannte vorregistrierte Profil.
 
 Die vier Installer-Referenzen müssen identisch den bereits separat
 vorregistrierten Git-Blob `276f70cdf8e02c58b58a34c70200ca8b162cfeaf` ergeben.
@@ -112,9 +126,9 @@ behauptet keine bereits zulässige Wiederholung.
 
 ## Risiken und noch erforderliche Abnahme
 
-- Vorregistrierung nicht tatsächlich promoviert oder Installer später anders
-  verändert: HOLD; der alte vertrauenswürdige Publisher darf unbekannte Bytes
-  weiterhin ablehnen. Nicht gleichzeitig Registrierung und Aktivierung als
+- Vorregistrierung ist auf der oben belegten .606 promoviert. Wird diese Basis
+  unklar oder der Installer später anders verändert, gilt HOLD; der geschützte
+  Publisher darf unbekannte Bytes weiterhin ablehnen. Nicht gleichzeitig Registrierung und Aktivierung als
   Ersatz für die zweistufige Vertrauenskette behandeln.
 - Alle pinberührten Workflowbytes ändern sich. Source, A/B, Installer, Signer,
   Consumer, Worker-/Pages-/Daten- und Postqualifikation müssen die neue Action
@@ -125,8 +139,10 @@ behauptet keine bereits zulässige Wiederholung.
   dem kleinen semantischen Pinwechsel ableiten.
 - Alte Dependency-/Release-Notizen und Preimage-Fixtures enthalten bewusst den
   alten Pin; ein globaler Austausch würde historische Nachweise beschädigen.
-- Keine Änderung des App-/Worker-Quellcodes, des Lockfiles, der installierten
-  Node-Version oder meteorologischer Daten. Laufzeit-, Geräte- und Online-Gates
+- Der Infrastruktur-Donor ändert keinen App-/Worker-Quellcode oder Lockfile.
+  Die getrennten fachlichen Änderungen im kombinierten PR sind eigenständig
+  qualifiziert und ausdrücklich Teil seiner Worker-/Produktgates. Die installierte
+  Node-Version bleibt unverändert. Laufzeit-, Geräte- und Online-Gates
   bleiben getrennt von lokalen statischen/Fixture-Nachweisen ausgewiesen.
 - Rücknahme vor Merge: Draft halten. Nach Merge ausschließlich vertragliche
   Recovery oder qualifizierter Gegenrelease; kein Ref-Reset oder erneuter
@@ -136,7 +152,7 @@ Vorgeschlagene spätere Nutzer-Notiz ohne Versionsreservierung: „Die technisch
 Vorbereitung von Updates verarbeitet temporäre GitHub-Begrenzungen zuverlässiger.
 Das etablierte Prüf- und Veröffentlichungsverfahren bleibt erhalten.“
 
-## Lokale Prüfevidenz dieser Vorbereitung
+## Historische lokale Prüfevidenz der ursprünglichen Vorbereitung
 
 Laufzeit: Node `24.24.0`, Python `3.12.16`, offline gecachtes Vitest `5.0.2`.
 Der in MID vorgeschriebene tatsächliche Node-`22.23.5`-/GitHub-Actions-Lauf bleibt

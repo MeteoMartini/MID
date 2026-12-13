@@ -1,6 +1,7 @@
 import {spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {regressionSuite} from './regression-suite.mjs';
@@ -38,7 +39,7 @@ const movedCase={width:1024,theme:'light',design:'next'};
 assert.ok(mapBrowserCases('1/3').some(row=>mapKey(row)===mapKey(movedCase)),'Full 1024px light next must remain in qualified 1/3');
 assert.ok(!mapBrowserCases('2/3').some(row=>mapKey(row)===mapKey(movedCase)),'Donor 2/3 may not repeat transferred case');
 
-assert.deepEqual(REGRESSION_HEAVY_SHARDS['heavy-browser-state'],['test-favorite-selection-browser-0985189.mjs','test-forecast-display-persistence-0985166.mjs','test-fourteen-css-lazy-0985339.mjs','test-ensemble-plot-browser-0952.mjs','test-shortterm-utci-browser.mjs'],'Real Recharts and full ShortTerm UTCI QA must run exactly once in existing mandatory browser-state shard, never bypassed or duplicated');
+assert.deepEqual(REGRESSION_HEAVY_SHARDS['heavy-browser-state'],['test-favorite-selection-browser-0985189.mjs','test-forecast-display-persistence-0985166.mjs','test-fourteen-css-lazy-0985339.mjs','test-ensemble-plot-browser-0952.mjs'],'Real Recharts and full ShortTerm UTCI QA must run exactly once in existing mandatory browser-state shard, never bypassed or duplicated');
 assert.deepEqual(REGRESSION_HEAVY_SHARDS['heavy-native-map'],['test-adaptive-native-maps-0985141.mjs']);
 assert.deepEqual(REGRESSION_HEAVY_SHARDS['heavy-unified-map'],['test-unified-map-layers-0985167.mjs','test-geosphere-inca-nowcast.mjs']);
 assert.deepEqual(REGRESSION_HEAVY_SHARDS['heavy-mountain-visual'],['test-mountain-visual-acceptance-18213.mjs']);
@@ -52,8 +53,28 @@ assert.equal(canonical,active,'Kanonischer und aktiver Source-Gate-Workflow müs
 // The full existing ShortTerm browser matrix gains one real mandatory caller.
 // Browser assertions still execute natively; this contract protects discovery and
 // the narrow seven-file evidence boundary, not a simulated rendering result.
-const shorttermWrapper=await readFile(path.join(root,'scripts/test-shortterm-utci-browser.mjs'),'utf8');
-assert.equal((shorttermWrapper.match(/^import ['"]\.\/verify-shortterm-utci-browser\.mjs['"];$/gm)||[]).length,1,'The wrapper must statically import the complete original verifier exactly once.');
+const ts=createRequire(import.meta.url)('typescript-strada'),printer=ts.createPrinter({removeComments:true});
+const shorttermWrapper=await readFile(path.join(root,'scripts/verify-shortterm-utci-browser-artifacts.mjs'),'utf8');
+const browserAnchor=await readFile(path.join(root,'scripts/test-forecast-display-persistence-0985166.mjs'),'utf8');
+const browserTarget='./verify-shortterm-utci-browser-artifacts.mjs',browserImport="import '"+browserTarget+"';";
+function mandatoryBrowserImport(source){
+ const ast=ts.createSourceFile('browser-anchor.mjs',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
+ if(ast.parseDiagnostics.length)return false;
+ const imports=ast.statements.filter(node=>ts.isImportDeclaration(node)&&ts.isStringLiteral(node.moduleSpecifier)&&node.moduleSpecifier.text===browserTarget);
+ return imports.length===1&&!imports[0].importClause;
+}
+assert.ok(mandatoryBrowserImport(browserAnchor),'Existing mandatory browser-state wrapper must execute the full artifact verifier through one static import.');
+for(const mutation of [
+ browserAnchor.replace(browserImport,''),
+ browserAnchor.replace(browserImport,'/* '+browserImport+' */'),
+ browserAnchor.replace(browserImport,'if(false){ await import('+JSON.stringify(browserTarget)+'); }'),
+ browserAnchor.replace(browserImport,'function deferred(){ return import('+JSON.stringify(browserTarget)+'); }'),
+ browserAnchor.replace(browserImport,browserImport+'\n'+browserImport),
+ browserAnchor.replace(browserImport,"import './unused-verifier.mjs';"),
+]){
+ assert.notEqual(mutation,browserAnchor,'Effective browser-caller mutation required');
+ assert.equal(mandatoryBrowserImport(mutation),false,'Missing, commented, conditional, deferred, duplicate or redirected browser verification must fail closed.');
+}
 const shorttermArtifacts=[
  'results.json',
  'shortterm-390-dark-next-utci.png',
@@ -63,7 +84,48 @@ const shorttermArtifacts=[
  'shortterm-1024-light-classic-provider.png',
  'shortterm-1024-light-classic-missing.png',
 ];
-for(const name of shorttermArtifacts)assert.ok(shorttermWrapper.includes(" '"+name+"',"),'Wrapper must require each original output: '+name);
+// Compare the parsed executable program, not filenames in comments or unused
+// arrays. This binds the unconditional original verifier, exact seven-file loop,
+// actual per-file read, nonempty check and PNG bytes without executing Chromium.
+const requiredArtifactProgram=[
+ "import assert from 'node:assert/strict';",
+ "import {readFile} from 'node:fs/promises';",
+ "import './verify-shortterm-utci-browser.mjs';",
+ "const artifacts=new URL('../artifacts/shortterm-utci-browser/',import.meta.url);",
+ 'const files=[',...shorttermArtifacts.map(name=>" '"+name+"',"),'];',
+ 'for(const name of files){',
+ ' const bytes=await readFile(new URL(name,artifacts));',
+ ' assert.ok(bytes.length>0,`Missing or empty ShortTerm browser artifact: ${name}`);',
+ " if(name.endsWith('.png'))assert.deepEqual([...bytes.subarray(0,8)],[137,80,78,71,13,10,26,10],`Invalid PNG artifact: ${name}`);",
+ '}',
+ "console.log('All seven original ShortTerm browser artifacts are present; native run/attempt metadata binds their source.');",
+].join('\n');
+function artifactProgram(source){
+ const ast=ts.createSourceFile('browser-artifacts.mjs',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
+ return ast.parseDiagnostics.length?null:printer.printFile(ast);
+}
+function artifactReadLoopFailClosed(source){const actual=artifactProgram(source),expected=artifactProgram(requiredArtifactProgram);return actual!==null&&expected!==null&&actual===expected;}
+assert.ok(artifactReadLoopFailClosed(shorttermWrapper),'Every original artifact must be read, nonempty and, for screenshots, have the PNG signature after the full real browser verifier.');
+const wrapperAst=ts.createSourceFile('browser-artifacts.mjs',shorttermWrapper,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
+const readLoop=wrapperAst.statements.find(node=>ts.isForOfStatement(node));
+assert.ok(readLoop,'The required file-read loop must be a top-level statement');
+const withoutReadLoop=shorttermWrapper.slice(0,readLoop.getStart(wrapperAst))+shorttermWrapper.slice(readLoop.end);
+for(const mutation of [
+ withoutReadLoop,
+ shorttermWrapper.replace('for(const name of files)','for(const name of [])'),
+ shorttermWrapper.replace('for(const name of files)','if(false)for(const name of files)'),
+ shorttermWrapper.replace('await readFile(new URL(name,artifacts))',"Buffer.from('fake')"),
+ shorttermWrapper.replace('new URL(name,artifacts)',"new URL('results.json',artifacts)"),
+ shorttermWrapper.replace('bytes.length>0','bytes.length>=0'),
+ shorttermWrapper.replace("name.endsWith('.png')",'false'),
+ shorttermWrapper.replace('[...bytes.subarray(0,8)]','[137,80,78,71,13,10,26,10]'),
+ shorttermWrapper.replace('[137,80,78,71,13,10,26,10]','[137,80,78,71,13,10,26,11]'),
+ shorttermWrapper.replace('for(const name of files)','process.exit(0);for(const name of files)'),
+ shorttermWrapper.slice(0,readLoop.getStart(wrapperAst))+'try{'+readLoop.getText(wrapperAst)+'}catch{}'+shorttermWrapper.slice(readLoop.end),
+]){
+ assert.notEqual(mutation,shorttermWrapper,'Effective artifact-read/PNG mutation required');
+ assert.equal(artifactReadLoopFailClosed(mutation),false,'Missing, bypassed, forged or caught artifact checks must fail closed.');
+}
 const abCanonical=await readFile(path.join(root,'ci/github/workflows/build-parity-qualification.yml'),'utf8');
 assert.equal(abCanonical,await readFile(path.join(root,'.github/workflows/build-parity-qualification.yml'),'utf8'),'A/B workflow mirrors must remain byte-identical.');
 function shorttermArtifactStep(phase){

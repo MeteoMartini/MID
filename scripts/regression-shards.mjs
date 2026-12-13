@@ -1,7 +1,7 @@
 import {regressionSuite} from './regression-suite.mjs';
 
 export const REGRESSION_HEAVY_SHARDS=Object.freeze({
- 'heavy-browser-state':Object.freeze(['test-favorite-selection-browser-0985189.mjs','test-forecast-display-persistence-0985166.mjs','test-fourteen-css-lazy-0985339.mjs','test-ensemble-plot-browser-0952.mjs','test-shortterm-utci-browser.mjs']),
+ 'heavy-browser-state':Object.freeze(['test-favorite-selection-browser-0985189.mjs','test-forecast-display-persistence-0985166.mjs','test-fourteen-css-lazy-0985339.mjs','test-ensemble-plot-browser-0952.mjs']),
  'heavy-native-map':Object.freeze(['test-adaptive-native-maps-0985141.mjs']),
  // INCA is a map-domain regression: keep every existing measured Core shard assignment intact.
  'heavy-unified-map':Object.freeze(['test-unified-map-layers-0985167.mjs','test-geosphere-inca-nowcast.mjs']),
@@ -28,10 +28,7 @@ export const REGRESSION_CORE_STABLE_ADDITIONS=Object.freeze([
  Object.freeze({test:'test-deferred-mountain-css-0985483.mjs',destination:'core-3/4'}),
  Object.freeze({test:'test-startup-asset-evidence-0985482.mjs',destination:'core-3/4'}),
  Object.freeze({test:'test-startup-js-gate-0985482.mjs',destination:'core-4/4'}),
- Object.freeze({test:'test-css-ownership-0985484.mjs',destination:'core-3/4'}),
- Object.freeze({test:'test-current-utci-caller-admission.mjs',destination:'core-1/4'}),
- Object.freeze({test:'test-current-utci-query-contract.mjs',destination:'core-3/4'}),
- Object.freeze({test:'test-shortterm-utci-provenance.mjs',destination:'core-4/4'})
+ Object.freeze({test:'test-css-ownership-0985484.mjs',destination:'core-3/4'})
 ]);
 
 // Budget-neutral test scheduling, measured on actual SHA-bound Source gate #42568701822:

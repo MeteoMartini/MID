@@ -1,8 +1,25 @@
-# MID-Meteorologie 1.15 — verifizierter Intake auf .605
+# MID-Meteorologie 1.15 — Herkunft des Donors und Integration auf .606
 
-## Aktuelle Fortsetzung vom 12.12.2026
+## Aktuelle Integration im Nachfolger .607
 
-Main = mid-stable = v0.9.85.605, Commit `a5d9d4606a8ee954ce418fd4ba75f737d088ad2e`, Tree `ee58f63b858e9fd5a203a0620a758b9170fdc698`. Die untenstehenden .604-Belege bleiben historische Originale; dieser Abschnitt beschreibt ausschließlich die neue Ausführung. Bestehender Fachowner bleibt #1045, selektiver gemeinsamer Intake mit Design #1150 und der bestehenden Leit-Integration. Kein eigener produktiver Train, kein Release-Target und keine Versionsreservierung.
+Der kombinierte PR #1181 basiert auf der tatsächlich promovierten .606
+`a00739ef38c4b976a2eab23265c60161b4d2a430`, Tree
+`329adafbc393a4126127f1234fb41ba133728b07`. Das Target beschreibt .606 → .607;
+der Draft ist keine Versionsreservierung oder Produktionsfreigabe.
+Die folgende .605-Ausführung und die darunterliegende .604-Evidenz sind
+historische Herkunftsnachweise des selektiv übernommenen Donors.
+
+Der zusätzliche Current-Admission-Schritt fordert UVI ausdrücklich im vorhandenen
+Current-Abruf von Client und Worker an. Er prüft Rohwerte, Originalzeit und
+verfügbare Feldzeiten; fehlende UVI/Wind-/Wolkenwerte werden vor dem UTCI-Aufruf
+abgewiesen. Die getrennte Anbieteranzeige bleibt erhalten. Der frühere
+`c.uv_index ?? 0`-Befund beschreibt deshalb den alten Zustand, nicht den aktuellen
+Consumer des Nachfolgers. Physikalische Kalibrierung des unveränderten Kerns,
+Strahlungsproxy und vollständige Modelllauf-/Beitragsprovenienz bleiben #1045.
+
+## Historische Fortsetzung vom 12.12.2026 auf .605
+
+Zum damaligen Prüfzeitpunkt: Main = mid-stable = v0.9.85.605, Commit `a5d9d4606a8ee954ce418fd4ba75f737d088ad2e`, Tree `ee58f63b858e9fd5a203a0620a758b9170fdc698`. Die untenstehenden .604-Belege bleiben historische Originale; dieser Abschnitt beschreibt ausschließlich jene damalige Ausführung. Bestehender Fachowner bleibt #1045, selektiver gemeinsamer Intake mit Design #1150 und der bestehenden Leit-Integration. Kein eigener produktiver Train, kein Release-Target und keine Versionsreservierung.
 
 Der vollständige Originalpatch aus [#1045/7658795687](https://github.com/MeteoMartini/MID/issues/1045#issuecomment-7658795687) wurde aus dem Originalkommentar rekonstruiert und sein SHA256 `4d250767f3f0f8bf8054b7a142b3b9e30c4e128a0fdeb12b7ba1c3a4a574ab5f` bestätigt. Selektive Anwendung auf .605 ohne Konflikt; alle vier Code-/Testblobs entsprechen exakt der Tabelle unten. Einzige Ergänzung gegenüber dem Originalpatch ist diese neue Dokumentation. Keine erneute Implementierung.
 
@@ -21,9 +38,9 @@ Der vollständige Originalpatch aus [#1045/7658795687](https://github.com/MeteoM
 
 OpenRouter MID wurde mit aktuellem Status und dem ursprünglichen Request `mid-meteo114-current-utci-provenance-20261212-01` lesend genutzt: vollständiges Original mit `REVIEW_COMPLETE`, stop, exakter Revision/Provider, verifiziertem Receipt und USD 0. Keine neue Inferenz und kein Replay. Seine Hinweise sind durch Originalquellen, Quellprüfung und die oben ausgeführten Fälle unabhängig bestätigt. Ein weiterer unabhängiger Quellreview fand keinen Blocker dieses engen Pakets. Das ist keine neue Zulassung der unveränderten UTCI-Physik.
 
-Aktuelle Parallelpfade: #1150 App.tsx (bytegleiche Kombination oben), #1148 APR/Ensemble, #1173 Extremwetter, #1043 Raster/Schnee und #1178 native Governance. Ältere App-Donoren #745/#868/#889 bleiben eigene, nicht zu importierende Gesamtbäume. Neue Korrektur nur als selektiver Donor im bestehenden #1045/#1150-Intake, keine dritte produktive oder eigenständige aktivierte Vorbereitungslane. Vor kombinierter Ready-/Queue-Aufnahme erneut tatsächliche Stable-/Head-/Review- und native Draft-Gates prüfen. #1045 erst nach belegtem Stable-Transfer des jeweiligen Teils disponieren, nicht pauschal schließen.
+Parallelpfade zum damaligen Prüfzeitpunkt: #1150 App.tsx (bytegleiche Kombination oben), #1148 APR/Ensemble, #1173 Extremwetter, #1043 Raster/Schnee und #1178 native Governance. Ältere App-Donoren #745/#868/#889 bleiben eigene, nicht zu importierende Gesamtbäume. Neue Korrektur nur als selektiver Donor im bestehenden #1045/#1150-Intake, keine dritte produktive oder eigenständige aktivierte Vorbereitungslane. Vor kombinierter Ready-/Queue-Aufnahme erneut tatsächliche Stable-/Head-/Review- und native Draft-Gates prüfen. #1045 erst nach belegtem Stable-Transfer des jeweiligen Teils disponieren, nicht pauschal schließen.
 
-Offen bleibt der getrennte gemeinsame Kern-/Consumer-Auftrag #1045/7576261534: `Current` fordert UVI nur stündlich, verwendet jedoch `c.uv_index ?? 0`; fehlender Wind kann vor dem UTCI-Aufruf ersetzt werden; der Strahlungsproxy und Domain-/Zeit-/Quellzulassung sind noch nicht vollständig qualifiziert. Dieser Befund wird nicht durch neutrale Anbieteranzeige oder Kategorieparität gelöst. Radar-/Restfeld-/Niederschlagsdonoren bleiben erhalten. Es gibt keine neue Behauptung über empirische Prognosegüte, P50/P95 oder amtliche Warnungen.
+Damals offener Befund im getrennten Kern-/Consumer-Auftrag #1045/7576261534: `Current` fordert UVI nur stündlich, verwendet jedoch `c.uv_index ?? 0`; fehlender Wind kann vor dem UTCI-Aufruf ersetzt werden; der Strahlungsproxy und Domain-/Zeit-/Quellzulassung sind noch nicht vollständig qualifiziert. Dieser Befund wird nicht durch neutrale Anbieteranzeige oder Kategorieparität gelöst. Radar-/Restfeld-/Niederschlagsdonoren bleiben erhalten. Es gibt keine neue Behauptung über empirische Prognosegüte, P50/P95 oder amtliche Warnungen.
 
 ---
 

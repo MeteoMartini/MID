@@ -4,7 +4,14 @@ Status: fachlicher Spezial-Intake für #1045, auf dem vorhandenen Meteorologie-1
 
 ## Ausgang und Priorität
 
-Verifizierte Basis: main = mid-stable v0.9.85.605, Commit `a5d9d4606a8ee954ce418fd4ba75f737d088ad2e`, Tree `ee58f63b858e9fd5a203a0620a758b9170fdc698`. Vorheriger Current-Provenienz-Donor `ef3c2a8053a8bcc18cee248d5e36b15f02bd35d6`, Tree `0157faf9a267380e35d449e25d12be8a4c2eba6a`. Paket baut darauf auf; nicht als unabhängigen Ersatz für die zuvor getrennte Anbieteranzeige integrieren.
+Aktuelle Integrationsbasis von PR #1181: main = mid-stable v0.9.85.606,
+Commit `a00739ef38c4b976a2eab23265c60161b4d2a430`, Tree
+`329adafbc393a4126127f1234fb41ba133728b07`. Target .606 → .607; noch keine
+Produktionsfreigabe des Nachfolgers.
+
+Historische verifizierte Donorbasis war .605, Commit
+`a5d9d4606a8ee954ce418fd4ba75f737d088ad2e`, Tree
+`ee58f63b858e9fd5a203a0620a758b9170fdc698`. Vorheriger Current-Provenienz-Donor `ef3c2a8053a8bcc18cee248d5e36b15f02bd35d6`, Tree `0157faf9a267380e35d449e25d12be8a4c2eba6a`. Paket baut darauf auf; nicht als unabhängigen Ersatz für die zuvor getrennte Anbieteranzeige integrieren.
 
 P0/P1-Datenintegrität: Der bisherige Current-Aufruf ersetzte fehlenden UVI durch 0, fehlenden Wind durch 0,5 m/s, fehlende Bewölkung konnte zuvor durch `Number(null)` zu 0 werden. Tagstatus und Höhe erhielten ebenfalls Defaults. Zugleich wurde UVI ausschließlich stündlich, nicht im verwendeten aktuellen Forecast-Objekt angefordert. Das kann plausibel aussehende, falsch klassifizierte thermische Werte erzeugen.
 
@@ -55,11 +62,11 @@ Der vollständige Kern-/Consumer-Intake bleibt #1045/7576261534: Hardy-Referenz,
 
 ## Integration und Gates
 
-- Bestehender Meteorologie-Donor und Issue #1045; laufende Leit-PR #1179 unverändert. Keine Versionsreservierung und keine eigene Freigabe zur Produktion.
+- Bestehender Meteorologie-Donor und Issue #1045; #1179 ist über die tatsächliche .606-Promotion abgeschlossen. Einziger kombinierter Nachfolger ist #1181. Keine Versionsreservierung und keine eigene Freigabe zur Produktion.
 - #1150: App.tsx-Überschneidung; nur selektive Änderung übernehmen und Current-/Design-Kombination erneut prüfen.
 - #1148: derselbe Wetter-Fragment und erzeugtes `weather.ts`, aber andere Codebereiche (Ensemblecache/Präzision). Fragmente zusammenführen, Aggregate neu erzeugen; keine vollständige erzeugte Datei überschreiben.
-- #1180 und #1179 sind bezüglich des Produktcodes pfaddisjunkt. Die erforderliche Registrierung der zwei neuen Tests berührt zusätzlich MID_BASELINE.json; beim Leit-Intake beide bestehenden Testinventare selektiv ergänzen und sämtliche neueren Releasefelder erhalten.
-- Neues UTCI-Unitpaket wird über normale Vitest-Discovery gefunden. Die zwei realen Producer-/Caller-Regressionen werden in beiden Baseline-Inventaren zusätzlich registriert (1102 → 1104), damit die native Draft-Auswahl und die Pflichtregressionen sie ausführen. Keine doppelte Skriptausführung durch einen weiteren Vitest-Wrapper, keine Lockerung bestehender Gates und keine Versionsänderung.
+- Der Data-Donor #1180 bleibt produktseitig pfaddisjunkt. Neue Current-Prüffälle werden in den vorhandenen Pflichtwrappern ergänzt; beide vollständigen .606-Baseline-Inventare und alle fünf promovierten Planermodule bleiben bytegleich. Alle Releasefelder bleiben erhalten.
+- Das neue UTCI-Unitpaket wird über normale Vitest-Discovery gefunden. `verify-current-utci-caller-admission.mjs` und `verify-current-utci-query-contract.mjs` werden statisch durch die bestehenden Pflichtwrapper `test-current-shortterm-temperature-consistency-095340.mjs` (Core 1) und `test-openmeteo-update-audit-09540.mjs` (Core 3) vollständig ausgeführt. Alle alten Wrapperassertions und sämtliche neuen Fälle bleiben erhalten. Die 1102 registrierten Hauptprogramme und ihre Zuordnungen bleiben identisch zur promovierten .606; kein Fall entfällt durch die Verlagerung, kein zweiter Vitest-Wrapper und keine Gate-/Versionsänderung.
 - Der Worker-Feldsatz ist eine semantische Workeränderung: bestehende geschützte Staging-, Health-, Promotion-, Same-Origin- und Pages-/Stable-Gates gelten vollständig. Lokale Syntax-/Quelltests ersetzen keine Worker-Produktionsabnahme.
 - OpenRouter MID: Argumentprüfung erfolgreich; angeforderter kostenloser Review `mid-meteo115-current-input-20261212-01` wurde vor Inferenz mit `NO_ELIGIBLE_FREE_ROUTE` / `CANDIDATE_ENDPOINT_NOT_ELIGIBLE` abgelehnt, `externalCallsMade=0`. Kein neuer externer Reviewnachweis; lokale unabhängige Reviews und native Tests separat dokumentiert.
 

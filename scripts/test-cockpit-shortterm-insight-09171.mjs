@@ -1,3 +1,4 @@
+import './verify-shortterm-utci-provenance.mjs';
 import {readFile} from 'node:fs/promises';
 
 const [cockpit,styles,pkg,baseline]=await Promise.all([

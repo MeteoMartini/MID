@@ -119,7 +119,7 @@ try{
    assert.deepEqual(svg.invalid,[],`${width}/${theme}/${design}/${mode}: finite SVG geometry`);
    if(['provider','missing','unknown','missing-air','missing-wind'].includes(mode))assert.ok(svg.thermalTitles.every(title=>!/(?:Keine thermische Belastung|Hitzebelastung|Kältebelastung)/.test(title)),JSON.stringify(svg.thermalTitles));
    if(mode.startsWith('missing'))assert.ok(svg.apparentPaths.every(path=>path===''),'Missing apparent must not draw a line');
-   if(mode==='mixed')assert.ok(svg.apparentPaths.join(' ').split(/\bM\b/).length>=4,'Mixed apparent must break at gaps/method changes');
+   if(mode==='mixed')assert.equal((svg.apparentPaths[0].match(/\bM\b/g)||[]).length,3,'Mixed fixture must contain exactly UTCI / provider / UTCI subpaths, with the missing hour excluded');
    // The separate production ShortTerm detail uses the same value/provenance.
    const short=page.locator('#qa-shortterm'),firstSlot=short.locator('.short-term-strip button').first();
    if(await firstSlot.getAttribute('aria-expanded')!=='true')await firstSlot.click();
