@@ -11,12 +11,12 @@ import {historical601} from './git-native-shadow/native-claim-bridge-fixture.mjs
 import {observeHistoricalClaimBridge} from './git-native-shadow/native-claim-bridge-observer.mjs';
 const REPO='MeteoMartini/MID',repo={id:1305110795,full_name:REPO},bot={id:333327823,login:'mid-release-bot-meteomartini[bot]',type:'Bot'};
 const h=(kind,b)=>createHash(kind).update(b).digest('hex');
-function fixture(stage='merge'){
+function fixture(stage='merge',workflowBytes=readFileSync(new URL('../../ci/github/staged/native-install-mid.yml',import.meta.url))){
  const root=mkdtempSync(join(tmpdir(),'mid-native-observation-test-'));
  const git=(...args)=>execFileSync('git',['-C',root,...args],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
  git('init','--quiet');git('config','user.name','Synthetic fixture');git('config','user.email','fixture@example.invalid');
  for(const name of ['package.json','package-lock.json','MID_BASELINE.json','MID_SOURCE_OF_TRUTH.md','src/index.js','worker/index.js','public/index.html','ios/App.swift']){mkdirSync(join(root,name,'..'),{recursive:true});writeFileSync(join(root,name),name==='package.json'?JSON.stringify({version:'0.9.85.603'}):'fixture '+name+'\n');}
- mkdirSync(join(root,'.github/workflows'),{recursive:true});writeFileSync(join(root,'.github/workflows/install-mid.yml'),readFileSync(new URL('../../ci/github/staged/native-install-mid.yml',import.meta.url)));
+ mkdirSync(join(root,'.github/workflows'),{recursive:true});writeFileSync(join(root,'.github/workflows/install-mid.yml'),workflowBytes);
  git('add','.');git('commit','--quiet','-m','base');const B=git('rev-parse','HEAD');
  writeFileSync(join(root,'src/index.js'),'changed native source\n');git('add','.');git('commit','--quiet','-m','MID Agent-Release PR #1164');const M=git('rev-parse','HEAD'),T=git('rev-parse','HEAD^{tree}'),H='e'.repeat(40),branch='chatgpt/v0.9.85.604-git-native-cutover';
  const helper=new URL('./git-native-shadow/',import.meta.url).pathname;
@@ -31,7 +31,7 @@ function fixture(stage='merge'){
   'actions/runs/100':{id:100,run_attempt:1,workflow_id:358449552,path:'.github/workflows/chatgpt-pr-gate.yml',event:'pull_request',status:'completed',conclusion:'success',head_sha:H,head_branch:branch,repository:repo,head_repository:repo},
   'actions/runs/200':{id:200,run_attempt:1,workflow_id:358777143,path:'.github/workflows/agent-source-release.yml',event:'workflow_run',head_branch:'main',head_sha:B,status:'completed',conclusion:'failure',repository:repo,head_repository:repo,run_started_at:'2026-12-12T00:00:00Z',updated_at:'2026-12-12T00:04:00Z'},
   ['git/commits/'+M]:{sha:M,tree:{sha:T},parents:[{sha:B}],message:'MID Agent-Release PR #1164'},
-  ['contents/.github/workflows/install-mid.yml?ref='+M]:{type:'file',path:'.github/workflows/install-mid.yml',sha:'be39a205c29eef23481544b38c9b2534be924955'},
+  ['contents/.github/workflows/install-mid.yml?ref='+M]:{type:'file',path:'.github/workflows/install-mid.yml',sha:h('sha1',Buffer.concat([Buffer.from('blob '+workflowBytes.length+'\0'),workflowBytes]))},
   ['actions/workflows/315863138/runs?head_sha='+M+'&per_page=100']:{total_count:1,workflow_runs:[run]},'actions/runs/300':run,
   'actions/runs/300/attempts/1/jobs?per_page=100':{total_count:1,jobs:[{id:400,name:'Release-Core, Build, Audit und iOS prüfen',run_id:300,run_attempt:1,head_sha:M,status:'in_progress',conclusion:null}]},
   'branches/main':{name:'main',protected:true,commit:{sha:M}},'branches/mid-stable':{name:'mid-stable',protected:true,commit:{sha:B}}
@@ -112,4 +112,15 @@ for(const stage of ['merge','installed','promoted'])test('native read-only host 
 
 test('native recovery may reobserve but cannot replay a failed Installer',async()=>{
  const f=fixture();try{const run=f.records['actions/runs/300'];run.status='completed';run.conclusion='failure';const job=f.records['actions/runs/300/attempts/1/jobs?per_page=100'].jobs[0];job.status='completed';job.conclusion='failure';const first=await observeNativeInstallerDispatch(f.args),second=await observeNativeInstallerDispatch(f.args);assert.deepEqual(first,second);assert.equal(first.runConclusion,'failure');assert.equal(first.replayAuthorized,false);assert.equal(first.releaseAuthorized,false);assert.equal(f.calls.some(p=>/dispatches|rerun/.test(p)),false);}finally{f.cleanup();}
+});
+
+test('native setup-node pin successor remains observation-only with original claims and raw Git',async()=>{
+ const bytes=Buffer.from(readFileSync(new URL('../../ci/github/staged/native-install-mid.yml',import.meta.url),'utf8').replaceAll('actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0','actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0'));
+ assert.equal(h('sha1',Buffer.concat([Buffer.from('blob '+bytes.length+'\0'),bytes])),'276f70cdf8e02c58b58a34c70200ca8b162cfeaf');
+ const f=fixture('promoted',bytes);try{
+  const r=await observeNativeInstallerDispatch(f.args);
+  assert.equal(r.state,'OBSERVED_NATIVE_INSTALLER_TRACK_ONLY');assert.equal(r.deliveryStage,'PROMOTED_REF_OBSERVED');assert.equal(r.sourceProjectionVerified,true);
+  for(const key of ['releaseAuthorized','replayAuthorized','writeAuthorized','claimAuthorized','reuseAuthorized','signatureVerified','productionChainVerified'])assert.equal(r[key],false);
+  assert.equal(f.calls.some(p=>/dispatches|rerun/.test(p)),false);
+ }finally{f.cleanup();}
 });

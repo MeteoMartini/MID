@@ -114,6 +114,7 @@ test('GitHub API client rejects unsafe repository and sample size before network
 test('GitHub API samples workflow file identities rather than display run-names and excludes skips',async()=>{
   const original=globalThis.fetch;
   const paths=[];
+  const selected={...sample(103,'MID-Release aus ZIP installieren und veröffentlichen'),run_attempt:1,path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',status:'completed'};
   try{
     globalThis.fetch=async(url)=>{
       paths.push(String(url));
@@ -121,24 +122,26 @@ test('GitHub API samples workflow file identities rather than display run-names 
         return {ok:true,json:async()=>({workflow_runs:[
           {...sample(101,'MID-Release aus ZIP installieren und veröffentlichen'),path:'.github/workflows/install-mid.yml',event:'push',status:'completed'},
           {...sample(102,'MID-Release aus ZIP installieren und veröffentlichen','skipped'),path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',status:'completed'},
-          {...sample(103,'MID-Release aus ZIP installieren und veröffentlichen'),path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',status:'completed'},
+          selected,
         ]})};
       }
       if(String(url).includes('/actions/runs/103/jobs?')){
         return {ok:true,json:async()=>(jobPage(sample(103,'any').jobs))};
       }
+      if(String(url).endsWith('/actions/runs/103'))return {ok:true,json:async()=>({...selected})};
       throw Error('Unexpected path '+url);
     };
     const runs=await githubRuns('MeteoMartini/MID',1,'',new Map([['install-mid.yml','workflow_dispatch']]));
     assert.equal(runs.length,1);
     assert.equal(runs[0].id,103);
     assert.equal(summarizeRun(runs[0]).workflow,'install-mid.yml');
-    assert.equal(paths.length,2);
+    assert.equal(paths.length,3);
   }finally{globalThis.fetch=original}
 });
 test('pagination traverses skipped runs before a real successful source gate',async()=>{
   const original=globalThis.fetch;
   let pages=0;
+  const selected={...sample(1001,'MID-Agent-Quellstand prüfen'),run_attempt:1,path:'.github/workflows/chatgpt-pr-gate.yml',event:'pull_request',status:'completed'};
   try{
     globalThis.fetch=async(url)=>{
       if(String(url).includes('/actions/workflows/chatgpt-pr-gate.yml/runs?')){
@@ -148,13 +151,13 @@ test('pagination traverses skipped runs before a real successful source gate',as
           ...sample(i+1,'MID-Agent-Quellstand prüfen','skipped'),
           path:'.github/workflows/chatgpt-pr-gate.yml',event:'pull_request',status:'completed'
         })):
-          [{...sample(1001,'MID-Agent-Quellstand prüfen'),path:'.github/workflows/chatgpt-pr-gate.yml',
-            event:'pull_request',status:'completed'}];
+          [selected];
         return {ok:true,json:async()=>({workflow_runs:batch})};
       }
       if(String(url).includes('/actions/runs/1001/jobs?')){
         return {ok:true,json:async()=>(jobPage(sample(1001,'any').jobs))};
       }
+      if(String(url).endsWith('/actions/runs/1001'))return {ok:true,json:async()=>({...selected})};
       throw Error('Unexpected path '+url);
     };
     const runs=await githubRuns('MeteoMartini/MID',1,'',new Map([['chatgpt-pr-gate.yml','pull_request']]));
@@ -174,15 +177,18 @@ test('invalid workflow identities and absence of real completed runs fail closed
 
 test('A failed run never consumes the quota of successful runs for P50/P95',async()=>{
  const original=globalThis.fetch;
+ const selected=[
+  {...sample(201,'Installer','failure'),run_attempt:1,path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',status:'completed'},
+  {...sample(202,'Installer','success'),run_attempt:1,path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',status:'completed'},
+ ];
  try{
   globalThis.fetch=async(url)=>{
    if(String(url).includes('/actions/workflows/install-mid.yml/runs?'))
-    return {ok:true,json:async()=>({workflow_runs:[
-      {...sample(201,'Installer','failure'),path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',status:'completed'},
-      {...sample(202,'Installer','success'),path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',status:'completed'},
-    ]})};
+    return {ok:true,json:async()=>({workflow_runs:selected})};
    if(String(url).includes('/actions/runs/201/jobs?')||String(url).includes('/actions/runs/202/jobs?'))
     return {ok:true,json:async()=>(jobPage(sample(201,'any').jobs))};
+   const run=selected.find(row=>String(url).endsWith('/actions/runs/'+row.id));
+   if(run)return {ok:true,json:async()=>({...run})};
    throw Error('Unexpected path '+url);
   };
   const runs=await githubRuns('MeteoMartini/MID',1,'',new Map([['install-mid.yml','workflow_dispatch']]));
@@ -197,7 +203,7 @@ test('an incomplete success sample is an explicit error, not an invented green P
  const original=globalThis.fetch;
  try{
   globalThis.fetch=async()=>({ok:true,json:async()=>({workflow_runs:[
-   {...sample(301,'Installer','failure'),path:'.github/workflows/install-mid.yml',
+   {...sample(301,'Installer','failure'),run_attempt:1,path:'.github/workflows/install-mid.yml',
     event:'workflow_dispatch',status:'completed'}
   ]})});
   await assert.rejects(githubRuns('MeteoMartini/MID',1,'',new Map([['install-mid.yml','workflow_dispatch']])),/Incomplete workflow sample/);
@@ -212,7 +218,7 @@ await import('../tools/ci/release-chain-integrity.test.mjs');
 test('temporary GitHub 502/503/504 metadata errors have bounded GET-only recovery', async () => {
   const original=globalThis.fetch, calls=[];
   const map=new Map([['install-mid.yml','workflow_dispatch']]);
-  const run={...sample(901,'MID installer'),path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',status:'completed'};
+  const run={...sample(901,'MID installer'),run_attempt:1,path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',status:'completed'};
   try{
     globalThis.fetch=async url=>{
       const path=String(url); calls.push(path);
@@ -222,6 +228,7 @@ test('temporary GitHub 502/503/504 metadata errors have bounded GET-only recover
         return {ok:true,json:async()=>({workflow_runs:[run]})};
       }
       if(path.includes('/actions/runs/901/jobs?')) return {ok:true,json:async()=>(jobPage(run.jobs))};
+      if(path.endsWith('/actions/runs/901'))return {ok:true,json:async()=>({...run})};
       throw Error('Unexpected request '+path);
     };
     const runs=await githubRuns('MeteoMartini/MID',1,'',map);
@@ -412,4 +419,154 @@ test('partition cohort reports explicit denominator, excludes failures and avoid
  const md=renderMarkdown(c);assert.match(md,/Partition measured \/ success/);assert.match(md,/Percentiles of separate components are not additive/);
  const n=summarizeCohort([missing]).byWorkflow.Partition;
  assert.equal(n.activeWallP95Seconds,null);assert.equal(n.noJobGapP95Seconds,null);
+});
+
+test('live timing selection rejects incomplete attempt or source identity before fetching jobs',async t=>{
+ const original=globalThis.fetch;
+ const makeRun=()=>({...sample(9401,'Installer'),run_attempt:1,path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',status:'completed'});
+ const malformed=[
+  ['missing attempt',{run_attempt:undefined}],['null attempt',{run_attempt:null}],
+  ['zero attempt',{run_attempt:0}],['negative attempt',{run_attempt:-1}],
+  ['fractional attempt',{run_attempt:1.5}],['text attempt',{run_attempt:'1'}],
+  ['true attempt',{run_attempt:true}],['false attempt',{run_attempt:false}],
+  ['excessive attempt',{run_attempt:21}],['missing head',{head_sha:undefined}],
+  ['null head',{head_sha:null}],['empty head',{head_sha:''}],
+  ['short head',{head_sha:'a'.repeat(39)}],['uppercase head',{head_sha:'A'.repeat(40)}],
+  ['nonhex head',{head_sha:'g'.repeat(40)}],
+ ];
+ try{
+  for(const [name,change] of malformed)await t.test(name,async()=>{
+   const run={...makeRun(),...change},calls=[];
+   globalThis.fetch=async url=>{
+    calls.push(String(url));
+    if(String(url).includes('/workflows/'))return {ok:true,json:async()=>({workflow_runs:[run]})};
+    if(String(url).includes('/jobs?'))return {ok:true,json:async()=>jobPage(run.jobs)};
+    return {ok:true,json:async()=>({...run})};
+   };
+   await assert.rejects(githubRuns('MeteoMartini/MID',1,'',new Map([['install-mid.yml','workflow_dispatch']])),/Invalid|attempt/);
+   assert.equal(calls.length,1,'bad selected metadata must stop before any job or final-run fetch');
+  });
+  await t.test('failure diagnostics require the same complete identity',async()=>{
+   const bad={...makeRun(),conclusion:'failure'};delete bad.run_attempt;
+   const good={...makeRun(),id:9402},calls=[];
+   globalThis.fetch=async url=>{
+    calls.push(String(url));
+    if(String(url).includes('/workflows/'))return {ok:true,json:async()=>({workflow_runs:[bad,good]})};
+    if(String(url).includes('/jobs?'))return {ok:true,json:async()=>jobPage(good.jobs)};
+    return {ok:true,json:async()=>String(url).endsWith('/9401')?bad:good};
+   };
+   await assert.rejects(githubRuns('MeteoMartini/MID',1,'',new Map([['install-mid.yml','workflow_dispatch']])),/Invalid|attempt/);
+   assert.equal(calls.length,1);
+  });
+ }finally{globalThis.fetch=original}
+});
+
+test('final timing readback binds the selected run identity and chronology',async t=>{
+ const original=globalThis.fetch;
+ const run={...sample(9501,'Installer'),run_attempt:1,path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',status:'completed'};
+ const changes=[
+  ['another run',{id:9502}],
+  ['another workflow',{path:'.github/workflows/agent-source-release.yml'}],
+  ['another event',{event:'push'}],
+  ['changed creation time',{created_at:'2026-10-30T08:59:00Z'}],
+  ['another attempt',{run_attempt:2}],
+  ['active run',{status:'in_progress'}],
+  ['changed conclusion',{conclusion:'failure'}],
+  ['another source',{head_sha:'b'.repeat(40)}],
+ ];
+ try{
+  for(const [name,change] of [['unchanged original',null],...changes])await t.test(name,async()=>{
+   const calls=[];
+   globalThis.fetch=async url=>{
+    const path=new URL(url).pathname;calls.push(path);
+    if(path.endsWith('/workflows/install-mid.yml/runs'))return {ok:true,json:async()=>({workflow_runs:[run]})};
+    if(path.endsWith('/runs/9501/jobs'))return {ok:true,json:async()=>jobPage(run.jobs)};
+    if(path.endsWith('/runs/9501'))return {ok:true,json:async()=>({...run,...change})};
+    throw Error('Unexpected request '+url);
+   };
+   const collect=()=>githubRuns('MeteoMartini/MID',1,'',new Map([['install-mid.yml','workflow_dispatch']]));
+   if(change)await assert.rejects(collect(),/Run changed/);
+   else {
+    const observed=await collect();
+    assert.equal(observed[0].id,9501);
+    assert.equal(observed[0].run_attempt,1);
+    assert.equal(summarizeRun(observed[0]).queueSeconds,120);
+   }
+   assert.equal(calls.filter(path=>path.endsWith('/runs/9501/jobs')).length,1);
+   assert.equal(calls.filter(path=>path.endsWith('/runs/9501')).length,1,'each valid first attempt receives one final original readback');
+   assert.equal(calls.length,3,'identity validation adds no requests to a complete native run');
+  });
+ }finally{globalThis.fetch=original}
+});
+
+test('server filters reduce paging while preserving the ordered success and failure sample',async()=>{
+ const original=globalThis.fetch;
+ const makeRun=(id,change={})=>({...sample(id,'Installer'),run_attempt:1,path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',status:'completed',
+  pull_requests:[{id:1234,number:52,url:'https://api.github.com/repos/MeteoMartini/MID/pulls/52',head:{sha:'c'.repeat(40)},base:{sha:'d'.repeat(40)}}],...change});
+ // Newer unrelated events and active executions precede the same terminal
+ // cohort. A server may ignore query filters; client admission must still hold.
+ const corpus=[...Array.from({length:200},(_,i)=>makeRun(10000+i,i%2?{status:'in_progress',conclusion:null}:{event:'push'})),
+  makeRun(12001,{conclusion:'failure'}),makeRun(12002),
+  makeRun(12003,{conclusion:'cancelled'}),makeRun(12004,{conclusion:'timed_out'}),
+  makeRun(12005,{conclusion:'skipped'}),makeRun(12006),makeRun(12007)];
+ async function collect(honorFilters){
+  const counts={listPages:0,jobs:0,readbacks:0},returned=[];
+  globalThis.fetch=async url=>{
+   const u=new URL(url);let data;
+   if(u.pathname.endsWith('/workflows/install-mid.yml/runs')){
+    counts.listPages++;
+    let rows=corpus;
+    if(honorFilters&&u.searchParams.has('event'))rows=rows.filter(run=>run.event===u.searchParams.get('event'));
+    if(honorFilters&&u.searchParams.has('status'))rows=rows.filter(run=>run.status===u.searchParams.get('status'));
+    const page=Number(u.searchParams.get('page')),size=Number(u.searchParams.get('per_page'));
+    let batch=rows.slice((page-1)*size,page*size);
+    if(honorFilters&&u.searchParams.get('exclude_pull_requests')==='true')batch=batch.map(run=>({...run,pull_requests:[]}));
+    returned.push(...batch);data={total_count:rows.length,workflow_runs:batch};
+   }else{
+    const match=/\/runs\/(\d+)(\/jobs)?$/.exec(u.pathname);
+    const run=match&&corpus.find(row=>row.id===Number(match[1]));
+    assert.ok(run,'only an original corpus run may be read');
+    if(match[2]){counts.jobs++;data=jobPage(run.jobs)}
+    else {counts.readbacks++;data={...run}}
+   }
+   return {ok:true,json:async()=>data};
+  };
+  const runs=await githubRuns('MeteoMartini/MID',2,'',new Map([['install-mid.yml','workflow_dispatch']]));
+  return {runs,counts,returned};
+ }
+ try{
+  const baseline=await collect(false),filtered=await collect(true);
+  const expected=[12001,12002,12003,12006];
+  assert.deepEqual(baseline.runs.map(run=>run.id),expected);
+  assert.deepEqual(filtered.runs.map(run=>run.id),expected);
+  assert.deepEqual(summarizeCohort(filtered.runs),summarizeCohort(baseline.runs));
+  assert.deepEqual(filtered.runs.map(run=>run.conclusion),['failure','success','cancelled','success']);
+  assert.equal(baseline.counts.listPages,3);assert.equal(filtered.counts.listPages,1);
+  assert.equal(filtered.returned.length,7);assert.equal(baseline.returned.length,207);
+  assert.ok(filtered.returned.every(run=>Array.isArray(run.pull_requests)&&run.pull_requests.length===0),'unused embedded PR expansions are empty without dropping associated runs');
+  assert.equal(baseline.counts.jobs,4);assert.equal(filtered.counts.jobs,4);
+  assert.equal(baseline.counts.readbacks,4);assert.equal(filtered.counts.readbacks,4);
+ }finally{globalThis.fetch=original}
+});
+
+test('excluding embedded PR expansions preserves pull-request-triggered Source observations',async()=>{
+ const original=globalThis.fetch;
+ const run={...sample(13001,'Source'),run_attempt:1,path:'.github/workflows/chatgpt-pr-gate.yml',event:'pull_request',status:'completed',pull_requests:[]};
+ try{
+  globalThis.fetch=async url=>{
+   const u=new URL(url);
+   if(u.pathname.endsWith('/workflows/chatgpt-pr-gate.yml/runs')){
+    assert.equal(u.searchParams.get('event'),'pull_request');
+    assert.equal(u.searchParams.get('status'),'completed');
+    assert.equal(u.searchParams.get('exclude_pull_requests'),'true');
+    return {ok:true,json:async()=>({workflow_runs:[run]})};
+   }
+   if(u.pathname.endsWith('/runs/13001/jobs'))return {ok:true,json:async()=>jobPage(run.jobs)};
+   if(u.pathname.endsWith('/runs/13001'))return {ok:true,json:async()=>({...run})};
+   throw Error('Unexpected request '+url);
+  };
+  const [observed]=await githubRuns('MeteoMartini/MID',1,'',new Map([['chatgpt-pr-gate.yml','pull_request']]));
+  assert.equal(observed.id,13001);assert.equal(observed.event,'pull_request');
+  assert.equal(summarizeRun(observed).durationSeconds,600);
+ }finally{globalThis.fetch=original}
 });

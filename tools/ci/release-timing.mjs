@@ -226,7 +226,10 @@ export async function githubRuns(repository, count, token, workflowNames=DEFAULT
     // up to count non-successful results for diagnostic context, never as green.
     // Per-workflow REST pagination prevents skipped Draft PRs displacing actual releases.
     for (let page=1;page<=10 && successful<count;page++) {
-      const latest = await api('repos/'+repository+'/actions/workflows/'+filename+'/runs?per_page=100&page='+page,token);
+      // Apply the same event/status scope before pagination. Irrelevant push or
+      // running events must not exhaust the bounded search for completed work.
+      // Omit unused PR expansions; retain every local identity/outcome check.
+      const latest = await api('repos/'+repository+'/actions/workflows/'+filename+'/runs?event='+expectedEvent+'&status=completed&exclude_pull_requests=true&per_page=100&page='+page,token);
       if (!Array.isArray(latest.workflow_runs)) throw new Error('Missing GitHub workflow_runs list');
       const batch = latest.workflow_runs;
       for (const run of batch) {
@@ -234,6 +237,8 @@ export async function githubRuns(repository, count, token, workflowNames=DEFAULT
             run.status!=='completed' || run.conclusion==='skipped') continue;
         if(run.conclusion!=='success'&&otherResults>=count)continue;
         if(!Number.isSafeInteger(run.id)||run.id<1||selectedIds.has(run.id))throw Error('Invalid or duplicate timing run identity');
+        if(!Number.isSafeInteger(run.run_attempt)||run.run_attempt<1||run.run_attempt>20)throw Error('Invalid or excessive run attempts');
+        if(typeof run.head_sha!=='string'||!/^[a-f0-9]{40}$/.test(run.head_sha))throw Error('Invalid timing run head SHA');
         selectedIds.add(run.id);
         if (run.conclusion==='success') {
           selected.push(run);
@@ -252,15 +257,12 @@ export async function githubRuns(repository, count, token, workflowNames=DEFAULT
   for (const run of selected) {
     const jobs=await collectJobs('repos/'+repository+'/actions/runs/'+run.id+'/jobs',token);
     const previousAttemptJobs=[];
-    if(run.run_attempt!==undefined&&(!Number.isSafeInteger(run.run_attempt)||run.run_attempt<1||run.run_attempt>20))throw Error('Invalid or excessive run attempts');
-    for(let attempt=1;attempt<(run.run_attempt??1);attempt++){
+    for(let attempt=1;attempt<run.run_attempt;attempt++){
       previousAttemptJobs.push(...await collectJobs('repos/'+repository+'/actions/runs/'+run.id+'/attempts/'+attempt+'/jobs',token));
     }
     // A rerun during collection would otherwise mix incompatible observations.
-    if(run.run_attempt!==undefined){
-      const current=await api('repos/'+repository+'/actions/runs/'+run.id,token);
-      if(current.run_attempt!==run.run_attempt||current.status!==run.status||current.conclusion!==run.conclusion||current.head_sha!==run.head_sha)throw Error('Run changed during timing collection');
-    }
+    const current=await api('repos/'+repository+'/actions/runs/'+run.id,token);
+    if(['id','path','event','created_at','run_attempt','status','conclusion','head_sha'].some(key=>current?.[key]!==run[key]))throw Error('Run changed during timing collection');
     runs.push({...run, jobs,previousAttemptJobs});
   }
   return runs;

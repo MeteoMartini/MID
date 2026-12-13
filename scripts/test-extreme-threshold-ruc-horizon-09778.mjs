@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read=path=>readFile(new URL(`../${path}`,import.meta.url),'utf8');
-const [extreme,builder,core,panel,areas,contract]=await Promise.all([
+const [extreme,builder,core,panel,areas,signals,contract]=await Promise.all([
  read('worker-src/25-dach-extreme-outlook.js'),
  read('tools/ruc/build_ruc_bundle.py'),
  read('worker-src/00-core-observations.js'),
  read('src/ExtremeWeatherOutlookPanel.tsx'),
  read('src/extremeOutlookModelledAreas.ts'),
+ read('src/extremeWeatherOutlook.ts'),
  read('MID_DWD_RUC_PIPELINE_CONTRACT.md')
 ]);
 
@@ -47,7 +48,8 @@ assert.ok(contract.includes('Im UI-Zeitraum +12–24 h darf RUC/RUC-EPS deshalb 
 assert.ok(contract.includes('+24–48 h bleibt vollständig beim ICON-D2-/EPS-Pfad'),'RUC must not leak into +24–48 h.');
 
 // UI must compare the displayed model metric with the exact I-level threshold.
-for(const token of ['I${signal.intensity}','Intensitätsschwelle','EPS-Streuung Akkumulation','thresholdMetricsForContour','thresholdProbability'])assert.ok(panel.includes(token)||areas.includes(token),`Threshold-vs-model UI integrity missing: ${token}`);
+for(const token of ['I${signal.intensity}','Intensitätsschwelle','EPS-Streuung Akkumulation','thresholdMetricsForContour','thresholdProbability'])assert.ok(panel.includes(token)||areas.includes(token)||signals.includes(token),`Threshold-vs-model UI integrity missing: ${token}`);
 assert.ok(areas.includes('metrics:thresholdMetricsForContour(data,representative.metric.signal,contour.intensity,contour.probability)'),'Contour intensity rewrites must also rewrite threshold evidence.');
+assert.ok(areas.includes('return extremeThresholdMetricsForSignal(data.thresholds,signal,intensity,probability)')&&signals.includes('metrics.thresholdProbability=probability')&&signals.includes('metrics:extremeThresholdMetricsForSignal(thresholds,signal,intensity,probability)'),'Contour and hit-target threshold evidence must pass through the shared resolver.');
 
 console.log('Extreme-weather I/P threshold and full-run RUC horizon regression passed.');

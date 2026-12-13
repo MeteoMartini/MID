@@ -1,5 +1,6 @@
 import {readStoredJsonCache,writeStoredJsonCache} from './cachePolicy';
 import {fetchWorkerJson} from './workerClient';
+import {evidenceNumber,evidencePositiveHours} from './extremeEvidenceNumeric';
 
 export type ExtremeHazardKind='thunderstorm'|'rain'|'wind'|'snow'|'ice';
 export type ExtremeHazardId='overall'|ExtremeHazardKind;
@@ -167,27 +168,85 @@ export async function loadExtremeWeatherOutlook(signal?:AbortSignal):Promise<Ext
  }
 }
 
-export function extremeSignalForCell(cell:ExtremeOutlookCell,periodId:string,hazard:ExtremeHazardId):ResolvedExtremeSignal|null{
- const period=cell.periods?.[periodId];if(!period)return null;
- if(hazard!=='overall'){const signal=period.hazards?.[hazard];return signal?{...signal,hazard}:null}
- const entries=Object.entries(period.hazards||{}) as Array<[ExtremeHazardKind,ExtremeOutlookSignal]>;
- const selected=entries.sort((a,b)=>b[1].intensity-a[1].intensity||b[1].probability-a[1].probability)[0];
- return selected?{...selected[1],hazard:selected[0]}:null;
+/** Bind display metadata to the chosen field level; never reuse a different level's measurements. */
+export function extremeThresholdMetricsForSignal(thresholds:ExtremeOutlookThresholds,signal:ResolvedExtremeSignal,intensity:ExtremeOutlookSignal['intensity'],probability:number){
+ const metrics={...(signal.metrics||{})},sameLevel=signal.intensity===intensity,levelKey=`I${intensity}`;
+ const levelEvidence=(kind:string,suffix:string,legacyKey:string)=>evidenceNumber(metrics[`${kind}${levelKey}${suffix}`]??(sameLevel?metrics[legacyKey]:undefined))??undefined;
+ if(signal.hazard==='rain'||signal.hazard==='snow'){
+  const kind=signal.hazard,window=evidencePositiveHours(metrics[`${kind}${levelKey}WindowHours`])??(sameLevel?(evidencePositiveHours(metrics.thresholdWindowHours)??evidencePositiveHours(metrics.windowHours)):null);
+  metrics.windowHours=window??undefined;metrics.thresholdWindowHours=window??undefined;
+  if(kind==='rain'){
+   metrics.rainMm=levelEvidence(kind,'Mean','rainMm');metrics.rainSpreadMm=levelEvidence(kind,'Spread','rainSpreadMm');
+   metrics.thresholdMm=window===null?undefined:thresholds.rain.levels[intensity-1]?.values?.[String(window)];
+  }else{
+   metrics.snowCm=levelEvidence(kind,'Mean','snowCm');metrics.snowSpreadCm=levelEvidence(kind,'Spread','snowSpreadCm');
+   const threshold=window===null?undefined:thresholds.snow.levels[intensity-1]?.values?.[String(window)],multiplier=thresholds.snow.terrainMultipliers[String(metrics.terrain??'lowland')];
+   metrics.thresholdSnowCm=typeof threshold==='number'&&Number.isFinite(threshold)&&typeof multiplier==='number'&&Number.isFinite(multiplier)?threshold*multiplier:undefined;
+  }
+ }else if(signal.hazard==='wind'){
+  const band=thresholds.wind.terrainBands.find(item=>item.id===String(metrics.terrain??'lowland'));
+  metrics.gustKmh=levelEvidence('wind','Mean','gustKmh');metrics.gustSpreadKmh=levelEvidence('wind','Spread','gustSpreadKmh');metrics.thresholdGustKmh=band?.levels?.[intensity-1];
+ }else if(signal.hazard==='ice'){
+  const level=thresholds.ice.levels[intensity-1];metrics.thresholdGlazeMm=level?.value;metrics.thresholdDurationHours=level?.durationHours;
+ }else{
+  metrics.thresholdCapeJkg=thresholds.thunderstorm.capeJkg[intensity-1];metrics.thresholdLapseRateKkm=thresholds.thunderstorm.lapseRateKkm[intensity-1];metrics.thresholdShearMs=thresholds.thunderstorm.shearMs[intensity-1];metrics.thresholdHailCm=thresholds.thunderstorm.hailCm[intensity-1];
+ }
+ metrics.thresholdProbability=probability;return metrics;
 }
 
-export function extremeSignalVisible(signal:ResolvedExtremeSignal|null,hazard:ExtremeHazardId,thresholds:ExtremeOutlookThresholds){
- if(!signal)return false;
+export function extremeSignalForCell(cell:ExtremeOutlookCell,periodId:string,hazard:ExtremeHazardId,thresholds:ExtremeOutlookThresholds,requestedIntensity?:ExtremeOutlookSignal['intensity']):ResolvedExtremeSignal|null{
+ const period=cell.periods?.[periodId];if(!period)return null;
+ const levels=extremeProbabilityLevelsForCell(cell,periodId,hazard);if(!levels)return null;
+ const intensities=requestedIntensity?[requestedIntensity]:[4,3,2,1] as const;
+ const intensity=intensities.find(level=>extremeSignalVisible({intensity:level,probability:levels[level-1]},hazard,thresholds));
+ if(!intensity)return null;
+ const probability=levels[intensity-1];
+ // The metadata must explain the same maximum that is actually plotted.
+ // A lower-probability hazard cannot label an unannotated stronger field.
+ const candidates=EXTREME_HAZARDS.flatMap(({id})=>{
+  if(id==='overall'||hazard!=='overall'&&id!==hazard)return[];
+  const signal=period.hazards?.[id],field=extremeProbabilityLevelsForCell(cell,periodId,id);
+  return validExtremeProbabilitySignal(signal)&&field?.[intensity-1]===probability?[{...signal,hazard:id}]:[];
+ });
+ const signal=candidates.sort((a,b)=>b.probability-a.probability)[0];if(!signal)return null;
+ return {...signal,intensity,intensityLabel:EXTREME_INTENSITY_LABELS[intensity],probability,probabilityBand:extremeProbabilityBand(probability),metrics:extremeThresholdMetricsForSignal(thresholds,signal,intensity,probability)};
+}
+
+type ExtremeProbabilitySignal=Pick<ExtremeOutlookSignal,'intensity'|'probability'>;
+function validExtremeProbabilitySignal(signal:ExtremeProbabilitySignal|null|undefined):signal is ExtremeProbabilitySignal{
+ return Boolean(signal&&Number.isInteger(signal.intensity)&&signal.intensity>=1&&signal.intensity<=4&&typeof signal.probability==='number'&&Number.isFinite(signal.probability)&&signal.probability>=0&&signal.probability<=100);
+}
+
+/** A present but invalid 4-level field is missing evidence, never an all-clear. */
+export function completeExtremeProbabilityLevels(value:unknown):value is [number,number,number,number]{
+ return Array.isArray(value)&&value.length===4&&[0,1,2,3].every(index=>Object.hasOwn(value,index)&&typeof value[index]==='number'&&Number.isFinite(value[index])&&value[index]>=0&&value[index]<=100)&&[1,2,3].every(index=>value[index]<=value[index-1]);
+}
+
+export function extremeSignalVisible(signal:ExtremeProbabilitySignal|null|undefined,hazard:ExtremeHazardId,thresholds:ExtremeOutlookThresholds){
+ if(!validExtremeProbabilitySignal(signal))return false;
  const minimum=hazard==='overall'?thresholds.probability.overviewMin:thresholds.probability.hazardMin;
  return signal.probability>=minimum||signal.intensity===4&&signal.probability>=thresholds.probability.extremeExceptionMin;
 }
 
-export function extremeProbabilityLevelsForCell(cell:ExtremeOutlookCell,periodId:string,hazard:ExtremeHazardId):[number,number,number,number]{
- const period=cell.periods?.[periodId],fields=period?.probabilityFields;
- if(fields){
-  const values=hazard==='overall'?([0,1,2,3].map(index=>Math.max(0,...Object.values(fields).map(levels=>Number(levels?.[index])||0))) as [number,number,number,number]):fields[hazard];
-  if(values){const monotone=[...values].map(value=>Math.max(0,Math.min(100,Number(value)||0))) as [number,number,number,number];for(let index=1;index<monotone.length;index++)monotone[index]=Math.min(monotone[index-1],monotone[index]);return monotone}
+export function extremeProbabilityLevelsForCell(cell:ExtremeOutlookCell,periodId:string,hazard:ExtremeHazardId):[number,number,number,number]|null{
+ if(hazard==='overall'){
+  let combined:[number,number,number,number]|null=null;
+  // Combine each known hazard before selecting an intensity. A rare I4 must
+  // not suppress a different hazard's visible I2 in a legacy-only payload.
+  for(const {id} of EXTREME_HAZARDS){
+   if(id==='overall')continue;
+   const levels=extremeProbabilityLevelsForCell(cell,periodId,id);
+   if(!levels)continue;
+   combined??=[0,0,0,0];
+   for(let index=0;index<4;index++)combined[index]=Math.max(combined[index],levels[index]);
+  }
+  return combined;
  }
- const signal=extremeSignalForCell(cell,periodId,hazard);if(!signal)return[0,0,0,0];
+ const period=cell.periods?.[periodId],levels=period?.probabilityFields?.[hazard];
+ if(completeExtremeProbabilityLevels(levels))return [...levels];
+ const signal=period?.hazards?.[hazard];if(!validExtremeProbabilitySignal(signal)||signal.probability===0)return null;
+ // Only positive legacy evidence can supply a render fallback; a zero summary
+ // cannot prove a complete original all-clear probability field.
  return[1,2,3,4].map(level=>level<=signal.intensity?signal.probability:0) as [number,number,number,number];
 }
 
@@ -195,7 +254,7 @@ export function extremeProbabilityOpacity(probability:number){return probability
 
 export function strongestExtremeRegions(data:ExtremeWeatherOutlook,periodId:string,hazard:ExtremeHazardId,limit=8){
  const regions=new Map<string,{cell:ExtremeOutlookCell;signal:ResolvedExtremeSignal}>();
- for(const cell of data.cells){const signal=extremeSignalForCell(cell,periodId,hazard);if(!extremeSignalVisible(signal,hazard,data.thresholds)||!signal)continue;const current=regions.get(cell.region);if(!current||signal.intensity>current.signal.intensity||signal.intensity===current.signal.intensity&&signal.probability>current.signal.probability)regions.set(cell.region,{cell,signal})}
+ for(const cell of data.cells){const signal=extremeSignalForCell(cell,periodId,hazard,data.thresholds);if(!extremeSignalVisible(signal,hazard,data.thresholds)||!signal)continue;const current=regions.get(cell.region);if(!current||signal.intensity>current.signal.intensity||signal.intensity===current.signal.intensity&&signal.probability>current.signal.probability)regions.set(cell.region,{cell,signal})}
  return [...regions.values()].sort((a,b)=>b.signal.intensity-a.signal.intensity||b.signal.probability-a.signal.probability).slice(0,limit);
 }
 

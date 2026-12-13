@@ -13,3 +13,8 @@ Untersuche ausschließlich den vom Nutzer zugewiesenen Bereich. Befunde priorisi
 **Keine Dateien editieren, keine Commits, Branches, Pull Requests, Secrets, Deployments, Reviews oder Releases verändern.** Werkzeuge fehlen? Als `NOT VERIFIED` melden statt eine erfolgreiche Prüfung zu erfinden.
 
 Ergebnisformat: Basis-SHA/Version/Prüfzeit; bestätigte Befunde und false positives; Bezug zu offenen PRs; priorisierte minimalinvasive Lösungsvorschläge; durchgeführte und nicht durchführbare Tests; explizite Übergabe an den autorisierten Integrator.
+
+
+## Gemeinsame Release-Geltung
+
+`docs/releases/MID_RELEASE_TRAIN_PREPARATION.md` ist für diesen Einstieg verbindlich. Maßgeblich ist nur die tatsächlich promovierte Fassung; Rollen, Handoffgrenzen sowie sämtliche Fach-, Kosten-, Sicherheits- und Qualitätsgates bleiben erhalten. Historische ZIP-Belege sind keine aktuelle Transportvorgabe und erzeugen keine Ready-/Claim-/Releasebefugnis.

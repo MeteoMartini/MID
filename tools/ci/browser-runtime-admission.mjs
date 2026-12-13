@@ -73,6 +73,7 @@ async function probeMidUbuntuIndexSample(fetchImpl,url,signal){
  }
 }
 export async function probeMidUbuntuArchivePriority(fetchImpl=globalThis.fetch){
+ let completionOrder=0;
  const reachable=async archive=>{
   const signal=AbortSignal.timeout(6000);
   const head=Promise.all(['noble','noble-updates','noble-backports'].map(async suite=>{
@@ -86,11 +87,14 @@ export async function probeMidUbuntuArchivePriority(fetchImpl=globalThis.fetch){
   const samples=Promise.all(['main','universe'].map(component=>probeMidUbuntuIndexSample(fetchImpl,
    `${archive}dists/noble-updates/${component}/binary-amd64/Packages.xz`,signal))).then(results=>results.every(Boolean));
   const [headOk,bodyOk]=await Promise.all([head,samples]);
-  return {headOk,transferOk:headOk&&bodyOk};
+  return {headOk,transferOk:headOk&&bodyOk,completionOrder:completionOrder++};
  };
  const [kernel,canonical]=await Promise.all([reachable(kernelArchive),reachable(canonicalArchive)]);
+ // Compare completion only after all HEADs and both full samples are valid.
+ if(kernel.transferOk&&canonical.transferOk)
+  return kernel.completionOrder<canonical.completionOrder?'kernel':'canonical';
  if(kernel.transferOk!==canonical.transferOk)return canonical.transferOk?'canonical':'kernel';
- // If both or neither transfers are proven, retain the established HEAD
+ // If neither transfer is proven, retain the established HEAD
  // selection and deterministic Kernel tie-break. Signed APT stays mandatory.
  return !kernel.headOk&&canonical.headOk?'canonical':'kernel';
 }
