@@ -151,7 +151,7 @@ describe('Extremwetter-Canvas: eigenständige Schraffurkonturen',()=>{
  });
 
  it('bewahrt im Wrapper ein engeres Maximum, beide Mindestschwellen und die ursprünglichen Intensitätsfarben',()=>{
-  const field=cells.map(cell=>({...cell,probabilityLevels:[cell.row===0&&cell.col===0?35:cell.probabilityLevels![0],0,0,cell.row===1&&cell.col===1?12:4] as [number,number,number,number]}));
+  const field=cells.map(cell=>{const extreme=cell.row===1&&cell.col===1?12:4;return{...cell,probabilityLevels:[cell.row===0&&cell.col===0?35:cell.probabilityLevels![0],extreme,extreme,extreme] as [number,number,number,number]}});
   const options:ExtremeAreaContourOptions=Object.freeze({minimumProbability:50,extremeMinimumProbability:8,maximumProbability:56,colors:Object.freeze({1:'#123456',4:'#654321'})});
   const expected=buildExtremeOutlookContours(field,grid,options),broader=buildExtremeOutlookContours(field,grid,{...options,maximumProbability:60}),drawing=recorder();
   expect(expected.map(contour=>contour.intensity)).toEqual([1,4]);

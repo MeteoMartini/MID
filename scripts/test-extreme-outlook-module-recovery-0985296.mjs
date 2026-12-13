@@ -24,16 +24,20 @@ const compilerOptions={module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022
 // a real transpiled module; it is not a mocked service interface.
 const numericJs=ts.transpileModule(await read('src/extremeEvidenceNumeric.ts'),{compilerOptions}).outputText;
 const numericUrl='data:text/javascript;base64,'+Buffer.from(numericJs).toString('base64');
+const probabilityJs=ts.transpileModule(await read('src/extremeOutlookProbability.ts'),{compilerOptions}).outputText;
+const probabilityUrl='data:text/javascript;base64,'+Buffer.from(probabilityJs).toString('base64');
 const executable=source
  .replace("import {readStoredJsonCache,writeStoredJsonCache} from './cachePolicy';",
   "const readStoredJsonCache=globalThis.__midTestCacheRead,writeStoredJsonCache=globalThis.__midTestCacheWrite;")
  .replace("import {fetchWorkerJson} from './workerClient';",
   "const fetchWorkerJson=globalThis.__midTestFetchWorker;")
  .replace("from './extremeEvidenceNumeric';",`from '${numericUrl}';`)
+ .replace("from './extremeOutlookProbability';",`from '${probabilityUrl}';`)
  .replaceAll("await import('./extremeWeatherOutlookDirect.generated.js')",
   "await globalThis.__midTestDirectImport()");
 const js=ts.transpileModule(executable,{compilerOptions}).outputText;
 assert.ok(js.includes(numericUrl),'Der Loader muss den echten unveränderten Zahlen-Helper importieren');
+assert.ok(js.includes(probabilityUrl),'Der Loader muss die echte gemeinsame Feldvalidierung importieren');
 assert.ok(!js.includes("from './workerClient'")&&!js.includes("from './cachePolicy'"));
 assert.ok(!js.includes("import('./extremeWeatherOutlookDirect.generated.js')"),'Beide optionalen Diensteinstiege müssen über denselben kontrollierten Import-Mock laufen');
 const saved={storage:globalThis.localStorage,fetch:globalThis.__midTestFetchWorker,importer:globalThis.__midTestDirectImport,read:globalThis.__midTestCacheRead,write:globalThis.__midTestCacheWrite};

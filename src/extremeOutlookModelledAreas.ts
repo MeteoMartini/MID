@@ -1,4 +1,5 @@
 import {buildExtremeOutlookContours,type ExtremeAreaContour} from './extremeOutlookAreaCanvas';
+import {EXTREME_PROBABILITY_KINDS,isCompleteExtremeProbabilityLevels} from './extremeOutlookProbability';
 import {EXTREME_INTENSITY_COLORS,extremeProbabilityBand,extremeProbabilityLevelsForCell,extremeSignalForCell,extremeThresholdMetricsForSignal,type ExtremeHazardId,type ExtremeOutlookCell,type ExtremeWeatherOutlook,type ResolvedExtremeSignal} from './extremeWeatherOutlook';
 
 export type ExtremeModelledArea={
@@ -14,6 +15,16 @@ export type ExtremeModelledArea={
 };
 
 export type ExtremeOutlookContourSet={contours:ExtremeAreaContour[];hatchContours:ExtremeAreaContour[];areas:ExtremeModelledArea[]};
+
+function expectedOverallKinds(data:ExtremeWeatherOutlook,periodId:string):readonly (typeof EXTREME_PROBABILITY_KINDS)[number][]|null{
+ const matches=data.periods?.filter(period=>period.id===periodId)||[];
+ if(matches.length!==1)return null;
+ const {startHour:start,endHour:end}=matches[0];
+ if(!Number.isFinite(start)||!Number.isFinite(end)||start>=end)return null;
+ if(start>=0&&end<=48)return EXTREME_PROBABILITY_KINDS;
+ if(start>=48&&end<=168)return ['rain','wind','snow'];
+ return null;
+}
 
 // Share expensive field-contour results between the regional ranking and the map overlay.
 // The data object represents one immutable, validated outlook; superseded runs are weakly held.
@@ -56,15 +67,24 @@ function representativeCell(data:ExtremeWeatherOutlook,periodId:string,hazard:Ex
 export function buildExtremeOutlookContourSet(data:ExtremeWeatherOutlook,periodId:string,hazard:ExtremeHazardId):ExtremeOutlookContourSet{
  const key=JSON.stringify([periodId,hazard]),cachedByKey=contourSetByPayload.get(data),cached=cachedByKey?.get(key);
  if(cached)return cached;
- const paintAreas=data.cells.map(cell=>({row:cell.row,col:cell.col,lat:cell.lat,lon:cell.lon,probabilityLevels:extremeProbabilityLevelsForCell(cell,periodId,hazard)})).filter((area):area is typeof area&{probabilityLevels:[number,number,number,number]}=>area.probabilityLevels!==null);
+ const paintAreas=data.cells.map(cell=>({row:cell.row,col:cell.col,lat:cell.lat,lon:cell.lon,probabilityLevels:extremeProbabilityLevelsForCell(cell,periodId,hazard)}));
+ const expectedKinds=hazard==='overall'?expectedOverallKinds(data,periodId):null;
+ // Available hazards provide a lower bound for the overall maximum. Only
+ // complete local evidence can also establish that this maximum is below 60%.
+ // Keep unknown support coordinates so the sampler cannot renormalize them.
+ const hatchAreas=hazard==='overall'?paintAreas.map((area,index)=>({...area,probabilityLevels:expectedKinds?.every(kind=>isCompleteExtremeProbabilityLevels(data.cells[index].periods?.[periodId]?.probabilityFields?.[kind]))?area.probabilityLevels:null})):paintAreas;
  const minimumProbability=hazard==='overall'?data.thresholds.probability.overviewMin:data.thresholds.probability.hazardMin;
  const options={minimumProbability,extremeMinimumProbability:data.thresholds.probability.extremeExceptionMin,colors:EXTREME_INTENSITY_COLORS};
- const contours=buildExtremeOutlookContours(paintAreas,data.grid,options),hatchContours=buildExtremeOutlookContours(paintAreas,data.grid,{...options,maximumProbability:60});
+ const contours=buildExtremeOutlookContours(paintAreas,data.grid,options),hatchContours=buildExtremeOutlookContours(hatchAreas,data.grid,{...options,maximumProbability:60});
  const areas=displayContours(contours).map(contour=>{
   const center=contourCenter(contour),representative=representativeCell(data,periodId,hazard,contour);
   if(!representative?.metric.signal)return null;
+  // The maximum must still have a contained source cell (see representativeCell).
+  // Move only the visual anchor when a concave component's centroid lies outside.
+  const labelPoint=contourContains(contour,center)?center:{lon:representative.spatial.cell.lon,lat:representative.spatial.cell.lat};
+  if(!contourContains(contour,labelPoint))return null;
   const signal={...representative.metric.signal,intensity:contour.intensity,probability:contour.probability,probabilityBand:extremeProbabilityBand(contour.probability),metrics:thresholdMetricsForContour(data,representative.metric.signal,contour.intensity,contour.probability)} as ResolvedExtremeSignal;
-  return{id:`${periodId}:${hazard}:I${contour.intensity}:${representative.spatial.cell.id}:${center.lat.toFixed(3)}:${center.lon.toFixed(3)}`,latitude:center.lat,longitude:center.lon,intensity:contour.intensity,probability:contour.probability,region:representative.spatial.cell.region,cell:representative.metric.cell,signal,contour};
+  return{id:`${periodId}:${hazard}:I${contour.intensity}:${representative.spatial.cell.id}:${center.lat.toFixed(3)}:${center.lon.toFixed(3)}`,latitude:labelPoint.lat,longitude:labelPoint.lon,intensity:contour.intensity,probability:contour.probability,region:representative.spatial.cell.region,cell:representative.metric.cell,signal,contour};
  }).filter((area):area is ExtremeModelledArea=>Boolean(area)).sort((a,b)=>b.intensity-a.intensity||b.probability-a.probability||a.region.localeCompare(b.region,'de'));
  const result={contours,hatchContours,areas};
  if(cachedByKey)cachedByKey.set(key,result);

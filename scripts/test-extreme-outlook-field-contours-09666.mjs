@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {build} from 'esbuild';
 import {readFile} from 'node:fs/promises';
 import ts from 'typescript-strada';
 
@@ -50,7 +51,7 @@ assert.match(statusText(false,{visibleCount:0},true),/nicht verfügbar/,'Fehlend
 assert.ok(panel.includes('räumliche Gradienten bestimmen Lage, Ausdehnung und Rand'));
 assert.ok(panel.includes('keine Stützpunktsymbole und keine amtlichen Warnpolygone'));
 
-const compiled=ts.transpileModule(canvasSource,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText,canvasModule=await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
+const compiled=(await build({entryPoints:[new URL('src/extremeOutlookAreaCanvas.ts',root).pathname],bundle:true,platform:'node',format:'esm',target:'es2022',write:false,logLevel:'silent'})).outputFiles[0].text,canvasModule=await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
 const probabilities=[
  [8,12,18,15,8,4,2,1,0],
  [15,31,43,38,29,10,5,3,2],

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
+import {build} from 'esbuild';
 import {readFile} from 'node:fs/promises';
-import ts from 'typescript-strada';
 import {versionAtLeast} from './version-regression-helper.mjs';
 
 const root=new URL('../',import.meta.url),read=path=>readFile(new URL(path,root),'utf8');
@@ -24,12 +24,15 @@ assert.ok(panel.includes('cellHitRing')&&panel.includes('Array.from({length:24}'
 assert.ok(panel.includes('Geglättete Isoplethenflächen aus den vollständigen I1–I4-Wahrscheinlichkeitsfeldern'));
 assert.ok(panel.includes('Schraffur')&&panel.includes('unter 60 %'));
 
-const compiled=ts.transpileModule(canvasSource,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText,canvasModule=await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`),grid={latStep:.8,lonStep:.75},areas=[
+const compiled=(await build({entryPoints:[new URL('src/extremeOutlookAreaCanvas.ts',root).pathname],bundle:true,platform:'node',format:'esm',target:'es2022',write:false,logLevel:'silent'})).outputFiles[0].text,canvasModule=await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`),grid={rows:7,cols:8,latStep:.8,lonStep:.75,bounds:{north:50.8,south:46,west:7.25,east:12.5}},signals=[
  {lat:50,lon:8,intensity:1,probability:50,color:'#269b83',opacity:.62},
  {lat:50,lon:8.75,intensity:1,probability:55,color:'#269b83',opacity:.62},
  {lat:49.2,lon:8.75,intensity:1,probability:45,color:'#269b83',opacity:.58},
- {lat:47,lon:12,intensity:2,probability:70,color:'#e7b92f',opacity:.78}
-],contours=canvasModule.buildExtremeOutlookContours(areas,grid);
+ {lat:46.8,lon:11.75,intensity:2,probability:70,color:'#e7b92f',opacity:.78}
+ ];
+// Smoothing is tested on a complete known field. Absent neighbours are now
+// NoData, so the former sparse fixture cannot establish an interpolated area.
+const areas=Array.from({length:grid.rows*grid.cols},(_,index)=>{const row=Math.floor(index/grid.cols),col=index%grid.cols,lat=grid.bounds.north-row*grid.latStep,lon=grid.bounds.west+col*grid.lonStep;return{row,col,lat,lon,intensity:0,probability:0,...signals.find(signal=>Math.abs(signal.lat-lat)<1e-8&&Math.abs(signal.lon-lon)<1e-8)}}),contours=canvasModule.buildExtremeOutlookContours(areas,grid);
 
 assert.equal(contours.length,2,'Benachbarte I1-Stützfelder müssen zu einem Gebiet verschmelzen; das getrennte I2-Gebiet bleibt eigenständig.');
 const merged=contours.find(contour=>contour.intensity===1),isolated=contours.find(contour=>contour.intensity===2);
@@ -42,7 +45,7 @@ assert.ok(west<8&&east>8.75&&south<49.2&&north>50,'Die Kontur muss alle verbunde
 const calls={fill:0,stroke:0,clip:0,move:0,line:0},context={beginPath(){},moveTo(){calls.move++},lineTo(){calls.line++},closePath(){},fill(){calls.fill++},stroke(){calls.stroke++},clip(){calls.clip++},save(){},restore(){},setTransform(){},clearRect(){},lineJoin:'',lineCap:'',fillStyle:'',strokeStyle:'',lineWidth:0},canvas={width:0,height:0,style:{},getContext:()=>context},map={getCanvas:()=>({clientWidth:390,clientHeight:455}),project:([lon,lat])=>({x:lon*18,y:lat*18})};
 const hatchContours=canvasModule.buildExtremeOutlookContours(areas,grid,{maximumProbability:60});
 canvasModule.drawExtremeOutlookContours(map,canvas,contours,hatchContours);
-assert.equal(calls.fill,2);assert.equal(calls.clip,1,'Nur das Gebiet unter 60 % wird schraffiert.');assert.ok(calls.stroke>4&&calls.move>4&&calls.line>80,'Füllung, Schraffur und doppelte geglättete Kontur müssen tatsächlich gezeichnet werden.');
+assert.equal(calls.fill,2);assert.equal(calls.clip,2,'Beide belegten Gradienten enthalten Teilflächen unter 60 %, auch am Rand des 70%-Kerns.');assert.ok(hatchContours.every(contour=>contour.probability<60));assert.ok(calls.stroke>4&&calls.move>4&&calls.line>80,'Füllung, Schraffur und doppelte geglättete Kontur müssen tatsächlich gezeichnet werden.');
 
 assert.ok(changelog.includes('## 0.9.66.3'));
 assert.ok(implementation.includes('keine amtlichen Warnpolygone'));

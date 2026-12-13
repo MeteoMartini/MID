@@ -1,6 +1,7 @@
 import {readStoredJsonCache,writeStoredJsonCache} from './cachePolicy';
 import {fetchWorkerJson} from './workerClient';
 import {evidenceNumber,evidencePositiveHours} from './extremeEvidenceNumeric';
+import {isCompleteExtremeProbabilityLevels} from './extremeOutlookProbability';
 
 export type ExtremeHazardKind='thunderstorm'|'rain'|'wind'|'snow'|'ice';
 export type ExtremeHazardId='overall'|ExtremeHazardKind;
@@ -219,7 +220,7 @@ function validExtremeProbabilitySignal(signal:ExtremeProbabilitySignal|null|unde
 
 /** A present but invalid 4-level field is missing evidence, never an all-clear. */
 export function completeExtremeProbabilityLevels(value:unknown):value is [number,number,number,number]{
- return Array.isArray(value)&&value.length===4&&[0,1,2,3].every(index=>Object.hasOwn(value,index)&&typeof value[index]==='number'&&Number.isFinite(value[index])&&value[index]>=0&&value[index]<=100)&&[1,2,3].every(index=>value[index]<=value[index-1]);
+ return isCompleteExtremeProbabilityLevels(value);
 }
 
 export function extremeSignalVisible(signal:ExtremeProbabilitySignal|null|undefined,hazard:ExtremeHazardId,thresholds:ExtremeOutlookThresholds){

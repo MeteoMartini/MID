@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {build} from 'esbuild';
 import {readFile} from 'node:fs/promises';
 import ts from 'typescript-strada';
 import {versionAtLeast} from './version-regression-helper.mjs';
@@ -29,7 +30,7 @@ assert.ok(panel.includes("'fill-opacity':.001"),'Unsichtbare GeoJSON-Interaktion
 assert.ok(panel.includes('unter 60 %')&&!panel.includes('Farbe = erwartete Auswirkung')&&!panel.includes('Prozent/Deckkraft = Eintrittswahrscheinlichkeit'),'Die aktuelle kompakte Kartenlegende darf den entfernten Farbe-/Deckkrafttext nicht wieder einführen.');
 assert.ok(styles.includes('.mid-maplibre-canvas.extreme-outlook-areas'));
 
-const compiled=ts.transpileModule(canvasSource,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText,canvasModule=await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
+const compiled=(await build({entryPoints:[new URL('src/extremeOutlookAreaCanvas.ts',root).pathname],bundle:true,platform:'node',format:'esm',target:'es2022',write:false,logLevel:'silent'})).outputFiles[0].text,canvasModule=await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
 const calls={move:0,line:0,fill:0,stroke:0,clip:0,transform:[]},context={beginPath(){},moveTo(){calls.move++},lineTo(){calls.line++},closePath(){},fill(){calls.fill++},stroke(){calls.stroke++},clip(){calls.clip++},save(){},restore(){},setTransform(...values){calls.transform=values},clearRect(){},lineJoin:'',lineCap:'',fillStyle:'',strokeStyle:'',lineWidth:0},canvas={width:0,height:0,style:{},getContext:()=>context},map={getCanvas:()=>({clientWidth:320,clientHeight:240}),project:([lon,lat])=>({x:lon*10,y:lat*10})};
 Object.defineProperty(globalThis,'devicePixelRatio',{value:3,configurable:true});
 canvasModule.drawExtremeOutlookAreas(map,canvas,[{lat:50,lon:8,intensity:1,probability:50,color:'#269b83',opacity:.62},{lat:48,lon:12,intensity:2,probability:70,color:'#e7b92f',opacity:.7}],{latStep:.8,lonStep:.75});
@@ -44,6 +45,7 @@ assert.ok(implementation.includes('meteorologische Fachlogik ändert sich nicht'
 // even when the ranking and map overlay independently request the same polygons.
 const modelledBody=modelledAreas.split('\n').filter(line=>!line.startsWith('import ')).join('\n');
 const memoHarness=ts.transpileModule([
+ "const EXTREME_PROBABILITY_KINDS=['thunderstorm','rain','wind','snow','ice'];",
  "const EXTREME_INTENSITY_COLORS={1:'#fff',2:'#eee',3:'#ddd',4:'#ccc'};",
  "let contourBuildCalls=0;",
  "function buildExtremeOutlookContours(){contourBuildCalls++;return[];}",
