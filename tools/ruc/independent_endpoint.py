@@ -7,9 +7,20 @@ URL='https://www.midwx.app/ruc/'
 BASE='https://meteomartini.github.io/MID-Data/'
 
 
-def get(key, fetch=urllib.request.urlopen):
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise ValueError('independent RUC redirect rejected')
+
+
+def fetch_without_redirect(request, **kwargs):
+    return urllib.request.build_opener(NoRedirect()).open(request, **kwargs)
+
+
+def get(key, fetch=fetch_without_redirect):
     request=urllib.request.Request(URL+key,headers={'Accept-Encoding':'identity','Cache-Control':'no-cache'})
     with fetch(request,timeout=15) as response:
+        if response.geturl() != URL+key:
+            raise ValueError('independent RUC response origin changed')
         if response.headers.get('x-mid-ruc-data-plane')!='independent-v1':
             raise ValueError('same-origin independent RUC proxy not active')
         data=response.read(8_000_001)
@@ -17,7 +28,7 @@ def get(key, fetch=urllib.request.urlopen):
     return data
 
 
-def verify(fetch=urllib.request.urlopen, *, require_fresh=False):
+def verify(fetch=fetch_without_redirect, *, require_fresh=False):
     import re
     pointer=json.loads(get('latest.json',fetch))
     ref=pointer.get('snapshot',{})

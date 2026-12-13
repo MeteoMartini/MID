@@ -152,3 +152,30 @@ publisher was started. #1182 must requalify on the actual promoted predecessor.
 - Zusätzliche Rückwegsicherung: Nur in diesem Runner neu erstellte `/ruc/`-Routes werden mit ID, Zone und Worker protokolliert. Vor einem Worker-Rollback werden ausschließlich diese eigenen Routes nach frischer Eigentümerprüfung entfernt und die Abwesenheit verifiziert; bei Drift kein Versionsrollback in eine inkompatible alte Proxy-Version. Vorhandene Routes bleiben erhalten. Reale Script-Ausführung mit synthetischen Cloudflare-Receipts prüft Erfolg und fremde Eigentümerschaft ohne Netzwerk.
 - Endgültige exakte Installerprofile vor Aktivierung vorregistrieren: `579a89bc1d9c3ef133d59033ca62c35a8fef5655` (sechs bisherige Node-Pins) beziehungsweise `82a850599d9645d89a7b622220000626d54f96a0` (genau sechs qualifizierte Nachfolgepins). Zuvor nur vorbereitete Profile `521e…`/`f6b4…` wurden ersetzt, nicht produktiv freigegeben. Historische promovierte Profile bleiben unverändert anerkannt.
 - #1181 enthält die begrenzte Vorregistrierung und dieselben adversarialen Signer-/Katalogtests. #1182 bleibt Draft bis vollständiger neuer nativer QA, tatsächlicher Stable-Integration und vollständiger Aktivierungsabnahme. Main/Stable sind weiterhin `a00739ef38c4b976a2eab23265c60161b4d2a430`, v0.9.85.606.
+
+
+## Origin-boundary continuation · 13 December 2026, 21:20 CET
+
+Current authority remains Main=Stable `.606`
+`a00739ef38c4b976a2eab23265c60161b4d2a430`. Existing `.607` predecessor
+#1181 at `9fff13e38afbe5c650fabdfa61f19f6328fbc123` is in Source
+`49157578058/1`; no competing Ready, claim, publisher or ref update.
+Pending source ancestry starts at latest secured child
+`a65dcd7ea5de91dd82710df9921c1d724cbf73d2`, not the old PR head.
+
+Code inspection found that the browser catalog and Full Installer endpoint
+reader used default redirect handling. Both now reject redirects; the browser
+also omits credentials, and the Python admission checks the final exact URL
+independently. A matching proxy header and manifest digest on a redirected
+response cannot qualify removal of app data. Tests cover each browser catalog
+request and five redirect status codes plus a foreign response with valid headers.
+The normative independent-data contract records this boundary explicitly.
+
+Live GET-only observation: target latest.json returned HTTP 200, CORS `*`,
+`ruc-schema-v1`, model run `2026-12-13T13:00`, immutable reference
+`ea45bc9deeaa72cbee61f82e2fa174168c6f5b337d62f54400d33b945064e93a`
+and 1,916,466 manifest bytes. This historical target data is not fresh activation
+evidence. The same-origin endpoint returned HTTP 403 from this environment;
+no claim of live old-client proxy acceptance is made. Neither publication nor
+production flags were changed. Actual promoted `.607` integration, fresh native
+QA and the full/Fast live concurrency/rollback/cutover acceptance remain required.

@@ -55,6 +55,10 @@ compatibility and explicit expected active identity; no blind workflow replay.
 `ruc-schema-v1`, verify the immutable manifest bytes and SHA, and keep every
 request in that catalog's origin. Unknown contracts/corruption fail closed.
 Legacy wire readers remain available. No cross-origin or cross-run silent mix.
+Browser catalog requests omit credentials and reject HTTP redirects. The Full
+Installer admission rejects redirects before following them and independently
+requires the final response URL to equal the requested same-origin object.
+Proxy headers or valid manifest hashes cannot substitute for that origin check.
 
 The same-origin `/ruc/*` Worker route preserves deployed old browser clients.
 Read-only GET/HEAD; only fixed independent origin and safe runs/snapshot paths;

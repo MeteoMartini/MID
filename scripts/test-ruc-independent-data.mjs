@@ -16,7 +16,7 @@ const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const raw=Buffer.from(JSON.stringify({schema:'mid.dwd.ruc.grid.v2',run:'2026-12-13T16:00',values:[null,0,3276.7]}));
 const ref={key:`snapshots/${sha(raw)}.json`,sha256:sha(raw),bytes:raw.length};
 const root={schema:'mid.dwd.ruc.grid.v2',run:'untrusted duplicate',dataContract:'ruc-schema-v1',snapshot:ref};
-function clientFetch(responses){const calls=[];return{calls,fetch:async(url)=>{calls.push(String(url));const next=responses.shift();if(next instanceof Error)throw next;return next instanceof Response?next:new Response(typeof next==='string'?next:JSON.stringify(next));}}}
+function clientFetch(responses){const calls=[];return{calls,fetch:async(url,options)=>{assert.equal(options.redirect,'error');assert.equal(options.credentials,'omit');calls.push(String(url));const next=responses.shift();if(next instanceof Error)throw next;return next instanceof Response?next:new Response(typeof next==='string'?next:JSON.stringify(next));}}}
 async function withFetch(f,fn){const saved=globalThis.fetch;globalThis.fetch=f;try{return await fn()}finally{globalThis.fetch=saved}}
 test('default stays same origin and independent origin is exact allowlisted',()=>{
  assert.equal(rucDataBase(),'/ruc/');assert.equal(rucDataBase(independent),independent);

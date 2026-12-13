@@ -25,23 +25,32 @@ class EndpointTests(unittest.TestCase):
                 'pages':{'profile':'pages-lossless-v1','losslessTransport':{
                     'profile':'mid.ruc.compressed-pages.v1','mode':'replacement','rawRetained':False}}}
 
-    def fetcher(self,meta=None,header='independent-v1',corrupt=False):
+    def fetcher(self,meta=None,header='independent-v1',corrupt=False,redirect=False):
         raw=json.dumps(meta or self.meta).encode()
         sha=hashlib.sha256(raw).hexdigest()
         pointer={'dataContract':'ruc-schema-v1','snapshot':{'key':f'snapshots/{sha}.json','sha256':sha,'bytes':len(raw)}}
         class Response:
             headers={'x-mid-ruc-data-plane':header}
-            def __init__(self,data):self.data=data
+            def __init__(self,data,url):self.data=data;self.url=url
+            def geturl(self):return self.url
             def __enter__(self):return self
             def __exit__(self,*args):pass
             def read(self,limit):return self.data[:limit]
-        def fetch(req,**_):return Response(json.dumps(pointer).encode() if req.full_url.endswith('latest.json') else raw+(b'x' if corrupt else b''))
+        def fetch(req,**_):return Response(json.dumps(pointer).encode() if req.full_url.endswith('latest.json') else raw+(b'x' if corrupt else b''), 'https://foreign.example/latest.json' if redirect else req.full_url)
         return fetch
 
     def test_release_omission_requires_verified_same_origin_route(self):
         self.assertEqual(endpoint.verify(self.fetcher())['appDataBytes'],0)
         with self.assertRaisesRegex(ValueError,'proxy not active'):
             endpoint.verify(self.fetcher(header='legacy'))
+
+    def test_redirect_never_qualifies_same_origin_even_with_valid_headers(self):
+        with self.assertRaisesRegex(ValueError,'origin changed'):
+            endpoint.verify(self.fetcher(redirect=True))
+        handler=endpoint.NoRedirect()
+        for code in (301,302,303,307,308):
+            with self.assertRaisesRegex(ValueError,'redirect rejected'):
+                handler.redirect_request(None,None,code,'',{},'https://foreign.example/')
 
     def test_bad_immutable_bytes_never_allow_omission(self):
         with self.assertRaisesRegex(ValueError,'integrity'):
