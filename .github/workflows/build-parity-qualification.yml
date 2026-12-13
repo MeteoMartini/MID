@@ -61,6 +61,12 @@ on:
       - tools/ci/build-transfer-observation.test.mjs
       - tools/ci/release-build-inputs.mjs
       - scripts/test-build-parity-0985377.mjs
+      - docs/evidence/independent-data-installer.patch
+      - scripts/lib/cssRuleUsageDiagnostic.mjs
+      - tools/ci/css-original-sheet-capture.test.mjs
+      - tools/ci/independent-installer-profile.test.mjs
+      - tools/ci/fixtures/native-install-mid-before-data-plane.yml
+      - tools/ci/fixtures/ab-attempt-time-49154806573.json
       - ci/github/workflows/build-parity-qualification.yml
       - .github/workflows/build-parity-qualification.yml
       - tools/ci/protected-build-ab.mjs

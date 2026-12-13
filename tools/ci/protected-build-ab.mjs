@@ -48,11 +48,12 @@ export function abRunPrBound(run,{headSha,prNumber,association,globalRun}){
  const created=abCanonicalTime(run.created_at),started=abCanonicalTime(run.run_started_at),updated=abCanonicalTime(run.updated_at),merged=abCanonicalTime(association.mergedAt);
  if(![created,started,updated,merged].every(Number.isFinite)||started>updated||updated>merged)return false;
  if(globalRun!==undefined){
-  // An attempt is a separate native record. Its creation may follow the run
-  // start, but only the independently checked original run can bind that clock.
+  // Creation/update timestamps belong to separate native metadata records.
+  // Their original intervals must each precede merge; only exact run/start,
+  // source/workflow/attempt identity can bind the original global execution.
   const fields=['id','run_number','run_attempt','head_sha','head_branch','workflow_id','path','event','name','status','conclusion'];
   if(!globalRun||fields.some(k=>run[k]!==globalRun[k])||!own(globalRun.repository)||!own(globalRun.head_repository)||
-     !abRunPrBound(globalRun,{headSha,prNumber,association})||run.run_started_at!==globalRun.run_started_at||run.updated_at!==globalRun.updated_at||
+     !abRunPrBound(globalRun,{headSha,prNumber,association})||run.run_started_at!==globalRun.run_started_at||
      created<abCanonicalTime(globalRun.created_at)||created>updated)return false;
  }else if(created>started)return false;
  if(prs.length===1){
@@ -196,6 +197,12 @@ export const AB_TRIGGER_PATHS=Object.freeze([
  "tools/ci/build-transfer-observation.test.mjs",
  "tools/ci/release-build-inputs.mjs",
  "scripts/test-build-parity-0985377.mjs",
+ "docs/evidence/independent-data-installer.patch",
+ "scripts/lib/cssRuleUsageDiagnostic.mjs",
+ "tools/ci/css-original-sheet-capture.test.mjs",
+ "tools/ci/independent-installer-profile.test.mjs",
+ "tools/ci/fixtures/native-install-mid-before-data-plane.yml",
+ "tools/ci/fixtures/ab-attempt-time-49154806573.json",
  "ci/github/workflows/build-parity-qualification.yml",
  ".github/workflows/build-parity-qualification.yml",
  "tools/ci/protected-build-ab.mjs",
