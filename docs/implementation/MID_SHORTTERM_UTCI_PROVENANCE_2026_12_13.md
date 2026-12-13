@@ -13,7 +13,7 @@ Stable-Stand und keine Aussage über einen bereits veröffentlichten .607-Stand.
 - Historische promovierte Donorbasis: `a5d9d4606a8ee954ce418fd4ba75f737d088ad2e`, Version `0.9.85.605`.
 - Direkter Donor-Parent: `0ec6c1f5f2aac2ffad9d643696e107ecf3570802`, Tree `6bd7895cf3ca73a5ddd873d0227ec148a745790d`.
 - Bestehender Branch: `chatgpt/v0.9.85.605-meteo115-current-utci-intake`.
-- Produktpfade dieses Schritts: `src/ShortTermForecast.tsx` und `src/ForecastCockpit.tsx`. Der gemeinsame UTCI-Kern, die kanonischen Wetterfragmente, Fusion, Worker und Cachegeneration werden in diesem Schritt nicht geändert.
+- Produktpfade des hier beschriebenen historischen ShortTerm-Donorschritts sind `src/ShortTermForecast.tsx` und `src/ForecastCockpit.tsx`. Der gemeinsame UTCI-Kern bleibt numerisch unverändert. Der kombinierte Nachfolger #1181 enthält zusätzlich die separat dokumentierten Current-, Minute15-Finalizer-, Wetterfragment- und Worker-Änderungen; die Begrenzung dieses Donorschritts beschreibt deshalb nicht den gesamten PR-Umfang.
 - Design #1150 berührt ebenfalls `ForecastCockpit.tsx`; sein geprüfter Ausgangs-HEAD ist `8323c47c5124e89b3aeb610c16db4bc44e0d984d`. Alte Donoren #745/#868 dürfen keine vollständigen älteren Dateien darüberkopieren. APR #1148 berührt den mitgenutzten Mengenformatter, nicht diese beiden Produktdateien.
 - Die über #1179 veröffentlichte .606 und ihr einziger kombinierter Nachfolger #1181 bleiben maßgeblich. Dieser Donor beansprucht keinen zusätzlichen Release-Train, Queue-Slot oder Publisher und reserviert keine Versionsnummer.
 
@@ -176,3 +176,27 @@ OpenRouter MID wurde für einen öffentlichen Gegenreview auf einer live geprüf
 ## Nutzerhinweis für den nächsten Sammelrelease
 
 Die Kurzfristansicht kennzeichnet berechneten UTCI und andere gefühlte Temperaturen getrennt. In der UTCI-Ableitung dieses Consumers bleiben fehlende Eingaben fehlend. Bereits upstream entstandene Ersatzwerte werden dadurch nicht rückwirkend erkannt. Diagramme trennen Datenlücken und Methodenwechsel; gültige Werte bleiben erhalten. Dieser Nutzerhinweis gilt erst nach vollständiger nativer Abnahme und Veröffentlichung des Sammelreleases.
+
+
+## Nachträglicher Review: Böenlücken und Browserprüfung
+
+Die zusätzliche Gegenprobe im bestehenden Skybar-Vertrag zeigte vor dem Fix:
+Ein eigenes `gust:null` in einem Viertelstundenwert fiel noch auf die bekannte
+Stundenböe zurück. Die vorhandene strenge Quarter-Feldzulassung gilt deshalb
+auch für Böen. Ein ausdrücklich ungültiger Wert bleibt Missing; nur eine
+tatsächlich abwesende optionale Böeneigenschaft nutzt den Stundenwert. Bekannter
+Mittelwind bleibt bei fehlender Böe erhalten. Echte Nullwerte werden nicht mit
+Missing verwechselt. Die vorhandene Punktnormalisierung bei zwei bekannten
+Wind-/Böenwerten und die übrige thermische Berechnung bleiben unverändert.
+
+Die Pflichtgegenprobe unterscheidet ausdrücklich fehlende, ungültige und
+abwesende Böen. Der gültige Stundenfallback 19 ist vom Viertelstundenwert 7
+und Windfallback 10 verschieden. Zusätzlich bleiben die bisherigen Wolken-,
+Temperatur-, Wind-, Druck- und Rendererprüfungen erhalten. Es wird kein neuer
+Testname registriert und kein geschützter Planer oder Budgetwert geändert.
+
+Die Browserprüfung erfasst zusätzlich Fehler aus der Konsole und schließt ihre
+Ressourcen auch bei Startfehlern. Sämtliche 24 Profile, 168 Zustände, sieben
+Originalausgaben sowie die bereits qualifizierten Berichts-/Dateigrenzen bleiben
+Pflicht. Die vollständige native Source-/A-B-/Produktionsabnahme muss den
+tatsächlichen neuen Quellhead prüfen; historische Pässe werden nicht übertragen.

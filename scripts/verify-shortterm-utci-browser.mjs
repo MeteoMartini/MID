@@ -149,13 +149,16 @@ const server=await createServer({server:{host:'127.0.0.1',port:0,watch:null},plu
  load(id){if(id==='\0shortterm-utci-qa.tsx')return compiled;},
  configureServer(vite){vite.middlewares.use('/__shortterm-utci-test',async(req,res)=>{res.setHeader('Content-Type','text/html');res.end(await vite.transformIndexHtml('/__shortterm-utci-test','<!doctype html><html lang="de"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div><script type="module" src="/__shortterm-utci-qa.tsx"></script></body></html>'));});}
 }]});
-await server.listen();
-const browser=await pw.chromium.launch({headless:true,...(executablePath?{executablePath}:{}),args:['--no-sandbox']}),base=`http://127.0.0.1:${server.httpServer.address().port}`,results=[];
-console.log('ShortTerm UTCI Chromium',browser.version(),executablePath||'Playwright bundled');
+let browser;const failures=[];
 try{
+ await server.listen();
+ browser=await pw.chromium.launch({headless:true,...(executablePath?{executablePath}:{}),args:['--no-sandbox']});
+ const base=`http://127.0.0.1:${server.httpServer.address().port}`,results=[];
+ console.log('ShortTerm UTCI Chromium',browser.version(),executablePath||'Playwright bundled');
  for(const width of [320,390,412,844,1024,1440])for(const theme of ['light','dark'])for(const design of ['next','classic']){
   const context=await browser.newContext({viewport:{width,height:width===844?390:920},hasTouch:true,colorScheme:theme}),page=await context.newPage(),errors=[],externalDataRequests=[];
   page.on('pageerror',error=>errors.push(error.message));
+  page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
   await page.route('**/*',route=>{const request=route.request();if(request.url().startsWith(base)||request.url().startsWith('data:'))return route.continue();if(['fetch','xhr'].includes(request.resourceType()))externalDataRequests.push(request.url());return route.abort();});
   await page.goto(`${base}/__shortterm-utci-test?design=${design}`);
   const profile=page.locator('.cockpit-weather-profile'),detailValues=profile.locator('.profile-temperature-values');
@@ -227,6 +230,12 @@ try{
  await writeFile(join(artifacts,'results.json'),JSON.stringify({schema:'mid.shortterm-utci-browser-results.v1',...identity,browserVersion:browser.version(),executablePath,scope:qaScope,profiles:results.length,scenarios:168,results},null,2));
  console.log('24 responsive profiles / 168 provenance states passed; real consumers, exact rendered-time-cell touches, SVG gaps and double-font reflow.');
  console.log('Scope: meteorological component/overlay/reflow QA. General first-tap/accessibility acceptance is not claimed; Design #1150 button-center overlap remains OPEN.');
-}finally{await browser.close();await server.close();}
+}catch(error){failures.push(error);}
+finally{
+ try{await browser?.close();}catch(error){failures.push(error);}
+ try{await server.close();}catch(error){failures.push(error);}
+}
+if(failures.length===1)throw failures[0];
+if(failures.length>1)throw new AggregateError(failures,'ShortTerm browser verification and cleanup failed');
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await verifyShortTermUtciBrowser();

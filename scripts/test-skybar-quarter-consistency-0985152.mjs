@@ -21,18 +21,23 @@ try{
   const a=visual(ninety),b=visual(profile);assert.ok(a&&b);assert.equal(a.color,b.color);assert.equal(a.thicknessLevel,b.thicknessLevel);
  }
  assert.equal(ninety[0].color,'#aeb3b9');assert.ok(ninety.some(s=>s.color==='#ffc229'));
- const missing=quarters.map(q=>({...q,cloud:null,temperature:null,wind:null,pressure:''}));
+ const missing=quarters.map(q=>({...q,cloud:null,temperature:null,wind:null,gust:null,pressure:''}));
  const explicitMissing=buildShortTermForecast(missing,hours,'UTC',now,{active:false});
- for(const field of ['cloud','temperature','wind'])assert.ok(Number.isNaN(explicitMissing[0][field]),`Own null ${field} must remain missing`);
+ for(const field of ['cloud','temperature','wind','gust'])assert.ok(Number.isNaN(explicitMissing[0][field]),`Own null ${field} must remain missing`);
  assert.equal(explicitMissing[0].pressure,1015);
- const absent=quarters.map(({cloud,temperature,wind,...quarter})=>({...quarter,pressure:''}));
- for(const quarter of absent)for(const field of ['cloud','temperature','wind'])assert.equal(Object.hasOwn(quarter,field),false,`${field} fallback fixture must actually omit the property`);
- const fallback=buildShortTermForecast(absent,hours.map(h=>({...h,cloud:55,temperature:17,wind:10})),'UTC',now,{active:false});
- assert.equal(fallback[0].cloud,55);assert.equal(fallback[0].temperature,17);assert.equal(fallback[0].wind,10);assert.equal(fallback[0].pressure,1015);
- const zero=buildShortTermForecast(quarters.map(q=>({...q,cloud:0,wind:0})),hours,'UTC',now,{active:false});assert.equal(zero[0].cloud,0);assert.equal(zero[0].wind,0);
+ for(const gust of [undefined,NaN,Infinity,-1,'','0',false]){
+  const invalidGust=buildShortTermForecast(quarters.map(quarter=>({...quarter,gust})),hours,'UTC',now,{active:false});
+  assert.ok(Number.isNaN(invalidGust[0].gust),`Own invalid gust ${String(gust)} must not acquire the known hourly gust`);
+  assert.equal(invalidGust[0].wind,3,'A missing gust must not erase known wind');
+ }
+ const absent=quarters.map(({cloud,temperature,wind,gust,...quarter})=>({...quarter,pressure:''}));
+ for(const quarter of absent)for(const field of ['cloud','temperature','wind','gust'])assert.equal(Object.hasOwn(quarter,field),false,`${field} fallback fixture must actually omit the property`);
+ const fallback=buildShortTermForecast(absent,hours.map(h=>({...h,cloud:55,temperature:17,wind:10,gust:19})),'UTC',now,{active:false});
+ assert.equal(fallback[0].cloud,55);assert.equal(fallback[0].temperature,17);assert.equal(fallback[0].wind,10);assert.equal(fallback[0].gust,19);assert.equal(fallback[0].pressure,1015);
+ const zero=buildShortTermForecast(quarters.map(q=>({...q,cloud:0,wind:0,gust:0})),hours,'UTC',now,{active:false});assert.equal(zero[0].cloud,0);assert.equal(zero[0].wind,0);assert.equal(zero[0].gust,0);
  assert.match(cockpit,/profileSkyBarFinePoints=adjusted\.filter/);
  assert.match(cockpit,/detailSkyBarSolarSegments\(profileSkyBarBandPoints,[^\n]*profileSkyBarBandPoints\.map\(point=>profileXForEpoch\(point\.epoch\)\),solarWindow\.nightBands\)/,'Continuous 24h skybar must use canonical hour positions plus astronomical night boundaries');
  assert.match(cockpit,/profileSkyBarHourCells=detailSkyBarHourCells\(profileSkyBarPoints\.slice\(0,24\)\)/);
  assert.match(cockpit,/profileSkyBarBandPoints=profileSkyBarPoints/,'24h sky state shares hourly tooltip data; 90m remains native quarter resolution');
- console.log('MID152: shared quarter-hour renderer; 24h sky follows hourly tooltip contract; explicit null stays missing, absent fields use distinct 55/17/10 hourly fallback, pressure 1015 and real zero retained; hourly squares preserved.');
+ console.log('MID152: shared quarter-hour renderer; 24h sky follows hourly tooltip contract; explicit null stays missing, absent fields use distinct 55/17/10/19 hourly fallback including gust, pressure 1015 and real zero retained; hourly squares preserved.');
 }finally{rmSync(out,{recursive:true,force:true})}

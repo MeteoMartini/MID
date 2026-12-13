@@ -156,6 +156,71 @@ const importProbe=spawnSync(process.execPath,['--input-type=module','-e',[
 ].join('\n')],{cwd:root,encoding:'utf8',timeout:10000,env:{...process.env,PATH:'',GITHUB_ACTIONS:'true',GITHUB_EVENT_PATH:'/nonexistent-shortterm-import-event.json'}});
 assert.equal(importProbe.status,0,importProbe.stderr||importProbe.error?.message);
 assert.equal(importProbe.stdout.trim(),'READER_IMPORT_ONLY','Shared reader import must not execute the browser verifier');
+// Execute the actual lifecycle after dependency/server creation with failing
+// resource doubles. No Chromium, socket or install is needed to prove cleanup.
+const browserSource=await readFile(path.join(root,'scripts/verify-shortterm-utci-browser.mjs'),'utf8');
+const browserAst=ts.createSourceFile('browser-verifier.mjs',browserSource,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
+assert.equal(browserAst.parseDiagnostics.length,0,'Browser verifier must remain valid JavaScript');
+const browserEntry=browserAst.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='verifyShortTermUtciBrowser');
+const serverStatement=browserEntry?.body?.statements.find(node=>ts.isVariableStatement(node)&&node.declarationList.declarations.some(declaration=>ts.isIdentifier(declaration.name)&&declaration.name.text==='server'));
+assert.ok(serverStatement,'Lifecycle probes must begin immediately after the actual Vite server creation');
+const lifecycle=new (async function(){}).constructor('server','pw','executablePath','console',browserSource.slice(serverStatement.end,browserEntry.body.end-1));
+let lifecycleCases=0;
+for(const [stage,browserCloseFails,serverCloseFails] of [
+ ['listen',false,false],['launch',false,false],['verify',false,false],
+ ['verify',true,false],['verify',false,true],['verify',true,true],
+ ['launch',false,true],['listen',false,true],
+]){
+ const calls=[],primary=new Error('fixture '+stage),browserCloseError=new Error('fixture browser close'),serverCloseError=new Error('fixture server close');
+ const server={httpServer:{address:()=>({port:12345})},async listen(){calls.push('listen');if(stage==='listen')throw primary;},async close(){calls.push('server.close');if(serverCloseFails)throw serverCloseError;}};
+ const browser={version:()=> 'fixture',async newContext(){calls.push('verify');throw primary;},async close(){calls.push('browser.close');if(browserCloseFails)throw browserCloseError;}};
+ const pw={chromium:{async launch(){calls.push('launch');if(stage==='launch')throw primary;return browser;}}};
+ let observed;try{await lifecycle(server,pw,'',{log(){}});}catch(error){observed=error;}
+ const expectedCalls=stage==='listen'?['listen','server.close']:stage==='launch'?['listen','launch','server.close']:['listen','launch','verify','browser.close','server.close'];
+ assert.deepEqual(calls,expectedCalls,'Every started server must close even when listen, launch, verification or browser cleanup fails');
+ const expectedErrors=[primary,...(browserCloseFails?[browserCloseError]:[]),...(serverCloseFails?[serverCloseError]:[])];
+ if(expectedErrors.length===1)assert.equal(observed,primary,'A single original failure must retain its identity');
+ else{assert.ok(observed instanceof AggregateError,'Cleanup must not mask an existing verification failure');assert.deepEqual(observed.errors,expectedErrors,'All primary and cleanup failures remain visible in occurrence order');}
+ lifecycleCases++;
+}
+// Run the real per-profile listeners and the real empty-error assertion. Their
+// direct placement before navigation is part of this guard, not a detached mock.
+const profileBodies=[];
+function findProfileBody(node){
+ if(ts.isBlock(node)&&node.statements.some(statement=>ts.isVariableStatement(statement)&&statement.declarationList.declarations.some(declaration=>ts.isIdentifier(declaration.name)&&declaration.name.text==='externalDataRequests')))profileBodies.push(node);
+ ts.forEachChild(node,findProfileBody);
+}
+findProfileBody(browserEntry);
+assert.equal(profileBodies.length,1,'Runtime error probes must bind the actual browser profile body');
+const profileStatements=[...profileBodies[0].statements];
+const directCall=statement=>ts.isExpressionStatement(statement)?(ts.isAwaitExpression(statement.expression)?statement.expression.expression:statement.expression):null;
+const isMethod=(call,object,method)=>call&&ts.isCallExpression(call)&&ts.isPropertyAccessExpression(call.expression)&&ts.isIdentifier(call.expression.expression)&&call.expression.expression.text===object&&call.expression.name.text===method;
+const listeners=profileStatements.filter(statement=>isMethod(directCall(statement),'page','on'));
+assert.deepEqual(listeners.map(statement=>directCall(statement).arguments[0].text),['pageerror','console'],'Both actual page errors and error-level console messages must be captured');
+const navigationIndex=profileStatements.findIndex(statement=>isMethod(directCall(statement),'page','goto'));
+assert.ok(navigationIndex>=0&&listeners.every(statement=>profileStatements.indexOf(statement)<navigationIndex),'Every listener must be installed before actual page navigation');
+const runtimeAssertion=profileStatements.find(statement=>{const call=directCall(statement);return isMethod(call,'assert','deepEqual')&&ts.isIdentifier(call.arguments[0])&&call.arguments[0].text==='errors';});
+assert.ok(runtimeAssertion,'The actual profile must assert the captured error array after all scenarios');
+const scenarioIndex=profileStatements.findIndex(statement=>ts.isForOfStatement(statement));
+assert.ok(scenarioIndex>=0&&profileStatements.indexOf(runtimeAssertion)>scenarioIndex,'Error acceptance must follow the complete scenario loop');
+const installListeners=new Function('page','errors',listeners.map(statement=>statement.getText(browserAst)).join('\n'));
+const assertRuntimeErrors=new Function('assert','errors',runtimeAssertion.getText(browserAst));
+const runtimeMessages=['plain browser failure','React reported a <title> rendering error','Failed to load resource: net::ERR_FAILED','','duplicate error','duplicate error'];
+for(const message of runtimeMessages){
+ const errors=[],handlers=new Map();installListeners({on:(event,handler)=>handlers.set(event,handler)},errors);
+ for(const type of ['log','info','warning','debug'])handlers.get('console')({type:()=>type,text:()=>message});
+ assertRuntimeErrors(assert,errors);
+ handlers.get('console')({type:()=> 'error',text:()=>message});
+ assert.deepEqual(errors,[message],'Console errors must retain their exact text without filtering or masking');
+ assert.throws(()=>assertRuntimeErrors(assert,errors),{name:'AssertionError',code:'ERR_ASSERTION',message:/^No browser runtime errors/},'Every actual console error must fail the real profile assertion');
+ handlers.get('console')({type:()=> 'error',text:()=>message});
+ assert.deepEqual(errors,[message,message],'Repeated console errors must not be deduplicated away');
+}
+const pageErrors=[],pageHandlers=new Map();installListeners({on:(event,handler)=>pageHandlers.set(event,handler)},pageErrors);
+pageHandlers.get('pageerror')(new Error('uncaught page exception'));
+assert.deepEqual(pageErrors,['uncaught page exception']);
+assert.throws(()=>assertRuntimeErrors(assert,pageErrors),{name:'AssertionError',code:'ERR_ASSERTION',message:/^No browser runtime errors/},'The previous uncaught-page-error coverage must remain active');
+console.log(`ShortTerm harness: ${lifecycleCases} actual lifecycle failures, ${runtimeMessages.length} unfiltered console-error cases and preserved pageerror rejection checked without Chromium.`);
 const {readShortTermBrowserIdentity}=await import(browserVerifierUrl);
 const expectAssertion=message=>({name:'AssertionError',code:'ERR_ASSERTION',message});
 const fixtureRoot=await mkdtemp(path.join(tmpdir(),'mid-shortterm-identity-'));
