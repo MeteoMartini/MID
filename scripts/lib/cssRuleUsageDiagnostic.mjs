@@ -3,7 +3,7 @@ export async function startCssRuleUsageTracking(context,page){
  const cdp=await context.newCDPSession(page),headers=new Map();
  const textSnapshots=new Map(),pendingTextReads=new Set(),removedIds=new Set(),changedIds=new Set();
  const readOriginalSheet=async id=>{
-  try{const r=await cdp.send('CSS.getStyleSheetText',{styleSheetId:id});if(typeof r?.text==='string')return r.text}catch{}
+  if(!removedIds.has(id))try{const r=await cdp.send('CSS.getStyleSheetText',{styleSheetId:id});if(typeof r?.text==='string')return r.text}catch{}
   // An inline STYLE node retains its exact original text after detachment.
   // Resolve only the owner backend-node ID delivered for this original sheet;
   // never fetch another URL or substitute a different stylesheet's content.
@@ -48,14 +48,14 @@ export async function startCssRuleUsageTracking(context,page){
 export async function checkpointCssRuleUsageBeforeReload(session){
  await Promise.allSettled([...session.pendingTextReads]);
  for(const id of [...session.headers.keys()]){
-  if(session.textSnapshots.has(id)||session.changedIds.has(id))continue;
+  if(session.textSnapshots.has(id)||session.changedIds.has(id)||(session.removedIds.has(id)&&!session.readOriginalSheet))continue;
   let result;
   try{const text=session.readOriginalSheet?await session.readOriginalSheet(id):(await session.cdp.send('CSS.getStyleSheetText',{styleSheetId:id})).text;result={text}}catch{}
   if(typeof result?.text==='string'&&!session.changedIds.has(id))session.textSnapshots.set(id,result.text);
  }
  await Promise.allSettled([...session.pendingTextReads]);
  const missing=[...session.headers.keys()].filter(id=>!session.textSnapshots.has(id)||session.changedIds.has(id));
- if(missing.length)throw Error('CSS checkpoint incomplete: '+JSON.stringify({missing:missing.length,changed:missing.filter(id=>session.changedIds.has(id)).length,noText:missing.filter(id=>!session.textSnapshots.has(id)).length,removed:missing.filter(id=>session.removedIds.has(id)).length})+' tracked sheets before reload');
+ if(missing.length)throw Error('CSS checkpoint incomplete: '+missing.length+' tracked sheets before reload; counts='+JSON.stringify({changed:missing.filter(id=>session.changedIds.has(id)).length,noText:missing.filter(id=>!session.textSnapshots.has(id)).length,removed:missing.filter(id=>session.removedIds.has(id)).length}));
 }
 
 function usedCssBytes(source,ranges){
