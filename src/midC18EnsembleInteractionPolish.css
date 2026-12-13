@@ -166,3 +166,10 @@ html[data-mid-design='next'] :is(
   height:28px!important;
  }
 }
+/* Design Evolution 1.14: interactive chart details keep their own controls reachable. */
+.ensemble-pro-tooltip>.ensemble-info-close{font-size:var(--mid-text-xs,12px);margin-bottom:6px}
+.ensemble-pro-tooltip .ensemble-hazard-context>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:6px 0;color:var(--text);font-size:var(--mid-text-xs,12px);font-weight:750;cursor:pointer}
+.ensemble-pro-tooltip .ensemble-hazard-context>summary>svg{flex-shrink:0}
+.ensemble-pro-tooltip :is(.ensemble-info-close,.ensemble-hazard-context>summary):focus-visible,.ensemble-desktop-tooltip-layer>.ensemble-desktop-tooltip-close:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ensemble-desktop-tooltip-layer>.ensemble-desktop-tooltip-close{width:44px;height:44px;background:var(--s2);color:var(--text);border:1px solid var(--border)}
+.ensemble-desktop-tooltip-layer>.ensemble-pro-tooltip{width:100%!important;max-width:100%!important;padding-top:52px!important;padding-right:11px}

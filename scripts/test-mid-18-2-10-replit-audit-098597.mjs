@@ -39,7 +39,12 @@ assert.ok(seven.includes('addForecastDays(candidate.day.date,1)'),'7-Tage-Folgen
 assert.ok(!seven.includes('nextDate.setUTCDate'),'7-Tage-Folgenacht enthält weiterhin setUTCDate.');
 assert.ok(portal.includes('appFocusLayerStack'),'Gemeinsamer Fokusstack fehlt.');
 assert.ok(portal.includes("event.key!=='Tab'"),'Tab-/Shift-Tab-Fokusfang fehlt.');
-assert.ok(portal.includes('trigger?.isConnected'),'Fokus-Rückgabe zum Trigger fehlt.');
+// Restoration now validates each real opener candidate so replaced or removed
+// triggers can coexist with the current ref and the previously focused element.
+const restoreStart=portal.indexOf('const currentOpener=openerRef?.current;'),restoreEnd=portal.indexOf('// A surviving parent dialog',restoreStart);
+assert.ok(restoreStart>=0&&restoreEnd>restoreStart,'Geprüfter Rückkehrpfad für reale Dialog-Trigger fehlt.');
+const restore=portal.slice(restoreStart,restoreEnd);
+assert.ok(restore.includes('new Set([currentOpener,trigger,previousActive])')&&restore.includes('if(!candidate?.isConnected')&&restore.includes('if(!appLayerFocusEligibleElement(candidate,true))continue;')&&restore.includes('candidate.focus({preventScroll:true});if(document.activeElement===candidate)return;'),'Trigger-Rückgabe muss verbundene und berechtigte Kandidaten prüfen und den tatsächlichen Fokuserfolg bestätigen.');
 assert.ok(portal.includes('appLayerIsTop(layer)'),'Verschachtelte Ebenen sind nicht top-layer-gebunden.');
 for(const token of ['useAppLayerFocus(drawerOpen','useAppLayerFocus(open,popoverRef','useAppLayerFocus(open,dialogRef'])assert.ok(app.includes(token),`Direkter App-Dialog fehlt im Fokusvertrag: ${token}`);
 assert.ok(app.includes('applyForecastFusionDays(days,forecastFusion,hours)'),'App übergibt Tagesfusion keine lokalen Stundenepochen.');
