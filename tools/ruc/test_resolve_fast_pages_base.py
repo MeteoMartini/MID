@@ -733,7 +733,8 @@ class InstallerPagesResolverTest(unittest.TestCase):
         if workflow_sha in ('93ec7e7157a9ad98f0505f54ba2bd56f07267461',
                             'dc4cb28eda0c2bd579f5562b44d387c9f7e518f2',
                             'f19bca35799d1b7402153fccde7c0e74f6fbb18f',
-                            'be39a205c29eef23481544b38c9b2534be924955'):
+                            'be39a205c29eef23481544b38c9b2534be924955',
+                            '276f70cdf8e02c58b58a34c70200ca8b162cfeaf'):
             by_name[CATALOG_SIGNER_JOB] = {
                 **make_job(90, CATALOG_SIGNER_JOB), 'conclusion': 'success',
                 'steps': [{'name': name, 'conclusion': 'success'}
@@ -775,7 +776,8 @@ class InstallerPagesResolverTest(unittest.TestCase):
         # Exercise the .603+ admission branch, not the historical .518 fixture.
         # An actually failed Pages job is deliberately not catalogue-only recovery.
         profiles = ('f19bca35799d1b7402153fccde7c0e74f6fbb18f',
-                    'be39a205c29eef23481544b38c9b2534be924955')
+                    'be39a205c29eef23481544b38c9b2534be924955',
+                    '276f70cdf8e02c58b58a34c70200ca8b162cfeaf')
         cases = ('valid_skipped_deploy', 'wrong_selected_job', 'missing_marker',
                  'double_winner', 'genuine_failed_earlier_job', 'later_execution',
                  'wrong_cooldown', 'foreign_profile', 'worker_failure')
@@ -829,6 +831,35 @@ class InstallerPagesResolverTest(unittest.TestCase):
                     else:
                         self.assertIsNone(receipt)
 
+    def test_native_setup_node_profile_is_exact_pin_only_and_keeps_history(self):
+        old_pin = b'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0'
+        new_pin = b'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0'
+        staged = (Path(__file__).resolve().parents[2] /
+                  'ci/github/staged/native-install-mid.yml').read_bytes()
+        original = staged.replace(new_pin, old_pin)
+        successor = original.replace(old_pin, new_pin)
+
+        def blob(data):
+            return hashlib.sha1(f'blob {len(data)}\0'.encode() + data).hexdigest()
+
+        self.assertEqual(blob(original), 'be39a205c29eef23481544b38c9b2534be924955')
+        self.assertEqual(original.count(old_pin), 6)
+        self.assertEqual(blob(successor), '276f70cdf8e02c58b58a34c70200ca8b162cfeaf')
+        self.assertEqual(successor.count(new_pin), 6)
+        self.assertEqual(successor.replace(new_pin, old_pin), original)
+        self.assertIn(staged, (original, successor))
+        for data in (original, successor):
+            self.assertIn(blob(data), CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS)
+        for before, after in ((new_pin, old_pin),
+                              (b'contents: read', b'contents: write'),
+                              (b'node-version: 22.23.5', b'node-version: 24'),
+                              (b'queue: max', b'queue: 1')):
+            with self.subTest(before=before):
+                self.assertIn(before, successor)
+                changed = successor.replace(before, after, 1)
+                self.assertNotEqual(changed, successor)
+                self.assertNotIn(blob(changed), CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS)
+
     def test_catalog_only_failure_can_underpin_exact_promoted_pages(self):
         for workflow_sha in CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS:
             with self.subTest(workflow_sha=workflow_sha):
@@ -839,7 +870,8 @@ class InstallerPagesResolverTest(unittest.TestCase):
                                      '93ec7e7157a9ad98f0505f54ba2bd56f07267461',
                                      'dc4cb28eda0c2bd579f5562b44d387c9f7e518f2',
                             'f19bca35799d1b7402153fccde7c0e74f6fbb18f',
-                            'be39a205c29eef23481544b38c9b2534be924955') else 22)
+                            'be39a205c29eef23481544b38c9b2534be924955',
+                            '276f70cdf8e02c58b58a34c70200ca8b162cfeaf') else 22)
                 self.assertEqual(self.resolve()['artifact_id'], 4)
 
     def test_signed_catalog_profile_never_accepts_another_graph_or_unverified_signer(self):
@@ -851,7 +883,8 @@ class InstallerPagesResolverTest(unittest.TestCase):
                 for profile in ('93ec7e7157a9ad98f0505f54ba2bd56f07267461',
                                 'dc4cb28eda0c2bd579f5562b44d387c9f7e518f2',
                             'f19bca35799d1b7402153fccde7c0e74f6fbb18f',
-                            'be39a205c29eef23481544b38c9b2534be924955')
+                            'be39a205c29eef23481544b38c9b2534be924955',
+                            '276f70cdf8e02c58b58a34c70200ca8b162cfeaf')
                 for case in cases):
             with self.subTest(workflow_sha=workflow_sha, case=case):
                 self.setUp()
