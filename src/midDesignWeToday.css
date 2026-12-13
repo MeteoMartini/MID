@@ -227,9 +227,6 @@ html[data-mid-design='next'] .forecast-cockpit .cockpit-hourly-chip.active{
  }
 }
 @media(max-width:350px){
- html[data-mid-design='next'] .forecast-cockpit .mid-we-selected-metrics{
-  grid-template-columns:repeat(2,minmax(0,1fr));
- }
  html[data-mid-design='next'] .forecast-cockpit .cockpit-now90-slot>small{
   font-size:9px!important;
  }
