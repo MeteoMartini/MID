@@ -2,12 +2,29 @@
 export async function startCssRuleUsageTracking(context,page){
  const cdp=await context.newCDPSession(page),headers=new Map();
  const textSnapshots=new Map(),pendingTextReads=new Set(),removedIds=new Set(),changedIds=new Set();
+ const readOriginalSheet=async id=>{
+  if(!removedIds.has(id))try{const r=await cdp.send('CSS.getStyleSheetText',{styleSheetId:id});if(typeof r?.text==='string')return r.text}catch{}
+  // An inline STYLE node retains its exact original text after detachment.
+  // Resolve only the owner backend-node ID delivered for this original sheet;
+  // never fetch another URL or substitute a different stylesheet's content.
+  const owner=headers.get(id)?.ownerNode;
+  if(!Number.isSafeInteger(owner)||owner<1||changedIds.has(id))return null;
+  let objectId;
+  try{
+   objectId=(await cdp.send('DOM.resolveNode',{backendNodeId:owner})).object?.objectId;
+   if(!objectId)return null;
+   const r=await cdp.send('Runtime.callFunctionOn',{objectId,returnByValue:true,
+    functionDeclaration:"function(){return this.nodeType===1&&this.localName==='style'?this.textContent:null}"});
+   if(!r.exceptionDetails&&typeof r.result?.value==='string'&&!changedIds.has(id))return r.result.value;
+  }catch{}finally{if(objectId)try{await cdp.send('Runtime.releaseObject',{objectId})}catch{}}
+  return null;
+ };
  const snapshotSheet=id=>{
   // CDP may discard a sheet before the final readout when Vite swaps CSS.
   // Capture the original text while the sheet is still attached; never invent it.
   let pending;
-  pending=cdp.send('CSS.getStyleSheetText',{styleSheetId:id})
-   .then(result=>{if(typeof result?.text==='string')textSnapshots.set(id,result.text)})
+  pending=readOriginalSheet(id)
+   .then(text=>{if(typeof text==='string'&&!changedIds.has(id))textSnapshots.set(id,text)})
    .catch(()=>{}).finally(()=>pendingTextReads.delete(pending));
   pendingTextReads.add(pending);
  };
@@ -21,7 +38,7 @@ export async function startCssRuleUsageTracking(context,page){
  await cdp.send('CSS.enable');
  await cdp.send('Performance.enable');
  await cdp.send('CSS.startRuleUsageTracking');
- return{cdp,headers,textSnapshots,pendingTextReads,removedIds,changedIds};
+ return{cdp,headers,textSnapshots,pendingTextReads,removedIds,changedIds,readOriginalSheet};
 }
 
 /** Capture still-attached original sheet text before a controlled reload.
@@ -31,14 +48,14 @@ export async function startCssRuleUsageTracking(context,page){
 export async function checkpointCssRuleUsageBeforeReload(session){
  await Promise.allSettled([...session.pendingTextReads]);
  for(const id of [...session.headers.keys()]){
-  if(session.textSnapshots.has(id)||session.removedIds.has(id)||session.changedIds.has(id))continue;
+  if(session.textSnapshots.has(id)||session.changedIds.has(id)||(session.removedIds.has(id)&&!session.readOriginalSheet))continue;
   let result;
-  try{result=await session.cdp.send('CSS.getStyleSheetText',{styleSheetId:id})}catch{}
+  try{const text=session.readOriginalSheet?await session.readOriginalSheet(id):(await session.cdp.send('CSS.getStyleSheetText',{styleSheetId:id})).text;result={text}}catch{}
   if(typeof result?.text==='string'&&!session.changedIds.has(id))session.textSnapshots.set(id,result.text);
  }
  await Promise.allSettled([...session.pendingTextReads]);
  const missing=[...session.headers.keys()].filter(id=>!session.textSnapshots.has(id)||session.changedIds.has(id));
- if(missing.length)throw Error('CSS checkpoint incomplete: '+missing.length+' tracked sheets before reload');
+ if(missing.length)throw Error('CSS checkpoint incomplete: '+missing.length+' tracked sheets before reload; counts='+JSON.stringify({changed:missing.filter(id=>session.changedIds.has(id)).length,noText:missing.filter(id=>!session.textSnapshots.has(id)).length,removed:missing.filter(id=>session.removedIds.has(id)).length}));
 }
 
 function usedCssBytes(source,ranges){

@@ -71,7 +71,8 @@ def inventory(meta):
 
 def read_public(key, limit=MAX_JSON, *, fetcher=None, sleeper=time.sleep):
     if not (key == 'latest.json' or key == 'catalog.json' or safe_key(key)
-            or re.fullmatch(r'snapshots/[a-f0-9]{64}\.json', key)):
+            or re.fullmatch(r'snapshots/(?:fast-)?[a-f0-9]{64}\.json', key)
+            or re.fullmatch(r'fast/(?:paged-shadow\.json|publisher-proof\.v3\.json|pages/20\d{6}T\d{4}/(?:lookup|deterministic|rapid-5m|rapid-15m)/\d{4}(?:\.gzip)?\.bin)',key)):
         raise ValueError('unsafe remote key')
     request = urllib.request.Request(BASE+key+'?mid_data_read='+str(dt.datetime.now().timestamp()),
                                      headers={'Accept-Encoding': 'identity', 'Cache-Control': 'no-cache'})
@@ -104,8 +105,10 @@ def verify_public(expected):
             raise ValueError('public object integrity: '+row['key'])
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(verify,rows))
     # A pointer change during readback is not proof of this publication.
+    from fast_plane import verify_public_fast
+    fast=verify_public_fast(json.loads(previous[0]))
     if read_public('latest.json')!=previous[0]:raise ValueError('public pointer changed during readback')
-    return {'snapshotSha256':expected['snapshotSha256'],'objects':len(rows),
+    return {**fast,'snapshotSha256':expected['snapshotSha256'],'objects':len(rows),
             'verifiedPublicBytes':sum(r['bytes'] for r in rows),'deploymentRepeated':False}
 
 
@@ -127,7 +130,7 @@ def previous_pointer():
     if digest(immutable) != sha or len(immutable) != ref.get('bytes'):
         raise ValueError('active immutable manifest integrity')
     meta = json.loads(immutable)
-    if {k: v for k, v in pointer.items() if k not in ('dataContract', 'snapshot')} != meta:
+    if {k: v for k, v in pointer.items() if k not in ('dataContract', 'snapshot', 'fastSnapshot')} != meta:
         raise ValueError('pointer/immutable manifest mismatch')
     inventory(meta)
     return raw, immutable, meta

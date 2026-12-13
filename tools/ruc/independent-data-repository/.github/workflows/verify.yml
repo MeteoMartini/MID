@@ -41,9 +41,18 @@ jobs:
           subprocess.run(['git','merge-base','--is-ancestor',run['head_sha'],'HEAD'],check=True)
           assert jobs['total_count']==len(jobs['jobs'])<100
           job=next(j for j in jobs['jobs'] if j['name']=='data')
-          required=['Full byte, lineage, freshness, Python codec and independent JS record admission',
-                    'Stage immutable snapshots and legacy-compatible atomic pointer',
+          full=[s for s in job['steps'] if s['name']=='Full byte, lineage, freshness, Python codec and independent JS record admission' and s['conclusion']=='success']
+          required=['Stage immutable snapshots and legacy-compatible atomic pointer',
+                    'Fence data publication against promoted decoder changes',
                     'Run actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346']
+          if not full:
+              required+=['Independent shipped JavaScript Fast record and UTC admission',
+                         'Sign independent native Fast original manifest with exact GitHub issuer authority']
+              source=[s for s in job['steps'] if s['name'] in (
+                  'Native Fast from promoted original MID science without application build',
+                  'Independently verify original rollback issuer before current re-admission') and s['conclusion']=='success']
+              assert len(source)==1
+          else:assert len(full)==1
           for name in required:
               steps=[s for s in job['steps'] if s['name']==name]
               assert len(steps)==1 and steps[0]['conclusion']=='success'

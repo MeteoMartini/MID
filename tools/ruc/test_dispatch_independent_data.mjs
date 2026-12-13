@@ -18,7 +18,7 @@ test('shadow dispatch qualifies only, without application builds or writes',asyn
  const f=fixture(),r=await dispatchIndependentData(f.options);
  assert.equal(r.publicationRequested,false);assert.equal(r.publicationVerified,false);
  assert.equal(f.calls.filter(x=>x.method==='POST').length,1);
- assert.deepEqual(JSON.parse(f.calls.at(-1).body),{ref:'main',inputs:{producer_run_id:'1234',publish:false}});
+ assert.deepEqual(JSON.parse(f.calls.at(-1).body),{ref:'main',inputs:{lane:'full',producer_run_id:'1234',publish:false}});
  assert.ok(f.calls.every(x=>x.url.startsWith('https://api.github.com/repos/MeteoMartini/MID-Data/')));
 });
 test('independent dispatch explicitly requests data publication',async()=>{
@@ -41,4 +41,12 @@ test('bad identities and unknown modes fail before API access',async()=>{
 test('rejected dispatch never retries or claims publication',async()=>{
  const f=fixture({status:403});await assert.rejects(dispatchIndependentData(f.options),/HTTP_403_NO_RETRY/);
  assert.equal(f.calls.filter(x=>x.method==='POST').length,1);
+});
+
+test('Fast delegates original native science to the separate publisher without a full producer or application writes',async()=>{
+ const f=fixture();f.options={...f.options,lane:'fast',runId:undefined,mode:'independent-v1'};
+ const result=await dispatchIndependentData(f.options);
+ assert.equal(result.producerRunId,null);assert.equal(result.lane,'fast');
+ assert.deepEqual(JSON.parse(f.calls.at(-1).body),{ref:'main',inputs:{lane:'fast',producer_run_id:'',publish:true}});
+ assert.equal(f.calls.filter(c=>c.method==='POST').length,1);
 });

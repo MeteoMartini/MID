@@ -240,11 +240,12 @@ async function midRucDataProxy(request,env){
   if(!meta)return new Response('RUC catalog unavailable',{status:503,headers});
   return new Response(request.method==='HEAD'?null:JSON.stringify(meta),{headers:{...headers,'content-type':'application/json'}});
  }
- if(!(/^(?:snapshots\/[a-f0-9]{64}\.json|runs\/[a-zA-Z0-9_./-]+)$/.test(key))||key.split('/').some(part=>!part||part==='.'||part==='..'))return new Response('Invalid RUC key',{status:400,headers});
+ if(!(/^(?:snapshots\/(?:fast-)?[a-f0-9]{64}\.json|runs\/[a-zA-Z0-9_./-]+|fast\/(?:paged-shadow\.json|publisher-proof\.v3\.json|pages\/20\d{6}T\d{4}\/(?:lookup|deterministic|rapid-5m|rapid-15m)\/\d{4}(?:\.gzip)?\.bin))$/.test(key))||key.split('/').some(part=>!part||part==='.'||part==='..'))return new Response('Invalid RUC key',{status:400,headers});
  try{
-  const target=new URL(key,base),response=await fetchWithDeadline(target.toString(),{method:request.method,redirect:'error',headers:{Accept:'*/*','Accept-Encoding':'identity'},cf:{cacheEverything:true,cacheTtl:31536000}},12000);
+  const immutable=!['fast/paged-shadow.json','fast/publisher-proof.v3.json'].includes(key);
+  const target=new URL(key,base),response=await fetchWithDeadline(target.toString(),{method:request.method,redirect:'error',headers:{Accept:'*/*','Accept-Encoding':'identity'},cf:{cacheEverything:immutable,cacheTtl:immutable?31536000:0}},12000);
   for(const name of ['content-type','etag','last-modified'])if(response.headers.has(name))headers[name]=response.headers.get(name);
-  if(response.ok)headers['cache-control']='public, max-age=31536000, immutable';
+  if(response.ok&&immutable)headers['cache-control']='public, max-age=31536000, immutable';
   return new Response(response.body,{status:response.status,headers});
  }catch{return new Response('RUC object unavailable; refresh catalog',{status:502,headers})}
 }
@@ -829,6 +830,41 @@ async function verifyFastOidcProof(proof,jwks,{now=Date.now(),onStage}={}){
  return {sha:proof.manifestSha256,run:proof.run,stableSha:proof.stableSha,runId:proof.runId};
 }
 
+// Separate trust zone: reviewed MID-Data publisher, never a generic repository allowlist.
+function independentFastAudience(manifestSha,decoderSha){
+ if(!/^[a-f0-9]{64}$/.test(manifestSha)||!/^[a-f0-9]{40}$/.test(decoderSha))throw Error('Independent Fast audience identity');
+ return 'mid-ruc-fast-manifest:v2:'+manifestSha+':'+decoderSha;
+}
+async function verifyIndependentFastOidcProof(proof,jwks,{publisherSha,now=Date.now()}={}){
+ if(!/^[a-f0-9]{40}$/.test(publisherSha??'')||proof?.schema!=='mid.ruc.fast-oidc-proof.v2'||
+    proof.publisherSha!==publisherSha||!/^[a-f0-9]{40}$/.test(proof.decoderSha??'')||
+    !/^[a-f0-9]{64}$/.test(proof.manifestSha256??'')||!/^20\d\d-\d\d-\d\dT\d\d:00$/.test(proof.run??'')||
+    !Number.isSafeInteger(proof.runId)||proof.runId<1||!Number.isSafeInteger(proof.runAttempt)||proof.runAttempt<1||
+    typeof proof.oidcToken!=='string'||proof.oidcToken.length>12000||!Number.isFinite(now))return null;
+ const run=Date.parse(proof.run+'Z');
+ if(!Number.isFinite(run)||new Date(run).toISOString().slice(0,16)!==proof.run||now<run-300000||now-run>14400000)return null;
+ const parts=proof.oidcToken.split('.');if(parts.length!==3||parts.some(p=>!p||p.length>10000||!/^[A-Za-z0-9_-]+$/.test(p)))return null;
+ const decode=p=>Uint8Array.from(atob(p.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-p.length%4)%4)),c=>c.charCodeAt(0));
+ let header,claims;try{header=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(decode(parts[0])));claims=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(decode(parts[1])))}catch{return null}
+ if(header.alg!=='RS256'||typeof header.kid!=='string'||!header.kid||header.kid.length>128||
+    claims.iss!=='https://token.actions.githubusercontent.com'||claims.aud!==independentFastAudience(proof.manifestSha256,proof.decoderSha)||
+    claims.repository!=='MeteoMartini/MID-Data'||String(claims.repository_id)!=='1495237160'||
+    claims.ref!=='refs/heads/main'||claims.workflow_ref!=='MeteoMartini/MID-Data/.github/workflows/publish.yml@refs/heads/main'||
+    claims.sha!==publisherSha||String(claims.run_id)!==String(proof.runId)||String(claims.run_attempt)!==String(proof.runAttempt)||
+    claims.event_name!=='workflow_dispatch')return null;
+ const epoch=x=>Number.isSafeInteger(x)&&x>0?x*1000:NaN;
+ const iat=epoch(claims.iat),exp=epoch(claims.exp),nbf=claims.nbf==null?iat:epoch(claims.nbf);
+ if(![iat,exp,nbf].every(Number.isFinite)||iat>now+60000||now-iat>14400000||exp<iat||exp-iat>900000||nbf>iat+60000||nbf>now+60000||iat<run-300000)return null;
+ const keys=Array.isArray(jwks?.keys)?jwks.keys:[];
+ const matched=keys.filter(k=>k.kid===header.kid&&k.kty==='RSA'&&k.alg==='RS256'&&k.use==='sig'&&typeof k.n==='string'&&typeof k.e==='string');
+ if(matched.length!==1)return null;
+ try{
+  const key=await crypto.subtle.importKey('jwk',matched[0],{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
+  if(!await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,decode(parts[2]),new TextEncoder().encode(parts[0]+'.'+parts[1])))return null;
+ }catch{return null}
+ return {sha:proof.manifestSha256,run:proof.run,publisherSha,decoderSha:proof.decoderSha,runId:proof.runId};
+}
+
 // Verify the GitHub-issued Pages proof before consulting legacy R2 trust.
 const midFastOidcTrustCache=new WeakMap();
 let midFastOidcJwksCache=null;
@@ -845,7 +881,10 @@ async function midFastSignedPagesTrust(env,diagnostics){
  try{
   // Use the same public Pages entry point and uncached pointer transport as
   // the regular RUC index. The apex redirects to the canonical Pages host.
-  const proofUrl=new URL('fast/publisher-proof.v2.json',DWD_RUC_STATIC_DEFAULT);
+  const independent=env.MID_RUC_DATA_PLANE_MODE==='independent-v1';
+  const dataBase=independent?dwdRucStaticBaseUrl(env):new URL(DWD_RUC_STATIC_DEFAULT);
+  if(independent&&dataBase?.toString()!=='https://meteomartini.github.io/MID-Data/')throw Error('Independent Fast origin not qualified');
+  const proofUrl=new URL(independent?'fast/publisher-proof.v3.json':'fast/publisher-proof.v2.json',dataBase);
   const proofResponse=await fetchWithDeadline(proofUrl.toString(),
    {headers:{Accept:'application/json','Cache-Control':'no-cache'},cf:{cacheEverything:false,cacheTtl:0}},9000);
   if(proofResponse.status!==200){httpStatus=proofResponse.status;throw Error('No signed Fast Pages proof')}
@@ -872,7 +911,7 @@ async function midFastSignedPagesTrust(env,diagnostics){
    midFastOidcJwksCache={at:now,value:jwks};
   }
   stage='proof-verification';
-  const verified=await verifyFastOidcProof(proof,jwks,{now,onStage:value=>{stage=value}});
+  const verified=independent?await verifyIndependentFastOidcProof(proof,jwks,{now,publisherSha:env.MID_RUC_DATA_PUBLISHER_SHA}):await verifyFastOidcProof(proof,jwks,{now,onStage:value=>{stage=value}});
   if(verified){trust={sha:verified.sha,run:verified.run};stage='verified'}
  }catch{
   // Untrusted Pages, missing GitHub keys and signature mismatch are NoData.
@@ -885,6 +924,7 @@ async function midFastSignedPagesTrust(env,diagnostics){
 const midRucFastTrustCache=new WeakMap();
 async function dwdRucTrustedFastManifestSha(env,diagnostics){
  if(env?.MID_DWD_RUC_FAST_ENABLED==='false')return null;
+ if(env?.MID_RUC_DATA_PLANE_MODE==='independent-v1')return midFastSignedPagesTrust(env,diagnostics);
  const explicit=String(env?.MID_DWD_RUC_FAST_MANIFEST_SHA256||'').trim();
  if(env?.MID_DWD_RUC_FAST_ENABLED==='true'&&MID_RUC_FAST_SHA256.test(explicit))return {sha:explicit,run:null};
  const signed=await midFastSignedPagesTrust(env,diagnostics);
@@ -922,7 +962,9 @@ async function dwdRucNativeFastPagesPointPayload(lat,lon,env){
  if(!trustedFast)return null;
  if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<40||lat>61||lon<(-7)||lon>24)return null;
  try{
-  const manifestUrl=new URL('fast/paged-shadow.json',MID_RUC_FAST_PAGES_ROOT);
+  const fastBase=env?.MID_RUC_DATA_PLANE_MODE==='independent-v1'?dwdRucStaticBaseUrl(env):new URL(MID_RUC_FAST_PAGES_ROOT);
+  if(env?.MID_RUC_DATA_PLANE_MODE==='independent-v1'&&fastBase?.toString()!=='https://meteomartini.github.io/MID-Data/')return null;
+  const manifestUrl=new URL('fast/paged-shadow.json',fastBase);
   const response=await fetchWithDeadline(manifestUrl.toString(),{
    headers:{Accept:'application/json'},cf:{cacheTtlByStatus:{'200':30,'201-599':-1},cacheEverything:true}
   },6500);
@@ -940,7 +982,7 @@ async function dwdRucNativeFastPagesPointPayload(lat,lon,env){
    if(!/^fast\/pages\/20\d{6}T\d{4}\/(?:lookup|deterministic|rapid-5m|rapid-15m)\/\d{4}(?:\.gzip)?\.bin$/.test(key)){
     throw Error('Untrusted Fast Pages chunk URL');
    }
-   const url=new URL(key,MID_RUC_FAST_PAGES_ROOT);
+   const url=new URL(key,fastBase);
    if(url.origin!==manifestUrl.origin||!url.pathname.startsWith('/ruc/fast/pages/')){
     throw Error('Fast Pages origin/path mismatch');
    }

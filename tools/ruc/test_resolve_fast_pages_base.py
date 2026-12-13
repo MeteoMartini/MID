@@ -556,7 +556,7 @@ class InstallerPagesResolverTest(unittest.TestCase):
             admission_job = a.split(f'\n  {admission}:\n', 1)[1].split(f'\n  {name}:\n', 1)[0]
             admission_if = next(line for line in admission_job.splitlines() if line.startswith('    if: '))
             publish_if = next(line for line in publisher.splitlines() if line.startswith('    if: '))
-            mode_guard = " && (vars.MID_RUC_DATA_PLANE_MODE != 'independent-v1' || vars.MID_RUC_FAST_PAGES_ENABLED == 'true')"
+            mode_guard = " && vars.MID_RUC_DATA_PLANE_MODE != 'independent-v1'"
             self.assertEqual(publish_if, admission_if.replace(mode_guard, '')[:-3] +
                              f" && needs.{admission}.result == 'success'" + mode_guard + ' }}')
             expected_sha = 'needs.prepare.outputs.stable_sha' if name == 'publish' else 'needs.qualify_fast.outputs.stable_sha'

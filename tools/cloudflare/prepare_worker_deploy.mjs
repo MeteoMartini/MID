@@ -1,4 +1,4 @@
-import {appendFile,chmod,mkdtemp,writeFile} from 'node:fs/promises';
+import {appendFile,chmod,mkdtemp,writeFile,readFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -117,7 +117,9 @@ const config={
  ...mapped.config
 };
 if(process.env.MID_RUC_DATA_PLANE_MODE==='independent-v1'){
- config.vars={...(config.vars||{}),MID_RUC_DATA_PLANE_MODE:'independent-v1',MID_DWD_RUC_STATIC_BASE_URL:'https://meteomartini.github.io/MID-Data/'};
+ const authority=JSON.parse(await readFile('contracts/ruc-data-publisher.json','utf8'));
+ if(authority.activationQualified!==true||authority.repository!=='MeteoMartini/MID-Data'||!/^[a-f0-9]{40}$/.test(authority.publisherSha??''))throw Error('Independent data publisher authority missing');
+ config.vars={...(config.vars||{}),MID_RUC_DATA_PLANE_MODE:'independent-v1',MID_DWD_RUC_STATIC_BASE_URL:'https://meteomartini.github.io/MID-Data/',MID_RUC_DATA_PUBLISHER_SHA:authority.publisherSha};
 }
 await writeFile(out,JSON.stringify(config,null,2)+'\n',{encoding:'utf8',mode:0o600,flag:'wx'});
 const meta={schema:'mid.cloudflare.worker-deploy.v1',workerName,previousVersionId:current.versionId,previousDeploymentId:current.deploymentId,compatibilityDate,bindingSummary:mapped.summary.map(({name,type,planned})=>({name,type,planned:Boolean(planned)})),rucBindingPresent:Boolean((config.r2_buckets||[]).some(row=>row.binding===rucBinding))};

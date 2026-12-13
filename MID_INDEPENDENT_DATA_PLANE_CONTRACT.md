@@ -78,8 +78,24 @@ or delay an unrelated app release; runtime freshness remains fail closed.
    source through its existing gates. Only with all native acceptance change the
    mode to `independent-v1`, deploy qualified Worker bindings and same-origin
    routes through existing tooling, then omit data from application artifacts.
-   Independent Fast-Lane transfer must also be qualified if Fast is enabled;
-   the full-data cutover must never disable an enabled Fast feature silently.
+   Existing enabled Fast is retained. Its existing schedule dispatches native
+   Fast work to the separate publisher only in the qualified independent mode;
+   no application site assembly, idle application Main or second cron. Reuse
+   promoted original GRIB/UTC/field/NoData code and lossless chunking. Independently
+   reassemble raw bytes and run the shipped JavaScript record consumer. Publish
+   a separate immutable Fast manifest and `fastSnapshot` reference atomically
+   with the unchanged full pointer. Full updates preserve admitted Fast bytes.
+   No new data run is a truthful no-op before expensive GRIB download.
+   GitHub-issued Fast proof v2 belongs exclusively to target repository ID
+   1495237160, exact reviewed target publisher SHA, main workflow, run/attempt,
+   original manifest digest and promoted decoder digest in its audience. Legacy
+   MID proof v1 remains separate. Only qualified independent mode may accept v2;
+   no explicit-hash/R2 fallback in that mode. Mutable Fast proof/pointer URLs
+   must never receive immutable cache policy. The promoted versioned authority
+   file binds Worker configuration; qualification evidence precedes activation.
+   A genuine authority-file activation/pin change requires a Worker binding
+   deployment even with unchanged executable JavaScript. Independent Fast
+   acceptance and original-artifact rollback remain mandatory before cutover.
 5. Confirm real independent data publication while an app release runs and no
    app build from a data update. Original success/failed/ambiguous evidence stays
    intact. No production-complete claim from fixtures or documentation.
@@ -88,3 +104,18 @@ For this qualified mode only, this contract supersedes the former requirement
 that data assemble the Stable app shell and share `mid-pages`, as described in
 MID_DWD_RUC_PIPELINE_CONTRACT.md and the central release preparation policy.
 All scientific, security, cost, review and application release gates remain.
+
+## Event identity while the application releases
+
+The original authenticated MID workflow event may be on protected application
+Main while meteorological processing explicitly checks out promoted Stable.
+In independent admission only, keep these two SHAs separate: require exact
+original run/attempt/event, unchanged full prepared fingerprint and scientific
+source ancestry to the promoted consumer. If the event is ahead of Stable,
+independently authenticate protected Main, fetch its exact object, verify
+science-source → event → current Main ancestry and re-read Main. Unknown refs,
+protection, cross-lineage or drift remain HOLD. Legacy admission keeps its
+original stricter event/consumer ancestry. An app promotion with the same
+release-normalized scientific fingerprint can be re-admitted read-only; a
+changed decoder/contract must be freshly qualified. No application write or
+publication authority follows from a data event.

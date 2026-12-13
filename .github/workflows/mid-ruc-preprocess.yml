@@ -476,7 +476,7 @@ jobs:
   publish_admission:
     name: Live-Refs vor Vollstand prüfen
     needs: [prepare]
-    if: ${{ always() && needs.prepare.result == 'success' && needs.prepare.outputs.should_run == 'true' && github.sha == needs.prepare.outputs.stable_sha && (vars.MID_RUC_DATA_PLANE_MODE != 'independent-v1' || vars.MID_RUC_FAST_PAGES_ENABLED == 'true') }}
+    if: ${{ always() && needs.prepare.result == 'success' && needs.prepare.outputs.should_run == 'true' && github.sha == needs.prepare.outputs.stable_sha && vars.MID_RUC_DATA_PLANE_MODE != 'independent-v1' }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:
@@ -497,7 +497,7 @@ jobs:
   publish:
     name: MID + RUC kostenfrei auf GitHub Pages veröffentlichen
     needs: [prepare, publish_admission]
-    if: ${{ always() && needs.prepare.result == 'success' && needs.prepare.outputs.should_run == 'true' && github.sha == needs.prepare.outputs.stable_sha && needs.publish_admission.result == 'success' && (vars.MID_RUC_DATA_PLANE_MODE != 'independent-v1' || vars.MID_RUC_FAST_PAGES_ENABLED == 'true') }}
+    if: ${{ always() && needs.prepare.result == 'success' && needs.prepare.outputs.should_run == 'true' && github.sha == needs.prepare.outputs.stable_sha && needs.publish_admission.result == 'success' && vars.MID_RUC_DATA_PLANE_MODE != 'independent-v1' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -854,7 +854,7 @@ jobs:
 
   qualify_fast:
     name: Native Fast Lane unabhängig von EPS qualifizieren
-    if: ${{ ((github.event.schedule == '13,43 * * * *' || github.event.schedule == '28,58 * * * *') || (github.event_name == 'workflow_dispatch' && inputs.fast_only == true)) && (github.event_name != 'schedule' || vars.MID_RUC_FAST_PAGES_ENABLED == 'true') && github.ref == 'refs/heads/main' && vars.MID_RUC_PIPELINE_ENABLED == 'true' && !inputs.reuse_run_id && !inputs.force && !inputs.native_d2_approval_run_id }}
+    if: ${{ ((github.event.schedule == '13,43 * * * *' || github.event.schedule == '28,58 * * * *') || (github.event_name == 'workflow_dispatch' && inputs.fast_only == true)) && (github.event_name != 'schedule' || vars.MID_RUC_FAST_PAGES_ENABLED == 'true') && github.ref == 'refs/heads/main' && vars.MID_RUC_PIPELINE_ENABLED == 'true' && vars.MID_RUC_DATA_PLANE_MODE != 'independent-v1' && !inputs.reuse_run_id && !inputs.force && !inputs.native_d2_approval_run_id }}
     permissions:
       actions: read
       contents: read
@@ -1127,7 +1127,7 @@ jobs:
   publish_fast:
     name: Unabhängige Fast Lane geschützt auf Pages veröffentlichen
     needs: [qualify_fast, prepare_fast, publish_fast_admission]
-    if: ${{ ((github.event.schedule == '13,43 * * * *' || github.event.schedule == '28,58 * * * *') || (github.event_name == 'workflow_dispatch' && inputs.fast_only == true)) && github.ref == 'refs/heads/main' && vars.MID_RUC_FAST_PAGES_ENABLED == 'true' && needs.prepare_fast.result == 'success' && needs.prepare_fast.outputs.artifact_id != '' && github.sha == needs.qualify_fast.outputs.stable_sha && needs.publish_fast_admission.result == 'success' && (vars.MID_RUC_DATA_PLANE_MODE != 'independent-v1' || vars.MID_RUC_FAST_PAGES_ENABLED == 'true') }}
+    if: ${{ ((github.event.schedule == '13,43 * * * *' || github.event.schedule == '28,58 * * * *') || (github.event_name == 'workflow_dispatch' && inputs.fast_only == true)) && github.ref == 'refs/heads/main' && vars.MID_RUC_FAST_PAGES_ENABLED == 'true' && needs.prepare_fast.result == 'success' && needs.prepare_fast.outputs.artifact_id != '' && github.sha == needs.qualify_fast.outputs.stable_sha && needs.publish_fast_admission.result == 'success' && vars.MID_RUC_DATA_PLANE_MODE != 'independent-v1' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -1294,7 +1294,7 @@ jobs:
   dispatch_independent_data:
     name: Geprüfte Daten ohne App-Build an unabhängiges Ziel übergeben
     needs: [prepare]
-    if: ${{ always() && needs.prepare.result == 'success' && needs.prepare.outputs.should_run == 'true' && (vars.MID_RUC_DATA_PLANE_MODE == 'shadow-v1' || vars.MID_RUC_DATA_PLANE_MODE == 'independent-v1') }}
+    if: ${{ always() && github.ref == 'refs/heads/main' && vars.MID_RUC_PIPELINE_ENABLED == 'true' && ((needs.prepare.result == 'success' && needs.prepare.outputs.should_run == 'true') || (vars.MID_RUC_DATA_PLANE_MODE == 'independent-v1' && vars.MID_RUC_FAST_PAGES_ENABLED == 'true' && ((github.event.schedule == '13,43 * * * *' || github.event.schedule == '28,58 * * * *') || (github.event_name == 'workflow_dispatch' && inputs.fast_only == true)))) && (vars.MID_RUC_DATA_PLANE_MODE == 'shadow-v1' || vars.MID_RUC_DATA_PLANE_MODE == 'independent-v1') }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -1302,18 +1302,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.prepare.outputs.stable_sha }}
+          ref: ${{ needs.prepare.outputs.stable_sha || 'mid-stable' }}
           persist-credentials: false
-      - name: Fast-Lane-Kompatibilität vor vollständigem Cutover nachweisen
-        env:
-          MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
-          FAST_ENABLED: ${{ vars.MID_RUC_FAST_PAGES_ENABLED }}
-        run: |
-          # Full independent publication must not silently remove enabled Fast data.
-          if [ "$MODE" = independent-v1 ] && [ "$FAST_ENABLED" = true ]; then
-            echo '::error::Independent Fast-Lane transfer not qualified; retain legacy publication.'
-            exit 1
-          fi
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
         id: data_token
         with:
@@ -1321,6 +1311,7 @@ jobs:
           private-key: ${{ secrets.MID_RELEASE_APP_PRIVATE_KEY }}
           owner: MeteoMartini
           repositories: MID-Data
+          permission-contents: read
           permission-actions: write
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -1328,6 +1319,7 @@ jobs:
       - name: Exakten Originalproducer einmalig übergeben
         env:
           GH_TOKEN: ${{ steps.data_token.outputs.token }}
+          MID_RUC_DATA_LANE: ${{ needs.prepare.result == 'success' && needs.prepare.outputs.should_run == 'true' && 'full' || 'fast' }}
           MID_RUC_ORIGINAL_RUN_ID: ${{ needs.prepare.outputs.producer_run_id }}
           MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
           MID_RUC_DATA_PUBLISHER_SHA: ${{ vars.MID_RUC_DATA_PUBLISHER_SHA }}

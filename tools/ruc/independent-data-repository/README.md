@@ -4,8 +4,9 @@ Public DWD data delivery for [MID](https://github.com/MeteoMartini/MID).
 This repository publishes data only. It never builds, merges, installs or
 publishes the weather application. There is no independent scheduler.
 
-The existing MID preprocessing schedule dispatches this workflow only after a
-successful authenticated `prepare`. The bounded manual entry defaults to
+The existing MID preprocessing schedule dispatches full data after a successful
+authenticated `prepare`, or delegates its native Fast intent in qualified
+independent mode. The bounded manual entry defaults to
 qualification without publication. No credentials or paid storage are added.
 
 `ruc-schema-v1` is the delivery contract. `mid.dwd.ruc.grid.v2` and
@@ -35,3 +36,15 @@ proof, authenticated cross-repository artifact access, public byte readback,
 Worker health on the new base, browser CORS/old-client/reload/rollback acceptance,
 and the promoted MID integration gates. Existing legacy publication stays active
 until those gates pass. No documentation edit alone activates the data plane.
+
+Native Fast uses the exact promoted MID GRIB, UTC, field and NoData processing,
+lossless chunks, independent whole-object byte reassembly and shipped JavaScript
+record admission. Its separate immutable `snapshots/fast-<sha256>.json` and
+`fastSnapshot` pointer preserve the full snapshot. Full updates preserve Fast.
+The GitHub issuer proof binds this repository, workflow, publisher SHA, original
+manifest, decoder SHA and exact run/attempt. An explicit rollback requires both
+current full/Fast hashes and an authenticated original deployment artifact;
+science compatibility, issuer and four-hour model freshness are rechecked.
+
+The native lane requires the corresponding MID source to be promoted first.
+Preparation or a passing fixture suite does not qualify activation.
