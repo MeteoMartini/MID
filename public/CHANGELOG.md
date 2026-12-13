@@ -1,3 +1,8 @@
+# MID v0.9.85.606
+
+- Extremwetterkarten behalten ihre örtlichen Wahrscheinlichkeitsschraffuren auch bei einer Störung der beschleunigten Kartendarstellung. Die Erholung jeder betroffenen Kartenquelle wird getrennt geprüft; doppelte Flächenzeichnung wird vermieden.
+- Fehlende, ungültige oder unvollständige Gefahrenfelder sind deutlicher erkennbar. Tatsächlich vorhandene Nullwerte und positive Modellsignale bleiben von fehlenden Daten unterscheidbar; eine Datenlücke wird nicht als Entwarnung dargestellt.
+
 # MID v0.9.85.605
 
 - Die internen Betriebsanweisungen sind auf das veröffentlichte Git-basierte Update-Verfahren abgestimmt.
