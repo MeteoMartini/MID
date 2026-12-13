@@ -50,10 +50,10 @@ function hours(patch=()=>({})){
   weatherSourceId:'best_match',weatherSourceLabel:'Open-Meteo Best Match',weatherBundleKind:'best-match',...patch(index)
  };});
 }
-function render(input,reference=epoch){
+function render(input,reference=epoch,minutes15=[]){
  const previousNow=Date.now;Date.now=()=>reference;
  try{return renderToStaticMarkup(createElement(ForecastCockpit,{
-  mode:'cockpit-tabs',navigationHorizon:'short-term',hours:input,minutes15:[],days:[],ensemble:[],scenarios:[],climate:[],
+  mode:'cockpit-tabs',navigationHorizon:'short-term',hours:input,minutes15,days:[],ensemble:[],scenarios:[],climate:[],
   timezone:'UTC',unit:'kn',selectedDate:'2026-06-21',onSelectedDate:()=>{},
   availability:{shortTerm:true,sevenDay:false,fourteenDay:false},sourceLabel:'Open-Meteo Best Match',
   updatedLabel:'12:00',ensembleLoading:false,shortTermAnchor:{active:false},
@@ -261,5 +261,87 @@ try{
   assert.equal(values[0],'–','The explicitly rejected quarter has no degree unit');
   assert.deepEqual(values.slice(1),Array(values.length-1).fill('25°'),'Independent known temperatures retain their degree unit');
  });
+ // Exercise the complete Minute15 -> builder -> hourly profile/native thermal
+ // renderer chain. All earlier cases keep their original input and assertions.
+ const attr=(tag,name)=>Number(tag.split(' '+name+'="')[1]?.split('"')[0]);
+ const clock=time=>new Date(time).toISOString().slice(11,16);
+ const close=(actual,expected,message,tolerance=1e-7)=>assert.ok(Math.abs(actual-expected)<=tolerance,`${message}: ${actual} vs ${expected}`);
+ function inspectNativeThermal(input,minutes,reference=epoch){
+  const before=structuredClone({input,minutes}),native=buildShortTermForecast(minutes,input,'UTC',reference,{active:false})
+   .filter(point=>point.epoch>=reference&&point.epoch<reference+24*H);
+  const html=render(input,reference,minutes);checkFiniteChart(html);
+  assert.deepEqual({input,minutes},before,'Rendering must not mutate hourly or quarter source rows');
+  const axis=html.match(/<line\b[^>]*class="profile-time-axis"[^>]*>/)?.[0];assert.ok(axis);
+  const x=time=>attr(axis,'x1')+(time-reference)/(24*H)*(attr(axis,'x2')-attr(axis,'x1'));
+  const path=[...apparentPath(html).matchAll(/\b([ML]) (-?[\d.]+) (-?[\d.]+)/g)].map(match=>({command:match[1],x:Number(match[2]),y:Number(match[3])}));
+  const bands=[...html.matchAll(/<rect\b([^>]*class="thermal-feel-band[^"]*"[^>]*)><title>([^<]*)<\/title><\/rect>/g)];
+  const finite=native.filter(point=>Number.isFinite(point.apparent));
+  assert.equal(path.length,finite.length,'Every available native apparent point, including later quarters, must reach the actual SVG path');
+  const thermalSpine=html.match(/<g class="profile-axis temperature-axis"><line\b[^>]*>/)?.[0];assert.ok(thermalSpine);
+  const ticks=[...html.matchAll(/<text\b[^>]*class="axis-label left"[^>]*>(-?[\d.]+)°<\/text>/g)].map(match=>Number(match[1]));
+  assert.ok(ticks.length>=2,'The actual common temperature scale must render');
+  const lower=Math.min(...ticks),upper=Math.max(...ticks),top=attr(thermalSpine,'y1'),bottom=attr(thermalSpine,'y2');
+  finite.forEach((point,index)=>{
+   assert.ok(point.apparent>=lower&&point.apparent<=upper,'Every finite native apparent value contributes to the common scale');
+   close(path[index].x,Number(x(point.epoch).toFixed(2)),'Apparent path keeps the real point time',.0051);
+   close(path[index].y,Number((bottom-(point.apparent-lower)/(upper-lower)*(bottom-top)).toFixed(2)),'Apparent path keeps its unaggregated value',.0051);
+  });
+  assert.equal(bands.length,native.length,'Every native thermal interval, including missing intervals, must retain its own band');
+  native.forEach((point,index)=>{
+   const start=Math.max(reference,point.precipitationIntervalStartEpoch),end=Math.min(reference+24*H,point.precipitationIntervalEndEpoch),band=bands[index];
+   close(attr(band[1],'x'),x(start),'Band begins at the actual interval start');
+   close(attr(band[1],'width'),x(end)-x(start),'Band ends at the actual interval end without a midpoint or minimum-width extension');
+   assert.ok(band[2].startsWith(`${clock(start)}–${clock(end)}: `),'Band title states its actual interval');
+   if(point.apparentKind!=='utci'||!Number.isFinite(point.apparent))assert.match(band[1],/fill:var\(--muted\)/,'Provider/missing bands remain neutral');
+  });
+  const label=native.every(point=>point.apparentKind==='utci'&&Number.isFinite(point.apparent))?'UTCI':'Gefühlt';
+  assert.ok(html.includes(`mit Temperatur, ${label}, thermischer Belastung`),'The real SVG/legend label includes later quarter methods and gaps');
+  const hourly=shortTermProfileHourlyPoints(input,native,'UTC',reference);
+  assert.ok(hourly.length);assert.ok(hourly.every(point=>point.id.startsWith('profile-hour:')),'Other profile rows remain hourly');
+  return{html,native,path,bands,hourly,x};
+ }
+ const quarterRows=(patches,reference=epoch)=>patches.map((patch,index)=>({
+  time:new Date(reference+(index+1)*Q).toISOString(),epoch:reference+(index+1)*Q,timezone:'UTC',
+  precipitation:0,rain:0,showers:0,snowfall:0,probability:0,code:1,...patch
+ }));
+ const quarterFailures=[];
+ const quarterCheck=(name,run)=>{try{check(name,run);console.log(`Native thermal SSR PASS: ${name}`);}catch(error){quarterFailures.push({name,message:error.message});console.error(`Native thermal SSR FAIL: ${error.message}`);}};
+ for(const [name,patches,expectedKinds,expectedCommands,provider] of [
+  ['UTCI / missing / UTCI within one hour',[{}, {wind:null}, {temperature:38}, {}],['utci',undefined,'utci','utci'],['M','M','L'],false],
+  ['provider zero / UTCI within one hour',[{wind:40},{wind:10},{wind:10},{wind:10}],['provider-fallback','utci','utci','utci'],['M','M','L','L'],true],
+  ['first quarter missing / later UTCI',[{wind:null},{},{temperature:38},{}],[undefined,'utci','utci','utci'],['M','L','L'],false]
+ ])quarterCheck(name,()=>{
+  const input=provider?hours(()=>({wind:40,apparent:0})):hours(),minutes=quarterRows(patches);
+  const originalNative=buildShortTermForecast(minutes,input,'UTC',epoch,{active:false}).slice(0,4);
+  assert.deepEqual(originalNative.map(point=>point.apparentKind),expectedKinds,'Fixture must produce the intended real builder transitions');
+  if(provider)assert.equal(originalNative[0].apparent,0,'True provider zero is independently retained');
+  const rendered=inspectNativeThermal(input,minutes),firstHour=rendered.path.filter(point=>point.x<rendered.x(epoch+H)-.005);
+  assert.deepEqual(firstHour.map(point=>point.command),expectedCommands,'Method and missing boundaries remain distinct inside the same hour');
+  assert.equal(rendered.hourly[0].precipitation,0);assert.equal(rendered.hourly[0].temperature,25);assert.equal(rendered.hourly[0].pressure,1010);
+ });
+ quarterCheck('homogeneous known quarters keep their values and hourly precipitation total',()=>{
+  const input=hours(()=>({humidity:90,dewPoint:23,cloud:100,lowCloud:100,probability:90,code:61,sunshineDuration:0})),minutes=quarterRows([.25,.5,.75,1].map(rain=>({precipitation:rain,rain,probability:90,code:61})));
+  const rendered=inspectNativeThermal(input,minutes);
+  assert.ok(rendered.native.every(point=>point.apparentKind==='utci'));
+  assert.equal(rendered.hourly[0].precipitation,2.5);assert.equal(rendered.hourly[0].rain,2.5);
+  assert.equal(rendered.hourly[0].showers,0);assert.equal(rendered.hourly[0].snowfall,0);
+  assert.equal(rendered.hourly[0].gust,14);assert.equal(rendered.hourly[0].temperature,25);assert.equal(rendered.hourly[0].pressure,1010);
+  assert.deepEqual(rendered.path.slice(0,4).map(point=>point.command),['M','L','L','L']);
+ });
+ quarterCheck('all missing apparent retains neutral intervals and no curve',()=>{
+  const rendered=inspectNativeThermal(hours(()=>({uvIndex:NaN,apparent:NaN,apparentKind:undefined})),quarterRows([{}, {}, {}, {}]));
+  assert.equal(rendered.path.length,0);checkNeutral(rendered.html);
+ });
+ quarterCheck('partial first quarter, quarter/hour seam and last end retain exact coverage',()=>{
+  for(const reference of [epoch,epoch+7*60000]){
+   const rendered=inspectNativeThermal(hours(),[],reference),first=rendered.native[0],last=rendered.native.at(-1);
+   assert.equal(first.precipitationIntervalStartEpoch,reference);
+   assert.equal(first.precipitationIntervalEndEpoch,epoch+Q);
+   const seam=rendered.native.find(point=>point.source==='hourly');assert.ok(seam);
+   assert.equal(seam.precipitationIntervalStartEpoch,epoch+7*Q);assert.equal(seam.precipitationIntervalEndEpoch,epoch+2*H);
+   close(attr(rendered.bands.at(-1)[1],'x')+attr(rendered.bands.at(-1)[1],'width'),rendered.x(last.precipitationIntervalEndEpoch),'Last interval does not extend beyond available evidence');
+  }
+ });
+ assert.deepEqual(quarterFailures,[],'All real native thermal renderer counterexamples and controls must pass');
 }finally{Date.now=originalNow;}
 console.log(`ShortTerm → actual ForecastCockpit SSR: ${cases}/${cases} provenance/zero/Missing/SVG checks passed. Browser interaction and physical-device QA are separate.`);

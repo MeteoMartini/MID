@@ -123,14 +123,21 @@ function hoursFor(mode){return Array.from({length:27},(_,index)=>{
  uvIndex:kind==='utci'?2:NaN,visibility:20000,cape:0,sunshineDuration:1200,isDay:true,
  weatherSourceId:'best_match',weatherSourceLabel:'Kontrollierte Modellreihe'};
 });}
-function Fixture(){const [mode,setMode]=useState('utci'),hours=hoursFor(mode);
- return <main className="app mode-standard density-compact with-section-navigation navigation-bottom-tabs" data-ui-density="compact" data-navigation-mode="bottom-tabs" data-qa-thermal-mode={mode}>
+function quarterDataFor(kind){
+ const hours=hoursFor('utci').map(hour=>kind==='provider-to-utci'?{...hour,wind:40,apparent:0,apparentKind:'provider-fallback'}:hour);
+ const patches=kind==='utci-gap'?[{},{wind:null},{},{}]:kind==='provider-to-utci'?[{wind:40},{wind:10},{wind:10},{wind:10}]:[{wind:null},{},{},{}];
+ const minutes=patches.map((patch,index)=>({time:new Date(now+(index+1)*900000).toISOString(),epoch:now+(index+1)*900000,timezone:'UTC',precipitation:0,rain:0,showers:0,snowfall:0,probability:0,code:2,...patch}));
+ return{hours,minutes};
+}
+function Fixture(){const [mode,setMode]=useState('utci'),[quarter,setQuarter]=useState(null),data=quarter?quarterDataFor(quarter):null,hours=data?data.hours:hoursFor(mode),minutes=data?data.minutes:[];
+ return <main className="app mode-standard density-compact with-section-navigation navigation-bottom-tabs" data-ui-density="compact" data-navigation-mode="bottom-tabs" data-qa-thermal-mode={mode} data-qa-quarter={quarter||undefined}>
  <nav aria-label="Prüfszenarien">{['utci','provider','missing','unknown','mixed','missing-air','missing-wind'].map(value=><button type="button" key={value} id={'qa-'+value} onClick={()=>setMode(value)}>{value}</button>)}</nav>
- <ForecastCockpit mode="cockpit-tabs" hours={hours} minutes15={[]} days={[]} ensemble={[]} scenarios={[]} climate={[]}
+ <ForecastCockpit mode="cockpit-tabs" hours={hours} minutes15={minutes} days={[]} ensemble={[]} scenarios={[]} climate={[]}
  timezone="UTC" unit="kn" selectedDate="2026-07-12" onSelectedDate={noop} availability={{shortTerm:true,sevenDay:false,fourteenDay:false}}
  sourceLabel="Kontrollierte Modellreihe" updatedLabel="12:00 UTC" ensembleLoading={false} location={place} locationName={place.name}
  showDwdPrecipitationTypeRadar={false} advancedMode={false} confidenceDisplayMode="text" navigationHorizon="short-term"/>
- <div id="qa-shortterm"><ShortTermForecast minutes15={[]} hours={hours} timezone="UTC" unit="kn" location={place} showDwdPrecipitationTypeRadar={false}/></div>
+ <div id="qa-shortterm"><ShortTermForecast minutes15={minutes} hours={hours} timezone="UTC" unit="kn" location={place} showDwdPrecipitationTypeRadar={false}/></div>
+ {new URLSearchParams(location.search).has('quarters')?<nav aria-label="Zusätzliche Viertelstundenprüfung">{['utci-gap','provider-to-utci','missing-to-utci'].map(value=><button type="button" key={value} id={'qa-quarter-'+value} onClick={()=>setQuarter(value)}>{value}</button>)}</nav>:null}
  </main>;
 }
 createRoot(document.getElementById('root')).render(<Fixture/>);
@@ -157,7 +164,7 @@ let browser;const failures=[];
 try{
  await server.listen();
  browser=await pw.chromium.launch({headless:true,...(executablePath?{executablePath}:{}),args:['--no-sandbox']});
- const base=`http://127.0.0.1:${server.httpServer.address().port}`,results=[];
+ const base=`http://127.0.0.1:${server.httpServer.address().port}`,results=[],quarterResults=[];
  console.log('ShortTerm UTCI Chromium',browser.version(),executablePath||'Playwright bundled');
  for(const width of [320,390,412,844,1024,1440])for(const theme of ['light','dark'])for(const design of ['next','classic']){
   const context=await browser.newContext({viewport:{width,height:width===844?390:920},hasTouch:true,colorScheme:theme}),page=await context.newPage(),errors=[],externalDataRequests=[];
@@ -169,7 +176,7 @@ try{
    if(local)return route.continue();
    externalDataRequests.push({url,resourceType:request.resourceType()});return route.abort();
   });
-  await page.goto(`${base}/__shortterm-utci-test?design=${design}`);
+  await page.goto(`${base}/__shortterm-utci-test?design=${design}${width===390&&theme==='dark'&&design==='next'?'&quarters=1':''}`);
   const profile=page.locator('.cockpit-weather-profile'),detailValues=profile.locator('.profile-temperature-values');
   await profile.locator('svg.cockpit-meteogram-pro__svg').waitFor();
   const detailsToggle=profile.locator('.mid-we-detail-toggle');
@@ -235,14 +242,52 @@ try{
    scenarioResults.push({mode,caption,value,svgPaths:svg.apparentPaths.length,reflow,plotTouch});
    if((width===390&&theme==='dark'&&design==='next'||width===1024&&theme==='light'&&design==='classic')&&['utci','provider','missing'].includes(mode))await profile.screenshot({path:join(artifacts,`shortterm-${width}-${theme}-${design}-${mode}.png`)});
   }
+  // Three extra states on one existing mobile profile; the original 24/168
+  // matrix, all original assertions and the same seven artifacts remain intact.
+  if(width===390&&theme==='dark'&&design==='next')for(const [kind,commands,indices,neutral]of [
+   ['utci-gap',['M','M','L'],[0,2,3],[1]],
+   ['provider-to-utci',['M','M','L','L'],[0,1,2,3],[0]],
+   ['missing-to-utci',['M','L','L'],[1,2,3],[0]]
+  ]){
+   await page.keyboard.press('Escape');
+   await page.locator('#qa-quarter-'+kind).click();await page.locator(`main[data-qa-quarter="${kind}"]`).waitFor();
+   const actual=await profile.locator('svg.cockpit-meteogram-pro__svg').evaluate(svg=>{
+    const axis=svg.querySelector('.profile-time-axis');
+    return{left:Number(axis.getAttribute('x1')),right:Number(axis.getAttribute('x2')),label:svg.getAttribute('aria-label'),
+     path:svg.querySelector('path.apparent-line').getAttribute('d'),
+     bands:[...svg.querySelectorAll('.thermal-feel-band')].map(band=>({x:Number(band.getAttribute('x')),width:Number(band.getAttribute('width')),fill:band.style.fill,title:band.querySelector('title').textContent}))};
+   });
+   const x=index=>actual.left+(actual.right-actual.left)*index/96;
+   const points=[...actual.path.matchAll(/\b([ML]) (-?[\d.]+) (-?[\d.]+)/g)].map(match=>({command:match[1],x:Number(match[2]),y:Number(match[3])}));
+   const firstHour=points.filter(point=>point.x<x(4)-.005);
+   assert.deepEqual(firstHour.map(point=>point.command),commands,'The real mobile SVG keeps each intra-hour method/gap boundary');
+   assert.deepEqual(firstHour.map(point=>point.x),indices.map(index=>Number(x(index).toFixed(2))),'Available quarter values keep their original time positions');
+   assert.ok(points.every(point=>Number.isFinite(point.x)&&Number.isFinite(point.y)),'Quarter curve geometry is finite');
+   assert.ok(actual.bands.length>=4,'All four first-hour thermal intervals must render');
+   for(let index=0;index<4;index++){
+    const band=actual.bands[index];
+    assert.ok(Math.abs(band.x-x(index))<1e-7,'Native band starts exactly at its quarter boundary');
+    assert.ok(Math.abs(band.width-(x(index+1)-x(index)))<1e-7,'Native band ends at its own quarter boundary');
+    assert.ok(band.title.startsWith(['12:00–12:15: ','12:15–12:30: ','12:30–12:45: ','12:45–13:00: '][index]),'Band title states its actual interval');
+    if(neutral.includes(index))assert.equal(band.fill,'var(--muted)','A missing/provider interval has no UTCI category color');
+    else assert.match(band.title,/UTCI [−\d-]/,'An independently valid later quarter retains UTCI');
+   }
+   if(kind==='provider-to-utci')assert.match(actual.bands[0].title,/Gefühlt 0\s*°C/,'The original provider zero survives beside later UTCI');
+   else assert.match(actual.bands[neutral[0]].title,/Gefühlt –/,'The missing quarter is not filled from another interval');
+   assert.match(actual.label,/mit Temperatur, Gefühlt, thermischer Belastung/,'The legend includes every native method and missing interval');
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'The additional native-quarter fixture stays within the mobile viewport');
+   quarterResults.push({width,theme,design,kind,firstHour,bands:actual.bands.slice(0,4)});
+  }
   assert.deepEqual(errors,[],'No browser runtime errors');assert.deepEqual(externalDataRequests,[],'Controlled component QA makes no remote data requests');
   results.push({width,height:width===844?390:920,theme,design,scenarios:scenarioResults});
   console.log(`ShortTerm UTCI profile ${results.length}: ${width}px ${theme} ${design} passed`);await context.close();
  }
  assert.equal(results.length,24);assert.equal(results.reduce((sum,result)=>sum+result.scenarios.length,0),168);
+ assert.equal(quarterResults.length,3,'The three additional real-quarter browser states must all execute');
  assert.deepEqual(await readShortTermBrowserIdentity(),identity,'Browser checkout/event identity must remain unchanged throughout the real run');
- await writeFile(join(artifacts,'results.json'),JSON.stringify({schema:'mid.shortterm-utci-browser-results.v1',...identity,browserVersion:browser.version(),executablePath,scope:qaScope,profiles:results.length,scenarios:168,results},null,2));
+ await writeFile(join(artifacts,'results.json'),JSON.stringify({schema:'mid.shortterm-utci-browser-results.v1',...identity,browserVersion:browser.version(),executablePath,scope:qaScope,profiles:results.length,scenarios:168,results,additionalQuarterScenarios:quarterResults.length,quarterResults},null,2));
  console.log('24 responsive profiles / 168 provenance states passed; real consumers, exact rendered-time-cell touches, SVG gaps and double-font reflow.');
+ console.log('Three additional intra-hour provenance/gap states passed on the existing 390px dark next profile.');
  console.log('Scope: meteorological component/overlay/reflow QA. General first-tap/accessibility acceptance is not claimed; Design #1150 button-center overlap remains OPEN.');
 }catch(error){failures.push(error);}
 finally{

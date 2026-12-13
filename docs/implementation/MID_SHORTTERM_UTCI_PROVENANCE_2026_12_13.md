@@ -228,3 +228,47 @@ Ressourcentyp. Die gezielten Gegenproben ergänzen den bestehenden Pflichtanker;
 alle bisherigen Prüfungen, 24 Profile, 168 Zustände, sieben Originalausgaben,
 Registry, Planermodule und Budgets bleiben erhalten. Lokale Gegenproben sind
 keine native Browser- oder Produktionsabnahme.
+
+## Vollreview am Draft: thermische Grenzen innerhalb einer Stunde
+
+Der vollständige Review am Draft zeigte einen noch offenen Übergang zwischen
+Builder und Profilrenderer: Die stündliche Zusammenfassung übernahm nur den
+ersten Gefühlstemperaturwert und seine Methodenkennung. Spätere bekannte
+Werte, Methodenwechsel und explizite Missing-Marker derselben Stunde konnten
+deshalb vor der korrekten Kurvensegmentierung verloren gehen.
+
+Für Gefühlstemperaturkurve und thermisches Band werden die bereits
+vorhandenen finalisierten Kurzfristpunkte mit ihren eigenen Werten,
+Methodenkennungen und tatsächlichen Intervallgrenzen verwendet. Die gemeinsame
+Temperaturskala und die Methodenlegende berücksichtigen dieselbe dargestellte
+Reihe. Fehlende Punkte bleiben für die Segmentierung erhalten; bekannte Werte
+werden weder verworfen noch zwischen unterschiedlichen Methoden gemittelt.
+Die Bänder verwenden tatsächliche Start- und Endepochen statt angenommener
+Stundendauern oder Mittelpunkte zwischen Nachbarwerten. Auch das verkürzte
+Übergangsintervall zwischen Viertelstunden- und Stundenraster bleibt dadurch
+zeitlich korrekt begrenzt.
+
+Diese feinere Darstellung verwendet vorhandene MID-Kurzfristpunkte. Sie
+behauptet weder zusätzliche native Viertelstunden eines Providers noch eine
+höhere physikalische Prognosegenauigkeit. Stündliche Niederschlagsmengen,
+Wahrscheinlichkeiten, Wind, Gefahren, Lufttemperatur, Taupunkt und Luftdruck
+behalten ihre bisherige Aggregation. Die stündlichen Einzeldaten bleiben
+Punktwerte an ihrem angezeigten Zeitpunkt; ihre Methode ist keine Behauptung
+einer homogenen gesamten Stunde. Kernel, UTCI-Domänen, Schwellen und
+Strahlungsnäherung bleiben unverändert.
+
+Die ergänzte Prüfung muss die tatsächliche Builder- und Renderer-Kette mit
+expliziten Viertelstunden verwenden: UTCI mit innerer Datenlücke, echter
+Provider-Nullwert mit späterem UTCI sowie fehlender erster Wert mit späteren
+bekannten Werten. Homogene Verläufe, Nullwerte und bisherige stündliche
+Niederschlagsbilanzen bleiben Positivkontrollen. Ausführungszahlen, Rot- und
+Grünproben sowie der genaue Quellhead werden außerhalb dieser Notiz
+nachgewiesen. Alle vorhandenen Prüfungen und geschützten Releasegrenzen
+bleiben erhalten. Lokale SSR- und Harnessprüfungen ersetzen keine native
+Browser- oder Produktionsabnahme.
+
+Die begrenzte Fachvertragspräzisierung steht in
+`MID_24H_PROFILE_STORY_AXIS_CONTRACT.md`. Sie ersetzt ausdrücklich nur die
+bisherige Stundenverdichtung von Gefühlstemperatur und thermischem Band;
+Stundenraster, Auswahl und kanonische Lufttemperatur-Extrema bleiben
+verbindlich. Der vorhandene Extrema-Pflichttest schützt beide Quellen getrennt.
