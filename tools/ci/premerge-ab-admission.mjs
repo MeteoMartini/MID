@@ -33,9 +33,10 @@ function validateRunPR(run,s,now,globalRun=null){
   // run start. GitHub publishes created_at and updated_at independently for
   // each record; bind the exact run/start and validate each original interval.
   // updated_at is metadata bookkeeping, not a second execution identity.
+  // Preserve the inherited upper bound on creation without equating updates.
   const identity=r=>[r.id,r.run_number,r.run_attempt,r.workflow_id,r.path,r.event,r.name,r.status,r.conclusion,r.head_sha,r.head_branch,r.repository?.id,r.repository?.full_name,r.head_repository?.id,r.head_repository?.full_name];
   if(!same(identity(run),identity(globalRun)))fail('ATTEMPT_DRIFT');
-  if(run.run_started_at!==globalRun.run_started_at||a<nativeTime(globalRun.created_at)||a>c||b>c||c>now)fail('RUN_TIME');
+  if(run.run_started_at!==globalRun.run_started_at||a<nativeTime(globalRun.created_at)||a>nativeTime(globalRun.updated_at)||a>c||b>c||c>now)fail('RUN_TIME');
  }else if(a>b||b>c||c>now)fail('RUN_TIME');
 }
 export function validateABRunPair(run,attempt,snapshot,now){

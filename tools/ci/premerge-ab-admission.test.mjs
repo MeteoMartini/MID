@@ -113,6 +113,11 @@ for(const updated of ['2026-12-12T17:25:03Z','2026-12-12T17:25:05Z','2026-12-12T
  assert.doesNotThrow(()=>validateABRunPair(f.run,f.attempt,f.snapshot,f.now));
  assert.equal(f.attempt.updated_at,updated);assert.equal(JSON.stringify(f.run),before);
 });
+test('attempt creation at global completion remains admitted with its own later update',()=>{
+ const f=nativeAttemptFixture();f.attempt.created_at=f.run.updated_at;f.attempt.updated_at='2026-12-12T17:25:06Z';
+ const before=JSON.stringify(f);assert.doesNotThrow(()=>validateABRunPair(f.run,f.attempt,f.snapshot,f.now));
+ assert.equal(JSON.stringify(f),before);
+});
 test('original 49154806573 attempt-1 bookkeeping difference does not invent a second execution',async()=>{
  const observed=JSON.parse(await readFile(new URL('./fixtures/ab-attempt-time-49154806573.json',import.meta.url),'utf8'));
  assert.equal(observed.run.id,49154806573);assert.equal(observed.attempt.run_attempt,1);
@@ -135,6 +140,7 @@ for(const [name,mutate] of [
  ['global completion in future',f=>f.run.updated_at='2026-12-12T17:26:01Z'],
  ['attempt creation before global creation',f=>f.attempt.created_at='2026-12-12T16:37:47Z'],
  ['attempt creation after completion',f=>f.attempt.created_at='2026-12-12T17:25:05Z'],
+ ['attempt creation after global completion with later own update',f=>{f.attempt.created_at='2026-12-12T17:25:05Z';f.attempt.updated_at='2026-12-12T17:25:06Z';}],
  ['attempt start differs',f=>f.attempt.run_started_at='2026-12-12T17:01:20Z'],
  ['attempt completed before its start',f=>f.attempt.updated_at='2026-12-12T17:01:20Z'],
  ['attempt completion in future',f=>f.attempt.updated_at='2026-12-12T17:26:01Z'],
