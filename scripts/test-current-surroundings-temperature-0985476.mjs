@@ -75,7 +75,8 @@ assert.ok(cloudSource.includes('loadEstablishedSynopticIndex(signal)')&&cloudSou
 assert.ok(cloudSource.includes("cloudWeatherRaster(data,'pseudo')")&&cloudSource.includes('admissibleSurroundingsCloudTime'),'Kein Fake-Satellitenbild und keine ungebundene Modellzeit.');
 assert.ok(cloudSource.includes('setResult(previous=>previous.image&&Date.parse(previous.image.validTime)===target&&admissibleSurroundingsCloudTime('),'Still-valid model images must remain visible until replacement or expiry.');
 assert.ok(component.includes("cloudForecast.unavailable&&<small>"),'Failed model update must be visibly declared.');
-assert.ok(component.includes("(mode==='cloud'||radarAtNow)&&Number.isFinite(temperature)")&&component.includes('forecastSiteTemperature'),'Present observed/MID site value cannot masquerade as a future model value');
+assert.ok(component.includes("const showCurrentSiteTemperature=(mode==='cloud'?cloudStep===0:radarAtNow)&&Number.isFinite(temperature)")&&component.includes('const displaySiteTemperature=showCurrentSiteTemperature?temperature:forecastSiteTemperature'),'Present observed/MID site value cannot masquerade as a future model value');
+assert.ok(component.includes('showCurrentSiteTemperature&&temperatureTime&&<p>Temperatur am gewählten Ort'),'Current-site provenance must follow the same selected value as the marker');
 const compiledCloud=ts.transpileModule(cloudSource,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});
 assert.equal(compiledCloud.diagnostics?.length??0,0);
 const cloudExports={};
