@@ -6,7 +6,9 @@ const [storage,safety,persistence,cache,fusion,radar,composite,flight,crossSecti
 const pkg=JSON.parse(pkgText),baseline=JSON.parse(baselineText),test='scripts/test-maintenance-user-contracts-09630.mjs';assert.ok(baseline.requiredRegressionTests.includes(test)&&baseline.regressionTests.includes(test));
 assert.ok(safety.includes("from './storageContracts'")&&persistence.includes("from './storageContracts'"),'Persistenzpfade müssen denselben Schlüsselvertrag verwenden.');
 assert.equal((safety.match(/TRANSIENT_STORAGE_PREFIXES=/g)||[]).length,0);assert.equal((persistence.match(/TRANSIENT_PREFIXES=/g)||[]).length,0);
-for(const token of ['readStoredJsonCache','writeStoredJsonCache'])assert.ok(cache.includes(`export function ${token}`)&&fusion.includes(token),`Gemeinsamer Cachevertrag fehlt: ${token}`);
+for(const token of ['readStoredJsonCache','writeStoredJsonCache','writeBoundedStorage'])assert.ok(cache.includes(`export function ${token}`),`Gemeinsamer Cachevertrag fehlt: ${token}`);
+for(const token of ['readStoredJsonCache','writeBoundedStorage'])assert.ok(fusion.includes(token),`Fusion muss den gemeinsamen Cachevertrag verwenden: ${token}`);
+assert.ok(fusion.includes('cacheKey(lat,lon,elevation),{at:time,value}')&&fusion.includes('writeCache(lat,lon,elevation,value,time)'), 'Fusion muss die geprüfte Erzeugungszeit statt einer neuen Schreibzeit speichern.');
 assert.ok(composite.includes("mid:composite-settings:v3")&&composite.includes("mid:composite-layers:v3"),'Komposit-Persistenzschlüssel dürfen sich nicht ändern.');
 assert.ok(radar.includes("from './compositeSettings'")&&radar.includes('patchCompositeSettings'),'Radarzustand muss im ausgelagerten Persistenzmodul bleiben.');
 for(const token of ["from './flightRouteBriefing'","from './ForecastSourceDiagnostics'","from './storageContracts'"])assert.ok(crossSection.includes(token)||app.includes(token)||radar.includes(token)||persistence.includes(token)||safety.includes(token),`Modulaufteilung fehlt: ${token}`);
