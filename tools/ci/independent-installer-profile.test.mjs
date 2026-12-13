@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
+import {join,dirname} from 'node:path';
+import {tmpdir} from 'node:os';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+const gitBlob=bytes=>createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+const oldPin='949feb2413d6458794dcd2491c4babbbce0c15c1',newPin='8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce';
+test('independent installer registration derives from exact promoted installer bytes and reviewed data-only patch',()=>{
+ const staged=readFileSync(new URL('../../ci/github/staged/native-install-mid.yml',import.meta.url));
+ const text=staged.toString().replaceAll('actions/setup-node@'+newPin+' # v7.2.0','actions/setup-node@'+oldPin+' # v7.1.0');
+ const base=Buffer.from(text);assert.equal(gitBlob(base),'be39a205c29eef23481544b38c9b2534be924955');
+ const patch=readFileSync(new URL('../../docs/evidence/independent-data-installer.patch',import.meta.url));
+ const files=patch.toString().match(/^diff --git .+$/gm);
+ assert.deepEqual(files,['diff --git a/ci/github/workflows/install-mid.yml b/ci/github/workflows/install-mid.yml']);
+ const dir=mkdtempSync(join(tmpdir(),'mid-installer-profile-'));
+ try{
+  const file=join(dir,'ci/github/workflows/install-mid.yml');mkdirSync(dirname(file),{recursive:true});writeFileSync(file,base);
+  execFileSync('git',['apply','--unidiff-zero','--check','--whitespace=error-all','-'],{cwd:dir,input:patch,stdio:['pipe','pipe','pipe']});
+  execFileSync('git',['apply','--unidiff-zero','--whitespace=error-all','-'],{cwd:dir,input:patch,stdio:['pipe','pipe','pipe']});
+  const original=readFileSync(file);assert.equal(gitBlob(original),'579a89bc1d9c3ef133d59033ca62c35a8fef5655');
+  assert.equal(original.toString().split(oldPin).length-1,6);
+  const upgraded=Buffer.from(original.toString().replaceAll('actions/setup-node@'+oldPin+' # v7.1.0','actions/setup-node@'+newPin+' # v7.2.0'));
+  assert.equal(gitBlob(upgraded),'82a850599d9645d89a7b622220000626d54f96a0');
+ }finally{rmSync(dir,{recursive:true,force:true})}
+});

@@ -1,3 +1,5 @@
+import '../tools/ci/css-original-sheet-capture.test.mjs';
+import '../tools/ci/independent-installer-profile.test.mjs';
 import test from 'node:test';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
