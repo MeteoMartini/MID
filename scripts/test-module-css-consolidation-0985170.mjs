@@ -302,6 +302,53 @@ const reviewedCurrentSourceInfoCss=[
  ]
 ];
 const infoCssBlob=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+String.fromCharCode(0)).update(source).digest('hex');
+// Design Evolution 1.15: admit only the measured hour-control and title-reflow
+// delta before the .114 projection. Full current/predecessor blobs and the
+// historical golden remain pinned. Production styles are never reconstructed.
+const reviewedProfileControlsCss=[
+ [
+  "src/styles-src/30-modern.css",
+  "cfc75d34ea3308b8f033cbe67674734e434a93ac",
+  "0e58bb594685c0836e4784ca3c319da9e67de191",
+  [
+   [
+    ".cockpit-weather-profile .cockpit-meteogram-pro__canvas:focus{outline:none}\n.cockpit-weather-profile .cockpit-meteogram-pro__canvas:focus-visible{outline:2px solid color-mix(in srgb,var(--primary) 78%,white);outline-offset:3px;border-radius:12px}\n.cockpit-weather-profile__stepper{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px;min-width:0;flex:1}\n.cockpit-weather-profile__stepper>strong{min-width:0;text-align:center;font-size:12px;line-height:1.3;white-space:normal;overflow-wrap:anywhere}\n.cockpit-weather-profile__stepper>button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--border);border-radius:9px;background:var(--s2);color:var(--text);cursor:pointer}",
+    ".cockpit-weather-profile .cockpit-meteogram-pro__canvas:focus{outline:none}\n.cockpit-weather-profile .cockpit-meteogram-pro__canvas:focus-visible{outline:2px solid color-mix(in srgb,var(--primary) 78%,white);outline-offset:3px;border-radius:12px}\n.cockpit-weather-profile__stepper{display:grid;grid-template-columns:28px minmax(0,1fr) 28px;align-items:center;gap:6px;min-width:0;flex:1}\n.cockpit-weather-profile__stepper>strong{min-width:0;text-align:center;font-size:12px}\n.cockpit-weather-profile__stepper>button{display:grid;place-items:center;width:28px;height:28px;padding:0;border:1px solid var(--border);border-radius:9px;background:var(--s2);color:var(--text);cursor:pointer}"
+   ],
+   [
+    " .cockpit-weather-profile__data-title{gap:6px!important;padding-bottom:6px!important}\n .cockpit-weather-profile__stepper{grid-template-columns:44px minmax(0,1fr) 44px!important;gap:5px!important}\n .cockpit-weather-profile__stepper>button{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;border-radius:10px!important}\n .cockpit-weather-profile__stepper>strong{font-size:11.5px!important;line-height:1.3!important;white-space:normal!important}\n .cockpit-weather-profile__icon-toggle.compact{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important}",
+    " .cockpit-weather-profile__data-title{gap:6px!important;padding-bottom:6px!important}\n .cockpit-weather-profile__stepper{grid-template-columns:36px minmax(0,1fr) 36px!important;gap:5px!important}\n .cockpit-weather-profile__stepper>button{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;border-radius:10px!important}\n .cockpit-weather-profile__stepper>strong{font-size:11.5px!important;line-height:1.1!important;white-space:nowrap!important}\n .cockpit-weather-profile__icon-toggle.compact{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important}"
+   ]
+  ]
+ ]
+];
+function restoreReviewedProfileControls(entry,[file,currentSha,previousSha,pairs]){
+ assert.equal(entry.file,file,'Profile controls: exact source owner');
+ assert.equal(infoCssBlob(entry.original),currentSha,'Profile controls: complete reviewed source drift');
+ assert.equal(entry.tree.toString(),entry.original,'Profile controls: comparison AST must retain the complete source');
+ let previous=entry.original;
+ for(const [current,before] of pairs){
+  assert.equal(previous.split(current).length,2,'Profile controls: exact reviewed block must occur once');
+  previous=previous.replace(current,before);
+ }
+ assert.equal(infoCssBlob(previous),previousSha,'Profile controls: exact predecessor reconstruction');
+ entry.original=previous;entry.tree=postcss.parse(previous,{from:file});
+}
+for(const descriptor of reviewedProfileControlsCss){
+ const [file,,,pairs]=descriptor,owners=originalEntries.filter(entry=>entry.file===file);
+ assert.equal(owners.length,1,'Profile controls: exactly one source owner');
+ const source=owners[0].original;
+ for(const [name,mutated] of [
+  ['reviewed control drift',source.replace(pairs[0][0],pairs[0][1])],
+  ['duplicate reviewed block',source+'\n'+pairs[0][0]+'\n'],
+ ]){
+  assert.notEqual(mutated,source,'Profile controls: effective negative control '+name);
+  assert.throws(()=>restoreReviewedProfileControls({file,original:mutated,tree:postcss.parse(mutated)},descriptor),/Profile controls: complete reviewed source drift/,'Profile controls: source rejects '+name);
+  assert.throws(()=>restoreReviewedProfileControls({file,original:source,tree:postcss.parse(mutated)},descriptor),/Profile controls: comparison AST/,'Profile controls: AST rejects '+name);
+ }
+ restoreReviewedProfileControls(owners[0],descriptor);
+}
+console.log('Profile controls historical comparison: exact current/predecessor source, bounded reviewed blocks and four source/AST mutation controls passed.');
 // Design Evolution 1.14: restore only the two reviewed hour-hit geometry declarations.
 // Keep the complete predecessor, all existing overlays and the immutable golden pinned.
 const reviewedProfileHitlayerFile='src/styles-src/30-modern.css';

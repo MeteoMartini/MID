@@ -859,9 +859,9 @@
 /* MID v0.9.38.2 · 24-h-Wetterprofil: Tagesdetail-Bedienlogik */
 .cockpit-weather-profile .cockpit-meteogram-pro__canvas:focus{outline:none}
 .cockpit-weather-profile .cockpit-meteogram-pro__canvas:focus-visible{outline:2px solid color-mix(in srgb,var(--primary) 78%,white);outline-offset:3px;border-radius:12px}
-.cockpit-weather-profile__stepper{display:grid;grid-template-columns:28px minmax(0,1fr) 28px;align-items:center;gap:6px;min-width:0;flex:1}
-.cockpit-weather-profile__stepper>strong{min-width:0;text-align:center;font-size:12px}
-.cockpit-weather-profile__stepper>button{display:grid;place-items:center;width:28px;height:28px;padding:0;border:1px solid var(--border);border-radius:9px;background:var(--s2);color:var(--text);cursor:pointer}
+.cockpit-weather-profile__stepper{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px;min-width:0;flex:1}
+.cockpit-weather-profile__stepper>strong{min-width:0;text-align:center;font-size:12px;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
+.cockpit-weather-profile__stepper>button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--border);border-radius:9px;background:var(--s2);color:var(--text);cursor:pointer}
 .cockpit-weather-profile__stepper>button:disabled{opacity:.36;cursor:default}
 @media(min-width:851px){.cockpit-weather-profile .cockpit-meteogram-pro__canvas{cursor:crosshair;overscroll-behavior:contain}}
 
@@ -5997,10 +5997,10 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
  .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-head b{font-size:14px!important;line-height:1.1!important}
  .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-head .mid-weather-pictogram{width:32px!important;height:32px!important}
  .cockpit-weather-profile__data-title{gap:6px!important;padding-bottom:6px!important}
- .cockpit-weather-profile__stepper{grid-template-columns:36px minmax(0,1fr) 36px!important;gap:5px!important}
- .cockpit-weather-profile__stepper>button{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;border-radius:10px!important}
- .cockpit-weather-profile__stepper>strong{font-size:11.5px!important;line-height:1.1!important;white-space:nowrap!important}
- .cockpit-weather-profile__icon-toggle.compact{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important}
+ .cockpit-weather-profile__stepper{grid-template-columns:44px minmax(0,1fr) 44px!important;gap:5px!important}
+ .cockpit-weather-profile__stepper>button{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;border-radius:10px!important}
+ .cockpit-weather-profile__stepper>strong{font-size:11.5px!important;line-height:1.3!important;white-space:normal!important}
+ .cockpit-weather-profile__icon-toggle.compact{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important}
  .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dl,.cockpit-weather-profile .cockpit-meteogram-pro__datafield .cockpit-meteogram-pro__tooltip-content dl{display:grid!important;grid-template-columns:1fr!important;gap:2px!important}
  .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dl>div{
   display:grid!important;

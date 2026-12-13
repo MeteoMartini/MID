@@ -133,7 +133,7 @@ html[data-mid-design='next'] .forecast-cockpit .mid-we-selected-metrics>div{
 html[data-mid-design='next'] .forecast-cockpit .mid-we-selected-metrics dt{
  margin:0 0 3px!important;color:var(--muted)!important;
  font-size:10px!important;font-weight:600!important;
- line-height:1.25!important;white-space:normal!important;
+ line-height:1.25!important;white-space:normal!important;overflow-wrap:anywhere;hyphens:auto;
 }
 html[data-mid-design='next'] .forecast-cockpit .mid-we-selected-metrics dd{
  margin:0!important;color:var(--text)!important;
@@ -223,7 +223,7 @@ html[data-mid-design='next'] .forecast-cockpit .cockpit-hourly-chip.active{
   font-size:10px!important;padding-inline:7px!important;
  }
  html[data-mid-design='next'] .forecast-cockpit .mid-we-selected-metrics{
-  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-columns:repeat(2,minmax(0,1fr));
  }
 }
 @media(max-width:350px){

@@ -8,6 +8,51 @@ import {startCssRuleUsageTracking,checkpointCssRuleUsageBeforeReload,collectCssR
 import {midCssQaBrowserExecutable} from './lib/cssQaBrowserExecutable.mjs';
 const cli=realpathSync(execFileSync('npm',['exec','--yes','--package=playwright@1.56.1','--','which','playwright'],{encoding:'utf8'}).trim()),{chromium}=createRequire(import.meta.url)(join(dirname(dirname(cli)),'playwright'));
 const cssQaBrowserExecutable=process.env.MID_CHROMIUM_EXECUTABLE||midCssQaBrowserExecutable();
+const locationOptionEvidence=[];
+async function verifyLocationFavoriteOption(page,context,cssSession,{width,theme}){
+ const name='Standort: aktuelle Position',description='Blendet den Geräteort im Schnellzugriff ein. Der Standort-Button bestimmt die Position bei Bedarf neu.',selector='.favorite-location-option input[type="checkbox"]';
+ const option=page.locator('.favorite-location-option'),input=option.locator('input[type="checkbox"]'),title=option.getByText(name,{exact:true}),cdp=await context.newCDPSession(page),states=[];
+ const pointerMedia=()=>page.evaluate(()=>({maxTouchPoints:navigator.maxTouchPoints,fine:matchMedia('(pointer: fine)').matches,coarse:matchMedia('(pointer: coarse)').matches,hover:matchMedia('(hover: hover)').matches,anyFine:matchMedia('(any-pointer: fine)').matches,anyCoarse:matchMedia('(any-pointer: coarse)').matches,anyHover:matchMedia('(any-hover: hover)').matches}));
+ const trackChanges=()=>input.evaluate(element=>{window.midLocationOptionChanges=[];element.addEventListener('change',event=>window.midLocationOptionChanges.push({checked:element.checked,trusted:event.isTrusted}))});
+ const record=async(phase,checked,count)=>{
+  await page.waitForFunction(({selector,checked})=>{const input=document.querySelector(selector);return input?.checked===checked&&localStorage.getItem('mid:locationTrackingFirst')===(checked?'1':'0')},{selector,checked});
+  const {root}=await cdp.send('DOM.getDocument'),{nodeId}=await cdp.send('DOM.querySelector',{nodeId:root.nodeId,selector}),{nodes}=await cdp.send('Accessibility.getPartialAXTree',{nodeId,fetchRelatives:false}),ax=nodes.find(node=>node.role?.value==='checkbox');
+  const dom=await input.evaluate(element=>({checked:element.checked,persisted:localStorage.getItem('mid:locationTrackingFirst'),labels:[...element.labels].map(label=>label.textContent.trim()),changes:window.midLocationOptionChanges}));
+  assert.equal(ax?.name?.value,name,'Native checkbox exposes the visible option name');
+  assert.equal(ax?.description?.value,description,'Native checkbox exposes its separate description');
+  assert.equal(ax.properties.find(property=>property.name==='checked')?.value?.value,String(checked),'AX checked state follows the native checkbox');
+  assert.ok(dom.labels.includes(name),'Visible option title is a native checkbox label');
+  assert.equal(dom.changes.length,count,`${phase}: exactly one change per activation`);
+  assert.ok(dom.changes.every(event=>event.trusted),`${phase}: browser input must produce trusted change events`);
+  states.push({phase,ax:{role:ax.role.value,name:ax.name.value,description:ax.description.value,checked:ax.properties.find(property=>property.name==='checked').value.value},dom});
+ };
+ try{
+  await input.waitFor({state:'attached'});await trackChanges();await record('initial',false,0);
+  assert.equal(await page.getByRole('checkbox',{name,exact:true}).count(),1,'One uniquely named current-location option');
+  await title.click();await record('visible-label-click',true,1);
+  await page.keyboard.press('Shift+Tab');await page.keyboard.press('Tab');
+  assert.equal(await input.evaluate(element=>document.activeElement===element),true,'Native checkbox is reachable with Tab');
+  const focus=await input.evaluate(element=>{const visual=element.nextElementSibling,style=getComputedStyle(visual),rect=visual.getBoundingClientRect();return{visible:element.matches(':focus-visible'),outlineStyle:style.outlineStyle,outlineWidth:parseFloat(style.outlineWidth),insideViewport:rect.top>=0&&rect.left>=0&&rect.bottom<=innerHeight&&rect.right<=innerWidth,unobscured:visual.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2))}});
+  assert.ok(focus.visible&&focus.outlineStyle!=='none'&&focus.outlineWidth>=2,'Keyboard focus has a visible switch outline');
+  assert.ok(focus.insideViewport&&focus.unobscured,'Focused switch is visible and unobscured');
+  await page.keyboard.press('Space');await record('native-space',false,2);
+  // Native CDP touch input preserves the suite's original fine-pointer/hover contexts.
+  const mediaBeforeTouch=await pointerMedia();await title.scrollIntoViewIfNeeded();const box=await title.boundingBox();assert.ok(box&&box.width>0&&box.height>0,'Visible label has a touch point');let touchActive=false,mediaAfterTouch;
+  try{
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+box.width/2,y:box.y+box.height/2}]});touchActive=true;
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});touchActive=false;
+  }finally{
+   if(touchActive)await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+   mediaAfterTouch=await pointerMedia();assert.deepEqual(mediaAfterTouch,mediaBeforeTouch,'Native touch input must preserve pointer/hover media and maxTouchPoints');
+  }
+  await record('visible-label-touch',true,3);
+  await checkpointCssRuleUsageBeforeReload(cssSession);await page.reload();await page.getByRole('button',{name:'Verwalten',exact:true}).click();await option.waitFor({state:'visible',timeout:15000});
+  await trackChanges();await record('persisted-after-reload',true,0);
+  await title.click();await record('restore-off',false,1);
+  locationOptionEvidence.push({viewport:[width,width===844?390:1000],theme,focus,mediaBeforeTouch,mediaAfterTouch,states});
+  console.log(`Location favorite ${width}/${theme}: AX name/description/state, label click, Tab/Space, touch and reload persistence passed`);
+ }finally{await cdp.detach()}
+}
 // Use a verified local Chromium when present; otherwise install the pinned Playwright browser.
 if(process.env.GITHUB_ACTIONS==='true'&&!cssQaBrowserExecutable)execFileSync('node',[cli,'install','chromium'],{stdio:'inherit',timeout:240000});
 const now=Date.UTC(2026,9,12,10,10),start=Date.UTC(2026,9,12,11),time=Array.from({length:30},(_,i)=>new Date(start+i*3600000).toISOString().slice(0,16));
@@ -44,7 +89,7 @@ try{
   await checkpointCssRuleUsageBeforeReload(cssSession);await page.reload();await page.waitForFunction(()=>document.querySelectorAll('.li-place').length===2);assert.equal(await page.getByLabel('Umkreis',{exact:true}).inputValue(),'30');assert.equal(await page.getByLabel('Zeitraum',{exact:true}).inputValue(),'6');assert.equal(await page.getByLabel('Profil',{exact:true}).inputValue(),'outdoor');
   for(const height of await page.locator('.li-tabs button,.li-controls button,.li-controls select,.li-manage,.li-place header button').evaluateAll(es=>es.map(e=>e.getBoundingClientRect().height)))assert.ok(height>=44);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,`${width}/${theme} overflow`);
   if(width===390||width===1536){
-   await page.getByRole('button',{name:'Verwalten',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Einstellungen',exact:true});await dialog.waitFor();await dialog.locator('.settings-content').getByText('Favoriten',{exact:false}).first().waitFor({state:'visible',timeout:15000});assert.match(await dialog.locator('.settings-content').innerText(),/Favoriten/,'Favoritenverwaltung muss nach der asynchronen Einstellungsphase sichtbar sein');assert.match(await dialog.locator('.settings-nav button[aria-current="page"]').innerText(),/Orte & Profile/,'Verwalten muss zum Favoritenbereich führen');await page.getByRole('button',{name:'Einstellungen schließen',exact:true}).click();
+   await page.getByRole('button',{name:'Verwalten',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Einstellungen',exact:true});await dialog.waitFor();await dialog.locator('.settings-content').getByText('Favoriten',{exact:false}).first().waitFor({state:'visible',timeout:15000});assert.match(await dialog.locator('.settings-content').innerText(),/Favoriten/,'Favoritenverwaltung muss nach der asynchronen Einstellungsphase sichtbar sein');assert.match(await dialog.locator('.settings-nav button[aria-current="page"]').innerText(),/Orte & Profile/,'Verwalten muss zum Favoritenbereich führen');await verifyLocationFavoriteOption(page,context,cssSession,{width,theme});await page.getByRole('button',{name:'Einstellungen schließen',exact:true}).click();
    await page.locator('.li-place header button').first().click();await page.waitForFunction(()=>document.querySelector('[aria-label=Hauptnavigation] button[aria-label=Aktuell]')?.getAttribute('aria-current')==='page');await page.getByRole('button',{name:'Meine Orte öffnen',exact:true}).click();await page.waitForSelector('.li-place');assert.equal(await page.getByLabel('Umkreis',{exact:true}).inputValue(),'30');
    const nav=page.getByRole('navigation',{name:'Hauptnavigation'});await nav.getByRole('button',{name:'Vorhersage',exact:true}).click();const radar=page.getByRole('region',{name:'Prognoseänderungen',exact:true});await radar.waitFor();await radar.locator(':scope > .module-shell-toggle').click();await page.waitForSelector('.prognose-radar');assert.equal(await page.locator('.forecast-cockpit .model-change-radar').count(),0,'Embedded analysis must not duplicate the main radar');assert.equal(await radar.locator(':scope > .module-shell-toggle').getAttribute('aria-expanded'),'true');const analysis=page.getByRole('button',{name:'Ensemble-Analyse öffnen',exact:true});if(await analysis.count()){await analysis.click();await page.waitForSelector('.cockpit-analysis-panel');assert.equal(await page.locator('.forecast-cockpit .model-change-radar').count(),0,'One radar even while detailed Ensemble analysis is open');}
    await checkpointCssRuleUsageBeforeReload(cssSession);await page.reload();await page.waitForSelector('.prognose-radar');assert.equal(await page.locator('.forecast-cockpit .model-change-radar').count(),0,'Embedded analysis must not duplicate the main radar');assert.equal(await page.getByRole('region',{name:'Prognoseänderungen',exact:true}).locator(':scope > .module-shell-toggle').getAttribute('aria-expanded'),'true');
@@ -55,6 +100,7 @@ try{
  }
  const report={schema:'mid.css-coverage-diagnostic.v1',sourceSha:process.env.GITHUB_SHA||null,scope:'Vite development fixture, not production CSS; favorites, settings, Current, forecast/radar and map fallback plus favorites at all configured widths',cases:cssCoverage};
  mkdirSync(join(process.cwd(),'artifacts'),{recursive:true});writeFileSync(join(process.cwd(),'artifacts','css-app-coverage.json'),JSON.stringify(report,null,2)+'\n');
+ const locationEvidenceDirectory=process.env.MID_FAVORITE_QA_EVIDENCE_DIR||join(process.cwd(),'artifacts');mkdirSync(locationEvidenceDirectory,{recursive:true});writeFileSync(join(locationEvidenceDirectory,'favorite-location-option.json'),JSON.stringify({schema:'mid.favorite-location-option-qa.v1',browser:browser.version(),executable:cssQaBrowserExecutable||'Playwright default',scope:'Actual App in Vite fixture with synthetic weather/cache responses; original mouse media profiles, keyboard and native CDP touch input without media emulation changes; not physical-device or VoiceOver QA',cases:locationOptionEvidence},null,2)+'\n');
  const raw=cssCoverage.reduce((n,item)=>n+item.sheets.reduce((sum,css)=>sum+css.rawBytes,0),0),used=cssCoverage.reduce((n,item)=>n+item.sheets.reduce((sum,css)=>sum+css.usedBytes,0),0);
  const summary={cases:cssCoverage.length,rawStyleBytesAcrossIndependentCases:raw,usedRuleBytesAcrossIndependentCases:used,hasCoverage:raw>0,artifact:'artifacts/css-app-coverage.json',scope:report.scope};console.log('MID_CSS_APP_COVERAGE_DIAGNOSTIC='+JSON.stringify(summary));
  if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,'\n### MID CSS app coverage — diagnostics only\n\n'+cssCoverage.length+' Chromium viewport/theme contexts. Raw rule bytes across independent cases: '+used+'/'+raw+'. **Vite development CSS only; not full production-CSS coverage.**\n');
