@@ -214,7 +214,9 @@ Der bestehende SSR-Pflichtverifier rendert zusätzlich die echte
 `ShortTermForecast`-Komponente mit ihren Produktionsabhängigkeiten. Sieben
 zusätzliche Fälle prüfen fehlende und bekannte Temperaturen sowie eine
 ausdrücklich fehlende Viertelstunde neben weiterhin bekannten Stundenwerten.
-Die ursprünglichen 186 Fälle bleiben erhalten; der Umfang beträgt 193 Fälle.
+Die ursprünglichen 186 Fälle blieben erhalten; nach diesem Zwischenschritt
+betrug der Umfang 193 Fälle. Der aktuelle Gesamtstand nach der nachfolgenden
+Intervallkorrektur ist unten mit 199 benannten Fällen ausgewiesen.
 Die originale Rotprobe zeigte 30 Werte `–°` statt `–`. Der Browserfall
 `missing-air` verlangt zusätzlich in jedem Profil eine nichtleere vollständige
 Temperaturzeile mit exakt `–`.
@@ -257,13 +259,21 @@ Punktwerte an ihrem angezeigten Zeitpunkt; ihre Methode ist keine Behauptung
 einer homogenen gesamten Stunde. Kernel, UTCI-Domänen, Schwellen und
 Strahlungsnäherung bleiben unverändert.
 
-Die ergänzte Prüfung muss die tatsächliche Builder- und Renderer-Kette mit
-expliziten Viertelstunden verwenden: UTCI mit innerer Datenlücke, echter
+Der aktuelle SSR-Verifier enthält **199 benannte Prüffälle**: die bisherigen
+193 einschließlich der Böenprüfungen und sieben Temperaturanzeigefälle sowie
+sechs zusätzliche Intervallfälle. Die Zahl zählt erfolgreiche `check`-Aufrufe;
+Assertions und weitere Unterproben innerhalb eines solchen Falls werden nicht
+noch einmal hinzugezählt.
+
+Die ergänzte Prüfung verwendet die tatsächliche Builder- und Renderer-Kette
+mit expliziten Viertelstunden: UTCI mit innerer Datenlücke, echter
 Provider-Nullwert mit späterem UTCI sowie fehlender erster Wert mit späteren
-bekannten Werten. Homogene Verläufe, Nullwerte und bisherige stündliche
-Niederschlagsbilanzen bleiben Positivkontrollen. Ausführungszahlen, Rot- und
-Grünproben sowie der genaue Quellhead werden außerhalb dieser Notiz
-nachgewiesen. Alle vorhandenen Prüfungen und geschützten Releasegrenzen
+bekannten Werten. Hinzu kommen homogene Stunden mit erhaltener
+Niederschlagsbilanz, eine vollständig fehlende Reihe und tatsächliche
+Intervallgrenzen. Nullwerte und bisherige stündliche Niederschlagsbilanzen
+bleiben Positivkontrollen. Tatsächliche Ausführungen, Rot- und Grünproben sowie
+der genaue Quellhead werden außerhalb dieser Notiz nachgewiesen. Alle
+vorhandenen Prüfungen und geschützten Releasegrenzen
 bleiben erhalten. Lokale SSR- und Harnessprüfungen ersetzen keine native
 Browser- oder Produktionsabnahme.
 
