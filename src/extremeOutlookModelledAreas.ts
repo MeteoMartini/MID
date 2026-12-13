@@ -44,10 +44,10 @@ function representativeCell(data:ExtremeWeatherOutlook,periodId:string,hazard:Ex
  const levelIndex=contour.intensity-1,{cells,spatial}=cellsForContour(data,contour);
  const fieldCells=cells.map(item=>({...item,levelProbability:extremeProbabilityLevelsForCell(item.cell,periodId,hazard)?.[levelIndex]}));
  const contributing=fieldCells.filter((item):item is typeof item&{levelProbability:number}=>item.inside&&item.levelProbability!==undefined);
- // A contour's strongest field may have no metadata. Do not borrow another
- // hazard from a weaker neighbouring cell or a different contour component.
- const maximum=hazard==='overall'&&contributing.length?Math.max(...contributing.map(item=>item.levelProbability)):null;
- const candidates=fieldCells.filter(item=>hazard!=='overall'||maximum!==null&&item.inside&&item.levelProbability===maximum).map(item=>({...item,signal:extremeSignalForCell(item.cell,periodId,hazard,data.thresholds,contour.intensity)})).filter((item):item is typeof item&{signal:ResolvedExtremeSignal;levelProbability:number}=>item.signal!==null&&item.levelProbability!==undefined);
+ // Metadata must explain this component's field maximum at the displayed level.
+ // Never borrow a weaker cell's measurement/window or another component's signal.
+ const maximum=contributing.length?Math.max(...contributing.map(item=>item.levelProbability)):null;
+ const candidates=fieldCells.filter(item=>maximum!==null&&item.inside&&item.levelProbability===maximum).map(item=>({...item,signal:extremeSignalForCell(item.cell,periodId,hazard,data.thresholds,contour.intensity)})).filter((item):item is typeof item&{signal:ResolvedExtremeSignal;levelProbability:number}=>item.signal!==null&&item.levelProbability!==undefined);
  const contained=candidates.filter(item=>item.inside&&item.levelProbability>0);
  const metric=(contained.length?contained.sort((a,b)=>Number(b.signal?.intensity===contour.intensity)-Number(a.signal?.intensity===contour.intensity)||b.levelProbability-a.levelProbability||a.distance-b.distance):candidates.sort((a,b)=>a.distance-b.distance||Number(b.signal?.intensity===contour.intensity)-Number(a.signal?.intensity===contour.intensity)||b.levelProbability-a.levelProbability))[0];
  return metric&&spatial?{metric,spatial}:null;

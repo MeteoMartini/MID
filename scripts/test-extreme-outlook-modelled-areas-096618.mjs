@@ -178,12 +178,58 @@ try{
  const hitStatements=panelSyntax.statements.filter(node=>ts.isFunctionDeclaration(node)&&hitFunctions.has(node.name?.text)||ts.isImportDeclaration(node)&&hitImports.has(node.moduleSpecifier.text)||ts.isVariableStatement(node)&&node.declarationList.declarations.some(declaration=>declaration.name.getText(panelSyntax)==='HAZARD_LABELS'));
  assert.equal(hitStatements.filter(ts.isFunctionDeclaration).length,hitFunctions.size,'The hit-target test must keep using all actual production helpers.');
  const hitPath=path.join(tempDir,'extreme-hit-target.mjs');
- await build({stdin:{contents:hitStatements.map(node=>node.getText(panelSyntax)).join('\n')+'\nexport {buildMapData};',loader:'tsx',resolveDir:path.join(root,'src')},outfile:hitPath,bundle:true,platform:'node',format:'esm',target:'es2022',logLevel:'silent'});
- const {buildMapData}=await import(pathToFileURL(hitPath).href);
+ await build({stdin:{contents:hitStatements.map(node=>node.getText(panelSyntax)).join('\n')+'\nexport {buildMapData,signalMetricSummary};',loader:'tsx',resolveDir:path.join(root,'src')},outfile:hitPath,bundle:true,platform:'node',format:'esm',target:'es2022',logLevel:'silent'});
+ const {buildMapData,signalMetricSummary}=await import(pathToFileURL(hitPath).href);
  const payloadFor=(period,thresholds=data.thresholds)=>({...data,thresholds,cells:cells.map(cell=>({...cell,periods:{'0-6':structuredClone(period)}}))});
  const hitSummary=payload=>buildMapData(payload,'0-6','overall','km/h').features.map(({properties})=>({hazard:properties.hazard,intensity:properties.intensity,probability:properties.probability}));
  const reviewCases=[];
  const reviewCase=(name,check)=>{try{check();reviewCases.push({name,pass:true})}catch(error){reviewCases.push({name,pass:false,error:error.message.slice(0,800)})}};
+ const separatedComponents=(hazard,westMetadata)=>{
+  const componentCells=[];
+  for(let row=0;row<5;row++)for(let col=0;col<12;col++){
+   const west=(row===1||row===2)&&(col===1||col===2),east=(row===1||row===2)&&(col===8||col===9),probability=west?80:east?70:0,region=west?'west':east?'east':'gap';
+   const hazards=east||west&&westMetadata?{[hazard]:{...legacySignal(2,probability),drivers:[`${region}-I2-provenance`]}}:{};
+   componentCells.push({...cells[0],id:`component-${row}-${col}`,row,col,lat:54-row,lon:6+col,region,periods:{'0-6':{hazards,probabilityFields:{[hazard]:[probability,probability,0,0]}}}});
+  }
+  return{...data,cells:componentCells,grid:{rows:5,cols:12,latStep:1,lonStep:1,pointCount:componentCells.length,bounds:{north:54,south:50,west:6,east:17}}};
+ };
+ const componentSummary=set=>set.areas.map(area=>({region:area.region,sourceRegion:area.cell.region,hazard:area.signal.hazard,intensity:area.intensity,probability:area.probability,drivers:area.signal.drivers})).sort((a,b)=>a.region.localeCompare(b.region));
+ for(const hazard of ['thunderstorm','rain','wind','snow','ice']){
+  const completeComponents=separatedComponents(hazard,true),missingComponents=separatedComponents(hazard,false);
+  const completeSet=buildExtremeOutlookContourSet(completeComponents,'0-6',hazard),missingSet=buildExtremeOutlookContourSet(missingComponents,'0-6',hazard);
+  const east={region:'east',sourceRegion:'east',hazard,intensity:2,probability:70,drivers:['east-I2-provenance']},west={region:'west',sourceRegion:'west',hazard,intensity:2,probability:80,drivers:['west-I2-provenance']};
+  reviewCase(`4901774151-${hazard}-no-outside-metadata`,()=>{
+   assert.deepEqual(missingSet.contours.filter(contour=>contour.intensity===2).map(contour=>contour.probability).sort((a,b)=>a-b),[70,80],'Both disconnected original field maxima must remain rendered.');
+   assert.deepEqual(missingSet.contours,completeSet.contours,'Signal metadata availability must not alter the original contours.');
+   assert.deepEqual(missingSet.hatchContours,completeSet.hatchContours,'Signal metadata availability must not alter hatching.');
+   assert.equal(buildMapData(missingComponents,'0-6',hazard,'km/h').features.length,4,'The actual panel must retain the four supported east-cell hit targets.');
+   assert.deepEqual(componentSummary(missingSet),[east],'An unannotated western contour must not borrow signal metadata from the separate eastern component.');
+  });
+  reviewCase(`4901774151-${hazard}-separate-inside-metadata`,()=>{
+   assert.deepEqual(componentSummary(completeSet),[east,west],'Each component must keep its own valid inside signal and original maximum.');
+   assert.equal(buildMapData(completeComponents,'0-6',hazard,'km/h').features.length,8,'Both components retain all actual panel hit targets when metadata is present.');
+  });
+ }
+ const peakThresholds={...data.thresholds,rain:{...data.thresholds.rain,levels:[{values:{6:20,24:40}},{values:{6:35,24:60}},{values:{6:60,24:90}},{values:{6:90,24:140}}]}};
+ const connectedRainPeak=peakMetadata=>({...data,thresholds:peakThresholds,cells:cells.map(cell=>{
+  const peak=(cell.row===2||cell.row===3)&&(cell.col===3||cell.col===4),probability=peak?80:50;
+  const metrics=peak?{rainI2Mean:48,rainI2Spread:7,rainI2WindowHours:24}:{rainI2Mean:12,rainI2Spread:3,rainI2WindowHours:6};
+  return{...cell,periods:{'0-6':{hazards:!peak||peakMetadata?{rain:{...legacySignal(2,probability),metrics}}:{},probabilityFields:{rain:[probability,probability,0,0]}}}};
+ })});
+ const completePeak=buildExtremeOutlookContourSet(connectedRainPeak(true),'0-6','rain'),missingPeak=buildExtremeOutlookContourSet(connectedRainPeak(false),'0-6','rain');
+ reviewCase('4901774151-inside-weaker-window-cannot-explain-missing-maximum',()=>{
+  assert.ok(missingPeak.contours.some(contour=>contour.intensity===2&&contour.probability===80),'The connected original 80% field maximum remains plotted.');
+  assert.deepEqual(missingPeak.contours,completePeak.contours);assert.deepEqual(missingPeak.hatchContours,completePeak.hatchContours);
+  const details=missingPeak.areas.map(area=>({probability:area.signal.probability,sourceProbability:area.cell.periods['0-6'].probabilityFields.rain[1],panelSummary:signalMetricSummary(area.signal,'km/h')}));
+  assert.deepEqual(details,[],'A weaker inside 50%/6h signal cannot explain an unannotated 80% maximum or supply its accumulation-window evidence.');
+ });
+ reviewCase('4901774151-inside-maximum-keeps-own-24h-evidence',()=>{
+  assert.equal(completePeak.areas.length,1,'The connected annotated maximum must retain one displayed area.');
+  const area=completePeak.areas[0];
+  assert.deepEqual([area.intensity,area.probability,area.cell.periods['0-6'].probabilityFields.rain[1],area.signal.metrics.windowHours,area.signal.metrics.thresholdMm,area.signal.metrics.rainMm],[2,80,80,24,60,48]);
+  const summary=signalMetricSummary(area.signal,'km/h');
+  assert.ok(/60.*mm\/24 h/.test(summary)&&/48.*mm\/24 h/.test(summary)&&!summary.includes('6 h'),'The actual panel formatter must keep the maximum cell\'s own 24h threshold and accumulation.');
+ });
  reviewCase('4901504008-overall-max-without-metadata',()=>{
   const missingMax=payloadFor({hazards:{rain:legacySignal(2,50)},probabilityFields:{rain:[50,50,0,0],wind:[80,80,0,0]}});
   const contourSet=buildExtremeOutlookContourSet(missingMax,'0-6','overall');

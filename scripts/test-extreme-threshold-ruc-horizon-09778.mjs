@@ -50,6 +50,6 @@ assert.ok(contract.includes('+24–48 h bleibt vollständig beim ICON-D2-/EPS-Pf
 // UI must compare the displayed model metric with the exact I-level threshold.
 for(const token of ['I${signal.intensity}','Intensitätsschwelle','EPS-Streuung Akkumulation','thresholdMetricsForContour','thresholdProbability'])assert.ok(panel.includes(token)||areas.includes(token)||signals.includes(token),`Threshold-vs-model UI integrity missing: ${token}`);
 assert.ok(areas.includes('metrics:thresholdMetricsForContour(data,representative.metric.signal,contour.intensity,contour.probability)'),'Contour intensity rewrites must also rewrite threshold evidence.');
-assert.ok(areas.includes('return extremeThresholdMetricsForSignal(data.thresholds,signal,intensity,probability)')&&signals.includes('metrics.thresholdProbability=probability'),'Contour and hit-target threshold evidence must pass through the shared resolver.');
+assert.ok(areas.includes('return extremeThresholdMetricsForSignal(data.thresholds,signal,intensity,probability)')&&signals.includes('metrics.thresholdProbability=probability')&&signals.includes('metrics:extremeThresholdMetricsForSignal(thresholds,signal,intensity,probability)'),'Contour and hit-target threshold evidence must pass through the shared resolver.');
 
 console.log('Extreme-weather I/P threshold and full-run RUC horizon regression passed.');
