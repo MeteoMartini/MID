@@ -1,9 +1,10 @@
-import {spawnSync} from 'node:child_process';
+import {execFileSync,spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
+import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 import {regressionSuite} from './regression-suite.mjs';
 import {mapBrowserCases,mapBrowserRunPlan,mapBrowserMemoryProbe,mapBrowserCaseConcurrency,mapBrowserSurroundingsCases} from './map-browser-shards.mjs';
 import {REGRESSION_HEAVY_SHARDS,REGRESSION_SHARD_NAMES,regressionShardPlan} from './regression-shards.mjs';
@@ -85,20 +86,29 @@ const shorttermArtifacts=[
  'shortterm-1024-light-classic-missing.png',
 ];
 // Compare the parsed executable program, not filenames in comments or unused
-// arrays. This binds the unconditional original verifier, exact seven-file loop,
-// actual per-file read, nonempty check and PNG bytes without executing Chromium.
+// arrays. This binds the awaited original verifier, exact seven-file loop,
+// fresh identity, per-file read, nonempty check and PNG bytes without Chromium.
 const requiredArtifactProgram=[
  "import assert from 'node:assert/strict';",
  "import {readFile} from 'node:fs/promises';",
- "import './verify-shortterm-utci-browser.mjs';",
+ "import {readShortTermBrowserIdentity,verifyShortTermUtciBrowser} from './verify-shortterm-utci-browser.mjs';",
+ 'await verifyShortTermUtciBrowser();',
+ 'const identity=await readShortTermBrowserIdentity();',
  "const artifacts=new URL('../artifacts/shortterm-utci-browser/',import.meta.url);",
  'const files=[',...shorttermArtifacts.map(name=>" '"+name+"',"),'];',
  'for(const name of files){',
  ' const bytes=await readFile(new URL(name,artifacts));',
  ' assert.ok(bytes.length>0,`Missing or empty ShortTerm browser artifact: ${name}`);',
+ " if(name==='results.json'){",
+ "  const report=JSON.parse(bytes.toString('utf8'));",
+ "  assert.equal(report.schema,'mid.shortterm-utci-browser-results.v1','ShortTerm browser report schema must be explicit');",
+ "  for(const key of ['head','sourceHead','eventSha','provenance'])assert.deepEqual(report[key],identity[key],`ShortTerm browser report identity mismatch: ${key}`);",
+ "  assert.equal(report.profiles,24,'All ShortTerm browser profiles remain required');",
+ "  assert.equal(report.scenarios,168,'All ShortTerm browser scenarios remain required');",
+ ' }',
  " if(name.endsWith('.png'))assert.deepEqual([...bytes.subarray(0,8)],[137,80,78,71,13,10,26,10],`Invalid PNG artifact: ${name}`);",
  '}',
- "console.log('All seven original ShortTerm browser artifacts are present; native run/attempt metadata binds their source.');",
+ "console.log('All seven original ShortTerm browser artifacts and their checkout/event identities are consistent; independent native artifact binding remains required.');",
 ].join('\n');
 function artifactProgram(source){
  const ast=ts.createSourceFile('browser-artifacts.mjs',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
@@ -122,10 +132,93 @@ for(const mutation of [
  shorttermWrapper.replace('[137,80,78,71,13,10,26,10]','[137,80,78,71,13,10,26,11]'),
  shorttermWrapper.replace('for(const name of files)','process.exit(0);for(const name of files)'),
  shorttermWrapper.slice(0,readLoop.getStart(wrapperAst))+'try{'+readLoop.getText(wrapperAst)+'}catch{}'+shorttermWrapper.slice(readLoop.end),
+ shorttermWrapper.replace('await verifyShortTermUtciBrowser();',''),
+ shorttermWrapper.replace('await verifyShortTermUtciBrowser();','void verifyShortTermUtciBrowser();'),
+ shorttermWrapper.replace('await verifyShortTermUtciBrowser();','if(false)await verifyShortTermUtciBrowser();'),
+ shorttermWrapper.replace('await verifyShortTermUtciBrowser();','await verifyShortTermUtciBrowser();await verifyShortTermUtciBrowser();'),
+ shorttermWrapper.replace("if(name==='results.json')",'if(false)'),
+ shorttermWrapper.replace('identity[key]','report[key]'),
 ]){
  assert.notEqual(mutation,shorttermWrapper,'Effective artifact-read/PNG mutation required');
  assert.equal(artifactReadLoopFailClosed(mutation),false,'Missing, bypassed, forged or caught artifact checks must fail closed.');
 }
+// Importing the real shared reader must have no browser, process, server or file
+// side effects. The child's traps fail before any accidental install can occur.
+const browserVerifierUrl=pathToFileURL(path.join(root,'scripts/verify-shortterm-utci-browser.mjs')).href;
+const importProbe=spawnSync(process.execPath,['--input-type=module','-e',[
+ "import assert from 'node:assert/strict'; import cp from 'node:child_process'; import fs from 'node:fs/promises';",
+ "import http from 'node:http'; import https from 'node:https'; import net from 'node:net'; import {syncBuiltinESMExports} from 'node:module';",
+ "const blocked=()=>{throw Error('Reader import executed a verifier side effect')};",
+ "for(const key of ['execFileSync','execSync','spawnSync','spawn','execFile','exec','fork'])cp[key]=blocked;",
+ "for(const key of ['readFile','writeFile','mkdir','realpath'])fs[key]=blocked; http.createServer=blocked; https.createServer=blocked; net.createServer=blocked; syncBuiltinESMExports();",
+ 'const module=await import('+JSON.stringify(browserVerifierUrl)+');',
+ "assert.equal(typeof module.readShortTermBrowserIdentity,'function'); assert.equal(typeof module.verifyShortTermUtciBrowser,'function'); console.log('READER_IMPORT_ONLY');",
+].join('\n')],{cwd:root,encoding:'utf8',timeout:10000,env:{...process.env,PATH:'',GITHUB_ACTIONS:'true',GITHUB_EVENT_PATH:'/nonexistent-shortterm-import-event.json'}});
+assert.equal(importProbe.status,0,importProbe.stderr||importProbe.error?.message);
+assert.equal(importProbe.stdout.trim(),'READER_IMPORT_ONLY','Shared reader import must not execute the browser verifier');
+const {readShortTermBrowserIdentity}=await import(browserVerifierUrl);
+const fixtureRoot=await mkdtemp(path.join(tmpdir(),'mid-shortterm-identity-'));
+const git=(...args)=>execFileSync('git',['-C',fixtureRoot,'-c','commit.gpgSign=false',...args],{encoding:'utf8',input:'',timeout:5000,stdio:['pipe','pipe','pipe'],env:{...process.env,GIT_AUTHOR_NAME:'MID identity fixture',GIT_AUTHOR_EMAIL:'fixture@example.invalid',GIT_COMMITTER_NAME:'MID identity fixture',GIT_COMMITTER_EMAIL:'fixture@example.invalid'}}).trim();
+let identityRejects=0;
+try{
+ git('init','--quiet');const tree=git('hash-object','-w','-t','tree','--stdin');
+ const base=git('commit-tree',tree,'-m','base'),head=git('commit-tree',tree,'-p',base,'-m','head');
+ const merge=git('commit-tree',tree,'-p',base,'-p',head,'-m','synthetic'),reversed=git('commit-tree',tree,'-p',head,'-p',base,'-m','reversed parents');
+ const own={id:1305110795,full_name:'MeteoMartini/MID'},eventPath=path.join(fixtureRoot,'event.json');
+ const prEvent={repository:own,number:1181,pull_request:{number:1181,head:{sha:head,repo:own},base:{sha:base,repo:own},merge_commit_sha:merge}};
+ const native={GITHUB_ACTIONS:'true',GITHUB_REPOSITORY:'MeteoMartini/MID',GITHUB_REPOSITORY_ID:'1305110795',GITHUB_EVENT_NAME:'pull_request',GITHUB_EVENT_PATH:eventPath,GITHUB_SHA:merge,GITHUB_REF:'refs/pull/1181/merge',HEAD_SHA:'f'.repeat(40)};
+ async function observe(checkout,event,env=native){git('update-ref','HEAD',checkout);await writeFile(eventPath,JSON.stringify(event));return readShortTermBrowserIdentity({root:fixtureRoot,env});}
+ git('update-ref','HEAD',head);
+ const local=await readShortTermBrowserIdentity({root:fixtureRoot,env:{GITHUB_SHA:'f'.repeat(40),HEAD_SHA:'e'.repeat(40)}});
+ assert.deepEqual([local.head,local.sourceHead,local.eventSha],[head,head,null],'Local provenance must come from Git, not arbitrary environment hints');
+ const direct=await observe(head,prEvent);
+ assert.deepEqual([direct.head,direct.sourceHead,direct.eventSha],[head,head,merge],'Draft source checkout and synthetic event remain distinct');
+ const synthetic=await observe(merge,prEvent);
+ assert.deepEqual([synthetic.head,synthetic.sourceHead,synthetic.eventSha],[merge,head,merge],'Synthetic checkout must bind both PR parents');
+ const dispatch=await observe(head,{repository:own,ref:'main',inputs:{expected_event_sha:head}},{...native,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:head,GITHUB_REF:'refs/heads/main'});
+ assert.deepEqual([dispatch.head,dispatch.sourceHead,dispatch.eventSha],[head,head,head],'Installer/manual dispatch binds its actual event checkout');
+ const pushed=await observe(head,{repository:own,after:head,ref:'refs/heads/main'},{...native,GITHUB_EVENT_NAME:'push',GITHUB_SHA:head,GITHUB_REF:'refs/heads/main'});
+ assert.deepEqual([pushed.head,pushed.sourceHead,pushed.eventSha],[head,head,head]);
+ const negatives=[
+  ['forged event SHA',head,prEvent,{...native,GITHUB_SHA:'f'.repeat(40)}],
+  ['unrelated PR head',head,{...prEvent,pull_request:{...prEvent.pull_request,head:{sha:'f'.repeat(40),repo:own}}},native],
+  ['wrong synthetic base',merge,{...prEvent,pull_request:{...prEvent.pull_request,base:{sha:'f'.repeat(40),repo:own}}},native],
+  ['wrong PR ref',head,prEvent,{...native,GITHUB_REF:'refs/pull/1182/merge'}],
+  ['missing native event',head,prEvent,{...native,GITHUB_EVENT_PATH:path.join(fixtureRoot,'missing.json')}],
+  ['foreign event repository',head,{...prEvent,repository:{...own,id:1}},native],
+  ['wrong PR number',head,{...prEvent,number:1182},native],
+  ['missing direct-checkout event binding',head,{...prEvent,pull_request:{...prEvent.pull_request,merge_commit_sha:null}},native],
+  ['reversed synthetic parents',reversed,{...prEvent,pull_request:{...prEvent.pull_request,merge_commit_sha:reversed}},{...native,GITHUB_SHA:reversed}],
+  ['wrong dispatch ref',head,{repository:own,ref:'other',inputs:{}},{...native,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:head,GITHUB_REF:'refs/heads/main'}],
+  ['wrong installer event input',head,{repository:own,ref:'main',inputs:{expected_event_sha:'f'.repeat(40)}},{...native,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:head,GITHUB_REF:'refs/heads/main'}],
+  ['wrong push event',head,{repository:own,ref:'refs/heads/main',after:'f'.repeat(40)},{...native,GITHUB_EVENT_NAME:'push',GITHUB_SHA:head,GITHUB_REF:'refs/heads/main'}],
+ ];
+ for(const [label,checkout,event,env] of negatives){await assert.rejects(()=>observe(checkout,event,env),undefined,label);identityRejects++;}
+}finally{await rm(fixtureRoot,{recursive:true,force:true});}
+// Exercise the actual wrapper's report checks. Only its expensive browser entry
+// is replaced; the shared identity reader still uses this real Git/event context.
+const reportIdentity=await readShortTermBrowserIdentity(),artifactRoot=await mkdtemp(path.join(tmpdir(),'mid-shortterm-report-'));
+const dataModule=source=>'data:text/javascript;base64,'+Buffer.from(source).toString('base64');
+const browserAdapter=dataModule('export {readShortTermBrowserIdentity} from '+JSON.stringify(browserVerifierUrl)+'; export async function verifyShortTermUtciBrowser(){}');
+const wrapperProbe=shorttermWrapper.replace("from './verify-shortterm-utci-browser.mjs'",'from '+JSON.stringify(browserAdapter)).replace("new URL('../artifacts/shortterm-utci-browser/',import.meta.url)",JSON.stringify(pathToFileURL(artifactRoot+'/').href));
+assert.notEqual(wrapperProbe,shorttermWrapper,'The metadata-only probe must avoid executing Chromium');
+let reportRejects=0;
+try{
+ for(const name of shorttermArtifacts.filter(name=>name.endsWith('.png')))await writeFile(path.join(artifactRoot,name),Buffer.from([137,80,78,71,13,10,26,10]));
+ const valid={schema:'mid.shortterm-utci-browser-results.v1',...reportIdentity,profiles:24,scenarios:168};
+ async function probe(report,tag){await writeFile(path.join(artifactRoot,'results.json'),typeof report==='string'?report:JSON.stringify(report));return import(dataModule(wrapperProbe+'\n// '+tag));}
+ await probe(valid,'valid');
+ const mutations=[
+  ['missing head',report=>{delete report.head;}],['missing sourceHead',report=>{delete report.sourceHead;}],['missing eventSha',report=>{delete report.eventSha;}],
+  ['foreign head',report=>{report.head='a'.repeat(40);}],['foreign sourceHead',report=>{report.sourceHead='b'.repeat(40);}],['foreign event',report=>{report.eventSha='c'.repeat(40);}],
+  ['forged attestation',report=>{report.provenance.signatureVerified=true;}],['wrong schema',report=>{report.schema='unbound';}],
+  ['missing profiles',report=>{report.profiles=23;}],['missing scenarios',report=>{report.scenarios=167;}],
+ ];
+ for(const [label,mutate] of mutations){const report=structuredClone(valid);mutate(report);assert.notDeepEqual(report,valid,'Effective report mutation required');await assert.rejects(()=>probe(report,label),undefined,label);reportRejects++;}
+ await assert.rejects(()=>probe('{not JSON','malformed JSON'));reportRejects++;
+}finally{await rm(artifactRoot,{recursive:true,force:true});}
+console.log(`ShortTerm identity: safe import, five valid Git/event contexts, ${identityRejects} invalid contexts and ${reportRejects} invalid report bodies checked without Chromium.`);
+
 const abCanonical=await readFile(path.join(root,'ci/github/workflows/build-parity-qualification.yml'),'utf8');
 assert.equal(abCanonical,await readFile(path.join(root,'.github/workflows/build-parity-qualification.yml'),'utf8'),'A/B workflow mirrors must remain byte-identical.');
 function shorttermArtifactStep(phase){

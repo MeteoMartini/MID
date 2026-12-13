@@ -1,18 +1,34 @@
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 
-const root=new URL('../',import.meta.url),require=createRequire(import.meta.url);
+const root=new URL('../',import.meta.url),require=createRequire(import.meta.url),ts=require('typescript-strada');
+const app=await readFile(new URL('src/App.tsx',root),'utf8'),appAst=ts.createSourceFile('App.tsx',app,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+assert.equal(appAst.parseDiagnostics.length,0,'The actual App consumer must parse');
+const forecast=appAst.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='Forecast'),cloudTooltips=[];
+assert.ok(forecast?.body,'The actual hourly Forecast consumer must exist');
+function visit(node){
+ if(ts.isJsxElement(node)&&node.openingElement.attributes.properties.some(attribute=>ts.isJsxAttribute(attribute)&&attribute.name.text==='className'&&attribute.initializer&&ts.isStringLiteral(attribute.initializer)&&attribute.initializer.text==='hour-tooltip-cloud-uvi'))cloudTooltips.push(node.getText(appAst));
+ ts.forEachChild(node,visit);
+}
+visit(forecast.body);
+assert.equal(cloudTooltips.length,1,'Execute exactly the original hourly cloud/UVI/sunshine tooltip');
 // Render the real public consumer and all its production dependencies in memory.
 // No thermal, chart, React hook or component stub supplies the result. Effects and
 // browser interaction are deliberately outside this server-rendering regression.
 const compiled=await build({
- stdin:{contents:`export {ForecastCockpit} from './src/ForecastCockpit';
+ stdin:{contents:`export {ForecastCockpit,shortTermProfileHourlyPoints} from './src/ForecastCockpit';
 export {UTCI_CATEGORIES} from './src/utci';
 export {buildShortTermForecast} from './src/ShortTermForecast';
 export {mapMinutely15} from './src/weather';
-export {finalizeForecastMinute15} from './src/forecastFusion';`,resolveDir:fileURLToPath(root),loader:'ts'},
+export {finalizeForecastMinute15} from './src/forecastFusion';
+import {cloudOktas,cloudOktasText} from './src/weather';
+import {formatUvi} from './src/format';
+import {sunshineMinutesLabel} from './src/sunshineDuration';
+import {Sun} from 'lucide-react';
+export function HourCloudTooltip({currentHour}:any){return ${cloudTooltips[0]};}`,resolveDir:fileURLToPath(root),loader:'tsx'},
  bundle:true,write:false,outfile:'shortterm-utci-ssr.cjs',platform:'node',format:'cjs',target:'es2022',jsx:'automatic',
  external:['react','react/jsx-runtime','react-dom/server'],define:{'import.meta.env':'{}'},logLevel:'silent'
 });
@@ -20,7 +36,7 @@ const module={exports:{}};
 const javascript=compiled.outputFiles.find(file=>file.path.endsWith('.cjs'));
 assert.ok(javascript,'The real consumer must compile to a JavaScript module');
 new Function('require','module','exports',javascript.text)(require,module,module.exports);
-const {ForecastCockpit,UTCI_CATEGORIES,buildShortTermForecast,mapMinutely15,finalizeForecastMinute15}=module.exports;
+const {ForecastCockpit,shortTermProfileHourlyPoints,HourCloudTooltip,UTCI_CATEGORIES,buildShortTermForecast,mapMinutely15,finalizeForecastMinute15}=module.exports;
 const {createElement}=require('react'),{renderToStaticMarkup}=require('react-dom/server');
 const epoch=Date.UTC(2026,5,21,12),H=3600000,originalNow=Date.now;
 function hours(patch=()=>({})){
@@ -71,6 +87,42 @@ let cases=0,knownHtml='';
 function check(name,run){try{run();cases++;}catch(error){error.message=`${name}: ${error.message}`;throw error;}}
 try{
  Date.now=()=>epoch;
+ for(const gust of [NaN,0,20])check(`actual builder/profile/render keeps gust ${String(gust)} with missing wind`,()=>{
+  const input=hours(()=>({wind:NaN,gust})),adjusted=buildShortTermForecast([],input,'UTC',epoch,{active:false});
+  assert.ok(adjusted.length);assert.ok(adjusted.every(point=>Number.isNaN(point.wind)&&Object.is(point.gust,gust)));
+  const profile=shortTermProfileHourlyPoints(input,adjusted,'UTC',epoch);
+  assert.ok(profile.length);assert.ok(profile.every(point=>Number.isNaN(point.wind)&&Object.is(point.gust,gust)),'Profile aggregation must preserve missing/zero/known gusts independently of wind');
+  const html=render(input);checkFiniteChart(html);
+  assert.ok(html.includes(`Wind – · Böen ${Number.isNaN(gust)?'–':`${gust} kt`}`),'The actual profile detail must display the original gust availability');
+  assert.equal(parameterPath(html,'wind').trim(),'');
+  if(Number.isNaN(gust))assert.equal(parameterPath(html,'gust').trim(),'','Missing gusts must not acquire a zero curve');
+  else assert.match(parameterPath(html,'gust'),/^M /,'A known gust, including zero, must retain its curve');
+ });
+ check('mixed real quarter-hour gusts retain their known maximum without filling missing values',()=>{
+  const input=hours(()=>({wind:NaN,gust:NaN})),gusts=[NaN,20,89.4,0],minutes=gusts.map((gust,index)=>({
+   time:new Date(epoch+(index+1)*H/4).toISOString(),epoch:epoch+(index+1)*H/4,timezone:'UTC',
+   precipitation:0,rain:0,showers:0,snowfall:0,probability:0,code:1,wind:NaN,gust
+  })),adjusted=buildShortTermForecast(minutes,input,'UTC',epoch,{active:false});
+  const actualQuarters=adjusted.filter(point=>point.precipitationIntervalStartEpoch>=epoch&&point.precipitationIntervalEndEpoch<=epoch+H);
+  assert.equal(actualQuarters.length,4);assert.deepEqual(actualQuarters.map(point=>point.gust),gusts);
+  const before=structuredClone(adjusted),profile=shortTermProfileHourlyPoints(input,adjusted,'UTC',epoch);
+  assert.equal(profile[0].gust,89.4,'The native maximum remains unrounded and unclipped despite missing neighbouring gusts');
+  assert.deepEqual(adjusted,before,'Aggregation must not mutate canonical points');
+  for(const value of [undefined,null,NaN,Infinity,-Infinity,'','0','20',false,true,-1]){
+   const missing=actualQuarters.map(point=>({...point,gust:value}));
+   assert.ok(Number.isNaN(shortTermProfileHourlyPoints(input,missing,'UTC',epoch)[0].gust),`All invalid gusts ${String(value)} must remain missing`);
+  }
+ });
+ const tooltip=cloud=>renderToStaticMarkup(createElement(HourCloudTooltip,{currentHour:{cloud,uvIndex:3.2,sunshineDuration:1200}}));
+ for(const cloud of [undefined,null,NaN,Infinity,-Infinity,'','0','50','unknown',false,true,-1,101])check(`actual hourly cloud tooltip rejects ${String(cloud)}`,()=>{
+  const html=tooltip(cloud);
+  assert.match(html,/<b>– · UVI 3 · /);assert.match(html,/<em>Bewölkung nicht verfügbar<\/em>/);
+  assert.doesNotMatch(html,/\d\/8|wolkenlos/i);assert.ok(html.includes('20 min'),'Independent sunshine duration must remain visible');
+ });
+ for(const [cloud,oktas,label]of [[0,0,'wolkenlos'],[50,4,'wolkig'],[100,8,'bedeckt']])check(`actual hourly cloud tooltip preserves ${cloud}%`,()=>{
+  const html=tooltip(cloud);assert.ok(html.includes(`<b>${oktas}/8 · UVI 3 · `));
+  assert.ok(html.includes(`<em>${label}</em>`));assert.ok(html.includes('20 min'));
+ });
  check('Complete known input renders actual UTCI',()=>{
   const html=render(hours());knownHtml=html;checkFiniteChart(html);
   assert.ok(html.includes('Keine thermische Belastung'));

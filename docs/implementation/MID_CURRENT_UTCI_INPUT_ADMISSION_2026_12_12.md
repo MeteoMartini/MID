@@ -15,7 +15,7 @@ Historische verifizierte Donorbasis war .605, Commit
 
 P0/P1-Datenintegrität: Der bisherige Current-Aufruf ersetzte fehlenden UVI durch 0, fehlenden Wind durch 0,5 m/s, fehlende Bewölkung konnte zuvor durch `Number(null)` zu 0 werden. Tagstatus und Höhe erhielten ebenfalls Defaults. Zugleich wurde UVI ausschließlich stündlich, nicht im verwendeten aktuellen Forecast-Objekt angefordert. Das kann plausibel aussehende, falsch klassifizierte thermische Werte erzeugen.
 
-Reproduktion mit tatsächlichem unverändertem UTCI-Kern: 20 °C, 50 % RH, 5 kn, klarer Tag, Höhe 0 m ergibt mit dem alten UVI-Default 0 eine MRT von 12 °C und UTCI 14,50152473 °C; mit tatsächlich bekanntem UVI 5 eine MRT von 34 °C und UTCI 21,26146766 °C. Dies belegt die Wirkung des erfundenen Eingangs, keine beobachtete Prognosefehlerstatistik.
+Historische Reproduktion des früheren Callers mit tatsächlichem unverändertem UTCI-Kern und dem damaligen gerundeten Windfaktor `kn / 1,94384`: 20 °C, 50 % RH, 5 kn, klarer Tag, Höhe 0 m ergibt mit dem alten UVI-Default 0 eine MRT von 12 °C und UTCI 14,50152473 °C; mit tatsächlich bekanntem UVI 5 eine MRT von 34 °C und UTCI 21,26146766 °C. Diese historischen Zahlen dokumentieren die Wirkung des erfundenen Eingangs. Sie sind weder eine aktuelle Zahlenabnahme der unten geänderten exakten SI-Umrechnung noch eine beobachtete Prognosefehlerstatistik.
 
 ## Änderung
 

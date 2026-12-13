@@ -1,12 +1,63 @@
 import assert from 'node:assert/strict';
-import {mkdir,realpath,writeFile} from 'node:fs/promises';
+import {mkdir,readFile,realpath,writeFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
-import {dirname,join} from 'node:path';
-import {fileURLToPath} from 'node:url';
-import {createServer} from 'vite';
-import {transform} from 'esbuild';
+import {dirname,isAbsolute,join} from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 import {midCssQaBrowserExecutable} from './lib/cssQaBrowserExecutable.mjs';
+
+// Local checkout/event consistency only: native run/attempt, artifact digests and
+// independent consumers still establish the evidence's origin and authority.
+// Importing this reader never starts the verifier, a browser or a server.
+export async function readShortTermBrowserIdentity({root=fileURLToPath(new URL('../',import.meta.url)),env=process.env}={}){
+ const git=(...args)=>execFileSync('git',['--no-replace-objects',...args],{cwd:root,encoding:'utf8',timeout:2000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']}).trim();
+ const sha=/^[a-f0-9]{40}$/,head=git('rev-parse','--verify','HEAD');
+ assert.match(head,sha,'Browser evidence requires a real checked-out commit');
+ const observed=(sourceHead,eventSha,kind,eventName)=>({head,sourceHead,eventSha,provenance:{kind,eventName,signatureVerified:false,reuseAuthorized:false,releaseAuthorized:false}});
+ if(env.GITHUB_ACTIONS!=='true')return observed(head,null,'local-git-checkout',null);
+ assert.equal(env.GITHUB_REPOSITORY,'MeteoMartini/MID','Browser evidence must identify the native repository');
+ assert.equal(env.GITHUB_REPOSITORY_ID,'1305110795','Browser evidence must identify the native repository ID');
+ assert.ok(isAbsolute(env.GITHUB_EVENT_PATH??''),'Native browser evidence requires its event payload');
+ const raw=await readFile(env.GITHUB_EVENT_PATH,'utf8');
+ assert.ok(Buffer.byteLength(raw)<=4194304,'Native browser event exceeds the bounded input size');
+ const event=JSON.parse(raw),eventSha=env.GITHUB_SHA;
+ assert.equal(event?.repository?.full_name,'MeteoMartini/MID','Event repository must match the checkout context');
+ assert.equal(event?.repository?.id,1305110795,'Event repository ID must match the checkout context');
+ assert.match(eventSha??'',sha,'Native browser evidence requires an event SHA');
+ if(env.GITHUB_EVENT_NAME==='pull_request'){
+  const pr=event.pull_request,sourceHead=pr?.head?.sha;
+  assert.ok(Number.isSafeInteger(event.number)&&event.number>0&&pr?.number===event.number,'Native browser evidence requires the matching PR number');
+  assert.match(sourceHead??'',sha,'PR event must bind the source head');
+  assert.match(pr?.base?.sha??'',sha,'PR event must bind the base head');
+  for(const side of [pr.head,pr.base]){
+   assert.equal(side.repo?.full_name,'MeteoMartini/MID','PR repository must match the native repository');
+   assert.equal(side.repo?.id,1305110795,'PR repository ID must match the native repository');
+  }
+  assert.equal(env.GITHUB_REF,`refs/pull/${event.number}/merge`,'PR event and merge ref must agree');
+  if(head===sourceHead){
+   // Draft targeted QA checks out PR.head directly. Its distinct merge-event
+   // SHA must come from the same event, never an arbitrary HEAD_SHA override.
+   if(eventSha!==head)assert.equal(pr.merge_commit_sha,eventSha,'Direct PR checkout requires an event-bound merge SHA');
+   return observed(sourceHead,eventSha,'github-pr-source-checkout','pull_request');
+  }
+  assert.equal(head,eventSha,'Synthetic PR checkout must equal the event SHA');
+  // Raw headers retain both parents even with native fetch-depth:1.
+  const parents=git('cat-file','-p',head).split('\n\n')[0].split('\n').filter(row=>row.startsWith('parent ')).map(row=>row.slice(7));
+  assert.deepEqual(parents,[pr.base.sha,sourceHead],'Synthetic merge must bind exactly the event base and source head');
+  return observed(sourceHead,eventSha,'github-pr-synthetic-merge','pull_request');
+ }
+ assert.equal(head,eventSha,'Non-PR browser checkout must equal the event commit');
+ if(env.GITHUB_EVENT_NAME==='workflow_dispatch'){
+  assert.match(env.GITHUB_REF??'',/^refs\/(?:heads|tags)\/.+/,'Dispatch requires its native Git ref');
+  assert.ok(event.ref===env.GITHUB_REF||event.ref===env.GITHUB_REF.replace(/^refs\/(?:heads|tags)\//,''),'Dispatch payload and native ref must agree');
+  for(const key of ['expected_event_sha','expected_package_sha'])if(event.inputs?.[key])assert.equal(event.inputs[key],head,'Installer input must bind the checked-out event commit');
+  return observed(head,eventSha,'github-dispatch-checkout','workflow_dispatch');
+ }
+ assert.equal(env.GITHUB_EVENT_NAME,'push','Unsupported native browser event');
+ assert.equal(event.after,head,'Push event must bind the checked-out commit');
+ assert.equal(event.ref,env.GITHUB_REF,'Push payload and native ref must agree');
+ return observed(head,eventSha,'github-push-checkout','push');
+}
 
 // Real production consumers and styles. Only data and clock are controlled.
 // This proves component behavior/reflow, not live provider or physical-device QA.
@@ -62,6 +113,9 @@ function Fixture(){const [mode,setMode]=useState('utci'),hours=hoursFor(mode);
 }
 createRoot(document.getElementById('root')).render(<Fixture/>);
 `;
+export async function verifyShortTermUtciBrowser(){
+const identity=await readShortTermBrowserIdentity();
+const {createServer}=await import('vite'),{transform}=await import('esbuild');
 const require=createRequire(import.meta.url),cli=await realpath(execFileSync('npm',['exec','--yes','--package=playwright@1.56.1','--','which','playwright'],{encoding:'utf8'}).trim()),pw=require(join(dirname(dirname(cli)),'playwright'));
 const executablePath=midCssQaBrowserExecutable();
 if(process.env.GITHUB_ACTIONS==='true'&&!executablePath)execFileSync('node',[cli,'install','chromium'],{stdio:'inherit',timeout:240000});
@@ -147,7 +201,10 @@ try{
   console.log(`ShortTerm UTCI profile ${results.length}: ${width}px ${theme} ${design} passed`);await context.close();
  }
  assert.equal(results.length,24);assert.equal(results.reduce((sum,result)=>sum+result.scenarios.length,0),168);
- await writeFile(join(artifacts,'results.json'),JSON.stringify({browserVersion:browser.version(),executablePath,scope:qaScope,profiles:results.length,scenarios:168,results},null,2));
+ assert.deepEqual(await readShortTermBrowserIdentity(),identity,'Browser checkout/event identity must remain unchanged throughout the real run');
+ await writeFile(join(artifacts,'results.json'),JSON.stringify({schema:'mid.shortterm-utci-browser-results.v1',...identity,browserVersion:browser.version(),executablePath,scope:qaScope,profiles:results.length,scenarios:168,results},null,2));
  console.log('24 responsive profiles / 168 provenance states passed; real consumers, exact rendered-time-cell touches, SVG gaps and double-font reflow.');
  console.log('Scope: meteorological component/overlay/reflow QA. General first-tap/accessibility acceptance is not claimed; Design #1150 button-center overlap remains OPEN.');
 }finally{await browser.close();await server.close();}
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await verifyShortTermUtciBrowser();

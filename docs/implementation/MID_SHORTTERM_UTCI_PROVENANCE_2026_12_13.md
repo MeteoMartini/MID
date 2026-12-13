@@ -77,6 +77,22 @@ Das bereits bestehende numerische Cloud-Clamping im vorgelagerten Finalizer
 Abwesenheitsprüfung belegt keine vollständige Rohwertzulassung dieser
 vorgelagerten Kette. Diese Grenze bleibt im gemeinsamen #1045-Scope.
 
+## Abschließender Anschluss an Profil und Stundenhinweis
+
+Eine vollständig fehlende Böenreihe bleibt nun auch bei der Stundenaggregation
+des Kurzfristprofils Missing. Der bestehende strenge Windwertvalidator erhält
+bekannte Nullwerte und gültige Böenspitzen unverändert. Im tatsächlichen
+Stunden-Tooltip werden unbekannte oder ungültige Wolkenwerte als fehlend
+angezeigt; Oktaszahl und Wolkentext benötigen einen echten endlichen Wert von
+0 bis 100 %. UVI und Sonnenscheindauer bleiben davon unabhängig sichtbar.
+Der gleiche vorhandene Pflichtverifier ergänzt 20 echte Consumerfälle zu
+den vorherigen 166 Fällen: insgesamt 186, mit erhaltenen sieben ursprünglichen
+SSR-Fällen und zusätzlichen Invalid-Gust-Unterproben. Das originale Tooltip-JSX
+wird aus der tatsächlichen Forecast-Funktion extrahiert und mit den
+Produktionsformattern gerendert; es wird kein Ersatzrenderer geprüft.
+Dieser Anschluss verändert weder den Provider-Stundenmapper noch den
+gemeinsamen Windvalidator oder die oben dokumentierten vorgelagerten Grenzen.
+
 ## Darstellung und Konsistenz
 
 Die gemeinsame Anzeige unterscheidet berechneten UTCI, endlichen Fallback und fehlenden Wert. Nur ein endlicher Wert mit UTCI-Kennung erhält eine UTCI-Belastungsklasse. Fallbacks heißen „Gefühlt“, tragen ihre Methodenbeschreibung und bleiben ohne UTCI-Klassifikation. Missing wird als Gedankenstrich mit „nicht bewertet / UTCI nicht verfügbar“ angezeigt; es erzeugt keine thermische Entwarnung.
@@ -111,6 +127,16 @@ Die ursprünglichen Wrapperprüfungen, Heavy-Zuordnungen, Swaps und Budgets blei
 erhalten. Source und beide A/B-Arme sichern sechs PNGs und `results.json`.
 Tatsächliche Laufzeit, vollständige Fälle und Uploads sind nativ zu belegen;
 lokale Vorprüfung ist keine Browser- oder P95-Evidenz.
+
+Der Browserbericht enthält jetzt den tatsächlich ausgecheckten Git-Head, den
+PR-Quellhead beziehungsweise Dispatch-Head und die native Ereignis-SHA. Direkter
+Draft-Checkout und synthetischer Merge bleiben unterscheidbar; beim Merge werden
+die beiden ursprünglichen Git-Eltern mit dem Ereignis abgeglichen. Die Identität
+wird vor und nach dem Browserlauf sowie unabhängig beim Lesen des Berichts
+geprüft. Der Import des gemeinsamen Lesers startet weder Browser noch Server.
+Fünf gültige Git-/Ereigniskontexte, zwölf ungültige Kontexte und elf ungültige
+Berichte sind lokal geprüft. Diese diagnostischen Felder erteilen keine Signatur-,
+Reuse- oder Releasefreigabe; native Originale und unabhängige Consumer bleiben Pflicht.
 
 ## Übernahme mit den parallelen Donoren
 

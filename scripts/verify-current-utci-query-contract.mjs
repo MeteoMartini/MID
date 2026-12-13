@@ -33,18 +33,28 @@ function runtime(source,fileName,names,dependencies){
 }
 
 assert.equal(declarations(weather,'weather.ts',['forecastQuery']),declarations(weatherSource,'weather.ts',['forecastQuery']),'Generated direct query must match its canonical source');
-assert.equal(declarations(worker,'worker.js',['CORE_FORECAST_CURRENT','openMeteoCoreForecast']),declarations(workerSource,'worker.js',['CORE_FORECAST_CURRENT','openMeteoCoreForecast']),'Generated Worker query must match its canonical source');
+const workerQueryDeclarations=['CORE_FORECAST_CURRENT','CORE_FORECAST_MINUTELY','CORE_FORECAST_HOURLY','CORE_FORECAST_DAILY','openMeteoCoreForecast'];
+assert.equal(declarations(worker,'worker.js',workerQueryDeclarations),declarations(workerSource,'worker.js',workerQueryDeclarations),'Generated Worker query must match its canonical source');
 
 const location={lat:50.78,lon:7.06,elevation:53,timeZone:'Europe/Berlin'};
-const mandatoryCurrent=['temperature_2m','relative_humidity_2m','dew_point_2m','apparent_temperature','is_day','precipitation','rain','showers','snowfall','weather_code','cloud_cover','cloud_cover_low','cloud_cover_mid','cloud_cover_high','pressure_msl','wind_speed_10m','wind_direction_10m','wind_gusts_10m','uv_index','visibility','cape','sunshine_duration'];
+// Independent expected sets: agreement between two production requests cannot
+// prove preservation when both omit the same field.
+const mandatoryFields={
+ current:['temperature_2m','relative_humidity_2m','dew_point_2m','apparent_temperature','is_day','precipitation','rain','showers','snowfall','weather_code','cloud_cover','cloud_cover_low','cloud_cover_mid','cloud_cover_high','pressure_msl','wind_speed_10m','wind_direction_10m','wind_gusts_10m','uv_index','visibility','cape','sunshine_duration'],
+ minutely_15:['precipitation_probability','precipitation','rain','showers','snowfall','weather_code','sunshine_duration'],
+ hourly:['temperature_2m','relative_humidity_2m','dew_point_2m','apparent_temperature','precipitation_probability','precipitation','rain','showers','snowfall','weather_code','cloud_cover','cloud_cover_low','cloud_cover_mid','cloud_cover_high','pressure_msl','wind_speed_10m','wind_direction_10m','wind_gusts_10m','uv_index','visibility','cape','lifted_index','convective_inhibition','total_column_integrated_water_vapour','is_day','sunshine_duration'],
+ daily:['weather_code','temperature_2m_max','temperature_2m_min','sunrise','sunset','moonrise','moonset','moon_phase','precipitation_sum','rain_sum','showers_sum','snowfall_sum','precipitation_hours','precipitation_probability_max','wind_speed_10m_max','wind_gusts_10m_max','wind_direction_10m_dominant','uv_index_max','sunshine_duration']
+};
 const requestContract={latitude:'50.78',longitude:'7.06',elevation:'53',timezone:'Europe/Berlin',models:'best_match',wind_speed_unit:'kn',forecast_days:'14',past_hours:'25',forecast_hours:'336',forecast_minutely_15:'24',past_minutely_15:'4'};
 function assertQuery(url){
  assert.equal(url.origin,'https://api.open-meteo.com');
  assert.equal(url.pathname,'/v1/forecast');
  for(const [name,value]of Object.entries(requestContract))assert.equal(url.searchParams.get(name),value,`Query dimension ${name}`);
- const current=url.searchParams.get('current')?.split(',')??[];
- assert.equal(new Set(current).size,current.length,'No duplicate current fields');
- assert.deepEqual([...current].sort(),[...mandatoryCurrent].sort(),'Current field set retains existing fields and requests original UVI');
+ for(const [dimension,expected]of Object.entries(mandatoryFields)){
+  const fields=url.searchParams.get(dimension)?.split(',')??[];
+  assert.equal(new Set(fields).size,fields.length,`No duplicate ${dimension} fields`);
+  assert.deepEqual([...fields].sort(),[...expected].sort(),`${dimension} field set retains every contracted field`);
+ }
  assert.ok(url.searchParams.get('hourly')?.split(',').includes('uv_index'),'Hourly UVI remains independently requested');
 }
 function fixture(value,present){
@@ -62,7 +72,7 @@ function assertCurrent(actual,original){
 }
 
 const cases=[{name:'zero',value:0,present:true},{name:'positive',value:3.7,present:true},{name:'null',value:null,present:true},{name:'missing',present:false}];
-let directRequests=0,workerRequests=0;
+let directRequests=0,workerRequests=0,sharedDeletionRejections=0;
 for(const testCase of cases){
  const directPayload=fixture(testCase.value,testCase.present),originalDirect=structuredClone(directPayload),directCalls=[];
  let cleanups=0;
@@ -105,7 +115,22 @@ for(const testCase of cases){
  assertCurrent(workerResult,originalWorker);assertCurrent(writes[0][4],originalWorker);assert.deepEqual(workerPayload,originalWorker,'Worker response input must not be mutated');
  assert.equal(workerResult._mid_core_proxy.provider,'Open-Meteo Best Match');assert.equal(workerResult._mid_core_proxy.fallback,false);
  for(const field of ['current','hourly','daily','minutely_15'])assert.equal(workerCalls[0].searchParams.get(field),directCalls[0].searchParams.get(field),`${field}: direct/Worker query parity`);
+ if(testCase.name==='zero')for(const [dimension,removed]of [
+  ['current','uv_index'],['minutely_15','sunshine_duration'],['hourly','temperature_2m'],['daily','temperature_2m_max']
+ ]){
+  const mutants=[directCalls[0],workerCalls[0]].map(original=>{
+   const changed=new URL(original);const fields=changed.searchParams.get(dimension).split(',');
+   assert.ok(fields.includes(removed),'Deletion counterexample must remove a present production field');
+   changed.searchParams.set(dimension,fields.filter(field=>field!==removed).join(','));return changed;
+  });
+  assert.equal(mutants[0].searchParams.get(dimension),mutants[1].searchParams.get(dimension),'Shared deletion still satisfies direct/Worker parity');
+  for(const mutant of mutants){
+   assert.throws(()=>assertQuery(mutant),new RegExp(`${dimension} field set`),`Shared ${dimension}/${removed} deletion must fail independently of parity`);
+   sharedDeletionRejections++;
+  }
+ }
  workerRequests+=workerCalls.length;
 }
 assert.equal(directRequests,cases.length);assert.equal(workerRequests,cases.length);
-console.log(`Current UTCI query contract: ${cases.length}/4 payload cases passed through actual direct and Worker functions; ${directRequests} direct + ${workerRequests} Worker mock requests, zero network calls. Original current UVI 0/positive/null/missing, query parity, wind/time dimensions and no hourly substitution verified.`);
+assert.equal(sharedDeletionRejections,8,'Every query dimension must reject the shared deletion on both request paths');
+console.log(`Current UTCI query contract: ${cases.length}/4 payload cases passed through actual direct and Worker functions; ${directRequests} direct + ${workerRequests} Worker mock requests, zero network calls. Complete current/minutely_15/hourly/daily field sets, ${sharedDeletionRejections} shared-deletion rejections, original current UVI 0/positive/null/missing, query parity, wind/time dimensions and no hourly substitution verified.`);

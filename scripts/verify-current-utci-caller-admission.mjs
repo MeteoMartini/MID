@@ -12,22 +12,102 @@ const appAst=ts.createSourceFile('App.tsx',app,ts.ScriptTarget.Latest,true,ts.Sc
 const current=appAst.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='Current');
 assert.ok(current?.body,'Actual Current component must exist');
 
-function declarations(statements,source,names){
- const found=new Map();
+function declarations(statements,source,names,{immutable=false}={}){
+ assert.equal(source.parseDiagnostics.length,0,'Production source must parse without errors');
+ const found=new Map(),ordered=[];
+ function retain(name,node,text){
+  assert.ok(!found.has(name),`Production declaration ${name} must be unique`);
+  found.set(name,node);ordered.push(text);
+ }
  for(const statement of statements){
-  if(ts.isFunctionDeclaration(statement)&&statement.name&&names.includes(statement.name.text))found.set(statement.name.text,statement.getText(source));
+  if(ts.isFunctionDeclaration(statement)&&statement.name&&names.includes(statement.name.text))retain(statement.name.text,statement,statement.getText(source));
   if(ts.isVariableStatement(statement))for(const declaration of statement.declarationList.declarations){
-   if(ts.isIdentifier(declaration.name)&&names.includes(declaration.name.text))found.set(declaration.name.text,`const ${declaration.getText(source)};`);
+   if(ts.isIdentifier(declaration.name)&&names.includes(declaration.name.text)){
+    const kind=statement.declarationList.flags&ts.NodeFlags.Const?'const':statement.declarationList.flags&ts.NodeFlags.Let?'let':'var';
+    retain(declaration.name.text,declaration,`${kind} ${declaration.getText(source)};`);
+   }
   }
  }
  for(const name of names)assert.ok(found.has(name),`Production declaration ${name} missing`);
- return names.map(name=>found.get(name)).join('\n');
+ if(immutable)assertImmutableCurrentBindings(statements,source,found);
+ return ordered.join('\n');
 }
-const preparation=declarations(current.body.statements,appAst,[
+function unwrapped(node){
+ while(ts.isParenthesizedExpression(node)||ts.isAsExpression(node)||ts.isTypeAssertionExpression(node)||ts.isNonNullExpression(node)||ts.isSatisfiesExpression(node))node=node.expression;
+ return node;
+}
+function bindingRoot(node){
+ node=unwrapped(node);
+ while(ts.isPropertyAccessExpression(node)||ts.isElementAccessExpression(node))node=unwrapped(node.expression);
+ return ts.isIdentifier(node)?node.text:null;
+}
+function assertImmutableCurrentBindings(statements,source,bindings){
+ function rejectReference(node,operation){
+  const name=bindingRoot(node);
+  assert.ok(!bindings.has(name),`Selected Current binding ${name}: unsupported ${operation} at line ${source.getLineAndCharacterOfPosition(node.getStart(source)).line+1}`);
+ }
+ function rejectTarget(node){
+  node=unwrapped(node);rejectReference(node,'write or mutation');
+  if(ts.isArrayLiteralExpression(node))for(const element of node.elements)rejectTarget(element);
+  if(ts.isObjectLiteralExpression(node))for(const property of node.properties){
+   if(ts.isPropertyAssignment(property))rejectTarget(property.initializer);
+   else if(ts.isShorthandPropertyAssignment(property))rejectTarget(property.name);
+   else if(ts.isSpreadAssignment(property))rejectTarget(property.expression);
+  }
+  if(ts.isSpreadElement(node))rejectTarget(node.expression);
+  if(ts.isBinaryExpression(node)&&node.operatorToken.kind===ts.SyntaxKind.EqualsToken)rejectTarget(node.left);
+ }
+ // Omitted statements may only read these bindings. Unknown receivers, aliases
+ // and direct argument escapes fail closed rather than assuming a call is pure.
+ const scalarReaders=new Set(['Number.isFinite','Math.min','Math.max','Math.round','currentUtciFieldEpochs']);
+ function inspect(node){
+  if(ts.isBinaryExpression(node)&&node.operatorToken.kind>=ts.SyntaxKind.FirstAssignment&&node.operatorToken.kind<=ts.SyntaxKind.LastAssignment){
+   rejectTarget(node.left);rejectReference(node.right,'assignment alias');
+  }
+  if((ts.isPrefixUnaryExpression(node)||ts.isPostfixUnaryExpression(node))&&[ts.SyntaxKind.PlusPlusToken,ts.SyntaxKind.MinusMinusToken].includes(node.operator))rejectTarget(node.operand);
+  if(ts.isDeleteExpression(node))rejectTarget(node.expression);
+  if((ts.isForInStatement(node)||ts.isForOfStatement(node))&&!ts.isVariableDeclarationList(node.initializer))rejectTarget(node.initializer);
+  if(ts.isVariableDeclaration(node)&&node.initializer&&!bindings.has(ts.isIdentifier(node.name)?node.name.text:null))rejectReference(node.initializer,'declaration alias');
+  if(ts.isCallExpression(node)){
+   const callee=unwrapped(node.expression);
+   if(ts.isPropertyAccessExpression(callee)||ts.isElementAccessExpression(callee))rejectReference(callee.expression,'receiver call');
+   if(!scalarReaders.has(callee.getText(source)))for(const argument of node.arguments){
+    const value=unwrapped(argument);
+    if(ts.isIdentifier(value))rejectReference(value,'unreviewed argument escape');
+    else if(ts.isSpreadElement(value))rejectReference(value.expression,'unreviewed argument spread');
+   }
+  }
+  ts.forEachChild(node,inspect);
+ }
+ for(const statement of statements)inspect(statement);
+}
+const currentBindings=[
  'c','temperatureFresh','observed','temp','modelApparentTemperature','rawHumidity','rawDewPoint',
- 'modelMoistureEpoch','selectedMoistureEpoch','moisture','hum'
-]);
-const caller=declarations(current.body.statements,appAst,['utciWindObserved','utciCloudObserved','utciResult']);
+ 'modelMoistureEpoch','selectedMoistureEpoch','moisture','hum','utciWindObserved','utciCloudObserved','utciResult'
+];
+// One extraction preserves order across preparation and the final UTCI call.
+const caller=declarations(current.body.statements,appAst,currentBindings,{immutable:true});
+assert.equal(declarations(current.body.statements,appAst,[...currentBindings].reverse(),{immutable:true}),caller,'Requested-name order must not rewrite production execution order');
+function extractMutant(text){
+ const source=ts.createSourceFile('App.tsx',text,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+ const component=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='Current');
+ assert.ok(component?.body,'Mutated production Current must still exist');
+ return declarations(component.body.statements,source,currentBindings,{immutable:true});
+}
+const callerStatement=current.body.statements.find(statement=>ts.isVariableStatement(statement)&&statement.declarationList.declarations.some(declaration=>ts.isIdentifier(declaration.name)&&declaration.name.text==='utciResult'));
+const firstBindingStatement=current.body.statements.find(statement=>ts.isVariableStatement(statement)&&statement.declarationList.declarations.some(declaration=>ts.isIdentifier(declaration.name)&&declaration.name.text==='c'));
+const callerStart=callerStatement.getStart(appAst),callerEnd=callerStatement.end,firstStart=firstBindingStatement.getStart(appAst);
+const movedCaller=extractMutant(app.slice(0,firstStart)+app.slice(callerStart,callerEnd)+'\n'+app.slice(firstStart,callerStart)+app.slice(callerEnd));
+assert.ok(movedCaller.indexOf('const utciResult=')<movedCaller.indexOf('const c='),'Moving the actual caller before its inputs must remain visible in the extracted order');
+const writeMutations=[
+ ...currentBindings.map(name=>`${name}=undefined;`),
+ 'temp+=1;','c.uv_index=0;','c["uv_index"]++;','delete c.uv_index;',
+ 'moisture.relativeHumidity=0;','({value:hum}={value:0});','[rawHumidity]=[0];',
+ 'for(hum of [0]){}','Object.assign(c,{uv_index:0});','Reflect.set(c,"uv_index",0);',
+ 'c.clear();','const selectedAlias=c;selectedAlias.uv_index=0;'
+];
+for(const mutation of writeMutations)assert.throws(()=>extractMutant(app.slice(0,callerEnd)+'\n'+mutation+'\n'+app.slice(callerEnd)),/Selected Current binding/,`Production mutation must not disappear: ${mutation}`);
+console.log(`Current extraction guards: source order retained; ${writeMutations.length} actual-body write/alias/call mutations rejected.`);
 const highlights=[];
 function visit(node){
  if(ts.isJsxSelfClosingElement(node)&&node.tagName.getText(appAst)==='CurrentUtciHighlight')highlights.push(node.getText(appAst));
@@ -54,7 +134,6 @@ export function evaluate(fixture:any){
  const {w,st=null,fresh=[],hours=[],currentForecastHour=null,air=null}=fixture;
  const fieldFresh=(field:string)=>fresh.includes(field),calls:any[]=[];
  const utciFromCurrentState=(input:any)=>{calls.push(input);return realUtciFromCurrentState(input)};
- ${preparation}
  ${caller}
  return {calls,utciResult,utciWindObserved,utciCloudObserved,temp,hum,modelApparentTemperature,modelMoistureEpoch,
   html:renderToStaticMarkup(${highlights[0]})};
