@@ -1,5 +1,5 @@
 import {buildExtremeOutlookContours,type ExtremeAreaContour} from './extremeOutlookAreaCanvas';
-import {EXTREME_HAZARDS,EXTREME_INTENSITY_COLORS,extremeProbabilityBand,extremeProbabilityLevelsForCell,extremeSignalForCell,type ExtremeHazardId,type ExtremeOutlookCell,type ExtremeWeatherOutlook,type ResolvedExtremeSignal} from './extremeWeatherOutlook';
+import {EXTREME_INTENSITY_COLORS,extremeProbabilityBand,extremeProbabilityLevelsForCell,extremeSignalForCell,extremeThresholdMetricsForSignal,type ExtremeHazardId,type ExtremeOutlookCell,type ExtremeWeatherOutlook,type ResolvedExtremeSignal} from './extremeWeatherOutlook';
 
 export type ExtremeModelledArea={
  id:string;
@@ -35,20 +35,19 @@ function displayContours(contours:ExtremeAreaContour[]){
 }
 
 function distanceTo(center:{lon:number;lat:number},cell:ExtremeOutlookCell){return(cell.lat-center.lat)**2+((cell.lon-center.lon)*Math.cos(center.lat*Math.PI/180))**2}
-function contourSignalForCell(cell:ExtremeOutlookCell,periodId:string,hazard:ExtremeHazardId,levelIndex:number):ResolvedExtremeSignal|null{
- const period=cell.periods?.[periodId];if(!period)return null;
- if(hazard!=='overall')return extremeSignalForCell(cell,periodId,hazard);
- const candidates=EXTREME_HAZARDS.flatMap(({id})=>id==='overall'?[]:[{probability:extremeProbabilityLevelsForCell(cell,periodId,id)[levelIndex],signal:extremeSignalForCell(cell,periodId,id)}]).filter(item=>item.signal&&item.probability>0).sort((a,b)=>b.probability-a.probability||Number(b.signal?.probability||0)-Number(a.signal?.probability||0));
- return candidates[0]?.signal??null;
-}
-function thresholdMetricsForContour(data:ExtremeWeatherOutlook,signal:ResolvedExtremeSignal,intensity:ExtremeAreaContour['intensity'],probability:number){const metrics={...(signal.metrics||{})},levelKey=`I${intensity}`;if(signal.hazard==='rain'){const level=data.thresholds.rain.levels[intensity-1],evidenceWindow=Number(metrics[`rain${levelKey}WindowHours`]),requested=Number.isFinite(evidenceWindow)?Math.round(evidenceWindow):Math.round(Number(metrics.thresholdWindowHours??metrics.windowHours??6)),window=level?.values?.[String(requested)]!==undefined?requested:Number(Object.keys(level?.values||{}).map(Number).find(value=>Number.isFinite(value))??6);metrics.windowHours=window;metrics.rainMm=Number(metrics[`rain${levelKey}Mean`]??metrics.rainMm);metrics.rainSpreadMm=Number(metrics[`rain${levelKey}Spread`]??metrics.rainSpreadMm);metrics.thresholdWindowHours=window;metrics.thresholdMm=level?.values?.[String(window)]}else if(signal.hazard==='wind'){const terrain=String(metrics.terrain??'lowland'),band=data.thresholds.wind.terrainBands.find(item=>item.id===terrain)??data.thresholds.wind.terrainBands[0];metrics.gustKmh=Number(metrics[`wind${levelKey}Mean`]??metrics.gustKmh);metrics.gustSpreadKmh=Number(metrics[`wind${levelKey}Spread`]??metrics.gustSpreadKmh);metrics.thresholdGustKmh=band?.levels?.[intensity-1]}else if(signal.hazard==='snow'){const level=data.thresholds.snow.levels[intensity-1],evidenceWindow=Number(metrics[`snow${levelKey}WindowHours`]),requested=Number.isFinite(evidenceWindow)?Math.round(evidenceWindow):Math.round(Number(metrics.thresholdWindowHours??metrics.windowHours??6)),window=level?.values?.[String(requested)]!==undefined?requested:Number(Object.keys(level?.values||{}).map(Number).find(value=>Number.isFinite(value))??6),multiplier=data.thresholds.snow.terrainMultipliers[String(metrics.terrain??'lowland')]??1;metrics.windowHours=window;metrics.snowCm=Number(metrics[`snow${levelKey}Mean`]??metrics.snowCm);metrics.snowSpreadCm=Number(metrics[`snow${levelKey}Spread`]??metrics.snowSpreadCm);metrics.thresholdWindowHours=window;metrics.thresholdSnowCm=Number(level?.values?.[String(window)]??0)*multiplier}else if(signal.hazard==='ice'){const level=data.thresholds.ice.levels[intensity-1];metrics.thresholdGlazeMm=level?.value;if(level?.durationHours)metrics.thresholdDurationHours=level.durationHours}else if(signal.hazard==='thunderstorm'){metrics.thresholdCapeJkg=data.thresholds.thunderstorm.capeJkg[intensity-1];metrics.thresholdLapseRateKkm=data.thresholds.thunderstorm.lapseRateKkm[intensity-1];metrics.thresholdShearMs=data.thresholds.thunderstorm.shearMs[intensity-1];metrics.thresholdHailCm=data.thresholds.thunderstorm.hailCm[intensity-1]}metrics.thresholdProbability=probability;return metrics}
+function thresholdMetricsForContour(data:ExtremeWeatherOutlook,signal:ResolvedExtremeSignal,intensity:ExtremeAreaContour['intensity'],probability:number){return extremeThresholdMetricsForSignal(data.thresholds,signal,intensity,probability)}
 function cellsForContour(data:ExtremeWeatherOutlook,contour:ExtremeAreaContour){
  const center=contourCenter(contour),cells=data.cells.map(cell=>({cell,inside:contourContains(contour,{lon:cell.lon,lat:cell.lat}),distance:distanceTo(center,cell)})),contained=cells.filter(item=>item.inside);
  return{center,cells,spatial:(contained.length?contained:cells).sort((a,b)=>a.distance-b.distance)[0]};
 }
 function representativeCell(data:ExtremeWeatherOutlook,periodId:string,hazard:ExtremeHazardId,contour:ExtremeAreaContour){
  const levelIndex=contour.intensity-1,{cells,spatial}=cellsForContour(data,contour);
- const candidates=cells.map(item=>({...item,signal:contourSignalForCell(item.cell,periodId,hazard,levelIndex),levelProbability:extremeProbabilityLevelsForCell(item.cell,periodId,hazard)[levelIndex]})).filter(item=>item.signal);
+ const fieldCells=cells.map(item=>({...item,levelProbability:extremeProbabilityLevelsForCell(item.cell,periodId,hazard)?.[levelIndex]}));
+ const contributing=fieldCells.filter((item):item is typeof item&{levelProbability:number}=>item.inside&&item.levelProbability!==undefined);
+ // A contour's strongest field may have no metadata. Do not borrow another
+ // hazard from a weaker neighbouring cell or a different contour component.
+ const maximum=hazard==='overall'&&contributing.length?Math.max(...contributing.map(item=>item.levelProbability)):null;
+ const candidates=fieldCells.filter(item=>hazard!=='overall'||maximum!==null&&item.inside&&item.levelProbability===maximum).map(item=>({...item,signal:extremeSignalForCell(item.cell,periodId,hazard,data.thresholds,contour.intensity)})).filter((item):item is typeof item&{signal:ResolvedExtremeSignal;levelProbability:number}=>item.signal!==null&&item.levelProbability!==undefined);
  const contained=candidates.filter(item=>item.inside&&item.levelProbability>0);
  const metric=(contained.length?contained.sort((a,b)=>Number(b.signal?.intensity===contour.intensity)-Number(a.signal?.intensity===contour.intensity)||b.levelProbability-a.levelProbability||a.distance-b.distance):candidates.sort((a,b)=>a.distance-b.distance||Number(b.signal?.intensity===contour.intensity)-Number(a.signal?.intensity===contour.intensity)||b.levelProbability-a.levelProbability))[0];
  return metric&&spatial?{metric,spatial}:null;
@@ -57,7 +56,7 @@ function representativeCell(data:ExtremeWeatherOutlook,periodId:string,hazard:Ex
 export function buildExtremeOutlookContourSet(data:ExtremeWeatherOutlook,periodId:string,hazard:ExtremeHazardId):ExtremeOutlookContourSet{
  const key=JSON.stringify([periodId,hazard]),cachedByKey=contourSetByPayload.get(data),cached=cachedByKey?.get(key);
  if(cached)return cached;
- const paintAreas=data.cells.map(cell=>({row:cell.row,col:cell.col,lat:cell.lat,lon:cell.lon,probabilityLevels:extremeProbabilityLevelsForCell(cell,periodId,hazard)}));
+ const paintAreas=data.cells.map(cell=>({row:cell.row,col:cell.col,lat:cell.lat,lon:cell.lon,probabilityLevels:extremeProbabilityLevelsForCell(cell,periodId,hazard)})).filter((area):area is typeof area&{probabilityLevels:[number,number,number,number]}=>area.probabilityLevels!==null);
  const minimumProbability=hazard==='overall'?data.thresholds.probability.overviewMin:data.thresholds.probability.hazardMin;
  const options={minimumProbability,extremeMinimumProbability:data.thresholds.probability.extremeExceptionMin,colors:EXTREME_INTENSITY_COLORS};
  const contours=buildExtremeOutlookContours(paintAreas,data.grid,options),hatchContours=buildExtremeOutlookContours(paintAreas,data.grid,{...options,maximumProbability:60});

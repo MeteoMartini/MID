@@ -1,12 +1,5 @@
 import {completeExtremeProbabilityLevels,extremeSignalVisible,type ExtremeHazardId,type ExtremeHazardKind,type ExtremeWeatherOutlook} from './extremeWeatherOutlook';
 
-/**
- * One grid traversal for the read-only extreme-outlook status. Coverage is
- * independent of the number of above-threshold signals: a real zero is
- * available evidence, while an absent probability field is not an all-clear.
- * This deliberately preserves the existing 65% extended-product admission
- * threshold and never changes the modeled hazard/contour calculation.
- */
 /** Missing coverage metadata is unknown, never an assumed 100%. */
 export function extremeOutlookCoveragePercent(value:unknown):number|null{
  return typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=100?value:null;
@@ -15,6 +8,13 @@ export function extremeOutlookCoveragePercent(value:unknown):number|null{
 const SHORT_KINDS:readonly ExtremeHazardKind[]=['thunderstorm','rain','wind','snow','ice'];
 const EXTENDED_KINDS:readonly ExtremeHazardKind[]=['rain','wind','snow'];
 
+/**
+ * One grid traversal for the read-only extreme-outlook status. Coverage is
+ * independent of the number of above-threshold signals: a real zero is
+ * available evidence, while an absent probability field is not an all-clear.
+ * This deliberately preserves the existing 65% extended-product admission
+ * threshold and never changes the modeled hazard/contour calculation.
+ */
 export function assessExtremeOutlookPeriod(
  data:ExtremeWeatherOutlook,
  periodId:string,

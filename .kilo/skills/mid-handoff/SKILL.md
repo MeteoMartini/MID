@@ -44,4 +44,4 @@ For a task **initiated by ChatGPT in a GitHub Issue**, the official `@kilocode-b
 
 ## Common release policy
 
-[docs/releases/MID_RELEASE_TRAIN_PREPARATION.md](../../../docs/releases/MID_RELEASE_TRAIN_PREPARATION.md) governs this entry point. Only its actually promoted revision is authoritative. Roles, handoff boundaries, and all domain, cost, security and quality gates remain mandatory. Historical ZIP evidence is not a current transport instruction and grants no Ready, claim or release authority.
+[docs/releases/MID_RELEASE_TRAIN_PREPARATION.md](../../../docs/releases/MID_RELEASE_TRAIN_PREPARATION.md) governs this entry point. Only the actually promoted revision at the exact `mid-stable` commit SHA verified in step 1 is authoritative; load the policy from that immutable commit. Roles, handoff boundaries, and all domain, cost, security and quality gates remain mandatory. Historical ZIP evidence is not a current transport instruction and grants no Ready, claim or release authority.
