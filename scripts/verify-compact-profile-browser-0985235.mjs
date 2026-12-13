@@ -4,6 +4,7 @@ import {createRequire} from 'node:module';
 import {realpathSync,readFileSync,mkdirSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import assert from 'node:assert/strict';
+import {verifyProfileHitlayerInteraction} from './lib/profile-hitlayer-browser-qa.mjs';
 const root=process.cwd(),cli=realpathSync(execFileSync('npm',['exec','--yes','--package=playwright@1.56.1','--','which','playwright'],{encoding:'utf8'}).trim());
 const {chromium}=createRequire(import.meta.url)(join(dirname(dirname(cli)),'playwright'));
 if(!process.env.MID_CHROMIUM_EXECUTABLE)execFileSync('node',[cli,'install','chromium'],{stdio:'inherit',timeout:240000});
@@ -46,7 +47,28 @@ try{
   if(width===390&&theme==='light'&&design==='next'&&mode==='band'){const directory=process.env.MID_SKYBAR_QA_DIR??'/tmp/mid230-skybar-browser';mkdirSync(directory,{recursive:true});await page.locator('.cockpit-weather-profile').screenshot({path:join(directory,'compact-profile.png')})}
   if(width===1536&&theme==='light'&&design==='next'&&mode==='band')await page.locator('.cockpit-weather-profile').screenshot({path:'/tmp/mid242-profile1536.png'});
   if(process.env.MID_PHASE_SCREENSHOT&&width===390&&theme==='dark'&&design==='next'&&mode==='band')await page.locator('[data-fourteen-development]').screenshot({path:process.env.MID_PHASE_SCREENSHOT});
+  if(mode==='band')await verifyProfileHitlayerInteraction({page,label:`${width}/${theme}/${design}/mouse`});
   await context.close();cases++;console.log(`Profile ${width}/${theme}/${design}/${mode} passed`);
  }
+ // Keep the original desktop-input matrix above; these are additional, explicitly
+ // counted touch profiles for the narrow hour-hitlayer regression.
+ let touchCases=0;
+ const touchWidths=process.env.MID_PROFILE_QA_WIDTH?[Number(process.env.MID_PROFILE_QA_WIDTH)]:[320,390];
+ for(const width of touchWidths)for(const theme of ['light','dark'])for(const design of ['classic','next']){
+  const context=await browser.newContext({viewport:{width,height:width===844?390:1000},isMobile:true,hasTouch:true,serviceWorkers:'block'}),page=await context.newPage(),errors=[],externalRequests=[];
+  try{
+   page.on('pageerror',error=>errors.push(error.message));
+   await page.route('**/*',route=>{const url=new URL(route.request().url());if(url.hostname==='127.0.0.1'||url.hostname==='localhost'||url.protocol==='data:')return route.continue();externalRequests.push(url.origin);return route.abort('blockedbyclient')});
+   await page.addInitScript(()=>{localStorage.setItem('mid:current-metrics-open','0');localStorage.setItem('mid:forecastCockpit:profileLegendVisible','0')});
+   await page.goto(`http://127.0.0.1:${server.config.server.port}/__sky230?mode=band&theme=${theme}&design=${design}`);
+   await page.waitForSelector('.cockpit-meteogram-pro__hitlayer > button');
+   await page.evaluate(async()=>{await document.fonts.ready;await Promise.all(document.getAnimations().filter(animation=>animation.effect?.getComputedTiming().iterations!==Infinity).map(animation=>animation.finished.catch(()=>{})))});
+   await verifyProfileHitlayerInteraction({page,label:`${width}/${theme}/${design}/touch`,touch:true});
+   assert.deepEqual(errors,[],`${width}/${theme}/${design}: touch profile runtime`);
+   assert.deepEqual(externalRequests,[],`${width}/${theme}/${design}: fixture must not request external data`);
+   touchCases++;
+  }finally{await context.close()}
+ }
+ console.log(`MID235 hour hitlayer: ${touchCases} additional touch profiles; ordinary centers and painted columns, native Home/End, existing hour steppers and ordinary toolbar targets.`);
  console.log(`MID235 browser: ${cases} Current/Today cases; configured viewports including wide desktop and landscape, light/dark, Classic/Next, band/squares; real 15-minute light rain, shared descriptions and no overflow.`);
 }finally{await browser.close();await server.close()}

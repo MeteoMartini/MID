@@ -5911,7 +5911,7 @@ body,#root{
 .svg-wind-barb{color:currentColor}
 .svg-wind-barb line,.svg-wind-barb path{vector-effect:non-scaling-stroke}
 .cockpit-meteogram-pro__hitlayer{position:absolute;inset:0;z-index:3}
-.cockpit-meteogram-pro__hitlayer button{position:absolute;top:0;bottom:0;border:0;border-radius:14px;background:transparent;color:inherit;cursor:pointer;transition:none;outline:none;-webkit-tap-highlight-color:transparent}
+.cockpit-meteogram-pro__hitlayer button{position:absolute;top:0;bottom:0;min-inline-size:0;padding:0;border:0;border-radius:14px;background:transparent;color:inherit;cursor:pointer;transition:none;outline:none;-webkit-tap-highlight-color:transparent}
 .cockpit-meteogram-pro__hitlayer button:hover,.cockpit-meteogram-pro__hitlayer button:focus-visible{outline:none;background:transparent;box-shadow:none}
 .cockpit-meteogram-pro__hitlayer button.active{background:transparent;box-shadow:none;outline:none}
 .cockpit-meteogram-pro__datafield{width:100%;max-width:none;color:var(--mg-text)}

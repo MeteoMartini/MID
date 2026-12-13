@@ -4,6 +4,11 @@ import {execFileSync} from 'node:child_process';
 import {createServer} from 'node:http';
 import {verifyMidBrowserEngines,midBrowserNeedsHostDependencies,planMidUbuntuMirrorList,probeMidUbuntuArchivePriority} from '../../tools/ci/browser-runtime-admission.mjs';
 
+const expectedArchiveRequests=['mirrors.edge.kernel.org','archive.ubuntu.com'].flatMap(host=>[
+ ...['noble','noble-updates','noble-backports'].map(suite=>`HEAD https://${host}/ubuntu/dists/${suite}/InRelease`),
+ ...['main','universe'].map(component=>`GET https://${host}/ubuntu/dists/noble-updates/${component}/binary-amd64/Packages.xz`)
+]).sort();
+
 const make=(broken?:'chromium'|'webkit'|'dom')=>{
  const calls:string[]=[];
  const engine=(name:'chromium'|'webkit')=>({
@@ -81,35 +86,49 @@ describe('MID pinned Chromium + WebKit smoke-before-apt',()=>{
   const headers={'content-range':'bytes 0-65535/987654','content-length':'65536'};
   const good=()=>new Response(new Uint8Array(65536),{status:206,headers});
   const fixture=(kernel:boolean,canonical:boolean,kSample:(url:string)=>Response=good,cSample:(url:string)=>Response=good)=>{
-   const signals=new Map<string,AbortSignal>();
+   const requests:{url:string,options:any}[]=[];
    const mock=vi.fn(async(url:string,options:any)=>{
+    requests.push({url,options:{...options,headers:options?.headers==null?options?.headers:{...options.headers}}});
+    const host=url.includes('mirrors.edge.kernel.org')?'kernel':'canonical';
+    if(options.method==='HEAD')return new Response(null,{status:(host==='kernel'?kernel:canonical)?200:503});
+    return (host==='kernel'?kSample:cSample)(url);
+   });
+   return {mock,requests};
+  };
+  const probe=async({mock,requests}:ReturnType<typeof fixture>)=>{
+   const result=await probeMidUbuntuArchivePriority(mock);
+   // Validate recorded calls outside the production fetch error handlers.
+   const signals=new Map<string,AbortSignal>();
+   expect(requests).toHaveLength(10);
+   expect(requests.map(({url,options})=>`${options.method} ${url}`).sort()).toEqual(expectedArchiveRequests);
+   for(const {url,options} of requests){
     expect(options).toMatchObject({redirect:'error',credentials:'omit',cache:'no-store'});
     expect(options.signal).toBeInstanceOf(AbortSignal);
     const host=url.includes('mirrors.edge.kernel.org')?'kernel':'canonical';
     if(signals.has(host))expect(options.signal).toBe(signals.get(host));else signals.set(host,options.signal);
     if(options.method==='HEAD'){
      expect(url).toMatch(/^https:\/\/(mirrors\.edge\.kernel\.org|archive\.ubuntu\.com)\/ubuntu\/dists\/(noble|noble-updates|noble-backports)\/InRelease$/);
-     return new Response(null,{status:(host==='kernel'?kernel:canonical)?200:503});
+    }else{
+     expect(options.method).toBe('GET');
+     expect(options.headers).toEqual({Range:'bytes=0-65535','Accept-Encoding':'identity'});
+     expect(url).toMatch(/^https:\/\/(mirrors\.edge\.kernel\.org|archive\.ubuntu\.com)\/ubuntu\/dists\/noble-updates\/(main|universe)\/binary-amd64\/Packages\.xz$/);
     }
-    expect(options.method).toBe('GET');
-    expect(options.headers).toEqual({Range:'bytes=0-65535','Accept-Encoding':'identity'});
-    expect(url).toMatch(/^https:\/\/(mirrors\.edge\.kernel\.org|archive\.ubuntu\.com)\/ubuntu\/dists\/noble-updates\/(main|universe)\/binary-amd64\/Packages\.xz$/);
-    return (host==='kernel'?kSample:cSample)(url);
-   });
-   return {mock,signals};
+   }
+   expect(mock).toHaveBeenCalledTimes(10);
+   expect(signals.size).toBe(2);
+   return result;
   };
   for(const [kernel,canonical,expected] of [[true,true,'kernel'],[false,true,'canonical'],[true,false,'kernel'],[false,false,'kernel']] as const){
    const f=fixture(kernel,canonical);
-   expect(await probeMidUbuntuArchivePriority(f.mock)).toBe(expected);
+   expect(await probe(f)).toBe(expected);
    expect(f.mock).toHaveBeenCalledTimes(10);
-   expect(f.signals.size).toBe(2);
   }
   const bad=()=>new Response(null,{status:503});
   const kFail=fixture(true,true,url=>url.includes('/universe/')?bad():good());
-  expect(await probeMidUbuntuArchivePriority(kFail.mock)).toBe('canonical');
-  expect(await probeMidUbuntuArchivePriority(fixture(true,true,bad,bad).mock)).toBe('kernel');
-  expect(await probeMidUbuntuArchivePriority(fixture(false,true,bad,bad).mock)).toBe('canonical');
-  expect(await probeMidUbuntuArchivePriority(fixture(true,true,good,bad).mock)).toBe('kernel');
+  expect(await probe(kFail)).toBe('canonical');
+  expect(await probe(fixture(true,true,bad,bad))).toBe('kernel');
+  expect(await probe(fixture(false,true,bad,bad))).toBe('canonical');
+  expect(await probe(fixture(true,true,good,bad))).toBe('kernel');
   for(const rejected of [
    ()=>new Response(null,{status:200}),
    ()=>new Response(new Uint8Array(65535),{status:206,headers}),
@@ -122,13 +141,75 @@ describe('MID pinned Chromium + WebKit smoke-before-apt',()=>{
    ()=>new Response(null,{status:206,headers}),
    ()=>{const r=good();Object.defineProperty(r,'redirected',{value:true});return r},
    ()=>new Response(new ReadableStream({start(c){c.error(Error('socket reset'))}}),{status:206,headers})
-  ])expect(await probeMidUbuntuArchivePriority(fixture(true,true,rejected).mock)).toBe('canonical');
+  ])expect(await probe(fixture(true,true,rejected))).toBe('canonical');
   const fragmented=()=>new Response(new ReadableStream({start(c){c.enqueue(new Uint8Array(100));c.enqueue(new Uint8Array(65436));c.close()}}),{status:206,headers});
-  expect(await probeMidUbuntuArchivePriority(fixture(true,true,fragmented).mock)).toBe('kernel');
+  // A rejected fragmented body must differ from the Kernel fallback.
+  expect(await probe(fixture(true,true,bad,fragmented))).toBe('canonical');
   let canceled=0;
   const ignored=()=>new Response(new ReadableStream({cancel(){canceled++}}),{status:200});
-  expect(await probeMidUbuntuArchivePriority(fixture(true,true,ignored).mock)).toBe('canonical');
+  expect(await probe(fixture(true,true,ignored))).toBe('canonical');
   expect(canceled).toBe(2);
+ });
+ it.each([
+  {name:'complete canonical before slow kernel',phases:[['canonical:all'],['kernel:all']],invalid:[],expected:'canonical'},
+  {name:'complete kernel before slow canonical',phases:[['kernel:all'],['canonical:all']],invalid:[],expected:'kernel'},
+  {name:'early kernel HEAD and first body cannot outrank complete canonical',phases:[['kernel:head','kernel:main'],['canonical:all'],['kernel:universe']],invalid:[],expected:'canonical'},
+  {name:'fast invalid canonical cannot outrank complete kernel',phases:[['canonical:all'],['kernel:all']],invalid:['canonical'],expected:'kernel'},
+  {name:'both invalid retain deterministic HEAD/Kernel fallback',phases:[['canonical:all'],['kernel:all']],invalid:['kernel','canonical'],expected:'kernel'},
+  {name:'equally synchronous completion retains Kernel order',phases:[['kernel:all','canonical:all']],invalid:[],expected:'kernel'},
+ ])('uses the first fully validated archive: $name',async({phases,invalid,expected})=>{
+  const headRelease=new Map<string,()=>void>();
+  const headGate=new Map(['kernel','canonical'].map(host=>[host,new Promise<void>(resolve=>headRelease.set(host,resolve))]));
+  const bodies=new Map<string,ReadableStreamDefaultController<Uint8Array>>();
+  const signals=new Map<string,AbortSignal[]>();
+  const requests:{url:string,method:string}[]=[];
+  const finished=new Set<string>();
+  const mock=vi.fn(async(url:string,options:any)=>{
+   requests.push({url,method:options.method});
+   const host=url.includes('mirrors.edge.kernel.org')?'kernel':'canonical';
+   signals.set(host,[...(signals.get(host)??[]),options.signal]);
+   if(options.method==='HEAD'){
+    await headGate.get(host);
+    return new Response(null,{status:200});
+   }
+   const component=url.includes('/universe/')?'universe':'main';
+   return new Response(new ReadableStream<Uint8Array>({start(controller){bodies.set(host+':'+component,controller)}}),{
+    status:206,headers:{'content-range':'bytes 0-65535/987654','content-length':'65536'}
+   });
+  });
+  const finish=(part:string)=>{
+   const [host,component]=part.split(':');
+   if(component==='all'){for(const field of ['head','main','universe'])finish(host+':'+field);return}
+   if(finished.has(part))return;
+   finished.add(part);
+   if(component==='head'){headRelease.get(host)!();return}
+   const body=bodies.get(part)!;
+   body.enqueue(new Uint8Array(component==='universe'&&invalid.includes(host)?65535:65536));
+   body.close();
+  };
+  const result=probeMidUbuntuArchivePriority(mock);
+  try{
+   for(const phase of phases){
+    phase.forEach(finish);
+    // Drain actual stream reads and validation; no clocks or timer races.
+    await new Promise<void>(resolve=>setImmediate(resolve));
+   }
+   expect(await result).toBe(expected);
+   expect(mock).toHaveBeenCalledTimes(10);
+   expect(requests).toHaveLength(10);
+   expect(requests.map(({url,method})=>`${method} ${url}`).sort()).toEqual(expectedArchiveRequests);
+   expect(signals.size).toBe(2);
+   for(const references of signals.values()){
+    expect(references).toHaveLength(5);
+    expect(references[0]).toBeInstanceOf(AbortSignal);
+    for(const signal of references)expect(signal).toBe(references[0]);
+   }
+   expect(requests.filter(({method})=>method==='HEAD')).toHaveLength(6);
+   expect(requests.filter(({method})=>method==='GET')).toHaveLength(4);
+  }finally{
+   finish('kernel:all');finish('canonical:all');
+   await result;
+  }
  });
  it('aborts an actual stalled HTTP response body and selects the complete archive',async()=>{
   const requests:{method?:string,range?:string}[]=[];

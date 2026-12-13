@@ -1,3 +1,9 @@
+# MID v0.9.85.606 · Verlässlichere Extremwetterkarten und klare Datenverfügbarkeit
+
+- Ausgangsbasis: Main=mid-stable=Tag/latest v0.9.85.605, a5d9d4606a8ee954ce418fd4ba75f737d088ad2e, Tree ee58f63b858e9fd5a203a0620a758b9170fdc698. Originaler Installer 49027218452/1 und eigene Postqualification 49028753683/1 erfolgreich.
+- Die ursprüngliche .605-Nachabnahme meldete NO_QUEUED_SUCCESSOR. Ein tatsächlicher automatischer Anschluss ist ausschließlich durch frische Queue-/Claim-/Controller-/Ready-/Source-Originale nachzuweisen. #526 bleibt bis sämtlichen Restabnahmen und mindestens zehn natürlichen vergleichbaren Releases offen.
+- Dieser natürliche Produktkandidat konsolidiert die gesicherten Deltas #1173, #1178 und den Timing-Donor 71b774424ebec6d4794f6e628f8f387de2b13f34 sowie die exakte Profilvorbereitung für #1111. Versionsspiegel werden ausschließlich im autorisierten Releaseprozess angewendet; historische Legacy- und native Identitäten bleiben getrennt.
+
 # MID v0.9.85.605 · Konsistenter Betrieb des nativen Update-Verfahrens
 
 - Produktiv promovierte Basis v0.9.85.604 `ebbfab5b0250b9fb517bc51dd83ca962036c5d12`; nativer Merge/Event `a6a066b08b4d4ef31b8c51bc920ae450b4fd0a85`; Original-Installer [49013593931/1](https://github.com/MeteoMartini/MID/actions/runs/49013593931), erfolgreiche Signer-/zehn Consumer-/Regressions-/Worker-/Pages-/Daten-Gates sowie Stable-/Katalogabschluss anhand der ursprünglichen Jobinventare beobachtet. Die separate Original-Postqualifikation [49015476813/1](https://github.com/MeteoMartini/MID/actions/runs/49015476813) scheiterte bereits im lesenden Source-Schritt an der veralteten Installer-Anzeigenamenerwartung; A/B-Nachbeobachtung sowie abhängige Verifier und Nachfolgercontroller wurden übersprungen. Dieser fehlgeschlagene Originalstand bleibt erhalten. Vollständige Postqualifikation und automatische Ready-/Claim-Abnahme sind damit nicht nachgewiesen.

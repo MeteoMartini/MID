@@ -302,6 +302,35 @@ const reviewedCurrentSourceInfoCss=[
  ]
 ];
 const infoCssBlob=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+String.fromCharCode(0)).update(source).digest('hex');
+// Design Evolution 1.14: restore only the two reviewed hour-hit geometry declarations.
+// Keep the complete predecessor, all existing overlays and the immutable golden pinned.
+const reviewedProfileHitlayerFile='src/styles-src/30-modern.css';
+const reviewedProfileHitlayerPrevious='.cockpit-meteogram-pro__hitlayer button{position:absolute;top:0;bottom:0;border:0;border-radius:14px;background:transparent;color:inherit;cursor:pointer;transition:none;outline:none;-webkit-tap-highlight-color:transparent}';
+const reviewedProfileHitlayerCurrent=reviewedProfileHitlayerPrevious.replace('bottom:0;','bottom:0;min-inline-size:0;padding:0;');
+function restoreReviewedProfileHitlayer(entry){
+ assert.equal(entry.file,reviewedProfileHitlayerFile,'Profile hitlayer: exact source owner');
+ assert.equal(infoCssBlob(entry.original),'0e58bb594685c0836e4784ca3c319da9e67de191','Profile hitlayer: complete reviewed source drift');
+ assert.equal(entry.tree.toString(),entry.original,'Profile hitlayer: comparison AST must retain the complete source');
+ assert.equal(entry.original.split(reviewedProfileHitlayerCurrent).length,2,'Profile hitlayer: exact reviewed rule must occur once');
+ const previous=entry.original.replace(reviewedProfileHitlayerCurrent,reviewedProfileHitlayerPrevious);
+ assert.equal(infoCssBlob(previous),'db6521db2ab54005e264d14cac2423299e0acfb2','Profile hitlayer: exact predecessor reconstruction');
+ entry.original=previous;entry.tree=postcss.parse(previous,{from:entry.file});
+}
+const reviewedProfileHitlayerOwners=originalEntries.filter(entry=>entry.file===reviewedProfileHitlayerFile);
+assert.equal(reviewedProfileHitlayerOwners.length,1,'Profile hitlayer: exactly one source owner');
+const reviewedProfileHitlayerSource=reviewedProfileHitlayerOwners[0].original;
+for(const [name,mutated] of [
+ ['logical minimum',reviewedProfileHitlayerSource.replace(reviewedProfileHitlayerCurrent,reviewedProfileHitlayerCurrent.replace('min-inline-size:0;','min-inline-size:44px;'))],
+ ['missing padding reset',reviewedProfileHitlayerSource.replace(reviewedProfileHitlayerCurrent,reviewedProfileHitlayerCurrent.replace('padding:0;',''))],
+ ['duplicate owner rule',reviewedProfileHitlayerSource+'\n'+reviewedProfileHitlayerCurrent+'\n'],
+ ['unreviewed focus rule',reviewedProfileHitlayerSource.replace('.widget-preview:focus-visible{outline:2px solid var(--primary);','.widget-preview:focus-visible{outline:2px solid var(--accent);')],
+]){
+ assert.notEqual(mutated,reviewedProfileHitlayerSource,'Profile hitlayer: effective negative control '+name);
+ assert.throws(()=>restoreReviewedProfileHitlayer({file:reviewedProfileHitlayerFile,original:mutated,tree:postcss.parse(mutated)}),/Profile hitlayer: complete reviewed source drift/,'Profile hitlayer: source must reject '+name);
+ assert.throws(()=>restoreReviewedProfileHitlayer({file:reviewedProfileHitlayerFile,original:reviewedProfileHitlayerSource,tree:postcss.parse(mutated)}),/Profile hitlayer: comparison AST/,'Profile hitlayer: AST must reject '+name);
+}
+restoreReviewedProfileHitlayer(reviewedProfileHitlayerOwners[0]);
+console.log('Profile hitlayer historical comparison: exact current/predecessor source and two reviewed declarations, eight source/AST mutation controls passed.');
 // Restore only the reviewed preview rule and forced-colors selector.
 // The normal global focus rule is unchanged; production entries remain separate.
 const reviewedWidgetPreviewFocusFile='src/styles-src/30-modern.css';
