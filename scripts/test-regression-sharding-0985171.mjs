@@ -221,6 +221,132 @@ pageHandlers.get('pageerror')(new Error('uncaught page exception'));
 assert.deepEqual(pageErrors,['uncaught page exception']);
 assert.throws(()=>assertRuntimeErrors(assert,pageErrors),{name:'AssertionError',code:'ERR_ASSERTION',message:/^No browser runtime errors/},'The previous uncaught-page-error coverage must remain active');
 console.log(`ShortTerm harness: ${lifecycleCases} actual lifecycle failures, ${runtimeMessages.length} unfiltered console-error cases and preserved pageerror rejection checked without Chromium.`);
+// Exercise the actual bootstrap, Vite options and routed-resource admission.
+// Only external dependencies are doubled; no install, browser or socket starts.
+function shorttermAdmissionAst(source){
+ const ast=ts.createSourceFile('shortterm-admission.mjs',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
+ assert.equal(ast.parseDiagnostics.length,0);
+ const entry=ast.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='verifyShortTermUtciBrowser');
+ assert.ok(entry?.body,'The actual browser entry must remain executable');
+ const server=entry.body.statements.find(node=>ts.isVariableStatement(node)&&node.declarationList.declarations.some(declaration=>ts.isIdentifier(declaration.name)&&declaration.name.text==='server'));
+ assert.ok(server,'Bootstrap probes must include the actual Vite server creation');
+ return {ast,entry,server};
+}
+async function observeShorttermBootstrap(source,{env={},version='1.56.1',npmError=null,realpathError=null}={}){
+ const {ast,entry,server}=shorttermAdmissionAst(source),cli='/fixture/runtime/node_modules/playwright/cli.js';
+ let prefix=source.slice(entry.body.getStart(ast)+1,server.end);
+ for(const [original,replacement] of [["await import('vite')",'deps.vite'],["await import('esbuild')",'deps.esbuild']]){
+  assert.equal(prefix.split(original).length,2,'Exactly the existing dependency import must be replaced by a probe double');prefix=prefix.replace(original,replacement);
+ }
+ prefix=prefix.replaceAll('import.meta.url',JSON.stringify(browserVerifierUrl));
+ const observed={calls:[],realpaths:[],required:[],serverOptions:null,error:null};
+ const deps={
+  readShortTermBrowserIdentity:async()=>({}),fileURLToPath,dirname:path.dirname,join:path.join,assert,fixture:'controlled fixture',
+  process:{env,execPath:process.execPath,cwd:()=>'/outside-the-mid-checkout'},
+  createRequire:()=>file=>{observed.required.push(file);return file===path.join(path.dirname(cli),'package.json')?{version}:{chromium:{}};},
+  realpath:async file=>{observed.realpaths.push(file);if(realpathError)throw realpathError;return cli;},
+  execFileSync:(command,args,options)=>{observed.calls.push({command,args:[...args],options:{...options,stdio:Array.isArray(options?.stdio)?[...options.stdio]:options?.stdio}});if(npmError)throw npmError;return cli+'\n';},
+  midCssQaBrowserExecutable:()=>'/fixture/chromium',mkdir:async()=>{},
+  esbuild:{transform:async()=>({code:'controlled compiled fixture'})},
+  vite:{createServer:async options=>{observed.serverOptions={root:options.root,server:{...options.server}};return {};}}
+ };
+ const run=new (async function(){}).constructor('deps','const {readShortTermBrowserIdentity,fileURLToPath,dirname,join,assert,fixture,process,createRequire,realpath,execFileSync,midCssQaBrowserExecutable,mkdir}=deps;\n'+prefix);
+ try{await run(deps);}catch(error){observed.error=error;}
+ return observed;
+}
+async function checkShorttermBootstrap(source){
+ const fallback=await observeShorttermBootstrap(source);
+ assert.equal(fallback.error,null);assert.equal(fallback.calls.length,1,'Only one bounded fallback resolution is permitted');
+ assert.equal(fallback.calls[0].command,'npm');
+ assert.deepEqual(fallback.calls[0].args,['exec','--yes','--package=playwright@1.56.1','--','which','playwright'],'Fallback must retain the existing exact Playwright pin');
+ assert.equal(fallback.calls[0].options.timeout,90000,'Playwright resolution must retain the existing 90-second bootstrap bound');
+ assert.equal(fallback.calls[0].options.cwd,fileURLToPath(new URL('../',browserVerifierUrl)),'Package resolution must use the repository root');
+ assert.deepEqual(fallback.calls[0].options.stdio,['ignore','pipe','inherit'],'Bootstrap failures must remain visible');
+ const supplied='/already-qualified/playwright/cli.js',explicit=await observeShorttermBootstrap(source,{env:{MID_PLAYWRIGHT_CLI:supplied}});
+ assert.equal(explicit.error,null);assert.equal(explicit.calls.length,0,'An existing MID_PLAYWRIGHT_CLI must avoid npm resolution');assert.deepEqual(explicit.realpaths,[supplied]);
+ assert.ok(explicit.required.some(file=>file.endsWith('/playwright/package.json')),'The selected runner version must actually be read');
+ assert.ok(explicit.required.some(file=>file.endsWith('/playwright/index.js')),'Load the verified runner beside its resolved CLI');
+ for(const code of ['ETIMEDOUT','EREGISTRY']){
+  const failure=Object.assign(new Error('controlled npm '+code),{code}),observed=await observeShorttermBootstrap(source,{npmError:failure});
+  assert.equal(observed.error,failure,'Resolution failures must propagate without a fallback retry');assert.equal(observed.calls.length,1);assert.equal(observed.serverOptions,null,'Failed resolution must not start Vite');
+ }
+ const mismatch=await observeShorttermBootstrap(source,{version:'1.56.2'});
+ assert.match(mismatch.error?.message??'',/^Pinned browser runner required/,'A mismatched Playwright version must fail closed');assert.equal(mismatch.serverOptions,null);
+ const failure=new Error('qualified CLI disappeared'),missing=await observeShorttermBootstrap(source,{env:{MID_PLAYWRIGHT_CLI:supplied},realpathError:failure});
+ assert.equal(missing.error,failure);assert.equal(missing.calls.length,0,'A broken explicit CLI must not silently trigger npm');assert.equal(missing.serverOptions,null);
+ return 6;
+}
+async function checkShorttermViteRoot(source){
+ const observed=await observeShorttermBootstrap(source);
+ assert.equal(observed.error,null);
+ assert.equal(observed.serverOptions?.root,fileURLToPath(new URL('../',browserVerifierUrl)),'Vite must serve the import.meta.url repository root, independent of caller cwd');
+ assert.deepEqual(observed.serverOptions.server,{host:'127.0.0.1',port:0,watch:null},'The existing loopback/ephemeral-port/watch limits remain unchanged');
+ return 1;
+}
+function shorttermAdmissionProfile(source){
+ const {ast,entry}=shorttermAdmissionAst(source),bodies=[];
+ function visit(node){if(ts.isBlock(node)&&node.statements.some(statement=>ts.isVariableStatement(statement)&&statement.declarationList.declarations.some(declaration=>ts.isIdentifier(declaration.name)&&declaration.name.text==='externalDataRequests')))bodies.push(node);ts.forEachChild(node,visit);}
+ visit(entry);assert.equal(bodies.length,1);
+ return {ast,statements:[...bodies[0].statements]};
+}
+async function checkShorttermNetworkAdmission(source){
+ const {ast,statements}=shorttermAdmissionProfile(source),routes=statements.filter(statement=>isMethod(directCall(statement),'page','route'));
+ assert.equal(routes.length,1,'One actual profile route must enforce resource admission');
+ const navigation=statements.findIndex(statement=>isMethod(directCall(statement),'page','goto')),scenario=statements.findIndex(statement=>ts.isForOfStatement(statement));
+ assert.ok(navigation>=0&&statements.indexOf(routes[0])<navigation,'Resource admission must precede real navigation');
+ const acceptance=statements.find(statement=>{const call=directCall(statement);return isMethod(call,'assert','deepEqual')&&ts.isIdentifier(call.arguments[0])&&call.arguments[0].text==='externalDataRequests';});
+ assert.ok(acceptance&&scenario>=0&&statements.indexOf(acceptance)>scenario,'The actual remote-request assertion must follow all scenarios');
+ const install=new (async function(){}).constructor('page','base','externalDataRequests',routes[0].getText(ast));
+ const accept=new Function('assert','externalDataRequests',acceptance.getText(ast)),base='http://127.0.0.1:1234';
+ const allowed=[base,base+'/src/ShortTermForecast.tsx',base+'/@vite/client?source=https://outside.invalid','HTTP://127.0.0.1:1234/style.css','data:image/svg+xml,<svg/>'];
+ const resourceTypes=['document','stylesheet','image','media','font','script','texttrack','xhr','fetch','eventsource','websocket','manifest','other','unknown-future-type'];
+ const blocked=[...resourceTypes.map(type=>['https://outside.invalid/resource',type]),
+  ...[base+'5/resource',base+'@outside.invalid/resource','http://127.0.0.1.outside.invalid:1234/resource','http://user:pass@127.0.0.1:1234/resource','https://127.0.0.1:1234/resource','blob:'+base+'/id','file:///tmp/local-resource','javascript:alert(1)','/relative-resource','not a URL'].map(url=>[url,'image'])];
+ for(const [url,resourceType,local] of [...blocked.map(([url,type])=>[url,type,false]),...allowed.map(url=>[url,'document',true])]){
+  const requests=[],calls=[];let handler,pattern;
+  await install({route:async(glob,callback)=>{pattern=glob;handler=callback;}},base,requests);
+  assert.equal(pattern,'**/*');assert.equal(typeof handler,'function');
+  await handler({request:()=>({url:()=>url,resourceType:()=>resourceType}),continue:()=>{calls.push({method:'continue'});},abort:()=>{calls.push({method:'abort',recorded:requests.map(row=>({...row}))});}});
+  if(local){assert.deepEqual(calls,[{method:'continue'}]);assert.deepEqual(requests,[]);accept(assert,requests);}
+  else{
+   assert.deepEqual(requests,[{url,resourceType}],'Every non-local resource must be recorded with its exact URL and type');
+   assert.deepEqual(calls,[{method:'abort',recorded:[{url,resourceType}]}],'Every non-local resource must be recorded before abort; prefixes are not origins');
+   assert.throws(()=>accept(assert,requests),{name:'AssertionError',code:'ERR_ASSERTION',message:/^Controlled component QA makes no remote data requests/});
+  }
+ }
+ return allowed.length+blocked.length;
+}
+async function checkShorttermMissingAir(source){
+ const {ast,statements}=shorttermAdmissionProfile(source),scenario=statements.find(statement=>ts.isForOfStatement(statement));
+ assert.ok(scenario&&ts.isBlock(scenario.statement),'The actual scenario loop body must remain a block');
+ const branches=scenario.statement.statements.filter(statement=>ts.isIfStatement(statement)&&ts.isBinaryExpression(statement.expression)&&statement.expression.left.getText(ast)==='mode'&&statement.expression.operatorToken.kind===ts.SyntaxKind.EqualsEqualsEqualsToken&&ts.isStringLiteral(statement.expression.right)&&statement.expression.right.text==='missing-air');
+ assert.equal(branches.length,1,'Probe the actual missing-air scenario branch');
+ const run=new (async function(){}).constructor('assert','profile','short','mode',branches[0].getText(ast));
+ const profile={locator:selector=>{if(selector==='circle.temperature-point.active')return {count:async()=>0};if(selector==='path[data-parameter-line="temperature"]')return {getAttribute:async()=>''};throw Error('Unexpected profile selector '+selector);}};
+ let cases=0;
+ for(const values of [['–','–'],[],['–°'],['–','22°'],['0'],['NaN']]){
+  const selectors=[],short={locator:selector=>{selectors.push(selector);return {allTextContents:async()=>[...values]};}};
+  if(cases===0)await run(assert,profile,short,'missing-air');
+  else await assert.rejects(()=>run(assert,profile,short,'missing-air'),{name:'AssertionError',code:'ERR_ASSERTION',message:values.length?/^Every missing ShortTerm air temperature must be exactly an en dash/:/^Missing-air fixture must render ShortTerm temperature cells/});
+  assert.deepEqual(selectors,['.short-term-temperature'],'The real missing-air branch must check every rendered temperature cell');cases++;
+ }
+ return cases;
+}
+// BEGIN actual admission checks
+const shorttermBootstrapCases=await checkShorttermBootstrap(browserSource),shorttermRootCases=await checkShorttermViteRoot(browserSource),shorttermNetworkCases=await checkShorttermNetworkAdmission(browserSource),shorttermMissingAirCases=await checkShorttermMissingAir(browserSource);
+const admissionMutations=[
+ ['unbounded npm',browserSource.replace('timeout:90000,',''),checkShorttermBootstrap,/Playwright resolution must retain the existing 90-second bootstrap bound/],
+ ['unpinned npm',browserSource.replace('--package=playwright@1.56.1','--package=playwright@latest'),checkShorttermBootstrap,/Fallback must retain the existing exact Playwright pin/],
+ ['ignored existing CLI',browserSource.replace('process.env.MID_PLAYWRIGHT_CLI||',''),checkShorttermBootstrap,/An existing MID_PLAYWRIGHT_CLI must avoid npm resolution/],
+ ['unverified runner',browserSource.replace("assert.equal(require(join(dirname(cli),'package.json')).version,'1.56.1','Pinned browser runner required');",''),checkShorttermBootstrap,/The selected runner version must actually be read/],
+ ['implicit Vite root',browserSource.replace('createServer({root,server:','createServer({server:'),checkShorttermViteRoot,/Vite must serve the import.meta.url repository root/],
+ ['XHR-only recording',browserSource.replace('externalDataRequests.push({url,resourceType:request.resourceType()});',"if(['fetch','xhr'].includes(request.resourceType()))externalDataRequests.push({url,resourceType:request.resourceType()});"),checkShorttermNetworkAdmission,/Every non-local resource must be recorded/],
+ ['pseudo-local prefix',browserSource.replace("parsed.protocol==='data:'||(parsed.protocol==='http:'&&parsed.origin===base&&!parsed.username&&!parsed.password)","url.startsWith(base)||url.startsWith('data:')"),checkShorttermNetworkAdmission,/Every non-local resource must be recorded/],
+ ['missing visible-value assertion',browserSource.replace("assert.deepEqual(temperatures,temperatures.map(()=> '–'),'Every missing ShortTerm air temperature must be exactly an en dash');",''),checkShorttermMissingAir,/Missing expected rejection/],
+];
+for(const [label,mutant,check,expected] of admissionMutations){assert.notEqual(mutant,browserSource,'Effective admission mutation required: '+label);await assert.rejects(()=>check(mutant),{name:'AssertionError',code:'ERR_ASSERTION',message:expected},label);}
+console.log(`ShortTerm admission: ${shorttermBootstrapCases} bootstrap, ${shorttermRootCases} Vite-root, ${shorttermNetworkCases} routed-resource and ${shorttermMissingAirCases} missing-air probes; ${admissionMutations.length} effective guard mutations rejected without browser, socket or installation.`);
+
 const {readShortTermBrowserIdentity}=await import(browserVerifierUrl);
 const expectAssertion=message=>({name:'AssertionError',code:'ERR_ASSERTION',message});
 const fixtureRoot=await mkdtemp(path.join(tmpdir(),'mid-shortterm-identity-'));

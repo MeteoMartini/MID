@@ -137,13 +137,17 @@ createRoot(document.getElementById('root')).render(<Fixture/>);
 `;
 export async function verifyShortTermUtciBrowser(){
 const identity=await readShortTermBrowserIdentity();
+const root=fileURLToPath(new URL('../',import.meta.url));
 const {createServer}=await import('vite'),{transform}=await import('esbuild');
-const require=createRequire(import.meta.url),cli=await realpath(execFileSync('npm',['exec','--yes','--package=playwright@1.56.1','--','which','playwright'],{encoding:'utf8'}).trim()),pw=require(join(dirname(dirname(cli)),'playwright'));
+// Match the existing bounded bootstrap; Playwright is not a project lockfile dependency.
+const require=createRequire(import.meta.url),cli=await realpath(process.env.MID_PLAYWRIGHT_CLI||execFileSync('npm',['exec','--yes','--package=playwright@1.56.1','--','which','playwright'],{cwd:root,encoding:'utf8',timeout:90000,stdio:['ignore','pipe','inherit']}).trim());
+assert.equal(require(join(dirname(cli),'package.json')).version,'1.56.1','Pinned browser runner required');
+const pw=require(join(dirname(cli),'index.js'));
 const executablePath=midCssQaBrowserExecutable();
 if(process.env.GITHUB_ACTIONS==='true'&&!executablePath)execFileSync('node',[cli,'install','chromium'],{stdio:'inherit',timeout:240000});
 const artifacts=fileURLToPath(new URL('../artifacts/shortterm-utci-browser/',import.meta.url));await mkdir(artifacts,{recursive:true});
 const compiled=(await transform(fixture,{loader:'tsx',jsx:'automatic',format:'esm',target:'es2022'})).code;
-const server=await createServer({server:{host:'127.0.0.1',port:0,watch:null},plugins:[{
+const server=await createServer({root,server:{host:'127.0.0.1',port:0,watch:null},plugins:[{
  name:'shortterm-utci-fixture',enforce:'pre',
  resolveId(id){if(id==='/__shortterm-utci-qa.tsx')return '\0shortterm-utci-qa.tsx';},
  load(id){if(id==='\0shortterm-utci-qa.tsx')return compiled;},
@@ -159,7 +163,12 @@ try{
   const context=await browser.newContext({viewport:{width,height:width===844?390:920},hasTouch:true,colorScheme:theme}),page=await context.newPage(),errors=[],externalDataRequests=[];
   page.on('pageerror',error=>errors.push(error.message));
   page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
-  await page.route('**/*',route=>{const request=route.request();if(request.url().startsWith(base)||request.url().startsWith('data:'))return route.continue();if(['fetch','xhr'].includes(request.resourceType()))externalDataRequests.push(request.url());return route.abort();});
+  await page.route('**/*',route=>{
+   const request=route.request(),url=request.url();let local=false;
+   try{const parsed=new URL(url);local=parsed.protocol==='data:'||(parsed.protocol==='http:'&&parsed.origin===base&&!parsed.username&&!parsed.password);}catch{}
+   if(local)return route.continue();
+   externalDataRequests.push({url,resourceType:request.resourceType()});return route.abort();
+  });
   await page.goto(`${base}/__shortterm-utci-test?design=${design}`);
   const profile=page.locator('.cockpit-weather-profile'),detailValues=profile.locator('.profile-temperature-values');
   await profile.locator('svg.cockpit-meteogram-pro__svg').waitFor();
@@ -208,7 +217,12 @@ try{
    if(mode.startsWith('missing'))assert.equal(await thermalDetail.locator('strong').innerText(),'–');
    assert.ok(!/NaN|Infinity/.test(await profile.innerText()),'Visible profile values remain finite or missing');
    assert.ok(!/NaN|Infinity/.test(await short.locator('.short-term-detail').innerText()),'Visible ShortTerm values remain finite or missing');
-   if(mode==='missing-air'){assert.equal(await profile.locator('circle.temperature-point.active').count(),0);assert.equal(await profile.locator('path[data-parameter-line="temperature"]').getAttribute('d'),'');}
+   if(mode==='missing-air'){
+    assert.equal(await profile.locator('circle.temperature-point.active').count(),0);assert.equal(await profile.locator('path[data-parameter-line="temperature"]').getAttribute('d'),'');
+    const temperatures=(await short.locator('.short-term-temperature').allTextContents()).map(value=>value.trim());
+    assert.ok(temperatures.length>0,'Missing-air fixture must render ShortTerm temperature cells');
+    assert.deepEqual(temperatures,temperatures.map(()=> '–'),'Every missing ShortTerm air temperature must be exactly an en dash');
+   }
    if(mode==='missing-wind')assert.equal(await profile.locator('path[data-parameter-line="wind"]').getAttribute('d'),'');
    const reflow=await detailValues.evaluate(element=>{
     const nodes=[...element.querySelectorAll('b,small')],styles=nodes.map(node=>node.getAttribute('style')),sizes=nodes.map(node=>parseFloat(getComputedStyle(node).fontSize));

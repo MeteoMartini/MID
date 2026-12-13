@@ -21,7 +21,7 @@ assert.equal(cloudTooltips.length,1,'Execute exactly the original hourly cloud/U
 const compiled=await build({
  stdin:{contents:`export {ForecastCockpit,shortTermProfileHourlyPoints} from './src/ForecastCockpit';
 export {UTCI_CATEGORIES} from './src/utci';
-export {buildShortTermForecast} from './src/ShortTermForecast';
+export {buildShortTermForecast,ShortTermForecast} from './src/ShortTermForecast';
 export {mapMinutely15} from './src/weather';
 export {finalizeForecastMinute15} from './src/forecastFusion';
 import {cloudOktas,cloudOktasText} from './src/weather';
@@ -36,7 +36,7 @@ const module={exports:{}};
 const javascript=compiled.outputFiles.find(file=>file.path.endsWith('.cjs'));
 assert.ok(javascript,'The real consumer must compile to a JavaScript module');
 new Function('require','module','exports',javascript.text)(require,module,module.exports);
-const {ForecastCockpit,shortTermProfileHourlyPoints,HourCloudTooltip,UTCI_CATEGORIES,buildShortTermForecast,mapMinutely15,finalizeForecastMinute15}=module.exports;
+const {ForecastCockpit,shortTermProfileHourlyPoints,HourCloudTooltip,UTCI_CATEGORIES,buildShortTermForecast,ShortTermForecast,mapMinutely15,finalizeForecastMinute15}=module.exports;
 const {createElement}=require('react'),{renderToStaticMarkup}=require('react-dom/server');
 const epoch=Date.UTC(2026,5,21,12),H=3600000,originalNow=Date.now;
 function hours(patch=()=>({})){
@@ -237,6 +237,29 @@ try{
   const explicit=finalizeForecastMinute15([{...mapped[0],cloud:undefined}],input,final,{now:epoch});
   assert.equal(Object.hasOwn(explicit[0],'cloud'),true,'An original explicit missing field must remain explicit');
   assert.ok(Number.isNaN(first(input,explicit).cloud));assert.equal(first(input,explicit).apparentKind,undefined);
+ });
+ // Render the actual temperature strip as well as the independent cockpit.
+ // Missing data has no unit; zero, negative and rounded positive values keep it.
+ for(const [temperature,expected]of [[NaN,'–'],[null,'–'],[Infinity,'–'],[0,'0°'],[-5,'-5°'],[25.5,'26°']])check(`actual ShortTerm strip temperature ${String(temperature)} displays ${expected}`,()=>{
+  const html=renderToStaticMarkup(createElement(ShortTermForecast,{
+   minutes15:[],hours:hours(()=>({temperature})),timezone:'UTC',unit:'kn',anchor:{active:false},
+   location:{id:2950159,name:'Berlin',latitude:52.52,longitude:13.41,elevation:0,timezone:'UTC'},
+   showDwdPrecipitationTypeRadar:false
+  }));
+  const values=[...html.matchAll(/<strong class="short-term-temperature">([^<]*)<\/strong>/g)].map(match=>match[1]);
+  assert.ok(values.length,'The actual ShortTerm strip must render temperature cells');
+  assert.deepEqual(values,Array(values.length).fill(expected),'All strip cells must retain the exact missing/known temperature presentation');
+ });
+ check('actual ShortTerm strip preserves an explicit quarter gap beside known hourly temperatures',()=>{
+  const html=renderToStaticMarkup(createElement(ShortTermForecast,{
+   minutes15:[minute({temperature:null})],hours:hours(),timezone:'UTC',unit:'kn',anchor:{active:false},
+   location:{id:2950159,name:'Berlin',latitude:52.52,longitude:13.41,elevation:0,timezone:'UTC'},
+   showDwdPrecipitationTypeRadar:false
+  }));
+  const values=[...html.matchAll(/<strong class="short-term-temperature">([^<]*)<\/strong>/g)].map(match=>match[1]);
+  assert.ok(values.length>1,'The actual strip must contain both the rejected quarter and later known hours');
+  assert.equal(values[0],'–','The explicitly rejected quarter has no degree unit');
+  assert.deepEqual(values.slice(1),Array(values.length-1).fill('25°'),'Independent known temperatures retain their degree unit');
  });
 }finally{Date.now=originalNow;}
 console.log(`ShortTerm → actual ForecastCockpit SSR: ${cases}/${cases} provenance/zero/Missing/SVG checks passed. Browser interaction and physical-device QA are separate.`);

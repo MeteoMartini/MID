@@ -200,3 +200,31 @@ Ressourcen auch bei Startfehlern. Sämtliche 24 Profile, 168 Zustände, sieben
 Originalausgaben sowie die bereits qualifizierten Berichts-/Dateigrenzen bleiben
 Pflicht. Die vollständige native Source-/A-B-/Produktionsabnahme muss den
 tatsächlichen neuen Quellhead prüfen; historische Pässe werden nicht übertragen.
+
+## Zweiter Vollreview: Temperatureinheit und Browserumgebung
+
+Die Temperaturzeile der tatsächlichen Kurzfrist-Matrix hing das Gradzeichen
+auch an den gemeinsamen Missing-Wert an. Die Einheit wird dort nur bei einem
+endlichen Temperaturwert ausgegeben. Fehlende Werte erscheinen als `–`;
+bekannte Nullwerte, negative Temperaturen und die vorhandene Rundung behalten
+ihre Einheit. Die zugrunde liegenden Daten und Berechnungen werden nicht
+verändert.
+
+Der bestehende SSR-Pflichtverifier rendert zusätzlich die echte
+`ShortTermForecast`-Komponente mit ihren Produktionsabhängigkeiten. Sieben
+zusätzliche Fälle prüfen fehlende und bekannte Temperaturen sowie eine
+ausdrücklich fehlende Viertelstunde neben weiterhin bekannten Stundenwerten.
+Die ursprünglichen 186 Fälle bleiben erhalten; der Umfang beträgt 193 Fälle.
+Die originale Rotprobe zeigte 30 Werte `–°` statt `–`. Der Browserfall
+`missing-air` verlangt zusätzlich in jedem Profil eine nichtleere vollständige
+Temperaturzeile mit exakt `–`.
+
+Die Browserprüfung bindet ihre Vite-Wurzel ausdrücklich an den eigenen
+Repositorypfad. Die Playwright-Auflösung übernimmt die vorhandene begrenzte
+CLI-/Versionskonvention des Browser-Bootstraps; sie behauptet keine im Lockfile
+fehlende Playwright-Abhängigkeit. Die Ressourcenprüfung entscheidet anhand
+der tatsächlich geparsten Origin und erfasst jeden abgewiesenen fremden
+Ressourcentyp. Die gezielten Gegenproben ergänzen den bestehenden Pflichtanker;
+alle bisherigen Prüfungen, 24 Profile, 168 Zustände, sieben Originalausgaben,
+Registry, Planermodule und Budgets bleiben erhalten. Lokale Gegenproben sind
+keine native Browser- oder Produktionsabnahme.
