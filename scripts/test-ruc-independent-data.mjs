@@ -116,3 +116,6 @@ test('route rollback deletes only this runner receipt, rejects ownership drift a
   assert.ok(installer.indexOf('id: rollback_data_routes')<installer.indexOf('id: rollback_worker'));
  }finally{rmSync(dir,{recursive:true,force:true})}
 });
+test('independent shipped Worker executes signed native point transport and legacy countercases',()=>{
+ execFileSync(process.execPath,['--test',new URL('../tests/unit/mid-ruc-fast-pages-worker-point.test.mjs',import.meta.url).pathname],{stdio:'pipe',timeout:120000});
+});

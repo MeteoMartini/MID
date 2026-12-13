@@ -965,6 +965,7 @@ async function dwdRucNativeFastPagesPointPayload(lat,lon,env){
   const fastBase=env?.MID_RUC_DATA_PLANE_MODE==='independent-v1'?dwdRucStaticBaseUrl(env):new URL(MID_RUC_FAST_PAGES_ROOT);
   if(env?.MID_RUC_DATA_PLANE_MODE==='independent-v1'&&fastBase?.toString()!=='https://meteomartini.github.io/MID-Data/')return null;
   const manifestUrl=new URL('fast/paged-shadow.json',fastBase);
+  const fastPagesPrefix=new URL('fast/pages/',fastBase).pathname;
   const response=await fetchWithDeadline(manifestUrl.toString(),{
    headers:{Accept:'application/json'},cf:{cacheTtlByStatus:{'200':30,'201-599':-1},cacheEverything:true}
   },6500);
@@ -983,7 +984,7 @@ async function dwdRucNativeFastPagesPointPayload(lat,lon,env){
     throw Error('Untrusted Fast Pages chunk URL');
    }
    const url=new URL(key,fastBase);
-   if(url.origin!==manifestUrl.origin||!url.pathname.startsWith('/ruc/fast/pages/')){
+   if(url.origin!==manifestUrl.origin||!url.pathname.startsWith(fastPagesPrefix)){
     throw Error('Fast Pages origin/path mismatch');
    }
    const resource=await fetchWithDeadline(url.toString(),{

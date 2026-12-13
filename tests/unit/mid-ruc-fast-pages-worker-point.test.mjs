@@ -39,10 +39,11 @@ async function fixture(){
 }
 
 const env=sha=>({MID_DWD_RUC_FAST_ENABLED:'true',MID_DWD_RUC_FAST_MANIFEST_SHA256:sha});
-function mockPages(f,{manifest=f.raw,status=200,mutate=null,oidc=null}={}){
+function mockPages(f,{manifest=f.raw,status=200,mutate=null,oidc=null,independent=false}={}){
  const urls=[],old=globalThis.fetch;
  const proofPath='/ruc/fast/publisher-proof.v2.json';
- const canonicalProof='https://www.midwx.app'+proofPath;
+ const base=independent?'https://meteomartini.github.io/MID-Data/':'https://www.midwx.app/ruc/';
+ const canonicalProof=base+'fast/publisher-proof.'+(independent?'v3':'v2')+'.json';
  globalThis.fetch=async function fetchPages(input,init){
   const u=String(input);urls.push(u);
   if(u==='https://midwx.app'+proofPath){
@@ -57,8 +58,8 @@ function mockPages(f,{manifest=f.raw,status=200,mutate=null,oidc=null}={}){
    return oidc?.keysRedirect?Response.redirect(oidc.keysRedirect):
     new Response(JSON.stringify(oidc?.jwks||{keys:[]}),{status:200});
   }
-  if(u==='https://www.midwx.app/ruc/fast/paged-shadow.json')return new Response(status===200?manifest:'',{status});
-  const key=u.replace('https://www.midwx.app/ruc/',''),bytes=f.pages[key];
+  if(u===base+'fast/paged-shadow.json')return new Response(status===200?manifest:'',{status});
+  const key=u.replace(base,''),bytes=f.pages[key];
   if(!bytes)throw Error('Unmatched Fast Pages read: '+key);
   return new Response(mutate?mutate(key,bytes):bytes,{status:200});
  };
@@ -159,6 +160,69 @@ function oidcFixture(manifestSha,claimsOverride={},proofOverride={}){
  return {schema:'mid.ruc.fast-oidc-proof.v1',run,manifestSha256:manifestSha,
   stableSha:'b'.repeat(40),runId:123456,runAttempt:1,oidcToken:token,...proofOverride};
 }
+const {dwdRucNativeFastPagesPointPayload:independentPoint}=await import('../../worker.js?independent-data-prefix');
+const independentBase='https://meteomartini.github.io/MID-Data/',independentPublisher='c'.repeat(40),independentDecoder='b'.repeat(40);
+function independentOidcFixture(manifestSha){
+ const signed=oidcFixture(manifestSha,{aud:'mid-ruc-fast-manifest:v2:'+manifestSha+':'+independentDecoder,
+  repository:'MeteoMartini/MID-Data',repository_id:'1495237160',
+  workflow_ref:'MeteoMartini/MID-Data/.github/workflows/publish.yml@refs/heads/main',
+  sha:independentPublisher,event_name:'workflow_dispatch'});
+ return{schema:'mid.ruc.fast-oidc-proof.v2',run,manifestSha256:manifestSha,
+  publisherSha:independentPublisher,decoderSha:independentDecoder,
+  runId:123456,runAttempt:1,oidcToken:signed.oidcToken};
+}
+const independentEnv=(overrides={})=>({MID_DWD_RUC_FAST_ENABLED:'true',MID_RUC_DATA_PLANE_MODE:'independent-v1',
+ MID_DWD_RUC_STATIC_BASE_URL:independentBase,MID_RUC_DATA_PUBLISHER_SHA:independentPublisher,...overrides});
+test('independent shipped Worker verifies original signed native chunks at the qualified data prefix',async()=>{
+ const f=await fixture(),m=mockPages(f,{independent:true,oidc:{proof:independentOidcFixture(f.sha),jwks:{keys:[fastOidcJwk]}}});
+ try{
+  const p=await independentPoint(48,8,independentEnv());
+  assert.ok(p,'valid independent native data must reach the shipped point reader');
+  assert.equal(p.hourly.temperature_2m[0],null);assert.equal(p.hourly.dew_point_2m[0],0);
+  assert.equal(p.hourly.time.length,7);assert.equal(p.rapid.precip5.time.length,73);assert.equal(p.rapid.convection15.time.length,25);
+  assert.equal(p.rapid.precip5.precipitation[0],null);assert.equal(p.rapid.precip5.precipitation[1],1.23);
+  assert.equal(p.mid_ruc.epsAvailability,'unavailable');
+  const dataReads=m.urls.filter(u=>u!=='https://token.actions.githubusercontent.com/.well-known/jwks');
+  assert.equal(dataReads.length,6);assert.ok(dataReads.every(u=>u.startsWith(independentBase+'fast/')));
+  assert.equal(dataReads.filter(u=>u.includes('/fast/pages/')).length,4);
+ }finally{m.restore()}
+});
+test('independent Worker rejects foreign and nested origins before any network request',async()=>{
+ const old=globalThis.fetch;let calls=0;globalThis.fetch=async()=>{calls++;throw Error('unexpected network')};
+ try{
+  for(const base of ['https://foreign.example/MID-Data/',independentBase+'nested/','https://www.midwx.app/ruc/'])
+   assert.equal(await independentPoint(48,8,independentEnv({MID_DWD_RUC_STATIC_BASE_URL:base})),null);
+  assert.equal(calls,0);
+ }finally{globalThis.fetch=old}
+});
+test('independent Worker rejects signed unsafe native chunk paths without following them',async()=>{
+ for(const key of ['https://foreign.example/fast.bin','../ruc/fast/pages/0000.bin','/ruc/fast/pages/0000.bin']){
+  const f=await fixture();f.manifest.objects['lookup.bin'].parts[0].key=key;
+  const raw=new TextEncoder().encode(JSON.stringify(f.manifest)),sha=await sha256hex(raw);
+  const m=mockPages(f,{independent:true,manifest:raw,oidc:{proof:independentOidcFixture(sha),jwks:{keys:[fastOidcJwk]}}});
+  try{
+   assert.equal(await independentPoint(48,8,independentEnv()),null);
+   assert.ok(!m.urls.some(u=>u.includes('/fast/pages/')));assert.ok(!m.urls.includes(key));
+  }finally{m.restore()}
+ }
+});
+test('independent Worker corrupted native bytes remain unavailable rather than dry',async()=>{
+ const f=await fixture(),m=mockPages(f,{independent:true,oidc:{proof:independentOidcFixture(f.sha),jwks:{keys:[fastOidcJwk]}},
+  mutate:(key,bytes)=>key.includes('/deterministic/')?bytes.map((v,i)=>i===0?v^1:v):bytes});
+ try{
+  assert.equal(await independentPoint(48,8,independentEnv()),null);
+  assert.ok(m.urls.some(u=>u.includes('/fast/pages/')));
+ }finally{m.restore()}
+});
+test('independent publisher mismatch cannot use a manual digest or legacy R2 authority',async()=>{
+ const f=await fixture(),m=mockPages(f,{independent:true,oidc:{proof:independentOidcFixture(f.sha),jwks:{keys:[fastOidcJwk]}}});
+ let bucketReads=0;
+ try{
+  assert.equal(await independentPoint(48,8,independentEnv({MID_RUC_DATA_PUBLISHER_SHA:'d'.repeat(40),
+   MID_DWD_RUC_FAST_MANIFEST_SHA256:f.sha,MID_DWD_RUC_DATA:{get:async()=>{bucketReads++;throw Error('legacy authority')}}})),null);
+  assert.equal(bucketReads,0);assert.ok(!m.urls.some(u=>u.endsWith('paged-shadow.json')));
+ }finally{m.restore()}
+});
 test('GitHub OIDC keys redirects fail closed and report the issuer response status',async()=>{
  const f=await fixture();
  const isolated=await import('../../worker.js?fast-oidc-redirect');

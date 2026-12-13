@@ -100,3 +100,28 @@ rollback. Until then this is work in progress, not production completion.
   saved and read back in repository variables. No mode or activation change.
 - Main/Stable remain .606. Do not retry the halted old publisher or old dispatch;
   fresh exact-head Draft/Source review acceptance is mandatory before .607.
+
+
+## Shipped Worker chunk prefix correction
+
+The complete pre-promotion preparation `60fbee61442090b346617c808891e2b82135630b`
+retained a legacy `/ruc/fast/pages/` pathname guard in the actual Worker point
+consumer, although independent mode already selected the exact allowlisted
+`https://meteomartini.github.io/MID-Data/` base. A positive signed native fixture
+therefore returned null before the first chunk request. The new executable
+countercase reproduced that failure against the unchanged Worker.
+
+Only the expected pathname prefix now derives from that already fixed Fast base;
+the exact origin check, safe original key grammar, publisher authority, original
+manifest and chunk digests, native decoder, freshness and Missing/EPS semantics
+remain mandatory. Both generated Worker mirrors are regenerated from source.
+
+Five additive cases run the real shipped Worker and its real binary decoder with
+locally signed RSA issuer fixtures: complete independent point transport,
+foreign/nested origins before I/O, signed unsafe chunk paths, corrupt bytes and
+publisher mismatch without manual-digest or R2 fallback. The independent module
+instance isolates key caches so all original legacy assertions remain unchanged.
+The existing mandatory independent-data wrapper also executes the entire shipped
+Worker-point suite. No target publisher pin, active installer profile, production
+mode or original data is changed. Local fixture acceptance is not original DWD,
+native Source/Installer or live cutover acceptance.
