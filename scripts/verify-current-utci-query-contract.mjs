@@ -102,16 +102,17 @@ for(const testCase of cases){
   readCoreForecastEdgeCache:async()=>{cacheReads++;return null;},
   writeCoreForecastEdgeCache:async(...args)=>{writes.push(args);},
   fetchWithDeadline:async(url)=>{
-   assert.equal(workerCalls.length,0,'Worker must make one outbound request');
-   const parsed=new URL(url);assertQuery(parsed);workerCalls.push(parsed);
+   workerCalls.push(new URL(url));
    return new Response(JSON.stringify(workerPayload),{status:200,headers:{'content-type':'application/json'}});
   },
   json:(value,status=200,headers={})=>new Response(JSON.stringify(value),{status,headers:{'content-type':'application/json',...headers}})
  });
  const response=await workerRuntime.openMeteoCoreForecast(new URL('https://worker.invalid/?mode=forecast-core&lat=50.78&lon=7.06&elevation=53&timezone=Europe%2FBerlin'));
+ assert.equal(workerCalls.length,1,`${testCase.name}: one Worker transport call`);
+ assertQuery(workerCalls[0]);
  assert.equal(response.status,200,`${testCase.name}: Worker returned a complete forecast`);
  const workerResult=await response.json();
- assert.equal(cacheReads,1);assert.equal(writes.length,1);assert.equal(workerCalls.length,1,`${testCase.name}: one Worker transport call`);
+ assert.equal(cacheReads,1);assert.equal(writes.length,1);
  assertCurrent(workerResult,originalWorker);assertCurrent(writes[0][4],originalWorker);assert.deepEqual(workerPayload,originalWorker,'Worker response input must not be mutated');
  assert.equal(workerResult._mid_core_proxy.provider,'Open-Meteo Best Match');assert.equal(workerResult._mid_core_proxy.fallback,false);
  for(const field of ['current','hourly','daily','minutely_15'])assert.equal(workerCalls[0].searchParams.get(field),directCalls[0].searchParams.get(field),`${field}: direct/Worker query parity`);

@@ -134,9 +134,22 @@ Draft-Checkout und synthetischer Merge bleiben unterscheidbar; beim Merge werden
 die beiden ursprünglichen Git-Eltern mit dem Ereignis abgeglichen. Die Identität
 wird vor und nach dem Browserlauf sowie unabhängig beim Lesen des Berichts
 geprüft. Der Import des gemeinsamen Lesers startet weder Browser noch Server.
-Fünf gültige Git-/Ereigniskontexte, zwölf ungültige Kontexte und elf ungültige
-Berichte sind lokal geprüft. Diese diagnostischen Felder erteilen keine Signatur-,
+Sieben gültige Git-/Ereigniskontexte einschließlich beider bestehender Zeitpläne,
+21 ungültige Kontexte und elf ungültige Berichte sind lokal geprüft. Erwartete
+Assertion-, Datei- und Syntaxfehler werden konkret zugeordnet; ein fremder
+Git- oder Einrichtungsfehler erfüllt keine dieser Negativprüfungen. Die native
+Ereignisdatei wird über denselben nur lesend geöffneten Handle vor und nach
+einem auf höchstens 4 MiB plus ein Prüfbyte begrenzten Lesevorgang geprüft.
+Sieben gezielte Datei-I/O-Fälle decken Teilreads, Größenlimit, Wachstum und
+Fehlerpfade einschließlich geschlossenem Handle ab. Diese diagnostischen Felder erteilen keine Signatur-,
 Reuse- oder Releasefreigabe; native Originale und unabhängige Consumer bleiben Pflicht.
+
+Für die bestehenden täglichen und wöchentlichen Prüfungen ist der native
+`schedule`-Ereignistyp an Main-Ref, nichtleeren begrenzten Cronstring und
+unverändert identische Checkout-/Ereignis-SHA gebunden. Der Crontext wird nur
+als Metadatum gelesen. Bereits bestehende Grenzen bei Main-/Stable-Drift oder
+verzögerten Ereignissen werden nicht aufgehoben. Dies ist keine tatsächlich
+ausgeführte native Zeitplanabnahme.
 
 ## Übernahme mit den parallelen Donoren
 

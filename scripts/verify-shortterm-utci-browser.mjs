@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mkdir,readFile,realpath,writeFile} from 'node:fs/promises';
+import {mkdir,open,readFile,realpath,writeFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
 import {dirname,isAbsolute,join} from 'node:path';
@@ -18,8 +18,25 @@ export async function readShortTermBrowserIdentity({root=fileURLToPath(new URL('
  assert.equal(env.GITHUB_REPOSITORY,'MeteoMartini/MID','Browser evidence must identify the native repository');
  assert.equal(env.GITHUB_REPOSITORY_ID,'1305110795','Browser evidence must identify the native repository ID');
  assert.ok(isAbsolute(env.GITHUB_EVENT_PATH??''),'Native browser evidence requires its event payload');
- const raw=await readFile(env.GITHUB_EVENT_PATH,'utf8');
- assert.ok(Buffer.byteLength(raw)<=4194304,'Native browser event exceeds the bounded input size');
+ const eventFile=await open(env.GITHUB_EVENT_PATH,'r');
+ let raw;
+ try{
+  const before=await eventFile.stat();
+  assert.ok(before.isFile(),'Native browser event must be a regular file');
+  assert.ok(Number.isSafeInteger(before.size)&&before.size>=0&&before.size<=4194304,'Native browser event exceeds the bounded input size');
+  // One sentinel byte detects growth without ever reading an unbounded file.
+  const bytes=Buffer.alloc(before.size+1);let offset=0;
+  while(offset<bytes.length){
+   const {bytesRead}=await eventFile.read(bytes,offset,bytes.length-offset,offset);
+   if(bytesRead===0)break;
+   offset+=bytesRead;
+  }
+  assert.equal(offset,before.size,'Native browser event size changed during bounded read');
+  const after=await eventFile.stat();
+  assert.ok(after.isFile(),'Native browser event must remain a regular file');
+  assert.equal(after.size,before.size,'Native browser event size changed during bounded read');
+  raw=bytes.subarray(0,offset).toString('utf8');
+ }finally{await eventFile.close();}
  const event=JSON.parse(raw),eventSha=env.GITHUB_SHA;
  assert.equal(event?.repository?.full_name,'MeteoMartini/MID','Event repository must match the checkout context');
  assert.equal(event?.repository?.id,1305110795,'Event repository ID must match the checkout context');
@@ -47,6 +64,11 @@ export async function readShortTermBrowserIdentity({root=fileURLToPath(new URL('
   return observed(sourceHead,eventSha,'github-pr-synthetic-merge','pull_request');
  }
  assert.equal(head,eventSha,'Non-PR browser checkout must equal the event commit');
+ if(env.GITHUB_EVENT_NAME==='schedule'){
+  assert.equal(env.GITHUB_REF,'refs/heads/main','Scheduled browser evidence requires the native main ref');
+  assert.ok(typeof event.schedule==='string'&&event.schedule.trim().length>0&&Buffer.byteLength(event.schedule)<=256,'Scheduled browser evidence requires a nonempty bounded cron payload');
+  return observed(head,eventSha,'github-scheduled-checkout','schedule');
+ }
  if(env.GITHUB_EVENT_NAME==='workflow_dispatch'){
   assert.match(env.GITHUB_REF??'',/^refs\/(?:heads|tags)\/.+/,'Dispatch requires its native Git ref');
   assert.ok(event.ref===env.GITHUB_REF||event.ref===env.GITHUB_REF.replace(/^refs\/(?:heads|tags)\//,''),'Dispatch payload and native ref must agree');

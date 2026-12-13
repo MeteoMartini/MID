@@ -27,12 +27,12 @@ try{
  assert.equal(explicitMissing[0].pressure,1015);
  const absent=quarters.map(({cloud,temperature,wind,...quarter})=>({...quarter,pressure:''}));
  for(const quarter of absent)for(const field of ['cloud','temperature','wind'])assert.equal(Object.hasOwn(quarter,field),false,`${field} fallback fixture must actually omit the property`);
- const fallback=buildShortTermForecast(absent,hours.map(h=>({...h,cloud:60,temperature:17,wind:10})),'UTC',now,{active:false});
- assert.equal(fallback[0].cloud,60);assert.equal(fallback[0].temperature,17);assert.equal(fallback[0].wind,10);assert.equal(fallback[0].pressure,1015);
+ const fallback=buildShortTermForecast(absent,hours.map(h=>({...h,cloud:55,temperature:17,wind:10})),'UTC',now,{active:false});
+ assert.equal(fallback[0].cloud,55);assert.equal(fallback[0].temperature,17);assert.equal(fallback[0].wind,10);assert.equal(fallback[0].pressure,1015);
  const zero=buildShortTermForecast(quarters.map(q=>({...q,cloud:0,wind:0})),hours,'UTC',now,{active:false});assert.equal(zero[0].cloud,0);assert.equal(zero[0].wind,0);
  assert.match(cockpit,/profileSkyBarFinePoints=adjusted\.filter/);
  assert.match(cockpit,/detailSkyBarSolarSegments\(profileSkyBarBandPoints,[^\n]*profileSkyBarBandPoints\.map\(point=>profileXForEpoch\(point\.epoch\)\),solarWindow\.nightBands\)/,'Continuous 24h skybar must use canonical hour positions plus astronomical night boundaries');
  assert.match(cockpit,/profileSkyBarHourCells=detailSkyBarHourCells\(profileSkyBarPoints\.slice\(0,24\)\)/);
  assert.match(cockpit,/profileSkyBarBandPoints=profileSkyBarPoints/,'24h sky state shares hourly tooltip data; 90m remains native quarter resolution');
- console.log('MID152: shared quarter-hour renderer; 24h sky follows hourly tooltip contract; explicit null stays missing, absent fields use 60/17/10 hourly fallback, pressure 1015 and real zero retained; hourly squares preserved.');
+ console.log('MID152: shared quarter-hour renderer; 24h sky follows hourly tooltip contract; explicit null stays missing, absent fields use distinct 55/17/10 hourly fallback, pressure 1015 and real zero retained; hourly squares preserved.');
 }finally{rmSync(out,{recursive:true,force:true})}

@@ -150,13 +150,14 @@ const importProbe=spawnSync(process.execPath,['--input-type=module','-e',[
  "import http from 'node:http'; import https from 'node:https'; import net from 'node:net'; import {syncBuiltinESMExports} from 'node:module';",
  "const blocked=()=>{throw Error('Reader import executed a verifier side effect')};",
  "for(const key of ['execFileSync','execSync','spawnSync','spawn','execFile','exec','fork'])cp[key]=blocked;",
- "for(const key of ['readFile','writeFile','mkdir','realpath'])fs[key]=blocked; http.createServer=blocked; https.createServer=blocked; net.createServer=blocked; syncBuiltinESMExports();",
+ "for(const key of ['open','readFile','writeFile','mkdir','realpath'])fs[key]=blocked; http.createServer=blocked; https.createServer=blocked; net.createServer=blocked; syncBuiltinESMExports();",
  'const module=await import('+JSON.stringify(browserVerifierUrl)+');',
  "assert.equal(typeof module.readShortTermBrowserIdentity,'function'); assert.equal(typeof module.verifyShortTermUtciBrowser,'function'); console.log('READER_IMPORT_ONLY');",
 ].join('\n')],{cwd:root,encoding:'utf8',timeout:10000,env:{...process.env,PATH:'',GITHUB_ACTIONS:'true',GITHUB_EVENT_PATH:'/nonexistent-shortterm-import-event.json'}});
 assert.equal(importProbe.status,0,importProbe.stderr||importProbe.error?.message);
 assert.equal(importProbe.stdout.trim(),'READER_IMPORT_ONLY','Shared reader import must not execute the browser verifier');
 const {readShortTermBrowserIdentity}=await import(browserVerifierUrl);
+const expectAssertion=message=>({name:'AssertionError',code:'ERR_ASSERTION',message});
 const fixtureRoot=await mkdtemp(path.join(tmpdir(),'mid-shortterm-identity-'));
 const git=(...args)=>execFileSync('git',['-C',fixtureRoot,'-c','commit.gpgSign=false',...args],{encoding:'utf8',input:'',timeout:5000,stdio:['pipe','pipe','pipe'],env:{...process.env,GIT_AUTHOR_NAME:'MID identity fixture',GIT_AUTHOR_EMAIL:'fixture@example.invalid',GIT_COMMITTER_NAME:'MID identity fixture',GIT_COMMITTER_EMAIL:'fixture@example.invalid'}}).trim();
 let identityRejects=0;
@@ -179,21 +180,94 @@ try{
  assert.deepEqual([dispatch.head,dispatch.sourceHead,dispatch.eventSha],[head,head,head],'Installer/manual dispatch binds its actual event checkout');
  const pushed=await observe(head,{repository:own,after:head,ref:'refs/heads/main'},{...native,GITHUB_EVENT_NAME:'push',GITHUB_SHA:head,GITHUB_REF:'refs/heads/main'});
  assert.deepEqual([pushed.head,pushed.sourceHead,pushed.eventSha],[head,head,head]);
+ const scheduledNative={...native,GITHUB_EVENT_NAME:'schedule',GITHUB_SHA:head,GITHUB_REF:'refs/heads/main'};
+ for(const schedule of ['17 3 * * *','17 3 * * 1']){
+  const scheduled=await observe(head,{repository:own,schedule},scheduledNative);
+  assert.deepEqual(scheduled,{head,sourceHead:head,eventSha:head,provenance:{kind:'github-scheduled-checkout',eventName:'schedule',signatureVerified:false,reuseAuthorized:false,releaseAuthorized:false}},'Existing nightly and weekly schedules retain exact Git/event binding without additional authority');
+ }
+ const scheduledEvent={repository:own,schedule:'17 3 * * *'};
  const negatives=[
-  ['forged event SHA',head,prEvent,{...native,GITHUB_SHA:'f'.repeat(40)}],
-  ['unrelated PR head',head,{...prEvent,pull_request:{...prEvent.pull_request,head:{sha:'f'.repeat(40),repo:own}}},native],
-  ['wrong synthetic base',merge,{...prEvent,pull_request:{...prEvent.pull_request,base:{sha:'f'.repeat(40),repo:own}}},native],
-  ['wrong PR ref',head,prEvent,{...native,GITHUB_REF:'refs/pull/1182/merge'}],
-  ['missing native event',head,prEvent,{...native,GITHUB_EVENT_PATH:path.join(fixtureRoot,'missing.json')}],
-  ['foreign event repository',head,{...prEvent,repository:{...own,id:1}},native],
-  ['wrong PR number',head,{...prEvent,number:1182},native],
-  ['missing direct-checkout event binding',head,{...prEvent,pull_request:{...prEvent.pull_request,merge_commit_sha:null}},native],
-  ['reversed synthetic parents',reversed,{...prEvent,pull_request:{...prEvent.pull_request,merge_commit_sha:reversed}},{...native,GITHUB_SHA:reversed}],
-  ['wrong dispatch ref',head,{repository:own,ref:'other',inputs:{}},{...native,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:head,GITHUB_REF:'refs/heads/main'}],
-  ['wrong installer event input',head,{repository:own,ref:'main',inputs:{expected_event_sha:'f'.repeat(40)}},{...native,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:head,GITHUB_REF:'refs/heads/main'}],
-  ['wrong push event',head,{repository:own,ref:'refs/heads/main',after:'f'.repeat(40)},{...native,GITHUB_EVENT_NAME:'push',GITHUB_SHA:head,GITHUB_REF:'refs/heads/main'}],
+  ['forged event SHA',head,prEvent,{...native,GITHUB_SHA:'f'.repeat(40)},expectAssertion(/^Direct PR checkout requires an event-bound merge SHA/)],
+  ['unrelated PR head',head,{...prEvent,pull_request:{...prEvent.pull_request,head:{sha:'f'.repeat(40),repo:own}}},native,expectAssertion(/^Synthetic PR checkout must equal the event SHA/)],
+  ['wrong synthetic base',merge,{...prEvent,pull_request:{...prEvent.pull_request,base:{sha:'f'.repeat(40),repo:own}}},native,expectAssertion(/^Synthetic merge must bind exactly the event base and source head/)],
+  ['wrong PR ref',head,prEvent,{...native,GITHUB_REF:'refs/pull/1182/merge'},expectAssertion(/^PR event and merge ref must agree/)],
+  ['missing native event',head,prEvent,{...native,GITHUB_EVENT_PATH:path.join(fixtureRoot,'missing.json')},{code:'ENOENT',path:path.join(fixtureRoot,'missing.json')}],
+  ['foreign event repository',head,{...prEvent,repository:{...own,id:1}},native,expectAssertion(/^Event repository ID must match the checkout context/)],
+  ['wrong PR number',head,{...prEvent,number:1182},native,expectAssertion(/^Native browser evidence requires the matching PR number/)],
+  ['missing direct-checkout event binding',head,{...prEvent,pull_request:{...prEvent.pull_request,merge_commit_sha:null}},native,expectAssertion(/^Direct PR checkout requires an event-bound merge SHA/)],
+  ['reversed synthetic parents',reversed,{...prEvent,pull_request:{...prEvent.pull_request,merge_commit_sha:reversed}},{...native,GITHUB_SHA:reversed},expectAssertion(/^Synthetic merge must bind exactly the event base and source head/)],
+  ['wrong dispatch ref',head,{repository:own,ref:'other',inputs:{}},{...native,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:head,GITHUB_REF:'refs/heads/main'},expectAssertion(/^Dispatch payload and native ref must agree/)],
+  ['wrong installer event input',head,{repository:own,ref:'main',inputs:{expected_event_sha:'f'.repeat(40)}},{...native,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:head,GITHUB_REF:'refs/heads/main'},expectAssertion(/^Installer input must bind the checked-out event commit/)],
+  ['wrong push event',head,{repository:own,ref:'refs/heads/main',after:'f'.repeat(40)},{...native,GITHUB_EVENT_NAME:'push',GITHUB_SHA:head,GITHUB_REF:'refs/heads/main'},expectAssertion(/^Push event must bind the checked-out commit/)],
+  ['wrong schedule ref',head,scheduledEvent,{...scheduledNative,GITHUB_REF:'refs/heads/mid-stable'},expectAssertion(/^Scheduled browser evidence requires the native main ref/)],
+  ['missing cron payload',head,{repository:own},scheduledNative,expectAssertion(/^Scheduled browser evidence requires a nonempty bounded cron payload/)],
+  ['empty cron payload',head,{repository:own,schedule:''},scheduledNative,expectAssertion(/^Scheduled browser evidence requires a nonempty bounded cron payload/)],
+  ['blank cron payload',head,{repository:own,schedule:' \t '},scheduledNative,expectAssertion(/^Scheduled browser evidence requires a nonempty bounded cron payload/)],
+  ['non-string cron payload',head,{repository:own,schedule:17},scheduledNative,expectAssertion(/^Scheduled browser evidence requires a nonempty bounded cron payload/)],
+  ['oversized cron payload',head,{repository:own,schedule:'1'.repeat(257)},scheduledNative,expectAssertion(/^Scheduled browser evidence requires a nonempty bounded cron payload/)],
+  ['schedule checkout/event drift despite HEAD_SHA hint',base,scheduledEvent,{...scheduledNative,HEAD_SHA:base},expectAssertion(/^Non-PR browser checkout must equal the event commit/)],
+  ['foreign schedule event repository',head,{...scheduledEvent,repository:{...own,id:1}},scheduledNative,expectAssertion(/^Event repository ID must match the checkout context/)],
+  ['foreign schedule native repository',head,scheduledEvent,{...scheduledNative,GITHUB_REPOSITORY_ID:'1'},expectAssertion(/^Browser evidence must identify the native repository ID/)],
  ];
- for(const [label,checkout,event,env] of negatives){await assert.rejects(()=>observe(checkout,event,env),undefined,label);identityRejects++;}
+ for(const [label,checkout,event,env,expectedError] of negatives){assert.ok(expectedError,'Every negative context must identify its intended failure');await assert.rejects(()=>observe(checkout,event,env),expectedError,label);identityRejects++;}
+ // Exercise the actual readonly handle, including partial reads and mutation
+ // between its two stat calls. No browser, copied reader or arbitrary throw passes.
+ const eventFileProbeSource=String.raw`import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import {syncBuiltinESMExports} from 'node:module';
+const [fixtureRoot,readerUrl,nativeJson,eventJson]=process.argv.slice(1),native=JSON.parse(nativeJson),event=JSON.parse(eventJson);
+const {readShortTermBrowserIdentity}=await import(readerUrl);
+const originalOpen=fs.open,originalReadFile=fs.readFile,originalWriteFile=fs.writeFile;
+const expectAssertion=message=>({name:'AssertionError',code:'ERR_ASSERTION',message});
+const limit=4194304,eventPath=native.GITHUB_EVENT_PATH,payload=JSON.stringify(event),results=[];
+try{
+ for(const mode of ['oversized','partial','boundary','growth-during','growth-at-end','directory','malformed']){
+  const contents=mode==='oversized'?payload+' '.repeat(limit+1-Buffer.byteLength(payload)):mode==='boundary'?payload+' '.repeat(limit-Buffer.byteLength(payload)):mode==='malformed'?'{not JSON':payload;
+  await originalWriteFile(eventPath,contents);
+  let opened=0,closed=0,reads=0,stats=0,totalBytes=0,maxRequested=0;
+  fs.readFile=async(file,...args)=>{if(String(file)===eventPath)throw Error('Unbounded native event readFile must not run');return originalReadFile(file,...args);};
+  fs.open=async(file,flags)=>{
+   assert.equal(flags,'r','Event handle must be readonly');const handle=await originalOpen(file,flags);opened++;
+   const stat=handle.stat.bind(handle),read=handle.read.bind(handle),close=handle.close.bind(handle);
+   handle.stat=async()=>{
+    stats++;
+    if(mode==='growth-at-end'&&stats===2)await originalWriteFile(eventPath,payload+' ');
+    const observed=await stat();
+    if(mode==='growth-during'&&stats===1)await originalWriteFile(eventPath,payload+' ');
+    return observed;
+   };
+   handle.read=async(buffer,offset,length,position)=>{
+    reads++;maxRequested=Math.max(maxRequested,length);
+    assert.ok(length<=limit+1,'File read request must remain bounded before I/O');
+    const result=await read(buffer,offset,mode==='partial'?Math.min(length,7):length,position);totalBytes+=result.bytesRead;return result;
+   };
+   handle.close=async()=>{closed++;return close();};return handle;
+  };
+  syncBuiltinESMExports();
+  const env=mode==='directory'?{...native,GITHUB_EVENT_PATH:fixtureRoot}:native;
+  if(mode==='oversized')await assert.rejects(()=>readShortTermBrowserIdentity({root:fixtureRoot,env}),expectAssertion(/^Native browser event exceeds the bounded input size/));
+  else if(mode==='directory')await assert.rejects(()=>readShortTermBrowserIdentity({root:fixtureRoot,env}),expectAssertion(/^Native browser event must be a regular file/));
+  else if(mode.startsWith('growth'))await assert.rejects(()=>readShortTermBrowserIdentity({root:fixtureRoot,env}),expectAssertion(/^Native browser event size changed during bounded read/));
+  else if(mode==='malformed')await assert.rejects(()=>readShortTermBrowserIdentity({root:fixtureRoot,env}),SyntaxError);
+  else{
+   const identity=await readShortTermBrowserIdentity({root:fixtureRoot,env});
+   assert.deepEqual([identity.head,identity.sourceHead,identity.eventSha],[event.pull_request.head.sha,event.pull_request.head.sha,native.GITHUB_SHA]);
+  }
+  assert.equal(opened,1);assert.equal(closed,1,'Event handle must close on success and every failure');
+  if(mode==='oversized'||mode==='directory')assert.equal(reads,0,'Rejected files must not be read');
+  if(mode==='partial')assert.ok(reads>2,'Short reads must exercise the real loop');
+  if(mode==='growth-at-end')assert.equal(stats,2,'The same open handle must be restatted after reading');
+  assert.ok(totalBytes<=Math.min(Buffer.byteLength(contents),limit)+1,'Actual read bytes must remain bounded');
+  results.push({mode,opened,closed,reads,stats,totalBytes,maxRequested});
+ }
+ console.log(JSON.stringify({cases:results.length,results}));
+}finally{fs.open=originalOpen;fs.readFile=originalReadFile;syncBuiltinESMExports();}
+`;
+ const eventFileProbe=spawnSync(process.execPath,['--input-type=module','-e',eventFileProbeSource,fixtureRoot,browserVerifierUrl,JSON.stringify(native),JSON.stringify(prEvent)],{cwd:root,encoding:'utf8',timeout:15000});
+ assert.equal(eventFileProbe.status,0,eventFileProbe.stderr||eventFileProbe.error?.message);
+ const eventFileResult=JSON.parse(eventFileProbe.stdout);assert.equal(eventFileResult.cases,7,'Every bounded-file case must execute');
+ assert.deepEqual(eventFileResult.results.map(row=>row.mode),['oversized','partial','boundary','growth-during','growth-at-end','directory','malformed']);
+ console.log('ShortTerm bounded event file: '+JSON.stringify(eventFileResult));
 }finally{await rm(fixtureRoot,{recursive:true,force:true});}
 // Exercise the actual wrapper's report checks. Only its expensive browser entry
 // is replaced; the shared identity reader still uses this real Git/event context.
@@ -209,15 +283,21 @@ try{
  async function probe(report,tag){await writeFile(path.join(artifactRoot,'results.json'),typeof report==='string'?report:JSON.stringify(report));return import(dataModule(wrapperProbe+'\n// '+tag));}
  await probe(valid,'valid');
  const mutations=[
-  ['missing head',report=>{delete report.head;}],['missing sourceHead',report=>{delete report.sourceHead;}],['missing eventSha',report=>{delete report.eventSha;}],
-  ['foreign head',report=>{report.head='a'.repeat(40);}],['foreign sourceHead',report=>{report.sourceHead='b'.repeat(40);}],['foreign event',report=>{report.eventSha='c'.repeat(40);}],
-  ['forged attestation',report=>{report.provenance.signatureVerified=true;}],['wrong schema',report=>{report.schema='unbound';}],
-  ['missing profiles',report=>{report.profiles=23;}],['missing scenarios',report=>{report.scenarios=167;}],
+  ['missing head',report=>{delete report.head;},expectAssertion(/^ShortTerm browser report identity mismatch: head/)],
+  ['missing sourceHead',report=>{delete report.sourceHead;},expectAssertion(/^ShortTerm browser report identity mismatch: sourceHead/)],
+  ['missing eventSha',report=>{delete report.eventSha;},expectAssertion(/^ShortTerm browser report identity mismatch: eventSha/)],
+  ['foreign head',report=>{report.head='a'.repeat(40);},expectAssertion(/^ShortTerm browser report identity mismatch: head/)],
+  ['foreign sourceHead',report=>{report.sourceHead='b'.repeat(40);},expectAssertion(/^ShortTerm browser report identity mismatch: sourceHead/)],
+  ['foreign event',report=>{report.eventSha='c'.repeat(40);},expectAssertion(/^ShortTerm browser report identity mismatch: eventSha/)],
+  ['forged attestation',report=>{report.provenance.signatureVerified=true;},expectAssertion(/^ShortTerm browser report identity mismatch: provenance/)],
+  ['wrong schema',report=>{report.schema='unbound';},expectAssertion(/^ShortTerm browser report schema must be explicit/)],
+  ['missing profiles',report=>{report.profiles=23;},expectAssertion(/^All ShortTerm browser profiles remain required/)],
+  ['missing scenarios',report=>{report.scenarios=167;},expectAssertion(/^All ShortTerm browser scenarios remain required/)],
  ];
- for(const [label,mutate] of mutations){const report=structuredClone(valid);mutate(report);assert.notDeepEqual(report,valid,'Effective report mutation required');await assert.rejects(()=>probe(report,label),undefined,label);reportRejects++;}
- await assert.rejects(()=>probe('{not JSON','malformed JSON'));reportRejects++;
+ for(const [label,mutate,expectedError] of mutations){assert.ok(expectedError,'Every negative report must identify its intended failure');const report=structuredClone(valid);mutate(report);assert.notDeepEqual(report,valid,'Effective report mutation required');await assert.rejects(()=>probe(report,label),expectedError,label);reportRejects++;}
+ await assert.rejects(()=>probe('{not JSON','malformed JSON'),SyntaxError);reportRejects++;
 }finally{await rm(artifactRoot,{recursive:true,force:true});}
-console.log(`ShortTerm identity: safe import, five valid Git/event contexts, ${identityRejects} invalid contexts and ${reportRejects} invalid report bodies checked without Chromium.`);
+console.log(`ShortTerm identity: safe import, seven valid Git/event contexts, ${identityRejects} invalid contexts and ${reportRejects} invalid report bodies checked without Chromium.`);
 
 const abCanonical=await readFile(path.join(root,'ci/github/workflows/build-parity-qualification.yml'),'utf8');
 assert.equal(abCanonical,await readFile(path.join(root,'.github/workflows/build-parity-qualification.yml'),'utf8'),'A/B workflow mirrors must remain byte-identical.');
