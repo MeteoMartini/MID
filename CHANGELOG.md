@@ -1,3 +1,7 @@
+# MID v0.9.85.612
+
+- MID bezieht die DWD-Modelldaten über die separate Veröffentlichung MID-Data. Wetterdaten können unabhängig von App-Updates bereitstehen. Auch ältere App-Versionen erreichen die Daten über die bisherige Adresse.
+
 # MID v0.9.85.611
 
 - MID bezieht die DWD-Modelldaten über die separate Veröffentlichung MID-Data. Neue Wetterdaten können damit unabhängig von App-Updates bereitstehen. Auch ältere App-Versionen erreichen die Daten über die bisherige Adresse.

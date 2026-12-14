@@ -1,3 +1,8 @@
+# MID v0.9.85.612 · Unabhängige DWD-Datenversorgung sicher freischalten
+
+- Verifizierte produktive Basis bleibt bis zur Gegenrelease-Promotion v0.9.85.610, Stable 720cbb39a3689ca87e307f170053fea8ffc1bde6. Der fehlgeschlagene installierte Main ist d989ce1450c3c14a9b09e0d77365e681ddd02c7e.
+- Die Umschaltung erfordert geschützte Recovery-Zulassung, erfolgreiche Source- und A/B-Prüfungen sowie den vollständigen Git-Tree-Installer mit Worker-, Pages-, Stable- und Katalog-Readback.
+
 # MID v0.9.85.611 · DWD-Modelldaten unabhängig von App-Updates bereitstellen
 
 - Qualifizierungsbasis ist v0.9.85.610 auf Main und mid-stable 720cbb39a3689ca87e307f170053fea8ffc1bde6. Vorab-Gates und Originalarchiv-Rückweg stehen in docs/evidence/MID_DATA_PLANE_ACTIVATION_2026_12_14.json.

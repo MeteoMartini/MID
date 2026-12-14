@@ -1,3 +1,8 @@
+## MID v0.9.85.612 · 2026-12-14 · Unabhängige DWD-Datenversorgung sicher freischalten
+
+- Der unabhängige Cloudflare-Worker enthält das für strikte Redirect-Ablehnung erforderliche Kompatibilitätsflag fetch_redirect_error. Die bestehende Remote-Kompatibilitätsversion, alle anderen Flags und alle geschützten Prüf- und Rollbackschritte bleiben erhalten.
+- Installer 49376242214/1 für .611 stoppte im 0-Prozent-Smoke-Test vor der Pages-Veröffentlichung und stellte den Worker der .610 wieder her. Dieses Gegenrelease repinnt weder den Datenpublisher noch den wissenschaftlichen Decoder.
+
 ## MID v0.9.85.611 · 2026-12-14 · DWD-Modelldaten unabhängig von App-Updates bereitstellen
 
 - Die versionierte Authority bindet den geprüften MID-Data-Publisher 93e01f1bb3316011626eb0f1709132647c450704. Der bestehende Installer prüft die Worker-Bindings, beide Same-Origin-Routen sowie unabhängige Full- und Fast-Daten, bevor GitHub Pages die App ohne eingebettete RUC-Daten veröffentlicht.
