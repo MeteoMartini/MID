@@ -17,7 +17,7 @@ export function validateNativeRecoveryShape(identity){
  const r=identity?.transport?.recovery;
  const consumed=isConsumedSourceRecovery(identity);
  const worker=isWorkerCounterrelease(identity);
- const incident=worker?r?.stableSha===workerIncident.stable&&r?.predecessorRunId===workerIncident.installer:consumed?r?.stableSha===NATIVE_607_BASE&&r?.predecessorRunId===49206049075:((identity.pr===1165&&identity.baseSha===NATIVE_RECOVERY_MAIN)||(identity.pr===1170&&identity.baseSha===NATIVE_COUNTERRELEASE_MAIN))&&identity.version==='0.9.85.604'&&r?.stableSha===NATIVE_RECOVERY_STABLE&&r?.predecessorRunId===48964386335;
+ const incident=worker?r?.stableSha===workerIncident.stable&&r?.predecessorRunId===workerIncident.installer&&r?.failedBotRunId===workerIncident.publisher&&identity.sourceRunId!==workerIncident.source:consumed?r?.stableSha===NATIVE_607_BASE&&r?.predecessorRunId===49206049075:((identity.pr===1165&&identity.baseSha===NATIVE_RECOVERY_MAIN)||(identity.pr===1170&&identity.baseSha===NATIVE_COUNTERRELEASE_MAIN))&&identity.version==='0.9.85.604'&&r?.stableSha===NATIVE_RECOVERY_STABLE&&r?.predecessorRunId===48964386335;
  if(!r||Object.keys(r).sort().join(',')!=='failedBotRunId,predecessorRunId,rootRunId,rootSha,stableSha'||!incident||identity.workflowSha!==identity.baseSha||identity.transport.kind!=='git-tree-v2'||!sha(r.rootSha)||!pos(r.rootRunId)||!pos(r.failedBotRunId)||r.rootRunId===r.failedBotRunId||r.rootRunId===r.predecessorRunId||r.failedBotRunId===r.predecessorRunId)fail('SHAPE');
  return r;
 }
@@ -36,7 +36,11 @@ export async function verifyNativeRecoveryAuthority({identity,get,requireRunning
   if(!Array.isArray(approvals)||approvals.length!==1||approvals[0].state!=='approved'||approvals[0].user?.id!==75040651||approvals[0].comment!==challenge||approvals[0].environments?.length!==1||approvals[0].environments[0].name!=='mid-release-maintenance'||!pos(approvals[0].environments[0].id))fail('OWNER_APPROVAL');
   const consumed=isConsumedSourceRecovery(identity);
   if(failed?.id!==r.predecessorRunId||failed.run_attempt!==1||failed.path!==(consumed?'.github/workflows/agent-source-release.yml':'.github/workflows/install-mid.yml')||failed.event!==(consumed?'workflow_run':'workflow_dispatch')||failed.head_sha!==(isWorkerCounterrelease(identity)?workerIncident.merge:consumed?NATIVE_607_BASE:NATIVE_RECOVERY_MAIN)||failed.status!=='completed'||failed.conclusion!=='failure'||!own(failed.repository)||!own(failed.head_repository))fail('PREDECESSOR');
-  if(publisher?.id!==r.failedBotRunId||publisher.run_attempt!==1||publisher.path!=='.github/workflows/agent-source-release.yml'||publisher.event!=='workflow_run'||publisher.head_sha!==identity.baseSha||publisher.status!=='completed'||publisher.conclusion!=='failure'||!own(publisher.repository)||!own(publisher.head_repository))fail('FAILED_PUBLISHER');
+  // The .608 incident's original successful publisher is a fixed provenance
+  // anchor. The current fan-in correctly holds Main!=Stable before token minting;
+  // a new failed merge is neither expected nor manufactured for this incident.
+  const worker=isWorkerCounterrelease(identity);
+  if(publisher?.id!==r.failedBotRunId||publisher.run_attempt!==1||publisher.path!=='.github/workflows/agent-source-release.yml'||publisher.event!=='workflow_run'||publisher.head_sha!==(worker?workerIncident.stable:identity.baseSha)||publisher.status!=='completed'||publisher.conclusion!==(worker?'success':'failure')||!own(publisher.repository)||!own(publisher.head_repository))fail('FAILED_PUBLISHER');
   return {run,approvals,root,rule,failed,publisher};
  };
  const before=await observe(),after=await observe();if(!same(before,after))fail('DRIFT');

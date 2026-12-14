@@ -107,8 +107,9 @@ function workerAuthorityFixture(){
  i.pr=1191;i.version='0.9.85.609';i.baseSha=workerIncident.main;i.workflowSha=i.baseSha;
  r.stableSha=workerIncident.stable;r.predecessorRunId=workerIncident.installer;
  f.data['actions/runs/'+workerIncident.installer]={...f.data['actions/runs/48964386335'],id:workerIncident.installer,head_sha:workerIncident.merge};
- f.data['actions/runs/200'].head_sha=workerIncident.main;
- const m={operation:'recover',pr:i.pr,headSha:i.headSha,baseSha:i.baseSha,sourceRunId:i.sourceRunId,failedBotRunId:200};
+ r.failedBotRunId=workerIncident.publisher;
+ f.data['actions/runs/'+workerIncident.publisher]={...f.data['actions/runs/200'],id:workerIncident.publisher,head_sha:workerIncident.stable,conclusion:'success'};
+ const m={operation:'recover',pr:i.pr,headSha:i.headSha,baseSha:i.baseSha,sourceRunId:i.sourceRunId,failedBotRunId:workerIncident.publisher};
  f.data['actions/runs/300/approvals'][0].comment='MID-RECOVERY-V1 '+rootSha+' '+createHash('sha256').update(JSON.stringify(m)).digest('hex');
  return f;
 }
@@ -119,6 +120,9 @@ test('exact .609 Worker counterrelease keeps installed base, original failed eve
 });
 for(const [name,mutate] of [
  ['foreign PR',f=>f.identity.pr++],['old version',f=>f.identity.version='0.9.85.608'],
+ ['unrelated successful publisher',f=>f.identity.transport.recovery.failedBotRunId=200],
+ ['old Source reused',f=>f.identity.sourceRunId=workerIncident.source],
+ ['different original publisher outcome',f=>f.data['actions/runs/'+workerIncident.publisher].conclusion='failure'],
  ['installed base as failed event',f=>f.data['actions/runs/'+workerIncident.installer].head_sha=workerIncident.main],
  ['replayed failed attempt',f=>f.data['actions/runs/'+workerIncident.installer].run_attempt=2],
  ['missing actual approval',f=>f.data['actions/runs/300/approvals']=[]],
