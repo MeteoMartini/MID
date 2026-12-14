@@ -19,8 +19,13 @@ class IndependentFastInstallerTests(unittest.TestCase):
                 self.assertIsNone(installer.independent_authority())
                 path.write_text(json.dumps(AUTH));(root/'ci/github/workflows/install-mid.yml').write_bytes(b'wrong profile')
                 with self.assertRaisesRegex(ValueError,'profile not promoted'):installer.independent_authority()
-                staged=Path(__file__).resolve().parents[2]/'ci/github/staged/independent-data-cutover-install-mid.yml'
-                (root/'ci/github/workflows/install-mid.yml').write_bytes(staged.read_bytes())
+                repo=Path(__file__).resolve().parents[2]
+                for old in ['ci/github/staged/independent-data-cutover-install-mid.yml',
+                            'tools/ci/fixtures/native-install-mid-before-worker-visibility.yml']:
+                    (root/'ci/github/workflows/install-mid.yml').write_bytes((repo/old).read_bytes())
+                    with self.assertRaisesRegex(ValueError,'profile not promoted'):installer.independent_authority()
+                active=repo/'ci/github/workflows/install-mid.yml'
+                (root/'ci/github/workflows/install-mid.yml').write_bytes(active.read_bytes())
                 self.assertEqual(installer.independent_authority(),AUTH)
 
     def test_independent_retain_never_downloads_or_copies_an_app_pages_archive(self):

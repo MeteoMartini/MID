@@ -29,7 +29,7 @@ export const workerCounterreleasePaths = Object.freeze([
   'tools/ci/protected-build-ab.mjs', 'tools/ci/worker-counterrelease-admission.mjs',
   'tools/ci/worker-counterrelease-admission.test.mjs',
   'tools/cloudflare/worker_version_readiness.mjs', 'tools/cloudflare/worker_version_readiness.test.mjs',
-  'tools/ruc/install_fast_pages.py', 'tools/ruc/resolve_fast_pages_base.py',
+  'tools/ruc/install_fast_pages.py', 'tools/ruc/test_independent_fast_installer.py', 'tools/ruc/resolve_fast_pages_base.py',
   'tools/ruc/test_resolve_fast_pages_base.py', 'workflow-patches/install-mid.yml',
 ]);
 const REPO = 'MeteoMartini/MID', RID = 1305110795, i = workerIncident;
