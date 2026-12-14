@@ -1,3 +1,9 @@
+# Vorbereitung v0.9.85.610 · Begrenzte Reparatur des vollständigen Datenproduzenten
+
+- Tatsächliche produktive Basis bleibt v0.9.85.609 `fc2a794ebc90781a4543d570c1973ebeb7cb2b16`. Der Originalproduzent 49320771863/1 wurde nach 2400.009 Sekunden durch seine Deadline beendet, nachdem alle Pflichtdateien geladen waren; keine Werte-/Kern-/Datenzulassung aus diesem abgebrochenen Lauf.
+- Ausschließlich der bestehende Kern-Unterprozess erhält 50 Minuten, Calculate 55 Minuten; Prepare behält45 Minuten. Vollständigkeit, Python-/JS-/Codec-/Quellen-/Frische-/Speicher-/Deploymentgates bleiben erforderlich. Originalevidenz: `docs/evidence/MID_RUC_CORE_DEADLINE_2026_12_14.json`.
+- .609 → .610 ausschließlich über das einmalige `MID_RELEASE_TARGET.json` und die .610-Notes. Versionsspiegel bleiben bis zum autorisierten Installer .609. Datenauthority bleibt false; die unabhängige Umschaltung benötigt nach dieser P0-Reparatur einen neuen realen Produzenten und die vollständige Full-/Fast-/Browser-/Rollback-/Konkurrenzabnahme.
+
 # Verifizierte produktive Basis v0.9.85.609 · 14.12.2026
 
 - Main = mid-stable = Katalog v0.9.85.609: `fc2a794ebc90781a4543d570c1973ebeb7cb2b16`, installierter Tree `4da30b21f8998a73e470cf749f693a1962231ebb`. Original-Installer 49315700274/1 mit Signatur, zehn ausführenden Consumern, Worker, Pages, Finalizer und Katalog erfolgreich. Postqualifikation 49320712390/1 einschließlich unabhängiger Source-/Signatur-/A-B-Prüfung erfolgreich.

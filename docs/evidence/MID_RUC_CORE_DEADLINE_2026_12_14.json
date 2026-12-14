@@ -1,0 +1,25 @@
+{
+  "schema": "mid.ruc.producer-deadline-calibration.v1",
+  "originalRunId": 49320771863,
+  "attempt": 1,
+  "jobId": 151763125875,
+  "sourceSha": "fc2a794ebc90781a4543d570c1973ebeb7cb2b16",
+  "modelRun": "2026-12-14T14:00",
+  "elapsedSeconds": 2400.009,
+  "reason": "deadline",
+  "signal": 15,
+  "artifact": {
+    "id": 16775912652,
+    "bytes": 437,
+    "sha256": "98711662d01a900009a84e70d050d8ab1a8925ebc5d7b3a7146ce2c5a948c070"
+  },
+  "existingCoreDeadlineSeconds": 2400,
+  "proposedCoreDeadlineSeconds": 3000,
+  "proposedCalculateMinutes": 55,
+  "prepareMinutes": 45,
+  "successfulProducerVerified": false,
+  "p50": null,
+  "p95": null,
+  "activationQualified": false,
+  "releaseAuthorized": false
+}
