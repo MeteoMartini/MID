@@ -1,0 +1,119 @@
+{
+  "blob": {
+    "sha": "2b85e00be6519d502eef8729f7798c73d8523ee0",
+    "encoding": "base64",
+    "size": 576,
+    "content": "ewogICJzY2hlbWEiOiAibWlkLmF0b21pYy1jbGFpbS1yZWNvcmQudjIiLAogICJyZXBvc2l0b3J5IjogIk1ldGVvTWFydGluaS9NSUQiLAogICJzY29wZSI6IHsKICAgICJraW5kIjogInNvdXJjZS1tZXJnZSIsCiAgICAicHIiOiAxMTgxLAogICAgInZlcnNpb24iOiAiMC45Ljg1LjYwNiIsCiAgICAiZXBvY2hTaGEiOiAiYTAwNzM5ZWYzOGM0Yjk3NmEyZWFiMjMyNjVjNjAxNjFiNGQyYTQzMCIsCiAgICAiYmFzZVNoYSI6ICJhMDA3MzllZjM4YzRiOTc2YTJlYWIyMzI2NWM2MDE2MWI0ZDJhNDMwIiwKICAgICJoZWFkU2hhIjogIjI0MDIzMzhjNWE4NGU3M2JiZWUxNzk4OWE2MjU3MDg0ZjFkNWRlMGUiLAogICAgInJvdW5kIjogMAogIH0sCiAgInJlZiI6ICJyZWZzL3RhZ3MvbWlkLWNkLWNsYWltcy92MC45Ljg1LjYwNi81ZTVlZDk2Nzc3MDc1NDcxYzEzNmI3Njk2MTU0NGQwYTliZWY1OGVjYjhiN2E1ZDhhNmNkNDBhYTgzOGEwZWFlIiwKICAib3duZXIiOiAic291cmNlLWJvdDo0OTIwNjA0OTA3NToxIiwKICAiYWN0aW9uQXV0aG9yaXplZCI6IGZhbHNlLAogICJyZWxlYXNlQXV0aG9yaXplZCI6IGZhbHNlCn0K"
+  },
+  "ref": {
+    "ref": "refs/tags/mid-cd-claims/v0.9.85.606/5e5ed96777075471c136b76961544d0a9bef58ecb8b7a5d8a6cd40aa838a0eae",
+    "node_id": "REF_kwDOTcppC9oAZHJlZnMvdGFncy9taWQtY2QtY2xhaW1zL3YwLjkuODUuNjA2LzVlNWVkOTY3NzcwNzU0NzFjMTM2Yjc2OTYxNTQ0ZDBhOWJlZjU4ZWNiOGI3YTVkOGE2Y2Q0MGFhODM4YTBlYWU",
+    "url": "https://api.github.com/repos/MeteoMartini/MID/git/refs/tags/mid-cd-claims/v0.9.85.606/5e5ed96777075471c136b76961544d0a9bef58ecb8b7a5d8a6cd40aa838a0eae",
+    "object": {
+      "sha": "5bcbdf07311ccfc509311ecc82ddf7a86c40e48d",
+      "type": "commit",
+      "url": "https://api.github.com/repos/MeteoMartini/MID/git/commits/5bcbdf07311ccfc509311ecc82ddf7a86c40e48d"
+    }
+  },
+  "commit": {
+    "sha": "5bcbdf07311ccfc509311ecc82ddf7a86c40e48d",
+    "node_id": "C_kwDOTcppC9oAKDViY2JkZjA3MzExY2NmYzUwOTMxMWVjYzgyZGRmN2E4NmM0MGU0OGQ",
+    "commit": {
+      "author": {
+        "name": "mid-release-bot-meteomartini[bot]",
+        "email": "333327823+mid-release-bot-meteomartini[bot]@users.noreply.github.com",
+        "date": "2026-12-14T03:34:28Z"
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "date": "2026-12-14T03:34:28Z"
+      },
+      "message": "MID CD claim 0ac07f4cadcd31f111d21d426137ff1f118fe6f1fe2b048cdd1fbb43d1f2b132",
+      "tree": {
+        "sha": "73dd44162aa02979e489e23fc145f4247dbb5acd",
+        "url": "https://api.github.com/repos/MeteoMartini/MID/git/trees/73dd44162aa02979e489e23fc145f4247dbb5acd"
+      },
+      "url": "https://api.github.com/repos/MeteoMartini/MID/git/commits/5bcbdf07311ccfc509311ecc82ddf7a86c40e48d",
+      "comment_count": 0,
+      "verification": {
+        "verified": true,
+        "reason": "valid",
+        "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJrH2PECRC1aQ7uu5UhlAAAN4kQAArckctv3UgBH1M3m2OYTnMz\njnm0UOgrDK1m+E0pHQ8yPtWyHAbgsb2HyF3tz99bAOoY4AScTdnxE11WYf53VGC+\njtnJIjkAet6UzxKbZMBw5eyj4V9g06GTgDw+PtPGzR4KvOEPXIBsS8TQhxVydYi7\nRqHTA2/dxyxsrRpn6XBJ9UEoTUXA7Q8TvrWAavyKXUYFFbUMSoEudI7nPQ4YMwI3\nLm/WOQPM6XTKFS8NAz3hQVIkkguFO0pxomp5EjV53nfXUkJ6zwAwXilKRGtil4xO\n4RnMgQBGKex1dAYYgFyP4u0xTOr2XLYsJIKJiQd67NrW1tW2vfWZCh2y22h1eSj0\nL3NFzkGpzUrWcHsDamATkCikz3wvnem5vqRv9IDUWH9yljPF7NmiHCojFzklCe92\nYRtk9XYQ9e91NiQWv+49inubtNclRjEr+hsJXARr+Wm36RNF0GlZ9m+7A7+neU6R\nrd5z6ZmqS3LhW4M5itqSlkWLKE5Fbf0aq25F5WdE2VgVqr3UeyQqBvq2oT3fkN/r\n/d+Iij4nYlbG+aZNhzUCyyKsbeP3rXcTk2GzPLqwHeKh0kYQL3bnqYq8ywM9ACax\nl+ViF1XxA8s9O6iQor8i6HnTZQgl+lHB7klndaAOYnJn0BF2HIngdS8jYEGMI8oZ\noRAE3n+Pdecr5nBSSrrc\n=K3U7\n-----END PGP SIGNATURE-----\n",
+        "payload": "tree 73dd44162aa02979e489e23fc145f4247dbb5acd\nparent a00739ef38c4b976a2eab23265c60161b4d2a430\nauthor mid-release-bot-meteomartini[bot] <333327823+mid-release-bot-meteomartini[bot]@users.noreply.github.com> 1797219268 +0000\ncommitter GitHub <noreply@github.com> 1797219268 +0000\n\nMID CD claim 0ac07f4cadcd31f111d21d426137ff1f118fe6f1fe2b048cdd1fbb43d1f2b132",
+        "verified_at": "2026-12-14T03:34:28Z"
+      }
+    },
+    "url": "https://api.github.com/repos/MeteoMartini/MID/commits/5bcbdf07311ccfc509311ecc82ddf7a86c40e48d",
+    "html_url": "https://github.com/MeteoMartini/MID/commit/5bcbdf07311ccfc509311ecc82ddf7a86c40e48d",
+    "comments_url": "https://api.github.com/repos/MeteoMartini/MID/commits/5bcbdf07311ccfc509311ecc82ddf7a86c40e48d/comments",
+    "author": {
+      "login": "mid-release-bot-meteomartini[bot]",
+      "id": 333327823,
+      "node_id": "BOT_kgDOE94tzw",
+      "avatar_url": "https://avatars.githubusercontent.com/u/75040651?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/mid-release-bot-meteomartini%5Bbot%5D",
+      "html_url": "https://github.com/apps/mid-release-bot-meteomartini",
+      "followers_url": "https://api.github.com/users/mid-release-bot-meteomartini%5Bbot%5D/followers",
+      "following_url": "https://api.github.com/users/mid-release-bot-meteomartini%5Bbot%5D/following{/other_user}",
+      "gists_url": "https://api.github.com/users/mid-release-bot-meteomartini%5Bbot%5D/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/mid-release-bot-meteomartini%5Bbot%5D/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/mid-release-bot-meteomartini%5Bbot%5D/subscriptions",
+      "organizations_url": "https://api.github.com/users/mid-release-bot-meteomartini%5Bbot%5D/orgs",
+      "repos_url": "https://api.github.com/users/mid-release-bot-meteomartini%5Bbot%5D/repos",
+      "events_url": "https://api.github.com/users/mid-release-bot-meteomartini%5Bbot%5D/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/mid-release-bot-meteomartini%5Bbot%5D/received_events",
+      "type": "Bot",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "committer": {
+      "login": "web-flow",
+      "id": 19864447,
+      "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+      "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/web-flow",
+      "html_url": "https://github.com/web-flow",
+      "followers_url": "https://api.github.com/users/web-flow/followers",
+      "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+      "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+      "organizations_url": "https://api.github.com/users/web-flow/orgs",
+      "repos_url": "https://api.github.com/users/web-flow/repos",
+      "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/web-flow/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "parents": [
+      {
+        "sha": "a00739ef38c4b976a2eab23265c60161b4d2a430",
+        "url": "https://api.github.com/repos/MeteoMartini/MID/commits/a00739ef38c4b976a2eab23265c60161b4d2a430",
+        "html_url": "https://github.com/MeteoMartini/MID/commit/a00739ef38c4b976a2eab23265c60161b4d2a430"
+      }
+    ],
+    "stats": {
+      "total": 17,
+      "additions": 17,
+      "deletions": 0
+    },
+    "files": [
+      {
+        "sha": "2b85e00be6519d502eef8729f7798c73d8523ee0",
+        "filename": ".mid/cd-claim.json",
+        "status": "added",
+        "additions": 17,
+        "deletions": 0,
+        "changes": 17,
+        "blob_url": "https://github.com/MeteoMartini/MID/blob/5bcbdf07311ccfc509311ecc82ddf7a86c40e48d/.mid%2Fcd-claim.json",
+        "raw_url": "https://github.com/MeteoMartini/MID/raw/5bcbdf07311ccfc509311ecc82ddf7a86c40e48d/.mid%2Fcd-claim.json",
+        "contents_url": "https://api.github.com/repos/MeteoMartini/MID/contents/.mid%2Fcd-claim.json?ref=5bcbdf07311ccfc509311ecc82ddf7a86c40e48d",
+        "patch": "@@ -0,0 +1,17 @@\n+{\n+  \"schema\": \"mid.atomic-claim-record.v2\",\n+  \"repository\": \"MeteoMartini/MID\",\n+  \"scope\": {\n+    \"kind\": \"source-merge\",\n+    \"pr\": 1181,\n+    \"version\": \"0.9.85.606\",\n+    \"epochSha\": \"a00739ef38c4b976a2eab23265c60161b4d2a430\",\n+    \"baseSha\": \"a00739ef38c4b976a2eab23265c60161b4d2a430\",\n+    \"headSha\": \"2402338c5a84e73bbee17989a6257084f1d5de0e\",\n+    \"round\": 0\n+  },\n+  \"ref\": \"refs/tags/mid-cd-claims/v0.9.85.606/5e5ed96777075471c136b76961544d0a9bef58ecb8b7a5d8a6cd40aa838a0eae\",\n+  \"owner\": \"source-bot:49206049075:1\",\n+  \"actionAuthorized\": false,\n+  \"releaseAuthorized\": false\n+}"
+      }
+    ]
+  }
+}
