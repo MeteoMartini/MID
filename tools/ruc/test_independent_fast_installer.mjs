@@ -31,6 +31,13 @@ test('Installer admission verifies real RSA issuer and immutable same-origin ide
  assert.equal(v.appDataBytes,0);assert.equal(v.issuerVerified,true);assert.equal(v.nativePointVerified,true);
  assert.deepEqual(f.calls,['https://www.midwx.app/ruc/fast/publisher-proof.v3.json','https://token.actions.githubusercontent.com/.well-known/jwks','https://www.midwx.app/ruc/snapshots/fast-'+sha+'.json']);
 });
+test('Installer identifies the actual retained issuer separately from the new publisher target',async()=>{
+ const previousFast=Object.fromEntries(['publisherSha','decoderSha','manifestSha256','run','runId','runAttempt'].map(key=>[key,proof[key]]));
+ const target='d'.repeat(40),handover={...authority,publisherSha:target,previousFast};
+ const result=await verifyIndependentInstallerFast({authority:handover,now,...fixture(),readPoint});
+ assert.equal(result.publisherSha,publisherSha);assert.equal(result.targetPublisherSha,target);
+ assert.equal(result.issuerVerified,true);assert.equal(result.appDataBytes,0);
+});
 test('Installer never admits an unqualified authority, mismatched pin, missing proxy or corrupted manifest',async()=>{
  for(const [a,reason] of [[{...authority,activationQualified:false},/Installer authority/],[{...authority,publisherSha:'c'.repeat(40)},/issuer rejected/]])await assert.rejects(verifyIndependentInstallerFast({authority:a,now,...fixture(),readPoint}),reason);
  for(const [options,reason] of [[{header:false},/proxy not qualified/],[{corrupt:true},/immutable manifest mismatch/]])await assert.rejects(verifyIndependentInstallerFast({authority,now,...fixture(options),readPoint}),reason);

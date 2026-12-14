@@ -2,12 +2,22 @@
 
 Public DWD data delivery for [MID](https://github.com/MeteoMartini/MID).
 This repository publishes data only. It never builds, merges, installs or
-publishes the weather application. There is no independent scheduler.
+publishes the weather application.
 
-The existing MID preprocessing schedule dispatches full data after a successful
-authenticated `prepare`, or delegates its native Fast intent in qualified
-independent mode. The bounded manual entry defaults to
-qualification without publication. No credentials or paid storage are added.
+`produce.yml` calculates native Full data using the exact promoted MID science
+checkout and dispatches the existing publisher. Its migrated Full/Fast time
+windows become active with `MID_DATA_PRODUCTION_ENABLED=true`. Manual production
+defaults to qualification without publication and requires the exact reviewed
+MID-Data commit. The publishing dispatch additionally checks that promoted MID
+authorizes that publisher SHA. Existing MID production triggers are retired
+after native real-data, scheduling and watchdog acceptance.
+
+Native Full receipts bind the MID-Data repository, original workflow, commit,
+run and attempt separately from the promoted MID scientific source. Publication
+authenticates the original successful prepare and both immutable artifact IDs
+before rechecking freshness, all object bytes, the unchanged Python codec and
+the shipped JavaScript decoder. Historical MID-produced artifacts keep their
+original identity and remain independently admissible for recovery.
 
 `ruc-schema-v1` is the delivery contract. `mid.dwd.ruc.grid.v2` and
 `pages-lossless-v1` retain their existing exact wire semantics. Software version,
@@ -59,3 +69,28 @@ records the actual decoder and reader blob identities. It does not substitute
 for scientific admission, full public byte readback, native device testing or
 the same-origin Worker cutover gate. The existing read-only verification
 workflow can reproduce this probe without publishing or recalculating data.
+
+
+Pages upload visibility is checked for at most 60 seconds before the first deployment.
+A local Node action uses the same scoped ArtifactService/ListArtifacts backend as
+the pinned deploy-pages client, binds the exact immutable upload ID/name/run/attempt
+and checks REST digest, size and original archive retention. Only missing metadata
+or bounded transient transport may wait; duplicate/wrong identities, denied access
+or malformed metadata fail closed. No upload, deployment retry or new permission
+is introduced. The existing decoder/publisher fence runs after this wait and before
+the single deployment. Original failed runs remain evidence.
+
+Candidate discovery may pass an unsuccessful newer deployment only to find an
+older successfully deployed original. The failed run is never adopted or
+replayed. Explicit rollback still requires the exact successful original; the
+complete archived Full/Fast pointer must match the live root before and after
+assembly, so changed or ambiguous public state remains blocked.
+
+After deployment, the public readback compares the complete root to the staged
+root, including the Fast reference and issuer digest. It may wait through six
+fixed intervals totaling 90 seconds only while the exact previous root is
+served. An unknown root or an expired wait fails the readback. The original
+immutable manifests, all public objects and a final unchanged root are still
+required, followed by both browser engines. The check never deploys again.
+
+The promoted Fast selector runs unchanged. Its bounded final JSON report is validated separately from preceding DWD retry diagnostics, which are routed to stderr and retained as original evidence. Directory selection still grants neither GRIB nor publication admission; every scientific, issuer, byte, decoder and public browser gate remains required.

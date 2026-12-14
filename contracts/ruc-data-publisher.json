@@ -1,5 +1,13 @@
 {
   "repository": "MeteoMartini/MID-Data",
-  "publisherSha": "93e01f1bb3316011626eb0f1709132647c450704",
-  "activationQualified": true
+  "publisherSha": "2624e07d547db3bfc6b6687eb788186e09d3fe4f",
+  "activationQualified": true,
+  "previousFast": {
+    "publisherSha": "93e01f1bb3316011626eb0f1709132647c450704",
+    "decoderSha": "720cbb39a3689ca87e307f170053fea8ffc1bde6",
+    "manifestSha256": "00fce7ffcbf3ca9f8ec56c143ea39dd24c0b774193acecf6c2c96dd65b8b0de6",
+    "run": "2026-12-14T18:00",
+    "runId": 49368471915,
+    "runAttempt": 1
+  }
 }

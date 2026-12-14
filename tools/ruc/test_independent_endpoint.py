@@ -44,6 +44,15 @@ class EndpointTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'proxy not active'):
             endpoint.verify(self.fetcher(header='legacy'))
 
+    def test_api_client_identifies_mid_without_browser_impersonation(self):
+        original = self.fetcher()
+        observed = []
+        def identified(request, **options):
+            observed.append(request.get_header('User-agent'))
+            return original(request, **options)
+        self.assertEqual(endpoint.verify(identified)['appDataBytes'], 0)
+        self.assertEqual(observed, ['MID-RUC-Data/1.0 (+https://github.com/MeteoMartini/MID)'] * 2)
+
     def test_redirect_never_qualifies_same_origin_even_with_valid_headers(self):
         with self.assertRaisesRegex(ValueError,'origin changed'):
             endpoint.verify(self.fetcher(redirect=True))

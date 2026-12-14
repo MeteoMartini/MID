@@ -263,3 +263,28 @@ restored the previously active .610 Worker before application Pages or Stable
 promotion. The original source, signer and ten consumer outcomes remain valid
 historical evidence for that attempt. This configuration change still requires
 the complete protected counterrelease and a real Worker smoke test.
+
+## Native Full producer and scheduler migration
+
+The reviewed MID-Data producer runs Full calculation from an exact promoted MID
+science checkout. Its original receipt binds the MID-Data repository, workflow,
+commit, run and attempt separately from the MID scientific source. The existing
+publisher authenticates the successful original prepare and both immutable
+artifacts before independent Python, complete codec and JavaScript admission.
+Historical MID receipts retain their separate original identity for recovery.
+The existing Full/Fast time windows and GitHub watchdog move to MID-Data. The
+existing Cloudflare watchdog remains the external scheduler layer, with an exact
+reviewed publisher and separate Full/Fast decisions. Only verified replacement
+coverage permits retirement of the old MID production triggers.
+
+A publisher handover may retain one explicitly recorded previous Fast original
+in the versioned authority. All six original identity fields must match. The
+original GitHub signature, issuer, decoder audience, run/attempt and four-hour
+model/issuance limits remain mandatory. The record grants no other old publisher
+execution, fresh issuance or extended model validity.
+
+The installer Python client identifies itself as MID-RUC-Data. Its actual HTTPS
+origin, redirect rejection, proxy header, immutable digest, profile and freshness
+checks continue to precede every omission of RUC data from the application site.
+
+The native Fast publisher executes the exact promoted directory selector unchanged. A bounded final-report adapter separates DWD retry diagnostics from the original single JSON report and preserves original stdout. Malformed or ambiguous output remains HOLD. This transport boundary grants no GRIB, signature, freshness, byte or publication admission.

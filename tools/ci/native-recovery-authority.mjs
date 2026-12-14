@@ -1,4 +1,4 @@
-import {workerIncident,independentWorkerIncident} from './worker-counterrelease-admission.mjs';
+import {workerIncident,independentWorkerIncident,independentPagesIncident} from './worker-counterrelease-admission.mjs';
 // Typed, incident-scoped binding for the existing owner-approved recovery root.
 // A successful read never grants merge, claim, retry, dispatch or release authority.
 import {createHash} from 'node:crypto';
@@ -11,6 +11,7 @@ export const isConsumedSourceRecovery=identity=>identity?.pr===1181&&identity.ve
 function matchWorkerIncident(identity){
  if(identity?.pr===workerIncident.pr&&identity.version==='0.9.85.609'&&identity.baseSha===workerIncident.main)return workerIncident;
  if(identity?.pr===independentWorkerIncident.pr&&identity.version==='0.9.85.612'&&identity.baseSha===independentWorkerIncident.main)return independentWorkerIncident;
+ if(identity?.pr===independentPagesIncident.pr&&identity.version===independentPagesIncident.version&&identity.baseSha===independentPagesIncident.main)return independentPagesIncident;
  return null;
 }
 export const isWorkerCounterrelease=identity=>matchWorkerIncident(identity)!==null;
@@ -45,7 +46,7 @@ export async function verifyNativeRecoveryAuthority({identity,get,requireRunning
   // The .608 incident's original successful publisher is a fixed provenance
   // anchor. The current fan-in correctly holds Main!=Stable before token minting;
   // a new failed merge is neither expected nor manufactured for this incident.
-  if(publisher?.id!==r.failedBotRunId||publisher.run_attempt!==1||publisher.path!=='.github/workflows/agent-source-release.yml'||publisher.event!=='workflow_run'||publisher.head_sha!==(worker?worker.stable:identity.baseSha)||publisher.status!=='completed'||publisher.conclusion!==(worker?'success':'failure')||!own(publisher.repository)||!own(publisher.head_repository))fail('FAILED_PUBLISHER');
+  if(publisher?.id!==r.failedBotRunId||publisher.run_attempt!==1||publisher.path!==(worker?.publisherPath??'.github/workflows/agent-source-release.yml')||publisher.event!==(worker?.publisherEvent??'workflow_run')||publisher.head_sha!==(worker?(worker.publisherHead??worker.stable):identity.baseSha)||publisher.status!=='completed'||publisher.conclusion!==(worker?'success':'failure')||!own(publisher.repository)||!own(publisher.head_repository))fail('FAILED_PUBLISHER');
   return {run,approvals,root,rule,failed,publisher};
  };
  const before=await observe(),after=await observe();if(!same(before,after))fail('DRIFT');

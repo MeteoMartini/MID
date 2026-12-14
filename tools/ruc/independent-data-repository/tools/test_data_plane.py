@@ -6,12 +6,39 @@ from pathlib import Path
 import tempfile
 import urllib.error
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import data_plane as plane
 
 
 class DataPlaneTests(unittest.TestCase):
+    def test_native_archive_repo_is_bounded_and_legacy_default_is_preserved(self):
+        import os
+        entry = {'sha256': 'c' * 64, 'archive': {
+            'id': 81, 'manifestSha256': 'c' * 64, 'digest': 'sha256:' + 'b' * 64,
+            'runId': 7, 'attempt': 1}}
+        actual = {'id': 81, 'digest': entry['archive']['digest'], 'expired': False,
+                  'expires_at': (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=6)).isoformat(),
+                  'workflow_run': {'id': 7}, 'name': 'mid-ruc-data-7-1'}
+        response = Mock()
+        response.__enter__ = Mock(return_value=response)
+        response.__exit__ = Mock(return_value=False)
+        response.read.return_value = json.dumps(actual).encode()
+        with patch.dict(os.environ, {'GITHUB_TOKEN': 'synthetic-only'}), patch.object(
+                plane.urllib.request, 'urlopen', return_value=response) as opened:
+            for repository in ('MeteoMartini/MID', 'MeteoMartini/MID-Data'):
+                entry['archive']['repository'] = repository
+                self.assertTrue(plane.archive_available(entry))
+                self.assertEqual(opened.call_args.args[0].full_url,
+                                 f'https://api.github.com/repos/{repository}/actions/artifacts/81')
+            del entry['archive']['repository']
+            self.assertTrue(plane.archive_available(entry))
+            self.assertIn('/MeteoMartini/MID/', opened.call_args.args[0].full_url)
+            opened.reset_mock()
+            entry['archive']['repository'] = 'untrusted/repository'
+            self.assertFalse(plane.archive_available(entry))
+            opened.assert_not_called()
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -247,6 +274,39 @@ class DataPlaneTests(unittest.TestCase):
         proof=self.stage();site=self.root/'site';proof['fastSha256']='a'*64
         with patch.object(plane,'read_public',side_effect=lambda key,*_: (site/key).read_bytes()):
             with self.assertRaisesRegex(ValueError,'Fast deployment identity'):plane.verify_public(proof)
+
+    def test_public_root_wait_accepts_only_the_exact_successor(self):
+        old, new = b'previous pointer', b'staged pointer'
+        expected = {'previousRootSha256': plane.digest(old), 'rootSha256': plane.digest(new)}
+        read = Mock(side_effect=[old, old, new])
+        delays = []
+        self.assertEqual(plane.await_public_root(expected, fetch=read, sleeper=delays.append), new)
+        self.assertEqual(delays, [2, 4])
+        self.assertEqual(read.call_count, 3)
+
+        unknown = Mock(return_value=b'unknown pointer')
+        with self.assertRaisesRegex(ValueError, 'unexpected public deployment root'):
+            plane.await_public_root(expected, fetch=unknown, sleeper=self.fail)
+        unknown.assert_called_once_with('latest.json')
+
+        stuck = Mock(return_value=old)
+        delays.clear()
+        with self.assertRaisesRegex(ValueError, 'did not become visible'):
+            plane.await_public_root(expected, fetch=stuck, sleeper=delays.append)
+        self.assertEqual(sum(delays), 90)
+        self.assertEqual(stuck.call_count, 7)
+
+    def test_public_root_readback_binds_full_and_fast_pointer_bytes(self):
+        proof = self.stage()
+        site = self.root/'site'
+        root = site/'latest.json'
+        exact = root.read_bytes()
+        proof.update(rootSha256=plane.digest(exact), previousRootSha256='a'*64)
+        with patch.object(plane, 'read_public', side_effect=lambda key,*_: (site/key).read_bytes()):
+            self.assertEqual(plane.verify_public(proof)['rootSha256'], plane.digest(exact))
+            root.write_bytes(plane.packed({**json.loads(exact), 'fastSnapshot': {'proofSha256': 'b'*64}}))
+            with self.assertRaisesRegex(ValueError, 'unexpected public deployment root'):
+                plane.verify_public(proof)
 
     def test_readonly_public_recovery_verifies_all_bytes_and_rejects_tampering(self):
         proof=self.stage();site=self.root/'site'

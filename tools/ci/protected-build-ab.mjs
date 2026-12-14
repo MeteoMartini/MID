@@ -178,6 +178,7 @@ export const AB_TRIGGER_PATHS=Object.freeze([
  "tools/ci/worker-counterrelease-admission.test.mjs",
  "tools/ci/fixtures/installer-49289628674-1.json",
  "tools/ci/fixtures/installer-49376242214-1.json",
+ "tools/ci/fixtures/installer-49392855635-1.json",
 
  "tools/ci/native-repair-admission.test.mjs",
  "tools/ci/protected-source-attestation.mjs",

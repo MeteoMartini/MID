@@ -156,3 +156,24 @@ test('.612 authority requires the exact original .611 installer and successful p
  wrong.identity.sourceRunId=independentWorkerIncident.source;
  await assert.rejects(verifyNativeRecoveryAuthority(wrong),/MID_NATIVE_RECOVERY_SHAPE/);
 });
+
+import {independentPagesIncident as pagesIncident} from './worker-counterrelease-admission.mjs';
+function pagesRecoveryFixture(){
+ const f=fixture(),i=pagesIncident;
+ Object.assign(f.identity,{pr:i.pr,version:i.version,baseSha:i.main,workflowSha:i.main,sourceRunId:999});
+ Object.assign(f.identity.transport.recovery,{stableSha:i.stable,predecessorRunId:i.installer,failedBotRunId:i.publisher});
+ const m={operation:'recover',pr:i.pr,headSha:head,baseSha:i.main,sourceRunId:999,failedBotRunId:i.publisher};
+ f.data['actions/runs/300/approvals'][0].comment='MID-RECOVERY-V1 '+rootSha+' '+createHash('sha256').update(JSON.stringify(m)).digest('hex');
+ f.data['actions/runs/'+i.installer]={...f.data['actions/runs/48964386335'],id:i.installer,head_sha:i.merge};
+ f.data['actions/runs/'+i.publisher]={...f.data['actions/runs/200'],id:i.publisher,path:i.publisherPath,event:i.publisherEvent,head_sha:i.publisherHead,conclusion:'success'};
+ return f;
+}
+test('Pages incident binds original successful protected recovery and failed Installer',async()=>{
+ const f=pagesRecoveryFixture();assert.equal(validateReleaseIdentity(f.identity),true);
+ const result=await verifyNativeRecoveryAuthority({...f,requireRunning:true});
+ assert.equal(result.stableSha,pagesIncident.stable);assert.equal(result.releaseAuthorized,false);assert.equal(result.writeAuthorized,false);
+});
+for(const [field,value] of [['path','.github/workflows/agent-source-release.yml'],['event','workflow_run'],['head_sha',stable],['run_attempt',2]])test('Pages recovery rejects changed original publisher '+field,async()=>{
+ const f=pagesRecoveryFixture();f.data['actions/runs/'+pagesIncident.publisher][field]=value;
+ await assert.rejects(verifyNativeRecoveryAuthority(f),/FAILED_PUBLISHER/);
+});

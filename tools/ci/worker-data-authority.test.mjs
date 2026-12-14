@@ -17,6 +17,13 @@ test('original Installer detects data authority activation without inventing Jav
   const run=()=>spawnSync(process.execPath,[script,'old.js','new.js'],{cwd:dir,encoding:'utf8',env:{...process.env,GITHUB_ACTIONS:'true',GITHUB_REPOSITORY:'MeteoMartini/MID',GITHUB_JOB:'install_build',GITHUB_REF:'refs/heads/main',MID_RUC_DATA_PLANE_MODE:mode}});
   let r=run();assert.equal(r.status,0,r.stderr);assert.equal(JSON.parse(r.stdout).changed,false);
   writeFileSync(join(dir,'contracts/ruc-data-publisher.json'),JSON.stringify({...authority,activationQualified:true}));assert.notEqual(run().status,0);mode='independent-v1';r=run();assert.equal(r.status,0,r.stderr);const proof=JSON.parse(r.stdout);assert.equal(proof.changed,true);assert.equal(proof.configurationChanged,true);assert.equal(proof.beforeHash,proof.afterHash);
+  const prior={publisherSha:'b'.repeat(40),decoderSha:'c'.repeat(40),manifestSha256:'d'.repeat(64),run:'2026-12-14T18:00:00Z',runId:49368471915,runAttempt:1};
+  const active={...authority,activationQualified:true};
+  writeFileSync(join(dir,'contracts/ruc-data-publisher.json'),JSON.stringify({...active,previousFast:prior}));
+  git('add','contracts/ruc-data-publisher.json');git('commit','-qm','pin transitional original');git('update-ref','refs/remotes/origin/mid-stable',git('rev-parse','HEAD').toString().trim());
+  r=run();assert.equal(r.status,0,r.stderr);assert.equal(JSON.parse(r.stdout).configurationChanged,false);
+  writeFileSync(join(dir,'contracts/ruc-data-publisher.json'),JSON.stringify(active));
+  r=run();assert.equal(r.status,0,r.stderr);assert.equal(JSON.parse(r.stdout).configurationChanged,true);assert.equal(JSON.parse(r.stdout).changed,true);
   writeFileSync(join(dir,'contracts/ruc-data-publisher.json'),JSON.stringify({...authority,publisherSha:'foreign'}));assert.notEqual(run().status,0);
  }finally{rmSync(dir,{recursive:true,force:true})}
 });

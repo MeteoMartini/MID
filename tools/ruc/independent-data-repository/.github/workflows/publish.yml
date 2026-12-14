@@ -16,6 +16,12 @@ on:
         description: Original MID preprocessing run with successful prepare and sealed artifact
         required: false
         type: string
+      producer_repository:
+        description: Original Full producer trust boundary
+        required: false
+        default: MeteoMartini/MID
+        type: choice
+        options: [MeteoMartini/MID, MeteoMartini/MID-Data]
       publish:
         description: Publish verified data after the read-only qualification
         required: true
@@ -54,7 +60,7 @@ jobs:
         with:
           node-version: 22.23.5
           package-manager-cache: false
-      - run: node --test tools/test_verify_browser.mjs
+      - run: node --test tools/test_verify_browser.mjs tools/test_pages_artifact_readiness.mjs tools/cloudflare_watchdog/*.test.mjs
       - run: python3 -m unittest discover -s tools -p 'test_*.py' -v
   data:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
@@ -81,6 +87,7 @@ jobs:
           EXPECTED_PUBLISHER_SHA: ${{ inputs.expected_publisher_sha }}
           DATA_LANE: ${{ inputs.lane || 'full' }}
           PRODUCER_RUN_ID: ${{ inputs.producer_run_id }}
+          PRODUCER_REPOSITORY: ${{ inputs.producer_repository || 'MeteoMartini/MID' }}
           ROLLBACK_EXPECTED: ${{ inputs.rollback_expected }}
           ROLLBACK_RUN_ID: ${{ inputs.rollback_run_id }}
           ROLLBACK_FAST_EXPECTED: ${{ inputs.rollback_fast_expected }}
@@ -94,6 +101,7 @@ jobs:
           sha=lambda s:bool(re.fullmatch('[a-f0-9]{64}',s))
           if lane=='full':
               assert number(v['PRODUCER_RUN_ID']) and not v['ROLLBACK_RUN_ID'] and not v['ROLLBACK_FAST_EXPECTED']
+              assert v['PRODUCER_REPOSITORY'] in ('MeteoMartini/MID','MeteoMartini/MID-Data')
               assert not v['ROLLBACK_EXPECTED'] or sha(v['ROLLBACK_EXPECTED'])
           else:
               assert not v['PRODUCER_RUN_ID']
@@ -123,15 +131,19 @@ jobs:
         if: inputs.lane != 'fast'
         env:
           PRODUCER_RUN_ID: ${{ inputs.producer_run_id }}
-        working-directory: .mid
+          PRODUCER_REPOSITORY: ${{ inputs.producer_repository || 'MeteoMartini/MID' }}
         run: |
           set -euo pipefail
           [[ "$PRODUCER_RUN_ID" =~ ^[1-9][0-9]*$ ]]
-          python3 tools/ruc/prepared_snapshot.py resolve --run-id "$PRODUCER_RUN_ID" > ../producer.json
+          if [ "$PRODUCER_REPOSITORY" = MeteoMartini/MID-Data ]; then
+            python3 tools/native_full.py resolve --run-id "$PRODUCER_RUN_ID" --publisher-sha "$GITHUB_SHA" > producer.json
+          else
+            (cd .mid; python3 tools/ruc/prepared_snapshot.py resolve --run-id "$PRODUCER_RUN_ID") > producer.json
+          fi
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: inputs.lane != 'fast'
         with:
-          repository: MeteoMartini/MID
+          repository: ${{ inputs.producer_repository || 'MeteoMartini/MID' }}
           run-id: ${{ steps.producer.outputs.producer_run_id }}
           artifact-ids: ${{ steps.producer.outputs.data_artifact_id }}
           github-token: ${{ github.token }}
@@ -144,26 +156,41 @@ jobs:
           SOURCE_RUN: ${{ steps.producer.outputs.producer_run_id }}
           SOURCE_EVENT: ${{ steps.producer.outputs.producer_event_sha }}
           SOURCE_ATTEMPT: ${{ steps.producer.outputs.producer_run_attempt }}
+          PRODUCER_REPOSITORY: ${{ inputs.producer_repository || 'MeteoMartini/MID' }}
         working-directory: .mid
         run: |
           set -euo pipefail
-          python3 tools/ruc/prepared_snapshot.py admit --snapshot ../snapshot --run-id "$SOURCE_RUN" --event-sha "$SOURCE_EVENT" --attempt "$SOURCE_ATTEMPT" --independent-event-lineage > ../admission.json
+          if [ "$PRODUCER_REPOSITORY" = MeteoMartini/MID-Data ]; then
+            python3 ../tools/native_full.py admit --snapshot ../snapshot --science . --identity ../producer.json > ../admission.json
+          else
+            python3 tools/ruc/prepared_snapshot.py admit --snapshot ../snapshot --run-id "$SOURCE_RUN" --event-sha "$SOURCE_EVENT" --attempt "$SOURCE_ATTEMPT" --independent-event-lineage > ../admission.json
+          fi
           node tools/ruc/verify_prepared_snapshot.mjs ../snapshot > ../js-admission.json
       - name: Bind recoverable original archive
         if: inputs.lane != 'fast'
         env:
           ARTIFACT_ID: ${{ steps.producer.outputs.data_artifact_id }}
+          PRODUCER_REPOSITORY: ${{ inputs.producer_repository || 'MeteoMartini/MID' }}
         run: |
-          gh api "repos/MeteoMartini/MID/actions/artifacts/$ARTIFACT_ID" > artifact.json
+          gh api "repos/$PRODUCER_REPOSITORY/actions/artifacts/$ARTIFACT_ID" > artifact.json
           python3 - <<'PY'
-          import json,hashlib
+          import json,hashlib,os
           a=json.load(open('artifact.json'));p=json.load(open('producer.json'))
           assert a['expired'] is False and a['digest'].startswith('sha256:')
           archive={'id':a['id'],'digest':a['digest'],'runId':int(p['producer_run_id']),
                    'attempt':int(p['producer_run_attempt']),
                    'manifestSha256':hashlib.sha256(open('snapshot/latest.json','rb').read()).hexdigest()}
+          if os.environ['PRODUCER_REPOSITORY']=='MeteoMartini/MID-Data':
+              archive['repository']='MeteoMartini/MID-Data'
           json.dump(archive,open('archive.json','w'))
           PY
+      - name: Prepare promoted MID science runtime for native Fast and archive recovery
+        if: inputs.lane == 'fast'
+        working-directory: .mid
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check -r tools/ruc/requirements-pages.txt
+          python3 -m eccodes selfcheck
       - name: Native Fast from promoted original MID science without application build
         if: inputs.lane == 'fast' && inputs.rollback_run_id == ''
         id: fast_science
@@ -172,12 +199,11 @@ jobs:
           set -euo pipefail
           test -f MID_INDEPENDENT_DATA_PLANE_CONTRACT.md
           test -f tools/ruc/independent_fast_oidc.mjs
-          python3 -m pip install --disable-pip-version-check -r tools/ruc/requirements-pages.txt
-          python3 -m eccodes selfcheck
           python3 tools/ruc/test_ruc_fast_run_selector.py
           python3 tools/ruc/test_ruc_fast_lane_producer.py
           python3 tools/ruc/test_ruc_fast_pointer_staging.py
-          python3 tools/ruc/ruc_fast_run_selector.py > ../fast-selection.json
+          python3 tools/ruc/ruc_fast_run_selector.py > ../fast-selection.stdout.log
+          python3 ../tools/selector_output.py ../fast-selection.stdout.log ../fast-selection.json
           run="$(python3 -c "import json; p=json.load(open('../fast-selection.json')); print(p['directoryCandidateRun'] or '')")"
           if [ -z "$run" ]; then
             echo 'candidate=false' >> "$GITHUB_OUTPUT"
@@ -270,6 +296,19 @@ jobs:
           p=json.load(open('publication.json'));p.update(bind_fast('site'))
           json.dump(p,open('publication.json','w'))
           PYCODE
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        id: pages_artifact
+        if: inputs.publish && (inputs.lane != 'fast' || inputs.rollback_run_id != '' || steps.fast_science.outputs.candidate == 'true')
+        with:
+          path: site
+          name: mid-data-pages-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 2
+      - name: Await exact uploaded Pages artifact in the deploy backend
+        if: inputs.publish && (inputs.lane != 'fast' || inputs.rollback_run_id != '' || steps.fast_science.outputs.candidate == 'true')
+        timeout-minutes: 2
+        uses: ./.github/actions/pages-artifact-readiness
+        with:
+          artifact-id: ${{ steps.pages_artifact.outputs.artifact_id }}
       - name: Fence data publication against promoted decoder changes
         if: inputs.lane != 'fast' || inputs.rollback_run_id != '' || steps.fast_science.outputs.candidate == 'true'
         env:
@@ -290,19 +329,25 @@ jobs:
             artifact.json
             publication.json
             decoder-fence.json
+            pages-artifact-visibility.json
             fast-native-manifest.json
             fast-source-grib-manifest.json
             fast-admission.json
             fast-selection.json
+            fast-selection.stdout.log
             rollback-selection.json
           if-no-files-found: error
           retention-days: 7
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        if: inputs.publish && (inputs.lane != 'fast' || inputs.rollback_run_id != '' || steps.fast_science.outputs.candidate == 'true')
+      - name: Preserve original selector stdout even after a denied candidate
+        if: always() && inputs.lane == 'fast'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: site
-          name: mid-data-pages-${{ github.run_id }}-${{ github.run_attempt }}
-          retention-days: 2
+          name: mid-data-fast-selector-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            fast-selection.stdout.log
+            fast-selection.json
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         if: inputs.publish && (inputs.lane != 'fast' || inputs.rollback_run_id != '' || steps.fast_science.outputs.candidate == 'true')
         id: deploy

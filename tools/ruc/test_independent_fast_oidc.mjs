@@ -16,6 +16,18 @@ function proof(change={},header={alg:'RS256',kid}){
 test('new trust zone verifies real RSA signature with exact publisher pin and decoder audience',async()=>{
  assert.equal((await verifyIndependentFastOidcProof(proof(),jwks,{publisherSha,now})).sha,sha);
 });
+test('publisher handover retains exactly one signed original within its existing model window',async()=>{
+ const original=proof(),previousFast=Object.fromEntries(['publisherSha','decoderSha','manifestSha256','run','runId','runAttempt'].map(key=>[key,original[key]]));
+ const options={publisherSha:'d'.repeat(40),previousFast,now};
+ const accepted=await verifyIndependentFastOidcProof(original,jwks,options);
+ assert.equal(accepted.publisherSha,publisherSha);assert.equal(accepted.sha,sha);
+ assert.equal(await verifyIndependentFastOidcProof(original,jwks,{...options,now:now+5*3600000}),null);
+ for(const [key,value] of [['publisherSha','e'.repeat(40)],['decoderSha','e'.repeat(40)],['manifestSha256','e'.repeat(64)],['run','2026-12-13T15:00'],['runId',43],['runAttempt',2]]){
+  assert.equal(await verifyIndependentFastOidcProof(original,jwks,{...options,previousFast:{...previousFast,[key]:value}}),null,key);
+ }
+ assert.equal(await verifyIndependentFastOidcProof(original,jwks,{...options,previousFast:{...previousFast,extra:true}}),null);
+ assert.equal(await verifyIndependentFastOidcProof({...original,oidcToken:original.oidcToken.slice(0,-5)+'AAAAA'},jwks,options),null);
+});
 for(const [field,value] of [['repository','MeteoMartini/MID'],['repository_id','1305110795'],['workflow_ref','MeteoMartini/MID/.github/workflows/mid-ruc-preprocess.yml@refs/heads/main'],['sha','d'.repeat(40)],['run_id','43'],['run_attempt','2'],['event_name','pull_request'],['ref','refs/heads/codex/fake'],['aud','wrong'],['iss','https://evil.test'],['iat',now/1000+600]])test('new trust zone rejects signed '+field,async()=>assert.equal(await verifyIndependentFastOidcProof(proof({[field]:value}),jwks,{publisherSha,now}),null));
 test('no pin, legacy proof, decoder tampering, fake signature and expired native run never qualify',async()=>{
  for(const [p,options] of [[proof(),{now}],[{...proof(),schema:'mid.ruc.fast-oidc-proof.v1'},{publisherSha,now}],[{...proof(),decoderSha:'d'.repeat(40)},{publisherSha,now}],[{...proof(),oidcToken:proof().oidcToken.slice(0,-5)+'AAAAA'},{publisherSha,now}],[proof(),{publisherSha,now:now+5*3600000}]])assert.equal(await verifyIndependentFastOidcProof(p,jwks,options),null);
