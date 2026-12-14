@@ -25,7 +25,8 @@ Retain every original timestamp. Both records must use strictly parsed canonical
 UTC timestamps and completed successful native identity. The global record keeps
 creation <= start <= update <= observation. The attempt must have the exact same
 execution start and run/attempt/source/PR/workflow/repository identity, creation
-not before global creation, and its own creation/start <= update <= observation.
+not before global creation, creation on or before the global record's updated_at,
+and its own creation/start <= update <= observation.
 Post-promotion association independently requires both original intervals to end
 before the authenticated merge. No equality or guessed tolerance joins their
 metadata update instants.
@@ -58,8 +59,9 @@ timestamps had previously implied: attempt creation must not follow the original
 global completion metadata time. The corrected independent-update policy must
 preserve that bound explicitly in both premerge and post-promotion admission.
 
-A precise countercase reproduces admission by the first correction: global
+The first correction incorrectly admitted this precise countercase: global
 updated_at 17:25:04, attempt created_at 17:25:05 and its own updated_at 17:25:06.
+The new negative tests reject it in both premerge and post-promotion admission.
 The original negative cases only made creation later than its own update. Two new
 negative tests now cover the actual cross-record gap; two boundary positives
 allow creation exactly at global completion with a later independent update.
