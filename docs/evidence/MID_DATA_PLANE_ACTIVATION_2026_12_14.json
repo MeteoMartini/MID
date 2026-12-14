@@ -54,9 +54,13 @@
       73,
       25
     ],
-    "epsAvailableInFast": false,
-    "requiredRestoreRunId": 49367802929,
-    "requiredRestoreAttempt": 1,
-    "expectedRestoredFastManifestSha256": "94414989525f89ffca8af1251124cce9754fd348b9cae85bb45bee6beff6d7f8"
+    "epsAvailableInFast": false
+  },
+  "advanceAfterFastRollback": {
+    "rejectedForwardArchiveRunId": 49367802929,
+    "rejectedBeforeDeployment": true,
+    "reason": "The archive rollback requires an earlier distinct original model run.",
+    "requiredNativePublicationRunId": 49368471915,
+    "requiredNativePublicationAttempt": 1
   }
 }

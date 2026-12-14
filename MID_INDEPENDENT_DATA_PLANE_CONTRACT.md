@@ -235,11 +235,12 @@ public-byte checks still apply to recovery.
 The versioned candidate pins the reviewed MID-Data publisher from PR #10.
 The record in `docs/evidence/MID_DATA_PLANE_ACTIVATION_2026_12_14.json` binds
 the promoted decoder, original Full/Fast publications, successfully deployed
-Fast archive rollback, exact object digests and required restore run. Before
-marking the candidate ready, verify the original restore through the public
-root, exact immutable Full/Fast bytes, original issuer, shipped point reader
-and both browser engines. Recheck that the current Main and Stable still
-match the recorded baseline.
+Fast archive rollback and exact object digests. The archive path accepts only
+an earlier model run. After the rollback, the existing native Fast publisher
+advances from original DWD data through its normal publication gates. Before
+marking the candidate ready, verify that publication through the public root,
+exact immutable Full/Fast bytes, original issuer, shipped point reader and
+both browser engines. Recheck that Main and Stable match the recorded baseline.
 
 Use the existing application release chain to deploy the same-origin RUC
 routes and the Worker bindings. The Installer admits the routes and the
