@@ -1,3 +1,15 @@
+# MID v0.9.85.607
+
+- Aktuelle Wetteransicht und Kurzfristprofil unterscheiden lokal berechneten UTCI von anderen gefühlten Temperaturen. Anbieter- und Ersatzwerte bleiben entsprechend gekennzeichnet und erhalten keine UTCI-Belastungsklasse.
+- Vor der lokalen UTCI-Berechnung werden bekannte, fehlende und ungültige Eingaben getrennt. Echte Nullwerte bleiben verwendbar. Reichen die Eingaben nicht aus, zeigt die aktuelle Ansicht einen vorhandenen gültigen Anbieterwert neutral als Modellwert oder kennzeichnet den thermischen Wert als fehlend.
+- Die aktuelle Ansicht berücksichtigt den UV-Index aus dem aktuellen Modelldatensatz. Ungültige ursprüngliche Zeitangaben werden vor der UTCI-Berechnung verworfen.
+- Kurzfristdiagramme unterbrechen die Kurve der gefühlten Temperatur an Datenlücken und Methodenwechseln. Skalen, Markierungen, Detailwerte und thermische Einordnung behandeln fehlende Werte konsistent.
+- Ausdrücklich fehlende Viertelstundenwerte bleiben in Anzeige und thermischer Ableitung als fehlend erkennbar. Lücken in Gesamt-, tiefer, mittlerer und hoher Bewölkung werden bei der zeitlichen Interpolation erhalten; ein unabhängig bekannter Böenwert bleibt auch bei fehlendem Wind verfügbar.
+- Fehlende Böen bleiben auch im zusammengefassten Kurzfristprofil als fehlend erkennbar. Der Stundenhinweis zeigt bei unbekannter Bewölkung keine scheinbar wolkenlosen Verhältnisse; gültige Nullwerte und bekannte Böenspitzen bleiben erhalten.
+- Ausdrücklich fehlende Viertelstunden-Böen bleiben als fehlend erkennbar. Ein Stundenwert wird nur verwendet, wenn die optionale Böenangabe tatsächlich fehlt; bekannte Windwerte und echte Nullwerte bleiben erhalten.
+- Die Temperaturzeile der Kurzfristvorhersage zeigt bei fehlenden Werten einen Gedankenstrich ohne Gradzeichen. Bekannte Nullwerte, negative Temperaturen und die bisherige Rundung bleiben erhalten.
+- Die Gefühlstemperatur im Kurzfristprofil bewahrt auch innerhalb einer Stunde bekannte Viertelstundenwerte, Methodenwechsel und Datenlücken. Kurve, Skala und thermisches Band verwenden dieselbe vorhandene Kurzfristreihe; stündliche Niederschlagsmengen und übrige Profilparameter bleiben erhalten.
+
 # MID v0.9.85.606
 
 - Extremwetterkarten behalten ihre örtlichen Wahrscheinlichkeitsschraffuren auch bei einer Störung der beschleunigten Kartendarstellung. Die Erholung jeder betroffenen Kartenquelle wird getrennt geprüft; doppelte Flächenzeichnung wird vermieden.

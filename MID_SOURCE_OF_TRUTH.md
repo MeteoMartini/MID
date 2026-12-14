@@ -1,3 +1,10 @@
+# MID v0.9.85.607 · Klare Herkunft gefühlter Temperaturen und aktualisierte Release-Werkzeuge
+
+- Promovierte Ausgangsbasis: Main = mid-stable = Tag v0.9.85.606, Commit a00739ef38c4b976a2eab23265c60161b4d2a430, Tree 329adafbc393a4126127f1234fb41ba133728b07. Vorgänger-Source 49070266940 und Publisher 49071316646 erfolgreich; autorisierter Bot-Squashmerge 5724150bead33f1e2985f87fdfe4aa8d01f059d2.
+- Abnahme der Vorgängerbasis: Installer 49071472290/1 erfolgreich; tatsächliche Stable-/Tag-Promotion und Katalogrelease 480126756 durch Originale bestätigt. Die gesonderte Postqualifikation des Vorgängers ist kein Source- oder Produktionsnachweis für diesen Nachfolger.
+- Die vollständige Kandidatenbasis ist die tatsächliche .606-Stable. Versionssensitive Dateien einschließlich des vollständigen MID_BASELINE.json bewahren deren Metadaten; die Testplaner bleiben unverändert. Ziel .606 → .607 ausschließlich über MID_RELEASE_TARGET.json und diese versionierten Notes; Versionsspiegel werden im autorisierten Releaseprozess synchronisiert. Der konsolidierte Kandidatenumfang und alle Übernahmeblobs werden außerhalb dieser selbstreferenzfreien Datei exakt protokolliert.
+- Der neue Kandidaten-HEAD/Tree, seine tatsächlichen QA-Originale und die eigene Source-/Installer-/Stable-/Katalogkette werden außerhalb dieser selbstreferenzfreien Notizdatei SHA-gebunden dokumentiert. Alte lokale Testergebnisse werden nicht als neue native Abnahme übertragen.
+
 # MID v0.9.85.606 · Verlässlichere Extremwetterkarten und klare Datenverfügbarkeit
 
 - Ausgangsbasis: Main=mid-stable=Tag/latest v0.9.85.605, a5d9d4606a8ee954ce418fd4ba75f737d088ad2e, Tree ee58f63b858e9fd5a203a0620a758b9170fdc698. Originaler Installer 49027218452/1 und eigene Postqualification 49028753683/1 erfolgreich.
