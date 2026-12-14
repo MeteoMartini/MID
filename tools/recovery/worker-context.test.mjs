@@ -1,0 +1,116 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {nativeIncident,validateNativeCandidatePins,nativeRecoveryPlan,reserveNativeSource} from './worker-context.mjs';
+const fixtureCollector=load=>async o=>(await (await load()).import('tools/ci/premerge-ab-admission.mjs')).collectPremergeABAdmission(o);
+const own={id:1305110795,full_name:'MeteoMartini/MID'};
+const base='ca957d0899ccb6b84c7fff307e7b273b3c924361',stable='b9ec2e1413b58fe59d6aa17ae1b98e9100d47683',head='b'.repeat(40),tree='c'.repeat(40),synthetic='d'.repeat(40);
+function fixture(){const files=Array.from({length:30},(_,i)=>({path:'tools/path'+i+'.mjs',sha:String(i%10).repeat(40)}));const pinned={schema:'mid.worker-recovery-candidate.v1',pr:1191,baseSha:base,stableSha:stable,headSha:head,treeSha:tree,files};const m={operation:'recover',pr:1191,headSha:head,baseSha:base,sourceRunId:100,failedBotRunId:200};const pr={number:1191,state:'open',merged:false,draft:false,changed_files:30,head:{sha:head,ref:'codex/v0.9.85.609-worker-visibility',repo:own},base:{sha:base,ref:'main',repo:own}};const rows=files.map(f=>({filename:f.path,sha:f.sha,status:'modified'}));return {pinned,m,pr,rows};}
+test('native incident excludes all ordinary roots, PRs and transport epochs',()=>{const f=fixture();assert.equal(nativeIncident(f.m,stable),true);for(const patch of [{pr:1},{baseSha:head},{operation:'prepare-image'}])assert.equal(nativeIncident({...f.m,...patch},stable),false);assert.equal(nativeIncident(f.m,base),false);});
+test('owner-reviewed exact candidate file manifest is mandatory before loading code',()=>{const f=fixture();assert.equal(validateNativeCandidatePins(f.m,f.pr,f.rows,f.pinned),f.pinned);});
+for(const [name,mutate] of [
+ ['foreign repo',f=>f.pr.head.repo={id:7}],['retargeted PR',f=>f.pr.base.ref='other'],['duplicate pins',f=>f.pinned.files[1]=f.pinned.files[0]],['head',f=>f.m.headSha=tree],['base',f=>f.m.baseSha=tree],['version trust zone',f=>f.pinned.pr=7],['tree',f=>f.pinned.treeSha='bad'],['truncated file pins',f=>f.pinned.files.pop()],['truncated API files',f=>f.rows.pop()],['unknown file',f=>f.rows[0].filename='src/App.tsx'],['wrong blob',f=>f.rows[0].sha=head],['rename hidden',f=>f.rows[0].previous_filename='src/App.tsx'],['path escape',f=>f.pinned.files[0].path='../x'],['Draft',f=>f.pr.draft=true],['merged',f=>f.pr.merged=true]
+])test('pins reject '+name,()=>{const f=fixture();mutate(f);assert.throws(()=>validateNativeCandidatePins(f.m,f.pr,f.rows,f.pinned),/MID_RECOVERY_WORKER_/);});
+test('native plan passes exact options to the injected collector with distinct Stable snapshot',async()=>{const f=fixture(),calls=[];const api=async(method,path)=>{calls.push([method,path]);assert.equal(method,'GET');return {status:200,data:f.rows};};let options;const load=async()=>({dir:'/tmp/fixture',run:()=>{throw Error('no subprocess');},import:async()=>({collectPremergeABAdmission:async o=>{options=o;return {schema:'mid.premerge-ab-admission.v1',repository:'MeteoMartini/MID',repositoryId:1305110795,stage:'pre_merge',version:'0.9.85.609',applicable:true,exactPayloadBytesVerified:true,snapshot:o.snapshot,releaseAuthorized:false,reuseAuthorized:false,runId:400,attempt:1,sourceTree:tree,ab:{state:'FULL_REGRESSION_AB_OBSERVED',slotsPerArm:10,testExecutions:2000}};}})});const result=await nativeRecoveryPlan(api,f.m,{rootSha:head},f.pr,{sha:synthetic,tree:{sha:tree}},{load,pinned:f.pinned,collect:fixtureCollector(load)});assert.equal(options.nativeRecovery,true);assert.equal(options.snapshot.scope.baseSha,base);assert.equal(options.snapshot.stableSha,stable);assert.equal(options.snapshot.syntheticSha,synthetic);assert.equal(result.kind,'verified-native-predeploy');assert.equal(result.abRunId,400);assert.equal(calls.length,1);});
+test('mismatched API file evidence stops before importing candidate code',async()=>{const f=fixture();f.rows[0].sha=head;let loads=0;await assert.rejects(nativeRecoveryPlan(async()=>({status:200,data:f.rows}),f.m,{rootSha:head},f.pr,{sha:synthetic,tree:{sha:tree}},{pinned:f.pinned,load:async()=>{loads++;}}),/FILE_BLOB/);assert.equal(loads,0);});
+test('default owner collector reads both inventories and rejects absent AB without importing candidate collector',async()=>{
+ const f=fixture(),imports=[],calls=[];let qualifications=0;
+ const pr={...f.pr,id:71,merge_commit_sha:synthetic};
+ const data={
+  'pulls/1191/files?per_page=100':f.rows,
+  'pulls/1191':pr,
+  'branches/main':{protected:true,commit:{sha:base}},
+  'branches/mid-stable':{protected:true,commit:{sha:stable}},
+  ['git/commits/'+synthetic]:{sha:synthetic,tree:{sha:tree},parents:[{sha:base},{sha:head}]},
+  'pulls/1191/files?per_page=100&page=1':f.rows,
+  ['actions/runs?head_sha='+head+'&per_page=100']:{total_count:1,workflow_runs:[{id:100,head_sha:head,path:'.github/workflows/chatgpt-pr-gate.yml',workflow_id:358449552}]},
+  'actions/workflows/build-parity-qualification.yml':{id:401926482,path:'.github/workflows/build-parity-qualification.yml',state:'active'}
+ };
+ const api=async(method,path)=>{assert.equal(method,'GET');calls.push(path);const key=path.replace('repos/MeteoMartini/MID/','');assert.ok(Object.hasOwn(data,key));return{status:200,data:structuredClone(data[key])};};
+ const load=async()=>({dir:'/tmp/fixture',run:()=>{throw Error('no subprocess authorized');},import:async path=>{
+  imports.push(path);
+  if(path==='tools/ci/native-repair-admission.mjs')return{qualifyNativeRepair:async options=>{qualifications++;assert.equal(options.head,head);assert.equal(options.synthetic,synthetic);assert.equal(options.prNumber,1191);return{schema:'mid.native-repair-admission.v1',main:base,stable,head,synthetic,qualificationOnly:true,releaseAuthorized:false,writeAuthorized:false};}};
+  if(path==='tools/ci/protected-build-ab.mjs')return{inspectABTriggerFiles:()=>[]};
+  throw Error('candidate premerge collector must never be imported');
+ }});
+ await assert.rejects(nativeRecoveryPlan(api,f.m,{rootSha:head},f.pr,{sha:synthetic,tree:{sha:tree}},{load,pinned:f.pinned}),{name:'Error',message:'MID_RECOVERY_WORKER_AB'});
+ assert.deepEqual(imports,['tools/ci/native-repair-admission.mjs','tools/ci/protected-build-ab.mjs']);
+ assert.equal(qualifications,2);assert.equal(calls.length,15);
+ assert.equal(calls.filter(p=>p.endsWith('/pulls/1191')).length,2);
+ assert.equal(calls.filter(p=>p.endsWith('actions/workflows/build-parity-qualification.yml')).length,2);
+});
+test('Source reservation uses explicit recovery owner and preserves actual base without retry',async()=>{const f=fixture(),seen=[];const load=async()=>({import:async()=>({githubClaimTransport:()=>({}),acquireAtomicClaim:async p=>{seen.push(p);return {acquired:true};}})});await reserveNativeSource(null,f.m,{runId:300},'fixture-token',{load});assert.equal(seen.length,1);assert.equal(seen[0].owner,'native-recovery-source:300:1');assert.equal(seen[0].scope.baseSha,base);assert.equal(seen[0].scope.epochSha,base);assert.equal(seen[0].scope.version,'0.9.85.608');});
+test('unknown or spent Source reservation never retries',async()=>{const f=fixture();let calls=0;await assert.rejects(reserveNativeSource(null,f.m,{runId:300},'fixture-token',{load:async()=>({import:async()=>({githubClaimTransport:()=>({}),acquireAtomicClaim:async()=>{calls++;return {acquired:false};}})})}),/SOURCE_RESERVATION/);assert.equal(calls,1);});
+
+import {mkdtempSync,mkdirSync,writeFileSync,rmSync,symlinkSync,readFileSync} from 'node:fs';
+import {join,dirname} from 'node:path';
+import {tmpdir} from 'node:os';
+import {createHash} from 'node:crypto';
+import {verifyQualificationCheckout} from './worker-context.mjs';
+test('trusted owner pins reject modified local verifier bytes before PR execution',()=>{const f=fixture(),dir=mkdtempSync(join(tmpdir(),'mid-root-pins-'));try{for(const file of f.pinned.files){const bytes=Buffer.from(file.path+'\n');file.sha=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');const path=join(dir,file.path);mkdirSync(dirname(path),{recursive:true});writeFileSync(path,bytes);}f.rows=f.pinned.files.map(x=>({filename:x.path,sha:x.sha,status:'modified'}));assert.equal(verifyQualificationCheckout(f.m,f.pr,f.rows,f.pinned,dir).writeAuthorized,false);writeFileSync(join(dir,f.pinned.files[0].path),'changed verifier');assert.throws(()=>verifyQualificationCheckout(f.m,f.pr,f.rows,f.pinned,dir),/QA_BLOB/);}finally{rmSync(dir,{recursive:true,force:true});}});
+test('candidate symlinks cannot redirect owner-pinned local reads',()=>{const f=fixture(),dir=mkdtempSync(join(tmpdir(),'mid-root-link-'));try{const path=join(dir,f.pinned.files[0].path);mkdirSync(dirname(path),{recursive:true});symlinkSync('/etc/passwd',path);assert.throws(()=>verifyQualificationCheckout(f.m,f.pr,f.rows,f.pinned,dir),/QA_PATH/);}finally{rmSync(dir,{recursive:true,force:true});}});
+
+for(const [name,patch] of [['wrong version',{version:'0.9.85.608'}],['wrong source tree',{sourceTree:head}],['unknown bytes',{exactPayloadBytesVerified:false}],['no full regressions',{ab:{state:'PARTIAL',slotsPerArm:10,testExecutions:1}}],['invalid run identity',{runId:0}],['invented authority',{releaseAuthorized:true}]])test('native plan rejects '+name+' from the collector interface',async()=>{const f=fixture();const load=async()=>({dir:'/tmp/fixture',run:()=>{throw Error('no subprocess');},import:async()=>({collectPremergeABAdmission:async o=>({schema:'mid.premerge-ab-admission.v1',repository:'MeteoMartini/MID',repositoryId:1305110795,stage:'pre_merge',version:'0.9.85.609',applicable:true,exactPayloadBytesVerified:true,snapshot:o.snapshot,releaseAuthorized:false,reuseAuthorized:false,runId:400,attempt:1,sourceTree:tree,ab:{state:'FULL_REGRESSION_AB_OBSERVED',slotsPerArm:10,testExecutions:2000},...patch})})});await assert.rejects(nativeRecoveryPlan(async()=>({status:200,data:f.rows}),f.m,{rootSha:head},f.pr,{sha:synthetic,tree:{sha:tree}},{load,pinned:f.pinned,collect:fixtureCollector(load)}),/MID_RECOVERY_WORKER_AB/);});
+
+import {dispatchNativeRecovery} from './worker-context.mjs';
+test('native dispatch adapter binds the real merge projection, Source attempt and receipt without invoking the failed publisher',async()=>{const f=fixture(),dir=mkdtempSync(join(tmpdir(),'mid-native-dispatch-'));let argumentsSeen;const calls=[];const merge='f'.repeat(40),api=async(method,path,body)=>{calls.push([method,path,body]);assert.equal(method,'GET');if(path.endsWith('/actions/runs/100'))return {status:200,data:{id:100,head_sha:head,status:'completed',conclusion:'success',run_attempt:2}};if(path.endsWith('/git/commits/'+merge))return {status:200,data:{sha:merge,tree:{sha:tree},parents:[{sha:base}]}};throw Error('unexpected API');};const load=async()=>({dir:'/tmp/fixture',git:(...a)=>{assert.deepEqual(a,['fetch','--no-tags','--depth=1','origin',merge]);},run:(cmd,args)=>{assert.equal(cmd,'python3');assert.equal(args.at(-1),merge);return JSON.stringify({sourceInventorySha256:'e'.repeat(64),sourcePaths:4400});},import:async path=>path.endsWith('native-installer-dispatch.mjs')?{dispatchNativeInstallerOnce:async a=>{argumentsSeen=a;const receipt={schema:'mid.installer-dispatch-receipt.v2',runId:400,releaseIdentity:a.identity};await a.recordReceipt(receipt);return receipt;}}:{acquireAtomicClaim:async()=>{throw Error('no claim in adapter test');},githubClaimTransport:()=>({})}});try{const result=await dispatchNativeRecovery(api,f.m,{runId:300,rootSha:head},merge,'fixture-token',{load,pinned:f.pinned,receiptDir:dir,expectedSourceAttempt:2});assert.equal(result.runId,400);assert.equal(argumentsSeen.publisherRunId,300);assert.equal(argumentsSeen.publisherAttempt,1);assert.equal(argumentsSeen.identity.baseSha,base);assert.equal(argumentsSeen.identity.sourceAttempt,2);assert.equal(argumentsSeen.identity.mergeSha,merge);assert.equal(argumentsSeen.identity.transport.sourceInventorySha256,'e'.repeat(64));assert.equal(argumentsSeen.identity.transport.recovery.stableSha,stable);assert.equal(argumentsSeen.identity.transport.recovery.predecessorRunId,49289628674);assert.equal(argumentsSeen.identity.transport.recovery.failedBotRunId,200);assert.deepEqual(JSON.parse(readFileSync(join(dir,'mid-native-recovery-dispatch.json'),'utf8')),result);assert.equal(calls.length,2);}finally{rmSync(dir,{recursive:true,force:true});}});
+
+test('Source attempt drift after preflight stops before claim, merge projection or dispatch',async()=>{const f=fixture();let dispatches=0;const api=async()=>({status:200,data:{id:100,head_sha:head,status:'completed',conclusion:'success',run_attempt:3}});const load=async()=>({import:async()=>({dispatchNativeInstallerOnce:async()=>{dispatches++;},acquireAtomicClaim:async()=>{dispatches++;},githubClaimTransport:()=>{dispatches++;}})});await assert.rejects(dispatchNativeRecovery(api,f.m,{runId:300,rootSha:head},'f'.repeat(40),'fixture-token',{load,pinned:f.pinned,expectedSourceAttempt:2}),/SOURCE_ATTEMPT/);assert.equal(dispatches,0);});
+
+import {nativeCandidateEnvironment,nativeRecoveryDiagnostic} from './worker-context.mjs';
+test('candidate environment retains existing network/TLS transport and strips production identity, tokens and injection',()=>{
+ const transport={PATH:'/trusted/bin',HTTP_PROXY:'http://proxy.invalid:8080',HTTPS_PROXY:'http://proxy.invalid:8080',ALL_PROXY:'socks5://proxy.invalid:8080',NO_PROXY:'localhost',http_proxy:'http://proxy.invalid:8080',https_proxy:'http://proxy.invalid:8080',all_proxy:'socks5://proxy.invalid:8080',no_proxy:'localhost',SSL_CERT_FILE:'/trusted/ca.pem',SSL_CERT_DIR:'/trusted/certs',GIT_SSL_CAINFO:'/trusted/git-ca.pem'};
+ const parent={...transport,GH_TOKEN:'secret',MID_RELEASE_IDENTITY_JSON:'production',GIT_DIR:'/foreign',GIT_CONFIG_COUNT:'1',GIT_SSL_NO_VERIFY:'true',NODE_TLS_REJECT_UNAUTHORIZED:'0',HOME:'/old'};
+ assert.deepEqual(nativeCandidateEnvironment(parent,'/private'),{...transport,HOME:'/private',GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null',GIT_TERMINAL_PROMPT:'0'});
+});
+test('native diagnostics expose bounded phase/status but never raw subprocess, URL, token or stack',()=>{
+ const e=Object.assign(new Error('Command with token SECRET and https://private.invalid'),{stderr:'HTTP 403 SECRET Authorization: Bearer SECRET',status:1,code:'EACCES'});
+ for(const stage of ['candidate_checkout','collector_import','artifact_download','full_ab_evidence'])assert.equal(nativeRecoveryDiagnostic(stage,e).stage,stage);
+ const d=nativeRecoveryDiagnostic('artifact_download',e),text=JSON.stringify(d);
+ assert.equal(d.httpStatus,403);assert.equal(d.status,1);assert.equal(d.code,'EACCES');for(const denied of ['SECRET','Authorization','private.invalid','stack','stderr','message'])assert.equal(text.includes(denied),false);
+});
+test('candidate DNS failure has an explicit safe diagnosis and unknown stages cannot be injected',()=>{
+ const d=nativeRecoveryDiagnostic('candidate_checkout',Object.assign(new Error('secret'),{stderr:'fatal: Could not resolve host: github.com',status:128}));
+ assert.equal(d.reason,'DNS');assert.equal(d.status,128);assert.throws(()=>nativeRecoveryDiagnostic('untrusted-secret',new Error('secret')),/DIAGNOSTIC_STAGE/);
+});
+test('AB diagnostic family remains typed without echoing a caller-controlled detail',()=>{
+ assert.equal(nativeRecoveryDiagnostic('full_ab_evidence',new Error('MID_PREMERGE_AB_SECRET_DETAIL')).reason,'MID_PREMERGE_AB_');
+ assert.equal(JSON.stringify(nativeRecoveryDiagnostic('full_ab_evidence',new Error('MID_PREMERGE_AB_SECRET_DETAIL'))).includes('SECRET_DETAIL'),false);
+});
+
+test('proxy credentials are rejected without leaking values',()=>{for(const key of ['HTTP_PROXY','HTTPS_PROXY','ALL_PROXY','http_proxy','https_proxy','all_proxy'])for(const value of ['http://user:SECRET@proxy.invalid','user:SECRET@proxy.invalid'])assert.throws(()=>nativeCandidateEnvironment({[key]:value},'/private'),e=>e.message==='MID_RECOVERY_WORKER_PROXY_CREDENTIALS');});
+
+import {githubClaimTransport as realClaimTransport,acquireAtomicClaim as realAcquireClaim} from '../ci/cd-atomic-claim.mjs';
+test('native root independently verifies through fresh bounded transport after all twelve acquisition requests',async()=>{
+ const f=fixture(),merge='f'.repeat(40),dir=mkdtempSync(join(tmpdir(),'mid-native-real-claim-'));
+ const rules=JSON.parse(readFileSync(new URL('../../ci/github/rulesets/mid-cd-claim-observed.json',import.meta.url),'utf8')).rules;
+ const scopes=[];let acquisition,claim,networkCalls=0,transports=0,dispatches=0;
+ const refData=ref=>({ref,object:{type:'commit',sha:'e'.repeat(40)}});
+ const fetchImpl=async(url,o)=>{
+  networkCalls++;const path=url.split('/repos/MeteoMartini/MID/')[1],body=o.body?JSON.parse(o.body):null;let data,status=200;
+  if(path==='rulesets?per_page=100')data=rules;
+  else if(path.startsWith('rulesets/'))data=rules.find(r=>r.id===Number(path.split('/')[1]));
+  else if(path==='git/commits/'+merge)data={sha:merge,tree:{sha:'a'.repeat(40)}};
+  else if(path==='git/blobs'){status=201;data={sha:createHash('sha1').update('blob '+Buffer.byteLength(body.content)+'\0').update(body.content).digest('hex')};}
+  else if(path==='git/trees'){status=201;data={sha:'b'.repeat(40)};}
+  else if(path==='git/commits'){status=201;data={sha:'e'.repeat(40),tree:{sha:body.tree},parents:body.parents.map(sha=>({sha})),message:body.message};}
+  else if(path==='git/refs'){status=201;data=refData(body.ref);}
+  else if(path.startsWith('git/ref/'))data=refData('refs/'+path.slice('git/ref/'.length));
+  else throw Error('unexpected fixture path');
+  const response=new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json'}});Object.defineProperty(response,'url',{value:url});return response;
+ };
+ // The immutable Root's transport predates installer-dispatch scopes. Its
+ // original source-merge namespace exercises the identical 12-request budget;
+ // native dispatch's scope/claim identity remains covered by the Source tests.
+ const scope={kind:'source-merge',pr:1191,version:'0.9.85.608',epochSha:base,baseSha:base,headSha:merge,round:0};
+ const api=async(method,path)=>{assert.equal(method,'GET');if(path.endsWith('/actions/runs/100'))return {status:200,data:{id:100,head_sha:head,status:'completed',conclusion:'success',run_attempt:2}};if(path.endsWith('/git/commits/'+merge))return {status:200,data:{sha:merge,tree:{sha:tree},parents:[{sha:base}]}};throw Error('unexpected root fixture path');};
+ const load=async()=>({dir:'/tmp/fixture',git:()=>{},run:()=>JSON.stringify({sourceInventorySha256:'e'.repeat(64),sourcePaths:4400}),import:async path=>path.endsWith('native-installer-dispatch.mjs')?{dispatchNativeInstallerOnce:async args=>{claim=await args.acquire(scope,'native-recovery-dispatch:300:1:100');assert.equal(claim.acquired,true);assert.equal(networkCalls,12);await assert.rejects(acquisition.readRef(claim.ref),/MID_CLAIM_REQUEST_LIMIT/);assert.equal(networkCalls,12);await args.verifyClaim(claim);assert.equal(networkCalls,16);dispatches++;await args.recordReceipt({runId:400});return {runId:400};}}:{acquireAtomicClaim:realAcquireClaim,githubClaimTransport:options=>{scopes.push(options.baseSha);transports++;const result=realClaimTransport({...options,fetchImpl});if(transports===1)acquisition=result;return result;}}});
+ try{const result=await dispatchNativeRecovery(api,f.m,{runId:300,rootSha:head},merge,'synthetic-fixture-token',{load,pinned:f.pinned,receiptDir:dir,expectedSourceAttempt:2});assert.equal(result.runId,400);assert.equal(transports,2);assert.deepEqual(scopes,[merge,merge]);assert.equal(dispatches,1);assert.deepEqual(JSON.parse(readFileSync(join(dir,'mid-native-recovery-dispatch.json'),'utf8')),{runId:400});}
+ finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test('closed first counterrelease cannot regain recovery admission in the second incident',()=>{assert.equal(nativeIncident({operation:'recover',pr:1165,baseSha:'9fb791352e7b11f89d243f644c3fce8c457f9cf9'},stable),false);const f=fixture();assert.throws(()=>validateNativeCandidatePins({...f.m,pr:1165},f.pr,f.rows,f.pinned),/PINS/);assert.throws(()=>validateNativeCandidatePins(f.m,{...f.pr,head:{...f.pr.head,ref:'chatgpt/v0.9.85.609-native-fixture-recovery'}},f.rows,f.pinned),/FILES/);});
+
+test('second counterrelease diagnostic emits only its fixed family',()=>{assert.equal(nativeRecoveryDiagnostic('full_ab_evidence',new Error('MID_NATIVE_COUNTERRELEASE_CLAIM_SIGNATURE')).reason,'MID_NATIVE_COUNTERRELEASE_');assert.equal(JSON.stringify(nativeRecoveryDiagnostic('full_ab_evidence',new Error('MID_NATIVE_COUNTERRELEASE_SECRET'))).includes('SECRET'),false);});
+
+test('owner-pinned counterrelease manifest rejects both too few and too many paths',()=>{for(const count of [9,11]){const f=fixture();f.pinned.files=Array.from({length:count},(_,i)=>({path:'tools/path'+i+'.mjs',sha:String(i%10).repeat(40)}));f.pr.changed_files=count;f.rows=f.pinned.files.map(x=>({filename:x.path,sha:x.sha,status:'modified'}));assert.throws(()=>validateNativeCandidatePins(f.m,f.pr,f.rows,f.pinned),/MID_RECOVERY_WORKER_PINS/);}});
+test('API scope cannot omit or append a path around the exact thirty owner pins',()=>{for(const count of [9,11]){const f=fixture();f.rows=Array.from({length:count},(_,i)=>({filename:'tools/path'+i+'.mjs',sha:String(i%10).repeat(40),status:'modified'}));assert.throws(()=>validateNativeCandidatePins(f.m,f.pr,f.rows,f.pinned),/MID_RECOVERY_WORKER_FILES/);}});

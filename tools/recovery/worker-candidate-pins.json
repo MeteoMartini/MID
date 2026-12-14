@@ -1,0 +1,130 @@
+{
+  "schema": "mid.worker-recovery-candidate.v1",
+  "pr": 1191,
+  "baseSha": "ca957d0899ccb6b84c7fff307e7b273b3c924361",
+  "stableSha": "b9ec2e1413b58fe59d6aa17ae1b98e9100d47683",
+  "headSha": "4b7b56f81d8ba24d183ce7306b1271ce65805f55",
+  "treeSha": "07b0d3617174b78d5fd282d9daa438b239c4909a",
+  "files": [
+    {
+      "path": ".github/workflows/build-parity-qualification.yml",
+      "sha": "257b9e3476fc04affe5a4774a257e3e8ba0bad4f"
+    },
+    {
+      "path": ".github/workflows/install-mid.yml",
+      "sha": "a241273f6ec08b3d69c0efcc4c74813ed4f87379"
+    },
+    {
+      "path": "MID_RELEASE_TARGET.json",
+      "sha": "3cdcffb7a4ad94ec3a297e42149f3063641a2289"
+    },
+    {
+      "path": "MID_SOURCE_OF_TRUTH.md",
+      "sha": "9d5422fb75fad6cfccb29fda8d3314b7617699a3"
+    },
+    {
+      "path": "MID_WORKER_AUTO_DEPLOY_CONTRACT.md",
+      "sha": "c5f66c4580d759bb25ac78d1cd1b0ec306cd3f78"
+    },
+    {
+      "path": "ci/github/staged/native-install-mid.yml",
+      "sha": "a241273f6ec08b3d69c0efcc4c74813ed4f87379"
+    },
+    {
+      "path": "ci/github/workflows/build-parity-qualification.yml",
+      "sha": "257b9e3476fc04affe5a4774a257e3e8ba0bad4f"
+    },
+    {
+      "path": "ci/github/workflows/install-mid.yml",
+      "sha": "a241273f6ec08b3d69c0efcc4c74813ed4f87379"
+    },
+    {
+      "path": "docs/implementation/MID_WORKER_VISIBILITY_RECOVERY_2026_12_14.md",
+      "sha": "cf0c3931c3dd6b5b9edd1403817bdf561ae53b33"
+    },
+    {
+      "path": "docs/releases/MID_RELEASE_NOTES_0.9.85.609.json",
+      "sha": "446ba37a9e177ec28da89813ed695590a549ce8f"
+    },
+    {
+      "path": "scripts/test-build-parity-0985377.mjs",
+      "sha": "98eed5a48af57d1ecc09b214ad1c690bdf74a474"
+    },
+    {
+      "path": "tools/ci/fixtures/installer-49289628674-1.json",
+      "sha": "785626f89bf38a4c5df2b0b6336ab651fd9aaaa5"
+    },
+    {
+      "path": "tools/ci/fixtures/native-install-mid-before-worker-visibility.yml",
+      "sha": "82a850599d9645d89a7b622220000626d54f96a0"
+    },
+    {
+      "path": "tools/ci/independent-installer-profile.test.mjs",
+      "sha": "4155a7b30452115122a10901d1f897bd5c752f79"
+    },
+    {
+      "path": "tools/ci/installer-profile-preflight.test.mjs",
+      "sha": "7d445306a78115095d158e03d33a0b2e26377636"
+    },
+    {
+      "path": "tools/ci/mid-installer-dispatch.mjs",
+      "sha": "cbc71752c86e24670bdfb750738d8c05c8d029f0"
+    },
+    {
+      "path": "tools/ci/native-installer-runtime.test.mjs",
+      "sha": "d244d84c57be321d0df355b01b416189df17dc47"
+    },
+    {
+      "path": "tools/ci/native-recovery-authority.mjs",
+      "sha": "c829ff4e0842e9bbd3bcf8e1ca95fc68e9152581"
+    },
+    {
+      "path": "tools/ci/native-recovery-authority.test.mjs",
+      "sha": "49a14d3b63c4ef8c63607a3938b0a2bc2614d1c4"
+    },
+    {
+      "path": "tools/ci/native-repair-admission.mjs",
+      "sha": "5603aab7c49844c55de9d2bbe7c26609dbb9a004"
+    },
+    {
+      "path": "tools/ci/native-repair-admission.test.mjs",
+      "sha": "13a9630eb10b04c985246810748104420c3a542d"
+    },
+    {
+      "path": "tools/ci/protected-build-ab.mjs",
+      "sha": "efd56dee1c4502fc9c2dbd48c5ef39f37e023596"
+    },
+    {
+      "path": "tools/ci/worker-counterrelease-admission.mjs",
+      "sha": "e7a081c4a7659efd3d7b0ff42b203c1594573dd1"
+    },
+    {
+      "path": "tools/ci/worker-counterrelease-admission.test.mjs",
+      "sha": "9a30695314ef0e79a76f6befde041007a3c2e255"
+    },
+    {
+      "path": "tools/cloudflare/worker_version_readiness.mjs",
+      "sha": "296bbd50a5b493ae72113d9ab317131f4c98f2d2"
+    },
+    {
+      "path": "tools/cloudflare/worker_version_readiness.test.mjs",
+      "sha": "f7e09e6867f0c8148e1b1026088281e97a9a8370"
+    },
+    {
+      "path": "tools/ruc/install_fast_pages.py",
+      "sha": "f5eb402a0bb9da4b5ff33201818cfdfcd44d7748"
+    },
+    {
+      "path": "tools/ruc/resolve_fast_pages_base.py",
+      "sha": "4ba2fce97012ae07acc0599aaa40038c7988543c"
+    },
+    {
+      "path": "tools/ruc/test_resolve_fast_pages_base.py",
+      "sha": "9589aa0b903666598ca45a2f22f5beb770286ff5"
+    },
+    {
+      "path": "workflow-patches/install-mid.yml",
+      "sha": "a241273f6ec08b3d69c0efcc4c74813ed4f87379"
+    }
+  ]
+}

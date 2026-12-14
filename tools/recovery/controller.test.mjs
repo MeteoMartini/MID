@@ -367,3 +367,15 @@ test('real controller preflight reads the distinct pinned workflow pair before S
   assert.equal(f.calls.some(c=>c.path.endsWith('/actions/runs/100/jobs?per_page=100')),mutation===null);
  }
 });
+
+test('exact Worker counterrelease uses reviewed .608 Source workflow at both actual base and candidate',()=>{
+ const m={operation:'recover',pr:1191,baseSha:'ca957d0899ccb6b84c7fff307e7b273b3c924361',headSha:'a'.repeat(40)};
+ for(const ref of [m.headSha,m.baseSha])assert.equal(sourceWorkflowQualified({type:'file',sha:currentSourceBlob},m,ref),true);
+ for(const patch of [{pr:1192},{operation:'prepare-image'},{baseSha:'b'.repeat(40)}])assert.throws(()=>sourceWorkflowQualified({type:'file',sha:currentSourceBlob},{...m,...patch},m.headSha),/MID_RECOVERY_SOURCE_WORKFLOW/);
+ assert.throws(()=>sourceWorkflowQualified({type:'file',sha:legacySourceBlob},m,m.headSha),/MID_RECOVERY_SOURCE_WORKFLOW/);
+});
+
+test('finite Worker admission codes are observable but caller details are redacted',()=>{
+ assert.equal(recoveryFailureCode(Error('MID_NATIVE_WORKER_JOBS')),'MID_NATIVE_WORKER_JOBS');
+ assert.equal(recoveryFailureCode(Error('MID_NATIVE_WORKER_SECRET')),'MID_RECOVERY_UNVERIFIED');
+});
