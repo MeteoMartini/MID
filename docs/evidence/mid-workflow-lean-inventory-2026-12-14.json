@@ -1,0 +1,706 @@
+{
+  "schema": "mid.workflow-lean-inventory.v1",
+  "stableSha": "a00739ef38c4b976a2eab23265c60161b4d2a430",
+  "prerequisiteSha": "7c55962f8bf1446b61873c8bf484521626a10275",
+  "scope": "Tracked workflow source inventory; GitHub also retains historical server-side workflow registrations. Not a complete active-watch list.",
+  "count": 43,
+  "removedWorkflows": 0,
+  "workflows": [
+    {
+      "workflow": ".github/workflows/agent-source-release.yml",
+      "sha256": "d4908c3f1bb32fa9d8f2d307e36c890b0466f821c8541d8782d5717eef1d1104",
+      "name": "MID Agent Source Release",
+      "events": [
+        "workflow_run"
+      ],
+      "triggerBlock": "  workflow_run:\n    workflows:\n      - MID ChatGPT/Codex Source-PR Gate\n      - MID Build Parity Qualification\n    types:\n      - completed\n    branches:\n      - 'chatgpt/**'\n      - 'codex/**'",
+      "jobs": [
+        "merge_package_dispatch"
+      ],
+      "role": "protected-release",
+      "decision": "Retain identity, quality, signature, claims and applicable deploy/Stable gates. Publisher joins existing Source and A/B events before minting write token."
+    },
+    {
+      "workflow": ".github/workflows/attested-source-qualification.yml",
+      "sha256": "b12a9fd657eab60a97ebbc61bbe9929ae21e65f10ec69d9ae5f139ba29c3cab7",
+      "name": "MID Protected Source Attestation Qualification",
+      "events": [
+        "workflow_run",
+        "workflow_dispatch"
+      ],
+      "triggerBlock": "  workflow_run:\n    workflows: [Install MID release and deploy]\n    types: [completed]\n  workflow_dispatch:\n    inputs:\n      native_build_probe:\n        description: Einmaligen Git-Projektionsbuild mit echtem Produktionsprofil unabh\u00e4ngig vergleichen\n        type: boolean\n        default: false\n      native_claim_bridge_probe:\n        description: Historische Claim-Br\u00fccke unabh\u00e4ngig und nur lesend beobachten\n        type: boolean\n        default: false\n      source_run_id:\n        description: Erfolgreiche GitHub Source-Gate Run-ID (Ziffern)\n        type: string\n        required: true\n      pr_number:\n        description: Kontrolliert gemergte MID Source-PR-Nummer (Ziffern)\n        type: string\n        required: true",
+      "jobs": [
+        "attest_source",
+        "verify_observation",
+        "verify_build_ab",
+        "activate_successor"
+      ],
+      "role": "protected-release",
+      "decision": "Retain existing protected authority and required gate; no new scheduler or automatic replay."
+    },
+    {
+      "workflow": ".github/workflows/branch-cleanup.yml",
+      "sha256": "55efe91487c4bc34afd6533becee9d28b37f0d379ab66e377c3539dbca9dedd9",
+      "name": "Branch Cleanup",
+      "events": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "triggerBlock": "  schedule:\n    - cron: '0 3 * * 0'\n  workflow_dispatch:\n    inputs:\n      dry-run:\n        description: 'Nur anzeigen, nicht l\u00f6schen'\n        type: boolean\n        default: true\n      max-age-days:\n        description: 'Mindestalter in Tagen'\n        type: string\n        default: '14'",
+      "jobs": [
+        "cleanup"
+      ],
+      "role": "maintenance-observation",
+      "decision": "Retain existing schedules/events; do not cancel active watch or conflate post-run diagnostics with deployment authority."
+    },
+    {
+      "workflow": ".github/workflows/build-parity-qualification.yml",
+      "sha256": "9f5822892dfe78279290a242857fe4876446819cd05841c3624fd6cae91a2921",
+      "name": "MID Build Parity Qualification",
+      "events": [
+        "workflow_dispatch",
+        "pull_request"
+      ],
+      "triggerBlock": "  workflow_dispatch:\n  pull_request:\n    branches: [main]\n    paths:\n      - tools/ci/publisher-gate-fanin.mjs\n      - tools/ci/publisher-gate-fanin.test.mjs\n      - tools/ci/native-counterrelease-admission.mjs\n      - tools/ci/native-counterrelease-admission.test.mjs\n      - tools/ci/native-recovery-authority.mjs\n      - tools/ci/native-recovery-authority.test.mjs\n      - tools/ci/consumed-source-recovery.test.mjs\n      - tools/ci/mid-merge-diagnostic.mjs\n      - tools/ci/mid-merge-diagnostic.test.mjs\n      - tools/ci/native-repair-admission.mjs\n      - tools/ci/native-repair-admission.test.mjs\n      - tools/ci/protected-source-attestation.mjs\n      - tools/ci/protected-source-attestation.test.mjs\n      - tools/ci/build-once-ab.mjs\n      - scripts/lib/regression-execution-observation.mjs\n      - tools/ci/build-parity.mjs\n      - tools/ci/installer-build-inputs.test.mjs\n      - tools/ci/installer-build-reuse.mjs\n      - tools/ci/installer-signature-envelope.mjs\n      - tools/ci/installer-signature-envelope.test.mjs\n      - tools/ci/installer-payload-stage.mjs\n      - tools/ci/installer-payload-stage.test.mjs\n      - tools/ci/mid-installer-dispatch.mjs\n      - tools/ci/cd-atomic-claim.test.mjs\n      - tools/ci/git-native-shadow/native-claim-bridge-observer.mjs\n      - tools/ci/git-native-shadow/native-claim-bridge-observer.test.mjs\n      - tools/ci/git-native-shadow/native-claim-bridge-fixture.mjs\n      - tools/ci/git-native-shadow/native-claim-bridge-host.mjs\n      - tools/ci/git-native-shadow/native-claim-bridge-host.test.mjs\n      - tools/ci/git-native-shadow/promotion-probe-intent.mjs\n      - tools/ci/git-native-shadow/promotion-probe-intent.test.mjs\n      - tools/ci/git-native-shadow/qualification-plan.json\n      - tools/ci/git-native-shadow/production-git-build.mjs\n      - tools/ci/git-native-shadow/production-git-build.test.mjs\n      - tools/ci/git-native-shadow/native-qualification.test.mjs\n      - tools/ci/installer-build-reuse.test.mjs\n      - ci/github/staged/native-install-mid.yml\n      - tools/ci/native-installer-dispatch.mjs\n      - tools/ci/native-installer-source.mjs\n      - tools/ci/native-installer-runtime.test.mjs\n      - tools/ci/native-installer-observation.mjs\n      - tools/ci/native-installer-observation.test.mjs\n      - tools/ci/release-transport-policy.json\n      - tools/release/publish-verified-release-catalog.mjs\n      - tools/ci/verify-protected-source-pilot.mjs\n      - tools/ci/verify-protected-source-pilot.test.mjs\n      - tools/ci/git-native-shadow/production-reference-collector.test.mjs\n      - tests/unit/mid-github-release-catalog.test.ts\n      - tools/ci/installer-reuse-native.mjs\n      - tools/ci/installer-reuse-native.test.mjs\n      - tools/ci/release-chain-integrity.mjs\n      - tools/ci/release-chain-integrity.test.mjs\n      - tools/ci/release-reservation-observation.mjs\n      - tools/ci/installer-reuse-transport.mjs\n      - ci/github/workflows/install-mid.yml\n      - .github/workflows/install-mid.yml\n      - tools/ci/build-transfer-observation.mjs\n      - tools/ci/build-transfer-observation.test.mjs\n      - tools/ci/release-build-inputs.mjs\n      - scripts/test-build-parity-0985377.mjs\n      - docs/evidence/independent-data-installer.patch\n      - scripts/lib/cssRuleUsageDiagnostic.mjs\n      - tools/ci/css-original-sheet-capture.test.mjs\n      - tools/ci/independent-installer-profile.test.mjs\n      - tools/ci/fixtures/native-install-mid-before-data-plane.yml\n      - tools/ci/fixtures/ab-attempt-time-49154806573.json\n      - ci/github/workflows/build-parity-qualification.yml\n      - .github/workflows/build-parity-qualification.yml\n      - tools/ci/protected-build-ab.mjs\n      - tools/ci/protected-installer-payload.mjs\n      - tools/ci/mid-source-claim.mjs\n      - tools/ci/premerge-ab-admission.mjs\n      - tools/ci/premerge-ab-admission.test.mjs\n      - tools/ci/mid-merge-outcome.mjs\n      - tools/ci/attested-reuse-policy.mjs\n      - ci/github/workflows/agent-source-release.yml\n      - .github/workflows/agent-source-release.yml\n      - ci/github/workflows/attested-source-qualification.yml\n      - .github/workflows/attested-source-qualification.yml\n      - tools/ci/cd-atomic-claim.mjs\n      - tools/ci/git-native-shadow/build-transport-shadow.mjs\n      - tools/ci/git-native-shadow/dispatch-identity-shadow.mjs\n      - tools/ci/git-native-shadow/publisher-fanin-shadow.mjs\n      - tools/ci/git-native-shadow/production-reference-native.mjs\n      - tools/ci/git-native-shadow/actions-artifact-shadow.mjs\n      - tools/ci/git-native-shadow/release-identity-v2.mjs\n      - tools/ci/git-native-shadow/actions-artifact-consumer-shadow.mjs\n      - tools/ci/git-native-shadow/shared-dispatch-shadow.mjs\n      - tools/ci/git-native-shadow/build-evidence-shadow.mjs\n      - tools/ci/git-native-shadow/production-reference-collector.mjs\n      - tools/ci/git-native-shadow/production-profile-shadow.mjs\n      - tools/ci/git-native-shadow/original-dispatch-evidence.mjs\n      - tools/ci/git-native-shadow/offline-python-runtime.mjs\n      - tools/ci/git-native-shadow/installer-transport-shadow.mjs\n      - tools/ci/git-native-shadow/git_tree_source.py\n      - scripts/map-browser-shards.mjs\n      - scripts/test-installer-sharding-0985193.mjs\n      - scripts/test-regression-sharding-0985171.mjs\n      - scripts/test-unified-map-layers-0985167.mjs",
+      "jobs": [
+        "ab_base",
+        "independent_build",
+        "compare",
+        "ab_regression",
+        "ab_acceptance"
+      ],
+      "role": "architecture-qualification",
+      "decision": "Remove version-target-only triggering; keep complete two-arm execution and native artifact admission on trust/build/transport paths."
+    },
+    {
+      "workflow": ".github/workflows/chatgpt-pr-gate.yml",
+      "sha256": "544b5d987b3a6aedd9ad333edb6bfdb82c9ff0d1b8fcc1b00a9a63e331023208",
+      "name": "MID ChatGPT/Codex Source-PR Gate",
+      "events": [
+        "pull_request"
+      ],
+      "triggerBlock": "  pull_request:\n    branches:\n      - main\n    types:\n      - opened\n      - synchronize\n      - reopened\n      - ready_for_review",
+      "jobs": [
+        "source_core",
+        "core_regressions",
+        "heavy_regressions",
+        "ruc_native_source_detection",
+        "ruc_native_full_admission",
+        "ruc27_qualification",
+        "visual_extreme",
+        "validate_source"
+      ],
+      "role": "protected-release",
+      "decision": "Retain existing protected authority and required gate; no new scheduler or automatic replay."
+    },
+    {
+      "workflow": ".github/workflows/dependency-audit.yml",
+      "sha256": "6764731f237c4915b34e3a9824a36ed594cae6900e1adf1b3899bc1c1b3eec2a",
+      "name": "MID dependency and maintenance audit",
+      "events": [
+        "workflow_dispatch",
+        "schedule"
+      ],
+      "triggerBlock": "  workflow_dispatch:\n  schedule:\n    - cron: '17 3 * * 1'",
+      "jobs": [
+        "audit"
+      ],
+      "role": "maintenance-observation",
+      "decision": "Retain existing schedules/events; do not cancel active watch or conflate post-run diagnostics with deployment authority."
+    },
+    {
+      "workflow": ".github/workflows/deploy.yml",
+      "sha256": "99c70df0e25a12234268c7782a3a98ab775f369fec5d771881d24f8102af600a",
+      "name": "Deploy MID to GitHub Pages",
+      "events": [
+        "workflow_dispatch"
+      ],
+      "triggerBlock": "  workflow_dispatch:",
+      "jobs": [
+        "verify",
+        "deploy_pages_1",
+        "pages_cooldown_1",
+        "deploy_pages_2",
+        "pages_cooldown_2",
+        "deploy_pages_3"
+      ],
+      "role": "protected-release",
+      "decision": "Retain existing protected authority and required gate; no new scheduler or automatic replay."
+    },
+    {
+      "workflow": ".github/workflows/install-mid.yml",
+      "sha256": "6912d301b73ed5c69a9781456ba944a79abb92e5e659b0e2f36a8b265ac33294",
+      "name": "Install MID release and deploy",
+      "events": [
+        "push",
+        "workflow_dispatch"
+      ],
+      "triggerBlock": "  push:\n    branches:\n      - main\n    paths:\n      - MID-professional-replacement.zip\n  workflow_dispatch:\n    inputs:\n      source_transport:\n        description: \"Qualifizierter Quelltransport; Native nur durch gesch\u00fctzten Publisher\"\n        required: false\n        type: choice\n        default: legacy-zip-v1\n        options: [legacy-zip-v1, git-tree-v2]\n      expected_event_sha:\n        description: \"Native Merge-Ereignis-SHA\"\n        required: false\n        type: string\n      release_identity:\n        description: \"Typisierte native Releaseidentit\u00e4t\"\n        required: false\n        type: string\n      expected_package_sha:\n        description: \"Optionale SHA-Bindung der Bot-ZIP-Ver\u00f6ffentlichung; bisheriger manueller Installer bleibt m\u00f6glich\"\n        required: false\n        type: string",
+      "jobs": [
+        "prepare_release",
+        "verify_core",
+        "attest_installer_build",
+        "verify_core_shards",
+        "verify_heavy",
+        "install_build",
+        "deploy_worker",
+        "prepare_pages_artifact",
+        "deploy_pages_1",
+        "pages_cooldown_1",
+        "deploy_pages_2",
+        "pages_cooldown_2",
+        "deploy_pages_3",
+        "finalize_release",
+        "catalog_release"
+      ],
+      "role": "protected-release",
+      "decision": "Retain existing protected authority and required gate; no new scheduler or automatic replay."
+    },
+    {
+      "workflow": ".github/workflows/mid-code-revision.yml",
+      "sha256": "464524136342326d5bb927316faec0214e04f82974b84871b9413fad229f7c68",
+      "name": "MID automated code revision",
+      "events": [
+        "push",
+        "pull_request",
+        "workflow_dispatch",
+        "schedule"
+      ],
+      "triggerBlock": "  push:\n    branches:\n      - mid-stable\n    paths-ignore:\n      - 'MID-professional-replacement*.zip'\n      - 'MID-worker*.zip'\n  pull_request:\n    branches:\n      - mid-stable\n  workflow_dispatch:\n    inputs:\n      task:\n        description: Auszuf\u00fchrende Revisionsklasse\n        required: true\n        default: ci\n        type: choice\n        options:\n          - ci\n          - nightly\n          - health\n          - performance\n          - codeql\n          - all\n  schedule:\n    - cron: '17 3 * * *'\n    - cron: '23 */6 * * *'\n    - cron: '23 2 * * 0'\n    - cron: '41 1 * * 3'",
+      "jobs": [
+        "revision_source",
+        "revision_regressions",
+        "ci",
+        "nightly",
+        "health",
+        "performance",
+        "codeql"
+      ],
+      "role": "maintenance-observation",
+      "decision": "Retain existing schedules/events; do not cancel active watch or conflate post-run diagnostics with deployment authority."
+    },
+    {
+      "workflow": ".github/workflows/mid-copilot-intake.yml",
+      "sha256": "813c6caa21edc368aee273b33e1d61e25735442dcc8a94b0efc7c8e64b61f76d",
+      "name": "MID Copilot transport receipt",
+      "events": [
+        "issues",
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "triggerBlock": "  issues:\n    types: [opened, reopened]\n  schedule:\n    - cron: '37 * * * *'\n  workflow_dispatch:",
+      "jobs": [
+        "receipt"
+      ],
+      "role": "maintenance-observation",
+      "decision": "Retain existing schedules/events; do not cancel active watch or conflate post-run diagnostics with deployment authority."
+    },
+    {
+      "workflow": ".github/workflows/mid-d2-native-eight-field-qa.yml",
+      "sha256": "bad8f611349fd2e7f478f6a2782a269ee8e4c1dc94f984dd34a2bd334a9816a0",
+      "name": "MID D2 native eight-kind physical/NoData contract (read-only)",
+      "events": [
+        "pull_request",
+        "push"
+      ],
+      "triggerBlock": "  pull_request:\n    paths:\n      - '.github/workflows/mid-ruc-preprocess.yml'\n      - 'ci/github/workflows/mid-ruc-preprocess.yml'\n      - '.github/workflows/mid-d2-original-release-approval.yml'\n      - 'ci/github/workflows/mid-d2-original-release-approval.yml'\n      - 'tools/ruc/augment_compressed_native_d2.py'\n      - 'tools/ruc/select_protected_d2_approval.py'\n      - 'tools/ruc/test_augment_compressed_native_d2.py'\n      - 'tools/ruc/test_select_protected_d2_approval.py'\n      - 'tools/ruc/approve_d2_originals_protected.py'\n      - '.github/workflows/mid-d2-native-eight-field-qa.yml'\n      - 'ci/github/workflows/mid-d2-native-eight-field-qa.yml'\n  push:\n    branches:\n      - chatgpt/v0.9.85.412-d2-ruc-native-qa-from411\n    paths:\n      - '.github/workflows/mid-d2-native-eight-field-qa.yml'\n      - 'tools/ruc/d2_native_full_fields.py'\n      - 'tools/ruc/test_d2_native_full_fields.py'\n      - 'tools/ruc/d2_native_eight_bundle.py'\n      - 'tools/ruc/admit_d2_native_pages.py'\n      - 'tools/ruc/test_admit_d2_native_pages.py'\n      - 'tools/ruc/prepare_ruc_pages.py'\n      - 'tools/ruc/stage_d2_native_full_domain.py'\n      - 'tools/ruc/native_d2_contours.py'\n      - 'tools/ruc/test_stage_d2_native_full_domain.py'\n      - 'tools/ruc/d2_tot_prec_quantization_qa.py'\n      - 'tools/ruc/test_d2_tot_prec_quantization_qa.py'\n      - 'tools/ruc/test_d2_native_eight_bundle.py'",
+      "jobs": [
+        "contract"
+      ],
+      "role": "bounded-prequalification",
+      "decision": "Retain existing bounded PR/path/branch scope and checks. Draft, specialist or unit success cannot replace exact full Source/production gates."
+    },
+    {
+      "workflow": ".github/workflows/mid-d2-native-original-audit.yml",
+      "sha256": "fd7af55626f6765ed7809e9549803c58723039d747d81b0f9b6bb01b0866c614",
+      "name": "MID D2 original native QA (read-only)",
+      "events": [
+        "push"
+      ],
+      "triggerBlock": "  push:\n    branches:\n      - chatgpt/v0.9.85.446-ruc-d2-three-cycle-selector-qa\n    paths:\n      - '.github/workflows/mid-d2-native-original-audit.yml'\n      - 'tools/ruc/pilot_dwd_domain_inventory.py'\n      - 'tools/ruc/test_dwd_domain_inventory.py'\n      - 'tools/ruc/pilot_icon_d2_native_catalog.py'\n      - 'tools/ruc/test_icon_d2_native_catalog.py'\n      - 'tools/ruc/d2_native_full_fields.py'\n      - 'tools/ruc/d2_native_eight_bundle.py'\n      - 'tools/ruc/d2_tot_prec_quantization_qa.py'\n      - 'tools/ruc/test_d2_tot_prec_quantization_qa.py'\n      - 'tools/ruc/test_d2_native_eight_bundle.py'\n      - 'tools/ruc/stage_d2_native_full_domain.py'\n      - 'tools/ruc/test_stage_d2_native_full_domain.py'",
+      "jobs": [
+        "qualify"
+      ],
+      "role": "bounded-prequalification",
+      "decision": "Retain existing bounded PR/path/branch scope and checks. Draft, specialist or unit success cannot replace exact full Source/production gates."
+    },
+    {
+      "workflow": ".github/workflows/mid-d2-original-release-approval.yml",
+      "sha256": "f56243e56e6a645701253f9ac569eeb096bf868c5bfeca8e9d022f181a30a460",
+      "name": "MID D2 independent protected original-release approval",
+      "events": [
+        "workflow_dispatch",
+        "schedule"
+      ],
+      "triggerBlock": "  workflow_dispatch:\n  schedule:\n    # Original DWD 3-hourly source; six-hourly independent re-attestation avoids stale maps.\n    - cron: '23 0,6,12,18 * * *'",
+      "jobs": [
+        "sign_original"
+      ],
+      "role": "data-service",
+      "decision": "Retain operational data/watch/provenance coverage; A+C+D separately removes application lease/build dependency after native activation acceptance."
+    },
+    {
+      "workflow": ".github/workflows/mid-d2-ruc-archive-qa.yml",
+      "sha256": "412a44d419bdd34b82688966c75cf12d3dd094505d3935e51dbac8ebb3035966",
+      "name": "MID D2 RUC full-lookup archive reconstruction (read-only)",
+      "events": [
+        "push"
+      ],
+      "triggerBlock": "  push:\n    branches:\n      - chatgpt/v0.9.85.412-d2-ruc-native-qa-from411\n    paths:\n      - '.github/workflows/mid-d2-ruc-archive-qa.yml'\n      - 'tools/ruc/ruc_map_archive_probe.py'\n      - 'tools/ruc/test_ruc_map_archive_probe.py'\n      - 'tools/ruc/ruc_map_candidate.py'\n      - 'tools/ruc/audit_model_domain_coverage.py'\n      - 'tools/ruc/admit_ruc_map_candidate.py'\n      - 'tools/ruc/test_model_domain_coverage.py'",
+      "jobs": [
+        "reconstruct"
+      ],
+      "role": "bounded-prequalification",
+      "decision": "Retain existing bounded PR/path/branch scope and checks. Draft, specialist or unit success cannot replace exact full Source/production gates."
+    },
+    {
+      "workflow": ".github/workflows/mid-d2-ruc-full-admission-qa.yml",
+      "sha256": "79048c460e8dbf5e2a18d71781aa391b05c96503274cd88f1fb8fd1d833cba56",
+      "name": "MID D2 RUC actual native full-domain admission on isolated original (read-only)",
+      "events": [
+        "push"
+      ],
+      "triggerBlock": "  push:\n    branches:\n      - chatgpt/v0.9.85.412-d2-ruc-native-qa-from411\n    paths:\n      - '.github/workflows/mid-d2-ruc-full-admission-qa.yml'\n      - 'tools/ruc/ruc_map_archive_probe.py'\n      - 'tools/ruc/test_ruc_map_archive_probe.py'\n      - 'tools/ruc/ruc_map_candidate.py'\n      - 'tools/ruc/audit_model_domain_coverage.py'\n      - 'tools/ruc/admit_ruc_map_candidate.py'\n      - 'tools/ruc/test_model_domain_coverage.py'",
+      "jobs": [
+        "reconstruct"
+      ],
+      "role": "bounded-prequalification",
+      "decision": "Retain existing bounded PR/path/branch scope and checks. Draft, specialist or unit success cannot replace exact full Source/production gates."
+    },
+    {
+      "workflow": ".github/workflows/mid-d2-ruc-site-union-qa.yml",
+      "sha256": "cd234bca56b07b1af064cf012d7f3a15c7c614e9e961818edf181c675dab1222",
+      "name": "MID D2 + 27h/EPS20 + Fast physical Pages site union (read-only)",
+      "events": [
+        "push"
+      ],
+      "triggerBlock": "  push:\n    branches:\n      - chatgpt/v0.9.85.412-p0-p4-consolidated-preflight\n    paths:\n      - '.github/workflows/mid-d2-ruc-site-union-qa.yml'\n      - 'ci/github/workflows/mid-d2-ruc-site-union-qa.yml'\n      - 'tools/ruc/admit_d2_native_pages.py'\n      - 'tools/ruc/prepare_ruc_pages.py'\n      - 'tools/ruc/d2_release_attestation.py'\n      - 'tools/ruc/approve_d2_originals_protected.py'\n      - 'tools/ruc/ruc_fast_pages_overlay.py'\n      - 'tools/ruc/ruc_fast_pages_chunker.py'\n      - 'tools/ruc/ruc_fast_cas.mjs'\n      - 'tools/ruc/ruc_fast_lane_producer.py'\n      - 'tools/ruc/d2_native_full_fields.py'\n      - 'tools/ruc/d2_native_eight_bundle.py'\n      - 'tools/ruc/stage_d2_native_full_domain.py'\n      - 'src/nativeD2FullDomain.ts'\n      - 'src/nativeModelFields.ts'\n      - 'tests/unit/native-d2-original-binary-readback.test.ts'",
+      "jobs": [
+        "prove"
+      ],
+      "role": "bounded-prequalification",
+      "decision": "Retain existing bounded PR/path/branch scope and checks. Draft, specialist or unit success cannot replace exact full Source/production gates."
+    },
+    {
+      "workflow": ".github/workflows/mid-d2-ruc-three-run-qa.yml",
+      "sha256": "0c9bd2123e23a6b61d6c53d919fc451548b4c67947fc0380ca22cf3f0093b1bd",
+      "name": "MID D2 RUC three consecutive native full-domain real runs (read-only)",
+      "events": [
+        "push"
+      ],
+      "triggerBlock": "  push:\n    branches:\n      - chatgpt/v0.9.85.412-d2-ruc-native-qa-from411\n    paths:\n      - '.github/workflows/mid-d2-ruc-three-run-qa.yml'\n      - 'tools/ruc/ruc_map_archive_probe.py'\n      - 'tools/ruc/test_ruc_map_archive_probe.py'\n      - 'tools/ruc/ruc_map_candidate.py'\n      - 'tools/ruc/audit_model_domain_coverage.py'\n      - 'tools/ruc/admit_ruc_map_candidate.py'\n      - 'tools/ruc/test_model_domain_coverage.py'",
+      "jobs": [
+        "reconstruct",
+        "require_three_runs"
+      ],
+      "role": "bounded-prequalification",
+      "decision": "Retain existing bounded PR/path/branch scope and checks. Draft, specialist or unit success cannot replace exact full Source/production gates."
+    },
+    {
+      "workflow": ".github/workflows/mid-ecmwf-ifs-0p1-readonly.yml",
+      "sha256": "1340504c948efa1e2d577f33720f5d351cb72fce2c08fcc708009c90a0c3296b",
+      "name": "MID ECMWF IFS 0.1-degree native read-only pilot",
+      "events": [
+        "pull_request"
+      ],
+      "triggerBlock": "  pull_request:\n    paths:\n      - '.github/workflows/mid-ecmwf-ifs-0p1-readonly.yml'\n      - 'ci/github/workflows/mid-ecmwf-ifs-0p1-readonly.yml'\n      - 'tools/ecmwf/**'",
+      "jobs": [
+        "native-readonly"
+      ],
+      "role": "scoped-original-science",
+      "decision": "Remove generic sync-script trigger; retain scientific inputs, both own mirrors, same-repository fence and original GRIB canary."
+    },
+    {
+      "workflow": ".github/workflows/mid-native-d2-full-domain-client-qa.yml",
+      "sha256": "806c04e5ae8502311ca62b1dd63500b5d9d1eb28c01ac6ba8e5fce2ed9e9c0b4",
+      "name": "MID native ICON-D2 full-domain TypeScript/read-only client QA",
+      "events": [
+        "push"
+      ],
+      "triggerBlock": "  push:\n    branches:\n      - chatgpt/v0.9.85.412-d2-ruc-native-qa-from411\n    paths:\n      - 'src/nativeModelFields.ts'\n      - 'src/nativeD2FullDomain.ts'\n      - 'tests/unit/native-d2-full-domain.test.ts'\n      - '.github/workflows/mid-native-d2-full-domain-client-qa.yml'\n      - 'ci/github/workflows/mid-native-d2-full-domain-client-qa.yml'",
+      "jobs": [
+        "verify"
+      ],
+      "role": "bounded-prequalification",
+      "decision": "Retain existing bounded PR/path/branch scope and checks. Draft, specialist or unit success cannot replace exact full Source/production gates."
+    },
+    {
+      "workflow": ".github/workflows/mid-p0-p4-consolidated-qa.yml",
+      "sha256": "f76a3324d0a5dbf3821f1b18de4396a2bae353cfc8b606c49af7466ed1e3271d",
+      "name": "MID P0-P4 consolidated integration QA (read-only)",
+      "events": [
+        "pull_request"
+      ],
+      "triggerBlock": "  pull_request:\n    types: [opened, reopened, synchronize]\n    paths:\n      - '.github/workflows/mid-p0-p4-consolidated-qa.yml'\n      - 'ci/github/workflows/mid-p0-p4-consolidated-qa.yml'",
+      "jobs": [
+        "frontend",
+        "dwd_originals",
+        "fast_transport",
+        "responsive_exports"
+      ],
+      "role": "bounded-prequalification",
+      "decision": "Retain existing bounded PR/path/branch scope and checks. Draft, specialist or unit success cannot replace exact full Source/production gates."
+    },
+    {
+      "workflow": ".github/workflows/mid-pr-intake.yml",
+      "sha256": "6b3a121335e2a1a55adb9a802e7a173ce3552c037de41f49d79cc34f8358a4b8",
+      "name": "MID PR Cleaner Intake (read-only)",
+      "events": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "triggerBlock": "  pull_request:\n    branches: [main]\n    types: [opened, synchronize, reopened, ready_for_review, edited]\n  workflow_dispatch:\n    inputs:\n      pr_number:\n        description: 'Bestehende PR-Nummer; nur lesende Aufnahme'\n        type: number\n        required: true\n      lead_pr_number:\n        description: 'Optional: exakt benannte Leit-Chat-Integrations-PR (0 = unbekannt)'\n        type: number\n        default: 0",
+      "jobs": [
+        "stable_ready",
+        "intake"
+      ],
+      "role": "bounded-prequalification",
+      "decision": "Retain existing bounded PR/path/branch scope and checks. Draft, specialist or unit success cannot replace exact full Source/production gates."
+    },
+    {
+      "workflow": ".github/workflows/mid-ruc-availability-observer.yml",
+      "sha256": "b1c6118c6b759966ac1611a682ac3f02046c4d7cada99e9577dc74c094a121d7",
+      "name": "MID DWD RUC availability observation (read-only)",
+      "events": [
+        "workflow_dispatch",
+        "workflow_run",
+        "schedule"
+      ],
+      "triggerBlock": "  workflow_dispatch:\n  workflow_run:\n    workflows:\n      - MID RUC schedule watchdog\n    types: [completed]\n    branches: [main]\n  schedule:\n    # Observations are best-effort; true first availability is interval-censored.\n    # This job must not trigger, block or replace the 27h/20-EPS pipeline.\n    - cron: '3,18,33,48 * * * *'",
+      "jobs": [
+        "observe"
+      ],
+      "role": "data-service",
+      "decision": "Retain operational data/watch/provenance coverage; A+C+D separately removes application lease/build dependency after native activation acceptance."
+    },
+    {
+      "workflow": ".github/workflows/mid-ruc-cloudflare-bootstrap.yml",
+      "sha256": "3b09b6315a9e4efc82fac8d42b1ffdcfc9f6532ad49fab786a7522bab6e797b4",
+      "name": "MID RUC Cloudflare bootstrap",
+      "events": [
+        "workflow_dispatch"
+      ],
+      "triggerBlock": "  workflow_dispatch:",
+      "jobs": [
+        "bootstrap"
+      ],
+      "role": "bounded-prequalification",
+      "decision": "Retain existing bounded PR/path/branch scope and checks. Draft, specialist or unit success cannot replace exact full Source/production gates."
+    },
+    {
+      "workflow": ".github/workflows/mid-ruc-eps-advertised-index-qa.yml",
+      "sha256": "85330de9a5917ecd84c78ea87ebe35019e68f9c02b7166aaa0980def06f61eb4",
+      "name": "MID RUC EPS advertised index guard QA (read-only)",
+      "events": [
+        "push"
+      ],
+      "triggerBlock": "  push:\n    branches:\n      - chatgpt/v0.9.85.446-ruc-eps-advertised-guard-qa",
+      "jobs": [
+        "test"
+      ],
+      "role": "bounded-prequalification",
+      "decision": "Retain existing bounded PR/path/branch scope and checks. Draft, specialist or unit success cannot replace exact full Source/production gates."
+    },
+    {
+      "workflow": ".github/workflows/mid-ruc-fast-lane-qualification.yml",
+      "sha256": "93b797e46015bd55d8b9200fac282d502e8a8f150d1900384502fb49b28e2fee",
+      "name": "MID RUC 0-6h isolated native fast qualification (never publishes)",
+      "events": [
+        "workflow_dispatch"
+      ],
+      "triggerBlock": "  workflow_dispatch:\n    inputs:\n      run:\n        description: 'auto or exact DWD run YYYY-MM-DDTHH:00 UTC; no production publication'\n        required: true\n        default: auto\n        type: string",
+      "jobs": [
+        "qualify"
+      ],
+      "role": "bounded-prequalification",
+      "decision": "Retain existing bounded PR/path/branch scope and checks. Draft, specialist or unit success cannot replace exact full Source/production gates."
+    },
+    {
+      "workflow": ".github/workflows/mid-ruc-fast-p2345-shadow-qa.yml",
+      "sha256": "d84bda7d710d2c57311c6502e601561871f0c87e443febf305e0b66cd6fbdda8",
+      "name": "MID RUC P2 P4 P5 native Fast read-only CAS and Pages chunk adversarial QA",
+      "events": [
+        "pull_request"
+      ],
+      "triggerBlock": "  pull_request:\n    types: [opened, reopened, synchronize]\n    paths:\n      - 'tools/ruc/ruc_fast_cas.mjs'\n      - 'tools/ruc/test_ruc_fast_cas.mjs'\n      - 'tools/ruc/ruc_fast_cell_shadow.mjs'\n      - 'tools/ruc/ruc_fast_paged_point_shadow.mjs'\n      - 'tools/ruc/test_ruc_fast_paged_point_shadow.mjs'\n      - 'tools/ruc/ruc_fast_canonical_bridge_shadow.mjs'\n      - 'tools/ruc/test_ruc_fast_canonical_bridge_shadow.mjs'\n      - 'tools/ruc/test_ruc_pages_publisher_owners.mjs'\n      - 'tools/ruc/ruc_manual_pages_guard.py'\n      - 'tools/ruc/test_ruc_manual_pages_guard.py'\n      - 'ci/github/workflows/deploy.yml'\n      - '.github/workflows/deploy.yml'\n      - 'tools/ruc/test_ruc_fast_cell_shadow.mjs'\n      - 'tools/ruc/ruc_fast_pages_overlay.py'\n      - 'tools/ruc/test_ruc_fast_pages_overlay.py'\n      - 'tools/ruc/ruc_fast_consumer_shadow.py'\n      - 'tools/ruc/resolve_fast_pages_base.py'\n      - 'tools/ruc/ruc_fast_lane_producer.py'\n      - 'tools/ruc/ruc_fast_pages_preserve.py'\n      - 'tools/ruc/install_fast_pages.py'\n      - 'tools/ruc/prepare_fast_pages_delivery.py'\n      - 'tools/ruc/ruc_fast_pointer_staging.py'\n      - 'tools/ruc/ruc_fast_pages_chunker.py'\n      - 'tools/ruc/test_ruc_fast_pages_chunker.py'\n      - 'tools/ruc/ruc_fast_independent_pages.py'\n      - 'tools/ruc/test_ruc_fast_independent_pages.py'\n      - 'ci/github/workflows/mid-ruc-fast-p2345-shadow-qa.yml'\n      - '.github/workflows/mid-ruc-fast-p2345-shadow-qa.yml'",
+      "jobs": [
+        "shadow"
+      ],
+      "role": "bounded-prequalification",
+      "decision": "Retain existing bounded PR/path/branch scope and checks. Draft, specialist or unit success cannot replace exact full Source/production gates."
+    },
+    {
+      "workflow": ".github/workflows/mid-ruc-fast-real-pilot.yml",
+      "sha256": "45ae6d559702b703cf7a514b70160a676a5a7c070085035141bd1db89e948597",
+      "name": "MID RUC native 0-6h fast-lane real GRIB production pilot (read-only)",
+      "events": [
+        "pull_request",
+        "workflow_dispatch",
+        "schedule"
+      ],
+      "triggerBlock": "  pull_request:\n    types: [opened, reopened, synchronize]\n    paths:\n      - 'tools/ruc/ruc_fast_lane_producer.py'\n      - 'tools/ruc/ruc_fast_consumer_shadow.py'\n      - 'tools/ruc/test_ruc_fast_consumer_shadow.py'\n      - 'tools/ruc/ruc_fast_pages_overlay.py'\n      - 'tools/ruc/test_ruc_fast_pages_overlay.py'\n      - 'ci/github/workflows/mid-ruc-fast-real-pilot.yml'\n      - '.github/workflows/mid-ruc-fast-real-pilot.yml'\n  workflow_dispatch:\n    inputs:\n      run:\n        description: 'auto or exact UTC DWD model run; never production publish'\n        required: false\n        default: auto\n        type: string\n  schedule:\n    # Disabled unless separately approved shadow variable is set.\n    - cron: '14 * * * *'",
+      "jobs": [
+        "native-fast"
+      ],
+      "role": "data-service",
+      "decision": "Retain operational data/watch/provenance coverage; A+C+D separately removes application lease/build dependency after native activation acceptance."
+    },
+    {
+      "workflow": ".github/workflows/mid-ruc-healthgate-copilot-intake-qa.yml",
+      "sha256": "47f58c47ad788daa7b502804dbb577371c8b9d4c5f6d6d13f224130f68fc7b61",
+      "name": "MID RUC Healthgate Copilot intake QA (read-only)",
+      "events": [
+        "push"
+      ],
+      "triggerBlock": "  push:\n    branches:\n      - chatgpt/v0.9.85.446-ruc-healthgate-copilot-intake-qa\n    paths:\n      - '.github/workflows/mid-ruc-healthgate-copilot-intake-qa.yml'\n      - 'ci/github/workflows/mid-ruc-healthgate-copilot-intake-qa.yml'\n      - 'tools/ruc/check_ruc_health.py'\n      - 'tools/ruc/test_ruc_health_check.py'",
+      "jobs": [
+        "prove"
+      ],
+      "role": "bounded-prequalification",
+      "decision": "Retain existing bounded PR/path/branch scope and checks. Draft, specialist or unit success cannot replace exact full Source/production gates."
+    },
+    {
+      "workflow": ".github/workflows/mid-ruc-joint-site-real-pilot.yml",
+      "sha256": "b05cebc8affb85e8497cf5f003a3afe2c8b82e2b2f09678f3ede6aa5b7299b71",
+      "name": "MID original 27h EPS20 plus native 0-6h physical Pages-site evidence (never deploy)",
+      "events": [
+        "pull_request"
+      ],
+      "triggerBlock": "  pull_request:\n    types: [opened, reopened, synchronize]\n    paths:\n      - 'tools/ruc/ruc_fast_pages_overlay.py'\n      - 'tools/ruc/ruc_fast_pages_chunker.py'\n      - 'tools/ruc/ruc_fast_paged_point_shadow.mjs'\n      - 'tools/ruc/ruc_fast_canonical_bridge_shadow.mjs'\n      - 'tools/ruc/test_ruc_fast_canonical_bridge_shadow.mjs'\n      - 'tools/ruc/test_ruc_fast_paged_point_shadow.mjs'\n      - 'tools/ruc/ruc_fast_cas.mjs'\n      - 'tools/ruc/ruc_fast_cell_shadow.mjs'\n      - 'tools/ruc/ruc_fast_consumer_shadow.py'\n      - 'ci/github/workflows/mid-ruc-joint-site-real-pilot.yml'\n      - '.github/workflows/mid-ruc-joint-site-real-pilot.yml'",
+      "jobs": [
+        "joint"
+      ],
+      "role": "bounded-prequalification",
+      "decision": "Retain existing bounded PR/path/branch scope and checks. Draft, specialist or unit success cannot replace exact full Source/production gates."
+    },
+    {
+      "workflow": ".github/workflows/mid-ruc-observer-evidence-archive.yml",
+      "sha256": "5cb731aa1aa4ac0ee6ad7c32c141ed348e104a9fa8d1a2850f74663d52510903",
+      "name": "MID RUC P1-P5 original observer evidence archive (read-only)",
+      "events": [
+        "workflow_dispatch",
+        "schedule"
+      ],
+      "triggerBlock": "  workflow_dispatch:\n  schedule:\n    # Best effort once per day; only collects existing GitHub observer artifacts.\n    # No trigger of any RUC producer, fast-lane or publication.\n    - cron: '27 5 * * *'",
+      "jobs": [
+        "observe-168h"
+      ],
+      "role": "data-service",
+      "decision": "Retain operational data/watch/provenance coverage; A+C+D separately removes application lease/build dependency after native activation acceptance."
+    },
+    {
+      "workflow": ".github/workflows/mid-ruc-p1p5-evidence-qa.yml",
+      "sha256": "9fb21d52ee3202a1b3681702d25a0f76b233d0ad5f0e45b2bddca3f54342e13b",
+      "name": "MID RUC P1-P5 censored evidence QA (PR read-only)",
+      "events": [
+        "pull_request"
+      ],
+      "triggerBlock": "  pull_request:\n    types: [opened, reopened, synchronize]\n    paths:\n      - 'tools/ruc/ruc_p1p5_censor_audit.py'\n      - 'tools/ruc/ruc_p1_original_native_values_probe.py'\n      - 'tools/ruc/test_ruc_p1_original_native_values_probe.py'\n      - 'tools/ruc/ruc_observer_artifact_bundle.py'\n      - 'tools/ruc/test_ruc_observer_artifact_bundle.py'\n      - 'tools/ruc/ruc_github_observer_collect.py'\n      - 'tools/ruc/test_ruc_github_observer_collect.py'\n      - 'ci/github/workflows/mid-ruc-observer-evidence-archive.yml'\n      - '.github/workflows/mid-ruc-observer-evidence-archive.yml'\n      - 'tools/ruc/test_ruc_p1p5_censor_audit.py'\n      - 'tools/ruc/ruc_p3_timing_audit.py'\n      - 'tools/ruc/ruc_data_driven_policy.py'\n      - 'tools/ruc/test_ruc_data_driven_policy.py'\n      - 'tools/ruc/ruc_observer_execution_status.py'\n      - 'tools/ruc/test_ruc_observer_execution_status.py'\n      - 'tools/ruc/test_ruc_observer_release_drift_workflow.py'\n      - 'tools/ruc/ruc_fast_lane_producer.py'\n      - 'tools/ruc/ruc_fast_pointer_staging.py'\n      - 'tools/ruc/ruc_fast_run_selector.py'\n      - 'tools/ruc/test_ruc_fast_lane_producer.py'\n      - 'tools/ruc/test_ruc_fast_pointer_staging.py'\n      - 'tools/ruc/test_ruc_fast_run_selector.py'\n      - 'ci/github/workflows/mid-ruc-fast-lane-qualification.yml'\n      - '.github/workflows/mid-ruc-fast-lane-qualification.yml'\n      - 'ci/github/workflows/mid-ruc-availability-observer.yml'\n      - '.github/workflows/mid-ruc-availability-observer.yml'\n      - 'tools/ruc/test_ruc_p3_timing_audit.py'\n      - 'package.json'\n      - 'package-lock.json'\n      - 'MID_BASELINE.json'\n      - 'contracts/index.json'\n      - 'RELEASE_NOTES.md'\n      - 'MID_SOURCE_OF_TRUTH.md'\n      - 'ci/github/workflows/mid-ruc-p1p5-evidence-qa.yml'\n      - '.github/workflows/mid-ruc-p1p5-evidence-qa.yml'",
+      "jobs": [
+        "censored-evidence-qa",
+        "genuine-p1-bounded",
+        "genuine-p1-consecutive-two"
+      ],
+      "role": "bounded-prequalification",
+      "decision": "Retain existing bounded PR/path/branch scope and checks. Draft, specialist or unit success cannot replace exact full Source/production gates."
+    },
+    {
+      "workflow": ".github/workflows/mid-ruc-p3-eps-quantile-qa.yml",
+      "sha256": "1ce42ef46c9913b348c9906bdf4ef8f9f86cf5b28051658ba1bacbba36e7d0d7",
+      "name": "MID RUC P3 EPS20 quantile candidate parity (read-only)",
+      "events": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "triggerBlock": "  pull_request:\n    types: [opened, reopened, synchronize]\n    paths:\n      - 'tools/ruc/ruc_p3_eps_quantile_candidate.py'\n      - 'tools/ruc/test_ruc_p3_eps_quantile_candidate.py'\n      - 'tools/ruc/build_ruc_bundle.py'\n      - 'tools/ruc/test_ruc_p3_phase_profile.py'\n      - 'tools/ruc/ruc_p3_native_log_audit.py'\n      - 'tools/ruc/test_ruc_p3_native_log_audit.py'\n      - 'tools/ruc/ruc_pack.py'\n      - 'ci/github/workflows/mid-ruc-p3-eps-quantile-qa.yml'\n      - '.github/workflows/mid-ruc-p3-eps-quantile-qa.yml'\n  workflow_dispatch:",
+      "jobs": [
+        "candidate-reference-qa"
+      ],
+      "role": "bounded-prequalification",
+      "decision": "Retain existing bounded PR/path/branch scope and checks. Draft, specialist or unit success cannot replace exact full Source/production gates."
+    },
+    {
+      "workflow": ".github/workflows/mid-ruc-pages-pointer-provenance-qa.yml",
+      "sha256": "ca5880eaf776d8a53c8dfb1e64c97860a6e143bdf403c5c910b1f53c8f29beaa",
+      "name": "MID RUC Pages pointer provenance QA (PR read-only)",
+      "events": [
+        "pull_request"
+      ],
+      "triggerBlock": "  pull_request:\n    types: [opened, reopened, synchronize]\n    paths:\n      - 'tools/ruc/check_ruc_health.py'\n      - 'tools/ruc/test_ruc_health_check.py'\n      - '.github/workflows/mid-ruc-pages-pointer-provenance-qa.yml'\n      - 'ci/github/workflows/mid-ruc-pages-pointer-provenance-qa.yml'",
+      "jobs": [
+        "pointer-provenance-negative"
+      ],
+      "role": "bounded-prequalification",
+      "decision": "Retain existing bounded PR/path/branch scope and checks. Draft, specialist or unit success cannot replace exact full Source/production gates."
+    },
+    {
+      "workflow": ".github/workflows/mid-ruc-prepared-snapshot-qa.yml",
+      "sha256": "a0933c28e1c9184d99ce517ea20805d72ad6e37177b2b4f95888f0fdde1622d6",
+      "name": "MID RUC immutable prepared-snapshot compatibility QA (PR, read-only)",
+      "events": [
+        "pull_request"
+      ],
+      "triggerBlock": "  pull_request:\n    types: [opened, reopened, synchronize]\n    paths:\n      - 'tools/ruc/prepared_snapshot.py'\n      - 'tools/ruc/test_prepared_snapshot.py'\n      - 'tools/ruc/predownload_contract.py'\n      - 'tools/ruc/test_ruc_predownload_contract.py'\n      - 'ci/github/workflows/mid-ruc-preprocess.yml'\n      - '.github/workflows/mid-ruc-preprocess.yml'\n      - 'ci/github/workflows/mid-ruc-prepared-snapshot-qa.yml'\n      - '.github/workflows/mid-ruc-prepared-snapshot-qa.yml'",
+      "jobs": [
+        "immutable-snapshot-qa"
+      ],
+      "role": "bounded-prequalification",
+      "decision": "Retain existing bounded PR/path/branch scope and checks. Draft, specialist or unit success cannot replace exact full Source/production gates."
+    },
+    {
+      "workflow": ".github/workflows/mid-ruc-preprocess.yml",
+      "sha256": "a1478a01c00e8b92ecf3a1fe55a4885f24b97ea3f869e6fbdb85c3430be0bb59",
+      "name": "MID DWD RUC preprocessing",
+      "events": [
+        "workflow_dispatch",
+        "schedule"
+      ],
+      "triggerBlock": "  workflow_dispatch:\n    inputs:\n      fast_only:\n        description: Deterministischen 0\u20136h-Fast-Kandidaten unabh\u00e4ngig von EPS versiegeln\n        required: false\n        default: false\n        type: boolean\n      reuse_run_id:\n        description: Exakte urspr\u00fcngliche Producer-Run-ID eines vollst\u00e4ndig gepr\u00fcften Snapshots; keine Neuberechnung\n        required: false\n        default: ''\n        type: string\n      native_d2_approval_run_id:\n        description: Optionaler konkreter gesch\u00fctzter DWD-Originalfreigabelauf; sonst letzter SHA-gebundener Freigabelauf\n        required: false\n        default: ''\n        type: string\n      force:\n        description: Vollst\u00e4ndige RUC-Verarbeitung unabh\u00e4ngig vom Freshness-Guard erzwingen\n        required: false\n        default: false\n        type: boolean\n      trigger_source:\n        description: Ausl\u00f6ser des Dispatches (manual, github-watchdog, cloudflare-watchdog)\n        required: false\n        default: manual\n        type: string\n  schedule:\n    # GitHub schedule events are best-effort. Keep the existing :41 slot and a\n    # staggered :11 recovery slot; the freshness guard below makes duplicates cheap.\n    - cron: '11 * * * *'\n    - cron: '41 * * * *'\n    - cron: '13,43 * * * *'\n    - cron: '28,58 * * * *'",
+      "jobs": [
+        "calculate",
+        "prepare",
+        "publish_admission",
+        "publish",
+        "diagnostics",
+        "qualify_fast",
+        "prepare_fast",
+        "publish_fast_admission",
+        "publish_fast"
+      ],
+      "role": "data-service",
+      "decision": "Retain operational data/watch/provenance coverage; A+C+D separately removes application lease/build dependency after native activation acceptance."
+    },
+    {
+      "workflow": ".github/workflows/mid-ruc-schedule-watchdog.yml",
+      "sha256": "64f86c97d97a6a4a1fca8ef1bbbe2960d60fae3362922199eba3851b0fe4fb19",
+      "name": "MID RUC schedule watchdog",
+      "events": [
+        "workflow_dispatch",
+        "workflow_run",
+        "push",
+        "schedule"
+      ],
+      "triggerBlock": "  workflow_dispatch:\n  workflow_run:\n    workflows:\n      - Install MID release and deploy\n    types:\n      - completed\n  push:\n    branches:\n      - main\n    paths:\n      - '.github/workflows/mid-ruc-schedule-watchdog.yml'\n      - '.github/workflows/mid-ruc-preprocess.yml'\n  schedule:\n    # Same-provider recovery checks 12 minutes after each primary slot. This\n    # catches isolated GitHub schedule drops without six same-provider probes/h;\n    # the external Cloudflare watchdog remains the independent scheduler layer.\n    - cron: '23,53 * * * *'",
+      "jobs": [
+        "verify-and-recover"
+      ],
+      "role": "data-service",
+      "decision": "Retain operational data/watch/provenance coverage; A+C+D separately removes application lease/build dependency after native activation acceptance."
+    },
+    {
+      "workflow": ".github/workflows/mid-ruc-telemetry-qa.yml",
+      "sha256": "c2a9a60f8b4b6efc79536d201696f44360b6eefc4fa9ab0bbd74cc0643c26a73",
+      "name": "MID RUC telemetry Python qualification (PR, read-only)",
+      "events": [
+        "pull_request"
+      ],
+      "triggerBlock": "  pull_request:\n    types: [opened, reopened, synchronize, ready_for_review]\n    paths:\n      - 'tools/ruc/dwd_availability_observer.py'\n      - 'tools/ruc/dwd_availability_report.py'\n      - 'tools/ruc/ruc_freshness_shadow_gate.py'\n      - 'tools/ruc/ruc_e2e_readback.py'\n      - 'tools/ruc/ruc_weekly_e2e_observations.py'\n      - 'tools/ruc/test_dwd_availability_observer.py'\n      - 'tools/ruc/test_dwd_availability_report.py'\n      - 'tools/ruc/test_ruc_freshness_shadow_gate.py'\n      - 'tools/ruc/test_ruc_e2e_readback.py'\n      - 'tools/ruc/test_ruc_weekly_e2e_observations.py'\n      - 'tools/ruc/fetch_and_build_ruc.py'\n      - 'tools/ruc/optional_stage_parallel.py'\n      - 'tools/ruc/test_optional_stage_parallel.py'\n      - 'tools/ruc/test_fetch_resilience.py'\n      - 'tools/ruc/check_ruc_health.py'\n      - 'tools/ruc/test_ruc_health_check.py'\n      - 'ci/github/workflows/mid-ruc-availability-observer.yml'\n      - '.github/workflows/mid-ruc-availability-observer.yml'\n      - 'ci/github/workflows/mid-ruc-telemetry-qa.yml'\n      - '.github/workflows/mid-ruc-telemetry-qa.yml'",
+      "jobs": [
+        "telemetry-python"
+      ],
+      "role": "bounded-prequalification",
+      "decision": "Retain existing bounded PR/path/branch scope and checks. Draft, specialist or unit success cannot replace exact full Source/production gates."
+    },
+    {
+      "workflow": ".github/workflows/release-self-heal.yml",
+      "sha256": "8a8bf463398f945539a8f6c8cbcfc54d35b70f32acd786fbb403b4d1d43cb6cb",
+      "name": "MID Release Self-Heal",
+      "events": [
+        "workflow_run"
+      ],
+      "triggerBlock": "  workflow_run:\n    workflows:\n      - Install MID release and deploy\n    types:\n      - completed",
+      "jobs": [
+        "classify_and_retry"
+      ],
+      "role": "protected-release",
+      "decision": "Retain existing protected authority and required gate; no new scheduler or automatic replay."
+    },
+    {
+      "workflow": ".github/workflows/release-timing-audit.yml",
+      "sha256": "c85f842e5595f009d5d848a4b642298e39907cb8c102b2b833043d47f3eca7ad",
+      "name": "MID Release Timing Audit (read-only)",
+      "events": [
+        "workflow_dispatch",
+        "issue_comment",
+        "workflow_run"
+      ],
+      "triggerBlock": "  workflow_dispatch:\n    inputs:\n      successor_recheck:\n        description: 'Exakten leeren Nachfolgerlauf nativ erneut pr\u00fcfen (nur lesend)'\n        type: boolean\n        default: false\n  issue_comment:\n    types: [created]\n  workflow_run:\n    workflows: [Install MID release and deploy]\n    types: [completed]",
+      "jobs": [
+        "report",
+        "queue_observation",
+        "successor_recheck"
+      ],
+      "role": "maintenance-observation",
+      "decision": "Retain existing schedules/events; do not cancel active watch or conflate post-run diagnostics with deployment authority."
+    },
+    {
+      "workflow": ".github/workflows/release-train-preflight.yml",
+      "sha256": "8340493181d325c0add35c5f943d5f56386f72dba7ddf7c94e8a9a8c79365c1e",
+      "name": "MID Release Train Preflight (read-only)",
+      "events": [
+        "workflow_dispatch"
+      ],
+      "triggerBlock": "  workflow_dispatch:\n    inputs:\n      mode:\n        description: 'SHA-gebundenes Manifest oder rein lesende Backlog-Sichtung'\n        type: choice\n        options: [manifest, discover, recover, prepare-image]\n        default: manifest\n      manifest:\n        description: 'Schema-1 JSON: stableSha, mainSha, changes:[{pr,headSha}]; optional candidateMode/versioning; impact needs review (NO RELEASE)'\n        required: false\n        type: string",
+      "jobs": [
+        "validate",
+        "recovery_plan",
+        "protected_recovery",
+        "protected_ab_image"
+      ],
+      "role": "protected-release",
+      "decision": "Retain existing protected authority and required gate; no new scheduler or automatic replay."
+    },
+    {
+      "workflow": ".github/workflows/replit-handoff-gate.yml",
+      "sha256": "80060125b4b6d59c317bbf6100b407d44d00103e930f0e6fc1d256e4e1ed40cb",
+      "name": "MID Replit Handoff Gate",
+      "events": [
+        "push",
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "triggerBlock": "  push:\n    branches:\n      - 'replit/**'\n  pull_request:\n    branches:\n      - main\n    types:\n      - opened\n      - synchronize\n      - reopened\n      - ready_for_review\n  workflow_dispatch:",
+      "jobs": [
+        "validate_handoff"
+      ],
+      "role": "bounded-prequalification",
+      "decision": "Retain existing bounded PR/path/branch scope and checks. Draft, specialist or unit success cannot replace exact full Source/production gates."
+    },
+    {
+      "workflow": ".github/workflows/unit-coverage.yml",
+      "sha256": "b68ff0c35655edbdbf6b0633fceb24258cb35eaf665a9790a8fd6a87d458b126",
+      "name": "MID Unit Coverage",
+      "events": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "triggerBlock": "  pull_request:\n    branches:\n      - main\n  workflow_dispatch:",
+      "jobs": [
+        "unit-coverage",
+        "draft-performance-build-evidence",
+        "draft-css-mountain-browser-parity",
+        "draft-performance-map-postgc-evidence",
+        "draft-regression-preflight",
+        "git-native-shadow-consumer"
+      ],
+      "role": "bounded-prequalification",
+      "decision": "Retain existing bounded PR/path/branch scope and checks. Draft, specialist or unit success cannot replace exact full Source/production gates."
+    },
+    {
+      "workflow": ".github/workflows/widget-export.yml",
+      "sha256": "e9630c1e2b40aff43ab782ed985e71338e06ea6e92322fa385b1925aea92c3eb",
+      "name": "MID Widget PNG Export",
+      "events": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "triggerBlock": "  schedule:\n    - cron: '17 0,6,12,18 * * *'\n  workflow_dispatch:",
+      "jobs": [
+        "render",
+        "publish"
+      ],
+      "role": "maintenance-observation",
+      "decision": "Retain existing schedules/events; do not cancel active watch or conflate post-run diagnostics with deployment authority."
+    }
+  ]
+}

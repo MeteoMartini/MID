@@ -6,6 +6,8 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - tools/ci/publisher-gate-fanin.mjs
+      - tools/ci/publisher-gate-fanin.test.mjs
       - tools/ci/native-counterrelease-admission.mjs
       - tools/ci/native-counterrelease-admission.test.mjs
       - tools/ci/native-recovery-authority.mjs
@@ -83,7 +85,6 @@ on:
       - .github/workflows/agent-source-release.yml
       - ci/github/workflows/attested-source-qualification.yml
       - .github/workflows/attested-source-qualification.yml
-      - MID_RELEASE_TARGET.json
       - tools/ci/cd-atomic-claim.mjs
       - tools/ci/git-native-shadow/build-transport-shadow.mjs
       - tools/ci/git-native-shadow/dispatch-identity-shadow.mjs
