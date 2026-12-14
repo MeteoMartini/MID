@@ -1,5 +1,39 @@
 # MID – parallele Vorbereitung von Release-Trains
 
+## Änderungsgebundene A/B-Qualifikation und ereignisgesteuerte Zulassung
+
+Die gemeinsame Source-/A/B-Zulassung ist Teil des bestehenden seriellen Publishers,
+kein zusätzlicher Publisher, Scheduler oder Releasepfad. Nach qualifizierter
+Promotion dieser Änderung dürfen sowohl das erfolgreiche originale Source-Gate
+als auch die erfolgreiche erforderliche A/B-Qualifikation denselben Publisher
+wecken. Er liest vor dem Bot-Token zweimal die exakten PR-/SHA-/Tree-/Ref-/Run-
+Inventare. Solange eine Voraussetzung läuft oder fehlt, entstehen weder ein
+Schreibtoken noch Claim, Merge oder Dispatch. Das zweite Abschlussereignis kann
+fortsetzen, ohne Source erneut auszuführen. Ein A/B-Ereignis übernimmt niemals
+die Source-Run-ID; Source und Attempt bleiben bis zur signierten Releaseidentität
+getrennt gebunden und werden vor dem ersten Claim erneut aktuell geprüft.
+
+`MID_RELEASE_TARGET.json` allein ist kein Architektur-/Build-/Transporteingriff.
+Seine Änderung löst deshalb nicht die vollständige A/B-Matrix aus. Das Target
+wird weiterhin durch die unveränderten Versions-, Source-, Transport- und
+Installerverträge geprüft. Das gemeinsame vollständige Pfadinventar in
+`protected-build-ab.mjs` und beiden Workflowspiegeln bleibt maßgeblich; entfernte,
+umbenannte oder kopierte Vertrauenskettpfade erfordern weiterhin A/B. Fehlende
+oder widersprüchliche Inventare sind keine Nichtanwendbarkeit. Ein bereits
+vorhandener A/B-Lauf darf auch bei anderem Scope nicht ignoriert werden.
+
+Alle originalen Source-, Review-, Sicherheits-, Signatur-, Artefakt-, Consumer-,
+Claim-, Deployment-, Stable- und Kataloggates sowie erforderliche vollständige
+A/B-Ausführungen bleiben erhalten. Die ursprüngliche Source-Recovery-Beobachtung
+bereits gemergter PRs bleibt eigenständig; A/B-Ereignisse starten sie nicht.
+Der bestehende create-only Claim und die serialisierte Publishergruppe schützen
+weiterhin vor Doppelstarts. Unabhängige Unit-/Telemetrieabschlüsse ändern keine
+Source-/A/B-Zulassung; deren Inventarmitgliedschaft und Attempts bleiben gebunden.
+Vor Promotion gilt die bisher promovierte Fassung; die laufende .607-Recovery
+und ihre unveränderlichen Pins werden durch diesen Vorbereitungskandidaten
+nicht verändert. Implementierungs-/Messgrenzen und die vollständige Inventur:
+`docs/implementation/MID_RELEASE_WORKFLOW_LEAN_2026_12_14.md`.
+
 Diese Arbeitsregel gilt für vom Nutzer autorisierte Folge-Releases. Sie schafft keine neue autonome Aufgabe oder Berechtigung und ersetzt keine bestehenden Verträge.
 
 Git-native Release-Pipeline v2: [Abnahme- und Migrationsevidenz #526](MID_GIT_NATIVE_RELEASE_V2_MIGRATION.md). Der folgende gemeinsame Transportvertrag gilt für alle aktiven Verweise; seine Vorbereitung ist keine Aktivierungsautorität. Keine neue produktive Kette und keine zusätzliche Ready-Berechtigung.

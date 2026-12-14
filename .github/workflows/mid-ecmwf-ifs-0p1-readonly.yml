@@ -5,7 +5,6 @@ on:
       - '.github/workflows/mid-ecmwf-ifs-0p1-readonly.yml'
       - 'ci/github/workflows/mid-ecmwf-ifs-0p1-readonly.yml'
       - 'tools/ecmwf/**'
-      - 'scripts/sync-github-workflows.mjs'
 permissions:
   contents: read
 jobs:

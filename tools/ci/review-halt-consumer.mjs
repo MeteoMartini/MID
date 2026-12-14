@@ -32,6 +32,12 @@ const stepsExpected=[
  ['Release-ZIP aus dem aktuellen main-Quellstand erzeugen und committen','skipped'],
  ['Bewährten MID-Installer explizit starten','skipped']
 ];
+const faninStepsExpected=[
+ ['SHA-gebundenen Reviewguard des ausgeführten Workflows laden','success'],
+ ['Node.js 22 für Review-Readback','success'],
+ ['Source und A/B vor jeder Schreibberechtigung zusammenführen','success'],
+ ...stepsExpected.filter(([name])=>!['SHA-gebundenen Reviewguard des ausgeführten Workflows laden','Node.js 22 für Review-Readback'].includes(name))
+];
 export function inspectReviewHaltMetadata({source,sourceAttempt,bot,botAttempt,jobs,artifacts,pr,main,stable}={}){
  if(!exactAttempt(source,sourceAttempt,'source')||!exactAttempt(bot,botAttempt,'bot')||source.id===bot.id||source.actor.id!==bot.actor.id||source.triggering_actor.id!==bot.triggering_actor.id||Date.parse(inspectRunAttemptClock(source,sourceAttempt).completionBound)>Date.parse(bot.created_at))return hold('RUN_IDENTITY_UNVERIFIED');
  const head=source.head_sha,base=bot.head_sha,branch=source.head_branch,link=source.pull_requests?.[0];
@@ -51,7 +57,8 @@ export function inspectReviewHaltMetadata({source,sourceAttempt,bot,botAttempt,j
  const steps=new Map(),numbers=new Set();
  for(const x of j.steps){if(typeof x?.name!=='string'||steps.has(x.name)||!positive(x.number)||numbers.has(x.number)||x.status!=='completed')return hold('BOT_STEP_INVENTORY_UNVERIFIED');steps.set(x.name,x);numbers.add(x.number);}
  let last=0;
- for(const [name,conclusion] of stepsExpected){const x=steps.get(name);if(x?.conclusion!==conclusion||x.number<=last)return hold('BOT_STEP_OUTCOME_UNVERIFIED');last=x.number;}
+ const profile=steps.has('Source und A/B vor jeder Schreibberechtigung zusammenführen')?faninStepsExpected:stepsExpected;
+ for(const [name,conclusion] of profile){const x=steps.get(name);if(x?.conclusion!==conclusion||x.number<=last)return hold('BOT_STEP_OUTCOME_UNVERIFIED');last=x.number;}
  return {schema:'mid.review-halt-consumer.v1',state:'HALT_ARTIFACT_METADATA_OBSERVED',pr:link.number,headSha:head,baseSha:base,branch,sourceRunId:source.id,sourceAttempt:source.run_attempt,botRunId:bot.id,botAttempt:bot.run_attempt,botJobId:j.id,workflowSha:base,actorId:bot.actor.id,triggeringActorId:bot.triggering_actor.id,artifactId:a.id,artifactName:a.name,artifactBytes:a.size_in_bytes,artifactDigest:a.digest,sourceUpdatedAt:source.updated_at,botUpdatedAt:bot.updated_at,artifactUpdatedAt:a.updated_at,...flags};
 }
 // No archive extraction; bounded single ordinary member, CRC checked by stdlib.
