@@ -1,3 +1,8 @@
+# MID v0.9.85.609 · Worker-Version vor Veröffentlichung zuverlässig bestätigen
+
+- Gegenrelease erhält den .608-Code auf seiner tatsächlichen installierten Main-Basis; promovierte Stable bleibt bis zur neuen vollständigen Releasekette .607.
+- MID_WORKER_AUTO_DEPLOY_CONTRACT.md ergänzt die begrenzte lesende Versions-Sichtbarkeitsprüfung vor dem ersten 0-%-Deployment.
+
 # MID v0.9.85.608 · Unabhängige Wetterdatenversorgung und schlankere Release-Zulassung
 
 - MID_INDEPENDENT_DATA_PLANE_CONTRACT.md ergänzt für den separat qualifizierten unabhängigen Modus den RUC-Pipeline- und Release-Train-Vertrag; außerhalb dieses Modus gilt der bestehende operative Pfad.

@@ -1,3 +1,7 @@
+# MID v0.9.85.609
+
+- App-Updates warten vor der Worker-Veröffentlichung auf die bestätigte Verfügbarkeit der hochgeladenen Version. Die bisherige Version bleibt bis zur erfolgreichen Prüfung aktiv.
+
 # MID v0.9.85.608
 
 - Karten und Niederschlagssummen verwenden einen gemeinsamen Datenkatalog. In der neuen Datenversorgung werden unveränderliche Kataloge vor ihrer Verwendung auf Identität, Größe und Vollständigkeit geprüft; fehlende Werte bleiben fehlend.

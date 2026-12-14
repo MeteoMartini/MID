@@ -1,3 +1,10 @@
+## MID v0.9.85.609 · 2026-12-14 · Worker-Version vor Veröffentlichung zuverlässig bestätigen
+
+- Begrenzte lesende Worker-Visibility-Barriere für den Originalfehler 49289628674/1 (Cloudflare 100146). Exakte Konto-/Worker-/Upload-ID-/Release-Tag-Bindung, zwei aufeinanderfolgende GETs, acht Reads/60 Sekunden maximal; keine Upload- oder Deployment-POST-Wiederholung.
+- Korrigierter Cutover-Installer samt Pfad-/Rollback-/Pages-Semantik übernommen; neuer exakter Profilhash a241273f6ec08b3d69c0efcc4c74813ed4f87379. Alle Signatur-, zehn Consumer-, Worker-, Pages-, Daten- und Promotionsgates bleiben erforderlich.
+- Tatsächliche installierte, nicht promovierte Main-Basis ca957d0899ccb6b84c7fff307e7b273b3c924361; Stable bleibt b9ec2e1413b58fe59d6aa17ae1b98e9100d47683. .608-Source/A-B/Build-Signatur/zehn Consumer sind historische Provenienz, keine .609-Abnahme.
+- Datenautorität bleibt activationQualified=false und der bestehende Betriebsmodus aktiv. Produktive Datenumschaltung benötigt eigene reale Full-/Fast-/Consumer-/Originalbytes-/Rollback-/Konkurrenzabnahme.
+
 ## MID v0.9.85.608 · 2026-12-14 · Unabhängige Wetterdatenversorgung und schlankere Release-Zulassung
 
 - A+C+D: separates öffentliches MID-Data-Repository mit eigener Data-Pages-Lease, versionsunabhängigem ruc-schema-v1 und atomarem vollständigem latest.json auf SHA-256-gebundenen unveränderlichen Snapshots. Originale Runs, GRIB-/UTC-/Feld-/NoData-Semantik und verlustfreie Datenbytes bleiben erhalten.
