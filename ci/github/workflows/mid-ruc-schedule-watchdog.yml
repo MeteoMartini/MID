@@ -125,7 +125,7 @@ jobs:
           main_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq '.object.sha')"
           stable_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/mid-stable" --jq '.object.sha')"
           [[ "$main_sha" =~ ^[a-f0-9]{40}$ && "$stable_sha" =~ ^[a-f0-9]{40}$ ]] || exit 1
-          if [ "$MID_RUC_DATA_PLANE_MODE" = independent-v1 ]; then
+          if [ "${MID_RUC_DATA_PLANE_MODE:-}" = independent-v1 ]; then
             python3 tools/ruc/independent_recovery.py > independent-recovery.json
             if ! jq -e '.recover == true' independent-recovery.json >/dev/null; then
               echo 'RUC recovery suppressed: independent data publication is already active.'
