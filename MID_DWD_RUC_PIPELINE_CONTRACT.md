@@ -276,3 +276,20 @@ Replay des fehlgeschlagenen Laufs. Eine neue Producer-Qualifikation ist wegen
 des konservativ geänderten Workflow-/Vertragsfingerprints erforderlich.
 Originaltiming-Artefakt `16775912652`, 437 Bytes, SHA-256
 `98711662d01a900009a84e70d050d8ab1a8925ebc5d7b3a7146ce2c5a948c070`.
+
+
+### Source qualification execution window — .610 preparation, 2026-12-14
+
+Original Source 49337209597/1 retained failure after its 20-minute three-run
+step. Its SHA-verified artifact 16782603151 records a complete genuine 15Z
+run taking 937.05 seconds, and a rejected incomplete 16Z pressure-level axis.
+Three complete native runs, at most two isolated worker processes, require
+at least two waves (approximately 31.3 minutes at that observed duration).
+The bounded execution window is therefore 35 minutes, matching the existing
+additional required native codec/contour job. Source job ceiling is 60 minutes
+to retain the separate 15-minute build and eight minutes for setup/iOS/package
+work. This supersedes the older 20/45-minute execution limits in C46 only;
+all three-run, native hourly, physical, bitmap, grid, source, full-map, codec,
+JS, contour and final-gate assertions remain mandatory. No artifact reuse,
+extra worker, missing-data filling or publication permission is introduced.
+P50/P95 remain n/a; timeout is not a measured performance result.
