@@ -112,3 +112,33 @@ mehreren Workflow-Namen nach einem einzelnen Abschluss; die UND-Zulassung muss
 der vorhandene Publisher selbst prüfen. Privilegierter Code wird nur aus dem
 geschützten Workflow-SHA geladen, niemals aus PR-Artefakten ausgeführt:
 https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run
+
+## Unabhängige Reviewkorrekturen
+
+Die unabhängige statische Prüfung der ersten gesicherten Umsetzung fand zwei
+wichtige Diagnose-Regressionsfälle: Der neue A/B-Weckgrund wurde vom bisherigen
+Review-Halt-Quittungsproduzenten nicht akzeptiert; außerdem verlangte dessen
+Verbraucher noch die historische Token-vor-Checkout-Reihenfolge. Beide Fälle
+blockierten weiterhin jeden Merge, unterbrachen aber die bisherige Diagnosekette.
+
+Der Quittungsproduzent hält nun den ursprünglichen A/B-Weckgrund unverändert
+und liest den separat ausgewählten echten Source-Lauf und dessen Attempt mit
+zwei GETs unabhängig zurück. Er prüft deren Repo/PR/Head/Base/Branch/Attempt und
+Erfolg, bevor die ursprüngliche ausschließlich diagnostische v1-Quittung mit
+der wirklichen Source-Identität entsteht. GITHUB_EVENT_PATH wird nicht verändert
+und A/B niemals als Source ausgegeben. Negative und tatsächlich ausführende
+Writer-Tests decken den Weg ab. Der native Verbraucher unterstützt die exakten
+historischen und aktuellen Schrittprofile und prüft das aktuelle Profil anhand
+der tatsächlichen ausgelieferten Workflow-Reihenfolge. Skips, Fehler, falsche
+Reihenfolge und fehlende Archivierung bleiben HOLD. Bestehende Akteursbindung
+wird erhalten: Abweichende Source-/Publisher-Akteure sind weiterhin nicht
+qualifiziert; keine pauschale Lockerung aus der neuen Weckmöglichkeit.
+
+Lokale Qualifikation auf der vollständig gesicherten ersten Umsetzung:
+937 Paritätstests, 936 PASS, kein FAIL und ein beabsichtigter historischer SKIP;
+171 fokussierte Rendezvous-/Premerge-/Shadow-Fälle PASS, 162 Claim-/Merge-/
+Dispatch-/Quittungs-Gegenproben PASS, Sicherheits- und Workflow-Sync-Prüfung PASS,
+13 ursprüngliche ECMWF-Fachtests PASS. Die anschließenden Reviewkorrekturen
+benötigen ihre eigene genaue finale Test-/SHA-Bindung; die genannten historischen
+Ergebnisse werden nicht auf einen geänderten Head umetikettiert. Native
+GitHub-/Produktionsabnahme und tatsächliche Einsparungen bleiben offen.

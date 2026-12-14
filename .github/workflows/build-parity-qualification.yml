@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - tools/ci/review-halt-receipt.mjs
+      - tools/ci/review-halt-receipt.test.mjs
+      - tools/ci/review-halt-consumer.mjs
+      - tools/ci/review-halt-consumer.test.mjs
       - tools/ci/publisher-gate-fanin.mjs
       - tools/ci/publisher-gate-fanin.test.mjs
       - tools/ci/native-counterrelease-admission.mjs

@@ -143,6 +143,11 @@ export function inspectSupersededABJobs(run,jobs){
 // Negative evidence is not an empty run list. Exact paths mirror the protected
 // A/B pull_request trigger; a renamed or deleted trigger path also requires QA.
 export const AB_TRIGGER_PATHS=Object.freeze([
+ "tools/ci/review-halt-receipt.mjs",
+ "tools/ci/review-halt-receipt.test.mjs",
+ "tools/ci/review-halt-consumer.mjs",
+ "tools/ci/review-halt-consumer.test.mjs",
+
  "tools/ci/publisher-gate-fanin.mjs",
  "tools/ci/publisher-gate-fanin.test.mjs",
  "tools/ci/native-counterrelease-admission.mjs",
