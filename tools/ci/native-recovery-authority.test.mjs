@@ -100,3 +100,27 @@ test('second exact counterrelease class preserves original failure, new base and
  await assert.rejects(verifyNativeRecoveryAuthority({...f,requireRunning:true}),/PREDECESSOR/);
 });
 test('new base cannot be attached to historical PR1165 or an unrelated PR',()=>{for(const pr of [1165,1171]){const f=fixture();f.identity.pr=pr;f.identity.baseSha='92304ec4639aeeb4c1ac5c98d786df2d330cc9de';f.identity.workflowSha=f.identity.baseSha;assert.throws(()=>validateReleaseIdentity(f.identity),/SHAPE/);}});
+
+import {workerIncident} from './worker-counterrelease-admission.mjs';
+function workerAuthorityFixture(){
+ const f=fixture(),i=f.identity,r=i.transport.recovery;
+ i.pr=1191;i.version='0.9.85.609';i.baseSha=workerIncident.main;i.workflowSha=i.baseSha;
+ r.stableSha=workerIncident.stable;r.predecessorRunId=workerIncident.installer;
+ f.data['actions/runs/'+workerIncident.installer]={...f.data['actions/runs/48964386335'],id:workerIncident.installer,head_sha:workerIncident.merge};
+ f.data['actions/runs/200'].head_sha=workerIncident.main;
+ const m={operation:'recover',pr:i.pr,headSha:i.headSha,baseSha:i.baseSha,sourceRunId:i.sourceRunId,failedBotRunId:200};
+ f.data['actions/runs/300/approvals'][0].comment='MID-RECOVERY-V1 '+rootSha+' '+createHash('sha256').update(JSON.stringify(m)).digest('hex');
+ return f;
+}
+test('exact .609 Worker counterrelease keeps installed base, original failed event and promoted Stable distinct',async()=>{
+ const f=workerAuthorityFixture();assert.equal(validateReleaseIdentity(f.identity),true);
+ const r=await verifyNativeRecoveryAuthority({...f,requireRunning:true});
+ assert.equal(r.stableSha,workerIncident.stable);assert.equal(r.writeAuthorized,false);assert.equal(r.releaseAuthorized,false);
+});
+for(const [name,mutate] of [
+ ['foreign PR',f=>f.identity.pr++],['old version',f=>f.identity.version='0.9.85.608'],
+ ['installed base as failed event',f=>f.data['actions/runs/'+workerIncident.installer].head_sha=workerIncident.main],
+ ['replayed failed attempt',f=>f.data['actions/runs/'+workerIncident.installer].run_attempt=2],
+ ['missing actual approval',f=>f.data['actions/runs/300/approvals']=[]],
+ ['broader root bypass',f=>f.data['rulesets/28641040'].bypass_actors.push({actor_id:5059236,actor_type:'Integration',bypass_mode:'always'})]
+])test('.609 authority rejects '+name,async()=>{const f=workerAuthorityFixture();mutate(f);await assert.rejects(verifyNativeRecoveryAuthority(f),/MID_NATIVE_RECOVERY_/);});

@@ -174,6 +174,10 @@ export const AB_TRIGGER_PATHS=Object.freeze([
  "tools/ci/mid-merge-diagnostic.mjs",
  "tools/ci/mid-merge-diagnostic.test.mjs",
  "tools/ci/native-repair-admission.mjs",
+ "tools/ci/worker-counterrelease-admission.mjs",
+ "tools/ci/worker-counterrelease-admission.test.mjs",
+ "tools/ci/fixtures/installer-49289628674-1.json",
+
  "tools/ci/native-repair-admission.test.mjs",
  "tools/ci/protected-source-attestation.mjs",
  "tools/ci/protected-source-attestation.test.mjs",
@@ -230,6 +234,10 @@ export const AB_TRIGGER_PATHS=Object.freeze([
  "scripts/lib/cssRuleUsageDiagnostic.mjs",
  "tools/ci/css-original-sheet-capture.test.mjs",
  "tools/ci/independent-installer-profile.test.mjs",
+ "tools/cloudflare/worker_version_readiness.mjs",
+ "tools/cloudflare/worker_version_readiness.test.mjs",
+ "tools/ci/fixtures/native-install-mid-before-worker-visibility.yml",
+
  "tools/ci/fixtures/native-install-mid-before-data-plane.yml",
  "tools/ci/fixtures/ab-attempt-time-49154806573.json",
  "ci/github/workflows/build-parity-qualification.yml",

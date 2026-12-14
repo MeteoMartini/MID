@@ -1,3 +1,4 @@
+import './worker-counterrelease-admission.test.mjs';
 // Preserve the existing native workflow entry point while executing the new incident countertests.
 import './native-counterrelease-admission.test.mjs';
 import {readFileSync} from 'node:fs';
