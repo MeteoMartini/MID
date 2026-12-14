@@ -582,7 +582,7 @@
   "dependencies": {
     "@capacitor/app": "8.1.2",
     "@capacitor/browser": "8.0.5",
-    "@capacitor/core": "8.6.3",
+    "@capacitor/core": "9.1.1",
     "@capacitor/filesystem": "8.1.6",
     "@capacitor/geolocation": "8.2.6",
     "@capacitor/ios": "8.6.3",
