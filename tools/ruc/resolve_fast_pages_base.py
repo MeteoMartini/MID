@@ -168,6 +168,7 @@ CATALOG_ONLY_INSTALLER_PROFILES = {
     # A+C+D: exact mode-gated independent-data installer; unchanged signer graph.
     '579a89bc1d9c3ef133d59033ca62c35a8fef5655': (CATALOG_SIGNER_JOB,),
     '82a850599d9645d89a7b622220000626d54f96a0': (CATALOG_SIGNER_JOB,),
+    'a62623978b539c9ae1caf5cbb686459a0a1ce698': (CATALOG_SIGNER_JOB,),
     # #1111 native pin-only successor: six setup-node pins; unchanged job graph.
     '276f70cdf8e02c58b58a34c70200ca8b162cfeaf': (CATALOG_SIGNER_JOB,),
     # .594: only bounded finalizer status retry; unchanged jobs/signing contract.

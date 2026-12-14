@@ -1,3 +1,12 @@
+function independentProfileBeforeCutover(){
+ const temp=mkdtempSync(join(tmpdir(),'mid-precutover-profile-'));
+ try{
+  const file=join(temp,'ci/github/workflows/install-mid.yml');mkdirSync(join(temp,'ci/github/workflows'),{recursive:true});
+  writeFileSync(file,readFileSync(new URL('./fixtures/native-install-mid-before-data-plane.yml',import.meta.url)));
+  execFileSync('git',['apply','--unidiff-zero','-'],{cwd:temp,input:readFileSync(new URL('../../docs/evidence/independent-data-installer.patch',import.meta.url)),stdio:'pipe'});
+  return Buffer.from(readFileSync(file,'utf8').replaceAll('actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0','actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0'));
+ }finally{rmSync(temp,{recursive:true,force:true})}
+}
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
@@ -30,7 +39,7 @@ test('independent installer registration derives from exact promoted installer b
 });
 
 test('cutover installer preregistration is an exact patch, with independent route and Worker recovery',()=>{
- const source=readFileSync(new URL('../../ci/github/staged/native-install-mid.yml',import.meta.url));
+ const source=independentProfileBeforeCutover();
  const staged=readFileSync(new URL('../../ci/github/staged/independent-data-cutover-install-mid.yml',import.meta.url));
  assert.equal(gitBlob(source),'82a850599d9645d89a7b622220000626d54f96a0');
  assert.equal(gitBlob(staged),'a62623978b539c9ae1caf5cbb686459a0a1ce698');

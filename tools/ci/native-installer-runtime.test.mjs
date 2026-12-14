@@ -1,3 +1,12 @@
+function independentProfileBeforeCutover(){
+ const temp=mkdtempSync(join(tmpdir(),'mid-precutover-profile-'));
+ try{
+  const file=join(temp,'ci/github/workflows/install-mid.yml');mkdirSync(join(temp,'ci/github/workflows'),{recursive:true});
+  writeFileSync(file,readFileSync(new URL('./fixtures/native-install-mid-before-data-plane.yml',import.meta.url)));
+  execFileSync('git',['apply','--unidiff-zero','-'],{cwd:temp,input:readFileSync(new URL('../../docs/evidence/independent-data-installer.patch',import.meta.url)),stdio:'pipe'});
+  return Buffer.from(readFileSync(file,'utf8').replaceAll('actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0','actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0'));
+ }finally{rmSync(temp,{recursive:true,force:true})}
+}
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
@@ -155,7 +164,9 @@ test('native setup-node successor is exactly six verified action pins and no unr
 
 
 test('independent data profiles are exact, preserve six-pin lineage and deny any unreviewed mutation',()=>{
- const raw=readFileSync(new URL('../../ci/github/staged/native-install-mid.yml',import.meta.url));
+ const raw=independentProfileBeforeCutover();
+ const active=readFileSync(new URL('../../ci/github/staged/native-install-mid.yml',import.meta.url));
+ assert.equal(createHash('sha1').update('blob '+active.length+'\0').update(active).digest('hex'),'a62623978b539c9ae1caf5cbb686459a0a1ce698');
  const old='actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0',next='actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0';
  const original=raw.toString().replaceAll(next,old),successor=original.replaceAll(old,next);
  assert.equal(original.split(old).length-1,6);
