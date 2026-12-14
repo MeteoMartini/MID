@@ -151,3 +151,16 @@ trigger coverage. Thus a target-only edit is deliberately excluded from both
 workflow path filters and AB_TRIGGER_PATHS; combining it with any such input still
 requires the complete original A/B. The earlier blanket protected-path advice is
 superseded for this metadata-only path; no gate outcome may be invented from it.
+
+While the candidate remained Draft after its Source cancellation, the exact
+bounded historical association repair was integrated into this same candidate:
+a prepared descendant Draft may additionally contain an original Source commit,
+while the original introducing merged PR and exact merge remain uniquely
+identified. Repeated exact live reads, complete bounded Source-to-descendant
+ancestry, trusted canonical Draft version/branch and unchanged original
+head/base/merge/time are mandatory. Ready/foreign/closed/ambiguous/truncated or
+drifting associations still HOLD. This changes neither original Source authority
+nor claims and never permits a replay of the failed .607 postqualification.
+The focused 43 association cases pass. New complete native qualification remains
+required before normal Source entry. This avoids deferring a known read-only
+association defect into the next promoted successor controller.
