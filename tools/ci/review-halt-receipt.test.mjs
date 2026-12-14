@@ -30,7 +30,7 @@ test('actual A/B receipt writer uses exactly two GETs and never aliases the nati
  try{
   const env={...x.env,RUNNER_TEMP:path.dirname(dir),MID_REVIEW_HALT_DIR:dir,GITHUB_EVENT_PATH:'/native/event.json',GH_TOKEN:'read-only-test-token'};
   assert.equal(writeReviewHaltReceipt(x.assessment,env,{load:()=>original,invoke:(cmd,args)=>{
-   assert.equal(cmd,'gh');assert.deepEqual(args.slice(0,3),['api','--method','GET']);calls.push(args[3]);return JSON.stringify(calls.length===1?x.sourceRun:x.sourceAttempt);
+   assert.equal(cmd,'gh');assert.deepEqual(args.slice(0,5),['api','--hostname','github.com','--method','GET']);calls.push(args[5]);return JSON.stringify(calls.length===1?x.sourceRun:x.sourceAttempt);
   }}),true);
   assert.deepEqual(calls,['repos/'+repo+'/actions/runs/89','repos/'+repo+'/actions/runs/89/attempts/1']);
   assert.equal(JSON.parse(readFileSync(path.join(dir,'receipt.json'))).sourceRunId,89);assert.equal(JSON.stringify(x.event),original);
