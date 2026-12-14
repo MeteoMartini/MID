@@ -1,3 +1,8 @@
+## MID v0.9.85.611 · 2026-12-14 · DWD-Modelldaten unabhängig von App-Updates bereitstellen
+
+- Die versionierte Authority bindet den geprüften MID-Data-Publisher 93e01f1bb3316011626eb0f1709132647c450704. Der bestehende Installer prüft die Worker-Bindings, beide Same-Origin-Routen sowie unabhängige Full- und Fast-Daten, bevor GitHub Pages die App ohne eingebettete RUC-Daten veröffentlicht.
+- Originale DWD- und Issuer-Identitäten, vierstündige Laufzeitgrenze, native Achsen, Missing-Semantik und Rollback aus verifizierten Originalarchiven gelten weiter. Datenpublikation und App-Release verwenden getrennte Leases.
+
 ## MID v0.9.85.610 · 2026-12-14 · Vollständige Wetterdatenläufe und Kartenprüfungen absichern
 
 - Original 49320771863/1 wurde nach 2400.009s mit deadline/SIGTERM während optionaler Felder beendet; kein Datenartefakt qualifiziert. Kernfrist 50 Minuten, Calculate-Job 55 Minuten, Prepare weiterhin 45 Minuten. Vollständigkeit, Quellen-, Python-/JS-/Codec- und Vier-Stunden-Frischegates bleiben erforderlich.

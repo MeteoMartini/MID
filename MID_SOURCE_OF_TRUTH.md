@@ -1,3 +1,8 @@
+# MID v0.9.85.611 · DWD-Modelldaten unabhängig von App-Updates bereitstellen
+
+- Qualifizierungsbasis ist v0.9.85.610 auf Main und mid-stable 720cbb39a3689ca87e307f170053fea8ffc1bde6. Vorab-Gates und Originalarchiv-Rückweg stehen in docs/evidence/MID_DATA_PLANE_ACTIVATION_2026_12_14.json.
+- Die Datenumschaltung ist erst nach erfolgreicher Installation, Worker- und Pages-Veröffentlichung, Stable-Promotion und Katalog-Readback produktiv.
+
 # MID v0.9.85.610 · Vollständige Wetterdatenläufe und Kartenprüfungen absichern
 
 - Main=mid-stable v0.9.85.609 fc2a794ebc90781a4543d570c1973ebeb7cb2b16 ist Ausgangsbasis. Versionsspiegel nur durch den autorisierten Installer.
