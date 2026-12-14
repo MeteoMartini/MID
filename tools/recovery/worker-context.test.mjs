@@ -152,3 +152,17 @@ test('.612 recovery reserves a distinct .611 source scope',async()=>{
  await reserveNativeSource(null,manifest,{runId:300},'fixture-token',{load});
  assert.deepEqual(calls.map(x=>x.scope),[{kind:'source-merge',pr:1196,version:'0.9.85.611',epochSha:p.baseSha,baseSha:p.baseSha,headSha:p.headSha,round:0}]);
 });
+
+test('Pages recovery pins original recovery publisher and every .613 source blob',()=>{
+ const p=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url))).independentPages;
+ const m={operation:'recover',pr:1198,headSha:p.headSha,baseSha:p.baseSha,sourceRunId:100,failedBotRunId:49389596040};
+ const pr={number:1198,state:'open',merged:false,draft:false,changed_files:p.files.length,head:{sha:p.headSha,ref:'codex/v0.9.85.613-native-data-cutover',repo:own},base:{sha:p.baseSha,ref:'main',repo:own}};
+ const files=p.files.map(({path,sha})=>({filename:path,sha,status:'modified'}));
+ const run={id:49389596040,run_attempt:1,path:'.github/workflows/release-train-preflight.yml',head_sha:'6d35d56f33cbdfc336b14a1e7e6942abdc3343a6',head_branch:'chatgpt/v0.9.85.562-protected-recovery',event:'workflow_dispatch',status:'completed',conclusion:'success',repository:own,head_repository:own};
+ assert.equal(nativeIncident(m,p.stableSha),true);assert.equal(nativeIncident(m,p.baseSha),false);
+ assert.deepEqual(validateNativeCandidatePins(m,pr,files),p);
+ assert.deepEqual(verifyWorkerIncidentPublisher(m,run),{originalPublisherRunId:49389596040,failedInstallerRunId:49392855635,releaseAuthorized:false,writeAuthorized:false});
+ for(const field of ['path','head_sha','head_branch','event'])assert.throws(()=>verifyWorkerIncidentPublisher(m,{...run,[field]:'other'}),/ORIGINAL_PUBLISHER/);
+ assert.throws(()=>validateNativeCandidatePins(m,pr,files.slice(1)),/FILES/);
+ assert.throws(()=>verifyWorkerIncidentPublisher({...m,sourceRunId:49384453065},run),/ORIGINAL_PUBLISHER/);
+});
