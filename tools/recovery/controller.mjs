@@ -11,6 +11,14 @@ import {pathToFileURL} from 'node:url';
 export const REPO='MeteoMartini/MID', RID=1305110795;
 export const ROOT='chatgpt/v0.9.85.562-protected-recovery';
 const SOURCE_WORKFLOW_BLOB='0b0f19575020e95dd61bd16fe3a6e3b5c265d4a5';
+// The .607 Source gate legitimately updates the pinned setup-node action and
+// adds mandatory UTCI evidence upload; accept that reviewed blob only for the
+// exact consumed incident head. The protected .606 base keeps its old pin.
+export function sourceWorkflowQualified(workflow,m,ref){
+ const expected=consumedSourceIncident(m)&&ref===m.headSha?'cc8aa27e55a2360f84c9748e9f74a746b1ee2c4f':SOURCE_WORKFLOW_BLOB;
+ if(![m.headSha,m.baseSha].includes(ref)||workflow?.type!=='file'||workflow.sha!==expected)throw Error('MID_RECOVERY_SOURCE_WORKFLOW');
+ return true;
+}
 export const ENVIRONMENT='mid-release-maintenance';
 const SHA=/^[a-f0-9]{40}$/,positive=x=>Number.isSafeInteger(x)&&x>0;
 const fail=s=>{throw Error('MID_RECOVERY_'+s)};
@@ -199,7 +207,7 @@ export async function preflight(api,m,host,{readOnlyObservation=false}={}){
  if(consumed&&predeploy)fail('CONSUMED_CONTEXT');
  if(consumed)consumedRootPolicy(await get(api,repo('rulesets/28641040')));
  const predeployEvidence=predeploy&&!native?await predeployContext(api,m,stable.commit.sha,pr):null;
- for(const ref of [m.headSha,m.baseSha]){const workflow=await get(api,repo('contents/.github/workflows/chatgpt-pr-gate.yml?ref='+ref));if(workflow.type!=='file'||workflow.sha!==SOURCE_WORKFLOW_BLOB)fail('SOURCE_WORKFLOW');}
+ for(const ref of [m.headSha,m.baseSha]){const workflow=await get(api,repo('contents/.github/workflows/chatgpt-pr-gate.yml?ref='+ref));sourceWorkflowQualified(workflow,m,ref);}
  const sourceRun=await get(api,repo('actions/runs/'+m.sourceRunId)),sourceJobs=await get(api,repo('actions/runs/'+m.sourceRunId+'/jobs?per_page=100'));
  sourceQualified(sourceRun,sourceJobs,m);
  if(consumed&&sourceRun.run_attempt!==1)fail('CONSUMED_SOURCE_ATTEMPT');

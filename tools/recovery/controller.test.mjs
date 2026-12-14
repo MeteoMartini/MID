@@ -342,3 +342,28 @@ test('recoveryFailureCode exposes known downstream codes and redacts unknown det
 test('second incident admission codes are known but arbitrary suffixes remain redacted',()=>{assert.equal(recoveryFailureCode(new Error('MID_NATIVE_COUNTERRELEASE_PREPOST_PHASE')),'MID_NATIVE_COUNTERRELEASE_PREPOST_PHASE');assert.equal(recoveryFailureCode(new Error('MID_NATIVE_COUNTERRELEASE_SECRET')),'MID_RECOVERY_UNVERIFIED');});
 
 test('original failed publisher binding retains its exact known diagnostic code',()=>{assert.equal(recoveryFailureCode(new Error('MID_NATIVE_COUNTERRELEASE_FAILED_BOT')),'MID_NATIVE_COUNTERRELEASE_FAILED_BOT');assert.equal(recoveryFailureCode(new Error('MID_NATIVE_COUNTERRELEASE_FAILED_BOT_SECRET')),'MID_RECOVERY_UNVERIFIED');});
+
+
+import {sourceWorkflowQualified} from './controller.mjs';
+const consumedPins=JSON.parse(await readFile(new URL('./consumed-source-pins.json',import.meta.url)));
+const cm={operation:'recover',pr:1181,headSha:consumedPins.headSha,baseSha:consumedPins.baseSha,sourceRunId:100,failedBotRunId:200};
+const currentSourceBlob='cc8aa27e55a2360f84c9748e9f74a746b1ee2c4f',legacySourceBlob='0b0f19575020e95dd61bd16fe3a6e3b5c265d4a5';
+test('exact consumed incident admits distinct reviewed Source head/base workflow blobs; all swaps and other scopes stop',()=>{
+ for(const [request,ref,blob] of [[cm,cm.headSha,currentSourceBlob],[cm,cm.baseSha,legacySourceBlob],[m,m.headSha,legacySourceBlob],[m,m.baseSha,legacySourceBlob]])assert.equal(sourceWorkflowQualified({type:'file',sha:blob},request,ref),true);
+ for(const [request,ref,blob,type] of [[cm,cm.headSha,legacySourceBlob],[cm,cm.baseSha,currentSourceBlob],[cm,cm.headSha,sha('0')],[cm,cm.headSha,currentSourceBlob,'dir'],[cm,sha('0'),currentSourceBlob],[{...cm,pr:1182},cm.headSha,currentSourceBlob],[{...cm,headSha:sha('0')},sha('0'),currentSourceBlob],[m,m.headSha,currentSourceBlob]])assert.throws(()=>sourceWorkflowQualified({type:type??'file',sha:blob},request,ref),/^Error: MID_RECOVERY_SOURCE_WORKFLOW$/);
+});
+test('real controller preflight reads the distinct pinned workflow pair before Source/review admission, with no writes',async()=>{
+ const rootRule={id:28641040,name:'MID Protected Recovery Root',source:REPO,source_type:'Repository',target:'branch',enforcement:'active',conditions:{ref_name:{exclude:[],include:['refs/heads/'+ROOT]}},rules:[{type:'update'},{type:'deletion'},{type:'non_fast_forward'}],bypass_actors:[{actor_id:75040651,actor_type:'User',bypass_mode:'always'}],created_at:'2026-12-03T08:36:14.553Z',updated_at:'2026-12-03T08:36:14.597Z'};
+ for(const mutation of [null,'head','base']){
+  const f=fixture(p=>{
+   p['repos/'+REPO+'/rulesets/28641040']=rootRule;
+   p['repos/'+REPO+'/contents/.github/workflows/chatgpt-pr-gate.yml?ref='+cm.headSha].sha=mutation==='head'?legacySourceBlob:currentSourceBlob;
+   p['repos/'+REPO+'/contents/.github/workflows/chatgpt-pr-gate.yml?ref='+cm.baseSha].sha=mutation==='base'?currentSourceBlob:legacySourceBlob;
+  },'success',cm);
+  const delegate=f.api;let reachedReviews=false;
+  const api=async(method,path,body)=>{if(path==='repos/'+REPO+'/pulls/1181/reviews?per_page=100'){reachedReviews=true;throw Error('TEST_REACHED_REVIEWS')}return delegate(method,path,body)};
+  await assert.rejects(preflight(api,cm,h,{readOnlyObservation:true}),mutation?/^Error: MID_RECOVERY_SOURCE_WORKFLOW$/:/^Error: TEST_REACHED_REVIEWS$/);
+  assert.equal(reachedReviews,mutation===null);assert.equal(writes(f.calls).length,0);
+  assert.equal(f.calls.some(c=>c.path.endsWith('/actions/runs/100/jobs?per_page=100')),mutation===null);
+ }
+});
