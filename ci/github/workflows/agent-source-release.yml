@@ -42,6 +42,9 @@ jobs:
           permission-actions: write
           permission-contents: write
           permission-pull-requests: write
+          # Explicit owner grant: ephemeral MID-only token for the existing
+          # Source/review-gated, single SHA-bound merge of workflow-touching PRs.
+          permission-workflows: write
 
       - name: Geprüften PR robust identifizieren
         id: pr
@@ -156,7 +159,7 @@ jobs:
 
       - name: Node.js 22 für Review-Readback
         if: steps.pr.outputs.eligible == 'true' && steps.pr.outputs.already_merged != 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
 
@@ -202,7 +205,7 @@ jobs:
           export MID_MERGE_SNAPSHOT
           # One persistent create-only reservation; never continue on unknown.
           node tools/ci/mid-source-claim.mjs
-          if response="$(gh api --method PUT "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/merge" -f merge_method=squash -f sha="${EXPECTED_HEAD_SHA}" -f commit_title="MID Agent-Release PR #${PR_NUMBER}" 2>/dev/null)"; then
+          if response="$(gh api --method PUT "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/merge" -f merge_method=squash -f sha="${EXPECTED_HEAD_SHA}" -f commit_title="MID Agent-Release PR #${PR_NUMBER}" 2>"$RUNNER_TEMP/mid-merge-stderr.log")"; then
             if [ "$(jq -r '.merged' <<<"$response")" != "true" ]; then
               echo "::error::GitHub hat den geprüften Agent-PR nicht zusammengeführt; kein weiterer Mergeversuch."
               exit 1
@@ -211,6 +214,7 @@ jobs:
             export MID_MERGE_RESPONSE_SHA
           else
             unset MID_MERGE_RESPONSE_SHA
+            node tools/ci/mid-merge-diagnostic.mjs "$RUNNER_TEMP/mid-merge-stderr.log"
             echo "::notice::Merge-Antwort unbestätigt; ausschließlich lesende Zustandsauflösung, kein weiterer PUT."
           fi
           resolution="$(node tools/ci/mid-merge-outcome.mjs resolve)"
@@ -380,7 +384,7 @@ jobs:
 
       - name: Node.js 22 für Installer-Recovery
         if: steps.pr.outputs.eligible == 'true' && steps.pr.outputs.already_merged == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
 

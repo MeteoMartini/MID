@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import ts from 'typescript-strada';
 
 const read=path=>readFile(new URL(`../${path}`,import.meta.url),'utf8');
-const [cockpit,styles,dwdWarnings,app,weatherTypes,weatherSpecialized,weatherMapping,workerCore,workerModels,meteogram,pkgRaw,baselineRaw]=await Promise.all([
+const [cockpit,styles,dwdWarnings,app,currentUtci,currentUtciHighlight,weatherTypes,weatherSpecialized,weatherMapping,workerCore,workerModels,meteogram,pkgRaw,baselineRaw]=await Promise.all([
  read('src/ForecastCockpit.tsx'),
  read('src/styles.css'),
  read('src/dwdWarnings.ts'),
  read('src/App.tsx'),
+ read('src/currentUtci.ts'),
+ read('src/CurrentUtciHighlight.tsx'),
  read('src/weather-src/00-types-models-search.tsfrag'),
  read('src/weather-src/10-observations-specialized.tsfrag'),
  read('src/weather-src/20-mapping-day-character.tsfrag'),
@@ -88,10 +91,45 @@ assert.ok(!cockpit.includes('selected-cloud-values'),'Im Wolkenplot darf keine r
 assert.ok(!cockpit.includes('Wolken (%)'),'Die Wolkendarstellung bleibt ohne Prozentachse.');
 assert.ok(!cockpit.includes("rows=[{key:'total',className:'total',y:cloudTop"),'Das alte Gesamtbewölkungs-Grauband darf nicht parallel zur gemeinsamen Skybar bestehen.');
 
-// Die appweite thermische Einordnung besitzt mit UTCI genau eine fachliche Quelle für Current und Cockpit.
-assert.ok(app.includes("import {utciFromHour,utciCategory,utciStressScore} from './utci';"),'Current muss den zentralen UTCI-Vertrag verwenden.');
+// Current prüft ausgewählte Rohfelder und Quellenzeiten vor dem unveränderten UTCI-Core.
+// Die gemeinsame UTCI-Klassifikation darf keinen Provider-Fallback als UTCI bewerten.
+const appAst=ts.createSourceFile('App.tsx',app,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+assert.equal(appAst.parseDiagnostics.length,0,'Der tatsächliche App-Caller muss syntaktisch gültig sein.');
+const utciImports=appAst.statements.filter(node=>ts.isImportDeclaration(node)&&ts.isStringLiteral(node.moduleSpecifier)&&node.moduleSpecifier.text==='./currentUtci');
+assert.equal(utciImports.length,1,'Current muss seine Admission aus dem gemeinsamen Produktionsmodul importieren.');
+const utciImport=utciImports[0].importClause;
+assert.ok(utciImport&&!utciImport.isTypeOnly&&utciImport.namedBindings&&ts.isNamedImports(utciImport.namedBindings),'Current-Admission benötigt echte benannte Laufzeitimporte.');
+for(const name of ['currentUtciFieldEpochs','currentUtciProviderTimeValid','utciFromCurrentState']){
+ assert.ok(utciImport.namedBindings.elements.some(binding=>!binding.isTypeOnly&&binding.name.text===name&&(binding.propertyName??binding.name).text===name),`Current-UTCI-Importbindung fehlt: ${name}`);
+}
+const currentComponent=appAst.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='Current');
+assert.ok(currentComponent?.body,'Die Quellenprüfung muss den tatsächlichen Current-Caller binden.');
+const currentSource=currentComponent.body.getText(appAst);
+for(const token of [
+ "modelMoistureEpoch=typeof c.time==='string'?providerIsoEpoch(c.time,w.timezone,w.utc_offset_seconds):Number.NaN",
+ 'const utciResult=utciFromCurrentState({temperatureC:temp,humidityPercent:hum,',
+ "windSpeed:utciWindObserved?st!.windSpeed:c.wind_speed_10m,windUnit:utciWindObserved?st!.windUnit:'kt'",
+ 'cloudPercent:utciCloudObserved?st!.cloudCover:c.cloud_cover,cloudIsObserved:utciCloudObserved',
+ 'uvIndex:c.uv_index,isDay:c.is_day,elevationM:w.elevation,currentEpochMs:currentUtciProviderTimeValid(c.time)?modelMoistureEpoch:Number.NaN',
+ 'fieldEpochsMs:currentUtciFieldEpochs(st,',
+ '<CurrentUtciHighlight value={utciResult?.utci??Number.NaN} modelValue={modelApparentTemperature}'
+])assert.ok(currentSource.includes(token),`Current-UTCI-Quellenvertrag fehlt: ${token}`);
+for(const token of [
+ "import {utciFromHour,vaporPressureKpa} from './utci';",
+ "function finite(value:unknown):value is number{return typeof value==='number'&&Number.isFinite(value)}",
+ '!Array.isArray(input.fieldEpochsMs)||input.fieldEpochsMs.length<4',
+ '!epochs.every(finite)||Math.max(...epochs)-Math.min(...epochs)>MAX_FIELD_SKEW_MS',
+ 'const result=utciFromHour(input.temperatureC,Math.max(.5,actualWindMs),input.humidityPercent,'
+])assert.ok(currentUtci.includes(token),`Current-Admission muss zum zentralen UTCI-Core führen: ${token}`);
+for(const token of [
+ "import {utciCategory} from './utci';",
+ 'const category=available?utciCategory(value):null',
+ "fallback=!available&&typeof modelValue==='number'&&Number.isFinite(modelValue)",
+ "data-thermal-kind={available?'utci':fallback?'provider-fallback':'unavailable'}"
+])assert.ok(currentUtciHighlight.includes(token),`Current-UTCI-/Providertrennung fehlt: ${token}`);
 assert.ok(cockpit.includes("import {utciCategory,utciStressScore} from './utci';"),'Wetterprofil muss den zentralen UTCI-Vertrag verwenden.');
-for(const token of ['category=utciCategory(felt)','score:utciStressScore(felt)','label:category.shortLabel','burden:category.label','color:category.color'])assert.ok(cockpit.includes(token),`Wetterprofil-UTCI-Vertrag fehlt: ${token}`);
+assert.ok(cockpit.includes("if(point.apparentKind!=='utci'||typeof point.apparent!=='number'||!Number.isFinite(point.apparent))return{score:Number.NaN,label:'nicht bewertet',burden:'UTCI nicht verfügbar',color:'var(--muted)'"),'Wetterprofil darf nur endliche, als UTCI ausgewiesene Werte thermisch klassifizieren.');
+for(const token of ['category=utciCategory(point.apparent)','score:utciStressScore(point.apparent)','label:category.shortLabel','burden:category.label','color:category.color'])assert.ok(cockpit.includes(token),`Wetterprofil-UTCI-Vertrag fehlt: ${token}`);
 
 // Open-Meteo-Audit: kanonische Felder und aktuelle Modell-Fallbacks bleiben erhalten.
 for(const field of ['precipitation_probability','precipitation','cloud_cover','cloud_cover_low','cloud_cover_mid','cloud_cover_high','pressure_msl','is_day','sunshine_duration'])assert.ok(weatherTypes.includes(field),`Open-Meteo-Stundenfeld fehlt: ${field}`);

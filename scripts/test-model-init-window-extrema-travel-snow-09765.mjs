@@ -19,8 +19,12 @@ assert.ok(!cockpit.includes("Init ${formatCockpitModelRunTime(row.initialisation
 
 for(const token of [
  "const visibleTemperatureExtreme=(kind:'max'|'min')=>",
- "temperatureExtremes=[visibleTemperatureExtreme('max'),visibleTemperatureExtreme('min')]",
- "label:`${Math.round(item.point.temperature)}°`",
+ "temperatureExtremes=[visibleTemperatureExtreme('max'),visibleTemperatureExtreme('min')].filter((item):item is NonNullable<typeof item>=>Boolean(item))",
+ // Nur endliche Kurvenpunkte dürfen ein Extrem bilden; der gemeinsame Formatter bewahrt NoData.
+ "import {formatWeatherValue} from './weatherValueFormat'",
+ "const candidates=temperatureCurvePoints.filter(item=>Number.isFinite(item.point.temperature)&&Number.isFinite(item.x)&&Number.isFinite(item.tempY));if(!candidates.length)return undefined",
+ "const item=candidates.reduce(",
+ "label:`${formatWeatherValue(item.point.temperature,'temperature','overview')}°`",
  "Maximum':'Minimum'} im 24-Stunden-Fenster"
 ])assert.ok(cockpit.includes(token),`24-h-Extremvertrag fehlt: ${token}`);
 assert.ok(!cockpit.includes("label:`T${kind}"),'Tmax/Tmin-Präfix darf nicht mehr direkt an der Kurve stehen.');

@@ -18,9 +18,11 @@ Bekannte Sonnenereignisse aus `solarTimelineWindow` trennen nun innerhalb besteh
 
 Unter 50 % bekannter Gesamtbewölkung darf eine vorhandene Sonnenscheindauer von höchstens 50 % das Tagesgrundband nicht ausblenden. Stattdessen zeigt Gelb ausdrücklich die Wolkenlücken / den unbedeckten Himmelsanteil; die tatsächlich vorhandene Sonnenscheindauer bleibt separat im Titel erhalten. Dies ersetzt die ältere Beschränkung des Wolkenlücken-Fallbacks auf fehlende Sonnenscheindauer. Gerade in Sonnenauf-/Untergangsintervallen können kurze Sonnenscheindauer und weitgehend unbedeckter Himmel gleichzeitig korrekt sein. Ab 50 % bleibt Grau maßgeblich. Klare Nächte und echte Datenlücken bleiben zulässig; keine Sonnenscheindauer wird aus Bewölkung errechnet.
 
-## Kontinuierliche Skybar ab v0.9.85.152
+## Kontinuierliche Skybar: Datenebenen seit C23 / v0.9.85.204
 
-Der kontinuierliche Wetterstreifen nutzt die finalisierte Kurzfristreihe mit ihren tatsächlichen Viertelstundenintervallen und derselben Klassifikation wie die 90-min-Skybar. Danach folgen die verfügbaren Stundenintervalle. Keine vorherige Stundenmittelung der Bewölkung für diesen Streifen: sie kann über eine Farbschwelle hinweg einen abweichenden Himmelszustand erzeugen. Die gemeinsame Zeitabbildung bleibt verbindlich. Kurven, übrige Profilspuren und optionale Stundenquadrate bleiben stündlich. Dieser Abschnitt ersetzt ältere Aussagen einer ausschließlich stündlichen kontinuierlichen Skybar; die Stundenquadrat-Regeln bleiben bestehen.
+Die Einführung ab v0.9.85.152 verwendete die finalisierte Kurzfristreihe für den gesamten kontinuierlichen Wetterstreifen. Die spätere C23-Präzisierung in `docs/implementation/MID_C23_CLOUD_SYNOPTIC_0.9.85.204.md` trennt dessen Datenebenen: Das Bewölkungs- und Sonnengrundband des 24-h-Profils verwendet dieselben kanonischen Stundenpunkte wie Wolkenanzeige, Wetterpiktogramme und Einzeldaten. Nur die Niederschlagsauflage erhält die vorhandenen finalisierten Viertelstundenintervalle; danach folgen die verfügbaren Stundenintervalle. Die 90-min-Skybar behält ihre feinere Kurzfristreihe. Beide Datenebenen nutzen den gemeinsamen Renderer und dieselbe Zeitabbildung.
+
+Diese Klarstellung bildet die bereits promovierte C23-Implementierung ab und ersetzt die überholte pauschale Viertelstundenregel dieses Abschnitts. Die verpflichtenden Prüfungen `test-c23-cloud-synoptic-0985204.mjs`, `test-skybar-quarter-consistency-0985152.mjs` und `test-design-2-0-1-today-098543.mjs` schützen diese Trennung. Lufttemperatur-, Taupunkt- und Luftdruckkurven, übrige Profilspuren und optionale Stundenquadrate bleiben stündlich. Für Gefühlstemperatur und thermisches Band gilt die unten dokumentierte Präzisierung zur Erhaltung vorhandener Methoden- und Datenlückengrenzen.
 
 ## Zweck
 
@@ -35,16 +37,17 @@ gegeneinander verschoben sein.
 - `profileXForEpoch(epoch)` ist die einzige Abbildung von Zeit auf die
   horizontale Plotposition.
 - Stundenpunkte, Sonnenauf- und -untergang verwenden diese Abbildung direkt.
-- Wetterpiktogramme, Kurvenpunkte, Windpfeile und Zeitlabels verwenden die aus
-  denselben Stundenpunkten abgeleitete X-Position.
+- Wetterpiktogramme, stündliche Kurvenpunkte, Windpfeile und Zeitlabels verwenden die aus
+  denselben Stundenpunkten abgeleitete X-Position. Gefühlstemperaturpunkte und ihre
+  thermischen Intervalle verwenden die exakten eigenen Epochen über dieselbe Abbildung.
 - Das senkrechte Stundenraster und der aktive Auswahlcursor reichen vom oberen
   Wetterband bis einschließlich Hazards.
-- Das Profil verwendet durchgehend die kanonische stündliche Darstellung; Zeitfenster und fachliche Werte bleiben unverändert.
+- Stundenraster, Auswahl und stündliche Parameter verwenden die kanonische stündliche Darstellung; Zeitfenster und fachliche Werte bleiben unverändert. Vorhandene thermische Methodenwechsel und Datenlücken dürfen dabei nicht durch Stundenverdichtung verschwinden.
 
 ## Temperatur und Extrema im 24-h-Fenster
 
 - Die Temperaturkurve verwendet innerhalb des rollenden 24-h-Fensters immer die finale kanonische stündliche Reihe `displayHours`; eine zusätzliche Darstellungsauflösung existiert nicht.
-- Derselbe Grundsatz gilt für gefühlte Temperatur, Taupunkt und Luftdruck: Sie bleiben an der kanonischen stündlichen Reihe und damit zeitlich konsistent zur Temperaturkurve. Intervallgrößen wie Niederschlagsakkumulationen bleiben davon unberührt.
+- Derselbe Grundsatz gilt für Taupunkt und Luftdruck: Sie bleiben an der kanonischen stündlichen Reihe und damit zeitlich konsistent zur Temperaturkurve. Gefühlstemperatur und thermisches Band bewahren die unten beschriebenen bereits vorhandenen thermischen Teilintervalle. Intervallgrößen wie Niederschlagsakkumulationen bleiben davon unberührt.
 - Das sichtbare Maximum und Minimum werden direkt aus genau diesen stündlichen
   Kurvenpunkten im rollenden 24-h-Fenster bestimmt. Damit sind beide Extrema
   unabhängig von Kalendergrenzen immer an einem tatsächlich gezeichneten Punkt
@@ -55,6 +58,46 @@ gegeneinander verschoben sein.
   vollständiger Stundenabdeckung weiterhin aus den Extrema derselben finalen
   `displayHours` abgeleitet.
 - Beide Extremmarken werden aus der vollständigen stündlichen Temperaturkurve bestimmt und bleiben deshalb an tatsächlich gezeichneten Stundenpunkten verankert.
+
+## Präzisierung v0.9.85.607 · thermische Methoden- und Datenlückengrenzen
+
+Diese begrenzte Präzisierung ersetzt ausschließlich die bisherige Bindung der
+gefühlten Temperatur und des thermischen Bandes an den ersten Punkt einer
+Stundengruppe. Sie ändert keine meteorologische Berechnung oder gemeinsame
+Zeitgeometrie.
+
+- Die Gefühlstemperaturkurve verwendet die vorhandene finalisierte
+  Kurzfristreihe mit ihren tatsächlichen Zeitpunkten, Werten und
+  Methodenkennungen. Vorhandene Viertelstunden und der anschließende
+  Stundenübergang werden nicht vorher auf den ersten Stundenwert reduziert.
+- Explizite Missing-Marker bleiben bis zur Segmentierung erhalten. Über Lücken
+  oder Methodenwechsel wird keine durchgehende Kurve gezeichnet. Endliche
+  bekannte Werte einschließlich echter Null bleiben erhalten; verschiedene
+  Methoden werden weder gemittelt noch nachträglich als UTCI umgedeutet.
+- Das thermische Band folgt denselben vorhandenen Punkten und tatsächlichen
+  Start-/Endepochen. Es trägt die Methode oder Missing-Kennzeichnung eines
+  Teilintervalls nicht in benachbarte Zeiträume. Ein verkürztes Übergangsintervall
+  ist auch dann nur so breit wie tatsächlich belegt, wenn seine Quelle bereits
+  als stündlich gekennzeichnet ist.
+- Skala und Methodenlegende berücksichtigen dieselbe tatsächlich gezeichnete
+  thermische Reihe. Nur endliche, als UTCI ausgewiesene Werte erhalten eine
+  UTCI-Klassifikation; andere Methoden und Missing bleiben entsprechend
+  gekennzeichnet.
+- Stundenraster, Zeitabbildung, stündliche Auswahl und Einzeldaten bleiben
+  erhalten. Der ausgewählte thermische Wert gilt am angezeigten Zeitpunkt;
+  daraus folgt keine einheitliche Methode für die gesamte Stunde.
+- Lufttemperatur, ihre Extrema, Taupunkt, Luftdruck, Niederschlagsbilanz, Wind,
+  Wolkenschichten und Gefahren behalten ihre bestehenden Reihen und Regeln.
+  Es entsteht keine zusätzliche Auflösungsumschaltung.
+- Die feinere thermische Darstellung belegt keine zusätzlichen nativen
+  Provider-Viertelstunden oder höhere Prognosegenauigkeit. Sie bewahrt nur
+  bereits vorhandene MID-Kurzfristpunkte und ihre Provenienz.
+
+Die bestehende Pflichtprüfung `scripts/test-temperature-canonical-extrema-09751.mjs`
+schützt weiterhin die kanonischen Lufttemperatur-Extrema und Stundenreihen.
+Zusätzliche reale Builder-/Renderer-Gegenfälle im bestehenden
+`verify-shortterm-utci-provenance.mjs` schützen innerstündliche Methodenwechsel,
+fehlende Teilintervalle, echte Nullwerte und unveränderte Niederschlagsbilanzen.
 
 ## Wolken
 

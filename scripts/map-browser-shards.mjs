@@ -13,7 +13,7 @@ export function mapBrowserCases(shard=''){
   if(row.width===844)return row.theme==='dark'?2:1;
   if(row.width===1024)return row.theme==='light'&&row.design==='next'?1:2;
   if(row.width===412&&row.theme==='dark')return 1;
-  if(row.width===1440)return row.theme==='light'?3:row.design==='next'?1:2;
+  if(row.width===1440)return row.theme==='light'?3:row.design==='next'?1:3;
   return MAP_BROWSER_WIDTHS.indexOf(row.width)%3+1;
  };
  return cases.filter(row=>caseGroup(row)===group);
@@ -56,3 +56,8 @@ export function mapBrowserSurroundingsCases(cases){
 }
 
 // 12 Dec 2026: 10/10/4 complete cases, unchanged concurrency and780s step cap.
+
+// 13 Dec 2026 Source49152831805/1: 2/3 passed nine cases then hit780s
+// while1440 dark/classic was running. Group3 passed all four cases in409s.
+// Move that entire final desktop case2->3:10/9/5 exact cases, same assertions,
+// single desktop context,20 memory cycles on1/3 and unchanged780s step cap.

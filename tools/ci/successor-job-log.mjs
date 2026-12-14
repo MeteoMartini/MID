@@ -12,7 +12,8 @@ export function readSuccessorJobLog(jobId,invoke=execFileSync){
  try{help=invoke('gh',['api','--help'],{...options,maxBuffer:131072});}catch{fail('CAPABILITY');}
  if(!Buffer.isBuffer(help)||help.length<1||help.length>131072)fail('CAPABILITY');
  const args=['api','--method','GET'];
- if(/(?:^|\s)--allow-escape-sequences(?:\s|$)/m.test(help.toString('utf8')))args.push('--allow-escape-sequences');
+ // pflag 1.1 spells bool declarations with [=true|false]; prose is not capability evidence.
+ if(/^[ \t]*--allow-escape-sequences(?:\[=true\|false\])?(?:[ \t]|$)/m.test(help.toString('utf8')))args.push('--allow-escape-sequences');
  args.push('repos/'+REPO+'/actions/jobs/'+jobId+'/logs');
  let raw;
  try{raw=invoke('gh',args,options);}catch(e){

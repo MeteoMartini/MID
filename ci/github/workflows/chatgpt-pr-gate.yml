@@ -87,7 +87,7 @@ jobs:
           fi
 
       - name: Node.js 22 ohne blockierenden Remote-npm-Cache einrichten
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
           package-manager-cache: false
@@ -305,7 +305,7 @@ jobs:
           fetch-depth: 1
 
       - name: Node.js 22 ohne blockierenden Remote-npm-Cache einrichten
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
           package-manager-cache: false
@@ -416,7 +416,7 @@ jobs:
           fetch-depth: 1
 
       - name: Node.js 22 ohne blockierenden Remote-npm-Cache einrichten
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
           package-manager-cache: false
@@ -477,6 +477,23 @@ jobs:
           VITE_WORKER_SAME_ORIGIN_PATH: ${{ vars.VITE_WORKER_SAME_ORIGIN_PATH || '/api/mid-worker' }}
           VITE_WORKER_FALLBACK_URLS: ${{ vars.VITE_WORKER_FALLBACK_URLS }}
         run: npm run test:regressions
+      - name: ShortTerm-UTCI-Browserbelege des exakten Versuchs sichern
+        if: ${{ always() && matrix.shard == 'heavy-browser-state' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-shortterm-utci-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/shortterm-utci-browser/results.json
+            artifacts/shortterm-utci-browser/shortterm-390-dark-next-utci.png
+            artifacts/shortterm-utci-browser/shortterm-390-dark-next-provider.png
+            artifacts/shortterm-utci-browser/shortterm-390-dark-next-missing.png
+            artifacts/shortterm-utci-browser/shortterm-1024-light-classic-utci.png
+            artifacts/shortterm-utci-browser/shortterm-1024-light-classic-provider.png
+            artifacts/shortterm-utci-browser/shortterm-1024-light-classic-missing.png
+          if-no-files-found: error
+          retention-days: 7
+          include-hidden-files: false
+
       - name: Laufzeitbericht ohne Freigabewirkung speichern
         if: always()
         continue-on-error: true
@@ -543,7 +560,7 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse 'HEAD^2')" = "$EXPECTED_PR_HEAD_SHA"
       - name: Set up pinned Node.js 22
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
           package-manager-cache: false
@@ -632,7 +649,7 @@ jobs:
           print('Complete 28-term core/EPS snapshot built; codec, prefix, budget and fusion admission remain separate gates.')
           PY
       - name: Node für den bestehenden unabhängigen Codec-Nachweis einrichten
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
           package-manager-cache: false
@@ -706,7 +723,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Node.js 22 ohne blockierenden Remote-npm-Cache einrichten
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
           package-manager-cache: false

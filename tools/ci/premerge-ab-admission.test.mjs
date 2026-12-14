@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {collectPremergeABAdmission,runPremergeABAdmission,validateABRunPair} from './premerge-ab-admission.mjs';
 import {admitAndReserveSourceMerge} from './mid-source-claim.mjs';
-import {resolveABReleaseVersion} from './protected-build-ab.mjs';
+import {resolveABReleaseVersion,AB_TRIGGER_PATHS,inspectABTriggerFiles} from './protected-build-ab.mjs';
 const sha=c=>c.repeat(40),own={id:1305110795,full_name:'MeteoMartini/MID'};
 test('A/B release version comes from exact candidate package/target, not just self-consistent manifests',()=>{
  const pkg={version:'0.9.85.571'},target={fromVersion:'0.9.85.571',toVersion:'0.9.85.572',requireSourceOfTruth:true};
@@ -108,6 +108,27 @@ test('attempt creation bounds are inclusive without rewriting either native time
   assert.equal(f.attempt.created_at,created);
  }
 });
+for(const updated of ['2026-12-12T17:25:03Z','2026-12-12T17:25:05Z','2026-12-12T17:25:04.000Z'])test('independent canonical attempt update metadata remains bound: '+updated,()=>{
+ const f=nativeAttemptFixture(),before=JSON.stringify(f.run);f.attempt.updated_at=updated;
+ assert.doesNotThrow(()=>validateABRunPair(f.run,f.attempt,f.snapshot,f.now));
+ assert.equal(f.attempt.updated_at,updated);assert.equal(JSON.stringify(f.run),before);
+});
+test('attempt creation at global completion remains admitted with its own later update',()=>{
+ const f=nativeAttemptFixture();f.attempt.created_at=f.run.updated_at;f.attempt.updated_at='2026-12-12T17:25:06Z';
+ const before=JSON.stringify(f);assert.doesNotThrow(()=>validateABRunPair(f.run,f.attempt,f.snapshot,f.now));
+ assert.equal(JSON.stringify(f),before);
+});
+test('original 49154806573 attempt-1 bookkeeping difference does not invent a second execution',async()=>{
+ const observed=JSON.parse(await readFile(new URL('./fixtures/ab-attempt-time-49154806573.json',import.meta.url),'utf8'));
+ assert.equal(observed.run.id,49154806573);assert.equal(observed.attempt.run_attempt,1);
+ assert.notEqual(observed.run.updated_at,observed.attempt.updated_at);
+ const before=JSON.stringify(observed);assert.doesNotThrow(()=>validateABRunPair(observed.run,observed.attempt,observed.snapshot,Date.parse(observed.observedAt)));
+ assert.equal(JSON.stringify(observed),before);assert.equal(observed.releaseAuthorized,false);
+ const path='tools/ci/fixtures/ab-attempt-time-49154806573.json';assert.ok(AB_TRIGGER_PATHS.includes(path));
+ for(const status of ['added','modified','removed'])assert.deepEqual(inspectABTriggerFiles([{filename:path,status}],1),[path]);
+ for(const workflow of ['.github/workflows/build-parity-qualification.yml','ci/github/workflows/build-parity-qualification.yml'])assert.ok((await readFile(new URL('../../'+workflow,import.meta.url),'utf8')).includes('      - '+path+'\n'));
+
+});
 test('pair chronology requires a trustworthy finite integer observation time',()=>{
  const f=nativeAttemptFixture();
  for(const now of [undefined,NaN,Infinity,0,-1,'2026-12-12T17:26:00Z',f.now+0.5])
@@ -119,10 +140,12 @@ for(const [name,mutate] of [
  ['global completion in future',f=>f.run.updated_at='2026-12-12T17:26:01Z'],
  ['attempt creation before global creation',f=>f.attempt.created_at='2026-12-12T16:37:47Z'],
  ['attempt creation after completion',f=>f.attempt.created_at='2026-12-12T17:25:05Z'],
+ ['attempt creation after global completion with later own update',f=>{f.attempt.created_at='2026-12-12T17:25:05Z';f.attempt.updated_at='2026-12-12T17:25:06Z';}],
  ['attempt start differs',f=>f.attempt.run_started_at='2026-12-12T17:01:20Z'],
- ['attempt completion differs',f=>f.attempt.updated_at='2026-12-12T17:25:03Z'],
+ ['attempt completed before its start',f=>f.attempt.updated_at='2026-12-12T17:01:20Z'],
+ ['attempt completion in future',f=>f.attempt.updated_at='2026-12-12T17:26:01Z'],
  ['equivalent start representation differs',f=>f.attempt.run_started_at='2026-12-12T17:01:21.000Z'],
- ['equivalent completion representation differs',f=>f.attempt.updated_at='2026-12-12T17:25:04.000Z'],
+ ['noncanonical attempt completion',f=>f.attempt.updated_at='2026-12-12 17:25:04Z'],
  ['noncanonical global creation',f=>f.run.created_at='2026-12-12 16:37:48Z'],
  ['noncanonical attempt creation',f=>f.attempt.created_at='2026-12-12 17:01:22Z'],
  ['missing global start',f=>delete f.run.run_started_at],
@@ -150,6 +173,7 @@ for(const [name,mutate] of [
 });
 for(const validAttempt of [true,false])test('actual collector '+(validAttempt?'passes native one-second chronology to unchanged 25-job gate':'rejects unbound native time before the 25-job gate'),async()=>{
  const f=nativeAttemptFixture();
+ f.attempt.updated_at='2026-12-12T17:25:05Z';
  if(!validAttempt)f.attempt.run_started_at='2026-12-12T17:01:20Z';
  Object.assign(f.data,{['actions/runs/'+f.run.id]:f.run,['actions/runs/'+f.run.id+'/attempts/2']:f.attempt,
   ['actions/runs/'+f.run.id+'/attempts/2/jobs?per_page=100']:{total_count:0,jobs:[]},
