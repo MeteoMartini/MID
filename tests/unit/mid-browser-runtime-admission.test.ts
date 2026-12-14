@@ -2,7 +2,7 @@ import {describe,it,expect,vi} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {createServer} from 'node:http';
-import {verifyMidBrowserEngines,midBrowserNeedsHostDependencies,planMidUbuntuMirrorList,probeMidUbuntuArchivePriority} from '../../tools/ci/browser-runtime-admission.mjs';
+import {verifyMidBrowserEngines,midBrowserNeedsHostDependencies,planMidUbuntuMirrorList,probeMidUbuntuArchivePriority,planMidBrowserAptSources} from '../../tools/ci/browser-runtime-admission.mjs';
 
 const expectedArchiveRequests=['mirrors.edge.kernel.org','archive.ubuntu.com'].flatMap(host=>[
  ...['noble','noble-updates','noble-backports'].map(suite=>`HEAD https://${host}/ubuntu/dists/${suite}/InRelease`),
@@ -272,13 +272,25 @@ describe('MID pinned Chromium + WebKit smoke-before-apt',()=>{
    expect(planMidUbuntuMirrorList(unknown)).toEqual({status:'RETAIN_UNRECOGNIZED',sedArgs:[]});
   }
  });
- it('suppresses only package-description translations in the existing temporary APT_CONFIG',()=>{
+ it('keeps bounded authenticated APT configuration with exact per-command product-feed scoping',()=>{
   const code=readFileSync('scripts/prepare-browser-runtimes.mjs','utf8');
-  const expected=String.raw`await writeFile(aptConfig,'Acquire::http::Timeout "20";\nAcquire::https::Timeout "20";\nAcquire::Retries "1";\nAPT::Update::Error-Mode "any";\n#clear Acquire::Languages;\nAcquire::Languages "none";\n',{mode:0o600});`;
+  const expected=String.raw`await writeFile(aptConfig,sourceConfig+'Acquire::http::Timeout "20";\nAcquire::https::Timeout "20";\nAcquire::Retries "1";\nAPT::Update::Error-Mode "any";\n#clear Acquire::Languages;\nAcquire::Languages "none";\n',{mode:0o600});`;
   expect(code.split(expected)).toHaveLength(2);
   expect(code).toContain("'APT_CONFIG='+aptConfig,process.execPath,cli,'install-deps','chromium','webkit'");
   expect(code).toContain("await rm(aptDir,{recursive:true,force:true})");
-  expect(code).not.toMatch(/Acquire::IndexTargets|Dir::Etc::source|allow-unauthenticated|AllowInsecureRepositories|Check-Valid-Until\s+\"false\"|Verify-Peer\s+\"false\"/i);
+  expect(code).not.toMatch(/Acquire::IndexTargets|allow-unauthenticated|AllowInsecureRepositories|Check-Valid-Until\s+\"false\"|Verify-Peer\s+\"false\"/i);
+ });
+ it('excludes only the exact unrelated Microsoft product source and retains signed Ubuntu/security plus unknown/mixed lists',()=>{
+  const ubuntu={name:'ubuntu.sources',content:'Types: deb\nURIs: https://security.ubuntu.com/ubuntu/\nSuites: noble-security\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n'};
+  const microsoft={name:'microsoft-prod.list',content:'deb [arch=amd64,arm64,armhf signed-by=/usr/share/keyrings/microsoft-prod.gpg] https://packages.microsoft.com/ubuntu/24.04/prod noble main\n'};
+  expect(planMidBrowserAptSources([microsoft,ubuntu])).toEqual({retained:[ubuntu],excluded:['microsoft-prod.list']});
+  for(const content of [microsoft.content+ubuntu.content,microsoft.content.replace('packages.microsoft.com','foreign.test'),microsoft.content.replace('microsoft-prod.gpg','other.gpg')]){
+   const row={...microsoft,content};expect(planMidBrowserAptSources([row,ubuntu])).toEqual({retained:[row,ubuntu],excluded:[]});
+  }
+  const code=readFileSync('scripts/prepare-browser-runtimes.mjs','utf8');
+  expect(code).toContain('Dir::Etc::sourceparts');expect(code).toContain("join(aptDir,'sources.list.d')");
+  expect(code).toContain('planMidBrowserAptSources(files)');
+  expect(code).not.toContain('writeFile(join(sourceRoot');
  });
  it('retains pinned versions and mandatory browser test contract',()=>{
   const code=readFileSync('scripts/prepare-browser-runtimes.mjs','utf8');

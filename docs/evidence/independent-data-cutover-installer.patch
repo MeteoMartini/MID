@@ -1,41 +1,17 @@
 diff --git a/ci/github/workflows/install-mid.yml b/ci/github/workflows/install-mid.yml
 --- a/ci/github/workflows/install-mid.yml
 +++ b/ci/github/workflows/install-mid.yml
-@@ -889,6 +889,8 @@
-         id: worker_diff
-         shell: bash
-         timeout-minutes: 2
+@@ -891,0 +892,2 @@
 +        env:
 +          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
-         run: |
-           set -euo pipefail
-           if git fetch --no-tags --depth=1 origin "+refs/heads/mid-stable:refs/remotes/origin/mid-stable" && git show origin/mid-stable:worker/metar-proxy.js > /tmp/mid-worker-stable.js; then
-@@ -1246,7 +1248,7 @@
-           node tools/cloudflare/check_worker_health.mjs "${args[@]}"
- 
-       - name: Neue unabhängige Datenroutes vor Worker-Rollback zurücknehmen
+@@ -1249 +1251 @@
 -        if: failure() && needs.install_build.outputs.worker_changed == 'true' && steps.staged_worker.conclusion == 'success'
 +        if: failure() && steps.same_origin_route.outcome != 'skipped'
-         id: rollback_data_routes
-         shell: bash
-         env:
-@@ -1255,7 +1257,7 @@
-         run: node tools/cloudflare/rollback_independent_routes.mjs
- 
-       - name: Bei fehlgeschlagenem Smoke automatisch auf vorherige Version zurückschalten
+@@ -1258 +1260 @@
 -        if: failure() && needs.install_build.outputs.worker_changed == 'true' && steps.staged_worker.conclusion == 'success' && steps.rollback_data_routes.conclusion == 'success'
 +        if: failure() && needs.install_build.outputs.worker_changed == 'true' && steps.staged_worker.conclusion == 'success'
-         id: rollback_worker
-         uses: cloudflare/wrangler-action@ebbaa1584979971c8614a24965b4405ff95890e0 # v4.0.0
-         with:
-@@ -1275,8 +1277,8 @@
-       artifact_name: ${{ steps.artifact_state.outputs.name }}
-       ruc_run: ${{ steps.ruc_snapshot.outputs.run }}
-     name: GitHub-Pages-Artefakt parallel vorbereiten
+@@ -1278,2 +1280,2 @@
 -    needs: install_build
 -    if: needs.install_build.result == 'success' && vars.MID_RUC_FAST_PAGES_ENABLED != 'true'
 +    needs: [install_build, deploy_worker]
 +    if: needs.install_build.result == 'success' && needs.deploy_worker.result == 'success' && vars.MID_RUC_FAST_PAGES_ENABLED != 'true'
-     runs-on: ubuntu-24.04
-     timeout-minutes: 12
-     permissions:

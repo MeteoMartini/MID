@@ -38,7 +38,7 @@ test('cutover installer preregistration is an exact patch, with independent rout
  const dir=mkdtempSync(join(tmpdir(),'mid-cutover-profile-'));
  try{
   const file=join(dir,'ci/github/workflows/install-mid.yml');mkdirSync(dirname(file),{recursive:true});writeFileSync(file,source);
-  execFileSync('git',['apply','--whitespace=error-all','-'],{cwd:dir,input:readFileSync(new URL('../../docs/evidence/independent-data-cutover-installer.patch',import.meta.url)),stdio:'pipe'});
+  execFileSync('git',['apply','--unidiff-zero','--whitespace=error-all','-'],{cwd:dir,input:readFileSync(new URL('../../docs/evidence/independent-data-cutover-installer.patch',import.meta.url)),stdio:'pipe'});
   assert.deepEqual(readFileSync(file),staged);
   assert.ok(staged.toString().includes('needs: [install_build, deploy_worker]'));
   assert.ok(!staged.toString().includes("&& steps.rollback_data_routes.conclusion == 'success'"));
