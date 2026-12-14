@@ -9,7 +9,7 @@ import subprocess
 import re
 import tarfile
 from data_plane import LIMIT,archive_available,digest,inventory,packed,previous_pointer,read_public,stage
-from fast_plane import verify_fast_bytes,fast_objects,rollback_identity
+from fast_plane import verify_fast_bytes,fast_objects,rollback_identity,fast_reference
 
 
 def extract_archive(archive_dir,target):
@@ -35,6 +35,7 @@ def baseline(archive_dir,target):
         if file.is_symlink() or file.stat().st_size!=row['bytes'] or digest(file.read_bytes())!=row['sha256']:raise ValueError('archived full original bytes')
     ref=json.loads(public[0]).get('fastSnapshot')
     if ref:
+        fast_reference(ref)
         original=(target/ref['key']).read_bytes()
         if digest(original)!=ref['sha256'] or len(original)!=ref['bytes'] or (target/'fast/paged-shadow.json').read_bytes()!=original:raise ValueError('archived Fast immutable bytes')
         verify_fast_bytes(target,json.loads(original))
@@ -77,12 +78,13 @@ def assemble(lane):
         # Full snapshot remains bit-identical; only Fast issuance is pending.
         proof={'run':meta['run'],'fastManifestSha256':digest(raw),'publicationAuthorized':False,'originalRollbackRunId':rollback or None}
         Path('fast-admission.json').write_bytes(packed(proof))
-        for f in ['producer.json','admission.json','js-admission.json','artifact.json']:Path(f).write_bytes(packed({'schema':'mid.independent-fast-stage.v1','originalDecoderSha':__import__('os').environ['MID_DECODER_SHA'],'run':meta['run'],'signingPending':True}))
+        for f in ['producer.json','admission.json','js-admission.json','artifact.json']:Path(f).write_bytes(packed({'schema':'mid.independent-fast-stage.v1','originalDecoderSha':old_decoder if rollback else os.environ['MID_DECODER_SHA'],'run':meta['run'],'signingPending':True}))
         publication={'snapshotSha256':digest(old[1]),'run':old[2]['run'],'appBuild':False,'recalculated':not bool(rollback),'rollbackOriginalRunId':rollback or None}
     else:
         publication=stage('snapshot','site',previous=old,archive=json.loads(Path('archive.json').read_bytes()),archive_check=archive_available,rollback_expected=os.environ.get('ROLLBACK_EXPECTED') or None)
         ref=json.loads(old[0]).get('fastSnapshot')
         if ref:
+            fast_reference(ref)
             shutil.copytree('baseline-site/fast','site/fast')
             shutil.copyfile(Path('baseline-site')/ref['key'],Path('site')/ref['key'])
             pointer=json.loads(Path('site/latest.json').read_bytes());pointer['fastSnapshot']=ref

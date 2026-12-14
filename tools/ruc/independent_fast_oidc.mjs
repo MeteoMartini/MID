@@ -14,6 +14,9 @@ export async function verifyIndependentFastOidcProof(proof,jwks,{publisherSha,no
  const parts=proof.oidcToken.split('.');if(parts.length!==3||parts.some(p=>!p||p.length>10000||!/^[A-Za-z0-9_-]+$/.test(p)))return null;
  const decode=p=>Uint8Array.from(atob(p.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-p.length%4)%4)),c=>c.charCodeAt(0));
  let header,claims;try{header=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(decode(parts[0])));claims=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(decode(parts[1])))}catch{return null}
+ // Published signed evidence remains valid for the native four-hour model window;
+ // exp bounds issuance duration, not a later bearer-token use.
+ if(!header||typeof header!=='object'||Array.isArray(header)||!claims||typeof claims!=='object'||Array.isArray(claims))return null;
  if(header.alg!=='RS256'||typeof header.kid!=='string'||!header.kid||header.kid.length>128||
     claims.iss!=='https://token.actions.githubusercontent.com'||claims.aud!==independentFastAudience(proof.manifestSha256,proof.decoderSha)||
     claims.repository!=='MeteoMartini/MID-Data'||String(claims.repository_id)!=='1495237160'||

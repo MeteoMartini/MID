@@ -123,16 +123,20 @@ def active_pages(release, scratch=None):
 
 
 def independent_authority():
-    path = Path('contracts/ruc-data-publisher.json')
+    path = Path(__file__).resolve().parents[2]/'contracts/ruc-data-publisher.json'
     if path.is_symlink():
         raise ValueError('independent Installer authority symlink')
-    if not path.exists():
-        return None
+    if not path.exists():raise ValueError('missing versioned data publisher authority')
     value = json.loads(path.read_bytes())
     if (value.get('repository') != 'MeteoMartini/MID-Data'
             or not re.fullmatch('[a-f0-9]{40}', value.get('publisherSha', ''))
             or type(value.get('activationQualified')) is not bool):
         raise ValueError('independent Installer authority malformed')
+    if value['activationQualified']:
+        import hashlib
+        workflow=(path.parents[1]/'ci/github/workflows/install-mid.yml').read_bytes()
+        blob=hashlib.sha1(b'blob '+str(len(workflow)).encode()+b'\0'+workflow).hexdigest()
+        if blob!='a62623978b539c9ae1caf5cbb686459a0a1ce698':raise ValueError('independent cutover Installer profile not promoted')
     return value if value['activationQualified'] else None
 
 

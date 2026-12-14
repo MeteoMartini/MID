@@ -103,7 +103,7 @@ class PreparedTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.seal()
     def test_independent_event_keeps_promoted_science_while_protected_main_releases(self):
         stable=self.head();(self.repo/'application-ui.txt').write_text('new unrelated application source')
-        self.commit();event=self.head();self.git('branch','main',event);self.git('remote','add','origin',str(self.repo));self.git('checkout','--detach',stable)
+        self.commit();event=self.head();self.git('checkout','--detach');self.git('branch','-f','main',event);self.git('remote','add','origin',str(self.repo));self.git('checkout','--detach',stable)
         self.producer['eventSha']=event;self.seal()
         with self.assertRaises(subprocess.CalledProcessError):admit(self.snapshot,self.repo,123)
         record={'name':'main','protected':True,'commit':{'sha':event}}

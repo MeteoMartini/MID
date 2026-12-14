@@ -9,7 +9,8 @@ let configurationChanged=false;
 // The original protected Installer already fetched this exact Stable ref and
 // its Worker. Configuration activation is a real Worker-binding change even
 // when the executable JavaScript is byte-identical apart from version mirrors.
-if(process.env.GITHUB_ACTIONS==='true'&&process.env.GITHUB_REPOSITORY==='MeteoMartini/MID'&&process.env.GITHUB_JOB==='install_build'&&process.env.GITHUB_REF==='refs/heads/main'){
+if(process.env.GITHUB_ACTIONS==='true'&&process.env.GITHUB_REPOSITORY==='MeteoMartini/MID'&&process.env.GITHUB_JOB==='install_build'){
+ if(process.env.GITHUB_REF!=='refs/heads/main')throw Error('Protected Worker configuration requires Main');
  const path='contracts/ruc-data-publisher.json';
  const git=args=>execFileSync('git',args,{encoding:'utf8',timeout:15000});
  git(['cat-file','-e','origin/mid-stable^{commit}']);
@@ -21,6 +22,12 @@ if(process.env.GITHUB_ACTIONS==='true'&&process.env.GITHUB_REPOSITORY==='MeteoMa
   if(value.repository!=='MeteoMartini/MID-Data'||!/^[a-f0-9]{40}$/.test(value.publisherSha??'')||typeof value.activationQualified!=='boolean')throw Error('Independent Worker authority malformed');
   return JSON.stringify([value.repository,value.publisherSha,value.activationQualified]);
  };
+ const mode=process.env.MID_RUC_DATA_PLANE_MODE||'';
+ if(!['','shadow-v1','independent-v1'].includes(mode))throw Error('Unknown Worker data plane mode');
+ // Until independent activation, compare authority too; after activation, a mode
+ // mismatch must hold rather than silently retain keep_vars from a prior deploy.
+ const activated=current?.activationQualified===true;
+ if(activated!==(mode==='independent-v1'))throw Error('Worker data plane mode/qualified authority mismatch');
  configurationChanged=authority(previous)!==authority(current);
 }
 const changed=beforeHash!==afterHash||configurationChanged;

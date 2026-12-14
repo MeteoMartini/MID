@@ -233,6 +233,7 @@ jobs:
           RUC_PRODUCER_EVENT_SHA: ${{ steps.reuse.outputs.producer_event_sha }}
           RUC_PRODUCER_ATTEMPT: ${{ steps.reuse.outputs.producer_run_attempt }}
           MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           git fetch --no-tags --filter=blob:none --deepen=128 origin mid-stable
           lineage=()
@@ -1305,10 +1306,43 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Exakten geschützten Stable für Datenübergabe feststellen
+        id: data_source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = MeteoMartini/MID
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_REF_PROTECTED" = true
+          stable="$(gh api --hostname github.com --method GET repos/MeteoMartini/MID/branches/mid-stable)"
+          sha="$(jq -er '.commit.sha' <<< "$stable")"
+          [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+          jq -e --arg sha "$sha" '.name=="mid-stable" and .protected==true and .commit.sha==$sha' <<< "$stable" >/dev/null
+          printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.prepare.outputs.stable_sha || 'mid-stable' }}
+          ref: ${{ steps.data_source.outputs.sha }}
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.5
+      - name: Promovierte Autorität vor begrenztem Schreibtoken prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DATA_SOURCE_SHA: ${{ steps.data_source.outputs.sha }}
+          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
+          MID_RUC_DATA_PUBLISHER_SHA: ${{ vars.MID_RUC_DATA_PUBLISHER_SHA }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$DATA_SOURCE_SHA"
+          node --input-type=module <<'JS'
+          import {readFile} from 'node:fs/promises';
+          import {assertIndependentDataAuthority} from './tools/ruc/dispatch_independent_data.mjs';
+          assertIndependentDataAuthority({authority:JSON.parse(await readFile('contracts/ruc-data-publisher.json','utf8')),mode:process.env.MID_RUC_DATA_PLANE_MODE,publisherSha:process.env.MID_RUC_DATA_PUBLISHER_SHA});
+          JS
+          stable="$(gh api --hostname github.com --method GET repos/MeteoMartini/MID/branches/mid-stable)"
+          jq -e --arg sha "$DATA_SOURCE_SHA" '.name=="mid-stable" and .protected==true and .commit.sha==$sha' <<< "$stable" >/dev/null
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
         id: data_token
         with:
@@ -1318,9 +1352,6 @@ jobs:
           repositories: MID-Data
           permission-contents: read
           permission-actions: write
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22.23.5
       - name: Exakten Originalproducer einmalig übergeben
         env:
           GH_TOKEN: ${{ steps.data_token.outputs.token }}

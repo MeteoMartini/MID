@@ -24,7 +24,24 @@ export function validateTotals(raw:unknown):TotalsData{
  for(const f of data.frames){if(!f||typeof f.maximum!=='number'||!Number.isFinite(f.maximum)||f.maximum<0||!(observed?[1,6,12,24,48]:[6,12,24,48]).includes(f.hours)||Date.parse(f.validTo)!==(observed?stamp:stamp+f.hours*3600000)||(observed&&Date.parse(f.validFrom||'')!==stamp-f.hours*3600000)||!Array.isArray(f.values)||f.values.length!==data.lats.length*data.lons.length)throw new Error('Summenraster oder Laufzeit ungültig.');let max=-1;for(const v of f.values){if(!Number.isInteger(v)||v<(observed?-1:0)||v>65000)throw new Error('Summenraster oder Laufzeit ungültig.');if(v>max)max=v;}if(max<0)throw new Error('Summenraster vollständig ohne Daten.');if(Math.abs(max*data.scale-f.maximum)>.051)throw new Error('Maximum passt nicht zum Raster.');}
  return data;
 }
-export async function loadTotals(signal:AbortSignal,kind:'forecast'|'observed'='forecast'){const {meta,base}=await readRucDataCatalog(signal),key=kind==='observed'?meta.observedPrecipitation?.key:meta.precipitationTotals?.key,pattern=kind==='observed'?/^runs\/[a-zA-Z0-9_-]+\/observed-precipitation\.json$/:/^runs\/[a-zA-Z0-9_-]+\/precipitation-totals\.json$/;if(typeof key!=='string'||!pattern.test(key))throw new Error('DWD-Summenkarte wird vorbereitet.');const response=await fetch(rucDataObjectUrl(base,key),{signal});if(!response.ok)throw new Error('Summenraster konnte nicht geladen werden.');const data=validateTotals(await response.json());if((data.kind==='observed')!==(kind==='observed'))throw new Error('Mess- und Prognoseprodukt passen nicht zur Auswahl.');return data;}
+export async function loadTotals(signal:AbortSignal,kind:'forecast'|'observed'='forecast'){
+ const {meta,base}=await readRucDataCatalog(signal),key=kind==='observed'?meta.observedPrecipitation?.key:meta.precipitationTotals?.key;
+ const pattern=kind==='observed'?/^runs\/[a-zA-Z0-9_-]+\/observed-precipitation\.json$/:/^runs\/[a-zA-Z0-9_-]+\/precipitation-totals\.json$/;
+ if(typeof key!=='string'||!pattern.test(key))throw new Error('DWD-Summenkarte wird vorbereitet.');
+ const entries=meta.pages?.objects?.filter((row:any)=>row.key===key);
+ const ref=entries?.length===1?entries[0]:undefined;
+ if(!ref||!/^[a-f0-9]{64}$/.test(ref.sha256??'')||!Number.isInteger(ref.bytes)||ref.bytes<1||ref.bytes>12000000)throw Error('Summenraster ohne geprüften Originalnachweis.');
+ const response=await fetch(rucDataObjectUrl(base,key),{signal,credentials:'omit',redirect:'error'});
+ if(!response.ok)throw new Error('Summenraster konnte nicht geladen werden.');
+ const reader=response.body?.getReader();if(!reader)throw Error('Summenraster ohne Daten.');
+ const bytes=new Uint8Array(ref.bytes);let count=0;
+ try{for(;;){const {done,value}=await reader.read();if(done)break;if(value.byteLength>bytes.length-count){await reader.cancel();throw Error('Summenrastergröße ungültig.')}bytes.set(value,count);count+=value.byteLength}}finally{reader.releaseLock()}
+ if(count!==ref.bytes)throw Error('Summenrastergröße ungültig.');
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+ if(hash!==ref.sha256)throw Error('Summenrasterprüfsumme ungültig.');
+ const data=validateTotals(JSON.parse(new TextDecoder().decode(bytes)));
+ if((data.kind==='observed')!==(kind==='observed'))throw new Error('Mess- und Prognoseprodukt passen nicht zur Auswahl.');return data;
+}
 export function totalsAt(data:TotalsData,frame:TotalsFrame,lat:number,lon:number){if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<data.lats[0]||lat>data.lats.at(-1)!||lon<data.lons[0]||lon>data.lons.at(-1)!)return null;const row=Math.round((lat-data.lats[0])/(data.lats[1]-data.lats[0])),col=Math.round((lon-data.lons[0])/(data.lons[1]-data.lons[0])),value=frame.values[row*data.lons.length+col];return value<0?null:value*data.scale}
 export function mercatorY(lat:number){return Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))}
 export function totalsRaster(data:TotalsData,frame:TotalsFrame,scale:MapColorScale=totalsMapScale(data,frame,'absolute')){

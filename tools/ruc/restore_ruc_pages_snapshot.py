@@ -111,7 +111,8 @@ def main():
         from independent_endpoint import verify
         proof=verify()  # Confirm same-origin old-client route before omitting bytes.
         if a.target.is_symlink():raise ValueError('unsafe application RUC target')
-        shutil.rmtree(a.target,ignore_errors=True)
+        if a.target.exists():shutil.rmtree(a.target)
+        if a.target.exists() or a.target.is_symlink():raise RuntimeError('independent app data removal failed')
         print(json.dumps(proof));return
     restore(a.base,a.target,a.required,a.workers)
 if __name__=='__main__':main()

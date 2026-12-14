@@ -55,7 +55,7 @@ def resolve(api, *, run_id=None, exclude_run_id=None):
 def main():
     # gh_api in prepared_snapshot is MID-scoped; use a fixed target GET only.
     import subprocess
-    def api(path):return json.loads(subprocess.check_output(['gh','api','--method','GET',f'repos/{REPO}/{path}'],timeout=30))
+    def api(path):return json.loads(subprocess.check_output(['gh','api','--hostname','github.com','--method','GET',f'repos/{REPO}/{path}'],timeout=30))
     import os
     parser=argparse.ArgumentParser();parser.add_argument('--run-id',type=int);args=parser.parse_args()
     own=int(os.environ.get('GITHUB_RUN_ID','0'))

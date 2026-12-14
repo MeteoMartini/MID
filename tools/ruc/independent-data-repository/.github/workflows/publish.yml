@@ -2,6 +2,10 @@ name: MID independent RUC data
 on:
   workflow_dispatch:
     inputs:
+      expected_publisher_sha:
+        description: Exact reviewed publisher SHA; required for production dispatch
+        required: true
+        type: string
       lane:
         description: Independent full or native Fast data lane
         required: true
@@ -69,6 +73,7 @@ jobs:
           persist-credentials: false
       - name: Validate data-only lane and exact recovery identities
         env:
+          EXPECTED_PUBLISHER_SHA: ${{ inputs.expected_publisher_sha }}
           DATA_LANE: ${{ inputs.lane || 'full' }}
           PRODUCER_RUN_ID: ${{ inputs.producer_run_id }}
           ROLLBACK_EXPECTED: ${{ inputs.rollback_expected }}
@@ -77,7 +82,9 @@ jobs:
         run: |
           python3 - <<'PYCODE'
           import os,re
-          v=os.environ;lane=v['DATA_LANE'];assert lane in ('full','fast')
+          v=os.environ
+          assert re.fullmatch('[a-f0-9]{40}',v['EXPECTED_PUBLISHER_SHA']) and v['EXPECTED_PUBLISHER_SHA']==v['GITHUB_SHA']
+          lane=v['DATA_LANE'];assert lane in ('full','fast')
           number=lambda s:bool(re.fullmatch('[1-9][0-9]{0,19}',s))
           sha=lambda s:bool(re.fullmatch('[a-f0-9]{64}',s))
           if lane=='full':
@@ -236,6 +243,7 @@ jobs:
           ROLLBACK_RUN_ID: ${{ inputs.rollback_run_id }}
           ROLLBACK_FAST_EXPECTED: ${{ inputs.rollback_fast_expected }}
           MID_DECODER_SHA: ${{ steps.stable.outputs.sha }}
+          EXPECTED_PUBLISHER_SHA: ${{ inputs.expected_publisher_sha }}
           DATA_LANE: ${{ inputs.lane || 'full' }}
         run: python3 tools/assemble_site.py --lane "$DATA_LANE"
       - name: Independently verify original rollback issuer before current re-admission

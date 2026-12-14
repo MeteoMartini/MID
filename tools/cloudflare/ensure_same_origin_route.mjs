@@ -19,12 +19,21 @@ for(const requiredPattern of patterns){
  let rows=await routes(),exact=rows.find(row=>String(row?.pattern||'')===requiredPattern);
  if(exact&&String(exact?.script||'')!==worker)throw new Error('Same-Origin-Route '+requiredPattern+' zeigt bereits auf einen anderen Worker; fail closed.');
  if(!exact){
-  const created=await cf('/zones/'+encodeURIComponent(zone)+'/workers/routes',{method:'POST',body:JSON.stringify({pattern:requiredPattern,script:worker})});
-  if(requiredPattern!==pattern){
-   if(!created?.id||created.pattern!==requiredPattern||created.script!==worker)throw Error('New route receipt invalid; do not retry mutation');
-   journal.routes.push({id:created.id,pattern:requiredPattern});
+  const independent=requiredPattern!==pattern;
+  if(independent){
+   journal.routes.push({id:null,pattern:requiredPattern,pending:true});
    await writeFile('.mid-created-ruc-routes.json',JSON.stringify(journal));
   }
+  let created,mutationError;
+  try{created=await cf('/zones/'+encodeURIComponent(zone)+'/workers/routes',{method:'POST',body:JSON.stringify({pattern:requiredPattern,script:worker})})}catch(error){mutationError=error}
+  if(independent){
+   const readback=(await routes()).filter(row=>row.pattern===requiredPattern);
+   if(readback.length!==1||readback[0].script!==worker||!String(readback[0].id).match(/^[0-9a-f]{20,}$/i))throw Error('New route ownership ambiguous; intent retained, do not retry mutation');
+   journal.routes[journal.routes.length-1]={id:readback[0].id,pattern:requiredPattern};
+   await writeFile('.mid-created-ruc-routes.json',JSON.stringify(journal));
+   if(mutationError)throw mutationError;
+   if(created?.id!==readback[0].id||created.pattern!==requiredPattern||created.script!==worker)throw Error('New route receipt invalid; verified ownership journaled for rollback');
+  }else if(mutationError)throw mutationError;
   rows=await routes();exact=rows.find(row=>String(row?.pattern||'')===requiredPattern);
  }
  if(!exact||String(exact?.script||'')!==worker)throw new Error('Same-Origin-Route readback failed: '+requiredPattern);

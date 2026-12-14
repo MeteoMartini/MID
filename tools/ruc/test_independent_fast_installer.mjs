@@ -29,12 +29,11 @@ const readPoint=async(bytes,expected,load,index)=>{
 test('Installer admission verifies real RSA issuer and immutable same-origin identity without copying data',async()=>{
  const f=fixture(),v=await verifyIndependentInstallerFast({authority,now,...f,readPoint});
  assert.equal(v.appDataBytes,0);assert.equal(v.issuerVerified,true);assert.equal(v.nativePointVerified,true);
- assert.ok(f.calls.includes('https://www.midwx.app/ruc/snapshots/fast-'+sha+'.json'));
- assert.ok(f.calls.every(url=>!url.endsWith('paged-shadow.json')));
+ assert.deepEqual(f.calls,['https://www.midwx.app/ruc/fast/publisher-proof.v3.json','https://token.actions.githubusercontent.com/.well-known/jwks','https://www.midwx.app/ruc/snapshots/fast-'+sha+'.json']);
 });
 test('Installer never admits an unqualified authority, mismatched pin, missing proxy or corrupted manifest',async()=>{
- for(const a of [{...authority,activationQualified:false},{...authority,publisherSha:'c'.repeat(40)}])await assert.rejects(verifyIndependentInstallerFast({authority:a,now,...fixture(),readPoint}));
- for(const options of [{header:false},{corrupt:true}])await assert.rejects(verifyIndependentInstallerFast({authority,now,...fixture(options),readPoint}));
+ for(const [a,reason] of [[{...authority,activationQualified:false},/Installer authority/],[{...authority,publisherSha:'c'.repeat(40)},/issuer rejected/]])await assert.rejects(verifyIndependentInstallerFast({authority:a,now,...fixture(),readPoint}),reason);
+ for(const [options,reason] of [[{header:false},/proxy not qualified/],[{corrupt:true},/immutable manifest mismatch/]])await assert.rejects(verifyIndependentInstallerFast({authority,now,...fixture(options),readPoint}),reason);
 });
 test('actual reader result must preserve native axes and EPS unavailable semantics',async()=>{
  await assert.rejects(verifyIndependentInstallerFast({authority,now,...fixture(),readPoint:async()=>({...await readPoint(manifest,sha,null,294442),epsAvailable:true})}),/native record admission/);

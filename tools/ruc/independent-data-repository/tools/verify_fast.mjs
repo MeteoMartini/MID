@@ -2,7 +2,8 @@ import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {readPagedFastPointShadow} from '../.mid/tools/ruc/ruc_fast_paged_point_shadow.mjs';
 const bytes=await readFile('site/fast/paged-shadow.json'),meta=JSON.parse(bytes);
-const sha=createHash('sha256').update(bytes).digest('hex');
+const proof=JSON.parse(await readFile('fast-admission.json','utf8')),sha=proof.fastManifestSha256;
+if(!/^[a-f0-9]{64}$/.test(sha??'')||createHash('sha256').update(bytes).digest('hex')!==sha)throw Error('Independent Fast admitted manifest mismatch');
 const sample=await readPagedFastPointShadow(bytes,sha,key=>{
  if(!/^fast\/pages\/20\d{6}T\d{4}\/(?:lookup|deterministic|rapid-5m|rapid-15m)\/\d{4}(?:\.gzip)?\.bin$/.test(key))throw Error('Fast reader path');
  return readFile('site/'+key);

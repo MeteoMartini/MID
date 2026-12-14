@@ -209,6 +209,8 @@ export const AB_TRIGGER_PATHS=Object.freeze([
  "tools/ci/release-build-inputs.mjs",
  "scripts/test-build-parity-0985377.mjs",
  "docs/evidence/independent-data-installer.patch",
+ "docs/evidence/independent-data-cutover-installer.patch",
+ "ci/github/staged/independent-data-cutover-install-mid.yml",
  "scripts/lib/cssRuleUsageDiagnostic.mjs",
  "tools/ci/css-original-sheet-capture.test.mjs",
  "tools/ci/independent-installer-profile.test.mjs",

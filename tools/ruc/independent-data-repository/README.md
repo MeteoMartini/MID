@@ -48,3 +48,5 @@ science compatibility, issuer and four-hour model freshness are rechecked.
 
 The native lane requires the corresponding MID source to be promoted first.
 Preparation or a passing fixture suite does not qualify activation.
+
+Every dispatch binds `expected_publisher_sha` to the exact reviewed publisher main commit, checked before production work. Native geometry, chunk addresses and signed manifest bytes are independently admitted, and public Fast readback must equal the staged Fast SHA. Published issuer tokens are origin evidence, not bearer reuse; the original four-hour model and issuance windows remain binding.

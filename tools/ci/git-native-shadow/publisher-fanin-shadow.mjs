@@ -50,7 +50,7 @@ export function planPublisherWakeup({wake,liveRun,inventory,pr,main,stable,synth
       const chosen=selectABRun(abs,{headSha:head,prNumber:pr.number,workflowId:ab.id});
       if(!chosen?.latest||JSON.stringify(fingerprint(chosen.latest))!==JSON.stringify(fingerprint(a)))return out('HOLD_AB_SELECTION');
     }
-    // Unrelated unit/telemetry completion cannot strand two already successful
+    // Completion of any non-Source/non-A/B workflow cannot strand two successful
     // gate events. Bind its immutable membership; bind full state only for the
     // two actual release prerequisites. New membership/attempt still HOLDs.
     const all=rows.map(r=>related(r,source)||related(r,ab)?fingerprint(r):[r.id,r.workflow_id,r.path,r.run_number??null,r.run_attempt??null,r.event??null,r.head_sha]).sort((a,b)=>a[0]-b[0]);

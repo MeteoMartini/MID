@@ -112,7 +112,8 @@ def independent_event_ancestry(repo,producer):
             raise ValueError('independent event Main authority unavailable')
         return sha
     first=main()
-    subprocess.run(['git','fetch','--no-tags','--depth=128','origin','main'],check=True,cwd=repo,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    shallow=subprocess.check_output(['git','rev-parse','--is-shallow-repository'],cwd=repo,text=True).strip()=='true'
+    subprocess.run(['git','fetch','--no-tags',*(['--unshallow'] if shallow else []),'origin','main'],check=True,cwd=repo,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     actual=subprocess.check_output(['git','rev-parse','FETCH_HEAD'],cwd=repo,text=True).strip()
     if actual!=first:raise ValueError('independent event Main fetch drift')
     for before,after in [(producer['sourceSha'],producer['eventSha']),(producer['eventSha'],first)]:

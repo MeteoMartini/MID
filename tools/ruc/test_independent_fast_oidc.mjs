@@ -8,9 +8,9 @@ const pair=generateKeyPairSync('rsa',{modulusLength:2048}),kid='independent-unit
 const jwks={keys:[{...pair.publicKey.export({format:'jwk'}),kid,use:'sig',alg:'RS256'}]};
 const now=Date.parse('2026-12-13T16:30:00Z'),run='2026-12-13T16:00',publisherSha='b'.repeat(40),decoderSha='c'.repeat(40),sha='a'.repeat(64);
 const encode=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
-function proof(change={}){
+function proof(change={},header={alg:'RS256',kid}){
  const claims={iss:'https://token.actions.githubusercontent.com',aud:independentFastAudience(sha,decoderSha),repository:'MeteoMartini/MID-Data',repository_id:'1495237160',ref:'refs/heads/main',workflow_ref:'MeteoMartini/MID-Data/.github/workflows/publish.yml@refs/heads/main',sha:publisherSha,run_id:'42',run_attempt:'1',event_name:'workflow_dispatch',iat:now/1000-30,exp:now/1000+300,...change};
- const value=encode({alg:'RS256',kid})+'.'+encode(claims);
+ const value=encode(header)+'.'+encode(claims);
  return{schema:'mid.ruc.fast-oidc-proof.v2',run,manifestSha256:sha,publisherSha,decoderSha,runId:42,runAttempt:1,oidcToken:value+'.'+sign('RSA-SHA256',Buffer.from(value),pair.privateKey).toString('base64url')};
 }
 test('new trust zone verifies real RSA signature with exact publisher pin and decoder audience',async()=>{
@@ -27,4 +27,17 @@ test('shipped Worker mirror independently verifies signed authority and rejects 
  const ctx=vm.createContext({crypto:webcrypto,TextDecoder,TextEncoder,Uint8Array,atob});vm.runInContext(canonical,ctx);
  assert.equal((await ctx.verifyIndependentFastOidcProof(proof(),jwks,{publisherSha,now})).sha,sha);
  assert.equal(await ctx.verifyIndependentFastOidcProof(proof(),jwks,{publisherSha:'e'.repeat(40),now}),null);
+});
+
+test('published origin receipt survives bearer expiry but never extends original four-hour model validity',async()=>{
+ const p=proof({iat:now/1000-900,exp:now/1000-600});
+ assert.ok(await verifyIndependentFastOidcProof(p,jwks,{publisherSha,now}));
+ assert.equal(await verifyIndependentFastOidcProof(p,jwks,{publisherSha,now:now+5*3600000}),null);
+});
+test('malformed JSON types, algorithm, key and independent issuance clock guards fail closed',async()=>{
+ const options={publisherSha,now};
+ for(const header of [null,[],{alg:'HS256',kid},{alg:'RS256',kid:'unknown'}])assert.equal(await verifyIndependentFastOidcProof(proof({},header),jwks,options),null);
+ const malformed=proof();malformed.oidcToken=encode({alg:'RS256',kid})+'.'+encode(null)+'.AA';assert.equal(await verifyIndependentFastOidcProof(malformed,jwks,options),null);
+ assert.equal(await verifyIndependentFastOidcProof(proof(),{keys:[jwks.keys[0],jwks.keys[0]]},options),null);
+ for(const claims of [{iat:now/1000+120,exp:now/1000+420},{nbf:now/1000+120},{iat:now/1000-60,exp:now/1000+841},{iat:now/1000-14401,exp:now/1000-14101}])assert.equal(await verifyIndependentFastOidcProof(proof(claims),jwks,options),null);
 });

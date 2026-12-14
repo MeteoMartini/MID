@@ -98,6 +98,9 @@ def verify_public(expected):
     previous=previous_pointer()
     if not previous or digest(previous[1])!=expected['snapshotSha256']:
         raise ValueError('public deployment identity mismatch')
+    pointer=json.loads(previous[0])
+    if 'fastSha256' in expected and pointer.get('fastSnapshot',{}).get('sha256')!=expected['fastSha256']:
+        raise ValueError('public Fast deployment identity mismatch')
     rows=inventory(previous[2])
     def verify(row):
         data=read_public(row['key'],row['bytes'])

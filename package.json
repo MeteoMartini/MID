@@ -578,7 +578,7 @@
     "verify:native-only-web-assets": "node scripts/verify-native-only-web-assets.mjs",
     "test:mountain-snowline-dst": "node scripts/test-mountain-snowline-dst-nodata-0985415.mjs",
     "test:current-moisture-consistency": "node scripts/test-current-moisture-0985462.mjs",
-    "test:ruc-independent-data": "node scripts/test-ruc-independent-data.mjs"
+    "test:ruc-independent-data": "node --experimental-strip-types scripts/test-ruc-independent-data.mjs"
   },
   "dependencies": {
     "@capacitor/app": "8.1.2",

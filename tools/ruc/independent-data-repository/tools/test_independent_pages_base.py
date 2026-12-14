@@ -11,7 +11,10 @@ class OriginalDataBaseTests(unittest.TestCase):
   own={**self.data['actions/runs/7'],'id':9,'status':'in_progress'};self.data['actions/runs?event=workflow_dispatch&per_page=100']['workflow_runs'].insert(0,own)
   self.assertEqual(resolve(self.data.__getitem__,exclude_run_id=9)['run_id'],7)
  def test_explicit_run_is_exact_and_cannot_replay_own_unfinished_job(self):
+  self.data['actions/runs?event=workflow_dispatch&per_page=100']['workflow_runs']=[]
   self.assertEqual(resolve(self.data.__getitem__,run_id=7)['run_id'],7)
+  self.data['actions/runs/7']['status']='in_progress'
+  with self.assertRaisesRegex(ValueError,'no original'):resolve(self.data.__getitem__,run_id=7)
   with self.assertRaises(ValueError):resolve(self.data.__getitem__,run_id=7,exclude_run_id=7)
  def test_foreign_publisher_missing_gate_wrong_attempt_bad_artifact_and_incomplete_job_inventory_fail_closed(self):
   original=copy.deepcopy(self.data)

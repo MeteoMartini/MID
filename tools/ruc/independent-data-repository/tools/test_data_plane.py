@@ -156,10 +156,25 @@ class DataPlaneTests(unittest.TestCase):
         full=self.stage(previous=previous,fetch=fetch,output='full')['siteBytes']
         with patch.object(plane,'LIMIT',full),self.assertRaisesRegex(ValueError,'budget'):
             self.stage(previous=previous,fetch=fetch)
+        import os
+        archive={'id':81,'manifestSha256':plane.digest(previous[1]),'digest':'sha256:'+'b'*64,'runId':7,'attempt':1}
+        catalog=json.loads(fetch('catalog.json'));catalog['snapshots'][0]['archive']=archive
+        (self.root/'old-site/catalog.json').write_bytes(plane.packed(catalog))
+        actual={'id':81,'digest':archive['digest'],'expired':False,'expires_at':(dt.datetime.now(dt.timezone.utc)+dt.timedelta(hours=6)).isoformat(),'workflow_run':{'id':7},'name':'mid-ruc-data-7-1'}
+        class Response:
+            def __enter__(self):return self
+            def __exit__(self,*_):pass
+            def read(self):return json.dumps(actual).encode()
         checks=[]
-        with patch.object(plane,'LIMIT',full):
-            result=plane.stage(self.source,self.root/'site',previous=previous,fetch=fetch,now=self.now,
-                               archive_check=lambda entry: checks.append(entry) or True)
+        def authenticate(entry):
+            checks.append(entry)
+            return plane.archive_available(entry)
+        with patch.object(plane,'LIMIT',full),patch.dict(os.environ,{'GITHUB_TOKEN':'synthetic-only'}),patch.object(plane.urllib.request,'urlopen',return_value=Response()):
+            actual['expired']=True
+            with self.assertRaisesRegex(ValueError,'budget'):
+                plane.stage(self.source,self.root/'rejected',previous=previous,fetch=fetch,now=self.now,archive_check=authenticate)
+            self.assertFalse((self.root/'rejected').exists());checks.clear();actual['expired']=False
+            result=plane.stage(self.source,self.root/'site',previous=previous,fetch=fetch,now=self.now,archive_check=authenticate)
         self.assertEqual(len(checks),1)
         self.assertEqual(result['retainedSnapshots'],1)
         self.assertFalse((self.root/'site/runs/old/values.bin').exists())
@@ -227,6 +242,11 @@ class DataPlaneTests(unittest.TestCase):
                 raise urllib.error.HTTPError(request.full_url,status,'failure',{},None)
             with self.assertRaises(urllib.error.HTTPError):plane.read_public('latest.json',fetcher=fail,sleeper=delays.append)
             self.assertEqual(len(calls),attempts);self.assertEqual(len(delays),attempts-1)
+
+    def test_fast_public_readback_is_bound_to_exact_staged_identity(self):
+        proof=self.stage();site=self.root/'site';proof['fastSha256']='a'*64
+        with patch.object(plane,'read_public',side_effect=lambda key,*_: (site/key).read_bytes()):
+            with self.assertRaisesRegex(ValueError,'Fast deployment identity'):plane.verify_public(proof)
 
     def test_readonly_public_recovery_verifies_all_bytes_and_rejects_tampering(self):
         proof=self.stage();site=self.root/'site'

@@ -3,6 +3,12 @@ on:
   pull_request:
     types: [opened, reopened, synchronize]
     paths:
+      - '**/install-mid.yml'
+      - 'ci/github/staged/native-install-mid.yml'
+      - 'tools/ci/**'
+      - 'tools/cloudflare/worker_semantic_diff.mjs'
+      - 'tools/cloudflare/rollback_independent_routes.mjs'
+      - 'tests/unit/mid-ruc-fast-pages-worker-point.test.mjs'
       - 'tools/ruc/**'
       - 'src/rucDataCatalog.ts'
       - 'worker-src/00-core-observations.js'

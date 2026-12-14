@@ -39,7 +39,7 @@ export function writeReviewHaltReceipt(assessment,env=process.env,{invoke=execFi
   if(!decimal(env.SOURCE_RUN_ID)||!decimal(env.SOURCE_ATTEMPT)||typeof env.GH_TOKEN!=='string'||env.GH_TOKEN.length<12)return false;
   // Keep the original A/B event intact. Only native GETs supply the distinct
   // selected Source identity for this unsigned diagnostic receipt.
-  const get=p=>JSON.parse(invoke('gh',['api','--method','GET','repos/'+repo+'/'+p],{encoding:'utf8',timeout:20000,maxBuffer:4194304,stdio:['ignore','pipe','pipe'],env}));
+  const get=p=>JSON.parse(invoke('gh',['api','--hostname','github.com','--method','GET','repos/'+repo+'/'+p],{encoding:'utf8',timeout:20000,maxBuffer:4194304,stdio:['ignore','pipe','pipe'],env}));
   sourceRun=get('actions/runs/'+env.SOURCE_RUN_ID);
   sourceAttempt=get('actions/runs/'+env.SOURCE_RUN_ID+'/attempts/'+env.SOURCE_ATTEMPT);
  }

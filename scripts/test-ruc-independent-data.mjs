@@ -11,6 +11,7 @@ import {join} from 'node:path';
 import {webcrypto,createHash} from 'node:crypto';
 import vm from 'node:vm';
 import {readRucDataCatalog,rucDataBase,rucDataObjectUrl} from '../src/rucDataCatalog.ts';
+const childEnvironment={...process.env};delete childEnvironment.NODE_TEST_CONTEXT;
 const independent='https://meteomartini.github.io/MID-Data/';
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const raw=Buffer.from(JSON.stringify({schema:'mid.dwd.ruc.grid.v2',run:'2026-12-13T16:00',values:[null,0,3276.7]}));
@@ -48,7 +49,7 @@ test('shared signal coalesces catalog requests and failed reads are retryable',a
 test('unknown contract, missing independent contract, traversal, digest mismatch and absent snapshot fail closed',async()=>{
  for(const responses of [[{...root,dataContract:'v999'}],[{schema:'mid.dwd.ruc.grid.v2'}],[{...root,snapshot:{...ref,key:'../secrets'}}],[root,raw.toString().replace('3276.7','3276.8')],[root,new Response('absent',{status:404})]]){
   const f=clientFetch(responses);
-  await withFetch(f.fetch,()=>assert.rejects(readRucDataCatalog(new AbortController().signal,independent)));
+  await withFetch(f.fetch,()=>assert.rejects(readRucDataCatalog(new AbortController().signal,independent),error=>error instanceof Error&&error.name!=='AssertionError'));
  }
 });
 test('oversized immutable body is rejected before use',async()=>{
@@ -162,11 +163,31 @@ test('route rollback deletes only this runner receipt, rejects ownership drift a
     if(${JSON.stringify(drift)}?(!rejected||deletes!==0):(rejected||deletes!==1||rows.length!==1))throw Error('rollback invariant');`;
    execFileSync(process.execPath,['--input-type=module','--eval',program],{cwd:dir,env:{...process.env,CLOUDFLARE_API_TOKEN:'synthetic-test-token',MID_CLOUDFLARE_WORKER_NAME:'mid-worker'},stdio:'pipe'});
   }
-  const installer=readFileSync(new URL('../ci/github/workflows/install-mid.yml',import.meta.url),'utf8');
-  assert.match(installer,/steps\.rollback_data_routes\.conclusion == 'success'/);
+  const installer=readFileSync(new URL('../ci/github/staged/independent-data-cutover-install-mid.yml',import.meta.url),'utf8');
+  assert.doesNotMatch(installer,/steps\.rollback_data_routes\.conclusion == 'success'/);
+  assert.match(installer,/failure\(\) && steps\.same_origin_route\.outcome != 'skipped'/);
+  assert.match(installer,/needs: \[install_build, deploy_worker\]/);
   assert.ok(installer.indexOf('id: rollback_data_routes')<installer.indexOf('id: rollback_worker'));
  }finally{rmSync(dir,{recursive:true,force:true})}
 });
 test('independent shipped Worker executes signed native point transport and legacy countercases',()=>{
- execFileSync(process.execPath,['--test',new URL('../tests/unit/mid-ruc-fast-pages-worker-point.test.mjs',import.meta.url).pathname],{stdio:'pipe',timeout:120000});
+ execFileSync(process.execPath,['--test',new URL('../tests/unit/mid-ruc-fast-pages-worker-point.test.mjs',import.meta.url).pathname],{stdio:'pipe',timeout:120000,env:childEnvironment});
+});
+
+test('new RUC route intent precedes POST and malformed/unknown receipts retain verified rollback ownership',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'mid-data-route-intent-'));
+ const moduleUrl=new URL('../tools/cloudflare/ensure_same_origin_route.mjs',import.meta.url).href;
+ try{for(const failure of ['malformed','timeout']){
+  const program=`import {readFileSync} from 'node:fs';let rows=[{id:'a'.repeat(32),pattern:'www.midwx.app/api/mid-worker*',script:'mid-worker'}],posts=0;
+  globalThis.fetch=async(url,init)=>{
+   if(init.method==='POST'){
+    const request=JSON.parse(init.body),journal=JSON.parse(readFileSync('.mid-created-ruc-routes.json','utf8'));if(journal.routes.at(-1).pending!==true||journal.routes.at(-1).pattern!==request.pattern)throw Error('missing pre-POST intent');
+    posts++;rows.push({id:'b'.repeat(32),...request});if(${JSON.stringify(failure)}==='timeout')throw Error('synthetic timeout');return Response.json({success:true,result:{}});
+   }
+   return Response.json({success:true,result:rows});
+  };
+  let failed=false;try{await import(${JSON.stringify(moduleUrl)})}catch(e){if(!/receipt invalid|synthetic timeout/.test(e.message))throw e;failed=true}
+  const journal=JSON.parse(readFileSync('.mid-created-ruc-routes.json','utf8'));if(!failed||posts!==1||journal.routes.length!==1||journal.routes[0].id!=='b'.repeat(32)||journal.routes[0].pending)throw Error('unverified or repeated route mutation');`;
+  execFileSync(process.execPath,['--input-type=module','--eval',program],{cwd:dir,env:{...process.env,CLOUDFLARE_API_TOKEN:'synthetic',MID_CLOUDFLARE_WORKER_NAME:'mid-worker',MID_CLOUDFLARE_ZONE_ID:'a'.repeat(32),MID_RUC_DATA_PLANE_MODE:'independent-v1'},stdio:'pipe'});
+ }}finally{rmSync(dir,{recursive:true,force:true})}
 });

@@ -140,3 +140,28 @@ Fast expiry or a genuinely absent proxy object is explicitly unavailable, never
 fresh, signed or zero; runtime falls back under existing semantics. Such missing
 data is not evidence for initial activation. Fresh invalid signatures, corruption,
 foreign routing, unqualified authority and reintroduced app data fail closed.
+
+## Fast issuer evidence clock
+
+Fast OIDC is a published RSA-signed origin receipt, never reused as a bearer
+credential. Its `iat`/`nbf` and short `exp-iat` validate original issuance; consumers
+may verify that receipt after `exp` until the original model and issuance are each
+at most four hours old. Reissuing a receipt cannot extend the model window.
+Future issuance, excessive token duration, changed identity or invalid signatures
+remain rejected. Authentication for live API mutations uses separate credentials.
+
+## Exact cutover Installer profile
+
+The active Installer must remain on its already promoted, registered blob while
+its successor is being qualified. This release preregisters the exact corrected
+profile `a62623978b539c9ae1caf5cbb686459a0a1ce698` as
+`ci/github/staged/independent-data-cutover-install-mid.yml`, with the complete
+reviewable delta in `docs/evidence/independent-data-cutover-installer.patch`.
+Only after that registration promotes may the following release apply this delta
+to the active canonical/three mirrored Installers. Qualified authority is rejected
+by the actual Installer helper until this exact new profile is active. It binds
+mode configuration in the Worker diff, prepares app artifacts only after verified
+Worker/routes, rolls back newly created routes even with unchanged Worker code,
+and permits the Worker revert when route rollback itself fails. No signature,
+consumer, claim, scientific or promotion gate is removed. Data activation stays
+false until real Full/Fast/issuer/consumer/rollback/concurrency acceptance.

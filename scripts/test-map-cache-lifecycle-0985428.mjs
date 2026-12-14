@@ -88,4 +88,11 @@ await run('oversized stream rejects without waiting for underlying cancel',async
  try{await tick();assert.equal(canceled,true);assert.equal(settled,true);assert.equal(rejected,true)}
  finally{releaseCancel();await outcome}
 });
+await run('independent catalog original frames keep byte admission and exact origin restriction',async()=>{
+ let calls=0;globalThis.fetch=async(url,init)=>{calls++;assert.equal(init.redirect,'error');return new Response(body)};
+ const url='https://meteomartini.github.io/MID-Data/runs/2026110406/model-fields/a.json';
+ assert.deepEqual(Buffer.from(await cache.fetchVerifiedMapFrameBytes(url,sha(body),body.length)),body);assert.equal(calls,1);
+ for(const path of ['https://meteomartini.github.io/OTHER/runs/2026110406/model-fields/a.json','https://foreign.test/MID-Data/runs/2026110406/model-fields/a.json','https://user@meteomartini.github.io/MID-Data/runs/2026110406/model-fields/a.json'])await assert.rejects(cache.fetchVerifiedMapFrameBytes(path,sha(body),body.length),/Untrusted/);
+ assert.equal(calls,1);
+});
 console.log(JSON.stringify({passed,failed,node:process.version}));if(failed)process.exitCode=1;

@@ -10,6 +10,19 @@ AUTH = {'repository': 'MeteoMartini/MID-Data', 'publisherSha': 'a'*40, 'activati
 
 
 class IndependentFastInstallerTests(unittest.TestCase):
+    def test_versioned_authority_is_root_bound_missing_fails_and_activation_needs_exact_cutover_profile(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);(root/'contracts').mkdir();(root/'ci/github/workflows').mkdir(parents=True)
+            with patch.object(installer,'__file__',str(root/'tools/ruc/install_fast_pages.py')):
+                with self.assertRaisesRegex(ValueError,'missing versioned'):installer.independent_authority()
+                path=root/'contracts/ruc-data-publisher.json';path.write_text(json.dumps({**AUTH,'activationQualified':False}))
+                self.assertIsNone(installer.independent_authority())
+                path.write_text(json.dumps(AUTH));(root/'ci/github/workflows/install-mid.yml').write_bytes(b'wrong profile')
+                with self.assertRaisesRegex(ValueError,'profile not promoted'):installer.independent_authority()
+                staged=Path(__file__).resolve().parents[2]/'ci/github/staged/independent-data-cutover-install-mid.yml'
+                (root/'ci/github/workflows/install-mid.yml').write_bytes(staged.read_bytes())
+                self.assertEqual(installer.independent_authority(),AUTH)
+
     def test_independent_retain_never_downloads_or_copies_an_app_pages_archive(self):
         with tempfile.TemporaryDirectory() as d:
             dist=Path(d)/'dist';dist.mkdir();proof=Path(d)/'proof.json'

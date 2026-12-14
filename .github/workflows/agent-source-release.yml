@@ -470,7 +470,7 @@ jobs:
           retention-days: 30
 
       - name: Übersprungenen Run dokumentieren
-        if: steps.pr.outputs.eligible != 'true'
+        if: steps.wakeup.outputs.ready == 'true' && steps.pr.outputs.eligible != 'true'
         shell: bash
         run: |
           {

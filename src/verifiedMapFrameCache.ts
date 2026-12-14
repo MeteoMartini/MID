@@ -40,8 +40,10 @@ async function boundedBytes(response:Response,size:number,signal?:AbortSignal){
 function isSha(s:string):boolean{return /^[0-9a-f]{64}$/.test(s)}
 function safeFrameUrl(url:string):URL {
   const resolved = new URL(url, location.href);
-  if (resolved.origin!==location.origin || resolved.search || resolved.hash ||
-      !/^\/ruc\/runs\/[a-zA-Z0-9_-]+\/(?:model-fields|model-fields-native|ruc-model-fields|synoptic-fields|ruc-synoptic-fields)\/[a-zA-Z0-9_/-]+\.(?:json|bin)$/.test(resolved.pathname) ||
+  const independent=resolved.origin==='https://meteomartini.github.io'&&resolved.pathname.startsWith('/MID-Data/runs/');
+  const path=independent?'/ruc/'+resolved.pathname.slice('/MID-Data/'.length):resolved.pathname;
+  if ((!independent&&resolved.origin!==location.origin) || resolved.username || resolved.password || resolved.search || resolved.hash ||
+      !/^\/ruc\/runs\/[a-zA-Z0-9_-]+\/(?:model-fields|model-fields-native|ruc-model-fields|synoptic-fields|ruc-synoptic-fields)\/[a-zA-Z0-9_/-]+\.(?:json|bin)$/.test(path) ||
       resolved.pathname.includes('..')) throw new Error('Untrusted map-frame origin or path');
   return resolved;
 }

@@ -35,12 +35,16 @@ jobs:
           import json,subprocess,os,re
           run=json.load(open('original.json'));jobs=json.load(open('jobs.json'));artifacts=json.load(open('artifacts.json'))
           assert run['head_repository']['full_name']=='MeteoMartini/MID-Data'
+          assert run['status']=='completed'
           assert run['event']=='workflow_dispatch' and run['head_branch']=='main'
           assert run['path']=='.github/workflows/publish.yml'
           assert re.fullmatch('[a-f0-9]{40}',run['head_sha'])
           subprocess.run(['git','merge-base','--is-ancestor',run['head_sha'],'HEAD'],check=True)
           assert jobs['total_count']==len(jobs['jobs'])<100
           job=next(j for j in jobs['jobs'] if j['name']=='data')
+          assert job['status']=='completed'
+          failures=[s for s in job['steps'] if s['conclusion'] in ('failure','cancelled','timed_out')]
+          assert not failures or (len(failures)==1 and failures[0]['name']=='Public pointer, immutable manifest and original byte readback' and failures[0]['conclusion']=='failure')
           full=[s for s in job['steps'] if s['name']=='Full byte, lineage, freshness, Python codec and independent JS record admission' and s['conclusion']=='success']
           required=['Stage immutable snapshots and legacy-compatible atomic pointer',
                     'Fence data publication against promoted decoder changes',

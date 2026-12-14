@@ -15,6 +15,12 @@ import shutil
 from data_plane import BASE, LIMIT, digest, packed, previous_pointer, read_public,instant
 
 
+def fast_reference(ref):
+    if not isinstance(ref,dict) or not re.fullmatch('[a-f0-9]{64}',str(ref.get('sha256',''))) or ref.get('key')!='snapshots/fast-'+ref['sha256']+'.json':
+        raise ValueError('Fast immutable reference')
+    return ref
+
+
 def fast_objects(manifest):
     if manifest.get('schema')!='mid.ruc.fast-paged-shadow.v1' or manifest.get('epsAvailable') is not False:
         raise ValueError('Fast wire schema/ensemble semantics')
@@ -24,23 +30,40 @@ def fast_objects(manifest):
     objects=manifest.get('objects')
     if not isinstance(objects,dict) or set(objects)!={'lookup.bin','deterministic.bin','rapid-5m.bin','rapid-15m.bin'}:
         raise ValueError('Fast four-object inventory')
+    if any(manifest.get(k) is not False for k in ('productionEnabled','publicationAuthorized','realtimeConsumerEnabled')) or manifest.get('nativePoints')!=542040 or manifest.get('chunkCells')!=512:
+        raise ValueError('Fast native geometry/authority')
+    if manifest.get('sourceSchema')!='mid.ruc.fast-shadow-pointer.v1' or manifest.get('sourceNativeBytes')!=253804736 or any(not re.fullmatch('[a-f0-9]{64}',str(manifest.get(k,''))) for k in ('sourceManifestSha256','sourceGribSha256')):
+        raise ValueError('Fast native source provenance')
+    grid=manifest.get('grid',{})
+    if not isinstance(grid,dict) or any(grid.get(k)!=v for k,v in {'nx':964,'ny':596,'nativePointCount':542040}.items()):raise ValueError('Fast native grid')
+    fields=(('temperature_2m','°C',.01,0),('dew_point_2m','°C',.01,0),('relative_humidity_2m','%',.1,0),('pressure_msl','hPa',.1,0),('wind_speed_10m','kn',.01,0),('wind_direction_10m','°',.1,0),('wind_gusts_10m','kn',.01,0),('precipitation','mm',.01,0),('cloud_cover','%',.1,0),('cloud_cover_low','%',.1,0),('cape','J/kg',.1,0),('convective_inhibition','J/kg',.1,0))
+    actual=manifest.get('fields')
+    if not isinstance(actual,list) or len(actual)!=12 or any(not isinstance(f,dict) or tuple(f.get(k) for k in ('name','unit','scale','offset'))!=spec for f,spec in zip(actual,fields)):raise ValueError('Fast native field units/scales')
+    stamp=instant(run)
+    if stamp.strftime('%Y-%m-%dT%H:%M')!=run:raise ValueError('Fast canonical UTC')
+    axes=manifest.get('timeAxes',{})
+    for key,minutes,count in (('hourly',60,7),('rapid5',5,73),('rapid15',15,25)):
+        if axes.get(key)!=[(stamp+dt.timedelta(minutes=minutes*i)).strftime('%Y-%m-%dT%H:%M') for i in range(count)]:raise ValueError('Fast native UTC axes')
+    if 'storageCodec' in manifest and manifest['storageCodec']!='gzip-or-raw-v1':raise ValueError('Fast unknown codec')
     rows=[];seen=set()
-    for name,obj in objects.items():
+    for name,width in {'lookup.bin':4,'deterministic.bin':168,'rapid-5m.bin':146,'rapid-15m.bin':150}.items():
+        obj=objects[name];cells=964*596 if name=='lookup.bin' else 542040
+        if not isinstance(obj,dict) or obj.get('bytesPerCell')!=width or obj.get('cellCount')!=cells or not re.fullmatch('[a-f0-9]{64}',str(obj.get('sourceSha256',''))):raise ValueError('Fast native object geometry/source')
         parts=obj.get('parts')
-        if not isinstance(parts,list) or not parts:raise ValueError('Fast part inventory')
-        for part in parts:
-            key=part.get('key','');compressed=part.get('encoding')=='gzip'
-            if 'storageCodec' in manifest and manifest['storageCodec']!='gzip-or-raw-v1':raise ValueError('Fast unknown codec')
+        if not isinstance(parts,list) or len(parts)!=(cells+511)//512:raise ValueError('Fast part inventory')
+        for index,part in enumerate(parts):
+            if not isinstance(part,dict):raise ValueError('Fast part descriptor')
+            count=min(512,cells-index*512);length=count*width
+            if part.get('firstCell')!=index*512 or part.get('cells')!=count or part.get('bytes')!=length or not re.fullmatch('[a-f0-9]{64}',str(part.get('sha256',''))):raise ValueError('Fast native part geometry/hash')
+            compressed=part.get('encoding')=='gzip'
             if compressed and manifest.get('storageCodec')!='gzip-or-raw-v1':raise ValueError('Fast gzip codec absent')
             if ('encoding' in part and not compressed) or (not compressed and any(k in part for k in ('storedBytes','storedSha256'))):raise ValueError('Fast unknown encoding')
-            if not re.fullmatch(re.escape(prefix+name.removesuffix('.bin')+'/')+r'\d{4}(?:\.gzip)?\.bin',key) or key in seen:
-                raise ValueError('Fast immutable key')
+            key=prefix+name.removesuffix('.bin')+'/'+f'{index:04d}'+('.gzip' if compressed else '')+'.bin'
+            if part.get('key')!=key or key in seen:raise ValueError('Fast immutable key')
             seen.add(key)
-            if type(part.get('bytes')) is not int or not 0<part['bytes']<=1000000:raise ValueError('Fast raw part budget')
-            n=part.get('storedBytes') if compressed else part.get('bytes')
-            sha=part.get('storedSha256') if compressed else part.get('sha256')
-            if type(n) is not int or n<1 or n>1000000 or not re.fullmatch('[a-f0-9]{64}',str(sha)):
-                raise ValueError('Fast stored descriptor')
+            n=part.get('storedBytes') if compressed else length
+            sha=part.get('storedSha256') if compressed else part['sha256']
+            if type(n) is not int or not 0<n<=length or (compressed and n>=length) or not re.fullmatch('[a-f0-9]{64}',str(sha)):raise ValueError('Fast stored descriptor')
             rows.append({'key':key,'bytes':n,'sha256':sha})
     return rows
 
@@ -114,6 +137,6 @@ def rollback_identity(current,desired,expected_full,expected_fast,*,now=None):
     stamp=instant(json.loads(desired)['run']);clock=now or dt.datetime.now(dt.timezone.utc)
     if clock.tzinfo is None or not dt.timedelta(0)<=clock-stamp<=dt.timedelta(hours=4):
         raise ValueError('Fast rollback native run expired or future')
-    if digest(desired)==expected_fast or stamp>instant(current['fastSnapshot']['run']):
+    if digest(desired)==expected_fast or stamp>=instant(current['fastSnapshot']['run']):
         raise ValueError('Fast rollback must select a distinct previous original')
     return {'rollbackExpectedFull':expected_full,'rollbackExpectedFast':expected_fast,'desiredFastSha256':digest(desired)}

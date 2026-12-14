@@ -142,3 +142,12 @@ Dispatch-/Quittungs-Gegenproben PASS, Sicherheits- und Workflow-Sync-Prüfung PA
 benötigen ihre eigene genaue finale Test-/SHA-Bindung; die genannten historischen
 Ergebnisse werden nicht auf einen geänderten Head umetikettiert. Native
 GitHub-/Produktionsabnahme und tatsächliche Einsparungen bleiben offen.
+
+Target-only A/B scope: MID_RELEASE_TARGET.json contains the one-time version
+transition; by itself it changes neither executable source, build inputs nor gate
+implementation. Its from/to binding is still mandatory in the full Source and
+SHA-bound Publisher/Installer. All executable/contract/build inputs retain A/B
+trigger coverage. Thus a target-only edit is deliberately excluded from both
+workflow path filters and AB_TRIGGER_PATHS; combining it with any such input still
+requires the complete original A/B. The earlier blanket protected-path advice is
+superseded for this metadata-only path; no gate outcome may be invented from it.

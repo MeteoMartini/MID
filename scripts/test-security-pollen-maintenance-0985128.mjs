@@ -78,7 +78,7 @@ function verifyOriginalFastArchiveReadback(joint){
  assert.ok(offsets.every((offset,i)=>i===0||offset>offsets[i-1]),'MID_FAST_ARCHIVE_STEP_ORDER');
  const upload=joint.slice(offsets[0],offsets[1]),download=joint.slice(offsets[1],offsets[2]),consumer=joint.slice(offsets[2],offsets[3]);
  assert.match(joint,/permissions:\n  contents: read\n  actions: read\n/);
- for(const step of [upload,download,consumer])assert.doesNotMatch(step,/\n        (?:if|continue-on-error):/,'MID_FAST_ARCHIVE_SKIP_MODIFIER');
+ for(const step of [upload,download,consumer])assert.doesNotMatch(step,/(?:\n        (?:if|continue-on-error):|- continue-on-error:)/,'MID_FAST_ARCHIVE_SKIP_MODIFIER');
  assert.match(upload,/id: fast_archive\n/);
  assert.match(upload,/path: \|\n            native-shadow\/\n            original-fast-readback\.json\n/);
  assert.match(upload,/if-no-files-found: error/);

@@ -32,11 +32,11 @@ def admit(api, authority, publisher_sha):
             raise ValueError('incomplete independent active-run inventory')
         for row in rows:
             if (row.get('path') != '.github/workflows/publish.yml'
-                    or row.get('head_branch') != 'main'
                     or row.get('repository', {}).get('full_name') != REPO
                     or row.get('head_repository', {}).get('full_name') != REPO
                     or row.get('status') not in ACTIVE):
                 raise ValueError('unexpected independent active-run identity')
+        rows=[row for row in rows if row.get('head_branch')=='main']
         if rows:
             fence()
             return {'recover': False, 'reason': 'independent-data-publication-active'}
@@ -47,6 +47,6 @@ def admit(api, authority, publisher_sha):
 if __name__ == '__main__':
     def api(path):
         return json.loads(subprocess.check_output(
-            ['gh', 'api', '--method', 'GET', 'repos/' + REPO + '/' + path], timeout=30))
+            ['gh', 'api', '--hostname', 'github.com', '--method', 'GET', 'repos/' + REPO + '/' + path], timeout=30))
     authority = json.loads(Path('contracts/ruc-data-publisher.json').read_bytes())
     print(json.dumps(admit(api, authority, os.environ.get('MID_RUC_DATA_PUBLISHER_SHA'))))

@@ -39,8 +39,11 @@ async function fixture(){
 }
 
 const env=sha=>({MID_DWD_RUC_FAST_ENABLED:'true',MID_DWD_RUC_FAST_MANIFEST_SHA256:sha});
-function mockPages(f,{manifest=f.raw,status=200,mutate=null,oidc=null,independent=false}={}){
- const urls=[],old=globalThis.fetch;
+function mockPages(f,{manifest=f.raw,status=200,mutate=null,oidc=null,independent=false,foreignAt=0,redirectedAt=0}={}){
+ const urls=[],old=globalThis.fetch;let objectReads=0;
+ const result=(url,body,init)=>{
+  const r=new Response(body,init);objectReads++;Object.defineProperty(r,'url',{value:objectReads===foreignAt?'https://foreign.example/data':url});Object.defineProperty(r,'redirected',{value:objectReads===redirectedAt});return r;
+ };
  const proofPath='/ruc/fast/publisher-proof.v2.json';
  const base=independent?'https://meteomartini.github.io/MID-Data/':'https://www.midwx.app/ruc/';
  const canonicalProof=base+'fast/publisher-proof.'+(independent?'v3':'v2')+'.json';
@@ -58,10 +61,11 @@ function mockPages(f,{manifest=f.raw,status=200,mutate=null,oidc=null,independen
    return oidc?.keysRedirect?Response.redirect(oidc.keysRedirect):
     new Response(JSON.stringify(oidc?.jwks||{keys:[]}),{status:200});
   }
-  if(u===base+'fast/paged-shadow.json')return new Response(status===200?manifest:'',{status});
+  if(u===base+'fast/paged-shadow.json'){if(independent){assert.equal(init.redirect,'error');assert.equal(init.credentials,'omit')}return result(u,status===200?manifest:'',{status})}
   const key=u.replace(base,''),bytes=f.pages[key];
   if(!bytes)throw Error('Unmatched Fast Pages read: '+key);
-  return new Response(mutate?mutate(key,bytes):bytes,{status:200});
+  if(independent){assert.equal(init.redirect,'error');assert.equal(init.credentials,'omit')}
+  return result(u,mutate?mutate(key,bytes):bytes,{status:200});
  };
  return {urls,restore:()=>{globalThis.fetch=old}};
 }
@@ -428,4 +432,11 @@ test('explicit digest override rechecks native UTC before superseding full RUC',
  const point=await adapter({},48,8,0,{});
  assert.equal(point.maxHours,27);
  assert.equal(calls.fast,1);
+});
+
+test('independent Fast manifest and original chunks reject foreign final URLs and redirected responses',async()=>{
+ for(const options of [{foreignAt:1},{foreignAt:2},{redirectedAt:1},{redirectedAt:2}]){
+  const f=await fixture(),m=mockPages(f,{independent:true,oidc:{proof:independentOidcFixture(f.sha),jwks:{keys:[fastOidcJwk]}},...options});
+  try{assert.equal(await independentPoint(48,8,independentEnv()),null);assert.ok(m.urls.every(u=>!u.includes('foreign.example')))}finally{m.restore()}
+ }
 });

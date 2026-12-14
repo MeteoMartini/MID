@@ -67,9 +67,29 @@ class EndpointTests(unittest.TestCase):
             meta=copy.deepcopy(self.meta);edit(meta)
             with self.assertRaises((ValueError,SnapshotContractError)):endpoint.verify(self.fetcher(meta))
 
+    def test_delivery_contract_budgets_match_actual_admission(self):
+        import importlib.util,sys
+        root=Path(__file__).resolve().parents[2]
+        spec=importlib.util.spec_from_file_location('data_plane_contract',root/'tools/ruc/independent-data-repository/tools/data_plane.py')
+        plane=importlib.util.module_from_spec(spec);spec.loader.exec_module(plane)
+        contract=json.loads((root/'contracts/ruc-schema-v1.json').read_bytes())
+        from check_ruc_schedule_guard import DEFAULT_MAX_AGE_MINUTES
+        self.assertEqual(contract['maxSiteBytesExclusive'],plane.LIMIT)
+        self.assertEqual(contract['maxModelAgeMinutes'],DEFAULT_MAX_AGE_MINUTES)
+        row={'key':'runs/test/data.bin','bytes':contract['maxDataBytesExclusive'],'sha256':'a'*64}
+        meta={'schema':'mid.dwd.ruc.grid.v2','storageProfile':'pages-lossless-v1','pages':{'objects':[row],'publishedBytes':row['bytes']}}
+        with self.assertRaises(ValueError):plane.inventory(meta)
+        row['bytes']-=1;meta['pages']['publishedBytes']=row['bytes'];self.assertEqual(plane.inventory(meta),[row])
+        self.assertEqual(contract['maxFutureSkewMinutes'],5)
+        meta=self.manifest(dt.datetime.now(dt.timezone.utc)+dt.timedelta(minutes=6))
+        with self.assertRaises(ValueError):endpoint.verify(self.fetcher(meta),require_fresh=True)
+
     def test_both_publisher_and_all_installer_mirrors_are_gated(self):
         root=Path(__file__).resolve().parents[2]
         source=(root/'ci/github/workflows/install-mid.yml').read_bytes()
+        blob=hashlib.sha1(b'blob '+str(len(source)).encode()+b'\0'+source).hexdigest()
+        import subprocess
+        subprocess.run(['node','--input-type=module','-e',"import {isRegisteredNativeInstallerWorkflowBlob} from './tools/ci/mid-installer-dispatch.mjs';if(!isRegisteredNativeInstallerWorkflowBlob(process.argv[1]))process.exit(1)",blob],cwd=root,check=True)
         for file in ['.github/workflows/install-mid.yml','workflow-patches/install-mid.yml','ci/github/staged/native-install-mid.yml']:
             self.assertEqual((root/file).read_bytes(),source)
         workflow=(root/'ci/github/workflows/mid-ruc-preprocess.yml').read_text()
