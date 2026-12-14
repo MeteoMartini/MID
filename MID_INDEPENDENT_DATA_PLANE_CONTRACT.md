@@ -218,3 +218,32 @@ This behavior was integrated in MID-Data PR #9 at publisher commit
 admitted public native Fast 17 UTC on the promoted MID .610 decoder, preserved
 the exact Full 16 UTC manifest and verified all Full/Fast bytes and both
 browser engines. This observation does not grant MID runtime authority.
+
+## Fast archive recovery runtime
+
+MID-Data PR #10 at publisher commit
+`93e01f1bb3316011626eb0f1709132647c450704` prepares the promoted MID science
+runtime for both new Fast runs and archive recovery. Original recovery
+`49365015115/1` downloaded the exact active and rollback archives and failed
+during staging, before publication, because the promoted consumer imports
+NumPy. Both paths now initialize the same promoted Python requirements and
+ecCodes runtime. The original source, signatures, freshness and complete
+public-byte checks still apply to recovery.
+
+## Application cutover candidate
+
+The versioned candidate pins the reviewed MID-Data publisher from PR #10.
+The record in `docs/evidence/MID_DATA_PLANE_ACTIVATION_2026_12_14.json` binds
+the promoted decoder, original Full/Fast publications, successfully deployed
+Fast archive rollback, exact object digests and required restore run. Before
+marking the candidate ready, verify the original restore through the public
+root, exact immutable Full/Fast bytes, original issuer, shipped point reader
+and both browser engines. Recheck that the current Main and Stable still
+match the recorded baseline.
+
+Use the existing application release chain to deploy the same-origin RUC
+routes and the Worker bindings. The Installer admits the routes and the
+current independent data before assembling Pages without the RUC namespace.
+Production activation requires readback from the Worker, Pages, Stable ref
+and release catalog. The current repository variables and public application
+remain authoritative until the cutover through that release chain.
