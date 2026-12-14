@@ -1,3 +1,9 @@
+# MID v0.9.85.609 · Worker-Version vor Veröffentlichung zuverlässig bestätigen
+
+- Begrenzter Gegenrelease nach dem Originalfehler Installer 49289628674/1: erfolgreich hochgeladene .608-Version beim ersten 0-%-Deployment noch nicht lesbar (Cloudflare 100146). .607 bleibt promovierte Stable; .608 wurde nicht promoviert.
+- Tatsächliche installierte Main-Basis ca957d0899ccb6b84c7fff307e7b273b3c924361, Tree 2d9dc28f57273b2d2a77c7194646b03ee69dd6a3; unveränderte Stable b9ec2e1413b58fe59d6aa17ae1b98e9100d47683. .608-Code bleibt erhalten; neue Source-, A/B-, Build-, Signer-, zehn Consumer- und Produktgates bleiben erforderlich.
+- Lesende Worker-Visibility-Barriere; vorhandene Claims unverändert, kein Installer-Replay. Korrigierter unabhängiger Daten-Cutover-Installer vorbereitet; activationQualified=false und bestehender Betriebsmodus bleiben bis zur gesonderten realen Datenabnahme verbindlich. Versionsspiegel nur durch autorisierten Installer.
+
 # MID v0.9.85.608 · Unabhängige Wetterdatenversorgung und schlankere Release-Zulassung
 
 - MID_INDEPENDENT_DATA_PLANE_CONTRACT.md ergänzt für den separat qualifizierten unabhängigen Modus den RUC-Pipeline- und Release-Train-Vertrag; außerhalb dieses Modus gilt der bestehende operative Pfad.

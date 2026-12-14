@@ -10,7 +10,7 @@ Der Cloudflare-Worker wird bei fachlichen Worker-Änderungen automatisch aus dem
 4. Aktuelle Cloudflare-Worker-Settings und das aktive Deployment lesen. Bestehende Variablen/Secrets werden nicht exportiert.
 5. Nur sicher abbildbare Resource-Bindings in eine temporäre Wrangler-Konfiguration spiegeln. Unbekannte Binding-Typen, fehlende Compatibility-Date oder ein aktives Split-Deployment brechen fail-closed ab.
 6. Neue Worker-Version mit exakt gepinntem Wrangler hochladen, noch ohne Produktivtraffic.
-7. Vorherige Worker-Version bleibt bei 100 %, neue Version wird mit 0 % in ein Deployment aufgenommen.
+7. Nach dem Upload bestätigt ein ausschließlich lesender, auf Konto, Worker, exakte Versions-ID und Release-Tag gebundener Visibility-Check zwei aufeinanderfolgende GET-Antworten. Nur der konkrete Cloudflare-Fehler 100146 darf innerhalb von acht Reads und höchstens 60 Sekunden abgewartet werden; Auth-, Transport-, Schema-, Identitäts- und sonstige HTTP-Fehler stoppen sofort. Keine Upload-/Deployment-Wiederholung und keine neue Berechtigung. Vorherige Worker-Version bleibt bei 100 %, neue Version wird mit 0 % in ein Deployment aufgenommen.
 8. `?mode=health` wird über `Cloudflare-Workers-Version-Overrides` gezielt gegen die neue 0-%-Version geprüft. Bei aktiver RUC-Pipeline muss zusätzlich `?mode=ruc-health` `configured:true`, `ready:true`, `fresh:true` melden.
 9. Erst nach grünem Smoke wird die neue Version auf 100 % promoviert und nochmals ohne Override geprüft.
 10. Bei Fehler nach dem 0-%-Staging wird automatisch die vorherige Version wieder zu 100 % aktiviert. Pages und `mid-stable` werden in diesem Lauf nicht weitergeführt.

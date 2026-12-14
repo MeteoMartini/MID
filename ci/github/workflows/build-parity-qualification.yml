@@ -76,6 +76,9 @@ on:
       - scripts/lib/cssRuleUsageDiagnostic.mjs
       - tools/ci/css-original-sheet-capture.test.mjs
       - tools/ci/independent-installer-profile.test.mjs
+      - tools/cloudflare/worker_version_readiness.mjs
+      - tools/cloudflare/worker_version_readiness.test.mjs
+      - tools/ci/fixtures/native-install-mid-before-worker-visibility.yml
       - tools/ci/fixtures/native-install-mid-before-data-plane.yml
       - tools/ci/fixtures/ab-attempt-time-49154806573.json
       - ci/github/workflows/build-parity-qualification.yml
