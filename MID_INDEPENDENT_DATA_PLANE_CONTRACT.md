@@ -286,3 +286,5 @@ execution, fresh issuance or extended model validity.
 The installer Python client identifies itself as MID-RUC-Data. Its actual HTTPS
 origin, redirect rejection, proxy header, immutable digest, profile and freshness
 checks continue to precede every omission of RUC data from the application site.
+
+The native Fast publisher executes the exact promoted directory selector unchanged. A bounded final-report adapter separates DWD retry diagnostics from the original single JSON report and preserves original stdout. Malformed or ambiguous output remains HOLD. This transport boundary grants no GRIB, signature, freshness, byte or publication admission.

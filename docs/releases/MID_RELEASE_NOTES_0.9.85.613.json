@@ -4,15 +4,17 @@
   "date": "2026-12-14",
   "title": "Native Wetterdatenversorgung und zuverlässige Datenprüfung",
   "external": [
-    "Wettermodelldaten werden in MID-Data berechnet und unabhängig von App-Updates bereitgestellt. Die Veröffentlichungsprüfung erkennt den Datenclient eindeutig."
+    "Wettermodelldaten werden in MID-Data berechnet und unabhängig von App-Updates bereitgestellt. Die Veröffentlichungsprüfung erkennt den Datenclient eindeutig.",
+    "DWD-Schnellprognosen werden auch bei vorübergehenden Verbindungsproblemen zuverlässig vorbereitet."
   ],
   "internal": [
     "Ein eigener MID-Client-User-Agent verhindert Cloudflare-Fehler 1010 bei der öffentlichen Python-Abnahme. Redirect-, Herkunfts-, Snapshot-, Frische- und Byteprüfungen bleiben verpflichtend.",
     "Die Publisherbindung wechselt auf den regulär integrierten nativen MID-Data-Produzenten. Während des Übergangs bleibt ausschließlich die konkret bereits geprüfte alte Fast-Originalidentität bis zu ihrem unveränderten Vierstundenablauf zulässig. Jede alte und neue Proof benötigt ihre originale GitHub-Signatur.",
-    "Installer 49392855635/1 bestand Build, Signatur, zehn ausführende Consumer und produktive Worker-Umschaltung. Beide tatsächlichen Pages-Versuche scheiterten vor Deployment an HTTP 403/Cloudflare 1010. Stable und Katalog blieben auf .610."
+    "Installer 49392855635/1 bestand Build, Signatur, zehn ausführende Consumer und produktive Worker-Umschaltung. Beide tatsächlichen Pages-Versuche scheiterten vor Deployment an HTTP 403/Cloudflare 1010. Stable und Katalog blieben auf .610.",
+    "Der unveränderte promovierte DWD-Verzeichnisselektor erhält eine getrennte, streng validierte JSON-Grenze im Datenpublisher. Diagnoseausgaben werden separat archiviert; wissenschaftliche Zulassungen bleiben unverändert."
   ],
   "sourceOfTruth": [
     "Gegenrelease basiert auf installiertem Main d415c8905de1051afc4252db3dad627295030c80. Stable bleibt v0.9.85.610 / 720cbb39a3689ca87e307f170053fea8ffc1bde6 bis zur vollständigen qualifizierten Promotion.",
-    "Der native MID-Data-Main 5744ad3cf81b43aa2bdddd08cb21e8a7b9be78b8 entstand regulär aus PR #11 nach nativen Tests. Alte MID-Produktions- und Watchdog-Trigger werden erst nach echter nativer Full-/Fast- und Ersatzabdeckung abgelöst."
+    "MID-Data-Main 2624e07d547db3bfc6b6687eb788186e09d3fe4f integriert PR #11 und den originalbelegten Selektor-Transportfix aus PR #12. Alte MID-Produktions- und Watchdog-Trigger werden erst nach echter nativer Full-/Fast- und Ersatzabdeckung abgelöst."
   ]
 }

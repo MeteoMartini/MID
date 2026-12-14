@@ -202,7 +202,8 @@ jobs:
           python3 tools/ruc/test_ruc_fast_run_selector.py
           python3 tools/ruc/test_ruc_fast_lane_producer.py
           python3 tools/ruc/test_ruc_fast_pointer_staging.py
-          python3 tools/ruc/ruc_fast_run_selector.py > ../fast-selection.json
+          python3 tools/ruc/ruc_fast_run_selector.py > ../fast-selection.stdout.log
+          python3 ../tools/selector_output.py ../fast-selection.stdout.log ../fast-selection.json
           run="$(python3 -c "import json; p=json.load(open('../fast-selection.json')); print(p['directoryCandidateRun'] or '')")"
           if [ -z "$run" ]; then
             echo 'candidate=false' >> "$GITHUB_OUTPUT"
@@ -333,8 +334,19 @@ jobs:
             fast-source-grib-manifest.json
             fast-admission.json
             fast-selection.json
+            fast-selection.stdout.log
             rollback-selection.json
           if-no-files-found: error
+          retention-days: 7
+      - name: Preserve original selector stdout even after a denied candidate
+        if: always() && inputs.lane == 'fast'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-data-fast-selector-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            fast-selection.stdout.log
+            fast-selection.json
+          if-no-files-found: ignore
           retention-days: 7
       - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         if: inputs.publish && (inputs.lane != 'fast' || inputs.rollback_run_id != '' || steps.fast_science.outputs.candidate == 'true')

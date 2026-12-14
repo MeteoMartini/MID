@@ -92,3 +92,5 @@ fixed intervals totaling 90 seconds only while the exact previous root is
 served. An unknown root or an expired wait fails the readback. The original
 immutable manifests, all public objects and a final unchanged root are still
 required, followed by both browser engines. The check never deploys again.
+
+The promoted Fast selector runs unchanged. Its bounded final JSON report is validated separately from preceding DWD retry diagnostics, which are routed to stderr and retained as original evidence. Directory selection still grants neither GRIB nor publication admission; every scientific, issuer, byte, decoder and public browser gate remains required.
