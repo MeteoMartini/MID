@@ -202,3 +202,19 @@ device testing. A failed postdeployment observation may be rechecked through
 the existing read-only workflow only after original science, issuer, staging
 and deployment successes are authenticated; all public bytes and both browser
 engines must pass anew. It never authorizes a duplicate data deployment.
+
+The reviewed MID-Data publisher checks the SHA-256 of the entire staged public
+root after its single Pages deployment. The digest includes the Fast manifest
+and issuer receipt references when present. It may wait through at most six
+fixed intervals totaling 90 seconds only while the exact previously admitted
+root is still served. An unexpected root or exhausted wait fails the readback.
+After the staged root is visible, the original immutable manifests and every
+public object must pass verification. The root must still match at the end of
+that readback, and the original browser gates still apply. The previously
+deployed bytes and the immutable identities remain historical evidence.
+
+This behavior was integrated in MID-Data PR #9 at publisher commit
+`f218c956dc2baa44fc33552ad2ce29f5def86c94`. Original run `49356031139/1`
+admitted public native Fast 17 UTC on the promoted MID .610 decoder, preserved
+the exact Full 16 UTC manifest and verified all Full/Fast bytes and both
+browser engines. This observation does not grant MID runtime authority.
