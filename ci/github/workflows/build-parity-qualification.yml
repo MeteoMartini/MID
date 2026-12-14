@@ -169,7 +169,7 @@ jobs:
             root_ref=chatgpt/v0.9.85.562-protected-recovery
             root_sha="$(gh api --hostname github.com --method GET "repos/$GITHUB_REPOSITORY/branches/$root_ref" --jq '.commit.sha')"
             [[ "$root_sha" =~ ^[a-f0-9]{40}$ ]]
-            for file in native-context.mjs native-candidate-pins.json native-git-transport.mjs native-ab-admission.mjs worker-context.mjs worker-candidate-pins.json; do
+            for file in native-git-transport.mjs native-ab-admission.mjs worker-context.mjs worker-candidate-pins.json; do
               gh api --hostname github.com --method GET "repos/$GITHUB_REPOSITORY/contents/tools/recovery/$file?ref=$root_sha" --jq '.content' | base64 --decode > "$recovery_dir/$file"
             done
             MID_RECOVERY_ROOT_SHA="$root_sha" node "$recovery_dir/worker-context.mjs" qa-admission
