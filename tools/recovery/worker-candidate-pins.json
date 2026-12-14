@@ -206,8 +206,8 @@
     "pr": 1198,
     "baseSha": "d415c8905de1051afc4252db3dad627295030c80",
     "stableSha": "720cbb39a3689ca87e307f170053fea8ffc1bde6",
-    "headSha": "f1cda2beca31d7c7ef32d49abf331a4ac6a24b17",
-    "treeSha": "abdd127f6d270e06739d33e81c534b119fcf8969",
+    "headSha": "5c0d74e6d888a949032a9cbb5806629dd413dcde",
+    "treeSha": "b0cc38219f149940954a8a636863182043200871",
     "files": [
       {
         "path": ".github/workflows/build-parity-qualification.yml",
@@ -223,7 +223,7 @@
       },
       {
         "path": "MID_SOURCE_OF_TRUTH.md",
-        "sha": "c148d26a7842a5fba49e1a0a5427874f65f3c14a"
+        "sha": "5cb1b7c195749e939a01774b3c786247dbdb0248"
       },
       {
         "path": "ci/github/workflows/build-parity-qualification.yml",
