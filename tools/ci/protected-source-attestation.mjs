@@ -216,7 +216,7 @@ export async function collectPublisherBoundSource({pr,packageSha,eventSha,releas
  if(JSON.stringify(merge.record.scope)!==JSON.stringify(claimIdentity(mergeScope).scope)||merge.record.owner!==expectedMergeOwner)fail('publisher merge scope');
  // A consumed claim remains owned by its original failed Source attempt.
  // The personally approved root is a distinct, later merge/dispatch actor.
- const times=consumed?[authority.sourcePublisherStartedAt,merge.time,authority.sourcePublisherUpdatedAt,publisher.run_started_at,pr.merged_at,dispatch.time,publisher.updated_at]:[publisher.run_started_at,merge.time,pr.merged_at,dispatch.time,publisher.updated_at];
+ const times=consumed?[authority.sourcePublisherStartedAt,merge.time,authority.sourcePublisherUpdatedAt,authority.rootStartedAt,pr.merged_at,dispatch.time,authority.rootUpdatedAt]:[publisher.run_started_at,merge.time,pr.merged_at,dispatch.time,publisher.updated_at];
  if(!times.every(canonicalUtc)||times.some((t,i)=>i>0&&Date.parse(t)<Date.parse(times[i-1])))fail('publisher claim chronology');
  await policy();
  return {sourceRunId:sourceId,publisherRunId:pubId,publisherAttempt:pubAttempt,sourceClaimSha:merge.sha,dispatchClaimSha:dispatch.sha,sourceClaimedAt:merge.time};

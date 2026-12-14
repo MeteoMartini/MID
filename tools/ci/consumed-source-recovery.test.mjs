@@ -8,7 +8,7 @@ import {verifyNativeRecoveryAuthority,NATIVE_607_BASE as B,NATIVE_RECOVERY_ROOT 
 import {collectPublisherBoundSource} from './protected-source-attestation.mjs';
 const own={id:1305110795,full_name:'MeteoMartini/MID'},bot={id:333327823,login:'mid-release-bot-meteomartini[bot]',type:'Bot'};
 const H='b'.repeat(40),M='c'.repeat(40),R='d'.repeat(40);
-function fixture(){
+function fixture({mergeOwner='source-bot:200:1'}={}){
  const identity={schema:'mid.release-identity.v2',repository:own.full_name,repositoryId:own.id,pr:1181,version:'0.9.85.607',baseSha:B,workflowSha:B,headSha:H,mergeSha:M,mergeTreeSha:'e'.repeat(40),sourceRunId:100,sourceAttempt:1,transport:{kind:'git-tree-v2',eventSha:M,projection:'mid.prebuild-source.v1',sourceInventorySha256:'f'.repeat(64),sourcePaths:4400,recovery:{stableSha:B,predecessorRunId:49206049075,rootRunId:300,rootSha:R,failedBotRunId:200}}};
  const manifest={operation:'recover',pr:1181,headSha:H,baseSha:B,sourceRunId:100,failedBotRunId:200};
  const data={
@@ -28,7 +28,7 @@ function fixture(){
   data['commits/'+commit]={sha:commit,author:bot,parents:[{sha:parent}],files:[{filename:'.mid/cd-claim.json',status:'added',sha:blob}],commit:{author:{date:time},message:'MID CD claim '+createHash('sha256').update(bytes).digest('hex'),verification:{verified:true,reason:'valid'}}};
   data['git/blobs/'+blob]={sha:blob,encoding:'base64',size:bytes.length,content:bytes.toString('base64')};
  }
- put(sourceScope,'source-bot:200:1','1'.repeat(40),B,'2026-12-14T06:00:30Z');
+ put(sourceScope,mergeOwner,'1'.repeat(40),B,'2026-12-14T06:00:30Z');
  put({...sourceScope,kind:'installer-dispatch',headSha:M},'native-recovery-dispatch:300:1:100','2'.repeat(40),M,'2026-12-14T07:02:00Z');
  const pr={number:1181,head:{sha:H},base:{sha:B},merge_commit_sha:M,merged_at:'2026-12-14T07:01:00Z'};
  const get=async p=>{assert.ok(Object.hasOwn(data,p),'unmodelled '+p);return structuredClone(data[p])};
@@ -48,3 +48,17 @@ for(const [name,mutate] of [
  ['claim forged',f=>f.data['commits/'+'1'.repeat(40)].commit.verification.verified=false],['claim after failed publisher end',f=>f.data['commits/'+'1'.repeat(40)].commit.author.date='2026-12-14T06:01:01Z'],['root starts before failed publisher ended',f=>f.data['actions/runs/300'].run_started_at='2026-12-14T06:00:59Z'],['merge before owner-root start',f=>f.pr.merged_at='2026-12-14T06:59:59Z'],['dispatch after owner-root end',f=>f.data['commits/'+'2'.repeat(40)].commit.author.date='2026-12-14T07:05:01Z'],['missing source publisher start',f=>delete f.data['actions/runs/200'].run_started_at]
 ])test('consumed-source recovery rejects '+name,async()=>{const f=fixture();mutate(f);await assert.rejects(collectPublisherBoundSource({pr:f.pr,eventSha:M,releaseIdentity:f.identity,get:f.get}));});
 test('completed recovery root never authorizes a fresh dispatch',async()=>{const f=fixture();await assert.rejects(verifyNativeRecoveryAuthority({...f,requireRunning:true}),/ROOT_RUN/)});
+
+test('canonical signed merge claim with wrong publisher/root/attempt owner is rejected specifically by owner binding',async()=>{
+ for(const mergeOwner of ['native-recovery-source:300:1','source-bot:201:1','source-bot:200:2']){
+  const f=fixture({mergeOwner});await assert.rejects(collectPublisherBoundSource({pr:f.pr,eventSha:M,releaseIdentity:f.identity,get:f.get}),/publisher merge scope/);
+ }
+});
+test('historical incident and current failed Source publisher cannot collapse to the same run',()=>{
+ const f=fixture();f.identity.transport.recovery.failedBotRunId=f.identity.transport.recovery.predecessorRunId;assert.throws(()=>validateReleaseIdentity(f.identity),/SHAPE/);
+});
+test('consumed chronology uses twice-verified root bounds even if initial publisher metadata differs',async()=>{
+ const f=fixture(),get=f.get;f.data['actions/runs/300'].run_started_at='2026-12-14T07:01:30Z';let reads=0;
+ f.get=async p=>{const r=await get(p);if(p==='actions/runs/300'&&++reads===1)r.run_started_at='2026-12-14T07:00:00Z';return r};
+ await assert.rejects(collectPublisherBoundSource({pr:f.pr,eventSha:M,releaseIdentity:f.identity,get:f.get}),/publisher claim chronology/);assert.equal(reads,3);
+});
