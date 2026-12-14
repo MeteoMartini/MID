@@ -1,3 +1,4 @@
+import {nativeIncident as workerIncident,nativeRecoveryPlan as workerRecoveryPlan,reserveNativeSource as reserveWorkerSource,dispatchNativeRecovery as dispatchWorkerRecovery} from './worker-context.mjs';
 import {consumedSourceIncident,consumedSourcePlan,dispatchConsumedSource,inspectConsumedSourceClaim,consumedRootPolicy} from './consumed-source-context.mjs';
 // Independent manual recovery root. Deliberately imports no production claim code.
 import {nativeIncident,nativeRecoveryPlan,reserveNativeSource,dispatchNativeRecovery} from './native-context.mjs';
@@ -15,7 +16,7 @@ const SOURCE_WORKFLOW_BLOB='0b0f19575020e95dd61bd16fe3a6e3b5c265d4a5';
 // adds mandatory UTCI evidence upload; accept that reviewed blob only for the
 // exact consumed incident head. The protected .606 base keeps its old pin.
 export function sourceWorkflowQualified(workflow,m,ref){
- const expected=consumedSourceIncident(m)&&ref===m.headSha?'cc8aa27e55a2360f84c9748e9f74a746b1ee2c4f':SOURCE_WORKFLOW_BLOB;
+ const expected=(workerIncident(m,'b9ec2e1413b58fe59d6aa17ae1b98e9100d47683')||consumedSourceIncident(m)&&ref===m.headSha)?'cc8aa27e55a2360f84c9748e9f74a746b1ee2c4f':SOURCE_WORKFLOW_BLOB;
  if(![m.headSha,m.baseSha].includes(ref)||workflow?.type!=='file'||workflow.sha!==expected)throw Error('MID_RECOVERY_SOURCE_WORKFLOW');
  return true;
 }
@@ -203,9 +204,10 @@ export async function preflight(api,m,host,{readOnlyObservation=false}={}){
  if(m.operation==='prepare-image')return {baseSha:m.baseSha};
  const pr=await readRecoveryPr(api,m);
  const consumed=consumedSourceIncident(m);
- const native=predeploy&&nativeIncident(m,stable.commit.sha);
+ const worker=predeploy&&workerIncident(m,stable.commit.sha);
+ const native=predeploy&&(worker||nativeIncident(m,stable.commit.sha));
  if(consumed&&predeploy)fail('CONSUMED_CONTEXT');
- if(consumed)consumedRootPolicy(await get(api,repo('rulesets/28641040')));
+ if(consumed||worker)consumedRootPolicy(await get(api,repo('rulesets/28641040')));
  const predeployEvidence=predeploy&&!native?await predeployContext(api,m,stable.commit.sha,pr):null;
  for(const ref of [m.headSha,m.baseSha]){const workflow=await get(api,repo('contents/.github/workflows/chatgpt-pr-gate.yml?ref='+ref));sourceWorkflowQualified(workflow,m,ref);}
  const sourceRun=await get(api,repo('actions/runs/'+m.sourceRunId)),sourceJobs=await get(api,repo('actions/runs/'+m.sourceRunId+'/jobs?per_page=100'));
@@ -226,9 +228,9 @@ export async function preflight(api,m,host,{readOnlyObservation=false}={}){
  if(typeof api.readBotLog!=='function')fail('BOT_ASSOCIATION');
  const log=await api.readBotLog(jobs.jobs[0].id);
  const clean=log.replace(/\x1b\[[0-9;]*m/g,'');
- if(!new RegExp('(?:^|\\n)[^\\n]*EXPECTED_HEAD_SHA: '+m.headSha+'\\r?(?:\\n|$)').test(clean)||!new RegExp('(?:^|\\n)[^\\n]*PR_NUMBER: '+m.pr+'\\r?(?:\\n|$)').test(clean)||!new RegExp('(?:^|\\n)[^\\n]*EXPECTED_SOURCE_BASE_SHA: '+m.baseSha+'\\r?(?:\\n|$)').test(clean)||!clean.includes(consumed?'MID_MERGE_OUTCOME_UNVERIFIED':native?'MID_REVIEW_SOURCE_DRIFT':predeploy?'MID_PREMERGE_AB_SNAPSHOT':'MID_SOURCE_CLAIM_MID_CLAIM_POLICY_UNVERIFIED'))fail('BOT_ASSOCIATION');
+ if(!new RegExp('(?:^|\\n)[^\\n]*EXPECTED_HEAD_SHA: '+m.headSha+'\\r?(?:\\n|$)').test(clean)||!new RegExp('(?:^|\\n)[^\\n]*PR_NUMBER: '+m.pr+'\\r?(?:\\n|$)').test(clean)||!new RegExp('(?:^|\\n)[^\\n]*EXPECTED_SOURCE_BASE_SHA: '+m.baseSha+'\\r?(?:\\n|$)').test(clean)||!clean.includes(consumed?'MID_MERGE_OUTCOME_UNVERIFIED':worker?'MID_REVIEW_INSTALLER_PROFILE_UNRECOGNIZED':native?'MID_REVIEW_SOURCE_DRIFT':predeploy?'MID_PREMERGE_AB_SNAPSHOT':'MID_SOURCE_CLAIM_MID_CLAIM_POLICY_UNVERIFIED'))fail('BOT_ASSOCIATION');
  const consumedEvidence=consumed?await consumedSourcePlan(api,m,host,pr,synthetic):null;
- const nativeEvidence=native?{...await nativeRecoveryPlan(api,m,host,pr,synthetic),sourceAttempt:sourceRun.run_attempt}:null;
+ const nativeEvidence=native?{...await (worker?workerRecoveryPlan:nativeRecoveryPlan)(api,m,host,pr,synthetic),sourceAttempt:sourceRun.run_attempt}:null;
  return{treeSha:synthetic.tree.sha,syntheticSha:synthetic.sha,baseSha:m.baseSha,...(predeployEvidence?{predeploy:predeployEvidence}:{}),...(nativeEvidence?{native:nativeEvidence}:{}),...(consumedEvidence?{consumedSource:consumedEvidence}:{})};
 }
 // Reconcile only the PR summary after ONE merge PUT. Incomplete native
@@ -249,7 +251,7 @@ export async function readConfirmedRecoveryMerge(api,m,wait=ms=>new Promise(r=>s
  }
  fail('MERGE_UNCONFIRMED');
 }
-export async function recover(api,m,host,pins,{token,inspect=preflight,reserveSource=reserveNativeSource,dispatchSource=dispatchNativeRecovery,dispatchConsumed=dispatchConsumedSource}={}){
+export async function recover(api,m,host,pins,{token,inspect=preflight,reserveSource=(...args)=>(workerIncident(args[1],'b9ec2e1413b58fe59d6aa17ae1b98e9100d47683')?reserveWorkerSource:reserveNativeSource)(...args),dispatchSource=(...args)=>(workerIncident(args[1],'b9ec2e1413b58fe59d6aa17ae1b98e9100d47683')?dispatchWorkerRecovery:dispatchNativeRecovery)(...args),dispatchConsumed=dispatchConsumedSource}={}){
  const plan=await inspect(api,m,host);if(m.operation!=='recover')fail('OPERATION');
  const scope=await get(api,'installation/repositories?per_page=100');
  if(scope.total_count!==1||scope.repositories?.length!==1||scope.repositories[0].id!==RID||scope.repositories[0].full_name!==REPO)fail('APP_SCOPE');
@@ -306,7 +308,7 @@ export async function cli(env=process.env){
   const text=challenge(m,h.rootSha);console.log(text);
   if(env.GITHUB_OUTPUT)await appendFile(env.GITHUB_OUTPUT,'operation='+m.operation+'\nchallenge='+text+'\n');return;
  }
- const api=client(env.GH_TOKEN,fetch,execFileSync,{nativeRecovery:nativeIncident(m,'b8d6fc27364fdc86dbec6d560ab727e1ff4394f0')||consumedSourceIncident(m)});
+ const api=client(env.GH_TOKEN,fetch,execFileSync,{nativeRecovery:nativeIncident(m,'b8d6fc27364fdc86dbec6d560ab727e1ff4394f0')||workerIncident(m,'b9ec2e1413b58fe59d6aa17ae1b98e9100d47683')||consumedSourceIncident(m)});
  if(env.MID_RECOVERY_PHASE==='observe'){
   if(m.operation!=='recover')fail('OPERATION');
   const plan=await preflight(api,m,h,{readOnlyObservation:true});if(isReservationContinuation(m))await qualifyReservationContinuation(api,m,h,plan,{approve:approved});console.log('Complete read-only Source/PR/review/tree/bot-log preflight verified; no approval or write authority.');return;
@@ -319,6 +321,7 @@ export async function cli(env=process.env){
 
 // Only fixed validator codes leave the CLI; never raw subprocess detail.
 const knownDownstreamFailures=new Set(["MID_CLAIM_BASE_UNVERIFIED","MID_CLAIM_BLOB_UNVERIFIED","MID_CLAIM_POLICY_MISSING","MID_CLAIM_POLICY_UNVERIFIED","MID_CLAIM_RECORD_UNVERIFIED","MID_CLAIM_REF_UNVERIFIED","MID_CLAIM_REQUEST_LIMIT","MID_CLAIM_RESPONSE_LIMIT","MID_CLAIM_RESPONSE_UNVERIFIED","MID_CLAIM_SCOPE_INVALID","MID_CLAIM_TREE_UNVERIFIED","MID_INSTALL_DISPATCH_BRIDGE_GET_CREDENTIAL","MID_INSTALL_DISPATCH_BRIDGE_GET_PATH","MID_INSTALL_DISPATCH_BRIDGE_POLICY_REQUEST_LIMIT","MID_INSTALL_DISPATCH_CHECKOUT","MID_INSTALL_DISPATCH_CLAIM_HOLD","MID_INSTALL_DISPATCH_CLAIM_READBACK","MID_INSTALL_DISPATCH_EXISTING_OR_UNKNOWN_RUN","MID_INSTALL_DISPATCH_HOST","MID_INSTALL_DISPATCH_INERT_VISIBILITY_EXHAUSTED","MID_INSTALL_DISPATCH_MERGE","MID_INSTALL_DISPATCH_MODE","MID_INSTALL_DISPATCH_OBSERVATION_CLAIM","MID_INSTALL_DISPATCH_OBSERVATION_IDENTITY","MID_INSTALL_DISPATCH_OBSERVATION_INVENTORY","MID_INSTALL_DISPATCH_OBSERVATION_READ","MID_INSTALL_DISPATCH_OBSERVATION_RECEIPT_CONFLICT","MID_INSTALL_DISPATCH_OBSERVATION_SCOPE","MID_INSTALL_DISPATCH_PACKAGE","MID_INSTALL_DISPATCH_PHASE_PATH","MID_INSTALL_DISPATCH_POST_UNKNOWN","MID_INSTALL_DISPATCH_PR_VISIBILITY_BUDGET","MID_INSTALL_DISPATCH_PUBLISHER","MID_INSTALL_DISPATCH_READBACK","MID_INSTALL_DISPATCH_RECEIPT_PATH","MID_INSTALL_DISPATCH_RECEIPT_UNVERIFIED","MID_INSTALL_DISPATCH_RECOVERY_READ_ONLY","MID_INSTALL_DISPATCH_REF_DRIFT","MID_INSTALL_DISPATCH_REQUEST_LIMIT","MID_INSTALL_DISPATCH_RESPONSE_BODY","MID_INSTALL_DISPATCH_RESPONSE_HOST","MID_INSTALL_DISPATCH_RESPONSE_LIMIT","MID_INSTALL_DISPATCH_RESPONSE_TYPE","MID_INSTALL_DISPATCH_RUN_READBACK","MID_INSTALL_DISPATCH_RUN_VISIBILITY_UNKNOWN","MID_INSTALL_DISPATCH_SCOPE","MID_INSTALL_DISPATCH_SOURCE","MID_INSTALL_DISPATCH_VERSION","MID_INSTALL_DISPATCH_WORKFLOW","MID_NATIVE_COUNTERRELEASE_CLAIM_BLOB","MID_NATIVE_COUNTERRELEASE_CLAIM_BYTES","MID_NATIVE_COUNTERRELEASE_CLAIM_POLICY","MID_NATIVE_COUNTERRELEASE_CLAIM_RECORD","MID_NATIVE_COUNTERRELEASE_CLAIM_REF","MID_NATIVE_COUNTERRELEASE_CLAIM_SIGNATURE","MID_NATIVE_COUNTERRELEASE_CONTEXT","MID_NATIVE_COUNTERRELEASE_DRIFT","MID_NATIVE_COUNTERRELEASE_FAILED_BOT","MID_NATIVE_COUNTERRELEASE_FAILED_ROOT","MID_NATIVE_COUNTERRELEASE_JOBS","MID_NATIVE_COUNTERRELEASE_JOB_OUTCOME","MID_NATIVE_COUNTERRELEASE_LINEAGE","MID_NATIVE_COUNTERRELEASE_POSSIBLE_DISPATCH","MID_NATIVE_COUNTERRELEASE_PR","MID_NATIVE_COUNTERRELEASE_PREPOST_PHASE","MID_NATIVE_COUNTERRELEASE_PRIOR_MERGE","MID_NATIVE_COUNTERRELEASE_REFS","MID_NATIVE_COUNTERRELEASE_SCOPE","MID_NATIVE_COUNTERRELEASE_SYNTHETIC","MID_NATIVE_DISPATCH_CLAIM_HOLD","MID_NATIVE_DISPATCH_CLAIM_NOT_ABSENT","MID_NATIVE_DISPATCH_CLAIM_READBACK","MID_NATIVE_DISPATCH_CONTEXT","MID_NATIVE_DISPATCH_HOST","MID_NATIVE_DISPATCH_HOST_IDENTITY","MID_NATIVE_DISPATCH_INSTALLER_INVENTORY","MID_NATIVE_DISPATCH_MERGE","MID_NATIVE_DISPATCH_MERGED_CHECKOUT","MID_NATIVE_DISPATCH_POLICY","MID_NATIVE_DISPATCH_POST_UNKNOWN","MID_NATIVE_DISPATCH_PUBLISHER","MID_NATIVE_DISPATCH_READBACK","MID_NATIVE_DISPATCH_RECOVERY_OWNER","MID_NATIVE_DISPATCH_REF_DRIFT","MID_NATIVE_DISPATCH_RUN_READBACK","MID_NATIVE_DISPATCH_RUN_VISIBILITY_UNKNOWN","MID_NATIVE_DISPATCH_SOURCE","MID_NATIVE_DISPATCH_WORKFLOW","MID_NATIVE_DISPATCH_WORKFLOW_PROFILE","MID_NATIVE_RECOVERY_DRIFT","MID_NATIVE_RECOVERY_FAILED_PUBLISHER","MID_NATIVE_RECOVERY_GET","MID_NATIVE_RECOVERY_OWNER_APPROVAL","MID_NATIVE_RECOVERY_PREDECESSOR","MID_NATIVE_RECOVERY_ROOT_POLICY","MID_NATIVE_RECOVERY_ROOT_REF","MID_NATIVE_RECOVERY_ROOT_RUN","MID_NATIVE_RECOVERY_SHAPE","MID_RELEASE_IDENTITY_V2_CONTEXT","MID_RELEASE_IDENTITY_V2_GIT_TRANSPORT","MID_RELEASE_IDENTITY_V2_LEGACY_CONSUMER","MID_RELEASE_IDENTITY_V2_LEGACY_TRANSPORT","MID_RELEASE_IDENTITY_V2_LINEAGE","MID_RELEASE_IDENTITY_V2_OBSERVATION_MISMATCH","MID_RELEASE_IDENTITY_V2_SHA","MID_RELEASE_IDENTITY_V2_TRANSPORT_KIND","MID_RELEASE_IDENTITY_V2_TREE_COMMIT_ALIAS"]);
+for(const code of ["CONTEXT", "REFS", "PR", "LINEAGE", "PRIOR_MERGE", "FILES", "SYNTHETIC", "INSTALLER", "JOBS", "INVENTORY", "WORKFLOW", "CLAIM", "POLICY", "ORIGINAL_SOURCE", "DRIFT"])knownDownstreamFailures.add('MID_NATIVE_WORKER_'+code);
 export function recoveryFailureCode(error){
  const message=typeof error?.message==='string'?error.message:'';
  if(/^MID_RECOVERY_[A-Z_]+$/.test(message)||knownDownstreamFailures.has(message))return message;
