@@ -150,7 +150,7 @@ at most four hours old. Reissuing a receipt cannot extend the model window.
 Future issuance, excessive token duration, changed identity or invalid signatures
 remain rejected. Authentication for live API mutations uses separate credentials.
 
-## Exact cutover Installer profile
+## Historical cutover Installer staging profile
 
 The active Installer must remain on its already promoted, registered blob while
 its successor is being qualified. This release preregisters the exact corrected
@@ -165,3 +165,26 @@ Worker/routes, rolls back newly created routes even with unchanged Worker code,
 and permits the Worker revert when route rollback itself fails. No signature,
 consumer, claim, scientific or promotion gate is removed. Data activation stays
 false until real Full/Fast/issuer/consumer/rollback/concurrency acceptance.
+
+## Promoted combined Installer profile (.609)
+
+This paragraph supersedes the historical staging paragraph above. The exact
+combined Installer blob `a241273f6ec08b3d69c0efcc4c74813ed4f87379` is now
+promoted in `.github/workflows/install-mid.yml` and its three operative mirrors.
+It includes the complete cutover delta and the bounded Worker upload-visibility
+barrier. The historical `a62623978b539c9ae1caf5cbb686459a0a1ce698` staging
+profile is retained as evidence; it must not replace the promoted Installer.
+
+The original `.609` Installer `49315700274/1` passed its independent signer,
+all ten executing consumers, Worker, Pages, Stable and catalogue gates. The
+promoted Main/Stable source is `fc2a794ebc90781a4543d570c1973ebeb7cb2b16`.
+The exact profile and production identities are recorded in
+`docs/evidence/MID_DATA_PLANE_PROFILE_609_2026_12_14.json`.
+
+This proves Installer integration only. `activationQualified` remains false
+and the data-plane mode remains unset until the separate real Full/Fast,
+issuer, consumer, public-byte, old-client/CORS, concurrency and rollback
+acceptance. Source compatibility must be established against the promoted
+decoder; older prepared fingerprints must not be relabelled or whitelisted.
+No additional publisher, scheduler, access right or release authority follows
+from this profile correction.
