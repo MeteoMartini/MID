@@ -10,6 +10,9 @@ on:
       - tools/ci/native-counterrelease-admission.test.mjs
       - tools/ci/native-recovery-authority.mjs
       - tools/ci/native-recovery-authority.test.mjs
+      - tools/ci/consumed-source-recovery.test.mjs
+      - tools/ci/mid-merge-diagnostic.mjs
+      - tools/ci/mid-merge-diagnostic.test.mjs
       - tools/ci/native-repair-admission.mjs
       - tools/ci/native-repair-admission.test.mjs
       - tools/ci/protected-source-attestation.mjs
