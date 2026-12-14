@@ -188,3 +188,17 @@ acceptance. Source compatibility must be established against the promoted
 decoder; older prepared fingerprints must not be relabelled or whitelisted.
 No additional publisher, scheduler, access right or release authority follows
 from this profile correction.
+
+
+## Public browser qualification evidence
+
+The reviewed publisher runs the unchanged admitted MID catalog reader in pinned
+Chromium and WebKit after the original scientific and complete public-byte
+gates. Admission records the actual decoder and reader blob, fixed-origin CORS,
+immutable snapshot integrity, complete legacy manifest equivalence, four-hour
+Full model freshness and bounded original object hashes. Its separate browser
+artifact is observational evidence, not application release authority or native
+device testing. A failed postdeployment observation may be rechecked through
+the existing read-only workflow only after original science, issuer, staging
+and deployment successes are authenticated; all public bytes and both browser
+engines must pass anew. It never authorizes a duplicate data deployment.

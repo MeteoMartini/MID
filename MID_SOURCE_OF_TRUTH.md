@@ -1,3 +1,10 @@
+# Verifizierte produktive Basis v0.9.85.609 · 14.12.2026
+
+- Main = mid-stable = Katalog v0.9.85.609: `fc2a794ebc90781a4543d570c1973ebeb7cb2b16`, installierter Tree `4da30b21f8998a73e470cf749f693a1962231ebb`. Original-Installer 49315700274/1 mit Signatur, zehn ausführenden Consumern, Worker, Pages, Finalizer und Katalog erfolgreich. Postqualifikation 49320712390/1 einschließlich unabhängiger Source-/Signatur-/A-B-Prüfung erfolgreich.
+- Das integrierte Installerprofil ist `a241273f6ec08b3d69c0efcc4c74813ed4f87379`; der frühere Cutover-Staginghash bleibt historische Evidenz. Details: `docs/evidence/MID_DATA_PLANE_PROFILE_609_2026_12_14.json`.
+- Der geprüfte MID-Data-Publisher `7e2003db959858aa95096a68f369015dda32ea25` ergänzt reale Chromium-/WebKit-Zulassung. Das ist weiterhin Vorbereitung: `activationQualified=false`, keine aktive Datenumschaltung und kein Release-Ready aus dieser Fortschreibung.
+- Die nachfolgenden ursprünglichen Vorbereitungsstände bleiben als Historie erhalten; ihre damaligen Main-/Stable-Angaben ersetzen die oben verifizierte promovierte Basis nicht.
+
 # MID v0.9.85.609 · Worker-Version vor Veröffentlichung zuverlässig bestätigen
 
 - Gegenrelease erhält den .608-Code auf seiner tatsächlichen installierten Main-Basis; promovierte Stable bleibt bis zur neuen vollständigen Releasekette .607.
