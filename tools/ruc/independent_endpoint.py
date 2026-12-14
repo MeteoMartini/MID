@@ -17,7 +17,9 @@ def fetch_without_redirect(request, **kwargs):
 
 
 def get(key, fetch=fetch_without_redirect):
-    request=urllib.request.Request(URL+key,headers={'Accept-Encoding':'identity','Cache-Control':'no-cache'})
+    request=urllib.request.Request(URL+key,headers={
+        'Accept-Encoding':'identity','Cache-Control':'no-cache',
+        'User-Agent':'MID-RUC-Data/1.0 (+https://github.com/MeteoMartini/MID)'})
     with fetch(request,timeout=15) as response:
         if response.geturl() != URL+key:
             raise ValueError('independent RUC response origin changed')
