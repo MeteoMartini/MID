@@ -62,6 +62,25 @@ for(const name of ["build-parity-qualification.yml","widget-export.yml","mid-d2-
  assert.ok(source.includes(actionPin),'Verified v8.0.2 download-artifact SHA missing: '+name);
  assert.ok(!source.includes('download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c'),'Obsolete v8.0.1 pin returned: '+name);
 }
+// The real Fast archive must be re-read through the authenticated run API.
+// A PR runtime name lookup failed after a successful original upload; retain
+// both the server digest and the independent original-byte comparison.
+const joint=await readFile(new URL('../ci/github/workflows/mid-ruc-joint-site-real-pilot.yml',import.meta.url),'utf8');
+const upload=joint.slice(joint.indexOf('      - name: Physically archive authentic 4 original fast BIN objects'),joint.indexOf('      - name: Re-download real fast artifact with strict digest'));
+const download=joint.slice(joint.indexOf('      - name: Re-download real fast artifact with strict digest'),joint.indexOf('      - name: Independently read back same exact Fast bytes'));
+const consumer=joint.slice(joint.indexOf('      - name: Independently read back same exact Fast bytes'),joint.indexOf('      - name: Read-only 100% reversible native Fast'));
+assert.match(joint,/permissions:\n  contents: read\n  actions: read\n/);
+assert.match(upload,/id: fast_archive\n/);
+assert.match(upload,/path: \|\n            native-shadow\/\n            original-fast-readback\.json\n/);
+assert.match(upload,/if-no-files-found: error/);
+assert.match(download,/artifact-ids: \$\{\{ steps\.fast_archive\.outputs\.artifact-id \}\}/);
+assert.match(download,/github-token: \$\{\{ github\.token \}\}/);
+assert.match(download,/run-id: \$\{\{ github\.run_id \}\}/);
+assert.match(download,/path: archived-fast\n          digest-mismatch: error/);
+assert.doesNotMatch(download,/\n          (?:name|pattern):|continue-on-error|digest-mismatch: (?:warn|ignore|info)/);
+assert.match(consumer,/--shadow archived-fast\/native-shadow --output downloaded-fast-readback\.json/);
+assert.match(consumer,/cmp original-fast-readback\.json downloaded-fast-readback\.json/);
+assert.ok(joint.indexOf(download)<joint.indexOf(consumer));
 const patch=await readFile(new URL('../workflow-patches/install-mid.yml',import.meta.url),'utf8');
 assert.ok(patch.includes(actionPin),'Installer patch must have the same pinned action');
 
