@@ -130,5 +130,67 @@
       "path": "workflow-patches/install-mid.yml",
       "sha": "a241273f6ec08b3d69c0efcc4c74813ed4f87379"
     }
-  ]
+  ],
+  "independent": {
+    "schema": "mid.worker-recovery-candidate.v1",
+    "pr": 1196,
+    "baseSha": "d989ce1450c3c14a9b09e0d77365e681ddd02c7e",
+    "stableSha": "720cbb39a3689ca87e307f170053fea8ffc1bde6",
+    "headSha": "746f56ac00805ed91a6aa630eabadc878dced850",
+    "treeSha": "0bf4202257e5380b0ad7ac7f7b50f55090777ee5",
+    "files": [
+      {
+        "path": "MID_INDEPENDENT_DATA_PLANE_CONTRACT.md",
+        "sha": "193b7c84f79aad47853d88211137a7b0a29d43a0"
+      },
+      {
+        "path": "MID_RELEASE_TARGET.json",
+        "sha": "bd53c6279e07436ace5f65b436bf47891528f125"
+      },
+      {
+        "path": "docs/evidence/MID_DATA_WORKER_SMOKE_611_2026_12_14.json",
+        "sha": "c3d66b171bf53d7fdaeac27f5d6363ab3d508b08"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_NOTES_0.9.85.612.json",
+        "sha": "c8c45ab9e07e4e2a98f7765222eacdcbd3731dd7"
+      },
+      {
+        "path": "scripts/test-worker-auto-deploy-09693.mjs",
+        "sha": "220ae639b197b2da3c2e6bd96b7e2a3f06062696"
+      },
+      {
+        "path": "tools/ci/fixtures/installer-49376242214-1.json",
+        "sha": "c16949c0136bdbfc413036eb1bc29b2236bbf6f6"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.mjs",
+        "sha": "59307ffcbda1f08536f5fe799b68eae5d37e9a1d"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.test.mjs",
+        "sha": "a3beea56ec590f9d7e5789129464fee943acf655"
+      },
+      {
+        "path": "tools/ci/native-repair-admission.mjs",
+        "sha": "683741f21fe144c5c9a6b3791037d973c976fe0e"
+      },
+      {
+        "path": "tools/ci/protected-build-ab.mjs",
+        "sha": "cbda9465617f6e29daf6f00664f47b2cf8fa0c0c"
+      },
+      {
+        "path": "tools/ci/worker-counterrelease-admission.mjs",
+        "sha": "ac916d2b17228e15700600e783853261b7c24adf"
+      },
+      {
+        "path": "tools/ci/worker-counterrelease-admission.test.mjs",
+        "sha": "90cb4c01cd076a7c7a36b1702f4205e94874f926"
+      },
+      {
+        "path": "tools/cloudflare/prepare_worker_deploy.mjs",
+        "sha": "65730bb3e3a2583a7afa0d3b9cf42b8faa683fec"
+      }
+    ]
+  }
 }

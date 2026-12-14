@@ -1,7 +1,7 @@
 import {nativeCandidateRun,nativeGitError,nativeGitDiagnostic} from './native-git-transport.mjs';
 import {collectOwnerPremergeABAdmission,ownerABFailureCodes} from './native-ab-admission.mjs';
-// Existing protected maintenance root: one .609 Worker counterrelease adapter.
-// Separate exact pins preserve the historical .604/.607 authorities unchanged.
+// Existing protected maintenance root: exact Worker counterrelease incidents.
+// Candidate pins preserve the historical .604/.607/.609 authorities.
 // Candidate code is loaded only after ordinary Source/review preflight and
 // exact owner-reviewed file/blob pins. No npm install or candidate build here.
 import {mkdtempSync,lstatSync,readFileSync,rmSync} from 'node:fs';
@@ -10,10 +10,26 @@ import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-const BASE='ca957d0899ccb6b84c7fff307e7b273b3c924361',STABLE='b9ec2e1413b58fe59d6aa17ae1b98e9100d47683',REPO='MeteoMartini/MID';
+const REPO='MeteoMartini/MID';
+const workerIncidents=[
+ {pr:1191,base:'ca957d0899ccb6b84c7fff307e7b273b3c924361',stable:'b9ec2e1413b58fe59d6aa17ae1b98e9100d47683',
+  version:'0.9.85.609',baseVersion:'0.9.85.608',publisher:49289254162,installer:49289628674,source:49286464151,
+  branch:'codex/v0.9.85.609-worker-visibility',workflow:'cc8aa27e55a2360f84c9748e9f74a746b1ee2c4f',fileCount:31},
+ {pr:1196,base:'d989ce1450c3c14a9b09e0d77365e681ddd02c7e',stable:'720cbb39a3689ca87e307f170053fea8ffc1bde6',
+  version:'0.9.85.612',baseVersion:'0.9.85.611',publisher:49376023707,installer:49376242214,source:49370035816,
+  branch:'codex/v0.9.85.612-independent-worker-compatibility',workflow:'c0aa1886ceda736f9831b571d37a136e17ab7546',fileCount:13},
+];
+function workerContext(m,stable){
+ return workerIncidents.find(i=>m.operation==='recover'&&m.pr===i.pr&&m.baseSha===i.base&&(stable===undefined||stable===i.stable));
+}
+export function workerSourceWorkflowBlob(m){return workerContext(m)?.workflow;}
+
 const fail=s=>{throw Error('MID_RECOVERY_WORKER_'+s)},sha=s=>typeof s==='string'&&/^[a-f0-9]{40}$/.test(s);
 const cache=new Map(),downloads=new Map();
-const pins=()=>JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url),'utf8'));
+function pins(m){
+ const record=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url),'utf8'));
+ return m.pr===1196?record.independent:record;
+}
 // Preserve the runner's existing HTTPS transport, never production identity,
 // credentials, Git injection or certificate-verification bypass settings.
 export function nativeCandidateEnvironment(parent,home){
@@ -38,13 +54,15 @@ async function nativePhase(stage,run){try{return await run();}catch(e){const err
 // publisher whose .608 Installer failed; the new fan-in correctly holds refs
 // before any token minting and must never manufacture a failed merge.
 export function verifyWorkerIncidentPublisher(m,run){
- if(!nativeIncident(m,STABLE)||m.failedBotRunId!==49289254162||m.sourceRunId===49286464151||!Number.isSafeInteger(m.sourceRunId)||m.sourceRunId<1||run?.id!==49289254162||run.run_attempt!==1||run.path!=='.github/workflows/agent-source-release.yml'||run.head_sha!==STABLE||run.head_branch!=='main'||run.event!=='workflow_run'||run.status!=='completed'||run.conclusion!=='success'||run.repository?.id!==1305110795||run.repository.full_name!==REPO||run.head_repository?.id!==1305110795||run.head_repository.full_name!==REPO)fail('ORIGINAL_PUBLISHER');
- return {originalPublisherRunId:49289254162,failedInstallerRunId:49289628674,releaseAuthorized:false,writeAuthorized:false};
+ const incident=workerContext(m);
+ if(!incident||m.failedBotRunId!==incident.publisher||m.sourceRunId===incident.source||!Number.isSafeInteger(m.sourceRunId)||m.sourceRunId<1||run?.id!==incident.publisher||run.run_attempt!==1||run.path!=='.github/workflows/agent-source-release.yml'||run.head_sha!==incident.stable||run.head_branch!=='main'||run.event!=='workflow_run'||run.status!=='completed'||run.conclusion!=='success'||run.repository?.id!==1305110795||run.repository.full_name!==REPO||run.head_repository?.id!==1305110795||run.head_repository.full_name!==REPO)fail('ORIGINAL_PUBLISHER');
+ return {originalPublisherRunId:incident.publisher,failedInstallerRunId:incident.installer,releaseAuthorized:false,writeAuthorized:false};
 }
-export function nativeIncident(m,stable){return m.pr===1191&&m.operation==='recover'&&m.baseSha===BASE&&stable===STABLE;}
-export function validateNativeCandidatePins(m,pr,files,p=pins()){
- if(p.schema!=='mid.worker-recovery-candidate.v1'||p.baseSha!==BASE||p.stableSha!==STABLE||p.pr!==1191||m.baseSha!==p.baseSha||m.pr!==p.pr||m.headSha!==p.headSha||!sha(p.headSha)||!sha(p.treeSha)||!Array.isArray(p.files)||p.files.length!==31||new Set(p.files.map(f=>f.path)).size!==p.files.length)fail('PINS');
- if(pr.number!==1191||pr.head?.sha!==p.headSha||pr.base?.sha!==BASE||pr.base?.ref!=='main'||pr.head?.ref!=='codex/v0.9.85.609-worker-visibility'||pr.head?.repo?.id!==1305110795||pr.base?.repo?.id!==1305110795||pr.head?.repo?.full_name!==REPO||pr.base?.repo?.full_name!==REPO||pr.state!=='open'||pr.merged!==false||pr.draft!==false||pr.changed_files!==p.files.length||!Array.isArray(files)||files.length!==p.files.length||new Set(files.map(x=>x.filename)).size!==p.files.length)fail('FILES');
+export function nativeIncident(m,stable){return Boolean(workerContext(m,stable));}
+export function validateNativeCandidatePins(m,pr,files,p=pins(m)){
+ const incident=workerContext(m);
+ if(!incident||p?.schema!=='mid.worker-recovery-candidate.v1'||p.baseSha!==incident.base||p.stableSha!==incident.stable||p.pr!==incident.pr||m.headSha!==p.headSha||!sha(p.headSha)||!sha(p.treeSha)||!Array.isArray(p.files)||p.files.length!==incident.fileCount||new Set(p.files.map(f=>f.path)).size!==p.files.length)fail('PINS');
+ if(pr.number!==incident.pr||pr.head?.sha!==p.headSha||pr.base?.sha!==incident.base||pr.base?.ref!=='main'||pr.head?.ref!==incident.branch||pr.head?.repo?.id!==1305110795||pr.base?.repo?.id!==1305110795||pr.head?.repo?.full_name!==REPO||pr.base?.repo?.full_name!==REPO||pr.state!=='open'||pr.merged!==false||pr.draft!==false||pr.changed_files!==p.files.length||!Array.isArray(files)||files.length!==p.files.length||new Set(files.map(x=>x.filename)).size!==p.files.length)fail('FILES');
  for(const expected of p.files){
   if(typeof expected.path!=='string'||expected.path.includes('..')||!sha(expected.sha))fail('PIN_PATH');
   const f=files.find(x=>x.filename===expected.path);
@@ -53,7 +71,7 @@ export function validateNativeCandidatePins(m,pr,files,p=pins()){
  return p;
 }
 function candidate(m){
- const p=pins();if(m.headSha!==p.headSha)fail('HEAD');
+ const p=pins(m);if(!p||m.headSha!==p.headSha)fail('HEAD');
  if(cache.has(m.headSha))return cache.get(m.headSha);
  const dir=mkdtempSync(join(tmpdir(),'mid-native-root-'));
  const env=nativeCandidateEnvironment(process.env,dir);
@@ -68,29 +86,32 @@ function candidate(m){
 }
 const repo=p=>'repos/'+REPO+'/'+p;
 async function read(api,path){const r=await api('GET',repo(path));if(r.status!==200)fail('READ');return r.data;}
-export async function nativeRecoveryPlan(api,m,host,pr,synthetic,{load=candidate,pinned=pins(),collect=collectOwnerPremergeABAdmission}={}){
+export async function nativeRecoveryPlan(api,m,host,pr,synthetic,{load=candidate,pinned=pins(m),collect=collectOwnerPremergeABAdmission}={}){
+ const incident=workerContext(m);if(!incident)fail('CONTEXT');
  const files=await read(api,'pulls/'+m.pr+'/files?per_page=100');
  validateNativeCandidatePins(m,pr,files,pinned);
  const code=await load(m),dependencies=await nativePhase('collector_import',async()=>({...await code.import('tools/ci/native-repair-admission.mjs'),...await code.import('tools/ci/protected-build-ab.mjs')}));
- const snapshot={schema:'mid.merge-outcome-snapshot.v1',scope:{schema:'mid.merge-outcome-scope.v1',number:m.pr,headSha:m.headSha,baseSha:m.baseSha,workflowSha:m.baseSha,branch:pr.head.ref,botRunId:m.failedBotRunId,botAttempt:1},syntheticSha:synthetic.sha,treeSha:synthetic.tree.sha,stableSha:STABLE};
+ const snapshot={schema:'mid.merge-outcome-snapshot.v1',scope:{schema:'mid.merge-outcome-scope.v1',number:m.pr,headSha:m.headSha,baseSha:m.baseSha,workflowSha:m.baseSha,branch:pr.head.ref,botRunId:m.failedBotRunId,botAttempt:1},syntheticSha:synthetic.sha,treeSha:synthetic.tree.sha,stableSha:incident.stable};
  const download=async id=>{
   if(!Number.isSafeInteger(id)||id<1)fail('ARTIFACT_ID');
   if(!downloads.has(id))downloads.set(id,nativePhase('artifact_download',()=>code.run('gh',['api','--hostname','github.com',repo('actions/artifacts/'+id+'/zip')],{encoding:null,timeout:60000,maxBuffer:40*1024*1024+1,stdio:['ignore','pipe','pipe']})));
   return downloads.get(id);
  };
  const ab=await nativePhase('full_ab_evidence',async()=>{const ab=await collect({snapshot,dependencies,root:code.dir,get:p=>read(api,p),download,invoke:code.run,stage:'pre_merge',nativeRecovery:true});
- if(ab.schema!=='mid.premerge-ab-admission.v1'||ab.repository!==REPO||ab.repositoryId!==1305110795||ab.stage!=='pre_merge'||ab.applicable!==true||ab.exactPayloadBytesVerified!==true||ab.version!=='0.9.85.609'||ab.sourceTree!==pinned.treeSha||!Number.isSafeInteger(ab.runId)||ab.runId<1||!Number.isSafeInteger(ab.attempt)||ab.attempt<1||ab.attempt>20||ab.ab?.state!=='FULL_REGRESSION_AB_OBSERVED'||ab.ab.slotsPerArm!==10||!Number.isSafeInteger(ab.ab.testExecutions)||ab.ab.testExecutions<1||ab.snapshot?.treeSha!==pinned.treeSha||ab.snapshot.scope.headSha!==m.headSha||ab.releaseAuthorized!==false||ab.reuseAuthorized!==false)fail('AB');return ab;});
- return {kind:'verified-native-predeploy',stableSha:STABLE,headSha:m.headSha,treeSha:pinned.treeSha,sourceRunId:m.sourceRunId,abRunId:ab.runId,abAttempt:ab.attempt,sourceTree:ab.sourceTree,rootSha:host.rootSha};
+ if(ab.schema!=='mid.premerge-ab-admission.v1'||ab.repository!==REPO||ab.repositoryId!==1305110795||ab.stage!=='pre_merge'||ab.applicable!==true||ab.exactPayloadBytesVerified!==true||ab.version!==incident.version||ab.sourceTree!==pinned.treeSha||!Number.isSafeInteger(ab.runId)||ab.runId<1||!Number.isSafeInteger(ab.attempt)||ab.attempt<1||ab.attempt>20||ab.ab?.state!=='FULL_REGRESSION_AB_OBSERVED'||ab.ab.slotsPerArm!==10||!Number.isSafeInteger(ab.ab.testExecutions)||ab.ab.testExecutions<1||ab.snapshot?.treeSha!==pinned.treeSha||ab.snapshot.scope.headSha!==m.headSha||ab.releaseAuthorized!==false||ab.reuseAuthorized!==false)fail('AB');return ab;});
+ return {kind:'verified-native-predeploy',stableSha:incident.stable,headSha:m.headSha,treeSha:pinned.treeSha,sourceRunId:m.sourceRunId,abRunId:ab.runId,abAttempt:ab.attempt,sourceTree:ab.sourceTree,rootSha:host.rootSha};
 }
 export async function reserveNativeSource(api,m,host,token,{load=candidate}={}){
+ const incident=workerContext(m);if(!incident)fail('CONTEXT');
  const code=await load(m),{acquireAtomicClaim,githubClaimTransport}=await code.import('tools/ci/cd-atomic-claim.mjs');
  const transport=githubClaimTransport({token,baseSha:m.baseSha});
- const scope={kind:'source-merge',pr:m.pr,version:'0.9.85.608',epochSha:m.baseSha,baseSha:m.baseSha,headSha:m.headSha,round:0};
+ const scope={kind:'source-merge',pr:m.pr,version:incident.baseVersion,epochSha:m.baseSha,baseSha:m.baseSha,headSha:m.headSha,round:0};
  const result=await acquireAtomicClaim({scope,owner:'native-recovery-source:'+host.runId+':1',...transport});
  if(result.acquired!==true)fail('SOURCE_RESERVATION');
  return result;
 }
-export async function dispatchNativeRecovery(api,m,host,mergeSha,token,{load=candidate,pinned=pins(),receiptDir=process.env.RUNNER_TEMP,expectedSourceAttempt}={}){
+export async function dispatchNativeRecovery(api,m,host,mergeSha,token,{load=candidate,pinned=pins(m),receiptDir=process.env.RUNNER_TEMP,expectedSourceAttempt}={}){
+ const incident=workerContext(m);if(!incident)fail('CONTEXT');
  const code=await load(m),{dispatchNativeInstallerOnce}=await code.import('tools/ci/native-installer-dispatch.mjs'),{acquireAtomicClaim,githubClaimTransport}=await code.import('tools/ci/cd-atomic-claim.mjs');
  const source=await read(api,'actions/runs/'+m.sourceRunId);
  if(source.id!==m.sourceRunId||source.head_sha!==m.headSha||source.status!=='completed'||source.conclusion!=='success'||!Number.isSafeInteger(source.run_attempt)||source.run_attempt<1||source.run_attempt>20||source.run_attempt!==expectedSourceAttempt)fail('SOURCE_ATTEMPT');
@@ -103,9 +124,9 @@ export async function dispatchNativeRecovery(api,m,host,mergeSha,token,{load=can
  // workflowSha retains the production Source/claim epoch at actual PR base.
  // The separate recovery.rootSha binds the observed maintenance publisher HEAD;
  // its run, approval and signed claim owner are independently authenticated.
- const identity={schema:'mid.release-identity.v2',repository:REPO,repositoryId:1305110795,version:'0.9.85.609',pr:m.pr,baseSha:m.baseSha,headSha:m.headSha,mergeSha,mergeTreeSha:merge.tree.sha,workflowSha:m.baseSha,sourceRunId:m.sourceRunId,sourceAttempt:source.run_attempt,transport:{kind:'git-tree-v2',eventSha:mergeSha,projection:'mid.prebuild-source.v1',sourceInventorySha256:projection.sourceInventorySha256,sourcePaths:projection.sourcePaths,recovery:{stableSha:STABLE,predecessorRunId:49289628674,rootRunId:host.runId,rootSha:host.rootSha,failedBotRunId:m.failedBotRunId}}};
+ const identity={schema:'mid.release-identity.v2',repository:REPO,repositoryId:1305110795,version:incident.version,pr:m.pr,baseSha:m.baseSha,headSha:m.headSha,mergeSha,mergeTreeSha:merge.tree.sha,workflowSha:m.baseSha,sourceRunId:m.sourceRunId,sourceAttempt:source.run_attempt,transport:{kind:'git-tree-v2',eventSha:mergeSha,projection:'mid.prebuild-source.v1',sourceInventorySha256:projection.sourceInventorySha256,sourcePaths:projection.sourcePaths,recovery:{stableSha:incident.stable,predecessorRunId:incident.installer,rootRunId:host.runId,rootSha:host.rootSha,failedBotRunId:m.failedBotRunId}}};
  const transport=githubClaimTransport({token,baseSha:mergeSha});
- const receipt=await dispatchNativeInstallerOnce({identity,branch:'codex/v0.9.85.609-worker-visibility',publisherRunId:host.runId,publisherAttempt:1,get:p=>api('GET',repo(p)),post:(p,b)=>api('POST',repo(p),b),acquire:(scope,owner)=>acquireAtomicClaim({scope,owner,...transport}),verifyClaim:async c=>{const verifier=githubClaimTransport({token,baseSha:mergeSha});await verifier.verifyPolicy();const r=await verifier.readRef(c.ref);if(r.ref!==c.ref||r.object?.type!=='commit'||r.object.sha!==c.commitSha)fail('DISPATCH_CLAIM');},recordReceipt:async r=>{const {writeFile}=await import('node:fs/promises');await writeFile(join(receiptDir,'mid-native-recovery-dispatch.json'),JSON.stringify(r,null,2)+'\n',{flag:'wx',mode:0o600});},pause:n=>new Promise(r=>setTimeout(r,n*1000))});
+ const receipt=await dispatchNativeInstallerOnce({identity,branch:incident.branch,publisherRunId:host.runId,publisherAttempt:1,get:p=>api('GET',repo(p)),post:(p,b)=>api('POST',repo(p),b),acquire:(scope,owner)=>acquireAtomicClaim({scope,owner,...transport}),verifyClaim:async c=>{const verifier=githubClaimTransport({token,baseSha:mergeSha});await verifier.verifyPolicy();const r=await verifier.readRef(c.ref);if(r.ref!==c.ref||r.object?.type!=='commit'||r.object.sha!==c.commitSha)fail('DISPATCH_CLAIM');},recordReceipt:async r=>{const {writeFile}=await import('node:fs/promises');await writeFile(join(receiptDir,'mid-native-recovery-dispatch.json'),JSON.stringify(r,null,2)+'\n',{flag:'wx',mode:0o600});},pause:n=>new Promise(r=>setTimeout(r,n*1000))});
  return receipt;
 }
 
@@ -115,11 +136,12 @@ export function verifyQualificationCheckout(m,pr,files,pinned,workspace){
  return {qualificationOnly:true,releaseAuthorized:false,writeAuthorized:false,pinnedHeadSha:pinned.headSha,pinnedTreeSha:pinned.treeSha,fileBlobsVerified:true};
 }
 async function qualificationCli(env=process.env){
- if(env.GITHUB_REPOSITORY!==REPO||env.GITHUB_REPOSITORY_ID!=='1305110795'||env.GITHUB_EVENT_NAME!=='pull_request'||env.HEAD_REPO!==REPO||Number(env.PR_NUMBER)!==1191||env.PR_BASE!==BASE||!sha(env.PR_HEAD)||!sha(env.MID_RECOVERY_ROOT_SHA))fail('QA_HOST');
+ const m={operation:'recover',pr:Number(env.PR_NUMBER),headSha:env.PR_HEAD,baseSha:env.PR_BASE};
+ if(env.GITHUB_REPOSITORY!==REPO||env.GITHUB_REPOSITORY_ID!=='1305110795'||env.GITHUB_EVENT_NAME!=='pull_request'||env.HEAD_REPO!==REPO||!workerContext(m)||!sha(env.PR_HEAD)||!sha(env.MID_RECOVERY_ROOT_SHA))fail('QA_HOST');
  const get=p=>JSON.parse(execFileSync('gh',['api','--hostname','github.com','--method','GET',repo(p)],{encoding:'utf8',timeout:20000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']}));
  const root=await get('branches/chatgpt/v0.9.85.562-protected-recovery'),rule=await get('rulesets/28641040');
  if(root.name!=='chatgpt/v0.9.85.562-protected-recovery'||root.protected!==true||root.commit?.sha!==env.MID_RECOVERY_ROOT_SHA||rule.id!==28641040||rule.name!=='MID Protected Recovery Root'||rule.enforcement!=='active'||rule.target!=='branch'||rule.source!==REPO||rule.source_type!=='Repository'||JSON.stringify(rule.conditions?.ref_name)!==JSON.stringify({exclude:[],include:['refs/heads/chatgpt/v0.9.85.562-protected-recovery']})||JSON.stringify(rule.rules?.map(r=>r.type).sort())!==JSON.stringify(['deletion','non_fast_forward','update'])||(Object.hasOwn(rule,'bypass_actors')&&JSON.stringify(rule.bypass_actors)!==JSON.stringify([{actor_id:75040651,actor_type:'User',bypass_mode:'always'}]))||!['2026-12-03T08:36:14.553Z','2026-12-03T09:36:14.553+01:00'].includes(rule.created_at)||!['2026-12-03T08:36:14.597Z','2026-12-03T09:36:14.597+01:00'].includes(rule.updated_at))fail('QA_ROOT_POLICY');
- const p=pins(),m={operation:'recover',pr:1191,headSha:env.PR_HEAD,baseSha:env.PR_BASE},pr=await get('pulls/1191'),files=await get('pulls/1191/files?per_page=100');
+ const p=pins(m),pr=await get('pulls/'+m.pr),files=await get('pulls/'+m.pr+'/files?per_page=100');
  // This is QA admission only: the existing owner root's privileged preflight
  // still requires actual non-Draft Source, reviews, full A/B and native approval.
  const report=verifyQualificationCheckout(m,{...pr,draft:false},files,p,process.cwd());

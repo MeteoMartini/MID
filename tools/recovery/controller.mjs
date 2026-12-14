@@ -1,4 +1,4 @@
-import {nativeIncident as workerIncident,nativeRecoveryPlan as workerRecoveryPlan,reserveNativeSource as reserveWorkerSource,dispatchNativeRecovery as dispatchWorkerRecovery,verifyWorkerIncidentPublisher} from './worker-context.mjs';
+import {nativeIncident as workerIncident,nativeRecoveryPlan as workerRecoveryPlan,reserveNativeSource as reserveWorkerSource,dispatchNativeRecovery as dispatchWorkerRecovery,verifyWorkerIncidentPublisher,workerSourceWorkflowBlob} from './worker-context.mjs';
 import {consumedSourceIncident,consumedSourcePlan,dispatchConsumedSource,inspectConsumedSourceClaim,consumedRootPolicy} from './consumed-source-context.mjs';
 // Independent manual recovery root. Deliberately imports no production claim code.
 import {nativeIncident,nativeRecoveryPlan,reserveNativeSource,dispatchNativeRecovery} from './native-context.mjs';
@@ -16,7 +16,7 @@ const SOURCE_WORKFLOW_BLOB='0b0f19575020e95dd61bd16fe3a6e3b5c265d4a5';
 // adds mandatory UTCI evidence upload; accept that reviewed blob only for the
 // exact consumed incident head. The protected .606 base keeps its old pin.
 export function sourceWorkflowQualified(workflow,m,ref){
- const expected=(workerIncident(m,'b9ec2e1413b58fe59d6aa17ae1b98e9100d47683')||consumedSourceIncident(m)&&ref===m.headSha)?'cc8aa27e55a2360f84c9748e9f74a746b1ee2c4f':SOURCE_WORKFLOW_BLOB;
+ const expected=workerSourceWorkflowBlob(m)??(consumedSourceIncident(m)&&ref===m.headSha?'cc8aa27e55a2360f84c9748e9f74a746b1ee2c4f':SOURCE_WORKFLOW_BLOB);
  if(![m.headSha,m.baseSha].includes(ref)||workflow?.type!=='file'||workflow.sha!==expected)throw Error('MID_RECOVERY_SOURCE_WORKFLOW');
  return true;
 }
@@ -253,7 +253,7 @@ export async function readConfirmedRecoveryMerge(api,m,wait=ms=>new Promise(r=>s
  }
  fail('MERGE_UNCONFIRMED');
 }
-export async function recover(api,m,host,pins,{token,inspect=preflight,reserveSource=(...args)=>(workerIncident(args[1],'b9ec2e1413b58fe59d6aa17ae1b98e9100d47683')?reserveWorkerSource:reserveNativeSource)(...args),dispatchSource=(...args)=>(workerIncident(args[1],'b9ec2e1413b58fe59d6aa17ae1b98e9100d47683')?dispatchWorkerRecovery:dispatchNativeRecovery)(...args),dispatchConsumed=dispatchConsumedSource}={}){
+export async function recover(api,m,host,pins,{token,inspect=preflight,reserveSource=(...args)=>(workerIncident(args[1])?reserveWorkerSource:reserveNativeSource)(...args),dispatchSource=(...args)=>(workerIncident(args[1])?dispatchWorkerRecovery:dispatchNativeRecovery)(...args),dispatchConsumed=dispatchConsumedSource}={}){
  const plan=await inspect(api,m,host);if(m.operation!=='recover')fail('OPERATION');
  const scope=await get(api,'installation/repositories?per_page=100');
  if(scope.total_count!==1||scope.repositories?.length!==1||scope.repositories[0].id!==RID||scope.repositories[0].full_name!==REPO)fail('APP_SCOPE');
@@ -310,7 +310,7 @@ export async function cli(env=process.env){
   const text=challenge(m,h.rootSha);console.log(text);
   if(env.GITHUB_OUTPUT)await appendFile(env.GITHUB_OUTPUT,'operation='+m.operation+'\nchallenge='+text+'\n');return;
  }
- const api=client(env.GH_TOKEN,fetch,execFileSync,{nativeRecovery:nativeIncident(m,'b8d6fc27364fdc86dbec6d560ab727e1ff4394f0')||workerIncident(m,'b9ec2e1413b58fe59d6aa17ae1b98e9100d47683')||consumedSourceIncident(m)});
+ const api=client(env.GH_TOKEN,fetch,execFileSync,{nativeRecovery:nativeIncident(m,'b8d6fc27364fdc86dbec6d560ab727e1ff4394f0')||workerIncident(m)||consumedSourceIncident(m)});
  if(env.MID_RECOVERY_PHASE==='observe'){
   if(m.operation!=='recover')fail('OPERATION');
   const plan=await preflight(api,m,h,{readOnlyObservation:true});if(isReservationContinuation(m))await qualifyReservationContinuation(api,m,h,plan,{approve:approved});console.log('Complete read-only Source/PR/review/tree/bot-log preflight verified; no approval or write authority.');return;
