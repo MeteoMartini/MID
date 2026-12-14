@@ -136,9 +136,13 @@
     "pr": 1196,
     "baseSha": "d989ce1450c3c14a9b09e0d77365e681ddd02c7e",
     "stableSha": "720cbb39a3689ca87e307f170053fea8ffc1bde6",
-    "headSha": "746f56ac00805ed91a6aa630eabadc878dced850",
-    "treeSha": "0bf4202257e5380b0ad7ac7f7b50f55090777ee5",
+    "headSha": "2a218172647ba6340160b66bcb33e8df8cccccd1",
+    "treeSha": "29d55b927a1fb3055f73703e95c3c78f5511bfef",
     "files": [
+      {
+        "path": ".github/workflows/build-parity-qualification.yml",
+        "sha": "a0ba95ab82daa44ebfae870abdc5f870d78341fa"
+      },
       {
         "path": "MID_INDEPENDENT_DATA_PLANE_CONTRACT.md",
         "sha": "193b7c84f79aad47853d88211137a7b0a29d43a0"
@@ -146,6 +150,10 @@
       {
         "path": "MID_RELEASE_TARGET.json",
         "sha": "bd53c6279e07436ace5f65b436bf47891528f125"
+      },
+      {
+        "path": "ci/github/workflows/build-parity-qualification.yml",
+        "sha": "a0ba95ab82daa44ebfae870abdc5f870d78341fa"
       },
       {
         "path": "docs/evidence/MID_DATA_WORKER_SMOKE_611_2026_12_14.json",
@@ -181,7 +189,7 @@
       },
       {
         "path": "tools/ci/worker-counterrelease-admission.mjs",
-        "sha": "ac916d2b17228e15700600e783853261b7c24adf"
+        "sha": "cf203909055c050ebcc6042292f1f5f9c18e316d"
       },
       {
         "path": "tools/ci/worker-counterrelease-admission.test.mjs",

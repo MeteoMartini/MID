@@ -17,7 +17,7 @@ const workerIncidents=[
   branch:'codex/v0.9.85.609-worker-visibility',workflow:'cc8aa27e55a2360f84c9748e9f74a746b1ee2c4f',fileCount:31},
  {pr:1196,base:'d989ce1450c3c14a9b09e0d77365e681ddd02c7e',stable:'720cbb39a3689ca87e307f170053fea8ffc1bde6',
   version:'0.9.85.612',baseVersion:'0.9.85.611',publisher:49376023707,installer:49376242214,source:49370035816,
-  branch:'codex/v0.9.85.612-independent-worker-compatibility',workflow:'c0aa1886ceda736f9831b571d37a136e17ab7546',fileCount:13},
+  branch:'codex/v0.9.85.612-independent-worker-compatibility',workflow:'c0aa1886ceda736f9831b571d37a136e17ab7546',fileCount:15},
 ];
 function workerContext(m,stable){
  return workerIncidents.find(i=>m.operation==='recover'&&m.pr===i.pr&&m.baseSha===i.base&&(stable===undefined||stable===i.stable));
