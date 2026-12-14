@@ -3,8 +3,8 @@
   "pr": 1191,
   "baseSha": "ca957d0899ccb6b84c7fff307e7b273b3c924361",
   "stableSha": "b9ec2e1413b58fe59d6aa17ae1b98e9100d47683",
-  "headSha": "04be50172140bd4b843971c9b46f8b2b59b59196",
-  "treeSha": "f14710f2117df0e27b9d3e052512eadac62b69f7",
+  "headSha": "175bd6b891170b0160728e0850cea95d0a0b8502",
+  "treeSha": "0875ee9801f5c8f3db6afc55fcd8ed043db8b1ce",
   "files": [
     {
       "path": ".github/workflows/build-parity-qualification.yml",
@@ -40,7 +40,7 @@
     },
     {
       "path": "docs/implementation/MID_WORKER_VISIBILITY_RECOVERY_2026_12_14.md",
-      "sha": "cf0c3931c3dd6b5b9edd1403817bdf561ae53b33"
+      "sha": "1d4f93eaa4fb1995aacc1cab6fd77585dd055cae"
     },
     {
       "path": "docs/releases/MID_RELEASE_NOTES_0.9.85.609.json",
@@ -76,11 +76,11 @@
     },
     {
       "path": "tools/ci/native-recovery-authority.mjs",
-      "sha": "c829ff4e0842e9bbd3bcf8e1ca95fc68e9152581"
+      "sha": "38fb8551e81f0bec41614a0b6ba00fe22cfa511b"
     },
     {
       "path": "tools/ci/native-recovery-authority.test.mjs",
-      "sha": "49a14d3b63c4ef8c63607a3938b0a2bc2614d1c4"
+      "sha": "b705e00e55fdc5c7096432476eb0bf925f66d5b3"
     },
     {
       "path": "tools/ci/native-repair-admission.mjs",
