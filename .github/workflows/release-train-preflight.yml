@@ -28,7 +28,7 @@ concurrency:
 
 jobs:
   qualify_recovery:
-    if: github.repository == 'MeteoMartini/MID' && inputs.mode == 'qualify-recovery' && (github.ref == 'refs/heads/chatgpt/v0.9.85.607-consumed-source-recovery' || github.ref == 'refs/heads/codex/v0.9.85.609-worker-recovery-root' || github.ref == 'refs/heads/codex/v0.9.85.609-worker-recovery-fanin' || github.ref == 'refs/heads/codex/v0.9.85.612-protected-worker-recovery')
+    if: github.repository == 'MeteoMartini/MID' && inputs.mode == 'qualify-recovery' && (github.ref == 'refs/heads/chatgpt/v0.9.85.607-consumed-source-recovery' || github.ref == 'refs/heads/codex/v0.9.85.609-worker-recovery-root' || github.ref == 'refs/heads/codex/v0.9.85.609-worker-recovery-fanin' || github.ref == 'refs/heads/codex/v0.9.85.612-protected-worker-recovery' || github.ref == 'refs/heads/codex/v0.9.85.613-protected-pages-recovery')
     name: Exact recovery candidate on native Node22 (read-only)
     runs-on: ubuntu-24.04
     timeout-minutes: 5

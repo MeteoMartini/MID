@@ -200,5 +200,207 @@
         "sha": "65730bb3e3a2583a7afa0d3b9cf42b8faa683fec"
       }
     ]
+  },
+  "independentPages": {
+    "schema": "mid.worker-recovery-candidate.v1",
+    "pr": 1198,
+    "baseSha": "d415c8905de1051afc4252db3dad627295030c80",
+    "stableSha": "720cbb39a3689ca87e307f170053fea8ffc1bde6",
+    "headSha": "f1cda2beca31d7c7ef32d49abf331a4ac6a24b17",
+    "treeSha": "abdd127f6d270e06739d33e81c534b119fcf8969",
+    "files": [
+      {
+        "path": ".github/workflows/build-parity-qualification.yml",
+        "sha": "8edb2b7033e83a41238bdf7b1612083e15b3d4d5"
+      },
+      {
+        "path": "MID_INDEPENDENT_DATA_PLANE_CONTRACT.md",
+        "sha": "bb64ad70359435e19ce4f12c57db4e4cb7c356cf"
+      },
+      {
+        "path": "MID_RELEASE_TARGET.json",
+        "sha": "5bc887e96ef750b6658822bc45db93f5e1b8e9fc"
+      },
+      {
+        "path": "MID_SOURCE_OF_TRUTH.md",
+        "sha": "c148d26a7842a5fba49e1a0a5427874f65f3c14a"
+      },
+      {
+        "path": "ci/github/workflows/build-parity-qualification.yml",
+        "sha": "8edb2b7033e83a41238bdf7b1612083e15b3d4d5"
+      },
+      {
+        "path": "contracts/ruc-data-publisher.json",
+        "sha": "cacd12e87492c33164264c8d09173cf2575b315f"
+      },
+      {
+        "path": "docs/evidence/MID_DATA_PAGES_612_2026_12_14.json",
+        "sha": "357af668db65f70a64d8d0ea0204c5c81d45a9be"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_NOTES_0.9.85.613.json",
+        "sha": "c3ed8aa632d223bd76fa5b240b923f88b4810a44"
+      },
+      {
+        "path": "tools/ci/fixtures/installer-49392855635-1.json",
+        "sha": "d50abe8c180f241540c2292d952dc8ea174c7ccb"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.mjs",
+        "sha": "544734ef32472fadcefe0e55b91706b4fc093f61"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.test.mjs",
+        "sha": "e29fa7deb067db0ae19bd6d3f1861a3e3ea76265"
+      },
+      {
+        "path": "tools/ci/native-repair-admission.mjs",
+        "sha": "e5bd8e053c93582574f716cc05406908f9311adf"
+      },
+      {
+        "path": "tools/ci/protected-build-ab.mjs",
+        "sha": "c1873c87c90ddee6eaefdfb7a7d1849a5369d2c4"
+      },
+      {
+        "path": "tools/ci/worker-counterrelease-admission.mjs",
+        "sha": "e4bede8d90d48027e769dfee3f18c9f8ac6e10c5"
+      },
+      {
+        "path": "tools/ci/worker-counterrelease-admission.test.mjs",
+        "sha": "68240ef627e98a48a537f0f74f2c12af24c5e0d6"
+      },
+      {
+        "path": "tools/ci/worker-data-authority.test.mjs",
+        "sha": "dd09020a50d350786c8d995d4a95374ee6bf4080"
+      },
+      {
+        "path": "tools/cloudflare/prepare_worker_deploy.mjs",
+        "sha": "bb5d9520c598a55566997358965e72a636f6c5ef"
+      },
+      {
+        "path": "tools/cloudflare/worker_semantic_diff.mjs",
+        "sha": "25bacc920f257a03067f894e85c7df69e45dd3db"
+      },
+      {
+        "path": "tools/ruc/independent-data-repository/.github/actions/pages-artifact-readiness/action.yml",
+        "sha": "17946be498653bed1b65f7a051545acc9db8bb2d"
+      },
+      {
+        "path": "tools/ruc/independent-data-repository/.github/actions/pages-artifact-readiness/index.mjs",
+        "sha": "b61f7b3afe84d96ac36311ad8ec4b951482467d7"
+      },
+      {
+        "path": "tools/ruc/independent-data-repository/.github/workflows/mid-ruc-schedule-watchdog.yml",
+        "sha": "6811ce945849970220fc2f62b00892f791cad57b"
+      },
+      {
+        "path": "tools/ruc/independent-data-repository/.github/workflows/produce.yml",
+        "sha": "e8201f2ca6463b16d318a143f065ec8e7c14e33b"
+      },
+      {
+        "path": "tools/ruc/independent-data-repository/.github/workflows/publish.yml",
+        "sha": "63295b729df3547981c5a8f935a11074f5783188"
+      },
+      {
+        "path": "tools/ruc/independent-data-repository/AGENTS.md",
+        "sha": "21b7668c321d35b0b9418ae97f0f23f5fc935515"
+      },
+      {
+        "path": "tools/ruc/independent-data-repository/README.md",
+        "sha": "890cddac2271dcbb112eb45e8b8539e9ec75b083"
+      },
+      {
+        "path": "tools/ruc/independent-data-repository/tools/assemble_site.py",
+        "sha": "4e4c5702ec8e84a954aa47640430c820f240a524"
+      },
+      {
+        "path": "tools/ruc/independent-data-repository/tools/cloudflare_watchdog/legacy-decision.test.mjs",
+        "sha": "f6dc85abbea0f60571d5ec8536f919d11c5a7aa4"
+      },
+      {
+        "path": "tools/ruc/independent-data-repository/tools/cloudflare_watchdog/native-watchdog.test.mjs",
+        "sha": "8a2ae0a831a60af4c63ffd17342be02fe7999a6d"
+      },
+      {
+        "path": "tools/ruc/independent-data-repository/tools/cloudflare_watchdog/src/index.js",
+        "sha": "e8c8bb129745edb8297b01df24abdd3ce77a33fb"
+      },
+      {
+        "path": "tools/ruc/independent-data-repository/tools/cloudflare_watchdog/wrangler.toml",
+        "sha": "899baaa291f0c57cd6a0a54d5da6d07945c004f5"
+      },
+      {
+        "path": "tools/ruc/independent-data-repository/tools/data_plane.py",
+        "sha": "71e8a71b8c56bf522d140e090ab8bfa615fbcc31"
+      },
+      {
+        "path": "tools/ruc/independent-data-repository/tools/fast_plane.py",
+        "sha": "5d957737ea94663f2634f3b48f35b565210f47a3"
+      },
+      {
+        "path": "tools/ruc/independent-data-repository/tools/independent_pages_base.py",
+        "sha": "0913507923caa2067b832de81c564e9e91193f7b"
+      },
+      {
+        "path": "tools/ruc/independent-data-repository/tools/native_full.py",
+        "sha": "d46ef205c1134b060a6104941b9c272f3ef7868c"
+      },
+      {
+        "path": "tools/ruc/independent-data-repository/tools/produce_full.sh",
+        "sha": "c4b1935d2109ca5bc300b122d2f7feebc7e19bec"
+      },
+      {
+        "path": "tools/ruc/independent-data-repository/tools/test_data_plane.py",
+        "sha": "41a7acc40ab841399d916f0452dd92934ba93114"
+      },
+      {
+        "path": "tools/ruc/independent-data-repository/tools/test_independent_pages_base.py",
+        "sha": "d8751c3c2304a201614d0fe5e60c8e9225d74a3f"
+      },
+      {
+        "path": "tools/ruc/independent-data-repository/tools/test_native_full.py",
+        "sha": "4b34b181ff97f9259c7334f3a6789e16272fc168"
+      },
+      {
+        "path": "tools/ruc/independent-data-repository/tools/test_pages_artifact_readiness.mjs",
+        "sha": "8af9b8af0dbe5cbe0ed9ea3590fdc47392764d72"
+      },
+      {
+        "path": "tools/ruc/independent_endpoint.py",
+        "sha": "57f038412652d2f166ed0e77071237f53807eda7"
+      },
+      {
+        "path": "tools/ruc/independent_fast_oidc.mjs",
+        "sha": "8600cdde609b302a6f58db2128c1b061737182f6"
+      },
+      {
+        "path": "tools/ruc/test_independent_endpoint.py",
+        "sha": "7f865e78177b40f506ea855df718bf78d48ad0c1"
+      },
+      {
+        "path": "tools/ruc/test_independent_fast_installer.mjs",
+        "sha": "c14e210a7b6a1abe56c2eb9a1035a5d05519e4b7"
+      },
+      {
+        "path": "tools/ruc/test_independent_fast_oidc.mjs",
+        "sha": "a814f6601b8744cbc4e35682992155db9ab12b90"
+      },
+      {
+        "path": "tools/ruc/verify_independent_fast.mjs",
+        "sha": "eba75aaa8a9dea63f0dc8cebbece2b31afc86a49"
+      },
+      {
+        "path": "worker-src/00-core-observations.js",
+        "sha": "8283851f23d902dd544978f01677e3c602952b6a"
+      },
+      {
+        "path": "worker.js",
+        "sha": "50b673186b9ccba59303f91681e222d81c98cef2"
+      },
+      {
+        "path": "worker/metar-proxy.js",
+        "sha": "50b673186b9ccba59303f91681e222d81c98cef2"
+      }
+    ]
   }
 }

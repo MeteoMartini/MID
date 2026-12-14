@@ -18,6 +18,10 @@ const workerIncidents=[
  {pr:1196,base:'d989ce1450c3c14a9b09e0d77365e681ddd02c7e',stable:'720cbb39a3689ca87e307f170053fea8ffc1bde6',
   version:'0.9.85.612',baseVersion:'0.9.85.611',publisher:49376023707,installer:49376242214,source:49370035816,
   branch:'codex/v0.9.85.612-independent-worker-compatibility',workflow:'c0aa1886ceda736f9831b571d37a136e17ab7546',fileCount:15},
+ {pr:1198,base:'d415c8905de1051afc4252db3dad627295030c80',stable:'720cbb39a3689ca87e307f170053fea8ffc1bde6',
+  version:'0.9.85.613',baseVersion:'0.9.85.612',publisher:49389596040,installer:49392855635,source:49384453065,
+  publisherPath:'.github/workflows/release-train-preflight.yml',publisherHead:'6d35d56f33cbdfc336b14a1e7e6942abdc3343a6',publisherBranch:'chatgpt/v0.9.85.562-protected-recovery',publisherEvent:'workflow_dispatch',
+  branch:'codex/v0.9.85.613-native-data-cutover',workflow:'c0aa1886ceda736f9831b571d37a136e17ab7546',fileCount:48},
 ];
 function workerContext(m,stable){
  return workerIncidents.find(i=>m.operation==='recover'&&m.pr===i.pr&&m.baseSha===i.base&&(stable===undefined||stable===i.stable));
@@ -28,7 +32,7 @@ const fail=s=>{throw Error('MID_RECOVERY_WORKER_'+s)},sha=s=>typeof s==='string'
 const cache=new Map(),downloads=new Map();
 function pins(m){
  const record=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url),'utf8'));
- return m.pr===1196?record.independent:record;
+ return m.pr===1198?record.independentPages:m.pr===1196?record.independent:record;
 }
 // Preserve the runner's existing HTTPS transport, never production identity,
 // credentials, Git injection or certificate-verification bypass settings.
@@ -55,7 +59,7 @@ async function nativePhase(stage,run){try{return await run();}catch(e){const err
 // before any token minting and must never manufacture a failed merge.
 export function verifyWorkerIncidentPublisher(m,run){
  const incident=workerContext(m);
- if(!incident||m.failedBotRunId!==incident.publisher||m.sourceRunId===incident.source||!Number.isSafeInteger(m.sourceRunId)||m.sourceRunId<1||run?.id!==incident.publisher||run.run_attempt!==1||run.path!=='.github/workflows/agent-source-release.yml'||run.head_sha!==incident.stable||run.head_branch!=='main'||run.event!=='workflow_run'||run.status!=='completed'||run.conclusion!=='success'||run.repository?.id!==1305110795||run.repository.full_name!==REPO||run.head_repository?.id!==1305110795||run.head_repository.full_name!==REPO)fail('ORIGINAL_PUBLISHER');
+ if(!incident||m.failedBotRunId!==incident.publisher||m.sourceRunId===incident.source||!Number.isSafeInteger(m.sourceRunId)||m.sourceRunId<1||run?.id!==incident.publisher||run.run_attempt!==1||run.path!==(incident.publisherPath??'.github/workflows/agent-source-release.yml')||run.head_sha!==(incident.publisherHead??incident.stable)||run.head_branch!==(incident.publisherBranch??'main')||run.event!==(incident.publisherEvent??'workflow_run')||run.status!=='completed'||run.conclusion!=='success'||run.repository?.id!==1305110795||run.repository.full_name!==REPO||run.head_repository?.id!==1305110795||run.head_repository.full_name!==REPO)fail('ORIGINAL_PUBLISHER');
  return {originalPublisherRunId:incident.publisher,failedInstallerRunId:incident.installer,releaseAuthorized:false,writeAuthorized:false};
 }
 export function nativeIncident(m,stable){return Boolean(workerContext(m,stable));}
