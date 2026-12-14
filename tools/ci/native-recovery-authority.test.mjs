@@ -101,15 +101,15 @@ test('second exact counterrelease class preserves original failure, new base and
 });
 test('new base cannot be attached to historical PR1165 or an unrelated PR',()=>{for(const pr of [1165,1171]){const f=fixture();f.identity.pr=pr;f.identity.baseSha='92304ec4639aeeb4c1ac5c98d786df2d330cc9de';f.identity.workflowSha=f.identity.baseSha;assert.throws(()=>validateReleaseIdentity(f.identity),/SHAPE/);}});
 
-import {workerIncident} from './worker-counterrelease-admission.mjs';
-function workerAuthorityFixture(){
+import {workerIncident,independentWorkerIncident} from './worker-counterrelease-admission.mjs';
+function workerAuthorityFixture(incident=workerIncident,version='0.9.85.609'){
  const f=fixture(),i=f.identity,r=i.transport.recovery;
- i.pr=1191;i.version='0.9.85.609';i.baseSha=workerIncident.main;i.workflowSha=i.baseSha;
- r.stableSha=workerIncident.stable;r.predecessorRunId=workerIncident.installer;
- f.data['actions/runs/'+workerIncident.installer]={...f.data['actions/runs/48964386335'],id:workerIncident.installer,head_sha:workerIncident.merge};
- r.failedBotRunId=workerIncident.publisher;
- f.data['actions/runs/'+workerIncident.publisher]={...f.data['actions/runs/200'],id:workerIncident.publisher,head_sha:workerIncident.stable,conclusion:'success'};
- const m={operation:'recover',pr:i.pr,headSha:i.headSha,baseSha:i.baseSha,sourceRunId:i.sourceRunId,failedBotRunId:workerIncident.publisher};
+ i.pr=incident.pr;i.version=version;i.baseSha=incident.main;i.workflowSha=i.baseSha;
+ r.stableSha=incident.stable;r.predecessorRunId=incident.installer;
+ f.data['actions/runs/'+incident.installer]={...f.data['actions/runs/48964386335'],id:incident.installer,head_sha:incident.merge};
+ r.failedBotRunId=incident.publisher;
+ f.data['actions/runs/'+incident.publisher]={...f.data['actions/runs/200'],id:incident.publisher,head_sha:incident.stable,conclusion:'success'};
+ const m={operation:'recover',pr:i.pr,headSha:i.headSha,baseSha:i.baseSha,sourceRunId:i.sourceRunId,failedBotRunId:incident.publisher};
  f.data['actions/runs/300/approvals'][0].comment='MID-RECOVERY-V1 '+rootSha+' '+createHash('sha256').update(JSON.stringify(m)).digest('hex');
  return f;
 }
@@ -144,4 +144,15 @@ test('actual .609 dispatch uses fresh claims and one POST with original .608 pro
  assert.equal(f.receipts[0].releaseIdentity.transport.recovery.failedBotRunId,workerIncident.publisher);
  assert.equal(f.receipts[0].releaseIdentity.sourceRunId,100);assert.notEqual(i.sourceRunId,workerIncident.source);
  assert.equal(f.receipts[0].releaseIdentity.transport.recovery.predecessorRunId,workerIncident.installer);
+});
+
+test('.612 authority requires the exact original .611 installer and successful publisher',async()=>{
+ const f=workerAuthorityFixture(independentWorkerIncident,'0.9.85.612');
+ assert.equal(validateReleaseIdentity(f.identity),true);
+ const observed=await verifyNativeRecoveryAuthority(f);
+ assert.equal(observed.stableSha,independentWorkerIncident.stable);
+ assert.equal(observed.releaseAuthorized,false);
+ const wrong=workerAuthorityFixture(independentWorkerIncident,'0.9.85.612');
+ wrong.identity.sourceRunId=independentWorkerIncident.source;
+ await assert.rejects(verifyNativeRecoveryAuthority(wrong),/MID_NATIVE_RECOVERY_SHAPE/);
 });
