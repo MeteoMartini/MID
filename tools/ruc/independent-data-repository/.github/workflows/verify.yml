@@ -12,7 +12,7 @@ permissions:
 jobs:
   verify:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
@@ -44,7 +44,12 @@ jobs:
           job=next(j for j in jobs['jobs'] if j['name']=='data')
           assert job['status']=='completed'
           failures=[s for s in job['steps'] if s['conclusion'] in ('failure','cancelled','timed_out')]
-          assert not failures or (len(failures)==1 and failures[0]['name']=='Public pointer, immutable manifest and original byte readback' and failures[0]['conclusion']=='failure')
+          # Recovery is read-only and reruns the original public-byte AND browser
+          # gates. Never redeploy merely to retry a post-deployment observation.
+          readback_failures={'Public pointer, immutable manifest and original byte readback',
+                             'Prepare existing pinned Chromium and WebKit runtimes',
+                             'Shipped catalog reader, public CORS and old-client original bytes in real browsers'}
+          assert not failures or (len(failures)==1 and failures[0]['name'] in readback_failures and failures[0]['conclusion']=='failure')
           full=[s for s in job['steps'] if s['name']=='Full byte, lineage, freshness, Python codec and independent JS record admission' and s['conclusion']=='success']
           required=['Stage immutable snapshots and legacy-compatible atomic pointer',
                     'Fence data publication against promoted decoder changes',
@@ -81,3 +86,36 @@ jobs:
           from data_plane import verify_public
           print(json.dumps(verify_public(json.load(open('evidence/publication.json')))))
           PY
+      - name: Bind browser reader to the original admitted MID decoder
+        id: decoder
+        run: |
+          python3 - <<'PY'
+          import json,os,re
+          d=json.load(open('evidence/decoder-fence.json'))
+          sha=d.get('currentDecoderSha','')
+          assert d.get('schema')=='mid.data.decoder-fence.v1' and d.get('equivalent') is True
+          assert re.fullmatch('[a-f0-9]{40}',sha)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('sha='+sha+'\n')
+          PY
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: MeteoMartini/MID
+          ref: ${{ steps.decoder.outputs.sha }}
+          path: .mid
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.5
+          package-manager-cache: false
+      - name: Prepare existing pinned Chromium and WebKit runtimes
+        timeout-minutes: 10
+        run: node .mid/scripts/prepare-browser-runtimes.mjs
+      - name: Original public CORS and old-client browser readback without deployment
+        timeout-minutes: 5
+        run: node tools/verify_browser.mjs evidence/publication.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-data-browser-${{ github.run_id }}-${{ github.run_attempt }}
+          path: browser-proof.json
+          if-no-files-found: error
+          retention-days: 7

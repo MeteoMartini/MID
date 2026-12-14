@@ -50,3 +50,12 @@ The native lane requires the corresponding MID source to be promoted first.
 Preparation or a passing fixture suite does not qualify activation.
 
 Every dispatch binds `expected_publisher_sha` to the exact reviewed publisher main commit, checked before production work. Native geometry, chunk addresses and signed manifest bytes are independently admitted, and public Fast readback must equal the staged Fast SHA. Published issuer tokens are origin evidence, not bearer reuse; the original four-hour model and issuance windows remain binding.
+
+Published data is additionally read through the unchanged admitted MID catalog
+reader in pinned Chromium and WebKit. The bounded cross-origin probe verifies
+CORS, the immutable snapshot, complete legacy manifest equivalence, model
+freshness and two original object hashes. Its separate browser-proof artifact
+records the actual decoder and reader blob identities. It does not substitute
+for scientific admission, full public byte readback, native device testing or
+the same-origin Worker cutover gate. The existing read-only verification
+workflow can reproduce this probe without publishing or recalculating data.

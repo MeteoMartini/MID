@@ -51,7 +51,7 @@ jobs:
       stable_sha: ${{ steps.stable_revision.outputs.sha }}
       core_artifact_id: ${{ steps.core_upload.outputs.artifact-id }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
     permissions:
       contents: read
     steps:
@@ -146,7 +146,7 @@ jobs:
         env:
           MID_RUC_FORECAST_HOURS: '27'
           MID_RUC_EPS_DECODE_WORKERS: '2'
-        run: python tools/ruc/timed_command.py --timeout 2400 core-download-decode -- python tools/ruc/fetch_and_build_ruc.py --output .ruc-out
+        run: python tools/ruc/timed_command.py --timeout 3000 core-download-decode -- python tools/ruc/fetch_and_build_ruc.py --output .ruc-out
       - name: Vollständige RUC-Kernbytes vor dem Jobwechsel SHA-gebunden prüfen
         if: steps.freshness.outputs.should_run == 'true'
         run: |

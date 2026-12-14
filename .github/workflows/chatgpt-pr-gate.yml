@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-24.04
     # RUC admission and source build/iOS/packaging stay here; disjoint
     # regression tests run in four independent, required core_regressions jobs.
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: read
 
@@ -180,7 +180,10 @@ jobs:
         # Bounded three-run original GRIB/full-map/composite proof. The extra
         # native codec/contour admission runs as an additional, required
         # parallel source-gate job; it is never removed or treated as optional.
-        timeout-minutes: 20
+        # Original 49337209597: one complete run took 937.05s. Three real
+        # runs on two workers require at least two waves (~31.3m); 35m matches
+        # the existing independent native admission. All assertions remain.
+        timeout-minutes: 35
         run: |
           python tools/ruc/ruc_horizon_probe.py --output ruc-horizon-evidence --runs 3 --candidate-count 6
           node scripts/verify-ruc-composites.mjs ruc-horizon-evidence
