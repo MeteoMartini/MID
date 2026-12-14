@@ -911,6 +911,8 @@ test('manual preflight keeps planning read-only and isolates owner-approved main
  assert.match(qualification,/inputs.mode == 'qualify-recovery'/);
  assert.match(qualification,/github.ref == 'refs\/heads\/chatgpt\/v0.9.85.607-consumed-source-recovery'/);
  assert.match(qualification,/permissions:\n      contents: read/);
+ assert.ok(qualification.includes('ref: ${{ github.sha }}'));
+ assert.ok(qualification.includes('persist-credentials: false'));
  assert.doesNotMatch(qualification,/secrets\.|create-github-app-token|: write|environment:/);
  const validate=job('validate'),plan=job('recovery_plan'),recovery=job('protected_recovery'),image=job('protected_ab_image');
  assert.match(validate,/if: inputs.mode == 'manifest' \|\| inputs.mode == 'discover'/);
