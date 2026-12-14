@@ -765,3 +765,6 @@ test('current Installer workflow mirrors have an explicitly reviewed inert and c
 await import('../tools/ci/native-recovery-authority.test.mjs');
 
 await import('../tools/ci/consumed-source-recovery.test.mjs');
+
+// Publisher metadata rendezvous; native Source and A/B remain independent.
+await import('../tools/ci/publisher-gate-fanin.test.mjs');

@@ -5,6 +5,7 @@ on:
   workflow_run:
     workflows:
       - MID ChatGPT/Codex Source-PR Gate
+      - MID Build Parity Qualification
     types:
       - completed
     branches:
@@ -13,6 +14,8 @@ on:
 
 permissions:
   contents: read
+  actions: read
+  pull-requests: read
 
 concurrency:
   group: mid-agent-source-release
@@ -33,7 +36,28 @@ jobs:
     timeout-minutes: 15
 
     steps:
+      # workflow_run executes this workflow from the protected default branch.
+      # Pin the reviewguard to the workflow's immutable commit, never a PR head
+      # or the independently lagging mid-stable ref during Installer promotion.
+      - name: SHA-gebundenen Reviewguard des ausgeführten Workflows laden
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+
+      - name: Node.js 22 für Review-Readback
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.5
+
+      - name: Source und A/B vor jeder Schreibberechtigung zusammenführen
+        id: wakeup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/ci/publisher-gate-fanin.mjs
+
       - name: MID Release Bot Token erzeugen
+        if: steps.wakeup.outputs.ready == 'true'
         id: release_app_token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
         with:
@@ -47,12 +71,13 @@ jobs:
           permission-workflows: write
 
       - name: Geprüften PR robust identifizieren
+        if: steps.wakeup.outputs.ready == 'true'
         id: pr
         shell: bash
         env:
           GH_TOKEN: ${{ steps.release_app_token.outputs.token }}
-          RUN_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
-          RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_HEAD_BRANCH: ${{ steps.wakeup.outputs.branch }}
+          RUN_HEAD_SHA: ${{ steps.wakeup.outputs.head_sha }}
           RELEASE_BOT_SLUG: ${{ steps.release_app_token.outputs.app-slug }}
         run: |
           set -euo pipefail
@@ -147,33 +172,19 @@ jobs:
           echo "number=${pr_number}" >> "$GITHUB_OUTPUT"
           echo "head_sha=${head_sha}" >> "$GITHUB_OUTPUT"
 
-      # workflow_run executes this workflow from the protected default branch.
-      # Pin the reviewguard to the workflow's immutable commit, never a PR head
-      # or the independently lagging mid-stable ref during Installer promotion.
-      - name: SHA-gebundenen Reviewguard des ausgeführten Workflows laden
-        if: steps.pr.outputs.eligible == 'true' && steps.pr.outputs.already_merged != 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.workflow_sha }}
-          persist-credentials: false
-
-      - name: Node.js 22 für Review-Readback
-        if: steps.pr.outputs.eligible == 'true' && steps.pr.outputs.already_merged != 'true'
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22.23.5
-
       - name: Geprüften Agent-PR automatisch zusammenführen
         if: steps.pr.outputs.eligible == 'true' && steps.pr.outputs.already_merged != 'true'
         id: merge
         shell: bash
         env:
           GH_TOKEN: ${{ steps.release_app_token.outputs.token }}
+          SOURCE_RUN_ID: ${{ steps.wakeup.outputs.source_run_id }}
+          SOURCE_ATTEMPT: ${{ steps.wakeup.outputs.source_attempt }}
           PR_NUMBER: ${{ steps.pr.outputs.number }}
           EXPECTED_HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
-          EXPECTED_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          EXPECTED_BRANCH: ${{ steps.wakeup.outputs.branch }}
           # Compare current main/Stable against the Source-PR gate's PR base.
-          EXPECTED_SOURCE_BASE_SHA: ${{ github.event.workflow_run.pull_requests[0].base.sha }}
+          EXPECTED_SOURCE_BASE_SHA: ${{ steps.wakeup.outputs.base_sha }}
           EXPECTED_WORKFLOW_SHA: ${{ github.workflow_sha }}
           RELEASE_BOT_SLUG: ${{ steps.release_app_token.outputs.app-slug }}
         run: |
@@ -272,8 +283,8 @@ jobs:
         env:
           EXPECTED_MERGE_SHA: ${{ steps.merge.outputs.merge_sha || steps.pr.outputs.merge_sha }}
           EXPECTED_HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
-          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
-          SOURCE_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          SOURCE_RUN_ID: ${{ steps.wakeup.outputs.source_run_id }}
+          SOURCE_ATTEMPT: ${{ steps.wakeup.outputs.source_attempt }}
           PR_NUMBER: ${{ steps.pr.outputs.number }}
         run: node mid-dispatch-trusted/tools/ci/native-installer-dispatch.mjs select "$GITHUB_WORKSPACE"
 
@@ -398,8 +409,8 @@ jobs:
           EXPECTED_PACKAGE_SHA: ${{ steps.package.outputs.package_sha || steps.pr.outputs.package_sha }}
           EXPECTED_MERGE_SHA: ${{ steps.merge.outputs.merge_sha || steps.pr.outputs.merge_sha }}
           EXPECTED_HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
-          EXPECTED_BRANCH: ${{ github.event.workflow_run.head_branch }}
-          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+          EXPECTED_BRANCH: ${{ steps.wakeup.outputs.branch }}
+          SOURCE_RUN_ID: ${{ steps.wakeup.outputs.source_run_id }}
           PR_NUMBER: ${{ steps.pr.outputs.number }}
           RELEASE_BOT_SLUG: ${{ steps.release_app_token.outputs.app-slug }}
         working-directory: mid-dispatch-trusted

@@ -245,3 +245,8 @@ Fachliche Nichtänderung: keine Ausweitung über die bereits qualifizierten +27 
 
 ## MID Adaptive Release Pipeline (08.12.2026)
 Die Koordination nach `docs/releases/MID_RELEASE_TRAIN_PREPARATION.md` wahrt den eigenständigen bestehenden Datenaufbereitungs-/Publikationsvertrag, ohne einen zweiten App-Release-Train zu schaffen. RUC-Vorbereitung kann innerhalb vorhandener Guards unabhängig arbeiten; Veröffentlichung bleibt an aktuelles Stable, den bestehenden kurzen Pages-Lock, vollständige Originaldaten-/Byte-/Decoder-/Health-/Frische-/Budgetprüfung und atomare Pointer gebunden. Ein laufender App-Release bleibt für konkurrierende Datenpublikation der vertraglich vorgesehene sichere No-op. Keine zusätzliche Quelle, keine Veränderung meteorologischer Werte, Lizenz-, Daten- oder Budgetgrenzen ohne gesonderte qualifizierte Entscheidung.
+
+
+## Independent public data publication (A + C + D, 13 December 2026)
+
+The staged data-only publication contract is defined in `MID_INDEPENDENT_DATA_PLANE_CONTRACT.md`. Only after its native acceptance and promoted activation may independent RUC data use the separate `MeteoMartini/MID-Data` Pages target/lease, version `ruc-schema-v1` and immutable snapshot/pointer protocol. This mode supersedes the app-shell assembly, idle-Main and shared `mid-pages` requirements for data publication only; it creates no second application release train. Default/legacy and shadow mode retain existing app-site data preservation. No schema label, documentation update or configuration flag alone proves cutover, grants new access, or relaxes scientific, security, cost or release gates.

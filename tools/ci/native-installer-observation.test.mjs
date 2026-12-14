@@ -115,7 +115,7 @@ test('native recovery may reobserve but cannot replay a failed Installer',async(
 });
 
 test('native setup-node pin successor remains observation-only with original claims and raw Git',async()=>{
- const bytes=Buffer.from(readFileSync(new URL('../../ci/github/staged/native-install-mid.yml',import.meta.url),'utf8').replaceAll('actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0','actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0'));
+ const bytes=Buffer.from(readFileSync(new URL('./fixtures/native-install-mid-before-data-plane.yml',import.meta.url),'utf8').replaceAll('actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0','actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0'));
  assert.equal(h('sha1',Buffer.concat([Buffer.from('blob '+bytes.length+'\0'),bytes])),'276f70cdf8e02c58b58a34c70200ca8b162cfeaf');
  const f=fixture('promoted',bytes);try{
   const r=await observeNativeInstallerDispatch(f.args);

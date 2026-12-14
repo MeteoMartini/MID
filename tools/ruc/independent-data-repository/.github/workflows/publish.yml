@@ -1,0 +1,306 @@
+name: MID independent RUC data
+on:
+  workflow_dispatch:
+    inputs:
+      lane:
+        description: Independent full or native Fast data lane
+        required: true
+        default: full
+        type: choice
+        options: [full, fast]
+      producer_run_id:
+        description: Original MID preprocessing run with successful prepare and sealed artifact
+        required: false
+        type: string
+      publish:
+        description: Publish verified data after the read-only qualification
+        required: true
+        default: false
+        type: boolean
+      rollback_expected:
+        description: Explicit rollback only; exact currently public immutable manifest SHA-256
+        required: false
+        default: ''
+        type: string
+      rollback_run_id:
+        description: Fast recovery only; exact original deployed MID-Data publication run
+        required: false
+        default: ''
+        type: string
+      rollback_fast_expected:
+        description: Fast recovery only; exact currently public Fast immutable manifest SHA-256
+        required: false
+        default: ''
+        type: string
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: mid-data-pages
+  queue: max
+  cancel-in-progress: false
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tools -p 'test_*.py' -v
+  data:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.lane == 'fast' && 45 || 30 }}
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate data-only lane and exact recovery identities
+        env:
+          DATA_LANE: ${{ inputs.lane || 'full' }}
+          PRODUCER_RUN_ID: ${{ inputs.producer_run_id }}
+          ROLLBACK_EXPECTED: ${{ inputs.rollback_expected }}
+          ROLLBACK_RUN_ID: ${{ inputs.rollback_run_id }}
+          ROLLBACK_FAST_EXPECTED: ${{ inputs.rollback_fast_expected }}
+        run: |
+          python3 - <<'PYCODE'
+          import os,re
+          v=os.environ;lane=v['DATA_LANE'];assert lane in ('full','fast')
+          number=lambda s:bool(re.fullmatch('[1-9][0-9]{0,19}',s))
+          sha=lambda s:bool(re.fullmatch('[a-f0-9]{64}',s))
+          if lane=='full':
+              assert number(v['PRODUCER_RUN_ID']) and not v['ROLLBACK_RUN_ID'] and not v['ROLLBACK_FAST_EXPECTED']
+              assert not v['ROLLBACK_EXPECTED'] or sha(v['ROLLBACK_EXPECTED'])
+          else:
+              assert not v['PRODUCER_RUN_ID']
+              if v['ROLLBACK_RUN_ID']:
+                  assert number(v['ROLLBACK_RUN_ID']) and sha(v['ROLLBACK_EXPECTED']) and sha(v['ROLLBACK_FAST_EXPECTED'])
+              else:assert not v['ROLLBACK_EXPECTED'] and not v['ROLLBACK_FAST_EXPECTED']
+          PYCODE
+      - name: Pin promoted MID source without requiring idle Main
+        id: stable
+        run: |
+          set -euo pipefail
+          sha="$(gh api repos/MeteoMartini/MID/git/ref/heads/mid-stable --jq .object.sha)"
+          [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: MeteoMartini/MID
+          ref: ${{ steps.stable.outputs.sha }}
+          path: .mid
+          persist-credentials: false
+          fetch-depth: 128
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+      - name: Authenticate immutable source artifacts and original successful prepare
+        id: producer
+        if: inputs.lane != 'fast'
+        env:
+          PRODUCER_RUN_ID: ${{ inputs.producer_run_id }}
+        working-directory: .mid
+        run: |
+          set -euo pipefail
+          [[ "$PRODUCER_RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          python3 tools/ruc/prepared_snapshot.py resolve --run-id "$PRODUCER_RUN_ID" > ../producer.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: inputs.lane != 'fast'
+        with:
+          repository: MeteoMartini/MID
+          run-id: ${{ steps.producer.outputs.producer_run_id }}
+          artifact-ids: ${{ steps.producer.outputs.data_artifact_id }}
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+          merge-multiple: true
+          path: snapshot
+      - name: Full byte, lineage, freshness, Python codec and independent JS record admission
+        if: inputs.lane != 'fast'
+        env:
+          SOURCE_RUN: ${{ steps.producer.outputs.producer_run_id }}
+          SOURCE_EVENT: ${{ steps.producer.outputs.producer_event_sha }}
+          SOURCE_ATTEMPT: ${{ steps.producer.outputs.producer_run_attempt }}
+        working-directory: .mid
+        run: |
+          set -euo pipefail
+          python3 tools/ruc/prepared_snapshot.py admit --snapshot ../snapshot --run-id "$SOURCE_RUN" --event-sha "$SOURCE_EVENT" --attempt "$SOURCE_ATTEMPT" --independent-event-lineage > ../admission.json
+          node tools/ruc/verify_prepared_snapshot.mjs ../snapshot > ../js-admission.json
+      - name: Bind recoverable original archive
+        if: inputs.lane != 'fast'
+        env:
+          ARTIFACT_ID: ${{ steps.producer.outputs.data_artifact_id }}
+        run: |
+          gh api "repos/MeteoMartini/MID/actions/artifacts/$ARTIFACT_ID" > artifact.json
+          python3 - <<'PY'
+          import json,hashlib
+          a=json.load(open('artifact.json'));p=json.load(open('producer.json'))
+          assert a['expired'] is False and a['digest'].startswith('sha256:')
+          archive={'id':a['id'],'digest':a['digest'],'runId':int(p['producer_run_id']),
+                   'attempt':int(p['producer_run_attempt']),
+                   'manifestSha256':hashlib.sha256(open('snapshot/latest.json','rb').read()).hexdigest()}
+          json.dump(archive,open('archive.json','w'))
+          PY
+      - name: Native Fast from promoted original MID science without application build
+        if: inputs.lane == 'fast' && inputs.rollback_run_id == ''
+        id: fast_science
+        working-directory: .mid
+        run: |
+          set -euo pipefail
+          test -f MID_INDEPENDENT_DATA_PLANE_CONTRACT.md
+          test -f tools/ruc/independent_fast_oidc.mjs
+          python3 -m pip install --disable-pip-version-check -r tools/ruc/requirements-pages.txt
+          python3 -m eccodes selfcheck
+          python3 tools/ruc/test_ruc_fast_run_selector.py
+          python3 tools/ruc/test_ruc_fast_lane_producer.py
+          python3 tools/ruc/test_ruc_fast_pointer_staging.py
+          python3 tools/ruc/ruc_fast_run_selector.py > ../fast-selection.json
+          run="$(python3 -c "import json; p=json.load(open('../fast-selection.json')); print(p['directoryCandidateRun'] or '')")"
+          if [ -z "$run" ]; then
+            echo 'candidate=false' >> "$GITHUB_OUTPUT"
+            echo 'No complete native Fast directory candidate; public data unchanged.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          RUN="$run" python3 - <<'PYCODE'
+          import os,sys,json
+          sys.path.insert(0,'../tools')
+          from data_plane import previous_pointer
+          old=previous_pointer();prior=json.loads(old[0]).get('fastSnapshot') if old else None
+          ready=bool(not prior or os.environ['RUN']>prior['run'])
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('candidate='+('true' if ready else 'false')+'\n')
+          PYCODE
+          if grep -q '^candidate=false$' "$GITHUB_OUTPUT"; then
+            echo 'No newer original Fast model; no GRIB download, staging or publication.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          python3 tools/ruc/ruc_fast_lane_producer.py --run "$run" --stage fast-grib --output fast-candidate
+          python3 tools/ruc/ruc_fast_pointer_staging.py --candidate fast-candidate --output fast-native
+          cp fast-native/ruc/fast/latest.json ../fast-native-manifest.json
+          cp fast-candidate/fast-candidate.json ../fast-source-grib-manifest.json
+          python3 tools/ruc/ruc_fast_pages_chunker.py --shadow fast-native --output ../fast-package --gzip > ../fast-chunk-proof.json
+      - name: Resolve original independent data baseline for Fast preservation
+        if: inputs.lane != 'fast' || inputs.rollback_run_id != '' || steps.fast_science.outputs.candidate == 'true'
+        id: baseline
+        run: |
+          python3 tools/independent_pages_base.py > data-baseline.json
+          python3 - <<'PYCODE'
+          import json,os
+          p=json.load(open('data-baseline.json'))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write(f"artifact_id={p['artifact_id']}\nrun_id={p['run_id']}\n")
+          PYCODE
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: inputs.lane != 'fast' || inputs.rollback_run_id != '' || steps.fast_science.outputs.candidate == 'true'
+        with:
+          artifact-ids: ${{ steps.baseline.outputs.artifact_id }}
+          run-id: ${{ steps.baseline.outputs.run_id }}
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+          merge-multiple: true
+          path: data-baseline
+      - name: Resolve explicit original Fast rollback archive without replaying deployment
+        if: inputs.lane == 'fast' && inputs.rollback_run_id != ''
+        id: rollback_archive
+        env:
+          ROLLBACK_RUN_ID: ${{ inputs.rollback_run_id }}
+        run: |
+          python3 tools/independent_pages_base.py --run-id "$ROLLBACK_RUN_ID" > rollback-selection.json
+          python3 - <<'PYCODE'
+          import os,json
+          p=json.load(open('rollback-selection.json'))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write(f"artifact_id={p['artifact_id']}\nrun_id={p['run_id']}\n")
+          PYCODE
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: inputs.lane == 'fast' && inputs.rollback_run_id != ''
+        with:
+          artifact-ids: ${{ steps.rollback_archive.outputs.artifact_id }}
+          run-id: ${{ steps.rollback_archive.outputs.run_id }}
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+          merge-multiple: true
+          path: rollback-baseline
+      - name: Stage immutable snapshots and legacy-compatible atomic pointer
+        if: inputs.lane != 'fast' || inputs.rollback_run_id != '' || steps.fast_science.outputs.candidate == 'true'
+        env:
+          ROLLBACK_EXPECTED: ${{ inputs.rollback_expected }}
+          ROLLBACK_RUN_ID: ${{ inputs.rollback_run_id }}
+          ROLLBACK_FAST_EXPECTED: ${{ inputs.rollback_fast_expected }}
+          MID_DECODER_SHA: ${{ steps.stable.outputs.sha }}
+          DATA_LANE: ${{ inputs.lane || 'full' }}
+        run: python3 tools/assemble_site.py --lane "$DATA_LANE"
+      - name: Independently verify original rollback issuer before current re-admission
+        if: inputs.lane == 'fast' && inputs.rollback_run_id != ''
+        run: node tools/verify_rollback_proof.mjs
+      - name: Independent shipped JavaScript Fast record and UTC admission
+        if: inputs.lane == 'fast' && (inputs.rollback_run_id != '' || steps.fast_science.outputs.candidate == 'true')
+        run: node tools/verify_fast.mjs > js-admission.json
+      - name: Sign independent native Fast original manifest with exact GitHub issuer authority
+        if: inputs.lane == 'fast' && (inputs.rollback_run_id != '' || steps.fast_science.outputs.candidate == 'true')
+        env:
+          MID_DECODER_SHA: ${{ steps.stable.outputs.sha }}
+        run: |
+          node tools/build_fast_proof.mjs
+          python3 - <<'PYCODE'
+          import json,sys
+          sys.path.insert(0,'tools')
+          from fast_plane import bind_fast
+          p=json.load(open('publication.json'));p.update(bind_fast('site'))
+          json.dump(p,open('publication.json','w'))
+          PYCODE
+      - name: Fence data publication against promoted decoder changes
+        if: inputs.lane != 'fast' || inputs.rollback_run_id != '' || steps.fast_science.outputs.candidate == 'true'
+        env:
+          EXPECTED_STABLE: ${{ steps.stable.outputs.sha }}
+        run: |
+          set -euo pipefail
+          python3 tools/fence_decoder.py > decoder-fence.json
+          # Main may be publishing a newer app. We do not write its site or refs.
+          test "$(gh api repos/MeteoMartini/MID-Data/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.lane != 'fast' || inputs.rollback_run_id != '' || steps.fast_science.outputs.candidate == 'true'
+        with:
+          name: mid-data-qualification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            producer.json
+            admission.json
+            js-admission.json
+            artifact.json
+            publication.json
+            decoder-fence.json
+            fast-native-manifest.json
+            fast-source-grib-manifest.json
+            fast-admission.json
+            fast-selection.json
+            rollback-selection.json
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: inputs.publish && (inputs.lane != 'fast' || inputs.rollback_run_id != '' || steps.fast_science.outputs.candidate == 'true')
+        with:
+          path: site
+          name: mid-data-pages-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 2
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        if: inputs.publish && (inputs.lane != 'fast' || inputs.rollback_run_id != '' || steps.fast_science.outputs.candidate == 'true')
+        id: deploy
+        with:
+          artifact_name: mid-data-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Public pointer, immutable manifest and original byte readback
+        if: inputs.publish && (inputs.lane != 'fast' || inputs.rollback_run_id != '' || steps.fast_science.outputs.candidate == 'true')
+        run: |
+          python3 - <<'PY'
+          import sys,json
+          sys.path.insert(0,'tools')
+          from data_plane import verify_public
+          print(json.dumps(verify_public(json.load(open('publication.json')))))
+          PY

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {execFileSync,spawn} from 'node:child_process';
+import {readFileSync} from 'node:fs';
 import {inspectReviewHaltMetadata,verifyReviewHaltArchive,collectReviewHaltEvidence,collectReviewMitigationEvidence} from './review-halt-consumer.mjs';
 import {executeReviewRepair,validateRepairPatch,githubConnectorRepairTransport} from './review-repair-executor.mjs';
 const repo='MeteoMartini/MID',rid=1305110795,identity={id:rid,full_name:repo},base='a'.repeat(40),head='b'.repeat(40),branch='chatgpt/test',t0='2026-11-29T20:00:00Z',t1='2026-11-29T20:01:00Z',t2='2026-11-29T20:02:00Z',t3='2026-11-29T20:03:00Z';
@@ -27,6 +28,21 @@ const guard=()=>({ok:false,mergeAuthorized:false,releaseAuthorized:false,observe
 function input(f,mutate){let reads=0,downloads=0,guards=0;const map={'actions/runs/89':'source','actions/runs/89/attempts/1':'sourceAttempt','actions/runs/90':'bot','actions/runs/90/attempts/2':'botAttempt','actions/runs/90/attempts/2/jobs?per_page=100':'jobs','actions/runs/90/artifacts?per_page=100':'artifacts','pulls/42':'pr','branches/main':'main','branches/mid-stable':'stable'};
  return {sourceRunId:89,botRunId:90,get:async p=>{reads++;assert.ok(Object.hasOwn(map,p));return structuredClone(f[map[p]]);},download:async id=>{downloads++;assert.equal(id,101);return f.archive;},freshGuard:async()=>{guards++;if(mutate)mutate(f);return guard();},counts:()=>({reads,downloads,guards})};}
 test('real ZIP bytes, metadata, fresh guard and final readback bind exact attempt; no authority',async()=>{const f=fixture(),m=inspectReviewHaltMetadata(f);assert.equal(m.state,'HALT_ARTIFACT_METADATA_OBSERVED');assert.deepEqual(verifyReviewHaltArchive(m,f.archive),receipt());const x=input(f),r=await collectReviewHaltEvidence(x);assert.equal(r.state,'REVIEW_HALT_EVIDENCE_MATCHED');assert.equal(r.botJobId,100);assert.equal(r.archiveDigestVerified,true);assert.equal(r.nativeLockVerified,false);assert.equal(r.appIdentityVerified,false);for(const k of Object.keys(authority))assert.equal(r[k],false);assert.deepEqual(x.counts(),{reads:18,downloads:1,guards:1});});
+test('actual shipped fan-in step order retains complete halt artifact/consumer validation and strict countercases',async()=>{
+ const f=fixture(),workflow=readFileSync(new URL('../../.github/workflows/agent-source-release.yml',import.meta.url),'utf8');
+ const names=[...workflow.matchAll(/^      - name: (.+)$/gm)].map(m=>m[1]);
+ const outcomes=new Map(f.jobs.jobs[0].steps.map(s=>[s.name,s.conclusion]));outcomes.set('Source und A/B vor jeder Schreibberechtigung zusammenführen','success');
+ const steps=names.flatMap((name,i)=>outcomes.has(name)?[{name,number:i+1,status:'completed',conclusion:outcomes.get(name)}]:[]);
+ f.jobs.jobs[0].steps=steps;assert.equal(inspectReviewHaltMetadata(f).state,'HALT_ARTIFACT_METADATA_OBSERVED');
+ assert.equal((await collectReviewHaltEvidence(input(f))).state,'REVIEW_HALT_EVIDENCE_MATCHED');
+ for(const mutate of [
+  s=>s.find(x=>x.name==='Source und A/B vor jeder Schreibberechtigung zusammenführen').conclusion='failure',
+  s=>s.find(x=>x.name==='Source und A/B vor jeder Schreibberechtigung zusammenführen').conclusion='skipped',
+  s=>{const a=s.find(x=>x.name==='MID Release Bot Token erzeugen'),b=s.find(x=>x.name==='Source und A/B vor jeder Schreibberechtigung zusammenführen');[a.number,b.number]=[b.number,a.number]},
+  s=>s.splice(s.findIndex(x=>x.name==='Strukturierte Review-Halt-Quittung archivieren'),1)
+ ]){const x=structuredClone(f);mutate(x.jobs.jobs[0].steps);assert.equal(inspectReviewHaltMetadata(x).state,'HOLD')}
+ const actor=structuredClone(f);actor.bot.actor={id:999};actor.botAttempt.actor={id:999};assert.equal(inspectReviewHaltMetadata(actor).state,'HOLD');
+});
 test('missing artifact stops before download',async()=>{const f=fixture();f.artifacts={total_count:0,artifacts:[]};const x=input(f),r=await collectReviewHaltEvidence(x);assert.equal(r.reason,'MISSING_HALT_ARTIFACT');assert.deepEqual(x.counts(),{reads:9,downloads:0,guards:0});});
 test('foreign attempt, actor, PR, artifact or job state fail closed',()=>{for(const mutate of [f=>f.sourceAttempt.run_attempt=2,f=>f.botAttempt.actor.id=456,f=>f.pr.head.sha=base,f=>f.stable.commit.sha=head,f=>f.artifacts.total_count=2,f=>f.artifacts.artifacts[0].workflow_run.id=89,f=>f.artifacts.artifacts[0].expired=true,f=>f.artifacts.artifacts[0].digest='unknown',f=>f.jobs.jobs[0].run_attempt=1,f=>f.jobs.jobs[0].steps[6].conclusion='failure',f=>f.jobs.jobs[0].steps[8].conclusion='success',f=>f.jobs.jobs[0].steps[0].number=2]){const f=fixture();mutate(f);assert.equal(inspectReviewHaltMetadata(f).state,'HOLD');}});
 test('rejects altered, extra, traversing, symlink, oversized and noncanonical receipt bytes',()=>{for(const a of [zip(bytes(receipt()),'extra'),zip(bytes(receipt()),'traversal'),zip(bytes(receipt()),'symlink'),zip(Buffer.alloc(8193,65)),zip(Buffer.from(JSON.stringify(receipt()))),zip(bytes({...receipt(),writeAuthorized:true})),zip(bytes({...receipt(),sourceAttempt:2})),zip(Buffer.from('{"schema":"bad",'+JSON.stringify(receipt()).slice(1)+'\n'))]){const f=fixture(a);assert.equal(verifyReviewHaltArchive(inspectReviewHaltMetadata(f),a),null);}const f=fixture(),a=Buffer.from(f.archive);a[5]^=1;assert.equal(verifyReviewHaltArchive(inspectReviewHaltMetadata(f),a),null);});

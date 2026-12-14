@@ -50,7 +50,10 @@ export function planPublisherWakeup({wake,liveRun,inventory,pr,main,stable,synth
       const chosen=selectABRun(abs,{headSha:head,prNumber:pr.number,workflowId:ab.id});
       if(!chosen?.latest||JSON.stringify(fingerprint(chosen.latest))!==JSON.stringify(fingerprint(a)))return out('HOLD_AB_SELECTION');
     }
-    const all=rows.map(fingerprint).sort((a,b)=>a[0]-b[0]);
+    // Unrelated unit/telemetry completion cannot strand two already successful
+    // gate events. Bind its immutable membership; bind full state only for the
+    // two actual release prerequisites. New membership/attempt still HOLDs.
+    const all=rows.map(r=>related(r,source)||related(r,ab)?fingerprint(r):[r.id,r.workflow_id,r.path,r.run_number??null,r.run_attempt??null,r.event??null,r.head_sha]).sort((a,b)=>a[0]-b[0]);
     const fileIdentity=files.map(f=>[f.filename,f.previous_filename??null,f.status,f.sha??null]).sort((a,b)=>a[0].localeCompare(b[0]));
     return out('PUBLISHER_WAKEUP_PRECHECK_ONLY',{prNumber:pr.number,prId:pr.id,branch,headSha:head,baseSha:base,syntheticSha:synthetic.sha,syntheticTree:synthetic.tree.sha,sourceRunId:s.id,sourceAttempt:s.run_attempt,abRunId:a?.id??null,abAttempt:a?.run_attempt??null,wakeRunId:wake.id,wakeAttempt:wake.run_attempt,matchedPaths:[...matched].sort(),inventoryFingerprint:JSON.stringify(all),filesFingerprint:JSON.stringify(fileIdentity)});
   }catch{return out('HOLD_UNVERIFIED');}
