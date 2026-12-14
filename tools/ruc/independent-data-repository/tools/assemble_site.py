@@ -92,6 +92,8 @@ def assemble(lane):
     size=sum(p.stat().st_size for p in Path('site').rglob('*') if p.is_file())
     if size>=LIMIT:raise ValueError('independent full/Fast site budget')
     if read_public('latest.json')!=old[0]:raise ValueError('data root changed before commit')
+    publication['previousRootSha256']=digest(old[0])
+    publication['rootSha256']=digest(Path('site/latest.json').read_bytes())
     publication['siteBytes']=size
     Path('publication.json').write_bytes(packed(publication))
 

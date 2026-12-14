@@ -1,4 +1,4 @@
-import {qualifyWorkerCounterrelease,workerIncident,independentWorkerIncident} from './worker-counterrelease-admission.mjs';
+import {qualifyWorkerCounterrelease,workerIncident,independentWorkerIncident,independentPagesIncident} from './worker-counterrelease-admission.mjs';
 import {qualifyNativeCounterrelease,counterrelease} from './native-counterrelease-admission.mjs';
 // Read-only qualification admission for the single failed native cutover.
 // This grants no merge, dispatch, retry, claim or promotion authority.
@@ -19,7 +19,7 @@ export function verifyQualificationWorkflow(a,b){
  return true;
 }
 export async function qualifyNativeRepair({get,head,synthetic,prNumber,event}){
- if(prNumber===workerIncident.pr||prNumber===independentWorkerIncident.pr)return qualifyWorkerCounterrelease({get,head,synthetic,prNumber,event});
+ if(prNumber===workerIncident.pr||prNumber===independentWorkerIncident.pr||prNumber===independentPagesIncident.pr)return qualifyWorkerCounterrelease({get,head,synthetic,prNumber,event});
  if(prNumber===counterrelease.pr)return qualifyNativeCounterrelease({get,head,synthetic,prNumber,event});
  if(typeof get!=='function'||!sha(head)||!sha(synthetic)||prNumber!==incident.pr||event!=='pull_request')fail('CONTEXT');
  const observe=async()=>{

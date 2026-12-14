@@ -127,6 +127,15 @@ if(process.env.MID_RUC_DATA_PLANE_MODE==='independent-v1'){
  }
  if(!flags.includes('fetch_redirect_error'))config.compatibility_flags=[...flags,'fetch_redirect_error'];
  config.vars={...(config.vars||{}),MID_RUC_DATA_PLANE_MODE:'independent-v1',MID_DWD_RUC_STATIC_BASE_URL:'https://meteomartini.github.io/MID-Data/',MID_RUC_DATA_PUBLISHER_SHA:authority.publisherSha};
+ if(authority.previousFast!==undefined){
+  const prior=authority.previousFast,keys=['publisherSha','decoderSha','manifestSha256','run','runId','runAttempt'];
+  if(!prior||typeof prior!=='object'||Array.isArray(prior)||Object.keys(prior).sort().join(',')!==keys.sort().join(',')||
+     !/^[a-f0-9]{40}$/.test(prior.publisherSha??'')||prior.publisherSha===authority.publisherSha||
+     !/^[a-f0-9]{40}$/.test(prior.decoderSha??'')||!/^[a-f0-9]{64}$/.test(prior.manifestSha256??'')||
+     !/^20\d\d-\d\d-\d\dT\d\d:00$/.test(prior.run??'')||!Number.isSafeInteger(prior.runId)||prior.runId<1||
+     !Number.isSafeInteger(prior.runAttempt)||prior.runAttempt<1)throw Error('Independent previous Fast identity invalid');
+  config.vars.MID_RUC_DATA_PREVIOUS_FAST=JSON.stringify(prior);
+ }else config.vars.MID_RUC_DATA_PREVIOUS_FAST='';
 }else{
  const mode=process.env.MID_RUC_DATA_PLANE_MODE||'';
  if(!['','shadow-v1'].includes(mode))throw Error('Unknown data plane mode');

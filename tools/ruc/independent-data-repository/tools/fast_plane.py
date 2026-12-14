@@ -103,10 +103,12 @@ def bind_fast(site,*,expected_full_pointer=None):
     h=digest(raw);key='snapshots/fast-'+h+'.json';(site/key).write_bytes(raw)
     pointer['fastSnapshot']={'key':key,'sha256':h,'bytes':len(raw),'run':manifest['run'],
         'proofSha256':digest(proof),'proofBytes':len(proof)}
-    (site/'latest.json').write_bytes(packed(pointer))
+    root=packed(pointer)
+    (site/'latest.json').write_bytes(root)
     size=sum(p.stat().st_size for p in site.rglob('*') if p.is_file())
     if size>=LIMIT:raise ValueError('Full/Fast union exceeds existing data-site budget')
-    return {'fastRun':manifest['run'],'fastSha256':h,'fastObjects':len(rows),'siteBytes':size,'appBuild':False}
+    return {'fastRun':manifest['run'],'fastSha256':h,'fastObjects':len(rows),'rootSha256':digest(root),
+            'siteBytes':size,'appBuild':False}
 
 
 def verify_public_fast(pointer,fetch=read_public):

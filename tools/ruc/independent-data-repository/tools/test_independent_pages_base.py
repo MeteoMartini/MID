@@ -21,6 +21,18 @@ class OriginalDataBaseTests(unittest.TestCase):
   for change in [lambda d:d['actions/runs/7']['head_repository'].update(full_name='foreign/repo'),lambda d:d['actions/runs/7/attempts/1/jobs?per_page=100']['jobs'][0]['steps'][0].update(conclusion='failure'),lambda d:d['actions/runs/7/attempts/1/jobs?per_page=100']['jobs'][0].update(run_attempt=2),lambda d:d['actions/runs/7/artifacts?per_page=100']['artifacts'][0].update(expired=True),lambda d:d['actions/runs/7/attempts/1/jobs?per_page=100'].update(total_count=2)]:
    d=copy.deepcopy(original);change(d)
    with self.assertRaises(ValueError):resolve(d.__getitem__,run_id=7)
+ def test_failed_newer_deployment_is_not_a_baseline_and_cannot_hide_actual_qualified_original(self):
+  failed=copy.deepcopy(self.data['actions/runs/7']);failed['id']=9
+  self.data['actions/runs?event=workflow_dispatch&per_page=100']['workflow_runs'].insert(0,failed)
+  jobs=copy.deepcopy(self.data['actions/runs/7/attempts/1/jobs?per_page=100']);jobs['jobs'][0]['run_id']=9;jobs['jobs'][0]['steps'][-1]['conclusion']='failure'
+  self.data['actions/runs/9/attempts/1/jobs?per_page=100']=jobs
+  self.assertEqual(resolve(self.data.__getitem__)['run_id'],7)
+  self.data['actions/runs/9']=failed
+  with self.assertRaisesRegex(ValueError,'data deploy failed'):resolve(self.data.__getitem__,run_id=9)
+ def test_no_successful_original_after_failed_deploy_stays_hold_and_unknown_step_is_not_skipped(self):
+  for state in ('failure','cancelled','timed_out',None):
+   d=copy.deepcopy(self.data);d['actions/runs/7/attempts/1/jobs?per_page=100']['jobs'][0]['steps'][-1]['conclusion']=state
+   with self.assertRaises(ValueError):resolve(d.__getitem__)
  def test_original_pages_archive_retention_matches_two_day_rollback_contract(self):
   workflow=(Path(__file__).resolve().parents[1]/'.github/workflows/publish.yml').read_text()
   blocks=re.findall(r'(?ms)^      - uses: actions/upload-pages-artifact@[^\n]+\n(.*?)(?=^      - |\Z)',workflow)

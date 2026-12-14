@@ -1,3 +1,8 @@
+# MID v0.9.85.613 · Native Datenproduktion und Pages-Zugriff
+
+- Gegenrelease auf installiertem Main d415c8905de1051afc4252db3dad627295030c80 nach belegtem Pages-Fehler im Original-Installer 49392855635/1. Promovierte Stable bleibt bis zur vollständigen Abnahme v0.9.85.610, 720cbb39a3689ca87e307f170053fea8ffc1bde6.
+- MID-Data Full-Produktion und beide bestehenden Scheduler werden erst nach Originaldaten-, Publikations- und Ersatzabdeckung eingeschaltet; bestehende MID-Produzenten bleiben bis dahin aktiv.
+
 # MID v0.9.85.612 · Unabhängige DWD-Datenversorgung sicher freischalten
 
 - Verifizierte produktive Basis bleibt bis zur Gegenrelease-Promotion v0.9.85.610, Stable 720cbb39a3689ca87e307f170053fea8ffc1bde6. Der fehlgeschlagene installierte Main ist d989ce1450c3c14a9b09e0d77365e681ddd02c7e.

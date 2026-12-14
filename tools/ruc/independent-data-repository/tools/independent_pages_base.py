@@ -39,7 +39,16 @@ def resolve(api, *, run_id=None, exclude_run_id=None):
         for name in required:
             match=[s for s in steps if s['name']==name]
             if len(match)!=1 or match[0].get('conclusion')!='success':raise ValueError('unqualified original data publisher')
-        if len(deployed)!=1 or deployed[0].get('conclusion')!='success':raise ValueError('data deploy failed')
+        if len(deployed)!=1:raise ValueError('data deploy identity ambiguous')
+        if deployed[0].get('conclusion')!='success':
+            # Discovery never adopts an unsuccessful deployment or claims that
+            # it did not change the site. Try an earlier qualified original;
+            # assemble_site must still match its COMPLETE pointer to the live
+            # public pointer before AND after assembly. A changed/unknown live
+            # site therefore remains HOLD. Explicit rollback is never skipped.
+            if run_id is not None or deployed[0].get('conclusion') not in ('failure','cancelled','timed_out'):
+                raise ValueError('data deploy failed')
+            continue
         artifacts=api(f"actions/runs/{run['id']}/artifacts?per_page=100")
         if artifacts.get('total_count')!=len(artifacts.get('artifacts',[])) or len(artifacts['artifacts'])>99:raise ValueError('incomplete publisher artifacts')
         match=[a for a in artifacts['artifacts'] if a['name']==f"mid-data-pages-{run['id']}-{run['run_attempt']}" and a.get('expired') is False]

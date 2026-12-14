@@ -3,9 +3,17 @@ export function independentFastAudience(manifestSha,decoderSha){
  if(!/^[a-f0-9]{64}$/.test(manifestSha)||!/^[a-f0-9]{40}$/.test(decoderSha))throw Error('Independent Fast audience identity');
  return 'mid-ruc-fast-manifest:v2:'+manifestSha+':'+decoderSha;
 }
-export async function verifyIndependentFastOidcProof(proof,jwks,{publisherSha,now=Date.now()}={}){
+export async function verifyIndependentFastOidcProof(proof,jwks,{publisherSha,previousFast,now=Date.now()}={}){
+ // One explicitly reviewed original may survive the publisher handover for
+ // its existing model window. It still needs its original GitHub signature.
+ const originalFields=['publisherSha','decoderSha','manifestSha256','run','runId','runAttempt'];
+ const retained=previousFast&&typeof previousFast==='object'&&!Array.isArray(previousFast)&&
+  Object.keys(previousFast).sort().join(',')===originalFields.slice().sort().join(',')&&
+  previousFast.publisherSha!==publisherSha&&
+  originalFields.every(key=>previousFast[key]===proof?.[key]);
+ const expectedPublisher=proof?.publisherSha===publisherSha?publisherSha:retained?previousFast.publisherSha:null;
  if(!/^[a-f0-9]{40}$/.test(publisherSha??'')||proof?.schema!=='mid.ruc.fast-oidc-proof.v2'||
-    proof.publisherSha!==publisherSha||!/^[a-f0-9]{40}$/.test(proof.decoderSha??'')||
+    !/^[a-f0-9]{40}$/.test(expectedPublisher??'')||!/^[a-f0-9]{40}$/.test(proof.decoderSha??'')||
     !/^[a-f0-9]{64}$/.test(proof.manifestSha256??'')||!/^20\d\d-\d\d-\d\dT\d\d:00$/.test(proof.run??'')||
     !Number.isSafeInteger(proof.runId)||proof.runId<1||!Number.isSafeInteger(proof.runAttempt)||proof.runAttempt<1||
     typeof proof.oidcToken!=='string'||proof.oidcToken.length>12000||!Number.isFinite(now))return null;
@@ -21,7 +29,7 @@ export async function verifyIndependentFastOidcProof(proof,jwks,{publisherSha,no
     claims.iss!=='https://token.actions.githubusercontent.com'||claims.aud!==independentFastAudience(proof.manifestSha256,proof.decoderSha)||
     claims.repository!=='MeteoMartini/MID-Data'||String(claims.repository_id)!=='1495237160'||
     claims.ref!=='refs/heads/main'||claims.workflow_ref!=='MeteoMartini/MID-Data/.github/workflows/publish.yml@refs/heads/main'||
-    claims.sha!==publisherSha||String(claims.run_id)!==String(proof.runId)||String(claims.run_attempt)!==String(proof.runAttempt)||
+    claims.sha!==expectedPublisher||String(claims.run_id)!==String(proof.runId)||String(claims.run_attempt)!==String(proof.runAttempt)||
     claims.event_name!=='workflow_dispatch')return null;
  const epoch=x=>Number.isSafeInteger(x)&&x>0?x*1000:NaN;
  const iat=epoch(claims.iat),exp=epoch(claims.exp),nbf=claims.nbf==null?iat:epoch(claims.nbf);
@@ -33,5 +41,5 @@ export async function verifyIndependentFastOidcProof(proof,jwks,{publisherSha,no
   const key=await crypto.subtle.importKey('jwk',matched[0],{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
   if(!await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,decode(parts[2]),new TextEncoder().encode(parts[0]+'.'+parts[1])))return null;
  }catch{return null}
- return {sha:proof.manifestSha256,run:proof.run,publisherSha,decoderSha:proof.decoderSha,runId:proof.runId};
+ return {sha:proof.manifestSha256,run:proof.run,publisherSha:expectedPublisher,decoderSha:proof.decoderSha,runId:proof.runId};
 }

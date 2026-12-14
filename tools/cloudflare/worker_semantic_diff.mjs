@@ -20,7 +20,10 @@ if(process.env.GITHUB_ACTIONS==='true'&&process.env.GITHUB_REPOSITORY==='MeteoMa
  const authority=value=>{
   if(value===null)return null;
   if(value.repository!=='MeteoMartini/MID-Data'||!/^[a-f0-9]{40}$/.test(value.publisherSha??'')||typeof value.activationQualified!=='boolean')throw Error('Independent Worker authority malformed');
-  return JSON.stringify([value.repository,value.publisherSha,value.activationQualified]);
+  const prior=value.previousFast;
+  if(prior!==undefined&&(!prior||typeof prior!=='object'||Array.isArray(prior)))throw Error('Previous Fast authority malformed');
+  return JSON.stringify([value.repository,value.publisherSha,value.activationQualified,
+   prior?['publisherSha','decoderSha','manifestSha256','run','runId','runAttempt'].map(key=>prior[key]):null]);
  };
  const mode=process.env.MID_RUC_DATA_PLANE_MODE||'';
  if(!['','shadow-v1','independent-v1'].includes(mode))throw Error('Unknown Worker data plane mode');
