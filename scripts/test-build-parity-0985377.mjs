@@ -621,6 +621,49 @@ test('historical empty native A/B PR array requires exact protected promotion as
 });
 for(const [name,mutate] of associationCases)test('protected A/B association rejects '+name,async()=>{const f=promotionAssociationFixture();mutate(f);await assert.rejects(()=>collectPromotionABAssociation(f),/MID_PROTECTED_AB_PROMOTION_ASSOCIATION/);});
 
+// GitHub includes a prepared descendant PR when an original, squash-merged
+// Source head is retained in that preparation's ancestry (native 49256132443/2).
+function preparedAssociationFixture(){
+ const f=promotionAssociationFixture(),original=f.get,head='f'.repeat(40),own={id:1305110795,full_name:'MeteoMartini/MID'};
+ const extra={id:1235,number:43,state:'open',draft:true,merged_at:null,head:{sha:head,ref:'chatgpt/v0.9.85.563-prepared',repo:own},base:{sha:f.signerSha,ref:'main',repo:own}};
+ f.response.head.push(extra);f.response.extra={...structuredClone(extra),merged:false};
+ f.response.lineage={status:'ahead',base_commit:{sha:f.request.sourceSha},merge_base_commit:{sha:f.request.sourceSha},behind_by:0,ahead_by:1,total_commits:1,commits:[{sha:head}]};
+ f.get=async path=>path==='pulls/43'?f.response.extra:path===`compare/${f.request.sourceSha}...${head}?per_page=100&page=1`?f.response.lineage:original(path);
+ return f;
+}
+test('historical Source association admits only independently proven prepared descendant while exact original merge stays unique',async()=>{
+ const f=preparedAssociationFixture(),expected=await collectPromotionABAssociation(promotionAssociationFixture());
+ assert.deepEqual(await collectPromotionABAssociation(f),expected,'descendant grants no promotion or Source authority');
+ f.response.head.reverse();assert.deepEqual(await collectPromotionABAssociation(f),expected,'never select the first associated PR');
+});
+const preparedAssociationCases=[
+ ['missing original',f=>f.response.head.shift()],['duplicate original',f=>f.response.head.push(structuredClone(f.response.head[0]))],
+ ['duplicate descendant',f=>f.response.head.push(structuredClone(f.response.head[1]))],['full possibly truncated inventory',f=>f.response.head=Array(100).fill(f.response.head[1])],
+ ['foreign descendant',f=>f.response.head[1].head.repo.id=9],['foreign base',f=>f.response.head[1].base.repo.id=9],
+ ['non-main base',f=>f.response.head[1].base.ref='other'],['external branch',f=>f.response.head[1].head.ref='copilot/prepared'],
+ ['ready descendant',f=>f.response.head[1].draft=false],['closed descendant',f=>f.response.head[1].state='closed'],
+ ['already merged descendant',f=>f.response.head[1].merged_at='2026-12-03T14:00:00Z'],['same head ambiguity',f=>f.response.head[1].head.sha=f.request.sourceSha],
+ ['live head drift',f=>f.response.extra.head.sha='9'.repeat(40)],['live branch drift',f=>f.response.extra.head.ref='chatgpt/v0.9.85.563-other'],
+ ['diverged lineage',f=>f.response.lineage.status='diverged'],['foreign lineage base',f=>f.response.lineage.base_commit.sha='9'.repeat(40)],
+ ['wrong merge base',f=>f.response.lineage.merge_base_commit.sha='9'.repeat(40)],['behind original',f=>f.response.lineage.behind_by=1],
+ ['empty lineage',f=>f.response.lineage.commits=[]],['truncated lineage',f=>f.response.lineage.total_commits=2],
+ ['wrong terminal commit',f=>f.response.lineage.commits[0].sha='9'.repeat(40)],['merge association still ambiguous',f=>f.response.merge.push(structuredClone(f.response.head[1]))]
+];
+for(const [name,mutate] of preparedAssociationCases)test('prepared association rejects '+name,async()=>{const f=preparedAssociationFixture();mutate(f);await assert.rejects(()=>collectPromotionABAssociation(f),/MID_PROTECTED_AB_PROMOTION_ASSOCIATION/);});
+test('prepared association does not reinterpret unavailable original lineage as permission',async()=>{
+ const f=preparedAssociationFixture(),get=f.get;f.get=async path=>path.startsWith('compare/')?Promise.reject(Object.assign(Error('forbidden'),{status:403})):get(path);
+ await assert.rejects(()=>collectPromotionABAssociation(f));
+});
+test('prepared association rejects identity drift only after the immutable lineage comparison',async()=>{
+ const f=preparedAssociationFixture(),get=f.get;let reads=0;
+ f.get=async path=>{
+  const result=await get(path);
+  return path==='pulls/43'&&++reads===2?{...result,head:{...result.head,sha:'9'.repeat(40)}}:result;
+ };
+ await assert.rejects(()=>collectPromotionABAssociation(f),/MID_PROTECTED_AB_PROMOTION_ASSOCIATION/);
+ assert.equal(reads,2,'the final independent read must actually execute');
+});
+
 const {parseInstallerSnapshot,comparePromotedInstallerPayload,installerBuildTimeWithinStep}=await import('../tools/ci/protected-installer-payload.mjs');
 function installerPayloadFixture(mode='good'){
  const seed=manifest(),pkg='9'.repeat(40),sha=v=>createHash('sha256').update(v).digest('hex');
