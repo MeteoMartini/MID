@@ -379,3 +379,22 @@ test('finite Worker admission codes are observable but caller details are redact
  assert.equal(recoveryFailureCode(Error('MID_NATIVE_WORKER_JOBS')),'MID_NATIVE_WORKER_JOBS');
  assert.equal(recoveryFailureCode(Error('MID_NATIVE_WORKER_SECRET')),'MID_RECOVERY_UNVERIFIED');
 });
+
+test('real Worker preflight reaches pinned A/B collection after full Source, review, root and original-publisher checks',async()=>{
+ const wm={operation:'recover',pr:1191,headSha:sha('a'),baseSha:'ca957d0899ccb6b84c7fff307e7b273b3c924361',sourceRunId:100,failedBotRunId:49289254162};
+ for(const bad of [false,true]){
+  const f=fixture((p,pr)=>{
+   p['repos/'+REPO+'/branches/mid-stable'].commit.sha='b9ec2e1413b58fe59d6aa17ae1b98e9100d47683';
+   p['repos/'+REPO+'/rulesets/28641040']={id:28641040,name:'MID Protected Recovery Root',source:REPO,source_type:'Repository',target:'branch',enforcement:'active',conditions:{ref_name:{exclude:[],include:['refs/heads/'+ROOT]}},rules:[{type:'update'},{type:'deletion'},{type:'non_fast_forward'}],bypass_actors:[{actor_id:75040651,actor_type:'User',bypass_mode:'always'}],created_at:'2026-12-03T08:36:14.553Z',updated_at:'2026-12-03T08:36:14.597Z'};
+   for(const ref of [wm.headSha,wm.baseSha])p['repos/'+REPO+'/contents/.github/workflows/chatgpt-pr-gate.yml?ref='+ref].sha=currentSourceBlob;
+   p['repos/'+REPO+'/actions/runs/49289254162']={id:49289254162,run_attempt:1,path:'.github/workflows/agent-source-release.yml',head_sha:'b9ec2e1413b58fe59d6aa17ae1b98e9100d47683',head_branch:'main',event:'workflow_run',status:'completed',conclusion:bad?'failure':'success',repository:own,head_repository:own};
+   pr.head.ref='codex/v0.9.85.609-worker-visibility';pr.changed_files=31;
+  },'success',wm);
+  let reached=false,logs=0;const api=async(method,path,body)=>{if(path==='repos/'+REPO+'/pulls/1191/files?per_page=100'){reached=true;throw Error('TEST_WORKER_AB_PLAN')}return f.api(method,path,body)};
+  api.readBotLog=async()=>{logs++;throw Error('no new failed merge is required')};
+  await assert.rejects(preflight(api,wm,h),bad?/MID_RECOVERY_WORKER_ORIGINAL_PUBLISHER/:/TEST_WORKER_AB_PLAN/);
+  assert.equal(reached,!bad);assert.equal(logs,0);assert.equal(writes(f.calls).length,0);
+  assert.ok(f.calls.some(c=>c.path.endsWith('/actions/runs/100/jobs?per_page=100')));
+  assert.ok(f.calls.some(c=>c.path.endsWith('/actions/runs/300/approvals')));
+ }
+});

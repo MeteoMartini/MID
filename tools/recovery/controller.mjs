@@ -1,4 +1,4 @@
-import {nativeIncident as workerIncident,nativeRecoveryPlan as workerRecoveryPlan,reserveNativeSource as reserveWorkerSource,dispatchNativeRecovery as dispatchWorkerRecovery} from './worker-context.mjs';
+import {nativeIncident as workerIncident,nativeRecoveryPlan as workerRecoveryPlan,reserveNativeSource as reserveWorkerSource,dispatchNativeRecovery as dispatchWorkerRecovery,verifyWorkerIncidentPublisher} from './worker-context.mjs';
 import {consumedSourceIncident,consumedSourcePlan,dispatchConsumedSource,inspectConsumedSourceClaim,consumedRootPolicy} from './consumed-source-context.mjs';
 // Independent manual recovery root. Deliberately imports no production claim code.
 import {nativeIncident,nativeRecoveryPlan,reserveNativeSource,dispatchNativeRecovery} from './native-context.mjs';
@@ -222,6 +222,7 @@ export async function preflight(api,m,host,{readOnlyObservation=false}={}){
  const synthetic=await get(api,repo('git/commits/'+pr.merge_commit_sha));
  if(synthetic.sha!==pr.merge_commit_sha||!same(synthetic.parents?.map(x=>x.sha),[m.baseSha,m.headSha])||!SHA.test(synthetic.tree?.sha))fail('TREE');
  const bot=await get(api,repo('actions/runs/'+m.failedBotRunId));
+ if(worker){verifyWorkerIncidentPublisher(m,bot);}else{
  if(bot.path!=='.github/workflows/agent-source-release.yml'||bot.event!=='workflow_run'||bot.head_sha!==m.baseSha||bot.conclusion!=='failure'||bot.status!=='completed'||bot.run_attempt!==1||!own(bot.repository))fail('BOT');
  const jobs=await get(api,repo('actions/runs/'+m.failedBotRunId+'/jobs?per_page=100'));
  if(jobs.total_count!==1||jobs.jobs?.length!==1||jobs.jobs[0].conclusion!=='failure'||jobs.jobs[0].steps?.find(x=>x.name==='Geprüften Agent-PR automatisch zusammenführen')?.conclusion!=='failure'||jobs.jobs[0].steps.some(x=>x.name==='Release-ZIP aus dem aktuellen main-Quellstand erzeugen und committen'&&x.conclusion==='success'))fail('BOT_JOB');
@@ -229,6 +230,7 @@ export async function preflight(api,m,host,{readOnlyObservation=false}={}){
  const log=await api.readBotLog(jobs.jobs[0].id);
  const clean=log.replace(/\x1b\[[0-9;]*m/g,'');
  if(!new RegExp('(?:^|\\n)[^\\n]*EXPECTED_HEAD_SHA: '+m.headSha+'\\r?(?:\\n|$)').test(clean)||!new RegExp('(?:^|\\n)[^\\n]*PR_NUMBER: '+m.pr+'\\r?(?:\\n|$)').test(clean)||!new RegExp('(?:^|\\n)[^\\n]*EXPECTED_SOURCE_BASE_SHA: '+m.baseSha+'\\r?(?:\\n|$)').test(clean)||!clean.includes(consumed?'MID_MERGE_OUTCOME_UNVERIFIED':worker?'MID_REVIEW_INSTALLER_PROFILE_UNRECOGNIZED':native?'MID_REVIEW_SOURCE_DRIFT':predeploy?'MID_PREMERGE_AB_SNAPSHOT':'MID_SOURCE_CLAIM_MID_CLAIM_POLICY_UNVERIFIED'))fail('BOT_ASSOCIATION');
+ }
  const consumedEvidence=consumed?await consumedSourcePlan(api,m,host,pr,synthetic):null;
  const nativeEvidence=native?{...await (worker?workerRecoveryPlan:nativeRecoveryPlan)(api,m,host,pr,synthetic),sourceAttempt:sourceRun.run_attempt}:null;
  return{treeSha:synthetic.tree.sha,syntheticSha:synthetic.sha,baseSha:m.baseSha,...(predeployEvidence?{predeploy:predeployEvidence}:{}),...(nativeEvidence?{native:nativeEvidence}:{}),...(consumedEvidence?{consumedSource:consumedEvidence}:{})};

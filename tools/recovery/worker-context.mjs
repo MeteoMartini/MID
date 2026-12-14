@@ -34,6 +34,13 @@ export function nativeRecoveryDiagnostic(stage,error){
  return {schema:'mid.native-recovery-diagnostic.v1',stage,errorClass:['Error','TypeError','RangeError','SyntaxError'].includes(error?.name)?error.name:'OTHER',code:['ENOENT','EACCES','ENOBUFS','ETIMEDOUT','ERR_MODULE_NOT_FOUND'].includes(error?.code)?error.code:null,status:Number.isInteger(error?.status)&&error.status>=0&&error.status<=255?error.status:null,httpStatus:http?Number(http[1]):null,...(git?{gitOperation:git.operation,gitCause:git.cause}:{}),reason:git?'GIT':ownerABFailureCodes.has(message)?message:/Could not resolve host/.test(stderr)?'DNS':/SSL certificate problem/.test(stderr)?'TLS':/Failed to connect/.test(stderr)?'CONNECTION':/unknown flag/.test(stderr)?'CLI_CAPABILITY':family};
 }
 async function nativePhase(stage,run){try{return await run();}catch(e){const error=nativeGitError(e);console.error(JSON.stringify(nativeRecoveryDiagnostic(stage,error)));throw error;}}
+// Legacy manifest field failedBotRunId binds the ONE original successful
+// publisher whose .608 Installer failed; the new fan-in correctly holds refs
+// before any token minting and must never manufacture a failed merge.
+export function verifyWorkerIncidentPublisher(m,run){
+ if(!nativeIncident(m,STABLE)||m.failedBotRunId!==49289254162||m.sourceRunId===49286464151||!Number.isSafeInteger(m.sourceRunId)||m.sourceRunId<1||run?.id!==49289254162||run.run_attempt!==1||run.path!=='.github/workflows/agent-source-release.yml'||run.head_sha!==STABLE||run.head_branch!=='main'||run.event!=='workflow_run'||run.status!=='completed'||run.conclusion!=='success'||run.repository?.id!==1305110795||run.repository.full_name!==REPO||run.head_repository?.id!==1305110795||run.head_repository.full_name!==REPO)fail('ORIGINAL_PUBLISHER');
+ return {originalPublisherRunId:49289254162,failedInstallerRunId:49289628674,releaseAuthorized:false,writeAuthorized:false};
+}
 export function nativeIncident(m,stable){return m.pr===1191&&m.operation==='recover'&&m.baseSha===BASE&&stable===STABLE;}
 export function validateNativeCandidatePins(m,pr,files,p=pins()){
  if(p.schema!=='mid.worker-recovery-candidate.v1'||p.baseSha!==BASE||p.stableSha!==STABLE||p.pr!==1191||m.baseSha!==p.baseSha||m.pr!==p.pr||m.headSha!==p.headSha||!sha(p.headSha)||!sha(p.treeSha)||!Array.isArray(p.files)||p.files.length!==31||new Set(p.files.map(f=>f.path)).size!==p.files.length)fail('PINS');
