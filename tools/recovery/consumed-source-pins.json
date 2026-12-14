@@ -3,8 +3,8 @@
   "pr": 1181,
   "baseSha": "a00739ef38c4b976a2eab23265c60161b4d2a430",
   "version": "0.9.85.607",
-  "headSha": "1dcf2da4c27fbe442c0397156af98f3c7679cdbc",
-  "treeSha": "cba85fa499c69a31c2d4345f1cf4eda2568e5a14",
+  "headSha": "7c55962f8bf1446b61873c8bf484521626a10275",
+  "treeSha": "87aec2afa006288279ae53f94054ba83bd8d4042",
   "originalFailedPublisher": 49206049075,
   "verifierBlobs": {
     "tools/ci/premerge-ab-admission.mjs": "ad7440494c9b4137b035304d06da47a8c6aa7c77",
