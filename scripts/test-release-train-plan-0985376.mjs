@@ -895,7 +895,7 @@ test('manual preflight keeps planning read-only and isolates owner-approved main
   '      mode:',
   "        description: 'SHA-gebundenes Manifest oder rein lesende Backlog-Sichtung'",
   '        type: choice',
-  '        options: [manifest, discover, recover, prepare-image]',
+  '        options: [manifest, discover, recover, prepare-image, qualify-recovery]',
   '        default: manifest',
   '      manifest:',
   "        description: 'Schema-1 JSON: stableSha, mainSha, changes:[{pr,headSha}]; optional candidateMode/versioning; impact needs review (NO RELEASE)'",
@@ -904,9 +904,14 @@ test('manual preflight keeps planning read-only and isolates owner-approved main
  ].join('\n'));
  const permissions=canonical.match(/^permissions:\n(?:[ \t].*\n|\n)*/m)?.[0].trimEnd();
  assert.equal(permissions,'permissions:\n  actions: read\n  contents: read\n  pull-requests: read\n  issues: read');
- assert.equal((canonical.match(/^\s*permissions\s*:/gm)||[]).length,2,'Only the manual protected image job has additional ephemeral permissions');
+ assert.equal((canonical.match(/^\s*permissions\s*:/gm)||[]).length,3,'Only the protected image job and read-only recovery qualification add per-job permissions');
  assert.doesNotMatch(canonical,/^  schedule:|pull_request_target/m);
  const job=id=>canonical.split('  '+id+':\n')[1]?.split(/^  [a-z_]+:\s*$/m)[0];
+ const qualification=job('qualify_recovery');
+ assert.match(qualification,/inputs.mode == 'qualify-recovery'/);
+ assert.match(qualification,/github.ref == 'refs\/heads\/chatgpt\/v0.9.85.607-consumed-source-recovery'/);
+ assert.match(qualification,/permissions:\n      contents: read/);
+ assert.doesNotMatch(qualification,/secrets\.|create-github-app-token|: write|environment:/);
  const validate=job('validate'),plan=job('recovery_plan'),recovery=job('protected_recovery'),image=job('protected_ab_image');
  assert.match(validate,/if: inputs.mode == 'manifest' \|\| inputs.mode == 'discover'/);
  assert.doesNotMatch(validate,/secrets\.|create-github-app-token|: write/);

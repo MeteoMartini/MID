@@ -5,5 +5,14 @@
   "version": "0.9.85.607",
   "headSha": "8e73652a96654c4286c14571757069427860a6bf",
   "treeSha": "1379be99d36d89d2dde7942baf0cc2105a0794f5",
-  "originalFailedPublisher": 49206049075
+  "originalFailedPublisher": 49206049075,
+  "verifierBlobs": {
+    "tools/ci/premerge-ab-admission.mjs": "ad7440494c9b4137b035304d06da47a8c6aa7c77",
+    "tools/ci/protected-build-ab.mjs": "3f3d120cbfbf8cec563b2f4d45ff707caa4cd296",
+    ".github/workflows/build-parity-qualification.yml": "24e6245f7781e1e2b9429814a4b42f95ef52dc2c",
+    "ci/github/workflows/build-parity-qualification.yml": "24e6245f7781e1e2b9429814a4b42f95ef52dc2c",
+    "tools/ci/native-installer-dispatch.mjs": "cceafe254ddf93d397b8cfa4664428585690e94c",
+    "tools/ci/native-recovery-authority.mjs": "09a720224cc828ca346e7b55845cd6b2461f4cea",
+    "tools/ci/protected-source-attestation.mjs": "cfe3e1961878b546b81197d1ceebf72e1f341331"
+  }
 }

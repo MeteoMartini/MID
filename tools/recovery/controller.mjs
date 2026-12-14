@@ -279,7 +279,7 @@ export async function recover(api,m,host,pins,{token,inspect=preflight,reserveSo
  if(plan.consumedSource){
   const preserved=await inspectConsumedSourceClaim(api,m.headSha,m.failedBotRunId);
   if(!same(preserved,plan.consumedSource.sourceClaim))fail('CONSUMED_CLAIM_DRIFT');
-  const receipt=await dispatchConsumed(api,m,host,c.sha,token);
+  const receipt=await dispatchConsumed(api,m,host,c.sha,token,{expectedSourceAttempt:plan.consumedSource.sourceAttempt});
   return {schema:'mid.recovery-result.v2',nativeCounterrelease:true,consumedSourceRecovery:true,mergeSha:c.sha,treeSha:plan.treeSha,claimRef:ref,sourceClaim:preserved,installerRunId:receipt.runId,rootApiRequests:api.requestCount?.(),resumeRequested:false,releaseAuthorized:false,stablePromoted:false};
  }
  if(plan.native){
