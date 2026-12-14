@@ -3,8 +3,8 @@
   "pr": 1191,
   "baseSha": "ca957d0899ccb6b84c7fff307e7b273b3c924361",
   "stableSha": "b9ec2e1413b58fe59d6aa17ae1b98e9100d47683",
-  "headSha": "4b7b56f81d8ba24d183ce7306b1271ce65805f55",
-  "treeSha": "07b0d3617174b78d5fd282d9daa438b239c4909a",
+  "headSha": "04be50172140bd4b843971c9b46f8b2b59b59196",
+  "treeSha": "f14710f2117df0e27b9d3e052512eadac62b69f7",
   "files": [
     {
       "path": ".github/workflows/build-parity-qualification.yml",
@@ -20,7 +20,7 @@
     },
     {
       "path": "MID_SOURCE_OF_TRUTH.md",
-      "sha": "9d5422fb75fad6cfccb29fda8d3314b7617699a3"
+      "sha": "9d1ddff5f9f0348a926f9c3ae317fe6fa0237857"
     },
     {
       "path": "MID_WORKER_AUTO_DEPLOY_CONTRACT.md",
@@ -96,7 +96,7 @@
     },
     {
       "path": "tools/ci/worker-counterrelease-admission.mjs",
-      "sha": "e7a081c4a7659efd3d7b0ff42b203c1594573dd1"
+      "sha": "ec01672ce7fd8aa5636f1b526d9c70b105a7ad09"
     },
     {
       "path": "tools/ci/worker-counterrelease-admission.test.mjs",
@@ -117,6 +117,10 @@
     {
       "path": "tools/ruc/resolve_fast_pages_base.py",
       "sha": "4ba2fce97012ae07acc0599aaa40038c7988543c"
+    },
+    {
+      "path": "tools/ruc/test_independent_fast_installer.py",
+      "sha": "c510f0d1e33fd4f459c686189d75e92b219ab639"
     },
     {
       "path": "tools/ruc/test_resolve_fast_pages_base.py",

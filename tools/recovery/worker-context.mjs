@@ -36,7 +36,7 @@ export function nativeRecoveryDiagnostic(stage,error){
 async function nativePhase(stage,run){try{return await run();}catch(e){const error=nativeGitError(e);console.error(JSON.stringify(nativeRecoveryDiagnostic(stage,error)));throw error;}}
 export function nativeIncident(m,stable){return m.pr===1191&&m.operation==='recover'&&m.baseSha===BASE&&stable===STABLE;}
 export function validateNativeCandidatePins(m,pr,files,p=pins()){
- if(p.schema!=='mid.worker-recovery-candidate.v1'||p.baseSha!==BASE||p.stableSha!==STABLE||p.pr!==1191||m.baseSha!==p.baseSha||m.pr!==p.pr||m.headSha!==p.headSha||!sha(p.headSha)||!sha(p.treeSha)||!Array.isArray(p.files)||p.files.length!==30||new Set(p.files.map(f=>f.path)).size!==p.files.length)fail('PINS');
+ if(p.schema!=='mid.worker-recovery-candidate.v1'||p.baseSha!==BASE||p.stableSha!==STABLE||p.pr!==1191||m.baseSha!==p.baseSha||m.pr!==p.pr||m.headSha!==p.headSha||!sha(p.headSha)||!sha(p.treeSha)||!Array.isArray(p.files)||p.files.length!==31||new Set(p.files.map(f=>f.path)).size!==p.files.length)fail('PINS');
  if(pr.number!==1191||pr.head?.sha!==p.headSha||pr.base?.sha!==BASE||pr.base?.ref!=='main'||pr.head?.ref!=='codex/v0.9.85.609-worker-visibility'||pr.head?.repo?.id!==1305110795||pr.base?.repo?.id!==1305110795||pr.head?.repo?.full_name!==REPO||pr.base?.repo?.full_name!==REPO||pr.state!=='open'||pr.merged!==false||pr.draft!==false||pr.changed_files!==p.files.length||!Array.isArray(files)||files.length!==p.files.length||new Set(files.map(x=>x.filename)).size!==p.files.length)fail('FILES');
  for(const expected of p.files){
   if(typeof expected.path!=='string'||expected.path.includes('..')||!sha(expected.sha))fail('PIN_PATH');
