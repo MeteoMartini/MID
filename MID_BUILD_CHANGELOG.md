@@ -1,3 +1,10 @@
+## MID v0.9.85.613 · 2026-12-14 · Native Wetterdatenversorgung und zuverlässige Datenprüfung
+
+- Ein eigener MID-Client-User-Agent verhindert Cloudflare-Fehler 1010 bei der öffentlichen Python-Abnahme. Redirect-, Herkunfts-, Snapshot-, Frische- und Byteprüfungen bleiben verpflichtend.
+- Die Publisherbindung wechselt auf den regulär integrierten nativen MID-Data-Produzenten. Während des Übergangs bleibt ausschließlich die konkret bereits geprüfte alte Fast-Originalidentität bis zu ihrem unveränderten Vierstundenablauf zulässig. Jede alte und neue Proof benötigt ihre originale GitHub-Signatur.
+- Installer 49392855635/1 bestand Build, Signatur, zehn ausführende Consumer und produktive Worker-Umschaltung. Beide tatsächlichen Pages-Versuche scheiterten vor Deployment an HTTP 403/Cloudflare 1010. Stable und Katalog blieben auf .610.
+- Der unveränderte promovierte DWD-Verzeichnisselektor erhält eine getrennte, streng validierte JSON-Grenze im Datenpublisher. Diagnoseausgaben werden separat archiviert; wissenschaftliche Zulassungen bleiben unverändert.
+
 ## MID v0.9.85.612 · 2026-12-14 · Unabhängige DWD-Datenversorgung sicher freischalten
 
 - Der unabhängige Cloudflare-Worker enthält das für strikte Redirect-Ablehnung erforderliche Kompatibilitätsflag fetch_redirect_error. Die bestehende Remote-Kompatibilitätsversion, alle anderen Flags und alle geschützten Prüf- und Rollbackschritte bleiben erhalten.

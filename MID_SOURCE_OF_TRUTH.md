@@ -1,3 +1,8 @@
+# MID v0.9.85.613 · Native Wetterdatenversorgung und zuverlässige Datenprüfung
+
+- Gegenrelease basiert auf installiertem Main d415c8905de1051afc4252db3dad627295030c80. Stable bleibt v0.9.85.610 / 720cbb39a3689ca87e307f170053fea8ffc1bde6 bis zur vollständigen qualifizierten Promotion.
+- MID-Data-Main 2624e07d547db3bfc6b6687eb788186e09d3fe4f integriert PR #11 und den originalbelegten Selektor-Transportfix aus PR #12. Alte MID-Produktions- und Watchdog-Trigger werden erst nach echter nativer Full-/Fast- und Ersatzabdeckung abgelöst.
+
 # MID v0.9.85.612 · Vorbereitung des Gegenreleases .613 für native Datenproduktion und Pages-Zugriff
 
 - Gegenrelease auf installiertem Main d415c8905de1051afc4252db3dad627295030c80 nach belegtem Pages-Fehler im Original-Installer 49392855635/1. Promovierte Stable bleibt bis zur vollständigen Abnahme v0.9.85.610, 720cbb39a3689ca87e307f170053fea8ffc1bde6.

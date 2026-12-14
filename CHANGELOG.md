@@ -1,3 +1,8 @@
+# MID v0.9.85.613
+
+- Wettermodelldaten werden in MID-Data berechnet und unabhängig von App-Updates bereitgestellt. Die Veröffentlichungsprüfung erkennt den Datenclient eindeutig.
+- DWD-Schnellprognosen werden auch bei vorübergehenden Verbindungsproblemen zuverlässig vorbereitet.
+
 # MID v0.9.85.612
 
 - MID bezieht die DWD-Modelldaten über die separate Veröffentlichung MID-Data. Wetterdaten können unabhängig von App-Updates bereitstehen. Auch ältere App-Versionen erreichen die Daten über die bisherige Adresse.
