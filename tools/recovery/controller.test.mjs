@@ -398,3 +398,12 @@ test('real Worker preflight reaches pinned A/B collection after full Source, rev
   assert.ok(f.calls.some(c=>c.path.endsWith('/actions/runs/300/approvals')));
  }
 });
+
+test('.612 binds the original .611 source workflow without changing historical pins',()=>{
+ const m={operation:'recover',pr:1196,baseSha:'d989ce1450c3c14a9b09e0d77365e681ddd02c7e',headSha:'2a218172647ba6340160b66bcb33e8df8cccccd1'};
+ const exact={type:'file',sha:'c0aa1886ceda736f9831b571d37a136e17ab7546'};
+ assert.equal(sourceWorkflowQualified(exact,m,m.baseSha),true);
+ assert.equal(sourceWorkflowQualified(exact,m,m.headSha),true);
+ assert.throws(()=>sourceWorkflowQualified({...exact,sha:'cc8aa27e55a2360f84c9748e9f74a746b1ee2c4f'},m,m.headSha),/MID_RECOVERY_SOURCE_WORKFLOW/);
+ assert.throws(()=>sourceWorkflowQualified(exact,{...m,pr:1197},m.headSha),/MID_RECOVERY_SOURCE_WORKFLOW/);
+});

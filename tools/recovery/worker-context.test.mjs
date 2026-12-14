@@ -125,3 +125,30 @@ for(const [name,mutate] of [
  ['original Source reused',f=>f.m.sourceRunId=49286464151],['other manifest field',f=>f.m.failedBotRunId=200],
  ['wrong base',f=>f.run.head_sha=base],['retried original publisher',f=>f.run.run_attempt=2],['foreign repository',f=>f.run.repository={id:7}],['running publisher',f=>f.run.status='in_progress']
 ])test('original Worker provenance rejects '+name,()=>{const f=publisherFixture();mutate(f);assert.throws(()=>verifyWorkerIncidentPublisher(f.m,f.run),/MID_RECOVERY_WORKER_ORIGINAL_PUBLISHER/);});
+
+test('independent RUC recovery binds the new PR, original publisher and exact file bytes',()=>{
+ const pinned=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url))).independent;
+ const m={operation:'recover',pr:1196,headSha:pinned.headSha,baseSha:pinned.baseSha,sourceRunId:100,failedBotRunId:49376023707};
+ const pr={number:1196,state:'open',merged:false,draft:false,changed_files:pinned.files.length,
+  head:{sha:pinned.headSha,ref:'codex/v0.9.85.612-independent-worker-compatibility',repo:own},
+  base:{sha:pinned.baseSha,ref:'main',repo:own}};
+ const rows=pinned.files.map(({path,sha})=>({filename:path,sha,status:'modified'}));
+ const original={id:49376023707,run_attempt:1,path:'.github/workflows/agent-source-release.yml',
+  head_sha:pinned.stableSha,head_branch:'main',event:'workflow_run',status:'completed',conclusion:'success',repository:own,head_repository:own};
+ assert.equal(nativeIncident(m,pinned.stableSha),true);
+ assert.equal(nativeIncident(m,pinned.baseSha),false);
+ assert.equal(validateNativeCandidatePins(m,pr,rows,pinned),pinned);
+ assert.deepEqual(verifyWorkerIncidentPublisher(m,original),{originalPublisherRunId:49376023707,failedInstallerRunId:49376242214,releaseAuthorized:false,writeAuthorized:false});
+ assert.throws(()=>verifyWorkerIncidentPublisher({...m,sourceRunId:49370035816},original),/ORIGINAL_PUBLISHER/);
+ assert.throws(()=>verifyWorkerIncidentPublisher(m,{...original,head_sha:pinned.baseSha}),/ORIGINAL_PUBLISHER/);
+ assert.throws(()=>validateNativeCandidatePins(m,pr,rows.slice(1),pinned),/FILES/);
+});
+
+test('.612 recovery reserves a distinct .611 source scope',async()=>{
+ const p=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url))).independent;
+ const manifest={operation:'recover',pr:p.pr,headSha:p.headSha,baseSha:p.baseSha,sourceRunId:100,failedBotRunId:49376023707};
+ const calls=[];
+ const load=async()=>({import:async()=>({githubClaimTransport:()=>({}),acquireAtomicClaim:async p=>{calls.push(p);return {acquired:true};}})});
+ await reserveNativeSource(null,manifest,{runId:300},'fixture-token',{load});
+ assert.deepEqual(calls.map(x=>x.scope),[{kind:'source-merge',pr:1196,version:'0.9.85.611',epochSha:p.baseSha,baseSha:p.baseSha,headSha:p.headSha,round:0}]);
+});
