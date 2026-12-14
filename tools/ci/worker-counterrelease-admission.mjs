@@ -28,6 +28,7 @@ export const independentWorkerIncident = Object.freeze({pr: 1196,
   dispatchBlob: '7b70671486213a895f93f5c978a119138205950b',
   originalPr: 1195, branch: 'codex/v0.9.85.612-independent-worker-compatibility'});
 export const independentWorkerCounterreleasePaths = Object.freeze([
+  '.github/workflows/build-parity-qualification.yml', 'ci/github/workflows/build-parity-qualification.yml',
   'MID_INDEPENDENT_DATA_PLANE_CONTRACT.md', 'MID_RELEASE_TARGET.json',
   'docs/evidence/MID_DATA_WORKER_SMOKE_611_2026_12_14.json',
   'docs/releases/MID_RELEASE_NOTES_0.9.85.612.json',
