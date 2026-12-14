@@ -15,7 +15,7 @@ export function validateNativeRecoveryShape(identity){
  const r=identity?.transport?.recovery;
  const consumed=isConsumedSourceRecovery(identity);
  const incident=consumed?r?.stableSha===NATIVE_607_BASE&&r?.predecessorRunId===49206049075:((identity.pr===1165&&identity.baseSha===NATIVE_RECOVERY_MAIN)||(identity.pr===1170&&identity.baseSha===NATIVE_COUNTERRELEASE_MAIN))&&identity.version==='0.9.85.604'&&r?.stableSha===NATIVE_RECOVERY_STABLE&&r?.predecessorRunId===48964386335;
- if(!r||Object.keys(r).sort().join(',')!=='failedBotRunId,predecessorRunId,rootRunId,rootSha,stableSha'||!incident||identity.workflowSha!==identity.baseSha||identity.transport.kind!=='git-tree-v2'||!sha(r.rootSha)||!pos(r.rootRunId)||!pos(r.failedBotRunId)||r.rootRunId===r.failedBotRunId||r.rootRunId===r.predecessorRunId)fail('SHAPE');
+ if(!r||Object.keys(r).sort().join(',')!=='failedBotRunId,predecessorRunId,rootRunId,rootSha,stableSha'||!incident||identity.workflowSha!==identity.baseSha||identity.transport.kind!=='git-tree-v2'||!sha(r.rootSha)||!pos(r.rootRunId)||!pos(r.failedBotRunId)||r.rootRunId===r.failedBotRunId||r.rootRunId===r.predecessorRunId||r.failedBotRunId===r.predecessorRunId)fail('SHAPE');
  return r;
 }
 export function recoveryStableSha(identity){return identity.transport?.recovery?validateNativeRecoveryShape(identity).stableSha:identity.baseSha;}

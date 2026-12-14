@@ -42,6 +42,8 @@ jobs:
           permission-actions: write
           permission-contents: write
           permission-pull-requests: write
+          # Explicit owner grant: ephemeral MID-only token for the existing
+          # Source/review-gated, single SHA-bound merge of workflow-touching PRs.
           permission-workflows: write
 
       - name: Geprüften PR robust identifizieren
