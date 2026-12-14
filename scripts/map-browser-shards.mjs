@@ -13,7 +13,7 @@ export function mapBrowserCases(shard=''){
   if(row.width===844)return row.theme==='dark'?2:1;
   if(row.width===1024)return row.theme==='light'&&row.design==='next'?1:2;
   if(row.width===412&&row.theme==='dark')return 1;
-  if(row.width===1440)return row.theme==='light'?3:row.design==='next'?1:3;
+  if(row.width===1440)return 3;
   return MAP_BROWSER_WIDTHS.indexOf(row.width)%3+1;
  };
  return cases.filter(row=>caseGroup(row)===group);
@@ -61,3 +61,10 @@ export function mapBrowserSurroundingsCases(cases){
 // while1440 dark/classic was running. Group3 passed all four cases in409s.
 // Move that entire final desktop case2->3:10/9/5 exact cases, same assertions,
 // single desktop context,20 memory cycles on1/3 and unchanged780s step cap.
+
+// 14 Dec 2026 Source49332000734/1: 1/3 completed all ten matrix cases,
+// including1440 dark/next in179.3s, then reached780s during its mandatory
+// isolated390px20-cycle memory probe. 3/3 completed its full five-case suite
+// in416.0s. Move the entire1440 dark/next case1->3:9/9/6 exact cases,
+// same assertions, desktop concurrency1, all20 memory cycles on1/3 and
+// unchanged780s step/900000ms wrapper bounds. Native requalification required.

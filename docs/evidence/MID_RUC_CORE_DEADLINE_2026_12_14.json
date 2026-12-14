@@ -21,5 +21,33 @@
   "p50": null,
   "p95": null,
   "activationQualified": false,
-  "releaseAuthorized": false
+  "releaseAuthorized": false,
+  "mapQualificationRepair": {
+    "runId": 49332000734,
+    "attempt": 1,
+    "failedJob": 151803922455,
+    "stepDeadlineSeconds": 780,
+    "completedMatrixCasesBeforeMandatoryMemoryProbe": 10,
+    "transferredCase": {
+      "width": 1440,
+      "theme": "dark",
+      "design": "next",
+      "seconds": 179.3,
+      "from": "1/3",
+      "to": "3/3"
+    },
+    "successfulSpareJob": 151803922215,
+    "spareSuiteSeconds": 416.0,
+    "proposedCaseCounts": [
+      9,
+      9,
+      6
+    ],
+    "totalCases": 24,
+    "memoryCycles": 20,
+    "memoryShard": "1/3",
+    "stepDeadlineChanged": false,
+    "wrapperDeadlineChanged": false,
+    "nativeNewPartitionVerified": false
+  }
 }

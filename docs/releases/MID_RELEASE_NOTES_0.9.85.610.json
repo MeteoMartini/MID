@@ -2,14 +2,15 @@
   "schema": 1,
   "version": "0.9.85.610",
   "date": "2026-12-14",
-  "title": "Vollständige Wetterdatenläufe zuverlässig abschließen",
+  "title": "Vollständige Wetterdatenläufe und Kartenprüfungen absichern",
   "external": [
     "Die Aufbereitung vollständiger DWD-Modellläufe erhält einen begrenzten zusätzlichen Zeitrahmen für langsame Originaldownloads und die vollständige Verarbeitung."
   ],
   "internal": [
     "Original 49320771863/1 wurde nach 2400.009s mit deadline/SIGTERM während optionaler Felder beendet; kein Datenartefakt qualifiziert. Kernfrist 50 Minuten, Calculate-Job 55 Minuten, Prepare weiterhin45 Minuten. Vollständigkeit, Quellen-, Python-/JS-/Codec- und Vier-Stunden-Frischegates bleiben erforderlich.",
     "Geprüfter MID-Data-Publisher7e2003db959858aa95096a68f369015dda32ea25 und dessen reale Browserzulassung im Quellspiegel konsistent vorbereitet; activationQualified=false und bestehender Betriebsmodus bleiben aktiv.",
-    "Tatsächliche .609-Promotion und Installerprofil a241273f6ec08b3d69c0efcc4c74813ed4f87379 dokumentiert. Historische Nachweise erhalten."
+    "Tatsächliche .609-Promotion und Installerprofil a241273f6ec08b3d69c0efcc4c74813ed4f87379 dokumentiert. Historische Nachweise erhalten.",
+    "Originale Source49332000734/1 Karten1/3 erreichte780s nach zehn vollständigen Ansichten beim separaten Speicherprofil; vollständiges1440pxDark/Next-Profil(179.3s) nach freierGruppe3 verschoben. Alle24 Ansichten, beideDesigns,20Speicherzyklen, sämtlicheAssertions und13min/900000ms-Grenzen bleiben erhalten. Neue vollständige Source-/A-B-Abnahme erforderlich."
   ],
   "sourceOfTruth": [
     "Main=mid-stable v0.9.85.609 fc2a794ebc90781a4543d570c1973ebeb7cb2b16 ist Ausgangsbasis. Versionsspiegel nur durch den autorisierten Installer.",
