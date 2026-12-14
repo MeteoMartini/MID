@@ -763,3 +763,5 @@ test('current Installer workflow mirrors have an explicitly reviewed inert and c
 });
 
 await import('../tools/ci/native-recovery-authority.test.mjs');
+
+await import('../tools/ci/consumed-source-recovery.test.mjs');
