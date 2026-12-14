@@ -206,8 +206,8 @@
     "pr": 1198,
     "baseSha": "d415c8905de1051afc4252db3dad627295030c80",
     "stableSha": "720cbb39a3689ca87e307f170053fea8ffc1bde6",
-    "headSha": "5c0d74e6d888a949032a9cbb5806629dd413dcde",
-    "treeSha": "b0cc38219f149940954a8a636863182043200871",
+    "headSha": "e301d632abd9c391fc5839dd0434f47e8afd4735",
+    "treeSha": "bc8243e185e1617ec26da60c24c6fa0ee8569684",
     "files": [
       {
         "path": ".github/workflows/build-parity-qualification.yml",
@@ -215,7 +215,7 @@
       },
       {
         "path": "MID_INDEPENDENT_DATA_PLANE_CONTRACT.md",
-        "sha": "bb64ad70359435e19ce4f12c57db4e4cb7c356cf"
+        "sha": "a3ced0f9601d26b931233475e77f61478f71a701"
       },
       {
         "path": "MID_RELEASE_TARGET.json",
@@ -231,7 +231,11 @@
       },
       {
         "path": "contracts/ruc-data-publisher.json",
-        "sha": "cacd12e87492c33164264c8d09173cf2575b315f"
+        "sha": "1cf20bc542978b5271a2c10431f80c62edf150de"
+      },
+      {
+        "path": "docs/evidence/MID_DATA_FAST_SELECTOR_2026_12_14.json",
+        "sha": "51fba313b278a73993a6507c62357b836e1d33a5"
       },
       {
         "path": "docs/evidence/MID_DATA_PAGES_612_2026_12_14.json",
@@ -239,7 +243,7 @@
       },
       {
         "path": "docs/releases/MID_RELEASE_NOTES_0.9.85.613.json",
-        "sha": "c3ed8aa632d223bd76fa5b240b923f88b4810a44"
+        "sha": "3e0fa467ef5957671931b83327716fa8e7596de0"
       },
       {
         "path": "tools/ci/fixtures/installer-49392855635-1.json",
@@ -263,7 +267,7 @@
       },
       {
         "path": "tools/ci/worker-counterrelease-admission.mjs",
-        "sha": "e4bede8d90d48027e769dfee3f18c9f8ac6e10c5"
+        "sha": "2b15dfeb1304312796e6d0bb5030e9feef49dc16"
       },
       {
         "path": "tools/ci/worker-counterrelease-admission.test.mjs",
@@ -299,7 +303,7 @@
       },
       {
         "path": "tools/ruc/independent-data-repository/.github/workflows/publish.yml",
-        "sha": "63295b729df3547981c5a8f935a11074f5783188"
+        "sha": "4910fa77a795b56b7e97739237fb3345a60a0bb3"
       },
       {
         "path": "tools/ruc/independent-data-repository/AGENTS.md",
@@ -307,7 +311,7 @@
       },
       {
         "path": "tools/ruc/independent-data-repository/README.md",
-        "sha": "890cddac2271dcbb112eb45e8b8539e9ec75b083"
+        "sha": "4f0b8e625744aad10050e224e52bca162cd7583d"
       },
       {
         "path": "tools/ruc/independent-data-repository/tools/assemble_site.py",
@@ -350,6 +354,10 @@
         "sha": "c4b1935d2109ca5bc300b122d2f7feebc7e19bec"
       },
       {
+        "path": "tools/ruc/independent-data-repository/tools/selector_output.py",
+        "sha": "ac85e3e3862c3cbc26975900107aa679c1e0a490"
+      },
+      {
         "path": "tools/ruc/independent-data-repository/tools/test_data_plane.py",
         "sha": "41a7acc40ab841399d916f0452dd92934ba93114"
       },
@@ -364,6 +372,10 @@
       {
         "path": "tools/ruc/independent-data-repository/tools/test_pages_artifact_readiness.mjs",
         "sha": "8af9b8af0dbe5cbe0ed9ea3590fdc47392764d72"
+      },
+      {
+        "path": "tools/ruc/independent-data-repository/tools/test_selector_output.py",
+        "sha": "1d18a4abdd83f64789680973a9e1a36e93be9922"
       },
       {
         "path": "tools/ruc/independent_endpoint.py",
