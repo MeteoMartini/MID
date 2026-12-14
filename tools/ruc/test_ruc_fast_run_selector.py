@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Adversarial offline EPS-independent RUC Fast Lane discovery tests."""
+import io
 import json
+from contextlib import redirect_stdout, redirect_stderr
 import tempfile
 import unittest
 from datetime import datetime, timezone, timedelta
@@ -35,6 +37,34 @@ def fixtures(*, candidate=RUN, override=None, run_sets=None):
 
 
 class IndependentFastRunSelection(unittest.TestCase):
+    def test_cli_json_survives_discovery_diagnostics(self):
+        diagnostic='DWD directory: transient ConnectionError; retry 2/4 in 2.0s'
+        for selected in (RUN,None):
+            with self.subTest(selected=selected):
+                stdout,stderr=io.StringIO(),io.StringIO()
+                def discover():
+                    print(diagnostic,flush=True)
+                    return selected
+                with patch('ruc_fast_run_selector.discover',discover),patch('sys.argv',['ruc_fast_run_selector.py']),redirect_stdout(stdout),redirect_stderr(stderr):
+                    main()
+                result=json.loads(stdout.getvalue())
+                self.assertEqual(result['directoryCandidateRun'],selected)
+                self.assertIs(result['gribAdmitted'],False)
+                self.assertIs(result['publicationAuthorized'],False)
+                self.assertIn(diagnostic,stderr.getvalue())
+
+    def test_cli_discovery_error_cannot_become_a_successful_json_result(self):
+        diagnostic='DWD directory: transient Timeout; retry 2/4 in 2.0s'
+        stdout,stderr=io.StringIO(),io.StringIO()
+        def discover():
+            print(diagnostic,flush=True)
+            raise RuntimeError('original discovery failed')
+        with patch('ruc_fast_run_selector.discover',discover),patch('sys.argv',['ruc_fast_run_selector.py']),redirect_stdout(stdout),redirect_stderr(stderr):
+            with self.assertRaisesRegex(RuntimeError,'original discovery failed'):
+                main()
+        self.assertEqual(stdout.getvalue(),'')
+        self.assertIn(diagnostic,stderr.getvalue())
+
     def select(self,*,run=RUN,override=None,run_sets=None,now=NOW):
         one,two,calls=fixtures(candidate=run,override=override,run_sets=run_sets)
         result=select_run_from_inventory(one,two,now=now)

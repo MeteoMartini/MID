@@ -8,8 +8,10 @@ Nothing in this module publishes or changes a live pointer.
 from __future__ import annotations
 
 import argparse
+from contextlib import redirect_stdout
 from datetime import datetime, timezone, timedelta
 import json
+import sys
 
 HOURLY_FIELDS = ('T_2M','TD_2M','RELHUM_2M','PMSL','U_10M','V_10M',
                  'VMAX_10M','TOT_PREC','CLCT','CLCL','CAPE_ML','CIN_ML')
@@ -116,7 +118,10 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--github-output',default='')
     args=parser.parse_args()
-    chosen=discover()
+    # Discovery can emit transport-retry diagnostics from the shared downloader.
+    # Preserve them on stderr; stdout is the single machine-readable result.
+    with redirect_stdout(sys.stderr):
+        chosen=discover()
     # Absence is a real observation, never zero and never a permitted release.
     if args.github_output:
         with open(args.github_output,'a',encoding='utf-8') as stream:
