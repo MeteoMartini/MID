@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {dirname,join} from 'node:path';
-import {realpath,mkdtemp,writeFile,readFile,rm} from 'node:fs/promises';
+import {realpath,mkdtemp,writeFile,readFile,rm,readdir,lstat,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {execFileSync} from 'node:child_process';
 import {runBounded} from '../tools/ci/bounded-process.mjs';
-import {verifyMidBrowserEngines,midBrowserNeedsHostDependencies,planMidUbuntuMirrorList,probeMidUbuntuArchivePriority} from '../tools/ci/browser-runtime-admission.mjs';
+import {verifyMidBrowserEngines,midBrowserNeedsHostDependencies,planMidUbuntuMirrorList,probeMidUbuntuArchivePriority,planMidBrowserAptSources} from '../tools/ci/browser-runtime-admission.mjs';
 
 const cli=await realpath(process.env.MID_PLAYWRIGHT_CLI||execFileSync('npm',['exec','--yes','--package=playwright@1.56.1','--','which','playwright'],{encoding:'utf8',timeout:90000,stdio:['ignore','pipe','inherit']}).trim());
 const require=createRequire(import.meta.url);
@@ -51,7 +51,21 @@ if(needsApt){
   const aptConfig=join(aptDir,'apt.conf');
   // Package description translations are unnecessary for noninteractive CI.
   // Leave all signed package indexes, authentication and bounds unchanged.
-  await writeFile(aptConfig,'Acquire::http::Timeout "20";\nAcquire::https::Timeout "20";\nAcquire::Retries "1";\nAPT::Update::Error-Mode "any";\n#clear Acquire::Languages;\nAcquire::Languages "none";\n',{mode:0o600});
+  const sourceRoot='/etc/apt/sources.list.d';
+  const files=[];
+  for(const name of (await readdir(sourceRoot)).filter(n=>/\.(?:list|sources)$/.test(n)).sort()){
+   const path=join(sourceRoot,name),stat=await lstat(path);
+   if(!stat.isFile()||stat.isSymbolicLink()||stat.size>100000)throw Error('MID_BROWSER_APT_SOURCE_TYPE');
+   files.push({name,content:await readFile(path,'utf8')});
+  }
+  const sources=planMidBrowserAptSources(files);let sourceConfig='';
+  if(sources.excluded.length){
+   const privateParts=join(aptDir,'sources.list.d');await mkdir(privateParts);
+   for(const row of sources.retained)await writeFile(join(privateParts,row.name),row.content,{flag:'wx',mode:0o644});
+   sourceConfig='Dir::Etc::sourceparts "'+privateParts+'";\n';
+   console.log('[browser-setup] this browser dependency command excludes exact unrelated Microsoft noble product source; original sources and all trust checks unchanged');
+  }
+  await writeFile(aptConfig,sourceConfig+'Acquire::http::Timeout "20";\nAcquire::https::Timeout "20";\nAcquire::Retries "1";\nAPT::Update::Error-Mode "any";\n#clear Acquire::Languages;\nAcquire::Languages "none";\n',{mode:0o600});
   await runBounded('sudo',['-n','timeout','--signal=TERM','--kill-after=10s','300s','env','APT_CONFIG='+aptConfig,process.execPath,cli,'install-deps','chromium','webkit'],{timeoutMs:320000,graceMs:15000});
  }finally{await rm(aptDir,{recursive:true,force:true})}
  await verifyMidBrowserEngines(playwright);

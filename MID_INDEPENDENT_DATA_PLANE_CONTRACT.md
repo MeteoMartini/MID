@@ -1,0 +1,167 @@
+# MID independent data publication · A + C + D
+
+User-authorized architecture change, 13 December 2026. Registry status is a code
+contract, not proof of production activation. Current promoted software remains
+authoritative until its replacement passes the existing source/release gates.
+
+## Independent identities and authorities
+
+- Application: ordinary promoted `v0.x.y.z`, protected Source → Bot → native
+  transport → installer → Worker/Pages → Stable → catalog chain, one train.
+- Data delivery: `ruc-schema-v1`, with unchanged `mid.dwd.ruc.grid.v2` wire schema
+  and qualified `pages-lossless-v1` codec. Neither name aliases an app version.
+- Model: original initialization/run, validity, intervals, grid, EPS20 members,
+  field units, source hashes and Missing semantics remain unchanged.
+- `MeteoMartini/MID-Data` publishes public data only. Its `mid-data-pages` lease
+  is independent of MID's app-site `mid-pages` lease. It cannot merge, build,
+  install, publish or promote application code or write Main/Stable in MID.
+- Existing MID preprocessing schedules/watchdogs remain the only data triggers.
+  The existing authenticated successful prepare can request one target dispatch;
+  no new scheduler, credential, paid storage or broad installation is authorized
+  by a code/contract change. Missing scoped access is HOLD.
+
+## Compatibility, integrity and publication
+
+Authenticate repository, workflow path/event, successful original prepare,
+attempt, artifact ID and digest. Verify original producer source/event ancestry
+against the pinned promoted consumer and existing conservative implementation
+fingerprint. The schema label is an additional reader boundary, never a substitute
+for compatibility or original provenance. Full Python byte/codec and independent
+JS meteorological record checks remain mandatory before publication.
+
+Publish exact immutable `snapshots/<manifest-sha256>.json` and unchanged original
+`runs/*` object keys/bytes. Root `latest.json` remains a complete old-reader
+manifest with additive `dataContract` and `snapshot` reference. Only a verified
+complete Pages deployment activates it. Source mutation, older model run,
+same-run changed content without a separately qualified data revision, unknown
+schema, stale/future candidate, path collision, changed target/source pin or
+unresolved concurrent mutation fails closed. Data does not require idle app Main;
+an actual change of promoted decoder while publishing requires readmission.
+
+Each active dataset stays below the existing 900MB data ceiling; the complete
+data site stays strictly below 950MB. Multiple ~530MB original archives cannot
+co-reside. Retain complete prior public snapshots where capacity permits; before
+eviction authenticate the original exact, unexpired artifact and at least four
+hours of remaining rollback availability. Public residency is finite, not an
+eternal URL availability guarantee. Evicted immutable keys return 404, never new
+bytes under the old identity. Original artifact retention remains two days.
+Rollback requires the original authenticated bytes, decoder, current source
+compatibility and explicit expected active identity; no blind workflow replay.
+
+## Reader and release migration
+
+`MID_DWD_RUC_STATIC_BASE_URL` selects Worker origin. Independent origin is exactly
+`https://meteomartini.github.io/MID-Data/`. Worker/new browser readers accept
+`ruc-schema-v1`, verify the immutable manifest bytes and SHA, and keep every
+request in that catalog's origin. Unknown contracts/corruption fail closed.
+Legacy wire readers remain available. No cross-origin or cross-run silent mix.
+Browser catalog requests omit credentials and reject HTTP redirects. The Full
+Installer admission rejects redirects before following them and independently
+requires the final response URL to equal the requested same-origin object.
+Proxy headers or valid manifest hashes cannot substitute for that origin check.
+
+The same-origin `/ruc/*` Worker route preserves deployed old browser clients.
+Read-only GET/HEAD; only fixed independent origin and safe runs/snapshot paths;
+no upstream credential, cookie or arbitrary client query forwarding. Missing
+objects remain explicit failures and the catalog can be reloaded, never zero.
+
+Only after that public route is independently verified may the installer omit
+RUC from app artifacts. Both initial preparation and final app Pages guards
+verify the route/header/immutable manifest/profile. New data model runs no longer
+invalidate an app artifact. Stale structurally valid data does not become fresh
+or delay an unrelated app release; runtime freshness remains fail closed.
+
+## Staged activation
+
+1. Default/unset: existing legacy publication and preservation fully active.
+2. `MID_RUC_DATA_PLANE_MODE=shadow-v1`: additionally dispatch qualification only;
+   target `publish=false`. No app, Worker or legacy publisher cutover.
+3. Qualify target rights, original data and byte readback; public CORS, old and new
+   clients, failures, concurrent app/data runs, source drift, bounds and rollback.
+4. Pin exact reviewed target Main as `MID_RUC_DATA_PUBLISHER_SHA`. Promote MID
+   source through its existing gates. Only with all native acceptance change the
+   mode to `independent-v1`, deploy qualified Worker bindings and same-origin
+   routes through existing tooling, then omit data from application artifacts.
+   Existing enabled Fast is retained. Its existing schedule dispatches native
+   Fast work to the separate publisher only in the qualified independent mode;
+   no application site assembly, idle application Main or second cron. Reuse
+   promoted original GRIB/UTC/field/NoData code and lossless chunking. Independently
+   reassemble raw bytes and run the shipped JavaScript record consumer. Publish
+   a separate immutable Fast manifest and `fastSnapshot` reference atomically
+   with the unchanged full pointer. Full updates preserve admitted Fast bytes.
+   No new data run is a truthful no-op before expensive GRIB download.
+   GitHub-issued Fast proof v2 belongs exclusively to target repository ID
+   1495237160, exact reviewed target publisher SHA, main workflow, run/attempt,
+   original manifest digest and promoted decoder digest in its audience. Legacy
+   MID proof v1 remains separate. Only qualified independent mode may accept v2;
+   no explicit-hash/R2 fallback in that mode. Mutable Fast proof/pointer URLs
+   must never receive immutable cache policy. The promoted versioned authority
+   file binds Worker configuration; qualification evidence precedes activation.
+   A genuine authority-file activation/pin change requires a Worker binding
+   deployment even with unchanged executable JavaScript. Independent Fast
+   acceptance and original-artifact rollback remain mandatory before cutover.
+5. Confirm real independent data publication while an app release runs and no
+   app build from a data update. Original success/failed/ambiguous evidence stays
+   intact. No production-complete claim from fixtures or documentation.
+
+For this qualified mode only, this contract supersedes the former requirement
+that data assemble the Stable app shell and share `mid-pages`, as described in
+MID_DWD_RUC_PIPELINE_CONTRACT.md and the central release preparation policy.
+All scientific, security, cost, review and application release gates remain.
+
+## Event identity while the application releases
+
+The original authenticated MID workflow event may be on protected application
+Main while meteorological processing explicitly checks out promoted Stable.
+In independent admission only, keep these two SHAs separate: require exact
+original run/attempt/event, unchanged full prepared fingerprint and scientific
+source ancestry to the promoted consumer. If the event is ahead of Stable,
+independently authenticate protected Main, fetch its exact object, verify
+science-source → event → current Main ancestry and re-read Main. Unknown refs,
+protection, cross-lineage or drift remain HOLD. Legacy admission keeps its
+original stricter event/consumer ancestry. An app promotion with the same
+release-normalized scientific fingerprint can be re-admitted read-only; a
+changed decoder/contract must be freshly qualified. No application write or
+publication authority follows from a data event.
+
+The existing GitHub watchdog retains legacy Main=Stable admission outside the
+qualified independent mode. In that mode only, exact promoted publisher
+authority, protected target Main and complete active-run inventories replace
+the unrelated application-idle condition. An active data publication suppresses
+duplicate recovery; no scheduler is added. Reused prepared events pass the same
+independent ancestry admission as the target; legacy admission stays unchanged.
+
+The already enabled Fast Installer hook uses the versioned activated authority
+to verify the actual same-origin endpoint, immutable Fast manifest, exact issuer
+and shipped point reader instead of downloading or carrying app Pages archives.
+No new Installer workflow bytes/profile are needed for this helper change.
+A newer admitted model does not invalidate the application artifact. Established
+Fast expiry or a genuinely absent proxy object is explicitly unavailable, never
+fresh, signed or zero; runtime falls back under existing semantics. Such missing
+data is not evidence for initial activation. Fresh invalid signatures, corruption,
+foreign routing, unqualified authority and reintroduced app data fail closed.
+
+## Fast issuer evidence clock
+
+Fast OIDC is a published RSA-signed origin receipt, never reused as a bearer
+credential. Its `iat`/`nbf` and short `exp-iat` validate original issuance; consumers
+may verify that receipt after `exp` until the original model and issuance are each
+at most four hours old. Reissuing a receipt cannot extend the model window.
+Future issuance, excessive token duration, changed identity or invalid signatures
+remain rejected. Authentication for live API mutations uses separate credentials.
+
+## Exact cutover Installer profile
+
+The active Installer must remain on its already promoted, registered blob while
+its successor is being qualified. This release preregisters the exact corrected
+profile `a62623978b539c9ae1caf5cbb686459a0a1ce698` as
+`ci/github/staged/independent-data-cutover-install-mid.yml`, with the complete
+reviewable delta in `docs/evidence/independent-data-cutover-installer.patch`.
+Only after that registration promotes may the following release apply this delta
+to the active canonical/three mirrored Installers. Qualified authority is rejected
+by the actual Installer helper until this exact new profile is active. It binds
+mode configuration in the Worker diff, prepares app artifacts only after verified
+Worker/routes, rolls back newly created routes even with unchanged Worker code,
+and permits the Worker revert when route rollback itself fails. No signature,
+consumer, claim, scientific or promotion gate is removed. Data activation stays
+false until real Full/Fast/issuer/consumer/rollback/concurrency acceptance.

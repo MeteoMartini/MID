@@ -41,12 +41,18 @@ test('consumed Source claim retains original failed owner and separate personall
  const r=await collectPublisherBoundSource({pr:f.pr,eventSha:M,releaseIdentity:f.identity,get:f.get});
  assert.equal(r.sourceClaimSha,'1'.repeat(40));assert.equal(r.dispatchClaimSha,'2'.repeat(40));assert.equal(r.publisherRunId,300);assert.equal(r.publisherAttempt,1);assert.equal(r.sourceRunId,100);assert.equal(JSON.stringify(f.data),before);
 });
+const expectedRejections=new Map([
+ ['unrelated PR',/MID_NATIVE_RECOVERY_SHAPE/],['wrong version',/MID_NATIVE_RECOVERY_SHAPE/],['wrong original failure',/MID_NATIVE_RECOVERY_SHAPE/],['wrong Stable',/MID_NATIVE_RECOVERY_SHAPE/],
+ ['old failure successful',/MID_NATIVE_RECOVERY_PREDECESSOR/],['new publisher rerun',/MID_NATIVE_RECOVERY_FAILED_PUBLISHER/],['publisher still running',/MID_NATIVE_RECOVERY_FAILED_PUBLISHER/],['publisher wrong epoch',/MID_NATIVE_RECOVERY_FAILED_PUBLISHER/],
+ ['native approval absent',/MID_NATIVE_RECOVERY_OWNER_APPROVAL/],['old approval challenge reused',/MID_NATIVE_RECOVERY_OWNER_APPROVAL/],['root rerun',/MID_NATIVE_RECOVERY_ROOT_RUN/],['root changed',/MID_NATIVE_RECOVERY_ROOT_REF/],
+ ['claim forged',/publisher claim provenance/],['claim after failed publisher end',/publisher claim chronology/],['root starts before failed publisher ended',/publisher claim chronology/],['merge before owner-root start',/publisher claim chronology/],['dispatch after owner-root end',/publisher claim chronology/],['missing source publisher start',/publisher claim chronology/]
+]);
 for(const [name,mutate] of [
  ['unrelated PR',f=>f.identity.pr++],['wrong version',f=>f.identity.version='0.9.85.608'],['wrong original failure',f=>f.identity.transport.recovery.predecessorRunId++],['wrong Stable',f=>f.identity.transport.recovery.stableSha=H],
  ['old failure successful',f=>f.data['actions/runs/49206049075'].conclusion='success'],['new publisher rerun',f=>f.data['actions/runs/200'].run_attempt=2],['publisher still running',f=>f.data['actions/runs/200'].status='in_progress'],['publisher wrong epoch',f=>f.data['actions/runs/200'].head_sha=H],
  ['native approval absent',f=>f.data['actions/runs/300/approvals']=[]],['old approval challenge reused',f=>f.data['actions/runs/300/approvals'][0].comment+='x'],['root rerun',f=>f.data['actions/runs/300'].run_attempt=2],['root changed',f=>f.data['branches/'+ROOT].commit.sha=H],
  ['claim forged',f=>f.data['commits/'+'1'.repeat(40)].commit.verification.verified=false],['claim after failed publisher end',f=>f.data['commits/'+'1'.repeat(40)].commit.author.date='2026-12-14T06:01:01Z'],['root starts before failed publisher ended',f=>f.data['actions/runs/300'].run_started_at='2026-12-14T06:00:59Z'],['merge before owner-root start',f=>f.pr.merged_at='2026-12-14T06:59:59Z'],['dispatch after owner-root end',f=>f.data['commits/'+'2'.repeat(40)].commit.author.date='2026-12-14T07:05:01Z'],['missing source publisher start',f=>delete f.data['actions/runs/200'].run_started_at]
-])test('consumed-source recovery rejects '+name,async()=>{const f=fixture();mutate(f);await assert.rejects(collectPublisherBoundSource({pr:f.pr,eventSha:M,releaseIdentity:f.identity,get:f.get}));});
+])test('consumed-source recovery rejects '+name,async()=>{const f=fixture();mutate(f);assert.ok(expectedRejections.has(name),'Missing production rejection matcher: '+name);await assert.rejects(collectPublisherBoundSource({pr:f.pr,eventSha:M,releaseIdentity:f.identity,get:f.get}),expectedRejections.get(name));});
 test('completed recovery root never authorizes a fresh dispatch',async()=>{const f=fixture();await assert.rejects(verifyNativeRecoveryAuthority({...f,requireRunning:true}),/ROOT_RUN/)});
 
 test('canonical signed merge claim with wrong publisher/root/attempt owner is rejected specifically by owner binding',async()=>{

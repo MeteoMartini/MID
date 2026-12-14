@@ -66,21 +66,38 @@ for(const name of ["build-parity-qualification.yml","widget-export.yml","mid-d2-
 // A PR runtime name lookup failed after a successful original upload; retain
 // both the server digest and the independent original-byte comparison.
 const joint=await readFile(new URL('../ci/github/workflows/mid-ruc-joint-site-real-pilot.yml',import.meta.url),'utf8');
-const upload=joint.slice(joint.indexOf('      - name: Physically archive authentic 4 original fast BIN objects'),joint.indexOf('      - name: Re-download real fast artifact with strict digest'));
-const download=joint.slice(joint.indexOf('      - name: Re-download real fast artifact with strict digest'),joint.indexOf('      - name: Independently read back same exact Fast bytes'));
-const consumer=joint.slice(joint.indexOf('      - name: Independently read back same exact Fast bytes'),joint.indexOf('      - name: Read-only 100% reversible native Fast'));
-assert.match(joint,/permissions:\n  contents: read\n  actions: read\n/);
-assert.match(upload,/id: fast_archive\n/);
-assert.match(upload,/path: \|\n            native-shadow\/\n            original-fast-readback\.json\n/);
-assert.match(upload,/if-no-files-found: error/);
-assert.match(download,/artifact-ids: \$\{\{ steps\.fast_archive\.outputs\.artifact-id \}\}/);
-assert.match(download,/github-token: \$\{\{ github\.token \}\}/);
-assert.match(download,/run-id: \$\{\{ github\.run_id \}\}/);
-assert.match(download,/path: archived-fast\n          digest-mismatch: error/);
-assert.doesNotMatch(download,/\n          (?:name|pattern):|continue-on-error|digest-mismatch: (?:warn|ignore|info)/);
-assert.match(consumer,/--shadow archived-fast\/native-shadow --output downloaded-fast-readback\.json/);
-assert.match(consumer,/cmp original-fast-readback\.json downloaded-fast-readback\.json/);
-assert.ok(joint.indexOf(download)<joint.indexOf(consumer));
+function verifyOriginalFastArchiveReadback(joint){
+ const markers=[
+  '      - name: Physically archive authentic 4 original fast BIN objects',
+  '      - name: Re-download real fast artifact with strict digest',
+  '      - name: Independently read back same exact Fast bytes',
+  '      - name: Read-only 100% reversible native Fast'
+ ];
+ const offsets=markers.map(marker=>joint.indexOf(marker));
+ assert.ok(offsets.every((offset,i)=>offset>=0&&joint.indexOf(markers[i],offset+markers[i].length)===-1),'MID_FAST_ARCHIVE_STEP_MARKERS');
+ assert.ok(offsets.every((offset,i)=>i===0||offset>offsets[i-1]),'MID_FAST_ARCHIVE_STEP_ORDER');
+ const upload=joint.slice(offsets[0],offsets[1]),download=joint.slice(offsets[1],offsets[2]),consumer=joint.slice(offsets[2],offsets[3]);
+ assert.match(joint,/permissions:\n  contents: read\n  actions: read\n/);
+ for(const step of [upload,download,consumer])assert.doesNotMatch(step,/(?:\n        (?:if|continue-on-error):|- continue-on-error:)/,'MID_FAST_ARCHIVE_SKIP_MODIFIER');
+ assert.match(upload,/id: fast_archive\n/);
+ assert.match(upload,/path: \|\n            native-shadow\/\n            original-fast-readback\.json\n/);
+ assert.match(upload,/if-no-files-found: error/);
+ assert.match(download,/artifact-ids: \$\{\{ steps\.fast_archive\.outputs\.artifact-id \}\}/);
+ assert.match(download,/github-token: \$\{\{ github\.token \}\}/);
+ assert.match(download,/run-id: \$\{\{ github\.run_id \}\}/);
+ assert.match(download,/path: archived-fast\n          digest-mismatch: error/);
+ assert.doesNotMatch(download,/\n          (?:name|pattern):|digest-mismatch: (?:warn|ignore|info)/);
+ assert.match(consumer,/^          python tools\/ruc\/ruc_fast_consumer_shadow\.py --shadow archived-fast\/native-shadow --output downloaded-fast-readback\.json\r?$/m,'MID_FAST_ARCHIVE_CONSUMER');
+ assert.match(consumer,/^          cmp original-fast-readback\.json downloaded-fast-readback\.json\r?$/m,'MID_FAST_ARCHIVE_COMPARE');
+}
+verifyOriginalFastArchiveReadback(joint);
+for(const [mutant,reason] of [
+ [joint.replace('      - name: Read-only 100% reversible native Fast','      - name: Removed native step'),/MID_FAST_ARCHIVE_STEP_MARKERS/],
+ [joint.replace('          cmp original-fast-readback.json downloaded-fast-readback.json','          cmp original-fast-readback.json downloaded-fast-readback.json || true'),/MID_FAST_ARCHIVE_COMPARE/],
+ [joint.replace('      - name: Independently read back same exact Fast bytes\n','      - name: Independently read back same exact Fast bytes\n        continue-on-error: true\n'),/MID_FAST_ARCHIVE_SKIP_MODIFIER/],
+ [joint.replace('      - name: Independently read back same exact Fast bytes\n','      - name: Independently read back same exact Fast bytes\n        if: false\n'),/MID_FAST_ARCHIVE_SKIP_MODIFIER/],
+ [joint.replace('      - name: Physically archive authentic 4 original fast BIN objects','      - name: Missing archive step'),/MID_FAST_ARCHIVE_STEP_MARKERS/]
+])assert.throws(()=>verifyOriginalFastArchiveReadback(mutant),reason);
 const patch=await readFile(new URL('../workflow-patches/install-mid.yml',import.meta.url),'utf8');
 assert.ok(patch.includes(actionPin),'Installer patch must have the same pinned action');
 

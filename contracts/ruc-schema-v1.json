@@ -1,0 +1,17 @@
+{
+  "deliveryContract": "ruc-schema-v1",
+  "wireSchema": "mid.dwd.ruc.grid.v2",
+  "storageProfile": "pages-lossless-v1",
+  "independentBaseUrl": "https://meteomartini.github.io/MID-Data/",
+  "latest": "latest.json",
+  "immutableManifest": "snapshots/<sha256>.json",
+  "rootManifest": "complete legacy manifest with additive dataContract and snapshot fields",
+  "identities": ["applicationVersion", "deliveryContract", "modelRun", "manifestSha256"],
+  "maxDataBytesExclusive": 900000000,
+  "maxSiteBytesExclusive": 950000000,
+  "maxModelAgeMinutes": 240,
+  "maxFutureSkewMinutes": 5,
+  "missingIsZero": false,
+  "publicSnapshotResidency": "bounded; eviction needs authenticated recoverable original artifact",
+  "activation": "native acceptance plus promoted MID contract and explicit operating mode"
+}

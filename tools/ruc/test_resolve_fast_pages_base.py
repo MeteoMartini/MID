@@ -556,7 +556,9 @@ class InstallerPagesResolverTest(unittest.TestCase):
             admission_job = a.split(f'\n  {admission}:\n', 1)[1].split(f'\n  {name}:\n', 1)[0]
             admission_if = next(line for line in admission_job.splitlines() if line.startswith('    if: '))
             publish_if = next(line for line in publisher.splitlines() if line.startswith('    if: '))
-            self.assertEqual(publish_if, admission_if[:-3] + f" && needs.{admission}.result == 'success' }}}}")
+            mode_guard = " && vars.MID_RUC_DATA_PLANE_MODE != 'independent-v1'"
+            self.assertEqual(publish_if, admission_if.replace(mode_guard, '')[:-3] +
+                             f" && needs.{admission}.result == 'success'" + mode_guard + ' }}')
             expected_sha = 'needs.prepare.outputs.stable_sha' if name == 'publish' else 'needs.qualify_fast.outputs.stable_sha'
             self.assertIn('github.sha == ' + expected_sha, admission_if)
         self.assertIn('ref: ${{ needs.prepare.outputs.stable_sha }}', publish)
@@ -839,7 +841,7 @@ class InstallerPagesResolverTest(unittest.TestCase):
         old_pin = b'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0'
         new_pin = b'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0'
         staged = (Path(__file__).resolve().parents[2] /
-                  'ci/github/staged/native-install-mid.yml').read_bytes()
+                  'tools/ci/fixtures/native-install-mid-before-data-plane.yml').read_bytes()
         original = staged.replace(new_pin, old_pin)
         successor = original.replace(old_pin, new_pin)
 

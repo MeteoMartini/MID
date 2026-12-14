@@ -34,9 +34,25 @@ export async function collectPromotionABAssociation({request,signerSha,get}){
   if(!positive(p?.id)||p.number!==request.prNumber||p.state!=='closed'||p.draft!==false||p.merged_at!==request.mergedAt||p.merge_commit_sha!==request.mergeSha||p.head?.sha!==request.sourceSha||p.base?.sha!==request.originalBaseSha||p.base?.ref!=='main'||typeof p.head?.ref!=='string'||!p.head.ref||!own(p.head?.repo)||!own(p.base?.repo))fail('PROMOTION_ASSOCIATION');
   return {id:p.id,number:p.number,headSha:p.head.sha,headBranch:p.head.ref,baseSha:p.base.sha,baseBranch:p.base.ref,mergeSha:p.merge_commit_sha,mergedAt:p.merged_at,repositoryId:RID};
  };
- if(!Array.isArray(head)||head.length!==1||!Array.isArray(merge)||merge.length!==1||pr?.merged!==true)fail('PROMOTION_ASSOCIATION');
+ if(!Array.isArray(head)||head.length<1||head.length>=100||head.some(p=>!positive(p?.id)||!positive(p.number))||new Set(head.map(p=>p.id)).size!==head.length||new Set(head.map(p=>p.number)).size!==head.length||!Array.isArray(merge)||merge.length!==1||pr?.merged!==true)fail('PROMOTION_ASSOCIATION');
  const identity=validate(pr);
- if(!same(identity,validate(head[0]))||!same(identity,validate(merge[0])))fail('PROMOTION_ASSOCIATION');
+ const original=head.filter(p=>p.number===request.prNumber);
+ if(original.length!==1||!same(identity,validate(original[0]))||!same(identity,validate(merge[0])))fail('PROMOTION_ASSOCIATION');
+ // GitHub can associate a non-default-branch Source head with a later Draft
+ // that preserves it in its preparation ancestry. It is not a second original
+ // promotion. Keep the actual introducing merge unique, and independently
+ // authenticate every extra Draft and its complete forward ancestry instead
+ // of choosing the first row or ignoring an unexplained association.
+ const preparedIdentity=p=>[p?.id,p?.number,p?.state,p?.draft,p?.merged_at,p?.head?.sha,p?.head?.ref,p?.head?.repo?.id,p?.head?.repo?.full_name,p?.base?.sha,p?.base?.ref,p?.base?.repo?.id,p?.base?.repo?.full_name];
+ for(const extra of head.filter(p=>p.number!==request.prNumber)){
+  if(extra.state!=='open'||extra.draft!==true||extra.merged_at!==null||!own(extra.head?.repo)||!own(extra.base?.repo)||extra.base.ref!=='main'||!SHA.test(extra.base.sha??'')||!SHA.test(extra.head?.sha??'')||extra.head.sha===request.sourceSha||!/^(chatgpt|codex)\/v\d+\.\d+\.\d+\.\d+-[A-Za-z0-9._-]+$/.test(extra.head.ref??''))fail('PROMOTION_ASSOCIATION');
+  const live=await get('pulls/'+extra.number);
+  if(live?.merged!==false||!same(preparedIdentity(extra),preparedIdentity(live)))fail('PROMOTION_ASSOCIATION');
+  const lineage=await get('compare/'+request.sourceSha+'...'+extra.head.sha+'?per_page=100&page=1');
+  if(lineage?.status!=='ahead'||lineage.base_commit?.sha!==request.sourceSha||lineage.merge_base_commit?.sha!==request.sourceSha||lineage.behind_by!==0||!positive(lineage.total_commits)||lineage.total_commits>=100||lineage.ahead_by!==lineage.total_commits||!Array.isArray(lineage.commits)||lineage.commits.length!==lineage.total_commits||lineage.commits.at(-1)?.sha!==extra.head.sha||lineage.commits.some(c=>!SHA.test(c?.sha??''))||new Set(lineage.commits.map(c=>c.sha)).size!==lineage.commits.length)fail('PROMOTION_ASSOCIATION');
+  const final=await get('pulls/'+extra.number);
+  if(final?.merged!==false||!same(preparedIdentity(extra),preparedIdentity(final)))fail('PROMOTION_ASSOCIATION');
+ }
  return identity;
 }
 export function abRunPrBound(run,{headSha,prNumber,association,globalRun}){
@@ -143,6 +159,13 @@ export function inspectSupersededABJobs(run,jobs){
 // Negative evidence is not an empty run list. Exact paths mirror the protected
 // A/B pull_request trigger; a renamed or deleted trigger path also requires QA.
 export const AB_TRIGGER_PATHS=Object.freeze([
+ "tools/ci/review-halt-receipt.mjs",
+ "tools/ci/review-halt-receipt.test.mjs",
+ "tools/ci/review-halt-consumer.mjs",
+ "tools/ci/review-halt-consumer.test.mjs",
+
+ "tools/ci/publisher-gate-fanin.mjs",
+ "tools/ci/publisher-gate-fanin.test.mjs",
  "tools/ci/native-counterrelease-admission.mjs",
  "tools/ci/native-counterrelease-admission.test.mjs",
  "tools/ci/native-recovery-authority.mjs",
@@ -202,6 +225,8 @@ export const AB_TRIGGER_PATHS=Object.freeze([
  "tools/ci/release-build-inputs.mjs",
  "scripts/test-build-parity-0985377.mjs",
  "docs/evidence/independent-data-installer.patch",
+ "docs/evidence/independent-data-cutover-installer.patch",
+ "ci/github/staged/independent-data-cutover-install-mid.yml",
  "scripts/lib/cssRuleUsageDiagnostic.mjs",
  "tools/ci/css-original-sheet-capture.test.mjs",
  "tools/ci/independent-installer-profile.test.mjs",
@@ -220,7 +245,6 @@ export const AB_TRIGGER_PATHS=Object.freeze([
  ".github/workflows/agent-source-release.yml",
  "ci/github/workflows/attested-source-qualification.yml",
  ".github/workflows/attested-source-qualification.yml",
- "MID_RELEASE_TARGET.json",
  "tools/ci/cd-atomic-claim.mjs",
  "tools/ci/git-native-shadow/build-transport-shadow.mjs",
  "tools/ci/git-native-shadow/dispatch-identity-shadow.mjs",

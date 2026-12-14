@@ -1,5 +1,39 @@
 # MID – parallele Vorbereitung von Release-Trains
 
+## Änderungsgebundene A/B-Qualifikation und ereignisgesteuerte Zulassung
+
+Die gemeinsame Source-/A/B-Zulassung ist Teil des bestehenden seriellen Publishers,
+kein zusätzlicher Publisher, Scheduler oder Releasepfad. Nach qualifizierter
+Promotion dieser Änderung dürfen sowohl das erfolgreiche originale Source-Gate
+als auch die erfolgreiche erforderliche A/B-Qualifikation denselben Publisher
+wecken. Er liest vor dem Bot-Token zweimal die exakten PR-/SHA-/Tree-/Ref-/Run-
+Inventare. Solange eine Voraussetzung läuft oder fehlt, entstehen weder ein
+Schreibtoken noch Claim, Merge oder Dispatch. Das zweite Abschlussereignis kann
+fortsetzen, ohne Source erneut auszuführen. Ein A/B-Ereignis übernimmt niemals
+die Source-Run-ID; Source und Attempt bleiben bis zur signierten Releaseidentität
+getrennt gebunden und werden vor dem ersten Claim erneut aktuell geprüft.
+
+`MID_RELEASE_TARGET.json` allein ist kein Architektur-/Build-/Transporteingriff.
+Seine Änderung löst deshalb nicht die vollständige A/B-Matrix aus. Das Target
+wird weiterhin durch die unveränderten Versions-, Source-, Transport- und
+Installerverträge geprüft. Das gemeinsame vollständige Pfadinventar in
+`protected-build-ab.mjs` und beiden Workflowspiegeln bleibt maßgeblich; entfernte,
+umbenannte oder kopierte Vertrauenskettpfade erfordern weiterhin A/B. Fehlende
+oder widersprüchliche Inventare sind keine Nichtanwendbarkeit. Ein bereits
+vorhandener A/B-Lauf darf auch bei anderem Scope nicht ignoriert werden.
+
+Alle originalen Source-, Review-, Sicherheits-, Signatur-, Artefakt-, Consumer-,
+Claim-, Deployment-, Stable- und Kataloggates sowie erforderliche vollständige
+A/B-Ausführungen bleiben erhalten. Die ursprüngliche Source-Recovery-Beobachtung
+bereits gemergter PRs bleibt eigenständig; A/B-Ereignisse starten sie nicht.
+Der bestehende create-only Claim und die serialisierte Publishergruppe schützen
+weiterhin vor Doppelstarts. Unabhängige Unit-/Telemetrieabschlüsse ändern keine
+Source-/A/B-Zulassung; deren Inventarmitgliedschaft und Attempts bleiben gebunden.
+Vor Promotion gilt die bisher promovierte Fassung; die laufende .607-Recovery
+und ihre unveränderlichen Pins werden durch diesen Vorbereitungskandidaten
+nicht verändert. Implementierungs-/Messgrenzen und die vollständige Inventur:
+`docs/implementation/MID_RELEASE_WORKFLOW_LEAN_2026_12_14.md`.
+
 Diese Arbeitsregel gilt für vom Nutzer autorisierte Folge-Releases. Sie schafft keine neue autonome Aufgabe oder Berechtigung und ersetzt keine bestehenden Verträge.
 
 Git-native Release-Pipeline v2: [Abnahme- und Migrationsevidenz #526](MID_GIT_NATIVE_RELEASE_V2_MIGRATION.md). Der folgende gemeinsame Transportvertrag gilt für alle aktiven Verweise; seine Vorbereitung ist keine Aktivierungsautorität. Keine neue produktive Kette und keine zusätzliche Ready-Berechtigung.
@@ -100,3 +134,8 @@ Die vorhandenen Timing-/Backlogberichte werden nach natürlichen Releases inkrem
 Mindestens zehn natürliche vergleichbare Releases nach Transport, Lane, Scope/Gates und Runtimebedingungen klassifizieren. P50/P95 mit Stichprobengröße, Zeitraum, Quantildefinition und Originalbelegen ausweisen; vor hinreichender Kohorte nur vorläufige Werte, kein Langzeit-PASS. Recovery-/Fehl-/Retryläufe separat sichtbar halten, keine künstlichen Messreleases oder Zusatzbuilds. Vergleich zum Legacy-Verfahren nur bei belegter Vergleichbarkeit. #526 bleibt bis tatsächlicher Automatikabnahme, Messkohorte und allen weiteren Restscopes offen; unabhängige qualifizierte Produktreleases dürfen weiterlaufen.
 
 Bestehende Automationsaufträge sind nach jeder qualifizierten Promotion mit genau diesem Stand abzugleichen und exakt zurückzulesen. Keine neue Frequenz, Trigger, Rollen, Modelle, Umgebung, Kosten oder Rechte aus einer Vertragsfortschreibung. Die laufende Leit-Integration bleibt die einzige Koordination.
+
+
+## Independent public data publication (A + C + D, 13 December 2026)
+
+The staged data-only publication contract is defined in `MID_INDEPENDENT_DATA_PLANE_CONTRACT.md`. Only after its native acceptance and promoted activation may independent RUC data use the separate `MeteoMartini/MID-Data` Pages target/lease, version `ruc-schema-v1` and immutable snapshot/pointer protocol. This mode supersedes the app-shell assembly, idle-Main and shared `mid-pages` requirements for data publication only; it creates no second application release train. Default/legacy and shadow mode retain existing app-site data preservation. No schema label, documentation update or configuration flag alone proves cutover, grants new access, or relaxes scientific, security, cost or release gates.

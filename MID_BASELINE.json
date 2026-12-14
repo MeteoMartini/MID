@@ -1115,7 +1115,8 @@
     "scripts/test-www-proxy-hotfix-0985184.mjs",
     "scripts/test-css-ownership-0985484.mjs",
     "scripts/test-ensemble-plot-browser-0952.mjs",
-    "scripts/test-protected-recovery-0985562.mjs"
+    "scripts/test-protected-recovery-0985562.mjs",
+    "scripts/test-ruc-independent-data.mjs"
   ],
   "documentation": "MID_SOURCE_OF_TRUTH.md",
   "regressionTests": [
@@ -2220,7 +2221,8 @@
     "scripts/test-www-proxy-hotfix-0985184.mjs",
     "scripts/test-css-ownership-0985484.mjs",
     "scripts/test-ensemble-plot-browser-0952.mjs",
-    "scripts/test-protected-recovery-0985562.mjs"
+    "scripts/test-protected-recovery-0985562.mjs",
+    "scripts/test-ruc-independent-data.mjs"
   ],
   "requiredFiles": [
     ".github/workflows/chatgpt-pr-gate.yml",
@@ -3254,7 +3256,39 @@
     "tests/visual/ensemble-geometry-qa.tsx",
     "scripts/qa-design-css-artifacts-0985515.mjs",
     "scripts/qa-design-css-netzero-0985515.mjs",
-    "scripts/qa-design-css-ownership-0985515.mjs"
+    "scripts/qa-design-css-ownership-0985515.mjs",
+    "scripts/test-ruc-independent-data.mjs",
+    "contracts/ruc-data-publisher.json",
+    "tools/ruc/independent_recovery.py",
+    "tools/ruc/test_independent_recovery.py",
+    "tools/ruc/verify_independent_fast.mjs",
+    "tools/ruc/test_independent_fast_installer.mjs",
+    "tools/ruc/test_independent_fast_installer.py",
+    "MID_INDEPENDENT_DATA_PLANE_CONTRACT.md",
+    "contracts/ruc-schema-v1.json",
+    "src/rucDataCatalog.ts",
+    "tools/ruc/dispatch_independent_data.mjs",
+    "tools/ruc/independent_endpoint.py",
+    "tools/ruc/independent_fast_oidc.mjs",
+    "tools/cloudflare/rollback_independent_routes.mjs",
+    "tools/ruc/independent-data-repository/AGENTS.md",
+    "tools/ruc/independent-data-repository/README.md",
+    "tools/ruc/independent-data-repository/tools/fast_plane.py",
+    "tools/ruc/independent-data-repository/tools/data_plane.py",
+    "tools/ruc/independent-data-repository/tools/verify_rollback_proof.mjs",
+    "tools/ruc/independent-data-repository/tools/independent_pages_base.py",
+    "tools/ruc/independent-data-repository/tools/build_fast_proof.mjs",
+    "tools/ruc/independent-data-repository/tools/fence_decoder.py",
+    "tools/ruc/independent-data-repository/tools/verify_fast.mjs",
+    "tools/ruc/independent-data-repository/tools/assemble_site.py",
+    "tools/ruc/independent-data-repository/.github/workflows/publish.yml",
+    "tools/ruc/independent-data-repository/.github/workflows/verify.yml",
+    "tools/ruc/independent-data-repository/.gitignore",
+    "tools/ruc/independent-data-repository/tools/test_independent_pages_base.py",
+    "tools/ruc/independent-data-repository/tools/test_fast_plane.py",
+    "tools/ruc/independent-data-repository/tools/test_data_plane.py",
+    "ci/github/staged/independent-data-cutover-install-mid.yml",
+    "docs/evidence/independent-data-cutover-installer.patch"
   ],
   "requiredTests": [
     "scripts/test-mid279-pseudosat-isoheight-timeout.mjs",

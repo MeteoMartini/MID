@@ -121,3 +121,20 @@ export function planMidUbuntuMirrorList(text,preferred='kernel'){
  const west2=archives.some(row=>row.priority&&row.line.includes('us-west-2.ec2.archive.ubuntu.com'));
  return {status:'RESTORE_INDEPENDENT_ARCHIVES',sedArgs,...(west2?{sourceProfile:'US_WEST_2_PRIORITY_ONLY'}:{})};
 }
+
+/** Scope this one browser dependency command away from the unrelated, exact
+ * Microsoft noble product feed. Preserve all Ubuntu/security and unknown sources
+ * byte-for-byte; never alter system files, keys, TLS or signature enforcement.
+ */
+export function planMidBrowserAptSources(files){
+ if(!Array.isArray(files)||files.length>100)throw Error('MID_BROWSER_APT_SOURCE_INVENTORY');
+ const names=new Set(),retained=[],excluded=[];
+ for(const row of files){
+  if(!row||!/^[-A-Za-z0-9_.]+\.(?:list|sources)$/.test(row.name??'')||names.has(row.name)||typeof row.content!=='string'||row.content.length>100000||row.content.includes('\0'))throw Error('MID_BROWSER_APT_SOURCE_INVENTORY');
+  names.add(row.name);
+  const lines=row.content.split(/\r?\n/).map(x=>x.trim()).filter(x=>x&&!x.startsWith('#'));
+  const exact=lines.length===1&&/^deb \[(?:arch=(?:amd64|arm64|armhf)(?:,(?:amd64|arm64|armhf))* )?signed-by=\/usr\/share\/keyrings\/microsoft-prod\.gpg\] https:\/\/packages\.microsoft\.com\/ubuntu\/24\.04\/prod\/? noble main$/.test(lines[0]);
+  if(row.name.endsWith('.list')&&exact)excluded.push(row.name);else retained.push(row);
+ }
+ return {retained,excluded};
+}
