@@ -15,7 +15,7 @@ test('installed known workflow is admitted through exact immutable regular-file 
  assert.deepEqual(r,{ok:true,headSha:sha,workflowBlobSha:known,mergeAuthorized:false,releaseAuthorized:false});
  assert.deepEqual(calls,Object.keys(data));
 });
-for(const nativeBlob of ['be39a205c29eef23481544b38c9b2534be924955','276f70cdf8e02c58b58a34c70200ca8b162cfeaf','579a89bc1d9c3ef133d59033ca62c35a8fef5655','82a850599d9645d89a7b622220000626d54f96a0'])test('native exact predecessor/successor profile is read-only premerge admission: '+nativeBlob,async()=>{
+for(const nativeBlob of ['be39a205c29eef23481544b38c9b2534be924955','276f70cdf8e02c58b58a34c70200ca8b162cfeaf','579a89bc1d9c3ef133d59033ca62c35a8fef5655','82a850599d9645d89a7b622220000626d54f96a0','a62623978b539c9ae1caf5cbb686459a0a1ce698','a241273f6ec08b3d69c0efcc4c74813ed4f87379'])test('native exact predecessor/successor profile is read-only premerge admission: '+nativeBlob,async()=>{
  const data=fixture();data['git/trees/'+workflows].tree[0].sha=nativeBlob;
  const result=await observeInstallerProfile({headSha:sha,read:async p=>data[p]});
  assert.deepEqual(result,{ok:true,headSha:sha,workflowBlobSha:nativeBlob,mergeAuthorized:false,releaseAuthorized:false});

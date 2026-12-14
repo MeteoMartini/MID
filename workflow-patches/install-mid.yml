@@ -889,6 +889,8 @@ jobs:
         id: worker_diff
         shell: bash
         timeout-minutes: 2
+        env:
+          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
         run: |
           set -euo pipefail
           if git fetch --no-tags --depth=1 origin "+refs/heads/mid-stable:refs/remotes/origin/mid-stable" && git show origin/mid-stable:worker/metar-proxy.js > /tmp/mid-worker-stable.js; then
@@ -1130,6 +1132,17 @@ jobs:
           WRANGLER_COMMAND_OUTPUT: ${{ steps.worker_upload.outputs.command-output }}
         run: node tools/cloudflare/parse_wrangler_output.mjs
 
+      - name: Exakte hochgeladene Worker-Version vor erstem Deployment lesend bestätigen
+        if: needs.install_build.outputs.worker_changed == 'true'
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MID_CLOUDFLARE_WORKER_NAME: ${{ vars.MID_CLOUDFLARE_WORKER_NAME }}
+          MID_UPLOADED_WORKER_VERSION_ID: ${{ steps.uploaded_worker.outputs.version_id }}
+          MID_RELEASE_VERSION: ${{ needs.install_build.outputs.version }}
+        run: node tools/cloudflare/worker_version_readiness.mjs
+
       - name: Neue Version mit 0 Prozent neben dem bisherigen Worker bereitstellen
         if: needs.install_build.outputs.worker_changed == 'true'
         id: staged_worker
@@ -1246,7 +1259,7 @@ jobs:
           node tools/cloudflare/check_worker_health.mjs "${args[@]}"
 
       - name: Neue unabhängige Datenroutes vor Worker-Rollback zurücknehmen
-        if: failure() && needs.install_build.outputs.worker_changed == 'true' && steps.staged_worker.conclusion == 'success'
+        if: failure() && steps.same_origin_route.outcome != 'skipped'
         id: rollback_data_routes
         shell: bash
         env:
@@ -1255,7 +1268,7 @@ jobs:
         run: node tools/cloudflare/rollback_independent_routes.mjs
 
       - name: Bei fehlgeschlagenem Smoke automatisch auf vorherige Version zurückschalten
-        if: failure() && needs.install_build.outputs.worker_changed == 'true' && steps.staged_worker.conclusion == 'success' && steps.rollback_data_routes.conclusion == 'success'
+        if: failure() && needs.install_build.outputs.worker_changed == 'true' && steps.staged_worker.conclusion == 'success'
         id: rollback_worker
         uses: cloudflare/wrangler-action@ebbaa1584979971c8614a24965b4405ff95890e0 # v4.0.0
         with:
@@ -1275,8 +1288,8 @@ jobs:
       artifact_name: ${{ steps.artifact_state.outputs.name }}
       ruc_run: ${{ steps.ruc_snapshot.outputs.run }}
     name: GitHub-Pages-Artefakt parallel vorbereiten
-    needs: install_build
-    if: needs.install_build.result == 'success' && vars.MID_RUC_FAST_PAGES_ENABLED != 'true'
+    needs: [install_build, deploy_worker]
+    if: needs.install_build.result == 'success' && needs.deploy_worker.result == 'success' && vars.MID_RUC_FAST_PAGES_ENABLED != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     permissions:

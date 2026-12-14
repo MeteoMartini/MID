@@ -1,3 +1,4 @@
+import '../tools/cloudflare/worker_version_readiness.test.mjs';
 import '../tools/ci/css-original-sheet-capture.test.mjs';
 import '../tools/ci/independent-installer-profile.test.mjs';
 import test from 'node:test';

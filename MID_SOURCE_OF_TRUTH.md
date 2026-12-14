@@ -4,6 +4,12 @@
 - MeteoMartini/MID-Data ist die getrennte Datenpublikationszone, ruc-schema-v1 die unabhängige Datenvertragsidentität. MID Main und mid-stable bleiben ausschließlich Teil der geschützten App-Releasekette.
 - contracts/ruc-data-publisher.json bindet den geprüften Publisher und hält activationQualified=false. Lokale Tests und erfolgreiche Draft-QA belegen keine produktive Aktivierung.
 
+## Vorbereitung: Worker-Version vor Veröffentlichung zuverlässig bestätigen (.609)
+
+- Begrenzter Gegenrelease nach dem Originalfehler Installer 49289628674/1: erfolgreich hochgeladene .608-Version beim ersten 0-%-Deployment noch nicht lesbar (Cloudflare 100146). .607 bleibt promovierte Stable; .608 wurde nicht promoviert.
+- Tatsächliche installierte Main-Basis ca957d0899ccb6b84c7fff307e7b273b3c924361, Tree 2d9dc28f57273b2d2a77c7194646b03ee69dd6a3; unveränderte Stable b9ec2e1413b58fe59d6aa17ae1b98e9100d47683. .608-Code bleibt erhalten; neue Source-, A/B-, Build-, Signer-, zehn Consumer- und Produktgates bleiben erforderlich.
+- Lesende Worker-Visibility-Barriere; vorhandene Claims unverändert, kein Installer-Replay. Korrigierter unabhängiger Daten-Cutover-Installer vorbereitet; activationQualified=false und bestehender Betriebsmodus bleiben bis zur gesonderten realen Datenabnahme verbindlich. Versionsspiegel nur durch autorisierten Installer.
+
 # MID v0.9.85.607 · Klare Herkunft gefühlter Temperaturen und aktualisierte Release-Werkzeuge
 
 - Promovierte Ausgangsbasis: Main = mid-stable = Tag v0.9.85.606, Commit a00739ef38c4b976a2eab23265c60161b4d2a430, Tree 329adafbc393a4126127f1234fb41ba133728b07. Vorgänger-Source 49070266940 und Publisher 49071316646 erfolgreich; autorisierter Bot-Squashmerge 5724150bead33f1e2985f87fdfe4aa8d01f059d2.

@@ -100,3 +100,48 @@ test('second exact counterrelease class preserves original failure, new base and
  await assert.rejects(verifyNativeRecoveryAuthority({...f,requireRunning:true}),/PREDECESSOR/);
 });
 test('new base cannot be attached to historical PR1165 or an unrelated PR',()=>{for(const pr of [1165,1171]){const f=fixture();f.identity.pr=pr;f.identity.baseSha='92304ec4639aeeb4c1ac5c98d786df2d330cc9de';f.identity.workflowSha=f.identity.baseSha;assert.throws(()=>validateReleaseIdentity(f.identity),/SHAPE/);}});
+
+import {workerIncident} from './worker-counterrelease-admission.mjs';
+function workerAuthorityFixture(){
+ const f=fixture(),i=f.identity,r=i.transport.recovery;
+ i.pr=1191;i.version='0.9.85.609';i.baseSha=workerIncident.main;i.workflowSha=i.baseSha;
+ r.stableSha=workerIncident.stable;r.predecessorRunId=workerIncident.installer;
+ f.data['actions/runs/'+workerIncident.installer]={...f.data['actions/runs/48964386335'],id:workerIncident.installer,head_sha:workerIncident.merge};
+ r.failedBotRunId=workerIncident.publisher;
+ f.data['actions/runs/'+workerIncident.publisher]={...f.data['actions/runs/200'],id:workerIncident.publisher,head_sha:workerIncident.stable,conclusion:'success'};
+ const m={operation:'recover',pr:i.pr,headSha:i.headSha,baseSha:i.baseSha,sourceRunId:i.sourceRunId,failedBotRunId:workerIncident.publisher};
+ f.data['actions/runs/300/approvals'][0].comment='MID-RECOVERY-V1 '+rootSha+' '+createHash('sha256').update(JSON.stringify(m)).digest('hex');
+ return f;
+}
+test('exact .609 Worker counterrelease keeps installed base, original failed event and promoted Stable distinct',async()=>{
+ const f=workerAuthorityFixture();assert.equal(validateReleaseIdentity(f.identity),true);
+ const r=await verifyNativeRecoveryAuthority({...f,requireRunning:true});
+ assert.equal(r.stableSha,workerIncident.stable);assert.equal(r.writeAuthorized,false);assert.equal(r.releaseAuthorized,false);
+});
+for(const [name,mutate] of [
+ ['foreign PR',f=>f.identity.pr++],['old version',f=>f.identity.version='0.9.85.608'],
+ ['unrelated successful publisher',f=>f.identity.transport.recovery.failedBotRunId=200],
+ ['old Source reused',f=>f.identity.sourceRunId=workerIncident.source],
+ ['different original publisher outcome',f=>f.data['actions/runs/'+workerIncident.publisher].conclusion='failure'],
+ ['installed base as failed event',f=>f.data['actions/runs/'+workerIncident.installer].head_sha=workerIncident.main],
+ ['replayed failed attempt',f=>f.data['actions/runs/'+workerIncident.installer].run_attempt=2],
+ ['missing actual approval',f=>f.data['actions/runs/300/approvals']=[]],
+ ['broader root bypass',f=>f.data['rulesets/28641040'].bypass_actors.push({actor_id:5059236,actor_type:'Integration',bypass_mode:'always'})]
+])test('.609 authority rejects '+name,async()=>{const f=workerAuthorityFixture();mutate(f);await assert.rejects(verifyNativeRecoveryAuthority(f),/MID_NATIVE_RECOVERY_/);});
+
+test('actual .609 dispatch uses fresh claims and one POST with original .608 provenance, new Source and distinct Stable',async()=>{
+ const f=dispatchFixture(),w=workerAuthorityFixture(),i=w.identity,branch='codex/v0.9.85.609-worker-visibility';
+ Object.assign(f.data,w.data);f.args.identity=i;f.args.branch=branch;
+ const bytes=Buffer.from(JSON.stringify({version:'0.9.85.608'}));
+ f.data['contents/package.json?ref='+i.baseSha]={type:'file',path:'package.json',sha:createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),size:bytes.length,encoding:'base64',content:bytes.toString('base64')};
+ f.data['pulls/1191']={...f.data['pulls/1165'],number:1191,head:{sha:i.headSha,ref:branch,repo:own},base:{sha:i.baseSha,ref:'main',repo:own}};
+ f.data['actions/runs/100'].head_branch=branch;
+ f.data['git/commits/'+merge].parents=[{sha:i.baseSha}];f.data['git/commits/'+merge].message='MID Agent-Release PR #1191';
+ f.data['branches/mid-stable'].commit.sha=workerIncident.stable;
+ const result=await dispatchNativeInstallerOnce(f.args);
+ assert.equal(result.runId,400);assert.equal(f.claims.length,1);assert.equal(f.posts.length,1);
+ assert.equal(f.claims[0][0].version,'0.9.85.608');assert.equal(f.claims[0][0].baseSha,workerIncident.main);
+ assert.equal(f.receipts[0].releaseIdentity.transport.recovery.failedBotRunId,workerIncident.publisher);
+ assert.equal(f.receipts[0].releaseIdentity.sourceRunId,100);assert.notEqual(i.sourceRunId,workerIncident.source);
+ assert.equal(f.receipts[0].releaseIdentity.transport.recovery.predecessorRunId,workerIncident.installer);
+});
