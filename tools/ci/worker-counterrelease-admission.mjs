@@ -14,6 +14,30 @@ export const workerIncident = Object.freeze({pr: 1191,
   dispatchRef: 'refs/tags/mid-cd-claims/installer-dispatch/a7147c6bc97386a56625c5980048f37a37649ce9569ee0f3c9d768299d4a7291',
   dispatchCommit: 'bb99a09ee78b00e257afdc5b64bcd978a5e5fc5c',
   dispatchBlob: 'f90c25d457274d7f542156100be89e4710b6f07a'});
+export const independentWorkerIncident = Object.freeze({pr: 1196,
+  main: 'd989ce1450c3c14a9b09e0d77365e681ddd02c7e',
+  tree: 'c967ca4f6075dd20e7e35e86cd149c209d81eba5',
+  stable: '720cbb39a3689ca87e307f170053fea8ffc1bde6',
+  merge: '4675468f4ccc83e78d94f1877453222d798a50d5',
+  sourceHead: 'd513f2726b4ce879c621222027ff125069e9bdd5',
+  sourceTree: 'cd512c2b80e81b3c2f1a3889486f210c88438b1b',
+  installer: 49376242214, publisher: 49376023707, source: 49370035816, sourceAttempt: 2,
+  workflow: 'a241273f6ec08b3d69c0efcc4c74813ed4f87379',
+  dispatchRef: 'refs/tags/mid-cd-claims/installer-dispatch/44eb75bd453d6b652381280d0c84d4019453dcd1f29ae9ee770ec3e5648439e3',
+  dispatchCommit: '65f6aeaeb3f98ffff88d7be1fd2c13634f37f77d',
+  dispatchBlob: '7b70671486213a895f93f5c978a119138205950b',
+  originalPr: 1195, branch: 'codex/v0.9.85.612-independent-worker-compatibility'});
+export const independentWorkerCounterreleasePaths = Object.freeze([
+  '.github/workflows/build-parity-qualification.yml', 'ci/github/workflows/build-parity-qualification.yml',
+  'MID_INDEPENDENT_DATA_PLANE_CONTRACT.md', 'MID_RELEASE_TARGET.json',
+  'docs/evidence/MID_DATA_WORKER_SMOKE_611_2026_12_14.json',
+  'docs/releases/MID_RELEASE_NOTES_0.9.85.612.json',
+  'scripts/test-worker-auto-deploy-09693.mjs', 'tools/cloudflare/prepare_worker_deploy.mjs',
+  'tools/ci/fixtures/installer-49376242214-1.json', 'tools/ci/native-recovery-authority.mjs',
+  'tools/ci/native-recovery-authority.test.mjs', 'tools/ci/native-repair-admission.mjs',
+  'tools/ci/protected-build-ab.mjs', 'tools/ci/worker-counterrelease-admission.mjs',
+  'tools/ci/worker-counterrelease-admission.test.mjs',
+]);
 export const workerCounterreleasePaths = Object.freeze([
   '.github/workflows/build-parity-qualification.yml', '.github/workflows/install-mid.yml',
   'MID_RELEASE_TARGET.json', 'MID_SOURCE_OF_TRUTH.md', 'MID_WORKER_AUTO_DEPLOY_CONTRACT.md',
@@ -32,18 +56,21 @@ export const workerCounterreleasePaths = Object.freeze([
   'tools/ruc/install_fast_pages.py', 'tools/ruc/test_independent_fast_installer.py', 'tools/ruc/resolve_fast_pages_base.py',
   'tools/ruc/test_resolve_fast_pages_base.py', 'workflow-patches/install-mid.yml',
 ]);
-const REPO = 'MeteoMartini/MID', RID = 1305110795, i = workerIncident;
+const REPO = 'MeteoMartini/MID', RID = 1305110795;
 const sha = x => typeof x === 'string' && /^[a-f0-9]{40}$/.test(x);
 const own = x => x?.id === RID && x.full_name === REPO;
 const fail = code => { throw Error('MID_NATIVE_WORKER_' + code); };
-const originalJobs = JSON.parse(readFileSync(new URL('./fixtures/installer-49289628674-1.json', import.meta.url)));
+
 const jobFacts = rows => rows.map(j => ({id: j.id, name: j.name, conclusion: j.conclusion,
   steps: (j.steps ?? []).map(s => ({name: s.name, conclusion: s.conclusion}))})).sort((a,b) => a.id-b.id);
 export async function qualifyWorkerCounterrelease({get, head, synthetic, prNumber, event}) {
+  const i = prNumber === independentWorkerIncident.pr ? independentWorkerIncident : workerIncident;
   if (typeof get !== 'function' || !sha(head) || !sha(synthetic) || prNumber !== i.pr || event !== 'pull_request') fail('CONTEXT');
+  const pathsAllowed = i === independentWorkerIncident ? independentWorkerCounterreleasePaths : workerCounterreleasePaths;
+  const originalJobs = JSON.parse(readFileSync(new URL(`./fixtures/installer-${i.installer}-1.json`, import.meta.url)));
   const observe = async () => {
     const paths = ['branches/main', 'branches/mid-stable', 'pulls/' + i.pr,
-      'git/commits/' + i.main, 'git/commits/' + i.merge, 'pulls/1182',
+      'git/commits/' + i.main, 'git/commits/' + i.merge, 'pulls/' + (i.originalPr ?? 1182),
       'pulls/' + i.pr + '/files?per_page=100', 'git/commits/' + synthetic,
       'actions/runs/' + i.installer, 'actions/runs/' + i.installer + '/attempts/1/jobs?per_page=100',
       'actions/workflows/315863138/runs?head_sha=' + i.merge + '&per_page=100',
@@ -55,18 +82,18 @@ export async function qualifyWorkerCounterrelease({get, head, synthetic, prNumbe
     if (main?.name !== 'main' || stable?.name !== 'mid-stable' || main.protected !== true ||
         stable.protected !== true || main.commit?.sha !== i.main || stable.commit?.sha !== i.stable) fail('REFS');
     if (pr?.number !== i.pr || pr.state !== 'open' || pr.merged !== false ||
-        pr.head?.sha !== head || pr.head?.ref !== 'codex/v0.9.85.609-worker-visibility' ||
+        pr.head?.sha !== head || pr.head?.ref !== (i.branch ?? 'codex/v0.9.85.609-worker-visibility') ||
         pr.base?.sha !== i.main || pr.base?.ref !== 'main' || !own(pr.head?.repo) ||
         !own(pr.base?.repo) || pr.merge_commit_sha !== synthetic) fail('PR');
     if (base?.sha !== i.main || base.tree?.sha !== i.tree || base.parents?.length !== 1 ||
         base.parents[0].sha !== i.merge || merged?.sha !== i.merge || merged.tree?.sha !== i.sourceTree ||
         merged.parents?.length !== 1 || merged.parents[0].sha !== i.stable) fail('LINEAGE');
-    if (prior?.number !== 1182 || prior.state !== 'closed' || prior.merged !== true || prior.draft !== false ||
+    if (prior?.number !== (i.originalPr ?? 1182) || prior.state !== 'closed' || prior.merged !== true || prior.draft !== false ||
         prior.merge_commit_sha !== i.merge || prior.head?.sha !== i.sourceHead || prior.base?.sha !== i.stable ||
         prior.merged_by?.id !== 333327823 || !own(prior.head?.repo) || !own(prior.base?.repo)) fail('PRIOR_MERGE');
-    if (!Array.isArray(files) || files.length !== workerCounterreleasePaths.length ||
+    if (!Array.isArray(files) || files.length !== pathsAllowed.length ||
         files.length !== pr.changed_files || new Set(files.map(f => f.filename)).size !== files.length ||
-        files.some(f => !workerCounterreleasePaths.includes(f.filename) || !['added', 'modified'].includes(f.status) ||
+        files.some(f => !pathsAllowed.includes(f.filename) || !['added', 'modified'].includes(f.status) ||
           f.previous_filename !== undefined || !sha(f.sha))) fail('FILES');
     if (merge?.sha !== synthetic || merge.parents?.length !== 2 || merge.parents[0].sha !== i.main ||
         merge.parents[1].sha !== head || !sha(merge.tree?.sha)) fail('SYNTHETIC');
@@ -90,7 +117,7 @@ export async function qualifyWorkerCounterrelease({get, head, synthetic, prNumbe
       [source, i.source, '.github/workflows/chatgpt-pr-gate.yml', i.sourceHead, 'pull_request'],
       [publisher, i.publisher, '.github/workflows/agent-source-release.yml', i.stable, 'workflow_run']]) {
       if (actual?.id !== id || actual.path !== path || actual.head_sha !== headSha || actual.event !== event ||
-          actual.run_attempt !== 1 || actual.status !== 'completed' || actual.conclusion !== 'success' ||
+          actual.run_attempt !== (actual === source ? (i.sourceAttempt ?? 1) : 1) || actual.status !== 'completed' || actual.conclusion !== 'success' ||
           !own(actual.repository) || !own(actual.head_repository)) fail('ORIGINAL_SOURCE');
     }
     return {refs: [main.commit.sha, stable.commit.sha], head, synthetic, tree: merge.tree.sha,

@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {workerIncident as i, workerCounterreleasePaths as paths, qualifyWorkerCounterrelease} from './worker-counterrelease-admission.mjs';
+import {workerIncident as i, workerCounterreleasePaths as oldPaths, independentWorkerIncident, independentWorkerCounterreleasePaths, qualifyWorkerCounterrelease} from './worker-counterrelease-admission.mjs';
 const own = {id: 1305110795, full_name: 'MeteoMartini/MID'}, head = 'a'.repeat(40), synthetic = 'b'.repeat(40);
-export function workerAdmissionFixture() {
-  const original = JSON.parse(readFileSync(new URL('./fixtures/installer-49289628674-1.json', import.meta.url)));
+export function workerAdmissionFixture(incident = i) {
+  const i = incident, paths = i === independentWorkerIncident ? independentWorkerCounterreleasePaths : oldPaths;
+  const original = JSON.parse(readFileSync(new URL(`./fixtures/installer-${i.installer}-1.json`, import.meta.url)));
   const policy = JSON.parse(readFileSync(new URL('../../ci/github/rulesets/mid-cd-claim-observed.json', import.meta.url))).rules;
   const run = {id: i.installer, run_attempt: 1, path: '.github/workflows/install-mid.yml', head_sha: i.merge,
     head_branch: 'main', event: 'workflow_dispatch', status: 'completed', conclusion: 'failure', repository: own, head_repository: own};
@@ -12,11 +13,11 @@ export function workerAdmissionFixture() {
     'branches/main': {name: 'main', protected: true, commit: {sha: i.main}},
     'branches/mid-stable': {name: 'mid-stable', protected: true, commit: {sha: i.stable}},
     ['pulls/' + i.pr]: {number: i.pr, state: 'open', merged: false, draft: true, changed_files: paths.length,
-      head: {sha: head, ref: 'codex/v0.9.85.609-worker-visibility', repo: own},
+      head: {sha: head, ref: i.branch ?? 'codex/v0.9.85.609-worker-visibility', repo: own},
       base: {sha: i.main, ref: 'main', repo: own}, merge_commit_sha: synthetic},
     ['git/commits/' + i.main]: {sha: i.main, tree: {sha: i.tree}, parents: [{sha: i.merge}]},
     ['git/commits/' + i.merge]: {sha: i.merge, tree: {sha: i.sourceTree}, parents: [{sha: i.stable}]},
-    'pulls/1182': {number: 1182, state: 'closed', merged: true, draft: false, merge_commit_sha: i.merge,
+    ['pulls/' + (i.originalPr ?? 1182)]: {number: i.originalPr ?? 1182, state: 'closed', merged: true, draft: false, merge_commit_sha: i.merge,
       head: {sha: i.sourceHead, repo: own}, base: {sha: i.stable, repo: own}, merged_by: {id: 333327823}},
     ['pulls/' + i.pr + '/files?per_page=100']: paths.map(filename => ({filename, status: 'modified', sha: 'c'.repeat(40)})),
     ['git/commits/' + synthetic]: {sha: synthetic, tree: {sha: 'd'.repeat(40)}, parents: [{sha: i.main}, {sha: head}]},
@@ -33,7 +34,7 @@ export function workerAdmissionFixture() {
   };
   for (const [id, path, head_sha, event] of [[i.source, '.github/workflows/chatgpt-pr-gate.yml', i.sourceHead, 'pull_request'],
     [i.publisher, '.github/workflows/agent-source-release.yml', i.stable, 'workflow_run']])
-    data['actions/runs/' + id] = {id, path, head_sha, event, run_attempt: 1, status: 'completed',
+    data['actions/runs/' + id] = {id, path, head_sha, event, run_attempt: id === i.source ? i.sourceAttempt ?? 1 : 1, status: 'completed',
       conclusion: 'success', repository: own, head_repository: own};
   const calls = [];
   return {data, calls, options: {head, synthetic, prNumber: i.pr, event: 'pull_request', get: async path => {
@@ -93,4 +94,29 @@ test('unrelated event or PR stops before any read', async () => {
     await assert.rejects(qualifyWorkerCounterrelease({...f.options, ...patch}), /CONTEXT/);
     assert.equal(f.calls.length, 0);
   }
+});
+
+test('exact .611 smoke failure and automatic rollback qualify only the .612 review', async () => {
+  const f = workerAdmissionFixture(independentWorkerIncident);
+  const result = await qualifyWorkerCounterrelease(f.options);
+  assert.equal(result.main, independentWorkerIncident.main);
+  assert.equal(result.stable, independentWorkerIncident.stable);
+  assert.equal(result.releaseAuthorized, false);
+  assert.equal(result.writeAuthorized, false);
+});
+
+for (const [label, change] of [
+  ['old Source attempt', (data, incident) => { data['actions/runs/' + incident.source].run_attempt = 1; }],
+  ['worker rollback failed', (data, incident) => {
+    const j = data['actions/runs/' + incident.installer + '/attempts/1/jobs?per_page=100'].jobs.find(j => j.id === 151973883872);
+    j.steps.find(s => s.name === 'Bei fehlgeschlagenem Smoke automatisch auf vorherige Version zurückschalten').conclusion = 'failure';
+  }],
+  ['Pages published despite worker failure', (data, incident) => {
+    const j = data['actions/runs/' + incident.installer + '/attempts/1/jobs?per_page=100'].jobs.find(j => j.id === 151974804615);
+    j.conclusion = 'success';
+  }],
+]) test('.612 admission rejects ' + label, async () => {
+  const f = workerAdmissionFixture(independentWorkerIncident);
+  change(f.data, independentWorkerIncident);
+  await assert.rejects(qualifyWorkerCounterrelease(f.options), /MID_NATIVE_WORKER_/);
 });

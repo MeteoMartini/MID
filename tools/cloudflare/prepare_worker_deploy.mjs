@@ -119,6 +119,13 @@ const config={
 if(process.env.MID_RUC_DATA_PLANE_MODE==='independent-v1'){
  const authority=JSON.parse(await readFile('contracts/ruc-data-publisher.json','utf8'));
  if(authority.activationQualified!==true||authority.repository!=='MeteoMartini/MID-Data'||!/^[a-f0-9]{40}$/.test(authority.publisherSha??''))throw Error('Independent data publisher authority missing');
+ // The independent routes require Fetch's fail-closed redirect mode, which
+ // older Worker compatibility dates do not enable by default.
+ const flags=config.compatibility_flags??[];
+ if(flags.includes('no_fetch_redirect_error')){
+  throw Error('Independent data requires Cloudflare fetch_redirect_error; explicit remote opt-out retained');
+ }
+ if(!flags.includes('fetch_redirect_error'))config.compatibility_flags=[...flags,'fetch_redirect_error'];
  config.vars={...(config.vars||{}),MID_RUC_DATA_PLANE_MODE:'independent-v1',MID_DWD_RUC_STATIC_BASE_URL:'https://meteomartini.github.io/MID-Data/',MID_RUC_DATA_PUBLISHER_SHA:authority.publisherSha};
 }else{
  const mode=process.env.MID_RUC_DATA_PLANE_MODE||'';
