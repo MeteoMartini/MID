@@ -202,3 +202,49 @@ device testing. A failed postdeployment observation may be rechecked through
 the existing read-only workflow only after original science, issuer, staging
 and deployment successes are authenticated; all public bytes and both browser
 engines must pass anew. It never authorizes a duplicate data deployment.
+
+The reviewed MID-Data publisher checks the SHA-256 of the entire staged public
+root after its single Pages deployment. The digest includes the Fast manifest
+and issuer receipt references when present. It may wait through at most six
+fixed intervals totaling 90 seconds only while the exact previously admitted
+root is still served. An unexpected root or exhausted wait fails the readback.
+After the staged root is visible, the original immutable manifests and every
+public object must pass verification. The root must still match at the end of
+that readback, and the original browser gates still apply. The previously
+deployed bytes and the immutable identities remain historical evidence.
+
+This behavior was integrated in MID-Data PR #9 at publisher commit
+`f218c956dc2baa44fc33552ad2ce29f5def86c94`. Original run `49356031139/1`
+admitted public native Fast 17 UTC on the promoted MID .610 decoder, preserved
+the exact Full 16 UTC manifest and verified all Full/Fast bytes and both
+browser engines. This observation does not grant MID runtime authority.
+
+## Fast archive recovery runtime
+
+MID-Data PR #10 at publisher commit
+`93e01f1bb3316011626eb0f1709132647c450704` prepares the promoted MID science
+runtime for both new Fast runs and archive recovery. Original recovery
+`49365015115/1` downloaded the exact active and rollback archives and failed
+during staging, before publication, because the promoted consumer imports
+NumPy. Both paths now initialize the same promoted Python requirements and
+ecCodes runtime. The original source, signatures, freshness and complete
+public-byte checks still apply to recovery.
+
+## Application cutover candidate
+
+The versioned candidate pins the reviewed MID-Data publisher from PR #10.
+The record in `docs/evidence/MID_DATA_PLANE_ACTIVATION_2026_12_14.json` binds
+the promoted decoder, original Full/Fast publications, successfully deployed
+Fast archive rollback and exact object digests. The archive path accepts only
+an earlier model run. After the rollback, the existing native Fast publisher
+advances from original DWD data through its normal publication gates. Before
+marking the candidate ready, verify that publication through the public root,
+exact immutable Full/Fast bytes, original issuer, shipped point reader and
+both browser engines. Recheck that Main and Stable match the recorded baseline.
+
+Use the existing application release chain to deploy the same-origin RUC
+routes and the Worker bindings. The Installer admits the routes and the
+current independent data before assembling Pages without the RUC namespace.
+Production activation requires readback from the Worker, Pages, Stable ref
+and release catalog. The current repository variables and public application
+remain authoritative until the cutover through that release chain.
