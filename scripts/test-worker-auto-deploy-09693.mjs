@@ -39,6 +39,7 @@ try{
  const outputs=Object.fromEntries((await readFile(ghOut,'utf8')).trim().split('\n').map(line=>{const at=line.indexOf('=');return[line.slice(0,at),line.slice(at+1)]})),configPath=outputs.config_path,metaPath=outputs.meta_path;
  assert.ok(configPath.startsWith(path.join(os.tmpdir(),'mid-worker-deploy-'))&&metaPath.startsWith(path.dirname(configPath)+path.sep),'Generierte Dateien müssen in demselben zufälligen privaten Temp-Verzeichnis liegen.');
  const config=JSON.parse(await readFile(configPath,'utf8')),meta=JSON.parse(await readFile(metaPath,'utf8')),serialized=JSON.stringify({config,meta});
+ assert.deepEqual(config.compatibility_flags,['nodejs_compat']);
  assert.equal(config.keep_vars,true);assert.equal(config.no_bundle,true);assert.equal('placement' in config,false,'Leeres Remote-Placement darf nicht als placement:{} an Wrangler gehen.');assert.equal(path.isAbsolute(config.main),true,'Temporäre Wrangler-Konfiguration muss einen absoluten Worker-Einstiegspfad verwenden.');assert.equal(config.main,path.resolve('worker/metar-proxy.js'),'Worker-Einstiegspfad muss auf den ausgecheckten Release zeigen, nicht relativ zur /tmp-Konfiguration aufgelöst werden.');assert.equal(config.kv_namespaces[0].binding,'MID_PUSH_SUBSCRIPTIONS');assert.equal(config.r2_buckets[0].binding,'MID_DWD_RUC_DATA');assert.ok(!serialized.includes('must-not-leak'),'Plaintext-/Secretwerte dürfen nie in generierte Dateien gelangen.');
  await rm(outputs.temp_dir,{recursive:true,force:true});
  globalThis.fetch=originalFetch;process.argv=argv;for(const key of Object.keys(process.env))if(!(key in env))delete process.env[key];Object.assign(process.env,env);
@@ -63,15 +64,19 @@ async function verifyRemoteInventoryAdmission(){
  try{
 const base=()=>({settings:{success:true,result:{compatibility_date:'2026-08-01',bindings:[]}},deployments:{success:true,result:{deployments:[{id:'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',versions:[{version_id:'aaaaaaaa-1111-2222-3333-bbbbbbbbbbbb',percentage:100}]}]}}});
 async function execute(fixture){
+ const cwd=process.cwd();
  const temp=path.join(root,String(++counter));await mkdir(temp);const env={...process.env},argv=process.argv,fetch=globalThis.fetch,log=console.log;
  const calls=[],logs=[];let error=null,outputs='',config=null,meta=null;
  try{
-  Object.assign(process.env,{TMPDIR:temp,CLOUDFLARE_ACCOUNT_ID:'synthetic-account',CLOUDFLARE_API_TOKEN:'synthetic-secret-no-leak',MID_CLOUDFLARE_WORKER_NAME:'synthetic-worker',MID_RUC_R2_BUCKET:'synthetic-ruc',MID_RUC_BINDING_AUTO_APPROVED:'true',GITHUB_OUTPUT:path.join(temp,'github-output')});
+  process.chdir(temp);
+  await mkdir('contracts');
+  await writeFile('contracts/ruc-data-publisher.json',JSON.stringify({repository:'MeteoMartini/MID-Data',publisherSha:'a'.repeat(40),activationQualified:fixture.activationQualified??true}));
+  Object.assign(process.env,{TMPDIR:temp,MID_RUC_DATA_PLANE_MODE:fixture.dataMode??'',CLOUDFLARE_ACCOUNT_ID:'synthetic-account',CLOUDFLARE_API_TOKEN:'synthetic-secret-no-leak',MID_CLOUDFLARE_WORKER_NAME:'synthetic-worker',MID_RUC_R2_BUCKET:'synthetic-ruc',MID_RUC_BINDING_AUTO_APPROVED:'true',GITHUB_OUTPUT:path.join(temp,'github-output')});
   process.argv=[process.execPath,modulePath];console.log=(...args)=>logs.push(args.join(' '));
   globalThis.fetch=async (url,options)=>{calls.push({url:String(url),method:options?.method??'GET'});const key=String(url).endsWith('/settings')?'settings':'deployments';return new Response(fixture.malformed?'not json':JSON.stringify(fixture[key]),{status:fixture.status??200});};
   try{await import(pathToFileURL(modulePath).href+'?case='+counter);}catch(e){error=e.message;}
   try{outputs=await readFile(process.env.GITHUB_OUTPUT,'utf8');const kv=Object.fromEntries(outputs.trim().split('\n').map(l=>{const i=l.indexOf('=');return[l.slice(0,i),l.slice(i+1)]}));config=JSON.parse(await readFile(kv.config_path,'utf8'));meta=JSON.parse(await readFile(kv.meta_path,'utf8'));}catch{}
-  const generated=[];for(const entry of await readdir(temp,{withFileTypes:true}))if(entry.isDirectory())generated.push(...await readdir(path.join(temp,entry.name)));
+  const generated=[];for(const entry of await readdir(temp,{withFileTypes:true}))if(entry.isDirectory()&&entry.name.startsWith('mid-worker-deploy-'))generated.push(...await readdir(path.join(temp,entry.name)));
   assert.equal(calls.length,2);assert.ok(calls.every(c=>c.method==='GET'));assert.ok(!JSON.stringify({error,config,meta,logs,outputs}).includes('synthetic-secret-no-leak'));
   if(error){assert.equal(outputs,'');assert.deepEqual(generated,[]);}
   else{
@@ -81,7 +86,7 @@ async function execute(fixture){
    assert.ok(!JSON.stringify({config,meta}).includes('redacted'));
   }
   return {error,config,meta};
- }finally{globalThis.fetch=fetch;console.log=log;process.argv=argv;for(const k of Object.keys(process.env))if(!(k in env))delete process.env[k];Object.assign(process.env,env);}
+ }finally{process.chdir(cwd);globalThis.fetch=fetch;console.log=log;process.argv=argv;for(const k of Object.keys(process.env))if(!(k in env))delete process.env[k];Object.assign(process.env,env);}
 }
 const cases=[];const add=(name,mutate,valid=false)=>cases.push({name,mutate,valid});
 add('empty explicit bindings',()=>{},true);
@@ -101,6 +106,29 @@ add('HTTP500 secret error',f=>{f.status=500;f.settings.errors=[{message:'synthet
 
   let passed=0;
   for(const t of cases){const fixture=base();t.mutate(fixture);const result=await execute(fixture);assert.equal(!result.error,t.valid,t.name);passed++;}
+  const independent=base();
+  independent.dataMode='independent-v1';
+  independent.settings.result.compatibility_date='2026-07-19';
+  independent.settings.result.compatibility_flags=['nodejs_compat'];
+  let independentResult=await execute(independent);
+  assert.equal(independentResult.error,null);
+  assert.equal(independentResult.config.compatibility_date,'2026-07-19');
+  assert.deepEqual(independentResult.config.compatibility_flags,['nodejs_compat','fetch_redirect_error']);
+  assert.equal(independentResult.config.vars.MID_RUC_DATA_PLANE_MODE,'independent-v1');
+
+  independent.settings.result.compatibility_flags=['fetch_redirect_error'];
+  independentResult=await execute(independent);
+  assert.deepEqual(independentResult.config.compatibility_flags,['fetch_redirect_error']);
+  independent.settings.result.compatibility_flags=['no_fetch_redirect_error'];
+  independentResult=await execute(independent);
+  assert.match(independentResult.error,/explicit remote opt-out retained/);
+  independent.settings.result.compatibility_flags=[];
+  independent.activationQualified=false;
+  independentResult=await execute(independent);
+  assert.match(independentResult.error,/Independent data publisher authority missing/);
+
+  const legacy=await execute(base());
+  assert.equal(Object.hasOwn(legacy.config,'compatibility_flags'),false);
   console.log(`Remote Worker-Inventar: ${passed} native Modul-/FS-Fälle bestanden; nur gemockte GETs, kein Live-Deploy.`);
  }finally{await rm(root,{recursive:true,force:true})}
 }

@@ -248,3 +248,18 @@ current independent data before assembling Pages without the RUC namespace.
 Production activation requires readback from the Worker, Pages, Stable ref
 and release catalog. The current repository variables and public application
 remain authoritative until the cutover through that release chain.
+
+## Worker runtime compatibility for independent fetches
+
+The protected installer opts the qualified independent Worker into Cloudflare's
+`fetch_redirect_error` runtime flag. The remote compatibility date and existing
+flags are preserved. An explicit remote opt-out stops the configuration step.
+All fixed-origin, redirect, digest, freshness and product gates still apply.
+
+The original .611 Installer 49376242214/1 used the Worker compatibility date
+2026-07-19 without the flag. Cloudflare rejected the independent fetch mode
+before the RUC health check could admit metadata. Installer job 151973883872
+restored the previously active .610 Worker before application Pages or Stable
+promotion. The original source, signer and ten consumer outcomes remain valid
+historical evidence for that attempt. This configuration change still requires
+the complete protected counterrelease and a real Worker smoke test.
