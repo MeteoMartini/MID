@@ -1,0 +1,1 @@
+import{ga as e}from"./index-K_0Cyfpb.js";var t=class extends e{async show(e){}async hide(e){}};export{t as SplashScreenWeb};

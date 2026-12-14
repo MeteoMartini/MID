@@ -1,3 +1,9 @@
+# MID v0.9.85.608 · Unabhängige Wetterdatenversorgung und schlankere Release-Zulassung
+
+- MID_INDEPENDENT_DATA_PLANE_CONTRACT.md ergänzt für den separat qualifizierten unabhängigen Modus den RUC-Pipeline- und Release-Train-Vertrag; außerhalb dieses Modus gilt der bestehende operative Pfad.
+- MeteoMartini/MID-Data ist die getrennte Datenpublikationszone, ruc-schema-v1 die unabhängige Datenvertragsidentität. MID Main und mid-stable bleiben ausschließlich Teil der geschützten App-Releasekette.
+- contracts/ruc-data-publisher.json bindet den geprüften Publisher und hält activationQualified=false. Lokale Tests und erfolgreiche Draft-QA belegen keine produktive Aktivierung.
+
 # MID v0.9.85.607 · Klare Herkunft gefühlter Temperaturen und aktualisierte Release-Werkzeuge
 
 - Promovierte Ausgangsbasis: Main = mid-stable = Tag v0.9.85.606, Commit a00739ef38c4b976a2eab23265c60161b4d2a430, Tree 329adafbc393a4126127f1234fb41ba133728b07. Vorgänger-Source 49070266940 und Publisher 49071316646 erfolgreich; autorisierter Bot-Squashmerge 5724150bead33f1e2985f87fdfe4aa8d01f059d2.

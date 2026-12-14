@@ -1,3 +1,8 @@
+# MID v0.9.85.608
+
+- Karten und Niederschlagssummen verwenden einen gemeinsamen Datenkatalog. In der neuen Datenversorgung werden unveränderliche Kataloge vor ihrer Verwendung auf Identität, Größe und Vollständigkeit geprüft; fehlende Werte bleiben fehlend.
+- Die getrennte Veröffentlichung von Wetterdaten wird vorbereitet. Die bestehende Datenversorgung einschließlich der schnellen Kurzfristdaten bleibt bis zur vollständigen Abnahme und kontrollierten Umschaltung aktiv.
+
 # MID v0.9.85.607
 
 - Aktuelle Wetteransicht und Kurzfristprofil unterscheiden lokal berechneten UTCI von anderen gefühlten Temperaturen. Anbieter- und Ersatzwerte bleiben entsprechend gekennzeichnet und erhalten keine UTCI-Belastungsklasse.
