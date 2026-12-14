@@ -1,3 +1,4 @@
+import {consumedSourceIncident,consumedSourcePlan,dispatchConsumedSource,inspectConsumedSourceClaim,consumedRootPolicy} from './consumed-source-context.mjs';
 // Independent manual recovery root. Deliberately imports no production claim code.
 import {nativeIncident,nativeRecoveryPlan,reserveNativeSource,dispatchNativeRecovery} from './native-context.mjs';
 import {isReservationContinuation,qualifyReservationContinuation,fenceReservationContinuation} from './reservation-continuation.mjs';
@@ -193,11 +194,15 @@ export async function preflight(api,m,host,{readOnlyObservation=false}={}){
  if(predeploy&&m.operation!=='recover')fail('BASE_DRIFT');
  if(m.operation==='prepare-image')return {baseSha:m.baseSha};
  const pr=await readRecoveryPr(api,m);
+ const consumed=consumedSourceIncident(m);
  const native=predeploy&&nativeIncident(m,stable.commit.sha);
+ if(consumed&&predeploy)fail('CONSUMED_CONTEXT');
+ if(consumed)consumedRootPolicy(await get(api,repo('rulesets/28641040')));
  const predeployEvidence=predeploy&&!native?await predeployContext(api,m,stable.commit.sha,pr):null;
  for(const ref of [m.headSha,m.baseSha]){const workflow=await get(api,repo('contents/.github/workflows/chatgpt-pr-gate.yml?ref='+ref));if(workflow.type!=='file'||workflow.sha!==SOURCE_WORKFLOW_BLOB)fail('SOURCE_WORKFLOW');}
  const sourceRun=await get(api,repo('actions/runs/'+m.sourceRunId)),sourceJobs=await get(api,repo('actions/runs/'+m.sourceRunId+'/jobs?per_page=100'));
  sourceQualified(sourceRun,sourceJobs,m);
+ if(consumed&&sourceRun.run_attempt!==1)fail('CONSUMED_SOURCE_ATTEMPT');
  if(predeployEvidence?.requiresOriginalRuc&&sourceJobs.jobs.find(j=>j.name==='Admit three genuine DWD 27h original runs, codec and contour (read-only)')?.conclusion!=='success')fail('PREDEPLOY_ORIGINAL_RUC');
  const reviews=await get(api,repo('pulls/'+m.pr+'/reviews?per_page=100'));
  if(!Array.isArray(reviews)||reviews.length>=100||reviews.some(r=>r.state==='CHANGES_REQUESTED'))fail('REVIEWS');
@@ -213,9 +218,10 @@ export async function preflight(api,m,host,{readOnlyObservation=false}={}){
  if(typeof api.readBotLog!=='function')fail('BOT_ASSOCIATION');
  const log=await api.readBotLog(jobs.jobs[0].id);
  const clean=log.replace(/\x1b\[[0-9;]*m/g,'');
- if(!new RegExp('(?:^|\\n)[^\\n]*EXPECTED_HEAD_SHA: '+m.headSha+'\\r?(?:\\n|$)').test(clean)||!new RegExp('(?:^|\\n)[^\\n]*PR_NUMBER: '+m.pr+'\\r?(?:\\n|$)').test(clean)||!new RegExp('(?:^|\\n)[^\\n]*EXPECTED_SOURCE_BASE_SHA: '+m.baseSha+'\\r?(?:\\n|$)').test(clean)||!clean.includes(native?'MID_REVIEW_SOURCE_DRIFT':predeploy?'MID_PREMERGE_AB_SNAPSHOT':'MID_SOURCE_CLAIM_MID_CLAIM_POLICY_UNVERIFIED'))fail('BOT_ASSOCIATION');
+ if(!new RegExp('(?:^|\\n)[^\\n]*EXPECTED_HEAD_SHA: '+m.headSha+'\\r?(?:\\n|$)').test(clean)||!new RegExp('(?:^|\\n)[^\\n]*PR_NUMBER: '+m.pr+'\\r?(?:\\n|$)').test(clean)||!new RegExp('(?:^|\\n)[^\\n]*EXPECTED_SOURCE_BASE_SHA: '+m.baseSha+'\\r?(?:\\n|$)').test(clean)||!clean.includes(consumed?'MID_MERGE_OUTCOME_UNVERIFIED':native?'MID_REVIEW_SOURCE_DRIFT':predeploy?'MID_PREMERGE_AB_SNAPSHOT':'MID_SOURCE_CLAIM_MID_CLAIM_POLICY_UNVERIFIED'))fail('BOT_ASSOCIATION');
+ const consumedEvidence=consumed?await consumedSourcePlan(api,m,host,pr,synthetic):null;
  const nativeEvidence=native?{...await nativeRecoveryPlan(api,m,host,pr,synthetic),sourceAttempt:sourceRun.run_attempt}:null;
- return{treeSha:synthetic.tree.sha,syntheticSha:synthetic.sha,baseSha:m.baseSha,...(predeployEvidence?{predeploy:predeployEvidence}:{}),...(nativeEvidence?{native:nativeEvidence}:{})};
+ return{treeSha:synthetic.tree.sha,syntheticSha:synthetic.sha,baseSha:m.baseSha,...(predeployEvidence?{predeploy:predeployEvidence}:{}),...(nativeEvidence?{native:nativeEvidence}:{}),...(consumedEvidence?{consumedSource:consumedEvidence}:{})};
 }
 // Reconcile only the PR summary after ONE merge PUT. Incomplete native
 // metadata permits at most two read-only waits; contradictions are terminal.
@@ -235,7 +241,7 @@ export async function readConfirmedRecoveryMerge(api,m,wait=ms=>new Promise(r=>s
  }
  fail('MERGE_UNCONFIRMED');
 }
-export async function recover(api,m,host,pins,{token,inspect=preflight,reserveSource=reserveNativeSource,dispatchSource=dispatchNativeRecovery}={}){
+export async function recover(api,m,host,pins,{token,inspect=preflight,reserveSource=reserveNativeSource,dispatchSource=dispatchNativeRecovery,dispatchConsumed=dispatchConsumedSource}={}){
  const plan=await inspect(api,m,host);if(m.operation!=='recover')fail('OPERATION');
  const scope=await get(api,'installation/repositories?per_page=100');
  if(scope.total_count!==1||scope.repositories?.length!==1||scope.repositories[0].id!==RID||scope.repositories[0].full_name!==REPO)fail('APP_SCOPE');
@@ -246,7 +252,7 @@ export async function recover(api,m,host,pins,{token,inspect=preflight,reserveSo
  const continuation=isReservationContinuation(m)?await qualifyReservationContinuation(api,m,host,plan,{approve:approved}):null;
  const ref='refs/tags/mid-cd-claims/recovery/'+hash(JSON.stringify([m.pr,m.baseSha,m.headSha]));
  if(!continuation){
- const bytes=JSON.stringify({schema:'mid.recovery-reservation.v1',manifest:m,treeSha:plan.treeSha,approval:challenge(m,host.rootSha),...(plan.predeploy?{predeploy:plan.predeploy}:{}),...(plan.native?{native:plan.native}:{})});
+ const bytes=JSON.stringify({schema:'mid.recovery-reservation.v1',manifest:m,treeSha:plan.treeSha,approval:challenge(m,host.rootSha),...(plan.predeploy?{predeploy:plan.predeploy}:{}),...(plan.native?{native:plan.native}:{}),...(plan.consumedSource?{consumedSource:plan.consumedSource}:{})});
  const blob=await api('POST',repo('git/blobs'),{content:bytes,encoding:'utf-8'});
  const blobSha=createHash('sha1').update('blob '+Buffer.byteLength(bytes)+'\0'+bytes).digest('hex');if(blob.status!==201||blob.data.sha!==blobSha)fail('RECORD');
  const tree=await api('POST',repo('git/trees'),{tree:[{path:'recovery.json',mode:'100644',type:'blob',sha:blobSha}]});if(tree.status!==201||!SHA.test(tree.data.sha))fail('RECORD');
@@ -270,6 +276,12 @@ export async function recover(api,m,host,pins,{token,inspect=preflight,reserveSo
  if(c.tree?.sha!==plan.treeSha||!same(c.parents?.map(x=>x.sha),[m.baseSha]))fail('MERGE_TREE');
  const main=await get(api,repo('git/ref/heads/main')),stable=await get(api,repo('git/ref/heads/mid-stable'));
  if(main.object?.sha!==c.sha||stable.object?.sha!==(plan.native?.stableSha??plan.predeploy?.stableSha??m.baseSha)||(merge&&!(merge.status===200&&merge.data.merged===true&&merge.data.sha===c.sha)))fail('MERGE_DRIFT');
+ if(plan.consumedSource){
+  const preserved=await inspectConsumedSourceClaim(api,m.headSha,m.failedBotRunId);
+  if(!same(preserved,plan.consumedSource.sourceClaim))fail('CONSUMED_CLAIM_DRIFT');
+  const receipt=await dispatchConsumed(api,m,host,c.sha,token);
+  return {schema:'mid.recovery-result.v2',nativeCounterrelease:true,consumedSourceRecovery:true,mergeSha:c.sha,treeSha:plan.treeSha,claimRef:ref,sourceClaim:preserved,installerRunId:receipt.runId,rootApiRequests:api.requestCount?.(),resumeRequested:false,releaseAuthorized:false,stablePromoted:false};
+ }
  if(plan.native){
   const receipt=await dispatchSource(api,m,host,c.sha,token,{expectedSourceAttempt:plan.native.sourceAttempt});
   return {schema:'mid.recovery-result.v2',nativeCounterrelease:true,mergeSha:c.sha,treeSha:plan.treeSha,claimRef:ref,...(continuation?{continuation}:{}),installerRunId:receipt.runId,rootApiRequests:api.requestCount?.(),resumeRequested:false,releaseAuthorized:false,stablePromoted:false};
@@ -286,7 +298,7 @@ export async function cli(env=process.env){
   const text=challenge(m,h.rootSha);console.log(text);
   if(env.GITHUB_OUTPUT)await appendFile(env.GITHUB_OUTPUT,'operation='+m.operation+'\nchallenge='+text+'\n');return;
  }
- const api=client(env.GH_TOKEN,fetch,execFileSync,{nativeRecovery:nativeIncident(m,'b8d6fc27364fdc86dbec6d560ab727e1ff4394f0')});
+ const api=client(env.GH_TOKEN,fetch,execFileSync,{nativeRecovery:nativeIncident(m,'b8d6fc27364fdc86dbec6d560ab727e1ff4394f0')||consumedSourceIncident(m)});
  if(env.MID_RECOVERY_PHASE==='observe'){
   if(m.operation!=='recover')fail('OPERATION');
   const plan=await preflight(api,m,h,{readOnlyObservation:true});if(isReservationContinuation(m))await qualifyReservationContinuation(api,m,h,plan,{approve:approved});console.log('Complete read-only Source/PR/review/tree/bot-log preflight verified; no approval or write authority.');return;
