@@ -1,3 +1,7 @@
+# MID v0.9.85.610
+
+- Die Aufbereitung vollständiger DWD-Modellläufe erhält einen begrenzten zusätzlichen Zeitrahmen für langsame Originaldownloads und die vollständige Verarbeitung.
+
 # MID v0.9.85.609
 
 - App-Updates warten vor der Worker-Veröffentlichung auf die bestätigte Verfügbarkeit der hochgeladenen Version. Die bisherige Version bleibt bis zur erfolgreichen Prüfung aktiv.

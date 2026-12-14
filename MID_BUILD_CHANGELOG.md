@@ -1,3 +1,12 @@
+## MID v0.9.85.610 · 2026-12-14 · Vollständige Wetterdatenläufe und Kartenprüfungen absichern
+
+- Original 49320771863/1 wurde nach 2400.009s mit deadline/SIGTERM während optionaler Felder beendet; kein Datenartefakt qualifiziert. Kernfrist 50 Minuten, Calculate-Job 55 Minuten, Prepare weiterhin 45 Minuten. Vollständigkeit, Quellen-, Python-/JS-/Codec- und Vier-Stunden-Frischegates bleiben erforderlich.
+- Geprüfter MID-Data-Publisher 83553ade19b6b9d8de30658f67bd1b19d2d11616 und dessen reale Browserzulassung im Quellspiegel konsistent vorbereitet; activationQualified=false und bestehender Betriebsmodus bleiben aktiv.
+- Tatsächliche .609-Promotion und Installerprofil a241273f6ec08b3d69c0efcc4c74813ed4f87379 dokumentiert. Historische Nachweise erhalten.
+- Originale Source49332000734/1 Karten1/3 erreichte780s nach zehn vollständigen Ansichten beim separaten Speicherprofil; vollständiges1440pxDark/Next-Profil(179.3s) nach freierGruppe3 verschoben. Alle24 Ansichten, beideDesigns,20Speicherzyklen, sämtlicheAssertions und13min/900000ms-Grenzen bleiben erhalten. Neue vollständige Source-/A-B-Abnahme erforderlich.
+- Original Source 49337209597: vollständiger nativer Lauf 15Z benötigte 937.05s; drei Läufe mit weiterhin höchstens zwei isolierten Prozessen benötigen mindestens zwei Wellen. Ausführungsfrist des originalen Drei-Lauf-Steps auf 35 Minuten wie die bestehende separate Codec-Abnahme, Source-Job auf 60 Minuten (35+15+8 Minuten Setup/Paketierung) kalibriert. Keine Änderung an Testzahl, Eingabedaten, Frische, Physik, Bytebudgets oder Freigabegates.
+- Push-Browserstart verwendet die vorhandene 45s-Kaltstartfrist von Search/Mountain/Dialog mit 2s-HTTP-Probe und getrennten Startstufen. Alle UI-/CDP-Wartefristen bleiben 12s und alle zwölf Interaktionsprofile bleiben Pflicht; zweimaliges Scheitern blockiert weiterhin.
+
 ## MID v0.9.85.609 · 2026-12-14 · Worker-Version vor Veröffentlichung zuverlässig bestätigen
 
 - Begrenzte lesende Worker-Visibility-Barriere für den Originalfehler 49289628674/1 (Cloudflare 100146). Exakte Konto-/Worker-/Upload-ID-/Release-Tag-Bindung, zwei aufeinanderfolgende GETs, acht Reads/60 Sekunden maximal; keine Upload- oder Deployment-POST-Wiederholung.

@@ -1,3 +1,8 @@
+# MID v0.9.85.610 · Vollständige Wetterdatenläufe und Kartenprüfungen absichern
+
+- Main=mid-stable v0.9.85.609 fc2a794ebc90781a4543d570c1973ebeb7cb2b16 ist Ausgangsbasis. Versionsspiegel nur durch den autorisierten Installer.
+- Dies ist eine notwendige P0-Produzentenreparatur vor der gesonderten realen Daten- und Cutoverabnahme, keine produktive Datenumschaltung.
+
 # MID v0.9.85.609 · Geprüfte Basis und Vorbereitung der Produzentenreparatur
 
 ## Vorbereitung des nächsten Datenproduzenten
