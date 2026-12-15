@@ -164,7 +164,12 @@ def independent_admission(release, dist, authority):
     # the exact approved Git-tree profile before returning this admission.
     # No self-declared profile or target SHA can replace that verifier.
     profile = fast.get('publisherProfileSha256')
-    accepted_publisher = (fast.get('publisherSha') == authority['publisherSha'] or
+    previous = authority.get('previousFast')
+    retained = (admitted and isinstance(previous, dict)
+                and fast.get('targetPublisherSha') == authority['publisherSha']
+                and all(previous.get(key) == fast.get(key) for key in
+                        ('publisherSha', 'decoderSha', 'manifestSha256', 'run', 'runId', 'runAttempt')))
+    accepted_publisher = (fast.get('publisherSha') == authority['publisherSha'] or retained or
                           (admitted and isinstance(profile, str)
                            and re.fullmatch('[a-f0-9]{64}', profile)
                            and profile in authority.get('publisherProfiles', [])

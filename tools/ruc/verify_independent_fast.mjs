@@ -38,7 +38,7 @@ export async function verifyIndependentInstallerFast({authority,fetchImpl=fetch,
   return get(BASE+key,1000000);
  },294442);
  if(!sample.available||sample.epsAvailable!==false||sample.hours.length!==7||sample.rapid5Minutes.length!==73||sample.rapid15Minutes.length!==25||sample.modelRunUtc.slice(0,16)!==trust.run)throw Error('Independent Fast native record admission');
- return{schema:'mid.independent-fast-installer-admission.v1',publisherSha:trust.publisherSha,targetPublisherSha:authority.publisherSha,...(trust.publisherProfileSha256?{publisherProfileSha256:trust.publisherProfileSha256}:{}),decoderSha:trust.decoderSha,run:trust.run,manifestSha256:trust.sha,fastAvailable:true,issuerVerified:true,nativePointVerified:true,appDataBytes:0};
+ return{schema:'mid.independent-fast-installer-admission.v1',publisherSha:trust.publisherSha,targetPublisherSha:authority.publisherSha,...(trust.publisherProfileSha256?{publisherProfileSha256:trust.publisherProfileSha256}:{}),decoderSha:trust.decoderSha,run:trust.run,runId:trust.runId,runAttempt:proof.runAttempt,manifestSha256:trust.sha,fastAvailable:true,issuerVerified:true,nativePointVerified:true,appDataBytes:0};
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  const authority=JSON.parse(await readFile('contracts/ruc-data-publisher.json','utf8'));
