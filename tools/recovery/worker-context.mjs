@@ -32,6 +32,8 @@ const workerIncidents=[
 const signerBase='ac7368c82179ddd42027bf787d0705c14f22fe48';
 const signerStable='377b6e473eb8f705292a1cec4048cfa436224362';
 const signerPaths=Object.freeze([
+ '.github/workflows/chatgpt-pr-gate.yml','ci/github/workflows/chatgpt-pr-gate.yml',
+ 'scripts/run-installer-browser-state.mjs','scripts/test-regression-sharding-0985171.mjs',
  'scripts/verify-installer-browser-image.mjs','tools/ci/installer-browser-isolation.test.mjs',
  '.github/workflows/build-parity-qualification.yml','ci/github/workflows/build-parity-qualification.yml',
  'docs/releases/MID_RELEASE_NOTES_0.9.85.616.json','docs/releases/MID_RELEASE_TRAIN_PREPARATION.md',
@@ -59,7 +61,11 @@ function workerContext(m,stable){
  if(signerQualificationScope(m))return signerQualificationContext(m,stable,pins(m));
  return workerIncidents.find(i=>m.operation==='recover'&&m.pr===i.pr&&m.baseSha===i.base&&(stable===undefined||stable===i.stable));
 }
-export function workerSourceWorkflowBlob(m){return workerContext(m)?.workflow;}
+export function workerSourceWorkflowBlob(m,ref){
+ const c=workerContext(m);
+ if(c&&signerQualificationScope(m)&&ref===m.headSha)return '70c35ad6a517a6eb743b55307d61eddeaf75046a';
+ return c?.workflow;
+}
 
 const fail=s=>{throw Error('MID_RECOVERY_WORKER_'+s)},sha=s=>typeof s==='string'&&/^[a-f0-9]{40}$/.test(s);
 const cache=new Map(),downloads=new Map();

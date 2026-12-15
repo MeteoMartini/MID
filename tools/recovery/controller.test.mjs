@@ -462,3 +462,14 @@ test('Signer typed gate reason stays actionable while arbitrary suffix remains r
  assert.equal(recoveryFailureCode(Error('MID_616_SIGNER_CANDIDATE_PIN')),'MID_616_SIGNER_CANDIDATE_PIN');
  assert.equal(recoveryFailureCode(Error('MID_616_SIGNER_CANDIDATE_PIN_SECRET')),'MID_RECOVERY_UNVERIFIED');
 });
+
+import {readFileSync} from "node:fs";
+test('Signer Source workflow exact head pin only; original base and unrelated incidents remain protected',()=>{
+ const p=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url),'utf8')).signerPredeploy;
+ const m={operation:'recover',pr:p.pr,baseSha:p.baseSha,headSha:p.headSha};
+ const current=p.files.find(x=>x.path==='.github/workflows/chatgpt-pr-gate.yml').sha,base='d5c0667f66d7dbd864a7becf0043335a579d3cf7';
+ assert.equal(current,'70c35ad6a517a6eb743b55307d61eddeaf75046a');
+ assert.ok(sourceWorkflowQualified({type:'file',sha:current},m,m.headSha));
+ assert.ok(sourceWorkflowQualified({type:'file',sha:base},m,m.baseSha));
+ for(const [req,ref,sha] of [[m,m.baseSha,current],[m,m.headSha,base],[{...m,pr:1212},m.headSha,current],[{...m,headSha:'a'.repeat(40)},'a'.repeat(40),current],[m,'a'.repeat(40),current]])assert.throws(()=>sourceWorkflowQualified({type:'file',sha},req,ref),/MID_RECOVERY_SOURCE_WORKFLOW/);
+});

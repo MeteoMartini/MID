@@ -557,17 +557,25 @@
     "schema": "mid.worker-recovery-candidate.v1",
     "pr": 1211,
     "baseSha": "ac7368c82179ddd42027bf787d0705c14f22fe48",
+    "headSha": "01aceb651a511f07b91e72ec143077cf6bd76d12",
     "stableSha": "377b6e473eb8f705292a1cec4048cfa436224362",
-    "headSha": "8d496cf9100d74e75f5a50ff5b98f554fb64796f",
-    "treeSha": "f013bc95160738b3e66a418f12c03cfb03429680",
+    "treeSha": "0d676168f8cd9f79f3f33d10d3a0873c5d8b5f73",
     "files": [
       {
         "path": ".github/workflows/build-parity-qualification.yml",
         "sha": "86a4292f39ed9d258d9ad02eb3601aa68f3d4ef4"
       },
       {
+        "path": ".github/workflows/chatgpt-pr-gate.yml",
+        "sha": "70c35ad6a517a6eb743b55307d61eddeaf75046a"
+      },
+      {
         "path": "ci/github/workflows/build-parity-qualification.yml",
         "sha": "86a4292f39ed9d258d9ad02eb3601aa68f3d4ef4"
+      },
+      {
+        "path": "ci/github/workflows/chatgpt-pr-gate.yml",
+        "sha": "70c35ad6a517a6eb743b55307d61eddeaf75046a"
       },
       {
         "path": "docs/releases/MID_RELEASE_NOTES_0.9.85.616.json",
@@ -578,12 +586,20 @@
         "sha": "9e67e38869a478534dc59937f50bd3115b16d3dd"
       },
       {
+        "path": "scripts/run-installer-browser-state.mjs",
+        "sha": "58cf93e4d12cb02d7947c6e0500452409e1cf4a4"
+      },
+      {
+        "path": "scripts/test-regression-sharding-0985171.mjs",
+        "sha": "6af92d885934d3c5f83bd3a19a66024a99dea710"
+      },
+      {
         "path": "scripts/verify-installer-browser-image.mjs",
-        "sha": "ef4d4869bc7b328586e80d1df23ad63e672f229f"
+        "sha": "9cd971cc350cb1ebcf574e39afb3105bce874385"
       },
       {
         "path": "tools/ci/installer-browser-isolation.test.mjs",
-        "sha": "448a97c9654beba4fc26407f8ecd9c68e284c564"
+        "sha": "42783b5e054ec6ab286f444e99ecca4a6562b079"
       },
       {
         "path": "tools/ci/installer-build-reuse.mjs",
@@ -627,7 +643,7 @@
       },
       {
         "path": "tools/recovery/signer-616-observe.mjs",
-        "sha": "e4fa57c93786f8cc201f499217212d4ca3abcc2a"
+        "sha": "927f4301e19a6d41d301b44f842b9596f8092f28"
       },
       {
         "path": "tools/recovery/signer-616-observe.test.mjs",

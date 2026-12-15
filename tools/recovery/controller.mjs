@@ -16,7 +16,7 @@ const SOURCE_WORKFLOW_BLOB='0b0f19575020e95dd61bd16fe3a6e3b5c265d4a5';
 // adds mandatory UTCI evidence upload; accept that reviewed blob only for the
 // exact consumed incident head. The protected .606 base keeps its old pin.
 export function sourceWorkflowQualified(workflow,m,ref){
- const expected=workerSourceWorkflowBlob(m)??(consumedSourceIncident(m)&&ref===m.headSha?'cc8aa27e55a2360f84c9748e9f74a746b1ee2c4f':SOURCE_WORKFLOW_BLOB);
+ const expected=workerSourceWorkflowBlob(m,ref)??(consumedSourceIncident(m)&&ref===m.headSha?'cc8aa27e55a2360f84c9748e9f74a746b1ee2c4f':SOURCE_WORKFLOW_BLOB);
  if(![m.headSha,m.baseSha].includes(ref)||workflow?.type!=='file'||workflow.sha!==expected)throw Error('MID_RECOVERY_SOURCE_WORKFLOW');
  return true;
 }
