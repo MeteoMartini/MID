@@ -84,7 +84,7 @@ test('Source optional remote npm cache cannot block exact Node setup or bypass m
  const source=await read('ci/github/workflows/chatgpt-pr-gate.yml');
  assert.equal(source,await read('.github/workflows/chatgpt-pr-gate.yml'));
  const setups=[...source.matchAll(/uses: actions\/setup-node@([a-f0-9]{40})[^\n]*\n        with:\n([\s\S]*?)(?=\n\n|\n      -)/g)];
- const requiredSourceJobs=['source_core','core_regressions','heavy_regressions','ruc_native_full_admission','ruc27_qualification','visual_extreme'];
+ const requiredSourceJobs=['source_core','core_regressions','heavy_regressions','ruc_native_source_detection','ruc_native_full_admission','ruc27_qualification','visual_extreme'];
  const jobHeaders=[...source.matchAll(/^  ([a-z0-9_]+):\s*$/gm)];
  const actualSetups=jobHeaders.filter((match,index)=>{
    const body=source.slice(match.index,jobHeaders[index+1]?.index??source.length);

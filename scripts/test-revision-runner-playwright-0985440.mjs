@@ -20,10 +20,13 @@ function requireCompatibleRunners(document){
 }
 assert.equal(mirrored,canonical,'GitHub-Workflow-Mirror muss mit kanonischer Quelle übereinstimmen');
 requireCompatibleRunners(canonical);
-assert.equal((canonical.match(/^    runs-on: ubuntu-24\.04$/gm)||[]).length,4,'Genau vier browserabhängige Jobs gepinnt');
+assert.equal((canonical.match(/^    runs-on: ubuntu-24\.04$/gm)||[]).length,4,'Genau vier vorgegebene Revisionsrunner gepinnt');
 assert.match(jobSection(canonical,'revision_regressions'),/node scripts\/prepare-browser-runtimes\.mjs/);
 assert.match(jobSection(canonical,'revision_regressions'),/npm run test:regressions/);
-assert.match(jobSection(canonical,'ci'),/node scripts\/prepare-browser-runtimes\.mjs/);
+const ci=jobSection(canonical,'ci');
+assert.doesNotMatch(ci,/prepare-browser-runtimes|actions\/setup-python|python -m pip|playwright install/);
+assert.match(ci,/test "\$SOURCE_RESULT" = success && test "\$MATRIX_RESULT" = success/);
+for(const check of ['npm run build','node --check worker/metar-proxy.js','npm run audit:dependencies','node scripts/check-build-budget.mjs']) assert.ok(ci.includes(check),check);
 assert.match(jobSection(canonical,'nightly'),/node scripts\/prepare-browser-runtimes\.mjs/);
 assert.match(jobSection(canonical,'performance'),/playwright install --with-deps chromium/);
 const unsafe=canonical.replace('  revision_regressions:\n','  revision_regressions:\n');
@@ -48,7 +51,7 @@ const dependencyAuditBroken=dependencyAuditCanonical.replace(/^    runs-on: ubun
 assert.notEqual(dependencyAuditBroken,dependencyAuditCanonical,'Dependency-Audit-Negativfixture muss Runner verändern');
 assert.throws(()=>requireCompatibleDependencyAuditRunner(dependencyAuditBroken),/Ungeprüfter Dependency-Audit-Browser-Runner/,'Dependency-Audit darf nicht auf ubuntu-latest zurückfallen');
 
-console.log('MID-Revision: vier Revisions-Browserjobs und Dependency-Audit auf Ubuntu 24.04, Spiegel, Pflichtregressionen und Negativproben geprüft.');
+console.log('MID-Revision: vier Revisionsrunner und Dependency-Audit auf Ubuntu 24.04, Spiegel, Pflichtregressionen und Negativproben geprüft.');
 
 // Frozen Logicc candidate: exercise original offline diagnostics in the existing mandatory regression.
 const logiccWorker=fileURLToPath(new URL('../docs/implementation/logicc-gateway/worker.mjs',import.meta.url));
