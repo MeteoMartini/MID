@@ -72,5 +72,63 @@ class IndependentFastInstallerTests(unittest.TestCase):
                     self.assertEqual(result['fast'],fast);endpoint.assert_called_once()
                     self.assertEqual(call.call_args_list[1].args[0],['node','tools/ruc/verify_independent_fast.mjs'])
 
+    def test_profile_receipt_requires_verified_current_publisher_and_exact_target(self):
+        with tempfile.TemporaryDirectory() as d:
+            authority={**AUTH,'publisherProfiles':['d'*64]}
+            base={'schema':'mid.independent-fast-installer-admission.v1',
+                  'publisherSha':'c'*40,'targetPublisherSha':AUTH['publisherSha'],
+                  'publisherProfileSha256':'d'*64,'appDataBytes':0,
+                  'fastAvailable':True,'issuerVerified':True,'nativePointVerified':True}
+            for overrides, valid in [({}, True),({'publisherProfileSha256':'e'*64},False),
+                  ({'targetPublisherSha':'e'*40},False),({'issuerVerified':False},False),
+                  ({'fastAvailable':False,'reason':'expired','issuerVerified':False,'nativePointVerified':False},False)]:
+                with (patch.object(installer.subprocess,'check_output',side_effect=[RELEASE,json.dumps({**base,**overrides})]),
+                      patch('independent_endpoint.verify',return_value={'dataContract':'ruc-schema-v1'})):
+                    if valid:
+                        self.assertEqual(installer.independent_admission(RELEASE,Path(d),authority)['fast'],base)
+                    else:
+                        with self.assertRaisesRegex(ValueError,'admission missing'):
+                            installer.independent_admission(RELEASE,Path(d),authority)
+
+    def test_exact_retained_original_receipt_remains_admissible(self):
+        with tempfile.TemporaryDirectory() as d:
+            previous={'publisherSha':'c'*40,'decoderSha':'d'*40,'manifestSha256':'e'*64,
+                      'run':'2026-12-13T16:00','runId':42,'runAttempt':1}
+            authority={**AUTH,'previousFast':previous}
+            base={**previous,'schema':'mid.independent-fast-installer-admission.v1',
+                  'targetPublisherSha':AUTH['publisherSha'],'appDataBytes':0,
+                  'fastAvailable':True,'issuerVerified':True,'nativePointVerified':True}
+            for overrides, valid in [({}, True),({'runAttempt':2},False),({'runId':43},False),
+                                     ({'manifestSha256':'f'*64},False),({'targetPublisherSha':'f'*40},False)]:
+                with (patch.object(installer.subprocess,'check_output',side_effect=[RELEASE,json.dumps({**base,**overrides})]),
+                      patch('independent_endpoint.verify',return_value={'dataContract':'ruc-schema-v1'})):
+                    if valid:
+                        self.assertEqual(installer.independent_admission(RELEASE,Path(d),authority)['fast'],base)
+                    else:
+                        with self.assertRaisesRegex(ValueError,'admission missing'):
+                            installer.independent_admission(RELEASE,Path(d),authority)
+
+    def test_signed_rotation_admits_only_exact_configured_independent_signer_and_run(self):
+        with tempfile.TemporaryDirectory() as d:
+            authority={**AUTH,'publisherAuthoritySignerSha':'f'*40}
+            receipt={'publisherSha':'c'*40,'treeSha':'b'*40,'profileSha256':'d'*64,
+                     'signerSha':'f'*40,'runId':42,'runAttempt':1,'ownerCommentId':123}
+            base={'schema':'mid.independent-fast-installer-admission.v1',
+                  'publisherSha':'c'*40,'targetPublisherSha':AUTH['publisherSha'],
+                  'publisherProfileSha256':'d'*64,'publisherAuthority':receipt,
+                  'runId':42,'runAttempt':1,'appDataBytes':0,'fastAvailable':True,
+                  'issuerVerified':True,'nativePointVerified':True}
+            for overrides, valid in [({}, True),({'publisherAuthority':{**receipt,'signerSha':'e'*40}},False),
+                                     ({'publisherAuthority':{**receipt,'runAttempt':2}},False),
+                                     ({'publisherProfileSha256':'e'*64},False),
+                                     ({'publisherAuthority':None},False)]:
+                with (patch.object(installer.subprocess,'check_output',side_effect=[RELEASE,json.dumps({**base,**overrides})]),
+                      patch('independent_endpoint.verify',return_value={'dataContract':'ruc-schema-v1'})):
+                    if valid:
+                        self.assertEqual(installer.independent_admission(RELEASE,Path(d),authority)['fast'],base)
+                    else:
+                        with self.assertRaisesRegex(ValueError,'admission missing'):
+                            installer.independent_admission(RELEASE,Path(d),authority)
+
 
 if __name__ == '__main__':unittest.main()

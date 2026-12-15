@@ -320,3 +320,93 @@ origin, redirect rejection, proxy header, immutable digest, profile and freshnes
 checks continue to precede every omission of RUC data from the application site.
 
 The native Fast publisher executes the exact promoted directory selector unchanged. A bounded final-report adapter separates DWD retry diagnostics from the original single JSON report and preserves original stdout. Malformed or ambiguous output remains HOLD. This transport boundary grants no GRIB, signature, freshness, byte or publication admission.
+
+## Publisher-scoped authority (protected successor qualification)
+
+The prior whole-commit pin remains valid for the active legacy publisher and
+the separately exact previous-Fast receipt. The optional versioned
+`publisherProfiles` list (maximum four exact SHA-256 digests) permits narrowly
+scoped commit drift only for independently verified Git root profiles.
+A signed GitHub OIDC caller SHA must bind the supplied raw commit and root-tree
+Git objects; the signed workflow SHA must equal the caller SHA and the signed
+environment must be `github-pages`. Existing issuer, repository/ID, protected
+ref workflow identity, run/attempt, manifest/decoder, signature, freshness and
+scientific checks remain in force. No repository-wide SHA wildcard is admitted.
+
+The canonical profile hashes all root entries (mode, name, Git object ID),
+including the complete transitive `tools/` and `.github/` trees, with just two
+exceptions: a root directory `observer/` and a regular root `README.md`. This
+isolates read-only observation and documentation from publisher rotation.
+Executable publisher/workflow changes require explicitly qualified new profile
+authority; an unknown profile or malformed proof fails closed. Historical
+reference snapshots under MID's `tools/ruc/independent-data-repository/` do not
+override the protected MID-Data source. Native Data publishers check the
+promoted profile and protected current branch before dispatch and proof
+publication; the Cloudflare recovery watchdog independently checks the same
+profile from authenticated GitHub root metadata before its existing dispatch.
+
+Activation is serial: first promote the app authority with the old exact
+publisher still valid; verify deployed Worker and installer; then integrate
+the exact qualified Data source and verify original Full/Fast publication,
+public bytes, old-client readback and both watchdog paths. The two profiled
+trees authorize the manually triggered observer relocation and the separately
+prepared schedule-transfer variant, not simultaneous scheduling. Only after
+native replacement coverage has been demonstrated may the old observer and
+archive schedules be retired and the exact schedule transfer activated. Keep
+the previous receipt and recovery path; never weaken data gates or create a
+second production scheduler. Unpromoted profile candidates are not evidence
+of live activation.
+
+### Independent publisher-code rotation (prepared, not activated)
+
+The initial two static profiles deliberately do not allow arbitrary production
+code drift. A separate, immutable reusable MID workflow
+`mid-data-publisher-authority.yml` is the proposed next trust root: it has
+only a callable interface, read-only public repository metadata access and
+the existing class of GitHub OIDC issuance capability. It never writes MID
+refs, publishes data, inherits secrets or creates a schedule. Its exact full
+commit SHA must be pinned by the promoted app and by the calling Data workflow.
+
+The authority signer must independently authenticate current protected Data
+Main, exact merged PR and exact PR-head tree equality, a genuine successful
+original `publish.yml` PR test job and GitHub Actions required check on the
+same SHA, and a single unedited post-merge owner record, author ID 75040651:
+`MID_DATA_PUBLISHER_AUTHORITY_V1 <main-sha> <root-tree-sha> <profile-sha256>`.
+The corresponding `MID_DATA_PUBLISHER_AUTHORITY_REVOKE_V1` owner record denies
+further issuance for this exact identity, as do missing or changed approval,
+nonidentical tree, truncated evidence, and Main drift. This is an authenticated
+GitHub owner action, not an assumption that a protected branch has a positive
+review. The signer seals an OIDC audience over exact policy, repository tree,
+review record, CI Run/Attempt, publisher SHA and publication Run/Attempt. A
+consumer must verify the original RS256 JWT, immutable reusable job workflow
+ref and SHA, caller workflow/ref/SHA and exact run/attempt in addition to the
+separate original publisher manifest proof. The receipt is issuance-time
+evidence for the existing native model window, not a reusable bearer token.
+It cannot authorize a different publisher run or a rollback to another code
+identity; no generic branch allowlist may substitute for it.
+
+The isolated signer and optional Worker/Installer verification branch are preparatory only. The exact signer candidate at `26b6dfea910474bbbdb5c2503617700e224a9bd8` is not yet a promoted trust root; the deployed authority contract must not set `publisherAuthoritySignerSha` until end-to-end admission is qualified. Do not
+enable dynamic admission until exact deployed Worker and Installer verifier,
+Data caller artifact flow, producer/watchdog matching authorization, real
+GitHub reusable OIDC claims, owner/revocation, stale/concurrent/negative and
+Full/Fast/old-client original compatibility have passed the promoted gates.
+Existing exact pins and static profile path remain the operative fallback.
+A cold client has no persistent authority high-water mark: the bounded
+original model window and same-run proof are not a claim of global monotonic
+state. Strict independent Science/D2 approval and durable rotation/recovery
+semantics remain separate required qualifications.
+
+The separate Data-rotation preparation branch uses the above immutable signer
+in a callable job and has a probe mode that cannot reach the data/deployment
+job. Its exact manual/schedule-transfer static roots are predeclared as the
+third and fourth candidate profiles; prior static roots remain unchanged.
+This permits a coordinated initial static cutover and an original
+read-only signer qualification before any dynamic authority is enabled.
+The Data producer and both watchdog paths deny unknown profiles until the
+promoted signer SHA and original owner/check evidence are present.
+Cloudflare recovery performs bounded public metadata reads only when
+otherwise dispatching a dynamically authorized profile, and fails closed on
+denial/rate limit; it does not broaden its existing token. The existing
+native decoder/fingerprint, D2 science, original Full/Fast, rollback, previous
+receipt and data Pages lease retain precedence. This staged path is not a
+claim that the signer, dynamic deployment, or Science/D2 rotation is live.

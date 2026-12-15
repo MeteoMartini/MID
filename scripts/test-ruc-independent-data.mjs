@@ -3,6 +3,7 @@ import '../tools/ci/worker-data-authority.test.mjs';
 import {execFileSync} from 'node:child_process';
 import '../tools/ruc/test_dispatch_independent_data.mjs';
 import '../tools/ruc/test_independent_fast_oidc.mjs';
+import '../tools/ruc/test_independent_publisher_authority.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';

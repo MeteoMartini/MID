@@ -11,9 +11,14 @@ export function mapBrowserCases(shard=''){
   // shards1/2 completed565s/395s. Keep each mobile theme pair together and
   // distribute the complete desktop themes without changing any assertion.
   if(row.width===844)return row.theme==='dark'?2:1;
-  if(row.width===1024)return row.theme==='light'&&row.design==='next'?1:2;
+  // 49477802721, 49498151366 and 49500568344: swap exactly one
+  // complete sequential desktop case in each direction. 3/3 was the
+  // longest map job on all three original runs; no mobile pairs, memory
+  // probe, surroundings, concurrency or test budgets change. Native A/B
+  // of this new assignment is still required.
+  if(row.width===1024)return row.theme==='light'&&row.design==='next'?3:2;
   if(row.width===412&&row.theme==='dark')return 1;
-  if(row.width===1440)return 3;
+  if(row.width===1440)return row.theme==='light'&&row.design==='classic'?1:3;
   return MAP_BROWSER_WIDTHS.indexOf(row.width)%3+1;
  };
  return cases.filter(row=>caseGroup(row)===group);
