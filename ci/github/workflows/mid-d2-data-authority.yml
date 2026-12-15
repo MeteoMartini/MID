@@ -1,0 +1,202 @@
+name: MID Data independent D2 authority (dormant)
+# No standalone trigger, scheduler, deployment, app write, or secrets inheritance.
+# Future exact SHA-pinned caller from the protected MID-Data repository only.
+on:
+  workflow_call:
+    inputs:
+      expected_publisher_sha:
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+  checks: read
+  pull-requests: read
+  id-token: write
+  attestations: write
+concurrency:
+  group: mid-d2-data-protected-approval
+  cancel-in-progress: false
+jobs:
+  sign_original:
+    if: github.repository == 'MeteoMartini/MID-Data' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    name: Independently pinned science and native D2 originals
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - name: Bind immutable reusable policy checkout to original GitHub issuer
+        id: issuer
+        env:
+          EXPECTED_PUBLISHER_SHA: ${{ inputs.expected_publisher_sha }}
+        run: |
+          set -euo pipefail
+          node --input-type=module - <<'JS'
+          import {appendFile} from 'node:fs/promises';
+          const e=process.env,sha=e.GITHUB_SHA;
+          if(e.GITHUB_REPOSITORY!=='MeteoMartini/MID-Data'||e.GITHUB_REF!=='refs/heads/main'||e.GITHUB_REF_PROTECTED!=='true'||e.GITHUB_EVENT_NAME!=='workflow_dispatch'||e.EXPECTED_PUBLISHER_SHA!==sha)throw Error('Publisher authority caller');
+          const url=new URL(e.ACTIONS_ID_TOKEN_REQUEST_URL);
+          if(url.protocol!=='https:'||!url.hostname.endsWith('.actions.githubusercontent.com')||url.username||url.password)throw Error('Publisher authority issuer endpoint');
+          url.searchParams.set('audience','mid-d2-data-authority-bootstrap:v1');
+          const r=await fetch(url,{headers:{Authorization:'Bearer '+e.ACTIONS_ID_TOKEN_REQUEST_TOKEN},redirect:'error',signal:AbortSignal.timeout(15000)});
+          if(!r.ok)throw Error('Publisher authority bootstrap HTTP '+r.status);
+          const jwt=(await r.json()).value;
+          if(typeof jwt!=='string'||jwt.length>8000||jwt.split('.').length!==3)throw Error('Publisher authority bootstrap token');
+          // Direct HTTPS response from the authenticated GitHub Actions issuer;
+          // only its own called immutable workflow SHA may select the checkout.
+          const c=JSON.parse(Buffer.from(jwt.split('.')[1],'base64url'));
+          const s=c.job_workflow_sha;
+          if(c.iss!=='https://token.actions.githubusercontent.com'||c.aud!=='mid-d2-data-authority-bootstrap:v1'||c.repository!=='MeteoMartini/MID-Data'||String(c.repository_id)!=='1495237160'||c.ref!=='refs/heads/main'||c.sha!==sha||c.workflow_sha!==sha||c.workflow_ref!=='MeteoMartini/MID-Data/.github/workflows/mid-d2-data-approval.yml@refs/heads/main'||String(c.run_id)!==e.GITHUB_RUN_ID||String(c.run_attempt)!==e.GITHUB_RUN_ATTEMPT||c.event_name!=='workflow_dispatch'||typeof s!=='string'||!/^[a-f0-9]{40}$/.test(s)||c.job_workflow_ref!=='MeteoMartini/MID/.github/workflows/mid-d2-data-authority.yml@'+s)throw Error('Publisher authority immutable caller/issuer mismatch');
+          await appendFile(e.GITHUB_OUTPUT,'sha='+s+'\n');
+          JS
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: MeteoMartini/MID
+          ref: ${{ steps.issuer.outputs.sha }}
+          path: .authority
+          persist-credentials: false
+      - name: Independently authorize exact Data caller and pin protected Science
+        id: science
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_PUBLISHER_SHA: ${{ inputs.expected_publisher_sha }}
+        run: |
+          set -euo pipefail
+          node .authority/tools/ruc/d2_signing_preflight.mjs
+          python3 .authority/tools/ruc/d2_signing_source.py pin
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: MeteoMartini/MID
+          ref: ${{ steps.science.outputs.sha }}
+          path: science-source
+          persist-credentials: false
+      - name: Exact checked out Science identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCIENCE_SHA: ${{ steps.science.outputs.sha }}
+          SCIENCE_TREE: ${{ steps.science.outputs.tree }}
+        run: |
+          set -euo pipefail
+          python3 .authority/tools/ruc/d2_signing_source.py recheck --checkout science-source
+          cmp science-source/ci/github/workflows/mid-d2-original-release-approval.yml science-source/.github/workflows/mid-d2-original-release-approval.yml
+          test -s science-source/AGENTS.md && test -s science-source/MID_BASELINE.json && test -s science-source/MID_SOURCE_OF_TRUTH.md
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: science-source/tools/ruc/requirements-pages.txt
+      - name: Original native source dependencies and trust-boundary tests
+        working-directory: science-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check -r tools/ruc/requirements-pages.txt
+          for t in test_dwd_domain_inventory.py test_d2_tot_prec_quantization_qa.py test_d2_native_eight_bundle.py test_stage_d2_native_full_domain.py test_d2_release_attestation.py test_approve_d2_originals_protected.py; do
+            python -m unittest discover -s tools/ruc -p "$t" -v
+          done
+      - name: Download and independently verify three genuine DWD GRIB cycles
+        timeout-minutes: 25
+        working-directory: science-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          last="$(python -c 'from datetime import datetime,timezone,timedelta;t=datetime.now(timezone.utc)-timedelta(hours=5);print(t.replace(hour=t.hour//3*3,minute=0,second=0,microsecond=0).strftime("%Y%m%d%H"))')"
+          python tools/ruc/pilot_icon_d2_native_catalog.py --last-run "$last" --output d2-originals --download
+          python tools/ruc/pilot_dwd_domain_inventory.py --root d2-originals --manifest d2-originals/inventory-input.json > original-dwd-domain-inventory.json
+      - name: Reconstruct every original 1/2/3/4/5/6/12/24/48h eight-kind field
+        timeout-minutes: 45
+        working-directory: science-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          for lead in 1 2 3 4 5 6 12 24 48; do
+            python tools/ruc/d2_native_eight_bundle.py --root d2-originals --manifest d2-originals/inventory-input.json --output "d2-native-eight-$lead" --lead "$lead"
+          done
+          python tools/ruc/stage_d2_native_full_domain.py --root . --output d2-pilot-original-72
+      - name: Independently revalidate 72 frames and stage approval as UNSIGNED
+        env:
+          SCIENCE_SHA: ${{ steps.science.outputs.sha }}
+        timeout-minutes: 20
+        working-directory: science-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/ruc/approve_d2_originals_protected.py --original d2-pilot-original-72 --inventory d2-originals/inventory-input.json --output d2-original-approved --commit "$SCIENCE_SHA" > original-dwd-approval-report.json
+          python - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          r=json.loads(Path('original-dwd-approval-report.json').read_bytes())
+          i=Path('d2-original-approved/index.json')
+          d=json.loads(i.read_bytes())
+          assert r['frames']==72 and r['signed'] is False and r['published'] is False
+          assert r['sourceCommitSha']==os.environ['SCIENCE_SHA']
+          assert r['indexSha256']==hashlib.sha256(i.read_bytes()).hexdigest()
+          assert d['productionApproved'] is True and d['sourceApprovalCommitSha']==os.environ['SCIENCE_SHA']
+          assert sum(len(x['frames']) for x in d['products'].values())==72 and r['bytes']<350000000
+          PY
+      - name: Revalidate original Data authority and immutable Science before attestation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_PUBLISHER_SHA: ${{ inputs.expected_publisher_sha }}
+          SCIENCE_SHA: ${{ steps.science.outputs.sha }}
+          SCIENCE_TREE: ${{ steps.science.outputs.tree }}
+        run: |
+          set -euo pipefail
+          node .authority/tools/ruc/d2_signing_preflight.mjs
+          python3 .authority/tools/ruc/d2_signing_source.py recheck --checkout science-source
+          test "$(jq -r .sourceCommitSha science-source/original-dwd-approval-report.json)" = "$SCIENCE_SHA"
+          test "$(jq -r .indexSha256 science-source/original-dwd-approval-report.json)" = "$(sha256sum science-source/d2-original-approved/index.json | cut -d' ' -f1)"
+      - name: Official cryptographic provenance attestation for rebuilt DWD index
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: science-source/d2-original-approved/index.json
+      - name: Reverify exact independent signer, caller, run and subject before archival
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNER_SHA: ${{ steps.issuer.outputs.sha }}
+          ATTEST_BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          test -n "$ATTEST_BUNDLE" && test -s "$ATTEST_BUNDLE"
+          gh attestation verify science-source/d2-original-approved/index.json \
+            --repo MeteoMartini/MID-Data --bundle "$ATTEST_BUNDLE" \
+            --signer-workflow MeteoMartini/MID/.github/workflows/mid-d2-data-authority.yml \
+            --signer-digest "$SIGNER_SHA" --source-ref refs/heads/main --source-digest "$GITHUB_SHA" \
+            --predicate-type https://slsa.dev/provenance/v1 --deny-self-hosted-runners --format json > science-source/original-dwd-slsa-verification.json
+          python3 - <<'PYVERIFY'
+          import hashlib,json,os
+          from pathlib import Path
+          v=json.loads(Path('science-source/original-dwd-slsa-verification.json').read_text())
+          sha=hashlib.sha256(Path('science-source/d2-original-approved/index.json').read_bytes()).hexdigest()
+          invocation=f"https://github.com/MeteoMartini/MID-Data/actions/runs/{os.environ['GITHUB_RUN_ID']}/attempts/{os.environ['GITHUB_RUN_ATTEMPT']}"
+          assert any(x['verificationResult']['statement']['predicate']['runDetails']['metadata']['invocationId']==invocation
+              and any(y['digest'].get('sha256')==sha for y in x['verificationResult']['statement']['subject']) for x in v)
+          PYVERIFY
+          cp "$ATTEST_BUNDLE" science-source/original-dwd-attestation-bundle.json
+      - name: Revalidate original Data authority and immutable Science after attestation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_PUBLISHER_SHA: ${{ inputs.expected_publisher_sha }}
+          SCIENCE_SHA: ${{ steps.science.outputs.sha }}
+          SCIENCE_TREE: ${{ steps.science.outputs.tree }}
+        run: |
+          set -euo pipefail
+          node .authority/tools/ruc/d2_signing_preflight.mjs
+          python3 .authority/tools/ruc/d2_signing_source.py recheck --checkout science-source
+          test "$(jq -r .sourceCommitSha science-source/original-dwd-approval-report.json)" = "$SCIENCE_SHA"
+          test "$(jq -r .indexSha256 science-source/original-dwd-approval-report.json)" = "$(sha256sum science-source/d2-original-approved/index.json | cut -d' ' -f1)"
+      - name: Archive independently signed D2 original evidence, never deploy
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-d2-data-original-protected-attested-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 3
+          if-no-files-found: error
+          compression-level: 0
+          path: |
+            science-source/d2-original-approved/*.bin
+            science-source/d2-original-approved/index.json
+            science-source/original-dwd-approval-report.json
+            science-source/original-dwd-domain-inventory.json
+            science-source/original-dwd-slsa-verification.json
+            science-source/original-dwd-attestation-bundle.json
+            d2-data-publisher-context.json

@@ -147,6 +147,7 @@ test('canonical source regression executes full independent Python endpoint and 
  execFileSync('python3',['tools/ruc/test_independent_endpoint.py'],{stdio:'pipe'});
  execFileSync('python3',['tools/ruc/test_independent_recovery.py'],{stdio:'pipe'});
  execFileSync('python3',['tools/ruc/test_independent_fast_installer.py'],{stdio:'pipe'});
+ execFileSync('python3',['tools/ruc/test_d2_data_authority.py'],{stdio:'pipe'});
  execFileSync('python3',['-m','unittest','discover','-s','tools/ruc/independent-data-repository/tools','-p','test_*.py'],{stdio:'pipe'});
 });
 

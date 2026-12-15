@@ -410,3 +410,37 @@ denial/rate limit; it does not broaden its existing token. The existing
 native decoder/fingerprint, D2 science, original Full/Fast, rollback, previous
 receipt and data Pages lease retain precedence. This staged path is not a
 claim that the signer, dynamic deployment, or Science/D2 rotation is live.
+
+### Dormant independent D2 authority candidate (follow-up; no production activation)
+
+The current original MID D2 signer still requires protected Main and Stable
+equality. This can prevent native D2 enhancement while the RUC core continues.
+The candidate `mid-d2-data-authority.yml` is workflow-call-only with no caller,
+scheduler, production deployment, or active contract pin. It independently
+checks the reviewed protected MID-Data tree/owner/native checks, pins the
+actual protected MID Stable science commit and tree at start, and preserves
+those exact original bytes across a verified forward Stable promotion. It
+rejects rollback, divergence, incomplete identity or concurrent readback drift.
+The original independent 3-cycle / 72-field original-DWD reconstruction,
+inventory, unique source commit, field validity, and budget are unchanged.
+
+The independent GitHub SLSA verifier requires the actual Data caller SHA
+and exact reusable signer workflow SHA as different certificate fields,
+plus protected caller identity, original successful run/attempt, signer
+job and artifact digest, signed invocation ID and the original index hash
+with the actual Science SHA. Existing original MID signatures and the
+existing admission path remain unchanged. The new path is not a trusted
+fallback, and is not activated by an untrusted artifact or a caller-declared
+pin. The final selector/admitter must validate native GitHub real receipts,
+existing freshness, all 72 frames, physical/NoData/UTC/geometry, byte budgets,
+old-client/rollback and independent decoder tests. The new signer may not
+replace the existing schedule until actual replacement coverage is proven.
+
+The next Data caller initially must use authorized workflow_dispatch only,
+be exact SHA-pinned and review/owner-admitted by the existing independent
+publisher policy. Native caller job display name and attestation field shape
+must be verified before trust activation. A future separate qualified
+promoted contract is required before consumer admission. No new workflow
+permissions or schedule have been enabled. A standalone science-code release
+authority is still subsequent work; this candidate pins original promoted
+science and avoids the requirement to keep application Main idle.
