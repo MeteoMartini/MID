@@ -23,19 +23,20 @@ jobs:
           ref: mid-stable
           persist-credentials: false
           fetch-depth: 1
-      - name: Verify exact Stable and Main identity
+      - name: Verify exact protected observer archive profile
+        id: lineage
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          checked="$(git rev-parse HEAD)"
-          main="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha)"
-          stable="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/mid-stable" --jq .object.sha)"
-          test "$checked" = "$stable"
-          test "$checked" = "$main"
-          test -f tools/ruc/ruc_github_observer_collect.py
-          test -f tools/ruc/ruc_observer_artifact_bundle.py
+          test -f tools/ruc/qualify_observer_lineage.sh
+          bash tools/ruc/qualify_observer_lineage.sh
+      - name: Require proven read-only profile before collecting
+        shell: bash
+        env:
+          LINEAGE_READY: ${{ steps.lineage.outputs.ready }}
+        run: test "$LINEAGE_READY" = true
       - name: Prepare Python 3.12
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -44,6 +45,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          python3 tools/ruc/test_ruc_observer_lineage.py -v
           python3 tools/ruc/test_ruc_observer_artifact_bundle.py -v
           python3 tools/ruc/test_ruc_github_observer_collect.py -v
           python3 tools/ruc/test_ruc_p1p5_censor_audit.py -v

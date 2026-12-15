@@ -15,11 +15,13 @@ from pathlib import Path
 import re
 import stat
 from zipfile import ZipFile, BadZipFile
+from ruc_observer_lineage import validate_proof
 
 ARTIFACT = re.compile(r'^dwd-ruc-observation-(\d+)-(\d+)\.zip$')
 SHA = re.compile(r'^[a-f0-9]{40}$')
 RUN = re.compile(r'^20\d\d-\d\d-\d\dT\d\d:00$')
 STATUS_SCHEMA = 'mid.ruc.observer-execution.v1'
+PROFILE_SCHEMA = 'mid.ruc.observer-execution.v2'
 DIRECTORY_SCHEMA = 'mid.ruc.dwd-directory-observation.v1'
 READBACK_SCHEMA = 'mid.ruc.e2e-readback-shadow.v1'
 MAX_UNCOMPRESSED = 256_000
@@ -89,7 +91,7 @@ def read_artifact(path: Path):
         return {'runId': run_id, 'runAttempt': attempt,
                 'kind': 'missing-status', 'directory': [], 'readback': []}
     status = json_strict(files[status_file])
-    if not isinstance(status, dict) or status.get('schema') != STATUS_SCHEMA:
+    if not isinstance(status, dict) or status.get('schema') not in (STATUS_SCHEMA, PROFILE_SCHEMA):
         raise ValueError('invalid observer status schema')
     if type(status.get('runId')) is not int or status['runId'] != run_id or \
             type(status.get('runAttempt')) is not int or status['runAttempt'] != attempt:
@@ -100,8 +102,18 @@ def read_artifact(path: Path):
         raise ValueError('missing explicit release/observation status')
     ready = status['lineageReady']
     identities = [status.get(k) for k in ('checkoutSha', 'mainSha', 'stableSha')]
-    if ready and (not all(isinstance(x, str) and SHA.fullmatch(x) for x in identities)
-                  or len(set(identities)) != 1):
+    workflow_sha = None
+    if status['schema'] == PROFILE_SCHEMA:
+        if not ready:
+            raise ValueError('profile proof is only valid for a ready observation')
+        proof = validate_proof(status.get('lineageProof'), *identities)
+        if not proof['workflowRef'].endswith('/mid-ruc-availability-observer.yml@refs/heads/main'):
+            raise ValueError('archive workflow cannot attest observer execution')
+        # Unlike historical v1, the authenticated run head binds the workflow
+        # on Main, not the promoted checkout on Stable.
+        workflow_sha = proof['workflowSha']
+    elif ready and (not all(isinstance(x, str) and SHA.fullmatch(x) for x in identities)
+                    or len(set(identities)) != 1):
         raise ValueError('verified observation without Stable/Main SHA consensus')
     directory_name = f'dwd-observation-{prefix}.jsonl'
     readback_name = f'ruc-e2e-{prefix}.json'
@@ -157,7 +169,9 @@ def read_artifact(path: Path):
         raise ValueError('observer result disagrees with evidence')
     return {'runId': run_id, 'runAttempt': attempt,
             'kind': expected_result, 'directory': directory,
-            'readback': readbacks, 'stableSha': identities[2]}
+            'readback': readbacks, 'stableSha': identities[2],
+            'workflowSha': workflow_sha or identities[2],
+            'profileBound': workflow_sha is not None}
 
 
 def bundle(paths, ending_at_utc, run_manifest=None):
@@ -165,6 +179,7 @@ def bundle(paths, ending_at_utc, run_manifest=None):
     if end > datetime.now(timezone.utc) + timedelta(minutes=1):
         raise ValueError('future audit period')
     expected = None
+    heads = {}
     if run_manifest is not None:
         if not isinstance(run_manifest, list):
             raise ValueError('GitHub run manifest must be a list')
@@ -177,10 +192,16 @@ def bundle(paths, ending_at_utc, run_manifest=None):
             if key in expected:
                 raise ValueError('duplicate GitHub event in manifest')
             expected.add(key)
+            if 'headSha' in row:
+                if not isinstance(row['headSha'], str) or not SHA.fullmatch(row['headSha']):
+                    raise ValueError('invalid authenticated manifest head SHA')
+                heads[key] = row['headSha']
     records = {}
     for path in paths:
         record = read_artifact(Path(path))
         key = (record['runId'], record['runAttempt'])
+        if record.get('profileBound') and heads.get(key) != record['workflowSha']:
+            raise ValueError('profile-bound observation requires matching original workflow head')
         if key in records or expected is not None and key not in expected:
             raise ValueError('duplicate or non-manifest GitHub observation artifact')
         records[key] = record
@@ -210,10 +231,15 @@ def bundle(paths, ending_at_utc, run_manifest=None):
         'zipArtifactsAccepted': len(records),
         'distinctGitHubRunsSelected': len(accepted),
         'releaseDriftOrUnmeasuredRuns': sum(r['kind'] in ('missing-status','release-drift') for r in accepted),
+        'profileBoundObservedRuns': sum(bool(r['directory']) and r.get('profileBound', False) for r in accepted),
+        'profileBoundObservedAppDriftRuns': sum(bool(r['directory']) and r.get('profileBound', False)
+                                                and r['stableSha'] != r['workflowSha'] for r in accepted),
         'directorySamples': len(directory),
         'publicReadbacks': len(readbacks),
         'selectedRunAttempts': [{'runId': r['runId'], 'runAttempt': r['runAttempt'],
-                                 'kind': r['kind'], 'stableSha': r.get('stableSha')}
+                                 'kind': r['kind'], 'stableSha': r.get('stableSha'),
+                                 'workflowSha': r.get('workflowSha'),
+                                 'profileBound': r.get('profileBound', False)}
                                 for r in accepted],
         'originalDwdGribVerified': False, 'originalEps20Verified': False,
         'firstDwdPublicationTimeVerified': False, 'liveClientAdoptionVerified': False,

@@ -31,6 +31,29 @@ archive and native qualification workflows are not production schedulers and
 remain separately governed. Never replace historical issuer/workflow identities
 with MID-Data identities or reactivate legacy producers from an old handoff.
 
+### Read-only observation through ordinary application releases
+
+The proposed observer lineage v2 retains the exact promoted Stable checkout while
+allowing different protected MID Main and Stable commits solely when the complete
+`tools/ruc` Git tree and both observer/archive workflow blobs and their canonical
+mirrors are identical. The executing workflow SHA and event SHA must equal the
+actually observed protected Main. Recheck both protected refs after proof, and
+fail closed if the profile or its identity changes. No Main code is checked out
+or executed. Unverified lineage is explicitly unmeasured, never DWD unavailability.
+Historical v1 records still require exact Main/Stable/checkout consensus; v2
+records additionally bind their original GitHub workflow head and authenticated
+artifact digest. Report measured observations during actual App drift separately,
+without claiming scientific data completeness or production SLO.
+
+This is a read-only continuity preparation, not transfer of the observation or
+archive authority to MID-Data. The existing schedules, data publisher, credentials,
+original GRIB/EPS proof, application and data promotion gates are unchanged.
+The conservative prepared-snapshot fingerprint includes the changed observer
+Python files. Before any activation, qualify fresh MID-Data originals against
+the new actual promoted source and coordinate the existing data publishing fence;
+retain the last valid public dataset on mismatches. Do not waive that fence,
+reinterpret existing receipts or prematurely disable existing monitoring.
+
 ## Independent identities and authorities
 
 - Application: ordinary promoted `v0.x.y.z`, protected Source → Bot → native

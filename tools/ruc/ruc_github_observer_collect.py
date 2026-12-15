@@ -438,7 +438,9 @@ def collect(client, *, cutoff_utc, output_dir):
                     decoded = read_artifact(zip_path)
                     if decoded['runId'] != run_id or decoded['runAttempt'] != attempt:
                         raise ValueError('downloaded observer identity mismatch')
-                    if decoded.get('stableSha') and decoded['stableSha'] != run['headSha']:
+                    if decoded.get('profileBound') and announced is None:
+                        raise ValueError('profile-bound observer archive lacks GitHub digest')
+                    if decoded.get('workflowSha') and decoded['workflowSha'] != run['headSha']:
                         raise ValueError('observer status SHA differs from authenticated GitHub workflow head')
                     result['archiveSha256'] = digest
                     result['archiveDigestVerified'] = announced is not None
@@ -446,7 +448,7 @@ def collect(client, *, cutoff_utc, output_dir):
                     result['artifactId'] = artid
                     chosen_paths.append(zip_path)
             records.append(result)
-        manifest_rows = [{'runId': x['runId'], 'runAttempt': x['runAttempt']} for x in rows]
+        manifest_rows = [{'runId': x['runId'], 'runAttempt': x['runAttempt'], 'headSha': x['headSha']} for x in rows]
         summary, directory, readbacks = bundle(chosen_paths, cutoff_utc, manifest_rows)
         summary['githubInventorySource'] = 'GitHub REST actions workflow runs + artifacts (read-only)'
         summary['githubRunInventoryComplete'] = True

@@ -10,12 +10,14 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 import re
+from ruc_observer_lineage import validate_proof
 
 SHA = re.compile(r"^[0-9a-f]{40}$")
 RUN = re.compile(r"^20\d\d-\d\d-\d\dT\d\d:00$")
 DIRECTORY = "mid.ruc.dwd-directory-observation.v1"
 READBACK = "mid.ruc.e2e-readback-shadow.v1"
 SCHEMA = "mid.ruc.observer-execution.v1"
+PROFILE_SCHEMA = "mid.ruc.observer-execution.v2"
 
 
 def timestamp(value):
@@ -28,7 +30,7 @@ def timestamp(value):
 
 
 def classify(*, event_id, attempt, lineage_ready, checkout_sha=None,
-             main_sha=None, stable_sha=None, directory=None, readback=None):
+             main_sha=None, stable_sha=None, directory=None, readback=None, lineage_proof=None):
     if (type(event_id) is not int or event_id < 1 or
             type(attempt) is not int or attempt < 1):
         raise ValueError("invalid GitHub Actions event provenance")
@@ -38,12 +40,18 @@ def classify(*, event_id, attempt, lineage_ready, checkout_sha=None,
     if any(value and not SHA.fullmatch(str(value)) for value in shas):
         raise ValueError("malformed source SHA")
     sha_consensus = (all(shas) and len(set(shas)) == 1)
-    ready = lineage_ready == "true" and bool(sha_consensus)
+    if lineage_proof is not None:
+        if lineage_ready != "true":
+            raise ValueError("lineage proof after skipped poll")
+        validate_proof(lineage_proof, checkout_sha, main_sha, stable_sha)
+        if not lineage_proof["workflowRef"].endswith("/mid-ruc-availability-observer.yml@refs/heads/main"):
+            raise ValueError("archive workflow cannot attest observer execution")
+    ready = lineage_ready == "true" and bool(sha_consensus or lineage_proof is not None)
     if lineage_ready == "true" and not ready:
         raise ValueError("observer ready but source SHA consensus unverified")
 
     result = {
-        "schema": SCHEMA, "runId": event_id, "runAttempt": attempt,
+        "schema": PROFILE_SCHEMA if lineage_proof is not None else SCHEMA, "runId": event_id, "runAttempt": attempt,
         "checkoutSha": checkout_sha or None, "mainSha": main_sha or None,
         "stableSha": stable_sha or None, "lineageReady": ready,
         "result": "release-drift-or-unverified-lineage",
@@ -54,6 +62,8 @@ def classify(*, event_id, attempt, lineage_ready, checkout_sha=None,
         "realClientAdoptionVerified": False, "firstDwdPublicationInstantVerified": False,
         "productionSloAuthorized": False, "publicationAuthorized": False,
     }
+    if lineage_proof is not None:
+        result["lineageProof"] = lineage_proof
     dirpath = Path(directory) if directory else None
     rbpath = Path(readback) if readback else None
     if not ready:
@@ -117,12 +127,14 @@ def main():
     p.add_argument("--stable-sha", default="")
     p.add_argument("--directory", default="")
     p.add_argument("--readback", default="")
+    p.add_argument("--lineage-proof", type=Path)
     p.add_argument("--output", type=Path, required=True)
     a = p.parse_args()
     evidence = classify(event_id=a.run_id, attempt=a.attempt,
                         lineage_ready=a.lineage_ready, checkout_sha=a.checkout_sha,
                         main_sha=a.main_sha, stable_sha=a.stable_sha,
-                        directory=a.directory, readback=a.readback)
+                        directory=a.directory, readback=a.readback,
+                        lineage_proof=json.loads(a.lineage_proof.read_text(encoding="utf-8")) if a.lineage_proof else None)
     with a.output.open("x", encoding="utf-8") as out:
         json.dump(evidence, out, ensure_ascii=False, sort_keys=True, allow_nan=False)
         out.write("\n")

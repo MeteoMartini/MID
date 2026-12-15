@@ -36,25 +36,19 @@ jobs:
         with:
           ref: mid-stable
           persist-credentials: false
-      - name: SHA-gebundenen Stable/Main-Releasezustand vor jeder Probe prüfen
+      - name: SHA-gebundenes Observer-Profil vor jeder Probe prüfen
         id: lineage
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          checkout_sha="$(git rev-parse HEAD)"
-          main_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq '.object.sha')"
-          stable_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/mid-stable" --jq '.object.sha')"
-          [[ "$main_sha" =~ ^[a-f0-9]{40}$ && "$stable_sha" =~ ^[a-f0-9]{40}$ && "$checkout_sha" =~ ^[a-f0-9]{40}$ ]]
-          echo "checkout_sha=$checkout_sha" >> "$GITHUB_OUTPUT"
-          echo "main_sha=$main_sha" >> "$GITHUB_OUTPUT"
-          echo "stable_sha=$stable_sha" >> "$GITHUB_OUTPUT"
-          if [ "$checkout_sha" != "$main_sha" ] || [ "$checkout_sha" != "$stable_sha" ]; then
+          if [ ! -f tools/ruc/qualify_observer_lineage.sh ]; then
+            # Before this workflow's own promotion, the Stable source may
+            # not contain the new observer proof. Fail closed, no sample.
             echo 'ready=false' >> "$GITHUB_OUTPUT"
-            echo '::notice::MID Releasefenster: DWD-/Pages-/Worker-Telemetrie ohne Stable=Main-Konsens ausgesetzt.'
           else
-            echo 'ready=true' >> "$GITHUB_OUTPUT"
+            bash tools/ruc/qualify_observer_lineage.sh
           fi
       - name: Standard-Python für indexbasierten DWD-Probe laden
         if: steps.lineage.outputs.ready == 'true'
@@ -69,6 +63,7 @@ jobs:
           python tools/ruc/test_ruc_freshness_shadow_gate.py
           python tools/ruc/test_ruc_e2e_readback.py
           python tools/ruc/test_ruc_weekly_e2e_observations.py
+          python tools/ruc/test_ruc_observer_lineage.py
           python tools/ruc/test_ruc_observer_execution_status.py
           python tools/ruc/test_ruc_observer_release_drift_workflow.py
       - name: DWD-Verzeichnisverfügbarkeit ohne GRIB-Download beobachten
@@ -98,14 +93,16 @@ jobs:
           CHECKOUT_SHA: ${{ steps.lineage.outputs.checkout_sha }}
           MAIN_SHA: ${{ steps.lineage.outputs.main_sha }}
           STABLE_SHA: ${{ steps.lineage.outputs.stable_sha }}
+          LINEAGE_PROOF: ${{ steps.lineage.outputs.proof_path }}
         run: |
           set -euo pipefail
           if [ "${LINEAGE_READY}" = true ]; then
-            # SHA consensus means this source is now on Stable; absence is a hard error.
+            # Exact observer profile consensus, with separate Main/workflow and Stable identities.
             test -f tools/ruc/ruc_observer_execution_status.py
+            test -f "$LINEAGE_PROOF"
             python3 tools/ruc/ruc_observer_execution_status.py \
               --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" \
-              --lineage-ready "$LINEAGE_READY" \
+              --lineage-ready "$LINEAGE_READY" --lineage-proof "$LINEAGE_PROOF" \
               --checkout-sha "$CHECKOUT_SHA" --main-sha "$MAIN_SHA" --stable-sha "$STABLE_SHA" \
               --directory "dwd-observation-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.jsonl" \
               --readback "ruc-e2e-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json" \
