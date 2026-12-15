@@ -1,3 +1,10 @@
+## MID v0.9.85.616 · 2026-12-15 · Datenpublisher-Autorisierung vorbereiten und Kartenprüfungen besser verteilen
+
+- Vier exakt geprüfte statische Publikationsprofile für bisherige und vorbereitete MID-Data-Workflows. Unabhängige, unveränderlich gepinnte GitHub-OIDC-Autorisierung als inaktiver Kandidat, ohne laufende Änderungen am Herausgeber oder Scheduler. Aktivierung erst nach produktiver statischer Qualifikation, tatsächlicher Owner-Freigabe und unabhängigen Originalproben.
+- Kartenmatrix: vollständig unveränderte 24 Desktop-Fälle, ein vollständiger Tausch zwischen Shards 1 und 3. Keine Budget-, Browser- oder Gate-Reduktion; tatsächlicher Zeitgewinn ungemessen.
+- Geschützte Gegenrelease nach Originalinstaller 49515866348/1: ausschließlich der Browser-State-Shard verwendet das bereits attestierte unveränderliche Systemimage in getrenntem nichtprivilegiertem Container; echte Host-/Engine-Qualifikation und sämtliche unabhängigen Signatur-, Consumer-, Regressions- und Deployment-Gates bleiben verpflichtend.
+- Strukturelle Korrektur des nachgeschalteten Signer-Snapshot-Transports: getrenntes 128-MiB-Ressourcenfenster und exakt größen-/digestgebundene sequenzielle Verifikation, unveränderte Web-/TAR-/Datei-/Signatur-/Consumer-/Deployment-Gates. Originalinstaller 49575470231/1 bleibt terminal fehlgeschlagen.
+
 ## MID v0.9.85.615 · 2026-12-15 · Wetterdatenprüfungen gezielter und Release-Prüfungen schlanker ausführen
 
 - Beide Source-Originaldatenprüfungen verwenden einen gemeinsamen SHA-gebundenen Änderungsplaner. Nur die reine Änderung der genau bezeichneten vorhandenen regulären Watchdog-README ist von den beiden Originalproben ausgenommen; reale RUC-, Decoder-, Abhängigkeits- und Gate-Änderungen lösen weiterhin die vollständigen Prüfungen aus.

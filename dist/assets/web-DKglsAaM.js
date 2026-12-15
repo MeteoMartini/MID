@@ -1,0 +1,1 @@
+import{ga as e}from"./index-Qomm_w5B.js";var t=class extends e{async show(e){}async hide(e){}};export{t as SplashScreenWeb};

@@ -1,3 +1,7 @@
+# MID v0.9.85.616
+
+- Wetterdatenversorgung und App-Aktualisierung werden technisch weiter voneinander getrennt; die vollständigen Wetterdaten- und Kartenprüfungen bleiben erhalten.
+
 # MID v0.9.85.615
 
 - App-Aktualisierungen und unabhängige Wetterdatenprüfungen werden klarer abgegrenzt; meteorologische Prüfungen und Sicherheitsanforderungen bleiben bestehen.

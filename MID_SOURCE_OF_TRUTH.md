@@ -1,3 +1,10 @@
+# MID v0.9.85.616 · Datenpublisher-Autorisierung vorbereiten und Kartenprüfungen besser verteilen
+
+- Main=mid-stable v0.9.85.615 377b6e473eb8f705292a1cec4048cfa436224362, Tree 9cab55086d3ddcabc3615aa38dd47a6c291a10cf.
+- MID-Data #13 bleibt Draft bis zur qualifizierten App-/Cloudflare-Übernahme; keine parallele Publisher-Aktivierung. Science/D2 und dauerhafte monotone Freshness-Autorität bleiben separat offen.
+- Recovery-PR #1207 auf tatsächlich unveröffentlichtem Main 08d036d9181660527096d81b0b5ec61491e495d5, Stable .615 unverändert. Keine zweite Versionsreservierung, kein Retry des verbrauchten Claims, keine Root-/Releasefreigabe durch diesen Kandidaten.
+- Neue geschützte Signer-Gegenrelease auf tatsächlichem Main ac7368c82179ddd42027bf787d0705c14f22fe48; Stable .615 unverändert. Frischer Owner-Root-Pin, exakter PR/HEAD/Tree, Source/A/B/Reviews und persönliche native Approval erforderlich. Kein alter Claim, keine Wiederholung des ursprünglichen Installer.
+
 # MID v0.9.85.615 · Wetterdatenprüfungen gezielter und Release-Prüfungen schlanker ausführen
 
 - Vorbereitungsbasis v0.9.85.614 auf Main und mid-stable 8f4f15d8382f4a8604540bfd4fb8992c113df98b. Datenpublisher bleibt getrennt auf MID-Data-Main 2624e07d547db3bfc6b6687eb788186e09d3fe4f.
