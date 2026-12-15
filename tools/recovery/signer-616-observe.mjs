@@ -158,7 +158,11 @@ export async function inspectSigner616(get,{readSignerLog}={}){
 
 // Candidate authority exists ONLY after the protected root contains an exact
 // reviewed PR/head/tree/file pin. The future PR number is never guessed.
+// #1211 first exact head was read back from GitHub with sole parent i.main.
+// Permit only its single fast-forward correction; no force-push/rebase.
+export const signerCorrectionParent='497e0e7eed98accd89c66e48d5a7090ddcaa6e89';
 export const signerSourcePaths=Object.freeze([
+ 'scripts/verify-installer-browser-image.mjs','tools/ci/installer-browser-isolation.test.mjs',
  '.github/workflows/build-parity-qualification.yml','ci/github/workflows/build-parity-qualification.yml',
  'docs/releases/MID_RELEASE_NOTES_0.9.85.616.json','docs/releases/MID_RELEASE_TRAIN_PREPARATION.md',
  'tools/ci/installer-build-reuse.mjs','tools/ci/installer-build-reuse.test.mjs',
@@ -194,7 +198,7 @@ export async function observeSignerCandidate({get,head,synthetic,prNumber,event,
   const rootSha=checkSignerRootPolicy(root,rule);
   const pin=readSignerPin(await get('contents/tools/recovery/worker-candidate-pins.json?ref='+rootSha),{pr:prNumber,headSha:head,treeSha:candidate?.tree?.sha});
   if(pr?.number!==prNumber||pr.state!=='open'||pr.merged!==false||typeof pr.draft!=='boolean'||pr.head?.sha!==head||pr.head?.ref!==i.branch||!own(pr.head?.repo)||pr.base?.sha!==i.main||pr.base?.ref!=='main'||!own(pr.base?.repo)||pr.merge_commit_sha!==synthetic||pr.changed_files!==pin.files.length)fail('CANDIDATE_PR');
-  if(candidate?.sha!==head||!same(candidate.parents?.map(x=>x.sha),[i.main])||candidate.tree?.sha!==pin.treeSha||merge?.sha!==synthetic||merge.tree?.sha!==pin.treeSha||!same(merge.parents?.map(x=>x.sha),[i.main,head]))fail('CANDIDATE_TREE');
+  if(candidate?.sha!==head||!same(candidate.parents?.map(x=>x.sha),[signerCorrectionParent])||candidate.tree?.sha!==pin.treeSha||merge?.sha!==synthetic||merge.tree?.sha!==pin.treeSha||!same(merge.parents?.map(x=>x.sha),[i.main,head]))fail('CANDIDATE_TREE');
   if(!Array.isArray(files)||files.length!==pin.files.length||new Set(files.map(x=>x.filename)).size!==files.length||files.some(x=>x.previous_filename!==undefined||!['added','modified'].includes(x.status)||!pin.files.some(f=>f.path===x.filename&&f.sha===x.sha)))fail('CANDIDATE_FILES');
   const candidateFacts=[rootSha,pin,pr.draft,files.map(x=>[x.filename,x.sha,x.status]).sort()];
   const historic=finalHistoric??await observeSigner616Facts(get);

@@ -116,3 +116,20 @@ test('timing observation stays diagnostic-only and binds real host identity',()=
   assert.equal(readdirSync(host).length,4,'no host artifact from rejected report');
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+test('observed native #1211 recovery is separately bound to its exact PR, base, branch and read-only job',()=>{
+ const nextEnv={...qaEnv,GITHUB_WORKFLOW_REF:'MeteoMartini/MID/.github/workflows/build-parity-qualification.yml@refs/pull/1211/merge',GITHUB_REF:'refs/pull/1211/merge',GITHUB_HEAD_REF:'codex/v0.9.85.616-native-signer-predeploy-recovery'};
+ const nextEvent={...qaEvent,number:1211,pull_request:{...qaEvent.pull_request,head:{...qaEvent.pull_request.head,ref:nextEnv.GITHUB_HEAD_REF},base:{...qaEvent.pull_request.base,sha:'ac7368c82179ddd42027bf787d0705c14f22fe48'}}};
+ assert.equal(assertBrowserQualificationHost(nextEnv,sha,nextEvent),true);
+ assert.throws(()=>assertInstallerBrowserHost(nextEnv,sha));
+ assert.throws(()=>assertBrowserQualificationHost(qaEnv,sha,nextEvent));
+ assert.throws(()=>assertBrowserQualificationHost(nextEnv,sha,qaEvent));
+ for(const field of ['GITHUB_REF','GITHUB_WORKFLOW_REF','GITHUB_HEAD_REF','GITHUB_JOB','GITHUB_WORKFLOW_SHA'])assert.throws(()=>assertBrowserQualificationHost({...nextEnv,[field]:qaEnv[field]===nextEnv[field]?'different':qaEnv[field]},sha,nextEvent));
+ for(const bad of [{...nextEvent,number:1212},{...nextEvent,pull_request:{...nextEvent.pull_request,base:qaEvent.pull_request.base}},{...nextEvent,pull_request:{...nextEvent.pull_request,head:qaEvent.pull_request.head}}])assert.throws(()=>assertBrowserQualificationHost(nextEnv,sha,bad));
+ for(const mode of ['prepare','test']){
+  const args=browserDockerArgs({...mount,env:nextEnv,mode,qualification:true,eventData:nextEvent}).join(' ');
+  assert.match(args,/verify-installer-browser-image.mjs --qualification/);
+  assert.doesNotMatch(args,/GH_TOKEN=|GITHUB_TOKEN=|must-not-cross|--privileged|docker.sock|npm run test:regressions|VITE_/);
+  assert.equal(assertInstallerBrowserImage({...context,env:nextEnv,qualification:true,event:nextEvent}).image,IMAGE);
+ }
+});

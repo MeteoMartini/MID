@@ -80,7 +80,7 @@ test('read-only App omission of bypass actors uses exact unchanged policy identi
 });
 
 import {createHash} from 'node:crypto';
-import {signerIncident,signerSourcePaths,qualifySignerRecovery} from './signer-616-observe.mjs';
+import {signerIncident,signerSourcePaths,qualifySignerRecovery,signerCorrectionParent} from './signer-616-observe.mjs';
 function admissionFixture(){
  const historical=fixture(),i=signerIncident,prNumber=9999,head='b'.repeat(40),synthetic='c'.repeat(40),tree='d'.repeat(40),rootSha='e'.repeat(40),repo={id:1305110795,full_name:'MeteoMartini/MID'};
  const pin={schema:'mid.worker-recovery-candidate.v1',pr:prNumber,baseSha:i.main,stableSha:i.stable,headSha:head,treeSha:tree,files:signerSourcePaths.map(path=>({path,sha:'a'.repeat(40)}))};
@@ -88,7 +88,7 @@ function admissionFixture(){
  const data={
   ['pulls/'+prNumber]:{number:prNumber,state:'open',merged:false,draft:true,head:{sha:head,ref:i.branch,repo},base:{sha:i.main,ref:'main',repo},merge_commit_sha:synthetic,changed_files:pin.files.length},
   ['pulls/'+prNumber+'/files?per_page=100']:pin.files.map(f=>({filename:f.path,sha:f.sha,status:'modified'})),
-  ['git/commits/'+head]:{sha:head,tree:{sha:tree},parents:[{sha:i.main}]},
+  ['git/commits/'+head]:{sha:head,tree:{sha:tree},parents:[{sha:signerCorrectionParent}]},
   ['git/commits/'+synthetic]:{sha:synthetic,tree:{sha:tree},parents:[{sha:i.main},{sha:head}]},
   ['branches/'+i.rootBranch]:{name:i.rootBranch,protected:true,commit:{sha:rootSha}},
   'rulesets/28641040':{id:28641040,name:'MID Protected Recovery Root',source:repo.full_name,source_type:'Repository',created_at:'2026-12-03T08:36:14.553Z',updated_at:'2026-12-03T08:36:14.597Z',target:'branch',enforcement:'active',bypass_actors:[{actor_id:75040651,actor_type:'User',bypass_mode:'always'}],rules:[{type:'deletion'},{type:'non_fast_forward'},{type:'update'}],conditions:{ref_name:{exclude:[],include:['refs/heads/'+i.rootBranch]}}}
@@ -102,7 +102,7 @@ test('Signer Source candidate requires exact protected pin and Git trees; read-o
  const f=admissionFixture(),r=await qualifySignerRecovery(f.request);assert.equal(r.qualificationOnly,true);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);
 });
 for(const [name,mutate] of [
- ['missing pin',f=>f.setPin(undefined)],['wrong pin PR',f=>{f.pin.pr++;f.setPin(f.pin);}],['different blob',f=>f.files[0].sha='1'.repeat(40)],['unrelated path',f=>f.files[0].filename='unrelated'],['wrong candidate parent',f=>f.candidate.parents[0].sha='1'.repeat(40)],['wrong synthetic Tree',f=>f.merge.tree.sha='1'.repeat(40)],['wrong synthetic parent',f=>f.merge.parents[1].sha='1'.repeat(40)],['wrong source branch',f=>f.pr.head.ref='codex/unrelated'],['disabled root ruleset',f=>f.data['rulesets/28641040'].enforcement='disabled'],['forged root blob',f=>f.data[f.pinKey].sha='1'.repeat(40)],['replayed PR',f=>f.request.prNumber=1207]
+ ['missing pin',f=>f.setPin(undefined)],['wrong pin PR',f=>{f.pin.pr++;f.setPin(f.pin);}],['different blob',f=>f.files[0].sha='1'.repeat(40)],['unrelated path',f=>f.files[0].filename='unrelated'],['wrong candidate parent',f=>f.candidate.parents[0].sha='1'.repeat(40)],['direct base is not the pinned correction parent',f=>f.candidate.parents[0].sha=signerIncident.main],['wrong synthetic Tree',f=>f.merge.tree.sha='1'.repeat(40)],['wrong synthetic parent',f=>f.merge.parents[1].sha='1'.repeat(40)],['wrong source branch',f=>f.pr.head.ref='codex/unrelated'],['disabled root ruleset',f=>f.data['rulesets/28641040'].enforcement='disabled'],['forged root blob',f=>f.data[f.pinKey].sha='1'.repeat(40)],['replayed PR',f=>f.request.prNumber=1207]
 ])test('Signer Source candidate denies '+name,async()=>{const f=admissionFixture();mutate(f);await assert.rejects(qualifySignerRecovery(f.request),/MID_616_SIGNER_/);});
 
 import {observeSignerCandidate,SIGNER_CANDIDATE_BOUNDARY_READS} from './signer-616-observe.mjs';
