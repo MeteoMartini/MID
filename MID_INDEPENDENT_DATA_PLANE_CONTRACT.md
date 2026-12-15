@@ -356,3 +356,42 @@ archive schedules be retired and the exact schedule transfer activated. Keep
 the previous receipt and recovery path; never weaken data gates or create a
 second production scheduler. Unpromoted profile candidates are not evidence
 of live activation.
+
+### Independent publisher-code rotation (prepared, not activated)
+
+The initial two static profiles deliberately do not allow arbitrary production
+code drift. A separate, immutable reusable MID workflow
+`mid-data-publisher-authority.yml` is the proposed next trust root: it has
+only a callable interface, read-only public repository metadata access and
+the existing class of GitHub OIDC issuance capability. It never writes MID
+refs, publishes data, inherits secrets or creates a schedule. Its exact full
+commit SHA must be pinned by the promoted app and by the calling Data workflow.
+
+The authority signer must independently authenticate current protected Data
+Main, exact merged PR and exact PR-head tree equality, a genuine successful
+original `publish.yml` PR test job and GitHub Actions required check on the
+same SHA, and a single unedited post-merge owner record, author ID 75040651:
+`MID_DATA_PUBLISHER_AUTHORITY_V1 <main-sha> <root-tree-sha> <profile-sha256>`.
+The corresponding `MID_DATA_PUBLISHER_AUTHORITY_REVOKE_V1` owner record denies
+further issuance for this exact identity, as do missing or changed approval,
+nonidentical tree, truncated evidence, and Main drift. This is an authenticated
+GitHub owner action, not an assumption that a protected branch has a positive
+review. The signer seals an OIDC audience over exact policy, repository tree,
+review record, CI Run/Attempt, publisher SHA and publication Run/Attempt. A
+consumer must verify the original RS256 JWT, immutable reusable job workflow
+ref and SHA, caller workflow/ref/SHA and exact run/attempt in addition to the
+separate original publisher manifest proof. The receipt is issuance-time
+evidence for the existing native model window, not a reusable bearer token.
+It cannot authorize a different publisher run or a rollback to another code
+identity; no generic branch allowlist may substitute for it.
+
+The isolated signer and verification primitive are preparatory only. Do not
+enable dynamic admission until exact deployed Worker and Installer verifier,
+Data caller artifact flow, producer/watchdog matching authorization, real
+GitHub reusable OIDC claims, owner/revocation, stale/concurrent/negative and
+Full/Fast/old-client original compatibility have passed the promoted gates.
+Existing exact pins and static profile path remain the operative fallback.
+A cold client has no persistent authority high-water mark: the bounded
+original model window and same-run proof are not a claim of global monotonic
+state. Strict independent Science/D2 approval and durable rotation/recovery
+semantics remain separate required qualifications.
