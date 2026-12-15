@@ -1,3 +1,9 @@
+# MID v0.9.85.615 · Wetterdatenprüfungen gezielter und Release-Prüfungen schlanker ausführen
+
+- Vorbereitungsbasis v0.9.85.614 auf Main und mid-stable 8f4f15d8382f4a8604540bfd4fb8992c113df98b. Datenpublisher bleibt getrennt auf MID-Data-Main 2624e07d547db3bfc6b6687eb788186e09d3fe4f.
+- Die neue bedingte Originaldaten-Zulassung sowie der Revisionsabschluss gelten erst nach regulärer Promotion; aktive Regeln stehen in docs/releases/MID_RELEASE_TRAIN_PREPARATION.md.
+- Aufwandseinsparungen bleiben bis zu vergleichbaren tatsächlichen Original-Run-Belegen ungemessen. Keine Änderung der Wetterwerte, Datenaktualität, wissenschaftlichen Testsemantik oder Sicherheit.
+
 # MID v0.9.85.614 · Einheitlicher Betrieb der unabhängigen Wetterdatenversorgung
 
 - Ausgangsbasis ist die vollständig promovierte v0.9.85.613 auf Main und mid-stable 164b6395535c918c63243e70e4e648dc90ea0214. Datenpublisher bleibt der separat geschützte MID-Data-Main 2624e07d547db3bfc6b6687eb788186e09d3fe4f.

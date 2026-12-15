@@ -1,3 +1,9 @@
+## MID v0.9.85.615 · 2026-12-15 · Wetterdatenprüfungen gezielter und Release-Prüfungen schlanker ausführen
+
+- Beide Source-Originaldatenprüfungen verwenden einen gemeinsamen SHA-gebundenen Änderungsplaner. Nur die reine Änderung der genau bezeichneten vorhandenen regulären Watchdog-README ist von den beiden Originalproben ausgenommen; reale RUC-, Decoder-, Abhängigkeits- und Gate-Änderungen lösen weiterhin die vollständigen Prüfungen aus.
+- Der abschließende CI-Revisionsjob installiert keine redundanten Browser- und Python-Testlaufzeiten mehr. Alle zehn Regressionsteile, eigenständiger Build, Abhängigkeitsaudit, Worker-Syntax und Größenbudget bleiben verpflichtend.
+- Erstzulassung des Planers erzwingt beide Originalproben. Kein Wechsel der Datenproduzenten-, Signatur-, Consumer-, Deployment- oder Release-Autorität; keine verkürzte Postpromotion-Vollmatrix.
+
 ## MID v0.9.85.614 · 2026-12-15 · Einheitlicher Betrieb der unabhängigen Wetterdatenversorgung
 
 - Aktive Daten-, Release- und Agentenverträge verweisen auf die native MID-Data-Produktion; frühere Staging-Angaben sind ausdrücklich historisch abgegrenzt.
