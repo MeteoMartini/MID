@@ -1,0 +1,168 @@
+{
+  "schema": "mid.acd.production-handoff.v1",
+  "recordedAt": "2026-12-15T01:06:37.512Z",
+  "state": "APP_PROMOTED_SCHEDULER_ACCESS_HOLD",
+  "completed": false,
+  "application": {
+    "repository": "MeteoMartini/MID",
+    "version": "0.9.85.613",
+    "mainSha": "164b6395535c918c63243e70e4e648dc90ea0214",
+    "stableSha": "164b6395535c918c63243e70e4e648dc90ea0214",
+    "treeSha": "60d183e0c374593968fb9775eb276644a2a19747",
+    "sourcePr": 1198,
+    "sourceHead": "e301d632abd9c391fc5839dd0434f47e8afd4735",
+    "sourceTree": "bc8243e185e1617ec26da60c24c6fa0ee8569684",
+    "signedBotMerge": "1e0d81a65c534ede29d791ff9b356169539ed168",
+    "source": {
+      "runId": 49412129401,
+      "attempt": 1,
+      "state": "SUCCESS",
+      "executingJobs": 14,
+      "scopeSkips": 2
+    },
+    "ab": {
+      "runId": 49411361756,
+      "attempt": 2,
+      "state": "SUCCESS",
+      "jobs": 25,
+      "testExecutions": 2214,
+      "finalArtifact": 16821101369,
+      "sha256": "2ad32822eb96233becb43f52d10e4fa2c7c2757bdbc12e6f7fe85cd7fed3be60"
+    },
+    "recovery": {
+      "runId": 49416983490,
+      "attempt": 1,
+      "state": "SUCCESS",
+      "rootSha": "aeb2ad09f67526cc039fffb68ddf8df942c85724"
+    },
+    "installer": {
+      "runId": 49419066865,
+      "attempt": 1,
+      "state": "SUCCESS",
+      "jobs": 23,
+      "executingConsumers": 10,
+      "worker": "SUCCESS",
+      "pages": "SUCCESS",
+      "firstPagesPath": "SKIPPED",
+      "secondPagesPath": "SUCCESS",
+      "stablePromotion": "SUCCESS",
+      "catalog": "SUCCESS",
+      "signerAttestation": 81307500,
+      "signedSubjectSha256": "06224c2218331712b3a0ae04178992b04aa88d89271d968b129dbbec34dca5b2"
+    },
+    "activeWorker": {
+      "version": "291b8d76-c15b-4754-a0ee-8271bca331d3",
+      "deployment": "e89c1d82-931e-4f5b-9d59-e71f7ee68180",
+      "independentMode": true,
+      "publisherSha": "2624e07d547db3bfc6b6687eb788186e09d3fe4f"
+    },
+    "releaseUrl": "https://github.com/MeteoMartini/MID/releases/tag/v0.9.85.613"
+  },
+  "data": {
+    "repository": "MeteoMartini/MID-Data",
+    "protectedMainSha": "2624e07d547db3bfc6b6687eb788186e09d3fe4f",
+    "treeSha": "a20547c0993d3c1f1af5279d5e26746b23e89b0e",
+    "nativeFullCodeMigrated": true,
+    "nativeFastCodeMigrated": true,
+    "lastVerifiedNativeFull": {
+      "producerRunId": 49411145196,
+      "publishRunId": 49417426122,
+      "attempt": 1,
+      "state": "SUCCESS",
+      "scienceSha": "720cbb39a3689ca87e307f170053fea8ffc1bde6",
+      "modelRun": "2026-12-14T21:00",
+      "manifestSha256": "32b933ad2a0e9181b7cdb8a6a33c6aad378ec2ba18470e7ac26f4f44d6a4e251",
+      "objects": 3090,
+      "decodedParts": 2914,
+      "recordChecks": 8742,
+      "bothBrowsers": "PASS"
+    },
+    "lastVerifiedNativeFast": {
+      "publishRunId": 49411069866,
+      "attempt": 1,
+      "state": "SUCCESS",
+      "scienceSha": "720cbb39a3689ca87e307f170053fea8ffc1bde6",
+      "modelRun": "2026-12-14T22:00",
+      "manifestSha256": "b68e872bce8e4f1792f7d83e709ecc11fed11c179036848b183019cf8e3e00f8",
+      "issuerVerified": true,
+      "nativePointVerified": true
+    },
+    "candidateSameOriginHelper": {
+      "unmodifiedCli": true,
+      "actualOrigin": "https://www.midwx.app/ruc/",
+      "issuerVerified": true,
+      "nativePointVerified": true,
+      "appDataBytes": 0,
+      "observationIsHistorical": true
+    },
+    "newPromotedScienceProductionVerified": false,
+    "noCurrentFreshnessInferredFromPastSuccess": true,
+    "productionVariableValue": "NOT_VERIFIED: GitHub connector does not expose repository Actions variables"
+  },
+  "watchdog": {
+    "service": "mid-ruc-schedule-watchdog",
+    "cron": "*/10 * * * *",
+    "qualifiedNewVersion": "5910d5ab-b9b4-4c34-97cb-00fc79b866f8",
+    "newVersionCodeBlob": "e8c8bb129745edb8297b01df24abdd3ce77a33fb",
+    "newVersionByteEqualityVerified": true,
+    "newTargetPublisher": "2624e07d547db3bfc6b6687eb788186e09d3fe4f",
+    "attemptedActivation": {
+      "deployment": "de16decf-5d7c-4423-84d9-a56809514c89",
+      "createdAt": "2026-12-15T00:14:25.968492Z"
+    },
+    "realCronFailure": {
+      "httpStatus": 403,
+      "message": "Resource not accessible by personal access token",
+      "requestId": "fd71034f34a2ce1eda215043c6158de4",
+      "operation": "POST GitHub MID-Data produce.yml dispatch"
+    },
+    "restoredCurrentDeployment": {
+      "id": "04b64d25-9e86-4321-a806-16070a130b44",
+      "createdAt": "2026-12-15T00:23:05.864474Z",
+      "version": "781cd909-d01a-446f-ad92-7c071204cc4b",
+      "percentage": 100,
+      "independentlyReadBackAt": "2026-12-15T01:00:17.843Z"
+    },
+    "noNewCredentialOrScopeWrittenByThisWork": true,
+    "targetedApproval": "PENDING: existing Watchdog PAT, only MeteoMartini/MID-Data, Actions read/write, no other repository/permission expansion"
+  },
+  "legacyProductionWorkflows": [
+    {
+      "id": 345121594,
+      "path": ".github/workflows/mid-ruc-preprocess.yml",
+      "state": "active"
+    },
+    {
+      "id": 346022357,
+      "path": ".github/workflows/mid-ruc-schedule-watchdog.yml",
+      "state": "active"
+    }
+  ],
+  "constraints": {
+    "noDuplicateAppTrain": true,
+    "noInstallerReplay": true,
+    "obsoleteRecovery49409067807": "CANCELLED: never approve/replay",
+    "preserveReadOnlyQualityAndArchiveWorkflows": true,
+    "sourceCliDraft1201": "Optional separate PREP, not promoted or queued; Data PR12 already fixed the production stdout boundary",
+    "environment": "Current local executor offline; Cloud Browser tools unavailable. GitHub and Cloudflare connectors remain usable.",
+    "thisWorkProductionWrites": 0
+  },
+  "retainedEvidence": {
+    "qualificationLibraryId": "libfile_9daddd773f9c8191bfb9bc87f14c3577",
+    "qualificationVersion": 7,
+    "qualificationIsEarlierCheckpoint": true,
+    "originalArchiveLibraryId": "libfile_91e05f924eb4819187cddaf3ab452575",
+    "archiveVersion": 0,
+    "archiveSha256": "d489dfb41335fc3bc4db7476c7a918d21675c30a0e2b721ddcadf293e634be9b",
+    "primaryHandoffLibraryId": "libfile_56547038f23c8191b6031ad88926fdaf",
+    "primaryLastReadVersion": 52
+  },
+  "remaining": [
+    "After explicit targeted approval, identify the existing Watchdog PAT and allow only MID-Data with Actions read/write; preserve existing access and credentials.",
+    "Verify or enable existing MID-Data MID_DATA_PRODUCTION_ENABLED=true; do not add schedulers.",
+    "Recheck exact protected publisher2624 and active Stable164; activate prepared CF version5910 once after access repair and verify real successful Cron/GitHub dispatch.",
+    "Qualify actual native Full and Fast calculation/publication on promoted science164; retain original source fingerprints and signatures, no relabel of720 artifacts.",
+    "After verified replacement coverage, disable only legacy productive MID workflow345121594 and346022357; keep read-only QA/archives/watches.",
+    "Save final production proofs and current handoffs; do not call A+C+D complete before those acceptance steps."
+  ]
+}
