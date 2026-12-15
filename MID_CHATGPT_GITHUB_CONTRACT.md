@@ -11,6 +11,18 @@ This contract makes AI-assisted MID changes durable in GitHub without bypassing 
 - Replit is an unprivileged UI/UX design workbench. It may hand off only through `replit/*` and may not change governance, release, Worker, native iOS, version, central build/deploy, `main`, `mid-stable`, `chatgpt/*`, or `codex/*`.
 - Existing rulesets, least-privilege permissions, signed contracts, release gates, and secrets must not be weakened to make a change pass.
 
+## Independent data operations
+
+The application retains exactly the protected Source → Bot → Installer →
+Worker/Pages → Stable → catalogue chain. Native Full/Fast weather-data work runs
+in MID-Data under its own original producer identity and one data-publisher lease;
+it never writes MID Main/Stable or assembles an application shell. Follow
+`MID_INDEPENDENT_DATA_PLANE_CONTRACT.md` and the linked current operating procedure
+for scheduler retirement, exact publisher/decoder fences, same-origin clients and
+authenticated original-artifact recovery. Preserve historical legacy validators
+and read-only watches. No generic workflow/credential edit, new schedule or
+production action is authorized by a documentation change.
+
 ## Normal source-first agent release
 1. Check open PRs/relevant branches for overlapping work, then develop and test from the verified current `mid-stable` on an authorized `chatgpt/v<version>-<topic>` or `codex/v<version>-<topic>` branch.
 2. Open a non-draft source pull request against `main`.

@@ -18,6 +18,18 @@ MID ist eine wissenschaftlich fundierte, hyperlokale Wetter-App, die professione
 - **Klima:** ERA5-Klimanormalen (1991–2020) mit Windrose und Jahresverlauf
 - **Planung:** Reiseplaner, Eventplaner und Berg-/Wintersportprofile
 
+## Unabhängige Wetterdatenversorgung
+
+Die App wird ausschließlich aus dem erfolgreich promovierten MID-Stand veröffentlicht.
+[**MID-Data**](https://github.com/MeteoMartini/MID-Data) berechnet und veröffentlicht
+Full-/Fast-Wettermodelldaten getrennt davon. Eine Datenaktualisierung baut die App
+nicht neu. Bestehende Clients lesen weiterhin über den gleichartigen `/ruc/`-Zugang;
+Modelllauf, Gültigkeit und fehlende/veraltete Daten bleiben ausdrücklich geprüft.
+
+Betrieb, Scheduler, unveränderliche Herkunft und Rückweg:
+[aktueller Betriebsvertrag und Verknüpfungsprüfung](docs/implementation/MID_INDEPENDENT_DATA_OPERATIONS_2026_12_15.md).
+Historische gemeinsame App-/Daten-Publisher sind kein zweiter produktiver Weg.
+
 ## Datenquellen
 
 | Kategorie | Quellen |
@@ -39,7 +51,7 @@ Siehe auch: [Quellen](https://www.midwx.app) (in der App über „Quellen" errei
 - **Frontend:** React + TypeScript, Vite
 - **Mobile:** Capacitor (iOS)
 - **Backend:** Cloudflare Workers (Daten-Proxy, METAR-Proxy)
-- **Hosting:** Cloudflare Pages
+- **App- und Wetterdaten-Hosting:** getrennte GitHub-Pages-Veröffentlichungen; Cloudflare Worker für Datenzugriff und Same-Origin-Routing
 - **Karten:** MapLibre GL, OpenFreeMap
 
 ## Entwicklung
