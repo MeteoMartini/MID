@@ -84,10 +84,35 @@ export function policies(live,pins){
   if(Object.hasOwn(r,'bypass_actors')&&!same(r.bypass_actors,p.bypass_actors))fail('POLICY_ACTORS');
  }
 }
-export function client(token,fetchImpl=fetch,execImpl=execFileSync,{nativeRecovery=false}={}){
- if(typeof token!=='string'||token.length<12||/\s/.test(token))fail('TOKEN');let count=0;
+// Exact .616 browser-recovery root HTTP-call ledger after the independently
+// reviewed immutable seven-object cache in worker-context.mjs. 161 original
+// baseline reads; 31 SHA-addressed reads in one complete proof. Cold proof
+// reads the seven immutable objects once (137 baseline); warm proof reads
+// none of these 31 (130 baseline). Four PR polls plus merge-ref resolution
+// add at most 6 and seven superseded A/B runs at most 28 per proof.
+// Two fresh claim-absence reads, scope/app/policy/record CAS/readback = 13
+// between phases. Merge/dispatch/readback = 61; separately bounded claim
+// transport and subprocesses are not root-client requests. Never reserve
+// before admission; this guard does not authorize an old consumed scope.
+export const BROWSER_RECOVERY_REQUEST_BUDGET=Object.freeze({
+ coldPreflight:171,warmPreflight:164,between:13,afterMergeBoundary:61,total:573
+});
+export function client(token,fetchImpl=fetch,execImpl=execFileSync,{nativeRecovery=false,browserPredeployRecovery=false}={}){
+ if(typeof token!=='string'||token.length<12||/\s/.test(token))fail('TOKEN');
+ if(browserPredeployRecovery&&!nativeRecovery)fail('REQUEST_BUDGET_SCOPE');
+ const limit=browserPredeployRecovery?BROWSER_RECOVERY_REQUEST_BUDGET.total:nativeRecovery?475:100;let count=0;
+ const budget=(needed,code)=>{
+  if(!Number.isSafeInteger(needed)||needed<1)fail('REQUEST_BUDGET_SCOPE');
+  if(count+needed>limit){
+   const e=Error('MID_RECOVERY_'+code);
+   e.requestBudget={limit,accepted:count,needed};
+   throw e;
+  }
+ };
  const api=async(method,path,body)=>{
-  if(++count>(nativeRecovery?475:100)||!['GET','POST','PUT'].includes(method)||typeof path!=='string'||path.includes('..')||path.startsWith('/')||path.includes('://'))fail('REQUEST');
+  if(!['GET','POST','PUT'].includes(method))fail(browserPredeployRecovery?'REQUEST_METHOD':'REQUEST');
+  if(typeof path!=='string'||path.includes('..')||path.startsWith('/')||path.includes('://'))fail(browserPredeployRecovery?'REQUEST_PATH':'REQUEST');
+  budget(1,browserPredeployRecovery?'REQUEST_LIMIT':'REQUEST');count++;
   const url='https://api.github.com/'+path;
   // The supported 2026 PR response omits merge_commit_sha. Pin ONLY exact
   // PR-detail GETs to the supported previous response contract. Neither
@@ -102,6 +127,7 @@ export function client(token,fetchImpl=fetch,execImpl=execFileSync,{nativeRecove
  };
  api.readBotLog=async id=>{if(!positive(id))fail('BOT_LOG_ID');try{return execImpl('gh',['api','repos/'+REPO+'/actions/jobs/'+id+'/logs','--allow-escape-sequences'],{encoding:'utf8',timeout:30000,maxBuffer:4*1024*1024,env:{...process.env,GH_TOKEN:token},stdio:['ignore','pipe','pipe']})}catch(e){const safe=String(e?.stderr??'').replaceAll(token,'[REDACTED]').replace(/(?:Bearer|token)\s+\S+/gi,'[REDACTED]').replace(/(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]+/g,'[REDACTED]').slice(0,600);console.error(JSON.stringify({diagnostic:'bot-log-transport',code:typeof e?.code==='string'?e.code:null,status:Number.isInteger(e?.status)?e.status:null,signal:e?.signal??null,stderr:safe}));const http=String(e?.stderr??'').match(/HTTP (\d{3})/);const reason=http?'HTTP_'+http[1]:e?.code==='ENOENT'?'CLI_MISSING':e?.code==='ENOBUFS'?'SIZE_LIMIT':e?.code==='ETIMEDOUT'?'TIMEOUT':'UNAVAILABLE';fail('BOT_LOG_'+reason)}};
  api.requestCount=()=>count;
+ api.requireRemaining=needed=>budget(needed,'REQUEST_BUDGET');
  return api;
 }
 const repo=path=>'repos/'+REPO+'/'+path;
@@ -253,8 +279,25 @@ export async function readConfirmedRecoveryMerge(api,m,wait=ms=>new Promise(r=>s
  }
  fail('MERGE_UNCONFIRMED');
 }
+// Read-only absence is a guard, not a reservation or authority. The ordinary
+// CASs still decide exclusivity. Existing claims require a separately reviewed
+// continuation; this path must not create even orphan record objects.
+export async function guardBrowserRecoveryClaims(api,m){
+ if(m.pr!==1207||!workerIncident(m))fail('REQUEST_BUDGET_SCOPE');
+ const b=BROWSER_RECOVERY_REQUEST_BUDGET;
+ if(typeof api.requireRemaining!=='function')fail('REQUEST_BUDGET_UNAVAILABLE');
+ api.requireRemaining(2*b.warmPreflight+b.between+b.afterMergeBoundary);
+ const recovery='tags/mid-cd-claims/recovery/'+hash(JSON.stringify([m.pr,m.baseSha,m.headSha]));
+ const source='tags/mid-cd-claims/v0.9.85.615/'+hash(JSON.stringify(['source-merge',m.pr,'0.9.85.615',m.baseSha,m.baseSha,m.headSha,0]));
+ for(const tag of [recovery,source]){
+  const r=await api('GET',repo('git/ref/'+tag));
+  if(r.status!==404||r.data?.message!=='Not Found'||typeof r.data?.documentation_url!=='string')fail('CLAIM_NOT_ABSENT');
+ }
+}
 export async function recover(api,m,host,pins,{token,inspect=preflight,reserveSource=(...args)=>(workerIncident(args[1])?reserveWorkerSource:reserveNativeSource)(...args),dispatchSource=(...args)=>(workerIncident(args[1])?dispatchWorkerRecovery:dispatchNativeRecovery)(...args),dispatchConsumed=dispatchConsumedSource}={}){
  const plan=await inspect(api,m,host);if(m.operation!=='recover')fail('OPERATION');
+ const browser=m.pr===1207&&workerIncident(m);
+ if(browser)await guardBrowserRecoveryClaims(api,m);
  const scope=await get(api,'installation/repositories?per_page=100');
  if(scope.total_count!==1||scope.repositories?.length!==1||scope.repositories[0].id!==RID||scope.repositories[0].full_name!==REPO)fail('APP_SCOPE');
  const app=await get(api,'apps/mid-release-bot-meteomartini');if(app.id!==5059236)fail('APP_ID');
@@ -278,9 +321,11 @@ export async function recover(api,m,host,pins,{token,inspect=preflight,reserveSo
  policies(await Promise.all([28565059,28564924].map(id=>get(api,repo('rulesets/'+id)))),pins);
  if(plan.native){
   if(continuation)await fenceReservationContinuation(api,m,host,plan);
+  if(browser)api.requireRemaining(BROWSER_RECOVERY_REQUEST_BUDGET.warmPreflight+BROWSER_RECOVERY_REQUEST_BUDGET.afterMergeBoundary);
   await reserveSource(api,m,host,token);
   const final=await inspect(api,m,host);if(!same(plan,final))fail('NATIVE_FINAL_DRIFT');
  }
+ if(browser)api.requireRemaining(BROWSER_RECOVERY_REQUEST_BUDGET.afterMergeBoundary);
  // Exactly one merge PUT; after any uncertain result only GET reconciliation.
  let merge;try{merge=await api('PUT',repo('pulls/'+m.pr+'/merge'),{merge_method:'squash',sha:m.headSha,commit_title:'MID Agent-Release PR #'+m.pr})}catch{}
  const pr=await readConfirmedRecoveryMerge(api,m);
@@ -310,7 +355,7 @@ export async function cli(env=process.env){
   const text=challenge(m,h.rootSha);console.log(text);
   if(env.GITHUB_OUTPUT)await appendFile(env.GITHUB_OUTPUT,'operation='+m.operation+'\nchallenge='+text+'\n');return;
  }
- const api=client(env.GH_TOKEN,fetch,execFileSync,{nativeRecovery:nativeIncident(m,'b8d6fc27364fdc86dbec6d560ab727e1ff4394f0')||workerIncident(m)||consumedSourceIncident(m)});
+ const api=client(env.GH_TOKEN,fetch,execFileSync,{nativeRecovery:nativeIncident(m,'b8d6fc27364fdc86dbec6d560ab727e1ff4394f0')||workerIncident(m)||consumedSourceIncident(m),browserPredeployRecovery:m.pr===1207&&workerIncident(m)});
  if(env.MID_RECOVERY_PHASE==='observe'){
   if(m.operation!=='recover')fail('OPERATION');
   const plan=await preflight(api,m,h,{readOnlyObservation:true});if(isReservationContinuation(m))await qualifyReservationContinuation(api,m,h,plan,{approve:approved});console.log('Complete read-only Source/PR/review/tree/bot-log preflight verified; no approval or write authority.');return;
@@ -331,4 +376,11 @@ export function recoveryFailureCode(error){
  if(message.startsWith('MID_INSTALL_DISPATCH_PR_'))return 'MID_INSTALL_DISPATCH_PR_IDENTITY';
  return 'MID_RECOVERY_UNVERIFIED';
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)cli().catch(e=>{console.error(recoveryFailureCode(e));process.exitCode=1});
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)cli().catch(e=>{
+ const code=recoveryFailureCode(e);
+ if(['MID_RECOVERY_REQUEST_LIMIT','MID_RECOVERY_REQUEST_BUDGET'].includes(code)){
+  const b=e?.requestBudget;
+  if(b&&['limit','accepted','needed'].every(k=>Number.isSafeInteger(b[k])&&b[k]>=0))console.error(JSON.stringify({diagnostic:'recovery-request-budget',limit:b.limit,accepted:b.accepted,needed:b.needed}));
+ }
+ console.error(code);process.exitCode=1;
+});

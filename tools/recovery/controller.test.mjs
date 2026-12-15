@@ -1,5 +1,6 @@
 import test from 'node:test';
 import './reservation-continuation.test.mjs';
+import './request-budget.test.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
