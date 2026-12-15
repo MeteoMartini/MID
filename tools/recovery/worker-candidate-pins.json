@@ -557,9 +557,9 @@
     "schema": "mid.worker-recovery-candidate.v1",
     "pr": 1211,
     "baseSha": "ac7368c82179ddd42027bf787d0705c14f22fe48",
-    "headSha": "e7d81f2727a9d653c6309fe44edab738fe0d9f14",
+    "headSha": "a84622533989fd8ada7cb522e244987a8e02b513",
     "stableSha": "377b6e473eb8f705292a1cec4048cfa436224362",
-    "treeSha": "d5aab1e49c515fbc855ee7c72d5e4da53ade3c2f",
+    "treeSha": "6a2941c07984fd1de50438ac43d8ba8bd79dfa46",
     "files": [
       {
         "path": ".github/workflows/build-parity-qualification.yml",
@@ -587,7 +587,7 @@
       },
       {
         "path": "scripts/run-installer-browser-state.mjs",
-        "sha": "58cf93e4d12cb02d7947c6e0500452409e1cf4a4"
+        "sha": "58f311f3ebdf512ec0a5325dab9756cbd1e34161"
       },
       {
         "path": "scripts/test-build-parity-0985377.mjs",
@@ -603,7 +603,7 @@
       },
       {
         "path": "tools/ci/installer-browser-isolation.test.mjs",
-        "sha": "e4867970c3355beee1d6e1557c490e1d727fa338"
+        "sha": "c354c2b6c7e3e182b28f1bd1a6a60a84b86d7b48"
       },
       {
         "path": "tools/ci/installer-build-reuse.mjs",
