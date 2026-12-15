@@ -58,3 +58,31 @@ const logiccWorker=fileURLToPath(new URL('../docs/implementation/logicc-gateway/
 const logiccDiagnostics=fileURLToPath(new URL('../docs/implementation/logicc-gateway/diagnostics.test.mjs',import.meta.url));
 execFileSync(process.execPath,['--check',logiccWorker],{stdio:'inherit',timeout:15000});
 execFileSync(process.execPath,['--test',logiccDiagnostics],{stdio:'inherit',timeout:30000});
+
+// The read-only revision profile shares only the qualified system image.
+const {verifyRevisionBrowserImage}=await import('./verify-revision-browser-image.mjs');
+const {midBrowserDependencyRecovery}=await import('../tools/ci/browser-runtime-admission.mjs');
+const pin=JSON.parse(readFileSync(new URL('../ci/github/ab-system-image.json',import.meta.url),'utf8'));
+const rev=jobSection(canonical,'revision_regressions');
+assert.ok(rev.includes(`image: ${pin.image}`));
+assert.ok(rev.includes(`MID_REVISION_BROWSER_IMAGE: ${pin.image}`));
+assert.match(rev,/MID_BROWSER_RUNTIME_PROFILE: qualified-immutable-v1/);
+assert.match(rev,/packages: read/);
+assert.doesNotMatch(rev,/packages: write|id-token: write|attestations: write|contents: write/);
+assert.match(rev,/node scripts\/verify-revision-browser-image\.mjs/);
+assert.ok(rev.indexOf('verify-revision-browser-image.mjs')<rev.indexOf('npm ci'));
+for(const name of ['ci','nightly','performance']) assert.doesNotMatch(jobSection(canonical,name),/MID_REVISION_BROWSER_IMAGE|MID_BROWSER_RUNTIME_PROFILE/);
+const env={GITHUB_ACTIONS:'true',GITHUB_REPOSITORY:'MeteoMartini/MID',GITHUB_WORKFLOW_REF:'MeteoMartini/MID/.github/workflows/mid-code-revision.yml@refs/heads/main',MID_REVISION_BROWSER_IMAGE:pin.image,MID_BROWSER_RUNTIME_PROFILE:'qualified-immutable-v1'};
+const fixture={env,pin,os:'ID=ubuntu\nVERSION_ID="24.04"\n',node:'v22.23.5',arch:'x64',packages:pin.packages.join('\n')};
+assert.equal(verifyRevisionBrowserImage(fixture).image,pin.image);
+for(const [field,value] of [['qualified',false],['signatureVerified',false],['registryPullVerified',false],['enginesQualified',false],['releaseAuthorized',true],['applicationBuildReused',true],['packageSha256','forged']])assert.throws(()=>verifyRevisionBrowserImage({...fixture,pin:{...pin,[field]:value}}));
+for(const patch of [{GITHUB_WORKFLOW_REF:'MeteoMartini/MID/.github/workflows/build-parity-qualification.yml@refs/heads/main'},{MID_REVISION_BROWSER_IMAGE:'ubuntu:latest'},{GITHUB_ACTIONS:'false'},{MID_BROWSER_RUNTIME_PROFILE:''}])assert.throws(()=>verifyRevisionBrowserImage({...fixture,env:{...env,...patch}}));
+assert.throws(()=>verifyRevisionBrowserImage({...fixture,packages:pin.packages.slice(1).join('\n')}));
+assert.throws(()=>verifyRevisionBrowserImage({...fixture,packages:fixture.packages+'\nunknown=1'}));
+assert.throws(()=>verifyRevisionBrowserImage({...fixture,node:'v24.0.0'}));
+assert.throws(()=>midBrowserDependencyRecovery('qualified-immutable-v1',true),/MID_IMMUTABLE_BROWSER_HOST_DEPENDENCIES_MISSING/);
+assert.throws(()=>midBrowserDependencyRecovery('unknown',false),/MID_BROWSER_RUNTIME_PROFILE_INVALID/);
+assert.equal(midBrowserDependencyRecovery('qualified-immutable-v1',false),false);
+assert.equal(midBrowserDependencyRecovery(undefined,true),true);
+assert.equal(midBrowserDependencyRecovery(undefined,false),false);
+console.log('Qualified revision image: isolated workflow, immutable pin, required packages and no hidden apt fallback verified.');

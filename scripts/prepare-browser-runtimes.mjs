@@ -5,8 +5,9 @@ import {realpath,mkdtemp,writeFile,readFile,rm,readdir,lstat,mkdir} from 'node:f
 import {tmpdir} from 'node:os';
 import {execFileSync} from 'node:child_process';
 import {runBounded} from '../tools/ci/bounded-process.mjs';
-import {verifyMidBrowserEngines,midBrowserNeedsHostDependencies,planMidUbuntuMirrorList,probeMidUbuntuArchivePriority,planMidBrowserAptSources} from '../tools/ci/browser-runtime-admission.mjs';
+import {verifyMidBrowserEngines,midBrowserNeedsHostDependencies,midBrowserDependencyRecovery,planMidUbuntuMirrorList,probeMidUbuntuArchivePriority,planMidBrowserAptSources} from '../tools/ci/browser-runtime-admission.mjs';
 
+midBrowserDependencyRecovery(process.env.MID_BROWSER_RUNTIME_PROFILE,false);
 const cli=await realpath(process.env.MID_PLAYWRIGHT_CLI||execFileSync('npm',['exec','--yes','--package=playwright@1.56.1','--','which','playwright'],{encoding:'utf8',timeout:90000,stdio:['ignore','pipe','inherit']}).trim());
 const require=createRequire(import.meta.url);
 assert.equal(require(join(dirname(cli),'package.json')).version,'1.56.1','Pinned browser runner required');
@@ -26,7 +27,7 @@ try{
  if(!midBrowserNeedsHostDependencies(error))throw error;
  needsApt=true;
 }
-if(needsApt){
+if(midBrowserDependencyRecovery(process.env.MID_BROWSER_RUNTIME_PROFILE,needsApt)){
  if(process.platform!=='linux')throw Error('MID_BROWSER_HOST_DEPENDENCIES_MISSING');
  // Both Canonical and the Kernel mirror have failed on real runners. Give
  // native APT two distinct eligible archive entries instead of replacing

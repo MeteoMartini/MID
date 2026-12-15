@@ -30,6 +30,14 @@ export function midBrowserNeedsHostDependencies(error){
   /lib[\w.+-]+\.so(?:\.\d+)*:\s*cannot open shared object file/i.test(message);
 }
 
+// A qualified immutable job must never repair missing host libraries via apt.
+// A normal hosted runner retains the original bounded signed apt recovery.
+export function midBrowserDependencyRecovery(profile,needsApt){
+ if(profile!==undefined&&profile!==''&&profile!=='qualified-immutable-v1')throw Error('MID_BROWSER_RUNTIME_PROFILE_INVALID');
+ if(needsApt&&profile==='qualified-immutable-v1')throw Error('MID_IMMUTABLE_BROWSER_HOST_DEPENDENCIES_MISSING');
+ return needsApt;
+}
+
 // Exact runner-images Ubuntu 24.04 priority-only profile. The native APT
 // transport tries the next eligible mirror after failure. Never widen tagged
 // restrictions, change the security entry, or edit an unknown list profile.
