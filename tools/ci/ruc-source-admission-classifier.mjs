@@ -15,7 +15,10 @@ const EXACT = new Set([
   'tests/unit/mid-ruc-source-admission-classifier.test.ts',
   'scripts/test-github-workflow-bootstrap-08263.mjs',
   'contracts/ruc-data-publisher.json', 'contracts/ruc-schema-v1.json',
-  'MID_DWD_RUC_PIPELINE_CONTRACT.md', 'MID_INDEPENDENT_DATA_PLANE_CONTRACT.md',
+  'MID_DWD_RUC_PIPELINE_CONTRACT.md',
+  // The operational Markdown data-plane contract is not executable or a
+  // scientific input. Its separate publisher/reader gates remain required;
+  // the executable publisher and schema contracts above always trigger.
   'package.json', 'package-lock.json',
 ]);
 const SHA = /^[a-f0-9]{40}$/;

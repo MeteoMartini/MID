@@ -16,6 +16,13 @@ Ausschließlich eine Änderung der vorhandenen regulären Datei
 ohne Löschung, Anlage, Typwechsel oder Umbenennung ist unter den bisherigen
 RUC-Pfaden als rein dokumentarisch ausgenommen. Andere RUC-Pfade sowie
 relevante Decoder-, Abhängigkeits-, Test- und Gate-Pfade bleiben verpflichtend.
+Der rein dokumentarische MID-Data-Betriebsvertrag ist, wie im früheren
+Pfadfilter, für sich kein wissenschaftlicher Laufzeitinput; seine separaten
+Publisher-/Consumer-/Provenienzprüfungen bleiben verpflichtend. Die
+ausführbaren Publisher-/Schemaverträge und der wissenschaftliche DWD-Vertrag
+triggern weiterhin beide Originalproben. Ein Fixture des vollständigen
+historischen PR-#1203-Pfadinventars prüft die tatsächlich beabsichtigte
+sachfremde Nichtanwendbarkeit und deren Aufhebung durch kritische Änderungen.
 Beide getrennten Drei-Lauf-Prüfungen samt Komposit-, Codec- und Konturprüfung
 bleiben bei Anwendbarkeit vollständig erhalten. Die übrigen Source-Tests,
 aggregierten Checks und alle nachgeschalteten Freigaben bleiben unverändert.

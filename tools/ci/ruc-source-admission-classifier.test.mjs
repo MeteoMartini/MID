@@ -19,6 +19,13 @@ test('only exact regular operational README edit is exempt',()=>{
  assert.equal(classify(rec(readme,'T','100644','120000')),true);
  assert.equal(classify(rec(readme,'M','100644','100755')),true);
 });
+test('exact historical PR #1203 documentation/operations inventory does not trigger original data',()=>{
+ const modified=['AGENTS.md','MID_CHATGPT_GITHUB_CONTRACT.md','MID_INDEPENDENT_DATA_PLANE_CONTRACT.md','MID_SOURCE_OF_TRUTH.md','README.md','docs/releases/MID_RELEASE_TRAIN_PREPARATION.md',readme];
+ const added=['MID_RELEASE_TARGET.json','docs/evidence/MID_DATA_OPERATIONS_CUTOVER_2026_12_15.json','docs/implementation/MID_INDEPENDENT_DATA_OPERATIONS_2026_12_15.md','docs/releases/MID_RELEASE_NOTES_0.9.85.614.json'];
+ const inventory=[...modified.map(p=>rec(p)),...added.map(p=>rec(p,'A','000000'))];
+ assert.equal(classify(...inventory),false);
+ for(const critical of ['MID_DWD_RUC_PIPELINE_CONTRACT.md','contracts/ruc-data-publisher.json','contracts/ruc-schema-v1.json','tools/ruc/producer.py']) assert.equal(classify(...inventory,rec(critical)),true,critical);
+});
 test('all original inputs plus classifier and dependency changes trigger',()=>{
  for(const path of ['tools/ruc/new-file','scripts/verify-ruc-composites.mjs','src/rucFutureDecoder.ts','src/rucNativeMapIndex.ts','src/rucSynopticFields.ts','src/nativeSynopticFields.ts','src/cloudWeatherData.ts','ci/github/workflows/chatgpt-pr-gate.yml','.github/workflows/chatgpt-pr-gate.yml','tools/ci/ruc-source-admission-classifier.mjs','tools/ci/ruc-source-admission-classifier.test.mjs','package-lock.json','contracts/ruc-data-publisher.json']) assert.equal(classify(rec(path)),true,path);
 });
