@@ -242,7 +242,7 @@ test('single-runner advisory preflight defers divergence without authorizing int
   async function check(main,stable,checkout,expected,status){
    const output=join(work,'out'+i),summary=join(work,'summary'+i++);
    await writeFile(output,'');await writeFile(summary,'');
-   const r=spawnSync('bash',['-c',preflight],{cwd:work,encoding:'utf8',env:{...process.env,PATH:join(work,'bin')+':'+process.env.PATH,
+   const r=spawnSync('bash',['-c',preflight],{cwd:work,encoding:'utf8',env:{...process.env,PATH:join(work,'bin')+':'+(process.env.PATH??'/usr/bin:/bin'),
     MAIN:main,STABLE:stable,CHECKOUT:checkout,GITHUB_OUTPUT:output,GITHUB_STEP_SUMMARY:summary}});
    assert.equal(r.status,status,r.stderr);
    assert.equal((await readFile(output,'utf8')).trim(),expected);

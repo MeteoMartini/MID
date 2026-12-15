@@ -1,4 +1,4 @@
-# MID v0.9.85.617 · Release-Nebenprüfungen vereinfachen
+# MID v0.9.85.616 · Release-Nebenprüfungen vereinfachen
 
 - Vorbereitungsbasis ist die tatsächlich promovierte Stable v0.9.85.616, Main=mid-stable 4ec28563f4770c996fdacb8871b5736099bbefb9, Tree 5c4c4507be9324704ef9e6608d758b7395284b02.
 - Der rein lesende PR-Cleaner benötigt einen statt zwei Runner; bei Main-/Stable-Abstand WAIT ohne Intake-Artefakt oder Freigabe. Echte SHA-/Checkout-/Readback-Identitätsfehler bleiben fail-closed. Reine Titel-/Body-Änderungen ohne Basewechsel erzeugen keinen Runner; Basewechsel und unklare Änderungen bleiben Prüfereignisse.
