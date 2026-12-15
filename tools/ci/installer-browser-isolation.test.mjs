@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {IMAGE,assertInstallerBrowserHost,assertInstallerBrowserImage} from '../../scripts/verify-installer-browser-image.mjs';
+import {browserDockerArgs,assertImageReadback} from '../../scripts/run-installer-browser-state.mjs';
+const read=p=>readFileSync(new URL('../../'+p,import.meta.url));
+const pin=JSON.parse(read('ci/github/ab-system-image.json'));
+const sha='a'.repeat(40);
+const env={GITHUB_ACTIONS:'true',GITHUB_REPOSITORY:'MeteoMartini/MID',GITHUB_REPOSITORY_ID:'1305110795',GITHUB_WORKFLOW_REF:'MeteoMartini/MID/.github/workflows/install-mid.yml@refs/heads/main',GITHUB_WORKFLOW_SHA:sha,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_REF:'refs/heads/main',GITHUB_REF_PROTECTED:'true',GITHUB_JOB:'verify_heavy',GITHUB_SHA:sha,GITHUB_RUN_ID:'49515866348',GITHUB_RUN_ATTEMPT:'1',MID_REGRESSION_SHARD:'heavy-browser-state',MID_MAP_QA_SHARD:'',MID_BROWSER_RUNTIME_PROFILE:'qualified-immutable-v1',MID_INSTALLER_BROWSER_IMAGE:IMAGE,GH_TOKEN:'must-not-cross',GITHUB_TOKEN:'must-not-cross',ACTIONS_ID_TOKEN_REQUEST_TOKEN:'must-not-cross'};
+const context={env,head:sha,pin,os:'ID=ubuntu\nVERSION_ID="24.04"\n',node:'v22.23.5',arch:'x64',packages:pin.packages.join('\n')};
+const mount={env,workspace:'/home/runner/work/MID/MID',scratch:'/home/runner/work/_temp/mid-browser-isolation-49515866348-1',event:'/home/runner/work/_temp/_github_workflow/event.json',uid:1001,gid:1001};
+test('real existing immutable image receipt and package inventory admitted only for protected Installer Heavy browser-state',()=>{assert.equal(assertInstallerBrowserImage(context).image,IMAGE)});
+for(const [field,value] of [['GITHUB_REPOSITORY','other/repo'],['GITHUB_REPOSITORY_ID','1'],['GITHUB_REF_PROTECTED','false'],['GITHUB_JOB','verify_core_shards'],['GITHUB_EVENT_NAME','pull_request'],['GITHUB_WORKFLOW_REF','MeteoMartini/MID/.github/workflows/mid-code-revision.yml@refs/heads/main'],['GITHUB_SHA','b'.repeat(40)],['GITHUB_WORKFLOW_SHA','b'.repeat(40)],['MID_REGRESSION_SHARD','heavy-native-map'],['MID_MAP_QA_SHARD','1/3'],['GITHUB_RUN_ATTEMPT','0']])test('reject host '+field,()=>assert.throws(()=>assertInstallerBrowserHost({...env,[field]:value},sha)));
+for(const [field,value] of [['qualified',false],['signatureVerified',false],['registryPullVerified',false],['enginesQualified',false],['releaseAuthorized',true],['applicationBuildReused',true],['rootSha','b'.repeat(40)],['runId',1],['image','ubuntu:latest'],['packageSha256','forged']])test('reject image '+field,()=>assert.throws(()=>assertInstallerBrowserImage({...context,pin:{...pin,[field]:value}})));
+for(const [field,value] of [['packages',context.packages+'\nforeign=1'],['node','v24.0.0'],['arch','arm64'],['os','ID=debian\nVERSION_ID="12"']])test('reject image runtime '+field,()=>assert.throws(()=>assertInstallerBrowserImage({...context,[field]:value})));
+test('native readback must contain exact immutable digest and architecture',()=>{assertImageReadback([{Os:'linux',Architecture:'amd64',RepoDigests:[IMAGE]}]);for(const r of [[{Os:'linux',Architecture:'arm64',RepoDigests:[IMAGE]}],[{Os:'linux',Architecture:'amd64',RepoDigests:['ubuntu:latest']}],[]])assert.throws(()=>assertImageReadback(r))});
+test('both Docker invocations have only explicit read-only metadata, no privileged mounts or mutable image, original test remains mandatory',()=>{
+ for(const mode of ['prepare','test']){
+  const args=browserDockerArgs({...mount,mode});
+  const asString=args.join(' ');
+  for(const key of ['GH_TOKEN=','GITHUB_TOKEN=','ACTIONS_ID_TOKEN_REQUEST_TOKEN=','must-not-cross','--privileged','docker.sock','/home/runner/.docker','--network=host','--ipc=host','--env-file','apt-get','sudo'])assert.ok(!asString.includes(key),key);
+  for(const key of ['--pull=never','--cap-drop=ALL','--security-opt=no-new-privileges',IMAGE,'GITHUB_EVENT_PATH=/mid-event.json','RUNNER_TEMP=/mid-browser-state','--user 1001:1001','node scripts/verify-installer-browser-image.mjs'])assert.ok(asString.includes(key),key);
+  assert.equal(args.filter(x=>x==='--mount').length,3);
+  assert.ok(asString.includes('target=/mid-event.json,readonly'));
+  if(mode==='prepare'){assert.match(asString,/target=\/home\/runner\/work\/MID\/MID,readonly/);assert.match(asString,/node scripts\/prepare-browser-runtimes.mjs$/);assert.ok(!asString.includes('VITE_'))}
+  else {assert.doesNotMatch(asString,/target=\/home\/runner\/work\/MID\/MID,readonly/);assert.match(asString,/npm run test:regressions$/)}
+ }
+});
+test('unknown mode, root, carriage-return and mount injection rejected',()=>{for(const bad of [{mode:'unknown'},{uid:0},{gid:0},{workspace:'/x,readonly'},{scratch:'/x/../y'},{event:'/x y'},{env:{...env,VITE_METAR_PROXY_URL:'x\nsecret'}}])assert.throws(()=>browserDockerArgs({...mount,mode:'test',...bad}))});
+const blob=b=>createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
+test('candidate workflow exactly limited to one Heavy job, source/consumer/signature/aggregate/run/attempt gates unmodified',()=>{
+ const original=read('ci/github/workflows/install-mid.yml'),staged=read('ci/github/staged/browser-isolated-install-mid.yml');
+ assert.equal(blob(original),'a241273f6ec08b3d69c0efcc4c74813ed4f87379');
+ assert.equal(blob(staged),'af9cd95a2f5129c87533405a05ff2f97777abeb6');
+ const raw=original.toString(),next=staged.toString();const range=s=>[s.slice(0,s.indexOf('\n  verify_heavy:\n')),s.slice(s.indexOf('\n  verify_heavy:\n'),s.indexOf('\n  install_build:\n')),s.slice(s.indexOf('\n  install_build:\n'))];
+ const [oldBefore,oldHeavy,oldAfter]=range(raw),[newBefore,newHeavy,newAfter]=range(next);
+ assert.equal(newBefore,oldBefore);assert.equal(newAfter,oldAfter);
+ const normalize=newHeavy.replace('      packages: read\n','').replace('        env:\n          GH_TOKEN: ${{ github.token }}\n          MID_REGRESSION_SHARD: ${{ matrix.shard }}\n          MID_MAP_QA_SHARD: ${{ matrix.map_group }}\n        run: node scripts/run-installer-browser-state.mjs prepare','        run: node scripts/prepare-browser-runtimes.mjs').replace('          if [ "$MID_REGRESSION_SHARD" = \'heavy-browser-state\' ]; then\n            node scripts/run-installer-browser-state.mjs test\n          else\n            npm run test:regressions\n          fi','          npm run test:regressions');
+ assert.equal(normalize,oldHeavy);
+ assert.ok(newHeavy.indexOf('installer-reuse-native.mjs consume')<newHeavy.indexOf('run-installer-browser-state.mjs test'));
+ assert.equal((newHeavy.match(/shard: heavy-browser-state/g)||[]).length,1);
+ for(const p of ['.github/workflows/install-mid.yml','workflow-patches/install-mid.yml','ci/github/staged/native-install-mid.yml'])assert.deepEqual(read(p),original);
+});
