@@ -43,7 +43,7 @@ jobs:
           if(c.iss!=='https://token.actions.githubusercontent.com'||c.aud!=='mid-data-publisher-authority-bootstrap:v1'||c.repository!=='MeteoMartini/MID-Data'||String(c.repository_id)!=='1495237160'||c.ref!=='refs/heads/main'||c.sha!==sha||c.workflow_sha!==sha||c.workflow_ref!=='MeteoMartini/MID-Data/.github/workflows/publish.yml@refs/heads/main'||String(c.run_id)!==e.GITHUB_RUN_ID||String(c.run_attempt)!==e.GITHUB_RUN_ATTEMPT||c.event_name!=='workflow_dispatch'||typeof s!=='string'||!/^[a-f0-9]{40}$/.test(s)||c.job_workflow_ref!=='MeteoMartini/MID/.github/workflows/mid-data-publisher-authority.yml@'+s)throw Error('Publisher authority immutable caller/issuer mismatch');
           await appendFile(e.GITHUB_OUTPUT,'sha='+s+'\n');
           JS
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: MeteoMartini/MID
           ref: ${{ steps.issuer.outputs.sha }}
@@ -54,7 +54,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EXPECTED_PUBLISHER_SHA: ${{ inputs.expected_publisher_sha }}
         run: node .authority/tools/ruc/publisher_authority_policy.mjs
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mid-data-publisher-authority-${{ github.run_id }}-${{ github.run_attempt }}
           path: publisher-authority.json
