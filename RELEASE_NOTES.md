@@ -1,3 +1,7 @@
+# MID v0.9.85.614
+
+- Der getrennte Betrieb von App und Wetterdaten ist mit klaren Zuständigkeiten, Überwachungswegen und Herkunftsnachweisen einheitlich dokumentiert.
+
 # MID v0.9.85.613
 
 - Wettermodelldaten werden in MID-Data berechnet und unabhängig von App-Updates bereitgestellt. Die Veröffentlichungsprüfung erkennt den Datenclient eindeutig.

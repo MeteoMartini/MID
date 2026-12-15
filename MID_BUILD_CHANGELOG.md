@@ -1,3 +1,10 @@
+## MID v0.9.85.614 · 2026-12-15 · Einheitlicher Betrieb der unabhängigen Wetterdatenversorgung
+
+- Aktive Daten-, Release- und Agentenverträge verweisen auf die native MID-Data-Produktion; frühere Staging-Angaben sind ausdrücklich historisch abgegrenzt.
+- Der Betriebs- und Verknüpfungsnachweis unterscheidet produktive Full-/Fast-Scheduler, unabhängige Publikation, Same-Origin-Leser, historische Artefakt-/Issuerprüfer, lesende Beobachtung und die gesonderte R2-Vorbereitung.
+- Die frühere Cloudflare-Watchdog-Anleitung bleibt vollständig als Historie erhalten und verweist vor neuen Betriebsaktionen auf den geprüften MID-Data-Weg. Die README beschreibt die getrennten tatsächlichen GitHub-Pages-Ziele und Cloudflare-Worker korrekt.
+- Keine Änderung an wissenschaftlichem Pipelinevertrag, Wetterwerten, Decoderlogik, Triggerfrequenzen, Datenbudgets oder Releasegates. Der konservative wissenschaftliche Fingerprint bleibt bytegeprüft gleich; neue Software- und ursprüngliche Datenproduzentenidentitäten bleiben getrennt. Nach Promotion erfolgt die tatsächliche Lese- und Kompatibilitätsnachabnahme, ohne ein älteres Siegel umzubenennen.
+
 ## MID v0.9.85.613 · 2026-12-14 · Native Wetterdatenversorgung und zuverlässige Datenprüfung
 
 - Ein eigener MID-Client-User-Agent verhindert Cloudflare-Fehler 1010 bei der öffentlichen Python-Abnahme. Redirect-, Herkunfts-, Snapshot-, Frische- und Byteprüfungen bleiben verpflichtend.
