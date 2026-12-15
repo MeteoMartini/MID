@@ -263,6 +263,36 @@ class ConsumerIntegrationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'latest selection changed'):
             resolve_downloaded(self.policy,selected,D,E,self.approval,growing())
 
+    def test_exact_head_inventory_paginates_without_order_assumptions(self):
+        from d2_authority_consumer import observe_success_inventory
+        base={**RUN,'workflow_id':999}
+        rows=[{**base,'id':200+i} for i in range(101)]
+        def read(path):
+            self.assertIn(f'head_sha={D}&per_page=100&page=',path)
+            page=int(path.rsplit('=',1)[1])
+            return {'total_count':101,'workflow_runs':rows[(page-1)*100:page*100]}
+        observed,fingerprint=observe_success_inventory(D,read)
+        self.assertEqual(len(observed),101)
+        self.assertEqual(max(r['id'] for r in observed),300)
+        self.assertEqual(fingerprint[0],101)
+
+    def test_exact_head_inventory_rejects_truncation_cross_head_and_paging_drift(self):
+        from d2_authority_consumer import observe_success_inventory
+        base={**RUN,'workflow_id':999}
+        rows=[{**base,'id':200+i} for i in range(100)]
+        for response in ({'total_count':1001,'workflow_runs':rows},
+                         {'total_count':101,'workflow_runs':rows[:-1]},
+                         {'total_count':1,'workflow_runs':[{**base,'head_sha':E}]}):
+            with self.assertRaisesRegex(ValueError,'Incomplete'):
+                observe_success_inventory(D,lambda _path:response)
+        for last in ({'total_count':102,'workflow_runs':[base,{**base,'id':999}]},
+                     {'total_count':101,'workflow_runs':[rows[-1]]},
+                     {'total_count':101,'workflow_runs':[]}):
+            def read(path):
+                return {'total_count':101,'workflow_runs':rows} if path.endswith('page=1') else last
+            with self.assertRaisesRegex(ValueError,'Incomplete'):
+                observe_success_inventory(D,read)
+
     def test_admission_guard_rejects_new_success_after_archive_resolution(self):
         from d2_authority_consumer import select_for_policy,resolve_downloaded
         older={**RUN,'workflow_id':999}

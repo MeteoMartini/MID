@@ -52,3 +52,11 @@ or immediately after admission rejects, leaving the original latest pointer
 unchanged. This narrows the TOCTOU interval; it is not distributed atomicity or
 production cross-epoch monotonicity. The independent production publisher CAS,
 actual signer and original-data acceptance remain mandatory.
+
+### Complete exact-head inventory (dormant)
+The workflow runs API is scoped by branch, success and exact protected Data
+Main head SHA. Read all pages, at most 1000 records (documented GitHub
+filtered-search limit); reject an excess, truncation, duplicate IDs, count
+drift or cross-head response rather than authorize an older original.
+No reliance on the first recent page. Tests place the newest record on page
+two and inject missing, duplicated, cross-head and changing page responses.

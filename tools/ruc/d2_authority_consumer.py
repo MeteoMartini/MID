@@ -107,23 +107,44 @@ def verify_workflow(get: Callable, policy: Policy) -> int:
 
 def observe_success_inventory(data_sha: str, get: Callable) -> tuple[list[dict], tuple]:
     prefix = f'repos/{DATA}/actions/workflows/{WORKFLOW}/runs'
-    inventory = get(prefix+'?branch=main&status=success&per_page=24')
-    rows = inventory.get('workflow_runs')
-    if (not isinstance(rows,list) or len(rows)>24 or type(inventory.get('total_count')) is not int
-            or inventory['total_count'] < 0 or len(rows) != min(inventory['total_count'],24)
-            or any(not isinstance(r,dict) or not positive(r.get('id')) for r in rows)
-            or len({r['id'] for r in rows}) != len(rows)):
+    if not sha(data_sha):
+        raise ValueError('Independent D2 inventory requires exact Data Main SHA')
+    # GitHub filters workflow runs by exact head SHA and caps filtered search
+    # at 1000. No recent-page ordering assumption or partial inventory fallback.
+    query = prefix+f'?branch=main&status=success&head_sha={data_sha}&per_page=100&page='
+    rows = []
+    total = None
+    ids = set()
+    for page in range(1,11):
+        inventory = get(query+str(page))
+        count = inventory.get('total_count')
+        current = inventory.get('workflow_runs')
+        if (type(count) is not int or count < 0 or count > 1000
+                or (total is not None and count != total)
+                or not isinstance(current,list)
+                or len(current) != min(100,max(0,count-len(rows)))):
+            raise ValueError('Incomplete independent D2 workflow run inventory')
+        total = count
+        for row in current:
+            if (not isinstance(row,dict) or not positive(row.get('id'))
+                    or row['id'] in ids or row.get('head_sha') != data_sha):
+                raise ValueError('Incomplete independent D2 workflow run inventory')
+            ids.add(row['id'])
+            rows.append(row)
+        if len(rows) == total:
+            break
+    if len(rows) != total:
         raise ValueError('Incomplete independent D2 workflow run inventory')
     # Bind all returned run identities, not mutable timing fields. A new success
     # or attempt, removed run, or cross-authority drift must not silently reuse
     # an older selection, including on a cold consumer without local state.
-    fingerprint = (inventory['total_count'], tuple(sorted(
+    fingerprint = (total, tuple(sorted(
         (r['id'], r.get('run_attempt'), r.get('head_sha'), r.get('workflow_id'),
          r.get('path'), r.get('event'), r.get('head_branch'),
          r.get('status'), r.get('conclusion'),
          (r.get('repository') or {}).get('id'),
          (r.get('head_repository') or {}).get('id')) for r in rows)))
-    return [r for r in rows if r.get('head_sha') == data_sha], fingerprint
+    return rows, fingerprint
 
 
 def current_caller(policy: Policy, data_sha: str, get: Callable) -> tuple[int, CallerAuthority | None, tuple]:
