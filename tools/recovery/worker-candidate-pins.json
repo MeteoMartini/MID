@@ -414,5 +414,123 @@
         "sha": "50b673186b9ccba59303f91681e222d81c98cef2"
       }
     ]
+  },
+  "browserPredeploy": {
+    "schema": "mid.worker-recovery-candidate.v1",
+    "pr": 1207,
+    "baseSha": "08d036d9181660527096d81b0b5ec61491e495d5",
+    "stableSha": "377b6e473eb8f705292a1cec4048cfa436224362",
+    "headSha": "a1154e3c82df13ed2af40d5a7c1b3d574c2b0da8",
+    "treeSha": "bcec28d7b8c49bd5a2a6361796edda44eb1efe1c",
+    "files": [
+      {
+        "path": ".github/workflows/build-parity-qualification.yml",
+        "sha": "8556a316a43830e03fe575350c2171460d9f4374"
+      },
+      {
+        "path": ".github/workflows/install-mid.yml",
+        "sha": "af9cd95a2f5129c87533405a05ff2f97777abeb6"
+      },
+      {
+        "path": "ci/github/staged/browser-isolated-install-mid.yml",
+        "sha": "af9cd95a2f5129c87533405a05ff2f97777abeb6"
+      },
+      {
+        "path": "ci/github/staged/native-install-mid.yml",
+        "sha": "af9cd95a2f5129c87533405a05ff2f97777abeb6"
+      },
+      {
+        "path": "ci/github/workflows/build-parity-qualification.yml",
+        "sha": "8556a316a43830e03fe575350c2171460d9f4374"
+      },
+      {
+        "path": "ci/github/workflows/install-mid.yml",
+        "sha": "af9cd95a2f5129c87533405a05ff2f97777abeb6"
+      },
+      {
+        "path": "docs/evidence/MID_INSTALLER_BROWSER_ISOLATION_616.md",
+        "sha": "133cc54a7df04e095ba6148bde0765e244c8d2fd"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_NOTES_0.9.85.616.json",
+        "sha": "e41082b789e2fda2395940c1c42dc7293b231981"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_TRAIN_PREPARATION.md",
+        "sha": "f25e907b13e3c2a669dbf613b6d2e578c691117a"
+      },
+      {
+        "path": "scripts/prepare-browser-runtimes.mjs",
+        "sha": "c1f80e8029552fe4a577d31f228a59fadbd9cdfe"
+      },
+      {
+        "path": "scripts/run-installer-browser-state.mjs",
+        "sha": "58b0865a1564ef22b69ce933b25d1b5f35d36da9"
+      },
+      {
+        "path": "scripts/verify-installer-browser-image.mjs",
+        "sha": "5be94fe303ea51507cd108f55b83ab355a88f499"
+      },
+      {
+        "path": "tools/ci/browser-predeploy-recovery.mjs",
+        "sha": "a4cf152aa60c84e90a4c191445db90725679ce88"
+      },
+      {
+        "path": "tools/ci/browser-predeploy-recovery.test.mjs",
+        "sha": "1e3fc7d9bb08ad0b90b4dc01591987fb14817c88"
+      },
+      {
+        "path": "tools/ci/installer-browser-isolation.test.mjs",
+        "sha": "c4c86f5d7d47c98620bcf851c5821dea7f577bcf"
+      },
+      {
+        "path": "tools/ci/installer-profile-preflight.test.mjs",
+        "sha": "197eedc4020d260f2e56ceedf578273e68fee720"
+      },
+      {
+        "path": "tools/ci/mid-installer-dispatch.mjs",
+        "sha": "f03990b1325a4fc9ca6817bb7472f4e425e4dc74"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.mjs",
+        "sha": "2b4c7a5c5409a35dea7ee6a80f59f962e51c2161"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.test.mjs",
+        "sha": "6bf490375dfc1c5b023e92cb09e698624ed04ac2"
+      },
+      {
+        "path": "tools/ci/native-repair-admission.mjs",
+        "sha": "8a54242db664b5a08dbe9a8aa0be0a1b58d62c3c"
+      },
+      {
+        "path": "tools/recovery/predeploy-616-observe.mjs",
+        "sha": "8283eedc516517277051d61bf6fddf20760f2136"
+      },
+      {
+        "path": "tools/recovery/predeploy-616-observe.test.mjs",
+        "sha": "946f1d4ce6fb6975b778018d2b481f068894f77d"
+      },
+      {
+        "path": "tools/recovery/predeploy-616-original.fixture.json",
+        "sha": "3d2c19ddac549298a42b4086dc86f8e2f085cf61"
+      },
+      {
+        "path": "tools/ruc/install_fast_pages.py",
+        "sha": "a7d6e4b6d05a2c53942af6674b74c6e6e2488bb8"
+      },
+      {
+        "path": "tools/ruc/resolve_fast_pages_base.py",
+        "sha": "b3aaf916e52c19b2cce1eda0cdbbd9f64ce5e737"
+      },
+      {
+        "path": "tools/ruc/test_resolve_fast_pages_base.py",
+        "sha": "270341f247eff53253f7df0fa835d493c81df17b"
+      },
+      {
+        "path": "workflow-patches/install-mid.yml",
+        "sha": "af9cd95a2f5129c87533405a05ff2f97777abeb6"
+      }
+    ]
   }
 }
