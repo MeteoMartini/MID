@@ -19,6 +19,16 @@ Operational checkpoint only. No release target, queue, source authorization or s
 - These were deliberate new-science qualifications using existing authorized Actions rerun-job capability. Full plan reruns its dependents and repins actual current Stable; own native_full.py independently binds any positive exact original attempt and artifact names. **No Installer rerun**. Do not relabel prior attempts or artifacts.
 - Full inputs remain force=false,publish=false. After attempt-2 Full actually completes, verify its own science SHA, fcc0... fingerprint, manifest, original artifacts and JS checks. Then requalify the existing Data publication job152108780678 in run49417426122 with unchanged producer ID49411145196; resolver must authenticate actual latest attempt2. Record publisher's actual attempt and all public gates. Do not trigger before successful preparation.
 
+## Acceptance update 2026-12-15T00:35:10.475Z
+
+- Fast49411069866/**2** fully SUCCESS. Promoted science/decoder `164b6395535c918c63243e70e4e648dc90ea0214`, native model2026-12-14T23:00, manifest `ab52783bf74a7e101c02242b11b250126f93716116ccb66989afcafab66a7f55`.
+- Original public readback job152149558728:4300Fastobjects/85427750Fastbytes and3090Fullobjects/510479591Fullbytes verified. Chromium390x844 and WebKit1024x768 PASS with current promoted shipped reader and old-wire equivalence. Full21UTC preserved; not falsely relabeled.
+- Independent fresh canonical same-origin GET `https://www.midwx.app/ruc/fast/publisher-proof.v3.json` returned HTTP200 using basic transport (Firecrawl maxAge0, no cache). Original JSON names Data2624, decoder164b, run49411069866/attempt2 and exact23UTC/ab527... manifest. No OIDC token copied into this handoff.
+- Actual production proxy readback: `mid-data-proxy` deployment `e89c1d82-931e-4f5b-9d59-e71f7ee68180`, version `291b8d76-c15b-4754-a0ee-8271bca331d3`100%, created2026-12-14T23:42:07UTC. Bindings independent-v1 and Data2624 verified via Cloudflare API.
+- Fast2 qualification16828900185 digest43009b62bdd45cca7b7c2f36c54000813825d922cebdb9cafd3fa2815ea35247; browser16828206379 digeste34f84b6ad07a8c44f7431bc9f181da14434655a5fa168bb7e844ac5a6a4adfa; Pages16828405532 digestdb2db097c286389c7b43f5757413f328d60d121f45cd569dc98be4c723942c61. These new digests were read from original GitHub metadata; no local rehash claimed while environment is unavailable.
+- Full49411145196/2 is still calculating. User response to the two concrete GitHub configuration steps is still pending. Automation cutover and old workflow retirement remain unfinished.
+- This checkpoint branch is path-disjoint documentation only; compare164b...50a verified exactly one added Markdown file. Main/Stable unchanged by the handoff.
+
 ## Actual remaining blockers
 
 1. Work environment and browser unavailable; startup explicitly failed with environment_offline / Environment is not connected, then executor configuration capability failure. GitHub and Cloudflare connectors remain usable. No browser takeover is pending.
