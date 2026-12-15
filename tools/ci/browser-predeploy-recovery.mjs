@@ -16,15 +16,18 @@ const fail=s=>{throw Error('MID_NATIVE_BROWSER_'+s)};
 const allowed=Object.freeze([
   ".github/workflows/build-parity-qualification.yml",
   ".github/workflows/install-mid.yml",
+  ".github/workflows/mid-ruc-fast-p2345-shadow-qa.yml",
   "ci/github/staged/browser-isolated-install-mid.yml",
   "ci/github/staged/native-install-mid.yml",
   "ci/github/workflows/build-parity-qualification.yml",
   "ci/github/workflows/install-mid.yml",
+  "ci/github/workflows/mid-ruc-fast-p2345-shadow-qa.yml",
   "docs/evidence/MID_INSTALLER_BROWSER_ISOLATION_616.md",
   "docs/releases/MID_RELEASE_NOTES_0.9.85.616.json",
   "docs/releases/MID_RELEASE_TRAIN_PREPARATION.md",
   "scripts/prepare-browser-runtimes.mjs",
   "scripts/run-installer-browser-state.mjs",
+  "scripts/test-build-parity-0985377.mjs",
   "scripts/verify-installer-browser-image.mjs",
   "tools/ci/browser-predeploy-recovery.mjs",
   "tools/ci/browser-predeploy-recovery.test.mjs",
@@ -34,12 +37,14 @@ const allowed=Object.freeze([
   "tools/ci/native-recovery-authority.mjs",
   "tools/ci/native-recovery-authority.test.mjs",
   "tools/ci/native-repair-admission.mjs",
+  "tools/cloudflare/worker_version_readiness.test.mjs",
   "tools/recovery/predeploy-616-observe.mjs",
   "tools/recovery/predeploy-616-observe.test.mjs",
   "tools/recovery/predeploy-616-original.fixture.json",
   "tools/ruc/install_fast_pages.py",
   "tools/ruc/resolve_fast_pages_base.py",
   "tools/ruc/test_resolve_fast_pages_base.py",
+  "tools/ruc/test_ruc_pages_publisher_owners.mjs",
   "workflow-patches/install-mid.yml"
 ]);
 const claims=[

@@ -46,11 +46,31 @@ test('real inventory includes empty files and rejects symlinks',async()=>{
     await symlink(path.join(dir,'index.html'),path.join(dir,'assets','unsafe'));await assert.rejects(buildInventory(dir),/Unsafe/);
   }finally{await rm(dir,{recursive:true,force:true})}
 });
+// The sole attestation permission verifies the existing immutable Browser
+// image on the read-only qualification host, never to mint an attestation.
+function assertReadOnlyQualificationAttestations(workflow){
+  const block=workflow.match(/^  ab_base:\n([\s\S]*?)(?=^  [A-Za-z_][A-Za-z0-9_-]*:\s*$)/m);
+  assert.ok(block,'exact read-only A/B base job missing');
+  assert.match(block[1],/^    permissions:\n      contents: read\n      packages: read\n      attestations: read\n    steps:/m);
+  assert.equal((workflow.match(/^[ \t]*attestations:/gm)||[]).length,1);
+  assert.doesNotMatch(workflow,/attestations:\s*(?:write|none)/);
+  assert.doesNotMatch(workflow,/secrets\.|id-token:|contents: write|packages: write|continue-on-error|workflow_run:/);
+}
+test('read-only image attestation permission cannot escape A/B base or grant write',async()=>{
+  const workflow=await readFile(new URL('../.github/workflows/build-parity-qualification.yml',import.meta.url),'utf8');
+  assert.doesNotThrow(()=>assertReadOnlyQualificationAttestations(workflow));
+  for(const mutated of [
+    workflow.replace('attestations: read','attestations: write'),
+    workflow.replace('attestations: read','id-token: write'),
+    workflow.replace('      attestations: read\n','').replace('  independent_build:\n','  independent_build:\n    permissions:\n      attestations: read\n'),
+    workflow.replace('      attestations: read\n','      attestations: read\n      attestations: read\n'),
+  ])assert.throws(()=>assertReadOnlyQualificationAttestations(mutated));
+});
 test('qualification workflow cannot deploy, consume foreign artifacts or bypass independent builds',async()=>{
   const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
   const workflow=await read('ci/github/workflows/build-parity-qualification.yml');
   assert.equal(workflow,await read('.github/workflows/build-parity-qualification.yml'));
-  assert.match(workflow,/contents: read/);assert.doesNotMatch(workflow,/secrets\.|attestations:|id-token:|contents: write|continue-on-error|workflow_run:/);
+  assert.match(workflow,/contents: read/);assertReadOnlyQualificationAttestations(workflow);
   assert.match(workflow,/copy: \[a, b\]/);assert.match(workflow,/fail-fast: false/);
   for(const token of ['npm ci','npm run build','needs: independent_build','ref: ${{ github.sha }}','digest-mismatch: error','mid-build-parity-${{ github.run_id }}-${{ github.run_attempt }}-a','mid-build-parity-${{ github.run_id }}-${{ github.run_attempt }}-b'])assert.ok(workflow.includes(token),token);
   const bot=await read('ci/github/workflows/agent-source-release.yml');
@@ -254,7 +274,7 @@ test('artifact transfer remains bounded, same-run, diagnostic and nonprivileged'
  const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
  const w=await read('ci/github/workflows/build-parity-qualification.yml');
  assert.equal(w,await read('.github/workflows/build-parity-qualification.yml'));
- assert.match(w,/permissions:\n  contents: read\n/);assert.doesNotMatch(w,/secrets\.|attestations:|id-token:|contents: write|continue-on-error|workflow_run:|pull_request_target:|\n\s+(?:run-id|github-token|overwrite):/);
+ assert.match(w,/permissions:\n  contents: read\n/);assertReadOnlyQualificationAttestations(w);assert.doesNotMatch(w,/pull_request_target:|\n\s+(?:run-id|github-token|overwrite):/);
  const payload='mid-build-payload-${{ github.run_id }}-${{ github.run_attempt }}-a';
  assert.equal(w.split('name: '+payload).length-1,3,'one producer, independent transfer check and explicitly gated B consumer');
  const upload=w.split('\n      - name: ').find(s=>s.includes('path: dist/'));
