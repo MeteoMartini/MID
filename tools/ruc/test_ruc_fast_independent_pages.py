@@ -137,7 +137,11 @@ class IndependentFastPages(unittest.TestCase):
             'retention': {'carried': True, 'run': clock_run.strftime('%Y-%m-%dT%H:%M'),
                           'fastManifestSha256': sha},
         }), encoding='utf-8')
-        with patch('install_fast_pages.active_pages', return_value=baseline), patch(
+        # Explicit legacy-mode fixture: promoted independent authority is a
+        # separate admission path, covered by test_independent_fast_installer.
+        with patch('install_fast_pages.independent_authority', return_value=None), patch(
+            'install_fast_pages.active_pages', return_value=baseline
+        ), patch(
             'install_fast_pages.preserve_fast_pages',
             side_effect=ValueError('Fast Pages object failed readback: corrupted chunk'),
         ) as validation:
