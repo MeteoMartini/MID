@@ -95,7 +95,7 @@ export function policies(live,pins){
 // transport and subprocesses are not root-client requests. Never reserve
 // before admission; this guard does not authorize an old consumed scope.
 export const BROWSER_RECOVERY_REQUEST_BUDGET=Object.freeze({
- coldPreflight:171,warmPreflight:164,between:13,afterMergeBoundary:61,total:573
+ coldPreflight:171,warmPreflight:164,between:23,afterMergeBoundary:61,total:583
 });
 export function client(token,fetchImpl=fetch,execImpl=execFileSync,{nativeRecovery=false,browserPredeployRecovery=false}={}){
  if(typeof token!=='string'||token.length<12||/\s/.test(token))fail('TOKEN');
@@ -279,11 +279,48 @@ export async function readConfirmedRecoveryMerge(api,m,wait=ms=>new Promise(r=>s
  }
  fail('MERGE_UNCONFIRMED');
 }
+// The failed .616 root consumed BOTH old claims, without merging. They are
+// historical evidence only. A new substantive candidate must have its own
+// owner-pinned HEAD/tree, freshly qualified Source/A/B and new claim scope.
+const failedBrowserRecovery=Object.freeze({
+ head:'d607d78f73f50313252f8655851e0d356379a0cd',root:'be8c59c39c75753edae5eee4dff7bc27c74f3ebf',
+ run:49541103240,approval:'MID-RECOVERY-V1 be8c59c39c75753edae5eee4dff7bc27c74f3ebf ee26cd19adf54e4b2296cfdc2a49d96a4a23718b88271f7af619c0364816c29c',
+ records:[
+  {ref:'refs/tags/mid-cd-claims/recovery/df57140ca30f303f75ec532bdd828ea42e69ac9f02ac4230784854692e605b33',
+   commit:'a09dba2336b720d1849162ef9577bc7ad351fad8',tree:'5afb46851df5ff857ef7d3528cc4eebdeba339fc',
+   message:'MID recovery 2028e124498715beeccb873eece78b92ac0f710a1a9ed9ce3394ce3c1ffdd1f4'},
+  {ref:'refs/tags/mid-cd-claims/v0.9.85.615/7fb16c732fa8c6dbb9f603a3c08d36d0699b343e471c882fe91d2eb047d395c7',
+   commit:'15e5862768cbdcd741af93961d65b40720883788',tree:'4b89382a37aba6ae1dbcfd3e6a3a45ca39f0cf93',
+   message:'MID CD claim 4c677fde74c50d5eec045fa1975930ca0a1aff3d1f82040dfcd168c77de9e625'}
+ ]
+});
+export async function fenceFailedBrowserClaims(api){
+ for(const record of failedBrowserRecovery.records){
+  const r=await get(api,repo('git/ref/'+record.ref.slice(5)));
+  if(r.ref!==record.ref||r.object?.type!=='commit'||r.object.sha!==record.commit)fail('BROWSER_PREVIOUS_CLAIM_DRIFT');
+ }
+}
+export async function verifyFailedBrowserRecovery(api,m){
+ const previous=failedBrowserRecovery;
+ if(m.pr!==1207||!workerIncident(m)||m.headSha===previous.head)fail('BROWSER_PREVIOUS_SCOPE');
+ await fenceFailedBrowserClaims(api);
+ for(const record of previous.records){
+  // Git commit objects are bounded; exact SHA, signed tree and message bind
+  // the independently reviewed old record bytes without a massive diff GET.
+  const c=await get(api,repo('git/commits/'+record.commit));
+  if(c.sha!==record.commit||c.tree?.sha!==record.tree||c.message!==record.message||!same(c.parents?.map(x=>x.sha),[m.baseSha])||c.author?.name!=='mid-release-bot-meteomartini[bot]'||c.verification?.verified!==true||c.verification.reason!=='valid')fail('BROWSER_PREVIOUS_CLAIM_SIGNATURE');
+ }
+ const run=await get(api,repo('actions/runs/'+previous.run));
+ if(run.id!==previous.run||run.run_attempt!==1||run.head_sha!==previous.root||run.head_branch!==ROOT||run.path!=='.github/workflows/release-train-preflight.yml'||run.event!=='workflow_dispatch'||run.repository?.id!==RID||run.repository.full_name!==REPO||run.head_repository?.id!==RID||run.head_repository.full_name!==REPO||run.status!=='completed'||run.conclusion!=='failure')fail('BROWSER_PREVIOUS_RUN');
+ const approvals=await get(api,repo('actions/runs/'+previous.run+'/approvals'));
+ if(!Array.isArray(approvals)||approvals.length!==1||approvals[0].state!=='approved'||approvals[0].user?.id!==75040651||approvals[0].comment!==previous.approval||approvals[0].environments?.length!==1||approvals[0].environments[0].id!==29405966480||approvals[0].environments[0].name!=='mid-release-maintenance')fail('BROWSER_PREVIOUS_APPROVAL');
+}
 // Read-only absence is a guard, not a reservation or authority. The ordinary
 // CASs still decide exclusivity. Existing claims require a separately reviewed
 // continuation; this path must not create even orphan record objects.
 export async function guardBrowserRecoveryClaims(api,m){
  if(m.pr!==1207||!workerIncident(m))fail('REQUEST_BUDGET_SCOPE');
+ if(m.headSha===failedBrowserRecovery.head)fail('BROWSER_PREVIOUS_SCOPE');
  const b=BROWSER_RECOVERY_REQUEST_BUDGET;
  if(typeof api.requireRemaining!=='function')fail('REQUEST_BUDGET_UNAVAILABLE');
  api.requireRemaining(2*b.warmPreflight+b.between+b.afterMergeBoundary);
@@ -297,7 +334,7 @@ export async function guardBrowserRecoveryClaims(api,m){
 export async function recover(api,m,host,pins,{token,inspect=preflight,reserveSource=(...args)=>(workerIncident(args[1])?reserveWorkerSource:reserveNativeSource)(...args),dispatchSource=(...args)=>(workerIncident(args[1])?dispatchWorkerRecovery:dispatchNativeRecovery)(...args),dispatchConsumed=dispatchConsumedSource}={}){
  const plan=await inspect(api,m,host);if(m.operation!=='recover')fail('OPERATION');
  const browser=m.pr===1207&&workerIncident(m);
- if(browser)await guardBrowserRecoveryClaims(api,m);
+ if(browser){await guardBrowserRecoveryClaims(api,m);await verifyFailedBrowserRecovery(api,m);}
  const scope=await get(api,'installation/repositories?per_page=100');
  if(scope.total_count!==1||scope.repositories?.length!==1||scope.repositories[0].id!==RID||scope.repositories[0].full_name!==REPO)fail('APP_SCOPE');
  const app=await get(api,'apps/mid-release-bot-meteomartini');if(app.id!==5059236)fail('APP_ID');
@@ -321,11 +358,11 @@ export async function recover(api,m,host,pins,{token,inspect=preflight,reserveSo
  policies(await Promise.all([28565059,28564924].map(id=>get(api,repo('rulesets/'+id)))),pins);
  if(plan.native){
   if(continuation)await fenceReservationContinuation(api,m,host,plan);
-  if(browser)api.requireRemaining(BROWSER_RECOVERY_REQUEST_BUDGET.warmPreflight+BROWSER_RECOVERY_REQUEST_BUDGET.afterMergeBoundary);
+  if(browser){api.requireRemaining(BROWSER_RECOVERY_REQUEST_BUDGET.warmPreflight+BROWSER_RECOVERY_REQUEST_BUDGET.afterMergeBoundary+4);await fenceFailedBrowserClaims(api);}
   await reserveSource(api,m,host,token);
   const final=await inspect(api,m,host);if(!same(plan,final))fail('NATIVE_FINAL_DRIFT');
  }
- if(browser)api.requireRemaining(BROWSER_RECOVERY_REQUEST_BUDGET.afterMergeBoundary);
+ if(browser){api.requireRemaining(BROWSER_RECOVERY_REQUEST_BUDGET.afterMergeBoundary+2);await fenceFailedBrowserClaims(api);}
  // Exactly one merge PUT; after any uncertain result only GET reconciliation.
  let merge;try{merge=await api('PUT',repo('pulls/'+m.pr+'/merge'),{merge_method:'squash',sha:m.headSha,commit_title:'MID Agent-Release PR #'+m.pr})}catch{}
  const pr=await readConfirmedRecoveryMerge(api,m);

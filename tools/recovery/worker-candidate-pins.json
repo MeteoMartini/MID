@@ -420,8 +420,8 @@
     "pr": 1207,
     "baseSha": "08d036d9181660527096d81b0b5ec61491e495d5",
     "stableSha": "377b6e473eb8f705292a1cec4048cfa436224362",
-    "headSha": "d607d78f73f50313252f8655851e0d356379a0cd",
-    "treeSha": "beddfc8202af680adad5ad51d0b766098ebb29fc",
+    "headSha": "6decaf6a0ac1a0940d16717c508f2cc03c9e240c",
+    "treeSha": "020149374ad1e650c68f67e9a63f93a8bbabefd0",
     "files": [
       {
         "path": ".github/workflows/build-parity-qualification.yml",
@@ -473,7 +473,7 @@
       },
       {
         "path": "scripts/run-installer-browser-state.mjs",
-        "sha": "58b0865a1564ef22b69ce933b25d1b5f35d36da9"
+        "sha": "ad848cadf57a5358132dcd62de223667ec9cff51"
       },
       {
         "path": "scripts/test-build-parity-0985377.mjs",
@@ -493,7 +493,7 @@
       },
       {
         "path": "tools/ci/installer-browser-isolation.test.mjs",
-        "sha": "c4c86f5d7d47c98620bcf851c5821dea7f577bcf"
+        "sha": "ef62648ce9d27722ccb397334e15846608eb6066"
       },
       {
         "path": "tools/ci/installer-profile-preflight.test.mjs",
