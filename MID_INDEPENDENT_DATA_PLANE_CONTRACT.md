@@ -395,3 +395,18 @@ A cold client has no persistent authority high-water mark: the bounded
 original model window and same-run proof are not a claim of global monotonic
 state. Strict independent Science/D2 approval and durable rotation/recovery
 semantics remain separate required qualifications.
+
+The separate Data-rotation preparation branch uses the above immutable signer
+in a callable job and has a probe mode that cannot reach the data/deployment
+job. Its exact manual/schedule-transfer static roots are predeclared as the
+third and fourth candidate profiles; prior static roots remain unchanged.
+This permits a coordinated initial static cutover and an original
+read-only signer qualification before any dynamic authority is enabled.
+The Data producer and both watchdog paths deny unknown profiles until the
+promoted signer SHA and original owner/check evidence are present.
+Cloudflare recovery performs bounded public metadata reads only when
+otherwise dispatching a dynamically authorized profile, and fails closed on
+denial/rate limit; it does not broaden its existing token. The existing
+native decoder/fingerprint, D2 science, original Full/Fast, rollback, previous
+receipt and data Pages lease retain precedence. This staged path is not a
+claim that the signer, dynamic deployment, or Science/D2 rotation is live.
