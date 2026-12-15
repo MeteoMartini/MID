@@ -420,8 +420,8 @@
     "pr": 1207,
     "baseSha": "08d036d9181660527096d81b0b5ec61491e495d5",
     "stableSha": "377b6e473eb8f705292a1cec4048cfa436224362",
-    "headSha": "a1154e3c82df13ed2af40d5a7c1b3d574c2b0da8",
-    "treeSha": "bcec28d7b8c49bd5a2a6361796edda44eb1efe1c",
+    "headSha": "d607d78f73f50313252f8655851e0d356379a0cd",
+    "treeSha": "beddfc8202af680adad5ad51d0b766098ebb29fc",
     "files": [
       {
         "path": ".github/workflows/build-parity-qualification.yml",
@@ -430,6 +430,10 @@
       {
         "path": ".github/workflows/install-mid.yml",
         "sha": "af9cd95a2f5129c87533405a05ff2f97777abeb6"
+      },
+      {
+        "path": ".github/workflows/mid-ruc-fast-p2345-shadow-qa.yml",
+        "sha": "a4b772df40668259daeec53f3fe7ffbc8173b265"
       },
       {
         "path": "ci/github/staged/browser-isolated-install-mid.yml",
@@ -448,8 +452,12 @@
         "sha": "af9cd95a2f5129c87533405a05ff2f97777abeb6"
       },
       {
+        "path": "ci/github/workflows/mid-ruc-fast-p2345-shadow-qa.yml",
+        "sha": "a4b772df40668259daeec53f3fe7ffbc8173b265"
+      },
+      {
         "path": "docs/evidence/MID_INSTALLER_BROWSER_ISOLATION_616.md",
-        "sha": "133cc54a7df04e095ba6148bde0765e244c8d2fd"
+        "sha": "3b5bb3b07a06aaa2b2c2303050c6a66e0d59056c"
       },
       {
         "path": "docs/releases/MID_RELEASE_NOTES_0.9.85.616.json",
@@ -468,12 +476,16 @@
         "sha": "58b0865a1564ef22b69ce933b25d1b5f35d36da9"
       },
       {
+        "path": "scripts/test-build-parity-0985377.mjs",
+        "sha": "96571f591f8b34492f23e5facaa787cf1034db4f"
+      },
+      {
         "path": "scripts/verify-installer-browser-image.mjs",
         "sha": "5be94fe303ea51507cd108f55b83ab355a88f499"
       },
       {
         "path": "tools/ci/browser-predeploy-recovery.mjs",
-        "sha": "a4cf152aa60c84e90a4c191445db90725679ce88"
+        "sha": "93a4cdb9974767123df8db9a3b2189de78009884"
       },
       {
         "path": "tools/ci/browser-predeploy-recovery.test.mjs",
@@ -504,6 +516,10 @@
         "sha": "8a54242db664b5a08dbe9a8aa0be0a1b58d62c3c"
       },
       {
+        "path": "tools/cloudflare/worker_version_readiness.test.mjs",
+        "sha": "8763b7aca8c13e8a4687166226ecc6e3b44914cf"
+      },
+      {
         "path": "tools/recovery/predeploy-616-observe.mjs",
         "sha": "8283eedc516517277051d61bf6fddf20760f2136"
       },
@@ -526,6 +542,10 @@
       {
         "path": "tools/ruc/test_resolve_fast_pages_base.py",
         "sha": "270341f247eff53253f7df0fa835d493c81df17b"
+      },
+      {
+        "path": "tools/ruc/test_ruc_pages_publisher_owners.mjs",
+        "sha": "30de6e2517d930c00eb9f3aad24c064eb5606496"
       },
       {
         "path": "workflow-patches/install-mid.yml",

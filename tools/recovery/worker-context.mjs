@@ -24,7 +24,7 @@ const workerIncidents=[
   branch:'codex/v0.9.85.613-native-data-cutover',workflow:'c0aa1886ceda736f9831b571d37a136e17ab7546',fileCount:51},
  {pr:1207,base:'08d036d9181660527096d81b0b5ec61491e495d5',stable:'377b6e473eb8f705292a1cec4048cfa436224362',
   version:'0.9.85.616',baseVersion:'0.9.85.615',publisher:49515484158,installer:49515866348,source:49512646703,
-  branch:'codex/v0.9.85.616-native-browser-predeploy-recovery',workflow:'d5c0667f66d7dbd864a7becf0043335a579d3cf7',fileCount:27},
+  branch:'codex/v0.9.85.616-native-browser-predeploy-recovery',workflow:'d5c0667f66d7dbd864a7becf0043335a579d3cf7',fileCount:32},
 ];
 function workerContext(m,stable){
  return workerIncidents.find(i=>m.operation==='recover'&&m.pr===i.pr&&m.baseSha===i.base&&(stable===undefined||stable===i.stable));
