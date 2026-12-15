@@ -172,7 +172,7 @@ test('exact .616 browser predeploy incident and owner pin exclude changes and hi
  const pins=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url))).browserPredeploy;
  const m={operation:'recover',pr:1207,headSha:pins.headSha,baseSha:pins.baseSha};
  const repo={id:1305110795,full_name:'MeteoMartini/MID'};
- const pr={number:1207,state:'open',merged:false,draft:false,changed_files:27,head:{sha:pins.headSha,ref:'codex/v0.9.85.616-native-browser-predeploy-recovery',repo},base:{sha:pins.baseSha,ref:'main',repo}};
+ const pr={number:1207,state:'open',merged:false,draft:false,changed_files:32,head:{sha:pins.headSha,ref:'codex/v0.9.85.616-native-browser-predeploy-recovery',repo},base:{sha:pins.baseSha,ref:'main',repo}};
  const rows=pins.files.map(f=>({filename:f.path,sha:f.sha,status:'modified'}));
  assert.equal(nativeIncident(m,pins.stableSha),true);
  assert.equal(nativeIncident(m,pins.baseSha),false);
