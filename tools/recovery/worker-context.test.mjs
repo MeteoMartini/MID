@@ -166,3 +166,27 @@ test('Pages recovery pins original recovery publisher and every .613 source blob
  assert.throws(()=>validateNativeCandidatePins(m,pr,files.slice(1)),/FILES/);
  assert.throws(()=>verifyWorkerIncidentPublisher({...m,sourceRunId:49384453065},run),/ORIGINAL_PUBLISHER/);
 });
+
+import {verifyBrowserIsolationNativeAB} from './worker-context.mjs';
+test('exact .616 browser predeploy incident and owner pin exclude changes and historical authority drift',()=>{
+ const pins=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url))).browserPredeploy;
+ const m={operation:'recover',pr:1207,headSha:pins.headSha,baseSha:pins.baseSha};
+ const repo={id:1305110795,full_name:'MeteoMartini/MID'};
+ const pr={number:1207,state:'open',merged:false,draft:false,changed_files:27,head:{sha:pins.headSha,ref:'codex/v0.9.85.616-native-browser-predeploy-recovery',repo},base:{sha:pins.baseSha,ref:'main',repo}};
+ const rows=pins.files.map(f=>({filename:f.path,sha:f.sha,status:'modified'}));
+ assert.equal(nativeIncident(m,pins.stableSha),true);
+ assert.equal(nativeIncident(m,pins.baseSha),false);
+ assert.equal(validateNativeCandidatePins(m,pr,rows).treeSha,pins.treeSha);
+ assert.throws(()=>validateNativeCandidatePins({...m,headSha:'a'.repeat(40)},pr,rows),/PINS/);
+ assert.throws(()=>validateNativeCandidatePins(m,{...pr,draft:true},rows),/FILES/);
+});
+test('native .616 requires the actual successful read-only browser step on exact A/B attempt',()=>{
+ const context={runId:123,attempt:2,headSha:'a'.repeat(40)};
+ const job={id:17,name:'Aktuelle geschützte A/B-Basis prüfen',run_id:123,run_attempt:2,head_sha:context.headSha,status:'completed',conclusion:'success',steps:[{name:'Exakte read-only Browserisolierung auf nativem Runner qualifizieren',number:6,status:'completed',conclusion:'success'}]};
+ const jobs={total_count:25,jobs:[job,...Array.from({length:24},(_,i)=>({id:i+100,name:'other-'+i}))]};
+ assert.deepEqual(verifyBrowserIsolationNativeAB(jobs,context),{jobId:17,step:6});
+ for(const mutate of [j=>j.jobs[0].steps[0].conclusion='skipped',j=>j.jobs[0].steps=[],j=>j.jobs[0].run_attempt=1,j=>j.jobs[0].head_sha='b'.repeat(40),j=>j.jobs[0].steps.push(j.jobs[0].steps[0]),j=>j.total_count=24]){
+  const altered=structuredClone(jobs);mutate(altered);
+  assert.throws(()=>verifyBrowserIsolationNativeAB(altered,context),/BROWSER_ISOLATION/);
+ }
+});

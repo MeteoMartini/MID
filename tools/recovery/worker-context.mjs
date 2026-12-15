@@ -22,6 +22,9 @@ const workerIncidents=[
   version:'0.9.85.613',baseVersion:'0.9.85.612',publisher:49389596040,installer:49392855635,source:49384453065,
   publisherPath:'.github/workflows/release-train-preflight.yml',publisherHead:'6d35d56f33cbdfc336b14a1e7e6942abdc3343a6',publisherBranch:'chatgpt/v0.9.85.562-protected-recovery',publisherEvent:'workflow_dispatch',
   branch:'codex/v0.9.85.613-native-data-cutover',workflow:'c0aa1886ceda736f9831b571d37a136e17ab7546',fileCount:51},
+ {pr:1207,base:'08d036d9181660527096d81b0b5ec61491e495d5',stable:'377b6e473eb8f705292a1cec4048cfa436224362',
+  version:'0.9.85.616',baseVersion:'0.9.85.615',publisher:49515484158,installer:49515866348,source:49512646703,
+  branch:'codex/v0.9.85.616-native-browser-predeploy-recovery',workflow:'d5c0667f66d7dbd864a7becf0043335a579d3cf7',fileCount:27},
 ];
 function workerContext(m,stable){
  return workerIncidents.find(i=>m.operation==='recover'&&m.pr===i.pr&&m.baseSha===i.base&&(stable===undefined||stable===i.stable));
@@ -32,7 +35,7 @@ const fail=s=>{throw Error('MID_RECOVERY_WORKER_'+s)},sha=s=>typeof s==='string'
 const cache=new Map(),downloads=new Map();
 function pins(m){
  const record=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url),'utf8'));
- return m.pr===1198?record.independentPages:m.pr===1196?record.independent:record;
+ return m.pr===1207?record.browserPredeploy:m.pr===1198?record.independentPages:m.pr===1196?record.independent:record;
 }
 // Preserve the runner's existing HTTPS transport, never production identity,
 // credentials, Git injection or certificate-verification bypass settings.
@@ -90,6 +93,19 @@ function candidate(m){
 }
 const repo=p=>'repos/'+REPO+'/'+p;
 async function read(api,path){const r=await api('GET',repo(path));if(r.status!==200)fail('READ');return r.data;}
+// In this one predeploy incident, ordinary A/B success is insufficient:
+// the host must also have completed the exact read-only isolation smoke on
+// the same real run attempt. The standard 25-job/payload gate remains intact.
+export function verifyBrowserIsolationNativeAB(jobs,{runId,attempt,headSha}){
+ const matches=jobs?.jobs?.filter(j=>j.name==='Aktuelle geschützte A/B-Basis prüfen');
+ if(jobs?.total_count!==25||jobs.jobs.length!==25||matches?.length!==1)fail('BROWSER_ISOLATION');
+ const job=matches[0];
+ if((!Number.isSafeInteger(job.id)||job.id<1)||job.run_id!==runId||job.run_attempt!==attempt||job.head_sha!==headSha||job.status!=='completed'||job.conclusion!=='success'||!Array.isArray(job.steps))fail('BROWSER_ISOLATION');
+ const steps=job.steps.filter(s=>s.name==='Exakte read-only Browserisolierung auf nativem Runner qualifizieren');
+ const step=steps[0];
+ if(steps.length!==1||(!Number.isSafeInteger(step?.number)||step.number<1)||step.status!=='completed'||step.conclusion!=='success')fail('BROWSER_ISOLATION');
+ return {jobId:job.id,step:step.number};
+}
 export async function nativeRecoveryPlan(api,m,host,pr,synthetic,{load=candidate,pinned=pins(m),collect=collectOwnerPremergeABAdmission}={}){
  const incident=workerContext(m);if(!incident)fail('CONTEXT');
  const files=await read(api,'pulls/'+m.pr+'/files?per_page=100');
@@ -103,6 +119,11 @@ export async function nativeRecoveryPlan(api,m,host,pr,synthetic,{load=candidate
  };
  const ab=await nativePhase('full_ab_evidence',async()=>{const ab=await collect({snapshot,dependencies,root:code.dir,get:p=>read(api,p),download,invoke:code.run,stage:'pre_merge',nativeRecovery:true});
  if(ab.schema!=='mid.premerge-ab-admission.v1'||ab.repository!==REPO||ab.repositoryId!==1305110795||ab.stage!=='pre_merge'||ab.applicable!==true||ab.exactPayloadBytesVerified!==true||ab.version!==incident.version||ab.sourceTree!==pinned.treeSha||!Number.isSafeInteger(ab.runId)||ab.runId<1||!Number.isSafeInteger(ab.attempt)||ab.attempt<1||ab.attempt>20||ab.ab?.state!=='FULL_REGRESSION_AB_OBSERVED'||ab.ab.slotsPerArm!==10||!Number.isSafeInteger(ab.ab.testExecutions)||ab.ab.testExecutions<1||ab.snapshot?.treeSha!==pinned.treeSha||ab.snapshot.scope.headSha!==m.headSha||ab.releaseAuthorized!==false||ab.reuseAuthorized!==false)fail('AB');return ab;});
+ if(incident.pr===1207){
+  const [run,jobs]=await Promise.all([read(api,'actions/runs/'+ab.runId),read(api,'actions/runs/'+ab.runId+'/attempts/'+ab.attempt+'/jobs?per_page=100')]);
+  if(run.id!==ab.runId||run.run_attempt!==ab.attempt||run.head_sha!==m.headSha||run.status!=='completed'||run.conclusion!=='success')fail('BROWSER_ISOLATION');
+  verifyBrowserIsolationNativeAB(jobs,{runId:ab.runId,attempt:ab.attempt,headSha:m.headSha});
+ }
  return {kind:'verified-native-predeploy',stableSha:incident.stable,headSha:m.headSha,treeSha:pinned.treeSha,sourceRunId:m.sourceRunId,abRunId:ab.runId,abAttempt:ab.attempt,sourceTree:ab.sourceTree,rootSha:host.rootSha};
 }
 export async function reserveNativeSource(api,m,host,token,{load=candidate}={}){
