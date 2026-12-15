@@ -200,10 +200,12 @@ def resolve_downloaded(policy: Policy, selected: dict, data_sha: str, science_sh
         raise ValueError('Original science Git identity invalid')
     science = ScienceSource(signed_science,commit.get('tree',{}).get('sha'))
     preserve_science(get,science)
-    if current_caller(policy,data_sha,get) != (wid,caller,inventory):
-        raise ValueError('Independent D2 latest selection changed during archive admission')
+    def recheck_latest():
+        if current_caller(policy,data_sha,get) != (wid,caller,inventory):
+            raise ValueError('Independent D2 latest selection changed during archive admission')
+    recheck_latest()
     authority = Authority(policy.signer_sha,data_sha,science,caller.run_id,caller.run_attempt)
-    return science.commit, DataD2Admission(authority,wid,actual['artifactId'],actual['artifactDigest'],get)
+    return science.commit, DataD2Admission(authority,wid,actual['artifactId'],actual['artifactDigest'],get,recheck_latest)
 
 
 def main():

@@ -42,3 +42,13 @@ publisher epochs or that live original Sigstore signing works. The existing
 policy remains legacy-only pending genuine App Stable, Data native signer
 and original data/rollback acceptance. New tests include replay and live
 inventory drift negative fixtures; no producer/schedule or permission change.
+
+### Admission-edge recheck (dormant)
+Independent review identified an observation interval after archive resolution.
+The trusted context now requires a live latest-inventory guard and rechecks it
+after original signature verification, before optional stale skip, and at the
+pointer-last local commit. A newer successor injected after archive resolution
+or immediately after admission rejects, leaving the original latest pointer
+unchanged. This narrows the TOCTOU interval; it is not distributed atomicity or
+production cross-epoch monotonicity. The independent production publisher CAS,
+actual signer and original-data acceptance remain mandatory.

@@ -258,12 +258,16 @@ class DataD2Admission:
     artifact_id: int
     artifact_digest: str
     get: Callable
+    latest_guard: Callable[[], None]
 
     def __post_init__(self):
         if (not isinstance(self.authority, Authority) or not positive(self.workflow_id)
-                or not positive(self.artifact_id) or not callable(self.get)
+                or not positive(self.artifact_id) or not callable(self.get) or not callable(self.latest_guard)
                 or not re.fullmatch(r'sha256:[a-f0-9]{64}', str(self.artifact_digest))):
             raise ValueError('trusted independent D2 artifact context missing')
+
+    def recheck_latest(self) -> None:
+        self.latest_guard()
 
     def verify_original(self, index: Path, trusted_index_sha256: str) -> str:
         a = self.authority
@@ -282,4 +286,5 @@ class DataD2Admission:
         digest = verify_data_d2_signature(index, a, run)
         if digest != trusted_index_sha256 or read_original() != first or index_binding(index, a) != digest:
             raise ValueError('independent D2 original changed during consumer verification')
+        self.recheck_latest()
         return digest

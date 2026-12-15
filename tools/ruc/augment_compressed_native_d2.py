@@ -124,6 +124,7 @@ def attach(snapshot: Path, approval: Path, source_commit_sha: str,
         # optional expired result. Legacy behavior remains unchanged.
         if independent_d2 is not None:
             independent_d2.verify_original(index_path, report['indexSha256'])
+            independent_d2.recheck_latest()
         raise ExpiredOriginalD2Run('Attested ICON-D2 model run is stale')
     # The signed verifier accepts only the exact immutable original index, not
     # an untrusted candidate that flips productionApproved and rehashes itself.
@@ -164,6 +165,8 @@ def attach(snapshot: Path, approval: Path, source_commit_sha: str,
             handle.write(raw)
             handle.flush()
             os.fsync(handle.fileno())
+        if independent_d2 is not None:
+            independent_d2.recheck_latest()
         if root_file.read_bytes() != initial_bytes:
             raise ValueError('RUC root changed before native DWD pointer commit')
         os.replace(staging, root_file)

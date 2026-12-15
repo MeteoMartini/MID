@@ -263,10 +263,50 @@ class ConsumerIntegrationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'latest selection changed'):
             resolve_downloaded(self.policy,selected,D,E,self.approval,growing())
 
+    def test_admission_guard_rejects_new_success_after_archive_resolution(self):
+        from d2_authority_consumer import select_for_policy,resolve_downloaded
+        older={**RUN,'workflow_id':999}
+        newer={**older,'id':124}
+        state={'rows':[older]}
+        def read(path):
+            return self.get(rows=state['rows'])(path)
+        selected=select_for_policy(self.policy,D,E,read)
+        _,context=resolve_downloaded(self.policy,selected,D,E,self.approval,read)
+        context.recheck_latest()
+        state['rows']=[older,newer]
+        with self.assertRaisesRegex(ValueError,'latest selection changed'):
+            context.recheck_latest()
+
+    def test_pointer_commit_rejects_new_success_after_original_verification(self):
+        from datetime import datetime, timezone
+        from unittest.mock import patch
+        from d2_authority_consumer import select_for_policy,resolve_downloaded
+        from augment_compressed_native_d2 import attach, file_sha
+        older={**RUN,'workflow_id':999}
+        newer={**older,'id':124}
+        state={'rows':[older]}
+        def read(path):
+            return self.get(rows=state['rows'])(path)
+        selected=select_for_policy(self.policy,D,E,read)
+        source,context=resolve_downloaded(self.policy,selected,D,E,self.approval,read)
+        snapshot=self.approval/'snapshot';snapshot.mkdir()
+        meta={'schema':'mid.dwd.ruc.grid.v2','storageProfile':'pages-lossless-v1','run':'2026-12-14T06:00','pointCount':542040,'pages':{'publishedBytes':1,'objects':[{'key':'runs/original.bin','bytes':1,'sha256':'b'*64}]}}
+        root=snapshot/'latest.json';root.write_text(json.dumps(meta));before=root.read_bytes()
+        (self.approval/'original-dwd-approval-report.json').write_text(json.dumps({'sourceCommitSha':A,'frames':72,'signed':False,'published':False,'indexSha256':file_sha(self.index),'originalInventorySha256':'b'*64}))
+        def after_admit(_temp,_snap,_run,objects,_budget,**kwargs):
+            objects.append({'key':'runs/native.bin','bytes':1,'sha256':'c'*64})
+            state['rows']=[older,newer]
+            return {'productionApproved':True,'nativePoints':542040,'frameCount':72,'run':'2026-12-14T06:00:00Z','bytes':1,'indexSha256':file_sha(self.index)}
+        with patch('augment_compressed_native_d2.admit',side_effect=after_admit):
+            with self.assertRaisesRegex(ValueError,'latest selection changed'):
+                attach(snapshot,self.approval,source,now=datetime(2026,12,14,9,tzinfo=timezone.utc),independent_d2=context)
+        self.assertEqual(root.read_bytes(),before)
+        self.assertFalse((snapshot/'.latest-native-d2-pending').exists())
+
     def test_actual_consumer_context_rechecks_exact_artifact_and_signed_index(self):
         from unittest.mock import patch
         from admit_d2_native_pages import verify_native_source_signature
-        context=DataD2Admission(AUTH,999,555,'sha256:'+'1'*64,self.get())
+        context=DataD2Admission(AUTH,999,555,'sha256:'+'1'*64,self.get(),lambda:None)
         # Mock only the boundary delivery to exercise routing. The separate
         # original cryptographic tests still exercise the actual GH CLI command.
         with patch('d2_data_authority.verify_data_d2_signature',return_value=self.digest) as sig,patch('d2_release_attestation.verify_signed_release_index',side_effect=AssertionError('legacy fallback')):
@@ -274,9 +314,9 @@ class ConsumerIntegrationTests(unittest.TestCase):
             sig.assert_called_once()
             with self.assertRaisesRegex(ValueError,'science source'):verify_native_source_signature(self.index,E,self.digest,context)
             with self.assertRaisesRegex(ValueError,'selected immutable original'):
-                verify_native_source_signature(self.index,A,self.digest,DataD2Admission(AUTH,999,555,'sha256:'+'1'*64,self.get(changed=True)))
+                verify_native_source_signature(self.index,A,self.digest,DataD2Admission(AUTH,999,555,'sha256:'+'1'*64,self.get(changed=True),lambda:None))
             with self.assertRaisesRegex(ValueError,'selected immutable original'):
-                verify_native_source_signature(self.index,A,self.digest,DataD2Admission(AUTH,999,556,'sha256:'+'1'*64,self.get()))
+                verify_native_source_signature(self.index,A,self.digest,DataD2Admission(AUTH,999,556,'sha256:'+'1'*64,self.get(),lambda:None))
         with patch('d2_data_authority.verify_data_d2_signature',side_effect=ValueError('bad signature')),patch('d2_release_attestation.verify_signed_release_index',side_effect=AssertionError('legacy fallback')):
             with self.assertRaisesRegex(ValueError,'bad signature'):verify_native_source_signature(self.index,A,self.digest,context)
 
@@ -289,7 +329,7 @@ class ConsumerIntegrationTests(unittest.TestCase):
         meta={'schema':'mid.dwd.ruc.grid.v2','storageProfile':'pages-lossless-v1','run':'2026-12-15T10:00','pointCount':542040,'pages':{'publishedBytes':1,'objects':[{'key':'runs/original.bin','bytes':1,'sha256':'b'*64}]}}
         root=snapshot/'latest.json';root.write_text(json.dumps(meta));before=root.read_bytes()
         (self.approval/'original-dwd-approval-report.json').write_text(json.dumps({'sourceCommitSha':A,'frames':72,'signed':False,'published':False,'indexSha256':file_sha(self.index),'originalInventorySha256':'b'*64}))
-        context=DataD2Admission(AUTH,999,555,'sha256:'+'1'*64,self.get());clock=datetime(2026,12,15,12,tzinfo=timezone.utc)
+        context=DataD2Admission(AUTH,999,555,'sha256:'+'1'*64,self.get(),lambda:None);clock=datetime(2026,12,15,12,tzinfo=timezone.utc)
         with patch.object(DataD2Admission,'verify_original',side_effect=ValueError('bad signature')):
             with self.assertRaisesRegex(ValueError,'bad signature'):
                 attach_or_skip_stale(snapshot,self.approval,A,skip_stale=True,now=clock,independent_d2=context)
