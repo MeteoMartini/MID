@@ -41,7 +41,9 @@ assert.equal(mapBrowserMemoryProbe('1/3'),true,'The original 20 memory cycles ar
 assert.equal(mapBrowserMemoryProbe('2/3'),false,'Heavy 2/3 must not repeat the full memory cycle after all case tests');
 assert.ok(mapBrowserCases('2/3').some(row=>row.width===844&&row.theme==='dark'&&row.design==='classic'),'844px dark/classic complete case accompanies existing bounded 844px dark batch');
 assert.ok(!mapBrowserCases('1/3').some(row=>row.width===844&&row.theme==='dark'&&row.design==='classic'),'Transferred 844px case cannot be repeated');
-assert.ok(mapBrowserCases('3/3').some(row=>row.width===1440&&row.theme==='light'&&row.design==='classic'),'Full 1440px light/classic must be checked by spare 3/3');
+assert.ok(mapBrowserCases('1/3').some(row=>row.width===1440&&row.theme==='light'&&row.design==='classic'),'Full 1440px light/classic moves to measured spare 1/3');
+assert.ok(!mapBrowserCases('3/3').some(row=>row.width===1440&&row.theme==='light'&&row.design==='classic'),'No duplicate in former 3/3');
+assert.ok(mapBrowserCases('3/3').some(row=>row.width===1024&&row.theme==='light'&&row.design==='next'),'Complete 1024px light/next exchanged back to 3/3');
 assert.ok(!mapBrowserCases('2/3').some(row=>row.width===1440&&row.theme==='light'&&row.design==='classic'),'Transferred 1440px case cannot be repeated');
 for(const [width,theme,design,from,to] of [[1024,'dark','classic','1/3','2/3'],[1024,'light','classic','3/3','2/3'],[1440,'dark','classic','2/3','3/3'],[1440,'dark','next','1/3','3/3'],[844,'dark','next','1/3','2/3'],[412,'dark','next','3/3','1/3'],[412,'dark','classic','3/3','1/3'],[844,'dark','classic','1/3','2/3']]){const match=row=>row.width===width&&row.theme===theme&&row.design===design;assert.equal(mapBrowserCases(to).filter(match).length,1,'Full moved case required at destination');assert.ok(!mapBrowserCases(from).some(match),'Moved case cannot be repeated at source');}
 assert.deepEqual(mapBrowserRunPlan(),['1/3','2/3','3/3']);for(const shard of ['1/3','2/3','3/3'])assert.deepEqual(mapBrowserRunPlan(shard),[shard]);for(const bad of ['0/3','1/2','abc'])assert.throws(()=>mapBrowserRunPlan(bad));

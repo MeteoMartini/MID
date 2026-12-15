@@ -1,0 +1,62 @@
+name: MID Data independent publisher authority
+# Dormant until an explicitly qualified caller pins this workflow by full SHA.
+# No dispatch, schedule, deployment, secrets inheritance or app write.
+on:
+  workflow_call:
+    inputs:
+      expected_publisher_sha:
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+  checks: read
+  pull-requests: read
+  id-token: write
+jobs:
+  issue:
+    if: github.repository == 'MeteoMartini/MID-Data' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - name: Bind immutable reusable policy checkout to original GitHub issuer
+        id: issuer
+        env:
+          EXPECTED_PUBLISHER_SHA: ${{ inputs.expected_publisher_sha }}
+        run: |
+          set -euo pipefail
+          node --input-type=module - <<'JS'
+          import {appendFile} from 'node:fs/promises';
+          const e=process.env,sha=e.GITHUB_SHA;
+          if(e.GITHUB_REPOSITORY!=='MeteoMartini/MID-Data'||e.GITHUB_REF!=='refs/heads/main'||e.GITHUB_REF_PROTECTED!=='true'||e.GITHUB_EVENT_NAME!=='workflow_dispatch'||e.EXPECTED_PUBLISHER_SHA!==sha)throw Error('Publisher authority caller');
+          const url=new URL(e.ACTIONS_ID_TOKEN_REQUEST_URL);
+          if(url.protocol!=='https:'||!url.hostname.endsWith('.actions.githubusercontent.com')||url.username||url.password)throw Error('Publisher authority issuer endpoint');
+          url.searchParams.set('audience','mid-data-publisher-authority-bootstrap:v1');
+          const r=await fetch(url,{headers:{Authorization:'Bearer '+e.ACTIONS_ID_TOKEN_REQUEST_TOKEN},redirect:'error',signal:AbortSignal.timeout(15000)});
+          if(!r.ok)throw Error('Publisher authority bootstrap HTTP '+r.status);
+          const jwt=(await r.json()).value;
+          if(typeof jwt!=='string'||jwt.length>8000||jwt.split('.').length!==3)throw Error('Publisher authority bootstrap token');
+          // Direct HTTPS response from the authenticated GitHub Actions issuer;
+          // only its own called immutable workflow SHA may select the checkout.
+          const c=JSON.parse(Buffer.from(jwt.split('.')[1],'base64url'));
+          const s=c.job_workflow_sha;
+          if(c.iss!=='https://token.actions.githubusercontent.com'||c.aud!=='mid-data-publisher-authority-bootstrap:v1'||c.repository!=='MeteoMartini/MID-Data'||String(c.repository_id)!=='1495237160'||c.ref!=='refs/heads/main'||c.sha!==sha||c.workflow_sha!==sha||c.workflow_ref!=='MeteoMartini/MID-Data/.github/workflows/publish.yml@refs/heads/main'||String(c.run_id)!==e.GITHUB_RUN_ID||String(c.run_attempt)!==e.GITHUB_RUN_ATTEMPT||c.event_name!=='workflow_dispatch'||typeof s!=='string'||!/^[a-f0-9]{40}$/.test(s)||c.job_workflow_ref!=='MeteoMartini/MID/.github/workflows/mid-data-publisher-authority.yml@'+s)throw Error('Publisher authority immutable caller/issuer mismatch');
+          await appendFile(e.GITHUB_OUTPUT,'sha='+s+'\n');
+          JS
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: MeteoMartini/MID
+          ref: ${{ steps.issuer.outputs.sha }}
+          path: .authority
+          persist-credentials: false
+      - name: Independently verify current Data tree, owner authorization and original checks; seal
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_PUBLISHER_SHA: ${{ inputs.expected_publisher_sha }}
+        run: node .authority/tools/ruc/publisher_authority_policy.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: mid-data-publisher-authority-${{ github.run_id }}-${{ github.run_attempt }}
+          path: publisher-authority.json
+          if-no-files-found: error
+          retention-days: 2

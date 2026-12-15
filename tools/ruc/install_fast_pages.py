@@ -132,6 +132,14 @@ def independent_authority():
             or not re.fullmatch('[a-f0-9]{40}', value.get('publisherSha', ''))
             or type(value.get('activationQualified')) is not bool):
         raise ValueError('independent Installer authority malformed')
+    signer = value.get('publisherAuthoritySignerSha')
+    if signer is not None and (not isinstance(signer, str) or not re.fullmatch('[a-f0-9]{40}', signer)):
+        raise ValueError('independent publisher authority signer malformed')
+    profiles = value.get('publisherProfiles')
+    if profiles is not None and (not isinstance(profiles, list) or not 1 <= len(profiles) <= 4
+                                or any(not isinstance(p, str) or not re.fullmatch('[a-f0-9]{64}', p) for p in profiles)
+                                or len(set(profiles)) != len(profiles)):
+        raise ValueError('independent publisher profiles malformed')
     if value['activationQualified']:
         import hashlib
         workflow=(path.parents[1]/'ci/github/workflows/install-mid.yml').read_bytes()
@@ -155,8 +163,35 @@ def independent_admission(release, dist, authority):
     unavailable = (fast.get('fastAvailable') is False
                    and fast.get('reason') in ('expired', 'not-published')
                    and fast.get('issuerVerified') is False and fast.get('nativePointVerified') is False)
+    # The independent Node verifier binds the original GitHub-signed SHA to
+    # the exact approved Git-tree profile before returning this admission.
+    # No self-declared profile or target SHA can replace that verifier.
+    profile = fast.get('publisherProfileSha256')
+    previous = authority.get('previousFast')
+    retained = (admitted and isinstance(previous, dict)
+                and fast.get('targetPublisherSha') == authority['publisherSha']
+                and all(previous.get(key) == fast.get(key) for key in
+                        ('publisherSha', 'decoderSha', 'manifestSha256', 'run', 'runId', 'runAttempt')))
+    signed_authority = fast.get('publisherAuthority')
+    signer = authority.get('publisherAuthoritySignerSha')
+    signed = (admitted and isinstance(signer, str) and re.fullmatch('[a-f0-9]{40}', signer)
+              and isinstance(signed_authority, dict) and signed_authority.get('signerSha') == signer
+              and fast.get('targetPublisherSha') == authority['publisherSha']
+              and isinstance(fast.get('publisherSha'), str) and re.fullmatch('[a-f0-9]{40}', fast['publisherSha'])
+              and signed_authority.get('publisherSha') == fast.get('publisherSha')
+              and isinstance(signed_authority.get('treeSha'), str) and re.fullmatch('[a-f0-9]{40}', signed_authority['treeSha'])
+              and signed_authority.get('profileSha256') == profile
+              and isinstance(profile, str) and re.fullmatch('[a-f0-9]{64}', profile)
+              and all(isinstance(signed_authority.get(k), int) and not isinstance(signed_authority.get(k), bool) and signed_authority[k]>0 for k in ('runId','runAttempt','ownerCommentId'))
+              and signed_authority.get('runId') == fast.get('runId') and signed_authority.get('runAttempt') == fast.get('runAttempt'))
+    accepted_publisher = (fast.get('publisherSha') == authority['publisherSha'] or retained or signed or
+                          (admitted and isinstance(profile, str)
+                           and re.fullmatch('[a-f0-9]{64}', profile)
+                           and profile in authority.get('publisherProfiles', [])
+                           and fast.get('targetPublisherSha') == authority['publisherSha']
+                           and re.fullmatch('[a-f0-9]{40}', fast.get('publisherSha', ''))))
     if (fast.get('schema') != 'mid.independent-fast-installer-admission.v1'
-            or fast.get('publisherSha') != authority['publisherSha']
+            or not accepted_publisher
             or not (admitted or unavailable) or fast.get('appDataBytes') != 0):
         raise ValueError('independent Fast Installer admission missing')
     return {'schema': 'mid.independent-fast-installer-proof.v1',
