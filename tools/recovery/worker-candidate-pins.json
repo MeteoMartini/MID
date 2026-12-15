@@ -558,8 +558,8 @@
     "pr": 1211,
     "baseSha": "ac7368c82179ddd42027bf787d0705c14f22fe48",
     "stableSha": "377b6e473eb8f705292a1cec4048cfa436224362",
-    "headSha": "497e0e7eed98accd89c66e48d5a7090ddcaa6e89",
-    "treeSha": "68b1ab1682381fc05d8ce3c5da8a225e57fc6dcf",
+    "headSha": "8d496cf9100d74e75f5a50ff5b98f554fb64796f",
+    "treeSha": "f013bc95160738b3e66a418f12c03cfb03429680",
     "files": [
       {
         "path": ".github/workflows/build-parity-qualification.yml",
@@ -576,6 +576,14 @@
       {
         "path": "docs/releases/MID_RELEASE_TRAIN_PREPARATION.md",
         "sha": "9e67e38869a478534dc59937f50bd3115b16d3dd"
+      },
+      {
+        "path": "scripts/verify-installer-browser-image.mjs",
+        "sha": "ef4d4869bc7b328586e80d1df23ad63e672f229f"
+      },
+      {
+        "path": "tools/ci/installer-browser-isolation.test.mjs",
+        "sha": "448a97c9654beba4fc26407f8ecd9c68e284c564"
       },
       {
         "path": "tools/ci/installer-build-reuse.mjs",
@@ -619,11 +627,11 @@
       },
       {
         "path": "tools/recovery/signer-616-observe.mjs",
-        "sha": "e2f4bba3a24666aa814e11e4210dfa7827795b7e"
+        "sha": "e4fa57c93786f8cc201f499217212d4ca3abcc2a"
       },
       {
         "path": "tools/recovery/signer-616-observe.test.mjs",
-        "sha": "c9683030cef65a084b33ec7ba3deae5b8644a2cd"
+        "sha": "700ccca05077252b56395ded26ae981f12e5edfa"
       },
       {
         "path": "tools/recovery/signer-616-original.fixture.json",

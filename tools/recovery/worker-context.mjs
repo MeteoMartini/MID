@@ -32,6 +32,7 @@ const workerIncidents=[
 const signerBase='ac7368c82179ddd42027bf787d0705c14f22fe48';
 const signerStable='377b6e473eb8f705292a1cec4048cfa436224362';
 const signerPaths=Object.freeze([
+ 'scripts/verify-installer-browser-image.mjs','tools/ci/installer-browser-isolation.test.mjs',
  '.github/workflows/build-parity-qualification.yml','ci/github/workflows/build-parity-qualification.yml',
  'docs/releases/MID_RELEASE_NOTES_0.9.85.616.json','docs/releases/MID_RELEASE_TRAIN_PREPARATION.md',
  'tools/ci/installer-build-reuse.mjs','tools/ci/installer-build-reuse.test.mjs',
