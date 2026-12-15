@@ -557,9 +557,9 @@
     "schema": "mid.worker-recovery-candidate.v1",
     "pr": 1211,
     "baseSha": "ac7368c82179ddd42027bf787d0705c14f22fe48",
-    "headSha": "a84622533989fd8ada7cb522e244987a8e02b513",
+    "headSha": "cd755e203b8c35d72170277affc8d2bcbb3fe1cf",
     "stableSha": "377b6e473eb8f705292a1cec4048cfa436224362",
-    "treeSha": "6a2941c07984fd1de50438ac43d8ba8bd79dfa46",
+    "treeSha": "865c7afb769ec50ac6a4c475c20119dbd36d20f5",
     "files": [
       {
         "path": ".github/workflows/build-parity-qualification.yml",
@@ -647,11 +647,11 @@
       },
       {
         "path": "tools/recovery/signer-616-observe.mjs",
-        "sha": "5d94090aeab0d2d44d2814ce612074b26c9fe1c0"
+        "sha": "7411e0d5fd81c28081974f089ff64053fcd72559"
       },
       {
         "path": "tools/recovery/signer-616-observe.test.mjs",
-        "sha": "700ccca05077252b56395ded26ae981f12e5edfa"
+        "sha": "42a296fbb4a10c2e131c63b5ed534527031bb36f"
       },
       {
         "path": "tools/recovery/signer-616-original.fixture.json",
