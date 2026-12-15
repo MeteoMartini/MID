@@ -29,6 +29,15 @@ Operational checkpoint only. No release target, queue, source authorization or s
 - Full49411145196/2 is still calculating. User response to the two concrete GitHub configuration steps is still pending. Automation cutover and old workflow retirement remain unfinished.
 - This checkpoint branch is path-disjoint documentation only; compare164b...50a verified exactly one added Markdown file. Main/Stable unchanged by the handoff.
 
+## Native Full2 completed and publication started 2026-12-15T00:57:47.931Z
+
+- **49411145196/2 fully SUCCESS**, original plan152149548352 and prepare152149603407; dispatch152164955061 conditionally skipped because publish=false. No source/attempt relabeling.
+- Own data artifact16829489671,512520600bytes,digest8a0fecfd15c65c8eff880f2eca987a832b281692bd677628c968ae8e79442a55. Rollback16830570388,digest2e8c1da3afb650ea22e2f9e859510b572bc83e657525577b27a680f7ed56740b. Evidence16829907385,digest9ebb060d86537304e2015e8ce91005cae84605eabe89cfeefd1005258d412633. Original metadata checked, no local rehash claimed.
+- Protected Stable164b and Data2624 rechecked immediately before mutation. Original own prepare and one exact nonexpired data/rollback artifact for attempt2 confirmed.
+- Existing Data Full publication job152108780678 was rerun **once**, preserving inputs expectedPublisher2624/laneFull/producerRepositoryMID-Data/producerRun49411145196/publish=true/noRollback. It is now **publication49417426122/2**; verify its fresh original jobs and all gates. Resolver must admit actual latest producer attempt2 and current promoted scientific compatibility before any deploy.
+- **Do not trigger publication again** just because preparation is complete. The attempt2 publication is already requested. Only observe it; any failure needs diagnosis.
+- Two environment restart attempts have explicitly failed; browser remains unavailable. The two requested GitHub configuration actions have no confirmed user completion. Automation replacement and retirement of old productive workflows remain blocked.
+
 ## Actual remaining blockers
 
 1. Work environment and browser unavailable; startup explicitly failed with environment_offline / Environment is not connected, then executor configuration capability failure. GitHub and Cloudflare connectors remain usable. No browser takeover is pending.
