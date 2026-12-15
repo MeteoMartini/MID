@@ -5,11 +5,18 @@ import {execFileSync} from 'node:child_process';
 import {sameCompletedInstallerAttempt} from './release-reservation-observation.mjs';
 import {inspectInstallerJobObservation} from './release-chain-integrity.mjs';
 import {validateManifest} from './build-parity.mjs';
-const RID=1305110795, SHA=/^[a-f0-9]{40}$/, HASH=/^[a-f0-9]{64}$/, ZIP_MAX=41943040;
+const RID=1305110795, SHA=/^[a-f0-9]{40}$/, HASH=/^[a-f0-9]{64}$/;
+// Full source + generated iOS + web snapshot, not a standalone web payload.
+export const INSTALLER_SNAPSHOT_MAX=128*1024*1024;
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const fail=s=>{throw Error('MID_PROTECTED_AB_INSTALLER_'+s)};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const pos=n=>Number.isSafeInteger(n)&&n>0;
+// Bound each native GET to the verified metadata size, not the global ceiling.
+export function installerSnapshotMaxBuffer(size){
+ if(!pos(size)||size>INSTALLER_SNAPSHOT_MAX)fail('SNAPSHOT_SIZE');
+ return size+1;
+}
 const canonicalTime=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(Date.parse(s)).toISOString()===s.replace(/(\d\d:\d\d:\d\d)Z$/,'$1.000Z');
 // Strict adapter for native GitHub Actions REST timestamps only.
 // Preserve reported precision: seconds stay seconds, explicit ms stay exact.
@@ -63,7 +70,7 @@ export function inspectPromotedInstallerPayload({run,attempt,jobs,artifacts},tri
  const matching=artifacts.artifacts.filter(a=>a.name==='mid-built-'+run.id+'-'+run.run_attempt);
  if(matching.length!==1)fail('ARTIFACT');
  const a=matching[0],w=a.workflow_run,upload=steps.find(s=>s.name==='Unveränderlichen Snapshot übertragen'),createdAt=canonicalInstallerApiTime(a.created_at);
- if(!pos(a.id)||a.expired!==false||!/^sha256:[a-f0-9]{64}$/.test(a.digest??'')||!pos(a.size_in_bytes)||a.size_in_bytes>ZIP_MAX||w?.id!==run.id||w.repository_id!==RID||w.head_repository_id!==RID||w.head_branch!=='main'||w.head_sha!==eventSha||!createdAt||Date.parse(createdAt)<Date.parse(upload.started_at)||Date.parse(createdAt)>Date.parse(upload.completed_at))fail('ARTIFACT');
+ if(!pos(a.id)||a.expired!==false||!/^sha256:[a-f0-9]{64}$/.test(a.digest??'')||!pos(a.size_in_bytes)||a.size_in_bytes>INSTALLER_SNAPSHOT_MAX||w?.id!==run.id||w.repository_id!==RID||w.head_repository_id!==RID||w.head_branch!=='main'||w.head_sha!==eventSha||!createdAt||Date.parse(createdAt)<Date.parse(upload.started_at)||Date.parse(createdAt)>Date.parse(upload.completed_at))fail('ARTIFACT');
  const build=steps.find(s=>s.name==='Produktionsbuild und Worker-Syntax verifizieren');
  return {id:a.id,name:a.name,digest:a.digest,size:a.size_in_bytes,jobId:job.id,runId:run.id,attempt:run.run_attempt,...(native?{eventSha,releaseIdentity:trigger.releaseIdentity}:{packageSha:eventSha}),buildStartedAt:build.started_at,buildCompletedAt:build.completed_at};
 }
@@ -99,14 +106,14 @@ class Limited:
   b=self.f.read(n)
   self.remaining-=len(b)
   return b
-raw=sys.stdin.buffer.read(41943041)
-assert 0<len(raw)<=41943040
+raw=sys.stdin.buffer.read(${INSTALLER_SNAPSHOT_MAX+1})
+assert 0<len(raw)<=${INSTALLER_SNAPSHOT_MAX}
 with zipfile.ZipFile(io.BytesIO(raw)) as z:
  infos=z.infolist()
  assert len(infos)==2 and {i.filename for i in infos}=={'manifest.json','release.tar.gz'}
  for i in infos:
   assert i.filename==i.orig_filename and not i.is_dir() and not(i.flag_bits&1) and stat.S_IFMT(i.external_attr>>16) in (0,stat.S_IFREG) and i.compress_type in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED)
-  assert 0<i.file_size<=(8388608 if i.filename=='manifest.json' else 41943040)
+  assert 0<i.file_size<=(8388608 if i.filename=='manifest.json' else ${INSTALLER_SNAPSHOT_MAX})
  mb=z.read('manifest.json'); archive=z.read('release.tar.gz')
 meta=json.loads(mb.decode('utf-8',errors='strict'),object_pairs_hook=unique)
 assert type(meta) is dict and set(meta)=={'schema','event','archiveSha256','files'} and type(meta['schema']) is int and meta['schema']==1 and meta['event']==sys.argv[1] and meta['archiveSha256']==h(archive)
@@ -164,14 +171,14 @@ if include_source:
 print(json.dumps(result,separators=(',',':')))
 `;
 export function parseInstallerSnapshot(raw,meta,invoke=execFileSync){
- if(!Buffer.isBuffer(raw)||raw.length!==meta.size||raw.length>ZIP_MAX||'sha256:'+hash(raw)!==meta.digest||!SHA.test(installerSnapshotEvent(meta)))fail('ARCHIVE_DIGEST');
+ if(!Buffer.isBuffer(raw)||raw.length!==meta.size||raw.length>INSTALLER_SNAPSHOT_MAX||'sha256:'+hash(raw)!==meta.digest||!SHA.test(installerSnapshotEvent(meta)))fail('ARCHIVE_DIGEST');
  try{return JSON.parse(invoke('python3',['-I','-S','-c',archiveReader,installerSnapshotEvent(meta)],{input:raw,encoding:'utf8',timeout:45000,maxBuffer:2097152,stdio:['pipe','pipe','pipe']}));}
  catch{fail('ARCHIVE_CONTENT');}
 }
 // Same bounded original archive parser, additionally exposing verified source
 // hashes/modes for the isolated Installer signer; never extracts application code.
 export function parseInstallerSourceSnapshot(raw,meta,invoke=execFileSync){
- if(!Buffer.isBuffer(raw)||raw.length!==meta.size||raw.length>ZIP_MAX||'sha256:'+hash(raw)!==meta.digest||!SHA.test(installerSnapshotEvent(meta)))fail('ARCHIVE_DIGEST');
+ if(!Buffer.isBuffer(raw)||raw.length!==meta.size||raw.length>INSTALLER_SNAPSHOT_MAX||'sha256:'+hash(raw)!==meta.digest||!SHA.test(installerSnapshotEvent(meta)))fail('ARCHIVE_DIGEST');
  try{return JSON.parse(invoke('python3',['-I','-S','-c',archiveReader,installerSnapshotEvent(meta),'source-inputs'],{input:raw,encoding:'utf8',timeout:45000,maxBuffer:8388608,stdio:['pipe','pipe','pipe']}));}
  catch{fail('ARCHIVE_CONTENT');}
 }
@@ -193,7 +200,7 @@ export function comparePromotedInstallerPayload(seed,parsed,meta,version){
  if(!id||hash(parsed.identityRaw)!==id.sha256||Buffer.byteLength(parsed.identityRaw)!==id.bytes||id.sha256===oldId.sha256)fail('IDENTITY_BYTES');
  return {schema:'mid.protected-installer-payload-observation.v1',artifact:meta,snapshotManifestSha256:parsed.snapshotManifestSha256,snapshotArchiveSha256:parsed.snapshotArchiveSha256,snapshotFiles:parsed.snapshotFiles,comparedFiles:actual.size,identicalPayloadFiles:actual.size-1,sourceIdentity:seed.identity,installerIdentity:identity,sourceIdentitySha256:oldId.sha256,installerIdentitySha256:id.sha256,payloadBytesEquivalent:true,fullArtifactBytesEquivalent:false,inputParityVerified:false,executionReuseAuthorized:false,reuseAuthorized:false,releaseAuthorized:false};
 }
-export async function collectPromotedInstallerPayload({trigger,seed,version,get,download,invoke=execFileSync,maxArchiveBytes=ZIP_MAX}){
+export async function collectPromotedInstallerPayload({trigger,seed,version,get,download,invoke=execFileSync,maxArchiveBytes=INSTALLER_SNAPSHOT_MAX}){
  const path='actions/runs/'+trigger.installerRunId,ap=path+'/attempts/'+trigger.installerAttempt;
  const snapshot=async()=>{
   const [run,attempt,jobs,artifacts]=await Promise.all([path,ap,ap+'/jobs?per_page=100',path+'/artifacts?per_page=100'].map(get));
@@ -201,7 +208,7 @@ export async function collectPromotedInstallerPayload({trigger,seed,version,get,
  };
  const before=await snapshot(),meta=inspectPromotedInstallerPayload(before,trigger,{version});
  if(!Number.isSafeInteger(maxArchiveBytes)||maxArchiveBytes<1||meta.size>maxArchiveBytes)fail('TOTAL_DOWNLOAD_LIMIT');
- const parsed=parseInstallerSnapshot(await download(meta.id),meta,invoke);
+ const parsed=parseInstallerSnapshot(await download(meta.id,meta.size),meta,invoke);
  const report=comparePromotedInstallerPayload(seed,parsed,meta,version);
  const after=await snapshot();
  if(!same(before,after)||!same(meta,inspectPromotedInstallerPayload(after,trigger,{version})))fail('READBACK_DRIFT');

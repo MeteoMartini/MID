@@ -14,7 +14,7 @@ import {AB_SLOTS,verifyABRows} from './build-once-ab.mjs';
 import {validateManifest,validateReleaseTarget} from './build-parity.mjs';
 import {verifyArtifactDirectory} from './build-transfer-observation.mjs';
 import {verificationArgs} from './verify-protected-source-pilot.mjs';
-import {collectPromotedInstallerPayload,installerSnapshotEvent} from './protected-installer-payload.mjs';
+import {collectPromotedInstallerPayload,installerSnapshotEvent,installerSnapshotMaxBuffer} from './protected-installer-payload.mjs';
 const REPO='MeteoMartini/MID',RID=1305110795,SHA=/^[a-f0-9]{40}$/;
 const PILOT='.github/workflows/build-parity-qualification.yml',SIGNER='.github/workflows/attested-source-qualification.yml';
 const hash=b=>createHash('sha256').update(b).digest('hex'),canonical=v=>JSON.stringify(v,null,2)+'\n';
@@ -366,7 +366,7 @@ export async function collectVerifiedABPayload({before,request,root,get,download
  }finally{await rm(dir,{recursive:true,force:true});}
  return {seed,ab,payload,synthetic,total,sourceRelease};
 }
-export async function collectProtectedAB({request,signerSha,root,get,download,invoke=execFileSync}){
+export async function collectProtectedAB({request,signerSha,root,get,download,downloadSnapshot=download,invoke=execFileSync}){
  const list=await get('actions/runs?head_sha='+request.sourceSha+'&per_page=100');
  if(!Number.isSafeInteger(list?.total_count)||list.total_count>=100||list.workflow_runs?.length!==list.total_count||new Set(list.workflow_runs.map(r=>r.id)).size!==list.total_count)fail('RUN_LIST');
  const matches=list.workflow_runs.filter(r=>r.path===PILOT&&r.event==='pull_request');
@@ -397,7 +397,7 @@ export async function collectProtectedAB({request,signerSha,root,get,download,in
   return {run,attempt,jobs,artifacts,selected,superseded,association:observedAssociation};
  };
  const before=await snapshot();
- const {seed,ab,payload,synthetic,total}=await collectVerifiedABPayload({before,request,root,get,download,invoke});
+ const {seed,ab,payload,synthetic}=await collectVerifiedABPayload({before,request,root,get,download,invoke});
  // Compare the independently verified A/B payload against the actual promoted installer snapshot.
  const version=JSON.parse(readFileSync(path.join(root,'package.json'),'utf8')).version;
  invoke('git',['fetch','--no-tags','--depth=2','origin',installerSnapshotEvent(request.trigger)],{cwd:root,timeout:60000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']});
@@ -405,7 +405,7 @@ export async function collectProtectedAB({request,signerSha,root,get,download,in
   const bytes=invoke('git',['show',installerSnapshotEvent(request.trigger)+':'+file],{cwd:root,timeout:10000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']});
   if(!Buffer.from(bytes).equals(readFileSync(path.join(root,file))))fail('INSTALLER_PRODUCER_CODE_DRIFT');
  }
- const installerPayload=await collectPromotedInstallerPayload({trigger:request.trigger,seed,version,get,download,invoke,maxArchiveBytes:64*1024*1024-total});
+ const installerPayload=await collectPromotedInstallerPayload({trigger:request.trigger,seed,version,get,download:downloadSnapshot,invoke});
  const finalList=await get('actions/runs?head_sha='+request.sourceSha+'&per_page=100');
  if(finalList?.total_count>=100||finalList.workflow_runs?.length!==finalList.total_count)fail('RUN_LIST');
  const finalChosen=selectABRun(finalList.workflow_runs.filter(r=>r.path===PILOT&&r.event==='pull_request'),expected);
@@ -419,8 +419,14 @@ async function main(){
  if(env.GITHUB_ACTIONS!=='true'||env.GITHUB_REPOSITORY!==REPO||env.GITHUB_REPOSITORY_ID!==String(RID)||env.GITHUB_REF_PROTECTED!=='true'||env.GITHUB_EVENT_NAME!=='workflow_run'||env.GITHUB_WORKFLOW_REF!==REPO+'/'+SIGNER+'@refs/heads/main'||env.GITHUB_WORKFLOW_SHA!==env.GITHUB_SHA||!SHA.test(env.GITHUB_SHA??'')||env.GITHUB_JOB!==(mode==='observe'?'attest_source':'verify_build_ab')||!['observe','verify'].includes(mode))fail('HOST');
  const api=(args,max=8388608)=>execFileSync('gh',['api',...args],{encoding:null,timeout:30000,maxBuffer:max,stdio:['ignore','pipe','pipe']});
  const get=async p=>JSON.parse(api(['-X','GET','repos/'+REPO+'/'+p]).toString('utf8')),download=async id=>api(['-X','GET','repos/'+REPO+'/actions/artifacts/'+id+'/zip'],41943041);
+ const downloadSnapshot=async(id,size)=>{
+  if(!positive(id))fail('ARTIFACT_ID');
+  const raw=api(['-X','GET','repos/'+REPO+'/actions/artifacts/'+id+'/zip'],installerSnapshotMaxBuffer(size));
+  if(!Buffer.isBuffer(raw)||raw.length!==size)fail('SNAPSHOT_ARTIFACT_SIZE');
+  return raw;
+ };
  const request=await resolveProtectedSourceRequest(env);if(!request.trigger)fail('PROMOTION');
- const report=await collectProtectedAB({request,signerSha:env.GITHUB_SHA,root:process.cwd(),get,download});
+ const report=await collectProtectedAB({request,signerSha:env.GITHUB_SHA,root:process.cwd(),get,download,downloadSnapshot});
  if(!same(request,await resolveProtectedSourceRequest(env)))fail('PROMOTION_DRIFT');
  if(mode==='observe'){
   if(report===null){await appendFile(env.GITHUB_OUTPUT,'available=false\n');return;}

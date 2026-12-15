@@ -186,3 +186,23 @@ test('.616 predeploy original successful publisher and failed Installer bind act
  const wrong=workerAuthorityFixture(browserIncident,browserIncident.version);wrong.identity.sourceRunId=browserIncident.source;
  await assert.rejects(verifyNativeRecoveryAuthority(wrong),/MID_NATIVE_RECOVERY_SHAPE/);
 });
+
+import {signerIncident,signerSourcePaths} from '../recovery/signer-616-observe.mjs';
+function signerAuthorityFixture(){
+ const f=workerAuthorityFixture({...signerIncident,pr:9999,merge:signerIncident.main},signerIncident.version);
+ const i=f.identity,r=i.transport.recovery;
+ Object.assign(f.data['actions/runs/'+signerIncident.publisher],{head_sha:signerIncident.previousRoot,head_branch:signerIncident.rootBranch,workflow_id:401901750,path:signerIncident.publisherPath,event:signerIncident.publisherEvent});
+ Object.assign(f.data['actions/runs/'+signerIncident.installer],{head_branch:'main',workflow_id:315863138});
+ f.data['actions/runs/300/approvals'][0].environments[0].id=29405966480;
+ const pin={schema:'mid.worker-recovery-candidate.v1',pr:i.pr,baseSha:i.baseSha,stableSha:r.stableSha,headSha:i.headSha,treeSha:i.mergeTreeSha,files:signerSourcePaths.map(path=>({path,sha:'a'.repeat(40)}))};
+ const path='tools/recovery/worker-candidate-pins.json',key='contents/'+path+'?ref='+r.rootSha;
+ const setPin=p=>{const bytes=Buffer.from(JSON.stringify({signerPredeploy:p}));f.data[key]={type:'file',path,encoding:'base64',size:bytes.length,sha:createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),content:bytes.toString('base64')};};
+ setPin(pin);return {...f,pin,setPin,key};
+}
+test('Signer counterrelease identity requires a new owner-approved exact root pin and never grants authority by reading',async()=>{
+ const f=signerAuthorityFixture();assert.equal(validateReleaseIdentity(f.identity),true);
+ const r=await verifyNativeRecoveryAuthority({...f,requireRunning:true});assert.equal(r.stableSha,signerIncident.stable);assert.equal(r.writeAuthorized,false);assert.equal(r.releaseAuthorized,false);assert.equal(f.count(),14);
+});
+for(const [name,mutate] of [
+ ['missing exact pin',f=>f.setPin(undefined)],['wrong pin PR',f=>{f.pin.pr++;f.setPin(f.pin);}],['wrong pin Head',f=>{f.pin.headSha='1'.repeat(40);f.setPin(f.pin);}],['wrong pin Tree',f=>{f.pin.treeSha='1'.repeat(40);f.setPin(f.pin);}],['extra pin file',f=>{f.pin.files.push({path:'unrelated',sha:'1'.repeat(40)});f.setPin(f.pin);}],['forged pin digest',f=>f.data[f.key].sha='1'.repeat(40)],['previous Source',f=>f.identity.sourceRunId=signerIncident.source],['wrong original publisher branch',f=>f.data['actions/runs/'+signerIncident.publisher].head_branch='main'],['wrong original workflow',f=>f.data['actions/runs/'+signerIncident.installer].workflow_id=1],['wrong owner environment',f=>f.data['actions/runs/300/approvals'][0].environments[0].id=7]
+])test('Signer authority denies '+name,async()=>{const f=signerAuthorityFixture();mutate(f);await assert.rejects(verifyNativeRecoveryAuthority(f),/MID_(?:NATIVE_RECOVERY|616_SIGNER)_/);});

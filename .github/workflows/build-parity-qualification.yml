@@ -204,7 +204,13 @@ jobs:
           done
 
       - name: Exakte read-only Browserisolierung auf nativem Runner qualifizieren
-        if: github.event_name == 'pull_request' && github.event.pull_request.number == 1207
+        if: >-
+          github.event_name == 'pull_request' &&
+          (github.event.pull_request.number == 1207 ||
+          (github.event.pull_request.head.repo.full_name == 'MeteoMartini/MID' &&
+          github.event.pull_request.head.ref == 'codex/v0.9.85.616-native-signer-predeploy-recovery' &&
+          github.event.pull_request.base.sha == 'ac7368c82179ddd42027bf787d0705c14f22fe48' &&
+          github.event.pull_request.base.ref == 'main'))
         timeout-minutes: 13
         env:
           GH_TOKEN: ${{ github.token }}
