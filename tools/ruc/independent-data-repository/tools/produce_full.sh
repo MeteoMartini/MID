@@ -16,6 +16,7 @@ python tools/ruc/timed_command.py native-isolation-tests -- python tools/ruc/tes
 python tools/ruc/timed_command.py pages-tests -- python tools/ruc/test_prepare_ruc_pages.py
 python -m unittest discover -s tools/ruc -p test_augment_compressed_native_d2.py -v
 python -m unittest discover -s tools/ruc -p test_select_protected_d2_approval.py -v
+python -m unittest discover -s tools/ruc -p test_d2_data_authority.py -v
 # The preparer preserves the verified index after DWD build_synoptic
 # and directly before the legacy raw-budget projection.
 # This raw staging profile is never uploaded/published as a fallback.

@@ -105,7 +105,22 @@ def copy_signed_native_index(index_file:Path,out:Path,key:str,expected_hash:str,
   raise ValueError('Signed native D2 index changed during Pages materialization')
  return {'key':key,'bytes':expected_bytes,'sha256':expected_hash}
 
-def admit(root:Path,out:Path,run_slug:str,existing_objects:list[dict],budget:int=900_000_000,*,trusted_index_sha256:str|None=None,trusted_inventory_sha256:str|None=None,trusted_release_sha:str|None=None):
+def verify_native_source_signature(index_file:Path,trusted_release_sha:str|None,trusted_index_sha256:str|None,independent_d2=None):
+ """Fixed signer dispatch; explicit independent context cannot fall back."""
+ if independent_d2 is None:
+  from d2_release_attestation import verify_signed_release_index
+  signed_hash=verify_signed_release_index(index_file,trusted_release_sha)
+ else:
+  from d2_data_authority import DataD2Admission
+  if (not isinstance(independent_d2,DataD2Admission)
+      or independent_d2.authority.science.commit!=trusted_release_sha):
+   raise ValueError('Independent D2 context does not bind original science source')
+  signed_hash=independent_d2.verify_original(index_file,trusted_index_sha256)
+ if signed_hash!=trusted_index_sha256:
+  raise ValueError('Cryptographically approved D2 index differs from detached SHA')
+ return signed_hash
+
+def admit(root:Path,out:Path,run_slug:str,existing_objects:list[dict],budget:int=900_000_000,*,trusted_index_sha256:str|None=None,trusted_inventory_sha256:str|None=None,trusted_release_sha:str|None=None,independent_d2=None):
  root=root.resolve(strict=True);out=out.resolve(strict=True)
  source=root/'model-fields-native';index_file=source/'index.json'
  if not index_file.is_file():return None
@@ -190,9 +205,7 @@ def admit(root:Path,out:Path,run_slug:str,existing_objects:list[dict],budget:int
  # Detached SHA strings alone are not cryptographic provenance. Require a
  # verified SLSA signature by the independent protected original-DWD release
  # approval actor for exactly these bytes and the exact main release commit.
- from d2_release_attestation import verify_signed_release_index
- if verify_signed_release_index(index_file,trusted_release_sha)!=trusted_index_sha256:
-  raise ValueError('Cryptographically approved D2 index differs from detached SHA')
+ verify_native_source_signature(index_file,trusted_release_sha,trusted_index_sha256,independent_d2)
  # The signed 73rd file is the lookup root for all 72 immutable D2 fields.
  # Publishing only the frames leaves nativeFields.key pointing to a 404.
  # Include that exact attested index in BOTH the physical site and canonical

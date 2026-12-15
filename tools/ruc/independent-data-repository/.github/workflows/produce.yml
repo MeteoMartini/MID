@@ -123,26 +123,24 @@ jobs:
           python -m pip install --disable-pip-version-check -r tools/ruc/requirements-pages.txt
           python -m eccodes selfcheck
           bash ../tools/produce_full.sh
-      - name: Select existing independently signed native DWD originals
+      - name: Select original signed DWD fields using exact promoted D2 policy
         if: steps.freshness.outputs.should_run == 'true'
         id: native_d2_approval
         working-directory: .mid
-        run: python tools/ruc/select_protected_d2_approval.py --source-sha "$MID_EXPECTED_SIGNER_SHA" --requested-run-id '' --github-output "$GITHUB_OUTPUT"
+        run: python tools/ruc/d2_authority_consumer.py select --science-sha "$MID_EXPECTED_SIGNER_SHA" --selection ../d2-selected.json --github-output "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         if: steps.native_d2_approval.outputs.available == 'true'
         with:
-          repository: MeteoMartini/MID
+          repository: ${{ steps.native_d2_approval.outputs.repository }}
           artifact-ids: ${{ steps.native_d2_approval.outputs.artifact_id }}
           run-id: ${{ steps.native_d2_approval.outputs.run_id }}
           github-token: ${{ github.token }}
           digest-mismatch: error
           path: .mid/.d2-approved
-      - name: Admit native DWD fields with original signature and expiry checks
+      - name: Admit original D2 signature, caller, artifact and expiry using the same promoted policy
         if: steps.native_d2_approval.outputs.available == 'true'
         working-directory: .mid
-        env:
-          MID_EXPECTED_SIGNER_SHA: ${{ steps.native_d2_approval.outputs.source_sha }}
-        run: python tools/ruc/augment_compressed_native_d2.py --snapshot .ruc-pages/ruc --approval .d2-approved --source-commit-sha "$MID_EXPECTED_SIGNER_SHA" --skip-stale > .d2-native-pages-admission.json
+        run: python tools/ruc/d2_authority_consumer.py attach --science-sha "$MID_EXPECTED_SIGNER_SHA" --selection ../d2-selected.json --snapshot .ruc-pages/ruc --approval .d2-approved > ../d2-native-pages-admission.json
       - name: Seal native MID-Data original and independently decode every part
         if: steps.freshness.outputs.should_run == 'true'
         id: seal
@@ -173,6 +171,8 @@ jobs:
           path: |
             full-seal.json
             full-js.json
+            d2-selected.json
+            d2-native-pages-admission.json
             .mid/ruc-timings.jsonl
           if-no-files-found: ignore
           retention-days: 2

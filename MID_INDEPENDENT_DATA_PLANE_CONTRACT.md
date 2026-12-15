@@ -444,3 +444,37 @@ promoted contract is required before consumer admission. No new workflow
 permissions or schedule have been enabled. A standalone science-code release
 authority is still subsequent work; this candidate pins original promoted
 science and avoids the requirement to keep application Main idle.
+
+#### Dormant native D2 consumer wiring (separate rollout)
+
+The `d2-data-approval-policy.json` file remains **legacy-v1**, with null signer
+and workflow pins. The paired Data preparation updates the existing Full job
+only: selection and admission read the same promoted policy from the exact
+Science checkout. No workflow input, downloaded index, ambient environment or
+missing signature can select the independent route or trigger a fallback. The
+selection receipt is outside the downloaded artifact and binds repository,
+original workflow run/attempt, artifact ID/digest and typed authority. Download
+still requires native Actions digest verification. On independent-mode
+admission, re-read exact protected Data Main, registered workflow, original
+successful signing job/run/attempt, artifact identity and promoted science
+ancestry; verify the independent SLSA signer and caller against the exact index
+and re-read again before committing any pointer. The signed historical science
+commit need not be the newer consumer App Stable, but it must be a provable
+ancestor of protected promoted Stable. The same 72 native fields + signed
+index, units, UTC, full geometry, NoData, decompression, physical and page
+budgets remain mandatory. A stale independent original may be skipped only
+after real signature verification; tampering is never a stale skip. No public
+manifest schema change, no release authorization and no new scheduler.
+
+Sequence remains strict: first qualify and promote the App consumer with
+legacy policy, then qualify the paired Data Full wrapper without changing
+schedules and verify old readers/legacy mode. Separately qualify the exact Data
+caller and immutable Signer with real GitHub OIDC / original 3-cycle / 72-field
+SLSA / artifact / run-attempt evidence, current approved Data publisher profile
+and original legitimate owner record. Only then authorize the combined
+independent route with the exact signer SHA and registered workflow ID in a
+regular protected App release; the signer pin is not automatically advanced by
+App releases. The actual old signer schedule must remain until coverage of the
+replacement is verified, then transfer exactly one schedule. The present
+consumer code and offline fixtures do not establish native activation,
+continuous Science-code independence, deployment, or a D2 coverage replacement.

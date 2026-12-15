@@ -168,5 +168,131 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(w.count('d2_signing_preflight.mjs'),3)
 
 
+
+class ConsumerIntegrationTests(unittest.TestCase):
+    """Offline routing/negative fixtures, not a native Sigstore acceptance."""
+    def setUp(self):
+        from d2_authority_consumer import parse_policy
+        self.policy=parse_policy({'schema':'mid.d2.data-approval-policy.v1','mode':'data-oidc-v1','signerSha':C,'dataWorkflowId':999})
+        self.legacy=parse_policy({'schema':'mid.d2.data-approval-policy.v1','mode':'legacy-v1','signerSha':None,'dataWorkflowId':None})
+        self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
+        self.approval=Path(self.temp.name);self.dir=self.approval/'d2-original-approved';self.dir.mkdir()
+        self.index=self.dir/'index.json';self.index.write_text(json.dumps({'schema':'mid.icon-d2.native-fields.v2','productionApproved':True,'nativePoints':542040,'sourceApprovalCommitSha':A,'run':'2026-12-14T06:00:00Z','sourceInventorySha256':'b'*64}))
+        self.digest=hashlib.sha256(self.index.read_bytes()).hexdigest()
+    def get(self, *, rows=None, artifact_digest='sha256:'+'1'*64, data_head=D, expired=False, changed=False):
+        original={**RUN,'workflow_id':999}
+        counter=0
+        def read(path):
+            nonlocal counter
+            if path==f'repos/{DATA}/branches/main':return {'name':'main','protected':True,'commit':{'sha':data_head}}
+            if path==f'repos/{MID}/branches/mid-stable':return {'name':'mid-stable','protected':True,'commit':{'sha':E}}
+            if path==f'repos/{MID}/git/commits/{E}':return {'sha':E,'tree':{'sha':'f'*40}}
+            if path==f'repos/{MID}/git/commits/{A}':return {'sha':A,'tree':{'sha':B}}
+            if path==f'repos/{MID}/compare/{A}...{E}':return {'status':'ahead','base_commit':{'sha':A},'merge_base_commit':{'sha':A},'ahead_by':1,'behind_by':0}
+            if path==f'repos/{DATA}/actions/workflows/mid-d2-data-approval.yml':return {'id':999,'path':CALLER,'state':'active'}
+            if '/runs?branch=main&status=success' in path:
+                current=[original] if rows is None else rows
+                return {'total_count':len(current),'workflow_runs':current}
+            if '/attempts/1/jobs?' in path:return {'total_count':1,'jobs':[{'name':'D2 authority / Independently pinned science and native D2 originals','head_sha':D,'run_id':123,'run_attempt':1,'status':'completed','conclusion':'success','steps':[{'name':'Reverify exact independent signer, caller, run and subject before archival','conclusion':'success'}]}]}
+            if path.endswith('/artifacts?per_page=100'):
+                counter+=1
+                return {'total_count':1,'artifacts':[{'name':'mid-d2-data-original-protected-attested-123-1','id':555,'expired':expired,'digest':'sha256:'+'2'*64 if changed and counter>1 else artifact_digest,'size_in_bytes':123,'workflow_run':{'id':123,'head_sha':D}}]}
+            if path==f'repos/{DATA}/actions/runs/123':return original
+            self.fail(path)
+        return read
+
+    def test_promoted_mode_disabled_by_default_and_no_implicit_fallback(self):
+        from d2_authority_consumer import parse_policy, POLICY, select_for_policy
+        from unittest.mock import patch
+        observed=parse_policy(json.loads(POLICY.read_bytes()))
+        self.assertIn(observed.mode,('legacy-v1','data-oidc-v1'))
+        if observed.mode=='legacy-v1':self.assertEqual(observed,self.legacy)
+        else:self.assertTrue(sha(observed.signer_sha) and positive(observed.workflow_id))
+        for patch_fields in [{'signerSha':C},{'mode':'data-oidc-v1'},{'mode':'bad'},{'extra':True}]:
+            with self.assertRaises(ValueError):
+                parse_policy({'schema':'mid.d2.data-approval-policy.v1','mode':'legacy-v1','signerSha':None,'dataWorkflowId':None,**patch_fields})
+        with patch('d2_authority_consumer.select_legacy',side_effect=AssertionError('legacy fallback')):
+            self.assertFalse(select_for_policy(self.policy,D,E,self.get(rows=[]))['available'])
+            with self.assertRaises(ValueError):select_for_policy(self.policy,D,E,self.get(expired=True))
+
+    def test_current_data_source_selected_without_requiring_current_app_science(self):
+        from d2_authority_consumer import select_for_policy,resolve_downloaded
+        selected=select_for_policy(self.policy,D,E,self.get())
+        self.assertEqual(selected['repository'],DATA);self.assertEqual(selected['artifactId'],555)
+        self.assertNotIn('scienceSha',selected,'science must not be inferred before download')
+        source,context=resolve_downloaded(self.policy,selected,D,E,self.approval,self.get())
+        self.assertEqual(source,A);self.assertEqual(context.authority.science,ORIGINAL)
+        self.assertEqual(context.authority.data_sha,D);self.assertNotEqual(source,E)
+
+    def test_selection_not_archive_controls_source_and_identity(self):
+        from d2_authority_consumer import select_for_policy,resolve_downloaded
+        selected=select_for_policy(self.policy,D,E,self.get())
+        for patch_fields in [{'artifactId':556},{'artifactDigest':'sha256:'+'f'*64},{'mode':'legacy-v1'},{'repository':MID},{'dataSha':E},{'consumerScienceSha':A}]:
+            with self.subTest(patch_fields=patch_fields),self.assertRaises(ValueError):
+                resolve_downloaded(self.policy,{**selected,**patch_fields},D,E,self.approval,self.get())
+        with self.assertRaises(ValueError):resolve_downloaded(self.policy,selected,D,E,self.approval,self.get(data_head=E))
+
+    def test_actual_consumer_context_rechecks_exact_artifact_and_signed_index(self):
+        from unittest.mock import patch
+        from admit_d2_native_pages import verify_native_source_signature
+        context=DataD2Admission(AUTH,999,555,'sha256:'+'1'*64,self.get())
+        # Mock only the boundary delivery to exercise routing. The separate
+        # original cryptographic tests still exercise the actual GH CLI command.
+        with patch('d2_data_authority.verify_data_d2_signature',return_value=self.digest) as sig,patch('d2_release_attestation.verify_signed_release_index',side_effect=AssertionError('legacy fallback')):
+            self.assertEqual(verify_native_source_signature(self.index,A,self.digest,context),self.digest)
+            sig.assert_called_once()
+            with self.assertRaisesRegex(ValueError,'science source'):verify_native_source_signature(self.index,E,self.digest,context)
+            with self.assertRaisesRegex(ValueError,'selected immutable original'):
+                verify_native_source_signature(self.index,A,self.digest,DataD2Admission(AUTH,999,555,'sha256:'+'1'*64,self.get(changed=True)))
+            with self.assertRaisesRegex(ValueError,'selected immutable original'):
+                verify_native_source_signature(self.index,A,self.digest,DataD2Admission(AUTH,999,556,'sha256:'+'1'*64,self.get()))
+        with patch('d2_data_authority.verify_data_d2_signature',side_effect=ValueError('bad signature')),patch('d2_release_attestation.verify_signed_release_index',side_effect=AssertionError('legacy fallback')):
+            with self.assertRaisesRegex(ValueError,'bad signature'):verify_native_source_signature(self.index,A,self.digest,context)
+
+    def test_independent_expired_index_requires_signature_before_optional_skip(self):
+        from datetime import datetime, timezone
+        from unittest.mock import patch
+        from augment_compressed_native_d2 import attach_or_skip_stale
+        from augment_compressed_native_d2 import file_sha
+        snapshot=self.approval/'snapshot';snapshot.mkdir()
+        meta={'schema':'mid.dwd.ruc.grid.v2','storageProfile':'pages-lossless-v1','run':'2026-12-15T10:00','pointCount':542040,'pages':{'publishedBytes':1,'objects':[{'key':'runs/original.bin','bytes':1,'sha256':'b'*64}]}}
+        root=snapshot/'latest.json';root.write_text(json.dumps(meta));before=root.read_bytes()
+        (self.approval/'original-dwd-approval-report.json').write_text(json.dumps({'sourceCommitSha':A,'frames':72,'signed':False,'published':False,'indexSha256':file_sha(self.index),'originalInventorySha256':'b'*64}))
+        context=DataD2Admission(AUTH,999,555,'sha256:'+'1'*64,self.get());clock=datetime(2026,12,15,12,tzinfo=timezone.utc)
+        with patch.object(DataD2Admission,'verify_original',side_effect=ValueError('bad signature')):
+            with self.assertRaisesRegex(ValueError,'bad signature'):
+                attach_or_skip_stale(snapshot,self.approval,A,skip_stale=True,now=clock,independent_d2=context)
+        with patch.object(DataD2Admission,'verify_original',return_value=self.digest) as proof:
+            result=attach_or_skip_stale(snapshot,self.approval,A,skip_stale=True,now=clock,independent_d2=context)
+            proof.assert_called_once();self.assertEqual(result['status'],'skipped-stale-attestation')
+        self.assertEqual(root.read_bytes(),before)
+
+    def test_checkout_policy_bytes_are_immutable_even_if_app_stable_moves(self):
+        from d2_authority_consumer import verify_checkout
+        root=self.approval/'source';root.mkdir()
+        def git(*args):return subprocess.check_output(['git','-C',str(root),*args],stderr=subprocess.DEVNULL,text=True).strip()
+        git('init','-q');git('config','user.name','MID Fixture');git('config','user.email','fixture@example.invalid')
+        file=root/'tools/ruc/d2-data-approval-policy.json';file.parent.mkdir(parents=True)
+        file.write_text('{"mode":"legacy-v1"}');git('add','.');git('commit','-qm','original')
+        commit=git('rev-parse','HEAD');tree=git('rev-parse','HEAD^{tree}')
+        def get(path):
+            if path==f'repos/{MID}/branches/mid-stable':return {'name':'mid-stable','protected':True,'commit':{'sha':E}}
+            if path==f'repos/{MID}/git/commits/{E}':return {'sha':E,'tree':{'sha':'f'*40}}
+            if path==f'repos/{MID}/git/commits/{commit}':return {'sha':commit,'tree':{'sha':tree}}
+            if path==f'repos/{MID}/compare/{commit}...{E}':return {'status':'ahead','base_commit':{'sha':commit},'merge_base_commit':{'sha':commit},'ahead_by':1,'behind_by':0}
+            self.fail(path)
+        self.assertEqual(verify_checkout(commit,get,root),ScienceSource(commit,tree))
+        file.write_text('{"mode":"data-oidc-v1"}')
+        with self.assertRaisesRegex(ValueError,'policy bytes changed'):verify_checkout(commit,get,root)
+
+    def test_exact_protected_data_producer_workflow_and_no_arbitrary_mode(self):
+        from d2_authority_consumer import verify_job,PRODUCER
+        env={'GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':DATA,'GITHUB_REPOSITORY_ID':str(DATA_ID),'GITHUB_REF':'refs/heads/main','GITHUB_REF_PROTECTED':'true','GITHUB_EVENT_NAME':'schedule','GITHUB_WORKFLOW_REF':PRODUCER,'GITHUB_SHA':D,'GITHUB_WORKFLOW_SHA':D}
+        self.assertEqual(verify_job(env,self.get()),D)
+        for patch_fields in [{'GITHUB_REPOSITORY':MID},{'GITHUB_REF':'refs/heads/feature'},{'GITHUB_EVENT_NAME':'pull_request'},{'GITHUB_WORKFLOW_SHA':E},{'GITHUB_WORKFLOW_REF':'other'}]:
+            with self.assertRaises(ValueError):verify_job({**env,**patch_fields},self.get())
+        with self.assertRaises(ValueError):verify_job(env,self.get(data_head=E))
+
+
 if __name__ == '__main__':
     unittest.main()

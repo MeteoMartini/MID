@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""Read-only selection + existing native admission for an independent D2 signer.
+
+Only the protected MID-Data Full job using a promoted MID policy may select
+this mode. No argument, archive, environment override or fallback can replace
+that policy. This does not sign, dispatch, publish or transfer a schedule.
+"""
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
+import json
+import os
+from pathlib import Path
+import subprocess
+from typing import Callable
+
+from d2_data_authority import (DATA, DATA_ID, MID, CALLER, CallerAuthority, Authority,
+    ScienceSource, DataD2Admission, positive, sha, validate_caller,
+    resolve_data_d2_artifact, preserve_science, require_protected_data_main)
+from augment_compressed_native_d2 import attach_or_skip_stale
+from select_protected_d2_approval import select as select_legacy
+
+SCHEMA = 'mid.d2.data-approval-policy.v1'
+SELECTION = 'mid.d2.authority-selection.v1'
+POLICY = Path(__file__).with_name('d2-data-approval-policy.json')
+WORKFLOW = 'mid-d2-data-approval.yml'
+PRODUCER = DATA + '/.github/workflows/produce.yml@refs/heads/main'
+
+
+@dataclass(frozen=True)
+class Policy:
+    mode: str
+    signer_sha: str | None
+    workflow_id: int | None
+
+
+def parse_policy(value: object) -> Policy:
+    if (not isinstance(value, dict) or set(value) != {'schema','mode','signerSha','dataWorkflowId'}
+            or value.get('schema') != SCHEMA):
+        raise ValueError('Unknown independent D2 promoted policy')
+    if value['mode'] == 'legacy-v1' and value['signerSha'] is None and value['dataWorkflowId'] is None:
+        return Policy('legacy-v1', None, None)
+    if value['mode'] == 'data-oidc-v1' and sha(value['signerSha']) and positive(value['dataWorkflowId']):
+        return Policy('data-oidc-v1', value['signerSha'], value['dataWorkflowId'])
+    raise ValueError('Invalid or incomplete promoted D2 policy; no fallback')
+
+
+def bounded_json(path: Path, limit: int) -> dict:
+    if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= limit:
+        raise ValueError('Unsafe D2 trust input')
+    value = json.loads(path.read_bytes())
+    if not isinstance(value, dict):
+        raise ValueError('D2 trust input is not an object')
+    return value
+
+
+def gh_get(path: str) -> dict:
+    if not any(path.startswith('repos/' + repo + '/') for repo in (MID, DATA)):
+        raise ValueError('Unknown D2 authority repository')
+    result = subprocess.run(['gh','api','--hostname','github.com','--method','GET',path],
+                            check=True,text=True,capture_output=True,timeout=30)
+    value = json.loads(result.stdout)
+    if not isinstance(value, dict):
+        raise ValueError('D2 GitHub API response is not an object')
+    return value
+
+
+def verify_job(env: dict, get: Callable) -> str:
+    data_sha = env.get('GITHUB_SHA')
+    if (env.get('GITHUB_ACTIONS') != 'true' or env.get('GITHUB_REPOSITORY') != DATA
+            or env.get('GITHUB_REPOSITORY_ID') != str(DATA_ID)
+            or env.get('GITHUB_REF') != 'refs/heads/main' or env.get('GITHUB_REF_PROTECTED') != 'true'
+            or env.get('GITHUB_EVENT_NAME') not in ('schedule','workflow_dispatch')
+            or env.get('GITHUB_WORKFLOW_REF') != PRODUCER or not sha(data_sha)
+            or env.get('GITHUB_WORKFLOW_SHA') != data_sha):
+        raise ValueError('Not the protected independent MID-Data Full consumer')
+    require_protected_data_main(get, data_sha)
+    return data_sha
+
+
+def verify_checkout(expected: str, get: Callable, root: Path) -> ScienceSource:
+    def git(*args):
+        return subprocess.check_output(['git','-C',str(root),*args],text=True,timeout=30).strip()
+    source = ScienceSource(git('rev-parse','HEAD'),git('rev-parse','HEAD^{tree}'))
+    if source.commit != expected:
+        raise ValueError('D2 policy checkout differs from protected science SHA')
+    # The policy is part of the actual checked-out tree, not altered by the
+    # downloaded data, a caller-provided filename, or ambient workspace edits.
+    rel = 'tools/ruc/d2-data-approval-policy.json'
+    expected_bytes = subprocess.check_output(['git','-C',str(root),'show',f'{source.commit}:{rel}'],timeout=30)
+    policy_path = root/rel
+    if policy_path.is_symlink() or policy_path.read_bytes() != expected_bytes:
+        raise ValueError('D2 promoted policy bytes changed')
+    return preserve_science(get, source)
+
+
+def verify_workflow(get: Callable, policy: Policy) -> int:
+    if policy.mode != 'data-oidc-v1':
+        raise ValueError('Independent D2 route is disabled')
+    registered = get(f'repos/{DATA}/actions/workflows/{WORKFLOW}')
+    if (registered.get('id') != policy.workflow_id or registered.get('path') != CALLER
+            or registered.get('state') != 'active'):
+        raise ValueError('Independent D2 registered caller differs from promoted pin')
+    return policy.workflow_id
+
+
+def select_data(policy: Policy, data_sha: str, get: Callable) -> dict:
+    require_protected_data_main(get, data_sha)
+    wid = verify_workflow(get, policy)
+    prefix = f'repos/{DATA}/actions/workflows/{WORKFLOW}/runs'
+    inventory = get(prefix+'?branch=main&status=success&per_page=24')
+    rows = inventory.get('workflow_runs')
+    if (not isinstance(rows,list) or len(rows)>24 or type(inventory.get('total_count')) is not int
+            or inventory['total_count'] < 0 or len(rows) != min(inventory['total_count'],24)
+            or any(not isinstance(r,dict) or not positive(r.get('id')) for r in rows)
+            or len({r['id'] for r in rows}) != len(rows)):
+        raise ValueError('Incomplete independent D2 workflow run inventory')
+    current = [r for r in rows if r.get('head_sha') == data_sha]
+    if not current:
+        require_protected_data_main(get, data_sha)
+        return {'available':False,'reason':'no successful independent D2 approval for exact Data Main'}
+    row = max(current, key=lambda x:x['id'])
+    caller = CallerAuthority(policy.signer_sha,data_sha,row['id'],row.get('run_attempt'))
+    validate_caller(row,caller)
+    if row.get('workflow_id') != wid:
+        raise ValueError('Independent D2 inventoried workflow differs from promoted pin')
+    result = resolve_data_d2_artifact(get,caller,wid)
+    require_protected_data_main(get,data_sha)
+    # No unrelated older artifact fallback when a current purported success is invalid.
+    return {'available':True,'repository':DATA,**result}
+
+
+def write_selection(path: Path, selection: dict) -> None:
+    with path.open('x',encoding='utf8') as f:
+        f.write(json.dumps(selection,sort_keys=True)+'\n')
+
+
+def select_for_policy(policy: Policy, data_sha: str, science_sha: str, get: Callable) -> dict:
+    if policy.mode == 'legacy-v1':
+        selected = select_legacy(science_sha)
+        if selected['available']:
+            selected['repository'] = MID
+    else:
+        selected = select_data(policy,data_sha,get)
+    return {'schema':SELECTION,'mode':policy.mode,'consumerScienceSha':science_sha,**selected}
+
+
+def resolve_downloaded(policy: Policy, selected: dict, data_sha: str, science_sha: str,
+                       approval: Path, get: Callable) -> tuple[str, DataD2Admission | None]:
+    if (selected.get('schema') != SELECTION or selected.get('mode') != policy.mode
+            or selected.get('consumerScienceSha') != science_sha or selected.get('available') is not True
+            or not positive(selected.get('runId')) or not positive(selected.get('artifactId'))):
+        raise ValueError('D2 original selection does not bind promoted consumer mode')
+    if policy.mode == 'legacy-v1':
+        expected = select_legacy(science_sha,str(selected['runId']))
+        if selected != {'schema':SELECTION,'mode':policy.mode,'consumerScienceSha':science_sha,
+                        'repository':MID,**expected}:
+            raise ValueError('Legacy D2 artifact selection changed')
+        return science_sha,None
+    require_protected_data_main(get,data_sha)
+    wid = verify_workflow(get,policy)
+    caller = CallerAuthority(policy.signer_sha,data_sha,selected['runId'],selected.get('runAttempt'))
+    actual = resolve_data_d2_artifact(get,caller,wid)
+    if selected != {'schema':SELECTION,'mode':policy.mode,'consumerScienceSha':science_sha,
+                    'available':True,'repository':DATA,**actual}:
+        raise ValueError('Independent D2 artifact selection changed or crossed authority')
+    # Science SHA is an assertion until cryptographic verification. Its Git
+    # tree must be real and on promoted history, not the current App Main.
+    if approval.is_symlink() or (approval/'d2-original-approved').is_symlink():
+        raise ValueError('Untrusted independent D2 approval directory')
+    index = bounded_json(approval/'d2-original-approved/index.json',1024*1024)
+    signed_science = index.get('sourceApprovalCommitSha')
+    if not sha(signed_science):
+        raise ValueError('Original signed science identity absent')
+    commit = get(f'repos/{MID}/git/commits/{signed_science}')
+    if commit.get('sha') != signed_science:
+        raise ValueError('Original science Git identity invalid')
+    science = ScienceSource(signed_science,commit.get('tree',{}).get('sha'))
+    preserve_science(get,science)
+    authority = Authority(policy.signer_sha,data_sha,science,caller.run_id,caller.run_attempt)
+    return science.commit, DataD2Admission(authority,wid,actual['artifactId'],actual['artifactDigest'],get)
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('mode', choices=('select','attach'))
+    parser.add_argument('--science-sha',required=True)
+    parser.add_argument('--selection',type=Path,required=True)
+    parser.add_argument('--github-output',type=Path)
+    parser.add_argument('--snapshot',type=Path)
+    parser.add_argument('--approval',type=Path)
+    args=parser.parse_args()
+    root=Path(__file__).resolve().parents[2]
+    data_sha=verify_job(os.environ,gh_get)
+    verify_checkout(args.science_sha,gh_get,root)
+    policy=parse_policy(bounded_json(POLICY,4096))
+    if args.mode=='select':
+        if args.github_output is None or args.snapshot is not None or args.approval is not None:
+            parser.error('selection requires GitHub output only')
+        selected=select_for_policy(policy,data_sha,args.science_sha,gh_get)
+        write_selection(args.selection,selected)
+        with args.github_output.open('a',encoding='utf8') as f:
+            f.write('available='+str(selected['available']).lower()+'\n')
+            if selected['available']:
+                for key,value in [('repository',selected['repository']),('run_id',selected['runId']),('artifact_id',selected['artifactId']),('artifact_digest',selected['artifactDigest'])]:
+                    f.write(f'{key}={value}\n')
+        print('D2 authority selection: '+policy.mode+'; '+('available' if selected['available'] else 'no matching original'))
+    else:
+        if args.github_output is not None or args.snapshot is None or args.approval is None:
+            parser.error('attach requires snapshot and approval only')
+        selected=bounded_json(args.selection,4096)
+        source,context=resolve_downloaded(policy,selected,data_sha,args.science_sha,args.approval,gh_get)
+        result=attach_or_skip_stale(args.snapshot,args.approval,source,skip_stale=True,independent_d2=context)
+        print(json.dumps(result,sort_keys=True))
+
+
+if __name__=='__main__':
+    main()

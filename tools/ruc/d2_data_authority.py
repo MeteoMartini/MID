@@ -80,6 +80,24 @@ def preserve_science(get: Callable, original: ScienceSource) -> ScienceSource:
 
 
 @dataclass(frozen=True)
+class CallerAuthority:
+    """Immutable signer + Data caller identity before archive extraction.
+
+    Science identity is deliberately not inferred from the current App Stable.
+    It is read from the signed index only after the original archive is selected.
+    """
+    signer_sha: str
+    data_sha: str
+    run_id: int
+    run_attempt: int
+
+    def __post_init__(self):
+        if (not sha(self.signer_sha) or not sha(self.data_sha)
+                or not positive(self.run_id) or not positive(self.run_attempt)):
+            raise ValueError('independent D2 caller identity missing')
+
+
+@dataclass(frozen=True)
 class Authority:
     # Construct only from the promoted signer contract and independently
     # admitted native Data source (repository/check/owner/immutable tree).
@@ -96,7 +114,7 @@ class Authority:
             raise ValueError('independent D2 trusted context missing')
 
 
-def validate_caller(run: dict, authority: Authority) -> None:
+def validate_caller(run: dict, authority: Authority | CallerAuthority) -> None:
     own = lambda r: isinstance(r, dict) and r.get('id') == DATA_ID and r.get('full_name') == DATA
     if (run.get('id') != authority.run_id or run.get('run_attempt') != authority.run_attempt
             or run.get('head_sha') != authority.data_sha or run.get('head_branch') != 'main'
@@ -108,7 +126,7 @@ def validate_caller(run: dict, authority: Authority) -> None:
 
 
 
-def resolve_data_d2_artifact(get: Callable, authority: Authority, workflow_id: int) -> dict:
+def resolve_data_d2_artifact(get: Callable, authority: Authority | CallerAuthority, workflow_id: int) -> dict:
     """Resolve the precise original signer artifact after successful completion.
 
     workflow_id comes from the independently read registered caller workflow.
@@ -133,9 +151,13 @@ def resolve_data_d2_artifact(get: Callable, authority: Authority, workflow_id: i
     if (len(sign) != 1 or sign[0].get('head_sha') != authority.data_sha
             or sign[0].get('run_id') != authority.run_id
             or sign[0].get('run_attempt') != authority.run_attempt
-            or sign[0].get('status') != 'completed' or sign[0].get('conclusion') != 'success'
-            or not any(st.get('name') == 'Reverify exact independent signer, caller, run and subject before archival'
-                       and st.get('conclusion') == 'success' for st in sign[0].get('steps', []))):
+            or sign[0].get('status') != 'completed' or sign[0].get('conclusion') != 'success'):
+        raise ValueError('independent D2 original signing job not verified')
+    steps = sign[0].get('steps')
+    if not isinstance(steps,list) or any(not isinstance(st,dict) for st in steps):
+        raise ValueError('independent D2 original signing steps absent')
+    checked = [st for st in steps if st.get('name') == 'Reverify exact independent signer, caller, run and subject before archival']
+    if len(checked) != 1 or checked[0].get('conclusion') != 'success':
         raise ValueError('independent D2 original signing job not verified')
     artifacts = get(prefix + '/artifacts?per_page=100')
     rows = artifacts.get('artifacts')
@@ -156,9 +178,11 @@ def resolve_data_d2_artifact(get: Callable, authority: Authority, workflow_id: i
     validate_caller(final, authority)
     if final.get('workflow_id') != workflow_id:
         raise ValueError('independent D2 original changed during resolution')
-    return {'artifactId':a['id'], 'artifactDigest':a['digest'], 'runId':authority.run_id,
-            'runAttempt':authority.run_attempt, 'dataSha':authority.data_sha,
-            'scienceSha':authority.science.commit}
+    result = {'artifactId':a['id'], 'artifactDigest':a['digest'], 'runId':authority.run_id,
+              'runAttempt':authority.run_attempt, 'dataSha':authority.data_sha}
+    if isinstance(authority, Authority):
+        result['scienceSha'] = authority.science.commit
+    return result
 
 
 def index_binding(index: Path, authority: Authority) -> str:
@@ -212,3 +236,50 @@ def verify_data_d2_signature(index: Path, authority: Authority, run: dict, *, ru
                 raise ValueError('D2 index changed during verification')
             return digest
     raise ValueError('independent D2 signed subject differs from original index')
+
+
+def require_protected_data_main(get: Callable, data_sha: str) -> None:
+    ref = get(f'repos/{DATA}/branches/main')
+    if (ref.get('name') != 'main' or ref.get('protected') is not True
+            or ref.get('commit', {}).get('sha') != data_sha):
+        raise ValueError('independent D2 Data Main changed or is not protected')
+
+
+@dataclass(frozen=True)
+class DataD2Admission:
+    """Trusted consumer context from promoted policy + original Actions metadata.
+
+    The archive cannot supply this object. Actual consumer independently verifies
+    the original artifact, run, science ancestry and official SLSA signature
+    immediately before admission; there is never a legacy-verifier fallback.
+    """
+    authority: Authority
+    workflow_id: int
+    artifact_id: int
+    artifact_digest: str
+    get: Callable
+
+    def __post_init__(self):
+        if (not isinstance(self.authority, Authority) or not positive(self.workflow_id)
+                or not positive(self.artifact_id) or not callable(self.get)
+                or not re.fullmatch(r'sha256:[a-f0-9]{64}', str(self.artifact_digest))):
+            raise ValueError('trusted independent D2 artifact context missing')
+
+    def verify_original(self, index: Path, trusted_index_sha256: str) -> str:
+        a = self.authority
+        def read_original():
+            require_protected_data_main(self.get, a.data_sha)
+            preserve_science(self.get, a.science)
+            artifact = resolve_data_d2_artifact(self.get, a, self.workflow_id)
+            if (artifact['artifactId'] != self.artifact_id
+                    or artifact['artifactDigest'] != self.artifact_digest):
+                raise ValueError('independent D2 artifact differs from selected immutable original')
+            return artifact
+        first = read_original()
+        run = self.get(f'repos/{DATA}/actions/runs/{a.run_id}')
+        if run.get('workflow_id') != self.workflow_id:
+            raise ValueError('independent D2 original workflow changed')
+        digest = verify_data_d2_signature(index, a, run)
+        if digest != trusted_index_sha256 or read_original() != first or index_binding(index, a) != digest:
+            raise ValueError('independent D2 original changed during consumer verification')
+        return digest

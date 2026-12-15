@@ -2,7 +2,7 @@
 """Attach a separately SLSA-attested native DWD ICON-D2 map bundle to an
 already verified, losslessly compressed MID RUC Pages staging snapshot.
 
-Only the protected main approval workflow may generate the approved 73 objects.
+Only the protected original approval workflow may generate the approved 73 objects.
 This script never signs, downloads, dispatches, deploys or changes a live pointer.
 It updates only the local *unpublished* snapshot, with latest.json last.
 """
@@ -18,6 +18,7 @@ import shutil
 import tempfile
 
 from admit_d2_native_pages import admit
+from d2_data_authority import DataD2Admission
 from prepare_ruc_pages import PAGES_RUC_BUDGET_BYTES, safe_run
 
 FIELDS = 72
@@ -51,12 +52,14 @@ def utc_time(value: object) -> datetime:
 
 
 def attach(snapshot: Path, approval: Path, source_commit_sha: str,
-           *, now: datetime | None = None) -> dict:
+           *, now: datetime | None = None,
+           independent_d2: DataD2Admission | None = None) -> dict:
     """Admit a real signed artifact via the established native D2 Pages gate.
 
     The workflow independently binds source_commit_sha to a successful
-    protected, signer-specific GitHub Actions run on main == mid-stable;
-    admit() rechecks that identity cryptographically against the actual index.
+    protected, signer-specific GitHub Actions run. Legacy still uses the
+    exact App release signer; independent mode uses the original science SHA
+    and distinct Data caller. admit() verifies the actual signed index.
     """
     if snapshot.is_symlink() or approval.is_symlink():
         raise ValueError('Untrusted or missing approved RUC staging directories')
@@ -68,6 +71,9 @@ def attach(snapshot: Path, approval: Path, source_commit_sha: str,
         raise ValueError('Untrusted or missing approved RUC staging directories')
     if not isinstance(source_commit_sha, str) or len(source_commit_sha) != 40 or any(c not in '0123456789abcdef' for c in source_commit_sha):
         raise ValueError('Authenticated protected main release SHA absent')
+    if independent_d2 is not None and (not isinstance(independent_d2, DataD2Admission)
+            or independent_d2.authority.science.commit != source_commit_sha):
+        raise ValueError('Independent native D2 context differs from original science source')
     root_file = snapshot / 'latest.json'
     if root_file.is_symlink() or not root_file.is_file():
         raise ValueError('Immutable compressed RUC latest.json missing')
@@ -114,6 +120,10 @@ def attach(snapshot: Path, approval: Path, source_commit_sha: str,
     if age < -timedelta(minutes=30):
         raise ValueError('Attested ICON-D2 model run is future-dated')
     if age > MAX_AGE:
+        # Only a genuinely signed *independent* original may become the
+        # optional expired result. Legacy behavior remains unchanged.
+        if independent_d2 is not None:
+            independent_d2.verify_original(index_path, report['indexSha256'])
         raise ExpiredOriginalD2Run('Attested ICON-D2 model run is stale')
     # The signed verifier accepts only the exact immutable original index, not
     # an untrusted candidate that flips productionApproved and rehashes itself.
@@ -128,6 +138,7 @@ def attach(snapshot: Path, approval: Path, source_commit_sha: str,
             trusted_index_sha256=report['indexSha256'],
             trusted_inventory_sha256=report['originalInventorySha256'],
             trusted_release_sha=source_commit_sha,
+            independent_d2=independent_d2,
         )
     if (result is None or result.get('productionApproved') is not True
         or result.get('nativePoints') != NATIVE
@@ -171,15 +182,25 @@ def attach(snapshot: Path, approval: Path, source_commit_sha: str,
         'rucOriginalObjectCount': len(old_fingerprints),
         'nativeObjectCount': len(objects)-len(old_fingerprints),
         'status': 'locally-augmented-unsigned-site-not-deployed',
+        **({'independentDataApproval': {
+            'dataSha': independent_d2.authority.data_sha,
+            'signerSha': independent_d2.authority.signer_sha,
+            'scienceTree': independent_d2.authority.science.tree,
+            'runId': independent_d2.authority.run_id,
+            'runAttempt': independent_d2.authority.run_attempt,
+            'artifactId': independent_d2.artifact_id,
+            'artifactDigest': independent_d2.artifact_digest,
+        }} if independent_d2 is not None else {}),
     }
 
 
 def attach_or_skip_stale(snapshot: Path, approval: Path, source_commit_sha: str,
                          *, skip_stale: bool = False,
-                         now: datetime | None = None) -> dict:
+                         now: datetime | None = None,
+                         independent_d2: DataD2Admission | None = None) -> dict:
     """Fail-closed except a verified optional DWD model that is simply expired."""
     try:
-        return attach(snapshot, approval, source_commit_sha, now=now)
+        return attach(snapshot, approval, source_commit_sha, now=now, independent_d2=independent_d2)
     except ExpiredOriginalD2Run:
         if not skip_stale:
             raise
