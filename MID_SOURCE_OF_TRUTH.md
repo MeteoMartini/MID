@@ -1,4 +1,4 @@
-# Aktueller Betrieb · unabhängige Wetterdatenversorgung, 15.12.2026
+# MID v0.9.85.613 · Aktueller Betrieb der unabhängigen Wetterdatenversorgung
 
 - Verifizierte promovierte Basis: Main = mid-stable = Katalog v0.9.85.613, `164b6395535c918c63243e70e4e648dc90ea0214`, installierter Tree `60d183e0c374593968fb9775eb276644a2a19747`. Original-Installer `49419066865/1` und geschützte Nachqualifikation `49422178098/1` erfolgreich. Die untenstehenden .610-/Gegenrelease-Angaben sind historische Vorbereitungsstände.
 - MID-Data Main und promovierte Publisher-Autorität: `2624e07d547db3bfc6b6687eb788186e09d3fe4f`. Echte native Full-/Fast-Produktion und beide öffentlichen Veröffentlichungen erfolgreich; App-Artefakt ohne RUC. Die unabhängige Datenversorgung ist produktiv, nicht mehr nur vorbereitet.
