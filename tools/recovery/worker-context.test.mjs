@@ -245,3 +245,55 @@ test('one recovery adapter cannot extend the seven-object immutable budget acros
  await assert.rejects(browserCommitReader(read,[head],memory)('git/commits/'+head),/IMMUTABLE_BUDGET/);
  assert.equal(n,7);assert.equal(memory.size,7);
 });
+
+import {signerQualificationContext,signerQualificationScope,requireSignerPinBeforeMutation} from './worker-context.mjs';
+import {readFileSync as readSignerFixture} from 'node:fs';
+const signerM={operation:'recover',pr:9999,baseSha:'ac7368c82179ddd42027bf787d0705c14f22fe48',headSha:'b'.repeat(40)};
+const signerStable='377b6e473eb8f705292a1cec4048cfa436224362';
+test('unassigned Signer context remains barred from protected mutation with no owner pin',()=>{
+ assert.equal(signerQualificationScope(signerM),true);
+ assert.equal(signerQualificationContext(signerM,signerStable,undefined),undefined);
+ assert.equal(nativeIncident(signerM,signerStable),false);
+ assert.throws(()=>requireSignerPinBeforeMutation(signerM),/SIGNER_OWNER_PIN_MISSING/);
+ assert.doesNotThrow(()=>requireSignerPinBeforeMutation(fixture().m));
+});
+test('Signer exact owner pin remains qualification-only without independent admission; all existing scopes stay unchanged',()=>{
+ const source=readSignerFixture(new URL('./worker-context.mjs',import.meta.url),'utf8');
+ const paths=[...source.slice(source.indexOf('const signerPaths='),source.indexOf('export function signerQualificationScope')).matchAll(/'([^']+\.(?:mjs|json|md|yml))'/g)].map(x=>x[1]);
+ assert.equal(paths.length,17);
+ const pin={schema:'mid.worker-recovery-candidate.v1',pr:signerM.pr,baseSha:signerM.baseSha,headSha:signerM.headSha,stableSha:signerStable,treeSha:'c'.repeat(40),files:paths.map(path=>({path,sha:'a'.repeat(40)}))};
+ const c=signerQualificationContext(signerM,signerStable,pin);
+ assert.equal(c.qualificationOnly,true);assert.equal(c.installer,49575470231);
+ for(const wrong of [{...pin,pr:1207},{...pin,headSha:'1'.repeat(40)},{...pin,treeSha:'invalid'},{...pin,files:pin.files.slice(1)},{...pin,files:pin.files.map((x,k)=>k===0?{...x,path:'other'}:x)}])assert.equal(signerQualificationContext(signerM,signerStable,wrong),undefined);
+ assert.throws(()=>requireSignerPinBeforeMutation(signerM),/SIGNER_OWNER_PIN_MISSING/);
+});
+
+import {signerBoundaryProbe,signerPinnedABGet} from './worker-context.mjs';
+function boundaryFixture(){
+ const m=signerM,host={rootSha:'d'.repeat(40)},synthetic='e'.repeat(40),tree='c'.repeat(40),stable=signerStable;
+ const b={schema:'mid.signer-native-repair-boundary.v1',main:m.baseSha,stable,head:m.headSha,synthetic,rootSha:host.rootSha,treeSha:tree,prNumber:m.pr,draft:false,readCount:31,candidateObservationSha256:'a'.repeat(64),incidentObservationSha256:'0d0773cc347b30e3fb7d70a5f9d8c210323e390d2537c1ae8711dbda971ea4c6',qualificationOnly:false,releaseAuthorized:false,writeAuthorized:false};
+ const args={head:m.headSha,synthetic,prNumber:m.pr,event:'pull_request'};
+ return {b,args,scope:{m,host,synthetic,tree,stable}};
+}
+test('protected boundary pairing passes only after two exact fresh ordered projections',async()=>{
+ const f=boundaryFixture(),orders=[],p=signerBoundaryProbe(async a=>{orders.push(a.boundaryOrder);return structuredClone(f.b)},f.scope);
+ assert.throws(p.finish,/SIGNER_BOUNDARY_PAIR/);
+ await p.probe(f.args);assert.throws(p.finish,/SIGNER_BOUNDARY_PAIR/);
+ await p.probe(f.args);const r=p.finish();assert.deepEqual(orders,['start','finish']);assert.equal(r.readCount,62);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);
+ await assert.rejects(p.probe(f.args),/SIGNER_BOUNDARY_CONTEXT/);
+});
+for(const [name,mutate] of [
+ ['wrong root',b=>b.rootSha='1'.repeat(40)],['different candidate',b=>b.head='1'.repeat(40)],['wrong snapshot',b=>b.treeSha='1'.repeat(40)],['wrong prior evidence',b=>b.incidentObservationSha256='1'.repeat(64)],['authority claimed',b=>b.qualificationOnly=true],['unreviewed Draft',b=>b.draft=true],['partial read',b=>b.readCount=30]
+])test('protected boundary denies '+name,async()=>{const f=boundaryFixture();mutate(f.b);const p=signerBoundaryProbe(async()=>structuredClone(f.b),f.scope);await assert.rejects(p.probe(f.args),/SIGNER_BOUNDARY_PROOF/);});
+test('paired boundary detects candidate projection drift across independent A/B payload',async()=>{
+ const f=boundaryFixture();let n=0;const p=signerBoundaryProbe(async()=>({...f.b,candidateObservationSha256:String(++n).repeat(64)}),f.scope);
+ await p.probe(f.args);await assert.rejects(p.probe(f.args),/SIGNER_BOUNDARY_DRIFT/);
+});
+test('re-inspection reads fresh A/B inventory, rejects added or changed runs before expensive reads',async()=>{
+ const head=signerM.headSha,path='actions/runs?head_sha='+head+'&per_page=100',expected={abRunId:99,abAttempt:1,supersededRuns:[[90,1]]};
+ const rows=[{id:90,run_attempt:1,workflow_id:401926482},{id:99,run_attempt:1,path:'.github/workflows/build-parity-qualification.yml'},{id:1,workflow_id:4}];
+ let n=0;const get=signerPinnedABGet(async()=>{n++;return {total_count:rows.length,workflow_runs:structuredClone(rows)}},head,expected);
+ await get(path);await get('branches/main');assert.equal(n,2);
+ rows[0].run_attempt=2;await assert.rejects(get(path),/SIGNER_AB_INVENTORY_DRIFT/);
+ rows[0].run_attempt=1;rows.push({id:91,run_attempt:1,workflow_id:401926482});await assert.rejects(get(path),/SIGNER_AB_INVENTORY_DRIFT/);
+});

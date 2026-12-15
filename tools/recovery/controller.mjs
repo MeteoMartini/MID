@@ -1,4 +1,4 @@
-import {nativeIncident as workerIncident,nativeRecoveryPlan as workerRecoveryPlan,reserveNativeSource as reserveWorkerSource,dispatchNativeRecovery as dispatchWorkerRecovery,verifyWorkerIncidentPublisher,workerSourceWorkflowBlob} from './worker-context.mjs';
+import {nativeIncident as workerIncident,nativeRecoveryPlan as workerRecoveryPlan,reserveNativeSource as reserveWorkerSource,dispatchNativeRecovery as dispatchWorkerRecovery,verifyWorkerIncidentPublisher,workerSourceWorkflowBlob,requireSignerPinBeforeMutation,signerQualificationScope,signerFailureCodes} from './worker-context.mjs';
 import {consumedSourceIncident,consumedSourcePlan,dispatchConsumedSource,inspectConsumedSourceClaim,consumedRootPolicy} from './consumed-source-context.mjs';
 // Independent manual recovery root. Deliberately imports no production claim code.
 import {nativeIncident,nativeRecoveryPlan,reserveNativeSource,dispatchNativeRecovery} from './native-context.mjs';
@@ -216,7 +216,7 @@ export async function predeployContext(api,m,stableSha,pr){
   requiresOriginalRuc:files.some(f=>/^tools\/ruc\/.*\.(py|mjs)$/.test(f.filename)),
   evidenceSha256:hash(JSON.stringify({run,attempts,inventory,files}))};
 }
-export async function preflight(api,m,host,{readOnlyObservation=false}={}){
+export async function preflight(api,m,host,{readOnlyObservation=false,signerExpected}={}){
  const own=r=>r?.id===RID&&r.full_name===REPO;
  const self=await get(api,repo('actions/runs/'+host.runId));
  if(!positive(host.runId)||self.id!==host.runId||self.event!=='workflow_dispatch'||self.head_sha!==host.rootSha||self.head_branch!==ROOT||self.path!=='.github/workflows/release-train-preflight.yml'||self.run_attempt!==1||!own(self.repository)||!own(self.head_repository))fail('RUN_IDENTITY');
@@ -258,7 +258,7 @@ export async function preflight(api,m,host,{readOnlyObservation=false}={}){
  if(!new RegExp('(?:^|\\n)[^\\n]*EXPECTED_HEAD_SHA: '+m.headSha+'\\r?(?:\\n|$)').test(clean)||!new RegExp('(?:^|\\n)[^\\n]*PR_NUMBER: '+m.pr+'\\r?(?:\\n|$)').test(clean)||!new RegExp('(?:^|\\n)[^\\n]*EXPECTED_SOURCE_BASE_SHA: '+m.baseSha+'\\r?(?:\\n|$)').test(clean)||!clean.includes(consumed?'MID_MERGE_OUTCOME_UNVERIFIED':worker?'MID_REVIEW_INSTALLER_PROFILE_UNRECOGNIZED':native?'MID_REVIEW_SOURCE_DRIFT':predeploy?'MID_PREMERGE_AB_SNAPSHOT':'MID_SOURCE_CLAIM_MID_CLAIM_POLICY_UNVERIFIED'))fail('BOT_ASSOCIATION');
  }
  const consumedEvidence=consumed?await consumedSourcePlan(api,m,host,pr,synthetic):null;
- const nativeEvidence=native?{...await (worker?workerRecoveryPlan:nativeRecoveryPlan)(api,m,host,pr,synthetic),sourceAttempt:sourceRun.run_attempt}:null;
+ const nativeEvidence=native?{...await (worker?workerRecoveryPlan:nativeRecoveryPlan)(api,m,host,pr,synthetic,...(signerQualificationScope(m)?[{signerExpected}]:[])),sourceAttempt:sourceRun.run_attempt}:null;
  return{treeSha:synthetic.tree.sha,syntheticSha:synthetic.sha,baseSha:m.baseSha,...(predeployEvidence?{predeploy:predeployEvidence}:{}),...(nativeEvidence?{native:nativeEvidence}:{}),...(consumedEvidence?{consumedSource:consumedEvidence}:{})};
 }
 // Reconcile only the PR summary after ONE merge PUT. Incomplete native
@@ -331,9 +331,61 @@ export async function guardBrowserRecoveryClaims(api,m){
   if(r.status!==404||r.data?.message!=='Not Found'||typeof r.data?.documentation_url!=='string')fail('CLAIM_NOT_ABSENT');
  }
 }
+// The ordinary native 475-request hard cap remains unchanged. Two complete
+// fresh 31-read boundaries replace four; no mutable fact is cached.
+// 21 outer calls (including 7 worst-case PR polling/merge-ref reads), plus
+// 1 file inventory, 62 paired-boundary reads, 12 A/B outer reads, 2 workflow
+// reads, 8 chosen run reads, 1 payload ancestry, 2 browser-smoke and at most
+// 28 superseded checks = 137 per complete inspection.
+// Between: absence(2), three five-ref fences(15), scope/app/policies(6),
+// recovery record CAS/readback(5). After merge: former 61 + four exact
+// protected-root pin reads from the twice-fenced native dispatch authority.
+export const SIGNER_RECOVERY_REQUEST_BUDGET=Object.freeze({limit:475,basePreflight:109,maxSuperseded:7,perSuperseded:4,between:28,afterMergeBoundary:65});
+export function signerPreflightBound(plan){
+ const b=SIGNER_RECOVERY_REQUEST_BUDGET,n=plan?.native?.signerProof?.supersededRuns;
+ if(!Array.isArray(n)||n.length>b.maxSuperseded||new Set(n.map(x=>x?.[0])).size!==n.length||n.some(x=>!Array.isArray(x)||x.length!==2||x.some(v=>!positive(v)))||!positive(plan.native.abRunId)||!positive(plan.native.abAttempt)||n.some(x=>x[0]===plan.native.abRunId))fail('SIGNER_AB_INVENTORY');
+ return b.basePreflight+b.perSuperseded*n.length;
+}
+const signerOldClaims=Object.freeze([
+ ['git/ref/tags/mid-cd-claims/recovery/2951dc7a8f8ffdd4bd6ebdd83e264ce17d3721d97c2a4a57b70eb3195b1a778c','4019ce190c2d9d513e7eaa84a385c1c62153eb70'],
+ ['git/ref/tags/mid-cd-claims/v0.9.85.615/49744bb175d97bcf176ee063777be7d0aa08dc133bc0f94ff318700a1b9896f0','8e7868f598a53b9fa3a806fc90cfae1c847e6e89'],
+ ['git/ref/tags/mid-cd-claims/installer-dispatch/7e4f1a8dbf3c30258dea9bb792895b73b386adaddd2264f865669f08b2429f56','39147576cade84ab1a1bdd2e221d65262a1c128f'],
+ ['git/ref/tags/mid-cd-claims/recovery/df57140ca30f303f75ec532bdd828ea42e69ac9f02ac4230784854692e605b33','a09dba2336b720d1849162ef9577bc7ad351fad8'],
+ ['git/ref/tags/mid-cd-claims/v0.9.85.615/7fb16c732fa8c6dbb9f603a3c08d36d0699b343e471c882fe91d2eb047d395c7','15e5862768cbdcd741af93961d65b40720883788']
+]);
+export async function fenceSignerClaims(api){
+ for(const [path,sha] of signerOldClaims){
+  const r=await get(api,repo(path));if(r.ref!=='refs/'+path.slice(8)||r.object?.type!=='commit'||r.object.sha!==sha)fail('SIGNER_PREVIOUS_CLAIM_DRIFT');
+ }
+}
+export function assertSignerPreflightBudget(api,plan,{approvalReadPending=false}={}){
+ const b=SIGNER_RECOVERY_REQUEST_BUDGET,bound=signerPreflightBound(plan),pending=approvalReadPending?1:0;
+ if(typeof api.requireRemaining!=='function'||typeof api.requestCount!=='function'||api.requestCount()+pending>bound)fail('REQUEST_BUDGET_UNAVAILABLE');
+ const requiredRemaining=pending+2*bound+b.between+b.afterMergeBoundary;
+ api.requireRemaining(requiredRemaining);
+ return {observedRequests:api.requestCount(),limit:b.limit,requiredRemaining,releaseAuthorized:false,writeAuthorized:false};
+}
+export async function guardSignerRecoveryClaims(api,m,host,plan){
+ const p=plan?.native?.signerProof;
+ if(!signerQualificationScope(m)||!SHA.test(host.rootSha??'')||host.rootSha==='027c60276f08b52258e17f6dc230289a0a5453b3'||Number(host.environmentId)!==29405966480||p?.schema!=='mid.signer-paired-boundary.v1'||p.rootSha!==host.rootSha||p.readCount!==62||p.releaseAuthorized!==false||p.writeAuthorized!==false||p.incidentObservationSha256!=='0d0773cc347b30e3fb7d70a5f9d8c210323e390d2537c1ae8711dbda971ea4c6'||!/^[a-f0-9]{64}$/.test(p.candidateObservationSha256??'')||plan.native.sourceRunId!==m.sourceRunId||plan.native.rootSha!==host.rootSha||plan.native.stableSha!=='377b6e473eb8f705292a1cec4048cfa436224362'||plan.native.headSha!==m.headSha||plan.native.treeSha!==plan.treeSha)fail('SIGNER_ADMISSION');
+ // Reserve the whole remaining path BEFORE any mutation; the same bound
+ // was checked before the native owner challenge and token minting.
+ assertSignerPreflightBudget(api,plan);
+ const recovery='tags/mid-cd-claims/recovery/'+hash(JSON.stringify([m.pr,m.baseSha,m.headSha]));
+ const source='tags/mid-cd-claims/v0.9.85.615/'+hash(JSON.stringify(['source-merge',m.pr,'0.9.85.615',m.baseSha,m.baseSha,m.headSha,0]));
+ for(const tag of [recovery,source]){
+  const r=await api('GET',repo('git/ref/'+tag));
+  if(r.status!==404||r.data?.message!=='Not Found'||typeof r.data?.documentation_url!=='string')fail('CLAIM_NOT_ABSENT');
+ }
+ await fenceSignerClaims(api);
+}
 export async function recover(api,m,host,pins,{token,inspect=preflight,reserveSource=(...args)=>(workerIncident(args[1])?reserveWorkerSource:reserveNativeSource)(...args),dispatchSource=(...args)=>(workerIncident(args[1])?dispatchWorkerRecovery:dispatchNativeRecovery)(...args),dispatchConsumed=dispatchConsumedSource}={}){
+ requireSignerPinBeforeMutation(m);
  const plan=await inspect(api,m,host);if(m.operation!=='recover')fail('OPERATION');
  const browser=m.pr===1207&&workerIncident(m);
+ const signer=signerQualificationScope(m);
+ if(signer)await guardSignerRecoveryClaims(api,m,host,plan);
+ const signerExpected=signer?{abRunId:plan.native.abRunId,abAttempt:plan.native.abAttempt,supersededRuns:plan.native.signerProof.supersededRuns}:undefined;
  if(browser){await guardBrowserRecoveryClaims(api,m);await verifyFailedBrowserRecovery(api,m);}
  const scope=await get(api,'installation/repositories?per_page=100');
  if(scope.total_count!==1||scope.repositories?.length!==1||scope.repositories[0].id!==RID||scope.repositories[0].full_name!==REPO)fail('APP_SCOPE');
@@ -354,15 +406,17 @@ export async function recover(api,m,host,pins,{token,inspect=preflight,reserveSo
  if(claim.status!==201||claim.data.ref!==ref||claim.data.object?.sha!==record.data.sha||claim.data.object?.type!=='commit')fail('CLAIM_UNKNOWN');
  const observed=await get(api,repo('git/ref/'+ref.slice(5)));if(observed.ref!==ref||observed.object?.sha!==record.data.sha||observed.object?.type!=='commit')fail('CLAIM_READBACK');
  }
- const again=await inspect(api,m,host);if(!same(plan,again))fail('FINAL_DRIFT');
+ const again=await inspect(api,m,host,...(signer?[{signerExpected}]:[]));if(!same(plan,again))fail('FINAL_DRIFT');
  policies(await Promise.all([28565059,28564924].map(id=>get(api,repo('rulesets/'+id)))),pins);
  if(plan.native){
   if(continuation)await fenceReservationContinuation(api,m,host,plan);
   if(browser){api.requireRemaining(BROWSER_RECOVERY_REQUEST_BUDGET.warmPreflight+BROWSER_RECOVERY_REQUEST_BUDGET.afterMergeBoundary+4);await fenceFailedBrowserClaims(api);}
+  if(signer){api.requireRemaining(signerPreflightBound(plan)+SIGNER_RECOVERY_REQUEST_BUDGET.afterMergeBoundary+10);await fenceSignerClaims(api);}
   await reserveSource(api,m,host,token);
-  const final=await inspect(api,m,host);if(!same(plan,final))fail('NATIVE_FINAL_DRIFT');
+  const final=await inspect(api,m,host,...(signer?[{signerExpected}]:[]));if(!same(plan,final))fail('NATIVE_FINAL_DRIFT');
  }
  if(browser){api.requireRemaining(BROWSER_RECOVERY_REQUEST_BUDGET.afterMergeBoundary+2);await fenceFailedBrowserClaims(api);}
+ if(signer){api.requireRemaining(SIGNER_RECOVERY_REQUEST_BUDGET.afterMergeBoundary+5);await fenceSignerClaims(api);}
  // Exactly one merge PUT; after any uncertain result only GET reconciliation.
  let merge;try{merge=await api('PUT',repo('pulls/'+m.pr+'/merge'),{merge_method:'squash',sha:m.headSha,commit_title:'MID Agent-Release PR #'+m.pr})}catch{}
  const pr=await readConfirmedRecoveryMerge(api,m);
@@ -395,9 +449,9 @@ export async function cli(env=process.env){
  const api=client(env.GH_TOKEN,fetch,execFileSync,{nativeRecovery:nativeIncident(m,'b8d6fc27364fdc86dbec6d560ab727e1ff4394f0')||workerIncident(m)||consumedSourceIncident(m),browserPredeployRecovery:m.pr===1207&&workerIncident(m)});
  if(env.MID_RECOVERY_PHASE==='observe'){
   if(m.operation!=='recover')fail('OPERATION');
-  const plan=await preflight(api,m,h,{readOnlyObservation:true});if(isReservationContinuation(m))await qualifyReservationContinuation(api,m,h,plan,{approve:approved});console.log('Complete read-only Source/PR/review/tree/bot-log preflight verified; no approval or write authority.');return;
+  const plan=await preflight(api,m,h,{readOnlyObservation:true});if(isReservationContinuation(m))await qualifyReservationContinuation(api,m,h,plan,{approve:approved});console.log('Complete read-only Source/PR/review/tree/bot-log preflight verified; no approval or write authority.');if(signerQualificationScope(m))console.log(JSON.stringify({diagnostic:'signer-root-read-only-budget',...assertSignerPreflightBudget(api,plan,{approvalReadPending:true})}));return;
  }
- if(env.MID_RECOVERY_PHASE==='preflight'){if(m.operation!=='recover')fail('OPERATION');const plan=await preflight(api,m,h);if(isReservationContinuation(m))await qualifyReservationContinuation(api,m,h,plan,{approve:approved});console.log('Native owner approval and pinned recovery preflight verified.');return}
+ if(env.MID_RECOVERY_PHASE==='preflight'){if(m.operation!=='recover')fail('OPERATION');const plan=await preflight(api,m,h);if(isReservationContinuation(m))await qualifyReservationContinuation(api,m,h,plan,{approve:approved});if(signerQualificationScope(m))console.log(JSON.stringify({diagnostic:'signer-root-approved-budget',...assertSignerPreflightBudget(api,plan)}));console.log('Native owner approval and pinned recovery preflight verified.');return}
  if(env.MID_RECOVERY_PHASE!=='execute')fail('PHASE');
  const pins=JSON.parse(await readFile(new URL('../../ci/github/rulesets/mid-cd-claim-observed.json',import.meta.url),'utf8')).rules;
  const result=await recover(api,m,h,pins,{token:env.GH_TOKEN});await writeFile(env.MID_RECOVERY_RESULT,JSON.stringify(result,null,2)+'\n',{flag:'wx',mode:0o600});if(result.nativeCounterrelease&&env.GITHUB_OUTPUT)await appendFile(env.GITHUB_OUTPUT,'native_dispatched=true\n');console.log(JSON.stringify(result));
@@ -408,7 +462,7 @@ const knownDownstreamFailures=new Set(["MID_CLAIM_BASE_UNVERIFIED","MID_CLAIM_BL
 for(const code of ["CONTEXT", "REFS", "PR", "LINEAGE", "PRIOR_MERGE", "FILES", "SYNTHETIC", "INSTALLER", "JOBS", "INVENTORY", "WORKFLOW", "CLAIM", "POLICY", "ORIGINAL_SOURCE", "DRIFT"])knownDownstreamFailures.add('MID_NATIVE_WORKER_'+code);
 export function recoveryFailureCode(error){
  const message=typeof error?.message==='string'?error.message:'';
- if(/^MID_RECOVERY_[A-Z_]+$/.test(message)||knownDownstreamFailures.has(message))return message;
+ if(/^MID_RECOVERY_[A-Z_]+$/.test(message)||knownDownstreamFailures.has(message)||signerFailureCodes.has(message))return message;
  if(message==='MID_NATIVE_DISPATCH_RUN_IDENTITY'||message.startsWith('MID_NATIVE_DISPATCH_RUN_IDENTITY_'))return 'MID_NATIVE_DISPATCH_RUN_IDENTITY';
  if(message.startsWith('MID_INSTALL_DISPATCH_PR_'))return 'MID_INSTALL_DISPATCH_PR_IDENTITY';
  return 'MID_RECOVERY_UNVERIFIED';

@@ -408,3 +408,57 @@ test('.612 binds the original .611 source workflow without changing historical p
  assert.throws(()=>sourceWorkflowQualified({...exact,sha:'cc8aa27e55a2360f84c9748e9f74a746b1ee2c4f'},m,m.headSha),/MID_RECOVERY_SOURCE_WORKFLOW/);
  assert.throws(()=>sourceWorkflowQualified(exact,{...m,pr:1197},m.headSha),/MID_RECOVERY_SOURCE_WORKFLOW/);
 });
+
+test('Signer preparation does not consume any API request, reservation or merge before qualification',async()=>{
+ const manifest={operation:'recover',pr:9999,baseSha:'ac7368c82179ddd42027bf787d0705c14f22fe48',headSha:'b'.repeat(40)};
+ let calls=0;
+ const unexpected=()=>{calls++;throw Error('unexpected release action');};
+ await assert.rejects(recover(unexpected,manifest,{},undefined,{token:undefined,inspect:unexpected,reserveSource:unexpected,dispatchSource:unexpected}),/SIGNER_OWNER_PIN_MISSING/);
+ assert.equal(calls,0);
+});
+
+import {SIGNER_RECOVERY_REQUEST_BUDGET,signerPreflightBound,guardSignerRecoveryClaims,fenceSignerClaims} from './controller.mjs';
+function signerBudgetFixture(n=0,{accepted=0,existing=false,drift=false}={}){
+ const m={operation:'recover',pr:9999,baseSha:'ac7368c82179ddd42027bf787d0705c14f22fe48',headSha:'b'.repeat(40),sourceRunId:100,failedBotRunId:49569459829};
+ const host={rootSha:'d'.repeat(40),environmentId:'29405966480'};
+ const plan={treeSha:'c'.repeat(40),native:{headSha:m.headSha,treeSha:'c'.repeat(40),stableSha:'377b6e473eb8f705292a1cec4048cfa436224362',rootSha:host.rootSha,sourceRunId:m.sourceRunId,abRunId:200,abAttempt:1,signerProof:{schema:'mid.signer-paired-boundary.v1',rootSha:host.rootSha,readCount:62,releaseAuthorized:false,writeAuthorized:false,incidentObservationSha256:'0d0773cc347b30e3fb7d70a5f9d8c210323e390d2537c1ae8711dbda971ea4c6',candidateObservationSha256:'1'.repeat(64),supersededRuns:Array.from({length:n},(_,i)=>[i+10,1])}}};
+ const originals=new Map([
+  ['2951dc7a8f8ffdd4bd6ebdd83e264ce17d3721d97c2a4a57b70eb3195b1a778c','4019ce190c2d9d513e7eaa84a385c1c62153eb70'],
+  ['49744bb175d97bcf176ee063777be7d0aa08dc133bc0f94ff318700a1b9896f0','8e7868f598a53b9fa3a806fc90cfae1c847e6e89'],
+  ['7e4f1a8dbf3c30258dea9bb792895b73b386adaddd2264f865669f08b2429f56','39147576cade84ab1a1bdd2e221d65262a1c128f'],
+  ['df57140ca30f303f75ec532bdd828ea42e69ac9f02ac4230784854692e605b33','a09dba2336b720d1849162ef9577bc7ad351fad8'],
+  ['7fb16c732fa8c6dbb9f603a3c08d36d0699b343e471c882fe91d2eb047d395c7','15e5862768cbdcd741af93961d65b40720883788']
+ ]);
+ const requests=[];const api=async(method,path)=>{
+  requests.push([method,path]);assert.equal(method,'GET');accepted++;
+  const sha=originals.get(path.split('/').at(-1));
+  if(sha)return {status:200,data:{ref:'refs/'+path.split('/git/ref/')[1],object:{type:'commit',sha:drift?'1'.repeat(40):sha}}};
+  return existing?{status:200,data:{}}:{status:404,data:{message:'Not Found',documentation_url:'https://docs.github.com/'}};
+ };
+ api.requestCount=()=>accepted;api.requireRemaining=need=>{if(accepted+need>475)throw Error('MID_RECOVERY_REQUEST_BUDGET');};
+ return {m,host,plan,api,requests};
+}
+test('signer ledger unchanged native 475 cap, exact complete proof bound and max cancelled predecessors',()=>{
+ const b=SIGNER_RECOVERY_REQUEST_BUDGET;assert.equal(b.limit,475);assert.equal(signerPreflightBound(signerBudgetFixture(0).plan),109);assert.equal(signerPreflightBound(signerBudgetFixture(7).plan),137);assert.throws(()=>signerPreflightBound(signerBudgetFixture(8).plan),/SIGNER_AB_INVENTORY/);
+ assert.equal(3*109+b.between+b.afterMergeBoundary,420);
+});
+test('complete no-superseded path fits 475 even with worst readback, all five claims fenced',async()=>{
+ const f=signerBudgetFixture(0,{accepted:109});await guardSignerRecoveryClaims(f.api,f.m,f.host,f.plan);
+ assert.equal(f.requests.length,7);assert.equal(f.api.requestCount(),116);assert.equal(f.requests.filter(x=>x[1].includes('installer-dispatch/7e4')).length,1);
+});
+test('high actual superseded population reserves complete remaining budget before any claim or POST',async()=>{
+ const f=signerBudgetFixture(7,{accepted:130});await assert.rejects(guardSignerRecoveryClaims(f.api,f.m,f.host,f.plan),/REQUEST_BUDGET/);assert.equal(f.requests.length,0);
+});
+test('replay/claim drift or foreign environment deny before creating any objects',async()=>{
+ for(const option of [{existing:true},{drift:true}]){const f=signerBudgetFixture(0,{accepted:105,...option});await assert.rejects(guardSignerRecoveryClaims(f.api,f.m,f.host,f.plan),/CLAIM_NOT_ABSENT|SIGNER_PREVIOUS_CLAIM_DRIFT/);assert.ok(f.requests.every(x=>x[0]==='GET'));}
+ const f=signerBudgetFixture();f.host.environmentId='7';await assert.rejects(guardSignerRecoveryClaims(f.api,f.m,f.host,f.plan),/SIGNER_ADMISSION/);assert.equal(f.requests.length,0);
+});
+import {assertSignerPreflightBudget} from './controller.mjs';
+test('budget denial precedes owner challenge and App minting, including pending approval read',()=>{
+ const f=signerBudgetFixture(7,{accepted:130});assert.throws(()=>assertSignerPreflightBudget(f.api,f.plan,{approvalReadPending:true}),/REQUEST_BUDGET/);assert.equal(f.requests.length,0);
+ const g=signerBudgetFixture(0,{accepted:108});const r=assertSignerPreflightBudget(g.api,g.plan,{approvalReadPending:true});assert.equal(r.observedRequests,108);assert.equal(r.requiredRemaining,312);assert.equal(r.writeAuthorized,false);assert.equal(g.requests.length,0);
+});
+test('Signer typed gate reason stays actionable while arbitrary suffix remains redacted',()=>{
+ assert.equal(recoveryFailureCode(Error('MID_616_SIGNER_CANDIDATE_PIN')),'MID_616_SIGNER_CANDIDATE_PIN');
+ assert.equal(recoveryFailureCode(Error('MID_616_SIGNER_CANDIDATE_PIN_SECRET')),'MID_RECOVERY_UNVERIFIED');
+});

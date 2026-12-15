@@ -552,5 +552,83 @@
         "sha": "af9cd95a2f5129c87533405a05ff2f97777abeb6"
       }
     ]
+  },
+  "signerPredeploy": {
+    "schema": "mid.worker-recovery-candidate.v1",
+    "pr": 1211,
+    "baseSha": "ac7368c82179ddd42027bf787d0705c14f22fe48",
+    "stableSha": "377b6e473eb8f705292a1cec4048cfa436224362",
+    "headSha": "497e0e7eed98accd89c66e48d5a7090ddcaa6e89",
+    "treeSha": "68b1ab1682381fc05d8ce3c5da8a225e57fc6dcf",
+    "files": [
+      {
+        "path": ".github/workflows/build-parity-qualification.yml",
+        "sha": "86a4292f39ed9d258d9ad02eb3601aa68f3d4ef4"
+      },
+      {
+        "path": "ci/github/workflows/build-parity-qualification.yml",
+        "sha": "86a4292f39ed9d258d9ad02eb3601aa68f3d4ef4"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_NOTES_0.9.85.616.json",
+        "sha": "9d51561d2b43baa5320b1ca250aefd8ba377e096"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_TRAIN_PREPARATION.md",
+        "sha": "9e67e38869a478534dc59937f50bd3115b16d3dd"
+      },
+      {
+        "path": "tools/ci/installer-build-reuse.mjs",
+        "sha": "72414ee30fa10bc3b72be5074a4c9c2bab7aa1f3"
+      },
+      {
+        "path": "tools/ci/installer-build-reuse.test.mjs",
+        "sha": "ee72b0964a2c440c5af2d3662144458af95b6ff6"
+      },
+      {
+        "path": "tools/ci/installer-reuse-native.mjs",
+        "sha": "f4ffe0b81fdc607c6bd2f1aa8a6473a5485e225d"
+      },
+      {
+        "path": "tools/ci/installer-reuse-native.test.mjs",
+        "sha": "dcb9dff91d916b2dd647baf1ab791dd30d736ddc"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.mjs",
+        "sha": "f736f4fb48df9c44b8fbb09899bfe0300c842934"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.test.mjs",
+        "sha": "eb945cb2a14954e457a73efd59b76897205a2c01"
+      },
+      {
+        "path": "tools/ci/native-repair-admission.mjs",
+        "sha": "455b1cd4b71ca34938fc63e975faa77a2a9ffaa6"
+      },
+      {
+        "path": "tools/ci/native-repair-admission.test.mjs",
+        "sha": "d0b7d49007ecf6c25baefa0bc132936c08419682"
+      },
+      {
+        "path": "tools/ci/protected-build-ab.mjs",
+        "sha": "3a87dfe36b7a5a6450ada1489ac0a3cb535213ea"
+      },
+      {
+        "path": "tools/ci/protected-installer-payload.mjs",
+        "sha": "11cb7f29f1d6041fa6dead08309d266127ccbfce"
+      },
+      {
+        "path": "tools/recovery/signer-616-observe.mjs",
+        "sha": "e2f4bba3a24666aa814e11e4210dfa7827795b7e"
+      },
+      {
+        "path": "tools/recovery/signer-616-observe.test.mjs",
+        "sha": "c9683030cef65a084b33ec7ba3deae5b8644a2cd"
+      },
+      {
+        "path": "tools/recovery/signer-616-original.fixture.json",
+        "sha": "f9161378f3e92d84d8bcdf0d59dfe4e8ad5237fc"
+      }
+    ]
   }
 }

@@ -26,7 +26,36 @@ const workerIncidents=[
   version:'0.9.85.616',baseVersion:'0.9.85.615',publisher:49515484158,installer:49515866348,source:49512646703,
   branch:'codex/v0.9.85.616-native-browser-predeploy-recovery',workflow:'d5c0667f66d7dbd864a7becf0043335a579d3cf7',fileCount:32},
 ];
+// Exact .616 Signer incident. An absent owner pin never opens a context.
+// The protected controller separately requires real A/B, owner approval,
+// fresh claim absence/fences and a complete reserved request envelope.
+const signerBase='ac7368c82179ddd42027bf787d0705c14f22fe48';
+const signerStable='377b6e473eb8f705292a1cec4048cfa436224362';
+const signerPaths=Object.freeze([
+ '.github/workflows/build-parity-qualification.yml','ci/github/workflows/build-parity-qualification.yml',
+ 'docs/releases/MID_RELEASE_NOTES_0.9.85.616.json','docs/releases/MID_RELEASE_TRAIN_PREPARATION.md',
+ 'tools/ci/installer-build-reuse.mjs','tools/ci/installer-build-reuse.test.mjs',
+ 'tools/ci/installer-reuse-native.mjs','tools/ci/installer-reuse-native.test.mjs',
+ 'tools/ci/protected-build-ab.mjs','tools/ci/protected-installer-payload.mjs',
+ 'tools/ci/native-repair-admission.mjs','tools/ci/native-repair-admission.test.mjs',
+ 'tools/ci/native-recovery-authority.mjs','tools/ci/native-recovery-authority.test.mjs',
+ 'tools/recovery/signer-616-observe.mjs','tools/recovery/signer-616-observe.test.mjs',
+ 'tools/recovery/signer-616-original.fixture.json'
+]);
+export function signerQualificationScope(m){
+ return m?.operation==='recover'&&Number.isSafeInteger(m.pr)&&m.pr>1207&&m.baseSha===signerBase;
+}
+export function signerQualificationContext(m,stable,p){
+ if(!signerQualificationScope(m)||(stable!==undefined&&stable!==signerStable)||!p||Object.keys(p).sort().join(',')!=='baseSha,files,headSha,pr,schema,stableSha,treeSha'||p.schema!=='mid.worker-recovery-candidate.v1'||p.pr!==m.pr||p.baseSha!==signerBase||p.stableSha!==signerStable||p.headSha!==m.headSha||!sha(p.headSha)||!sha(p.treeSha)||p.headSha===signerBase||p.headSha==='6decaf6a0ac1a0940d16717c508f2cc03c9e240c'||p.treeSha==='020149374ad1e650c68f67e9a63f93a8bbabefd0'||!Array.isArray(p.files)||p.files.length!==signerPaths.length||new Set(p.files.map(f=>f.path)).size!==signerPaths.length||p.files.some(f=>!signerPaths.includes(f.path)||!sha(f.sha)||Object.keys(f).sort().join(',')!=='path,sha'))return undefined;
+ return {pr:p.pr,base:signerBase,stable:signerStable,version:'0.9.85.616',baseVersion:'0.9.85.615',publisher:49569459829,installer:49575470231,source:49563187131,
+  publisherPath:'.github/workflows/release-train-preflight.yml',publisherHead:'027c60276f08b52258e17f6dc230289a0a5453b3',publisherBranch:'chatgpt/v0.9.85.562-protected-recovery',publisherEvent:'workflow_dispatch',
+  branch:'codex/v0.9.85.616-native-signer-predeploy-recovery',workflow:'d5c0667f66d7dbd864a7becf0043335a579d3cf7',fileCount:signerPaths.length,qualificationOnly:true};
+}
+export function requireSignerPinBeforeMutation(m){
+ if(signerQualificationScope(m)&&!workerContext(m))fail('SIGNER_OWNER_PIN_MISSING');
+}
 function workerContext(m,stable){
+ if(signerQualificationScope(m))return signerQualificationContext(m,stable,pins(m));
  return workerIncidents.find(i=>m.operation==='recover'&&m.pr===i.pr&&m.baseSha===i.base&&(stable===undefined||stable===i.stable));
 }
 export function workerSourceWorkflowBlob(m){return workerContext(m)?.workflow;}
@@ -71,7 +100,7 @@ function browserRecoveryRead(api,m,incident,synthetic){
 }
 function pins(m){
  const record=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url),'utf8'));
- return m.pr===1207?record.browserPredeploy:m.pr===1198?record.independentPages:m.pr===1196?record.independent:record;
+ return signerQualificationScope(m)?record.signerPredeploy:m.pr===1207?record.browserPredeploy:m.pr===1198?record.independentPages:m.pr===1196?record.independent:record;
 }
 // Preserve the runner's existing HTTPS transport, never production identity,
 // credentials, Git injection or certificate-verification bypass settings.
@@ -84,13 +113,14 @@ export function nativeCandidateEnvironment(parent,home){
  }
  return {...Object.fromEntries(allowed.filter(k=>typeof parent[k]==='string'&&parent[k]).map(k=>[k,parent[k]])),HOME:home,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null',GIT_TERMINAL_PROMPT:'0'};
 }
+export const signerFailureCodes=new Set(['ADAPTER','ARTIFACT','ARTIFACT_INVENTORY','CANDIDATE_CONTEXT','CANDIDATE_DRIFT','CANDIDATE_FILES','CANDIDATE_PIN','CANDIDATE_PR','CANDIDATE_TREE','CHRONOLOGY','CLAIM_POLICY','CLAIM_REF','CLAIM_SIGNATURE','COMPETING_INSTALLER','HISTORY','JOBS','JOB_OUTCOME','MERGE','ORIGINAL_PR','PREVIOUS_APPROVAL','READBACK_DRIFT','REFS','ROOT_PIN_BLOB','ROOT_PIN_FILE','ROOT_PIN_JSON','ROOT_POLICY','RUN','SIGNER','SIGNER_LOG','SNAPSHOT_SIZE','STEP'].map(s=>'MID_616_SIGNER_'+s));
 export function nativeRecoveryDiagnostic(stage,error){
  if(!['candidate_checkout','collector_import','artifact_download','full_ab_evidence'].includes(stage))throw Error('MID_RECOVERY_WORKER_DIAGNOSTIC_STAGE');
  const stderr=typeof error?.stderr==='string'?error.stderr:Buffer.isBuffer(error?.stderr)?error.stderr.toString('utf8'):'';
  const http=stderr.match(/\bHTTP ([1-5][0-9]{2})\b/),message=typeof error?.message==='string'?error.message:'';
  const git=nativeGitDiagnostic(error);
  const family=/^MID_(?:NATIVE_REPAIR|NATIVE_COUNTERRELEASE|PREMERGE_AB|PROTECTED_AB)_/.exec(message)?.[0]??(message.startsWith('Gate parity observation rejected:')?'GATE_PARITY':null);
- return {schema:'mid.native-recovery-diagnostic.v1',stage,errorClass:['Error','TypeError','RangeError','SyntaxError'].includes(error?.name)?error.name:'OTHER',code:['ENOENT','EACCES','ENOBUFS','ETIMEDOUT','ERR_MODULE_NOT_FOUND'].includes(error?.code)?error.code:null,status:Number.isInteger(error?.status)&&error.status>=0&&error.status<=255?error.status:null,httpStatus:http?Number(http[1]):null,...(git?{gitOperation:git.operation,gitCause:git.cause}:{}),reason:git?'GIT':(ownerABFailureCodes.has(message)||['MID_RECOVERY_REQUEST','MID_RECOVERY_REQUEST_LIMIT','MID_RECOVERY_REQUEST_BUDGET','MID_RECOVERY_REQUEST_PATH','MID_RECOVERY_REQUEST_METHOD'].includes(message))?message:/Could not resolve host/.test(stderr)?'DNS':/SSL certificate problem/.test(stderr)?'TLS':/Failed to connect/.test(stderr)?'CONNECTION':/unknown flag/.test(stderr)?'CLI_CAPABILITY':family};
+ return {schema:'mid.native-recovery-diagnostic.v1',stage,errorClass:['Error','TypeError','RangeError','SyntaxError'].includes(error?.name)?error.name:'OTHER',code:['ENOENT','EACCES','ENOBUFS','ETIMEDOUT','ERR_MODULE_NOT_FOUND'].includes(error?.code)?error.code:null,status:Number.isInteger(error?.status)&&error.status>=0&&error.status<=255?error.status:null,httpStatus:http?Number(http[1]):null,...(git?{gitOperation:git.operation,gitCause:git.cause}:{}),reason:git?'GIT':(ownerABFailureCodes.has(message)||signerFailureCodes.has(message)||['MID_RECOVERY_REQUEST','MID_RECOVERY_REQUEST_LIMIT','MID_RECOVERY_REQUEST_BUDGET','MID_RECOVERY_REQUEST_PATH','MID_RECOVERY_REQUEST_METHOD'].includes(message))?message:/Could not resolve host/.test(stderr)?'DNS':/SSL certificate problem/.test(stderr)?'TLS':/Failed to connect/.test(stderr)?'CONNECTION':/unknown flag/.test(stderr)?'CLI_CAPABILITY':family};
 }
 async function nativePhase(stage,run){try{return await run();}catch(e){const error=nativeGitError(e);console.error(JSON.stringify(nativeRecoveryDiagnostic(stage,error)));throw error;}}
 // Legacy manifest field failedBotRunId binds the ONE original successful
@@ -142,27 +172,82 @@ export function verifyBrowserIsolationNativeAB(jobs,{runId,attempt,headSha}){
  if(steps.length!==1||(!Number.isSafeInteger(step?.number)||step.number<1)||step.status!=='completed'||step.conclusion!=='success')fail('BROWSER_ISOLATION');
  return {jobId:job.id,step:step.number};
 }
-export async function nativeRecoveryPlan(api,m,host,pr,synthetic,{load=candidate,pinned=pins(m),collect=collectOwnerPremergeABAdmission}={}){
+// The candidate's single boundary does not grant qualification. Only this
+// protected root uses it inside the existing double-read A/B collector;
+// complete matching boundaries are enforced again before returning the plan.
+export function signerBoundaryProbe(observe,{m,host,synthetic,tree,stable}){
+ if(typeof observe!=='function')fail('SIGNER_BOUNDARY_ADAPTER');
+ let first,reads=0;
+ const digest=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
+ return {
+  probe:async args=>{
+   if(reads>=2||args.head!==m.headSha||args.synthetic!==synthetic||args.prNumber!==m.pr||args.event!=='pull_request')fail('SIGNER_BOUNDARY_CONTEXT');
+   const b=await observe({...args,boundaryOrder:reads===0?'start':'finish'});
+   if(b?.schema!=='mid.signer-native-repair-boundary.v1'||b.main!==m.baseSha||b.stable!==stable||b.head!==m.headSha||b.synthetic!==synthetic||b.rootSha!==host.rootSha||b.treeSha!==tree||b.prNumber!==m.pr||b.draft!==false||b.readCount!==31||!digest(b.candidateObservationSha256)||b.incidentObservationSha256!=='0d0773cc347b30e3fb7d70a5f9d8c210323e390d2537c1ae8711dbda971ea4c6'||b.qualificationOnly!==false||b.releaseAuthorized!==false||b.writeAuthorized!==false)fail('SIGNER_BOUNDARY_PROOF');
+   if(reads===0)first=structuredClone(b);
+   else if(JSON.stringify(first)!==JSON.stringify(b))fail('SIGNER_BOUNDARY_DRIFT');
+   reads++;
+   // Compatibility projection only for the existing read-only collector.
+   // No caller can obtain the paired proof before finish() succeeds.
+   return {...b,schema:'mid.native-repair-admission.v1',qualificationOnly:true};
+  },
+  finish:()=>{
+   if(reads!==2)fail('SIGNER_BOUNDARY_PAIR');
+   return {schema:'mid.signer-paired-boundary.v1',candidateObservationSha256:first.candidateObservationSha256,incidentObservationSha256:first.incidentObservationSha256,rootSha:first.rootSha,readCount:62,releaseAuthorized:false,writeAuthorized:false};
+  }
+ };
+}
+// Bound the second and third inspections to the exact already observed A/B
+// run inventory. Fail before expensive superseded scans on genuine drift;
+// no stale success is reused and every accepted native run is read again.
+export function signerPinnedABGet(read,head,expected){
+ if(!expected)return read;
+ const path='actions/runs?head_sha='+head+'&per_page=100';
+ const pairs=[...expected.supersededRuns,[expected.abRunId,expected.abAttempt]].sort((a,b)=>a[0]-b[0]);
+ return async p=>{
+  const result=await read(p);
+  if(p===path){
+   const rows=result?.workflow_runs;
+   if(!Array.isArray(rows)||result.total_count!==rows.length)fail('SIGNER_AB_INVENTORY');
+   const actual=rows.filter(r=>r.path==='.github/workflows/build-parity-qualification.yml'||r.workflow_id===401926482).map(r=>[r.id,r.run_attempt]).sort((a,b)=>a[0]-b[0]);
+   if(JSON.stringify(actual)!==JSON.stringify(pairs))fail('SIGNER_AB_INVENTORY_DRIFT');
+  }
+  return result;
+ };
+}
+export async function nativeRecoveryPlan(api,m,host,pr,synthetic,{load=candidate,pinned=pins(m),collect=collectOwnerPremergeABAdmission,signerExpected}={}){
  const incident=workerContext(m);if(!incident)fail('CONTEXT');
+ if(incident.qualificationOnly){
+  if(typeof api.readBotLog!=='function')fail('SIGNER_LOG');
+  const log=await api.readBotLog(152653340015);
+  if(typeof log!=='string'||Buffer.byteLength(log)>4*1024*1024||log.split(/\r?\n/).filter(l=>l==='2026-12-15T15:26:28.8080674Z MID_INSTALLER_REUSE_ARTIFACT').length!==1)fail('SIGNER_LOG');
+ }
  const files=await read(api,'pulls/'+m.pr+'/files?per_page=100');
  validateNativeCandidatePins(m,pr,files,pinned);
  const code=await load(m),dependencies=await nativePhase('collector_import',async()=>({...await code.import('tools/ci/native-repair-admission.mjs'),...await code.import('tools/ci/protected-build-ab.mjs')}));
+ const paired=incident.qualificationOnly?signerBoundaryProbe(dependencies.observeSignerCandidate,{m,host,synthetic:synthetic.sha,tree:pinned.treeSha,stable:incident.stable}):null;
+ if(paired)dependencies.qualifyNativeRepair=paired.probe;
  const snapshot={schema:'mid.merge-outcome-snapshot.v1',scope:{schema:'mid.merge-outcome-scope.v1',number:m.pr,headSha:m.headSha,baseSha:m.baseSha,workflowSha:m.baseSha,branch:pr.head.ref,botRunId:m.failedBotRunId,botAttempt:1},syntheticSha:synthetic.sha,treeSha:synthetic.tree.sha,stableSha:incident.stable};
  const download=async id=>{
   if(!Number.isSafeInteger(id)||id<1)fail('ARTIFACT_ID');
   if(!downloads.has(id))downloads.set(id,nativePhase('artifact_download',()=>code.run('gh',['api','--hostname','github.com',repo('actions/artifacts/'+id+'/zip')],{encoding:null,timeout:60000,maxBuffer:40*1024*1024+1,stdio:['ignore','pipe','pipe']})));
   return downloads.get(id);
  };
- const ab=await nativePhase('full_ab_evidence',async()=>{const ab=await collect({snapshot,dependencies,root:code.dir,get:browserRecoveryRead(api,m,incident,synthetic),download,invoke:code.run,stage:'pre_merge',nativeRecovery:true});
+ const reader=browserRecoveryRead(api,m,incident,synthetic);
+ const get=paired?signerPinnedABGet(reader,m.headSha,signerExpected):reader;
+ const ab=await nativePhase('full_ab_evidence',async()=>{const ab=await collect({snapshot,dependencies,root:code.dir,get,download,invoke:code.run,stage:'pre_merge',nativeRecovery:true});
  if(ab.schema!=='mid.premerge-ab-admission.v1'||ab.repository!==REPO||ab.repositoryId!==1305110795||ab.stage!=='pre_merge'||ab.applicable!==true||ab.exactPayloadBytesVerified!==true||ab.version!==incident.version||ab.sourceTree!==pinned.treeSha||!Number.isSafeInteger(ab.runId)||ab.runId<1||!Number.isSafeInteger(ab.attempt)||ab.attempt<1||ab.attempt>20||ab.ab?.state!=='FULL_REGRESSION_AB_OBSERVED'||ab.ab.slotsPerArm!==10||!Number.isSafeInteger(ab.ab.testExecutions)||ab.ab.testExecutions<1||ab.snapshot?.treeSha!==pinned.treeSha||ab.snapshot.scope.headSha!==m.headSha||ab.releaseAuthorized!==false||ab.reuseAuthorized!==false)fail('AB');return ab;});
- if(incident.pr===1207){
+ const signerProof=paired?{...paired.finish(),supersededRuns:ab.supersededRuns.map(r=>[r.runId,r.attempt]).sort((a,b)=>a[0]-b[0])}:null;
+ if(signerProof&&(signerProof.supersededRuns.length>7||new Set(signerProof.supersededRuns.map(x=>x[0])).size!==signerProof.supersededRuns.length||signerProof.supersededRuns.some(x=>x.some(n=>!Number.isSafeInteger(n)||n<1))))fail('SIGNER_AB_INVENTORY');
+ if(incident.pr===1207||signerProof){
   const [run,jobs]=await Promise.all([read(api,'actions/runs/'+ab.runId),read(api,'actions/runs/'+ab.runId+'/attempts/'+ab.attempt+'/jobs?per_page=100')]);
   if(run.id!==ab.runId||run.run_attempt!==ab.attempt||run.head_sha!==m.headSha||run.status!=='completed'||run.conclusion!=='success')fail('BROWSER_ISOLATION');
   verifyBrowserIsolationNativeAB(jobs,{runId:ab.runId,attempt:ab.attempt,headSha:m.headSha});
  }
- return {kind:'verified-native-predeploy',stableSha:incident.stable,headSha:m.headSha,treeSha:pinned.treeSha,sourceRunId:m.sourceRunId,abRunId:ab.runId,abAttempt:ab.attempt,sourceTree:ab.sourceTree,rootSha:host.rootSha};
+ return {kind:'verified-native-predeploy',stableSha:incident.stable,headSha:m.headSha,treeSha:pinned.treeSha,sourceRunId:m.sourceRunId,abRunId:ab.runId,abAttempt:ab.attempt,sourceTree:ab.sourceTree,rootSha:host.rootSha,...(signerProof?{signerProof}:{})};
 }
 export async function reserveNativeSource(api,m,host,token,{load=candidate}={}){
+ requireSignerPinBeforeMutation(m);
  const incident=workerContext(m);if(!incident)fail('CONTEXT');
  const code=await load(m),{acquireAtomicClaim,githubClaimTransport}=await code.import('tools/ci/cd-atomic-claim.mjs');
  const transport=githubClaimTransport({token,baseSha:m.baseSha});
@@ -172,6 +257,7 @@ export async function reserveNativeSource(api,m,host,token,{load=candidate}={}){
  return result;
 }
 export async function dispatchNativeRecovery(api,m,host,mergeSha,token,{load=candidate,pinned=pins(m),receiptDir=process.env.RUNNER_TEMP,expectedSourceAttempt}={}){
+ requireSignerPinBeforeMutation(m);
  const incident=workerContext(m);if(!incident)fail('CONTEXT');
  const code=await load(m),{dispatchNativeInstallerOnce}=await code.import('tools/ci/native-installer-dispatch.mjs'),{acquireAtomicClaim,githubClaimTransport}=await code.import('tools/ci/cd-atomic-claim.mjs');
  const source=await read(api,'actions/runs/'+m.sourceRunId);
