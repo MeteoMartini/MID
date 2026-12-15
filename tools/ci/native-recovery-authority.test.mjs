@@ -177,3 +177,12 @@ for(const [field,value] of [['path','.github/workflows/agent-source-release.yml'
  const f=pagesRecoveryFixture();f.data['actions/runs/'+pagesIncident.publisher][field]=value;
  await assert.rejects(verifyNativeRecoveryAuthority(f),/FAILED_PUBLISHER/);
 });
+
+import {browserIncident} from './browser-predeploy-recovery.mjs';
+test('.616 predeploy original successful publisher and failed Installer bind actual new owner approval',async()=>{
+ const f=workerAuthorityFixture(browserIncident,browserIncident.version);
+ const result=await verifyNativeRecoveryAuthority({...f,requireRunning:true});
+ assert.equal(result.stableSha,browserIncident.stable);assert.equal(result.releaseAuthorized,false);
+ const wrong=workerAuthorityFixture(browserIncident,browserIncident.version);wrong.identity.sourceRunId=browserIncident.source;
+ await assert.rejects(verifyNativeRecoveryAuthority(wrong),/MID_NATIVE_RECOVERY_SHAPE/);
+});

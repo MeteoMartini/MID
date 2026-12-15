@@ -672,6 +672,7 @@ jobs:
       contents: read
       actions: read
       attestations: read
+      packages: read
     strategy:
       fail-fast: false
       matrix:
@@ -784,7 +785,11 @@ jobs:
       - name: Verpflichtende Browserlaufzeiten separat vorbereiten
         if: matrix.shard == 'heavy-browser-state'
         timeout-minutes: 10
-        run: node scripts/prepare-browser-runtimes.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MID_REGRESSION_SHARD: ${{ matrix.shard }}
+          MID_MAP_QA_SHARD: ${{ matrix.map_group }}
+        run: node scripts/run-installer-browser-state.mjs prepare
 
       - name: Gemeinsame MID-Build-Eingaben laden
         shell: bash
@@ -826,7 +831,11 @@ jobs:
           if [ "${{ steps.installer_reuse.outputs.reuse }}" != 'true' ]; then
             npm run build
           fi
-          npm run test:regressions
+          if [ "$MID_REGRESSION_SHARD" = 'heavy-browser-state' ]; then
+            node scripts/run-installer-browser-state.mjs test
+          else
+            npm run test:regressions
+          fi
       - name: Laufzeitbericht ohne Freigabewirkung speichern
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

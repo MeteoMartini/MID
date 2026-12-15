@@ -1,3 +1,4 @@
+import {browserIncident} from './browser-predeploy-recovery.mjs';
 import {workerIncident,independentWorkerIncident,independentPagesIncident} from './worker-counterrelease-admission.mjs';
 // Typed, incident-scoped binding for the existing owner-approved recovery root.
 // A successful read never grants merge, claim, retry, dispatch or release authority.
@@ -9,6 +10,7 @@ export const NATIVE_COUNTERRELEASE_MAIN='92304ec4639aeeb4c1ac5c98d786df2d330cc9d
 export const NATIVE_607_BASE='a00739ef38c4b976a2eab23265c60161b4d2a430';
 export const isConsumedSourceRecovery=identity=>identity?.pr===1181&&identity.version==='0.9.85.607'&&identity.baseSha===NATIVE_607_BASE;
 function matchWorkerIncident(identity){
+ if(identity?.pr===browserIncident.pr&&identity.version===browserIncident.version&&identity.baseSha===browserIncident.main)return browserIncident;
  if(identity?.pr===workerIncident.pr&&identity.version==='0.9.85.609'&&identity.baseSha===workerIncident.main)return workerIncident;
  if(identity?.pr===independentWorkerIncident.pr&&identity.version==='0.9.85.612'&&identity.baseSha===independentWorkerIncident.main)return independentWorkerIncident;
  if(identity?.pr===independentPagesIncident.pr&&identity.version===independentPagesIncident.version&&identity.baseSha===independentPagesIncident.main)return independentPagesIncident;

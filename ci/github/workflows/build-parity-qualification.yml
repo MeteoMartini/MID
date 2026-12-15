@@ -133,7 +133,11 @@ jobs:
   ab_base:
     name: Aktuelle geschützte A/B-Basis prüfen
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+      attestations: read
     steps:
       - name: Exakten lesenden Recovery-Prüfer laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -198,6 +202,18 @@ jobs:
             expected="$base"; if [ "$branch" = mid-stable ]; then expected="$stable_base"; fi
             gh api --hostname github.com --method GET "repos/$GITHUB_REPOSITORY/branches/$branch" | jq -e --arg branch "$branch" --arg base "$expected" '.name==$branch and .protected==true and .commit.sha==$base' >/dev/null
           done
+
+      - name: Exakte read-only Browserisolierung auf nativem Runner qualifizieren
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 1207
+        timeout-minutes: 13
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MID_REGRESSION_SHARD: heavy-browser-state
+          MID_MAP_QA_SHARD: ''
+        run: |
+          set -euo pipefail
+          node --test tools/ci/installer-browser-isolation.test.mjs tools/recovery/predeploy-616-observe.test.mjs tools/ci/browser-predeploy-recovery.test.mjs
+          node scripts/run-installer-browser-state.mjs qualify
 
   independent_build:
     needs: ab_base
