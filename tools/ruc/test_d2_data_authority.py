@@ -232,6 +232,37 @@ class ConsumerIntegrationTests(unittest.TestCase):
                 resolve_downloaded(self.policy,{**selected,**patch_fields},D,E,self.approval,self.get())
         with self.assertRaises(ValueError):resolve_downloaded(self.policy,selected,D,E,self.approval,self.get(data_head=E))
 
+    def test_cold_client_rejects_replayed_older_success_and_attempt(self):
+        from d2_authority_consumer import select_for_policy,resolve_downloaded
+        selected=select_for_policy(self.policy,D,E,self.get())
+        older={**RUN,'workflow_id':999}
+        for latest in ({**older,'id':124}, {**older,'run_attempt':2}):
+            rows=[latest] if latest['id']==older['id'] else [older,latest]
+            with self.subTest(latest=latest['id'],attempt=latest['run_attempt']):
+                with self.assertRaisesRegex(ValueError,'no longer latest'):
+                    resolve_downloaded(self.policy,selected,D,E,self.approval,self.get(rows=rows))
+
+    def test_success_inventory_transition_blocks_instead_of_falling_back(self):
+        from d2_authority_consumer import select_for_policy,resolve_downloaded
+        older={**RUN,'workflow_id':999}
+        newer={**older,'id':124}
+        def growing():
+            reader=self.get()
+            calls=0
+            def read(path):
+                nonlocal calls
+                if '/runs?branch=main&status=success' in path:
+                    calls+=1
+                    return {'total_count':1,'workflow_runs':[older]} if calls==1 else {
+                        'total_count':2,'workflow_runs':[older,newer]}
+                return reader(path)
+            return read
+        with self.assertRaisesRegex(ValueError,'inventory changed'):
+            select_for_policy(self.policy,D,E,growing())
+        selected=select_for_policy(self.policy,D,E,self.get())
+        with self.assertRaisesRegex(ValueError,'latest selection changed'):
+            resolve_downloaded(self.policy,selected,D,E,self.approval,growing())
+
     def test_actual_consumer_context_rechecks_exact_artifact_and_signed_index(self):
         from unittest.mock import patch
         from admit_d2_native_pages import verify_native_source_signature

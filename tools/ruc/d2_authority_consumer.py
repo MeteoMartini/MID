@@ -105,9 +105,7 @@ def verify_workflow(get: Callable, policy: Policy) -> int:
     return policy.workflow_id
 
 
-def select_data(policy: Policy, data_sha: str, get: Callable) -> dict:
-    require_protected_data_main(get, data_sha)
-    wid = verify_workflow(get, policy)
+def observe_success_inventory(data_sha: str, get: Callable) -> tuple[list[dict], tuple]:
     prefix = f'repos/{DATA}/actions/workflows/{WORKFLOW}/runs'
     inventory = get(prefix+'?branch=main&status=success&per_page=24')
     rows = inventory.get('workflow_runs')
@@ -116,17 +114,40 @@ def select_data(policy: Policy, data_sha: str, get: Callable) -> dict:
             or any(not isinstance(r,dict) or not positive(r.get('id')) for r in rows)
             or len({r['id'] for r in rows}) != len(rows)):
         raise ValueError('Incomplete independent D2 workflow run inventory')
-    current = [r for r in rows if r.get('head_sha') == data_sha]
+    # Bind all returned run identities, not mutable timing fields. A new success
+    # or attempt, removed run, or cross-authority drift must not silently reuse
+    # an older selection, including on a cold consumer without local state.
+    fingerprint = (inventory['total_count'], tuple(sorted(
+        (r['id'], r.get('run_attempt'), r.get('head_sha'), r.get('workflow_id'),
+         r.get('path'), r.get('event'), r.get('head_branch'),
+         r.get('status'), r.get('conclusion'),
+         (r.get('repository') or {}).get('id'),
+         (r.get('head_repository') or {}).get('id')) for r in rows)))
+    return [r for r in rows if r.get('head_sha') == data_sha], fingerprint
+
+
+def current_caller(policy: Policy, data_sha: str, get: Callable) -> tuple[int, CallerAuthority | None, tuple]:
+    require_protected_data_main(get, data_sha)
+    wid = verify_workflow(get, policy)
+    current, inventory = observe_success_inventory(data_sha, get)
     if not current:
-        require_protected_data_main(get, data_sha)
-        return {'available':False,'reason':'no successful independent D2 approval for exact Data Main'}
+        return wid, None, inventory
     row = max(current, key=lambda x:x['id'])
     caller = CallerAuthority(policy.signer_sha,data_sha,row['id'],row.get('run_attempt'))
     validate_caller(row,caller)
     if row.get('workflow_id') != wid:
         raise ValueError('Independent D2 inventoried workflow differs from promoted pin')
-    result = resolve_data_d2_artifact(get,caller,wid)
-    require_protected_data_main(get,data_sha)
+    return wid, caller, inventory
+
+
+def select_data(policy: Policy, data_sha: str, get: Callable) -> dict:
+    wid, caller, before = current_caller(policy, data_sha, get)
+    result = resolve_data_d2_artifact(get,caller,wid) if caller is not None else None
+    wid_after, caller_after, after = current_caller(policy, data_sha, get)
+    if (wid_after,caller_after,after) != (wid,caller,before):
+        raise ValueError('Independent D2 successful run inventory changed; no older fallback')
+    if caller is None:
+        return {'available':False,'reason':'no successful independent D2 approval for exact Data Main'}
     # No unrelated older artifact fallback when a current purported success is invalid.
     return {'available':True,'repository':DATA,**result}
 
@@ -158,9 +179,10 @@ def resolve_downloaded(policy: Policy, selected: dict, data_sha: str, science_sh
                         'repository':MID,**expected}:
             raise ValueError('Legacy D2 artifact selection changed')
         return science_sha,None
-    require_protected_data_main(get,data_sha)
-    wid = verify_workflow(get,policy)
+    wid, current, inventory = current_caller(policy,data_sha,get)
     caller = CallerAuthority(policy.signer_sha,data_sha,selected['runId'],selected.get('runAttempt'))
+    if current != caller:
+        raise ValueError('Independent D2 selection is no longer latest for exact Data Main')
     actual = resolve_data_d2_artifact(get,caller,wid)
     if selected != {'schema':SELECTION,'mode':policy.mode,'consumerScienceSha':science_sha,
                     'available':True,'repository':DATA,**actual}:
@@ -178,6 +200,8 @@ def resolve_downloaded(policy: Policy, selected: dict, data_sha: str, science_sh
         raise ValueError('Original science Git identity invalid')
     science = ScienceSource(signed_science,commit.get('tree',{}).get('sha'))
     preserve_science(get,science)
+    if current_caller(policy,data_sha,get) != (wid,caller,inventory):
+        raise ValueError('Independent D2 latest selection changed during archive admission')
     authority = Authority(policy.signer_sha,data_sha,science,caller.run_id,caller.run_attempt)
     return science.commit, DataD2Admission(authority,wid,actual['artifactId'],actual['artifactDigest'],get)
 

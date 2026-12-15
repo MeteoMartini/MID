@@ -26,3 +26,19 @@ permission approval before activation. Existing D2 schedule remains.
 The local verifier fixture is not a real Sigstore certificate test; the
 native end-to-end cryptographic probe, full original reconstruction and
 consumer/rollback acceptance remain mandatory. No change to public model data.
+
+### Cold-consumer provenance recheck (dormant)
+The exact current protected Data Main's independently signed successful-run
+inventory is now observed before and after original artifact selection.
+The selected run/attempt is reselected from the actual current successful
+inventory before and after downloaded-archive science verification. An older
+valid selection cannot be replayed by a new/cold consumer when a newer
+eligible run or attempt exists; inventory drift fails closed, never falling
+back to an older or legacy authority. The original signer, subject, artifact,
+digest, science, staleness and protected Main checks remain mandatory.
+This is selection monotonicity within an exact Data Main epoch, NOT proof
+that an original meteorological D2 model time is monotone across different
+publisher epochs or that live original Sigstore signing works. The existing
+policy remains legacy-only pending genuine App Stable, Data native signer
+and original data/rollback acceptance. New tests include replay and live
+inventory drift negative fixtures; no producer/schedule or permission change.
