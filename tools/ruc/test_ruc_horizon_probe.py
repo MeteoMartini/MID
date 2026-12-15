@@ -1,5 +1,7 @@
 import unittest
 from ruc_horizon_probe import verify_hourly_listing,select_probes
+# Execute the standalone diagnostic tests in the existing exact Source suite.
+from test_ruc_probe_core_identity import ProbeCoreIdentityTests
 class HorizonListingTests(unittest.TestCase):
  def files(self,hours=27):return [f'https://opendata.dwd.de/PT{h:03d}H00M.grib2' for h in range(hours+1)]
  def test_complete_native_hours(self):self.assertEqual(verify_hourly_listing(self.files(),27),28)

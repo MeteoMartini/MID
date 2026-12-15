@@ -16,6 +16,7 @@ from build_ruc_bundle import (PARAM_MAP,collect_parameter,hourly_targets,load_na
 from meteo_integrity import validate_core_fields
 from ruc_pack import DEFAULT_FIELDS,pack_cell_major,write_meta
 from ruc_map_candidate import build_candidate
+from ruc_probe_core_identity import packed_core_identity
 
 
 def verify_hourly_listing(files,hours):
@@ -59,7 +60,9 @@ def probe_run(run,work,output,hours=27,admission=False):
  (source/'deterministic.bin').write_bytes(pack_cell_major(fields,DEFAULT_FIELDS))
  grid=build_lookup(lats,lons,source)
  objects={name:file_info(source/name) for name in ('deterministic.bin','lookup.bin')}
- write_meta(source/'latest.json',run=run,times=[t.strftime('%Y-%m-%dT%H:%M') for t in targets],point_count=point_count,specs=DEFAULT_FIELDS,grid=grid,deterministic_key='runs/probe/deterministic.bin',eps_key=None,lookup_key='runs/probe/lookup.bin',objects=objects)
+ valid_times=[t.strftime('%Y-%m-%dT%H:%M') for t in targets]
+ core_identity=packed_core_identity(source/'deterministic.bin',point_count=point_count,valid_times=valid_times,field_names=[s.name for s in DEFAULT_FIELDS],expected_sha256=objects['deterministic.bin']['sha256'])
+ write_meta(source/'latest.json',run=run,times=valid_times,point_count=point_count,specs=DEFAULT_FIELDS,grid=grid,deterministic_key='runs/probe/deterministic.bin',eps_key=None,lookup_key='runs/probe/lookup.bin',objects=objects)
  # The three-run existing preflight also proves all nine new real components.
  from build_ruc_synoptic_fields import build as build_composites
  composites=build_composites(source,stage,output/'composites',hours,composites_plan)
@@ -69,7 +72,7 @@ def probe_run(run,work,output,hours=27,admission=False):
   from ruc_map_admission_probe import probe_admission
   admission_proof=probe_admission(source,work)
  metrics={name:{'min':float(np.nanmin(values)),'max':float(np.nanmax(values))} for name,values in fields.items()}
- return {'run':run,'hours':hours,'rucCompositeFrames':len(composites['model']['frames']),'rucCompositeSources':len(composites['origins']),'nativePointCount':point_count,'hourlyInventory':inventory,'sourceGribFiles':origins,'coverage':coverage,'extrema':metrics,'deterministicBytes':objects['deterministic.bin']['bytes'],'additionalCoreBytesVs14':point_count*max(0,hours-14)*len(DEFAULT_FIELDS)*2,'mapCandidateBytes':candidate['candidateBytes'],'mapIndexSha256':file_info(output/'maps'/'index.json')['sha256'],'sourceManifestSha256':candidate['sourceManifestSha256'],'durationSeconds':round(time.monotonic()-start,2),'mapAdmissionFixture':admission_proof,'nativeHourlyVerified':True,'epsVerified':False,'readyForProduction':False}
+ return {'run':run,'hours':hours,'rucCompositeFrames':len(composites['model']['frames']),'rucCompositeSources':len(composites['origins']),'nativePointCount':point_count,'hourlyInventory':inventory,'sourceGribFiles':origins,'coverage':coverage,'extrema':metrics,'deterministicBytes':objects['deterministic.bin']['bytes'],'sourceCoreIdentity':core_identity,'additionalCoreBytesVs14':point_count*max(0,hours-14)*len(DEFAULT_FIELDS)*2,'mapCandidateBytes':candidate['candidateBytes'],'mapIndexSha256':file_info(output/'maps'/'index.json')['sha256'],'sourceManifestSha256':candidate['sourceManifestSha256'],'durationSeconds':round(time.monotonic()-start,2),'mapAdmissionFixture':admission_proof,'nativeHourlyVerified':True,'epsVerified':False,'readyForProduction':False}
 
 
 def _probe_candidate(run,root,admission):
