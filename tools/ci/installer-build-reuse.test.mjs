@@ -7,6 +7,7 @@ import {execFileSync} from 'node:child_process';
 import {mkdtemp,readFile,readdir,rm,writeFile,symlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
+import {INSTALLER_SNAPSHOT_MAX,parseInstallerSourceSnapshot,parseInstallerSnapshot} from './protected-installer-payload.mjs';
 import {installerNativeContext} from './installer-reuse-native.mjs';
 import {decodeInstallerJsonArchive,verifyInstallerPayloadArchive} from './installer-reuse-transport.mjs';
 import {INSTALLER_BUILD_STEPS,inspectInstallerBuildProducer,installerSnapshotSourceInventory,verifyCapturedInstallerBuild,createInstallerBuildEvidence,validateInstallerBuildEvidence,verifyInstallerReuseSignature,installerReuseVerificationArgs,compareInstallerConsumerInputs,collectInstallerBuildEvidence} from './installer-build-reuse.mjs';
@@ -62,9 +63,46 @@ for(const [name,mutate] of [
  ['reordered steps',f=>f.native.jobs.jobs[0].steps[7].number=1],['overlapping capture',f=>f.native.jobs.jobs[0].steps[6].completed_at=t(20)],
  ['incomplete artifacts',f=>f.native.artifacts.total_count++],['expired payload',f=>f.native.artifacts.artifacts[2].expired=true],
  ['wrong digest type',f=>f.native.artifacts.artifacts[2].digest=[f.native.artifacts.artifacts[2].digest]],['wrong artifact sha',f=>f.native.artifacts.artifacts[0].workflow_run.head_sha='d'.repeat(40)],
- ['late replaced capture',f=>f.native.artifacts.artifacts[0].created_at=t(24)],['oversized snapshot',f=>f.native.artifacts.artifacts[3].size_in_bytes=41943041],
+ ['late replaced capture',f=>f.native.artifacts.artifacts[0].created_at=t(24)],['oversized snapshot',f=>f.native.artifacts.artifacts[3].size_in_bytes=INSTALLER_SNAPSHOT_MAX+1],
+ ['oversized web payload',f=>f.native.artifacts.artifacts[2].size_in_bytes=41943041],
+ ['oversized capture',f=>f.native.artifacts.artifacts[0].size_in_bytes=262145],
+ ['oversized build',f=>f.native.artifacts.artifacts[1].size_in_bytes=2097153],
  ['duplicate names',f=>f.native.artifacts.artifacts[1].name=f.native.artifacts.artifacts[0].name]
 ])test('native producer refuses '+name,()=>{const f=fixture();mutate(f);assert.throws(()=>inspectInstallerBuildProducer(f.native,ctx));});
+test('snapshot metadata and signed evidence share a separate resource envelope',()=>{
+ for(const size of [41953332,INSTALLER_SNAPSHOT_MAX]){
+  const f=fixture();f.native.artifacts.artifacts[3].size_in_bytes=size;
+  assert.equal(inspectInstallerBuildProducer(f.native,ctx).artifacts.snapshot.size,size);
+  const r=createInstallerBuildEvidence(f.args);r.observation.artifacts.snapshot.size=size;
+  assert.equal(validateInstallerBuildEvidence(r,Date.parse(t(61))),r);
+  for(const [kind,bad] of [['inputs',262145],['build',2097153],['payload',41943041],['snapshot',INSTALLER_SNAPSHOT_MAX+1]]){
+   const b=clone(r);b.observation.artifacts[kind].size=bad;
+   assert.throws(()=>validateInstallerBuildEvidence(b,Date.parse(t(61))),/EVIDENCE_ARTIFACT/);
+  }
+ }
+});
+test('actual archive above former 40 MiB ceiling passes both independent snapshot readers',()=>{
+ const raw=execFileSync('python3',['-I','-S','-c',String.raw`
+import gzip,hashlib,io,json,sys,tarfile,zipfile
+tar=io.BytesIO();inventory={}
+with tarfile.open(fileobj=tar,mode='w') as t:
+ for name,data in [('large.bin',bytes(41*1024*1024)),('dist/mid-build-identity.json',b'{}'),('MID_IOS_STATUS.json',b'{}')]:
+  info=tarfile.TarInfo(name);info.size=len(data);t.addfile(info,io.BytesIO(data));inventory[name]=hashlib.sha256(data).hexdigest()
+archive=gzip.compress(tar.getvalue(),compresslevel=0,mtime=0)
+with zipfile.ZipFile(sys.stdout.buffer,'w',zipfile.ZIP_STORED) as z:
+ z.writestr('release.tar.gz',archive)
+ z.writestr('manifest.json',json.dumps({'schema':1,'event':sys.argv[1],'archiveSha256':hashlib.sha256(archive).hexdigest(),'files':inventory}))
+`,SHA],{timeout:15000,maxBuffer:44*1024*1024,stdio:['ignore','pipe','pipe']});
+ assert.ok(raw.length>41943040);
+ const meta={size:raw.length,digest:'sha256:'+h(raw),packageSha:SHA};
+ const web=parseInstallerSnapshot(raw,meta),source=parseInstallerSourceSnapshot(raw,meta);
+ assert.equal(web.snapshotFiles,3);assert.equal(source.snapshotFiles,3);
+ assert.deepEqual(web.files,source.files);assert.equal(web.snapshotArchiveSha256,source.snapshotArchiveSha256);
+});
+test('both snapshot readers reject an oversized archive before inspecting its digest or content',()=>{
+ const raw=Buffer.alloc(INSTALLER_SNAPSHOT_MAX+1);
+ for(const parse of [parseInstallerSnapshot,parseInstallerSourceSnapshot])assert.throws(()=>parse(raw,{size:raw.length,digest:'sha256:'+'0'.repeat(64),packageSha:SHA},()=>assert.fail('parsed')),/ARCHIVE_DIGEST/);
+});
 for(const [name,mutate] of [
  ['capture authority',f=>f.capture.reuseAuthorized=true],['capture context',f=>f.capture.context.attempt++],['late capture',f=>f.capture.capturedAt=t(20)],
  ['unknown capture field',f=>f.capture.extra=true],['missing capture source',f=>delete f.capture.record.preparation.sourceInventoryFiles],
@@ -200,10 +238,10 @@ sys.stdout.buffer.write(zout.getvalue())`;
  return table;
 }
 test('real original-format capture, manifest, payload ZIP and full TAR stream pass independent collector with fresh native reread',async()=>{
- const f=fixture(),table=originalFixtureArchives(f);let gets=0,downloads=0;
+ const f=fixture(),table=originalFixtureArchives(f);let gets=0,downloads=0,snapshotDownloads=0;
  const get=async p=>{gets++;const v=p.endsWith('/jobs?per_page=100')?f.native.jobs:p.endsWith('/artifacts?per_page=100')?f.native.artifacts:p.includes('/attempts/')?f.native.attempt:f.native.run;return clone(v);};
- const r=await collectInstallerBuildEvidence({context:ctx,get,download:async id=>{downloads++;return table.get(id);},decodeJsonArchive:decodeInstallerJsonArchive,verifyPayload:verifyInstallerPayloadArchive,now:Date.parse(t(60))});
- assert.equal(gets,8);assert.equal(downloads,4);assert.deepEqual(r.sourceInventory,f.fp);assert.equal(r.releaseAuthorized,false);assert.equal(r.testResultsReused,false);
+ const r=await collectInstallerBuildEvidence({context:ctx,get,download:async id=>{downloads++;assert.notEqual(id,804);return table.get(id);},downloadSnapshot:async(id,size)=>{snapshotDownloads++;assert.equal(id,804);assert.equal(size,table.get(id).length);return table.get(id);},decodeJsonArchive:decodeInstallerJsonArchive,verifyPayload:verifyInstallerPayloadArchive,now:Date.parse(t(60))});
+ assert.equal(gets,8);assert.equal(downloads,3);assert.equal(snapshotDownloads,1);assert.deepEqual(r.sourceInventory,f.fp);assert.equal(r.releaseAuthorized,false);assert.equal(r.testResultsReused,false);
 });
 for(const bad of ['input ZIP bytes','payload ZIP bytes','snapshot ZIP bytes','final native digest','final native step'])test('collector refuses '+bad+' without signing or activating anything',async()=>{
  const f=fixture(),table=originalFixtureArchives(f);let gets=0;

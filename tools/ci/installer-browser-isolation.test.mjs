@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,mkdtempSync,mkdirSync,writeFileSync,symlinkSync,rmSync,readdirSync} from 'node:fs';
+import {readFileSync,mkdtempSync,mkdirSync,writeFileSync,symlinkSync,rmSync,readdirSync,existsSync,lstatSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {createHash} from 'node:crypto';
-import {IMAGE,assertInstallerBrowserHost,assertInstallerBrowserImage,assertBrowserQualificationHost} from '../../scripts/verify-installer-browser-image.mjs';
-import {browserDockerArgs,assertImageReadback,copyBrowserTiming} from '../../scripts/run-installer-browser-state.mjs';
+import {IMAGE,assertInstallerBrowserHost,assertInstallerBrowserImage,assertBrowserQualificationHost,assertSourceBrowserHost,assertSourceBrowserParents} from '../../scripts/verify-installer-browser-image.mjs';
+import {browserDockerArgs,assertImageReadback,copyBrowserTiming,copySourceBrowserArtifacts} from '../../scripts/run-installer-browser-state.mjs';
 const read=p=>readFileSync(new URL('../../'+p,import.meta.url));
 const pin=JSON.parse(read('ci/github/ab-system-image.json'));
 const sha='a'.repeat(40);
@@ -115,4 +115,86 @@ test('timing observation stays diagnostic-only and binds real host identity',()=
   for(const hostEnv of [{...env,GITHUB_RUN_ID:'0'},{...env,GITHUB_RUN_ATTEMPT:'01'},{...env,GITHUB_WORKFLOW_SHA:'bad'}])assert.throws(()=>transfer({...report,executionObservation:observed},hostEnv));
   assert.equal(readdirSync(host).length,4,'no host artifact from rejected report');
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test('observed native #1211 recovery is separately bound to its exact PR, base, branch and read-only job',()=>{
+ const nextEnv={...qaEnv,GITHUB_WORKFLOW_REF:'MeteoMartini/MID/.github/workflows/build-parity-qualification.yml@refs/pull/1211/merge',GITHUB_REF:'refs/pull/1211/merge',GITHUB_HEAD_REF:'codex/v0.9.85.616-native-signer-predeploy-recovery'};
+ const nextEvent={...qaEvent,number:1211,pull_request:{...qaEvent.pull_request,head:{...qaEvent.pull_request.head,ref:nextEnv.GITHUB_HEAD_REF},base:{...qaEvent.pull_request.base,sha:'ac7368c82179ddd42027bf787d0705c14f22fe48'}}};
+ assert.equal(assertBrowserQualificationHost(nextEnv,sha,nextEvent),true);
+ assert.throws(()=>assertInstallerBrowserHost(nextEnv,sha));
+ assert.throws(()=>assertBrowserQualificationHost(qaEnv,sha,nextEvent));
+ assert.throws(()=>assertBrowserQualificationHost(nextEnv,sha,qaEvent));
+ for(const field of ['GITHUB_REF','GITHUB_WORKFLOW_REF','GITHUB_HEAD_REF','GITHUB_JOB','GITHUB_WORKFLOW_SHA'])assert.throws(()=>assertBrowserQualificationHost({...nextEnv,[field]:qaEnv[field]===nextEnv[field]?'different':qaEnv[field]},sha,nextEvent));
+ for(const bad of [{...nextEvent,number:1212},{...nextEvent,pull_request:{...nextEvent.pull_request,base:qaEvent.pull_request.base}},{...nextEvent,pull_request:{...nextEvent.pull_request,head:qaEvent.pull_request.head}}])assert.throws(()=>assertBrowserQualificationHost(nextEnv,sha,bad));
+ for(const mode of ['prepare','test']){
+  const args=browserDockerArgs({...mount,env:nextEnv,mode,qualification:true,eventData:nextEvent}).join(' ');
+  assert.match(args,/verify-installer-browser-image.mjs --qualification/);
+  assert.doesNotMatch(args,/GH_TOKEN=|GITHUB_TOKEN=|must-not-cross|--privileged|docker.sock|npm run test:regressions|VITE_/);
+  assert.equal(assertInstallerBrowserImage({...context,env:nextEnv,qualification:true,event:nextEvent}).image,IMAGE);
+ }
+});
+
+const sourceEnv={...env,GITHUB_EVENT_NAME:'pull_request',GITHUB_JOB:'heavy_regressions',GITHUB_REF:'refs/pull/1211/merge',GITHUB_WORKFLOW_REF:'MeteoMartini/MID/.github/workflows/chatgpt-pr-gate.yml@refs/pull/1211/merge',GITHUB_HEAD_REF:'codex/v0.9.85.616-native-signer-predeploy-recovery',GITHUB_BASE_REF:'main',MID_REGRESSION_JOBS:'1'};
+const sourceRepo={id:1305110795,full_name:'MeteoMartini/MID'};
+const sourceEvent={number:1211,repository:sourceRepo,pull_request:{number:1211,draft:false,base:{ref:'main',sha:'b'.repeat(40),repo:sourceRepo},head:{ref:sourceEnv.GITHUB_HEAD_REF,sha:'c'.repeat(40),repo:sourceRepo}}};
+test('Source uses exact native non-Draft synthetic event, not installer or A/B authority',()=>{
+ assert.ok(assertSourceBrowserHost(sourceEnv,sha,sourceEvent));
+ assert.equal(assertInstallerBrowserImage({...context,env:sourceEnv,source:true,event:sourceEvent}).image,IMAGE);
+ const parents='tree '+sha+'\nparent '+sourceEvent.pull_request.base.sha+'\nparent '+sourceEvent.pull_request.head.sha+'\n\nmessage';
+ assert.doesNotThrow(()=>assertSourceBrowserParents(parents,sourceEvent));
+ assert.throws(()=>assertSourceBrowserParents(parents.replace('b'.repeat(40),'d'.repeat(40)),sourceEvent));
+ for(const change of [{GITHUB_JOB:'verify_heavy'},{GITHUB_WORKFLOW_SHA:'b'.repeat(40)},{GITHUB_REF:'refs/pull/1212/merge'},{GITHUB_HEAD_REF:'other/x'},{GITHUB_BASE_REF:'other'}])assert.throws(()=>assertSourceBrowserHost({...sourceEnv,...change},sha,sourceEvent));
+ for(const mutate of [e=>e.pull_request.draft=true,e=>e.pull_request.number=1212,e=>e.pull_request.head.repo.id=1,e=>e.pull_request.head.sha=sha,e=>e.repository.full_name='other/repo']){const e=structuredClone(sourceEvent);mutate(e);assert.throws(()=>assertSourceBrowserHost(sourceEnv,sha,e));}
+ assert.throws(()=>assertInstallerBrowserHost(sourceEnv,sha));assert.throws(()=>assertBrowserQualificationHost(sourceEnv,sha,sourceEvent));
+ for(const mode of ['prepare','test']){
+  const args=browserDockerArgs({...mount,env:sourceEnv,mode,source:true,eventData:sourceEvent}),str=args.join(' ');
+  assert.match(str,/verify-installer-browser-image.mjs --source/);assert.match(str,/MID_REGRESSION_JOBS=1/);
+  assert.match(str,mode==='prepare'?/node scripts\/prepare-browser-runtimes.mjs$/:/npm run test:regressions$/);
+  for(const name of ['GH_TOKEN=','GITHUB_TOKEN=','must-not-cross','--privileged','docker.sock'])assert.ok(!str.includes(name));
+  assert.equal(args.filter(x=>x==='--mount').length,3);
+  assert.match(str,mode==='prepare'?/target=\/home\/runner\/work\/MID\/MID,readonly/:/checkout,target=\/home\/runner\/work\/MID\/MID/);
+ }
+ assert.throws(()=>browserDockerArgs({...mount,env:{...sourceEnv,MID_REGRESSION_JOBS:'2'},mode:'test',source:true,eventData:sourceEvent}));
+});
+test('Source copies only all seven original UTCI artifacts byte-for-byte, exact native identity and coverage',()=>{
+ const root=mkdtempSync(join(tmpdir(),'mid-source-proof-')),copy=join(root,'copy'),workspace=join(root,'host'),from=join(copy,'artifacts','shortterm-utci-browser');
+ const names=['results.json',...['390-dark-next','1024-light-classic'].flatMap(x=>['utci','provider','missing'].map(y=>'shortterm-'+x+'-'+y+'.png'))];
+ const report={schema:'mid.shortterm-utci-browser-results.v1',head:sha,sourceHead:sourceEvent.pull_request.head.sha,eventSha:sha,provenance:{kind:'github-pr-synthetic-merge',eventName:'pull_request',signatureVerified:false,reuseAuthorized:false,releaseAuthorized:false},profiles:24,scenarios:168};
+ try{
+  mkdirSync(from,{recursive:true});mkdirSync(workspace);
+  const parent=join(workspace,'artifacts');assert.equal(existsSync(parent),false);
+  assert.throws(()=>copySourceBrowserArtifacts(copy,workspace,sourceEnv,sourceEvent,true));
+  assert.equal(copySourceBrowserArtifacts(copy,workspace,sourceEnv,sourceEvent,false),null);
+  const bytes=Buffer.from(JSON.stringify(report)),png=Buffer.from([137,80,78,71,13,10,26,10,0]);
+  for(const n of names)writeFileSync(join(from,n),n==='results.json'?bytes:png);
+  for(const modify of [r=>r.head='d'.repeat(40),r=>r.sourceHead=sha,r=>r.eventSha='d'.repeat(40),r=>r.profiles=23,r=>r.scenarios=167,r=>r.provenance.releaseAuthorized=true]){
+   const r=structuredClone(report);modify(r);writeFileSync(join(from,'results.json'),JSON.stringify(r));assert.throws(()=>copySourceBrowserArtifacts(copy,workspace,sourceEnv,sourceEvent,true));
+  }
+  writeFileSync(join(from,'results.json'),bytes);
+  writeFileSync(join(from,'extra'),png);assert.throws(()=>copySourceBrowserArtifacts(copy,workspace,sourceEnv,sourceEvent,true));rmSync(join(from,'extra'));
+  writeFileSync(join(from,names[1]),'bad');assert.throws(()=>copySourceBrowserArtifacts(copy,workspace,sourceEnv,sourceEvent,true));rmSync(join(from,names[1]));
+  symlinkSync(join(from,names[2]),join(from,names[1]));assert.throws(()=>copySourceBrowserArtifacts(copy,workspace,sourceEnv,sourceEvent,true));rmSync(join(from,names[1]));writeFileSync(join(from,names[1]),png);
+  // A real fresh Actions checkout has no artifacts/ directory. Invalid evidence must not create one.
+  assert.equal(existsSync(parent),false);
+  const to=copySourceBrowserArtifacts(copy,workspace,sourceEnv,sourceEvent,true);
+  assert.equal(lstatSync(parent).mode&0o777,0o700);
+  assert.deepEqual(readdirSync(to).sort(),names.sort());for(const n of names)assert.deepEqual(readFileSync(join(to,n)),readFileSync(join(from,n)));
+  assert.throws(()=>copySourceBrowserArtifacts(copy,workspace,sourceEnv,sourceEvent,true));
+  rmSync(to,{recursive:true});
+  assert.equal(copySourceBrowserArtifacts(copy,workspace,sourceEnv,sourceEvent,true),to);
+  rmSync(parent,{recursive:true});
+  const foreign=join(root,'foreign');mkdirSync(foreign);symlinkSync(foreign,parent);
+  assert.throws(()=>copySourceBrowserArtifacts(copy,workspace,sourceEnv,sourceEvent,true));
+  assert.deepEqual(readdirSync(foreign),[]);rmSync(parent);
+  writeFileSync(parent,'not a directory');
+  assert.throws(()=>copySourceBrowserArtifacts(copy,workspace,sourceEnv,sourceEvent,true));
+  assert.equal(readFileSync(parent,'utf8'),'not a directory');
+ }finally{rmSync(root,{recursive:true,force:true})}
+});
+test('Source workflow exact mirror and only the browser preparation and execution path changes',()=>{
+ const active=read('.github/workflows/chatgpt-pr-gate.yml');assert.deepEqual(active,read('ci/github/workflows/chatgpt-pr-gate.yml'));
+ const s=active.toString(),a=s.indexOf('\n  heavy_regressions:\n'),b=s.indexOf('\n  validate_source:\n');assert.ok(a>0&&b>a);
+ const heavy=s.slice(a,b);
+ const old=heavy.replace('      packages: read\n      attestations: read\n','').replace('        env:\n          GH_TOKEN: ${{ github.token }}\n          MID_REGRESSION_SHARD: ${{ matrix.shard }}\n          MID_MAP_QA_SHARD: ${{ matrix.map_group }}\n        run: node scripts/run-installer-browser-state.mjs source-prepare','        run: node scripts/prepare-browser-runtimes.mjs').replace('        run: |\n          if [ "$MID_REGRESSION_SHARD" = \'heavy-browser-state\' ]; then\n            node scripts/run-installer-browser-state.mjs source-test\n          else\n            npm run test:regressions\n          fi','        run: npm run test:regressions');
+ assert.equal(blob(Buffer.from(s.slice(0,a)+old+s.slice(b))),'d5c0667f66d7dbd864a7becf0043335a579d3cf7');
 });

@@ -1,7 +1,7 @@
 // Protected native adapter. Only GET API calls; signing is a separate pinned
 // action in a job that never executes application code or holds deploy secrets.
 import {execFileSync} from 'node:child_process';
-import {canonicalInstallerApiTime} from './protected-installer-payload.mjs';
+import {canonicalInstallerApiTime,installerSnapshotMaxBuffer} from './protected-installer-payload.mjs';
 import {readFile,writeFile,mkdir,appendFile,lstat,realpath} from 'node:fs/promises';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -52,7 +52,14 @@ export function installerReadApi({exec=execFileSync,wait=delay,report=message=>c
  };
  return {
   get:async p=>{const b=await read(p,8388608,'API');return installerPhase('API_JSON',()=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(b)));},
-  download:async id=>{if(!Number.isSafeInteger(id)||id<1)fail('ARTIFACT_ID');return read('actions/artifacts/'+id+'/zip',41943041,'ARTIFACT');}
+  download:async id=>{if(!Number.isSafeInteger(id)||id<1)fail('ARTIFACT_ID');return read('actions/artifacts/'+id+'/zip',41943041,'ARTIFACT');},
+  downloadSnapshot:async(id,size)=>{
+   if(!Number.isSafeInteger(id)||id<1)fail('ARTIFACT_ID');
+   const max=installerSnapshotMaxBuffer(size);
+   const b=await read('actions/artifacts/'+id+'/zip',max,'SNAPSHOT_ARTIFACT');
+   if(!Buffer.isBuffer(b)||b.length!==size)fail('SNAPSHOT_ARTIFACT_SIZE');
+   return b;
+  }
  };
 }
 

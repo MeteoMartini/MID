@@ -231,3 +231,17 @@ test('phase diagnostics preserve integrity failure and never expose subprocess o
   }
  }finally{await f.cleanup();}
  });
+
+test('native snapshot GET is exact metadata-sized, ordinary downloads remain web-bounded',async()=>{
+ const calls=[];const bytes=Buffer.from('abc');
+ const api=installerReadApi({exec:(cmd,args,opts)=>{calls.push(opts.maxBuffer);return bytes;}});
+ assert.equal(await api.downloadSnapshot(801,bytes.length),bytes);
+ assert.deepEqual(calls,[bytes.length+1]);
+ await assert.rejects(api.downloadSnapshot(801,4),/SNAPSHOT_ARTIFACT_SIZE/);
+ await assert.rejects(api.downloadSnapshot(801,2),/SNAPSHOT_ARTIFACT_SIZE/);
+ for(const size of [0,-1,'3',NaN,128*1024*1024+1])await assert.rejects(api.downloadSnapshot(801,size),/SNAPSHOT_SIZE/);
+ await assert.rejects(api.downloadSnapshot(0,3),/ARTIFACT_ID/);
+ assert.equal(calls.length,3);
+ assert.equal(await api.download(801),bytes);
+ assert.equal(calls.at(-1),41943041);
+});
