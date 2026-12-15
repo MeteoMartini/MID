@@ -1,0 +1,271 @@
+{
+  "schema": "mid.data.operations-cutover.v1",
+  "observedAt": "2026-12-15T05:52:08.489Z",
+  "scope": "Operational observations; not release authority",
+  "application": {
+    "version": "0.9.85.613",
+    "mainSha": "164b6395535c918c63243e70e4e648dc90ea0214",
+    "stableSha": "164b6395535c918c63243e70e4e648dc90ea0214",
+    "tree": "60d183e0c374593968fb9775eb276644a2a19747",
+    "installer": {
+      "id": 49419066865,
+      "attempt": 1,
+      "state": "success"
+    },
+    "postqualification": {
+      "id": 49422178098,
+      "attempt": 1,
+      "state": "success"
+    },
+    "appDataBytes": 0,
+    "originalPagesArtifact": {
+      "id": 16824887169,
+      "sha256": "40f5050769cbeb0c8ba25f620ff024723f2b674c7371418af54e55e66e7cf796",
+      "rucMemberCount": 0
+    }
+  },
+  "data": {
+    "repository": "MeteoMartini/MID-Data",
+    "publisherSha": "2624e07d547db3bfc6b6687eb788186e09d3fe4f",
+    "decoderSha": "164b6395535c918c63243e70e4e648dc90ea0214",
+    "scienceFingerprint": "fcc0d72e84d534a470b34b693514dc61573db0b5566716b21ed737a503d5376b",
+    "authorityQualified": true,
+    "modelRun": "2026-12-15T04:00",
+    "full": {
+      "producer": {
+        "id": 49467063292,
+        "attempt": 1,
+        "state": "success"
+      },
+      "publisher": {
+        "id": 49469277379,
+        "attempt": 1,
+        "state": "success"
+      },
+      "manifestSha256": "e7dbf3d07158a6aba821bc2afa709516b8103fcf26bb1885f4a7672c74a2284e",
+      "objects": 3083,
+      "physicalBytes": 506496963,
+      "decodedParts": 2914,
+      "javascriptRecordChecks": 8742
+    },
+    "fast": {
+      "controller": {
+        "id": 49471524345,
+        "attempt": 1,
+        "state": "success"
+      },
+      "publisher": {
+        "id": 49471565727,
+        "attempt": 1,
+        "state": "success"
+      },
+      "manifestSha256": "e391a3804fcd2da841e66e57eb5c95d91a1704e7da4fa0ea34d1fcc1dfb3d6c3",
+      "objects": 4300,
+      "pointBytes": 294442,
+      "fullManifestPreserved": true
+    },
+    "publication": {
+      "applicationBuild": false,
+      "completePublicFullFastByteReadback": "PASS",
+      "independentPythonAndJavascript": "PASS",
+      "promotedDecoderFence": "PASS",
+      "realSameOriginFullAndFastAdmission": "PASS",
+      "browserEngines": [
+        {
+          "engine": "chromium",
+          "viewport": "390x844",
+          "state": "PASS"
+        },
+        {
+          "engine": "webkit",
+          "viewport": "1024x768",
+          "state": "PASS"
+        }
+      ],
+      "oldWireClientEquivalent": true,
+      "deviceQaVerified": false
+    }
+  },
+  "operations": {
+    "productionVariable": {
+      "name": "MID_DATA_PRODUCTION_ENABLED",
+      "value": "true",
+      "repository": "MeteoMartini/MID-Data",
+      "readback": "verified"
+    },
+    "cloudflare": {
+      "worker": "mid-ruc-schedule-watchdog",
+      "version": "5910d5ab-b9b4-4c34-97cb-00fc79b866f8",
+      "deployment": "7973845d-93ee-44f7-b785-e87911da1732",
+      "deployedAt": "2026-12-15T05:23:18.550121Z",
+      "sourceBlob": "e8c8bb129745edb8297b01df24abdd3ce77a33fb",
+      "cron": "*/10 * * * *",
+      "cronChanged": false,
+      "publisherPin": "2624e07d547db3bfc6b6687eb788186e09d3fe4f",
+      "runtimeEvents": [
+        {
+          "timestamp": 1797313224044,
+          "version": "5910d5ab-b9b4-4c34-97cb-00fc79b866f8",
+          "message": "*/10 * * * *",
+          "outcome": "ok"
+        },
+        {
+          "timestamp": 1797313224044,
+          "version": "5910d5ab-b9b4-4c34-97cb-00fc79b866f8",
+          "message": "MID-Data full recovery dispatched (stale-run)"
+        },
+        {
+          "timestamp": 1797312624659,
+          "version": "5910d5ab-b9b4-4c34-97cb-00fc79b866f8",
+          "message": "*/10 * * * *",
+          "outcome": "ok"
+        },
+        {
+          "timestamp": 1797312624659,
+          "version": "5910d5ab-b9b4-4c34-97cb-00fc79b866f8",
+          "message": "MID-Data fast recovery dispatched (no-runs)"
+        }
+      ],
+      "fullTargetRun": 49472865553,
+      "fastTargetRun": 49471524345
+    },
+    "githubWatchdog": {
+      "id": 49473032321,
+      "attempt": 1,
+      "state": "success",
+      "job": 152297849053,
+      "decisions": [
+        {
+          "lane": "full",
+          "action": "noop",
+          "reason": "dispatch-cooldown",
+          "dispatched": false,
+          "run": {
+            "id": 49472865553,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        },
+        {
+          "lane": "fast",
+          "action": "noop",
+          "reason": "dispatch-cooldown",
+          "dispatched": false,
+          "run": {
+            "id": 49471524345,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        }
+      ]
+    },
+    "retired": [
+      {
+        "repository": "MeteoMartini/MID",
+        "id": 345121594,
+        "path": ".github/workflows/mid-ruc-preprocess.yml",
+        "state": "disabled_manually"
+      },
+      {
+        "repository": "MeteoMartini/MID",
+        "id": 346022357,
+        "path": ".github/workflows/mid-ruc-schedule-watchdog.yml",
+        "state": "disabled_manually"
+      }
+    ],
+    "publisherVariableMirror": {
+      "repository": "MeteoMartini/MID",
+      "name": "MID_RUC_DATA_PUBLISHER_SHA",
+      "value": "2624e07d547db3bfc6b6687eb788186e09d3fe4f",
+      "readback": "verified"
+    },
+    "readOnlyWorkflowsRetained": [
+      {
+        "id": 403017707,
+        "path": ".github/workflows/mid-ruc-availability-observer.yml",
+        "state": "active"
+      },
+      {
+        "id": 403643515,
+        "path": ".github/workflows/mid-ruc-observer-evidence-archive.yml",
+        "state": "active"
+      }
+    ],
+    "sharedObservationFlagPreserved": true,
+    "coordinationAutomation": {
+      "title": "MID Leit-Integration",
+      "promptCheckpointUpdated": true,
+      "cadenceChanged": false,
+      "enabled": true
+    }
+  },
+  "limitations": [
+    {
+      "type": "historical-queue-record",
+      "id": 37655508130,
+      "createdAt": "2026-10-07T16:53:37Z",
+      "headSha": "22ddd5888f010dbe72eed4b37230463149d52ba5",
+      "reportedStatus": "queued",
+      "originalJobs": 0,
+      "cancellationAttempt": "GitHub UI returned Failed to cancel workflow",
+      "cancelled": false,
+      "executingJobsObserved": 0,
+      "replayAuthorized": false
+    },
+    {
+      "type": "device-qa",
+      "verified": false
+    },
+    {
+      "type": "native-release-overall",
+      "issue": 526,
+      "completedByThisEvidence": false
+    },
+    {
+      "type": "latency-cohort",
+      "p50": null,
+      "p95": null
+    }
+  ],
+  "rights": {
+    "existingWatchdogTokenRepositoryAddition": "MID-Data only, explicit user approval",
+    "actions": "read/write",
+    "metadata": "read",
+    "otherPermissionsChanged": false,
+    "newCredential": false,
+    "newScheduler": false,
+    "newPaidService": false
+  },
+  "artifacts": [
+    {
+      "id": 16846535948,
+      "sha256": "6b98b4a96d2149af9abacdd553d9d702da77804d08341fa9b9da7ea65b882863",
+      "originalArchiveDownloadedAndDigestVerified": true
+    },
+    {
+      "id": 16847370065,
+      "sha256": "b0ed6bc9f100cd4c25cf120146320a4bc5aefae1c4d598548539644ee5f7ac5d",
+      "originalArchiveDownloadedAndDigestVerified": true
+    },
+    {
+      "id": 16845777744,
+      "sha256": "54cd2881df52c90d82487c8ca7d8b01b8148f7b09c97329b35ca5d9068061791",
+      "originalArchiveDownloadedAndDigestVerified": true
+    },
+    {
+      "id": 16847447325,
+      "sha256": "deacc4cd41a7737dd735c3712bae194768f79cc9cbfe7b43d0250989a53f9ab4",
+      "originalArchiveDownloadedAndDigestVerified": true
+    },
+    {
+      "id": 16848136362,
+      "sha256": "0512bb51b73f857df1b3461e9acbb545e95cc135c12fcbd6a1cc215eef696cf8",
+      "originalArchiveDownloadedAndDigestVerified": true
+    },
+    {
+      "id": 16848245056,
+      "sha256": "8ddfb5a3994241f55528eccc1a8badb6f518e971d879861591ec7ce7ce7df853",
+      "originalArchiveDownloadedAndDigestVerified": true
+    }
+  ]
+}

@@ -4,6 +4,33 @@ User-authorized architecture change, 13 December 2026. Registry status is a code
 contract, not proof of production activation. Current promoted software remains
 authoritative until its replacement passes the existing source/release gates.
 
+## Current operating boundary
+
+The promoted `.613` application establishes the independent data-plane bindings.
+The operational source of truth is the versioned publisher authority plus the
+actual protected refs, deployment state and original run/attempt evidence; it
+is never an old `activationQualified=false` preparation paragraph below.
+[Operating procedure and reference audit](docs/implementation/MID_INDEPENDENT_DATA_OPERATIONS_2026_12_15.md)
+distinguishes current production, legacy compatibility, historical proof and
+read-only observation. A documented target is not a successful runtime test.
+
+Application artifacts omit the RUC namespace only after same-origin proxy
+admission. Data updates never build or promote the application. Data scheduling,
+calculation and publication require neither idle application Main nor an app
+Pages lease; the existing promoted-decoder fence still blocks incompatible source
+changes. Worker configuration derives the exact publisher from
+`contracts/ruc-data-publisher.json`; an obsolete legacy repository variable does
+not override that authority. Full/Fast publication remains serialized by the one
+`mid-data-pages` lease and must retain the original scientific and byte gates.
+
+The prior MID production workflow and GitHub watchdog may be disabled only after
+new native Full/Fast originals, public bytes, browser/old-client readback and both
+replacement control paths are evidenced. Their original source and artifacts stay
+available for authenticated historical recovery. Read-only DWD observation, its
+archive and native qualification workflows are not production schedulers and
+remain separately governed. Never replace historical issuer/workflow identities
+with MID-Data identities or reactivate legacy producers from an old handoff.
+
 ## Independent identities and authorities
 
 - Application: ordinary promoted `v0.x.y.z`, protected Source → Bot → native
@@ -15,10 +42,14 @@ authoritative until its replacement passes the existing source/release gates.
 - `MeteoMartini/MID-Data` publishes public data only. Its `mid-data-pages` lease
   is independent of MID's app-site `mid-pages` lease. It cannot merge, build,
   install, publish or promote application code or write Main/Stable in MID.
-- Existing MID preprocessing schedules/watchdogs remain the only data triggers.
-  The existing authenticated successful prepare can request one target dispatch;
-  no new scheduler, credential, paid storage or broad installation is authorized
-  by a code/contract change. Missing scoped access is HOLD.
+- In qualified independent mode, production Full/Fast schedules and the existing
+  GitHub watchdog belong to `MeteoMartini/MID-Data` (`produce.yml` and
+  `mid-ruc-schedule-watchdog.yml`). The existing Cloudflare watchdog targets
+  that exact protected publisher and `produce.yml`; its existing cron is retained.
+  Original preparation may request one existing data-publisher dispatch. Legacy
+  MID triggers are retired only after verified replacement coverage. No new
+  scheduler, credential, paid storage or broad access follows from this contract;
+  missing scoped access remains HOLD.
 
 ## Compatibility, integrity and publication
 
@@ -166,7 +197,7 @@ and permits the Worker revert when route rollback itself fails. No signature,
 consumer, claim, scientific or promotion gate is removed. Data activation stays
 false until real Full/Fast/issuer/consumer/rollback/concurrency acceptance.
 
-## Promoted combined Installer profile (.609)
+## Historical combined Installer promotion (.609)
 
 This paragraph supersedes the historical staging paragraph above. The exact
 combined Installer blob `a241273f6ec08b3d69c0efcc4c74813ed4f87379` is now
@@ -181,7 +212,8 @@ promoted Main/Stable source is `fc2a794ebc90781a4543d570c1973ebeb7cb2b16`.
 The exact profile and production identities are recorded in
 `docs/evidence/MID_DATA_PLANE_PROFILE_609_2026_12_14.json`.
 
-This proves Installer integration only. `activationQualified` remains false
+At that historical .609 checkpoint this proved Installer integration only.
+`activationQualified` remained false
 and the data-plane mode remains unset until the separate real Full/Fast,
 issuer, consumer, public-byte, old-client/CORS, concurrency and rollback
 acceptance. Source compatibility must be established against the promoted
