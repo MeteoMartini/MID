@@ -127,6 +127,10 @@ if(process.env.MID_RUC_DATA_PLANE_MODE==='independent-v1'){
  }
  if(!flags.includes('fetch_redirect_error'))config.compatibility_flags=[...flags,'fetch_redirect_error'];
  config.vars={...(config.vars||{}),MID_RUC_DATA_PLANE_MODE:'independent-v1',MID_DWD_RUC_STATIC_BASE_URL:'https://meteomartini.github.io/MID-Data/',MID_RUC_DATA_PUBLISHER_SHA:authority.publisherSha};
+ const profiles=authority.publisherProfiles;
+ if(profiles!==undefined&&(!Array.isArray(profiles)||profiles.length<1||profiles.length>4||
+    new Set(profiles).size!==profiles.length||profiles.some(v=>typeof v!=="string"||!(/^[a-f0-9]{64}$/.test(v)))))throw Error('Independent publisher profiles malformed');
+ config.vars.MID_RUC_DATA_PUBLISHER_PROFILES=profiles?JSON.stringify(profiles):'';
  if(authority.previousFast!==undefined){
   const prior=authority.previousFast,keys=['publisherSha','decoderSha','manifestSha256','run','runId','runAttempt'];
   if(!prior||typeof prior!=='object'||Array.isArray(prior)||Object.keys(prior).sort().join(',')!==keys.sort().join(',')||

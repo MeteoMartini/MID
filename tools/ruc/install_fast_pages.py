@@ -132,6 +132,11 @@ def independent_authority():
             or not re.fullmatch('[a-f0-9]{40}', value.get('publisherSha', ''))
             or type(value.get('activationQualified')) is not bool):
         raise ValueError('independent Installer authority malformed')
+    profiles = value.get('publisherProfiles')
+    if profiles is not None and (not isinstance(profiles, list) or not 1 <= len(profiles) <= 4
+                                or any(not isinstance(p, str) or not re.fullmatch('[a-f0-9]{64}', p) for p in profiles)
+                                or len(set(profiles)) != len(profiles)):
+        raise ValueError('independent publisher profiles malformed')
     if value['activationQualified']:
         import hashlib
         workflow=(path.parents[1]/'ci/github/workflows/install-mid.yml').read_bytes()
@@ -155,8 +160,18 @@ def independent_admission(release, dist, authority):
     unavailable = (fast.get('fastAvailable') is False
                    and fast.get('reason') in ('expired', 'not-published')
                    and fast.get('issuerVerified') is False and fast.get('nativePointVerified') is False)
+    # The independent Node verifier binds the original GitHub-signed SHA to
+    # the exact approved Git-tree profile before returning this admission.
+    # No self-declared profile or target SHA can replace that verifier.
+    profile = fast.get('publisherProfileSha256')
+    accepted_publisher = (fast.get('publisherSha') == authority['publisherSha'] or
+                          (admitted and isinstance(profile, str)
+                           and re.fullmatch('[a-f0-9]{64}', profile)
+                           and profile in authority.get('publisherProfiles', [])
+                           and fast.get('targetPublisherSha') == authority['publisherSha']
+                           and re.fullmatch('[a-f0-9]{40}', fast.get('publisherSha', ''))))
     if (fast.get('schema') != 'mid.independent-fast-installer-admission.v1'
-            or fast.get('publisherSha') != authority['publisherSha']
+            or not accepted_publisher
             or not (admitted or unavailable) or fast.get('appDataBytes') != 0):
         raise ValueError('independent Fast Installer admission missing')
     return {'schema': 'mid.independent-fast-installer-proof.v1',

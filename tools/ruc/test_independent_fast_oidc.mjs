@@ -53,3 +53,50 @@ test('malformed JSON types, algorithm, key and independent issuance clock guards
  assert.equal(await verifyIndependentFastOidcProof(proof(),{keys:[jwks.keys[0],jwks.keys[0]]},options),null);
  for(const claims of [{iat:now/1000+120,exp:now/1000+420},{nbf:now/1000+120},{iat:now/1000-60,exp:now/1000+841},{iat:now/1000-14401,exp:now/1000-14101}])assert.equal(await verifyIndependentFastOidcProof(proof(claims),jwks,options),null);
 });
+
+test('actual immutable Git profile admits observer-only commit drift, not production/workflow/identity changes',async()=>{
+ const {mkdtempSync,mkdirSync,writeFileSync,rmSync,symlinkSync}=await import('node:fs');
+ const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const {execFileSync}=await import('node:child_process');
+ const {collectPublisherGitProfile}=await import('./publisher_profile_git.mjs');
+ const root=mkdtempSync(join(tmpdir(),'mid-profile-actual-git-'));
+ const git=(...args)=>execFileSync('git',args,{cwd:root,stdio:'pipe'}).toString().trim();
+ try{
+  git('init','-q');git('config','user.name','Git fixture');git('config','user.email','fixture@example.invalid');
+  for(const d of ['.github/workflows','tools','observer'])mkdirSync(join(root,d),{recursive:true});
+  writeFileSync(join(root,'.github/workflows/publish.yml'),'pinned publisher workflow');
+  writeFileSync(join(root,'tools/publish.py'),'qualified original code');
+  writeFileSync(join(root,'observer/reader.py'),'original observer');
+  writeFileSync(join(root,'README.md'),'original description');
+  const commit=async()=>{git('add','-A');git('commit','-qm','fixture');const h=git('rev-parse','HEAD');return {h,...await collectPublisherGitProfile({repo:root,sha:h})}};
+  const base=await commit();
+  writeFileSync(join(root,'observer/reader.py'),'new read-only observer');writeFileSync(join(root,'README.md'),'new docs');
+  const successor=await commit();
+  assert.notEqual(successor.h,base.h);assert.equal(successor.publisherProfileSha256,base.publisherProfileSha256);
+  const options={publisherSha,publisherProfiles:[base.publisherProfileSha256],now};
+  const signed=x=>({...proof({sha:x.h,workflow_sha:x.h,environment:'github-pages'}),publisherSha:x.h,publisherProfile:x.publisherProfile});
+  const admitted=await verifyIndependentFastOidcProof(signed(successor),jwks,options);
+  assert.equal(admitted.publisherSha,successor.h);assert.equal(admitted.publisherProfileSha256,base.publisherProfileSha256);
+  const canonical=readFileSync(new URL('./independent_fast_oidc.mjs',import.meta.url),'utf8').replaceAll('export ','');
+  const ctx=vm.createContext({crypto:webcrypto,TextDecoder,TextEncoder,Uint8Array,atob,btoa});vm.runInContext(canonical,ctx);
+  assert.equal((await ctx.verifyIndependentFastOidcProof(signed(successor),jwks,options)).publisherProfileSha256,base.publisherProfileSha256);
+  for(const candidate of [
+   {...signed(successor),publisherProfile:base.publisherProfile},
+   {...signed(successor),publisherProfile:{...successor.publisherProfile,root:base.publisherProfile.root}},
+   {...signed(successor),publisherProfile:{...successor.publisherProfile,extra:true}},
+   {...signed(successor),oidcToken:proof({sha:successor.h,workflow_sha:base.h,environment:'github-pages'}).oidcToken},
+   {...signed(successor),oidcToken:proof({sha:successor.h,workflow_sha:successor.h,environment:'other'}).oidcToken},
+  ])assert.equal(await verifyIndependentFastOidcProof(candidate,jwks,options),null);
+  assert.equal(await verifyIndependentFastOidcProof(signed(successor),jwks,{publisherSha,now}),null);
+  writeFileSync(join(root,'tools/publish.py'),'changed production algorithm');
+  const scienceChange=await commit();assert.notEqual(scienceChange.publisherProfileSha256,base.publisherProfileSha256);
+  assert.equal(await verifyIndependentFastOidcProof(signed(scienceChange),jwks,options),null);
+  writeFileSync(join(root,'tools/publish.py'),'qualified original code');
+  writeFileSync(join(root,'.github/workflows/publish.yml'),'changed trust workflow');
+  const workflowChange=await commit();assert.equal(await verifyIndependentFastOidcProof(signed(workflowChange),jwks,options),null);
+  writeFileSync(join(root,'.github/workflows/publish.yml'),'pinned publisher workflow');
+  rmSync(join(root,'observer'),{recursive:true});symlinkSync('tools',join(root,'observer'));
+  git('add','-A');git('commit','-qm','unsafe observer root');
+  await assert.rejects(collectPublisherGitProfile({repo:root,sha:git('rev-parse','HEAD')}),/observer namespace type/);
+ }finally{rmSync(root,{recursive:true,force:true})}
+});

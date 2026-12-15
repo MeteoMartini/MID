@@ -320,3 +320,39 @@ origin, redirect rejection, proxy header, immutable digest, profile and freshnes
 checks continue to precede every omission of RUC data from the application site.
 
 The native Fast publisher executes the exact promoted directory selector unchanged. A bounded final-report adapter separates DWD retry diagnostics from the original single JSON report and preserves original stdout. Malformed or ambiguous output remains HOLD. This transport boundary grants no GRIB, signature, freshness, byte or publication admission.
+
+## Publisher-scoped authority (protected successor qualification)
+
+The prior whole-commit pin remains valid for the active legacy publisher and
+the separately exact previous-Fast receipt. The optional versioned
+`publisherProfiles` list (maximum four exact SHA-256 digests) permits narrowly
+scoped commit drift only for independently verified Git root profiles.
+A signed GitHub OIDC caller SHA must bind the supplied raw commit and root-tree
+Git objects; the signed workflow SHA must equal the caller SHA and the signed
+environment must be `github-pages`. Existing issuer, repository/ID, protected
+ref workflow identity, run/attempt, manifest/decoder, signature, freshness and
+scientific checks remain in force. No repository-wide SHA wildcard is admitted.
+
+The canonical profile hashes all root entries (mode, name, Git object ID),
+including the complete transitive `tools/` and `.github/` trees, with just two
+exceptions: a root directory `observer/` and a regular root `README.md`. This
+isolates read-only observation and documentation from publisher rotation.
+Executable publisher/workflow changes require explicitly qualified new profile
+authority; an unknown profile or malformed proof fails closed. Historical
+reference snapshots under MID's `tools/ruc/independent-data-repository/` do not
+override the protected MID-Data source. Native Data publishers check the
+promoted profile and protected current branch before dispatch and proof
+publication; the Cloudflare recovery watchdog independently checks the same
+profile from authenticated GitHub root metadata before its existing dispatch.
+
+Activation is serial: first promote the app authority with the old exact
+publisher still valid; verify deployed Worker and installer; then integrate
+the exact qualified Data source and verify original Full/Fast publication,
+public bytes, old-client readback and both watchdog paths. The two profiled
+trees authorize the manually triggered observer relocation and the separately
+prepared schedule-transfer variant, not simultaneous scheduling. Only after
+native replacement coverage has been demonstrated may the old observer and
+archive schedules be retired and the exact schedule transfer activated. Keep
+the previous receipt and recovery path; never weaken data gates or create a
+second production scheduler. Unpromoted profile candidates are not evidence
+of live activation.
