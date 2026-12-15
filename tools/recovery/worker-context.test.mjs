@@ -260,7 +260,7 @@ test('unassigned Signer context remains barred from protected mutation with no o
 test('Signer exact owner pin remains qualification-only without independent admission; all existing scopes stay unchanged',()=>{
  const source=readSignerFixture(new URL('./worker-context.mjs',import.meta.url),'utf8');
  const paths=[...source.slice(source.indexOf('const signerPaths='),source.indexOf('export function signerQualificationScope')).matchAll(/'([^']+\.(?:mjs|json|md|yml))'/g)].map(x=>x[1]);
- assert.equal(paths.length,23);
+ assert.equal(paths.length,24);
  const pin={schema:'mid.worker-recovery-candidate.v1',pr:signerM.pr,baseSha:signerM.baseSha,headSha:signerM.headSha,stableSha:signerStable,treeSha:'c'.repeat(40),files:paths.map(path=>({path,sha:'a'.repeat(40)}))};
  const c=signerQualificationContext(signerM,signerStable,pin);
  assert.equal(c.qualificationOnly,true);assert.equal(c.installer,49575470231);

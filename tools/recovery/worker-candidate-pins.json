@@ -557,9 +557,9 @@
     "schema": "mid.worker-recovery-candidate.v1",
     "pr": 1211,
     "baseSha": "ac7368c82179ddd42027bf787d0705c14f22fe48",
-    "headSha": "01aceb651a511f07b91e72ec143077cf6bd76d12",
+    "headSha": "e7d81f2727a9d653c6309fe44edab738fe0d9f14",
     "stableSha": "377b6e473eb8f705292a1cec4048cfa436224362",
-    "treeSha": "0d676168f8cd9f79f3f33d10d3a0873c5d8b5f73",
+    "treeSha": "d5aab1e49c515fbc855ee7c72d5e4da53ade3c2f",
     "files": [
       {
         "path": ".github/workflows/build-parity-qualification.yml",
@@ -567,7 +567,7 @@
       },
       {
         "path": ".github/workflows/chatgpt-pr-gate.yml",
-        "sha": "70c35ad6a517a6eb743b55307d61eddeaf75046a"
+        "sha": "4db8d3c6c5ef96fa99390c7a94a55d2345f150f3"
       },
       {
         "path": "ci/github/workflows/build-parity-qualification.yml",
@@ -575,7 +575,7 @@
       },
       {
         "path": "ci/github/workflows/chatgpt-pr-gate.yml",
-        "sha": "70c35ad6a517a6eb743b55307d61eddeaf75046a"
+        "sha": "4db8d3c6c5ef96fa99390c7a94a55d2345f150f3"
       },
       {
         "path": "docs/releases/MID_RELEASE_NOTES_0.9.85.616.json",
@@ -590,6 +590,10 @@
         "sha": "58cf93e4d12cb02d7947c6e0500452409e1cf4a4"
       },
       {
+        "path": "scripts/test-build-parity-0985377.mjs",
+        "sha": "547001ce59f1e1b6a2c3e6ba54598ff7b348ffdc"
+      },
+      {
         "path": "scripts/test-regression-sharding-0985171.mjs",
         "sha": "6af92d885934d3c5f83bd3a19a66024a99dea710"
       },
@@ -599,7 +603,7 @@
       },
       {
         "path": "tools/ci/installer-browser-isolation.test.mjs",
-        "sha": "42783b5e054ec6ab286f444e99ecca4a6562b079"
+        "sha": "e4867970c3355beee1d6e1557c490e1d727fa338"
       },
       {
         "path": "tools/ci/installer-build-reuse.mjs",
@@ -643,7 +647,7 @@
       },
       {
         "path": "tools/recovery/signer-616-observe.mjs",
-        "sha": "927f4301e19a6d41d301b44f842b9596f8092f28"
+        "sha": "5d94090aeab0d2d44d2814ce612074b26c9fe1c0"
       },
       {
         "path": "tools/recovery/signer-616-observe.test.mjs",

@@ -33,7 +33,7 @@ const signerBase='ac7368c82179ddd42027bf787d0705c14f22fe48';
 const signerStable='377b6e473eb8f705292a1cec4048cfa436224362';
 const signerPaths=Object.freeze([
  '.github/workflows/chatgpt-pr-gate.yml','ci/github/workflows/chatgpt-pr-gate.yml',
- 'scripts/run-installer-browser-state.mjs','scripts/test-regression-sharding-0985171.mjs',
+ 'scripts/run-installer-browser-state.mjs','scripts/test-regression-sharding-0985171.mjs','scripts/test-build-parity-0985377.mjs',
  'scripts/verify-installer-browser-image.mjs','tools/ci/installer-browser-isolation.test.mjs',
  '.github/workflows/build-parity-qualification.yml','ci/github/workflows/build-parity-qualification.yml',
  'docs/releases/MID_RELEASE_NOTES_0.9.85.616.json','docs/releases/MID_RELEASE_TRAIN_PREPARATION.md',
@@ -63,7 +63,7 @@ function workerContext(m,stable){
 }
 export function workerSourceWorkflowBlob(m,ref){
  const c=workerContext(m);
- if(c&&signerQualificationScope(m)&&ref===m.headSha)return '70c35ad6a517a6eb743b55307d61eddeaf75046a';
+ if(c&&signerQualificationScope(m)&&ref===m.headSha)return '4db8d3c6c5ef96fa99390c7a94a55d2345f150f3';
  return c?.workflow;
 }
 
