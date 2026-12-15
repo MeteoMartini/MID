@@ -131,6 +131,9 @@ if(process.env.MID_RUC_DATA_PLANE_MODE==='independent-v1'){
  if(profiles!==undefined&&(!Array.isArray(profiles)||profiles.length<1||profiles.length>4||
     new Set(profiles).size!==profiles.length||profiles.some(v=>typeof v!=="string"||!(/^[a-f0-9]{64}$/.test(v)))))throw Error('Independent publisher profiles malformed');
  config.vars.MID_RUC_DATA_PUBLISHER_PROFILES=profiles?JSON.stringify(profiles):'';
+ const signer=authority.publisherAuthoritySignerSha;
+ if(signer!==undefined&&(typeof signer!=='string'||!/^[a-f0-9]{40}$/.test(signer)))throw Error('Independent publisher authority signer malformed');
+ config.vars.MID_RUC_DATA_PUBLISHER_AUTHORITY_SIGNER_SHA=signer??'';
  if(authority.previousFast!==undefined){
   const prior=authority.previousFast,keys=['publisherSha','decoderSha','manifestSha256','run','runId','runAttempt'];
   if(!prior||typeof prior!=='object'||Array.isArray(prior)||Object.keys(prior).sort().join(',')!==keys.sort().join(',')||

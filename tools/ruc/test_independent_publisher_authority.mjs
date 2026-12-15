@@ -73,3 +73,22 @@ test('dormant workflow only-call, byte-identical mirrors, no write except token 
  assert.doesNotMatch(w,/\b(?:pages|contents|actions|checks|pull-requests): write/);assert.match(w,/id-token: write/);
  assert.match(w,/job_workflow_sha/);assert.match(w,/ref: \$\{\{ steps.issuer.outputs.sha \}\}/);
 });
+
+test('complete original Fast proof and independent rotation receipt must both verify; canonical Worker mirror exact',async()=>{
+ const {verifyIndependentFastOidcProof,independentFastAudience}=await import('./independent_fast_oidc.mjs');
+ const {webcrypto}=await import('node:crypto'),vm=await import('node:vm');
+ const r=await proof(),manifest='e'.repeat(64),decoder='f'.repeat(40);
+ const claims={iss:'https://token.actions.githubusercontent.com',aud:independentFastAudience(manifest,decoder),repository:'MeteoMartini/MID-Data',repository_id:'1495237160',ref:'refs/heads/main',workflow_ref:'MeteoMartini/MID-Data/.github/workflows/publish.yml@refs/heads/main',workflow_sha:a,sha:a,run_id:'1000',run_attempt:'1',event_name:'workflow_dispatch',environment:'github-pages',iat:now/1000-60,exp:now/1000+180};
+ const p={schema:'mid.ruc.fast-oidc-proof.v2',manifestSha256:manifest,run:'2026-12-15T08:00',publisherSha:a,decoderSha:decoder,runId:1000,runAttempt:1,oidcToken:jwt(claims),publisherAuthority:r};
+ const options={publisherSha:c,publisherAuthoritySignerSha:s,now};
+ const admitted=await verifyIndependentFastOidcProof(p,{keys:[key]},options);assert.equal(admitted.publisherAuthority.signerSha,s);assert.equal(admitted.publisherProfileSha256,profile);
+ assert.equal(await verifyIndependentFastOidcProof(p,{keys:[key]},{publisherSha:c,now}),null);
+ assert.equal(await verifyIndependentFastOidcProof({...p,oidcToken:jwt({...claims,environment:'other'})},{keys:[key]},options),null);
+ assert.equal(await verifyIndependentFastOidcProof({...p,publisherProfile:{}},{keys:[key]},options),null);
+ assert.equal(await verifyIndependentFastOidcProof({...p,publisherAuthority:{...r,runId:1001}},{keys:[key]},options),null);
+ assert.equal(await verifyIndependentFastOidcProof({...p,manifestSha256:'0'.repeat(64)},{keys:[key]},options),null);
+ const canonical=readFileSync('tools/ruc/independent_fast_oidc.mjs','utf8').replaceAll('export ','').trim();
+ assert.ok(readFileSync('worker-src/00-core-observations.js','utf8').includes(canonical));
+ const ctx=vm.createContext({crypto:webcrypto,TextDecoder,TextEncoder,Uint8Array,atob,btoa});vm.runInContext(canonical,ctx);
+ assert.equal((await ctx.verifyIndependentFastOidcProof(p,{keys:[key]},options)).publisherAuthority.signerSha,s);
+});

@@ -385,7 +385,7 @@ evidence for the existing native model window, not a reusable bearer token.
 It cannot authorize a different publisher run or a rollback to another code
 identity; no generic branch allowlist may substitute for it.
 
-The isolated signer and verification primitive are preparatory only. Do not
+The isolated signer and optional Worker/Installer verification branch are preparatory only. The exact signer candidate at `26b6dfea910474bbbdb5c2503617700e224a9bd8` is not yet a promoted trust root; the deployed authority contract must not set `publisherAuthoritySignerSha` until end-to-end admission is qualified. Do not
 enable dynamic admission until exact deployed Worker and Installer verifier,
 Data caller artifact flow, producer/watchdog matching authorization, real
 GitHub reusable OIDC claims, owner/revocation, stale/concurrent/negative and

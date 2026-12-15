@@ -28,6 +28,9 @@ test('original Installer detects data authority activation without inventing Jav
   writeFileSync(join(dir,'contracts/ruc-data-publisher.json'),JSON.stringify({...active,previousFast:prior,publisherProfiles:['e'.repeat(64)]}));
   r=run();assert.equal(r.status,0,r.stderr);assert.equal(JSON.parse(r.stdout).configurationChanged,true);
   writeFileSync(join(dir,'contracts/ruc-data-publisher.json'),JSON.stringify({...active,publisherProfiles:[['e'.repeat(64)]]}));assert.notEqual(run().status,0);
+  writeFileSync(join(dir,'contracts/ruc-data-publisher.json'),JSON.stringify({...active,previousFast:prior,publisherAuthoritySignerSha:'e'.repeat(40)}));
+  r=run();assert.equal(r.status,0,r.stderr);assert.equal(JSON.parse(r.stdout).configurationChanged,true);
+  writeFileSync(join(dir,'contracts/ruc-data-publisher.json'),JSON.stringify({...active,publisherAuthoritySignerSha:'foreign'}));assert.notEqual(run().status,0);
   writeFileSync(join(dir,'contracts/ruc-data-publisher.json'),JSON.stringify({...authority,publisherSha:'foreign'}));assert.notEqual(run().status,0);
  }finally{rmSync(dir,{recursive:true,force:true})}
 });

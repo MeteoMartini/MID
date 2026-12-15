@@ -108,5 +108,27 @@ class IndependentFastInstallerTests(unittest.TestCase):
                         with self.assertRaisesRegex(ValueError,'admission missing'):
                             installer.independent_admission(RELEASE,Path(d),authority)
 
+    def test_signed_rotation_admits_only_exact_configured_independent_signer_and_run(self):
+        with tempfile.TemporaryDirectory() as d:
+            authority={**AUTH,'publisherAuthoritySignerSha':'f'*40}
+            receipt={'publisherSha':'c'*40,'treeSha':'b'*40,'profileSha256':'d'*64,
+                     'signerSha':'f'*40,'runId':42,'runAttempt':1,'ownerCommentId':123}
+            base={'schema':'mid.independent-fast-installer-admission.v1',
+                  'publisherSha':'c'*40,'targetPublisherSha':AUTH['publisherSha'],
+                  'publisherProfileSha256':'d'*64,'publisherAuthority':receipt,
+                  'runId':42,'runAttempt':1,'appDataBytes':0,'fastAvailable':True,
+                  'issuerVerified':True,'nativePointVerified':True}
+            for overrides, valid in [({}, True),({'publisherAuthority':{**receipt,'signerSha':'e'*40}},False),
+                                     ({'publisherAuthority':{**receipt,'runAttempt':2}},False),
+                                     ({'publisherProfileSha256':'e'*64},False),
+                                     ({'publisherAuthority':None},False)]:
+                with (patch.object(installer.subprocess,'check_output',side_effect=[RELEASE,json.dumps({**base,**overrides})]),
+                      patch('independent_endpoint.verify',return_value={'dataContract':'ruc-schema-v1'})):
+                    if valid:
+                        self.assertEqual(installer.independent_admission(RELEASE,Path(d),authority)['fast'],base)
+                    else:
+                        with self.assertRaisesRegex(ValueError,'admission missing'):
+                            installer.independent_admission(RELEASE,Path(d),authority)
+
 
 if __name__ == '__main__':unittest.main()
