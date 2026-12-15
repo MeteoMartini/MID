@@ -118,7 +118,13 @@ export function copySourceBrowserArtifacts(copy,workspace,env,event,success){
   }else assert.deepEqual([...b.subarray(0,8)],[137,80,78,71,13,10,26,10]);
   checked.push([n,b]);
  }
- const parent=checkedDir(join(workspace,'artifacts')),destination=join(parent,'shortterm-utci-browser');
+ const parent=join(workspace,'artifacts');
+ // The fresh host checkout may not have artifacts/. Create only this fixed,
+ // owner-only directory after validating all original bytes; still reject
+ // existing symlinks, non-directories and duplicate destinations.
+ if(!existsSync(parent))mkdirSync(parent,{mode:0o700});
+ checkedDir(parent);
+ const destination=join(parent,'shortterm-utci-browser');
  mkdirSync(destination,{mode:0o700});
  for(const [n,b] of checked)writeFileSync(join(destination,n),b,{flag:'wx',mode:0o600});
  return destination;

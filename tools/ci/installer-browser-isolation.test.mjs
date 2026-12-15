@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,mkdtempSync,mkdirSync,writeFileSync,symlinkSync,rmSync,readdirSync} from 'node:fs';
+import {readFileSync,mkdtempSync,mkdirSync,writeFileSync,symlinkSync,rmSync,readdirSync,existsSync,lstatSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {createHash} from 'node:crypto';
@@ -161,7 +161,8 @@ test('Source copies only all seven original UTCI artifacts byte-for-byte, exact 
  const names=['results.json',...['390-dark-next','1024-light-classic'].flatMap(x=>['utci','provider','missing'].map(y=>'shortterm-'+x+'-'+y+'.png'))];
  const report={schema:'mid.shortterm-utci-browser-results.v1',head:sha,sourceHead:sourceEvent.pull_request.head.sha,eventSha:sha,provenance:{kind:'github-pr-synthetic-merge',eventName:'pull_request',signatureVerified:false,reuseAuthorized:false,releaseAuthorized:false},profiles:24,scenarios:168};
  try{
-  mkdirSync(from,{recursive:true});mkdirSync(join(workspace,'artifacts'),{recursive:true});
+  mkdirSync(from,{recursive:true});mkdirSync(workspace);
+  const parent=join(workspace,'artifacts');assert.equal(existsSync(parent),false);
   assert.throws(()=>copySourceBrowserArtifacts(copy,workspace,sourceEnv,sourceEvent,true));
   assert.equal(copySourceBrowserArtifacts(copy,workspace,sourceEnv,sourceEvent,false),null);
   const bytes=Buffer.from(JSON.stringify(report)),png=Buffer.from([137,80,78,71,13,10,26,10,0]);
@@ -173,9 +174,21 @@ test('Source copies only all seven original UTCI artifacts byte-for-byte, exact 
   writeFileSync(join(from,'extra'),png);assert.throws(()=>copySourceBrowserArtifacts(copy,workspace,sourceEnv,sourceEvent,true));rmSync(join(from,'extra'));
   writeFileSync(join(from,names[1]),'bad');assert.throws(()=>copySourceBrowserArtifacts(copy,workspace,sourceEnv,sourceEvent,true));rmSync(join(from,names[1]));
   symlinkSync(join(from,names[2]),join(from,names[1]));assert.throws(()=>copySourceBrowserArtifacts(copy,workspace,sourceEnv,sourceEvent,true));rmSync(join(from,names[1]));writeFileSync(join(from,names[1]),png);
+  // A real fresh Actions checkout has no artifacts/ directory. Invalid evidence must not create one.
+  assert.equal(existsSync(parent),false);
   const to=copySourceBrowserArtifacts(copy,workspace,sourceEnv,sourceEvent,true);
+  assert.equal(lstatSync(parent).mode&0o777,0o700);
   assert.deepEqual(readdirSync(to).sort(),names.sort());for(const n of names)assert.deepEqual(readFileSync(join(to,n)),readFileSync(join(from,n)));
   assert.throws(()=>copySourceBrowserArtifacts(copy,workspace,sourceEnv,sourceEvent,true));
+  rmSync(to,{recursive:true});
+  assert.equal(copySourceBrowserArtifacts(copy,workspace,sourceEnv,sourceEvent,true),to);
+  rmSync(parent,{recursive:true});
+  const foreign=join(root,'foreign');mkdirSync(foreign);symlinkSync(foreign,parent);
+  assert.throws(()=>copySourceBrowserArtifacts(copy,workspace,sourceEnv,sourceEvent,true));
+  assert.deepEqual(readdirSync(foreign),[]);rmSync(parent);
+  writeFileSync(parent,'not a directory');
+  assert.throws(()=>copySourceBrowserArtifacts(copy,workspace,sourceEnv,sourceEvent,true));
+  assert.equal(readFileSync(parent,'utf8'),'not a directory');
  }finally{rmSync(root,{recursive:true,force:true})}
 });
 test('Source workflow exact mirror and only the browser preparation and execution path changes',()=>{
