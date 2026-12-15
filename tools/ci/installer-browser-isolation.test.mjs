@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,mkdtempSync,mkdirSync,writeFileSync,symlinkSync,rmSync,readdirSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
 import {createHash} from 'node:crypto';
 import {IMAGE,assertInstallerBrowserHost,assertInstallerBrowserImage} from '../../scripts/verify-installer-browser-image.mjs';
-import {browserDockerArgs,assertImageReadback} from '../../scripts/run-installer-browser-state.mjs';
+import {browserDockerArgs,assertImageReadback,copyBrowserTiming} from '../../scripts/run-installer-browser-state.mjs';
 const read=p=>readFileSync(new URL('../../'+p,import.meta.url));
 const pin=JSON.parse(read('ci/github/ab-system-image.json'));
 const sha='a'.repeat(40);
@@ -14,17 +16,17 @@ test('real existing immutable image receipt and package inventory admitted only 
 for(const [field,value] of [['GITHUB_REPOSITORY','other/repo'],['GITHUB_REPOSITORY_ID','1'],['GITHUB_REF_PROTECTED','false'],['GITHUB_JOB','verify_core_shards'],['GITHUB_EVENT_NAME','pull_request'],['GITHUB_WORKFLOW_REF','MeteoMartini/MID/.github/workflows/mid-code-revision.yml@refs/heads/main'],['GITHUB_SHA','b'.repeat(40)],['GITHUB_WORKFLOW_SHA','b'.repeat(40)],['MID_REGRESSION_SHARD','heavy-native-map'],['MID_MAP_QA_SHARD','1/3'],['GITHUB_RUN_ATTEMPT','0']])test('reject host '+field,()=>assert.throws(()=>assertInstallerBrowserHost({...env,[field]:value},sha)));
 for(const [field,value] of [['qualified',false],['signatureVerified',false],['registryPullVerified',false],['enginesQualified',false],['releaseAuthorized',true],['applicationBuildReused',true],['rootSha','b'.repeat(40)],['runId',1],['image','ubuntu:latest'],['packageSha256','forged']])test('reject image '+field,()=>assert.throws(()=>assertInstallerBrowserImage({...context,pin:{...pin,[field]:value}})));
 for(const [field,value] of [['packages',context.packages+'\nforeign=1'],['node','v24.0.0'],['arch','arm64'],['os','ID=debian\nVERSION_ID="12"']])test('reject image runtime '+field,()=>assert.throws(()=>assertInstallerBrowserImage({...context,[field]:value})));
-test('native readback must contain exact immutable digest and architecture',()=>{assertImageReadback([{Os:'linux',Architecture:'amd64',RepoDigests:[IMAGE]}]);for(const r of [[{Os:'linux',Architecture:'arm64',RepoDigests:[IMAGE]}],[{Os:'linux',Architecture:'amd64',RepoDigests:['ubuntu:latest']}],[]])assert.throws(()=>assertImageReadback(r))});
+test('native readback must contain exact immutable digest and architecture',()=>{assertImageReadback([{Os:'linux',Architecture:'amd64',RepoDigests:[IMAGE],Id:'sha256:'+'1'.repeat(64)}]);for(const r of [[{Os:'linux',Architecture:'arm64',RepoDigests:[IMAGE]}],[{Os:'linux',Architecture:'amd64',RepoDigests:['ubuntu:latest']}],[]])assert.throws(()=>assertImageReadback(r))});
 test('both Docker invocations have only explicit read-only metadata, no privileged mounts or mutable image, original test remains mandatory',()=>{
  for(const mode of ['prepare','test']){
   const args=browserDockerArgs({...mount,mode});
   const asString=args.join(' ');
   for(const key of ['GH_TOKEN=','GITHUB_TOKEN=','ACTIONS_ID_TOKEN_REQUEST_TOKEN=','must-not-cross','--privileged','docker.sock','/home/runner/.docker','--network=host','--ipc=host','--env-file','apt-get','sudo'])assert.ok(!asString.includes(key),key);
-  for(const key of ['--pull=never','--cap-drop=ALL','--security-opt=no-new-privileges',IMAGE,'GITHUB_EVENT_PATH=/mid-event.json','RUNNER_TEMP=/mid-browser-state','--user 1001:1001','node scripts/verify-installer-browser-image.mjs'])assert.ok(asString.includes(key),key);
+  for(const key of ['--pull=never','--cap-drop=ALL','--security-opt=no-new-privileges',IMAGE,'GITHUB_EVENT_PATH=/mid-event.json','RUNNER_TEMP=/mid-browser-state/runtime','--user 1001:1001','node scripts/verify-installer-browser-image.mjs'])assert.ok(asString.includes(key),key);
   assert.equal(args.filter(x=>x==='--mount').length,3);
   assert.ok(asString.includes('target=/mid-event.json,readonly'));
   if(mode==='prepare'){assert.match(asString,/target=\/home\/runner\/work\/MID\/MID,readonly/);assert.match(asString,/node scripts\/prepare-browser-runtimes.mjs$/);assert.ok(!asString.includes('VITE_'))}
-  else {assert.doesNotMatch(asString,/target=\/home\/runner\/work\/MID\/MID,readonly/);assert.match(asString,/npm run test:regressions$/)}
+  else {assert.doesNotMatch(asString,/source=\/home\/runner\/work\/MID\/MID,target=/);assert.ok(asString.includes('source='+mount.scratch+'/checkout,target='+mount.workspace));assert.match(asString,/npm run test:regressions$/)}
  }
 });
 test('unknown mode, root, carriage-return and mount injection rejected',()=>{for(const bad of [{mode:'unknown'},{uid:0},{gid:0},{workspace:'/x,readonly'},{scratch:'/x/../y'},{event:'/x y'},{env:{...env,VITE_METAR_PROXY_URL:'x\nsecret'}}])assert.throws(()=>browserDockerArgs({...mount,mode:'test',...bad}))});
@@ -41,4 +43,22 @@ test('candidate workflow exactly limited to one Heavy job, source/consumer/signa
  assert.ok(newHeavy.indexOf('installer-reuse-native.mjs consume')<newHeavy.indexOf('run-installer-browser-state.mjs test'));
  assert.equal((newHeavy.match(/shard: heavy-browser-state/g)||[]).length,1);
  for(const p of ['.github/workflows/install-mid.yml','workflow-patches/install-mid.yml','ci/github/staged/native-install-mid.yml'])assert.deepEqual(read(p),original);
+});
+
+test('timing transfer copies only original four-wrapper receipt into private destination',()=>{
+ const root=mkdtempSync(join(tmpdir(),'mid-isolation-proof-')),runtime=join(root,'runtime'),host=join(root,'host'),reportDir=join(runtime,'mid-regression-proof');
+ try{
+  mkdirSync(runtime);mkdirSync(host);mkdirSync(reportDir);
+  const names=['test-favorite-selection-browser-0985189.mjs','test-forecast-display-persistence-0985166.mjs','test-fourteen-css-lazy-0985339.mjs','test-ensemble-plot-browser-0952.mjs'];
+  const report={eventSha:sha,shard:'heavy-browser-state',mapGroup:'',tests:4,failures:0,elapsedMs:4,timings:names.map(name=>({name,ms:1}))};
+  const file=join(reportDir,'timings.json');writeFileSync(file,JSON.stringify(report));
+  const destination=copyBrowserTiming(runtime,host,sha,true);assert.equal(readFileSync(join(destination,'timings.json'),'utf8'),JSON.stringify(report));assert.deepEqual(readdirSync(destination),['timings.json']);
+  writeFileSync(join(reportDir,'foreign'),'x');assert.throws(()=>copyBrowserTiming(runtime,host,sha,true));rmSync(join(reportDir,'foreign'));
+  for(const changed of [{...report,failures:1},{...report,eventSha:'b'.repeat(40)},{...report,timings:report.timings.slice(1)},{...report,timings:[...report.timings.slice(1),report.timings[1]]}]){
+   writeFileSync(file,JSON.stringify(changed));assert.throws(()=>copyBrowserTiming(runtime,host,sha,true));
+  }
+  rmSync(file);symlinkSync(join(destination,'timings.json'),file);assert.throws(()=>copyBrowserTiming(runtime,host,sha,true));
+  rmSync(reportDir,{recursive:true,force:true});symlinkSync(destination,reportDir);assert.throws(()=>copyBrowserTiming(runtime,host,sha,true));
+  assert.equal(readdirSync(host).length,1,'no extra host artifact from rejected report');
+ }finally{rmSync(root,{recursive:true,force:true});}
 });
