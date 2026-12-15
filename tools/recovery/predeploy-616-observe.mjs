@@ -80,6 +80,21 @@ function verifyReceipt(bytes) {
   } finally { rmSync(dir,{recursive:true,force:true}); }
 }
 
+// Native replay-free admission reuses the exact original API fingerprints,
+// excluding ONLY the old root ref/ruleset snapshot because the current owner
+// root and policy are independently checked by the protected caller.
+export async function verifyOriginal616QualificationApi(get) {
+  if(typeof get!=='function')fail('ADAPTER');
+  const pins=Object.entries(PINS).filter(([p])=>p!=='branches/chatgpt/v0.9.85.562-protected-recovery'&&p!=='rulesets/28641040');
+  const observations=await Promise.all(pins.map(async ([p,h])=>{
+    let value;
+    try{value=project(p,await get(p));}catch{fail('READ_'+p.replace(/[^A-Z0-9]/gi,'_').toUpperCase());}
+    if(fingerprint(value)!==h)fail('PIN_'+p.replace(/[^A-Z0-9]/gi,'_').toUpperCase());
+    return [p,h];
+  }));
+  return fingerprint(observations);
+}
+
 export async function inspectOriginal616({get, getClaim, getLog, getReceipt}) {
   if (![get,getClaim,getLog,getReceipt].every(fn=>typeof fn==='function')) fail('ADAPTER');
   async function observe() {

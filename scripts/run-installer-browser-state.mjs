@@ -3,24 +3,24 @@ import {execFileSync,spawnSync} from 'node:child_process';
 import {existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,appendFileSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {IMAGE,assertInstallerBrowserHost} from './verify-installer-browser-image.mjs';
+import {IMAGE,assertInstallerBrowserHost,assertBrowserQualificationHost} from './verify-installer-browser-image.mjs';
 
-const contextFields=['GITHUB_ACTIONS','GITHUB_REPOSITORY','GITHUB_REPOSITORY_ID','GITHUB_WORKFLOW_REF','GITHUB_WORKFLOW_SHA','GITHUB_EVENT_NAME','GITHUB_REF','GITHUB_REF_PROTECTED','GITHUB_JOB','GITHUB_SHA','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','MID_REGRESSION_SHARD','MID_MAP_QA_SHARD','MID_REGRESSION_VERBOSE'];
+const contextFields=['GITHUB_ACTIONS','GITHUB_REPOSITORY','GITHUB_REPOSITORY_ID','GITHUB_WORKFLOW_REF','GITHUB_WORKFLOW_SHA','GITHUB_HEAD_REF','GITHUB_BASE_REF','GITHUB_EVENT_NAME','GITHUB_REF','GITHUB_REF_PROTECTED','GITHUB_JOB','GITHUB_SHA','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','MID_REGRESSION_SHARD','MID_MAP_QA_SHARD','MID_REGRESSION_VERBOSE'];
 const publicInputs=['VITE_METAR_PROXY_URL','VITE_ALERT_PROXY_URL','VITE_RADAR_PROXY_URL','VITE_WORKER_SAME_ORIGIN_PATH','VITE_WORKER_FALLBACK_URLS','VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN','VITE_POSTHOG_PROJECT_TOKEN','VITE_POSTHOG_HOST'];
 const runtimeFields={MID_BROWSER_RUNTIME_PROFILE:'qualified-immutable-v1',MID_INSTALLER_BROWSER_IMAGE:IMAGE,HOME:'/mid-browser-state/home',RUNNER_TEMP:'/mid-browser-state/runtime',GITHUB_EVENT_PATH:'/mid-event.json',GITHUB_STEP_SUMMARY:'/mid-browser-state/summary.md',CI:'true'};
 const pathSafe=p=>typeof p==='string'&&/^\/[A-Za-z0-9_.\/-]+$/.test(p)&&!p.split('/').includes('..')&&!p.includes('//');
-export function browserDockerArgs({env,workspace,scratch,event,uid,gid,mode}){
- assertInstallerBrowserHost(env,env.GITHUB_SHA);
+export function browserDockerArgs({env,workspace,scratch,event,uid,gid,mode,qualification=false,eventData}){
+ if(qualification)assertBrowserQualificationHost(env,env.GITHUB_SHA,eventData);else assertInstallerBrowserHost(env,env.GITHUB_SHA);
  for(const p of [workspace,scratch,event])assert.ok(pathSafe(p),'Unsafe mount path');
  assert.ok(Number.isInteger(uid)&&uid>0&&Number.isInteger(gid)&&gid>0);
  assert.ok(mode==='prepare'||mode==='test');
  const state=join(scratch,'state'),source=mode==='prepare'?workspace:join(scratch,'checkout');
  assert.notEqual(source,state);
- const values={...Object.fromEntries(contextFields.map(k=>[k,env[k]??''])),...runtimeFields,GITHUB_WORKSPACE:workspace,...(mode==='test'?Object.fromEntries(publicInputs.map(k=>[k,env[k]??''])):{})};
+ const values={...Object.fromEntries(contextFields.map(k=>[k,env[k]??''])),...runtimeFields,GITHUB_WORKSPACE:workspace,...(mode==='test'&&!qualification?Object.fromEntries(publicInputs.map(k=>[k,env[k]??''])):{})};
  for(const value of Object.values(values))assert.ok(typeof value==='string'&&!/[\r\n\0]/.test(value));
  const args=['run','--rm','--pull=never','--platform','linux/amd64','--user',uid+':'+gid,'--cap-drop=ALL','--security-opt=no-new-privileges','--shm-size=1g','--mount','type=bind,source='+source+',target='+workspace+(mode==='prepare'?',readonly':''),'--mount','type=bind,source='+state+',target=/mid-browser-state','--mount','type=bind,source='+event+',target=/mid-event.json,readonly','--workdir',workspace];
  for(const [key,value] of Object.entries(values))args.push('--env',key+'='+value);
- args.push('--entrypoint','/bin/bash',IMAGE,'-euo','pipefail','-c',mode==='prepare'?'node scripts/verify-installer-browser-image.mjs && node scripts/prepare-browser-runtimes.mjs':'node scripts/verify-installer-browser-image.mjs && npm run test:regressions');
+ args.push('--entrypoint','/bin/bash',IMAGE,'-euo','pipefail','-c',qualification?'node scripts/verify-installer-browser-image.mjs --qualification && node scripts/prepare-browser-runtimes.mjs':mode==='prepare'?'node scripts/verify-installer-browser-image.mjs && node scripts/prepare-browser-runtimes.mjs':'node scripts/verify-installer-browser-image.mjs && npm run test:regressions');
  return args;
 }
 export function assertImageReadback(records){
@@ -56,11 +56,13 @@ export function copyBrowserTiming(runtime,hostTemp,sha,success){
  return destination;
 }
 const docker=(args,opts={})=>execFileSync('docker',args,{timeout:180000,stdio:'inherit',...opts});
-function main(mode){
+function main(mode,qualification=false){
  assert.ok(mode==='prepare'||mode==='test');
  const env=process.env,workspace=checkedDir(env.GITHUB_WORKSPACE),hostTemp=checkedDir(env.RUNNER_TEMP),event=env.GITHUB_EVENT_PATH;
- assert.equal(process.cwd(),workspace);assertInstallerBrowserHost(env,execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8',timeout:10000}).trim());
+ assert.equal(process.cwd(),workspace);
  checkedFile(event);assert.ok(event.startsWith(hostTemp+'/')&&checkedFile(event).size<1048576);
+ const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8',timeout:10000}).trim(),eventData=qualification?JSON.parse(readFileSync(event,'utf8')):undefined;
+ if(qualification)assertBrowserQualificationHost(env,head,eventData);else assertInstallerBrowserHost(env,head);
  const scratch=join(hostTemp,'mid-browser-isolation-'+env.GITHUB_RUN_ID+'-'+env.GITHUB_RUN_ATTEMPT),state=join(scratch,'state'),runtime=join(state,'runtime'),copy=join(scratch,'checkout');
  const imageReadback=()=>assertImageReadback(JSON.parse(docker(['image','inspect',IMAGE],{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:10000,maxBuffer:1048576})));
  if(mode==='prepare'){
@@ -87,22 +89,28 @@ function main(mode){
   assert.equal(execFileSync('git',['-C',copy,'rev-parse','HEAD'],{encoding:'utf8',timeout:10000}).trim(),env.GITHUB_SHA);
  }
  const observed=imageReadback();
- const args=browserDockerArgs({env,workspace,scratch,event,uid:process.getuid(),gid:process.getgid(),mode});
+ const args=browserDockerArgs({env,workspace,scratch,event,uid:process.getuid(),gid:process.getgid(),mode,qualification,eventData});
  // docker run does not inherit host env; the arguments explicitly allowlist CI
  // provenance and public Vite inputs, and contain no token, socket or host HOME.
  let success=false;
  try{
-  docker(args,{timeout:mode==='prepare'?240000:840000});
+  docker(args,{timeout:mode==='prepare'||qualification?240000:840000});
   if(mode==='prepare')writeFileSync(join(scratch,'prepared'),JSON.stringify(observed),{flag:'wx',mode:0o600});
   success=true;
  }finally{
   if(mode==='test'){
    try{
-    copyBrowserTiming(runtime,hostTemp,env.GITHUB_SHA,success);
+    if(!qualification)copyBrowserTiming(runtime,hostTemp,env.GITHUB_SHA,success);
     const summary=join(state,'summary.md');
     if(existsSync(summary)&&checkedFile(summary).size<65536&&env.GITHUB_STEP_SUMMARY)appendFileSync(env.GITHUB_STEP_SUMMARY,readFileSync(summary));
    }finally{rmSync(scratch,{recursive:true,force:true});}
   }
  }
 }
-if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))main(process.argv[2]);
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ assert.equal(process.argv.length,3);
+ if(process.argv[2]==='qualify'){
+  main('prepare',true);main('test',true);
+  console.log(JSON.stringify({schema:'mid.browser-isolation-qualification.v1',image:IMAGE,headSha:process.env.GITHUB_SHA,actualEngines:['chromium','webkit'],isolatedReadOnlyPrepare:true,isolatedPrivateCopySmoke:true,qualificationOnly:true,releaseAuthorized:false}));
+ }else main(process.argv[2]);
+}

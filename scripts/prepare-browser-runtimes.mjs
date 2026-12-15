@@ -27,6 +27,7 @@ try{
  needsApt=true;
 }
 if(needsApt){
+ if(process.env.MID_BROWSER_RUNTIME_PROFILE==='qualified-immutable-v1')throw Error('MID_IMMUTABLE_BROWSER_IMAGE_DEPENDENCIES_MISSING');
  if(process.platform!=='linux')throw Error('MID_BROWSER_HOST_DEPENDENCIES_MISSING');
  // Both Canonical and the Kernel mirror have failed on real runners. Give
  // native APT two distinct eligible archive entries instead of replacing
