@@ -350,7 +350,38 @@ function inspectSourceTimingUploads(source,installer){
   const marker='      - name: Laufzeitbericht ohne Freigabewirkung speichern\n';
   if(s.split(marker).length!==2||i.split(marker).length!==2)fail('missing or duplicate upload '+a);
   const step=s.split(marker)[1],prior=s.split(marker)[0];
-  if(!prior.includes('        run: npm run test:regressions\n')||!s.includes('    permissions:\n      contents: read\n'))fail('required tests/read scope '+a);
+  // The Source browser-state shard now executes the exact same mandatory
+  // wrappers in the attested private container; other shards still run npm
+  // directly. Its job token may only read the image and its attestation.
+  const scope=prefix?'    permissions:\n      contents: read\n':'    permissions:\n      contents: read\n      packages: read\n      attestations: read\n';
+  const permissions=s.match(/^    permissions:\n(?:^      [^\n]+\n)+/m);
+  const execution=prefix?'        run: npm run test:regressions\n':[
+   '        run: |',
+   '          if [ "$MID_REGRESSION_SHARD" = \'heavy-browser-state\' ]; then',
+   '            node scripts/run-installer-browser-state.mjs source-test',
+   '          else',
+   '            npm run test:regressions',
+   '          fi',
+   ''
+  ].join('\n');
+  if(permissions?.[0]!==scope||prior.split(execution).length!==2)fail('required tests/read scope '+a);
+  if(!prefix){
+   const preparation=[
+    '      - name: Verpflichtende Browserlaufzeiten separat vorbereiten',
+    "        if: matrix.shard == 'heavy-browser-state'",
+    '        timeout-minutes: 10',
+    '        env:',
+    '          GH_TOKEN: $'+'{{ github.token }}',
+    '          MID_REGRESSION_SHARD: $'+'{{ matrix.shard }}',
+    '          MID_MAP_QA_SHARD: $'+'{{ matrix.map_group }}',
+    '        run: node scripts/run-installer-browser-state.mjs source-prepare',
+    ''
+   ].join('\n');
+   if(prior.split(preparation).length!==2||prior.indexOf(preparation)>=prior.indexOf(execution)||
+      (prior.match(/GH_TOKEN:/g)||[]).length!==1||
+      (prior.match(/source-test/g)||[]).length!==1||
+      (prior.match(/source-prepare/g)||[]).length!==1)fail('unsafe browser isolation '+a);
+  }
   const expectedUpload=['        if: always()','        continue-on-error: true','        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2','        with:','          name: '+raw,'          path: $'+'{{ runner.temp }}/mid-regression-*/timings.json','          if-no-files-found: warn','          retention-days: 7','          include-hidden-files: false'].join('\n');
   if(step.trimEnd()!==expectedUpload)fail('unsafe upload '+a);
   if(!i.includes('          name: '+raw)||!i.includes('          path: $'+'{{ runner.temp }}/mid-regression-*/timings.json'))fail('Installer namespace drift');
@@ -373,13 +404,21 @@ return [
  [s.replace('        run: npm run test:regressions\n      - name: Laufzeitbericht','        continue-on-error: true\n        run: npm run test:regressions\n      - name: Laufzeitbericht'),i],
  [s.replace('  core_regressions:\n','  core_regressions:\n    continue-on-error: true\n'),i],
  [s.replace('          include-hidden-files: false','          include-hidden-files: false\n        run: echo unsafe'),i],
- [s.replace('        if: always()\n        continue-on-error: true','        if: success()\n        continue-on-error: true'),i]
+ [s.replace('        if: always()\n        continue-on-error: true','        if: success()\n        continue-on-error: true'),i],
+ [s.replace('node scripts/run-installer-browser-state.mjs source-test','echo skipped browser'),i],
+ [s.replace('            npm run test:regressions','            echo skipped heavy'),i],
+ [s.replace('node scripts/run-installer-browser-state.mjs source-prepare','echo skipped image'),i],
+ [s.replace("if [ \"$MID_REGRESSION_SHARD\" = 'heavy-browser-state' ]","if [ \"$MID_REGRESSION_SHARD\" != 'heavy-browser-state' ]"),i],
+ [s.replace('      packages: read','      packages: write'),i],
+ [s.replace('      attestations: read','      attestations: write'),i],
+ [s.replace('      attestations: read\n',''),i],
+ [s.replace('        timeout-minutes: 13\n        env:','        timeout-minutes: 13\n        continue-on-error: true\n        env:'),i]
 ];}
 test('Source persists all ten timing observations without changing gate outcomes',async()=>{
  const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
  const [s,m,i]=await Promise.all(['.github/workflows/chatgpt-pr-gate.yml','ci/github/workflows/chatgpt-pr-gate.yml','.github/workflows/install-mid.yml'].map(read));
  assert.equal(s,m);assert.equal(inspectSourceTimingUploads(s,i),true);
- for(const [a,b] of sourceTimingNegativeCases(s,i))assert.throws(()=>inspectSourceTimingUploads(a,b),/Source timing observation:/);
+ for(const [a,b] of sourceTimingNegativeCases(s,i)){assert.ok(a!==s||b!==i,'Each adversarial mutation must change the actual workflow');assert.throws(()=>inspectSourceTimingUploads(a,b),/Source timing observation:/);}
 });
 
 // Diagnostic execution evidence; never a source or installer admission decision.
