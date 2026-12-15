@@ -37,11 +37,19 @@ function rucNativeAdmissionContractValid(text){
  const final=text.indexOf('\n  validate_source:');
  if(start<0||full<=start||final<=full)return false;
  const detector=text.slice(start,full);
+ const core=text.slice(text.indexOf('\n  source_core:'),text.indexOf('\n  core_regressions:'));
+ const admissionStep=section=>section.slice(section.indexOf(`          test "$(git rev-parse 'HEAD^1')" = "$EXPECTED_PR_BASE_SHA"`)).split('\n          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"')[0];
+ const sharedGuard=admissionStep(core);
+ const validShared=sharedGuard.length>0&&sharedGuard===admissionStep(detector)&&
+   sharedGuard.includes("git diff --quiet HEAD^1 HEAD -- tools/ci/ruc-source-admission-classifier.mjs tools/ci/ruc-source-admission-classifier.test.mjs tests/unit/mid-ruc-source-admission-classifier.test.ts scripts/test-github-workflow-bootstrap-08263.mjs ci/github/workflows/chatgpt-pr-gate.yml .github/workflows/chatgpt-pr-gate.yml")&&
+   sharedGuard.includes('enabled="$(node tools/ci/ruc-source-admission-classifier.mjs)"')&&
+   sharedGuard.includes('test "$result" = 1')&&sharedGuard.includes('enabled=true')&&
+   sharedGuard.includes('case "$enabled" in true|false) ;; *) exit 1 ;; esac')&&
+   core.includes('run: node --test tools/ci/ruc-source-admission-classifier.test.mjs');
  const job=text.slice(full,text.indexOf('\n  ruc27_qualification:',full));
  const gate=text.slice(final);
  return detector.includes("outputs:")&&detector.includes("enabled: ${{ steps.changed.outputs.enabled }}")&&
-   detector.includes("HEAD^2")&&detector.includes("tools/ruc/")&&
-   detector.includes("ci/github/workflows/chatgpt-pr-gate.yml")&&
+   validShared&&detector.includes("HEAD^2")&&detector.includes("EXPECTED_PR_BASE_SHA")&&
    job.includes("needs: [ruc_native_source_detection]")&&
    job.includes("if: needs.ruc_native_source_detection.outputs.enabled == 'true'")&&
    job.includes("timeout-minutes: 35")&&
@@ -52,6 +60,8 @@ function rucNativeAdmissionContractValid(text){
    gate.includes('if [ "$RUC_NATIVE_ADMISSION_RESULT" != success ]')&&
    gate.includes('if [ "$RUC_NATIVE_DETECTION_RESULT" != success ]');
 }
+if(rucNativeAdmissionContractValid(prGate.replace('enabled="$(node tools/ci/ruc-source-admission-classifier.mjs)"','enabled=false')))failures.push('Ein entkoppelter oder manipuliert gekürzter Detektor muss fehlschlagen.');
+if(rucNativeAdmissionContractValid(prGate.replace('test "$result" = 1','true')))failures.push('Ein Git-Fehler darf nicht als Nichtanwendbarkeit akzeptiert werden.');
 if(!rucNativeAdmissionContractValid(prGate))failures.push('Original-RUC-Volladmission muss SHA-gebunden und im finalen Source-Gate verpflichtend sein.');
 if(sourceTimeBudgetValid(prGate.replace('    timeout-minutes: 60','    timeout-minutes: 30')))failures.push('Der reproduzierte 30-Minuten-Abbruch darf nicht erneut als gültiges Zeitbudget gelten.');
 if(sourceTimeBudgetValid(prGate.replace('        timeout-minutes: 35','        timeout-minutes: 20')))failures.push('Das belegte unzureichende 20-Minuten-Fenster muss abgewiesen werden.');

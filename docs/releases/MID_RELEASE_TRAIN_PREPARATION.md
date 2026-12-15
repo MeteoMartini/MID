@@ -1,5 +1,42 @@
 # MID – parallele Vorbereitung von Release-Trains
 
+## Präzise Originaldaten-Zulassung und schlanker Revisionsabschluss
+
+Nach qualifizierter Promotion des Source-Planers verwenden Source-Core und die
+separate schreibgeschützte Native-Admission denselben Entscheidungsweg für
+Original-DWD-Daten. Beide vergleichen den exakten synthetischen Merge mit
+seinem SHA-geprüften ersten Elterncommit, verifizieren auch den PR-HEAD
+und werten das vollständige NUL-getrennte Raw-Git-Pfadinventar ohne
+Rename-Heuristik aus. Fehler, unlesbare Inventare und fehlende Identitäten
+sind HOLD, nie eine Nichtanwendbarkeit. Vor Abfrage des Planers erzwingen
+Änderungen am Planer, seinen Tests oder den Source-Gate-Spiegeln beide
+Originalproben (auch bei seiner Erstzulassung).
+Ausschließlich eine Änderung der vorhandenen regulären Datei
+`tools/ruc/cloudflare_schedule_watchdog/README.md` von Modus 100644 zu 100644
+ohne Löschung, Anlage, Typwechsel oder Umbenennung ist unter den bisherigen
+RUC-Pfaden als rein dokumentarisch ausgenommen. Andere RUC-Pfade sowie
+relevante Decoder-, Abhängigkeits-, Test- und Gate-Pfade bleiben verpflichtend.
+Beide getrennten Drei-Lauf-Prüfungen samt Komposit-, Codec- und Konturprüfung
+bleiben bei Anwendbarkeit vollständig erhalten. Die übrigen Source-Tests,
+aggregierten Checks und alle nachgeschalteten Freigaben bleiben unverändert.
+
+Der CI-Revisionsabschluss (Job `ci` der regulären Code-Revision) akzeptiert
+weiterhin ausschließlich erfolgreiche SHA-gebundene Source-Auflösung und
+sämtliche zehn Pflichtshards. Da die dort nachgelagerten unabhängigen
+Build-, Worker-Syntax-, Dependency- und Budgetprüfungen keine Browser-
+oder Python-RUC-Testlaufzeit benutzen, wird nur deren erneutes Setup in
+diesem Abschlussjob entfernt. Alle Testlaufzeiten in den ausführenden
+Shards, Nightly, Performance und Spezialprüfungen bleiben unangetastet.
+Keine Umschaltung auf Attestierungs-Reconciliation und kein Test-Reuse
+ohne gesonderte echte native A/B- und Vertrauensketten-Abnahme.
+
+Vergleichsevidenz: Source 49475470496/1 (846 s und 811 s für die zwei
+Originalproben bei einer reinen Watchdog-README-Änderung); Revision
+49422119189/1 (separates Browser-/Python-Setup im Abschluss). Diese
+Bruttozeiten sind Referenzwerte, keine gemessenen Nettoeinsparungen.
+Vergleich nach Promotion kohortengleich und getrennt nach Runner-, Queue-,
+Setup-, Test- und Critical-Path-Zeit; fehlende Werte bleiben n/a.
+
 ## Änderungsgebundene A/B-Qualifikation und ereignisgesteuerte Zulassung
 
 Die gemeinsame Source-/A/B-Zulassung ist Teil des bestehenden seriellen Publishers,

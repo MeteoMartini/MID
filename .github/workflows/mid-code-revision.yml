@@ -191,25 +191,6 @@ jobs:
       - name: Abhängigkeiten reproduzierbar installieren
         if: steps.revision_ready.outputs.ready == 'true'
         run: npm ci --no-audit --no-fund --prefer-offline --legacy-peer-deps
-      - name: Python für die vollständigen RUC-Regressionen einrichten
-        if: steps.revision_ready.outputs.ready == 'true'
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-          cache: 'pip'
-          cache-dependency-path: tools/ruc/requirements-pages.txt
-
-      - name: Vorhandene RUC-Testabhängigkeiten installieren
-        if: steps.revision_ready.outputs.ready == 'true'
-        shell: bash
-        timeout-minutes: 5
-        run: python -m pip install --disable-pip-version-check -r tools/ruc/requirements-pages.txt
-
-      - name: Chromium und WebKit vor der Revision vollständig vorbereiten
-        if: steps.revision_ready.outputs.ready == 'true'
-        timeout-minutes: 10
-        run: node scripts/prepare-browser-runtimes.mjs
-
       - name: Produktionsbuild nach vollständiger Shardprüfung ausführen
         if: steps.revision_ready.outputs.ready == 'true'
         env:
