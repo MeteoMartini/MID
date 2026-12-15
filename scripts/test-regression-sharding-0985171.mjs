@@ -514,7 +514,8 @@ function exactShorttermArtifactStep(workflow,phase){
  if(jobs.length!==2)return false;
  const body=jobs[1].split(/\n(?=  [a-z][a-z0-9_]*:)/)[0];
  const marker='      - name: ShortTerm-UTCI-Browserbelege des exakten Versuchs sichern',parts=workflow.split(marker);
- const execution=body.indexOf('        run: npm run test:regressions');
+ const sourceExecution="        run: |\n          if [ \"$MID_REGRESSION_SHARD\" = 'heavy-browser-state' ]; then\n            node scripts/run-installer-browser-state.mjs source-test\n          else\n            npm run test:regressions\n          fi";
+ const execution=body.indexOf(phase==='source'?sourceExecution:'        run: npm run test:regressions');
  return execution>=0&&body.indexOf(marker)>execution&&parts.length===2&&(marker+parts[1].split(/\n(?= {0,6}\S)/)[0]).trimEnd()===shorttermArtifactStep(phase);
 }
 for(const [phase,workflow] of [['source',canonical],['ab',abCanonical]]){
@@ -569,7 +570,7 @@ for(const index of [1,2,3,4])assert.ok(coreMatrix.includes('shard: core-'+index+
 assert.equal((coreMatrix.match(/- shard: core-\d\/4/g)||[]).length,4,'Alle vier Core-Teiljobs sind Pflicht.');
 assert.ok(matrixRemainsFailClosed(coreMatrix,'core'),'Keine gescheiterten Core-Teile freigeben.');
 for(const [matrix,kind] of [[coreMatrix,'core'],[heavy,'heavy']]){
- for(const mutation of [matrix.replace('fail-fast: false','fail-fast: true'),matrix.replace('        run: npm run test:regressions','        continue-on-error: true\n        run: npm run test:regressions'),matrix.replace('if-no-files-found: warn\n          retention-days: 7','if-no-files-found: warn\n          retention-days: 8'),matrix.replace('if-no-files-found: warn\n          retention-days: 7\n          include-hidden-files: false','if-no-files-found: warn\n          retention-days: 7\n          include-hidden-files: true'),matrix.replace('if-no-files-found: warn','if-no-files-found: ignore'),matrix+'\n    continue-on-error: true']){assert.notEqual(mutation,matrix,'Effective mutation of the intended matrix or timing upload required');assert.equal(matrixRemainsFailClosed(mutation,kind),false,'No soft-fail or drift outside the exact diagnostic block');}
+ for(const mutation of [matrix.replace('fail-fast: false','fail-fast: true'),matrix.replace(kind==='core'?'        run: npm run test:regressions':'        run: |',kind==='core'?'        continue-on-error: true\n        run: npm run test:regressions':'        continue-on-error: true\n        run: |'),matrix.replace('if-no-files-found: warn\n          retention-days: 7','if-no-files-found: warn\n          retention-days: 8'),matrix.replace('if-no-files-found: warn\n          retention-days: 7\n          include-hidden-files: false','if-no-files-found: warn\n          retention-days: 7\n          include-hidden-files: true'),matrix.replace('if-no-files-found: warn','if-no-files-found: ignore'),matrix+'\n    continue-on-error: true']){assert.notEqual(mutation,matrix,'Effective mutation of the intended matrix or timing upload required');assert.equal(matrixRemainsFailClosed(mutation,kind),false,'No soft-fail or drift outside the exact diagnostic block');}
 }
 assert.ok(canonical.includes('      - core_regressions')&&canonical.includes('needs.core_regressions.result'),'Der finale Freigabegate muss alle Core-Teile abwarten.');
 assert.ok(!canonical.split('  source_core:')[1].split('  core_regressions:')[0].includes('MID_REGRESSION_SHARD=core npm run test:regressions'),'Core-Ausführung muss pro isoliertem Job statt in überlangem Source-Step erfolgen.');

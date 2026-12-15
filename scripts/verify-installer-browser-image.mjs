@@ -61,8 +61,34 @@ export function assertBrowserQualificationHost(env,head,event){
  assert.match(event?.pull_request?.head?.sha??'',SHA);
  return true;
 }
-export function assertInstallerBrowserImage({env,head,pin,os,node,arch,packages,qualification=false,event}){
+// Source QA is unprivileged, but must bind the native synthetic checkout
+// of a same-repo, non-Draft agent PR and the actual Heavy browser job.
+export function assertSourceBrowserHost(env,head,event){
+ assert.equal(env.GITHUB_ACTIONS,'true');
+ assert.equal(env.GITHUB_REPOSITORY,'MeteoMartini/MID');assert.equal(env.GITHUB_REPOSITORY_ID,'1305110795');
+ assert.equal(env.GITHUB_EVENT_NAME,'pull_request');assert.equal(env.GITHUB_JOB,'heavy_regressions');
+ assert.equal(env.MID_REGRESSION_SHARD,'heavy-browser-state');assert.equal(env.MID_MAP_QA_SHARD??'','');
+ assert.match(env.GITHUB_SHA??'',SHA);assert.equal(head,env.GITHUB_SHA);assert.equal(env.GITHUB_WORKFLOW_SHA,head);
+ assert.match(env.GITHUB_RUN_ID??'',/^[1-9][0-9]{0,14}$/);assert.match(env.GITHUB_RUN_ATTEMPT??'',/^[1-9][0-9]{0,2}$/);
+ const pr=event?.pull_request,n=event?.number;
+ assert.ok(Number.isSafeInteger(n)&&n>0);assert.equal(pr?.number,n);assert.equal(pr?.draft,false);
+ assert.equal(event?.repository?.id,1305110795);assert.equal(event?.repository?.full_name,'MeteoMartini/MID');
+ assert.equal(env.GITHUB_REF,'refs/pull/'+n+'/merge');
+ assert.equal(env.GITHUB_WORKFLOW_REF,'MeteoMartini/MID/.github/workflows/chatgpt-pr-gate.yml@'+env.GITHUB_REF);
+ assert.equal(env.GITHUB_BASE_REF,'main');assert.equal(pr.base?.ref,'main');
+ assert.match(env.GITHUB_HEAD_REF??'',/^(?:chatgpt|codex)\/[A-Za-z0-9._/-]+$/);assert.equal(pr.head?.ref,env.GITHUB_HEAD_REF);
+ for(const side of [pr.head,pr.base]){assert.equal(side?.repo?.id,1305110795);assert.equal(side?.repo?.full_name,'MeteoMartini/MID');assert.match(side?.sha??'',SHA);}
+ assert.notEqual(head,pr.head.sha);assert.notEqual(head,pr.base.sha);
+ return true;
+}
+export function assertSourceBrowserParents(raw,event){
+ const parents=raw.split('\n\n')[0].split('\n').filter(l=>l.startsWith('parent ')).map(l=>l.slice(7));
+ assert.deepEqual(parents,[event.pull_request.base.sha,event.pull_request.head.sha]);
+}
+export function assertInstallerBrowserImage({env,head,pin,os,node,arch,packages,qualification=false,source=false,event}){
+ assert.ok(!(qualification&&source));
  if(qualification)assertBrowserQualificationHost(env,head,event);
+ else if(source)assertSourceBrowserHost(env,head,event);
  else assertInstallerBrowserHost(env,head);
  assert.equal(env.MID_BROWSER_RUNTIME_PROFILE,'qualified-immutable-v1');
  assert.equal(env.MID_INSTALLER_BROWSER_IMAGE,IMAGE);
@@ -83,7 +109,9 @@ export function assertInstallerBrowserImage({env,head,pin,os,node,arch,packages,
  return {image:IMAGE,qualificationRun:pin.runId,packageSha256:pin.packageSha256};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- const qualification=process.argv[2]==='--qualification';assert.ok(process.argv.length===2||qualification&&process.argv.length===3);
+ const qualification=process.argv[2]==='--qualification',source=process.argv[2]==='--source';assert.ok(process.argv.length===2||(qualification||source)&&process.argv.length===3);
  const exec=(cmd,args)=>execFileSync(cmd,args,{encoding:'utf8',timeout:10000,maxBuffer:1048576});
- console.log(JSON.stringify(assertInstallerBrowserImage({env:process.env,qualification,event:qualification?JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH,'utf8')):undefined,head:exec('git',['rev-parse','HEAD']).trim(),pin:JSON.parse(readFileSync(new URL('../ci/github/ab-system-image.json',import.meta.url),'utf8')),os:readFileSync('/etc/os-release','utf8'),node:process.version,arch:process.arch,packages:exec('dpkg-query',['-W','-f=${Package}=${Version}\\n'])})));
+ const event=qualification||source?JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH,'utf8')):undefined,head=exec('git',['rev-parse','HEAD']).trim();
+ if(source)assertSourceBrowserParents(exec('git',['cat-file','-p',head]),event);
+ console.log(JSON.stringify(assertInstallerBrowserImage({env:process.env,qualification,source,event,head,pin:JSON.parse(readFileSync(new URL('../ci/github/ab-system-image.json',import.meta.url),'utf8')),os:readFileSync('/etc/os-release','utf8'),node:process.version,arch:process.arch,packages:exec('dpkg-query',['-W','-f=${Package}=${Version}\\n'])})));
 }

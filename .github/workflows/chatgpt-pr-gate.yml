@@ -405,6 +405,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+      packages: read
     strategy:
       fail-fast: false
       matrix:
@@ -475,7 +476,11 @@ jobs:
       - name: Verpflichtende Browserlaufzeiten separat vorbereiten
         if: matrix.shard == 'heavy-browser-state'
         timeout-minutes: 10
-        run: node scripts/prepare-browser-runtimes.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MID_REGRESSION_SHARD: ${{ matrix.shard }}
+          MID_MAP_QA_SHARD: ${{ matrix.map_group }}
+        run: node scripts/run-installer-browser-state.mjs source-prepare
 
       - name: Isolierten Heavy-Regression-Shard vollständig ausführen
         shell: bash
@@ -490,7 +495,12 @@ jobs:
           VITE_RADAR_PROXY_URL: ${{ vars.VITE_RADAR_PROXY_URL || vars.VITE_METAR_PROXY_URL }}
           VITE_WORKER_SAME_ORIGIN_PATH: ${{ vars.VITE_WORKER_SAME_ORIGIN_PATH || '/api/mid-worker' }}
           VITE_WORKER_FALLBACK_URLS: ${{ vars.VITE_WORKER_FALLBACK_URLS }}
-        run: npm run test:regressions
+        run: |
+          if [ "$MID_REGRESSION_SHARD" = 'heavy-browser-state' ]; then
+            node scripts/run-installer-browser-state.mjs source-test
+          else
+            npm run test:regressions
+          fi
       - name: ShortTerm-UTCI-Browserbelege des exakten Versuchs sichern
         if: ${{ always() && matrix.shard == 'heavy-browser-state' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
