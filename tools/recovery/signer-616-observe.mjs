@@ -160,7 +160,8 @@ export async function inspectSigner616(get,{readSignerLog}={}){
 // reviewed PR/head/tree/file pin. The future PR number is never guessed.
 // #1211 previous reviewed head was read back from GitHub.
 // Permit only the pinned fast-forward correction; no force-push/rebase.
-export const signerCorrectionParent='01aceb651a511f07b91e72ec143077cf6bd76d12';
+// Exact already-pinned v7 predecessor of this fast-forward correction.
+export const signerCorrectionParent='a84622533989fd8ada7cb522e244987a8e02b513';
 export const signerSourcePaths=Object.freeze([
  '.github/workflows/chatgpt-pr-gate.yml','ci/github/workflows/chatgpt-pr-gate.yml',
  'scripts/run-installer-browser-state.mjs','scripts/test-regression-sharding-0985171.mjs','scripts/test-build-parity-0985377.mjs',

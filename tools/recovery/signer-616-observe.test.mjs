@@ -98,6 +98,17 @@ function admissionFixture(){
  const request={head,synthetic,prNumber,event:'pull_request',get:async p=>Object.hasOwn(data,p)?structuredClone(data[p]):get(historical)(p)};
  return {request,data,pin,setPin,pinKey,pr:data['pulls/'+prNumber],files:data['pulls/'+prNumber+'/files?per_page=100'],candidate:data['git/commits/'+head],merge:data['git/commits/'+synthetic]};
 }
+test('next SHA-pinned fast-forward correction accepts only the actual v7 predecessor at both complete boundaries',async()=>{
+ const predecessor='a84622533989fd8ada7cb522e244987a8e02b513',f=admissionFixture();
+ f.candidate.parents=[{sha:predecessor}];
+ const q=await qualifySignerRecovery(f.request);
+ assert.equal(q.qualificationOnly,true);assert.equal(q.readCount,62);assert.equal(q.releaseAuthorized,false);assert.equal(q.writeAuthorized,false);
+ for(const stale of ['e7d81f2727a9d653c6309fe44edab738fe0d9f14','01aceb651a511f07b91e72ec143077cf6bd76d12']){
+  const old=admissionFixture();old.candidate.parents=[{sha:stale}];await assert.rejects(qualifySignerRecovery(old.request),/CANDIDATE_TREE/);
+ }
+ const merge=admissionFixture();merge.candidate.parents=[{sha:predecessor},{sha:signerIncident.main}];
+ await assert.rejects(qualifySignerRecovery(merge.request),/CANDIDATE_TREE/);
+});
 test('Signer Source candidate requires exact protected pin and Git trees; read-only result',async()=>{
  const f=admissionFixture(),r=await qualifySignerRecovery(f.request);assert.equal(r.qualificationOnly,true);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);
 });
