@@ -219,3 +219,62 @@ test('batch peer readback saves one detail request per peer and rejects changed 
  drift=true;lists=0;await assert.rejects(inspectMidCleanerRemote({number:999,checkoutSha:a,expectedHeadSha:b}),/OPEN_LIST_READBACK_DRIFT/);
  }finally{globalThis.fetch=original;}
 });
+
+test('single-runner advisory preflight defers divergence without authorizing intake; invalid refs still fail',async()=>{
+ const {readFile,mkdtemp,mkdir,writeFile,rm}=await import('node:fs/promises');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ const {spawnSync}=await import('node:child_process');
+ const workflow=await readFile(new URL('../../.github/workflows/mid-pr-intake.yml',import.meta.url),'utf8');
+ assert.equal((workflow.match(/runs-on:/g)||[]).length,1);
+ assert.equal((workflow.match(/uses: actions\/checkout@/g)||[]).length,1);
+ assert.equal((workflow.match(/if: (?:success\(\) && )?steps\.check\.outputs\.active == 'true'/g)||[]).length,4);
+ const preflight=workflow.split('      - name: Stable-Verfuegbarkeit und Gleichstand nachweisen\n')[1]
+  .split('        run: |\n')[1].split('      - name: Node.js')[0]
+  .split('\n').map(line=>line.slice(10)).join('\n');
+ const work=await mkdtemp(join(tmpdir(),'mid-cleaner-check-'));
+ try{
+  await mkdir(join(work,'bin'));
+  await mkdir(join(work,'tools/ci'),{recursive:true});
+  await writeFile(join(work,'bin/git'),'#!/bin/bash\n[[ "$*" == "rev-parse HEAD" ]] || exit 2\nprintf "%s\\n" "$CHECKOUT"\n',{mode:0o755});
+  await writeFile(join(work,'bin/gh'),'#!/bin/bash\n[[ "$1" == api && "$3" == --jq && "$4" == .object.sha ]] || exit 2\ncase "$2" in repos/MeteoMartini/MID/git/ref/heads/main) printf "%s\\n" "$MAIN";; repos/MeteoMartini/MID/git/ref/heads/mid-stable) printf "%s\\n" "$STABLE";; *) exit 2;; esac\n',{mode:0o755});
+  let i=0;
+  async function check(main,stable,checkout,expected,status){
+   const output=join(work,'out'+i),summary=join(work,'summary'+i++);
+   await writeFile(output,'');await writeFile(summary,'');
+   const r=spawnSync('bash',['-c',preflight],{cwd:work,encoding:'utf8',env:{...process.env,PATH:join(work,'bin')+':'+process.env.PATH,
+    MAIN:main,STABLE:stable,CHECKOUT:checkout,GITHUB_OUTPUT:output,GITHUB_STEP_SUMMARY:summary}});
+   assert.equal(r.status,status,r.stderr);
+   assert.equal((await readFile(output,'utf8')).trim(),expected);
+   if(expected==='active=false')assert.match(await readFile(summary,'utf8'),/WAIT:.*\b(?:Freigabe|QA-\/Release-\/Schliessfreigabe|keine Freigabe)/);
+  }
+  await check(a,a,a,'active=false',0);
+  await writeFile(join(work,'tools/ci/mid-pr-intake.mjs'),'');
+  await writeFile(join(work,'tools/ci/test-mid-pr-intake.mjs'),'');
+  await check(a,a,a,'active=true',0);
+  await check(b,a,a,'active=false',0);
+  await check(a,b,a,'',1);
+  await check('invalid',a,a,'',1);
+  await check(a,'invalid',a,'',1);
+ }finally{await rm(work,{recursive:true,force:true})}
+});
+
+test('advisory metadata-only edits do not allocate or cancel a real intake job',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const workflow=await readFile(new URL('../../.github/workflows/mid-pr-intake.yml',import.meta.url),'utf8');
+ const gate=workflow.match(/^    if: (github\.event_name.*)$/m);
+ assert.ok(gate);
+ // The job-level expression is restricted to fixed equality and boolean operations;
+ // evaluate precisely this expression against representative event payloads, with
+ // absent properties represented as null as in GitHub Actions expressions.
+ assert.equal(gate[1],"github.event_name != 'pull_request' || github.event.action != 'edited' || github.event.changes.base != null || (github.event.changes.title == null && github.event.changes.body == null)");
+ const admit=(event_name,action,changes={})=>event_name!=='pull_request'||action!=='edited'||changes.base!=null||(changes.title==null&&changes.body==null);
+ assert.equal(admit('pull_request','edited',{title:{from:'old'}}),false);
+ assert.equal(admit('pull_request','edited',{body:{from:'old'}}),false);
+ assert.equal(admit('pull_request','edited',{base:{ref:{from:'other'}},title:{from:'old'}}),true);
+ assert.equal(admit('pull_request','edited',{}),true);
+ for(const action of ['opened','reopened','synchronize','ready_for_review'])assert.equal(admit('pull_request',action),true);
+ assert.equal(admit('workflow_dispatch',null),true);
+ assert.ok(!/^concurrency:/m.test(workflow));
+ assert.match(workflow,/^    concurrency:\n      group: mid-readonly-pr-cleaner-/m);
+});
