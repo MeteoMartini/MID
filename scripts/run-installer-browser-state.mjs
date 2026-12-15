@@ -33,7 +33,41 @@ export function assertImageReadback(records){
 const checkedDir=p=>{assert.ok(pathSafe(p));assert.equal(realpathSync(p),p);const s=lstatSync(p);assert.ok(s.isDirectory()&&!s.isSymbolicLink());return p};
 const checkedFile=p=>{assert.ok(pathSafe(p));assert.equal(realpathSync(p),p);const s=lstatSync(p);assert.ok(s.isFile()&&!s.isSymbolicLink());return s};
 const expectedWrappers=['test-favorite-selection-browser-0985189.mjs','test-forecast-display-persistence-0985166.mjs','test-fourteen-css-lazy-0985339.mjs','test-ensemble-plot-browser-0952.mjs'].sort();
-export function copyBrowserTiming(runtime,hostTemp,sha,success){
+// The container is a test process, not an attestation authority. Keep its
+// diagnostics byte-for-byte, but never accept foreign execution context or
+// authority claims into the host artifact. A missing/HOLD observation stays
+// diagnostic-only; the existing actual regression exit status is mandatory.
+const observationFlags=['signatureVerified','reuseAuthorized','releaseAuthorized'];
+const exactKeys=(value,keys)=>value!==null&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).sort().join(',')===[...keys].sort().join(',');
+function verifyTimingObservation(observation,report,env){
+ const common=['schema','state',...observationFlags];
+ assert.equal(observation?.schema,'mid.regression-execution-observation.v1');
+ for(const key of observationFlags)assert.equal(observation[key],false);
+ if(observation.state==='HOLD_INCOMPLETE_OR_CHANGED_EXECUTION'){
+  assert.ok(exactKeys(observation,common));return;
+ }
+ assert.equal(observation.state,'EXECUTION_OBSERVED');
+ assert.ok(exactKeys(observation,[...common,'phase','runId','attempt','eventSha','workflowSha','jobKey','shard','mapGroup','checkoutSha','executionPlanSha256','results']));
+ assert.equal(observation.phase,'installer');
+ assert.equal(observation.jobKey,'verify_heavy');
+ for(const [key,value] of [['GITHUB_RUN_ID',observation.runId],['GITHUB_RUN_ATTEMPT',observation.attempt]]){
+  assert.match(env[key]??'',/^[1-9]\d*$/);assert.ok(Number.isSafeInteger(value)&&value>0);assert.equal(value,Number(env[key]));
+ }
+ assert.equal(observation.eventSha,report.eventSha);
+ assert.equal(observation.checkoutSha,report.eventSha);
+ assert.match(env.GITHUB_WORKFLOW_SHA??'',/^[a-f0-9]{40}$/);assert.equal(observation.workflowSha,env.GITHUB_WORKFLOW_SHA);
+ assert.equal(observation.shard,report.shard);assert.equal(observation.mapGroup,report.mapGroup);
+ assert.match(observation.executionPlanSha256??'',/^[a-f0-9]{64}$/);
+ assert.ok(Array.isArray(observation.results));
+ assert.deepEqual(observation.results.map(x=>x.name).sort(),expectedWrappers);
+ for(const row of observation.results){
+  assert.ok(exactKeys(row,['name','sha256','exitCode']));
+  assert.match(row.sha256??'',/^[a-f0-9]{64}$/);
+  assert.ok(Number.isSafeInteger(row.exitCode)&&row.exitCode>=0&&row.exitCode<=255);
+ }
+ assert.equal(observation.results.filter(x=>x.exitCode!==0).length,report.failures);
+}
+export function copyBrowserTiming(runtime,hostTemp,sha,success,env=process.env){
  checkedDir(runtime);checkedDir(hostTemp);
  const reports=readdirSync(runtime).filter(n=>/^mid-regression-[A-Za-z0-9]+$/.test(n));
  if(success)assert.equal(reports.length,1,'Missing or ambiguous actual regression receipt');
@@ -45,12 +79,16 @@ export function copyBrowserTiming(runtime,hostTemp,sha,success){
  const bytes=readFileSync(file);
  assert.equal(bytes.length,stat.size);
  const report=JSON.parse(bytes.toString('utf8'));
+ const fields=['schema','eventSha','shard','mapGroup','tests','failures','elapsedMs','timings'];
+ assert.ok(exactKeys(report,Object.hasOwn(report,'executionObservation')?[...fields,'executionObservation']:fields));
+ assert.equal(report.schema,1);
  assert.equal(report.eventSha,sha);assert.equal(report.shard,'heavy-browser-state');assert.equal(report.mapGroup,'');assert.equal(report.tests,4);
  assert.ok(Number.isInteger(report.failures)&&report.failures>=0&&report.failures<=4);
  assert.ok(Number.isFinite(report.elapsedMs)&&report.elapsedMs>=0);
- assert.ok(Array.isArray(report.timings)&&report.timings.every(x=>Number.isFinite(x.ms)&&x.ms>=0));
+ assert.ok(Array.isArray(report.timings)&&report.timings.every(x=>exactKeys(x,['name','ms'])&&Number.isFinite(x.ms)&&x.ms>=0));
  assert.deepEqual(report.timings.map(x=>x.name).sort(),expectedWrappers);
  if(success)assert.equal(report.failures,0);
+ if(Object.hasOwn(report,'executionObservation'))verifyTimingObservation(report.executionObservation,report,env);
  const destination=mkdtempSync(join(hostTemp,'mid-regression-'));
  writeFileSync(join(destination,'timings.json'),bytes,{flag:'wx',mode:0o600});
  return destination;

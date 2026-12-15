@@ -55,7 +55,7 @@ test('timing transfer copies only original four-wrapper receipt into private des
  try{
   mkdirSync(runtime);mkdirSync(host);mkdirSync(reportDir);
   const names=['test-favorite-selection-browser-0985189.mjs','test-forecast-display-persistence-0985166.mjs','test-fourteen-css-lazy-0985339.mjs','test-ensemble-plot-browser-0952.mjs'];
-  const report={eventSha:sha,shard:'heavy-browser-state',mapGroup:'',tests:4,failures:0,elapsedMs:4,timings:names.map(name=>({name,ms:1}))};
+  const report={schema:1,eventSha:sha,shard:'heavy-browser-state',mapGroup:'',tests:4,failures:0,elapsedMs:4,timings:names.map(name=>({name,ms:1}))};
   const file=join(reportDir,'timings.json');writeFileSync(file,JSON.stringify(report));
   const destination=copyBrowserTiming(runtime,host,sha,true);assert.equal(readFileSync(join(destination,'timings.json'),'utf8'),JSON.stringify(report));assert.deepEqual(readdirSync(destination),['timings.json']);
   writeFileSync(join(reportDir,'foreign'),'x');assert.throws(()=>copyBrowserTiming(runtime,host,sha,true));rmSync(join(reportDir,'foreign'));
@@ -86,4 +86,33 @@ test('actual PR qualification has distinct event identity and cannot enter produ
 for(const [field,value] of [['GITHUB_EVENT_NAME','workflow_dispatch'],['GITHUB_BASE_REF','other'],['GITHUB_WORKFLOW_SHA','b'.repeat(40)],['GITHUB_HEAD_REF','codex/other'],['GITHUB_JOB','verify_heavy'],['GITHUB_REF','refs/pull/1206/merge']])test('qualification rejects '+field,()=>assert.throws(()=>assertBrowserQualificationHost({...qaEnv,[field]:value},sha,qaEvent)));
 test('qualification rejects foreign source repository or different failed base',()=>{
  for(const bad of [{...qaEvent,number:1206},{...qaEvent,pull_request:{...qaEvent.pull_request,base:{...qaEvent.pull_request.base,sha:'a'.repeat(40)}}},{...qaEvent,pull_request:{...qaEvent.pull_request,head:{...qaEvent.pull_request.head,repo:{id:7}}}}])assert.throws(()=>assertBrowserQualificationHost(qaEnv,sha,bad));
+});
+
+test('timing observation stays diagnostic-only and binds real host identity',()=>{
+ const root=mkdtempSync(join(tmpdir(),'mid-isolation-proof-')),runtime=join(root,'runtime'),host=join(root,'host'),reportDir=join(runtime,'mid-regression-proof');
+ try{
+  mkdirSync(runtime);mkdirSync(host);mkdirSync(reportDir);
+  const names=['test-favorite-selection-browser-0985189.mjs','test-forecast-display-persistence-0985166.mjs','test-fourteen-css-lazy-0985339.mjs','test-ensemble-plot-browser-0952.mjs'];
+  const report={schema:1,eventSha:sha,shard:'heavy-browser-state',mapGroup:'',tests:4,failures:0,elapsedMs:4,timings:names.map(name=>({name,ms:1}))};
+  const base={schema:'mid.regression-execution-observation.v1',signatureVerified:false,reuseAuthorized:false,releaseAuthorized:false};
+  const observed={...base,state:'EXECUTION_OBSERVED',phase:'installer',runId:Number(env.GITHUB_RUN_ID),attempt:1,eventSha:sha,workflowSha:env.GITHUB_WORKFLOW_SHA,jobKey:'verify_heavy',shard:report.shard,mapGroup:report.mapGroup,checkoutSha:sha,executionPlanSha256:'c'.repeat(64),results:names.map(name=>({name,sha256:'c'.repeat(64),exitCode:0}))};
+  const hold={...base,state:'HOLD_INCOMPLETE_OR_CHANGED_EXECUTION'};
+  const file=join(reportDir,'timings.json');
+  function transfer(value,hostEnv=env,success=true){writeFileSync(file,JSON.stringify(value));return copyBrowserTiming(runtime,host,sha,success,hostEnv)}
+  for(const valid of [report,{...report,executionObservation:observed},{...report,executionObservation:hold}]){
+   const destination=transfer(valid);assert.equal(readFileSync(join(destination,'timings.json'),'utf8'),JSON.stringify(valid));
+  }
+  assert.ok(transfer({...report,failures:1,executionObservation:{...observed,results:observed.results.map((r,n)=>n? r:{...r,exitCode:1})}},env,false));
+  const invalid=[
+   {...report,schema:999},{...report,releaseAuthorized:true},{...report,executionObservation:null},
+   ...Object.entries({schema:999,state:'UNKNOWN',signatureVerified:true,reuseAuthorized:true,releaseAuthorized:true,runId:2,attempt:2,eventSha:'b'.repeat(40),checkoutSha:'b'.repeat(40),workflowSha:'b'.repeat(40),phase:'source',jobKey:'ab_regression',shard:'heavy-native-map',mapGroup:'1/3',executionPlanSha256:'bad',results:observed.results.slice(1),foreign:true}).map(([key,value])=>({...report,executionObservation:{...observed,[key]:value}})),
+   {...report,executionObservation:{...observed,results:observed.results.map((r,n)=>n?r:{...r,exitCode:1})}},
+   {...report,executionObservation:{...observed,results:observed.results.map((r,n)=>n?r:{...r,sha256:'forged'})}},
+   {...report,executionObservation:{...hold,runId:1}},
+   {...report,executionObservation:{...hold,releaseAuthorized:true}}
+  ];
+  for(const bad of invalid)assert.throws(()=>transfer(bad),JSON.stringify(bad));
+  for(const hostEnv of [{...env,GITHUB_RUN_ID:'0'},{...env,GITHUB_RUN_ATTEMPT:'01'},{...env,GITHUB_WORKFLOW_SHA:'bad'}])assert.throws(()=>transfer({...report,executionObservation:observed},hostEnv));
+  assert.equal(readdirSync(host).length,4,'no host artifact from rejected report');
+ }finally{rmSync(root,{recursive:true,force:true});}
 });
