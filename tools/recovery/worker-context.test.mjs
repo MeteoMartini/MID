@@ -190,3 +190,58 @@ test('native .616 requires the actual successful read-only browser step on exact
   assert.throws(()=>verifyBrowserIsolationNativeAB(altered,context),/BROWSER_ISOLATION/);
  }
 });
+
+import {browserCommitReader} from './worker-context.mjs';
+test('.616 exact immutable Git commit projections deduplicate twelve observations without caching any mutable read',async()=>{
+ const shas=['1','2','3','4','5','6','7'].map(x=>x.repeat(40)),counts=new Map(),mutable=['branches/main','branches/mid-stable','pulls/1207','actions/runs/49531296773','actions/runs/49531296773/artifacts?per_page=100','actions/runs/49541103240/approvals','rulesets/28641040','commits/'+shas[0],'git/ref/tags/mid-cd-claims/x','contents/.github/workflows/install-mid.yml?ref='+shas[0]];
+ const read=async p=>{
+  counts.set(p,(counts.get(p)??0)+1);
+  if(p.startsWith('git/commits/'))return {sha:p.split('/').at(-1),tree:{sha:tree},parents:[{sha:base}],message:'exact',verification:{verified:true}};
+  return {sequence:counts.get(p)};
+ };
+ const memory=new Map();
+ // Four observations per full A/B, three distinct full controller proofs.
+ for(let round=0;round<3;round++){
+  const get=browserCommitReader(read,shas,memory);
+  for(let n=0;n<4;n++){
+   const rows=await Promise.all(shas.map(x=>get('git/commits/'+x)));
+   assert.equal(rows[0].sha,shas[0]);assert.equal(rows[0].verification,undefined);
+   for(const p of mutable)assert.equal((await get(p)).sequence,round*4+n+1);
+  }
+ }
+ assert.equal(shas.reduce((n,x)=>n+counts.get('git/commits/'+x),0),7);
+ for(const p of mutable)assert.equal(counts.get(p),12);
+});
+test('only exact allowed commit SHA paths are cached; aliases, alternate queries and signed commits are read live',async()=>{
+ let n=0;const get=browserCommitReader(async p=>({sequence:++n}),[head]);
+ for(const p of ['git/commits/main','git/commits/'+tree,'git/commits/'+head+'?x=1','commits/'+head,'branches/main']){assert.notEqual((await get(p)).sequence,(await get(p)).sequence);}
+});
+test('fresh returned projections are independent; caller mutation neither poisons cached SHA nor leaks verification',async()=>{
+ let reads=0;const get=browserCommitReader(async()=>{reads++;return {sha:head,tree:{sha:tree},parents:[{sha:base}],message:'original',verification:{verified:true}}},[head]);
+ const x=await get('git/commits/'+head);x.tree.sha=synthetic;x.parents[0].sha=synthetic;x.message='changed';
+ assert.deepEqual(await get('git/commits/'+head),{sha:head,tree:{sha:tree},parents:[{sha:base}],message:'original'});assert.equal(reads,1);
+});
+test('concurrent exact immutable reads share a bounded request, new reader context does not inherit old readback',async()=>{
+ let n=0;const read=async()=>{n++;return {sha:head,tree:{sha:tree},parents:[],message:'exact'}};
+ const a=browserCommitReader(read,[head]);await Promise.all(Array.from({length:20},()=>a('git/commits/'+head)));assert.equal(n,1);
+ await browserCommitReader(read,[head])('git/commits/'+head);assert.equal(n,2);
+});
+for(const [label,patch] of [['incorrect SHA',{sha:tree}],['invalid tree',{tree:{sha:'bad'}}],['invalid parent',{parents:[{sha:'bad'}]}],['duplicate parents',{parents:[{sha:base},{sha:base}]}],['missing message',{message:undefined}]]){
+ test('immutable projection rejects '+label+' and never retries after invalid response',async()=>{
+  let n=0;const g=browserCommitReader(async()=>{n++;return {sha:head,tree:{sha:tree},parents:[{sha:base}],message:'exact',...patch}},[head]);
+  await assert.rejects(g('git/commits/'+head),/MID_RECOVERY_WORKER_IMMUTABLE_COMMIT/);
+  await assert.rejects(g('git/commits/'+head),/MID_RECOVERY_WORKER_IMMUTABLE_COMMIT/);assert.equal(n,1);
+ });
+}
+test('request guard reason is now visible without any transport or credential detail',()=>{
+ assert.equal(nativeRecoveryDiagnostic('full_ab_evidence',new Error('MID_RECOVERY_REQUEST')).reason,'MID_RECOVERY_REQUEST');
+ assert.equal(nativeRecoveryDiagnostic('full_ab_evidence',new Error('MID_RECOVERY_REQUEST_SECRET')).reason,null);
+});
+
+test('one recovery adapter cannot extend the seven-object immutable budget across changed pin sets',async()=>{
+ const memory=new Map(),shas=['1','2','3','4','5','6','7'].map(x=>x.repeat(40));
+ let n=0;const read=async p=>{n++;return {sha:p.split('/').at(-1),tree:{sha:tree},parents:[],message:'exact'}};
+ const get=browserCommitReader(read,shas,memory);for(const h of shas)await get('git/commits/'+h);
+ await assert.rejects(browserCommitReader(read,[head],memory)('git/commits/'+head),/IMMUTABLE_BUDGET/);
+ assert.equal(n,7);assert.equal(memory.size,7);
+});

@@ -33,6 +33,42 @@ export function workerSourceWorkflowBlob(m){return workerContext(m)?.workflow;}
 
 const fail=s=>{throw Error('MID_RECOVERY_WORKER_'+s)},sha=s=>typeof s==='string'&&/^[a-f0-9]{40}$/.test(s);
 const cache=new Map(),downloads=new Map();
+// One process-local, read-only projection of SHA-addressed Git commit facts.
+// Fresh PR, ref, approval, ruleset, run, artifact and signed-commit checks
+// remain on the live adapter. Explicit pins restrict this to the .616 case.
+const browserCommitCaches=new WeakMap();
+export function browserCommitReader(read, immutableShas, memory=new Map()){
+ if(typeof read!=='function'||!Array.isArray(immutableShas)||immutableShas.length<1||immutableShas.length>7||
+    new Set(immutableShas).size!==immutableShas.length||immutableShas.some(x=>!sha(x))||!(memory instanceof Map))fail('IMMUTABLE_READER');
+ const permitted=new Set(immutableShas);
+ return async path=>{
+  const match=typeof path==='string'&&/^git\/commits\/([a-f0-9]{40})$/.exec(path);
+  if(!match||!permitted.has(match[1]))return read(path);
+  const objectSha=match[1];
+  if(!memory.has(objectSha)){
+   if(memory.size>=7)fail('IMMUTABLE_BUDGET');
+   // Cache only the immutable object fields used by the existing verifier.
+   // No author/signature verification, ref, PR, run, or artifact status is
+   // cached. Leave a rejected promise terminal within this reader.
+   memory.set(objectSha,Promise.resolve().then(async()=>{
+    const c=await read(path);
+    if(c?.sha!==objectSha||!sha(c.tree?.sha)||!Array.isArray(c.parents)||c.parents.length>2||
+       c.parents.some(p=>!sha(p?.sha))||new Set(c.parents.map(p=>p.sha)).size!==c.parents.length||
+       typeof c.message!=='string')fail('IMMUTABLE_COMMIT');
+    return {sha:c.sha,tree:{sha:c.tree.sha},parents:c.parents.map(p=>({sha:p.sha})),message:c.message};
+   }));
+  }
+  return structuredClone(await memory.get(objectSha));
+ };
+}
+function browserRecoveryRead(api,m,incident,synthetic){
+ if(incident.pr!==1207)return p=>read(api,p);
+ let memory=browserCommitCaches.get(api);
+ if(!memory){memory=new Map();browserCommitCaches.set(api,memory);}
+ const pins=[incident.base,incident.stable,'824f20cf0ec4543e189ff9add6b64d9caf8247e4',
+  'a9f0fd87b1b55a68e363f239edfe7a80bea1847a','ce37af2a3640ff40ffe4d38dfd4579c7676e16e8',m.headSha,synthetic.sha];
+ return browserCommitReader(p=>read(api,p),pins,memory);
+}
 function pins(m){
  const record=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url),'utf8'));
  return m.pr===1207?record.browserPredeploy:m.pr===1198?record.independentPages:m.pr===1196?record.independent:record;
@@ -54,7 +90,7 @@ export function nativeRecoveryDiagnostic(stage,error){
  const http=stderr.match(/\bHTTP ([1-5][0-9]{2})\b/),message=typeof error?.message==='string'?error.message:'';
  const git=nativeGitDiagnostic(error);
  const family=/^MID_(?:NATIVE_REPAIR|NATIVE_COUNTERRELEASE|PREMERGE_AB|PROTECTED_AB)_/.exec(message)?.[0]??(message.startsWith('Gate parity observation rejected:')?'GATE_PARITY':null);
- return {schema:'mid.native-recovery-diagnostic.v1',stage,errorClass:['Error','TypeError','RangeError','SyntaxError'].includes(error?.name)?error.name:'OTHER',code:['ENOENT','EACCES','ENOBUFS','ETIMEDOUT','ERR_MODULE_NOT_FOUND'].includes(error?.code)?error.code:null,status:Number.isInteger(error?.status)&&error.status>=0&&error.status<=255?error.status:null,httpStatus:http?Number(http[1]):null,...(git?{gitOperation:git.operation,gitCause:git.cause}:{}),reason:git?'GIT':ownerABFailureCodes.has(message)?message:/Could not resolve host/.test(stderr)?'DNS':/SSL certificate problem/.test(stderr)?'TLS':/Failed to connect/.test(stderr)?'CONNECTION':/unknown flag/.test(stderr)?'CLI_CAPABILITY':family};
+ return {schema:'mid.native-recovery-diagnostic.v1',stage,errorClass:['Error','TypeError','RangeError','SyntaxError'].includes(error?.name)?error.name:'OTHER',code:['ENOENT','EACCES','ENOBUFS','ETIMEDOUT','ERR_MODULE_NOT_FOUND'].includes(error?.code)?error.code:null,status:Number.isInteger(error?.status)&&error.status>=0&&error.status<=255?error.status:null,httpStatus:http?Number(http[1]):null,...(git?{gitOperation:git.operation,gitCause:git.cause}:{}),reason:git?'GIT':(ownerABFailureCodes.has(message)||message==='MID_RECOVERY_REQUEST')?message:/Could not resolve host/.test(stderr)?'DNS':/SSL certificate problem/.test(stderr)?'TLS':/Failed to connect/.test(stderr)?'CONNECTION':/unknown flag/.test(stderr)?'CLI_CAPABILITY':family};
 }
 async function nativePhase(stage,run){try{return await run();}catch(e){const error=nativeGitError(e);console.error(JSON.stringify(nativeRecoveryDiagnostic(stage,error)));throw error;}}
 // Legacy manifest field failedBotRunId binds the ONE original successful
@@ -117,7 +153,7 @@ export async function nativeRecoveryPlan(api,m,host,pr,synthetic,{load=candidate
   if(!downloads.has(id))downloads.set(id,nativePhase('artifact_download',()=>code.run('gh',['api','--hostname','github.com',repo('actions/artifacts/'+id+'/zip')],{encoding:null,timeout:60000,maxBuffer:40*1024*1024+1,stdio:['ignore','pipe','pipe']})));
   return downloads.get(id);
  };
- const ab=await nativePhase('full_ab_evidence',async()=>{const ab=await collect({snapshot,dependencies,root:code.dir,get:p=>read(api,p),download,invoke:code.run,stage:'pre_merge',nativeRecovery:true});
+ const ab=await nativePhase('full_ab_evidence',async()=>{const ab=await collect({snapshot,dependencies,root:code.dir,get:browserRecoveryRead(api,m,incident,synthetic),download,invoke:code.run,stage:'pre_merge',nativeRecovery:true});
  if(ab.schema!=='mid.premerge-ab-admission.v1'||ab.repository!==REPO||ab.repositoryId!==1305110795||ab.stage!=='pre_merge'||ab.applicable!==true||ab.exactPayloadBytesVerified!==true||ab.version!==incident.version||ab.sourceTree!==pinned.treeSha||!Number.isSafeInteger(ab.runId)||ab.runId<1||!Number.isSafeInteger(ab.attempt)||ab.attempt<1||ab.attempt>20||ab.ab?.state!=='FULL_REGRESSION_AB_OBSERVED'||ab.ab.slotsPerArm!==10||!Number.isSafeInteger(ab.ab.testExecutions)||ab.ab.testExecutions<1||ab.snapshot?.treeSha!==pinned.treeSha||ab.snapshot.scope.headSha!==m.headSha||ab.releaseAuthorized!==false||ab.reuseAuthorized!==false)fail('AB');return ab;});
  if(incident.pr===1207){
   const [run,jobs]=await Promise.all([read(api,'actions/runs/'+ab.runId),read(api,'actions/runs/'+ab.runId+'/attempts/'+ab.attempt+'/jobs?per_page=100')]);
