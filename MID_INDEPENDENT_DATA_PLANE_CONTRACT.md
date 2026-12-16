@@ -385,7 +385,11 @@ evidence for the existing native model window, not a reusable bearer token.
 It cannot authorize a different publisher run or a rollback to another code
 identity; no generic branch allowlist may substitute for it.
 
-The isolated signer and optional Worker/Installer verification branch are preparatory only. The exact signer candidate at `26b6dfea910474bbbdb5c2503617700e224a9bd8` is not yet a promoted trust root; the deployed authority contract must not set `publisherAuthoritySignerSha` until end-to-end admission is qualified. Do not
+The immutable signer at `26b6dfea910474bbbdb5c2503617700e224a9bd8` remains preparatory. Native read-only probe 49724385984/1 original authority job 153175706892 / artifact 16965647106 verified the exact owner comment 7760014906 and original GitHub signature. The original signer and watchdog policy accepted the same live PR/tree/owner/CI evidence and rejected 16 controlled negative variants after a specifically owner-authorized duplicate-comment removal. Original Full publisher 49726418124/1 verified 3,096 Full and 4,300 retained Fast objects on the real 04 UTC model, plus Chromium/WebKit old-client compatibility, and exact deployed proxy/Installer original proof and point readback were independently verified. These are not a claim that dynamic production admission is live.
+
+The native GitHub watchdog previously used its own event SHA as the recovery authority; it must instead consume the same promoted exact publisher/profile authorization as the existing Cloudflare watchdog. To avoid requiring an already active dynamic signer to deliver that correction, v0.9.85.618 is a narrowly scoped **static bootstrap**: add only reviewed MID-Data #14 HEAD `106bcb320518ff671ddc9e11f4dbae15a264941a`, tree `9bca763bf40e9e0910f97c93a640a020bc91c89b`, profile `b8971d0237897af3a18cd6d405543f7cf90f29a100d7a681eb74c05886162098` (native PR CI 49728201392/1 success). Replaces only the superseded, predeclared historical schedule candidate profile `4df39d6607ab3ac7eb2ff2c51e80fabf449a904878c97e1bd2b17dc9f0a35328`; keep current exact publisher SHA, previousFast exact binding, live current manual profile, other static candidate and exact existing schedule-transfer profile. Historical proofs remain evidence and must never be relabelled; any future original receipt outside retained identity requires an exact new qualification. No production trust via arbitrary Data Main, no increased profile limit, no activation of D2 candidate signer. Any different #14 tree requires fresh authorization.
+
+After static bootstrap promotion, qualify the exact deployed Worker/Installer and existing Cloudflare profile config before guarded #14 transfer. Obtain the actual protected Data merge, exact owner record and native new GitHub watchdog, original Full/Fast and old-client readback. Only the subsequent single app successor may activate the reusable signer, after all dynamic requirements below are proven. No new scheduler or app/data publisher overlap. Do not
 enable dynamic admission until exact deployed Worker and Installer verifier,
 Data caller artifact flow, producer/watchdog matching authorization, real
 GitHub reusable OIDC claims, owner/revocation, stale/concurrent/negative and
@@ -398,8 +402,8 @@ semantics remain separate required qualifications.
 
 The separate Data-rotation preparation branch uses the above immutable signer
 in a callable job and has a probe mode that cannot reach the data/deployment
-job. Its exact manual/schedule-transfer static roots are predeclared as the
-third and fourth candidate profiles; prior static roots remain unchanged.
+job. Its exact manual/schedule-transfer static roots were predeclared as the
+third and fourth candidate profiles. The .618 bootstrap retains both of those identities and replaces only the superseded earlier schedule candidate specified above.
 This permits a coordinated initial static cutover and an original
 read-only signer qualification before any dynamic authority is enabled.
 The Data producer and both watchdog paths deny unknown profiles until the
