@@ -1,3 +1,9 @@
+# MID v0.9.85.620 · Prognosedatenalter und Karten-Wiederanlauf absichern
+
+- Aktuelle promovierte Basis: Main=mid-stable v0.9.85.619, 83ee09d7e03dcb0a4406feab9b431e13ea81ddef, Tree f13aac30805025debc604e0658f8177a143426a3.
+- Donor #1180 Head 9be7d0cbb3d57fc6d826e69343fc4905261b9db4, Tree 25835ea87a4e3dd6854938e2fce0459300f562a0; Originalbasis .606. 29-Pfad-Quelltransfer auf .619 unabhängig Tree-verifiziert, erwarteter reiner Quellbaum da7b41ad28e088b669972a4faee200c8335bef6a. Drei divergierte Dateien konfliktfrei integriert, aus Fragment erzeugte weather.ts Byteparität.
+- Originale Draft-QA 49104231894/1 auf .606 ist nur historische Donor-Evidenz. Aktuelle kombinierte native Draft-QA, Reviews, Source-Gates und geschützte Veröffentlichung entscheiden über tatsächliche Freigabe. Kein reservierter Release.
+
 # MID v0.9.85.619 · Unabhängige RUC-Publisher-Autorität qualifizieren
 
 - Main=mid-stable v0.9.85.618 0581e84022a3e23263b6a3fb02b1bfdac7d42e3e, Tree de10a6ebc711218360f9ff378d1932c7f37b1d09.

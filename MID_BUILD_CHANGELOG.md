@@ -1,3 +1,10 @@
+## MID v0.9.85.620 · 2026-12-16 · Prognosedatenalter und Karten-Wiederanlauf absichern
+
+- Konsolidierter Data-Donor #1180: strikte Zeit- und räumliche Provenienz für gemeinsame Analysis-, Worker-, Core- und Fusion-Caches; fehlende oder nicht rekonstruierbare Zeitbasis bleibt unverifiziert.
+- Erwerbs-, Erzeugungs-, Modelllauf- und Gültigkeitszeiten bleiben getrennt. Bestehende Frischegrenzen und Wetterparameter, Missing-Data- und Warnsemantik bleiben unverändert.
+- GDPS-Kachelstatus an den aktuellen Verbraucher-Kontext binden; vorhandene Quellen und Bildpuffer erhalten. Fehlerstatus erst nach Bestätigung beider aktueller Komponenten löschen.
+- Keine neue Dependency, CI-Konfiguration, Datenautorität oder Veröffentlichungskette. Automatische Versionsspiegel nur über den bestehenden Installer.
+
 ## MID v0.9.85.619 · 2026-12-16 · Unabhängige RUC-Publisher-Autorität qualifizieren
 
 - Aktivierungsfähiger, unveränderlicher Publisher-Signer-Pin bei ansonsten unverändertem Vertrag; keine allgemeine Main-Freigabe.

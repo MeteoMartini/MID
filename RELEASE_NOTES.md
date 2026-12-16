@@ -1,3 +1,8 @@
+# MID v0.9.85.620
+
+- Bei Netzunterbrechungen und wiederverwendeten Wetterdaten bleibt das nachgewiesene ursprüngliche Datenalter erhalten. Ein alter Wetterstand wird nicht allein durch erneutes Speichern als frisch dargestellt.
+- Die Wolken- und Signifikantwetterkarte kann nach vorübergehendem Kachelfehler ihre aktuelle Darstellungsbereitschaft wieder eindeutig bestätigen.
+
 # MID v0.9.85.619
 
 - Die getrennte Wetterdatenversorgung erhält eine zusätzlich abgesicherte, exakt gebundene Freigabekette. Die vorhandenen Daten- und Rückfallpfade bleiben erhalten.
