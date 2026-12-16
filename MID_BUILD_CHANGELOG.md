@@ -1,3 +1,8 @@
+## MID v0.9.85.619 · 2026-12-16 · Unabhängige RUC-Publisher-Autorität qualifizieren
+
+- Aktivierungsfähiger, unveränderlicher Publisher-Signer-Pin bei ansonsten unverändertem Vertrag; keine allgemeine Main-Freigabe.
+- Originale Full-/Fast-Publikationen, unabhängiger GitHub-OIDC-Probe und Browser-/Altclient-Abnahme erfolgreich. D2-Originalkandidat unabhängig signatur- und feldgeprüft, noch keine D2-Produktionsautorität.
+
 ## MID v0.9.85.618 · 2026-12-16 · Unabhängige RUC-Datenversorgung absichern
 
 - Exakt begrenztes statisches Bootstrap-Profil für den Data-Watchdog-Korrekturstand; ersetzt nur den überholten vorbereiteten Schedule-Kandidaten. Dynamischer Signer bleibt deaktiviert bis zur produktiven E2E-Abnahme.

@@ -1,3 +1,7 @@
+# MID v0.9.85.619
+
+- Die getrennte Wetterdatenversorgung erhält eine zusätzlich abgesicherte, exakt gebundene Freigabekette. Die vorhandenen Daten- und Rückfallpfade bleiben erhalten.
+
 # MID v0.9.85.618
 
 - Die eigenständige Wetterdatenversorgung wird für den nächsten qualifizierten Betriebsschritt vorbereitet; bestehende Wetterdaten bleiben verfügbar.
