@@ -1,3 +1,9 @@
+# MID v0.9.85.618 · Unabhängige RUC-Datenversorgung absichern
+
+- Main=mid-stable v0.9.85.617 4f763e5ada8234e094b734d765799006477c4fc4, Tree 8ae717aa833cad64130ba8d9a04cc78f7a2e21b7.
+- MID-Data #14 106bcb320518ff671ddc9e11f4dbae15a264941a / 9bca763bf40e9e0910f97c93a640a020bc91c89b, native CI 49728201392/1 erfolgreich; noch keine Produktion.
+- Nur ein App-Train; nach statischem Transfer exakte erneute Abnahme für dynamische Autorität.
+
 # MID v0.9.85.617 · MID-Releases mit weniger doppelten Nebenprüfungen
 
 - Main=mid-stable v0.9.85.616 4ec28563f4770c996fdacb8871b5736099bbefb9, Tree 5c4c4507be9324704ef9e6608d758b7395284b02.

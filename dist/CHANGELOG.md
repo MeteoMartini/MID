@@ -1,3 +1,7 @@
+# MID v0.9.85.618
+
+- Die eigenständige Wetterdatenversorgung wird für den nächsten qualifizierten Betriebsschritt vorbereitet; bestehende Wetterdaten bleiben verfügbar.
+
 # MID v0.9.85.617
 
 - Die Veröffentlichung von MID-Updates wird vereinfacht; die vorgeschriebenen Qualitäts- und Sicherheitsprüfungen bleiben unverändert.
