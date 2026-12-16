@@ -1,3 +1,9 @@
+## MID v0.9.85.617 · 2026-12-16 · MID-Releases mit weniger doppelten Nebenprüfungen
+
+- Rein lesender PR-Cleaner: ein Runner und Stable-Checkout statt zwei. Bei Main-/Stable-Abstand WAIT ohne Intake-Artefakt oder Freigabesignal; echte fehlerhafte Ref-/Checkout-/Readback-Identitäten bleiben fail-closed.
+- Reine GitHub-PR-Titel- und Body-Änderungen ohne Basewechsel starten keinen Cleaner-Runner; jobbezogene Concurrency lässt echte PR-Prüfungen ungestört. Zielbranchwechsel und unklare Änderungen laufen weiterhin.
+- Keine App-Funktion, Sicherheitsautorität, meteorologische Prüfung, Source-/Installer-/Signer-/Consumer-/Deployment-/Stable-Gates oder Datenpublikation geändert. Offline 22/22 Tests; tatsächliche GitHub-Akzeptanz ausschließlich nach regulärer Gate-Abnahme.
+
 ## MID v0.9.85.616 · 2026-12-15 · Datenpublisher-Autorisierung vorbereiten und Kartenprüfungen besser verteilen
 
 - Vier exakt geprüfte statische Publikationsprofile für bisherige und vorbereitete MID-Data-Workflows. Unabhängige, unveränderlich gepinnte GitHub-OIDC-Autorisierung als inaktiver Kandidat, ohne laufende Änderungen am Herausgeber oder Scheduler. Aktivierung erst nach produktiver statischer Qualifikation, tatsächlicher Owner-Freigabe und unabhängigen Originalproben.

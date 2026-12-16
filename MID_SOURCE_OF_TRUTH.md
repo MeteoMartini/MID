@@ -1,3 +1,9 @@
+# MID v0.9.85.617 · MID-Releases mit weniger doppelten Nebenprüfungen
+
+- Main=mid-stable v0.9.85.616 4ec28563f4770c996fdacb8871b5736099bbefb9, Tree 5c4c4507be9324704ef9e6608d758b7395284b02.
+- Fokussierte Cleaner-Vereinfachung: drei geprüfte Pfade, vorherige .616-Originalruns und Belege bleiben erhalten.
+- MID-Data unabhängig; kein paralleler App-Train.
+
 # MID v0.9.85.616 · Release-Nebenprüfungen vereinfachen
 
 - Vorbereitungsbasis ist die tatsächlich promovierte Stable v0.9.85.616, Main=mid-stable 4ec28563f4770c996fdacb8871b5736099bbefb9, Tree 5c4c4507be9324704ef9e6608d758b7395284b02.
