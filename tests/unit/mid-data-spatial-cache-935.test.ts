@@ -16,7 +16,7 @@ describe('MID #935 GPS-cache provenance, exact-vs-nearby-vs-unknown',()=>{
  it('rejects missing, nonfinite or forged source locations',()=>{for(const x of [{lat:NaN,lon:13.4},{lat:95,lon:13.4},{lat:52.52,lon:13.9}])expect(classifyForecastSpatialCache(berlin,x,bucket)).toBeNull()});
  it('preserves a genuine spatially exact 5 m threshold without treating 100 m as identical',()=>{expect(classifyForecastSpatialCache({lat:52.52003,lon:13.405},berlin,bucket)?.spatialMatch).toBe('exact');expect(forecastSpatialDistanceM(berlin,{lat:52.5209,lon:13.405})).toBeGreaterThan(95)});
  it('retains 18h emergency data while disallowing nearby fresh hit, warm start and alias writes',()=>{expect(part).toContain('FORECAST_CORE_STALE_MS=18*3600000');expect(part).toContain("cached.spatialMatch==='exact'&&cached.age<=FORECAST_CORE_FRESH_MS");expect(part).toContain("if(exact.spatialMatch!=='exact')return null");expect(part).not.toContain('writeForecastCoreCache(lat,lon,best.value,best.time,options)')});
- it('keeps origin private in storage and exposes only match, distance and user-visible explanation',()=>{expect(part).toContain('{time,value,origin:{lat,lon}}');expect(part).toContain('spatialNotice:notice');expect(part).toContain("stale:entry.age>FORECAST_CORE_FRESH_MS||match!=='exact'");expect(part).toContain('forecastCoreDimensionSuffix(options)')});
+ it('keeps origin private in storage and exposes only match, distance and user-visible explanation',()=>{expect(part).toContain("{time,value,origin:{lat,lon},timeBasis:'acquired-v1'}");expect(part).toContain('spatialNotice:notice');expect(part).toContain("stale:entry.age>FORECAST_CORE_FRESH_MS||match!=='exact'");expect(part).toContain('forecastCoreDimensionSuffix(options)')});
  it('ensures generated weather.ts is an exact concatenation of the four canonical fragments',()=>{const all=['00-types-models-search.tsfrag','10-observations-specialized.tsfrag','20-mapping-day-character.tsfrag','30-ensemble-climate-hazards.tsfrag'];expect(read('src/weather.ts')).toBe(all.map(p=>read('src/weather-src/'+p)).join(''))});
 
  it('runs the real cache adapter: online single-key reads, offline nearby, exact A→B→A and data integrity',async()=>{
@@ -57,10 +57,10 @@ describe('MID #935 GPS-cache provenance, exact-vs-nearby-vs-unknown',()=>{
   expect(api.readForecastCoreCache(50,7,{timeZone:'UTC'})).toBeNull();
   expect(api.readForecastCoreCache(50,7,{elevation:100})).toBeNull();
   entries.clear();
-  entries.set(api.forecastCoreCacheKey(50,7),JSON.stringify({time:Date.now(),value:weather,origin:{lat:60,lon:7}}));
+  entries.set(api.forecastCoreCacheKey(50,7),JSON.stringify({time:Date.now(),value:weather,origin:{lat:60,lon:7},timeBasis:'acquired-v1'}));
   expect(api.readForecastCoreCache(50,7,{},true)).toBeNull(); // Forged origin is rejected, never "unknown".
   entries.clear();
-  entries.set(api.forecastCoreCacheKey(50,7),JSON.stringify({time:Date.now(),value:weather}));
+  entries.set(api.forecastCoreCacheKey(50,7),JSON.stringify({time:Date.now(),value:weather,timeBasis:'acquired-v1'}));
   expect(api.readForecastCoreCache(50,7)).toBeNull();
   const unknown=api.readForecastCoreCache(50,7,{},true);
   expect(unknown?.spatialMatch).toBe('unknown');

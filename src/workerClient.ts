@@ -3,12 +3,14 @@ import {MID_VERSION} from './version';
 export type WorkerPurpose='general'|'metar'|'alerts'|'radar'|'meteogram';
 type WorkerPayload={error?:string};
 type WorkerFetchOptions={purpose?:WorkerPurpose;signal?:AbortSignal;timeoutMs?:number;cache?:RequestCache;maxAgeMs?:number;staleIfErrorMs?:number;cacheKey?:string};
+/** Local response receipt, retained on reuse. Provider/model timestamps stay in data. */
+export type WorkerJsonEvidence<T>={readonly data:T;readonly receivedAt:number;readonly cache:'network'|'fresh-cache'|'stale-if-error'};
 
 type WorkerCacheEntry={at:number;data:WorkerPayload};
 type WorkerEndpointHealth={failures:number;blockedUntil:number};
 const workerResponseCache=new Map<string,WorkerCacheEntry>();
 const workerEndpointHealth=new Map<string,WorkerEndpointHealth>();
-const workerInflightRequests=new Map<string,Promise<WorkerPayload>>();
+const workerInflightRequests=new Map<string,Promise<WorkerJsonEvidence<WorkerPayload>>>();
 const WORKER_CACHE_LIMIT=36;
 class WorkerRequestError extends Error{constructor(message:string,readonly status=0){super(message);this.name='WorkerRequestError'}}
 
@@ -88,13 +90,15 @@ function stableWorkerCacheKey(purpose:WorkerPurpose,mode:string,params:Record<st
  const values=Object.entries(params).filter(([,value])=>value!==undefined&&value!=='').sort(([a],[b])=>a.localeCompare(b)).map(([key,value])=>`${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`).join('&');
  return`${purpose}:${mode}?${values}`;
 }
-function cachedWorkerPayload<T extends WorkerPayload>(key:string,maxAgeMs:number){const cached=workerResponseCache.get(key);return cached&&Date.now()-cached.at<=maxAgeMs?cached.data as T:undefined}
-function storeWorkerPayload(key:string,data:WorkerPayload){workerResponseCache.set(key,{at:Date.now(),data});if(workerResponseCache.size>WORKER_CACHE_LIMIT){const remove=[...workerResponseCache.entries()].sort((a,b)=>a[1].at-b[1].at).slice(0,workerResponseCache.size-WORKER_CACHE_LIMIT);for(const[item]of remove)workerResponseCache.delete(item)}}
+function workerCacheLimit(value:number|undefined){return typeof value==='number'&&Number.isFinite(value)&&value>=0?value:0}
+function workerCacheAgeValid(at:number,maxAgeMs:number,now=Date.now()){return Number.isFinite(now)&&Number.isFinite(at)&&at>=0&&now>=at&&Number.isFinite(maxAgeMs)&&maxAgeMs>=0&&now-at<=maxAgeMs}
+function cachedWorkerPayload<T extends WorkerPayload>(key:string,maxAgeMs:number):WorkerJsonEvidence<T>|undefined{const cached=workerResponseCache.get(key);return cached&&workerCacheAgeValid(cached.at,maxAgeMs)?{data:cached.data as T,receivedAt:cached.at,cache:'fresh-cache'}:undefined}
+function storeWorkerPayload(key:string,data:WorkerPayload,at:number){if(!Number.isFinite(at)||at<0)return;workerResponseCache.set(key,{at,data});if(workerResponseCache.size>WORKER_CACHE_LIMIT){const remove=[...workerResponseCache.entries()].sort((a,b)=>a[1].at-b[1].at).slice(0,workerResponseCache.size-WORKER_CACHE_LIMIT);for(const[item]of remove)workerResponseCache.delete(item)}}
 function endpointHealthKey(purpose:WorkerPurpose,base:string){return`${purpose}:${base}`}
 function endpointBlocked(purpose:WorkerPurpose,base:string){return Number(workerEndpointHealth.get(endpointHealthKey(purpose,base))?.blockedUntil||0)>Date.now()}
 function endpointSuccess(purpose:WorkerPurpose,base:string){workerEndpointHealth.delete(endpointHealthKey(purpose,base))}
 function endpointFailure(purpose:WorkerPurpose,base:string,error:unknown){const retryable=!(error instanceof WorkerRequestError)||error.status===0||error.status===408||error.status===429||error.status>=500;if(!retryable)return;const key=endpointHealthKey(purpose,base),previous=workerEndpointHealth.get(key),failures=(previous?.failures||0)+1,blockedUntil=failures>=4?Date.now()+120000:failures>=2?Date.now()+30000:0;workerEndpointHealth.set(key,{failures,blockedUntil})}
-function staleWorkerPayload<T extends WorkerPayload>(key:string,staleIfErrorMs:number){const cached=workerResponseCache.get(key);return cached&&Date.now()-cached.at<=staleIfErrorMs?cached.data as T:undefined}
+function staleWorkerPayload<T extends WorkerPayload>(key:string,staleIfErrorMs:number):WorkerJsonEvidence<T>|undefined{const cached=cachedWorkerPayload<T>(key,staleIfErrorMs);return cached?{...cached,cache:'stale-if-error'}:undefined}
 
 function parseWorkerPayload<T extends WorkerPayload>(response:Response,text:string):T{
  const contentType=String(response.headers.get('content-type')||'').toLowerCase(),trimmed=text.trim();
@@ -106,8 +110,9 @@ function parseWorkerPayload<T extends WorkerPayload>(response:Response,text:stri
  return data as T;
 }
 
-async function fetchWorkerJsonUncoalesced<T extends WorkerPayload>(mode:string,params:Record<string,string|number|undefined>={},options:WorkerFetchOptions={}):Promise<T>{
- const purpose=options.purpose??'general',candidates=workerBaseCandidates(purpose),cacheKey=stableWorkerCacheKey(purpose,mode,params,options.cacheKey),maxAgeMs=Math.max(0,Number(options.maxAgeMs)||0),staleIfErrorMs=Math.max(maxAgeMs,Number(options.staleIfErrorMs)||0);
+async function fetchWorkerJsonUncoalesced<T extends WorkerPayload>(mode:string,params:Record<string,string|number|undefined>={},options:WorkerFetchOptions={}):Promise<WorkerJsonEvidence<T>>{
+ if(options.signal?.aborted)throw abortReason(options.signal);
+ const purpose=options.purpose??'general',candidates=workerBaseCandidates(purpose),cacheKey=stableWorkerCacheKey(purpose,mode,params,options.cacheKey),maxAgeMs=workerCacheLimit(options.maxAgeMs),staleIfErrorMs=Math.max(maxAgeMs,workerCacheLimit(options.staleIfErrorMs));
  if(maxAgeMs>0){const cached=cachedWorkerPayload<T>(cacheKey,maxAgeMs);if(cached)return cached}
  if(!candidates.length){const stale=staleIfErrorMs>0?staleWorkerPayload<T>(cacheKey,staleIfErrorMs):undefined;if(stale)return stale;throw new Error(`Der MID-Datendienst v${MID_VERSION} ist nicht konfiguriert.`)}
  const failures:string[]=[],available=candidates.filter(base=>!endpointBlocked(purpose,base)),attempts=available.length?available:[candidates[0]];
@@ -118,8 +123,9 @@ async function fetchWorkerJsonUncoalesced<T extends WorkerPayload>(mode:string,p
    const response=await fetch(buildWorkerUrl(base,mode,params).toString(),{signal:request.signal,cache:options.cache??'no-store',headers:{Accept:'application/json','Cache-Control':options.cache==='default'?'max-age=0':'no-cache'}});
    const text=await response.text(),data=parseWorkerPayload<T>(response,text);
    if(!response.ok||data.error)throw new WorkerRequestError(data.error||`HTTP ${response.status}`,response.status);
-   rememberLastGood(purpose,base);endpointSuccess(purpose,base);if(maxAgeMs>0||staleIfErrorMs>0)storeWorkerPayload(cacheKey,data);
-   return data;
+   const receivedAt=Date.now();
+   rememberLastGood(purpose,base);endpointSuccess(purpose,base);if(maxAgeMs>0||staleIfErrorMs>0)storeWorkerPayload(cacheKey,data,receivedAt);
+   return{data,receivedAt,cache:'network'};
   }catch(error){
    if(options.signal?.aborted)throw abortReason(options.signal);
    endpointFailure(purpose,base,error);
@@ -138,14 +144,19 @@ async function fetchWorkerJsonUncoalesced<T extends WorkerPayload>(mode:string,p
  * response cache can be populated. Requests with caller-owned AbortSignals are
  * intentionally excluded so one consumer can never cancel another consumer.
  */
-export function fetchWorkerJson<T extends WorkerPayload>(mode:string,params:Record<string,string|number|undefined>={},options:WorkerFetchOptions={}):Promise<T>{
+export function fetchWorkerJsonWithEvidence<T extends WorkerPayload>(mode:string,params:Record<string,string|number|undefined>={},options:WorkerFetchOptions={}):Promise<WorkerJsonEvidence<T>>{
  if(options.signal)return fetchWorkerJsonUncoalesced<T>(mode,params,options);
  const purpose=options.purpose??'general',cacheKey=stableWorkerCacheKey(purpose,mode,params,options.cacheKey);
- const inflightKey=[cacheKey,options.timeoutMs??9000,options.cache??'no-store',Math.max(0,Number(options.maxAgeMs)||0),Math.max(0,Number(options.staleIfErrorMs)||0)].join('|');
+ const inflightKey=[cacheKey,options.timeoutMs??9000,options.cache??'no-store',workerCacheLimit(options.maxAgeMs),workerCacheLimit(options.staleIfErrorMs)].join('|');
  const existing=workerInflightRequests.get(inflightKey);
- if(existing)return existing as Promise<T>;
+ if(existing)return existing as Promise<WorkerJsonEvidence<T>>;
  const request=fetchWorkerJsonUncoalesced<T>(mode,params,options);
- workerInflightRequests.set(inflightKey,request as Promise<WorkerPayload>);
+ workerInflightRequests.set(inflightKey,request as Promise<WorkerJsonEvidence<WorkerPayload>>);
  void request.finally(()=>{if(workerInflightRequests.get(inflightKey)===request)workerInflightRequests.delete(inflightKey)}).catch(()=>undefined);
  return request;
+}
+
+/** Payload-only compatibility API. Evidence never becomes part of provider JSON. */
+export function fetchWorkerJson<T extends WorkerPayload>(mode:string,params:Record<string,string|number|undefined>={},options:WorkerFetchOptions={}):Promise<T>{
+ return fetchWorkerJsonWithEvidence<T>(mode,params,options).then(result=>result.data);
 }
