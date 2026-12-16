@@ -1,6 +1,6 @@
 import {readFile} from 'node:fs/promises';
 const root=new URL('../',import.meta.url);
-const paths=['package.json','MID_BASELINE.json','src/seasonalForecast.ts','src/LongRangePanel.tsx','src/MeteogramPanel.tsx','src/FlightMeteorologyPanel.tsx','src/App.tsx','src/OperaRasterOverlay.tsx','src/projectedCanvasCache.ts','src/styles.css','worker/metar-proxy.js','scripts/check-dependency-upgrade-policy.mjs','MID_DEPENDENCY_UPGRADE_POLICY.md','ci/github/workflows/dependency-audit.yml','ci/github/workflows/deploy.yml'];
+const paths=['package.json','MID_BASELINE.json','src/seasonalForecast.ts','src/LongRangePanel.tsx','src/MeteogramPanel.tsx','src/FlightMeteorologyPanel.tsx','src/App.tsx','src/OperaRasterOverlay.tsx','src/projectedCanvasCache.ts','src/MapLibreCore.tsx','src/styles.css','worker/metar-proxy.js','scripts/check-dependency-upgrade-policy.mjs','MID_DEPENDENCY_UPGRADE_POLICY.md','ci/github/workflows/dependency-audit.yml','ci/github/workflows/deploy.yml'];
 const files=Object.fromEntries(await Promise.all(paths.map(async path=>[path,await readFile(new URL(path,root),'utf8')])));
 const pkg=JSON.parse(files['package.json']),baseline=JSON.parse(files['MID_BASELINE.json']);
 const failures=[];
@@ -45,9 +45,18 @@ need('Meteogramm Worker TTL',worker,"max-age=900, stale-while-revalidate=2700");
 
 // P2 – Raster-CPU: fertige projizierte Viewports werden mit Geometrieschlüssel begrenzt gecacht.
 const raster=files['src/OperaRasterOverlay.tsx'],canvasCache=files['src/projectedCanvasCache.ts'];
-for(const token of ['frame:string','zoom:number','bounds:BoundsLike','width:number','height:number','renderWidth:number','renderHeight:number'])need('Raster-Cache-Key',canvasCache,token);
+// The typed geometry object was superseded by exact live MapLibre camera identity.
+// Retain the original geometry/size/frame requirements, and guard against
+// reintroducing rounded bounds or unconditional access on unsupported cameras.
+for(const token of ['frame:string','colorTable:string','width:number','height:number','renderWidth:number','renderHeight:number','map.getZoom()','bounds.getSouth()','bounds.getWest()','bounds.getNorth()','bounds.getEast()','center.lng','center.lat','map.getPadding()','map.getPixelRatio()','map.unproject([x,y])','projectedIdentity(map)','projectedIdentity(raster)','geometry.map('])need('Raster-Cache-Key',canvasCache,token);
+for(const token of ['map.isStyleLoaded()!==true','map.isMoving()','map.getTerrain()!==null','map.getPitch()!==0','map.getBearing()!==0','map.getRoll()!==0','geometry.every(Number.isFinite)'])need('Raster-Cache-Zulassung',canvasCache,token);
+reject('Raster-Cache-Geometrie',canvasCache,'.toFixed(');
+for(const token of ['projectedViewportCacheKey(map,raster,','cached=cacheKey===null?null:getProjectedCanvas(cacheKey)','if(cacheKey!==null)setProjectedCanvas(cacheKey,canvas)'])need('Raster-Cache-Aufruf',raster,token);
 need('Raster-Cache-Limit',canvasCache,'MAX_PROJECTED_CANVAS_ENTRIES=8');
 need('Raster-Pixelbudget',canvasCache,'MAX_PROJECTED_CANVAS_PIXELS=4_500_000');
+need('Raster-Cache-Lifecycle',canvasCache,'export function releaseProjectedCanvasOwner(');
+need('Raster-Cache-Lifecycle',files['src/MapLibreCore.tsx'],'releaseProjectedCanvasOwner(map);map.remove()');
+need('Raster-Cache-Lifecycle',files['src/MapLibreCore.tsx'],'event.preventDefault();releaseProjectedCanvasOwner(map);');
 for(const token of ['getProjectedCanvas','projectedViewportCacheKey','setProjectedCanvas'])need('OPERA Raster-Cache',raster,token);
 
 // P3 – Stable-Abhängigkeiten bleiben fest; Upgrades werden isoliert statt ungeprüft übernommen.

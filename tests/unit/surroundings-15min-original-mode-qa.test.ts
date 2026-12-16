@@ -68,10 +68,14 @@ describe('Umfeld Rad/Sat: 15-min selector uses only admitted ORIGINAL source tim
   const input=[new Date(now-5*60000).toISOString(),(now-5*60000)/1000,now-5*60000,'not-a-time'];
   expect(sourceOriginalTimes(input)).toEqual([now-5*60000]);
  });
- it('UI persists mode; both modes display +/-15 and only exact WMS source files',()=>{
+ it('UI persists mode; radar keeps +/-15 and cloud uses only admitted original terms',()=>{
   const ui=readFileSync('src/CurrentSurroundings.tsx','utf8');
   expect(ui).toContain("useDisplayPreference('CurrentSurroundings.mode','cloud',displayChoice('cloud','radar'))");
   expect(ui).toContain("mode==='radar'&&<>");
+  expect(ui).toContain('Wolkenprognose vorheriger Originaltermin');
+  expect(ui).toContain('Wolkenprognose nächster Originaltermin');
+  expect(ui).not.toContain('Wolkenprognose 15 Minuten vor');
+  expect(ui).toContain('max={Math.max(0,cloudForecast.times.length-1)}');
   expect(ui).toContain('Radar und Satellit 15 Minuten zurück');
   expect(ui).toContain('Radar und Satellit 15 Minuten vor');
   expect(ui).toContain('onChange={event=>setRadarStep(');

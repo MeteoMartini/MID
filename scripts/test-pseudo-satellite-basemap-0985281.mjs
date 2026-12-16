@@ -5,6 +5,7 @@ import {pathToFileURL} from 'node:url';
 import {build} from 'esbuild';
 const palette=readFileSync('src/pseudoSatelliteBasemap.ts','utf8');
 const vector=readFileSync('src/UnifiedVectorBasemap.tsx','utf8');
+const surroundings=readFileSync('src/CurrentSurroundings.tsx','utf8');
 const native=readFileSync('src/NativeModelMap.tsx','utf8');
 const unified=readFileSync('src/UnifiedWeatherMap.tsx','utf8');
 const exporter=readFileSync('src/cloudWeatherExport.ts','utf8');
@@ -13,12 +14,14 @@ assert.match(vector,/pseudoLight=cloudContrast&&!dark/,'Pseudo-color gating must
 assert.match(vector,/sourceLayer:'water'/,'Vector water features required');
 assert.match(vector,/PSEUDO_SAT_BASEMAP.land/);
 assert.match(vector,/PSEUDO_SAT_BASEMAP.water/);
+assert.match(surroundings,/<UnifiedVectorBasemap dark=\{darkMap\} cloudContrast=\{mode==='cloud'\}\/>/,'Compact cloud view shares the canonical geographic PseudoSat palette, even while a selected original loads; radar does not');
+assert.equal((surroundings.match(/<UnifiedVectorBasemap\b/g)??[]).length,1,'One shared basemap only');
 assert.match(native,/combined\?<UnifiedVectorBasemap cloudContrast zIndex={-10} dark=/,'Native ICON-D2 uses pseudo land/water with theme-aware contrast');
 assert.match(unified,/cloudContrast:settings\.enabled&&isCloudWeather&&Boolean\(cloudBundleReady\|\|cloudWeather\.displayedTime\)/,'Retain the pseudo basemap while the last coherent cloud frame is visible; observation mode remains gated by RadarPanel');
 assert.match(exporter,/geography\.countries/,'Natural Earth countries must provide exported land mask');
 assert.match(exporter,/states\.flatMap\(s=>s\.rings\)/,'German state polygons must prevent Germany being painted as water');
 assert.match(exporter,/PSEUDO_SAT_BASEMAP.water/);
-assert.match(cloud,/if\(!style&&\(cover===null\|\|cover===0\)\)return \[0,0,0,0\]/,'Missing/cloud-free pixels remain transparent');
+assert.match(cloud,/if\(!style&&\(cover===null\|\|cover===0\)\)\{out\[p\]=0;out\[p\+1\]=0;out\[p\+2\]=0;out\[p\+3\]=0;return\}/,'Missing/cloud-free pixels remain transparent in the shared direct writer');
 const temp=mkdtempSync(path.resolve('.mid-map-basemap-'));
 try{
  await build({entryPoints:['src/pseudoSatelliteBasemap.ts'],outfile:path.join(temp,'palette.mjs'),bundle:true,platform:'node',format:'esm',logLevel:'silent'});

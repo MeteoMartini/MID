@@ -14,7 +14,40 @@ type ForecastRow={
 };
 
 const MINUTE=60000;
-let shortLivedForecast:{key:string;raw:unknown;checkedAt:number}|null=null;
+const MAX_SURROUNDINGS_FORECASTS=4;
+type CachedSurroundingsForecast={raw:unknown;checkedAt:number;sequence:number};
+const shortLivedForecasts=new Map<string,CachedSurroundingsForecast>();
+let nextForecastSequence=0;
+function freshSurroundingsForecast(entry:CachedSurroundingsForecast,now:number){
+ return Number.isFinite(now)&&Number.isFinite(entry.checkedAt)&&now>=entry.checkedAt&&now-entry.checkedAt<2*MINUTE;
+}
+function readSurroundingsForecast(key:string,now:number){
+ for(const [id,entry] of shortLivedForecasts)if(!freshSurroundingsForecast(entry,now))shortLivedForecasts.delete(id);
+ const entry=shortLivedForecasts.get(key);
+ if(entry){shortLivedForecasts.delete(key);shortLivedForecasts.set(key,entry);}
+ return entry;
+}
+function rememberSurroundingsForecast(key:string,entry:CachedSurroundingsForecast,now:number){
+ if(!freshSurroundingsForecast(entry,now))return;
+ const previous=readSurroundingsForecast(key,now);
+ if(previous&&previous.sequence>entry.sequence)return;
+ shortLivedForecasts.delete(key);shortLivedForecasts.set(key,entry);
+ while(shortLivedForecasts.size>MAX_SURROUNDINGS_FORECASTS){const first=shortLivedForecasts.keys().next();if(first.done)break;shortLivedForecasts.delete(first.value);}
+}
+function boundedSurroundingsForecast(raw:unknown,requested:number){
+ const rows=Array.isArray(raw)?raw:[raw];
+ if(rows.length!==requested)return undefined;
+ return rows.map(value=>{
+  const row=value as ForecastRow|null;
+  if(!row||typeof row!=='object')return null;
+  const times=row.hourly?.time,values=row.hourly?.temperature_2m;
+  if(!Array.isArray(times)||!Array.isArray(values)||times.length!==values.length||!times.length||times.length>72)return null;
+  const numberOrNull=(value:unknown)=>typeof value==='number'&&Number.isFinite(value)?value:null;
+  return {latitude:numberOrNull(row.latitude),longitude:numberOrNull(row.longitude),utc_offset_seconds:numberOrNull(row.utc_offset_seconds),
+   hourly_units:{temperature_2m:row.hourly_units?.temperature_2m==='°C'?'°C':null},
+   hourly:{time:times.map(numberOrNull),temperature_2m:values.map(numberOrNull)}};
+ });
+}
 const finite=(value:unknown):value is number=>typeof value==='number'&&Number.isFinite(value);
 
 export function surroundingsTemperatureUrl(places:readonly SurroundingsTemperaturePlace[]):string|undefined{
@@ -88,19 +121,23 @@ export function extractSurroundingsTemperatures(
  return{source:'Open-Meteo',modelLabel:'Best Match',validTime,checkedAt,available,requested:places.length,values,temporalMethod:method??'original',...(sourceTimes?{sourceTimes}:{})};
 }
 
-export async function loadSurroundingsTemperatures(
- places:readonly SurroundingsTemperaturePlace[],targetTime:number,signal:AbortSignal,interpolate=false
-):Promise<SurroundingsTemperatureSnapshot|undefined>{
+export async function loadSurroundingsTemperatures(places:readonly SurroundingsTemperaturePlace[],targetTime:number,signal:AbortSignal,interpolate=false):Promise<SurroundingsTemperatureSnapshot|undefined>{
+ if(signal.aborted||!Number.isFinite(targetTime))return;
  const url=surroundingsTemperatureUrl(places);
  if(!url)return;
  const checkedAt=Date.now();
- const cached=shortLivedForecast;
- if(cached&&cached.key===url&&checkedAt-cached.checkedAt<2*MINUTE)
-  return extractSurroundingsTemperatures(cached.raw,places,targetTime,checkedAt,interpolate);
+ const cached=readSurroundingsForecast(url,checkedAt);
+ if(cached)return extractSurroundingsTemperatures(cached.raw,places,targetTime,cached.checkedAt,interpolate);
+ const sequence=++nextForecastSequence;
  const response=await fetch(url,{signal,mode:'cors',credentials:'omit'});
  if(!response.ok)throw new Error(`Umfeldtemperatur HTTP ${response.status}`);
- const data:unknown=await response.json();
+ const data=await response.json();
  if(signal.aborted)return;
- shortLivedForecast={key:url,raw:data,checkedAt};
- return extractSurroundingsTemperatures(data,places,targetTime,checkedAt,interpolate);
+ const raw=boundedSurroundingsForecast(data,places.length);
+ if(!raw)return;
+ const snapshot=extractSurroundingsTemperatures(raw,places,targetTime,checkedAt,interpolate);
+ // A response without admissible values for this selection must not suppress a
+ // later recovery request. A late older request must not replace a newer entry.
+ if(snapshot)rememberSurroundingsForecast(url,{raw,checkedAt,sequence},Date.now());
+ return snapshot;
 }
