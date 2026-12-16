@@ -1,3 +1,9 @@
+# MID v0.9.85.618 · Unabhängige RUC-Publisher-Autorität
+
+- Vorbereitungsbasis ist die tatsächlich promovierte Stable v0.9.85.617, Main=mid-stable 4f763e5ada8234e094b734d765799006477c4fc4, Tree 8ae717aa833cad64130ba8d9a04cc78f7a2e21b7, Original Installer 49680379938/1 vollständig grün.
+- Exakt gebundene, unabhängig kryptografisch geprüfte Signatur-Probe MID-Data 49724385984/1 mit Owner-Kommentar 7760014906, Originalartefakt 16965647106, fünf abgewiesenen Manipulationsvarianten und identischem produktiven Worker-Verifier. Der statische Publisher-Fallback bleibt unverändert. 
+- **HOLD vor Ready/Merge**, bis tatsächliche Full/Fast-/Old-Client-Kompatibilität, Native Signed Producer-/Watchdog-Consumer-Qualifikation sowie sämtliche vorgeschriebenen Release-Gates belegt sind. Das Amendment betreibt keine App-Promotion oder Data-Publikation im Draft; kein generisches Main-Vertrauen, keine neue Berechtigung. Data- und App-Läufe unabhängig, keine konkurrierende App-Train-Aktivierung.
+
 # MID v0.9.85.617 · MID-Releases mit weniger doppelten Nebenprüfungen
 
 - Main=mid-stable v0.9.85.616 4ec28563f4770c996fdacb8871b5736099bbefb9, Tree 5c4c4507be9324704ef9e6608d758b7395284b02.

@@ -385,7 +385,7 @@ evidence for the existing native model window, not a reusable bearer token.
 It cannot authorize a different publisher run or a rollback to another code
 identity; no generic branch allowlist may substitute for it.
 
-The isolated signer and optional Worker/Installer verification branch are preparatory only. The exact signer candidate at `26b6dfea910474bbbdb5c2503617700e224a9bd8` is not yet a promoted trust root; the deployed authority contract must not set `publisherAuthoritySignerSha` until end-to-end admission is qualified. Do not
+The isolated signer and optional Worker/Installer verification branch are preparatory until the promoted Gate evidence authorizes them. The exact signer at `26b6dfea910474bbbdb5c2503617700e224a9bd8` is the proposed trust root of the .618 candidate only; the protected release must remain HOLD until the end-to-end admission is qualified, and the deployed `publisherAuthoritySignerSha` must remain unset until that promotion. Native read-only probe `MeteoMartini/MID-Data` 49724385984/1 original authority job 153175706892 and artifact 16965647106 SHA256 37d82295931d4f1ea6698c18b0c49905e7970e1bcd0c95547cecdd6cbe7d90d3 bind the actual owner comment 7760014906 and current reviewed Data root. The exact .617 verifier validated its original GitHub signature and rejected five tampered/stale variants; its closure is byte-identical to the deployed Worker. This is not a production Full/Fast admission or a qualification to bypass the gates below. Do not
 enable dynamic admission until exact deployed Worker and Installer verifier,
 Data caller artifact flow, producer/watchdog matching authorization, real
 GitHub reusable OIDC claims, owner/revocation, stale/concurrent/negative and
