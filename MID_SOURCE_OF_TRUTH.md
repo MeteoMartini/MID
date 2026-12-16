@@ -1,3 +1,9 @@
+# MID v0.9.85.616 · Release-Nebenprüfungen vereinfachen
+
+- Vorbereitungsbasis ist die tatsächlich promovierte Stable v0.9.85.616, Main=mid-stable 4ec28563f4770c996fdacb8871b5736099bbefb9, Tree 5c4c4507be9324704ef9e6608d758b7395284b02.
+- Der rein lesende PR-Cleaner benötigt einen statt zwei Runner; bei Main-/Stable-Abstand WAIT ohne Intake-Artefakt oder Freigabe. Echte SHA-/Checkout-/Readback-Identitätsfehler bleiben fail-closed. Reine Titel-/Body-Änderungen ohne Basewechsel erzeugen keinen Runner; Basewechsel und unklare Änderungen bleiben Prüfereignisse.
+- Keine Pflichtgate-, Authentifizierungs-, Branchschutz-, Signatur-, Produkt-, Datenautoritäts- oder Deployment-Änderung. Zeitgewinn erst nach echter vergleichbarer CI-Kohorte behaupten. Versionsspiegel ausschließlich durch den autorisierten Releaseprozess synchronisieren.
+
 # MID v0.9.85.616 · Datenpublisher-Autorisierung vorbereiten und Kartenprüfungen besser verteilen
 
 - Main=mid-stable v0.9.85.615 377b6e473eb8f705292a1cec4048cfa436224362, Tree 9cab55086d3ddcabc3615aa38dd47a6c291a10cf.

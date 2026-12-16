@@ -11,5 +11,5 @@ test('MID PR Cleaner: SHA, blob, peer, rename, mirror and checkout negatives',()
   maxBuffer:1024*1024
  });
  expect(output).toMatch(/# fail 0\b/);
- expect(output).toMatch(/# pass 20\b/);
+ expect(output).toMatch(/# pass 22\b/);
 },60000);
