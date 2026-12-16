@@ -2,7 +2,7 @@ import {fullCalendarDayHourlyPrecipitationCoverage} from './fullCalendarForecast
 import {fetchWorkerJson} from './workerClient';
 import {reconcileForecastPrecipitation} from './precipitation';
 import {precipitationPresentationHours} from './precipitationIntervals';
-import {readStoredJsonCache,writeStoredJsonCache} from './cachePolicy';
+import {readStoredJsonCache,writeBoundedStorage} from './cachePolicy';
 import type {Day,Hour,Minute15,RadarNowcast,RadarNowcastFrame,RadarNowcastInterval,ThunderstormNowcast} from './weather';
 import {sunshineAfterSkyCorrection,boundedSunshineSeconds,canonicalSunshineDaySeconds,coherentSunshineDurationSeconds,daylightSecondsFromLocalTimes} from './sunshineDuration';
 import {utciFromOutdoorState} from './utci';
@@ -688,17 +688,29 @@ export function finalizeForecastHours(hours:Hour[],days:Day[],options:ForecastHo
 }
 function cacheElevationKey(elevation?:number){const value=Number(elevation);return Number.isFinite(value)?String(Math.max(-500,Math.min(9000,Math.round(value)))):'auto'}
 function cacheKey(lat:number,lon:number,elevation?:number){return`${CACHE_PREFIX}${(Math.round(lat*20)/20).toFixed(2)}:${(Math.round(lon*20)/20).toFixed(2)}:e${cacheElevationKey(elevation)}`}
-function readCache(lat:number,lon:number,elevation:number|undefined,maxAge=STALE_MS){
- try{const value=readStoredJsonCache<ForecastFusionResult>(localStorage,cacheKey(lat,lon,elevation),maxAge);return value?{...value,cached:true} satisfies ForecastFusionResult:null}catch{return null}
+/** Aggregate generation is distinct from the model runs retained in sources. */
+function fusionGenerationTime(value:ForecastFusionResult,maxAge:number,now=Date.now()){
+ const raw=value.generatedAt,parts=typeof raw==='string'?raw.match(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/):null;
+ if(!parts)return null;
+ // Date.parse normalizes some impossible calendar dates; round-trip the civil part.
+ const civil=`${parts[1]}.${(parts[2]?.slice(1)||'').padEnd(3,'0')}Z`,civilTime=Date.parse(civil),time=Date.parse(raw);
+ if(!Number.isFinite(civilTime)||new Date(civilTime).toISOString()!==civil)return null;
+ return Number.isFinite(now)&&Number.isFinite(time)&&time>=0&&time<=now&&now-time<=maxAge?time:null;
 }
-function writeCache(lat:number,lon:number,elevation:number|undefined,value:ForecastFusionResult){try{writeStoredJsonCache(localStorage,cacheKey(lat,lon,elevation),value,[CACHE_PREFIX,'mid:forecast-fusion:v9:'],12,STALE_MS)}catch{}}
+function readCache(lat:number,lon:number,elevation:number|undefined,maxAge=STALE_MS){
+ try{const value=readStoredJsonCache<ForecastFusionResult>(localStorage,cacheKey(lat,lon,elevation),maxAge);return value&&fusionGenerationTime(value,maxAge)!==null?{...value,cached:true} satisfies ForecastFusionResult:null}catch{return null}
+}
+function writeCache(lat:number,lon:number,elevation:number|undefined,value:ForecastFusionResult,time:number){try{writeBoundedStorage(localStorage,cacheKey(lat,lon,elevation),{at:time,value},[CACHE_PREFIX,'mid:forecast-fusion:v9:'],12,STALE_MS)}catch{}}
 
 export async function loadForecastFusion(lat:number,lon:number,country:string|undefined,elevation:number|undefined,signal?:AbortSignal,forceRefresh=false):Promise<ForecastFusionResult|null>{
+ if(signal?.aborted)throw signal.reason instanceof Error?signal.reason:new DOMException('Vorgang abgebrochen.','AbortError');
  const fresh=forceRefresh?null:readCache(lat,lon,elevation,FRESH_MS);if(fresh)return fresh;
  try{
   const value=await fetchWorkerJson<ForecastFusionResult>('forecast-fusion',{lat,lon,country,elevation:Number.isFinite(elevation)?Math.round(Number(elevation)):undefined,refresh:forceRefresh?1:undefined},{purpose:'general',signal,timeoutMs:24000,cache:forceRefresh?'no-store':'default',maxAgeMs:forceRefresh?0:FRESH_MS,staleIfErrorMs:STALE_MS,cacheKey:`forecast-fusion:${cacheKey(lat,lon,elevation)}`});
+  if(signal?.aborted)throw signal.reason instanceof Error?signal.reason:new DOMException('Vorgang abgebrochen.','AbortError');
   if(value.schema!=='mid.forecast-fusion.v1'||!Array.isArray(value.days)||Number(value.version)<1)throw new Error('Ungültige Mehrquellen-Prognose.');
-  writeCache(lat,lon,elevation,value);return value;
+  const time=fusionGenerationTime(value,STALE_MS);if(time===null)throw new Error('Zeitbezug der Mehrquellen-Prognose ist ungültig oder abgelaufen.');
+  writeCache(lat,lon,elevation,value,time);return value;
  }catch(error){
   if(signal?.aborted)throw error;
   return readCache(lat,lon,elevation,STALE_MS);

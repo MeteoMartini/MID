@@ -66,8 +66,8 @@ try{
  const synthetic=pseudoModelFromMeanSpread(spread,{id:'spread',label:'spread',maxDays:14});assert.ok(synthetic);
  for(const rows of synthetic.members.values())assert.equal(rows.find(d=>d.date==='2026-10-25').precipitation,25,'Mean/spread fallback respects the same 25h accumulation boundary');
  const validRaw=fixture('2026-10-24T00:00','Europe/Berlin',7200);
- assert.ok(parseForecastCoreCache(JSON.stringify({time:Date.now(),value:validRaw})),'Known raw fixed-offset cache can be safely remapped');
- assert.equal(parseForecastCoreCache(JSON.stringify({time:Date.now(),value:{...validRaw,utc_offset_seconds:undefined}})),null,'Ambiguous legacy raw cache must not guess an offset');
+ assert.ok(parseForecastCoreCache(JSON.stringify({time:Date.now(),value:validRaw,timeBasis:'acquired-v1'})),'Known raw fixed-offset cache can be safely remapped');
+ assert.equal(parseForecastCoreCache(JSON.stringify({time:Date.now(),value:{...validRaw,utc_offset_seconds:undefined},timeBasis:'acquired-v1'})),null,'Ambiguous legacy raw cache must not guess an offset');
  const descriptor=Object.getOwnPropertyDescriptor(globalThis,'localStorage'),lookups=[];
  try{Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:key=>{lookups.push(key);return key.includes('mid:ensemble:v18:')||key.includes('mid:event-ensemble:v4:')?'{}':null}}});assert.equal(readEnsembleCache(50.8,7),null);assert.equal(readEventEnsembleCache(50.8,7,'2026-10-25','00:00','23:00'),null);assert.ok(lookups.some(k=>k.startsWith('mid:ensemble:v20:')));assert.ok(lookups.some(k=>k.startsWith('mid:event-ensemble:v6:')));}finally{if(descriptor)Object.defineProperty(globalThis,'localStorage',descriptor);else delete globalThis.localStorage;}
  const missing=fixture('2026-10-24T00:00','Europe/Berlin',7200);for(const values of Object.values(missing.hourly))values.splice(30,1);
