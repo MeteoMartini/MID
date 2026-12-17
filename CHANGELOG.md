@@ -1,3 +1,7 @@
+# MID v0.9.85.624
+
+- Die automatische Prüfung des freigegebenen App-Stands bleibt auch während einer laufenden Veröffentlichung möglich.
+
 # MID v0.9.85.623
 
 - Das Meteogramm zeigt positive Schneehöhen unter einem Zentimeter als „<1 cm“. Fehlende und ungültige Schneehöhen bleiben als „–“ erkennbar.
