@@ -71,6 +71,26 @@ test('PR-detail compatibility uses the supported merge-SHA response contract onl
  for(const [method,path] of [['GET','repos/'+REPO+'/pulls/1128/reviews?per_page=100'],['GET','repos/'+REPO+'/pulls?state=open'],['GET','repos/'+REPO+'/pulls/1128?unexpected=1'],['PUT','repos/'+REPO+'/pulls/1128/merge'],['POST','graphql'],['GET','repos/foreign/MID/pulls/1128']])await api(method,path);
  assert.deepEqual(calls.map(c=>c.version),['2022-11-28',...Array(6).fill('2026-03-10')]);
 });
+test('root API accepts only exact GET SHA triple-dot compare without weakening path protection',async()=>{
+ const requests=[],api=client('fixture-token-only',async(url,options)=>{
+  requests.push({url,method:options.method});
+  return {status:200,url,redirected:false,headers:new Headers({'content-type':'application/json'}),body:new Response('{}').body};
+ });
+ const good='repos/'+REPO+'/compare/'+sha('a')+'...'+sha('b')+'?per_page=100&page=1';
+ assert.equal((await api('GET',good)).status,200);
+ const rejected=[
+  ['POST',good],['PUT',good],['GET','/'+good],
+  ['GET','repos/'+REPO+'/compare/'+sha('a')+'..'+sha('b')+'?per_page=100&page=1'],
+  ['GET','repos/'+REPO+'/compare/'+sha('a')+'...'+sha('b')+'?per_page=100&page=2'],
+  ['GET','repos/'+REPO+'/compare/'+sha('a')+'...'+sha('b')+'?per_page=100&page=1&extra=1'],
+  ['GET','repos/'+REPO+'/compare/'+sha('a')+'...'+sha('b')+'/../refs?per_page=100&page=1'],
+  ['GET','repos/Other/MID/compare/'+sha('a')+'...'+sha('b')+'?per_page=100&page=1'],
+  ['GET','https://api.github.com/'+good],
+  ['GET','repos/'+REPO+'/compare/'+sha('a').toUpperCase()+'...'+sha('b')+'?per_page=100&page=1']
+ ];
+ for(const [method,path] of rejected)await assert.rejects(api(method,path),/MID_RECOVERY_REQUEST/);
+ assert.deepEqual(requests,[{url:'https://api.github.com/'+good,method:'GET'}]);
+});
 const mergedSummary=()=>({number:m.pr,state:'closed',merged:true,head:{sha:m.headSha},base:{sha:m.baseSha,ref:'main'},merge_commit_sha:sha('f'),merged_by:{login:'mid-release-bot-meteomartini[bot]',id:333327823,type:'Bot'}});
 test('merge reconciliation admits bounded incomplete summaries only after exact App identity and SHA return',async()=>{
  for(const pending of [{...mergedSummary(),merge_commit_sha:null},{...mergedSummary(),merged_by:null},{...mergedSummary(),state:'open',merged:false,merged_by:null}]){

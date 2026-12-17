@@ -97,6 +97,12 @@ export function policies(live,pins){
 export const BROWSER_RECOVERY_REQUEST_BUDGET=Object.freeze({
  coldPreflight:171,warmPreflight:164,between:23,afterMergeBoundary:61,total:583
 });
+// The native .622 source reviewer uses GitHub's documented SHA...SHA
+// compare syntax. Admit only its exact read-only path; all other dot-dot
+// sequences still fail before transport, including mutation methods.
+export function allowReadOnlyShaCompare(method,path){
+ return method==='GET'&&typeof path==='string'&&/^repos\/MeteoMartini\/MID\/compare\/[a-f0-9]{40}\.\.\.[a-f0-9]{40}\?per_page=100&page=1$/.test(path);
+}
 export function client(token,fetchImpl=fetch,execImpl=execFileSync,{nativeRecovery=false,browserPredeployRecovery=false}={}){
  if(typeof token!=='string'||token.length<12||/\s/.test(token))fail('TOKEN');
  if(browserPredeployRecovery&&!nativeRecovery)fail('REQUEST_BUDGET_SCOPE');
@@ -111,7 +117,7 @@ export function client(token,fetchImpl=fetch,execImpl=execFileSync,{nativeRecove
  };
  const api=async(method,path,body)=>{
   if(!['GET','POST','PUT'].includes(method))fail(browserPredeployRecovery?'REQUEST_METHOD':'REQUEST');
-  if(typeof path!=='string'||path.includes('..')||path.startsWith('/')||path.includes('://'))fail(browserPredeployRecovery?'REQUEST_PATH':'REQUEST');
+  if(typeof path!=='string'||(path.includes('..')&&!allowReadOnlyShaCompare(method,path))||path.startsWith('/')||path.includes('://'))fail(browserPredeployRecovery?'REQUEST_PATH':'REQUEST');
   budget(1,browserPredeployRecovery?'REQUEST_LIMIT':'REQUEST');count++;
   const url='https://api.github.com/'+path;
   // The supported 2026 PR response omits merge_commit_sha. Pin ONLY exact
