@@ -2,7 +2,8 @@ import test from 'node:test';
 import './successor-job-log.test.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {inspectReleaseSuccessor,activateReleaseSuccessor,successorJson,runSuccessorActivation,inspectUnenrolledSuccessors,successorMissingTarget,planSuccessorRecheck} from './activate-release-successor.mjs';
+import {execFile} from 'node:child_process';
+import {inspectReleaseSuccessor,activateReleaseSuccessor,successorJson,runSuccessorActivation,inspectUnenrolledSuccessors,successorMissingTarget,planSuccessorRecheck,createSuccessorReadGet} from './activate-release-successor.mjs';
 const base='a'.repeat(40),head='b'.repeat(40),version='0.9.85.557',own={id:1305110795,full_name:'MeteoMartini/MID'};
 const target={fromVersion:version,toVersion:'0.9.85.558',requireSourceOfTruth:true};
 function contents(value){const bytes=Buffer.from(JSON.stringify(value));return {path:'MID_RELEASE_TARGET.json',type:'file',encoding:'base64',size:bytes.length,sha:createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),content:bytes.toString('base64')};}
@@ -182,4 +183,56 @@ test('only the isolated post-verifier job receives the existing narrowly scoped 
  const controller=parts[1];
  for(const field of ['needs: [attest_source, verify_observation, verify_build_ab]',"github.event_name == 'workflow_run'","needs.attest_source.result == 'success'","needs.verify_observation.result == 'success'",'ref: ${{github.sha}}','persist-credentials: false','owner: MeteoMartini','repositories: MID','permission-actions: read','permission-contents: write','permission-pull-requests: write','node tools/ci/activate-release-successor.mjs'])assert.ok(controller.includes(field),field);
  assert.doesNotMatch(controller,/id-token: write|attestations: write|permission-actions: write|administration:|continue-on-error|inputs\.|deploy-pages|workflow_dispatch/);
+});
+
+// Independent immutable target reads may overlap; never skip or retry a read.
+test('bounded discovery drains a failed batch, and complete success stays sorted',async()=>{
+ const rows=Array.from({length:9},(_,i)=>({...fixture()['pulls/42'],number:50-i,head:{sha:(i+1).toString(16).repeat(40),ref:'chatgpt/v0.9.85.558-next',repo:own},labels:[]}));
+ let active=0,peak=0,calls=[];
+ const get=(bad=false)=>async path=>{
+  const index=rows.findIndex(r=>path.endsWith(r.head.sha));assert.ok(index>=0);
+  calls.push(index);peak=Math.max(peak,++active);
+  try{
+   await new Promise(resolve=>setTimeout(resolve,5+(9-index)));
+   if(bad&&index===1)throw Error('timeout');
+   if(index===3)throw Object.assign(Error('verified absence'),{status:404});
+   return contents(target);
+  }finally{active--;}
+ };
+ const result=await inspectUnenrolledSuccessors({rows,version,get:get()});
+ assert.equal(peak,4);assert.equal(active,0);assert.deepEqual(calls,[0,1,2,3,4,5,6,7,8]);
+ assert.deepEqual(result.map(r=>r.pr),[42,43,44,45,46,48,49,50]);
+ calls=[];peak=0;await assert.rejects(inspectUnenrolledSuccessors({rows,version,get:get(true)}),/timeout/);
+ assert.equal(peak,4);assert.equal(active,0);assert.deepEqual(calls,[0,1,2,3]);
+});
+test('controller asynchronous GET preserves native two-channel 404 proof and all transport bounds',async()=>{
+ const env={MARKER:'fixture'},calls=[];let closed=0,active=0,peak=0;
+ const missing=JSON.stringify({message:'Not Found',status:'404'});
+ const invoke=(command,args,options,callback)=>{
+  assert.equal(command,'gh');assert.deepEqual(args.slice(0,3),['api','--method','GET']);
+  assert.ok(args[3].startsWith('repos/MeteoMartini/MID/'));assert.equal(options.env,env);
+  assert.equal(options.encoding,'utf8');assert.equal(options.timeout,20000);assert.equal(options.maxBuffer,4194304);
+  const path=args[3].slice('repos/MeteoMartini/MID/'.length);calls.push(path);peak=Math.max(peak,++active);
+  setTimeout(()=>{active--;if(path.includes('ref='+head)||path==='missing')callback(Error('404'),missing,'gh: Not Found (HTTP 404)');
+   else if(path.includes('ref='+base))callback(Error('403'),missing,'gh: Forbidden (HTTP 403)');
+   else if(path==='bad')callback(null,'bad json','');else callback(null,JSON.stringify({path}),'');},5);
+  return{stdin:{end(){closed++;}}};
+ };
+ const get=createSuccessorReadGet(env,invoke);
+ assert.deepEqual(await Promise.all(['branches/main','branches/mid-stable'].map(get)),[{path:'branches/main'},{path:'branches/mid-stable'}]);assert.equal(peak,2);
+ await assert.rejects(get('contents/MID_RELEASE_TARGET.json?ref='+head),e=>e.status===404);
+ await assert.rejects(get('contents/MID_RELEASE_TARGET.json?ref='+base),e=>e.status===undefined);
+ await assert.rejects(get('missing'),e=>e.status===undefined);
+ await assert.rejects(get('bad'),SyntaxError);
+ assert.equal(active,0);assert.equal(closed,6);assert.equal(calls.length,6);
+});
+
+test('real asynchronous child transport returns JSON and proves absence only from both native channels',async()=>{
+ const get=createSuccessorReadGet(process.env,(_command,args,options,callback)=>{
+  const mode=args[3].includes('ref='+head)?'process.stdout.write(JSON.stringify({message:"Not Found",status:"404"}));process.stderr.write("gh: Not Found (HTTP 404)");process.exitCode=1;':args[3].endsWith('/fail')?'process.exitCode=7;':'process.stdout.write(JSON.stringify({ok:true}));';
+  return execFile(process.execPath,['-e',mode],options,callback);
+ });
+ assert.deepEqual(await get('branches/main'),{ok:true});
+ await assert.rejects(get('contents/MID_RELEASE_TARGET.json?ref='+head),e=>e.status===404);
+ await assert.rejects(get('fail'),e=>e.code===7&&e.status===undefined);
 });

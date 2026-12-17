@@ -906,3 +906,11 @@ test('real asynchronous execFile preserves Buffer output and non-zero handling',
  assert.deepEqual(await get('ok'),{ok:true});
  await assert.rejects(get('fail'),error=>error.code===7);
 });
+
+test('A/B qualification admits up to twelve standard runners without reducing the two-arm ten-slot matrix',async()=>{
+ const active=await readFile(new URL('../.github/workflows/build-parity-qualification.yml',import.meta.url),'utf8');
+ const mirror=await readFile(new URL('../ci/github/workflows/build-parity-qualification.yml',import.meta.url),'utf8');
+ assert.equal(active,mirror);assert.equal((active.match(/max-parallel:/g)||[]).length,1);
+ assert.match(active,/fail-fast: false\s+max-parallel: 12\s+matrix:\s+slot: \[map-1, map-2, map-3, native-map, browser-state, core-1, core-3, core-2, core-4, mountain-visual\]\s+arm: \[a, b\]/);
+ assert.match(active,/needs: \[ab_regression, compare\]/);
+});

@@ -21,9 +21,12 @@ export function mapBrowserCases(shard=''){
   // 1024 light/next case (134.2s there) back to2/3. All1024 profiles
   // now share one rule. Keep every assertion, all24 cases, concurrency,
   // the20-cycle memory probe and all existing budgets unchanged.
-  if(row.width===1024)return 2;
+  // Source50157415163/1: 2/3 completed all tests at 779.9s and hit the
+  // 780s workflow deadline. A/B50151281686/1 B3 also reached710.9s.
+  // Transfer exactly one complete serial desktop case from each to 1/3.
+  if(row.width===1024)return row.theme==='light'&&row.design==='classic'?1:2;
   if(row.width===412&&row.theme==='dark')return 1;
-  if(row.width===1440)return row.theme==='light'&&row.design==='classic'?1:3;
+  if(row.width===1440)return row.design==='classic'?1:3;
   return MAP_BROWSER_WIDTHS.indexOf(row.width)%3+1;
  };
  return cases.filter(row=>caseGroup(row)===group);
@@ -56,7 +59,6 @@ export function mapBrowserSurroundingsCases(cases){
  return cases.filter(row=>row.design==='next'&&row.width<1024);
 }
 
-// 17 Dec2026:7/8/9 complete cases; no extra shard, setup or browser run.
-// Original Source49987051364/1 is why all 1024px cases stay on 2/3.
-// The two newer original-run observations motivate this advisory preparation;
-// equal coverage is deterministic; a net CI gain needs native requalification.
+// 17 Dec2026:9/7/8 complete cases; no extra shard, setup or browser run.
+// Do not return any 1024px case to former overloaded 3/3.
+// Native requalification and comparable timings are required for a net gain.
