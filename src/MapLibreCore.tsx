@@ -38,8 +38,9 @@ export function MidMapLibre({center,zoom,minZoom=2,maxZoom=14,className,scrollZo
   const handleContextLost=(event:Event)=>{event.preventDefault();setLoaded(false);setMapError('WebGL-Kontext verloren');statusRef.current?.('error')};
   const handleGpuError=(event:maplibregl.ErrorEvent)=>{const failure=event.error;if(failure&&/GPUInitializationError|WebGL context lost|WebGL is not supported|Failed to create WebGL/i.test(String(failure)+': '+String(failure.message))){setLoaded(false);setMapError(failure.message);statusRef.current?.('error')}};
   map.on('load',handleLoad);map.on('error',handleGpuError);map.getCanvas().addEventListener('webglcontextlost',handleContextLost,{passive:false});if(onClick)map.on('click',handleClick);if(onZoomStart)map.on('zoomstart',onZoomStart);if(onZoomEnd)map.on('zoomend',onZoomEnd);if(onMoveEnd)map.on('moveend',onMoveEnd);
-  const resizeObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>map.resize()):null;resizeObserver?.observe(container);
-  return()=>{resizeObserver?.disconnect();map.getCanvas().removeEventListener('webglcontextlost',handleContextLost);map.off('error',handleGpuError);setLoaded(false);mapRef.current=null;map.remove()};
+  // MapLibre owns the throttled container ResizeObserver (trackResize defaults
+  // to true), including CSS hide/show. map.remove() disconnects it.
+  return()=>{map.getCanvas().removeEventListener('webglcontextlost',handleContextLost);map.off('error',handleGpuError);setLoaded(false);mapRef.current=null;map.remove()};
   }catch(error){try{mapRef.current?.remove()}catch{}container.replaceChildren();mapRef.current=null;setLoaded(false);setMapError(error instanceof Error?error.message:'Karte konnte nicht gestartet werden');statusRef.current?.('error')}
  },[attempt]);
  useEffect(()=>{const map=mapRef.current;if(!map)return;const current=map.getCenter();if(Math.abs(current.lat-center[0])>.00005||Math.abs(current.lng-center[1])>.00005)map.jumpTo({center:[center[1],center[0]]})},[center[0],center[1]]);
