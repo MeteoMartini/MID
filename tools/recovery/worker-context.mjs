@@ -12,6 +12,9 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 const REPO='MeteoMartini/MID';
 const workerIncidents=[
+ {pr:1223,base:'fe5e80c130d42c2bdcc84614b94c1a620e477a2b',stable:'8eb5ac8881bccf33eb3d29a192749906d1659067',
+  version:'0.9.85.622',baseVersion:'0.9.85.621',publisher:50003065016,installer:50003224528,source:50001671348,
+  branch:'codex/v0.9.85.622-native-target-recovery',workflow:'4db8d3c6c5ef96fa99390c7a94a55d2345f150f3',fileCount:10},
  {pr:1191,base:'ca957d0899ccb6b84c7fff307e7b273b3c924361',stable:'b9ec2e1413b58fe59d6aa17ae1b98e9100d47683',
   version:'0.9.85.609',baseVersion:'0.9.85.608',publisher:49289254162,installer:49289628674,source:49286464151,
   branch:'codex/v0.9.85.609-worker-visibility',workflow:'cc8aa27e55a2360f84c9748e9f74a746b1ee2c4f',fileCount:31},
@@ -107,7 +110,7 @@ function browserRecoveryRead(api,m,incident,synthetic){
 }
 function pins(m){
  const record=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url),'utf8'));
- return signerQualificationScope(m)?record.signerPredeploy:m.pr===1207?record.browserPredeploy:m.pr===1198?record.independentPages:m.pr===1196?record.independent:record;
+ return m.pr===1223?record.targetCapture622:signerQualificationScope(m)?record.signerPredeploy:m.pr===1207?record.browserPredeploy:m.pr===1198?record.independentPages:m.pr===1196?record.independent:record;
 }
 // Preserve the runner's existing HTTPS transport, never production identity,
 // credentials, Git injection or certificate-verification bypass settings.
@@ -224,6 +227,11 @@ export function signerPinnedABGet(read,head,expected){
 }
 export async function nativeRecoveryPlan(api,m,host,pr,synthetic,{load=candidate,pinned=pins(m),collect=collectOwnerPremergeABAdmission,signerExpected}={}){
  const incident=workerContext(m);if(!incident)fail('CONTEXT');
+ if(incident.pr===1223){
+  if(typeof api.readBotLog!=='function')fail('TARGET_CAPTURE_LOG');
+  const log=await api.readBotLog(154134502798);
+  if(typeof log!=='string'||Buffer.byteLength(log)>4*1024*1024||log.split(/\r?\n/).filter(l=>l==='2026-12-17T07:44:14.6143397Z MID_INSTALLER_REUSE_CAPTURE_UNVERIFIED').length!==1)fail('TARGET_CAPTURE_LOG');
+ }
  if(incident.qualificationOnly){
   if(typeof api.readBotLog!=='function')fail('SIGNER_LOG');
   const log=await api.readBotLog(152653340015);
