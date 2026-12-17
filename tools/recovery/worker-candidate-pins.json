@@ -658,5 +658,55 @@
         "sha": "f9161378f3e92d84d8bcdf0d59dfe4e8ad5237fc"
       }
     ]
+  },
+  "targetCapture622": {
+    "schema": "mid.worker-recovery-candidate.v1",
+    "pr": 1223,
+    "baseSha": "fe5e80c130d42c2bdcc84614b94c1a620e477a2b",
+    "stableSha": "8eb5ac8881bccf33eb3d29a192749906d1659067",
+    "headSha": "12cf190206771e7169d6a06d0890071c7b8009cf",
+    "treeSha": "4bdc95ac1339caaa0ad768cdc56ba2ddce86931e",
+    "files": [
+      {
+        "path": "MID_BASELINE.json",
+        "sha": "b9393f704955e0400d05bd18039fc3823ccf6c81"
+      },
+      {
+        "path": "MID_RELEASE_TARGET.json",
+        "sha": "36d7867b3a679c6cf4e6864eef98b54594a557f8"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_NOTES_0.9.85.622.json",
+        "sha": "7f0d19fa31a91cbf59d8ba90af77c08a36971a90"
+      },
+      {
+        "path": "tools/ci/activate-release-successor.mjs",
+        "sha": "c78cd27585df7fa003fda18154611af8332dd1a5"
+      },
+      {
+        "path": "tools/ci/activate-release-successor.test.mjs",
+        "sha": "ab1ee9326c304bc571890762c849bab58ad81631"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.mjs",
+        "sha": "bd7aa73f2212cf2d469219d7b86565a4d55ccac0"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.test.mjs",
+        "sha": "688120bb0c58118dd4bec156753ad279335fdeeb"
+      },
+      {
+        "path": "tools/ci/native-repair-admission.mjs",
+        "sha": "64f30ded23ed6351862f660eed4af24eb61e8807"
+      },
+      {
+        "path": "tools/ci/native-repair-admission.test.mjs",
+        "sha": "19e5d451016efc2b247d0405ac4b47e5390804f0"
+      },
+      {
+        "path": "tools/ci/target-capture-recovery.mjs",
+        "sha": "e817e6d817cfa6db3d4d5470ec04382e61d1cc97"
+      }
+    ]
   }
 }
