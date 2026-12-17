@@ -206,3 +206,26 @@ test('Signer counterrelease identity requires a new owner-approved exact root pi
 for(const [name,mutate] of [
  ['missing exact pin',f=>f.setPin(undefined)],['wrong pin PR',f=>{f.pin.pr++;f.setPin(f.pin);}],['wrong pin Head',f=>{f.pin.headSha='1'.repeat(40);f.setPin(f.pin);}],['wrong pin Tree',f=>{f.pin.treeSha='1'.repeat(40);f.setPin(f.pin);}],['extra pin file',f=>{f.pin.files.push({path:'unrelated',sha:'1'.repeat(40)});f.setPin(f.pin);}],['forged pin digest',f=>f.data[f.key].sha='1'.repeat(40)],['previous Source',f=>f.identity.sourceRunId=signerIncident.source],['wrong original publisher branch',f=>f.data['actions/runs/'+signerIncident.publisher].head_branch='main'],['wrong original workflow',f=>f.data['actions/runs/'+signerIncident.installer].workflow_id=1],['wrong owner environment',f=>f.data['actions/runs/300/approvals'][0].environments[0].id=7]
 ])test('Signer authority denies '+name,async()=>{const f=signerAuthorityFixture();mutate(f);await assert.rejects(verifyNativeRecoveryAuthority(f),/MID_(?:NATIVE_RECOVERY|616_SIGNER)_/);});
+
+import {targetCaptureIncident as tci,targetCapturePaths} from './target-capture-recovery.mjs';
+function targetCaptureAuthorityFixture(){
+ const f=fixture(),r=f.identity.transport.recovery;
+ Object.assign(f.identity,{pr:tci.pr,version:tci.version,baseSha:tci.main,workflowSha:tci.main});
+ Object.assign(r,{stableSha:tci.stable,predecessorRunId:tci.installer,failedBotRunId:tci.publisher});
+ const m={operation:'recover',pr:f.identity.pr,headSha:f.identity.headSha,baseSha:f.identity.baseSha,sourceRunId:f.identity.sourceRunId,failedBotRunId:tci.publisher};
+ f.data['actions/runs/300/approvals'][0].comment='MID-RECOVERY-V1 '+rootSha+' '+createHash('sha256').update(JSON.stringify(m)).digest('hex');
+ f.data['actions/runs/300/approvals'][0].environments[0].id=29405966480;
+ f.data['actions/runs/'+tci.installer]={id:tci.installer,run_attempt:1,path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',head_sha:tci.main,status:'completed',conclusion:'failure',repository:own,head_repository:own};
+ f.data['actions/runs/'+tci.publisher]={id:tci.publisher,run_attempt:1,path:'.github/workflows/agent-source-release.yml',event:'workflow_run',head_sha:tci.stable,status:'completed',conclusion:'success',repository:own,head_repository:own};
+ const pin={schema:'mid.worker-recovery-candidate.v1',pr:tci.pr,baseSha:tci.main,stableSha:tci.stable,headSha:f.identity.headSha,treeSha:f.identity.mergeTreeSha,files:targetCapturePaths.map(path=>({path,sha:'a'.repeat(40)}))};
+ const key='contents/tools/recovery/worker-candidate-pins.json?ref='+rootSha;
+ const setPin=value=>{const bytes=Buffer.from(JSON.stringify({targetCapture622:value}));f.data[key]={type:'file',path:'tools/recovery/worker-candidate-pins.json',size:bytes.length,encoding:'base64',sha:createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),content:bytes.toString('base64')};};
+ setPin(pin);return {...f,pin,key,setPin};
+}
+test('exact .622 capture recovery requires new native owner approval and exact independently protected candidate pin',async()=>{const f=targetCaptureAuthorityFixture();assert.equal(validateReleaseIdentity(f.identity),true);assert.equal(recoveryStableSha(f.identity),tci.stable);const result=await verifyNativeRecoveryAuthority({...f,requireRunning:true});assert.equal(result.releaseAuthorized,false);assert.equal(result.writeAuthorized,false);assert.equal(f.count(),14);});
+for(const [name,change]of [
+ ['different future PR',f=>f.identity.pr++],['old original Source proof',f=>f.identity.sourceRunId=tci.source],['foreign failed installer',f=>f.identity.transport.recovery.predecessorRunId++],
+ ['transferred owner approval',f=>f.data['actions/runs/300/approvals'][0].comment+='old'],['different Environment',f=>f.data['actions/runs/300/approvals'][0].environments[0].id=7],
+ ['missing owner source pin',f=>f.setPin(undefined)],['wrong pin source',f=>{f.pin.headSha='a'.repeat(40);f.setPin(f.pin);}],['wrong pin tree',f=>{f.pin.treeSha='a'.repeat(40);f.setPin(f.pin);}],['extra pin field',f=>{f.pin.extra=true;f.setPin(f.pin);}],['missing pin file',f=>{f.pin.files.pop();f.setPin(f.pin);}],['foreign pin path',f=>{f.pin.files[0].path='unrelated';f.setPin(f.pin);}],
+ ['failed original publisher',f=>f.data['actions/runs/'+tci.publisher].conclusion='failure'],['different publisher source',f=>f.data['actions/runs/'+tci.publisher].head_sha=tci.main],['second failed installer attempt',f=>f.data['actions/runs/'+tci.installer].run_attempt=2]
+])test('.622 native authority denies '+name,async()=>{const f=targetCaptureAuthorityFixture();change(f);await assert.rejects(verifyNativeRecoveryAuthority({...f,requireRunning:true}),/MID_NATIVE_RECOVERY_|MID_NATIVE_TARGET_CAPTURE_/);});
