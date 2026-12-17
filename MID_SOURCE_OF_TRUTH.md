@@ -1,11 +1,12 @@
-# MID v0.9.85.623 · Schneespuren und fehlende Schneehöhen korrekt anzeigen
+# MID v0.9.85.622 · Doppelte Layoutverarbeitung bei Karten abbauen
+
+## Vorbereitung v0.9.85.623 · Schneespuren und fehlende Schneehöhen korrekt anzeigen
 
 - Vorbereitungsbasis ist die tatsächlich promovierte Stable .622: Main=mid-stable `4da0832f6d341a9bf1cdba8609dcf317a4027bcc`, Tree `caa78b8b018d7b342e3fdad569af8a52b1480975`; Installer 50078104395/1 und Postqualification 50081784608/1 SUCCESS.
 - Fünf byteidentische Quell-/Testblobs aus #1228 `9247d33d37a434fe536159695ea9e8b7e2907de9`, Tree `3d168e3a1866a6eb3b419e7ea07c49e4f2f2b154`; Originaldonor #1221 bleibt bis tatsächlichem Stable-Transfer offen.
 - Drei-Feld-Release-Target .622→.623; Versionsspiegel nur durch den etablierten Installer. Der neue kombinierte HEAD braucht frische native Draft-QA, Reviews und sämtliche obligatorischen Source-/Signer-/Consumer-/Deployment-/Stable-/Kataloggates.
 - Vorbereitung und externe KI-Prüfung sind keine Produktionsfreigabe. Datenversorgung bleibt unabhängig; genau ein produktiver App-Train.
 
-# MID v0.9.85.622 · Doppelte Layoutverarbeitung bei Karten abbauen
 
 - TatsächlichpromovierteStable621:8eb5ac8881bccf33eb3d29a192749906d1659067,Tree752c332ba09b81bf12020394c3f4ef445ab3bd53;Main=mid-stable undKatalog621 nachInstaller49994558464/1 verifiziert.
 - CodeQL4.39.6/Semver7.8.6 undvollständige9/10/5-Partition aus621 bleiben erhalten;SourceTarget621→622,Versionen nurdurchetabliertenInstaller spiegeln.
