@@ -49,7 +49,7 @@ assert.ok(route.includes("precipitation.type==='hailShowers'")&&route.includes('
 
 // Schneehöhe / Schneedecke: sichtbare Werte immer ganze cm; interne Rohwerte bleiben präzise.
 assert.ok(app.includes('Math.round(level.measuredSnowDepthCm)')&&app.includes('Math.round(level.modelSnowDepthCm)'),'Bergwetter-Schneedecke muss ganzzahlig in cm erscheinen.');
-assert.ok(meteogram.includes('Math.round(depth)} cm')&&meteogram.includes('Math.round(value)}</text>'),'Meteogramm-Schneehöhe und Achse müssen ganze cm anzeigen.');
+assert.ok(meteogram.includes("formatWeatherAmount(depth,'snowDepth')")&&meteogram.includes("meteogramSnowDepthCm(hourly.snow_depth?.[index])")&&meteogram.includes('Math.round(value)}</text>'),'Meteogramm-Schneehöhe muss den zentralen Spur-/Missing-Formatter und die gültige cm-Konversion verwenden; Achsenticks bleiben ganzzahlig.');
 assert.ok(meteogram.includes('step=Math.max(1,niceNumber'),'Schneehöhenachse darf keine Unter-cm-Ticks erzeugen.');
 assert.ok(travelPanel.includes('step="1"')&&travelPanel.includes('Math.round(Number(snowDepthLimit))'),'Schneehöhenbedingung muss in ganzen cm erfasst werden.');
 assert.ok(travelPanel.includes('number(Number(active.summary.snowDepthMean),0)')&&travelPanel.includes('number(Number(point.snowDepthMean),0)'),'Reiseplaner muss mittlere/tägliche Schneehöhen in ganzen cm anzeigen.');
