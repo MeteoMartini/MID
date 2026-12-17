@@ -20,7 +20,7 @@ assert.equal(fullMap.length,24,'6 Breiten, zwei Themes und zwei Designs bleiben 
 assert.equal(partition.length,24,'Kein Karten-Browserfall darf beim Laufzeit-Balancing entfallen.');
 assert.equal(new Set(partition.map(mapKey)).size,24,'Alle Browserfälle müssen genau einem Job zugeordnet sein.');
 assert.deepEqual(new Set(partition.map(mapKey)),new Set(fullMap.map(mapKey)),'Vollständige Browsermatrix muss erhalten bleiben.');
-assert.deepEqual(groups.map(group=>mapBrowserCases(group).length),[9,10,5],'9/10/5-Gruppierung auf Basis originaler CI-Laufzeiten bleibt verbindlich.');
+assert.deepEqual(groups.map(group=>mapBrowserCases(group).length),[7,8,9],'7/8/9-Gruppierung auf Basis originaler CI-Laufzeiten bleibt verbindlich.');
 assert.deepEqual(mapBrowserRunPlan(),groups,'Alle drei Pflichtgruppen bleiben aktiv.');
 assert.equal(mapBrowserMemoryProbe('1/3'),true,'20 Reload-/GC-Memory-Zyklen bleiben zwingend vorhanden.');
 for(const group of ['2/3','3/3'])assert.equal(mapBrowserMemoryProbe(group),false,'Memory-Probe darf nicht doppelt laufen.');
@@ -29,6 +29,11 @@ for(const [width,theme,design,from,to] of [[1440,'light','classic','3/3','1/3'],
  const match=row=>row.width===width&&row.theme===theme&&row.design===design;
  assert.ok(!mapBrowserCases(from).some(match),'Moved complete case must not stay on overloaded source shard: '+width+'/'+theme+'/'+design);
  assert.equal(mapBrowserCases(to).filter(match).length,1,'Moved complete case must be tested once at destination: '+width+'/'+theme+'/'+design);
+}
+for(const [width,theme,from] of [[844,'light','1/3'],[390,'dark','2/3']])for(const design of ['next','classic']){
+ const match=row=>row.width===width&&row.theme===theme&&row.design===design;
+ assert.equal(mapBrowserCases('3/3').filter(match).length,1,'Full moved mobile/tablet theme case required in 3/3');
+ assert.ok(!mapBrowserCases(from).some(match),'Transferred case must not execute a second time');
 }
 for(const width of [320,390,412,844,1024,1440])assert.equal(mapBrowserCaseConcurrency(width),width>=1024?1:2,'Existing GPU concurrency contract');
 const surroundings=groups.flatMap(group=>mapBrowserSurroundingsCases(mapBrowserCases(group)));
