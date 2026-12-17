@@ -1,3 +1,12 @@
+## MID v0.9.85.622 · 2026-12-17 · Doppelte Layoutverarbeitung bei Karten abbauen
+
+- Einziger Source-Nachfolger aus Donor1220/head3d730b86fd3cfd3c8f6f06cc7ad5b3b98e988d8c,Tree034f3df82985a49066bea1accf96556a50587071;drei exakt übernommene pfaddisjunkte Pfade.
+- Den zusätzlichen Wrapper-ResizeObserver entfernen und vorhandenes natives MapLibre6.20 trackResize verwenden; Renderer, Cleanup und Events erhalten.
+- Originale28Chromium-A/B-Szenarien auf620 und65MapTests sowie vier bestehende Regressionen vorqualifiziert;336→184LaborResizeCalls und2→1Observer,keinFeld-/Akku-/NativeGerätenachweis.
+- Nach frischerStable621-Übernahme bestehende Quellen-/Build-/Budget-/Browser-/Signer-/Consumer-/Installer-Gates amneuenHead zwingend; keineBudgetänderung,keineDaten- oderPublisherautorität.
+- Donor1220 undbreiterDonor889 nichtvorbelegtemStableTransfer schließen;889umfangreicher alsdieserTeiltransfer.
+- Kanonisches Drei-Feld-Release-Ziel erhalten; derselbe strenge Installer-Validator sperrt fehlerhafte Nachfolger jetzt bereits vor dem Ready-Claim. Originaler Capture-Fehllauf bleibt als unveränderliche Evidenz erhalten; Gegenrelease nur über eng gepinnte native Owner-Recovery mit vollständigen Gates.
+
 ## MID v0.9.85.621 · 2026-12-17 · Wartungswerkzeuge sicher und konsistent aktualisieren
 
 - CodeQL init/analyze gemeinsam auf offiziellen Commit819595899d1cfe1cc8699600736abce75d59edb3 (v4.39.6), aktive und kanonische Workflowspiegel sowie Generator konsistent.

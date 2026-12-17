@@ -1,3 +1,8 @@
+# MID v0.9.85.622 · Doppelte Layoutverarbeitung bei Karten abbauen
+
+- TatsächlichpromovierteStable621:8eb5ac8881bccf33eb3d29a192749906d1659067,Tree752c332ba09b81bf12020394c3f4ef445ab3bd53;Main=mid-stable undKatalog621 nachInstaller49994558464/1 verifiziert.
+- CodeQL4.39.6/Semver7.8.6 undvollständige9/10/5-Partition aus621 bleiben erhalten;SourceTarget621→622,Versionen nurdurchetabliertenInstaller spiegeln.
+
 # MID v0.9.85.621 · Wartungswerkzeuge sicher und konsistent aktualisieren
 
 - Promovierte Basis .620 ef126cd8537c26038de66a855513f91cbd3dce01, Tree b65f492289d22711623a634392f0573a415125a8.

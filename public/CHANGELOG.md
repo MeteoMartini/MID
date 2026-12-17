@@ -1,3 +1,7 @@
+# MID v0.9.85.622
+
+- Die Karten verzichten beim Anpassen ihrer Größe auf doppelte interne Verarbeitung. Funktionen und Wetterdaten bleiben erhalten.
+
 # MID v0.9.85.621
 
 - Die automatische Codeprüfung wird gemeinsam mit ihren Wartungs- und Konsistenzprüfungen aktualisiert. Wetterdarstellung und Datenversorgung bleiben erhalten.
