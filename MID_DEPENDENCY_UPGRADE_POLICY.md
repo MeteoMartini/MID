@@ -1,3 +1,9 @@
+## Semver-Sicherheit · gemeinsamer .621-Kandidat, 17.12.2026
+
+- GHSA-rfgr-cjwv-66j6 betrifft Range-Parsing bei nicht vertrauenswürdigen Eingaben. Das im Capacitor-CLI-Unterbaum gebundene Semver7.8.5 wird per npm-generiertem Lockfile auf7.8.6 aktualisiert; keine Behauptung einer konkret ausnutzbaren MID-App-Schnittstelle.
+- Keine neue Override-Regel, keine Änderung von Capacitor8.6.3, kein Major-Update. Alle anderen Paketdatensätze identisch; npm ci und bestehende CLI-/tar-/PostCSS-Verträge sowie tatsächliche Versionsbereichsauflösung lokal bestanden. Aktueller Audit danach0Befunde; native kombinierte und unabhängige Build-/Source-/Originaldaten-/Deploymentgates bleiben erforderlich.
+- Primärquelle: https://github.com/advisories/GHSA-rfgr-cjwv-66j6 . Dieser Scope ist Teil von #1065/#1219, kein weiterer Release-Train.
+
 # CodeQL v4.39.6 – kohärenter QA-Kandidat auf .620, 17.12.2026
 
 - **CodeQL: 4.39.6**: offizielles annotiertes Tagobjekt `ffc7fcb0bf2af26a8781c331b5da2f3c9cbe7a2e` → Commit `819595899d1cfe1cc8699600736abce75d59edb3`. Das Tag ist unsigned. Upstream nennt keine nutzerseitigen Änderungen; kein neuer Security-Fix oder Performancegewinn behauptet.
