@@ -1,3 +1,9 @@
+# CodeQL v4.39.6 – kohärenter QA-Kandidat auf .620, 17.12.2026
+
+- **CodeQL: 4.39.6**: offizielles annotiertes Tagobjekt `ffc7fcb0bf2af26a8781c331b5da2f3c9cbe7a2e` → Commit `819595899d1cfe1cc8699600736abce75d59edb3`. Das Tag ist unsigned. Upstream nennt keine nutzerseitigen Änderungen; kein neuer Security-Fix oder Performancegewinn behauptet.
+- `init` und `analyze`, aktive/kanonische Workflowspiegel, Sync-Generator und sämtliche registrierten Pin-/Policy-/Regenerationsregressionen werden gemeinsam qualifiziert. Queries, Runner, Rechte, Installergrenzen und historische Evidenz bleiben erhalten.
+- Konsolidierter Draft #1218 übernimmt #1187/#1188. Donoren erst nach echtem Stable-Transfer schließen. Dies ist vorbereitete QA; aktuelle produktive Stable behält 4.39.5 bis regulärer geschützter Integration. Die nachfolgenden versionsbezogenen Pins sind historische Evidenz.
+
 # setup-node 7.2.0 · vorbereiteter Workflow-Nachfolger (#1111, 12.12.2026)
 
 - **setup-node 7.2.0**: offizielles Release vom 02.12.2026, vollständiger Commit `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce`. Primärquellen: https://github.com/actions/setup-node/releases/tag/v7.2.0 und https://github.com/actions/setup-node/compare/949feb2413d6458794dcd2491c4babbbce0c15c1...8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce . Der verifizierte Tag-/Quellvergleich belegt den Pin, keine ausgeführte MID-Action oder Produktionsfreigabe.
