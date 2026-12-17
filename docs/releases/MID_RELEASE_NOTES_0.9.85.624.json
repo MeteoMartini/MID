@@ -11,6 +11,7 @@
     "Ausschließlich Main-GET und Main==Stable-Vorbedingung aus der rein lesenden revision_source-Auflösung entfernen; geprüfte Stable-/Event-SHA, Stale-Push-/Invalid-SHA-/API-Fail-closed und alle nachgelagerten zehn Shards/Build-/Sicherheits-/Budgetgates erhalten.",
     "Bisherige native Draft-QA50086389322/1 einschließlich zehn echter Shell-Gegenproben ist historische Vorqualifikation. Neuer kombinierter Head auf tatsächlicher .623-Stable verlangt frische Draft-QA, Reviews, Source- und sämtliche Produktionsgates.",
     "Keine Datenautorität, Rechte, Scheduler oder Pflichtgates ändern. Versionsspiegel ausschließlich durch den etablierten Installer synchronisieren.",
+    "Historische Source-Prüfung 50124935576/1: veraltete V7-Sync-Assertion an den dokumentierten rein lesenden Stable-/Event-SHA-Vertrag angepasst; Fail-closed und alle Workflow-Pins/Spiegel weiterhin verpflichtend.",
     "Donoren #1225/#1230 erst nach tatsächlichem Stable-Transfer schließen."
   ],
   "sourceOfTruth": [

@@ -5,6 +5,7 @@
 - Tatsächlich promovierte Basis .623: Main=mid-stable `0186110b6e6775c5011805436b8136e0db01182e`, Tree `5947c921dda907d54cb7e64edb1b275669797cda`; Installer50118043766/1 und Release486808602 vollständig erfolgreich.
 - Selektiver byteidentischer Transfer der fünf CI-/Test-/Dokumentblobs aus #1230 `8a0e26a32c624ef70da42d0b63397f29f528313f`; Originaldonor #1225. Nur die rein lesende Stable-Quellauflösung verliert die sachfremde Main-Gleichstandsabfrage. Stable-/Event-SHA, Stale-/Invalid-/API-Fehler, alle zehn Shards und nachgelagerte Build-/Sicherheits-/Budgetgates bleiben erforderlich.
 - Target .623→.624; Versionsspiegel nur durch bestehenden Installer. Frische kombinierte Draft-QA und vollständige Source-/Produktionsgates am tatsächlichen neuen Head bleiben erforderlich; alte Draft-QA ist keine Releasefreigabe.
+- Original-Source 50124935576/1 meldete den deterministischen historischen V7-Sync-Assertionfehler. Der ergänzte Regressionstest schützt die getrennte lesende Stable-/Event-SHA-Auflösung einschließlich SHA-Format, Push-Frische, gesicherter Ausgabe und Read-only-Berechtigung; neue vollständige Source-Abnahme zwingend.
 - Donoren #1225/#1230 bis belegtem tatsächlichem Stable-Transfer offen halten. Datenbetrieb bleibt unabhängig, genau ein produktiver App-Train.
 
 - Promovierte Main=mid-stable v0.9.85.622: 4da0832f6d341a9bf1cdba8609dcf317a4027bcc, Tree caa78b8b018d7b342e3fdad569af8a52b1480975; Installer 50078104395/1 und Postqualification 50081784608/1 erfolgreich.
