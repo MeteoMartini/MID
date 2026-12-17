@@ -71,6 +71,29 @@ test('PR-detail compatibility uses the supported merge-SHA response contract onl
  for(const [method,path] of [['GET','repos/'+REPO+'/pulls/1128/reviews?per_page=100'],['GET','repos/'+REPO+'/pulls?state=open'],['GET','repos/'+REPO+'/pulls/1128?unexpected=1'],['PUT','repos/'+REPO+'/pulls/1128/merge'],['POST','graphql'],['GET','repos/foreign/MID/pulls/1128']])await api(method,path);
  assert.deepEqual(calls.map(c=>c.version),['2022-11-28',...Array(6).fill('2026-03-10')]);
 });
+test('native HTTP client admits the exact full-SHA GitHub comparison without treating its separator as traversal',async()=>{
+ const path='repos/'+REPO+'/compare/fe5e80c130d42c2bdcc84614b94c1a620e477a2b...12cf190206771e7169d6a06d0890071c7b8009cf?per_page=100&page=1';
+ const calls=[];
+ const api=client('fixture-token-only',async(url,options)=>{
+  calls.push({url,method:options.method,redirect:options.redirect,version:options.headers['X-GitHub-Api-Version']});
+  return {status:200,url,redirected:false,headers:new Headers({'content-type':'application/json'}),body:new Response('{"status":"ahead"}').body};
+ },undefined,{nativeRecovery:true});
+ assert.deepEqual(await api('GET',path),{status:200,data:{status:'ahead'}});
+ assert.deepEqual(calls,[{url:'https://api.github.com/'+path,method:'GET',redirect:'error',version:'2026-03-10'}]);
+ assert.equal(api.requestCount(),1);
+});
+test('comparison separator exception preserves traversal, repository, SHA, query and mutation boundaries before any request',async()=>{
+ const path='repos/'+REPO+'/compare/'+sha('b')+'...'+sha('a')+'?per_page=100&page=1';
+ const invalid=[['GET','../'+path],['GET','/'+path],['GET','https://api.github.com/'+path],
+  ['GET',path.replace('/MID/','/OTHER/')],['GET',path.replace(sha('b'),'b'.repeat(39))],
+  ['GET',path.replace(sha('a'),'A'.repeat(40))],['GET',path+'&unexpected=1'],
+  ['GET',path.replace('page=1','page=2')],['GET',path+'/../pulls'],['PUT',path],['POST',path]];
+ for(const [method,value] of invalid){
+  let requests=0;const api=client('fixture-token-only',async()=>{requests++;throw Error('unexpected network')},undefined,{nativeRecovery:true});
+  await assert.rejects(api(method,value),/MID_RECOVERY_REQUEST$/);
+  assert.equal(requests,0);assert.equal(api.requestCount(),0);
+ }
+});
 const mergedSummary=()=>({number:m.pr,state:'closed',merged:true,head:{sha:m.headSha},base:{sha:m.baseSha,ref:'main'},merge_commit_sha:sha('f'),merged_by:{login:'mid-release-bot-meteomartini[bot]',id:333327823,type:'Bot'}});
 test('merge reconciliation admits bounded incomplete summaries only after exact App identity and SHA return',async()=>{
  for(const pending of [{...mergedSummary(),merge_commit_sha:null},{...mergedSummary(),merged_by:null},{...mergedSummary(),state:'open',merged:false,merged_by:null}]){
