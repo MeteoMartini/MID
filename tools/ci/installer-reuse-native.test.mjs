@@ -10,7 +10,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {INSTALLER_BUILD_STEPS} from './installer-build-reuse.mjs';
-import {verifyInstallerSigningChronology,installerReadApi,installerReadFailure,installerPhase} from './installer-reuse-native.mjs';
+import {verifyInstallerSigningChronology,installerReadApi,installerReadFailure,installerPhase,incompleteInstallerInventory} from './installer-reuse-native.mjs';
 const tool=fileURLToPath(new URL('./installer-reuse-native.mjs',import.meta.url));
 const hash=b=>createHash('sha256').update(b).digest('hex'),canonical=v=>JSON.stringify(v,null,2)+'\n';
 const seconds=s=>new Date(Math.floor(Date.parse(s)/1000)*1000).toISOString().replace('.000Z','Z');
@@ -24,6 +24,12 @@ if(args[0]==='api'&&args[1]==='--hostname'&&args[2]==='github.com'&&args[3]==='-
   if(count<=Number(process.env.MID_TEST_READ_FAIL_COUNT)){process.stderr.write('SECRET token and private URL (HTTP '+process.env.MID_TEST_READ_FAIL_STATUS+')');process.exit(1);}
  }
  if(process.env.MID_TEST_JSON_INVALID_PATH===p){process.stdout.write('SECRET invalid JSON');process.exit(0);}
+ if(process.env.MID_TEST_INVENTORY_DEFICIT_PATH===p&&Object.hasOwn(api,p)){
+  const count=fs.readFileSync(process.env.MID_TEST_GH_LOG,'utf8').trim().split('\n').map(JSON.parse).filter(a=>a[5]===args[5]).length;
+  if(count<=Number(process.env.MID_TEST_INVENTORY_DEFICIT_COUNT)){
+   process.stdout.write(JSON.stringify({...api[p],total_count:api[p].total_count+1}));process.exit(0);
+  }
+ }
  if(Object.hasOwn(api,p)){process.stdout.write(JSON.stringify(api[p]));process.exit(0);}
  const m=p.match(/^actions\/artifacts\/([1-9]\d*)\/zip$/);if(m){process.stdout.write(fs.readFileSync(path.join(process.env.MID_TEST_ARTIFACTS,m[1]+'.zip')));process.exit(0);}
 }
@@ -244,4 +250,41 @@ test('native snapshot GET is exact metadata-sized, ordinary downloads remain web
  assert.equal(calls.length,3);
  assert.equal(await api.download(801),bytes);
  assert.equal(calls.at(-1),41943041);
+});
+
+test('only typed count deficits on exact native inventory endpoints receive bounded re-reads',async()=>{
+ for(const [p,field]of [['actions/runs/700/attempts/1/jobs?per_page=100','jobs'],['actions/runs/700/artifacts?per_page=100','artifacts']]){
+  const calls=[],waits=[],reports=[],partial={total_count:2,[field]:[{id:1}]},full={total_count:2,[field]:[{id:1},{id:2}]};
+  const api=installerReadApi({exec:(cmd,args)=>{calls.push(args);return Buffer.from(JSON.stringify(calls.length<3?partial:full));},wait:async ms=>waits.push(ms),report:line=>reports.push(line)});
+  assert.deepEqual(await api.get(p),full);assert.equal(calls.length,3);assert.deepEqual(waits,[1000,3000]);
+  assert.ok(calls.every(a=>a.slice(0,5).join(' ')==='api --hostname github.com -X GET'&&a[5]==='repos/MeteoMartini/MID/'+p));
+  assert.equal(reports.length,2);assert.ok(reports.every(l=>/^MID_INSTALLER_REUSE_READ_RETRY_INVENTORY_(JOBS|ARTIFACTS) count=2 rows=1 sample=[12]$/.test(l)));
+ }
+});
+test('persistent count deficit never fabricates completeness and exhausts after exactly three reads',async()=>{
+ const p='actions/runs/700/artifacts?per_page=100',partial={total_count:2,artifacts:[{id:1}]};let calls=0;const waits=[];
+ const api=installerReadApi({exec:()=>{calls++;return Buffer.from(JSON.stringify(partial));},wait:async ms=>waits.push(ms),report:()=>{}});
+ assert.deepEqual(await api.get(p),partial);assert.equal(calls,3);assert.deepEqual(waits,[1000,3000]);assert.ok(incompleteInstallerInventory(p,partial));
+});
+test('duplicates, bad counts, malformed IDs, wrong arrays and non-inventory paths do not acquire a retry',async()=>{
+ for(const value of [
+  {total_count:3,artifacts:[{id:1},{id:1}]},{total_count:100,artifacts:[{id:1}]},{total_count:-1,artifacts:[]},
+  {total_count:2,artifacts:[{id:0}]},{total_count:2,artifacts:[{id:'1'}]},{total_count:2,artifacts:[{}]},
+  {total_count:2,jobs:[{id:1}]},{total_count:0,artifacts:[]},{total_count:1,artifacts:[{id:1},{id:2}]}
+ ]){
+  assert.equal(incompleteInstallerInventory('actions/runs/700/artifacts?per_page=100',value),null);
+  let count=0;const api=installerReadApi({exec:()=>{count++;return Buffer.from(JSON.stringify(value));},wait:async()=>assert.fail('retry'),report:()=>assert.fail('report')});
+  assert.deepEqual(await api.get('actions/runs/700/artifacts?per_page=100'),value);assert.equal(count,1);
+ }
+ for(const p of ['actions/runs/700','actions/runs/700/attempts/1','actions/artifacts/801/zip'])assert.equal(incompleteInstallerInventory(p,{total_count:2,artifacts:[{id:1}]}),null);
+});
+test('actual native consumer authenticates original build after two count-deficit reads without skipping gates',async()=>{
+ const f=await fixture(true);try{
+  const c=await f.consumer({MID_TEST_INVENTORY_DEFICIT_PATH:'actions/runs/700/attempts/1/jobs?per_page=100',MID_TEST_INVENTORY_DEFICIT_COUNT:'2'});c.run();
+  const receipt=JSON.parse(await readFile(path.join(c.temp,'mid-installer-consumer-core-1-700-1/receipt.json')));
+  for(const field of ['signatureVerified','producerReobserved','payloadBytesVerified','sourceInputsVerified'])assert.equal(receipt[field],true);
+  assert.equal(receipt.testResultsReused,false);assert.equal(receipt.releaseAuthorized,false);assert.equal(receipt.state,'VERIFIED_SAME_RUN_BUILD_INSTALLED');
+  const held=await f.consumer({MID_TEST_INVENTORY_DEFICIT_PATH:'actions/runs/700/artifacts?per_page=100',MID_TEST_INVENTORY_DEFICIT_COUNT:'99'});
+  assert.throws(()=>held.run());await assert.rejects(readFile(held.output));await assert.rejects(readFile(path.join(held.cwd,'dist/index.html')));
+ }finally{await f.cleanup();}
 });
