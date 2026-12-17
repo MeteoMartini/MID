@@ -54,7 +54,7 @@ jobs:
       sha: ${{ steps.pin.outputs.sha }}
     steps:
       - id: pin
-        name: Main/Stable-Drift und Event-SHA fail-closed prüfen
+        name: Stable- und Event-SHA für lesende Revision binden
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -63,8 +63,7 @@ jobs:
             sha="$GITHUB_SHA"
           else
             stable="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/mid-stable" --jq .object.sha)"
-            main="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
-            test "$stable" = "$main" || { echo "::error::Main/Stable-Drift"; exit 1; }
+            # Read-only revision audits released Stable while Main may contain an unpromoted successor.
             if [ "$GITHUB_EVENT_NAME" = push ]; then
               test "$GITHUB_SHA" = "$stable" || { echo "::error::Veralteter Stable-Push"; exit 1; }
             fi
