@@ -3,7 +3,8 @@ import {build} from 'esbuild';
 import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {pathToFileURL,fileURLToPath} from 'node:url';
+import {runBounded} from '../tools/ci/bounded-process.mjs';
 const dir=mkdtempSync(join(tmpdir(),'mid-scalar-'));
 try{
  for(const [name,entry] of [['scalar','nativeScalarAnnotations'],['math','chartMath'],['export','nativeModelMapExport'],['totals','totalsScalarField']])await build({entryPoints:[`src/${entry}.ts`],outfile:join(dir,name+'.mjs'),bundle:true,platform:'node',format:'esm',logLevel:'silent'});
@@ -95,5 +96,6 @@ try{
  console.log('PASS native scalar isolines, missing masks, subtle layer style, sum overlays, exports and unit-aware wind ticks');
 }finally{rmSync(dir,{recursive:true,force:true})}
 if(process.env.CI==='true'||process.env.MID_BROWSER_QA==='1'){
- await import('./verify-round-wind-browser-0985316.mjs');
+ // Keep the entire 48-case browser matrix; a stuck child must fail, not consume the whole A/B job.
+ await runBounded(process.execPath,[fileURLToPath(new URL('./verify-round-wind-browser-0985316.mjs',import.meta.url))],{timeoutMs:420000});
 }

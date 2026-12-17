@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "0.9.85.625",
+  "date": "2026-12-17",
+  "title": "Release-Prüfungen parallelisieren und CI stabilisieren",
+  "external": [
+    "Automatische Build- und Release-Prüfungen effizienter organisieren; sämtliche notwendigen Qualitäts- und Sicherheitsprüfungen bleiben erhalten."
+  ],
+  "internal": [
+    "Exakter Transfer von 14 CI-, Test- und Vertragsblobs aus Draft #1237 und den gesicherten Folgecommits d740b29ada6571ef60b812ae1d4440ea8f22e5c6 und 8b876ad0eaabc65b094c8fdea13f3cac1004b782.",
+    "Kartenshards ausbalancieren, Browser-Kindprozesse begrenzen und Draft-Preflight abschließen. Historische native A/B-QA 50140734893/1 25/25 auf altem Head; Nettovorteil noch nicht belegt.",
+    "Unabhängige Source-/A/B-Beobachtung parallel sammeln; getrennte Fehlerschranken, originale Signer- und Consumer-Gates, keine Berechtigungsänderung. Geschützte GitHub-GETs tatsächlich asynchron mit fester Grenze 4, ohne Cache/Retries.",
+    "Neue kombinierte Draft-, A/B-, Source- und sämtliche Produktionsgates auf tatsächlicher Stable .624 erforderlich; keine Versionsspiegel vor Installer, Donor erst nach Stable-Transfer schließen."
+  ],
+  "sourceOfTruth": [
+    "Promovierte Main=mid-stable v0.9.85.624: b24c24b744d8b7893eef85ff34bc29ec1eaea764, Tree 4f1c8c6245cf76b3950c35a2944796d72f6d88df; Installer50146965200/1 vollständiger Erfolg einschließlich Stable und Release-Katalog."
+  ]
+}

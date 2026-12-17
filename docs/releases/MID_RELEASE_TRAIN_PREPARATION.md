@@ -73,6 +73,31 @@ bereits gemergter PRs bleibt eigenständig; A/B-Ereignisse starten sie nicht.
 Der bestehende create-only Claim und die serialisierte Publishergruppe schützen
 weiterhin vor Doppelstarts. Unabhängige Unit-/Telemetrieabschlüsse ändern keine
 Source-/A/B-Zulassung; deren Inventarmitgliedschaft und Attempts bleiben gebunden.
+
+Im geschützten Postqualifikationsjob `attest_source` dürfen die zwei bereits
+unabhängigen rein lesenden Source- und A/B-Beobachter für `workflow_run`
+gleichzeitig ausgeführt werden. Die exakten Host-/SHA-/Run-/Attempt- und
+Artefaktidentitäten, zwei getrennten Subject-Dateien und vollständigen
+unabhängigen Consumer bleiben unverändert. Der Source-Schritt wartet beide
+Prozesse ab und meldet Source-Fehler als Fehler; er speichert die getrennte
+A/B-Ausgabe und den Prozessstatus ausschließlich über den aktuellen
+Step-Output. Der nach Source-Signatur und -Upload bestehende A/B-Schritt
+akzeptiert nur Erfolg und genau eine vollständige `available=true/false`-Zeile
+im separaten temporären Output. Bei A/B-Fehler bleibt der nachweislich gültige
+Source-Beleg erhalten; A/B-Signatur und abhängige Jobs bleiben gesperrt.
+Historische Schrittnamen, Reihenfolge und erforderliche Outcomes für die
+Recheck-Provenienz bleiben erhalten. Manuelle Source-Beobachtung startet
+keinen A/B-Beobachter. Kein Cache, keine Wiederverwendung einer alten
+Qualifikation, keine zusätzliche Berechtigung und kein neuer Publisher.
+Vor operativer Abnahme echte native Source-/A/B-/Signer-/Consumer-/Claim-Gates
+und natürliche Zeitmessung einschließlich API-Fehlern und Runneraufwand.
+Die bereits unabhängigen GET-Gruppen des geschützten A/B-Beobachters und
+-Verbrauchers verwenden einen asynchronen Transport mit höchstens vier
+laufenden GitHub-GETs pro Prozess, identischen GET-Pfaden, Zeit-/Bytegrenzen
+und unveränderter Fail-closed-Fehlerbehandlung. Frische Grenzbeobachtungen,
+Artefaktdownloads, Sigstore-Verifikation und alle Identitätsprüfungen bleiben
+unverändert; insbesondere kein Cache, Retry oder Zusammenlegen von Attempts.
+
 Vor Promotion gilt die bisher promovierte Fassung; die laufende .607-Recovery
 und ihre unveränderlichen Pins werden durch diesen Vorbereitungskandidaten
 nicht verändert. Implementierungs-/Messgrenzen und die vollständige Inventur:

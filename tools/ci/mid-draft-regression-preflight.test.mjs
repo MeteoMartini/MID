@@ -16,9 +16,14 @@ test('maps select the pre-build and the actual narrow browser regressions',()=>{
  assert.equal(plan.releaseAuthorized,false);
 });
 test('workflow pins select the real synchronization regression without a browser run',()=>{
- const plan=planDraftRegression(['ci/github/workflows/mid-code-revision.yml']);
- assert.ok(plan.selected.includes('scripts/test-github-workflow-bootstrap-08263.mjs'));
- assert.equal(plan.browserPilot,null);
+ for(const path of ['ci/github/workflows/mid-code-revision.yml','.github/workflows/mid-code-revision.yml','scripts/sync-github-workflows.mjs']){
+  const plan=planDraftRegression([path]);
+  assert.ok(plan.selected.includes('scripts/test-github-workflow-bootstrap-08263.mjs'));
+  assert.ok(plan.selected.includes('scripts/test-github-actions-v7-sync-09570.mjs'),path);
+  assert.equal(plan.browserPilot,null);
+  assert.equal(plan.releaseAuthorized,false);
+ }
+ assert.equal(planDraftRegression(['src/AppInfoPopover.tsx']).selected.includes('scripts/test-github-actions-v7-sync-09570.mjs'),false);
 });
 test('offline RUC ecCodes regressions request Python scientific preparation only when selected',()=>{
  const scientific=planDraftRegression(['src/UnifiedWeatherMap.tsx'],

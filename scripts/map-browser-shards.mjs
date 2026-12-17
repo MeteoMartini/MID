@@ -10,7 +10,12 @@ export function mapBrowserCases(shard=''){
   // Source49021160867: shard3 reached780s during its fourth desktop case;
   // shards1/2 completed565s/395s. Keep each mobile theme pair together and
   // distribute the complete desktop themes without changing any assertion.
-  if(row.width===844)return row.theme==='dark'?2:1;
+  // Installer50118043766/1 and Source50124935576/1 (all three map jobs passed):
+  // 1/3 and 2/3 are the longer arms; 3/3 has measurable headroom.
+  // Move two COMPLETE mobile/tablet theme pairs, not individual assertions.
+  // Keep the existing desktop placement, memory probe and GPU concurrency.
+  if(row.width===844)return row.theme==='dark'?2:3;
+  if(row.width===390&&row.theme==='dark')return 3;
   // Source49987051364/1: 3/3 hit the unchanged780s cap during its
   // final complete desktop case; 2/3 completed in456s. Move the entire
   // 1024 light/next case (134.2s there) back to2/3. All1024 profiles
@@ -51,6 +56,7 @@ export function mapBrowserSurroundingsCases(cases){
  return cases.filter(row=>row.design==='next'&&row.width<1024);
 }
 
-// 17 Dec2026:9/10/5 complete cases; no extra shard, setup or browser run.
-// Original Source49987051364/1 and preceding rebalance evidence remain in
-// the LC2.46 evidence archive. Native exact-head timing must be requalified.
+// 17 Dec2026:7/8/9 complete cases; no extra shard, setup or browser run.
+// Original Source49987051364/1 is why all 1024px cases stay on 2/3.
+// The two newer original-run observations motivate this advisory preparation;
+// equal coverage is deterministic; a net CI gain needs native requalification.
