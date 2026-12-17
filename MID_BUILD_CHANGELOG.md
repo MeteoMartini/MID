@@ -1,3 +1,10 @@
+## MID v0.9.85.625 · 2026-12-17 · Release-Prüfungen parallelisieren und CI stabilisieren
+
+- Exakter Transfer von 14 CI-, Test- und Vertragsblobs aus Draft #1237 und den gesicherten Folgecommits d740b29ada6571ef60b812ae1d4440ea8f22e5c6 und 8b876ad0eaabc65b094c8fdea13f3cac1004b782.
+- Kartenshards ausbalancieren, Browser-Kindprozesse begrenzen und Draft-Preflight abschließen. Historische native A/B-QA 50140734893/1 25/25 auf altem Head; Nettovorteil noch nicht belegt.
+- Unabhängige Source-/A/B-Beobachtung parallel sammeln; getrennte Fehlerschranken, originale Signer- und Consumer-Gates, keine Berechtigungsänderung. Geschützte GitHub-GETs tatsächlich asynchron mit fester Grenze 4, ohne Cache/Retries.
+- Neue kombinierte Draft-, A/B-, Source- und sämtliche Produktionsgates auf tatsächlicher Stable .624 erforderlich; keine Versionsspiegel vor Installer, Donor erst nach Stable-Transfer schließen.
+
 ## MID v0.9.85.624 · 2026-12-17 · Stable-Revision während App-Veröffentlichungen ermöglichen
 
 - Exakter Transfer der fünf disjunkten CI-/Test-/Dokumentblobs aus #1230 (8a0e26a32c624ef70da42d0b63397f29f528313f), Originaldonor #1225.
