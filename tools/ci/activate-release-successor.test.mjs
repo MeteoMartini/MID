@@ -150,6 +150,7 @@ const negatives=[
  ['foreign repo',d=>d['pulls/42'].head.repo={id:1,full_name:'other/repo'}],
  ['stale branch base',d=>d['pulls/42'].base.sha=head],
  ['unprotected Stable',d=>d['branches/mid-stable'].protected=false],
+ ['extra release target schema',d=>d['contents/MID_RELEASE_TARGET.json?ref='+head]=contents({...target,schema:1})],
  ['unknown release target',d=>d['contents/MID_RELEASE_TARGET.json?ref='+head]=contents({...target,toVersion:'0.9.85.559'})],
  ['missing SoT requirement',d=>d['contents/MID_RELEASE_TARGET.json?ref='+head]=contents({...target,requireSourceOfTruth:false})],
  ['not descended from promoted Stable',d=>d['compare/'+base+'...'+head+'?per_page=100&page=1'].merge_base_commit.sha=head],
