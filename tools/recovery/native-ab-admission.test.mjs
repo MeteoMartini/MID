@@ -34,7 +34,8 @@ for(const [name,code,mutate] of [
  ['before original run','ATTEMPT_TIME',a=>a.created_at='2026-12-12T16:37:47Z'],
  ['after completed attempt','ATTEMPT_TIME',a=>a.created_at='2026-12-12T17:25:05Z'],
  ['different start','ATTEMPT_TIME',a=>a.run_started_at='2026-12-12T17:01:22Z'],
- ['different completion','ATTEMPT_TIME',a=>a.updated_at='2026-12-12T17:25:05Z'],
+ ['attempt update before start','ATTEMPT_TIME',a=>a.updated_at='2026-12-12T17:01:20Z'],
+ ['attempt future update','ATTEMPT_TIME',a=>a.updated_at='2026-12-12T18:00:01Z'],
  ['noncanonical creation','RUN_TIME',a=>a.created_at='2026-12-12 17:01:22Z'],
  ['missing creation','RUN_TIME',a=>delete a.created_at],
  ['foreign PR','RUN_PR',a=>a.pull_requests[0].number=1],
@@ -72,4 +73,22 @@ test('owner diagnostic emits only fixed validator codes; unknown suffixes remain
   const report=JSON.stringify(diagnostic);
   assert.ok(!report.includes('SECRET'));assert.ok(!report.includes('https://'));assert.ok(!report.includes('token=value'));
  }
+});
+
+test('original .623 successful A/B attempt retains independent endpoint update timestamps',()=>{
+ const bytes=readFileSync(new URL('../../tests/fixtures/github/native-counterrelease-ab-attempt2-20261217.json',import.meta.url));
+ assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),'ff6856a0380b88c8c6b463635fcb98958003281d');
+ const observed=JSON.parse(bytes),r=observed.global,a=observed.attempt;
+ assert.equal(r.id,50099464719);assert.equal(r.run_attempt,2);
+ assert.equal(r.updated_at,'2026-12-17T16:59:57Z');
+ assert.equal(a.updated_at,'2026-12-17T16:59:58Z');
+ const scope={scope:{number:1231,headSha:'69dcc2b2ec50c12cf276ba9547ebf9f8afaafb88',baseSha:'8d6421155ac2abccd4d91b953c5f69eede736a46',branch:'chatgpt/v0.9.85.623-inventory-recovery'}};
+ const time=Date.parse('2026-12-17T17:01:22Z');
+ validateRecoveryABRunPR(r,scope,time);
+ validateRecoveryABRunPR(a,scope,time,r);
+ for(const [key,value]of [['run_attempt',3],['id',50099464720],['head_sha','a'.repeat(40)],['status','in_progress'],['conclusion','failure']]){
+  const altered=structuredClone(a);altered[key]=value;
+  assert.throws(()=>validateRecoveryABRunPR(altered,scope,time,r),/MID_RECOVERY_NATIVE_AB_ATTEMPT_DRIFT|MID_RECOVERY_NATIVE_AB_RUN_PR/);
+ }
+ assert.equal(JSON.stringify(JSON.parse(bytes)),JSON.stringify(observed));
 });
