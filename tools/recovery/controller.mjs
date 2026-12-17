@@ -111,7 +111,10 @@ export function client(token,fetchImpl=fetch,execImpl=execFileSync,{nativeRecove
  };
  const api=async(method,path,body)=>{
   if(!['GET','POST','PUT'].includes(method))fail(browserPredeployRecovery?'REQUEST_METHOD':'REQUEST');
-  if(typeof path!=='string'||path.includes('..')||path.startsWith('/')||path.includes('://'))fail(browserPredeployRecovery?'REQUEST_PATH':'REQUEST');
+  // GitHub SHA...SHA is a separator, not traversal. Admit only this exact
+  // same-repository, full-SHA, bounded read; mutations keep the old guard.
+  const comparison=method==='GET'&&typeof path==='string'&&/^repos\/MeteoMartini\/MID\/compare\/[a-f0-9]{40}\.\.\.[a-f0-9]{40}\?per_page=100&page=1$/.test(path);
+  if(typeof path!=='string'||(path.includes('..')&&!comparison)||path.startsWith('/')||path.includes('://'))fail(browserPredeployRecovery?'REQUEST_PATH':'REQUEST');
   budget(1,browserPredeployRecovery?'REQUEST_LIMIT':'REQUEST');count++;
   const url='https://api.github.com/'+path;
   // The supported 2026 PR response omits merge_commit_sha. Pin ONLY exact
