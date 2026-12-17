@@ -1,5 +1,4 @@
 {
-  "schema": 1,
   "fromVersion": "0.9.85.621",
   "toVersion": "0.9.85.622",
   "requireSourceOfTruth": true

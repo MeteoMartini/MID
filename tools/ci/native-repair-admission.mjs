@@ -1,3 +1,4 @@
+import {targetCaptureIncident,qualifyTargetCaptureRecovery} from './target-capture-recovery.mjs';
 import {qualifySignerRecovery} from '../recovery/signer-616-observe.mjs';
 export {observeSignerCandidate} from '../recovery/signer-616-observe.mjs';
 import {qualifyBrowserRecovery,browserIncident} from './browser-predeploy-recovery.mjs';
@@ -22,6 +23,7 @@ export function verifyQualificationWorkflow(a,b){
  return true;
 }
 export async function qualifyNativeRepair({get,head,synthetic,prNumber,event}){
+ if(prNumber===targetCaptureIncident.pr)return qualifyTargetCaptureRecovery({get,head,synthetic,prNumber,event});
  if(prNumber===browserIncident.pr)return qualifyBrowserRecovery({get,head,synthetic,prNumber,event});
  if(prNumber===workerIncident.pr||prNumber===independentWorkerIncident.pr||prNumber===independentPagesIncident.pr)return qualifyWorkerCounterrelease({get,head,synthetic,prNumber,event});
  if(prNumber===counterrelease.pr)return qualifyNativeCounterrelease({get,head,synthetic,prNumber,event});
@@ -53,7 +55,7 @@ export async function qualifyNativeRepair({get,head,synthetic,prNumber,event}){
  return {schema:'mid.native-repair-admission.v1',main:incident.main,stable:incident.stable,head,synthetic,qualificationOnly:true,releaseAuthorized:false,writeAuthorized:false};
 }
 export function nativeAdmissionError(error,prNumber){
- const message=error?.message;return /^(?:MID_NATIVE_(?:REPAIR|COUNTERRELEASE|WORKER|BROWSER)|MID_616_SIGNER)_[A-Z_]+$/.test(message??'')?message:(prNumber===counterrelease.pr?'MID_NATIVE_COUNTERRELEASE_UNVERIFIED':prefix+'UNVERIFIED');
+ const message=error?.message;return /^(?:MID_NATIVE_(?:REPAIR|COUNTERRELEASE|WORKER|BROWSER|TARGET_CAPTURE)|MID_616_SIGNER)_[A-Z_]+$/.test(message??'')?message:(prNumber===counterrelease.pr?'MID_NATIVE_COUNTERRELEASE_UNVERIFIED':prefix+'UNVERIFIED');
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  try{

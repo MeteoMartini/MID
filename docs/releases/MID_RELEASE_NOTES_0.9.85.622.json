@@ -11,7 +11,8 @@
     "Den zusätzlichen Wrapper-ResizeObserver entfernen und vorhandenes natives MapLibre6.20 trackResize verwenden; Renderer, Cleanup und Events erhalten.",
     "Originale28Chromium-A/B-Szenarien auf620 und65MapTests sowie vier bestehende Regressionen vorqualifiziert;336→184LaborResizeCalls und2→1Observer,keinFeld-/Akku-/NativeGerätenachweis.",
     "Nach frischerStable621-Übernahme bestehende Quellen-/Build-/Budget-/Browser-/Signer-/Consumer-/Installer-Gates amneuenHead zwingend; keineBudgetänderung,keineDaten- oderPublisherautorität.",
-    "Donor1220 undbreiterDonor889 nichtvorbelegtemStableTransfer schließen;889umfangreicher alsdieserTeiltransfer."
+    "Donor1220 undbreiterDonor889 nichtvorbelegtemStableTransfer schließen;889umfangreicher alsdieserTeiltransfer.",
+    "Kanonisches Drei-Feld-Release-Ziel erhalten; derselbe strenge Installer-Validator sperrt fehlerhafte Nachfolger jetzt bereits vor dem Ready-Claim. Originaler Capture-Fehllauf bleibt als unveränderliche Evidenz erhalten; Gegenrelease nur über eng gepinnte native Owner-Recovery mit vollständigen Gates."
   ],
   "sourceOfTruth": [
     "TatsächlichpromovierteStable621:8eb5ac8881bccf33eb3d29a192749906d1659067,Tree752c332ba09b81bf12020394c3f4ef445ab3bd53;Main=mid-stable undKatalog621 nachInstaller49994558464/1 verifiziert.",
