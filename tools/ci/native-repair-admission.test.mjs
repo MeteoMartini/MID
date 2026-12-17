@@ -1,3 +1,4 @@
+import './native-inventory-recovery.test.mjs';
 import {createHash} from 'node:crypto';
 import '../recovery/signer-616-observe.test.mjs';
 import './worker-counterrelease-admission.test.mjs';

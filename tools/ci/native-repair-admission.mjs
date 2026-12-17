@@ -1,3 +1,4 @@
+import {inventoryIncident,qualifyInventoryRecovery} from './native-inventory-recovery.mjs';
 import {targetCaptureIncident,qualifyTargetCaptureRecovery} from './target-capture-recovery.mjs';
 import {qualifySignerRecovery} from '../recovery/signer-616-observe.mjs';
 export {observeSignerCandidate} from '../recovery/signer-616-observe.mjs';
@@ -23,6 +24,7 @@ export function verifyQualificationWorkflow(a,b){
  return true;
 }
 export async function qualifyNativeRepair({get,head,synthetic,prNumber,event}){
+ if(prNumber===inventoryIncident.pr)return qualifyInventoryRecovery({get,head,synthetic,prNumber,event});
  if(prNumber===targetCaptureIncident.pr)return qualifyTargetCaptureRecovery({get,head,synthetic,prNumber,event});
  if(prNumber===browserIncident.pr)return qualifyBrowserRecovery({get,head,synthetic,prNumber,event});
  if(prNumber===workerIncident.pr||prNumber===independentWorkerIncident.pr||prNumber===independentPagesIncident.pr)return qualifyWorkerCounterrelease({get,head,synthetic,prNumber,event});

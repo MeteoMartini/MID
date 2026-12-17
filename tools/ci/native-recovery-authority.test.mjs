@@ -229,3 +229,26 @@ for(const [name,change]of [
  ['missing owner source pin',f=>f.setPin(undefined)],['wrong pin source',f=>{f.pin.headSha='a'.repeat(40);f.setPin(f.pin);}],['wrong pin tree',f=>{f.pin.treeSha='a'.repeat(40);f.setPin(f.pin);}],['extra pin field',f=>{f.pin.extra=true;f.setPin(f.pin);}],['missing pin file',f=>{f.pin.files.pop();f.setPin(f.pin);}],['foreign pin path',f=>{f.pin.files[0].path='unrelated';f.setPin(f.pin);}],
  ['failed original publisher',f=>f.data['actions/runs/'+tci.publisher].conclusion='failure'],['different publisher source',f=>f.data['actions/runs/'+tci.publisher].head_sha=tci.main],['second failed installer attempt',f=>f.data['actions/runs/'+tci.installer].run_attempt=2]
 ])test('.622 native authority denies '+name,async()=>{const f=targetCaptureAuthorityFixture();change(f);await assert.rejects(verifyNativeRecoveryAuthority({...f,requireRunning:true}),/MID_NATIVE_RECOVERY_|MID_NATIVE_TARGET_CAPTURE_/);});
+
+import {inventoryIncident,inventoryRecoveryPaths,readInventoryRecoveryPin} from './native-inventory-recovery.mjs';
+function inventoryAuthorityFixture(){
+ const f=workerAuthorityFixture({...inventoryIncident,merge:inventoryIncident.main},inventoryIncident.version);
+ const i=f.identity,r=i.transport.recovery;
+ const pin={schema:'mid.worker-recovery-candidate.v1',pr:i.pr,baseSha:i.baseSha,stableSha:r.stableSha,headSha:i.headSha,treeSha:i.mergeTreeSha,files:inventoryRecoveryPaths.map(path=>({path,sha:'a'.repeat(40)}))};
+ const key='contents/tools/recovery/worker-candidate-pins.json?ref='+r.rootSha;
+ const setPin=value=>{const b=Buffer.from(JSON.stringify({inventory623:value}));f.data[key]={type:'file',path:'tools/recovery/worker-candidate-pins.json',size:b.length,encoding:'base64',sha:createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),content:b.toString('base64')};};setPin(pin);
+ f.data['actions/runs/300/approvals'][0].environments[0].id=29405966480;
+ return {...f,pin,setPin,key};
+}
+test('exact .623 inventory counterrelease requires original failure and fresh personal owner/tree pin',async()=>{
+ const f=inventoryAuthorityFixture();assert.equal(validateReleaseIdentity(f.identity),true);
+ const r=await verifyNativeRecoveryAuthority({...f,requireRunning:true});assert.equal(r.stableSha,inventoryIncident.stable);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);
+});
+for(const [name,mutate]of [
+ ['missing owner pin',f=>f.setPin(undefined)],['wrong pin head',f=>{f.pin.headSha='1'.repeat(40);f.setPin(f.pin);}],
+ ['extra path',f=>{f.pin.files.push({path:'unrelated',sha:'1'.repeat(40)});f.setPin(f.pin);}],
+ ['pin blob forged',f=>f.data[f.key].sha='1'.repeat(40)],['previous root',f=>f.identity.transport.recovery.rootSha=inventoryIncident.previousRoot],
+ ['old Source reused',f=>f.identity.sourceRunId=inventoryIncident.source],['wrong environment',f=>f.data['actions/runs/300/approvals'][0].environments[0].id=7],
+ ['missing personal approval',f=>f.data['actions/runs/300/approvals']=[]],['old Installer rerun',f=>f.data['actions/runs/'+inventoryIncident.installer].run_attempt=2],
+ ['original claim repurposed',f=>f.identity.transport.recovery.failedBotRunId=200]
+])test('.623 inventory authority denies '+name,async()=>{const f=inventoryAuthorityFixture();mutate(f);await assert.rejects(verifyNativeRecoveryAuthority(f),/MID_(?:NATIVE_RECOVERY|NATIVE_INVENTORY)_/);});

@@ -3295,7 +3295,9 @@
     "tools/ruc/independent-data-repository/tools/test_data_plane.py",
     "ci/github/staged/independent-data-cutover-install-mid.yml",
     "docs/evidence/independent-data-cutover-installer.patch",
-    "tools/ci/target-capture-recovery.mjs"
+    "tools/ci/target-capture-recovery.mjs",
+    "tools/ci/native-inventory-recovery.mjs",
+    "tools/ci/native-inventory-recovery.test.mjs"
   ],
   "requiredTests": [
     "scripts/test-mid279-pseudosat-isoheight-timeout.mjs",
@@ -3676,7 +3678,9 @@
     "scripts/test-native-plugin-patches-0985362.mjs",
     "scripts/test-budget-file-evidence-0985426.mjs",
     "scripts/test-brand-activation-navigation-0985427.mjs",
-    "tools/ci/target-capture-recovery.mjs"
+    "tools/ci/target-capture-recovery.mjs",
+    "tools/ci/native-inventory-recovery.mjs",
+    "tools/ci/native-inventory-recovery.test.mjs"
   ],
   "sourceFiles": [
     "MID_IMPLEMENTATION_0.9.69.5.md",
