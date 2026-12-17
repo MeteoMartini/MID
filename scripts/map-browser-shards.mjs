@@ -23,10 +23,12 @@ export function mapBrowserCases(shard=''){
   // the20-cycle memory probe and all existing budgets unchanged.
   // Source50157415163/1: 2/3 completed all tests at 779.9s and hit the
   // 780s workflow deadline. A/B50151281686/1 B3 also reached710.9s.
-  // Transfer exactly one complete serial desktop case from each to 1/3.
+  // First pass moved two cases to1/3; A/B50167539313/1 A1/B1 took694.9/834.4s.
+  // Return complete1440 dark/classic to3/3 (A3/B3 375.8/384.2s);
+  // keep1024 light/classic in1/3 to avoid former overloaded2/3.
   if(row.width===1024)return row.theme==='light'&&row.design==='classic'?1:2;
   if(row.width===412&&row.theme==='dark')return 1;
-  if(row.width===1440)return row.design==='classic'?1:3;
+  if(row.width===1440)return row.theme==='light'&&row.design==='classic'?1:3;
   return MAP_BROWSER_WIDTHS.indexOf(row.width)%3+1;
  };
  return cases.filter(row=>caseGroup(row)===group);
@@ -59,6 +61,6 @@ export function mapBrowserSurroundingsCases(cases){
  return cases.filter(row=>row.design==='next'&&row.width<1024);
 }
 
-// 17 Dec2026:9/7/8 complete cases; no extra shard, setup or browser run.
+// 17 Dec2026:8/7/9 complete cases; no extra shard, setup or browser run.
 // Do not return any 1024px case to former overloaded 3/3.
 // Native requalification and comparable timings are required for a net gain.
