@@ -36,6 +36,17 @@ export function installerReadFailure(e){
  if(/\b(?:ECONNRESET|EAI_AGAIN|ETIMEDOUT)\b|\bi\/o timeout\b|\bTLS handshake timeout\b|\bconnection reset by peer\b/.test(stderr))return {reason:'TRANSPORT',retry:true};
  return {reason:'UNKNOWN',retry:false};
 }
+// A running Actions inventory can briefly expose a count before every row.
+// Re-read only that precise, typed count deficit. Semantic defects, duplicate IDs,
+// oversized inventories and unknown endpoints still reach the unchanged strict gate.
+export function incompleteInstallerInventory(p,v){
+ const field=/^actions\/runs\/[1-9]\d*\/attempts\/[1-9]\d*\/jobs\?per_page=100$/.test(p)?'jobs':
+  /^actions\/runs\/[1-9]\d*\/artifacts\?per_page=100$/.test(p)?'artifacts':null;
+ const rows=field&&v?.[field];
+ return field&&Number.isSafeInteger(v?.total_count)&&v.total_count>0&&v.total_count<100&&
+  Array.isArray(rows)&&rows.length<v.total_count&&rows.every(x=>Number.isSafeInteger(x?.id)&&x.id>0)&&
+  new Set(rows.map(x=>x.id)).size===rows.length?{field,count:v.total_count,rows:rows.length}:null;
+}
 export function installerReadApi({exec=execFileSync,wait=delay,report=message=>console.error(message)}={}){
  const read=async(p,max,kind)=>{
   // No caller-supplied host, method, flags or arbitrary endpoint can be retried.
@@ -51,7 +62,15 @@ export function installerReadApi({exec=execFileSync,wait=delay,report=message=>c
   }
  };
  return {
-  get:async p=>{const b=await read(p,8388608,'API');return installerPhase('API_JSON',()=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(b)));},
+  get:async p=>{
+   for(let sample=1;sample<=3;sample++){
+    const b=await read(p,8388608,'API'),v=await installerPhase('API_JSON',()=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(b)));
+    const deficit=incompleteInstallerInventory(p,v);
+    if(!deficit||sample===3)return v; // The original completeInventory gate remains authoritative.
+    report('MID_INSTALLER_REUSE_READ_RETRY_INVENTORY_'+deficit.field.toUpperCase()+' count='+deficit.count+' rows='+deficit.rows+' sample='+sample);
+    await wait(sample===1?1000:3000);
+   }
+  },
   download:async id=>{if(!Number.isSafeInteger(id)||id<1)fail('ARTIFACT_ID');return read('actions/artifacts/'+id+'/zip',41943041,'ARTIFACT');},
   downloadSnapshot:async(id,size)=>{
    if(!Number.isSafeInteger(id)||id<1)fail('ARTIFACT_ID');

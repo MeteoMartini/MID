@@ -1,3 +1,15 @@
+## MID v0.9.85.623 · 2026-12-17 · Schneespuren und fehlende Schneehöhen korrekt anzeigen
+
+- Selektiver Transfer der fünf byteidentischen Quell-/Testdateien aus #1228 (9247d33d37a434fe536159695ea9e8b7e2907de9, Tree 3d168e3a1866a6eb3b419e7ea07c49e4f2f2b154), Originaldonor #1221.
+- Native Meterwerte genau einmal in cm umrechnen; negative, nichtendliche, leere und ungeeignete Eingaben sowie Überlauf bleiben Missing. Gemeinsamen Wetterwertformatter für Menge und Einheit verwenden.
+- Native Draft-QA 50083407154/1 auf dem fünfteiligen .622-Kandidaten erfolgreich. Endgültiger kombinierter HEAD verlangt frische Draft-QA, Reviews, Source- und sämtliche nachgelagerten Releasegates; historische Donor-QA ist keine Produktionsfreigabe.
+- Versionsspiegel ausschließlich durch den etablierten Installer synchronisieren. Keine neue Datenautorität, kein zusätzlicher Train und keine Gate-/Budgetlockerung.
+- Donoren #1221/#1228 erst nach belegtem tatsächlichem Stable-Transfer schließen; breitere #1148/#1150 bleiben bei Restscopes offen.
+- Ursprünglicher nativer Installer50091752239/1 scheiterte vor zwei Core-Regressionen an unvollständigem Inventarabgleich; Originalsource/Bot/Build/Signer und acht Consumer bleiben unverändert historische Evidenz. Originalantworten nicht gespeichert; zeitweilige API-Inkonsistenz bleibt eine Hypothese.
+- Eng begrenzte GET-only Count-deficit-Nachlese 1s/3s; höchstens drei vollständige Originalantworten, persistente oder semantische Fehler bleiben gesperrt. Keine Signatur-/Digest-/Provenienz-/Consumer-/Regressionslockerung.
+- Gegenrelease nur über unabhängig owner-gepinnten bestehenden Wartungsroot und persönliche native Environment-Freigabe, frische Source-/vollständige A/B-/Signer-/zehnConsumer-/Deploymentgates. Keine Wiederholung alter Claims/Installer und keine neue Scheduler-/Publisherautorität.
+- Lesende GitHub-Ruleset-Antworten dürfen laut GitHub REST API das schreibgeschützte bypass_actors-Feld auslassen. Wie in bisherigen qualifizierten Prüfern nur sichtbare Actors auf Widerspruch prüfen; Root-Ref/Policies/Owner-Pins und persönliche native Approval bleiben zwingend. Inventar-Fehlernamespace im CLI-Diagnosefilter sichtbar erhalten; keine neuen Rechte oder Änderungen am Ruleset.
+
 ## MID v0.9.85.622 · 2026-12-17 · Doppelte Layoutverarbeitung bei Karten abbauen
 
 - Einziger Source-Nachfolger aus Donor1220/head3d730b86fd3cfd3c8f6f06cc7ad5b3b98e988d8c,Tree034f3df82985a49066bea1accf96556a50587071;drei exakt übernommene pfaddisjunkte Pfade.

@@ -1,3 +1,4 @@
+import {inventoryIncident,readInventoryRecoveryPin} from './native-inventory-recovery.mjs';
 import {targetCaptureIncident,readTargetCapturePin} from './target-capture-recovery.mjs';
 import {signerIncident,readSignerPin} from '../recovery/signer-616-observe.mjs';
 import {browserIncident} from './browser-predeploy-recovery.mjs';
@@ -13,6 +14,7 @@ export const NATIVE_607_BASE='a00739ef38c4b976a2eab23265c60161b4d2a430';
 export const isConsumedSourceRecovery=identity=>identity?.pr===1181&&identity.version==='0.9.85.607'&&identity.baseSha===NATIVE_607_BASE;
 const isSignerCounterrelease=identity=>Number.isSafeInteger(identity?.pr)&&identity.pr>signerIncident.originalPr&&identity.version===signerIncident.version&&identity.baseSha===signerIncident.main;
 function matchWorkerIncident(identity){
+ if(identity?.pr===inventoryIncident.pr&&identity.version===inventoryIncident.version&&identity.baseSha===inventoryIncident.main)return {...inventoryIncident,merge:inventoryIncident.main,publisherHead:inventoryIncident.stable,publisherBranch:'main'};
  if(identity?.pr===targetCaptureIncident.pr&&identity.version===targetCaptureIncident.version&&identity.baseSha===targetCaptureIncident.main)return {...targetCaptureIncident,merge:targetCaptureIncident.main,publisherHead:targetCaptureIncident.stable,publisherBranch:'main'};
  if(isSignerCounterrelease(identity))return {...signerIncident,merge:signerIncident.main,publisherHead:signerIncident.previousRoot,publisherBranch:signerIncident.rootBranch};
  if(identity?.pr===browserIncident.pr&&identity.version===browserIncident.version&&identity.baseSha===browserIncident.main)return browserIncident;
@@ -54,7 +56,11 @@ export async function verifyNativeRecoveryAuthority({identity,get,requireRunning
   // anchor. The current fan-in correctly holds Main!=Stable before token minting;
   // a new failed merge is neither expected nor manufactured for this incident.
   if(publisher?.id!==r.failedBotRunId||publisher.run_attempt!==1||publisher.path!==(worker?.publisherPath??'.github/workflows/agent-source-release.yml')||publisher.event!==(worker?.publisherEvent??'workflow_run')||publisher.head_sha!==(worker?(worker.publisherHead??worker.stable):identity.baseSha)||publisher.status!=='completed'||publisher.conclusion!==(worker?'success':'failure')||!own(publisher.repository)||!own(publisher.head_repository))fail('FAILED_PUBLISHER');
-  let signerPin,targetCapturePin;
+  let signerPin,targetCapturePin,inventoryPin;
+  if(identity.pr===inventoryIncident.pr){
+   if(r.rootSha===inventoryIncident.previousRoot||approvals[0].environments[0].id!==29405966480)fail('INVENTORY_ROOT');
+   inventoryPin=readInventoryRecoveryPin(await get('contents/tools/recovery/worker-candidate-pins.json?ref='+r.rootSha),{pr:identity.pr,headSha:identity.headSha,treeSha:identity.mergeTreeSha});
+  }
   if(identity.pr===targetCaptureIncident.pr){
    if(r.rootSha===targetCaptureIncident.previousRoot||approvals[0].environments[0].id!==29405966480)fail('TARGET_CAPTURE_ROOT');
    targetCapturePin=readTargetCapturePin(await get('contents/tools/recovery/worker-candidate-pins.json?ref='+r.rootSha),{pr:identity.pr,headSha:identity.headSha,treeSha:identity.mergeTreeSha});
@@ -65,7 +71,7 @@ export async function verifyNativeRecoveryAuthority({identity,get,requireRunning
    if(r.rootSha===signerIncident.previousRoot||r.rootRunId===signerIncident.publisher||publisher.head_branch!==signerIncident.rootBranch||publisher.workflow_id!==401901750||failed.workflow_id!==315863138||failed.head_branch!=='main'||approvals[0].environments[0].id!==29405966480)fail('SIGNER_PREDECESSOR');
    signerPin=readSignerPin(await get('contents/tools/recovery/worker-candidate-pins.json?ref='+r.rootSha),{pr:identity.pr,headSha:identity.headSha,treeSha:identity.mergeTreeSha});
   }
-  return {run,approvals,root,rule,failed,publisher,...(signerPin?{signerPin}:{}),...(targetCapturePin?{targetCapturePin}:{})};
+  return {run,approvals,root,rule,failed,publisher,...(inventoryPin?{inventoryPin}:{}),...(signerPin?{signerPin}:{}),...(targetCapturePin?{targetCapturePin}:{})};
  };
  const before=await observe(),after=await observe();if(!same(before,after))fail('DRIFT');
  return {rootRunId:r.rootRunId,rootSha:r.rootSha,stableSha:r.stableSha,challenge,rootStartedAt:before.run.run_started_at,rootUpdatedAt:before.run.updated_at,...(isConsumedSourceRecovery(identity)?{sourcePublisherId:r.failedBotRunId,sourcePublisherAttempt:1,sourcePublisherStartedAt:before.publisher.run_started_at,sourcePublisherUpdatedAt:before.publisher.updated_at}:{}),releaseAuthorized:false,writeAuthorized:false};

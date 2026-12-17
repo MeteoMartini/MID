@@ -1,3 +1,8 @@
+# MID v0.9.85.623
+
+- Das Meteogramm zeigt positive Schneehöhen unter einem Zentimeter als „<1 cm“. Fehlende und ungültige Schneehöhen bleiben als „–“ erkennbar.
+- Schneehöhenkurven behalten ihre zeitlichen Lücken und unveränderten Modellwerte.
+
 # MID v0.9.85.622
 
 - Die Karten verzichten beim Anpassen ihrer Größe auf doppelte interne Verarbeitung. Funktionen und Wetterdaten bleiben erhalten.
