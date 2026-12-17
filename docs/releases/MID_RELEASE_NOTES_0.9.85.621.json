@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "0.9.85.621",
+  "date": "2026-12-17",
+  "title": "Automatische Codeprüfung konsistent aktualisieren",
+  "external": [
+    "Die automatische Codeprüfung wird gemeinsam mit ihren Wartungs- und Konsistenzprüfungen aktualisiert. Wetterdarstellung und Datenversorgung bleiben erhalten."
+  ],
+  "internal": [
+    "CodeQL init/analyze gemeinsam auf offiziellen Commit819595899d1cfe1cc8699600736abce75d59edb3 (v4.39.6), aktive und kanonische Workflowspiegel sowie Generator konsistent.",
+    "Fünf bestehende registrierte Regressionen und aktuelle Dependency-/GitHub-Verträge migriert; alle sonstigen Assertions und historische Evidenz erhalten.",
+    "Konsolidiert Donoren #1187/#1188 und QA #1218; vor Stable-Transfer keine Donor-Schließung. Keine neue Scheduler-/Publisher-/Datenautorität oder behauptete Laufzeitersparnis.",
+    "Lokales npm ci und fünf vorhandene Regressionseinstiege bestanden. Native Vorqualifikation49982478196/1 (Unit/V8 und gezielte Regression) und SHA49982478186/1 erfolgreich auf d5e7aedd; der kombinierte Head einschließlich Normvertrag/Target/Notes benötigt eigene Gates."
+  ],
+  "sourceOfTruth": [
+    "Promovierte Basis .620 ef126cd8537c26038de66a855513f91cbd3dce01, Tree b65f492289d22711623a634392f0573a415125a8.",
+    "SHA-verifizierter QA-Donor #1218 d5e7aedd1ece9ff911e572b4e02ec3b03be99bda, Tree4023017cd4fd4438142672f14a019d93662a6e03. Zusätzliche eng begrenzte normative Versionsangabe und bestehender Einmal-Release-Target-Vertrag.",
+    "Nur vollständige aktuelle Source-/Review-/Signatur-/Consumer-/Installer-/Deployment-/Stable-/Kataloggates erteilen Veröffentlichung; Draft-QA ist keine produktive Freigabe."
+  ]
+}
