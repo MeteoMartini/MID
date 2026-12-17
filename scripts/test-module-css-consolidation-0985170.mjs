@@ -85,6 +85,17 @@ function historicalMountainZoneSource(file,source){
  assert.equal(snowfallDelta.source,file);
  assert.equal(snowfallDelta.beforeSha,delta.afterSha);
  assert.equal(snowfallDelta.afterSha,'bc414e0619a3b5784c003cf94d2e5fa160cd26e8');
+ // APR #1147: accept exactly the independently inspected display-only delta.
+ // Reverse solely on this historical AST input; retain every older pinned blob and golden.
+ const aprAmountRevisions=[["import {formatVisibility,formatWeatherValue} from './weatherValueFormat';","import {formatVisibility,formatWeatherValue,formatWeatherAmount} from './weatherValueFormat';"],["formatWeatherValue(selectedPrecip.amount,'precipitation')","formatWeatherValue(selectedPrecip.amount,selectedPrecip.amountUnit==='mm/h'?'precipitationRate':'precipitation')"],["formatWeatherValue(signal.amount,'precipitation')","formatWeatherValue(signal.amount,signal.amountUnit==='mm/h'?'precipitationRate':'precipitation')"],["renderValue(row.precipitation,value=>`${formatDecimal(value,1,1)} mm`)","renderValue(row.precipitation,value=>formatWeatherAmount(value,'precipitation'))"],["Number.isFinite(level.measuredSnowDepthCm)?`${Math.round(level.measuredSnowDepthCm)} cm`:Number.isFinite(level.modelSnowDepthCm)?`${Math.round(level.modelSnowDepthCm)} cm`:'–'","Number.isFinite(level.measuredSnowDepthCm)?formatWeatherAmount(level.measuredSnowDepthCm,'snowDepth'):Number.isFinite(level.modelSnowDepthCm)?formatWeatherAmount(level.modelSnowDepthCm,'snowDepth'):'–'"]];
+ assert.equal(blobSha(source),'ac05bd90ed1c8aabb3dc43f58fac36e311f5e4db','APR reviewed MountainWeather full source drift');
+ assert.equal(aprAmountRevisions.length,5);
+ for(const [before,after] of [...aprAmountRevisions].reverse()){
+  assert.ok(before&&after&&before!==after);
+  assert.equal(source.split(after).length,2,'APR exact reviewed amount hunk must occur once');
+  source=source.replace(after,before);
+ }
+ assert.equal(blobSha(source),'bc414e0619a3b5784c003cf94d2e5fa160cd26e8','APR historical reconstruction must equal promoted .599 source');
  assert.equal(blobSha(source),snowfallDelta.afterSha,'Snowfall window reviewed source drift');
  assert.equal(snowfallDelta.hunks.length,3);
  for(const hunk of [...snowfallDelta.hunks].reverse()){
