@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "version": "0.9.85.624",
+  "date": "2026-12-17",
+  "title": "Stable-Revision während App-Veröffentlichungen ermöglichen",
+  "external": [
+    "Die automatische Prüfung des freigegebenen App-Stands bleibt auch während einer laufenden Veröffentlichung möglich."
+  ],
+  "internal": [
+    "Exakter Transfer der fünf disjunkten CI-/Test-/Dokumentblobs aus #1230 (8a0e26a32c624ef70da42d0b63397f29f528313f), Originaldonor #1225.",
+    "Ausschließlich Main-GET und Main==Stable-Vorbedingung aus der rein lesenden revision_source-Auflösung entfernen; geprüfte Stable-/Event-SHA, Stale-Push-/Invalid-SHA-/API-Fail-closed und alle nachgelagerten zehn Shards/Build-/Sicherheits-/Budgetgates erhalten.",
+    "Bisherige native Draft-QA50086389322/1 einschließlich zehn echter Shell-Gegenproben ist historische Vorqualifikation. Neuer kombinierter Head auf tatsächlicher .623-Stable verlangt frische Draft-QA, Reviews, Source- und sämtliche Produktionsgates.",
+    "Keine Datenautorität, Rechte, Scheduler oder Pflichtgates ändern. Versionsspiegel ausschließlich durch den etablierten Installer synchronisieren.",
+    "Donoren #1225/#1230 erst nach tatsächlichem Stable-Transfer schließen."
+  ],
+  "sourceOfTruth": [
+    "Promovierte Main=mid-stable v0.9.85.623: 0186110b6e6775c5011805436b8136e0db01182e, Tree 5947c921dda907d54cb7e64edb1b275669797cda; Installer50118043766/1 COMPLETED/SUCCESS, Release486808602."
+  ]
+}
