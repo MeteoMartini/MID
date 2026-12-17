@@ -20,7 +20,7 @@ assert.equal(fullMap.length,24,'6 Breiten, zwei Themes und zwei Designs bleiben 
 assert.equal(partition.length,24,'Kein Karten-Browserfall darf beim Laufzeit-Balancing entfallen.');
 assert.equal(new Set(partition.map(mapKey)).size,24,'Alle Browserfälle müssen genau einem Job zugeordnet sein.');
 assert.deepEqual(new Set(partition.map(mapKey)),new Set(fullMap.map(mapKey)),'Vollständige Browsermatrix muss erhalten bleiben.');
-assert.deepEqual(groups.map(group=>mapBrowserCases(group).length),[9,9,6],'9/9/6-Gruppierung auf Basis originaler CI-Laufzeiten bleibt verbindlich.');
+assert.deepEqual(groups.map(group=>mapBrowserCases(group).length),[9,10,5],'9/10/5-Gruppierung auf Basis originaler CI-Laufzeiten bleibt verbindlich.');
 assert.deepEqual(mapBrowserRunPlan(),groups,'Alle drei Pflichtgruppen bleiben aktiv.');
 assert.equal(mapBrowserMemoryProbe('1/3'),true,'20 Reload-/GC-Memory-Zyklen bleiben zwingend vorhanden.');
 for(const group of ['2/3','3/3'])assert.equal(mapBrowserMemoryProbe(group),false,'Memory-Probe darf nicht doppelt laufen.');
@@ -37,9 +37,9 @@ assert.equal(surroundings.length,expectedSurroundings.length);
 assert.deepEqual(new Set(surroundings.map(mapKey)),new Set(expectedSurroundings.map(mapKey)),'Every mobile/tablet surroundings theme exactly once');
 for(const design of ['next','classic'])assert.equal(mapBrowserCases('3/3').filter(row=>row.width===412&&row.theme==='light'&&row.design===design).length,1,'Retain 412 light pair in group 3');
 const movedCase={width:1024,theme:'light',design:'next'};
-assert.ok(mapBrowserCases('3/3').some(row=>mapKey(row)===mapKey(movedCase)),'Full 1024px light next moves to the former expensive 3/3 desktop slot');
+assert.ok(!mapBrowserCases('3/3').some(row=>mapKey(row)===mapKey(movedCase)),'Complete 1024px light/next leaves overloaded shard 3');
 assert.ok(!mapBrowserCases('1/3').some(row=>mapKey(row)===mapKey(movedCase)),'No duplicate of exchanged desktop case');
-assert.ok(!mapBrowserCases('2/3').some(row=>mapKey(row)===mapKey(movedCase)),'Donor 2/3 may not repeat transferred case');
+assert.equal(mapBrowserCases('2/3').filter(row=>mapKey(row)===mapKey(movedCase)).length,1,'Complete 1024px light/next runs once on measured lower-cost shard 2');
 
 assert.deepEqual(REGRESSION_HEAVY_SHARDS['heavy-browser-state'],['test-favorite-selection-browser-0985189.mjs','test-forecast-display-persistence-0985166.mjs','test-fourteen-css-lazy-0985339.mjs','test-ensemble-plot-browser-0952.mjs'],'Real Recharts and full ShortTerm UTCI QA must run exactly once in existing mandatory browser-state shard, never bypassed or duplicated');
 assert.deepEqual(REGRESSION_HEAVY_SHARDS['heavy-native-map'],['test-adaptive-native-maps-0985141.mjs']);
