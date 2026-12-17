@@ -708,5 +708,71 @@
         "sha": "e817e6d817cfa6db3d4d5470ec04382e61d1cc97"
       }
     ]
+  },
+  "inventory623": {
+    "schema": "mid.worker-recovery-candidate.v1",
+    "pr": 1231,
+    "baseSha": "8d6421155ac2abccd4d91b953c5f69eede736a46",
+    "stableSha": "4da0832f6d341a9bf1cdba8609dcf317a4027bcc",
+    "headSha": "d6cbc267221270193c84077253a17a3ee2d1e877",
+    "treeSha": "5b3302726e71de9ca082e56c934215aeb18efa3e",
+    "files": [
+      {
+        "path": ".github/workflows/build-parity-qualification.yml",
+        "sha": "b67d6a92fe6f7912da7c37a0dc31cc9ac038987c"
+      },
+      {
+        "path": "MID_BASELINE.json",
+        "sha": "6ec8780461febbcfc3dd715c449653ccd0faae18"
+      },
+      {
+        "path": "ci/github/workflows/build-parity-qualification.yml",
+        "sha": "b67d6a92fe6f7912da7c37a0dc31cc9ac038987c"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_NOTES_0.9.85.623.json",
+        "sha": "50358c6bca1f7b8f3a73d7d1bf9264b61d1dd81d"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_TRAIN_PREPARATION.md",
+        "sha": "10b214cd15a7e0c0e857f1ccd266f6cb14ddb9b8"
+      },
+      {
+        "path": "tools/ci/installer-reuse-native.mjs",
+        "sha": "497bc19ea48adf3bd0dd475f81f08592f241f862"
+      },
+      {
+        "path": "tools/ci/installer-reuse-native.test.mjs",
+        "sha": "1a7dab72931fcaceaf895a3d5d04a5301a8790d2"
+      },
+      {
+        "path": "tools/ci/native-inventory-recovery.mjs",
+        "sha": "fc0b7664396b6e5840ab7465528e7a9b897ebdd7"
+      },
+      {
+        "path": "tools/ci/native-inventory-recovery.test.mjs",
+        "sha": "503f6e1043f257ef1bad7da4d4d50e5fcc1d1186"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.mjs",
+        "sha": "000d64f3bf15412068724f7d8cdf95d570eb974c"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.test.mjs",
+        "sha": "6fdded9b3541ada8f7ac208ce3e1cc0888270c54"
+      },
+      {
+        "path": "tools/ci/native-repair-admission.mjs",
+        "sha": "13ad03a81aab2f53c8da048fd44cb68f86a11138"
+      },
+      {
+        "path": "tools/ci/native-repair-admission.test.mjs",
+        "sha": "724392146b711cef78d486ec642d77a2afcd312a"
+      },
+      {
+        "path": "tools/ci/protected-build-ab.mjs",
+        "sha": "d4706886671eefe34859137e7f5620db564629c9"
+      }
+    ]
   }
 }

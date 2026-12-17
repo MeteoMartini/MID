@@ -308,3 +308,29 @@ function targetCaptureRootFixture(){
 test('new .622 capture context stays exact and preserves all historical contexts',()=>{const f=targetCaptureRootFixture();assert.equal(nativeIncident(f.m,f.stable),true);assert.equal(validateNativeCandidatePins(f.m,f.pr,f.rows,f.pinned),f.pinned);for(const patch of [{pr:1224},{baseSha:head},{operation:'prepare-image'}])assert.equal(nativeIncident({...f.m,...patch},f.stable),false);assert.equal(nativeIncident(f.m,head),false);});
 test('new .622 root never loads candidate after absent, altered or duplicated capture failure line',async()=>{for(const log of ['', 'MID_INSTALLER_REUSE_CAPTURE_UNVERIFIED','2026-12-17T07:44:14.6143397Z MID_INSTALLER_REUSE_CAPTURE_UNVERIFIED\n2026-12-17T07:44:14.6143397Z MID_INSTALLER_REUSE_CAPTURE_UNVERIFIED']){const f=targetCaptureRootFixture();let gets=0;const api=async()=>{gets++;throw Error('no GET after rejected log');};api.readBotLog=async id=>{assert.equal(id,154134502798);return log;};await assert.rejects(nativeRecoveryPlan(api,f.m,{rootSha:head},f.pr,{sha:synthetic,tree:{sha:tree}},{pinned:f.pinned}),/TARGET_CAPTURE_LOG/);assert.equal(gets,0);}});
 test('new .622 root still requires full independent two-arm A/B and unchanged source identity after original failure',async()=>{const f=targetCaptureRootFixture();let logs=0,options;const api=async(method,path)=>{assert.equal(method,'GET');assert.equal(path,'repos/MeteoMartini/MID/pulls/1223/files?per_page=100');return {status:200,data:f.rows};};api.readBotLog=async id=>{logs++;assert.equal(id,154134502798);return '2026-12-17T07:44:14.6143397Z MID_INSTALLER_REUSE_CAPTURE_UNVERIFIED\n';};const load=async()=>({dir:'/tmp/fixture',run:()=>{throw Error('no subprocess');},import:async()=>({})});const collect=async o=>{options=o;return {schema:'mid.premerge-ab-admission.v1',repository:own.full_name,repositoryId:own.id,stage:'pre_merge',version:'0.9.85.622',applicable:true,exactPayloadBytesVerified:true,snapshot:o.snapshot,releaseAuthorized:false,reuseAuthorized:false,runId:400,attempt:1,sourceTree:tree,ab:{state:'FULL_REGRESSION_AB_OBSERVED',slotsPerArm:10,testExecutions:2000}};};const result=await nativeRecoveryPlan(api,f.m,{rootSha:head},f.pr,{sha:synthetic,tree:{sha:tree}},{load,pinned:f.pinned,collect});assert.equal(logs,1);assert.equal(options.nativeRecovery,true);assert.equal(result.sourceRunId,100);assert.equal(result.stableSha,f.stable);assert.equal(result.headSha,head);});
+
+import {verifyInventoryFailureLogs} from './worker-context.mjs';
+test('.623 inventory owner pin admits only the exact frozen candidate and original successful publisher',()=>{
+ const record=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url))),p=record.inventory623;
+ const m={operation:'recover',pr:1231,baseSha:p.baseSha,headSha:p.headSha,sourceRunId:999,failedBotRunId:50091534102};
+ const own={id:1305110795,full_name:'MeteoMartini/MID'};
+ const pr={number:1231,state:'open',merged:false,draft:false,changed_files:p.files.length,head:{sha:p.headSha,ref:'chatgpt/v0.9.85.623-inventory-recovery',repo:own},base:{sha:p.baseSha,ref:'main',repo:own}};
+ const files=p.files.map(f=>({filename:f.path,sha:f.sha,status:'modified'}));
+ assert.equal(nativeIncident(m,p.stableSha),true);assert.equal(nativeIncident({...m,pr:1232},p.stableSha),false);assert.equal(nativeIncident({...m,baseSha:'a'.repeat(40)},p.stableSha),false);assert.equal(nativeIncident(m,'a'.repeat(40)),false);
+ assert.doesNotThrow(()=>validateNativeCandidatePins(m,pr,files,p));
+ assert.throws(()=>validateNativeCandidatePins(m,{...pr,draft:true},files,p));
+ assert.throws(()=>validateNativeCandidatePins(m,pr,files.slice(1),p));
+ assert.throws(()=>validateNativeCandidatePins(m,pr,[{...files[0],sha:'a'.repeat(40)},...files.slice(1)],p));
+ assert.throws(()=>validateNativeCandidatePins(m,pr,files,{...p,headSha:'a'.repeat(40)}));
+ const run={id:50091534102,run_attempt:1,path:'.github/workflows/agent-source-release.yml',head_sha:p.stableSha,head_branch:'main',event:'workflow_run',status:'completed',conclusion:'success',repository:own,head_repository:own};
+ const observed=verifyWorkerIncidentPublisher(m,run);assert.equal(observed.releaseAuthorized,false);assert.equal(observed.writeAuthorized,false);
+ assert.throws(()=>verifyWorkerIncidentPublisher({...m,sourceRunId:50088815046},run));
+ assert.throws(()=>verifyWorkerIncidentPublisher(m,{...run,conclusion:'failure'}));
+ assert.throws(()=>verifyWorkerIncidentPublisher(m,{...run,head_sha:p.baseSha}));
+ assert.throws(()=>verifyWorkerIncidentPublisher(m,{...run,run_attempt:2}));
+});
+const inventoryLogOne='2026-12-17T15:44:50.0101254Z MID_INSTALLER_REUSE_INVENTORY',inventoryLogThree='2026-12-17T15:44:34.8948471Z MID_INSTALLER_REUSE_INVENTORY';
+test('.623 inventory original log evidence is exact, bounded, and grants no authority',()=>{
+ assert.deepEqual(verifyInventoryFailureLogs(inventoryLogOne+'\n',inventoryLogThree+'\n'),{originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false});
+ for(const [a,b]of [[undefined,inventoryLogThree],[inventoryLogOne,null],['wrong',inventoryLogThree],[inventoryLogOne,inventoryLogThree.replace('INVENTORY','CAPTURE_UNVERIFIED')],[inventoryLogOne+'\n'+inventoryLogOne,inventoryLogThree],[inventoryLogOne,inventoryLogThree+'\n'+inventoryLogThree],['x'.repeat(4*1024*1024)+inventoryLogOne,inventoryLogThree]])assert.throws(()=>verifyInventoryFailureLogs(a,b),/MID_RECOVERY_WORKER_INVENTORY_LOG/);
+});
