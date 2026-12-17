@@ -234,13 +234,14 @@ assert.ok(read('src/UnifiedVectorBasemap.tsx').includes('VectorTileLayers'),'Vec
 assert.equal(mapBrowserCaseConcurrency(320),2);assert.equal(mapBrowserCaseConcurrency(390),2);assert.equal(mapBrowserCaseConcurrency(412),2);assert.equal(mapBrowserCaseConcurrency(844),2);assert.equal(mapBrowserCaseConcurrency(1024),1);assert.equal(mapBrowserCaseConcurrency(1440),1);
 assert.throws(()=>mapBrowserCaseConcurrency(0),RangeError);
 assert.equal(mapBrowserRunPlan().flatMap(shard=>mapBrowserCases(shard)).length,24,'Every viewport/theme/design case remains mandatory');
-assert.deepEqual(['1/3','2/3','3/3'].map(shard=>mapBrowserCases(shard).length),[7,8,9],'Measured shard rebalance preserves all profiles');
+assert.deepEqual(['1/3','2/3','3/3'].map(shard=>mapBrowserCases(shard).length),[9,7,8],'Measured shard rebalance preserves all profiles');
 assert.equal(mapBrowserRunPlan().flatMap(shard=>mapBrowserCases(shard)).filter(row=>row.width===1440).length,4,'All full desktop profiles retain their assertions');
-assert.deepEqual(mapBrowserCases('3/3').filter(row=>row.width===1440).map(row=>[row.theme,row.design]),[['light','next'],['dark','next'],['dark','classic']],'Three complete 1440px profiles remain in shard 3');
-assert.deepEqual(mapBrowserCases('1/3').filter(row=>row.width===1440).map(row=>[row.theme,row.design]),[['light','classic']],'The full 1440px light/classic profile transfers intact to shard 1');
+assert.deepEqual(mapBrowserCases('3/3').filter(row=>row.width===1440).map(row=>[row.theme,row.design]),[['light','next'],['dark','next']],'Both complete 1440px next profiles remain in shard 3');
+assert.deepEqual(mapBrowserCases('1/3').filter(row=>row.width===1440).map(row=>[row.theme,row.design]),[['light','classic'],['dark','classic']],'Both full 1440px classic profiles run intact in shard 1');
 assert.deepEqual(mapBrowserCases('3/3').filter(row=>row.width===1024).map(row=>[row.theme,row.design]),[],'No 1024px profile remains on overloaded shard 3');
-assert.deepEqual(mapBrowserCases('2/3').filter(row=>row.width===1024).map(row=>[row.theme,row.design]),[['light','next'],['light','classic'],['dark','next'],['dark','classic']],'Every complete 1024px profile runs once in shard 2');
-assert.equal(mapBrowserCases('3/3').filter(row=>row.width===1440&&row.theme==='dark'&&row.design==='classic').length,1,'Full desktop dark/classic is required once in shard 3');
+assert.deepEqual(mapBrowserCases('2/3').filter(row=>row.width===1024).map(row=>[row.theme,row.design]),[['light','next'],['dark','next'],['dark','classic']],'Three complete 1024px profiles remain in shard 2');
+assert.deepEqual(mapBrowserCases('1/3').filter(row=>row.width===1024).map(row=>[row.theme,row.design]),[['light','classic']],'Complete 1024px light/classic transfers once to shard 1');
+assert.equal(mapBrowserCases('3/3').filter(row=>row.width===1440&&row.theme==='dark'&&row.design==='classic').length,0,'Full desktop dark/classic is not repeated in shard 3');
 assert.equal(mapBrowserCases('2/3').filter(row=>row.width===1440&&row.theme==='dark'&&row.design==='classic').length,0,'Transferred full desktop dark/classic is not repeated in shard 2');
 for(const design of ['next','classic'])assert.equal(mapBrowserCases('1/3').filter(row=>row.width===412&&row.theme==='dark'&&row.design===design).length,1,'Both dark 412px cases run in one bounded batch');
 for(const [width,theme,from] of [[844,'light','1/3'],[390,'dark','2/3']])for(const design of ['next','classic']){
