@@ -909,7 +909,15 @@ test('manual preflight keeps planning read-only and isolates owner-approved main
  const job=id=>canonical.split('  '+id+':\n')[1]?.split(/^  [a-z_]+:\s*$/m)[0];
  const qualification=job('qualify_recovery');
  assert.match(qualification,/inputs.mode == 'qualify-recovery'/);
- assert.match(qualification,/github.ref == 'refs\/heads\/chatgpt\/v0.9.85.607-consumed-source-recovery'/);
+  const qualificationCondition=qualification.match(/^    if: (.+)$/m)?.[1];
+  assert.equal(qualificationCondition,"github.repository == 'MeteoMartini/MID' && inputs.mode == 'qualify-recovery' && (startsWith(github.ref, 'refs/heads/codex/') || startsWith(github.ref, 'refs/heads/chatgpt/'))");
+  // Execute the actual simple workflow condition, including rejected zones/modes.
+  const eligible=new Function('github','inputs','startsWith','return ('+qualificationCondition+');');
+  const accepts=(ref,mode='qualify-recovery',repository='MeteoMartini/MID')=>eligible({repository,ref},{mode},(value,prefix)=>value.toLowerCase().startsWith(prefix.toLowerCase()));
+  for(const branch of ['chatgpt/v0.9.85.607-consumed-source-recovery','codex/v0.9.85.609-worker-recovery-root','codex/v0.9.85.609-worker-recovery-fanin','codex/v0.9.85.612-protected-worker-recovery','codex/v0.9.85.613-protected-pages-recovery','codex/v0.9.85.622-recovery-compare-path'])assert.equal(accepts('refs/heads/'+branch),true,branch);
+  for(const ref of ['refs/heads/main','refs/heads/mid-stable','refs/heads/replit/v0.9.85.622-test','refs/heads/copilot/test','refs/tags/codex/test','refs/heads/codex-untrusted/test'])assert.equal(accepts(ref),false,ref);
+  for(const mode of ['manifest','discover','recover','prepare-image'])assert.equal(accepts('refs/heads/codex/test',mode),false,mode);
+  assert.equal(accepts('refs/heads/codex/test','qualify-recovery','Other/MID'),false);
  assert.match(qualification,/permissions:\n      contents: read/);
  assert.ok(qualification.includes('ref: ${{ github.sha }}'));
  assert.ok(qualification.includes('persist-credentials: false'));
