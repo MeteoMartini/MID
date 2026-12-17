@@ -1,3 +1,8 @@
+# MID v0.9.85.623 · Schneespuren und fehlende Schneehöhen korrekt anzeigen
+
+- Promovierte Main=mid-stable v0.9.85.622: 4da0832f6d341a9bf1cdba8609dcf317a4027bcc, Tree caa78b8b018d7b342e3fdad569af8a52b1480975; Installer 50078104395/1 und Postqualification 50081784608/1 erfolgreich.
+- Open-Meteo snow_depth: momentane Schneehöhe in m; snowfall: Schneefallmenge des vorhergehenden Stundenintervalls in cm. Präzisions- und Intervallverträge bleiben erhalten.
+
 # MID v0.9.85.622 · Doppelte Layoutverarbeitung bei Karten abbauen
 
 ## Vorbereitung v0.9.85.623 · Schneespuren und fehlende Schneehöhen korrekt anzeigen
