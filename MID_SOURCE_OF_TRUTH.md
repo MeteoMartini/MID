@@ -1,3 +1,10 @@
+# MID v0.9.85.621 · Wartungswerkzeuge sicher und konsistent aktualisieren
+
+- Promovierte Basis .620 ef126cd8537c26038de66a855513f91cbd3dce01, Tree b65f492289d22711623a634392f0573a415125a8.
+- SHA-verifizierter QA-Donor #1218 d5e7aedd1ece9ff911e572b4e02ec3b03be99bda, Tree4023017cd4fd4438142672f14a019d93662a6e03. Zusätzliche eng begrenzte normative Versionsangabe und bestehender Einmal-Release-Target-Vertrag.
+- Nur vollständige aktuelle Source-/Review-/Signatur-/Consumer-/Installer-/Deployment-/Stable-/Kataloggates erteilen Veröffentlichung; Draft-QA ist keine produktive Freigabe.
+- Eng begrenzter zusätzlicher Semver-Sicherheitsfix im selben Wartungspaket: ursprünglicher nativer QA-Head433e4842 bleibt historische Vorqualifikation, finaler neuer Head verlangt frische kombinierte QA und alle bestehenden Gates.
+
 # MID v0.9.85.620 · Prognosedatenalter und Karten-Wiederanlauf absichern
 
 - Aktuelle promovierte Basis: Main=mid-stable v0.9.85.619, 83ee09d7e03dcb0a4406feab9b431e13ea81ddef, Tree f13aac30805025debc604e0658f8177a143426a3.

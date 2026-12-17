@@ -1,3 +1,12 @@
+## MID v0.9.85.621 · 2026-12-17 · Wartungswerkzeuge sicher und konsistent aktualisieren
+
+- CodeQL init/analyze gemeinsam auf offiziellen Commit819595899d1cfe1cc8699600736abce75d59edb3 (v4.39.6), aktive und kanonische Workflowspiegel sowie Generator konsistent.
+- Fünf bestehende registrierte Regressionen und aktuelle Dependency-/GitHub-Verträge migriert; alle sonstigen Assertions und historische Evidenz erhalten.
+- Konsolidiert Donoren #1187/#1188 und QA #1218; vor Stable-Transfer keine Donor-Schließung. Keine neue Scheduler-/Publisher-/Datenautorität oder behauptete Laufzeitersparnis.
+- Lokales npm ci und fünf vorhandene Regressionseinstiege bestanden. Native Vorqualifikation49982478196/1 (Unit/V8 und gezielte Regression) und SHA49982478186/1 erfolgreich auf d5e7aedd; der kombinierte Head einschließlich Normvertrag/Target/Notes benötigt eigene Gates.
+- Semver7.8.5 im Capacitor-CLI-Unterbaum durch kompatibles7.8.6 ersetzen (GHSA-rfgr-cjwv-66j6). npm erzeugt Lockdaten samt Integrität; alle übrigen Paketdatensätze unverändert, keine neue Override-Regel oder Major-Migration. Reproduzierbares npm ci, tatsächliche CLI-Auflösung/Versionsbereiche, Capacitor-/tar/PostCSS-Verträge und npm audit ohne Befunde lokal bestanden.
+- Original Source49987051364/1 traf im Karten-Shard3/3 das unveränderte780s-Limit ohne fachlichen Assertionfehler; Shard2/3 bestand in456s. Einen vollständigen1024px-Light/Next-Fall(134.2s) zu2/3 verschieben und die1024-Zuordnung vereinfachen:9/10/5 statt9/9/6, alle24Profile,20Memoryzyklen,Concurrency undPflichtbudgets unverändert; kein zusätzlicher Job. VollständigeNativeRequalifikation amneuenHead erforderlich, nochkeinbelegterLaufzeitgewinn.
+
 ## MID v0.9.85.620 · 2026-12-16 · Prognosedatenalter und Karten-Wiederanlauf absichern
 
 - Konsolidierter Data-Donor #1180: strikte Zeit- und räumliche Provenienz für gemeinsame Analysis-, Worker-, Core- und Fusion-Caches; fehlende oder nicht rekonstruierbare Zeitbasis bleibt unverifiziert.

@@ -1,3 +1,8 @@
+# MID v0.9.85.621
+
+- Die automatische Codeprüfung wird gemeinsam mit ihren Wartungs- und Konsistenzprüfungen aktualisiert. Wetterdarstellung und Datenversorgung bleiben erhalten.
+- Die Entwicklungswerkzeuge erhalten ein Sicherheitsupdate für die Verarbeitung von Versionsbereichen.
+
 # MID v0.9.85.620
 
 - Bei Netzunterbrechungen und wiederverwendeten Wetterdaten bleibt das nachgewiesene ursprüngliche Datenalter erhalten. Ein alter Wetterstand wird nicht allein durch erneutes Speichern als frisch dargestellt.
