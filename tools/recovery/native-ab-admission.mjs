@@ -28,11 +28,13 @@ export function validateRecoveryABRunPR(run,s,now,globalRun=null){
  const a=nativeTime(run.created_at),b=nativeTime(run.run_started_at),c=nativeTime(run.updated_at);
  if(globalRun){
   // The attempt endpoint creates its secondary record independently of the
-  // run start. GitHub may publish created_at after run_started_at; it must
-  // still belong to this exact global run and its unchanged time interval.
+  // run start. GitHub may publish created_at after run_started_at. updated_at
+  // timestamps belong to the independently updated endpoint records, not one
+  // shared completion clock. Bind identity/start exactly and validate each
+  // record's chronology; the complete records are still double-read below.
   const identity=r=>[r.id,r.run_number,r.run_attempt,r.workflow_id,r.path,r.event,r.name,r.status,r.conclusion,r.head_sha,r.head_branch,r.repository?.id,r.repository?.full_name,r.head_repository?.id,r.head_repository?.full_name];
   if(!same(identity(run),identity(globalRun)))fail('ATTEMPT_DRIFT');
-  if(run.run_started_at!==globalRun.run_started_at||run.updated_at!==globalRun.updated_at||a<nativeTime(globalRun.created_at)||a>c||c>now)fail('ATTEMPT_TIME');
+  if(run.run_started_at!==globalRun.run_started_at||a<nativeTime(globalRun.created_at)||a>nativeTime(globalRun.updated_at)||a>c||b>c||c>now)fail('ATTEMPT_TIME');
  }else if(a>b||b>c||c>now)fail('RUN_TIME');
 }
 export async function collectOwnerPremergeABAdmission({snapshot,root,get,download,invoke=execFileSync,now=Date.now(),stage='pre_merge',nativeRecovery=false,dependencies}){
