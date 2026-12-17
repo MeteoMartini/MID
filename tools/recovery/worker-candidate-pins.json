@@ -714,8 +714,8 @@
     "pr": 1231,
     "baseSha": "8d6421155ac2abccd4d91b953c5f69eede736a46",
     "stableSha": "4da0832f6d341a9bf1cdba8609dcf317a4027bcc",
-    "headSha": "d6cbc267221270193c84077253a17a3ee2d1e877",
-    "treeSha": "5b3302726e71de9ca082e56c934215aeb18efa3e",
+    "headSha": "69dcc2b2ec50c12cf276ba9547ebf9f8afaafb88",
+    "treeSha": "4bca23dc0269090de9a26b31c3fca0548248679b",
     "files": [
       {
         "path": ".github/workflows/build-parity-qualification.yml",
@@ -731,7 +731,7 @@
       },
       {
         "path": "docs/releases/MID_RELEASE_NOTES_0.9.85.623.json",
-        "sha": "50358c6bca1f7b8f3a73d7d1bf9264b61d1dd81d"
+        "sha": "4b726f08aa9c883a27c354343f168c7bf5c2eb06"
       },
       {
         "path": "docs/releases/MID_RELEASE_TRAIN_PREPARATION.md",
@@ -747,11 +747,11 @@
       },
       {
         "path": "tools/ci/native-inventory-recovery.mjs",
-        "sha": "fc0b7664396b6e5840ab7465528e7a9b897ebdd7"
+        "sha": "a5f1c4af4421cf61487f3f47a3651c56de8a5f68"
       },
       {
         "path": "tools/ci/native-inventory-recovery.test.mjs",
-        "sha": "503f6e1043f257ef1bad7da4d4d50e5fcc1d1186"
+        "sha": "4f45f1647b53d7a1e7afd1c1f8800a5c2973faec"
       },
       {
         "path": "tools/ci/native-recovery-authority.mjs",
@@ -763,11 +763,11 @@
       },
       {
         "path": "tools/ci/native-repair-admission.mjs",
-        "sha": "13ad03a81aab2f53c8da048fd44cb68f86a11138"
+        "sha": "1cdcfdb7fe34c47526f7dee84414bea58a0150c2"
       },
       {
         "path": "tools/ci/native-repair-admission.test.mjs",
-        "sha": "724392146b711cef78d486ec642d77a2afcd312a"
+        "sha": "b0fe5a4fa4a53b0a560ca886f5b7cbaabbb57afa"
       },
       {
         "path": "tools/ci/protected-build-ab.mjs",
