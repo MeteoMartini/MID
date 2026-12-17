@@ -97,3 +97,9 @@ for(const [name,change]of [
  ['malformed candidate target',f=>f.data['contents/MID_RELEASE_TARGET.json?ref='+f.head]=f.content({schema:1,fromVersion:tci.baseVersion,toVersion:tci.version,requireSourceOfTruth:true},'MID_RELEASE_TARGET.json')]
 ])test('.622 recovery rejects '+name,async()=>{const f=targetCaptureFixture();change(f);await assert.rejects(qualifyTargetCaptureRecovery(f.options),/MID_NATIVE_TARGET_CAPTURE_/);});
 test('.622 observation rejects final mutable ref drift and any manual/foreign-context invocation',async()=>{const f=targetCaptureFixture(),get=f.options.get;let calls=0;f.options.get=p=>{if(p==='branches/main'&&++calls===2)f.data[p].commit.sha=f.head;return get(p);};await assert.rejects(qualifyTargetCaptureRecovery(f.options),/DRIFT|REFS/);for(const patch of [{prNumber:1224},{event:'workflow_dispatch'},{head:'bad'}]){const x=targetCaptureFixture();await assert.rejects(qualifyTargetCaptureRecovery({...x.options,...patch}));assert.equal(x.count(),0);}});
+
+test('inventory admission diagnostic preserves its safe exact failure family',()=>{
+ assert.equal(nativeAdmissionError(Error('MID_NATIVE_INVENTORY_ROOT_POLICY'),1231),'MID_NATIVE_INVENTORY_ROOT_POLICY');
+ assert.equal(nativeAdmissionError(Error('MID_NATIVE_INVENTORY_OWNER_PIN'),1231),'MID_NATIVE_INVENTORY_OWNER_PIN');
+ assert.equal(nativeAdmissionError(Error('secret https://private.invalid token'),1231),'MID_NATIVE_REPAIR_UNVERIFIED');
+});

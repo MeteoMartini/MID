@@ -57,7 +57,7 @@ export async function qualifyNativeRepair({get,head,synthetic,prNumber,event}){
  return {schema:'mid.native-repair-admission.v1',main:incident.main,stable:incident.stable,head,synthetic,qualificationOnly:true,releaseAuthorized:false,writeAuthorized:false};
 }
 export function nativeAdmissionError(error,prNumber){
- const message=error?.message;return /^(?:MID_NATIVE_(?:REPAIR|COUNTERRELEASE|WORKER|BROWSER|TARGET_CAPTURE)|MID_616_SIGNER)_[A-Z_]+$/.test(message??'')?message:(prNumber===counterrelease.pr?'MID_NATIVE_COUNTERRELEASE_UNVERIFIED':prefix+'UNVERIFIED');
+ const message=error?.message;return /^(?:MID_NATIVE_(?:REPAIR|COUNTERRELEASE|WORKER|BROWSER|TARGET_CAPTURE|INVENTORY)|MID_616_SIGNER)_[A-Z_]+$/.test(message??'')?message:(prNumber===counterrelease.pr?'MID_NATIVE_COUNTERRELEASE_UNVERIFIED':prefix+'UNVERIFIED');
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  try{

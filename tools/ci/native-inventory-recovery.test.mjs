@@ -57,3 +57,11 @@ test('second observation catches mutable ref drift; foreign invocation has zero 
  const f=fixture(),get=f.options.get;let reads=0;f.options.get=p=>{if(p==='branches/main'&&++reads===2)f.data[p].commit.sha=head;return get(p);};await assert.rejects(qualifyInventoryRecovery(f.options),/DRIFT|REFS/);
  for(const patch of [{prNumber:1232},{event:'workflow_dispatch'},{head:'bad'}]){const x=fixture();await assert.rejects(qualifyInventoryRecovery({...x.options,...patch}));assert.equal(x.count(),0);}
 });
+
+test('read-only GitHub ruleset response may omit write-protected bypass actors, while visible contradictory actors still fail',async()=>{
+ const f=fixture();delete f.data['rulesets/28641040'].bypass_actors;
+ const observed=await qualifyInventoryRecovery(f.options);assert.equal(observed.qualificationOnly,true);assert.equal(observed.releaseAuthorized,false);assert.equal(observed.writeAuthorized,false);
+ for(const actors of [null,[],[{actor_id:5059236,actor_type:'Integration',bypass_mode:'always'}]]){
+  const bad=fixture();bad.data['rulesets/28641040'].bypass_actors=actors;await assert.rejects(qualifyInventoryRecovery(bad.options),/ROOT_POLICY/);
+ }
+});
