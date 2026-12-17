@@ -1,5 +1,12 @@
 # MID v0.9.85.624 · Stable-Revision während App-Veröffentlichungen ermöglichen
 
+## Vorbereitung v0.9.85.625 · Release-Prüfungen parallelisieren und CI stabilisieren
+
+- Tatsächlich promovierte Basis .624: Main=mid-stable `b24c24b744d8b7893eef85ff34bc29ec1eaea764`, Tree `4f1c8c6245cf76b3950c35a2944796d72f6d88df`, Installer50146965200/1 vollständig erfolgreich einschließlich Stable und Release-Katalog.
+- 14 byteidentische CI-/Test-/Vertragsblobs aus #1237 `48adf9dad30575865626af83ad1a9942688a0105` und den gesicherten Folgecommits `d740b29ada6571ef60b812ae1d4440ea8f22e5c6` sowie `8b876ad0eaabc65b094c8fdea13f3cac1004b782`; sämtliche Originalblobs auf .624 unverändert. Kein Pfadkonflikt mit #1234.
+- Rebalancierte Kartenshards, begrenzte 48-Fall-Browserausführung, Draft-Preflight, unabhängige parallele Source-/A/B-Sammlung und tatsächlich asynchrone begrenzte GETs. Historische A/B-QA 50140734893/1 25/25, lokale Attestierungs- und A/B-Teiltests 65/65 und 43/43; kein neuer native PASS oder belegter Nettovorteil für den kombinierten Head. Unveränderte Originalgates, Rechte und Ein-Train-Regel.
+- Target .624→.625; neue kombinierte Draft-/A/B-/Source-/Installer-/Signer-/Consumer-/Deployment-/Stable-/Katalog-Abnahme zwingend, Donor #1237 bis Stable-Transfer offen. Keine Versionsspiegel vor dem etablierten Installer; keine Datenautoritätsänderung.
+
 - Promovierte Main=mid-stable v0.9.85.623: 0186110b6e6775c5011805436b8136e0db01182e, Tree 5947c921dda907d54cb7e64edb1b275669797cda; Installer50118043766/1 COMPLETED/SUCCESS, Release486808602.
 
 # MID v0.9.85.623 · Schneespuren und fehlende Schneehöhen korrekt anzeigen

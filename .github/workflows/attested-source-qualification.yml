@@ -67,6 +67,7 @@ jobs:
           node-version: 22.23.5
           package-manager-cache: false
       - name: Read-only Run-, PR-, Job- und Stable-Provenienz prüfen
+        id: concurrent_observation
         shell: bash
         env:
           GH_TOKEN: ${{github.token}}
@@ -75,11 +76,26 @@ jobs:
           MID_OBSERVATION_OUTPUT: ${{runner.temp}}/mid-source-observation.json
         run: |
           set -euo pipefail
-          # The script verifies GITHUB_REF_PROTECTED=true, exact main/stable SHA
-          # and all mandatory GitHub API jobs. For workflow_run it independently
-          # resolves the exact promoted installer, merged PR and Source run.
-          # It never executes PR code and grants no release or reuse authority.
-          node tools/ci/protected-source-attestation.mjs
+          # Each collector verifies GITHUB_REF_PROTECTED=true and its own exact protected host and run identity.
+          # Separate subject/output files; preserve original Source and A/B gate outcomes.
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
+            ab_output="$(mktemp "$RUNNER_TEMP/mid-protected-ab-output.XXXXXX")"
+            node tools/ci/protected-source-attestation.mjs &
+            source_pid=$!
+            GITHUB_OUTPUT="$ab_output" node tools/ci/protected-build-ab.mjs observe &
+            ab_pid=$!
+            source_status=0
+            ab_status=0
+            wait "$source_pid" || source_status=$?
+            wait "$ab_pid" || ab_status=$?
+            if [ "$source_status" -ne 0 ]; then
+              echo "::error::Protected Source observation failed (source=$source_status, ab=$ab_status)"
+              exit 1
+            fi
+            printf 'ab_status=%s\nab_output=%s\n' "$ab_status" "$ab_output" >> "$GITHUB_OUTPUT"
+          else
+            node tools/ci/protected-source-attestation.mjs
+          fi
       - name: Nur die authentifiziert geprüfte Beobachtung signieren
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
@@ -95,9 +111,21 @@ jobs:
       - name: Vollständiges A/B und echte Produktbytes nach Promotion unabhängig prüfen
         id: ab_observation
         if: github.event_name == 'workflow_run'
+        shell: bash
         env:
-          GH_TOKEN: ${{github.token}}
-        run: node tools/ci/protected-build-ab.mjs observe
+          AB_STATUS: ${{steps.concurrent_observation.outputs.ab_status}}
+          AB_OUTPUT: ${{steps.concurrent_observation.outputs.ab_output}}
+        run: |
+          set -euo pipefail
+          # A/B failure remains a failed job, after preserving valid Source evidence.
+          test "$AB_STATUS" = 0 || { echo "::error::Protected A/B observation failed"; exit 1; }
+          [[ "$AB_OUTPUT" == "$RUNNER_TEMP"/mid-protected-ab-output.?????? && "$(dirname "$AB_OUTPUT")" = "$RUNNER_TEMP" && -f "$AB_OUTPUT" && ! -L "$AB_OUTPUT" ]] || exit 1
+          [[ "$(wc -c < "$AB_OUTPUT")" -le 16 ]] || exit 1
+          mapfile -t lines < "$AB_OUTPUT"
+          [[ "${#lines[@]}" = 1 ]] || exit 1
+          [[ "${lines[0]}" = available=true || "${lines[0]}" = available=false ]] || exit 1
+          printf '%s\n' "${lines[0]}" | cmp -s - "$AB_OUTPUT" || exit 1
+          printf '%s\n' "${lines[0]}" >> "$GITHUB_OUTPUT"
       - name: Nur unabhängig geprüften A/B-Produktionskettenbeleg signieren
         if: steps.ab_observation.outputs.available == 'true'
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
