@@ -1,3 +1,10 @@
+## MID v0.9.85.632 · 2026-12-18 · Automatische Wartungsprüfungen absichern und verschlanken
+
+- Nur den ungenutzten zweiten Python-/Browser-Setup im Nightly-Abschluss entfernen; alle zehn tatsächlichen Regressionsgruppen und nachgelagerten unabhängigen Prüfungen erhalten.
+- CI-/Nightly-Fan-in durch expliziten Fehlerexit absichern;32 tatsächliche Bash-Ergebniskombinationen und7Stablepin-/Checkoutfixtures.
+- DependencyAudit an einmalig gelesene40hexStable-SHA/exaktenCheckout/persistcredentialsfalse/HEADreadback binden; ursprüngliche Schedules/Rechte/Budgets/Tests unverändert.
+- Keine gemessene Netto-/P95-Verbesserung behauptet; gesamte frische native Gates einschließlich erforderlicher A/B-Abnahme zwingend.
+
 ## MID v0.9.85.631 · 2026-12-18 · Favoritenauswahl bei verzögerten Klickereignissen stabilisieren
 
 - 240ms-Klicksperre durch einmaligen ereignisgebundenen Verbrauch ersetzt; bei Callbackfehlern Sperre sofort löschen und Fehler weiterreichen.

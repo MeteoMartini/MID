@@ -1,3 +1,7 @@
+# MID v0.9.85.632
+
+- Automatische Wartungsprüfungen erkennen fehlgeschlagene Vorprüfungen zuverlässig und verwenden einen eindeutig gebundenen veröffentlichten Stand.
+
 # MID v0.9.85.631
 
 - Favoriten werden bei verzögerten Touch-Klickereignissen einmalig ausgewählt.
