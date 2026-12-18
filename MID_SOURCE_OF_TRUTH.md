@@ -1,5 +1,10 @@
 # MID v0.9.85.626 · Release-Anschluss und Kartenprüfungen beschleunigen
 
+## Vorbereitung v0.9.85.627 · Release-Blocker früh erkennen und sicher diagnostizieren
+
+- Tatsächliche Stable .626: `0d742f209fb4d04af0a1651203101230fcb5b197`, Tree `5781aa10f15a910182e0902a772ee64e417942ca`, Installer50229779130/1 vollständig erfolgreich, Release487428880 veröffentlicht.
+- Sieben byteidentische, auf unveränderte Preimages geprüfte Donorblobs aus `fa2dc678eb501794cbbda7a00aa0ce63e832728e`: frühzeitige normale Planner-Kompatibilität vor A/B-Matrix und feste Source-/A/B-START/PASS-Diagnostik; keine Änderung von Pflichtprüfungen, Claim-/Ref-/Retry-Autorität oder Rohfehler-Sanitierung. Pfaddisjunkt zu UI#1234. Frische native kombinierte Qualifikation steht aus; Vorbereitung ist keine Produktfreigabe.
+
 - Promovierte Main=mid-stable v0.9.85.625: c37e09a7c744aa3215947c82e0054bab79fc5a05, Tree 43a75bd8685fedb6711a42bc70e485cd4f78f7fb; Installer50163164817/1 vollständig grün, GitHub Release487075072 veröffentlicht. Source50157415163/2 und A/B50151281686/1 erfolgreich.
 
 # MID v0.9.85.625 · Release-Prüfungen parallelisieren und CI stabilisieren

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "0.9.85.627",
+  "date": "2026-12-18",
+  "title": "Release-Blocker früh erkennen und sicher diagnostizieren",
+  "external": [
+    "Technische Release-Prüfungen erkennen unzulässige Planner-Abweichungen früher und liefern präzisere Fehlerdiagnosen; alle Qualitäts- und Sicherheitsprüfungen bleiben erhalten."
+  ],
+  "internal": [
+    "Sieben SHA-verifizierte Folgeblobs aus gesichertem Donor fa2dc678eb501794cbbda7a00aa0ce63e832728e selektiv auf tatsächlicher Stable .626; alle sieben Preimages unverändert, disjunkt zu UI #1234.",
+    "Bestehender reinlesender A/B-Basisjob prüft fünf unveränderliche Planner-Blobs vor Builds und Matrix. Normale Lane und getrennte Recovery unverändert; echte Git-Gegenproben für alle fünf Änderungen, Missing, Symlink, falsche Basis und Mode-only.",
+    "Feste START/PASS-Marker in Source-Claim und A/B-Admission; keine Rohantworten oder Secrets. Prüfreihenfolge, einzelne Reservation, Ref-Fences, Unknown-Outcome-Verhalten, Fehler und sämtliche Pflichtgates unverändert.",
+    "Frische native kombinierte Draft-/A/B-/Source-/Review-/Installer-/Signer-/Consumer-/Deployment-/Stable-/Katalog-Abnahme zwingend. Keine neue Autorität, Retry, Rechte, Kosten oder Scheduler."
+  ],
+  "sourceOfTruth": [
+    "Promovierte Main=mid-stable .626: 0d742f209fb4d04af0a1651203101230fcb5b197, Tree5781aa10f15a910182e0902a772ee64e417942ca, Release487428880 veröffentlicht2026-12-18T05:20:58Z, Installer50229779130/1SUCCESS."
+  ]
+}
