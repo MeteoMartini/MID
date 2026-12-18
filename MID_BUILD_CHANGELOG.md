@@ -1,3 +1,9 @@
+## MID v0.9.85.633 · 2026-12-18 · Copilot-Einsatz lokal und kostenbewusst vorprüfen
+
+- Reine Node-Entscheidungsfunktion und auf 16 KiB begrenzte JSON-CLI aus #1161/#1159; kein Netzwerk, Prozessstart, Dateischreiben, SDK-Login oder Zugriff auf Umgebungs-Secrets im Helper.
+- Vorhandener vollständiger adversarialer Node-Test mit Vitest-Wrapper. Fehlendes Fusion High sperrt verfügbaren Copilot nicht; Plattformauswahl bleibt möglich.
+- Jedes Ergebnis dispatchAuthorized=false. Eingaben sind unbestätigte Evidenz; keine Livequote, kein automatischer Agentenauftrag und keine Kosten-/Rechteänderung.
+
 ## MID v0.9.85.632 · 2026-12-18 · Automatische Wartungsprüfungen absichern und verschlanken
 
 - Nur den ungenutzten zweiten Python-/Browser-Setup im Nightly-Abschluss entfernen; alle zehn tatsächlichen Regressionsgruppen und nachgelagerten unabhängigen Prüfungen erhalten.

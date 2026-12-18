@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "0.9.85.633",
+  "date": "2026-12-18",
+  "title": "Copilot-Einsatz lokal und kostenbewusst vorprüfen",
+  "external": [
+    "Ein neuer lokaler Preflight prüft Voraussetzungen für begrenzte Copilot-Aufgaben, behandelt unklare Kosten oder veraltete Angaben ausdrücklich und startet selbst keine Aufträge."
+  ],
+  "internal": [
+    "Reine Node-Entscheidungsfunktion und auf 16 KiB begrenzte JSON-CLI aus #1161/#1159; kein Netzwerk, Prozessstart, Dateischreiben, SDK-Login oder Zugriff auf Umgebungs-Secrets im Helper.",
+    "Vorhandener vollständiger adversarialer Node-Test mit Vitest-Wrapper. Fehlendes Fusion High sperrt verfügbaren Copilot nicht; Plattformauswahl bleibt möglich.",
+    "Jedes Ergebnis dispatchAuthorized=false. Eingaben sind unbestätigte Evidenz; keine Livequote, kein automatischer Agentenauftrag und keine Kosten-/Rechteänderung."
+  ],
+  "sourceOfTruth": [
+    "Promovierte .632 020fd3e1de4d42f4b1b7de462ecd34e4bae70611/Tree 04149a1d65407e6ee6ea8607db90c5d1d31045ac; Installer50320664782/1 SUCCESS, Release488069845 veröffentlicht15:10:04Z.",
+    "Drei exakte fachliche Originalblobs aus gesichertem Donor1161 Head623fa3561581c016706f98afbab97893a1cc0e92 und Vorbereitung1248 Head0343a88f640e425c5387e1003bebce21892ab0d7. Historische .631 Draft50310493965/1 ersetzt keine neue Abnahme."
+  ]
+}

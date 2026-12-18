@@ -1,3 +1,17 @@
+# MID v0.9.85.633 · Copilot-Einsatz lokal und kostenbewusst vorprüfen
+
+- Promovierte .632 020fd3e1de4d42f4b1b7de462ecd34e4bae70611/Tree 04149a1d65407e6ee6ea8607db90c5d1d31045ac; Installer50320664782/1 SUCCESS, Release488069845 veröffentlicht15:10:04Z.
+- Drei exakte fachliche Originalblobs aus gesichertem Donor1161 Head623fa3561581c016706f98afbab97893a1cc0e92 und Vorbereitung1248 Head0343a88f640e425c5387e1003bebce21892ab0d7. Historische .631 Draft50310493965/1 ersetzt keine neue Abnahme.
+
+# MID v0.9.85.632 · Automatische Wartungsprüfungen absichern und verschlanken
+
+## Vorbereitung v0.9.85.633 · Lokaler Copilot-Preflight
+
+- Tatsächliche Stable .632 `020fd3e1de4d42f4b1b7de462ecd34e4bae70611`, Tree `04149a1d65407e6ee6ea8607db90c5d1d31045ac`; Installer50320664782/1 SUCCESS mit Signer, zehn Consumern, Worker/Pages/Stable/Katalog. Release488069845 veröffentlicht2026-12-18T15:10:04Z.
+- Drei exakte Originalblobs aus #1161/#1248 erfüllen den begrenzten Funktionsauftrag #1159: lokale reine Entscheidung und JSON-CLI, vollständige adversariale Tests und deren native Vitest-Einbindung. Alle drei Pfade auf .632 abwesend; keine historischen Governance-/Instruktionsänderungen importiert.
+- Capability-aware Fusion-Fallback, frische passende SHA-/Task-/Quota-/Kosten-Evidenz, jede Ausgabe dispatchAuthorized=false; keine Inferenz oder Zuweisung gestartet. Historische grüne QA ist keine neue Freigabe. Neue vollständige Draft-/Source-/gegebenenfalls A/B-/Signer-/Consumer-/Produktionsabnahme erforderlich; Donoren1160/1161/1248 und Issue1159 bis Stable-Transfer offen.
+- Genau ein App-Train; zweite pfaddisjunkte Vorbereitung ist der begrenzte Securityrest #490. Widget1252/1136 gesichert zurückgestellt. Target .632→.633; Versionsspiegel nur durch bestehenden Installer.
+
 # MID v0.9.85.632 · Automatische Wartungsprüfungen absichern und verschlanken
 
 - Promovierte .631519941a8e5cb7f05697db992dfe2283b1bdc7649/Tree4bc0f755d915d278bb60acd35d597620f0930de8; Installer50303766588/1SUCCESS, Release48794417313:34:06Z.
