@@ -10,7 +10,8 @@
     "Drei vorhandene Prognose-Browserfixtures trennen HTTP-URL-Lookup baulich von einmaligem CSS-Dateizugriff. Blattnamen, Symlink-Grenzen, private Byte-Snapshots und unbekannte URLs werden geprüft.",
     "Unveränderte Fixture-Daten durch echten esbuild-JSON-Loader statt JavaScript-/JSX-Interpolation; adversariale HTTP-, Pfad-, Byte- und JSON-Buildtests nativ ausgeführt.",
     "Sämtliche vorhandenen Browserfälle und Assertions, Daten, fünf Stable-Planner und Budgets bleiben erhalten. Originale24Skybar-Browserfälle zusätzlich im bestehenden CI-Prädikat angebunden.",
-    "Scope: ursprüngliche fünf offene Testharness-Alerts aus #490. Keine konkrete Ausnutzbarkeit oder Scanbehebung aus grüner Draft-QA abgeleitet; Alertinstanzen nach tatsächlichem Scan/Stable erneut prüfen."
+    "Scope: ursprüngliche fünf offene Testharness-Alerts aus #490. Keine konkrete Ausnutzbarkeit oder Scanbehebung aus grüner Draft-QA abgeleitet; Alertinstanzen nach tatsächlichem Scan/Stable erneut prüfen.",
+    "Source50333893552/1 scheiterte vor Merge am unveränderten780-s-Kartenbudget:8/9 reguläre Fälle in Gruppe3 bestanden,1440/dark/classic unfertig. Ganzen Fall auf gemessen kürzere Gruppe2 verlagert:8/8/8 statt8/7/9. Vollständige frische native A/B- und Source-Abnahme erforderlich; keine Budget-, Coverage-, Planner- oder Retry-Ausnahme."
   ],
   "sourceOfTruth": [
     "Promovierte .633 84d74c579c46a5733d7bf568a040bfd9335ac3f0/Tree a59ac252081d2c349e05f8968d289d974358cd7b; Installer50328652465/1 SUCCESS, Release488123514 veröffentlicht15:51:33Z.",
