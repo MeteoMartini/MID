@@ -1,0 +1,9 @@
+{
+  "schema": "mid.git-native-probe-plan.v1",
+  "version": "0.9.85.603",
+  "baseSha": "e2a34e885aa2b2820bd8f8d7e485d4d3e60449f0",
+  "probes": [
+    "production-git-build",
+    "historical-claim-bridge"
+  ]
+}

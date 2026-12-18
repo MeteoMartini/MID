@@ -28,20 +28,28 @@ function sourceTimeBudgetValid(text){
  const diagnostic="      - name: Laufzeitbericht ohne Freigabewirkung speichern\n        if: always()\n        continue-on-error: true\n        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2\n        with:\n          name: mid-timings-core-shard-${{ strategy.job-index }}-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/mid-regression-*/timings.json\n          if-no-files-found: warn\n          retention-days: 7\n          include-hidden-files: false";
  const parts=matrix.split(diagnostic);
  const diagnosticValid=parts.length===2&&parts[1].trim()===''&&!parts[0].includes('continue-on-error')&&!core.includes('continue-on-error');
- return ruc===20&&sourceBuild===15&&outer>=ruc+sourceBuild+8&&outer<=45&&coreTestStep===13&&shards.length===4&&new Set(shards).size===4&&matrix.includes('fail-fast: false')&&diagnosticValid;
+ return ruc===35&&sourceBuild===15&&outer>=ruc+sourceBuild+8&&outer<=60&&coreTestStep===13&&shards.length===4&&new Set(shards).size===4&&matrix.includes('fail-fast: false')&&diagnosticValid;
 }
-if(!sourceTimeBudgetValid(prGate))failures.push('Source-Job muss beide unveränderten Einzelgrenzen plus Setup/iOS/Paketierung innerhalb eines festen 45-Minuten-Rahmens ermöglichen.');
+if(!sourceTimeBudgetValid(prGate))failures.push('Source-Job muss die kalibrierten Einzelgrenzen plus Setup/iOS/Paketierung innerhalb eines belegten festen 60-Minuten-Rahmens ermöglichen.');
 function rucNativeAdmissionContractValid(text){
  const start=text.indexOf('\n  ruc_native_source_detection:');
  const full=text.indexOf('\n  ruc_native_full_admission:');
  const final=text.indexOf('\n  validate_source:');
  if(start<0||full<=start||final<=full)return false;
  const detector=text.slice(start,full);
+ const core=text.slice(text.indexOf('\n  source_core:'),text.indexOf('\n  core_regressions:'));
+ const admissionStep=section=>section.slice(section.indexOf(`          test "$(git rev-parse 'HEAD^1')" = "$EXPECTED_PR_BASE_SHA"`)).split('\n          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"')[0];
+ const sharedGuard=admissionStep(core);
+ const validShared=sharedGuard.length>0&&sharedGuard===admissionStep(detector)&&
+   sharedGuard.includes("git diff --quiet HEAD^1 HEAD -- tools/ci/ruc-source-admission-classifier.mjs tools/ci/ruc-source-admission-classifier.test.mjs tests/unit/mid-ruc-source-admission-classifier.test.ts scripts/test-github-workflow-bootstrap-08263.mjs ci/github/workflows/chatgpt-pr-gate.yml .github/workflows/chatgpt-pr-gate.yml")&&
+   sharedGuard.includes('enabled="$(node tools/ci/ruc-source-admission-classifier.mjs)"')&&
+   sharedGuard.includes('test "$result" = 1')&&sharedGuard.includes('enabled=true')&&
+   sharedGuard.includes('case "$enabled" in true|false) ;; *) exit 1 ;; esac')&&
+   core.includes('run: node --test tools/ci/ruc-source-admission-classifier.test.mjs');
  const job=text.slice(full,text.indexOf('\n  ruc27_qualification:',full));
  const gate=text.slice(final);
  return detector.includes("outputs:")&&detector.includes("enabled: ${{ steps.changed.outputs.enabled }}")&&
-   detector.includes("HEAD^2")&&detector.includes("tools/ruc/")&&
-   detector.includes("ci/github/workflows/chatgpt-pr-gate.yml")&&
+   validShared&&detector.includes("HEAD^2")&&detector.includes("EXPECTED_PR_BASE_SHA")&&
    job.includes("needs: [ruc_native_source_detection]")&&
    job.includes("if: needs.ruc_native_source_detection.outputs.enabled == 'true'")&&
    job.includes("timeout-minutes: 35")&&
@@ -52,9 +60,13 @@ function rucNativeAdmissionContractValid(text){
    gate.includes('if [ "$RUC_NATIVE_ADMISSION_RESULT" != success ]')&&
    gate.includes('if [ "$RUC_NATIVE_DETECTION_RESULT" != success ]');
 }
+if(rucNativeAdmissionContractValid(prGate.replace('enabled="$(node tools/ci/ruc-source-admission-classifier.mjs)"','enabled=false')))failures.push('Ein entkoppelter oder manipuliert gekürzter Detektor muss fehlschlagen.');
+if(rucNativeAdmissionContractValid(prGate.replace('test "$result" = 1','true')))failures.push('Ein Git-Fehler darf nicht als Nichtanwendbarkeit akzeptiert werden.');
 if(!rucNativeAdmissionContractValid(prGate))failures.push('Original-RUC-Volladmission muss SHA-gebunden und im finalen Source-Gate verpflichtend sein.');
-if(sourceTimeBudgetValid(prGate.replace('    timeout-minutes: 45','    timeout-minutes: 30')))failures.push('Der reproduzierte 30-Minuten-Abbruch darf nicht erneut als gültiges Zeitbudget gelten.');
-if(sourceTimeBudgetValid(prGate.replace('        timeout-minutes: 20','        timeout-minutes: 21')))failures.push('RUC-Einzelgrenze darf nicht stillschweigend verlängert werden.');
+if(sourceTimeBudgetValid(prGate.replace('    timeout-minutes: 60','    timeout-minutes: 30')))failures.push('Der reproduzierte 30-Minuten-Abbruch darf nicht erneut als gültiges Zeitbudget gelten.');
+if(sourceTimeBudgetValid(prGate.replace('        timeout-minutes: 35','        timeout-minutes: 20')))failures.push('Das belegte unzureichende 20-Minuten-Fenster muss abgewiesen werden.');
+if(sourceTimeBudgetValid(prGate.replace('    timeout-minutes: 60','    timeout-minutes: 61')))failures.push('Die belegte Source-Ausführungsgrenze darf nicht stillschweigend wachsen.');
+if(sourceTimeBudgetValid(prGate.replace('        timeout-minutes: 35','        timeout-minutes: 36')))failures.push('RUC-Einzelgrenze darf nicht stillschweigend verlängert werden.');
 if(sourceTimeBudgetValid(prGate.replace('      - name: Produktionsbuild und Runtime-Prüfungen durchführen\n        shell: bash\n        timeout-minutes: 15','      - name: Produktionsbuild und Runtime-Prüfungen durchführen\n        shell: bash\n        timeout-minutes: 16')))failures.push('Source-Build-Einzelgrenze darf nicht erhöht werden.');
 if(sourceTimeBudgetValid(prGate.replace('      - name: Disjunkten Core-Regressionsteil vollständig ausführen\n        shell: bash\n        timeout-minutes: 13','      - name: Disjunkten Core-Regressionsteil vollständig ausführen\n        shell: bash\n        timeout-minutes: 14')))failures.push('Core-Matrix-Einzelgrenze darf nicht erhöht werden.');
 if(sourceTimeBudgetValid(prGate.replace('          - shard: core-4/4\n            map_group: \'\'\n','')))failures.push('Ein fehlender Core-Matrixjob darf nicht durch den Rest freigegeben werden.');

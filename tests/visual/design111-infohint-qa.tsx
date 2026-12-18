@@ -9,7 +9,7 @@ function Fixture(){
  return <div className="qa-shell" data-render-revision={revision}>
   <h1>MID Info-Popover QA – keine Wetterdaten</h1>
   <div className="qa-controls">
-   <AppInfoHint label="Info-Test eins" touchTargetSize={44} showClose><p>Erster Dialog: Testinhalt ohne Modell- oder Warnungsaussage.</p></AppInfoHint>
+   <AppInfoHint label="Info-Test eins" touchTargetSize={44}><p>Erster Dialog: Testinhalt ohne Modell- oder Warnungsaussage.</p></AppInfoHint>
    <AppInfoHint label="Info-Test zwei" touchTargetSize={44} showClose><p>Zweiter Dialog: Eindeutige ID und Tastaturpfad.</p></AppInfoHint>
   </div>
   <div data-qa-backdrop>Außenbereich zum kontrollierten Schließen per Pointer.</div>

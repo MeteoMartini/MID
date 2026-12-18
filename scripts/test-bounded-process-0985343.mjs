@@ -3,7 +3,7 @@ import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {runBounded} from '../tools/ci/bounded-process.mjs';
-import {planMidUbuntuMirrorList} from '../tools/ci/browser-runtime-admission.mjs';
+import {planMidUbuntuMirrorList,planMidBrowserAptSources} from '../tools/ci/browser-runtime-admission.mjs';
 import {execFileSync} from 'node:child_process';
 assert.equal((await runBounded(process.execPath,['-e','process.exit(0)'],{timeoutMs:2000})).reason,'success');
 await assert.rejects(runBounded(process.execPath,['-e','process.exit(7)'],{timeoutMs:2000}),e=>e.report.code===7&&e.report.reason==='nonzero-exit');
@@ -93,3 +93,14 @@ assert.deepEqual(planMidUbuntuMirrorList(canonicalFirst,'canonical'),{status:'AL
 assert.deepEqual(planMidUbuntuMirrorList(target.replace('priority:1','priority:1 arch:amd64'),'canonical'),{status:'RETAIN_UNRECOGNIZED',sedArgs:[]});
 assert.throws(()=>planMidUbuntuMirrorList(target,'arbitrary'),/MID_APT_MIRROR_PRIORITY_UNSUPPORTED/);
 console.log(`APT mirror profile: ${positive.length} plan cases, ${negative.length} retain cases, 4 invalid inputs, idempotence; GNU sed ${process.platform==='linux'?'executed':'not executed (non-Linux)'}.`);
+
+const microsoft={name:'microsoft-prod.list',content:'# vendor\ndeb [arch=amd64,arm64,armhf signed-by=/usr/share/keyrings/microsoft-prod.gpg] https://packages.microsoft.com/ubuntu/24.04/prod noble main\n'};
+const ubuntu={name:'ubuntu.sources',content:'Types: deb\nURIs: mirror+file:/etc/apt/apt-mirrors.txt\nSuites: noble noble-updates noble-security\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n'};
+assert.deepEqual(planMidBrowserAptSources([microsoft,ubuntu]),{retained:[ubuntu],excluded:['microsoft-prod.list']});
+for(const content of [microsoft.content+'deb https://security.ubuntu.com/ubuntu noble-security main\n',microsoft.content.replace('packages.microsoft.com','foreign.test'),microsoft.content.replace('microsoft-prod.gpg','foreign.gpg'),microsoft.content.replace('noble','jammy'),microsoft.content.replace('signed-by=','trusted=yes signed-by=')]){
+ const row={...microsoft,content};assert.deepEqual(planMidBrowserAptSources([row,ubuntu]),{retained:[row,ubuntu],excluded:[]});
+}
+for(const files of [[microsoft,microsoft],[{...microsoft,name:'../escape.list'}],[{...microsoft,content:'x'.repeat(100001)}]])assert.throws(()=>planMidBrowserAptSources(files),/SOURCE_INVENTORY/);
+const preparation=await readFile(new URL('./prepare-browser-runtimes.mjs',import.meta.url),'utf8');
+assert.match(preparation,/Dir::Etc::sourceparts/);assert.match(preparation,/APT::Update::Error-Mode "any"/);assert.doesNotMatch(preparation,/AllowUnauthenticated|Check-Valid-Until|trusted=yes/);
+console.log('Browser APT: exact unrelated Microsoft feed scoped per command; Ubuntu/security, unknown/mixed sources and authentication retained.');

@@ -28,6 +28,16 @@ test('RUC Fast overlay changes trigger the existing mirrored P2–P5 QA workflow
   }
  }
 });
+test('P2–P5 offline QA accepts drift only through the exact owner-pinned .616 incident',()=>{
+  const workflow=readFileSync(resolve(active,'mid-ruc-fast-p2345-shadow-qa.yml'),'utf8');
+  assert.equal(workflow,readFileSync(resolve(canonical,'mid-ruc-fast-p2345-shadow-qa.yml'),'utf8'));
+  const check=workflow.slice(workflow.indexOf('      - name: Source SHA and Stable ancestry'),workflow.indexOf('      - uses: actions/setup-node'));
+  const gate=check.slice(check.indexOf('if [ "$main" != "$stable" ]; then'),check.indexOf('          fi'));
+  for(const token of ['test "$PR_NUMBER" = 1207','test "$main" = 08d036d9181660527096d81b0b5ec61491e495d5','test "$stable" = 377b6e473eb8f705292a1cec4048cfa436224362','test "$PR_BASE" = "$main"','worker-candidate-pins.json','node "$recovery_dir/worker-context.mjs" qa-admission','git merge-base --is-ancestor "$main" HEAD'])assert.ok(gate.includes(token),token);
+  assert.ok(check.indexOf('git merge-base --is-ancestor "$stable" HEAD')>check.indexOf('          fi'));
+  assert.match(workflow,/^permissions:\n  contents: read\n/m);
+  assert.doesNotMatch(workflow,/secrets\.|contents: write|id-token:|attestations:|continue-on-error|actions\/deploy-pages@/);
+});
 test('all GitHub Pages publishers are enumerated, SHA mirrored and share global mid-pages lease',()=>{
  const observed={};
  for(const name of readdirSync(canonical).filter(x=>x.endsWith('.yml'))){

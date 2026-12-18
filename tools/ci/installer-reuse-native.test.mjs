@@ -10,7 +10,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {INSTALLER_BUILD_STEPS} from './installer-build-reuse.mjs';
-import {verifyInstallerSigningChronology,installerReadApi,installerReadFailure,installerPhase} from './installer-reuse-native.mjs';
+import {verifyInstallerSigningChronology,installerReadApi,installerReadFailure,installerPhase,incompleteInstallerInventory} from './installer-reuse-native.mjs';
 const tool=fileURLToPath(new URL('./installer-reuse-native.mjs',import.meta.url));
 const hash=b=>createHash('sha256').update(b).digest('hex'),canonical=v=>JSON.stringify(v,null,2)+'\n';
 const seconds=s=>new Date(Math.floor(Date.parse(s)/1000)*1000).toISOString().replace('.000Z','Z');
@@ -24,6 +24,12 @@ if(args[0]==='api'&&args[1]==='--hostname'&&args[2]==='github.com'&&args[3]==='-
   if(count<=Number(process.env.MID_TEST_READ_FAIL_COUNT)){process.stderr.write('SECRET token and private URL (HTTP '+process.env.MID_TEST_READ_FAIL_STATUS+')');process.exit(1);}
  }
  if(process.env.MID_TEST_JSON_INVALID_PATH===p){process.stdout.write('SECRET invalid JSON');process.exit(0);}
+ if(process.env.MID_TEST_INVENTORY_DEFICIT_PATH===p&&Object.hasOwn(api,p)){
+  const count=fs.readFileSync(process.env.MID_TEST_GH_LOG,'utf8').trim().split('\n').map(JSON.parse).filter(a=>a[5]===args[5]).length;
+  if(count<=Number(process.env.MID_TEST_INVENTORY_DEFICIT_COUNT)){
+   process.stdout.write(JSON.stringify({...api[p],total_count:api[p].total_count+1}));process.exit(0);
+  }
+ }
  if(Object.hasOwn(api,p)){process.stdout.write(JSON.stringify(api[p]));process.exit(0);}
  const m=p.match(/^actions\/artifacts\/([1-9]\d*)\/zip$/);if(m){process.stdout.write(fs.readFileSync(path.join(process.env.MID_TEST_ARTIFACTS,m[1]+'.zip')));process.exit(0);}
 }
@@ -33,7 +39,7 @@ if(args[0]==='attestation'&&args[1]==='verify'&&!args.includes('--bundle')&&args
 }
 process.stderr.write('Unexpected or mutating gh operation rejected');process.exit(1);
 `;
-async function fixture(){
+async function fixture(native=false){
  const dir=await mkdtemp(path.join(tmpdir(),'mid-installer-native-')),root=path.join(dir,'producer'),artifactDir=path.join(dir,'artifacts'),bin=path.join(dir,'bin');
  for(const p of [root,artifactDir,bin])await mkdir(p);
  const write=async(p,v)=>writeFile(path.join(root,p),typeof v==='string'?v:canonical(v));
@@ -41,19 +47,36 @@ async function fixture(){
  await write('package.json',{version:from,scripts:{prebuild:'node prebuild.mjs'}});await write('package-lock.json',{version:from,packages:{'':{version:from}}});
  await write('MID_RELEASE_TARGET.json',{fromVersion:from,toVersion:version,requireSourceOfTruth:true});
  await write('MID_IOS_STATUS.json',{releaseVersion:from,updatedAt:'2026-12-05T00:00:00.000Z',other:1});
- await write('source.js','source');await write('.gitignore','node_modules/\n');await write('MID-professional-replacement.zip','opaque fixture transport');
+ await write('source.js','source');await write('.gitignore','node_modules/\n');if(!native)await write('MID-professional-replacement.zip','opaque fixture transport');
  await write('prebuild.mjs',`import {existsSync,readFileSync,writeFileSync,unlinkSync} from 'node:fs';
 if(!existsSync('MID_RELEASE_TARGET.json'))process.exit(0);
 const t=JSON.parse(readFileSync('MID_RELEASE_TARGET.json'));
 for(const name of ['package.json','package-lock.json','MID_IOS_STATUS.json']){const p=JSON.parse(readFileSync(name));if(name==='MID_IOS_STATUS.json'){p.releaseVersion=t.toVersion;p.updatedAt='2026-12-05T00:01:00.000Z';}else{p.version=t.toVersion;if(p.packages)p.packages[''].version=t.toVersion;}writeFileSync(name,JSON.stringify(p,null,2)+'\\n');}unlinkSync('MID_RELEASE_TARGET.json');`);
+ // Supply the production projection's mandatory inventory, only in the Git-tree fixture.
+ if(native){
+  await write('MID_BASELINE.json',{releaseVersion:from});
+  await write('MID_SOURCE_OF_TRUTH.md','# Synthetic MID source fixture\n');
+  for(const name of ['src','worker','public','ios']){await mkdir(path.join(root,name));await write(name+'/fixture.txt',name+' fixture\n');}
+ }
  const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']});
  git('init','-q','--template=');git('config','user.name','Fixture');git('config','user.email','fixture@example.invalid');git('add','.');git('-c','commit.gpgsign=false','commit','-qm','fixture package');const sha=git('rev-parse','HEAD').trim();
- await rm(path.join(root,'MID-professional-replacement.zip'));await writeFile(path.join(bin,'gh'),ghMock);await chmod(path.join(bin,'gh'),0o755);
+ const projection=native?JSON.parse(execFileSync('python3',['-I','-B','-c',
+  'import json,sys;sys.path.insert(0,sys.argv[1]);from git_tree_source import source_identity;print(json.dumps(source_identity(sys.argv[2],sys.argv[3])))',
+  fileURLToPath(new URL('./git-native-shadow/',import.meta.url)),root,sha],{encoding:'utf8',timeout:30000,maxBuffer:1048576,stdio:['ignore','pipe','pipe']})):null;
+ if(native){
+  assert.equal(projection.schema,'mid.release-source-identity.v2');assert.equal(projection.transport,'git-tree-v2');
+  assert.equal(projection.sourceCommitSha,sha);assert.equal(projection.sourceTreeSha,git('rev-parse','HEAD^{tree}').trim());
+  assert.equal(projection.projection,'mid.prebuild-source.v1');assert.equal(projection.releaseAuthorized,false);
+  assert.match(projection.sourceInventorySha256,/^[a-f0-9]{64}$/);assert.ok(Number.isSafeInteger(projection.sourcePaths)&&projection.sourcePaths>0);
+ }
+ const releaseIdentity=native?{schema:'mid.release-identity.v2',repository:'MeteoMartini/MID',repositoryId:1305110795,version,pr:100,baseSha:'1'.repeat(40),headSha:'2'.repeat(40),mergeSha:sha,mergeTreeSha:projection.sourceTreeSha,workflowSha:'3'.repeat(40),sourceRunId:600,sourceAttempt:1,transport:{kind:'git-tree-v2',eventSha:sha,projection:projection.projection,sourceInventorySha256:projection.sourceInventorySha256,sourcePaths:projection.sourcePaths}}:null;
+ if(!native)await rm(path.join(root,'MID-professional-replacement.zip'));await writeFile(path.join(bin,'gh'),ghMock);await chmod(path.join(bin,'gh'),0o755);
  const apiFile=path.join(dir,'api.json'),verifiedFile=path.join(dir,'verified.json'),log=path.join(dir,'gh.log');await writeFile(log,'');
  const environment=(job,temp)=>({...process.env,PATH:bin+path.delimiter+process.env.PATH,
   // This is a simulated hosted Installer, including when its tests themselves
   // run inside the separate qualified A/B container. No real credentials enter.
   MID_BUILD_CONTAINER_IMAGE:'',GH_TOKEN:'',GITHUB_TOKEN:'',ACTIONS_ID_TOKEN_REQUEST_TOKEN:'',ACTIONS_ID_TOKEN_REQUEST_URL:'',ACTIONS_RUNTIME_TOKEN:'',
+  ...(native?{MID_RELEASE_TRANSPORT:'git-tree-v2',MID_RELEASE_IDENTITY_JSON:canonical(releaseIdentity)}:{MID_RELEASE_TRANSPORT:'legacy-zip-v1',MID_RELEASE_IDENTITY_JSON:''}),
   GITHUB_JOB:job,GITHUB_ACTIONS:'true',GITHUB_REPOSITORY:'MeteoMartini/MID',GITHUB_REPOSITORY_ID:'1305110795',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_REF:'refs/heads/main',GITHUB_REF_PROTECTED:'true',GITHUB_WORKFLOW_REF:'MeteoMartini/MID/.github/workflows/install-mid.yml@refs/heads/main',GITHUB_SHA:sha,GITHUB_WORKFLOW_SHA:sha,GITHUB_RUN_ID:'700',GITHUB_RUN_ATTEMPT:'1',ImageVersion:'fixture-image',RUNNER_TEMP:temp,MID_TEST_API:apiFile,MID_TEST_VERIFIED:verifiedFile,MID_TEST_GH_LOG:log,MID_TEST_ARTIFACTS:artifactDir});
  const temp=path.join(dir,'producer-temp');await mkdir(temp);const env=environment('verify_core',temp);
  const run=(mode,cwd=root,e=env)=>execFileSync(process.execPath,[tool,mode],{cwd,env:e,encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:60000,maxBuffer:1048576});
@@ -99,7 +122,7 @@ sys.stdout.buffer.write(o.getvalue())`,root,sha],{maxBuffer:41943041});
  const verified=[{verificationResult:{signature:{certificate:{sourceRepositoryURI:'https://github.com/MeteoMartini/MID',sourceRepositoryIdentifier:'1305110795',sourceRepositoryDigest:sha,sourceRepositoryRef:'refs/heads/main',issuer:'https://token.actions.githubusercontent.com',runnerEnvironment:'github-hosted',buildSignerURI:workflow,buildSignerDigest:sha,buildConfigURI:workflow,buildConfigDigest:sha,buildTrigger:'workflow_dispatch',runInvocationURI:invocation}},verifiedTimestamps:[{type:'Tlog',uri:'https://rekor.sigstore.dev',timestamp:now}],statement:{_type:'https://in-toto.io/Statement/v1',predicateType:'https://slsa.dev/provenance/v1',subject:[{name:'subject.json',digest:{sha256:hash(canonical(subject))}}],predicate:{runDetails:{metadata:{invocationId:invocation}}}}}}];await writeFile(verifiedFile,canonical(verified));
  let index=0;
  const consumer=async(extra={})=>{
-  const cwd=path.join(dir,'consumer-'+(++index));execFileSync('git',['clone','-q','--shared',root,cwd],{stdio:['ignore','pipe','pipe']});await rm(path.join(cwd,'MID-professional-replacement.zip'));
+  const cwd=path.join(dir,'consumer-'+(++index));execFileSync('git',['clone','-q','--shared',root,cwd],{stdio:['ignore','pipe','pipe']});if(!native)await rm(path.join(cwd,'MID-professional-replacement.zip'));
   const temp=path.join(dir,'consumer-temp-'+index);await mkdir(temp);const output=path.join(temp,'output');
   const e={...environment('verify_core_shards',temp),GITHUB_OUTPUT:output,MID_REGRESSION_SHARD:'core-1/4',...extra};
   return {cwd,temp,output,env:e,run:()=>run('consume',cwd,e)};
@@ -194,4 +217,74 @@ test('phase diagnostics preserve integrity failure and never expose subprocess o
  await assert.rejects(installerPhase('SIGNATURE_VERIFY',()=>{throw failure('SECRET HTTP 503');}),{message:'MID_INSTALLER_REUSE_SIGNATURE_VERIFY_UNVERIFIED'});
  await assert.rejects(installerPhase('INPUT_PREPARATION',()=>{throw Error('SECRET private file');}),{message:'MID_INSTALLER_REUSE_INPUT_PREPARATION_UNVERIFIED'});
  await assert.rejects(installerPhase('PAYLOAD_ACTIVATION',()=>{throw Error('MID_INSTALLER_REUSE_PAYLOAD_ARCHIVE_DIGEST');}),{message:'MID_INSTALLER_REUSE_PAYLOAD_ARCHIVE_DIGEST'});
+});
+
+ test('actual Git-tree typed signer and consumer execute all four modes without any package identity alias',async()=>{
+ const f=await fixture(true);try{
+  assert.equal(f.subject.context.eventSha,f.sha);assert.equal(Object.hasOwn(f.subject.context,'packageSha'),false);
+  const c=await f.consumer();c.run();assert.equal(await readFile(c.output,'utf8'),'reuse=true\n');
+  const receipt=JSON.parse(await readFile(path.join(c.temp,'mid-installer-consumer-core-1-700-1/receipt.json')));assert.deepEqual(receipt.context,f.subject.context);
+  const mismatch=await f.consumer({MID_RELEASE_IDENTITY_JSON:JSON.stringify({...f.subject.context.releaseIdentity,sourceRunId:601})});assert.throws(()=>mismatch.run());await assert.rejects(readFile(path.join(mismatch.cwd,'dist/index.html')));
+  const signed=f.subject.context.releaseIdentity,t=signed.transport;
+  for(const transport of [
+   {...t,sourceInventorySha256:(t.sourceInventorySha256[0]==='0'?'1':'0')+t.sourceInventorySha256.slice(1)},
+   {...t,sourcePaths:t.sourcePaths+1}
+  ]){
+   const mismatch=await f.consumer({MID_RELEASE_IDENTITY_JSON:JSON.stringify({...signed,transport})});
+   assert.throws(()=>mismatch.run());
+   await assert.rejects(readFile(mismatch.output));
+   await assert.rejects(readFile(path.join(mismatch.cwd,'dist/index.html')));
+  }
+ }finally{await f.cleanup();}
+ });
+
+test('native snapshot GET is exact metadata-sized, ordinary downloads remain web-bounded',async()=>{
+ const calls=[];const bytes=Buffer.from('abc');
+ const api=installerReadApi({exec:(cmd,args,opts)=>{calls.push(opts.maxBuffer);return bytes;}});
+ assert.equal(await api.downloadSnapshot(801,bytes.length),bytes);
+ assert.deepEqual(calls,[bytes.length+1]);
+ await assert.rejects(api.downloadSnapshot(801,4),/SNAPSHOT_ARTIFACT_SIZE/);
+ await assert.rejects(api.downloadSnapshot(801,2),/SNAPSHOT_ARTIFACT_SIZE/);
+ for(const size of [0,-1,'3',NaN,128*1024*1024+1])await assert.rejects(api.downloadSnapshot(801,size),/SNAPSHOT_SIZE/);
+ await assert.rejects(api.downloadSnapshot(0,3),/ARTIFACT_ID/);
+ assert.equal(calls.length,3);
+ assert.equal(await api.download(801),bytes);
+ assert.equal(calls.at(-1),41943041);
+});
+
+test('only typed count deficits on exact native inventory endpoints receive bounded re-reads',async()=>{
+ for(const [p,field]of [['actions/runs/700/attempts/1/jobs?per_page=100','jobs'],['actions/runs/700/artifacts?per_page=100','artifacts']]){
+  const calls=[],waits=[],reports=[],partial={total_count:2,[field]:[{id:1}]},full={total_count:2,[field]:[{id:1},{id:2}]};
+  const api=installerReadApi({exec:(cmd,args)=>{calls.push(args);return Buffer.from(JSON.stringify(calls.length<3?partial:full));},wait:async ms=>waits.push(ms),report:line=>reports.push(line)});
+  assert.deepEqual(await api.get(p),full);assert.equal(calls.length,3);assert.deepEqual(waits,[1000,3000]);
+  assert.ok(calls.every(a=>a.slice(0,5).join(' ')==='api --hostname github.com -X GET'&&a[5]==='repos/MeteoMartini/MID/'+p));
+  assert.equal(reports.length,2);assert.ok(reports.every(l=>/^MID_INSTALLER_REUSE_READ_RETRY_INVENTORY_(JOBS|ARTIFACTS) count=2 rows=1 sample=[12]$/.test(l)));
+ }
+});
+test('persistent count deficit never fabricates completeness and exhausts after exactly three reads',async()=>{
+ const p='actions/runs/700/artifacts?per_page=100',partial={total_count:2,artifacts:[{id:1}]};let calls=0;const waits=[];
+ const api=installerReadApi({exec:()=>{calls++;return Buffer.from(JSON.stringify(partial));},wait:async ms=>waits.push(ms),report:()=>{}});
+ assert.deepEqual(await api.get(p),partial);assert.equal(calls,3);assert.deepEqual(waits,[1000,3000]);assert.ok(incompleteInstallerInventory(p,partial));
+});
+test('duplicates, bad counts, malformed IDs, wrong arrays and non-inventory paths do not acquire a retry',async()=>{
+ for(const value of [
+  {total_count:3,artifacts:[{id:1},{id:1}]},{total_count:100,artifacts:[{id:1}]},{total_count:-1,artifacts:[]},
+  {total_count:2,artifacts:[{id:0}]},{total_count:2,artifacts:[{id:'1'}]},{total_count:2,artifacts:[{}]},
+  {total_count:2,jobs:[{id:1}]},{total_count:0,artifacts:[]},{total_count:1,artifacts:[{id:1},{id:2}]}
+ ]){
+  assert.equal(incompleteInstallerInventory('actions/runs/700/artifacts?per_page=100',value),null);
+  let count=0;const api=installerReadApi({exec:()=>{count++;return Buffer.from(JSON.stringify(value));},wait:async()=>assert.fail('retry'),report:()=>assert.fail('report')});
+  assert.deepEqual(await api.get('actions/runs/700/artifacts?per_page=100'),value);assert.equal(count,1);
+ }
+ for(const p of ['actions/runs/700','actions/runs/700/attempts/1','actions/artifacts/801/zip'])assert.equal(incompleteInstallerInventory(p,{total_count:2,artifacts:[{id:1}]}),null);
+});
+test('actual native consumer authenticates original build after two count-deficit reads without skipping gates',async()=>{
+ const f=await fixture(true);try{
+  const c=await f.consumer({MID_TEST_INVENTORY_DEFICIT_PATH:'actions/runs/700/attempts/1/jobs?per_page=100',MID_TEST_INVENTORY_DEFICIT_COUNT:'2'});c.run();
+  const receipt=JSON.parse(await readFile(path.join(c.temp,'mid-installer-consumer-core-1-700-1/receipt.json')));
+  for(const field of ['signatureVerified','producerReobserved','payloadBytesVerified','sourceInputsVerified'])assert.equal(receipt[field],true);
+  assert.equal(receipt.testResultsReused,false);assert.equal(receipt.releaseAuthorized,false);assert.equal(receipt.state,'VERIFIED_SAME_RUN_BUILD_INSTALLED');
+  const held=await f.consumer({MID_TEST_INVENTORY_DEFICIT_PATH:'actions/runs/700/artifacts?per_page=100',MID_TEST_INVENTORY_DEFICIT_COUNT:'99'});
+  assert.throws(()=>held.run());await assert.rejects(readFile(held.output));await assert.rejects(readFile(path.join(held.cwd,'dist/index.html')));
+ }finally{await f.cleanup();}
 });

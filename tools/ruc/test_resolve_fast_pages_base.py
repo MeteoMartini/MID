@@ -13,7 +13,9 @@ from verify_fast_pages_publish import verify_delivery
 
 from resolve_fast_pages_base import (REPOSITORY, resolve_installer_pages,
                                      CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS,
-                                     CATALOG_SIGNER_JOB, CATALOG_SIGNER_STEPS)
+                                     CATALOG_SIGNER_JOB, CATALOG_SIGNER_STEPS,
+                                     marked_catalog_pages_attempt,
+                                     verified_catalog_only_installer)
 
 STABLE = 'a' * 40
 SOURCE = 'b' * 40
@@ -554,7 +556,9 @@ class InstallerPagesResolverTest(unittest.TestCase):
             admission_job = a.split(f'\n  {admission}:\n', 1)[1].split(f'\n  {name}:\n', 1)[0]
             admission_if = next(line for line in admission_job.splitlines() if line.startswith('    if: '))
             publish_if = next(line for line in publisher.splitlines() if line.startswith('    if: '))
-            self.assertEqual(publish_if, admission_if[:-3] + f" && needs.{admission}.result == 'success' }}}}")
+            mode_guard = " && vars.MID_RUC_DATA_PLANE_MODE != 'independent-v1'"
+            self.assertEqual(publish_if, admission_if.replace(mode_guard, '')[:-3] +
+                             f" && needs.{admission}.result == 'success'" + mode_guard + ' }}')
             expected_sha = 'needs.prepare.outputs.stable_sha' if name == 'publish' else 'needs.qualify_fast.outputs.stable_sha'
             self.assertIn('github.sha == ' + expected_sha, admission_if)
         self.assertIn('ref: ${{ needs.prepare.outputs.stable_sha }}', publish)
@@ -730,7 +734,14 @@ class InstallerPagesResolverTest(unittest.TestCase):
         }]
         if workflow_sha in ('93ec7e7157a9ad98f0505f54ba2bd56f07267461',
                             'dc4cb28eda0c2bd579f5562b44d387c9f7e518f2',
-                            'f19bca35799d1b7402153fccde7c0e74f6fbb18f'):
+                            'f19bca35799d1b7402153fccde7c0e74f6fbb18f',
+                            'be39a205c29eef23481544b38c9b2534be924955',
+                            '276f70cdf8e02c58b58a34c70200ca8b162cfeaf',
+                            '579a89bc1d9c3ef133d59033ca62c35a8fef5655',
+                            '82a850599d9645d89a7b622220000626d54f96a0',
+                            'a62623978b539c9ae1caf5cbb686459a0a1ce698',
+                            'a241273f6ec08b3d69c0efcc4c74813ed4f87379',
+                            'af9cd95a2f5129c87533405a05ff2f97777abeb6'):
             by_name[CATALOG_SIGNER_JOB] = {
                 **make_job(90, CATALOG_SIGNER_JOB), 'conclusion': 'success',
                 'steps': [{'name': name, 'conclusion': 'success'}
@@ -739,6 +750,127 @@ class InstallerPagesResolverTest(unittest.TestCase):
         key = 'actions/runs/2/attempts/1/jobs?per_page=100'
         self.manifest[key] = {'total_count': len(by_name), 'jobs': list(by_name.values())}
         return key, by_name
+
+    def test_marked_current_pages_outcome_distinguishes_masked_retry(self):
+        _, jobs = self.catalog_only_fixture('be39a205c29eef23481544b38c9b2534be924955')
+        def page(n, marker):
+            return {'status': 'completed', 'conclusion': 'success', 'steps': [
+                {'name': f'GitHub-Pages-Deployment · Versuch {n}', 'number': 10,
+                 'status': 'completed', 'conclusion': 'success'},
+                {'name': 'Erfolgreichen Pages-Versuch markieren', 'number': 11,
+                 'status': 'completed', 'conclusion': marker},
+            ]}
+        first, second, third = (jobs[f'MID auf GitHub Pages veröffentlichen · Versuch {n}']
+                                for n in range(1, 4))
+        first.update(page(1, 'skipped'))
+        first['steps'][0]['conclusion'] = 'skipped'
+        second.update(page(2, 'success'))
+        third.update(status='completed', conclusion='skipped', steps=[])
+        jobs['Pages-Retry abkühlen · 1']['conclusion'] = 'success'
+        jobs['Pages-Retry abkühlen · 2']['conclusion'] = 'skipped'
+        self.assertIs(marked_catalog_pages_attempt(jobs), second)
+        first['steps'][1]['conclusion'] = 'success'
+        self.assertIsNone(marked_catalog_pages_attempt(jobs))
+        first['steps'][1]['conclusion'] = 'skipped'
+        self.assertIs(marked_catalog_pages_attempt(jobs), second)
+        first['steps'][0]['conclusion'] = 'success'
+        self.assertIsNone(marked_catalog_pages_attempt(jobs))
+        first['steps'][0]['conclusion'] = 'skipped'
+        second['steps'].pop()
+        self.assertIsNone(marked_catalog_pages_attempt(jobs))
+
+    def test_current_catalog_only_entrypoint_binds_marked_pages_winner(self):
+        # Exercise the .603+ admission branch, not the historical .518 fixture.
+        # An actually failed Pages job is deliberately not catalogue-only recovery.
+        profiles = ('f19bca35799d1b7402153fccde7c0e74f6fbb18f',
+                    'be39a205c29eef23481544b38c9b2534be924955',
+                    '276f70cdf8e02c58b58a34c70200ca8b162cfeaf',
+                            '579a89bc1d9c3ef133d59033ca62c35a8fef5655',
+                            '82a850599d9645d89a7b622220000626d54f96a0',
+                            'a62623978b539c9ae1caf5cbb686459a0a1ce698',
+                            'a241273f6ec08b3d69c0efcc4c74813ed4f87379',
+                            'af9cd95a2f5129c87533405a05ff2f97777abeb6')
+        cases = ('valid_skipped_deploy', 'wrong_selected_job', 'missing_marker',
+                 'double_winner', 'genuine_failed_earlier_job', 'later_execution',
+                 'wrong_cooldown', 'foreign_profile', 'worker_failure')
+        for workflow_sha in profiles:
+            for case in cases:
+                with self.subTest(workflow_sha=workflow_sha, case=case):
+                    self.setUp()
+                    key, jobs = self.catalog_only_fixture(workflow_sha)
+                    self.manifest['commits/' + STABLE]['commit']['message'] = 'Install MID v0.9.85.603'
+
+                    def page(n, deploy, marker):
+                        return {'status': 'completed', 'conclusion': 'success', 'steps': [
+                            {'name': f'GitHub-Pages-Deployment · Versuch {n}', 'number': 10,
+                             'status': 'completed', 'conclusion': deploy},
+                            {'name': 'Erfolgreichen Pages-Versuch markieren', 'number': 11,
+                             'status': 'completed', 'conclusion': marker},
+                        ]}
+
+                    first, second, third = (
+                        jobs[f'MID auf GitHub Pages veröffentlichen · Versuch {n}']
+                        for n in range(1, 4))
+                    first.update(page(1, 'skipped', 'skipped'))
+                    second.update(page(2, 'success', 'success'))
+                    third.update(status='completed', conclusion='skipped', steps=[])
+                    jobs['Pages-Retry abkühlen · 1']['conclusion'] = 'success'
+                    jobs['Pages-Retry abkühlen · 2']['conclusion'] = 'skipped'
+                    selected = second
+                    if case == 'wrong_selected_job':
+                        selected = first
+                    elif case == 'missing_marker':
+                        second['steps'].pop()
+                    elif case == 'double_winner':
+                        first.update(page(1, 'success', 'success'))
+                    elif case == 'genuine_failed_earlier_job':
+                        first.update(page(1, 'failure', 'skipped'))
+                        first['conclusion'] = 'failure'
+                    elif case == 'later_execution':
+                        third.update(page(3, 'skipped', 'skipped'))
+                    elif case == 'wrong_cooldown':
+                        jobs['Pages-Retry abkühlen · 1']['conclusion'] = 'skipped'
+                    elif case == 'foreign_profile':
+                        self.manifest['contents/.github/workflows/install-mid.yml?ref=' + SOURCE]['sha'] = 'f' * 40
+                    elif case == 'worker_failure':
+                        jobs['Geprüften MID-Worker sicher automatisch veröffentlichen']['conclusion'] = 'failure'
+
+                    receipt = verified_catalog_only_installer(
+                        self.manifest.__getitem__, self.manifest['actions/runs/2'],
+                        selected, STABLE, SOURCE, True)
+                    if case == 'valid_skipped_deploy':
+                        self.assertEqual(receipt, (key, self.manifest[key]))
+                    else:
+                        self.assertIsNone(receipt)
+
+    def test_native_setup_node_profile_is_exact_pin_only_and_keeps_history(self):
+        old_pin = b'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0'
+        new_pin = b'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0'
+        staged = (Path(__file__).resolve().parents[2] /
+                  'tools/ci/fixtures/native-install-mid-before-data-plane.yml').read_bytes()
+        original = staged.replace(new_pin, old_pin)
+        successor = original.replace(old_pin, new_pin)
+
+        def blob(data):
+            return hashlib.sha1(f'blob {len(data)}\0'.encode() + data).hexdigest()
+
+        self.assertEqual(blob(original), 'be39a205c29eef23481544b38c9b2534be924955')
+        self.assertEqual(original.count(old_pin), 6)
+        self.assertEqual(blob(successor), '276f70cdf8e02c58b58a34c70200ca8b162cfeaf')
+        self.assertEqual(successor.count(new_pin), 6)
+        self.assertEqual(successor.replace(new_pin, old_pin), original)
+        self.assertIn(staged, (original, successor))
+        for data in (original, successor):
+            self.assertIn(blob(data), CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS)
+        for before, after in ((new_pin, old_pin),
+                              (b'contents: read', b'contents: write'),
+                              (b'node-version: 22.23.5', b'node-version: 24'),
+                              (b'queue: max', b'queue: 1')):
+            with self.subTest(before=before):
+                self.assertIn(before, successor)
+                changed = successor.replace(before, after, 1)
+                self.assertNotEqual(changed, successor)
+                self.assertNotIn(blob(changed), CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS)
 
     def test_catalog_only_failure_can_underpin_exact_promoted_pages(self):
         for workflow_sha in CATALOG_ONLY_INSTALLER_WORKFLOW_SHAS:
@@ -749,7 +881,14 @@ class InstallerPagesResolverTest(unittest.TestCase):
                                  23 if workflow_sha in (
                                      '93ec7e7157a9ad98f0505f54ba2bd56f07267461',
                                      'dc4cb28eda0c2bd579f5562b44d387c9f7e518f2',
-                            'f19bca35799d1b7402153fccde7c0e74f6fbb18f') else 22)
+                            'f19bca35799d1b7402153fccde7c0e74f6fbb18f',
+                            'be39a205c29eef23481544b38c9b2534be924955',
+                            '276f70cdf8e02c58b58a34c70200ca8b162cfeaf',
+                            '579a89bc1d9c3ef133d59033ca62c35a8fef5655',
+                            '82a850599d9645d89a7b622220000626d54f96a0',
+                            'a62623978b539c9ae1caf5cbb686459a0a1ce698',
+                            'a241273f6ec08b3d69c0efcc4c74813ed4f87379',
+                            'af9cd95a2f5129c87533405a05ff2f97777abeb6') else 22)
                 self.assertEqual(self.resolve()['artifact_id'], 4)
 
     def test_signed_catalog_profile_never_accepts_another_graph_or_unverified_signer(self):
@@ -760,7 +899,14 @@ class InstallerPagesResolverTest(unittest.TestCase):
                 (profile, case)
                 for profile in ('93ec7e7157a9ad98f0505f54ba2bd56f07267461',
                                 'dc4cb28eda0c2bd579f5562b44d387c9f7e518f2',
-                            'f19bca35799d1b7402153fccde7c0e74f6fbb18f')
+                            'f19bca35799d1b7402153fccde7c0e74f6fbb18f',
+                            'be39a205c29eef23481544b38c9b2534be924955',
+                            '276f70cdf8e02c58b58a34c70200ca8b162cfeaf',
+                            '579a89bc1d9c3ef133d59033ca62c35a8fef5655',
+                            '82a850599d9645d89a7b622220000626d54f96a0',
+                            'a62623978b539c9ae1caf5cbb686459a0a1ce698',
+                            'a241273f6ec08b3d69c0efcc4c74813ed4f87379',
+                            'af9cd95a2f5129c87533405a05ff2f97777abeb6')
                 for case in cases):
             with self.subTest(workflow_sha=workflow_sha, case=case):
                 self.setUp()

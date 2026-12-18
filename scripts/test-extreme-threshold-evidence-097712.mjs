@@ -5,6 +5,7 @@ import vm from 'node:vm';
 const worker=fs.readFileSync('worker-src/25-dach-extreme-outlook.js','utf8');
 const direct=fs.readFileSync('src/extremeWeatherOutlookDirect.generated.js','utf8');
 const areas=fs.readFileSync('src/extremeOutlookModelledAreas.ts','utf8');
+const signals=fs.readFileSync('src/extremeWeatherOutlook.ts','utf8');
 const panel=fs.readFileSync('src/ExtremeWeatherOutlookPanel.tsx','utf8');
 
 for(const [label,source] of [['worker',worker],['direct',direct]]){
@@ -22,9 +23,11 @@ for(const [label,source] of [['worker',worker],['direct',direct]]){
   assert.ok(source.includes("rain:{unit:'mm',windows:[1,6,24],levels:[{intensity:1,values:{1:15,6:20,24:40}},{intensity:2,values:{1:25,6:35,24:60}},{intensity:3,values:{1:40,6:60,24:90}},{intensity:4,values:{1:60,6:90,24:140}}]}"),`${label}: rain I1-I4 threshold contract changed unexpectedly`);
 }
 
-assert.ok(areas.includes('metrics[`rain${levelKey}WindowHours`]'),'Contour rain threshold must use evidence of the contour intensity.');
-assert.ok(areas.includes('metrics[`snow${levelKey}WindowHours`]'),'Contour snow threshold must use evidence of the contour intensity.');
-assert.ok(areas.includes('metrics[`wind${levelKey}Mean`]'),'Contour wind signal must use evidence of the contour intensity.');
+assert.ok(areas.includes('return extremeThresholdMetricsForSignal(data.thresholds,signal,intensity,probability)'),'Contour metadata must call the same actual level resolver as hit targets.');
+assert.ok(signals.includes("signal.hazard==='rain'||signal.hazard==='snow'")&&signals.includes('evidencePositiveHours(metrics[`${kind}${levelKey}WindowHours`])'),'Rain and snow thresholds must use evidence of the selected contour intensity.');
+for(const token of ["metrics.rainMm=levelEvidence(kind,'Mean','rainMm')","metrics.snowCm=levelEvidence(kind,'Mean','snowCm')","metrics.gustKmh=levelEvidence('wind','Mean','gustKmh')"])
+ assert.ok(signals.includes(token),`Selected-level model evidence missing in shared resolver: ${token}`);
+assert.ok(signals.includes('metrics:extremeThresholdMetricsForSignal(thresholds,signal,intensity,probability)'),'Resolved hit-target intensity and metrics must stay bound together.');
 assert.ok(panel.includes("function evidenceSourceLabel"),'UI evidence-source label missing.');
 assert.ok(panel.includes('EPS-Streuung Akkumulation'),'Rain EPS spread must be visible in detail.');
 assert.ok(panel.includes('Eintrittswahrscheinlichkeit'),'I/P relationship must be explicit in detail.');

@@ -1,3 +1,4 @@
+import '../tools/ci/successor-recheck-native.test.mjs';
 import {spawnSync} from 'node:child_process';
 import {access,readdir,readFile as readRepositoryFile} from 'node:fs/promises';
 import {classifyReleaseFailure} from '../tools/ci/release-self-heal-classify.mjs';
@@ -435,6 +436,9 @@ test('trusted bot never repackages another SHA after approved merge or stale Sou
  assert.match(canonical,/if \[ "\$current_main" != "\$merge_sha" \]/);
  const dispatch=canonical.split('      - name: Bewährten MID-Installer explizit starten\n')[1].split('      - name:')[0];
  const script=dispatch.split('        run: |\n')[1].split('          {\n')[0];
+ // Exercise the Legacy shell fixture under both an ordinary and a native host.
+ // Only this synthetic child receives Legacy context; real dispatch guards stay intact.
+ for(const hostEnv of [process.env,{...process.env,MID_RELEASE_TRANSPORT:'git-tree-v2',MID_RELEASE_IDENTITY_JSON:'outer-production-identity'}])
  for(const [mode,sha,status,writes] of [['converges',a,0,1],['drift',a,1,0],['invalid','bad',1,0]]){
   const mock=[
    'reads=0',
@@ -452,7 +456,7 @@ test('trusted bot never repackages another SHA after approved merge or stale Sou
    'jq() { echo 123; }',
   ].join('\n');
   const result=spawnSync('bash',['-c',mock+'\n'+script],{
-   encoding:'utf8',env:{...process.env,MODE:mode,EXPECTED_PACKAGE_SHA:sha,OTHER_SHA:b,GITHUB_REPOSITORY:'MeteoMartini/MID'},
+   encoding:'utf8',env:{...hostEnv,MID_RELEASE_TRANSPORT:'legacy-zip-v1',MID_RELEASE_IDENTITY_JSON:'',MODE:mode,EXPECTED_PACKAGE_SHA:sha,OTHER_SHA:b,GITHUB_REPOSITORY:'MeteoMartini/MID'},
   });
   assert.equal(result.status,status,mode+': '+result.stderr);
   if(mode==='invalid') assert.doesNotMatch(result.stderr,/UNEXPECTED_API/);
@@ -461,7 +465,7 @@ test('trusted bot never repackages another SHA after approved merge or stale Sou
  }
  assert.doesNotMatch(canonical,/Release-Paket wird aus dem neuesten main-Stand neu erzeugt/);
 });
-test('installer dispatch must pin expected release ZIP SHA while manual workflow stays optional',async()=>{
+test('installer dispatch pins each typed transport while preserving optional legacy input',async()=>{
  const bot=await readRepositoryFile(new URL('../ci/github/workflows/agent-source-release.yml',import.meta.url),'utf8');
  const installer=await readRepositoryFile(new URL('../ci/github/workflows/install-mid.yml',import.meta.url),'utf8');
  const installerActive=await readRepositoryFile(new URL('../.github/workflows/install-mid.yml',import.meta.url),'utf8');
@@ -471,7 +475,19 @@ test('installer dispatch must pin expected release ZIP SHA while manual workflow
  assert.match(adapter,/inputs:\{expected_package_sha:zip\}/);
  assert.match(installer,/expected_package_sha:/);
  assert.match(installer,/required: false/);
- assert.match(installer,/if: github\.event_name == 'workflow_dispatch' && inputs\.expected_package_sha != ''/);
+ const transport=JSON.parse(await readRepositoryFile(new URL('../tools/ci/release-transport-policy.json',import.meta.url),'utf8')).transport;
+ if(transport==='git-tree-v2'){
+  assert.match(installer,/if: github\.event_name == 'workflow_dispatch' && inputs\.source_transport != 'git-tree-v2' && inputs\.expected_package_sha != ''/);
+  assert.match(installer,/expected_event_sha:/);
+  const materializer=await readRepositoryFile(new URL('../tools/ci/native-installer-source.mjs',import.meta.url),'utf8');
+  assert.ok(materializer.includes('inputs.expected_event_sha!==env.GITHUB_SHA'),'native event pin must be enforced by the actual input validator');
+  assert.match(installer,/if: inputs\.source_transport == 'git-tree-v2'/);
+  const native=await readRepositoryFile(new URL('../tools/ci/native-installer-dispatch.mjs',import.meta.url),'utf8');
+  assert.ok(native.includes("source_transport:'git-tree-v2',expected_event_sha:identity.mergeSha,release_identity:JSON.stringify(identity)"));
+ }else{
+  assert.equal(transport,'legacy-zip-v1');
+  assert.match(installer,/if: github\.event_name == 'workflow_dispatch' && inputs\.expected_package_sha != ''/);
+ }
  assert.match(installer,/\[ "\$EXPECTED_PACKAGE_SHA" != "\$EVENT_SHA" \]/);
 });
 // Native jq tests validate the actual workflow predicates, not a JS stand-in.

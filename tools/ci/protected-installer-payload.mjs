@@ -1,14 +1,22 @@
 // Read-only cross-stage payload comparison; no reuse or execution authority.
+import {validateReleaseIdentity} from './git-native-shadow/release-identity-v2.mjs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {sameCompletedInstallerAttempt} from './release-reservation-observation.mjs';
 import {inspectInstallerJobObservation} from './release-chain-integrity.mjs';
 import {validateManifest} from './build-parity.mjs';
-const RID=1305110795, SHA=/^[a-f0-9]{40}$/, HASH=/^[a-f0-9]{64}$/, ZIP_MAX=41943040;
+const RID=1305110795, SHA=/^[a-f0-9]{40}$/, HASH=/^[a-f0-9]{64}$/;
+// Full source + generated iOS + web snapshot, not a standalone web payload.
+export const INSTALLER_SNAPSHOT_MAX=128*1024*1024;
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const fail=s=>{throw Error('MID_PROTECTED_AB_INSTALLER_'+s)};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const pos=n=>Number.isSafeInteger(n)&&n>0;
+// Bound each native GET to the verified metadata size, not the global ceiling.
+export function installerSnapshotMaxBuffer(size){
+ if(!pos(size)||size>INSTALLER_SNAPSHOT_MAX)fail('SNAPSHOT_SIZE');
+ return size+1;
+}
 const canonicalTime=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(Date.parse(s)).toISOString()===s.replace(/(\d\d:\d\d:\d\d)Z$/,'$1.000Z');
 // Strict adapter for native GitHub Actions REST timestamps only.
 // Preserve reported precision: seconds stay seconds, explicit ms stay exact.
@@ -41,15 +49,17 @@ export function installerBuildTimeWithinStep(built,start,end){
  return t>=a&&(end.includes('.')?t<=b:t<b+1000);
 }
 export function inspectPromotedInstallerPayload({run,attempt,jobs,artifacts},trigger,{version}={}){
- if(trigger?.schema!=='mid.protected-promotion-trigger.v1'||!SHA.test(trigger.packageSha??'')||!SHA.test(trigger.stableSha??'')||!pos(trigger.installerRunId)||!pos(trigger.installerAttempt)||run?.id!==trigger.installerRunId||attempt?.id!==run.id||run.run_attempt!==trigger.installerAttempt||attempt.run_attempt!==run.run_attempt||!sameCompletedInstallerAttempt(run,attempt,trigger.packageSha))fail('RUN');
- const gates=inspectInstallerJobObservation(attempt,jobs,{version});
+ const native=trigger?.schema==='mid.protected-promotion-trigger.v2';
+ const eventSha=installerSnapshotEvent(trigger);
+ if(!['mid.protected-promotion-trigger.v1','mid.protected-promotion-trigger.v2'].includes(trigger?.schema)||!SHA.test(eventSha)||!SHA.test(trigger.stableSha??'')||!pos(trigger.installerRunId)||!pos(trigger.installerAttempt)||run?.id!==trigger.installerRunId||attempt?.id!==run.id||run.run_attempt!==trigger.installerAttempt||attempt.run_attempt!==run.run_attempt||!sameCompletedInstallerAttempt(run,attempt,eventSha))fail('RUN');
+ const gates=inspectInstallerJobObservation(attempt,jobs,{version,...(native?{releaseIdentity:trigger.releaseIdentity}:{})});
  if(gates.releaseAuthorized!==false||gates.jobCount!==jobs.total_count||![1,2,3].includes(gates.pagesAttempt))fail('GATES');
  const core=jobs.jobs.filter(j=>j.name==='Release-Core, Build, Audit und iOS prüfen');
  if(core.length!==1)fail('CORE');
  const job=core[0];
  if(!Array.isArray(job.steps)||job.steps.some(s=>!s||typeof s!=='object'||Array.isArray(s)))fail('CORE');
  const steps=job.steps.map(s=>({...s,started_at:canonicalInstallerApiTime(s.started_at),completed_at:canonicalInstallerApiTime(s.completed_at)}));
- if(!pos(job.id)||job.run_id!==run.id||job.run_attempt!==run.run_attempt||job.head_sha!==trigger.packageSha||job.status!=='completed'||job.conclusion!=='success'||!canonicalInstallerApiTime(job.started_at)||!canonicalInstallerApiTime(job.completed_at)||Date.parse(job.started_at)>Date.parse(job.completed_at)||!Array.isArray(steps)||new Set(steps.map(s=>s.number)).size!==steps.length||new Set(steps.map(s=>s.name)).size!==steps.length)fail('CORE');
+ if(!pos(job.id)||job.run_id!==run.id||job.run_attempt!==run.run_attempt||job.head_sha!==eventSha||job.status!=='completed'||job.conclusion!=='success'||!canonicalInstallerApiTime(job.started_at)||!canonicalInstallerApiTime(job.completed_at)||Date.parse(job.started_at)>Date.parse(job.completed_at)||!Array.isArray(steps)||new Set(steps.map(s=>s.number)).size!==steps.length||new Set(steps.map(s=>s.name)).size!==steps.length)fail('CORE');
  let last=0;
  for(const n of ['Event, Manifest, Archiv und alle Dateien verifizieren','Lockfile und npm-Registry prüfen','Abhängigkeiten reproduzierbar installieren','Produktionsabhängigkeiten auf hohe Risiken prüfen','Gemeinsame MID-Build-Eingaben laden','Produktionsbuild und Worker-Syntax verifizieren','Geprüften Web-Build in die Capacitor-iOS-Hülle übernehmen','SHA-gebundenen Snapshot packen','Unveränderlichen Snapshot übertragen']){
   const z=steps.find(s=>s.name===n);
@@ -60,9 +70,22 @@ export function inspectPromotedInstallerPayload({run,attempt,jobs,artifacts},tri
  const matching=artifacts.artifacts.filter(a=>a.name==='mid-built-'+run.id+'-'+run.run_attempt);
  if(matching.length!==1)fail('ARTIFACT');
  const a=matching[0],w=a.workflow_run,upload=steps.find(s=>s.name==='Unveränderlichen Snapshot übertragen'),createdAt=canonicalInstallerApiTime(a.created_at);
- if(!pos(a.id)||a.expired!==false||!/^sha256:[a-f0-9]{64}$/.test(a.digest??'')||!pos(a.size_in_bytes)||a.size_in_bytes>ZIP_MAX||w?.id!==run.id||w.repository_id!==RID||w.head_repository_id!==RID||w.head_branch!=='main'||w.head_sha!==trigger.packageSha||!createdAt||Date.parse(createdAt)<Date.parse(upload.started_at)||Date.parse(createdAt)>Date.parse(upload.completed_at))fail('ARTIFACT');
+ if(!pos(a.id)||a.expired!==false||!/^sha256:[a-f0-9]{64}$/.test(a.digest??'')||!pos(a.size_in_bytes)||a.size_in_bytes>INSTALLER_SNAPSHOT_MAX||w?.id!==run.id||w.repository_id!==RID||w.head_repository_id!==RID||w.head_branch!=='main'||w.head_sha!==eventSha||!createdAt||Date.parse(createdAt)<Date.parse(upload.started_at)||Date.parse(createdAt)>Date.parse(upload.completed_at))fail('ARTIFACT');
  const build=steps.find(s=>s.name==='Produktionsbuild und Worker-Syntax verifizieren');
- return {id:a.id,name:a.name,digest:a.digest,size:a.size_in_bytes,jobId:job.id,runId:run.id,attempt:run.run_attempt,packageSha:trigger.packageSha,buildStartedAt:build.started_at,buildCompletedAt:build.completed_at};
+ return {id:a.id,name:a.name,digest:a.digest,size:a.size_in_bytes,jobId:job.id,runId:run.id,attempt:run.run_attempt,...(native?{eventSha,releaseIdentity:trigger.releaseIdentity}:{packageSha:eventSha}),buildStartedAt:build.started_at,buildCompletedAt:build.completed_at};
+}
+// A native snapshot binds the event and full typed identity; it never exposes a
+// merge commit through the historical packageSha field.
+export function installerSnapshotEvent(meta){
+ if(meta?.schema==='mid.protected-promotion-trigger.v1'&&(Object.hasOwn(meta,'eventSha')||Object.hasOwn(meta,'releaseIdentity'))||meta?.schema==='mid.protected-promotion-trigger.v2'&&(!Object.hasOwn(meta,'eventSha')||!Object.hasOwn(meta,'releaseIdentity')||Object.hasOwn(meta,'packageSha')))fail('SNAPSHOT_IDENTITY');
+ if(Object.hasOwn(meta??{},'eventSha')||Object.hasOwn(meta??{},'releaseIdentity')){
+  if(Object.hasOwn(meta,'packageSha'))fail('SNAPSHOT_IDENTITY');
+  validateReleaseIdentity(meta.releaseIdentity);
+  if(meta.releaseIdentity.transport.kind!=='git-tree-v2'||meta.eventSha!==meta.releaseIdentity.transport.eventSha)fail('SNAPSHOT_IDENTITY');
+  return meta.eventSha;
+ }
+ if(!SHA.test(meta?.packageSha??''))fail('SNAPSHOT_IDENTITY');
+ return meta.packageSha;
 }
 // Verify every regular member in a bounded stream, never extract or execute.
 const archiveReader=String.raw`
@@ -83,14 +106,14 @@ class Limited:
   b=self.f.read(n)
   self.remaining-=len(b)
   return b
-raw=sys.stdin.buffer.read(41943041)
-assert 0<len(raw)<=41943040
+raw=sys.stdin.buffer.read(${INSTALLER_SNAPSHOT_MAX+1})
+assert 0<len(raw)<=${INSTALLER_SNAPSHOT_MAX}
 with zipfile.ZipFile(io.BytesIO(raw)) as z:
  infos=z.infolist()
  assert len(infos)==2 and {i.filename for i in infos}=={'manifest.json','release.tar.gz'}
  for i in infos:
   assert i.filename==i.orig_filename and not i.is_dir() and not(i.flag_bits&1) and stat.S_IFMT(i.external_attr>>16) in (0,stat.S_IFREG) and i.compress_type in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED)
-  assert 0<i.file_size<=(8388608 if i.filename=='manifest.json' else 41943040)
+  assert 0<i.file_size<=(8388608 if i.filename=='manifest.json' else ${INSTALLER_SNAPSHOT_MAX})
  mb=z.read('manifest.json'); archive=z.read('release.tar.gz')
 meta=json.loads(mb.decode('utf-8',errors='strict'),object_pairs_hook=unique)
 assert type(meta) is dict and set(meta)=={'schema','event','archiveSha256','files'} and type(meta['schema']) is int and meta['schema']==1 and meta['event']==sys.argv[1] and meta['archiveSha256']==h(archive)
@@ -148,20 +171,20 @@ if include_source:
 print(json.dumps(result,separators=(',',':')))
 `;
 export function parseInstallerSnapshot(raw,meta,invoke=execFileSync){
- if(!Buffer.isBuffer(raw)||raw.length!==meta.size||raw.length>ZIP_MAX||'sha256:'+hash(raw)!==meta.digest||!SHA.test(meta.packageSha??''))fail('ARCHIVE_DIGEST');
- try{return JSON.parse(invoke('python3',['-I','-S','-c',archiveReader,meta.packageSha],{input:raw,encoding:'utf8',timeout:45000,maxBuffer:2097152,stdio:['pipe','pipe','pipe']}));}
+ if(!Buffer.isBuffer(raw)||raw.length!==meta.size||raw.length>INSTALLER_SNAPSHOT_MAX||'sha256:'+hash(raw)!==meta.digest||!SHA.test(installerSnapshotEvent(meta)))fail('ARCHIVE_DIGEST');
+ try{return JSON.parse(invoke('python3',['-I','-S','-c',archiveReader,installerSnapshotEvent(meta)],{input:raw,encoding:'utf8',timeout:45000,maxBuffer:2097152,stdio:['pipe','pipe','pipe']}));}
  catch{fail('ARCHIVE_CONTENT');}
 }
 // Same bounded original archive parser, additionally exposing verified source
 // hashes/modes for the isolated Installer signer; never extracts application code.
 export function parseInstallerSourceSnapshot(raw,meta,invoke=execFileSync){
- if(!Buffer.isBuffer(raw)||raw.length!==meta.size||raw.length>ZIP_MAX||'sha256:'+hash(raw)!==meta.digest||!SHA.test(meta.packageSha??''))fail('ARCHIVE_DIGEST');
- try{return JSON.parse(invoke('python3',['-I','-S','-c',archiveReader,meta.packageSha,'source-inputs'],{input:raw,encoding:'utf8',timeout:45000,maxBuffer:8388608,stdio:['pipe','pipe','pipe']}));}
+ if(!Buffer.isBuffer(raw)||raw.length!==meta.size||raw.length>INSTALLER_SNAPSHOT_MAX||'sha256:'+hash(raw)!==meta.digest||!SHA.test(installerSnapshotEvent(meta)))fail('ARCHIVE_DIGEST');
+ try{return JSON.parse(invoke('python3',['-I','-S','-c',archiveReader,installerSnapshotEvent(meta),'source-inputs'],{input:raw,encoding:'utf8',timeout:45000,maxBuffer:8388608,stdio:['pipe','pipe','pipe']}));}
  catch{fail('ARCHIVE_CONTENT');}
 }
 export function comparePromotedInstallerPayload(seed,parsed,meta,version){
  validateManifest(seed);
- if(!parsed||!HASH.test(parsed.snapshotManifestSha256??'')||!HASH.test(parsed.snapshotArchiveSha256??'')||!pos(parsed.snapshotFiles)||parsed.snapshotFiles>30000||!Array.isArray(parsed.files)||parsed.files.length!==seed.files.length||parsed.snapshotFiles<parsed.files.length||typeof parsed.identityRaw!=='string'||parsed.identityRaw.length>65536||!SHA.test(meta.packageSha??'')||seed.inputs.sourceSha===meta.packageSha||version!==seed.identity.version)fail('PAYLOAD_CONTEXT');
+ if(!parsed||!HASH.test(parsed.snapshotManifestSha256??'')||!HASH.test(parsed.snapshotArchiveSha256??'')||!pos(parsed.snapshotFiles)||parsed.snapshotFiles>30000||!Array.isArray(parsed.files)||parsed.files.length!==seed.files.length||parsed.snapshotFiles<parsed.files.length||typeof parsed.identityRaw!=='string'||parsed.identityRaw.length>65536||!SHA.test(installerSnapshotEvent(meta))||seed.inputs.sourceSha===installerSnapshotEvent(meta)||version!==seed.identity.version)fail('PAYLOAD_CONTEXT');
  const expected=new Map(seed.files.map(f=>[f.path,f]));
  const actual=new Map();
  for(const x of parsed.files){
@@ -172,12 +195,12 @@ export function comparePromotedInstallerPayload(seed,parsed,meta,version){
  }
  if(actual.size!==expected.size)fail('PAYLOAD_INVENTORY');
  let identity;try{identity=JSON.parse(parsed.identityRaw);}catch{fail('IDENTITY');}
- if(!identity||Object.keys(identity).sort().join(',')!=='assetCount,assetsSha256,builtAtUtc,schema,sourceGitSha,version'||JSON.stringify(identity,null,2)+'\n'!==parsed.identityRaw||identity.schema!=='mid.web-build-identity.v1'||identity.sourceGitSha!==meta.packageSha||identity.version!==version||identity.assetCount!==seed.identity.assetCount||identity.assetsSha256!==seed.identity.assetsSha256||!canonicalTime(identity.builtAtUtc)||new Date(Date.parse(identity.builtAtUtc)).toISOString()!==identity.builtAtUtc||!installerBuildTimeWithinStep(identity.builtAtUtc,meta.buildStartedAt,meta.buildCompletedAt))fail('IDENTITY');
+ if(!identity||Object.keys(identity).sort().join(',')!=='assetCount,assetsSha256,builtAtUtc,schema,sourceGitSha,version'||JSON.stringify(identity,null,2)+'\n'!==parsed.identityRaw||identity.schema!=='mid.web-build-identity.v1'||identity.sourceGitSha!==installerSnapshotEvent(meta)||identity.version!==version||identity.assetCount!==seed.identity.assetCount||identity.assetsSha256!==seed.identity.assetsSha256||!canonicalTime(identity.builtAtUtc)||new Date(Date.parse(identity.builtAtUtc)).toISOString()!==identity.builtAtUtc||!installerBuildTimeWithinStep(identity.builtAtUtc,meta.buildStartedAt,meta.buildCompletedAt))fail('IDENTITY');
  const id=actual.get('mid-build-identity.json'),oldId=expected.get('mid-build-identity.json');
  if(!id||hash(parsed.identityRaw)!==id.sha256||Buffer.byteLength(parsed.identityRaw)!==id.bytes||id.sha256===oldId.sha256)fail('IDENTITY_BYTES');
  return {schema:'mid.protected-installer-payload-observation.v1',artifact:meta,snapshotManifestSha256:parsed.snapshotManifestSha256,snapshotArchiveSha256:parsed.snapshotArchiveSha256,snapshotFiles:parsed.snapshotFiles,comparedFiles:actual.size,identicalPayloadFiles:actual.size-1,sourceIdentity:seed.identity,installerIdentity:identity,sourceIdentitySha256:oldId.sha256,installerIdentitySha256:id.sha256,payloadBytesEquivalent:true,fullArtifactBytesEquivalent:false,inputParityVerified:false,executionReuseAuthorized:false,reuseAuthorized:false,releaseAuthorized:false};
 }
-export async function collectPromotedInstallerPayload({trigger,seed,version,get,download,invoke=execFileSync,maxArchiveBytes=ZIP_MAX}){
+export async function collectPromotedInstallerPayload({trigger,seed,version,get,download,invoke=execFileSync,maxArchiveBytes=INSTALLER_SNAPSHOT_MAX}){
  const path='actions/runs/'+trigger.installerRunId,ap=path+'/attempts/'+trigger.installerAttempt;
  const snapshot=async()=>{
   const [run,attempt,jobs,artifacts]=await Promise.all([path,ap,ap+'/jobs?per_page=100',path+'/artifacts?per_page=100'].map(get));
@@ -185,7 +208,7 @@ export async function collectPromotedInstallerPayload({trigger,seed,version,get,
  };
  const before=await snapshot(),meta=inspectPromotedInstallerPayload(before,trigger,{version});
  if(!Number.isSafeInteger(maxArchiveBytes)||maxArchiveBytes<1||meta.size>maxArchiveBytes)fail('TOTAL_DOWNLOAD_LIMIT');
- const parsed=parseInstallerSnapshot(await download(meta.id),meta,invoke);
+ const parsed=parseInstallerSnapshot(await download(meta.id,meta.size),meta,invoke);
  const report=comparePromotedInstallerPayload(seed,parsed,meta,version);
  const after=await snapshot();
  if(!same(before,after)||!same(meta,inspectPromotedInstallerPayload(after,trigger,{version})))fail('READBACK_DRIFT');

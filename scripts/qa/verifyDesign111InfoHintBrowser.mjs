@@ -50,6 +50,15 @@ try{
    },id,{timeout:5000});
    const box=await dialog.boundingBox();
    assert.ok(box&&box.x>=-1&&box.y>=-1&&box.x+box.width<=width+1&&box.y+box.height<=height+1,'Portal outside viewport');
+   const closeControl=dialog.getByRole('button',{name:'Schließen',exact:true});
+   const closeBox=await closeControl.boundingBox();
+   assert.ok(closeBox&&closeBox.height>=44,'Default close control must be visible and at least 44px high');
+   await closeControl.click();
+   await dialog.waitFor({state:'hidden'});
+   assert.equal(await first.getAttribute('aria-controls'),null,'Default close control must dismiss the dialog');
+   await first.click();
+   await dialog.waitFor({state:'visible'});
+   assert.equal(await first.getAttribute('aria-controls'),id,'Default close/reopen preserves the controlled dialog identity');
    await page.evaluate(()=>window.__midInfoHintQaRerender?.());
    await page.waitForFunction(()=>document.querySelector('.qa-shell')?.getAttribute('data-render-revision')==='1');
    assert.equal(await first.getAttribute('aria-controls'),id,'Dialog ID drift on parent rerender');
@@ -89,7 +98,7 @@ try{
    const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1||document.body.scrollWidth>innerWidth+1);
    assert.equal(overflow,false,'Fixture overflow');
    assert.deepEqual(errors,[],'Browser exceptions');
-   report.cases.push({width,height,theme,uniqueId,escape,focusRestored,keyboard,outsidePointer,overflow});
+   report.cases.push({width,height,theme,uniqueId,defaultClose:true,closeControlHeight:closeBox.height,escape,focusRestored,keyboard,outsidePointer,overflow});
   }finally{await context.close()}
  }
  assert.equal(report.cases.length,8);

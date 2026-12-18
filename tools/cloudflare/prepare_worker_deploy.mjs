@@ -1,4 +1,4 @@
-import {appendFile,chmod,mkdtemp,writeFile} from 'node:fs/promises';
+import {appendFile,chmod,mkdtemp,writeFile,readFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -116,6 +116,38 @@ const config={
  ...(settings?.limits&&typeof settings.limits==='object'?{limits:settings.limits}:{}),
  ...mapped.config
 };
+if(process.env.MID_RUC_DATA_PLANE_MODE==='independent-v1'){
+ const authority=JSON.parse(await readFile('contracts/ruc-data-publisher.json','utf8'));
+ if(authority.activationQualified!==true||authority.repository!=='MeteoMartini/MID-Data'||!/^[a-f0-9]{40}$/.test(authority.publisherSha??''))throw Error('Independent data publisher authority missing');
+ // The independent routes require Fetch's fail-closed redirect mode, which
+ // older Worker compatibility dates do not enable by default.
+ const flags=config.compatibility_flags??[];
+ if(flags.includes('no_fetch_redirect_error')){
+  throw Error('Independent data requires Cloudflare fetch_redirect_error; explicit remote opt-out retained');
+ }
+ if(!flags.includes('fetch_redirect_error'))config.compatibility_flags=[...flags,'fetch_redirect_error'];
+ config.vars={...(config.vars||{}),MID_RUC_DATA_PLANE_MODE:'independent-v1',MID_DWD_RUC_STATIC_BASE_URL:'https://meteomartini.github.io/MID-Data/',MID_RUC_DATA_PUBLISHER_SHA:authority.publisherSha};
+ const profiles=authority.publisherProfiles;
+ if(profiles!==undefined&&(!Array.isArray(profiles)||profiles.length<1||profiles.length>4||
+    new Set(profiles).size!==profiles.length||profiles.some(v=>typeof v!=="string"||!(/^[a-f0-9]{64}$/.test(v)))))throw Error('Independent publisher profiles malformed');
+ config.vars.MID_RUC_DATA_PUBLISHER_PROFILES=profiles?JSON.stringify(profiles):'';
+ const signer=authority.publisherAuthoritySignerSha;
+ if(signer!==undefined&&(typeof signer!=='string'||!/^[a-f0-9]{40}$/.test(signer)))throw Error('Independent publisher authority signer malformed');
+ config.vars.MID_RUC_DATA_PUBLISHER_AUTHORITY_SIGNER_SHA=signer??'';
+ if(authority.previousFast!==undefined){
+  const prior=authority.previousFast,keys=['publisherSha','decoderSha','manifestSha256','run','runId','runAttempt'];
+  if(!prior||typeof prior!=='object'||Array.isArray(prior)||Object.keys(prior).sort().join(',')!==keys.sort().join(',')||
+     !/^[a-f0-9]{40}$/.test(prior.publisherSha??'')||prior.publisherSha===authority.publisherSha||
+     !/^[a-f0-9]{40}$/.test(prior.decoderSha??'')||!/^[a-f0-9]{64}$/.test(prior.manifestSha256??'')||
+     !/^20\d\d-\d\d-\d\dT\d\d:00$/.test(prior.run??'')||!Number.isSafeInteger(prior.runId)||prior.runId<1||
+     !Number.isSafeInteger(prior.runAttempt)||prior.runAttempt<1)throw Error('Independent previous Fast identity invalid');
+  config.vars.MID_RUC_DATA_PREVIOUS_FAST=JSON.stringify(prior);
+ }else config.vars.MID_RUC_DATA_PREVIOUS_FAST='';
+}else{
+ const mode=process.env.MID_RUC_DATA_PLANE_MODE||'';
+ if(!['','shadow-v1'].includes(mode))throw Error('Unknown data plane mode');
+ if(config.vars?.MID_RUC_DATA_PLANE_MODE==='independent-v1'||config.vars?.MID_DWD_RUC_STATIC_BASE_URL==='https://meteomartini.github.io/MID-Data/')throw Error('Independent Worker rollback requires qualified explicit configuration; retain current Worker');
+}
 await writeFile(out,JSON.stringify(config,null,2)+'\n',{encoding:'utf8',mode:0o600,flag:'wx'});
 const meta={schema:'mid.cloudflare.worker-deploy.v1',workerName,previousVersionId:current.versionId,previousDeploymentId:current.deploymentId,compatibilityDate,bindingSummary:mapped.summary.map(({name,type,planned})=>({name,type,planned:Boolean(planned)})),rucBindingPresent:Boolean((config.r2_buckets||[]).some(row=>row.binding===rucBinding))};
 await writeFile(metaOut,JSON.stringify(meta,null,2)+'\n',{encoding:'utf8',mode:0o600,flag:'wx'});

@@ -1,3 +1,22 @@
+# Historical MID scheduler source
+
+This directory retains the original MID-targeted Cloudflare watchdog and its
+original deployment identity. In qualified independent-data mode, the existing
+Worker uses the reviewed source in `MeteoMartini/MID-Data` under
+`tools/cloudflare_watchdog/`, mirrored in MID at
+`tools/ruc/independent-data-repository/tools/cloudflare_watchdog/`.
+
+Do not deploy this legacy directory or reactivate the retired MID producer from
+an old handoff. Follow the promoted publisher authority and
+[`MID_INDEPENDENT_DATA_PLANE_CONTRACT.md`](../../../MID_INDEPENDENT_DATA_PLANE_CONTRACT.md)
+and the [current operating procedure](../../../docs/implementation/MID_INDEPENDENT_DATA_OPERATIONS_2026_12_15.md).
+The existing Worker, cron and bounded credentials are reused; this note grants
+no new scheduler, permission, deployment or rollback authority.
+
+---
+
+## Archived prior guide — historical evidence and setup, superseded for independent operation
+
 # MID RUC external scheduler watchdog
 
 This directory contains the provider-independent second scheduler layer for the DWD RUC preprocessing workflow. **Operational dispatches are evidenced in GitHub; the old inactive label was stale.** Cloudflare account-level deployment identity and cron metadata have not been inspected in this audit.

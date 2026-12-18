@@ -1,6 +1,9 @@
+import '../tools/cloudflare/worker_version_readiness.test.mjs';
+import '../tools/ci/css-original-sheet-capture.test.mjs';
+import '../tools/ci/independent-installer-profile.test.mjs';
 import test from 'node:test';
 import {createHash} from 'node:crypto';
-import {execFileSync} from 'node:child_process';
+import {execFileSync,execFile} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {mkdtemp,mkdir,writeFile,symlink,rm,readFile,cp,rename} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -43,11 +46,31 @@ test('real inventory includes empty files and rejects symlinks',async()=>{
     await symlink(path.join(dir,'index.html'),path.join(dir,'assets','unsafe'));await assert.rejects(buildInventory(dir),/Unsafe/);
   }finally{await rm(dir,{recursive:true,force:true})}
 });
+// The sole attestation permission verifies the existing immutable Browser
+// image on the read-only qualification host, never to mint an attestation.
+function assertReadOnlyQualificationAttestations(workflow){
+  const block=workflow.match(/^  ab_base:\n([\s\S]*?)(?=^  [A-Za-z_][A-Za-z0-9_-]*:\s*$)/m);
+  assert.ok(block,'exact read-only A/B base job missing');
+  assert.match(block[1],/^    permissions:\n      contents: read\n      packages: read\n      attestations: read\n    steps:/m);
+  assert.equal((workflow.match(/^[ \t]*attestations:/gm)||[]).length,1);
+  assert.doesNotMatch(workflow,/attestations:\s*(?:write|none)/);
+  assert.doesNotMatch(workflow,/secrets\.|id-token:|contents: write|packages: write|continue-on-error|workflow_run:/);
+}
+test('read-only image attestation permission cannot escape A/B base or grant write',async()=>{
+  const workflow=await readFile(new URL('../.github/workflows/build-parity-qualification.yml',import.meta.url),'utf8');
+  assert.doesNotThrow(()=>assertReadOnlyQualificationAttestations(workflow));
+  for(const mutated of [
+    workflow.replace('attestations: read','attestations: write'),
+    workflow.replace('attestations: read','id-token: write'),
+    workflow.replace('      attestations: read\n','').replace('  independent_build:\n','  independent_build:\n    permissions:\n      attestations: read\n'),
+    workflow.replace('      attestations: read\n','      attestations: read\n      attestations: read\n'),
+  ])assert.throws(()=>assertReadOnlyQualificationAttestations(mutated));
+});
 test('qualification workflow cannot deploy, consume foreign artifacts or bypass independent builds',async()=>{
   const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
   const workflow=await read('ci/github/workflows/build-parity-qualification.yml');
   assert.equal(workflow,await read('.github/workflows/build-parity-qualification.yml'));
-  assert.match(workflow,/contents: read/);assert.doesNotMatch(workflow,/secrets\.|attestations:|id-token:|contents: write|continue-on-error|workflow_run:/);
+  assert.match(workflow,/contents: read/);assertReadOnlyQualificationAttestations(workflow);
   assert.match(workflow,/copy: \[a, b\]/);assert.match(workflow,/fail-fast: false/);
   for(const token of ['npm ci','npm run build','needs: independent_build','ref: ${{ github.sha }}','digest-mismatch: error','mid-build-parity-${{ github.run_id }}-${{ github.run_attempt }}-a','mid-build-parity-${{ github.run_id }}-${{ github.run_attempt }}-b'])assert.ok(workflow.includes(token),token);
   const bot=await read('ci/github/workflows/agent-source-release.yml');
@@ -81,7 +104,7 @@ test('Source optional remote npm cache cannot block exact Node setup or bypass m
  const source=await read('ci/github/workflows/chatgpt-pr-gate.yml');
  assert.equal(source,await read('.github/workflows/chatgpt-pr-gate.yml'));
  const setups=[...source.matchAll(/uses: actions\/setup-node@([a-f0-9]{40})[^\n]*\n        with:\n([\s\S]*?)(?=\n\n|\n      -)/g)];
- const requiredSourceJobs=['source_core','core_regressions','heavy_regressions','ruc_native_full_admission','ruc27_qualification','visual_extreme'];
+ const requiredSourceJobs=['source_core','core_regressions','heavy_regressions','ruc_native_source_detection','ruc_native_full_admission','ruc27_qualification','visual_extreme'];
  const jobHeaders=[...source.matchAll(/^  ([a-z0-9_]+):\s*$/gm)];
  const actualSetups=jobHeaders.filter((match,index)=>{
    const body=source.slice(match.index,jobHeaders[index+1]?.index??source.length);
@@ -89,7 +112,7 @@ test('Source optional remote npm cache cannot block exact Node setup or bypass m
  }).map(match=>match[1]);
  assert.deepEqual(actualSetups.sort(),requiredSourceJobs.sort(),'All expected Source jobs including original RUC admission must retain their own pinned Node setup');
  assert.equal(setups.length,requiredSourceJobs.length);
- for(const [,sha,config] of setups){assert.equal(sha,'949feb2413d6458794dcd2491c4babbbce0c15c1');assert.match(config,/node-version: 22.23.5/);assert.match(config,/package-manager-cache: false/);assert.doesNotMatch(config,/\bcache: npm/)}
+ for(const [,sha,config] of setups){assert.equal(sha,'8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce');assert.match(config,/node-version: 22.23.5/);assert.match(config,/package-manager-cache: false/);assert.doesNotMatch(config,/\bcache: npm/)}
  for(const token of ['npm ci','npm run audit:dependencies','npm run audit:all','npm run build','npm run test:regressions','fail-fast: false','Agent-Quellstand vollständig prüfen'])assert.ok(source.includes(token),token);
  // Only the two exact, advisory timing uploads may fail without failing the gate.
  assert.equal(inspectSourceTimingUploads(source,await read('ci/github/workflows/install-mid.yml')),true);
@@ -251,7 +274,7 @@ test('artifact transfer remains bounded, same-run, diagnostic and nonprivileged'
  const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
  const w=await read('ci/github/workflows/build-parity-qualification.yml');
  assert.equal(w,await read('.github/workflows/build-parity-qualification.yml'));
- assert.match(w,/permissions:\n  contents: read\n/);assert.doesNotMatch(w,/secrets\.|attestations:|id-token:|contents: write|continue-on-error|workflow_run:|pull_request_target:|\n\s+(?:run-id|github-token|overwrite):/);
+ assert.match(w,/permissions:\n  contents: read\n/);assertReadOnlyQualificationAttestations(w);assert.doesNotMatch(w,/pull_request_target:|\n\s+(?:run-id|github-token|overwrite):/);
  const payload='mid-build-payload-${{ github.run_id }}-${{ github.run_attempt }}-a';
  assert.equal(w.split('name: '+payload).length-1,3,'one producer, independent transfer check and explicitly gated B consumer');
  const upload=w.split('\n      - name: ').find(s=>s.includes('path: dist/'));
@@ -327,7 +350,38 @@ function inspectSourceTimingUploads(source,installer){
   const marker='      - name: Laufzeitbericht ohne Freigabewirkung speichern\n';
   if(s.split(marker).length!==2||i.split(marker).length!==2)fail('missing or duplicate upload '+a);
   const step=s.split(marker)[1],prior=s.split(marker)[0];
-  if(!prior.includes('        run: npm run test:regressions\n')||!s.includes('    permissions:\n      contents: read\n'))fail('required tests/read scope '+a);
+  // The Source browser-state shard now executes the exact same mandatory
+  // wrappers in the attested private container; other shards still run npm
+  // directly. Its job token may only read the image and its attestation.
+  const scope=prefix?'    permissions:\n      contents: read\n':'    permissions:\n      contents: read\n      packages: read\n      attestations: read\n';
+  const permissions=s.match(/^    permissions:\n(?:^      [^\n]+\n)+/m);
+  const execution=prefix?'        run: npm run test:regressions\n':[
+   '        run: |',
+   '          if [ "$MID_REGRESSION_SHARD" = \'heavy-browser-state\' ]; then',
+   '            node scripts/run-installer-browser-state.mjs source-test',
+   '          else',
+   '            npm run test:regressions',
+   '          fi',
+   ''
+  ].join('\n');
+  if(permissions?.[0]!==scope||prior.split(execution).length!==2)fail('required tests/read scope '+a);
+  if(!prefix){
+   const preparation=[
+    '      - name: Verpflichtende Browserlaufzeiten separat vorbereiten',
+    "        if: matrix.shard == 'heavy-browser-state'",
+    '        timeout-minutes: 10',
+    '        env:',
+    '          GH_TOKEN: $'+'{{ github.token }}',
+    '          MID_REGRESSION_SHARD: $'+'{{ matrix.shard }}',
+    '          MID_MAP_QA_SHARD: $'+'{{ matrix.map_group }}',
+    '        run: node scripts/run-installer-browser-state.mjs source-prepare',
+    ''
+   ].join('\n');
+   if(prior.split(preparation).length!==2||prior.indexOf(preparation)>=prior.indexOf(execution)||
+      (prior.match(/GH_TOKEN:/g)||[]).length!==1||
+      (prior.match(/source-test/g)||[]).length!==1||
+      (prior.match(/source-prepare/g)||[]).length!==1)fail('unsafe browser isolation '+a);
+  }
   const expectedUpload=['        if: always()','        continue-on-error: true','        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2','        with:','          name: '+raw,'          path: $'+'{{ runner.temp }}/mid-regression-*/timings.json','          if-no-files-found: warn','          retention-days: 7','          include-hidden-files: false'].join('\n');
   if(step.trimEnd()!==expectedUpload)fail('unsafe upload '+a);
   if(!i.includes('          name: '+raw)||!i.includes('          path: $'+'{{ runner.temp }}/mid-regression-*/timings.json'))fail('Installer namespace drift');
@@ -350,13 +404,21 @@ return [
  [s.replace('        run: npm run test:regressions\n      - name: Laufzeitbericht','        continue-on-error: true\n        run: npm run test:regressions\n      - name: Laufzeitbericht'),i],
  [s.replace('  core_regressions:\n','  core_regressions:\n    continue-on-error: true\n'),i],
  [s.replace('          include-hidden-files: false','          include-hidden-files: false\n        run: echo unsafe'),i],
- [s.replace('        if: always()\n        continue-on-error: true','        if: success()\n        continue-on-error: true'),i]
+ [s.replace('        if: always()\n        continue-on-error: true','        if: success()\n        continue-on-error: true'),i],
+ [s.replace('node scripts/run-installer-browser-state.mjs source-test','echo skipped browser'),i],
+ [s.replace('            npm run test:regressions','            echo skipped heavy'),i],
+ [s.replace('node scripts/run-installer-browser-state.mjs source-prepare','echo skipped image'),i],
+ [s.replace("if [ \"$MID_REGRESSION_SHARD\" = 'heavy-browser-state' ]","if [ \"$MID_REGRESSION_SHARD\" != 'heavy-browser-state' ]"),i],
+ [s.replace('      packages: read','      packages: write'),i],
+ [s.replace('      attestations: read','      attestations: write'),i],
+ [s.replace('      attestations: read\n',''),i],
+ [s.replace('        timeout-minutes: 13\n        env:','        timeout-minutes: 13\n        continue-on-error: true\n        env:'),i]
 ];}
 test('Source persists all ten timing observations without changing gate outcomes',async()=>{
  const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
  const [s,m,i]=await Promise.all(['.github/workflows/chatgpt-pr-gate.yml','ci/github/workflows/chatgpt-pr-gate.yml','.github/workflows/install-mid.yml'].map(read));
  assert.equal(s,m);assert.equal(inspectSourceTimingUploads(s,i),true);
- for(const [a,b] of sourceTimingNegativeCases(s,i))assert.throws(()=>inspectSourceTimingUploads(a,b),/Source timing observation:/);
+ for(const [a,b] of sourceTimingNegativeCases(s,i)){assert.ok(a!==s||b!==i,'Each adversarial mutation must change the actual workflow');assert.throws(()=>inspectSourceTimingUploads(a,b),/Source timing observation:/);}
 });
 
 // Diagnostic execution evidence; never a source or installer admission decision.
@@ -619,6 +681,49 @@ test('historical empty native A/B PR array requires exact protected promotion as
 });
 for(const [name,mutate] of associationCases)test('protected A/B association rejects '+name,async()=>{const f=promotionAssociationFixture();mutate(f);await assert.rejects(()=>collectPromotionABAssociation(f),/MID_PROTECTED_AB_PROMOTION_ASSOCIATION/);});
 
+// GitHub includes a prepared descendant PR when an original, squash-merged
+// Source head is retained in that preparation's ancestry (native 49256132443/2).
+function preparedAssociationFixture(){
+ const f=promotionAssociationFixture(),original=f.get,head='f'.repeat(40),own={id:1305110795,full_name:'MeteoMartini/MID'};
+ const extra={id:1235,number:43,state:'open',draft:true,merged_at:null,head:{sha:head,ref:'chatgpt/v0.9.85.563-prepared',repo:own},base:{sha:f.signerSha,ref:'main',repo:own}};
+ f.response.head.push(extra);f.response.extra={...structuredClone(extra),merged:false};
+ f.response.lineage={status:'ahead',base_commit:{sha:f.request.sourceSha},merge_base_commit:{sha:f.request.sourceSha},behind_by:0,ahead_by:1,total_commits:1,commits:[{sha:head}]};
+ f.get=async path=>path==='pulls/43'?f.response.extra:path===`compare/${f.request.sourceSha}...${head}?per_page=100&page=1`?f.response.lineage:original(path);
+ return f;
+}
+test('historical Source association admits only independently proven prepared descendant while exact original merge stays unique',async()=>{
+ const f=preparedAssociationFixture(),expected=await collectPromotionABAssociation(promotionAssociationFixture());
+ assert.deepEqual(await collectPromotionABAssociation(f),expected,'descendant grants no promotion or Source authority');
+ f.response.head.reverse();assert.deepEqual(await collectPromotionABAssociation(f),expected,'never select the first associated PR');
+});
+const preparedAssociationCases=[
+ ['missing original',f=>f.response.head.shift()],['duplicate original',f=>f.response.head.push(structuredClone(f.response.head[0]))],
+ ['duplicate descendant',f=>f.response.head.push(structuredClone(f.response.head[1]))],['full possibly truncated inventory',f=>f.response.head=Array(100).fill(f.response.head[1])],
+ ['foreign descendant',f=>f.response.head[1].head.repo.id=9],['foreign base',f=>f.response.head[1].base.repo.id=9],
+ ['non-main base',f=>f.response.head[1].base.ref='other'],['external branch',f=>f.response.head[1].head.ref='copilot/prepared'],
+ ['ready descendant',f=>f.response.head[1].draft=false],['closed descendant',f=>f.response.head[1].state='closed'],
+ ['already merged descendant',f=>f.response.head[1].merged_at='2026-12-03T14:00:00Z'],['same head ambiguity',f=>f.response.head[1].head.sha=f.request.sourceSha],
+ ['live head drift',f=>f.response.extra.head.sha='9'.repeat(40)],['live branch drift',f=>f.response.extra.head.ref='chatgpt/v0.9.85.563-other'],
+ ['diverged lineage',f=>f.response.lineage.status='diverged'],['foreign lineage base',f=>f.response.lineage.base_commit.sha='9'.repeat(40)],
+ ['wrong merge base',f=>f.response.lineage.merge_base_commit.sha='9'.repeat(40)],['behind original',f=>f.response.lineage.behind_by=1],
+ ['empty lineage',f=>f.response.lineage.commits=[]],['truncated lineage',f=>f.response.lineage.total_commits=2],
+ ['wrong terminal commit',f=>f.response.lineage.commits[0].sha='9'.repeat(40)],['merge association still ambiguous',f=>f.response.merge.push(structuredClone(f.response.head[1]))]
+];
+for(const [name,mutate] of preparedAssociationCases)test('prepared association rejects '+name,async()=>{const f=preparedAssociationFixture();mutate(f);await assert.rejects(()=>collectPromotionABAssociation(f),/MID_PROTECTED_AB_PROMOTION_ASSOCIATION/);});
+test('prepared association does not reinterpret unavailable original lineage as permission',async()=>{
+ const f=preparedAssociationFixture(),get=f.get;f.get=async path=>path.startsWith('compare/')?Promise.reject(Object.assign(Error('forbidden'),{status:403})):get(path);
+ await assert.rejects(()=>collectPromotionABAssociation(f));
+});
+test('prepared association rejects identity drift only after the immutable lineage comparison',async()=>{
+ const f=preparedAssociationFixture(),get=f.get;let reads=0;
+ f.get=async path=>{
+  const result=await get(path);
+  return path==='pulls/43'&&++reads===2?{...result,head:{...result.head,sha:'9'.repeat(40)}}:result;
+ };
+ await assert.rejects(()=>collectPromotionABAssociation(f),/MID_PROTECTED_AB_PROMOTION_ASSOCIATION/);
+ assert.equal(reads,2,'the final independent read must actually execute');
+});
+
 const {parseInstallerSnapshot,comparePromotedInstallerPayload,installerBuildTimeWithinStep}=await import('../tools/ci/protected-installer-payload.mjs');
 function installerPayloadFixture(mode='good'){
  const seed=manifest(),pkg='9'.repeat(40),sha=v=>createHash('sha256').update(v).digest('hex');
@@ -741,6 +846,7 @@ await import('../tools/ci/installer-build-reuse.test.mjs');
 
 // Execute the real adapter with isolated GET-only transport fixtures.
 await import('../tools/ci/installer-reuse-native.test.mjs');
+await import('../tools/ci/native-installer-observation.test.mjs');
 
 // A workflow change must independently qualify the exact new graph in both
 // the publisher's inert-push guard and the RUC's catalog-only observer.
@@ -757,4 +863,100 @@ test('current Installer workflow mirrors have an explicitly reviewed inert and c
  assert.equal(installerInertJobNames('f'.repeat(40)),null);
  const resolver=await readFile(new URL('../tools/ruc/resolve_fast_pages_base.py',import.meta.url),'utf8');
  assert.ok(resolver.includes("'"+blob+"': "+(signed?'(CATALOG_SIGNER_JOB,)':'()')),'missing exact RUC catalog profile');
+});
+
+await import('../tools/ci/native-recovery-authority.test.mjs');
+
+await import('../tools/ci/consumed-source-recovery.test.mjs');
+
+// Publisher metadata rendezvous; native Source and A/B remain independent.
+await import('../tools/ci/publisher-gate-fanin.test.mjs');
+
+
+test('protected A/B read transport runs only bounded independent GETs, never caches or retries',async()=>{
+ const {createProtectedAbGet}=await import('../tools/ci/protected-build-ab.mjs');
+ let active=0,peak=0,closed=0;const calls=[];
+ const invoke=(command,args,options,callback)=>{
+  assert.equal(command,'gh');assert.deepEqual(args.slice(0,3),['api','-X','GET']);
+  assert.ok(args[3].startsWith('repos/MeteoMartini/MID/'));
+  assert.equal(options.timeout,30000);assert.equal(options.maxBuffer,8388608);assert.equal(options.encoding,'buffer');
+  const endpoint=args[3].slice('repos/MeteoMartini/MID/'.length);calls.push(endpoint);
+  active++;peak=Math.max(active,peak);
+  setTimeout(()=>{
+   active--;
+   if(endpoint==='403'){callback(Object.assign(Error('forbidden'),{code:1}),Buffer.alloc(0));return;}
+   callback(null,Buffer.from(endpoint==='invalid'?'bad json':JSON.stringify({endpoint})));
+  },10);
+  return{stdin:{end(){closed++;}}};
+ };
+ const get=createProtectedAbGet(invoke);
+ const first=await Promise.all(['a','b','c','d','e','f','a'].map(get));
+ assert.deepEqual(first.map(x=>x.endpoint),['a','b','c','d','e','f','a']);
+ assert.equal(peak,4);assert.equal(active,0);assert.equal(closed,7);
+ assert.deepEqual(calls,['a','b','c','d','e','f','a']);
+ await assert.rejects(get('403'),/forbidden/);await assert.rejects(get('invalid'),SyntaxError);
+ assert.deepEqual(await get('a'),{endpoint:'a'});
+ assert.equal(calls.filter(x=>x==='403').length,1);assert.equal(calls.filter(x=>x==='invalid').length,1);
+ assert.equal(calls.filter(x=>x==='a').length,3);assert.equal(active,0);assert.equal(closed,10);
+});
+
+test('real asynchronous execFile preserves Buffer output and non-zero handling',async()=>{
+ const {createProtectedAbGet}=await import('../tools/ci/protected-build-ab.mjs');
+ const get=createProtectedAbGet((_cmd,args,opts,cb)=>execFile(process.execPath,['-e',args[3].endsWith('/fail')?'process.exit(7)':'process.stdout.write(JSON.stringify({ok:true}))'],opts,cb));
+ assert.deepEqual(await get('ok'),{ok:true});
+ await assert.rejects(get('fail'),error=>error.code===7);
+});
+
+test('A/B qualification admits up to twelve standard runners without reducing the two-arm ten-slot matrix',async()=>{
+ const active=await readFile(new URL('../.github/workflows/build-parity-qualification.yml',import.meta.url),'utf8');
+ const mirror=await readFile(new URL('../ci/github/workflows/build-parity-qualification.yml',import.meta.url),'utf8');
+ assert.equal(active,mirror);assert.equal((active.match(/max-parallel:/g)||[]).length,1);
+ assert.match(active,/fail-fast: false\s+max-parallel: 12\s+matrix:\s+slot: \[map-1, map-2, map-3, native-map, browser-state, core-1, core-3, core-2, core-4, mountain-visual\]\s+arm: \[a, b\]/);
+ assert.match(active,/needs: \[ab_regression, compare\]/);
+});
+
+test('normal A/B base rejects immutable planner byte drift before the matrix, with no change to recovery authority',async()=>{
+  const workflow=await readFile(new URL('../.github/workflows/build-parity-qualification.yml',import.meta.url),'utf8');
+  assert.equal(workflow,await readFile(new URL('../ci/github/workflows/build-parity-qualification.yml',import.meta.url),'utf8'));
+  const block=workflow.match(/^ {12}# BEGIN immutable planner compatibility \(normal A\/B lane\)\n([\s\S]*?)^ {12}# END immutable planner compatibility \(normal A\/B lane\)$/m);
+  assert.ok(block,'early immutable planner guard must be inside normal A/B base job');
+  assert.ok(workflow.indexOf(block[0])<workflow.indexOf('  independent_build:'));
+  assert.match(workflow,/  independent_build:\n    needs: ab_base/);
+  const guard=block[1].split('\n').map(l=>l.slice(12)).join('\n');
+  const plannerCode=await readFile(new URL('../tools/ci/gate-parity-observation.mjs',import.meta.url),'utf8');
+  const trusted=plannerCode.match(/const PLAN_MODULES=(\[[^;\n]+\]);/);
+  assert.ok(trusted);
+  const paths=trusted[1].match(/'([^']+)'/g).map(s=>s.slice(1,-1));
+  assert.equal(paths.length,5);
+  assert.deepEqual([...guard.matchAll(/^    (scripts\/[^\s]+\.mjs)$/gm)].map(m=>m[1]).sort(),[...paths].sort());
+  const dir=await mkdtemp(path.join(tmpdir(),'mid-ab-planner-'));
+  const git=(...args)=>execFileSync('git',args,{cwd:dir,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+  const commit=msg=>{git('add','-A');git('commit','-qm',msg);return git('rev-parse','HEAD');};
+  const run=(base,head,stable=base)=>execFileSync('bash',['-euo','pipefail','-c',guard],{cwd:dir,encoding:'utf8',stdio:['ignore','pipe','pipe'],env:{...process.env,base,stable_base:stable,GITHUB_SHA:head}});
+  const rejects=(base,head,reason)=>assert.throws(()=>run(base,head),e=>e.status===1&&(!reason||String(e.stdout).includes(reason)));
+  try{
+    git('init','-q');git('config','user.email','fixture@example.test');git('config','user.name','fixture');
+    for(const file of paths){await mkdir(path.dirname(path.join(dir,file)),{recursive:true});await writeFile(path.join(dir,file),'original '+file+'\n');}
+    const base=commit('base');
+    await writeFile(path.join(dir,'unrelated.txt'),'unrelated');
+    const same=commit('unrelated');
+    assert.doesNotThrow(()=>run(base,same));
+    for(const file of paths){
+      git('reset','--hard',same);
+      await writeFile(path.join(dir,file),'changed\n');
+      const drift=commit('drift '+file);
+      rejects(base,drift,'MID_BUILD_AB_PLANNER_DRIFT: '+file);
+      // The separate, already qualified recovery path is not widened or reclassified.
+      assert.doesNotThrow(()=>run(base,drift,same));
+    }
+    git('reset','--hard',same);
+    await rm(path.join(dir,paths[3]));const deleted=commit('delete');rejects(base,deleted,'MID_BUILD_AB_PLANNER_UNVERIFIED');
+    git('reset','--hard',same);
+    await rm(path.join(dir,paths[3]));await symlink(paths[0],path.join(dir,paths[3]));const link=commit('symlink');rejects(base,link,'MID_BUILD_AB_PLANNER_UNVERIFIED');
+    git('reset','--hard',same);
+    git('update-index','--chmod=+x',paths[3]);git('commit','-qm','mode only');
+    const mode=git('rev-parse','HEAD');assert.doesNotThrow(()=>run(base,mode));
+    rejects(base,same);
+    assert.throws(()=>run('f'.repeat(40),mode));
+  }finally{await rm(dir,{recursive:true,force:true});}
 });

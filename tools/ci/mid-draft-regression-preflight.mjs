@@ -120,6 +120,7 @@ export function planDraftRegression(paths, directMatches=[],{rechartsChanged=fal
  if(paths.some(path=>WORKFLOW.test(path))){
   tests.add('scripts/test-github-workflow-bootstrap-08263.mjs');
   tests.add('scripts/test-github-actions-runtime.mjs');
+  tests.add('scripts/test-github-actions-v7-sync-09570.mjs');
  }
  if(paths.some(path=>RELEASE.test(path)))tests.add('scripts/test-versioning.mjs');
  const selected=[...tests].sort();

@@ -52,7 +52,7 @@ const DWD_KOSTRA_ASC_ROOT='https://opendata.dwd.de/climate_environment/CDC/grids
 const OPEN_METEO_FORECAST='https://api.open-meteo.com/v1/forecast';
 const OPEN_METEO_ENSEMBLE='https://ensemble-api.open-meteo.com/v1/ensemble';
 const MET_NORWAY_LOCATIONFORECAST='https://api.met.no/weatherapi/locationforecast/2.0/complete';
-const WORKER_VERSION='0.9.85.595';
+const WORKER_VERSION='0.9.85.628';
 const C3S_SEASONAL_POINT_SYSTEMS=[
  {centreId:'ecmwf',originatingCentre:'ecmwf',system:'51',modelKey:'ecmwf-seas5-51',independenceKey:'ecmwf-seas5-51',label:'ECMWF SEAS5'},
  {centreId:'ukmo',originatingCentre:'ukmo',system:'610',modelKey:'ukmo-glosea6-gc51-610',independenceKey:'ukmo-glosea6-gc51-610',label:'UK Met Office GloSea6-GC5.1'},
@@ -205,11 +205,51 @@ async function dwdRucStaticJson(base,key,healthProbe=false,budget=null){
   const url=key==='latest.json'?new URL('latest.json',base):dwdRucStaticObjectUrl(base,key);
   if(!url)return null;
   if(healthProbe&&key==='latest.json')url.searchParams.set('mid_ruc_health_probe',String(Date.now()));
+  const strictOrigin=base.toString()==='https://meteomartini.github.io/MID-Data/';
   return await midPhaseNativeReadResponse(url.toString(),
-   {headers:{Accept:'application/json','Cache-Control':'no-cache'},
+   {...(strictOrigin?{redirect:'error',credentials:'omit'}:{}),headers:{Accept:'application/json','Cache-Control':'no-cache'},
     cf:{cacheEverything:key!=='latest.json',cacheTtl:key==='latest.json'?0:31536000}},
-   8000,budget,'native',response=>response.json());
+   8000,budget,'native',response=>strictOrigin&&(response.redirected||response.url!==url.toString())?null:response.json());
  }catch{return null}
+}
+async function dwdRucStaticMetadata(base,healthProbe=false,budget=null){
+ const pointer=await dwdRucStaticJson(base,'latest.json',healthProbe,budget);
+ if(!pointer)return null;
+ if(pointer.dataContract===undefined)return base.toString()==='https://meteomartini.github.io/MID-Data/'?null:pointer;
+ if(pointer.dataContract!=='ruc-schema-v1')return null;
+ const ref=pointer.snapshot;
+ if(!ref||!/^[a-f0-9]{64}$/.test(ref.sha256)||ref.key!==`snapshots/${ref.sha256}.json`||!Number.isInteger(ref.bytes)||ref.bytes<1||ref.bytes>8000000)return null;
+ try{
+  const url=new URL(ref.key,base);
+  const strictOrigin=base.toString()==='https://meteomartini.github.io/MID-Data/';
+  const bytes=await midPhaseNativeReadResponse(url.toString(),{...(strictOrigin?{redirect:'error',credentials:'omit'}:{}),headers:{Accept:'application/json','Accept-Encoding':'identity'},cf:{cacheEverything:true,cacheTtl:31536000}},8000,budget,'native',response=>strictOrigin&&(response.redirected||response.url!==url.toString())?null:readRucCanaryResponse(response,ref.bytes));
+  if(!bytes||bytes.byteLength!==ref.bytes)return null;
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
+  if(hash!==ref.sha256)return null;
+  const meta=JSON.parse(new TextDecoder().decode(bytes));
+  if(meta.schema!=='mid.dwd.ruc.grid.v2')return null;
+  return{...meta,dataContract:'ruc-schema-v1',snapshot:ref};
+ }catch{return null}
+}
+async function midRucDataProxy(request,env){
+ const input=new URL(request.url),prefix='/ruc/';
+ if(!['www.midwx.app','midwx.app'].includes(input.hostname)||!input.pathname.startsWith(prefix)||!['GET','HEAD'].includes(request.method))return new Response('RUC request not supported',{status:404});
+ const base=dwdRucStaticBaseUrl(env);
+ if(env?.MID_RUC_DATA_PLANE_MODE!=='independent-v1'||base?.toString()!=='https://meteomartini.github.io/MID-Data/')return new Response('Independent RUC route not qualified',{status:503,headers:{'cache-control':'no-store'}});
+ const key=input.pathname.slice(prefix.length),headers={'x-mid-ruc-data-plane':'independent-v1','cache-control':'no-store'};
+ if(key==='latest.json'){
+  const meta=await dwdRucStaticMetadata(base,true);
+  if(!meta)return new Response('RUC catalog unavailable',{status:503,headers});
+  return new Response(request.method==='HEAD'?null:JSON.stringify(meta),{headers:{...headers,'content-type':'application/json'}});
+ }
+ if(!(/^(?:snapshots\/(?:fast-)?[a-f0-9]{64}\.json|runs\/[a-zA-Z0-9_./-]+|fast\/(?:paged-shadow\.json|publisher-proof\.v3\.json|pages\/20\d{6}T\d{4}\/(?:lookup|deterministic|rapid-5m|rapid-15m)\/\d{4}(?:\.gzip)?\.bin))$/.test(key))||key.split('/').some(part=>!part||part==='.'||part==='..'))return new Response('Invalid RUC key',{status:400,headers});
+ try{
+  const immutable=!['fast/paged-shadow.json','fast/publisher-proof.v3.json'].includes(key);
+  const target=new URL(key,base),response=await fetchWithDeadline(target.toString(),{method:request.method,redirect:'error',headers:{Accept:'*/*','Accept-Encoding':'identity'},cf:{cacheEverything:immutable,cacheTtl:immutable?31536000:0}},12000);
+  for(const name of ['content-type','etag','last-modified'])if(response.headers.has(name))headers[name]=response.headers.get(name);
+  if(response.ok&&immutable)headers['cache-control']='public, max-age=31536000, immutable';
+  return new Response(response.body,{status:response.status,headers});
+ }catch{return new Response('RUC object unavailable; refresh catalog',{status:502,headers})}
 }
 async function dwdRucStaticObject(base,key,budget=null,kind='native'){
  const url=dwdRucStaticObjectUrl(base,key);if(!url)return null;
@@ -246,14 +286,14 @@ async function dwdRucStaticRecord(base,spec,recordIndex,allowCodec=false,budget=
   return result;
  }const page=dwdRucStaticPageInfo(spec);if(!page||!Number.isInteger(recordIndex)||recordIndex<0)return null;const chunkIndex=Math.floor(recordIndex/page.chunkRecords);if(chunkIndex>=page.chunkCount)return null;const key=page.chunkKeys===undefined?`${page.prefix}/${String(chunkIndex).padStart(4,'0')}.bin`:page.chunkKeys[chunkIndex];if(typeof key!=='string'||!key.startsWith(page.prefix.split('/').slice(0,2).join('/')+'/')||key.includes('..')||!key.endsWith('.bin')||/[?#%\\]/.test(key))return null;const loaded=await loadRucDualReadChunk(base,page,chunkIndex,key,()=>dwdRucStaticObject(base,key,budget,kind),(wireKey,limit)=>dwdRucStaticCodecObject(base,wireKey,limit,undefined,budget,kind),allowCodec),bytes=loaded.bytes;if(!bytes)return null;const local=recordIndex%page.chunkRecords,offset=local*page.recordBytes;if(offset+page.recordBytes>bytes.length)return null;const result=bytes.slice(offset,offset+page.recordBytes);if(page.losslessV1){result.midRucTransport=loaded.transport;result.midRucCodecReason=loaded.reason}return result}
 function dwdRucSupportedStaticProfile(meta){
- if(meta?.schema!=='mid.dwd.ruc.grid.v2')return false;
+ if(meta?.schema!=='mid.dwd.ruc.grid.v2'||meta.dataContract!==undefined&&meta.dataContract!=='ruc-schema-v1')return false;
  if(meta.storageProfile==='pages-free-v1')return true;
  return meta.storageProfile==='pages-lossless-v1'&&meta.migration?.productionEnabled===true&&
    meta.pages?.profile==='pages-lossless-v1'&&meta.pages?.losslessTransport?.profile==='mid.ruc.compressed-pages.v1'&&
    meta.pages.losslessTransport.mode==='replacement'&&meta.pages.losslessTransport.rawRetained===false;
 }
-async function dwdRucStaticLatest(env,budget=null){const base=dwdRucStaticBaseUrl(env);if(!base)return null;if(dwdRucStaticLatestCache&&dwdRucStaticLatestCache.base===base.toString()&&Date.now()-dwdRucStaticLatestCache.at<45*1000&&dwdRucMetaFresh(dwdRucStaticLatestCache.meta))return{base,meta:dwdRucStaticLatestCache.meta};const meta=await dwdRucStaticJson(base,'latest.json',false,budget);if(!dwdRucSupportedStaticProfile(meta)||!dwdRucMetaFresh(meta))return null;dwdRucStaticLatestCache={at:Date.now(),base:base.toString(),meta};return{base,meta}}
-async function dwdRucStaticHealth(env){const base=dwdRucStaticBaseUrl(env);if(!base)return{configured:false,ready:false,fresh:false,schemaValid:false,backend:'pages',reason:'statischer RUC-Datenweg deaktiviert'};const meta=await dwdRucStaticJson(base,'latest.json',true);if(!meta)return{configured:true,ready:false,fresh:false,schemaValid:false,backend:'pages',reason:'GitHub-Pages latest.json fehlt oder ist ungültig'};const schemaValid=dwdRucSupportedStaticProfile(meta),fresh=schemaValid&&dwdRucMetaFresh(meta),stamp=dwdRucMetaTimestamp(meta),ageHours=Number.isFinite(stamp)?Math.max(0,(Date.now()-stamp)/3600000):null,pointCount=Number(meta.pointCount)||0,timeCount=Array.isArray(meta.times)?meta.times.length:0,memberCount=Number(meta?.eps?.memberCount)||0,objectsPresent={lookup:false,deterministic:false,epsSummary:false,epsMembers:false,rapidPrecip5:false,rapidConvection15:false,rapidExtreme:false,rapidReflectivity15:false,rapidPhase15:false,rapidSevere15:false,rapidSolar15:false,rapidState15:false,specialistHourly:false};if(schemaValid){const probes=[['lookup',meta.lookup],['deterministic',meta.deterministic],['epsSummary',meta.epsSummary],['rapidPrecip5',meta?.rapid?.precip5],['rapidConvection15',meta?.rapid?.convection15],['rapidReflectivity15',meta?.rapid?.reflectivity15],['rapidPhase15',meta?.rapid?.phase15],['rapidSevere15',meta?.rapid?.severe15],['rapidSolar15',meta?.rapid?.solar15],['rapidState15',meta?.rapid?.state15],['specialistHourly',meta?.rapid?.specialistHourly]].filter(([,spec])=>spec);await Promise.all(probes.map(async([name,spec])=>{objectsPresent[name]=Boolean(await dwdRucStaticRecord(base,spec,0))}));objectsPresent.rapidExtreme=Boolean(meta?.rapidExtreme?.key&&await dwdRucStaticJson(base,meta.rapidExtreme.key))}const objectsReady=objectsPresent.lookup&&objectsPresent.deterministic&&objectsPresent.epsSummary&&objectsPresent.rapidPrecip5&&objectsPresent.rapidConvection15&&objectsPresent.rapidExtreme,ready=Boolean(schemaValid&&fresh&&pointCount>0&&timeCount>=4&&memberCount>=2&&objectsReady);const codecPilot=await dwdRucDualReadHealth(base,meta,env);return{configured:true,ready,fresh,schemaValid,codecPilot,fullCodec:meta.storageProfile==='pages-lossless-v1'?{advertised:true,verified:objectsReady,rawRetained:false}:{advertised:false},backend:'pages',storageProfile:String(meta.storageProfile||''),run:String(meta.run||''),generatedAt:String(meta.generatedAt||''),ageHours:ageHours==null?null:Number(ageHours.toFixed(2)),pointCount,timeCount,epsMemberCount:memberCount,nativeEpsMembers:false,objectsPresent,reason:ready?undefined:!schemaValid?'Schema/Pages-Profil ungültig':!fresh?'RUC-Lauf nicht frisch':!objectsReady?'Pages-Laufobjekte unvollständig':'Metadaten unvollständig'}}
+async function dwdRucStaticLatest(env,budget=null){const base=dwdRucStaticBaseUrl(env);if(!base)return null;if(dwdRucStaticLatestCache&&dwdRucStaticLatestCache.base===base.toString()&&Date.now()-dwdRucStaticLatestCache.at<45*1000&&dwdRucMetaFresh(dwdRucStaticLatestCache.meta))return{base,meta:dwdRucStaticLatestCache.meta};const meta=await dwdRucStaticMetadata(base,false,budget);if(!dwdRucSupportedStaticProfile(meta)||!dwdRucMetaFresh(meta))return null;dwdRucStaticLatestCache={at:Date.now(),base:base.toString(),meta};return{base,meta}}
+async function dwdRucStaticHealth(env){const base=dwdRucStaticBaseUrl(env);if(!base)return{configured:false,ready:false,fresh:false,schemaValid:false,backend:'pages',reason:'statischer RUC-Datenweg deaktiviert'};const meta=await dwdRucStaticMetadata(base,true);if(!meta)return{configured:true,ready:false,fresh:false,schemaValid:false,backend:'pages',reason:'GitHub-Pages latest.json fehlt oder ist ungültig'};const schemaValid=dwdRucSupportedStaticProfile(meta),fresh=schemaValid&&dwdRucMetaFresh(meta),stamp=dwdRucMetaTimestamp(meta),ageHours=Number.isFinite(stamp)?Math.max(0,(Date.now()-stamp)/3600000):null,pointCount=Number(meta.pointCount)||0,timeCount=Array.isArray(meta.times)?meta.times.length:0,memberCount=Number(meta?.eps?.memberCount)||0,objectsPresent={lookup:false,deterministic:false,epsSummary:false,epsMembers:false,rapidPrecip5:false,rapidConvection15:false,rapidExtreme:false,rapidReflectivity15:false,rapidPhase15:false,rapidSevere15:false,rapidSolar15:false,rapidState15:false,specialistHourly:false};if(schemaValid){const probes=[['lookup',meta.lookup],['deterministic',meta.deterministic],['epsSummary',meta.epsSummary],['rapidPrecip5',meta?.rapid?.precip5],['rapidConvection15',meta?.rapid?.convection15],['rapidReflectivity15',meta?.rapid?.reflectivity15],['rapidPhase15',meta?.rapid?.phase15],['rapidSevere15',meta?.rapid?.severe15],['rapidSolar15',meta?.rapid?.solar15],['rapidState15',meta?.rapid?.state15],['specialistHourly',meta?.rapid?.specialistHourly]].filter(([,spec])=>spec);await Promise.all(probes.map(async([name,spec])=>{objectsPresent[name]=Boolean(await dwdRucStaticRecord(base,spec,0))}));objectsPresent.rapidExtreme=Boolean(meta?.rapidExtreme?.key&&await dwdRucStaticJson(base,meta.rapidExtreme.key))}const objectsReady=objectsPresent.lookup&&objectsPresent.deterministic&&objectsPresent.epsSummary&&objectsPresent.rapidPrecip5&&objectsPresent.rapidConvection15&&objectsPresent.rapidExtreme,ready=Boolean(schemaValid&&fresh&&pointCount>0&&timeCount>=4&&memberCount>=2&&objectsReady);const codecPilot=await dwdRucDualReadHealth(base,meta,env);return{configured:true,ready,fresh,schemaValid,codecPilot,fullCodec:meta.storageProfile==='pages-lossless-v1'?{advertised:true,verified:objectsReady,rawRetained:false}:{advertised:false},backend:'pages',dataContract:meta.dataContract||'legacy',dataBaseUrl:base.toString(),storageProfile:String(meta.storageProfile||''),run:String(meta.run||''),generatedAt:String(meta.generatedAt||''),ageHours:ageHours==null?null:Number(ageHours.toFixed(2)),pointCount,timeCount,epsMemberCount:memberCount,nativeEpsMembers:false,objectsPresent,reason:ready?undefined:!schemaValid?'Schema/Pages-Profil ungültig':!fresh?'RUC-Lauf nicht frisch':!objectsReady?'Pages-Laufobjekte unvollständig':'Metadaten unvollständig'}}
 async function dwdRucRapidExtremeSnapshot(env){const current=await dwdRucStaticLatest(env);if(!current)return null;const{base,meta}=current,spec=meta?.rapidExtreme,key=String(spec?.key||'');if(!key)return null;const payload=await dwdRucStaticJson(base,key);if(!payload||!['mid.dwd.ruc.rapid-extreme.v1','mid.dwd.ruc.rapid-extreme.v2','mid.dwd.ruc.rapid-extreme.v3','mid.dwd.ruc.rapid-extreme.v4'].includes(payload.schema)||String(payload.run)!==String(meta.run)||!Array.isArray(payload.cells))return null;return payload}
 async function dwdRucStorageHealth(env){let r2=null;if(dwdRucR2Configured(env)){r2=await dwdRucR2Health(env);if(r2.ready)return r2}const pages=await dwdRucStaticHealth(env);if(pages.ready)return pages;return r2?.configured?{...r2,fallbackBackend:'pages',fallbackReady:Boolean(pages.ready)}:pages}
 function dwdRucLookupOffset(meta,lat,lon){const g=meta?.grid||{},latMin=Number(g.latMin),lonMin=Number(g.lonMin),dy=Number(g.dy),dx=Number(g.dx),ny=Number(g.ny),nx=Number(g.nx);if(![latMin,lonMin,dy,dx,ny,nx].every(Number.isFinite)||dx<=0||dy<=0)return null;const x=Math.round((lon-lonMin)/dx),y=Math.round((lat-latMin)/dy);if(x<0||y<0||x>=nx||y>=ny)return null;return(y*nx+x)*4}
@@ -314,7 +354,7 @@ async function dwdRucEpsR2Payload(lat,lon,env){const context=await dwdRucR2Conte
 function regionalEnsembleConfigured(id,definition,env){if(id==='icon_d2_ruc_eps')return dwdRucR2Configured(env)||Boolean(adapterEndpoint(env,definition.endpoint));if(id==='knmi_harmonie_arome_cy43_eps')return knmiEpsProductionConfigured(env)||Boolean(adapterEndpoint(env,definition.endpoint));return Boolean(adapterEndpoint(env,definition.endpoint))}
 function regionalEnsembleCapabilities(env){return Object.fromEntries(Object.entries(REGIONAL_ENSEMBLE_ADAPTERS).map(([id,definition])=>[id,{label:definition.label,configured:regionalEnsembleConfigured(id,definition,env),required:id==='icon_d2_ruc_eps'?['MID_DWD_RUC_DATA or MID_DWD_RUC_EPS_POINT_ENDPOINT',`optional ${definition.token}`]:[definition.endpoint,`optional ${definition.token}`]}]))}
 async function regionalEnsembleAdapterPayload(model,lat,lon,days,variables,env){const definition=REGIONAL_ENSEMBLE_ADAPTERS[model];if(!definition)return null;if(model==='icon_d2_ruc_eps'){const r2=await dwdRucEpsR2Payload(lat,lon,env);if(r2)return{...r2,_mid_source:definition.label,_mid_adapter:true};}if(model==='knmi_harmonie_arome_cy43_eps'&&knmiEpsProductionConfigured(env))return knmiEpsProductionAdapterPayload(lat,lon,days,variables,env);const endpoint=adapterEndpoint(env,definition.endpoint);if(!endpoint){const error=new Error(`${definition.label}: numerischer Punktadapter nicht konfiguriert`);error.midStatus=503;error.midRequired=model==='icon_d2_ruc_eps'?['MID_DWD_RUC_DATA or MID_DWD_RUC_EPS_POINT_ENDPOINT',`optional ${definition.token}`]:model==='knmi_harmonie_arome_cy43_eps'?['MID_KNMI_API_KEY',definition.endpoint,`optional ${definition.token}`]:[definition.endpoint,`optional ${definition.token}`];throw error}endpoint.searchParams.set('lat',String(lat));endpoint.searchParams.set('lon',String(lon));endpoint.searchParams.set('forecast_days',String(days));endpoint.searchParams.set('forecast_hours',String(Math.min(14,days*24)));endpoint.searchParams.set('variables',variables.join(','));endpoint.searchParams.set('model',model);const headers={Accept:'application/json','User-Agent':`MID-weather-dashboard/${WORKER_VERSION}`},token=String(env?.[definition.token]||'').trim();if(token)headers.Authorization=`Bearer ${token}`;const response=await fetchWithDeadline(endpoint.toString(),{headers},30000),text=await response.text();let payload;try{payload=JSON.parse(text)}catch{throw new Error(`${definition.label}: ungültige JSON-Antwort`)}if(!response.ok)throw new Error(String(payload?.error||payload?.detail||`${definition.label} Adapter HTTP ${response.status}`));if(!Array.isArray(payload?.hourly?.time)||payload.hourly.time.length<4)throw new Error(`${definition.label}: keine vollständige Punktzeitreihe`);return{...payload,_mid_source:definition.label,_mid_adapter:true}}
-const CORE_FORECAST_CURRENT='temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,is_day,precipitation,rain,showers,snowfall,weather_code,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility,cape,sunshine_duration';
+const CORE_FORECAST_CURRENT='temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,is_day,precipitation,rain,showers,snowfall,weather_code,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,visibility,cape,sunshine_duration';
 const CORE_FORECAST_MINUTELY='precipitation_probability,precipitation,rain,showers,snowfall,weather_code,sunshine_duration';
 const CORE_FORECAST_HOURLY='temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,precipitation_probability,precipitation,rain,showers,snowfall,weather_code,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,visibility,cape,lifted_index,convective_inhibition,total_column_integrated_water_vapour,is_day,sunshine_duration';
 const CORE_FORECAST_DAILY='weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,moonrise,moonset,moon_phase,precipitation_sum,rain_sum,showers_sum,snowfall_sum,precipitation_hours,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,uv_index_max,sunshine_duration';
@@ -792,6 +832,170 @@ async function verifyFastOidcProof(proof,jwks,{now=Date.now(),onStage}={}){
  return {sha:proof.manifestSha256,run:proof.run,stableSha:proof.stableSha,runId:proof.runId};
 }
 
+// Independent reusable-workflow authority, initially a dormant verification
+// primitive. Caller must pin the signer commit in promoted policy and bind the
+// receipt to the separately verified original publication run; no self-signing.
+const midDataAuthorityVerifier=(()=>{
+const REPOSITORY='MeteoMartini/MID-Data';
+const schema='mid.data.publisher-authority.v1';
+const fields=['schema','publisherSha','treeSha','profileSha256','pr','headSha','ownerCommentId','ciRunId','ciRunAttempt','runId','runAttempt','oidcToken'].sort().join(',');
+const hex=(v,n)=>typeof v==='string'&&v.length===n&&/^[a-f0-9]+$/.test(v);
+const pos=v=>Number.isSafeInteger(v)&&v>0;
+const epoch=v=>pos(v)?v*1000:NaN;
+const decode=v=>Uint8Array.from(atob(v.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-v.length%4)%4)),c=>c.charCodeAt(0));
+async function independentPublisherAuthorityAudience(r){
+ const bytes=new TextEncoder().encode(JSON.stringify([r.publisherSha,r.treeSha,r.profileSha256,r.pr,r.headSha,r.ownerCommentId,r.ciRunId,r.ciRunAttempt,r.runId,r.runAttempt]));
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+ return 'mid-data-publisher-authority:v1:'+hash;
+}
+async function verifyIndependentPublisherAuthority(receipt,jwks,{signerSha,publisherSha,runId,runAttempt,publicationIssuedAt,now=Date.now()}={}){
+ try{
+  if(!hex(signerSha,40)||!hex(publisherSha,40)||!pos(runId)||!pos(runAttempt)||!Number.isFinite(now)||!Number.isFinite(publicationIssuedAt)||
+    !receipt||typeof receipt!=='object'||Array.isArray(receipt)||Object.keys(receipt).sort().join(',')!==fields||receipt.schema!==schema||
+    receipt.publisherSha!==publisherSha||receipt.runId!==runId||receipt.runAttempt!==runAttempt||
+    ![receipt.treeSha,receipt.headSha].every(v=>hex(v,40))||!hex(receipt.profileSha256,64)||![receipt.pr,receipt.ownerCommentId,receipt.ciRunId,receipt.ciRunAttempt].every(pos)||
+    typeof receipt.oidcToken!=='string'||receipt.oidcToken.length>8000)return null;
+  const parts=receipt.oidcToken.split('.');
+  if(parts.length!==3||parts.some(p=>!p||p.length>7000||!/^[A-Za-z0-9_-]+$/.test(p)))return null;
+  const h=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(decode(parts[0]))),c=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(decode(parts[1])));
+  if(!h||typeof h!=='object'||Array.isArray(h)||!c||typeof c!=='object'||Array.isArray(c)||h.alg!=='RS256'||typeof h.kid!=='string'||!h.kid||h.kid.length>128||
+    c.iss!=='https://token.actions.githubusercontent.com'||c.aud!==await independentPublisherAuthorityAudience(receipt)||
+    c.repository!==REPOSITORY||String(c.repository_id)!=='1495237160'||c.ref!=='refs/heads/main'||c.workflow_ref!==REPOSITORY+'/.github/workflows/publish.yml@refs/heads/main'||
+    c.sha!==publisherSha||c.workflow_sha!==publisherSha||c.event_name!=='workflow_dispatch'||String(c.run_id)!==String(runId)||String(c.run_attempt)!==String(runAttempt)||
+    c.job_workflow_sha!==signerSha||c.job_workflow_ref!=='MeteoMartini/MID/.github/workflows/mid-data-publisher-authority.yml@'+signerSha)return null;
+  const iat=epoch(c.iat),exp=epoch(c.exp),nbf=c.nbf==null?iat:epoch(c.nbf);
+  if(![iat,exp,nbf].every(Number.isFinite)||iat>now+60000||now-iat>14400000||exp<iat||exp-iat>900000||nbf>iat+60000||nbf>now+60000||
+     iat>publicationIssuedAt+60000||publicationIssuedAt-iat>3600000||publicationIssuedAt>now+60000||now-publicationIssuedAt>14400000)return null;
+  const keys=(Array.isArray(jwks?.keys)?jwks.keys:[]).filter(k=>k.kid===h.kid&&k.kty==='RSA'&&k.alg==='RS256'&&k.use==='sig'&&typeof k.n==='string'&&typeof k.e==='string');
+  if(keys.length!==1)return null;
+  const key=await crypto.subtle.importKey('jwk',keys[0],{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
+  if(!await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,decode(parts[2]),new TextEncoder().encode(parts[0]+'.'+parts[1])))return null;
+  return {publisherSha,treeSha:receipt.treeSha,profileSha256:receipt.profileSha256,signerSha,runId,runAttempt,ownerCommentId:receipt.ownerCommentId};
+ }catch{return null}
+}
+
+return {independentPublisherAuthorityAudience,verifyIndependentPublisherAuthority};
+})();
+async function independentPublisherAuthorityAudience(value){return midDataAuthorityVerifier.independentPublisherAuthorityAudience(value)}
+async function verifyIndependentPublisherAuthority(value,keys,opts){return midDataAuthorityVerifier.verifyIndependentPublisherAuthority(value,keys,opts)}
+
+// Git object evidence binds the signed caller SHA to an exact reviewed
+// publisher profile. Only the physically isolated observer tree and a regular
+// root README may vary. Every other root entry (including all workflow files,
+// production tools, configuration and policy) is pinned transitively.
+const MID_DATA_PROFILE_SCOPE='mid.data.publisher-profile.v1';
+function dataGitHex(bytes){return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')}
+function dataGitDecode(value,limit){
+ if(typeof value!=='string'||value.length>Math.ceil(limit/3)*4||!/^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value))throw Error('Publisher Git encoding');
+ const binary=atob(value),bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
+ if(bytes.length<1||bytes.length>limit||btoa(binary)!==value)throw Error('Publisher Git size/encoding');
+ return bytes;
+}
+async function dataGitObjectSha(type,bytes){
+ const head=new TextEncoder().encode(type+' '+bytes.length+'\0'),all=new Uint8Array(head.length+bytes.length);
+ all.set(head);all.set(bytes,head.length);
+ return dataGitHex(new Uint8Array(await crypto.subtle.digest('SHA-1',all)));
+}
+function dataGitRootEntries(bytes){
+ const rows=[],names=new Set(),decoder=new TextDecoder('utf-8',{fatal:true});
+ for(let i=0;i<bytes.length;){
+  const space=bytes.indexOf(32,i),nul=bytes.indexOf(0,space+1);
+  if(space<=i||nul<=space+1||nul+21>bytes.length)throw Error('Publisher Git tree entry');
+  const mode=decoder.decode(bytes.slice(i,space)),name=decoder.decode(bytes.slice(space+1,nul)),oid=dataGitHex(bytes.slice(nul+1,nul+21));
+  if(!['40000','100644','100755','120000','160000'].includes(mode)||!/^[A-Za-z0-9._-]{1,128}$/.test(name)||['.','..'].includes(name)||names.has(name)||/^0+$/.test(oid))throw Error('Publisher Git tree identity');
+  names.add(name);rows.push([mode,name,oid]);i=nul+21;
+  if(rows.length>128)throw Error('Publisher Git tree budget');
+ }
+ // The reviewed production repository always contains these directories.
+ for(const path of ['.github','tools'])if(!rows.some(r=>r[0]==='40000'&&r[1]===path))throw Error('Publisher Git tree incomplete');
+ return rows;
+}
+async function independentPublisherProfile(rootBytes){
+ const rows=dataGitRootEntries(rootBytes);
+ const kept=rows.filter(([mode,name])=>{
+  if(name==='observer'){if(mode!=='40000')throw Error('Publisher observer namespace type');return false}
+  if(name==='README.md'){if(mode!=='100644')throw Error('Publisher README type');return false}
+  return true;
+ }).sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:0);
+ return dataGitHex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([MID_DATA_PROFILE_SCOPE,kept])))));
+}
+async function verifyIndependentPublisherProfile(evidence,callerSha,allowed){
+ try{
+  if(!/^[a-f0-9]{40}$/.test(callerSha??'')||!Array.isArray(allowed)||allowed.length<1||allowed.length>4||
+     new Set(allowed).size!==allowed.length||allowed.some(v=>typeof v!=="string"||!(/^[a-f0-9]{64}$/.test(v)))||
+     !evidence||typeof evidence!=='object'||Array.isArray(evidence)||Object.keys(evidence).sort().join(',')!=='commit,root,schema'||evidence.schema!==MID_DATA_PROFILE_SCOPE)return null;
+  const commit=dataGitDecode(evidence.commit,8192),root=dataGitDecode(evidence.root,8192);
+  if(await dataGitObjectSha('commit',commit)!==callerSha)return null;
+  const line=new TextDecoder('utf-8',{fatal:true}).decode(commit.slice(0,46));
+  const match=/^tree ([a-f0-9]{40})\n$/.exec(line);
+  if(!match||await dataGitObjectSha('tree',root)!==match[1])return null;
+  const profile=await independentPublisherProfile(root);
+  return allowed.includes(profile)?profile:null;
+ }catch{return null}
+}
+
+// Separate trust zone: reviewed MID-Data publisher, never a generic repository allowlist.
+function independentFastAudience(manifestSha,decoderSha){
+ if(!/^[a-f0-9]{64}$/.test(manifestSha)||!/^[a-f0-9]{40}$/.test(decoderSha))throw Error('Independent Fast audience identity');
+ return 'mid-ruc-fast-manifest:v2:'+manifestSha+':'+decoderSha;
+}
+async function verifyIndependentFastOidcProof(proof,jwks,{publisherSha,previousFast,publisherProfiles,publisherAuthoritySignerSha,now=Date.now()}={}){
+ // One explicitly reviewed original may survive the publisher handover for
+ // its existing model window. It still needs its original GitHub signature.
+ const originalFields=['publisherSha','decoderSha','manifestSha256','run','runId','runAttempt'];
+ const retained=previousFast&&typeof previousFast==='object'&&!Array.isArray(previousFast)&&
+  Object.keys(previousFast).sort().join(',')===originalFields.slice().sort().join(',')&&
+  previousFast.publisherSha!==publisherSha&&
+  originalFields.every(key=>previousFast[key]===proof?.[key]);
+ const legacyPublisher=proof?.publisherSha===publisherSha?publisherSha:retained?previousFast.publisherSha:null;
+ const dynamicallyAuthorized=!legacyPublisher&&proof?.publisherAuthority!==undefined&&typeof publisherAuthoritySignerSha==='string'&&/^[a-f0-9]{40}$/.test(publisherAuthoritySignerSha);
+ const profiled=!legacyPublisher&&proof?.publisherProfile!==undefined&&Array.isArray(publisherProfiles);
+ if(proof?.publisherAuthority!==undefined&&(!dynamicallyAuthorized||proof.publisherProfile!==undefined))return null;
+ const expectedPublisher=legacyPublisher||((profiled||dynamicallyAuthorized)?proof.publisherSha:null);
+ if(!/^[a-f0-9]{40}$/.test(publisherSha??'')||proof?.schema!=='mid.ruc.fast-oidc-proof.v2'||
+    !/^[a-f0-9]{40}$/.test(expectedPublisher??'')||!/^[a-f0-9]{40}$/.test(proof.decoderSha??'')||
+    !/^[a-f0-9]{64}$/.test(proof.manifestSha256??'')||!/^20\d\d-\d\d-\d\dT\d\d:00$/.test(proof.run??'')||
+    !Number.isSafeInteger(proof.runId)||proof.runId<1||!Number.isSafeInteger(proof.runAttempt)||proof.runAttempt<1||
+    typeof proof.oidcToken!=='string'||proof.oidcToken.length>12000||!Number.isFinite(now))return null;
+ const run=Date.parse(proof.run+'Z');
+ if(!Number.isFinite(run)||new Date(run).toISOString().slice(0,16)!==proof.run||now<run-300000||now-run>14400000)return null;
+ const parts=proof.oidcToken.split('.');if(parts.length!==3||parts.some(p=>!p||p.length>10000||!/^[A-Za-z0-9_-]+$/.test(p)))return null;
+ const decode=p=>Uint8Array.from(atob(p.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-p.length%4)%4)),c=>c.charCodeAt(0));
+ let header,claims;try{header=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(decode(parts[0])));claims=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(decode(parts[1])))}catch{return null}
+ // Published signed evidence remains valid for the native four-hour model window;
+ // exp bounds issuance duration, not a later bearer-token use.
+ if(!header||typeof header!=='object'||Array.isArray(header)||!claims||typeof claims!=='object'||Array.isArray(claims))return null;
+ if(header.alg!=='RS256'||typeof header.kid!=='string'||!header.kid||header.kid.length>128||
+    claims.iss!=='https://token.actions.githubusercontent.com'||claims.aud!==independentFastAudience(proof.manifestSha256,proof.decoderSha)||
+    claims.repository!=='MeteoMartini/MID-Data'||String(claims.repository_id)!=='1495237160'||
+    claims.ref!=='refs/heads/main'||claims.workflow_ref!=='MeteoMartini/MID-Data/.github/workflows/publish.yml@refs/heads/main'||
+    claims.sha!==expectedPublisher||String(claims.run_id)!==String(proof.runId)||String(claims.run_attempt)!==String(proof.runAttempt)||
+    claims.event_name!=='workflow_dispatch'||((profiled||dynamicallyAuthorized)&&(claims.workflow_sha!==expectedPublisher||
+      claims.environment!=='github-pages')))return null;
+ const epoch=x=>Number.isSafeInteger(x)&&x>0?x*1000:NaN;
+ const iat=epoch(claims.iat),exp=epoch(claims.exp),nbf=claims.nbf==null?iat:epoch(claims.nbf);
+ if(![iat,exp,nbf].every(Number.isFinite)||iat>now+60000||now-iat>14400000||exp<iat||exp-iat>900000||nbf>iat+60000||nbf>now+60000||iat<run-300000)return null;
+ const keys=Array.isArray(jwks?.keys)?jwks.keys:[];
+ const matched=keys.filter(k=>k.kid===header.kid&&k.kty==='RSA'&&k.alg==='RS256'&&k.use==='sig'&&typeof k.n==='string'&&typeof k.e==='string');
+ if(matched.length!==1)return null;
+ try{
+  const key=await crypto.subtle.importKey('jwk',matched[0],{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
+  if(!await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,decode(parts[2]),new TextEncoder().encode(parts[0]+'.'+parts[1])))return null;
+ }catch{return null}
+ let publisherProfileSha256,publisherAuthority;
+ if(dynamicallyAuthorized){
+  publisherAuthority=await verifyIndependentPublisherAuthority(proof.publisherAuthority,jwks,{signerSha:publisherAuthoritySignerSha,publisherSha:expectedPublisher,runId:proof.runId,runAttempt:proof.runAttempt,publicationIssuedAt:iat,now});
+  if(!publisherAuthority)return null;
+  publisherProfileSha256=publisherAuthority.profileSha256;
+ }
+ if(profiled){
+  publisherProfileSha256=await verifyIndependentPublisherProfile(proof.publisherProfile,expectedPublisher,publisherProfiles);
+  if(!publisherProfileSha256)return null;
+ }
+ return {sha:proof.manifestSha256,run:proof.run,publisherSha:expectedPublisher,decoderSha:proof.decoderSha,runId:proof.runId,
+  ...(publisherProfileSha256?{publisherProfileSha256}:{}),...(publisherAuthority?{publisherAuthority}:{})};
+}
+
 // Verify the GitHub-issued Pages proof before consulting legacy R2 trust.
 const midFastOidcTrustCache=new WeakMap();
 let midFastOidcJwksCache=null;
@@ -808,7 +1012,10 @@ async function midFastSignedPagesTrust(env,diagnostics){
  try{
   // Use the same public Pages entry point and uncached pointer transport as
   // the regular RUC index. The apex redirects to the canonical Pages host.
-  const proofUrl=new URL('fast/publisher-proof.v2.json',DWD_RUC_STATIC_DEFAULT);
+  const independent=env.MID_RUC_DATA_PLANE_MODE==='independent-v1';
+  const dataBase=independent?dwdRucStaticBaseUrl(env):new URL(DWD_RUC_STATIC_DEFAULT);
+  if(independent&&dataBase?.toString()!=='https://meteomartini.github.io/MID-Data/')throw Error('Independent Fast origin not qualified');
+  const proofUrl=new URL(independent?'fast/publisher-proof.v3.json':'fast/publisher-proof.v2.json',dataBase);
   const proofResponse=await fetchWithDeadline(proofUrl.toString(),
    {headers:{Accept:'application/json','Cache-Control':'no-cache'},cf:{cacheEverything:false,cacheTtl:0}},9000);
   if(proofResponse.status!==200){httpStatus=proofResponse.status;throw Error('No signed Fast Pages proof')}
@@ -820,7 +1027,8 @@ async function midFastSignedPagesTrust(env,diagnostics){
    throw Error('GitHub OIDC key ID invalid');
   let jwks=midFastOidcJwksCache?.value;
   const expired=!jwks||now-midFastOidcJwksCache.at>3600000;
-  const unknownKid=jwks&&!jwks.keys.some(key=>key?.kid===header.kid);
+  const authorityHeader=independent&&proof?.publisherAuthority?jsonJwtPart(String(proof.publisherAuthority.oidcToken??'').split('.')[0]):null;
+  const unknownKid=jwks&&(!jwks.keys.some(key=>key?.kid===header.kid)||(authorityHeader?.kid&&!jwks.keys.some(key=>key?.kid===authorityHeader.kid)));
   // Rate-limit forced refreshes even if the public proof contains arbitrary key IDs.
   if(expired||(unknownKid&&now-midFastOidcJwksCache.at>=15000)){
    stage='issuer-keys-request';
@@ -835,7 +1043,7 @@ async function midFastSignedPagesTrust(env,diagnostics){
    midFastOidcJwksCache={at:now,value:jwks};
   }
   stage='proof-verification';
-  const verified=await verifyFastOidcProof(proof,jwks,{now,onStage:value=>{stage=value}});
+  const verified=independent?await verifyIndependentFastOidcProof(proof,jwks,{now,publisherSha:env.MID_RUC_DATA_PUBLISHER_SHA,publisherProfiles:env.MID_RUC_DATA_PUBLISHER_PROFILES?JSON.parse(env.MID_RUC_DATA_PUBLISHER_PROFILES):undefined,publisherAuthoritySignerSha:env.MID_RUC_DATA_PUBLISHER_AUTHORITY_SIGNER_SHA,previousFast:env.MID_RUC_DATA_PREVIOUS_FAST?JSON.parse(env.MID_RUC_DATA_PREVIOUS_FAST):undefined}):await verifyFastOidcProof(proof,jwks,{now,onStage:value=>{stage=value}});
   if(verified){trust={sha:verified.sha,run:verified.run};stage='verified'}
  }catch{
   // Untrusted Pages, missing GitHub keys and signature mismatch are NoData.
@@ -848,6 +1056,7 @@ async function midFastSignedPagesTrust(env,diagnostics){
 const midRucFastTrustCache=new WeakMap();
 async function dwdRucTrustedFastManifestSha(env,diagnostics){
  if(env?.MID_DWD_RUC_FAST_ENABLED==='false')return null;
+ if(env?.MID_RUC_DATA_PLANE_MODE==='independent-v1')return midFastSignedPagesTrust(env,diagnostics);
  const explicit=String(env?.MID_DWD_RUC_FAST_MANIFEST_SHA256||'').trim();
  if(env?.MID_DWD_RUC_FAST_ENABLED==='true'&&MID_RUC_FAST_SHA256.test(explicit))return {sha:explicit,run:null};
  const signed=await midFastSignedPagesTrust(env,diagnostics);
@@ -885,10 +1094,16 @@ async function dwdRucNativeFastPagesPointPayload(lat,lon,env){
  if(!trustedFast)return null;
  if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<40||lat>61||lon<(-7)||lon>24)return null;
  try{
-  const manifestUrl=new URL('fast/paged-shadow.json',MID_RUC_FAST_PAGES_ROOT);
+  const fastBase=env?.MID_RUC_DATA_PLANE_MODE==='independent-v1'?dwdRucStaticBaseUrl(env):new URL(MID_RUC_FAST_PAGES_ROOT);
+  if(env?.MID_RUC_DATA_PLANE_MODE==='independent-v1'&&fastBase?.toString()!=='https://meteomartini.github.io/MID-Data/')return null;
+  const independent=env?.MID_RUC_DATA_PLANE_MODE==='independent-v1';
+  const strict=independent?{redirect:'error',credentials:'omit'}:{};
+  const manifestUrl=new URL('fast/paged-shadow.json',fastBase);
+  const fastPagesPrefix=new URL('fast/pages/',fastBase).pathname;
   const response=await fetchWithDeadline(manifestUrl.toString(),{
-   headers:{Accept:'application/json'},cf:{cacheTtlByStatus:{'200':30,'201-599':-1},cacheEverything:true}
+   ...strict,headers:{Accept:'application/json'},cf:{cacheTtlByStatus:{'200':30,'201-599':-1},cacheEverything:true}
   },6500);
+  if(independent&&(response.redirected||response.url!==manifestUrl.toString()))return null;
   const bytes=await midRucFastResponseBytes(response,3_000_000);
   if(await midNativeFastPagedReader.sha256hex(bytes)!==trustedFast.sha)return null;
   const meta=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
@@ -903,13 +1118,14 @@ async function dwdRucNativeFastPagesPointPayload(lat,lon,env){
    if(!/^fast\/pages\/20\d{6}T\d{4}\/(?:lookup|deterministic|rapid-5m|rapid-15m)\/\d{4}(?:\.gzip)?\.bin$/.test(key)){
     throw Error('Untrusted Fast Pages chunk URL');
    }
-   const url=new URL(key,MID_RUC_FAST_PAGES_ROOT);
-   if(url.origin!==manifestUrl.origin||!url.pathname.startsWith('/ruc/fast/pages/')){
+   const url=new URL(key,fastBase);
+   if(url.origin!==manifestUrl.origin||!url.pathname.startsWith(fastPagesPrefix)){
     throw Error('Fast Pages origin/path mismatch');
    }
    const resource=await fetchWithDeadline(url.toString(),{
-    headers:{Accept:'application/octet-stream'},cf:{cacheTtl:600,cacheEverything:true}
+    ...strict,headers:{Accept:'application/octet-stream'},cf:{cacheTtl:600,cacheEverything:true}
    },5000);
+   if(independent&&(resource.redirected||resource.url!==url.toString()))throw Error('Fast Pages response origin drift');
    return midRucFastResponseBytes(resource,512*168);
   };
   const native=await midNativeFastPagedReader.readPagedFastPointShadow(
@@ -1071,7 +1287,7 @@ async function fetchForecastFusionModel(model,lat,lon,elevation,env,refresh=fals
    }).filter(Boolean);
    const days=dates.map((date,index)=>{
     const precipitationHours=fusionNonNegative(at(daily.precipitation_hours,index)),leadHours=(index+.5)*24,signal=fusionDailyPrecipitation(at(daily.precipitation_sum,index),at(daily.precipitation_probability_max,index),at(daily.weather_code,index),at(daily.rain_sum,index),at(daily.showers_sum,index),at(daily.snowfall_sum,index),leadHours),direction=number(at(daily.wind_direction_10m_dominant,index));
-    return{date:String(date),code:signal.code,max:number(at(daily.temperature_2m_max,index)),min:number(at(daily.temperature_2m_min,index)),precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,precipitationHours,probability:signal.probability,wind:fusionNonNegative(at(daily.wind_speed_10m_max,index)),gust:fusionNonNegative(at(daily.wind_gusts_10m_max,index)),direction:Number.isFinite(direction)?((direction%360)+360)%360:NaN,sunshineDuration:fusionNullableSunshine(at(daily.sunshine_duration,index))};
+    return{date:String(date),code:signal.code,max:nativeWidgetTemperatureValue(at(daily.temperature_2m_max,index))??NaN,min:nativeWidgetTemperatureValue(at(daily.temperature_2m_min,index))??NaN,precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,precipitationHours,probability:signal.probability,wind:fusionNonNegative(at(daily.wind_speed_10m_max,index)),gust:fusionNonNegative(at(daily.wind_gusts_10m_max,index)),direction:Number.isFinite(direction)?((direction%360)+360)%360:NaN,sunshineDuration:fusionNullableSunshine(at(daily.sunshine_duration,index))};
    }).filter(day=>day.date&&[day.max,day.min].some(Number.isFinite));
    return{...model,apiId,successful:days.length>=1,weatherBundleReady:hours.length>=12,reason:days.length?undefined:'keine verwertbaren Tagesdaten',timezone:String(payload?.timezone||'UTC'),days,hours};
   }catch(error){lastError=error instanceof Error?error.message:String(error)}
@@ -1130,8 +1346,8 @@ function parseForecastFusionModelPayload(payload,model,apiId,suffixed=false){
  if(!dates.length&&!hourTimes.length)return{...model,apiId,successful:false,reason:'keine suffizierten Tages-/Stundenreihen',days:[],hours:[],multiModelSuffixes:suffixed};
  const h={temperature:series(hourly,'temperature_2m'),dewPoint:series(hourly,'dew_point_2m'),pressure:series(hourly,'pressure_msl'),wind:series(hourly,'wind_speed_10m'),gust:series(hourly,'wind_gusts_10m'),direction:series(hourly,'wind_direction_10m'),precipitation:series(hourly,'precipitation'),probability:series(hourly,'precipitation_probability'),rain:series(hourly,'rain'),showers:series(hourly,'showers'),snowfall:series(hourly,'snowfall'),code:series(hourly,'weather_code'),cloud:series(hourly,'cloud_cover'),lowCloud:series(hourly,'cloud_cover_low'),humidity:series(hourly,'relative_humidity_2m'),cape:series(hourly,'cape'),liftedIndex:series(hourly,'lifted_index'),convectiveInhibition:series(hourly,'convective_inhibition'),sunshine:series(hourly,'sunshine_duration'),isDay:series(hourly,'is_day')};
  const d={precipitation:series(daily,'precipitation_sum'),rain:series(daily,'rain_sum'),showers:series(daily,'showers_sum'),snowfall:series(daily,'snowfall_sum'),precipitationHours:series(daily,'precipitation_hours'),probability:series(daily,'precipitation_probability_max'),code:series(daily,'weather_code'),max:series(daily,'temperature_2m_max'),min:series(daily,'temperature_2m_min'),wind:series(daily,'wind_speed_10m_max'),gust:series(daily,'wind_gusts_10m_max'),direction:series(daily,'wind_direction_10m_dominant'),sunshine:series(daily,'sunshine_duration')};
- const hours=hourTimes.map((time,index)=>{const epoch=rucHourlyEpoch(time,offsetSeconds),rawPrecipitation=fusionHourlyAmount(at(h.precipitation,index)),probability=fusionHourlyProbability(at(h.probability,index)),cloud=number(at(h.cloud,index)),sunshine=fusionNullableSunshine(at(h.sunshine,index),3600);if(!Number.isFinite(epoch)||!Number.isFinite(probability)||!Number.isFinite(cloud))return null;const rain=fusionHourlyAmount(at(h.rain,index)),showers=fusionHourlyAmount(at(h.showers,index)),snowfall=fusionHourlyAmount(at(h.snowfall,index)),lowCloud=number(at(h.lowCloud,index)),humidity=number(at(h.humidity,index)),cape=Math.max(0,number(at(h.cape,index))??0),liftedIndex=number(at(h.liftedIndex,index)),convectiveInhibition=number(at(h.convectiveInhibition,index)),isDay=number(at(h.isDay,index))===1,signal=reconcileForecastPrecipitation(rawPrecipitation,probability,at(h.code,index),cloud,{rain,showers,snowfall,lowCloud,humidity,cape,liftedIndex,convectiveInhibition,sunshineDuration:sunshine,isDay,leadHours:(epoch-Date.now())/3600000}),temperature=number(at(h.temperature,index)),dewPoint=number(at(h.dewPoint,index)),pressure=number(at(h.pressure,index)),wind=fusionNonNegative(at(h.wind,index)),gust=fusionNonNegative(at(h.gust,index)),direction=number(at(h.direction,index));return{time:String(time),epoch,temperature,dewPoint,pressure,wind,gust,direction:Number.isFinite(direction)?((direction%360)+360)%360:NaN,precipitation:Number.isFinite(rawPrecipitation)?signal.precipitation:NaN,rain:Number.isFinite(rain)?signal.rain:NaN,showers:Number.isFinite(showers)?signal.showers:NaN,snowfall:Number.isFinite(snowfall)?signal.snowfall:NaN,probability:signal.probability,code:signal.code,cloud:clamp(cloud,0,100),lowCloud,humidity,cape,liftedIndex,convectiveInhibition,sunshineDuration:sunshine,isDay}}).filter(Boolean);
- const days=dates.map((date,index)=>{const precipitationHours=fusionNonNegative(at(d.precipitationHours,index)),leadHours=(index+.5)*24,signal=fusionDailyPrecipitation(at(d.precipitation,index),at(d.probability,index),at(d.code,index),at(d.rain,index),at(d.showers,index),at(d.snowfall,index),leadHours),direction=number(at(d.direction,index));return{date:String(date),code:signal.code,max:number(at(d.max,index)),min:number(at(d.min,index)),precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,precipitationHours,probability:signal.probability,wind:fusionNonNegative(at(d.wind,index)),gust:fusionNonNegative(at(d.gust,index)),direction:Number.isFinite(direction)?((direction%360)+360)%360:NaN,sunshineDuration:fusionNullableSunshine(at(d.sunshine,index))}}).filter(day=>day.date&&[day.max,day.min].some(Number.isFinite));
+ const hours=hourTimes.map((time,index)=>{const epoch=rucHourlyEpoch(time,offsetSeconds),rawPrecipitation=fusionHourlyAmount(at(h.precipitation,index)),probability=fusionHourlyProbability(at(h.probability,index)),cloud=number(at(h.cloud,index)),sunshine=fusionNullableSunshine(at(h.sunshine,index),3600);if(!Number.isFinite(epoch)||!Number.isFinite(probability)||!Number.isFinite(cloud))return null;const rain=fusionHourlyAmount(at(h.rain,index)),showers=fusionHourlyAmount(at(h.showers,index)),snowfall=fusionHourlyAmount(at(h.snowfall,index)),lowCloud=number(at(h.lowCloud,index)),humidity=number(at(h.humidity,index)),cape=Math.max(0,number(at(h.cape,index))??0),liftedIndex=number(at(h.liftedIndex,index)),convectiveInhibition=number(at(h.convectiveInhibition,index)),isDay=number(at(h.isDay,index))===1,signal=reconcileForecastPrecipitation(rawPrecipitation,probability,at(h.code,index),cloud,{rain,showers,snowfall,lowCloud,humidity,cape,liftedIndex,convectiveInhibition,sunshineDuration:sunshine,isDay,leadHours:(epoch-Date.now())/3600000}),temperature=nativeWidgetTemperatureValue(at(h.temperature,index))??NaN,dewPoint=number(at(h.dewPoint,index)),pressure=number(at(h.pressure,index)),wind=fusionNonNegative(at(h.wind,index)),gust=fusionNonNegative(at(h.gust,index)),direction=number(at(h.direction,index));return{time:String(time),epoch,temperature,dewPoint,pressure,wind,gust,direction:Number.isFinite(direction)?((direction%360)+360)%360:NaN,precipitation:Number.isFinite(rawPrecipitation)?signal.precipitation:NaN,rain:Number.isFinite(rain)?signal.rain:NaN,showers:Number.isFinite(showers)?signal.showers:NaN,snowfall:Number.isFinite(snowfall)?signal.snowfall:NaN,probability:signal.probability,code:signal.code,cloud:clamp(cloud,0,100),lowCloud,humidity,cape,liftedIndex,convectiveInhibition,sunshineDuration:sunshine,isDay}}).filter(Boolean);
+ const days=dates.map((date,index)=>{const precipitationHours=fusionNonNegative(at(d.precipitationHours,index)),leadHours=(index+.5)*24,signal=fusionDailyPrecipitation(at(d.precipitation,index),at(d.probability,index),at(d.code,index),at(d.rain,index),at(d.showers,index),at(d.snowfall,index),leadHours),direction=number(at(d.direction,index));return{date:String(date),code:signal.code,max:nativeWidgetTemperatureValue(at(d.max,index))??NaN,min:nativeWidgetTemperatureValue(at(d.min,index))??NaN,precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,precipitationHours,probability:signal.probability,wind:fusionNonNegative(at(d.wind,index)),gust:fusionNonNegative(at(d.gust,index)),direction:Number.isFinite(direction)?((direction%360)+360)%360:NaN,sunshineDuration:fusionNullableSunshine(at(d.sunshine,index))}}).filter(day=>day.date&&[day.max,day.min].some(Number.isFinite));
  const successful=days.length>=1||model.id==='icon_d2_ruc'&&hours.length>=6;return{...model,apiId,successful,weatherBundleReady:hours.length>=6,reason:successful?undefined:'keine verwertbaren Tages-/Stundendaten',timezone:String(payload?.timezone||'UTC'),days,hours,multiModelSuffixes:suffixed,suffixFields:[...suffixFields]};
 }
 async function fetchForecastFusionModels(models,lat,lon,elevation,env,refresh=false){
@@ -1228,9 +1444,10 @@ function widgetAstronomicalIsDay(time,daily,fallback=true){const stamp=String(ti
 function widgetClockSeconds(value){const match=String(value||'').match(/T(\d{2}):(\d{2})(?::(\d{2}))?/);return match?Number(match[1])*3600+Number(match[2])*60+Number(match[3]||0):NaN}
 function widgetDaylightSeconds(daily,index){const sunrise=widgetClockSeconds(at(daily.sunrise,index)),sunset=widgetClockSeconds(at(daily.sunset,index));if(Number.isFinite(sunrise)&&Number.isFinite(sunset)){const duration=sunset>=sunrise?sunset-sunrise:sunset+86400-sunrise;if(duration>0)return Math.min(86400,duration)}return 12*3600}
 function widgetIntervalDaylightSeconds(time,daily,intervalSeconds){const stamp=String(time||''),date=stamp.slice(0,10),dates=Array.isArray(daily?.time)?daily.time.map(String):[],index=dates.indexOf(date),end=widgetClockSeconds(stamp),sunrise=index>=0?widgetClockSeconds(at(daily.sunrise,index)):NaN,sunset=index>=0?widgetClockSeconds(at(daily.sunset,index)):NaN;if(!Number.isFinite(end)||!Number.isFinite(sunrise)||!Number.isFinite(sunset)||sunset<=sunrise)return undefined;const start=end-Math.max(60,intervalSeconds);return Math.max(0,Math.min(end,sunset)-Math.max(start,sunrise))}
-function widgetSunshineSeconds(value,cap){const parsed=number(value);return Number.isFinite(parsed)?clamp(parsed,0,cap):null}
+function widgetSunshineSeconds(value,cap){const parsed=typeof value==='number'?value:typeof value==='string'&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value.trim())?Number(value):NaN;return Number.isFinite(parsed)?clamp(parsed,0,cap):null}
 function coherentWidgetSunshineSeconds(value,cap,context={}){const raw=widgetSunshineSeconds(value,cap);if(raw===null)return null;const explicitDaylight=number(context.daylightSeconds),solarCap=Number.isFinite(explicitDaylight)?clamp(explicitDaylight,0,cap):context.isDay===false?0:cap;if(solarCap<=0)return 0;const code=Math.round(number(context.code)??-1),cloud=number(context.cloud),lowCloud=number(context.lowCloud),probability=number(context.probability),precipitation=Math.max(0,number(context.precipitation)??0),rain=Math.max(0,number(context.rain)??0),showers=Math.max(0,number(context.showers)??0),snowfall=Math.max(0,number(context.snowfall)??0),wetAmount=Math.max(precipitation,rain+showers,snowfall),showery=[80,81,82,83,84,85,86,95,96,97,99].includes(code)||showers>=Math.max(.05,rain*.65),finish=fraction=>Math.min(raw,solarCap*fraction);if([45,48].includes(code)&&(cloud>=82||lowCloud>=72))return finish(1/12);if(code===3&&cloud>=88||cloud>=96&&lowCloud>=88)return finish(1/12);const stratiform=[51,53,55,56,57,61,63,65,66,67,68,69,71,73,75,77].includes(code),wetSupported=!Number.isFinite(probability)||probability>=30,skySupported=cloud>=75||lowCloud>=65||wetAmount>=.3;if(!showery&&stratiform&&wetAmount>=.05&&wetSupported&&skySupported)return finish(wetAmount>=1||cloud>=95||lowCloud>=90||[55,57,65,67,69,75].includes(code)?1/12:1/6);return Math.min(raw,solarCap)}
 function widgetWeatherDescriptor(rawCode,isDay=true){const code=Math.round(number(rawCode)??3);if(code===0)return{condition:'Klar',symbolName:isDay?'sun.max.fill':'moon.stars.fill'};if(code<=2)return{condition:code===1?'Überwiegend klar':'Wolken und Sonne',symbolName:isDay?'cloud.sun.fill':'cloud.moon.fill'};if(code===3)return{condition:'Bedeckt',symbolName:'cloud.fill'};if([45,48].includes(code))return{condition:'Nebel',symbolName:'cloud.fog.fill'};if([51,53,55,56,57].includes(code))return{condition:'Sprühregen',symbolName:'cloud.drizzle.fill'};if([61,63,65,66,67].includes(code))return{condition:'Regen',symbolName:'cloud.rain.fill'};if([71,73,75,77].includes(code))return{condition:'Schnee',symbolName:'cloud.snow.fill'};if([80,81,82].includes(code))return{condition:'Schauer',symbolName:'cloud.heavyrain.fill'};if([85,86].includes(code))return{condition:'Schneeschauer',symbolName:'cloud.snow.fill'};if([95,96,99].includes(code))return{condition:'Gewitter',symbolName:'cloud.bolt.rain.fill'};return{condition:'Wolkig',symbolName:'cloud.fill'}}
+function nativeWidgetTemperatureValue(...values){for(const value of values){const parsed=typeof value==='number'?value:typeof value==='string'&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value.trim())?Number(value):NaN;if(Number.isFinite(parsed))return parsed}return null}
 function widgetWindUnit(value){return['kn','kmh','ms','mph'].includes(String(value))?String(value):'kn'}
 function nativeWidgetDailyPrecipitation(raw,probability,code,rain,showers,snowfall,leadHours){
  const signal=fusionDailyPrecipitation(raw,probability,code,rain,showers,snowfall,leadHours),precipitationAvailable=Number.isFinite(signal.precipitation),probabilityAvailable=Number.isFinite(signal.probability);
@@ -1238,21 +1455,32 @@ function nativeWidgetDailyPrecipitation(raw,probability,code,rain,showers,snowfa
  // the additive availability flag is false; consumers must display no data.
  return{...signal,code:Number.isFinite(signal.code)?signal.code:3,precipitationAvailable,probabilityAvailable,precipitationSum:precipitationAvailable?signal.precipitation:0,precipitationProbabilityMax:probabilityAvailable?signal.probability:0};
 }
+// Native hourly feed: a missing amount or PoP must never enter probability-driven
+// suppression. Keep the v1 numeric PoP field for old decoders, but carry its mask.
+function nativeWidgetHourlyPrecipitation(rawValue,probabilityValue,codeValue,cloud,context={},availability={}){
+ const amount=value=>typeof value==='number'&&Number.isFinite(value)&&value>=0?value:NaN;
+ const precipitation=availability.precipitationAvailable===false?NaN:amount(rawValue),probability=availability.probabilityAvailable===false?NaN:fusionHourlyProbability(probabilityValue);
+ const component=name=>availability.precipitationComponentsAvailable?.[name]===false?NaN:amount(context[name]);
+ const rain=component('rain'),showers=component('showers'),snowfall=component('snowfall'),code=typeof codeValue==='number'&&Number.isFinite(codeValue)?Math.round(codeValue):3;
+ const precipitationAvailable=Number.isFinite(precipitation),probabilityAvailable=Number.isFinite(probability);
+ const signal=precipitationAvailable&&probabilityAvailable?reconcileForecastPrecipitation(precipitation,probability,code,cloud,{...context,rain:Number.isFinite(rain)?rain:0,showers:Number.isFinite(showers)?showers:0,snowfall:Number.isFinite(snowfall)?snowfall:0}):{precipitation,rain,showers,snowfall,probability,code,traceSuppressed:false};
+ return{...signal,rain:Number.isFinite(rain)?signal.rain:NaN,showers:Number.isFinite(showers)?signal.showers:NaN,snowfall:Number.isFinite(snowfall)?signal.snowfall:NaN,precipitationAvailable,probabilityAvailable,precipitationProbability:probabilityAvailable?signal.probability:0};
+}
 async function nativeWidgetFeed(url,env){
  const lat=number(url.searchParams.get('lat')),lon=number(url.searchParams.get('lon')),elevation=number(url.searchParams.get('elevation')),unit=widgetWindUnit(url.searchParams.get('unit')),name=String(url.searchParams.get('name')||'MID-Standort').trim().slice(0,80)||'MID-Standort';
  if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return json({error:'gültige lat/lon erforderlich',schema:'mid.native.widget.v1',version:WORKER_VERSION},400,{'cache-control':'no-store'});
  const query=new URLSearchParams({latitude:String(lat),longitude:String(lon),timezone:'auto',forecast_hours:'12',forecast_days:'5',models:'best_match',temperature_unit:'celsius',precipitation_unit:'mm',wind_speed_unit:unit,current:'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,rain,showers,snowfall,weather_code,cloud_cover,cloud_cover_low,cape,is_day,sunshine_duration,wind_speed_10m,wind_gusts_10m,wind_direction_10m',hourly:'temperature_2m,relative_humidity_2m,precipitation,precipitation_probability,rain,showers,snowfall,weather_code,cloud_cover,cloud_cover_low,cape,lifted_index,convective_inhibition,sunshine_duration,wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day',daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,rain_sum,showers_sum,snowfall_sum,precipitation_hours,precipitation_probability_max,wind_gusts_10m_max,sunrise,sunset,sunshine_duration'});if(Number.isFinite(elevation))query.set('elevation',String(Math.max(-500,Math.min(9000,elevation))));
  const fusionUrl=new URL('https://mid.internal/?mode=forecast-fusion');fusionUrl.searchParams.set('lat',String(lat));fusionUrl.searchParams.set('lon',String(lon));if(Number.isFinite(elevation))fusionUrl.searchParams.set('elevation',String(elevation));const[response,fusionResponse]=await Promise.all([fetchWithDeadline(`${OPEN_METEO_FORECAST}?${query}`,{headers:{Accept:'application/json','User-Agent':`MID-weather-dashboard/${WORKER_VERSION}`},cf:{cacheTtl:900,cacheEverything:true}},14000),forecastFusionResponse(fusionUrl,env).catch(()=>null)]),body=await response.text();let payload={},fusion={};try{payload=JSON.parse(body)}catch{}if(!response.ok||payload?.error)return json({error:payload?.reason||payload?.error||`Open-Meteo HTTP ${response.status}`,schema:'mid.native.widget.v1',version:WORKER_VERSION},response.status>=500?502:response.status,{'cache-control':'no-store'});if(fusionResponse?.ok)try{fusion=await fusionResponse.json()}catch{}
  const current=payload?.current??{},hourly=payload?.hourly??{},daily=payload?.daily??{},fusionHours=Array.isArray(fusion?.weatherHours)?fusion.weatherHours:[],fusionDays=Array.isArray(fusion?.days)?fusion.days:[],fusionHourByTime=new Map(fusionHours.map(hour=>[String(hour?.time||''),hour])),fusionDayByDate=new Map(fusionDays.map(day=>[String(day?.date||''),day])),currentIsDay=widgetAstronomicalIsDay(current.time,daily,Number(current.is_day)===1),currentSignal=reconcileForecastPrecipitation(current.precipitation,100,current.weather_code,current.cloud_cover,{rain:current.rain,showers:current.showers,snowfall:current.snowfall,lowCloud:current.cloud_cover_low,humidity:current.relative_humidity_2m,cape:current.cape,isDay:currentIsDay,observed:true}),currentDescriptor=widgetWeatherDescriptor(currentSignal.code,currentIsDay),hourTimes=Array.isArray(hourly.time)?hourly.time:[],dayTimes=Array.isArray(daily.time)?daily.time:[],generatedAt=new Date().toISOString(),expiresAt=new Date(Date.now()+30*60000).toISOString();
- const hourRows=hourTimes.slice(0,12).map((time,index)=>{const fused=fusionHourByTime.get(String(time)),isDay=widgetAstronomicalIsDay(time,daily,Number(at(hourly.is_day,index))===1),rawSignal=reconcileForecastPrecipitation(at(hourly.precipitation,index),at(hourly.precipitation_probability,index),at(hourly.weather_code,index),at(hourly.cloud_cover,index),{rain:at(hourly.rain,index),showers:at(hourly.showers,index),snowfall:at(hourly.snowfall,index),lowCloud:at(hourly.cloud_cover_low,index),humidity:at(hourly.relative_humidity_2m,index),cape:at(hourly.cape,index),liftedIndex:at(hourly.lifted_index,index),convectiveInhibition:at(hourly.convective_inhibition,index),sunshineDuration:at(hourly.sunshine_duration,index),isDay,leadHours:index}),signal=fused?reconcileForecastPrecipitation(fused.precipitation,fused.probability,fused.code,fused.cloud,{rain:fused.rain,showers:fused.showers,snowfall:fused.snowfall,lowCloud:fused.lowCloud,humidity:fused.humidity,cape:fused.cape,liftedIndex:fused.liftedIndex,convectiveInhibition:fused.convectiveInhibition,sunshineDuration:fused.sunshineDuration,isDay,leadHours:index}):rawSignal,descriptor=widgetWeatherDescriptor(signal.code,isDay),rawWind=number(at(hourly.wind_speed_10m,index))??0,rawGust=number(at(hourly.wind_gusts_10m,index)),convertKn=value=>unit==='kn'?value:unit==='kmh'?value*1.852:unit==='ms'?value*.514444:value*1.15078,windSpeed=fused&&Number.isFinite(number(fused.wind))?convertKn(Number(fused.wind)):rawWind,canonicalGust=fused&&Number.isFinite(number(fused.gust))?convertKn(Number(fused.gust)):rawGust,sunshineDurationSeconds=coherentWidgetSunshineSeconds(fused?.sunshineDuration??at(hourly.sunshine_duration,index),3600,{isDay,daylightSeconds:widgetIntervalDaylightSeconds(time,daily,3600),code:signal.code,precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,probability:signal.probability,cloud:fused?.cloud??at(hourly.cloud_cover,index),lowCloud:fused?.lowCloud??at(hourly.cloud_cover_low,index)});return{time:String(time),temperature:Number.isFinite(number(fused?.temperature))?Number(fused.temperature):number(at(hourly.temperature_2m,index))??0,precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,precipitationProbability:signal.probability,weatherCode:signal.code,condition:descriptor.condition,symbolName:descriptor.symbolName,windSpeed,windGust:Number.isFinite(canonicalGust)?Math.max(windSpeed,canonicalGust):windSpeed,windDirection:((number(fused?.direction)??number(at(hourly.wind_direction_10m,index))??0)%360+360)%360,sunshineDurationSeconds,isDay}});
+ const hourRows=hourTimes.slice(0,12).map((time,index)=>{const fused=fusionHourByTime.get(String(time)),isDay=widgetAstronomicalIsDay(time,daily,Number(at(hourly.is_day,index))===1),rawSignal=nativeWidgetHourlyPrecipitation(at(hourly.precipitation,index),at(hourly.precipitation_probability,index),at(hourly.weather_code,index),at(hourly.cloud_cover,index),{rain:at(hourly.rain,index),showers:at(hourly.showers,index),snowfall:at(hourly.snowfall,index),lowCloud:at(hourly.cloud_cover_low,index),humidity:at(hourly.relative_humidity_2m,index),cape:at(hourly.cape,index),liftedIndex:at(hourly.lifted_index,index),convectiveInhibition:at(hourly.convective_inhibition,index),sunshineDuration:at(hourly.sunshine_duration,index),isDay,leadHours:index}),signal=fused?nativeWidgetHourlyPrecipitation(fused.precipitation,fused.probability,fused.code,fused.cloud,{rain:fused.rain,showers:fused.showers,snowfall:fused.snowfall,lowCloud:fused.lowCloud,humidity:fused.humidity,cape:fused.cape,liftedIndex:fused.liftedIndex,convectiveInhibition:fused.convectiveInhibition,sunshineDuration:fused.sunshineDuration,isDay,leadHours:index},fused):rawSignal,descriptor=widgetWeatherDescriptor(signal.code,isDay),rawWind=number(at(hourly.wind_speed_10m,index))??0,rawGust=number(at(hourly.wind_gusts_10m,index)),convertKn=value=>unit==='kn'?value:unit==='kmh'?value*1.852:unit==='ms'?value*.514444:value*1.15078,windSpeed=fused&&Number.isFinite(number(fused.wind))?convertKn(Number(fused.wind)):rawWind,canonicalGust=fused&&Number.isFinite(number(fused.gust))?convertKn(Number(fused.gust)):rawGust,sunshineDurationSeconds=coherentWidgetSunshineSeconds(fused?.sunshineDuration??at(hourly.sunshine_duration,index),3600,{isDay,daylightSeconds:widgetIntervalDaylightSeconds(time,daily,3600),code:signal.code,precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,probability:signal.probability,cloud:fused?.cloud??at(hourly.cloud_cover,index),lowCloud:fused?.lowCloud??at(hourly.cloud_cover_low,index)});const temperature=nativeWidgetTemperatureValue(fused?.temperature,at(hourly.temperature_2m,index));return{time:String(time),temperature:temperature??0,temperatureAvailable:temperature!==null,precipitation:signal.precipitation,precipitationAvailable:signal.precipitationAvailable,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,precipitationProbability:signal.precipitationProbability,probabilityAvailable:signal.probabilityAvailable,weatherCode:signal.code,condition:descriptor.condition,symbolName:descriptor.symbolName,windSpeed,windGust:Number.isFinite(canonicalGust)?Math.max(windSpeed,canonicalGust):windSpeed,windDirection:((number(fused?.direction)??number(at(hourly.wind_direction_10m,index))??0)%360+360)%360,sunshineDurationSeconds,isDay}});
  const dayRows=dayTimes.slice(0,5).map((date,index)=>{
   const candidate=fusionDayByDate.get(String(date)),fused=fusion.active&&candidate?.applied&&candidate.confidence>=48&&typeof candidate.precipitation==='number'&&Number.isFinite(candidate.precipitation)&&candidate.precipitation>=0?candidate:undefined;
   const signal=nativeWidgetDailyPrecipitation(fused?.precipitation??at(daily.precipitation_sum,index),fused?.probability??at(daily.precipitation_probability_max,index),fused?.code??at(daily.weather_code,index),fused?.rain??at(daily.rain_sum,index),fused?.showers??at(daily.showers_sum,index),fused?.snowfall??at(daily.snowfall_sum,index),(index+.5)*24);
   const descriptor=widgetWeatherDescriptor(signal.code,true),sunshineDurationSeconds=widgetSunshineSeconds(at(daily.sunshine_duration,index),widgetDaylightSeconds(daily,index)),rawGust=Math.max(0,number(at(daily.wind_gusts_10m_max,index))??0),canonicalGust=Number.isFinite(number(fused?.gust))?(unit==='kn'?Number(fused.gust):unit==='kmh'?Number(fused.gust)*1.852:unit==='ms'?Number(fused.gust)*.514444:Number(fused.gust)*1.15078):rawGust;
-  return{date:String(date),temperatureMax:Number.isFinite(number(fused?.max))?Number(fused.max):number(at(daily.temperature_2m_max,index))??0,temperatureMin:Number.isFinite(number(fused?.min))?Number(fused.min):number(at(daily.temperature_2m_min,index))??0,precipitationSum:signal.precipitationSum,precipitationAvailable:signal.precipitationAvailable,rainSum:signal.rain,showersSum:signal.showers,snowfallSum:signal.snowfall,precipitationHours:Number.isFinite(number(fused?.precipitationHours))?Math.max(0,Number(fused.precipitationHours)):Math.max(0,number(at(daily.precipitation_hours,index))??0),precipitationProbabilityMax:signal.precipitationProbabilityMax,probabilityAvailable:signal.probabilityAvailable,weatherCode:signal.code,condition:descriptor.condition,symbolName:descriptor.symbolName,windGustMax:canonicalGust,sunshineDurationSeconds,sunrise:at(daily.sunrise,index)?String(at(daily.sunrise,index)):undefined,sunset:at(daily.sunset,index)?String(at(daily.sunset,index)):undefined};
+  const temperatureMax=nativeWidgetTemperatureValue(fused?.max,at(daily.temperature_2m_max,index)),temperatureMin=nativeWidgetTemperatureValue(fused?.min,at(daily.temperature_2m_min,index));return{date:String(date),temperatureMax:temperatureMax??0,temperatureMaxAvailable:temperatureMax!==null,temperatureMin:temperatureMin??0,temperatureMinAvailable:temperatureMin!==null,precipitationSum:signal.precipitationSum,precipitationAvailable:signal.precipitationAvailable,rainSum:signal.rain,showersSum:signal.showers,snowfallSum:signal.snowfall,precipitationHours:Number.isFinite(number(fused?.precipitationHours))?Math.max(0,Number(fused.precipitationHours)):Math.max(0,number(at(daily.precipitation_hours,index))??0),precipitationProbabilityMax:signal.precipitationProbabilityMax,probabilityAvailable:signal.probabilityAvailable,weatherCode:signal.code,condition:descriptor.condition,symbolName:descriptor.symbolName,windGustMax:canonicalGust,sunshineDurationSeconds,sunrise:at(daily.sunrise,index)?String(at(daily.sunrise,index)):undefined,sunset:at(daily.sunset,index)?String(at(daily.sunset,index)):undefined};
  });
- const currentWind=number(current.wind_speed_10m)??0,currentRawGust=number(current.wind_gusts_10m);
- return json({schema:'mid.native.widget.v1',version:WORKER_VERSION,generatedAt,expiresAt,location:{name,latitude:lat,longitude:lon,elevation:Number.isFinite(number(payload?.elevation))?number(payload.elevation):elevation,timezone:String(payload?.timezone||url.searchParams.get('timezone')||'UTC')},units:{temperature:'°C',precipitation:'mm',wind:unit,sunshineDuration:'s'},current:{time:String(current.time||generatedAt),temperature:number(current.temperature_2m)??0,apparentTemperature:number(current.apparent_temperature)??number(current.temperature_2m)??0,precipitation:currentSignal.precipitation,rain:currentSignal.rain,showers:currentSignal.showers,snowfall:currentSignal.snowfall,weatherCode:currentSignal.code,condition:currentDescriptor.condition,symbolName:currentDescriptor.symbolName,windSpeed:currentWind,windGust:Number.isFinite(currentRawGust)?Math.max(currentWind,currentRawGust):currentWind,windDirection:((number(current.wind_direction_10m)??0)%360+360)%360,sunshineDurationSeconds:coherentWidgetSunshineSeconds(current.sunshine_duration,Math.max(60,number(current.interval)??900),{isDay:currentIsDay,daylightSeconds:widgetIntervalDaylightSeconds(current.time,daily,Math.max(60,number(current.interval)??900)),code:currentSignal.code,precipitation:currentSignal.precipitation,rain:currentSignal.rain,showers:currentSignal.showers,snowfall:currentSignal.snowfall,probability:100,cloud:current.cloud_cover,lowCloud:current.cloud_cover_low}),isDay:currentIsDay},hourly:hourRows,daily:dayRows,source:{provider:fusionHours.length?'MID Forecast Fusion · Open-Meteo':'Open-Meteo',model:fusionHours.length?'Kanonische MID-Ortsprognose':'Best Match',license:'Open-Meteo / jeweilige Modelldaten-Attribution'}},200,{'cache-control':'public, max-age=600, stale-while-revalidate=300'});
+ const currentTemperature=nativeWidgetTemperatureValue(current.temperature_2m),currentApparentTemperature=nativeWidgetTemperatureValue(current.apparent_temperature),currentWind=number(current.wind_speed_10m)??0,currentRawGust=number(current.wind_gusts_10m);
+ return json({schema:'mid.native.widget.v1',version:WORKER_VERSION,generatedAt,expiresAt,location:{name,latitude:lat,longitude:lon,elevation:Number.isFinite(number(payload?.elevation))?number(payload.elevation):elevation,timezone:String(payload?.timezone||url.searchParams.get('timezone')||'UTC')},units:{temperature:'°C',precipitation:'mm',wind:unit,sunshineDuration:'s'},current:{time:String(current.time||generatedAt),temperature:currentTemperature??0,temperatureAvailable:currentTemperature!==null,apparentTemperature:currentApparentTemperature??currentTemperature??0,apparentTemperatureAvailable:currentApparentTemperature!==null,precipitation:currentSignal.precipitation,rain:currentSignal.rain,showers:currentSignal.showers,snowfall:currentSignal.snowfall,weatherCode:currentSignal.code,condition:currentDescriptor.condition,symbolName:currentDescriptor.symbolName,windSpeed:currentWind,windGust:Number.isFinite(currentRawGust)?Math.max(currentWind,currentRawGust):currentWind,windDirection:((number(current.wind_direction_10m)??0)%360+360)%360,sunshineDurationSeconds:coherentWidgetSunshineSeconds(current.sunshine_duration,Math.max(60,number(current.interval)??900),{isDay:currentIsDay,daylightSeconds:widgetIntervalDaylightSeconds(current.time,daily,Math.max(60,number(current.interval)??900)),code:currentSignal.code,precipitation:currentSignal.precipitation,rain:currentSignal.rain,showers:currentSignal.showers,snowfall:currentSignal.snowfall,probability:100,cloud:current.cloud_cover,lowCloud:current.cloud_cover_low}),isDay:currentIsDay},hourly:hourRows,daily:dayRows,source:{provider:fusionHours.length?'MID Forecast Fusion · Open-Meteo':'Open-Meteo',model:fusionHours.length?'Kanonische MID-Ortsprognose':'Best Match',license:'Open-Meteo / jeweilige Modelldaten-Attribution'}},200,{'cache-control':'public, max-age=600, stale-while-revalidate=300'});
 }
 function openMeteoQuotaResetAt(headers,now=Date.now()){
  const read=name=>{const value=headers.get(name)?.trim();if(!value||!/^\d+(?:\.\d+)?$/.test(value))return NaN;const number=Number(value);return Number.isFinite(number)?number:NaN};
@@ -4398,6 +4626,7 @@ async function travelWaterClimate(url){const lat=Number(url.searchParams.get('la
 export default{async fetch(request,env){
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:CORS});
  const u=new URL(request.url),mode=u.searchParams.get('mode')||'';
+ if(u.pathname.startsWith('/ruc/'))return midRucDataProxy(request,env);
  if(mode==='px250-file')return px250FileResponse(request);
  if(mode==='dwd-hymecng-file')return dwdHymecNgFileResponse(request);
  if(mode==='dwd-surface-analysis-image')return dwdSurfaceAnalysisImageResponse();

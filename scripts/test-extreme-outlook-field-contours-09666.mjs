@@ -16,7 +16,7 @@ assert.ok(baseline.requiredRegressionTests?.includes(test)&&baseline.regressionT
 for(const file of[test,'MID_IMPLEMENTATION_0.9.66.6.md'])assert.ok(baseline.requiredFiles?.includes(file),`Baseline-Datei fehlt: ${file}`);
 assert.ok(workerCore.includes(`const WORKER_VERSION='${pkg.version}';`),'Professional- und Worker-Version sind nicht gekoppelt.');
 
-for(const token of ['probabilityFields?:','extremeProbabilityLevelsForCell',"cacheKey:'dach-extreme-outlook:v6'",'monotone[index]=Math.min'])assert.ok(client.includes(token),`Client-Feldvertrag fehlt: ${token}`);
+for(const token of ['probabilityFields?:','extremeProbabilityLevelsForCell',"cacheKey:'dach-extreme-outlook:v6'",'completeExtremeProbabilityLevels'])assert.ok(client.includes(token),`Client-Feldvertrag fehlt: ${token}`);
 for(const token of ['probabilityFields={}','assessment.probabilities','assessment.signal','probabilities[index]=Math.min','Math.round(clamp'])assert.ok(workerSource.includes(token),`Worker-Feldvertrag fehlt: ${token}`);
 const canonicalDirectSource=workerSource.trim().replace(
  'const dachExtremeOutlookCache=new Map(),dachExtremeBatchCache=new Map();',
@@ -27,7 +27,26 @@ for(const token of ['data.cells.map','probabilityLevels:extremeProbabilityLevels
 assert.ok(!modelledAreas.includes('paintAreas=data.cells.filter'),'Das Overlay darf Unterschwellen-Stützfelder nicht vor der Konturberechnung verwerfen.');
 for(const token of ['FIELD_SUBDIVISIONS=10','COVERAGE_THRESHOLD=.28','bilinear','fieldComponents','probabilityLevels','level===4?extremeMinimumProbability:minimumProbability'])assert.ok(canvasSource.includes(token),`Isoplethenvertrag fehlt: ${token}`);
 assert.ok(!canvasSource.includes('KERNEL_RADIUS_STEPS')&&!canvasSource.includes('supportAt(')&&!canvasSource.includes('connectedComponents('),'Gleichförmige Stützkern-/Symbolgeometrie darf nicht mehr aktiv sein.');
-assert.ok(panel.includes('Flächen aus dem vollständigen Wahrscheinlichkeitsfeld'));
+// Exercise the actual status expression: complete and partial field evidence
+// must remain distinguishable, including when positive signals are present.
+const panelAst=ts.createSourceFile('ExtremeWeatherOutlookPanel.tsx',panel,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX),statusExpressions=[];
+const collectStatus=node=>{
+ if(ts.isJsxElement(node)&&node.openingElement.tagName.getText(panelAst)==='em')for(const child of node.children){
+  if(ts.isJsxExpression(child)&&child.expression&&/\bassessmentAvailable\b/.test(child.expression.getText(panelAst)))statusExpressions.push(child.expression.getText(panelAst));
+ }
+ ts.forEachChild(node,collectStatus);
+};
+collectStatus(panelAst);
+assert.equal(statusExpressions.length,1,'Der Auswahlstatus benötigt genau eine auswertbare, verfügbarkeitsgebundene Aussage.');
+const statusText=new Function('assessmentAvailable','assessment','coverageIncomplete',`return (${statusExpressions[0]});`);
+assert.match(statusText(true,{visibleCount:2},false),/vollständige Wahrscheinlichkeitsfelder/,'Vollständige positive Felder müssen weiterhin als solche erkennbar sein.');
+for(const visibleCount of [0,2]){
+ const text=statusText(true,{visibleCount},true);
+ assert.match(text,/unvollständig/,'Teilabdeckung muss mit und ohne positive Signale ausdrücklich sichtbar sein.');
+ assert.doesNotMatch(text,/vollständige[n]? Wahrscheinlichkeitsfeld/,'Teilabdeckung darf keinen vollständigen Feldnachweis behaupten.');
+}
+assert.match(statusText(true,{visibleCount:0},false),/Kein Signal oberhalb der Darstellungsschwelle/,'Ein tatsächlich bekannter Nullbefund muss erhalten bleiben.');
+assert.match(statusText(false,{visibleCount:0},true),/nicht verfügbar/,'Fehlende Evidenz darf nicht zum bekannten Nullbefund werden.');
 assert.ok(panel.includes('räumliche Gradienten bestimmen Lage, Ausdehnung und Rand'));
 assert.ok(panel.includes('keine Stützpunktsymbole und keine amtlichen Warnpolygone'));
 
@@ -55,8 +74,9 @@ const thresholdOnly=probabilities.map(row=>row.map(value=>value<40?0:value)),thr
 assert.ok((right.east-right.west)-(thresholdRight.east-thresholdRight.west)>.5,'Unterschwellenwerte müssen den tatsächlichen Konturrand messbar formen.');
 
 const calls={fill:0,stroke:0,clip:0,line:0},context={beginPath(){},moveTo(){},lineTo(){calls.line++},closePath(){},fill(){calls.fill++},stroke(){calls.stroke++},clip(){calls.clip++},save(){},restore(){},setTransform(){},clearRect(){},lineJoin:'',lineCap:'',fillStyle:'',strokeStyle:'',lineWidth:0},canvas={width:0,height:0,style:{},getContext:()=>context},map={getCanvas:()=>({clientWidth:390,clientHeight:455}),project:([lon,lat])=>({x:lon*18,y:lat*18})};
-canvasModule.drawExtremeOutlookContours(map,canvas,contours);
-assert.equal(calls.fill,contours.length);assert.ok(calls.clip>=2&&calls.stroke>contours.length*2&&calls.line>700,'Gefahrenfelder müssen gefüllt, geschraffiert und mit vollständigen Konturen gezeichnet werden.');
+const hatchContours=canvasModule.buildExtremeOutlookContours(cellsFor(probabilities),grid,{...options,maximumProbability:60});
+canvasModule.drawExtremeOutlookContours(map,canvas,contours,hatchContours);
+assert.equal(calls.fill,contours.length);assert.equal(calls.clip,hatchContours.length);assert.ok(calls.clip>=2&&calls.stroke>contours.length*2&&calls.line>700,'Gefahrenfelder müssen gefüllt, geschraffiert und mit vollständigen Konturen gezeichnet werden.');
 
 assert.ok(changelog.includes('## 0.9.66.6'));
 for(const token of ['vollständigen, monotonen Überschreitungswahrscheinlichkeiten','bilinear interpoliert','amtlichen Warnpolygonen','älterer Worker bleibt technisch kompatibel'])assert.ok(implementation.includes(token),`Umsetzungsnachweis unvollständig: ${token}`);

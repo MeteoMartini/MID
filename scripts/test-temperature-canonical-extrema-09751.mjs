@@ -26,19 +26,71 @@ for(const token of [
  'profileDisplayPoints=profileHourlyPoints',
  'pressureScale=shortTermPressureScale(profileStateSource)',
  'const temperatureCurvePoints=profileStateSource.map',
- 'apparentPath=buildShortTermChartPath(temperatureCurvePoints.map',
+ 'apparentPath=shortTermApparentChartPath(apparentCurvePoints)',
  'dewPointPath=buildShortTermChartPath(temperatureCurvePoints.map',
  'pressurePath=buildShortTermChartPath(temperatureCurvePoints.filter',
  'const pressureTrend=shortTermPressureTrend(profileStateSource)',
  "const visibleTemperatureExtreme=(kind:'max'|'min')=>",
  "const temperatureExtremes=[visibleTemperatureExtreme('max'),visibleTemperatureExtreme('min')]",
  'const actualPath=buildShortTermChartPath(temperatureCurvePoints.map',
- "label:`${Math.round(item.point.temperature)}°`",
+ "label:`${formatWeatherValue(item.point.temperature,'temperature','overview')}°`",
  "Maximum':'Minimum'} im 24-Stunden-Fenster",
  'className={`temperature-extreme ${extreme.kind}`',
  '<circle cx={extreme.item.x} cy={extreme.item.tempY}',
  '<text x={extreme.item.x}'
 ])assert.ok(cockpit.includes(token),`24-h-Tmax/Tmin-Kurvenmarkierung fehlt: ${token}`);
+const apparentFunction=source=>source.match(/^export function shortTermApparentChartPath\([\s\S]*?^\}/m)?.[0]??'';
+const apparentGapGuard='if(!Number.isFinite(point.x)||!Number.isFinite(point.y)){connected=false;continue}';
+function assertApparentBreaks(source){
+ const body=apparentFunction(source);
+ assert.ok(body,'Apparent-Pfadfunktion muss vorhanden sein.');
+ assert.ok(body.includes("const command=connected&&point.apparentKind===previousKind?'L':'M'"),'Apparent-Kurve muss bei Methodenwechsel einen neuen Teilpfad beginnen.');
+ assert.ok(body.includes(apparentGapGuard),'Apparent-Kurve darf fehlende Werte nicht überbrücken.');
+}
+assertApparentBreaks(cockpit);
+const nativeWiring=[
+ ['native points', 'profileApparentPoints=adjusted.filter(point=>point.epoch>=profileNow&&point.epoch<profileNow+PROFILE_WINDOW_MS)'],
+ ['native source', 'profileApparentSource=profileApparentPoints.length?profileApparentPoints:profileStateSource'],
+ ['common scale', 'finiteThermalValues=[...profileStateSource.flatMap(point=>[point.temperature,point.dewPoint]),...profileApparentSource.map(point=>point.apparent)]'],
+ ['complete provenance label', "profileApparentLabel=profileApparentSource.length&&profileApparentSource.every(point=>shortTermApparentLabel(point)==='UTCI')?'UTCI':'Gefühlt'"],
+ ['actual apparent curve points', 'const apparentCurvePoints=profileApparentSource.map(point=>({x:profileXForEpoch(point.epoch),y:typeof point.apparent'],
+ ['actual apparent path', 'apparentPath=shortTermApparentChartPath(apparentCurvePoints)'],
+ ['native thermal bands', 'const profileThermalBands=profileApparentSource.map(point=>'],
+ ['real start boundary', 'start=Math.max(chartStartEpoch,Number(point.precipitationIntervalStartEpoch??point.epoch))'],
+ ['real end boundary', 'end=Math.min(chartEndEpoch,Number(point.precipitationIntervalEndEpoch??point.epoch+shortTermIntervalMinutes(point)*60000))'],
+ ['exact interval width', 'x=profileXForEpoch(start),width=profileXForEpoch(end)-x'],
+ ['actual thermal render', '{profileThermalBands.map(item=><rect'],
+ ['point-time selection', 'selectedVisualPoint.point.epoch>=item.start&&selectedVisualPoint.point.epoch<item.end']
+];
+function assertNativeApparentWiring(source){
+ const start=source.indexOf('function ShortTermRibbon(');assert.ok(start>=0,'The real ShortTermRibbon must exist');
+ const next=source.indexOf('\nfunction ',start+1),ribbon=source.slice(start,next<0?undefined:next);
+ for(const [name,token]of nativeWiring)assert.ok(ribbon.includes(token),`Native apparent wiring missing: ${name}`);
+}
+assertNativeApparentWiring(cockpit);
+const nativeMutations=[
+ token=>token.replace('=adjusted.filter','=profileHourlyPoints.filter'),
+ token=>token.replace('?profileApparentPoints:','?profileStateSource:'),
+ token=>token.replace('profileApparentSource.map','profileStateSource.map'),
+ token=>token.replaceAll('profileApparentSource','profileStateSource'),
+ token=>token.replace('=profileApparentSource.map','=profileStateSource.map'),
+ ()=> 'apparentPath=shortTermApparentChartPath(temperatureCurvePoints.map(item=>({x:item.x,y:item.apparentY,apparentKind:item.point.apparentKind})))',
+ token=>token.replace('=profileApparentSource.map','=profileStateSource.map'),
+ ()=> 'start=Math.max(chartStartEpoch,point.epoch-1800000)',
+ ()=> 'end=Math.min(chartEndEpoch,point.epoch+1800000)',
+ ()=> 'x=profileXForEpoch(start),width=Math.max(12,profileXForEpoch(end)-x)',
+ ()=> '{profileThermalBands.filter(item=>Number.isFinite(item.point.apparent)).map(item=><rect',
+ ()=> 'selectedVisualPoint.point.id===item.point.id'
+];
+for(const [index,[name,token]]of nativeWiring.entries()){
+ const mutant=cockpit.replace(token,nativeMutations[index](token));
+ assert.notEqual(mutant,cockpit,`The ${name} negative must change the real wiring`);
+ assert.throws(()=>assertNativeApparentWiring(mutant),/Native apparent wiring missing:/,`The ${name} mutation cannot pass through an unrelated old temperature guard`);
+}
+const withoutApparentGuard=cockpit.replace(apparentFunction(cockpit),apparentFunction(cockpit).replace(apparentGapGuard,''));
+assert.notEqual(withoutApparentGuard,cockpit,'Die negative Mutation muss den Apparent-Guard entfernen.');
+assert.ok(withoutApparentGuard.includes(apparentGapGuard),'Der allgemeine Kurven-Guard bleibt für diese negative Mutation erhalten.');
+assert.throws(()=>assertApparentBreaks(withoutApparentGuard),/fehlende Werte/,'Ein Guard in einer anderen Kurvenfunktion darf den Apparent-Guard nicht ersetzen.');
 assert.ok(!cockpit.includes('ProfileResolution')&&!cockpit.includes('selectShortTermPoints('),'Tmax/Tmin dürfen nicht wieder an eine 1h/3h-Darstellungsumschaltung gekoppelt werden.');
 
 for(const token of [

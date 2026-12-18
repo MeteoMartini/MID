@@ -101,6 +101,7 @@ async function travelWaterClimate(url){const lat=Number(url.searchParams.get('la
 export default{async fetch(request,env){
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:CORS});
  const u=new URL(request.url),mode=u.searchParams.get('mode')||'';
+ if(u.pathname.startsWith('/ruc/'))return midRucDataProxy(request,env);
  if(mode==='px250-file')return px250FileResponse(request);
  if(mode==='dwd-hymecng-file')return dwdHymecNgFileResponse(request);
  if(mode==='dwd-surface-analysis-image')return dwdSurfaceAnalysisImageResponse();

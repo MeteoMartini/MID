@@ -53,7 +53,7 @@ Das ist **keine** Ermächtigung zu autonomen neuen Produktentscheidungen, unbest
 - Alle Copilot-/Kilo-/Replit-Kandidaten bleiben **untrusted**. Nur ChatGPT/autorisiertes Integrationswerkzeug kann ausgewählte, unabhängig geprüfte Teile auf `chatgpt/*`/`codex/*` übernehmen.
 - Nutzerentscheidungen zu Features, Abo/zusätzlichen Kosten, Rechteausweitungen und privilegierten Freigaben bleiben beim Nutzer. Bereits vorhandene Credits gezielt und nur für klaren Nutzen einsetzen; keinen neuen bezahlten Dienst ohne ausdrückliche Zustimmung einschalten.
 - Nie Secrets ausgeben, breit berechtigte PATs erstellen, Authentifizierung umgehen, Regeln lockern, signierte Verträge manipulieren, Tests „grün“ behaupten ohne Lauf, Phantom-Release melden oder Produktionswarnungen aus eigenen Heuristiken erzeugen.
-- **Release ausschließlich:** unabhängige vollständige SHA-/Diff-/Test-/Vertragsprüfung → autorisierter Source-PR → Source-PR-Gate → kontrollierter SHA-gebundener Merge → serverseitiges ZIP → `install-mid.yml` → betroffene Worker/Pages/Browser/iOS-Abnahmen → Stable-Promotion. Von Agenten erstellte Drafts dürfen nicht selbst diesen Prozess auslösen.
+- **Release ausschließlich:** unabhängige vollständige SHA-/Diff-/Test-/Vertragsprüfung → autorisierter Source-PR → Source-PR-Gate → kontrollierter SHA-gebundener Merge → verifizierte `git-tree-v2`-Projektion gemäß `docs/releases/MID_RELEASE_TRAIN_PREPARATION.md` → `install-mid.yml` → betroffene Worker/Pages/Browser/iOS-Abnahmen → Stable-Promotion. Von Agenten erstellte Drafts dürfen nicht selbst diesen Prozess auslösen.
 
 ## 5. Monitoring / Automations – Live-Bestand ist maßgeblich
 

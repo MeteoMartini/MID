@@ -1,3 +1,4 @@
+import './verify-current-utci-caller-admission.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createRequire,stripTypeScriptTypes} from 'node:module';

@@ -1,16 +1,17 @@
 // Protected native adapter. Only GET API calls; signing is a separate pinned
 // action in a job that never executes application code or holds deploy secrets.
 import {execFileSync} from 'node:child_process';
-import {canonicalInstallerApiTime} from './protected-installer-payload.mjs';
-import {readFile,writeFile,mkdir,mkdtemp,rm,appendFile,lstat,realpath} from 'node:fs/promises';
+import {canonicalInstallerApiTime,installerSnapshotMaxBuffer} from './protected-installer-payload.mjs';
+import {readFile,writeFile,mkdir,appendFile,lstat,realpath} from 'node:fs/promises';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {isDeepStrictEqual as same} from 'node:util';
 import {prepareInstallerBuildInputs,verifyInstallerBuildInputs,verifyInstallerInputsAfterCanonicalBuild,buildInventory,validateManifest} from './build-parity.mjs';
 import {AB_SLOTS,activateVerifiedPayload} from './build-once-ab.mjs';
-import {INSTALLER_REUSE_WORKFLOW,INSTALLER_REUSE_JOB,inspectInstallerBuildProducer,collectInstallerBuildEvidence,verifyInstallerReuseSignature,installerReuseVerificationArgs,compareInstallerConsumerInputs} from './installer-build-reuse.mjs';
+import {INSTALLER_REUSE_WORKFLOW,INSTALLER_REUSE_JOB,installerReleaseContext,installerEventSha,inspectInstallerBuildProducer,collectInstallerBuildEvidence,verifyInstallerReuseSignature,installerReuseVerificationArgs,compareInstallerConsumerInputs} from './installer-build-reuse.mjs';
 import {decodeInstallerJsonArchive,verifyInstallerPayloadArchive} from './installer-reuse-transport.mjs';
+import {withVerifiedInstallerPayload} from './installer-payload-stage.mjs';
 import {setTimeout as delay} from 'node:timers/promises';
 const REPO='MeteoMartini/MID',SHA=/^[a-f0-9]{40}$/;
 const hash=b=>createHash('sha256').update(b).digest('hex'),canonical=x=>JSON.stringify(x,null,2)+'\n';
@@ -35,6 +36,17 @@ export function installerReadFailure(e){
  if(/\b(?:ECONNRESET|EAI_AGAIN|ETIMEDOUT)\b|\bi\/o timeout\b|\bTLS handshake timeout\b|\bconnection reset by peer\b/.test(stderr))return {reason:'TRANSPORT',retry:true};
  return {reason:'UNKNOWN',retry:false};
 }
+// A running Actions inventory can briefly expose a count before every row.
+// Re-read only that precise, typed count deficit. Semantic defects, duplicate IDs,
+// oversized inventories and unknown endpoints still reach the unchanged strict gate.
+export function incompleteInstallerInventory(p,v){
+ const field=/^actions\/runs\/[1-9]\d*\/attempts\/[1-9]\d*\/jobs\?per_page=100$/.test(p)?'jobs':
+  /^actions\/runs\/[1-9]\d*\/artifacts\?per_page=100$/.test(p)?'artifacts':null;
+ const rows=field&&v?.[field];
+ return field&&Number.isSafeInteger(v?.total_count)&&v.total_count>0&&v.total_count<100&&
+  Array.isArray(rows)&&rows.length<v.total_count&&rows.every(x=>Number.isSafeInteger(x?.id)&&x.id>0)&&
+  new Set(rows.map(x=>x.id)).size===rows.length?{field,count:v.total_count,rows:rows.length}:null;
+}
 export function installerReadApi({exec=execFileSync,wait=delay,report=message=>console.error(message)}={}){
  const read=async(p,max,kind)=>{
   // No caller-supplied host, method, flags or arbitrary endpoint can be retried.
@@ -50,15 +62,36 @@ export function installerReadApi({exec=execFileSync,wait=delay,report=message=>c
   }
  };
  return {
-  get:async p=>{const b=await read(p,8388608,'API');return installerPhase('API_JSON',()=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(b)));},
-  download:async id=>{if(!Number.isSafeInteger(id)||id<1)fail('ARTIFACT_ID');return read('actions/artifacts/'+id+'/zip',41943041,'ARTIFACT');}
+  get:async p=>{
+   for(let sample=1;sample<=3;sample++){
+    const b=await read(p,8388608,'API'),v=await installerPhase('API_JSON',()=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(b)));
+    const deficit=incompleteInstallerInventory(p,v);
+    if(!deficit||sample===3)return v; // The original completeInventory gate remains authoritative.
+    report('MID_INSTALLER_REUSE_READ_RETRY_INVENTORY_'+deficit.field.toUpperCase()+' count='+deficit.count+' rows='+deficit.rows+' sample='+sample);
+    await wait(sample===1?1000:3000);
+   }
+  },
+  download:async id=>{if(!Number.isSafeInteger(id)||id<1)fail('ARTIFACT_ID');return read('actions/artifacts/'+id+'/zip',41943041,'ARTIFACT');},
+  downloadSnapshot:async(id,size)=>{
+   if(!Number.isSafeInteger(id)||id<1)fail('ARTIFACT_ID');
+   const max=installerSnapshotMaxBuffer(size);
+   const b=await read('actions/artifacts/'+id+'/zip',max,'SNAPSHOT_ARTIFACT');
+   if(!Buffer.isBuffer(b)||b.length!==size)fail('SNAPSHOT_ARTIFACT_SIZE');
+   return b;
+  }
  };
 }
 
 export function installerNativeContext(env,mode,checkout){
  const allowed={capture:['verify_core'],seal:['verify_core'],attest:['attest_installer_build'],consume:['verify_core_shards','verify_heavy']};
  if(!Object.hasOwn(allowed,mode)||!allowed[mode].includes(env.GITHUB_JOB)||env.GITHUB_ACTIONS!=='true'||env.GITHUB_REPOSITORY!==REPO||env.GITHUB_REPOSITORY_ID!=='1305110795'||env.GITHUB_EVENT_NAME!=='workflow_dispatch'||env.GITHUB_REF!=='refs/heads/main'||env.GITHUB_REF_PROTECTED!=='true'||env.GITHUB_WORKFLOW_REF!==INSTALLER_REUSE_WORKFLOW+'@refs/heads/main'||!SHA.test(env.GITHUB_SHA??'')||env.GITHUB_WORKFLOW_SHA!==env.GITHUB_SHA||checkout!==env.GITHUB_SHA||![env.GITHUB_RUN_ID,env.GITHUB_RUN_ATTEMPT].every(n=>typeof n==='string'&&/^[1-9]\d*$/.test(n)&&Number.isSafeInteger(Number(n)))||Number(env.GITHUB_RUN_ATTEMPT)>20)fail('NATIVE_HOST');
- return {repo:REPO,repoId:1305110795,runId:Number(env.GITHUB_RUN_ID),attempt:Number(env.GITHUB_RUN_ATTEMPT),packageSha:env.GITHUB_SHA};
+ const base={repo:REPO,repoId:1305110795,runId:Number(env.GITHUB_RUN_ID),attempt:Number(env.GITHUB_RUN_ATTEMPT)};
+ if(env.MID_RELEASE_TRANSPORT==='git-tree-v2'){
+  let releaseIdentity;try{releaseIdentity=JSON.parse(env.MID_RELEASE_IDENTITY_JSON);}catch{fail('NATIVE_IDENTITY');}
+  return installerReleaseContext({...base,eventSha:env.GITHUB_SHA,releaseIdentity});
+ }
+ if(env.MID_RELEASE_TRANSPORT&&env.MID_RELEASE_TRANSPORT!=='legacy-zip-v1'||env.MID_RELEASE_IDENTITY_JSON)fail('NATIVE_IDENTITY');
+ return {...base,packageSha:env.GITHUB_SHA};
 }
 async function privateDir(env,c,prefix,create=false){
  if(typeof env.RUNNER_TEMP!=='string'||!path.isAbsolute(env.RUNNER_TEMP)||await realpath(env.RUNNER_TEMP)!==env.RUNNER_TEMP)fail('TEMP');
@@ -80,7 +113,7 @@ export function verifiedSubjectMeta({jobs,artifacts},c){
  const found=jobs.jobs.filter(j=>j.name===INSTALLER_REUSE_JOB);
  if(found.length!==1)fail('SIGNER_JOB');
  const j=found[0];
- if(j.run_id!==c.runId||j.run_attempt!==c.attempt||j.head_sha!==c.packageSha||j.status!=='completed'||j.conclusion!=='success'||!Array.isArray(j.steps))fail('SIGNER_JOB');
+ if(j.run_id!==c.runId||j.run_attempt!==c.attempt||j.head_sha!==installerEventSha(c)||j.status!=='completed'||j.conclusion!=='success'||!Array.isArray(j.steps))fail('SIGNER_JOB');
  let previous=0;
  for(const name of ['Installer-Originaldaten unabhängig prüfen','Nur verifizierten Installer-Build signieren','Signierten Installer-Buildbeleg übertragen']){
   const found=j.steps.filter(s=>s.name===name);if(found.length!==1)fail('SIGNER_STEP');const s=found[0];
@@ -90,7 +123,7 @@ export function verifiedSubjectMeta({jobs,artifacts},c){
  if(a.length!==1)fail('SIGNER_ARTIFACT');const m=a[0],w=m.workflow_run;
  const upload=j.steps.find(s=>s.name==='Signierten Installer-Buildbeleg übertragen');
  const subjectUploadedAt=canonicalInstallerApiTime(m.created_at),uploadStartedAt=canonicalInstallerApiTime(upload.started_at),uploadCompletedAt=canonicalInstallerApiTime(upload.completed_at);
- if(m.expired!==false||!Number.isSafeInteger(m.id)||m.id<1||!Number.isSafeInteger(m.size_in_bytes)||m.size_in_bytes<1||m.size_in_bytes>2097152||typeof m.digest!=='string'||!/^sha256:[a-f0-9]{64}$/.test(m.digest)||w?.id!==c.runId||w.repository_id!==c.repoId||w.head_repository_id!==c.repoId||w.head_branch!=='main'||w.head_sha!==c.packageSha||!subjectUploadedAt||!uploadStartedAt||!uploadCompletedAt||Date.parse(uploadStartedAt)>Date.parse(uploadCompletedAt)||Date.parse(subjectUploadedAt)<Date.parse(uploadStartedAt)||Date.parse(subjectUploadedAt)>=Date.parse(uploadCompletedAt)+1000)fail('SIGNER_ARTIFACT');
+ if(m.expired!==false||!Number.isSafeInteger(m.id)||m.id<1||!Number.isSafeInteger(m.size_in_bytes)||m.size_in_bytes<1||m.size_in_bytes>2097152||typeof m.digest!=='string'||!/^sha256:[a-f0-9]{64}$/.test(m.digest)||w?.id!==c.runId||w.repository_id!==c.repoId||w.head_repository_id!==c.repoId||w.head_branch!=='main'||w.head_sha!==installerEventSha(c)||!subjectUploadedAt||!uploadStartedAt||!uploadCompletedAt||Date.parse(uploadStartedAt)>Date.parse(uploadCompletedAt)||Date.parse(subjectUploadedAt)<Date.parse(uploadStartedAt)||Date.parse(subjectUploadedAt)>=Date.parse(uploadCompletedAt)+1000)fail('SIGNER_ARTIFACT');
  const signing=j.steps.find(s=>s.name==='Nur verifizierten Installer-Build signieren');
  const signingStartedAt=canonicalInstallerApiTime(signing.started_at),signingCompletedAt=canonicalInstallerApiTime(signing.completed_at);
  if(!signingStartedAt||!signingCompletedAt||Date.parse(signingStartedAt)>Date.parse(signingCompletedAt)||Date.parse(signingCompletedAt)>Date.parse(subjectUploadedAt)+1000)fail('SIGNER_CHRONOLOGY');
@@ -123,18 +156,21 @@ async function consume(c,env,root){
  const payloadMeta=producer.artifacts.payload,payload=await download(payloadMeta.id);
  if(payload.length!==payloadMeta.size||'sha256:'+hash(payload)!==payloadMeta.digest)fail('PAYLOAD_ARCHIVE_DIGEST');
  // Signature/provenance/actual payload checks precede any compatibility fallback.
- await verifyInstallerPayloadArchive(payload,evidence.manifest);
- const record=await installerPhase('INPUT_PREPARATION',()=>prepareInstallerBuildInputs(root,env)),inputs=await installerPhase('INPUT_VERIFICATION',()=>verifyInstallerBuildInputs(record,root,env)),inventory={sourceInventorySha256:record.preparation.sourceInventorySha256,sourceInventoryFiles:record.preparation.sourceInventoryFiles};
- const compatibility=compareInstallerConsumerInputs(evidence,inputs,inventory);
- const after=await read();if(!same(producer,inspectInstallerBuildProducer(after,c))||!same(meta,verifiedSubjectMeta(after,c)))fail('CONSUMER_NATIVE_DRIFT');
- // Expiration is checked again after downloads/preparation, immediately before use.
- verifyInstallerReuseSignature(bytes,verified,c);
- const reuse=compatibility.state==='AUTHENTICATED_INPUTS_MATCH';
- if(reuse){
-  const staging=await installerPhase('PAYLOAD_DIRECTORY',()=>mkdtemp(path.join(dir,'payload-')));
-  try{await verifyInstallerPayloadArchive(payload,evidence.manifest,{staging});await installerPhase('PAYLOAD_ACTIVATION',()=>activateVerifiedPayload(root,staging,evidence.manifest));await installerPhase('ACTIVATED_INPUTS',()=>verifyInstallerBuildInputs(record,root,env));}
-  finally{await rm(staging,{recursive:true,force:true});}
- }
+ // Verify and stage once; activation still rehashes the complete staged, copied
+ // and installed directory. No checkout payload is touched on input drift.
+ const {compatibility,reuse}=await withVerifiedInstallerPayload(payload,evidence.manifest,dir,async staging=>{
+  const record=await installerPhase('INPUT_PREPARATION',()=>prepareInstallerBuildInputs(root,env)),inputs=await installerPhase('INPUT_VERIFICATION',()=>verifyInstallerBuildInputs(record,root,env)),inventory={sourceInventorySha256:record.preparation.sourceInventorySha256,sourceInventoryFiles:record.preparation.sourceInventoryFiles};
+  const compatibility=compareInstallerConsumerInputs(evidence,inputs,inventory);
+  const after=await read();if(!same(producer,inspectInstallerBuildProducer(after,c))||!same(meta,verifiedSubjectMeta(after,c)))fail('CONSUMER_NATIVE_DRIFT');
+  // Expiration is checked again after downloads/preparation, immediately before use.
+  verifyInstallerReuseSignature(bytes,verified,c);
+  const reuse=compatibility.state==='AUTHENTICATED_INPUTS_MATCH';
+  if(reuse){
+   await installerPhase('PAYLOAD_ACTIVATION',()=>activateVerifiedPayload(root,staging,evidence.manifest));
+   await installerPhase('ACTIVATED_INPUTS',()=>verifyInstallerBuildInputs(record,root,env));
+  }
+  return {compatibility,reuse};
+ });
  await save(path.join(dir,'receipt.json'),{schema:'mid.installer-build-consumption.v1',context:c,slot:slot.slot,jobKey:env.GITHUB_JOB,subjectSha256:hash(bytes),signatureVerified:true,producerReobserved:true,payloadBytesVerified:true,sourceInputsVerified:true,compatibility,state:reuse?'VERIFIED_SAME_RUN_BUILD_INSTALLED':'VERIFIED_INPUT_DIFFERENCE_REQUIRES_FULL_BUILD',testResultsReused:false,releaseAuthorized:false});
  await appendFile(env.GITHUB_OUTPUT,'reuse='+String(reuse)+'\n');
  console.log(reuse?'Signed same-run Installer build installed; all assigned regressions remain mandatory.':'Signed build authenticated; input compatibility differs, original full build required.');

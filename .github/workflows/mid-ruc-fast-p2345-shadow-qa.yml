@@ -47,19 +47,47 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 100
           persist-credentials: false
-      - name: Source SHA and unchanged Stable-only ancestry
+      - name: Source SHA and Stable ancestry, or exact owner-pinned native recovery
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
         run: |
           set -euo pipefail
           cmp ci/github/workflows/mid-ruc-fast-p2345-shadow-qa.yml .github/workflows/mid-ruc-fast-p2345-shadow-qa.yml
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
           stable="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/mid-stable" --jq .object.sha)"
           main="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
-          test "$main" = "$stable"
+          if [ "$main" != "$stable" ]; then
+            # Same protected root as full A/B, exact single predeploy incident.
+            # Only independent offline science/data-contract QA, no release authority.
+            test "$PR_NUMBER" = 1207
+            test "$GITHUB_REPOSITORY" = MeteoMartini/MID
+            test "$GITHUB_REPOSITORY_ID" = 1305110795
+            test "$GITHUB_EVENT_NAME" = pull_request
+            test "$HEAD_REPO" = MeteoMartini/MID
+            test "$PR_HEAD" = "$SOURCE_SHA"
+            test "$main" = 08d036d9181660527096d81b0b5ec61491e495d5
+            test "$stable" = 377b6e473eb8f705292a1cec4048cfa436224362
+            test "$PR_BASE" = "$main"
+            recovery_dir="$(mktemp -d "$RUNNER_TEMP/mid-owner-ruc-qa.XXXXXXXX")"
+            trap 'rm -rf -- "$recovery_dir"' EXIT
+            root_ref=chatgpt/v0.9.85.562-protected-recovery
+            root_sha="$(gh api --hostname github.com --method GET "repos/$GITHUB_REPOSITORY/branches/$root_ref" --jq '.commit.sha')"
+            [[ "$root_sha" =~ ^[a-f0-9]{40}$ ]]
+            for file in native-git-transport.mjs native-ab-admission.mjs worker-context.mjs worker-candidate-pins.json; do
+              gh api --hostname github.com --method GET "repos/$GITHUB_REPOSITORY/contents/tools/recovery/$file?ref=$root_sha" --jq '.content' | base64 --decode > "$recovery_dir/$file"
+            done
+            MID_RECOVERY_ROOT_SHA="$root_sha" node "$recovery_dir/worker-context.mjs" qa-admission
+            git merge-base --is-ancestor "$main" HEAD
+          fi
           git merge-base --is-ancestor "$stable" HEAD
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$main"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/mid-stable" --jq .object.sha)" = "$stable"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0

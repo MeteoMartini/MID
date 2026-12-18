@@ -13,7 +13,7 @@ for(const token of ["new Intl.NumberFormat('de-DE'",'formatDecimalFixed','useGro
 for(const [name,source,tokens] of [
  ['Dashboard',app,['precipitationAmountLabel({precipitation:reconciledCurrentPrecipSourceRate','formatUvi(actualCurrentUv)','formatDecimal(model.nativeDominant.value,1,1)','formatDecimal(item.aqi,1,1)','formatDecimal(item.value,1,1)','formatDecimal(value,1,1)',"value===undefined?'–':`${formatDecimal(value,1,1)} µg/m³`",'formatDecimal(loc.latitude,2,2)']],
  ['Ensemble',ensemble,["formatWeatherValue(best,'precipitation')",'formatDecimalFixed(row.minLow,1)','formatDecimal(Number(value),1)']],
- ['Meteogramm',meteogram,['precipitationAmountLabel({precipitation:amount,snowfall:snow})',"`Schneehöhe: ${depth===null?'–':Math.round(depth)} cm`",'formatDecimal(item.values[index]!']],
+ ['Meteogramm',meteogram,['precipitationAmountLabel({precipitation:amount,snowfall:snow})',"`Schneehöhe: ${formatWeatherAmount(depth,'snowDepth')}`",'formatDecimal(item.values[index]!']],
  ['Niederschlagszusammenfassung',precipitation,['compactPrecipitationAmount(precipitation)','formatDecimalFixed(snowfall,1)']],
  ['Komposit/Radar',radar,['formatDecimal(lightningData.nativeResolutionKm,1)']]
 ])for(const token of tokens)if(!source.includes(token))failures.push(`${name}: deutsche Dezimaldarstellung fehlt: ${token}`);

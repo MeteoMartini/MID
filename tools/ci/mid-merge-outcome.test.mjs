@@ -66,6 +66,7 @@ test('real workflow shell never PUTs after failed preparation and never replays 
 node(){
  case "$1:\${2-}" in
   tools/ci/mid-review-premerge-guard.mjs:) return 0;;
+  tools/ci/mid-merge-diagnostic.mjs:*) echo DIAGNOSTIC >> "$DIAGNOSTIC_LOG"; return 0;;
   tools/ci/mid-source-claim.mjs:) [ "$MODE" != claim-fails ] || return 8; return 0;;
   tools/ci/mid-merge-outcome.mjs:prepare) [ "$MODE" != prepare-fails ] || return 7; echo '{}';;
   tools/ci/mid-merge-outcome.mjs:resolve) [ "$MODE" != lost-response-unresolved ] || return 8; echo '{"mergeSha":"${sha('e')}"}';;
@@ -82,9 +83,11 @@ gh(){
  esac
 }
 `;
-   const r=spawnSync('bash',['-c',prefix+script],{cwd:new URL('../../',import.meta.url),env:{PATH:process.env.PATH??'/usr/bin:/bin',MODE:mode,CALL_LOG:log,GITHUB_OUTPUT:output,RUNNER_TEMP:dir,EXPECTED_WORKFLOW_SHA:sha('a'),EXPECTED_HEAD_SHA:sha('b'),PR_NUMBER:'1076',GITHUB_REPOSITORY:repo.full_name},encoding:'utf8',timeout:5000});
+   const r=spawnSync('bash',['-c',prefix+script],{cwd:new URL('../../',import.meta.url),env:{PATH:process.env.PATH??'/usr/bin:/bin',MODE:mode,CALL_LOG:log,DIAGNOSTIC_LOG:output+".diagnostic",GITHUB_OUTPUT:output,RUNNER_TEMP:dir,EXPECTED_WORKFLOW_SHA:sha('a'),EXPECTED_HEAD_SHA:sha('b'),PR_NUMBER:'1076',GITHUB_REPOSITORY:repo.full_name},encoding:'utf8',timeout:5000});
    assert.ifError(r.error);let calls='';try{calls=await readFile(log,'utf8')}catch{}
    assert.equal(calls,['prepare-fails','claim-fails'].includes(mode)?'':'PUT\n',mode);
+   let diagnostics='';try{diagnostics=await readFile(output+'.diagnostic','utf8')}catch{}
+   assert.equal(diagnostics,mode.startsWith('lost-response-')?'DIAGNOSTIC\n':'',mode);
    const success=['lost-response-resolved','success'].includes(mode);assert.equal(r.status===0,success,mode+' '+r.stderr);
    let result='';try{result=await readFile(output,'utf8')}catch{}
    assert.equal(result,success?'merge_sha='+sha('e')+'\n':'',mode);

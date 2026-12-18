@@ -1,3 +1,4 @@
+import {installerWorkflowRunName} from './release-chain-integrity.mjs';
 import {readFile} from 'node:fs/promises';
 import {inspectRunAttemptClock} from './run-attempt-clock.mjs';
 import path from 'node:path';
@@ -13,7 +14,7 @@ const positive=x=>Number.isSafeInteger(x)&&x>0;
 const valid=(r,x)=>typeof x==='string'&&r.test(x);
 const fail=s=>{throw Error('Gate parity observation rejected: '+s)};
 const equalKeys=(o,keys)=>isObject(o)&&Object.keys(o).sort().join('|')===[...keys].sort().join('|');
-const profiles={source:{path:'.github/workflows/chatgpt-pr-gate.yml',event:'pull_request',name:'MID-Agent-Quellstand prüfen',core:'Core-Regression',heavy:'Heavy-Regression',coreStep:'Disjunkten Core-Regressionsteil vollständig ausführen',heavyStep:'Isolierten Heavy-Regression-Shard vollständig ausführen'},installer:{path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',name:'MID-Release aus ZIP installieren und veröffentlichen',core:'Release-Core-Regression',heavy:'Release-Heavy',coreStep:'Disjunkten Core-Regressionsanteil ohne Testsprung prüfen',heavyStep:'Vollständigen Heavy-Anteil des gleichen Releases prüfen'}};
+const profiles={source:{path:'.github/workflows/chatgpt-pr-gate.yml',event:'pull_request',name:'MID-Agent-Quellstand prüfen',core:'Core-Regression',heavy:'Heavy-Regression',coreStep:'Disjunkten Core-Regressionsteil vollständig ausführen',heavyStep:'Isolierten Heavy-Regression-Shard vollständig ausführen'},installer:{path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',core:'Release-Core-Regression',heavy:'Release-Heavy',coreStep:'Disjunkten Core-Regressionsanteil ohne Testsprung prüfen',heavyStep:'Vollständigen Heavy-Anteil des gleichen Releases prüfen'}};
 const slots=Object.freeze([...Array.from({length:4},(_,i)=>Object.freeze({shard:`core-${i+1}/4`,mapGroup:'',timing:`core-shard-${i}`})),...['heavy-browser-state','heavy-native-map','heavy-mountain-visual',...Array(3).fill('heavy-unified-map')].map((shard,i)=>Object.freeze({shard,mapGroup:i<3?'':`${i-2}/3`,timing:String(i)}))]);
 const key=x=>`${x.shard}|${x.mapGroup}`;
 const inputs=['sourceInputsSha256','buildPayloadSha256','dependencySha256','environmentSha256','runtimeSha256','testConfigSha256'];
@@ -23,12 +24,16 @@ function fullPage(page,field){
  return page[field];
 }
 function jobName(profile,slot){return slot.shard.startsWith('core-')?`${profile.core} · ${slot.shard}`:`${profile.heavy} · ${slot.shard} ·${slot.mapGroup?' '+slot.mapGroup:''}`}
-export function observeRegressionGate(phase,{run,jobs,artifacts}){
+export function observeRegressionGate(phase,{run,jobs,artifacts,releaseIdentity}){
  const p=phase==='source'||phase==='installer'?profiles[phase]:null;
- if(!p||!isObject(run)||!positive(run.id)||!positive(run.run_attempt)||!valid(SHA,run.head_sha)||run.name!==p.name||run.path!==p.path||run.event!==p.event||run.status!=='completed'||run.conclusion!=='success'||run.repository?.id!==RID||run.repository?.full_name!==REPO||run.head_repository?.id!==RID||run.head_repository?.full_name!==REPO)fail('foreign or unsuccessful '+phase+' run');
+ if(!p)fail('foreign phase');
+ let name=p.name;
+ if(phase==='installer')try{name=installerWorkflowRunName(run,{releaseIdentity});}catch{fail('native Installer profile');}
+ else if(releaseIdentity!==undefined)fail('Source transport profile');
+ if(!isObject(run)||!positive(run.id)||!positive(run.run_attempt)||!valid(SHA,run.head_sha)||run.name!==name||run.path!==p.path||run.event!==p.event||run.status!=='completed'||run.conclusion!=='success'||run.repository?.id!==RID||run.repository?.full_name!==REPO||run.head_repository?.id!==RID||run.head_repository?.full_name!==REPO)fail('foreign or unsuccessful '+phase+' run');
  const index=new Map(),ids=new Set();
  for(const j of fullPage(jobs,'jobs')){
-  if(!isObject(j)||!positive(j.id)||ids.has(j.id)||typeof j.name!=='string'||index.has(j.name)||j.run_id!==run.id||j.run_attempt!==run.run_attempt||j.head_sha!==run.head_sha||j.workflow_name!==p.name||j.status!=='completed')fail('duplicate or foreign '+phase+' job');
+  if(!isObject(j)||!positive(j.id)||ids.has(j.id)||typeof j.name!=='string'||index.has(j.name)||j.run_id!==run.id||j.run_attempt!==run.run_attempt||j.head_sha!==run.head_sha||j.workflow_name!==name||j.status!=='completed')fail('duplicate or foreign '+phase+' job');
   ids.add(j.id);index.set(j.name,j);
  }
  const names=new Set(slots.map(s=>jobName(p,s)));
@@ -179,8 +184,8 @@ const runIdentity=x=>[x.id,x.run_attempt,x.workflow_id,x.name,x.path,x.event,x.s
 const runFingerprint=x=>[...runIdentity(x),x.created_at,x.updated_at];
 const uploadStep='Laufzeitbericht ohne Freigabewirkung speichern';
 /** Validate the current run AND exact attempt against pinned identity. Diagnostic only. */
-export function inspectExecutionSnapshot(phase,{run,attempt:attemptRun,jobs,artifacts},{runId,attempt,headSha}={}){
- const g=observeRegressionGate(phase,{run,jobs,artifacts});
+export function inspectExecutionSnapshot(phase,{run,attempt:attemptRun,jobs,artifacts,releaseIdentity},{runId,attempt,headSha}={}){
+ const g=observeRegressionGate(phase,{run,jobs,artifacts,releaseIdentity});
  if(!positive(runId)||!positive(attempt)||!valid(SHA,headSha)||g.runId!==runId||g.attempt!==attempt||g.runHeadSha!==headSha||run.workflow_id!==workflowIds[phase]||!positive(run.actor?.id)||!positive(run.triggering_actor?.id)||!positive(run.check_suite_id)||!ordered(run.created_at,run.run_started_at,run.updated_at)||(phase==='installer'?run.head_branch!=='main':!valid(/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/,run.head_branch)))fail('pinned run identity mismatch');
  if(!isObject(attemptRun)||JSON.stringify(runIdentity(attemptRun))!==JSON.stringify(runIdentity(run))||!inspectRunAttemptClock(run,attemptRun))fail('attempt endpoint identity mismatch');
  if(g.timingArtifacts!==slots.length)fail('missing timing artifacts');
@@ -202,7 +207,7 @@ const collectionHold=reason=>({schema:'mid.execution-collection.v1',status:'HOLD
 /** Fixed read-only API paths, one download per exact slot, complete before/after readback.
  * expected MUST originate independently of the untrusted reports; this collector cannot authenticate that origin.
  */
-export async function collectExecutionEvidence({phase,runId,attempt,headSha,expected,get,download}={}){
+export async function collectExecutionEvidence({phase,runId,attempt,headSha,expected,get,download,releaseIdentity}={}){
  if(!['source','installer'].includes(phase)||!positive(runId)||!positive(attempt)||!valid(SHA,headSha)||typeof get!=='function'||typeof download!=='function')return collectionHold('BAD_INPUT');
  const pinned={runId,attempt,headSha},root='actions/runs/'+runId,at=root+'/attempts/'+attempt;
  let plan;
@@ -216,7 +221,7 @@ export async function collectExecutionEvidence({phase,runId,attempt,headSha,expe
  }catch{return collectionHold('EXPECTATION_UNVERIFIED');}
  const snapshot=async()=>{
   const [run,attemptRun,jobs,artifacts]=await Promise.all([root,at,at+'/jobs?per_page=100',root+'/artifacts?per_page=100'].map(get));
-  const gate={run,jobs,artifacts};
+  const gate={run,jobs,artifacts,...(releaseIdentity===undefined?{}:{releaseIdentity})};
   return {gate,identity:inspectExecutionSnapshot(phase,{...gate,attempt:attemptRun},pinned)};
  };
  let first;
@@ -418,12 +423,12 @@ export async function deriveExecutionExpectations({root,phase,headSha,baseSha=nu
  * expectations from downloaded reports. Explicit pins still need an independent
  * provenance check; this diagnostic bridge does not attest or authorize reuse.
  */
-export async function collectPinnedExecutionEvidence({root,phase,headSha,baseSha=null,eventSha,checkoutSha,workflowSha,runId,attempt,get,download}={}){
+export async function collectPinnedExecutionEvidence({root,phase,headSha,baseSha=null,eventSha,checkoutSha,workflowSha,runId,attempt,get,download,releaseIdentity}={}){
  if(!positive(runId)||!positive(attempt)||typeof get!=='function'||typeof download!=='function')return collectionHold('BAD_INPUT');
  let plan;
  try{plan=await deriveExecutionExpectations({root,phase,headSha,baseSha,eventSha,checkoutSha,workflowSha});}
  catch{return collectionHold('PINNED_PLAN_UNVERIFIED');}
- const collected=await collectExecutionEvidence({phase,headSha,runId,attempt,expected:plan.expected,get,download});
+ const collected=await collectExecutionEvidence({phase,headSha,runId,attempt,expected:plan.expected,get,download,releaseIdentity});
  if(collected.status!=='MATCHED_DIGEST_BOUND_RUN_ONLY')return collected;
  return {...collected,status:'MATCHED_PINNED_PLAN_AND_DIGEST_BOUND_RUN_ONLY',
   checkoutSha,checkoutTreeSha:plan.checkoutTreeSha,workflowSha,workflowBlobSha:plan.workflowBlobSha,

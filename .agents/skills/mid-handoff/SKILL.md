@@ -14,4 +14,4 @@ description: Use for every MID task in Replit that changes code, UI or design or
 7. Verify base/parent/commit object hashes before creating or moving the branch ref. Read the remote ref back after the write and require an exact SHA match.
 8. Let the read-only MID Replit Handoff Gate validate the branch. Do not create a direct PR to production.
 9. Return a compact handoff receipt: branch, base SHA, head SHA, changed paths, tests, gate result, protected changes needed, and confirmation that no release/promotion occurred.
-10. ChatGPT owns tasking, review and integration. Only the existing Source-PR-Gate → controlled merge → server-side ZIP → installer → Worker/Pages → stable-promotion chain may publish MID.
+10. ChatGPT owns tasking, review and integration. Publication follows only the existing Source-PR-Gate → SHA-bound controlled merge → verified git-tree-v2 projection → installer → Worker/Pages/data → stable-promotion and catalogue chain, governed by `docs/releases/MID_RELEASE_TRAIN_PREPARATION.md`. Historical legacy-zip-v1 identities remain separate; no implicit fallback. No handoff grants Ready, claim or dispatch authority.

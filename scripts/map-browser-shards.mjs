@@ -7,17 +7,28 @@ export function mapBrowserCases(shard=''){
  const group=Number(match[1]);
  // Keep every 6x2x2 browser case; measured CI runtimes require balanced heavy shards.
  const caseGroup=row=>{
-  // Move 844px dark/classic into 1/3: it shares the already bounded two-case
-  // dark batch with 844px dark/next, preserving full per-case assertions.
-  if(row.width===844)return 1;
-  if(row.width===1024)return row.theme==='light'&&row.design==='next'?1:2;
-  // Source #47819061187: 2/3 exhausted 780s after seven passing cases;
-  // 3/3 completed in 516s. Move the full desktop case to its spare capacity.
-  // Source #48094326570: group 3 timed out at 780s after seven passes.
-  // Transfer the complete 412 dark pair to 1 and 1440 dark/classic to 2.
-  // Keep the 412 light pair in 3; all other case assignments stay identical.
+  // Source49021160867: shard3 reached780s during its fourth desktop case;
+  // shards1/2 completed565s/395s. Keep each mobile theme pair together and
+  // distribute the complete desktop themes without changing any assertion.
+  // Installer50118043766/1 and Source50124935576/1 (all three map jobs passed):
+  // 1/3 and 2/3 are the longer arms; 3/3 has measurable headroom.
+  // Move two COMPLETE mobile/tablet theme pairs, not individual assertions.
+  // Keep the existing desktop placement, memory probe and GPU concurrency.
+  if(row.width===844)return row.theme==='dark'?2:3;
+  if(row.width===390&&row.theme==='dark')return 3;
+  // Source49987051364/1: 3/3 hit the unchanged780s cap during its
+  // final complete desktop case; 2/3 completed in456s. Move the entire
+  // 1024 light/next case (134.2s there) back to2/3. All1024 profiles
+  // now share one rule. Keep every assertion, all24 cases, concurrency,
+  // the20-cycle memory probe and all existing budgets unchanged.
+  // Source50157415163/1: 2/3 completed all tests at 779.9s and hit the
+  // 780s workflow deadline. A/B50151281686/1 B3 also reached710.9s.
+  // First pass moved two cases to1/3; A/B50167539313/1 A1/B1 took694.9/834.4s.
+  // Return complete1440 dark/classic to3/3 (A3/B3 375.8/384.2s);
+  // keep1024 light/classic in1/3 to avoid former overloaded2/3.
+  if(row.width===1024)return row.theme==='light'&&row.design==='classic'?1:2;
   if(row.width===412&&row.theme==='dark')return 1;
-  if(row.width===1440)return row.theme==='dark'&&row.design==='classic'?2:3;
+  if(row.width===1440)return row.theme==='light'&&row.design==='classic'?1:3;
   return MAP_BROWSER_WIDTHS.indexOf(row.width)%3+1;
  };
  return cases.filter(row=>caseGroup(row)===group);
@@ -39,16 +50,7 @@ export function mapBrowserRunPlan(shard=''){
  return groups;
 }
 
-/** Source #47391549368 attempts 1/2: 1/3 reached the 13m cap;
- * move 1024 dark/classic 1→2, 1024 light/classic 3→2 and
- * 1440 dark/classic 2→3. Preserve all 24 cases in 9/8/7 groups
- * and the original 20 memory cycles on 1/3. Native timing remains to be verified.
- * #47819061187 rebalance: desktop light/classic 2->3 gives 9/7/8 cases;
- * all assertions, engine, concurrency and step budgets stay unchanged.
- * #48094326570: 412 dark pair 3->1 and 1440 dark/classic 3->2;
- * 11/8/5 complete cases, unchanged 20-cycle memory probe and 780s limit.
- * No removed viewport, reduced assertions, changed browser timeout,
- * synthetic success, or removed release/installer gate. */
+/** Exactly one existing20-cycle memory probe, always on1/3. */
 export function mapBrowserMemoryProbe(shard=''){
  mapBrowserCases(shard); // reject unknown groups before selecting any work
  return shard===''||shard==='1/3';
@@ -58,3 +60,7 @@ export function mapBrowserMemoryProbe(shard=''){
 export function mapBrowserSurroundingsCases(cases){
  return cases.filter(row=>row.design==='next'&&row.width<1024);
 }
+
+// 17 Dec2026:8/7/9 complete cases; no extra shard, setup or browser run.
+// Do not return any 1024px case to former overloaded 3/3.
+// Native requalification and comparable timings are required for a net gain.

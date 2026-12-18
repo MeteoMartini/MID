@@ -1,3 +1,274 @@
+# MID v0.9.85.628 · Info-Dialoge und Meteogramm-Bedienung verbessern
+
+- Promovierte Main=mid-stable .627 da5208b71193e5ebb4814f187c564ad5544913e3, Tree5a4879b3ee0abdd25da3d3d7986c27dea52e2974; Installer50237804913/1SUCCESS, Release487476284 veröffentlicht2026-12-18T06:25:25Z.
+
+# MID v0.9.85.627 · Unzulässige Release-Vorbereitungen früher erkennen
+
+## Vorbereitung v0.9.85.628 · Info-Dialoge und Meteogramm-Bedienung verbessern
+
+- Tatsächlich promovierte Basis .627: Main=mid-stable `da5208b71193e5ebb4814f187c564ad5544913e3`, Tree `5a4879b3ee0abdd25da3d3d7986c27dea52e2974`, Installer50237804913/1SUCCESS, Release487476284 veröffentlicht.
+- 13 gesicherte Originalblobs aus `8918bc210444303c7de55fd1ef54620f098be530` selektiv auf voller neuer Stable: UI#1234, Bedienkorrekturen#1150 und alte Reflow-QA/Doku#951. Alle13 Preimages unverändert; Karten#1243 bleibt disjunkt. Keine Übernahme historischer Versionsmetadaten oder alter PASS als neue Freigabe.
+- Target .627→.628; alle aktuellen kombinierten Pflichtgates vor Veröffentlichung erforderlich. Donoren und#951 erst nach belegtem tatsächlichem Stabletransfer schließen;#1150 wegen breiterem Restumfang offenhalten.
+
+- Promovierte Main=mid-stable .626: 0d742f209fb4d04af0a1651203101230fcb5b197, Tree 5781aa10f15a910182e0902a772ee64e417942ca; Installer50229779130/1 vollständig erfolgreich, Release-Katalog v0.9.85.626 veröffentlicht. Pages zweiter Versuch erfolgreich; Retry bleibt separat sichtbar.
+
+# MID v0.9.85.626 · Release-Anschluss und Kartenprüfungen beschleunigen
+
+## Vorbereitung v0.9.85.627 · Frühe Release-Kompatibilität und eindeutige Publisher-Diagnostik
+
+- Tatsächlich promovierte Basis v0.9.85.626: Main=mid-stable `0d742f209fb4d04af0a1651203101230fcb5b197`, Tree `5781aa10f15a910182e0902a772ee64e417942ca`; Installer50229779130/1 COMPLETED/SUCCESS, Release-Katalog .626 veröffentlicht. Pages-Versuch2; kein retryfreier Lauf behauptet.
+- Selektiver siebenpfadiger Donor `fa2dc678eb501794cbbda7a00aa0ce63e832728e`, Tree `6e81b3907a034dc4fea78f00859f8955ba256bd3`; alle sieben Preimages auf tatsächlicher .626 unverändert. Zusätzliche reine Fan-in-Diagnostik und gezielte positive/negative Prüfungen im selben bestehenden Vorbereitungsschwerpunkt; #1234 bleibt pfaddisjunkt.
+- Früher read-only Planner-Byte-/Dateitypvergleich vor A/B-Builds; feste Source-/A/B-Prüfstufen und klare HOLD_DRAFT-/Vorprüfungsergebnisse. Einzelreservation, vollständige spätere unabhängige Prüfungen, Ref-/Claim-/Recovery-Grenzen, zehn Installerconsumer und alle Produktionsgates bleiben erforderlich. Kein neuer Publisher, Scheduler, Retry oder Recht. Gemeinsamer Releasevertrag synchronisiert; historischer .607-Zeitstand ist keine aktuelle Betriebslage.
+- Lokale gezielte Claim-/Fan-in-/Negativtests 177/177 und echte Git-Fixtures des exakten neuen Planner-Tests PASS. Ursprünglicher voller lokaler Donortest1058PASS/1fehlende lokale Git-Metadaten/1bedingteSKIP; Git-Voraussetzung danach separat hergestellt und derselbe fehlgeschlagene Test unverändert PASS. Neue vollständige native kombinierte QA bleibt erforderlich; lokale Prüfungen sind keine Produktionsfreigabe. Kein belegter Nettovorteil und kein langfristiger P95-PASS.
+- Release-Target .626→.627; Versionsspiegel ausschließlich durch den etablierten Installer. Donoren und #526 nur nach tatsächlich belegtem vollständigen Transfer bzw. restlicher Architektur-/Kohortenabnahme schließen.
+
+# MID v0.9.85.626 · Release-Anschluss und Kartenprüfungen beschleunigen
+
+- Promovierte Main=mid-stable v0.9.85.625: c37e09a7c744aa3215947c82e0054bab79fc5a05, Tree 43a75bd8685fedb6711a42bc70e485cd4f78f7fb; Installer50163164817/1 vollständig grün, GitHub Release487075072 veröffentlicht. Source50157415163/2 und A/B50151281686/1 erfolgreich.
+
+# MID v0.9.85.625 · Release-Prüfungen parallelisieren und CI stabilisieren
+
+## Vorbereitung v0.9.85.626 · Release-Anschluss und Kartenprüfungen beschleunigen
+
+- Promovierte Main=mid-stable v0.9.85.625: c37e09a7c744aa3215947c82e0054bab79fc5a05, Tree 43a75bd8685fedb6711a42bc70e485cd4f78f7fb; Installer50163164817/1 vollständig grün, GitHub Release487075072 veröffentlicht. Source50157415163/2 und A/B50151281686/1 erfolgreich.
+- Neun exakte CI-/Test-/Vertragsblobs aus `c303651401711f2b901ecec27641ebe34fc9367b` (Parentkette `1673bb211388df57b392a228bd01ce522021261b`, `0866552052345e24a75e3aeb1dd3095e16083be7`), alle Preimages auf .625 unverändert, disjunkt zu #1234.
+- Unveränderliche geschützte GETs im Nachfolgercontroller begrenzt parallel; A/B-Matrix 8→12; Kartenfälle nach A/B50167539313/1 (A1/B1 694.9/834.4 s) von 9/7/8 auf 8/7/9 korrigiert, 1440/dark/classic zurück nach Gruppe3; native-map A-Abbruch ohne nachgewiesene Ursache, sieben bestehende Teststufen mit START/PASS-Zeitmarken diagnostiziert; geschützter Regression-Runner bleibt byteidentisch zu Stable. Vollständige Coverage und Zeitbudgets unverändert. Vertrag synchron; lokale gezielte Tests, keine neue native kombinierte QA oder bewiesener Nettovorteil. Keine neue Autorität, keine neue Produktionslane, keine zusätzliche Retry-Autorität, keine Versionsspiegel vor Installer.
+- Originale .625 Source-Timeout-Evidenz und erfolgreicher Attempt2, vollständige .625-Promotion und Katalog bleiben erhalten. Frische exakte Draft-/A/B-/Source-/Review-/Installer-/Deployment-/Stable-/Katalog-Abnahme auf .625 verbindlich.
+
+- Promovierte Main=mid-stable v0.9.85.624: b24c24b744d8b7893eef85ff34bc29ec1eaea764, Tree 4f1c8c6245cf76b3950c35a2944796d72f6d88df; Installer50146965200/1 vollständiger Erfolg einschließlich Stable und Release-Katalog.
+
+# MID v0.9.85.624 · Stable-Revision während App-Veröffentlichungen ermöglichen
+
+## Vorbereitung v0.9.85.625 · Release-Prüfungen parallelisieren und CI stabilisieren
+
+- Tatsächlich promovierte Basis .624: Main=mid-stable `b24c24b744d8b7893eef85ff34bc29ec1eaea764`, Tree `4f1c8c6245cf76b3950c35a2944796d72f6d88df`, Installer50146965200/1 vollständig erfolgreich einschließlich Stable und Release-Katalog.
+- 14 byteidentische CI-/Test-/Vertragsblobs aus #1237 `48adf9dad30575865626af83ad1a9942688a0105` und den gesicherten Folgecommits `d740b29ada6571ef60b812ae1d4440ea8f22e5c6` sowie `8b876ad0eaabc65b094c8fdea13f3cac1004b782`; sämtliche Originalblobs auf .624 unverändert. Kein Pfadkonflikt mit #1234.
+- Rebalancierte Kartenshards, begrenzte 48-Fall-Browserausführung, Draft-Preflight, unabhängige parallele Source-/A/B-Sammlung und tatsächlich asynchrone begrenzte GETs. Historische A/B-QA 50140734893/1 25/25, lokale Attestierungs- und A/B-Teiltests 65/65 und 43/43; kein neuer native PASS oder belegter Nettovorteil für den kombinierten Head. Unveränderte Originalgates, Rechte und Ein-Train-Regel.
+- Target .624→.625; neue kombinierte Draft-/A/B-/Source-/Installer-/Signer-/Consumer-/Deployment-/Stable-/Katalog-Abnahme zwingend, Donor #1237 bis Stable-Transfer offen. Keine Versionsspiegel vor dem etablierten Installer; keine Datenautoritätsänderung.
+
+- Promovierte Main=mid-stable v0.9.85.623: 0186110b6e6775c5011805436b8136e0db01182e, Tree 5947c921dda907d54cb7e64edb1b275669797cda; Installer50118043766/1 COMPLETED/SUCCESS, Release486808602.
+
+# MID v0.9.85.623 · Schneespuren und fehlende Schneehöhen korrekt anzeigen
+
+## Vorbereitung v0.9.85.624 · Stable-Revision während App-Veröffentlichungen
+
+- Tatsächlich promovierte Basis .623: Main=mid-stable `0186110b6e6775c5011805436b8136e0db01182e`, Tree `5947c921dda907d54cb7e64edb1b275669797cda`; Installer50118043766/1 und Release486808602 vollständig erfolgreich.
+- Selektiver byteidentischer Transfer der fünf CI-/Test-/Dokumentblobs aus #1230 `8a0e26a32c624ef70da42d0b63397f29f528313f`; Originaldonor #1225. Nur die rein lesende Stable-Quellauflösung verliert die sachfremde Main-Gleichstandsabfrage. Stable-/Event-SHA, Stale-/Invalid-/API-Fehler, alle zehn Shards und nachgelagerte Build-/Sicherheits-/Budgetgates bleiben erforderlich.
+- Target .623→.624; Versionsspiegel nur durch bestehenden Installer. Frische kombinierte Draft-QA und vollständige Source-/Produktionsgates am tatsächlichen neuen Head bleiben erforderlich; alte Draft-QA ist keine Releasefreigabe.
+- Original-Source 50124935576/1 meldete den deterministischen historischen V7-Sync-Assertionfehler. Der ergänzte Regressionstest schützt die getrennte lesende Stable-/Event-SHA-Auflösung einschließlich SHA-Format, Push-Frische, gesicherter Ausgabe und Read-only-Berechtigung; neue vollständige Source-Abnahme zwingend.
+- Donoren #1225/#1230 bis belegtem tatsächlichem Stable-Transfer offen halten. Datenbetrieb bleibt unabhängig, genau ein produktiver App-Train.
+
+- Promovierte Main=mid-stable v0.9.85.622: 4da0832f6d341a9bf1cdba8609dcf317a4027bcc, Tree caa78b8b018d7b342e3fdad569af8a52b1480975; Installer 50078104395/1 und Postqualification 50081784608/1 erfolgreich.
+- Open-Meteo snow_depth: momentane Schneehöhe in m; snowfall: Schneefallmenge des vorhergehenden Stundenintervalls in cm. Präzisions- und Intervallverträge bleiben erhalten.
+
+# MID v0.9.85.622 · Doppelte Layoutverarbeitung bei Karten abbauen
+
+## Vorbereitung v0.9.85.623 · Schneespuren und fehlende Schneehöhen korrekt anzeigen
+
+- Vorbereitungsbasis ist die tatsächlich promovierte Stable .622: Main=mid-stable `4da0832f6d341a9bf1cdba8609dcf317a4027bcc`, Tree `caa78b8b018d7b342e3fdad569af8a52b1480975`; Installer 50078104395/1 und Postqualification 50081784608/1 SUCCESS.
+- Fünf byteidentische Quell-/Testblobs aus #1228 `9247d33d37a434fe536159695ea9e8b7e2907de9`, Tree `3d168e3a1866a6eb3b419e7ea07c49e4f2f2b154`; Originaldonor #1221 bleibt bis tatsächlichem Stable-Transfer offen.
+- Drei-Feld-Release-Target .622→.623; Versionsspiegel nur durch den etablierten Installer. Der neue kombinierte HEAD braucht frische native Draft-QA, Reviews und sämtliche obligatorischen Source-/Signer-/Consumer-/Deployment-/Stable-/Kataloggates.
+- Vorbereitung und externe KI-Prüfung sind keine Produktionsfreigabe. Datenversorgung bleibt unabhängig; genau ein produktiver App-Train.
+
+
+- TatsächlichpromovierteStable621:8eb5ac8881bccf33eb3d29a192749906d1659067,Tree752c332ba09b81bf12020394c3f4ef445ab3bd53;Main=mid-stable undKatalog621 nachInstaller49994558464/1 verifiziert.
+- CodeQL4.39.6/Semver7.8.6 undvollständige9/10/5-Partition aus621 bleiben erhalten;SourceTarget621→622,Versionen nurdurchetabliertenInstaller spiegeln.
+
+# MID v0.9.85.621 · Wartungswerkzeuge sicher und konsistent aktualisieren
+
+- Promovierte Basis .620 ef126cd8537c26038de66a855513f91cbd3dce01, Tree b65f492289d22711623a634392f0573a415125a8.
+- SHA-verifizierter QA-Donor #1218 d5e7aedd1ece9ff911e572b4e02ec3b03be99bda, Tree4023017cd4fd4438142672f14a019d93662a6e03. Zusätzliche eng begrenzte normative Versionsangabe und bestehender Einmal-Release-Target-Vertrag.
+- Nur vollständige aktuelle Source-/Review-/Signatur-/Consumer-/Installer-/Deployment-/Stable-/Kataloggates erteilen Veröffentlichung; Draft-QA ist keine produktive Freigabe.
+- Eng begrenzter zusätzlicher Semver-Sicherheitsfix im selben Wartungspaket: ursprünglicher nativer QA-Head433e4842 bleibt historische Vorqualifikation, finaler neuer Head verlangt frische kombinierte QA und alle bestehenden Gates.
+
+# MID v0.9.85.620 · Prognosedatenalter und Karten-Wiederanlauf absichern
+
+- Aktuelle promovierte Basis: Main=mid-stable v0.9.85.619, 83ee09d7e03dcb0a4406feab9b431e13ea81ddef, Tree f13aac30805025debc604e0658f8177a143426a3.
+- Donor #1180 Head 9be7d0cbb3d57fc6d826e69343fc4905261b9db4, Tree 25835ea87a4e3dd6854938e2fce0459300f562a0; Originalbasis .606. 29-Pfad-Quelltransfer auf .619 unabhängig Tree-verifiziert, erwarteter reiner Quellbaum da7b41ad28e088b669972a4faee200c8335bef6a. Drei divergierte Dateien konfliktfrei integriert, aus Fragment erzeugte weather.ts Byteparität.
+- Originale Draft-QA 49104231894/1 auf .606 ist nur historische Donor-Evidenz. Aktuelle kombinierte native Draft-QA, Reviews, Source-Gates und geschützte Veröffentlichung entscheiden über tatsächliche Freigabe. Kein reservierter Release.
+
+# MID v0.9.85.619 · Unabhängige RUC-Publisher-Autorität qualifizieren
+
+- Main=mid-stable v0.9.85.618 0581e84022a3e23263b6a3fb02b1bfdac7d42e3e, Tree de10a6ebc711218360f9ff378d1932c7f37b1d09.
+- MID-Data #14 562281a2f223cd241c72952d90372c315a9915a9 / 9bca763bf40e9e0910f97c93a640a020bc91c89b; Full 49844828022/1, Fast 49838033327/1, Probe 49847350295/1; D2 Shadow 49839817137/1.
+- Produktive Aktivierung nur nach vollständiger geschützter Release- und anschließender tatsächlicher dynamischer Datenqualifikation.
+
+# MID v0.9.85.618 · Unabhängige RUC-Datenversorgung absichern
+
+- Main=mid-stable v0.9.85.617 4f763e5ada8234e094b734d765799006477c4fc4, Tree 8ae717aa833cad64130ba8d9a04cc78f7a2e21b7.
+- MID-Data #14 106bcb320518ff671ddc9e11f4dbae15a264941a / 9bca763bf40e9e0910f97c93a640a020bc91c89b, native CI 49728201392/1 erfolgreich; noch keine Produktion.
+- Nur ein App-Train; nach statischem Transfer exakte erneute Abnahme für dynamische Autorität.
+
+# MID v0.9.85.617 · MID-Releases mit weniger doppelten Nebenprüfungen
+
+- Main=mid-stable v0.9.85.616 4ec28563f4770c996fdacb8871b5736099bbefb9, Tree 5c4c4507be9324704ef9e6608d758b7395284b02.
+- Fokussierte Cleaner-Vereinfachung: drei geprüfte Pfade, vorherige .616-Originalruns und Belege bleiben erhalten.
+- MID-Data unabhängig; kein paralleler App-Train.
+
+# MID v0.9.85.616 · Release-Nebenprüfungen vereinfachen
+
+- Vorbereitungsbasis ist die tatsächlich promovierte Stable v0.9.85.616, Main=mid-stable 4ec28563f4770c996fdacb8871b5736099bbefb9, Tree 5c4c4507be9324704ef9e6608d758b7395284b02.
+- Der rein lesende PR-Cleaner benötigt einen statt zwei Runner; bei Main-/Stable-Abstand WAIT ohne Intake-Artefakt oder Freigabe. Echte SHA-/Checkout-/Readback-Identitätsfehler bleiben fail-closed. Reine Titel-/Body-Änderungen ohne Basewechsel erzeugen keinen Runner; Basewechsel und unklare Änderungen bleiben Prüfereignisse.
+- Keine Pflichtgate-, Authentifizierungs-, Branchschutz-, Signatur-, Produkt-, Datenautoritäts- oder Deployment-Änderung. Zeitgewinn erst nach echter vergleichbarer CI-Kohorte behaupten. Versionsspiegel ausschließlich durch den autorisierten Releaseprozess synchronisieren.
+
+# MID v0.9.85.616 · Datenpublisher-Autorisierung vorbereiten und Kartenprüfungen besser verteilen
+
+- Main=mid-stable v0.9.85.615 377b6e473eb8f705292a1cec4048cfa436224362, Tree 9cab55086d3ddcabc3615aa38dd47a6c291a10cf.
+- MID-Data #13 bleibt Draft bis zur qualifizierten App-/Cloudflare-Übernahme; keine parallele Publisher-Aktivierung. Science/D2 und dauerhafte monotone Freshness-Autorität bleiben separat offen.
+- Recovery-PR #1207 auf tatsächlich unveröffentlichtem Main 08d036d9181660527096d81b0b5ec61491e495d5, Stable .615 unverändert. Keine zweite Versionsreservierung, kein Retry des verbrauchten Claims, keine Root-/Releasefreigabe durch diesen Kandidaten.
+- Neue geschützte Signer-Gegenrelease auf tatsächlichem Main ac7368c82179ddd42027bf787d0705c14f22fe48; Stable .615 unverändert. Frischer Owner-Root-Pin, exakter PR/HEAD/Tree, Source/A/B/Reviews und persönliche native Approval erforderlich. Kein alter Claim, keine Wiederholung des ursprünglichen Installer.
+
+# MID v0.9.85.615 · Wetterdatenprüfungen gezielter und Release-Prüfungen schlanker ausführen
+
+- Vorbereitungsbasis v0.9.85.614 auf Main und mid-stable 8f4f15d8382f4a8604540bfd4fb8992c113df98b. Datenpublisher bleibt getrennt auf MID-Data-Main 2624e07d547db3bfc6b6687eb788186e09d3fe4f.
+- Die neue bedingte Originaldaten-Zulassung sowie der Revisionsabschluss gelten erst nach regulärer Promotion; aktive Regeln stehen in docs/releases/MID_RELEASE_TRAIN_PREPARATION.md.
+- Aufwandseinsparungen bleiben bis zu vergleichbaren tatsächlichen Original-Run-Belegen ungemessen. Keine Änderung der Wetterwerte, Datenaktualität, wissenschaftlichen Testsemantik oder Sicherheit.
+
+# MID v0.9.85.614 · Einheitlicher Betrieb der unabhängigen Wetterdatenversorgung
+
+- Ausgangsbasis ist die vollständig promovierte v0.9.85.613 auf Main und mid-stable 164b6395535c918c63243e70e4e648dc90ea0214. Datenpublisher bleibt der separat geschützte MID-Data-Main 2624e07d547db3bfc6b6687eb788186e09d3fe4f.
+- Operative Zuständigkeit und erhaltene historische Referenzen stehen in docs/implementation/MID_INDEPENDENT_DATA_OPERATIONS_2026_12_15.md; Originalnachweise sind separat nach Repository, Run, Attempt, Quellstand und Artefaktdigest gebunden.
+- Nach der qualifizierten Promotion werden tatsächliche Datenendpunkte und identische wissenschaftliche Quellverträge erneut geprüft. Ein Dokumentationsnachtrag ermächtigt weder einen zweiten App-Train noch zusätzliche Rechte, Kosten oder Scheduler.
+
+# MID v0.9.85.613 · Aktueller Betrieb der unabhängigen Wetterdatenversorgung
+
+- Verifizierte promovierte Basis: Main = mid-stable = Katalog v0.9.85.613, `164b6395535c918c63243e70e4e648dc90ea0214`, installierter Tree `60d183e0c374593968fb9775eb276644a2a19747`. Original-Installer `49419066865/1` und geschützte Nachqualifikation `49422178098/1` erfolgreich. Die untenstehenden .610-/Gegenrelease-Angaben sind historische Vorbereitungsstände.
+- MID-Data Main und promovierte Publisher-Autorität: `2624e07d547db3bfc6b6687eb788186e09d3fe4f`. Echte native Full-/Fast-Produktion und beide öffentlichen Veröffentlichungen erfolgreich; App-Artefakt ohne RUC. Die unabhängige Datenversorgung ist produktiv, nicht mehr nur vorbereitet.
+- Reguläre Datenproduktion in MID-Data aktiviert; bestehender Cloudflare-Watchdog mit unverändertem Cron auf MID-Data umgestellt. Tatsächliche Full-/Fast-Dispatches und getrennte GitHub-Watchdog-No-ops belegen Ersatzabdeckung. Ausschließlich die alten MID-Produktionsworkflows `345121594` und `346022357` sind `disabled_manually`; lesende Beobachter und Archive bleiben erhalten. Ein alter GitHub-Warteschlangen-Datensatz ohne Jobs ist im Originalbefund ausdrücklich getrennt erfasst.
+- Verbindliche Betriebsgrenzen: `MID_INDEPENDENT_DATA_PLANE_CONTRACT.md`, `docs/implementation/MID_INDEPENDENT_DATA_OPERATIONS_2026_12_15.md`; Originalbelege und Einschränkungen: `docs/evidence/MID_DATA_OPERATIONS_CUTOVER_2026_12_15.json`.
+- Das kohärente Vertragspaket .613 → .614 verwendet ausschließlich `MID_RELEASE_TARGET.json` und die .614-Notes. Versionsspiegel bleiben bis zum autorisierten Installer unverändert. Diese Betriebsbeobachtung ersetzt keine Source-, Signatur-, Consumer-, Worker-/Pages-, Stable- oder Katalogprüfung für .614 und schließt die gesonderte #526-Gesamtabnahme nicht ab.
+
+## Historische Vorbereitungs- und Releasebelege
+
+Die folgenden Originalstände bleiben unverändert erhalten. Ihre damaligen
+Aktivierungsflags, Betriebsziele und noch offenen Schritte erteilen keine
+Ausführungsberechtigung und überschreiben weder aktuelle geschützte Refs noch
+die oben verifizierte Betriebsautorität.
+
+# MID v0.9.85.613 · Native Wetterdatenversorgung und zuverlässige Datenprüfung
+
+- Gegenrelease basiert auf installiertem Main d415c8905de1051afc4252db3dad627295030c80. Stable bleibt v0.9.85.610 / 720cbb39a3689ca87e307f170053fea8ffc1bde6 bis zur vollständigen qualifizierten Promotion.
+- MID-Data-Main 2624e07d547db3bfc6b6687eb788186e09d3fe4f integriert PR #11 und den originalbelegten Selektor-Transportfix aus PR #12. Alte MID-Produktions- und Watchdog-Trigger werden erst nach echter nativer Full-/Fast- und Ersatzabdeckung abgelöst.
+
+# MID v0.9.85.612 · Vorbereitung des Gegenreleases .613 für native Datenproduktion und Pages-Zugriff
+
+- Gegenrelease auf installiertem Main d415c8905de1051afc4252db3dad627295030c80 nach belegtem Pages-Fehler im Original-Installer 49392855635/1. Promovierte Stable bleibt bis zur vollständigen Abnahme v0.9.85.610, 720cbb39a3689ca87e307f170053fea8ffc1bde6.
+- MID-Data Full-Produktion und beide bestehenden Scheduler werden erst nach Originaldaten-, Publikations- und Ersatzabdeckung eingeschaltet; bestehende MID-Produzenten bleiben bis dahin aktiv.
+
+# MID v0.9.85.612 · Unabhängige DWD-Datenversorgung sicher freischalten
+
+- Verifizierte produktive Basis bleibt bis zur Gegenrelease-Promotion v0.9.85.610, Stable 720cbb39a3689ca87e307f170053fea8ffc1bde6. Der fehlgeschlagene installierte Main ist d989ce1450c3c14a9b09e0d77365e681ddd02c7e.
+- Die Umschaltung erfordert geschützte Recovery-Zulassung, erfolgreiche Source- und A/B-Prüfungen sowie den vollständigen Git-Tree-Installer mit Worker-, Pages-, Stable- und Katalog-Readback.
+
+# MID v0.9.85.611 · DWD-Modelldaten unabhängig von App-Updates bereitstellen
+
+- Qualifizierungsbasis ist v0.9.85.610 auf Main und mid-stable 720cbb39a3689ca87e307f170053fea8ffc1bde6. Vorab-Gates und Originalarchiv-Rückweg stehen in docs/evidence/MID_DATA_PLANE_ACTIVATION_2026_12_14.json.
+- Die Datenumschaltung ist erst nach erfolgreicher Installation, Worker- und Pages-Veröffentlichung, Stable-Promotion und Katalog-Readback produktiv.
+
+# MID v0.9.85.610 · Vollständige Wetterdatenläufe und Kartenprüfungen absichern
+
+- Main=mid-stable v0.9.85.609 fc2a794ebc90781a4543d570c1973ebeb7cb2b16 ist Ausgangsbasis. Versionsspiegel nur durch den autorisierten Installer.
+- Dies ist eine notwendige P0-Produzentenreparatur vor der gesonderten realen Daten- und Cutoverabnahme, keine produktive Datenumschaltung.
+
+# MID v0.9.85.609 · Geprüfte Basis und Vorbereitung der Produzentenreparatur
+
+## Vorbereitung des nächsten Datenproduzenten
+
+- Tatsächliche produktive Basis bleibt v0.9.85.609 `fc2a794ebc90781a4543d570c1973ebeb7cb2b16`. Der Originalproduzent 49320771863/1 wurde nach 2400.009 Sekunden durch seine Deadline beendet, nachdem alle Pflichtdateien geladen waren; keine Werte-/Kern-/Datenzulassung aus diesem abgebrochenen Lauf.
+- Ausschließlich der bestehende Kern-Unterprozess erhält 50 Minuten, Calculate 55 Minuten; Prepare behält45 Minuten. Vollständigkeit, Python-/JS-/Codec-/Quellen-/Frische-/Speicher-/Deploymentgates bleiben erforderlich. Originalevidenz: `docs/evidence/MID_RUC_CORE_DEADLINE_2026_12_14.json`.
+- .609 → .610 ausschließlich über das einmalige `MID_RELEASE_TARGET.json` und die .610-Notes. Versionsspiegel bleiben bis zum autorisierten Installer .609. Datenauthority bleibt false; die unabhängige Umschaltung benötigt nach dieser P0-Reparatur einen neuen realen Produzenten und die vollständige Full-/Fast-/Browser-/Rollback-/Konkurrenzabnahme.
+
+# Verifizierte produktive Basis v0.9.85.609 · 14.12.2026
+
+- Main = mid-stable = Katalog v0.9.85.609: `fc2a794ebc90781a4543d570c1973ebeb7cb2b16`, installierter Tree `4da30b21f8998a73e470cf749f693a1962231ebb`. Original-Installer 49315700274/1 mit Signatur, zehn ausführenden Consumern, Worker, Pages, Finalizer und Katalog erfolgreich. Postqualifikation 49320712390/1 einschließlich unabhängiger Source-/Signatur-/A-B-Prüfung erfolgreich.
+- Das integrierte Installerprofil ist `a241273f6ec08b3d69c0efcc4c74813ed4f87379`; der frühere Cutover-Staginghash bleibt historische Evidenz. Details: `docs/evidence/MID_DATA_PLANE_PROFILE_609_2026_12_14.json`.
+- Der geprüfte MID-Data-Publisher `7e2003db959858aa95096a68f369015dda32ea25` ergänzt reale Chromium-/WebKit-Zulassung. Das ist weiterhin Vorbereitung: `activationQualified=false`, keine aktive Datenumschaltung und kein Release-Ready aus dieser Fortschreibung.
+- Die nachfolgenden ursprünglichen Vorbereitungsstände bleiben als Historie erhalten; ihre damaligen Main-/Stable-Angaben ersetzen die oben verifizierte promovierte Basis nicht.
+
+# MID v0.9.85.609 · Worker-Version vor Veröffentlichung zuverlässig bestätigen
+
+- Gegenrelease erhält den .608-Code auf seiner tatsächlichen installierten Main-Basis; promovierte Stable bleibt bis zur neuen vollständigen Releasekette .607.
+- MID_WORKER_AUTO_DEPLOY_CONTRACT.md ergänzt die begrenzte lesende Versions-Sichtbarkeitsprüfung vor dem ersten 0-%-Deployment.
+
+# MID v0.9.85.608 · Unabhängige Wetterdatenversorgung und schlankere Release-Zulassung
+
+- MID_INDEPENDENT_DATA_PLANE_CONTRACT.md ergänzt für den separat qualifizierten unabhängigen Modus den RUC-Pipeline- und Release-Train-Vertrag; außerhalb dieses Modus gilt der bestehende operative Pfad.
+- MeteoMartini/MID-Data ist die getrennte Datenpublikationszone, ruc-schema-v1 die unabhängige Datenvertragsidentität. MID Main und mid-stable bleiben ausschließlich Teil der geschützten App-Releasekette.
+- contracts/ruc-data-publisher.json bindet den geprüften Publisher und hält activationQualified=false. Lokale Tests und erfolgreiche Draft-QA belegen keine produktive Aktivierung.
+
+## Vorbereitung: Worker-Version vor Veröffentlichung zuverlässig bestätigen (.609)
+
+- Begrenzter Gegenrelease nach dem Originalfehler Installer 49289628674/1: erfolgreich hochgeladene .608-Version beim ersten 0-%-Deployment noch nicht lesbar (Cloudflare 100146). .607 bleibt promovierte Stable; .608 wurde nicht promoviert.
+- Tatsächliche installierte Main-Basis ca957d0899ccb6b84c7fff307e7b273b3c924361, Tree 2d9dc28f57273b2d2a77c7194646b03ee69dd6a3; unveränderte Stable b9ec2e1413b58fe59d6aa17ae1b98e9100d47683. .608-Code bleibt erhalten; neue Source-, A/B-, Build-, Signer-, zehn Consumer- und Produktgates bleiben erforderlich.
+- Lesende Worker-Visibility-Barriere; vorhandene Claims unverändert, kein Installer-Replay. Korrigierter unabhängiger Daten-Cutover-Installer vorbereitet; activationQualified=false und bestehender Betriebsmodus bleiben bis zur gesonderten realen Datenabnahme verbindlich. Versionsspiegel nur durch autorisierten Installer.
+
+# MID v0.9.85.607 · Klare Herkunft gefühlter Temperaturen und aktualisierte Release-Werkzeuge
+
+- Promovierte Ausgangsbasis: Main = mid-stable = Tag v0.9.85.606, Commit a00739ef38c4b976a2eab23265c60161b4d2a430, Tree 329adafbc393a4126127f1234fb41ba133728b07. Vorgänger-Source 49070266940 und Publisher 49071316646 erfolgreich; autorisierter Bot-Squashmerge 5724150bead33f1e2985f87fdfe4aa8d01f059d2.
+- Abnahme der Vorgängerbasis: Installer 49071472290/1 erfolgreich; tatsächliche Stable-/Tag-Promotion und Katalogrelease 480126756 durch Originale bestätigt. Die gesonderte Postqualifikation des Vorgängers ist kein Source- oder Produktionsnachweis für diesen Nachfolger.
+- Die vollständige Kandidatenbasis ist die tatsächliche .606-Stable. Versionssensitive Dateien einschließlich des vollständigen MID_BASELINE.json bewahren deren Metadaten; die Testplaner bleiben unverändert. Ziel .606 → .607 ausschließlich über MID_RELEASE_TARGET.json und diese versionierten Notes; Versionsspiegel werden im autorisierten Releaseprozess synchronisiert. Der konsolidierte Kandidatenumfang und alle Übernahmeblobs werden außerhalb dieser selbstreferenzfreien Datei exakt protokolliert.
+- Der neue Kandidaten-HEAD/Tree, seine tatsächlichen QA-Originale und die eigene Source-/Installer-/Stable-/Katalogkette werden außerhalb dieser selbstreferenzfreien Notizdatei SHA-gebunden dokumentiert. Alte lokale Testergebnisse werden nicht als neue native Abnahme übertragen.
+
+# MID v0.9.85.606 · Verlässlichere Extremwetterkarten und klare Datenverfügbarkeit
+
+- Ausgangsbasis: Main=mid-stable=Tag/latest v0.9.85.605, a5d9d4606a8ee954ce418fd4ba75f737d088ad2e, Tree ee58f63b858e9fd5a203a0620a758b9170fdc698. Originaler Installer 49027218452/1 und eigene Postqualification 49028753683/1 erfolgreich.
+- Die ursprüngliche .605-Nachabnahme meldete NO_QUEUED_SUCCESSOR. Ein tatsächlicher automatischer Anschluss ist ausschließlich durch frische Queue-/Claim-/Controller-/Ready-/Source-Originale nachzuweisen. #526 bleibt bis sämtlichen Restabnahmen und mindestens zehn natürlichen vergleichbaren Releases offen.
+- Dieser natürliche Produktkandidat konsolidiert die gesicherten Deltas #1173, #1178 und den Timing-Donor 71b774424ebec6d4794f6e628f8f387de2b13f34 sowie die exakte Profilvorbereitung für #1111. Versionsspiegel werden ausschließlich im autorisierten Releaseprozess angewendet; historische Legacy- und native Identitäten bleiben getrennt.
+
+# MID v0.9.85.605 · Konsistenter Betrieb des nativen Update-Verfahrens
+
+- Produktiv promovierte Basis v0.9.85.604 `ebbfab5b0250b9fb517bc51dd83ca962036c5d12`; nativer Merge/Event `a6a066b08b4d4ef31b8c51bc920ae450b4fd0a85`; Original-Installer [49013593931/1](https://github.com/MeteoMartini/MID/actions/runs/49013593931), erfolgreiche Signer-/zehn Consumer-/Regressions-/Worker-/Pages-/Daten-Gates sowie Stable-/Katalogabschluss anhand der ursprünglichen Jobinventare beobachtet. Die separate Original-Postqualifikation [49015476813/1](https://github.com/MeteoMartini/MID/actions/runs/49015476813) scheiterte bereits im lesenden Source-Schritt an der veralteten Installer-Anzeigenamenerwartung; A/B-Nachbeobachtung sowie abhängige Verifier und Nachfolgercontroller wurden übersprungen. Dieser fehlgeschlagene Originalstand bleibt erhalten. Vollständige Postqualifikation und automatische Ready-/Claim-Abnahme sind damit nicht nachgewiesen.
+- Nachfolger-Ready, Veröffentlichung und vollständige #526-Abnahme sind erst durch ihre tatsächlichen Originalbelege nachzuweisen.
+
+# MID v0.9.85.604 · Git-basierte Quellübertragung im geschützten Update-Verfahren
+
+- Produktiv promovierte Basis v0.9.85.604 `ebbfab5b0250b9fb517bc51dd83ca962036c5d12`; nativer Merge/Event `a6a066b08b4d4ef31b8c51bc920ae450b4fd0a85`; Original-Installer [49013593931/1](https://github.com/MeteoMartini/MID/actions/runs/49013593931), erfolgreiche Signer-/zehn Consumer-/Regressions-/Worker-/Pages-/Daten-Gates sowie Stable-/Katalogabschluss anhand der ursprünglichen Jobinventare beobachtet. Die separate Original-Postqualifikation [49015476813/1](https://github.com/MeteoMartini/MID/actions/runs/49015476813) scheiterte bereits im lesenden Source-Schritt an der veralteten Installer-Anzeigenamenerwartung; A/B-Nachbeobachtung sowie abhängige Verifier und Nachfolgercontroller wurden übersprungen. Dieser fehlgeschlagene Originalstand bleibt erhalten. Vollständige Postqualifikation und automatische Ready-/Claim-Abnahme sind damit nicht nachgewiesen.
+- Dieser reguläre .605-Kandidat synchronisiert Betriebsverweise und repariert die getrennte Run-/Attempt-Zeitbindung sowie strikt typisierte native Installer-Namensprofile. Die aktuell veröffentlichten Versionsspiegel bleiben .604; der bestehende Installer wendet das Einmal-Target und die .605-Notes an.
+- Keine neue Publisher-/Claim-/Releaseberechtigung folgt aus diesem Dokumentstand.
+
+- Basis: promovierte v0.9.85.603 b8d6fc27364fdc86dbec6d560ab727e1ff4394f0; Original-Installer 48950367252/1 und Post-Qualifikation 48951959632/1 SUCCESS.
+- Q3f belegt echte Produktionsprofil-/Payloadparität; Q3g ist authentifizierte historische Nicht-Replay-Beobachtung. Tatsächliche native Signer-/Consumer-/Reservierungs-/Fence-/Recovery- und vollständige Q1–Q4-Abnahme bleiben Pflicht vor Aktivierung. #526 bleibt bis vollständiger vertraglicher Abschlussabnahme offen.
+
+# MID v0.9.85.603 · Verlässliche zeitnahe Qualifikation des neuen Update-Verfahrens
+
+- Main=mid-stable=latest v0.9.85.602 e2a34e885aa2b2820bd8f8d7e485d4d3e60449f0; Source48769026213/1, A/B48769026242/1, Bot48770620288/2 und Installer48773104227/1 SUCCESS.
+- Postpromotion48775588517/2 tlog HTTP500; keine native Q3f-Abnahme. #526/7624283018; Legacy bleibt operativ bis vollständiger native Q3f/Q3g/Q4 und promoviertem Cutover.
+
+# MID v0.9.85.602 · Robustere Vorbereitung des Git-nativen Update-Verfahrens
+
+- Main=mid-stable=latest v0.9.85.601 5908efac038c60e16c05269fa7c2ba97e3a1ecf0; Release477722952; Installer48719433334/1 und geschützte Nachabnahme48722095380/1 SUCCESS.
+- Migrationsowner #526; Donors #1149 und #1154 bleiben bis belegtem Stable-Transfer erhalten. Referenz https://github.com/MeteoMartini/MID/issues/526#issuecomment-7612149143. Versionsspiegel nur autorisierter Releaseprozess.
+
+# MID v0.9.85.601 · Geschützter Vergleich der Git-Quellprojektion
+
+- Main=mid-stable=latest v0.9.85.600 a4f273073afe73dd12a0e28c589a86f2aea0417a; Installer48639420068 und nachgeschützte Qualifikation48643574026 success.
+- Komponentenimport #1149/7824ed73d2af9c8316358acb50ebe58010bd9252 plus opt-in Q3f; kein Cutover, kein zusätzlicher Publisher. Versionsspiegel ausschließlich durch Original-Releaseprozess synchronisieren.
+
+# MID v0.9.85.600 · Zuverlässigere Vorbereitung von App-Updates
+
+- main=mid-stable=latest v0.9.85.599 2a8373d6e2fe8877509a1c7baf8fdc3d23807eda; Installer48591112323 success.
+- Versionsspiegel bleiben bis Installer auf .599; keine Gate-, Rechte-, Ruleset- oder Secretänderung.
+
+# MID v0.9.85.599 · Verlässlichere Wetterwerte für Apple-Widgets
+
+- main=mid-stable=Tag/latest .598 aa952c418a2a9b431143c39b3829521a70b581a9; Source 48474812275, Publisher 48476095814, Installer 48476287390 success. Neue native QA und Queue-/Claim-/Review-Prüfung erforderlich.
+- Versionsspiegel bleiben bis zum Installer auf .598.
+
+# MID v0.9.85.598 · Robustere Vorbereitung und Prüfung von App-Updates
+
+- main=mid-stable=Tag/latest .597 10deb7424ede743188a94da975a5f6cfde393f41; Installer 48392553316 success, Finalizer und Katalog success. Geschützte Nachabnahme 48397233017 attempt 1 meldete NO_QUEUED_SUCCESSOR; keine Replay-Autorisierung.
+- Versionsspiegel bleiben bis zum Installer auf .597. Neuer Draft, keine Queue/Ready vor exakter QA und erneuter Prüfung der Idle-/Orphan-/Claim-/Review-Vorgaben.
+
+# MID v0.9.85.597 · Zuverlässigere Erkennung bereits gestarteter Updates
+
+- main=mid-stable=Tag/latest .596 afb40f5bc8c4989bdc02e1956bdec827fe67b98c; Source 48321178897, Installer 48324047385 erfolgreich. Publisher 48323773455 meldete MID_INSTALL_DISPATCH_RUN_IDENTITY nach einmaligem POST; Installer wurde unabhängig erfolgreich finalisiert. Die konkrete fehlende initiale Identitätsinformation ist unbekannt.
+- Versionsspiegel bleiben bis zum Installer auf .596. Exakte aktuelle Draft-QA und Reviews sind Voraussetzung für Einreihung.
+
+# MID v0.9.85.596 · Verlässlichere lokale Wetterdaten und Karten sowie abgesicherte Update-Abläufe
+
+- main=mid-stable=Tag/latest .595 e6940b5e078dfaa53e3a38a35629331d7ef707ee; Source 48252599487, Publisher 48254297494, Installer 48254478979 und Katalog success; geschützte Nachabnahme 48256553122 NO_QUEUED_SUCCESSOR.
+- Historische Draft-QA #1132 48253418394 success, #1133 48253873487 failure im alten Literaltest; keine Übertragung auf diesen HEAD. Versionsspiegel bleiben bis Installer auf .595.
+
 # MID v0.9.85.595 · Wissenschaftliche Prognoseprüfung vorbereiten
 
 - main=mid-stable=latest v0.9.85.594 a89e1e96dd2d99b38c254e3d64e6417b901baad9; Installer 48189028209 success und geschützte Nachabnahme 48191684972 NO_QUEUED_SUCCESSOR.
