@@ -1,4 +1,17 @@
+# MID v0.9.85.631 · Favoritenauswahl bei verzögerten Klickereignissen stabilisieren
+
+- Promovierte .630 4d3644a39c960ae077498d447d042fd113e3e887/Treeb7703f69d9cf52cdff5c1dd891ef9d7242fcd7ea; OriginalInstaller50281463201/2SUCCESS, Release487811055 publiziert11:44:27Z.
+- Gesicherte Vorbereitung#1249 cbddd71d14502bbfc69aba6154832b225b0f67a8; frische Callback-Korrektur erhält alle bisherigen Fehler-/Abbruchprüfungen.
+
 # MID v0.9.85.630 · Sieben-Tage-Temperaturkurven mit echten Stundenwerten
+
+## Vorbereitung v0.9.85.631 · Favoritenauswahl ohne zeitabhängige Doppelauslösung
+
+- Tatsächliche Stable .630 `4d3644a39c960ae077498d447d042fd113e3e887`, Tree `b7703f69d9cf52cdff5c1dd891ef9d7242fcd7ea`; OriginalInstaller50281463201/2SUCCESS mit allen Pflichtgates, Release487811055 publiziert11:44:27Z. Attempt1 bleibt getrennte Fehlerevidenz.
+- Eindeutig gebundene Komposition von drei funktionalen Pfaden aus Favoritenvorbereitung#1249. Passender generierter Click wird genau einmal konsumiert; neue Gesten/Tastatur bleiben unabhängig. Bei Callback-Ausnahme wird die Sperre sofort gelöscht und der Fehler weitergereicht. Keine zeitbasierte Gate-/Testlockerung.
+- Alle24ursprünglichen Browserprofile/20sSeiten-/240sSuitebudgets und die vollständige bestehende Resilienzregression bleiben erhalten; sechs verzögerte Clickproben, Fehlerdiagnostik und unmittelbare Callback-Erholung zusätzlich. Native Diagnose50284985178/1 bestätigte den bestehenden verzögerten Doppelklick-Randfall, nicht die Ursache des ursprünglichen Timeout.
+- Target .630→.631. Neuer kombinierter Source, Draft, Review, gegebenenfalls A/B und sämtliche Produktionsgates bleiben erforderlich. Draft#1249 und andere Donoren erst nach tatsächlichem Stabletransfer schließen. Zweiter pfaddisjunkter Schwerpunkt Wartung#1246;#1248 zurückgestellt.
+
 
 - Promovierte .629 be7e0c097bcf34047061c13cc186fa33e2e1490c/Tree261e57c1fee98ae1f8cf0d66388a12863fcb6e87; Installer50274812035/1SUCCESS, Release487733580publiziert10:34:15Z.
 - Originaldonor245942bc255b896116da7fb73e952e94dcd09425; frisch komponierter .629Headc4c1f702f08a3140e181d035272718ea9bcc3aec/Tree0ccced7716c9f05d12be811749e24af518547483.
