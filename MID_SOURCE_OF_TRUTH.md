@@ -1,3 +1,7 @@
+# MID v0.9.85.629 · Kartenausschnitt und manuellen Neustart stabilisieren
+
+- Promovierte .628 5af0cec5371fd0d5c245873ac5c9440c48793cab/Tree9f792ddbe7285a81891bab203a468eef5674f2e9; Installer50244575415/1SUCCESS, Release487520849publiziert07:15:24Z.
+
 # MID v0.9.85.628 · Info-Dialoge und Meteogramm-Bedienung verbessern
 
 ## Vorbereitung v0.9.85.629 · Karten-Bounds und manueller Neustart
