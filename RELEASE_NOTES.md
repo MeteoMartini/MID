@@ -1,3 +1,8 @@
+# MID v0.9.85.631
+
+- Favoriten werden bei verzögerten Touch-Klickereignissen einmalig ausgewählt.
+- Tastatur, neue Mausgesten und die Erholung nach fehlgeschlagenen Auswahl-Callbacks bleiben unabhängig bedienbar.
+
 # MID v0.9.85.630
 
 - Sieben-Tage-Temperaturkurven zeigen echte stündliche Werte und lassen fehlende Abschnitte sichtbar offen.

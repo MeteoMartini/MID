@@ -1,3 +1,8 @@
+# MID v0.9.85.631 · Favoritenauswahl bei verzögerten Klickereignissen stabilisieren
+
+- Promovierte .630 4d3644a39c960ae077498d447d042fd113e3e887/Treeb7703f69d9cf52cdff5c1dd891ef9d7242fcd7ea; OriginalInstaller50281463201/2SUCCESS, Release487811055 publiziert11:44:27Z.
+- Gesicherte Vorbereitung#1249 cbddd71d14502bbfc69aba6154832b225b0f67a8; frische Callback-Korrektur erhält alle bisherigen Fehler-/Abbruchprüfungen.
+
 # MID v0.9.85.630 · Sieben-Tage-Temperaturkurven mit echten Stundenwerten
 
 ## Vorbereitung v0.9.85.631 · Favoritenauswahl ohne zeitabhängige Doppelauslösung

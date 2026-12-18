@@ -1,3 +1,9 @@
+## MID v0.9.85.631 · 2026-12-18 · Favoritenauswahl bei verzögerten Klickereignissen stabilisieren
+
+- 240ms-Klicksperre durch einmaligen ereignisgebundenen Verbrauch ersetzt; bei Callbackfehlern Sperre sofort löschen und Fehler weiterreichen.
+- Alle24ursprünglichen Browserprofile und Originalzeitbudgets erhalten, sechs verzögerte Clickproben und unmittelbare Callback-Erholung ergänzt.
+- Vollständige neue native Draft-/Source-/gegebenenfalls A/B-/Signer-/Consumer-/Produktionsgates erforderlich; Diagnose ist keine Produktionsfreigabe.
+
 ## MID v0.9.85.630 · 2026-12-18 · Sieben-Tage-Temperaturkurven mit echten Stundenwerten
 
 - Langzeit-Donor #1137 selektiv auf tatsächliche Stable .629 komponiert; vier fachliche Pfade, keine historischen Gesamtdateien oder Versionsmetadaten übernommen.
