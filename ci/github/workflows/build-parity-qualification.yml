@@ -419,7 +419,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: 12
       matrix:
         slot: [map-1, map-2, map-3, native-map, browser-state, core-1, core-3, core-2, core-4, mountain-visual]
         arm: [a, b]

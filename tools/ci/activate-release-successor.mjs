@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Ready requests the original full Source gate; it is never test/merge approval.
-import {execFileSync} from 'node:child_process';
+import {execFileSync,execFile} from 'node:child_process';
 import {validateReleaseTarget} from './build-parity.mjs';
 import {readSuccessorJobLog} from './successor-job-log.mjs';
 import {readFileSync} from 'node:fs';
@@ -25,19 +25,27 @@ export async function inspectUnenrolledSuccessors({rows,version,get}){
  const next=version.split('.').map(Number);next[3]++;
  if(!Number.isSafeInteger(next[3]))fail('INPUT');
  const candidates=[];
- for(const p of rows){
-  if(!p.draft||!own(p.head?.repo)||!own(p.base?.repo)||p.base.ref!=='main'||!/^(chatgpt|codex)\//.test(p.head.ref))continue;
-  let file;
-  try{file=await get('contents/MID_RELEASE_TARGET.json?ref='+p.head.sha)}
-  catch(e){if(e?.status===404)continue;throw e;}
-  const target=successorJson(file,'MID_RELEASE_TARGET.json');
-  if(target?.fromVersion!==version)continue;
-  let targetVersion=null;try{targetVersion=validateReleaseTarget(target,{version})}catch{/* Incomplete targets remain explicit preparation, never Ready. */}
-  const canonical=new RegExp('^(chatgpt|codex)/v'+next.join('.').replaceAll('.','\\.')+'-[A-Za-z0-9._-]+$').test(p.head.ref);
-  candidates.push({pr:p.number,headSha:p.head.sha,baseSha:p.base.sha,
-   targetVersion:typeof target.toVersion==='string'&&/^0(?:\.\d+){3}$/.test(target.toVersion)?target.toVersion:null,
-   blockers:['QUEUE_ENROLLMENT_REQUIRED',...(!canonical?['CANONICAL_BRANCH_REQUIRED']:[]),
-    ...(targetVersion!==next.join('.')?['RELEASE_TARGET_REQUIRED']:[])]});
+ const eligible=rows.filter(p=>p.draft&&own(p.head?.repo)&&own(p.base?.repo)&&p.base.ref==='main'&&/^(chatgpt|codex)\//.test(p.head.ref));
+ // Immutable target reads can overlap. A failed batch still drains all
+ // outstanding GETs and never starts another batch; no partial discovery.
+ for(let offset=0;offset<eligible.length;offset+=4){
+  const results=await Promise.allSettled(eligible.slice(offset,offset+4).map(async p=>{
+   let file;
+   try{file=await get('contents/MID_RELEASE_TARGET.json?ref='+p.head.sha)}
+   catch(e){if(e?.status===404)return null;throw e;}
+   const target=successorJson(file,'MID_RELEASE_TARGET.json');
+   if(target?.fromVersion!==version)return null;
+   let targetVersion=null;try{targetVersion=validateReleaseTarget(target,{version})}catch{/* Incomplete targets remain explicit preparation, never Ready. */}
+   const canonical=new RegExp('^(chatgpt|codex)/v'+next.join('.').replaceAll('.','\\.')+'-[A-Za-z0-9._-]+$').test(p.head.ref);
+   return {pr:p.number,headSha:p.head.sha,baseSha:p.base.sha,
+    targetVersion:typeof target.toVersion==='string'&&/^0(?:\.\d+){3}$/.test(target.toVersion)?target.toVersion:null,
+    blockers:['QUEUE_ENROLLMENT_REQUIRED',...(!canonical?['CANONICAL_BRANCH_REQUIRED']:[]),
+     ...(targetVersion!==next.join('.')?['RELEASE_TARGET_REQUIRED']:[])]};
+  }));
+  for(const result of results){
+   if(result.status==='rejected')throw result.reason;
+   if(result.value!==null)candidates.push(result.value);
+  }
  }
  return candidates.sort((a,b)=>a.pr-b.pr);
 }
@@ -183,18 +191,29 @@ export async function activateReleaseSuccessor({inspect,claim,markReady,readback
  if(final?.number!==selected.pr||final.draft!==false||final.state!=='open'||final.head?.sha!==selected.headSha||final.base?.sha!==selected.baseSha||final.base?.ref!=='main'||final.head?.ref!==selected.branch||!own(final.head?.repo)||!own(final.base?.repo))fail('READY_READBACK_DRIFT');
  return {state:'SUCCESSOR_READY_SOURCE_GATES_REQUIRED',pr:selected.pr,headSha:selected.headSha,baseSha:selected.baseSha,version:selected.version,...noRelease};
 }
-export async function runSuccessorActivation(env=process.env,invoke=execFileSync,load=readFileSync){
+// Production controller GET-only transport. Preserve exact repository, auth
+// environment, timeout, buffer limit and double-channel target-absence proof.
+// Mutation, claim transport and protected origin resolution remain separate.
+export function createSuccessorReadGet(env,invoke=execFile){
+ return path=>new Promise((resolve,reject)=>{
+  const child=invoke('gh',['api','--method','GET','repos/'+REPO+'/'+path],
+   {env,encoding:'utf8',timeout:20000,maxBuffer:4194304},(error,stdout,stderr)=>{
+    if(error){
+     if(/^contents\/MID_RELEASE_TARGET\.json\?ref=[a-f0-9]{40}$/.test(path)&&successorMissingTarget({stdout,stderr}))
+      reject(Object.assign(Error('MID_SUCCESSOR_TARGET_ABSENT'),{status:404}));
+     else reject(error);
+     return;
+    }
+    try{resolve(JSON.parse(stdout))}catch(e){reject(e);}
+   });
+  child.stdin?.end();
+ });
+}
+export async function runSuccessorActivation(env=process.env,invoke=execFileSync,load=readFileSync,readInvoke=execFile){
  if(env.GITHUB_ACTIONS!=='true'||env.GITHUB_REPOSITORY!==REPO||env.GITHUB_REPOSITORY_ID!==String(RID)||env.GITHUB_EVENT_NAME!=='workflow_run'||env.GITHUB_REF!=='refs/heads/main'||env.GITHUB_REF_PROTECTED!=='true'||env.GITHUB_JOB!=='activate_successor'||env.GITHUB_WORKFLOW_REF!==REPO+'/.github/workflows/attested-source-qualification.yml@refs/heads/main'||!SHA.test(env.GITHUB_SHA??'')||env.GITHUB_WORKFLOW_SHA!==env.GITHUB_SHA||!positive(Number(env.GITHUB_RUN_ID))||!positive(Number(env.GITHUB_RUN_ATTEMPT))||typeof env.GH_TOKEN!=='string'||env.GH_TOKEN.length<12)fail('HOST_UNVERIFIED');
  if(invoke('git',['rev-parse','HEAD'],{encoding:'utf8',timeout:10000}).trim()!==env.GITHUB_SHA)fail('CHECKOUT_DRIFT');
  const api=args=>JSON.parse(invoke('gh',['api',...args],{env,encoding:'utf8',timeout:20000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']}));
- const get=async path=>{
-  try{return api(['--method','GET','repos/'+REPO+'/'+path]);}
-  catch(e){
-   if(/^contents\/MID_RELEASE_TARGET\.json\?ref=[a-f0-9]{40}$/.test(path)&&successorMissingTarget(e))
-    throw Object.assign(Error('MID_SUCCESSOR_TARGET_ABSENT'),{status:404});
-   throw e;
-  }
- };
+ const get=createSuccessorReadGet(env,readInvoke);
  const version=JSON.parse(load('package.json','utf8')).version;
  const transport=githubClaimTransport({token:env.GH_TOKEN,baseSha:env.GITHUB_SHA});
  const inspect=async()=>{

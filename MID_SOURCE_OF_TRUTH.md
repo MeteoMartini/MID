@@ -1,5 +1,12 @@
 # MID v0.9.85.625 · Release-Prüfungen parallelisieren und CI stabilisieren
 
+## Vorbereitung v0.9.85.626 · Release-Anschluss und Kartenprüfungen beschleunigen
+
+- Promovierte Main=mid-stable v0.9.85.625: c37e09a7c744aa3215947c82e0054bab79fc5a05, Tree 43a75bd8685fedb6711a42bc70e485cd4f78f7fb; Installer50163164817/1 vollständig grün, GitHub Release487075072 veröffentlicht. Source50157415163/2 und A/B50151281686/1 erfolgreich.
+- Neun exakte CI-/Test-/Vertragsblobs aus `c303651401711f2b901ecec27641ebe34fc9367b` (Parentkette `1673bb211388df57b392a228bd01ce522021261b`, `0866552052345e24a75e3aeb1dd3095e16083be7`), alle Preimages auf .625 unverändert, disjunkt zu #1234.
+- Unveränderliche geschützte GETs im Nachfolgercontroller begrenzt parallel; A/B-Matrix 8→12; Kartenfälle nach A/B50167539313/1 (A1/B1 694.9/834.4 s) von 9/7/8 auf 8/7/9 korrigiert, 1440/dark/classic zurück nach Gruppe3; native-map A-Abbruch ohne nachgewiesene Ursache, sieben bestehende Teststufen mit START/PASS-Zeitmarken diagnostiziert; geschützter Regression-Runner bleibt byteidentisch zu Stable. Vollständige Coverage und Zeitbudgets unverändert. Vertrag synchron; lokale gezielte Tests, keine neue native kombinierte QA oder bewiesener Nettovorteil. Keine neue Autorität, keine neue Produktionslane, keine zusätzliche Retry-Autorität, keine Versionsspiegel vor Installer.
+- Originale .625 Source-Timeout-Evidenz und erfolgreicher Attempt2, vollständige .625-Promotion und Katalog bleiben erhalten. Frische exakte Draft-/A/B-/Source-/Review-/Installer-/Deployment-/Stable-/Katalog-Abnahme auf .625 verbindlich.
+
 - Promovierte Main=mid-stable v0.9.85.624: b24c24b744d8b7893eef85ff34bc29ec1eaea764, Tree 4f1c8c6245cf76b3950c35a2944796d72f6d88df; Installer50146965200/1 vollständiger Erfolg einschließlich Stable und Release-Katalog.
 
 # MID v0.9.85.624 · Stable-Revision während App-Veröffentlichungen ermöglichen
