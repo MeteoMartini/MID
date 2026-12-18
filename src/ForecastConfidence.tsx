@@ -12,7 +12,7 @@ function scoreRangeLabel(window:{start:string;end:string},assessments:DayAssessm
 }
 
 export function EnsembleAssessmentDetails({assessment}:{assessment:DayAssessment}){
- return <div className="mid-ensemble-assessment" style={{fontSize:'0.875rem',lineHeight:1.45,maxHeight:'60vh',overflowY:'auto'}}>
+ return <div className="mid-ensemble-assessment" style={{fontSize:'0.875rem',lineHeight:1.45,minWidth:0,overflowWrap:'anywhere',maxHeight:'60vh',overflowY:'auto'}}>
   <strong>{assessmentSummary(assessment)}</strong>
   <p style={{margin:'5px 0 8px'}}>Konfidenz und Datenqualität werden getrennt bewertet. Der Index ist keine Trefferwahrscheinlichkeit und kein Wetterfreigabesignal. In der 14-Tage-Übersicht zeigt die Füllfarbe die Konfidenz; ein zusätzlicher Außenring kennzeichnet nur eine eingeschränkte, schwache oder nicht ausreichende Datenbasis.</p>
   <dl style={{margin:'8px 0'}}>{assessment.parameters.map(parameter=><div key={parameter.key} style={{padding:'6px 0',borderBottom:'1px solid var(--border, #8884)'}}>

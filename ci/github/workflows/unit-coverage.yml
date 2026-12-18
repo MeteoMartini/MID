@@ -13,12 +13,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      MID_QA_CANDIDATE_SHA: 1daebeec90c1f5101c88c8ca9b270d9ae59ac751
-      MID_QA_CANDIDATE_TREE: e5dc043892c1b74b2ea5422d9677149fd5adfebe
+      MID_QA_CANDIDATE_SHA: 0e3ae54c92e574b9e4a9eb7e2dc21c284c3c834a
+      MID_QA_CANDIDATE_TREE: 066ba32caf4154a56c417a82424ba562192d2073
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 1daebeec90c1f5101c88c8ca9b270d9ae59ac751
+          ref: 0e3ae54c92e574b9e4a9eb7e2dc21c284c3c834a
           fetch-depth: 1
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
@@ -36,9 +36,11 @@ jobs:
         run: npm ci --no-audit --no-fund --prefer-offline --legacy-peer-deps
       - name: Drei unveränderte Original-React-Browsermatrizen ausführen
         run: |
-          node scripts/qa/verifyDesign111InfoHintBrowser.mjs
-          node scripts/qa/verifyDesign110EnsembleReflowBrowser.mjs
-          node scripts/qa/verifyDesign113LoadingReflowBrowser.mjs
+          status=0
+          for script in verifyDesign111InfoHintBrowser verifyDesign110EnsembleReflowBrowser verifyDesign113LoadingReflowBrowser; do
+            node "scripts/qa/$script.mjs" || status=1
+          done
+          exit "$status"
       - name: Ursprüngliche Berichte und echte Quellidentität getrennt nachweisen
         if: always()
         run: |
