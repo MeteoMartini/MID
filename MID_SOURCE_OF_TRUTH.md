@@ -1,4 +1,6 @@
-# Vorbereitung v0.9.85.633 · Lokaler Copilot-Preflight
+# MID v0.9.85.632 · Automatische Wartungsprüfungen absichern und verschlanken
+
+## Vorbereitung v0.9.85.633 · Lokaler Copilot-Preflight
 
 - Tatsächliche Stable .632 `020fd3e1de4d42f4b1b7de462ecd34e4bae70611`, Tree `04149a1d65407e6ee6ea8607db90c5d1d31045ac`; Installer50320664782/1 SUCCESS mit Signer, zehn Consumern, Worker/Pages/Stable/Katalog. Release488069845 veröffentlicht2026-12-18T15:10:04Z.
 - Drei exakte Originalblobs aus #1161/#1248 erfüllen den begrenzten Funktionsauftrag #1159: lokale reine Entscheidung und JSON-CLI, vollständige adversariale Tests und deren native Vitest-Einbindung. Alle drei Pfade auf .632 abwesend; keine historischen Governance-/Instruktionsänderungen importiert.
