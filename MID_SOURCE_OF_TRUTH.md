@@ -1,5 +1,14 @@
 # MID v0.9.85.633 · Copilot-Einsatz lokal und kostenbewusst vorprüfen
 
+## Vorbereitung v0.9.85.634 · Begrenzte Browserfixture-Sicherheitswartung
+
+- Tatsächliche Stable .633 `84d74c579c46a5733d7bf568a040bfd9335ac3f0`, Tree `a59ac252081d2c349e05f8968d289d974358cd7b`; Originalinstaller50328652465/1 mit Signer, zehn Consumern, Worker/Pages/Stable/Katalog vollständig erfolgreich. Release488123514 seit2026-12-18T15:51:33Z veröffentlicht.
+- Selektive siebenpfadige Komposition aus #1254; sämtliche Preimages632→633 unverändert. Drei testlokale HTTP-Handler nutzen feste vorgeladene Byte-Tabellen, CSS-Blattnamen/realpath-Grenzen geprüft; Fixture-Daten über echten esbuild-JSON-Loader. Alle ursprünglichen Browserloops/Assertions ab try sowie Daten/Budgets/geschützten Planner erhalten; originale24Skybar-Browserfälle zusätzlich an tatsächliches CI gebunden.
+- Fünf neue adversariale Tests nativ bestanden auf .632. Frische kombinierte Draft-/Source-/gegebenenfalls A/B-/Signer-/Consumer-/Produktionsabnahme auf actual .633 erforderlich; historisches PASS ist keine neue Freigabe. #490 erst nach Veröffentlichung und echtem Alertinstanzstatus abschließen, #1254 erst nach Stabletransfer schließen. Keine Dismiss-/Autofix-/Rechteänderung.
+- Vor-Merge-Source50333893552/1 fehlgeschlagen: Kartengruppe3 lief am unveränderten780-s-Schrittbudget aus,8/9 reguläre Fälle PASS,1440/dark/classic unfertig. Gruppe2 schloss sieben Fälle um16:13:31Z ab; genau der vollständige1440/dark/classic-Fall wechselt3→2 (8/8/8 statt8/7/9). Alle24 regulären Fälle, acht Umfeldfälle, separate20Memoryzyklen, GPU-Parallelität, fünf geschützte Planner, Assertions und Budgets unverändert. Frische vollständige Source- und erforderliche native A/B-Abnahme am korrigierten Head; ursprünglicher Fehler und verbrauchter Readyclaim bleiben erhalten. Keine erneute Queue-/Claim-/Producer-Aktivierung.
+- Target .633→.634; Versionsspiegel nur durch bestehenden Installer. Parallel zwei disjunkte Draft-Vorbereitungen auf actual633: frühe Audit-Auswahl #1255/#997 und Widget #1257 aus #1252/#1136; nach neuer Stable erneut qualifizieren. Kein weiterer Ready-/App-Train.
+
+
 - Promovierte .632 020fd3e1de4d42f4b1b7de462ecd34e4bae70611/Tree 04149a1d65407e6ee6ea8607db90c5d1d31045ac; Installer50320664782/1 SUCCESS, Release488069845 veröffentlicht15:10:04Z.
 - Drei exakte fachliche Originalblobs aus gesichertem Donor1161 Head623fa3561581c016706f98afbab97893a1cc0e92 und Vorbereitung1248 Head0343a88f640e425c5387e1003bebce21892ab0d7. Historische .631 Draft50310493965/1 ersetzt keine neue Abnahme.
 
