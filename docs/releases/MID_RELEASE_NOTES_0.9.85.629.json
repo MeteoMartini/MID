@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "0.9.85.629",
+  "date": "2026-12-18",
+  "title": "Kartenausschnitt und manuellen Neustart stabilisieren",
+  "external": [
+    "Kartenausschnitte funktionieren auch ohne ausdrücklich gesetzte maximale Zoomstufe.",
+    "Ein manueller Kartenneustart bewahrt den gewählten Ausschnitt; eine neue Ortswahl hat Vorrang.",
+    "Grafikunterbrechungen werden von fehlender Browserunterstützung unterschieden."
+  ],
+  "internal": [
+    "Fünf exakte Originalblobs aus gesichertem Karten-Donor #1243 selektiv auf tatsächliche Stable .628 übernommen; bestehende native Größenüberwachung erhalten.",
+    "Frische kombinierte Draft-/Browser-/Source-/gegebenenfalls A/B-/Signer-/Consumer-/Produktionsgates erforderlich. Keine Änderungen an Wetterwerten, Quellen, Datenautoritäten, Abhängigkeiten oder Budgets."
+  ],
+  "sourceOfTruth": [
+    "Promovierte .628 5af0cec5371fd0d5c245873ac5c9440c48793cab/Tree9f792ddbe7285a81891bab203a468eef5674f2e9; Installer50244575415/1SUCCESS, Release487520849publiziert07:15:24Z."
+  ]
+}

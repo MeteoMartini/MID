@@ -1,3 +1,8 @@
+## MID v0.9.85.629 · 2026-12-18 · Kartenausschnitt und manuellen Neustart stabilisieren
+
+- Fünf exakte Originalblobs aus gesichertem Karten-Donor #1243 selektiv auf tatsächliche Stable .628 übernommen; bestehende native Größenüberwachung erhalten.
+- Frische kombinierte Draft-/Browser-/Source-/gegebenenfalls A/B-/Signer-/Consumer-/Produktionsgates erforderlich. Keine Änderungen an Wetterwerten, Quellen, Datenautoritäten, Abhängigkeiten oder Budgets.
+
 ## MID v0.9.85.628 · 2026-12-18 · Info-Dialoge und Meteogramm-Bedienung verbessern
 
 - 13 selektiv übernommene UI-/Test-/Dokublobs aus gesicherter Komposition8918bc210444303c7de55fd1ef54620f098be530: UI1234(3), Design1150(7), Altissue951(3). Alle13 Preimages auf tatsächlich promovierter627 unverändert; disjunkt zu Karten1243. Keine erneute Implementierung und kein Import eines alten Gesamtbaums.
