@@ -47,7 +47,7 @@ export function validateABRunPair(run,attempt,snapshot,now){
  validateRunPR(run,snapshot,now);
  validateRunPR(attempt,snapshot,now,run);
 }
-export async function collectPremergeABAdmission({snapshot,root,get,download,invoke=execFileSync,now=Date.now(),stage='pre_merge',nativeRecovery=false,selectedSource=null}){
+export async function collectPremergeABAdmission({snapshot,root,get,download,invoke=execFileSync,now=Date.now(),stage='pre_merge',nativeRecovery=false,selectedSource=null,trace=()=>{}}){
  if(typeof nativeRecovery!=='boolean')fail('RECOVERY_MODE');
  const recovery=nativeRecovery?await qualifyNativeRepair({get,head:snapshot?.scope?.headSha,synthetic:snapshot?.syntheticSha,prNumber:snapshot?.scope?.number,event:'pull_request'}):null;
  validateSnapshot(snapshot,recovery);
@@ -69,9 +69,11 @@ export async function collectPremergeABAdmission({snapshot,root,get,download,inv
   if(selectedSource!==null)assertSelectedSource(list,{...selectedSource,headSha:s.headSha,baseSha:s.baseSha,branch:s.branch,prNumber:s.number});
   return {prId:pr.id,files:files.map(f=>({filename:f.filename,previous_filename:f.previous_filename,status:f.status,sha:f.sha})).sort((a,b)=>a.filename.localeCompare(b.filename)),matchedPaths,inventory,list};
  };
+ trace('AB_INITIAL_INVENTORY_START');
  const first=await observe();
  const workflow=await get('actions/workflows/build-parity-qualification.yml');
  if(workflow?.id!==401926482||workflow.path!==PILOT||workflow.state!=='active')fail('WORKFLOW');
+ trace('AB_INITIAL_INVENTORY_PASS');
  const matches=first.list.workflow_runs.filter(r=>r.path===PILOT||r.workflow_id===workflow.id);
  let result;
  if(matches.length===0){
@@ -94,19 +96,27 @@ export async function collectPremergeABAdmission({snapshot,root,get,download,inv
    }
    return {run,attempt:nativeAttempt,jobs,artifacts,selected:inspectABRun(run,jobs,artifacts,expected),superseded};
   };
+  trace('AB_ATTEMPT_INVENTORY_START');
   const before=await readAB();
+  trace('AB_ATTEMPT_INVENTORY_PASS');
+  trace('AB_ORIGINAL_PAYLOAD_START');
   const payload=await collectVerifiedABPayload({before,request:{sourceSha:s.headSha,originalBaseSha:s.baseSha},root,get,download,invoke,producerCodeSha:s.headSha,expectedSyntheticTree:snapshot.treeSha});
   if(payload.synthetic.sha!==snapshot.syntheticSha)fail('SYNTHETIC_DRIFT');
+  trace('AB_ORIGINAL_PAYLOAD_PASS');
+  trace('AB_FINAL_ATTEMPT_START');
   const after=await readAB();if(!same(before,after))fail('AB_DRIFT');
+  trace('AB_FINAL_ATTEMPT_PASS');
   result={applicable:true,matchedPaths:first.matchedPaths,runId:id,attempt,version:payload.sourceRelease.version,sourceTree:payload.synthetic.tree.sha,observedArtifacts:before.selected,supersededRuns:before.superseded,ab:payload.ab,exactPayloadBytesVerified:true};
  }
  if(nativeRecovery){const finalRecovery=await qualifyNativeRepair({get,head:snapshot.scope.headSha,synthetic:snapshot.syntheticSha,prNumber:snapshot.scope.number,event:'pull_request'});if(!same(recovery,finalRecovery))fail('RECOVERY_DRIFT');}
+ trace('AB_FINAL_INVENTORY_START');
  const last=await observe();
  const facts=({list,...identity})=>identity;
  if(!same(facts(first),facts(last))||!same(workflow,await get('actions/workflows/build-parity-qualification.yml')))fail('FINAL_DRIFT');
+ trace('AB_FINAL_INVENTORY_PASS');
  return {schema:'mid.premerge-ab-admission.v1',repository:REPO,repositoryId:RID,stage,snapshot,...result,releaseAuthorized:false,reuseAuthorized:false};
 }
-export async function runPremergeABAdmission(snapshot,env=process.env){
+export async function runPremergeABAdmission(snapshot,env=process.env,trace=()=>{}){
  // The Source claim caller has already enforced nativeScope and its immutable
  // protected checkout. Recheck it here so this adapter cannot be used alone.
  validateSnapshot(snapshot);
@@ -115,5 +125,5 @@ export async function runPremergeABAdmission(snapshot,env=process.env){
  if(execFileSync('git',['rev-parse','--verify','HEAD'],options).toString('utf8').trim()!==snapshot.scope.workflowSha)fail('CHECKOUT');
  const api=(p,max=8388608)=>execFileSync('gh',['api','-X','GET','repos/'+REPO+'/'+p],{...options,maxBuffer:max,env});
  if(!/^[1-9][0-9]{0,14}$/.test(env.SOURCE_RUN_ID??'')||!/^[1-9][0-9]{0,6}$/.test(env.SOURCE_ATTEMPT??''))fail('SOURCE_SELECTION');
- return collectPremergeABAdmission({snapshot,selectedSource:{sourceRunId:Number(env.SOURCE_RUN_ID),sourceAttempt:Number(env.SOURCE_ATTEMPT)},root:process.cwd(),get:async p=>JSON.parse(api(p).toString('utf8')),download:async id=>api('actions/artifacts/'+id+'/zip',41943041)});
+ return collectPremergeABAdmission({snapshot,trace,selectedSource:{sourceRunId:Number(env.SOURCE_RUN_ID),sourceAttempt:Number(env.SOURCE_ATTEMPT)},root:process.cwd(),get:async p=>JSON.parse(api(p).toString('utf8')),download:async id=>api('actions/artifacts/'+id+'/zip',41943041)});
 }

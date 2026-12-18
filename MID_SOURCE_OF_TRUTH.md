@@ -1,3 +1,11 @@
+# Vorbereitung v0.9.85.627 · Frühe Release-Kompatibilität und eindeutige Publisher-Diagnostik
+
+- Tatsächlich promovierte Basis v0.9.85.626: Main=mid-stable `0d742f209fb4d04af0a1651203101230fcb5b197`, Tree `5781aa10f15a910182e0902a772ee64e417942ca`; Installer50229779130/1 COMPLETED/SUCCESS, Release-Katalog .626 veröffentlicht. Pages-Versuch2; kein retryfreier Lauf behauptet.
+- Selektiver siebenpfadiger Donor `fa2dc678eb501794cbbda7a00aa0ce63e832728e`, Tree `6e81b3907a034dc4fea78f00859f8955ba256bd3`; alle sieben Preimages auf tatsächlicher .626 unverändert. Zusätzliche reine Fan-in-Diagnostik und gezielte positive/negative Prüfungen im selben bestehenden Vorbereitungsschwerpunkt; #1234 bleibt pfaddisjunkt.
+- Früher read-only Planner-Byte-/Dateitypvergleich vor A/B-Builds; feste Source-/A/B-Prüfstufen und klare HOLD_DRAFT-/Vorprüfungsergebnisse. Einzelreservation, vollständige spätere unabhängige Prüfungen, Ref-/Claim-/Recovery-Grenzen, zehn Installerconsumer und alle Produktionsgates bleiben erforderlich. Kein neuer Publisher, Scheduler, Retry oder Recht. Gemeinsamer Releasevertrag synchronisiert; historischer .607-Zeitstand ist keine aktuelle Betriebslage.
+- Lokale gezielte Claim-/Fan-in-/Negativtests 177/177 und echte Git-Fixtures des exakten neuen Planner-Tests PASS. Ursprünglicher voller lokaler Donortest1058PASS/1fehlende lokale Git-Metadaten/1bedingteSKIP; Git-Voraussetzung danach separat hergestellt und derselbe fehlgeschlagene Test unverändert PASS. Neue vollständige native kombinierte QA bleibt erforderlich; lokale Prüfungen sind keine Produktionsfreigabe. Kein belegter Nettovorteil und kein langfristiger P95-PASS.
+- Release-Target .626→.627; Versionsspiegel ausschließlich durch den etablierten Installer. Donoren und #526 nur nach tatsächlich belegtem vollständigen Transfer bzw. restlicher Architektur-/Kohortenabnahme schließen.
+
 # MID v0.9.85.626 · Release-Anschluss und Kartenprüfungen beschleunigen
 
 - Promovierte Main=mid-stable v0.9.85.625: c37e09a7c744aa3215947c82e0054bab79fc5a05, Tree 43a75bd8685fedb6711a42bc70e485cd4f78f7fb; Installer50163164817/1 vollständig grün, GitHub Release487075072 veröffentlicht. Source50157415163/2 und A/B50151281686/1 erfolgreich.

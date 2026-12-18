@@ -225,3 +225,20 @@ test('post-reservation ref drift halts without a second reservation or merge aut
 });
 
 test('native recovery cannot be requested without fresh original incident evidence',async()=>{let writes=0;await assert.rejects(collectPremergeABAdmission({snapshot:null,nativeRecovery:true,get:async()=>{writes++;throw Error('missing original');},download:async()=>{throw Error('no download');}}));assert.equal(writes,0);});
+
+// Fixed stage vocabulary only, including errors whose raw text must never be logged.
+test('Source diagnostics preserve ordering and emit no untrusted error contents',async()=>{
+ const f=reservationFixture(),stages=[];const trace=x=>stages.push(x);
+ await admitAndReserveSourceMerge({...f,trace});
+ assert.deepEqual(stages,['AB_ADMISSION_START','AB_ADMISSION_PASS','PRECLAIM_FENCE_START','PRECLAIM_FENCE_PASS','CLAIM_RESERVATION_START','CLAIM_RESERVATION_PASS','POSTCLAIM_FENCE_START','POSTCLAIM_FENCE_PASS']);
+ for(const [key,expected] of [['admit',['AB_ADMISSION_START']],['prepare',['AB_ADMISSION_START','AB_ADMISSION_PASS','PRECLAIM_FENCE_START']],['reserve',['AB_ADMISSION_START','AB_ADMISSION_PASS','PRECLAIM_FENCE_START','PRECLAIM_FENCE_PASS','CLAIM_RESERVATION_START']]]){
+  const g=reservationFixture(),err=Error('raw response with arbitrary private stderr');stages.length=0;g[key]=async()=>{throw err;};
+  await assert.rejects(admitAndReserveSourceMerge({...g,trace}),e=>e===err);assert.deepEqual(stages,expected);
+ }
+});
+test('A/B diagnostics distinguish initial and final inventory without altering read-only evidence',async()=>{
+ const f=fixture(),stages=[],trace=x=>stages.push(x);
+ const r=await collectPremergeABAdmission({...f,trace});assert.equal(r.applicable,false);assert.equal(r.releaseAuthorized,false);assert.equal(f.calls.length,14);
+ assert.deepEqual(stages,['AB_INITIAL_INVENTORY_START','AB_INITIAL_INVENTORY_PASS','AB_FINAL_INVENTORY_START','AB_FINAL_INVENTORY_PASS']);
+ const g=fixture();g.pr.head.sha=sha('e');stages.length=0;await assert.rejects(collectPremergeABAdmission({...g,trace}),/PR_OR_REF/);assert.deepEqual(stages,['AB_INITIAL_INVENTORY_START']);
+});
