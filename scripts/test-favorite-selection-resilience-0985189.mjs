@@ -50,4 +50,6 @@ scope.onSelect=()=>{throw new Error('injected callback failure');};scope.start(e
 scope.onSelect=()=>{selectCalls++;};const afterFailure=selectCalls;clock+=241;scope.click(event());assert.equal(selectCalls,afterFailure+1,'No callback exception can leave a permanent click latch');
 scope.start(event(),scope.item.id);scope.cancel(event());scope.end(event(),scope.item);assert.equal(selectCalls,afterFailure+1,'Canceled touches do not select');
 scope.start(event(),scope.item.id);scope.move(event('touch',1,60,20));scope.end(event(),scope.item);scope.click(event());assert.equal(selectCalls,afterFailure+1,'Horizontal movement and its compatibility click are not a tap');
+scope.onSelect=()=>{throw new Error('immediate callback failure');};scope.start(event(),scope.item.id);assert.throws(()=>scope.end(event(),scope.item),/immediate/);
+scope.onSelect=()=>{selectCalls++;};const immediateBefore=selectCalls;scope.click(event());assert.equal(selectCalls,immediateBefore+1,'A failed callback clears its click token without any wall-clock expiry');
 console.log('Favorite selection resilience: 100 rapid selections, quota/security errors, real state/request invalidation, compatibility clicks, keyboard, mouse, cancellation and callback recovery passed.');
