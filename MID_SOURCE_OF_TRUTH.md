@@ -1,5 +1,12 @@
 # MID v0.9.85.629 · Kartenausschnitt und manuellen Neustart stabilisieren
 
+## Vorbereitung v0.9.85.630 · Sieben-Tage-Temperaturkurven
+
+- Tatsächlich promovierte Basis .629 `be7e0c097bcf34047061c13cc186fa33e2e1490c`, Tree `261e57c1fee98ae1f8cf0d66388a12863fcb6e87`; Installer50274812035/1SUCCESS und Release487733580 vollständig veröffentlicht.
+- LangzeitPR#1137: vier fachliche Pfade selektiv komponiert, alle Preimages .628→.629 unverändert. Drei Originalblobs exakt, vier Cockpithunks nur auf aktuellem Source angewandt und rückwärts gegen gesamte Stabledatei verifiziert; keine neueren Änderungen verloren.
+- Echte finite Hourlywerte innerhalb belegter lokaler Tagesepochs, strikte absolute Stundenkontinuität, sichtbare Missinglücken/Einzelpunkte, keine fingierten 06/15-Uhr-Stützwerte oder kubischen Überschwinger. Headerextrema und echte zeitgleiche Quantile bleiben erhalten.
+- Target .629→.630; neue kombinierte QA und sämtliche bestehenden Pflichtgates entscheiden. Donor#1137 erst nach tatsächlichem Stabletransfer schließen; breitere#1138/#1141/#1150 und Geräte-/VoiceOver-QA bleiben separat offen.
+
 - Promovierte .628 5af0cec5371fd0d5c245873ac5c9440c48793cab/Tree9f792ddbe7285a81891bab203a468eef5674f2e9; Installer50244575415/1SUCCESS, Release487520849publiziert07:15:24Z.
 
 # MID v0.9.85.628 · Info-Dialoge und Meteogramm-Bedienung verbessern
