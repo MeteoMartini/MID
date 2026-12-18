@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "0.9.85.630",
+  "date": "2026-12-18",
+  "title": "Sieben-Tage-Temperaturkurven mit echten Stundenwerten",
+  "external": [
+    "Sieben-Tage-Temperaturkurven zeigen echte stündliche Werte und lassen fehlende Abschnitte sichtbar offen.",
+    "Einzelne verfügbare Stundenwerte bleiben erkennbar; Kurven überschwingen keine gemessenen Stützwerte.",
+    "Tagesminima und Tagesmaxima sowie vorhandene stündliche Unsicherheitsbänder bleiben erhalten."
+  ],
+  "internal": [
+    "Langzeit-Donor #1137 selektiv auf tatsächliche Stable .629 komponiert; vier fachliche Pfade, keine historischen Gesamtdateien oder Versionsmetadaten übernommen.",
+    "Gemeinsamer Renderer für App, Web-Widget und PNG; synthetische 06/15-Uhr-Ersatzpunkte und unbeschränkte kubische Glättung entfernt, vorhandener linearer Pfad wiederverwendet.",
+    "Alle neuen kombinierten Draft-/Source-/gegebenenfalls A/B-/Signer-/Consumer-/Produktionsgates erforderlich. Donor erst nach nachgewiesenem Stabletransfer schließen; breitere Design-/Geräte-/Export-Abnahmen bleiben separat offen."
+  ],
+  "sourceOfTruth": [
+    "Promovierte .629 be7e0c097bcf34047061c13cc186fa33e2e1490c/Tree261e57c1fee98ae1f8cf0d66388a12863fcb6e87; Installer50274812035/1SUCCESS, Release487733580publiziert10:34:15Z.",
+    "Originaldonor245942bc255b896116da7fb73e952e94dcd09425; frisch komponierter .629Headc4c1f702f08a3140e181d035272718ea9bcc3aec/Tree0ccced7716c9f05d12be811749e24af518547483."
+  ]
+}
