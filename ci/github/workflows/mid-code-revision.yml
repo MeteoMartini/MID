@@ -164,7 +164,7 @@ jobs:
           SOURCE_RESULT: ${{ needs.revision_source.result }}
           MATRIX_RESULT: ${{ needs.revision_regressions.result }}
         run: |
-          test "$SOURCE_RESULT" = success && test "$MATRIX_RESULT" = success
+          test "$SOURCE_RESULT" = success && test "$MATRIX_RESULT" = success || exit 1
       - name: Zu prüfenden MID-Stand laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -255,7 +255,7 @@ jobs:
           SOURCE_RESULT: ${{ needs.revision_source.result }}
           MATRIX_RESULT: ${{ needs.revision_regressions.result }}
         run: |
-          test "$SOURCE_RESULT" = success && test "$MATRIX_RESULT" = success
+          test "$SOURCE_RESULT" = success && test "$MATRIX_RESULT" = success || exit 1
           npm run build
           node --check worker/metar-proxy.js
       - id: audit

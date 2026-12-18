@@ -34,6 +34,22 @@ assert.match(nightlySection,/test "\$SOURCE_RESULT" = success && test "\$MATRIX_
 assert.match(nightlySection,/steps\.verify\.outcome != 'success'/,'Failed matrix must fail Nightly');
 assert.match(jobSection(canonical,'revision_regressions'),/actions\/setup-python/);
 assert.match(jobSection(canonical,'performance'),/playwright install --with-deps chromium/);
+
+// Execute the actual CI/Nightly gate, including Bash errexit semantics.
+// A failed left operand of an AND list alone must never fall through to build.
+for(const name of ['ci','nightly']){
+ const section=jobSection(canonical,name);
+ const gate=section.match(/^          test "\$SOURCE_RESULT" = success.*$/m)?.[0]?.trim();
+ assert.ok(gate,'Missing executable source/matrix gate in '+name);
+ for(const source of ['success','failure','skipped','cancelled'])for(const matrix of ['success','failure','skipped','cancelled']){
+  const execute=()=>execFileSync('bash',['-e','-o','pipefail','-c',gate+'\nprintf "gate-passed\\n"'],
+   {env:{...process.env,SOURCE_RESULT:source,MATRIX_RESULT:matrix},stdio:'pipe',timeout:5000});
+  if(source==='success'&&matrix==='success')assert.equal(execute().toString(),'gate-passed\n');
+  else assert.throws(execute,name+' must reject '+source+'/'+matrix);
+ }
+}
+console.log('CI/Nightly source + matrix gates: 32 actual Bash fixtures PASS; only success/success reaches build.');
+
 const unsafe=canonical.replace('  revision_regressions:\n','  revision_regressions:\n');
 const broken=unsafe.replace(/(  revision_regressions:\n[\s\S]*?)    runs-on: ubuntu-24\.04/,'$1    runs-on: ubuntu-latest');
 assert.notEqual(broken,canonical,'Negativprobe muss den Runner wirklich verändern');
