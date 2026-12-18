@@ -1,5 +1,13 @@
 # MID v0.9.85.631 · Favoritenauswahl bei verzögerten Klickereignissen stabilisieren
 
+## Vorbereitung v0.9.85.632 · Wartung sicher binden und redundanten Nightly-Setup entfernen
+
+- Tatsächliche Stable .631 `519941a8e5cb7f05697db992dfe2283b1bdc7649`, Tree `4bc0f755d915d278bb60acd35d597620f0930de8`; Installer50303766588/1SUCCESS, Release487944173 publiziert13:34:06Z. Alle sieben Stable-Preimages630→631byte-/modusgleich.
+- Selektiver Wartungsumfang#1246/#997: unveränderliche tatsächliche Stable-SHA einmalig auflösen, exakt auschecken und zurückprüfen; ungenutzten erneuten Python-/Browser-Setup ausschließlich im Nightly-Abschluss entfernen. Alle zehn tatsächlichen Regressionsgruppen und Nightly-Build/Audit/Budgets/APIs bleiben verpflichtend.
+- Bestehenden Bash-AND-Fallthrough bei fehlgeschlagenem Source-/Matrixgate mit ausdrücklichem Fehlerexit schließen. 32 tatsächliche Shellkombinationen und sieben Stable-Pin-/Checkoutfixtures erhalten. Keine Tests, Grenzwerte, Versionen, Rechte, Zeitpläne oder Zeitbudgets lockern; fünf Stable-Plannermodule bytegleich.
+- Target631→632; neue gesamte Draft-/Source-/erforderliche A/B-/Signer-/Consumer-/Produktionsabnahme entscheidet. #997 verbleibende DependencyAudit-Orchestrierung/natürliche Gesamtwartungsabnahme offen, keine Netto-/P95-/APT-Heilung aus Einzelbelegen. Donor1246 erst nach actualStabletransfer schließen.
+
+
 - Promovierte .630 4d3644a39c960ae077498d447d042fd113e3e887/Treeb7703f69d9cf52cdff5c1dd891ef9d7242fcd7ea; OriginalInstaller50281463201/2SUCCESS, Release487811055 publiziert11:44:27Z.
 - Gesicherte Vorbereitung#1249 cbddd71d14502bbfc69aba6154832b225b0f67a8; frische Callback-Korrektur erhält alle bisherigen Fehler-/Abbruchprüfungen.
 
