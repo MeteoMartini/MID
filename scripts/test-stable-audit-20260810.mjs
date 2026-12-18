@@ -59,7 +59,11 @@ need('Dependency-Dokumentation',policyDoc,'TypeScript 7.0.2');
 need('Dependency-Dokumentation',policyDoc,'Vite 8');
 
 // Scheduled Release-/Auditjobs müssen explizit Stable prüfen.
-need('Dependency-Audit-Workflow',files['ci/github/workflows/dependency-audit.yml'],'ref: mid-stable');
+// Resolve the promoted branch once, then bind and independently read back its immutable checkout.
+// Executable positive/negative shell fixtures remain in test-revision-runner-playwright-0985440.mjs.
+const audit=files['ci/github/workflows/dependency-audit.yml'];
+for(const token of ["- id: stable","git/ref/heads/mid-stable","[[ \"$sha\" =~ ^[0-9a-f]{40}$ ]] || exit 1","echo \"sha=$sha\" >> \"$GITHUB_OUTPUT\"","ref: ${{ steps.stable.outputs.sha }}","persist-credentials: false","EXPECTED_SHA: ${{ steps.stable.outputs.sha }}","test \"$(git rev-parse HEAD)\" = \"$EXPECTED_SHA\""])need('Dependency-Audit Stable-Bindung',audit,token);
+reject('Dependency-Audit Stable-Bindung',audit,'ref: main');
 need('Deploy-Workflow',files['ci/github/workflows/deploy.yml'],'ref: mid-stable');
 
 if(pkg.version!==baseline.releaseVersion)failures.push(`Versionsynchronität: ${pkg.version} / ${baseline.releaseVersion}`);
