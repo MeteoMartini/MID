@@ -1,3 +1,8 @@
+# MID v0.9.85.633 · Copilot-Einsatz lokal und kostenbewusst vorprüfen
+
+- Promovierte .632 020fd3e1de4d42f4b1b7de462ecd34e4bae70611/Tree 04149a1d65407e6ee6ea8607db90c5d1d31045ac; Installer50320664782/1 SUCCESS, Release488069845 veröffentlicht15:10:04Z.
+- Drei exakte fachliche Originalblobs aus gesichertem Donor1161 Head623fa3561581c016706f98afbab97893a1cc0e92 und Vorbereitung1248 Head0343a88f640e425c5387e1003bebce21892ab0d7. Historische .631 Draft50310493965/1 ersetzt keine neue Abnahme.
+
 # MID v0.9.85.632 · Automatische Wartungsprüfungen absichern und verschlanken
 
 ## Vorbereitung v0.9.85.633 · Lokaler Copilot-Preflight

@@ -1,3 +1,7 @@
+# MID v0.9.85.633
+
+- Ein neuer lokaler Preflight prüft Voraussetzungen für begrenzte Copilot-Aufgaben, behandelt unklare Kosten oder veraltete Angaben ausdrücklich und startet selbst keine Aufträge.
+
 # MID v0.9.85.632
 
 - Automatische Wartungsprüfungen erkennen fehlgeschlagene Vorprüfungen zuverlässig und verwenden einen eindeutig gebundenen veröffentlichten Stand.
