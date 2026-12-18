@@ -1,3 +1,9 @@
+## MID v0.9.85.628 · 2026-12-18 · Info-Dialoge und Meteogramm-Bedienung verbessern
+
+- 13 selektiv übernommene UI-/Test-/Dokublobs aus gesicherter Komposition8918bc210444303c7de55fd1ef54620f098be530: UI1234(3), Design1150(7), Altissue951(3). Alle13 Preimages auf tatsächlich promovierter627 unverändert; disjunkt zu Karten1243. Keine erneute Implementierung und kein Import eines alten Gesamtbaums.
+- Historische Einzel-/Kombinationsprüfungen sind keine neue native Freigabe. Frische kombinierte Draft-/Browser-/Source-/gegebenenfallsA-B-/Signer-/Consumer-/Deployment-/Stable-/Katalog-Abnahme zwingend.
+- Unveränderte Wetterwerte, Missing-/Null- und physikalische Semantik, Budgetfamilien, Pflichtgates, Rechte und Releaseautorität. Versionsspiegel nur durch bestehenden Installer; Donoren erst nach tatsächlichem Stabletransfer schließen.
+
 ## MID v0.9.85.627 · 2026-12-18 · Unzulässige Release-Vorbereitungen früher erkennen
 
 - Selektiver siebenpfadiger Donor fa2dc678eb501794cbbda7a00aa0ce63e832728e auf tatsächlich promovierter .626; alle sieben Originalpreimages unverändert. Kein kompletter Donorbaum übernommen.

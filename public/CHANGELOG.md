@@ -1,3 +1,9 @@
+# MID v0.9.85.628
+
+- Info-Dialoge lassen sich standardmäßig über eine sichtbare Schließen-Schaltfläche bedienen; bewusst ausgeblendete Schaltflächen bleiben berücksichtigt.
+- Meteogramm-Werte lassen sich mit lückenlosen, eindeutigen Trefferflächen auswählen. Lange Überschriften und Legenden brechen auf kleinen Displays besser um.
+- Wertetooltips reagieren frühzeitig auf Escape. Zusätzliche Regressionsprüfungen sichern Textskalierung und gültige Grid-Geometrie ab.
+
 # MID v0.9.85.627
 
 - Automatische Release-Prüfungen erkennen unverträgliche Vorbereitungen früher und zeigen gehaltene Vorgänge verständlicher an.

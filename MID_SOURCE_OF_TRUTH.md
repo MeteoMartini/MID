@@ -1,3 +1,7 @@
+# MID v0.9.85.628 · Info-Dialoge und Meteogramm-Bedienung verbessern
+
+- Promovierte Main=mid-stable .627 da5208b71193e5ebb4814f187c564ad5544913e3, Tree5a4879b3ee0abdd25da3d3d7986c27dea52e2974; Installer50237804913/1SUCCESS, Release487476284 veröffentlicht2026-12-18T06:25:25Z.
+
 # MID v0.9.85.627 · Unzulässige Release-Vorbereitungen früher erkennen
 
 ## Vorbereitung v0.9.85.628 · Info-Dialoge und Meteogramm-Bedienung verbessern
