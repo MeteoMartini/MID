@@ -1,3 +1,8 @@
+# MID v0.9.85.630 · Sieben-Tage-Temperaturkurven mit echten Stundenwerten
+
+- Promovierte .629 be7e0c097bcf34047061c13cc186fa33e2e1490c/Tree261e57c1fee98ae1f8cf0d66388a12863fcb6e87; Installer50274812035/1SUCCESS, Release487733580publiziert10:34:15Z.
+- Originaldonor245942bc255b896116da7fb73e952e94dcd09425; frisch komponierter .629Headc4c1f702f08a3140e181d035272718ea9bcc3aec/Tree0ccced7716c9f05d12be811749e24af518547483.
+
 # MID v0.9.85.629 · Kartenausschnitt und manuellen Neustart stabilisieren
 
 ## Vorbereitung v0.9.85.630 · Sieben-Tage-Temperaturkurven

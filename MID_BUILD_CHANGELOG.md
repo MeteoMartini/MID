@@ -1,3 +1,9 @@
+## MID v0.9.85.630 · 2026-12-18 · Sieben-Tage-Temperaturkurven mit echten Stundenwerten
+
+- Langzeit-Donor #1137 selektiv auf tatsächliche Stable .629 komponiert; vier fachliche Pfade, keine historischen Gesamtdateien oder Versionsmetadaten übernommen.
+- Gemeinsamer Renderer für App, Web-Widget und PNG; synthetische 06/15-Uhr-Ersatzpunkte und unbeschränkte kubische Glättung entfernt, vorhandener linearer Pfad wiederverwendet.
+- Alle neuen kombinierten Draft-/Source-/gegebenenfalls A/B-/Signer-/Consumer-/Produktionsgates erforderlich. Donor erst nach nachgewiesenem Stabletransfer schließen; breitere Design-/Geräte-/Export-Abnahmen bleiben separat offen.
+
 ## MID v0.9.85.629 · 2026-12-18 · Kartenausschnitt und manuellen Neustart stabilisieren
 
 - Fünf exakte Originalblobs aus gesichertem Karten-Donor #1243 selektiv auf tatsächliche Stable .628 übernommen; bestehende native Größenüberwachung erhalten.
