@@ -1,5 +1,11 @@
 # MID v0.9.85.628 · Info-Dialoge und Meteogramm-Bedienung verbessern
 
+## Vorbereitung v0.9.85.629 · Karten-Bounds und manueller Neustart
+
+- Tatsächliche Stable .628 `5af0cec5371fd0d5c245873ac5c9440c48793cab`, Tree `9f792ddbe7285a81891bab203a468eef5674f2e9`, Installer50244575415/1SUCCESS und Katalog487520849 vollständig veröffentlicht.
+- Fünf unveränderte Originalblobs aus Karten1243 `9715fe24ec867ea3985a73b61726892b90e27e72` selektiv übernommen; alle Preimages und Modi auf neuer Stable identisch. Historische QA bleibt historisch; neue kombinierte Gates am tatsächlichen Kandidaten verpflichtend.
+- Wetter-/NoData-/Quellsemantik, Resize-Beobachtung, Budgets, Rechte und Source→Bot→Installer→Stable-Verfahren erhalten. Donor1243 erst nach Stabletransfer schließen; #889 behält weitere GPU-/Restore-Restscopes.
+
 - Promovierte Main=mid-stable .627 da5208b71193e5ebb4814f187c564ad5544913e3, Tree5a4879b3ee0abdd25da3d3d7986c27dea52e2974; Installer50237804913/1SUCCESS, Release487476284 veröffentlicht2026-12-18T06:25:25Z.
 
 # MID v0.9.85.627 · Unzulässige Release-Vorbereitungen früher erkennen
