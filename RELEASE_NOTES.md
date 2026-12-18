@@ -1,3 +1,7 @@
+# MID v0.9.85.626
+
+- Automatische Release-Prüfungen effizienter verteilen und den geschützten Release-Anschluss beschleunigen; alle Qualitäts- und Sicherheitsprüfungen bleiben erhalten.
+
 # MID v0.9.85.625
 
 - Automatische Build- und Release-Prüfungen effizienter organisieren; sämtliche notwendigen Qualitäts- und Sicherheitsprüfungen bleiben erhalten.

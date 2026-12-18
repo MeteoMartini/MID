@@ -1,3 +1,11 @@
+## MID v0.9.85.626 · 2026-12-17 · Release-Anschluss und Kartenprüfungen beschleunigen
+
+- Neun byteidentische Folgeblobs aus gesichertem Commit c303651401711f2b901ecec27641ebe34fc9367b auf tatsächlicher Stable .625; unveränderte Preimages, keine Überschneidung #1234.
+- Geschützte immutable GET-Abfragen im Nachfolgercontroller begrenzt parallel sammeln; 76/76 gezielte lokale Tests. Keine Claim-/Ready-/Mutation-/Recheck-Regellockerung.
+- A/B-Matrix max-parallel 8→12, unveränderte 20 Regressionen und Runner-Klasse; zwei originale A/B-Projektionen zeigen potenziell 319/371 s, kein gemessener Nettovorteil.
+- 1024/light/classic bleibt in Gruppe1; 1440/dark/classic zurück in Gruppe3, nach gemessenen A/B-Suiten 694.9/834.4s für Gruppe1 und 375.8/384.2s für Gruppe3. 8/7/9, alle 24 Fälle, acht Surroundings, 20-Zyklen-Probe, GPU-Parallelität und Budgets unverändert; Projektion, kein bewiesener Nettovorteil. Native-Map-Abbruch A/B50167539313/1 ohne Stufenprotokoll; START/PASS-Diagnostik für alle sieben vorhandenen sequenziellen Stufen; zusätzliche Live-Weiterleitung im geschützten Runner bleibt separat, dessen Stable-Blob unverändert. Keine Test- bzw. Timeoutänderung.
+- Frische kombinierte Draft-, A/B-, Source-, Signatur-, Consumer-, Worker-/Pages-/Daten-, Stable- und Kataloggates sowie Review und geschützte Nachfolgeraktivierung bleiben erforderlich.
+
 ## MID v0.9.85.625 · 2026-12-17 · Release-Prüfungen parallelisieren und CI stabilisieren
 
 - Exakter Transfer von 14 CI-, Test- und Vertragsblobs aus Draft #1237 und den gesicherten Folgecommits d740b29ada6571ef60b812ae1d4440ea8f22e5c6 und 8b876ad0eaabc65b094c8fdea13f3cac1004b782.
