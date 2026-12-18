@@ -26,9 +26,9 @@ const evaluate=async expression=>{const p=await cdp('Runtime.evaluate',{expressi
 const call=(declaration,...values)=>callCdpFunction(cdp,declaration,values);
 
 /** Production React portal integration fixture; no remote weather requests or physical-device claim. */
-const entry=`import React,{useState,useRef} from 'react';import{createRoot}from'react-dom/client';import{flushSync}from'react-dom';import{AppPortalPopover,AppPortalFullscreen}from'./src/AppPortalPopover';import{appLayerFocusEligibleElement}from'./src/appLayerFocusEligibility';
+const entry=`import React,{useState,useRef,useLayoutEffect} from 'react';import{createRoot}from'react-dom/client';import{flushSync}from'react-dom';import{AppPortalPopover,AppPortalFullscreen,AppPortalPointTooltip}from'./src/AppPortalPopover';import{appLayerFocusEligibleElement}from'./src/appLayerFocusEligibility';
 window.focusPolicy=id=>appLayerFocusEligibleElement(document.getElementById(id));
-function Fixture(){const [open,setOpen]=useState(false),[inner,setInner]=useState(false),[which,setWhich]=useState('a');const a=useRef(null),b=useRef(null);const close=()=>{setInner(false);setOpen(false)};window.switchDialog=()=>{flushSync(close);b.current.focus();flushSync(()=>{setWhich('b');setOpen(true)})};return <><button id="trigger-a" ref={a} onClick={()=>{setWhich('a');setOpen(true)}}>A</button><button id="trigger-b" ref={b} onClick={()=>{setWhich('b');setOpen(true)}}>B</button><button id="outside">Outside</button><AppPortalPopover anchorRef={which==='a'?a:b} open={open} onClose={close} role="dialog" id="outer" ariaLabel="MID QA dialog"><div data-mid-autofocus>not focusable</div><h2 id="start" tabIndex={-1} data-mid-autofocus>Dialog</h2><button id="first">First</button><button id="disabled" disabled>Disabled</button><fieldset disabled><button id="fieldset-disabled">Disabled descendant</button></fieldset><div aria-hidden="true"><button id="hidden">Hidden</button></div><button id="nested" onClick={()=>setInner(true)}>Nested</button><button id="last">Last</button><AppPortalFullscreen open={inner} onClose={()=>setInner(false)} className="qa-sheet"><div id="inner-scroll" style={{height:150,overflow:'auto'}}><button id="inner-first" data-mid-autofocus>Inner first</button><div style={{height:500}}/><button id="inner-last">Inner last</button></div></AppPortalFullscreen></AppPortalPopover></>}
+function Fixture(){const [point,setPoint]=useState({open:false,mount:true,ms:0});window.setPoint=(open,ms=0,mount=true,firstEscape=false)=>flushSync(()=>setPoint({open,ms,mount,firstEscape}));useLayoutEffect(()=>{if(point.open&&point.firstEscape)document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))},[point]);const closePoint=()=>{window.pointCloseCount=(window.pointCloseCount||0)+1;setPoint(p=>({...p,open:false}))};const [open,setOpen]=useState(false),[inner,setInner]=useState(false),[which,setWhich]=useState('a');const a=useRef(null),b=useRef(null);const close=()=>{setInner(false);setOpen(false)};window.switchDialog=()=>{flushSync(close);b.current.focus();flushSync(()=>{setWhich('b');setOpen(true)})};return <>{point.mount&&<AppPortalPointTooltip open={point.open} onClose={closePoint} x={160} y={80} ariaLabel="Point QA" autoDismissMs={point.ms}>Point value</AppPortalPointTooltip>}<button id="trigger-a" ref={a} onClick={()=>{setWhich('a');setOpen(true)}}>A</button><button id="trigger-b" ref={b} onClick={()=>{setWhich('b');setOpen(true)}}>B</button><button id="outside">Outside</button><AppPortalPopover anchorRef={which==='a'?a:b} open={open} onClose={close} role="dialog" id="outer" ariaLabel="MID QA dialog"><div data-mid-autofocus>not focusable</div><h2 id="start" tabIndex={-1} data-mid-autofocus>Dialog</h2><button id="first">First</button><button id="disabled" disabled>Disabled</button><fieldset disabled><button id="fieldset-disabled">Disabled descendant</button></fieldset><div aria-hidden="true"><button id="hidden">Hidden</button></div><button id="nested" onClick={()=>setInner(true)}>Nested</button><button id="last">Last</button><AppPortalFullscreen open={inner} onClose={()=>setInner(false)} className="qa-sheet"><div id="inner-scroll" style={{height:150,overflow:'auto'}}><button id="inner-first" data-mid-autofocus>Inner first</button><div style={{height:500}}/><button id="inner-last">Inner last</button></div></AppPortalFullscreen></AppPortalPopover></>}
 createRoot(document.getElementById('root')).render(<Fixture/>);`;
 try{
  await build({stdin:{contents:entry,loader:'tsx',resolveDir:process.cwd()},bundle:true,platform:'browser',format:'esm',outfile:join(temp,'fixture.js'),jsx:'automatic',logLevel:'silent'});
@@ -108,6 +108,23 @@ try{
    await key('Escape');await focus('trigger-a');
    console.log('MID nested parent-scroll ordering QA '+theme+': pending pre-open event ignored, fresh external movement dismissed, focus restored PASS');
   }
+  // Non-modal value tooltips keep focus, honour an already handled Escape,
+  // and remove obsolete timers/listeners across close, reopen and unmount.
+  await click('outside');await evaluate('window.pointCloseCount=0;window.setPoint(true);true');
+  await wait(()=>evaluate("Boolean(document.querySelector('[aria-label=\"Point QA\"]'))"),'point tooltip mount');
+  await focus('outside');
+  await evaluate("document.getElementById('outside').addEventListener('keydown',e=>e.preventDefault(),{once:true});true");
+  await key('Escape');assert.equal(await evaluate('window.pointCloseCount'),0,'handled Escape must not close tooltip');
+  await key('Escape');await wait(()=>evaluate('window.pointCloseCount===1'),'point Escape');await focus('outside');
+  await key('Escape');assert.equal(await evaluate('window.pointCloseCount'),1,'closed tooltip must remove key listener');
+  await evaluate('window.setPoint(true,80);true');await wait(()=>evaluate('window.pointCloseCount===2'),'point auto-dismiss');
+  await evaluate('window.setPoint(true,80);window.setPoint(false);window.setPoint(true,0);new Promise(r=>setTimeout(()=>r(true),160))');
+  assert.equal(await evaluate('window.pointCloseCount'),2,'old timer must not close a reopened tooltip');
+  assert.equal(await evaluate("Boolean(document.querySelector('[aria-label=\"Point QA\"]'))"),true,'reopened tooltip remains');
+  await evaluate('window.setPoint(true,80);window.setPoint(false,0,false);new Promise(r=>setTimeout(()=>r(true),160))');
+  await key('Escape');assert.equal(await evaluate('window.pointCloseCount'),2,'unmounted tooltip removes timer and listener');await focus('outside');
+  await evaluate('window.setPoint(true,0,true,true);true');await wait(()=>evaluate('window.pointCloseCount===3'),'point first committed Escape');
+  console.log('MID point tooltip QA '+width+'x'+height+' '+theme+': Escape, handled event, focus preservation, auto-dismiss, rapid reopen and unmount PASS');
   console.log('MID actual React portal component QA '+width+'x'+height+' '+theme+': autofocus, Tab/Shift+Tab, nested Escape/restore, internal scroll, viewport, native-disabled policy and rapid reopen PASS');
  }
  assert.deepEqual(errors,[],'browser exceptions');

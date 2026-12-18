@@ -32,7 +32,11 @@ describe('MID Design 1.10 ensemble detail reflow',()=>{
  });
  it('scales detail text with the root preference instead of fixing it to 12px',()=>{
   expect(details).toContain("fontSize:'0.875rem'");
-  expect(details).not.toContain('fontSize:12');
+  // Guard numeric and quoted fixed 12px values; keep the positive root-relative assertion.
+  const fixed12Px=/\bfontSize\s*:\s*(?:['"]\s*12(?:\.0+)?(?:px)?\s*['"]|12(?:\.0+)?(?:px)?)(?=\s*[,}])/;
+  for(const example of ["fontSize:12,","fontSize:'12px',",'fontSize:"12px",',"fontSize : 12.0,"])expect(example).toMatch(fixed12Px);
+  expect("fontSize:'0.875rem',").not.toMatch(fixed12Px);
+  expect(details).not.toMatch(fixed12Px);
   expect(details).toContain("lineHeight:1.45");
  });
  it('exposes a 44px methodology disclosure target without changing its content',()=>{
