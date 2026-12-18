@@ -231,6 +231,20 @@ assert.match(read('src/WidgetGenerator.tsx'),/freezeWidgetSvgPaintsForExport/,'P
 assert.match(read('src/MountainWeather.tsx'),/mountainSportsForecast\(loc,\{\.\.\.config,season:'auto'\},controller\.signal/,'Mountain data acquisition must retain cancellation');
 assert.deepEqual(activeCssSources(root),[...baseline.cssSources.filter(file=>file!=='src/midPollen.css'&&file!=='src/midC18MountainResponsiveFix.css'),'src/midC21CurrentWeather.css','src/midC23CloudAudit.css','src/midC26UpdateRecovery.css','src/midC27CompactProfile.css','src/midC48TabletTimeline.css'],'Only reviewed Pollen and Mountain CSS may leave the original eager cascade; remaining order stays immutable');
 const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWeather.css','src/midC23CloudAudit.css','src/midC26UpdateRecovery.css','src/midC27CompactProfile.css','src/midC28MapPhase.css','src/midC48TabletTimeline.css'].includes(entry.file));
+// .628: validate the complete responsive meteogram source, then reverse only
+// its one exact reviewed rule on the historical comparison copy. Production
+// generation, immutable .169 golden and browser overflow gates stay unchanged.
+{
+ const entry=originalEntries.find(item=>item.file==='src/styles-src/00-foundation.css');
+ assert.ok(entry,'Missing reviewed meteogram CSS owner');
+ const blob=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+String.fromCharCode(0)).update(source).digest('hex');
+ assert.equal(blob(entry.original),'e71df3f8180c38f6c4969a3181b6cfb86023cb12','Reviewed .628 meteogram CSS source drift');
+ const current=".meteogram-block{overflow-wrap:anywhere;min-width:0;border:1px solid var(--border);border-radius:14px;background:var(--s2);overflow:hidden}.meteogram-block>header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;padding:9px 11px;border-bottom:1px solid var(--border)}.meteogram-block>header strong{display:block;font-size:12px}.meteogram-block>header small{display:block;margin-top:2px;color:var(--muted);font-size:8px}",previous=".meteogram-block{min-width:0;border:1px solid var(--border);border-radius:14px;background:var(--s2);overflow:hidden}.meteogram-block>header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:9px 11px;border-bottom:1px solid var(--border)}.meteogram-block>header strong,.meteogram-block>header small{display:block}.meteogram-block>header strong{font-size:12px}.meteogram-block>header small{margin-top:2px;color:var(--muted);font-size:8px}";
+ assert.equal(entry.original.split(current).length,2,'Exactly one reviewed meteogram rule may change');
+ const historical=entry.original.replace(current,previous);
+ assert.equal(blob(historical),'e51545823ad6a98a6fabe5d83f69c2744e61bf83','Meteogram historical CSS must reconstruct the complete Stable .627 blob');
+ entry.original=historical;entry.tree=postcss.parse(historical,{from:entry.file});
+}
 // Design Evolution 1.3: retain the immutable historical cascade while admitting
 // only the independently measured status/info geometry correction. The actual
 // production entries below are loaded separately and are never reconstructed.
