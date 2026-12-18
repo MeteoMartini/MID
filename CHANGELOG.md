@@ -1,3 +1,9 @@
+# MID v0.9.85.630
+
+- Sieben-Tage-Temperaturkurven zeigen echte stündliche Werte und lassen fehlende Abschnitte sichtbar offen.
+- Einzelne verfügbare Stundenwerte bleiben erkennbar; Kurven überschwingen keine gemessenen Stützwerte.
+- Tagesminima und Tagesmaxima sowie vorhandene stündliche Unsicherheitsbänder bleiben erhalten.
+
 # MID v0.9.85.629
 
 - Kartenausschnitte funktionieren auch ohne ausdrücklich gesetzte maximale Zoomstufe.
