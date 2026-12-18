@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "version": "0.9.85.628",
+  "date": "2026-12-18",
+  "title": "Info-Dialoge und Meteogramm-Bedienung verbessern",
+  "external": [
+    "Info-Dialoge lassen sich standardmäßig über eine sichtbare Schließen-Schaltfläche bedienen; bewusst ausgeblendete Schaltflächen bleiben berücksichtigt.",
+    "Meteogramm-Werte lassen sich mit lückenlosen, eindeutigen Trefferflächen auswählen. Lange Überschriften und Legenden brechen auf kleinen Displays besser um.",
+    "Wertetooltips reagieren frühzeitig auf Escape. Zusätzliche Regressionsprüfungen sichern Textskalierung und gültige Grid-Geometrie ab."
+  ],
+  "internal": [
+    "13 selektiv übernommene UI-/Test-/Dokublobs aus gesicherter Komposition8918bc210444303c7de55fd1ef54620f098be530: UI1234(3), Design1150(7), Altissue951(3). Alle13 Preimages auf tatsächlich promovierter627 unverändert; disjunkt zu Karten1243. Keine erneute Implementierung und kein Import eines alten Gesamtbaums.",
+    "Historische Einzel-/Kombinationsprüfungen sind keine neue native Freigabe. Frische kombinierte Draft-/Browser-/Source-/gegebenenfallsA-B-/Signer-/Consumer-/Deployment-/Stable-/Katalog-Abnahme zwingend.",
+    "Unveränderte Wetterwerte, Missing-/Null- und physikalische Semantik, Budgetfamilien, Pflichtgates, Rechte und Releaseautorität. Versionsspiegel nur durch bestehenden Installer; Donoren erst nach tatsächlichem Stabletransfer schließen."
+  ],
+  "sourceOfTruth": [
+    "Promovierte Main=mid-stable .627 da5208b71193e5ebb4814f187c564ad5544913e3, Tree5a4879b3ee0abdd25da3d3d7986c27dea52e2974; Installer50237804913/1SUCCESS, Release487476284 veröffentlicht2026-12-18T06:25:25Z."
+  ]
+}

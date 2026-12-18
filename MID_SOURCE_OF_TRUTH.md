@@ -1,5 +1,11 @@
 # MID v0.9.85.627 · Unzulässige Release-Vorbereitungen früher erkennen
 
+## Vorbereitung v0.9.85.628 · Info-Dialoge und Meteogramm-Bedienung verbessern
+
+- Tatsächlich promovierte Basis .627: Main=mid-stable `da5208b71193e5ebb4814f187c564ad5544913e3`, Tree `5a4879b3ee0abdd25da3d3d7986c27dea52e2974`, Installer50237804913/1SUCCESS, Release487476284 veröffentlicht.
+- 13 gesicherte Originalblobs aus `8918bc210444303c7de55fd1ef54620f098be530` selektiv auf voller neuer Stable: UI#1234, Bedienkorrekturen#1150 und alte Reflow-QA/Doku#951. Alle13 Preimages unverändert; Karten#1243 bleibt disjunkt. Keine Übernahme historischer Versionsmetadaten oder alter PASS als neue Freigabe.
+- Target .627→.628; alle aktuellen kombinierten Pflichtgates vor Veröffentlichung erforderlich. Donoren und#951 erst nach belegtem tatsächlichem Stabletransfer schließen;#1150 wegen breiterem Restumfang offenhalten.
+
 - Promovierte Main=mid-stable .626: 0d742f209fb4d04af0a1651203101230fcb5b197, Tree 5781aa10f15a910182e0902a772ee64e417942ca; Installer50229779130/1 vollständig erfolgreich, Release-Katalog v0.9.85.626 veröffentlicht. Pages zweiter Versuch erfolgreich; Retry bleibt separat sichtbar.
 
 # MID v0.9.85.626 · Release-Anschluss und Kartenprüfungen beschleunigen
