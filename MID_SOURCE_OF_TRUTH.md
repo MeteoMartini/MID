@@ -1,4 +1,6 @@
-# Vorbereitung v0.9.85.627 · Frühe Release-Kompatibilität und eindeutige Publisher-Diagnostik
+# MID v0.9.85.626 · Release-Anschluss und Kartenprüfungen beschleunigen
+
+## Vorbereitung v0.9.85.627 · Frühe Release-Kompatibilität und eindeutige Publisher-Diagnostik
 
 - Tatsächlich promovierte Basis v0.9.85.626: Main=mid-stable `0d742f209fb4d04af0a1651203101230fcb5b197`, Tree `5781aa10f15a910182e0902a772ee64e417942ca`; Installer50229779130/1 COMPLETED/SUCCESS, Release-Katalog .626 veröffentlicht. Pages-Versuch2; kein retryfreier Lauf behauptet.
 - Selektiver siebenpfadiger Donor `fa2dc678eb501794cbbda7a00aa0ce63e832728e`, Tree `6e81b3907a034dc4fea78f00859f8955ba256bd3`; alle sieben Preimages auf tatsächlicher .626 unverändert. Zusätzliche reine Fan-in-Diagnostik und gezielte positive/negative Prüfungen im selben bestehenden Vorbereitungsschwerpunkt; #1234 bleibt pfaddisjunkt.
