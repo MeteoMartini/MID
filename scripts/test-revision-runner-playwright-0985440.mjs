@@ -53,6 +53,64 @@ assert.throws(()=>requireCompatibleDependencyAuditRunner(dependencyAuditBroken),
 
 console.log('MID-Revision: vier Revisionsrunner und Dependency-Audit auf Ubuntu 24.04, Spiegel, Pflichtregressionen und Negativproben geprüft.');
 
+// Bind the actual maintenance workflow to one immutable released commit.
+// Execute both versioned shells with isolated gh/git stubs; never use network or credentials.
+const {mkdtempSync,mkdirSync,writeFileSync,rmSync}=await import('node:fs');
+const {tmpdir}=await import('node:os');
+const {join,delimiter}=await import('node:path');
+function auditShell(document,name){
+ const marker='name: '+name+'\n';
+ assert.equal(document.split(marker).length,2,'Maintenance shell must have one exact owner');
+ const section=document.split(marker)[1].split('\n      - ')[0];
+ const shell=section.split('        run: |\n')[1];
+ assert.ok(shell,'Missing maintenance identity shell');
+ return shell.split('\n').filter(line=>line.trim()).map(line=>{
+  assert.ok(line.startsWith('          '),'Unexpected maintenance shell indentation');
+  return line.slice(10);
+ }).join('\n');
+}
+assert.match(dependencyAuditCanonical,/ref: \$\{\{ steps\.stable\.outputs\.sha \}\}/);
+assert.match(dependencyAuditCanonical,/persist-credentials: false/);
+assert.doesNotMatch(dependencyAuditCanonical,/ref: mid-stable/,'A mutable checkout cannot bind a maintenance result');
+const pinAudit=auditShell(dependencyAuditCanonical,'Tatsächliche Stable einmalig als unveränderlichen SHA binden');
+const checkAudit=auditShell(dependencyAuditCanonical,'Tatsächlich geladenen Prüfstand gegen den gebundenen SHA prüfen');
+const auditFixture=mkdtempSync(join(tmpdir(),'mid-audit-identity-'));
+try{
+ const bin=join(auditFixture,'bin');mkdirSync(bin);
+ writeFileSync(join(bin,'gh'),['#!/bin/sh',
+  '[ "$*" = "api repos/MeteoMartini/MID/git/ref/heads/mid-stable --jq .object.sha" ] || exit 23',
+  '[ "$MID_TEST_API_FAILURE" = 0 ] || exit 24',
+  'printf "%s\\n" "$MID_TEST_STABLE"',''].join('\n'),{mode:0o700});
+ writeFileSync(join(bin,'git'),['#!/bin/sh',
+  '[ "$*" = "rev-parse HEAD" ] || exit 25',
+  'printf "%s\\n" "$MID_TEST_CHECKOUT"',''].join('\n'),{mode:0o700});
+ const stable='a'.repeat(40),other='b'.repeat(40);
+ let serial=0;
+ function fixture({value=stable,checkout=value,apiFailure=false,pass=true}={}){
+  const output=join(auditFixture,'output-'+serial++);
+  writeFileSync(output,'');
+  const env={...process.env,PATH:bin+delimiter+process.env.PATH,
+   GITHUB_REPOSITORY:'MeteoMartini/MID',GITHUB_OUTPUT:output,GH_TOKEN:'fixture-no-credential',
+   MID_TEST_STABLE:value,MID_TEST_CHECKOUT:checkout,MID_TEST_API_FAILURE:apiFailure?'1':'0'};
+  const execute=()=>execFileSync('bash',['-e','-o','pipefail','-c',pinAudit],{env,stdio:'pipe',timeout:5000});
+  if(pass){execute();assert.equal(readFileSync(output,'utf8'),'sha='+value+'\n');}
+  else{assert.throws(execute);assert.equal(readFileSync(output,'utf8'),'','Invalid pin must emit no success output');}
+  if(pass){
+   const verify=()=>execFileSync('bash',['-e','-o','pipefail','-c',checkAudit],
+    {env:{...env,EXPECTED_SHA:value},stdio:'pipe',timeout:5000});
+   if(checkout===value)verify();else assert.throws(verify,'Different checkout must fail');
+  }
+ }
+ fixture();
+ fixture({value:'' ,pass:false});
+ fixture({value:'invalid',pass:false});
+ fixture({value:'A'.repeat(40),pass:false});
+ fixture({value:stable+'\n'+other,pass:false});
+ fixture({apiFailure:true,pass:false});
+ fixture({checkout:other});
+ console.log('Maintenance identity: actual immutable Stable pin and checkout shells; seven positive/negative fixtures PASS.');
+}finally{rmSync(auditFixture,{recursive:true,force:true});}
+
 // Frozen Logicc candidate: exercise original offline diagnostics in the existing mandatory regression.
 const logiccWorker=fileURLToPath(new URL('../docs/implementation/logicc-gateway/worker.mjs',import.meta.url));
 const logiccDiagnostics=fileURLToPath(new URL('../docs/implementation/logicc-gateway/diagnostics.test.mjs',import.meta.url));

@@ -1,3 +1,9 @@
+# MID v0.9.85.629
+
+- Kartenausschnitte funktionieren auch ohne ausdrücklich gesetzte maximale Zoomstufe.
+- Ein manueller Kartenneustart bewahrt den gewählten Ausschnitt; eine neue Ortswahl hat Vorrang.
+- Grafikunterbrechungen werden von fehlender Browserunterstützung unterschieden.
+
 # MID v0.9.85.628
 
 - Info-Dialoge lassen sich standardmäßig über eine sichtbare Schließen-Schaltfläche bedienen; bewusst ausgeblendete Schaltflächen bleiben berücksichtigt.
