@@ -1,3 +1,7 @@
+# MID v0.9.85.627
+
+- Automatische Release-Prüfungen erkennen unverträgliche Vorbereitungen früher und zeigen gehaltene Vorgänge verständlicher an.
+
 # MID v0.9.85.626
 
 - Automatische Release-Prüfungen effizienter verteilen und den geschützten Release-Anschluss beschleunigen; alle Qualitäts- und Sicherheitsprüfungen bleiben erhalten.

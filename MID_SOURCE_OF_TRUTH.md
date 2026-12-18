@@ -1,3 +1,7 @@
+# MID v0.9.85.627 · Unzulässige Release-Vorbereitungen früher erkennen
+
+- Promovierte Main=mid-stable .626: 0d742f209fb4d04af0a1651203101230fcb5b197, Tree 5781aa10f15a910182e0902a772ee64e417942ca; Installer50229779130/1 vollständig erfolgreich, Release-Katalog v0.9.85.626 veröffentlicht. Pages zweiter Versuch erfolgreich; Retry bleibt separat sichtbar.
+
 # MID v0.9.85.626 · Release-Anschluss und Kartenprüfungen beschleunigen
 
 ## Vorbereitung v0.9.85.627 · Frühe Release-Kompatibilität und eindeutige Publisher-Diagnostik

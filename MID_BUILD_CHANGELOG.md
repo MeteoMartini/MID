@@ -1,3 +1,12 @@
+## MID v0.9.85.627 · 2026-12-18 · Unzulässige Release-Vorbereitungen früher erkennen
+
+- Selektiver siebenpfadiger Donor fa2dc678eb501794cbbda7a00aa0ce63e832728e auf tatsächlich promovierter .626; alle sieben Originalpreimages unverändert. Kein kompletter Donorbaum übernommen.
+- Früher read-only Vergleich der fünf geschützten Planner-Module im vorhandenen A/B-Basisjob, vor Builds und zwanzig Regressionsslots. Originale spätere unabhängige Prüfung und separate Recovery-Pins bleiben erforderlich.
+- Source-Claim und A/B-Admission protokollieren feste START/PASS-Stufen; unveränderte Fehlerbehandlung, Einzelreservation, Ref-Fences und Unknown-Outcome-Regeln.
+- Exakt identifizierter Draft erhält HOLD_DRAFT; ungültige Identitäten bleiben HOLD_PR. Statische Actions-Zusammenfassung trennt Beobachtung/Vorprüfung von Veröffentlichung und übernimmt keine ungeprüften Texte.
+- Gemeinsamen Releasevertrag fortgeschrieben; historischen .607-Bezug als allgemeine Betriebsanweisung entfernt. Keine neue Lane, Trigger, Berechtigung, Wiederholungsautorität oder Testauslassung.
+- Frische kombinierte Draft-/A/B-/Source-/Signatur-/Consumer-/Deployment-/Stable-/Katalog-Abnahme zwingend. Keine gemessene Nettoersparnis oder erreichte P95 behauptet.
+
 ## MID v0.9.85.626 · 2026-12-17 · Release-Anschluss und Kartenprüfungen beschleunigen
 
 - Neun byteidentische Folgeblobs aus gesichertem Commit c303651401711f2b901ecec27641ebe34fc9367b auf tatsächlicher Stable .625; unveränderte Preimages, keine Überschneidung #1234.
