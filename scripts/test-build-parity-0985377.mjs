@@ -914,3 +914,49 @@ test('A/B qualification admits up to twelve standard runners without reducing th
  assert.match(active,/fail-fast: false\s+max-parallel: 12\s+matrix:\s+slot: \[map-1, map-2, map-3, native-map, browser-state, core-1, core-3, core-2, core-4, mountain-visual\]\s+arm: \[a, b\]/);
  assert.match(active,/needs: \[ab_regression, compare\]/);
 });
+
+test('normal A/B base rejects immutable planner byte drift before the matrix, with no change to recovery authority',async()=>{
+  const workflow=await readFile(new URL('../.github/workflows/build-parity-qualification.yml',import.meta.url),'utf8');
+  assert.equal(workflow,await readFile(new URL('../ci/github/workflows/build-parity-qualification.yml',import.meta.url),'utf8'));
+  const block=workflow.match(/^ {12}# BEGIN immutable planner compatibility \(normal A\/B lane\)\n([\s\S]*?)^ {12}# END immutable planner compatibility \(normal A\/B lane\)$/m);
+  assert.ok(block,'early immutable planner guard must be inside normal A/B base job');
+  assert.ok(workflow.indexOf(block[0])<workflow.indexOf('  independent_build:'));
+  assert.match(workflow,/  independent_build:\n    needs: ab_base/);
+  const guard=block[1].split('\n').map(l=>l.slice(12)).join('\n');
+  const plannerCode=await readFile(new URL('../tools/ci/gate-parity-observation.mjs',import.meta.url),'utf8');
+  const trusted=plannerCode.match(/const PLAN_MODULES=(\[[^;\n]+\]);/);
+  assert.ok(trusted);
+  const paths=trusted[1].match(/'([^']+)'/g).map(s=>s.slice(1,-1));
+  assert.equal(paths.length,5);
+  assert.deepEqual([...guard.matchAll(/^    (scripts\/[^\s]+\.mjs)$/gm)].map(m=>m[1]).sort(),[...paths].sort());
+  const dir=await mkdtemp(path.join(tmpdir(),'mid-ab-planner-'));
+  const git=(...args)=>execFileSync('git',args,{cwd:dir,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+  const commit=msg=>{git('add','-A');git('commit','-qm',msg);return git('rev-parse','HEAD');};
+  const run=(base,head,stable=base)=>execFileSync('bash',['-euo','pipefail','-c',guard],{cwd:dir,encoding:'utf8',stdio:['ignore','pipe','pipe'],env:{...process.env,base,stable_base:stable,GITHUB_SHA:head}});
+  const rejects=(base,head,reason)=>assert.throws(()=>run(base,head),e=>e.status===1&&(!reason||String(e.stdout).includes(reason)));
+  try{
+    git('init','-q');git('config','user.email','fixture@example.test');git('config','user.name','fixture');
+    for(const file of paths){await mkdir(path.dirname(path.join(dir,file)),{recursive:true});await writeFile(path.join(dir,file),'original '+file+'\n');}
+    const base=commit('base');
+    await writeFile(path.join(dir,'unrelated.txt'),'unrelated');
+    const same=commit('unrelated');
+    assert.doesNotThrow(()=>run(base,same));
+    for(const file of paths){
+      git('reset','--hard',same);
+      await writeFile(path.join(dir,file),'changed\n');
+      const drift=commit('drift '+file);
+      rejects(base,drift,'MID_BUILD_AB_PLANNER_DRIFT: '+file);
+      // The separate, already qualified recovery path is not widened or reclassified.
+      assert.doesNotThrow(()=>run(base,drift,same));
+    }
+    git('reset','--hard',same);
+    await rm(path.join(dir,paths[3]));const deleted=commit('delete');rejects(base,deleted,'MID_BUILD_AB_PLANNER_UNVERIFIED');
+    git('reset','--hard',same);
+    await rm(path.join(dir,paths[3]));await symlink(paths[0],path.join(dir,paths[3]));const link=commit('symlink');rejects(base,link,'MID_BUILD_AB_PLANNER_UNVERIFIED');
+    git('reset','--hard',same);
+    git('update-index','--chmod=+x',paths[3]);git('commit','-qm','mode only');
+    const mode=git('rev-parse','HEAD');assert.doesNotThrow(()=>run(base,mode));
+    rejects(base,same);
+    assert.throws(()=>run('f'.repeat(40),mode));
+  }finally{await rm(dir,{recursive:true,force:true});}
+});

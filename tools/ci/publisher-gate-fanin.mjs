@@ -15,6 +15,16 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const fail=s=>{throw Error('MID_PUBLISHER_FANIN_'+s)};
 const terminal=r=>r?.status==='completed'&&r.conclusion==='success';
 const state=s=>({schema:'mid.publisher-gate-fanin.v1',state:s,eligible:false,claimAuthorized:false,mergeAuthorized:false,releaseAuthorized:false});
+// Render only fixed native outcomes; never interpolate API data or raw errors.
+export function formatPublisherGateFaninSummary(result){
+ const readyStates=['GATES_READY_EXISTING_GUARDS_REQUIRED','EXISTING_MERGED_SOURCE_OBSERVATION'];
+ const heldStates=['MERGED_AB_NOOP','HOLD_INPUT','HOLD_PR','HOLD_DRAFT','HOLD_REFS','HOLD_SYNTHETIC','HOLD_INVENTORY','HOLD_WAKE_IDENTITY','HOLD_WAKE_INVENTORY','HOLD_SOURCE_MISSING','HOLD_STALE_WAKE','HOLD_SOURCE_HISTORY','HOLD_SOURCE_WAIT','HOLD_SOURCE_NOT_SUCCESS','HOLD_FILE_INVENTORY','HOLD_AB_MISSING','HOLD_AB_WAIT','HOLD_AB_NOT_SUCCESS','HOLD_AB_SELECTION','HOLD_UNVERIFIED','HOLD_READBACK_DRIFT','HOLD_READ_FAILED'];
+ const valid=result?.schema==='mid.publisher-gate-fanin.v1'&&[...readyStates,...heldStates].includes(result.state)&&typeof result.eligible==='boolean'&&result.eligible===readyStates.includes(result.state)&&['claimAuthorized','mergeAuthorized','releaseAuthorized'].every(k=>result[k]===false);
+ const observed=valid?result.state:'HOLD_UNVERIFIED';
+ const title=valid&&result.eligible?'Vorprüfung bestanden; weitere Gates erforderlich':'Keine Veröffentlichung durch diese Vorprüfung';
+ const detail=observed==='HOLD_DRAFT'?'Der exakt identifizierte PR ist weiterhin Draft.':observed==='HOLD_SOURCE_WAIT'?'Das erforderliche Source-Gate läuft noch.':observed==='HOLD_AB_WAIT'?'Die erforderliche A/B-Qualifikation läuft noch.':'Die nachfolgenden geschützten Prüfungen und Originalbelege bleiben maßgeblich.';
+ return '### MID Publisher: '+title+'\n\n- Beobachtung: `'+observed+'`\n- '+detail+'\n- Diese lesende Vorprüfung erteilt keine Claim-, Merge-, Dispatch-, Wiederholungs- oder Releasefreigabe. Ein erfolgreicher Workflow allein belegt keine Veröffentlichung.\n';
+}
 export function assertSelectedSource(inventory,{sourceRunId,sourceAttempt,headSha,baseSha,branch,prNumber}){
  if(!positive(sourceRunId)||!positive(sourceAttempt)||!positive(prNumber)||!SHA.test(headSha??'')||!SHA.test(baseSha??''))fail('SOURCE_SELECTION');
  const rows=inventory?.workflow_runs;
@@ -82,6 +92,7 @@ export async function runPublisherGateFanin(env=process.env,{invoke=execFileSync
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{
   const r=await runPublisherGateFanin();
+  if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,formatPublisherGateFaninSummary(r));
   appendFileSync(process.env.GITHUB_OUTPUT,'ready='+r.eligible+'\n'+(r.eligible?Object.entries({number:r.prNumber,head_sha:r.headSha,base_sha:r.baseSha,branch:r.branch,source_run_id:r.sourceRunId,source_attempt:r.sourceAttempt}).map(([k,v])=>k+'='+v+'\n').join(''):''));
   console.log(JSON.stringify(r));
  }catch(e){console.error(/^MID_PUBLISHER_FANIN_[A-Z_]+$/.test(e?.message??'')?e.message:'MID_PUBLISHER_FANIN_UNVERIFIED');process.exitCode=1;}

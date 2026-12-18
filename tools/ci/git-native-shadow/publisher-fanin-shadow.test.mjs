@@ -46,7 +46,9 @@ function cases(){
     ['newer Source queued blocks old wake',f=>withRows(f,[...f.inventory.workflow_runs,{...f.wake,id:f.wake.id+100,run_number:101,status:'queued',conclusion:null}]),'HOLD_STALE_WAKE'],
     ['older terminal cancelled A/B accepted under fixture selector double',f=>withRows(f,[...f.inventory.workflow_runs,{...f.inventory.workflow_runs[1],id:48712691000,run_number:199,status:'completed',conclusion:'cancelled'}]),'PUBLISHER_WAKEUP_PRECHECK_ONLY'],
     ['older failed A/B rejected under fixture selector double',f=>withRows(f,[...f.inventory.workflow_runs,{...f.inventory.workflow_runs[1],id:48712691000,run_number:199,status:'completed',conclusion:'failure'}]),'HOLD_UNVERIFIED'],
-    ['current PR draft',f=>({...f,pr:{...f.pr,draft:true}}),'HOLD_PR'],
+    ['current PR draft',f=>({...f,pr:{...f.pr,draft:true}}),'HOLD_DRAFT'],
+    ['missing draft state',f=>({...f,pr:{...f.pr,draft:undefined}}),'HOLD_PR'],
+    ['invalid PR remains invalid even when Draft',f=>({...f,pr:{...f.pr,id:0,draft:true}}),'HOLD_PR'],
     ['stable drift',f=>({...f,stable:{...f.stable,commit:{sha:'a'.repeat(40)}}}),'HOLD_REFS'],
     ['synthetic tree parents drift',f=>({...f,synthetic:{...f.synthetic,parents:[{sha:f.pr.head.sha},{sha:f.pr.base.sha}]}}),'HOLD_SYNTHETIC'],
     ['file inventory missing',f=>({...f,files:[]}),'HOLD_UNVERIFIED']

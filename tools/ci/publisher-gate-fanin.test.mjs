@@ -1,10 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {collectPublisherGateFanin,runPublisherGateFanin,assertSelectedSource} from './publisher-gate-fanin.mjs';
+import {collectPublisherGateFanin,runPublisherGateFanin,assertSelectedSource,formatPublisherGateFaninSummary} from './publisher-gate-fanin.mjs';
 import {collectPremergeABAdmission} from './premerge-ab-admission.mjs';
 import {inspectABTriggerFiles,AB_TRIGGER_PATHS} from './protected-build-ab.mjs';
 const sha=c=>c.repeat(40),repo={id:1305110795,full_name:'MeteoMartini/MID'};
+test('publisher summary preserves typed no-op versus readiness without implying publication',async()=>{
+ const draft=fixture();draft.pr.draft=true;
+ const held=await collectPublisherGateFanin(draft);
+ assert.equal(held.state,'HOLD_DRAFT');assert.equal(held.eligible,false);
+ assert.match(formatPublisherGateFaninSummary(held),/`HOLD_DRAFT`/);
+ assert.match(formatPublisherGateFaninSummary(held),/weiterhin Draft/);
+ for(const [state,eligible] of [['GATES_READY_EXISTING_GUARDS_REQUIRED',true],['EXISTING_MERGED_SOURCE_OBSERVATION',true],['HOLD_SOURCE_WAIT',false],['HOLD_AB_WAIT',false],['HOLD_AB_NOT_SUCCESS',false],['MERGED_AB_NOOP',false]]){
+  const result={schema:'mid.publisher-gate-fanin.v1',state,eligible,claimAuthorized:false,mergeAuthorized:false,releaseAuthorized:false};
+  const before=JSON.stringify(result),summary=formatPublisherGateFaninSummary(result);
+  assert.ok(summary.includes('`'+state+'`'));assert.match(summary,/keine Claim-, Merge-, Dispatch-, Wiederholungs- oder Releasefreigabe/);
+  assert.equal(summary.includes('Vorprüfung bestanden;'),eligible);assert.equal(JSON.stringify(result),before);
+ }
+});
+test('publisher summary never renders untrusted values or accepts contradictory authority',()=>{
+ const valid={schema:'mid.publisher-gate-fanin.v1',state:'HOLD_DRAFT',eligible:false,claimAuthorized:false,mergeAuthorized:false,releaseAuthorized:false};
+ const secret='raw private response <script> unsafe\n### forged release';
+ for(const patch of [{schema:secret},{state:secret},{state:'RELEASE_PUBLISHED'},{eligible:true},{eligible:'false'},{claimAuthorized:true},{mergeAuthorized:true},{releaseAuthorized:true}]){
+  const summary=formatPublisherGateFaninSummary({...valid,...patch,error:secret,body:secret});
+  assert.match(summary,/`HOLD_UNVERIFIED`/);assert.ok(!summary.includes(secret));assert.ok(!summary.includes('RELEASE_PUBLISHED'));assert.ok(!summary.includes('Vorprüfung bestanden;'));
+ }
+ assert.match(formatPublisherGateFaninSummary(null),/`HOLD_UNVERIFIED`/);
+ const code=readFileSync(new URL('./publisher-gate-fanin.mjs',import.meta.url),'utf8');
+ assert.ok(code.indexOf('appendFileSync(process.env.GITHUB_STEP_SUMMARY,formatPublisherGateFaninSummary(r))')<code.indexOf("appendFileSync(process.env.GITHUB_OUTPUT,'ready='"));
+});
 function fixture(kind='source'){
  const head=sha('a'),base=sha('b'),branch='codex/v0.9.85.609-release-workflow-lean';
  const binding={number:42,head:{sha:head,ref:branch,repo},base:{sha:base,ref:'main',repo}};

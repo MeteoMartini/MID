@@ -122,9 +122,10 @@ Replay derselben Laufzeiten ohne Queue-Latenz: 1189,725 s bei 8, 870,608 s bei 1
 Das ist eine Simulation, kein gemessener Nettovorteil. Bei nicht belegtem
 Nutzen oder Daten-/App-Queue-Verdrängung erneut risikogerecht kalibrieren.
 
-Vor Promotion gilt die bisher promovierte Fassung; die laufende .607-Recovery
-und ihre unveränderlichen Pins werden durch diesen Vorbereitungskandidaten
-nicht verändert. Implementierungs-/Messgrenzen und die vollständige Inventur:
+Vor Promotion gilt die bisher promovierte Fassung. Historische und noch aktive
+Recovery-Identitäten behalten ihre jeweils exakten ursprünglichen Pins;
+Vorbereitungskandidaten ändern diese nicht. Historische Implementierungs- und
+Messgrenzen sowie die ursprüngliche Inventur:
 `docs/implementation/MID_RELEASE_WORKFLOW_LEAN_2026_12_14.md`.
 
 Diese Arbeitsregel gilt für vom Nutzer autorisierte Folge-Releases. Sie schafft keine neue autonome Aufgabe oder Berechtigung und ersetzt keine bestehenden Verträge.
@@ -266,3 +267,9 @@ Source `50157415163/1` meldete alle acht regulären Fälle in Gruppe 2 und 2/2 T
 ### Verbindliche frühe Planner-Kompatibilität vor A/B und Source
 
 Die unabhängige geschützte A/B-Zulassung (`deriveExecutionExpectations`) bindet die fünf Planner-/Observer-Module bytegenau an den promovierten Workflow-Checkout. Vor neuer Draft-/A/B-Qualifikation und jeder Ready-Aktivierung müssen vorbereitende Änderungen an diesen Pfaden deshalb gegen tatsächliche Stable geprüft werden: `scripts/regression-suite.mjs`, `scripts/regression-shards.mjs`, `scripts/regression-execution.mjs`, `scripts/run-regressions.mjs`, `scripts/lib/regression-execution-observation.mjs`. Abweichungen sind HOLD für die normale Lane und erfordern einen getrennt autorisierten, unabhängigen Bootstrap-/Wartungspfad; kein Selbstvertrauen des Kandidaten, keine Gate-Ausnahme. Diagnose vom Original-Publisher 50183114671/1 (#5203) am Head f403e4f8f744494672a39cc5609c793de61256ae: Stable-Runner-Blob 3ef54876f7664f023510abbe67174b99c83c8b95, Kandidat/Synthetic 812c6bf56d6242d97fb6d2632f5334aa13f261a4. Diese Abweichung ist deterministisch unzulässig; der generische Originalfehler bleibt als solcher dokumentiert. Ein korrigierter neuer Head muss alle erforderlichen Gates frisch bestehen; kein Retry oder Erstatten früherer Claims. Die Regel begründet keine neue Ready-, Merge-, Recovery- oder Release-Autorität.
+
+### Diagnostik des bestehenden Source-Publishers
+
+Die bestehende lesende Fan-in-Vorprüfung unterscheidet den exakt identifizierten noch nicht freigegebenen Draft als `HOLD_DRAFT` von ungültigen PR-Identitäten (`HOLD_PR`) und weiterhin von fehlenden, laufenden oder fehlgeschlagenen Source-/A/B-Gates. Alle identischen Sperren und die zweimalige unabhängige Beobachtung bleiben erhalten. Ihre vorhandene Actions-Zusammenfassung zeigt ausschließlich feste Zustände und stellt klar, dass ein grüner Beobachtungslauf keine Veröffentlichung belegt. Auch eine bestandene Vorprüfung erteilt keine Claim-, Merge-, Dispatch-, Retry- oder Releasefreigabe. Keine Rohfehler oder ungeprüften API-/PR-Texte werden in die Zusammenfassung übernommen; ungültige oder widersprüchliche Ergebnisobjekte werden dort als `HOLD_UNVERIFIED` dargestellt. Die Ausgabe erfolgt vor den unveränderten Ready-Outputs und erzeugt weder einen weiteren Job noch einen Trigger oder Rechte.
+
+Die geschützte Source-Claim-Orchestrierung protokolliert ausschließlich feste, aus dem vertrauenswürdigen Checkout stammende START/PASS-Prüfstufen für Eingangsfence, A/B-Zulassung (initiales Inventar, Versuchsinventar, Originalpayload, erneuter Versuch und Abschlussinventar), Preclaim-Fence, Reservation und Postclaim-Fence. Ein generischer Fehler bleibt ein HOLD/Fehler; die letzte begonnene und abgeschlossene Stufe ist nur diagnostische Evidenz. Es werden keine Rohfehler, HTTP-Antworten, Tokens oder Artefaktinhalte protokolliert. Eine begonnene Reservation ohne PASS beweist ausdrücklich weder Abwesenheit noch Erfolg eines Claims; nur originale Ref-/Claim-Beobachtung entscheidet über die Wirkung. Alle unveränderten Identitäts-, Provenienz- und A/B-Prüfungen laufen in gleicher Reihenfolge, die einzelne Reservation und beide Fences bleiben erhalten. Keine neue Retry-, Merge-, Recovery- oder Freigabeautorität, keine Änderung von Rulesets oder Berechtigungen. Vor produktiver Übernahme sind frische Pflichtgates am tatsächlichen integrierten Nachfolgehead erforderlich.
