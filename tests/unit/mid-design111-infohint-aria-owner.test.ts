@@ -20,6 +20,11 @@ describe('MID shared AppInfoHint portal ownership and accessibility',()=>{
   expect(html).not.toContain('role="dialog"');
   expect(html).toContain('width:44px;height:44px');
  });
+ it('defaults modal info hints to a visible close control with an explicit opt-out',()=>{
+  expect(source).toContain('showClose=true');
+  expect(source).toContain('{showClose&&<button type="button" className="thunder-info-close" onClick={close} style={{minHeight:44}}>Schließen</button>}');
+  expect(source).not.toContain('showClose=false');
+ });
  it('keeps stable dismiss callback identity and all canonical closure paths',()=>{
   expect(source).toContain('const close=useCallback(()=>setOpen(false),[])');
   expect(source).toContain('onClose={close}');

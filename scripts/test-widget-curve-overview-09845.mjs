@@ -39,7 +39,14 @@ need('Präsentationswidget entfernt eine eventuell verbleibende Aktiv-Hinterlegu
 need('Kurvenfarbe folgt dem gemeinsamen 24h-Farbvertrag',cockpit,'stopColor="var(--param-temperature)"');
 need('Gefrierpunkt wird auf der gemeinsamen Temperaturkurve hervorgehoben',cockpit,"freezingPoint?{stroke:'var(--text)',strokeWidth:1.9,strokeDasharray:'none',opacity:.76}:undefined");
 need('Gefrierpunktbeschriftung erhält mehr Kontrast',cockpit,"freezingPoint?{fill:'var(--text)',fontWeight:900}:undefined");
-need('ECMWF-Badgefarben bleiben an die Option gebunden',cockpit,'ecmwfTemperatureColors?{color:exportMinTone.color,background:exportMinTone.background,borderColor:exportMinTone.border}:undefined');
+need('ECMWF-Badgefarben bleiben für Tmin an Option und gültige Werte gebunden',cockpit,"minStyle=minLabel!=='–'&&ecmwfTemperatureColors?temperatureBadgeStyle(exportMinTone):undefined");
+need('ECMWF-Badgefarben bleiben für Tmax an Option und gültige Werte gebunden',cockpit,"maxStyle=maxLabel!=='–'&&ecmwfTemperatureColors?temperatureBadgeStyle(exportMaxTone):undefined");
+need('ECMWF-Badges mischen die unveränderte Palette mit kontrastierendem Theme',cockpit,'color-mix(in srgb,${tone.color} 42%,${badgeInk})');
+need('ECMWF-Badges verwenden kontrastierende Hintergrundfläche',cockpit,'color-mix(in srgb,${tone.color} 10%,${badgeSurface})');
+need('Widget-Theme ist unabhängig vom App-Theme',app,"temperatureBadgeTheme={dark?'dark':'light'}");
+need('Fehlende Tageswerte bleiben farblich neutral',cockpit,"missingTemperatureStyle={color:'inherit',background:'transparent',borderColor:'transparent'}");
+need('Fehlende Tmax-Werte haben keinen ECMWF-Ton',cockpit,"style={maxLabel==='–'?missingTemperatureStyle:maxStyle}");
+need('Fehlende Tmin-Werte haben keinen ECMWF-Ton',cockpit,"style={minLabel==='–'?missingTemperatureStyle:minStyle}");
 need('Niederschlagsmenge hat robusten Komponentenfallback bei vorhandenen Daten',cockpit,'Math.max(parts.total,hour.precipitation,components)');
 need('Fehlende Gesamtmenge bleibt NoData statt vermeintlich trocken',cockpit,'if(!isAvailablePrecipitation(hour.precipitation))return{hour,amount:Number.NaN}');
 need('7d-Diagramm zeigt fehlende Mengen als eigene Markierung',cockpit,'Niederschlagsmenge nicht verfügbar`}</title></line>');
