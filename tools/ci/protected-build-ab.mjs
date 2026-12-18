@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Protected-main producer and independent consumer for actual full A/B tests,
 // actual payload bytes and the real promoted Installer/Worker/Pages chain.
-import {execFileSync} from 'node:child_process';
+import {execFileSync,execFile} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {mkdtemp,readFile,writeFile,rm,appendFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -416,11 +416,33 @@ export async function collectProtectedAB({request,signerSha,root,get,download,do
  const after=await snapshot();if(!same(before,after))fail('FINAL_NATIVE_DRIFT');
  return {schema:'mid.protected-build-ab.v2',repository:REPO,repositoryId:RID,signerSha,sourceHead:request.sourceSha,sourcePr:request.prNumber,promotion:request.trigger,promotionAssociation:association,sourceTree:synthetic.tree.sha,payloadArtifact:payload,observedArtifacts:before.selected,supersededRuns:before.superseded,ab,installerPayload,productionChainVerified:true,exactPayloadBytesVerified:true,reuseAuthorized:false,releaseAuthorized:false};
 }
+// Preserve every independent GET, but make existing Promise.all groups genuinely
+// concurrent. Fixed cap, no cache/retry, exact repository and original transport bounds.
+export function createProtectedAbGet(invoke=execFile){
+ let active=0;const waiting=[];
+ async function acquire(){
+  if(active<4){active++;return;}
+  await new Promise(resolve=>waiting.push(resolve));
+ }
+ function release(){const next=waiting.shift();if(next)next();else active--;}
+ return async endpoint=>{
+  await acquire();
+  try{
+   return await new Promise((resolve,reject)=>{
+    const child=invoke('gh',['api','-X','GET','repos/'+REPO+'/'+endpoint],{encoding:'buffer',timeout:30000,maxBuffer:8388608},(error,stdout)=>{
+     if(error){reject(error);return;}
+     try{resolve(JSON.parse(stdout.toString('utf8')));}catch(error){reject(error);}
+    });
+    child.stdin?.end();
+   });
+  }finally{release();}
+ };
+}
 async function main(){
  const env=process.env,mode=process.argv[2];
  if(env.GITHUB_ACTIONS!=='true'||env.GITHUB_REPOSITORY!==REPO||env.GITHUB_REPOSITORY_ID!==String(RID)||env.GITHUB_REF_PROTECTED!=='true'||env.GITHUB_EVENT_NAME!=='workflow_run'||env.GITHUB_WORKFLOW_REF!==REPO+'/'+SIGNER+'@refs/heads/main'||env.GITHUB_WORKFLOW_SHA!==env.GITHUB_SHA||!SHA.test(env.GITHUB_SHA??'')||env.GITHUB_JOB!==(mode==='observe'?'attest_source':'verify_build_ab')||!['observe','verify'].includes(mode))fail('HOST');
  const api=(args,max=8388608)=>execFileSync('gh',['api',...args],{encoding:null,timeout:30000,maxBuffer:max,stdio:['ignore','pipe','pipe']});
- const get=async p=>JSON.parse(api(['-X','GET','repos/'+REPO+'/'+p]).toString('utf8')),download=async id=>api(['-X','GET','repos/'+REPO+'/actions/artifacts/'+id+'/zip'],41943041);
+ const get=createProtectedAbGet(),download=async id=>api(['-X','GET','repos/'+REPO+'/actions/artifacts/'+id+'/zip'],41943041);
  const downloadSnapshot=async(id,size)=>{
   if(!positive(id))fail('ARTIFACT_ID');
   const raw=api(['-X','GET','repos/'+REPO+'/actions/artifacts/'+id+'/zip'],installerSnapshotMaxBuffer(size));

@@ -73,6 +73,55 @@ bereits gemergter PRs bleibt eigenständig; A/B-Ereignisse starten sie nicht.
 Der bestehende create-only Claim und die serialisierte Publishergruppe schützen
 weiterhin vor Doppelstarts. Unabhängige Unit-/Telemetrieabschlüsse ändern keine
 Source-/A/B-Zulassung; deren Inventarmitgliedschaft und Attempts bleiben gebunden.
+
+Im geschützten Postqualifikationsjob `attest_source` dürfen die zwei bereits
+unabhängigen rein lesenden Source- und A/B-Beobachter für `workflow_run`
+gleichzeitig ausgeführt werden. Die exakten Host-/SHA-/Run-/Attempt- und
+Artefaktidentitäten, zwei getrennten Subject-Dateien und vollständigen
+unabhängigen Consumer bleiben unverändert. Der Source-Schritt wartet beide
+Prozesse ab und meldet Source-Fehler als Fehler; er speichert die getrennte
+A/B-Ausgabe und den Prozessstatus ausschließlich über den aktuellen
+Step-Output. Der nach Source-Signatur und -Upload bestehende A/B-Schritt
+akzeptiert nur Erfolg und genau eine vollständige `available=true/false`-Zeile
+im separaten temporären Output. Bei A/B-Fehler bleibt der nachweislich gültige
+Source-Beleg erhalten; A/B-Signatur und abhängige Jobs bleiben gesperrt.
+Historische Schrittnamen, Reihenfolge und erforderliche Outcomes für die
+Recheck-Provenienz bleiben erhalten. Manuelle Source-Beobachtung startet
+keinen A/B-Beobachter. Kein Cache, keine Wiederverwendung einer alten
+Qualifikation, keine zusätzliche Berechtigung und kein neuer Publisher.
+Vor operativer Abnahme echte native Source-/A/B-/Signer-/Consumer-/Claim-Gates
+und natürliche Zeitmessung einschließlich API-Fehlern und Runneraufwand.
+Die bereits unabhängigen GET-Gruppen des geschützten A/B-Beobachters und
+-Verbrauchers verwenden einen asynchronen Transport mit höchstens vier
+laufenden GitHub-GETs pro Prozess, identischen GET-Pfaden, Zeit-/Bytegrenzen
+und unveränderter Fail-closed-Fehlerbehandlung. Frische Grenzbeobachtungen,
+Artefaktdownloads, Sigstore-Verifikation und alle Identitätsprüfungen bleiben
+unverändert; insbesondere kein Cache, Retry oder Zusammenlegen von Attempts.
+
+Auch die geschützte Nachfolger-Queue-Ermittlung darf unveränderliche Target-GETs
+in begrenzten Vierergruppen überlappen. Alle GETs eines begonnenen Batches
+werden vollständig abgewartet; bei einem unaufgelösten Fehler wird die
+Ermittlung abgebrochen, keine weitere Gruppe begonnen und kein partieller
+Erfolg gemeldet. Die Produktion nutzt tatsächlich asynchrone GETs mit
+unverändertem Repository-/Token-Scope, Timeout und Byte-Limit. Nur ein natives
+passendes HTTP404-Signal in beiden Kanälen gilt als fehlendes Target. Die
+vollständigen erneuten Ref-/Queue-/PR-/Ancestry-Readbacks, Claim- und einmalige
+Ready-Prozedur sowie der bestehende Producer-Recheck bleiben unverändert.
+Keine Wiederverwendung einer Freigabe und kein Controller-only-Recheck.
+
+Die A/B-Pflichtmatrix bleibt bei zwei Armen und je zehn Slots, ohne andere
+Runner-Klasse, Testauslassung, Retry oder weitere Builds. Die bisherige
+achtfache Parallelitätsgrenze darf auf zwölf Standardrunner angehoben werden,
+sofern native Pflichtgates und natürliche Queue-/Runner-Messungen die
+Änderung bestätigen. Öffentliche Repositories mit Standardrunnern bleiben
+kostenfrei; zwölf liegt unter der dokumentierten kleinsten regulären
+Kontingentgrenze von zwanzig parallelen Jobs und belässt nominell acht
+Slots für unabhängige Arbeiten, garantiert aber keine Kontoverfügbarkeit.
+Original-A/B 50140734893/1, zwanzig Joblogs: 1215,390 s Matrix-Wandzeit;
+Replay derselben Laufzeiten ohne Queue-Latenz: 1189,725 s bei 8, 870,608 s bei 12.
+Das ist eine Simulation, kein gemessener Nettovorteil. Bei nicht belegtem
+Nutzen oder Daten-/App-Queue-Verdrängung erneut risikogerecht kalibrieren.
+
 Vor Promotion gilt die bisher promovierte Fassung; die laufende .607-Recovery
 und ihre unveränderlichen Pins werden durch diesen Vorbereitungskandidaten
 nicht verändert. Implementierungs-/Messgrenzen und die vollständige Inventur:
@@ -207,3 +256,13 @@ Der ursprüngliche native Installer `50091752239/1` auf Main `8d6421155ac2abccd4
 Die enge Reparatur liest ausschließlich gültig typisierte Zeilendefizite an denselben fest gebundenen Jobs-/Artefakt-GET-Adressen maximal zweimal zusätzlich (1s/3s). Nach drei Antworten bleibt eine unvollständige Antwort unvollständig; die strengen Originalprüfer entscheiden weiter. Duplikate, ungültige IDs/Zählungen, Überschuss, fremde Endpunkte und Integritätsfehler erhalten keine Defizit-Ausnahme. Signatur, Digests, Chronologie, Provenienz, Payload, alle Regressionen und Deploymentgates bleiben erforderlich.
 
 Ausschließlich der bestehende ownergeschützte Wartungsroot darf die exakt auf #1231, Head/Tree/alle Dateiblobs, tatsächliche Main-/Stable-Basis, Originalrun und beide ursprünglichen Claims gebundene Gegenrelease zulassen. Persönliche native Environment-Freigabe, frische Source-Gates, vollständige unabhängige A/B-Abnahme und anschließend neuer unabhängiger Installer mit Signierung/zehn Consumern/Worker-/Pages-/Stable-/Kataloggates bleiben zwingend. Keine Wiederverwendung einer alten Freigabe, Reservation oder Dispatchmutation. Dieser Absatz schafft keine generische Recovery-, Retry- oder Autoritätsausnahme.
+
+### Technische Lastverteilung der Kartenpflichtprüfungen (Vorbereitung)
+Source `50157415163/1` meldete alle acht regulären Fälle in Gruppe 2 und 2/2 Tests erfolgreich nach 779,9 s, wurde jedoch am unveränderten 780-s-Schrittbudget als fehlgeschlagen gewertet; die anderen Gruppen benötigten 437,0/458,3 s. A/B `50151281686/1` meldete 25/25 grün, aber B3 benötigte 710,9 s. Dies ist kein Source-PASS und keine Timeout-Ausnahme. Zwei vollständige serielle Desktopfälle (1024/light/classic aus Gruppe 2, 1440/dark/classic aus Gruppe 3) werden in Gruppe 1 verschoben: 9/7/8 statt 7/8/9. Sämtliche 24 regulären Fälle, acht Surroundings, die separate vollständige 20-Zyklen-Probe, bestehende GPU-Parallelität, drei Shards und alle Budgets, Artefakt-/Attempt-/Gate-Prüfungen bleiben unverändert. Originalfälle und Fehler bleiben als Evidenz erhalten. Eine additive Laufzeitprojektion ist keine natürliche Messung; Nettovorteil und Stabilität müssen an der exakten neuen Kombination durch alle nativen Pflichtgates und natürliche Kohorten bestätigt werden. Keine zusätzliche Retry-Autorität.
+
+**Nachqualifikation derselben .626-Vorbereitung:** A/B 50167539313/1: alle sechs Kartenjobs PASS, Suite A1/A2/A3 694.9/377.7/375.8 s, B1/B2/B3 834.4/307.0/384.2 s. Der einzelne vollständige 1440/dark/classic Fall wird von Gruppe1 zurück nach Gruppe3 verschoben (140.6/164.9 s); 1024/light/classic bleibt in1. Neue Verteilung 8/7/9, additive Projektion A1/A3 554.3/516.4 s, B1/B3 669.5/549.1 s, keine natürliche Messung oder Erfolgsgarantie. Unveränderte vollständige Coverage, GPU-Parallelität, 20-Zyklen-Probe und Zeitbudgets. Original A/native-map Job154708929080 wurde nach Start der Pflichtregression 22:09:04Z um22:32:01Z abgebrochen, während B/native-map 338.2 s PASS meldete; Ursache mangels gestufter Live-Ausgabe nicht belegt. Native-Map führt exakt seine sieben bisherigen Imports in gleicher Reihenfolge und mit gleicher CI-Bedingung aus, liefert nur START/PASS-Zeitmarken; der geschützte Regression-Runner bleibt byteidentisch zur promovierten Basis. Keine Fehlerunterdrückung, Wiederholung, neue Autorität oder Budgetänderung; vollständige frische kombinierte Qualifikation am neuen Head erforderlich.
+
+
+### Verbindliche frühe Planner-Kompatibilität vor A/B und Source
+
+Die unabhängige geschützte A/B-Zulassung (`deriveExecutionExpectations`) bindet die fünf Planner-/Observer-Module bytegenau an den promovierten Workflow-Checkout. Vor neuer Draft-/A/B-Qualifikation und jeder Ready-Aktivierung müssen vorbereitende Änderungen an diesen Pfaden deshalb gegen tatsächliche Stable geprüft werden: `scripts/regression-suite.mjs`, `scripts/regression-shards.mjs`, `scripts/regression-execution.mjs`, `scripts/run-regressions.mjs`, `scripts/lib/regression-execution-observation.mjs`. Abweichungen sind HOLD für die normale Lane und erfordern einen getrennt autorisierten, unabhängigen Bootstrap-/Wartungspfad; kein Selbstvertrauen des Kandidaten, keine Gate-Ausnahme. Diagnose vom Original-Publisher 50183114671/1 (#5203) am Head f403e4f8f744494672a39cc5609c793de61256ae: Stable-Runner-Blob 3ef54876f7664f023510abbe67174b99c83c8b95, Kandidat/Synthetic 812c6bf56d6242d97fb6d2632f5334aa13f261a4. Diese Abweichung ist deterministisch unzulässig; der generische Originalfehler bleibt als solcher dokumentiert. Ein korrigierter neuer Head muss alle erforderlichen Gates frisch bestehen; kein Retry oder Erstatten früherer Claims. Die Regel begründet keine neue Ready-, Merge-, Recovery- oder Release-Autorität.

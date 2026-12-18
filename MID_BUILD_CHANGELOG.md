@@ -1,3 +1,27 @@
+## MID v0.9.85.626 · 2026-12-17 · Release-Anschluss und Kartenprüfungen beschleunigen
+
+- Neun byteidentische Folgeblobs aus gesichertem Commit c303651401711f2b901ecec27641ebe34fc9367b auf tatsächlicher Stable .625; unveränderte Preimages, keine Überschneidung #1234.
+- Geschützte immutable GET-Abfragen im Nachfolgercontroller begrenzt parallel sammeln; 76/76 gezielte lokale Tests. Keine Claim-/Ready-/Mutation-/Recheck-Regellockerung.
+- A/B-Matrix max-parallel 8→12, unveränderte 20 Regressionen und Runner-Klasse; zwei originale A/B-Projektionen zeigen potenziell 319/371 s, kein gemessener Nettovorteil.
+- 1024/light/classic bleibt in Gruppe1; 1440/dark/classic zurück in Gruppe3, nach gemessenen A/B-Suiten 694.9/834.4s für Gruppe1 und 375.8/384.2s für Gruppe3. 8/7/9, alle 24 Fälle, acht Surroundings, 20-Zyklen-Probe, GPU-Parallelität und Budgets unverändert; Projektion, kein bewiesener Nettovorteil. Native-Map-Abbruch A/B50167539313/1 ohne Stufenprotokoll; START/PASS-Diagnostik für alle sieben vorhandenen sequenziellen Stufen; zusätzliche Live-Weiterleitung im geschützten Runner bleibt separat, dessen Stable-Blob unverändert. Keine Test- bzw. Timeoutänderung.
+- Frische kombinierte Draft-, A/B-, Source-, Signatur-, Consumer-, Worker-/Pages-/Daten-, Stable- und Kataloggates sowie Review und geschützte Nachfolgeraktivierung bleiben erforderlich.
+
+## MID v0.9.85.625 · 2026-12-17 · Release-Prüfungen parallelisieren und CI stabilisieren
+
+- Exakter Transfer von 14 CI-, Test- und Vertragsblobs aus Draft #1237 und den gesicherten Folgecommits d740b29ada6571ef60b812ae1d4440ea8f22e5c6 und 8b876ad0eaabc65b094c8fdea13f3cac1004b782.
+- Kartenshards ausbalancieren, Browser-Kindprozesse begrenzen und Draft-Preflight abschließen. Historische native A/B-QA 50140734893/1 25/25 auf altem Head; Nettovorteil noch nicht belegt.
+- Unabhängige Source-/A/B-Beobachtung parallel sammeln; getrennte Fehlerschranken, originale Signer- und Consumer-Gates, keine Berechtigungsänderung. Geschützte GitHub-GETs tatsächlich asynchron mit fester Grenze 4, ohne Cache/Retries.
+- Neue kombinierte Draft-, A/B-, Source- und sämtliche Produktionsgates auf tatsächlicher Stable .624 erforderlich; keine Versionsspiegel vor Installer, Donor erst nach Stable-Transfer schließen.
+
+## MID v0.9.85.624 · 2026-12-17 · Stable-Revision während App-Veröffentlichungen ermöglichen
+
+- Exakter Transfer der fünf disjunkten CI-/Test-/Dokumentblobs aus #1230 (8a0e26a32c624ef70da42d0b63397f29f528313f), Originaldonor #1225.
+- Ausschließlich Main-GET und Main==Stable-Vorbedingung aus der rein lesenden revision_source-Auflösung entfernen; geprüfte Stable-/Event-SHA, Stale-Push-/Invalid-SHA-/API-Fail-closed und alle nachgelagerten zehn Shards/Build-/Sicherheits-/Budgetgates erhalten.
+- Bisherige native Draft-QA50086389322/1 einschließlich zehn echter Shell-Gegenproben ist historische Vorqualifikation. Neuer kombinierter Head auf tatsächlicher .623-Stable verlangt frische Draft-QA, Reviews, Source- und sämtliche Produktionsgates.
+- Keine Datenautorität, Rechte, Scheduler oder Pflichtgates ändern. Versionsspiegel ausschließlich durch den etablierten Installer synchronisieren.
+- Historische Source-Prüfung 50124935576/1: veraltete V7-Sync-Assertion an den dokumentierten rein lesenden Stable-/Event-SHA-Vertrag angepasst; Fail-closed und alle Workflow-Pins/Spiegel weiterhin verpflichtend.
+- Donoren #1225/#1230 erst nach tatsächlichem Stable-Transfer schließen.
+
 ## MID v0.9.85.623 · 2026-12-17 · Schneespuren und fehlende Schneehöhen korrekt anzeigen
 
 - Selektiver Transfer der fünf byteidentischen Quell-/Testdateien aus #1228 (9247d33d37a434fe536159695ea9e8b7e2907de9, Tree 3d168e3a1866a6eb3b419e7ea07c49e4f2f2b154), Originaldonor #1221.

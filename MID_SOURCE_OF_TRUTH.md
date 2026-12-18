@@ -1,4 +1,38 @@
+# MID v0.9.85.626 · Release-Anschluss und Kartenprüfungen beschleunigen
+
+- Promovierte Main=mid-stable v0.9.85.625: c37e09a7c744aa3215947c82e0054bab79fc5a05, Tree 43a75bd8685fedb6711a42bc70e485cd4f78f7fb; Installer50163164817/1 vollständig grün, GitHub Release487075072 veröffentlicht. Source50157415163/2 und A/B50151281686/1 erfolgreich.
+
+# MID v0.9.85.625 · Release-Prüfungen parallelisieren und CI stabilisieren
+
+## Vorbereitung v0.9.85.626 · Release-Anschluss und Kartenprüfungen beschleunigen
+
+- Promovierte Main=mid-stable v0.9.85.625: c37e09a7c744aa3215947c82e0054bab79fc5a05, Tree 43a75bd8685fedb6711a42bc70e485cd4f78f7fb; Installer50163164817/1 vollständig grün, GitHub Release487075072 veröffentlicht. Source50157415163/2 und A/B50151281686/1 erfolgreich.
+- Neun exakte CI-/Test-/Vertragsblobs aus `c303651401711f2b901ecec27641ebe34fc9367b` (Parentkette `1673bb211388df57b392a228bd01ce522021261b`, `0866552052345e24a75e3aeb1dd3095e16083be7`), alle Preimages auf .625 unverändert, disjunkt zu #1234.
+- Unveränderliche geschützte GETs im Nachfolgercontroller begrenzt parallel; A/B-Matrix 8→12; Kartenfälle nach A/B50167539313/1 (A1/B1 694.9/834.4 s) von 9/7/8 auf 8/7/9 korrigiert, 1440/dark/classic zurück nach Gruppe3; native-map A-Abbruch ohne nachgewiesene Ursache, sieben bestehende Teststufen mit START/PASS-Zeitmarken diagnostiziert; geschützter Regression-Runner bleibt byteidentisch zu Stable. Vollständige Coverage und Zeitbudgets unverändert. Vertrag synchron; lokale gezielte Tests, keine neue native kombinierte QA oder bewiesener Nettovorteil. Keine neue Autorität, keine neue Produktionslane, keine zusätzliche Retry-Autorität, keine Versionsspiegel vor Installer.
+- Originale .625 Source-Timeout-Evidenz und erfolgreicher Attempt2, vollständige .625-Promotion und Katalog bleiben erhalten. Frische exakte Draft-/A/B-/Source-/Review-/Installer-/Deployment-/Stable-/Katalog-Abnahme auf .625 verbindlich.
+
+- Promovierte Main=mid-stable v0.9.85.624: b24c24b744d8b7893eef85ff34bc29ec1eaea764, Tree 4f1c8c6245cf76b3950c35a2944796d72f6d88df; Installer50146965200/1 vollständiger Erfolg einschließlich Stable und Release-Katalog.
+
+# MID v0.9.85.624 · Stable-Revision während App-Veröffentlichungen ermöglichen
+
+## Vorbereitung v0.9.85.625 · Release-Prüfungen parallelisieren und CI stabilisieren
+
+- Tatsächlich promovierte Basis .624: Main=mid-stable `b24c24b744d8b7893eef85ff34bc29ec1eaea764`, Tree `4f1c8c6245cf76b3950c35a2944796d72f6d88df`, Installer50146965200/1 vollständig erfolgreich einschließlich Stable und Release-Katalog.
+- 14 byteidentische CI-/Test-/Vertragsblobs aus #1237 `48adf9dad30575865626af83ad1a9942688a0105` und den gesicherten Folgecommits `d740b29ada6571ef60b812ae1d4440ea8f22e5c6` sowie `8b876ad0eaabc65b094c8fdea13f3cac1004b782`; sämtliche Originalblobs auf .624 unverändert. Kein Pfadkonflikt mit #1234.
+- Rebalancierte Kartenshards, begrenzte 48-Fall-Browserausführung, Draft-Preflight, unabhängige parallele Source-/A/B-Sammlung und tatsächlich asynchrone begrenzte GETs. Historische A/B-QA 50140734893/1 25/25, lokale Attestierungs- und A/B-Teiltests 65/65 und 43/43; kein neuer native PASS oder belegter Nettovorteil für den kombinierten Head. Unveränderte Originalgates, Rechte und Ein-Train-Regel.
+- Target .624→.625; neue kombinierte Draft-/A/B-/Source-/Installer-/Signer-/Consumer-/Deployment-/Stable-/Katalog-Abnahme zwingend, Donor #1237 bis Stable-Transfer offen. Keine Versionsspiegel vor dem etablierten Installer; keine Datenautoritätsänderung.
+
+- Promovierte Main=mid-stable v0.9.85.623: 0186110b6e6775c5011805436b8136e0db01182e, Tree 5947c921dda907d54cb7e64edb1b275669797cda; Installer50118043766/1 COMPLETED/SUCCESS, Release486808602.
+
 # MID v0.9.85.623 · Schneespuren und fehlende Schneehöhen korrekt anzeigen
+
+## Vorbereitung v0.9.85.624 · Stable-Revision während App-Veröffentlichungen
+
+- Tatsächlich promovierte Basis .623: Main=mid-stable `0186110b6e6775c5011805436b8136e0db01182e`, Tree `5947c921dda907d54cb7e64edb1b275669797cda`; Installer50118043766/1 und Release486808602 vollständig erfolgreich.
+- Selektiver byteidentischer Transfer der fünf CI-/Test-/Dokumentblobs aus #1230 `8a0e26a32c624ef70da42d0b63397f29f528313f`; Originaldonor #1225. Nur die rein lesende Stable-Quellauflösung verliert die sachfremde Main-Gleichstandsabfrage. Stable-/Event-SHA, Stale-/Invalid-/API-Fehler, alle zehn Shards und nachgelagerte Build-/Sicherheits-/Budgetgates bleiben erforderlich.
+- Target .623→.624; Versionsspiegel nur durch bestehenden Installer. Frische kombinierte Draft-QA und vollständige Source-/Produktionsgates am tatsächlichen neuen Head bleiben erforderlich; alte Draft-QA ist keine Releasefreigabe.
+- Original-Source 50124935576/1 meldete den deterministischen historischen V7-Sync-Assertionfehler. Der ergänzte Regressionstest schützt die getrennte lesende Stable-/Event-SHA-Auflösung einschließlich SHA-Format, Push-Frische, gesicherter Ausgabe und Read-only-Berechtigung; neue vollständige Source-Abnahme zwingend.
+- Donoren #1225/#1230 bis belegtem tatsächlichem Stable-Transfer offen halten. Datenbetrieb bleibt unabhängig, genau ein produktiver App-Train.
 
 - Promovierte Main=mid-stable v0.9.85.622: 4da0832f6d341a9bf1cdba8609dcf317a4027bcc, Tree caa78b8b018d7b342e3fdad569af8a52b1480975; Installer 50078104395/1 und Postqualification 50081784608/1 erfolgreich.
 - Open-Meteo snow_depth: momentane Schneehöhe in m; snowfall: Schneefallmenge des vorhergehenden Stundenintervalls in cm. Präzisions- und Intervallverträge bleiben erhalten.

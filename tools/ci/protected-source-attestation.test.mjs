@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readFile,mkdtemp,writeFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {spawnSync} from 'node:child_process';
 import {inspectProtectedSource,observeProtectedSource,inspectPromotedSourceLineage,PROTECTED_SOURCE_REQUIRED_JOBS,resolvePromotionSource,bindPromotionObservation,isTrustedAttestedBranch,collectPublisherBoundSource} from './protected-source-attestation.mjs';
 const NOW=Date.parse('2026-10-30T20:00:00.000Z');
 const HEAD='a'.repeat(40),STABLE='f'.repeat(40),MERGE='d'.repeat(40),PACKAGE='e'.repeat(40),REPO='MeteoMartini/MID';
@@ -318,4 +321,67 @@ test('native automatic promotion rejects event/tree/attempt mismatch and changin
  const q=nativePromotionFixture();let reads=0;
  q.input.closePredecessor=async()=>{const r=structuredClone(q.closure);if(++reads===2)r.releaseIdentity.transport.sourcePaths++;return r};
  await assert.rejects(resolvePromotionSource(q.input),/promotion\/source readback changed/);
+});
+
+test('parallel protected observers preserve original Source/A/B admission and fail closed',async()=>{
+ const original=await readFile(new URL('../../ci/github/workflows/attested-source-qualification.yml',import.meta.url),'utf8');
+ const step=name=>{
+  const section=original.split('      - name: '+name+'\n')[1]?.split('\n      - name: ')[0];
+  assert.ok(section,name);
+  return section.split('        run: |\n')[1].trimEnd().split('\n').map(line=>line.slice(10)).join('\n')+'\n';
+ };
+ const observe=step('Read-only Run-, PR-, Job- und Stable-Provenienz prüfen');
+ const admit=step('Vollständiges A/B und echte Produktbytes nach Promotion unabhängig prüfen');
+ const tmp=await mkdtemp(join(tmpdir(),'mid-postqual-parallel-'));
+ try{
+  const node=join(tmp,'node');
+  await writeFile(node,`#!/bin/bash
+case "$1" in
+ *protected-source-attestation.mjs) role=source; code=$SOURCE_EXIT;;
+ *protected-build-ab.mjs) role=ab; code=$AB_EXIT;;
+ *) exit 98;;
+esac
+echo "$role:start" >> "$TRACE"
+if [[ $GITHUB_EVENT_NAME = workflow_run ]]; then
+ for i in {1..100}; do
+  [[ $(wc -l < "$TRACE") -ge 2 ]] && break
+  sleep .01
+ done
+ [[ $(wc -l < "$TRACE") -ge 2 ]] || exit 99
+fi
+if [[ $role = ab ]]; then printf '%s' "$MOCK_AB_OUTPUT" >> "$GITHUB_OUTPUT"; fi
+echo "$role:end" >> "$TRACE"
+exit "$code"
+`,{mode:0o700});
+  const cases=[
+   ['workflow_run',0,0,'available=true\n',true,true],
+   ['workflow_run',0,0,'available=false\n',true,true],
+   ['workflow_run',7,0,'available=true\n',false,false],
+   ['workflow_run',0,9,'available=true\n',true,false],
+   ['workflow_run',7,9,'available=true\n',false,false],
+   ['workflow_run',0,0,'available=true\navailable=false\n',true,false],
+   ['workflow_run',0,0,'available=true',true,false],
+   ['workflow_run',0,0,'invalid\n',true,false],
+   ['workflow_dispatch',0,9,'available=true\n',true,true],
+   ['workflow_dispatch',7,0,'available=true\n',false,false]
+  ];
+  for(const [event,source,ab,output,sourceOK,jobOK] of cases){
+   const trace=join(tmp,'trace'),out=join(tmp,'source-output'),abOut=join(tmp,'ab-output');
+   for(const file of [trace,out,abOut])await writeFile(file,'');
+   const env={...process.env,PATH:tmp+':'+process.env.PATH,RUNNER_TEMP:tmp,GITHUB_EVENT_NAME:event,GITHUB_OUTPUT:out,TRACE:trace,SOURCE_EXIT:String(source),AB_EXIT:String(ab),MOCK_AB_OUTPUT:output};
+   const producer=spawnSync('bash',['-s'],{input:observe,env,timeout:5000,encoding:'utf8'});
+   assert.equal(producer.status===0,sourceOK,JSON.stringify([event,source,ab,output,producer.stderr]));
+   const log=(await readFile(trace,'utf8')).trim().split('\n');
+   if(event==='workflow_run'){
+    assert.equal(log.length,4);assert.deepEqual(new Set(log.slice(0,2)),new Set(['source:start','ab:start']));
+    assert.deepEqual(new Set(log.slice(2)),new Set(['source:end','ab:end']));
+   }else assert.deepEqual(log,['source:start','source:end']);
+   if(event==='workflow_run'&&sourceOK){
+    const vars=Object.fromEntries((await readFile(out,'utf8')).trim().split('\n').map(line=>line.split('=')));
+    const result=spawnSync('bash',['-s'],{input:admit,env:{...env,GITHUB_OUTPUT:abOut,AB_STATUS:vars.ab_status,AB_OUTPUT:vars.ab_output},timeout:5000,encoding:'utf8'});
+    assert.equal(result.status===0,jobOK,JSON.stringify([event,source,ab,output,result.stderr]));
+    assert.equal(await readFile(abOut,'utf8'),jobOK?output:'');
+   }else assert.equal(await readFile(out,'utf8'),'');
+  }
+ }finally{await rm(tmp,{recursive:true,force:true});}
 });

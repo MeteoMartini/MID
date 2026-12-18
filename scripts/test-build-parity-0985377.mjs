@@ -3,7 +3,7 @@ import '../tools/ci/css-original-sheet-capture.test.mjs';
 import '../tools/ci/independent-installer-profile.test.mjs';
 import test from 'node:test';
 import {createHash} from 'node:crypto';
-import {execFileSync} from 'node:child_process';
+import {execFileSync,execFile} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {mkdtemp,mkdir,writeFile,symlink,rm,readFile,cp,rename} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -871,3 +871,46 @@ await import('../tools/ci/consumed-source-recovery.test.mjs');
 
 // Publisher metadata rendezvous; native Source and A/B remain independent.
 await import('../tools/ci/publisher-gate-fanin.test.mjs');
+
+
+test('protected A/B read transport runs only bounded independent GETs, never caches or retries',async()=>{
+ const {createProtectedAbGet}=await import('../tools/ci/protected-build-ab.mjs');
+ let active=0,peak=0,closed=0;const calls=[];
+ const invoke=(command,args,options,callback)=>{
+  assert.equal(command,'gh');assert.deepEqual(args.slice(0,3),['api','-X','GET']);
+  assert.ok(args[3].startsWith('repos/MeteoMartini/MID/'));
+  assert.equal(options.timeout,30000);assert.equal(options.maxBuffer,8388608);assert.equal(options.encoding,'buffer');
+  const endpoint=args[3].slice('repos/MeteoMartini/MID/'.length);calls.push(endpoint);
+  active++;peak=Math.max(active,peak);
+  setTimeout(()=>{
+   active--;
+   if(endpoint==='403'){callback(Object.assign(Error('forbidden'),{code:1}),Buffer.alloc(0));return;}
+   callback(null,Buffer.from(endpoint==='invalid'?'bad json':JSON.stringify({endpoint})));
+  },10);
+  return{stdin:{end(){closed++;}}};
+ };
+ const get=createProtectedAbGet(invoke);
+ const first=await Promise.all(['a','b','c','d','e','f','a'].map(get));
+ assert.deepEqual(first.map(x=>x.endpoint),['a','b','c','d','e','f','a']);
+ assert.equal(peak,4);assert.equal(active,0);assert.equal(closed,7);
+ assert.deepEqual(calls,['a','b','c','d','e','f','a']);
+ await assert.rejects(get('403'),/forbidden/);await assert.rejects(get('invalid'),SyntaxError);
+ assert.deepEqual(await get('a'),{endpoint:'a'});
+ assert.equal(calls.filter(x=>x==='403').length,1);assert.equal(calls.filter(x=>x==='invalid').length,1);
+ assert.equal(calls.filter(x=>x==='a').length,3);assert.equal(active,0);assert.equal(closed,10);
+});
+
+test('real asynchronous execFile preserves Buffer output and non-zero handling',async()=>{
+ const {createProtectedAbGet}=await import('../tools/ci/protected-build-ab.mjs');
+ const get=createProtectedAbGet((_cmd,args,opts,cb)=>execFile(process.execPath,['-e',args[3].endsWith('/fail')?'process.exit(7)':'process.stdout.write(JSON.stringify({ok:true}))'],opts,cb));
+ assert.deepEqual(await get('ok'),{ok:true});
+ await assert.rejects(get('fail'),error=>error.code===7);
+});
+
+test('A/B qualification admits up to twelve standard runners without reducing the two-arm ten-slot matrix',async()=>{
+ const active=await readFile(new URL('../.github/workflows/build-parity-qualification.yml',import.meta.url),'utf8');
+ const mirror=await readFile(new URL('../ci/github/workflows/build-parity-qualification.yml',import.meta.url),'utf8');
+ assert.equal(active,mirror);assert.equal((active.match(/max-parallel:/g)||[]).length,1);
+ assert.match(active,/fail-fast: false\s+max-parallel: 12\s+matrix:\s+slot: \[map-1, map-2, map-3, native-map, browser-state, core-1, core-3, core-2, core-4, mountain-visual\]\s+arm: \[a, b\]/);
+ assert.match(active,/needs: \[ab_regression, compare\]/);
+});

@@ -20,7 +20,12 @@ try{
  assert.ok(!revisionText.includes("github.event_name == 'workflow_dispatch' && (inputs.task == 'install' || inputs.task == 'all')"),'Entfernter manueller Legacy-Installer darf nicht wieder aktiviert werden.');
  assert.doesNotMatch(revisionText,/^  install:\s*$/m,'Obsoleter Revisions-Installationsjob darf nicht zurückkehren.');
  assert.match(revisionText,/run: npm run test:regressions/,'Vollständige Regressionsmatrix darf bei der Sync-Umstellung nicht verloren gehen.');
- assert.ok(revisionText.includes('git/ref/heads/mid-stable')&&revisionText.includes('git/ref/heads/main'),'SHA-gebundener Stable/Main-Drift-Schutz muss erhalten bleiben.');
+ const revisionPin=revisionText.split('  revision_source:\n')[1]?.split('  revision_regressions:\n')[0];
+ assert.ok(revisionPin,'Revisionsquelle muss getrennt und prüfbar bleiben.');
+ assert.match(revisionPin,/permissions:\s*\n\s*contents: read\s*\n/);
+ assert.doesNotMatch(revisionPin,/git\/ref\/heads\/main/,'Rein lesende Revision darf nicht von einem unpromovierten Main abhängen.');
+ for(const required of ['set -euo pipefail','if [ "$GITHUB_EVENT_NAME" = pull_request ]; then','sha="$GITHUB_SHA"','git/ref/heads/mid-stable','if [ "$GITHUB_EVENT_NAME" = push ]; then','test "$GITHUB_SHA" = "$stable"','sha="$stable"','[[ "$sha" =~ ^[0-9a-f]{40}$ ]] || exit 1','echo "sha=$sha" >> "$GITHUB_OUTPUT"'])assert.ok(revisionPin.includes(required),`Revisions-SHA-Schutz fehlt: ${required}`);
+ assert.match(revisionText,/ref: \$\{\{ needs\.revision_source\.outputs\.sha \}\}/);
  for(const file of ['apply-private-analytics.yml','mid-code-revision.yml','install-mid.yml','deploy.yml','dependency-audit.yml']){
   const text=await readFile(path.join(workflows,file),'utf8');
   if(/actions\/checkout@/.test(text))assert.ok(text.includes(`actions/checkout@${checkout} # v7.0.1`),`${file}: checkout v7 fehlt.`);

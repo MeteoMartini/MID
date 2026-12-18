@@ -10,13 +10,23 @@ export function mapBrowserCases(shard=''){
   // Source49021160867: shard3 reached780s during its fourth desktop case;
   // shards1/2 completed565s/395s. Keep each mobile theme pair together and
   // distribute the complete desktop themes without changing any assertion.
-  if(row.width===844)return row.theme==='dark'?2:1;
+  // Installer50118043766/1 and Source50124935576/1 (all three map jobs passed):
+  // 1/3 and 2/3 are the longer arms; 3/3 has measurable headroom.
+  // Move two COMPLETE mobile/tablet theme pairs, not individual assertions.
+  // Keep the existing desktop placement, memory probe and GPU concurrency.
+  if(row.width===844)return row.theme==='dark'?2:3;
+  if(row.width===390&&row.theme==='dark')return 3;
   // Source49987051364/1: 3/3 hit the unchanged780s cap during its
   // final complete desktop case; 2/3 completed in456s. Move the entire
   // 1024 light/next case (134.2s there) back to2/3. All1024 profiles
   // now share one rule. Keep every assertion, all24 cases, concurrency,
   // the20-cycle memory probe and all existing budgets unchanged.
-  if(row.width===1024)return 2;
+  // Source50157415163/1: 2/3 completed all tests at 779.9s and hit the
+  // 780s workflow deadline. A/B50151281686/1 B3 also reached710.9s.
+  // First pass moved two cases to1/3; A/B50167539313/1 A1/B1 took694.9/834.4s.
+  // Return complete1440 dark/classic to3/3 (A3/B3 375.8/384.2s);
+  // keep1024 light/classic in1/3 to avoid former overloaded2/3.
+  if(row.width===1024)return row.theme==='light'&&row.design==='classic'?1:2;
   if(row.width===412&&row.theme==='dark')return 1;
   if(row.width===1440)return row.theme==='light'&&row.design==='classic'?1:3;
   return MAP_BROWSER_WIDTHS.indexOf(row.width)%3+1;
@@ -51,6 +61,6 @@ export function mapBrowserSurroundingsCases(cases){
  return cases.filter(row=>row.design==='next'&&row.width<1024);
 }
 
-// 17 Dec2026:9/10/5 complete cases; no extra shard, setup or browser run.
-// Original Source49987051364/1 and preceding rebalance evidence remain in
-// the LC2.46 evidence archive. Native exact-head timing must be requalified.
+// 17 Dec2026:8/7/9 complete cases; no extra shard, setup or browser run.
+// Do not return any 1024px case to former overloaded 3/3.
+// Native requalification and comparable timings are required for a net gain.

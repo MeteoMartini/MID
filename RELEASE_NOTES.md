@@ -1,3 +1,15 @@
+# MID v0.9.85.626
+
+- Automatische Release-Prüfungen effizienter verteilen und den geschützten Release-Anschluss beschleunigen; alle Qualitäts- und Sicherheitsprüfungen bleiben erhalten.
+
+# MID v0.9.85.625
+
+- Automatische Build- und Release-Prüfungen effizienter organisieren; sämtliche notwendigen Qualitäts- und Sicherheitsprüfungen bleiben erhalten.
+
+# MID v0.9.85.624
+
+- Die automatische Prüfung des freigegebenen App-Stands bleibt auch während einer laufenden Veröffentlichung möglich.
+
 # MID v0.9.85.623
 
 - Das Meteogramm zeigt positive Schneehöhen unter einem Zentimeter als „<1 cm“. Fehlende und ungültige Schneehöhen bleiben als „–“ erkennbar.
