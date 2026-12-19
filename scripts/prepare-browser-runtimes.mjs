@@ -1,3 +1,4 @@
+import {readRegularFile} from './lib/regular-file.mjs';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {dirname,join} from 'node:path';
@@ -57,7 +58,7 @@ if(needsApt){
   for(const name of (await readdir(sourceRoot)).filter(n=>/\.(?:list|sources)$/.test(n)).sort()){
    const path=join(sourceRoot,name),stat=await lstat(path);
    if(!stat.isFile()||stat.isSymbolicLink()||stat.size>100000)throw Error('MID_BROWSER_APT_SOURCE_TYPE');
-   files.push({name,content:await readFile(path,'utf8')});
+   files.push({name,content:(await readRegularFile(path,{max:100000,expected:stat})).toString('utf8')});
   }
   const sources=planMidBrowserAptSources(files);let sourceConfig='';
   if(sources.excluded.length){

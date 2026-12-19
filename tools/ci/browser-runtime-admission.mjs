@@ -118,7 +118,7 @@ export function planMidUbuntuMirrorList(text,preferred='kernel'){
  sedArgs.push('-e',replace('2',secondary));
  // Emit only a fixed profile label after the entire priority-only list passed.
  // Do not log raw mirror lists, comments, credentials or arbitrary URIs.
- const west2=archives.some(row=>row.priority&&row.line.includes('us-west-2.ec2.archive.ubuntu.com'));
+ const west2=archives.some(row=>row.priority&&new URL(row.line.split('\t')[0]).hostname==='us-west-2.ec2.archive.ubuntu.com');
  return {status:'RESTORE_INDEPENDENT_ARCHIVES',sedArgs,...(west2?{sourceProfile:'US_WEST_2_PRIORITY_ONLY'}:{})};
 }
 

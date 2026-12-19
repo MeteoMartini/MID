@@ -1,0 +1,102 @@
+# MID Code Scanning: 19 December 2026
+
+User-authorized remediation of `MeteoMartini/MID/security/code-scanning`.
+Verified promoted base: **0.9.85.634**, commit
+`8643147c5970b628db79718eee166a774b328642`, tree
+`e930645ed8403c9e4b9edbf2e333d0e42095b108`; main and mid-stable matched.
+The initial .633/Main drift was reconciled by observing the actual .634 promotion,
+not by importing the unpromoted Main tree. Existing #1254 browser-fixture work
+was already included in .634. No duplicate implementation or donor closure.
+
+## Live alert disposition
+
+Initial: **70 open / 106 closed**. Verified after scoped, documented UI actions:
+**26 open / 150 closed**. No scanner, rule, workflow, branch protection, review
+or approval disabled. No blanket “won't fix” dismissal.
+
+41 independently inspected false positives were dismissed with concise reasons:
+`108,109,117,119,120,122,123,124,125,126,127,131,132,133,134,135,136,137,139,140,141,142,143,144,145,147,148,149,150,157,158,159,160,164,167,168,173,174,180,181,182`.
+
+They concern fixed JSON test fixtures/VM execution, negative-fixture assertions,
+private test directories, descriptor-verified readers, intended issuer-bound
+public provenance, and fixed-provider API requests. Each was inspected in its
+actual source context. In particular #134/135 are numerical snowline test inputs,
+not concealed executable payloads; #149/150/160 already bind opened descriptor
+identity and bounds. Issuance request credentials are not the public OIDC proofs.
+
+Three historical path alerts **#100/#101/#107** were closed as **mitigated** only
+after verification of promoted .634: their handlers use immutable preloaded asset
+tables and validated stylesheet loading. Request URLs never reach filesystem reads.
+
+## Remaining 26: source corrections, pending protected integration and rescan
+
+| Alerts | Correction |
+| --- | --- |
+| #178, #179 | Single-pass DWD HTML entity decoding; decoded output is never decoded a second time. HTTPS/DWD hostname fence retained. |
+| #175, #176, #177 | Public core weather adapter errors use fixed availability text instead of raw exception messages. HTTP status, stale-cache behavior, model/source status and missing data remain distinct. Generated worker mirrors synchronized from canonical sources. |
+| #104, #105, #170, #171 | Native-map fixture exceptions return a fixed text/plain 500, never raw filesystem exceptions or reflected HTML. |
+| #102, #116 | Native-map and paired-verification fixture CSS is loaded from validated, fixed stylesheet names before the server starts; request-derived paths no longer reach filesystem APIs. |
+| #121 | Polar browser fixture accepts only literal light/dark theme values before HTML interpolation. |
+| #155 | Parse the already validated mirror URI and compare its exact hostname. No substring-based hostname classification. |
+| #128, #129, #151, #156, #161, #162, #163, #165, #169, #172 | Shared bounded regular-file readers use O_NOFOLLOW/O_NONBLOCK, validate actual descriptor type/size and prior dev/inode/mode/timestamps, and verify state again after the bounded read. Existing hardlink, manifest, digest, signature and authority checks retained. |
+| #166 | Open native installer identity metadata without following symlinks or truncating first; validate the descriptor and single link before truncate/write, always close it. |
+| #130, #138 | Screenshots/traces use private mkdtemp trees. The existing map timing consumer keeps its canonical filename, created exclusively with wx/0600; pre-existing paths fail closed. No coverage, loops, timeouts or budgets removed. |
+
+## Local verification
+
+- Exact Node **22.23.5**, repository's canonical `run-vitest-pilot.mjs vitest@5.0.2`:
+  **1379 passed, 5 explicitly skipped**, 124 files (121 passed / 3 skipped).
+- Node 22.23.5, regular-file, native reuse and independent source-verifier suites:
+  **47/47 passed**. Includes actual CLI consumption and negative identity cases.
+- Existing build-parity regression entry: **1079 passed, 1 skipped**, Node 24.24.0
+  (supplemental local runtime, not a substitute for native Node 22 qualification).
+- CSS evidence suite: **20/20 passed**, including hardlink and distinct-tree rejection.
+- Existing security diagnostic, bounded process/APT, aggregate-source, core forecast,
+  fallback, model metadata and snowline/DST/NoData checks passed. Snow interval
+  suite retained **178 assertions**.
+- TypeScript check, production Vite build, worker syntax and unchanged distribution/
+  startup budgets passed. 150 assets, initial JS gzip 717304 B, initial CSS
+  gzip-9 248646 B. This is a local candidate build, not a released application.
+- New adversarial unit coverage checks one-pass entities, DWD host fence, symlinks,
+  inode replacement, hardlinks, file budgets and secret-bearing upstream exceptions.
+- Offline maintainer-defense workflow audit: zero findings; proposed patch empty.
+  This narrow offline result does not replace live ruleset or CodeQL verification.
+
+Local paired-verification browser: **14/14 viewport/theme cases passed**.
+Local search browser: **12/12 viewport/theme cases passed**, including native
+CDP interactions, first tap, focus, late responses and keyboard resize.
+The complete native-map/units/totals/navigation/WMS browser script exited 0
+under Node 22.23.5 and pinned Chromium headless shell: 10 temperature/rain,
+10 wind/gust, 10 forecast/observed totals and 10 navigation cases, retaining
+all export, original-value, missing-data and responsive assertions.
+The full unified-map script was syntax-checked; its unchanged full native CI
+matrix remains required. Final protected CI results belong to the PR.
+An initially attempted system Chromium launcher was incomplete (missing actual
+binary), and the full Chrome binary could not create its process-singleton socket
+in this execution environment. Neither failed launch is a browser PASS. The
+subsequent successful runs use pinned Playwright 1.56.1 / Chromium 141 headless
+shell, without relaxing the repository tests or their assertions.
+Physical iOS/Android, WidgetKit and VoiceOver were not tested by this change.
+
+GitHub supplied current source, rulesets, identity/permission and PR evidence;
+the authenticated browser supplied unsupported alert-management operations.
+OpenRouter MID was checked read-only (hard USD0, 998 free calls remaining); no
+inference was dispatched or external AI review claimed. Current comparable
+review-route delivery admission was not independently established, so sufficient
+native source review and deterministic tests were retained.
+
+## Integration boundary
+
+This is the P0 continuation of the existing #490/security scope. It must remain
+an isolated Draft while #1260 and the single productive train are active; no
+release target, queue enrollment, Ready transition, Main/Stable write, merge,
+retry, publisher or schedule is introduced here. The other preparation focus is
+the existing audit backlog (#1255/#997), subordinated to this user-requested
+security remediation; no independent third product initiative is started.
+
+Before activation, the Leit-Integration must requalify the selected diff on actual
+promoted Stable, set the exact next release identity/version mirrors and run the
+unchanged mandatory Source/A/B/worker/data/signer/consumer/deployment gates. The
+five immutable planner/observer modules are untouched. Do not dismiss the
+remaining 26 as fixed until actual protected integration/Stable transfer and a
+fresh CodeQL result (or a precisely evidenced current mitigation) exist.
