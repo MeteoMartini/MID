@@ -1,3 +1,12 @@
+# MID v0.9.85.636 · Promovierter Stand
+
+## Vorbereitung .637 · Verbleibende Code-Scanning-Fehlerpfade
+
+- Tatsächliche Stable .636: Main=mid-stable=Tag 1e534043e53ab88b9e921db33c90d50b5cfd9718, Tree cbf8830d968a71c61a616cd4f40eeea6fb346ba8; Installer 50475048417/1 SUCCESS 19 PASS/4 bedingte SKIP, Release 488991108 veröffentlicht 2026-12-19T10:32:17Z.
+- CodeQL auf .636: Stable 50476651697/1 und Main 50476784512/1 CodeQL jeweils SUCCESS; tatsächliche UI 4 offen/175 geschlossen. Von ursprünglich 26 Restbefunden 22 automatisch behoben. Neue Testmeldungen #183/#184 (Used in tests) und same-fd-Kontrollen #185 (Mitigated) mit Begründung geschlossen.
+- Dieses Paket setzt die konkrete nutzerbeauftragte Sicherheitsbereinigung #490/#1261/#1263 fort. LC2.48 über #1263 Kommentar 7865579196 informiert; Audit #1264 bleibt Vorbereitung, genau ein produktiver Train. MID-Data unabhängig.
+- Vorbereitung und Release-Target sind keine Veröffentlichung oder Versionsreservierung. Frische exakte native Draft-/Source-/A-B-/Produktionsgates erforderlich.
+
 # MID v0.9.85.636 · Code-Scanning-Funde beheben und Fehlermeldungen absichern
 
 - Tatsächliche Stable635: Main=mid-stable=Tag6fa46e7eb4d9061faad8439e5fa03e55a05bcc16, Tree335a4499158899c4748b19d6087790f5cf53c650, Installer50470501218/1SUCCESS19PASS/4bedingteSKIP, Release488955508 veröffentlicht2026-12-19T09:38:04Z.

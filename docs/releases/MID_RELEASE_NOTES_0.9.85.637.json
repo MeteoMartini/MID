@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "0.9.85.637",
+  "date": "2026-12-19",
+  "title": "Verbleibende Fehlerdetails und JSON-Testantworten absichern",
+  "external": [
+    "Fehlerhafte Wetterquellen liefern verständliche Verfügbarkeitshinweise ohne interne URLs, Zugangsdaten oder Stack-Details. Quellenstatus, HTTP-Status und gültige Wetterdaten bleiben erhalten."
+  ],
+  "internal": [
+    "CodeQL-Restbefunde #104/#105: QA-API-Antworten explizit application/json mit nosniff; Reflektion bleibt ausschließlich JSON-Dateninhalt.",
+    "CodeQL #176/#177: rohe Exception-Meldungen in Router-, Stations-, Radar-, Modell-, Aviation-, OAuth- und Push-Diagnosepfaden durch feste sichere Meldungen ersetzen; Rückgabefelder, Fallbacks, Status und vorhandene Grenzen erhalten.",
+    "Interne Niederschlagsphasen-Klassifikation für 400/429 behält den Originalfehler nur zur Entscheidung; öffentliche Diagnostik verwendet feste Hinweise. Kanonische Worker- und Direct-Outlook-Aggregate neu erzeugt.",
+    "Keine Scanregel, Workflow-, Review-, Signatur-, Budget-, Ruleset- oder Datenautoritätsänderung. Schlussabnahme der vier offenen Alerts erst nach tatsächlicher Promotion und frischen Scans."
+  ],
+  "sourceOfTruth": [
+    "Tatsächliche Stable .636: Main=mid-stable=Tag 1e534043e53ab88b9e921db33c90d50b5cfd9718, Tree cbf8830d968a71c61a616cd4f40eeea6fb346ba8; Installer 50475048417/1 SUCCESS 19 PASS/4 bedingte SKIP, Release 488991108 veröffentlicht 2026-12-19T10:32:17Z.",
+    "CodeQL auf .636: Stable 50476651697/1 und Main 50476784512/1 CodeQL jeweils SUCCESS; tatsächliche UI 4 offen/175 geschlossen. Von ursprünglich 26 Restbefunden 22 automatisch behoben. Neue Testmeldungen #183/#184 (Used in tests) und same-fd-Kontrollen #185 (Mitigated) mit Begründung geschlossen.",
+    "Dieses Paket setzt die konkrete nutzerbeauftragte Sicherheitsbereinigung #490/#1261/#1263 fort. LC2.48 über #1263 Kommentar 7865579196 informiert; Audit #1264 bleibt Vorbereitung, genau ein produktiver Train. MID-Data unabhängig."
+  ]
+}
