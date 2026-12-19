@@ -1,3 +1,9 @@
+# MID v0.9.85.637 · Kalendertagslabels und lesbare Wetterwerte
+
+- Tatsächlich veröffentlichte Stable .636: Main=mid-stable=Tag 1e534043e53ab88b9e921db33c90d50b5cfd9718, Tree cbf8830d968a71c61a616cd4f40eeea6fb346ba8; Source1263/5ad7708cf2fe3b302593415fcec000be1d12b591, botMerge9d24a0f3c9a8b062a0c7de39f1dafa5a68116620; Installer50475048417/1 SUCCESS, Signer/zehnConsumer/Worker/Pages/Stable/Katalog vollständig, Release488991108 veröffentlicht2026-12-19T10:32:17Z.
+- 39 aktive Verträge, acht aktive Rulesets, Connectorrechte und pfaddisjunkte Donoren frisch geprüft. Git-tree-v2 und bestehende geschützte Source→Bot→Signer/Consumer→Deploy→Stable→Katalog-Kette bleiben verbindlich.
+- MID-Data unabhängig; Main ddcd4633f2758b16d19647ee32e2f93b028d3c46 ist eine Git-Identität und keine neue pauschale Publisherfreigabe.
+
 # MID v0.9.85.636 · Audit-Nachfolger für Kalendertagslabels und lesbare Wetterwerte vorbereitet
 
 ## Aktueller Integrationskandidat auf tatsächlich promovierter .636

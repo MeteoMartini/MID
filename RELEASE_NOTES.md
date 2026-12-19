@@ -1,3 +1,8 @@
+# MID v0.9.85.637
+
+- Tagesüberschriften und Warn-Gültigkeitslabels ordnen heute und morgen auch bei Zeitumstellungen nach dem lokalen Kalendertag zu.
+- Temperatur-, Niederschlags- und Böentexte sind in hellen und dunklen Ansichten besser lesbar; Messwerte, Extreme, Datenlücken und amtliche Warnfarben bleiben erhalten.
+
 # MID v0.9.85.636
 
 - Fehler aus Wetterdiensten erscheinen als sichere Verfügbarkeitshinweise; Prognosewerte, amtliche Warngebiete und vorhandene Fallbacks bleiben erhalten.
