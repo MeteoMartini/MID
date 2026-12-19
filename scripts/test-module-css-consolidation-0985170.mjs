@@ -212,6 +212,8 @@ function historicalDisplaySource(name,source){
   source=source.replace(current,historical);
  }
  if(name==='Widget'){
+  const widthCurrent='widgetWidth=Math.max(420,128+n*104)',widthHistorical='widgetWidth=Math.max(420,128+n*88)';
+  assert.equal(source.split(widthCurrent).length,2,'Reviewed widget card width must occur once');source=source.replace(widthCurrent,widthHistorical);
   // Reviewed widget temperature presentation only: restore the exact historic JSX for the immutable comparison.
   const current="<div className=\"widgettemps\"><WidgetTemperatureValue value={d.max} kind=\"max\" ecmwf={ecmwfTemperatureColors} dark={dark}/><WidgetTemperatureValue value={d.min} kind=\"min\" ecmwf={ecmwfTemperatureColors} dark={dark}/></div>",historical="<div className=\"widgettemps\">{(()=>{const maxTone=ecmwfTemperatureTone(d.max),minTone=ecmwfTemperatureTone(d.min);return <><strong className={ecmwfTemperatureColors?'widget-temp-ecmwf':undefined} style={ecmwfTemperatureColors?{'--widget-temp-color':maxTone.color,'--widget-temp-background':maxTone.background,'--widget-temp-border':maxTone.border} as CSSProperties:undefined}>{Math.round(d.max)}°</strong><em className={ecmwfTemperatureColors?'widget-temp-ecmwf':undefined} style={ecmwfTemperatureColors?{'--widget-temp-color':minTone.color,'--widget-temp-background':minTone.background,'--widget-temp-border':minTone.border} as CSSProperties:undefined}>{Math.round(d.min)}°</em></>})()}</div>";
   assert.equal(source.split(current).length,2,'Reviewed widget temperature JSX must occur once');source=source.replace(current,historical);
