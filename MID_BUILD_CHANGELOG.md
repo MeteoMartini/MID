@@ -1,3 +1,12 @@
+## MID v0.9.85.634 · 2026-12-18 · Automatische Darstellungsprüfungen absichern
+
+- Drei vorhandene Prognose-Browserfixtures trennen HTTP-URL-Lookup baulich von einmaligem CSS-Dateizugriff. Blattnamen, Symlink-Grenzen, private Byte-Snapshots und unbekannte URLs werden geprüft.
+- Unveränderte Fixture-Daten durch echten esbuild-JSON-Loader statt JavaScript-/JSX-Interpolation; adversariale HTTP-, Pfad-, Byte- und JSON-Buildtests nativ ausgeführt.
+- Sämtliche vorhandenen Browserfälle und Assertions, Daten, fünf Stable-Planner und Budgets bleiben erhalten. Originale24Skybar-Browserfälle zusätzlich im bestehenden CI-Prädikat angebunden.
+- Scope: ursprüngliche fünf offene Testharness-Alerts aus #490. Keine konkrete Ausnutzbarkeit oder Scanbehebung aus grüner Draft-QA abgeleitet; Alertinstanzen nach tatsächlichem Scan/Stable erneut prüfen.
+- Source50333893552/1 scheiterte vor Merge am unveränderten780-s-Kartenbudget:8/9 reguläre Fälle in Gruppe3 bestanden,1440/dark/classic unfertig. Ganzen Fall auf gemessen kürzere Gruppe2 verlagert:8/8/8 statt8/7/9. Vollständige frische native A/B- und Source-Abnahme erforderlich; keine Budget-, Coverage-, Planner- oder Retry-Ausnahme.
+- Post-Merge-Originalinstaller50343795849/1 scheiterte vor Core3-Regression an generischem MID_INSTALLER_REUSE_INVENTORY. Diagnosevorbereitung trennt ausschließlich feste Jobs-/Artefakt- und Count-/Array-/Mismatch-/Duplikatcodes; vollständige strenge Ablehnung, API-Lese- und Retrypolitik unverändert. Verworfenes Original-API-Payload unbekannt; keine bewiesene Ursachenbehebung oder Recovery-Autorität.
+
 ## MID v0.9.85.633 · 2026-12-18 · Copilot-Einsatz lokal und kostenbewusst vorprüfen
 
 - Reine Node-Entscheidungsfunktion und auf 16 KiB begrenzte JSON-CLI aus #1161/#1159; kein Netzwerk, Prozessstart, Dateischreiben, SDK-Login oder Zugriff auf Umgebungs-Secrets im Helper.

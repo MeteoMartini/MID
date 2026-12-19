@@ -1,3 +1,7 @@
+# MID v0.9.85.634
+
+- Automatische Darstellungsprüfungen verarbeiten ihre Testdateien und Testdaten über klar begrenzte Schnittstellen.
+
 # MID v0.9.85.633
 
 - Ein neuer lokaler Preflight prüft Voraussetzungen für begrenzte Copilot-Aufgaben, behandelt unklare Kosten oder veraltete Angaben ausdrücklich und startet selbst keine Aufträge.

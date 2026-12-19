@@ -1,3 +1,8 @@
+# MID v0.9.85.634 · Automatische Darstellungsprüfungen absichern
+
+- Promovierte .633 84d74c579c46a5733d7bf568a040bfd9335ac3f0/Tree a59ac252081d2c349e05f8968d289d974358cd7b; Installer50328652465/1 SUCCESS, Release488123514 veröffentlicht15:51:33Z.
+- Selektive sieben Pfade aus #1254 Heada21399780c6a75a36eee6067b246e31c532e05c7/Treef93cbee2a4e428f02f7b4ea8974bb3331dcbae90. Alle sieben Stable-Preimages632→633 unverändert; historischeQA50324654047/1 ersetzt keine neue Abnahme.
+
 # MID v0.9.85.633 · Copilot-Einsatz lokal und kostenbewusst vorprüfen
 
 > .634-Recoveryvorbereitung: eigenständiger inventory634-Ownerpin, exakte Originalidentitäten und unveränderte Pflichtgates; Details in docs/releases/MID_RELEASE_TRAIN_PREPARATION.md. Noch keine Root-Aktivierung oder Veröffentlichung.
