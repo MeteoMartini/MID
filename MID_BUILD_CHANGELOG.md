@@ -1,3 +1,29 @@
+## MID v0.9.85.636 · 2026-12-19 · Code-Scanning-Funde beheben und Fehlermeldungen absichern
+
+- 26 verbleibende Code-Scanning-Funde aus #490/#1261 beheben: gebundene und begrenzte Dateideskriptoren, sichere Metadaten-/Temporärdateien, vorab geladene Fixture-Styles, feste HTTP-Fehlerausgaben, exakte Mirror-Hostnamen und einmalige DWD-Entity-Decodierung.
+- Shared reader verwendet O_NOFOLLOW/O_NONBLOCK, tatsächliche Dateityp-/Größen-/Inode-/Metadatenprüfung und abschließenden Zustandsvergleich; bestehende Digests, Signaturen, Hardlink-, Manifest-, Root- und Autoritätsprüfungen bleiben erhalten.
+- Öffentliche Worker-Antworten enthalten keine rohen Exceptions. Beide bestehenden Barcelona-/Punktgeometrie-Regressionen erwarten die sichere Meldung und schließen interne Details explizit aus; Zählungen, Polygonautorität, Severity, Sprache und Fallbacks bleiben unverändert.
+- Exakt gesichertes Delta des Donors e4112df94df357fac6e2ed7d36e229861dae6c18 selektiv auf tatsächliche Stable635 übertragen. Worker-Mirrors aus kanonischen Quellen auf Version635 neu erzeugt; sämtliche promovierten Widget-/Textmess-/Historienprojektionskorrekturen bewahrt.
+- Keine Workflow-, Ruleset-, Rechte-, Scheduler-, Datenautoritäts-, Signatur-, Pflichtgate- oder Budgetlockerung. Alle fünf unveränderlichen Planner-/Observer-Module bytegleich zu Stable635.
+- Historische vollständige Donor-A/B-Abnahme50467176725/1 SUCCESS25/25 auf Basis634 ersetzt keine frische kombinierte Draft-/Source-/A-B-/Produktionsabnahme. Verbleibende26Alerts erst nach tatsächlichem Stabletransfer und aktuellem Scan bzw. präzisem aktuellen Mitigationsnachweis schließen.
+
+## MID v0.9.85.635 · 2026-12-19 · Widget-Temperaturen klarer und lückentreu darstellen
+
+- Neun exakt gesicherte Widget-/CSS-/Testblobs aus1257/1252/1136 selektiv auf die tatsächliche Stable634 übertragen; sämtliche634Recovery-/Security-/Kartenänderungen bleiben erhalten.
+- Gemeinsamer weatherValueFormat statt doppelter Rundungslogik, keine Temperaturtönung fürMissing/null/nonfinite. Sieben vorhandeneCSS-Regeln ersetzt, keine zusätzlichenFonts/Requests/CSS-Owner oder gelockertenBudgets.
+- BestehendeSSR-/Export-/numerischeTests bleiben erhalten. TatsächlicherChromium-Widgetverifier prüft144Profil/Ort/Theme/Viewportkombinationen plus10langeOrte/3–7Tage/Gegenthemefälle einschließlichgemalterTextboundsundberechnetem4.5:1-Kontrast.
+- HistorischeDraft-/C21-/Horizont-QAistkeine neueSource-/A-B-/Produktionsabnahme. AufdiesemfrischenHeadalleerforderlichenGatesausführen; Geräte-/WidgetKit-/VoiceOver-QAseparatnichtalsbestandenbehaupten.
+- HistorischeCSS-EinzelersparnisistkeinallgemeinerNetto-/Laufzeitgewinn; neuevergleichbareBudgetsundLaufzeitenbleibenmaßgeblich. KeineVersionreservierungdurcheinenDraft.
+
+## MID v0.9.85.634 · 2026-12-18 · Automatische Darstellungsprüfungen absichern
+
+- Drei vorhandene Prognose-Browserfixtures trennen HTTP-URL-Lookup baulich von einmaligem CSS-Dateizugriff. Blattnamen, Symlink-Grenzen, private Byte-Snapshots und unbekannte URLs werden geprüft.
+- Unveränderte Fixture-Daten durch echten esbuild-JSON-Loader statt JavaScript-/JSX-Interpolation; adversariale HTTP-, Pfad-, Byte- und JSON-Buildtests nativ ausgeführt.
+- Sämtliche vorhandenen Browserfälle und Assertions, Daten, fünf Stable-Planner und Budgets bleiben erhalten. Originale24Skybar-Browserfälle zusätzlich im bestehenden CI-Prädikat angebunden.
+- Scope: ursprüngliche fünf offene Testharness-Alerts aus #490. Keine konkrete Ausnutzbarkeit oder Scanbehebung aus grüner Draft-QA abgeleitet; Alertinstanzen nach tatsächlichem Scan/Stable erneut prüfen.
+- Source50333893552/1 scheiterte vor Merge am unveränderten780-s-Kartenbudget:8/9 reguläre Fälle in Gruppe3 bestanden,1440/dark/classic unfertig. Ganzen Fall auf gemessen kürzere Gruppe2 verlagert:8/8/8 statt8/7/9. Vollständige frische native A/B- und Source-Abnahme erforderlich; keine Budget-, Coverage-, Planner- oder Retry-Ausnahme.
+- Post-Merge-Originalinstaller50343795849/1 scheiterte vor Core3-Regression an generischem MID_INSTALLER_REUSE_INVENTORY. Diagnosevorbereitung trennt ausschließlich feste Jobs-/Artefakt- und Count-/Array-/Mismatch-/Duplikatcodes; vollständige strenge Ablehnung, API-Lese- und Retrypolitik unverändert. Verworfenes Original-API-Payload unbekannt; keine bewiesene Ursachenbehebung oder Recovery-Autorität.
+
 ## MID v0.9.85.633 · 2026-12-18 · Copilot-Einsatz lokal und kostenbewusst vorprüfen
 
 - Reine Node-Entscheidungsfunktion und auf 16 KiB begrenzte JSON-CLI aus #1161/#1159; kein Netzwerk, Prozessstart, Dateischreiben, SDK-Login oder Zugriff auf Umgebungs-Secrets im Helper.

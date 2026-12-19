@@ -1,3 +1,4 @@
+import {readRegularFileSync} from '../../../scripts/lib/regular-file.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
@@ -38,7 +39,7 @@ function inventory(root, allowGit = false) {
       if (stat.isDirectory()) visit(absolute, relative + '/');
       else {
         assert.ok(stat.isFile(), 'Unexpected file type: ' + relative);
-        result.set(relative, {sha256:sha256(readFileSync(absolute)), executable:Boolean(stat.mode & 0o111)});
+        result.set(relative, {sha256:sha256(readRegularFileSync(absolute,{expected:stat})), executable:Boolean(stat.mode & 0o111)});
       }
     }
   };

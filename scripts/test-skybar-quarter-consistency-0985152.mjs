@@ -41,3 +41,9 @@ try{
  assert.match(cockpit,/profileSkyBarBandPoints=profileSkyBarPoints/,'24h sky state shares hourly tooltip data; 90m remains native quarter resolution');
  console.log('MID152: shared quarter-hour renderer; 24h sky follows hourly tooltip contract; explicit null stays missing, absent fields use distinct 55/17/10/19 hourly fallback including gust, pressure 1015 and real zero retained; hourly squares preserved.');
 }finally{rmSync(out,{recursive:true,force:true})}
+
+// Exercise the original 24 viewport/theme/mode fixture cases in real CI.
+// This complements the numerical/missing-data assertions above; none are removed.
+if(process.env.CI==='true'||process.env.MID_BROWSER_QA==='1'){
+ await import('./verify-skybar-quarter-browser-0985152.mjs');
+}

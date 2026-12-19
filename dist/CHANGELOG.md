@@ -1,3 +1,18 @@
+# MID v0.9.85.636
+
+- Fehler aus Wetterdiensten erscheinen als sichere Verfügbarkeitshinweise; Prognosewerte, amtliche Warngebiete und vorhandene Fallbacks bleiben erhalten.
+- DWD-Analyselinks werden eindeutig verarbeitet.
+
+# MID v0.9.85.635
+
+- Höchst- und Tiefsttemperaturen in Widgets stehen lesbarer in zwei Zeilen.
+- Fehlende Temperaturwerte erscheinen eindeutig als „–“; echte Nullwerte und extreme Temperaturen bleiben erhalten.
+- Temperaturfarben, lange Ortsnamen und Exporte werden auf schmalen und breiten Ansichten konsistent geprüft.
+
+# MID v0.9.85.634
+
+- Automatische Darstellungsprüfungen verarbeiten ihre Testdateien und Testdaten über klar begrenzte Schnittstellen.
+
 # MID v0.9.85.633
 
 - Ein neuer lokaler Preflight prüft Voraussetzungen für begrenzte Copilot-Aufgaben, behandelt unklare Kosten oder veraltete Angaben ausdrücklich und startet selbst keine Aufträge.

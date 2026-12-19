@@ -339,3 +339,23 @@ test('promotion trigger schemas cannot downconvert Git-tree evidence into packag
  assert.equal(installerSnapshotEvent({schema:'mid.protected-promotion-trigger.v1',packageSha:SHA}),SHA);
  for(const meta of [{schema:'mid.protected-promotion-trigger.v1',eventSha:c.eventSha,releaseIdentity:c.releaseIdentity},{schema:'mid.protected-promotion-trigger.v2',packageSha:SHA},{schema:'mid.protected-promotion-trigger.v2',eventSha:c.eventSha,releaseIdentity:c.releaseIdentity,packageSha:SHA}])assert.throws(()=>installerSnapshotEvent(meta));
 });
+
+// Fixed rejection codes distinguish the original live-inventory failure class.
+// The API retry policy, completeness and all downstream verification stay unchanged.
+for(const field of ['jobs','artifacts'])for(const [reason,mutate] of [
+ ['COUNT',v=>{v.total_count=0;}],
+ ['ROWS',v=>{delete v[field];}],
+ ['COUNT_MISMATCH',v=>{v.total_count++;}],
+ ['DUPLICATE_ID',v=>{v[field].push(clone(v[field][0]));v.total_count++;}]
+])test('strict inventory rejects '+field+'/'+reason+' with safe attributable code',()=>{
+ const f=fixture();mutate(f.native[field]);
+ assert.throws(()=>inspectInstallerBuildProducer(f.native,ctx),{message:'MID_INSTALLER_REUSE_INVENTORY_'+field.toUpperCase()+'_'+reason});
+});
+test('safe inventory diagnostics preserve complete producer observations and reject invalid counts',()=>{
+ const expected=fixture().o,f=fixture();
+ assert.deepEqual(inspectInstallerBuildProducer(f.native,ctx),expected);
+ for(const field of ['jobs','artifacts'])for(const count of [-1,1.5,'1',100,Number.NaN,Number.POSITIVE_INFINITY]){
+  const bad=fixture();bad.native[field].total_count=count;
+  assert.throws(()=>inspectInstallerBuildProducer(bad.native,ctx),{message:'MID_INSTALLER_REUSE_INVENTORY_'+field.toUpperCase()+'_COUNT'});
+ }
+});

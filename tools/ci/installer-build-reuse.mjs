@@ -54,8 +54,14 @@ export function installerEventSha(c){context(c);return Object.hasOwn(c,'eventSha
 export function installerSnapshotContext(c){context(c);return Object.hasOwn(c,'eventSha')?{eventSha:c.eventSha,releaseIdentity:c.releaseIdentity}:{packageSha:c.packageSha};}
 
 function completeInventory(v,field){
- const a=v?.[field];
- if(!pos(v?.total_count)||v.total_count>=100||!Array.isArray(a)||a.length!==v.total_count||new Set(a.map(x=>x?.id)).size!==a.length)fail('INVENTORY');
+ const kind=field==='jobs'?'JOBS':field==='artifacts'?'ARTIFACTS':null;
+ if(!kind)fail('INVENTORY_FIELD');
+ const a=v?.[field],code='INVENTORY_'+kind;
+ // Preserve every strict gate; report only fixed field/reason codes, never API data.
+ if(!pos(v?.total_count)||v.total_count>=100)fail(code+'_COUNT');
+ if(!Array.isArray(a))fail(code+'_ROWS');
+ if(a.length!==v.total_count)fail(code+'_COUNT_MISMATCH');
+ if(new Set(a.map(x=>x?.id)).size!==a.length)fail(code+'_DUPLICATE_ID');
  return a;
 }
 function successfulStep(job,name){

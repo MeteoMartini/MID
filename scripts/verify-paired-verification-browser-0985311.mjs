@@ -1,3 +1,4 @@
+import {loadFixtureStyles,fixtureRequestHandler} from './lib/browserFixtureAssets.mjs';
 // Real report and React panel with synthetic archived forecasts; no live skill claim.
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
@@ -51,12 +52,7 @@ window.__negativeReports=negativeCases.map(([name,mutate])=>{
 createRoot(document.getElementById('root')).render(<main className="app"><Panel locationKey={key} location={location} days={[]} ensemble={[]} hours={[]}/></main>);`;
 await build({stdin:{contents:entry,loader:'tsx',resolveDir:process.cwd()},outfile:join(out,'qa.js'),bundle:true,jsx:'automatic',format:'iife',define:{'import.meta.env':'{}'},loader:{'.css':'empty'},logLevel:'silent'});
 const sheets=[...readFileSync('src/main.tsx','utf8').matchAll(/import '\.\/([^']+\.css)'/g)].map(m=>m[1]);
-const server=createServer((req,res)=>{const path=req.url.split('?')[0];
- if(path==='/'){res.setHeader('Content-Type','text/html');res.end(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">${sheets.map(s=>`<link rel="stylesheet" href="/src/${s}">`).join('')}<style>body{margin:0;padding:12px}.app{display:block!important;max-width:1100px;margin:auto}</style></head><body><div id="root"></div><script src="/qa.js"></script></body></html>`)}
- else if(path==='/qa.js'){res.setHeader('Content-Type','application/javascript');res.end(readFileSync(join(out,'qa.js')))}
- else if(sheets.includes(path.slice(5))){res.setHeader('Content-Type','text/css');res.end(readFileSync(path.slice(1)))}
- else{res.statusCode=404;res.end()}
-});
+const server=createServer(fixtureRequestHandler({html:`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">${sheets.map(s=>`<link rel="stylesheet" href="/src/${s}">`).join('')}<style>body{margin:0;padding:12px}.app{display:block!important;max-width:1100px;margin:auto}</style></head><body><div id="root"></div><script src="/qa.js"></script></body></html>`,javascript:readFileSync(join(out,'qa.js')),styles:loadFixtureStyles(process.cwd(),sheets)}));
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.MID_BROWSER_EXECUTABLE?{executablePath:process.env.MID_BROWSER_EXECUTABLE}:{})});let cases=0;
 try{

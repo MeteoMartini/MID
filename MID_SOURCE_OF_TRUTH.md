@@ -1,4 +1,49 @@
+# MID v0.9.85.636 · Code-Scanning-Funde beheben und Fehlermeldungen absichern
+
+- Tatsächliche Stable635: Main=mid-stable=Tag6fa46e7eb4d9061faad8439e5fa03e55a05bcc16, Tree335a4499158899c4748b19d6087790f5cf53c650, Installer50470501218/1SUCCESS19PASS/4bedingteSKIP, Release488955508 veröffentlicht2026-12-19T09:38:04Z.
+- Securitydonor1261:e4112df94df357fac6e2ed7d36e229861dae6c18/Treeca8fda57ea93ecd44e3f75c65f02f94ba0bb9746; nativeDraft50467174954/1SUCCESS und volleA/B50467176725/1SUCCESS25/25. Donor bis tatsächlichem Stabletransfer erhalten.
+- Initiale Alertdisposition70offen/106geschlossen →26offen/150geschlossen:41 einzeln geprüfte False Positives sowie3 auf tatsächlicher Stable634 belegte Mitigationen. Einzelnummern/Begründungen in docs/implementation/MID_CODE_SCANNING_2026_12_19.md.
+- MID-Data bleibt unabhängig. Aktuelle Rulesets und Connectorrechte verifiziert; produktive Main-/Stable-Updates weiter ausschließlich über Release-App5059236 und die bestehende autorisierte Kette.
+
+# MID v0.9.85.635 · Widget-Temperaturen klarer und lückentreu darstellen
+
+## P0-Security-Nachfolger auf tatsächlicher Stable .635 vorbereitet · 19.12.2026
+
+- **Stable .635 vollständig veröffentlicht:** Main=mid-stable=Tag `6fa46e7eb4d9061faad8439e5fa03e55a05bcc16`, Tree `335a4499158899c4748b19d6087790f5cf53c650`. Originalinstaller `50470501218/1` SUCCESS (19 PASS/4 bedingte SKIP), unabhängiger Signer, alle zehn Consumer, sämtliche Regressionen, Worker/Pages, Stable und Katalog abgeschlossen; Release `488955508` veröffentlicht 09:38:04Z. Frühere .635-Vorbereitungs-/HOLD-Aussagen unten sind historische Zwischenstände.
+- **Nur Vorbereitung .635→.636:** gesichertes Securitydelta aus #1261, Head `e4112df94df357fac6e2ed7d36e229861dae6c18`/Tree `ca8fda57ea93ecd44e3f75c65f02f94ba0bb9746`, selektiv auf diese tatsächliche Stable übertragen. Worker-Mirrors auf bestehender Version635 aus kanonischen Quellen neu erzeugt; sämtliche Widget-/Reflow-/Textmess-/Vergleichsprojektionskorrekturen der .635 erhalten. Target und Notes vorbereiten keine Veröffentlichung oder Versionsreservierung.
+- **26 Alerts verbleiben bis Produktionsnachweis:** 41 begründete False Positives und drei auf .634 belegte Mitigationen waren bereits disponiert. Donor-Draft50467174954/1 und volle A/B50467176725/1 (25/25) sind historische exakte Donor-QA; auf neuem kombinierten Head frische native Draft-/Source-/A-B-/Signer-/Consumer-/Worker-/Pages-/Daten-Gates erforderlich. Donor #1261 und Owner #490 erst nach nachgewiesenem Stabletransfer/aktuellem Scan vollständig schließen.
+- **Bestehende Leit-Integration:** P0-Security ist nächster fachlicher Kandidat; Audit #1262 bleibt unabhängige Vorbereitung. Genau ein produktiver App-Train, Registrierung/Claim/Ready ausschließlich nach den vorhandenen frischen Queue-/Recheck-Regeln. Fünf unveränderliche Planner-/Observer-Module und normative Release-/ChatGPT-Verträge gegenüber Stable unverändert. MID-Data unabhängig; keine neue Autorität, keine direkten Main-/Stable-Writes, keine Gate-/Review-/Budgetlockerung.
+
+- TatsächlichpromovierteStable6348643147c5970b628db79718eee166a774b328642/Treee930645ed8403c9e4b9edbf2e333d0e42095b108; Originalinstaller50461972196/1SUCCESS19PASS/4bedingteSKIP,Release488897935veröffentlicht2026-12-19T08:08:16Z.
+- Selektive9Blobsaus1257Head79317c6d324944e6ba895a29998ad729b16cbb19, ursprünglicherUmfang1136/1252. Alle9Stable-Preimages633→634unverändert;vollständigerneuerHeadistfrischnativzuqualifizieren. DonorenbistatsächlichemStabletransferoffen.
+
+# MID v0.9.85.634 · Automatische Darstellungsprüfungen absichern
+
+## Aktueller Leitstand19.12.2026 · Stable634 abgeschlossen, Widget635 vorbereitet
+
+- **TatsächlicheStable634veröffentlicht:** Main=mid-stable=Tag8643147c5970b628db79718eee166a774b328642,Treee930645ed8403c9e4b9edbf2e333d0e42095b108; Installer50461972196/1SUCCESS19PASS/4bedingteSKIP,Signer/alle10Consumer/alleRegressionen/Worker/Pages/Stable/Katalog vollständig,Release48889793508:08:16Z. Root50459948790/1undOwnerfreigabetatsächlichbestätigt,1258über6c1eaa54f69803b508e57a2fab9983dbfae6338aintegriert. Ältere.634HOLD-/ausstehendeRoot-/Donor1254-Aussagenunten sind historischeZwischenständeund durchdiesenAbschlussüberholt;Originalfehlversuch50343795849/1bleibtalsHistorieerhalten,keinepermanenteUrsachenheilungbehauptet.
+- Securitydonor1254nachbelegtem7/7Stabletransfergeschlossen;490bleibtbistatsächlicheraktuellerScan-/Alertabnahmeoffen. BestehenderStablepush-CodeQLlauf50463475529 läuft,keinenDoppelstartauslösen. AltDraft612funktionalübernommen,947durchpromoviertenstrengerenRUC-Klassifikatorabgelöst;alteRestoreAusnahmeNICHTimplementiertbehaupten. AlleBranches/Historieerhalten.
+- **NurVorbereitung635:** neunexaktgesicherteWidget-/CSS-/Testblobs1257/1252/1136aufactual634selektivübernehmen;Details docs/releases/MID_RELEASE_NOTES_0.9.85.635.json. Fehlendebleiben„–“,echte0/Extremeerhalten. KeineVersion635promoviert,keineQueue-/Ready-/Claim-/ReleaseautoritätauseinerVorbereitung;frischekombinierteNativeDraft-/Source-/A-B-/Produktionsgatesverpflichtend. NebenWidgetsumfangnurAudit1255alszweiterpfaddisjunkterVorbereitungsfokus. Datenbetriebunabhängig.
+
+
+
+- Promovierte .633 84d74c579c46a5733d7bf568a040bfd9335ac3f0/Tree a59ac252081d2c349e05f8968d289d974358cd7b; Installer50328652465/1 SUCCESS, Release488123514 veröffentlicht15:51:33Z.
+- Selektive sieben Pfade aus #1254 Heada21399780c6a75a36eee6067b246e31c532e05c7/Treef93cbee2a4e428f02f7b4ea8974bb3331dcbae90. Alle sieben Stable-Preimages632→633 unverändert; historischeQA50324654047/1 ersetzt keine neue Abnahme.
+
 # MID v0.9.85.633 · Copilot-Einsatz lokal und kostenbewusst vorprüfen
+
+> .634-Recoveryvorbereitung: eigenständiger inventory634-Ownerpin, exakte Originalidentitäten und unveränderte Pflichtgates; Details in docs/releases/MID_RELEASE_TRAIN_PREPARATION.md. Noch keine Root-Aktivierung oder Veröffentlichung.
+
+## Vorbereitung v0.9.85.634 · Begrenzte Browserfixture-Sicherheitswartung
+
+- **Post-Merge HOLD .634:** Source50339704228/1 SUCCESS13/3 und A/B50339704154/1 SUCCESS25/25 auf Head2e39b5df964d5415c4491915ec4cb46d6781eb64/Treead90acfde9358d9eb8349c80ac3944f48690339b; geschützter Bot50343416058/1 merge7fd5371b4c363fd1238b46fb357f511c05dc1d0f. Originalinstaller50343795849/1 FAILURE12PASS/1FAIL/10SKIP: Core3job155303946691 vor Regression MID_INSTALLER_REUSE_INVENTORY; neun andere Consumer und Signer PASS, kein Deploy/Stable/Katalog. Originalfehlantwort nicht gespeichert, keine Retry-Marker; exakter API-Shape unbekannt. Nur feste unterscheidbare Diagnosecodes ergänzen, sämtliche bisherigen Inventar-/Signatur-/Digest-/Consumer-/Retryregeln erhalten. Dies allein ist kein Ursachenfix oder Recovery-PASS; geschützte genaue Gegenrelease nach unabhängiger Qualifikation/Owner-Pin erforderlich, verbrauchte Claims nicht wiederholen. Stable bleibt .633, Donor1254/Issue490 offen.
+
+- Tatsächliche Stable .633 `84d74c579c46a5733d7bf568a040bfd9335ac3f0`, Tree `a59ac252081d2c349e05f8968d289d974358cd7b`; Originalinstaller50328652465/1 mit Signer, zehn Consumern, Worker/Pages/Stable/Katalog vollständig erfolgreich. Release488123514 seit2026-12-18T15:51:33Z veröffentlicht.
+- Selektive siebenpfadige Komposition aus #1254; sämtliche Preimages632→633 unverändert. Drei testlokale HTTP-Handler nutzen feste vorgeladene Byte-Tabellen, CSS-Blattnamen/realpath-Grenzen geprüft; Fixture-Daten über echten esbuild-JSON-Loader. Alle ursprünglichen Browserloops/Assertions ab try sowie Daten/Budgets/geschützten Planner erhalten; originale24Skybar-Browserfälle zusätzlich an tatsächliches CI gebunden.
+- Fünf neue adversariale Tests nativ bestanden auf .632. Frische kombinierte Draft-/Source-/gegebenenfalls A/B-/Signer-/Consumer-/Produktionsabnahme auf actual .633 erforderlich; historisches PASS ist keine neue Freigabe. #490 erst nach Veröffentlichung und echtem Alertinstanzstatus abschließen, #1254 erst nach Stabletransfer schließen. Keine Dismiss-/Autofix-/Rechteänderung.
+- Vor-Merge-Source50333893552/1 fehlgeschlagen: Kartengruppe3 lief am unveränderten780-s-Schrittbudget aus,8/9 reguläre Fälle PASS,1440/dark/classic unfertig. Gruppe2 schloss sieben Fälle um16:13:31Z ab; genau der vollständige1440/dark/classic-Fall wechselt3→2 (8/8/8 statt8/7/9). Alle24 regulären Fälle, acht Umfeldfälle, separate20Memoryzyklen, GPU-Parallelität, fünf geschützte Planner, Assertions und Budgets unverändert. Frische vollständige Source- und erforderliche native A/B-Abnahme am korrigierten Head; ursprünglicher Fehler und verbrauchter Readyclaim bleiben erhalten. Keine erneute Queue-/Claim-/Producer-Aktivierung.
+- Target .633→.634; Versionsspiegel nur durch bestehenden Installer. Parallel zwei disjunkte Draft-Vorbereitungen auf actual633: frühe Audit-Auswahl #1255/#997 und Widget #1257 aus #1252/#1136; nach neuer Stable erneut qualifizieren. Kein weiterer Ready-/App-Train.
+
 
 - Promovierte .632 020fd3e1de4d42f4b1b7de462ecd34e4bae70611/Tree 04149a1d65407e6ee6ea8607db90c5d1d31045ac; Installer50320664782/1 SUCCESS, Release488069845 veröffentlicht15:10:04Z.
 - Drei exakte fachliche Originalblobs aus gesichertem Donor1161 Head623fa3561581c016706f98afbab97893a1cc0e92 und Vorbereitung1248 Head0343a88f640e425c5387e1003bebce21892ab0d7. Historische .631 Draft50310493965/1 ersetzt keine neue Abnahme.

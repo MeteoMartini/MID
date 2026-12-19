@@ -315,7 +315,7 @@ async function flightCrossSection(u,env){
 
 const DWD_SURFACE_ANALYSIS_PAGE='https://www.dwd.de/DE/leistungen/hobbymet_wk_europa/hobbyeuropakarten.html';
 let dwdSurfaceAnalysisCache={expires:0,value:null};
-function htmlDecode(value){return String(value||'').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'")}
+function htmlDecode(value){const entities={'&amp;':'&','&quot;':'\"','&#39;':"'"};return String(value||'').replace(/&(?:amp|quot|#39);/g,entity=>entities[entity])}
 function absoluteDwdUrl(value,base=DWD_SURFACE_ANALYSIS_PAGE){try{const url=new URL(htmlDecode(value),base);return url.protocol==='https:'&&/(^|\.)dwd\.de$/i.test(url.hostname)?url.toString():''}catch{return''}}
 function dwdAnalysisNominalTime(now=Date.now()){const date=new Date(now),hour=date.getUTCHours();date.setUTCMinutes(0,0,0);if(hour>=12)date.setUTCHours(12);else date.setUTCHours(0);return date.toISOString()}
 async function discoverDwdSurfaceAnalysis(){
