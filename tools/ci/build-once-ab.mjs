@@ -1,3 +1,4 @@
+import {readRegularFile} from '../../scripts/lib/regular-file.mjs';
 // Full same-tree regression A/B pilot. Qualifies real reuse INSIDE this read-only
 // workflow; no test result, production artifact or release gate is reused.
 import {readFile,readdir,lstat,writeFile,realpath,rm,rename,cp,mkdtemp} from 'node:fs/promises';
@@ -73,7 +74,7 @@ export async function activateVerifiedPayload(root,staging,manifest){
  }finally{await rm(privateRoot,{recursive:true,force:true});}
  return {state:'VERIFIED_PAYLOAD_INSTALLED_FOR_REGRESSION',...noAuthority};
 }
-async function json(file,max=8388608){const st=await lstat(file);if(!st.isFile()||st.isSymbolicLink()||st.size<1||st.size>max)fail('UNSAFE_FILE');const bytes=await readFile(file);if(bytes.length!==st.size)fail('CHANGED_FILE');const v=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));if(canonical(v)!==bytes.toString('utf8'))fail('NONCANONICAL_JSON');return {value:v,bytes};}
+async function json(file,max=8388608){const st=await lstat(file);if(!st.isFile()||st.isSymbolicLink()||st.size<1||st.size>max)fail('UNSAFE_FILE');const bytes=await readRegularFile(file,{max,expected:st});if(bytes.length!==st.size)fail('CHANGED_FILE');const v=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));if(canonical(v)!==bytes.toString('utf8'))fail('NONCANONICAL_JSON');return {value:v,bytes};}
 function nativeContext(env){
  if(env.GITHUB_ACTIONS!=='true'||env.GITHUB_REPOSITORY!=='MeteoMartini/MID'||env.GITHUB_REPOSITORY_ID!=='1305110795'||!['ab_regression','ab_acceptance'].includes(env.GITHUB_JOB)||!['pull_request','workflow_dispatch'].includes(env.GITHUB_EVENT_NAME)||!/^MeteoMartini\/MID\/\.github\/workflows\/build-parity-qualification\.yml@refs\/(?:pull\/\d+\/merge|heads\/[A-Za-z0-9._/-]+)$/.test(env.GITHUB_WORKFLOW_REF??'')||![env.GITHUB_SHA,env.GITHUB_WORKFLOW_SHA].every(x=>SHA.test(x??''))||![env.GITHUB_RUN_ID,env.GITHUB_RUN_ATTEMPT].every(x=>/^[1-9]\d*$/.test(x??'')&&Number.isSafeInteger(Number(x)))||execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()!==env.GITHUB_SHA)fail('NATIVE_HOST');
  return {sourceSha:env.GITHUB_SHA,workflowSha:env.GITHUB_WORKFLOW_SHA,runId:Number(env.GITHUB_RUN_ID),attempt:Number(env.GITHUB_RUN_ATTEMPT)};
