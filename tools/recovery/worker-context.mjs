@@ -12,6 +12,7 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 const REPO='MeteoMartini/MID';
 const workerIncidents=[
+ {"pr":1258,"base":"7fd5371b4c363fd1238b46fb357f511c05dc1d0f","stable":"84d74c579c46a5733d7bf568a040bfd9335ac3f0","version":"0.9.85.634","baseVersion":"0.9.85.633","publisher":50343416058,"installer":50343795849,"source":50339704228,"branch":"codex/v0.9.85.634-native-inventory-readback-recovery","workflow":"4db8d3c6c5ef96fa99390c7a94a55d2345f150f3","fileCount":10},
  {pr:1231,base:'8d6421155ac2abccd4d91b953c5f69eede736a46',stable:'4da0832f6d341a9bf1cdba8609dcf317a4027bcc',version:'0.9.85.623',baseVersion:'0.9.85.622',publisher:50091534102,installer:50091752239,source:50088815046,branch:'chatgpt/v0.9.85.623-inventory-recovery',workflow:'4db8d3c6c5ef96fa99390c7a94a55d2345f150f3',fileCount:14},
  {pr:1223,base:'fe5e80c130d42c2bdcc84614b94c1a620e477a2b',stable:'8eb5ac8881bccf33eb3d29a192749906d1659067',
   version:'0.9.85.622',baseVersion:'0.9.85.621',publisher:50003065016,installer:50003224528,source:50001671348,
@@ -111,7 +112,7 @@ function browserRecoveryRead(api,m,incident,synthetic){
 }
 function pins(m){
  const record=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url),'utf8'));
- return m.pr===1231?record.inventory623:m.pr===1223?record.targetCapture622:signerQualificationScope(m)?record.signerPredeploy:m.pr===1207?record.browserPredeploy:m.pr===1198?record.independentPages:m.pr===1196?record.independent:record;
+ return m.pr===1258?record.inventory634:m.pr===1231?record.inventory623:m.pr===1223?record.targetCapture622:signerQualificationScope(m)?record.signerPredeploy:m.pr===1207?record.browserPredeploy:m.pr===1198?record.independentPages:m.pr===1196?record.independent:record;
 }
 // Preserve the runner's existing HTTPS transport, never production identity,
 // credentials, Git injection or certificate-verification bypass settings.
@@ -232,8 +233,17 @@ export function verifyInventoryFailureLogs(first,third){
  }
  return {originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false};
 }
+export function verifyInventory634FailureLog(log){
+ const line='2026-12-18T16:59:40.5971922Z MID_INSTALLER_REUSE_INVENTORY';
+ if(typeof log!=='string'||Buffer.byteLength(log)>4*1024*1024||log.split(/\r?\n/).filter(l=>l===line).length!==1)fail('INVENTORY_LOG');
+ return {originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false};
+}
 export async function nativeRecoveryPlan(api,m,host,pr,synthetic,{load=candidate,pinned=pins(m),collect=collectOwnerPremergeABAdmission,signerExpected}={}){
  const incident=workerContext(m);if(!incident)fail('CONTEXT');
+ if(incident.pr===1258){
+  if(typeof api.readBotLog!=='function')fail('INVENTORY_LOG');
+  verifyInventory634FailureLog(await api.readBotLog(155303946691));
+ }
  if(incident.pr===1231){
   if(typeof api.readBotLog!=='function')fail('INVENTORY_LOG');
   verifyInventoryFailureLogs(...await Promise.all([154440755495,154440755583].map(id=>api.readBotLog(id))));
