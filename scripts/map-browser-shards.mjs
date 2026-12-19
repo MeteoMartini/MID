@@ -7,15 +7,15 @@ export function mapBrowserCases(shard=''){
  const group=Number(match[1]);
  // Keep every 6x2x2 browser case; measured CI runtimes require balanced heavy shards.
  const caseGroup=row=>{
-  // Source50333893552/1: 3/3 reached the unchanged780s step cap
-  // after eight regular cases; 1440/dark/classic was unfinished.
-  // 2/3 completed all seven cases by16:13:31Z (~460s including setup).
-  // Move that complete serial desktop case to2/3:8/8/8, not fewer tests.
+  // Source50506867763/1: 2/3 reached the unchanged780s step cap;
+  // 1/3 and3/3 completed in about660s and440s. Exchange the complete
+  // 1024/dark pair (126.4+135.3s, serial) with the390/dark pair
+  // (~60.7s, existing concurrency2). Counts remain8/8/8.
   // Preserve all24 cases, eight surroundings, the separate20-cycle probe,
   // GPU concurrency, three groups and every existing assertion/deadline.
   if(row.width===844)return row.theme==='dark'?2:3;
-  if(row.width===390&&row.theme==='dark')return 3;
-  if(row.width===1024)return row.theme==='light'&&row.design==='classic'?1:2;
+  if(row.width===390&&row.theme==='dark')return 2;
+  if(row.width===1024)return row.theme==='dark'?3:row.design==='classic'?1:2;
   if(row.width===412&&row.theme==='dark')return 1;
   if(row.width===1440)return row.design==='classic'?(row.theme==='light'?1:2):3;
   return MAP_BROWSER_WIDTHS.indexOf(row.width)%3+1;
@@ -50,6 +50,6 @@ export function mapBrowserSurroundingsCases(cases){
  return cases.filter(row=>row.design==='next'&&row.width<1024);
 }
 
-// 18 Dec2026:8/8/8 complete cases; no extra shard, setup or browser run.
-// Do not return any 1024px case to former overloaded 3/3.
+// 19 Dec2026:8/8/8 complete cases; no extra shard, setup or browser run.
+// Allocation follows current same-run timings, not historical case counts.
 // Native requalification and comparable timings are required for a net gain.
