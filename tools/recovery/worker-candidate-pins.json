@@ -780,8 +780,8 @@
     "pr": 1258,
     "baseSha": "7fd5371b4c363fd1238b46fb357f511c05dc1d0f",
     "stableSha": "84d74c579c46a5733d7bf568a040bfd9335ac3f0",
-    "headSha": "64933a1ea62f5d60b3b8b6851246c41b8299f04e",
-    "treeSha": "e6577afa8f6d81fd33be07b604b3144f7587a3d5",
+    "headSha": "d803028cb59dfcf60569fbaf771f8754beb1557f",
+    "treeSha": "6f2d76c0c09eaa44665c21571250735615ebbfcc",
     "files": [
       {
         "path": "tools/ci/installer-build-reuse.mjs",
@@ -797,7 +797,7 @@
       },
       {
         "path": "MID_SOURCE_OF_TRUTH.md",
-        "sha": "b4c9aa4a3cb3dd8d5b2f5a405094813301422750"
+        "sha": "384a51e561a9b04e21ceb864f09030682a1efda2"
       },
       {
         "path": "tools/ci/native-inventory-recovery.mjs",
