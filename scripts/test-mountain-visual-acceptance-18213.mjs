@@ -351,6 +351,7 @@ try{
    const winterStructure=JSON.parse(await evaluate(`JSON.stringify({hourly:Boolean(document.querySelector('.mountain-hourly-grid')),snow:Boolean(document.querySelector('.mountain-hourly-snow-summary')),extra:document.querySelectorAll('.mountain-peak-indicators>article').length})`));
    assert.ok(winterStructure.hourly&&winterStructure.snow,'Winterprofil muss Stundenraster und Schnee-Zusammenfassung zeigen.');
    assert.ok(winterStructure.extra>0,'Weitere Bergstations-Kennwerte müssen im Winterprofil erhalten bleiben.');
+   await waitForValue('Qualifizierte alpine Stationswetterwerte',`document.querySelector('.mountain-station-weather')?.textContent||''`,value=>value.includes('ALBINA')&&value.includes('Windmaximum'));
    const beforeSummer=await mountainSeasonDiagnostic(),beforeSummerCore=await mountainFixtureCoreCount();
    await clickButtonContaining('.mountain-season-control button','Sommer');
    const immediatelyAfterSummer=await mountainSeasonDiagnostic();
@@ -360,6 +361,7 @@ try{
     const finalState=await mountainSeasonDiagnostic();
     throw new Error(`${error.message} Saison-Diagnose: ${JSON.stringify({beforeSummer,immediatelyAfterSummer,finalState,browserErrors:browserErrors.slice(-8)})}`);
    }
+   assert.ok(await evaluate(`Boolean(document.querySelector('.mountain-station-weather'))`),'Sommerprofil behält echte Stationswetterwerte ohne Winterschneeblock.');
    const summerState=await mountainSeasonDiagnostic();
    assert.equal(summerState.buttons.find(button=>button.label==='Sommer')?.pressed,'true','Sommer-Profil muss als aktiv ausgezeichnet sein.');
    const afterSummerCore=await mountainFixtureCoreCount();
@@ -380,6 +382,14 @@ try{
    const selected=JSON.parse(await evaluate(`JSON.stringify({name:document.querySelector('.mountain-hourly-heading>span>strong')?.textContent.trim()||'',temperature:document.querySelector('.mountain-hourly-temperature-row td strong')?.textContent.trim()||''})`));
    assert.ok(selected.temperature.includes(temp),`${label}: erwartete eigene Fixture-Temperatur mit ${temp} °C, erhalten ${JSON.stringify(selected)}.`);
    selectedStations.push(selected);
+   const obs=JSON.parse(await evaluate(`JSON.stringify({snow:[...document.querySelectorAll('.mountain-hourly-snow-summary>span')].map(node=>node.textContent.trim()),context:document.querySelector('.mountain-hourly-snow-summary>small')?.textContent||'',weather:document.querySelector('.mountain-station-weather')?.textContent||'',links:[...document.querySelectorAll('.mountain-station-measurements a')].map(node=>node.href)})`));
+   assert.ok(obs.snow.includes(label==='Tal'?'Schneedecke gemessen 0 cm':label==='Mitte'?'Schneedecke gemessen –':'Schneedecke gemessen 136 cm'),`${label}: gemessene Schneedecke nicht eindeutig: ${JSON.stringify(obs)}`);
+   assert.ok(obs.snow.includes(label==='Tal'?'Schneedecke Modell 12 cm':label==='Mitte'?'Schneedecke Modell 34 cm':'Schneedecke Modell 58 cm'),`${label}: Modellschneedecke muss getrennt bleiben.`);
+   assert.ok(obs.weather.includes('Feuchte 0 %')&&obs.weather.includes('Wind 0')&&obs.weather.includes('Windmaximum')&&obs.weather.includes('ungeprüfte Rohdaten'),`${label}: Wetterstationswerte/Null/Provenienz fehlen: ${JSON.stringify(obs)}`);
+   assert.ok(obs.links.includes('https://creativecommons.org/licenses/by/4.0/'), 'Messwertlizenz fehlt');
+   if(label==='Mitte')assert.ok(obs.context.includes('nicht diese Höhenstufe')&&obs.context.includes('120 cm')&&obs.context.includes(String(mountain.middleElevation+410)),'Kontextstation darf nicht als Messung der Zielhöhe dargestellt werden.');
+   else assert.ok(obs.context.includes('Schneedeckenänderung 24 h:')&&obs.context.includes('(kein Neuschnee)'),'HS-Änderung ist nicht modellierter Neuschnee.');
+
    if(label==='Mitte'){
     await clickAt('.mountain-day-toggle:not(:disabled)',0);
     await waitForValue('Mittelstations-Intervalle mit fehlendem Niederschlag',`document.querySelectorAll('.mountain-period-card').length`,value=>value>0);
@@ -500,6 +510,8 @@ try{
      const snow=[...document.querySelectorAll('.mountain-day-snow-value>strong')].map(node=>node.textContent.trim()),sun=[...document.querySelectorAll('.mountain-day-sunshine>b')].map(node=>node.textContent.trim()),labels=rows.map(button=>button.querySelector('.mountain-day-date>b')?.textContent.trim()||''),weekdays=labels.filter(label=>weekdayNames.has(label)).length;
      return JSON.stringify({rowCount:rows.length,rowInfo,snow,sun,weekdays});
     })()`));
+    const stationGeometry=JSON.parse(await evaluate(`JSON.stringify([...document.querySelectorAll('.mountain-station-measurements')].map(node=>({client:node.clientWidth,scroll:node.scrollWidth,left:node.getBoundingClientRect().left,right:node.getBoundingClientRect().right,width:innerWidth,visible:node.getClientRects().length>0})))`));
+    assert.ok(stationGeometry.length>=2&&stationGeometry.every(row=>row.visible&&row.scroll<=row.client+1&&row.left>=-1&&row.right<=row.width+1),`${viewport.label} · ${theme}: Stationsmesswerte überschreiten Breite: ${JSON.stringify(stationGeometry)}`);
     assert.ok(summaryPresentation.rowCount>=7,`${viewport.label} · ${theme}: Tageswerte für sieben Prognosetage fehlen.`);
     assert.ok(summaryPresentation.weekdays>=5,`${viewport.label} · ${theme}: Vollständige Wochentagsnamen fehlen (${summaryPresentation.weekdays}).`);
     assert.ok(summaryPresentation.rowInfo.every(row=>!row.horizontalOverflow&&!row.weekdayOverflow&&!row.ellipsis&&!row.overlaps),`${viewport.label} · ${theme}: Geschlossene Tageszeile ist abgeschnitten, horizontal breiter als ihr Container oder überlappt: ${JSON.stringify(summaryPresentation.rowInfo)}.`);

@@ -46,3 +46,11 @@
 .mountain-snow-light{background:color-mix(in srgb,#70b9d9 10%,var(--surface))}
 .mountain-snow-moderate{background:color-mix(in srgb,#70a6dc 16%,var(--surface))}
 .mountain-snow-heavy{background:color-mix(in srgb,#7f8cdb 22%,var(--surface))}
+/* Observation metadata is essential, not a tooltip-only label. Long station names
+   and source attribution must remain readable at narrow widths / increased text size. */
+.mountain-station-measurements{min-width:0;font-size:.75rem;line-height:1.45}
+.mountain-station-measurements>span{display:inline;min-width:0;max-width:100%;overflow-wrap:anywhere}
+.mountain-station-measurements>small{width:100%;min-width:0;margin-inline-start:0;font-size:.75rem;overflow-wrap:anywhere}
+.mountain-station-measurements a{color:inherit;text-decoration:underline;text-underline-offset:.14em}
+.mountain-station-weather{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;padding:9px 11px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--muted)}
+.mountain-station-weather b{color:var(--text)}

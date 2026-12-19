@@ -72,7 +72,7 @@ const {build}=await import('esbuild');
 const snowBundle=await build({stdin:{contents:"export {validatedGeoSphereSnowMeasurement} from './mountainSnowObservation';",loader:'ts',resolveDir:new URL('src/',root).pathname},bundle:true,write:false,platform:'node',format:'esm'});
 const {validatedGeoSphereSnowMeasurement:parseSnow}=await import('data:text/javascript;base64,'+Buffer.from(snowBundle.outputFiles[0].text).toString('base64'));
 const snowNow=Date.parse('2026-11-01T06:00:00Z');
-const snowRow={available:true,valueCm:0,stationId:'AT-1',stationName:'Berg',stationElevation:1500,distanceKm:5,heightDifferenceM:100,observedAt:'2026-11-01T05:00:00Z',provider:'GeoSphere Austria'};
+const snowRow={available:true,valueCm:0,stationId:'AT-1',stationName:'Berg',stationElevation:1500,distanceKm:5,heightDifferenceM:100,observedAt:'2026-11-01T05:00:00Z',provider:'GeoSphere Austria / TAWES',parameter:'SCHNEE',rawUnit:'cm',qcLabel:'Rohdaten, nicht qualitätsgeprüft'};
 let snowCases=0;
 const snowGood=(row,value)=>{assert.equal(parseSnow(row,1400,snowNow)?.valueCm,value);snowCases++};
 const snowBad=(row,elevation=1400)=>{assert.equal(parseSnow(row,elevation,snowNow),undefined);snowCases++};
@@ -87,3 +87,61 @@ snowBad({...snowRow,observedAt:'invalid'});snowBad({...snowRow,valueCm:0},NaN);
 snowGood({...snowRow,observedAt:'2026-11-01T06:15:00Z'},0);
 assert.equal(snowCases,32,'Original Snow-Provider-Edge-Case-Matrix fehlt');
 console.log('GeoSphere Original-NoData/Null/0/Height/UTC: '+snowCases+' dynamische Fälle erfolgreich.');
+
+ // Native TAWES evidence: old alias/unit/implicit time is not a qualified measurement.
+const nativeBad=[
+ ['observedAt','2026-11-01T05:00:00'],['observedAt','2026-11-01 05:00:00Z'],['observedAt','2026-11-01T05:00:00+00:00'],['observedAt','2026-11-01T05:00:00.0000Z'],['observedAt','2026-10-32T05:00:00Z'],['observedAt','2026-11-01T05:60:00Z'],['observedAt','2026-11-01T05:00:60Z'],['observedAt','2026-11-01T24:00:00Z'],['observedAt','2026-11-01T02:59:59Z'],['observedAt','2026-11-01T06:15:01Z'],['observedAt',null],['observedAt',123],
+ ['parameter',undefined],['parameter','HS'],['parameter','SH'],['parameter','SNOW_DEPTH'],['parameter','snowfall'],['parameter',null],['rawUnit',undefined],['rawUnit','m'],['rawUnit','mm'],['rawUnit','CM'],['rawUnit',null],['qcLabel',undefined],['qcLabel','qualitätsgeprüft'],['qcLabel',null]
+];
+for(const [key,value] of nativeBad)assert.equal(parseSnow({...snowRow,[key]:value},1400,snowNow),undefined,key+' '+String(value));
+for(const observedAt of ['2026-11-01T03:00:00Z','2026-11-01T05:00:00Z','2026-11-01T05:00:00.0Z','2026-11-01T05:00:00.00Z','2026-11-01T05:00:00.123Z','2026-11-01T06:15:00Z'])for(const valueCm of [0,42.5,1000]){const result=parseSnow({...snowRow,observedAt,valueCm},1400,snowNow);assert.equal(result?.valueCm,valueCm);assert.equal(result?.parameter,'SCHNEE');assert.equal(result?.rawUnit,'cm');assert.equal(result?.qcLabel,'Rohdaten, nicht qualitätsgeprüft');assert.match(result?.provider??'',/Rohdaten, nicht qualitätsgeprüft/)}
+assert.equal(parseSnow({...snowRow,observedAt:'2026-02-29T00:00:00Z'},1400,Date.parse('2026-03-01T01:00:00Z')),undefined);
+assert.equal(parseSnow({...snowRow,observedAt:'2026-10-31T24:00:00Z'},1400,Date.parse('2026-11-01T01:00:00Z')),undefined);
+console.log('Native TAWES source, unit, raw QC and UTC calendar evidence passed.');
+
+
+/** MID #510: actual worker snow parser, with readback-derived GeoSphere TAWES fixtures (2026-12-07). */
+const tawesWorker=await readFile(new URL('worker-src/00-core-observations.js',root),'utf8');
+const tawesStart=tawesWorker.indexOf('function geoSphereSnowSample('),tawesEnd=tawesWorker.indexOf('\nasync function geoSphereSnowMeasurement(',tawesStart);
+assert.ok(tawesStart>=0&&tawesEnd>tawesStart,'Production TAWES snow parser missing');
+const tawesContext={Date,Number,Array};
+vm.runInNewContext(tawesWorker.slice(tawesStart,tawesEnd)+'\nglobalThis.parse=geoSphereSnowSample;',tawesContext);
+function runTawesFixtureTests(parse,eq){
+ const now=Date.parse('2026-12-07T22:49:50Z'),time='2026-12-07T22:40+00:00',older='2026-12-07T22:30+00:00';
+ const raw=times=>({type:'FeatureCollection',timestamps:times}),feature=(values,unit='cm')=>({properties:{parameters:{SCHNEE:{name:'Schneehöhe',unit,data:values}}}});
+ let n=0;const check=(times,values,expected,unit='cm',at=now)=>{eq(parse(raw(times),feature(values,unit),at)?.valueCm,expected);n++};
+ check([time],[53],53);check([time],[38],38);check([time],[null],undefined);check([time],[0],0);check([time],[40.7],40.7);
+ for(const v of [undefined,'0','53',false,true,[],{},NaN,Infinity,-Infinity,-1,1001])check([time],[v],undefined);
+ check([time],[53],undefined,'m');check([time],[53],undefined,'mm');check([time],[53],undefined,'');
+ check([older,time],[53,null],undefined);check([older,time],[null,0],0);check([older,time],[null,53],53);check([older,time],[53],undefined);check([time],[53,0],undefined);
+ check([time,time],[53,0],undefined);check([time,older],[53,0],undefined);check([],[],undefined);
+ for(const t of ['2026-12-07T22:40','2026-02-29T22:40Z','2026-12-07T24:00Z','2026-12-07T22:60Z','2026-12-07T22:40+19:00','garbage',null,1796670000])check([t],[53],undefined);
+ check(['2026-12-07T19:49:50Z'],[53],53);check(['2026-12-07T19:49:49Z'],[53],undefined);check(['2026-12-07T23:04:50Z'],[53],53);check(['2026-12-07T23:04:51Z'],[53],undefined);
+ check(['2026-12-07T23:40+01:00'],[53],53);check([time],[53],undefined,'cm',NaN);
+ eq(parse(raw([time]),feature([53]),now)?.observedAt,'2026-12-07T22:40:00.000Z');n++;
+ eq(parse(raw([time]),{},now),undefined);n++;
+ return n;
+}
+assert.equal(runTawesFixtureTests(tawesContext.parse,(actual,expected)=>assert.equal(actual,expected)),44);
+const tawesMeasurementEnd=tawesWorker.indexOf('\nasync function weatherUndergroundRows(',tawesEnd);
+assert.ok(tawesMeasurementEnd>tawesEnd);
+const tawesMeasurementSource=tawesWorker.slice(tawesEnd,tawesMeasurementEnd);
+assert.match(tawesMeasurementSource,/searchParams\.set\('parameters','SCHNEE'\)/);
+assert.doesNotMatch(tawesMeasurementSource,/geoSphereLast\(|geoSphereParam\(|SNOW_DEPTH/);
+for(const mirror of ['worker.js','worker/metar-proxy.js'])assert.ok((await readFile(new URL(mirror,root),'utf8')).startsWith(tawesWorker),'Worker aggregate drift: '+mirror);
+console.log('MID #510 original TAWES sample decoder: 44 cases and mirror checks.');
+
+/** Snow-specific metadata/query admission must not coerce absent input to zero. */
+const snowNumericSource=tawesWorker.split('\n').find(line=>line.startsWith('function geoSphereSnowNumeric('));
+assert.ok(snowNumericSource);
+const snowNumericContext={Number};
+vm.runInNewContext(snowNumericSource+'\nglobalThis.parse=geoSphereSnowNumeric;',snowNumericContext);
+for(const bad of [null,undefined,'',' ','\t',false,true,[],[1],{},NaN,Infinity,-Infinity,'NaN','0x10','1,2','1m',' 0'])assert.equal(snowNumericContext.parse(bad),undefined);
+for(const [raw,want] of [[0,0],['0',0],[-400,-400],['-400',-400],['2864.5',2864.5],['1e2',100],['.5',.5]])assert.equal(snowNumericContext.parse(raw),want);
+assert.match(tawesMeasurementSource,/st\.snowGeometryQualified===true/);
+assert.match(tawesMeasurementSource,/typeof elevation==='number'&&Number\.isFinite\(elevation\)/);
+const snowRouter=await readFile(new URL('worker-src/40-aviation-router.js',root),'utf8');
+assert.ok(snowRouter.includes("geoSphereSnowMeasurement(lat,lon,geoSphereSnowNumeric(u.searchParams.get('elevation')))"));
+
+const {verifyMountainAlpineObservations}=await import('./lib/verify-mountain-alpine-observations.mjs');
+console.log('MID ALBINA + strict native accumulation/source-time/unit assertions: '+await verifyMountainAlpineObservations(root));

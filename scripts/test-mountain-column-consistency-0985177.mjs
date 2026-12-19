@@ -8,7 +8,8 @@ const context={URLSearchParams,AbortController,DOMException,setTimeout,clearTime
  const q=new URL(url).searchParams;requests.push(q);const lat=q.get('latitude').split(','),lon=q.get('longitude').split(','),elev=q.get('elevation').split(',');
  return{ok:true,json:async()=>lat.map((v,i)=>({latitude:Number(v),longitude:Number(lon[i]),elevation:elev[0]==='nan'?400:Number(elev[i]),timezone:'UTC',utc_offset_seconds:0,current:{},hourly:{time:times,temperature_2m:times.map(()=>5),freezing_level_height:times.map(()=>3000),snowfall_height:times.map(()=>2400),temperature_850hPa:times.map(()=>5),geopotential_height_850hPa:times.map(()=>1500)}}))};
 }};
-vm.createContext(context);vm.runInContext(stripTypeScriptTypes(source.replace(/^import .*;?$/gm,'').replace(/export /g,'')),context);
+const observations=fs.readFileSync('src/mountainSnowObservation.ts','utf8');
+vm.createContext(context);vm.runInContext(stripTypeScriptTypes(observations.replace(/export /g,'')+'\n'+source.replace(/^import .*;?$/gm,'').replace(/export /g,'')),context);
 for(const missing of [null,undefined,'']){
  assert.ok(Number.isNaN(context.dwdSnowfallLimit({temperature850:missing,geopotentialHeight850:missing,freezingLevelHeight:missing})));
  assert.equal(context.dwdSnowfallLimit({temperature850:missing,geopotentialHeight850:1500,freezingLevelHeight:3000}),3000-2/.0065);
@@ -39,6 +40,18 @@ assert.strictEqual(summer.levels,winter.levels,'Meteorological source levels mus
 assert.ok(summerUpdates.every(f=>f.season==='summer'),'Late enrichment must not restore the winter presentation in summer mode');
 await new Promise(resolve=>setImmediate(resolve));
 assert.ok(summerUpdates.every(f=>f.season==='summer'),'Async enrichment must retain the requesting season');
+// Actual cache replay for weather-only observations; no snow measurement at this station.
+const originalWorker=context.fetchWorkerJson;
+context.fetchWorkerJson=async(_mode,target)=>({schema:'mid-mountain-observations-v1',weather:{stationId:'QA-weather-only',stationName:'QA Wetterstation',stationElevation:target.elevation,lat:target.lat,lon:target.lon,distanceKm:0,heightDifferenceM:0,observedAt:new Date().toISOString(),provider:'ALBINA / Lawinen.report',operator:'LWD Tirol',qcLabel:'Rohdaten, nicht qualitätsgeprüft',temperatureC:0,windKmh:0}});
+const weatherLoc={...loc,latitude:loc.latitude+.02},weatherUpdates=[];
+await context.mountainSportsForecast(weatherLoc,{...config,season:'winter'},undefined,update=>weatherUpdates.push(update));
+await new Promise(resolve=>setImmediate(resolve));
+assert.ok(weatherUpdates.some(update=>update.enrichment==='snow-measurements'&&update.status==='ready'));
+const replayUpdates=[],replay=await context.mountainSportsForecast(weatherLoc,{...config,season:'summer'},undefined,update=>replayUpdates.push(update));
+assert.ok(replay.levels.every(level=>level.weatherMeasurement?.temperatureC===0&&Number.isNaN(level.measuredSnowDepthCm)));
+assert.ok(replayUpdates.some(update=>update.enrichment==='snow-measurements'&&update.status==='ready'),'Weather-only cache replay must preserve ready status');
+context.fetchWorkerJson=originalWorker;
+
 // An old, aborted winter enrichment may finish after a new summer request.
 // The newly observed async forecast must still carry the summer projection.
 const originalFetch=context.guardedOpenMeteoFetch;
