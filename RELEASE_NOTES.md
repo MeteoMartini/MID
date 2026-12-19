@@ -1,3 +1,8 @@
+# MID v0.9.85.636
+
+- Fehler aus Wetterdiensten erscheinen als sichere Verfügbarkeitshinweise; Prognosewerte, amtliche Warngebiete und vorhandene Fallbacks bleiben erhalten.
+- DWD-Analyselinks werden eindeutig verarbeitet.
+
 # MID v0.9.85.635
 
 - Höchst- und Tiefsttemperaturen in Widgets stehen lesbarer in zwei Zeilen.

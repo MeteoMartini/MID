@@ -1,3 +1,10 @@
+# MID v0.9.85.636 · Code-Scanning-Funde beheben und Fehlermeldungen absichern
+
+- Tatsächliche Stable635: Main=mid-stable=Tag6fa46e7eb4d9061faad8439e5fa03e55a05bcc16, Tree335a4499158899c4748b19d6087790f5cf53c650, Installer50470501218/1SUCCESS19PASS/4bedingteSKIP, Release488955508 veröffentlicht2026-12-19T09:38:04Z.
+- Securitydonor1261:e4112df94df357fac6e2ed7d36e229861dae6c18/Treeca8fda57ea93ecd44e3f75c65f02f94ba0bb9746; nativeDraft50467174954/1SUCCESS und volleA/B50467176725/1SUCCESS25/25. Donor bis tatsächlichem Stabletransfer erhalten.
+- Initiale Alertdisposition70offen/106geschlossen →26offen/150geschlossen:41 einzeln geprüfte False Positives sowie3 auf tatsächlicher Stable634 belegte Mitigationen. Einzelnummern/Begründungen in docs/implementation/MID_CODE_SCANNING_2026_12_19.md.
+- MID-Data bleibt unabhängig. Aktuelle Rulesets und Connectorrechte verifiziert; produktive Main-/Stable-Updates weiter ausschließlich über Release-App5059236 und die bestehende autorisierte Kette.
+
 # MID v0.9.85.635 · Widget-Temperaturen klarer und lückentreu darstellen
 
 ## P0-Security-Nachfolger auf tatsächlicher Stable .635 vorbereitet · 19.12.2026
