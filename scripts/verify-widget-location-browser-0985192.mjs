@@ -18,7 +18,10 @@ const measureTemperatureText=groups=>{
  return groups.map(group=>[...group.children].map(element=>{
   const label=element.querySelector('[aria-hidden=true]'),range=document.createRange();range.selectNodeContents(label);
   const bounds=element.getBoundingClientRect(),ink=range.getBoundingClientRect(),style=getComputedStyle(element);
-  const contained=range.getClientRects().length===1&&ink.left>=bounds.left-1&&ink.right<=bounds.right+1;
+  // React may emit arrow, separator and value as separate text nodes on one physical line.
+  const runs=[...range.getClientRects()].filter(rect=>rect.width>0&&rect.height>0),overlap=runs.length?Math.min(...runs.map(r=>r.bottom))-Math.max(...runs.map(r=>r.top)):0;
+  const oneLine=runs.length>0&&overlap>=Math.min(...runs.map(r=>r.height))*.5;
+  const contained=oneLine&&ink.left>=bounds.left-1&&ink.right<=bounds.right+1;
   let contrast=null;if(element.classList.contains('widget-temp-ecmwf')){const a=rgb(style.color),b=rgb(style.backgroundColor),l1=luminance(a),l2=luminance(b);contrast=a[3]===255&&b[3]===255?(Math.max(l1,l2)+.05)/(Math.min(l1,l2)+.05):0;}
   return{label:label.textContent,contained,contrast};
  }));
@@ -28,6 +31,12 @@ async function verifyTemperatureText(page,expectedCount){
  if(results.length!==expectedCount||results.some(group=>group.length!==2||group.some(item=>!item.contained||(item.contrast!==null&&item.contrast<4.5))))throw Error('Widget temperature text clipping/contrast: '+JSON.stringify(results));
 }
 try{const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+// Calibrate on real DOM text fragments; keep rejection of actual wrapping and clipping.
+await page.setContent('<style>.widgettemps>strong{display:block;width:120px;font:26px/1.2 sans-serif}.wrap>strong{width:24px;overflow-wrap:anywhere}.clip>strong{width:24px;white-space:nowrap}</style><div class="widgettemps pass"><strong><span aria-hidden="true"></span></strong></div><div class="widgettemps wrap"><strong><span aria-hidden="true"></span></strong></div><div class="widgettemps clip"><strong><span aria-hidden="true"></span></strong></div><div class="widgettemps lowcontrast"><strong class="widget-temp-ecmwf" style="color:#777;background:#fff"><span aria-hidden="true"></span></strong></div>');
+await page.locator('.widgettemps [aria-hidden=true]').evaluateAll(labels=>{for(const label of labels)label.append(document.createTextNode('↑'),document.createTextNode(' '),document.createTextNode('-22°'));});
+const controls=await page.locator('.widgettemps').evaluateAll(measureTemperatureText);
+if(controls.length!==4||!controls[0][0].contained||controls[1][0].contained||controls[2][0].contained||!controls[3][0].contained||!(controls[3][0].contrast<4.5))throw Error('Widget text measurement calibration: '+JSON.stringify(controls));
+
 for(const width of [320,360,393,768,1024,1440])for(const theme of ['light','dark'])for(const location of [0,1,2])for(const profile of [0,1]){
  await page.setViewportSize({width,height:1000});await page.setContent(`<html data-mid-design='next' data-theme='${theme}'><meta name='viewport' content='width=device-width,initial-scale=1'><style>${css}</style><body><div id='root'></div></body></html>`);await page.addScriptTag({content:bundle.outputFiles[0].text});await page.evaluate(([i,p,t])=>window.renderQA(i,p,t),[location,profile,theme]);await page.waitForSelector('.weatherwidget>header');
  const header=page.locator('.weatherwidget>header');if(await header.count()!==1||!await header.isVisible())throw Error('Missing or duplicate export header');
@@ -45,3 +54,4 @@ for(const count of [3,4,5,6,7])for(const theme of ['light','dark']){
  const headerInside=await page.locator('.weatherwidget>header').evaluate(el=>{const a=el.getBoundingClientRect(),b=el.closest('.weatherwidget').getBoundingClientRect();return a.left>=b.left-1&&a.right<=b.right+1&&el.scrollWidth<=el.clientWidth+1;});if(!headerInside)throw Error('Long location header overflow');
 }
 if(errors.length)throw Error(errors.join('\n'));console.log('Widget location browser: 144 profile/location/theme/viewport combinations plus 10 long-name/3–7-day/opposite-theme cases; actual temperature text bounds and computed colour contrast.');}finally{await browser.close()}
+
