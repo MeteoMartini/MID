@@ -83,4 +83,3 @@ else{
 
 if(failures.length){console.error('Warnzeit-Datumsprüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 console.log('Warnzeit-Datum geprüft: Warnungen ab morgen tragen Datum; heutige Warnungen bleiben kompakt, Datumswechsel vollständig.');
-
