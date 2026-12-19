@@ -1,0 +1,7 @@
+# MID .538 – unabhängige Build-Paritätsqualifikation (Draft)
+
+Stable .537 `07912ff70252958c83f89598d1126a45dc9b9428`, Installer 46388056747 vollständig success inklusive Katalog. Quelle #1056 `a96adc3209ad229c4e594319ca67c636b39ee1ea`, Draft 46387340217, SHA 46387434514 und Doppelbuild 46387340296 success ausschließlich auf Original-HEAD. Fünf exakte Blobs: `8a3ff7c24c0ae03b988db77f498c3c2ec70649a4`, `8a3ff7c24c0ae03b988db77f498c3c2ec70649a4`, `1fb9bbbf0412690bcac3b2e26cc89b0daf5cb550`, `9e31330c616d4a7b2fb33583f5252a0042de7475`, `e7579fa609e31528f5a1c0f1d7f82b7ea20081b9`. Testaggregator nur Input-Recheck, Identitätsmetadaten, kanonische Eingaben und Transferregressionen; bestehende Source-Gate-Hardcheck-Assertion bleibt unverändert.
+
+Read-only Diagnoseworkflow mit begrenzter Same-run/Attempt-Übertragung, unverändertem kanonischem Build-Input-Resolver, unabhängiger Byteinventur. Keine Ausführung/Veröffentlichung der übertragenen Dateien, keine Signatur-, Reuse- oder Release-Autorität. Produktive Source-/Installer-Gates, Broker-/Review-Fences, Wetterdaten, Warnungen und UI unverändert. #1056 und dessen Wakeup-Folgepatch bleiben erhalten; #526/#983 offen. ICON #1054 held bis fachliche Originaldatenabnahme.
+
+Vor Ready: exakte neue Draft-/SHA-/Review-QA und unabhängiger Doppelbuild samt Transfer-Nachweis. Reguläre vollständige Releasekette. Rückfallreferenz .537 `07912ff70252958c83f89598d1126a45dc9b9428`; keine manuelle Stable-Promotion.

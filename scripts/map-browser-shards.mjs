@@ -7,9 +7,17 @@ export function mapBrowserCases(shard=''){
  const group=Number(match[1]);
  // Keep every 6x2x2 browser case; measured CI runtimes require balanced heavy shards.
  const caseGroup=row=>{
-  if(row.width===844)return row.theme==='dark'&&row.design==='classic'?3:1;
-  if(row.width===1024)return row.design==='next'?2:row.theme==='dark'?1:3;
-  if(row.width===1440)return row.design==='next'?3:row.theme==='dark'?2:1;
+  // Source50333893552/1: 3/3 reached the unchanged780s step cap
+  // after eight regular cases; 1440/dark/classic was unfinished.
+  // 2/3 completed all seven cases by16:13:31Z (~460s including setup).
+  // Move that complete serial desktop case to2/3:8/8/8, not fewer tests.
+  // Preserve all24 cases, eight surroundings, the separate20-cycle probe,
+  // GPU concurrency, three groups and every existing assertion/deadline.
+  if(row.width===844)return row.theme==='dark'?2:3;
+  if(row.width===390&&row.theme==='dark')return 3;
+  if(row.width===1024)return row.theme==='light'&&row.design==='classic'?1:2;
+  if(row.width===412&&row.theme==='dark')return 1;
+  if(row.width===1440)return row.design==='classic'?(row.theme==='light'?1:2):3;
   return MAP_BROWSER_WIDTHS.indexOf(row.width)%3+1;
  };
  return cases.filter(row=>caseGroup(row)===group);
@@ -31,9 +39,17 @@ export function mapBrowserRunPlan(shard=''){
  return groups;
 }
 
-/** Keep all original 20 memory cycles once in 2/3: the observed 3/3 eight-case workload
- * already needs almost the 13-minute CI step budget. No coverage or timeout changes. */
+/** Exactly one existing20-cycle memory probe, always on1/3. */
 export function mapBrowserMemoryProbe(shard=''){
  mapBrowserCases(shard); // reject unknown groups before selecting any work
- return shard===''||shard==='2/3';
+ return shard===''||shard==='1/3';
 }
+
+/** Surroundings uses the next design at every assigned mobile/tablet width. */
+export function mapBrowserSurroundingsCases(cases){
+ return cases.filter(row=>row.design==='next'&&row.width<1024);
+}
+
+// 18 Dec2026:8/8/8 complete cases; no extra shard, setup or browser run.
+// Do not return any 1024px case to former overloaded 3/3.
+// Native requalification and comparable timings are required for a net gain.

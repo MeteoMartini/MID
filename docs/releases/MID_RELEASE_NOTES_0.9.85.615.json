@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "version": "0.9.85.615",
+  "date": "2026-12-15",
+  "title": "Wetterdatenprüfungen gezielter und Release-Prüfungen schlanker ausführen",
+  "external": [
+    "App-Aktualisierungen und unabhängige Wetterdatenprüfungen werden klarer abgegrenzt; meteorologische Prüfungen und Sicherheitsanforderungen bleiben bestehen."
+  ],
+  "internal": [
+    "Beide Source-Originaldatenprüfungen verwenden einen gemeinsamen SHA-gebundenen Änderungsplaner. Nur die reine Änderung der genau bezeichneten vorhandenen regulären Watchdog-README ist von den beiden Originalproben ausgenommen; reale RUC-, Decoder-, Abhängigkeits- und Gate-Änderungen lösen weiterhin die vollständigen Prüfungen aus.",
+    "Der abschließende CI-Revisionsjob installiert keine redundanten Browser- und Python-Testlaufzeiten mehr. Alle zehn Regressionsteile, eigenständiger Build, Abhängigkeitsaudit, Worker-Syntax und Größenbudget bleiben verpflichtend.",
+    "Erstzulassung des Planers erzwingt beide Originalproben. Kein Wechsel der Datenproduzenten-, Signatur-, Consumer-, Deployment- oder Release-Autorität; keine verkürzte Postpromotion-Vollmatrix."
+  ],
+  "sourceOfTruth": [
+    "Vorbereitungsbasis v0.9.85.614 auf Main und mid-stable 8f4f15d8382f4a8604540bfd4fb8992c113df98b. Datenpublisher bleibt getrennt auf MID-Data-Main 2624e07d547db3bfc6b6687eb788186e09d3fe4f.",
+    "Die neue bedingte Originaldaten-Zulassung sowie der Revisionsabschluss gelten erst nach regulärer Promotion; aktive Regeln stehen in docs/releases/MID_RELEASE_TRAIN_PREPARATION.md.",
+    "Aufwandseinsparungen bleiben bis zu vergleichbaren tatsächlichen Original-Run-Belegen ungemessen. Keine Änderung der Wetterwerte, Datenaktualität, wissenschaftlichen Testsemantik oder Sicherheit."
+  ]
+}

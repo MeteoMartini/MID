@@ -1,0 +1,117 @@
+name: MID PR Cleaner Intake (read-only)
+run-name: SHA-/Blob-Pruefung eines MID-PR ohne Schreibzugriff
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 'Bestehende PR-Nummer; nur lesende Aufnahme'
+        type: number
+        required: true
+      lead_pr_number:
+        description: 'Optional: exakt benannte Leit-Chat-Integrations-PR (0 = unbekannt)'
+        type: number
+        default: 0
+
+# Standard read-only PR event. Never grant secrets or write permissions.
+# The workflow is advisory only; checkout executes the immutable Stable code,
+# not event PR code. PR-modified workflow content is never a release gate.
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  intake:
+    # Title/body-only edits cannot change Git identities. Retargets and unknown edits
+    # still run. Job-scoped concurrency prevents skipped edits cancelling real intake.
+    if: github.event_name != 'pull_request' || github.event.action != 'edited' || github.event.changes.base != null || (github.event.changes.title == null && github.event.changes.body == null)
+    concurrency:
+      group: mid-readonly-pr-cleaner-${{ github.event_name }}-${{ github.event.pull_request.number || inputs.pr_number }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    name: Lesende SHA-, Blob-, Peer- und Stable-Eingangspruefung
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Ausschliesslich veroeffentlichten Stable-Code laden
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: mid-stable
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Stable-Verfuegbarkeit und Gleichstand nachweisen
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -f tools/ci/mid-pr-intake.mjs || ! -f tools/ci/test-mid-pr-intake.mjs ]]; then
+            echo "active=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=MID Cleaner wartet::Noch nicht in Stable installiert; kein Intake, keine Freigabe."
+            echo "**WAIT: Cleaner nicht in Stable installiert.** Keine QA-/Release-/Schliessfreigabe." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          checkout_sha="$(git rev-parse HEAD)"
+          main_sha="$(gh api repos/MeteoMartini/MID/git/ref/heads/main --jq .object.sha)"
+          stable_sha="$(gh api repos/MeteoMartini/MID/git/ref/heads/mid-stable --jq .object.sha)"
+          if [[ ! "$main_sha" =~ ^[0-9a-f]{40}$ || ! "$stable_sha" =~ ^[0-9a-f]{40}$ || "$stable_sha" != "$checkout_sha" ]]; then
+            echo "::error title=MID Cleaner Ref-Identitaet::Ungueltige SHA oder Stable-Checkout-Drift."
+            exit 1
+          fi
+          if [[ "$main_sha" != "$stable_sha" ]]; then
+            echo "active=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=MID Cleaner WAIT::Main und Stable divergieren; keine Intake-Aussage."
+            printf '**WAIT: Main/Stable divergieren.** Main: `%s`; Stable: `%s`. Kein Intake, kein Nachweisartefakt, keine Freigabe. Release-Gates bleiben unveraendert.\n' "$main_sha" "$stable_sha" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "active=true" >> "$GITHUB_OUTPUT"
+      - name: Node.js ohne npm-Cache und ohne Fremdcode einrichten
+        if: steps.check.outputs.active == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.5
+          package-manager-cache: false
+      - name: Deterministische Negativtests (nur Stable-Dateien)
+        if: steps.check.outputs.active == 'true'
+        run: node --test tools/ci/test-mid-pr-intake.mjs
+      - name: PR-Metadaten und Git-Blobs ausschliesslich lesen
+        if: steps.check.outputs.active == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MID_CLEANER_PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+          MID_CLEANER_EVENT_HEAD_SHA: ${{ github.event.pull_request.head.sha || '' }}
+          MID_CLEANER_LEAD_PR_NUMBER: ${{ inputs.lead_pr_number || '0' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export MID_CLEANER_CHECKOUT_SHA="$(git rev-parse HEAD)"
+          node tools/ci/mid-pr-intake.mjs > "$RUNNER_TEMP/mid-cleaner-intake.json"
+          node --input-type=module - "$RUNNER_TEMP/mid-cleaner-intake.json" <<'NODE'
+          import {readFileSync,appendFileSync} from 'node:fs';
+          const p=JSON.parse(readFileSync(process.argv[2],'utf8'));
+          const md=[
+            '### MID PR Cleaner – rein lesender SHA-gebundener Handoff',
+            '',
+            `- Stable: \`${p.stableSha}\`; Version: \`${p.version}\``,
+            `- PR #${p.target.number}, HEAD: \`${p.target.headSha}\`, ${p.target.changedFiles} Original-Dateien`,
+            `- Vollstaendig Git-Blob-identisch zu Stable (nur Schliesskandidat): **${p.historicalIntegrationCandidate}**`,
+            `- Abgeglichene offene Peer-PRs: ${p.verifiedPeerCount}; Dateipfad-Ueberschneidungen: ${p.overlaps.length}`,
+            `- Leit-Chat-Kandidat: ${p.leadStatus}`,
+            `- Weitere Pruefungen: ${p.checksRequired.join(', ')||'Leit-Chat-Freigabe weiter erforderlich'}`,
+            '',
+            '**Keine PR-Schliessung, Merge-/Review-/Release-Freigabe, kein Deployment.**',
+            'Der JSON-Artefaktnachweis enthaelt exakte Peer-HEADs, betroffene Pfade und Blob-Relationen.'
+          ].join('\n')+'\n';
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY,md);
+          NODE
+      - name: Beleg ohne Schreibzugriff am Repository sichern
+        if: success() && steps.check.outputs.active == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-readonly-cleaner-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mid-cleaner-intake.json
+          retention-days: 7
+          if-no-files-found: error

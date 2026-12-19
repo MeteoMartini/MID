@@ -12,7 +12,7 @@ const checks=[
  ['selected blue time line remains',source.includes('className="selected-time-line"')],
  ['selected line values use readable theme-adaptive pill component',source.includes('function ProfileSelectedValuePill')&&css.includes('.selected-time-value-pill rect{fill:var(--mg-tooltip)')&&css.includes('var(--mg-tooltip-border)')],
  ['selected line cloud values present',source.includes('className="cloud"')&&source.includes('Wolken ${shortTermCloudLabel')],
- ['selected line temperature values present',source.includes('className="temperature"')&&source.includes('gef.')&&source.includes('Td ${Math.round')],
+ ['selected line temperature values present',source.includes('className="temperature"')&&source.includes('shortTermApparentLabel(profileOverlayVisualPoint.point)')&&source.includes('shortTermApparentValueLabel(profileOverlayVisualPoint.point)')&&source.includes("Td ${formatWeatherValue(profileOverlayVisualPoint.point.dewPoint,'temperature','overview')}")],
  ['selected line precipitation values present',source.includes('className="precipitation"')&&source.includes('probabilityDisplayValue')],
  ['selected line wind values present',source.includes('className="wind"')&&(source.includes('Wind ${wind(selectedVisualPoint.point.wind,unit)}')||source.includes('Wind ${wind(profileOverlayVisualPoint.point.wind,unit)}'))],
  ['selected line pressure values present',source.includes('className="pressure"')&&(source.includes('formatDecimalFixed(selectedVisualPoint.point.pressure,1)')||source.includes('formatDecimalFixed(profileOverlayVisualPoint.point.pressure,1)'))],

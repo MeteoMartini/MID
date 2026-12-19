@@ -18,6 +18,9 @@ try{
  for(const {key,manifest} of CANARY_MANIFEST.candidates)assert.equal(createHash('sha256').update(readFileSync(root+key)).digest('hex'),manifest.encodedSha256);
  console.log('RUC synthetic HTTP canary: shared browser/Worker verifier, 65536 patterns, fixed origin, raw legacy read, cache headers, bounds and fail-closed errors passed.');
 }finally{globalThis.fetch=originalFetch}
+// Mandatory offline run-pinned provider admission regression; no network or publication.
+const {execFileSync:runShadowTests}=await import('node:child_process');
+runShadowTests(process.execPath,['--test','tools/ruc/openmeteo_ruc_single_run_shadow.test.mjs'],{stdio:'inherit',timeout:30000});
 if(process.env.GITHUB_ACTIONS==='true'){
  const {execFileSync}=await import('node:child_process');execFileSync(process.execPath,['scripts/verify-ruc-transport-canary-browser-0985257.mjs'],{stdio:'inherit',timeout:300000});
 }

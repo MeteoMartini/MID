@@ -164,10 +164,10 @@ R2-Bucket, R2-Credentials, Custom Domain oder andere potenziell kostenpflichtige
 - No regular-grid regridding is introduced; the compact lookup preserves the native ICON-D2-RUC triangular grid.
 
 
-## Open-Meteo-Abgrenzung (Stand 02.09.2026)
+## Open-Meteo-Abgrenzung (live geprüft am 22.11.2026)
 
-- Open-Meteo stellt **DWD ICON-D2-RUC derzeit nicht als Forecast-API-Modell bereit**. Die Modell-IDs `icon_d2_ruc` bzw. `dwd_icon_d2_ruc` dürfen deshalb nicht als Open-Meteo-Capability probiert oder als Fallback bezeichnet werden.
-- MID bezieht den echten stündlich initialisierten ICON-D2-RUC/RUC-EPS weiterhin ausschließlich aus dem direkten DWD-Open-Data-Preprocessing über den kanonischen Pages-/optional freigegebenen R2-Pfad bzw. den expliziten Punktadapter.
+- Open-Meteo stellt natives DWD ICON-D2-RUC unter `dwd_icon_d2_ruc_native` bereit. Für das Niederschlagsphasenraster gilt je Zelle die Reihenfolge DWD-Original, ICON-D2-RUC (Open-Meteo), ICON-D2, ICON-EU, ICON Global. Der Providerpfad führt eigene Herkunft und 15-Minuten-Feldzeiten. Modellmetadaten belegen keinen Lauf der einzelnen Forecast-Antwort. Die Aliasnamen `icon_d2_ruc` und `dwd_icon_d2_ruc` sind weiterhin keine freigegebenen Open-Meteo-API-IDs. Der Pfad liefert keine EPS-Wahrscheinlichkeit und zählt nicht als weitere Modellstimme.
+- Die kanonische Stundenfusion bezieht ICON-D2-RUC/RUC-EPS weiterhin aus dem direkten DWD-Open-Data-Preprocessing über den kanonischen Pages-/optional freigegebenen R2-Pfad bzw. den expliziten Punktadapter.
 - Open-Meteo `minutely_15` bleibt dennoch wertvoll und wird als **separater Regional-/Best-Match-Pfad** genutzt: in Mitteleuropa reguläres ICON-D2-15-min (Modelllauf alle 3 h), in Nordamerika HRRR-15-min und im AROME-Gebiet die stündlich aktualisierten AROME-France-(HD)-15-min-Produkte.
 - Reguläres Open-Meteo ICON-D2-15-min ist **kein Ersatz für ICON-D2-RUC** und erhält deshalb keine stündliche Rapid-Refresh-Kennzeichnung. Beide Quellen dürfen innerhalb der DWD-ICON-Familie nicht als unabhängige Stimmen doppelt gewichtet werden.
 - Der generische `/v1/forecast`-Best-Match-Pfad mit `minutely_15` bleibt als breit verfügbarer Kurzfrist-/Fallbackpfad aktiv; die echte DWD-RUC-Kalibrierung hat innerhalb ihres geprüften Gebiets und Horizonts weiterhin Vorrang gemäß diesem Vertrag.
@@ -230,7 +230,7 @@ Das Profil pages-lossless-candidate-v1 darf nur durch das explizite Offline-Werk
 
 ## MID-C47 · v0.9.85.344 · Unveränderliche Übergaben und Wiederzulassung
 
-- Berechnung (`calculate`) und Aufbereitung (`prepare`) besitzen getrennte 45-Minuten-Jobgrenzen. Die Berechnung lädt/dekodiert weiterhin den qualifizierten +0..+27-h-Kern einschließlich nativer EPS; die Aufbereitung behält alle bestehenden Wire-/Native-/Pages-/Rohrollback-/vollständigen Python-/JS-/meteorologischen Codec- und optionalen Kartenprüfungen. Keine Pflichtprüfung wird übersprungen. Der Rohcheckpoint ist nicht veröffentlichbar. Die bereits validierten PMSL-/CLCT-GRIB-Dateien bleiben SHA-gebunden für denselben optionalen Kartenpfad erhalten; auch diese Dateien werden nicht veröffentlicht.
+- Berechnung (`calculate`) und Aufbereitung (`prepare`) bleiben getrennt begrenzt. Seit der unten belegten Laufzeitkalibrierung erhält `calculate` 55 Minuten einschließlich eines strikt auf 50 Minuten begrenzten Download-/Decode-Unterprozesses; `prepare` behält seine 45-Minuten-Jobgrenze. Die Berechnung lädt/dekodiert weiterhin den qualifizierten +0..+27-h-Kern einschließlich nativer EPS; die Aufbereitung behält alle bestehenden Wire-/Native-/Pages-/Rohrollback-/vollständigen Python-/JS-/meteorologischen Codec- und optionalen Kartenprüfungen. Keine Pflichtprüfung wird übersprungen. Der Rohcheckpoint ist nicht veröffentlichbar. Die bereits validierten PMSL-/CLCT-GRIB-Dateien bleiben SHA-gebunden für denselben optionalen Kartenpfad erhalten; auch diese Dateien werden nicht veröffentlicht.
 - Zwischen beiden Jobs wird der vollständige Kern samt Producer-Identität, Quellvertrag und sämtlichen Objekt-SHAs über eine exakte unveränderliche Artefakt-ID mit verpflichtender Digest-Prüfung transportiert. Ein fehlgeschlagener Aufbereitungsjob kann innerhalb der Retention wiederholt werden, ohne die erfolgreiche Berechnung erneut auszuführen. Rohcheckpoint: ein Tag, bestehende vollständig vorbereitete Daten und Rohrollback: zwei Tage.
 - `reuse_run_id` ist eine ausdrücklich gewählte ursprüngliche Producer-Run-ID. Die Wiederverwendung überspringt fachliche Berechnung, GRIB-Download und Nebenprodukt-Neubau vollständig. `force=true` und Wiederverwendung sind widersprüchlich und werden abgewiesen. Ein Replay-Lauf ohne neu erzeugte Original-Artefakte wird nicht als neuer Producer akzeptiert.
 - Zulässige Producer stammen aus demselben geschützten Repository, `main`, dem exakten etablierten RUC-Workflow und `schedule`/`workflow_dispatch`; der ursprüngliche `prepare`-Job muss erfolgreich sein. Daten und Rohrollback werden als eindeutiges, nicht abgelaufenes Artefaktpaar desselben Producer-Versuchs per ID/Digest gebunden. Die Receipt muss zur authentifiziert gelesenen Event-SHA, Run-ID und zum Producer-Versuch passen. Producer-Code und Event müssen als Vorfahren des aktuellen Consumers nachgewiesen werden; bei unzureichender verfügbarer Historie wird fail-closed abgewiesen.
@@ -242,3 +242,54 @@ Das Profil pages-lossless-candidate-v1 darf nur durch das explizite Offline-Werk
 - Der neue aktive Workflow darf den Vertrag nicht aus noch nicht promotetem App-Code ausführen: Fehlt der Handoff-Validator auf dem ausgecheckten Stable während des erstmaligen Releasefensters, bleibt der letzte geprüfte Datensatz erhalten. Der nächste reguläre/watchdog-getriggerte Lauf verwendet den promoteten Vertrag.
 
 Fachliche Nichtänderung: keine Ausweitung über die bereits qualifizierten +27 h, keine Änderung nativer Rapid-/Extremwertachsen, EPS-Werte, Missing-Konventionen, Auflösung oder Decoder-Budgets. Keine unqualifizierte Integration der Drafts #480/#449/#433/#463.
+
+## MID Adaptive Release Pipeline (08.12.2026)
+Die Koordination nach `docs/releases/MID_RELEASE_TRAIN_PREPARATION.md` wahrt den eigenständigen bestehenden Datenaufbereitungs-/Publikationsvertrag, ohne einen zweiten App-Release-Train zu schaffen. RUC-Vorbereitung kann innerhalb vorhandener Guards unabhängig arbeiten; Veröffentlichung bleibt an aktuelles Stable, den bestehenden kurzen Pages-Lock, vollständige Originaldaten-/Byte-/Decoder-/Health-/Frische-/Budgetprüfung und atomare Pointer gebunden. Ein laufender App-Release bleibt für konkurrierende Datenpublikation der vertraglich vorgesehene sichere No-op. Keine zusätzliche Quelle, keine Veränderung meteorologischer Werte, Lizenz-, Daten- oder Budgetgrenzen ohne gesonderte qualifizierte Entscheidung.
+
+
+## Independent public data publication (A + C + D, 13 December 2026)
+
+The staged data-only publication contract is defined in `MID_INDEPENDENT_DATA_PLANE_CONTRACT.md`. Only after its native acceptance and promoted activation may independent RUC data use the separate `MeteoMartini/MID-Data` Pages target/lease, version `ruc-schema-v1` and immutable snapshot/pointer protocol. This mode supersedes the app-shell assembly, idle-Main and shared `mid-pages` requirements for data publication only; it creates no second application release train. Default/legacy and shadow mode retain existing app-site data preservation. No schema label, documentation update or configuration flag alone proves cutover, grants new access, or relaxes scientific, security, cost or release gates.
+
+
+## Belegte Kernlaufzeitkalibrierung · 14.12.2026
+
+Original-Produzent `49320771863/1`, Calculate-Job `151763125875`, ausgeführte
+Stable `fc2a794ebc90781a4543d570c1973ebeb7cb2b16`: Der Unterprozess wurde
+nach exakt 2400.009 Sekunden mit Grund `deadline` und SIGTERM beendet.
+Alle 560 EPS-Dateien, sämtliche zwölf deterministischen Stundenfelder und
+alle drei Rapid-Pflichtfelder waren geladen; der Lauf verarbeitete bereits
+optionale Originalfelder. Es entstand kein zulässiges Datenartefakt.
+Die ursprüngliche 40-Minuten-Grenze erfasst somit einen fortschreitenden
+vollständigen Download als Abbruch, bevor der native Builder beginnen kann.
+
+Ausschließlich dieser Unterprozess erhält vorläufig 50 statt 40 Minuten und
+sein Calculate-Job 55 statt 45 Minuten für Setup, Hashprüfung und Kernübergabe.
+Die zusätzliche, begrenzte Zehn-Minuten-Spanne dient den bereits bestehenden
+Zusatzfeldern, dem nativen Builder und dem Abschluss; sie ist kein Nachweis
+einer schnelleren Datenversorgung. P50/P95 und erfolgreiche Gesamtlaufzeit
+sind für diese Kalibrierung noch n/a und nach echtem Erfolg neu zu messen.
+Downloadparallelität, Wiederholungen, vollständige Datenachsen, Pflicht-/
+Zusatzprodukte, Decoder, Einheiten, Missing, Speicherbudgets, Originalnachweise
+und die Vier-Stunden-Frischegrenze bleiben unverändert. Kein automatischer
+Replay des fehlgeschlagenen Laufs. Eine neue Producer-Qualifikation ist wegen
+des konservativ geänderten Workflow-/Vertragsfingerprints erforderlich.
+Originaltiming-Artefakt `16775912652`, 437 Bytes, SHA-256
+`98711662d01a900009a84e70d050d8ab1a8925ebc5d7b3a7146ce2c5a948c070`.
+
+
+### Source qualification execution window — .610 preparation, 2026-12-14
+
+Original Source 49337209597/1 retained failure after its 20-minute three-run
+step. Its SHA-verified artifact 16782603151 records a complete genuine 15Z
+run taking 937.05 seconds, and a rejected incomplete 16Z pressure-level axis.
+Three complete native runs, at most two isolated worker processes, require
+at least two waves (approximately 31.3 minutes at that observed duration).
+The bounded execution window is therefore 35 minutes, matching the existing
+additional required native codec/contour job. Source job ceiling is 60 minutes
+to retain the separate 15-minute build and eight minutes for setup/iOS/package
+work. This supersedes the older 20/45-minute execution limits in C46 only;
+all three-run, native hourly, physical, bitmap, grid, source, full-map, codec,
+JS, contour and final-gate assertions remain mandatory. No artifact reuse,
+extra worker, missing-data filling or publication permission is introduced.
+P50/P95 remain n/a; timeout is not a measured performance result.

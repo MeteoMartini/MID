@@ -1,5 +1,6 @@
-import {useDisplayPreference,displayBoolean} from './useDisplayPreference';
+import {useDisplayPreference,useRawDisplayPreference,displayBoolean} from './useDisplayPreference';
 import {formatWeatherValue} from './weatherValueFormat';
+import {nativeSubseasonalNumber,hasConsecutiveSubseasonalDates,hasCompleteSubseasonalWeek,aggregateCompleteSubseasonalWeek} from './subseasonalWeekIntegrity';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Cloud,CloudRain,Gauge,Info,RefreshCw,ThermometerSun,Wind as WindIcon} from 'lucide-react';
 import {guardedOpenMeteoFetch} from './openMeteoGuard';
@@ -116,7 +117,7 @@ interface MultiSeriesDefinition{
 const SEASONAL_ENDPOINT='https://seasonal-api.open-meteo.com/v1/seasonal';
 const ENSEMBLE_ENDPOINT='https://ensemble-api.open-meteo.com/v1/ensemble';
 const CLIMATE_ENDPOINT='https://archive-api.open-meteo.com/v1/archive';
-const CACHE_PREFIX='mid:subseasonal-trend:v7';
+const CACHE_PREFIX='mid:subseasonal-trend:v8';
 const CLIMATE_CACHE_PREFIX='mid:subseasonal-climatology:1991-2020:v3';
 const CACHE_MAX_AGE_MS=36*60*60*1000;
 const TREND_SOURCE_TIMEOUT_MS=12000;
@@ -201,37 +202,34 @@ function summarize(samples:number[],modelCount:number):TrendWeekValue|null{
 }
 
 
-function aggregateMember(values:number[],aggregate:MetricAggregate){
-  const valid=finite(values);
-  if(!valid.length)return NaN;
-  return aggregate==='sum'?valid.reduce((sum,value)=>sum+value,0):mean(valid);
-}
-
 function memberSeries(payload:ApiPayload,key:string){
   const members=new Map<number,number[]>();
   const rows=payload.daily??{};
   Object.entries(rows).forEach(([name,value])=>{
     const match=name.match(new RegExp(`^${key}_member(\\d+)$`));
-    if(match&&Array.isArray(value))members.set(Number(match[1]),value.map(entry=>entry===null?Number.NaN:Number(entry)));
+    if(match&&Array.isArray(value))members.set(Number(match[1]),value.map(nativeSubseasonalNumber));
   });
-  const base=Array.isArray(rows[key])?(rows[key] as unknown[]).map(entry=>entry===null?Number.NaN:Number(entry)):[];
+  const base=Array.isArray(rows[key])?(rows[key] as unknown[]).map(nativeSubseasonalNumber):[];
   return members.size?[...members.values()].sort((a,b)=>a.length-b.length):base.length?[base]:[];
 }
 
 function buildWeeks(payload:ApiPayload):TrendWeek[]{
   const time=Array.isArray(payload.daily?.time)?(payload.daily?.time as unknown[]).map(String):[];
   const weeks:TrendWeek[]=[];
-  for(let start=14;start<time.length;start+=7){
-    const end=Math.min(start+6,time.length-1);
-    const dayCount=end-start+1;
+  if(!hasConsecutiveSubseasonalDates(time))return weeks;
+  // Each native member series is parsed once, not repeatedly per week.
+  const seriesByMetric=Object.fromEntries(RAW_METRICS.map(metric=>[metric.id,memberSeries(payload,metric.api)])) as Record<RawMetricKey,number[][]>;
+  for(let start=14;start+7<=time.length;start+=7){
+    if(!hasCompleteSubseasonalWeek(time.slice(start,start+7)))continue;
+    const end=start+6;
     const values=Object.fromEntries(RAW_METRICS.map(metric=>{
-      const memberValues=memberSeries(payload,metric.api)
-        .map(series=>aggregateMember(series.slice(start,end+1),metric.aggregate))
-        .filter(Number.isFinite);
-      return [metric.id,summarize(memberValues,Math.max(1,memberValues.length))] as const;
+      const memberValues=seriesByMetric[metric.id]
+        .filter(series=>series.length===time.length)
+        .map(series=>aggregateCompleteSubseasonalWeek(series,start,metric.aggregate,metric.id))
+        .filter((value):value is number=>value!==null);
+      return [metric.id,summarize(memberValues,memberValues.length)] as const;
     })) as Record<RawMetricKey,TrendWeekValue|null>;
     weeks.push({id:`${time[start]}:${time[end]}`,label:`Tag ${start+1}–${end+1}`,startDate:time[start],endDate:time[end],values});
-    if(dayCount<7)break;
   }
   return weeks;
 }
@@ -307,7 +305,7 @@ async function loadClimateWeeks(location:Location,weeks:TrendWeek[],signal:Abort
   }
   const climateCache=cache;
   if(!climateCache)return [];
-  return weeks.map(week=>{const dates=datesInWeek(week.startDate,week.endDate),values:Partial<Record<RawMetricKey,number>>={};for(const metric of RAW_METRICS){const samples=dates.map(date=>climateCache.values[climateDateKey(date)]?.[metric.id]).filter(Number.isFinite) as number[];if(samples.length)values[metric.id]=metric.aggregate==='sum'?samples.reduce((sum,value)=>sum+value,0):mean(samples)}return{id:week.id,label:week.label,startDate:week.startDate,endDate:week.endDate,values}});
+  return weeks.map(week=>{const dates=datesInWeek(week.startDate,week.endDate),values:Partial<Record<RawMetricKey,number>>={};for(const metric of RAW_METRICS){const samples=dates.map(date=>climateCache.values[climateDateKey(date)]?.[metric.id]).filter(Number.isFinite) as number[];if(samples.length===7)values[metric.id]=metric.aggregate==='sum'?samples.reduce((sum,value)=>sum+value,0):mean(samples)}return{id:week.id,label:week.label,startDate:week.startDate,endDate:week.endDate,values}});
 }
 
 async function fetchEcmwf(latitude:number,longitude:number,signal:AbortSignal,refresh:boolean){
@@ -705,6 +703,10 @@ function metricSelectorFromStorage(stored:string|null):ViewMetric{
   return 'temperature';
 }
 
+/** A missing model is a transient data-availability fallback, never a saved user choice. */
+function parseStoredSubseasonalView(raw:string|null):ModelView|null{return raw==='combined'||raw==='ecmwf-ec46'||raw==='noaa-gefs'?raw:null}
+function availableSubseasonalView(preferred:ModelView,models:readonly TrendModel[]):ModelView{return preferred==='combined'||models.some(model=>model.id===preferred)?preferred:'combined'}
+
 function renderComparisonArticle(metric:ViewMetric,week:TrendWeek,models:TrendModel[],combinedWeek:TrendWeek,climateWeeks:ClimateWeek[],windUnit:WindUnit){
   if(metric==='temperature'){
     const climateMax=climateNumber(climateWeeks,week.id,'temperature_max');
@@ -758,12 +760,7 @@ export default function SubseasonalTrendPanel({location,windUnit='kn'}:{location
   const [metric,setMetric]=useState<ViewMetric>(()=>{
     try{return metricSelectorFromStorage(localStorage.getItem('mid:subseasonal-trend:metric'));}catch{return 'temperature';}
   });
-  const [view,setView]=useState<ModelView>(()=>{
-    try{
-      const stored=localStorage.getItem('mid:subseasonal-trend:view');
-      return stored==='ecmwf-ec46'||stored==='noaa-gefs'?stored:'combined';
-    }catch{return 'combined';}
-  });
+  const [view,setView]=useRawDisplayPreference<ModelView>('mid:subseasonal-trend:view','combined',parseStoredSubseasonalView,String);
   const [infoOpen,setInfoOpen]=useState(false);
   const [anomalyMode,setAnomalyMode]=useDisplayPreference('SubseasonalTrendPanel.anomalyMode',true,displayBoolean);
   const controllerRef=useRef<AbortController|null>(null);
@@ -778,7 +775,6 @@ export default function SubseasonalTrendPanel({location,windUnit='kn'}:{location
       const bundle=await loadTrend(location,controller.signal,refresh);
       if(!controller.signal.aborted){
         setData(bundle);
-        setView(current=>current==='combined'||bundle.models.some(model=>model.id===current)?current:'combined');
       }
     }catch(reason){
       if(!controller.signal.aborted)setError(reason instanceof Error?reason.message:'Witterungstrend konnte nicht geladen werden.');
@@ -790,14 +786,13 @@ export default function SubseasonalTrendPanel({location,windUnit='kn'}:{location
 
   useEffect(()=>{load();return()=>controllerRef.current?.abort();},[load]);
   useEffect(()=>{try{localStorage.setItem('mid:subseasonal-trend:metric',metric);}catch{}},[metric]);
-  useEffect(()=>{try{localStorage.setItem('mid:subseasonal-trend:view',view);}catch{}},[view]);
 
-  const models=data?.models??[];
+  const models=data?.models??[],activeView=availableSubseasonalView(view,models);
   const combined=useMemo(()=>combineWeeks(models),[models]);
-  const selectedModel=view==='combined'?null:models.find(model=>model.id===view)??null;
+  const selectedModel=activeView==='combined'?null:models.find(model=>model.id===activeView)??null;
   const selectedWeeks=selectedModel?.weeks??combined;
   const climateWeeks=data?.climateWeeks??[];
-  const selectedLabel=view==='combined'?'Multi-Modell':selectedModel?.family??'Multi-Modell';
+  const selectedLabel=activeView==='combined'?'Multi-Modell':selectedModel?.family??'Multi-Modell';
   const def=viewMetricDefinition(metric);
   const Icon=def.icon;
   const cacheLabel=data?.cacheStatus==='fresh-cache'?`Cache · ${data.cacheAgeMinutes} min`:data?.cacheStatus==='stale-cache'?`Fallback-Cache · ${data.cacheAgeMinutes} min`:data?.cacheStatus==='mixed-stale'?`teilweise Cache · ${data.cacheAgeMinutes} min`:'';
@@ -819,13 +814,14 @@ export default function SubseasonalTrendPanel({location,windUnit='kn'}:{location
     {!loading&&error?<p className="section-status error">{error}</p>:null}
 
     {!loading&&models.length?<>
+      {view!==activeView?<p className="long-range-info" role="status">Das gespeicherte Modell ist vorübergehend nicht verfügbar. Multi-Modell wird als Ersatz angezeigt; die persönliche Auswahl bleibt erhalten.</p>:null}
       <div className="long-range-controls subseasonal-controls">
         <div className="long-range-model-selector subseasonal-model-selector">
-          <button type="button" className={view==='combined'?'active':''} onClick={()=>setView('combined')}>
+          <button type="button" className={activeView==='combined'?'active':''} onClick={()=>setView('combined')}>
             <b>Multi-Modell</b>
             <small>{models.length} unabhängige Familien</small>
           </button>
-          {models.map(model=><button key={model.id} type="button" className={view===model.id?'active':''} onClick={()=>setView(model.id)}>
+          {models.map(model=><button key={model.id} type="button" className={activeView===model.id?'active':''} onClick={()=>setView(model.id)}>
             <b>{model.family}</b>
             <small>{model.members} Mitglieder{model.weeks.length?` · bis ${formatDate(model.weeks[model.weeks.length-1].endDate)}`:''}</small>
           </button>)}
@@ -844,6 +840,7 @@ export default function SubseasonalTrendPanel({location,windUnit='kn'}:{location
         <p>Temperatur wird konsistent als kombinierte Tmax/Tmin-Grafik gezeigt; Mittelkurven und Unsicherheitsbereiche folgen demselben Farbkonzept wie im 14-Tage-Ensemble. Wind wird als Wochenmittel geführt; nicht belastbar gelieferte Zusatzgrößen werden nicht als eigener Parameter angezeigt.</p>
         <p>Das Klimamittel wird wie im 14-Tage-Ensemble aus der ERA5-Seamless-Reanalyse 1991–2020 am Ort abgeleitet: ERA5-Land für die Landtemperatur, ERA5 für Niederschlag, Luftdruck, Bewölkung und Wind. Alle Größen werden kalendergleich für jeden Wochenblock aggregiert.</p>
         <p>Ab Tag 36 steht derzeit nur EC46 zur Verfügung; der Multi-Modell-Pfad reduziert sich dort automatisch auf die verbleibende Modellfamilie.</p>
+        <p>Nur vollständige Sieben-Tage-Zeiträume fließen in Wochenwerte und Klimavergleich ein. Fehlende Tageswerte bleiben Lücken; die letzten vier EC46-Tage (43–46) werden hier nicht als scheinbar vollständige Woche oder mm/Woche dargestellt.</p>
         <div className="subseasonal-source-list">{models.map(model=><div key={model.id}><b>{model.family}</b><small>{model.members} Mitglieder{model.weeks.length?` · bis ${formatDate(model.weeks[model.weeks.length-1].endDate)}`:''} · {model.gridLabel}{formatModelRun(model.runInitialisationTime)?` · Lauf ${formatModelRun(model.runInitialisationTime)} UTC`:''}</small></div>)}</div>
       </div>:null}
 
@@ -859,13 +856,13 @@ export default function SubseasonalTrendPanel({location,windUnit='kn'}:{location
           <div className="long-range-model-selector"><button type="button" className={anomalyMode?'active':''} aria-pressed={anomalyMode} onClick={()=>setAnomalyMode(true)}>Abweichung & Unsicherheit</button><button type="button" className={!anomalyMode?'active':''} aria-pressed={!anomalyMode} onClick={()=>setAnomalyMode(false)}>Absolute Wochenwerte</button></div>
           {!anomalyMode&&<div className="subseasonal-chart-legend">
             {metric==='temperature'?<>
-              <LegendLine label={view==='combined'?'Multi-Modell-Mittel Tmax':'Ensemble-Mittel Tmax'} color="var(--param-temperature-max)"/>
-              <LegendLine label={view==='combined'?'Multi-Modell-Mittel Tmin':'Ensemble-Mittel Tmin'} color="var(--param-temperature-min)"/>
+              <LegendLine label={activeView==='combined'?'Multi-Modell-Mittel Tmax':'Ensemble-Mittel Tmax'} color="var(--param-temperature-max)"/>
+              <LegendLine label={activeView==='combined'?'Multi-Modell-Mittel Tmin':'Ensemble-Mittel Tmin'} color="var(--param-temperature-min)"/>
               <LegendLine label="Klimamittel Tmax" color="var(--param-temperature-max-climate)" dashed/>
               <LegendLine label="Klimamittel Tmin" color="var(--param-temperature-min-climate)" dashed/>
               <SpreadLegend/>
             </>:<>
-              <LegendLine label={view==='combined'?'Multi-Modell-Mittel':'Ensemble-Mittel'} color="currentColor"/>
+              <LegendLine label={activeView==='combined'?'Multi-Modell-Mittel':'Ensemble-Mittel'} color="currentColor"/>
               <LegendLine label="Klimamittel 1991–2020" color="currentColor" dashed/>
               <SpreadLegend/>
             </>}
@@ -873,7 +870,7 @@ export default function SubseasonalTrendPanel({location,windUnit='kn'}:{location
           {anomalyMode?<WeeklyAnomalyChart weeks={selectedWeeks} climateWeeks={climateWeeks} metric={metric} windUnit={windUnit}/>:metric==='temperature'?<CombinedTrendChart weeks={selectedWeeks} climateWeeks={climateWeeks} series={TEMPERATURE_SERIES} windUnit={windUnit} ariaLabel="Witterungstrend Temperatur mit Tmax und Tmin"/>:<ScalarTrendChart weeks={selectedWeeks} climateWeeks={climateWeeks} metric={metricRawKeys(metric)[0]} windUnit={windUnit}/>}
           <footer>
             <span>Außen P10–P90 · innen P25–P75</span>
-            <span>{view==='combined'?'Modellfamilien gleich gewichtet':'Ensemblemitglieder des gewählten Modells'}</span>
+            <span>{activeView==='combined'?'Modellfamilien gleich gewichtet':'Ensemblemitglieder des gewählten Modells'}</span>
           </footer>
         </article>
       </div>

@@ -12,6 +12,7 @@ export type DwdWarningSample={
  showers?:number;
  snowfall?:number;
  gust?:number;
+ wind?:number;
  windDirection?:number;
  direction?:number;
  code?:number;
@@ -48,18 +49,24 @@ const KMH_PER_KT=1.852;
 const WIND_DIRECTION_ADJECTIVES=['nördlicher','nordöstlicher','östlicher','südöstlicher','südlicher','südwestlicher','westlicher','nordwestlicher'] as const;
 function normaliseWindDirection(value:number){return((value%360)+360)%360}
 function windDirectionAdjective(value:number){return WIND_DIRECTION_ADJECTIVES[Math.round(normaliseWindDirection(value)/45)%8]}
-function circularMeanDirection(values:number[]){
- const finiteValues=values.filter(Number.isFinite).map(normaliseWindDirection);if(!finiteValues.length)return Number.NaN;
- const radians=finiteValues.map(value=>value*Math.PI/180),x=radians.reduce((sum,value)=>sum+Math.cos(value),0),y=radians.reduce((sum,value)=>sum+Math.sin(value),0);if(Math.abs(x)<1e-8&&Math.abs(y)<1e-8)return finiteValues[0];return normaliseWindDirection(Math.atan2(y,x)*180/Math.PI);
+export function isWarningDirection(value:unknown):value is number{return typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=360}
+export function circularMeanDirection(values:number[]){
+ const finiteValues=values.filter(isWarningDirection).map(normaliseWindDirection);if(!finiteValues.length)return Number.NaN;
+ const radians=finiteValues.map(value=>value*Math.PI/180),x=radians.reduce((sum,value)=>sum+Math.cos(value),0),y=radians.reduce((sum,value)=>sum+Math.sin(value),0);
+ // Numerical cancellation guard, not a meteorological concentration threshold.
+ if(Math.hypot(x,y)/finiteValues.length<=1e-12)return Number.NaN;
+ return normaliseWindDirection(Math.atan2(y,x)*180/Math.PI);
 }
 function directionDifference(a:number,b:number){const delta=Math.abs(normaliseWindDirection(a)-normaliseWindDirection(b));return Math.min(delta,360-delta)}
 function warningWindDirectionText(occurrences:WarningOccurrence[]){
- const directions=occurrences.sort((a,b)=>a.start-b.start).map(item=>Number(item.signal.windDirection)).filter(Number.isFinite);if(!directions.length)return'';
+ const timed=occurrences.filter(item=>Number.isSafeInteger(item.start)&&isWarningDirection(item.signal.windDirection)).sort((a,b)=>a.start-b.start);
+ if(!timed.length||new Set(timed.map(item=>item.start)).size!==timed.length)return'';
+ const directions=timed.map(item=>item.signal.windDirection).filter(isWarningDirection);
  const groupSize=Math.max(1,Math.ceil(directions.length/3)),early=circularMeanDirection(directions.slice(0,groupSize)),late=circularMeanDirection(directions.slice(-groupSize)),overall=circularMeanDirection(directions);
  if(directions.length>=3&&Number.isFinite(early)&&Number.isFinite(late)&&directionDifference(early,late)>=67.5)return`Anfänglich aus ${windDirectionAdjective(early)}, später aus ${windDirectionAdjective(late)} Richtung`;
  return Number.isFinite(overall)?`Aus ${windDirectionAdjective(overall)} Richtung`:'';
 }
-export function formatDwdWarningDirection(signal:DwdWarningSignal){if(signal.kind!=='wind'&&signal.kind!=='snowdrift')return'';if(signal.windDirectionText)return signal.windDirectionText;return Number.isFinite(signal.windDirection)?`Aus ${windDirectionAdjective(Number(signal.windDirection))} Richtung`:''}
+export function formatDwdWarningDirection(signal:DwdWarningSignal){if(signal.kind!=='wind'&&signal.kind!=='snowdrift')return'';if(typeof signal.windDirectionText==='string')return signal.windDirectionText;return isWarningDirection(signal.windDirection)?`Aus ${windDirectionAdjective(signal.windDirection)} Richtung`:''}
 export function formatDwdWarningDetailWithDirection(signal:DwdWarningSignal,unit:DwdDisplayWindUnit='kt'){
  const detail=formatDwdWarningDetail(signal,unit).trim().replace(/[.!?]+$/,'');
  const direction=formatDwdWarningDirection(signal).trim();if(!direction)return`${detail}.`;
@@ -187,7 +194,7 @@ function heatSignal(samples:DwdWarningSample[],index:number){const sample=sample
 export function dwdWarningSignalsAt(samples:DwdWarningSample[],index:number,elevation=0){
  const sample=samples[index];if(!sample)return[] as DwdWarningSignal[];
  const signals:DwdWarningSignal[]=[];
- const gustKmh=finite(sample.gust)*KMH_PER_KT,rawWindDirection=Number.isFinite(finite(sample.windDirection,Number.NaN))?finite(sample.windDirection,Number.NaN):finite(sample.direction,Number.NaN),windDirection=Number.isFinite(rawWindDirection)?normaliseWindDirection(rawWindDirection):undefined,windClasses=windClassifications(gustKmh),windSignals=windClasses.map(windClass=>({kind:'wind',level:windClass.level,title:windClass.label,symbol:'💨',detail:`${windClass.label} bis ${Math.round(gustKmh)} km/h.`,value:gustKmh,unit:'km/h',windDirection,stageRank:windClass.stageRank,thresholdValue:windClass.threshold} satisfies DwdWarningSignal)),wind=windSignals.at(-1)??null;
+ const gustKmh=finite(sample.gust)*KMH_PER_KT,rawWindDirection=isWarningDirection(sample.windDirection)?sample.windDirection:sample.direction,windDirection=(sample.wind===undefined||(typeof sample.wind==='number'&&Number.isFinite(sample.wind)&&sample.wind>0))&&isWarningDirection(rawWindDirection)?normaliseWindDirection(rawWindDirection):undefined,windClasses=windClassifications(gustKmh),windSignals=windClasses.map(windClass=>({kind:'wind',level:windClass.level,title:windClass.label,symbol:'💨',detail:`${windClass.label} bis ${Math.round(gustKmh)} km/h.`,value:gustKmh,unit:'km/h',windDirection,stageRank:windClass.stageRank,thresholdValue:windClass.threshold} satisfies DwdWarningSignal)),wind=windSignals.at(-1)??null;
  const rainSignals=rainWindowSignals(samples,index),rain=rainSignals.at(-1)??null,snowSignals=snowWindowSignals(samples,index,elevation),driftSignals=snowdriftSignals(samples,index),iceRows=iceSignals(sample),fog=fogSignal(sample),heat=heatSignal(samples,index);
  signals.push(...windSignals,...rainSignals,...snowSignals,...driftSignals,...iceRows);if(fog)signals.push(fog);if(heat)signals.push(heat);
  signals.push(...thunderSignals(sample,wind,rain));

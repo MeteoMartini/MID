@@ -3,17 +3,73 @@ import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 import {mapBrowserRunPlan,mapBrowserCaseConcurrency,mapBrowserCases} from './map-browser-shards.mjs';
+import {runInNewContext} from 'node:vm';
+import {mapBrowserFixtureClockOffset,installMapBrowserFixtureClock} from './lib/mapBrowserFixtureClock.mjs';
 const read=p=>readFileSync(p,'utf8'),ts=createRequire(import.meta.url)('typescript-strada');
+// Initial centering must retain the place-owned observation catalogue. A late
+// real moveend previously rounded 50.82/7.14 to 50.8/7.15 and hid its timestamps.
+const viewportJs=ts.transpileModule(read('src/mapViewportLocation.ts'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;
+const {mapViewportForCenter}=await import('data:text/javascript;base64,'+Buffer.from(viewportJs).toString('base64'));
+assert.equal(mapViewportForCenter(50.82,7.14,50.82,7.14),undefined,'Initial place center is not a new geographic owner');
+assert.equal(mapViewportForCenter(50.82+1e-10,7.14-1e-10,50.82,7.14),undefined,'Projection round-off is not a pan');
+assert.equal(mapViewportForCenter(20,180,20,-180),undefined,'Antimeridian representations identify the same place');
+const panned=mapViewportForCenter(50.86,7.21,50.82,7.14);
+assert.equal(panned.lat,50.85);assert.ok(Math.abs(panned.lon-7.2)<1e-10,'Real pans retain existing quantization');
+assert.ok(mapViewportForCenter(50.821,7.14,50.82,7.14),'An actual changed center remains a viewport request');
+// Native map-3 failed when a 10:56 fixture process reached its 11:02 page:
+// browser analysis advanced an hour while the model/radar fixtures stayed fixed.
+const clockRun=Date.parse('2026-12-03T09:00:00Z'),fixtureHour=Date.parse('2026-12-03T10:00:00Z');
+assert.notEqual(Math.floor(Date.parse('2026-12-03T10:56:00Z')/3600000),Math.floor(Date.parse('2026-12-03T11:02:00Z')/3600000));
+for(const start of ['2026-12-03T10:56:00Z','2026-12-03T11:02:00Z','2026-12-04T00:02:00Z']){
+ let hostNow=Date.parse(start);const offset=mapBrowserFixtureClockOffset(clockRun,hostNow),NativeDate=Date;
+ class HostDate extends NativeDate{constructor(...a){super(...(a.length?a:[hostNow]))}static now(){return hostNow}}
+ const context={Date:HostDate,offset};context.window=context;
+ runInNewContext('('+installMapBrowserFixtureClock.toString()+')(offset)',context);
+ const PageDate=context.Date,initial=PageDate.now();
+ assert.equal(Math.floor(initial/3600000)*3600000,fixtureHour,'Every case analysis uses the same original model window');
+ assert.equal(new PageDate().toISOString(),'2026-12-03T10:20:00.000Z');
+ hostNow+=173;assert.equal(PageDate.now()-initial,173,'State timestamps advance; the clock is not frozen');
+ assert.equal(new PageDate(clockRun).getTime(),clockRun);assert.equal(PageDate.parse('2026-12-03T09:00:00Z'),clockRun);assert.equal(PageDate.UTC(2026,11,3,9),clockRun);
+ assert.ok(new PageDate() instanceof HostDate);assert.equal(typeof PageDate(),'string');
+}
+for(const a of [[clockRun+1,Date.now()],[clockRun,NaN],[Infinity,0]])assert.throws(()=>mapBrowserFixtureClockOffset(...a));
+// .557: original observations can arrive after a user selection. Preserve the
+// exact physical validity; the same term is allowed to acquire a new index.
+const timelineJs=ts.transpileModule(read('src/CompositeTimeline.ts'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;
+const timeline=await import('data:text/javascript;base64,'+Buffer.from(timelineJs).toString('base64'));
+const selectedTime=Date.parse('2026-12-02T11:00:00Z')/1000,referenceTime=selectedTime+39*60+22;
+const originalFrames=timeline.buildAvailableCompositeTimeline(referenceTime,{source:'QA',observations:[selectedTime],forecasts:[selectedTime,selectedTime+3600]},90,120);
+const expandedFrames=timeline.buildAvailableCompositeTimeline(referenceTime,{source:'QA',observations:[selectedTime-17*60,selectedTime],forecasts:[selectedTime,selectedTime+3600]},90,120);
+const originalIndex=timeline.nearestAvailableFrameIndex(originalFrames,selectedTime),expandedIndex=timeline.nearestAvailableFrameIndex(expandedFrames,selectedTime);
+assert.equal(originalIndex,0);assert.equal(expandedIndex,1);
+assert.equal(expandedFrames[expandedIndex].time,originalFrames[originalIndex].time,'Original validity survives predecessor insertion');
+assert.notEqual(expandedFrames[originalIndex].time,selectedTime,'A stale index would select the wrong original observation');
 const wms=read('src/unifiedWmsCatalog.ts').replace(/^import .*?;\n/m,''),models=[{id:'icon',label:'Global'},{id:'icon-eps',label:'EPS'},{id:'icon-d2',label:'D2'}],products={'icon':[{id:'icon-t2m'},{id:'icon-wind-10m'},{id:'icon-gh'}],'icon-eps':[{id:'icon-eps-gust-12h'}],'icon-d2':[]};
 const js=ts.transpileModule(`const WEATHER_MAP_MODELS=${JSON.stringify(models)};const products=${JSON.stringify(products)};const weatherMapProductsForModel=id=>products[id];const weatherMapCatalogExcludes=()=>false;${wms}`,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText,m=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
 assert.equal(m.unifiedWmsProduct('temperature','icon').id,'icon-t2m');assert.equal(m.unifiedWmsProduct('temperature','icon-eps'),undefined);assert.equal(m.unifiedWmsProduct('gust-probability','icon-eps').id,'icon-eps-gust-12h');assert.equal(m.unifiedWmsProduct('gust','icon-eps'),undefined,'A probability is never a speed');
 assert.equal(m.unifiedWmsProduct('geopotential','icon').id,'icon-gh');assert.equal(m.unifiedWmsProduct('thetae','icon'),undefined);
-const catalog=read('src/unifiedMapCatalog.ts').replace(/^import .*?;\n/gm,''),catalogJs=ts.transpileModule(`const readDurableStorageValue=key=>localStorage.getItem(key);const UNIFIED_WMS_PARAMETERS=[];const choices=${JSON.stringify(m.unifiedWmsChoices())};const unifiedWmsChoices=()=>choices;${catalog}`,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText,c=await import('data:text/javascript;base64,'+Buffer.from(catalogJs).toString('base64'));
+// Load the REAL seasonal guard into this stripped-import fixture; never stub its logic.
+const seasonal=read('src/nativeSeasonalComposite.ts').replace(/^import .*?;\n/gm,'');
+const catalog=read('src/unifiedMapCatalog.ts').replace(/^import .*?;\n/gm,''),catalogJs=ts.transpileModule(`const readDurableStorageValue=key=>localStorage.getItem(key);const UNIFIED_WMS_PARAMETERS=[];const choices=${JSON.stringify(m.unifiedWmsChoices())};const unifiedWmsChoices=()=>choices;${seasonal}\n${catalog}`,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText,c=await import('data:text/javascript;base64,'+Buffer.from(catalogJs).toString('base64'));
+const nativeUi=read('src/UnifiedWeatherMap.tsx');
+assert.match(nativeUi,/resampling=\{isSeasonal\|\|modelId==='icon-d2-ruc'\?'nearest':'linear'\}/,'Native paired seasonal rasters retain exact NoData cell boundaries, never bilinear bleed');
 const index={products:{temperature:{frames:[{}]},gust:{frames:[{}]}}};
 assert.deepEqual(c.unifiedSources('temperature',index,false,false).map(s=>s.id),['icon-d2','icon']);
 assert.deepEqual(c.unifiedSources('gust',index,false,false).map(s=>s.id),['icon-d2']);
 assert.deepEqual(c.unifiedSources('observed',index,true,false),[],'Unpublished observations are not offered');
 assert.equal(c.unifiedSources('observed',index,true,true)[0].id,'radolan');
+const pairedTime='2026-10-05T01:00:00Z',goodRef={hour:1,time:pairedTime,intervalHours:1,sha256:'a'.repeat(64)};
+const seasonalIndex={schema:'mid.icon-d2.fields.v1',run:'2026-10-05T00:00:00Z',products:{
+ precipitation:{unit:'mm/1 h',frames:[goodRef]},temperature:{unit:'°C',frames:[{...goodRef,intervalHours:0}]},gust:{unit:'km/h',frames:[{...goodRef,intervalHours:0}]}}};
+assert.deepEqual(c.unifiedSources('winter-berge',seasonalIndex,false,false).map(s=>s.id),['icon-d2']);
+assert.deepEqual(c.unifiedSources('sommer-gewitter',seasonalIndex,false,false).map(s=>s.id),['icon-d2']);
+const nativeV2SeasonalIndex={...seasonalIndex,schema:'mid.icon-d2.native-fields.v2',modelId:'icon-d2',productionApproved:true};
+assert.deepEqual(c.unifiedSources('winter-berge',nativeV2SeasonalIndex,false,false).map(s=>s.id),['icon-d2'],'Native v2 temperature uses intervalHours=0, not 1');
+assert.deepEqual(c.unifiedSources('sommer-gewitter',nativeV2SeasonalIndex,false,false).map(s=>s.id),['icon-d2'],'Native v2 gust uses intervalHours=0, not 1');
+assert.equal(c.unifiedSources('sommer-gewitter',{...nativeV2SeasonalIndex,products:{...nativeV2SeasonalIndex.products,gust:{unit:'km/h',frames:[{...goodRef,intervalHours:-1}]}}},false,false).length,0,'Invalid negative companion interval cannot be offered');
+assert.equal(c.unifiedSources('sommer-gewitter',{...nativeV2SeasonalIndex,products:{...nativeV2SeasonalIndex.products,gust:{unit:'km/h',frames:[{...goodRef,hour:2,intervalHours:0}]}}},false,false).length,0,'Different lead for same valid time is not a verified same-run field pair');
+assert.equal(c.unifiedSources('winter-berge',{...seasonalIndex,products:{...seasonalIndex.products,temperature:{unit:'°C',frames:[]}}},false,false).length,0,'Unavailable original source pair cannot be offered');
+assert.equal(c.unifiedSources('sommer-gewitter',{...seasonalIndex,products:{...seasonalIndex.products,precipitation:{unit:'mm/1 h',frames:[{...goodRef,intervalHours:3}]}}},false,false).length,0,'3-h accumulation must never masquerade as 1-h composite');
 const terms=[{time:'2026-10-05T00:00:00Z'},{time:'2026-10-05T03:00:00Z'}];
 assert.equal(c.nearestUnifiedFrame(terms,Date.parse('2026-10-05T04:30:00Z')),terms[1]);
 assert.equal(c.nearestUnifiedFrame(terms,Date.parse('2026-10-05T04:31:00Z')),undefined,'No model frame beyond its permitted nearest-term tolerance');
@@ -169,13 +225,32 @@ assert.ok(legacyPanel.includes('confirmedWmsKey===wmsIdentity')&&legacyPanel.inc
 assert.ok(legacyPanel.includes('setConfirmedWmsKey(wmsIdentity)')&&legacyPanel.includes("setConfirmedWmsKey('')"),'Legacy legend tied to tile ready and error');
 assert.ok(panel.includes("weatherMapFrameReady(wmsProduct,metadata,wmsTime??'',wmsRun,level)"),'Unified map must enforce the same WMS frame/run/level validation as the model map panel');
 for(const token of ['loadNativeField','loadTotals','ModelMapProbe','synopticAt','exportNativeField','exportTotals','writeDurableStorageValue','fieldCache.current.size>8'])assert.ok(panel.includes(token),token);
-assert.ok(radar.includes('unified?.overlay')&&radar.includes('unified?.controls')&&radar.includes('if(unified||!fallbackNeeded'));
+assert.ok(radar.includes('unified?.overlay')&&radar.includes('unified?.controls'),'Single unified map and its verified controls must remain');
+assert.ok(radar.includes('if(!fallbackNeeded||!showRadar||highResolution)')&&radar.includes("activeSource==='rainviewer'&&rainRenderBlend.map"),'Unified observations must keep an existing licensed, age-bounded RainViewer fallback when DWD/OPERA cannot provide a real frame');
+assert.ok(radar.includes('dwdProductChecked&&Array.isArray(productTimes.dwdRadar)')&&radar.includes("operaUsable=operaLocation===observationLocation&&operaStatus==='ready'&&hasFreshRadarObservation"),'Provider selection must use local availability and a timely OPERA frame, never stale inventory');
 assert.ok(radar.includes("visibleModelLines:ModelLineMode=unified?'off'"),'Old synoptic must be absent in unified route');
 assert.ok(radar.includes('unified?availableCompositeFutureMinutes(referenceSeconds,modelForecastTimes):120')&&radar.includes('unified.times.map'),'Only actual model terms, not fabricated interpolations');
 assert.ok(read('src/UnifiedVectorBasemap.tsx').includes('VectorTileLayers'),'Vector geography replaces pixel base');
 assert.equal(mapBrowserCaseConcurrency(320),2);assert.equal(mapBrowserCaseConcurrency(390),2);assert.equal(mapBrowserCaseConcurrency(412),2);assert.equal(mapBrowserCaseConcurrency(844),2);assert.equal(mapBrowserCaseConcurrency(1024),1);assert.equal(mapBrowserCaseConcurrency(1440),1);
 assert.throws(()=>mapBrowserCaseConcurrency(0),RangeError);
 assert.equal(mapBrowserRunPlan().flatMap(shard=>mapBrowserCases(shard)).length,24,'Every viewport/theme/design case remains mandatory');
+assert.deepEqual(['1/3','2/3','3/3'].map(shard=>mapBrowserCases(shard).length),[8,8,8],'Measured shard rebalance preserves all profiles');
+assert.equal(mapBrowserRunPlan().flatMap(shard=>mapBrowserCases(shard)).filter(row=>row.width===1440).length,4,'All full desktop profiles retain their assertions');
+assert.deepEqual(mapBrowserCases('3/3').filter(row=>row.width===1440).map(row=>[row.theme,row.design]),[['light','next'],['dark','next']],'Both complete 1440px next profiles remain in shard 3');
+assert.deepEqual(mapBrowserCases('1/3').filter(row=>row.width===1440).map(row=>[row.theme,row.design]),[['light','classic']],'Full 1440px light/classic runs intact in shard 1');
+assert.deepEqual(mapBrowserCases('3/3').filter(row=>row.width===1024).map(row=>[row.theme,row.design]),[],'No 1024px profile remains on overloaded shard 3');
+assert.deepEqual(mapBrowserCases('2/3').filter(row=>row.width===1024).map(row=>[row.theme,row.design]),[['light','next'],['dark','next'],['dark','classic']],'Three complete 1024px profiles remain in shard 2');
+assert.deepEqual(mapBrowserCases('1/3').filter(row=>row.width===1024).map(row=>[row.theme,row.design]),[['light','classic']],'Complete 1024px light/classic transfers once to shard 1');
+assert.equal(mapBrowserCases('2/3').filter(row=>row.width===1440&&row.theme==='dark'&&row.design==='classic').length,1,'Full desktop dark/classic is required once in shard 2');
+assert.equal(mapBrowserCases('3/3').filter(row=>row.width===1440&&row.theme==='dark'&&row.design==='classic').length,0,'Full desktop dark/classic is not repeated in shard 3');
+assert.equal(mapBrowserCases('1/3').filter(row=>row.width===1440&&row.theme==='dark'&&row.design==='classic').length,0,'Full desktop dark/classic is not repeated in shard 1');
+for(const design of ['next','classic'])assert.equal(mapBrowserCases('1/3').filter(row=>row.width===412&&row.theme==='dark'&&row.design===design).length,1,'Both dark 412px cases run in one bounded batch');
+for(const [width,theme,from] of [[844,'light','1/3'],[390,'dark','2/3']])for(const design of ['next','classic']){
+ const match=row=>row.width===width&&row.theme===theme&&row.design===design;
+ assert.equal(mapBrowserCases('3/3').filter(match).length,1,'Full moved mobile/tablet theme case required in 3/3');
+ assert.ok(!mapBrowserCases(from).some(match),'Transferred case must not execute a second time');
+}
+assert.equal(new Set(mapBrowserRunPlan().flatMap(shard=>mapBrowserCases(shard)).map(row=>JSON.stringify(row))).size,24,'Every full profile is executed exactly once');
 assert.ok(read('scripts/verify-unified-map-browser-0985167.mjs').includes('concurrency=mapBrowserCaseConcurrency(width)'),'The browser runner must honor the bounded software-GPU concurrency contract');
 assert.ok(read('scripts/verify-unified-map-browser-0985167.mjs').includes("window.__qaMap?.getLayer('unified-wms-pressure-isobars-line-dashed')"),'The real ICON-EU isobars must remain a strict requirement; no skip or weaker readiness timeout');
 // Exporters must stay off the interactive map's static dependency path in every consumer.
@@ -186,7 +261,13 @@ for(const name of ['UnifiedWeatherMap','NativeModelMap','PrecipitationTotalsMap'
  }
  assert.ok(source.includes("await (await import('./"),'The existing awaited export/error/finally flow must remain intact');
 }
-assert.ok(read('src/MapWorkspacePanel.tsx').includes('map-workspace-loading" role="status"'),'Async map loading must be announced');
+assert.ok(read('src/MapWorkspacePanel.tsx').includes('ModuleLoadingState label="Kartenprodukt wird geladen …" kind="map"'),'Async map loading uses the shared status renderer (SSR semantics covered separately)');
 assert.ok(read('src/MapWorkspace.css').includes('min-height:min(420px,65svh)'),'Reserve responsive map space without clipping live controls');
 if(process.env.GITHUB_ACTIONS==='true')for(const shard of mapBrowserRunPlan(process.env.MID_MAP_QA_SHARD))execFileSync(process.execPath,['scripts/verify-unified-map-browser-0985167.mjs'],{stdio:'inherit',timeout:900000,env:{...process.env,MID_MAP_QA_SHARD:shard}});
+// Check the real styled Suspense slot once; all existing map cases remain mandatory.
+if(process.env.GITHUB_ACTIONS==='true'&&(!process.env.MID_MAP_QA_SHARD||process.env.MID_MAP_QA_SHARD==='1/3'))execFileSync(process.execPath,['scripts/verify-map-loading-layout.mjs'],{stdio:'inherit',timeout:180000});
+// Also exercise real Chromium RAF, synthetic visibility resume and 2D pixel
+// readbacks at six viewport/DPR profiles in one existing required heavy shard.
+// This does not claim real iOS/WebKit/MapLibre device acceptance.
+if(process.env.GITHUB_ACTIONS==='true'&&(!process.env.MID_MAP_QA_SHARD||process.env.MID_MAP_QA_SHARD==='1/3'))execFileSync(process.execPath,['scripts/qa/verify-map-canvas-resume-browser.mjs'],{stdio:'inherit',timeout:180000});
 console.log('MID-C17 unified map: scientific model/parameter matrix, one lazy/memoized map, native field integrity, overlays/probes/exports, bounded caching, persistence and legacy-source exclusion verified.');

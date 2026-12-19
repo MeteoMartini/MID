@@ -35,8 +35,8 @@ const executable=coverageSource
  .replace("import type {RadarNowcast,RadarNowcastFrame} from './weather';",'')
  .replace("import type {DwdRsCalibration} from './DwdRsSource';",'')
  .replace("import type {HxBoundaryCheck} from './HxRadarPointSource';",'')
- .replace("import {radarForecastCoverage,radarFrameAvailable} from './radarCoverage';",'')
- .replace("export {radarForecastCoverage,radarFrameAvailable} from './radarCoverage';",'');
+ .replace("import {radarForecastCoverage,radarFrameAvailable,radarEvidenceByTime} from './radarCoverage';",'')
+ .replace("export {radarForecastCoverage,radarFrameAvailable,radarEvidenceByTime} from './radarCoverage';",'');
 const transpiled=ts.transpileModule(executable,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext},reportDiagnostics:true,fileName:'RadarNowcastCalibration.ts'});
 const diagnostics=(transpiled.diagnostics||[]).filter(item=>item.category===ts.DiagnosticCategory.Error);assert.equal(diagnostics.length,0,diagnostics.map(item=>ts.flattenDiagnosticMessageText(item.messageText,' ')).join('\n'));
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'mid-radar-cal-')),modulePath=path.join(temp,'cal.mjs');fs.writeFileSync(modulePath,transpiled.outputText);const mod=await import(`${pathToFileURL(modulePath).href}?v=${Date.now()}`);

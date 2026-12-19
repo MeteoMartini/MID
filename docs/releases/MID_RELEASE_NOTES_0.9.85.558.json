@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "version": "0.9.85.558",
+  "title": "Zuverlässige Kartenzeitprüfung und kontrollierte Release-Wiederaufnahme",
+  "external": [
+    "Die Qualitätsprüfung der Kartenzeitsteuerung berücksichtigt verspätet eintreffende Originaldaten und bewahrt den gewählten Gültigkeitszeitpunkt.",
+    "Enthält die bereits geprüften Verbesserungen der Stylesheet-Verarbeitung aus dem noch nicht veröffentlichten Vorgänger."
+  ],
+  "internal": [
+    "Recovery für den vor jeder Veröffentlichung fehlgeschlagenen .557-Installer46872395911; keine Wiederholung oder Veränderung seines Archivs.",
+    "#1083: kontrollierter RED-Nachweis77620bcd/46886384300 und GREENf8921532/46887913737 für nachlaufenden Radarvorgänger; exakte UTC-Gültigkeit, gleiche aktuelle Select/Range-Indizes und sichtbare ISO-Zeit innerhalb unveränderter5000ms.",
+    "Vorhandener Draft-Kartenpilot um844/dark/classic erweitert; echte Produktionszeitachsenfunktionen und alle bestehenden Browser-/Grenz-/Tastaturprüfungen erhalten.",
+    "Kein meteorologischer Produktcode und keine Gate-/Rechteänderung. Neuer vollständiger Source-/Installer-/Worker-/Pages-/Stable-Pfad erforderlich."
+  ],
+  "sourceOfTruth": [
+    "Verifizierte Stable-Basis .556c7460a6d147fd0e9415f118c321f98126cfaf69b, eingefrorener .557-Main62788dbeaafc1a5870ebd3bf0cc118ddaa18060f. Source- und ZIP-Lineage bleiben unverändert in den Eltern erhalten.",
+    "Das alte ZIP fehlt im Recovery-Quell-HEAD; neues serverseitiges ZIP ausschließlich nach vollständigem Source-Gate und bestehendem kontrolliertem Bot-Merge.",
+    "Audit des fehlgeschlagenen Installers muss alle Versuche, unveränderteRefs und nicht gestartete Deployments bestätigen. Draft-Nachweise sind keine Releasefreigabe."
+  ],
+  "date": "2026-12-02"
+}

@@ -2,6 +2,25 @@ import Foundation
 
 struct MIDWidgetSnapshot: Codable, Sendable {
     static let expectedSchema = "mid.native.widget.v1"
+
+    // Old cached v1 snapshots did not distinguish a real 0% from missing.
+    // Require an explicit true marker for zero; valid legacy positive PoP remains usable.
+    static func probabilityLabel(_ precipitationProbability: Double, probabilityAvailable: Bool?) -> String {
+        guard precipitationProbability.isFinite, (0...100).contains(precipitationProbability),
+              probabilityAvailable != false,
+              probabilityAvailable == true || precipitationProbability > 0 else { return "–" }
+        return "\(Int(precipitationProbability.rounded())) %"
+    }
+
+    // Numeric v1 placeholders must not appear as measured temperatures.
+    // Legacy unmarked zero is ambiguous; retain other finite legacy values.
+    static func temperatureLabel(_ value: Double, temperatureAvailable: Bool?) -> String {
+        guard value.isFinite, temperatureAvailable != false,
+              temperatureAvailable == true || value != 0,
+              let rounded = Int(exactly: value.rounded()) else { return "–" }
+        return "\(rounded)°"
+    }
+
     struct Location: Codable, Sendable {
         let name: String
         let latitude: Double
@@ -20,7 +39,12 @@ struct MIDWidgetSnapshot: Codable, Sendable {
     struct Current: Codable, Sendable {
         let time: String
         let temperature: Double
+        let temperatureAvailable: Bool?
+        var temperatureLabel: String {
+            MIDWidgetSnapshot.temperatureLabel(temperature, temperatureAvailable: temperatureAvailable)
+        }
         let apparentTemperature: Double
+        let apparentTemperatureAvailable: Bool?
         let precipitation: Double
         let weatherCode: Int
         let condition: String
@@ -36,7 +60,15 @@ struct MIDWidgetSnapshot: Codable, Sendable {
         var id: String { time }
         let time: String
         let temperature: Double
+        let temperatureAvailable: Bool?
+        var temperatureLabel: String {
+            MIDWidgetSnapshot.temperatureLabel(temperature, temperatureAvailable: temperatureAvailable)
+        }
         let precipitationProbability: Double
+        let probabilityAvailable: Bool?
+        var precipitationProbabilityLabel: String {
+            MIDWidgetSnapshot.probabilityLabel(precipitationProbability, probabilityAvailable: probabilityAvailable)
+        }
         let weatherCode: Int
         let condition: String
         let symbolName: String
@@ -51,11 +83,22 @@ struct MIDWidgetSnapshot: Codable, Sendable {
         var id: String { date }
         let date: String
         let temperatureMax: Double
+        let temperatureMaxAvailable: Bool?
+        var temperatureMaxLabel: String {
+            MIDWidgetSnapshot.temperatureLabel(temperatureMax, temperatureAvailable: temperatureMaxAvailable)
+        }
         let temperatureMin: Double
+        let temperatureMinAvailable: Bool?
+        var temperatureMinLabel: String {
+            MIDWidgetSnapshot.temperatureLabel(temperatureMin, temperatureAvailable: temperatureMinAvailable)
+        }
         let precipitationSum: Double
         let precipitationAvailable: Bool?
         let precipitationProbabilityMax: Double
         let probabilityAvailable: Bool?
+        var precipitationProbabilityLabel: String {
+            MIDWidgetSnapshot.probabilityLabel(precipitationProbabilityMax, probabilityAvailable: probabilityAvailable)
+        }
         let weatherCode: Int
         let condition: String
         let symbolName: String

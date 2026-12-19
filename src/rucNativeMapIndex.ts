@@ -1,3 +1,4 @@
+import {readRucDataCatalog,rucDataObjectUrl} from './rucDataCatalog';
 import type {NativeIndex} from './nativeModelFields';
 export const RUC_MAP_KINDS=['temperature','pressure','wind','gust','cloud','precipitation'] as const;
 const units={temperature:'°C',pressure:'hPa',wind:'km/h',gust:'km/h',cloud:'%',precipitation:'mm/1 h'};
@@ -18,10 +19,9 @@ export function validateRucMapIndex(raw:unknown,run:string,now=Date.now()):Nativ
  return index;
 }
 export async function loadRucNativeIndex(signal:AbortSignal){
- const response=await fetch(`/ruc/latest.json?mid_ruc_fields=${Date.now()}`,{signal,cache:'no-store'});if(!response.ok)throw Error('RUC-Katalog nicht verfügbar.');
- const meta=await response.json(),pointer=meta.rucModelFields;if(pointer===undefined)return null;
+ const {meta,base}=await readRucDataCatalog(signal),pointer=meta.rucModelFields;if(pointer===undefined)return null;
  if(meta.schema!=='mid.dwd.ruc.grid.v2'||meta.storageProfile!=='pages-lossless-v1'||typeof pointer.key!=='string'||!/^runs\/[a-zA-Z0-9_-]+\/ruc-model-fields\/index\.json$/.test(pointer.key)||!sha(pointer.sha256)||!Number.isInteger(pointer.bytes)||pointer.bytes<1||pointer.bytes>200000)throw Error('RUC-Kartenverweis ungültig.');
- const r=await fetch('/ruc/'+pointer.key,{signal});if(!r.ok)throw Error('RUC-Kartenindex nicht verfügbar.');const bytes=await r.arrayBuffer();
+ const r=await fetch(rucDataObjectUrl(base,pointer.key),{signal});if(!r.ok)throw Error('RUC-Kartenindex nicht verfügbar.');const bytes=await r.arrayBuffer();
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');if(bytes.byteLength!==pointer.bytes||digest!==pointer.sha256)throw Error('RUC-Kartenindex unvollständig oder Prüfsumme ungültig.');
- return {index:validateRucMapIndex(JSON.parse(new TextDecoder().decode(bytes)),meta.run),base:'/ruc/'+pointer.key.slice(0,-10)};
+ return {index:validateRucMapIndex(JSON.parse(new TextDecoder().decode(bytes)),meta.run),base:rucDataObjectUrl(base,pointer.key).slice(0,-10)};
 }

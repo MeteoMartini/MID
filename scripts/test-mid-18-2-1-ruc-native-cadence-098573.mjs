@@ -26,10 +26,10 @@ for(const token of [
  "stage_optional_parameters(run,stage,hours)",
  "max_download_workers=per_field_limit"
 ])assert.ok(fetcher.includes(token),`RUC native-state discovery missing: ${token}`);
-const safety=spawnSync(process.env.PYTHON||'python3',['-m','unittest','-q','test_optional_stage_parallel.py'],{
+const safety=spawnSync(process.env.PYTHON||'python3',['-m','unittest','-q','test_optional_stage_parallel.py','test_ruc_p3_ab_qualification.py'],{
  cwd:new URL('../tools/ruc/',import.meta.url),encoding:'utf8'
 });
-assert.equal(safety.status,0,`Bounded optional staging runtime regressions failed: ${safety.stdout}\n${safety.stderr}`);
+assert.equal(safety.status,0,`Bounded optional staging / P3 paired receipt runtime regressions failed: ${safety.stdout}\n${safety.stderr}`);
 assert.ok(fetcher.includes("mode='rapid-precip' if param=='TOT_PREC' else 'rapid15'"),'Native precipitation/convection cadence contract regressed.');
 assert.ok(pack.includes('RAPID_STATE_15_FIELDS')&&pack.includes("FieldSpec('visibility', 'm', 10.0)")&&pack.includes("FieldSpec('ceiling', 'm', 1.0)"),'15-minute state packing contract incomplete.');
 for(const token of ["RAPID_STATE_PARAM_MAP","rapid-state-15m.bin","rapid['state15']","rapid_state_specs=tuple","np.hypot(u15,v15)*1.94384449"])assert.ok(builder.includes(token),`Adaptive rapid-state bundle missing: ${token}`);

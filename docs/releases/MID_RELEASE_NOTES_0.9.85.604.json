@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "version": "0.9.85.604",
+  "date": "2026-12-12",
+  "title": "Git-basierte Quellübertragung im geschützten Update-Verfahren",
+  "external": [
+    "Das interne Update-Verfahren überträgt den geprüften Quellstand direkt aus Git. Die bestehenden Funktions-, Sicherheits- und Veröffentlichungsprüfungen bleiben verbindlich."
+  ],
+  "internal": [
+    "Einziger nativer Cutover-Kandidat auf promovierter .603; drei Installer-Spiegel exakt be39a205c29eef23481544b38c9b2534be924955 und merge-gebundene git-tree-v2-Policy.",
+    "Typisierte Event-/Merge-/Tree-/Projektionsidentität bleibt vom historischen Legacy-Paket getrennt. Historische ZIP-Belege und Recovery bleiben erhalten.",
+    "Der Owner hat den finalen Cutover-Kandidaten für die normale geschützte Source-Kette freigegeben; alle nativen Produktions-, Signatur-, Consumer-, Claim-, Deployment- und Promotionsgates bleiben zwingend. Release-Notizen und Ziel sind keine Produktionsfreigabe. Keine behauptete native Produktion vor tatsächlicher Promotion.",
+    "Explizite GET-only native Recovery-Beobachtung mit originalen signierten Claims, vollständiger Git-Projektion, typisiertem Receipt und wiederholtem Inventar-/Ref-Readback. Kein Redispatch, Claim-Refund oder Signatur-/Release-PASS aus Beobachtung; Legacy separat erhalten."
+  ],
+  "sourceOfTruth": [
+    "Basis: promovierte v0.9.85.603 b8d6fc27364fdc86dbec6d560ab727e1ff4394f0; Original-Installer 48950367252/1 und Post-Qualifikation 48951959632/1 SUCCESS.",
+    "Q3f belegt echte Produktionsprofil-/Payloadparität; Q3g ist authentifizierte historische Nicht-Replay-Beobachtung. Tatsächliche native Signer-/Consumer-/Reservierungs-/Fence-/Recovery- und vollständige Q1–Q4-Abnahme bleiben Pflicht vor Aktivierung. #526 bleibt bis vollständiger vertraglicher Abschlussabnahme offen."
+  ]
+}

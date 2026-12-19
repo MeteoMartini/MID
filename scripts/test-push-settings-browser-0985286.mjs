@@ -1,4 +1,4 @@
-import {readDevToolsPort,browserStartDiagnostics} from './lib/browser-start-diagnostics.mjs';
+import {readDevToolsPort,probeBrowserStartup,browserStartDiagnostics} from './lib/browser-start-diagnostics.mjs';
 import {callCdpFunction} from './lib/cdp-call-function.mjs';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
@@ -13,7 +13,7 @@ let chromePath;for(const p of [process.env.CHROMIUM_PATH,'/usr/bin/google-chrome
 if(!chromePath){if(process.env.GITHUB_ACTIONS==='true')throw new Error('Push browser regression requires Chromium in CI');console.log('SKIP Push-Browsermatrix: lokales Chromium fehlt; keine Browserabnahme behaupten.');process.exit(0)}
 const temp=await mkdtemp(join(tmpdir(),'mid-push-ui-')),pending=new Map(),errors=[];let server,chrome,socket,sessionId,seq=0;
 let startup;
-const wait=async(check,label)=>{const end=Date.now()+12000;while(Date.now()<end){startup?.assertRunning();if(await check())return;await new Promise(r=>setTimeout(r,80))}throw new Error('Timeout: '+label+(label==='Chromium'?' · '+startup?.describe():''))};
+const wait=async(check,label,timeoutMs=12000)=>{const end=Date.now()+timeoutMs;while(Date.now()<end){startup?.assertRunning();if(await check())return;await new Promise(r=>setTimeout(r,80))}throw new Error('Timeout: '+label+(label==='Chromium'?' · '+startup?.describe():''))};
 const cdp=(method,params={},session=sessionId)=>new Promise((resolve,reject)=>{const id=++seq,timer=setTimeout(()=>{pending.delete(id);reject(new Error('CDP timeout: '+method))},12000);pending.set(id,{resolve,reject,timer});socket.send(JSON.stringify({id,method,params,...(session?{sessionId:session}:{})}))});
 const evaluate=async expression=>{const p=await cdp('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(p.result.exceptionDetails)throw new Error(JSON.stringify(p.result.exceptionDetails));return p.result.result?.value};
 const call=(declaration,...values)=>callCdpFunction(cdp,declaration,values);
@@ -33,18 +33,28 @@ try{
   const profile=join(temp,`profile-${attempt}`);
   chrome=spawn(chromePath,['--headless=new','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});
   startup=browserStartDiagnostics(chrome);
+  // Match the existing Search/Mountain/Dialog cold-start policy; UI waits
+  // and every interaction assertion keep their original 12-second deadline.
+  const stages={};let lastStatus=null;
   try{
-   await wait(async()=>{try{debugPort=await readDevToolsPort(join(profile,'DevToolsActivePort'));if(!debugPort)return false;const r=await fetch('http://127.0.0.1:'+debugPort+'/json/version');if(r.ok){info=await r.json();return true}}catch{}return false},'Chromium');
+   await wait(async()=>{
+    const probe=await probeBrowserStartup(join(profile,'DevToolsActivePort'),{readPort:readDevToolsPort});
+    stages[probe.stage]=(stages[probe.stage]??0)+1;
+    if(probe.stage==='VERSION_HTTP_ERROR')lastStatus=probe.status;
+    if(probe.stage!=='READY')return false;
+    debugPort=probe.port;info=probe.info;return true;
+   },'Chromium',45000);
+   if(chromeStartupFailures.length)console.warn('Push Chromium startup recovered: '+chromeStartupFailures.join(' | '));
    break;
   }catch(error){
-   chromeStartupFailures.push(`Versuch ${attempt}: ${error.message}`);
+   chromeStartupFailures.push(`Versuch ${attempt}: ${error.message} · ${JSON.stringify({stages,lastStatus})}`);
    if(chrome?.pid&&chrome.exitCode===null&&chrome.signalCode===null){
     const closed=once(chrome,'close');chrome.kill('SIGTERM');
     const deadline=setTimeout(()=>chrome.kill('SIGKILL'),2000);deadline.unref();
     try{await closed}finally{clearTimeout(deadline)}
    }
    await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100});
-   if(attempt===2)throw new Error(`Isolierter Chromium-Start zweimal fehlgeschlagen (jeweils 12s, keine UI-Assertion übersprungen): ${chromeStartupFailures.join(' | ')}`);
+   if(attempt===2)throw new Error(`Isolierter Chromium-Start zweimal fehlgeschlagen (jeweils 45s, keine UI-Assertion übersprungen): ${chromeStartupFailures.join(' | ')}`);
   }
  }
  socket=new WebSocket(localCdpEndpoint(info.webSocketDebuggerUrl,debugPort));socket.addEventListener('message',event=>{const p=JSON.parse(String(event.data));if(p.id){const q=pending.get(p.id);if(!q)return;clearTimeout(q.timer);pending.delete(p.id);p.error?q.reject(new Error(p.error.message)):q.resolve(p)}else if(p.method==='Runtime.exceptionThrown')errors.push(p.params.exceptionDetails)});await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true})});

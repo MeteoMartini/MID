@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "version": "0.9.85.575",
+  "date": "2026-12-06",
+  "title": "Verfeinerte Wetterdarstellung und verlässlicher Nachfolger-Anschluss",
+  "external": [
+    "Responsiv verfeinerte Wetteransichten und konsistente Darstellung auf unterschiedlichen Bildschirmgrößen.",
+    "Verbesserte technische Qualitätskontrolle für die bestehende Anwendung; Wetterdaten, amtliche Warnungen und vorhandene Funktionen bleiben erhalten."
+  ],
+  "internal": [
+    "Design Evolution #1038: vorqualifizierter Design- und CSS-Stand, erneute Prüfung des kombinierten HEAD erforderlich.",
+    "RC136: vorhandene sechs Originalblobs für striktere Build-Budget-Evidenz und Laufzeitmessung integriert; keine Erhöhung der Budgetgrenzen.",
+    "Bestehende Release- und Signaturpflichten erhalten; A/B-Signaturauswahl präzise auf den aktuellen zertifizierten Workflow-Lauf und Versuch gebunden, auch bei erneut attestierten identischen Berichten.",
+    "Nachfolger-Queue nach frischer kombinierter Qualifikation ausdrücklich abgleichen; unregistrierte vorbereitete Nachfolger sichtbar melden und echten leeren Originaldurchlauf ausschließlich nach geprüfter nativer Evidenz einmal über den bestehenden Producer nachprüfen.",
+    "Drei neue verpflichtende Design-Regressionen bleiben vollständig im bestehenden vertrauenswürdigen Core-Planer; keine ungeprüfte Planeränderung oder Testausnahme im P0-Fix."
+  ],
+  "sourceOfTruth": [
+    "Basis main=mid-stable .574 aaaa389823b8c92e7c7a8f5ac82b2d7badb88b0a; Installer47566847696 und geschützte Nachabnahme47568464895 Versuch1 erfolgreich. Versuch2 scheiterte später an der unabhängigen A/B-Signaturprüfung; keine Nachfolgeraktivierung daraus.",
+    "Design-Vorqualifikation e74e1ef58d483a771031283ed0e60d5cba668d40: SHA/RUC und Unit/Performance47569831621 erfolgreich; kein Nachweis für nachfolgende HEADs.",
+    "RC136 Originalprovenienz: kombinierter Tree cf37068f8d24e10be5865ec05e31ee26a2f4c91e; #526 Handoff7443422870/7443692165.",
+    "Native Signatur-Inzidenz, Korrektur und Qualifikationsgrenzen: docs/implementation/MID_SUCCESSOR_SIGSTORE_REATTESTATION_2026_12_06.md. Keine automatische Aktivierungs- oder Releasefreigabe aus lokalen Fixtures oder historischen Kandidatenläufen.",
+    "Source47624762988 und A/B47622696958 qualifizierten den vorherigen fe092929-Stand; Bot47625524487 scheiterte vor wirksamer Reservierung an der geschützten Planer-Kompatibilitätsprüfung. Korrigierter HEAD benötigt vollständige neue native QA."
+  ]
+}

@@ -52,14 +52,18 @@ for(const token of ['getProjectedCanvas','projectedViewportCacheKey','setProject
 
 // P3 – Stable-Abhängigkeiten bleiben fest; Upgrades werden isoliert statt ungeprüft übernommen.
 const policy=files['scripts/check-dependency-upgrade-policy.mjs'],policyDoc=files['MID_DEPENDENCY_UPGRADE_POLICY.md'];
-for(const token of ["react:'19.2.8'","recharts:'3.10.1'","typescript:'7.0.2'","vite:'8.3.5'","'@vitejs/plugin-react':'6.1.2'"])need('Dependency-Policy',policy,token);
+for(const token of ["react:'19.3.1'","recharts:'3.11.3'","typescript:'7.0.2'","vite:'8.4.1'","'@vitejs/plugin-react':'6.3.1'"])need('Dependency-Policy',policy,token);
 need('Dependency-Dokumentation',policyDoc,'Recharts');
-need('Dependency-Dokumentation',policyDoc,'React / React DOM / react-is: 19.2.8');
+need('Dependency-Dokumentation',policyDoc,'React / React DOM / react-is: 19.3.1');
 need('Dependency-Dokumentation',policyDoc,'TypeScript 7.0.2');
 need('Dependency-Dokumentation',policyDoc,'Vite 8');
 
 // Scheduled Release-/Auditjobs müssen explizit Stable prüfen.
-need('Dependency-Audit-Workflow',files['ci/github/workflows/dependency-audit.yml'],'ref: mid-stable');
+// Resolve the promoted branch once, then bind and independently read back its immutable checkout.
+// Executable positive/negative shell fixtures remain in test-revision-runner-playwright-0985440.mjs.
+const audit=files['ci/github/workflows/dependency-audit.yml'];
+for(const token of ["- id: stable","git/ref/heads/mid-stable","[[ \"$sha\" =~ ^[0-9a-f]{40}$ ]] || exit 1","echo \"sha=$sha\" >> \"$GITHUB_OUTPUT\"","ref: ${{ steps.stable.outputs.sha }}","persist-credentials: false","EXPECTED_SHA: ${{ steps.stable.outputs.sha }}","test \"$(git rev-parse HEAD)\" = \"$EXPECTED_SHA\""])need('Dependency-Audit Stable-Bindung',audit,token);
+reject('Dependency-Audit Stable-Bindung',audit,'ref: main');
 need('Deploy-Workflow',files['ci/github/workflows/deploy.yml'],'ref: mid-stable');
 
 if(pkg.version!==baseline.releaseVersion)failures.push(`Versionsynchronität: ${pkg.version} / ${baseline.releaseVersion}`);

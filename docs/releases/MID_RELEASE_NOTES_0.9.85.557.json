@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "version": "0.9.85.557",
+  "title": "Robustere Stylesheet-Verarbeitung und CSS-Quellverweise",
+  "date": "2026-12-02",
+  "external": [
+    "Die technischen CSS-Buildwerkzeuge werden aktualisiert. Die Verarbeitung langer CSS-Werte und die Darstellung von Parserfehlern erhalten Korrekturen; Wetterdaten, Warnungen und fachliche Darstellungen bleiben unverändert."
+  ],
+  "internal": [
+    "Isolierter PostCSS 8.5.33 → 8.5.34 / source-map-js 1.2.2 → 1.3.0 Seed aus #1080. Bestehende Security-Overrides und Budgets bleiben unverändert.",
+    "Native npm-ci, Audit, Parser-/Build-/Browserregressionen sowie vollständige Source-/Installer-Gates vor Stable erforderlich."
+  ],
+  "sourceOfTruth": [
+    "main=mid-stable=latest/tag v0.9.85.556 c7460a6d147fd0e9415f118c321f98126cfaf69b; Source46864262369, Installer46866213930 success.",
+    "Original #1080 HEAD a21d40ec03da46721e2b23346f629f01cf397ce3; #1024 getrennt, #1065 bleibt offen."
+  ]
+}

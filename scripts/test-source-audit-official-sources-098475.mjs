@@ -28,7 +28,11 @@ for(const token of ["MID_UBA_AIR_QUALITY_POINT_ENDPOINT","source:'uba-api-v4'","
 for(const token of ["ch.meteoschweiz.ogd-smn","10-minute-in-situ-meteorological-observations","https://api.dataplatform.knmi.nl/edr/v1/collections/10-minute-in-situ-meteorological-observations","KNMI-Beobachtungsadapter verweist auf eine stillgelegte 10-Minuten-Quelle"])
  need(core,token,`CH/NL-Beobachtungsvertrag fehlt: ${token}`);
 need(worker,'EEA_AIR_QUALITY_STATION_ENDPOINTS','Bestehender EEA-Fallback wurde entfernt.');
-need(app,'fallbackModelProvider','Luftqualitäts-UI trennt Messung und Modellfallback nicht.');
+need(app,'describeEuropeanAqiModel(airQualityModelCurrent(air))','Luftqualitäts-UI: separater CAMS-Modellpfad fehlt.');
+need(app,'airQualityObservationEvidence(air?._mid_air_quality)','Luftqualitäts-UI: separater UBA-Messpfad fehlt.');
+need(app,'Kein gemeinsamer Index mit CAMS.','Luftqualitäts-UI: getrennte Modell-/Messindexkennzeichnung fehlt.');
+need(app,'Modellwerte sind keine Stationsmessungen.','Luftqualitäts-UI: Modell-/Messabgrenzung fehlt.');
+need(composite,'observedAt=strictUbaObservedAt(','UBA: absolute Adapterzeit vor Normalisierung prüfen.');
 
 // 3) PEGELONLINE REST v2: UUID + W/WV and forecast discovery.
 for(const token of ["https://www.pegelonline.wsv.de/webservices/rest-api/v2/","includeForecastTimeseries:true","WV/measurements.json","if(!uuid)throw new Error('PEGELONLINE-Station ohne UUID')","==='W'","==='WV'","official-raw-observation"])

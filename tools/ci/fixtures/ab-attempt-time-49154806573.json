@@ -1,0 +1,116 @@
+{
+  "schema": "mid.ab-native-time-fixture.v1",
+  "origin": {
+    "run": "https://api.github.com/repos/MeteoMartini/MID/actions/runs/49154806573",
+    "attempt": "https://api.github.com/repos/MeteoMartini/MID/actions/runs/49154806573/attempts/1",
+    "failedPublisherRunId": 49159001525
+  },
+  "run": {
+    "id": 49154806573,
+    "run_number": 191,
+    "run_attempt": 1,
+    "workflow_id": 401926482,
+    "path": ".github/workflows/build-parity-qualification.yml",
+    "event": "pull_request",
+    "name": "Zwei unabhängige MID-Builds ohne Wiederverwendungsfreigabe vergleichen",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "9fff13e38afbe5c650fabdfa61f19f6328fbc123",
+    "head_branch": "chatgpt/v0.9.85.607-utci-provenance-toolchain",
+    "created_at": "2026-12-13T19:41:30Z",
+    "run_started_at": "2026-12-13T19:41:30Z",
+    "updated_at": "2026-12-13T20:05:32Z",
+    "pull_requests": [
+      {
+        "url": "https://api.github.com/repos/MeteoMartini/MID/pulls/1181",
+        "id": 5801538794,
+        "number": 1181,
+        "head": {
+          "ref": "chatgpt/v0.9.85.607-utci-provenance-toolchain",
+          "sha": "9fff13e38afbe5c650fabdfa61f19f6328fbc123",
+          "repo": {
+            "id": 1305110795,
+            "url": "https://api.github.com/repos/MeteoMartini/MID",
+            "name": "MID"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "a00739ef38c4b976a2eab23265c60161b4d2a430",
+          "repo": {
+            "id": 1305110795,
+            "url": "https://api.github.com/repos/MeteoMartini/MID",
+            "name": "MID"
+          }
+        }
+      }
+    ],
+    "repository": {
+      "id": 1305110795,
+      "full_name": "MeteoMartini/MID"
+    },
+    "head_repository": {
+      "id": 1305110795,
+      "full_name": "MeteoMartini/MID"
+    }
+  },
+  "attempt": {
+    "id": 49154806573,
+    "run_number": 191,
+    "run_attempt": 1,
+    "workflow_id": 401926482,
+    "path": ".github/workflows/build-parity-qualification.yml",
+    "event": "pull_request",
+    "name": "Zwei unabhängige MID-Builds ohne Wiederverwendungsfreigabe vergleichen",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "9fff13e38afbe5c650fabdfa61f19f6328fbc123",
+    "head_branch": "chatgpt/v0.9.85.607-utci-provenance-toolchain",
+    "created_at": "2026-12-13T19:41:30Z",
+    "run_started_at": "2026-12-13T19:41:30Z",
+    "updated_at": "2026-12-13T20:05:33Z",
+    "pull_requests": [
+      {
+        "url": "https://api.github.com/repos/MeteoMartini/MID/pulls/1181",
+        "id": 5801538794,
+        "number": 1181,
+        "head": {
+          "ref": "chatgpt/v0.9.85.607-utci-provenance-toolchain",
+          "sha": "9fff13e38afbe5c650fabdfa61f19f6328fbc123",
+          "repo": {
+            "id": 1305110795,
+            "url": "https://api.github.com/repos/MeteoMartini/MID",
+            "name": "MID"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "a00739ef38c4b976a2eab23265c60161b4d2a430",
+          "repo": {
+            "id": 1305110795,
+            "url": "https://api.github.com/repos/MeteoMartini/MID",
+            "name": "MID"
+          }
+        }
+      }
+    ],
+    "repository": {
+      "id": 1305110795,
+      "full_name": "MeteoMartini/MID"
+    },
+    "head_repository": {
+      "id": 1305110795,
+      "full_name": "MeteoMartini/MID"
+    }
+  },
+  "snapshot": {
+    "scope": {
+      "number": 1181,
+      "headSha": "9fff13e38afbe5c650fabdfa61f19f6328fbc123",
+      "baseSha": "a00739ef38c4b976a2eab23265c60161b4d2a430",
+      "branch": "chatgpt/v0.9.85.607-utci-provenance-toolchain"
+    }
+  },
+  "observedAt": "2026-12-13T20:23:00Z",
+  "releaseAuthorized": false
+}

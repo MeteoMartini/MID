@@ -41,3 +41,9 @@ export function formatCurrentSpeed(knots:number,unit:'kn'|'kmh'|'ms'|'mph'){
  const label=formatWeatherValue(value,'currentSpeed');
  return label==='–'?label:`${label} ${unit==='kn'?'kt':unit==='kmh'?'km/h':unit==='ms'?'m/s':'mph'}`;
 }
+
+/** Visible quantity and unit; missing must not resemble a measured amount. */
+export function formatWeatherAmount(value:unknown,parameter:'precipitation'|'precipitationRate'|'snowfall'|'snowDepth'):string{
+ const label=formatWeatherValue(value,parameter);
+ return label==='–'?label:`${label} ${parameter==='precipitation'?'mm':parameter==='precipitationRate'?'mm/h':'cm'}`;
+}

@@ -25,10 +25,15 @@ try {
  const freshRetry=run('completed',180,{run_started_at:new Date(now-300000).toISOString(),event:'workflow_dispatch'});assert.equal(decideRecovery([run('completed',60),freshRetry],now).reason,'dispatch-cooldown');
  const guard=workflow.slice(workflow.indexOf('          main_sha='),workflow.indexOf('          recent_json=')).split('\n').map(s=>s.startsWith('          ')?s.slice(10):s).join('\n');
  writeFileSync(path.join(temp,'gh'),'#!/bin/bash\n[ "${JOBS_ERROR:-0}" = 0 ] || exit 73\ncase "$*" in *mid-stable*) printf "%s" "$STABLE_SHA";; *) printf "%s" "$MAIN_SHA";; esac\n',{mode:0o700});
- for(const [main,stable,expected] of [['a'.repeat(40),'a'.repeat(40),'PASS'],['a'.repeat(40),'b'.repeat(40),'deferred'],['invalid','a'.repeat(40),'failure']]){
-  const result=spawnSync('bash',['-c',`set -euo pipefail\n${guard}\necho PASS`],{encoding:'utf8',env:{...process.env,PATH:`${temp}:${process.env.PATH}`,GITHUB_REPOSITORY:'MeteoMartini/MID',MAIN_SHA:main,STABLE_SHA:stable}});
-  if(expected==='failure')assert.notEqual(result.status,0);else {assert.equal(result.status,0);assert.ok(result.stdout.includes(expected));}
+ for(const mode of [undefined,''])for(const [main,stable,expected] of [['a'.repeat(40),'a'.repeat(40),'PASS'],['a'.repeat(40),'b'.repeat(40),'deferred'],['invalid','a'.repeat(40),'failure']]){
+  const env={...process.env,PATH:`${temp}:${process.env.PATH}`,GITHUB_REPOSITORY:'MeteoMartini/MID',MAIN_SHA:main,STABLE_SHA:stable};
+  if(mode===undefined)delete env.MID_RUC_DATA_PLANE_MODE;else env.MID_RUC_DATA_PLANE_MODE=mode;
+  const result=spawnSync('bash',['-c',`set -euo pipefail\n${guard}\necho PASS`],{encoding:'utf8',env});
+  if(expected==='failure')assert.notEqual(result.status,0);else {assert.equal(result.status,0,result.stderr);assert.ok(result.stdout.includes(expected));}
  }
+ writeFileSync(path.join(temp,'python3'),`#!/bin/bash\necho '{"recover":false}'\n`,{mode:0o700});
+ const independent=spawnSync('bash',['-c',`set -euo pipefail\n${guard}\necho PASS`],{cwd:temp,encoding:'utf8',env:{...process.env,PATH:`${temp}:${process.env.PATH}`,GITHUB_REPOSITORY:'MeteoMartini/MID',MAIN_SHA:'a'.repeat(40),STABLE_SHA:'b'.repeat(40),MID_RUC_DATA_PLANE_MODE:'independent-v1'}});
+ assert.equal(independent.status,0,independent.stderr);assert.match(independent.stdout,/publication.*active|Datenpublikation|unterdrückt|bereits aktiv/i);assert.ok(!independent.stdout.includes('deferred'));
  const primary=read('ci/github/workflows/mid-ruc-preprocess.yml');
  assert.ok(primary.includes('artifact-ids: ${{ needs.prepare.outputs.data_artifact_id }}'));assert.ok(primary.includes('data_artifact_id: ${{ steps.reuse.outputs.data_artifact_id || steps.data_upload.outputs.artifact-id }}'));
  // .344 retains exact IDs and admits only the authenticated original producer; fresh uploads remain the fallback.
@@ -37,6 +42,6 @@ try {
  assert.equal((primary.match(/mid-ruc-pages-\$\{\{ github.run_id \}\}-\$\{\{ github.run_attempt \}\}/g)||[]).length,2);
  for(const file of ['mid-ruc-preprocess.yml','mid-ruc-schedule-watchdog.yml'])assert.equal(read(`ci/github/workflows/${file}`),read(`.github/workflows/${file}`));
  const radar=read('src/RadarPanel.tsx');assert.ok(radar.indexOf('className="radarmap"')<radar.indexOf('Direkte Kartenzeitwahl'),'Der direkte Zeittermin bleibt erreichbar, beansprucht aber keinen Platz vor der Karte.');
- assert.ok(radar.indexOf('Direkte Kartenzeitwahl')>radar.indexOf('<MapContainer center='),'Die Terminwahl folgt dem Karten-Viewport und bleibt unter dem Primärinhalt.');assert.ok(radar.includes('seek(Number(e.target.value))'));assert.ok(radar.includes('previousTimeline.current=frames[next].time')); assert.ok(read('src/UnifiedWeatherMap.tsx').includes('Synoptik erneut laden'));assert.ok(!read('src/nativeSynopticFields.ts').includes('wird vorbereitet'));
+ assert.ok(radar.indexOf('Direkte Kartenzeitwahl')>radar.indexOf('<MapContainer center='),'Die Terminwahl folgt dem Karten-Viewport und bleibt unter dem Primärinhalt.');assert.ok(radar.includes('selectTime(Number(e.target.value))'));assert.ok(radar.includes('previousTimeline.current=frames[next].time')); assert.ok(read('src/UnifiedWeatherMap.tsx').includes('Synoptik erneut laden'));assert.ok(!read('src/nativeSynopticFields.ts').includes('wird vorbereitet'));
  console.log('C21: recovery fail-closed jobs, rerun cooldown, release guard, exact artifact handoff, direct time and synoptic retry verified.');
 } finally {rmSync(temp,{recursive:true,force:true});}

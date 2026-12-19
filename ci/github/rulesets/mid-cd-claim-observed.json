@@ -1,0 +1,79 @@
+{
+  "schema": "mid.claim-policy-snapshot.v1",
+  "repository": "MeteoMartini/MID",
+  "rules": [
+    {
+      "id": 28565059,
+      "name": "MID CD claim creation",
+      "target": "tag",
+      "source_type": "Repository",
+      "source": "MeteoMartini/MID",
+      "enforcement": "active",
+      "conditions": {
+        "ref_name": {
+          "exclude": [],
+          "include": [
+            "refs/tags/mid-cd-claims/**"
+          ]
+        }
+      },
+      "rules": [
+        {
+          "type": "creation"
+        }
+      ],
+      "bypass_actors": [
+        {
+          "actor_id": 1144995,
+          "actor_type": "Integration",
+          "bypass_mode": "always"
+        },
+        {
+          "actor_id": 5059236,
+          "actor_type": "Integration",
+          "bypass_mode": "always"
+        },
+        {
+          "actor_id": 75040651,
+          "actor_type": "User",
+          "bypass_mode": "always"
+        }
+      ],
+      "created_at": "2026-12-02T12:27:21.452Z",
+      "updated_at": "2026-12-02T12:27:21.672Z"
+    },
+    {
+      "id": 28564924,
+      "name": "MID CD claim immutable",
+      "target": "tag",
+      "source_type": "Repository",
+      "source": "MeteoMartini/MID",
+      "enforcement": "active",
+      "conditions": {
+        "ref_name": {
+          "exclude": [],
+          "include": [
+            "refs/tags/mid-cd-claims/**"
+          ]
+        }
+      },
+      "rules": [
+        {
+          "type": "deletion"
+        },
+        {
+          "type": "update"
+        }
+      ],
+      "bypass_actors": [
+        {
+          "actor_id": 75040651,
+          "actor_type": "User",
+          "bypass_mode": "always"
+        }
+      ],
+      "created_at": "2026-12-02T12:24:57.446Z",
+      "updated_at": "2026-12-02T12:24:57.500Z"
+    }
+  ]
+}

@@ -1,0 +1,4203 @@
+{
+  "provenance": "Selected public native REST fields read 2026-12-08; regression fixture only, no operational authority.",
+  "run": {
+    "id": 48102005731,
+    "workflow_id": 315863138,
+    "path": ".github/workflows/install-mid.yml",
+    "event": "workflow_dispatch",
+    "head_branch": "main",
+    "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+    "run_attempt": 4,
+    "status": "completed",
+    "conclusion": "failure",
+    "repository": {
+      "full_name": "MeteoMartini/MID"
+    },
+    "head_repository": {
+      "full_name": "MeteoMartini/MID"
+    },
+    "actor": {
+      "login": "mid-release-bot-meteomartini[bot]"
+    },
+    "triggering_actor": {
+      "login": "MeteoMartini"
+    }
+  },
+  "commit": {
+    "sha": "6ffbf2b6658aca37dd6b76dad1d35375cb65816c",
+    "parents": [
+      {
+        "sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "url": "https://api.github.com/repos/MeteoMartini/MID/commits/ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "html_url": "https://github.com/MeteoMartini/MID/commit/ee4c0c7f98c992f6e720954711c689ea31c97986"
+      }
+    ],
+    "author": {
+      "login": "mid-release-bot-meteomartini[bot]"
+    },
+    "committer": {
+      "login": "mid-release-bot-meteomartini[bot]"
+    },
+    "commit": {
+      "message": "Install MID v0.9.85.593"
+    }
+  },
+  "tag": {
+    "ref": "refs/tags/v0.9.85.593",
+    "node_id": "REF_kwDOTcppC7VyZWZzL3RhZ3MvdjAuOS44NS41OTM",
+    "url": "https://api.github.com/repos/MeteoMartini/MID/git/refs/tags/v0.9.85.593",
+    "object": {
+      "sha": "6ffbf2b6658aca37dd6b76dad1d35375cb65816c",
+      "type": "commit",
+      "url": "https://api.github.com/repos/MeteoMartini/MID/git/commits/6ffbf2b6658aca37dd6b76dad1d35375cb65816c"
+    }
+  },
+  "release": {
+    "id": 474362571,
+    "tag_name": "v0.9.85.593",
+    "target_commitish": "6ffbf2b6658aca37dd6b76dad1d35375cb65816c",
+    "draft": false,
+    "prerelease": false
+  },
+  "original": {
+    "total_count": 23,
+    "jobs": [
+      {
+        "id": 147810298230,
+        "name": "Release-ZIP prüfen und immutable Snapshot vorbereiten",
+        "run_id": 48102005731,
+        "run_attempt": 3,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Ereignis-SHA gegen aktuelles main verifizieren",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Bot-Installer gegen eventgebundene ZIP-Commit-SHA prüfen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Repository laden",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Release-ZIP sicher entpacken",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Alte MID-Version vollständig ersetzen",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "SHA-gebundenen Snapshot packen",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderlichen Snapshot übertragen",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Repository laden",
+            "number": 16,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 17,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147810483000,
+        "name": "Release-Core, Build, Audit und iOS prüfen",
+        "run_id": 48102005731,
+        "run_attempt": 3,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Eventgebundenen Quellstand laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Produzenten-Artefakt-ID prüfen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Snapshot dieses Laufs laden",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Event, Manifest, Archiv und alle Dateien verifizieren",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Pages-Ausgangsstand vor Installationscommit verifizieren",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Node.js 22 mit npm-Cache einrichten",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Lockfile und npm-Registry prüfen",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Abhängigkeiten reproduzierbar installieren",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Produktionsabhängigkeiten auf hohe Risiken prüfen",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Python für die RUC-Kernregressionen einrichten",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vorhandene RUC-Testabhängigkeiten installieren",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Gemeinsame MID-Build-Eingaben laden",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Kanonische Installer-Eingaben vor dem Build erfassen",
+            "number": 14,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Eingabeaufzeichnung übertragen",
+            "number": 15,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Produktionsbuild und Worker-Syntax verifizieren",
+            "number": 16,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Echte Installer-Buildbytes versiegeln",
+            "number": 17,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderlichen Buildbeleg übertragen",
+            "number": 18,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderlichen Webpayload übertragen",
+            "number": 19,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Geprüften Web-Build in die Capacitor-iOS-Hülle übernehmen",
+            "number": 20,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Laufzeitbericht ohne Freigabewirkung speichern",
+            "number": 21,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "SHA-gebundenen Snapshot packen",
+            "number": 22,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderlichen Snapshot übertragen",
+            "number": 23,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Python für die RUC-Kernregressionen einrichten",
+            "number": 44,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Node.js 22 mit npm-Cache einrichten",
+            "number": 45,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Eventgebundenen Quellstand laden",
+            "number": 46,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 47,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147811494994,
+        "name": "Installer-Build unabhängig prüfen und signieren",
+        "run_id": 48102005731,
+        "run_attempt": 3,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Exakten geschützten Installer-Verifier laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Gepinntes Node für den isolierten Signierer bereitstellen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Installer-Originaldaten unabhängig prüfen",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Nur verifizierten Installer-Build signieren",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Signierten Installer-Buildbeleg übertragen",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Gepinntes Node für den isolierten Signierer bereitstellen",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Exakten geschützten Installer-Verifier laden",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147811998811,
+        "name": "Release-Core-Regression · core-4/4",
+        "run_id": 48102005731,
+        "run_attempt": 3,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Eventgebundenen Quellstand laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Produzenten-Artefakt-ID prüfen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Snapshot dieses Laufs laden",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Event, Manifest, Archiv und alle Dateien verifizieren",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Node.js 22 mit npm-Cache einrichten",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Lockfile und npm-Registry prüfen",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Abhängigkeiten reproduzierbar installieren",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Python für die RUC-Kernregressionen einrichten",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vorhandene RUC-Testabhängigkeiten installieren",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Gemeinsame MID-Build-Eingaben laden",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Signierten Installer-Build vor Regressionen unabhängig prüfen",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Consumerquittung übertragen",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Disjunkten Core-Regressionsanteil ohne Testsprung prüfen",
+            "number": 14,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Laufzeitbericht ohne Freigabewirkung speichern",
+            "number": 15,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Python für die RUC-Kernregressionen einrichten",
+            "number": 28,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Node.js 22 mit npm-Cache einrichten",
+            "number": 29,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Eventgebundenen Quellstand laden",
+            "number": 30,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 31,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147811998821,
+        "name": "Release-Heavy · heavy-unified-map · 3/3",
+        "run_id": 48102005731,
+        "run_attempt": 3,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Eventgebundenen Quellstand laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Produzenten-Artefakt-ID prüfen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Snapshot dieses Laufs laden",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Event, Manifest, Archiv und alle Dateien verifizieren",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Node.js 22 mit npm-Cache einrichten",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Lockfile und npm-Registry prüfen",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Abhängigkeiten reproduzierbar installieren",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Verpflichtende Browserlaufzeiten separat vorbereiten",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Gemeinsame MID-Build-Eingaben laden",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Signierten Installer-Build vor Regressionen unabhängig prüfen",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Consumerquittung übertragen",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vollständigen Heavy-Anteil des gleichen Releases prüfen",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Laufzeitbericht ohne Freigabewirkung speichern",
+            "number": 14,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Node.js 22 mit npm-Cache einrichten",
+            "number": 27,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Eventgebundenen Quellstand laden",
+            "number": 28,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 29,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147811998846,
+        "name": "Release-Core-Regression · core-3/4",
+        "run_id": 48102005731,
+        "run_attempt": 3,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Eventgebundenen Quellstand laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Produzenten-Artefakt-ID prüfen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Snapshot dieses Laufs laden",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Event, Manifest, Archiv und alle Dateien verifizieren",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Node.js 22 mit npm-Cache einrichten",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Lockfile und npm-Registry prüfen",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Abhängigkeiten reproduzierbar installieren",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Python für die RUC-Kernregressionen einrichten",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vorhandene RUC-Testabhängigkeiten installieren",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Gemeinsame MID-Build-Eingaben laden",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Signierten Installer-Build vor Regressionen unabhängig prüfen",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Consumerquittung übertragen",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Disjunkten Core-Regressionsanteil ohne Testsprung prüfen",
+            "number": 14,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Laufzeitbericht ohne Freigabewirkung speichern",
+            "number": 15,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Python für die RUC-Kernregressionen einrichten",
+            "number": 28,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Node.js 22 mit npm-Cache einrichten",
+            "number": 29,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Eventgebundenen Quellstand laden",
+            "number": 30,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 31,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147811998930,
+        "name": "Release-Core-Regression · core-2/4",
+        "run_id": 48102005731,
+        "run_attempt": 3,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Eventgebundenen Quellstand laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Produzenten-Artefakt-ID prüfen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Snapshot dieses Laufs laden",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Event, Manifest, Archiv und alle Dateien verifizieren",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Node.js 22 mit npm-Cache einrichten",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Lockfile und npm-Registry prüfen",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Abhängigkeiten reproduzierbar installieren",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Python für die RUC-Kernregressionen einrichten",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vorhandene RUC-Testabhängigkeiten installieren",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Gemeinsame MID-Build-Eingaben laden",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Signierten Installer-Build vor Regressionen unabhängig prüfen",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Consumerquittung übertragen",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Disjunkten Core-Regressionsanteil ohne Testsprung prüfen",
+            "number": 14,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Laufzeitbericht ohne Freigabewirkung speichern",
+            "number": 15,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Python für die RUC-Kernregressionen einrichten",
+            "number": 28,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Node.js 22 mit npm-Cache einrichten",
+            "number": 29,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Eventgebundenen Quellstand laden",
+            "number": 30,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 31,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147811998944,
+        "name": "Release-Heavy · heavy-native-map ·",
+        "run_id": 48102005731,
+        "run_attempt": 3,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Eventgebundenen Quellstand laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Produzenten-Artefakt-ID prüfen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Snapshot dieses Laufs laden",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Event, Manifest, Archiv und alle Dateien verifizieren",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Node.js 22 mit npm-Cache einrichten",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Lockfile und npm-Registry prüfen",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Abhängigkeiten reproduzierbar installieren",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Verpflichtende Browserlaufzeiten separat vorbereiten",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Gemeinsame MID-Build-Eingaben laden",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Signierten Installer-Build vor Regressionen unabhängig prüfen",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Consumerquittung übertragen",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vollständigen Heavy-Anteil des gleichen Releases prüfen",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Laufzeitbericht ohne Freigabewirkung speichern",
+            "number": 14,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Node.js 22 mit npm-Cache einrichten",
+            "number": 27,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Eventgebundenen Quellstand laden",
+            "number": 28,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 29,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147811998968,
+        "name": "Release-Heavy · heavy-unified-map · 2/3",
+        "run_id": 48102005731,
+        "run_attempt": 3,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Eventgebundenen Quellstand laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Produzenten-Artefakt-ID prüfen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Snapshot dieses Laufs laden",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Event, Manifest, Archiv und alle Dateien verifizieren",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Node.js 22 mit npm-Cache einrichten",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Lockfile und npm-Registry prüfen",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Abhängigkeiten reproduzierbar installieren",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Verpflichtende Browserlaufzeiten separat vorbereiten",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Gemeinsame MID-Build-Eingaben laden",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Signierten Installer-Build vor Regressionen unabhängig prüfen",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Consumerquittung übertragen",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vollständigen Heavy-Anteil des gleichen Releases prüfen",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Laufzeitbericht ohne Freigabewirkung speichern",
+            "number": 14,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Node.js 22 mit npm-Cache einrichten",
+            "number": 27,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Eventgebundenen Quellstand laden",
+            "number": 28,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 29,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147811998969,
+        "name": "Release-Heavy · heavy-browser-state ·",
+        "run_id": 48102005731,
+        "run_attempt": 3,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Eventgebundenen Quellstand laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Produzenten-Artefakt-ID prüfen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Snapshot dieses Laufs laden",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Event, Manifest, Archiv und alle Dateien verifizieren",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Node.js 22 mit npm-Cache einrichten",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Lockfile und npm-Registry prüfen",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Abhängigkeiten reproduzierbar installieren",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Verpflichtende Browserlaufzeiten separat vorbereiten",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Gemeinsame MID-Build-Eingaben laden",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Signierten Installer-Build vor Regressionen unabhängig prüfen",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Consumerquittung übertragen",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vollständigen Heavy-Anteil des gleichen Releases prüfen",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Laufzeitbericht ohne Freigabewirkung speichern",
+            "number": 14,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Node.js 22 mit npm-Cache einrichten",
+            "number": 27,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Eventgebundenen Quellstand laden",
+            "number": 28,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 29,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147811998980,
+        "name": "Release-Heavy · heavy-mountain-visual ·",
+        "run_id": 48102005731,
+        "run_attempt": 3,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Eventgebundenen Quellstand laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Produzenten-Artefakt-ID prüfen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Snapshot dieses Laufs laden",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Event, Manifest, Archiv und alle Dateien verifizieren",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Node.js 22 mit npm-Cache einrichten",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Lockfile und npm-Registry prüfen",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Abhängigkeiten reproduzierbar installieren",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Verpflichtende Browserlaufzeiten separat vorbereiten",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Gemeinsame MID-Build-Eingaben laden",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Signierten Installer-Build vor Regressionen unabhängig prüfen",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Consumerquittung übertragen",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vollständigen Heavy-Anteil des gleichen Releases prüfen",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Laufzeitbericht ohne Freigabewirkung speichern",
+            "number": 14,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Node.js 22 mit npm-Cache einrichten",
+            "number": 27,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Eventgebundenen Quellstand laden",
+            "number": 28,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 29,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147811999003,
+        "name": "Release-Core-Regression · core-1/4",
+        "run_id": 48102005731,
+        "run_attempt": 3,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Eventgebundenen Quellstand laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Produzenten-Artefakt-ID prüfen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Snapshot dieses Laufs laden",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Event, Manifest, Archiv und alle Dateien verifizieren",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Node.js 22 mit npm-Cache einrichten",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Lockfile und npm-Registry prüfen",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Abhängigkeiten reproduzierbar installieren",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Python für die RUC-Kernregressionen einrichten",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vorhandene RUC-Testabhängigkeiten installieren",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Gemeinsame MID-Build-Eingaben laden",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Signierten Installer-Build vor Regressionen unabhängig prüfen",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Consumerquittung übertragen",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Disjunkten Core-Regressionsanteil ohne Testsprung prüfen",
+            "number": 14,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Laufzeitbericht ohne Freigabewirkung speichern",
+            "number": 15,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Python für die RUC-Kernregressionen einrichten",
+            "number": 28,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Node.js 22 mit npm-Cache einrichten",
+            "number": 29,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Eventgebundenen Quellstand laden",
+            "number": 30,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 31,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147811999005,
+        "name": "Release-Heavy · heavy-unified-map · 1/3",
+        "run_id": 48102005731,
+        "run_attempt": 3,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Eventgebundenen Quellstand laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Produzenten-Artefakt-ID prüfen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Snapshot dieses Laufs laden",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Event, Manifest, Archiv und alle Dateien verifizieren",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Node.js 22 mit npm-Cache einrichten",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Lockfile und npm-Registry prüfen",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Abhängigkeiten reproduzierbar installieren",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Verpflichtende Browserlaufzeiten separat vorbereiten",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Gemeinsame MID-Build-Eingaben laden",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Signierten Installer-Build vor Regressionen unabhängig prüfen",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Consumerquittung übertragen",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vollständigen Heavy-Anteil des gleichen Releases prüfen",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Laufzeitbericht ohne Freigabewirkung speichern",
+            "number": 14,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Node.js 22 mit npm-Cache einrichten",
+            "number": 27,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Eventgebundenen Quellstand laden",
+            "number": 28,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 29,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147818614013,
+        "name": "Vollständig geprüften Release sammeln und committen",
+        "run_id": 48102005731,
+        "run_attempt": 3,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Eventgebundenen Quellstand laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Produzenten-Artefakt-ID prüfen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Snapshot dieses Laufs laden",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Event, Manifest, Archiv und alle Dateien verifizieren",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Node.js 22 einrichten",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Release- und Worker-Änderungsmetadaten ermitteln",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Fachliche Worker-Änderung gegen letzte stabile Basis ermitteln",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "MID Release Bot Token für main erzeugen",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Neue MID-Version committen",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post MID Release Bot Token für main erzeugen",
+            "number": 18,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Node.js 22 einrichten",
+            "number": 19,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Eventgebundenen Quellstand laden",
+            "number": 20,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 21,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147818866074,
+        "name": "Geprüften MID-Worker sicher automatisch veröffentlichen",
+        "run_id": 48102005731,
+        "run_attempt": 3,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Worker-Deploybedarf anzeigen",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderten Worker ohne Cloudflare-Zugriff bestätigen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Einmalige Auto-Deploy-Konfiguration prüfen",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Geprüften Release-Commit laden",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Remote-Konfiguration und vorherige aktive Version fail-closed spiegeln",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Gespiegelte Worker-Konfiguration ohne Geheimnisse prüfen",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Unverändertes main vor Worker-Upload verifizieren",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Neue Worker-Version nur hochladen, noch nicht live schalten",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Hochgeladene Worker-Version sicher bestimmen",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Neue Version mit 0 Prozent neben dem bisherigen Worker bereitstellen",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Neue 0-Prozent-Version über Cloudflare-Versionsoverride testen",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Unverändertes main unmittelbar vor Worker-Live-Promotion prüfen",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Geprüfte Worker-Version auf 100 Prozent promoten",
+            "number": 14,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Produktiven Worker nach Promotion erneut prüfen",
+            "number": 15,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Bestehenden www-CNAME für Same-Origin sicher über Cloudflare proxien",
+            "number": 16,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Same-Origin-Route für produktives Web fail-closed verifizieren",
+            "number": 17,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Same-Origin-Datendienst vor Pages und Stable prüfen",
+            "number": 18,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Bei fehlgeschlagenem Smoke automatisch auf vorherige Version zurückschalten",
+            "number": 19,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Post Geprüften Release-Commit laden",
+            "number": 38,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 39,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147818868126,
+        "name": "GitHub-Pages-Artefakt parallel vorbereiten",
+        "run_id": 48102005731,
+        "run_attempt": 3,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "skipped",
+        "steps": []
+      },
+      {
+        "id": 147819114879,
+        "name": "Pages-Retry abkühlen · 1",
+        "run_id": 48102005731,
+        "run_attempt": 3,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Backoff vor zweitem Pages-Versuch",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147819116699,
+        "name": "MID auf GitHub Pages veröffentlichen · Versuch 1",
+        "run_id": 48102005731,
+        "run_attempt": 3,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "skipped",
+        "steps": []
+      },
+      {
+        "id": 147819210497,
+        "name": "MID auf GitHub Pages veröffentlichen · Versuch 2",
+        "run_id": 48102005731,
+        "run_attempt": 3,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "failure",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vorhandenes Pages-Artefakt übernehmen oder Neuaufbau planen",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Geprüften Release-Baum nur bei fehlendem Artefakt neu laden",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "RUC-Snapshot nur bei fehlendem Artefakt erneut herstellen",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "failure"
+          },
+          {
+            "name": "Frischen Fast-Snapshot aus dem aktiven Pages-Artefakt erhalten",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Pages-Artefakt nur bei Bedarf hochladen · Versuch 2",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Pages-Artefaktstatus festhalten · Versuch 2",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "RUC-Snapshot unmittelbar vor Deployment erneut prüfen",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Aktiven Fast-Stand unmittelbar vor Installer-Deploy bestätigen",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Unverändertes main unmittelbar vor Pages-Versuch 2 prüfen",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "GitHub-Pages-Deployment · Versuch 2",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Erfolgreichen Pages-Versuch markieren",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Complete job",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147824069551,
+        "name": "Pages-Retry abkühlen · 2",
+        "run_id": 48102005731,
+        "run_attempt": 3,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Längerer Backoff vor letztem Pages-Versuch",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147826191605,
+        "name": "MID auf GitHub Pages veröffentlichen · Versuch 3",
+        "run_id": 48102005731,
+        "run_attempt": 3,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vorhandenes Pages-Artefakt übernehmen oder letzten Neuaufbau planen",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Geprüften Release-Baum nur bei weiterhin fehlendem Artefakt neu laden",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "RUC-Snapshot nur bei weiterhin fehlendem Artefakt erneut herstellen",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Frischen Fast-Snapshot aus dem aktiven Pages-Artefakt erhalten",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Pages-Artefakt nur bei Bedarf hochladen · Versuch 3",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "RUC-Snapshot unmittelbar vor Deployment erneut prüfen",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Aktiven Fast-Stand unmittelbar vor Installer-Deploy bestätigen",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unverändertes main unmittelbar vor Pages-Versuch 3 prüfen",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "GitHub-Pages-Deployment · Versuch 3",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Erfolgreichen Pages-Versuch markieren",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147829464168,
+        "name": "Erfolgreichen Pages-/Worker-Release finalisieren",
+        "run_id": 48102005731,
+        "run_attempt": 3,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "failure",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "MID Release Bot Token für Stable-Promotion erzeugen",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Release-SHA und Fast-Forward-Voraussetzung per GitHub-API verifizieren",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Release-Kandidatenstatus vor Stable-Promotion setzen",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Geprüften Release ausschließlich per API-Fast-Forward nach mid-stable promoten",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "failure"
+          },
+          {
+            "name": "Finalen Stable-SHA verifizieren und Qualitätsstatus setzen",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Post MID Release Bot Token für Stable-Promotion erzeugen",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147829600439,
+        "name": "SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren",
+        "run_id": 48102005731,
+        "run_attempt": 3,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "skipped",
+        "steps": []
+      }
+    ]
+  },
+  "current": {
+    "total_count": 23,
+    "jobs": [
+      {
+        "id": 147831845938,
+        "name": "Release-ZIP prüfen und immutable Snapshot vorbereiten",
+        "run_id": 48102005731,
+        "run_attempt": 4,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Ereignis-SHA gegen aktuelles main verifizieren",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Bot-Installer gegen eventgebundene ZIP-Commit-SHA prüfen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Repository laden",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Release-ZIP sicher entpacken",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Alte MID-Version vollständig ersetzen",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "SHA-gebundenen Snapshot packen",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderlichen Snapshot übertragen",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Repository laden",
+            "number": 16,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 17,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147831846838,
+        "name": "Release-Core, Build, Audit und iOS prüfen",
+        "run_id": 48102005731,
+        "run_attempt": 4,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Eventgebundenen Quellstand laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Produzenten-Artefakt-ID prüfen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Snapshot dieses Laufs laden",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Event, Manifest, Archiv und alle Dateien verifizieren",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Pages-Ausgangsstand vor Installationscommit verifizieren",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Node.js 22 mit npm-Cache einrichten",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Lockfile und npm-Registry prüfen",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Abhängigkeiten reproduzierbar installieren",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Produktionsabhängigkeiten auf hohe Risiken prüfen",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Python für die RUC-Kernregressionen einrichten",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vorhandene RUC-Testabhängigkeiten installieren",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Gemeinsame MID-Build-Eingaben laden",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Kanonische Installer-Eingaben vor dem Build erfassen",
+            "number": 14,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Eingabeaufzeichnung übertragen",
+            "number": 15,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Produktionsbuild und Worker-Syntax verifizieren",
+            "number": 16,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Echte Installer-Buildbytes versiegeln",
+            "number": 17,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderlichen Buildbeleg übertragen",
+            "number": 18,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderlichen Webpayload übertragen",
+            "number": 19,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Geprüften Web-Build in die Capacitor-iOS-Hülle übernehmen",
+            "number": 20,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Laufzeitbericht ohne Freigabewirkung speichern",
+            "number": 21,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "SHA-gebundenen Snapshot packen",
+            "number": 22,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderlichen Snapshot übertragen",
+            "number": 23,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Python für die RUC-Kernregressionen einrichten",
+            "number": 44,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Node.js 22 mit npm-Cache einrichten",
+            "number": 45,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Eventgebundenen Quellstand laden",
+            "number": 46,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 47,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147831848609,
+        "name": "Release-Heavy · heavy-browser-state ·",
+        "run_id": 48102005731,
+        "run_attempt": 4,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Eventgebundenen Quellstand laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Produzenten-Artefakt-ID prüfen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Snapshot dieses Laufs laden",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Event, Manifest, Archiv und alle Dateien verifizieren",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Node.js 22 mit npm-Cache einrichten",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Lockfile und npm-Registry prüfen",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Abhängigkeiten reproduzierbar installieren",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Verpflichtende Browserlaufzeiten separat vorbereiten",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Gemeinsame MID-Build-Eingaben laden",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Signierten Installer-Build vor Regressionen unabhängig prüfen",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Consumerquittung übertragen",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vollständigen Heavy-Anteil des gleichen Releases prüfen",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Laufzeitbericht ohne Freigabewirkung speichern",
+            "number": 14,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Node.js 22 mit npm-Cache einrichten",
+            "number": 27,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Eventgebundenen Quellstand laden",
+            "number": 28,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 29,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147831848848,
+        "name": "Release-Heavy · heavy-unified-map · 2/3",
+        "run_id": 48102005731,
+        "run_attempt": 4,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Eventgebundenen Quellstand laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Produzenten-Artefakt-ID prüfen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Snapshot dieses Laufs laden",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Event, Manifest, Archiv und alle Dateien verifizieren",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Node.js 22 mit npm-Cache einrichten",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Lockfile und npm-Registry prüfen",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Abhängigkeiten reproduzierbar installieren",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Verpflichtende Browserlaufzeiten separat vorbereiten",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Gemeinsame MID-Build-Eingaben laden",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Signierten Installer-Build vor Regressionen unabhängig prüfen",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Consumerquittung übertragen",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vollständigen Heavy-Anteil des gleichen Releases prüfen",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Laufzeitbericht ohne Freigabewirkung speichern",
+            "number": 14,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Node.js 22 mit npm-Cache einrichten",
+            "number": 27,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Eventgebundenen Quellstand laden",
+            "number": 28,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 29,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147831848927,
+        "name": "Release-Heavy · heavy-unified-map · 1/3",
+        "run_id": 48102005731,
+        "run_attempt": 4,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Eventgebundenen Quellstand laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Produzenten-Artefakt-ID prüfen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Snapshot dieses Laufs laden",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Event, Manifest, Archiv und alle Dateien verifizieren",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Node.js 22 mit npm-Cache einrichten",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Lockfile und npm-Registry prüfen",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Abhängigkeiten reproduzierbar installieren",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Verpflichtende Browserlaufzeiten separat vorbereiten",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Gemeinsame MID-Build-Eingaben laden",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Signierten Installer-Build vor Regressionen unabhängig prüfen",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Consumerquittung übertragen",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vollständigen Heavy-Anteil des gleichen Releases prüfen",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Laufzeitbericht ohne Freigabewirkung speichern",
+            "number": 14,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Node.js 22 mit npm-Cache einrichten",
+            "number": 27,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Eventgebundenen Quellstand laden",
+            "number": 28,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 29,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147831849053,
+        "name": "Release-Core-Regression · core-1/4",
+        "run_id": 48102005731,
+        "run_attempt": 4,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Eventgebundenen Quellstand laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Produzenten-Artefakt-ID prüfen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Snapshot dieses Laufs laden",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Event, Manifest, Archiv und alle Dateien verifizieren",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Node.js 22 mit npm-Cache einrichten",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Lockfile und npm-Registry prüfen",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Abhängigkeiten reproduzierbar installieren",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Python für die RUC-Kernregressionen einrichten",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vorhandene RUC-Testabhängigkeiten installieren",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Gemeinsame MID-Build-Eingaben laden",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Signierten Installer-Build vor Regressionen unabhängig prüfen",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Consumerquittung übertragen",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Disjunkten Core-Regressionsanteil ohne Testsprung prüfen",
+            "number": 14,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Laufzeitbericht ohne Freigabewirkung speichern",
+            "number": 15,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Python für die RUC-Kernregressionen einrichten",
+            "number": 28,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Node.js 22 mit npm-Cache einrichten",
+            "number": 29,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Eventgebundenen Quellstand laden",
+            "number": 30,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 31,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147831849334,
+        "name": "Release-Heavy · heavy-native-map ·",
+        "run_id": 48102005731,
+        "run_attempt": 4,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Eventgebundenen Quellstand laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Produzenten-Artefakt-ID prüfen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Snapshot dieses Laufs laden",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Event, Manifest, Archiv und alle Dateien verifizieren",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Node.js 22 mit npm-Cache einrichten",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Lockfile und npm-Registry prüfen",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Abhängigkeiten reproduzierbar installieren",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Verpflichtende Browserlaufzeiten separat vorbereiten",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Gemeinsame MID-Build-Eingaben laden",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Signierten Installer-Build vor Regressionen unabhängig prüfen",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Consumerquittung übertragen",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vollständigen Heavy-Anteil des gleichen Releases prüfen",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Laufzeitbericht ohne Freigabewirkung speichern",
+            "number": 14,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Node.js 22 mit npm-Cache einrichten",
+            "number": 27,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Eventgebundenen Quellstand laden",
+            "number": 28,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 29,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147831849347,
+        "name": "Release-Core-Regression · core-3/4",
+        "run_id": 48102005731,
+        "run_attempt": 4,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Eventgebundenen Quellstand laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Produzenten-Artefakt-ID prüfen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Snapshot dieses Laufs laden",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Event, Manifest, Archiv und alle Dateien verifizieren",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Node.js 22 mit npm-Cache einrichten",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Lockfile und npm-Registry prüfen",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Abhängigkeiten reproduzierbar installieren",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Python für die RUC-Kernregressionen einrichten",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vorhandene RUC-Testabhängigkeiten installieren",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Gemeinsame MID-Build-Eingaben laden",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Signierten Installer-Build vor Regressionen unabhängig prüfen",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Consumerquittung übertragen",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Disjunkten Core-Regressionsanteil ohne Testsprung prüfen",
+            "number": 14,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Laufzeitbericht ohne Freigabewirkung speichern",
+            "number": 15,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Python für die RUC-Kernregressionen einrichten",
+            "number": 28,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Node.js 22 mit npm-Cache einrichten",
+            "number": 29,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Eventgebundenen Quellstand laden",
+            "number": 30,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 31,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147831849352,
+        "name": "Release-Core-Regression · core-4/4",
+        "run_id": 48102005731,
+        "run_attempt": 4,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Eventgebundenen Quellstand laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Produzenten-Artefakt-ID prüfen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Snapshot dieses Laufs laden",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Event, Manifest, Archiv und alle Dateien verifizieren",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Node.js 22 mit npm-Cache einrichten",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Lockfile und npm-Registry prüfen",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Abhängigkeiten reproduzierbar installieren",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Python für die RUC-Kernregressionen einrichten",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vorhandene RUC-Testabhängigkeiten installieren",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Gemeinsame MID-Build-Eingaben laden",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Signierten Installer-Build vor Regressionen unabhängig prüfen",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Consumerquittung übertragen",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Disjunkten Core-Regressionsanteil ohne Testsprung prüfen",
+            "number": 14,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Laufzeitbericht ohne Freigabewirkung speichern",
+            "number": 15,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Python für die RUC-Kernregressionen einrichten",
+            "number": 28,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Node.js 22 mit npm-Cache einrichten",
+            "number": 29,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Eventgebundenen Quellstand laden",
+            "number": 30,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 31,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147831849448,
+        "name": "Release-Core-Regression · core-2/4",
+        "run_id": 48102005731,
+        "run_attempt": 4,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Eventgebundenen Quellstand laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Produzenten-Artefakt-ID prüfen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Snapshot dieses Laufs laden",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Event, Manifest, Archiv und alle Dateien verifizieren",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Node.js 22 mit npm-Cache einrichten",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Lockfile und npm-Registry prüfen",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Abhängigkeiten reproduzierbar installieren",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Python für die RUC-Kernregressionen einrichten",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vorhandene RUC-Testabhängigkeiten installieren",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Gemeinsame MID-Build-Eingaben laden",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Signierten Installer-Build vor Regressionen unabhängig prüfen",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Consumerquittung übertragen",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Disjunkten Core-Regressionsanteil ohne Testsprung prüfen",
+            "number": 14,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Laufzeitbericht ohne Freigabewirkung speichern",
+            "number": 15,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Python für die RUC-Kernregressionen einrichten",
+            "number": 28,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Node.js 22 mit npm-Cache einrichten",
+            "number": 29,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Eventgebundenen Quellstand laden",
+            "number": 30,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 31,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147831849472,
+        "name": "Release-Heavy · heavy-mountain-visual ·",
+        "run_id": 48102005731,
+        "run_attempt": 4,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Eventgebundenen Quellstand laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Produzenten-Artefakt-ID prüfen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Snapshot dieses Laufs laden",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Event, Manifest, Archiv und alle Dateien verifizieren",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Node.js 22 mit npm-Cache einrichten",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Lockfile und npm-Registry prüfen",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Abhängigkeiten reproduzierbar installieren",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Verpflichtende Browserlaufzeiten separat vorbereiten",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Gemeinsame MID-Build-Eingaben laden",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Signierten Installer-Build vor Regressionen unabhängig prüfen",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Consumerquittung übertragen",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vollständigen Heavy-Anteil des gleichen Releases prüfen",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Laufzeitbericht ohne Freigabewirkung speichern",
+            "number": 14,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Node.js 22 mit npm-Cache einrichten",
+            "number": 27,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Eventgebundenen Quellstand laden",
+            "number": 28,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 29,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147831849789,
+        "name": "Release-Heavy · heavy-unified-map · 3/3",
+        "run_id": 48102005731,
+        "run_attempt": 4,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Eventgebundenen Quellstand laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Produzenten-Artefakt-ID prüfen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Snapshot dieses Laufs laden",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Event, Manifest, Archiv und alle Dateien verifizieren",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Node.js 22 mit npm-Cache einrichten",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Lockfile und npm-Registry prüfen",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Abhängigkeiten reproduzierbar installieren",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Verpflichtende Browserlaufzeiten separat vorbereiten",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Gemeinsame MID-Build-Eingaben laden",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Signierten Installer-Build vor Regressionen unabhängig prüfen",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Consumerquittung übertragen",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vollständigen Heavy-Anteil des gleichen Releases prüfen",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Laufzeitbericht ohne Freigabewirkung speichern",
+            "number": 14,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Node.js 22 mit npm-Cache einrichten",
+            "number": 27,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Eventgebundenen Quellstand laden",
+            "number": 28,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 29,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147831851924,
+        "name": "Vollständig geprüften Release sammeln und committen",
+        "run_id": 48102005731,
+        "run_attempt": 4,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Eventgebundenen Quellstand laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderliche Produzenten-Artefakt-ID prüfen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Snapshot dieses Laufs laden",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Event, Manifest, Archiv und alle Dateien verifizieren",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Node.js 22 einrichten",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Release- und Worker-Änderungsmetadaten ermitteln",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Fachliche Worker-Änderung gegen letzte stabile Basis ermitteln",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "MID Release Bot Token für main erzeugen",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Neue MID-Version committen",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post MID Release Bot Token für main erzeugen",
+            "number": 18,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Node.js 22 einrichten",
+            "number": 19,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Eventgebundenen Quellstand laden",
+            "number": 20,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 21,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147831852629,
+        "name": "GitHub-Pages-Artefakt parallel vorbereiten",
+        "run_id": 48102005731,
+        "run_attempt": 4,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "skipped",
+        "steps": []
+      },
+      {
+        "id": 147831852635,
+        "name": "Geprüften MID-Worker sicher automatisch veröffentlichen",
+        "run_id": 48102005731,
+        "run_attempt": 4,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Worker-Deploybedarf anzeigen",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unveränderten Worker ohne Cloudflare-Zugriff bestätigen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Einmalige Auto-Deploy-Konfiguration prüfen",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Geprüften Release-Commit laden",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Remote-Konfiguration und vorherige aktive Version fail-closed spiegeln",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Gespiegelte Worker-Konfiguration ohne Geheimnisse prüfen",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Unverändertes main vor Worker-Upload verifizieren",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Neue Worker-Version nur hochladen, noch nicht live schalten",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Hochgeladene Worker-Version sicher bestimmen",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Neue Version mit 0 Prozent neben dem bisherigen Worker bereitstellen",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Neue 0-Prozent-Version über Cloudflare-Versionsoverride testen",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Unverändertes main unmittelbar vor Worker-Live-Promotion prüfen",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Geprüfte Worker-Version auf 100 Prozent promoten",
+            "number": 14,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Produktiven Worker nach Promotion erneut prüfen",
+            "number": 15,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Bestehenden www-CNAME für Same-Origin sicher über Cloudflare proxien",
+            "number": 16,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Same-Origin-Route für produktives Web fail-closed verifizieren",
+            "number": 17,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Same-Origin-Datendienst vor Pages und Stable prüfen",
+            "number": 18,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Bei fehlgeschlagenem Smoke automatisch auf vorherige Version zurückschalten",
+            "number": 19,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Post Geprüften Release-Commit laden",
+            "number": 38,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 39,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147831853217,
+        "name": "MID auf GitHub Pages veröffentlichen · Versuch 1",
+        "run_id": 48102005731,
+        "run_attempt": 4,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "skipped",
+        "steps": []
+      },
+      {
+        "id": 147831854142,
+        "name": "Pages-Retry abkühlen · 1",
+        "run_id": 48102005731,
+        "run_attempt": 4,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Backoff vor zweitem Pages-Versuch",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147831854461,
+        "name": "MID auf GitHub Pages veröffentlichen · Versuch 2",
+        "run_id": 48102005731,
+        "run_attempt": 4,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "failure",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vorhandenes Pages-Artefakt übernehmen oder Neuaufbau planen",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Geprüften Release-Baum nur bei fehlendem Artefakt neu laden",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "RUC-Snapshot nur bei fehlendem Artefakt erneut herstellen",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "failure"
+          },
+          {
+            "name": "Frischen Fast-Snapshot aus dem aktiven Pages-Artefakt erhalten",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Pages-Artefakt nur bei Bedarf hochladen · Versuch 2",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Pages-Artefaktstatus festhalten · Versuch 2",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "RUC-Snapshot unmittelbar vor Deployment erneut prüfen",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Aktiven Fast-Stand unmittelbar vor Installer-Deploy bestätigen",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Unverändertes main unmittelbar vor Pages-Versuch 2 prüfen",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "GitHub-Pages-Deployment · Versuch 2",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Erfolgreichen Pages-Versuch markieren",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Complete job",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147831854934,
+        "name": "Erfolgreichen Pages-/Worker-Release finalisieren",
+        "run_id": 48102005731,
+        "run_attempt": 4,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "MID Release Bot Token für Stable-Promotion erzeugen",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Release-SHA und Fast-Forward-Voraussetzung per GitHub-API verifizieren",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Release-Kandidatenstatus vor Stable-Promotion setzen",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Geprüften Release ausschließlich per API-Fast-Forward nach mid-stable promoten",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Finalen Stable-SHA verifizieren und Qualitätsstatus setzen",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post MID Release Bot Token für Stable-Promotion erzeugen",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147831855599,
+        "name": "Pages-Retry abkühlen · 2",
+        "run_id": 48102005731,
+        "run_attempt": 4,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Längerer Backoff vor letztem Pages-Versuch",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147831857825,
+        "name": "MID auf GitHub Pages veröffentlichen · Versuch 3",
+        "run_id": 48102005731,
+        "run_attempt": 4,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Vorhandenes Pages-Artefakt übernehmen oder letzten Neuaufbau planen",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Geprüften Release-Baum nur bei weiterhin fehlendem Artefakt neu laden",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "RUC-Snapshot nur bei weiterhin fehlendem Artefakt erneut herstellen",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Frischen Fast-Snapshot aus dem aktiven Pages-Artefakt erhalten",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Pages-Artefakt nur bei Bedarf hochladen · Versuch 3",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "RUC-Snapshot unmittelbar vor Deployment erneut prüfen",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Aktiven Fast-Stand unmittelbar vor Installer-Deploy bestätigen",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Unverändertes main unmittelbar vor Pages-Versuch 3 prüfen",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "GitHub-Pages-Deployment · Versuch 3",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Erfolgreichen Pages-Versuch markieren",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147831938844,
+        "name": "Installer-Build unabhängig prüfen und signieren",
+        "run_id": 48102005731,
+        "run_attempt": 4,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Exakten geschützten Installer-Verifier laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Gepinntes Node für den isolierten Signierer bereitstellen",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Installer-Originaldaten unabhängig prüfen",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Nur verifizierten Installer-Build signieren",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Signierten Installer-Buildbeleg übertragen",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Gepinntes Node für den isolierten Signierer bereitstellen",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Exakten geschützten Installer-Verifier laden",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 147832013968,
+        "name": "SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren",
+        "run_id": 48102005731,
+        "run_attempt": 4,
+        "head_sha": "ee4c0c7f98c992f6e720954711c689ea31c97986",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Genau den erfolgreich promotierten Installer-Release-Commit laden",
+            "number": 2,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Node.js 22 für den isolierten Katalog-Prüfkern",
+            "number": 3,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Bestehenden MID Release Bot auf Release-Metadaten begrenzen",
+            "number": 4,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "SHA-/Job-/Pages-/Worker-/Tag-Provenienz verifizieren und GitHub Release erzeugen",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Bestehenden MID Release Bot auf Release-Metadaten begrenzen",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Node.js 22 für den isolierten Katalog-Prüfkern",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Genau den erfolgreich promotierten Installer-Release-Commit laden",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      }
+    ]
+  }
+}

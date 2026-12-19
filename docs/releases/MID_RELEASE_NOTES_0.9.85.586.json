@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "version": "0.9.85.586",
+  "date": "2026-12-07",
+  "title": "Verlässlichere Radar-Niederschlagsmengen und Wetterzwilling-Belege",
+  "external": [
+    "Der Radar-Nowcast unterscheidet fehlende Daten, belegte Trockenheit und unvollständige Niederschlagsmengen klarer. Unbelegte Zeitfenster werden nicht als 0 mm dargestellt.",
+    "Wetterzwilling: lokale Korrekturen und Wetterregimes werden nur mit tatsächlich belegten Parameter-Vergleichstagen und gültigen Niederschlagsdaten erläutert."
+  ],
+  "internal": [
+    "Selektiver gemeinsamer Intake #905/#910 und #929 auf unveränderter .585-Produktbasis; keine neue Quelle, Warnschwelle, Abhängigkeit, Workflow oder Budgetänderung. Originale Draft-QA 47907439087 und 47908568645 SUCCESS; vollständige neue kombinierte native QA erforderlich.",
+    "Radar: gemeinsamer endgestempelter 5-Minuten-Evidenzindex für Summe, Chart und Szenarien; gültige Alt-Daten ohne explizite Grenzen erhalten, widersprüchliche Zeitgrenzen und Duplikate fail-closed, echte Nullwerte und positive Extremwerte erhalten. HX-Kalibration darf fehlende Mengen nicht zu Null wandeln. Gezielte Unit-/Browser-Regressionsadapter erweitert; keine Live-DWD- oder physische iOS-Abnahme aus Fixtures ableiten.",
+    "P0 #1111 separat: geschützter historischer Recovery-Root akzeptiert noch ausschließlich alten Source-Workflow-Blob. Pin-Aktivierung nicht mit Fachpaket vermischen; Normalpfad und bestehender Recovery-Root unverändert. #905/#910/#929 erst nach neuer Promotion und Scope-Abgleich schließen. #1045/#795/#422 bleiben übergeordnete offene Owner-Issues. Rollback vor Merge: Draft halten; danach geprüfter Gegenrelease.",
+    "LC 1.99: Gemeinsames exaktes 5-Minuten-Gitter relativ zum belegten Beobachtungszeitpunkt; Off-grid-Frames können weder Szenarien noch Diagramm/RS-Mengenanker verfälschen; kein synthetischer RS-Beobachtungsursprung, widersprüchliche Beobachtungs-/Prognosephasen bleiben NoData. Vier zusätzliche Unit-Grenzfallgruppen. Neue vollständige Draft-/Source-QA am neuen HEAD erforderlich.",
+    "Source-Gate 47936199064/1: 3/4 Core und 6/6 Heavy erfolgreich; Core-2/4 scheiterte ausschließlich an CSS-Uppercase in innerText bei echtem Trockenfall (2-H-SUMME / 0 mm). Browserregression jetzt prüft getrennte sichtbare DOM-Felder exakt (NoData 'Nicht verfügbar', Trockenheit numerisch exakt 0 mm), ohne Darstellungs- oder Produktänderung. Gezielt reale Radar-Browser-QA vor Ready aktiviert; alle Source-/Release-Gates bleiben verbindlich."
+  ],
+  "sourceOfTruth": [
+    "Main=mid-stable=latest v0.9.85.585 d23b38d6c9c6bd952b271e8b7f447fcc1eb6452e; Installer47906422157 SUCCESS.",
+    "Donor #905 3d0f0f8ef8b0a929656cadf25d7a3a7701660773; #910 74cb04b207ebf5bb11c225e9d9b53339ac04d7de; #929 4fa74ccc08e2a20e552da760d61535729d2076cc. Alle neun Ausgangspfade auf .584 und .585 identisch bzw. neu. Fachliche Härtung zusätzlich auf exakt dieser Basis."
+  ]
+}

@@ -209,8 +209,8 @@
 .weatherwidget.modern.compact .widgetday-head small{font-size:9.5px}
 .weatherwidget.modern.compact .widgetlabel{min-height:2.55em;font-size:10px;line-height:1.25}
 .weatherwidget.modern.compact .widgettemps{gap:5px;margin-top:5px}
-.weatherwidget.modern.compact .widgettemps strong{font-size:22px}
-.weatherwidget.modern.compact .widgettemps em{font-size:17px}
+.weatherwidget.modern.compact .widgettemps strong{font-size:26px}
+.weatherwidget.modern.compact .widgettemps em{font-size:20px}
 .weatherwidget.modern.compact .widgetmeta{gap:3px;margin-top:5px}
 .weatherwidget.modern.compact .widgetmeta span{padding:4px 5px;border-radius:9px;font-size:9px;line-height:1.32}
 .weatherwidget.modern.compact .widgethazards{gap:4px;margin-top:5px}
@@ -1095,7 +1095,7 @@
  --mid-ui-radius:14px;
 }
 html[data-mid-density="compact"]{
- --mid-ui-touch:40px;
+ --mid-ui-touch:44px;
  --mid-ui-gap:7px;
  --mid-ui-card-gap:8px;
  --mid-ui-card-pad:9px;
@@ -1414,13 +1414,12 @@ button,[role="button"],summary{
  .search-input-shell>button,
  .hour-chart-tooltip>header button,
  .short-term-detail>header button,
- .dashboard-module-order-actions button,
  .weather-twin-recommendations footer button,
  .long-range-head-actions>button,
  .cockpit-weather-profile__stepper>button,
  .actions .event-center-header-popover>header>button{
-  min-width:36px!important;
-  min-height:36px!important;
+  min-width:44px!important;
+  min-height:44px!important;
  }
  .model-run-button,
  .radarlegend-toggle,
@@ -1435,13 +1434,13 @@ button,[role="button"],summary{
  .cockpit-consistency-pill,
  .cockpit-weather-profile__resolution button,
  .event-choice-block.compact button{
-  min-height:36px!important;
+  min-height:44px!important;
  }
  .cockpit-weather-profile__icon-toggle.compact{
-  min-width:36px!important;
-  min-height:36px!important;
-  width:36px!important;
-  height:36px!important;
+  min-width:44px!important;
+  min-height:44px!important;
+  width:44px!important;
+  height:44px!important;
  }
  /* Verhindert, dass rein dekorative SVG-/Icon-Ebenen selbst das Tap-Ziel werden. */
  button>svg,
@@ -2320,7 +2319,7 @@ main>.place>.place-nowcards{display:none!important}
 .local-now-disclosure-body{display:grid;gap:6px;padding:0 9px 9px;border-top:1px solid color-mix(in srgb,var(--border) 70%,transparent)}.local-now-disclosure-body>span{margin-top:8px!important;color:var(--text);font-size:9px!important;line-height:1.35}.local-now-disclosure-body>em{color:var(--muted);font-size:7px;font-style:normal;line-height:1.3}.local-now-disclosure-body>ul{display:grid;gap:3px;margin:0;padding-left:15px;color:var(--muted);font-size:8px;line-height:1.3}
 .local-now-disclosure.yellow{color:#d6a315}.local-now-disclosure.orange{color:#dc7b28}.local-now-disclosure.red{color:#d94f4f}.local-now-disclosure.purple{color:#9b62cf}
 .current-compact-source{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;min-width:0}
-.hero.current-compact .current-compact-source>aside{display:flex;grid-column:auto;align-items:flex-start;max-width:none;min-width:0;padding:7px 9px;border-radius:11px}.hero.current-compact .current-compact-source>aside>span{padding-right:30px}.hero.current-compact .current-compact-source>aside b{font-size:9px}.hero.current-compact .current-compact-source>aside small{font-size:8px;line-height:1.25}
+.hero.current-compact .current-compact-source>aside{display:flex;grid-column:auto;align-items:center;max-width:none;min-width:0;min-height:48px;padding:7px 9px;border-radius:11px}.hero.current-compact .current-compact-source>aside>span{padding-right:54px}.hero.current-compact .current-compact-source>aside b{font-size:9px}.hero.current-compact .current-compact-source>aside small{font-size:8px;line-height:1.25}
 .hero.current-compact .current-metrics-toggle{position:static;right:auto;bottom:auto;min-width:58px;min-height:28px;margin:0;padding:5px 9px;box-shadow:none;transform:none}
 
 .warnings-responsive-shell{margin-top:11px;overflow:hidden;border:1px solid var(--border);border-radius:22px;background:var(--surface);box-shadow:var(--shadow)}
@@ -2748,7 +2747,7 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 .forecast-inline-detail-metrics>span:nth-child(2) b{color:var(--param-precipitation)}
 .detaillegend .temp,.detaillegend i.temp{border-top-color:var(--param-temperature)!important;background:var(--param-temperature)!important}
 .detaillegend .probability,.detaillegend i.probability{border-top-color:var(--param-precipitation)!important;background:var(--param-precipitation)!important}
-.detaillegend i.dewpoint{background:var(--param-dewpoint)!important}
+.detaillegend i.dewpoint{background:repeating-linear-gradient(90deg,var(--param-dewpoint) 0 2px,transparent 2px 7px)!important}
 .detaillegend i.windline{background:var(--param-wind)!important}
 .detaillegend i.gustline{background:repeating-linear-gradient(90deg,var(--param-gust) 0 9px,transparent 9px 13px)!important}
 .detaillegend i.apparent{background:repeating-linear-gradient(90deg,var(--apparent-line) 0 5px,transparent 5px 9px)!important}
@@ -4101,7 +4100,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
   .hero.current-compact .hero-day-range-values small{font-size:6.6px}
   .hero.current-compact .hero-day-range-values b{font-size:13px}
   .hero.current-compact .current-compact-source>aside{align-items:center}
-  .hero.current-compact .current-compact-source>aside>span{padding-right:26px}
 }
 @media (max-width:520px) and (orientation:portrait){
   .hero.current-compact{
@@ -4328,10 +4326,10 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
   line-height:1.35;
 }
 .dashboard-module-order-actions button{
-  width:32px;
-  min-width:32px;
-  height:32px;
-  min-height:32px;
+  width:44px;
+  min-width:44px;
+  height:44px;
+  min-height:44px;
 }
 .ensemble-hazard-tooltip>.ensemble-hazard-compact-row>.mode-info>button{
   width:28px;
@@ -4388,10 +4386,9 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
   .current-weather-facts small{font-size:9px}
 }
 @media(pointer:coarse){
-  .dashboard-module-order-actions button,
-  .ensemble-hazard-tooltip>.ensemble-hazard-compact-row>.mode-info>button{
-    min-width:36px;
-    min-height:36px;
+   .ensemble-hazard-tooltip>.ensemble-hazard-compact-row>.mode-info>button{
+    min-width:44px;
+    min-height:44px;
   }
 }
 

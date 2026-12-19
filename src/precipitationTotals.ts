@@ -1,10 +1,11 @@
+import {readRucDataCatalog,rucDataObjectUrl} from './rucDataCatalog';
 import {createMapColorScale,roundMapScale,mapColorAt,type MapColorMode,type MapColorScale} from './modelMapColorScale';
 export type TotalsFrame={hours:number;validFrom?:string;validTo:string;maximum:number;values:number[]};
 export type TotalsData={schema:'mid.icon-d2.totals.v1'|'mid.radolan.observed.v1';kind?:'observed';run:string;generatedAt:string;source:string;license:string;attribution:string;grid:string;scale:number;lats:number[];lons:number[];frames:TotalsFrame[]};
 export function totalsStartAt(data:TotalsData,frame:TotalsFrame){return data.kind==='observed'?frame.validFrom!:data.run}
 /** Lightweight publication discovery. The payload is still strictly validated by loadTotals on selection. */
 export async function loadTotalsAvailability(signal:AbortSignal){
- const response=await fetch('/ruc/latest.json',{signal,cache:'no-store'});if(!response.ok)throw new Error('Summenkatalog derzeit nicht verfügbar.');const meta=await response.json();
+ const {meta}=await readRucDataCatalog(signal);
  return {forecast:typeof meta.precipitationTotals?.key==='string'&&/^runs\/[a-zA-Z0-9_-]+\/precipitation-totals\.json$/.test(meta.precipitationTotals.key),observed:typeof meta.observedPrecipitation?.key==='string'&&/^runs\/[a-zA-Z0-9_-]+\/observed-precipitation\.json$/.test(meta.observedPrecipitation.key)};
 }
 // Central absolute palette anchors. Numeric rasters/legends/exports share a continuous map scale; water equivalent, mm.
@@ -18,12 +19,29 @@ function axisValid(axis:number[]){return Array.isArray(axis)&&axis.length>1&&axi
 export function validateTotals(raw:unknown):TotalsData{
  const data=raw as TotalsData,stamp=Date.parse(data?.run),age=Date.now()-stamp;
  const observed=data?.schema==='mid.radolan.observed.v1'&&data?.kind==='observed';
- if((data?.schema!=='mid.icon-d2.totals.v1'&&!observed)||!Number.isFinite(stamp)||age< -3600000||age>(observed?3:24)*3600000||data.scale!==.1||!axisValid(data.lats)||!axisValid(data.lons)||data.lats[0]>47.03||data.lats.at(-1)!<55.17||data.lons[0]>5.53||data.lons.at(-1)!<15.57)throw new Error('Kein aktuelles, vollständiges Deutschlandraster verfügbar.');
+ if((!observed&&(data?.schema!=='mid.icon-d2.totals.v1'||data.kind!==undefined))||!Number.isFinite(stamp)||age< -3600000||age>(observed?3:24)*3600000||data.scale!==.1||!axisValid(data.lats)||!axisValid(data.lons)||data.lats[0]>47.03||data.lats.at(-1)!<55.17||data.lons[0]>5.53||data.lons.at(-1)!<15.57)throw new Error('Kein aktuelles, vollständiges Deutschlandraster verfügbar.');
  if(!Array.isArray(data.frames)||!data.frames.length||new Set(data.frames.map(f=>f.hours)).size!==data.frames.length)throw new Error('Ungültige Zeitfenster.');
- for(const f of data.frames){if(!(observed?[1,6,12,24,48]:[6,12,24,48]).includes(f.hours)||Date.parse(f.validTo)!==(observed?stamp:stamp+f.hours*3600000)||(observed&&Date.parse(f.validFrom||'')!==stamp-f.hours*3600000)||f.values.length!==data.lats.length*data.lons.length||!f.values.every(v=>Number.isInteger(v)&&v>=(observed?-1:0)&&v<=65000)||!f.values.some(v=>v>=0))throw new Error('Summenraster oder Laufzeit ungültig.');let max=0;for(const v of f.values)max=Math.max(max,v);if(Math.abs(max*data.scale-f.maximum)>.051)throw new Error('Maximum passt nicht zum Raster.');}
+ for(const f of data.frames){if(!f||typeof f.maximum!=='number'||!Number.isFinite(f.maximum)||f.maximum<0||!(observed?[1,6,12,24,48]:[6,12,24,48]).includes(f.hours)||Date.parse(f.validTo)!==(observed?stamp:stamp+f.hours*3600000)||(observed&&Date.parse(f.validFrom||'')!==stamp-f.hours*3600000)||!Array.isArray(f.values)||f.values.length!==data.lats.length*data.lons.length)throw new Error('Summenraster oder Laufzeit ungültig.');let max=-1;for(const v of f.values){if(!Number.isInteger(v)||v<(observed?-1:0)||v>65000)throw new Error('Summenraster oder Laufzeit ungültig.');if(v>max)max=v;}if(max<0)throw new Error('Summenraster vollständig ohne Daten.');if(Math.abs(max*data.scale-f.maximum)>.051)throw new Error('Maximum passt nicht zum Raster.');}
  return data;
 }
-export async function loadTotals(signal:AbortSignal,kind:'forecast'|'observed'='forecast'){const metaResponse=await fetch(`/ruc/latest.json?mid_totals=${Date.now()}`,{signal,cache:'no-store'});if(!metaResponse.ok)throw new Error('DWD-Kartenprodukt derzeit nicht verfügbar.');const meta=await metaResponse.json(),key=kind==='observed'?meta.observedPrecipitation?.key:meta.precipitationTotals?.key,pattern=kind==='observed'?/^runs\/[a-zA-Z0-9_-]+\/observed-precipitation\.json$/:/^runs\/[a-zA-Z0-9_-]+\/precipitation-totals\.json$/;if(typeof key!=='string'||!pattern.test(key))throw new Error('DWD-Summenkarte wird vorbereitet.');const response=await fetch(`/ruc/${key}`,{signal});if(!response.ok)throw new Error('Summenraster konnte nicht geladen werden.');const data=validateTotals(await response.json());if((data.kind==='observed')!==(kind==='observed'))throw new Error('Mess- und Prognoseprodukt passen nicht zur Auswahl.');return data;}
+export async function loadTotals(signal:AbortSignal,kind:'forecast'|'observed'='forecast'){
+ const {meta,base}=await readRucDataCatalog(signal),key=kind==='observed'?meta.observedPrecipitation?.key:meta.precipitationTotals?.key;
+ const pattern=kind==='observed'?/^runs\/[a-zA-Z0-9_-]+\/observed-precipitation\.json$/:/^runs\/[a-zA-Z0-9_-]+\/precipitation-totals\.json$/;
+ if(typeof key!=='string'||!pattern.test(key))throw new Error('DWD-Summenkarte wird vorbereitet.');
+ const entries=meta.pages?.objects?.filter((row:any)=>row.key===key);
+ const ref=entries?.length===1?entries[0]:undefined;
+ if(!ref||!/^[a-f0-9]{64}$/.test(ref.sha256??'')||!Number.isInteger(ref.bytes)||ref.bytes<1||ref.bytes>12000000)throw Error('Summenraster ohne geprüften Originalnachweis.');
+ const response=await fetch(rucDataObjectUrl(base,key),{signal,credentials:'omit',redirect:'error'});
+ if(!response.ok)throw new Error('Summenraster konnte nicht geladen werden.');
+ const reader=response.body?.getReader();if(!reader)throw Error('Summenraster ohne Daten.');
+ const bytes=new Uint8Array(ref.bytes);let count=0;
+ try{for(;;){const {done,value}=await reader.read();if(done)break;if(value.byteLength>bytes.length-count){await reader.cancel();throw Error('Summenrastergröße ungültig.')}bytes.set(value,count);count+=value.byteLength}}finally{reader.releaseLock()}
+ if(count!==ref.bytes)throw Error('Summenrastergröße ungültig.');
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+ if(hash!==ref.sha256)throw Error('Summenrasterprüfsumme ungültig.');
+ const data=validateTotals(JSON.parse(new TextDecoder().decode(bytes)));
+ if((data.kind==='observed')!==(kind==='observed'))throw new Error('Mess- und Prognoseprodukt passen nicht zur Auswahl.');return data;
+}
 export function totalsAt(data:TotalsData,frame:TotalsFrame,lat:number,lon:number){if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<data.lats[0]||lat>data.lats.at(-1)!||lon<data.lons[0]||lon>data.lons.at(-1)!)return null;const row=Math.round((lat-data.lats[0])/(data.lats[1]-data.lats[0])),col=Math.round((lon-data.lons[0])/(data.lons[1]-data.lons[0])),value=frame.values[row*data.lons.length+col];return value<0?null:value*data.scale}
 export function mercatorY(lat:number){return Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))}
 export function totalsRaster(data:TotalsData,frame:TotalsFrame,scale:MapColorScale=totalsMapScale(data,frame,'absolute')){

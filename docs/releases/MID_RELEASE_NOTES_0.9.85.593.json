@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "version": "0.9.85.593",
+  "date": "2026-12-08",
+  "title": "Verlässlichere Radar-Ersatzquelle und App-Wiederaufnahme",
+  "external": [
+    "RainViewer-Radarkarten übernehmen ausschließlich belegte historische Beobachtungen. Mehrdeutige oder ungültige Datenstände werden ausgeschlossen.",
+    "Der Radar-Ersatzabruf pausiert im Hintergrund und prüft beim Wiederöffnen die Aktualität; amtliche DWD-/OPERA-Prognosepfade bleiben getrennt."
+  ],
+  "internal": [
+    "Selektiver Intake #926 6685a1c664b3352b94275481045fe916af5f15cf auf Stable 6fab9e78f5fe52c278c6946ced30b0177418d6f2: fünf Originaländerungshunks eindeutig auf den aktuellen Produkt-/Testdateien; drei neue Donor-Pfade mit SHA-Prüfung. Keine historische Vollbaumübernahme. Zusätzliche Negativtests für widersprüchliche Zeitstempel, unzulässige Pfade, fremde Future-Flags und Suspend vor Dispatch.",
+    "Offizielle RainViewer-Transition 01.01.2026: https://www.rainviewer.com/api/transition-faq.html; Quellenlink und Nutzung im bestehenden Rahmen. Kein neuer Anbieter, keine erhöhten Kosten, keine Änderung der amtlichen Warnungen oder Release-Gates. Native kombinierte Draft-QA, Browser/Originalanbieter- und Reviewnachweise ausstehend; reale Geräte nicht behauptet. #868/#937 überlappende Kartenpfade nicht übernommen. #926 erst nach nachgewiesener vollständiger Promotion und Scope-Abnahme schließen; Rechte/Skalierung separat. Rollback vor Merge Draft halten, danach qualifizierter Gegenrelease.",
+    "Source 48094326570 attempt 1 failed solely because Heavy 3/3 (147576213678) hit 780s during final 1440 dark/classic; seven previous cases passed; all four Core and other Heavy groups success. Rebalance only case assignment: 412 dark pair from 3 to 1, 1440 dark/classic from 3 to 2; 412 light remains 3. Shared Source/Installer 24/24 matrix, 8 mobile/tablet surroundings checks, fixed concurrency, single 20-cycle memory probe, every assertion and time limit retained. No partial rerun/mixed attempt. Fresh full Source required on new HEAD. External review gen-1796744754-eQuhB3Oo2MxktZReGiqU at 0 USD; review mistakenly discussed both 412 themes, so timing estimates independently corrected. Native outcome not yet proven.",
+    "Source 48097915271: all three unified-map jobs failed immediately at obsolete static expectation [9,7,8] in test-unified-map-layers-0985167.mjs:237. Full source/installer caller search also found fixed old distribution in test-installer-sharding-0985193.mjs. Updated both exact assignment contracts, added explicit desktop relocation and dark 412 paired checks; 24 unique profiles, 8 unique surroundings checks (5/2/1), single memory probe and all prior runtime/browser assertions stay mandatory. No assertion removed or relaxed, no timeout changes. New full Source required."
+  ],
+  "sourceOfTruth": [
+    "main=mid-stable v0.9.85.592 6fab9e78f5fe52c278c6946ced30b0177418d6f2; Installer 48076637624 success, geschützte Nachabnahme 48081316588 NO_QUEUED_SUCCESSOR.",
+    "Versionsspiegel bleiben bis Installer auf .592. Keine Queue-Einreihung vor exakter QA und Review.",
+    "Protected successor activation 48081316588 attempt 2 success, immutable claim 5be9ef05f8cba70e1b74b5a2a47e61161b8e6c01, Ready and exact first Source start confirmed. Same active #1125; normal non-force synchronize for diagnosed read-only test workload defect, no second activation or publisher."
+  ]
+}

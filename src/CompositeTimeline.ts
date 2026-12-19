@@ -62,6 +62,18 @@ export function preferForecastFrameIndex(frames:CompositeTimelineFrame[],forecas
  }).index;
 }
 
+/** Live observation overlays must stay on an actual observation timestamp. */
+export function preferLiveObservationIndex(frames:CompositeTimelineFrame[],observationTimes:number[],referenceSeconds:number){
+ const latest=observationTimes.reduce((best,time)=>
+  time>=referenceSeconds-75*60&&time<=referenceSeconds+90&&time>best?time:best,-Infinity);
+ return frames.findIndex(frame=>frame.time===latest);
+}
+
+/** A loaded radar stand can bridge a failed successor for a bounded period. */
+export function retainLoadedRadarStand(time:number|undefined,referenceSeconds:number,targetSeconds=referenceSeconds){
+ return time!==undefined&&time>=referenceSeconds-45*60&&time<=referenceSeconds+90&&Math.abs(targetSeconds-time)<=30*60;
+}
+
 export function uniqueTimedFrames<T extends TimedFrame>(frames:T[],minimum:number,maximum:number){
  return[...new Map(frames.filter(frame=>Number.isFinite(frame.time)&&frame.time>=minimum&&frame.time<=maximum).sort((a,b)=>a.time-b.time).map(frame=>[frame.time,frame])).values()];
 }
@@ -90,3 +102,11 @@ export function blendTimedFrames<T extends TimedFrame>(frames:T[],target:number,
 
 export function blendOpacity<T extends TimedFrame>(blend:BlendFrame<T>[]){return clamp(blend.reduce((sum,item)=>sum+item.weight,0),0,1)}
 export function dominantBlendFrame<T extends TimedFrame>(blend:BlendFrame<T>[]){return blend.reduce<BlendFrame<T>|undefined>((best,item)=>!best||item.weight>best.weight?item:best,undefined)?.frame}
+
+/** A provider needs a recent observation before it can drive the live radar. */
+export function hasFreshRadarObservation(
+ frames:readonly {time:number;future?:boolean}[],
+ referenceSeconds:number,
+):boolean{
+ return frames.some(({time,future})=>!future&&time>=referenceSeconds-45*60&&time<=referenceSeconds+90);
+}

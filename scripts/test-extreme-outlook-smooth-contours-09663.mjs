@@ -16,7 +16,7 @@ assert.ok(baseline.requiredRegressionTests?.includes(test)&&baseline.regressionT
 assert.ok(baseline.requiredFiles?.includes(test)&&baseline.requiredFiles?.includes('MID_IMPLEMENTATION_0.9.66.3.md'),'Konturflächen-Dateien fehlen im Baseline-Vertrag.');
 assert.ok(workerSource.includes(`const WORKER_VERSION='${pkg.version}';`),'Professional- und Worker-Version sind nicht gekoppelt.');
 
-for(const token of ['FIELD_SUBDIVISIONS=10','COVERAGE_THRESHOLD=.28','bilinear','fieldComponents','smoothRing','traceMask','buildExtremeOutlookContours','probability<60',"context.clip('evenodd')"])assert.ok(canvasSource.includes(token),`Professioneller Konturvertrag fehlt: ${token}`);
+for(const token of ['FIELD_SUBDIVISIONS=10','COVERAGE_THRESHOLD=.28','bilinear','fieldComponents','smoothRing','traceMask','buildExtremeOutlookContours','hatchContours:ExtremeAreaContour[]','maximumProbability:Math.min(60,finite(options.maximumProbability,101))',"context.clip('evenodd')"])assert.ok(canvasSource.includes(token),`Professioneller Konturvertrag fehlt: ${token}`);
 assert.ok(!canvasSource.includes('KERNEL_RADIUS_STEPS')&&!canvasSource.includes('supportAt('),'Der gleichförmige radiale Stützkern darf nicht wieder eingeführt werden.');
 assert.ok(!canvasSource.includes('grid.latStep*.515')&&!canvasSource.includes('grid.lonStep*.515'),'Rechteckige Rasterzellen dürfen nicht mehr sichtbar gezeichnet werden.');
 assert.ok(modelledAreas.includes('buildExtremeOutlookContours(paintAreas,data.grid,options)')&&overlay.includes('buildExtremeOutlookContourGeoJson(contours)')&&geojsonSource.includes("type:'MultiPolygon'"),'Vorbemessene Konturen sind nicht in das Kartenoverlay eingebunden.');
@@ -40,7 +40,8 @@ const west=Math.min(...ring.map(point=>point.lon)),east=Math.max(...ring.map(poi
 assert.ok(west<8&&east>8.75&&south<49.2&&north>50,'Die Kontur muss alle verbundenen Stützpunkte räumlich umschließen.');
 
 const calls={fill:0,stroke:0,clip:0,move:0,line:0},context={beginPath(){},moveTo(){calls.move++},lineTo(){calls.line++},closePath(){},fill(){calls.fill++},stroke(){calls.stroke++},clip(){calls.clip++},save(){},restore(){},setTransform(){},clearRect(){},lineJoin:'',lineCap:'',fillStyle:'',strokeStyle:'',lineWidth:0},canvas={width:0,height:0,style:{},getContext:()=>context},map={getCanvas:()=>({clientWidth:390,clientHeight:455}),project:([lon,lat])=>({x:lon*18,y:lat*18})};
-canvasModule.drawExtremeOutlookContours(map,canvas,contours);
+const hatchContours=canvasModule.buildExtremeOutlookContours(areas,grid,{maximumProbability:60});
+canvasModule.drawExtremeOutlookContours(map,canvas,contours,hatchContours);
 assert.equal(calls.fill,2);assert.equal(calls.clip,1,'Nur das Gebiet unter 60 % wird schraffiert.');assert.ok(calls.stroke>4&&calls.move>4&&calls.line>80,'Füllung, Schraffur und doppelte geglättete Kontur müssen tatsächlich gezeichnet werden.');
 
 assert.ok(changelog.includes('## 0.9.66.3'));

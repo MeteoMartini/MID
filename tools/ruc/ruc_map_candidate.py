@@ -159,7 +159,7 @@ def build_candidate(source:Path,output:Path):
    if hour==0 and kind in ('precipitation','gust'):continue
    scale,values=decode_display_at(cube,lookup,fi,hour,spec,factor,bounds)
    payload={'schema':'mid.ruc.map-field-candidate.v1','modelId':'icon-d2-ruc','run':index['run'],'time':(run+timedelta(hours=hour)).isoformat(),'kind':kind,'unit':unit,'scale':scale,'lats':ys.round(6).tolist(),'lons':xs.round(6).tolist(),'values':values,'isobars':[],'sampling':'nearest-native-cell'}
-   encoded=compact(payload);wire=gzip.compress(encoded,mtime=0)
+   encoded=compact(payload);wire=gzip.compress(encoded,compresslevel=1,mtime=0)
    if len(encoded)>12_000_000:raise ValueError('map decoded budget')
    key=f'{kind}-{hour:03d}.bin';files[key]=wire
    frame_audit=audit_native_frame(cube,lookup,fi,hour,spec,factor,bounds)

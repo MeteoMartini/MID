@@ -15,8 +15,12 @@ for(const token of [
  'pressureScale=shortTermPressureScale(profileStateSource)',
  "const visibleTemperatureExtreme=(kind:'max'|'min')",
  "kind==='max'?(current.point.temperature>best.point.temperature?current:best)",
- "label:`${Math.round(item.point.temperature)}°`",
- "temperatureExtremes=[visibleTemperatureExtreme('max'),visibleTemperatureExtreme('min')]",
+ // Gemeinsamer Formatter und ausschließlich endliche Kandidaten bewahren fehlende Temperaturen.
+ "import {formatWeatherValue} from './weatherValueFormat'",
+ "const candidates=temperatureCurvePoints.filter(item=>Number.isFinite(item.point.temperature)&&Number.isFinite(item.x)&&Number.isFinite(item.tempY));if(!candidates.length)return undefined",
+ "const item=candidates.reduce(",
+ "label:`${formatWeatherValue(item.point.temperature,'temperature','overview')}°`",
+ "temperatureExtremes=[visibleTemperatureExtreme('max'),visibleTemperatureExtreme('min')].filter((item):item is NonNullable<typeof item>=>Boolean(item))",
  '<ShortTermRibbon hours={hours} minutes15={minutes15} climate={climate} timezone={timezone}'
 ])need('24-h-Profil',cockpit,token);
 for(const token of [

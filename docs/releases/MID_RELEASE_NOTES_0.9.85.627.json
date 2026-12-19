@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "0.9.85.627",
+  "date": "2026-12-18",
+  "title": "Unzulässige Release-Vorbereitungen früher erkennen",
+  "external": [
+    "Automatische Release-Prüfungen erkennen unverträgliche Vorbereitungen früher und zeigen gehaltene Vorgänge verständlicher an."
+  ],
+  "internal": [
+    "Selektiver siebenpfadiger Donor fa2dc678eb501794cbbda7a00aa0ce63e832728e auf tatsächlich promovierter .626; alle sieben Originalpreimages unverändert. Kein kompletter Donorbaum übernommen.",
+    "Früher read-only Vergleich der fünf geschützten Planner-Module im vorhandenen A/B-Basisjob, vor Builds und zwanzig Regressionsslots. Originale spätere unabhängige Prüfung und separate Recovery-Pins bleiben erforderlich.",
+    "Source-Claim und A/B-Admission protokollieren feste START/PASS-Stufen; unveränderte Fehlerbehandlung, Einzelreservation, Ref-Fences und Unknown-Outcome-Regeln.",
+    "Exakt identifizierter Draft erhält HOLD_DRAFT; ungültige Identitäten bleiben HOLD_PR. Statische Actions-Zusammenfassung trennt Beobachtung/Vorprüfung von Veröffentlichung und übernimmt keine ungeprüften Texte.",
+    "Gemeinsamen Releasevertrag fortgeschrieben; historischen .607-Bezug als allgemeine Betriebsanweisung entfernt. Keine neue Lane, Trigger, Berechtigung, Wiederholungsautorität oder Testauslassung.",
+    "Frische kombinierte Draft-/A/B-/Source-/Signatur-/Consumer-/Deployment-/Stable-/Katalog-Abnahme zwingend. Keine gemessene Nettoersparnis oder erreichte P95 behauptet."
+  ],
+  "sourceOfTruth": [
+    "Promovierte Main=mid-stable .626: 0d742f209fb4d04af0a1651203101230fcb5b197, Tree 5781aa10f15a910182e0902a772ee64e417942ca; Installer50229779130/1 vollständig erfolgreich, Release-Katalog v0.9.85.626 veröffentlicht. Pages zweiter Versuch erfolgreich; Retry bleibt separat sichtbar."
+  ]
+}

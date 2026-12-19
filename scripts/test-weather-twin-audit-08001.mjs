@@ -30,9 +30,35 @@ need(app,'refreshForecastReferences(key,loc,controller.signal)','Rückblicksrefe
 need(app,'hazards(displayHours','Hazards verwenden nicht die aktiv angepasste Stundenprognose.');
 need(weather,'Number.isFinite(row.gust)?Math.log1p','Szenariocluster behandeln fehlende Böen nicht nullsicher.');
 need(weather,"'temperature_2m,precipitation'",'Ensembleabruf besitzt keinen Kernvariablen-Fallback bei optional nicht unterstützten Feldern.');
-need(app,'row.available>=3','Höhenzonenanalyse wertet unzureichende/NaN-behaftete Daten weiterhin aus.');
-need(app,'endEpoch=localIsoToEpoch(rows[best.end].time,timezone)','Höhenzonen-Zeitfenster nutzt nicht die ausgewählte Zeitbasis.');
-need(app,'endEpoch+3600000','Höhenzonen-Zeitfenster endet nicht am Ende der letzten Stunde.');
+// .588: historical three-field admission/offsetless reconstruction is intentionally
+// replaced by complete native absolute-time evidence. Exercise the actual helper
+// and assert the live view is wired to it; preserve every other audit assertion.
+need(app,'mountainZoneInputComplete(data.season','Höhenzonenanalyse benötigt vollständige native Pflichtfelder.');
+need(app,'qualifyMountainZoneSlots(rows,from,daylight.sunset)','Höhenzonenanalyse benötigt vollständige zukünftige Tageslichtintervalle.');
+need(app,'const selected=selectMountainScoreWindow(rows);if(!selected)return','Zeitfenster muss den belegten absoluten Zeitraum des Helpers nutzen.');
+need(app,'formatDisplayDateTime(selected.start,timezone,options)','Beginn muss vom ausgewählten absoluten Zeitpunkt stammen.');
+need(app,'formatDisplayDateTime(selected.end,timezone,options)','Ende muss vom tatsächlichen Intervallende stammen.');
+try{
+ const {createRequire}=await import('node:module'),ts=createRequire(import.meta.url)('typescript-strada');
+ const src=await readFile(new URL('../src/mountainZoneEvidence.ts',import.meta.url),'utf8');
+ const compiled=ts.transpileModule(src,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022},reportDiagnostics:true,fileName:'mountainZoneEvidence.ts'});
+ if(compiled.diagnostics?.length)throw Error('Evidenzhelper nicht transpiliert');
+ const m=await import('data:text/javascript;base64,'+Buffer.from(compiled.outputText).toString('base64'));
+ const H=3600000,start=Date.parse('2026-12-08T09:30:00+05:30');
+ const values={temp:0,gust:0,rawVisibility:10000,probability:0,precipitation:0,cape:0,humidity:70,dewPoint:-3,code:0,snow:0,wetBulb:-1,apparent:-2};
+ const rows=Array.from({length:4},(_,i)=>({epoch:start+i*H,endEpoch:start+(i+1)*H,complete:true,windowEligible:true,score:80}));
+ const check=(got,want,label)=>{if(JSON.stringify(got)!==JSON.stringify(want))failures.push(label)};
+ check(m.mountainZoneInputComplete('winter',values),true,'Echte Nullwerte bleiben gültige Evidenz.');
+ for(const key of Object.keys(values))for(const bad of [null,undefined,NaN,Infinity,false,'0'])check(m.mountainZoneInputComplete('winter',{...values,[key]:bad}),false,'Unvollständige Höhenzonenevidenz: '+key);
+ check(m.qualifyMountainZoneSlots(rows,start+1,start+4*H),rows.slice(1),'Vergangene Teilstunde muss ausgeschlossen werden.');
+ check(m.qualifyMountainZoneSlots(rows.filter((_,i)=>i!==1),start,start+4*H),null,'Native Zeitlücke darf nicht überbrückt werden.');
+ check(m.qualifyMountainZoneSlots(rows.map((r,i)=>i===1?{...r,complete:false}:r),start,start+4*H),null,'Fehlende Pflichtdaten dürfen kein vollständiges Fenster erzeugen.');
+ check(m.qualifyMountainZoneSlots(rows.map((r,i)=>i===1?{...r,score:NaN}:r),start,start+4*H),null,'NaN-Score darf keine Evidenz erzeugen.');
+ check(m.qualifyMountainZoneSlots(rows.map((r,i)=>i===1?{...r,endEpoch:r.endEpoch-1}:r),start,start+4*H),null,'Ungültiges Intervallende muss abgewiesen werden.');
+ check(m.selectMountainScoreWindow(rows),{start,end:start+4*H},'Zeitfensterende muss Ende der letzten nativen Stunde sein.');
+ check(m.selectMountainScoreWindow(rows.map(r=>({...r,windowEligible:false}))),null,'Kein Ersatzzeitfenster bei ungeeigneten Bedingungen.');
+ check(m.comparableMountainZoneSlots([rows,rows.map(r=>({...r,epoch:r.epoch+H,endEpoch:r.endEpoch+H}))]),false,'Zeitlich versetzte Höhenzonen dürfen nicht gemeinsam bewertet werden.');
+}catch(error){failures.push('Ausführbare Höhenzonen-Evidenzprüfung: '+(error instanceof Error?error.message:String(error)))}
 if(!styles.includes('.weather-twin-spatial'))failures.push('Räumliche Umfeldanalyse besitzt kein Styling.');
 // Funktionaler Einheitencheck der kleinen, reinen Hilfsfunktion.
 const match=engine.match(/export function stationDistanceKm\(distance:unknown\)\{([^}]+)\}/);

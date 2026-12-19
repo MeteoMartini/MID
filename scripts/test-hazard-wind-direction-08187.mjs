@@ -9,7 +9,7 @@ const outDir=path.join(root,'.hazard-wind-direction-test');
 await rm(outDir,{recursive:true,force:true});
 const compile=spawnSync('tsc',['--ignoreConfig','src/dwdWarnings.ts','--target','ES2022','--module','ES2022','--moduleResolution','Bundler','--strict','--skipLibCheck','--outDir','.hazard-wind-direction-test'],{cwd:root,stdio:'inherit',shell:process.platform==='win32'});
 if(compile.status!==0)process.exit(compile.status??1);
-const {summarizeDwdWarnings,formatDwdWarningDirection,formatDwdWarningDetailWithDirection}=await import(`${pathToFileURL(path.join(outDir,'dwdWarnings.js')).href}?v=${Date.now()}`);
+const {summarizeDwdWarnings,formatDwdWarningDirection,formatDwdWarningDetailWithDirection,circularMeanDirection,isWarningDirection}=await import(`${pathToFileURL(path.join(outDir,'dwdWarnings.js')).href}?v=${Date.now()}`);
 const [warnings,weather,app,ensemble,styles,pkg,baseline]=await Promise.all([
  readFile(path.join(root,'src','dwdWarnings.ts'),'utf8'),
  readFile(path.join(root,'src','weather.ts'),'utf8'),
@@ -32,6 +32,30 @@ else{if(formatDwdWarningDirection(steady)!=='Aus südwestlicher Richtung')failur
 const north=summarizeDwdWarnings([sample(8,350),sample(9,5),sample(10,10)]).find(signal=>signal.kind==='wind');
 if(!north)failures.push('Nord-Windwarnung fehlt.');
 else if(formatDwdWarningDirection(north)!=='Aus nördlicher Richtung')failures.push(`360°-Übergang falsch: ${formatDwdWarningDirection(north)}`);
+
+
+for(const values of [[0,180],[180,0],[90,270],[0,90,180,270],[null],[false],['0'],[-1],[361],[NaN],[Infinity],[]]){
+ if(!Number.isNaN(circularMeanDirection(values)))failures.push('Unbestimmte Richtungsresultante: '+JSON.stringify(values));
+}
+for(const [values,expected] of [[[0],0],[[360],0],[[355,5],0],[[90,90],90]]){
+ const actual=circularMeanDirection(values);
+ if(!Number.isFinite(actual)||Math.min(Math.abs(actual-expected),Math.abs(actual-expected-360),Math.abs(actual-expected+360))>1e-8)failures.push('Gültige Richtungsresultante: '+JSON.stringify(values));
+}
+for(const value of [null,false,'0',-1,361,NaN,Infinity,undefined])if(isWarningDirection(value))failures.push('Ungültige Richtungs-Eingabe zugelassen: '+String(value));
+for(const [label,samples] of [
+ ['gegenläufig',[sample(8,0),sample(9,180)]],
+ ['umgekehrt',[sample(8,180),sample(9,0)]],
+ ['fehlend',[sample(8,null)]],
+ ['boolesch',[sample(8,false)]],
+ ['String',[sample(8,'0')]],
+ ['außerhalb',[sample(8,361)]],
+ ['Windstille',[{...sample(8,0),wind:0}]]
+]){
+ const signal=summarizeDwdWarnings(samples).find(signal=>signal.kind==='wind');
+ if(!signal||formatDwdWarningDirection(signal)!=='')failures.push('Unbelegte Richtung: '+label);
+}
+for(const token of ['isWarningDirection(hour.direction)','Number.isSafeInteger(hour.epoch)','hour.wind>0','return circularMeanDirection(values)','new Set(relevant.map(hour=>hour.epoch))'])need('Hybrid-Richtung',weather,token);
+if(weather.includes("return Number.isFinite(overall)?`Aus ${hazardDirectionAdjective(overall)} Richtung`:formatDwdWarningDirection(signal)"))failures.push('Unbestimmte Hybridrichtung fällt auf Einzelrichtung zurück');
 
 for(const token of [
  'windDirection?:number;',

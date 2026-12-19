@@ -40,3 +40,6 @@ Apple-Developer-Mitgliedschaft, Signierung, TestFlight, App-Store-Einreichung
 oder kostenpflichtige macOS-CI werden erst nach transparenter Kostenangabe und
 ausdrücklicher Nutzerfreigabe aktiviert. Bis dahin werden alle lokal und auf
 kostenfreien Laufzeiten möglichen Schritte selbstständig vorbereitet.
+
+## MID Adaptive Release Pipeline (08.12.2026)
+Die gemeinsame Arbeitsarchitektur in `docs/releases/MID_RELEASE_TRAIN_PREPARATION.md` gilt plattformübergreifend für Web/PWA, iOS und Widgets. Parallele Vorbereitung darf keinen zusätzlichen produktiven App-Train, Plattformfork oder ungeprüften Consumer erzeugen. Native Geräte-/VoiceOver-Nachweise und Browser-/Simulatornachweise getrennt bewerten; gemeinsame vollständige Regressionen, Daten-, Freigabe- und Kostenverträge bleiben verbindlich.

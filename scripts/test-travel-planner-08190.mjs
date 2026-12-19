@@ -33,12 +33,12 @@ for(const token of [
  'Eigene Bedingungen',
  'Mind. Ø Tageshöchstwert',
  'Max. erwartete Regentage',
- 'Mind. mittlere Schneehöhe',
+ 'Mind. Ø Tagesmax.-Schneehöhe',
  'Bestes Reisezeitfenster finden',
  'Schneehöhe ist das Optimierungskriterium',
  'Für Küstenorte bleibt NOAA OISST v2.1 die klimatologische Wassertemperatur-Referenz',
  'operationelle Multi-Modell-Ensembles bis etwa Tag 14',
- 'gedämpfte EC46-Wochenanomalien mit GEFS-Bestätigung',
+ 'gedämpfte EC46-Wochenanomalien mit GEFS-Gegenprüfung nur bei belegter nativer Klimavergleichbarkeit',
  'searchLocations(value,controller.signal)',
  "useState<Location>(initialLocation)",
  "useState<'current'|'custom'>('current')",
@@ -50,8 +50,12 @@ for(const token of [
  'minAlternativeGapDays=Math.max(1,Math.ceil(tripDays/2))',
  'setAlternativeGapDays(next)',
  'Math.abs(daysBetween(existing.start,candidate.start))<alternativeGapDays',
- 'Ø modellierte Schneehöhe'
+ 'Ø Tagesmax.-Schneehöhe (Stundenwerte)',
+ 'Schneehöhe: Mittel der stündlich ermittelten Tagesmaxima, modelliert; kein kontinuierliches Maximum.',
+ 'Schneehöhe ≥ 1 cm: mindestens ein entsprechender Stundenwert je vollständiger Tagesreihe.'
 ])need('Reiseplaner-Oberfläche',panel,token);
+// A native GEFS confirmation must not be promised when the comparable climate mean is missing.
+if(panel.includes('gedämpfte EC46-Wochenanomalien mit GEFS-Bestätigung'))failures.push('Unbelegte pauschale GEFS-Bestätigung darf nicht im Reiseplaner stehen.');
 
 for(const token of [
  "type TravelPreference='balanced'|'dry'|'warm'|'cold'|'sunny'|'snow'|'calm'",
@@ -93,7 +97,7 @@ try{
  else{
   const compiledPath=path.join(compileDir,'travelPlanner.js');
   const compiledSource=(await readFile(compiledPath,'utf8'))
-   .replace("from './cachePolicy'","from './cachePolicy.js'")
+   .replace("from './travelPeriodIntegrity'","from './travelPeriodIntegrity.js'").replace("from './cachePolicy'","from './cachePolicy.js'")
    .replace("from './openMeteoGuard'","from './openMeteoGuard.js'")
    .replace("from './workerClient'","from './workerClientMock.js'");
   await writeFile(compiledPath,compiledSource);

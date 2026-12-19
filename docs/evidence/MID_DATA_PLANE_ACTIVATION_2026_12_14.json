@@ -1,0 +1,66 @@
+{
+  "schema": "mid.independent-data-activation-evidence.v1",
+  "publishedAppBase": {
+    "version": "0.9.85.610",
+    "sha": "720cbb39a3689ca87e307f170053fea8ffc1bde6",
+    "tree": "9331cda71e5a4c7eb6f4522f333b1191c07016cf",
+    "installerRunId": 49350075513,
+    "installerAttempt": 1,
+    "installerWorkflowBlob": "a241273f6ec08b3d69c0efcc4c74813ed4f87379",
+    "scienceCompatibilitySha256": "a0d431eb57ef25306d5eec476e16d7d1adaf4fce10d26f69570bed3e5d4fea5c"
+  },
+  "targetRepository": "MeteoMartini/MID-Data",
+  "publisherSha": "93e01f1bb3316011626eb0f1709132647c450704",
+  "publisherRuntimeFix": {
+    "pr": 10,
+    "requiredCheckRunId": 49365651703,
+    "previousFailedRecoveryRunId": 49365015115,
+    "failedBeforeDeployment": true
+  },
+  "fullPublicAdmission": {
+    "producerRunId": 49355073609,
+    "producerAttempt": 1,
+    "sourceArchiveId": 16794802163,
+    "sourceArchiveSha256": "ec976808d306f5451753b94677c9267cb8441b03bfa41db0eb5bb6c80eb411ec",
+    "publicationRunId": 49360747605,
+    "publicationAttempt": 1,
+    "qualificationArtifactId": 16794308418,
+    "browserArtifactId": 16795198050,
+    "run": "2026-12-14T17:00",
+    "manifestSha256": "a7a9981bd512bc51e9773266eb41325c40afcae8f771299f1b39da4cd48d1738",
+    "publicObjects": 3081,
+    "publicObjectBytes": 514255130
+  },
+  "concurrentAppAndDataPublication": {
+    "appInstallerRunId": 49350075513,
+    "dataPublicationRunId": 49350529359,
+    "appBuildFromDataPublisher": false
+  },
+  "fastArchiveRollback": {
+    "initialActivePublicationRunId": 49362211273,
+    "originalRollbackPublicationRunId": 49356031139,
+    "originalRollbackArchiveId": 16794230171,
+    "rollbackRunId": 49366060274,
+    "rollbackAttempt": 1,
+    "qualificationArtifactId": 16797186922,
+    "qualificationArtifactSha256": "7fb5ea3ee7405437542b171a771a4991a2990053bb36175d54d9eb17c59f54f6",
+    "browserArtifactId": 16796323170,
+    "browserArtifactSha256": "66bdb3a9229e0be2b79dc8868884c051dce9bcdb641b86fcfd4187e5320de5c1",
+    "fullManifestSha256AfterRollback": "a7a9981bd512bc51e9773266eb41325c40afcae8f771299f1b39da4cd48d1738",
+    "fastManifestSha256AfterRollback": "8b350a800fb77cb8bfbe44cfb205c6dbfc21e242413da233bf01b17899bd8291",
+    "publishedRootSha256AfterRollback": "d9392f1055256e2c3c478f46427294099516dc47ee27e9a79dd1855301b0d888",
+    "verifiedFastPointAxes": [
+      7,
+      73,
+      25
+    ],
+    "epsAvailableInFast": false
+  },
+  "advanceAfterFastRollback": {
+    "rejectedForwardArchiveRunId": 49367802929,
+    "rejectedBeforeDeployment": true,
+    "reason": "The archive rollback requires an earlier distinct original model run.",
+    "requiredNativePublicationRunId": 49368471915,
+    "requiredNativePublicationAttempt": 1
+  }
+}

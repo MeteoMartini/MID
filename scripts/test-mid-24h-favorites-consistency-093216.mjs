@@ -9,7 +9,10 @@ const [cockpit,app,sync,pkg,baseline]=await Promise.all([
 const failures=[];
 const need=(source,token,label=token)=>{if(!source.includes(token))failures.push(`${label} fehlt`)};
 need(cockpit,'spotlightPoints=timelinePoints.length?timelinePoints:previewPoints','24-h-Kacheln nutzen sichtbare Timeline');
-for(const token of ['peakGustPoint=spotlightPoints.reduce','peakRainPoint=spotlightPoints.reduce','peakWarmPoint=spotlightPoints.reduce','coolestPoint=spotlightPoints.reduce'])need(cockpit,token,'24-h-Extremwertbindung');
+for(const token of ['peakGustPoint=spotlightPoints.reduce','peakRainPoint=spotlightPoints.reduce'])need(cockpit,token,'24-h-Extremwertbindung');
+need(cockpit,'spotlightTemperaturePoints=spotlightPoints.filter(point=>Number.isFinite(point.temperature))','24-h-Temperaturextrema verwenden nur endliche Werte der sichtbaren Timeline');
+for(const token of ['peakWarmPoint=spotlightTemperaturePoints.length?spotlightTemperaturePoints.reduce((best,item)=>item.temperature>best.temperature?item:best):undefined','coolestPoint=spotlightTemperaturePoints.length?spotlightTemperaturePoints.reduce((best,item)=>item.temperature<best.temperature?item:best):undefined'])need(cockpit,token,'24-h-Temperaturextrema bleiben ohne gültige Werte fehlend');
+for(const token of ["formatWeatherValue(peakWarmPoint?.temperature,'temperature','overview')","formatWeatherValue(coolestPoint?.temperature,'temperature','overview')"])need(cockpit,token,'24-h-Temperaturextrema verwenden den gemeinsamen Missing-Data-Formatter');
 need(cockpit,"item.precipitation===best.precipitation&&item.probability>best.probability",'Niederschlagstie-Break nach Wahrscheinlichkeit');
 need(cockpit,'{shortTermKnownProbabilityLabel(peakRainPoint.probability)} · {relativePointTime(peakRainPoint)}','Niederschlagskarte zeigt geprüfte Wahrscheinlichkeit desselben Zeitpunkts');
 need(cockpit,'isAvailableProbability(probability)?`${Math.round(probability)} %`','Unbekannte 24h-Niederschlagswahrscheinlichkeit darf nicht als 0 % erscheinen');

@@ -64,3 +64,7 @@ React 19 typisiert `useRef` und `RefObject` strenger. MID initialisiert deshalb 
 Refs immer explizit und gibt DOM-Refs in Helferverträgen als `RefObject<T | null>` weiter.
 Dies betrifft insbesondere Ensemble-Portale, Diagramm-Refs und Radar-Popover. Der Vertrag
 verhindert, dass der TypeScript-7-Produktionsbuild erneut an React-18-Ref-Signaturen scheitert.
+
+## Prospektive isolierte React-19.3-Qualifikation (#1080, 06.12.2026)
+
+Der vorbereitete Kandidat synchronisiert React/DOM/is auf 19.3.1, Typen auf 19.3.3/19.3.0 und Scheduler auf 0.28.0. Historische Meilensteine bleiben unverändert. TypeScript 7.0.2 und Strada-Alias 6.0.3 bleiben exakt gepinnt. Keine neue React-API, keine Lockerung von Ref-, Compiler- oder Budget-Verträgen; vollständige artefaktfreie Typechecks und Browser-/Diagramm-/native Plattformregressionen am frischen kombinierten HEAD erforderlich. Kein Freigabe- oder Veröffentlichungsnachweis aus dieser Vorbereitung.

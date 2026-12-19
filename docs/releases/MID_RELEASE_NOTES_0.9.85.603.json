@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "version": "0.9.85.603",
+  "date": "2026-12-11",
+  "title": "Verlässliche zeitnahe Qualifikation des neuen Update-Verfahrens",
+  "external": [
+    "Die interne Vergleichsprüfung wird an die tatsächliche Veröffentlichung gekoppelt, damit gültige Prüfbelege zeitnah genutzt werden können. Die bisherige Veröffentlichung und alle Qualitätsprüfungen bleiben verbindlich."
+  ],
+  "internal": [
+    "Q3g: zwei exakte Originaldonorblobs #1157 auf .602; neu rekonstruierter Host, nicht der lokal nicht abrufbare LW-Commit. Ausschließlich GET, ursprüngliche Publisher-Claim-Prüfer, zwei begrenzte Adapter und wiederholte Provenienz-/Policy-/Katalogprüfung; alle Autoritätsflags false.",
+    "Q3f: explizite versions- und Base-SHA-gebundene einmalige Qualifikationsabsicht innerhalb des bestehenden geschützten Verify-Jobs nach originaler unabhängiger Source-Signaturprüfung. Keine neue Job-/Publisher-/Scheduler-/Rechteautorität, keine Lockerung von Signatur-Freshness/Image-/Gate-Parität. Unabhängige Produktionsbelege bleiben offen bis echte Ausführung.",
+    "Automatische Probe nur für nominierte aktuelle Version, exakter erfolgreicher Installer-Trigger/Attempt 1 und aktueller Protected-Workflow-Run; frühere nicht-inerte Qualifikationsläufe oder Wiederholung blockieren automatische Probe. Kein blindes Replay, keine Version durch Draft reserviert. Originale Signatur-/Review-/Source-/Installer-/Worker-/Pages-/Stable-Gates bleiben vollständig.",
+    "Original Source48823607426: map2/3 timeout780s bei sieben erfolgreichen Cases, group3 SUCCESS425s, group1 SUCCESS534s. Vollständigen1440darkclassic-Fall2→3 verteilt:11/7/6 statt11/8/5, alle24Cases,Assertions,Surroundings,20Memorycycles,Concurrency und780sBudget erhalten. Keine behauptete Nettoeinsparung vor neuer nativer Messung.",
+    "Native Bootstrap: typisierte Source-/Installer-/Consumer-/Stable- und Katalogleser gemeinsam vorbereitet; Legacy-Identitäten bleiben unverändert und dürfen nicht als native Identitäten umbenannt werden.",
+    "Geschützter Vertrauensübergang: aktive Installer-Spiegel bleiben im .603-Bootstrap auf dem von .602 zugelassenen Blob. Native Installer-Bytes liegen exakt vorbereitet unter ci/github/staged/native-install-mid.yml mit geprüftem inertem Publisher-/RUC-Profil; Transportpolicy bleibt Legacy bis echter Gesamtqualifikation.",
+    "LW 1.14 follow-up: Source48836612684/1 Core4 (150164993144) and A/B48835378185/1 both Core4 jobs rejected exact HEAD 0d2ea9e183a53e0fafb1aff4e1fa59dcfdce615e; the legacy Replit contract omitted the required explicit server-side ZIP clause. Restored the actual mode-specific contract rather than loosening its regression. Added exact registered workflow-blob fences, typed reference context and closure endpoint coverage, catalogue event tree/parent/version check, publisher workflow SHA binding, and negative tests; staged and active Installer bytes unchanged. No completed native qualification or release authorization inferred. Fresh exact-head QA and remaining review closure required.",
+    "P0 review fixes: exact native promotion and source-inventory fixture intake; current Pages retry evidence binds the ordered deployment step and its success marker, rejecting ambiguous/missing markers; staged Installer refuses unsupported push-only completion before snapshot and retains explicit legacy workflow_dispatch emergency route. Exact native profile registration synchronized; active .603 mirrors and policy unchanged. Complete fresh native QA and review closure still mandatory."
+  ],
+  "sourceOfTruth": [
+    "Main=mid-stable=latest v0.9.85.602 e2a34e885aa2b2820bd8f8d7e485d4d3e60449f0; Source48769026213/1, A/B48769026242/1, Bot48770620288/2 und Installer48773104227/1 SUCCESS.",
+    "Postpromotion48775588517/2 tlog HTTP500; keine native Q3f-Abnahme. #526/7624283018; Legacy bleibt operativ bis vollständiger native Q3f/Q3g/Q4 und promoviertem Cutover."
+  ]
+}

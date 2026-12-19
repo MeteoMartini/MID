@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "version": "0.9.85.554",
+  "title": "Gehärtete native App-Hülle",
+  "date": "2026-12-02",
+  "external": [
+    "Die technische App-Hülle erhält Sicherheits- und Stabilitätskorrekturen. Die Standortfreigabe unter iOS wird zuverlässiger angefordert; Browser-Fallback und bestehende Berechtigungsregeln bleiben erhalten."
+  ],
+  "internal": [
+    "CapacitorCore/iOS/CLI8.6.3+Geolocation8.2.5 gemeinsam aus#985, npm-generierter LockgraphändertnurvierCapacitor-Knoten+xcodeundentferntUUID. Tar8.0.2-ScopedOverride,cross-spawn7.1.0,picomatch,PostCSS8.5.33undsonstigePaketeerhalten.",
+    "OriginalCLI-SPMGeneratorliefertidentische7Pluginreferenzenmitexaktem8.6.3-Pin;NativeAdapter-/Permission-/ShareCleanup-/xcode4-Parser-/Identifier- und8Tar-RegressionenlokalNode24.22.3PASS. NeunbestehendeKopplungs-/Versionsprüfungenmitgleicher/strengererSchutzwirkungmigriert;frischekombinierteGitHub-QAerforderlich.",
+    "VollständigerlokalerAudit0HIGH/0CRITICAL/2ModerateGlob+Minimatch,keineGesamtbefundfreiheit. KeinephysischeiOS-/Xcode-/VoiceOver-Abnahmebehauptet.",
+    "Exakte GitHub-Draftprüfung deckt fehlenden PBX-EOF-Zeilenumbruch auf. Kanonische PBXproj erhält ausschließlich abschließenden LF; tatsächlicher xcode3/4-Parserfehler reproduziert, keine Testnormalisierung oder Gateabschwächung. Vorherige lokale Transferkopie hatte LF ergänzt; neue unveränderte GitHub-Datei muss eigenständig bestehen."
+  ],
+  "sourceOfTruth": [
+    "main=mid-stable=latest/tag v0.9.85.553 9dd83238e2b41c7e166afc3d916b2fa49d5c9ab2; Source46823621023undInstaller46825241711Core4/Heavy6/Worker/Pages2/Finalizer/Katalogsuccess.",
+    "Original#985bleibtfürweitereDependencykandidatenoffen;#1024istparallelerCD-Abschluss-Owner."
+  ]
+}

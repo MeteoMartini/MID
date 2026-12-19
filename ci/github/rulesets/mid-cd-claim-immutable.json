@@ -1,0 +1,28 @@
+{
+  "target": "tag",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "include": [
+        "refs/tags/mid-cd-claims/**"
+      ],
+      "exclude": []
+    }
+  },
+  "name": "MID CD claim immutable",
+  "bypass_actors": [
+    {
+      "actor_id": 75040651,
+      "actor_type": "User",
+      "bypass_mode": "always"
+    }
+  ],
+  "rules": [
+    {
+      "type": "update"
+    },
+    {
+      "type": "deletion"
+    }
+  ]
+}

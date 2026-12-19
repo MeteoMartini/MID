@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "version": "0.9.85.577",
+  "date": "2026-12-06",
+  "title": "Gezielte Pflege nativer Gerätefunktionen",
+  "external": [
+    "Zwei native MID-Bibliotheken für Dateizugriff und Standortbestimmung werden auf kompatible Wartungsversionen aktualisiert. Die bestehende Bedienung und Wetterlogik bleiben unverändert."
+  ],
+  "internal": [
+    "Teilaufnahme #1080: @capacitor/filesystem 8.1.5 → 8.1.6 und @capacitor/geolocation 8.2.5 → 8.2.6. Fünf unveränderte vorbereitete Originalblobs aus 96a714967581f2f7121f26107e9ea17f77ad3675; zwei Paketdateien auf frischem Stable selektiv rekonstruiert. Exakte Registry-Lockknoten vom Dependabot-Original a21d40ec03da46721e2b23346f629f01cf397ce3; keine vollständige npm-Neuauflösung behauptet.",
+    "Nur zwei Root-Dependency-Pins, zwei vollständige Lockknoten und die vier vorhandenen Pin-Guards sowie Policy geändert. Capacitor Core/iOS/CLI 8.6.3, Synapse 1.0.4 und cross-spawn 7.1.2 bleiben erhalten. Versionsspiegel über bestehenden Release-Target-Pfad; keine manuelle Änderung generierter Artefakte.",
+    "Keine Produkt-, UI-, Meteorologie-, Worker- oder Release-Gate-Änderung. Native npm ci, Security-/Policy-/Plugin-/Plattform-, Draft-, A/B-, Source-, Installer- und betroffene Deployment-QA bleiben Voraussetzung. Physische Geräteabnahme nicht behauptet. #1080 und #1065 bleiben für Restumfang offen."
+  ],
+  "sourceOfTruth": [
+    "Basis main=mid-stable .576 d32403d09537460bacc6142bcd7eba000ece6b12; Installer47641514225 und geschützte Nachabnahme47643284450 erfolgreich. Nachfolger-Controller146063631331 meldete NO_QUEUED_SUCCESSOR.",
+    "Gesicherter ref-freier LC1.89-Kandidat 96a714967581f2f7121f26107e9ea17f77ad3675 auf .575, Handoff #1080/7456147448. Vollständiger Baumvergleich der fünf unveränderten Basispfade und struktureller Paket-/Lockabgleich; nur Versionsdrift .575→.576 in beiden Paketdateien. Original-Donor a21d40ec03da46721e2b23346f629f01cf397ce3; keine alte Gesamt-Lockübernahme.",
+    "Vorbereitung LC1.90; native Prüfung des tatsächlichen neuen HEAD steht aus. Keine zweite Implementierung, keine Lockerung von Sicherheits-, QA- oder Release-Gates."
+  ]
+}

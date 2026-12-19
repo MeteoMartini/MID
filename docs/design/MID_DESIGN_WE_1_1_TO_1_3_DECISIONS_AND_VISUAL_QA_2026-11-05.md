@@ -1,6 +1,6 @@
 # MID Design-WE 1.1–1.3 – kuratierte Gestaltungsentscheidungen und visuelle Abnahme
 
-**Archivierungsstatus 05.11.2026:** kuratierte Zusammenführung der frühen Konzeptentscheidungen mit den früheren Repository-Dokumenten, **kein neuer UI-/Wettercode und keine Abnahme aktueller Produktionsscreenshots**. Ursprungsbilder und Nicht-Verfügbarkeit der originalen GitHub-PNG-Bytes im zugehörigen [Asset-Index](MID_DESIGN_WE_1_1_TO_1_3_ORIGINAL_ASSET_INDEX_2026-11-05.md). Ausgangsbasis nur zum Dokumentationsabgleich: `main=mid-stable` v0.9.85.431 @ `77de0e326d586274d5f42f0ea63827a887d1b147`.
+**Archivierungsstand 19.12.2026:** Die zwölf benannten Original-PNGs sind jetzt unverändert mit echten SHA256-/Git-Blob-/Abmessungsnachweisen und relativen Links im [Asset-Index](MID_DESIGN_WE_1_1_TO_1_3_ORIGINAL_ASSET_INDEX_2026-11-05.md) physisch gesichert. Sechs Zusatzkopien sind byteidentisch zu A/B/C. Basis ist die tatsächlich promovierte .635; vor Integration ist die neue Stable erneut zu prüfen. Dokumentations-Draft, keine aktuelle visuelle Produktabnahme, kein neuer UI-/Wettercode und noch kein Stable-Transfer. Aktuell promovierte Verträge übersteuern historische Entwurfsdetails.
 
 ## 1.1 – Heute / 24 Stunden
 
@@ -32,7 +32,7 @@ Die verifizierte Designrichtung aus den ursprünglichen Bildern enthält als opt
 
 **UI-Namen:** Konzeptbuchstaben `A/B/C` nicht sichtbar als dauerhaftes Produktlabel verwenden; „Übersicht“, „Diagramme“ und „Tabelle“ bzw. semantisch gleichwertige bestehende Beschriftung. Intern existierende Mode-/Persistenzschlüssel erhalten.
 
-Referenz auf Stable: [MID .415 Sichtbarkeits- und Abnahmematrix](MID_DESIGN_WE_415_VISIBILITY_QA.md). Sie ist historische Evidenz, keine Aussage, dass jeder Pixel der aktuellen .431 bereits abgeglichen wurde.
+Referenz auf Stable: [MID .415 Sichtbarkeits- und Abnahmematrix](MID_DESIGN_WE_415_VISIBILITY_QA.md). Sie ist historische Evidenz, keine Aussage, dass jeder Pixel der damaligen .431 (historisch) bereits abgeglichen wurde.
 
 ## 1.3 – korrigierte Bildtreue gegenüber früheren Zwischenimplementierungen
 
@@ -44,7 +44,7 @@ Der 03.11.2026 angelegte Text `ORIGINALBILDER_SOLL_IST.md` und sein historischer
 5. 14d-Tageskarten: merklich kompakter als die vormals großen 200px+-Karten, ohne Touchziele und Legenden zu quetschen; bei Lücken keine erfundenen Prognosen.
 6. Weg mit sichtbaren Buchstabenpräfixen; ruhige gemeinsame Typografie, klare Wetterwert-Hierarchie und responsive Dichte.
 
-**Diese sechs Punkte sind der historische Soll-Abgleich; ob eine Stelle in .431 noch defekt ist, muss Kilo zuerst über einen aktuellen echten Browser-/Source-Befund überprüfen.** Keine alte .415/.416 CSS-Datei blind zurückportieren.
+**Diese sechs Punkte sind der historische Soll-Abgleich; ob eine Stelle in der aktuell promovierten Stable noch defekt ist, muss die zuständige Leit-Integration zuerst über einen aktuellen echten Browser-/Source-Befund überprüfen.** Keine alte .415/.416 CSS-Datei blind zurückportieren.
 
 ## Dokumentierte Abnahme – vor jedem Anspruch „bildtreu“
 
@@ -61,4 +61,4 @@ Weitere laufende, **nicht** durch dieses Archiv erledigte Qualitätsaufträge: [
 
 ## Autorität / Versionierung
 
-Der eigentliche Source of Truth bleibt die aktuelle freigegebene `mid-stable` + `AGENTS.md`, die normativen fachlichen Verträge sowie spätere ausdrücklich gewählte Produktentscheidungen. Dieses Archiv konserviert den gewählten Designkontext, **nicht** ein Recht zum Nachbau veralteter Widgets oder zur Änderung geschützter Branches. Echte Original-PNGs sind im oben verlinkten Index weiterhin als **noch zu importieren** markiert. Ein reiner DRAFT-Dokumentations-PR ist kein App-Build und deshalb kein v0.9.85.432-Release; die Version wird nur beim tatsächlich freigegebenen Build nach MID-Vertrag erhöht.
+Der eigentliche Source of Truth bleibt die aktuelle freigegebene `mid-stable` + `AGENTS.md`, die normativen fachlichen Verträge sowie spätere ausdrücklich gewählte Produktentscheidungen. Dieses Archiv konserviert den gewählten Designkontext, **nicht** ein Recht zum Nachbau veralteter Widgets oder zur Änderung geschützter Branches. Die zwölf benannten Original-PNGs sind im oben verlinkten Index jetzt physisch mit Hashnachweisen gesichert; Stable-Transfer und aktuelle visuelle Produktabnahme bleiben getrennte offene Schritte. Ein reiner DRAFT-Dokumentations-PR ist kein App-Build und deshalb kein v0.9.85.432-Release; die Version wird nur beim tatsächlich freigegebenen Build nach MID-Vertrag erhöht.

@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {mkdtemp,mkdir,readdir,readFile,lstat,readlink,writeFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {execFileSync} from 'node:child_process';
+const require=createRequire(import.meta.url),cli=path.dirname(require.resolve('@capacitor/cli/package.json')),assets=path.join(cli,'assets');
+const cliRequire=createRequire(path.join(cli,'package.json'));
+const tar=cliRequire('tar'),template=require(path.join(cli,'dist/util/template.js')),spm=require(path.join(cli,'dist/util/spm.js'));
+async function inventory(root,relative=''){const result=[];for(const name of (await readdir(path.join(root,relative))).sort()){const p=path.join(relative,name),s=await lstat(path.join(root,p));if(s.isDirectory())result.push(...await inventory(root,p));else if(s.isSymbolicLink())result.push([p,'link',await readlink(path.join(root,p))]);else {assert.ok(s.isFile());result.push([p,'file',(await readFile(path.join(root,p))).toString('base64')]);}}return result;}
+test('Capacitor resolves the exact qualified tar security version',()=>{assert.equal(cliRequire('tar/package.json').version,'8.0.2');assert.equal(typeof tar.extract,'function');});
+for(const archive of ['android-template.tar.gz','capacitor-cordova-android-plugins.tar.gz','capacitor-cordova-ios-plugins.tar.gz','ios-pods-template.tar.gz','ios-spm-template.tar.gz'])test('actual Capacitor extraction matches independent system tar: '+archive,{timeout:30000},async()=>{const root=await mkdtemp(path.join(tmpdir(),'mid-tar-compat-'));try{const expected=path.join(root,'expected'),actual=path.join(root,'actual');await mkdir(expected);execFileSync('tar',['-xzf',path.join(assets,archive),'-C',expected],{timeout:10000});await template.extractTemplate(path.join(assets,archive),actual);const a=await inventory(actual);assert.ok(a.length>0);assert.deepEqual(a,await inventory(expected));}finally{await rm(root,{recursive:true,force:true});}});
+test('actual Capacitor SPM extraction preserves Package.swift and debug configuration',{timeout:30000},async()=>{const root=await mkdtemp(path.join(tmpdir(),'mid-spm-compat-'));try{const native=path.join(root,'App');await mkdir(native);await spm.extractSPMPackageDirectory({ios:{nativeProjectDirAbs:native,platformDirAbs:root},cli:{assetsDirAbs:assets}});assert.match(await readFile(path.join(native,'CapApp-SPM/Package.swift'),'utf8'),/Package/);assert.ok((await readFile(path.join(root,'debug.xcconfig'))).length>0);}finally{await rm(root,{recursive:true,force:true});}});
+test('actual CLI rejects malformed and missing archives',{timeout:10000},async()=>{const root=await mkdtemp(path.join(tmpdir(),'mid-tar-invalid-'));try{const bad=path.join(root,'invalid.tar.gz');await writeFile(bad,'invalid archive');await assert.rejects(template.extractTemplate(bad,path.join(root,'bad')));await assert.rejects(template.extractTemplate(path.join(root,'missing.tar.gz'),path.join(root,'missing')));}finally{await rm(root,{recursive:true,force:true});}});

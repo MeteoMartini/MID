@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "version": "0.9.85.568",
+  "date": "2026-12-04",
+  "title": "Korrekte API-Verträge für automatische Veröffentlichungen",
+  "external": [
+    "Die Veröffentlichungssteuerung erhält die erforderliche Merge-Herkunft und die originale Startquittung über passende GitHub-API-Verträge."
+  ],
+  "internal": [
+    "Live API-Vergleich für PR1092 bestätigt: 2026-03-10 entfernt merge_commit_sha, 2022-11-28 erhält die exakte Merge-SHA. Nur exakte PR-Detail-GETs verwenden den bisherigen Vertrag; Dispatch bleibt 2026-03-10.",
+    "Alle zwölf PR-Prädikate, Requestlimit, atomare Claims, doppelte Prüfschranken und Originalquittungsprüfung unverändert. 70 lokale Tests erfolgreich; native Qualifikation erforderlich."
+  ],
+  "sourceOfTruth": [
+    "Basis v0.9.85.567 40cc1cda3201d313e5ff432dcf666018349ba005; Installer47342314535 SUCCESS.",
+    "Live automatischer Dispatch/Originalupload sowie produktive Wiederverwendung und tatsächliche Recovery-/Nachfolgerwirkung bleiben gesondert nachzuweisen."
+  ]
+}

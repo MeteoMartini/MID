@@ -1,0 +1,36 @@
+{
+  "schema": "mid.data.pages-recovery-evidence.v1",
+  "originalInstaller": {
+    "runId": 49392855635,
+    "attempt": 1,
+    "eventSha": "30c2bdd74b071b0111bc769edd844960b76613b8",
+    "installedSha": "d415c8905de1051afc4252db3dad627295030c80",
+    "conclusion": "failure",
+    "buildSignerAndTenConsumers": "success",
+    "worker": "success",
+    "pages": "failure",
+    "stablePromoted": false
+  },
+  "cause": {
+    "httpStatus": 403,
+    "cloudflareCode": 1010,
+    "defaultPythonClient": "blocked",
+    "identifiedMidClient": "200 and independent original snapshot verified"
+  },
+  "scope": {
+    "dataPublisherSha": "5744ad3cf81b43aa2bdddd08cb21e8a7b9be78b8",
+    "previousFastOriginalRunId": 49368471915,
+    "previousFastManifestSha256": "00fce7ffcbf3ca9f8ec56c143ea39dd24c0b774193acecf6c2c96dd65b8b0de6"
+  },
+  "cloudflareOwnerApprovedRule": {
+    "rulesetId": "29193d8c6a004be4a6e0a9b4f5adcbdd",
+    "ruleId": "6809f962a2634358aba11c0ef2d891f0",
+    "scope": "public /ruc/ GET/HEAD on www.midwx.app and midwx.app",
+    "actionParameters": {
+      "bic": false
+    },
+    "globalBrowserCheck": "on",
+    "defaultPythonReadback": "not yet qualified"
+  },
+  "releaseAuthorized": false
+}

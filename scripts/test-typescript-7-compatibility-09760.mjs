@@ -26,9 +26,9 @@ assert.equal(typeof stradaTs.transpileModule,'function');
 assert.equal(typeof stradaTs.createSourceFile,'function');
 assert.equal(typeof ts.transpileModule,'undefined','TypeScript 7 darf nicht versehentlich als alte Strada-API behandelt werden.');
 
-for(const [name,value] of Object.entries({react:'19.2.8','react-dom':'19.2.8','react-is':'19.2.8'}))assert.equal(pkg.dependencies?.[name],value,`${name} muss dem qualifizierten React-19-Gesamtvertrag entsprechen.`);
-assert.equal(pkg.devDependencies?.vite,'8.3.5');
-assert.equal(pkg.devDependencies?.['@vitejs/plugin-react'],'6.1.2');
+for(const [name,value] of Object.entries({react:'19.3.1','react-dom':'19.3.1','react-is':'19.3.1'}))assert.equal(pkg.dependencies?.[name],value,`${name} muss dem qualifizierten React-19-Gesamtvertrag entsprechen.`);
+assert.equal(pkg.devDependencies?.vite,'8.4.1');
+assert.equal(pkg.devDependencies?.['@vitejs/plugin-react'],'6.3.1');
 
 assert.equal(appConfig.compilerOptions?.strict,true);
 assert.equal(appConfig.compilerOptions?.isolatedModules,true);

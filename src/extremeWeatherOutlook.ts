@@ -1,5 +1,6 @@
 import {readStoredJsonCache,writeStoredJsonCache} from './cachePolicy';
 import {fetchWorkerJson} from './workerClient';
+import {evidenceNumber,evidencePositiveHours} from './extremeEvidenceNumeric';
 
 export type ExtremeHazardKind='thunderstorm'|'rain'|'wind'|'snow'|'ice';
 export type ExtremeHazardId='overall'|ExtremeHazardKind;
@@ -94,10 +95,11 @@ const OUTLOOK_STALE_MS=12*60*60*1000;
 const EXTENDED_CACHE_KEY='mid:extreme-outlook:extended-payload:v4';
 const EXTENDED_FRESH_MS=3*60*60*1000;
 const EXTENDED_STALE_MS=24*60*60*1000;
+const SHORT_WORKER_TIMEOUT_MS=18000,EXTENDED_WORKER_TIMEOUT_MS=24000;
 
 function browserStorage(){try{return typeof localStorage==='undefined'?undefined:localStorage}catch{return undefined}}
 function validOutlook(value:unknown):value is ExtremeWeatherOutlook{const data=value as ExtremeWeatherOutlook|undefined,bounds=data?.grid?.bounds;const coverage=Number(data?.quality?.dataCoveragePct??100);return Boolean(data&&data.scope==='Mitteleuropa'&&Array.isArray(data.periods)&&data.periods.length&&Array.isArray(data.cells)&&data.cells.length&&data.grid?.pointCount&&coverage>=60&&bounds&&bounds.west<=-3.84&&bounds.east>=20.2&&bounds.south<=43.2&&bounds.north>=57.99&&data.thresholds?.probability)}
-function readOutlookCache(maxAgeMs:number){const storage=browserStorage();if(!storage)return undefined;const value=readStoredJsonCache<ExtremeWeatherOutlook>(storage,OUTLOOK_CACHE_KEY,maxAgeMs);return validOutlook(value)?value:undefined}
+function readOutlookCache(maxAgeMs:number){const storage=browserStorage();if(!storage)return undefined;const value=readStoredJsonCache<ExtremeWeatherOutlook>(storage,OUTLOOK_CACHE_KEY,maxAgeMs);const age=Date.now()-Date.parse(value?.checkedAt||'');return validOutlook(value)&&Number.isFinite(age)&&age>=-10*60*1000&&age<=maxAgeMs?value:undefined}
 function writeOutlookCache(value:ExtremeWeatherOutlook){const storage=browserStorage();if(!storage)return;writeStoredJsonCache(storage,OUTLOOK_CACHE_KEY,value,[OUTLOOK_PAYLOAD_PREFIX],2,OUTLOOK_STALE_MS)}
 function validExtendedOutlook(value:unknown):value is ExtremeWeatherOutlook{
  if(!validOutlook(value))return false;
@@ -121,6 +123,14 @@ function readExtendedOutlookCache(maxAgeMs:number){
  return age>=-10*60*1000&&age<=maxAgeMs?value:undefined;
 }
 function writeExtendedOutlookCache(value:ExtremeWeatherOutlook){const storage=browserStorage();if(storage)writeStoredJsonCache(storage,EXTENDED_CACHE_KEY,value,['mid:extreme-outlook:extended-payload:'],1,EXTENDED_STALE_MS)}
+/** Synchronous verified preview; its timestamp is the true forecast calculation time, not the cache write time. */
+export function previewExtremeWeatherOutlook(range:'short'|'extended'):ExtremeWeatherOutlook|null{
+ const value=range==='extended'?readExtendedOutlookCache(EXTENDED_STALE_MS):readOutlookCache(OUTLOOK_STALE_MS);
+ if(!value)return null;
+ const age=Date.now()-Date.parse(value.checkedAt),limit=range==='extended'?EXTENDED_FRESH_MS:OUTLOOK_FRESH_MS;
+ const stale=Boolean(value.stale)||age>limit;
+ return {...value,delivery:'local-cache',stale,staleReason:stale?'Gesicherter, älterer Modellausblick. Die Daten werden beim Öffnen erneut geprüft; fehlende aktuelle Daten bedeuten keine Entwarnung.':undefined};
+}
 function errorText(error:unknown){return error instanceof Error?error.message:String(error||'unbekannter Fehler')}
 export function isExtremeChunkLoadError(error:unknown){return /importing a module script failed|failed to fetch dynamically imported module|error loading dynamically imported module|dynamically imported module|module script.*failed|Eine App-Ressource konnte nicht geladen werden/i.test(errorText(error))}
 function abortReason(signal?:AbortSignal){return signal?.reason instanceof Error?signal.reason:new DOMException('Vorgang abgebrochen.','AbortError')}
@@ -129,17 +139,23 @@ function dailyWorkerLimit(error:unknown){return/(?:daily api request limit excee
 function storedWorkerLimitUntil(){try{const storage=browserStorage();if(!storage)return 0;const value=Number(storage.getItem(WORKER_LIMIT_KEY));return Number.isFinite(value)&&value>Date.now()?value:0}catch{return 0}}
 function rememberWorkerLimit(){const storage=browserStorage();if(!storage)return;const now=new Date(),until=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1,0,15);try{storage.setItem(WORKER_LIMIT_KEY,String(until))}catch{}}
 function clearWorkerLimit(){try{browserStorage()?.removeItem(WORKER_LIMIT_KEY)}catch{}}
-function directFallbackReason(error:unknown,skipped=false){void error;void skipped;return'Die zentrale Datenquelle war vorübergehend nicht erreichbar. Die aktuelle Prognose wurde direkt aus ICON-D2-EPS und ICON-D2 berechnet.'}
+function directFallbackReason(error:unknown,skipped=false){
+ const reason=errorText(error);
+ const cause=skipped?'Der zentrale Datenweg wird wegen eines zuvor erreichten Tageskontingents vorübergehend übersprungen.':dailyWorkerLimit(error)?'Der zentrale Datenweg meldete ein Tageskontingent.':/Zeitüberschreitung|TimeoutError|timed out|timeout/i.test(reason)?'Der zentrale Datenweg hat das begrenzte Zeitfenster überschritten.':/nicht vollständig|ungültig|Antwortformat|vollständigen Mitteleuropa/i.test(reason)?'Die zentrale Antwort erfüllte den Datenvertrag nicht.':'Der zentrale Datenweg war vorübergehend nicht erreichbar.';
+ return cause+' Die aktuelle Prognose wurde direkt aus ICON-D2-EPS und ICON-D2 berechnet.';
+}
 
 export async function loadExtremeWeatherOutlook(signal?:AbortSignal):Promise<ExtremeWeatherOutlook>{
  throwIfAborted(signal);
- const fresh=readOutlookCache(OUTLOOK_FRESH_MS);if(fresh)return{...fresh,delivery:'local-cache'};
+ const fresh=readOutlookCache(OUTLOOK_FRESH_MS);if(fresh&&!fresh.stale)return{...fresh,delivery:'local-cache'};
  const workerSkipped=storedWorkerLimitUntil()>Date.now();let workerError:unknown=workerSkipped?new Error('Zentraler Datenweg vorübergehend ausgesetzt.'):undefined;
  if(!workerSkipped){
   try{
-   const worker=await fetchWorkerJson<ExtremeWeatherOutlook>('dach-extreme-outlook',{phase_schema:'freezing-liquid-v1'}, {purpose:'general',signal,timeoutMs:48000,maxAgeMs:30*60*1000,staleIfErrorMs:6*60*60*1000,cacheKey:'dach-extreme-outlook:v6'});
+   const worker=await fetchWorkerJson<ExtremeWeatherOutlook>('dach-extreme-outlook',{phase_schema:'freezing-liquid-v1'}, {purpose:'general',signal,timeoutMs:SHORT_WORKER_TIMEOUT_MS,maxAgeMs:30*60*1000,staleIfErrorMs:6*60*60*1000,cacheKey:'dach-extreme-outlook:v6'});
    if(worker.error)throw new Error(worker.error);if(!validOutlook(worker))throw new Error('Der MID-Datendienst lieferte keinen vollständigen Mitteleuropa-Ausblick über das ICON-D2-Gebiet.');
-   const result={...worker,delivery:'worker' as const};clearWorkerLimit();writeOutlookCache(result);return result;
+   const age=Date.now()-Date.parse(worker.checkedAt);if(!Number.isFinite(age)||age< -10*60*1000)throw new Error('Der MID-Datendienst lieferte keine gültige Berechnungszeit.');
+   const stale=Boolean(worker.stale)||age>OUTLOOK_FRESH_MS;
+   const result={...worker,delivery:'worker' as const,stale,staleReason:stale?'Der letzte vollständige Kurzfristausblick ist älter als 20 Minuten; keine aktuelle Entwarnung.':undefined};clearWorkerLimit();writeOutlookCache(result);return result;
   }catch(error){throwIfAborted(signal);workerError=error;if(dailyWorkerLimit(error))rememberWorkerLimit()}
  }
  try{
@@ -147,31 +163,90 @@ export async function loadExtremeWeatherOutlook(signal?:AbortSignal):Promise<Ext
   const result={...direct,delivery:'browser-direct' as const,fallbackReason:directFallbackReason(workerError,workerSkipped)};writeOutlookCache(result);return result;
  }catch(directError){
   throwIfAborted(signal);const stale=readOutlookCache(OUTLOOK_STALE_MS);if(stale)return{...stale,delivery:'local-cache',stale:true,staleReason:'Die aktuellen Datenwege sind vorübergehend nicht erreichbar; der letzte lokal gesicherte Ausblick wird weiter angezeigt.'};
-  void workerError;void directError;throw new Error('Die aktuellen MID-Datenwege für ICON-D2-EPS sind momentan nicht erreichbar. Bitte später erneut versuchen; ein vorhandener Ausblick wird künftig automatisch lokal als Ausfallsicherung vorgehalten.');
+  if(isExtremeChunkLoadError(directError))throw new Error('Eine App-Ressource konnte nicht geladen werden. Bitte die App einmal neu laden; gespeicherte Wetterdaten bleiben erhalten.');
+  void workerError;void directError;throw new Error('Die aktuellen MID-Datenwege für ICON-D2-EPS sind momentan nicht erreichbar. Bitte erneut laden; ein vorhandener Ausblick wird lokal als Ausfallsicherung vorgehalten.');
  }
 }
 
-export function extremeSignalForCell(cell:ExtremeOutlookCell,periodId:string,hazard:ExtremeHazardId):ResolvedExtremeSignal|null{
- const period=cell.periods?.[periodId];if(!period)return null;
- if(hazard!=='overall'){const signal=period.hazards?.[hazard];return signal?{...signal,hazard}:null}
- const entries=Object.entries(period.hazards||{}) as Array<[ExtremeHazardKind,ExtremeOutlookSignal]>;
- const selected=entries.sort((a,b)=>b[1].intensity-a[1].intensity||b[1].probability-a[1].probability)[0];
- return selected?{...selected[1],hazard:selected[0]}:null;
+/** Bind display metadata to the chosen field level; never reuse a different level's measurements. */
+export function extremeThresholdMetricsForSignal(thresholds:ExtremeOutlookThresholds,signal:ResolvedExtremeSignal,intensity:ExtremeOutlookSignal['intensity'],probability:number){
+ const metrics={...(signal.metrics||{})},sameLevel=signal.intensity===intensity,levelKey=`I${intensity}`;
+ const levelEvidence=(kind:string,suffix:string,legacyKey:string)=>evidenceNumber(metrics[`${kind}${levelKey}${suffix}`]??(sameLevel?metrics[legacyKey]:undefined))??undefined;
+ if(signal.hazard==='rain'||signal.hazard==='snow'){
+  const kind=signal.hazard,window=evidencePositiveHours(metrics[`${kind}${levelKey}WindowHours`])??(sameLevel?(evidencePositiveHours(metrics.thresholdWindowHours)??evidencePositiveHours(metrics.windowHours)):null);
+  metrics.windowHours=window??undefined;metrics.thresholdWindowHours=window??undefined;
+  if(kind==='rain'){
+   metrics.rainMm=levelEvidence(kind,'Mean','rainMm');metrics.rainSpreadMm=levelEvidence(kind,'Spread','rainSpreadMm');
+   metrics.thresholdMm=window===null?undefined:thresholds.rain.levels[intensity-1]?.values?.[String(window)];
+  }else{
+   metrics.snowCm=levelEvidence(kind,'Mean','snowCm');metrics.snowSpreadCm=levelEvidence(kind,'Spread','snowSpreadCm');
+   const threshold=window===null?undefined:thresholds.snow.levels[intensity-1]?.values?.[String(window)],multiplier=thresholds.snow.terrainMultipliers[String(metrics.terrain??'lowland')];
+   metrics.thresholdSnowCm=typeof threshold==='number'&&Number.isFinite(threshold)&&typeof multiplier==='number'&&Number.isFinite(multiplier)?threshold*multiplier:undefined;
+  }
+ }else if(signal.hazard==='wind'){
+  const band=thresholds.wind.terrainBands.find(item=>item.id===String(metrics.terrain??'lowland'));
+  metrics.gustKmh=levelEvidence('wind','Mean','gustKmh');metrics.gustSpreadKmh=levelEvidence('wind','Spread','gustSpreadKmh');metrics.thresholdGustKmh=band?.levels?.[intensity-1];
+ }else if(signal.hazard==='ice'){
+  const level=thresholds.ice.levels[intensity-1];metrics.thresholdGlazeMm=level?.value;metrics.thresholdDurationHours=level?.durationHours;
+ }else{
+  metrics.thresholdCapeJkg=thresholds.thunderstorm.capeJkg[intensity-1];metrics.thresholdLapseRateKkm=thresholds.thunderstorm.lapseRateKkm[intensity-1];metrics.thresholdShearMs=thresholds.thunderstorm.shearMs[intensity-1];metrics.thresholdHailCm=thresholds.thunderstorm.hailCm[intensity-1];
+ }
+ metrics.thresholdProbability=probability;return metrics;
 }
 
-export function extremeSignalVisible(signal:ResolvedExtremeSignal|null,hazard:ExtremeHazardId,thresholds:ExtremeOutlookThresholds){
- if(!signal)return false;
+export function extremeSignalForCell(cell:ExtremeOutlookCell,periodId:string,hazard:ExtremeHazardId,thresholds:ExtremeOutlookThresholds,requestedIntensity?:ExtremeOutlookSignal['intensity']):ResolvedExtremeSignal|null{
+ const period=cell.periods?.[periodId];if(!period)return null;
+ const levels=extremeProbabilityLevelsForCell(cell,periodId,hazard);if(!levels)return null;
+ const intensities=requestedIntensity?[requestedIntensity]:[4,3,2,1] as const;
+ const intensity=intensities.find(level=>extremeSignalVisible({intensity:level,probability:levels[level-1]},hazard,thresholds));
+ if(!intensity)return null;
+ const probability=levels[intensity-1];
+ // The metadata must explain the same maximum that is actually plotted.
+ // A lower-probability hazard cannot label an unannotated stronger field.
+ const candidates=EXTREME_HAZARDS.flatMap(({id})=>{
+  if(id==='overall'||hazard!=='overall'&&id!==hazard)return[];
+  const signal=period.hazards?.[id],field=extremeProbabilityLevelsForCell(cell,periodId,id);
+  return validExtremeProbabilitySignal(signal)&&field?.[intensity-1]===probability?[{...signal,hazard:id}]:[];
+ });
+ const signal=candidates.sort((a,b)=>b.probability-a.probability)[0];if(!signal)return null;
+ return {...signal,intensity,intensityLabel:EXTREME_INTENSITY_LABELS[intensity],probability,probabilityBand:extremeProbabilityBand(probability),metrics:extremeThresholdMetricsForSignal(thresholds,signal,intensity,probability)};
+}
+
+type ExtremeProbabilitySignal=Pick<ExtremeOutlookSignal,'intensity'|'probability'>;
+function validExtremeProbabilitySignal(signal:ExtremeProbabilitySignal|null|undefined):signal is ExtremeProbabilitySignal{
+ return Boolean(signal&&Number.isInteger(signal.intensity)&&signal.intensity>=1&&signal.intensity<=4&&typeof signal.probability==='number'&&Number.isFinite(signal.probability)&&signal.probability>=0&&signal.probability<=100);
+}
+
+/** A present but invalid 4-level field is missing evidence, never an all-clear. */
+export function completeExtremeProbabilityLevels(value:unknown):value is [number,number,number,number]{
+ return Array.isArray(value)&&value.length===4&&[0,1,2,3].every(index=>Object.hasOwn(value,index)&&typeof value[index]==='number'&&Number.isFinite(value[index])&&value[index]>=0&&value[index]<=100)&&[1,2,3].every(index=>value[index]<=value[index-1]);
+}
+
+export function extremeSignalVisible(signal:ExtremeProbabilitySignal|null|undefined,hazard:ExtremeHazardId,thresholds:ExtremeOutlookThresholds){
+ if(!validExtremeProbabilitySignal(signal))return false;
  const minimum=hazard==='overall'?thresholds.probability.overviewMin:thresholds.probability.hazardMin;
  return signal.probability>=minimum||signal.intensity===4&&signal.probability>=thresholds.probability.extremeExceptionMin;
 }
 
-export function extremeProbabilityLevelsForCell(cell:ExtremeOutlookCell,periodId:string,hazard:ExtremeHazardId):[number,number,number,number]{
- const period=cell.periods?.[periodId],fields=period?.probabilityFields;
- if(fields){
-  const values=hazard==='overall'?([0,1,2,3].map(index=>Math.max(0,...Object.values(fields).map(levels=>Number(levels?.[index])||0))) as [number,number,number,number]):fields[hazard];
-  if(values){const monotone=[...values].map(value=>Math.max(0,Math.min(100,Number(value)||0))) as [number,number,number,number];for(let index=1;index<monotone.length;index++)monotone[index]=Math.min(monotone[index-1],monotone[index]);return monotone}
+export function extremeProbabilityLevelsForCell(cell:ExtremeOutlookCell,periodId:string,hazard:ExtremeHazardId):[number,number,number,number]|null{
+ if(hazard==='overall'){
+  let combined:[number,number,number,number]|null=null;
+  // Combine each known hazard before selecting an intensity. A rare I4 must
+  // not suppress a different hazard's visible I2 in a legacy-only payload.
+  for(const {id} of EXTREME_HAZARDS){
+   if(id==='overall')continue;
+   const levels=extremeProbabilityLevelsForCell(cell,periodId,id);
+   if(!levels)continue;
+   combined??=[0,0,0,0];
+   for(let index=0;index<4;index++)combined[index]=Math.max(combined[index],levels[index]);
+  }
+  return combined;
  }
- const signal=extremeSignalForCell(cell,periodId,hazard);if(!signal)return[0,0,0,0];
+ const period=cell.periods?.[periodId],levels=period?.probabilityFields?.[hazard];
+ if(completeExtremeProbabilityLevels(levels))return [...levels];
+ const signal=period?.hazards?.[hazard];if(!validExtremeProbabilitySignal(signal)||signal.probability===0)return null;
+ // Only positive legacy evidence can supply a render fallback; a zero summary
+ // cannot prove a complete original all-clear probability field.
  return[1,2,3,4].map(level=>level<=signal.intensity?signal.probability:0) as [number,number,number,number];
 }
 
@@ -179,7 +254,7 @@ export function extremeProbabilityOpacity(probability:number){return probability
 
 export function strongestExtremeRegions(data:ExtremeWeatherOutlook,periodId:string,hazard:ExtremeHazardId,limit=8){
  const regions=new Map<string,{cell:ExtremeOutlookCell;signal:ResolvedExtremeSignal}>();
- for(const cell of data.cells){const signal=extremeSignalForCell(cell,periodId,hazard);if(!extremeSignalVisible(signal,hazard,data.thresholds)||!signal)continue;const current=regions.get(cell.region);if(!current||signal.intensity>current.signal.intensity||signal.intensity===current.signal.intensity&&signal.probability>current.signal.probability)regions.set(cell.region,{cell,signal})}
+ for(const cell of data.cells){const signal=extremeSignalForCell(cell,periodId,hazard,data.thresholds);if(!extremeSignalVisible(signal,hazard,data.thresholds)||!signal)continue;const current=regions.get(cell.region);if(!current||signal.intensity>current.signal.intensity||signal.intensity===current.signal.intensity&&signal.probability>current.signal.probability)regions.set(cell.region,{cell,signal})}
  return [...regions.values()].sort((a,b)=>b.signal.intensity-a.signal.intensity||b.signal.probability-a.signal.probability).slice(0,limit);
 }
 
@@ -196,7 +271,7 @@ export async function loadExtendedExtremeWeatherOutlook(signal?:AbortSignal,forc
  const skipped=storedWorkerLimitUntil()>Date.now();let workerError:unknown=skipped?new Error('Zentraler Datenweg vorübergehend ausgesetzt.'):undefined;
  if(!skipped){
   try{
-   const data=await fetchWorkerJson<ExtremeWeatherOutlook>('dach-extreme-outlook',{range:'extended'},{purpose:'general',signal,timeoutMs:48000,maxAgeMs:forceRefresh?0:EXTENDED_FRESH_MS,staleIfErrorMs:0,cacheKey:'dach-extreme-outlook:extended:v4'});
+   const data=await fetchWorkerJson<ExtremeWeatherOutlook>('dach-extreme-outlook',{range:'extended'},{purpose:'general',signal,timeoutMs:EXTENDED_WORKER_TIMEOUT_MS,maxAgeMs:forceRefresh?0:EXTENDED_FRESH_MS,staleIfErrorMs:0,cacheKey:'dach-extreme-outlook:extended:v4'});
    throwIfAborted(signal);
    if(data.error||!validExtendedOutlook(data))throw new Error('Regionaler Langfristausblick derzeit nicht vollständig verfügbar.');
    const age=Date.now()-Date.parse(data.checkedAt),stale=Boolean(data.stale||age>EXTENDED_FRESH_MS);

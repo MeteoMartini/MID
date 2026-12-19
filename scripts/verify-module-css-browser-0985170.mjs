@@ -5,12 +5,18 @@ import {createRequire} from 'node:module';
 import {dirname,join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createServer} from 'vite';
-import {startCssRuleUsageTracking,collectCssRuleUsage} from './lib/cssRuleUsageDiagnostic.mjs';
+import {startCssRuleUsageTracking,collectCssRuleUsage,assertCssRuleUsageComplete} from './lib/cssRuleUsageDiagnostic.mjs';
+import {midCssQaBrowserExecutable} from './lib/cssQaBrowserExecutable.mjs';
 import {browserPrelude} from './lib/mountainBrowserFixture.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),require=createRequire(import.meta.url);
 const cli=realpathSync(execFileSync('npm',['exec','--yes','--package=playwright@1.56.1','--','which','playwright'],{encoding:'utf8'}).trim());
 const {chromium}=require(join(dirname(dirname(cli)),'playwright'));
-if(process.env.GITHUB_ACTIONS==='true')execFileSync('node',[cli,'install','chromium'],{stdio:'inherit',timeout:240000});
+const cssQaBrowserExecutable=midCssQaBrowserExecutable();
+// The Ubuntu 26.04 GitHub image already ships Chromium/Chrome; installing
+// Playwright 1.56's unsupported OS-specific browser fails before pixel QA.
+// Only use a verified existing executable, otherwise retain the fail-closed
+// bundled browser installation. Do not mark a skipped browser as passed.
+if(process.env.GITHUB_ACTIONS==='true'&&!cssQaBrowserExecutable)execFileSync('node',[cli,'install','chromium'],{stdio:'inherit',timeout:240000});
 const epoch=Date.UTC(2026,9,5,12),location={id:'soelden-module-fixture',name:'Sölden',latitude:46.9699,longitude:11.0076,elevation:1368,country:'Österreich',country_code:'AT',timezone:'Europe/Vienna'};
 const mountain={schemaVersion:2,enabled:true,season:'winter',middleEnabled:true,valleyElevation:1368,middleElevation:2500,summitElevation:3250,valleyName:'Talstation Gaislachkoglbahn · Sölden',middleName:'Mittelstation Gaislachkogl · Sölden',summitName:'Bergstation Rettenbachferner · Sölden',valleyLatitude:46.9699,valleyLongitude:11.0076,middleLatitude:46.955,middleLongitude:10.984,summitLatitude:46.928,summitLongitude:10.94,profileSource:'manual',profileConfidence:'high',profileUpdatedAt:'2026-09-25T12:00:00Z'};
 const favorite={id:'module-fixture',location,alias:'Sölden',group:'QA',isDefault:true,rules:{enabled:false},mountain,water:{enabled:false}};
@@ -29,7 +35,8 @@ async function fixtureServer(project){
  await server.listen();return {server,url:`http://127.0.0.1:${server.httpServer.address().port}/__module-qa`};
 }
 const active=await fixtureServer(root),baseline=process.env.MID_PARITY_BASE?await fixtureServer(resolve(process.env.MID_PARITY_BASE)):null;
-const browser=await chromium.launch({executablePath:process.env.MID_BROWSER_EXECUTABLE||undefined,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+const browser=await chromium.launch({executablePath:cssQaBrowserExecutable||undefined,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+console.log('MID CSS browser QA: real Chromium/Chrome '+browser.version()+' · executable '+(cssQaBrowserExecutable||'Playwright bundled')+' · full pixel/coverage suite remains mandatory.');
 let cases=0,parity=0;const cssCoverage=[];
 async function openPage(target,width,height,theme){
  const context=await browser.newContext({viewport:{width,height},colorScheme:theme}),page=await context.newPage(),requests=[],errors=[];
@@ -42,12 +49,13 @@ async function measureCssCoverage(item,width,height,theme){
 }
 async function snapshot(page){
  await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(120);
- return page.locator('#qa-feature').evaluate(root=>[...root.querySelectorAll('*')].map(node=>{const style=getComputedStyle(node),rect=node.getBoundingClientRect(),origin=root.getBoundingClientRect();return {tag:node.tagName,classes:node.getAttribute('class'),text:node.children.length?'':node.textContent.trim(),box:[rect.x-origin.x,rect.y-origin.y,rect.width,rect.height].map(x=>Math.round(x*100)/100),style:['display','position','color','backgroundColor','fontSize','fontWeight','lineHeight','whiteSpace','overflowX','overflowY','minWidth','minHeight','padding','margin','borderRadius','gridTemplateColumns','gap','fill','stroke','stopColor','stopOpacity'].map(key=>style[key])};}));
+ return page.locator('#qa-feature').evaluate(root=>[...root.querySelectorAll('*')].map(node=>{const style=getComputedStyle(node),rect=node.getBoundingClientRect(),origin=root.getBoundingClientRect();return {tag:node.tagName,classes:node.getAttribute('class'),text:node.children.length?'':node.textContent.trim().replace(/\bMID v\d+\.\d+\.\d+\.\d+\b/g,'MID v[VERSION]').replace(/(Kurzzeitspeicher · )\d+ s alt( · Cache maximal \d+ min)/g,'$1[AGE] s alt$2'),box:[rect.x-origin.x,rect.y-origin.y,rect.width,rect.height].map(x=>Math.round(x*100)/100),style:['display','position','color','backgroundColor','fontSize','fontWeight','lineHeight','whiteSpace','overflowX','overflowY','minWidth','minHeight','padding','margin','borderRadius','gridTemplateColumns','gap','fill','stroke','stopColor','stopOpacity'].map(key=>style[key])};}));
 }
 try{
- for(const [width,height]of [[320,568],[390,844],[412,915],[844,390],[834,1194],[1024,768],[1440,900]])for(const theme of ['light','dark']){
+ for(const [width,height]of [[320,568],[390,844],[412,915],[430,932],[844,390],[834,1194],[1024,768],[1440,900]])for(const theme of ['light','dark']){
   const current=await openPage(active,width,height,theme),reference=baseline?await openPage(baseline,width,height,theme):null;
   assert.ok(!current.requests.some(url=>/\/src\/(WidgetGenerator|MountainWeather)\.tsx/.test(url)),'Closed optional panels must not request their modules');
+  assert.ok(!current.requests.some(url=>url.includes('/src/midC18MountainResponsiveFix.css')),'Closed mountain view must not fetch its deferred CSS');
   for(const item of [current,reference].filter(Boolean)){await item.page.getByRole('button',{name:'Widget laden',exact:true}).click();await item.page.locator('.weatherwidget').waitFor();}
   assert.ok(current.requests.some(url=>url.includes('/src/WidgetGenerator.tsx')),'Widget module must load when opened');
   for(const view of ['cards','curve','ensemble']){
@@ -78,10 +86,23 @@ try{
   assert.equal(await current.page.evaluate(()=>window.qaEnsembleRequested),true,'Curve/ensemble must request canonical ensemble support');
   for(const item of [current,reference].filter(Boolean)){await item.page.getByRole('button',{name:'Bergwetter laden',exact:true}).click();try{await item.page.locator('.mountain-current-source').waitFor();await item.page.locator('.mountain-seven-day-row').first().waitFor();await item.page.waitForFunction(()=>document.querySelector('.mountain-enrichment-disclosure summary strong')?.textContent==='Datenhinweise');}catch(error){console.error(JSON.stringify({width,theme,baseline:item===reference,errors:item.errors,requests:item.requests.slice(-12),body:await item.page.locator('body').innerText()}));throw error;}}
   assert.ok(current.requests.some(url=>url.includes('/src/MountainWeather.tsx')),'Mountain module must load when opened');
+  assert.ok(current.requests.some(url=>url.includes('/src/midC18MountainResponsiveFix.css')),'Opening mountain weather must fetch its deferred responsive stylesheet');
   assert.equal(await current.page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,`${width}/${theme}/mountain: page overflow`);
   if(reference){assert.deepEqual(await snapshot(current.page),await snapshot(reference.page),`${width}/${theme}/mountain: visual/layout divergence from configured reference`);parity++;}cases++;
+  // Re-enter the lazy view after another view to catch stale styles, duplicate loading and geometry drift.
+  const firstCssRequests=current.requests.filter(url=>url.includes('/src/midC18MountainResponsiveFix.css')).length;
+  for(const item of [current,reference].filter(Boolean)){
+   await item.page.getByRole('button',{name:'Widget laden',exact:true}).click();
+   await item.page.locator('.weatherwidget').waitFor();
+   await item.page.getByRole('button',{name:'Bergwetter laden',exact:true}).click();
+   await item.page.locator('.mountain-seven-day-row').first().waitFor();
+  }
+  assert.equal(current.requests.filter(url=>url.includes('/src/midC18MountainResponsiveFix.css')).length,firstCssRequests,
+   `${width}/${theme}: mountain CSS must not be fetched twice after reopening`);
+  assert.equal(await current.page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,`${width}/${theme}/mountain-reentry: page overflow`);
+  if(reference){assert.deepEqual(await snapshot(current.page),await snapshot(reference.page),`${width}/${theme}/mountain-reentry: reference geometry/styles diverge`);parity++;}cases++;
   assert.deepEqual(current.errors,[],'Optional module caused a runtime error');if(reference)assert.deepEqual(reference.errors,[]);
-  cssCoverage.push(await measureCssCoverage(current,width,height,theme));
+  cssCoverage.push(assertCssRuleUsageComplete(await measureCssCoverage(current,width,height,theme),`Module CSS ${width}/${height}/${theme}`));
   await current.context.close();if(reference)await reference.context.close();
   console.log(`${width}×${height} ${theme}: module loading and four feature views passed${reference?' with configured reference parity':''}.`);
  }

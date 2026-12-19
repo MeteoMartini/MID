@@ -1,0 +1,23 @@
+{
+  "schema": "mid.data.fast-selector-incident.v1",
+  "failedRunId": 49408772342,
+  "attempt": 1,
+  "repository": "MeteoMartini/MID-Data",
+  "publisherSha": "5744ad3cf81b43aa2bdddd08cb21e8a7b9be78b8",
+  "scienceSha": "720cbb39a3689ca87e307f170053fea8ffc1bde6",
+  "failure": "JSONDecodeError before native GRIB production: DWD retry diagnostics precede the final original selector JSON",
+  "publicationReached": false,
+  "liveFullRunId": 49407453624,
+  "liveFullModelRun": "2026-12-14T20:00",
+  "liveFullManifestSha256": "2d9a32af3ed83f69226f10e836bcdca577d22b95fa2e2a6bc7932c2ab351d33d",
+  "repairPr": 12,
+  "scienceSelectorChanged": false,
+  "diagnosticsArchived": true,
+  "malformedOrAmbiguousReportRejected": true,
+  "directorySelectionGrantsDataAdmission": false,
+  "cancelledPrewriteRecoveryRunId": 49409067807,
+  "oldSourceAndABRemainHistorical": true,
+  "releaseAuthorized": false,
+  "repairedPublisherSha": "2624e07d547db3bfc6b6687eb788186e09d3fe4f",
+  "nativeRepairGateRunId": 49410594946
+}

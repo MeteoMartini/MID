@@ -25,10 +25,10 @@ jobs:
       (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/')) &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.draft == false
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # RUC admission and source build/iOS/packaging stay here; disjoint
     # regression tests run in four independent, required core_regressions jobs.
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: read
 
@@ -36,6 +36,7 @@ jobs:
       - name: PR-Mergezustand laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           # Zwei Ebenen erlauben den Vergleich des SHA-genauen Merge-Snapshots mit dessen Basis.
           fetch-depth: 2
 
@@ -43,6 +44,7 @@ jobs:
         shell: bash
         env:
           EXPECTED_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          EXPECTED_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
           for required in package.json package-lock.json MID_BASELINE.json MID_SOURCE_OF_TRUTH.md src worker public ios; do
@@ -57,6 +59,12 @@ jobs:
           actual_pr_head="$(git rev-parse 'HEAD^2')"
           if [ "$actual_pr_head" != "$EXPECTED_PR_HEAD_SHA" ]; then
             echo "::error::PR-HEAD stimmt nicht mit dem SHA-gebundenen GitHub-Ereignis überein."
+            exit 1
+          fi
+          # Freeze the actual tested synthetic merge parent against the PR event.
+          actual_tested_base="$(git rev-parse 'HEAD^1')"
+          if [[ ! "$EXPECTED_PR_BASE_SHA" =~ ^[0-9a-f]{40}$ ]] || [ "$actual_tested_base" != "$EXPECTED_PR_BASE_SHA" ]; then
+            echo "::error::Source-PR tested base differs from triggering PR event."
             exit 1
           fi
           if git cat-file -e 'HEAD^2:MID-professional-replacement.zip' 2>/dev/null; then
@@ -79,9 +87,9 @@ jobs:
           fi
 
       - name: Node.js 22 ohne blockierenden Remote-npm-Cache einrichten
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.16.0
+          node-version: 22.23.5
           package-manager-cache: false
 
       - name: Lockfile und npm-Registry prüfen
@@ -139,7 +147,7 @@ jobs:
           npm run audit:all
 
       - name: Python für echte RUC-GRIB-Regressionen einrichten
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
           cache: 'pip'
@@ -155,24 +163,38 @@ jobs:
           python tools/ruc/test_ruc_native_sidecar.py
           python -m unittest discover -s tools/ruc -p test_ruc_horizon_probe.py
 
+      - name: RUC-Originaldaten-Zulassung offline regressionsprüfen
+        run: node --test tools/ci/ruc-source-admission-classifier.test.mjs
+
       - name: Änderungen am nativen RUC-Kartenpfad erkennen
         id: ruc_native_changes
         shell: bash
+        env:
+          EXPECTED_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EXPECTED_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          changed="$(git diff --name-only HEAD^1 HEAD -- tools/ruc/)"
-          if [ -n "$changed" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          test "$(git rev-parse 'HEAD^1')" = "$EXPECTED_PR_BASE_SHA"
+          test "$(git rev-parse 'HEAD^2')" = "$EXPECTED_PR_HEAD_SHA"
+          if git diff --quiet HEAD^1 HEAD -- tools/ci/ruc-source-admission-classifier.mjs tools/ci/ruc-source-admission-classifier.test.mjs tests/unit/mid-ruc-source-admission-classifier.test.ts scripts/test-github-workflow-bootstrap-08263.mjs ci/github/workflows/chatgpt-pr-gate.yml .github/workflows/chatgpt-pr-gate.yml; then
+            enabled="$(node tools/ci/ruc-source-admission-classifier.mjs)"
           else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            result=$?
+            test "$result" = 1
+            enabled=true
           fi
+          case "$enabled" in true|false) ;; *) exit 1 ;; esac
+          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
 
       - name: Drei native RUC-Läufe und Kartenaufnahme bis +27 h prüfen
         if: steps.ruc_native_changes.outputs.enabled == 'true'
         # Bounded three-run original GRIB/full-map/composite proof. The extra
         # native codec/contour admission runs as an additional, required
         # parallel source-gate job; it is never removed or treated as optional.
-        timeout-minutes: 20
+        # Original 49337209597: one complete run took 937.05s. Three real
+        # runs on two workers require at least two waves (~31.3m); 35m matches
+        # the existing independent native admission. All assertions remain.
+        timeout-minutes: 35
         run: |
           python tools/ruc/ruc_horizon_probe.py --output ruc-horizon-evidence --runs 3 --candidate-count 6
           node scripts/verify-ruc-composites.mjs ruc-horizon-evidence
@@ -186,19 +208,26 @@ jobs:
           if-no-files-found: error
           retention-days: 2
 
-      - name: Produktionsbuild und Runtime-Prüfungen durchführen
+      - name: Gemeinsame MID-Build-Eingaben laden
         shell: bash
-        timeout-minutes: 15
         env:
           VITE_METAR_PROXY_URL: ${{ vars.VITE_METAR_PROXY_URL }}
-          VITE_ALERT_PROXY_URL: ${{ vars.VITE_ALERT_PROXY_URL || vars.VITE_METAR_PROXY_URL }}
-          VITE_RADAR_PROXY_URL: ${{ vars.VITE_RADAR_PROXY_URL || vars.VITE_METAR_PROXY_URL }}
+          VITE_ALERT_PROXY_URL: ${{ vars.VITE_ALERT_PROXY_URL }}
+          VITE_RADAR_PROXY_URL: ${{ vars.VITE_RADAR_PROXY_URL }}
           VITE_WORKER_SAME_ORIGIN_PATH: ${{ vars.VITE_WORKER_SAME_ORIGIN_PATH }}
           VITE_WORKER_FALLBACK_URLS: ${{ vars.VITE_WORKER_FALLBACK_URLS }}
           VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN: ${{ vars.VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN }}
+          VITE_POSTHOG_PROJECT_TOKEN: ${{ vars.VITE_POSTHOG_PROJECT_TOKEN }}
+          VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
+        run: node tools/ci/release-build-inputs.mjs
+
+      - name: Produktionsbuild und Runtime-Prüfungen durchführen
+        shell: bash
+        timeout-minutes: 15
         run: |
           set -euo pipefail
           npm run build
+          node scripts/test-bundle-budget-098594.mjs
           node --check worker/metar-proxy.js
           # Das vollständige Core-Inventar läuft in vier separat isolierten
           # Core-Regressionsjobs; ihre Gesamtfreigabe ist zwingend.
@@ -265,7 +294,7 @@ jobs:
       (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/')) &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.draft == false
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: read
@@ -286,12 +315,13 @@ jobs:
       - name: PR-Mergezustand laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 1
 
       - name: Node.js 22 ohne blockierenden Remote-npm-Cache einrichten
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.16.0
+          node-version: 22.23.5
           package-manager-cache: false
 
       - name: Abhängigkeiten reproduzierbar installieren
@@ -314,7 +344,7 @@ jobs:
           [ "$installed" = true ] || { echo "::error::npm ci konnte nicht erfolgreich abgeschlossen werden."; exit 1; }
 
       - name: Python für fachliche RUC-/GRIB-Core-Tests einrichten
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
           cache: pip
@@ -324,16 +354,22 @@ jobs:
         timeout-minutes: 5
         run: python -m pip install --disable-pip-version-check -r tools/ruc/requirements-pages.txt
 
-      - name: SHA-identischen Produktionsbuild für Core-Regression erzeugen
+      - name: Gemeinsame MID-Build-Eingaben laden
         shell: bash
-        timeout-minutes: 6
         env:
           VITE_METAR_PROXY_URL: ${{ vars.VITE_METAR_PROXY_URL }}
-          VITE_ALERT_PROXY_URL: ${{ vars.VITE_ALERT_PROXY_URL || vars.VITE_METAR_PROXY_URL }}
-          VITE_RADAR_PROXY_URL: ${{ vars.VITE_RADAR_PROXY_URL || vars.VITE_METAR_PROXY_URL }}
+          VITE_ALERT_PROXY_URL: ${{ vars.VITE_ALERT_PROXY_URL }}
+          VITE_RADAR_PROXY_URL: ${{ vars.VITE_RADAR_PROXY_URL }}
           VITE_WORKER_SAME_ORIGIN_PATH: ${{ vars.VITE_WORKER_SAME_ORIGIN_PATH }}
           VITE_WORKER_FALLBACK_URLS: ${{ vars.VITE_WORKER_FALLBACK_URLS }}
           VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN: ${{ vars.VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN }}
+          VITE_POSTHOG_PROJECT_TOKEN: ${{ vars.VITE_POSTHOG_PROJECT_TOKEN }}
+          VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
+        run: node tools/ci/release-build-inputs.mjs
+
+      - name: SHA-identischen Produktionsbuild für Core-Regression erzeugen
+        shell: bash
+        timeout-minutes: 6
         run: npm run build
 
       - name: Disjunkten Core-Regressionsteil vollständig ausführen
@@ -345,9 +381,19 @@ jobs:
           VITE_METAR_PROXY_URL: ${{ vars.VITE_METAR_PROXY_URL }}
           VITE_ALERT_PROXY_URL: ${{ vars.VITE_ALERT_PROXY_URL || vars.VITE_METAR_PROXY_URL }}
           VITE_RADAR_PROXY_URL: ${{ vars.VITE_RADAR_PROXY_URL || vars.VITE_METAR_PROXY_URL }}
-          VITE_WORKER_SAME_ORIGIN_PATH: ${{ vars.VITE_WORKER_SAME_ORIGIN_PATH }}
+          VITE_WORKER_SAME_ORIGIN_PATH: ${{ vars.VITE_WORKER_SAME_ORIGIN_PATH || '/api/mid-worker' }}
           VITE_WORKER_FALLBACK_URLS: ${{ vars.VITE_WORKER_FALLBACK_URLS }}
         run: npm run test:regressions
+      - name: Laufzeitbericht ohne Freigabewirkung speichern
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-timings-core-shard-${{ strategy.job-index }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mid-regression-*/timings.json
+          if-no-files-found: warn
+          retention-days: 7
+          include-hidden-files: false
 
   heavy_regressions:
     name: Heavy-Regression · ${{ matrix.shard }} · ${{ matrix.map_group }}
@@ -355,10 +401,12 @@ jobs:
       (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/')) &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.draft == false
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
+      packages: read
+      attestations: read
     strategy:
       fail-fast: false
       matrix:
@@ -380,12 +428,13 @@ jobs:
       - name: PR-Mergezustand laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 1
 
       - name: Node.js 22 ohne blockierenden Remote-npm-Cache einrichten
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.16.0
+          node-version: 22.23.5
           package-manager-cache: false
 
       - name: Abhängigkeiten reproduzierbar installieren
@@ -407,22 +456,32 @@ jobs:
           done
           [ "$installed" = true ] || { echo "::error::npm ci konnte nicht erfolgreich abgeschlossen werden."; exit 1; }
 
-      - name: SHA-identischen Produktionsbuild für Heavy-Regression erzeugen
+      - name: Gemeinsame MID-Build-Eingaben laden
         shell: bash
-        timeout-minutes: 6
         env:
           VITE_METAR_PROXY_URL: ${{ vars.VITE_METAR_PROXY_URL }}
-          VITE_ALERT_PROXY_URL: ${{ vars.VITE_ALERT_PROXY_URL || vars.VITE_METAR_PROXY_URL }}
-          VITE_RADAR_PROXY_URL: ${{ vars.VITE_RADAR_PROXY_URL || vars.VITE_METAR_PROXY_URL }}
+          VITE_ALERT_PROXY_URL: ${{ vars.VITE_ALERT_PROXY_URL }}
+          VITE_RADAR_PROXY_URL: ${{ vars.VITE_RADAR_PROXY_URL }}
           VITE_WORKER_SAME_ORIGIN_PATH: ${{ vars.VITE_WORKER_SAME_ORIGIN_PATH }}
           VITE_WORKER_FALLBACK_URLS: ${{ vars.VITE_WORKER_FALLBACK_URLS }}
           VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN: ${{ vars.VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN }}
+          VITE_POSTHOG_PROJECT_TOKEN: ${{ vars.VITE_POSTHOG_PROJECT_TOKEN }}
+          VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
+        run: node tools/ci/release-build-inputs.mjs
+
+      - name: SHA-identischen Produktionsbuild für Heavy-Regression erzeugen
+        shell: bash
+        timeout-minutes: 6
         run: npm run build
 
       - name: Verpflichtende Browserlaufzeiten separat vorbereiten
         if: matrix.shard == 'heavy-browser-state'
         timeout-minutes: 10
-        run: node scripts/prepare-browser-runtimes.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MID_REGRESSION_SHARD: ${{ matrix.shard }}
+          MID_MAP_QA_SHARD: ${{ matrix.map_group }}
+        run: node scripts/run-installer-browser-state.mjs source-prepare
 
       - name: Isolierten Heavy-Regression-Shard vollständig ausführen
         shell: bash
@@ -435,9 +494,41 @@ jobs:
           VITE_METAR_PROXY_URL: ${{ vars.VITE_METAR_PROXY_URL }}
           VITE_ALERT_PROXY_URL: ${{ vars.VITE_ALERT_PROXY_URL || vars.VITE_METAR_PROXY_URL }}
           VITE_RADAR_PROXY_URL: ${{ vars.VITE_RADAR_PROXY_URL || vars.VITE_METAR_PROXY_URL }}
-          VITE_WORKER_SAME_ORIGIN_PATH: ${{ vars.VITE_WORKER_SAME_ORIGIN_PATH }}
+          VITE_WORKER_SAME_ORIGIN_PATH: ${{ vars.VITE_WORKER_SAME_ORIGIN_PATH || '/api/mid-worker' }}
           VITE_WORKER_FALLBACK_URLS: ${{ vars.VITE_WORKER_FALLBACK_URLS }}
-        run: npm run test:regressions
+        run: |
+          if [ "$MID_REGRESSION_SHARD" = 'heavy-browser-state' ]; then
+            node scripts/run-installer-browser-state.mjs source-test
+          else
+            npm run test:regressions
+          fi
+      - name: ShortTerm-UTCI-Browserbelege des exakten Versuchs sichern
+        if: ${{ always() && matrix.shard == 'heavy-browser-state' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-shortterm-utci-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/shortterm-utci-browser/results.json
+            artifacts/shortterm-utci-browser/shortterm-390-dark-next-utci.png
+            artifacts/shortterm-utci-browser/shortterm-390-dark-next-provider.png
+            artifacts/shortterm-utci-browser/shortterm-390-dark-next-missing.png
+            artifacts/shortterm-utci-browser/shortterm-1024-light-classic-utci.png
+            artifacts/shortterm-utci-browser/shortterm-1024-light-classic-provider.png
+            artifacts/shortterm-utci-browser/shortterm-1024-light-classic-missing.png
+          if-no-files-found: error
+          retention-days: 7
+          include-hidden-files: false
+
+      - name: Laufzeitbericht ohne Freigabewirkung speichern
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-timings-${{ strategy.job-index }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mid-regression-*/timings.json
+          if-no-files-found: warn
+          retention-days: 7
+          include-hidden-files: false
 
   ruc_native_source_detection:
     name: Determine whether complete original RUC admission is required
@@ -445,7 +536,7 @@ jobs:
       (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/')) &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.draft == false
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
       contents: read
@@ -457,26 +548,36 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
+      - name: Set up pinned Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.5
+          package-manager-cache: false
       - name: Verify exact source SHA and detect RUC change paths
         id: changed
         shell: bash
         env:
+          EXPECTED_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           EXPECTED_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
+          test "$(git rev-parse 'HEAD^1')" = "$EXPECTED_PR_BASE_SHA"
           test "$(git rev-parse 'HEAD^2')" = "$EXPECTED_PR_HEAD_SHA"
-          changed="$(git diff --name-only HEAD^1 HEAD -- tools/ruc/ scripts/verify-ruc-composites.mjs src/rucSynopticFields.ts src/nativeSynopticFields.ts src/cloudWeatherData.ts ci/github/workflows/chatgpt-pr-gate.yml .github/workflows/chatgpt-pr-gate.yml)"
-          if [ -n "$changed" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          if git diff --quiet HEAD^1 HEAD -- tools/ci/ruc-source-admission-classifier.mjs tools/ci/ruc-source-admission-classifier.test.mjs tests/unit/mid-ruc-source-admission-classifier.test.ts scripts/test-github-workflow-bootstrap-08263.mjs ci/github/workflows/chatgpt-pr-gate.yml .github/workflows/chatgpt-pr-gate.yml; then
+            enabled="$(node tools/ci/ruc-source-admission-classifier.mjs)"
           else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            result=$?
+            test "$result" = 1
+            enabled=true
           fi
+          case "$enabled" in true|false) ;; *) exit 1 ;; esac
+          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
 
   ruc_native_full_admission:
     name: Admit three genuine DWD 27h original runs, codec and contour (read-only)
     needs: [ruc_native_source_detection]
     if: needs.ruc_native_source_detection.outputs.enabled == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 50
     permissions:
       contents: read
@@ -494,12 +595,12 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse 'HEAD^2')" = "$EXPECTED_PR_HEAD_SHA"
       - name: Set up pinned Node.js 22
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.16.0
+          node-version: 22.23.5
           package-manager-cache: false
       - name: Set up pinned native Python GRIB runtime
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
           cache: pip
@@ -543,7 +644,7 @@ jobs:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.head_ref == 'chatgpt/v0.9.85.336-ruc27-qualification'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # 26 Oct verified: full native EPS build ~18 min, independent map/codec
     # exceeded 25 min; extend EXECUTION ONLY, retain every validation gate.
     timeout-minutes: 65
@@ -552,8 +653,10 @@ jobs:
     steps:
       - name: SHA-identischen PR-Mergezustand laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Python einrichten
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - name: Bestehende native Testumgebung installieren
@@ -581,9 +684,9 @@ jobs:
           print('Complete 28-term core/EPS snapshot built; codec, prefix, budget and fusion admission remain separate gates.')
           PY
       - name: Node für den bestehenden unabhängigen Codec-Nachweis einrichten
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.16.0
+          node-version: 22.23.5
           package-manager-cache: false
       - name: Vollständiges Kartenpaket, Rohrollback und Codec unabhängig prüfen
         shell: bash
@@ -645,17 +748,19 @@ jobs:
       (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/')) &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       contains(github.head_ref, 'extreme-polygons-fallback')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
       contents: read
     steps:
       - name: SHA-identischen PR-Mergezustand laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Node.js 22 ohne blockierenden Remote-npm-Cache einrichten
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22.16.0
+          persist-credentials: false
+      - name: Node.js 22 ohne blockierenden Remote-npm-Cache einrichten
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.5
           package-manager-cache: false
       - name: Abhängigkeiten reproduzierbar installieren
         shell: bash
@@ -696,7 +801,7 @@ jobs:
       (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/')) &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.draft == false
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions:
       contents: read

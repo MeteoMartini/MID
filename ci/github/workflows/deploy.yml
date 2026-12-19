@@ -27,6 +27,11 @@ jobs:
       contents: read
 
     steps:
+      - name: Legacy-Dist-Deploy bei aktiver Fast Lane sperren
+        if: vars.MID_RUC_FAST_PAGES_ENABLED == 'true'
+        run: |
+          echo "::error::Fast-Lane-retaining app releases must use the protected MID Installer."
+          exit 1
       - name: Repository laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -66,9 +71,9 @@ jobs:
           echo "stable_sha=$expected" >> "$GITHUB_OUTPUT"
 
       - name: Node.js 22 mit npm-Cache einrichten
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.16.0
+          node-version: 22.23.5
           cache: npm
           cache-dependency-path: package-lock.json
 
@@ -114,7 +119,7 @@ jobs:
           npm run audit:dependencies
 
       - name: Python für die vollständigen RUC-Regressionen einrichten
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
           cache: 'pip'
@@ -135,6 +140,8 @@ jobs:
           VITE_WORKER_SAME_ORIGIN_PATH: ${{ vars.VITE_WORKER_SAME_ORIGIN_PATH || '/api/mid-worker' }}
           VITE_WORKER_FALLBACK_URLS: ${{ vars.VITE_WORKER_FALLBACK_URLS }}
           VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN: ${{ vars.VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN }}
+          VITE_POSTHOG_PROJECT_TOKEN: ${{ vars.VITE_POSTHOG_PROJECT_TOKEN }}
+          VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
         run: |
           set -euo pipefail
           npm run verify

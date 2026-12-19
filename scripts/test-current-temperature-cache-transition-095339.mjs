@@ -55,12 +55,62 @@ for(const token of [
  "localTemperatureCorrectionSignificant=temperatureFresh&&",
  "temperatureObservationConstraintSignificant=temperatureFresh&&",
  "<span>Temperatur · Best Match</span>",
- "currentApparentTemperature=utciResult?utciResult.utci:modelApparentTemperature",
- "<CurrentUtciHighlight value={currentApparentTemperature}/>"
+ "modelApparentTemperature=typeof c.apparent_temperature==='number'&&Number.isFinite(c.apparent_temperature)?c.apparent_temperature:Number.NaN",
+ "<CurrentUtciHighlight value={utciResult?.utci??Number.NaN} modelValue={modelApparentTemperature} windFloorApplied={utciResult?.windFloorApplied}/>"
 ])assert.ok(app.includes(token),`Current-/Cache-/Forecast-Konsistenzpfad fehlt: ${token}`);
 // .229 promotes the same canonical value into a dedicated presentation component.
 const utciHighlight=await readFile(new URL('../src/CurrentUtciHighlight.tsx',import.meta.url),'utf8');
-for(const token of ['Number.isFinite(value)','Math.round(value)','<span>UTCI</span>','<small> °C</small>','nicht verfügbar'])assert.ok(utciHighlight.includes(token),`Prominente UTCI-Wertgruppe verliert Wert-/Einheiten-/Missing-Vertrag: ${token}`);
+for(const token of ['Number.isFinite(value)','data-thermal-kind','<small> °C</small>','nicht verfügbar'])assert.ok(utciHighlight.includes(token),`Prominente UTCI-Wertgruppe verliert Wert-/Einheiten-/Missing-Vertrag: ${token}`);
+// Execute the actual TSX and unchanged UTCI category code, with only JSX element
+// construction replaced by a deterministic node adapter. Browser QA stays separate.
+const utciSource=await readFile(new URL('../src/utci.ts',import.meta.url),'utf8');
+const loadCjs=(source,fileName,resolve)=>{
+ const compiled=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,strict:true},reportDiagnostics:true,fileName});
+ assert.equal(compiled.diagnostics?.length??0,0,fileName+' transpilation');
+ const exports={};new Function('exports','require',compiled.outputText)(exports,resolve);return exports;
+};
+const actualUtci=loadCjs(utciSource,'utci.ts',name=>{throw Error('Unexpected UTCI import '+name)});
+let categoryCalls=0;
+const jsx=(type,props)=>({type,props});
+const {CurrentUtciHighlight}=loadCjs(utciHighlight,'CurrentUtciHighlight.tsx',name=>{
+ if(name==='./utci')return {...actualUtci,utciCategory:value=>{assert.ok(Number.isFinite(value),'Missing/provider value must not be classified as UTCI');categoryCalls++;return actualUtci.utciCategory(value)}};
+ if(name==='react/jsx-runtime')return {jsx,jsxs:jsx};
+ throw Error('Unexpected Current import '+name);
+});
+const providerExpression=app.match(/modelApparentTemperature=([^,;]+),/)?.[1];
+const binding=app.match(/<CurrentUtciHighlight value=\{([^}]+)\} modelValue=\{([^}]+)\} windFloorApplied=\{([^}]+)\}\/>/);
+assert.ok(providerExpression&&binding,'Actual App binding must be extractable');
+const readProvider=new Function('c','return ('+providerExpression+');');
+const bindCurrent=new Function('utciResult','modelApparentTemperature','return {value:'+binding[1]+',modelValue:'+binding[2]+',windFloorApplied:'+binding[3]+'};');
+const invalid=[undefined,null,NaN,Infinity,-Infinity,'0','18','',false,true,{},[],new Number(0)];
+const inspect=(utciResult,raw,kind,value,label,detail,tone,classified)=>{
+ const before=categoryCalls,props=bindCurrent(utciResult,readProvider({apparent_temperature:raw})),node=CurrentUtciHighlight(props);
+ assert.equal(node.type,'div');assert.equal(node.props['data-thermal-kind'],kind);
+ assert.equal(node.props.style['--current-utci-tone'],tone);
+ const [caption,number,description]=node.props.children;
+ assert.equal(caption.props.children,label);assert.equal(number.props.children[0],value);
+ assert.equal(number.props.children[1].props.children,' °C');assert.equal(description.props.children,detail);
+ assert.equal(categoryCalls-before,classified?1:0);
+ if(kind==='provider-fallback')assert.match(node.props.title,/UTCI nicht verfügbar/);
+};
+for(const value of [-60,-40.01,-40,-39.99,-27.01,-27,-26.99,-13.01,-13,-12.99,-.01,0,.01,8.99,9,9.01,25.99,26,26.01,31.99,32,32.01,37.99,38,38.01,45.99,46,46.01,60]){
+ const category=actualUtci.utciCategory(value);
+ inspect({utci:value},99,'utci',Math.round(value),'UTCI',category.shortLabel,category.color,true);
+}
+for(const value of invalid){
+ assert.ok(Number.isNaN(readProvider({apparent_temperature:value})),'Only actual finite numeric provider values are accepted');
+ inspect(null,value,'unavailable','–','UTCI','nicht verfügbar','var(--muted)',false);
+ inspect({utci:value},0,'provider-fallback',0,'Gefühlt','Modellwert','var(--muted)',false);
+ // Bypass App validation to exercise the component's own runtime boundary.
+ const node=CurrentUtciHighlight({value,modelValue:value});
+ assert.equal(node.props['data-thermal-kind'],'unavailable');
+}
+for(const value of [0,-12.4,18.7,46,55]){
+ assert.equal(readProvider({apparent_temperature:value}),value);
+ inspect(null,value,'provider-fallback',Math.round(value),'Gefühlt','Modellwert','var(--muted)',false);
+}
+inspect(undefined,0,'provider-fallback',0,'Gefühlt','Modellwert','var(--muted)',false);
+inspect({utci:0},null,'utci',0,'UTCI',actualUtci.utciCategory(0).shortLabel,actualUtci.utciCategory(0).color,true);
 for(const token of [
  'fast=false,forceFresh=false',
  'if(!forceFresh&&cached&&age<=freshMs)return cached.value',

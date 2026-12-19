@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "version": "0.9.85.609",
+  "date": "2026-12-14",
+  "title": "Worker-Version vor Veröffentlichung zuverlässig bestätigen",
+  "external": [
+    "App-Updates warten vor der Worker-Veröffentlichung auf die bestätigte Verfügbarkeit der hochgeladenen Version. Die bisherige Version bleibt bis zur erfolgreichen Prüfung aktiv."
+  ],
+  "internal": [
+    "Begrenzte lesende Worker-Visibility-Barriere für den Originalfehler 49289628674/1 (Cloudflare 100146). Exakte Konto-/Worker-/Upload-ID-/Release-Tag-Bindung, zwei aufeinanderfolgende GETs, acht Reads/60 Sekunden maximal; keine Upload- oder Deployment-POST-Wiederholung.",
+    "Korrigierter Cutover-Installer samt Pfad-/Rollback-/Pages-Semantik übernommen; neuer exakter Profilhash a241273f6ec08b3d69c0efcc4c74813ed4f87379. Alle Signatur-, zehn Consumer-, Worker-, Pages-, Daten- und Promotionsgates bleiben erforderlich.",
+    "Tatsächliche installierte, nicht promovierte Main-Basis ca957d0899ccb6b84c7fff307e7b273b3c924361; Stable bleibt b9ec2e1413b58fe59d6aa17ae1b98e9100d47683. .608-Source/A-B/Build-Signatur/zehn Consumer sind historische Provenienz, keine .609-Abnahme.",
+    "Datenautorität bleibt activationQualified=false und der bestehende Betriebsmodus aktiv. Produktive Datenumschaltung benötigt eigene reale Full-/Fast-/Consumer-/Originalbytes-/Rollback-/Konkurrenzabnahme."
+  ],
+  "sourceOfTruth": [
+    "Gegenrelease erhält den .608-Code auf seiner tatsächlichen installierten Main-Basis; promovierte Stable bleibt bis zur neuen vollständigen Releasekette .607.",
+    "MID_WORKER_AUTO_DEPLOY_CONTRACT.md ergänzt die begrenzte lesende Versions-Sichtbarkeitsprüfung vor dem ersten 0-%-Deployment."
+  ]
+}

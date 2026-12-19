@@ -19,5 +19,15 @@ for(const token of ['rucPrecipitationConsensus','precipitation:Number.isFinite(p
 if(worker.includes('mosmixProbability(')||worker.includes('sunshineDuration:mosmixSunshineSeconds'))failures.push('MOSMIX darf weiterhin keine eigene Wettercode-/Sonnenschein-Leitprognose erzeugen.');
 const parts=String(pkg.version).split('.').map(Number),minimum=[0,8,33,0];let atLeast=true;for(let i=0;i<minimum.length;i++){if((parts[i]??0)>minimum[i])break;if((parts[i]??0)<minimum[i]){atLeast=false;break}}
 if(!atLeast)failures.push(`Version liegt vor 0.8.33.0: ${pkg.version}`);if(baseline.releaseVersion!==pkg.version)failures.push(`Baseline ${baseline.releaseVersion} != ${pkg.version}`);if(!baseline.requiredRegressionTests?.includes('scripts/test-mosmix-adaptive-fusion-08330.mjs'))failures.push('Baseline enthält MOSMIX-Fusionstest nicht.');
+
+// Execute the actual production helper, not a duplicate implementation.
+const extractBlend=source=>{const line=source.split('\n').find(x=>x.startsWith('function blendToward('));if(!line)throw Error('blendToward missing');return new Function('clamp',line.replace('base:number,target:unknown,strength:number,cap:number','base,target,strength,cap')+';return blendToward')((v,lo,hi)=>Math.max(lo,Math.min(hi,v)))};
+const blend=extractBlend(fusion);
+const equal=(name,got,want)=>{if(!Object.is(got,want))failures.push(name+': '+String(got)+' != '+String(want))};
+const absent=[null,undefined,'',' ','0','12',false,true,[],[0],{},NaN,Infinity,-Infinity];
+for(const value of absent)for(const base of [10,-5,0,1013,7])equal('MOSMIX missing target',blend(base,value,.38,3),base);
+for(const [base,target,strength,cap,want] of [[10,0,.5,20,5],[0,0,.38,3,0],[-5,0,.5,3,-3.5],[10,20,.5,3,11.5],[10,-20,.5,3,8.5],[10,20,0,3,10],[10,20,NaN,3,10],[10,20,1.1,3,10],[10,20,.5,-1,10],[10,20,.5,Infinity,10],[NaN,20,.5,3,NaN]])equal('MOSMIX valid/guarded blend',blend(base,target,strength,cap),want);
+need('MOSMIX empty bundle',fusion,"const mosmix=nearestFusionHour(mosmixHours,hour.epoch);if(!mosmix||(!Number.isFinite(mosmix.temperature)&&!Number.isFinite(mosmix.dewPoint)&&!Number.isFinite(mosmix.humidity)&&!Number.isFinite(mosmix.pressure)&&!Number.isFinite(mosmix.wind)&&!Number.isFinite(mosmix.gust)))return next;");
+
 if(failures.length){console.error('MID MOSMIX-/Modellbündel-Fusion fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 console.log('MOSMIX bleibt korreliertes DWD-Postprocessing: Temperatur/Wind werden lokal nachkorrigiert; die stündliche Niederschlagsmenge dient ausschließlich als RR1c-Konsensanker gegen RUC-Ausreißer.');
