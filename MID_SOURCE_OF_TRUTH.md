@@ -1,3 +1,15 @@
+# MID v0.9.85.636 · Audit-Nachfolger für Kalendertagslabels und lesbare Wetterwerte vorbereitet
+
+## Aktueller Integrationskandidat auf tatsächlich promovierter .636
+
+- Stable .636 ist vollständig veröffentlicht: `1e534043e53ab88b9e921db33c90d50b5cfd9718`, Tree `cbf8830d968a71c61a616cd4f40eeea6fb346ba8`, Installer `50475048417/1` SUCCESS mit unabhängigem Signer, allen zehn Consumern, Worker/Pages, Stable und Katalog; Release `488991108` veröffentlicht 19.12.2026 um 10:32:17Z. Ältere .636-Vorbereitungsaussagen sind historische Zwischenstände.
+- Selektives pfaddisjunktes Delta: Audit #1262 (`5a25424b530551047af7f4714543f3a05a7a2aab`, 26 Pfade) und Originalbildarchiv #661 (`bc0067e963b563dfb3cd1f9d07505356ec5b4d23`, 16 Pfade). Alle anderen tatsächlichen Stable-Blobs einschließlich P0-Security und fünf Planner bleiben erhalten. Keine erneute Implementierung historischer Entwürfe.
+- **Nur Kandidat .636→.637:** neues Target und Notes sind keine Veröffentlichung, Versionsreservierung oder Readyfreigabe. Exakten kombinierten Head frisch nativ qualifizieren; normale Queue-/Claim-/Aktivierungs-/Source-/gegebenenfalls A/B-/Signer-/Consumer-/Produktionsgates erforderlich. Donoren erst nach tatsächlichem Stabletransfer schließen.
+- Kalender-/DST-Regression und echte lokale Browsermatrix (60 Profile/1118 Textläufe/min4.690636:1) sind implementiert; native und physische Gerätebelege getrennt. Zwölf bytegeprüfte illustrative PNGs sind Originalreferenzen, keine Wetterdaten oder aktuelle visuelle Abnahme; genaue neue native Source-/Snapshotgröße noch zu prüfen. Budgets unverändert.
+- MID-Data bleibt unabhängig. Aktuelle Details und Grenzen in `docs/releases/MID_RELEASE_NOTES_0.9.85.637.json`; historischer Release- und QA-Nachweis bleibt erhalten.
+
+## Historische Arbeitsstände
+
 # MID v0.9.85.636 · Code-Scanning-Funde beheben und Fehlermeldungen absichern
 
 - Tatsächliche Stable635: Main=mid-stable=Tag6fa46e7eb4d9061faad8439e5fa03e55a05bcc16, Tree335a4499158899c4748b19d6087790f5cf53c650, Installer50470501218/1SUCCESS19PASS/4bedingteSKIP, Release488955508 veröffentlicht2026-12-19T09:38:04Z.

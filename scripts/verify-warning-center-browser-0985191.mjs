@@ -7,7 +7,7 @@ const root=process.cwd(),require=createRequire(path.join(root,'package.json')), 
 const cli=realpathSync(execFileSync('npm',['exec','--yes','--package=playwright@1.56.1','--','which','playwright'],{encoding:'utf8'}).trim());
 if(process.env.GITHUB_ACTIONS==='true')execFileSync(process.execPath,[cli,'install','chromium'],{stdio:'inherit',timeout:240000});
 const {chromium}=createRequire(cli)('playwright');
-const app=await readFile('src/App.tsx','utf8'),imports=app.split('\n').filter(line=>line.startsWith('import ')&&["from './ForecastDisplayPrimitives'","from 'react'","from 'lucide-react'","from './weather'","from './officialWarningOrder'"].some(token=>line.includes(token))).join('\n');
+const app=await readFile('src/App.tsx','utf8'),imports=app.split('\n').filter(line=>line.startsWith('import ')&&["from './ForecastDisplayPrimitives'","from 'react'","from 'lucide-react'","from './weather'","from './officialWarningOrder'","from './timeDisplay'","from './forecastPeriods'"].some(token=>line.includes(token))).join('\n');
 const functions=app.slice(app.indexOf('function hazardSortEpoch('),app.indexOf('const WIND_WARNING_BANDS='));
 const now=Date.now(),iso=h=>new Date(now+h*3600000).toISOString();
 const props={automatic:[{kind:'wind',title:'Windböen',level:'medium',validFrom:iso(48),validTo:iso(57),text:'Böenhinweis für die Zukunft',metric:'bis zu 35 kt'}],alerts:[{id:'dwd-1',headline:'Amtliche Windwarnung',description:'Amtlicher vollständiger Text',instruction:'Amtliche Handlungsanweisung',level:'yellow',source:'DWD',onset:iso(1),expires:iso(5)}],loading:false,error:'',provider:'DWD',timezone:'Europe/Berlin',unit:'kn'};

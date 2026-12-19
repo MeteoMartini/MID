@@ -2,6 +2,7 @@ export type DailyTemperatureKind='min'|'max';
 
 export type EcmwfTemperatureTone={
  color:string;
+ textColor:string;
  background:string;
  border:string;
  title:string;
@@ -35,9 +36,11 @@ export function ecmwfTemperatureColor(value:number){
  }
  return'var(--param-temperature)';
 }
+/** Text contrast is derived from the unchanged scientific pigment, scoped to the local app/widget theme. */
+function temperatureTextColor(value:number,color:string){return Number.isFinite(value)?`color-mix(in srgb,${color} 40%,var(--mid-temperature-text,var(--text)))`:'var(--mid-temperature-text,var(--text))'}
 export function ecmwfTemperatureTone(value:number):EcmwfTemperatureTone{
  const color=ecmwfTemperatureColor(value),rounded=Number.isFinite(Number(value))?`${Math.round(Number(value))} °C`:'–';
- return{color,background:`color-mix(in srgb,${color} 10%,transparent)`,border:`color-mix(in srgb,${color} 46%,var(--border))`,title:`Temperatur ${rounded}`};
+ return{color,textColor:temperatureTextColor(value,color),background:`color-mix(in srgb,${color} 10%,transparent)`,border:`color-mix(in srgb,${color} 46%,var(--border))`,title:`Temperatur ${rounded}`};
 }
 export type DailyTemperatureTone={
  color:string;
@@ -91,5 +94,5 @@ export function hourlyTemperatureTone(value:number,climateMin:number|undefined,c
 export function parameterTemperatureTone(value:number,kind:DailyTemperatureKind,ecmwf=false):EcmwfTemperatureTone{
  if(ecmwf)return ecmwfTemperatureTone(value);
  const color=kind==='min'?'var(--param-temperature-min)':'var(--param-temperature-max)';
- return{color,background:`color-mix(in srgb,${color} 10%,transparent)`,border:`color-mix(in srgb,${color} 46%,var(--border))`,title:`${kind==='min'?'Tmin':'Tmax'} ${Number.isFinite(value)?Math.round(value)+' °C':'–'}`};
+ return{color,textColor:temperatureTextColor(value,color),background:`color-mix(in srgb,${color} 10%,transparent)`,border:`color-mix(in srgb,${color} 46%,var(--border))`,title:`${kind==='min'?'Tmin':'Tmax'} ${Number.isFinite(value)?Math.round(value)+' °C':'–'}`};
 }
