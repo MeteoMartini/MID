@@ -139,3 +139,40 @@ existing protected queue/recheck path. The five immutable planner/observer
 modules and normative release contracts are untouched. Do not dismiss the
 remaining 26 as fixed until actual protected Stable transfer and a fresh CodeQL
 result (or a precisely evidenced current mitigation) exist.
+
+
+## Actual .636 scan and bounded follow-up
+
+Published .636: `1e534043e53ab88b9e921db33c90d50b5cfd9718`, tree
+`cbf8830d968a71c61a616cd4f40eeea6fb346ba8`, installer `50475048417/1`
+SUCCESS (19 PASS/4 conditional SKIP), release `488991108`. Stable CodeQL
+`50476651697/1` and Main-only `50476784512/1` both succeeded on that commit.
+Actual Main UI: 4 open / 175 closed. 22 of the prior 26 disappeared in the
+fresh analysis; four remain genuinely actionable, not dismissed.
+
+New #183/#184 concern deliberate rename/recreate and reset of private mkdtemp
+node:test fixtures and were closed as Used in tests with explanation. #185
+was closed as Mitigated: O_NOFOLLOW/O_NONBLOCK, no truncation on open,
+fstat regular/single-link and subsequent truncate/write on that same fd.
+This does not claim arbitrary ancestor-path race immunity.
+
+Follow-up on actual .636, targeting .637, completes #104/#105 JSON MIME +
+nosniff headers and #176/#177 exception-to-public-response paths in remaining
+canonical modules and generated mirrors. Error strings in public diagnostics
+use fixed messages; source/status/availability and all data fields remain.
+The phase 400/429 classifier keeps the raw reason locally to preserve bounded
+retry decisions; only fixed messages enter its public diagnostics. No scanner
+exclusions, rule suppression, reduced test budgets or extra publisher.
+
+Regression tests inject a hostile layer/time string into the actual QA handler
+and verify JSON content type, nosniff and exact data roundtrip. Actual worker
+routes reject upstream promises containing credential/path sentinels and assert
+no disclosure, including canary's 503/verified=false/productionEnabled=false.
+Fresh local and native outcomes belong to the exact PR evidence, not assumed
+from this preparation entry. #490 stays open until actual final scan disposition.
+
+The rejection test exposed an existing temporal-dead-zone bug in site-context:
+the route used shared lat/lon before their declaration. Move only that binding
+next to URL parsing; retain the existing validation at its original point and
+all route-specific validation. The test requires an actual upstream call so a
+ReferenceError cannot masquerade as a successful no-disclosure check.

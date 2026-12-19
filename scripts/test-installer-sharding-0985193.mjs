@@ -32,7 +32,7 @@ assert.deepEqual(preview.map(caseKey),[320,390,412,844].flatMap(w=>['light','dar
 const previewAssigned=['1/3','2/3','3/3'].flatMap(s=>mapBrowserSurroundingsCases(mapBrowserCases(s))).map(caseKey);
 assert.equal(new Set(previewAssigned).size,8);
 assert.deepEqual(previewAssigned.sort(),preview.map(caseKey).sort());
-assert.deepEqual(['1/3','2/3','3/3'].map(s=>mapBrowserSurroundingsCases(mapBrowserCases(s)).length),[3,2,3]);
+assert.deepEqual(['1/3','2/3','3/3'].map(s=>mapBrowserSurroundingsCases(mapBrowserCases(s)).length),[3,3,2]);
 const previewSubset=allCases.filter(r=>['390/light/next','844/dark/next','1024/light/next','412/dark/classic'].includes(caseKey(r)));
 assert.deepEqual(mapBrowserSurroundingsCases(previewSubset).map(caseKey),['390/light/next','844/dark/next']);
 assert.deepEqual(mapBrowserSurroundingsCases([]),[]);
@@ -45,10 +45,10 @@ assert.ok(mapBrowserCases('1/3').some(row=>row.width===1440&&row.theme==='light'
 assert.ok(!mapBrowserCases('3/3').some(row=>row.width===1440&&row.theme==='light'&&row.design==='classic'),'No duplicate in former 3/3');
 assert.ok(!mapBrowserCases('3/3').some(row=>row.width===1024&&row.theme==='light'&&row.design==='next'),'Complete 1024px light/next leaves overloaded 3/3');assert.equal(mapBrowserCases('2/3').filter(row=>row.width===1024&&row.theme==='light'&&row.design==='next').length,1,'Complete 1024px light/next is required once in 2/3');
 assert.ok(!mapBrowserCases('2/3').some(row=>row.width===1440&&row.theme==='light'&&row.design==='classic'),'Transferred 1440px case cannot be repeated');
-for(const [width,theme,design,from,to] of [[1024,'dark','classic','1/3','2/3'],[1024,'light','classic','2/3','1/3'],[1440,'dark','classic','3/3','2/3'],[1440,'dark','next','1/3','3/3'],[844,'dark','next','1/3','2/3'],[412,'dark','next','3/3','1/3'],[412,'dark','classic','3/3','1/3'],[844,'dark','classic','1/3','2/3']]){const match=row=>row.width===width&&row.theme===theme&&row.design===design;assert.equal(mapBrowserCases(to).filter(match).length,1,'Full moved case required at destination');assert.ok(!mapBrowserCases(from).some(match),'Moved case cannot be repeated at source');}
-for(const [width,theme,from] of [[844,'light','1/3'],[390,'dark','2/3']])for(const design of ['next','classic']){
+for(const [width,theme,design,from,to] of [[1024,'dark','classic','2/3','3/3'],[1024,'light','classic','2/3','1/3'],[1440,'dark','classic','3/3','2/3'],[1440,'dark','next','1/3','3/3'],[844,'dark','next','1/3','2/3'],[412,'dark','next','3/3','1/3'],[412,'dark','classic','3/3','1/3'],[844,'dark','classic','1/3','2/3']]){const match=row=>row.width===width&&row.theme===theme&&row.design===design;assert.equal(mapBrowserCases(to).filter(match).length,1,'Full moved case required at destination');assert.ok(!mapBrowserCases(from).some(match),'Moved case cannot be repeated at source');}
+for(const [width,theme,from,to] of [[844,'light','1/3','3/3'],[390,'dark','3/3','2/3'],[1024,'dark','2/3','3/3']])for(const design of ['next','classic']){
  const match=row=>row.width===width&&row.theme===theme&&row.design===design;
- assert.equal(mapBrowserCases('3/3').filter(match).length,1,'Full moved mobile/tablet theme case required in 3/3');
+ assert.equal(mapBrowserCases(to).filter(match).length,1,'Every complete exchanged theme case is required exactly once at its destination');
  assert.ok(!mapBrowserCases(from).some(match),'Transferred case must not execute a second time');
 }
 assert.deepEqual(mapBrowserRunPlan(),['1/3','2/3','3/3']);for(const shard of ['1/3','2/3','3/3'])assert.deepEqual(mapBrowserRunPlan(shard),[shard]);for(const bad of ['0/3','1/2','abc'])assert.throws(()=>mapBrowserRunPlan(bad));

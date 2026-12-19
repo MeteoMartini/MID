@@ -25,14 +25,14 @@ assert.deepEqual(mapBrowserRunPlan(),groups,'Alle drei Pflichtgruppen bleiben ak
 assert.equal(mapBrowserMemoryProbe('1/3'),true,'20 Reload-/GC-Memory-Zyklen bleiben zwingend vorhanden.');
 for(const group of ['2/3','3/3'])assert.equal(mapBrowserMemoryProbe(group),false,'Memory-Probe darf nicht doppelt laufen.');
 assert.equal(groups.filter(group=>mapBrowserMemoryProbe(group)).length,1,'Exactly one full 20-cycle memory probe, never omitted or duplicated');
-for(const [width,theme,design,from,to] of [[1440,'light','classic','3/3','1/3'],[844,'dark','classic','1/3','2/3'],[1024,'dark','classic','1/3','2/3'],[1024,'light','classic','2/3','1/3'],[1440,'dark','classic','3/3','2/3'],[1440,'dark','next','1/3','3/3'],[844,'dark','next','1/3','2/3'],[412,'dark','next','3/3','1/3'],[412,'dark','classic','3/3','1/3']]){
+for(const [width,theme,design,from,to] of [[1440,'light','classic','3/3','1/3'],[844,'dark','classic','1/3','2/3'],[1024,'dark','classic','2/3','3/3'],[1024,'light','classic','2/3','1/3'],[1440,'dark','classic','3/3','2/3'],[1440,'dark','next','1/3','3/3'],[844,'dark','next','1/3','2/3'],[412,'dark','next','3/3','1/3'],[412,'dark','classic','3/3','1/3']]){
  const match=row=>row.width===width&&row.theme===theme&&row.design===design;
  assert.ok(!mapBrowserCases(from).some(match),'Moved complete case must not stay on overloaded source shard: '+width+'/'+theme+'/'+design);
  assert.equal(mapBrowserCases(to).filter(match).length,1,'Moved complete case must be tested once at destination: '+width+'/'+theme+'/'+design);
 }
-for(const [width,theme,from] of [[844,'light','1/3'],[390,'dark','2/3']])for(const design of ['next','classic']){
+for(const [width,theme,from,to] of [[844,'light','1/3','3/3'],[390,'dark','3/3','2/3'],[1024,'dark','2/3','3/3']])for(const design of ['next','classic']){
  const match=row=>row.width===width&&row.theme===theme&&row.design===design;
- assert.equal(mapBrowserCases('3/3').filter(match).length,1,'Full moved mobile/tablet theme case required in 3/3');
+ assert.equal(mapBrowserCases(to).filter(match).length,1,'Every complete exchanged theme case is required exactly once at its destination');
  assert.ok(!mapBrowserCases(from).some(match),'Transferred case must not execute a second time');
 }
 for(const width of [320,390,412,844,1024,1440])assert.equal(mapBrowserCaseConcurrency(width),width>=1024?1:2,'Existing GPU concurrency contract');
