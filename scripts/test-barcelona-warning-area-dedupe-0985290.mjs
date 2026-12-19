@@ -55,7 +55,7 @@ try{
  visUnavailable=true;
  const fallbackResponse=await worker.default.fetch(new Request('https://mid.test/?mode=alerts&lat=41.3874&lon=2.1699&country=ES&name=Barcelona&region=Catalunya&district=Barcelona&language=de'),{}),fallback=await fallbackResponse.json();
  assert.equal(fallbackResponse.status,200,JSON.stringify(fallback));
- assert.ok(fallback.alerts.some(a=>a.id==='true-polygon'));assert.ok(!fallback.alerts.some(a=>a.id==='outside-polygon'));assert.match(fallback.sourceStatus?.areaResolutionError||'',/outage/);visUnavailable=false;
+ assert.ok(fallback.alerts.some(a=>a.id==='true-polygon'));assert.ok(!fallback.alerts.some(a=>a.id==='outside-polygon'));assert.equal(fallback.sourceStatus?.areaResolutionError,'Wetterquelle vorübergehend nicht verfügbar.');assert(!JSON.stringify(fallback).includes('outage'),'Internal upstream exception must not escape in public warning responses');visUnavailable=false;
  // Separate synthetic CAP Update family (not part of the 26 user-observed live alerts).
  const previousLink={id:'old-cap-link',area:'Litoral de Barcelona'};
  const latestLink={id:'new-cap-link',area:'Litoral de Barcelona'};

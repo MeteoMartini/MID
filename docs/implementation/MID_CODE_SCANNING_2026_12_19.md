@@ -80,19 +80,34 @@ Physical iOS/Android, WidgetKit and VoiceOver were not tested by this change.
 
 GitHub supplied current source, rulesets, identity/permission and PR evidence;
 the authenticated browser supplied unsupported alert-management operations.
-OpenRouter MID was checked read-only (hard USD0, 998 free calls remaining); no
-inference was dispatched or external AI review claimed. Current comparable
-review-route delivery admission was not independently established, so sufficient
-native source review and deterministic tests were retained.
+OpenRouter MID was checked with hard USD0 limits and 998 free calls remaining.
+A single subsequent pinned defensive file-I/O review request
+`mid-codeql1261-fileio-review-20261219-01` returned provider 429/OUTCOME_UNKNOWN;
+a read-only receipt confirmed that state. No model response, review PASS or cost
+receipt exists; no retry or replacement inference was made. Copilot also reported
+exhausted review quota. Deterministic native checks remain independently required.
+
+## Native qualification and regression alignment
+
+At original head `40f794a5bd5530cd5efd58771ea2792d704ba4aa`, native Draft
+50465381522/1 passed. Full A/B 50465381501/1 passed both independent builds and
+byte/input parity, but both core-3 jobs failed on the existing warning geometry
+assertion expecting raw `/outage/`. This is not a full A/B PASS or retry warrant.
+The two existing geometry/fallback tests now require the exact safe availability
+message and explicitly reject internal exception details in the complete public
+response. All original warning counts, point/area/polygon authority, language,
+severity and fallback assertions remain. Their Node22.23.5 checks passed.
+A changed head must receive fresh native qualification; historical successes
+remain bound to their original head.
 
 ## Integration boundary
 
 This is the P0 continuation of the existing #490/security scope. It must remain
 an isolated Draft while #1260 and the single productive train are active; no
 release target, queue enrollment, Ready transition, Main/Stable write, merge,
-retry, publisher or schedule is introduced here. The other preparation focus is
-the existing audit backlog (#1255/#997), subordinated to this user-requested
-security remediation; no independent third product initiative is started.
+retry, publisher or schedule is introduced here. LC2.48 identifies Widget #1260 and this security scope as the two active
+preparation focuses; the existing audit backlog (#1255/#997) is subordinate,
+with no third implementation focus.
 
 Before activation, the Leit-Integration must requalify the selected diff on actual
 promoted Stable, set the exact next release identity/version mirrors and run the
