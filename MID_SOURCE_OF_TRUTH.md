@@ -1,4 +1,6 @@
-# MID v0.9.85.637 · Verbleibende Code-Scanning-Fehlerpfade
+# MID v0.9.85.636 · Promovierter Stand
+
+## Vorbereitung .637 · Verbleibende Code-Scanning-Fehlerpfade
 
 - Tatsächliche Stable .636: Main=mid-stable=Tag 1e534043e53ab88b9e921db33c90d50b5cfd9718, Tree cbf8830d968a71c61a616cd4f40eeea6fb346ba8; Installer 50475048417/1 SUCCESS 19 PASS/4 bedingte SKIP, Release 488991108 veröffentlicht 2026-12-19T10:32:17Z.
 - CodeQL auf .636: Stable 50476651697/1 und Main 50476784512/1 CodeQL jeweils SUCCESS; tatsächliche UI 4 offen/175 geschlossen. Von ursprünglich 26 Restbefunden 22 automatisch behoben. Neue Testmeldungen #183/#184 (Used in tests) und same-fd-Kontrollen #185 (Mitigated) mit Begründung geschlossen.
