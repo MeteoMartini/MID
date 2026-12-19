@@ -31,9 +31,20 @@ describe('shared daily precipitation horizon policy',()=>{
  it('uses the real 23/25-hour local calendar window',()=>{
   for(const [date,hours] of [['2027-03-28',23],['2027-10-31',25]] as const){const w=daySkybarCalendarWindow(date,'Europe/Berlin')!;expect(w.endEpoch-w.startEpoch).toBe(hours*3600000);}
  });
+ it('does not silently reinterpret invalid calendar dates as another day',()=>{
+  expect(display('2027-02-31',location,'UTC',3,fixture('2027-03-03'),now).kind).toBe('single');
+ });
  it('renders the actual shared React consumer with an explicit range name and independent point',()=>{
   const html=renderToStaticMarkup(createElement(DailyPrecipitationValue,{date:'2027-01-09',location,timeZone:'UTC',point:3,evidence:fixture('2027-01-09'),now}));
   expect(html).toContain('data-mid-precipitation-display="outer"');expect(html).toContain('Modellspanne P10–P90');expect(html).toContain('0–15 mm');expect(html).toContain('Best Match 3 mm');expect(html).toContain('60 mm');
+ });
+ it('retains the independent precipitation probability for admitted ranges',()=>{
+  const html=renderToStaticMarkup(createElement(DailyPrecipitationValue,{date:'2027-01-09',location,timeZone:'UTC',point:3,evidence:fixture('2027-01-09'),probabilityLabel:'70 %',now}));
+  expect(html).toContain('0–15 mm');expect(html).toContain(' · 70 %');expect(html).toContain('Niederschlagswahrscheinlichkeit 70 %');
+ });
+ it('does not describe a Missing Data dash with a unit as an existing model value',()=>{
+  const html=renderToStaticMarkup(createElement(DailyPrecipitationValue,{date:'2027-01-09',location,timeZone:'UTC',point:null,fallbackLabel:'– mm',now}));
+  expect(html).toContain('Niederschlagsmenge nicht verfügbar');expect(html).not.toContain('Vorhandener Modellwert');
  });
  it('never promotes a legacy mean or an unknown value to range evidence',()=>{
   const html=renderToStaticMarkup(createElement(DailyPrecipitationValue,{date:'2027-01-09',location,timeZone:'UTC',point:null,fallbackLabel:'2 mm',now}));

@@ -59,7 +59,7 @@
     },
     {
       "file": "src/styles-src/00-foundation.css",
-      "candidateBlob": "76155e02e69f3cc6241044207420aa973984aa60",
+      "candidateBlob": "21961da4b5ad2992e7c65e2b5a1e9373dd269958",
       "stableBlob": "dcee7c0dcb063352d521fa2d445bb01d4b76aa96",
       "pairs": [
         [
@@ -69,6 +69,10 @@
         [
           ".weatherwidget.modern.compact.widget-view-curve .seven-day-curve-days .mid-weather-pictogram{width:50px!important;height:50px!important;margin:7px 0 5px}\n.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-temps{gap:5px}\n.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-temps .ecmwf-value-badge{min-width:3.3em;padding:4px 6px;border-radius:12px;background:color-mix(in srgb,currentColor 13%,transparent);border-color:color-mix(in srgb,currentColor 72%,transparent);text-shadow:none;-webkit-text-stroke:0}\n.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-temps strong{font-size:17px}\n.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-temps em{font-size:14px}\n",
           ".weatherwidget.modern.compact.widget-view-curve .seven-day-curve-days .mid-weather-pictogram{width:50px!important;height:50px!important;margin:7px 0 5px}\n.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-temps{gap:5px}\n.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-temps .ecmwf-value-badge{min-width:3.3em;padding:4px 6px;border-radius:12px;background:color-mix(in srgb,currentColor 13%,transparent)!important;border-color:color-mix(in srgb,currentColor 72%,transparent)!important;text-shadow:none;-webkit-text-stroke:0}\n.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-temps strong{font-size:17px}\n.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-temps em{font-size:14px}\n"
+        ],
+        [
+          ".weatherwidget.modern.compact.widget-view-cards .widgetlabel{display:grid;place-items:center;min-height:2.5em;height:2.5em;margin:0;padding:0;text-align:center}\n.weatherwidget.modern.compact.widget-view-cards .widgettemps{display:grid;gap:2px;margin:0;justify-content:stretch;align-items:center;text-align:center}\n.weatherwidget.modern.compact.widget-view-cards .widgetmeta{display:grid;grid-auto-rows:minmax(42px,auto);align-content:start;gap:4px;margin-top:5px}\n.weatherwidget.modern.compact.widget-view-cards .widgetmeta>span{box-sizing:border-box;height:auto;min-height:42px;align-content:center;justify-items:center;padding-top:4px;padding-bottom:4px}\n.weatherwidget.modern.compact.widget-view-cards .widgetmeta>span>b,.weatherwidget.modern.compact.widget-view-cards .widgetmeta>span>small{margin:0}\n.weatherwidget.modern.compact.widget-view-cards .widgetmeta-sun>b{display:inline-flex;align-items:center;justify-content:center;gap:3px;min-height:100%}\n",
+          ".weatherwidget.modern.compact.widget-view-cards .widgetlabel{display:grid;place-items:center;min-height:2.5em;height:2.5em;margin:0;padding:0;text-align:center}\n.weatherwidget.modern.compact.widget-view-cards .widgettemps{display:grid;gap:2px;margin:0;justify-content:stretch;align-items:center;text-align:center}\n.weatherwidget.modern.compact.widget-view-cards .widgetmeta{display:grid;grid-auto-rows:42px;align-content:start;gap:4px;margin-top:5px}\n.weatherwidget.modern.compact.widget-view-cards .widgetmeta>span{box-sizing:border-box;height:42px;min-height:42px;align-content:center;justify-items:center;padding-top:4px;padding-bottom:4px}\n.weatherwidget.modern.compact.widget-view-cards .widgetmeta>span>b,.weatherwidget.modern.compact.widget-view-cards .widgetmeta>span>small{margin:0}\n.weatherwidget.modern.compact.widget-view-cards .widgetmeta-sun>b{display:inline-flex;align-items:center;justify-content:center;gap:3px;min-height:100%}\n"
         ]
       ]
     },

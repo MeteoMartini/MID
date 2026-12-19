@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {deriveAprSourceEvidence,type AprSourceRoster,type AprWeightedValue} from '../../src/aprSourceEvidence';
+import {deriveAprSourceEvidence,type AprSourceRoster,type AprWeightedValue} from '../../tools/meteorology/aprSourceEvidence';
 import {selectAprDisplay,type AprWindow} from '../../src/adaptivePrecipitationRanges';
 const start=86400000,end=start+86400000;
 const w:AprWindow={parameter:'total-water',unit:'mm',locationKey:'fixture',startEpoch:start,endEpoch:end,timeZone:'UTC'};

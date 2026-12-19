@@ -1,4 +1,4 @@
-import {validAprWindow,type AprQualifiedDistribution,type AprGroupCoverage,type AprRunEvidence} from './adaptivePrecipitationRanges';
+import {validAprWindow,type AprQualifiedDistribution,type AprGroupCoverage,type AprRunEvidence} from '../../src/adaptivePrecipitationRanges';
 
 /** Exact source roster, defined by a qualified provider adapter, NOT inferred from response counts.
  *  This helper validates the supplied evidence; it does not authenticate a remote response.

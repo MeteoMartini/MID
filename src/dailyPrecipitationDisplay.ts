@@ -8,6 +8,8 @@ type Context={latitude:number;longitude:number};
 export function dailyPrecipitationDisplay(date:string,location:Context|undefined,timeZone:string,bestMatch:unknown,evidence?:unknown,now=Date.now()):DailyPrecipitationDisplay{
  const pointLabel=formatWeatherAmount(bestMatch,'precipitation');
  const fallback:DailyPrecipitationDisplay={kind:pointLabel==='–'?'unavailable':'single',label:pointLabel,pointLabel,caption:pointLabel==='–'?'Keine Daten':'Best Match',accessibleLabel:pointLabel==='–'?'Niederschlagsmenge nicht verfügbar':'Best Match '+pointLabel+'; Modellspanne nicht verfügbar'};
+ const calendar=Date.parse(date+'T12:00:00Z');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(calendar)||new Date(calendar).toISOString().slice(0,10)!==date)return fallback;
  const window=daySkybarCalendarWindow(date,timeZone);
  if(!window||!Number.isFinite(now)||!location||!Number.isFinite(location.latitude)||!Number.isFinite(location.longitude)||Math.abs(location.latitude)>90||Math.abs(location.longitude)>180)return fallback;
  const expected:AprWindow={...window,parameter:'total-water',unit:'mm',timeZone,locationKey:`${location.latitude},${location.longitude}`};

@@ -91,3 +91,6 @@ for(const kind of ['contiguous','gap','single','missing','duplicate','spring','a
 }
 console.log('Curve/PNG: 54 shared App/Widget cases with matching/opposite themes, computed daily badge contrast, neutral missing values, hourly gaps, singleton, duplicates, actual 23h/25h DST days and genuine same-hour quantile bands; PNG decoded.');
 if(errors.length)throw Error(errors.join('\n'));console.log('Widget location browser: 72 profile/location/theme/viewport combinations plus 10 long-name/3–7-day/opposite-theme cases; laid-out temperature text bounds and computed colour contrast.');}finally{await browser.close()}
+
+// The same source-bound browser acceptance covers actual 7d/14d/widget range consumers.
+await import('./verify-daily-precipitation-browser-20261219.mjs');

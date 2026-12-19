@@ -169,6 +169,9 @@ async function measure(page){
   const ownerAt=(x,y)=>document.elementFromPoint(x,y)?.closest('button[data-mid-profile-hour]')?.dataset.midProfileHour??null;
   // Impact bands share the instant/hour selection cells. Thermal-feel intervals
   // have a separate, forward-validity axis and must not be relabelled as hit cells.
+  // Horizontal ownership is probed on the visible hit-layer centre. In landscape
+  // the source band can lie below the viewport; its real tap is tested after
+  // native scrolling below, without forcing a click outside the viewport.
   const layerBounds=rect(layer),viewBox=svg.viewBox.baseVal,screen=svg.getScreenCTM(),inverse=screen.inverse();
   const svgX=(x,y)=>new DOMPoint(x,y).matrixTransform(inverse).x;
   const points=[...layer.querySelectorAll(':scope > button')].map((button,index)=>{
@@ -179,8 +182,8 @@ async function measure(page){
     canonical:{left:viewBox.x+leftRatio*viewBox.width,right:viewBox.x+(leftRatio+widthRatio)*viewBox.width},
     paintSvg:paint?{left:svgX(paint.x,paint.y+paint.height/2),right:svgX(paint.right,paint.y+paint.height/2)}:null,
     physicalPaintOverhang:paint?{left:Math.max(0,bounds.x-paint.x),right:Math.max(0,paint.right-bounds.right)}:null,
-    centerOwner:ownerAt(bounds.x+bounds.width/2,bounds.y+bounds.height/2),paintOwner:paint?ownerAt(paint.x+paint.width/2,paint.y+paint.height/2):null,
-    edgeInset,paintInset,edgeOwners:{targetLeft:ownerAt(bounds.x+edgeInset,bounds.y+bounds.height/2),targetRight:ownerAt(bounds.right-edgeInset,bounds.y+bounds.height/2),paintLeft:paint?ownerAt(paint.x+paintInset,paint.y+paint.height/2):null,paintRight:paint?ownerAt(paint.right-paintInset,paint.y+paint.height/2):null}};
+    centerOwner:ownerAt(bounds.x+bounds.width/2,bounds.y+bounds.height/2),paintOwner:paint?ownerAt(paint.x+paint.width/2,bounds.y+bounds.height/2):null,
+    edgeInset,paintInset,edgeOwners:{targetLeft:ownerAt(bounds.x+edgeInset,bounds.y+bounds.height/2),targetRight:ownerAt(bounds.right-edgeInset,bounds.y+bounds.height/2),paintLeft:paint?ownerAt(paint.x+paintInset,bounds.y+bounds.height/2):null,paintRight:paint?ownerAt(paint.right-paintInset,bounds.y+bounds.height/2):null}};
   });
   return {viewport:{width:innerWidth,height:innerHeight,documentWidth:document.documentElement.scrollWidth},media:{coarse:matchMedia('(pointer:coarse)').matches,fine:matchMedia('(pointer:fine)').matches,anyCoarse:matchMedia('(any-pointer:coarse)').matches,hover:matchMedia('(hover:hover)').matches},layer:layerBounds,svg:{bounds:rect(svg),viewBox:{x:viewBox.x,y:viewBox.y,width:viewBox.width,height:viewBox.height},screenCTM:{a:screen.a,b:screen.b,c:screen.c,d:screen.d,e:screen.e,f:screen.f}},points};
  });
@@ -228,8 +231,10 @@ export async function verifyProfileHitlayerInteraction({page,label='24-hour prof
  const center={x:current.bounds.x+current.bounds.width/2,y:current.bounds.y+current.bounds.height/2};
  if(touch)await page.touchscreen.tap(center.x,center.y);else await page.mouse.click(center.x,center.y);
  assert.equal(await selectedHour(page),expected,`${label}: native target-center input selects its hour`);
- await regular.scrollIntoViewIfNeeded();
+ await page.locator('.cockpit-weather-profile .impact-band').nth(regularIndex).scrollIntoViewIfNeeded();
+ await settledLayout(page);
  current=(await measure(page)).points[regularIndex];
+ assert.ok(current.paint.y>=0&&current.paint.bottom<=await page.evaluate(()=>innerHeight),`${label}: actual painted column is visible before native input`);
  const painted={x:current.paint.x+current.paint.width/2,y:current.paint.y+current.paint.height/2};
  if(touch)await page.touchscreen.tap(painted.x,painted.y);else await page.mouse.click(painted.x,painted.y);
  assert.equal(await selectedHour(page),expected,`${label}: native painted-column input selects its hour`);
