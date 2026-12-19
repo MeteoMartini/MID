@@ -258,3 +258,51 @@ test('radar evidence or actual browser runner changes select real radar QA witho
   assert.equal(planDraftRegression([path],[wrapper]).requiresRadarBrowser,false,path);
  }
 });
+
+test('dependency-audit workflow deltas retain all workflow gates and select the real legacy audit early',()=>{
+ const audit='scripts/test-stable-audit-20260810.mjs';
+ for(const path of ['ci/github/workflows/dependency-audit.yml','.github/workflows/dependency-audit.yml']){
+  const plan=planDraftRegression([path]);
+  assert.ok(plan.selected.includes(audit),path);
+  for(const gate of ['scripts/test-github-workflow-bootstrap-08263.mjs','scripts/test-github-actions-runtime.mjs','scripts/test-github-actions-v7-sync-09570.mjs'])
+   assert.ok(plan.selected.includes(gate),gate);
+  assert.equal(plan.requiresBudgetBuild,false);
+  assert.equal(plan.browserPilot,null);
+  assert.equal(plan.releaseAuthorized,false);
+ }
+ for(const path of ['ci/github/workflows/deploy.yml','src/AppInfoPopover.tsx','docs/dependency-audit.yml','.github/workflows/dependency-audit.yml.backup'])
+  assert.equal(planDraftRegression([path]).selected.includes(audit),false,path);
+});
+
+test('an audit-only immutable Git diff cannot conceal a missing legacy audit registration or file',()=>{
+ const repo=mkdtempSync(join(tmpdir(),'mid-audit-selection-'));
+ const git=(...args)=>execFileSync('git',['-C',repo,...args],{encoding:'utf8'}).trim();
+ const audit='scripts/test-stable-audit-20260810.mjs';
+ const required=[audit,'scripts/test-github-workflow-bootstrap-08263.mjs','scripts/test-github-actions-runtime.mjs','scripts/test-github-actions-v7-sync-09570.mjs'];
+ try{
+  git('init','-q');git('config','user.name','MID QA');git('config','user.email','qa@example.invalid');
+  mkdirSync(join(repo,'scripts'));
+  mkdirSync(join(repo,'ci','github','workflows'),{recursive:true});
+  for(const file of required)writeFileSync(join(repo,file),'// isolated selection fixture\n');
+  const workflow=join(repo,'ci','github','workflows','dependency-audit.yml');
+  writeFileSync(workflow,'name: pinned audit\n');
+  writeFileSync(join(repo,'MID_BASELINE.json'),JSON.stringify({requiredRegressionTests:required}));
+  git('add','.');git('commit','-qm','base');const base=git('rev-parse','HEAD');
+  writeFileSync(workflow,'name: changed audit\n');
+  git('add','.');git('commit','-qm','audit-only candidate');const head=git('rev-parse','HEAD');
+  const plan=inspectDraftRegression(repo,base,head);
+  assert.equal(plan.changedPaths,1);
+  assert.ok(plan.selected.includes(audit));
+  assert.deepEqual(plan.unavailable,[]);
+  // Dirty worktree content must not change the immutable candidate plan.
+  writeFileSync(workflow,'name: unrelated local work\n');
+  assert.deepEqual(inspectDraftRegression(repo,base,head).selected,plan.selected);
+  writeFileSync(join(repo,'MID_BASELINE.json'),JSON.stringify({requiredRegressionTests:required.filter(file=>file!==audit)}));
+  git('add','.');git('commit','-qm','missing audit registration');
+  assert.ok(inspectDraftRegression(repo,base,git('rev-parse','HEAD')).unavailable.includes(audit));
+  rmSync(join(repo,audit));
+  writeFileSync(join(repo,'MID_BASELINE.json'),JSON.stringify({requiredRegressionTests:required}));
+  git('add','-A');git('commit','-qm','missing audit file');
+  assert.ok(inspectDraftRegression(repo,base,git('rev-parse','HEAD')).unavailable.includes(audit));
+ }finally{rmSync(repo,{force:true,recursive:true})}
+});
