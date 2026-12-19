@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import {readFile} from 'node:fs/promises';
 import {transform} from 'esbuild';
 const root=new URL('../',import.meta.url),read=path=>readFile(new URL(path,root),'utf8');
@@ -29,6 +30,16 @@ assert.ok(curveGeometrySource.includes('isolatedTemperaturePoints.map')&&curveGe
 for(const value of [-15,0,10,25,40])for(const kind of ['min','max']){
  assert.equal(tones.parameterTemperatureTone(value,kind,false).color,kind==='min'?'var(--param-temperature-min)':'var(--param-temperature-max)');
  assert.deepEqual(tones.parameterTemperatureTone(value,kind,true),tones.ecmwfTemperatureTone(value));
+}
+for(const value of [-99,-30,0,15,40,55])for(const kind of ['min','max'])for(const ecmwf of [false,true]){
+ const tone=tones.parameterTemperatureTone(value,kind,ecmwf);
+ assert.equal(tone.textColor,`color-mix(in srgb,${tone.color} 40%,var(--mid-temperature-text,var(--text)))`,'Only text derives contrast from the original pigment');
+ assert.equal(tone.background,`color-mix(in srgb,${tone.color} 10%,transparent)`,'Original scientific background remains unchanged');
+ assert.ok(tone.title.includes(String(value)),'Display metadata must not clamp extreme values');
+}
+for(const value of [NaN,Infinity,-Infinity])for(const kind of ['min','max'])for(const ecmwf of [false,true]){
+ const tone=tones.parameterTemperatureTone(value,kind,ecmwf);
+ assert.equal(tone.textColor,'var(--mid-temperature-text,var(--text))');assert.ok(tone.title.includes('–')&&!tone.title.includes('0 °C'),'Missing is not zero');
 }
 const storedSource=app.match(/^function storedForecastDisplaySettings.*$/m)?.[0];
 assert.ok(storedSource,'Persisted forecast settings parser exists.');
@@ -81,4 +92,4 @@ assert.ok(!cockpit.slice(cockpit.indexOf('function SevenDayBand('),cockpit.index
 const curve=cockpit.slice(cockpit.indexOf('function SevenDayCurveOverview('),cockpit.indexOf('\nfunction cockpitDaySkyBarSegments('));
 assert.ok(!curve.includes('seven-day-curve-temperature-band')&&curve.includes('row.epoch===hour.epoch')&&curve.includes('quantilePaths.map')&&curve.includes('P25–P75'),'7-Tage-Kurve verwendet nur echte zeitgleiche stündliche P25–P75-Quantile, keine erfundenen Tagesbänder.');
 console.log(`MID v${pkg.version}: 7-Tage-Kurve mit Stundenachse, themefester Nachtmarkierung, Wetterstreifen, stündlichem Niederschlag und lesbaren ECMWF-Farben geschützt.`);
-
+if(process.env.GITHUB_ACTIONS==='true')execFileSync(process.execPath,['scripts/verify-temperature-text-contrast-browser.mjs'],{stdio:'inherit',timeout:360000});

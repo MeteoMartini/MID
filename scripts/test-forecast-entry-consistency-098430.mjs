@@ -21,7 +21,7 @@ const assertions=[
   [styles.includes('.forecast-entry-head{'),'Die gemeinsame Header-Basis fehlt.'],
   [styles.includes('.navigation-bottom-tabs .modern-forecast-horizons'),'Die modern-forecast-horizons-Abstimmung fehlt.'],
   [styles.includes('.seven-day-curve-rainbar{fill:var(--curve-rain-fill'),'Die farbige Niederschlagsbalken-Logik der Kurvenübersicht fehlt.'],
-  [styles.includes('.cockpit-day-rain b{color:var(--param-precipitation)!important}'),'Die 7-Tage-Niederschlagswerte nutzen nicht den Parameterfarbvertrag.'],
+  [styles.includes('.cockpit-day-rain b{color:color-mix(in srgb,var(--param-precipitation) 40%,var(--text))!important}'),'Die 7-Tage-Niederschlagswerte nutzen nicht den Parameterfarbvertrag.'],
   [styles.includes('.cockpit-seven-grid,.cockpit-fourteen-overview{scroll-snap-type:x proximity'),'Der mobile Scroll-Vertrag für 7/14 Tage fehlt.'],
   [styles.includes('.cockpit-seg-control{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr))'),'Der mobile 90-min/24-h-Umschalter ist nicht gleichmäßig aufgeteilt.'],
   [styles.includes('grid-auto-columns:156px!important'),'Die lesbare 14-Tage-Landschaftsdarstellung mit horizontalem Scrollen fehlt.'],
