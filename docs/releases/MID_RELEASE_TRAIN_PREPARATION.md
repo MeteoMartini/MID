@@ -1,3 +1,11 @@
+## .634 – vorbereitete eigenständige Inventar-Recovery
+
+Der ursprüngliche Installer50343795849/1 bleibt unverändert FAILURE; kein Replay und kein Erstatten verbrauchter Claims. PR1258 ergänzt feste Diagnosecodes und die eigenständig ownergebundene .634-Zulassung. Exakter Originalfehler Core3job155303946691 vor Consumerquittung und Regression; Signer und neun andere Consumer erfolgreich, alle Deployments übersprungen. Das verworfene API-Payload und die konkrete Ursache sind unbekannt. Keine zusätzlichen API-Retries, Gate-Ausnahmen oder Ursachenheilung behaupten.
+
+Die historische .623-Zulassung bleibt separat erhalten. .634 prüft in zwei vollständigen Beobachtungen tatsächliche Main7fd5371b4c363fd1238b46fb357f511c05dc1d0f/Stable84d74c579c46a5733d7bf568a040bfd9335ac3f0, ursprünglichen PR1256/Head2e39b5df964d5415c4491915ec4cb46d6781eb64, Installer/Publisher/SourceAttempt1, vollständige23Jobs und unveränderte signierte Originalclaims. Eigenständiger inventory634-Ownerpin bindet PR1258, neuen Head/Tree und genau zehn Pfade; der historische Root3653db02335cc084b1bdc8ed254eab7b4e206c9d wird abgewiesen. Die unveränderten promovierten A/B-Ausführungsjobs sind anhand ihres tatsächlichen .633-Suffixdigests qualifiziert, nicht durch Gate-Entfernung.
+
+Vor Aktivierung bleiben unabhängige Owner-Root-Prüfung, erforderliche persönliche native Freigabe, vollständige frische Source-/Review-/A/B-/Signer-/zehnConsumer-/Regressions-/Worker-/Pages-/Daten-/Stable-/Kataloggates verbindlich. Dokumentation, lokale Tests und ein Pin-Entwurf erteilen keine Autorität. Kein zweiter Release-Train.
+
 # MID – parallele Vorbereitung von Release-Trains
 
 ## Präzise Originaldaten-Zulassung und schlanker Revisionsabschluss
