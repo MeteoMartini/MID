@@ -334,3 +334,29 @@ test('.623 inventory original log evidence is exact, bounded, and grants no auth
  assert.deepEqual(verifyInventoryFailureLogs(inventoryLogOne+'\n',inventoryLogThree+'\n'),{originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false});
  for(const [a,b]of [[undefined,inventoryLogThree],[inventoryLogOne,null],['wrong',inventoryLogThree],[inventoryLogOne,inventoryLogThree.replace('INVENTORY','CAPTURE_UNVERIFIED')],[inventoryLogOne+'\n'+inventoryLogOne,inventoryLogThree],[inventoryLogOne,inventoryLogThree+'\n'+inventoryLogThree],['x'.repeat(4*1024*1024)+inventoryLogOne,inventoryLogThree]])assert.throws(()=>verifyInventoryFailureLogs(a,b),/MID_RECOVERY_WORKER_INVENTORY_LOG/);
 });
+
+import {verifyInventory634FailureLog} from './worker-context.mjs';
+function inventory634RootFixture(){
+ const record=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url))),p=record.inventory634;
+ const own={id:1305110795,full_name:'MeteoMartini/MID'};
+ const m={operation:'recover',pr:1258,baseSha:p.baseSha,headSha:p.headSha,sourceRunId:999,failedBotRunId:50343416058};
+ const pr={number:1258,state:'open',merged:false,draft:false,changed_files:p.files.length,head:{sha:p.headSha,ref:'codex/v0.9.85.634-native-inventory-readback-recovery',repo:own},base:{sha:p.baseSha,ref:'main',repo:own}};
+ return {p,m,pr,own,files:p.files.map(f=>({filename:f.path,sha:f.sha,status:'modified'}))};
+}
+test('.634 owner pin stays separate from .623 and cannot admit unpinned or drifted candidates',()=>{
+ const {p,m,pr,own,files}=inventory634RootFixture();
+ assert.equal(nativeIncident(m,p.stableSha),true);assert.equal(nativeIncident({...m,pr:1259},p.stableSha),false);assert.equal(nativeIncident({...m,baseSha:'a'.repeat(40)},p.stableSha),false);assert.equal(nativeIncident(m,'a'.repeat(40)),false);
+ assert.doesNotThrow(()=>validateNativeCandidatePins(m,pr,files,p));
+ for(const pin of [null,{...p,headSha:'a'.repeat(40)},{...p,files:p.files.slice(1)},{...p,treeSha:'bad'}])assert.throws(()=>validateNativeCandidatePins(m,pr,files,pin));
+ assert.throws(()=>validateNativeCandidatePins(m,{...pr,draft:true},files,p));
+ assert.throws(()=>validateNativeCandidatePins(m,pr,[{...files[0],sha:'a'.repeat(40)},...files.slice(1)],p));
+ const run={id:50343416058,run_attempt:1,path:'.github/workflows/agent-source-release.yml',head_sha:p.stableSha,head_branch:'main',event:'workflow_run',status:'completed',conclusion:'success',repository:own,head_repository:own};
+ assert.equal(verifyWorkerIncidentPublisher(m,run).writeAuthorized,false);
+ for(const change of [{run_attempt:2},{conclusion:'failure'},{head_sha:p.baseSha}])assert.throws(()=>verifyWorkerIncidentPublisher(m,{...run,...change}));
+ assert.throws(()=>verifyWorkerIncidentPublisher({...m,sourceRunId:50339704228},run));
+});
+test('.634 exact original failure log is bounded and not authority',()=>{
+ const line='2026-12-18T16:59:40.5971922Z MID_INSTALLER_REUSE_INVENTORY';
+ assert.deepEqual(verifyInventory634FailureLog(line+'\n'),{originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false});
+ for(const bad of [null,'','wrong',line+'\n'+line,'x'.repeat(4*1024*1024)+line,line.replace('INVENTORY','ARTIFACT')])assert.throws(()=>verifyInventory634FailureLog(bad),/MID_RECOVERY_WORKER_INVENTORY_LOG/);
+});
