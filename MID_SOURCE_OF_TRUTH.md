@@ -1,5 +1,12 @@
 # MID v0.9.85.635 · Widget-Temperaturen klarer und lückentreu darstellen
 
+## P0-Security-Nachfolger auf tatsächlicher Stable .635 vorbereitet · 19.12.2026
+
+- **Stable .635 vollständig veröffentlicht:** Main=mid-stable=Tag `6fa46e7eb4d9061faad8439e5fa03e55a05bcc16`, Tree `335a4499158899c4748b19d6087790f5cf53c650`. Originalinstaller `50470501218/1` SUCCESS (19 PASS/4 bedingte SKIP), unabhängiger Signer, alle zehn Consumer, sämtliche Regressionen, Worker/Pages, Stable und Katalog abgeschlossen; Release `488955508` veröffentlicht 09:38:04Z. Frühere .635-Vorbereitungs-/HOLD-Aussagen unten sind historische Zwischenstände.
+- **Nur Vorbereitung .635→.636:** gesichertes Securitydelta aus #1261, Head `e4112df94df357fac6e2ed7d36e229861dae6c18`/Tree `ca8fda57ea93ecd44e3f75c65f02f94ba0bb9746`, selektiv auf diese tatsächliche Stable übertragen. Worker-Mirrors auf bestehender Version635 aus kanonischen Quellen neu erzeugt; sämtliche Widget-/Reflow-/Textmess-/Vergleichsprojektionskorrekturen der .635 erhalten. Target und Notes vorbereiten keine Veröffentlichung oder Versionsreservierung.
+- **26 Alerts verbleiben bis Produktionsnachweis:** 41 begründete False Positives und drei auf .634 belegte Mitigationen waren bereits disponiert. Donor-Draft50467174954/1 und volle A/B50467176725/1 (25/25) sind historische exakte Donor-QA; auf neuem kombinierten Head frische native Draft-/Source-/A-B-/Signer-/Consumer-/Worker-/Pages-/Daten-Gates erforderlich. Donor #1261 und Owner #490 erst nach nachgewiesenem Stabletransfer/aktuellem Scan vollständig schließen.
+- **Bestehende Leit-Integration:** P0-Security ist nächster fachlicher Kandidat; Audit #1262 bleibt unabhängige Vorbereitung. Genau ein produktiver App-Train, Registrierung/Claim/Ready ausschließlich nach den vorhandenen frischen Queue-/Recheck-Regeln. Fünf unveränderliche Planner-/Observer-Module und normative Release-/ChatGPT-Verträge gegenüber Stable unverändert. MID-Data unabhängig; keine neue Autorität, keine direkten Main-/Stable-Writes, keine Gate-/Review-/Budgetlockerung.
+
 - TatsächlichpromovierteStable6348643147c5970b628db79718eee166a774b328642/Treee930645ed8403c9e4b9edbf2e333d0e42095b108; Originalinstaller50461972196/1SUCCESS19PASS/4bedingteSKIP,Release488897935veröffentlicht2026-12-19T08:08:16Z.
 - Selektive9Blobsaus1257Head79317c6d324944e6ba895a29998ad729b16cbb19, ursprünglicherUmfang1136/1252. Alle9Stable-Preimages633→634unverändert;vollständigerneuerHeadistfrischnativzuqualifizieren. DonorenbistatsächlichemStabletransferoffen.
 
