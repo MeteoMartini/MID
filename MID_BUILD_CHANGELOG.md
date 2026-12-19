@@ -1,3 +1,11 @@
+## MID v0.9.85.635 · 2026-12-19 · Widget-Temperaturen klarer und lückentreu darstellen
+
+- Neun exakt gesicherte Widget-/CSS-/Testblobs aus1257/1252/1136 selektiv auf die tatsächliche Stable634 übertragen; sämtliche634Recovery-/Security-/Kartenänderungen bleiben erhalten.
+- Gemeinsamer weatherValueFormat statt doppelter Rundungslogik, keine Temperaturtönung fürMissing/null/nonfinite. Sieben vorhandeneCSS-Regeln ersetzt, keine zusätzlichenFonts/Requests/CSS-Owner oder gelockertenBudgets.
+- BestehendeSSR-/Export-/numerischeTests bleiben erhalten. TatsächlicherChromium-Widgetverifier prüft144Profil/Ort/Theme/Viewportkombinationen plus10langeOrte/3–7Tage/Gegenthemefälle einschließlichgemalterTextboundsundberechnetem4.5:1-Kontrast.
+- HistorischeDraft-/C21-/Horizont-QAistkeine neueSource-/A-B-/Produktionsabnahme. AufdiesemfrischenHeadalleerforderlichenGatesausführen; Geräte-/WidgetKit-/VoiceOver-QAseparatnichtalsbestandenbehaupten.
+- HistorischeCSS-EinzelersparnisistkeinallgemeinerNetto-/Laufzeitgewinn; neuevergleichbareBudgetsundLaufzeitenbleibenmaßgeblich. KeineVersionreservierungdurcheinenDraft.
+
 ## MID v0.9.85.634 · 2026-12-18 · Automatische Darstellungsprüfungen absichern
 
 - Drei vorhandene Prognose-Browserfixtures trennen HTTP-URL-Lookup baulich von einmaligem CSS-Dateizugriff. Blattnamen, Symlink-Grenzen, private Byte-Snapshots und unbekannte URLs werden geprüft.

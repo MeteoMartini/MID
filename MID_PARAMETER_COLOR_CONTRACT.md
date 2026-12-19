@@ -2,6 +2,16 @@
 
 Stand: v0.9.85.160
 
+## Vorrangiger Audit-Zusatz – lesbare Temperaturtexte
+
+Die gemeinsame 7d-Temperaturpalette bleibt wissenschaftlicher Farbgeber: `color`, Temperaturkurven, Wertebereiche, Hintergründe und Rahmen in `src/temperatureTone.ts` behalten ihre bisherigen Werte. HTML-Zahlen verwenden den daraus abgeleiteten `textColor` mit der lokalen Textfarbe, damit kleine Schrift auch bei hellen ECMWF-Gelb-/Grüntönen lesbar bleibt. Die Parameteridentität bleibt erkennbar; amtliche Warnfarben, Original-WMS und 14d-Klimaabweichungen werden nicht verändert.
+
+App, gemeinsame Tageskarten, Tabelle, klassische Tageszeilen und Kurven sowie Widget/Export verwenden denselben Textfarbgeber. Der Widget-Theme-Owner setzt die eigene Textreferenz auch bei entgegengesetztem App-Theme. Temperaturfelder müssen ihre unveränderten Zahlen einschließlich Vorzeichen und Gradzeichen aufnehmen; extreme Werte werden nicht gekappt oder geglättet. Fehlende Werte bleiben als „–“ gekennzeichnet und erhalten eine neutrale lesbare Textfarbe.
+
+Die registrierte 7d-Regression prüft im echten Browser die tatsächlich geladenen statischen und verzögerten CSS-Quellen, zusammengesetzte Hintergründe und Textdeckkraft: Standard-/ECMWF-Option, Light/Dark, 320/1440 Pixel sowie unabhängige Widget-Themes. Für die erfassten Temperaturtexte gilt mindestens 4,5:1 auch bei kleiner Schrift; leere oder ungeprüft gefilterte Erfassungen sind kein PASS. Diese Prüfung ist kein pauschaler WCAG-Nachweis für alle App-Elemente. Linien, Icons und originale Providerpaletten werden unabhängig bewertet.
+
+Regression: `scripts/test-seven-day-ecmwf-hourly-09781.mjs` mit `scripts/verify-temperature-text-contrast-browser.mjs`.
+
 ## Vorrangiger Zusatzvertrag v0.9.85.160
 
 Die in Einstellungen gespeicherte Option ECMWF-Temperaturfarben gilt für 7d-Tageswerte, Wertebereich und stündliche Temperaturkurve. Ausgeschaltet: Tmin blau, Tmax rot, Kurve Temperaturrot aus den 24h-Parametertokens. Eingeschaltet: dieselbe zentrale wertbasierte ECMWF-Palette für Werte und Kurve; keine Klimadelta-Beschriftung. Widget und URL/PNG behalten ihren expliziten Farbschalter und verwenden denselben Renderer. 14d bleibt unverändert.

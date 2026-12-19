@@ -9,7 +9,7 @@ import {execFileSync} from 'node:child_process';
 const app=await readFile('src/App.tsx','utf8'),temp=await mkdtemp(path.resolve('.mid-warning-days-'));
 const clock=Date.now;Date.now=()=>Date.parse('2026-10-07T16:00:00Z');
 try{
- const imports=app.split('\n').filter(line=>line.startsWith('import ')&&["from './ForecastDisplayPrimitives'","from 'react'","from 'lucide-react'","from './weather'","from './officialWarningOrder'"].some(token=>line.includes(token))).join('\n');
+ const imports=app.split('\n').filter(line=>line.startsWith('import ')&&["from './ForecastDisplayPrimitives'","from 'react'","from 'lucide-react'","from './weather'","from './officialWarningOrder'","from './timeDisplay'","from './forecastPeriods'"].some(token=>line.includes(token))).join('\n');
  const functions=app.slice(app.indexOf('function hazardSortEpoch('),app.indexOf('const WIND_WARNING_BANDS='));
  await build({stdin:{contents:imports+'\n'+functions+'\nexport {WarningEventTab};',resolveDir:path.resolve('src'),loader:'tsx'},outfile:path.join(temp,'probe.mjs'),bundle:true,platform:'node',format:'esm',packages:'external',jsx:'automatic',logLevel:'silent'});
  const {WarningEventTab}=await import(pathToFileURL(path.join(temp,'probe.mjs')));

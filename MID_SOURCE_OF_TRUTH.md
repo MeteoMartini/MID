@@ -1,4 +1,17 @@
+# MID v0.9.85.635 · Widget-Temperaturen klarer und lückentreu darstellen
+
+- TatsächlichpromovierteStable6348643147c5970b628db79718eee166a774b328642/Treee930645ed8403c9e4b9edbf2e333d0e42095b108; Originalinstaller50461972196/1SUCCESS19PASS/4bedingteSKIP,Release488897935veröffentlicht2026-12-19T08:08:16Z.
+- Selektive9Blobsaus1257Head79317c6d324944e6ba895a29998ad729b16cbb19, ursprünglicherUmfang1136/1252. Alle9Stable-Preimages633→634unverändert;vollständigerneuerHeadistfrischnativzuqualifizieren. DonorenbistatsächlichemStabletransferoffen.
+
 # MID v0.9.85.634 · Automatische Darstellungsprüfungen absichern
+
+## Aktueller Leitstand19.12.2026 · Stable634 abgeschlossen, Widget635 vorbereitet
+
+- **TatsächlicheStable634veröffentlicht:** Main=mid-stable=Tag8643147c5970b628db79718eee166a774b328642,Treee930645ed8403c9e4b9edbf2e333d0e42095b108; Installer50461972196/1SUCCESS19PASS/4bedingteSKIP,Signer/alle10Consumer/alleRegressionen/Worker/Pages/Stable/Katalog vollständig,Release48889793508:08:16Z. Root50459948790/1undOwnerfreigabetatsächlichbestätigt,1258über6c1eaa54f69803b508e57a2fab9983dbfae6338aintegriert. Ältere.634HOLD-/ausstehendeRoot-/Donor1254-Aussagenunten sind historischeZwischenständeund durchdiesenAbschlussüberholt;Originalfehlversuch50343795849/1bleibtalsHistorieerhalten,keinepermanenteUrsachenheilungbehauptet.
+- Securitydonor1254nachbelegtem7/7Stabletransfergeschlossen;490bleibtbistatsächlicheraktuellerScan-/Alertabnahmeoffen. BestehenderStablepush-CodeQLlauf50463475529 läuft,keinenDoppelstartauslösen. AltDraft612funktionalübernommen,947durchpromoviertenstrengerenRUC-Klassifikatorabgelöst;alteRestoreAusnahmeNICHTimplementiertbehaupten. AlleBranches/Historieerhalten.
+- **NurVorbereitung635:** neunexaktgesicherteWidget-/CSS-/Testblobs1257/1252/1136aufactual634selektivübernehmen;Details docs/releases/MID_RELEASE_NOTES_0.9.85.635.json. Fehlendebleiben„–“,echte0/Extremeerhalten. KeineVersion635promoviert,keineQueue-/Ready-/Claim-/ReleaseautoritätauseinerVorbereitung;frischekombinierteNativeDraft-/Source-/A-B-/Produktionsgatesverpflichtend. NebenWidgetsumfangnurAudit1255alszweiterpfaddisjunkterVorbereitungsfokus. Datenbetriebunabhängig.
+
+
 
 - Promovierte .633 84d74c579c46a5733d7bf568a040bfd9335ac3f0/Tree a59ac252081d2c349e05f8968d289d974358cd7b; Installer50328652465/1 SUCCESS, Release488123514 veröffentlicht15:51:33Z.
 - Selektive sieben Pfade aus #1254 Heada21399780c6a75a36eee6067b246e31c532e05c7/Treef93cbee2a4e428f02f7b4ea8974bb3331dcbae90. Alle sieben Stable-Preimages632→633 unverändert; historischeQA50324654047/1 ersetzt keine neue Abnahme.

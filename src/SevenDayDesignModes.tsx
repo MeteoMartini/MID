@@ -76,7 +76,7 @@ export function SevenDayDesignModes({days,ensemble,hours,unit,mode,showModeSwitc
       aria-label={dayLabel(day.date)+': '+(character.label||'Wetter unbekannt')+', '+readableTemperature(day.min)+' bis '+readableTemperature(day.max)+'. '+(open?'Details schließen':'Tagesdetails öffnen')}>
       <span className="mid-we-seven-date"><strong>{dayLabel(day.date)}</strong><small>{character.label||'Wetterlage offen'}</small></span>
       <span className="mid-we-seven-pictogram">{Number.isFinite(character.code)?<WeatherPictogram code={character.code} size={30} day title={character.label}/>:<span aria-hidden="true">–</span>}</span>
-      <span className="mid-we-seven-thermal"><b style={{color:parameterTemperatureTone(day.max,'max',ecmwfTemperatureColors).color}}>{readableTemperature(day.max)}</b><small style={{color:parameterTemperatureTone(day.min,'min',ecmwfTemperatureColors).color}}>{readableTemperature(day.min)}</small></span>
+      <span className="mid-we-seven-thermal"><b style={{color:parameterTemperatureTone(day.max,'max',ecmwfTemperatureColors).textColor}}>{readableTemperature(day.max)}</b><small style={{color:parameterTemperatureTone(day.min,'min',ecmwfTemperatureColors).textColor}}>{readableTemperature(day.min)}</small></span>
       <span className="mid-we-seven-day-metrics"><span><small>Niederschlag · PoP</small><strong>{displayAmount(day)} · {displayPoP(day)}</strong></span>
        <span><small>Wind · Böen</small><strong>{speed(day)===null?'–':wind(day.wind,unit)} · {gust(day)===null?'–':wind(day.gust,unit)}</strong></span>
        <span><small>Sonne · UVI</small><strong>{displaySun(day)} · {Number.isFinite(day.uvMax)?formatDecimalFixed(day.uvMax,0):'–'}</strong></span></span>
@@ -102,7 +102,7 @@ export function SevenDayDesignModes({days,ensemble,hours,unit,mode,showModeSwitc
      return <tr key={day.date}>
       <th scope="row">{dayLabel(day.date)}</th>
       <td data-label="Wetter"><span className="mid-we-seven-weather">{Number.isFinite(character.code)?<WeatherPictogram code={character.code} size={27} day title={character.label}/>:null}<span>{character.label||'–'}</span></span></td>
-      <td data-label="Temperatur"><span className="mid-we-seven-min" style={{color:parameterTemperatureTone(day.min,'min',ecmwfTemperatureColors).color}}>{readableTemperature(day.min)}</span> / <span className="mid-we-seven-max" style={{color:parameterTemperatureTone(day.max,'max',ecmwfTemperatureColors).color}}>{readableTemperature(day.max)}</span></td>
+      <td data-label="Temperatur"><span className="mid-we-seven-min" style={{color:parameterTemperatureTone(day.min,'min',ecmwfTemperatureColors).textColor}}>{readableTemperature(day.min)}</span> / <span className="mid-we-seven-max" style={{color:parameterTemperatureTone(day.max,'max',ecmwfTemperatureColors).textColor}}>{readableTemperature(day.max)}</span></td>
       <td data-label="Niederschlag">{displayAmount(day)} · {displayPoP(day)}</td>
       <td data-label="Wind und Böen">{speed(day)===null?'–':wind(day.wind,unit)} / {gust(day)===null?'–':wind(day.gust,unit)}</td>
       <td data-label="Sonne">{displaySun(day)}</td>
