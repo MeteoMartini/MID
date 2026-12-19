@@ -61,8 +61,10 @@ try{
  // Frischer Modulzustand: Ein deutlich zu alter Modelllauf muss weiter abgelehnt werden.
  rateLimited=false;metaInitialMs=testNowMs-12*60*60*1000;
  const staleModule=await import(`../worker/metar-proxy.js?phase-stale=${Date.now()}`);
+ const beforeStaleBatchCalls=phaseBatchCalls;
  const staleResponse=await staleModule.default.fetch(new Request(`https://mid.test/?mode=precipitation-phase-grid&lat=50.82&lon=7.05&target=${encodeURIComponent(target)}`),{}),staleData=await staleResponse.json();
- if(staleResponse.ok||!/(?:zu alt|kein geeignetes|keine mit originalmaske|kein verifizierter aktueller)/i.test(String(staleData.error||'')))throw new Error(`Staler Regionalmodell-Lauf wurde nicht abgelehnt: ${JSON.stringify(staleData)}`);
+ // Public errors deliberately hide raw upstream details; verify actual stale rejection instead.
+ if(staleResponse.status!==502||staleData.error!=='Wetterquelle vorübergehend nicht verfügbar.'||staleData.frame||staleData.frames||phaseBatchCalls!==beforeStaleBatchCalls)throw new Error(`Staler Regionalmodell-Lauf wurde nicht sicher vor Datenabruf abgelehnt: ${JSON.stringify(staleData)}`);
 
  // #683: The same visible 13x19 map MUST select phase source per cell.
  // D2 has source holes, EU only covers some of them, ICON Global the rest.

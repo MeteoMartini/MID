@@ -70,9 +70,9 @@ async function aviationHazardsResponse(lat,lon,startEpoch,endEpoch,env){
  if(nearNow){tasks.push({id:'metar',label:'METAR/SPECI · AWC',fn:()=>aviationAwcSource('metar','METAR/SPECI · AWC',lat,lon,startEpoch,endEpoch)},{id:'pirep',label:'PIREP/AIREP · AWC',fn:()=>aviationAwcSource('pirep','PIREP/AIREP · AWC',lat,lon,startEpoch,endEpoch)})}
  if(startEpoch<=Date.now()+36*3600000)tasks.push({id:'taf',label:'TAF (nationale Provider) · AWC',fn:()=>aviationAwcSource('taf','TAF (nationale Provider) · AWC',lat,lon,startEpoch,endEpoch)});
  if(aviationConus(lat,lon)){tasks.push({id:'us-sigmet',label:'US SIGMET · NOAA AWC',fn:()=>aviationAwcSource('airsigmet','US SIGMET · NOAA AWC',lat,lon,startEpoch,endEpoch)},{id:'gairmet',label:'G-AIRMET · NOAA AWC',fn:()=>aviationAwcSource('gairmet','G-AIRMET · NOAA AWC',lat,lon,startEpoch,endEpoch)},{id:'cwa',label:'CWA · NOAA AWC',fn:()=>aviationAwcSource('cwa','CWA · NOAA AWC',lat,lon,startEpoch,endEpoch)},{id:'tcf',label:'Traffic Flow Convective Forecast · NOAA AWC',fn:()=>aviationAwcSource('tcf','TCF · NOAA AWC',lat,lon,startEpoch,endEpoch)});}else if(aviationAlaska(lat,lon))tasks.push({id:'airmet',label:'AIRMET · NOAA AWC',fn:()=>aviationAwcSource('airmet','AIRMET · NOAA AWC',lat,lon,startEpoch,endEpoch)});
- const settled=await Promise.allSettled(tasks.map(task=>task.fn())),sources=[],signals=[];settled.forEach((result,index)=>{const task=tasks[index];if(result.status==='fulfilled'){signals.push(...result.value);sources.push({id:task.id,label:task.label,status:result.value.length?'used':'available'})}else sources.push({id:task.id,label:task.label,status:'unavailable',detail:result.reason instanceof Error?result.reason.message:String(result.reason)})});
- if(knmiAirmetCoverage(lat,lon)){if(knmiAviationKey(env)){const knmiTasks=[['knmi-airmet','KNMI · AIRMET Amsterdam FIR',()=>knmiAirmetSignals(lat,lon,startEpoch,endEpoch,env)],['knmi-sigmet','KNMI · SIGMET Amsterdam FIR',()=>knmiSigmetSignals(lat,lon,startEpoch,endEpoch,env)]],knmiSettled=await Promise.allSettled(knmiTasks.map(task=>task[2]()));knmiSettled.forEach((result,index)=>{const[id,label]=knmiTasks[index];if(result.status==='fulfilled'){signals.push(...result.value);sources.push({id,label,status:result.value.length?'used':'available'})}else sources.push({id,label,status:'unavailable',detail:result.reason instanceof Error?result.reason.message:String(result.reason)})})}else sources.push({id:'knmi-aviation',label:'KNMI · AIRMET/SIGMET Amsterdam FIR',status:'not-configured',detail:'MID_KNMI_API_KEY nicht gesetzt'})}
- const key=wifsKey(env);if(key&&startEpoch<=Date.now()+54*3600000&&endEpoch>=Date.now()+3*3600000){const wifsTasks=[['kkci_iwxxm_forecasts','WAFC Washington · WAFS SIGWX (IWXXM)'],['egrr_iwxxm_forecasts','WAFC London · WAFS SIGWX (IWXXM)']],wifsSettled=await Promise.allSettled(wifsTasks.map(([collection,label])=>aviationWifsCollection(collection,label,lat,lon,startEpoch,endEpoch,key)));wifsSettled.forEach((result,index)=>{const label=wifsTasks[index][1];if(result.status==='fulfilled'){signals.push(...result.value);sources.push({id:index?'wafs-london':'wafs-washington',label,status:result.value.length?'used':'available'})}else sources.push({id:index?'wafs-london':'wafs-washington',label,status:'unavailable',detail:result.reason instanceof Error?result.reason.message:String(result.reason)})})}else sources.push({id:'wafs-sigwx',label:'WAFS SIGWX · WAFC London/Washington (IWXXM)',status:key?'available':'not-configured',detail:key?'außerhalb F06–F48 bzw. kein passender Gültigkeitstermin':'MID_WIFS_API_KEY nicht gesetzt'});
+ const settled=await Promise.allSettled(tasks.map(task=>task.fn())),sources=[],signals=[];settled.forEach((result,index)=>{const task=tasks[index];if(result.status==='fulfilled'){signals.push(...result.value);sources.push({id:task.id,label:task.label,status:result.value.length?'used':'available'})}else sources.push({id:task.id,label:task.label,status:'unavailable',detail:'Wetterquelle vorübergehend nicht verfügbar.'})});
+ if(knmiAirmetCoverage(lat,lon)){if(knmiAviationKey(env)){const knmiTasks=[['knmi-airmet','KNMI · AIRMET Amsterdam FIR',()=>knmiAirmetSignals(lat,lon,startEpoch,endEpoch,env)],['knmi-sigmet','KNMI · SIGMET Amsterdam FIR',()=>knmiSigmetSignals(lat,lon,startEpoch,endEpoch,env)]],knmiSettled=await Promise.allSettled(knmiTasks.map(task=>task[2]()));knmiSettled.forEach((result,index)=>{const[id,label]=knmiTasks[index];if(result.status==='fulfilled'){signals.push(...result.value);sources.push({id,label,status:result.value.length?'used':'available'})}else sources.push({id,label,status:'unavailable',detail:'Wetterquelle vorübergehend nicht verfügbar.'})})}else sources.push({id:'knmi-aviation',label:'KNMI · AIRMET/SIGMET Amsterdam FIR',status:'not-configured',detail:'MID_KNMI_API_KEY nicht gesetzt'})}
+ const key=wifsKey(env);if(key&&startEpoch<=Date.now()+54*3600000&&endEpoch>=Date.now()+3*3600000){const wifsTasks=[['kkci_iwxxm_forecasts','WAFC Washington · WAFS SIGWX (IWXXM)'],['egrr_iwxxm_forecasts','WAFC London · WAFS SIGWX (IWXXM)']],wifsSettled=await Promise.allSettled(wifsTasks.map(([collection,label])=>aviationWifsCollection(collection,label,lat,lon,startEpoch,endEpoch,key)));wifsSettled.forEach((result,index)=>{const label=wifsTasks[index][1];if(result.status==='fulfilled'){signals.push(...result.value);sources.push({id:index?'wafs-london':'wafs-washington',label,status:result.value.length?'used':'available'})}else sources.push({id:index?'wafs-london':'wafs-washington',label,status:'unavailable',detail:'Wetterquelle vorübergehend nicht verfügbar.'})})}else sources.push({id:'wafs-sigwx',label:'WAFS SIGWX · WAFC London/Washington (IWXXM)',status:key?'available':'not-configured',detail:key?'außerhalb F06–F48 bzw. kein passender Gültigkeitstermin':'MID_WIFS_API_KEY nicht gesetzt'});
  return{signals:dedupeAviationSignals(signals),sources,checkedAt:new Date().toISOString(),note:'Priorität: amtliche standort- und zeitbezogene ICAO-Produkte sowie WAFS SIGWX; MID-Druckniveaudiagnostik ergänzt, wenn kein amtliches Signal vorliegt.'}
 }
 
@@ -100,16 +100,16 @@ async function travelWaterClimate(url){const lat=Number(url.searchParams.get('la
 
 export default{async fetch(request,env){
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:CORS});
- const u=new URL(request.url),mode=u.searchParams.get('mode')||'';
+ const u=new URL(request.url),mode=u.searchParams.get('mode')||'',lat=Number(u.searchParams.get('lat')),lon=Number(u.searchParams.get('lon'));
  if(u.pathname.startsWith('/ruc/'))return midRucDataProxy(request,env);
  if(mode==='px250-file')return px250FileResponse(request);
  if(mode==='dwd-hymecng-file')return dwdHymecNgFileResponse(request);
  if(mode==='dwd-surface-analysis-image')return dwdSurfaceAnalysisImageResponse();
  if(mode==='dwd-precipitation-type-image')return dwdPrecipitationTypeImageResponse();
- if(mode==='dwd-hymecng-meta'){try{return json({...await dwdHymecNgMetadata(request),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=120, stale-while-revalidate=120'})}catch(error){return json({available:false,error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}}
- if(mode==='dwd-precipitation-type-meta'){try{return json({...await dwdPrecipitationTypeMeta(),version:WORKER_VERSION},200,{'cache-control':'public, max-age=240, stale-while-revalidate=180'})}catch(error){return json({error:error instanceof Error?error.message:String(error),version:WORKER_VERSION},502,{'cache-control':'no-store'})}}
- if(mode==='dwd-precipitation-type-info'){try{return json({...await dwdPrecipitationTypeInfo(request),version:WORKER_VERSION},200,{'cache-control':'public, max-age=120'})}catch(error){return json({error:error instanceof Error?error.message:String(error),version:WORKER_VERSION},502,{'cache-control':'no-store'})}}
- if(mode==='dwd-pollen'){try{return json({...await dwdPollenForecast(),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=3600, stale-while-revalidate=3600'})}catch(error){return json({regions:[],pollenTypes:[],forecasts:[],error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}}
+ if(mode==='dwd-hymecng-meta'){try{return json({...await dwdHymecNgMetadata(request),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=120, stale-while-revalidate=120'})}catch(error){return json({available:false,error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}}
+ if(mode==='dwd-precipitation-type-meta'){try{return json({...await dwdPrecipitationTypeMeta(),version:WORKER_VERSION},200,{'cache-control':'public, max-age=240, stale-while-revalidate=180'})}catch(error){return json({error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION},502,{'cache-control':'no-store'})}}
+ if(mode==='dwd-precipitation-type-info'){try{return json({...await dwdPrecipitationTypeInfo(request),version:WORKER_VERSION},200,{'cache-control':'public, max-age=120'})}catch(error){return json({error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION},502,{'cache-control':'no-store'})}}
+ if(mode==='dwd-pollen'){try{return json({...await dwdPollenForecast(),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=3600, stale-while-revalidate=3600'})}catch(error){return json({regions:[],pollenTypes:[],forecasts:[],error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}}
  if(mode==='opera-raster-file')return operaRasterFileResponse(request);
  if(mode==='radolan-yw-file')return radolanYwFileResponse(request);
  if(mode==='rs-file')return dwdRsFileResponse(request);
@@ -119,18 +119,18 @@ export default{async fetch(request,env){
  if(mode==='cfsv2-seasonal-point')return cfsv2SeasonalPoint(request);
  if(mode==='c3s-seasonal-point')return c3sSeasonalPoint(request,env);
  if(mode==='dwd-gcfs-episodes-point')return dwdGcfsEpisodesPoint(request,env);
- if(mode==='travel-water-climate'){try{return json({...await travelWaterClimate(u),version:WORKER_VERSION},200,{'cache-control':'public, max-age=2592000, stale-while-revalidate=2592000'})}catch(error){return json({schema:NOAA_OISST_SCHEMA,available:false,error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,checkedAt:new Date().toISOString()},Number(error?.midStatus)||502,{'cache-control':'no-store'})}}
- if(mode==='dach-extreme-outlook'){try{return json({...await (u.searchParams.get('range')==='extended'?dachExtendedCachedOutlook(request):dachExtremeOutlookData('full',env)),delivery:'worker',version:WORKER_VERSION},200,{'cache-control':'public, max-age=1800, stale-while-revalidate=21600'})}catch(error){return json({scope:'Mitteleuropa',periods:[],cells:[],error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}}
- if(mode==='precipitation-phase-grid'){try{const u=new URL(request.url),lat=Number(u.searchParams.get('lat')),lon=Number(u.searchParams.get('lon')),target=String(u.searchParams.get('target')||'');if(!Number.isFinite(lat)||!Number.isFinite(lon))throw new Error('Ungültiger Standort für die Niederschlagsart.');return json({...await precipitationPhaseGridData(lat,lon,target,env),version:WORKER_VERSION},200,{'cache-control':'public, max-age=600, stale-while-revalidate=1800'})}catch(error){return json({error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}}
- if(mode==='weather-map-grid'){try{const u=new URL(request.url),lat=Number(u.searchParams.get('lat')),lon=Number(u.searchParams.get('lon')),model=String(u.searchParams.get('model')||'');if(!Number.isFinite(lat)||!Number.isFinite(lon))throw new Error('Ungültiger Rasterkarten-Standort.');return json({...await weatherMapGridData(lat,lon,model),version:WORKER_VERSION},200,{'cache-control':'public, max-age=600, stale-while-revalidate=900'})}catch(error){return json({frames:[],times:[],error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}}
+ if(mode==='travel-water-climate'){try{return json({...await travelWaterClimate(u),version:WORKER_VERSION},200,{'cache-control':'public, max-age=2592000, stale-while-revalidate=2592000'})}catch(error){return json({schema:NOAA_OISST_SCHEMA,available:false,error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},Number(error?.midStatus)||502,{'cache-control':'no-store'})}}
+ if(mode==='dach-extreme-outlook'){try{return json({...await (u.searchParams.get('range')==='extended'?dachExtendedCachedOutlook(request):dachExtremeOutlookData('full',env)),delivery:'worker',version:WORKER_VERSION},200,{'cache-control':'public, max-age=1800, stale-while-revalidate=21600'})}catch(error){return json({scope:'Mitteleuropa',periods:[],cells:[],error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}}
+ if(mode==='precipitation-phase-grid'){try{const u=new URL(request.url),lat=Number(u.searchParams.get('lat')),lon=Number(u.searchParams.get('lon')),target=String(u.searchParams.get('target')||'');if(!Number.isFinite(lat)||!Number.isFinite(lon))throw new Error('Ungültiger Standort für die Niederschlagsart.');return json({...await precipitationPhaseGridData(lat,lon,target,env),version:WORKER_VERSION},200,{'cache-control':'public, max-age=600, stale-while-revalidate=1800'})}catch(error){return json({error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}}
+ if(mode==='weather-map-grid'){try{const u=new URL(request.url),lat=Number(u.searchParams.get('lat')),lon=Number(u.searchParams.get('lon')),model=String(u.searchParams.get('model')||'');if(!Number.isFinite(lat)||!Number.isFinite(lon))throw new Error('Ungültiger Rasterkarten-Standort.');return json({...await weatherMapGridData(lat,lon,model),version:WORKER_VERSION},200,{'cache-control':'public, max-age=600, stale-while-revalidate=900'})}catch(error){return json({frames:[],times:[],error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}}
  if(mode==='weather-map-catalog'){try{return json({...await weatherMapCatalogAvailability(),version:WORKER_VERSION},200,{'cache-control':'public, max-age=300, stale-while-revalidate=300'})}catch{return json({schema:'mid.weather-map-catalog.v1',layers:{},providers:{dwd:'unchecked',geomet:'unchecked'},version:WORKER_VERSION},503,{'cache-control':'no-store'})}}
  if(mode==='weather-map-wms')return weatherMapWmsResponse(request);
  if(mode==='weather-map-point')return weatherMapPointResponse(request);
  if(mode==='composite-wms')return compositeWmsResponse(request);
- if(mode==='weather-map-metadata'){try{return json({...await weatherMapMetadata(request),version:WORKER_VERSION},200,{'cache-control':'public, max-age=300, stale-while-revalidate=900'})}catch(error){return json({times:[],referenceTimes:[],elevations:[],error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}}
+ if(mode==='weather-map-metadata'){try{return json({...await weatherMapMetadata(request),version:WORKER_VERSION},200,{'cache-control':'public, max-age=300, stale-while-revalidate=900'})}catch(error){return json({times:[],referenceTimes:[],elevations:[],error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}}
  if(mode==='composite-diagnostics')return json(await compositeDiagnostics(),200,{'cache-control':'no-store'});
- if(mode==='site-context'){try{return json({...await localSurfaceContext(lat,lon,env),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=21600, stale-while-revalidate=86400'})}catch(error){return json({available:false,error:error instanceof Error?error.message:String(error),version:WORKER_VERSION},502,{'cache-control':'public, max-age=600'})}}
- if(mode==='ruc-codec-canary'){try{return json({...await runRucTransportCanary(),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'no-store'})}catch(error){return json({schema:CANARY_MANIFEST.schema,synthetic:true,productionEnabled:false,verified:false,error:error instanceof Error?error.message:String(error),version:WORKER_VERSION},503,{'cache-control':'no-store'})}}
+ if(mode==='site-context'){try{return json({...await localSurfaceContext(lat,lon,env),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=21600, stale-while-revalidate=86400'})}catch(error){return json({available:false,error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION},502,{'cache-control':'public, max-age=600'})}}
+ if(mode==='ruc-codec-canary'){try{return json({...await runRucTransportCanary(),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'no-store'})}catch(error){return json({schema:CANARY_MANIFEST.schema,synthetic:true,productionEnabled:false,verified:false,error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION},503,{'cache-control':'no-store'})}}
  if(mode==='ruc-health'&&new URL(request.url).searchParams.get('fast')==='1'){
   const health=await dwdRucStorageHealth(env),fast=await rucFastHealthProbe(env);
   return json({...health,fast,version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'no-store'});
@@ -164,101 +164,101 @@ export default{async fetch(request,env){
  if(mode==='model-meta')return openMeteoModelMeta(u);
  if(mode==='rapid-model-meta')return dwdRapidModelMeta(u);
  if(mode==='native-widget-feed')return nativeWidgetFeed(u,env);
- if(mode==='icao-location'){try{return json({...await icaoLocation(u),version:WORKER_VERSION},200,{'cache-control':'public, max-age=2592000'})}catch(error){return json({error:error instanceof Error?error.message:String(error),version:WORKER_VERSION},404,{'cache-control':'public, max-age=3600'})}}
+ if(mode==='icao-location'){try{return json({...await icaoLocation(u),version:WORKER_VERSION},200,{'cache-control':'public, max-age=2592000'})}catch(error){return json({error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION},404,{'cache-control':'public, max-age=3600'})}}
  if(mode==='aviation-hazards'){
   const lat=Number(u.searchParams.get('lat')),lon=Number(u.searchParams.get('lon')),startEpoch=Date.parse(String(u.searchParams.get('start')||'')),endEpoch=Date.parse(String(u.searchParams.get('end')||''));
   if(!Number.isFinite(lat)||!Number.isFinite(lon)||!Number.isFinite(startEpoch)||!Number.isFinite(endEpoch)||endEpoch<startEpoch)return json({error:'lat/lon sowie gültiges start/end erforderlich',version:WORKER_VERSION},400,{'cache-control':'no-store'});
   try{return json({...await aviationHazardsResponse(lat,lon,startEpoch,endEpoch,env),version:WORKER_VERSION},200,{'cache-control':'public, max-age=300, stale-while-revalidate=600'})}
-  catch(error){return json({signals:[],sources:[],error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
+  catch(error){return json({signals:[],sources:[],error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
  }
- if(mode==='flight-cross-section'){if(!FLIGHT_CROSS_SECTION_ENABLED)return json({error:'Streckenbriefing ist deaktiviert.',status:'disabled',version:WORKER_VERSION,checkedAt:new Date().toISOString()},410,{'cache-control':'no-store'});try{return json({...await flightCrossSection(u,env),version:WORKER_VERSION},200,{'cache-control':'public, max-age=600, stale-while-revalidate=600'})}catch(error){return json({error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}}
- const lat=Number(u.searchParams.get('lat')),lon=Number(u.searchParams.get('lon'));if(!Number.isFinite(lat)||!Number.isFinite(lon))return json({error:'lat/lon required',version:WORKER_VERSION},400);
+ if(mode==='flight-cross-section'){if(!FLIGHT_CROSS_SECTION_ENABLED)return json({error:'Streckenbriefing ist deaktiviert.',status:'disabled',version:WORKER_VERSION,checkedAt:new Date().toISOString()},410,{'cache-control':'no-store'});try{return json({...await flightCrossSection(u,env),version:WORKER_VERSION},200,{'cache-control':'public, max-age=600, stale-while-revalidate=600'})}catch(error){return json({error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}}
+ if(!Number.isFinite(lat)||!Number.isFinite(lon))return json({error:'lat/lon required',version:WORKER_VERSION},400);
  if(mode==='synoptic-analysis'){
   try{return json({...await synopticAnalysis(request,lat,lon),version:WORKER_VERSION},200,{'cache-control':'public, max-age=900'})}
-  catch(error){return json({error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,generatedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
+  catch(error){return json({error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,generatedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
  }
  if(mode==='radolan-history-meta'){
   try{return json({...await radolanHistoryMetadata(request,lat,lon),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=300'})}
-  catch(error){return json({coverage:inGermanyBounds(lat,lon),provider:'DWD RADOLAN',hour:null,day:null,error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
+  catch(error){return json({coverage:inGermanyBounds(lat,lon),provider:'DWD RADOLAN',hour:null,day:null,error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
  }
  if(mode==='radolan-yw-meta'){
   try{return json({...await radolanYwMetadata(request,lat,lon),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=120'})}
-  catch(error){return json({coverage:inGermanyBounds(lat,lon),provider:'DWD RADOLAN',product:'YW',frames:[],error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
+  catch(error){return json({coverage:inGermanyBounds(lat,lon),provider:'DWD RADOLAN',product:'YW',frames:[],error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
  }
  if(mode==='rs-meta'){
   try{return json({...await dwdRsMetadata(request,lat,lon),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=120, stale-while-revalidate=120'})}
-  catch(error){return json({coverage:inGermanyBounds(lat,lon),provider:'DWD',product:'RS',frames:[],error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
+  catch(error){return json({coverage:inGermanyBounds(lat,lon),provider:'DWD',product:'RS',frames:[],error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
  }
  if(mode==='rv-accumulation'){
   try{return json({...await dwdRvAccumulation(lat,lon),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=120'})}
-  catch(error){return json({coverage:inGermanyBounds(lat,lon),provider:'DWD RV',forecast30:0,forecast60:0,forecast120:0,frames:[],error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
+  catch(error){return json({coverage:inGermanyBounds(lat,lon),provider:'DWD RV',forecast30:0,forecast60:0,forecast120:0,frames:[],error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
  }
  if(mode==='dwd-rain-station'){
   try{return json({...await dwdRainStation(lat,lon),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=300'})}
-  catch(error){return json({available:false,provider:'DWD Open Data / Bright Sky',error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
+  catch(error){return json({available:false,provider:'DWD Open Data / Bright Sky',error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
  }
 
  if(mode==='geosphere-snow'){
   try{return json({...await geoSphereSnowMeasurement(lat,lon,number(u.searchParams.get('elevation'))),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=300'})}
-  catch(error){return json({available:false,provider:'GeoSphere Austria / TAWES',error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
+  catch(error){return json({available:false,provider:'GeoSphere Austria / TAWES',error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
  }
 
  if((mode==='rainviewer-meta'||mode==='rainviewer-tile')&&!rainViewerUseApproved(env))return json({available:false,code:'RAINVIEWER_USE_NOT_APPROVED',version:WORKER_VERSION},403,{'cache-control':'no-store'});
- if(mode==='rainviewer-tile'){try{return await rainViewerTileResponse(request)}catch(error){return json({error:error instanceof Error?error.message:String(error),version:WORKER_VERSION},502,{'cache-control':'no-store'})}}
- if(mode==='basemap-vector-tile'){try{return await openFreeMapVectorTileResponse(request)}catch(error){return json({error:error instanceof Error?error.message:String(error),version:WORKER_VERSION},502,{'cache-control':'no-store'})}}
- if(mode==='basemap-glyph'){try{return await openFreeMapGlyphResponse(request)}catch(error){return json({error:error instanceof Error?error.message:String(error),version:WORKER_VERSION},502,{'cache-control':'no-store'})}}
+ if(mode==='rainviewer-tile'){try{return await rainViewerTileResponse(request)}catch(error){return json({error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION},502,{'cache-control':'no-store'})}}
+ if(mode==='basemap-vector-tile'){try{return await openFreeMapVectorTileResponse(request)}catch(error){return json({error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION},502,{'cache-control':'no-store'})}}
+ if(mode==='basemap-glyph'){try{return await openFreeMapGlyphResponse(request)}catch(error){return json({error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION},502,{'cache-control':'no-store'})}}
  if(mode==='rainviewer-meta'){
   try{return json({...await rainViewerMetadata(),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=120'})}
-  catch(error){return json({host:'',radar:{past:[],nowcast:[]},error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
+  catch(error){return json({host:'',radar:{past:[],nowcast:[]},error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
  }
  if(mode==='model-contours'){
   try{return json({...await modelContours(lat,lon,u.searchParams.get('renderer')==='grid'),version:WORKER_VERSION},200,{'cache-control':'public, max-age=1800'})}
-  catch(error){return json({frames:[],error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
+  catch(error){return json({frames:[],error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
  }
  if(mode==='meteogram'){
   const refresh=u.searchParams.get('refresh')==='1';
   try{return json({...await meteogramData(lat,lon,String(u.searchParams.get('model')||'best_match'),Number(u.searchParams.get('elevation')),refresh),version:WORKER_VERSION},200,{'cache-control':refresh?'no-store':'public, max-age=900, stale-while-revalidate=2700'})}
-  catch(error){return json({error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
+  catch(error){return json({error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
  }
  if(mode==='px250-meta'){
   try{return json({...await px250Metadata(request,lat,lon),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=120'})}
-  catch(error){return json({available:false,error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
+  catch(error){return json({available:false,error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
  }
  if(mode==='opera-raster-meta'){
   try{return json({...await operaRasterMetadata(request),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=120'})}
-  catch(error){return json({frames:[],error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
+  catch(error){return json({frames:[],error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
  }
  if(mode==='composite-times'){
   try{return json({...await compositeTimes(lat,lon),version:WORKER_VERSION},200,{'cache-control':'public, max-age=60'})}
-  catch(error){return json({satelliteDay:[],satelliteIr:[],satellitePrecip:[],mtgLightning:[],dwdLightning:[],dwdRadar:[],dwdRadarLayer:'',serverTime:new Date().toISOString(),error:error instanceof Error?error.message:String(error),version:WORKER_VERSION},502,{'cache-control':'no-store'})}
+  catch(error){return json({satelliteDay:[],satelliteIr:[],satellitePrecip:[],mtgLightning:[],dwdLightning:[],dwdRadar:[],dwdRadarLayer:'',serverTime:new Date().toISOString(),error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION},502,{'cache-control':'no-store'})}
  }
  if(mode==='lightning-points'){
   try{return json({...await bestLightningPoints(lat,lon,env),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=60'})}
-  catch(error){return json({points:[],error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
+  catch(error){return json({points:[],error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
  }
  if(mode==='air-quality-current'){
   try{return json({...await ubaAirQualityCurrent(lat,lon,env),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=300, stale-while-revalidate=600'})}
-  catch(error){return json({available:false,error:error instanceof Error?error.message:String(error),provider:'Umweltbundesamt (UBA) Luftdaten API v4',version:WORKER_VERSION},502,{'cache-control':'no-store'})}
+  catch(error){return json({available:false,error:'Wetterquelle vorübergehend nicht verfügbar.',provider:'Umweltbundesamt (UBA) Luftdaten API v4',version:WORKER_VERSION},502,{'cache-control':'no-store'})}
  }
  if(mode==='official-water'){
   try{return json({...await officialWaterStation(lat,lon,u.searchParams.get('country')||''),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=120, stale-while-revalidate=300'})}
-  catch(error){return json({available:false,error:error instanceof Error?error.message:String(error),provider:'Amtliche Hydrologie (WSV PEGELONLINE / BAFU)',version:WORKER_VERSION},502,{'cache-control':'no-store'})}
+  catch(error){return json({available:false,error:'Wetterquelle vorübergehend nicht verfügbar.',provider:'Amtliche Hydrologie (WSV PEGELONLINE / BAFU)',version:WORKER_VERSION},502,{'cache-control':'no-store'})}
  }
  if(mode==='marine-subset'){
   try{const result=await copernicusMarineSubset(lat,lon,u.searchParams.get('timezone')||'auto',env);if(!result.configured)return json({available:false,configured:false,provider:'Copernicus Marine Service',version:WORKER_VERSION},200,{'cache-control':'public, max-age=300'});return json({...result,version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=900, stale-while-revalidate=1800'})}
-  catch(error){return json({available:false,error:error instanceof Error?error.message:String(error),provider:'Copernicus Marine Service',version:WORKER_VERSION},502,{'cache-control':'no-store'})}
+  catch(error){return json({available:false,error:'Wetterquelle vorübergehend nicht verfügbar.',provider:'Copernicus Marine Service',version:WORKER_VERSION},502,{'cache-control':'no-store'})}
  }
  if(mode==='glofas-discharge'){
   try{return json({...await glofasDischarge(lat,lon,env),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=1800, stale-while-revalidate=3600'})}
-  catch(error){return json({available:false,error:error instanceof Error?error.message:String(error),provider:'Copernicus EMS GloFAS',modelled:true,measurement:false,officialWarning:false,version:WORKER_VERSION},502,{'cache-control':'no-store'})}
+  catch(error){return json({available:false,error:'Wetterquelle vorübergehend nicht verfügbar.',provider:'Copernicus EMS GloFAS',modelled:true,measurement:false,officialWarning:false,version:WORKER_VERSION},502,{'cache-control':'no-store'})}
  }
  if(mode==='air-quality-station'){
   try{return json({...await nearestEeaAirQualityStation(lat,lon),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=86400'})}
-  catch(error){return json({available:false,error:error instanceof Error?error.message:String(error),provider:'European Environment Agency (EEA)',version:WORKER_VERSION},502,{'cache-control':'no-store'})}
+  catch(error){return json({available:false,error:'Wetterquelle vorübergehend nicht verfügbar.',provider:'European Environment Agency (EEA)',version:WORKER_VERSION},502,{'cache-control':'no-store'})}
  }
  if(mode==='nowcastmix-points'){
   try{return json({...await dwdLightningPoints(lat,lon),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=60'})}
-  catch(error){return json({points:[],provider:'DWD NowCastMIX Accumulated Flash Geometry',error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
+  catch(error){return json({points:[],provider:'DWD NowCastMIX Accumulated Flash Geometry',error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
  }
  if(mode==='geosphere-inca-point'){
   try{return json(await geoSphereIncaPrecipitation(lat,lon),200,{'cache-control':'public, max-age=120'})}
@@ -266,15 +266,15 @@ export default{async fetch(request,env){
  }
  if(mode==='radar-nowcast'){
   try{const requestedStage=u.searchParams.get('stage')||'all',stage=['dwd','rainviewer'].includes(requestedStage)?requestedStage:'all',fast=u.searchParams.get('fast')==='1',result=await radarNowcastForPoint(lat,lon,u.searchParams.get('country')||'',stage,fast,env);return json({...result,version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=120'})}
-  catch(error){return json({error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
+  catch(error){return json({error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
  }
  if(mode==='thunderstorm-nowcast'){
   try{return json({...await dwdKonrad3dNowcast(lat,lon,u.searchParams.get('country')||''),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=120'})}
-  catch(error){return json({available:false,coverage:true,provider:'DWD KONRAD3D',nearbyCells:[],cellsFound:0,error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
+  catch(error){return json({available:false,coverage:true,provider:'DWD KONRAD3D',nearbyCells:[],cellsFound:0,error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
  }
  if(mode==='alerts'){
   try{const args=[lat,lon,u.searchParams.get('country')||'',u.searchParams.get('name')||'',u.searchParams.get('region')||'',u.searchParams.get('district')||'',u.searchParams.get('language')||'de'];const result=adapterEndpoint(env,'MID_METEOALARM_EDR_POINT_ENDPOINT')?await officialAlertsWithModernMeteoAlarm(...args,env):await officialAlerts(...args);return json({...result,version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=120, stale-while-revalidate=300'})}
-  catch(error){return json({alerts:[],error:error instanceof Error?error.message:String(error),version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
+  catch(error){return json({alerts:[],error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
  }
  const radiusKm=Math.min(250,Math.max(25,Number(u.searchParams.get('radius_km'))||140)),fastStations=u.searchParams.get('fast')==='1',openSenseEnabled=!fastStations&&env?.ENABLE_OPENSENSEMAP!=='false',requestedCountry=directCountryCode(u.searchParams.get('country')),country=requestedCountry||coordinateCountryFallback(lat,lon),dwdEnabled=country==='DE'||inGermanyBounds(lat,lon),dwdCdcPromise=dwdEnabled?dwdCdc10MinRows(lat,lon,radiusKm):Promise.resolve([]),dwdSynopPromise=dwdEnabled?dwdSynopRows(lat,lon,radiusKm):Promise.resolve([]),brightSkyFallbackPromise=dwdEnabled?(async()=>{const direct=await dwdSynopPromise.catch(()=>[]);return direct.length?[]:brightSkyRows(lat,lon,radiusKm)})():Promise.resolve([]),sources=[
   {name:'DWD CDC 10-Minuten',enabled:dwdEnabled,promise:dwdCdcPromise},
@@ -297,7 +297,7 @@ export default{async fetch(request,env){
   {name:'Netatmo',enabled:!fastStations&&Boolean(env?.NETATMO_ACCESS_TOKEN),promise:!fastStations?netatmoRows(lat,lon,radiusKm,env?.NETATMO_ACCESS_TOKEN):Promise.resolve([])},
   {name:'Synoptic Data',enabled:!fastStations&&Boolean(env?.SYNOPTIC_TOKEN),promise:!fastStations?synopticRows(lat,lon,radiusKm,env?.SYNOPTIC_TOKEN):Promise.resolve([])},
   {name:'Xweather',enabled:!fastStations&&Boolean(env?.XWEATHER_CLIENT_ID&&env?.XWEATHER_CLIENT_SECRET),promise:!fastStations?xweatherRows(lat,lon,radiusKm,env?.XWEATHER_CLIENT_ID,env?.XWEATHER_CLIENT_SECRET):Promise.resolve([])}
- ],settled=await Promise.allSettled(sources.map(x=>x.promise)),rows=settled.flatMap(x=>x.status==='fulfilled'?x.value:[]).sort((a,b)=>(a.distance??999999)-(b.distance??999999)).slice(0,180),errors=settled.map((x,i)=>x.status==='rejected'?`${sources[i].name}: ${x.reason instanceof Error?x.reason.message:String(x.reason)}`:'').filter(Boolean),providers=Object.fromEntries(sources.map(x=>[x.name,x.enabled]));
+ ],settled=await Promise.allSettled(sources.map(x=>x.promise)),rows=settled.flatMap(x=>x.status==='fulfilled'?x.value:[]).sort((a,b)=>(a.distance??999999)-(b.distance??999999)).slice(0,180),errors=settled.map((x,i)=>x.status==='rejected'?`${sources[i].name}: ${'Wetterquelle vorübergehend nicht verfügbar.'}`:'').filter(Boolean),providers=Object.fromEntries(sources.map(x=>[x.name,x.enabled]));
  return json({data:rows,providers,diagnostics:{country:country||undefined,radiusKm,fast:fastStations,rows:rows.length,errors,sourceRows:Object.fromEntries(sources.map((x,i)=>[x.name,settled[i].status==='fulfilled'?settled[i].value.length:0]))},version:WORKER_VERSION},200,{'cache-control':'public, max-age=120, stale-while-revalidate=300'});
  },
  async scheduled(_controller,env,ctx){ctx.waitUntil(runPushSchedule(env))}
