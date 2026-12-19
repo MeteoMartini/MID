@@ -6,6 +6,7 @@ import * as ts from 'typescript-strada';
 import postcss from 'postcss';
 import type {Day,EnsembleDay} from '../../src/weather';
 import {SevenDayDesignModes,sevenDayDetailedSeries,type SevenDayView} from '../../src/SevenDayDesignModes';
+import {parameterTemperatureTone} from '../../src/temperatureTone';
 
 const source=readFileSync(new URL('../../src/SevenDayDesignModes.tsx',import.meta.url),'utf8');
 const cockpit=readFileSync(new URL('../../src/ForecastCockpit.tsx',import.meta.url),'utf8');
@@ -122,8 +123,13 @@ describe('MID Design-WE seven-day preserved Skybar + A/B/C implementation',()=>{
   const graphical=renderToStaticMarkup(createElement(SevenDayDesignModes,{...props,mode:'charts',ecmwfTemperatureColors:true}));
   expect(graphical).toContain('mid-daily-gradient-');
   expect(graphical).toContain('Tmax · ECMWF-Farbskala');
-  const table=renderToStaticMarkup(createElement(SevenDayDesignModes,{...props,mode:'table',ecmwfTemperatureColors:true}));
-  expect(table).toContain('style="color:rgb(');
+  // Text uses the contrast-derived tone; chart points above retain the original pigment.
+  for(const enabled of [false,true]){
+   const table=renderToStaticMarkup(createElement(SevenDayDesignModes,{...props,mode:'table',ecmwfTemperatureColors:enabled}));
+   for(const day of days)for(const kind of ['min','max'] as const){
+    expect(table).toContain(`class="mid-we-seven-${kind}" style="color:${parameterTemperatureTone(day[kind],kind,enabled).textColor}"`);
+   }
+  }
   expect(cockpit).toContain('ecmwfTemperatureColors={ecmwfTemperatureColors} mode={sevenView}');
  });
  it('uses only true ensemble quantiles and converts wind once',()=>{
