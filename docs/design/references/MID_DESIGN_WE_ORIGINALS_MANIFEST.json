@@ -1,9 +1,9 @@
 {
   "schema": "mid.design-originals.v1",
   "date": "2026-12-19",
-  "baseVersion": "0.9.85.635",
-  "baseCommit": "6fa46e7eb4d9061faad8439e5fa03e55a05bcc16",
-  "baseTree": "335a4499158899c4748b19d6087790f5cf53c650",
+  "baseVersion": "0.9.85.636",
+  "baseCommit": "1e534043e53ab88b9e921db33c90d50b5cfd9718",
+  "baseTree": "cbf8830d968a71c61a616cd4f40eeea6fb346ba8",
   "purpose": "Unmodified illustrative design references, not meteorological data or current production UI acceptance.",
   "canonicalPaths": "ASCII archive aliases; original names and exact original bytes are preserved in this mapping.",
   "assets": [
@@ -164,5 +164,10 @@
     "Five additional, unassigned image-gen-3 originals remain preserved at their source; no WE version or design decision is invented for them.",
     "Historical .416 code/handoff ZIPs are not imported as current source."
   ],
-  "totalOriginalBytes": 17770649
+  "totalOriginalBytes": 17770649,
+  "initialImportBase": {
+    "version": "0.9.85.635",
+    "commit": "6fa46e7eb4d9061faad8439e5fa03e55a05bcc16",
+    "tree": "335a4499158899c4748b19d6087790f5cf53c650"
+  }
 }

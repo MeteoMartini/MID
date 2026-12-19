@@ -2,7 +2,7 @@
 
 **Byte-Importstand 19.12.2026:** Die zwölf im ursprünglichen #661-Inventar zugeordneten PNG-Referenzen sind unverändert physisch unter `docs/design/references/` abgelegt. PNG-Signatur, Abmessungen, Bytezahl, SHA256 und Git-Blob wurden aus den tatsächlich materialisierten Originalbytes geprüft. Die sechs A/B/C-Zusatzkopien sind SHA256-byteidentisch; pro Original bleibt genau eine kanonische Datei. Keine Neukompression, keine Screenshots als Originalersatz.
 
-**Vorbereitungsbasis:** promovierte v0.9.85.635 `6fa46e7eb4d9061faad8439e5fa03e55a05bcc16` / Tree `335a4499158899c4748b19d6087790f5cf53c650`. Während der geschützten .636-Pipeline ist dies ausschließlich eine separate Dokumentationsvorbereitung: DRAFT / NO_TARGET / NO_QUEUE / NO_READY. Keine heutige App-/Geräte-/Bildtreue-Abnahme und noch kein Stable-Transfer. Vor Integration auf tatsächlicher neuer Stable erneut qualifizieren.
+**Vorbereitungsbasis:** promovierte v0.9.85.636 `1e534043e53ab88b9e921db33c90d50b5cfd9718` / Tree `cbf8830d968a71c61a616cd4f40eeea6fb346ba8`. Der erste gesicherte Import erfolgte auf .635; diese Fortschreibung erhält sämtliche tatsächlichen .636-Stable-Dateien. Dies ist ausschließlich eine separate Dokumentationsvorbereitung: DRAFT / NO_TARGET / NO_QUEUE / NO_READY. Keine heutige App-/Geräte-/Bildtreue-Abnahme und noch kein Stable-Transfer. Vor Integration auf tatsächlicher neuer Stable erneut qualifizieren.
 
 ## Originale und echte relative Dateilinks
 
@@ -39,4 +39,4 @@ A/B/C `(1)` und `(2)` werden ausschließlich nach tatsächlichem SHA256-Vergleic
 
 Der frühere Rohbyte-Blocker ist für die zwölf benannten PNG-Referenzen behoben. Verbindlich bleiben vollständiger Git-Tree-/Blob-Readback, Manifest-/Link-/Dubletten-/PNG-Prüfung, normale fachlich passende Source-/Installer-/Signer-/Consumer-/Produktionsgates und tatsächlicher Stabletransfer. Ein gesicherter Draft ist kein Produktionsabschluss. Keine Schließung allein durch diese Dokumentation.
 
-Die Originale erhöhen die Source-/Snapshot-Übertragungsgröße um 17770649 Byte; sie liegen außerhalb von `src/` und `public/` und werden nicht als neue App-Runtimebilder eingebunden. Die unveränderten 64-MiB-Native-Source-/128-MiB-Snapshot-Grenzen werden vor Integration geprüft, nicht angehoben. Die konservative Größenaddition aus dem originalen .634-Sourceartefakt plus PNG-Bytes und 1 MiB Zusatzreserve bleibt unter 64 MiB; dies ist eine Größen-Vorabprüfung, kein neuer exakter nativer Artefaktnachweis.
+Die Originale erhöhen die Source-/Snapshot-Übertragungsgröße um 17770649 Byte; sie liegen außerhalb von `src/` und `public/` und werden nicht als neue App-Runtimebilder eingebunden. Die unveränderten 64-MiB-Native-Source-/128-MiB-Snapshot-Grenzen werden vor Integration geprüft, nicht angehoben. Eine genaue Messung des neuen nativen Source-/Snapshot-Artefakts auf der aktuellen Integrationsbasis steht noch aus; aus historischen Artefaktgrößen wird keine Budgetfreigabe abgeleitet.

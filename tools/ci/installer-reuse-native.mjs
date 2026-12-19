@@ -1,3 +1,4 @@
+import {readRegularFile} from '../../scripts/lib/regular-file.mjs';
 // Protected native adapter. Only GET API calls; signing is a separate pinned
 // action in a job that never executes application code or holds deploy secrets.
 import {execFileSync} from 'node:child_process';
@@ -102,7 +103,7 @@ async function privateDir(env,c,prefix,create=false){
 }
 async function json(file,max=2097152){
  const st=await lstat(file);if(!st.isFile()||st.isSymbolicLink()||st.size<1||st.size>max)fail('LOCAL_JSON');
- const b=await readFile(file);if(b.length!==st.size)fail('LOCAL_JSON');
+ const b=await readRegularFile(file,{max,expected:st});if(b.length!==st.size)fail('LOCAL_JSON');
  const v=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(b));if(canonical(v)!==b.toString('utf8'))fail('LOCAL_JSON');return v;
 }
 const save=(file,v)=>writeFile(file,canonical(v),{flag:'wx',mode:0o600});

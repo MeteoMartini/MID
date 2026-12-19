@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {readRegularFileSync} from './lib/regular-file.mjs';
 /**
  * Verify that MID build-budget CSS evidence describes the actual dist files.
  * No source modification, network access, new dependencies or release action.
@@ -49,7 +50,7 @@ export function verifyCssArtifacts(report,distDir){
   const info=lstatSync(real);
   if(!real.startsWith(root+sep)||!info.isFile())throw Error('CSS asset outside of dist: '+file);
   if(info.nlink!==1)throw Error('Hardlinked CSS artifact is not independent: '+file);
-  const data=readFileSync(real);
+  const data=readRegularFileSync(real,{expected:info,singleLink:true});
   const metrics={
    bytes:data.length,
    gzipBytes:gzipSync(data,{level:9}).length,
@@ -65,7 +66,7 @@ export function verifyCssArtifacts(report,distDir){
  const indexPath=join(root,'index.html'),indexInfo=lstatSync(indexPath);
  if(!indexInfo.isFile())throw Error('Index HTML artifact must be a regular file');
  if(indexInfo.nlink!==1)throw Error('Hardlinked index HTML artifact is not independent');
- const indexHtml=readFileSync(indexPath,'utf8');
+ const indexHtml=readRegularFileSync(indexPath,{expected:indexInfo,singleLink:true}).toString('utf8');
  const initial=initialCssAssetStats(indexHtml,checked);
  const fromReport=report.initialCssAssets;
  if(initial.entries.length!==fromReport.length)throw Error('Initial CSS reference count drift in built HTML');

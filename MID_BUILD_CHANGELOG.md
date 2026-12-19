@@ -1,3 +1,12 @@
+## MID v0.9.85.636 · 2026-12-19 · Code-Scanning-Funde beheben und Fehlermeldungen absichern
+
+- 26 verbleibende Code-Scanning-Funde aus #490/#1261 beheben: gebundene und begrenzte Dateideskriptoren, sichere Metadaten-/Temporärdateien, vorab geladene Fixture-Styles, feste HTTP-Fehlerausgaben, exakte Mirror-Hostnamen und einmalige DWD-Entity-Decodierung.
+- Shared reader verwendet O_NOFOLLOW/O_NONBLOCK, tatsächliche Dateityp-/Größen-/Inode-/Metadatenprüfung und abschließenden Zustandsvergleich; bestehende Digests, Signaturen, Hardlink-, Manifest-, Root- und Autoritätsprüfungen bleiben erhalten.
+- Öffentliche Worker-Antworten enthalten keine rohen Exceptions. Beide bestehenden Barcelona-/Punktgeometrie-Regressionen erwarten die sichere Meldung und schließen interne Details explizit aus; Zählungen, Polygonautorität, Severity, Sprache und Fallbacks bleiben unverändert.
+- Exakt gesichertes Delta des Donors e4112df94df357fac6e2ed7d36e229861dae6c18 selektiv auf tatsächliche Stable635 übertragen. Worker-Mirrors aus kanonischen Quellen auf Version635 neu erzeugt; sämtliche promovierten Widget-/Textmess-/Historienprojektionskorrekturen bewahrt.
+- Keine Workflow-, Ruleset-, Rechte-, Scheduler-, Datenautoritäts-, Signatur-, Pflichtgate- oder Budgetlockerung. Alle fünf unveränderlichen Planner-/Observer-Module bytegleich zu Stable635.
+- Historische vollständige Donor-A/B-Abnahme50467176725/1 SUCCESS25/25 auf Basis634 ersetzt keine frische kombinierte Draft-/Source-/A-B-/Produktionsabnahme. Verbleibende26Alerts erst nach tatsächlichem Stabletransfer und aktuellem Scan bzw. präzisem aktuellen Mitigationsnachweis schließen.
+
 ## MID v0.9.85.635 · 2026-12-19 · Widget-Temperaturen klarer und lückentreu darstellen
 
 - Neun exakt gesicherte Widget-/CSS-/Testblobs aus1257/1252/1136 selektiv auf die tatsächliche Stable634 übertragen; sämtliche634Recovery-/Security-/Kartenänderungen bleiben erhalten.

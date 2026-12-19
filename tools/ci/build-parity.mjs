@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {readRegularFile} from '../../scripts/lib/regular-file.mjs';
 // Qualification only. Matching unsigned fingerprints never authorize artifact reuse.
 import {createHash} from 'node:crypto';
 import {readFile,writeFile,readdir,lstat,open,realpath} from 'node:fs/promises';
@@ -76,7 +77,7 @@ export async function buildInventory(root) {
       if(stat.isDirectory())await walk(full,relative+'/');
       else if(stat.isFile()){
         if(stat.size>100000000||total+stat.size>1000000000||files.length>=30000)throw Error('Build inventory budget exceeded');
-        const content=await readFile(full);total+=content.length;
+        const content=await readRegularFile(full,{max:100000000,expected:stat});total+=content.length;
         files.push({path:relative,bytes:content.length,sha256:hash(content)});
       }else throw Error('Unsupported build file');
     }
@@ -242,7 +243,7 @@ export async function preparedSnapshot(root,version,{allowOutput=false,installer
     const file=path.join(root,p),stat=await lstat(file);
     const mode=gitText(root,'ls-files','-s','--',p).split(' ')[0];
     if(!stat.isFile()||stat.isSymbolicLink()||mode!==((stat.mode&0o111)?'100755':'100644'))throw Error('Unexpected prepared file type or mode');
-    const bytes=await readFile(file);
+    const bytes=await readRegularFile(file,{max:100000000,expected:stat});
     exact.push([p,hash(bytes)]);
     if(p==='MID_IOS_STATUS.json'){
       const old=originalJson(root,p),now=JSON.parse(bytes.toString('utf8'));
