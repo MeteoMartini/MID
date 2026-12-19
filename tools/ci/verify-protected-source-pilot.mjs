@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {readRegularFile} from '../../scripts/lib/regular-file.mjs';
 // MID read-only end-to-end validation of a protected signed Source observation.
 // This module grants neither release nor test/build/artifact reuse authority.
 import {createHash} from 'node:crypto';
@@ -129,7 +130,7 @@ async function main(){
   const file=path.join(dir,entries[0]),stat=await lstat(file);
   if(!stat.isFile()||stat.isSymbolicLink()||stat.size<1||stat.size>262144)
     fail('unsafe attestation subject');
-  const bytes=await readFile(file);
+  const bytes=await readRegularFile(file,{max:262144,expected:stat});
   // Only a real zero-exit gh attestation verify result is accepted.
   const verified=JSON.parse(gh(verificationArgs(file,signerSha)));
   const independent=bindPromotionObservation(observeProtectedSource({runId:sourceRunId,prNumber,signerSha}),request);
