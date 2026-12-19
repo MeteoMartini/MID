@@ -38,6 +38,36 @@ const measureTemperatureText=groups=>{
   return{label:label.textContent,contained,contrast};
  }));
 };
+// Sample the actually composited background. Promoted curve tones are translucent;
+// treating every alpha background as contrast zero is not a colour measurement.
+async function measureCurveBadges(page){
+ const results=[],badges=page.locator('.seven-day-curve-temps > *');
+ const luminance=rgba=>rgba.slice(0,3).map(v=>{const s=v/255;return s<=.04045?s/12.92:((s+.055)/1.055)**2.4}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+ for(let i=0;i<await badges.count();i++){
+  const badge=badges.nth(i);await badge.scrollIntoViewIfNeeded();
+  const before=await badge.evaluate(el=>{
+   const canvas=document.createElement('canvas');canvas.width=canvas.height=1;const ctx=canvas.getContext('2d',{willReadFrequently:true});
+   const rgb=color=>{ctx.clearRect(0,0,1,1);ctx.fillStyle=color;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data]};
+   const style=getComputedStyle(el),background=rgb(style.backgroundColor),foreground=rgb(style.color),fill=el.style.getPropertyValue('-webkit-text-fill-color'),priority=el.style.getPropertyPriority('-webkit-text-fill-color');
+   const result={label:el.textContent.trim(),foreground,neutral:background[3]===0&&style.color===getComputedStyle(el.parentElement).color,fill,priority};
+   // Preserve computed color/currentColor, layout, borders and the original paint stack.
+   el.style.setProperty('-webkit-text-fill-color','transparent','important');return result;
+  });
+  let png;
+  try{png=await badge.screenshot({type:'png',scale:'css',animations:'disabled'});}finally{
+   await badge.evaluate((el,{fill,priority})=>{if(fill)el.style.setProperty('-webkit-text-fill-color',fill,priority);else el.style.removeProperty('-webkit-text-fill-color');},before);
+  }
+  const background=await page.evaluate(async encoded=>{
+   const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)),image=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
+   const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0);const rgba=[...ctx.getImageData(Math.floor(image.width/2),Math.floor(image.height/2),1,1).data];image.close();return rgba;
+  },png.toString('base64'));
+  assertOpaqueBackground(background);
+  const foreground=before.foreground.map((v,index)=>index<3?v*before.foreground[3]/255+background[index]*(1-before.foreground[3]/255):255),a=luminance(foreground),b=luminance(background);
+  results.push({label:before.label,contrast:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),neutral:before.neutral});
+ }
+ return results;
+}
+function assertOpaqueBackground(rgba){if(rgba.length!==4||rgba[3]!==255)throw Error('Curve contrast requires an opaque actual browser paint sample');}
 async function verifyTemperatureText(page,expectedCount){
  const results=await page.locator('.widgettemps').evaluateAll(measureTemperatureText);
  if(results.length!==expectedCount||results.some(group=>group.length!==2||group.some(item=>!item.contained||(item.contrast!==null&&item.contrast<4.5))))throw Error('Widget temperature text clipping/contrast: '+JSON.stringify(results));
@@ -48,6 +78,11 @@ await page.setContent('<style>.widgettemps>strong{display:block;width:120px;font
 await page.locator('.widgettemps [aria-hidden=true]').evaluateAll(labels=>{for(const label of labels)label.append(document.createTextNode('↑'),document.createTextNode(' '),document.createTextNode('-22°'));});
 const controls=await page.locator('.widgettemps').evaluateAll(measureTemperatureText);
 if(controls.length!==4||!controls[0][0].contained||controls[1][0].contained||controls[2][0].contained||!controls[3][0].contained||!(controls[3][0].contrast<4.5))throw Error('Widget text measurement calibration: '+JSON.stringify(controls));
+
+
+await page.setContent('<body style="background:white"><div class="seven-day-curve-temps" style="color:black"><b style="display:block;padding:8px;color:black;background:white">opaque pass</b><b style="display:block;padding:8px;color:#777;background:white">opaque fail</b><b style="display:block;padding:8px;color:#777;background:rgba(255,255,255,.1)">translucent fail</b><b style="display:block;padding:8px;background:transparent">–</b></div></body>');
+const curveControls=await measureCurveBadges(page);
+if(curveControls.length!==4||curveControls[0].contrast<20||curveControls[1].contrast>=4.5||curveControls[2].contrast>=4.5||!curveControls[3].neutral)throw Error('Real-paint curve contrast calibration: '+JSON.stringify(curveControls));
 
 for(const width of [320,360,393,768,1024,1440])for(const theme of ['light','dark'])for(const location of [0,1,2])for(const profile of [0,1]){
  await page.setViewportSize({width,height:1000});await page.setContent(`<html data-mid-design='next' data-theme='${theme}'><meta name='viewport' content='width=device-width,initial-scale=1'><style>${css}</style><body><div id='root'></div></body></html>`);await page.addScriptTag({content:bundle.outputFiles[0].text});await page.evaluate(([i,p,t])=>window.renderQA(i,p,t),[location,profile,theme]);await page.waitForSelector('.weatherwidget>header');
@@ -68,16 +103,7 @@ for(const count of [3,4,5,6,7])for(const theme of ['light','dark']){
 
 for(const kind of ['contiguous','gap','single','missing','duplicate','spring','autumn','quantile','quantile-gap'])for(const widget of [false,true])for(const theme of ['light','dark'])for(const appTheme of widget?['light','dark']:[theme]){
  await page.setViewportSize({width:393,height:1100});await page.setContent(`<html data-mid-design='next' data-theme='${appTheme}'><style>${css}</style><body><div id='root'></div></body></html>`);await page.addScriptTag({content:curveBundle.outputFiles.find(f=>f.path.endsWith('.js')).text});await page.evaluate(([k,w,t])=>window.renderCurve(k,w,t),[kind,widget,theme]);await page.waitForSelector('.seven-day-curve-temperature-line',{state:'attached'});
- const badges=await page.locator('.seven-day-curve-temps').evaluateAll(groups=>{
-  const canvas=document.createElement('canvas');canvas.width=canvas.height=1;
-  const ctx=canvas.getContext('2d',{willReadFrequently:true});
-  const rgb=color=>{ctx.clearRect(0,0,1,1);ctx.fillStyle='#ff00ff';ctx.fillStyle=color;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data]};
-  const lum=rgba=>rgba.slice(0,3).map(v=>{const s=v/255;return s<=.04045?s/12.92:((s+.055)/1.055)**2.4}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
-  return groups.flatMap(group=>[...group.children].map(element=>{
-   const style=getComputedStyle(element),fg=rgb(style.color),bg=rgb(style.backgroundColor),label=element.textContent.trim(),a=lum(fg),b=lum(bg);
-   return {label,contrast:fg[3]===255&&bg[3]===255?(Math.max(a,b)+.05)/(Math.min(a,b)+.05):0,neutral:bg[3]===0&&style.color===getComputedStyle(group).color};
-  }));
- });
+ const badges=await measureCurveBadges(page);
  if(JSON.stringify(badges.map(x=>x.label))!==JSON.stringify(['40°','-30°','0°','-1°','–','–'])||badges.some(x=>x.label==='–'?!x.neutral:x.contrast<4.5))throw Error('Curve temperature badge contrast/missing: '+JSON.stringify({kind,widget,theme,appTheme,badges}));
  const state=await page.locator('.seven-day-curve-chart').evaluate(el=>({path:el.querySelector('.seven-day-curve-temperature-line').getAttribute('d'),dots:[...el.querySelectorAll('circle>title')].filter(n=>n.textContent.startsWith('Stündlicher Temperaturwert')).length,missing:el.textContent.includes('Stündliche Temperatur nicht verfügbar'),quantiles:[...el.querySelectorAll('.seven-day-temperature-quantiles')].map(n=>n.getAttribute('d'))}));
  const expected=(kind==='gap'||kind==='quantile-gap')?[1,1]:kind==='single'?[0,1]:kind==='missing'?[0,0]:kind==='duplicate'?[0,2]:[1,0];

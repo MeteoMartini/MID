@@ -27,7 +27,7 @@ try{
   const markup=render({days:[extremes],ecmwfTemperatureColors:true,temperatureBadgeTheme:theme}),badges=badgeMarkup(markup);
   if(theme)assert.ok(markup.includes('--mid-temperature-text:'+(theme==='dark'?'#f3f8ff':'#11253d')),'Actual widget theme scopes the promoted text token');
   assert.ok(badges.includes('rgb(112 21 47) 40%,var(--mid-temperature-text,var(--text))')&&badges.includes('rgb(87 53 151) 40%,var(--mid-temperature-text,var(--text))'),'Extremes retain canonical hue with explicit contrast ink');
-  assert.ok(badges.includes('rgb(112 21 47) 10%,transparent')&&badges.includes('rgb(87 53 151) 10%,transparent'),'Contrasting badge background is theme-bound');
+  assert.ok(badges.includes('rgb(112 21 47) 10%,'+(theme?surface:'var(--surface)')+')')&&badges.includes('rgb(87 53 151) 10%,'+(theme?surface:'var(--surface)')+')'),'Actual opaque local theme surface stabilizes contrast without changing canonical pigment/text tokens');
  }
  const noData=badgeMarkup(render({days:[{...extremes,min:null,max:NaN}],ecmwfTemperatureColors:true,temperatureBadgeTheme:'dark'}));
  assert.equal((noData.match(/color:inherit;background:transparent;border-color:transparent/g)||[]).length,2,'Missing daily values use no temperature tint');
