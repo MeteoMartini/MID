@@ -1,3 +1,11 @@
+# MID v0.9.85.637 · Promovierter Stand
+
+## Vorbereitung .638 · Verbleibende Code-Scanning-Fehlerpfade
+
+- Tatsächliche Stable .637: Main=mid-stable=Tag 1aa1172609f2f64f288621a5d0d795c48b3a195b, Tree c478873d40c7f89353cc9d06d5598642433c7502; Installer 50480067672/1 SUCCESS, Release 489026273 veröffentlicht 2026-12-19T11:25:33Z.
+- Requalifizierte, blobidentische Übertragung der 13 Code-/Test-/Doku-Pfade aus #1265 (pfaddisjunkt zu .637); deckt die restlichen Code-Pfade von #1261 ab. Kein Workflow-, Ruleset-, Budget-, Scanregel- oder Datenautoritätswechsel.
+- Vorbereitung und Release-Target sind keine Veröffentlichung oder Versionsreservierung. Frische exakte native Draft-/Source-/A-B-/Produktionsgates erforderlich. Details: `docs/releases/MID_RELEASE_NOTES_0.9.85.638.json`.
+
 # MID v0.9.85.637 · Kalendertagslabels und lesbare Wetterwerte
 
 - Tatsächlich veröffentlichte Stable .636: Main=mid-stable=Tag 1e534043e53ab88b9e921db33c90d50b5cfd9718, Tree cbf8830d968a71c61a616cd4f40eeea6fb346ba8; Source1263/5ad7708cf2fe3b302593415fcec000be1d12b591, botMerge9d24a0f3c9a8b062a0c7de39f1dafa5a68116620; Installer50475048417/1 SUCCESS, Signer/zehnConsumer/Worker/Pages/Stable/Katalog vollständig, Release488991108 veröffentlicht2026-12-19T10:32:17Z.

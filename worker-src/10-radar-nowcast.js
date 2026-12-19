@@ -136,12 +136,12 @@ async function dwdPointRate(base,layer,lat,lon,time,mapRate,fast=false){
 async function findDwdQuery(lat,lon,now=Date.now()){
  const errors=[];
  for(const base of[DWD_RADAR_WMS_PRIMARY,DWD_RADAR_WMS_BACKUP])for(const layer of DWD_RADAR_LAYERS){
-  let times=[],fromCapabilities=true;try{times=await dwdAvailableTimes(base,layer)}catch(error){fromCapabilities=false;errors.push(`${new URL(base).hostname}/${layer}: ${error instanceof Error?error.message:String(error)}`)}
+  let times=[],fromCapabilities=true;try{times=await dwdAvailableTimes(base,layer)}catch(error){fromCapabilities=false;errors.push(`${new URL(base).hostname}/${layer}: ${'Wetterquelle vorübergehend nicht verfügbar.'}`)}
   const selected=selectDwdTimes(times,now),observedCandidates=selected.filter(t=>t<=now+90000).slice(-3).reverse();
-  for(const time of observedCandidates){try{const sample=await dwdMapFrame(base,layer,lat,lon,time);return{base,layer,times:selected,validatedTime:time,validatedSample:sample,fromCapabilities,errors}}catch(error){errors.push(`${new URL(base).hostname}/${layer}/GetMap: ${error instanceof Error?error.message:String(error)}`)}}
+  for(const time of observedCandidates){try{const sample=await dwdMapFrame(base,layer,lat,lon,time);return{base,layer,times:selected,validatedTime:time,validatedSample:sample,fromCapabilities,errors}}catch(error){errors.push(`${new URL(base).hostname}/${layer}/GetMap: ${'Wetterquelle vorübergehend nicht verfügbar.'}`)}}
   // Die WMS-Voreinstellung liefert den aktuellsten Frame und ist ein robuster
   // letzter DWD-Test, falls die Zeitdimension verzögert oder anders formatiert ist.
-  try{const sample=await dwdMapFrame(base,layer,lat,lon,undefined);return{base,layer,times:[sample.time],validatedTime:sample.time,validatedSample:sample,fromCapabilities:false,errors}}catch(error){errors.push(`${new URL(base).hostname}/${layer}/GetMap-default: ${error instanceof Error?error.message:String(error)}`)}
+  try{const sample=await dwdMapFrame(base,layer,lat,lon,undefined);return{base,layer,times:[sample.time],validatedTime:sample.time,validatedSample:sample,fromCapabilities:false,errors}}catch(error){errors.push(`${new URL(base).hostname}/${layer}/GetMap-default: ${'Wetterquelle vorübergehend nicht verfügbar.'}`)}
  }
  throw new Error(`DWD-Radarkarte nicht lesbar${errors.length?`: ${errors.slice(-4).join(' | ')}`:''}`);
 }
@@ -313,11 +313,11 @@ async function mrmsRadarNowcast(lat,lon,env){const endpoint=adapterEndpoint(env,
 
 async function radarNowcastForPoint(lat,lon,country='',stage='all',fast=false,env){
  const errors=[],countryCode=String(country||'').toUpperCase(),dwdExpected=dwdRadarApplies(lat,lon,country),operaExpected=operaRadarApplies(lat,lon),dwdOnly=stage==='dwd',rainViewerOnly=stage==='rainviewer';
- if(!rainViewerOnly&&dwdExpected){try{return await dwdRadarNowcast(lat,lon,fast)}catch(error){errors.push(`DWD: ${error instanceof Error?error.message:String(error)}`)}}
+ if(!rainViewerOnly&&dwdExpected){try{return await dwdRadarNowcast(lat,lon,fast)}catch(error){errors.push(`DWD: ${'Wetterquelle vorübergehend nicht verfügbar.'}`)}}
  // Das echte OPERA-CIRRUS-HDF5 wird im Frontend strikt zwischen der DWD-Stufe
  // und der RainViewer-Stufe dekodiert und für die Niederschlagswahrscheinlichkeit ausgewertet.
- if(!dwdOnly&&countryCode==='US'&&adapterEndpoint(env,'MID_NOAA_MRMS_POINT_ENDPOINT'))try{const mrms=await mrmsRadarNowcast(lat,lon,env);if(mrms)return{...mrms,diagnostics:{...(mrms.diagnostics||{}),requestedStage:stage,regionalPrimary:'NOAA MRMS'}}}catch(error){errors.push(`MRMS: ${error instanceof Error?error.message:String(error)}`)}
- if(!dwdOnly&&rainViewerUseApproved(env))try{const rainViewer=await rainViewerRadarNowcast(lat,lon);return{...rainViewer,diagnostics:{...(rainViewer.diagnostics||{}),requestedStage:stage,fallbackAfter:dwdExpected?'DWD und OPERA CIRRUS':countryCode==='US'&&adapterEndpoint(env,'MID_NOAA_MRMS_POINT_ENDPOINT')?'NOAA MRMS':operaExpected?'OPERA CIRRUS':undefined}}}catch(error){errors.push(`RainViewer: ${error instanceof Error?error.message:String(error)}`)}
+ if(!dwdOnly&&countryCode==='US'&&adapterEndpoint(env,'MID_NOAA_MRMS_POINT_ENDPOINT'))try{const mrms=await mrmsRadarNowcast(lat,lon,env);if(mrms)return{...mrms,diagnostics:{...(mrms.diagnostics||{}),requestedStage:stage,regionalPrimary:'NOAA MRMS'}}}catch(error){errors.push(`MRMS: ${'Wetterquelle vorübergehend nicht verfügbar.'}`)}
+ if(!dwdOnly&&rainViewerUseApproved(env))try{const rainViewer=await rainViewerRadarNowcast(lat,lon);return{...rainViewer,diagnostics:{...(rainViewer.diagnostics||{}),requestedStage:stage,fallbackAfter:dwdExpected?'DWD und OPERA CIRRUS':countryCode==='US'&&adapterEndpoint(env,'MID_NOAA_MRMS_POINT_ENDPOINT')?'NOAA MRMS':operaExpected?'OPERA CIRRUS':undefined}}}catch(error){errors.push(`RainViewer: ${'Wetterquelle vorübergehend nicht verfügbar.'}`)}
  const expectedSource=dwdExpected?'DWD-RV / EUMETNET OPERA CIRRUS':operaExpected?'EUMETNET OPERA CIRRUS':undefined;
  return{source:'model',provider:'Open-Meteo Best Match',quality:'low',radarProbability:0,currentRate:0,summary:expectedSource?'Radarabdeckung ist für den Standort grundsätzlich vorhanden, die externe Radarauswertung war vorübergehend nicht abrufbar.':'Für den Standort ist derzeit keine verwertbare Radarabdeckung verfügbar.',coverage:false,coverageExpected:Boolean(expectedSource),temporaryUnavailable:Boolean(expectedSource),expectedSource,diagnostics:{errors,requestedStage:stage}};
 }
