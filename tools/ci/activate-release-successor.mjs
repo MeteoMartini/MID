@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Ready requests the original full Source gate; it is never test/merge approval.
-import {execFileSync} from 'node:child_process';
+import {execFileSync,execFile} from 'node:child_process';
+import {validateReleaseTarget} from './build-parity.mjs';
 import {readSuccessorJobLog} from './successor-job-log.mjs';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -24,18 +25,27 @@ export async function inspectUnenrolledSuccessors({rows,version,get}){
  const next=version.split('.').map(Number);next[3]++;
  if(!Number.isSafeInteger(next[3]))fail('INPUT');
  const candidates=[];
- for(const p of rows){
-  if(!p.draft||!own(p.head?.repo)||!own(p.base?.repo)||p.base.ref!=='main'||!/^(chatgpt|codex)\//.test(p.head.ref))continue;
-  let file;
-  try{file=await get('contents/MID_RELEASE_TARGET.json?ref='+p.head.sha)}
-  catch(e){if(e?.status===404)continue;throw e;}
-  const target=successorJson(file,'MID_RELEASE_TARGET.json');
-  if(target?.fromVersion!==version)continue;
-  const canonical=new RegExp('^(chatgpt|codex)/v'+next.join('.').replaceAll('.','\\.')+'-[A-Za-z0-9._-]+$').test(p.head.ref);
-  candidates.push({pr:p.number,headSha:p.head.sha,baseSha:p.base.sha,
-   targetVersion:typeof target.toVersion==='string'&&/^0(?:\.\d+){3}$/.test(target.toVersion)?target.toVersion:null,
-   blockers:['QUEUE_ENROLLMENT_REQUIRED',...(!canonical?['CANONICAL_BRANCH_REQUIRED']:[]),
-    ...(target.toVersion!==next.join('.')||target.requireSourceOfTruth!==true?['RELEASE_TARGET_REQUIRED']:[])]});
+ const eligible=rows.filter(p=>p.draft&&own(p.head?.repo)&&own(p.base?.repo)&&p.base.ref==='main'&&/^(chatgpt|codex)\//.test(p.head.ref));
+ // Immutable target reads can overlap. A failed batch still drains all
+ // outstanding GETs and never starts another batch; no partial discovery.
+ for(let offset=0;offset<eligible.length;offset+=4){
+  const results=await Promise.allSettled(eligible.slice(offset,offset+4).map(async p=>{
+   let file;
+   try{file=await get('contents/MID_RELEASE_TARGET.json?ref='+p.head.sha)}
+   catch(e){if(e?.status===404)return null;throw e;}
+   const target=successorJson(file,'MID_RELEASE_TARGET.json');
+   if(target?.fromVersion!==version)return null;
+   let targetVersion=null;try{targetVersion=validateReleaseTarget(target,{version})}catch{/* Incomplete targets remain explicit preparation, never Ready. */}
+   const canonical=new RegExp('^(chatgpt|codex)/v'+next.join('.').replaceAll('.','\\.')+'-[A-Za-z0-9._-]+$').test(p.head.ref);
+   return {pr:p.number,headSha:p.head.sha,baseSha:p.base.sha,
+    targetVersion:typeof target.toVersion==='string'&&/^0(?:\.\d+){3}$/.test(target.toVersion)?target.toVersion:null,
+    blockers:['QUEUE_ENROLLMENT_REQUIRED',...(!canonical?['CANONICAL_BRANCH_REQUIRED']:[]),
+     ...(targetVersion!==next.join('.')?['RELEASE_TARGET_REQUIRED']:[])]};
+  }));
+  for(const result of results){
+   if(result.status==='rejected')throw result.reason;
+   if(result.value!==null)candidates.push(result.value);
+  }
  }
  return candidates.sort((a,b)=>a.pr-b.pr);
 }
@@ -155,8 +165,9 @@ export async function inspectReleaseSuccessor({stableSha,version,get}={}){
  if(!Array.isArray(p?.labels)||p.labels.some(l=>typeof l?.name!=='string')||!same(identity(selected)[14],identity(p)[14])||p.labels.filter(l=>l.name==='mid-cd-successor').length!==1)fail('QUEUE_LABEL_DRIFT');
  if(!same(identity(selected).slice(0,12),identity(p).slice(0,12))||p.state!=='open'||p.draft!==true||p.merged!==false||!own(p.head?.repo)||!own(p.base?.repo)||p.base.ref!=='main'||p.base.sha!==stableSha||!SHA.test(head??'')||head===stableSha||typeof p.node_id!=='string'||!/^PR_[A-Za-z0-9_-]{1,200}$/.test(p.node_id)||!positive(p.commits)||p.commits>=100||!positive(p.changed_files)||p.changed_files>=300)fail('CANDIDATE_IDENTITY');
  const target=successorJson(await get('contents/MID_RELEASE_TARGET.json?ref='+head),'MID_RELEASE_TARGET.json');
+ let targetVersion;try{targetVersion=validateReleaseTarget(target,{version})}catch{fail('TARGET_UNVERIFIED')}
  const next=version.split('.').map(Number);next[3]++;
- if(!Number.isSafeInteger(next[3])||target?.fromVersion!==version||target.toVersion!==next.join('.')||target.requireSourceOfTruth!==true||!new RegExp('^(chatgpt|codex)/v'+target.toVersion.replaceAll('.','\\.')+'-[A-Za-z0-9._-]+$').test(p.head.ref))fail('TARGET_UNVERIFIED');
+ if(!Number.isSafeInteger(next[3])||targetVersion!==next.join('.')||!new RegExp('^(chatgpt|codex)/v'+target.toVersion.replaceAll('.','\\.')+'-[A-Za-z0-9._-]+$').test(p.head.ref))fail('TARGET_UNVERIFIED');
  const comparison=await get('compare/'+stableSha+'...'+head+'?per_page=100&page=1');
  if(comparison?.status!=='ahead'||comparison.base_commit?.sha!==stableSha||comparison.merge_base_commit?.sha!==stableSha||comparison.behind_by!==0||comparison.ahead_by!==p.commits||comparison.total_commits!==p.commits||!Array.isArray(comparison.commits)||comparison.commits.length!==p.commits||comparison.commits.at(-1)?.sha!==head||comparison.commits.some(c=>!SHA.test(c?.sha??''))||new Set(comparison.commits.map(c=>c.sha)).size!==p.commits||!Array.isArray(comparison.files)||comparison.files.length!==p.changed_files)fail('ANCESTRY_UNVERIFIED');
  const final=await get('pulls/'+p.number),last=await list();await refs();
@@ -180,18 +191,29 @@ export async function activateReleaseSuccessor({inspect,claim,markReady,readback
  if(final?.number!==selected.pr||final.draft!==false||final.state!=='open'||final.head?.sha!==selected.headSha||final.base?.sha!==selected.baseSha||final.base?.ref!=='main'||final.head?.ref!==selected.branch||!own(final.head?.repo)||!own(final.base?.repo))fail('READY_READBACK_DRIFT');
  return {state:'SUCCESSOR_READY_SOURCE_GATES_REQUIRED',pr:selected.pr,headSha:selected.headSha,baseSha:selected.baseSha,version:selected.version,...noRelease};
 }
-export async function runSuccessorActivation(env=process.env,invoke=execFileSync,load=readFileSync){
+// Production controller GET-only transport. Preserve exact repository, auth
+// environment, timeout, buffer limit and double-channel target-absence proof.
+// Mutation, claim transport and protected origin resolution remain separate.
+export function createSuccessorReadGet(env,invoke=execFile){
+ return path=>new Promise((resolve,reject)=>{
+  const child=invoke('gh',['api','--method','GET','repos/'+REPO+'/'+path],
+   {env,encoding:'utf8',timeout:20000,maxBuffer:4194304},(error,stdout,stderr)=>{
+    if(error){
+     if(/^contents\/MID_RELEASE_TARGET\.json\?ref=[a-f0-9]{40}$/.test(path)&&successorMissingTarget({stdout,stderr}))
+      reject(Object.assign(Error('MID_SUCCESSOR_TARGET_ABSENT'),{status:404}));
+     else reject(error);
+     return;
+    }
+    try{resolve(JSON.parse(stdout))}catch(e){reject(e);}
+   });
+  child.stdin?.end();
+ });
+}
+export async function runSuccessorActivation(env=process.env,invoke=execFileSync,load=readFileSync,readInvoke=execFile){
  if(env.GITHUB_ACTIONS!=='true'||env.GITHUB_REPOSITORY!==REPO||env.GITHUB_REPOSITORY_ID!==String(RID)||env.GITHUB_EVENT_NAME!=='workflow_run'||env.GITHUB_REF!=='refs/heads/main'||env.GITHUB_REF_PROTECTED!=='true'||env.GITHUB_JOB!=='activate_successor'||env.GITHUB_WORKFLOW_REF!==REPO+'/.github/workflows/attested-source-qualification.yml@refs/heads/main'||!SHA.test(env.GITHUB_SHA??'')||env.GITHUB_WORKFLOW_SHA!==env.GITHUB_SHA||!positive(Number(env.GITHUB_RUN_ID))||!positive(Number(env.GITHUB_RUN_ATTEMPT))||typeof env.GH_TOKEN!=='string'||env.GH_TOKEN.length<12)fail('HOST_UNVERIFIED');
  if(invoke('git',['rev-parse','HEAD'],{encoding:'utf8',timeout:10000}).trim()!==env.GITHUB_SHA)fail('CHECKOUT_DRIFT');
  const api=args=>JSON.parse(invoke('gh',['api',...args],{env,encoding:'utf8',timeout:20000,maxBuffer:4194304,stdio:['ignore','pipe','pipe']}));
- const get=async path=>{
-  try{return api(['--method','GET','repos/'+REPO+'/'+path]);}
-  catch(e){
-   if(/^contents\/MID_RELEASE_TARGET\.json\?ref=[a-f0-9]{40}$/.test(path)&&successorMissingTarget(e))
-    throw Object.assign(Error('MID_SUCCESSOR_TARGET_ABSENT'),{status:404});
-   throw e;
-  }
- };
+ const get=createSuccessorReadGet(env,readInvoke);
  const version=JSON.parse(load('package.json','utf8')).version;
  const transport=githubClaimTransport({token:env.GH_TOKEN,baseSha:env.GITHUB_SHA});
  const inspect=async()=>{

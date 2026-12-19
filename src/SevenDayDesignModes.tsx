@@ -1,3 +1,4 @@
+import {DailyPrecipitationValue} from './DailyPrecipitationValue';
 import './midDesignWeSeven.css';
 import {useMemo,type ReactNode} from 'react';
 import {WeatherPictogram} from './WeatherPictogram';
@@ -10,6 +11,8 @@ import {ecmwfTemperatureColor,parameterTemperatureTone} from './temperatureTone'
 
 export type SevenDayView='standard'|'charts'|'table';
 type Props={
+ location?:{latitude:number;longitude:number};
+ timezone?:string;
  days:Day[];
  ensemble:EnsembleDay[];
  hours:Hour[];
@@ -59,7 +62,7 @@ export function sevenDayDetailedSeries(days:Day[],ensemble:EnsembleDay[],unit:Wi
  const sun={id:'sunshine',label:'Sonnenscheindauer · Tageswert',color:'var(--param-sunshine)',points:days.map(day=>datePoint(day.date,sunshine(day)))};
  return {temperature:[tmax,tmin],precipitation:[precipitation],probability:[pop],wind:[windMean,windGust],sunshine:[sun]};
 }
-export function SevenDayDesignModes({days,ensemble,hours,unit,mode,showModeSwitch=true,expandedDate=null,expandedDayContent=null,onModeChange,onOpenDay,ecmwfTemperatureColors=false}:Props){
+export function SevenDayDesignModes({days,ensemble,hours,unit,mode,showModeSwitch=true,expandedDate=null,expandedDayContent=null,onModeChange,onOpenDay,ecmwfTemperatureColors=false,location,timezone='UTC'}:Props){
  const visible=days.slice(0,7);
  const curves=useMemo(()=>sevenDayDetailedSeries(visible,ensemble,unit,ecmwfTemperatureColors),[days,ensemble,unit,ecmwfTemperatureColors]);
  if(!visible.length)return null;
@@ -76,8 +79,8 @@ export function SevenDayDesignModes({days,ensemble,hours,unit,mode,showModeSwitc
       aria-label={dayLabel(day.date)+': '+(character.label||'Wetter unbekannt')+', '+readableTemperature(day.min)+' bis '+readableTemperature(day.max)+'. '+(open?'Details schließen':'Tagesdetails öffnen')}>
       <span className="mid-we-seven-date"><strong>{dayLabel(day.date)}</strong><small>{character.label||'Wetterlage offen'}</small></span>
       <span className="mid-we-seven-pictogram">{Number.isFinite(character.code)?<WeatherPictogram code={character.code} size={30} day title={character.label}/>:<span aria-hidden="true">–</span>}</span>
-      <span className="mid-we-seven-thermal"><b style={{color:parameterTemperatureTone(day.max,'max',ecmwfTemperatureColors).color}}>{readableTemperature(day.max)}</b><small style={{color:parameterTemperatureTone(day.min,'min',ecmwfTemperatureColors).color}}>{readableTemperature(day.min)}</small></span>
-      <span className="mid-we-seven-day-metrics"><span><small>Niederschlag · PoP</small><strong>{displayAmount(day)} · {displayPoP(day)}</strong></span>
+      <span className="mid-we-seven-thermal"><b style={{color:parameterTemperatureTone(day.max,'max',ecmwfTemperatureColors).textColor}}>{readableTemperature(day.max)}</b><small style={{color:parameterTemperatureTone(day.min,'min',ecmwfTemperatureColors).textColor}}>{readableTemperature(day.min)}</small></span>
+      <span className="mid-we-seven-day-metrics"><span><small>Niederschlag · PoP</small><strong><DailyPrecipitationValue date={day.date} location={location} timeZone={timezone} point={amount(day)} evidence={ensemble.find(row=>row.date===day.date)?.precipitationRange} fallbackLabel={displayAmount(day)}/> · {displayPoP(day)}</strong></span>
        <span><small>Wind · Böen</small><strong>{speed(day)===null?'–':wind(day.wind,unit)} · {gust(day)===null?'–':wind(day.gust,unit)}</strong></span>
        <span><small>Sonne · UVI</small><strong>{displaySun(day)} · {Number.isFinite(day.uvMax)?formatDecimalFixed(day.uvMax,0):'–'}</strong></span></span>
       <span className="mid-we-seven-day-cue" aria-hidden="true">{open?'−':'+'}</span>
@@ -102,8 +105,8 @@ export function SevenDayDesignModes({days,ensemble,hours,unit,mode,showModeSwitc
      return <tr key={day.date}>
       <th scope="row">{dayLabel(day.date)}</th>
       <td data-label="Wetter"><span className="mid-we-seven-weather">{Number.isFinite(character.code)?<WeatherPictogram code={character.code} size={27} day title={character.label}/>:null}<span>{character.label||'–'}</span></span></td>
-      <td data-label="Temperatur"><span className="mid-we-seven-min" style={{color:parameterTemperatureTone(day.min,'min',ecmwfTemperatureColors).color}}>{readableTemperature(day.min)}</span> / <span className="mid-we-seven-max" style={{color:parameterTemperatureTone(day.max,'max',ecmwfTemperatureColors).color}}>{readableTemperature(day.max)}</span></td>
-      <td data-label="Niederschlag">{displayAmount(day)} · {displayPoP(day)}</td>
+      <td data-label="Temperatur"><span className="mid-we-seven-min" style={{color:parameterTemperatureTone(day.min,'min',ecmwfTemperatureColors).textColor}}>{readableTemperature(day.min)}</span> / <span className="mid-we-seven-max" style={{color:parameterTemperatureTone(day.max,'max',ecmwfTemperatureColors).textColor}}>{readableTemperature(day.max)}</span></td>
+      <td data-label="Niederschlag"><DailyPrecipitationValue date={day.date} location={location} timeZone={timezone} point={amount(day)} evidence={ensemble.find(row=>row.date===day.date)?.precipitationRange} fallbackLabel={displayAmount(day)}/> · {displayPoP(day)}</td>
       <td data-label="Wind und Böen">{speed(day)===null?'–':wind(day.wind,unit)} / {gust(day)===null?'–':wind(day.gust,unit)}</td>
       <td data-label="Sonne">{displaySun(day)}</td>
       <td><button type="button" onClick={()=>onOpenDay(day.date)} aria-label={'Stundenverlauf für '+dayLabel(day.date)+' öffnen'}>Stunden</button></td>

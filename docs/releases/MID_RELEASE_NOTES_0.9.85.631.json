@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "version": "0.9.85.631",
+  "date": "2026-12-18",
+  "title": "Favoritenauswahl bei verzögerten Klickereignissen stabilisieren",
+  "external": [
+    "Favoriten werden bei verzögerten Touch-Klickereignissen einmalig ausgewählt.",
+    "Tastatur, neue Mausgesten und die Erholung nach fehlgeschlagenen Auswahl-Callbacks bleiben unabhängig bedienbar."
+  ],
+  "internal": [
+    "240ms-Klicksperre durch einmaligen ereignisgebundenen Verbrauch ersetzt; bei Callbackfehlern Sperre sofort löschen und Fehler weiterreichen.",
+    "Alle24ursprünglichen Browserprofile und Originalzeitbudgets erhalten, sechs verzögerte Clickproben und unmittelbare Callback-Erholung ergänzt.",
+    "Vollständige neue native Draft-/Source-/gegebenenfalls A/B-/Signer-/Consumer-/Produktionsgates erforderlich; Diagnose ist keine Produktionsfreigabe."
+  ],
+  "sourceOfTruth": [
+    "Promovierte .630 4d3644a39c960ae077498d447d042fd113e3e887/Treeb7703f69d9cf52cdff5c1dd891ef9d7242fcd7ea; OriginalInstaller50281463201/2SUCCESS, Release487811055 publiziert11:44:27Z.",
+    "Gesicherte Vorbereitung#1249 cbddd71d14502bbfc69aba6154832b225b0f67a8; frische Callback-Korrektur erhält alle bisherigen Fehler-/Abbruchprüfungen."
+  ]
+}

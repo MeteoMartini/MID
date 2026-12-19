@@ -13,7 +13,8 @@ export function planPublisherWakeup({wake,liveRun,inventory,pr,main,stable,synth
   try {
     if(typeof inspectABTriggerFiles!=='function'||typeof selectABRun!=='function'||!sha(workflowSha))return out('HOLD_INPUT');
     const head=pr?.head?.sha,branch=pr?.head?.ref,base=pr?.base?.sha;
-    if(!pos(pr?.number)||!pos(pr?.id)||pr.state!=='open'||pr.draft!==false||pr.merged!==false||!sha(head)||head===base||base!==workflowSha||!own(pr.head?.repo)||!own(pr.base?.repo)||pr.base.ref!=='main'||typeof branch!=='string'||!/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/.test(branch))return out('HOLD_PR');
+    if(!pos(pr?.number)||!pos(pr?.id)||pr.state!=='open'||pr.merged!==false||!sha(head)||head===base||base!==workflowSha||!own(pr.head?.repo)||!own(pr.base?.repo)||pr.base.ref!=='main'||typeof branch!=='string'||!/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/.test(branch))return out('HOLD_PR');
+    if(pr.draft!==false)return out(pr.draft===true?'HOLD_DRAFT':'HOLD_PR');
     if(main?.name!=='main'||stable?.name!=='mid-stable'||main.protected!==true||stable.protected!==true||main.commit?.sha!==base||stable.commit?.sha!==base)return out('HOLD_REFS');
     if(!sha(pr.merge_commit_sha)||synthetic?.sha!==pr.merge_commit_sha||!sha(synthetic.tree?.sha)||JSON.stringify(synthetic.parents?.map(p=>p.sha))!==JSON.stringify([base,head]))return out('HOLD_SYNTHETIC');
     const rows=inventory?.workflow_runs;
@@ -50,7 +51,10 @@ export function planPublisherWakeup({wake,liveRun,inventory,pr,main,stable,synth
       const chosen=selectABRun(abs,{headSha:head,prNumber:pr.number,workflowId:ab.id});
       if(!chosen?.latest||JSON.stringify(fingerprint(chosen.latest))!==JSON.stringify(fingerprint(a)))return out('HOLD_AB_SELECTION');
     }
-    const all=rows.map(fingerprint).sort((a,b)=>a[0]-b[0]);
+    // Completion of any non-Source/non-A/B workflow cannot strand two successful
+    // gate events. Bind its immutable membership; bind full state only for the
+    // two actual release prerequisites. New membership/attempt still HOLDs.
+    const all=rows.map(r=>related(r,source)||related(r,ab)?fingerprint(r):[r.id,r.workflow_id,r.path,r.run_number??null,r.run_attempt??null,r.event??null,r.head_sha]).sort((a,b)=>a[0]-b[0]);
     const fileIdentity=files.map(f=>[f.filename,f.previous_filename??null,f.status,f.sha??null]).sort((a,b)=>a[0].localeCompare(b[0]));
     return out('PUBLISHER_WAKEUP_PRECHECK_ONLY',{prNumber:pr.number,prId:pr.id,branch,headSha:head,baseSha:base,syntheticSha:synthetic.sha,syntheticTree:synthetic.tree.sha,sourceRunId:s.id,sourceAttempt:s.run_attempt,abRunId:a?.id??null,abAttempt:a?.run_attempt??null,wakeRunId:wake.id,wakeAttempt:wake.run_attempt,matchedPaths:[...matched].sort(),inventoryFingerprint:JSON.stringify(all),filesFingerprint:JSON.stringify(fileIdentity)});
   }catch{return out('HOLD_UNVERIFIED');}

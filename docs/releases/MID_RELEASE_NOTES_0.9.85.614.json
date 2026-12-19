@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "0.9.85.614",
+  "date": "2026-12-15",
+  "title": "Einheitlicher Betrieb der unabhängigen Wetterdatenversorgung",
+  "external": [
+    "Der getrennte Betrieb von App und Wetterdaten ist mit klaren Zuständigkeiten, Überwachungswegen und Herkunftsnachweisen einheitlich dokumentiert."
+  ],
+  "internal": [
+    "Aktive Daten-, Release- und Agentenverträge verweisen auf die native MID-Data-Produktion; frühere Staging-Angaben sind ausdrücklich historisch abgegrenzt.",
+    "Der Betriebs- und Verknüpfungsnachweis unterscheidet produktive Full-/Fast-Scheduler, unabhängige Publikation, Same-Origin-Leser, historische Artefakt-/Issuerprüfer, lesende Beobachtung und die gesonderte R2-Vorbereitung.",
+    "Die frühere Cloudflare-Watchdog-Anleitung bleibt vollständig als Historie erhalten und verweist vor neuen Betriebsaktionen auf den geprüften MID-Data-Weg. Die README beschreibt die getrennten tatsächlichen GitHub-Pages-Ziele und Cloudflare-Worker korrekt.",
+    "Keine Änderung an wissenschaftlichem Pipelinevertrag, Wetterwerten, Decoderlogik, Triggerfrequenzen, Datenbudgets oder Releasegates. Der konservative wissenschaftliche Fingerprint bleibt bytegeprüft gleich; neue Software- und ursprüngliche Datenproduzentenidentitäten bleiben getrennt. Nach Promotion erfolgt die tatsächliche Lese- und Kompatibilitätsnachabnahme, ohne ein älteres Siegel umzubenennen."
+  ],
+  "sourceOfTruth": [
+    "Ausgangsbasis ist die vollständig promovierte v0.9.85.613 auf Main und mid-stable 164b6395535c918c63243e70e4e648dc90ea0214. Datenpublisher bleibt der separat geschützte MID-Data-Main 2624e07d547db3bfc6b6687eb788186e09d3fe4f.",
+    "Operative Zuständigkeit und erhaltene historische Referenzen stehen in docs/implementation/MID_INDEPENDENT_DATA_OPERATIONS_2026_12_15.md; Originalnachweise sind separat nach Repository, Run, Attempt, Quellstand und Artefaktdigest gebunden.",
+    "Nach der qualifizierten Promotion werden tatsächliche Datenendpunkte und identische wissenschaftliche Quellverträge erneut geprüft. Ein Dokumentationsnachtrag ermächtigt weder einen zweiten App-Train noch zusätzliche Rechte, Kosten oder Scheduler."
+  ]
+}

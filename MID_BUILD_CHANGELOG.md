@@ -1,3 +1,261 @@
+## MID v0.9.85.638 · 2026-12-19 · Verbleibende Fehlerdetails und JSON-Testantworten absichern
+
+- Requalifizierte Übertragung von #1265 (Head 68480ce69, Basis .636) auf tatsächliche Stable .637: 13 Code-/Test-/Doku-Pfade blobidentisch übernommen; .637 hat keinen dieser Pfade verändert (pfaddisjunkt). Enthält zugleich die vier noch offenen Code-Pfade von Donor #1261.
+- CodeQL-Restbefunde #104/#105: QA-API-Antworten explizit application/json mit nosniff; Reflektion bleibt ausschließlich JSON-Dateninhalt.
+- CodeQL #176/#177: rohe Exception-Meldungen in Router-, Stations-, Radar-, Modell-, Aviation-, OAuth- und Push-Diagnosepfaden durch feste sichere Meldungen ersetzen; Rückgabefelder, Fallbacks, Status und vorhandene Grenzen erhalten.
+- Interne Niederschlagsphasen-Klassifikation für 400/429 behält den Originalfehler nur zur Entscheidung; öffentliche Diagnostik verwendet feste Hinweise. Kanonische Worker- und Direct-Outlook-Aggregate neu erzeugt.
+- Keine Scanregel, Workflow-, Review-, Signatur-, Budget-, Ruleset- oder Datenautoritätsänderung. Schlussabnahme der vier offenen Alerts erst nach tatsächlicher Promotion und frischen Scans.
+- Vor-Merge-Korrektur des Source-Timeouts 50506867763/1: vollständige 1024/dark-Fälle von Gruppe 2 nach 3, vollständige 390/dark-Fälle von 3 nach 2. Alle 24 Kartenfälle, acht Umfeldfälle, separate 20-Zyklen-Probe, GPU-Parallelität, drei Gruppen, fünf Stable-Planner und Zeitbudgets erhalten. Neue vollständige Source-/A-B-Abnahme erforderlich; additive Laufzeitprojektion ist keine natürliche Messung.
+
+## MID v0.9.85.637 · 2026-12-19 · Kalendertagslabels und lesbare Wetterwerte
+
+- Beide letzten offenen Punkte des Wissensregister-Audits: kanonische Zeitzonen-/Kalendertagsarithmetik statt 24-Stunden-Addition; echte Textrollen lokal kontrastieren statt globale meteorologische Paletten umzufärben.
+- 26 verifizierte Pfade aus #1262, Head5a25424b530551047af7f4714543f3a05a7a2aab / Treea3bd77e874759b8401d812c91b164586f5436200. Native Draft50474050174/1 SUCCESS auf .635 ist Herkunftsevidenz; neuer kombinierter Head auf .636 muss frisch bestehen.
+- Registrierte Datumsregression prüft beide echten Implementierungen, internationale DST-/Halbstunden-/UTC-/Jahres-/Schaltjahrgrenzen und ursprüngliche Fehler unabhängig. Browserprüfung: 60 tatsächliche Vite-/Lazy-CSS-Profile und 1118 sichtbare Textläufe, lokale Chromium141-Messung mindestens4.690636:1; native CI-Abnahme getrennt.
+- Alt-PR#661: zwölf unveränderte illustrative Original-PNGs (17770649 Bytes), Originalnamen/Dimensionen/SHA256/Git-Blobs und sechs byteidentische Dubletten im Manifest; drei Bestandsdokumente konsistent. Headbc0067e963b563dfb3cd1f9d07505356ec5b4d23 / Tree5486c3f37785bbdfb5fe86c3fccff710ff5b9538. Historische Bilder sind keine aktuellen meteorologischen Daten oder Geräte-QA.
+- Die Source-/Snapshotübertragung enthält die Originale zusätzlich. Genaue frische native Artefaktgröße und sämtliche unveränderten 64-/128-MiB-Grenzen prüfen; keine Budgetanhebung oder aus alten Artefakten abgeleitete Freigabe.
+- Alle actual .636-P0-Securitydateien, Worker-Versionen, fünf unveränderlichen Planner-/Observer-Module sowie übrige Stable-Dateien erhalten. Keine neuen Abhängigkeiten, Scheduler, Datenautoritäten, Rechte oder Gate-/Review-/Budgetlockerung.
+- Donoren#1262/#661 bis belegtem tatsächlichem Stabletransfer offen. #523 bleibt breiterer Designauftrag; keine pauschale App-/WCAG-/physische iOS-/Android-/WidgetKit-/VoiceOver-Abnahme.
+
+## MID v0.9.85.636 · 2026-12-19 · Code-Scanning-Funde beheben und Fehlermeldungen absichern
+
+- 26 verbleibende Code-Scanning-Funde aus #490/#1261 beheben: gebundene und begrenzte Dateideskriptoren, sichere Metadaten-/Temporärdateien, vorab geladene Fixture-Styles, feste HTTP-Fehlerausgaben, exakte Mirror-Hostnamen und einmalige DWD-Entity-Decodierung.
+- Shared reader verwendet O_NOFOLLOW/O_NONBLOCK, tatsächliche Dateityp-/Größen-/Inode-/Metadatenprüfung und abschließenden Zustandsvergleich; bestehende Digests, Signaturen, Hardlink-, Manifest-, Root- und Autoritätsprüfungen bleiben erhalten.
+- Öffentliche Worker-Antworten enthalten keine rohen Exceptions. Beide bestehenden Barcelona-/Punktgeometrie-Regressionen erwarten die sichere Meldung und schließen interne Details explizit aus; Zählungen, Polygonautorität, Severity, Sprache und Fallbacks bleiben unverändert.
+- Exakt gesichertes Delta des Donors e4112df94df357fac6e2ed7d36e229861dae6c18 selektiv auf tatsächliche Stable635 übertragen. Worker-Mirrors aus kanonischen Quellen auf Version635 neu erzeugt; sämtliche promovierten Widget-/Textmess-/Historienprojektionskorrekturen bewahrt.
+- Keine Workflow-, Ruleset-, Rechte-, Scheduler-, Datenautoritäts-, Signatur-, Pflichtgate- oder Budgetlockerung. Alle fünf unveränderlichen Planner-/Observer-Module bytegleich zu Stable635.
+- Historische vollständige Donor-A/B-Abnahme50467176725/1 SUCCESS25/25 auf Basis634 ersetzt keine frische kombinierte Draft-/Source-/A-B-/Produktionsabnahme. Verbleibende26Alerts erst nach tatsächlichem Stabletransfer und aktuellem Scan bzw. präzisem aktuellen Mitigationsnachweis schließen.
+
+## MID v0.9.85.635 · 2026-12-19 · Widget-Temperaturen klarer und lückentreu darstellen
+
+- Neun exakt gesicherte Widget-/CSS-/Testblobs aus1257/1252/1136 selektiv auf die tatsächliche Stable634 übertragen; sämtliche634Recovery-/Security-/Kartenänderungen bleiben erhalten.
+- Gemeinsamer weatherValueFormat statt doppelter Rundungslogik, keine Temperaturtönung fürMissing/null/nonfinite. Sieben vorhandeneCSS-Regeln ersetzt, keine zusätzlichenFonts/Requests/CSS-Owner oder gelockertenBudgets.
+- BestehendeSSR-/Export-/numerischeTests bleiben erhalten. TatsächlicherChromium-Widgetverifier prüft144Profil/Ort/Theme/Viewportkombinationen plus10langeOrte/3–7Tage/Gegenthemefälle einschließlichgemalterTextboundsundberechnetem4.5:1-Kontrast.
+- HistorischeDraft-/C21-/Horizont-QAistkeine neueSource-/A-B-/Produktionsabnahme. AufdiesemfrischenHeadalleerforderlichenGatesausführen; Geräte-/WidgetKit-/VoiceOver-QAseparatnichtalsbestandenbehaupten.
+- HistorischeCSS-EinzelersparnisistkeinallgemeinerNetto-/Laufzeitgewinn; neuevergleichbareBudgetsundLaufzeitenbleibenmaßgeblich. KeineVersionreservierungdurcheinenDraft.
+
+## MID v0.9.85.634 · 2026-12-18 · Automatische Darstellungsprüfungen absichern
+
+- Drei vorhandene Prognose-Browserfixtures trennen HTTP-URL-Lookup baulich von einmaligem CSS-Dateizugriff. Blattnamen, Symlink-Grenzen, private Byte-Snapshots und unbekannte URLs werden geprüft.
+- Unveränderte Fixture-Daten durch echten esbuild-JSON-Loader statt JavaScript-/JSX-Interpolation; adversariale HTTP-, Pfad-, Byte- und JSON-Buildtests nativ ausgeführt.
+- Sämtliche vorhandenen Browserfälle und Assertions, Daten, fünf Stable-Planner und Budgets bleiben erhalten. Originale24Skybar-Browserfälle zusätzlich im bestehenden CI-Prädikat angebunden.
+- Scope: ursprüngliche fünf offene Testharness-Alerts aus #490. Keine konkrete Ausnutzbarkeit oder Scanbehebung aus grüner Draft-QA abgeleitet; Alertinstanzen nach tatsächlichem Scan/Stable erneut prüfen.
+- Source50333893552/1 scheiterte vor Merge am unveränderten780-s-Kartenbudget:8/9 reguläre Fälle in Gruppe3 bestanden,1440/dark/classic unfertig. Ganzen Fall auf gemessen kürzere Gruppe2 verlagert:8/8/8 statt8/7/9. Vollständige frische native A/B- und Source-Abnahme erforderlich; keine Budget-, Coverage-, Planner- oder Retry-Ausnahme.
+- Post-Merge-Originalinstaller50343795849/1 scheiterte vor Core3-Regression an generischem MID_INSTALLER_REUSE_INVENTORY. Diagnosevorbereitung trennt ausschließlich feste Jobs-/Artefakt- und Count-/Array-/Mismatch-/Duplikatcodes; vollständige strenge Ablehnung, API-Lese- und Retrypolitik unverändert. Verworfenes Original-API-Payload unbekannt; keine bewiesene Ursachenbehebung oder Recovery-Autorität.
+
+## MID v0.9.85.633 · 2026-12-18 · Copilot-Einsatz lokal und kostenbewusst vorprüfen
+
+- Reine Node-Entscheidungsfunktion und auf 16 KiB begrenzte JSON-CLI aus #1161/#1159; kein Netzwerk, Prozessstart, Dateischreiben, SDK-Login oder Zugriff auf Umgebungs-Secrets im Helper.
+- Vorhandener vollständiger adversarialer Node-Test mit Vitest-Wrapper. Fehlendes Fusion High sperrt verfügbaren Copilot nicht; Plattformauswahl bleibt möglich.
+- Jedes Ergebnis dispatchAuthorized=false. Eingaben sind unbestätigte Evidenz; keine Livequote, kein automatischer Agentenauftrag und keine Kosten-/Rechteänderung.
+
+## MID v0.9.85.632 · 2026-12-18 · Automatische Wartungsprüfungen absichern und verschlanken
+
+- Nur den ungenutzten zweiten Python-/Browser-Setup im Nightly-Abschluss entfernen; alle zehn tatsächlichen Regressionsgruppen und nachgelagerten unabhängigen Prüfungen erhalten.
+- CI-/Nightly-Fan-in durch expliziten Fehlerexit absichern;32 tatsächliche Bash-Ergebniskombinationen und7Stablepin-/Checkoutfixtures.
+- DependencyAudit an einmalig gelesene40hexStable-SHA/exaktenCheckout/persistcredentialsfalse/HEADreadback binden; ursprüngliche Schedules/Rechte/Budgets/Tests unverändert.
+- Keine gemessene Netto-/P95-Verbesserung behauptet; gesamte frische native Gates einschließlich erforderlicher A/B-Abnahme zwingend.
+
+## MID v0.9.85.631 · 2026-12-18 · Favoritenauswahl bei verzögerten Klickereignissen stabilisieren
+
+- 240ms-Klicksperre durch einmaligen ereignisgebundenen Verbrauch ersetzt; bei Callbackfehlern Sperre sofort löschen und Fehler weiterreichen.
+- Alle24ursprünglichen Browserprofile und Originalzeitbudgets erhalten, sechs verzögerte Clickproben und unmittelbare Callback-Erholung ergänzt.
+- Vollständige neue native Draft-/Source-/gegebenenfalls A/B-/Signer-/Consumer-/Produktionsgates erforderlich; Diagnose ist keine Produktionsfreigabe.
+
+## MID v0.9.85.630 · 2026-12-18 · Sieben-Tage-Temperaturkurven mit echten Stundenwerten
+
+- Langzeit-Donor #1137 selektiv auf tatsächliche Stable .629 komponiert; vier fachliche Pfade, keine historischen Gesamtdateien oder Versionsmetadaten übernommen.
+- Gemeinsamer Renderer für App, Web-Widget und PNG; synthetische 06/15-Uhr-Ersatzpunkte und unbeschränkte kubische Glättung entfernt, vorhandener linearer Pfad wiederverwendet.
+- Alle neuen kombinierten Draft-/Source-/gegebenenfalls A/B-/Signer-/Consumer-/Produktionsgates erforderlich. Donor erst nach nachgewiesenem Stabletransfer schließen; breitere Design-/Geräte-/Export-Abnahmen bleiben separat offen.
+
+## MID v0.9.85.629 · 2026-12-18 · Kartenausschnitt und manuellen Neustart stabilisieren
+
+- Fünf exakte Originalblobs aus gesichertem Karten-Donor #1243 selektiv auf tatsächliche Stable .628 übernommen; bestehende native Größenüberwachung erhalten.
+- Frische kombinierte Draft-/Browser-/Source-/gegebenenfalls A/B-/Signer-/Consumer-/Produktionsgates erforderlich. Keine Änderungen an Wetterwerten, Quellen, Datenautoritäten, Abhängigkeiten oder Budgets.
+
+## MID v0.9.85.628 · 2026-12-18 · Info-Dialoge und Meteogramm-Bedienung verbessern
+
+- 13 selektiv übernommene UI-/Test-/Dokublobs aus gesicherter Komposition8918bc210444303c7de55fd1ef54620f098be530: UI1234(3), Design1150(7), Altissue951(3). Alle13 Preimages auf tatsächlich promovierter627 unverändert; disjunkt zu Karten1243. Keine erneute Implementierung und kein Import eines alten Gesamtbaums.
+- Historische Einzel-/Kombinationsprüfungen sind keine neue native Freigabe. Frische kombinierte Draft-/Browser-/Source-/gegebenenfallsA-B-/Signer-/Consumer-/Deployment-/Stable-/Katalog-Abnahme zwingend.
+- Unveränderte Wetterwerte, Missing-/Null- und physikalische Semantik, Budgetfamilien, Pflichtgates, Rechte und Releaseautorität. Versionsspiegel nur durch bestehenden Installer; Donoren erst nach tatsächlichem Stabletransfer schließen.
+
+## MID v0.9.85.627 · 2026-12-18 · Unzulässige Release-Vorbereitungen früher erkennen
+
+- Selektiver siebenpfadiger Donor fa2dc678eb501794cbbda7a00aa0ce63e832728e auf tatsächlich promovierter .626; alle sieben Originalpreimages unverändert. Kein kompletter Donorbaum übernommen.
+- Früher read-only Vergleich der fünf geschützten Planner-Module im vorhandenen A/B-Basisjob, vor Builds und zwanzig Regressionsslots. Originale spätere unabhängige Prüfung und separate Recovery-Pins bleiben erforderlich.
+- Source-Claim und A/B-Admission protokollieren feste START/PASS-Stufen; unveränderte Fehlerbehandlung, Einzelreservation, Ref-Fences und Unknown-Outcome-Regeln.
+- Exakt identifizierter Draft erhält HOLD_DRAFT; ungültige Identitäten bleiben HOLD_PR. Statische Actions-Zusammenfassung trennt Beobachtung/Vorprüfung von Veröffentlichung und übernimmt keine ungeprüften Texte.
+- Gemeinsamen Releasevertrag fortgeschrieben; historischen .607-Bezug als allgemeine Betriebsanweisung entfernt. Keine neue Lane, Trigger, Berechtigung, Wiederholungsautorität oder Testauslassung.
+- Frische kombinierte Draft-/A/B-/Source-/Signatur-/Consumer-/Deployment-/Stable-/Katalog-Abnahme zwingend. Keine gemessene Nettoersparnis oder erreichte P95 behauptet.
+
+## MID v0.9.85.626 · 2026-12-17 · Release-Anschluss und Kartenprüfungen beschleunigen
+
+- Neun byteidentische Folgeblobs aus gesichertem Commit c303651401711f2b901ecec27641ebe34fc9367b auf tatsächlicher Stable .625; unveränderte Preimages, keine Überschneidung #1234.
+- Geschützte immutable GET-Abfragen im Nachfolgercontroller begrenzt parallel sammeln; 76/76 gezielte lokale Tests. Keine Claim-/Ready-/Mutation-/Recheck-Regellockerung.
+- A/B-Matrix max-parallel 8→12, unveränderte 20 Regressionen und Runner-Klasse; zwei originale A/B-Projektionen zeigen potenziell 319/371 s, kein gemessener Nettovorteil.
+- 1024/light/classic bleibt in Gruppe1; 1440/dark/classic zurück in Gruppe3, nach gemessenen A/B-Suiten 694.9/834.4s für Gruppe1 und 375.8/384.2s für Gruppe3. 8/7/9, alle 24 Fälle, acht Surroundings, 20-Zyklen-Probe, GPU-Parallelität und Budgets unverändert; Projektion, kein bewiesener Nettovorteil. Native-Map-Abbruch A/B50167539313/1 ohne Stufenprotokoll; START/PASS-Diagnostik für alle sieben vorhandenen sequenziellen Stufen; zusätzliche Live-Weiterleitung im geschützten Runner bleibt separat, dessen Stable-Blob unverändert. Keine Test- bzw. Timeoutänderung.
+- Frische kombinierte Draft-, A/B-, Source-, Signatur-, Consumer-, Worker-/Pages-/Daten-, Stable- und Kataloggates sowie Review und geschützte Nachfolgeraktivierung bleiben erforderlich.
+
+## MID v0.9.85.625 · 2026-12-17 · Release-Prüfungen parallelisieren und CI stabilisieren
+
+- Exakter Transfer von 14 CI-, Test- und Vertragsblobs aus Draft #1237 und den gesicherten Folgecommits d740b29ada6571ef60b812ae1d4440ea8f22e5c6 und 8b876ad0eaabc65b094c8fdea13f3cac1004b782.
+- Kartenshards ausbalancieren, Browser-Kindprozesse begrenzen und Draft-Preflight abschließen. Historische native A/B-QA 50140734893/1 25/25 auf altem Head; Nettovorteil noch nicht belegt.
+- Unabhängige Source-/A/B-Beobachtung parallel sammeln; getrennte Fehlerschranken, originale Signer- und Consumer-Gates, keine Berechtigungsänderung. Geschützte GitHub-GETs tatsächlich asynchron mit fester Grenze 4, ohne Cache/Retries.
+- Neue kombinierte Draft-, A/B-, Source- und sämtliche Produktionsgates auf tatsächlicher Stable .624 erforderlich; keine Versionsspiegel vor Installer, Donor erst nach Stable-Transfer schließen.
+
+## MID v0.9.85.624 · 2026-12-17 · Stable-Revision während App-Veröffentlichungen ermöglichen
+
+- Exakter Transfer der fünf disjunkten CI-/Test-/Dokumentblobs aus #1230 (8a0e26a32c624ef70da42d0b63397f29f528313f), Originaldonor #1225.
+- Ausschließlich Main-GET und Main==Stable-Vorbedingung aus der rein lesenden revision_source-Auflösung entfernen; geprüfte Stable-/Event-SHA, Stale-Push-/Invalid-SHA-/API-Fail-closed und alle nachgelagerten zehn Shards/Build-/Sicherheits-/Budgetgates erhalten.
+- Bisherige native Draft-QA50086389322/1 einschließlich zehn echter Shell-Gegenproben ist historische Vorqualifikation. Neuer kombinierter Head auf tatsächlicher .623-Stable verlangt frische Draft-QA, Reviews, Source- und sämtliche Produktionsgates.
+- Keine Datenautorität, Rechte, Scheduler oder Pflichtgates ändern. Versionsspiegel ausschließlich durch den etablierten Installer synchronisieren.
+- Historische Source-Prüfung 50124935576/1: veraltete V7-Sync-Assertion an den dokumentierten rein lesenden Stable-/Event-SHA-Vertrag angepasst; Fail-closed und alle Workflow-Pins/Spiegel weiterhin verpflichtend.
+- Donoren #1225/#1230 erst nach tatsächlichem Stable-Transfer schließen.
+
+## MID v0.9.85.623 · 2026-12-17 · Schneespuren und fehlende Schneehöhen korrekt anzeigen
+
+- Selektiver Transfer der fünf byteidentischen Quell-/Testdateien aus #1228 (9247d33d37a434fe536159695ea9e8b7e2907de9, Tree 3d168e3a1866a6eb3b419e7ea07c49e4f2f2b154), Originaldonor #1221.
+- Native Meterwerte genau einmal in cm umrechnen; negative, nichtendliche, leere und ungeeignete Eingaben sowie Überlauf bleiben Missing. Gemeinsamen Wetterwertformatter für Menge und Einheit verwenden.
+- Native Draft-QA 50083407154/1 auf dem fünfteiligen .622-Kandidaten erfolgreich. Endgültiger kombinierter HEAD verlangt frische Draft-QA, Reviews, Source- und sämtliche nachgelagerten Releasegates; historische Donor-QA ist keine Produktionsfreigabe.
+- Versionsspiegel ausschließlich durch den etablierten Installer synchronisieren. Keine neue Datenautorität, kein zusätzlicher Train und keine Gate-/Budgetlockerung.
+- Donoren #1221/#1228 erst nach belegtem tatsächlichem Stable-Transfer schließen; breitere #1148/#1150 bleiben bei Restscopes offen.
+- Ursprünglicher nativer Installer50091752239/1 scheiterte vor zwei Core-Regressionen an unvollständigem Inventarabgleich; Originalsource/Bot/Build/Signer und acht Consumer bleiben unverändert historische Evidenz. Originalantworten nicht gespeichert; zeitweilige API-Inkonsistenz bleibt eine Hypothese.
+- Eng begrenzte GET-only Count-deficit-Nachlese 1s/3s; höchstens drei vollständige Originalantworten, persistente oder semantische Fehler bleiben gesperrt. Keine Signatur-/Digest-/Provenienz-/Consumer-/Regressionslockerung.
+- Gegenrelease nur über unabhängig owner-gepinnten bestehenden Wartungsroot und persönliche native Environment-Freigabe, frische Source-/vollständige A/B-/Signer-/zehnConsumer-/Deploymentgates. Keine Wiederholung alter Claims/Installer und keine neue Scheduler-/Publisherautorität.
+- Lesende GitHub-Ruleset-Antworten dürfen laut GitHub REST API das schreibgeschützte bypass_actors-Feld auslassen. Wie in bisherigen qualifizierten Prüfern nur sichtbare Actors auf Widerspruch prüfen; Root-Ref/Policies/Owner-Pins und persönliche native Approval bleiben zwingend. Inventar-Fehlernamespace im CLI-Diagnosefilter sichtbar erhalten; keine neuen Rechte oder Änderungen am Ruleset.
+
+## MID v0.9.85.622 · 2026-12-17 · Doppelte Layoutverarbeitung bei Karten abbauen
+
+- Einziger Source-Nachfolger aus Donor1220/head3d730b86fd3cfd3c8f6f06cc7ad5b3b98e988d8c,Tree034f3df82985a49066bea1accf96556a50587071;drei exakt übernommene pfaddisjunkte Pfade.
+- Den zusätzlichen Wrapper-ResizeObserver entfernen und vorhandenes natives MapLibre6.20 trackResize verwenden; Renderer, Cleanup und Events erhalten.
+- Originale28Chromium-A/B-Szenarien auf620 und65MapTests sowie vier bestehende Regressionen vorqualifiziert;336→184LaborResizeCalls und2→1Observer,keinFeld-/Akku-/NativeGerätenachweis.
+- Nach frischerStable621-Übernahme bestehende Quellen-/Build-/Budget-/Browser-/Signer-/Consumer-/Installer-Gates amneuenHead zwingend; keineBudgetänderung,keineDaten- oderPublisherautorität.
+- Donor1220 undbreiterDonor889 nichtvorbelegtemStableTransfer schließen;889umfangreicher alsdieserTeiltransfer.
+- Kanonisches Drei-Feld-Release-Ziel erhalten; derselbe strenge Installer-Validator sperrt fehlerhafte Nachfolger jetzt bereits vor dem Ready-Claim. Originaler Capture-Fehllauf bleibt als unveränderliche Evidenz erhalten; Gegenrelease nur über eng gepinnte native Owner-Recovery mit vollständigen Gates.
+
+## MID v0.9.85.621 · 2026-12-17 · Wartungswerkzeuge sicher und konsistent aktualisieren
+
+- CodeQL init/analyze gemeinsam auf offiziellen Commit819595899d1cfe1cc8699600736abce75d59edb3 (v4.39.6), aktive und kanonische Workflowspiegel sowie Generator konsistent.
+- Fünf bestehende registrierte Regressionen und aktuelle Dependency-/GitHub-Verträge migriert; alle sonstigen Assertions und historische Evidenz erhalten.
+- Konsolidiert Donoren #1187/#1188 und QA #1218; vor Stable-Transfer keine Donor-Schließung. Keine neue Scheduler-/Publisher-/Datenautorität oder behauptete Laufzeitersparnis.
+- Lokales npm ci und fünf vorhandene Regressionseinstiege bestanden. Native Vorqualifikation49982478196/1 (Unit/V8 und gezielte Regression) und SHA49982478186/1 erfolgreich auf d5e7aedd; der kombinierte Head einschließlich Normvertrag/Target/Notes benötigt eigene Gates.
+- Semver7.8.5 im Capacitor-CLI-Unterbaum durch kompatibles7.8.6 ersetzen (GHSA-rfgr-cjwv-66j6). npm erzeugt Lockdaten samt Integrität; alle übrigen Paketdatensätze unverändert, keine neue Override-Regel oder Major-Migration. Reproduzierbares npm ci, tatsächliche CLI-Auflösung/Versionsbereiche, Capacitor-/tar/PostCSS-Verträge und npm audit ohne Befunde lokal bestanden.
+- Original Source49987051364/1 traf im Karten-Shard3/3 das unveränderte780s-Limit ohne fachlichen Assertionfehler; Shard2/3 bestand in456s. Einen vollständigen1024px-Light/Next-Fall(134.2s) zu2/3 verschieben und die1024-Zuordnung vereinfachen:9/10/5 statt9/9/6, alle24Profile,20Memoryzyklen,Concurrency undPflichtbudgets unverändert; kein zusätzlicher Job. VollständigeNativeRequalifikation amneuenHead erforderlich, nochkeinbelegterLaufzeitgewinn.
+
+## MID v0.9.85.620 · 2026-12-16 · Prognosedatenalter und Karten-Wiederanlauf absichern
+
+- Konsolidierter Data-Donor #1180: strikte Zeit- und räumliche Provenienz für gemeinsame Analysis-, Worker-, Core- und Fusion-Caches; fehlende oder nicht rekonstruierbare Zeitbasis bleibt unverifiziert.
+- Erwerbs-, Erzeugungs-, Modelllauf- und Gültigkeitszeiten bleiben getrennt. Bestehende Frischegrenzen und Wetterparameter, Missing-Data- und Warnsemantik bleiben unverändert.
+- GDPS-Kachelstatus an den aktuellen Verbraucher-Kontext binden; vorhandene Quellen und Bildpuffer erhalten. Fehlerstatus erst nach Bestätigung beider aktueller Komponenten löschen.
+- Keine neue Dependency, CI-Konfiguration, Datenautorität oder Veröffentlichungskette. Automatische Versionsspiegel nur über den bestehenden Installer.
+
+## MID v0.9.85.619 · 2026-12-16 · Unabhängige RUC-Publisher-Autorität qualifizieren
+
+- Aktivierungsfähiger, unveränderlicher Publisher-Signer-Pin bei ansonsten unverändertem Vertrag; keine allgemeine Main-Freigabe.
+- Originale Full-/Fast-Publikationen, unabhängiger GitHub-OIDC-Probe und Browser-/Altclient-Abnahme erfolgreich. D2-Originalkandidat unabhängig signatur- und feldgeprüft, noch keine D2-Produktionsautorität.
+
+## MID v0.9.85.618 · 2026-12-16 · Unabhängige RUC-Datenversorgung absichern
+
+- Exakt begrenztes statisches Bootstrap-Profil für den Data-Watchdog-Korrekturstand; ersetzt nur den überholten vorbereiteten Schedule-Kandidaten. Dynamischer Signer bleibt deaktiviert bis zur produktiven E2E-Abnahme.
+- Full/Fast-Originale 04 UTC, unabhängiger Installer/Proxy und Browser-Abnahme erfolgreich. Keine Absenkung von Aktualität, Herkunft, Rollback oder Release-Sicherheit.
+
+## MID v0.9.85.617 · 2026-12-16 · MID-Releases mit weniger doppelten Nebenprüfungen
+
+- Rein lesender PR-Cleaner: ein Runner und Stable-Checkout statt zwei. Bei Main-/Stable-Abstand WAIT ohne Intake-Artefakt oder Freigabesignal; echte fehlerhafte Ref-/Checkout-/Readback-Identitäten bleiben fail-closed.
+- Reine GitHub-PR-Titel- und Body-Änderungen ohne Basewechsel starten keinen Cleaner-Runner; jobbezogene Concurrency lässt echte PR-Prüfungen ungestört. Zielbranchwechsel und unklare Änderungen laufen weiterhin.
+- Keine App-Funktion, Sicherheitsautorität, meteorologische Prüfung, Source-/Installer-/Signer-/Consumer-/Deployment-/Stable-Gates oder Datenpublikation geändert. Offline 22/22 Tests; tatsächliche GitHub-Akzeptanz ausschließlich nach regulärer Gate-Abnahme.
+
+## MID v0.9.85.616 · 2026-12-15 · Datenpublisher-Autorisierung vorbereiten und Kartenprüfungen besser verteilen
+
+- Vier exakt geprüfte statische Publikationsprofile für bisherige und vorbereitete MID-Data-Workflows. Unabhängige, unveränderlich gepinnte GitHub-OIDC-Autorisierung als inaktiver Kandidat, ohne laufende Änderungen am Herausgeber oder Scheduler. Aktivierung erst nach produktiver statischer Qualifikation, tatsächlicher Owner-Freigabe und unabhängigen Originalproben.
+- Kartenmatrix: vollständig unveränderte 24 Desktop-Fälle, ein vollständiger Tausch zwischen Shards 1 und 3. Keine Budget-, Browser- oder Gate-Reduktion; tatsächlicher Zeitgewinn ungemessen.
+- Geschützte Gegenrelease nach Originalinstaller 49515866348/1: ausschließlich der Browser-State-Shard verwendet das bereits attestierte unveränderliche Systemimage in getrenntem nichtprivilegiertem Container; echte Host-/Engine-Qualifikation und sämtliche unabhängigen Signatur-, Consumer-, Regressions- und Deployment-Gates bleiben verpflichtend.
+- Strukturelle Korrektur des nachgeschalteten Signer-Snapshot-Transports: getrenntes 128-MiB-Ressourcenfenster und exakt größen-/digestgebundene sequenzielle Verifikation, unveränderte Web-/TAR-/Datei-/Signatur-/Consumer-/Deployment-Gates. Originalinstaller 49575470231/1 bleibt terminal fehlgeschlagen.
+
+## MID v0.9.85.615 · 2026-12-15 · Wetterdatenprüfungen gezielter und Release-Prüfungen schlanker ausführen
+
+- Beide Source-Originaldatenprüfungen verwenden einen gemeinsamen SHA-gebundenen Änderungsplaner. Nur die reine Änderung der genau bezeichneten vorhandenen regulären Watchdog-README ist von den beiden Originalproben ausgenommen; reale RUC-, Decoder-, Abhängigkeits- und Gate-Änderungen lösen weiterhin die vollständigen Prüfungen aus.
+- Der abschließende CI-Revisionsjob installiert keine redundanten Browser- und Python-Testlaufzeiten mehr. Alle zehn Regressionsteile, eigenständiger Build, Abhängigkeitsaudit, Worker-Syntax und Größenbudget bleiben verpflichtend.
+- Erstzulassung des Planers erzwingt beide Originalproben. Kein Wechsel der Datenproduzenten-, Signatur-, Consumer-, Deployment- oder Release-Autorität; keine verkürzte Postpromotion-Vollmatrix.
+
+## MID v0.9.85.614 · 2026-12-15 · Einheitlicher Betrieb der unabhängigen Wetterdatenversorgung
+
+- Aktive Daten-, Release- und Agentenverträge verweisen auf die native MID-Data-Produktion; frühere Staging-Angaben sind ausdrücklich historisch abgegrenzt.
+- Der Betriebs- und Verknüpfungsnachweis unterscheidet produktive Full-/Fast-Scheduler, unabhängige Publikation, Same-Origin-Leser, historische Artefakt-/Issuerprüfer, lesende Beobachtung und die gesonderte R2-Vorbereitung.
+- Die frühere Cloudflare-Watchdog-Anleitung bleibt vollständig als Historie erhalten und verweist vor neuen Betriebsaktionen auf den geprüften MID-Data-Weg. Die README beschreibt die getrennten tatsächlichen GitHub-Pages-Ziele und Cloudflare-Worker korrekt.
+- Keine Änderung an wissenschaftlichem Pipelinevertrag, Wetterwerten, Decoderlogik, Triggerfrequenzen, Datenbudgets oder Releasegates. Der konservative wissenschaftliche Fingerprint bleibt bytegeprüft gleich; neue Software- und ursprüngliche Datenproduzentenidentitäten bleiben getrennt. Nach Promotion erfolgt die tatsächliche Lese- und Kompatibilitätsnachabnahme, ohne ein älteres Siegel umzubenennen.
+
+## MID v0.9.85.613 · 2026-12-14 · Native Wetterdatenversorgung und zuverlässige Datenprüfung
+
+- Ein eigener MID-Client-User-Agent verhindert Cloudflare-Fehler 1010 bei der öffentlichen Python-Abnahme. Redirect-, Herkunfts-, Snapshot-, Frische- und Byteprüfungen bleiben verpflichtend.
+- Die Publisherbindung wechselt auf den regulär integrierten nativen MID-Data-Produzenten. Während des Übergangs bleibt ausschließlich die konkret bereits geprüfte alte Fast-Originalidentität bis zu ihrem unveränderten Vierstundenablauf zulässig. Jede alte und neue Proof benötigt ihre originale GitHub-Signatur.
+- Installer 49392855635/1 bestand Build, Signatur, zehn ausführende Consumer und produktive Worker-Umschaltung. Beide tatsächlichen Pages-Versuche scheiterten vor Deployment an HTTP 403/Cloudflare 1010. Stable und Katalog blieben auf .610.
+- Der unveränderte promovierte DWD-Verzeichnisselektor erhält eine getrennte, streng validierte JSON-Grenze im Datenpublisher. Diagnoseausgaben werden separat archiviert; wissenschaftliche Zulassungen bleiben unverändert.
+
+## MID v0.9.85.612 · 2026-12-14 · Unabhängige DWD-Datenversorgung sicher freischalten
+
+- Der unabhängige Cloudflare-Worker enthält das für strikte Redirect-Ablehnung erforderliche Kompatibilitätsflag fetch_redirect_error. Die bestehende Remote-Kompatibilitätsversion, alle anderen Flags und alle geschützten Prüf- und Rollbackschritte bleiben erhalten.
+- Installer 49376242214/1 für .611 stoppte im 0-Prozent-Smoke-Test vor der Pages-Veröffentlichung und stellte den Worker der .610 wieder her. Dieses Gegenrelease repinnt weder den Datenpublisher noch den wissenschaftlichen Decoder.
+
+## MID v0.9.85.611 · 2026-12-14 · DWD-Modelldaten unabhängig von App-Updates bereitstellen
+
+- Die versionierte Authority bindet den geprüften MID-Data-Publisher 93e01f1bb3316011626eb0f1709132647c450704. Der bestehende Installer prüft die Worker-Bindings, beide Same-Origin-Routen sowie unabhängige Full- und Fast-Daten, bevor GitHub Pages die App ohne eingebettete RUC-Daten veröffentlicht.
+- Originale DWD- und Issuer-Identitäten, vierstündige Laufzeitgrenze, native Achsen, Missing-Semantik und Rollback aus verifizierten Originalarchiven gelten weiter. Datenpublikation und App-Release verwenden getrennte Leases.
+
+## MID v0.9.85.610 · 2026-12-14 · Vollständige Wetterdatenläufe und Kartenprüfungen absichern
+
+- Original 49320771863/1 wurde nach 2400.009s mit deadline/SIGTERM während optionaler Felder beendet; kein Datenartefakt qualifiziert. Kernfrist 50 Minuten, Calculate-Job 55 Minuten, Prepare weiterhin 45 Minuten. Vollständigkeit, Quellen-, Python-/JS-/Codec- und Vier-Stunden-Frischegates bleiben erforderlich.
+- Geprüfter MID-Data-Publisher 83553ade19b6b9d8de30658f67bd1b19d2d11616 und dessen reale Browserzulassung im Quellspiegel konsistent vorbereitet; activationQualified=false und bestehender Betriebsmodus bleiben aktiv.
+- Tatsächliche .609-Promotion und Installerprofil a241273f6ec08b3d69c0efcc4c74813ed4f87379 dokumentiert. Historische Nachweise erhalten.
+- Originale Source49332000734/1 Karten1/3 erreichte780s nach zehn vollständigen Ansichten beim separaten Speicherprofil; vollständiges1440pxDark/Next-Profil(179.3s) nach freierGruppe3 verschoben. Alle24 Ansichten, beideDesigns,20Speicherzyklen, sämtlicheAssertions und13min/900000ms-Grenzen bleiben erhalten. Neue vollständige Source-/A-B-Abnahme erforderlich.
+- Original Source 49337209597: vollständiger nativer Lauf 15Z benötigte 937.05s; drei Läufe mit weiterhin höchstens zwei isolierten Prozessen benötigen mindestens zwei Wellen. Ausführungsfrist des originalen Drei-Lauf-Steps auf 35 Minuten wie die bestehende separate Codec-Abnahme, Source-Job auf 60 Minuten (35+15+8 Minuten Setup/Paketierung) kalibriert. Keine Änderung an Testzahl, Eingabedaten, Frische, Physik, Bytebudgets oder Freigabegates.
+- Push-Browserstart verwendet die vorhandene 45s-Kaltstartfrist von Search/Mountain/Dialog mit 2s-HTTP-Probe und getrennten Startstufen. Alle UI-/CDP-Wartefristen bleiben 12s und alle zwölf Interaktionsprofile bleiben Pflicht; zweimaliges Scheitern blockiert weiterhin.
+
+## MID v0.9.85.609 · 2026-12-14 · Worker-Version vor Veröffentlichung zuverlässig bestätigen
+
+- Begrenzte lesende Worker-Visibility-Barriere für den Originalfehler 49289628674/1 (Cloudflare 100146). Exakte Konto-/Worker-/Upload-ID-/Release-Tag-Bindung, zwei aufeinanderfolgende GETs, acht Reads/60 Sekunden maximal; keine Upload- oder Deployment-POST-Wiederholung.
+- Korrigierter Cutover-Installer samt Pfad-/Rollback-/Pages-Semantik übernommen; neuer exakter Profilhash a241273f6ec08b3d69c0efcc4c74813ed4f87379. Alle Signatur-, zehn Consumer-, Worker-, Pages-, Daten- und Promotionsgates bleiben erforderlich.
+- Tatsächliche installierte, nicht promovierte Main-Basis ca957d0899ccb6b84c7fff307e7b273b3c924361; Stable bleibt b9ec2e1413b58fe59d6aa17ae1b98e9100d47683. .608-Source/A-B/Build-Signatur/zehn Consumer sind historische Provenienz, keine .609-Abnahme.
+- Datenautorität bleibt activationQualified=false und der bestehende Betriebsmodus aktiv. Produktive Datenumschaltung benötigt eigene reale Full-/Fast-/Consumer-/Originalbytes-/Rollback-/Konkurrenzabnahme.
+
+## MID v0.9.85.608 · 2026-12-14 · Unabhängige Wetterdatenversorgung und schlankere Release-Zulassung
+
+- A+C+D: separates öffentliches MID-Data-Repository mit eigener Data-Pages-Lease, versionsunabhängigem ruc-schema-v1 und atomarem vollständigem latest.json auf SHA-256-gebundenen unveränderlichen Snapshots. Originale Runs, GRIB-/UTC-/Feld-/NoData-Semantik und verlustfreie Datenbytes bleiben erhalten.
+- Voll- und Fast-Lane verwenden promovierte wissenschaftliche Producer und Decoder. Die unabhängige native Fast-Signatur v2 ist auf das exakte Publisher-Commit, Repository, Workflow, Run/Attempt, Manifest und Decoder gebunden. Legacy-Vertrauen bleibt getrennt; unbekannte Autorität oder korrupte Bytes führen zu HOLD.
+- Versionierte Publisher-Autorität activationQualified=false. Keine produktive Umschaltung durch diesen Release. Reale Full-/Fast-Veröffentlichung, alte und neue Consumer, Überschneidung mit App-Releases sowie ursprünglicher Archiv-Rollback müssen vor der separaten Aktivierung nachgewiesen werden.
+- Bestehende Source-/Bot-/Installer-/Worker-/Pages-/Stable-/Katalog-Gates bleiben verbindlich. Vier Installer-Spiegel verwenden das bereits vorregistrierte exakte Profil. Im später qualifizierten Modus verbleiben keine RUC-Daten im App-Artefakt; aktive Endpunkte werden vor und nach dem App-Build unabhängig geprüft.
+- Bestehende Preprocess- und Watchdog-Trigger delegieren nur im qualifizierten Modus an den fest gepinnten Datenpublisher. Kein neuer Scheduler, App-Publisher, Secret, bezahlter Dienst oder breiter Repository-Zugriff.
+- Der ausgelieferte Worker prüft Fast-Chunkpfade relativ zum bereits fest zugelassenen Datenursprung. Dadurch werden gültige /MID-Data/fast/pages/-Objekte im unabhängigen Modus nicht mehr durch den geerbten /ruc/-Präfix abgewiesen. Fünf additive Prüfungen verwenden den echten ausgelieferten Worker, echte lokale RSA-Signaturen und den unveränderten nativen Binärdecoder: 7/73/25-Zeitachsen, Missing und echte Nullwerte, fremde Ursprünge, unsichere Pfade, korrupte Bytes sowie die Ablehnung von manuellem Hash-/R2-Ersatzvertrauen. Alle bisherigen Legacy-Gegenfälle bleiben erhalten. Dies ist lokale Vorqualifikation, keine produktive Fast- oder Aktivierungsabnahme.
+- Gemeinsame Integration auf tatsächlich promovierter v0.9.85.607 b9ec2e1413b58fe59d6aa17ae1b98e9100d47683. Originale A+C+D- und Workflow-Vorbereitung bleiben als Elternprovenienz erhalten; installierte Versionsspiegel und Buildartefakte werden nicht durch alte Vorbereitungsbäume ersetzt.
+- Der bestehende serielle Publisher verbindet Source- und erforderliche A/B-Abschlüsse zunächst rein lesend vor dem Bot-Schreibtoken. Tatsächlicher Source-Run und Attempt sowie neuester Source-Versuch bleiben bis zum letzten Preclaim-Fence gebunden. Keine zusätzliche Pipeline, kein Scheduler und keine Gate-Abschwächung.
+- Das reine Versionsziel löst keine Architektur-A/B-Matrix mehr aus; gemeinsame Zulässigkeitsprüfung und Workflowfilter stimmen überein. Architektur-, Build- und Transportänderungen einschließlich dieses Releases benötigen weiterhin vollständige Original-A/B- und ausführende Consumerabnahme. ECMWF reagiert nicht mehr auf sachfremde Workflow-Synchronisation; seine ursprünglichen Fachtests bleiben Pflicht.
+- Unabhängig erkannte Diagnose-Regressionsfälle des neuen A/B-Weckgrunds und der vorgezogenen Checkout-Reihenfolge sind korrigiert: echte Source-Identität separat authentifiziert, exakte historische/aktuelle Verbraucherprofile, unveränderte Akteursbindung und diagnostische Nichtautorität. Reale Nettoersparnis und P50/P95 bleiben bis produktiver Messung n/a.
+- Zwei unabhängige Reviewbefunde vor Source-Freigabe behoben: tatsächlicher Datenpublisher PR4 regulär nach 34 nativen Python-Tests auf db3d797a7f312df892778e274993fbfbc7185c18 gemergt, ursprüngliche Pages-Archive explizit zwei Tage erhalten; Worker-Metadaten des unabhängigen Ursprungs lehnen Weiterleitungen und abweichende endgültige URLs vor dem Lesen ab, ohne Legacy-Semantik zu verändern. Tatsächlicher No-Budget-Transport, budgetierter Pfad und alter Proxy sind durch fünf ausführende Gegenproben abgedeckt. Aktivierungsautorität bleibt false.
+- Native Draft-QA deckte eine ungeschützte Shell-Expansion im unveränderten Legacy-Standardfall des Watchdogs auf. Default/unset und leer bleiben nun ausdrücklich Legacy, auch unter set -u; die tatsächliche Bash-Regression prüft beide Zustände, Main/Stable-Drift und ungültige SHA weiterhin strikt. Ursprünglicher Fehlbefund bleibt erhalten; neuer exakter Kopf benötigt vollständige neue native Abnahme.
+- Die vollständige native A/B-Matrix 49259645799/1 erkannte zwei weitere veraltete positive Katalog-Fixtures: Synoptik-/Kartenkomponententests lieferten nur einen Teilbaum ohne reales äußeres mid.dwd.ruc.grid.v2-Schema. Beide Originalfehler lokal reproduziert, ausschließlich diese positiven Fixture-Metadaten ergänzt. Alle wissenschaftlichen Horizont-/Zyklus-, Missing-/Null-, Integritäts-, Cache-/Offline- und Lifecycle-Gegenproben bleiben erhalten; Produktionsdecoder und Schemaablehnung unverändert. Der korrigierte genaue Head benötigt frische vollständige native QA.
+
+## MID v0.9.85.607 · 2026-12-13 · Klare Herkunft gefühlter Temperaturen und aktualisierte Release-Werkzeuge
+
+- Die gesicherten Fach- und Infrastruktur-Donoren sind selektiv auf die tatsächliche promovierte .606 integriert. Zwei bestehende Testverträge, vollständige native Browserbelege und gezielte Reviewkorrekturen werden gemeinsam qualifiziert. Kein älterer Gesamtbaum ersetzt neuere Releasekorrekturen; historische fehlgeschlagene Kandidaten bleiben als solche dokumentiert.
+- Current prüft ursprüngliche numerische Eingaben, Wind-Einheit, Tagstatus, Höhe, UTCI-Anwendungsbereich und verfügbare Feldzeiten. Der kleine Raw-Time-Guard prüft vollständige Zeitform, Kalender- und Uhrzeit-/Offsetbereiche vor der bisherigen Zeitkonvertierung. Der gemeinsame Parser und seine Zeitzonenbehandlung bleiben unverändert. Die ausgewiesene Zeitspanne von höchstens 30 Minuten ist eine MID-Zulassungsregel, kein Beleg synchroner Messungen oder vollständiger Mischbeitragsprovenienz.
+- uv_index wird in den vorhandenen Current-Abfragen des kanonischen Client- und Worker-Fragments ergänzt; erzeugte Wetter-/Worker-Aggregate bleiben an die Fragmente gebunden. Es gibt keinen zusätzlichen Request und keine neue Cacheidentität. Alte Antworten ohne UVI bleiben lesbar; ohne ausreichende Eingänge wird kein lokaler UTCI aus erfundenen Nullwerten berechnet.
+- ShortTerm erhält die Methodenkennung über Builder, bestehende Temperatur-Plausibilisierung und ForecastCockpit. UVI wird aus einer exakten gültigen Stundenstütze oder zwei unmittelbaren gültigen Stützen gleicher nichtleerer Quellenkennung mit höchstens einer Stunde Abstand verwendet. Lückenfüllung von nur einer Seite, Extrapolation und Quellenwechsel liefern keinen UVI-Ersatz. Nach gescheiterter UTCI-Ableitung wird weder ein alter UTCI noch Lufttemperatur plus alter Apparent-Abstand als neuer UTCI ausgegeben. Ein endlicher Anbieter-/Legacywert bleibt nur bei exakter Zeitpassung und unveränderten thermischen Feldern mit seiner vorhandenen Kennung erhalten.
+- Der gemeinsame UTCI-Kernel, Polynom, Dampfdruckformel, Belastungsschwellen und Strahlungsnäherung bleiben unverändert. Current ist modellbasiert; UVI bleibt eine Strahlungsnäherung. Laut Providerdefinition ist stündlicher UVI rückwärts über die vorhergehende Stunde gemittelt. Passende Gültigkeitszeiten beweisen keine gleichen physikalischen Mittelungsintervalle; gleiche weatherSourceId beweist keinen gemeinsamen Modelllauf. Bereits vor diesem Consumer in Zahlen verwandeltes Missing, vollständige Feld-/Lauf-/Intervallprovenienz, bekannte UVI-/Höhenannahmen und empirische Validierung bleiben Restscope von #1045. Keine zusätzliche Extremwertglättung, Prognosegüte- oder Performancezusage.
+- Infrastruktur zu #1111: setup-node 7.2.0 wird exakt auf 8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce gepinnt; 133 Pinwechsel in 57 Workflow-/Referenzdateien samt Sync-, Policy- und Regressionspflege bilden den ursprünglichen 66-Pfad-Donor. Die vier Kandidaten-Installerreferenzen entsprechen dem auf .606 im Dispatcher bereits vorregistrierten Profil 276f70cdf8e02c58b58a34c70200ca8b162cfeaf; der tatsächlich aktive Installer der .606 hatte noch Blob be39a205c29eef23481544b38c9b2534be924955. Source-/A-B-Browseruploads sind zusätzliche, gesondert geprüfte Workflowänderungen. Der MID-Node-Pin 22.23.5 sowie vorhandene Cache-, Berechtigungs-, Signatur-, Consumer- und Releasegrenzen bleiben erhalten.
+- Der begrenzte CLI-Fix erkennt die gh-2.106-Hilfeform --allow-escape-sequences[=true|false] ebenso wie die alte tatsächliche Flagdeklaration. Erwähnungen im Fließtext oder ähnliche Flag-Namen gelten nicht als Unterstützung. Numerische Jobbindung, ein exakter privater GET, unveränderte Ausgabe-Bytes, 20-Sekunden-Frist, Größenlimit und strikte UTF-8-Prüfung bleiben erhalten.
+- Die fünf vom geschützten Publisher geladenen Planermodule, das vollständige 1102er-Baseline-Inventar und alle ursprünglichen Test-/Shardzuordnungen bleiben bytegleich zur promovierten .606. Vier vollständige zusätzliche Prüfprogramme laufen über unbedingte statische Imports in vorhandenen Pflichtankern: Current-Caller über test-current-shortterm-temperature-consistency-095340.mjs (Core 1), Current-Query über test-openmeteo-update-audit-09540.mjs (Core 3), ShortTerm über test-cockpit-shortterm-insight-09171.mjs (Core 4), Browsermatrix über test-forecast-display-persistence-0985166.mjs (Heavy Browser State). Sämtliche alten Wrapperprüfungen und neuen Fälle bleiben erhalten; keine neue Hauptprogrammregistrierung. Der Artefaktwrapper liest und prüft alle sieben Originalausgaben; negative Mutationen sichern Importbindung, Leseschleife, Nichtleer- und PNG-Prüfung. Gepinnte Source-/A-B-Uploads erhalten sechs PNGs und results.json mit Run-/Attemptbindung. Jobzahl, Berechtigungen, Zeitlimits und Budgets bleiben unverändert; tatsächliche vollständige Browserfälle und Laufzeiten sind nativ zu belegen.
+- Die bestehenden Design- und Current-Quellenverträge prüfen den gemeinsamen Produktionsformatter gegen echte Null und fehlende/ungültige Werte sowie die tatsächlichen benannten Laufzeitimporte und den Current-Caller einschließlich Raw-Zeitguard und Providerzeitzone. Alle übrigen Anforderungen bleiben erhalten. Historische Fehlversuche und lokal gezielte Gegenprüfungen sind extern SHA-/Tree-gebunden dokumentiert; vollständige native Qualifikation des konsolidierten Remote-Nachfolgers bleibt erforderlich.
+- Reviewkorrektur am echten ShortTerm-Builder: Eine optionale Quarter-Eigenschaft fällt nur bei tatsächlicher Abwesenheit auf den Stundenwert zurück. Explizit ungültige Temperatur-, Feuchte-, Wind- und Wolkenwerte bleiben vor Zulassung und in der Anzeige fehlend. Der Minute15-Finalizer materialisiert fehlende cloud/lowCloud nicht bei fremden Feldänderungen. Die verhaltensbasierte Pflichtprüfung enthält 166 Fälle einschließlich der sieben bisherigen SSR-Fälle, der tatsächlichen Mapper-/Finalizer-/Builder-Kette, echter Nullwerte und unabhängig erhaltener Böen. Apparent-Guards werden auf ihre konkrete Funktion begrenzt; die gemischte Browserfixture verlangt exakt drei Teilpfade.
+- Letzter begrenzter Consumer-Anschluss: aggregateProfileHour nimmt Böen ausschließlich über den bestehenden strengen validForecastWindValue-Validator in das Maximum auf. Eine vollständig fehlende Reihe bleibt NaN, bekannte Null und ungerundete gültige Spitzen bleiben erhalten. Das originale Stunden-Tooltip-JSX ruft Oktas-Formatter nur bei tatsächlicher endlicher Bewölkung im Bereich 0…100 % auf und hält UVI sowie Sonnenscheindauer unabhängig sichtbar. Der vorhandene Pflichtverifier erhält 20 zusätzliche echte Builder-/Profil-/Tooltipfälle und umfasst damit 186 Fälle; alle vorherigen 166 bleiben erhalten. Keine neue Registrierung, keine Änderung des gemeinsamen Validators, des Stundenmappers, der fünf Planermodule oder von Budgets.
+- Abschließende Testkorrekturen erhalten alle bisherigen Fälle: Der Current-Harness extrahiert 14 Bindings in tatsächlicher Quellreihenfolge und weist explizite nachträgliche Writes beziehungsweise bekannte Mutation-/Aliasformen konservativ zurück. Unabhängige vollständige Feldsätze schützen Current (22), Minutely (7), Hourly (26) und Daily (19) auch vor gemeinsamem Feldverlust in Client und Worker. Der vorhandene Skybar-Test trennt explizites Missing vom tatsächlich abwesenden optionalen Feld und prüft beide Wege. Browserberichte binden den realen Git-Checkout, PR-Quellhead und Ereignis-SHA; gültige Draft-, synthetische Merge-, Dispatch-, Push- und Zeitplan-Kontexte bleiben getrennt. Negativproben erkennen falsche Metadaten und fehlende Pflichtausgaben. Keine allgemeine JavaScript-Sideeffect-Analyse und keine eigenständige Signatur-, Reuse- oder Releasefreigabe durch Berichtsfelder.
+- Die abschließende Berichtskorrektur unterstützt die vorhandenen täglichen und wöchentlichen Prüfläufe bei unverändertem Checkout-/Ereignisabgleich. Konkrete Fehler-Matcher verhindern, dass fremde Git-/Einrichtungsfehler als erfolgreiche Negativprobe gelten. Die Ereignisdatei wird am selben nur lesend geöffneten Handle vor und nach einem tatsächlich begrenzten Lesevorgang geprüft; überschrittene Grenzen und Größenänderungen werden zurückgewiesen. Bisherige Driftgrenzen, alle 24 Browserprofile mit 168 Zuständen und sieben Originalausgaben sowie Job-, Workflow- und Releasebudgets bleiben unverändert. Der Skybar-Fallback verwendet einen eindeutigen Testwert; Worker-Queryfehler bleiben außerhalb des produktiven Catch sichtbar.
+- Der nachträgliche Review deckte im echten ShortTerm-Builder einen verbliebenen Böenfallback auf. Die vorhandene strenge Quarter-Feldzulassung gilt nun auch für gust; explizit ungültige Werte bleiben Missing, nur abwesende optionale Felder nutzen die Stundenböe. Der bestehende Skybar-Vertrag schützt fehlende und abwesende Böen, einen eigenen gültigen Stundenfallback, ungültige Rohdatentypen und echte Nullwerte. Die Kurzfrist-Browserprüfung schließt ihre Ressourcen auch bei Startfehlern und erfasst Fehler aus der Browserkonsole. Der historische ShortTerm-Donorumfang ist vom gesamten kombinierten PR getrennt beschrieben. Alle Browserprofile und Zustände, Testregistrierung, Budgets sowie geschützte Releasegates bleiben erhalten; die native Qualifikation des tatsächlichen Folgeheads ist weiterhin erforderlich.
+- Zweiter Vollreview: Der echte ShortTerm-Strip erhält sieben additive SSR-Fälle im bestehenden Pflichtverifier (193 statt 186; alle alten Fälle erhalten), einschließlich einer fehlenden Viertelstunde neben bekannten Stundenwerten. Die Browsermatrix prüft fehlende Stripwerte ausdrücklich. Die Vite-Wurzel ist an den Repositorypfad gebunden, Playwright folgt der vorhandenen begrenzten CLI-/Versionskonvention des Browser-Bootstraps, und jede fremde Ressource wird anhand der tatsächlichen Origin erfasst und abgewiesen. Keine neue Dependency, kein behaupteter Playwright-Lockfileeintrag und keine Änderung von Registry, geschützten Planern, Workflowgrenzen oder Budgets. Vollständige native Neuqualifikation des korrigierten Quellheads bleibt erforderlich.
+- Vollreview am Draft: Die reale Stundenaggregation verdeckte spätere apparent-/apparentKind-Zustände einer Stunde hinter dem ersten Punkt. Die Gefühlstemperaturkurve und die zugehörigen thermischen Bänder verwenden deshalb die vorhandenen finalisierten Kurzfristintervalle mit erhaltener Methoden-/Missing-Segmentierung; Skala und Legende folgen dieser Reihe. Tatsächliche Start-/Endepochen begrenzen auch verkürzte Übergangsintervalle. Die bestehende stündliche Niederschlags-, Wind-, Gefahren- und Punktwertdarstellung bleibt erhalten. Zusätzliche reale Builder-/Renderer-Gegenfälle ergänzen vorhandene Pflichtprüfungen; sämtliche bisherigen Fälle, UTCI-Kernel und Domänen, Registry, Planer und Budgets bleiben unverändert. Exakte lokale und native Ausführungsnachweise werden am tatsächlichen Kandidatenhead separat gebunden.
+- Native Source 49152831805/1 reached the unchanged 780 s limit in map group 2/3 after nine successful complete cases; group 3/3 completed its four cases in 409 s. Move the entire 1440 px dark/classic case 2→3, retaining all 24 exact profiles once, every browser-case/product assertion, browser engine/concurrency, 20 memory cycles and all existing time limits. Partition-contract assertions were updated to require that exact transfer and the complete case union. New exact-head native qualification is mandatory; no blind retry or timeout increase.
+- Native A/B run 49154806573/1 exposed independent global/attempt updated_at values (20:05:32Z and 20:05:33Z) after all 25 jobs passed. The premerge and post-promotion association verifiers now preserve both original canonical timestamps, require each record’s causal interval and identical run/start/source/workflow/attempt identity, and retain every original job, archive, byte, review, signature and claim gate. No timestamp rewriting, tolerance window, replay, claim or merge authority is introduced. Original native metadata, positive and adversarial regression cases document the corrected API interpretation. The Source qualification must bind the new exact head.
+- Der nachträgliche Review 4906268343 deckte eine zuvor nur mittelbar erzwungene Grenze auf. Beide nativen Zulassungspfade verlangen nun ausdrücklich, dass die Anlagezeit des Attempt-Datensatzes nicht nach der ursprünglichen globalen Abschlusszeit liegt. Unterschiedliche kanonische updated_at-Werte bleiben unverändert zulässig. Zwei präzise negative Gegenfälle reproduzierten die Lücke vor der Korrektur; zwei positive Grenzfälle schützen die zulässige Gleichheit der Anlage- und globalen Abschlusszeit. Der erfolgreiche Source 49164105534/1 bleibt historische Evidenz; Publisher 49166221583/1 hielt vor Reservierung/Merge am offenen Reviewthread. Keine Wiederholung dieses Publishers oder Claims; vollständige neue native Abnahme des direkten Folgeheads ist erforderlich.
+
 ## MID v0.9.85.606 · 2026-12-12 · Verlässlichere Extremwetterkarten und klare Datenverfügbarkeit
 
 - Selektiver Stable-Transfer des Karten-Donors #1173, HEAD fbb0271a1f831684564ec78d9a045f65d774e757, Tree a2a2879e20533f62d5880d5a28722d766c1cbb94, exakt 13 Pfade auf .605. Modellwerte, Wahrscheinlichkeits- und Zulassungsschwellen bleiben erhalten.

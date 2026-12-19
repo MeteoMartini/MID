@@ -19,8 +19,12 @@ assert.ok(!cockpit.includes("Init ${formatCockpitModelRunTime(row.initialisation
 
 for(const token of [
  "const visibleTemperatureExtreme=(kind:'max'|'min')=>",
- "temperatureExtremes=[visibleTemperatureExtreme('max'),visibleTemperatureExtreme('min')]",
- "label:`${Math.round(item.point.temperature)}°`",
+ "temperatureExtremes=[visibleTemperatureExtreme('max'),visibleTemperatureExtreme('min')].filter((item):item is NonNullable<typeof item>=>Boolean(item))",
+ // Nur endliche Kurvenpunkte dürfen ein Extrem bilden; der gemeinsame Formatter bewahrt NoData.
+ "import {formatWeatherValue} from './weatherValueFormat'",
+ "const candidates=temperatureCurvePoints.filter(item=>Number.isFinite(item.point.temperature)&&Number.isFinite(item.x)&&Number.isFinite(item.tempY));if(!candidates.length)return undefined",
+ "const item=candidates.reduce(",
+ "label:`${formatWeatherValue(item.point.temperature,'temperature','overview')}°`",
  "Maximum':'Minimum'} im 24-Stunden-Fenster"
 ])assert.ok(cockpit.includes(token),`24-h-Extremvertrag fehlt: ${token}`);
 assert.ok(!cockpit.includes("label:`T${kind}"),'Tmax/Tmin-Präfix darf nicht mehr direkt an der Kurve stehen.');
@@ -33,7 +37,7 @@ for(const token of [
  'Schneehöhe ist das Optimierungskriterium',
  'Kumulierter Schneefall wird separat zusätzlich ausgewiesen',
  "labelText={mode==='fixed'||analysis.snowDepthIncluded?'Schneelage':'Schneefall'}",
- 'Schneefall Σ ${number(active.summary.snowfallTotal)} cm',
+ "Schneefall Σ ${formatWeatherAmount(active.summary.snowfallTotal,'snowfall')}",
  'Ø Tagesmax.-Schneehöhe (Stundenwerte)',
  'Schneehöhe: Mittel der stündlich ermittelten Tagesmaxima, modelliert; kein kontinuierliches Maximum.',
  'Feste API-Zeitbasis, kein historischer Sommerzeitwechsel.',
@@ -42,7 +46,7 @@ for(const token of [
 ])assert.ok(panel.includes(token),`Reisewetter-Schneelagevertrag fehlt: ${token}`);
 assert.ok(travel.includes("case'snow':return (summary.snowDepthMean??NaN)*5+(summary.snowCoverDaysExpected??NaN)*2;"),'Schneeoptimierung muss belegte Schneehöhe/Schneedeckendauer statt kumuliertem Schneefall bewerten; fehlende Eingaben bleiben unbekannt.');
 assert.ok(travel.includes('if(!unmet||!Number.isFinite(score))continue;'),'Unbelegte Schneepräferenz darf nicht als bewertbares Fenster gerankt werden.');
-assert.ok(travel.includes("if(Number.isFinite(summary.snowfallTotal))parts.push('Im Reisezeitraum ergibt sich zusätzlich rund '+Math.round(summary.snowfallTotal)+' cm Schnee.');"),'Kumulierter Schneefall muss bei belegtem Wert als Zusatzinformation erhalten bleiben; NoData bleibt unbekannt.');
+assert.ok(travel.includes("if(Number.isFinite(summary.snowfallTotal))parts.push('Im Reisezeitraum ergibt sich zusätzlich rund '+formatWeatherAmount(summary.snowfallTotal,'snowfall')+' Schnee.');"),'Kumulierter Schneefall muss bei belegtem Wert als Zusatzinformation erhalten bleiben; NoData bleibt unbekannt.');
 
 const pkg=JSON.parse(pkgText),baseline=JSON.parse(baselineText),test='scripts/test-model-init-window-extrema-travel-snow-09765.mjs';
 assert.equal(baseline.releaseVersion,pkg.version,'Baseline- und Paketversion müssen übereinstimmen.');

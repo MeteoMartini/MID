@@ -1,4 +1,140 @@
+## .634 – vorbereitete eigenständige Inventar-Recovery
+
+Der ursprüngliche Installer50343795849/1 bleibt unverändert FAILURE; kein Replay und kein Erstatten verbrauchter Claims. PR1258 ergänzt feste Diagnosecodes und die eigenständig ownergebundene .634-Zulassung. Exakter Originalfehler Core3job155303946691 vor Consumerquittung und Regression; Signer und neun andere Consumer erfolgreich, alle Deployments übersprungen. Das verworfene API-Payload und die konkrete Ursache sind unbekannt. Keine zusätzlichen API-Retries, Gate-Ausnahmen oder Ursachenheilung behaupten.
+
+Die historische .623-Zulassung bleibt separat erhalten. .634 prüft in zwei vollständigen Beobachtungen tatsächliche Main7fd5371b4c363fd1238b46fb357f511c05dc1d0f/Stable84d74c579c46a5733d7bf568a040bfd9335ac3f0, ursprünglichen PR1256/Head2e39b5df964d5415c4491915ec4cb46d6781eb64, Installer/Publisher/SourceAttempt1, vollständige23Jobs und unveränderte signierte Originalclaims. Eigenständiger inventory634-Ownerpin bindet PR1258, neuen Head/Tree und genau zehn Pfade; der historische Root3653db02335cc084b1bdc8ed254eab7b4e206c9d wird abgewiesen. Die unveränderten promovierten A/B-Ausführungsjobs sind anhand ihres tatsächlichen .633-Suffixdigests qualifiziert, nicht durch Gate-Entfernung.
+
+Vor Aktivierung bleiben unabhängige Owner-Root-Prüfung, erforderliche persönliche native Freigabe, vollständige frische Source-/Review-/A/B-/Signer-/zehnConsumer-/Regressions-/Worker-/Pages-/Daten-/Stable-/Kataloggates verbindlich. Dokumentation, lokale Tests und ein Pin-Entwurf erteilen keine Autorität. Kein zweiter Release-Train.
+
 # MID – parallele Vorbereitung von Release-Trains
+
+## Präzise Originaldaten-Zulassung und schlanker Revisionsabschluss
+
+Nach qualifizierter Promotion des Source-Planers verwenden Source-Core und die
+separate schreibgeschützte Native-Admission denselben Entscheidungsweg für
+Original-DWD-Daten. Beide vergleichen den exakten synthetischen Merge mit
+seinem SHA-geprüften ersten Elterncommit, verifizieren auch den PR-HEAD
+und werten das vollständige NUL-getrennte Raw-Git-Pfadinventar ohne
+Rename-Heuristik aus. Fehler, unlesbare Inventare und fehlende Identitäten
+sind HOLD, nie eine Nichtanwendbarkeit. Vor Abfrage des Planers erzwingen
+Änderungen am Planer, seinen Tests oder den Source-Gate-Spiegeln beide
+Originalproben (auch bei seiner Erstzulassung).
+Ausschließlich eine Änderung der vorhandenen regulären Datei
+`tools/ruc/cloudflare_schedule_watchdog/README.md` von Modus 100644 zu 100644
+ohne Löschung, Anlage, Typwechsel oder Umbenennung ist unter den bisherigen
+RUC-Pfaden als rein dokumentarisch ausgenommen. Andere RUC-Pfade sowie
+relevante Decoder-, Abhängigkeits-, Test- und Gate-Pfade bleiben verpflichtend.
+Der rein dokumentarische MID-Data-Betriebsvertrag ist, wie im früheren
+Pfadfilter, für sich kein wissenschaftlicher Laufzeitinput; seine separaten
+Publisher-/Consumer-/Provenienzprüfungen bleiben verpflichtend. Die
+ausführbaren Publisher-/Schemaverträge und der wissenschaftliche DWD-Vertrag
+triggern weiterhin beide Originalproben. Ein Fixture des vollständigen
+historischen PR-#1203-Pfadinventars prüft die tatsächlich beabsichtigte
+sachfremde Nichtanwendbarkeit und deren Aufhebung durch kritische Änderungen.
+Beide getrennten Drei-Lauf-Prüfungen samt Komposit-, Codec- und Konturprüfung
+bleiben bei Anwendbarkeit vollständig erhalten. Die übrigen Source-Tests,
+aggregierten Checks und alle nachgeschalteten Freigaben bleiben unverändert.
+
+Der CI-Revisionsabschluss (Job `ci` der regulären Code-Revision) akzeptiert
+weiterhin ausschließlich erfolgreiche SHA-gebundene Source-Auflösung und
+sämtliche zehn Pflichtshards. Da die dort nachgelagerten unabhängigen
+Build-, Worker-Syntax-, Dependency- und Budgetprüfungen keine Browser-
+oder Python-RUC-Testlaufzeit benutzen, wird nur deren erneutes Setup in
+diesem Abschlussjob entfernt. Alle Testlaufzeiten in den ausführenden
+Shards, Nightly, Performance und Spezialprüfungen bleiben unangetastet.
+Keine Umschaltung auf Attestierungs-Reconciliation und kein Test-Reuse
+ohne gesonderte echte native A/B- und Vertrauensketten-Abnahme.
+
+Vergleichsevidenz: Source 49475470496/1 (846 s und 811 s für die zwei
+Originalproben bei einer reinen Watchdog-README-Änderung); Revision
+49422119189/1 (separates Browser-/Python-Setup im Abschluss). Diese
+Bruttozeiten sind Referenzwerte, keine gemessenen Nettoeinsparungen.
+Vergleich nach Promotion kohortengleich und getrennt nach Runner-, Queue-,
+Setup-, Test- und Critical-Path-Zeit; fehlende Werte bleiben n/a.
+
+## Änderungsgebundene A/B-Qualifikation und ereignisgesteuerte Zulassung
+
+Die gemeinsame Source-/A/B-Zulassung ist Teil des bestehenden seriellen Publishers,
+kein zusätzlicher Publisher, Scheduler oder Releasepfad. Nach qualifizierter
+Promotion dieser Änderung dürfen sowohl das erfolgreiche originale Source-Gate
+als auch die erfolgreiche erforderliche A/B-Qualifikation denselben Publisher
+wecken. Er liest vor dem Bot-Token zweimal die exakten PR-/SHA-/Tree-/Ref-/Run-
+Inventare. Solange eine Voraussetzung läuft oder fehlt, entstehen weder ein
+Schreibtoken noch Claim, Merge oder Dispatch. Das zweite Abschlussereignis kann
+fortsetzen, ohne Source erneut auszuführen. Ein A/B-Ereignis übernimmt niemals
+die Source-Run-ID; Source und Attempt bleiben bis zur signierten Releaseidentität
+getrennt gebunden und werden vor dem ersten Claim erneut aktuell geprüft.
+
+`MID_RELEASE_TARGET.json` allein ist kein Architektur-/Build-/Transporteingriff.
+Seine Änderung löst deshalb nicht die vollständige A/B-Matrix aus. Das Target
+wird weiterhin durch die unveränderten Versions-, Source-, Transport- und
+Installerverträge geprüft. Das gemeinsame vollständige Pfadinventar in
+`protected-build-ab.mjs` und beiden Workflowspiegeln bleibt maßgeblich; entfernte,
+umbenannte oder kopierte Vertrauenskettpfade erfordern weiterhin A/B. Fehlende
+oder widersprüchliche Inventare sind keine Nichtanwendbarkeit. Ein bereits
+vorhandener A/B-Lauf darf auch bei anderem Scope nicht ignoriert werden.
+
+Alle originalen Source-, Review-, Sicherheits-, Signatur-, Artefakt-, Consumer-,
+Claim-, Deployment-, Stable- und Kataloggates sowie erforderliche vollständige
+A/B-Ausführungen bleiben erhalten. Die ursprüngliche Source-Recovery-Beobachtung
+bereits gemergter PRs bleibt eigenständig; A/B-Ereignisse starten sie nicht.
+Der bestehende create-only Claim und die serialisierte Publishergruppe schützen
+weiterhin vor Doppelstarts. Unabhängige Unit-/Telemetrieabschlüsse ändern keine
+Source-/A/B-Zulassung; deren Inventarmitgliedschaft und Attempts bleiben gebunden.
+
+Im geschützten Postqualifikationsjob `attest_source` dürfen die zwei bereits
+unabhängigen rein lesenden Source- und A/B-Beobachter für `workflow_run`
+gleichzeitig ausgeführt werden. Die exakten Host-/SHA-/Run-/Attempt- und
+Artefaktidentitäten, zwei getrennten Subject-Dateien und vollständigen
+unabhängigen Consumer bleiben unverändert. Der Source-Schritt wartet beide
+Prozesse ab und meldet Source-Fehler als Fehler; er speichert die getrennte
+A/B-Ausgabe und den Prozessstatus ausschließlich über den aktuellen
+Step-Output. Der nach Source-Signatur und -Upload bestehende A/B-Schritt
+akzeptiert nur Erfolg und genau eine vollständige `available=true/false`-Zeile
+im separaten temporären Output. Bei A/B-Fehler bleibt der nachweislich gültige
+Source-Beleg erhalten; A/B-Signatur und abhängige Jobs bleiben gesperrt.
+Historische Schrittnamen, Reihenfolge und erforderliche Outcomes für die
+Recheck-Provenienz bleiben erhalten. Manuelle Source-Beobachtung startet
+keinen A/B-Beobachter. Kein Cache, keine Wiederverwendung einer alten
+Qualifikation, keine zusätzliche Berechtigung und kein neuer Publisher.
+Vor operativer Abnahme echte native Source-/A/B-/Signer-/Consumer-/Claim-Gates
+und natürliche Zeitmessung einschließlich API-Fehlern und Runneraufwand.
+Die bereits unabhängigen GET-Gruppen des geschützten A/B-Beobachters und
+-Verbrauchers verwenden einen asynchronen Transport mit höchstens vier
+laufenden GitHub-GETs pro Prozess, identischen GET-Pfaden, Zeit-/Bytegrenzen
+und unveränderter Fail-closed-Fehlerbehandlung. Frische Grenzbeobachtungen,
+Artefaktdownloads, Sigstore-Verifikation und alle Identitätsprüfungen bleiben
+unverändert; insbesondere kein Cache, Retry oder Zusammenlegen von Attempts.
+
+Auch die geschützte Nachfolger-Queue-Ermittlung darf unveränderliche Target-GETs
+in begrenzten Vierergruppen überlappen. Alle GETs eines begonnenen Batches
+werden vollständig abgewartet; bei einem unaufgelösten Fehler wird die
+Ermittlung abgebrochen, keine weitere Gruppe begonnen und kein partieller
+Erfolg gemeldet. Die Produktion nutzt tatsächlich asynchrone GETs mit
+unverändertem Repository-/Token-Scope, Timeout und Byte-Limit. Nur ein natives
+passendes HTTP404-Signal in beiden Kanälen gilt als fehlendes Target. Die
+vollständigen erneuten Ref-/Queue-/PR-/Ancestry-Readbacks, Claim- und einmalige
+Ready-Prozedur sowie der bestehende Producer-Recheck bleiben unverändert.
+Keine Wiederverwendung einer Freigabe und kein Controller-only-Recheck.
+
+Die A/B-Pflichtmatrix bleibt bei zwei Armen und je zehn Slots, ohne andere
+Runner-Klasse, Testauslassung, Retry oder weitere Builds. Die bisherige
+achtfache Parallelitätsgrenze darf auf zwölf Standardrunner angehoben werden,
+sofern native Pflichtgates und natürliche Queue-/Runner-Messungen die
+Änderung bestätigen. Öffentliche Repositories mit Standardrunnern bleiben
+kostenfrei; zwölf liegt unter der dokumentierten kleinsten regulären
+Kontingentgrenze von zwanzig parallelen Jobs und belässt nominell acht
+Slots für unabhängige Arbeiten, garantiert aber keine Kontoverfügbarkeit.
+Original-A/B 50140734893/1, zwanzig Joblogs: 1215,390 s Matrix-Wandzeit;
+Replay derselben Laufzeiten ohne Queue-Latenz: 1189,725 s bei 8, 870,608 s bei 12.
+Das ist eine Simulation, kein gemessener Nettovorteil. Bei nicht belegtem
+Nutzen oder Daten-/App-Queue-Verdrängung erneut risikogerecht kalibrieren.
+
+Vor Promotion gilt die bisher promovierte Fassung. Historische und noch aktive
+Recovery-Identitäten behalten ihre jeweils exakten ursprünglichen Pins;
+Vorbereitungskandidaten ändern diese nicht. Historische Implementierungs- und
+Messgrenzen sowie die ursprüngliche Inventur:
+`docs/implementation/MID_RELEASE_WORKFLOW_LEAN_2026_12_14.md`.
 
 Diese Arbeitsregel gilt für vom Nutzer autorisierte Folge-Releases. Sie schafft keine neue autonome Aufgabe oder Berechtigung und ersetzt keine bestehenden Verträge.
 
@@ -100,3 +236,64 @@ Die vorhandenen Timing-/Backlogberichte werden nach natürlichen Releases inkrem
 Mindestens zehn natürliche vergleichbare Releases nach Transport, Lane, Scope/Gates und Runtimebedingungen klassifizieren. P50/P95 mit Stichprobengröße, Zeitraum, Quantildefinition und Originalbelegen ausweisen; vor hinreichender Kohorte nur vorläufige Werte, kein Langzeit-PASS. Recovery-/Fehl-/Retryläufe separat sichtbar halten, keine künstlichen Messreleases oder Zusatzbuilds. Vergleich zum Legacy-Verfahren nur bei belegter Vergleichbarkeit. #526 bleibt bis tatsächlicher Automatikabnahme, Messkohorte und allen weiteren Restscopes offen; unabhängige qualifizierte Produktreleases dürfen weiterlaufen.
 
 Bestehende Automationsaufträge sind nach jeder qualifizierten Promotion mit genau diesem Stand abzugleichen und exakt zurückzulesen. Keine neue Frequenz, Trigger, Rollen, Modelle, Umgebung, Kosten oder Rechte aus einer Vertragsfortschreibung. Die laufende Leit-Integration bleibt die einzige Koordination.
+
+
+## Independent public data publication (A + C + D, 13 December 2026)
+
+The independent data-only publication contract is defined in `MID_INDEPENDENT_DATA_PLANE_CONTRACT.md`. Its current operating and reference-audit procedure is `docs/implementation/MID_INDEPENDENT_DATA_OPERATIONS_2026_12_15.md`; historical staging evidence never overrides the promoted authority or live deployment state. Only after its native acceptance and promoted activation may independent RUC data use the separate `MeteoMartini/MID-Data` Pages target/lease, version `ruc-schema-v1` and immutable snapshot/pointer protocol. This mode supersedes the app-shell assembly, idle-Main and shared `mid-pages` requirements for data publication only; it creates no second application release train. Default/legacy and shadow mode retain existing app-site data preservation. No schema label, documentation update or configuration flag alone proves cutover, grants new access, or relaxes scientific, security, cost or release gates.
+
+## Eng begrenzte native Browser-Predeploy-Gegenrelease .616 (PR #1207)
+
+Der Originalinstaller 49515866348/1 ist für die nicht promovierte Main-Identität 08d036d9181660527096d81b0b5ec61491e495d5 am verpflichtenden Browser-Systemsetup gescheitert. Stable bleibt 377b6e473eb8f705292a1cec4048cfa436224362 (.615). Der unveränderte Self-heal klassifizierte unknown und wiederholte nichts. Nur der bestehende ownergeschützte Wartungs-Root darf nach tatsächlicher neuer PR-/HEAD-/Tree-/Blob-/Review-/Source-/A/B-Qualifikation und persönlicher Environment-Freigabe eine getrennte Gegenrelease für #1207 zulassen. Der ursprüngliche Merge, beide Claims, Dispatch, vollständige job-/step-gebundene Evidence und alle historischen Profile bleiben unverändert. Kein Ref-Rollback, kein verbrauchter Claim, kein neuer produktiver Train, kein neuer Publisher.
+
+Die ausschließlich in diesem Kandidaten geprüfte exakte Browser-Installer-Profilregistrierung behält den ursprünglichen vollständigen Jobgraphen, die Originalsignierung, alle zehn unabhängigen Consumer und sämtlichen vier Browser-Testwrapper bei. Die separate lesende native A/B-Vorabnahme führt nach independent owner pin auf dem tatsächlichen PR-Runner die Image-Attestierung, unveränderlichen Digest, echte Chromium- und WebKit-Starts auf schreibgeschütztem Quellstand und privater Kopie durch; sie ersetzt keine vollständige A/B-Matrix oder produktive Consumer-/Regressionsprüfung. Fehlende Systemabhängigkeiten im attestierten Image bleiben HOLD, keine unprivilegierte APT-Installation als Fallback. Nach tatsächlicher Installer- und Worker-/Pages-/Daten-Gate-Abnahme erst Stable/Katalog promoten. Die ursprüngliche Versionszielidentität .615→.616 ist unveröffentlicht; Draft reserviert keine Version.
+
+
+## Eng begrenzte native Signer-Predeploy-Gegenrelease .616
+
+Der unabhängig signierende Installer 49575470231/1 scheiterte auf Main `ac7368c82179ddd42027bf787d0705c14f22fe48` / Tree `020149374ad1e650c68f67e9a63f93a8bbabefd0` nach dem erfolgreichen Root 49569459829/1 für #1207. Stable .615 `377b6e473eb8f705292a1cec4048cfa436224362` bleibt unverändert. Die tatsächliche unabhängige Signatur und alle späteren Jobs blieben aus; die konsumierten Recovery-, Source- und Installer-Dispatch-Claims bleiben historisch unverändert. Das vollständige originale Snapshot-Archiv 16896454147 ist 41953332 Byte groß, 10292 Byte über der früheren Web-ZIP-Grenze. Das separate 128-MiB-Fenster gilt nur für den vollständigen Snapshot, mit exakt metadatenbegrenztem GET und unveränderter Datei-/TAR-/Digest-/Identitätsprüfung. Alle anderen Web-/A/B-/Security-/Release-Gates bleiben unverändert.
+
+Ausschließlich der bestehende unabhängig ownergeschützte Root kann einen neuen konkreten PR aus der exakt festgelegten Integrationszone `codex/v0.9.85.616-native-signer-predeploy-recovery` durch vollständigen PR-/HEAD-/Tree-/Blob-Pin und eigenständige Source-, A/B-, Review- und persönliche Environment-Freigabe autorisieren. Der Kandidat selbst, generische Drift-Ausnahme, frühere Owner-Freigabe, lokale Tests oder das read-only historische Beobachtungsergebnis gewähren keine Schreib-, Merge-, Claim-, Wiederholungs- oder Release-Autorität. Eine tatsächliche neue Recovery hat neue Claims und eine neue native Signatur; es wird genau der bestehende produktive .616-Train fortgeführt. Keine zweite Versionsreservierung, kein blindes Retry. Native CI, unabhängige Consumer, Worker/Pages-/Daten-Gates, Stable-Promotion und Katalog bleiben vollständig erforderlich.
+
+Die protected A/B-Prüfung liest zwei vollständige frische Signer-/Kandidaten-Grenzbeobachtungen vor und nach Payload-Abnahme (31 GETs je Grenze, keine Cache-Wiederverwendung veränderlicher Fakten). Die Einzelbeobachtung ist ausdrücklich keine Qualifikation. Die reale Browser-Isolationsprobe wird auch auf dem exakt gepinnten Signer-Gegenrelease-Pfad verlangt; Pflicht-Ausführungsjobs bleiben unverändert.
+
+
+## Exakte .623-Inventar-Gegenrelease
+
+Der ursprüngliche native Installer `50091752239/1` auf Main `8d6421155ac2abccd4d91b953c5f69eede736a46` / Tree `206bcfef53b80ef7c349c48f5f2e2762cbe0bcbd` scheiterte in den beiden ursprünglichen Core-Consumern `154440755495` und `154440755583` vor deren Regressionen an `MID_INSTALLER_REUSE_INVENTORY`. Stable bleibt die promovierte .622 `4da0832f6d341a9bf1cdba8609dcf317a4027bcc`. Build/Signer und die acht anderen Consumer, sämtliche ursprünglichen Claims, Logs und Artefakte bleiben erhalten. Die ursprünglichen API-Antworten wurden nicht gespeichert; zeitweilige Count-/Zeileninkonsistenz wird nicht als bewiesener Incident-Ursprung ausgegeben.
+
+Die enge Reparatur liest ausschließlich gültig typisierte Zeilendefizite an denselben fest gebundenen Jobs-/Artefakt-GET-Adressen maximal zweimal zusätzlich (1s/3s). Nach drei Antworten bleibt eine unvollständige Antwort unvollständig; die strengen Originalprüfer entscheiden weiter. Duplikate, ungültige IDs/Zählungen, Überschuss, fremde Endpunkte und Integritätsfehler erhalten keine Defizit-Ausnahme. Signatur, Digests, Chronologie, Provenienz, Payload, alle Regressionen und Deploymentgates bleiben erforderlich.
+
+Ausschließlich der bestehende ownergeschützte Wartungsroot darf die exakt auf #1231, Head/Tree/alle Dateiblobs, tatsächliche Main-/Stable-Basis, Originalrun und beide ursprünglichen Claims gebundene Gegenrelease zulassen. Persönliche native Environment-Freigabe, frische Source-Gates, vollständige unabhängige A/B-Abnahme und anschließend neuer unabhängiger Installer mit Signierung/zehn Consumern/Worker-/Pages-/Stable-/Kataloggates bleiben zwingend. Keine Wiederverwendung einer alten Freigabe, Reservation oder Dispatchmutation. Dieser Absatz schafft keine generische Recovery-, Retry- oder Autoritätsausnahme.
+
+### Technische Lastverteilung der Kartenpflichtprüfungen (Vorbereitung)
+Source `50157415163/1` meldete alle acht regulären Fälle in Gruppe 2 und 2/2 Tests erfolgreich nach 779,9 s, wurde jedoch am unveränderten 780-s-Schrittbudget als fehlgeschlagen gewertet; die anderen Gruppen benötigten 437,0/458,3 s. A/B `50151281686/1` meldete 25/25 grün, aber B3 benötigte 710,9 s. Dies ist kein Source-PASS und keine Timeout-Ausnahme. Zwei vollständige serielle Desktopfälle (1024/light/classic aus Gruppe 2, 1440/dark/classic aus Gruppe 3) werden in Gruppe 1 verschoben: 9/7/8 statt 7/8/9. Sämtliche 24 regulären Fälle, acht Surroundings, die separate vollständige 20-Zyklen-Probe, bestehende GPU-Parallelität, drei Shards und alle Budgets, Artefakt-/Attempt-/Gate-Prüfungen bleiben unverändert. Originalfälle und Fehler bleiben als Evidenz erhalten. Eine additive Laufzeitprojektion ist keine natürliche Messung; Nettovorteil und Stabilität müssen an der exakten neuen Kombination durch alle nativen Pflichtgates und natürliche Kohorten bestätigt werden. Keine zusätzliche Retry-Autorität.
+
+**Nachqualifikation derselben .626-Vorbereitung:** A/B 50167539313/1: alle sechs Kartenjobs PASS, Suite A1/A2/A3 694.9/377.7/375.8 s, B1/B2/B3 834.4/307.0/384.2 s. Der einzelne vollständige 1440/dark/classic Fall wird von Gruppe1 zurück nach Gruppe3 verschoben (140.6/164.9 s); 1024/light/classic bleibt in1. Neue Verteilung 8/7/9, additive Projektion A1/A3 554.3/516.4 s, B1/B3 669.5/549.1 s, keine natürliche Messung oder Erfolgsgarantie. Unveränderte vollständige Coverage, GPU-Parallelität, 20-Zyklen-Probe und Zeitbudgets. Original A/native-map Job154708929080 wurde nach Start der Pflichtregression 22:09:04Z um22:32:01Z abgebrochen, während B/native-map 338.2 s PASS meldete; Ursache mangels gestufter Live-Ausgabe nicht belegt. Native-Map führt exakt seine sieben bisherigen Imports in gleicher Reihenfolge und mit gleicher CI-Bedingung aus, liefert nur START/PASS-Zeitmarken; der geschützte Regression-Runner bleibt byteidentisch zur promovierten Basis. Keine Fehlerunterdrückung, Wiederholung, neue Autorität oder Budgetänderung; vollständige frische kombinierte Qualifikation am neuen Head erforderlich.
+
+
+### Verbindliche frühe Planner-Kompatibilität vor A/B und Source
+
+Die unabhängige geschützte A/B-Zulassung (`deriveExecutionExpectations`) bindet die fünf Planner-/Observer-Module bytegenau an den promovierten Workflow-Checkout. Vor neuer Draft-/A/B-Qualifikation und jeder Ready-Aktivierung müssen vorbereitende Änderungen an diesen Pfaden deshalb gegen tatsächliche Stable geprüft werden: `scripts/regression-suite.mjs`, `scripts/regression-shards.mjs`, `scripts/regression-execution.mjs`, `scripts/run-regressions.mjs`, `scripts/lib/regression-execution-observation.mjs`. Abweichungen sind HOLD für die normale Lane und erfordern einen getrennt autorisierten, unabhängigen Bootstrap-/Wartungspfad; kein Selbstvertrauen des Kandidaten, keine Gate-Ausnahme. Diagnose vom Original-Publisher 50183114671/1 (#5203) am Head f403e4f8f744494672a39cc5609c793de61256ae: Stable-Runner-Blob 3ef54876f7664f023510abbe67174b99c83c8b95, Kandidat/Synthetic 812c6bf56d6242d97fb6d2632f5334aa13f261a4. Diese Abweichung ist deterministisch unzulässig; der generische Originalfehler bleibt als solcher dokumentiert. Ein korrigierter neuer Head muss alle erforderlichen Gates frisch bestehen; kein Retry oder Erstatten früherer Claims. Die Regel begründet keine neue Ready-, Merge-, Recovery- oder Release-Autorität.
+
+### Diagnostik des bestehenden Source-Publishers
+
+Die bestehende lesende Fan-in-Vorprüfung unterscheidet den exakt identifizierten noch nicht freigegebenen Draft als `HOLD_DRAFT` von ungültigen PR-Identitäten (`HOLD_PR`) und weiterhin von fehlenden, laufenden oder fehlgeschlagenen Source-/A/B-Gates. Alle identischen Sperren und die zweimalige unabhängige Beobachtung bleiben erhalten. Ihre vorhandene Actions-Zusammenfassung zeigt ausschließlich feste Zustände und stellt klar, dass ein grüner Beobachtungslauf keine Veröffentlichung belegt. Auch eine bestandene Vorprüfung erteilt keine Claim-, Merge-, Dispatch-, Retry- oder Releasefreigabe. Keine Rohfehler oder ungeprüften API-/PR-Texte werden in die Zusammenfassung übernommen; ungültige oder widersprüchliche Ergebnisobjekte werden dort als `HOLD_UNVERIFIED` dargestellt. Die Ausgabe erfolgt vor den unveränderten Ready-Outputs und erzeugt weder einen weiteren Job noch einen Trigger oder Rechte.
+
+Die geschützte Source-Claim-Orchestrierung protokolliert ausschließlich feste, aus dem vertrauenswürdigen Checkout stammende START/PASS-Prüfstufen für Eingangsfence, A/B-Zulassung (initiales Inventar, Versuchsinventar, Originalpayload, erneuter Versuch und Abschlussinventar), Preclaim-Fence, Reservation und Postclaim-Fence. Ein generischer Fehler bleibt ein HOLD/Fehler; die letzte begonnene und abgeschlossene Stufe ist nur diagnostische Evidenz. Es werden keine Rohfehler, HTTP-Antworten, Tokens oder Artefaktinhalte protokolliert. Eine begonnene Reservation ohne PASS beweist ausdrücklich weder Abwesenheit noch Erfolg eines Claims; nur originale Ref-/Claim-Beobachtung entscheidet über die Wirkung. Alle unveränderten Identitäts-, Provenienz- und A/B-Prüfungen laufen in gleicher Reihenfolge, die einzelne Reservation und beide Fences bleiben erhalten. Keine neue Retry-, Merge-, Recovery- oder Freigabeautorität, keine Änderung von Rulesets oder Berechtigungen. Vor produktiver Übernahme sind frische Pflichtgates am tatsächlichen integrierten Nachfolgehead erforderlich.
+
+
+### .634: Vollständigen Kartenfall auf gemessen freie Gruppe verlagern
+
+Original-Source50333893552/1 am Head5d5aa84c21f8ae315f443855721badf176e95db9 scheiterte vor Merge: Job155268448648 erreichte2026-12-18T16:19:03Z das unveränderte13-Minuten-Schrittbudget. Acht von neun regulären Fällen waren PASS; der um16:16:32Z begonnene1440/dark/classic-Fall blieb unvollständig. Gruppe2 (155268448783) schloss sieben reguläre Fälle um16:13:31Z ab, Gruppe1 (155268448399) acht reguläre plus separate Memory-Probe um16:14:23Z. Genau der vollständige1440/dark/classic-Fall wechselt3→2:8/8/8 statt8/7/9. Die älteren .626-Messungen bleiben historische Evidenz; diese neue Verteilung muss frisch qualifiziert werden. Additive Laufzeitprojektionen sind kein gemessener Nettovorteil und keine Erfolgsgarantie.
+
+Alle24 regulären Kartenfälle, acht Umfeldfälle, separate vollständige20-Zyklen-Probe, bestehende GPU-Parallelität, drei Gruppen, Browser-Verifier, fünf Stable-Planner und sämtliche Assertions/Budgets bleiben unverändert. Die Korrektur vor Merge nutzt denselben Ready-PR mit neuem Fast-forward-Head und normalen vollständigen Source-/erforderlichen A/B-Gates. Keine erneute Queue-, Claim-, Producer-, Ready- oder Retry-Autorität; Originalfehler und konsumierter ursprünglicher Claim bleiben erhalten.
+
+
+### .638: Ganze Desktop-/Mobilpaare nach aktueller Source-Messung tauschen
+
+Original-Source `50506867763/1` am Head `3e45934349183424430cab911ea00aa0bc5ac3ce`, synthetischer Merge `7710673660573b48e565e2abbdc5f70d2c25d6c9`, blieb vor Merge rot: Gruppe 2 (Job `155842271548`) erreichte nach sieben vollständigen PASS-Fällen beim letzten `1440/dark/classic`-Fall das unveränderte 780-s-Schrittbudget. Die vollständigen Gruppen 1 (`155842271560`, einschließlich separater Speicherprobe) und 3 (`155842271760`) benötigten rund 660 s bzw. 438 s. Das ist keine fachliche Abnahme des unvollständigen Falls und kein Source-PASS.
+
+Die vollständigen `1024/dark/next` und `1024/dark/classic` wechseln 2→3 (126,4 + 135,3 s seriell); die vollständigen `390/dark/next` und `390/dark/classic` wechseln 3→2 (60,7 s als bestehendes Zweierbatch). 8/8/8 Kartenfälle bleiben erhalten, die acht Umfeldfälle verteilen sich 3/3/2. Die reine Fallzeit-Arithmetik verschiebt etwa 201 s von Gruppe 2 nach 3; Browserstarts, Umfeldprobe, gemeinsame Runnerlast und Laufstreuung sind darin nicht prognostiziert. Dies ist weder eine natürliche Nettomessung noch ein P50/P95-Nachweis. Frische vollständige Source-/A-B-/Installer-Abnahme und spätere vergleichbare natürliche Kohorten entscheiden.
+
+Alle 24 regulären Fälle, acht Umfeldfälle, vollständige separate 20-Zyklen-Probe in Gruppe 1, GPU-Parallelität (mobil 2, Desktop 1), drei Jobs, fünf geschützte Planner, Browser-Verifier, Assertions und Zeitbudgets bleiben erhalten. Nur die drei bestehenden Partitionsprüfungen folgen der neuen exakten Zuordnung; Inventar-, Negativ-, Snapshot- und Gateprüfungen bleiben verpflichtend. Derselbe bestehende Ready-PR erhält einen Fast-forward mit echten Änderungen; keine neue Queue-/Ready-/Claim-/Produceraktion, kein Retry des alten Heads und keine Änderung von Workflowspiegeln, Regeln, Rechten oder Datenautoritäten.

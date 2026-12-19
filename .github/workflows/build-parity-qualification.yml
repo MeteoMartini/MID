@@ -6,12 +6,28 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - tools/ci/review-halt-receipt.mjs
+      - tools/ci/review-halt-receipt.test.mjs
+      - tools/ci/review-halt-consumer.mjs
+      - tools/ci/review-halt-consumer.test.mjs
+      - tools/ci/publisher-gate-fanin.mjs
+      - tools/ci/publisher-gate-fanin.test.mjs
       - tools/ci/native-counterrelease-admission.mjs
       - tools/ci/native-counterrelease-admission.test.mjs
       - tools/ci/native-recovery-authority.mjs
       - tools/ci/native-recovery-authority.test.mjs
+      - tools/ci/consumed-source-recovery.test.mjs
+      - tools/ci/mid-merge-diagnostic.mjs
+      - tools/ci/mid-merge-diagnostic.test.mjs
       - tools/ci/native-repair-admission.mjs
+      - tools/ci/worker-counterrelease-admission.mjs
+      - tools/ci/worker-counterrelease-admission.test.mjs
+      - tools/ci/fixtures/installer-49289628674-1.json
+      - tools/ci/fixtures/installer-49376242214-1.json
+      - tools/ci/fixtures/installer-49392855635-1.json
       - tools/ci/native-repair-admission.test.mjs
+      - tools/ci/native-inventory-recovery.mjs
+      - tools/ci/native-inventory-recovery.test.mjs
       - tools/ci/protected-source-attestation.mjs
       - tools/ci/protected-source-attestation.test.mjs
       - tools/ci/build-once-ab.mjs
@@ -61,6 +77,17 @@ on:
       - tools/ci/build-transfer-observation.test.mjs
       - tools/ci/release-build-inputs.mjs
       - scripts/test-build-parity-0985377.mjs
+      - docs/evidence/independent-data-installer.patch
+      - docs/evidence/independent-data-cutover-installer.patch
+      - ci/github/staged/independent-data-cutover-install-mid.yml
+      - scripts/lib/cssRuleUsageDiagnostic.mjs
+      - tools/ci/css-original-sheet-capture.test.mjs
+      - tools/ci/independent-installer-profile.test.mjs
+      - tools/cloudflare/worker_version_readiness.mjs
+      - tools/cloudflare/worker_version_readiness.test.mjs
+      - tools/ci/fixtures/native-install-mid-before-worker-visibility.yml
+      - tools/ci/fixtures/native-install-mid-before-data-plane.yml
+      - tools/ci/fixtures/ab-attempt-time-49154806573.json
       - ci/github/workflows/build-parity-qualification.yml
       - .github/workflows/build-parity-qualification.yml
       - tools/ci/protected-build-ab.mjs
@@ -74,7 +101,6 @@ on:
       - .github/workflows/agent-source-release.yml
       - ci/github/workflows/attested-source-qualification.yml
       - .github/workflows/attested-source-qualification.yml
-      - MID_RELEASE_TARGET.json
       - tools/ci/cd-atomic-claim.mjs
       - tools/ci/git-native-shadow/build-transport-shadow.mjs
       - tools/ci/git-native-shadow/dispatch-identity-shadow.mjs
@@ -109,7 +135,11 @@ jobs:
   ab_base:
     name: Aktuelle geschützte A/B-Basis prüfen
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+      attestations: read
     steps:
       - name: Exakten lesenden Recovery-Prüfer laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -147,10 +177,10 @@ jobs:
             root_ref=chatgpt/v0.9.85.562-protected-recovery
             root_sha="$(gh api --hostname github.com --method GET "repos/$GITHUB_REPOSITORY/branches/$root_ref" --jq '.commit.sha')"
             [[ "$root_sha" =~ ^[a-f0-9]{40}$ ]]
-            for file in native-context.mjs native-candidate-pins.json; do
+            for file in native-git-transport.mjs native-ab-admission.mjs worker-context.mjs worker-candidate-pins.json; do
               gh api --hostname github.com --method GET "repos/$GITHUB_REPOSITORY/contents/tools/recovery/$file?ref=$root_sha" --jq '.content' | base64 --decode > "$recovery_dir/$file"
             done
-            MID_RECOVERY_ROOT_SHA="$root_sha" node "$recovery_dir/native-context.mjs" qa-admission
+            MID_RECOVERY_ROOT_SHA="$root_sha" node "$recovery_dir/worker-context.mjs" qa-admission
             node --test tools/ci/native-repair-admission.test.mjs
             node tools/ci/native-repair-admission.mjs
           else
@@ -165,6 +195,37 @@ jobs:
             test "$PR_BASE" = "$base"
             [[ "$PR_HEAD" =~ ^[a-f0-9]{40}$ ]]
             jq -e --arg base "$base" --arg head "$PR_HEAD" --arg sha "$GITHUB_SHA" '.sha==$sha and (.parents|length)==2 and .parents[0].sha==$base and .parents[1].sha==$head' <<< "$commit" >/dev/null
+            # BEGIN immutable planner compatibility (normal A/B lane)
+            if [ "$stable_base" = "$base" ]; then
+              # Same five byte identities checked independently by the protected
+              # premerge A/B consumer; no candidate execution or new permission.
+              test "$(git rev-parse --verify HEAD)" = "$GITHUB_SHA"
+              if ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+                git fetch --no-tags --depth=1 origin "$base"
+              fi
+              planner_paths=(
+                scripts/regression-suite.mjs
+                scripts/regression-shards.mjs
+                scripts/regression-execution.mjs
+                scripts/run-regressions.mjs
+                scripts/lib/regression-execution-observation.mjs
+              )
+              for planner_path in "${planner_paths[@]}"; do
+                planner_base="$(git ls-tree "$base" -- "$planner_path")"
+                planner_candidate="$(git ls-tree "$GITHUB_SHA" -- "$planner_path")"
+                IFS=$' \t' read -r base_mode base_type base_blob base_path <<< "$planner_base"
+                IFS=$' \t' read -r candidate_mode candidate_type candidate_blob candidate_path <<< "$planner_candidate"
+                if ! [[ "$base_mode" =~ ^100(644|755)$ && "$candidate_mode" =~ ^100(644|755)$ && "$base_type" = blob && "$candidate_type" = blob && "$base_blob" =~ ^[a-f0-9]{40}$ && "$candidate_blob" =~ ^[a-f0-9]{40}$ && "$base_path" = "$planner_path" && "$candidate_path" = "$planner_path" ]]; then
+                  echo "::error::MID_BUILD_AB_PLANNER_UNVERIFIED: $planner_path"
+                  exit 1
+                fi
+                if [ "$base_blob" != "$candidate_blob" ]; then
+                  echo "::error::MID_BUILD_AB_PLANNER_DRIFT: $planner_path — separate authorized bootstrap needed; no A/B matrix."
+                  exit 1
+                fi
+              done
+            fi
+            # END immutable planner compatibility (normal A/B lane)
           else
             test "$GITHUB_EVENT_NAME" = workflow_dispatch
             test "$GITHUB_REF" = refs/heads/main
@@ -174,6 +235,24 @@ jobs:
             expected="$base"; if [ "$branch" = mid-stable ]; then expected="$stable_base"; fi
             gh api --hostname github.com --method GET "repos/$GITHUB_REPOSITORY/branches/$branch" | jq -e --arg branch "$branch" --arg base "$expected" '.name==$branch and .protected==true and .commit.sha==$base' >/dev/null
           done
+
+      - name: Exakte read-only Browserisolierung auf nativem Runner qualifizieren
+        if: >-
+          github.event_name == 'pull_request' &&
+          (github.event.pull_request.number == 1207 ||
+          (github.event.pull_request.head.repo.full_name == 'MeteoMartini/MID' &&
+          github.event.pull_request.head.ref == 'codex/v0.9.85.616-native-signer-predeploy-recovery' &&
+          github.event.pull_request.base.sha == 'ac7368c82179ddd42027bf787d0705c14f22fe48' &&
+          github.event.pull_request.base.ref == 'main'))
+        timeout-minutes: 13
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MID_REGRESSION_SHARD: heavy-browser-state
+          MID_MAP_QA_SHARD: ''
+        run: |
+          set -euo pipefail
+          node --test tools/ci/installer-browser-isolation.test.mjs tools/recovery/predeploy-616-observe.test.mjs tools/ci/browser-predeploy-recovery.test.mjs
+          node scripts/run-installer-browser-state.mjs qualify
 
   independent_build:
     needs: ab_base
@@ -217,7 +296,7 @@ jobs:
           chown -- "$(id -u):$(id -g)" "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.git"
           git rev-parse --verify HEAD
       - name: Qualifizierte Node-Version laden
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
           package-manager-cache: false
@@ -304,7 +383,7 @@ jobs:
           chown -- "$(id -u):$(id -g)" "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.git"
           git rev-parse --verify HEAD
       - name: Qualifizierte Node-Version laden
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
           package-manager-cache: false
@@ -371,7 +450,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: 12
       matrix:
         slot: [map-1, map-2, map-3, native-map, browser-state, core-1, core-3, core-2, core-4, mountain-visual]
         arm: [a, b]
@@ -397,7 +476,7 @@ jobs:
           chown -- "$(id -u):$(id -g)" "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.git"
           git rev-parse --verify HEAD
       - name: Identisches Node bereitstellen
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
           package-manager-cache: false
@@ -502,6 +581,23 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: ShortTerm-UTCI-Browserbelege des exakten Versuchs sichern
+        if: ${{ always() && matrix.slot == 'browser-state' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-shortterm-utci-ab-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.arm }}
+          path: |
+            artifacts/shortterm-utci-browser/results.json
+            artifacts/shortterm-utci-browser/shortterm-390-dark-next-utci.png
+            artifacts/shortterm-utci-browser/shortterm-390-dark-next-provider.png
+            artifacts/shortterm-utci-browser/shortterm-390-dark-next-missing.png
+            artifacts/shortterm-utci-browser/shortterm-1024-light-classic-utci.png
+            artifacts/shortterm-utci-browser/shortterm-1024-light-classic-provider.png
+            artifacts/shortterm-utci-browser/shortterm-1024-light-classic-missing.png
+          if-no-files-found: error
+          retention-days: 7
+          include-hidden-files: false
+
   ab_acceptance:
     name: Alle zwanzig A/B-Ausführungen unabhängig vergleichen
     needs: [ab_regression, compare]
@@ -540,7 +636,7 @@ jobs:
           chown -- "$(id -u):$(id -g)" "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.git"
           git rev-parse --verify HEAD
       - name: Identisches Node bereitstellen
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
           package-manager-cache: false

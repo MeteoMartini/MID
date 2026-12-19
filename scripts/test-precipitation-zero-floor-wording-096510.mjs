@@ -18,7 +18,9 @@ const failures=[];
 const need=(area,text,token)=>{if(!text.includes(token))failures.push(`${area}: ${token}`)};
 const forbid=(area,text,pattern,label)=>{if(pattern.test(text))failures.push(`${area}: ${label}`)};
 
-need('Kurzfrist-PoP',shortTerm,'const shownProbability=shortTermVerifiedProbability(sourceProbability,signal.probability),utci=utciFromOutdoorState(');
+need('Kurzfrist-PoP',shortTerm,'shownProbability=shortTermVerifiedProbability(sourceProbability,signal.probability)');
+need('Kurzfrist-UTCI-Zulassung',shortTerm,'sourceStateAdmitted=admittedShortTermThermalState(rawThermalState)&&anchorsAdmitted');
+need('Kurzfrist-UTCI-Zulassung',shortTerm,'utci=sourceStateAdmitted?shortTermUtci(thermalState):null');
 need('Kurzfrist-PoP',shortTerm,'return eligible(source)&&eligible(value)?clampValue(Number(value),0,100):Number.NaN;');
 need('Kurzfrist-PoP',shortTerm,"{shortTermProbabilityLabel(point.probability)}");
 need('Kurzfrist-PoP',shortTerm,"{shortTermProbabilityLabel(selected.probability)}");

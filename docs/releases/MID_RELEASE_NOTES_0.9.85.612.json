@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "version": "0.9.85.612",
+  "date": "2026-12-14",
+  "title": "Unabhängige DWD-Datenversorgung sicher freischalten",
+  "external": [
+    "MID bezieht die DWD-Modelldaten über die separate Veröffentlichung MID-Data. Wetterdaten können unabhängig von App-Updates bereitstehen. Auch ältere App-Versionen erreichen die Daten über die bisherige Adresse."
+  ],
+  "internal": [
+    "Der unabhängige Cloudflare-Worker enthält das für strikte Redirect-Ablehnung erforderliche Kompatibilitätsflag fetch_redirect_error. Die bestehende Remote-Kompatibilitätsversion, alle anderen Flags und alle geschützten Prüf- und Rollbackschritte bleiben erhalten.",
+    "Installer 49376242214/1 für .611 stoppte im 0-Prozent-Smoke-Test vor der Pages-Veröffentlichung und stellte den Worker der .610 wieder her. Dieses Gegenrelease repinnt weder den Datenpublisher noch den wissenschaftlichen Decoder."
+  ],
+  "sourceOfTruth": [
+    "Verifizierte produktive Basis bleibt bis zur Gegenrelease-Promotion v0.9.85.610, Stable 720cbb39a3689ca87e307f170053fea8ffc1bde6. Der fehlgeschlagene installierte Main ist d989ce1450c3c14a9b09e0d77365e681ddd02c7e.",
+    "Die Umschaltung erfordert geschützte Recovery-Zulassung, erfolgreiche Source- und A/B-Prüfungen sowie den vollständigen Git-Tree-Installer mit Worker-, Pages-, Stable- und Katalog-Readback."
+  ]
+}

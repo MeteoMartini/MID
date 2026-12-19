@@ -1,3 +1,9 @@
+import {inventoryIncident,inventory634Incident,qualifyInventoryRecovery} from './native-inventory-recovery.mjs';
+import {targetCaptureIncident,qualifyTargetCaptureRecovery} from './target-capture-recovery.mjs';
+import {qualifySignerRecovery} from '../recovery/signer-616-observe.mjs';
+export {observeSignerCandidate} from '../recovery/signer-616-observe.mjs';
+import {qualifyBrowserRecovery,browserIncident} from './browser-predeploy-recovery.mjs';
+import {qualifyWorkerCounterrelease,workerIncident,independentWorkerIncident,independentPagesIncident} from './worker-counterrelease-admission.mjs';
 import {qualifyNativeCounterrelease,counterrelease} from './native-counterrelease-admission.mjs';
 // Read-only qualification admission for the single failed native cutover.
 // This grants no merge, dispatch, retry, claim or promotion authority.
@@ -14,11 +20,16 @@ export const originalJobs=Object.freeze([{"id": 150600729215, "name": "Release-Z
 export function verifyQualificationWorkflow(a,b){
  if(typeof a!=='string'||a!==b)fail('WORKFLOW_MIRRORS');
  const index=a.indexOf('  independent_build:');
- if(index<0||createHash('sha256').update(a.slice(index)).digest('hex')!=='5b1fac4471f6435b20bb07c6c14968b3023c8bb03ffe52848f6de3c84d789b52')fail('WORKFLOW_GATES');
+ if(index<0||!['5b1fac4471f6435b20bb07c6c14968b3023c8bb03ffe52848f6de3c84d789b52','47918dd058f526ec83537e2f3d70f14eacc0802a7497d055b4d1e7b234050755','6b3ce237894bc6a651e21dac3e8735fe1b6804fc9652fb0a59c93b8921000132'].includes(createHash('sha256').update(a.slice(index)).digest('hex')))fail('WORKFLOW_GATES');
  return true;
 }
 export async function qualifyNativeRepair({get,head,synthetic,prNumber,event}){
+ if(prNumber===inventoryIncident.pr||prNumber===inventory634Incident.pr)return qualifyInventoryRecovery({get,head,synthetic,prNumber,event});
+ if(prNumber===targetCaptureIncident.pr)return qualifyTargetCaptureRecovery({get,head,synthetic,prNumber,event});
+ if(prNumber===browserIncident.pr)return qualifyBrowserRecovery({get,head,synthetic,prNumber,event});
+ if(prNumber===workerIncident.pr||prNumber===independentWorkerIncident.pr||prNumber===independentPagesIncident.pr)return qualifyWorkerCounterrelease({get,head,synthetic,prNumber,event});
  if(prNumber===counterrelease.pr)return qualifyNativeCounterrelease({get,head,synthetic,prNumber,event});
+ if(Number.isSafeInteger(prNumber)&&prNumber>1207)return qualifySignerRecovery({get,head,synthetic,prNumber,event});
  if(typeof get!=='function'||!sha(head)||!sha(synthetic)||prNumber!==incident.pr||event!=='pull_request')fail('CONTEXT');
  const observe=async()=>{
   const [main,stable,pr,merge,run,jobs,claim,files]=await Promise.all([
@@ -46,13 +57,13 @@ export async function qualifyNativeRepair({get,head,synthetic,prNumber,event}){
  return {schema:'mid.native-repair-admission.v1',main:incident.main,stable:incident.stable,head,synthetic,qualificationOnly:true,releaseAuthorized:false,writeAuthorized:false};
 }
 export function nativeAdmissionError(error,prNumber){
- const message=error?.message;return /^MID_NATIVE_(?:REPAIR|COUNTERRELEASE)_[A-Z_]+$/.test(message??'')?message:(prNumber===counterrelease.pr?'MID_NATIVE_COUNTERRELEASE_UNVERIFIED':prefix+'UNVERIFIED');
+ const message=error?.message;return /^(?:MID_NATIVE_(?:REPAIR|COUNTERRELEASE|WORKER|BROWSER|TARGET_CAPTURE|INVENTORY)|MID_616_SIGNER)_[A-Z_]+$/.test(message??'')?message:(prNumber===counterrelease.pr?'MID_NATIVE_COUNTERRELEASE_UNVERIFIED':prefix+'UNVERIFIED');
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  try{
   if(process.env.GITHUB_REPOSITORY!==repo||process.env.GITHUB_REPOSITORY_ID!==String(rid))fail('HOST');
   verifyQualificationWorkflow(readFileSync('ci/github/workflows/build-parity-qualification.yml','utf8'),readFileSync('.github/workflows/build-parity-qualification.yml','utf8'));
-  const get=path=>JSON.parse(execFileSync('gh',['api','--hostname','github.com','--method','GET','repos/'+repo+'/'+path],{encoding:'utf8',timeout:20000,maxBuffer:4*1024*1024,stdio:['ignore','pipe','pipe']}));
+  const get=path=>JSON.parse(execFileSync('gh',['api','--hostname','github.com','--method','GET',...(/^pulls\/[1-9][0-9]*$/.test(path)?['--header','X-GitHub-Api-Version:2022-11-28']:[]),'repos/'+repo+'/'+path],{encoding:'utf8',timeout:20000,maxBuffer:4*1024*1024,stdio:['ignore','pipe','pipe']}));
   console.log(JSON.stringify(await qualifyNativeRepair({get,head:process.env.PR_HEAD,synthetic:process.env.GITHUB_SHA,prNumber:Number(process.env.PR_NUMBER),event:process.env.GITHUB_EVENT_NAME})));
  }catch(e){console.error(nativeAdmissionError(e,Number(process.env.PR_NUMBER)));process.exitCode=1;}
 }

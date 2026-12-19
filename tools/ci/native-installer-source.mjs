@@ -1,3 +1,4 @@
+import {constants,openSync,fstatSync,ftruncateSync,closeSync} from 'node:fs';
 // Actual installer source preparation for the typed Git transport. No authorization
 // is inferred from this materialization: the publisher and original installer gates
 // independently retain claim, signature, consumer, deployment and promotion duties.
@@ -39,7 +40,8 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
    if(JSON.parse(readFileSync('package.json','utf8')).version!==identity.version)fail('VERSION');
    mkdirSync('.mid',{recursive:true});if(lstatSync('.mid').isSymbolicLink()||!lstatSync('.mid').isDirectory())fail('METADATA_PATH');
    const path='.mid/release-identity.json';try{if(lstatSync(path).isSymbolicLink())fail('METADATA_PATH');}catch(e){if(e.code!=='ENOENT')throw e;}
-   writeFileSync(path,JSON.stringify(identity,null,2)+'\n',{mode:0o644});
+   const fd=openSync(path,constants.O_WRONLY|constants.O_CREAT|constants.O_NOFOLLOW|constants.O_NONBLOCK,0o644);
+   try{const stat=fstatSync(fd);if(!stat.isFile()||stat.nlink!==1)fail('METADATA_PATH');ftruncateSync(fd,0);writeFileSync(fd,JSON.stringify(identity,null,2)+'\n');}finally{closeSync(fd)}
    console.log('MID_NATIVE_INSTALLER_IDENTITY_PERSISTED');
   }else console.log(JSON.stringify(materializeNativeInstallerSource({identity,root:process.cwd(),target:'/tmp/mid-new'})));
  }catch(error){console.error(/^MID_NATIVE_INSTALLER_SOURCE_[A-Z_]+$/.test(error?.message??'')?error.message:'MID_NATIVE_INSTALLER_SOURCE_UNVERIFIED');process.exitCode=1;}

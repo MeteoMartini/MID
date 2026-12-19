@@ -164,9 +164,11 @@ async function selectedHour(page){
 
 async function measure(page){
  return page.locator('.cockpit-weather-profile .cockpit-meteogram-pro__canvas').evaluate(canvas=>{
-  const layer=canvas.querySelector('.cockpit-meteogram-pro__hitlayer'),svg=canvas.querySelector('.cockpit-meteogram-pro__svg'),bands=[...canvas.querySelectorAll('.thermal-feel-band')];
+  const layer=canvas.querySelector('.cockpit-meteogram-pro__hitlayer'),svg=canvas.querySelector('.cockpit-meteogram-pro__svg'),bands=[...canvas.querySelectorAll('.impact-band')];
   const rect=node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom}};
   const ownerAt=(x,y)=>document.elementFromPoint(x,y)?.closest('button[data-mid-profile-hour]')?.dataset.midProfileHour??null;
+  // Impact bands share the instant/hour selection cells. Thermal-feel intervals
+  // have a separate, forward-validity axis and must not be relabelled as hit cells.
   const layerBounds=rect(layer),viewBox=svg.viewBox.baseVal,screen=svg.getScreenCTM(),inverse=screen.inverse();
   const svgX=(x,y)=>new DOMPoint(x,y).matrixTransform(inverse).x;
   const points=[...layer.querySelectorAll(':scope > button')].map((button,index)=>{
@@ -203,7 +205,7 @@ export async function verifyProfileHitlayerInteraction({page,label='24-hour prof
   // CSS width. Compare every painted band and declared column in the common SVG
   // coordinate space, including the partial current-time anchor. The physical
   // pixel tolerance is unchanged; screen CTM only converts its units.
-  assert.ok(point.paintSvg.left>=point.canonical.left-svgTolerance&&point.paintSvg.right<=point.canonical.right+svgTolerance,`${label}: painted band remains in its canonical hour column (${point.title})`);
+  assert.ok(point.paintSvg.left>=point.canonical.left-svgTolerance&&point.paintSvg.right<=point.canonical.right+svgTolerance,`${label}: painted band remains in its canonical hour column (${point.title}): ${JSON.stringify({paintSvg:point.paintSvg,canonical:point.canonical,svgTolerance,paintTitle:point.paintTitle,bounds:point.bounds})}`);
   if(point.bounds.width>=2&&point.paint.width>=2){
    assert.equal(point.centerOwner,point.id,`${label}: the target center belongs to its own hour (${point.title})`);
    assert.equal(point.paintOwner,point.id,`${label}: the painted column center belongs to its own hour (${point.title})`);

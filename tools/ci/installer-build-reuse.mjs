@@ -6,9 +6,10 @@ import {createHash} from 'node:crypto';
 import {isDeepStrictEqual as same} from 'node:util';
 import {validateManifest} from './build-parity.mjs';
 import {INSTALLER_SIGNATURE_WORKFLOW,inspectInstallerSignatureEnvelope,inspectInstallerSignatureTimestamps,installerSignatureVerificationArgs} from './installer-signature-envelope.mjs';
-import {parseInstallerSourceSnapshot,installerBuildTimeWithinStep,canonicalInstallerApiTime} from './protected-installer-payload.mjs';
+import {parseInstallerSourceSnapshot,installerBuildTimeWithinStep,canonicalInstallerApiTime,INSTALLER_SNAPSHOT_MAX} from './protected-installer-payload.mjs';
 
 const REPO='MeteoMartini/MID',RID=1305110795;
+const ARTIFACT_LIMITS=Object.freeze({inputs:262144,build:2097152,payload:41943040,snapshot:INSTALLER_SNAPSHOT_MAX});
 export const INSTALLER_REUSE_WORKFLOW=INSTALLER_SIGNATURE_WORKFLOW;
 export const INSTALLER_REUSE_JOB='Installer-Build unabhängig prüfen und signieren';
 const SHA=/^[a-f0-9]{40}$/,HASH=/^[a-f0-9]{64}$/,VERSION=/^0(?:\.(?:0|[1-9]\d*)){3}$/;
@@ -53,8 +54,14 @@ export function installerEventSha(c){context(c);return Object.hasOwn(c,'eventSha
 export function installerSnapshotContext(c){context(c);return Object.hasOwn(c,'eventSha')?{eventSha:c.eventSha,releaseIdentity:c.releaseIdentity}:{packageSha:c.packageSha};}
 
 function completeInventory(v,field){
- const a=v?.[field];
- if(!pos(v?.total_count)||v.total_count>=100||!Array.isArray(a)||a.length!==v.total_count||new Set(a.map(x=>x?.id)).size!==a.length)fail('INVENTORY');
+ const kind=field==='jobs'?'JOBS':field==='artifacts'?'ARTIFACTS':null;
+ if(!kind)fail('INVENTORY_FIELD');
+ const a=v?.[field],code='INVENTORY_'+kind;
+ // Preserve every strict gate; report only fixed field/reason codes, never API data.
+ if(!pos(v?.total_count)||v.total_count>=100)fail(code+'_COUNT');
+ if(!Array.isArray(a))fail(code+'_ROWS');
+ if(a.length!==v.total_count)fail(code+'_COUNT_MISMATCH');
+ if(new Set(a.map(x=>x?.id)).size!==a.length)fail(code+'_DUPLICATE_ID');
  return a;
 }
 function successfulStep(job,name){
@@ -87,7 +94,7 @@ export function inspectInstallerBuildProducer({run,attempt,jobs,artifacts},c){
  const steps=INSTALLER_BUILD_STEPS.map(n=>successfulStep(job,n));
  for(let i=1;i<steps.length;i++)if(steps[i].number<=steps[i-1].number||Date.parse(steps[i].started_at)<Date.parse(steps[i-1].completed_at))fail('CORE_ORDER');
  const build=successfulStep(job,'Produktionsbuild und Worker-Syntax verifizieren');
- const names={inputs:['mid-installer-inputs','Unveränderliche Eingabeaufzeichnung übertragen',262144],build:['mid-installer-build','Unveränderlichen Buildbeleg übertragen',2097152],payload:['mid-installer-payload','Unveränderlichen Webpayload übertragen',41943040],snapshot:['mid-built','Unveränderlichen Snapshot übertragen',41943040]};
+ const names={inputs:['mid-installer-inputs','Unveränderliche Eingabeaufzeichnung übertragen',ARTIFACT_LIMITS.inputs],build:['mid-installer-build','Unveränderlichen Buildbeleg übertragen',ARTIFACT_LIMITS.build],payload:['mid-installer-payload','Unveränderlichen Webpayload übertragen',ARTIFACT_LIMITS.payload],snapshot:['mid-built','Unveränderlichen Snapshot übertragen',ARTIFACT_LIMITS.snapshot]};
  const inventory=completeInventory(artifacts,'artifacts'),selected={};
  if(new Set(inventory.map(a=>a.name)).size!==inventory.length)fail('ARTIFACTS');
  for(const [key,[prefix,stepName,max]] of Object.entries(names)){
@@ -152,7 +159,7 @@ export function validateInstallerBuildEvidence(r,now=Date.now()){
  const names={inputs:'mid-installer-inputs',build:'mid-installer-build',payload:'mid-installer-payload',snapshot:'mid-built'},ids=new Set();
  for(const [k,prefix] of Object.entries(names)){
   const a=o.artifacts[k];
-  if(!keys(a,'id,name,digest,size,createdAt,expiresAt')||!pos(a.id)||ids.has(a.id)||a.name!==prefix+'-'+r.context.runId+'-'+r.context.attempt||!matches(/^sha256:[a-f0-9]{64}$/,a.digest)||!pos(a.size)||a.size>41943040||!stamp(a.createdAt)||!stamp(a.expiresAt)||Date.parse(a.createdAt)>Date.parse(r.issuedAt)||Date.parse(a.expiresAt)<=now)fail('EVIDENCE_ARTIFACT');
+  if(!keys(a,'id,name,digest,size,createdAt,expiresAt')||!pos(a.id)||ids.has(a.id)||a.name!==prefix+'-'+r.context.runId+'-'+r.context.attempt||!matches(/^sha256:[a-f0-9]{64}$/,a.digest)||!pos(a.size)||a.size>ARTIFACT_LIMITS[k]||!stamp(a.createdAt)||!stamp(a.expiresAt)||Date.parse(a.createdAt)>Date.parse(r.issuedAt)||Date.parse(a.expiresAt)<=now)fail('EVIDENCE_ARTIFACT');
   ids.add(a.id);
  }
  return r;
@@ -180,19 +187,21 @@ export function compareInstallerConsumerInputs(evidence,inputs,inventory){
  const differences=['node','npm','platform','arch','image','environmentSha'].filter(k=>expected[k]!==inputs[k]);
  return {state:differences.length?'AUTHENTICATED_INPUTS_REQUIRE_FULL_BUILD':'AUTHENTICATED_INPUTS_MATCH',differences,releaseAuthorized:false,testResultsReused:false};
 }
-export async function collectInstallerBuildEvidence({context:c,get,download,decodeJsonArchive,verifyPayload,now=Date.now()}){
+export async function collectInstallerBuildEvidence({context:c,get,download,downloadSnapshot=download,decodeJsonArchive,verifyPayload,now=Date.now()}){
  context(c);const p='actions/runs/'+c.runId,ap=p+'/attempts/'+c.attempt;
  const snapshot=async()=>{const [run,attempt,jobs,artifacts]=await Promise.all([p,ap,ap+'/jobs?per_page=100',p+'/artifacts?per_page=100'].map(get));return {run,attempt,jobs,artifacts};};
- const before=await snapshot(),o=inspectInstallerBuildProducer(before,c),raw={};
- let total=0;
- for(const k of ['inputs','build','payload','snapshot']){
-  const a=o.artifacts[k],b=await download(a.id);
-  if(!Buffer.isBuffer(b)||b.length!==a.size||'sha256:'+hash(b)!==a.digest||(total+=b.length)>85000000)fail('ARCHIVE_DIGEST');raw[k]=b;
- }
- const capture=await decodeJsonArchive(raw.inputs,'inputs.json',262144),manifest=await decodeJsonArchive(raw.build,'build.json',2097152);
- const parsed=parseInstallerSourceSnapshot(raw.snapshot,{...o.artifacts.snapshot,...installerSnapshotContext(c)});
+ const before=await snapshot(),o=inspectInstallerBuildProducer(before,c);
+ // Per-kind metadata limits bound total transfer; decode sequentially instead of retaining four archives.
+ const readOriginal=async k=>{
+  const a=o.artifacts[k],b=await (k==='snapshot'?downloadSnapshot(a.id,a.size):download(a.id));
+  if(!Buffer.isBuffer(b)||b.length!==a.size||'sha256:'+hash(b)!==a.digest)fail('ARCHIVE_DIGEST');
+  return b;
+ };
+ const capture=await decodeJsonArchive(await readOriginal('inputs'),'inputs.json',ARTIFACT_LIMITS.inputs);
+ const manifest=await decodeJsonArchive(await readOriginal('build'),'build.json',ARTIFACT_LIMITS.build);
+ const parsed=parseInstallerSourceSnapshot(await readOriginal('snapshot'),{...o.artifacts.snapshot,...installerSnapshotContext(c)});
  verifyCapturedInstallerBuild(capture,manifest,parsed,o,c);
- await verifyPayload(raw.payload,manifest);
+ await verifyPayload(await readOriginal('payload'),manifest);
  const after=await snapshot();
  // Sibling jobs can legitimately advance. Immutable producer/selected artifacts
 // must not change; comparing the complete mutable run JSON would false-block.

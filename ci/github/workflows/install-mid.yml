@@ -267,7 +267,7 @@ jobs:
           PY
 
       - name: Node.js 22 mit npm-Cache einrichten
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
           cache: npm
@@ -473,7 +473,7 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
       - name: Gepinntes Node für den isolierten Signierer bereitstellen
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
           package-manager-cache: false
@@ -535,7 +535,7 @@ jobs:
           MID_SNAPSHOT_SHA: ${{ needs.prepare_release.outputs.snapshot_sha }}
         run: node tools/ci/release-snapshot.mjs restore /tmp/mid-snapshot
       - name: Node.js 22 mit npm-Cache einrichten
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
           cache: npm
@@ -672,6 +672,7 @@ jobs:
       contents: read
       actions: read
       attestations: read
+      packages: read
     strategy:
       fail-fast: false
       matrix:
@@ -713,7 +714,7 @@ jobs:
           MID_SNAPSHOT_SHA: ${{ needs.prepare_release.outputs.snapshot_sha }}
         run: node tools/ci/release-snapshot.mjs restore /tmp/mid-snapshot
       - name: Node.js 22 mit npm-Cache einrichten
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
           cache: npm
@@ -784,7 +785,11 @@ jobs:
       - name: Verpflichtende Browserlaufzeiten separat vorbereiten
         if: matrix.shard == 'heavy-browser-state'
         timeout-minutes: 10
-        run: node scripts/prepare-browser-runtimes.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MID_REGRESSION_SHARD: ${{ matrix.shard }}
+          MID_MAP_QA_SHARD: ${{ matrix.map_group }}
+        run: node scripts/run-installer-browser-state.mjs prepare
 
       - name: Gemeinsame MID-Build-Eingaben laden
         shell: bash
@@ -826,7 +831,11 @@ jobs:
           if [ "${{ steps.installer_reuse.outputs.reuse }}" != 'true' ]; then
             npm run build
           fi
-          npm run test:regressions
+          if [ "$MID_REGRESSION_SHARD" = 'heavy-browser-state' ]; then
+            node scripts/run-installer-browser-state.mjs test
+          else
+            npm run test:regressions
+          fi
       - name: Laufzeitbericht ohne Freigabewirkung speichern
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -874,7 +883,7 @@ jobs:
           MID_SNAPSHOT_SHA: ${{ needs.verify_core.outputs.snapshot_sha }}
         run: node tools/ci/release-snapshot.mjs restore /tmp/mid-snapshot
       - name: Node.js 22 einrichten
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
       - name: Release- und Worker-Änderungsmetadaten ermitteln
@@ -889,6 +898,8 @@ jobs:
         id: worker_diff
         shell: bash
         timeout-minutes: 2
+        env:
+          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
         run: |
           set -euo pipefail
           if git fetch --no-tags --depth=1 origin "+refs/heads/mid-stable:refs/remotes/origin/mid-stable" && git show origin/mid-stable:worker/metar-proxy.js > /tmp/mid-worker-stable.js; then
@@ -1056,6 +1067,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           MID_CLOUDFLARE_WORKER_NAME: ${{ vars.MID_CLOUDFLARE_WORKER_NAME }}
+          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
           MID_RUC_R2_BUCKET: ${{ vars.MID_RUC_R2_BUCKET }}
           MID_RUC_BINDING_AUTO_APPROVED: ${{ vars.MID_RUC_BINDING_AUTO_APPROVED }}
         run: |
@@ -1128,6 +1140,17 @@ jobs:
         env:
           WRANGLER_COMMAND_OUTPUT: ${{ steps.worker_upload.outputs.command-output }}
         run: node tools/cloudflare/parse_wrangler_output.mjs
+
+      - name: Exakte hochgeladene Worker-Version vor erstem Deployment lesend bestätigen
+        if: needs.install_build.outputs.worker_changed == 'true'
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MID_CLOUDFLARE_WORKER_NAME: ${{ vars.MID_CLOUDFLARE_WORKER_NAME }}
+          MID_UPLOADED_WORKER_VERSION_ID: ${{ steps.uploaded_worker.outputs.version_id }}
+          MID_RELEASE_VERSION: ${{ needs.install_build.outputs.version }}
+        run: node tools/cloudflare/worker_version_readiness.mjs
 
       - name: Neue Version mit 0 Prozent neben dem bisherigen Worker bereitstellen
         if: needs.install_build.outputs.worker_changed == 'true'
@@ -1210,6 +1233,7 @@ jobs:
         shell: bash
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DNS_API_TOKEN }}
+          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
           MID_CLOUDFLARE_ZONE_ID: ${{ vars.MID_CLOUDFLARE_ZONE_ID }}
         run: |
           set -euo pipefail
@@ -1221,6 +1245,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           MID_CLOUDFLARE_WORKER_NAME: ${{ vars.MID_CLOUDFLARE_WORKER_NAME }}
+          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
           MID_CLOUDFLARE_ZONE_ID: ${{ vars.MID_CLOUDFLARE_ZONE_ID }}
         run: |
           set -euo pipefail
@@ -1241,6 +1266,15 @@ jobs:
           fi
           if [ "$REQUIRE_RUC" = "true" ]; then args+=(--require-ruc-ready); fi
           node tools/cloudflare/check_worker_health.mjs "${args[@]}"
+
+      - name: Neue unabhängige Datenroutes vor Worker-Rollback zurücknehmen
+        if: failure() && steps.same_origin_route.outcome != 'skipped'
+        id: rollback_data_routes
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          MID_CLOUDFLARE_WORKER_NAME: ${{ vars.MID_CLOUDFLARE_WORKER_NAME }}
+        run: node tools/cloudflare/rollback_independent_routes.mjs
 
       - name: Bei fehlgeschlagenem Smoke automatisch auf vorherige Version zurückschalten
         if: failure() && needs.install_build.outputs.worker_changed == 'true' && steps.staged_worker.conclusion == 'success'
@@ -1263,8 +1297,8 @@ jobs:
       artifact_name: ${{ steps.artifact_state.outputs.name }}
       ruc_run: ${{ steps.ruc_snapshot.outputs.run }}
     name: GitHub-Pages-Artefakt parallel vorbereiten
-    needs: install_build
-    if: needs.install_build.result == 'success' && vars.MID_RUC_FAST_PAGES_ENABLED != 'true'
+    needs: [install_build, deploy_worker]
+    if: needs.install_build.result == 'success' && needs.deploy_worker.result == 'success' && vars.MID_RUC_FAST_PAGES_ENABLED != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     permissions:
@@ -1287,6 +1321,7 @@ jobs:
       - name: Bereits veröffentlichten kostenfreien RUC-Snapshot für Artefakt erhalten
         shell: bash
         env:
+          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
           MID_RUC_PIPELINE_ENABLED: ${{ vars.MID_RUC_PIPELINE_ENABLED }}
           MID_RUC_PAGES_BASE_URL: ${{ vars.MID_RUC_PAGES_BASE_URL }}
         run: |
@@ -1363,6 +1398,7 @@ jobs:
         id: ruc_guard
         env:
           RUC_BASE: ${{ vars.MID_RUC_PAGES_BASE_URL || 'https://midwx.app/ruc/' }}
+          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
           RUC_ENABLED: ${{ vars.MID_RUC_PIPELINE_ENABLED }}
           RUC_EXPECTED: ${{ needs.prepare_pages_artifact.outputs.ruc_run }}
         run: python3 tools/ruc/check_ruc_snapshot_current.py --base "$RUC_BASE" --enabled "$RUC_ENABLED" --expected "$RUC_EXPECTED"
@@ -1489,6 +1525,7 @@ jobs:
         if: steps.artifact_plan.outputs.needs_upload == 'true'
         shell: bash
         env:
+          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
           MID_RUC_PIPELINE_ENABLED: ${{ vars.MID_RUC_PIPELINE_ENABLED }}
           MID_RUC_PAGES_BASE_URL: ${{ vars.MID_RUC_PAGES_BASE_URL }}
         run: |
@@ -1536,12 +1573,13 @@ jobs:
         id: ruc_guard
         env:
           RUC_BASE: ${{ vars.MID_RUC_PAGES_BASE_URL || 'https://midwx.app/ruc/' }}
+          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
           RUC_ENABLED: ${{ vars.MID_RUC_PIPELINE_ENABLED }}
           RUC_EXPECTED: ${{ needs.prepare_pages_artifact.outputs.ruc_run }}
           NEEDS_UPLOAD: ${{ steps.artifact_plan.outputs.needs_upload }}
         shell: bash
         run: |
-          if [ "$NEEDS_UPLOAD" = true ] && [ "$RUC_ENABLED" = true ]; then
+          if [ "$NEEDS_UPLOAD" = true ] && [ "$RUC_ENABLED" = true ] && [ "$MID_RUC_DATA_PLANE_MODE" != independent-v1 ]; then
             RUC_EXPECTED="$(python3 -c 'import json; print(json.load(open("dist/ruc/latest.json"))["run"])')"
           fi
           python3 tools/ruc/check_ruc_snapshot_current.py --base "$RUC_BASE" --enabled "$RUC_ENABLED" --expected "$RUC_EXPECTED"
@@ -1669,6 +1707,7 @@ jobs:
         if: steps.artifact_plan.outputs.needs_upload == 'true'
         shell: bash
         env:
+          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
           MID_RUC_PIPELINE_ENABLED: ${{ vars.MID_RUC_PIPELINE_ENABLED }}
           MID_RUC_PAGES_BASE_URL: ${{ vars.MID_RUC_PAGES_BASE_URL }}
         run: |
@@ -1697,12 +1736,13 @@ jobs:
         id: ruc_guard
         env:
           RUC_BASE: ${{ vars.MID_RUC_PAGES_BASE_URL || 'https://midwx.app/ruc/' }}
+          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
           RUC_ENABLED: ${{ vars.MID_RUC_PIPELINE_ENABLED }}
           RUC_EXPECTED: ${{ needs.deploy_pages_2.outputs.ruc_run }}
           NEEDS_UPLOAD: ${{ steps.artifact_plan.outputs.needs_upload }}
         shell: bash
         run: |
-          if [ "$NEEDS_UPLOAD" = true ] && [ "$RUC_ENABLED" = true ]; then
+          if [ "$NEEDS_UPLOAD" = true ] && [ "$RUC_ENABLED" = true ] && [ "$MID_RUC_DATA_PLANE_MODE" != independent-v1 ]; then
             RUC_EXPECTED="$(python3 -c 'import json; print(json.load(open("dist/ruc/latest.json"))["run"])')"
           fi
           python3 tools/ruc/check_ruc_snapshot_current.py --base "$RUC_BASE" --enabled "$RUC_ENABLED" --expected "$RUC_EXPECTED"
@@ -2007,7 +2047,7 @@ jobs:
           persist-credentials: false
 
       - name: Node.js 22 für den isolierten Katalog-Prüfkern
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
           package-manager-cache: false

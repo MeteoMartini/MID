@@ -7,13 +7,17 @@ export function mapBrowserCases(shard=''){
  const group=Number(match[1]);
  // Keep every 6x2x2 browser case; measured CI runtimes require balanced heavy shards.
  const caseGroup=row=>{
-  // Source49021160867: shard3 reached780s during its fourth desktop case;
-  // shards1/2 completed565s/395s. Keep each mobile theme pair together and
-  // distribute the complete desktop themes without changing any assertion.
-  if(row.width===844)return row.theme==='dark'?2:1;
-  if(row.width===1024)return row.theme==='light'&&row.design==='next'?1:2;
+  // Source50506867763/1: 2/3 reached the unchanged780s step cap;
+  // 1/3 and3/3 completed in about660s and440s. Exchange the complete
+  // 1024/dark pair (126.4+135.3s, serial) with the390/dark pair
+  // (~60.7s, existing concurrency2). Counts remain8/8/8.
+  // Preserve all24 cases, eight surroundings, the separate20-cycle probe,
+  // GPU concurrency, three groups and every existing assertion/deadline.
+  if(row.width===844)return row.theme==='dark'?2:3;
+  if(row.width===390&&row.theme==='dark')return 2;
+  if(row.width===1024)return row.theme==='dark'?3:row.design==='classic'?1:2;
   if(row.width===412&&row.theme==='dark')return 1;
-  if(row.width===1440)return row.theme==='light'?3:row.design==='next'?1:2;
+  if(row.width===1440)return row.design==='classic'?(row.theme==='light'?1:2):3;
   return MAP_BROWSER_WIDTHS.indexOf(row.width)%3+1;
  };
  return cases.filter(row=>caseGroup(row)===group);
@@ -35,16 +39,7 @@ export function mapBrowserRunPlan(shard=''){
  return groups;
 }
 
-/** Source #47391549368 attempts 1/2: 1/3 reached the 13m cap;
- * move 1024 dark/classic 1→2, 1024 light/classic 3→2 and
- * 1440 dark/classic 2→3. Preserve all 24 cases in 9/8/7 groups
- * and the original 20 memory cycles on 1/3. Native timing remains to be verified.
- * #47819061187 rebalance: desktop light/classic 2->3 gives 9/7/8 cases;
- * all assertions, engine, concurrency and step budgets stay unchanged.
- * #48094326570: 412 dark pair 3->1 and 1440 dark/classic 3->2;
- * 11/8/5 complete cases, unchanged 20-cycle memory probe and 780s limit.
- * No removed viewport, reduced assertions, changed browser timeout,
- * synthetic success, or removed release/installer gate. */
+/** Exactly one existing20-cycle memory probe, always on1/3. */
 export function mapBrowserMemoryProbe(shard=''){
  mapBrowserCases(shard); // reject unknown groups before selecting any work
  return shard===''||shard==='1/3';
@@ -55,4 +50,6 @@ export function mapBrowserSurroundingsCases(cases){
  return cases.filter(row=>row.design==='next'&&row.width<1024);
 }
 
-// 12 Dec 2026: 10/10/4 complete cases, unchanged concurrency and780s step cap.
+// 19 Dec2026:8/8/8 complete cases; no extra shard, setup or browser run.
+// Allocation follows current same-run timings, not historical case counts.
+// Native requalification and comparable timings are required for a net gain.

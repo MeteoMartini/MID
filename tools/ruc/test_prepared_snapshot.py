@@ -101,6 +101,23 @@ class PreparedTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'axis'):self.seal()
         original['migration']['proof']['recordComparisons']=0;path.write_text(json.dumps(original))
         with self.assertRaises(ValueError):self.seal()
+    def test_independent_event_keeps_promoted_science_while_protected_main_releases(self):
+        stable=self.head();(self.repo/'application-ui.txt').write_text('new unrelated application source')
+        self.commit();event=self.head();self.git('checkout','--detach');self.git('branch','-f','main',event);self.git('remote','add','origin',str(self.repo));self.git('checkout','--detach',stable)
+        self.producer['eventSha']=event;self.seal()
+        with self.assertRaises(subprocess.CalledProcessError):admit(self.snapshot,self.repo,123)
+        record={'name':'main','protected':True,'commit':{'sha':event}}
+        with patch('prepared_snapshot.api',return_value=record):
+            result=admit(self.snapshot,self.repo,123,expected_event_sha=event,independent_event_lineage=True)
+            self.assertEqual(result['consumerSha'],stable);self.assertEqual(result['producer']['eventSha'],event)
+        for bad in [{**record,'protected':False},{**record,'name':'foreign'}, {**record,'commit':{'sha':'f'*40}}]:
+            with patch('prepared_snapshot.api',return_value=bad):
+                with self.assertRaises((ValueError,subprocess.CalledProcessError)):
+                    admit(self.snapshot,self.repo,123,expected_event_sha=event,independent_event_lineage=True)
+        with patch('prepared_snapshot.api',side_effect=[record,{**record,'commit':{'sha':stable}}]):
+            with self.assertRaisesRegex(ValueError,'readback drift'):
+                admit(self.snapshot,self.repo,123,expected_event_sha=event,independent_event_lineage=True)
+
     def test_unproven_ancestry_rejected(self):
         self.seal();path=self.snapshot/RECEIPT;value=json.loads(path.read_text());value['producer']['sourceSha']='f'*40;path.write_text(json.dumps(value))
         with self.assertRaises(subprocess.CalledProcessError):admit(self.snapshot,self.repo,123)

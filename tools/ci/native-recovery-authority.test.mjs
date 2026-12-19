@@ -100,3 +100,168 @@ test('second exact counterrelease class preserves original failure, new base and
  await assert.rejects(verifyNativeRecoveryAuthority({...f,requireRunning:true}),/PREDECESSOR/);
 });
 test('new base cannot be attached to historical PR1165 or an unrelated PR',()=>{for(const pr of [1165,1171]){const f=fixture();f.identity.pr=pr;f.identity.baseSha='92304ec4639aeeb4c1ac5c98d786df2d330cc9de';f.identity.workflowSha=f.identity.baseSha;assert.throws(()=>validateReleaseIdentity(f.identity),/SHAPE/);}});
+
+import {workerIncident,independentWorkerIncident} from './worker-counterrelease-admission.mjs';
+function workerAuthorityFixture(incident=workerIncident,version='0.9.85.609'){
+ const f=fixture(),i=f.identity,r=i.transport.recovery;
+ i.pr=incident.pr;i.version=version;i.baseSha=incident.main;i.workflowSha=i.baseSha;
+ r.stableSha=incident.stable;r.predecessorRunId=incident.installer;
+ f.data['actions/runs/'+incident.installer]={...f.data['actions/runs/48964386335'],id:incident.installer,head_sha:incident.merge};
+ r.failedBotRunId=incident.publisher;
+ f.data['actions/runs/'+incident.publisher]={...f.data['actions/runs/200'],id:incident.publisher,head_sha:incident.stable,conclusion:'success'};
+ const m={operation:'recover',pr:i.pr,headSha:i.headSha,baseSha:i.baseSha,sourceRunId:i.sourceRunId,failedBotRunId:incident.publisher};
+ f.data['actions/runs/300/approvals'][0].comment='MID-RECOVERY-V1 '+rootSha+' '+createHash('sha256').update(JSON.stringify(m)).digest('hex');
+ return f;
+}
+test('exact .609 Worker counterrelease keeps installed base, original failed event and promoted Stable distinct',async()=>{
+ const f=workerAuthorityFixture();assert.equal(validateReleaseIdentity(f.identity),true);
+ const r=await verifyNativeRecoveryAuthority({...f,requireRunning:true});
+ assert.equal(r.stableSha,workerIncident.stable);assert.equal(r.writeAuthorized,false);assert.equal(r.releaseAuthorized,false);
+});
+for(const [name,mutate] of [
+ ['foreign PR',f=>f.identity.pr++],['old version',f=>f.identity.version='0.9.85.608'],
+ ['unrelated successful publisher',f=>f.identity.transport.recovery.failedBotRunId=200],
+ ['old Source reused',f=>f.identity.sourceRunId=workerIncident.source],
+ ['different original publisher outcome',f=>f.data['actions/runs/'+workerIncident.publisher].conclusion='failure'],
+ ['installed base as failed event',f=>f.data['actions/runs/'+workerIncident.installer].head_sha=workerIncident.main],
+ ['replayed failed attempt',f=>f.data['actions/runs/'+workerIncident.installer].run_attempt=2],
+ ['missing actual approval',f=>f.data['actions/runs/300/approvals']=[]],
+ ['broader root bypass',f=>f.data['rulesets/28641040'].bypass_actors.push({actor_id:5059236,actor_type:'Integration',bypass_mode:'always'})]
+])test('.609 authority rejects '+name,async()=>{const f=workerAuthorityFixture();mutate(f);await assert.rejects(verifyNativeRecoveryAuthority(f),/MID_NATIVE_RECOVERY_/);});
+
+test('actual .609 dispatch uses fresh claims and one POST with original .608 provenance, new Source and distinct Stable',async()=>{
+ const f=dispatchFixture(),w=workerAuthorityFixture(),i=w.identity,branch='codex/v0.9.85.609-worker-visibility';
+ Object.assign(f.data,w.data);f.args.identity=i;f.args.branch=branch;
+ const bytes=Buffer.from(JSON.stringify({version:'0.9.85.608'}));
+ f.data['contents/package.json?ref='+i.baseSha]={type:'file',path:'package.json',sha:createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),size:bytes.length,encoding:'base64',content:bytes.toString('base64')};
+ f.data['pulls/1191']={...f.data['pulls/1165'],number:1191,head:{sha:i.headSha,ref:branch,repo:own},base:{sha:i.baseSha,ref:'main',repo:own}};
+ f.data['actions/runs/100'].head_branch=branch;
+ f.data['git/commits/'+merge].parents=[{sha:i.baseSha}];f.data['git/commits/'+merge].message='MID Agent-Release PR #1191';
+ f.data['branches/mid-stable'].commit.sha=workerIncident.stable;
+ const result=await dispatchNativeInstallerOnce(f.args);
+ assert.equal(result.runId,400);assert.equal(f.claims.length,1);assert.equal(f.posts.length,1);
+ assert.equal(f.claims[0][0].version,'0.9.85.608');assert.equal(f.claims[0][0].baseSha,workerIncident.main);
+ assert.equal(f.receipts[0].releaseIdentity.transport.recovery.failedBotRunId,workerIncident.publisher);
+ assert.equal(f.receipts[0].releaseIdentity.sourceRunId,100);assert.notEqual(i.sourceRunId,workerIncident.source);
+ assert.equal(f.receipts[0].releaseIdentity.transport.recovery.predecessorRunId,workerIncident.installer);
+});
+
+test('.612 authority requires the exact original .611 installer and successful publisher',async()=>{
+ const f=workerAuthorityFixture(independentWorkerIncident,'0.9.85.612');
+ assert.equal(validateReleaseIdentity(f.identity),true);
+ const observed=await verifyNativeRecoveryAuthority(f);
+ assert.equal(observed.stableSha,independentWorkerIncident.stable);
+ assert.equal(observed.releaseAuthorized,false);
+ const wrong=workerAuthorityFixture(independentWorkerIncident,'0.9.85.612');
+ wrong.identity.sourceRunId=independentWorkerIncident.source;
+ await assert.rejects(verifyNativeRecoveryAuthority(wrong),/MID_NATIVE_RECOVERY_SHAPE/);
+});
+
+import {independentPagesIncident as pagesIncident} from './worker-counterrelease-admission.mjs';
+function pagesRecoveryFixture(){
+ const f=fixture(),i=pagesIncident;
+ Object.assign(f.identity,{pr:i.pr,version:i.version,baseSha:i.main,workflowSha:i.main,sourceRunId:999});
+ Object.assign(f.identity.transport.recovery,{stableSha:i.stable,predecessorRunId:i.installer,failedBotRunId:i.publisher});
+ const m={operation:'recover',pr:i.pr,headSha:head,baseSha:i.main,sourceRunId:999,failedBotRunId:i.publisher};
+ f.data['actions/runs/300/approvals'][0].comment='MID-RECOVERY-V1 '+rootSha+' '+createHash('sha256').update(JSON.stringify(m)).digest('hex');
+ f.data['actions/runs/'+i.installer]={...f.data['actions/runs/48964386335'],id:i.installer,head_sha:i.merge};
+ f.data['actions/runs/'+i.publisher]={...f.data['actions/runs/200'],id:i.publisher,path:i.publisherPath,event:i.publisherEvent,head_sha:i.publisherHead,conclusion:'success'};
+ return f;
+}
+test('Pages incident binds original successful protected recovery and failed Installer',async()=>{
+ const f=pagesRecoveryFixture();assert.equal(validateReleaseIdentity(f.identity),true);
+ const result=await verifyNativeRecoveryAuthority({...f,requireRunning:true});
+ assert.equal(result.stableSha,pagesIncident.stable);assert.equal(result.releaseAuthorized,false);assert.equal(result.writeAuthorized,false);
+});
+for(const [field,value] of [['path','.github/workflows/agent-source-release.yml'],['event','workflow_run'],['head_sha',stable],['run_attempt',2]])test('Pages recovery rejects changed original publisher '+field,async()=>{
+ const f=pagesRecoveryFixture();f.data['actions/runs/'+pagesIncident.publisher][field]=value;
+ await assert.rejects(verifyNativeRecoveryAuthority(f),/FAILED_PUBLISHER/);
+});
+
+import {browserIncident} from './browser-predeploy-recovery.mjs';
+test('.616 predeploy original successful publisher and failed Installer bind actual new owner approval',async()=>{
+ const f=workerAuthorityFixture(browserIncident,browserIncident.version);
+ const result=await verifyNativeRecoveryAuthority({...f,requireRunning:true});
+ assert.equal(result.stableSha,browserIncident.stable);assert.equal(result.releaseAuthorized,false);
+ const wrong=workerAuthorityFixture(browserIncident,browserIncident.version);wrong.identity.sourceRunId=browserIncident.source;
+ await assert.rejects(verifyNativeRecoveryAuthority(wrong),/MID_NATIVE_RECOVERY_SHAPE/);
+});
+
+import {signerIncident,signerSourcePaths} from '../recovery/signer-616-observe.mjs';
+function signerAuthorityFixture(){
+ const f=workerAuthorityFixture({...signerIncident,pr:9999,merge:signerIncident.main},signerIncident.version);
+ const i=f.identity,r=i.transport.recovery;
+ Object.assign(f.data['actions/runs/'+signerIncident.publisher],{head_sha:signerIncident.previousRoot,head_branch:signerIncident.rootBranch,workflow_id:401901750,path:signerIncident.publisherPath,event:signerIncident.publisherEvent});
+ Object.assign(f.data['actions/runs/'+signerIncident.installer],{head_branch:'main',workflow_id:315863138});
+ f.data['actions/runs/300/approvals'][0].environments[0].id=29405966480;
+ const pin={schema:'mid.worker-recovery-candidate.v1',pr:i.pr,baseSha:i.baseSha,stableSha:r.stableSha,headSha:i.headSha,treeSha:i.mergeTreeSha,files:signerSourcePaths.map(path=>({path,sha:'a'.repeat(40)}))};
+ const path='tools/recovery/worker-candidate-pins.json',key='contents/'+path+'?ref='+r.rootSha;
+ const setPin=p=>{const bytes=Buffer.from(JSON.stringify({signerPredeploy:p}));f.data[key]={type:'file',path,encoding:'base64',size:bytes.length,sha:createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),content:bytes.toString('base64')};};
+ setPin(pin);return {...f,pin,setPin,key};
+}
+test('Signer counterrelease identity requires a new owner-approved exact root pin and never grants authority by reading',async()=>{
+ const f=signerAuthorityFixture();assert.equal(validateReleaseIdentity(f.identity),true);
+ const r=await verifyNativeRecoveryAuthority({...f,requireRunning:true});assert.equal(r.stableSha,signerIncident.stable);assert.equal(r.writeAuthorized,false);assert.equal(r.releaseAuthorized,false);assert.equal(f.count(),14);
+});
+for(const [name,mutate] of [
+ ['missing exact pin',f=>f.setPin(undefined)],['wrong pin PR',f=>{f.pin.pr++;f.setPin(f.pin);}],['wrong pin Head',f=>{f.pin.headSha='1'.repeat(40);f.setPin(f.pin);}],['wrong pin Tree',f=>{f.pin.treeSha='1'.repeat(40);f.setPin(f.pin);}],['extra pin file',f=>{f.pin.files.push({path:'unrelated',sha:'1'.repeat(40)});f.setPin(f.pin);}],['forged pin digest',f=>f.data[f.key].sha='1'.repeat(40)],['previous Source',f=>f.identity.sourceRunId=signerIncident.source],['wrong original publisher branch',f=>f.data['actions/runs/'+signerIncident.publisher].head_branch='main'],['wrong original workflow',f=>f.data['actions/runs/'+signerIncident.installer].workflow_id=1],['wrong owner environment',f=>f.data['actions/runs/300/approvals'][0].environments[0].id=7]
+])test('Signer authority denies '+name,async()=>{const f=signerAuthorityFixture();mutate(f);await assert.rejects(verifyNativeRecoveryAuthority(f),/MID_(?:NATIVE_RECOVERY|616_SIGNER)_/);});
+
+import {targetCaptureIncident as tci,targetCapturePaths} from './target-capture-recovery.mjs';
+function targetCaptureAuthorityFixture(){
+ const f=fixture(),r=f.identity.transport.recovery;
+ Object.assign(f.identity,{pr:tci.pr,version:tci.version,baseSha:tci.main,workflowSha:tci.main});
+ Object.assign(r,{stableSha:tci.stable,predecessorRunId:tci.installer,failedBotRunId:tci.publisher});
+ const m={operation:'recover',pr:f.identity.pr,headSha:f.identity.headSha,baseSha:f.identity.baseSha,sourceRunId:f.identity.sourceRunId,failedBotRunId:tci.publisher};
+ f.data['actions/runs/300/approvals'][0].comment='MID-RECOVERY-V1 '+rootSha+' '+createHash('sha256').update(JSON.stringify(m)).digest('hex');
+ f.data['actions/runs/300/approvals'][0].environments[0].id=29405966480;
+ f.data['actions/runs/'+tci.installer]={id:tci.installer,run_attempt:1,path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',head_sha:tci.main,status:'completed',conclusion:'failure',repository:own,head_repository:own};
+ f.data['actions/runs/'+tci.publisher]={id:tci.publisher,run_attempt:1,path:'.github/workflows/agent-source-release.yml',event:'workflow_run',head_sha:tci.stable,status:'completed',conclusion:'success',repository:own,head_repository:own};
+ const pin={schema:'mid.worker-recovery-candidate.v1',pr:tci.pr,baseSha:tci.main,stableSha:tci.stable,headSha:f.identity.headSha,treeSha:f.identity.mergeTreeSha,files:targetCapturePaths.map(path=>({path,sha:'a'.repeat(40)}))};
+ const key='contents/tools/recovery/worker-candidate-pins.json?ref='+rootSha;
+ const setPin=value=>{const bytes=Buffer.from(JSON.stringify({targetCapture622:value}));f.data[key]={type:'file',path:'tools/recovery/worker-candidate-pins.json',size:bytes.length,encoding:'base64',sha:createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),content:bytes.toString('base64')};};
+ setPin(pin);return {...f,pin,key,setPin};
+}
+test('exact .622 capture recovery requires new native owner approval and exact independently protected candidate pin',async()=>{const f=targetCaptureAuthorityFixture();assert.equal(validateReleaseIdentity(f.identity),true);assert.equal(recoveryStableSha(f.identity),tci.stable);const result=await verifyNativeRecoveryAuthority({...f,requireRunning:true});assert.equal(result.releaseAuthorized,false);assert.equal(result.writeAuthorized,false);assert.equal(f.count(),14);});
+for(const [name,change]of [
+ ['different future PR',f=>f.identity.pr++],['old original Source proof',f=>f.identity.sourceRunId=tci.source],['foreign failed installer',f=>f.identity.transport.recovery.predecessorRunId++],
+ ['transferred owner approval',f=>f.data['actions/runs/300/approvals'][0].comment+='old'],['different Environment',f=>f.data['actions/runs/300/approvals'][0].environments[0].id=7],
+ ['missing owner source pin',f=>f.setPin(undefined)],['wrong pin source',f=>{f.pin.headSha='a'.repeat(40);f.setPin(f.pin);}],['wrong pin tree',f=>{f.pin.treeSha='a'.repeat(40);f.setPin(f.pin);}],['extra pin field',f=>{f.pin.extra=true;f.setPin(f.pin);}],['missing pin file',f=>{f.pin.files.pop();f.setPin(f.pin);}],['foreign pin path',f=>{f.pin.files[0].path='unrelated';f.setPin(f.pin);}],
+ ['failed original publisher',f=>f.data['actions/runs/'+tci.publisher].conclusion='failure'],['different publisher source',f=>f.data['actions/runs/'+tci.publisher].head_sha=tci.main],['second failed installer attempt',f=>f.data['actions/runs/'+tci.installer].run_attempt=2]
+])test('.622 native authority denies '+name,async()=>{const f=targetCaptureAuthorityFixture();change(f);await assert.rejects(verifyNativeRecoveryAuthority({...f,requireRunning:true}),/MID_NATIVE_RECOVERY_|MID_NATIVE_TARGET_CAPTURE_/);});
+
+import {inventoryIncident,inventoryRecoveryPaths,readInventoryRecoveryPin} from './native-inventory-recovery.mjs';
+const legacyInventoryIncident=inventoryIncident,legacyInventoryPaths=inventoryRecoveryPaths;
+function inventoryAuthorityFixture(inventoryIncident=legacyInventoryIncident,inventoryRecoveryPaths=legacyInventoryPaths){
+ const f=workerAuthorityFixture({...inventoryIncident,merge:inventoryIncident.main},inventoryIncident.version);
+ const i=f.identity,r=i.transport.recovery;
+ const pin={schema:'mid.worker-recovery-candidate.v1',pr:i.pr,baseSha:i.baseSha,stableSha:r.stableSha,headSha:i.headSha,treeSha:i.mergeTreeSha,files:inventoryRecoveryPaths.map(path=>({path,sha:'a'.repeat(40)}))};
+ const key='contents/tools/recovery/worker-candidate-pins.json?ref='+r.rootSha;
+ const setPin=value=>{const b=Buffer.from(JSON.stringify({[inventoryIncident.pr===1258?'inventory634':'inventory623']:value}));f.data[key]={type:'file',path:'tools/recovery/worker-candidate-pins.json',size:b.length,encoding:'base64',sha:createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),content:b.toString('base64')};};setPin(pin);
+ f.data['actions/runs/300/approvals'][0].environments[0].id=29405966480;
+ return {...f,pin,setPin,key};
+}
+test('exact .623 inventory counterrelease requires original failure and fresh personal owner/tree pin',async()=>{
+ const f=inventoryAuthorityFixture();assert.equal(validateReleaseIdentity(f.identity),true);
+ const r=await verifyNativeRecoveryAuthority({...f,requireRunning:true});assert.equal(r.stableSha,inventoryIncident.stable);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);
+});
+for(const [name,mutate]of [
+ ['missing owner pin',f=>f.setPin(undefined)],['wrong pin head',f=>{f.pin.headSha='1'.repeat(40);f.setPin(f.pin);}],
+ ['extra path',f=>{f.pin.files.push({path:'unrelated',sha:'1'.repeat(40)});f.setPin(f.pin);}],
+ ['pin blob forged',f=>f.data[f.key].sha='1'.repeat(40)],['previous root',f=>f.identity.transport.recovery.rootSha=inventoryIncident.previousRoot],
+ ['old Source reused',f=>f.identity.sourceRunId=inventoryIncident.source],['wrong environment',f=>f.data['actions/runs/300/approvals'][0].environments[0].id=7],
+ ['missing personal approval',f=>f.data['actions/runs/300/approvals']=[]],['old Installer rerun',f=>f.data['actions/runs/'+inventoryIncident.installer].run_attempt=2],
+ ['original claim repurposed',f=>f.identity.transport.recovery.failedBotRunId=200]
+])test('.623 inventory authority denies '+name,async()=>{const f=inventoryAuthorityFixture();mutate(f);await assert.rejects(verifyNativeRecoveryAuthority(f),/MID_(?:NATIVE_RECOVERY|NATIVE_INVENTORY)_/);});
+
+import {inventory634Incident,inventory634Paths} from './native-inventory-recovery.mjs';
+test('.634 authority requires its own owner pin, exact original incident and personal native approval',async()=>{const f=inventoryAuthorityFixture(inventory634Incident,inventory634Paths);assert.equal(validateReleaseIdentity(f.identity),true);const r=await verifyNativeRecoveryAuthority({...f,requireRunning:true});assert.equal(r.stableSha,inventory634Incident.stable);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);});
+for(const [name,mutate] of [
+ ['missing pin',f=>f.setPin(undefined)],['wrong head',f=>{f.pin.headSha='1'.repeat(40);f.setPin(f.pin);}],
+ ['extra scope',f=>{f.pin.files.push({path:'src/App.tsx',sha:'1'.repeat(40)});f.setPin(f.pin);}],
+ ['old root',f=>f.identity.transport.recovery.rootSha=inventory634Incident.previousRoot],
+ ['missing owner approval',f=>f.data['actions/runs/300/approvals']=[]],
+ ['wrong environment',f=>f.data['actions/runs/300/approvals'][0].environments[0].id=7],
+ ['original installer retry',f=>f.data['actions/runs/'+inventory634Incident.installer].run_attempt=2],
+ ['reused old Source',f=>f.identity.sourceRunId=inventory634Incident.source]
+])test('.634 authority rejects '+name,async()=>{const f=inventoryAuthorityFixture(inventory634Incident,inventory634Paths);mutate(f);await assert.rejects(verifyNativeRecoveryAuthority(f),/MID_(?:NATIVE_RECOVERY|NATIVE_INVENTORY)_/);});

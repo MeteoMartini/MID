@@ -7,8 +7,8 @@ const [weather,app,cockpit,ensemble,verification]=await Promise.all([read('src/w
 const failures=[];const need=(area,text,token)=>{if(!text.includes(token))failures.push(`${area}: ${token}`)};const forbid=(area,text,token)=>{if(text.includes(token))failures.push(`${area}: unerlaubt ${token}`)};
 need('DWD-Schwelle',weather,'DWD_PRECIPITATION_PROBABILITY_THRESHOLD_MM=.2');
 need('DWD-Schwelle',weather,'DWD_SIGNIFICANT_PRECIPITATION_PROBABILITY_THRESHOLD_MM=5');
-need('DWD-Schwelle',weather,'precipitationProbability:weightedProbability(probabilityValues,DWD_PRECIPITATION_PROBABILITY_THRESHOLD_MM,true)');
-need('DWD-Schwelle',weather,'precipitationProbabilitySignificant:weightedProbability(probabilityValues,DWD_SIGNIFICANT_PRECIPITATION_PROBABILITY_THRESHOLD_MM,true)');
+need('DWD-Schwelle',weather,'precipitationProbability:probabilityValues.length?weightedProbability(probabilityValues,DWD_PRECIPITATION_PROBABILITY_THRESHOLD_MM,true):NaN');
+need('DWD-Schwelle',weather,'precipitationProbabilitySignificant:probabilityValues.length?weightedProbability(probabilityValues,DWD_SIGNIFICANT_PRECIPITATION_PROBABILITY_THRESHOLD_MM,true):NaN');
 need('DWD-strikt',weather,'strict?x.value>threshold:x.value>=threshold');
 forbid('Alt-Schwelle',weather,'precipitationProbability:weightedProbability(rainVals,.1)');
 need('Tagesdaten',weather,"probabilitySource?:'ensemble-members-dwd'|'daily-wet-derived'|'hourly-max-fallback'");

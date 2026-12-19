@@ -21,6 +21,7 @@ const curveBundle=await build({stdin:{contents:curveEntry,resolveDir:process.cwd
 const bundle=await build({stdin:{contents:entry,resolveDir:process.cwd(),loader:'tsx'},bundle:true,jsx:'automatic',format:'iife',write:false,define:{'import.meta.env':'{}'},loader:{'.css':'css'},outdir:path.join(process.cwd(),'.mid-widget-browser-bundle'),logLevel:'silent'});
 const css=await readFile('src/midPresentation.css','utf8')+'\n'+bundle.outputFiles.filter(f=>f.path.endsWith('.css')).map(f=>f.text).join('\n'),browser=await chromium.launch({...(process.env.MID_WARNING_QA_BROWSER?{executablePath:process.env.MID_WARNING_QA_BROWSER}:{}),headless:true,args:['--no-sandbox']});
 // Inspect laid-out text bounds, not only the outer badge rectangle.
+// Inspect actual painted text bounds, not only the outer badge rectangle.
 const measureTemperatureText=groups=>{
  const canvas=document.createElement('canvas');canvas.width=canvas.height=1;
  const ctx=canvas.getContext('2d',{willReadFrequently:true});
@@ -29,10 +30,9 @@ const measureTemperatureText=groups=>{
  return groups.map(group=>[...group.children].map(element=>{
   const label=element.querySelector('[aria-hidden=true]'),range=document.createRange();range.selectNodeContents(label);
   const bounds=element.getBoundingClientRect(),ink=range.getBoundingClientRect(),style=getComputedStyle(element);
-  const rects=[...range.getClientRects()].filter(r=>r.width>0&&r.height>0);
-  // Bidi/font runs can produce several rectangles on ONE line. Require a
-  // shared vertical band; wrapped runs have disjoint vertical extents.
-  const oneLine=rects.length>0&&Math.max(...rects.map(r=>r.top))<Math.min(...rects.map(r=>r.bottom));
+  // React may emit arrow, separator and value as separate text nodes on one physical line.
+  const runs=[...range.getClientRects()].filter(rect=>rect.width>0&&rect.height>0),overlap=runs.length?Math.min(...runs.map(r=>r.bottom))-Math.max(...runs.map(r=>r.top)):0;
+  const oneLine=runs.length>0&&overlap>=Math.min(...runs.map(r=>r.height))*.5;
   const contained=oneLine&&ink.left>=bounds.left-1&&ink.right<=bounds.right+1;
   let contrast=null;if(element.classList.contains('widget-temp-ecmwf')){const a=rgb(style.color),b=rgb(style.backgroundColor),l1=luminance(a),l2=luminance(b);contrast=a[3]===255&&b[3]===255?(Math.max(l1,l2)+.05)/(Math.min(l1,l2)+.05):0;}
   return{label:label.textContent,contained,contrast};
@@ -43,14 +43,14 @@ async function verifyTemperatureText(page,expectedCount){
  if(results.length!==expectedCount||results.some(group=>group.length!==2||group.some(item=>!item.contained||(item.contrast!==null&&item.contrast<4.5))))throw Error('Widget temperature text clipping/contrast: '+JSON.stringify(results));
 }
 try{const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
-// Negative controls protect the measurement itself: bidi fragments on one line
-// pass; real wrapping and horizontal overflow remain failures.
-await page.setContent(`<div class='measurement'><strong style='display:block;width:200px;font:26px sans-serif'><span aria-hidden='true'>↑ -22°</span></strong></div><div class='measurement'><strong style='display:block;width:30px;font:26px sans-serif;overflow-wrap:anywhere'><span aria-hidden='true'>↑ -22222°</span></strong></div><div class='measurement'><strong style='display:block;width:30px;font:26px sans-serif;white-space:nowrap'><span aria-hidden='true'>↑ -22222°</span></strong></div>`);
-const measurementControls=await page.locator('.measurement').evaluateAll(measureTemperatureText);
-if(JSON.stringify(measurementControls.map(g=>g[0].contained))!==JSON.stringify([true,false,false]))throw Error('Text measurement controls: '+JSON.stringify(measurementControls));
+// Calibrate on real DOM text fragments; keep rejection of actual wrapping and clipping.
+await page.setContent('<style>.widgettemps>strong{display:block;width:120px;font:26px/1.2 sans-serif}.wrap>strong{width:24px;overflow-wrap:anywhere}.clip>strong{width:24px;white-space:nowrap}</style><div class="widgettemps pass"><strong><span aria-hidden="true"></span></strong></div><div class="widgettemps wrap"><strong><span aria-hidden="true"></span></strong></div><div class="widgettemps clip"><strong><span aria-hidden="true"></span></strong></div><div class="widgettemps lowcontrast"><strong class="widget-temp-ecmwf" style="color:#777;background:#fff"><span aria-hidden="true"></span></strong></div>');
+await page.locator('.widgettemps [aria-hidden=true]').evaluateAll(labels=>{for(const label of labels)label.append(document.createTextNode('↑'),document.createTextNode(' '),document.createTextNode('-22°'));});
+const controls=await page.locator('.widgettemps').evaluateAll(measureTemperatureText);
+if(controls.length!==4||!controls[0][0].contained||controls[1][0].contained||controls[2][0].contained||!controls[3][0].contained||!(controls[3][0].contrast<4.5))throw Error('Widget text measurement calibration: '+JSON.stringify(controls));
 
 for(const width of [320,360,393,768,1024,1440])for(const theme of ['light','dark'])for(const location of [0,1,2])for(const profile of [0,1]){
- await page.setViewportSize({width,height:1000});await page.setContent(`<html data-mid-design='next' data-theme='${theme}'><meta name='viewport' content='width=device-width,initial-scale=1'><style>${css}</style><body><div id='root'></div></body></html>`);await page.addScriptTag({content:bundle.outputFiles.find(f=>f.path.endsWith('.js')).text});await page.evaluate(([i,p,t])=>window.renderQA(i,p,t),[location,profile,theme]);await page.waitForSelector('.weatherwidget>header');
+ await page.setViewportSize({width,height:1000});await page.setContent(`<html data-mid-design='next' data-theme='${theme}'><meta name='viewport' content='width=device-width,initial-scale=1'><style>${css}</style><body><div id='root'></div></body></html>`);await page.addScriptTag({content:bundle.outputFiles[0].text});await page.evaluate(([i,p,t])=>window.renderQA(i,p,t),[location,profile,theme]);await page.waitForSelector('.weatherwidget>header');
  const header=page.locator('.weatherwidget>header');if(await header.count()!==1||!await header.isVisible())throw Error('Missing or duplicate export header');
  const name=await header.locator('strong').innerText();if(name!==['Kürecik','Malatya','Ämari'][location])throw Error('Wrong location');
  const text=await header.innerText();for(const token of ['°N','°E','123 m ü. NHN','Ortszeit CEST'])if(!text.includes(token))throw Error('Metadata missing: '+token);

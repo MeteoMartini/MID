@@ -12,7 +12,8 @@ requireText(shortTerm,'export function plausibilizeShortTermThermals','Kurzfrist
 requireText(shortTerm,'Math.abs(deviation)<.65','Kurzfrist-Ausreißerschwelle');
 requireText(shortTerm,'quietThermalNeighbourhood(result,index)','meteorologisches Ruhefenster');
 requireText(shortTerm,'current.thermalPlausibilityAdjusted=true','Transparenzkennzeichen');
-requireText(shortTerm,'return plausibilizeShortTermThermals(points)','Plausibilisierung im produktiven Datenpfad');
+requireText(shortTerm,'return plausibilizeShortTermThermalsWithAdmission(points,sourceAdmissions)','Plausibilisierung erhält die Rohwertzulassung im produktiven Datenpfad');
+requireText(shortTerm,'sourceAdmissions.push(sourceStateAdmitted)','Jeder Kurzfristpunkt behält seine Rohwertzulassung für die spätere Plausibilisierung');
 requireText(shortTerm,'Verlauf plausibilisiert','sichtbare Kennzeichnung');
 
 const app=read('src/App.tsx');

@@ -23,7 +23,11 @@ def main():
     p.add_argument('--enabled', default='false')
     a = p.parse_args()
     try:
-        current = a.enabled != 'true' or snapshot_current(a.base, a.expected)
+        if os.environ.get('MID_RUC_DATA_PLANE_MODE')=='independent-v1':
+            from independent_endpoint import verify
+            verify();current=True  # No data pointer exists in this app artifact.
+        else:
+            current = a.enabled != 'true' or snapshot_current(a.base, a.expected)
     except Exception as error:
         print(f'RUC snapshot verification failed; rebuild required: {error}')
         current = False

@@ -14,7 +14,7 @@ try{
  const fixtureKey=bytes=>`runs/2026-10-14T1600__synoptic_${hash(bytes).slice(0,16)}/synoptic-fields/index.json`;
  const originalFetch=globalThis.fetch,originalNow=Date.now;
  async function catalogue(bytes=fixture,badHash=false){
-  globalThis.fetch=async input=>String(input).includes('latest.json')?Response.json({synopticFields:{key:badHash?fixtureKey(bytes).replace(hash(bytes).slice(0,16),'0'.repeat(16)):fixtureKey(bytes)}}):new Response(bytes);
+  globalThis.fetch=async input=>String(input).includes('latest.json')?Response.json({schema:'mid.dwd.ruc.grid.v2',synopticFields:{key:badHash?fixtureKey(bytes).replace(hash(bytes).slice(0,16),'0'.repeat(16)):fixtureKey(bytes)}}):new Response(bytes);
   return native.loadSynopticIndex(new AbortController().signal);
  }
  try{

@@ -1,3 +1,4 @@
+import {formatWeatherAmount} from './weatherValueFormat';
 import {useEffect,useState} from 'react';
 import {fetchWorkerJson} from './workerClient';
 
@@ -35,7 +36,6 @@ export default function GeoSphereIncaNowcast({lat,lon,timezone}:{lat:number;lon:
  const forecast=result?.key===key?result.forecast:undefined;
  const rows=forecast?.available?forecast.forecast?.filter(row=>Date.parse(row.validAt)>Date.now()):undefined;
  const formatter=new Intl.DateTimeFormat('de-DE',{hour:'2-digit',minute:'2-digit',timeZone:timezone});
- const amount=new Intl.NumberFormat('de-DE',{maximumFractionDigits:2});
  return <details onToggle={event=>setOpen(event.currentTarget.open)}>
   <summary>INCA-Kurzfristprognose am Ort</summary>
   {open&&(!forecast?<p role="status">Kurzfristprognose wird geladen …</p>:rows?.length&&forecast.run?<div>
@@ -43,7 +43,7 @@ export default function GeoSphereIncaNowcast({lat,lon,timezone}:{lat:number;lon:
    <table aria-label="INCA-Niederschlagsprognose">
     <thead><tr><th scope="col">Gültig um</th><th scope="col">Niederschlag</th></tr></thead>
     <tbody>{rows.map(row=><tr key={row.validAt}><th scope="row">{formatter.format(new Date(row.validAt))}</th>
-     <td>{row.amountMm===null?'Keine Daten':`${amount.format(row.amountMm)} mm`}</td></tr>)}</tbody>
+     <td>{row.amountMm===null?'Keine Daten':formatWeatherAmount(row.amountMm,'precipitation')}</td></tr>)}</tbody>
    </table>
   </div>:<p role="status">Für diesen Ort liegt derzeit keine INCA-Kurzfristprognose vor.</p>)}
   {open&&<p><a href="https://data.hub.geosphere.at/en/dataset/nowcast-v1-15min-1km">GeoSphere Austria · INCA</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>}

@@ -5,7 +5,7 @@
     "version": "0.7.95.26",
     "commit": "213ab6a52a48dcd073066e95551b5d7f057570be"
   },
-  "releaseVersion": "0.9.85.606",
+  "releaseVersion": "0.9.85.638",
   "stableBranch": "mid-stable",
   "policy": {
     "canonicalCodeSource": "GitHub branch mid-stable after successful build and Pages deployment",
@@ -1115,7 +1115,8 @@
     "scripts/test-www-proxy-hotfix-0985184.mjs",
     "scripts/test-css-ownership-0985484.mjs",
     "scripts/test-ensemble-plot-browser-0952.mjs",
-    "scripts/test-protected-recovery-0985562.mjs"
+    "scripts/test-protected-recovery-0985562.mjs",
+    "scripts/test-ruc-independent-data.mjs"
   ],
   "documentation": "MID_SOURCE_OF_TRUTH.md",
   "regressionTests": [
@@ -2220,7 +2221,8 @@
     "scripts/test-www-proxy-hotfix-0985184.mjs",
     "scripts/test-css-ownership-0985484.mjs",
     "scripts/test-ensemble-plot-browser-0952.mjs",
-    "scripts/test-protected-recovery-0985562.mjs"
+    "scripts/test-protected-recovery-0985562.mjs",
+    "scripts/test-ruc-independent-data.mjs"
   ],
   "requiredFiles": [
     ".github/workflows/chatgpt-pr-gate.yml",
@@ -3254,7 +3256,48 @@
     "tests/visual/ensemble-geometry-qa.tsx",
     "scripts/qa-design-css-artifacts-0985515.mjs",
     "scripts/qa-design-css-netzero-0985515.mjs",
-    "scripts/qa-design-css-ownership-0985515.mjs"
+    "scripts/qa-design-css-ownership-0985515.mjs",
+    "scripts/test-ruc-independent-data.mjs",
+    "contracts/ruc-data-publisher.json",
+    "tools/ruc/independent_recovery.py",
+    "tools/ruc/test_independent_recovery.py",
+    "tools/ruc/verify_independent_fast.mjs",
+    "tools/ruc/test_independent_fast_installer.mjs",
+    "tools/ruc/test_independent_fast_installer.py",
+    "MID_INDEPENDENT_DATA_PLANE_CONTRACT.md",
+    "contracts/ruc-schema-v1.json",
+    "src/rucDataCatalog.ts",
+    "tools/ruc/dispatch_independent_data.mjs",
+    "tools/ruc/independent_endpoint.py",
+    "tools/ruc/independent_fast_oidc.mjs",
+    "tools/ruc/independent_publisher_authority.mjs",
+    "tools/ruc/publisher_authority_policy.mjs",
+    "tools/ruc/test_independent_publisher_authority.mjs",
+    "ci/github/workflows/mid-data-publisher-authority.yml",
+    ".github/workflows/mid-data-publisher-authority.yml",
+    "workflow-patches/mid-data-publisher-authority.yml",
+    "tools/cloudflare/rollback_independent_routes.mjs",
+    "tools/ruc/independent-data-repository/AGENTS.md",
+    "tools/ruc/independent-data-repository/README.md",
+    "tools/ruc/independent-data-repository/tools/fast_plane.py",
+    "tools/ruc/independent-data-repository/tools/data_plane.py",
+    "tools/ruc/independent-data-repository/tools/verify_rollback_proof.mjs",
+    "tools/ruc/independent-data-repository/tools/independent_pages_base.py",
+    "tools/ruc/independent-data-repository/tools/build_fast_proof.mjs",
+    "tools/ruc/independent-data-repository/tools/fence_decoder.py",
+    "tools/ruc/independent-data-repository/tools/verify_fast.mjs",
+    "tools/ruc/independent-data-repository/tools/assemble_site.py",
+    "tools/ruc/independent-data-repository/.github/workflows/publish.yml",
+    "tools/ruc/independent-data-repository/.github/workflows/verify.yml",
+    "tools/ruc/independent-data-repository/.gitignore",
+    "tools/ruc/independent-data-repository/tools/test_independent_pages_base.py",
+    "tools/ruc/independent-data-repository/tools/test_fast_plane.py",
+    "tools/ruc/independent-data-repository/tools/test_data_plane.py",
+    "ci/github/staged/independent-data-cutover-install-mid.yml",
+    "docs/evidence/independent-data-cutover-installer.patch",
+    "tools/ci/target-capture-recovery.mjs",
+    "tools/ci/native-inventory-recovery.mjs",
+    "tools/ci/native-inventory-recovery.test.mjs"
   ],
   "requiredTests": [
     "scripts/test-mid279-pseudosat-isoheight-timeout.mjs",
@@ -3634,7 +3677,10 @@
     "docs/implementation/MID_C43_FRAMEWORK_MAP_0.9.85.332.md",
     "scripts/test-native-plugin-patches-0985362.mjs",
     "scripts/test-budget-file-evidence-0985426.mjs",
-    "scripts/test-brand-activation-navigation-0985427.mjs"
+    "scripts/test-brand-activation-navigation-0985427.mjs",
+    "tools/ci/target-capture-recovery.mjs",
+    "tools/ci/native-inventory-recovery.mjs",
+    "tools/ci/native-inventory-recovery.test.mjs"
   ],
   "sourceFiles": [
     "MID_IMPLEMENTATION_0.9.69.5.md",
@@ -3995,7 +4041,7 @@
     "scripts/test-skybar-solid-colors-0985358.mjs",
     "scripts/test-current-moisture-0985462.mjs"
   ],
-  "version": "0.9.85.606",
+  "version": "0.9.85.638",
   "updatedAt": "2026-11-23",
   "implementationFiles": [
     "docs/implementation/MID_C43_CAPACITOR_0.9.85.331.md",

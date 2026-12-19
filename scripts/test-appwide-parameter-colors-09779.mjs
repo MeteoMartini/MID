@@ -28,7 +28,7 @@ const checks=[
   ['cockpit wind and gust tracks use central colours',ensembleCss.includes('.cockpit-wind-track>i{background:var(--param-gust)')&&ensembleCss.includes('.cockpit-wind-track>b{background:var(--param-wind)}')],
   ['24h profile aliases dew/wind/gust/cloud/rain/pressure to central tokens',['--profile-dew:var(--param-dewpoint)','--profile-wind:var(--param-wind)','--profile-gust:var(--param-gust)','--profile-cloud:var(--param-cloud)','--profile-prob:var(--param-precipitation)','--profile-pressure:var(--param-pressure)'].every(token=>modern.includes(token))],
   ['7d daily Tmin/Tmax are invariant central colours',temperatureTone.includes("kind==='max'?'var(--param-temperature-max)':'var(--param-temperature-min)'")],
-  ['7d daily precipitation/sun/wind metadata use central colours',modern.includes('.forecast-meta-rain,.forecast-meta-rain b{color:var(--param-precipitation)}')&&modern.includes('.forecast-meta-sun{color:var(--param-sunshine)}')&&modern.includes('.forecast-meta-wind{color:var(--param-wind)}')]
+  ['7d daily precipitation/sun/wind metadata use central colours',modern.includes('.forecast-meta-rain,.forecast-meta-rain b{color:color-mix(in srgb,var(--param-precipitation) 40%,var(--text))}')&&modern.includes('.forecast-meta-sun{color:var(--param-sunshine)}')&&modern.includes('.forecast-meta-wind{color:var(--param-wind)}')]
 ];
 const failed=checks.filter(([,ok])=>!ok);
 if(failed.length){console.error('App-wide parameter colour regression failed:');failed.forEach(([label])=>console.error(` - ${label}`));process.exit(1)}

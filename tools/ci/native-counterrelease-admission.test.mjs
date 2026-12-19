@@ -82,9 +82,17 @@ test('post-promotion native attempt clock binds the unchanged original global ru
  assert.equal(JSON.stringify(f),before,'all original timestamp bytes remain unchanged');
  assert.equal(abRunPrBound(f.attempt,{headSha:f.options.headSha,prNumber:1170}),true,'premerge PR binding is unchanged');
 });
+for(const updated of ['2026-12-12T17:25:03Z','2026-12-12T17:25:05Z','2026-12-12T17:25:04.000Z'])test('post-promotion independent attempt metadata update stays causally before merge: '+updated,()=>{
+ const f=promotionClockFixture();f.attempt.updated_at=updated;const before=JSON.stringify(f);
+ assert.equal(abRunPrBound(f.attempt,f.options),true);assert.equal(JSON.stringify(f),before);
+});
+test('post-promotion attempt creation at global completion admits a later original metadata update',()=>{
+ const f=promotionClockFixture();f.attempt.created_at=f.run.updated_at;f.attempt.updated_at='2026-12-12T17:25:06Z';
+ const before=JSON.stringify(f);assert.equal(abRunPrBound(f.attempt,f.options),true);assert.equal(JSON.stringify(f),before);
+});
 for(const [name,mutate] of [
  ['missing global record',f=>delete f.options.globalRun],['null global record',f=>f.options.globalRun=null],
- ['different run number',f=>f.attempt.run_number++],['different completion instant',f=>f.attempt.updated_at='2026-12-12T17:25:05Z'],
+ ['different run number',f=>f.attempt.run_number++],['noncanonical completion instant',f=>f.attempt.updated_at='2026-12-12 17:25:05Z'],
  ['different run ID',f=>f.run.id++],['different attempt',f=>f.run.run_attempt++],['different workflow',f=>f.run.workflow_id++],
  ['different source',f=>f.run.head_sha='e'.repeat(40)],['different branch',f=>f.run.head_branch='other'],
  ['foreign global repository',f=>f.run.repository={id:1}],['foreign global head repository',f=>f.run.head_repository={id:1}],
@@ -93,6 +101,7 @@ for(const [name,mutate] of [
  ['invalid global chronology',f=>f.run.created_at='2026-12-12T17:01:22Z'],
  ['attempt predates global creation',f=>f.attempt.created_at='2026-12-12T16:37:47Z'],
  ['attempt created after completion',f=>f.attempt.created_at='2026-12-12T17:25:05Z'],
+ ['attempt created after global completion with later own update',f=>{f.attempt.created_at='2026-12-12T17:25:05Z';f.attempt.updated_at='2026-12-12T17:25:06Z';}],
  ['different start instant',f=>f.attempt.run_started_at='2026-12-12T17:01:20Z'],
  ['attempt completed before start',f=>f.attempt.updated_at='2026-12-12T17:01:20Z'],
  ['global completed after merge',f=>f.run.updated_at='2026-12-12T20:00:01Z'],

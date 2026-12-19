@@ -130,3 +130,5 @@ import '../tools/ci/activate-release-successor.test.mjs';
 // Diagnostic transport identity and historical shadow: no release or reuse authorization.
 import '../tools/ci/git-native-shadow/release-identity-v2.test.mjs';
 import '../tools/ci/git-native-shadow/native-qualification.test.mjs';
+
+import '../tools/ci/mid-merge-diagnostic.test.mjs';

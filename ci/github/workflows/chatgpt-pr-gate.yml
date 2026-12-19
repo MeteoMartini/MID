@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-24.04
     # RUC admission and source build/iOS/packaging stay here; disjoint
     # regression tests run in four independent, required core_regressions jobs.
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: read
 
@@ -87,7 +87,7 @@ jobs:
           fi
 
       - name: Node.js 22 ohne blockierenden Remote-npm-Cache einrichten
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
           package-manager-cache: false
@@ -163,24 +163,38 @@ jobs:
           python tools/ruc/test_ruc_native_sidecar.py
           python -m unittest discover -s tools/ruc -p test_ruc_horizon_probe.py
 
+      - name: RUC-Originaldaten-Zulassung offline regressionsprüfen
+        run: node --test tools/ci/ruc-source-admission-classifier.test.mjs
+
       - name: Änderungen am nativen RUC-Kartenpfad erkennen
         id: ruc_native_changes
         shell: bash
+        env:
+          EXPECTED_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EXPECTED_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          changed="$(git diff --name-only HEAD^1 HEAD -- tools/ruc/)"
-          if [ -n "$changed" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          test "$(git rev-parse 'HEAD^1')" = "$EXPECTED_PR_BASE_SHA"
+          test "$(git rev-parse 'HEAD^2')" = "$EXPECTED_PR_HEAD_SHA"
+          if git diff --quiet HEAD^1 HEAD -- tools/ci/ruc-source-admission-classifier.mjs tools/ci/ruc-source-admission-classifier.test.mjs tests/unit/mid-ruc-source-admission-classifier.test.ts scripts/test-github-workflow-bootstrap-08263.mjs ci/github/workflows/chatgpt-pr-gate.yml .github/workflows/chatgpt-pr-gate.yml; then
+            enabled="$(node tools/ci/ruc-source-admission-classifier.mjs)"
           else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            result=$?
+            test "$result" = 1
+            enabled=true
           fi
+          case "$enabled" in true|false) ;; *) exit 1 ;; esac
+          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
 
       - name: Drei native RUC-Läufe und Kartenaufnahme bis +27 h prüfen
         if: steps.ruc_native_changes.outputs.enabled == 'true'
         # Bounded three-run original GRIB/full-map/composite proof. The extra
         # native codec/contour admission runs as an additional, required
         # parallel source-gate job; it is never removed or treated as optional.
-        timeout-minutes: 20
+        # Original 49337209597: one complete run took 937.05s. Three real
+        # runs on two workers require at least two waves (~31.3m); 35m matches
+        # the existing independent native admission. All assertions remain.
+        timeout-minutes: 35
         run: |
           python tools/ruc/ruc_horizon_probe.py --output ruc-horizon-evidence --runs 3 --candidate-count 6
           node scripts/verify-ruc-composites.mjs ruc-horizon-evidence
@@ -305,7 +319,7 @@ jobs:
           fetch-depth: 1
 
       - name: Node.js 22 ohne blockierenden Remote-npm-Cache einrichten
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
           package-manager-cache: false
@@ -391,6 +405,8 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+      packages: read
+      attestations: read
     strategy:
       fail-fast: false
       matrix:
@@ -416,7 +432,7 @@ jobs:
           fetch-depth: 1
 
       - name: Node.js 22 ohne blockierenden Remote-npm-Cache einrichten
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
           package-manager-cache: false
@@ -461,7 +477,11 @@ jobs:
       - name: Verpflichtende Browserlaufzeiten separat vorbereiten
         if: matrix.shard == 'heavy-browser-state'
         timeout-minutes: 10
-        run: node scripts/prepare-browser-runtimes.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MID_REGRESSION_SHARD: ${{ matrix.shard }}
+          MID_MAP_QA_SHARD: ${{ matrix.map_group }}
+        run: node scripts/run-installer-browser-state.mjs source-prepare
 
       - name: Isolierten Heavy-Regression-Shard vollständig ausführen
         shell: bash
@@ -476,7 +496,29 @@ jobs:
           VITE_RADAR_PROXY_URL: ${{ vars.VITE_RADAR_PROXY_URL || vars.VITE_METAR_PROXY_URL }}
           VITE_WORKER_SAME_ORIGIN_PATH: ${{ vars.VITE_WORKER_SAME_ORIGIN_PATH || '/api/mid-worker' }}
           VITE_WORKER_FALLBACK_URLS: ${{ vars.VITE_WORKER_FALLBACK_URLS }}
-        run: npm run test:regressions
+        run: |
+          if [ "$MID_REGRESSION_SHARD" = 'heavy-browser-state' ]; then
+            node scripts/run-installer-browser-state.mjs source-test
+          else
+            npm run test:regressions
+          fi
+      - name: ShortTerm-UTCI-Browserbelege des exakten Versuchs sichern
+        if: ${{ always() && matrix.shard == 'heavy-browser-state' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mid-shortterm-utci-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/shortterm-utci-browser/results.json
+            artifacts/shortterm-utci-browser/shortterm-390-dark-next-utci.png
+            artifacts/shortterm-utci-browser/shortterm-390-dark-next-provider.png
+            artifacts/shortterm-utci-browser/shortterm-390-dark-next-missing.png
+            artifacts/shortterm-utci-browser/shortterm-1024-light-classic-utci.png
+            artifacts/shortterm-utci-browser/shortterm-1024-light-classic-provider.png
+            artifacts/shortterm-utci-browser/shortterm-1024-light-classic-missing.png
+          if-no-files-found: error
+          retention-days: 7
+          include-hidden-files: false
+
       - name: Laufzeitbericht ohne Freigabewirkung speichern
         if: always()
         continue-on-error: true
@@ -506,20 +548,30 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
+      - name: Set up pinned Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.5
+          package-manager-cache: false
       - name: Verify exact source SHA and detect RUC change paths
         id: changed
         shell: bash
         env:
+          EXPECTED_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           EXPECTED_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
+          test "$(git rev-parse 'HEAD^1')" = "$EXPECTED_PR_BASE_SHA"
           test "$(git rev-parse 'HEAD^2')" = "$EXPECTED_PR_HEAD_SHA"
-          changed="$(git diff --name-only HEAD^1 HEAD -- tools/ruc/ scripts/verify-ruc-composites.mjs src/rucSynopticFields.ts src/nativeSynopticFields.ts src/cloudWeatherData.ts ci/github/workflows/chatgpt-pr-gate.yml .github/workflows/chatgpt-pr-gate.yml)"
-          if [ -n "$changed" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          if git diff --quiet HEAD^1 HEAD -- tools/ci/ruc-source-admission-classifier.mjs tools/ci/ruc-source-admission-classifier.test.mjs tests/unit/mid-ruc-source-admission-classifier.test.ts scripts/test-github-workflow-bootstrap-08263.mjs ci/github/workflows/chatgpt-pr-gate.yml .github/workflows/chatgpt-pr-gate.yml; then
+            enabled="$(node tools/ci/ruc-source-admission-classifier.mjs)"
           else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            result=$?
+            test "$result" = 1
+            enabled=true
           fi
+          case "$enabled" in true|false) ;; *) exit 1 ;; esac
+          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
 
   ruc_native_full_admission:
     name: Admit three genuine DWD 27h original runs, codec and contour (read-only)
@@ -543,7 +595,7 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse 'HEAD^2')" = "$EXPECTED_PR_HEAD_SHA"
       - name: Set up pinned Node.js 22
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
           package-manager-cache: false
@@ -632,7 +684,7 @@ jobs:
           print('Complete 28-term core/EPS snapshot built; codec, prefix, budget and fusion admission remain separate gates.')
           PY
       - name: Node für den bestehenden unabhängigen Codec-Nachweis einrichten
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
           package-manager-cache: false
@@ -706,7 +758,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Node.js 22 ohne blockierenden Remote-npm-Cache einrichten
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
           package-manager-cache: false

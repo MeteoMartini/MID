@@ -109,5 +109,14 @@ assert.ok(Math.abs(aggregate.precipitationProbability-20)<1e-9);
 const rainScenarios=scenarios.map((scenario,modelIndex)=>({...scenario,members:new Map([...scenario.members.entries()].map(([id,rows])=>[id,rows.map(row=>({...row,precipitation:modelIndex===0&&id==='0'?Number.NaN:100}))]))}));
 const rainComplete=aggregation.aggregateMembers(rainScenarios)[0];
 assert.ok(Math.abs(rainComplete.cumulativePrecipitationMean-100)<1e-9,'An absent ensemble-member rain cell must NOT dilute a complete 100 mm cumulative distribution');
+assert.ok(Math.abs(rainComplete.precipitationMean-100)<1e-9,'An absent rain cell cannot dilute daily amount');
+const incomplete=scenarios.map(s=>({...s,members:new Map([...s.members].map(([id,rows])=>[id,rows.map(row=>({...row,precipitation:0,complete:{precipitation:false}}))]))}));
+const noRain=aggregation.aggregateMembers(incomplete)[0];
+for(const key of ['precipitationMean','precipitationMedian','precipitationLow','precipitationHigh','precipitationQ25','precipitationQ75','precipitationProbability','precipitationProbabilitySignificant'])assert.ok(Number.isNaN(noRain[key]),'Missing daily '+key+' must not become zero');
+assert.equal(noRain.precipitationProbabilityWindows.length,0);
+const zero=scenarios.map(s=>({...s,members:new Map([...s.members].map(([id,rows])=>[id,rows.map(row=>({...row,precipitation:0,precipitationWindows:[0,0,0,0],complete:{precipitation:true}}))]))}));
+const dry=aggregation.aggregateMembers(zero)[0];assert.equal(dry.precipitationMean,0);assert.equal(dry.precipitationProbability,0);assert.equal(dry.precipitationHigh,0);
+const mixed=scenarios.map(s=>({...s,members:new Map([...s.members].map(([id,rows])=>[id,rows.map(row=>({...row,precipitation:id==='0'?0:100,complete:{precipitation:id!=='0'}}))]))}));
+const mixedRain=aggregation.aggregateMembers(mixed)[0];assert.ok(Math.abs(mixedRain.precipitationMean-100)<1e-9);assert.equal(mixedRain.precipitationLow,100);assert.ok(Math.abs(mixedRain.precipitationProbability-100)<1e-9);
 
 console.log('Audit 0.9.78.64: missing values, index invariants, event duration/coverage, radar horizon and AGL/pressure coordinates passed.');

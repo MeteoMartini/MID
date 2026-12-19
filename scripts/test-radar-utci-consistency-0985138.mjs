@@ -15,5 +15,11 @@ assert.ok(app.includes("return precipitationIntensityDescriptor('rain',value,0,3
 const neutral=utci.calculateUtci(25,25,1,50);assert.ok(Math.abs(neutral-24.6)<0.15,'UTCI neutral reference drifted: '+neutral);
 const outdoor=utci.utciFromOutdoorState({temperatureC:25,windKnots:2,humidityPercent:50,cloudPercent:50,uvIndex:0,isDay:false,elevationM:0});assert.ok(outdoor&&Number.isFinite(outdoor.utci));assert.equal(utci.utciCategory(9).label,'Keine thermische Belastung');assert.equal(utci.utciCategory(32).label,'Starke Hitzebelastung');
 assert.ok(fusion.includes("apparentKind:'utci'")&&fusion.includes('withCanonicalUtci')&&fusion.includes('utciFromOutdoorState'));assert.ok(shortTerm.includes('utciFromOutdoorState'));assert.ok(cockpit.includes('utciCategory')&&cockpit.includes('utciStressScore'));assert.ok(mountain.includes('utciFromOutdoorState'));assert.ok(eventPlanner.includes('UTCI'));assert.ok(waterSports.includes('UTCI'));assert.ok(weather.includes("apparentKind?:'utci'|'provider-fallback'"));
-for(const [name,source] of [['ShortTermForecast',shortTerm],['ForecastCockpit',cockpit],['EventPlannerPanel',eventPlanner],['WaterSportsPanel',waterSports]]){assert.ok(!/>Gefühlt</.test(source),name+': visible Gefühlt label remains');assert.ok(!/gefühlte Temperatur/.test(source),name+': old apparent-temperature wording remains');assert.ok(!/· gefühlt /.test(source),name+': old spotlight wording remains')}
+for(const [name,source] of [['EventPlannerPanel',eventPlanner],['WaterSportsPanel',waterSports]]){assert.ok(!/>Gefühlt</.test(source),name+': visible Gefühlt label remains');assert.ok(!/gefühlte Temperatur/.test(source),name+': old apparent-temperature wording remains');assert.ok(!/· gefühlt /.test(source),name+': old spotlight wording remains')}
+// ShortTerm/Cockpit now distinguish actual UTCI from incoming apparent-temperature fallback.
+// The dedicated shortterm-utci-provenance regression executes their real renderers.
+assert.ok(shortTerm.includes("apparentKind?:Hour['apparentKind']"));
+for(const source of [shortTerm,cockpit])assert.ok(source.includes('shortTermApparentLabel')&&source.includes('shortTermApparentDescription'));
+assert.ok(cockpit.includes("point.apparentKind!=='utci'"));
+assert.ok(!shortTerm.includes('uvIndex:Number(base.uvIndex)||0')&&!shortTerm.includes('uvIndex:Number(current.uvIndex)||0'));
 console.log('Radar five-minute intensity scaling/y-axis, shared DWD precipitation labels and app-wide UTCI contract verified.');

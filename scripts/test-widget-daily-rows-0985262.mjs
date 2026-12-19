@@ -24,14 +24,15 @@ try{
  const badgeMarkup=html=>[...html.matchAll(/<span class="seven-day-curve-temps">([\s\S]*?)<\/span>/g)].map(x=>x[1]).join('');
  const extremes={...days[0],min:-30,max:40};
  for(const [theme,ink,surface] of [['dark','white','#14243a'],['light','#16202a','white'],[undefined,'var(--text)','var(--surface)']]){
-  const badges=badgeMarkup(render({days:[extremes],ecmwfTemperatureColors:true,temperatureBadgeTheme:theme}));
-  assert.ok(badges.includes('rgb(112 21 47) 42%,'+ink)&&badges.includes('rgb(87 53 151) 42%,'+ink),'Extremes retain canonical hue with explicit contrast ink');
-  assert.ok(badges.includes('rgb(112 21 47) 10%,'+surface)&&badges.includes('rgb(87 53 151) 10%,'+surface),'Contrasting badge background is theme-bound');
+  const markup=render({days:[extremes],ecmwfTemperatureColors:true,temperatureBadgeTheme:theme}),badges=badgeMarkup(markup);
+  if(theme)assert.ok(markup.includes('--mid-temperature-text:'+(theme==='dark'?'#f3f8ff':'#11253d')),'Actual widget theme scopes the promoted text token');
+  assert.ok(badges.includes('rgb(112 21 47) 40%,var(--mid-temperature-text,var(--text))')&&badges.includes('rgb(87 53 151) 40%,var(--mid-temperature-text,var(--text))'),'Extremes retain canonical hue with explicit contrast ink');
+  assert.ok(badges.includes('rgb(112 21 47) 10%,transparent')&&badges.includes('rgb(87 53 151) 10%,transparent'),'Contrasting badge background is theme-bound');
  }
  const noData=badgeMarkup(render({days:[{...extremes,min:null,max:NaN}],ecmwfTemperatureColors:true,temperatureBadgeTheme:'dark'}));
  assert.equal((noData.match(/color:inherit;background:transparent;border-color:transparent/g)||[]).length,2,'Missing daily values use no temperature tint');
  assert.equal((noData.match(/>–<\//g)||[]).length,2,'Missing is not zero');
- assert.ok(!badgeMarkup(render({days:[extremes],ecmwfTemperatureColors:false,temperatureBadgeTheme:'dark'})).includes('color-mix'),'Standard temperature role colors remain stylesheet-owned');
+ const standard=badgeMarkup(render({days:[extremes],ecmwfTemperatureColors:false,temperatureBadgeTheme:'dark'}));assert.ok(!standard.includes('rgb(')&&standard.includes('var(--param-temperature-max)')&&standard.includes('var(--param-temperature-min)'),'Standard roles retain their promoted semantic palette and contrast adaptation');
  const settings={schema:5,showRain:false,showSunshine:false,showSkybar:false,days:5};globalThis.localStorage={getItem:()=>JSON.stringify(settings)};
  const stored=m.storedWidgetSettings();assert.equal(stored.showSkybar,false);assert.equal(stored.showRain,false);assert.equal(stored.showSunshine,false);delete settings.showSkybar;assert.equal(m.storedWidgetSettings().showSkybar,true,'Existing settings retain the visible Skybar by default');delete globalThis.localStorage;
  assert.deepEqual(m.widgetCurveDailyPrecipitation({precipitation:null,probability:null}),{amount:'– mm',probability:'–%',title:'– mm · Maximale Stundenwahrscheinlichkeit des lokalen Tages: keine Daten'});

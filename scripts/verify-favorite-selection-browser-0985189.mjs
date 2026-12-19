@@ -33,7 +33,7 @@ try{
   for(let round=0;round<3;round++)for(const id of ['1','2','0']){
    await page.getByRole('button',{name:['Heute','Karten','Mehr'][round],exact:true}).click();
    const button=page.locator(`[data-quick-favorite-id="${id}"]`);await button.scrollIntoViewIfNeeded();await button.tap();expected++;
-   await page.waitForFunction(({id,expected})=>document.querySelector('#selection').dataset.id===id&&Number(document.querySelector('#selection').dataset.count)===expected,{id,expected});
+   try{await page.waitForFunction(({id,expected})=>document.querySelector('#selection').dataset.id===id&&Number(document.querySelector('#selection').dataset.count)===expected,{id,expected});}catch(error){console.error('Favorite selection failure',await page.evaluate(({width,theme,design,id,expected})=>({width,theme,design,id,expected,actual:{...document.querySelector('#selection').dataset},fonts:document.fonts.status}),{width,theme,design,id,expected}));throw error;}
    assert.equal(await button.getAttribute('aria-current'),'location');
   }
   const button=page.locator('[data-quick-favorite-id="1"]');await button.focus();await page.keyboard.press('Enter');expected++;await page.waitForFunction(expected=>Number(document.querySelector('#selection').dataset.count)===expected,expected);
@@ -44,4 +44,40 @@ try{
   cases++;console.log(`Favorite case ${cases}: ${width}px ${theme} ${design} passed`);await context.close();
  }
  console.log(`${cases} real-browser favorite selection cases passed: repeated touch, section clicks, keyboard/mouse and blocked persistence.`);
+ assert.equal(cases,24,'Every original viewport/theme/design profile remains mandatory');
+ let delayedCases=0;
+ for(const width of [320,390,1024])for(const theme of ['light','dark']){
+  const context=await browser.newContext({viewport:{width,height:920},hasTouch:true,colorScheme:theme}),page=await context.newPage();
+  page.setDefaultTimeout(20000);
+  await page.addInitScript(()=>{
+   window.__midDelayedFavoriteClicks=0;window.__midDelayedFavoriteSettled=false;
+   document.addEventListener('click',event=>{
+    const target=event.target?.closest?.('[data-quick-favorite-id]');
+    if(!target||event.detail===0||event.__midFavoriteReplay)return;
+    event.preventDefault();event.stopImmediatePropagation();
+    const detail=event.detail,clientX=event.clientX,clientY=event.clientY;
+    setTimeout(()=>{
+     const replay=new MouseEvent('click',{bubbles:true,cancelable:true,detail,clientX,clientY});
+     Object.defineProperty(replay,'__midFavoriteReplay',{value:true});
+     window.__midDelayedFavoriteClicks++;target.dispatchEvent(replay);
+     requestAnimationFrame(()=>requestAnimationFrame(()=>{window.__midDelayedFavoriteSettled=true;}));
+    },400);
+   },true);
+  });
+  await page.goto(`${base}/__favorite-test?design=next`);
+  await page.locator('#selection').waitFor();
+  await page.evaluate(()=>document.fonts.ready);
+  const target=page.locator('[data-quick-favorite-id="1"]');
+  await target.scrollIntoViewIfNeeded();await target.tap();
+  await page.waitForFunction(()=>window.__midDelayedFavoriteSettled===true);
+  const selected=await page.evaluate(()=>({id:document.querySelector('#selection').dataset.id,count:Number(document.querySelector('#selection').dataset.count),replays:window.__midDelayedFavoriteClicks}));
+  assert.deepEqual(selected,{id:'1',count:1,replays:1},'A delayed generated click must never repeat the pointer-up selection');
+  await page.locator('[data-quick-favorite-id="0"]').focus();await page.keyboard.press('Enter');
+  await page.waitForFunction(()=>document.querySelector('#selection').dataset.id==='0'&&Number(document.querySelector('#selection').dataset.count)===2);
+  delayedCases++;console.log(`Favorite delayed-click case ${delayedCases}: ${width}px ${theme} passed; single touch selection and independent keyboard activation`);
+  await context.close();
+ }
+ assert.equal(delayedCases,6);
+ console.log('Six delayed native-click cases passed without expiry-based suppression.');
+
 }finally{await browser.close();await server.close();}

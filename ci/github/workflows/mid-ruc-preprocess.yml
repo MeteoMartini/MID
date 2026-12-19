@@ -51,7 +51,7 @@ jobs:
       stable_sha: ${{ steps.stable_revision.outputs.sha }}
       core_artifact_id: ${{ steps.core_upload.outputs.artifact-id }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
     permissions:
       contents: read
     steps:
@@ -146,7 +146,7 @@ jobs:
         env:
           MID_RUC_FORECAST_HOURS: '27'
           MID_RUC_EPS_DECODE_WORKERS: '2'
-        run: python tools/ruc/timed_command.py --timeout 2400 core-download-decode -- python tools/ruc/fetch_and_build_ruc.py --output .ruc-out
+        run: python tools/ruc/timed_command.py --timeout 3000 core-download-decode -- python tools/ruc/fetch_and_build_ruc.py --output .ruc-out
       - name: Vollständige RUC-Kernbytes vor dem Jobwechsel SHA-gebunden prüfen
         if: steps.freshness.outputs.should_run == 'true'
         run: |
@@ -232,9 +232,15 @@ jobs:
           RUC_REUSE_RUN_ID: ${{ inputs.reuse_run_id }}
           RUC_PRODUCER_EVENT_SHA: ${{ steps.reuse.outputs.producer_event_sha }}
           RUC_PRODUCER_ATTEMPT: ${{ steps.reuse.outputs.producer_run_attempt }}
+          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           git fetch --no-tags --filter=blob:none --deepen=128 origin mid-stable
-          python tools/ruc/timed_command.py readmission -- python tools/ruc/prepared_snapshot.py admit --snapshot .ruc-pages/ruc --run-id "$RUC_REUSE_RUN_ID" --event-sha "$RUC_PRODUCER_EVENT_SHA" --attempt "$RUC_PRODUCER_ATTEMPT"
+          lineage=()
+          if [ "$MID_RUC_DATA_PLANE_MODE" = independent-v1 ]; then
+            lineage=(--independent-event-lineage)
+          fi
+          python tools/ruc/timed_command.py readmission -- python tools/ruc/prepared_snapshot.py admit --snapshot .ruc-pages/ruc --run-id "$RUC_REUSE_RUN_ID" --event-sha "$RUC_PRODUCER_EVENT_SHA" --attempt "$RUC_PRODUCER_ATTEMPT" "${lineage[@]}"
       - name: Exakten Kern-Checkpoint dieser Berechnung laden
         if: inputs.reuse_run_id == ''
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -281,7 +287,7 @@ jobs:
           python tools/ruc/timed_command.py legacy-rollback -- python tools/ruc/prepare_legacy_core_rollback.py .ruc-out .ruc14-reference .ruc14-rollback > .ruc-legacy-rollback-proof.json
       - name: Node.js 22 für vollständigen RUC-Python/JS-Abgleich laden
         if: ${{ inputs.reuse_run_id == '' }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
       - name: SHA-gebundenen RUC-Rohsnapshot als rollbackfähiges Artefakt sichern
@@ -476,7 +482,7 @@ jobs:
   publish_admission:
     name: Live-Refs vor Vollstand prüfen
     needs: [prepare]
-    if: ${{ always() && needs.prepare.result == 'success' && needs.prepare.outputs.should_run == 'true' && github.sha == needs.prepare.outputs.stable_sha }}
+    if: ${{ always() && needs.prepare.result == 'success' && needs.prepare.outputs.should_run == 'true' && github.sha == needs.prepare.outputs.stable_sha && vars.MID_RUC_DATA_PLANE_MODE != 'independent-v1' }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:
@@ -497,7 +503,7 @@ jobs:
   publish:
     name: MID + RUC kostenfrei auf GitHub Pages veröffentlichen
     needs: [prepare, publish_admission]
-    if: ${{ always() && needs.prepare.result == 'success' && needs.prepare.outputs.should_run == 'true' && github.sha == needs.prepare.outputs.stable_sha && needs.publish_admission.result == 'success' }}
+    if: ${{ always() && needs.prepare.result == 'success' && needs.prepare.outputs.should_run == 'true' && github.sha == needs.prepare.outputs.stable_sha && needs.publish_admission.result == 'success' && vars.MID_RUC_DATA_PLANE_MODE != 'independent-v1' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -593,7 +599,7 @@ jobs:
           path: ./.ruc-pages/ruc
       - name: Aktuellen JS-Decoder für Snapshot-Zulassung laden
         if: steps.predownload_guard.outputs.allowed == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
       - name: Vollständige Snapshot-Wiederzulassung mit aktuellem Stable-Datenvertrag
@@ -854,7 +860,7 @@ jobs:
 
   qualify_fast:
     name: Native Fast Lane unabhängig von EPS qualifizieren
-    if: ${{ ((github.event.schedule == '13,43 * * * *' || github.event.schedule == '28,58 * * * *') || (github.event_name == 'workflow_dispatch' && inputs.fast_only == true)) && (github.event_name != 'schedule' || vars.MID_RUC_FAST_PAGES_ENABLED == 'true') && github.ref == 'refs/heads/main' && vars.MID_RUC_PIPELINE_ENABLED == 'true' && !inputs.reuse_run_id && !inputs.force && !inputs.native_d2_approval_run_id }}
+    if: ${{ ((github.event.schedule == '13,43 * * * *' || github.event.schedule == '28,58 * * * *') || (github.event_name == 'workflow_dispatch' && inputs.fast_only == true)) && (github.event_name != 'schedule' || vars.MID_RUC_FAST_PAGES_ENABLED == 'true') && github.ref == 'refs/heads/main' && vars.MID_RUC_PIPELINE_ENABLED == 'true' && vars.MID_RUC_DATA_PLANE_MODE != 'independent-v1' && !inputs.reuse_run_id && !inputs.force && !inputs.native_d2_approval_run_id }}
     permissions:
       actions: read
       contents: read
@@ -1051,7 +1057,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
       - name: Frische Fast Lane in echte Pages-Site einbauen und verifizieren
@@ -1127,7 +1133,7 @@ jobs:
   publish_fast:
     name: Unabhängige Fast Lane geschützt auf Pages veröffentlichen
     needs: [qualify_fast, prepare_fast, publish_fast_admission]
-    if: ${{ ((github.event.schedule == '13,43 * * * *' || github.event.schedule == '28,58 * * * *') || (github.event_name == 'workflow_dispatch' && inputs.fast_only == true)) && github.ref == 'refs/heads/main' && vars.MID_RUC_FAST_PAGES_ENABLED == 'true' && needs.prepare_fast.result == 'success' && needs.prepare_fast.outputs.artifact_id != '' && github.sha == needs.qualify_fast.outputs.stable_sha && needs.publish_fast_admission.result == 'success' }}
+    if: ${{ ((github.event.schedule == '13,43 * * * *' || github.event.schedule == '28,58 * * * *') || (github.event_name == 'workflow_dispatch' && inputs.fast_only == true)) && github.ref == 'refs/heads/main' && vars.MID_RUC_FAST_PAGES_ENABLED == 'true' && needs.prepare_fast.result == 'success' && needs.prepare_fast.outputs.artifact_id != '' && github.sha == needs.qualify_fast.outputs.stable_sha && needs.publish_fast_admission.result == 'success' && vars.MID_RUC_DATA_PLANE_MODE != 'independent-v1' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -1181,7 +1187,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
       - name: Rückfallsite und ausschließlich Fast-spezifische Änderung verifizieren
@@ -1290,3 +1296,67 @@ jobs:
             if [ "$attempt" -lt 5 ]; then sleep 10; fi
           done
           exit 1
+
+  dispatch_independent_data:
+    name: Geprüfte Daten ohne App-Build an unabhängiges Ziel übergeben
+    needs: [prepare]
+    if: ${{ always() && github.ref == 'refs/heads/main' && vars.MID_RUC_PIPELINE_ENABLED == 'true' && ((needs.prepare.result == 'success' && needs.prepare.outputs.should_run == 'true') || (vars.MID_RUC_DATA_PLANE_MODE == 'independent-v1' && vars.MID_RUC_FAST_PAGES_ENABLED == 'true' && ((github.event.schedule == '13,43 * * * *' || github.event.schedule == '28,58 * * * *') || (github.event_name == 'workflow_dispatch' && inputs.fast_only == true)))) && (vars.MID_RUC_DATA_PLANE_MODE == 'shadow-v1' || vars.MID_RUC_DATA_PLANE_MODE == 'independent-v1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - name: Exakten geschützten Stable für Datenübergabe feststellen
+        id: data_source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = MeteoMartini/MID
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_REF_PROTECTED" = true
+          stable="$(gh api --hostname github.com --method GET repos/MeteoMartini/MID/branches/mid-stable)"
+          sha="$(jq -er '.commit.sha' <<< "$stable")"
+          [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+          jq -e --arg sha "$sha" '.name=="mid-stable" and .protected==true and .commit.sha==$sha' <<< "$stable" >/dev/null
+          printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.data_source.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.5
+      - name: Promovierte Autorität vor begrenztem Schreibtoken prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DATA_SOURCE_SHA: ${{ steps.data_source.outputs.sha }}
+          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
+          MID_RUC_DATA_PUBLISHER_SHA: ${{ vars.MID_RUC_DATA_PUBLISHER_SHA }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$DATA_SOURCE_SHA"
+          node --input-type=module <<'JS'
+          import {readFile} from 'node:fs/promises';
+          import {assertIndependentDataAuthority} from './tools/ruc/dispatch_independent_data.mjs';
+          assertIndependentDataAuthority({authority:JSON.parse(await readFile('contracts/ruc-data-publisher.json','utf8')),mode:process.env.MID_RUC_DATA_PLANE_MODE,publisherSha:process.env.MID_RUC_DATA_PUBLISHER_SHA});
+          JS
+          stable="$(gh api --hostname github.com --method GET repos/MeteoMartini/MID/branches/mid-stable)"
+          jq -e --arg sha "$DATA_SOURCE_SHA" '.name=="mid-stable" and .protected==true and .commit.sha==$sha' <<< "$stable" >/dev/null
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        id: data_token
+        with:
+          client-id: ${{ vars.MID_RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.MID_RELEASE_APP_PRIVATE_KEY }}
+          owner: MeteoMartini
+          repositories: MID-Data
+          permission-contents: read
+          permission-actions: write
+      - name: Exakten Originalproducer einmalig übergeben
+        env:
+          GH_TOKEN: ${{ steps.data_token.outputs.token }}
+          MID_RUC_DATA_LANE: ${{ needs.prepare.result == 'success' && needs.prepare.outputs.should_run == 'true' && 'full' || 'fast' }}
+          MID_RUC_ORIGINAL_RUN_ID: ${{ needs.prepare.outputs.producer_run_id }}
+          MID_RUC_DATA_PLANE_MODE: ${{ vars.MID_RUC_DATA_PLANE_MODE }}
+          MID_RUC_DATA_PUBLISHER_SHA: ${{ vars.MID_RUC_DATA_PUBLISHER_SHA }}
+        run: node tools/ruc/dispatch_independent_data.mjs

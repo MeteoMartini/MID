@@ -20,7 +20,7 @@ const checks=[
  ['Tmin/Tmax retain canonical blue/red families',tempTone.includes("kind==='max'?'var(--param-temperature-max)':'var(--param-temperature-min)'")],
  ['daily Tmin/Tmax use signed climate anomaly saturation within their family',tempTone.includes('dailyIntensity(anomaly,kind)')&&tempTone.includes('Math.sqrt(Math.abs(signed))')&&tempTone.includes("const directional=kind==='min'?-response:response")],
  ['short-term individual temperatures are neutral text, not Tmin/Tmax colours',tempTone.includes('export function hourlyTemperatureTone')&&tempTone.includes("color:'var(--text)'")&&tempTone.includes('void climateMin;void climateMax;')],
- ['7d rain meta uses precipitation token',modern.includes('.forecast-meta-rain,.forecast-meta-rain b{color:var(--param-precipitation)}')],
+ ['7d rain meta uses precipitation token',modern.includes('.forecast-meta-rain,.forecast-meta-rain b{color:color-mix(in srgb,var(--param-precipitation) 40%,var(--text))}')],
  ['7d sunshine meta uses sunshine token',modern.includes('.forecast-meta-sun{color:var(--param-sunshine)}')],
  ['7d wind meta uses wind token',modern.includes('.forecast-meta-wind{color:var(--param-wind)}')],
  ['7d detail no longer hardcodes old temperature/wind/gust/pressure/rain palette',!['#ff7a37','#59b8b0','#c48cff','#56d7ff','#4fc985','#b786ff'].some(color=>app.includes(`stroke=\"${color}\"`))],

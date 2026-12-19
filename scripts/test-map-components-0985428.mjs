@@ -52,7 +52,7 @@ try{
  const field={schema:'mid.icon-d2.field.v1',run,time:new Date(Date.parse(run)+3600000).toISOString(),kind:'temperature',unit:'°C',scale:.1,lats:[47,55.2],lons:[5.5,15.6],values:[0,10,20,30],isobars:[]};
  const bytes=Buffer.from(JSON.stringify(field)),ref={hour:1,time:field.time,file:'temperature-001.json',sha256:sha(bytes),bytes:bytes.length,intervalHours:0};
  const index={schema:'mid.icon-d2.fields.v1',run,products:{temperature:{unit:'°C',frames:[ref]}}};
- globalThis.fetch=async url=>{if(String(url).includes('latest.json')){pointerCalls++;return Response.json({modelFields:{key:'runs/2026110406/model-fields/index.json'}})}if(String(url).includes('index.json'))return Response.json(index);fieldCalls++;return new Response(bytes)};
+ globalThis.fetch=async url=>{if(String(url).includes('latest.json')){pointerCalls++;return Response.json({schema:'mid.dwd.ruc.grid.v2',modelFields:{key:'runs/2026110406/model-fields/index.json'}})}if(String(url).includes('index.json'))return Response.json(index);fieldCalls++;return new Response(bytes)};
  for(let i=0;i<2;i++){const admitted=await fieldLoader.loadNativeIndex(new AbortController().signal);const f=await fieldLoader.loadNativeField(admitted.index,admitted.base,ref,'temperature',new AbortController().signal);assert.equal(f.values[0],0)}
  assert.equal(pointerCalls,2);assert.equal(fieldCalls,1,'Warm reopening checks current pointer but reuses verified bytes');check();
  await assert.rejects(fieldLoader.loadNativeField({...index,run:'wrong'},'/ruc/runs/2026110406/model-fields/',ref,'temperature',new AbortController().signal),/Gültigkeitszeit/);check();

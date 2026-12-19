@@ -1,3 +1,155 @@
+# MID v0.9.85.638
+
+- Fehlerhafte Wetterquellen liefern verständliche Verfügbarkeitshinweise ohne interne URLs, Zugangsdaten oder Stack-Details. Quellenstatus, HTTP-Status und gültige Wetterdaten bleiben erhalten.
+
+# MID v0.9.85.637
+
+- Tagesüberschriften und Warn-Gültigkeitslabels ordnen heute und morgen auch bei Zeitumstellungen nach dem lokalen Kalendertag zu.
+- Temperatur-, Niederschlags- und Böentexte sind in hellen und dunklen Ansichten besser lesbar; Messwerte, Extreme, Datenlücken und amtliche Warnfarben bleiben erhalten.
+
+# MID v0.9.85.636
+
+- Fehler aus Wetterdiensten erscheinen als sichere Verfügbarkeitshinweise; Prognosewerte, amtliche Warngebiete und vorhandene Fallbacks bleiben erhalten.
+- DWD-Analyselinks werden eindeutig verarbeitet.
+
+# MID v0.9.85.635
+
+- Höchst- und Tiefsttemperaturen in Widgets stehen lesbarer in zwei Zeilen.
+- Fehlende Temperaturwerte erscheinen eindeutig als „–“; echte Nullwerte und extreme Temperaturen bleiben erhalten.
+- Temperaturfarben, lange Ortsnamen und Exporte werden auf schmalen und breiten Ansichten konsistent geprüft.
+
+# MID v0.9.85.634
+
+- Automatische Darstellungsprüfungen verarbeiten ihre Testdateien und Testdaten über klar begrenzte Schnittstellen.
+
+# MID v0.9.85.633
+
+- Ein neuer lokaler Preflight prüft Voraussetzungen für begrenzte Copilot-Aufgaben, behandelt unklare Kosten oder veraltete Angaben ausdrücklich und startet selbst keine Aufträge.
+
+# MID v0.9.85.632
+
+- Automatische Wartungsprüfungen erkennen fehlgeschlagene Vorprüfungen zuverlässig und verwenden einen eindeutig gebundenen veröffentlichten Stand.
+
+# MID v0.9.85.631
+
+- Favoriten werden bei verzögerten Touch-Klickereignissen einmalig ausgewählt.
+- Tastatur, neue Mausgesten und die Erholung nach fehlgeschlagenen Auswahl-Callbacks bleiben unabhängig bedienbar.
+
+# MID v0.9.85.630
+
+- Sieben-Tage-Temperaturkurven zeigen echte stündliche Werte und lassen fehlende Abschnitte sichtbar offen.
+- Einzelne verfügbare Stundenwerte bleiben erkennbar; Kurven überschwingen keine gemessenen Stützwerte.
+- Tagesminima und Tagesmaxima sowie vorhandene stündliche Unsicherheitsbänder bleiben erhalten.
+
+# MID v0.9.85.629
+
+- Kartenausschnitte funktionieren auch ohne ausdrücklich gesetzte maximale Zoomstufe.
+- Ein manueller Kartenneustart bewahrt den gewählten Ausschnitt; eine neue Ortswahl hat Vorrang.
+- Grafikunterbrechungen werden von fehlender Browserunterstützung unterschieden.
+
+# MID v0.9.85.628
+
+- Info-Dialoge lassen sich standardmäßig über eine sichtbare Schließen-Schaltfläche bedienen; bewusst ausgeblendete Schaltflächen bleiben berücksichtigt.
+- Meteogramm-Werte lassen sich mit lückenlosen, eindeutigen Trefferflächen auswählen. Lange Überschriften und Legenden brechen auf kleinen Displays besser um.
+- Wertetooltips reagieren frühzeitig auf Escape. Zusätzliche Regressionsprüfungen sichern Textskalierung und gültige Grid-Geometrie ab.
+
+# MID v0.9.85.627
+
+- Automatische Release-Prüfungen erkennen unverträgliche Vorbereitungen früher und zeigen gehaltene Vorgänge verständlicher an.
+
+# MID v0.9.85.626
+
+- Automatische Release-Prüfungen effizienter verteilen und den geschützten Release-Anschluss beschleunigen; alle Qualitäts- und Sicherheitsprüfungen bleiben erhalten.
+
+# MID v0.9.85.625
+
+- Automatische Build- und Release-Prüfungen effizienter organisieren; sämtliche notwendigen Qualitäts- und Sicherheitsprüfungen bleiben erhalten.
+
+# MID v0.9.85.624
+
+- Die automatische Prüfung des freigegebenen App-Stands bleibt auch während einer laufenden Veröffentlichung möglich.
+
+# MID v0.9.85.623
+
+- Das Meteogramm zeigt positive Schneehöhen unter einem Zentimeter als „<1 cm“. Fehlende und ungültige Schneehöhen bleiben als „–“ erkennbar.
+- Schneehöhenkurven behalten ihre zeitlichen Lücken und unveränderten Modellwerte.
+
+# MID v0.9.85.622
+
+- Die Karten verzichten beim Anpassen ihrer Größe auf doppelte interne Verarbeitung. Funktionen und Wetterdaten bleiben erhalten.
+
+# MID v0.9.85.621
+
+- Die automatische Codeprüfung wird gemeinsam mit ihren Wartungs- und Konsistenzprüfungen aktualisiert. Wetterdarstellung und Datenversorgung bleiben erhalten.
+- Die Entwicklungswerkzeuge erhalten ein Sicherheitsupdate für die Verarbeitung von Versionsbereichen.
+
+# MID v0.9.85.620
+
+- Bei Netzunterbrechungen und wiederverwendeten Wetterdaten bleibt das nachgewiesene ursprüngliche Datenalter erhalten. Ein alter Wetterstand wird nicht allein durch erneutes Speichern als frisch dargestellt.
+- Die Wolken- und Signifikantwetterkarte kann nach vorübergehendem Kachelfehler ihre aktuelle Darstellungsbereitschaft wieder eindeutig bestätigen.
+
+# MID v0.9.85.619
+
+- Die getrennte Wetterdatenversorgung erhält eine zusätzlich abgesicherte, exakt gebundene Freigabekette. Die vorhandenen Daten- und Rückfallpfade bleiben erhalten.
+
+# MID v0.9.85.618
+
+- Die eigenständige Wetterdatenversorgung wird für den nächsten qualifizierten Betriebsschritt vorbereitet; bestehende Wetterdaten bleiben verfügbar.
+
+# MID v0.9.85.617
+
+- Die Veröffentlichung von MID-Updates wird vereinfacht; die vorgeschriebenen Qualitäts- und Sicherheitsprüfungen bleiben unverändert.
+
+# MID v0.9.85.616
+
+- Wetterdatenversorgung und App-Aktualisierung werden technisch weiter voneinander getrennt; die vollständigen Wetterdaten- und Kartenprüfungen bleiben erhalten.
+
+# MID v0.9.85.615
+
+- App-Aktualisierungen und unabhängige Wetterdatenprüfungen werden klarer abgegrenzt; meteorologische Prüfungen und Sicherheitsanforderungen bleiben bestehen.
+
+# MID v0.9.85.614
+
+- Der getrennte Betrieb von App und Wetterdaten ist mit klaren Zuständigkeiten, Überwachungswegen und Herkunftsnachweisen einheitlich dokumentiert.
+
+# MID v0.9.85.613
+
+- Wettermodelldaten werden in MID-Data berechnet und unabhängig von App-Updates bereitgestellt. Die Veröffentlichungsprüfung erkennt den Datenclient eindeutig.
+- DWD-Schnellprognosen werden auch bei vorübergehenden Verbindungsproblemen zuverlässig vorbereitet.
+
+# MID v0.9.85.612
+
+- MID bezieht die DWD-Modelldaten über die separate Veröffentlichung MID-Data. Wetterdaten können unabhängig von App-Updates bereitstehen. Auch ältere App-Versionen erreichen die Daten über die bisherige Adresse.
+
+# MID v0.9.85.611
+
+- MID bezieht die DWD-Modelldaten über die separate Veröffentlichung MID-Data. Neue Wetterdaten können damit unabhängig von App-Updates bereitstehen. Auch ältere App-Versionen erreichen die Daten über die bisherige Adresse.
+
+# MID v0.9.85.610
+
+- Die Aufbereitung vollständiger DWD-Modellläufe erhält einen begrenzten zusätzlichen Zeitrahmen für langsame Originaldownloads und die vollständige Verarbeitung.
+
+# MID v0.9.85.609
+
+- App-Updates warten vor der Worker-Veröffentlichung auf die bestätigte Verfügbarkeit der hochgeladenen Version. Die bisherige Version bleibt bis zur erfolgreichen Prüfung aktiv.
+
+# MID v0.9.85.608
+
+- Karten und Niederschlagssummen verwenden einen gemeinsamen Datenkatalog. In der neuen Datenversorgung werden unveränderliche Kataloge vor ihrer Verwendung auf Identität, Größe und Vollständigkeit geprüft; fehlende Werte bleiben fehlend.
+- Die getrennte Veröffentlichung von Wetterdaten wird vorbereitet. Die bestehende Datenversorgung einschließlich der schnellen Kurzfristdaten bleibt bis zur vollständigen Abnahme und kontrollierten Umschaltung aktiv.
+
+# MID v0.9.85.607
+
+- Aktuelle Wetteransicht und Kurzfristprofil unterscheiden lokal berechneten UTCI von anderen gefühlten Temperaturen. Anbieter- und Ersatzwerte bleiben entsprechend gekennzeichnet und erhalten keine UTCI-Belastungsklasse.
+- Vor der lokalen UTCI-Berechnung werden bekannte, fehlende und ungültige Eingaben getrennt. Echte Nullwerte bleiben verwendbar. Reichen die Eingaben nicht aus, zeigt die aktuelle Ansicht einen vorhandenen gültigen Anbieterwert neutral als Modellwert oder kennzeichnet den thermischen Wert als fehlend.
+- Die aktuelle Ansicht berücksichtigt den UV-Index aus dem aktuellen Modelldatensatz. Ungültige ursprüngliche Zeitangaben werden vor der UTCI-Berechnung verworfen.
+- Kurzfristdiagramme unterbrechen die Kurve der gefühlten Temperatur an Datenlücken und Methodenwechseln. Skalen, Markierungen, Detailwerte und thermische Einordnung behandeln fehlende Werte konsistent.
+- Ausdrücklich fehlende Viertelstundenwerte bleiben in Anzeige und thermischer Ableitung als fehlend erkennbar. Lücken in Gesamt-, tiefer, mittlerer und hoher Bewölkung werden bei der zeitlichen Interpolation erhalten; ein unabhängig bekannter Böenwert bleibt auch bei fehlendem Wind verfügbar.
+- Fehlende Böen bleiben auch im zusammengefassten Kurzfristprofil als fehlend erkennbar. Der Stundenhinweis zeigt bei unbekannter Bewölkung keine scheinbar wolkenlosen Verhältnisse; gültige Nullwerte und bekannte Böenspitzen bleiben erhalten.
+- Ausdrücklich fehlende Viertelstunden-Böen bleiben als fehlend erkennbar. Ein Stundenwert wird nur verwendet, wenn die optionale Böenangabe tatsächlich fehlt; bekannte Windwerte und echte Nullwerte bleiben erhalten.
+- Die Temperaturzeile der Kurzfristvorhersage zeigt bei fehlenden Werten einen Gedankenstrich ohne Gradzeichen. Bekannte Nullwerte, negative Temperaturen und die bisherige Rundung bleiben erhalten.
+- Die Gefühlstemperatur im Kurzfristprofil bewahrt auch innerhalb einer Stunde bekannte Viertelstundenwerte, Methodenwechsel und Datenlücken. Kurve, Skala und thermisches Band verwenden dieselbe vorhandene Kurzfristreihe; stündliche Niederschlagsmengen und übrige Profilparameter bleiben erhalten.
+
 # MID v0.9.85.606
 
 - Extremwetterkarten behalten ihre örtlichen Wahrscheinlichkeitsschraffuren auch bei einer Störung der beschleunigten Kartendarstellung. Die Erholung jeder betroffenen Kartenquelle wird getrennt geprüft; doppelte Flächenzeichnung wird vermieden.

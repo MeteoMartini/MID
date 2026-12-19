@@ -1,0 +1,94 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {inventoryIncident as i,inventoryRecoveryPaths as paths,inventoryOriginalJobs,readInventoryRecoveryPin,qualifyInventoryRecovery} from './native-inventory-recovery.mjs';
+const repo={id:1305110795,full_name:'MeteoMartini/MID'},head='a'.repeat(40),tree='b'.repeat(40),synthetic='c'.repeat(40),rootSha='d'.repeat(40),blob='e'.repeat(40);
+const legacyIncident=i,legacyPaths=paths,legacyJobs=inventoryOriginalJobs;
+function content(value,path){const b=Buffer.from(JSON.stringify(value));return{type:'file',path,size:b.length,encoding:'base64',sha:createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),content:b.toString('base64')};}
+function fixture(i=legacyIncident,paths=legacyPaths,inventoryOriginalJobs=legacyJobs,profileClaims){
+ const pin={schema:'mid.worker-recovery-candidate.v1',pr:i.pr,baseSha:i.main,stableSha:i.stable,headSha:head,treeSha:tree,files:paths.map(path=>({path,sha:blob}))};
+ const jobs=inventoryOriginalJobs.map(j=>({...j,status:'completed',run_id:i.installer,run_attempt:1,head_sha:i.main,steps:j.conclusion==='failure'?[{number:12,name:'Signierten Installer-Build vor Regressionen unabhängig prüfen',status:'completed',conclusion:'failure'},{number:13,name:'Regressionen ausführen',status:'completed',conclusion:'skipped'}]:[]}));
+ const downstream=['Vollständig geprüften Release sammeln und committen','Geprüften MID-Worker sicher automatisch veröffentlichen','GitHub-Pages-Artefakt parallel vorbereiten','MID auf GitHub Pages veröffentlichen · Versuch 1','Pages-Retry abkühlen · 1','MID auf GitHub Pages veröffentlichen · Versuch 2','Pages-Retry abkühlen · 2','MID auf GitHub Pages veröffentlichen · Versuch 3','Erfolgreichen Pages-/Worker-Release finalisieren','SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren'];
+ jobs.push(...downstream.map((name,n)=>({id:9000+n,name,status:'completed',conclusion:'skipped',steps:[],run_id:i.installer,run_attempt:1,head_sha:i.main})));
+ const run=(id,path,sha,event,conclusion)=>({id,path,head_sha:sha,event,conclusion,status:'completed',run_attempt:1,repository:repo,head_repository:repo});
+ const data={
+ 'branches/main':{name:'main',protected:true,commit:{sha:i.main}},'branches/mid-stable':{name:'mid-stable',protected:true,commit:{sha:i.stable}},
+ ['pulls/'+i.pr]:{number:i.pr,state:'open',merged:false,draft:true,head:{sha:head,ref:i.branch,repo},base:{sha:i.main,ref:'main',repo},merge_commit_sha:synthetic,commits:1,changed_files:paths.length},
+ ['git/commits/'+head]:{sha:head,tree:{sha:tree},parents:[{sha:i.main}]},['git/commits/'+synthetic]:{sha:synthetic,tree:{sha:tree},parents:[{sha:i.main},{sha:head}]},['git/commits/'+i.main]:{sha:i.main,tree:{sha:i.tree},parents:[{sha:i.stable}]},
+ ['pulls/'+i.originalPr]:{number:i.originalPr,merged:true,merge_commit_sha:i.main,head:{sha:i.originalHead,repo},base:{sha:i.stable,repo},merged_by:{id:333327823}},
+ ['pulls/'+i.pr+'/files?per_page=100']:pin.files.map(f=>({filename:f.path,sha:f.sha,status:'modified'})),
+ ['compare/'+i.main+'...'+head+'?per_page=100&page=1']:{status:'ahead',base_commit:{sha:i.main},merge_base_commit:{sha:i.main},behind_by:0,ahead_by:1,total_commits:1,commits:[{sha:head,parents:[{sha:i.main}]}],files:pin.files.map(f=>({filename:f.path}))},
+ ['actions/runs/'+i.installer]:run(i.installer,'.github/workflows/install-mid.yml',i.main,'workflow_dispatch','failure'),
+ ['actions/runs/'+i.installer+'/attempts/1/jobs?per_page=100']:{total_count:23,jobs},
+ ['actions/runs/'+i.publisher]:run(i.publisher,'.github/workflows/agent-source-release.yml',i.stable,'workflow_run','success'),
+ ['actions/runs/'+i.source]:run(i.source,'.github/workflows/chatgpt-pr-gate.yml',i.originalHead,'pull_request','success'),
+ ['branches/'+i.rootBranch]:{name:i.rootBranch,protected:true,commit:{sha:rootSha}},
+ 'rulesets/28641040':{id:28641040,name:'MID Protected Recovery Root',target:'branch',source:repo.full_name,source_type:'Repository',enforcement:'active',conditions:{ref_name:{exclude:[],include:['refs/heads/'+i.rootBranch]}},rules:[{type:'update'},{type:'deletion'},{type:'non_fast_forward'}],bypass_actors:[{actor_id:75040651,actor_type:'User',bypass_mode:'always'}]},
+ ['contents/MID_RELEASE_TARGET.json?ref='+head]:content({fromVersion:i.baseVersion,toVersion:i.version,requireSourceOfTruth:true},'MID_RELEASE_TARGET.json')
+ };
+ const key='contents/tools/recovery/worker-candidate-pins.json?ref='+rootSha;
+ const setPin=p=>data[key]=content({[i.pr===1258?'inventory634':'inventory623']:p},'tools/recovery/worker-candidate-pins.json');setPin(pin);
+ const claims=profileClaims??[["refs/tags/mid-cd-claims/v0.9.85.622/e704d173af633ce0464935a3e9f0d7a3b6dac53ac3e6a28a016b338161a938b0","e0d21587403f10ed9f67d288a398708a15cd129f","4da0832f6d341a9bf1cdba8609dcf317a4027bcc","1ebd8290ff6b18d8e7dcd8872662ec2ca0b98272"],["refs/tags/mid-cd-claims/installer-dispatch/dae25b1ca023be3ca849c00739aa64b8e521fce9e2af59f48f43702c0edbe221","649bab3e1b3f4a740f8dd2776907d9c5b123c2de","8d6421155ac2abccd4d91b953c5f69eede736a46","53dda63950427c8ac2648e1ffe8dd9519be8c0e9"]];
+ for(const [ref,commit,parent,b]of claims){data['git/ref/'+ref.slice(5)]={ref,object:{type:'commit',sha:commit}};data['commits/'+commit]={sha:commit,parents:[{sha:parent}],author:{id:333327823,type:'Bot',login:'mid-release-bot-meteomartini[bot]'},commit:{verification:{verified:true,reason:'valid'}},files:[{filename:'.mid/cd-claim.json',sha:b}]};}
+ let count=0;const get=async p=>{count++;assert.ok(Object.hasOwn(data,p),'Unexpected GET '+p);return structuredClone(data[p]);};
+ return {data,jobs,pin,setPin,claims,options:{get,head,synthetic,prNumber:i.pr,event:'pull_request'},count:()=>count};
+}
+test('exact .623 predeploy inventory incident requires independent owner pins and two complete original observations',async()=>{
+ const f=fixture(),r=await qualifyInventoryRecovery(f.options);assert.equal(r.qualificationOnly,true);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);assert.equal(f.count(),42);
+});
+for(const [name,mutate]of [
+ ['main drift',f=>f.data['branches/main'].commit.sha=head],['unprotected stable',f=>f.data['branches/mid-stable'].protected=false],
+ ['foreign candidate',f=>f.data['pulls/'+i.pr].head.repo={id:7,full_name:'foreign/MID'}],['wrong branch',f=>f.data['pulls/'+i.pr].head.ref='chatgpt/unrelated'],
+ ['changed synthetic tree',f=>f.data['git/commits/'+synthetic].tree.sha=head],['wrong original merge parent',f=>f.data['git/commits/'+i.main].parents[0].sha=head],
+ ['old root',f=>f.data['branches/'+i.rootBranch].commit.sha=i.previousRoot],['disabled root',f=>f.data['rulesets/28641040'].enforcement='disabled'],['App root bypass',f=>f.data['rulesets/28641040'].bypass_actors.push({actor_id:5059236,actor_type:'Integration',bypass_mode:'always'})],
+ ['missing file',f=>f.data['pulls/'+i.pr+'/files?per_page=100'].pop()],['different pinned blob',f=>f.data['pulls/'+i.pr+'/files?per_page=100'][0].sha=head],
+ ['wrong owner head',f=>{f.pin.headSha=tree;f.setPin(f.pin);}],['extra owner path',f=>{f.pin.files.push({path:'unrelated',sha:blob});f.setPin(f.pin);}],
+ ['renamed source',f=>f.data['pulls/'+i.pr+'/files?per_page=100'][0].previous_filename='other'],
+ ['retried original installer',f=>f.data['actions/runs/'+i.installer].run_attempt=2],['successful original installer',f=>f.data['actions/runs/'+i.installer].conclusion='success'],
+ ['incomplete original jobs',f=>f.data['actions/runs/'+i.installer+'/attempts/1/jobs?per_page=100'].total_count=24],
+ ['different failed consumer',f=>f.jobs.find(j=>j.id===154440755495).name='other'],['failed signer',f=>f.jobs.find(j=>j.id===154440491185).conclusion='failure'],
+ ['other regression failed',f=>f.jobs.find(j=>j.id===154440755668).conclusion='failure'],['different failure phase',f=>f.jobs.find(j=>j.id===154440755495).steps[0].name='Regressionen ausführen'],
+ ['tests started after failure',f=>f.jobs.find(j=>j.id===154440755495).steps[1].conclusion='success'],['deployment started',f=>f.jobs.at(-1).conclusion='success'],
+ ['deployment partial steps',f=>f.jobs.at(-1).steps.push({name:'attempt',conclusion:'skipped'})],
+ ['malformed target',f=>f.data['contents/MID_RELEASE_TARGET.json?ref='+head]=content({schema:1,fromVersion:i.baseVersion,toVersion:i.version,requireSourceOfTruth:true},'MID_RELEASE_TARGET.json')],
+ ['old Source failure',f=>f.data['actions/runs/'+i.source].conclusion='failure'],['changed source claim',f=>f.data['git/ref/'+f.claims[0][0].slice(5)].object.sha=head],
+ ['unsigned dispatch claim',f=>f.data['commits/'+f.claims[1][1]].commit.verification.verified=false]
+])test('inventory recovery denies '+name,async()=>{const f=fixture();mutate(f);await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/);});
+test('second observation catches mutable ref drift; foreign invocation has zero GETs',async()=>{
+ const f=fixture(),get=f.options.get;let reads=0;f.options.get=p=>{if(p==='branches/main'&&++reads===2)f.data[p].commit.sha=head;return get(p);};await assert.rejects(qualifyInventoryRecovery(f.options),/DRIFT|REFS/);
+ for(const patch of [{prNumber:1232},{event:'workflow_dispatch'},{head:'bad'}]){const x=fixture();await assert.rejects(qualifyInventoryRecovery({...x.options,...patch}));assert.equal(x.count(),0);}
+});
+
+test('read-only GitHub ruleset response may omit write-protected bypass actors, while visible contradictory actors still fail',async()=>{
+ const f=fixture();delete f.data['rulesets/28641040'].bypass_actors;
+ const observed=await qualifyInventoryRecovery(f.options);assert.equal(observed.qualificationOnly,true);assert.equal(observed.releaseAuthorized,false);assert.equal(observed.writeAuthorized,false);
+ for(const actors of [null,[],[{actor_id:5059236,actor_type:'Integration',bypass_mode:'always'}]]){
+  const bad=fixture();bad.data['rulesets/28641040'].bypass_actors=actors;await assert.rejects(qualifyInventoryRecovery(bad.options),/ROOT_POLICY/);
+ }
+});
+
+import {inventory634Incident as i634,inventory634Paths as paths634,inventory634OriginalJobs as jobs634,inventory634Claims as claims634} from './native-inventory-recovery.mjs';
+function fixture634(){const f=fixture(i634,paths634,jobs634,claims634);const j=f.jobs.find(j=>j.conclusion==='failure');j.steps=[{number:12,name:'Signierten Installer-Build vor Regressionen unabhängig prüfen',status:'completed',conclusion:'failure'},{number:13,name:'Unveränderliche Consumerquittung übertragen',status:'completed',conclusion:'skipped'},{number:14,name:'Disjunkten Core-Regressionsanteil ohne Testsprung prüfen',status:'completed',conclusion:'skipped'}];return f;}
+test('exact .634 qualification double-reads the new incident without granting writes or release',async()=>{const f=fixture634(),r=await qualifyInventoryRecovery(f.options);assert.equal(r.qualificationOnly,true);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);assert.equal(f.count(),42);});
+for(const [name,mutate] of [
+ ['main drift',f=>f.data['branches/main'].commit.sha=head],
+ ['old .623 root',f=>f.data['branches/'+i634.rootBranch].commit.sha=i634.previousRoot],
+ ['missing owner pin',f=>f.setPin(undefined)],
+ ['old pin namespace',f=>{f.data['contents/tools/recovery/worker-candidate-pins.json?ref='+rootSha]=content({inventory623:f.pin},'tools/recovery/worker-candidate-pins.json');}],
+ ['wrong head pin',f=>{f.pin.headSha=tree;f.setPin(f.pin);}],
+ ['extra file pin',f=>{f.pin.files.push({path:'src/App.tsx',sha:blob});f.setPin(f.pin);}],
+ ['incomplete original jobs',f=>f.jobs.pop()],
+ ['original attempt replay',f=>f.data['actions/runs/'+i634.installer].run_attempt=2],
+ ['failed signer',f=>f.jobs.find(j=>j.id===155303685784).conclusion='failure'],
+ ['different consumer',f=>f.jobs.find(j=>j.id===155303946691).name='Release-Core-Regression · core-1/4'],
+ ['regression started',f=>f.jobs.find(j=>j.id===155303946691).steps[2].conclusion='success'],
+ ['receipt started',f=>f.jobs.find(j=>j.id===155303946691).steps[1].conclusion='success'],
+ ['missing regression evidence',f=>f.jobs.find(j=>j.id===155303946691).steps.pop()],
+ ['deployment started',f=>f.jobs.at(-1).conclusion='success'],
+ ['foreign candidate',f=>f.data['pulls/'+i634.pr].head.repo={id:1,full_name:'foreign/MID'}],
+ ['renamed candidate',f=>f.data['pulls/'+i634.pr].head.ref='codex/unrelated'],
+ ['original Source changed',f=>f.data['actions/runs/'+i634.source].conclusion='failure'],
+ ['original claim changed',f=>f.data['git/ref/'+claims634[0][0].slice(5)].object.sha=head],
+ ['unsigned dispatch',f=>f.data['commits/'+claims634[1][1]].commit.verification.verified=false]
+])test('.634 qualification rejects '+name,async()=>{const f=fixture634();mutate(f);await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/);});
+test('.634 rejects drift between observations and manual/foreign invocation before reads',async()=>{const f=fixture634(),get=f.options.get;let reads=0;f.options.get=p=>{if(p==='branches/main'&&++reads===2)f.data[p].commit.sha=head;return get(p);};await assert.rejects(qualifyInventoryRecovery(f.options),/REFS|DRIFT/);for(const patch of [{prNumber:1259},{event:'workflow_dispatch'},{head:'bad'}]){const x=fixture634();await assert.rejects(qualifyInventoryRecovery({...x.options,...patch}));assert.equal(x.count(),0);}});

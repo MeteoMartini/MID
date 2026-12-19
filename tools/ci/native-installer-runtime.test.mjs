@@ -1,3 +1,12 @@
+function independentProfileBeforeCutover(){
+ const temp=mkdtempSync(join(tmpdir(),'mid-precutover-profile-'));
+ try{
+  const file=join(temp,'ci/github/workflows/install-mid.yml');mkdirSync(join(temp,'ci/github/workflows'),{recursive:true});
+  writeFileSync(file,readFileSync(new URL('./fixtures/native-install-mid-before-data-plane.yml',import.meta.url)));
+  execFileSync('git',['apply','--unidiff-zero','-'],{cwd:temp,input:readFileSync(new URL('../../docs/evidence/independent-data-installer.patch',import.meta.url)),stdio:'pipe'});
+  return Buffer.from(readFileSync(file,'utf8').replaceAll('actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0','actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0'));
+ }finally{rmSync(temp,{recursive:true,force:true})}
+}
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
@@ -123,7 +132,7 @@ test('native setup-node successor is exactly six verified action pins and no unr
  const oldPin='actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0';
  const newPin='actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0';
  const blob=bytes=>createHash('sha1').update('blob '+Buffer.byteLength(bytes)+'\0').update(bytes).digest('hex');
- const staged=readFileSync(new URL('../../ci/github/staged/native-install-mid.yml',import.meta.url),'utf8');
+ const staged=readFileSync(new URL('./fixtures/native-install-mid-before-data-plane.yml',import.meta.url),'utf8');
  // Permit the current predecessor or its eventual exact pin-only successor.
  // Reversing the pin delta must recover the immutable promoted .605 workflow.
  const original=staged.replaceAll(newPin,oldPin);
@@ -151,4 +160,21 @@ test('native setup-node successor is exactly six verified action pins and no unr
   assert.equal(f.claims.length,0);assert.equal(f.posts.length,0);
  }
  assert.equal(isRegisteredNativeInstallerWorkflowBlob('dc4cb28eda0c2bd579f5562b44d387c9f7e518f2'),false,'legacy setup-node profile must not become native');
+});
+
+
+test('independent data profiles are exact, preserve six-pin lineage and deny any unreviewed mutation',()=>{
+ const raw=independentProfileBeforeCutover();
+ const active=readFileSync(new URL('./fixtures/native-install-mid-before-worker-visibility.yml',import.meta.url));
+ assert.equal(createHash('sha1').update('blob '+active.length+'\0').update(active).digest('hex'),'82a850599d9645d89a7b622220000626d54f96a0');
+ const old='actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0',next='actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0';
+ const original=raw.toString().replaceAll(next,old),successor=original.replaceAll(old,next);
+ assert.equal(original.split(old).length-1,6);
+ assert.equal(successor.replaceAll(next,old),original);
+ for(const [text,expected] of [[original,'579a89bc1d9c3ef133d59033ca62c35a8fef5655'],[successor,'82a850599d9645d89a7b622220000626d54f96a0']]){
+  const bytes=Buffer.from(text),sha=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+  assert.equal(sha,expected);assert.equal(isRegisteredNativeInstallerWorkflowBlob(sha),true);
+  assert.deepEqual(installerInertJobNames(sha),installerInertJobNames('be39a205c29eef23481544b38c9b2534be924955'));
+  assert.equal(isRegisteredNativeInstallerWorkflowBlob(createHash('sha1').update('blob '+(bytes.length+1)+'\0').update(bytes).update('x').digest('hex')),false);
+ }
 });
