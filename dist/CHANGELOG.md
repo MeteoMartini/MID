@@ -1,3 +1,7 @@
+# MID v0.9.85.638
+
+- Fehlerhafte Wetterquellen liefern verständliche Verfügbarkeitshinweise ohne interne URLs, Zugangsdaten oder Stack-Details. Quellenstatus, HTTP-Status und gültige Wetterdaten bleiben erhalten.
+
 # MID v0.9.85.637
 
 - Tagesüberschriften und Warn-Gültigkeitslabels ordnen heute und morgen auch bei Zeitumstellungen nach dem lokalen Kalendertag zu.

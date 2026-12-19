@@ -1,3 +1,12 @@
+## MID v0.9.85.638 · 2026-12-19 · Verbleibende Fehlerdetails und JSON-Testantworten absichern
+
+- Requalifizierte Übertragung von #1265 (Head 68480ce69, Basis .636) auf tatsächliche Stable .637: 13 Code-/Test-/Doku-Pfade blobidentisch übernommen; .637 hat keinen dieser Pfade verändert (pfaddisjunkt). Enthält zugleich die vier noch offenen Code-Pfade von Donor #1261.
+- CodeQL-Restbefunde #104/#105: QA-API-Antworten explizit application/json mit nosniff; Reflektion bleibt ausschließlich JSON-Dateninhalt.
+- CodeQL #176/#177: rohe Exception-Meldungen in Router-, Stations-, Radar-, Modell-, Aviation-, OAuth- und Push-Diagnosepfaden durch feste sichere Meldungen ersetzen; Rückgabefelder, Fallbacks, Status und vorhandene Grenzen erhalten.
+- Interne Niederschlagsphasen-Klassifikation für 400/429 behält den Originalfehler nur zur Entscheidung; öffentliche Diagnostik verwendet feste Hinweise. Kanonische Worker- und Direct-Outlook-Aggregate neu erzeugt.
+- Keine Scanregel, Workflow-, Review-, Signatur-, Budget-, Ruleset- oder Datenautoritätsänderung. Schlussabnahme der vier offenen Alerts erst nach tatsächlicher Promotion und frischen Scans.
+- Vor-Merge-Korrektur des Source-Timeouts 50506867763/1: vollständige 1024/dark-Fälle von Gruppe 2 nach 3, vollständige 390/dark-Fälle von 3 nach 2. Alle 24 Kartenfälle, acht Umfeldfälle, separate 20-Zyklen-Probe, GPU-Parallelität, drei Gruppen, fünf Stable-Planner und Zeitbudgets erhalten. Neue vollständige Source-/A-B-Abnahme erforderlich; additive Laufzeitprojektion ist keine natürliche Messung.
+
 ## MID v0.9.85.637 · 2026-12-19 · Kalendertagslabels und lesbare Wetterwerte
 
 - Beide letzten offenen Punkte des Wissensregister-Audits: kanonische Zeitzonen-/Kalendertagsarithmetik statt 24-Stunden-Addition; echte Textrollen lokal kontrastieren statt globale meteorologische Paletten umzufärben.

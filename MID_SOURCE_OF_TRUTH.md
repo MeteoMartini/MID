@@ -1,3 +1,9 @@
+# MID v0.9.85.638 · Verbleibende Fehlerdetails und JSON-Testantworten absichern
+
+- Tatsächliche Stable .637: Main=mid-stable=Tag 1aa1172609f2f64f288621a5d0d795c48b3a195b, Tree c478873d40c7f89353cc9d06d5598642433c7502; Source #1264 Merge a4f660606fb88a868ba7c4cf8a46096e579b6a91; Installer 50480067672/1 SUCCESS; Release 489026273 veröffentlicht 2026-12-19T11:25:33Z.
+- Paket setzt die Sicherheitsbereinigung #490/#1261/#1265 fort. Genau ein produktiver Train. Donoren #1265/#1261 erst nach belegtem Stable-Transfer schließen.
+- MID-Data unabhängig; Main ddcd4633f2758b16d19647ee32e2f93b028d3c46 ist eine Git-Identität und keine neue pauschale Publisherfreigabe.
+
 # MID v0.9.85.637 · Promovierter Stand
 
 ## Vorbereitung .638 · Verbleibende Code-Scanning-Fehlerpfade
