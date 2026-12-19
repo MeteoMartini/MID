@@ -1,3 +1,5 @@
+> .634-Recoveryvorbereitung: eigenständiger inventory634-Ownerpin, exakte Originalidentitäten und unveränderte Pflichtgates; Details in docs/releases/MID_RELEASE_TRAIN_PREPARATION.md. Noch keine Root-Aktivierung oder Veröffentlichung.
+
 # MID v0.9.85.633 · Copilot-Einsatz lokal und kostenbewusst vorprüfen
 
 ## Vorbereitung v0.9.85.634 · Begrenzte Browserfixture-Sicherheitswartung
