@@ -70,3 +70,21 @@ Nutzen: qualifiziertes Upstream-Wartungsupdate mit Korrekturen an iOS-Click, Att
 
 ## Einbettung in die MID Adaptive Release Pipeline (08.12.2026)
 `docs/releases/MID_RELEASE_TRAIN_PREPARATION.md` ist die zentrale Arbeitsregel. Neben Nutzerlast, komprimierter/unkomprimierter Start-/Lazy-/Gesamtlast und realer Interaktionsqualität auch kritischen Releasepfad, tatsächlich gemessene Runnerarbeit, Retry-/Wartezeit und verfügbare Kontingente nach Netto-Nutzen beurteilen. Technische Grenzen begründet in beide Richtungen versioniert kalibrieren, keine Budgetanhebung aus bloßem Gate-FAIL. Bestehende Berichte und Nachweise nutzen; kein neuer Workflow, Statistikrelease, Geldlimit-Override oder Gate-Bypass. Unbekannte Werte bleiben n/a; echte Geräte-/Felddaten nicht durch Laborwerte ersetzen.
+
+
+## Dependency #1266: MapLibre 6.22 / Vite 8.4.2 / Lucide-Lock 1.89, 19.12.2026
+
+Tatsächliche veröffentlichte Vergleichsbasis .637 `1aa1172609f2f64f288621a5d0d795c48b3a195b` / Tree `c478873d40c7f89353cc9d06d5598642433c7502`; Zielgraph aus #1266 `1607255be5f7d38d9493e2fc3cae3b93de6315eb` / Tree `db3c1d0afb17ff0c59792a09ad85645ad829402c`, ergänzt um gemeinsam fortgeschriebene strenge Guards/Policy. Vergleichsbuilds am selben Host mit Node24.24.0, identischen Buildbefehlen und Umgebungswerten, reproduzierbar installiertem jeweiligem Lock. Source-Tree/Lock/Dependencies sind die absichtliche Differenz. Native Node22-/Runner- und vollständige Source-/A-B-Abnahme stehen separat aus; lokale Buildidentität nennt den jeweiligen ausgecheckten Ausgangscommit, Arbeitsdeltas sind explizit dokumentiert.
+
+| Familie | Stable raw / gzip-9 / Brotli-11 B | Kandidat raw / gzip-9 / Brotli-11 B |
+| --- | --- | --- |
+| MapLibre Core | 1116279 / 304596 / 250135 | 1125842 / 307729 / 252648 |
+| MapLibre Worker | 556716 / 160137 / 132098 | 524789 / 151783 / 125076 |
+| MapLibre CSS | 73243 / 10408 / 8508 | 73446 / 10425 / 8494 |
+| Vollständige Familie | 1746238 / 475141 / 390741 | 1724077 / 469937 / 386218 |
+
+Die ursprüngliche vollständige Featureprüfung bleibt als FAIL erhalten: Core1125842 überschreitet1119000 um6842B. Zugleich sinkt die vollständige Familie um22161B roh,5204B gzip und4523B Brotli. Keine Einsparung durch Verschieben in Worker/CSS: beide sind im unveränderten vollständigen Familieninventar enthalten. Identische Konfiguration, keine neuen Import-/Lazy-/Requestpfade, kein Minifiertrick oder Entfernen einer Funktion. MapLibre ist weiterhin genau einmal eingebunden. Herausschneiden von internem Librarycode wäre kein nachgewiesen kompatibler Ersatz. Anbieterbelegter Nutzen sind GPU-/Apple-/Terrain-Korrekturen und Bundlerkorrekturen; daraus folgt keine gemessene Geräte-/Interaktionsbeschleunigung. Eigentümer weiterer Verschlankung bleibt #1065/#1183/#1266.
+
+Explizite kleine Neukalibrierung: Core raw1119000→1129000 (3158B Reserve,0,281%); Worker559000→527000 (2211B,0,421%); Familienaggregate1751000→1729000 raw (4923B,0,286%),477000→472000 gzip (2063B,0,439%) und392000→388000 Brotli (1782B,0,462%). Reserve jeweils gerundete kleine technische Marge über gemessener Last, keine automatische Ableitung aus rotem Gate. Der Core-Mehrbedarf wird durch engere Worker- und alle drei Familiengrenzen mehr als ausgeglichen. Die engere Gesamtgrenze verhindert Aufsplitten/Lastverschiebung. Alle Main-/Startup-/anderen Feature-/Security-/Kosten-/Fach-/Releasegrenzen unverändert. Bestehende Missing/Invalid/Split-/Grenze+1-Negativprüfungen bleiben verpflichtend und folgen den exakten neuen Sollgrenzen.
+
+Lokale npm-ci-/Typ-/Vite-Abnahme, Audit0Funde, Vitest1379PASS/5SKIP und 14 bestehende Dependency-/Policyprüfungen sind separate Vorqualifikation. 22 echte Positiv-/Mutationsläufe der kopierten Originalprüfer bestehen, u.a. falsche Version/SRI für Core/Style-Spec/Workerbinding/Rolldown/Oxc/Vite/Lucide sowie unqualifizierter Manifestbereich/Peer. Die aktuellen Browserbelege werden getrennt ergänzt; keine Feld-CWV-, Netztransfer-, Heap-Leak-, physische iOS-/VoiceOver- oder Produktionsfreigabe behauptet. Vor Merge HOLD bei widersprüchlicher Kombination, nach Promotion ausschließlich qualifizierter Gegenrelease. Nach tatsächlicher .638-Promotion Zielgraph erneut auf actual Stable requalifizieren; kein zweiter Train.
