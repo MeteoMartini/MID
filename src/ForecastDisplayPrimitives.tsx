@@ -2,6 +2,7 @@ import {formatVisibility} from './weatherValueFormat';
 // Extracted from App: canonical forecastPresentation implementation, shared by every consumer.
 import {type ReactNode} from 'react';
 import {formatDecimal} from './format';
+import {addForecastDays} from './forecastPeriods';
 import {hazards,wind,type Day,type Hour,type OfficialAlert,type WindUnit} from './weather';
 import {dwdWindWarningLevelKt,formatDwdWarningCompactValue,formatDwdWarningDetail,formatDwdWarningDirection,summarizeDwdWarningsForDay,warningLeadLabel,type DwdWarningKind,type DwdWarningLevel} from './dwdWarnings';
 import {WeatherPictogram} from './WeatherPictogram';
@@ -19,7 +20,7 @@ function visibilityLabel(value:number){return formatVisibility(value)}
 
 function hazardValidityLabel(validFrom:string|undefined,validTo:string|undefined,timezone?:string){
  const start=Date.parse(String(validFrom??'')),end=Date.parse(String(validTo??''));if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)return'';
- const now=Date.now(),time=(value:number)=>formatInZone(value,timezone,{hour:'2-digit',minute:'2-digit'}),date=(value:number)=>formatInZone(value,timezone,{day:'2-digit',month:'2-digit'}),dateKey=(value:number)=>formatInZone(value,timezone,{year:'numeric',month:'2-digit',day:'2-digit'}),startDate=dateKey(start),endDate=dateKey(end),today=dateKey(now),tomorrow=dateKey(now+24*60*60*1000),sameDate=startDate===endDate,active=start<=now&&end>now;
+ const now=Date.now(),time=(value:number)=>formatInZone(value,timezone,{hour:'2-digit',minute:'2-digit'}),date=(value:number)=>formatInZone(value,timezone,{day:'2-digit',month:'2-digit'}),dateKey=(value:number)=>localDateInZone(displayTimeZone(timezone),value),startDate=dateKey(start),endDate=dateKey(end),today=dateKey(now),tomorrow=addForecastDays(today,1),sameDate=startDate===endDate,active=start<=now&&end>now;
  const localSuffix=localTimeDisambiguationSuffix(),suffix=localSuffix?` ${localSuffix}`:'';
  if(!sameDate)return`${date(start)}, ${active?'jetzt':time(start)} – ${date(end)}, ${time(end)} Uhr${suffix}`;
  const dayPrefix=startDate===today?'':startDate===tomorrow?`Morgen, ${date(start)} · `:`${date(start)} · `;

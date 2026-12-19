@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "version": "0.9.85.637",
+  "date": "2026-12-19",
+  "title": "Kalendertagslabels und lesbare Wetterwerte",
+  "external": [
+    "Tagesüberschriften und Warn-Gültigkeitslabels ordnen heute und morgen auch bei Zeitumstellungen nach dem lokalen Kalendertag zu.",
+    "Temperatur-, Niederschlags- und Böentexte sind in hellen und dunklen Ansichten besser lesbar; Messwerte, Extreme, Datenlücken und amtliche Warnfarben bleiben erhalten."
+  ],
+  "internal": [
+    "Beide letzten offenen Punkte des Wissensregister-Audits: kanonische Zeitzonen-/Kalendertagsarithmetik statt 24-Stunden-Addition; echte Textrollen lokal kontrastieren statt globale meteorologische Paletten umzufärben.",
+    "26 verifizierte Pfade aus #1262, Head5a25424b530551047af7f4714543f3a05a7a2aab / Treea3bd77e874759b8401d812c91b164586f5436200. Native Draft50474050174/1 SUCCESS auf .635 ist Herkunftsevidenz; neuer kombinierter Head auf .636 muss frisch bestehen.",
+    "Registrierte Datumsregression prüft beide echten Implementierungen, internationale DST-/Halbstunden-/UTC-/Jahres-/Schaltjahrgrenzen und ursprüngliche Fehler unabhängig. Browserprüfung: 60 tatsächliche Vite-/Lazy-CSS-Profile und 1118 sichtbare Textläufe, lokale Chromium141-Messung mindestens4.690636:1; native CI-Abnahme getrennt.",
+    "Alt-PR#661: zwölf unveränderte illustrative Original-PNGs (17770649 Bytes), Originalnamen/Dimensionen/SHA256/Git-Blobs und sechs byteidentische Dubletten im Manifest; drei Bestandsdokumente konsistent. Headbc0067e963b563dfb3cd1f9d07505356ec5b4d23 / Tree5486c3f37785bbdfb5fe86c3fccff710ff5b9538. Historische Bilder sind keine aktuellen meteorologischen Daten oder Geräte-QA.",
+    "Die Source-/Snapshotübertragung enthält die Originale zusätzlich. Genaue frische native Artefaktgröße und sämtliche unveränderten 64-/128-MiB-Grenzen prüfen; keine Budgetanhebung oder aus alten Artefakten abgeleitete Freigabe.",
+    "Alle actual .636-P0-Securitydateien, Worker-Versionen, fünf unveränderlichen Planner-/Observer-Module sowie übrige Stable-Dateien erhalten. Keine neuen Abhängigkeiten, Scheduler, Datenautoritäten, Rechte oder Gate-/Review-/Budgetlockerung.",
+    "Donoren#1262/#661 bis belegtem tatsächlichem Stabletransfer offen. #523 bleibt breiterer Designauftrag; keine pauschale App-/WCAG-/physische iOS-/Android-/WidgetKit-/VoiceOver-Abnahme."
+  ],
+  "sourceOfTruth": [
+    "Tatsächlich veröffentlichte Stable .636: Main=mid-stable=Tag 1e534043e53ab88b9e921db33c90d50b5cfd9718, Tree cbf8830d968a71c61a616cd4f40eeea6fb346ba8; Source1263/5ad7708cf2fe3b302593415fcec000be1d12b591, botMerge9d24a0f3c9a8b062a0c7de39f1dafa5a68116620; Installer50475048417/1 SUCCESS, Signer/zehnConsumer/Worker/Pages/Stable/Katalog vollständig, Release488991108 veröffentlicht2026-12-19T10:32:17Z.",
+    "39 aktive Verträge, acht aktive Rulesets, Connectorrechte und pfaddisjunkte Donoren frisch geprüft. Git-tree-v2 und bestehende geschützte Source→Bot→Signer/Consumer→Deploy→Stable→Katalog-Kette bleiben verbindlich.",
+    "MID-Data unabhängig; Main ddcd4633f2758b16d19647ee32e2f93b028d3c46 ist eine Git-Identität und keine neue pauschale Publisherfreigabe."
+  ]
+}

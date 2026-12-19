@@ -1,3 +1,13 @@
+## MID v0.9.85.637 · 2026-12-19 · Kalendertagslabels und lesbare Wetterwerte
+
+- Beide letzten offenen Punkte des Wissensregister-Audits: kanonische Zeitzonen-/Kalendertagsarithmetik statt 24-Stunden-Addition; echte Textrollen lokal kontrastieren statt globale meteorologische Paletten umzufärben.
+- 26 verifizierte Pfade aus #1262, Head5a25424b530551047af7f4714543f3a05a7a2aab / Treea3bd77e874759b8401d812c91b164586f5436200. Native Draft50474050174/1 SUCCESS auf .635 ist Herkunftsevidenz; neuer kombinierter Head auf .636 muss frisch bestehen.
+- Registrierte Datumsregression prüft beide echten Implementierungen, internationale DST-/Halbstunden-/UTC-/Jahres-/Schaltjahrgrenzen und ursprüngliche Fehler unabhängig. Browserprüfung: 60 tatsächliche Vite-/Lazy-CSS-Profile und 1118 sichtbare Textläufe, lokale Chromium141-Messung mindestens4.690636:1; native CI-Abnahme getrennt.
+- Alt-PR#661: zwölf unveränderte illustrative Original-PNGs (17770649 Bytes), Originalnamen/Dimensionen/SHA256/Git-Blobs und sechs byteidentische Dubletten im Manifest; drei Bestandsdokumente konsistent. Headbc0067e963b563dfb3cd1f9d07505356ec5b4d23 / Tree5486c3f37785bbdfb5fe86c3fccff710ff5b9538. Historische Bilder sind keine aktuellen meteorologischen Daten oder Geräte-QA.
+- Die Source-/Snapshotübertragung enthält die Originale zusätzlich. Genaue frische native Artefaktgröße und sämtliche unveränderten 64-/128-MiB-Grenzen prüfen; keine Budgetanhebung oder aus alten Artefakten abgeleitete Freigabe.
+- Alle actual .636-P0-Securitydateien, Worker-Versionen, fünf unveränderlichen Planner-/Observer-Module sowie übrige Stable-Dateien erhalten. Keine neuen Abhängigkeiten, Scheduler, Datenautoritäten, Rechte oder Gate-/Review-/Budgetlockerung.
+- Donoren#1262/#661 bis belegtem tatsächlichem Stabletransfer offen. #523 bleibt breiterer Designauftrag; keine pauschale App-/WCAG-/physische iOS-/Android-/WidgetKit-/VoiceOver-Abnahme.
+
 ## MID v0.9.85.636 · 2026-12-19 · Code-Scanning-Funde beheben und Fehlermeldungen absichern
 
 - 26 verbleibende Code-Scanning-Funde aus #490/#1261 beheben: gebundene und begrenzte Dateideskriptoren, sichere Metadaten-/Temporärdateien, vorab geladene Fixture-Styles, feste HTTP-Fehlerausgaben, exakte Mirror-Hostnamen und einmalige DWD-Entity-Decodierung.

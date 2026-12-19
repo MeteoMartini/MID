@@ -20,10 +20,14 @@ const [periodSource,weatherSource,appSource,sevenDaySource,cockpitSource,regimeS
  readFile(new URL('MID_BASELINE.json',root),'utf8')
 ]);
 
+// Bind the actual canonical imports; adding a calendar helper must not invalidate shared day/night ownership.
+for(const [area,source] of [['App',appSource],['Cockpit',cockpitSource]]){
+ const ast=ts.createSourceFile(area+'.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX),bindings=ast.statements.filter(node=>ts.isImportDeclaration(node)&&node.moduleSpecifier.text==='./forecastPeriods').flatMap(node=>node.importClause?.namedBindings&&ts.isNamedImports(node.importClause.namedBindings)?node.importClause.namedBindings.elements.map(item=>item.propertyName?.text??item.name.text):[]);
+ for(const name of ['dayPeriodHoursForDate','followingNightHoursForDate'])assert.ok(bindings.includes(name),`${area}: canonical ${name} import missing`);
+}
+
 for(const [area,text,token] of [
  ['Tagescharakter',weatherSource,"const relevant=dayPeriodHoursForDate(day.date,hours);"],
- ['App',appSource,"import {dayPeriodHoursForDate,followingNightHoursForDate} from './forecastPeriods';"],
- ['Cockpit',cockpitSource,"import {dayPeriodHoursForDate,followingNightHoursForDate} from './forecastPeriods';"],
  ['Folgenacht-Minimum',nightSource,"import {followingNightHoursForDate} from './forecastPeriods';"],
  ['Cockpit-Regime',regimeSource,"if(assessment.showery&&assessment.dominant)return'showery';"],
  ['Cockpit-Regime-Vertrag',cockpitSource,"import {forecastDayRegime,forecastRegimeLabel,type ForecastDayRegime} from './forecastRegime';"],
