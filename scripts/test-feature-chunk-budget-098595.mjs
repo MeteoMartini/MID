@@ -9,8 +9,8 @@ if(!fs.existsSync(assetsDir)){console.log('Feature-Chunk-Budget: dist/assets feh
 // Raw budgets remain for every scoped asset; chart compression and aggregate limits are also mandatory.
 const files=fs.readdirSync(assetsDir).filter(name=>/\.(?:js|css)$/.test(name)).map(name=>({name,bytes:fs.statSync(path.join(assetsDir,name)).size}));
 const rules=[
- ['MapLibreCore JS',/^MapLibreCore-.*\.js$/,1_119_000],
- ['MapLibre Worker',/^maplibre-gl-worker-.*\.js$/,559_000],
+ ['MapLibreCore JS',/^MapLibreCore-.*\.js$/,1_129_000],
+ ['MapLibre Worker',/^maplibre-gl-worker-.*\.js$/,527_000],
  ['Radar Feature',/^RadarPanel-.*\.js$/,150_000],
  ['Ensemble Feature',/^EnsemblePanel-.*\.js$/,135_000],
  ['Long-range Feature',/^LongRangePanel-.*\.js$/,70_000],
@@ -62,11 +62,12 @@ assert.equal(reactBudgetFailures([
  {bytes:212000,gzipBytes:64000,brotliBytes:44000},
  {bytes:212000,gzipBytes:64000,brotliBytes:44000}
 ]).length,1,'React splitting must not bypass total');
-// User-authorized measured MapLibre 6.20 calibration, 07.12.2026.
+// User-authorized measured MapLibre 6.22 calibration, 19.12.2026.
+// Core grows while Worker and full family shrink; tighten aggregate ceilings.
 // All matching Core/Worker/CSS chunks count, even if split. Compression
 // definitions are unchanged; these are size limits, not network timings.
 const mapScopes=new Set(['MapLibreCore JS','MapLibre Worker','MapLibre CSS']);
-const mapLimits=Object.freeze({bytes:1_751_000,gzipBytes:477_000,brotliBytes:392_000});
+const mapLimits=Object.freeze({bytes:1_729_000,gzipBytes:472_000,brotliBytes:388_000});
 function mapBudgetFailures(items,limits,scope){
  if(!items.length||items.some(item=>Object.keys(limits).some(key=>!Number.isSafeInteger(item[key])||item[key]<0)))
   return [scope+': missing or invalid measurements'];
@@ -81,7 +82,7 @@ for(const key of Object.keys(mapLimits)){
  for(const invalid of [NaN,-1,undefined])assert.ok(mapBudgetFailures([{...mapLimits,[key]:invalid}],mapLimits,'MapLibre').length);
 }
 assert.ok(mapBudgetFailures([],mapLimits,'MapLibre').length);
-assert.ok(mapBudgetFailures([{bytes:600000},{bytes:600000}],{bytes:1119000},'MapLibreCore JS').length,'Split MapLibre Core must not bypass raw limit');
+assert.ok(mapBudgetFailures([{bytes:600000},{bytes:600000}],{bytes:1129000},'MapLibreCore JS').length,'Split MapLibre Core must not bypass raw limit');
 assert.ok(mapBudgetFailures([{bytes:300000,gzipBytes:240000,brotliBytes:100000},{bytes:300000,gzipBytes:240000,brotliBytes:100000}],mapLimits,'MapLibre').length,'Split MapLibre compressed load must not bypass aggregate limit');
 const failures=[];
 function measure(item){

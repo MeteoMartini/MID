@@ -64,9 +64,9 @@ try{
  assert.match(test.stdout,/MID_FEATURE_AGGREGATE .*MapLibreCore JS/);
  test=run({...fixture,'MapLibreCore-a.js':600000,'MapLibreCore-b.js':600000},feature);
  assert.notEqual(test.status,0,'Split MapLibre Core must still enforce the aggregate raw limit');
- assert.match(test.stderr,/MapLibreCore JS aggregate bytes: 1200000 > 1119000/);
- test=run({...fixture,'MapLibreCore-a.js':1119001},feature);
+ assert.match(test.stderr,/MapLibreCore JS aggregate bytes: 1200000 > 1129000/);
+ test=run({...fixture,'MapLibreCore-a.js':1129001},feature);
  assert.notEqual(test.status,0,'Recalibrated MapLibre Core limit must still be enforced');
- assert.match(test.stderr,/MapLibreCore JS: 1119001 B > 1119000 B/);
+ assert.match(test.stderr,/MapLibreCore JS: 1129001 B > 1129000 B/);
  console.log('Bundle-Budget: source-only skip remains explicit; incomplete built bundles fail closed; Main JS/CSS size limits unchanged; MapLibre aggregate guard checked.');
 }finally{rmSync(base,{recursive:true,force:true});}
