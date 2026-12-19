@@ -1,3 +1,8 @@
+# MID v0.9.85.635 · Widget-Temperaturen klarer und lückentreu darstellen
+
+- TatsächlichpromovierteStable6348643147c5970b628db79718eee166a774b328642/Treee930645ed8403c9e4b9edbf2e333d0e42095b108; Originalinstaller50461972196/1SUCCESS19PASS/4bedingteSKIP,Release488897935veröffentlicht2026-12-19T08:08:16Z.
+- Selektive9Blobsaus1257Head79317c6d324944e6ba895a29998ad729b16cbb19, ursprünglicherUmfang1136/1252. Alle9Stable-Preimages633→634unverändert;vollständigerneuerHeadistfrischnativzuqualifizieren. DonorenbistatsächlichemStabletransferoffen.
+
 # MID v0.9.85.634 · Automatische Darstellungsprüfungen absichern
 
 ## Aktueller Leitstand19.12.2026 · Stable634 abgeschlossen, Widget635 vorbereitet
