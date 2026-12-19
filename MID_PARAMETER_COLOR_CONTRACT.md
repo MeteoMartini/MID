@@ -8,6 +8,8 @@ Die gemeinsame 7d-Temperaturpalette bleibt wissenschaftlicher Farbgeber: `color`
 
 App, gemeinsame Tageskarten, Tabelle, klassische Tageszeilen und Kurven sowie Widget/Export verwenden denselben Textfarbgeber. Der Widget-Theme-Owner setzt die eigene Textreferenz auch bei entgegengesetztem App-Theme. Temperaturfelder müssen ihre unveränderten Zahlen einschließlich Vorzeichen und Gradzeichen aufnehmen; extreme Werte werden nicht gekappt oder geglättet. Fehlende Werte bleiben als „–“ gekennzeichnet und erhalten eine neutrale lesbare Textfarbe.
 
+Zehn vorhandene Textregeln für Niederschlag und Böen (Tageszeile/-detail, ausgewählter Wert, Aktuell und Klima) verwenden dieselbe 40%-Ableitung aus dem ursprünglichen Parametertoken und `--text`. SVG-Linien, reine Icon-Regeln und Schnee-Basisfarben bleiben unverändert. Tatsächliche HTML-Niederschlags-/Böentexte werden zusätzlich mit Regen, Windstille und synthetischer vollständig gekennzeichneter Klimareferenz gerendert; Datenvalidierung und Referenzjahresgewichte bleiben unverändert.
+
 Die registrierte 7d-Regression prüft im echten Browser die tatsächlich geladenen statischen und verzögerten CSS-Quellen, zusammengesetzte Hintergründe und Textdeckkraft: Standard-/ECMWF-Option, Light/Dark, 320/1440 Pixel sowie unabhängige Widget-Themes. Für die erfassten Temperaturtexte gilt mindestens 4,5:1 auch bei kleiner Schrift; leere oder ungeprüft gefilterte Erfassungen sind kein PASS. Diese Prüfung ist kein pauschaler WCAG-Nachweis für alle App-Elemente. Linien, Icons und originale Providerpaletten werden unabhängig bewertet.
 
 Regression: `scripts/test-seven-day-ecmwf-hourly-09781.mjs` mit `scripts/verify-temperature-text-contrast-browser.mjs`.

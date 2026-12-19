@@ -27,7 +27,7 @@ assert.ok(climate.includes('className={`climate-windrose mode-${mode}`}'), 'Wind
 assert.ok(climate.includes('className="wind-value"'), 'Klimawindwerte brauchen den MID-Wind-Farbtoken-Hook.');
 assert.ok(climate.includes('className="climate-summary-detail gust-value"'), 'Klimaböen brauchen den MID-Böen-Farbtoken-Hook.');
 assert.ok(modern.includes('.climate-wind-switch button.wind.active{color:var(--param-wind)}'), 'Wind-Umschalter muss MID-Windfarbe nutzen.');
-assert.ok(modern.includes('.climate-wind-switch button.gust.active{color:var(--param-gust)}'), 'Böen-Umschalter muss MID-Böenfarbe nutzen.');
+assert.ok(modern.includes('.climate-wind-switch button.gust.active{color:color-mix(in srgb,var(--param-gust) 40%,var(--text))}'), 'Böen-Umschalter muss MID-Böenfarbe nutzen.');
 assert.ok(modern.includes('.climate-windrose.mode-gust .climate-wind-center{fill:var(--param-gust)!important}'), 'Böenwindrose muss MID-Böenfarbe nutzen.');
 
 console.log('MID React-19-Ref-Freigabefix und Klima-Farbvertrag geprüft.');
