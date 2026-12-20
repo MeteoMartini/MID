@@ -29,7 +29,7 @@ const viewports=[
  {id:'desktop',label:'Desktop',width:1440,height:900},
 ];
 const themes=['light','dark'];
-const approvedSnowClasses=new Set(['–','0 cm','<0,1 cm','0,1–1 cm','1–3 cm','3–5 cm','5–10 cm','10–20 cm','20–30 cm','30–50 cm','50–75 cm','75–100 cm','≥100 cm']);
+const approvedSnowPoint=/^(?:–|0 cm|<0,1 cm|ca\. (?:0,[1-9]|[1-9](?:,[1-9])?|[1-9]\d+) cm)$/;
 const mountainOnly=process.env.MID_MOUNTAIN_ONLY==='1';
 const twoStations=process.env.MID_MOUNTAIN_TWO_STATIONS==='1';
 const enrichmentMode=process.env.MID_MOUNTAIN_ENRICHMENT_MODE||'';
@@ -427,11 +427,11 @@ try{
   })()`));
   assert.ok(precipitationInterval.startIndex>=0&&precipitationInterval.hours>=1&&precipitationInterval.hours<=3,`Dreistundenintervall lässt sich nicht auf Stundenquelle abbilden: ${JSON.stringify(precipitationInterval)}.`);
   assert.ok(Number.isFinite(precipitationInterval.nativePrecipitation)&&Math.abs(precipitationInterval.nativePrecipitation-precipitationInterval.expected)<1e-9,`Ungerundeter Intervallniederschlag muss exakt aus der Stundenquelle summiert sein: ${JSON.stringify(precipitationInterval)}.`);
-  // Independent display oracle: the approved fixed classes are not uncertainty limits.
-  const amount=precipitationInterval.expected,bounds=[.1,1,3,5,10,20,30,50,75,100],edge=bounds.findIndex(bound=>amount<bound);
-  const expectedDisplayed=amount===0?'0 mm':edge===0?'<0,1 mm':edge<0?'≥100 mm':`${String(bounds[edge-1]).replace('.',',')}–${String(bounds[edge]).replace('.',',')} mm`;
-  assert.equal(precipitationInterval.actualText,expectedDisplayed,`Mengenklasse aus ungerundeter Intervallsumme: ${JSON.stringify({...precipitationInterval,expectedDisplayed})}.`);
-  assert.ok(precipitationInterval.amountLabel.includes('Mengenklasse, keine Unsicherheitsgrenzen; Modellwert '),'Bergprognose muss Mengenklasse und Modellwert zugänglich voneinander unterscheiden.');
+  // Independent display oracle: display rounding cannot change the native interval sum.
+  const amount=precipitationInterval.expected,rounded=new Intl.NumberFormat('de-DE',{useGrouping:false,maximumFractionDigits:amount<1?1:0}).format(amount);
+  const expectedDisplayed=amount===0?'0 mm':amount<.1?'<0,1 mm':'ca. '+rounded+' mm';
+  assert.equal(precipitationInterval.actualText,expectedDisplayed,`Gerundeter Punkt aus ungerundeter Intervallsumme: ${JSON.stringify({...precipitationInterval,expectedDisplayed})}.`);
+  assert.ok(precipitationInterval.amountLabel.includes('Punktprognose, nur für die Anzeige gerundet; keine Unsicherheitsgrenzen; Modellwert '),'Bergprognose muss gerundeten Punkt und Originalmodellwert zugänglich voneinander unterscheiden.');
  await clickIfClosed('.mountain-snowline-summary');
  await waitForValue('Schneefallgrenzen-Prognose',`Boolean(document.querySelector('.mountain-snowline-horizons button'))`,Boolean);
 
@@ -519,7 +519,7 @@ try{
     assert.ok(summaryPresentation.rowCount>=7,`${viewport.label} · ${theme}: Tageswerte für sieben Prognosetage fehlen.`);
     assert.ok(summaryPresentation.weekdays>=5,`${viewport.label} · ${theme}: Vollständige Wochentagsnamen fehlen (${summaryPresentation.weekdays}).`);
     assert.ok(summaryPresentation.rowInfo.every(row=>!row.horizontalOverflow&&!row.weekdayOverflow&&!row.ellipsis&&!row.overlaps),`${viewport.label} · ${theme}: Geschlossene Tageszeile ist abgeschnitten, horizontal breiter als ihr Container oder überlappt: ${JSON.stringify(summaryPresentation.rowInfo)}.`);
-    assert.ok(summaryPresentation.snow.every(value=>approvedSnowClasses.has(value)),`${viewport.label} · ${theme}: Schneemengen haben nicht das vereinbarte Format: ${summaryPresentation.snow.join(', ')}.`);
+    assert.ok(summaryPresentation.snow.every(value=>approvedSnowPoint.test(value)),`${viewport.label} · ${theme}: Schneemengen haben nicht das vereinbarte Format: ${summaryPresentation.snow.join(', ')}.`);
     assert.ok(summaryPresentation.sun.every(value=>/^(?:\d+ h|–) · UVI (?:\d+(?:,\d+)?|–)$/.test(value)),`${viewport.label} · ${theme}: Sonnenscheindauer/UVI haben kein gültiges Stunden-/Tagesmaximum-Format: ${summaryPresentation.sun.join(', ')}.`);
    await clickIfClosed('.mountain-day-toggle:not(:disabled)');
    await waitForValue('Stundenkarten je Test-Viewport',`document.querySelectorAll('.mountain-period-card').length`,value=>value>0);
@@ -527,7 +527,7 @@ try{
       const scroll=document.querySelector('.mountain-period-table-scroll'),table=document.querySelector('.mountain-period-grid'),snow=[...document.querySelectorAll('.mountain-period-snow')].map(node=>node.textContent.trim()),visible=node=>node.getClientRects().length>0,cells=[...(table?.querySelectorAll('td')||[])].filter(visible),content=cells.flatMap(cell=>[cell,...cell.querySelectorAll('*')]).filter(visible),outside=content.filter(node=>{const r=node.getBoundingClientRect();return r.left < -1||r.right>innerWidth+1}),clipped=content.filter(node=>{const style=getComputedStyle(node);return ['hidden','clip'].includes(style.overflowX)&&node.scrollWidth>node.clientWidth+1});
       return JSON.stringify({scrollWidth:scroll?.scrollWidth||0,clientWidth:scroll?.clientWidth||0,tableWidth:table?.scrollWidth||0,tableClientWidth:table?.clientWidth||0,documentWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth,outsideCount:outside.length,clippedCount:clipped.length,snow});
     })()`));
-    assert.ok(periodPresentation.snow.every(value=>approvedSnowClasses.has(value)),`${viewport.label} · ${theme}: Intervall-Neuschnee nicht im vereinbarten Format: ${periodPresentation.snow.join(', ')}.`);
+    assert.ok(periodPresentation.snow.every(value=>approvedSnowPoint.test(value)),`${viewport.label} · ${theme}: Intervall-Neuschnee nicht im vereinbarten Format: ${periodPresentation.snow.join(', ')}.`);
     assert.ok(periodPresentation.documentWidth<=periodPresentation.viewportWidth+1,`${viewport.label} · ${theme}: 3-h-Details erweitern die Dokumentbreite (${periodPresentation.documentWidth}/${periodPresentation.viewportWidth}).`);
     assert.equal(periodPresentation.outsideCount,0,`${viewport.label} · ${theme}: sichtbare 3-h-Tabelleninhalte liegen außerhalb des Viewports.`);
     assert.equal(periodPresentation.clippedCount,0,`${viewport.label} · ${theme}: sichtbare 3-h-Tabelleninhalte werden innerhalb ihrer Zellen abgeschnitten.`);

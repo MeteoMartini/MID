@@ -12,24 +12,23 @@ function fixture(date:string,zone='UTC'):AprQualifiedDistribution{
  return {window:{...daySkybarCalendarWindow(date,zone)!,timeZone:zone,parameter:'total-water',unit:'mm',locationKey:'50,7'},sourceKind:'native-members',qualityStatus:'valid',groups:['a','b'].map(group=>({group,expectedMembers:5,validMembers:5})),effectiveN:10,quantiles:{p10:0,p25:.26,p50:1,p75:1.26,p90:15},memberMaximum:60,provenance:{qualifiedAtEpoch:now,expiresAtEpoch:now+86400000,runs:['a','b'].map(group=>({modelId:group,group,runId:'synthetic-'+group,fieldId:'precipitation',parameter:'total-water',unit:'mm',sourceRef:'synthetic fixture only',fieldDefinitionRef:'total water mm',initialisationEpoch:now-1000,availableEpoch:now-500,maxAgeMs:86401000}))}};
 }
 describe('shared daily precipitation horizon policy',()=>{
- it.each([['2027-01-02'],['2027-01-03'],['2027-01-09'],['2027-01-16']])('uses identical unrounded amount classes independently of horizon at %s',date=>{
-  for(const [amount,label] of [[0,'0 mm'],[.03,'<0,1 mm'],[.99,'0,1–1 mm'],[2.897,'1–3 mm'],[4.999,'3–5 mm'],[5,'5–10 mm'],[112.173,'≥100 mm']] as const){
+ it.each([['2027-01-02'],['2027-01-03'],['2027-01-09'],['2027-01-16']])('uses the same rounded point label independently of horizon at %s',date=>{
+  for(const [amount,label] of [[0,'0 mm'],[.03,'<0,1 mm'],[.99,'ca. 1 mm'],[2.897,'ca. 3 mm'],[4.999,'ca. 5 mm'],[5,'ca. 5 mm'],[112.173,'ca. 112 mm']] as const){
    const result=display(date,location,'UTC',amount,fixture(date),now);
-   expect(result.amountClass?.label).toBe(label);
-   expect(result.amountClass?.accessibleLabel).toContain('Mengenklasse');
+   expect(result.forecastLabel).toBe(label);
   }
-  for(const missing of [null,undefined,NaN,Infinity,-1,'3',false])expect(display(date,location,'UTC',missing,undefined,now).amountClass).toBeNull();
+  for(const missing of [null,undefined,NaN,Infinity,-1,'3',false])expect(display(date,location,'UTC',missing,undefined,now).forecastLabel).toBe('–');
  });
- it('renders the fixed class as primary while retaining the genuine range and unchanged point separately',()=>{
+ it('renders a point as primary while retaining genuine model bounds independently',()=>{
   const html=renderToStaticMarkup(createElement(DailyPrecipitationValue,{date:'2027-01-09',location,timeZone:'UTC',point:4.215,evidence:fixture('2027-01-09'),now}));
-  expect(html).toContain('data-mid-amount-class="true"');expect(html).toContain('>3–5 mm<');
-  expect(html).toContain('Mengenklasse: 3 bis unter 5 mm; keine Unsicherheitsgrenzen');
-  expect(html).toContain('Modellspanne 0–15 mm');expect(html).toContain('Höchster zugelassener Modellmember: 60 mm');
+  expect(html).toContain('data-mid-amount-point="true"');expect(html).toContain('>ca. 4 mm<');
+  expect(html).toContain('Punktprognose ca. 4 mm; nur für die Anzeige gerundet; keine Unsicherheitsgrenzen');
+  expect(html).toContain('Modellvergleich · Modellspanne P10–P90: 0–15 mm');expect(html).toContain('Höchster zugelassener Modellmember: 60 mm');
  });
  it('does not classify a rounded legacy label without a valid raw amount',()=>{
   const props={date:'2027-01-09',location,timeZone:'UTC',point:null,fallbackLabel:'5 mm',now};
-  expect(renderToStaticMarkup(createElement(DailyPrecipitationValue,props))).not.toContain('data-mid-amount-class');
-  expect(renderToStaticMarkup(createElement(DailyPrecipitationValue,{...props,fallbackAmount:4.999}))).toContain('>3–5 mm<');
+  expect(renderToStaticMarkup(createElement(DailyPrecipitationValue,props))).not.toContain('data-mid-amount-point');
+  expect(renderToStaticMarkup(createElement(DailyPrecipitationValue,{...props,fallbackAmount:4.999}))).toContain('>ca. 5 mm<');
  });
  it.each([['2027-01-02','single','3 mm'],['2027-01-03','core','0,2–2 mm'],['2027-01-08','core','0,2–2 mm'],['2027-01-09','outer','0–15 mm'],['2027-01-16','single','3 mm']])('selects admitted existing quantiles at %s',(date,kind,label)=>{
   const result=display(date,location,'UTC',3,fixture(date),now);expect(result.kind).toBe(kind);expect(result.label).toBe(label);
@@ -61,7 +60,7 @@ describe('shared daily precipitation horizon policy',()=>{
  });
  it('retains the independent precipitation probability for admitted ranges',()=>{
   const html=renderToStaticMarkup(createElement(DailyPrecipitationValue,{date:'2027-01-09',location,timeZone:'UTC',point:3,evidence:fixture('2027-01-09'),probabilityLabel:'70 %',now}));
-  expect(html).toContain('0–15 mm');expect(html).toContain(' · 70 %');expect(html).toContain('Niederschlagswahrscheinlichkeit 70 %');
+  expect(html).toContain('0–15 mm');expect(html).toContain(' · 70\u00a0%');expect(html).toContain('Niederschlagswahrscheinlichkeit 70 %');
  });
  it('does not describe a Missing Data dash with a unit as an existing model value',()=>{
   const html=renderToStaticMarkup(createElement(DailyPrecipitationValue,{date:'2027-01-09',location,timeZone:'UTC',point:null,fallbackLabel:'– mm',now}));
@@ -74,13 +73,13 @@ describe('shared daily precipitation horizon policy',()=>{
  it('retains known snowfall independently from total water in compact widget output',()=>{
   const props={date:'2027-01-09',location,timeZone:'UTC',point:4.999,snowfall:5,compact:true,now};
   const html=renderToStaticMarkup(createElement(DailyPrecipitationValue,props));
-  expect(html).toContain('>3–5 mm');expect(html).toContain('5–10 cm');
-  expect(html).toContain('Neuschnee');expect(html).toContain('5 bis unter 10 cm');
+  expect(html).toContain('>ca. 5 mm');expect(html).toContain('ca. 5 cm');
+  expect(html).toContain('Neuschnee');expect(html).toContain('Modellwert 5 cm');
   expect(html).not.toContain('8–10 mm');
  });
  it('retains a snow trace with missing water, without classifying the missing water or duplicating legacy snow',()=>{
   const html=renderToStaticMarkup(createElement(DailyPrecipitationValue,{date:'2027-01-09',location,timeZone:'UTC',point:null,snowfall:.03,fallbackLabel:'– mm · ❄ <0,1 cm',now}));
-  expect(html).not.toContain('data-mid-amount-class');expect(html).toContain('Niederschlagsmenge nicht verfügbar');
+  expect(html).not.toContain('data-mid-amount-point');expect(html).toContain('Niederschlagsmenge nicht verfügbar');
   expect(html.match(/❄/g)).toHaveLength(1);expect(html).toContain('&lt;0,1 cm');
   expect(html).not.toContain('>0 mm');
  });
@@ -92,7 +91,7 @@ describe('shared daily precipitation horizon policy',()=>{
  it('keeps new snow in the actual compact Widget consumer, independently of missing total water',()=>{
   const days:Day[]=[{date:'2027-01-01',code:71,min:-4,max:1,sunshineDuration:3600,precipitation:4.999,snowfall:5,probability:70,wind:5,gust:10,direction:120,uvMax:1}];
   const render=(day:Day)=>renderToStaticMarkup(createElement(Widget,{loc:{id:1,name:'Synthetic QA',latitude:50,longitude:7},days:[day],hours:[],minutes15:[],unit:'kn',timezone:'UTC',ensemblePanel:null,onEnsembleRequested:()=>{}}));
-  const mixed=render(days[0]);expect(mixed).toContain('5–10 cm');expect(mixed).toContain('3–5 mm');
+  const mixed=render(days[0]);expect(mixed).toContain('ca. 5 cm');expect(mixed).toContain('ca. 5 mm');
   const missingWater=render({...days[0],precipitation:NaN,precipitationAvailable:false,snowfall:.03});
   expect(missingWater).toContain('&lt;0,1 cm');expect(missingWater).toContain('Niederschlagsmenge nicht verfügbar');
   const noSnow=render({...days[0],precipitation:0,snowfall:0});expect(noSnow).not.toContain('❄');expect(noSnow).toContain('0 mm');

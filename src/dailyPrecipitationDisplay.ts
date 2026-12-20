@@ -1,12 +1,13 @@
-import {aprAmountClass,selectAprDisplay,type AprClass,type AprDisplay,type AprWindow} from './adaptivePrecipitationRanges';
+import {selectAprDisplay,type AprDisplay,type AprWindow} from './adaptivePrecipitationRanges';
+import {formatForecastAmount} from './forecastAmountFormat';
 import {daySkybarCalendarWindow} from './daySkybarTimeline';
 import {formatWeatherAmount} from './weatherValueFormat';
 
-export type DailyPrecipitationDisplay=AprDisplay&{caption:string;amountClass:AprClass|null};
+export type DailyPrecipitationDisplay=AprDisplay&{caption:string;forecastLabel:string};
 type Context={latitude:number;longitude:number};
-/** Fixed amount classes describe the unrounded point, independently of admitted uncertainty. */
+/** The visible point forecast remains independent from admitted model-distribution evidence. */
 export function dailyPrecipitationDisplay(date:string,location:Context|undefined,timeZone:string,bestMatch:unknown,evidence?:unknown,now=Date.now()):DailyPrecipitationDisplay{
- return {...resolveDailyPrecipitationDisplay(date,location,timeZone,bestMatch,evidence,now),amountClass:aprAmountClass(bestMatch,'total-water')};
+ return {...resolveDailyPrecipitationDisplay(date,location,timeZone,bestMatch,evidence,now),forecastLabel:formatForecastAmount(bestMatch)};
 }
 /** Display policy only. The horizon selects existing quantiles, never generates them. */
 function resolveDailyPrecipitationDisplay(date:string,location:Context|undefined,timeZone:string,bestMatch:unknown,evidence?:unknown,now=Date.now()):AprDisplay&{caption:string}{

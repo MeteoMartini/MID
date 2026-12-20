@@ -6,9 +6,10 @@ import {formatWeatherValue} from '../weatherValueFormat';
 import {sunshineWholeHoursLabel} from '../sunshineDuration';
 import type {SignalPoint, SignalSeries} from '../HorizonSignalChart';
 import {dailyPrecipitationDisplay} from '../dailyPrecipitationDisplay';
-import {aprAmountClass,parseAprDistribution} from '../adaptivePrecipitationRanges';
+import {formatForecastAmount} from '../forecastAmountFormat';
+import {parseAprDistribution} from '../adaptivePrecipitationRanges';
 
-export type ForecastParameter = 'temperature' | 'precipitation' | 'wind' | 'sunshine';
+export type ForecastParameter = 'temperature' | 'precipitation' | 'probability' | 'wind' | 'sunshine';
 export type ForecastHorizon = 7 | 14;
 export type Experience = 'premium' | 'pro';
 export const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
@@ -38,9 +39,9 @@ export function forecastRows(days: Day[], ensemble: EnsembleDay[], hours: Hour[]
       labels: {
         min: formatWeatherValue(day.min, 'temperature', 'overview') + ' °C',
         max: formatWeatherValue(day.max, 'temperature', 'overview') + ' °C',
-        amount: precipitationDisplay.amountClass?.label??precipitationDisplay.label,
-        snowfall:aprAmountClass(nonnegative(day.snowfall),'snowfall')?.label??'–',
-        probability: probability === null ? '–' : formatWeatherValue(probability, 'percent') + ' %',
+        amount: precipitationDisplay.forecastLabel,
+        snowfall:formatForecastAmount(nonnegative(day.snowfall),'snowfall'),
+        probability: probability === null ? '–' : formatWeatherValue(probability, 'percent') + '\u00a0%',
         probabilityDescription: dailyPrecipitationProbabilityTitle(day, hours.filter(hour => hour.time.startsWith(day.date))),
         wind: nonnegative(day.wind) === null ? '–' : wind(day.wind, unit),
         gust: nonnegative(day.gust) === null ? '–' : wind(day.gust, unit),
@@ -64,9 +65,9 @@ export function forecastSeries(rows: ForecastRow[], parameter: ForecastParameter
     return {id, label, color, points: rows.map(row => {
       const mean = value(row), bound = range?.(row) ?? {};
       const point: SignalPoint = {id: row.date, label: new Intl.DateTimeFormat('de-DE',{day:'2-digit',month:'2-digit',timeZone:'UTC'}).format(new Date(row.date+'T12:00:00Z')), detail: label+' · '+forecastDate(row.date,true)+' · '+row.basisLabel, mean: mean === null ? null : mean * factor};
-      if (parameter === 'precipitation' && row.precipitationDisplay.amountClass) {
-        point.displayValue = row.precipitationDisplay.amountClass.label;
-        point.detail += ' · Mengenklasse, keine Unsicherheitsgrenzen; Modellwert ' + formatWeatherValue(row.amount, 'precipitation') + ' mm';
+      if (parameter === 'precipitation' && row.amount !== null) {
+        point.displayValue = row.labels.amount;
+        point.detail += ' · Punktprognose, nur für die Anzeige gerundet; keine Unsicherheitsgrenzen; Modellwert ' + formatWeatherValue(row.amount, 'precipitation') + ' mm';
       }
       if (finite(bound.low) && finite(bound.high)) {point.low = bound.low * factor; point.high = bound.high * factor;}
       if (finite(bound.q25) && finite(bound.q75)) {point.q25 = bound.q25 * factor; point.q75 = bound.q75 * factor;}
@@ -79,6 +80,9 @@ export function forecastSeries(rows: ForecastRow[], parameter: ForecastParameter
   ]};
   if (parameter === 'precipitation') return {unit: 'mm/Tag', bars: true, series: [
     series('amount', 'Niederschlagsmenge · Tagesakkumulation', 'var(--param-precipitation)', row => row.amount, row => row.precipitationBounds),
+  ]};
+  if (parameter === 'probability') return {unit: '%', bars: true, series: [
+    series('probability', 'Niederschlagswahrscheinlichkeit · Tageswert', 'var(--param-precipitation)', row => row.probability),
   ]};
   if (parameter === 'sunshine') return {unit: 'h/Tag', bars: true, series: [series('sun', 'Sonnenscheindauer', 'var(--param-sunshine)', row => row.sunshine === null ? null : row.sunshine / 3600)]};
   return {unit: windLabel, bars: false, series: [
