@@ -98,7 +98,7 @@
 .chartHeading > span, .listHeading > span { color: var(--muted); font-size: .75rem; }
 .parameters { margin: 1rem 0 .25rem; gap: .375rem; }
 .parameters button { min-height: 44px; padding: .5rem .75rem; font-size: .8125rem; font-weight: 600; border: 1px solid transparent; background: transparent; color: var(--muted); border-radius: .75rem; box-shadow: none; }
-.parameters button { color: var(--primary); text-decoration: underline; text-underline-offset: .2em; }
+.parameters button { color: color-mix(in srgb,var(--primary) 45%,var(--text)); text-decoration: underline; text-underline-offset: .2em; }
 .parameters button[aria-current='true'] { color: var(--text); text-decoration-thickness: 2px; }
 .navigationLabel { color: var(--muted); font-size: .75rem; margin-inline-end: .25rem; }
 .chartGrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.25rem; margin-top: 1rem; }
@@ -175,7 +175,7 @@
  .skyStrip { padding-inline: 0; }
  .chartPanel { padding-block: 1rem; }
  .parameters { display:flex;flex-wrap:wrap; }
- .parameters button { padding:.5rem;justify-content:center;flex:1 1 max-content;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere; }
+ .parameters button { padding:.5rem;justify-content:flex-start;flex:0 1 auto;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere; }
  .chart svg { min-height: 210px; }
  .chartHeading > span { font-size: .6875rem; }
  .dayDetail { padding: 1rem .75rem; }
