@@ -17,8 +17,12 @@ export function cssCandidateOwnerEvidence(css,ownerSources){
  if(typeof css!=='string'||!css.trim()||!ownerSources||typeof ownerSources!=='object'){
   throw TypeError('Nonempty CSS and reviewed component sources are required');
  }
+ const retired=new Set();
+ const cockpit=ownerSources['src/ForecastCockpit.tsx'];
+ const unified=typeof cockpit==='string'&&cockpit.includes("import {ForecastWorkspace}")&&cockpit.includes('return <ForecastWorkspace')&&cockpit.includes('<UnifiedForecastHorizon');
  for(const anchor of ANCHORS){
   const source=ownerSources[anchor.ownerFile];
+  if(unified&&anchor.id.startsWith('fourteen-cockpit-')&&!source.includes(anchor.marker)){retired.add(anchor.id);continue;}
   if(typeof source!=='string'||!source.includes(anchor.marker)){
    throw Error('Missing reviewed CSS owner marker: '+anchor.ownerFile+' :: '+anchor.marker);
   }
@@ -31,6 +35,7 @@ export function cssCandidateOwnerEvidence(css,ownerSources){
   const affected=rules.filter(rule=>selectorPattern.test(rule.selector));
   return {
    id:anchor.id,surface:anchor.surface,ownerFile:anchor.ownerFile,
+   state:retired.has(anchor.id)?'retired-by-unified-renderer':'current',
    selectorAnchor:'.'+anchor.className,
    matchedRuleCount:affected.length,
    examples:affected.slice(0,4).map(rule=>{
@@ -41,7 +46,7 @@ export function cssCandidateOwnerEvidence(css,ownerSources){
    }),
   };
  });
- const blockers=owners.filter(x=>x.matchedRuleCount>0);
+ const blockers=owners.filter(x=>x.matchedRuleCount>0&&x.state==='current');
  return {
   schema:'mid.css-candidate-owner-evidence.v1',
   kind:'static lower bound; class anchors in reviewed component sources, never browser/visual parity',

@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 
 const require=createRequire(import.meta.url),ts=require('typescript-strada');
-const [weather,pictogram,app,cockpit,shortTerm,styles,pkg,baseline]=await Promise.all([
+const [weather,pictogram,app,cockpit,shortTerm,styles,pkg,baseline,workspace]=await Promise.all([
  readFile(new URL('../src/weather.ts',import.meta.url),'utf8'),
  readFile(new URL('../src/WeatherPictogram.tsx',import.meta.url),'utf8'),
  readAppFeatureSources(),
@@ -11,7 +11,8 @@ const [weather,pictogram,app,cockpit,shortTerm,styles,pkg,baseline]=await Promis
  readFile(new URL('../src/ShortTermForecast.tsx',import.meta.url),'utf8'),
  readFile(new URL('../src/styles.css',import.meta.url),'utf8'),
  readFile(new URL('../package.json',import.meta.url),'utf8'),
- readFile(new URL('../MID_BASELINE.json',import.meta.url),'utf8')
+ readFile(new URL('../MID_BASELINE.json',import.meta.url),'utf8'),
+ readFile(new URL('../src/design-recoding/ForecastWorkspace.tsx',import.meta.url),'utf8')
 ]);
 const failures=[];
 const need=(label,text,token)=>{if(!text.includes(token))failures.push(`${label}: ${token}`)};
@@ -60,11 +61,12 @@ for(const token of [
 ])need('Tages-/Nachtansicht und Details',app,token);
 
 for(const token of [
- 'className="cockpit-day-weather-pair"',
- 'className="cockpit-day-night-icon"',
- 'midCloud={dayVisual.midCloud}',
- 'highCloud={nightVisual.highCloud}'
-])need('Cockpit-Tag/Nacht',cockpit,token);
+ 'className={ui.symbol}',
+ 'className={ui.nightSymbol}',
+ 'midCloud={row.dayVisual.midCloud}',
+ 'highCloud={row.nightVisual.highCloud}'
+])need('Gemeinsamer Cockpit-Tag/Nacht-Verbraucher',workspace,token);
+need('Produktiver Workspace-Anschluss',cockpit,'return <ForecastWorkspace');
 
 for(const token of [
  'midCloud?:number;',

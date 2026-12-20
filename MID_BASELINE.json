@@ -1116,7 +1116,8 @@
     "scripts/test-css-ownership-0985484.mjs",
     "scripts/test-ensemble-plot-browser-0952.mjs",
     "scripts/test-protected-recovery-0985562.mjs",
-    "scripts/test-ruc-independent-data.mjs"
+    "scripts/test-ruc-independent-data.mjs",
+    "scripts/test-design-recoding-integration.mjs"
   ],
   "documentation": "MID_SOURCE_OF_TRUTH.md",
   "regressionTests": [
@@ -2222,7 +2223,8 @@
     "scripts/test-css-ownership-0985484.mjs",
     "scripts/test-ensemble-plot-browser-0952.mjs",
     "scripts/test-protected-recovery-0985562.mjs",
-    "scripts/test-ruc-independent-data.mjs"
+    "scripts/test-ruc-independent-data.mjs",
+    "scripts/test-design-recoding-integration.mjs"
   ],
   "requiredFiles": [
     ".github/workflows/chatgpt-pr-gate.yml",
@@ -3297,7 +3299,13 @@
     "docs/evidence/independent-data-cutover-installer.patch",
     "tools/ci/target-capture-recovery.mjs",
     "tools/ci/native-inventory-recovery.mjs",
-    "tools/ci/native-inventory-recovery.test.mjs"
+    "tools/ci/native-inventory-recovery.test.mjs",
+    "scripts/test-design-recoding-integration.mjs",
+    "tests/visual/forecast-workspace-integration.html",
+    "tests/visual/forecast-workspace-integration.tsx",
+    "src/design-recoding/ForecastWorkspace.tsx",
+    "src/design-recoding/forecastModel.ts",
+    "src/design-recoding/DesignSystem.module.css"
   ],
   "requiredTests": [
     "scripts/test-mid279-pseudosat-isoheight-timeout.mjs",

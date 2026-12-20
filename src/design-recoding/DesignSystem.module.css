@@ -38,7 +38,12 @@
 .metrics div { min-width: 0; }
 .metrics dt { color: var(--muted); font-size: .875rem; overflow-wrap: anywhere; }
 .metrics dd { margin: .25rem 0 0; font-weight: 600; overflow-wrap: anywhere; }
-.workspace { background: var(--surface); border: 1px solid var(--border); border-radius: var(--mid-ui-radius); padding: var(--mid-ui-card-pad); min-width: 0; }
+.workspace { container-type: inline-size; --forecast-control-color: color-mix(in srgb, var(--primary) 70%, var(--text) 30%); background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--mid-ui-radius, 1.25rem); padding: var(--mid-ui-card-pad, 1.5rem); min-width: 0; }
+.workspace *, .workspace *::before, .workspace *::after { box-sizing: border-box; }
+.workspace :where(button, summary, table) { font: inherit; }
+.workspace :where(button, summary, a):focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+.workspace :where(button, summary) { touch-action: manipulation; }
+.workspace :where(h2, h3, p) { overflow-wrap: anywhere; }
 .workspaceHead { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
 .workspaceHead h2 { font-size: clamp(1.5rem, 2.5vw, 2rem); }
 .segmented { border: 1px solid var(--border); background: var(--s2); padding: .25rem; border-radius: .875rem; }
@@ -46,8 +51,8 @@
 .segmented button[aria-pressed='true'] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px #00000014; }
 .lead { color: var(--muted); margin: 1rem 0 1.5rem; max-width: 64ch; }
 .parameters { margin: 1.25rem 0 .75rem; gap: .5rem; }
-.parameters button { display: inline-flex; gap: .5rem; align-items: center; border: 1px solid var(--border); }
-.parameters button[aria-pressed='true'] { color: var(--primary); background: var(--s2); border-color: var(--primary); }
+.parameters button { display: inline-flex; gap: .5rem; align-items: center; border: 1px solid var(--border); max-width: 100%; min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+.parameters button[aria-pressed='true'] { color: var(--forecast-control-color); background: var(--s2); border-color: var(--primary); }
 .chart { min-width: 0; padding: .5rem 0 1.25rem; }
 /* Scoped presentation of the existing shared scientific chart renderer. */
 .chart :global(.long-range-chart) { width: 100%; }
@@ -62,11 +67,15 @@
 .chart :global([role='button']):focus-visible { outline: 2px solid var(--primary); }
 .dayList { border-top: 1px solid var(--border); }
 .dayEntry { border-bottom: 1px solid var(--border); }
-.day { display: grid; grid-template-columns: minmax(12rem, 1.7fr) 44px minmax(5rem, .7fr) minmax(6rem, 1fr) minmax(6rem, 1fr) 20px; align-items: center; gap: 1rem; width: 100%; padding: 1rem .5rem; border: 0; background: transparent; color: var(--text); text-align: left; min-height: 80px; }
+.day { display: grid; grid-template-columns: minmax(0, 1.7fr) 44px minmax(0, .7fr) minmax(0, 1fr) minmax(0, 1fr) 20px; align-items: center; gap: 1rem; width: 100%; padding: 1rem .5rem; border: 0; background: transparent; color: var(--text); text-align: left; min-height: 80px; }
 .day:hover, .day[aria-expanded='true'] { background: var(--s2); }
 .day span { min-width: 0; }
 .day :where(strong, small) { display: block; overflow-wrap: anywhere; }
 .date strong { font-weight: 600; }
+.symbol { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
+.nightSymbol { position: absolute; right: -5px; bottom: -3px; background: var(--surface); border-radius: 50%; }
+.supplement { display: flex; flex-wrap: wrap; gap: .375rem .75rem; padding: 0 .5rem .75rem; font-size: .8125rem; }
+.supplement:empty { display: none; }
 .temperatures strong { color: color-mix(in srgb, var(--param-temperature-max) 60%, var(--text) 40%); font-size: 1.125rem; font-variant-numeric: tabular-nums; }
 .temperatures small { color: color-mix(in srgb, var(--param-temperature-min) 60%, var(--text) 40%); }
 .rain strong { color: color-mix(in srgb, var(--param-precipitation) 60%, var(--text) 40%); }
@@ -76,13 +85,13 @@
 .dayDetail h3 { margin-bottom: 1rem; }
 .dayDetail > p { font-size: .875rem; color: var(--muted); margin-top: 1rem; }
 .disclosure { margin-top: 1.25rem; }
-.disclosure summary { min-height: 44px; padding: .625rem 0; cursor: pointer; color: var(--primary); font-weight: 600; }
+.disclosure summary { min-height: 44px; padding: .625rem 0; cursor: pointer; color: var(--forecast-control-color); font-weight: 600; }
 .tableScroll { overflow-x: auto; max-width: 100%; }
 .tableScroll table { border-collapse: collapse; width: 100%; font-size: .875rem; }
 .tableScroll caption { text-align: left; padding: .75rem 0; color: var(--muted); }
 .tableScroll :where(th, td) { padding: .75rem; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
 .tableScroll th { font-weight: 600; }
-.tableScroll button { min-height: 44px; color: var(--primary); border: 0; background: transparent; padding: .375rem; }
+.tableScroll button { min-height: 44px; color: var(--forecast-control-color); border: 0; background: transparent; padding: .375rem; }
 .source { margin-top: 1.25rem; font-size: .8125rem; }
 .status { background: var(--s2); padding: .75rem; margin-top: 1rem; }
 .professional { padding-top: 1.5rem; margin-top: 1.5rem; border-top: 1px solid var(--border); }
@@ -93,14 +102,7 @@
   .current { grid-template-columns: 1fr; gap: 1.5rem; padding: 1.5rem; }
   .location { margin: 1.5rem 0; }
   .workspace { --mid-ui-card-pad: 1rem; }
-  .day { grid-template-columns: minmax(0, 1fr) 36px minmax(3.75rem, auto) 16px; gap: .625rem; padding: 1rem .25rem; }
-  .date { grid-column: 1; grid-row: 1; }
-  .symbol { grid-column: 2; grid-row: 1; }
-  .temperatures { grid-column: 3; grid-row: 1; }
-  .day > svg { grid-column: 4; grid-row: 1; }
-  .rain { grid-column: 1 / 3; grid-row: 2; }
-  .wind { grid-column: 3 / 5; grid-row: 2; }
-  .rain strong, .wind strong { font-size: .875rem; }
+
 }
 @media (max-width: 380px) {
   .shell { padding-inline: .75rem; }
@@ -109,4 +111,18 @@
   .top { align-items: start; }
   .topTools { justify-content: end; }
 }
+@container (max-width: 30em) {
+  .dayDetail .metrics { grid-template-columns: 1fr; gap: .875rem; }
+}
 @media (prefers-reduced-motion: reduce) { .scope * { scroll-behavior: auto; } }
+
+@container (max-width: 45em) {
+  .day { grid-template-columns: minmax(0, 1fr) 36px minmax(0, .75fr) 16px; gap: .625rem; padding: 1rem .25rem; }
+  .date { grid-column: 1; grid-row: 1; }
+  .symbol { grid-column: 2; grid-row: 1; }
+  .temperatures { grid-column: 3; grid-row: 1; }
+  .day > svg { grid-column: 4; grid-row: 1; }
+  .rain { grid-column: 1 / 3; grid-row: 2; }
+  .wind { grid-column: 3 / 5; grid-row: 2; }
+  .rain strong, .wind strong { font-size: .875rem; }
+}

@@ -3,8 +3,7 @@ import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL('../../'+path,import.meta.url),'utf8');
 const app=read('src/App.tsx');
 const cockpit=read('src/ForecastCockpit.tsx');
-const seven=read('src/SevenDayDesignModes.tsx');
-const fourteen=read('src/FourteenDayDevelopment.tsx');
+const workspace=read('src/design-recoding/ForecastWorkspace.tsx');
 const longRange=read('src/LongRangePanel.tsx');
 const radar=read('src/RadarPanel.tsx');
 const unified=read('src/UnifiedWeatherMap.tsx');
@@ -16,8 +15,8 @@ const qualityStyles=read('src/midParameterQuality.css');
 const kept=[
  ['Standard/Erweitert',app.includes("<ExperienceSettings value={layoutMode==='advanced'?'pro':'premium'} onChange={value=>setLayoutMode(value==='pro'?'advanced':'standard')}/>")&&read('src/design-recoding/ExperienceSettings.tsx').includes('checked={value===item.id}')&&read('src/design-recoding/ExperienceSettings.tsx').includes('onChange={()=>onChange(item.id)}')],
  ['Dichte Auto/Kompakt/Komfortabel',app.includes("setUiDensityPreference('auto')")&&app.includes("setUiDensityPreference('compact')")&&app.includes("setUiDensityPreference('comfortable')")],
- ['7d A/B/C',cockpit.includes('mid-we-seven-switch-primary')&&cockpit.includes('showModeSwitch={false}')&&seven.includes("mode==='charts'")&&seven.includes("mode==='table'")],
- ['14d A/B/C',fourteen.includes('mid-we-fourteen-switch')&&fourteen.includes("displayChoice<FourteenView>('compact','charts','days')")],
+ ['7d gemeinsamer Renderer',cockpit.includes("horizon={activeHorizon==='seven-day'?7:14}")&&cockpit.includes('return <ForecastWorkspace')&&workspace.includes('Werte als Tabelle')&&workspace.includes('Diagrammparameter')],
+ ['14d gemeinsamer Renderer',cockpit.includes('function UnifiedForecastHorizon(')&&!cockpit.includes('<LazyFourteenDayDevelopment')&&!cockpit.includes('<LazySevenDayDesignModes')&&workspace.includes('renderProfessionalAnalysis()')],
  ['46d/Saison',longRange.includes("setLocalHorizon('46d')")&&longRange.includes("setLocalHorizon('season')")],
  ['Skybar/Quadrate',app.includes("skybarDisplayMode:'squares'")&&app.includes("skybarDisplayMode:'band'")],
  ['Radar unified renderer',unified.includes('<RadarPanel {...props}')&&radar.includes('!unified&&<div className="composite-view-tabs"')],
