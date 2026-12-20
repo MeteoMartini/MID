@@ -187,3 +187,9 @@
  .symbol svg { max-width: 28px; }
  .temperatures { gap: .25rem; }
 }
+
+/* Long canonical ensemble labels must reflow at enlarged text sizes. */
+.workspace :global(.trend-legend),.workspace :global(.long-range-model-line-legend){flex-wrap:wrap;min-width:0;max-width:100%;}
+.workspace :global(.trend-legend) > span,.workspace :global(.long-range-model-line-legend) > span{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;}
+.workspace :global(.long-range-model-line-legend) > span{grid-template-columns:20px minmax(0,1fr);}
+.workspace :global(.trend-legend) b,.workspace :global(.long-range-model-line-legend) b{min-width:0;white-space:normal;overflow-wrap:anywhere;}
