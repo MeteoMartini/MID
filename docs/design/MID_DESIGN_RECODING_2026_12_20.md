@@ -225,3 +225,14 @@ Der gemeinsame Prognosekern erhält die notwendige onSelectDay-Brücke zum kanon
 zum Zurücksetzen temporärer Details und einen abschaltbaren Horizontschalter für die bestehende Hauptnavigation.
 Echte geordnete P25/P75-Werte werden innerhalb P10/P90 erhalten; ungültige innere Quantile werden nicht gezeichnet.
 Dies bereitet R2 vor, ersetzt aber noch nicht dessen vollständige Funktionsparitäts- und Browserabnahme.
+
+### Integration auf Stable .644
+
+Der Bildmount und der ungenutzte Schalter für das amtliche Wolken-/Niederschlagsbild
+wurden aus beiden Ab-jetzt-Einstiegen entfernt. Die durch MID_BASELINE geschützte
+Originalprodukt-Implementierung `DwdPrecipitationTypeRadar.tsx` bleibt unverändert
+versioniert und wird weiterhin von ihren unabhängigen Quellen-, Zeit-, Originalpixel-
+und Geometrieprüfungen geprüft. Sie ist ausdrücklich dormant; der Reachability-Guard
+verbietet ihre unbeabsichtigte Rückkehr in den Produktionsgraph. Dies aktiviert weder
+einen Ersatzlayer noch eine zweite Bild- oder Prognoseansicht. Eine spätere vollständige
+Quell-/Backend-Bereinigung ist ein eigenes kohärentes Paket nach Vertragsinventur.
