@@ -1,3 +1,9 @@
+## MID v0.9.85.642 · 2026-12-20 · Bestehenden Pflichtaudit bereits im Entwurf prüfen
+
+- Exakter Zwei-Dateien-Transfer aus Donor1255/8d17b2e8ac1f8c0c1a26b7836a1e22431fd3f4e8. Beide Preimages636→640→tatsächliche641 sind bytegleich; keine alte Vollbaumübernahme. Nur die beiden dependency-audit.yml-Workflowspiegel wählen den unveränderten historischen Pflichtaudit zusätzlich bereits in Draft-QA aus. Andere bestehende Bootstrap-/Runtime-/Workflow-Sync-/Source-/Produktionsgates bleiben erforderlich.
+- 19 unveränderte und erweiterte Auswahltests lokal bestanden; exakte native Donor-DraftQA50478987228/1 SUCCESS. Tatsächlicher neuer Head benötigt frische kombinierte Draft-/Source-/erforderliche A/B-/Signer-/Consumer-/Core-/Heavy-/Worker-/Pages-/Stable-/Katalogkette. Keine Testauslassung, neue Workflows, Scheduler, Reuse oder Budgetänderung.
+- Keine gemessene P50/P95-/Nettoeinsparung behauptet. Issue997 bleibt für übrige Audit-Orchestrierung offen. Donor1255 erst nach nachgewiesenem tatsächlichem Stabletransfer schließen.
+
 ## MID v0.9.85.641 · 2026-12-20 · Modellfusion: fehlende Werte, Böen und Radarvorrang erhalten
 
 - Selektiver Intake der13 gesicherten Pfade aus c8a77216e23713d1f5aab90089276bd2c79881a7 / Treec322d8dc500bccabf53b4fce1e52a4e159e34059 auf tatsächliche .640-Stable e8f3fd3b5bbfeaba5778e472b32668fb3a0fc91d / Treec19c1c2b1f5cb8f7b52af87908822956a043cc88. Sämtliche13 Ausgangspfade zwischen alter638undaktueller640unverändert, vollständiger neuerStablebaum bewahrt. KanonischerMapper und erzeugtesweather.ts gemeinsam, keine alteVollbaumübernahme.

@@ -1,3 +1,7 @@
+# MID v0.9.85.642
+
+- Zuverlässigere frühzeitige Prüfung von Änderungen an der Abhängigkeitswartung.
+
 # MID v0.9.85.641
 
 - Erhält bekannte Böen auch bei fehlendem Mittelwind und behandelt fehlende thermische Rohwerte strikt. Tatsächliche Nullwerte bleiben gültig.

@@ -1,1 +1,0 @@
-import{va as e}from"./index-ePWYbpAr.js";var t=class extends e{async show(e){}async hide(e){}};export{t as SplashScreenWeb};
