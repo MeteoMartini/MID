@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "0.9.85.642",
+  "date": "2026-12-20",
+  "title": "Bestehenden Pflichtaudit bereits im Entwurf prüfen",
+  "external": [
+    "Zuverlässigere frühzeitige Prüfung von Änderungen an der Abhängigkeitswartung."
+  ],
+  "internal": [
+    "Exakter Zwei-Dateien-Transfer aus Donor1255/8d17b2e8ac1f8c0c1a26b7836a1e22431fd3f4e8. Beide Preimages636→640→tatsächliche641 sind bytegleich; keine alte Vollbaumübernahme. Nur die beiden dependency-audit.yml-Workflowspiegel wählen den unveränderten historischen Pflichtaudit zusätzlich bereits in Draft-QA aus. Andere bestehende Bootstrap-/Runtime-/Workflow-Sync-/Source-/Produktionsgates bleiben erforderlich.",
+    "19 unveränderte und erweiterte Auswahltests lokal bestanden; exakte native Donor-DraftQA50478987228/1 SUCCESS. Tatsächlicher neuer Head benötigt frische kombinierte Draft-/Source-/erforderliche A/B-/Signer-/Consumer-/Core-/Heavy-/Worker-/Pages-/Stable-/Katalogkette. Keine Testauslassung, neue Workflows, Scheduler, Reuse oder Budgetänderung.",
+    "Keine gemessene P50/P95-/Nettoeinsparung behauptet. Issue997 bleibt für übrige Audit-Orchestrierung offen. Donor1255 erst nach nachgewiesenem tatsächlichem Stabletransfer schließen."
+  ],
+  "sourceOfTruth": [
+    "Promovierte .641 c442a3152b907fe03c490e1a57c3dcf161b15a19 / Tree352dafa247dd046576353614dd98bab928227f22, Installer50599161890/1 SUCCESS, Katalog489827067 (20.12.08:15:49Z). Alle13 ausgewählten Fusionsdonorblobs exakt enthalten.",
+    "Genau ein produktiver App-Train; Data20/5a82b5ca4e4c023eadffcea914bd041b5e207017 unabhängig nativ qualifiziert, neue exakte Publisherprofilfreigabe separat angefragt. Data16/18 parallel HOLD ohne Duplikat. Zweiter pfaddisjunkter App-Vorbereitungsschwerpunkt ist gesicherte Capacitor9-Kohorte; bis zum offiziellen iOS-Release sekundär, qualifizierte Node24CI noch offen."
+  ]
+}
