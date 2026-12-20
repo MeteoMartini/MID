@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "version": "0.9.85.641",
+  "date": "2026-12-20",
+  "title": "Modellfusion: fehlende Werte, Böen und Radarvorrang erhalten",
+  "external": [
+    "Erhält bekannte Böen auch bei fehlendem Mittelwind und behandelt fehlende thermische Rohwerte strikt. Tatsächliche Nullwerte bleiben gültig.",
+    "Wendet Stationsniederschlag vor dem gemeinsamen Radarblend einmal an. Nach dessen trockener Entscheidung wird vergangener Stationsniederschlag nicht nochmals addiert; der Stationsfallback bei fehlendem oder nicht abgedecktem Radar bleibt erhalten."
+  ],
+  "internal": [
+    "Selektiver Intake der13 gesicherten Pfade aus c8a77216e23713d1f5aab90089276bd2c79881a7 / Treec322d8dc500bccabf53b4fce1e52a4e159e34059 auf tatsächliche .640-Stable e8f3fd3b5bbfeaba5778e472b32668fb3a0fc91d / Treec19c1c2b1f5cb8f7b52af87908822956a043cc88. Sämtliche13 Ausgangspfade zwischen alter638undaktueller640unverändert, vollständiger neuerStablebaum bewahrt. KanonischerMapper und erzeugtesweather.ts gemeinsam, keine alteVollbaumübernahme.",
+    "Vorqualifikation:59 identischeMapper-/Fusionsfälle auf alterStable26FAIL/33PASS, danach59PASS. NativeOriginal50590796110/1amc8a77216SUCCESS:1436UnitPASS/3bedingteSKIP,2324InfraPASS/2SKIP. Lokal196/196unverändert geplanteRegressionsfälle,beideTypeScriptprojekte undVitePASS. Diese Originalbelege ersetzen keine neue kombinierteDraft-/Source-/erforderlicheA/B-/Signer-/Consumer-/Originaldaten-/Deployment-/Stable-/Katalogkette.",
+    "Keine zusätzlichen Modellgewichte, Qualitätsgrenzen, Horizonte, Radar- oder amtlichenWarnregeln. UTCI-Domäne begründet; Originalextreme werden nicht zurBerechnung passendgekappt. FehlendeBöe nicht ausWind erfinden, gust>=windbei zwei bekanntenWerten erhalten.",
+    "Der externe Originalreviewmid-meteo116-fusion-priority-review-20261220-01bleibtHTTP429/OUTCOME_UNKNOWN ohneAntwort/Kostenbeleg. KeinReplay undkeinexternesReviewPASS. EigeneQuellprüfung undneueNativePflichtgates entscheiden.",
+    "Keine Forecast-Skill-/CRPS-/FSS-/MAE-/Bias- oderPerformanceverbesserung aus Softwaretests ableiten. Feldzeiten, nativeAkkumulationsdeckung,LegacyRadarzulassung und empirischeKalibrierung bleiben separat offen."
+  ],
+  "sourceOfTruth": [
+    "Promovierte .640 mit Source50593529771/1 und vollständigem Installer50594775880/1SUCCESS. Katalog veröffentlicht20.12.07:24:47Z. Genau ein App-Train; DataMainb1bb bleibt unabhängig.",
+    "Bestehender Aufgabenanker1045; ursprünglichenMapperdonor7cf353f1632306c9d70545c030bef0191dda8b7b nichtalsdirektgemergt ausgeben. Issueabschluss erst nach tatsächlichem Stabletransfer und aktuellemScopeabgleich.",
+    "Design1150/1148undhistorischer868teilen weather.ts bzw.Mapper: später nur qualifizierte Hunks auf der dannpromoviertenStable und aus aktuellenFragmenten aggregieren. Kein konkurrierender Merge; Capacitor1184–1186 ist separater zweiterVorbereitungsschwerpunkt."
+  ]
+}

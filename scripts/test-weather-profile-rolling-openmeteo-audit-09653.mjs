@@ -134,7 +134,7 @@ for(const token of ['category=utciCategory(point.apparent)','score:utciStressSco
 // Open-Meteo-Audit: kanonische Felder und aktuelle Modell-Fallbacks bleiben erhalten.
 for(const field of ['precipitation_probability','precipitation','cloud_cover','cloud_cover_low','cloud_cover_mid','cloud_cover_high','pressure_msl','is_day','sunshine_duration'])assert.ok(weatherTypes.includes(field),`Open-Meteo-Stundenfeld fehlt: ${field}`);
 for(const field of ['sunrise','sunset'])assert.ok(weatherTypes.includes(field),`Open-Meteo-Tagesfeld fehlt: ${field}`);
-for(const token of ['rawProbability=n(w.hourly.precipitation_probability[i],0)','highCloud=n(w.hourly.cloud_cover_high?.[i],NaN)','midCloud=n(w.hourly.cloud_cover_mid?.[i],NaN)','pressure:n(w.hourly.pressure_msl?.[i],NaN)'])assert.ok(weatherMapping.includes(token),`Open-Meteo-Index-/Mappingvertrag fehlt: ${token}`);
+for(const token of ['rawProbability=n(w.hourly.precipitation_probability[i],0)','highCloud=knownHourlyNumber(w.hourly.cloud_cover_high?.[i],0,100)','midCloud=knownHourlyNumber(w.hourly.cloud_cover_mid?.[i],0,100)','pressure:n(w.hourly.pressure_msl?.[i],NaN)'])assert.ok(weatherMapping.includes(token),`Open-Meteo-Index-/Mappingvertrag fehlt: ${token}`);
 for(const source of [weatherTypes,weatherSpecialized,workerCore,workerModels])assert.ok(source.includes('ukmo_seamless'),'Aktueller UKMO-Seamless-Fallback fehlt in einem Browser-/Worker-Vertrag.');
 for(const token of ['ncep_gfs_global','ncep_hrrr_conus','ncep_nbm_conus'])assert.ok(weatherTypes.includes(token)&&workerCore.includes(token),`Aktuelle NOAA-Modellkennung fehlt: ${token}`);
 for(const level of ['1000','925','850','700','500','300'])assert.ok(meteogram.includes(level),`Meteogramm-Druckniveau ${level} hPa fehlt.`);
