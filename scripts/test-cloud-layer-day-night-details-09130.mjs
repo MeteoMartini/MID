@@ -19,8 +19,8 @@ const need=(label,text,token)=>{if(!text.includes(token))failures.push(`${label}
 for(const token of [
  'midCloud?:number;highCloud?:number',
  "'cloud_cover_mid','cloud_cover_high'",
- 'midCloud=n(w.hourly.cloud_cover_mid?.[i],NaN)',
- 'highCloud=n(w.hourly.cloud_cover_high?.[i],NaN)',
+ 'midCloud=knownHourlyNumber(w.hourly.cloud_cover_mid?.[i],0,100)',
+ 'highCloud=knownHourlyNumber(w.hourly.cloud_cover_high?.[i],0,100)',
  'cloud,lowCloud,midCloud,highCloud'
 ])need('Wolkenfelder',weather,token);
 
