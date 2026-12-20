@@ -317,3 +317,10 @@ test('canonical cache changes exercise independent and App-mounted place browser
  }
  assert.equal(planDraftRegression(['src/unrelated.ts']).requiresLocationBrowser,false);
 });
+
+test('canonical CSS and projection-sidecar changes select the complete original historical and browser gate',()=>{
+ for(const path of ['src/styles-src/00-foundation.css','src/styles-src/30-modern.css','src/styles.css','src/midPresentation.css','scripts/fixtures/design-evolution-20261219-css-projection.json','scripts/verify-module-css-browser-0985170.mjs']){
+  const plan=planDraftRegression([path]);assert.equal(plan.requiresCssProjectionBrowser,true,path);assert.ok(plan.selected.includes('scripts/test-module-css-consolidation-0985170.mjs'),path);assert.equal(plan.releaseAuthorized,false);
+ }
+ assert.equal(planDraftRegression(['src/unrelated.ts']).requiresCssProjectionBrowser,false);
+});

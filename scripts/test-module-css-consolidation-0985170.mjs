@@ -287,12 +287,24 @@ for(const descriptor of designProjection.owners){
  assert.equal(matches.length,1,'One reviewed Design Evolution CSS owner '+descriptor.file);
  const entry=matches[0];
  const inverse=source=>{
-  assert.equal(designBlob(source),descriptor.candidateBlob,'Complete reviewed Design Evolution candidate '+descriptor.file);
-  for(const [current,previous] of descriptor.pairs){
+  const followups=descriptor.followups??[];
+  assert.equal(designBlob(source),followups.at(-1)?.afterBlob??descriptor.candidateBlob,'Complete reviewed Design Evolution candidate '+descriptor.file);
+  const reverse=pairs=>{for(const [current,previous] of pairs){
    assert.ok(current.length>0);
    assert.equal(source.split(current).length,2,'Unique reviewed inverse '+descriptor.file);
    source=source.replace(current,previous);
+  }};
+  // Source fixes must reconstruct each COMPLETE prior candidate in order.
+  // Old candidate pins, original stable blobs and .169 golden remain unchanged.
+  for(let i=followups.length-1;i>=0;i--){
+   const delta=followups[i];
+   assert.equal(delta.beforeBlob,i===0?descriptor.candidateBlob:followups[i-1].afterBlob,'Contiguous reviewed CSS source chain');
+   assert.equal(designBlob(source),delta.afterBlob,'Complete follow-up CSS candidate');
+   reverse(delta.pairs);
+   assert.equal(designBlob(source),delta.beforeBlob,'Complete prior CSS candidate reconstructed');
   }
+  assert.equal(designBlob(source),descriptor.candidateBlob,'Original reviewed Design Evolution candidate retained');
+  reverse(descriptor.pairs);
   assert.equal(designBlob(source),descriptor.stableBlob,'Complete promoted predecessor '+descriptor.file);
   return source;
  };
@@ -759,4 +771,4 @@ if(process.env.GITHUB_ACTIONS==='true'){
  const code="import ast; from pathlib import Path; files=sorted(Path('tools/ruc').glob('*.py')); assert files, 'No RUC Python files'; [ast.parse(f.read_text(encoding='utf-8'),filename=str(f)) for f in files]; print(f'RUC-Python syntax gate: {len(files)} sources OK')";
  execFileSync('python3',['-c',code],{cwd:root,stdio:'inherit',timeout:20000});
 }
-if(process.env.GITHUB_ACTIONS==='true')execFileSync(process.execPath,['scripts/verify-module-css-browser-0985170.mjs'],{cwd:root,stdio:'inherit',timeout:360000});
+if(process.env.GITHUB_ACTIONS==='true'||process.env.MID_BROWSER_QA==='1')execFileSync(process.execPath,['scripts/verify-module-css-browser-0985170.mjs'],{cwd:root,stdio:'inherit',timeout:360000});
