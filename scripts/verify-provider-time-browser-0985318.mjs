@@ -30,12 +30,18 @@ try{
   await compactDay.waitFor();
   assert.match(await compactDay.innerText(),new RegExp(season==='spring'?'29[.]03':'25[.]10'),'The actual first visible 7d A day retains the correct local date');
   const completeAmount=new RegExp(String(result.count)+'(?:[,.]0)?\\s*mm');
-  assert.match(await compactDay.innerText(),completeAmount,'The compact day must preserve the full 23-/25-hour local rainfall accumulation');
+  const compactAmount=compactDay.locator('[data-mid-precipitation-display]').first();
+  assert.match(await compactAmount.getAttribute('aria-label')??'',new RegExp('Best Match '+completeAmount.source),'The compact class retains the full 23-/25-hour accumulation independently');
+  assert.equal(await compactAmount.getAttribute('data-mid-amount-class'),'true');
+  assert.match(await compactAmount.innerText(),/20–30 mm/,'The exact accumulation uses the fixed amount class, not a statistical range');
   assert.equal(await page.locator('[data-mid-forecast-list=seven]').count(),0,'Canonical legacy details remain collapsed by default');
   await compactDay.click();
   const canonicalDay=page.locator('[data-mid-forecast-list=seven]').first();
   await canonicalDay.waitFor();
-  assert.match(await canonicalDay.innerText(),completeAmount,'The opened complete canonical day must preserve the exact 23-/25-hour rainfall accumulation');
+  const canonicalAmount=canonicalDay.locator('[data-mid-precipitation-display]').first();
+  assert.match(await canonicalAmount.getAttribute('aria-label')??'',new RegExp('Best Match '+completeAmount.source),'The opened canonical day retains the exact 23-/25-hour accumulation');
+  assert.equal(await canonicalAmount.getAttribute('data-mid-amount-class'),'true');
+  assert.match(await canonicalAmount.innerText(),/20–30 mm/,'Opening details preserves the identical amount class');
   if(width===390){await page.locator('.cockpit-weather-profile').screenshot({path:`${out}/${season}-${theme}.png`});await page.locator('.cockpit-seven-day').screenshot({path:`${out}/${season}-${theme}-seven-day.png`});}count++;
  }
  assert.deepEqual(errors,[]);console.log(`PASS ${count} actual provider-to-24h browser cases: 23/25h days, unique repeated hours, complete accumulations and responsive Light/Dark profile · ${out}`);
