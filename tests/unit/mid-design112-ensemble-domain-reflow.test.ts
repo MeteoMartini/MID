@@ -101,7 +101,7 @@ describe('MID Design112 ensemble range scale and responsive model legend',()=>{
  it('keeps the native disclosure and informative legend, but scales text and touch height',()=>{
   const html=renderToStaticMarkup(createElement(ForecastRangeLegend));
   expect(html).toContain('<details class="forecast-range-legend">');
-  expect(html).toContain('<summary>Modellspanne ⓘ</summary>');
+  expect(html).toContain('<summary>Modellvergleich ⓘ</summary>');
   expect(html).toContain('Modellübereinstimmung ist keine Trefferwahrscheinlichkeit');
   expect(css).toContain('.forecast-range-legend{padding:10px 12px;margin:8px 0;border:1px solid var(--border);border-radius:10px;font-size:.75rem;');
   expect(css).toContain('.forecast-range-legend>summary{min-height:44px;padding-block:10px;');

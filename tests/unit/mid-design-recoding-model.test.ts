@@ -8,12 +8,12 @@ import {ExperienceSettings, ForecastWorkspace} from '../../src/design-recoding/F
 const day = (patch: Partial<Day> = {}): Day => ({date: '2026-12-20', code: 2, min: 0, max: 8, precipitation: 0, probability: 0, sunshineDuration: 0, wind: 0, gust: 10, direction: 0, uvMax: 0, ...patch});
 const ensemble = (patch: Partial<EnsembleDay> = {}) => ({date: '2026-12-20', modelCount: 2, memberCount: 20, minLow: -2, minHigh: 3, maxLow: 6, maxHigh: 11, ...patch}) as EnsembleDay;
 describe('shared premium/pro forecast projection', () => {
-  it('labels primary means with fixed classes without changing raw values or genuine bounds', () => {
+  it('labels the rounded primary point without changing raw values or genuine bounds', () => {
     const rows=forecastRows([day({precipitation:4.215})],[],[],7,'kn');
     const point=forecastSeries(rows,'precipitation','kn').series[0].points[0];
-    expect(point.mean).toBe(4.215);expect(point.displayValue).toBe('3–5 mm');expect(point.detail).toContain('keine Unsicherheitsgrenzen');expect(point.low).toBeUndefined();
+    expect(point.mean).toBe(4.215);expect(point.displayValue).toBe('ca. 4 mm');expect(point.detail).toContain('keine Unsicherheitsgrenzen');expect(point.low).toBeUndefined();
     const markup=renderToStaticMarkup(createElement(HorizonSignalChart,{unit:'mm/Tag',label:'Synthetic amount',bars:true,series:[{id:'p',label:'Amount',color:'blue',points:[{...point,low:1.123,high:8.876}]}]}));
-    expect(markup).toContain('3–5 mm');expect(markup).toContain('P10–P90');expect(point.mean).toBe(4.215);
+    expect(markup).toContain('ca. 4 mm');expect(markup).toContain('P10–P90');expect(point.mean).toBe(4.215);
     const missing=renderToStaticMarkup(createElement(HorizonSignalChart,{unit:'mm',label:'Synthetic missing',series:[{id:'p',label:'Amount',color:'blue',points:[{id:'missing',label:'Missing',mean:null,displayValue:'0 mm'}]}]}));
     expect(missing).toContain('Keine vergleichbaren Periodenwerte');expect(missing).not.toContain('0 mm');
   });
@@ -22,7 +22,7 @@ describe('shared premium/pro forecast projection', () => {
     const rows=forecastRows([source],[],[],14,'kn'),point=forecastSeries(rows,'temperature','kn').series[0].points[0];
     expect(rows[0].basisLabel).toBe('Ensemble-Mittel (MID-Punktprognose fehlt)');expect(point.detail).toContain(rows[0].basisLabel);expect(point.mean).toBe(12.713);
     const markup=renderToStaticMarkup(createElement(ForecastWorkspace,{days:[source],ensemble:[],hours:[],unit:'kn',horizon:14,onHorizonChange:()=>{},source:'Synthetic test'}));
-    expect(markup).toContain('data-mid-forecast-basis="ensemble"');expect(markup).toContain('<th scope="col">Neuschnee</th>');expect(markup).toContain('3–5 cm');
+    expect(markup).toContain('data-mid-forecast-basis="ensemble"');expect(markup).toContain('<th scope="col">Neuschnee</th>');expect(markup).toContain('ca. 3,7 cm');
   });
   it('honors an initially controlled canonical detail and parameter without creating separate data', () => {
     const source=day({precipitation:2.17});
@@ -73,7 +73,7 @@ describe('shared premium/pro forecast projection', () => {
   it('does not conflate precipitation amount and probability', () => {
     const rows = forecastRows([day({precipitation: .1, probability: 85})], [], [], 7, 'kn');
     expect(forecastSeries(rows, 'precipitation', 'kn')).toMatchObject({unit: 'mm/Tag', bars: true, series: [{points: [{mean: .1}]}]});
-    expect(rows[0].labels.probability).toBe('85 %');
+    expect(rows[0].labels.probability).toBe('85\u00a0%');
   });
   it('converts both wind and gusts before display without changing their source', () => {
     const source = day({wind: 10, gust: 20});

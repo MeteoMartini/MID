@@ -59,7 +59,7 @@ try{for(const width of (legacyMatrix?[320,390,402,844,1024,1440]:[320,390,768,84
     const shared=page.locator('[data-mid-recoding-forecast]');await page.getByRole('heading',{name:'Die nächsten 14 Tage',exact:true}).waitFor();
     assert.equal(await shared.locator('[data-mid-forecast-day-row]').nth(1).getAttribute('aria-expanded'),'true','7/14 retains the actual expanded date');
     assert.equal(await shared.getByRole('button',{name:'Niederschlag',exact:true}).getAttribute('aria-pressed'),'true','7/14 retains the parameter');
-    await shared.locator('[data-signal-series="amount"] [role="button"]').nth(1).click();assert.match(await shared.locator('[data-horizon-signal] [role="status"]').innerText(),/5–10 mm.*keine Unsicherheitsgrenzen/s);
+    await shared.locator('[data-signal-series="amount"] [role="button"]').nth(1).click();assert.match(await shared.locator('[data-horizon-signal] [role="status"]').innerText(),/ca\. 6 mm.*Punktprognose.*keine Unsicherheitsgrenzen/s);
     await page.locator('#qa-context').click();await page.waitForFunction(()=>!document.querySelector('[data-mid-forecast-day-row][aria-expanded="true"]'));
     await page.locator('#qa-context').click();await page.getByRole('navigation',{name:'Testnavigation'}).getByRole('button',{name:'7 Tage',exact:true}).click();await page.getByRole('heading',{name:'Die nächsten 7 Tage',exact:true}).waitFor();
     await workspace.getByRole('button',{name:'Temperatur',exact:true}).click();controlTransitions++;
