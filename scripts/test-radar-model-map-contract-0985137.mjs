@@ -1,3 +1,4 @@
+import {inlineRadarEvidenceDependencies} from './lib/radarEvidenceRegression.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
@@ -15,7 +16,7 @@ const urls=[],sandbox={URL,Date,Number,fetch:async url=>{urls.push(url);return{o
 const point=vm.runInNewContext(worker.slice(begin,finish)+';dwdPointRate',sandbox),base=Date.UTC(2026,9,1,13),iso=epoch=>new Date(epoch).toISOString();
 for(let lead=-60;lead<=120;lead+=5){const epoch=base+lead*60000,row=await point('https://maps.dwd.de/geoserver/wms','dwd:Radar_rv_product_1x1km_ger',50.8,7.15,epoch);assert.equal(row.rate,.24);assert.equal(row.intervalStartAt,iso(epoch-300000));assert.equal(row.intervalEndAt,iso(epoch))}
 assert.equal(urls.length,37);assert.ok(urls.every(url=>new URL(url).searchParams.get('time').endsWith('Z')));
-const coverage=read('src/radarCoverage.ts').replace(/^import type .*?;\n/gm,''),calibration=read('src/RadarNowcastCalibration.ts').replace(/^import type .*?;\n/gm,'').replace(/^import \{radarForecastCoverage,radarFrameAvailable,radarEvidenceByTime\} from '.\/radarCoverage';\n/m,'').replace(/^export \{radarForecastCoverage,radarFrameAvailable,radarEvidenceByTime\} from '.\/radarCoverage';\n/m,'');const cal=await load(coverage+'\n'+calibration);
+const coverage=inlineRadarEvidenceDependencies(read('src/radarCoverage.ts')).replace(/^import type .*?;\n/gm,''),calibration=read('src/RadarNowcastCalibration.ts').replace(/^import type .*?;\n/gm,'').replace(/^import \{radarForecastCoverage,radarFrameAvailable,radarEvidenceByTime\} from '.\/radarCoverage';\n/m,'').replace(/^export \{radarForecastCoverage,radarFrameAvailable,radarEvidenceByTime\} from '.\/radarCoverage';\n/m,'');const cal=await load(coverage+'\n'+calibration);
 const frames=Array.from({length:24},(_,i)=>({time:iso(base+(i+1)*300000),intervalStartAt:iso(base+i*300000),intervalEndAt:iso(base+(i+1)*300000),rate:1.2,amountMm:.1,future:true,hitClass:'site',siteSupport:1,dataAvailable:true}));
 const radar={source:'dwd',observedAt:iso(base),quality:'high',currentRate:1.2,coverage:true,nowcastSeries:frames};
 assert.deepEqual(cal.radarForecastCoverage(radar),{complete:true,availableSlots:24,expectedSlots:24,availableMinutes:120,partialAmountMm:2.4,startAt:iso(base),endAt:iso(base+7200000)});
@@ -24,9 +25,8 @@ assert.equal(cal.radarForecastCoverage({...radar,nowcastSeries:[...frames,frames
 const sparse={...radar,nowcastSeries:frames.map((f,i)=>i%3?{...f,dataAvailable:false,hitClass:'missing',amountMm:999}:f)};
 const partial=cal.applyRadarNowcastEnsemble(sparse);assert.equal(partial.amountCoverage.availableMinutes,40);assert.equal(partial.amountCoverage.partialAmountMm,.8);assert.equal(partial.forecastAmount120,undefined);assert.equal(partial.ensemble,undefined);
 const rs=cal.applyRsAmountCalibration(sparse,{available:true,anchors:[{leadMinutes:60,amountMm:10},{leadMinutes:120,amountMm:10}]});assert.equal(rs.diagnostics.rsCalibration.used,false,'RS must not distribute a full hour over sparse point frames');
-const fusion=read('src/forecastFusion.ts');const functionLine=name=>fusion.split('\n').find(line=>line.startsWith('function '+name+'('));
-const select=vm.runInNewContext([functionLine('frameEpoch'),functionLine('intervalBounds'),functionLine('radarFrames'),functionLine('framesForInterval')].map(line=>ts.transpileModule(line,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText).join('\n')+';framesForInterval');
-assert.equal(select(radar,base+900000,15).length,3);assert.equal(select(radar,base+1800000,15).length,3);assert.equal(select(radar,base+3600000,60).length,12);
+const fusion=read('src/forecastFusion.ts');assert.ok(fusion.includes('radarIntervalEvidence(radar,targetEpoch,intervalMinutes)'),'Fusion must use canonical native evidence');
+assert.equal(cal.radarIntervalEvidence(radar,base+900000,15).frames.length,3);assert.equal(cal.radarIntervalEvidence(radar,base+1800000,15).frames.length,3);assert.equal(cal.radarIntervalEvidence(radar,base+3600000,60).frames.length,12);
 const memory=new Map([['mid:map-workspace-view:v1','totals'],['mid:weather-maps:v2',JSON.stringify({opacity:63,basemap:'dark'})]]);globalThis.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,value)};
 const state=await load(read('src/mapWorkspaceState.ts'));assert.equal(state.readMapWorkspaceView(),'models');assert.equal(memory.get('mid:map-workspace-view:v1'),'models');assert.deepEqual(JSON.parse(memory.get('mid:weather-maps:v2')),{opacity:63,basemap:'dark',modelId:'icon-d2',productId:'icon-d2-precipitation-totals'});delete globalThis.localStorage;
 const geography=JSON.parse(read('src/modelMapGeography.json')),germany=JSON.parse(read('src/precipitationGermany.json'));assert.equal(geography.states.length,16);assert.ok(geography.places.some(place=>place.name==='Berlin'&&place.minZoom===5.7));

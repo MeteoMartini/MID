@@ -933,7 +933,7 @@ footer .data-disclaimer{grid-column:1/-1;display:block;margin-top:5px;color:var(
 .favorite-location-option small{margin-top:2px;color:var(--muted);font-size:10px;line-height:1.4}
 .favorite-switch{position:relative;display:block;width:46px;height:26px;flex:0 0 46px}
 .favorite-switch input{position:absolute;opacity:0;pointer-events:none}
-.favorite-switch span{position:absolute;inset:0;border:1px solid var(--border);border-radius:999px;background:var(--surface);transition:.18s ease}
+.favorite-switch span{position:absolute;inset:0;border:1px solid var(--border);border-radius:999px;background:var(--surface);transition:background .18s ease,border-color .18s ease}
 .favorite-switch span:after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:.18s ease}
 .favorite-switch input:checked+span{border-color:color-mix(in srgb,var(--primary) 60%,var(--border));background:color-mix(in srgb,var(--primary) 22%,var(--surface))}
 .favorite-switch input:checked+span:after{transform:translateX(20px);background:var(--primary)}
@@ -1456,7 +1456,7 @@ footer .data-disclaimer{grid-column:1/-1;display:block;margin-top:5px;color:var(
 .settings-content{min-width:0;overflow:auto;padding:22px}.settings-section{max-width:900px}.settings-section>header{margin-bottom:16px}.settings-section>header h3{margin:3px 0 0;font-size:24px}.settings-section>header p{max-width:720px;margin:7px 0 0;color:var(--muted);font-size:11px}
 .settings-choice-grid,.settings-unit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.settings-choice-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.settings-unit-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 .settings-choice-grid button,.settings-unit-grid button{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"icon title" "icon caption";align-items:center;column-gap:11px;min-width:0;min-height:92px;padding:14px;border:1px solid var(--border);border-radius:17px;background:var(--s2);color:var(--text);text-align:left;transition:border-color .15s ease,background .15s ease,transform .15s ease}
-.settings-choice-grid button>svg,.settings-unit-grid button>svg{grid-area:icon;color:var(--muted)}.settings-choice-grid button strong,.settings-unit-grid button strong{grid-area:title;font-size:14px}.settings-choice-grid button small,.settings-unit-grid button small{grid-area:caption;color:var(--muted);font-size:9px;line-height:1.35}.settings-choice-grid button:hover,.settings-unit-grid button:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--primary) 40%,var(--border))}.settings-choice-grid button.active,.settings-unit-grid button.active{border-color:color-mix(in srgb,var(--primary) 70%,var(--border));background:color-mix(in srgb,var(--primary) 13%,var(--s2));box-shadow:0 0 0 2px color-mix(in srgb,var(--primary) 14%,transparent)}.settings-choice-grid button.active>svg,.settings-unit-grid button.active>svg{color:var(--primary)}
+.settings-choice-grid button>svg,.settings-unit-grid button>svg{grid-area:icon;color:var(--muted)}.settings-choice-grid button strong,.settings-unit-grid button strong{grid-area:title;font-size:14px;overflow-wrap:anywhere}.settings-choice-grid button small,.settings-unit-grid button small{grid-area:caption;color:var(--muted);font-size:9px;line-height:1.35;overflow-wrap:anywhere}.settings-choice-grid button:hover,.settings-unit-grid button:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--primary) 40%,var(--border))}.settings-choice-grid button.active,.settings-unit-grid button.active{border-color:color-mix(in srgb,var(--primary) 70%,var(--border));background:color-mix(in srgb,var(--primary) 13%,var(--s2));box-shadow:0 0 0 2px color-mix(in srgb,var(--primary) 14%,transparent)}.settings-choice-grid button.active>svg,.settings-unit-grid button.active>svg{color:var(--primary)}
 .settings-embedded-panel{display:block;min-width:0}.favorite-modal.embedded,.system-update-dialog.embedded{width:100%;max-height:none;overflow:visible;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}.favorite-modal.embedded{height:auto}.favorite-modal.embedded>header,.system-update-dialog.embedded>header{padding:0 0 14px;margin:0 0 12px;border-bottom:1px solid var(--border)}.favorite-modal.embedded>header h2,.system-update-dialog.embedded>header h2{font-size:24px}.favorite-modal.embedded .favorite-location-option{margin:0 0 12px}.favorite-modal.embedded .favorite-manager-actions{padding:12px 0;background:transparent}.favorite-modal.embedded .favorite-manager-list{overflow:visible;padding:14px 0 0}.system-update-dialog.embedded .system-update-actions{margin-bottom:2px}
 @media(max-width:900px){.settings-dialog{max-height:calc(100dvh - 18px)}.settings-layout{grid-template-columns:190px minmax(0,1fr)}.settings-nav{padding:10px}.settings-nav button{min-height:54px;padding:8px}.settings-unit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.settings-backdrop{padding:0}.settings-dialog{width:100%;max-height:none;border-radius:0}.settings-titlebar{padding:12px 14px}.settings-titlebar h2{font-size:21px}.settings-layout{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.settings-nav{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:8px;border-right:0;border-bottom:1px solid var(--border);scroll-snap-type:x proximity}.settings-nav button{flex:0 0 auto;width:auto;min-width:52px;min-height:46px;grid-template-columns:auto;padding:8px 10px;scroll-snap-align:start;text-align:center}.settings-nav button span{display:none}.settings-content{padding:14px}.settings-section>header h3,.favorite-modal.embedded>header h2,.system-update-dialog.embedded>header h2{font-size:20px}.settings-choice-grid,.settings-choice-grid.three{grid-template-columns:1fr}.favorite-modal.embedded{width:100%;height:auto;max-height:none;border-radius:0}.favorite-modal.embedded .favorite-manager-actions{padding:10px 0}.favorite-modal.embedded .favorite-manager-list{padding:10px 0 0}.system-update-dialog.embedded{padding:0}.settings-header{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'brand actions' 'search search'}.settings-header .search-stack{grid-area:search}.compact-actions{grid-area:actions}}
@@ -1869,7 +1869,7 @@ button,input,select,textarea{font:inherit}
 .weatherwidget.modern.compact.widget-view-curve.light .seven-day-curve-days>button>small{color:#63778b}
 .weatherwidget.modern.compact.widget-view-curve .seven-day-curve-days .mid-weather-pictogram{width:50px!important;height:50px!important;margin:7px 0 5px}
 .weatherwidget.modern.compact.widget-view-curve .seven-day-curve-temps{gap:5px}
-.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-temps .ecmwf-value-badge{min-width:3.3em;padding:4px 6px;border-radius:12px;background:color-mix(in srgb,currentColor 13%,transparent)!important;border-color:color-mix(in srgb,currentColor 72%,transparent)!important;text-shadow:none;-webkit-text-stroke:0}
+.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-temps .ecmwf-value-badge{min-width:3.3em;padding:4px 6px;border-radius:12px;background:color-mix(in srgb,currentColor 13%,transparent);border-color:color-mix(in srgb,currentColor 72%,transparent);text-shadow:none;-webkit-text-stroke:0}
 .weatherwidget.modern.compact.widget-view-curve .seven-day-curve-temps strong{font-size:17px}
 .weatherwidget.modern.compact.widget-view-curve .seven-day-curve-temps em{font-size:14px}
 .weatherwidget.modern.compact.widget-view-curve .seven-day-curve-chart{padding-top:9px}
@@ -1994,8 +1994,8 @@ button,input,select,textarea{font:inherit}
 .weatherwidget.modern.compact.widget-view-cards .widgeticon{display:grid;place-items:center;height:48px;margin:3px 0 1px}
 .weatherwidget.modern.compact.widget-view-cards .widgetlabel{display:grid;place-items:center;min-height:2.5em;height:2.5em;margin:0;padding:0;text-align:center}
 .weatherwidget.modern.compact.widget-view-cards .widgettemps{display:grid;gap:2px;margin:0;justify-content:stretch;align-items:center;text-align:center}
-.weatherwidget.modern.compact.widget-view-cards .widgetmeta{display:grid;grid-auto-rows:42px;align-content:start;gap:4px;margin-top:5px}
-.weatherwidget.modern.compact.widget-view-cards .widgetmeta>span{box-sizing:border-box;height:42px;min-height:42px;align-content:center;justify-items:center;padding-top:4px;padding-bottom:4px}
+.weatherwidget.modern.compact.widget-view-cards .widgetmeta{display:grid;grid-auto-rows:minmax(42px,auto);align-content:start;gap:4px;margin-top:5px}
+.weatherwidget.modern.compact.widget-view-cards .widgetmeta>span{box-sizing:border-box;height:auto;min-height:42px;align-content:center;justify-items:center;padding-top:4px;padding-bottom:4px}
 .weatherwidget.modern.compact.widget-view-cards .widgetmeta>span>b,.weatherwidget.modern.compact.widget-view-cards .widgetmeta>span>small{margin:0}
 .weatherwidget.modern.compact.widget-view-cards .widgetmeta-sun>b{display:inline-flex;align-items:center;justify-content:center;gap:3px;min-height:100%}
 .weatherwidget.modern.compact.widget-view-cards .widgetmeta-wind>b,.weatherwidget.modern.compact.widget-view-cards .widgetmeta-wind>small{justify-content:center}
@@ -5911,7 +5911,7 @@ body,#root{
 .svg-wind-barb{color:currentColor}
 .svg-wind-barb line,.svg-wind-barb path{vector-effect:non-scaling-stroke}
 .cockpit-meteogram-pro__hitlayer{position:absolute;inset:0;z-index:3}
-.cockpit-meteogram-pro__hitlayer button{position:absolute;top:0;bottom:0;border:0;border-radius:14px;background:transparent;color:inherit;cursor:pointer;transition:none;outline:none;-webkit-tap-highlight-color:transparent}
+.cockpit-meteogram-pro__hitlayer button{position:absolute;top:0;bottom:0;min-inline-size:0;padding:0;border:0;border-radius:14px;background:transparent;color:inherit;cursor:pointer;transition:none;outline:none;-webkit-tap-highlight-color:transparent}
 .cockpit-meteogram-pro__hitlayer button:hover,.cockpit-meteogram-pro__hitlayer button:focus-visible{outline:none;background:transparent;box-shadow:none}
 .cockpit-meteogram-pro__hitlayer button.active{background:transparent;box-shadow:none;outline:none}
 .cockpit-meteogram-pro__datafield{width:100%;max-width:none;color:var(--mg-text)}
@@ -6286,9 +6286,9 @@ body,#root{
 /* MID v0.9.38.2 · 24-h-Wetterprofil: Tagesdetail-Bedienlogik */
 .cockpit-weather-profile .cockpit-meteogram-pro__canvas:focus{outline:none}
 .cockpit-weather-profile .cockpit-meteogram-pro__canvas:focus-visible{outline:2px solid color-mix(in srgb,var(--primary) 78%,white);outline-offset:3px;border-radius:12px}
-.cockpit-weather-profile__stepper{display:grid;grid-template-columns:28px minmax(0,1fr) 28px;align-items:center;gap:6px;min-width:0;flex:1}
-.cockpit-weather-profile__stepper>strong{min-width:0;text-align:center;font-size:12px}
-.cockpit-weather-profile__stepper>button{display:grid;place-items:center;width:28px;height:28px;padding:0;border:1px solid var(--border);border-radius:9px;background:var(--s2);color:var(--text);cursor:pointer}
+.cockpit-weather-profile__stepper{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px;min-width:0;flex:1}
+.cockpit-weather-profile__stepper>strong{min-width:0;text-align:center;font-size:12px;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
+.cockpit-weather-profile__stepper>button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--border);border-radius:9px;background:var(--s2);color:var(--text);cursor:pointer}
 .cockpit-weather-profile__stepper>button:disabled{opacity:.36;cursor:default}
 @media(min-width:851px){.cockpit-weather-profile .cockpit-meteogram-pro__canvas{cursor:crosshair;overscroll-behavior:contain}}
 
@@ -6915,6 +6915,7 @@ button,[role="button"],summary{
  outline:2px solid color-mix(in srgb,var(--primary) 72%,white 8%);
  outline-offset:2px;
 }
+.widget-preview:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 @media(max-width:620px){
  :root{--mid-ui-popover-max-height:min(64dvh,560px)}
  .app-portal-popover{max-width:calc(100vw - 16px)!important}
@@ -6934,7 +6935,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
 @media(forced-colors:active){
- :is(button,[role="button"],summary,a,input,select,textarea):focus-visible{outline:2px solid Highlight;outline-offset:2px}
+ :is(button,[role="button"],summary,a,input,select,textarea,.widget-preview):focus-visible{outline:2px solid Highlight;outline-offset:2px}
 }
 
 /* MID v0.9.53.43 · Designsystem: semantische Farben, Typografie, Radien, Abstände und gemeinsame UI-Primitiven */
@@ -11223,8 +11224,8 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
    Mobile Header und Bottom-Tabs priorisieren vollständige Information vor dekorativer Größe;
    Prognose-Kompass und 24-h-Einzeldaten verwenden progressive Disclosure statt kollidierender Mikrotexte. */
 .profile-detail-label-short{display:none}
-.profile-temperature-values{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;align-items:stretch;text-align:center!important}
-.profile-temperature-values>span{display:grid;gap:1px;min-width:0;padding:4px 5px;border:1px solid color-mix(in srgb,var(--mg-plot-border) 72%,transparent);border-radius:8px;background:color-mix(in srgb,var(--mg-plot) 82%,transparent)}
+.profile-temperature-values{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,4rem),1fr));gap:5px;align-items:stretch;text-align:center!important}
+.profile-temperature-values>span{display:grid;gap:1px;min-width:0;overflow-wrap:anywhere;white-space:normal;padding:4px 5px;border:1px solid color-mix(in srgb,var(--mg-plot-border) 72%,transparent);border-radius:8px;background:color-mix(in srgb,var(--mg-plot) 82%,transparent)}
 .profile-temperature-values b{font-size:12px;line-height:1.05;font-variant-numeric:tabular-nums}
 .profile-temperature-values small{color:var(--mg-muted);font-size:8px;line-height:1.1;font-weight:750}
 .profile-detail-secondary{color:var(--mg-muted);font-weight:720}
@@ -11356,10 +11357,10 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
  .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-head b{font-size:14px!important;line-height:1.1!important}
  .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-head .mid-weather-pictogram{width:32px!important;height:32px!important}
  .cockpit-weather-profile__data-title{gap:6px!important;padding-bottom:6px!important}
- .cockpit-weather-profile__stepper{grid-template-columns:36px minmax(0,1fr) 36px!important;gap:5px!important}
- .cockpit-weather-profile__stepper>button{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;border-radius:10px!important}
- .cockpit-weather-profile__stepper>strong{font-size:11.5px!important;line-height:1.1!important;white-space:nowrap!important}
- .cockpit-weather-profile__icon-toggle.compact{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important}
+ .cockpit-weather-profile__stepper{grid-template-columns:44px minmax(0,1fr) 44px!important;gap:5px!important}
+ .cockpit-weather-profile__stepper>button{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;border-radius:10px!important}
+ .cockpit-weather-profile__stepper>strong{font-size:11.5px!important;line-height:1.3!important;white-space:normal!important}
+ .cockpit-weather-profile__icon-toggle.compact{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important}
  .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dl,.cockpit-weather-profile .cockpit-meteogram-pro__datafield .cockpit-meteogram-pro__tooltip-content dl{display:grid!important;grid-template-columns:1fr!important;gap:2px!important}
  .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dl>div{
   display:grid!important;
@@ -11371,8 +11372,8 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
   border-bottom:1px solid color-mix(in srgb,var(--mg-plot-border) 58%,transparent);
  }
  .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dl>div:last-child{border-bottom:0}
- .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dt{min-width:0;font-size:10.5px!important;line-height:1.18!important}
- .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dd{min-width:0;font-size:11.5px!important;line-height:1.22!important;text-align:right!important;white-space:normal!important;overflow-wrap:normal!important}
+ .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dt{min-width:0;font-size:10.5px!important;line-height:1.18!important;flex-wrap:wrap;overflow-wrap:anywhere;white-space:normal}
+ .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dd{min-width:0;font-size:11.5px!important;line-height:1.22!important;text-align:right!important;white-space:normal!important;overflow-wrap:anywhere!important}
  .profile-detail-label-long{display:none!important}
  .profile-detail-label-short{display:inline!important}
  .cockpit-weather-profile .temperature-group{grid-column:auto!important;padding:4px 0 5px!important}
@@ -12090,14 +12091,12 @@ html[data-mid-design='next'] :is(.modern-forecast-horizons,.forecast-cockpit-tab
 @media (min-width:700px){
  html[data-mid-design='next'] .dashboard-section-anchor{margin-bottom:var(--mid-next-gap)}
  html[data-mid-design='next'] :is(.card,.forecast-cockpit,.event-center-shelf,.modern-map-focus-shell,.module-shell){border-radius:var(--mid-next-radius)}
- html[data-mid-design='next'] .settings-choice-grid:not(.three){grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (min-width:1024px){
  html[data-mid-design='next'] .app{padding-inline:clamp(14px,2vw,34px)}
  html[data-mid-design='next'] .dashboard-section-anchor{max-width:1480px;margin-inline:auto}
 }
 @media (max-width:480px){
- html[data-mid-design='next'] .settings-choice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  html[data-mid-design='next'] .settings-choice-grid>button{min-width:0;padding:12px 10px}
  html[data-mid-design='next'] .dashboard-bottom-tabs button span{white-space:nowrap;font-size:max(9px,.65rem)}
  html[data-mid-design='next'] .hero.current-compact{gap:8px}
@@ -21755,6 +21754,13 @@ html[data-mid-design='next'] :is(
   height:28px!important;
  }
 }
+/* Design Evolution 1.14: interactive chart details keep their own controls reachable. */
+.ensemble-pro-tooltip>.ensemble-info-close{font-size:var(--mid-text-xs,12px);margin-bottom:6px}
+.ensemble-pro-tooltip .ensemble-hazard-context>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:6px 0;color:var(--text);font-size:var(--mid-text-xs,12px);font-weight:750;cursor:pointer}
+.ensemble-pro-tooltip .ensemble-hazard-context>summary>svg{flex-shrink:0}
+.ensemble-pro-tooltip :is(.ensemble-info-close,.ensemble-hazard-context>summary):focus-visible,.ensemble-desktop-tooltip-layer>.ensemble-desktop-tooltip-close:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ensemble-desktop-tooltip-layer>.ensemble-desktop-tooltip-close{width:44px;height:44px;background:var(--s2);color:var(--text);border:1px solid var(--border)}
+.ensemble-desktop-tooltip-layer>.ensemble-pro-tooltip{width:100%!important;max-width:100%!important;padding-top:52px!important;padding-right:11px}
 
 /* MID v0.9.85.67 · Secondary workspace finish
    Replit-validated finish for Meteogramm, Warnungen, Wasser/Tide und Mehr.
@@ -24878,13 +24884,13 @@ html[data-mid-design='next'] .cockpit-weather-profile .profile-time-axis.bottom{
 .settings-split-weather>.settings-section:first-child>.layout-mode-settings-grid,.settings-split-weather>.settings-section:first-child>.ui-density-settings,.settings-split-weather>.settings-section:first-child>.favorite-strip-display-settings{display:none!important}
 .settings-split-navigation>.settings-section,.settings-split-navigation>.time-display-settings,.settings-split-navigation>.settings-units-section{display:none!important}
 .settings-split-navigation>.dashboard-module-settings{display:block!important}
-.settings-split-units>.settings-section:first-child,.settings-split-units>.dashboard-module-settings,.settings-split-units>.settings-theme-section,.settings-split-units>.settings-branding-section{display:none!important}
+.settings-split-units>.dashboard-module-settings,.settings-split-units>.settings-theme-section,.settings-split-units>.settings-branding-section{display:none!important}
 .settings-split-units>.time-display-settings,.settings-split-units>.settings-units-section{display:block!important}
 .settings-data-quality-intro p{max-width:72ch}
 .dashboard-module-item input[disabled]{opacity:.7;cursor:not-allowed}
 @media (max-width:720px){
  .modern-more-drawer{max-height:calc(100dvh - max(10px,env(safe-area-inset-top)));border-radius:24px 24px 0 0}
- .settings-dialog{width:100%;max-width:none;height:100dvh;max-height:100dvh;border-radius:0}
+ .settings-dialog{width:100%;max-width:none;height:100%;max-height:100dvh;border-radius:0}
  .settings-layout{display:flex;flex-direction:column}
  .settings-nav{flex:0 0 auto;display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:8px 12px}
  .settings-nav::-webkit-scrollbar{display:none}
@@ -25028,7 +25034,7 @@ html[data-mid-design='next'] .cockpit-weather-profile .profile-time-axis.bottom{
  .settings-titlebar>div>span{font-size:9px!important;letter-spacing:.14em!important}
  .settings-titlebar h2{font-size:24px!important;line-height:1.05!important}
  .settings-titlebar>button{
-  width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;border-radius:13px!important
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;border-radius:13px!important
  }
  .settings-layout{grid-template-columns:minmax(0,1fr)!important;min-height:0!important}
  .settings-nav{
@@ -25041,7 +25047,7 @@ html[data-mid-design='next'] .cockpit-weather-profile .profile-time-axis.bottom{
  .settings-nav::-webkit-scrollbar{display:none!important}
  .settings-nav button{
   flex:0 0 auto!important;display:inline-flex!important;grid-template-columns:none!important;align-items:center!important;
-  width:auto!important;min-width:max-content!important;max-width:none!important;min-height:42px!important;height:42px!important;
+  width:auto!important;min-width:max-content!important;max-width:none!important;min-height:44px!important;height:44px!important;
   gap:6px!important;padding:6px 9px!important;border-radius:12px!important
  }
  .settings-nav button>svg{width:17px!important;height:17px!important;flex:0 0 17px!important}

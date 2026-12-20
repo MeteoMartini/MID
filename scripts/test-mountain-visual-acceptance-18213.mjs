@@ -15,6 +15,7 @@ const chromiumCandidates=[process.env.CHROMIUM_PATH,'/repl/tools/bin/chromium','
 let chromiumPath;
 for(const candidate of chromiumCandidates){try{await access(candidate);chromiumPath=candidate;break}catch{}}
 if(!chromiumPath){
+ if(process.env.MID_BROWSER_QA==='1'||process.env.GITHUB_ACTIONS==='true'||process.env.GITHUB_RUN_ID||process.env.CI&&process.env.CI!=='false')throw Error('Mountain visual acceptance requires actual Chromium in CI');
  console.log('Bergwetter-Visualmatrix übersprungen: Chromium ist in dieser Umgebung nicht verfügbar.');
  process.exit(0);
 }

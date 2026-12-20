@@ -4,7 +4,7 @@ const obsolete='scripts/test-scenario-settings-regime-0820.mjs';
 assert.equal(existsSync(new URL(`../${obsolete}`,import.meta.url)),false,`Veraltete Release-Datei darf nicht enthalten sein: ${obsolete}`);
 const current=readFileSync(new URL('./test-scenario-regime-settings-0820.mjs',import.meta.url),'utf8');
 assert.match(current,/Vollständige Member-Trajektorien werden nicht in die Cluster übernommen/,'Die vollständigen Member-Trajektorien müssen im aktiven Szenariotest geschützt bleiben.');
-assert.match(current,/Numerisch ungültige Szenariowerte müssen ausgeschlossen bleiben/,'Die numerische Gültigkeitsprüfung der Member darf nicht entfallen.');
+assert.ok(current.includes("if(!row||row.complete?.precipitation!==true||row.precipitation<0||![row.max,row.min,row.precipitation].every(Number.isFinite))return[];"),'Die numerische Gültigkeitsprüfung der Member darf nicht entfallen.');
 assert.match(current,/Unbelegte Extremwert-Ausreißerunterdrückung darf nicht zurückkehren/,'Der Test muss den Erhalt seltener Extreme und das Verbot unbelegter Ausreißerfilter prüfen.');
 assert.match(current,/Szenariocluster dürfen kleine positive Mitgliedsanteile nicht ausblenden/,'Der Test muss seltene positive Cluster explizit erhalten.');
 console.log('Release-Sauberkeit geprüft: kein veralteter Szenario-/Regime-Test, aktuelle wissenschaftliche Szenario-/Regime-Schutzprüfungen vorhanden.');

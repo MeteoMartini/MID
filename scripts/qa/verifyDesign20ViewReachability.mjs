@@ -14,7 +14,7 @@ const dataQuality=read('src/DataQualityIndicator.tsx');
 const qualityStyles=read('src/midParameterQuality.css');
 
 const kept=[
- ['Standard/Erweitert',app.includes("onClick={()=>setLayoutMode('standard')}")&&app.includes("onClick={()=>setLayoutMode('advanced')}")],
+ ['Standard/Erweitert',app.includes("<ExperienceSettings value={layoutMode==='advanced'?'pro':'premium'} onChange={value=>setLayoutMode(value==='pro'?'advanced':'standard')}/>")&&read('src/design-recoding/ExperienceSettings.tsx').includes('checked={value===item.id}')&&read('src/design-recoding/ExperienceSettings.tsx').includes('onChange={()=>onChange(item.id)}')],
  ['Dichte Auto/Kompakt/Komfortabel',app.includes("setUiDensityPreference('auto')")&&app.includes("setUiDensityPreference('compact')")&&app.includes("setUiDensityPreference('comfortable')")],
  ['7d A/B/C',cockpit.includes('mid-we-seven-switch-primary')&&cockpit.includes('showModeSwitch={false}')&&seven.includes("mode==='charts'")&&seven.includes("mode==='table'")],
  ['14d A/B/C',fourteen.includes('mid-we-fourteen-switch')&&fourteen.includes("displayChoice<FourteenView>('compact','charts','days')")],

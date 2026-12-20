@@ -18,4 +18,4 @@ try{
  try{for(const [instant,berlin,losAngeles] of [['2026-10-12T00:30Z','2026-10-12','2026-10-11'],['2026-10-12T23:30Z','2026-10-13','2026-10-12'],['2026-10-25T01:30Z','2026-10-25','2026-10-24']]){globalThis.Date=class extends RealDate{constructor(...args){super(...(args.length?args:[instant]))}};assert.equal(localToday('Europe/Berlin'),berlin);assert.equal(localToday('America/Los_Angeles'),losAngeles)}}finally{globalThis.Date=RealDate;if(oldTimezone===undefined)delete process.env.TZ;else process.env.TZ=oldTimezone}
 }finally{rmSync(dir,{recursive:true,force:true})}
 console.log('MID242: existing preferences migrate to a unique enabled favorites page; planner dates follow destination timezone across midnight and DST.');
-if(process.env.GITHUB_ACTIONS==='true')execFileSync(process.execPath,['scripts/verify-favorites-app-browser-0985242.mjs'],{stdio:'inherit',timeout:360000});
+if(process.env.GITHUB_ACTIONS==='true'||process.env.MID_BROWSER_QA==='1')execFileSync(process.execPath,['scripts/verify-favorites-app-browser-0985242.mjs'],{stdio:'inherit',timeout:360000});

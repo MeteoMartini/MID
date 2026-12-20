@@ -1,3 +1,6 @@
+import assert from 'node:assert/strict';
+import {transformSync} from 'esbuild';
+import {runInNewContext} from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -25,4 +28,19 @@ need('Cockpit',cockpit,'dailyPrecipitationProbabilityCompact(day,probabilityHour
 need('Ensemble',ensemble,'precipitationProbabilitySignificant');
 need('Verifikation',verification,'reference.precipitation>DWD_PRECIPITATION_PROBABILITY_THRESHOLD_MM?1:0');
 if(failures.length){console.error('DWD-Niederschlagswahrscheinlichkeits-Regression fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
+// Execute the actual shared helper. Empty data must not depend on a caller's
+// conditional spelling; preserve both official strict boundaries and weighting.
+const declaration=weather.split('\n').find(line=>line.startsWith('function weightedProbability('));
+assert.ok(declaration,'Actual shared probability helper is present');
+const context={};runInNewContext(transformSync(declaration+';globalThis.actualProbability=weightedProbability;',{loader:'ts'}).code,context);
+const probability=context.actualProbability;
+for(const threshold of [.2,5]){
+ assert.ok(Number.isNaN(probability([],threshold,true)),'Missing member distribution is unavailable, never 0%');
+ assert.ok(Number.isNaN(probability([{value:NaN,weight:1},{value:Infinity,weight:1},{value:10,weight:0}],threshold,true)),'An entirely invalid/zero-weight distribution remains unavailable');
+ assert.equal(probability([{value:0,weight:1}],threshold,true),0,'A genuine dry member remains 0%');
+ assert.equal(probability([{value:threshold,weight:1}],threshold,true),0,'DWD threshold equality is not an exceedance');
+ assert.equal(probability([{value:threshold+.1,weight:1}],threshold,true),100,'A genuine threshold exceedance is retained');
+ assert.equal(probability([{value:threshold,weight:1},{value:threshold+.1,weight:3}],threshold,true),75,'Original weighted member fractions remain unchanged');
+ assert.equal(probability([{value:threshold,weight:1}],threshold,false),100,'The existing inclusive helper mode is preserved');
+}
 console.log('DWD-Schwellen >0,2 mm / >5,0 mm für 00–24 h und 6-h-Zeitfenster app-weit geprüft.');

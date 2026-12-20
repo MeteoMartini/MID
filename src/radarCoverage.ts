@@ -1,13 +1,14 @@
 import type {RadarNowcast,RadarNowcastFrame} from './weather';
+import {parseMidAbsoluteSourceTime} from './sourceTimeIntegrityEvidence';
 
 const finiteNonnegative=(value:unknown):value is number=>typeof value==='number'&&Number.isFinite(value)&&value>=0;
 /** A runtime null/NaN is not a measured dry value. Legacy omitted amountMm may still use the documented rate estimate. */
 export function radarFrameAvailable(frame:RadarNowcastFrame){
- const end=Date.parse(frame.time);
- return Number.isFinite(end)&&frame.dataAvailable!==false&&frame.hitClass!=='missing'&&finiteNonnegative(frame.rate)&&
+ const end=parseMidAbsoluteSourceTime(frame.time);
+ return end!==null&&frame.dataAvailable!==false&&frame.hitClass!=='missing'&&finiteNonnegative(frame.rate)&&
   (frame.amountMm===undefined||finiteNonnegative(frame.amountMm))&&
-  (frame.intervalStartAt===undefined||Date.parse(frame.intervalStartAt)===end-300000)&&
-  (frame.intervalEndAt===undefined||Date.parse(frame.intervalEndAt)===end);
+  (frame.intervalStartAt===undefined||parseMidAbsoluteSourceTime(frame.intervalStartAt)===end-300000)&&
+  (frame.intervalEndAt===undefined||parseMidAbsoluteSourceTime(frame.intervalEndAt)===end);
 }
 /** End-stamped evidence shared by totals, chart and scenario calculation; contradictory slots stay unavailable. */
 export function radarEvidenceByTime(frames:RadarNowcastFrame[],anchor?:number){
@@ -31,6 +32,22 @@ export function radarEvidenceByTime(frames:RadarNowcastFrame[],anchor?:number){
   }
  }
  return byTime;
+}
+/** Native end-stamped slots for exactly (end - duration, end]; no nearest-slot filling.
+ * Partial positive evidence remains useful, but cannot prove a full amount or dryness.
+ * The bounded three-hour window follows the existing operational fusion horizon. */
+export function radarIntervalEvidence(radar:RadarNowcast,end:number,minutes:number){
+ const span=minutes*60000,expectedSlots=span/300000,start=end-span;
+ const empty={complete:false,frames:[] as RadarNowcastFrame[],expectedSlots:0};
+ if(!Number.isSafeInteger(end)||!Number.isSafeInteger(span)||span<=0||!Number.isInteger(expectedSlots)||expectedSlots>36)return empty;
+ const origin=parseMidAbsoluteSourceTime(radar.observedAt);
+ if(origin===null)return{...empty,expectedSlots};
+ const byTime=radarEvidenceByTime(radar.nowcastSeries??[],origin),frames:RadarNowcastFrame[]=[];
+ for(const [epoch,frame]of byTime)if(frame&&epoch>start&&epoch<=end)frames.push(frame);
+ frames.sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
+ let complete=(start-origin)%300000===0;
+ for(let slot=1;slot<=expectedSlots&&complete;slot++)if(!byTime.get(start+slot*300000))complete=false;
+ return{complete,frames,expectedSlots};
 }
 export function radarForecastCoverage(radar:RadarNowcast,minutes=120){
  const base=Date.parse(radar.observedAt||''),expectedSlots=minutes/5;

@@ -1,0 +1,186 @@
+{
+  "schema": "mid.design-recoding-plan.v1",
+  "date": "2026-12-20",
+  "status": "DRAFT_NO_QUEUE_NO_READY",
+  "base": {
+    "version": "0.9.85.643",
+    "sha": "e46ddc9293a06766f54cf05ebf53fac6d7eb0324",
+    "tree": "91ea6a8bbc6816e149f5ae851b38ce9b388f45d9"
+  },
+  "data": {
+    "sha": "b1bbf6fa51e397e40815ab831c1c291da5586f27",
+    "tree": "08506bb649a61bbd3aa717c2f259f28a0276a45c",
+    "changed": false,
+    "qualificationClaimed": false
+  },
+  "existingDesignOwner": 1274,
+  "scope": "Same existing design preparation focus. No production train.",
+  "document": "docs/design/MID_DESIGN_RECODING_2026_12_20.md",
+  "blocks": [
+    {
+      "id": "R0",
+      "title": "Designfundament",
+      "modules": [],
+      "state": "prepared_not_integrated",
+      "dependsOn": []
+    },
+    {
+      "id": "R1",
+      "title": "Shell, Navigation und Einstellungen",
+      "modules": [],
+      "state": "partial_source_candidate",
+      "dependsOn": [
+        "R0"
+      ]
+    },
+    {
+      "id": "R2",
+      "title": "Gemeinsame 7/14-Tage-Prognose",
+      "modules": [
+        "forecast",
+        "ensemble"
+      ],
+      "state": "prepared_not_integrated",
+      "dependsOn": [
+        "R0",
+        "R1"
+      ]
+    },
+    {
+      "id": "R3",
+      "title": "Ab jetzt, 90 Minuten und 24 Stunden",
+      "modules": [
+        "short-term"
+      ],
+      "state": "partial_source_candidate",
+      "dependsOn": [
+        "R0",
+        "R1"
+      ]
+    },
+    {
+      "id": "R4",
+      "title": "Aktuell, Orte und Gesundheitswetter",
+      "modules": [
+        "current",
+        "favorites"
+      ],
+      "state": "planned",
+      "dependsOn": [
+        "R0",
+        "R1"
+      ]
+    },
+    {
+      "id": "R5",
+      "title": "Karten, Radar und Komposit",
+      "modules": [
+        "composite",
+        "weather-maps"
+      ],
+      "state": "planned",
+      "dependsOn": [
+        "R0",
+        "R1"
+      ]
+    },
+    {
+      "id": "R6",
+      "title": "Amtliche Warnungen und MID-Gefahren",
+      "modules": [
+        "warnings",
+        "extreme-outlook"
+      ],
+      "state": "planned",
+      "dependsOn": [
+        "R0",
+        "R1"
+      ]
+    },
+    {
+      "id": "R7",
+      "title": "Klima, 46-Tage- und Saisontrend",
+      "modules": [
+        "long-range",
+        "climate"
+      ],
+      "state": "planned",
+      "dependsOn": [
+        "R0",
+        "R1"
+      ]
+    },
+    {
+      "id": "R8",
+      "title": "Berg, Wasser und Lüftung",
+      "modules": [
+        "ventilation",
+        "mountain",
+        "water"
+      ],
+      "state": "planned",
+      "dependsOn": [
+        "R0",
+        "R1"
+      ]
+    },
+    {
+      "id": "R9",
+      "title": "Reise, Events und Flugmeteorologie",
+      "modules": [
+        "travel-planner",
+        "event-planner",
+        "flight-meteorology"
+      ],
+      "state": "planned",
+      "dependsOn": [
+        "R0",
+        "R1"
+      ]
+    },
+    {
+      "id": "R10",
+      "title": "Prognosegüte, Historie und Quellen",
+      "modules": [
+        "forecast-verification"
+      ],
+      "state": "planned",
+      "dependsOn": [
+        "R0",
+        "R1"
+      ]
+    },
+    {
+      "id": "R11",
+      "title": "Widgets, Export und App-Lifecycle",
+      "modules": [
+        "widget"
+      ],
+      "state": "planned",
+      "dependsOn": [
+        "R0",
+        "R1"
+      ]
+    }
+  ],
+  "coverage": {
+    "registryModules": 19,
+    "mappedModules": 19,
+    "complete": true
+  },
+  "implemented": {
+    "unifiedForecast": "Isolated component and preview only; not wired into App",
+    "premiumPro": "Preview setting plus existing App labels, existing persisted profile maintained",
+    "imageRemoval": "Source candidate: both Ab jetzt mounts and obsolete settings toggle removed"
+  },
+  "notVerified": [
+    "New browser rendering",
+    "Physical devices",
+    "VoiceOver",
+    "Native build",
+    "WidgetKit",
+    "Full source/release gates",
+    "Stable delivery",
+    "7/14 feature parity and legacy renderer deletion"
+  ]
+}

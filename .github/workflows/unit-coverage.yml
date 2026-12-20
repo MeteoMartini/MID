@@ -624,6 +624,13 @@ jobs:
           node scripts/prepare-browser-runtimes.mjs
           node scripts/test-revision-parallel-matrix-0985385.mjs
           node scripts/test-revision-runner-playwright-0985440.mjs
+      - name: Alle vier zuvor fehlgeschlagenen CDP-Consumer im Original ausführen
+        run: |
+          test -x "$CHROMIUM_PATH"
+          node scripts/test-location-search-layers-0985293.mjs
+          node scripts/test-push-settings-browser-0985286.mjs
+          node scripts/test-search-browser-startup-0985365.mjs
+          node scripts/test-popover-regression.mjs
 
   git-native-shadow-consumer:
     name: MID Draft · Git-native Actions-Artefakttransport

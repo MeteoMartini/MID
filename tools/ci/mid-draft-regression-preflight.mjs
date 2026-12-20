@@ -100,7 +100,16 @@ export function assertBudgetBuildIdentity(identity,head,version){
 }
 export function planDraftRegression(paths, directMatches=[],{rechartsChanged=false,dependenciesChanged=false,toolchainChanged=false}={}){
  const tests=new Set(directMatches);
- const requiresRevisionBrowserImage=paths.some(path=>['.github/workflows/mid-code-revision.yml','ci/github/workflows/mid-code-revision.yml','.github/workflows/unit-coverage.yml','ci/github/workflows/unit-coverage.yml','ci/github/ab-system-image.json','tools/ci/revision-browser-runtime.mjs','tools/ci/revision-browser-runtime.test.mjs'].includes(path));
+ // Shared amount precision reaches the rendered mountain rows indirectly.
+ // Textual source references alone missed this consumer before .645 Source QA.
+ if(paths.some(path=>['src/MountainWeather.tsx','src/mountainDisplay.ts','src/weatherValueFormat.ts','src/precipitation.ts'].includes(path)))
+  tests.add('scripts/test-mountain-visual-acceptance-18213.mjs');
+ // Canonical cache changes reach both independent and App-mounted place views.
+ const requiresLocationBrowser=paths.some(path=>['src/weather-src/00-types-models-search.tsfrag','src/weather.ts','src/LocationIntelligence.tsx','src/locationComparison.ts','src/modelRunChanges.ts','scripts/verify-location-intelligence-browser-0985240.mjs','scripts/verify-favorites-app-browser-0985242.mjs','scripts/test-location-intelligence-0985240.mjs','scripts/test-favorites-profile-0985242.mjs'].includes(path));
+ if(requiresLocationBrowser)for(const test of ['scripts/test-location-intelligence-0985240.mjs','scripts/test-favorites-profile-0985242.mjs'])tests.add(test);
+ const requiresCssProjectionBrowser=paths.some(path=>path.startsWith('src/styles-src/')||['src/styles.css','src/midPresentation.css','scripts/fixtures/design-evolution-20261219-css-projection.json','scripts/test-module-css-consolidation-0985170.mjs','scripts/verify-module-css-browser-0985170.mjs'].includes(path));
+ if(requiresCssProjectionBrowser)tests.add('scripts/test-module-css-consolidation-0985170.mjs');
+ const requiresRevisionBrowserImage=paths.some(path=>['.github/workflows/mid-code-revision.yml','ci/github/workflows/mid-code-revision.yml','.github/workflows/unit-coverage.yml','ci/github/workflows/unit-coverage.yml','ci/github/ab-system-image.json','tools/ci/revision-browser-runtime.mjs','tools/ci/revision-browser-runtime.test.mjs','scripts/prepare-browser-runtimes.mjs'].includes(path));
  const requiresRadarBrowser=paths.some(path=>RADAR_BROWSER_INPUTS.has(path));
  if(requiresRadarBrowser)tests.add(RADAR_BROWSER_REGRESSION);
  // A change to the real browser runner itself must also execute it.
@@ -137,7 +146,7 @@ export function planDraftRegression(paths, directMatches=[],{rechartsChanged=fal
   file==='scripts/test-ruc-map-pipeline-0985305.mjs'||
   file==='scripts/test-ruc-lifecycle-0985344.mjs');
  return {
-  schema:1,selected,requiresRevisionBrowserImage,requiresScientificPython,requiresRadarBrowser,releaseAuthorized:false,rechartsChanged,dependenciesChanged,toolchainChanged,requiresDependencyAudit,requiresBudgetBuild,
+  schema:1,selected,requiresRevisionBrowserImage,requiresScientificPython,requiresRadarBrowser,requiresLocationBrowser,requiresCssProjectionBrowser,releaseAuthorized:false,rechartsChanged,dependenciesChanged,toolchainChanged,requiresDependencyAudit,requiresBudgetBuild,
   requiresMountainBrowserBuild:selected.includes('scripts/test-mountain-visual-acceptance-18213.mjs'),
   browserPilot:map?{
    file:'scripts/verify-unified-map-browser-0985167.mjs',
@@ -245,7 +254,7 @@ function runPlan(repo,plan){
  if(plan.requiresDependencyAudit)run('npm',['run','audit:all']);
  for(const file of plan.selected){
   if(plan.requiresBudgetBuild&&BUDGET_REGRESSIONS.includes(file))continue;
-  if(plan.requiresRadarBrowser&&file===RADAR_BROWSER_REGRESSION)run(process.execPath,[file],{MID_BROWSER_QA:'1'});
+  if(plan.requiresCssProjectionBrowser&&file==='scripts/test-module-css-consolidation-0985170.mjs'||plan.requiresLocationBrowser&&['scripts/test-location-intelligence-0985240.mjs','scripts/test-favorites-profile-0985242.mjs'].includes(file)||plan.requiresRadarBrowser&&file===RADAR_BROWSER_REGRESSION||plan.requiresMountainBrowserBuild&&file==='scripts/test-mountain-visual-acceptance-18213.mjs')run(process.execPath,[file],{MID_BROWSER_QA:'1'});
   else run(process.execPath,[file]);
  }
  if(plan.browserPilot){

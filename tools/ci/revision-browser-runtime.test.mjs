@@ -20,7 +20,7 @@ test('revision and targeted native qualifier consume exactly the already qualifi
  assert.ok(matrix.includes('timeout-minutes: 30'));assert.ok(matrix.includes('timeout-minutes: 10'));assert.ok(matrix.includes('npm run test:regressions'));assert.ok(matrix.includes('python -m pip install'));assert.ok(probe.includes("needs.draft-regression-preflight.outputs.needs_revision_browser_image == 'true'"));
 });
 test('native qualifier is selected by every exact changed runtime input and no unrelated path',()=>{
- for(const p of ['.github/workflows/mid-code-revision.yml','ci/github/workflows/mid-code-revision.yml','.github/workflows/unit-coverage.yml','ci/github/workflows/unit-coverage.yml','ci/github/ab-system-image.json','tools/ci/revision-browser-runtime.mjs','tools/ci/revision-browser-runtime.test.mjs'])assert.equal(planDraftRegression([p]).requiresRevisionBrowserImage,true,p);
+ for(const p of ['.github/workflows/mid-code-revision.yml','ci/github/workflows/mid-code-revision.yml','.github/workflows/unit-coverage.yml','ci/github/workflows/unit-coverage.yml','ci/github/ab-system-image.json','tools/ci/revision-browser-runtime.mjs','tools/ci/revision-browser-runtime.test.mjs','scripts/prepare-browser-runtimes.mjs'])assert.equal(planDraftRegression([p]).requiresRevisionBrowserImage,true,p);
  for(const p of ['docs/mid-code-revision.yml','src/App.tsx','tools/ci/unrelated.mjs'])assert.equal(planDraftRegression([p]).requiresRevisionBrowserImage,false,p);
 });
 
@@ -56,4 +56,17 @@ test('native qualifier cannot reintroduce a probe-only cache API dependency',()=
  const probe=read('.github/workflows/unit-coverage.yml').split('  revision-browser-runtime:')[1].split('  git-native-shadow-consumer:')[0];
  const broken=probe.replace('python -m pip --version','python -m pip --version\n          python -m pip cache dir');
  assert.notEqual(broken,probe);assert.throws(()=>requireRevisionPythonParity(matrix,broken),/cache API/);
+});
+
+// The productive ten-shard revision exposed four legacy CDP consumers that
+// cannot discover Playwright from system paths. Every original failing script
+// must execute in a subsequent native step with the prepared environment.
+test('native qualifier covers the original four failed CDP consumers after runtime preparation',()=>{
+ const probe=read('.github/workflows/unit-coverage.yml').split('  revision-browser-runtime:')[1].split('  git-native-shadow-consumer:')[0];
+ const steps=probe.split('      - name: ');
+ const prepare=steps.findIndex(s=>s.includes('node scripts/prepare-browser-runtimes.mjs'));
+ const consumers=steps.findIndex(s=>s.includes('test -x "$CHROMIUM_PATH"'));
+ assert.ok(prepare>=0&&consumers>prepare,'GITHUB_ENV must be consumed by a later step');
+ for(const file of ['test-location-search-layers-0985293.mjs','test-push-settings-browser-0985286.mjs','test-search-browser-startup-0985365.mjs','test-popover-regression.mjs'])assert.ok(steps[consumers].includes('node scripts/'+file),file);
+ assert.doesNotMatch(steps[consumers],/continue-on-error|CHROMIUM_PATH:/);
 });

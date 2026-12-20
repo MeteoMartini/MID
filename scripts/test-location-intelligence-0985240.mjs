@@ -28,4 +28,4 @@ try{
 }finally{rmSync(dir,{recursive:true,force:true})}
 console.log('MID .240: common absolute windows, missing/stale data, dry continuity, ranking, warning scope and ensemble coverage passed.');
 
-if(process.env.GITHUB_ACTIONS==='true')execFileSync(process.execPath,['scripts/verify-location-intelligence-browser-0985240.mjs'],{stdio:'inherit',timeout:360000});
+if(process.env.GITHUB_ACTIONS==='true'||process.env.MID_BROWSER_QA==='1')execFileSync(process.execPath,['scripts/verify-location-intelligence-browser-0985240.mjs'],{stdio:'inherit',timeout:360000});

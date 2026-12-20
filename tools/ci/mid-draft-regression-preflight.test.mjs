@@ -86,10 +86,13 @@ test('selection reads immutable candidate blobs and follows removed file referen
  }finally{rmSync(repo,{force:true,recursive:true})}
 });
 
-test('the mountain preview requires a fresh candidate build only when selected',()=>{
+test('shared mountain precision selects the original browser and fresh candidate build',()=>{
  const browser='scripts/test-mountain-visual-acceptance-18213.mjs';
  assert.equal(planDraftRegression(['src/MountainWeather.tsx'],[browser]).requiresMountainBrowserBuild,true);
- assert.equal(planDraftRegression(['src/MountainWeather.tsx']).requiresMountainBrowserBuild,false);
+ for(const path of ['src/MountainWeather.tsx','src/mountainDisplay.ts','src/weatherValueFormat.ts','src/precipitation.ts']){
+  const plan=planDraftRegression([path]);assert.equal(plan.requiresMountainBrowserBuild,true,path);assert.ok(plan.selected.includes(browser),path);
+ }
+ assert.equal(planDraftRegression(['src/unrelated.ts']).requiresMountainBrowserBuild,false);
 });
 
 test('Recharts and vendor lock changes select real registered chart QA, unrelated changes do not',()=>{
@@ -305,4 +308,19 @@ test('an audit-only immutable Git diff cannot conceal a missing legacy audit reg
   git('add','-A');git('commit','-qm','missing audit file');
   assert.ok(inspectDraftRegression(repo,base,git('rev-parse','HEAD')).unavailable.includes(audit));
  }finally{rmSync(repo,{force:true,recursive:true})}
+});
+
+test('canonical cache changes exercise independent and App-mounted place browsers in Draft',()=>{
+ const tests=['scripts/test-location-intelligence-0985240.mjs','scripts/test-favorites-profile-0985242.mjs'];
+ for(const path of ['src/weather-src/00-types-models-search.tsfrag','src/weather.ts','src/LocationIntelligence.tsx','src/locationComparison.ts','src/modelRunChanges.ts','scripts/verify-location-intelligence-browser-0985240.mjs','scripts/verify-favorites-app-browser-0985242.mjs']){
+  const plan=planDraftRegression([path]);assert.equal(plan.requiresLocationBrowser,true,path);for(const file of tests)assert.ok(plan.selected.includes(file),path);assert.equal(plan.releaseAuthorized,false);
+ }
+ assert.equal(planDraftRegression(['src/unrelated.ts']).requiresLocationBrowser,false);
+});
+
+test('canonical CSS and projection-sidecar changes select the complete original historical and browser gate',()=>{
+ for(const path of ['src/styles-src/00-foundation.css','src/styles-src/30-modern.css','src/styles.css','src/midPresentation.css','scripts/fixtures/design-evolution-20261219-css-projection.json','scripts/verify-module-css-browser-0985170.mjs']){
+  const plan=planDraftRegression([path]);assert.equal(plan.requiresCssProjectionBrowser,true,path);assert.ok(plan.selected.includes('scripts/test-module-css-consolidation-0985170.mjs'),path);assert.equal(plan.releaseAuthorized,false);
+ }
+ assert.equal(planDraftRegression(['src/unrelated.ts']).requiresCssProjectionBrowser,false);
 });
