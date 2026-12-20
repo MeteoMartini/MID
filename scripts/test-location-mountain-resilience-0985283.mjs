@@ -42,7 +42,9 @@ assert.match(mountain,/const forSeason=\(forecast:MountainSportsForecast\):Mount
 assert.doesNotMatch(mountain,/enrichment:'regional-forecast',status:'ready',forecast:target\.forecast/);
 assert.match(mountain,/mergeMountainRegionalForecast\(row,regionalRows!\[index\]\)/);
 assert.match(mountain,/mountainWeatherWithUtci\(mergedWeather\[index\]\)/);
-assert.match(mountain,/modelSnowDepthCm:Number\.isFinite\(depth\)/);
+assert.match(mountain,/depth=modelMountainSnowDepthCm\(weather,[^)]*\)/);
+assert.match(mountain,/modelSnowDepthCm:depth/);
+assert.match(mountain,/function modelMountainSnowDepthCm[\s\S]*?unit==='m'&&typeof raw==='number'&&Number\.isFinite\(raw\)&&raw>=0/);
 assert.match(mountain,/target\.regionalStatus='unavailable'/);
 assert.match(mountain,/source\.id===regionalPlan\.id\?\{\.\.\.source,used:true/);
 
