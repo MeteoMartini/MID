@@ -12,7 +12,10 @@ export function mapBrowserCases(shard=''){
   // 1024/dark pair (126.4+135.3s, serial) with the390/dark pair
   // (~60.7s, existing concurrency2). Historical allocation:8/8/8.
   // Source50552294192/1:3/3 exceeded780s while1/3 completed in~479s.
-  // Move the entire1440/dark/next case (158.8s) from3 to1:9/8/7.
+  // Historical move1440/dark/next from3 to1 produced9/8/7.
+  // Source50553942834/1:1/3 timed out in its full memory probe.
+  // Move that full desktop case1→2 (150.3s);2/3 completed in~460s.
+  // Allocation8/9/7 retains the full20-cycle probe on1/3.
   // Additive projection only (~638/465/630s), no measured net-gain claim.
   // Preserve all24 cases, eight surroundings, the separate20-cycle probe,
   // GPU concurrency, three groups and every existing assertion/deadline.
@@ -20,7 +23,7 @@ export function mapBrowserCases(shard=''){
   if(row.width===390&&row.theme==='dark')return 2;
   if(row.width===1024)return row.theme==='dark'?3:row.design==='classic'?1:2;
   if(row.width===412&&row.theme==='dark')return 1;
-  if(row.width===1440)return row.design==='classic'?(row.theme==='light'?1:2):row.theme==='dark'?1:3;
+  if(row.width===1440)return row.theme==='dark'?2:row.design==='classic'?1:3;
   return MAP_BROWSER_WIDTHS.indexOf(row.width)%3+1;
  };
  return cases.filter(row=>caseGroup(row)===group);
@@ -53,6 +56,6 @@ export function mapBrowserSurroundingsCases(cases){
  return cases.filter(row=>row.design==='next'&&row.width<1024);
 }
 
-// 20 Dec2026:9/8/7 complete cases; no extra shard, setup or browser run.
+// 20 Dec2026:8/9/7 complete cases; no extra shard, setup or browser run.
 // Allocation follows current same-run timings, not historical case counts.
 // Native requalification and comparable timings are required for a net gain.

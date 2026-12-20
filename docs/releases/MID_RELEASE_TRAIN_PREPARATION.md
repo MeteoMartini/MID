@@ -306,3 +306,12 @@ Original-Source `50552294192/1` am Head `6de423377b681e97edc8ad37c693e9602c6eb27
 Genau der vollständige1440/dark/next-Fall (158,8s im Original) wechselt3→1:9/8/7 statt8/8/8. Reine additive Projektion etwa638/465/630s ohne Garantie oder gemessenen Nettovorteil. Alle24 regulären Fälle, acht Umfeldfälle, vollständige separate20-Zyklen-Probe in1/3, GPU-Parallelität, dreiJobs, fünfgeschütztePlanner, Browser-Verifier, Assertions und alleZeitbudgets bleiben erhalten. Nur die drei bestehenden Partitionsverträge werden auf die exakte Zuordnung aktualisiert.
 
 Derselbe bestehende Ready-PR#1268 erhält einen Fast-forward mit echter Korrektur. Keine neue Queue-/Ready-/Claim-/Produceraktion oder Wiederholung des alten Heads. Frische vollständige Source-/erforderliche A/B-/Signer-/Consumer-/Originaldaten-/Deploy-/Stable-/Kataloggates bleiben erforderlich. Kein Workflow-, Ruleset-, Rechte- oder Datenautoritätswechsel.
+
+
+### .639: Vollständige Speicherprobe bei der Lastverteilung berücksichtigen
+
+Source `50553942834/1` am Head `868eaa666db4638c7e63ac7aae528098c57a26a7` bleibt FAILURE: Gruppe1/Job155989055037 meldete alle neun regulären Fälle PASS, begann die vollständige20-Zyklen-Probe um23:41:57Z und erreichte um23:43:25Z das unveränderte780-s-Budget. Die vollständige A/B50553942885/1 bestand25/25, ersetzt aber keinen Source-PASS. Die reine frühere Fallzeitarithmetik war keine verlässliche Obergrenze für diese Source-Ausführung.
+
+Der volle1440/dark/next-Fall (150,3s in diesem Source) wechselt1→2. Gruppe2 schloss um23:37:50Z nach ungefähr460s ab; Gruppe3 um23:40:06Z nach ungefähr600s. Neue Verteilung8/9/7; die vollständige Speicherprobe bleibt in1/3. Bei identischen Fallzeiten entspräche Gruppe2 ungefähr610s; reale neue Source-/A-B-/Installer-Messungen entscheiden, kein garantierter Nettovorteil. Keine Zeitgrenze wird erhöht.
+
+Alle24 regulären Fälle, acht Umfeldfälle, vollständige separate20-Zyklen-Probe, GPU-Parallelität, dreiJobs, fünfgeschütztePlanner, Browser-Verifier und Assertions bleiben erhalten. Nur die exakten bestehenden Partitionsverträge werden nachgezogen. Derselbe Ready-PR1268 erhält einen Fast-forward mit echter Korrektur; keine Queue-/Ready-/Claim-/Produceraktion oder Originalretry. Vollständige neue Pflichtgates bleiben erforderlich; Workflows, Spiegel, Rulesets, Rechte und Datenautoritäten unverändert.
