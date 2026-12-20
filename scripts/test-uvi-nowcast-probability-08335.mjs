@@ -1,3 +1,4 @@
+import {inlineRadarEvidenceDependencies} from './lib/radarEvidenceRegression.mjs';
 import {readAppFeatureSources} from './lib/appFeatureSources.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -28,7 +29,7 @@ assert.ok(!/UVI[^\n]{0,100}formatNumber\([^\n]*uv/.test(waterSource), 'UVI wird 
 
 assert.ok(fusionSource.includes('export function dryRadarNowcastProbability'), 'gemeinsame trockene Nowcast-Wahrscheinlichkeitsfunktion fehlt');
 assert.ok(fusionSource.includes('dryBlend=dryRadarNowcastProbability(hour.probability,radar'), 'Stundenprognose nutzt nicht die gemeinsame trockene Nowcast-Wahrscheinlichkeit');
-assert.ok(appSource.includes('dryRadarNowcastProbability(modelProbability,radar,0)'), 'Karte „Aktuelle Niederschlagswahrscheinlichkeit“ nutzt nicht die gemeinsame trockene Nowcast-Wahrscheinlichkeit');
+assert.ok(appSource.includes('dryRadarNowcastProbability(modelProbability,radar,0,window!.endEpoch,windowMinutes)'), 'Karte „Aktuelle Niederschlagswahrscheinlichkeit“ nutzt nicht die gemeinsame trockene Nowcast-Wahrscheinlichkeit');
 assert.ok(appSource.includes("radarFinding=dryBlend?' · Radarbefund: kein Niederschlag am Standort':nearbyOnly?' · Radarbefund: Echo nur im Umfeld, kein direkter Standorttreffer':''"), 'Quellenhinweis kennzeichnet den niederschlagsfreien Radarbefund nicht');
 
 const require=createRequire(import.meta.url);
@@ -43,7 +44,7 @@ try{
  assert.equal(formatCompiled.module.formatUvi(Number.NaN),'–');
 }finally{fs.rmSync(formatCompiled.dir,{recursive:true,force:true})}
 
-const fusionCompiled=compile(inlineUtciRegressionStub(inlineSunshineDurationContract(fusionSource)),'forecastFusion.ts',[
+const fusionCompiled=compile(inlineUtciRegressionStub(inlineSunshineDurationContract(inlineRadarEvidenceDependencies(fusionSource))),'forecastFusion.ts',[
  ["import {fetchWorkerJson} from './workerClient';","const fetchWorkerJson=async()=>{throw new Error('not used in regression')};"],
  ["import {reconcileForecastPrecipitation} from './precipitation';","const reconcileForecastPrecipitation=input=>({precipitation:Math.max(0,Number(input.precipitation)||0),rain:Math.max(0,Number(input.rain)||0),showers:Math.max(0,Number(input.showers)||0),snowfall:Math.max(0,Number(input.snowfall)||0),probability:Math.max(0,Math.min(100,Number(input.probability)||0)),code:Math.round(Number(input.code)||0),traceSuppressed:false});"],
  ["import {precipitationPresentationHours} from './precipitationIntervals';","const precipitationPresentationHours=hours=>hours;"],
@@ -51,18 +52,19 @@ const fusionCompiled=compile(inlineUtciRegressionStub(inlineSunshineDurationCont
  ["import type {Day,Hour,RadarNowcast,ThunderstormNowcast} from './weather';",'']
 ]);
 try{
- const dryMedium={source:'dwd',coverage:true,quality:'medium',radarProbability:0,currentRate:0,peakRate:0};
- const blend=fusionCompiled.module.dryRadarNowcastProbability(12,dryMedium,0);
+ const origin=Math.floor(Date.now()/300000)*300000,dryMedium={source:'dwd',coverage:true,quality:'medium',radarProbability:0,currentRate:0,peakRate:0,observedAt:new Date(origin).toISOString(),nowcastSeries:Array.from({length:12},(_,i)=>({time:new Date(origin-i*300000).toISOString(),rate:0,amountMm:0,hitClass:'dry',future:false}))};
+ const dry=(probability,radar,lead)=>fusionCompiled.module.dryRadarNowcastProbability(probability,radar,lead,origin,60);
+ assert.equal(dry(40,{...dryMedium,nowcastSeries:undefined},0),null,'Aggregate zero cannot substitute original target slots');
+ const blend=dry(12,dryMedium,0);
  assert.ok(blend,'mittleres trockenes Radar muss einen Blend liefern');
  assert.equal(blend.radarWeight,.82);
  assert.ok(Math.abs(blend.probability-2.16)<.001,`unerwartete trockene Wahrscheinlichkeit: ${blend.probability}`);
- const dryHigh=fusionCompiled.module.dryRadarNowcastProbability(20,{...dryMedium,quality:'high'},0);
+ const dryHigh=dry(20,{...dryMedium,quality:'high'},0);
  assert.equal(dryHigh.radarWeight,.94);
  assert.ok(dryHigh.probability<=1.21);
- const approaching=fusionCompiled.module.dryRadarNowcastProbability(12,{...dryMedium,arrivalMinutes:30},0);
+ const approaching=dry(12,{...dryMedium,arrivalMinutes:30},0);
  assert.equal(approaching,null,'belastbare Radarankunft darf nicht als niederschlagsfreier Radarbefund unterdrückt werden');
 
- const dry=fusionCompiled.module.dryRadarNowcastProbability;
  for(const invalid of [null,undefined,false,true,'0','',[],{},NaN,Infinity,-Infinity,-1]){
   for(const field of ['radarProbability','currentRate','peakRate'])assert.equal(dry(40,{...dryMedium,[field]:invalid},0),null,`invalid ${field} must not imply dryness`);
   assert.equal(dry(invalid,dryMedium,0),null);
