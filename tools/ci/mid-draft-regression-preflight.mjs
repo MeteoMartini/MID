@@ -100,6 +100,10 @@ export function assertBudgetBuildIdentity(identity,head,version){
 }
 export function planDraftRegression(paths, directMatches=[],{rechartsChanged=false,dependenciesChanged=false,toolchainChanged=false}={}){
  const tests=new Set(directMatches);
+ // Shared amount precision reaches the rendered mountain rows indirectly.
+ // Textual source references alone missed this consumer before .645 Source QA.
+ if(paths.some(path=>['src/MountainWeather.tsx','src/mountainDisplay.ts','src/weatherValueFormat.ts','src/precipitation.ts'].includes(path)))
+  tests.add('scripts/test-mountain-visual-acceptance-18213.mjs');
  const requiresRevisionBrowserImage=paths.some(path=>['.github/workflows/mid-code-revision.yml','ci/github/workflows/mid-code-revision.yml','.github/workflows/unit-coverage.yml','ci/github/workflows/unit-coverage.yml','ci/github/ab-system-image.json','tools/ci/revision-browser-runtime.mjs','tools/ci/revision-browser-runtime.test.mjs','scripts/prepare-browser-runtimes.mjs'].includes(path));
  const requiresRadarBrowser=paths.some(path=>RADAR_BROWSER_INPUTS.has(path));
  if(requiresRadarBrowser)tests.add(RADAR_BROWSER_REGRESSION);
@@ -245,7 +249,7 @@ function runPlan(repo,plan){
  if(plan.requiresDependencyAudit)run('npm',['run','audit:all']);
  for(const file of plan.selected){
   if(plan.requiresBudgetBuild&&BUDGET_REGRESSIONS.includes(file))continue;
-  if(plan.requiresRadarBrowser&&file===RADAR_BROWSER_REGRESSION)run(process.execPath,[file],{MID_BROWSER_QA:'1'});
+  if(plan.requiresRadarBrowser&&file===RADAR_BROWSER_REGRESSION||plan.requiresMountainBrowserBuild&&file==='scripts/test-mountain-visual-acceptance-18213.mjs')run(process.execPath,[file],{MID_BROWSER_QA:'1'});
   else run(process.execPath,[file]);
  }
  if(plan.browserPilot){

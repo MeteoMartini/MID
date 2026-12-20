@@ -86,10 +86,13 @@ test('selection reads immutable candidate blobs and follows removed file referen
  }finally{rmSync(repo,{force:true,recursive:true})}
 });
 
-test('the mountain preview requires a fresh candidate build only when selected',()=>{
+test('shared mountain precision selects the original browser and fresh candidate build',()=>{
  const browser='scripts/test-mountain-visual-acceptance-18213.mjs';
  assert.equal(planDraftRegression(['src/MountainWeather.tsx'],[browser]).requiresMountainBrowserBuild,true);
- assert.equal(planDraftRegression(['src/MountainWeather.tsx']).requiresMountainBrowserBuild,false);
+ for(const path of ['src/MountainWeather.tsx','src/mountainDisplay.ts','src/weatherValueFormat.ts','src/precipitation.ts']){
+  const plan=planDraftRegression([path]);assert.equal(plan.requiresMountainBrowserBuild,true,path);assert.ok(plan.selected.includes(browser),path);
+ }
+ assert.equal(planDraftRegression(['src/unrelated.ts']).requiresMountainBrowserBuild,false);
 });
 
 test('Recharts and vendor lock changes select real registered chart QA, unrelated changes do not',()=>{

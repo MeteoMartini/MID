@@ -9,6 +9,13 @@ describe('APR #1147 candidate primitives',()=>{
  it.each([[0,'0 mm'],[.03,'<0,1 mm'],[.1,'0,1–1 mm'],[.999,'0,1–1 mm'],[1,'1–3 mm'],[3,'3–5 mm'],[5,'5–10 mm'],[99.99,'75–100 mm'],[100,'≥100 mm'],[1000,'≥100 mm']])('classifies unrounded %s', (v,label)=>expect(aprAmountClass(v,'total-water')?.label).toBe(label));
  it.each([null,undefined,NaN,Infinity,-1,'1',false])('rejects invalid %s',v=>expect(aprAmountClass(v,'liquid')).toBeNull());
  it('preserves independent units and traces',()=>{expect(aprAmountClass(3,'snowfall')?.label).toBe('3–5 cm');expect(formatWeatherAmount(.4,'snowDepth')).toBe('<1 cm');expect(formatWeatherAmount(null,'snowDepth')).toBe('–');expect(precipitationAmountLabel({precipitation:1,snowfall:.03})).toContain('<0,1 cm');expect(precipitationAmountLabel({precipitation:1,snowfall:12.7})).toContain('13 cm');});
+ it('keeps whole overview snow cm independent from detail precision without inventing dry weather',()=>{
+  expect(formatWeatherAmount(.7,'snowfall','overview')).toBe('<1 cm');
+  expect(formatWeatherAmount(6.5,'snowfall','overview')).toBe('7 cm');
+  expect(formatWeatherAmount(6.5,'snowfall')).toBe('6,5 cm');
+  expect(formatWeatherAmount(0,'snowfall','overview')).toBe('0 cm');
+  for(const value of [null,undefined,NaN,-.1])expect(formatWeatherAmount(value,'snowfall','overview')).toBe('–');
+ });
  it('rounds bounds outward without replacing true zero',()=>{expect(aprRangeLabel(.26,1.26,'total-water')).toBe('0,2–2 mm');expect(aprRangeLabel(0,.03,'total-water')).toBe('0–<0,1 mm');expect(aprRangeLabel(.01,.04,'total-water')).toBe('<0,1 mm');expect(aprRangeLabel(8,3,'liquid')).toBeNull();expect(aprRangeLabel(0,0,'liquid')).toBe('0 mm');});
  it('retains the wet outer tail and independent Best Match',()=>{const result=selectAprDisplay(w,60,evidence);expect(result.label).toBe('0–8 mm');expect(result.pointLabel).toBe('60 mm');expect(result.outerLabel).toBe('0–15 mm');expect(result.tailLabel).toContain('30 %');expect(result.extremeLabel).toContain('60 mm');expect(selectAprDisplay(w,60,evidence,true).kind).toBe('outer');});
  it('keeps collapsed core and wet outer',()=>{const result=selectAprDisplay(w,1,{...evidence,quantiles:{p10:0,p25:0,p50:0,p75:0,p90:30}});expect(result.label).toBe('0 mm');expect(result.outerLabel).toBe('0–30 mm');expect(result.accessibleLabel).toContain('Kernbereich fällt zusammen');});

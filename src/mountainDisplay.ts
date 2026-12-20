@@ -1,10 +1,10 @@
 import {formatWeatherAmount} from './weatherValueFormat';
 
-/** Accumulated new snow, not instantaneous snow depth. Preserve the existing numeric-string boundary. */
+/** Accumulated new snow in whole overview cm; positive traces remain visible. */
 export function mountainSnowfallLabel(value:unknown):string{
  if(value===null||value===undefined||(typeof value==='string'&&value.trim()===''))return'–';
  const amount=typeof value==='number'?value:typeof value==='string'?Number(value):Number.NaN;
- return formatWeatherAmount(amount,'snowfall');
+ return formatWeatherAmount(amount,'snowfall','overview');
 }
 /** Knot thresholds: Bft 6 / 8 / 10. Independent of the chosen display unit. */
 export function mountainWindIntensityClass(wind:number,gust:number):string{
