@@ -14,14 +14,14 @@
     "qualificationClaimed": false
   },
   "existingDesignOwner": 1285,
-  "scope": "Same design preparation focus. R2 foundation published through #1284 in .648. Latest hierarchy/font/legend correction and meteorology donor are consolidated in #1285 on actual Stable .648. LC2.52 owns exclusive release intake. Fresh exact-head qualification required; no parallel Ready/queue.",
+  "scope": "LC2.52: R3–R11 source implementation secured on the existing preparation branch. Integration preview includes the .649 forecast hierarchy candidate; .649 Source and bot merge succeeded, Installer consumer inventory failed before Core2 regression. Actual promoted Stable remains .648. Recompose only this verified appwide delta on the next fully qualified Stable; fresh exact-head Native Draft/Source/release gates required. No queue, Ready, version reservation or second productive train.",
   "document": "docs/design/MID_DESIGN_RECODING_2026_12_20.md",
   "blocks": [
     {
       "id": "R0",
       "title": "Designfundament",
       "modules": [],
-      "state": "shared_forecast_foundation_published_648_appwide_foundation_open",
+      "state": "appwide_workspace_foundation_implemented_pending_native_and_stable",
       "dependsOn": []
     },
     {
@@ -40,7 +40,7 @@
         "forecast",
         "ensemble"
       ],
-      "state": "shared_view_published_648_hierarchy_refinement_in_1285",
+      "state": "shared_view_published_648_hierarchy_merged_1285_installer_hold",
       "dependsOn": [
         "R0",
         "R1"
@@ -52,7 +52,7 @@
       "modules": [
         "short-term"
       ],
-      "state": "obsolete_cloud_image_mount_removed_648_full_short_term_redesign_open",
+      "state": "source_implemented_pending_native_and_stable",
       "dependsOn": [
         "R0",
         "R1"
@@ -65,7 +65,7 @@
         "current",
         "favorites"
       ],
-      "state": "planned",
+      "state": "source_implemented_pending_native_and_stable",
       "dependsOn": [
         "R0",
         "R1"
@@ -78,7 +78,7 @@
         "composite",
         "weather-maps"
       ],
-      "state": "planned",
+      "state": "source_implemented_pending_native_and_stable",
       "dependsOn": [
         "R0",
         "R1"
@@ -91,7 +91,7 @@
         "warnings",
         "extreme-outlook"
       ],
-      "state": "planned",
+      "state": "source_implemented_pending_native_and_stable",
       "dependsOn": [
         "R0",
         "R1"
@@ -104,7 +104,7 @@
         "long-range",
         "climate"
       ],
-      "state": "planned",
+      "state": "source_implemented_pending_native_and_stable",
       "dependsOn": [
         "R0",
         "R1"
@@ -118,7 +118,7 @@
         "mountain",
         "water"
       ],
-      "state": "planned",
+      "state": "source_implemented_pending_native_and_stable",
       "dependsOn": [
         "R0",
         "R1"
@@ -132,7 +132,7 @@
         "event-planner",
         "flight-meteorology"
       ],
-      "state": "planned",
+      "state": "source_implemented_pending_native_and_stable",
       "dependsOn": [
         "R0",
         "R1"
@@ -144,7 +144,7 @@
       "modules": [
         "forecast-verification"
       ],
-      "state": "planned",
+      "state": "source_implemented_pending_native_and_stable",
       "dependsOn": [
         "R0",
         "R1"
@@ -156,7 +156,7 @@
       "modules": [
         "widget"
       ],
-      "state": "planned",
+      "state": "source_implemented_pending_native_and_stable",
       "dependsOn": [
         "R0",
         "R1"
@@ -171,15 +171,48 @@
   "implemented": {
     "unifiedForecast": "Actual ForecastCockpit runtime now mounts one deferred shared 7/14d workspace; old triple selectors no longer mounted.",
     "premiumPro": "Same premium presentation in both detail levels. Kompakt default, Profi optional; existing storage retained.",
-    "imageRemoval": "Source candidate: both Ab jetzt mounts and obsolete settings toggle removed"
+    "imageRemoval": "Source candidate: both Ab jetzt mounts and obsolete settings toggle removed",
+    "shortTerm": "Both actual App entry paths use the same canonical ShortTermRibbon/ShortTermWorkspace and retain finalized 90-minute/24-hour data, original diagrams and interactions.",
+    "currentAndLocations": "CurrentWeatherWorkspace composes the original weather, health, nowcast, range and source slots; populated and empty favorites share WorkspaceSurface.",
+    "mapsAndWarnings": "Existing map shell and warning headers share Workspace primitives. Official CAP cards remain visible; extreme-outlook already uses App CollapsibleModule with the common Surface.",
+    "periodsAndDomainModules": "Climate/46-day/season, mountain/water/ventilation, travel/event/flight, verification, widget configuration and lifecycle presentation share explicit component owners; original domain renderers and transactions remain.",
+    "retiredStyles": "818 selectors requiring the retired current-compact root removed across 24 sources, 133987 source bytes; alternative selectors, colors, historical goldens and all budget limits retained."
   },
   "notVerified": [
-    "Full appwide redesign completion",
-    "Physical devices",
+    "Fresh complete Native Draft/Source/A-B/Signer/consumer/production gates on actual final Stable-based head",
+    "Complete appwide visual and interaction coverage beyond the recorded 44 Current/ShortTerm contexts",
+    "Physical iOS/Android devices",
     "VoiceOver",
-    "Native build",
-    "WidgetKit",
-    "Full native source/A-B/release gates",
-    "Stable delivery"
-  ]
+    "Native build and WidgetKit",
+    "Stable delivery of R3–R11"
+  ],
+  "qualificationAtSourceAuthoring": {
+    "publicationClaimed": false,
+    "currentAndShortTermBrowser": {
+      "contexts": 44,
+      "sourceTree": "1c30d281a65c0679ea80c58a721e32df6f7ee4af",
+      "sourceDigest": "fb696a85e2390083c27381e2132d7a35f69d0b6590920ff792a0e290a728bcf1",
+      "scope": "Actual components with controlled inputs; Light/Dark, both detail levels, responsive/200% text, source portal, keyboard, radar/hazards and four wind units. Empty-favorites final line was added later and requires fresh native qualification."
+    },
+    "localCombinedUnit": {
+      "passed": 1643,
+      "conditionalSkipped": 5,
+      "scope": "Combined preview before final CSS/owner assertions and empty-favorites surface line; no immutable final-head native claim."
+    },
+    "finalPreviewBuild": {
+      "initialCssRaw": 1651522,
+      "initialCssGzip": 239158,
+      "initialCssBrotli": 204177,
+      "initialJsRaw": 2365859,
+      "initialJsGzip": 718856,
+      "budgetsPassed": 13,
+      "budgetsChanged": false
+    },
+    "regressionDiagnostic": {
+      "total": 732,
+      "passed": 729,
+      "failed": 3,
+      "reconciliation": "All three old Current marker failures separately corrected and passed; original failed run retained, not relabeled a complete immutable Native pass."
+    }
+  }
 }
