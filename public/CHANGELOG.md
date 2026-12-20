@@ -1,3 +1,8 @@
+# MID v0.9.85.640
+
+- Trennt gemessene Schneedecke, Modellschneedecke und modellierten Neuschnee. Tiroler Stationswerte zeigen tatsächliche Station, Höhe, Entfernung, Messzeit und Rohdatenstatus; fehlende Werte bleiben fehlend.
+- Unterscheidet den verbleibenden heutigen Zeitraum von vollständigen Folgetagen. Stationsänderung der Schneehöhe wird ausdrücklich von Neuschnee getrennt.
+
 # MID v0.9.85.639
 
 - Aktualisiert den Kartenunterbau mit Upstream-Korrekturen für Apple-Grafik, Gelände und Karteninteraktionen. Wetterdarstellung, Datenquellen und Kartenfunktionen bleiben erhalten.

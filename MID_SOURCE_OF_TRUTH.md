@@ -1,3 +1,9 @@
+# MID v0.9.85.640 · Bergwetter: echte Schneehöhen mit klarer Stationsherkunft
+
+- Promovierte .639: Main=mid-stable c45a4a721cc088f8dc69dae29ff80fab9401ad1f; vollständiger Installer50590675587/1SUCCESS, Katalog489770550 veröffentlicht2026-12-20T06:36:31Z. Source1268/3af51821fe77129e8270a9fcefa185ccbe1efd36, signierter Botmerge81683b84777d9bd6ed811fb7b0367de2a62c0539.
+- #1269 bleibt SHA-gesicherter Donor bis tatsächlichem Stable-Transfer. Übergeordnetes #510 nicht pauschal schließen; DACH-/Providerrestumfang separat prüfen. Keine physische Geräte-/VoiceOver- oder empirische Forecast-Skill-Abnahme aus Fixtures.
+- Design1150 mit überlappenden CSS-Guards vor späterer Aktivierung konsolidieren; kein konkurrierender Merge. Dieser neue Draft ist weder Queue-/Ready-/Claim- noch Releasefreigabe.
+
 # MID v0.9.85.639 · Kartenunterbau aktualisieren und schlanker ausliefern
 
 - Tatsächlich veröffentlichte Ausgangsbasis .638: Main=mid-stable=Tag349f64dd9493cbe29759deb57619cce8187ff715, Tree2220588a65b6cbe169153803e5cc41d428808324; Source#1267/e6ad914b226719a74f2a843bb3e7bfcb4bc120b9, Botmerge52417eba30a395ed7428aa9767960c110909896f, Source50545763152/1 und vollständigeA/B50545763154/1SUCCESS. Installer50548006550/1SUCCESS mit unabhängiger Signatur,zehnConsumern,vierCore/sechsHeavy,Worker/Pages/Stable/Katalog; Release489516751 veröffentlicht2026-12-19T22:47:24Z.

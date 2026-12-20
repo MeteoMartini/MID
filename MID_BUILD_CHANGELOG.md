@@ -1,3 +1,10 @@
+## MID v0.9.85.640 · 2026-12-20 · Bergwetter: echte Schneehöhen mit klarer Stationsherkunft
+
+- Selektiver Intake der23 gesicherten Quellpfade aus #1269 Head d15a9340b9f62d5445b3960f5d1e69fadce4dfe2 / Tree3970e820c4cb76ef5e568043395ae8d88819b768 auf tatsächliche .639-Stable c45a4a721cc088f8dc69dae29ff80fab9401ad1f / Treee93d19073ca123ce79b7e196c31b51cd6da1c43b. Keine alte Vollbaumübernahme.20 Ausgangspfade unverändert, drei Workerpfade ausschließlich um die echte .639-Version rebasiert; reverse Git-Blobprüfung des aktuellen Gesamtworkers bestätigt ansonsten bytegleiche Vorgängerbasis.
+- ALBINA/HD-LWD Tirol opt-in und CC BY4.0, strikte Zeit-/Geometrie-/Einheiten-/Höhen-/Rohdatenprüfung; GeoSphereSCHNEE bleibt separater validierter Pfad. Keine beobachtete Schneehöhe für Schwarze Schneid selbst behaupten: Daunferner-Kontext mit tatsächlicher Station/14,84km/250m Höhendifferenz ist keine bewiesene lokale Repräsentativität. Keine Schneemultiplikatoren, HSD24 ist kein HN.
+- Historischer exakter .638-Draft50551443316/1:1384UnitPASS/3bedingteSKIP,2324Infrastrukturtests,29gezielteEinstiege einschließlich6Viewports×2Themes. Diese Originale bleiben Vorqualifikation; vollständige neue kombinierte Draft-/Source-/gegebenenfalls A/B-/Signer-/Consumer-/Originaldaten-/Deployment-/Stable-/Katalogkette am neuen Head erforderlich.
+- .639-Dependencies, aktuelle Sicherheitsfloors, Kartenpartition8/9/7 und alle fünf geschützten Planner bleiben erhalten. Keine Workflow-, Rechte-, Ruleset-, Kosten-, Datenpublisher- oder Datenautoritätsänderung. App- und Data-Releases bleiben unabhängig.
+
 ## MID v0.9.85.639 · 2026-12-19 · Kartenunterbau aktualisieren und schlanker ausliefern
 
 - Selektiver Intake aus #1266 Head235965018af64895dc48b413fac064cd5973a012 / Treea96f7cc75f703aaa66a5531634ad1b9b65dabd6c; ursprünglicher #1183 Heada17c7c68ea69b53f429f5578be590d557a7c7899. Nur22 nicht-root Paketrecords plus MapLibre-/Vite-Manifestdeklarationen und18 gekoppelte Guard-/Policy-/Budgetpfade. Die neue Stable-Version638 und sämtliche Securityfloors bleiben erhalten; kein alter Vollbaum oder Semver-Downgrade.
