@@ -2,7 +2,7 @@ import {readRegularFile} from './lib/regular-file.mjs';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {dirname,join} from 'node:path';
-import {realpath,mkdtemp,writeFile,readFile,rm,readdir,lstat,mkdir} from 'node:fs/promises';
+import {realpath,mkdtemp,writeFile,appendFile,readFile,rm,readdir,lstat,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {execFileSync} from 'node:child_process';
 import {runBounded} from '../tools/ci/bounded-process.mjs';
@@ -74,3 +74,15 @@ if(needsApt){
  console.log('[browser-setup] signed system dependencies installed; both engines launched');
 }
 console.log('[browser-setup] Chromium/WebKit verified; full browser regression matrix remains mandatory');
+// Legacy CDP consumers use CHROMIUM_PATH rather than Playwright discovery.
+// Bind them to this exact pinned installation after both engines passed, not
+// to a host binary or an unverified environment-supplied executable.
+if(process.env.GITHUB_ACTIONS==='true'){
+ const executable=playwright.chromium.executablePath();
+ assert.ok(typeof executable==='string'&&executable.startsWith('/')&&!/[\r\n\0]/.test(executable),'MID_BROWSER_EXECUTABLE_PATH');
+ const resolved=await realpath(executable),stat=await lstat(resolved);
+ assert.ok(stat.isFile()&&(stat.mode&0o111),'MID_BROWSER_EXECUTABLE_TYPE');
+ assert.ok(process.env.GITHUB_ENV,'MID_BROWSER_ENV_OUTPUT_REQUIRED');
+ await appendFile(process.env.GITHUB_ENV,'CHROMIUM_PATH='+resolved+'\n');
+ console.log('[browser-setup] pinned Chromium path bound for legacy CDP consumers');
+}

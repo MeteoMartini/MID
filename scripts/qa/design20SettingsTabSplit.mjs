@@ -59,17 +59,22 @@ function splitSettings(source){
  body=body.replace(moduleTag,"{section==='navigation'&&"+moduleTag+'}');
  return source.slice(0,start)+body+source.slice(stop);
 }
-function inspect(source,after){
+function inspect(source,after,recoded=false){
  const start=source.indexOf(SETTINGS_START),stop=source.indexOf(SETTINGS_END,start);
  if(start<0||stop<=start)throw new Error('fail-closed: missing SettingsManager');
  const body=source.slice(start,stop);
  for(const [opening,owner] of plan){
   const prefix='{'+headerFor(owner)+'&&'+opening;
-  assertSingle(body,after?prefix:opening);
+  if(recoded && after && opening.includes('layout-mode-settings-grid')) {
+   assertSingle(body, "{section==='view'&&<ExperienceSettings value={layoutMode==='advanced'?'pro':'premium'} onChange={value=>setLayoutMode(value==='pro'?'advanced':'standard')}/>");
+   assertSingle(source, "import {ExperienceSettings} from './design-recoding/ExperienceSettings';");
+   const component=readFileSync(new URL('../../src/design-recoding/ExperienceSettings.tsx',import.meta.url),'utf8');
+   for(const token of ["id:'premium'", "id:'pro'", 'type="radio"', 'checked={value===item.id}', 'onChange={()=>onChange(item.id)}'])if(!component.includes(token))throw new Error('fail-closed: experience control lost '+token);
+  } else assertSingle(body,after?prefix:opening);
  }
  assertSingle(body,after?advancedGated:advanced);
  assertSingle(body,after?"{section==='navigation'&&"+moduleTag:moduleTag);
- for(const token of ["onClick={()=>setLayoutMode('standard')}","onClick={()=>setLayoutMode('advanced')}","onClick={()=>setUiDensityPreference('comfortable')}","onClick={()=>setForecastDisplaySettings(current=>({...current,skybarDisplayMode:'squares'}))}","onClick={()=>setTimeDisplayMode('zulu')}","<DashboardModuleSettingsPanel settings={dashboardModuleSettings}"]){
+ for(const token of [...(recoded?[]:["onClick={()=>setLayoutMode('standard')}","onClick={()=>setLayoutMode('advanced')}"]),"onClick={()=>setUiDensityPreference('comfortable')}","onClick={()=>setForecastDisplaySettings(current=>({...current,skybarDisplayMode:'squares'}))}","onClick={()=>setTimeDisplayMode('zulu')}","<DashboardModuleSettingsPanel settings={dashboardModuleSettings}"]){
   if(!body.includes(token))throw new Error('fail-closed: existing control missing '+token);
  }
  const itemStart=body.indexOf('const items:[SettingsSection'),itemEnd=body.indexOf('];',itemStart);
@@ -81,7 +86,7 @@ function inspect(source,after){
 }
 const original=readFileSync(file,'utf8'),sha=gitBlob(original);
 if(command==='--check-after'){
- const checks=inspect(original,true);
+ const checks=inspect(original,true,true);
  console.log(JSON.stringify({result:'PASS-after',sha,checks}));
  process.exit(0);
 }

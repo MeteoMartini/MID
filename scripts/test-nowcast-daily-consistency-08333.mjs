@@ -1,3 +1,4 @@
+import {inlineRadarEvidenceDependencies} from './lib/radarEvidenceRegression.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -31,7 +32,7 @@ assert.ok(shortTermSource.includes('if(precipitationCode(raw)&&probability<30)re
 const require=createRequire(import.meta.url);
 const ts=require('typescript-strada');
 
-let executable=inlineUtciRegressionStub(inlineSunshineDurationContract(fusionSource))
+let executable=inlineUtciRegressionStub(inlineSunshineDurationContract(inlineRadarEvidenceDependencies(fusionSource)))
  .replace("import {fetchWorkerJson} from './workerClient';","const fetchWorkerJson=async()=>{throw new Error('not used in regression')};")
  .replace("import {reconcileForecastPrecipitation} from './precipitation';","const reconcileForecastPrecipitation=input=>({precipitation:Math.max(0,Number(input.precipitation)||0),rain:Math.max(0,Number(input.rain)||0),showers:Math.max(0,Number(input.showers)||0),snowfall:Math.max(0,Number(input.snowfall)||0),probability:Math.max(0,Math.min(100,Number(input.probability)||0)),code:Math.round(Number(input.code)||0),traceSuppressed:false});")
  .replace("import {precipitationPresentationHours} from './precipitationIntervals';","const precipitationPresentationHours=hours=>hours;")
@@ -70,7 +71,7 @@ try{
  assert.ok(wet.precipitation>=baseHour.precipitation,'nasses Radar muss vorhandene Menge erhalten oder erhöhen');
 
  const dryBoundaryHour={...baseHour,epoch:now+70*60000,time:'2026-08-02T08:40',temperature:23,dewPoint:8,humidity:36,precipitation:.15,rain:.05,showers:.1,probability:18,cloud:44,lowCloud:8,cape:650};
- const dryBoundaryRadar={source:'dwd',provider:'DWD Radar',quality:'high',radarProbability:96,currentRate:4.2,peakRate:5,coverage:true,summary:'Schauer über der Umgebung',rateUncertain:true,motionConfidence:'medium',nowcastSeries:[{time:new Date(now).toISOString(),rate:1.4,nearbyRate:2.2,future:false},{time:new Date(now+60*60000).toISOString(),rate:3.8,nearbyRate:4.2,future:true},{time:new Date(now+65*60000).toISOString(),rate:4.2,nearbyRate:4.5,future:true},{time:new Date(now+70*60000).toISOString(),rate:4.6,nearbyRate:4.8,future:true}],siteIntervals:[{startAt:new Date(now+58*60000).toISOString(),endAt:new Date(now+80*60000).toISOString(),peakRate:4.8,frameCount:5}]};
+ const dryBoundaryRadar={source:'dwd',provider:'DWD Radar',quality:'high',radarProbability:96,currentRate:4.2,peakRate:5,coverage:true,summary:'Schauer über der Umgebung',observedAt:new Date(now).toISOString(),rateUncertain:true,motionConfidence:'medium',nowcastSeries:[{time:new Date(now).toISOString(),rate:1.4,nearbyRate:2.2,future:false},{time:new Date(now+60*60000).toISOString(),rate:3.8,nearbyRate:4.2,future:true},{time:new Date(now+65*60000).toISOString(),rate:4.2,nearbyRate:4.5,future:true},{time:new Date(now+70*60000).toISOString(),rate:4.6,nearbyRate:4.8,future:true}],siteIntervals:[{startAt:new Date(now+58*60000).toISOString(),endAt:new Date(now+80*60000).toISOString(),peakRate:4.8,frameCount:5}]};
  const dryBoundaryWet=mod.applyOperationalNowcastHours([dryBoundaryHour],dryBoundaryRadar)[0];
  assert.ok(dryBoundaryWet.precipitation<1.45,'trockene Grundschicht darf Radar-Schauermengen nicht ungebremst bis zum Boden durchreichen');
  assert.ok(dryBoundaryWet.probability<78,'trockene Grundschicht muss auch die Wahrscheinlichkeitsanhebung moderat dämpfen');

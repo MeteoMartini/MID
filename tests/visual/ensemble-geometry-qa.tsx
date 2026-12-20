@@ -4,7 +4,7 @@ import React from 'react';
 import {createRoot} from 'react-dom/client';
 import EnsemblePanel from '../../src/EnsemblePanel';
 import type {Day,EnsembleDay,Hour} from '../../src/weather';
-import '../../src/styles.css';
+import '../../src/midPresentation.css';
 
 const start=Date.UTC(2026,10,20,12),dates=Array.from({length:14},(_,i)=>new Date(start+i*86400000).toISOString().slice(0,10));
 const dayFixture:Day[]=dates.map((date,i)=>{

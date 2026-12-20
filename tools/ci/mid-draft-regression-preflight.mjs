@@ -100,7 +100,7 @@ export function assertBudgetBuildIdentity(identity,head,version){
 }
 export function planDraftRegression(paths, directMatches=[],{rechartsChanged=false,dependenciesChanged=false,toolchainChanged=false}={}){
  const tests=new Set(directMatches);
- const requiresRevisionBrowserImage=paths.some(path=>['.github/workflows/mid-code-revision.yml','ci/github/workflows/mid-code-revision.yml','.github/workflows/unit-coverage.yml','ci/github/workflows/unit-coverage.yml','ci/github/ab-system-image.json','tools/ci/revision-browser-runtime.mjs','tools/ci/revision-browser-runtime.test.mjs'].includes(path));
+ const requiresRevisionBrowserImage=paths.some(path=>['.github/workflows/mid-code-revision.yml','ci/github/workflows/mid-code-revision.yml','.github/workflows/unit-coverage.yml','ci/github/workflows/unit-coverage.yml','ci/github/ab-system-image.json','tools/ci/revision-browser-runtime.mjs','tools/ci/revision-browser-runtime.test.mjs','scripts/prepare-browser-runtimes.mjs'].includes(path));
  const requiresRadarBrowser=paths.some(path=>RADAR_BROWSER_INPUTS.has(path));
  if(requiresRadarBrowser)tests.add(RADAR_BROWSER_REGRESSION);
  // A change to the real browser runner itself must also execute it.

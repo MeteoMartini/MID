@@ -130,7 +130,7 @@
  .settings-titlebar>div>span{font-size:9px!important;letter-spacing:.14em!important}
  .settings-titlebar h2{font-size:24px!important;line-height:1.05!important}
  .settings-titlebar>button{
-  width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;border-radius:13px!important
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;border-radius:13px!important
  }
  .settings-layout{grid-template-columns:minmax(0,1fr)!important;min-height:0!important}
  .settings-nav{
@@ -143,7 +143,7 @@
  .settings-nav::-webkit-scrollbar{display:none!important}
  .settings-nav button{
   flex:0 0 auto!important;display:inline-flex!important;grid-template-columns:none!important;align-items:center!important;
-  width:auto!important;min-width:max-content!important;max-width:none!important;min-height:42px!important;height:42px!important;
+  width:auto!important;min-width:max-content!important;max-width:none!important;min-height:44px!important;height:44px!important;
   gap:6px!important;padding:6px 9px!important;border-radius:12px!important
  }
  .settings-nav button>svg{width:17px!important;height:17px!important;flex:0 0 17px!important}

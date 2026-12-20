@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "version": "0.9.85.645",
+  "date": "2026-12-20",
+  "title": "Design Evolution und Premium-Profi-Grundlage mit originaltreuen Niederschlagsfenstern",
+  "external": [
+    "Premium und Profi-Ansicht sind klar in den Einstellungen auswählbar.",
+    "Das Wolken-/Niederschlagsartbild unter Ab jetzt entfällt.",
+    "Bessere Lesbarkeit, Bedienung und Darstellung von Niederschlagsmengen in Prognose und Widgets.",
+    "Datenlücken und unvollständige Radar-/Ensembleintervalle werden zuverlässiger erkannt."
+  ],
+  "internal": [
+    "Selektive Integration von Design1274 auf tatsächlicher Stable644; Reflow-, Fokus-, gemeinsame Formatter- und Widget-Fixes bleiben erhalten.",
+    "Radar d328075 und Ensemblefenster32b9f046 kombiniert; tägliche Cache-/NoData-Integrität aus dem neueren Design bleibt erhalten. weather.ts wird aus kanonischen Fragmenten erzeugt.",
+    "R0/R1/R3 aus1277: CSS-Module und echte Premium/Pro-Einstellungen integriert, abbestelltes Wolkenbild entfernt. R2-Workspace noch nicht produktiv verkabelt; vollständige Funktionsparität und übrige Updateblöcke bleiben offen.",
+    "Im neuen Workspace ersetzt der bestehende tägliche APR-Resolver die allein auf Memberzahlen gestützte Niederschlagsrange. Ohne qualifizierte Originalfenster/Provenienz keine Bandaktivierung; Punktwerte bleiben erhalten. Sieben neue semantische Gegenproben.",
+    "Lokale1598UnitPASS/5Umgebungsskips, beideTypeScriptprojektePASS vor finaler Metadatenbindung. Native kombinierte Draft-/Source-/Installer-/Deploymentgates bleiben erforderlich. Kein Geräte-/Live-APR-/empirischer Forecast-Skill-Nachweis.",
+    "Qualifizierten Chromium-Pfad an ältere CDP-Consumer weitergeben; native Prüfung der vier produktiven Revisionsfehler bei unveränderten Pflichtgates."
+  ],
+  "sourceOfTruth": [
+    "Main=Stable644 9969d5f2a6dcfb874511d20fac45b5fd835567e9; Installer50627361974/1SUCCESS, Katalog490030496 veröffentlicht13:04:46Z.",
+    "Geprüfte Donoren1274/97b27c3f42011728ff638e17b90cac6194d72997,1277/3bafee1a5f7405949bb4200789725dac1fa6fe73,Radar/d32807518952ea50c823cfc7a372f3069d628b0f,Ensemble/32b9f0460ca06e6ab649fb15c310cd68e48fbbf7. Keine historischen grünen Prüfungen als neue Kombination ausgeben.",
+    "Data20 unabhängig geschützt gemergt alsb802f605d45a1bc8bc43e89c83025b433f999e41; neue exakteOwnerbindung7887161604 vorhanden. Neue Full/Fast-Produktionsabnahme separat, keine App-Autorität daraus.",
+    "Donoren und übergeordnete Issues erst nach belegtem tatsächlichem Stable-Scope-Transfer schließen. #1273 nur nach vollständiger erfolgreicher produktiverRevision."
+  ]
+}

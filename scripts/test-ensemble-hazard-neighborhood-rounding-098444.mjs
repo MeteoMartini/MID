@@ -5,7 +5,7 @@ const panel=readFileSync(new URL('../src/EnsemblePanel.tsx',import.meta.url),'ut
 const app=readAppFeatureSources();
 assert.ok(panel.includes('ensembleHazardDetail(signal,x,x.date,unit,warningEnsemble??undefined)')&&panel.includes('ensembleHazardContext(signal,day,date,unit,support)'), '14d-Ensemble-Hinweise müssen den gemeinsamen Ensemble-/Umfeldkontext über den typsicheren Detail-Helfer erhalten.');
 assert.ok(panel.includes('ensembleHazardDisplayValue(signal,unit)'), 'Sichtbare 14d-Hinweiswerte müssen aus dem kanonischen Punkt-/Best-Match-Signal gerundet werden.');
-assert.ok(panel.includes('<b>MID-Hinweise</b>')&&panel.includes('hazard.detail&&<InfoHint')&&panel.includes('probabilistischen Kontext anzeigen'), 'Umfeld-/P10-P90-Kontext muss kompakt hinter einem Info-Zugang liegen.');
+assert.ok(panel.includes('<b>MID-Hinweise</b>')&&panel.includes('<EnsembleHazardContext key={row.date} hazards={row.hazards}/>')&&panel.includes('Unsicherheitskontext'), 'Umfeld-/P10-P90-Kontext muss kompakt hinter einem gemeinsamen nativen Disclosure liegen.');
 assert.ok(panel.includes("return`bis zu ${roundedWindContext(signal.value,unit)}`"), 'Sichtbare Wind-/Böenhinweise müssen den kanonischen Best-Match-Wert aufrunden und als „bis zu“ formulieren.');
 assert.ok(panel.includes('Ensemble/Umfeld stützen die Einordnung, ersetzen aber nicht den sichtbaren Ereigniswert'), 'Ensemble/Umfeld dürfen den sichtbaren Best-Match-Ereigniswert nicht ersetzen.');
 assert.ok(panel.includes("signal.kind==='wind'||signal.kind==='snowdrift'"), 'Wind/Böen müssen probabilistisch erweitert werden.');

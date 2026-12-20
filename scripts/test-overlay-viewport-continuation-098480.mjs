@@ -37,7 +37,10 @@ for(const token of [
  'visualViewport?.width??window.innerWidth',
  'visualViewport?.height??window.innerHeight',
  'actualWidth=Math.min(width,availableWidth)',
- 'maxHeight=Math.max(120,viewportHeight-edge*2)',
+ 'edge=Math.min(8,viewportWidth/4,viewportHeight/4)',
+ 'edge=Math.min(10,viewportWidth/4,viewportHeight/4)',
+ 'availableWidth=Math.max(0,viewportWidth-edge*2)',
+ 'maxHeight=Math.max(0,viewportHeight-edge*2)',
  'left=clamp(left,viewportLeft+edge',
  "document.addEventListener('pointerdown',dismiss,true)",
  "document.addEventListener('keydown',escape)"
@@ -49,13 +52,14 @@ const devices=[
  [768,1024],[834,1194],[1024,1366],[1366,768],[1440,900],[1920,1080]
 ];
 const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
-function place(viewportWidth,viewportHeight,anchor,width,contentHeight,align='end',gap=8){
- const edge=8,availableWidth=Math.max(160,viewportWidth-edge*2),actualWidth=Math.min(width,availableWidth),maxHeight=Math.max(120,viewportHeight-edge*2),height=Math.min(contentHeight,maxHeight),viewportRight=viewportWidth,viewportBottom=viewportHeight;
+function place(viewportWidth,viewportHeight,anchor,width,contentHeight,align='end',gap=8,viewportLeft=0,viewportTop=0,nominalEdge=8){
+ const edge=Math.min(nominalEdge,viewportWidth/4,viewportHeight/4),availableWidth=Math.max(0,viewportWidth-edge*2),actualWidth=Math.min(width,availableWidth),maxHeight=Math.max(0,viewportHeight-edge*2),height=Math.min(contentHeight,maxHeight),viewportRight=viewportLeft+viewportWidth,viewportBottom=viewportTop+viewportHeight;
  let left=align==='start'?anchor.left:align==='end'?anchor.right-actualWidth:anchor.left+(anchor.right-anchor.left)/2-actualWidth/2;
- left=clamp(left,edge,Math.max(edge,viewportRight-actualWidth-edge));
+ left=clamp(left,viewportLeft+edge,Math.max(viewportLeft+edge,viewportRight-actualWidth-edge));
  let top=anchor.bottom+gap,above=false;
- if(top+height>viewportBottom-edge&&anchor.top-height-gap>=edge){top=anchor.top-height-gap;above=true}else top=clamp(top,edge,Math.max(edge,viewportBottom-height-edge));
- return {left,top,width:actualWidth,height,maxHeight,above};
+ if(top+height>viewportBottom-edge&&anchor.top-height-gap>=viewportTop+edge){top=anchor.top-height-gap;above=true}
+ top=clamp(top,viewportTop+edge,Math.max(viewportTop+edge,viewportBottom-height-edge));
+ return {left,top,width:actualWidth,height,maxHeight,above,edge};
 }
 for(const [w,h] of devices){
  for(const anchor of [
@@ -69,7 +73,33 @@ for(const [w,h] of devices){
    assert.ok(p.left+p.width<=w-8+1e-6,`${w}x${h}: Popover rechts außerhalb (${p.left+p.width})`);
    assert.ok(p.top>=8-1e-6,`${w}x${h}: Popover oben außerhalb (${p.top})`);
    assert.ok(p.top+p.height<=h-8+1e-6,`${w}x${h}: Popover unten außerhalb (${p.top+p.height})`);
-   assert.equal(p.maxHeight,Math.max(120,h-16),`${w}x${h}: falsche Maximalhöhe`);
+   assert.equal(p.maxHeight,h-16,`${w}x${h}: falsche Maximalhöhe`);
+  }
+ }
+}
+
+
+// Pinch zoom and the on-screen keyboard can shrink the visible viewport
+// independently of the layout viewport. Test both nominal edge distances,
+// fractional geometry, offsets and anchors outside the visible region.
+// The result is a geometric bound, not a native accessibility certification.
+for(const [w,h] of [[80,90],[100,80],[128,128],[150,500],[320,90],[430,115],[159.5,119.25],[175,135],[40,30],[20,20],[1,1],[0,0]]){
+ for(const [ox,oy] of [[0,0],[83.5,156.25]]){
+  for(const [fx,fy] of [[0,0],[.5,.5],[1,1],[-.2,1.2]]){
+   const x=ox+w*fx,y=oy+h*fy;
+   for(const nominalEdge of [8,10]){
+    const radius=nominalEdge===10?0:22;
+    const anchor={left:x-radius,right:x+radius,top:y-radius,bottom:y+radius};
+    for(const width of [120,320,470])for(const contentHeight of [36,180,420,760])for(const align of ['start','center','end']){
+     const p=place(w,h,anchor,width,contentHeight,align,nominalEdge,ox,oy,nominalEdge);
+     const epsilon=1e-6;
+     assert.ok([p.left,p.top,p.width,p.height,p.maxHeight].every(Number.isFinite),'Finite portal bounds');
+     assert.ok(p.width>=0&&p.height>=0&&p.maxHeight>=0,'Nonnegative portal bounds');
+     assert.ok(p.left>=ox+p.edge-epsilon&&p.left+p.width<=ox+w-p.edge+epsilon,'Visual viewport horizontal containment');
+     assert.ok(p.top>=oy+p.edge-epsilon&&p.top+p.height<=oy+h-p.edge+epsilon,'Visual viewport vertical containment');
+     assert.equal(p.maxHeight,Math.max(0,h-p.edge*2),'No height floor beyond visible area');
+    }
+   }
   }
  }
 }

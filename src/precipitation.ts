@@ -5,6 +5,13 @@ export function compactPrecipitationAmount(value:number,_digits=1){
  if(value<.1)return '<0,1';
  return value<1?formatDecimalFixed(value,1):formatDecimalFixed(value,0);
 }
+/** Shared Neuschnee presentation: positive traces remain visible. */
+export function compactSnowfallAmount(value:unknown){
+ if(typeof value!=='number'||!Number.isFinite(value)||value<0)return '–';
+ if(value===0)return '0';
+ if(value<.1)return '<0,1';
+ return new Intl.NumberFormat('de-DE',{useGrouping:false,maximumFractionDigits:value<10?1:0}).format(value);
+}
 function formatDecimalFixed(value:number,fractionDigits=1){return new Intl.NumberFormat('de-DE',{useGrouping:false,minimumFractionDigits:fractionDigits,maximumFractionDigits:fractionDigits}).format(value)}
 
 export type PrecipType='none'|'drizzle'|'freezingDrizzle'|'rain'|'freezingRain'|'showers'|'snow'|'snowGrains'|'snowStars'|'iceCrystals'|'icePellets'|'snowShowers'|'sleet'|'sleetShowers'|'graupelShowers'|'hailShowers'|'wintryAfterThunder'|'thunderstorm'|'thunderstormHail';
@@ -569,7 +576,7 @@ export function presentPrecipTypes(series:{type:PrecipType}[]){
 
 export function precipitationAmountLabel(input:{precipitation?:number;snowfall?:number;precipitationAvailable?:boolean},{snowSymbol=true}:{snowSymbol?:boolean}={}){
  const precipitation=input.precipitationAvailable===false||typeof input.precipitation!=='number'||!Number.isFinite(input.precipitation)||input.precipitation<0?NaN:input.precipitation,snowfall=typeof input.snowfall==='number'&&Number.isFinite(input.snowfall)?Math.max(0,input.snowfall):0,base=`${compactPrecipitationAmount(precipitation)} mm`;
- return snowfall>=.05?`${base} · ${snowSymbol?'❄ ':''}${formatDecimalFixed(snowfall,1)} cm`:base;
+ return snowfall>0?`${base} · ${snowSymbol?'❄ ':''}${compactSnowfallAmount(snowfall)} cm`:base;
 }
 
 export function compactPrecipitationTypeLabel(type:PrecipType){
