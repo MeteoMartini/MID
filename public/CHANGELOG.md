@@ -1,3 +1,9 @@
+# MID v0.9.85.646
+
+- Niederschlagsmengen in Tageskarten, Tabellen und Widgets erscheinen als einheitliche Von-bis-Mengenklassen.
+- Belegte Modellspannen und Niederschlagswahrscheinlichkeit bleiben davon getrennt zugänglich.
+- Die gemeinsame Darstellung erhält fehlende Werte, echte Nullmengen und ungerundete Prognosedaten.
+
 # MID v0.9.85.645
 
 - Premium und Profi-Ansicht sind klar in den Einstellungen auswählbar.

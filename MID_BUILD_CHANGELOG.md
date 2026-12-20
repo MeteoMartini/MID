@@ -1,3 +1,11 @@
+## MID v0.9.85.646 · 2026-12-20 · Einheitliche Niederschlagsklassen und präzise Kontrastabnahme
+
+- Die bestehende aprAmountClass-Primitive liefert die kompakte Primärausgabe des gemeinsamen DailyPrecipitationValue; der vorhandene APR-Resolver und seine unveränderten Zulassungs-/Zeit-/Quellenregeln bleiben für echte Modellspannen maßgeblich.
+- Die vorbereitete R2-Projektion verwendet dieselben Klassen, unveränderte numerische Diagrammwerte und zugelassene Quantilgrenzen. R2-Workspace noch nicht produktiv eingebunden; übrige Redesignblöcke bleiben offen.
+- Produktive Revision50645183997/1 auf Stable645 hat einen Kalibrierungsfehler der Hintergrundmessung offengelegt: ausgeblendete Textfüllung ließ Textkontur und Schatten stehen. Jetzt werden alle Textpaints kurz maskiert und vollständig einschließlich Priorität restauriert; Farb-/Flächenlayout, ursprüngliche Profile und4.5:1 bleiben unverändert. Schwarzer Text auf weißem Grund mit schwarzer Kontur: vorher1:1, nachher21:1. Beide Original-Lowcontrast-Kontrollen bleiben Pflicht.
+- Nur neue native kombinierte Draft-/Source-/Signer-/Consumer-/Installer-/Deployment-/Stable-/Revisionsgates können dieses Paket abnehmen. Keine physischen Geräte-, VoiceOver- oder Live-APR-Nachweise.
+- Source50649409716/1 bewahrte korrekt die23-/25-Stunden-Summen, erwartete im nativen Provider-Zeitbrowser aber noch sichtbarePunktmengen. Der Browser prüft weiterhin exakte numerische Summen, eindeutige Stunden und Epochabstände; zusätzlich jetzt identische sichtbareMengenklasse und genaueBest-Match-Summe in beiden tatsächlichenVerbrauchern, geschlossen undgeöffnet. Numerische DST-/Originaldatenprüfungen bleiben unverändert; Klassen- und zugängliche Genauigkeitsprüfungen sind getrennt.
+
 ## MID v0.9.85.645 · 2026-12-20 · Design Evolution und Premium-Profi-Grundlage mit originaltreuen Niederschlagsfenstern
 
 - Selektive Integration von Design1274 auf tatsächlicher Stable644; Reflow-, Fokus-, gemeinsame Formatter- und Widget-Fixes bleiben erhalten.

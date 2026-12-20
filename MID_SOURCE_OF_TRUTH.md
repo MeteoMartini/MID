@@ -1,3 +1,9 @@
+# MID v0.9.85.646 · Einheitliche Niederschlagsklassen und präzise Kontrastabnahme
+
+- Tatsächliche Stable645/Main35101756990ff3d8e30ab80c6901cd12bd785087, Treebce3e55651d791e2211fd360eea7308efe1efdcd; Installer50642407399/1SUCCESS, Katalog490155400 veröffentlicht20.12.2026 15:40:19Z.
+- Neuer Kandidat auf genau dieser Stable. Vorhandene .645-Claims und ursprüngliche Revisionsfehler bleiben unverändert. #1273 erst nach korrigierter tatsächlicher Stable sowie vollständiger produktiver Revision schließen.
+- MID-Data20 separat vollständig produktiv qualifiziert; Mainb802f605d45a1bc8bc43e89c83025b433f999e41. Keine Datenautoritäts-/Workflow-/Rechteänderung und kein zweiter App-Train.
+
 # MID v0.9.85.645 · Design Evolution und Premium-Profi-Grundlage mit originaltreuen Niederschlagsfenstern
 
 - Main=Stable644 9969d5f2a6dcfb874511d20fac45b5fd835567e9; Installer50627361974/1SUCCESS, Katalog490030496 veröffentlicht13:04:46Z.
