@@ -3,9 +3,9 @@
   "date": "2026-12-20",
   "status": "DRAFT_NO_QUEUE_NO_READY",
   "base": {
-    "version": "0.9.85.646",
-    "sha": "df1b0e4c316c3c73bccc57324e655dbfe236dc28",
-    "tree": "ce2b6ae38730f10572c2148370bd6f125cb2577e"
+    "version": "0.9.85.648",
+    "sha": "a289e2e0c6e4335bb7e5005fc40af9225b458995",
+    "tree": "3ec26193ff7fb3f157528e59984055b1b2d27ca9"
   },
   "data": {
     "sha": "b802f605d45a1bc8bc43e89c83025b433f999e41",
@@ -13,15 +13,15 @@
     "changed": false,
     "qualificationClaimed": false
   },
-  "existingDesignOwner": 1284,
-  "scope": "Same design preparation focus. Canonical lead #1283 succeeds historical donor #1282; no parallel Ready/queue. Requalify on actual promoted Stable before integration.",
+  "existingDesignOwner": 1285,
+  "scope": "Same design preparation focus. R2 foundation published through #1284 in .648. Latest hierarchy/font/legend correction and meteorology donor are consolidated in #1285 on actual Stable .648. LC2.52 owns exclusive release intake. Fresh exact-head qualification required; no parallel Ready/queue.",
   "document": "docs/design/MID_DESIGN_RECODING_2026_12_20.md",
   "blocks": [
     {
       "id": "R0",
       "title": "Designfundament",
       "modules": [],
-      "state": "prepared_not_integrated",
+      "state": "shared_forecast_foundation_published_648_appwide_foundation_open",
       "dependsOn": []
     },
     {
@@ -40,7 +40,7 @@
         "forecast",
         "ensemble"
       ],
-      "state": "runtime_source_candidate_not_released",
+      "state": "shared_view_published_648_hierarchy_refinement_in_1285",
       "dependsOn": [
         "R0",
         "R1"
@@ -52,7 +52,7 @@
       "modules": [
         "short-term"
       ],
-      "state": "partial_source_candidate",
+      "state": "obsolete_cloud_image_mount_removed_648_full_short_term_redesign_open",
       "dependsOn": [
         "R0",
         "R1"

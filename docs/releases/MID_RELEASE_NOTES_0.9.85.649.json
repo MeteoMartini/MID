@@ -2,16 +2,17 @@
   "schema": 1,
   "version": "0.9.85.649",
   "date": "2026-12-20",
-  "title": "Alle Prognosediagramme auf einer Seite und klarer Modellvergleich",
+  "title": "Originale Prognoseübersichten, optionale Diagramme und klarer Modellvergleich",
   "external": [
-    "Je 7 und 14 Tage eine gemeinsame Seite mit allen fünf Tagesdiagrammen: Temperatur, Niederschlagsmenge, tägliche Wahrscheinlichkeit, Wind/Böen und Sonne.",
-    "Direktverweise springen zum Diagramm und setzen den Tastaturfokus. Tagesliste, Details und ergänzende Tabelle bleiben erreichbar.",
-    "Auch Kompakt bietet die ursprünglichen Stundenkurven und weiteren Diagramme auf Nachfrage.",
+    "Je 7 und 14 Tage eine gemeinsame Prognoseseite: oben die ursprüngliche 7-Tage-Stundenkurve beziehungsweise die 14-Tage-Ensemble-Übersicht, in Kompakt und Profi.",
+    "Temperatur, Niederschlagsmenge, tägliche Wahrscheinlichkeit, Wind/Böen und Sonne lassen sich jeweils unabhängig aufklappen. Die Einzeldiagramme starten geschlossen; Tagesdetails und die ergänzende Tabelle bleiben erreichbar.",
+    "Geöffnete Tagesdetails erben die App-Schrift; Diagrammlegenden unterscheiden Linien, Balken und einzelne Messpunkte und übernehmen die tatsächlich verwendeten Farben.",
     "Gerundete Punktprognosen bleiben von Modellkern, Median und ursprünglichen Modellspannen unterscheidbar; Rohwerte und echte Quantile werden nicht verändert."
   ],
   "internal": [
     "Gezieltes Delta cb6daa3fdf6edb481e7b709f5cf3994f4a8ed0a7..f3e029db3296b8ed6a5028c2098c34a796d1bc86 auf tatsächliche .648-Stable a289e2e0c6e4335bb7e5005fc40af9225b458995/Tree3ec26193ff7fb3f157528e59984055b1b2d27ca9 integriert.",
     "Zwei überlappende Harness-Pfade semantisch zusammengeführt: tatsächliche CSS-Module und JS-Ausgabewahl bleiben erhalten; Provider-DST weiterhin auf tatsächliche Forecast-Zeilen beschränkt und nur die ausdrücklich geänderte Mengenpräsentation angepasst.",
+    "Neueste Nutzerpräzisierung ersetzt die stets geöffnete Diagrammgalerie: originale Primärübersicht vor den optionalen Diagrammen, getrennte Aufklappzustände je Horizont und Reset bei Orts-/Zeitzonenwechsel. Keine Diagrammberechnung oder Plot-Mounts für geschlossene Einzeldiagramme.",
     "Keine neue Abhängigkeit, Workflow-, Publisher-, Datenautoritäts-, Rechte-, Kosten- oder Budgetänderung. Alle 1103 Regressionen und historischen Shards unverändert erhalten.",
     "Vollständige frische kombinierte Draft-, Source-, Signer-, Consumer-, Produktions-, Deployment-, Stable- und Kataloggates erforderlich. R4–R11 und vollständige Ab-jetzt-Neugestaltung sind nächste autorisierte Arbeit, kein Abschluss aus diesem Paket."
   ],

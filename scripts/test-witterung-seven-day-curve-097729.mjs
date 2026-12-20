@@ -14,7 +14,7 @@ assert.ok(trend.includes('Klimatologie lädt im Hintergrund weiter.')&&trend.inc
 
 assert.ok(cockpit.includes('sevenDayTemperatureSegments(')&&cockpit.includes('function SevenDayCurveOverview(')&&!cockpit.includes('function smoothCurvePath('),'Kanonische Kurve muss echte, getrennte Stundenabschnitte statt ungebundener Glättung verwenden.');
 const sevenBand=cockpit.slice(cockpit.indexOf('function SevenDayBand('),cockpit.indexOf('function fallbackEnsembleDay('));
-assert.ok(sevenBand.includes('renderProfessionalAnalysis={()=><SevenDayCurveOverview')&&sevenBand.includes('renderDayDetail={date=>'),'Original continuous curve remains reachable on demand beside common daily forecast.');
+assert.ok(sevenBand.includes('renderPrimaryChart={()=><SevenDayCurveOverview')&&sevenBand.includes('renderDayDetail={date=>'),'Original continuous curve stays above the optional diagrams beside common daily forecast.');
 for(const token of ['seven-day-temperature-gradient','WeatherPictogram','rainItems=hourly.map','halfDayTicks=Array.from','nightBands=(()=>{','seven-day-curve-night-band','SkyBarSegmentsSvg','verbundener Wetterstreifen'])assert.ok(cockpit.includes(token),`Kurvenübersicht unvollständig: ${token}`);
 for(const token of ['skyBarVisualRuns(segments)','x={segment.x1}','width={width} height={thickness}'])assert.ok(skyBar.includes(token),`MID-C32: gemeinsamer gerader Skybar-Renderer fehlt: ${token}`);
 const curve=cockpit.slice(cockpit.indexOf('function SevenDayCurveOverview('),cockpit.indexOf('\nfunction cockpitDaySkyBarSegments('));

@@ -13,7 +13,7 @@
 .shell {max-width:1240px;margin:auto;padding:1.5rem 2rem 5rem;}
 .top {display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.5rem 0 1.5rem;border-bottom:1px solid var(--border);}
 .brand {width:116px;height:auto;object-fit:contain;}
-.topTools,.segmented,.parameters {display:flex;align-items:center;gap:.375rem;flex-wrap:wrap;}
+.topTools,.segmented {display:flex;align-items:center;gap:.375rem;flex-wrap:wrap;}
 .topTools button,.action {min-height:44px;padding:.625rem 1rem;border:1px solid var(--border);border-radius:.75rem;background:var(--surface);color:var(--text);}
 .topTools button[aria-pressed='true'] {background:var(--s2);border-color:var(--primary);}
 .location {display:flex;flex-wrap:wrap;gap:1.5rem;align-items:end;justify-content:space-between;margin:2rem 0;}
@@ -33,7 +33,6 @@
 .segmented {border:1px solid var(--border);background:var(--s2);padding:.25rem;border-radius:.875rem;}
 .segmented button {min-height:44px;border:0;padding:.625rem 1rem;color:var(--muted);border-radius:.625rem;background:transparent;}
 .segmented button[aria-pressed='true'] {background:var(--surface);color:var(--text);}
-.parameters button {display:inline-flex;gap:.5rem;align-items:center;}
 .chart {min-width:0;}
 .chart :global(.long-range-chart) {width:100%;}
 .chart svg {width:100%;display:block;overflow:visible;}
@@ -75,13 +74,14 @@
 /* The forecast owns its structure and controls. Both detail levels use this same surface. */
 .workspace {
   --mid-ui-card-pad: clamp(1rem, 3vw, 2rem);
-  font: 400 1rem/1.5 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font: inherit; font-size: 1rem; line-height: 1.5; font-weight: 400;
   color: var(--text); background: var(--surface); isolation: isolate;
   border: 1px solid var(--border); border-radius: 1.5rem; padding: 0;
   box-shadow: 0 12px 40px #09284a0a; overflow: clip; min-width: 0;
 }
 .workspace *, .workspace *::before, .workspace *::after { box-sizing: border-box; }
-.workspace :where(button, input, select) { font: inherit; }
+.workspace :where(button, input, select, textarea) { font: inherit; }
+.workspace :where(summary, svg, svg text) { font-family: inherit; }
 .workspace :where(h2,h3,p) { margin: 0; overflow-wrap: anywhere; }
 .workspace :where(button,summary,a,[tabindex]):focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
 .workspace button { cursor: pointer; touch-action: manipulation; text-transform: none; letter-spacing: normal; }
@@ -96,21 +96,22 @@
 .chartHeading, .listHeading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .5rem 1rem; }
 .chartHeading h3, .listHeading h3 { font-size: 1rem; font-weight: 650; letter-spacing: -.015em; }
 .chartHeading > span, .listHeading > span { color: var(--muted); font-size: .75rem; }
-.parameters { margin: 1rem 0 .25rem; gap: .375rem; }
-.parameters button { min-height: 44px; padding: .5rem .75rem; font-size: .8125rem; font-weight: 600; border: 1px solid transparent; background: transparent; color: var(--muted); border-radius: .75rem; box-shadow: none; }
-.parameters button { color: color-mix(in srgb,var(--primary) 45%,var(--text)); text-decoration: underline; text-underline-offset: .2em; }
-.parameters button[aria-current='true'] { color: var(--text); text-decoration-thickness: 2px; }
-.navigationLabel { color: var(--muted); font-size: .75rem; margin-inline-end: .25rem; }
-.chartGrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.25rem; margin-top: 1rem; }
-.chartCard { min-width: 0; padding: 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: 1rem; }
-.chartCard:first-child { grid-column: 1/-1; }
-.chartCardHeading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .375rem 1rem; }
-.chartCardHeading h4 { margin: 0; font-size: .9375rem; font-weight: 650; color: var(--text); }
-.chartCardHeading > span { color: var(--muted); font-size: .75rem; }
-.chartCard .chart { scroll-margin-block-start: 5rem; }
+.primaryChart { padding: 1.25rem var(--mid-ui-card-pad); border-bottom: 1px solid var(--border); min-width: 0; }
+.primaryChart > * { min-width: 0; max-width: 100%; }
+.primaryChart :global(.seven-day-curve-footer) { flex-wrap: wrap; justify-content: flex-start; gap: .5rem .75rem; }
+.primaryChart :global(.seven-day-curve-footer) > span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.primaryChart :global(.seven-day-curve-footer) i { flex-shrink: 0; }
+.primaryChart :global(.card.ensemble) { border: 0; padding: 0; margin: 0; background: transparent; }
+.chartGrid { display: grid; grid-template-columns: minmax(0,1fr); gap: .5rem; margin-top: 1rem; }
+.chartCard { min-width: 0; padding: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 1rem; }
+.chartCardHeading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 48px; padding: .75rem 1rem; cursor: pointer; list-style: none; font-size: .9375rem; font-weight: 600; }
+.chartCardHeading::-webkit-details-marker { display: none; }
+.chartCardHeading > span { display: flex; align-items: center; gap: .625rem; min-width: 0; overflow-wrap: anywhere; }
+.chartCardHeading svg { flex-shrink: 0; }
+.chartCard[open] > .chartCardHeading > svg { transform: rotate(180deg); }
+.chartCard > .chart { padding: 0 1rem 1rem; }
 .chart:focus-visible { outline: 3px solid var(--primary); outline-offset: 4px; border-radius: .5rem; }
-@media (max-width: 960px) { .chartGrid { grid-template-columns: minmax(0,1fr); } }
-@media (max-width: 600px) { .chartCard { padding: .75rem; } }
+@media (max-width: 600px) { .chartCard > .chart { padding: 0 .75rem .75rem; } }
 .chart { padding: .25rem 0 0; }
 .chart :global(.long-range-chart) { padding: 0; border: 0; background: transparent; border-radius: 0; margin: 0; }
 .chart :global(.long-range-model-line-legend) { gap: .375rem 1.25rem; font-size: .75rem; }
@@ -174,8 +175,6 @@
  .extra { grid-column:1/5;grid-row:4; }
  .skyStrip { padding-inline: 0; }
  .chartPanel { padding-block: 1rem; }
- .parameters { display:flex;flex-wrap:wrap; }
- .parameters button { padding:.5rem;justify-content:flex-start;flex:0 1 auto;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere; }
  .chart svg { min-height: 210px; }
  .chartHeading > span { font-size: .6875rem; }
  .dayDetail { padding: 1rem .75rem; }
@@ -187,5 +186,4 @@
  .day { grid-template-columns: minmax(0,1fr) 28px minmax(0,1.3fr) 14px; gap: .375rem; }
  .symbol svg { max-width: 28px; }
  .temperatures { gap: .25rem; }
- .parameters button { font-size: .75rem; }
 }

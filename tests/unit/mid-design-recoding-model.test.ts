@@ -1,4 +1,4 @@
-import {HorizonSignalChart} from '../../src/HorizonSignalChart';
+import {HorizonSignalChart, signalLegendStyle} from '../../src/HorizonSignalChart';
 import {describe, expect, it} from 'vitest';
 import {forecastRows, forecastSeries} from '../../src/design-recoding/forecastModel';
 import type {Day, EnsembleDay} from '../../src/weather';
@@ -8,6 +8,15 @@ import {ExperienceSettings, ForecastWorkspace} from '../../src/design-recoding/F
 const day = (patch: Partial<Day> = {}): Day => ({date: '2026-12-20', code: 2, min: 0, max: 8, precipitation: 0, probability: 0, sunshineDuration: 0, wind: 0, gust: 10, direction: 0, uvMax: 0, ...patch});
 const ensemble = (patch: Partial<EnsembleDay> = {}) => ({date: '2026-12-20', modelCount: 2, memberCount: 20, minLow: -2, minHigh: 3, maxLow: 6, maxHigh: 11, ...patch}) as EnsembleDay;
 describe('shared premium/pro forecast projection', () => {
+  it('uses the rendered bar, line palette and isolated-point legend symbols', () => {
+    const row={id:'max',label:'Maximum',color:'red',points:[{id:'2026-12-20',label:'20.12.',mean:4,color:'blue'},{id:'2026-12-21',label:'21.12.',mean:8,color:'orange'}]};
+    expect(signalLegendStyle(row,true,true)).toEqual({kind:'bar',background:'red'});
+    expect(signalLegendStyle(row,false,true)).toEqual({kind:'line',background:'linear-gradient(90deg,blue,orange)'});
+    expect(signalLegendStyle({...row,points:[row.points[0]]},false,true)).toEqual({kind:'point',background:'blue'});
+    const markup=renderToStaticMarkup(createElement(HorizonSignalChart,{unit:'mm',label:'Synthetic legend',bars:true,series:[row,{id:'missing',label:'Missing series',color:'gray',points:[{id:'2026-12-20',label:'20.12.',mean:null}]}]}));
+    expect(markup).toContain('data-signal-legend-symbol="bar"');expect(markup).toContain('data-signal-legend-series="max"');expect(markup).not.toContain('data-signal-legend-series="missing"');
+  });
+
   it('retains the independent probability diagram without inventing ensemble bounds', () => {
     const rows = forecastRows([day({probability: 85, precipitation: .1})], [ensemble()], [], 7, 'kn');
     const chart = forecastSeries(rows, 'probability', 'kn'), point = chart.series[0].points[0];
@@ -19,11 +28,11 @@ describe('shared premium/pro forecast projection', () => {
       expect(result.series[0].points[0].mean).toBe(patch.probability===0?0:null);
     }
   });
-  it('keeps all five plots and additional diagrams in compact and pro without mode tabs', () => {
+  it('keeps the original primary plot above five initially closed optional diagrams in both detail levels', () => {
     for(const horizon of [7,14] as const)for(const experience of ['premium','pro'] as const){
-      const markup=renderToStaticMarkup(createElement(ForecastWorkspace,{days:[day()],ensemble:[],hours:[],unit:'kn',horizon,experience,onHorizonChange:()=>{},source:'Synthetic',renderProfessionalAnalysis:()=>createElement('p',null,'Original plots')}));
+      const markup=renderToStaticMarkup(createElement(ForecastWorkspace,{days:[day()],ensemble:[],hours:[],unit:'kn',horizon,experience,onHorizonChange:()=>{},source:'Synthetic',renderPrimaryChart:()=>createElement('p',{'data-original-plot':true},'Original plots')}));
       for(const chart of ['temperature','precipitation','probability','wind','sunshine'])expect(markup).toContain('data-mid-forecast-chart="'+chart+'"');
-      expect(markup).toContain('Weitere Diagramme öffnen');expect(markup).toContain('Werte als Tabelle');
+      expect(markup).toContain('data-original-plot=');expect(markup.indexOf('data-original-plot=')).toBeLessThan(markup.indexOf('data-mid-forecast-chart='));expect(markup).not.toContain('data-horizon-signal=');expect(markup).toContain('Werte als Tabelle');
       expect(markup).not.toContain('mid-we-seven-switch');expect(markup).not.toContain('mid-we-fourteen-switch');
     }
   });
@@ -46,7 +55,7 @@ describe('shared premium/pro forecast projection', () => {
   });
   it('honors an initially controlled canonical detail and parameter without creating separate data', () => {
     const source=day({precipitation:2.17});
-    const markup=renderToStaticMarkup(createElement(ForecastWorkspace,{days:[source],ensemble:[],hours:[],unit:'kn',horizon:7,onHorizonChange:()=>{},parameter:'precipitation',expandedDate:source.date,renderDayDetail:date=>createElement('p',{'data-canonical-day':date},'Canonical hours'),source:'Synthetic test'}));
+    const markup=renderToStaticMarkup(createElement(ForecastWorkspace,{days:[source],ensemble:[],hours:[],unit:'kn',horizon:7,onHorizonChange:()=>{},openCharts:['precipitation'],expandedDate:source.date,renderDayDetail:date=>createElement('p',{'data-canonical-day':date},'Canonical hours'),source:'Synthetic test'}));
     expect(markup).toContain('data-canonical-day="2026-12-20"');expect(markup).toContain('Niederschlag im Zeitverlauf');expect(markup).toContain('aria-expanded="true"');
   });
   it('retains real zero values independently of missing measurements', () => {
