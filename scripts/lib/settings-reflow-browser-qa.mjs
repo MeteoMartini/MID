@@ -90,12 +90,12 @@ export async function runSettingsReflowQa({call,wait,settle,loadSettings,readySe
    return {label:button.querySelector('strong')?.textContent,box:rect(r),texts,visible:visible(button),target:r.width>=44&&r.height>=44,
     contained:visible(button)&&r.left>=cr.left-1&&r.right<=cr.right+1&&texts.length===2&&texts.every(t=>t.contained)};
   };
-  const cards=[...content.querySelectorAll('.settings-choice-grid>button,.settings-unit-grid>button')].map(measure);
+  const cards=[...content.querySelectorAll('.settings-choice-grid>button,.settings-unit-grid>button,fieldset label:has(input[type="radio"][value="premium"]),fieldset label:has(input[type="radio"][value="pro"])')].map(measure);
   const toggles=[...content.querySelectorAll('.settings-toggle-card')].map(label=>({...measure(label),checked:label.querySelector('input[type="checkbox"]')?.checked}));
   return {rootFont:parseFloat(getComputedStyle(document.documentElement).fontSize),documentWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth,
    contentWidth:content.clientWidth,contentScrollWidth:content.scrollWidth,contentScrollTop:content.scrollTop,cards,toggles};
  };
- const expectedLabels={view:['Standard','Erweiterter Modus','Auto','Kompakt','Komfortabel','Auto','Dauerhaft','Aus','Auto','Hell','Dunkel','Kontrast','Auto','Dunkles Logo','Helles Logo'],weather:['Signalbalken','Text','Skybar','24 Stundenquadrate'],units:['Lokalzeit','Z-Zeit','kt','km/h','m/s','mph']};
+ const expectedLabels={view:['Premium','Profi-Ansicht','Auto','Kompakt','Komfortabel','Auto','Dauerhaft','Aus','Auto','Hell','Dunkel','Kontrast','Auto','Dunkles Logo','Helles Logo'],weather:['Signalbalken','Text','Skybar','24 Stundenquadrate'],units:['Lokalzeit','Z-Zeit','kt','km/h','m/s','mph']};
  const chooseSection=async section=>{
   await call(function(section){
    const select=document.querySelector('select[aria-label="Einstellungsbereich direkt wählen"]');
@@ -115,7 +115,7 @@ export async function runSettingsReflowQa({call,wait,settle,loadSettings,readySe
    if(section!=='view')await chooseSection(section);
    const original=await call(inspect.toString());
    const fonts=textScale===1?null:await call(function(scale){
-    const elements=[...document.querySelectorAll('.settings-choice-grid>button strong,.settings-choice-grid>button small,.settings-unit-grid>button strong,.settings-unit-grid>button small')];
+    const elements=[...document.querySelectorAll('.settings-choice-grid>button strong,.settings-choice-grid>button small,.settings-unit-grid>button strong,.settings-unit-grid>button small,fieldset:has(input[value="premium"]) strong,fieldset:has(input[value="premium"]) small')];
     const before=elements.map(e=>parseFloat(getComputedStyle(e).fontSize));
     elements.forEach((element,index)=>element.style.setProperty('font-size',before[index]*scale+'px','important'));
     return elements.map((element,index)=>({before:before[index],after:parseFloat(getComputedStyle(element).fontSize)}));
@@ -160,10 +160,23 @@ export async function runSettingsReflowQa({call,wait,settle,loadSettings,readySe
    }
    // Select real alternate options through a pointer and a native Enter key.
    // Theme/logo choices stay unchanged so each light/dark observation is exact.
-   const pairs=section==='view'?[['.layout-mode-settings-grid',2,1],['.ui-density-grid',2,1]]:
+   const pairs=section==='view'?[['.ui-density-grid',2,1]]:
     section==='weather'?[['.confidence-display-grid',2,1],['.skybar-display-grid',2,1]]:
     [['.time-display-settings .settings-choice-grid',2,1],['.settings-unit-grid',2,1]];
    record.interactions=[];
+   if(section==='view'){
+    const premium='fieldset input[type="radio"][value="premium"]',pro='fieldset input[type="radio"][value="pro"]';
+    const checked=selector=>call(function(selector){return document.querySelector(selector)?.checked}.toString(),selector);
+    assert.equal(await checked(premium),true,'Premium is the actual default profile');
+    await activate('fieldset label:has(input[type="radio"][value="pro"])');await settle();
+    assert.equal(await checked(pro),true,'Pointer selects the actual Profi state');
+    assert.equal(await checked(premium),false,'Profi and Premium share one controlled state');
+    await call(function(selector){document.querySelector(selector).focus();return true}.toString(),premium);
+    await key(' ');await settle();
+    assert.equal(await checked(premium),true,'Native Space restores the actual Premium state');
+    assert.equal(await checked(pro),false,'Exactly one actual profile remains selected');
+    record.interactions.push({group:'Premium/Profi',pointer:true,keyboard:true,selected:1});
+   }
    for(const [grid,alternate,restore] of pairs){
     const selector=grid+'>button:nth-child('+alternate+')';
     await activate(selector);await settle();

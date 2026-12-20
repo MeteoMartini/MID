@@ -59,6 +59,7 @@ import {useBottomNavigationAnchor} from './src/useBottomNavigationAnchor';
 import {mayWarmMapDuringIdle} from './src/mapIdlePreload';
 import {DASHBOARD_MODULE_DEFINITIONS,defaultDashboardModuleSettings} from './src/dashboardModules';
 import {MID_VERSION as VERSION} from './src/version';
+import {ExperienceSettings} from './src/design-recoding/ExperienceSettings';
 ${icons[0]}
 // Services and content leaves are outside this consumer-focus integration.
 const noop=()=>{},warmCompositePanel=noop,searchLocations=async()=>{throw Error('Focus QA must not request weather/location data')};
@@ -146,22 +147,23 @@ try{
  }}]:[];
  await build({stdin:{contents:entry,loader:'tsx',resolveDir:process.cwd()},bundle:true,platform:'browser',format:'esm',outfile:join(temp,'fixture.js'),jsx:'automatic',logLevel:'silent'});
  await build({stdin:{contents:settingsEntry,loader:'tsx',resolveDir:process.cwd()},bundle:true,platform:'browser',format:'esm',outfile:join(temp,'settings.js'),jsx:'automatic',plugins:settingsPlugins,logLevel:'silent'});
- const js=await readFile(join(temp,'fixture.js')),settingsJs=await readFile(join(temp,'settings.js')),css=await readFile('src/midPresentation.css');
+ const js=await readFile(join(temp,'fixture.js')),settingsJs=await readFile(join(temp,'settings.js')),settingsCss=await readFile(join(temp,'settings.css')),css=await readFile('src/midPresentation.css');
  const logos=new Map();
  for(const variant of ['light','dark'])for(const shape of ['compact','horizontal']){
   const name='mid-logo-'+variant+'-'+shape+'.png';logos.set('/'+name,await readFile('public/'+name));
  }
- settingsEvidence.sources={appBlob:gitBlob(appSource),hookBlob:gitBlob(portalSource),presentationCssBlob:gitBlob(css),consumerEntryBlob:gitBlob(settingsEntry),qaFileBlob:gitBlob(await readFile(new URL(import.meta.url))),settingsReflowHelperBlob:gitBlob(await readFile(new URL('./settings-reflow-browser-qa.mjs',import.meta.url))),lockfileBlob:gitBlob(await readFile('package-lock.json')),baselineOverride:Boolean(settingsFocusBaseline)};
+ settingsEvidence.sources={appBlob:gitBlob(appSource),hookBlob:gitBlob(portalSource),presentationCssBlob:gitBlob(css),experienceComponentBlob:gitBlob(await readFile('src/design-recoding/ExperienceSettings.tsx')),experienceModuleCssBlob:gitBlob(await readFile('src/design-recoding/ExperienceSettings.module.css')),settingsEmittedCssBlob:gitBlob(settingsCss),consumerEntryBlob:gitBlob(settingsEntry),qaFileBlob:gitBlob(await readFile(new URL(import.meta.url))),settingsReflowHelperBlob:gitBlob(await readFile(new URL('./settings-reflow-browser-qa.mjs',import.meta.url))),lockfileBlob:gitBlob(await readFile('package-lock.json')),baselineOverride:Boolean(settingsFocusBaseline)};
  settingsEvidence.runtime={node:process.version,...Object.fromEntries(await Promise.all(['react','react-dom','esbuild','lucide-react'].map(async name=>[name,JSON.parse(await readFile('node_modules/'+name+'/package.json','utf8')).version])))};
  console.log('MID settings consumer sources '+JSON.stringify({...settingsEvidence.sources,expectation:settingsFocusExpectation}));
  server=createServer((req,res)=>{
   if(req.url==='/fixture.js'||req.url==='/settings.js'){res.setHeader('Content-Type','text/javascript');res.end(req.url==='/fixture.js'?js:settingsJs)}
   else if(req.url==='/presentation.css'){res.setHeader('Content-Type','text/css; charset=utf-8');res.end(css)}
+  else if(req.url==='/settings.css'){res.setHeader('Content-Type','text/css; charset=utf-8');res.end(settingsCss)}
   else if(logos.has(req.url)){res.setHeader('Content-Type','image/png');res.end(logos.get(req.url))}
   else if(req.url==='/'||req.url==='/settings'){
    res.setHeader('Content-Type','text/html; charset=utf-8');
    const settings=req.url==='/settings';
-   res.end('<!doctype html><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/presentation.css"><style>.qa-sheet{position:fixed;inset:0;z-index:100000;background:Canvas;padding:12px}'+(settings?'':'#outer{box-sizing:border-box;max-height:var(--mid-popover-viewport-max-height);overflow:auto}button{min-height:44px}')+'</style><div id="root"></div><script type="module" src="/'+(settings?'settings':'fixture')+'.js"></script>')
+   res.end('<!doctype html><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/presentation.css">'+(settings?'<link rel="stylesheet" href="/settings.css">':'')+'<style>.qa-sheet{position:fixed;inset:0;z-index:100000;background:Canvas;padding:12px}'+(settings?'':'#outer{box-sizing:border-box;max-height:var(--mid-popover-viewport-max-height);overflow:auto}button{min-height:44px}')+'</style><div id="root"></div><script type="module" src="/'+(settings?'settings':'fixture')+'.js"></script>')
   }else{res.statusCode=404;res.end()}
  });await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';
  let debugPort,info;const chromeStartupFailures=[];
