@@ -3,7 +3,7 @@ import {ChevronDown, Droplets, Sun, Thermometer, Wind} from 'lucide-react';
 import {DailyPrecipitationValue} from '../DailyPrecipitationValue';
 import {dwdWindWarningLevelKt} from '../dwdWarnings';
 import {formatUvi} from '../format';
-import {ecmwfTemperatureColor} from '../temperatureTone';
+import {ecmwfTemperatureColor,parameterTemperatureTone} from '../temperatureTone';
 import type {Day, EnsembleDay, Hour, WindUnit} from '../weather';
 import {WeatherPictogram} from '../WeatherPictogram';
 import {HorizonSignalChart} from '../HorizonSignalChart';
@@ -18,6 +18,8 @@ type Props = {
   experience?: Experience; summary?: string; source: ReactNode;
   loading?: boolean; error?: string;
   contextKey?: string; onSelectDay?: (date: string) => void; showHorizonSwitch?: boolean;
+  parameter?: ForecastParameter; onParameterChange?: (parameter: ForecastParameter) => void;
+  expandedDate?: string | null; onExpandedDateChange?: (date: string | null) => void;
   ecmwfTemperatureColors?: boolean; renderWindDirection?: (day: Day) => ReactNode; renderDayStrip?: (date: string) => ReactNode;
   renderDayDetail?: (date: string) => ReactNode;
   renderProfessionalAnalysis?: () => ReactNode;
@@ -30,11 +32,16 @@ const parameters = [
 ] as const;
 
 /** One renderer for both horizons and experiences. The parent owns canonical data and navigation. */
-export function ForecastWorkspace({forecastContext, days, ensemble, hours, unit, horizon, onHorizonChange, experience = 'premium', summary, source, loading, error, contextKey = '', onSelectDay, showHorizonSwitch = true, ecmwfTemperatureColors = false, renderWindDirection, renderDayStrip, renderDayDetail, renderProfessionalAnalysis}: Props) {
-  const [parameter, setParameter] = useState<ForecastParameter>('temperature');
-  const [expanded, setExpanded] = useState<string | null>(null);
+export function ForecastWorkspace({forecastContext, days, ensemble, hours, unit, horizon, onHorizonChange, experience = 'premium', summary, source, loading, error, contextKey = '', onSelectDay, showHorizonSwitch = true, parameter: preferredParameter, onParameterChange, expandedDate, onExpandedDateChange, ecmwfTemperatureColors = false, renderWindDirection, renderDayStrip, renderDayDetail, renderProfessionalAnalysis}: Props) {
+  const [localParameter, setLocalParameter] = useState<ForecastParameter>('temperature');
+  const parameter = preferredParameter ?? localParameter;
+  const setParameter = (value: ForecastParameter) => {if (preferredParameter === undefined) setLocalParameter(value); onParameterChange?.(value);};
+  const [localExpanded, setLocalExpanded] = useState<string | null>(null);
+  const expanded = expandedDate === undefined ? localExpanded : expandedDate;
+  const setExpanded = (next: string | null | ((current: string | null) => string | null)) => {const date = typeof next === 'function' ? next(expanded) : next; if (expandedDate === undefined) setLocalExpanded(date); onExpandedDateChange?.(date);};
   const [analysisOpen, setAnalysisOpen] = useState(false);
   const pendingFocus = useRef<string | null>(null);
+  const previousContext = useRef(contextKey);
   const id = useId();
   const rows = useMemo(() => forecastRows(days, ensemble, hours, horizon, unit, forecastContext), [days, ensemble, hours, horizon, unit, forecastContext]);
   const chart = useMemo(() => {const result=forecastSeries(rows,parameter,unit);if(ecmwfTemperatureColors&&parameter==='temperature')for(const series of result.series)for(const point of series.points)if(point.mean!==null)point.color=ecmwfTemperatureColor(point.mean);return result;}, [rows, parameter, unit,ecmwfTemperatureColors]);
@@ -42,7 +49,8 @@ export function ForecastWorkspace({forecastContext, days, ensemble, hours, unit,
   const low = extrema.length ? Math.min(...extrema) : 0, span = extrema.length ? Math.max(1, Math.max(...extrema) - low) : 1;
   const active = parameters.find(item => item.id === parameter)!;
   const toggleDay = (date: string) => {onSelectDay?.(date); setExpanded(current => current === date ? null : date);};
-  useEffect(() => {setExpanded(null); setAnalysisOpen(false); pendingFocus.current = null;}, [contextKey]);
+  useEffect(() => {if (previousContext.current === contextKey) return; previousContext.current = contextKey; setExpanded(null); setAnalysisOpen(false); pendingFocus.current = null;}, [contextKey]);
+  useEffect(() => {setAnalysisOpen(false);}, [experience]);
   useEffect(() => {if (expanded && !rows.some(row => row.date === expanded)) setExpanded(null);}, [rows, expanded]);
   useEffect(() => {
     if (!expanded || pendingFocus.current !== expanded) return;
@@ -65,7 +73,7 @@ export function ForecastWorkspace({forecastContext, days, ensemble, hours, unit,
         {parameters.map(item => <button key={item.id} type="button" aria-pressed={item.id === parameter} onClick={() => setParameter(item.id)}><item.icon size={17} aria-hidden="true"/>{item.label}</button>)}
       </div>
       <div className={ui.chart} role="region" aria-label={active.label + ' im Zeitverlauf'}>
-        <HorizonSignalChart series={chart.series} unit={chart.unit} bars={chart.bars} connectDaily={!chart.bars} zero={parameter !== 'temperature'} label={`${horizon} Tage ${active.label}. Fehlende Werte bleiben Lücken; Spannen nur aus vorhandenen Ensembles.`} formatValue={value => parameter === 'precipitation' ? formatWeatherValue(value, 'precipitation') : formatWeatherValue(value, parameter === 'temperature' ? 'temperature' : 'windSpeed', 'overview')}/>
+        <HorizonSignalChart series={chart.series} unit={chart.unit} bars={chart.bars} connectDaily={!chart.bars} zero={parameter !== 'temperature'} label={`${horizon} Tage ${active.label}. Fehlende Werte bleiben Lücken; Spannen nur aus vorhandenen Ensembles.`} formatValue={parameter === 'sunshine' ? undefined : value => parameter === 'precipitation' ? formatWeatherValue(value, 'precipitation') : formatWeatherValue(value, parameter === 'temperature' ? 'temperature' : 'windSpeed', 'overview')}/>
       </div>
       </div>
       <div className={ui.listHeading}><h3>Tag für Tag</h3><span>Antippen für Details</span></div>
@@ -74,9 +82,9 @@ export function ForecastWorkspace({forecastContext, days, ensemble, hours, unit,
           const open = expanded === row.date;
           return <div key={row.date} className={ui.dayEntry}>
             <button type="button" data-mid-forecast-day-row="true" className={ui.day} onClick={() => toggleDay(row.date)} aria-expanded={open} aria-controls={open ? id + row.date : undefined}>
-              <span className={ui.date}><strong>{forecastDate(row.date)}</strong><small data-mid-forecast-weather="true">{row.character.label || 'Wetterlage offen'}</small></span>
+              <span className={ui.date}><strong>{forecastDate(row.date)}</strong><small data-mid-forecast-weather="true">{row.character.label || 'Wetterlage offen'}</small>{row.day.weatherSourceId==='ensemble-fallback'&&<small data-mid-forecast-basis="ensemble">Ensemble-Mittel</small>}</span>
               <span className={ui.symbol}>{Number.isFinite(row.character.code) ? <WeatherPictogram {...row.dayVisual} code={row.dayVisual.code} title={row.dayVisual.title} day size={34}/> : '–'}{row.nightVisual.available&&<span className={ui.night}><WeatherPictogram {...row.nightVisual} day={false} size={19} compact/></span>}</span>
-              <span className={ui.temperatures} aria-label={`Tiefstwert ${row.labels.min}, Höchstwert ${row.labels.max}`}><small data-mid-forecast-temperature="min" style={ecmwfTemperatureColors&&row.min!==null?{color:`color-mix(in srgb,${ecmwfTemperatureColor(row.min)} 40%,var(--text))`}:undefined}>{row.labels.min}</small><span className={ui.temperatureTrack} aria-hidden="true">{row.min!==null&&row.max!==null&&row.min<=row.max&&<i style={{left:`${(row.min-low)/span*100}%`,width:`${Math.max(2,(row.max-row.min)/span*100)}%`,...(ecmwfTemperatureColors?{background:`linear-gradient(90deg,${ecmwfTemperatureColor(row.min)},${ecmwfTemperatureColor(row.max)})`}:{})}}/>}</span><strong data-mid-forecast-temperature="max" style={ecmwfTemperatureColors&&row.max!==null?{color:`color-mix(in srgb,${ecmwfTemperatureColor(row.max)} 40%,var(--text))`}:undefined}>{row.labels.max}</strong></span>
+              <span className={ui.temperatures} aria-label={`Tiefstwert ${row.labels.min}, Höchstwert ${row.labels.max}`}><small data-mid-forecast-temperature="min" style={{color:parameterTemperatureTone(row.min??NaN,'min',ecmwfTemperatureColors).textColor}}>{row.labels.min}</small><span className={ui.temperatureTrack} aria-hidden="true">{row.min!==null&&row.max!==null&&row.min<=row.max&&<i style={{left:`${(row.min-low)/span*100}%`,width:`${Math.max(2,(row.max-row.min)/span*100)}%`,...(ecmwfTemperatureColors?{background:`linear-gradient(90deg,${ecmwfTemperatureColor(row.min)},${ecmwfTemperatureColor(row.max)})`}:{})}}/>}</span><strong data-mid-forecast-temperature="max" style={{color:parameterTemperatureTone(row.max??NaN,'max',ecmwfTemperatureColors).textColor}}>{row.labels.max}</strong></span>
               <span className={ui.rain}><span className={ui.rainValue}><Droplets size={14} aria-hidden="true"/><DailyPrecipitationValue date={row.date} location={forecastContext?.location} timeZone={forecastContext?.timeZone??'UTC'} point={row.amount} evidence={row.ensemble?.precipitationRange} now={forecastContext?.now} compact/></span><small title={row.labels.probabilityDescription}>{row.labels.probability} Wahrscheinlichkeit</small>{row.snowfall!==null&&row.snowfall>0&&<small>Neuschnee {row.labels.snowfall}</small>}</span>
               <span className={ui.wind} data-wind-level={row.gust===null?undefined:dwdWindWarningLevelKt(row.gust)}><strong>{renderWindDirection?.(row.day)??<Wind size={14} aria-hidden="true"/>}{row.labels.wind}</strong><small>Böen {row.labels.gust}</small></span>
               {experience==='pro'&&<span className={ui.extra}><Sun size={13} aria-hidden="true"/>{row.labels.sunshine}</span>}
@@ -101,12 +109,12 @@ export function ForecastWorkspace({forecastContext, days, ensemble, hours, unit,
       </div>
       <details className={ui.disclosure}><summary>Werte als Tabelle</summary>
         <div className={ui.tableScroll} role="region" aria-label="Tabellarische Prognosedaten" tabIndex={0}>
-          <table><caption>Dieselben Tageswerte · {horizon} Tage</caption><thead><tr><th scope="col">Tag</th><th scope="col">Tief / Hoch</th><th scope="col">Niederschlag</th><th scope="col">Wahrscheinlichkeit</th><th scope="col">Wind / Böen</th><th scope="col">Sonne</th></tr></thead>
-            <tbody>{rows.map(row => <tr key={row.date}><th scope="row"><button type="button" onClick={() => {onSelectDay?.(row.date); if (expanded === row.date) document.getElementById(id + row.date)?.focus(); else {pendingFocus.current = row.date; setExpanded(row.date);}}} aria-expanded={expanded === row.date}>{forecastDate(row.date)}</button></th><td>{row.labels.min} / {row.labels.max}</td><td>{row.labels.amount}</td><td title={row.labels.probabilityDescription}>{row.labels.probability}</td><td>{row.labels.wind} / {row.labels.gust}</td><td>{row.labels.sunshine}</td></tr>)}</tbody>
+          <table><caption>Dieselben Tageswerte · {horizon} Tage</caption><thead><tr><th scope="col">Tag</th><th scope="col">Tief / Hoch</th><th scope="col">Niederschlag</th><th scope="col">Neuschnee</th><th scope="col">Wahrscheinlichkeit</th><th scope="col">Wind / Böen</th><th scope="col">Sonne</th></tr></thead>
+            <tbody>{rows.map(row => <tr key={row.date}><th scope="row"><button type="button" onClick={() => {onSelectDay?.(row.date); if (expanded === row.date) document.getElementById(id + row.date)?.focus(); else {pendingFocus.current = row.date; setExpanded(row.date);}}} aria-expanded={expanded === row.date}>{forecastDate(row.date)}</button></th><td>{row.labels.min} / {row.labels.max}</td><td>{row.labels.amount}</td><td>{row.labels.snowfall}</td><td title={row.labels.probabilityDescription}>{row.labels.probability}</td><td>{row.labels.wind} / {row.labels.gust}</td><td>{row.labels.sunshine}</td></tr>)}</tbody>
           </table>
         </div>
       </details>
-      {experience === 'pro' && <section className={ui.professional} aria-label="Profi-Informationen"><div><p className={ui.eyebrow}>Profi-Ansicht</p><h3>Modelle & Datenherkunft</h3></div><p>Die Linien zeigen die MID-Punktprognose. P10–P90 beschreibt vorhandene Ensemblewerte und ist keine Trefferwahrscheinlichkeit der Punktprognose.</p>
+      {experience === 'pro' && <section className={ui.professional} aria-label="Profi-Informationen"><div><p className={ui.eyebrow}>Profi-Ansicht</p><h3>Modelle & Datenherkunft</h3></div><p>Die Linien zeigen verfügbare Tageswerte. Ersatzwerte ohne MID-Punktprognose sind als Ensemble-Mittel gekennzeichnet. P10–P90 beschreibt vorhandene Ensemblewerte und ist keine Trefferwahrscheinlichkeit der Punktprognose.</p>
         {renderProfessionalAnalysis && <><button type="button" className={ui.action} aria-expanded={analysisOpen} onClick={() => setAnalysisOpen(value => !value)}>{analysisOpen ? 'Modellanalyse schließen' : 'Modellanalyse öffnen'}</button>{analysisOpen && renderProfessionalAnalysis()}</>}
       </section>}
     </>}

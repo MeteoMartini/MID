@@ -1,3 +1,9 @@
+# MID v0.9.85.647 · Einheitliche Regen- und Neuschneeklassen in den Prognoseansichten
+
+- Tatsächliche Main=mid-stable=Tag0.9.85.646 df1b0e4c316c3c73bccc57324e655dbfe236dc28 / Treece2b6ae38730f10572c2148370bd6f125cb2577e; Originalinstaller50651539203/1 vollständigSUCCESS einschließlich Signer,10Consumer,10Regressionsshards,Worker,Pages,Stable undKatalog490216676 veröffentlicht16:55:54Z.
+- Neuer Kandidat auf genau dieser promovierten Stable, unabhängige vollständige neue Gates erforderlich. Die alte .646-Aktivierung und sämtliche ursprünglichen Claims bleiben verbraucht.
+- MID-Data20 bleibt unabhängig abgeschlossen; keine Datenautoritäts-, Publisher-, Workflow-, Rechte- oder Kostenänderung.
+
 # MID v0.9.85.646 · Einheitliche Niederschlagsklassen und präzise Kontrastabnahme
 
 - Tatsächliche Stable645/Main35101756990ff3d8e30ab80c6901cd12bd785087, Treebce3e55651d791e2211fd360eea7308efe1efdcd; Installer50642407399/1SUCCESS, Katalog490155400 veröffentlicht20.12.2026 15:40:19Z.

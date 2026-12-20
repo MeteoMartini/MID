@@ -50,8 +50,9 @@ for(const token of [
 ])need('14-Tage-Cockpit',cockpit,token);
 for(const [label,text] of [
  ['App',app],['Kurzfrist',shortTerm],['Meteogramm',meteogram],['Ensemble',ensemble],['Wassersport',water]
-])need(label,text,'precipitationAmountLabel');
-need('App-Stundendetail',app,"return amount>.04||snowfall>=.05?precipitationAmountLabel(hour):'–'");
+])need(label,text,['Kurzfrist','Wassersport'].includes(label)?'ForecastPrecipitationValue':'precipitationAmountLabel');
+need('App-Stundendetail',app,'ForecastPrecipitationValue precipitation={hour.precipitation} snowfall={hour.precipitationComponentsAvailable?.snowfall===false?undefined:hour.snowfall} precipitationAvailable={hour.precipitationAvailable}');
+need('Wassersport-Phasen',water,'ForecastPrecipitationValue precipitation={point.precipitation} snowfall={point.snowfall}');
 for(const token of [
  '[56,57,66,67,68,69,83,84].includes(code)',
  "code===85||code===86"
