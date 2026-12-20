@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "version": "0.9.85.644",
+  "date": "2026-12-20",
+  "title": "Revisions-Python im Container zuverlässig starten",
+  "external": [
+    "Zuverlässigere Hintergrundprüfung der veröffentlichten Anwendung."
+  ],
+  "internal": [
+    "Die tatsächliche Revision50623051308/1 auf Stable .643 scheiterte in allen zehn Shards vor den Regressionen an actions/setup-python: dessen optionaler Pip-Cache startet einen nicht ausführbaren Host-Shebang-Launcher unter /__t/Python/3.12.16/x64/bin/pip (ENOENT). Originale Joblogs156204867094 und156204867112 belegen dieselbe Ursache; CI-Finalizer verweigert korrekt den Abschluss.",
+    "Nur den optionalen setup-python-Pip-Cache im Container entfernen. Die qualifizierte Python3.12-Laufzeit und sämtliche Original-RUC-Anforderungen bleiben erhalten; python -m pip bleibt der bereits erfolgreiche Modulpfad. Kein Launcher-Rewrite, Symlink, anderer Interpreter, neuer Imagepin, Retry oder ausgefallener Pflichtgate.",
+    "Die tatsächliche Native-Probe und alle zehn Revisionsshards haben nun exakt denselben Python-Setupblock. Native Probe muss realen Modulstart sowie einen absichtlich fehlerhaften Host-Launcher prüfen. Neue Paritäts-/Negativfälle und die bisherigen18Runtimefälle sind über den bestehenden Pflichtguard dauerhaft registriert.",
+    "Keine lokale Testabnahme dieses neuen Heads: Arbeitsumgebung offline. Vollständige frische native Draft-, Source-, Signer-, Consumer-, Regressions-, Worker-/Pages-/Stable-/Kataloggates sowie danach die tatsächliche produktive Revision bleiben erforderlich.",
+    "Native Probe156208342842 bestand den realen Pip-Modulstart, scheiterte danach aber an einem neu hinzugefügten unnötigen Cache-API-Aufruf bei nicht schreibbarem Container-HOME. Dieser reine Probe-Abhängigkeitsrest entfällt; ein dritter Negativfall verbietet Cache-API-Aufrufe auch in der Probe. Originalanforderungen und Browserprüfungen bleiben vollständig erhalten; kein HOME-Chmod oder neuer Cache."
+  ],
+  "sourceOfTruth": [
+    "Promovierte .643 e46ddc9293a06766f54cf05ebf53fac6d7eb0324 / Tree91ea6a8bbc6816e149f5ae851b38ce9b388f45d9, Installer50621712547/1 SUCCESS, Katalog489987549 veröffentlicht12:08:24Z; Abschluss7886431812.",
+    "Issue1273 bleibt bis tatsächlicher erfolgreicher korrigierter Revision offen. Radar-Donor d32807518952ea50c823cfc7a372f3069d628b0f gesichert und alle16Preimages auf actual643 exakt, jedoch wegen dieserP0Ursache ohneQueue/Ready. Design1274 ebenfalls eingefroren. Kein zweiterAppTrain.",
+    "DataMainb1bb unabhängig, Data20 exakte neue Profilfreigabe ausstehend; keine Authority-Aktivierung oder Wiederverwendung des Data19-Ownerrecords. iOS bis offiziellem Release sekundär.",
+    "OpenRouter-Review der Vorgängerlaufzeit blieb BODY_TIMEOUT/OUTCOME_UNKNOWN ohne Antwort/Kostenbeleg; keine Wiederholung oder externe Reviewabnahme behauptet."
+  ]
+}
