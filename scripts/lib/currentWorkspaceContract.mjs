@@ -17,6 +17,8 @@ export function assertCurrentWorkspaceContract(){
  for(const label of ['Niederschlag</small>','Wind / Böen</small>','Taupunkt / Feuchte</small>','Sicht</small>','Luftdruck</small>','<small>Tmin</small>','<small>Tmax</small>'])assert.ok(app.includes(label),'Current retains '+label);
  assert.match(app,/<WorkspaceMetric[^\n]*detail=\{x\.detail\}/);
  for(const rule of ['.metricGrid[hidden] {display:none;}','.metricsToggle {position:static;','.currentRangeValues','.threadSlot :global(.current-weather-thread-axis)','.factGrid','.nowWorkspace'])assert.ok(css.includes(rule),'Component owns '+rule);
+ assert.ok(!/letter-spacing\s*:\s*-\.(?:0[3-9]|[1-9])em/i.test(css),'Current display must preserve the existing readable letter-spacing contract');
+ assert.ok(css.includes('color:color-mix(in srgb,var(--param-precipitation) 40%,var(--text))'),'Current probability text preserves the promoted weather-colour text mix');
  assert.match(css,/min-height:44px/);assert.match(css,/min-width:0/);assert.match(css,/@media \(max-width:700px\)/);
  assert.ok(!read('src/midDesignWeToday.css').includes(".mid-we-now90-selected{\n display:none;"),'Quarter-hour details must remain visible in landscape');
  const qa=read('scripts/verify-appwide-premium-browser.mjs');

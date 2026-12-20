@@ -1,4 +1,12 @@
-# Aktuelle Korrektur · sichtbarer Wetterausblick auf tatsächlicher Stable .646
+# Aktuelle Präzisierung · Stable .648 und Korrektur in #1285
+
+Maßgeblich ist jetzt Stable .648 `a289e2e0c6e4335bb7e5005fc40af9225b458995`, Tree `3ec26193ff7fb3f157528e59984055b1b2d27ca9`. R2-Grundlage und Entfernung des überholten Ab-jetzt-Bildmounts wurden in .648 veröffentlicht. Neueste Nutzerentscheidung: die originale 7d-Stundenkurve beziehungsweise 14d-Ensemble-Übersicht bleibt oben sichtbar, die fünf Einzeldiagramme starten geschlossen und sind unabhängig aufklappbar. Schriftvererbung und tatsächliche Legendengeometrie werden im selben Paket korrigiert.
+
+Aktueller gemeinsamer Quellnachfolger ist #1285 auf tatsächlicher .648; LC2.52 bleibt exklusiver Release-Owner. Details und aktuelle Prüfung in MID_FORECAST_SINGLE_VIEW_2026_12_20.md. R0/R1 sind teilweise verwirklicht; R4–R11 und vollständiges Ab jetzt bleiben offen. Die folgenden Stände sind historische Ausgangsbefunde, keine aktuelle Betriebsautorität und kein appweiter Fertigstatus.
+
+---
+
+# Historische Runtime-Vorqualifikation auf Stable .646
 
 Die bisherige isolierte Vorschau war **keine veröffentlichte Neugestaltung**. Am 20.12.2026 auf www.midwx.app und im exakten Stable-Importgraph geprüft. Die nachfolgenden historischen Ausgangsmessungen gehören zu .643 und werden nicht als aktueller Betriebsstand übernommen.
 

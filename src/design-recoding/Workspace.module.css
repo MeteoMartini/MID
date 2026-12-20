@@ -35,7 +35,7 @@
 .currentIcon {display:flex;align-items:center;justify-content:center;}
 .currentIcon > svg {width:clamp(64px,9vw,100px);height:auto;}
 .currentMain {display:flex;flex-direction:column;gap:.375rem;min-width:0;}
-.currentMain > strong {font-size:clamp(3.5rem,6.5vw,5.5rem);font-weight:600;line-height:1.05;letter-spacing:-.065em;font-variant-numeric:tabular-nums;}
+.currentMain > strong {font-size:clamp(3.5rem,6.5vw,5.5rem);font-weight:600;line-height:1.05;letter-spacing:-.025em;font-variant-numeric:tabular-nums;}
 .currentMain > b {font-weight:600;font-size:1rem;overflow-wrap:anywhere;}
 .currentMain > small {font-size:.75rem;line-height:1.5;color:var(--muted);}
 .factGrid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;min-width:0;}
@@ -110,7 +110,7 @@
 .current :global(.current-nowcards) > aside,.current :global(.current-nowcards) > details{min-width:0;max-width:100%;margin:0;padding:1rem;border:1px solid var(--border);border-radius:1rem;background:var(--surface);font-size:.875rem;line-height:1.5;overflow-wrap:anywhere;}
 .current :global(.current-nowcard-heading){display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem;min-width:0;}
 .current :global(.current-nowcard-heading) > span{display:grid;gap:.25rem;min-width:0;}
-.current :global(.current-nowcard-heading) strong{font-size:1.5rem;color:var(--param-precipitation);}
+.current :global(.current-nowcard-heading) strong{font-size:1.5rem;color:color-mix(in srgb,var(--param-precipitation) 40%,var(--text));}
 .current :global(.current-precip-panel) > span{display:block;font:inherit;white-space:normal;overflow:visible;-webkit-line-clamp:unset;}
 .current :global(.current-precip-panel) > em{display:block;font-size:.75rem;font-style:normal;color:var(--muted);white-space:normal;overflow-wrap:anywhere;margin-top:.75rem;}
 

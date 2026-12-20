@@ -1,9 +1,9 @@
-import {forecastAmountClass} from './forecastAmountFormat';
+import {formatForecastAmount} from './forecastAmountFormat';
 import {formatWeatherAmount} from './weatherValueFormat';
-/** Same class text for DOM and visible exports; native numeric amounts never change. */
+/** Same point forecast for DOM and visible exports; native numeric amounts never change. */
 export function ForecastAmountValue({value,parameter='precipitation'}:{value:unknown;parameter?:'precipitation'|'snowfall'}){
- const amount=forecastAmountClass(value,parameter),description=amount?amount.accessibleLabel+'; Mengenklasse, keine Unsicherheitsgrenzen; Modellwert '+formatWeatherAmount(value,parameter):'Prognosemenge nicht verfügbar';
- return <span data-mid-forecast-amount={parameter} title={description} aria-label={description}>{amount?.label??'–'}</span>;
+ const label=formatForecastAmount(value,parameter),description=label==='–'?'Prognosemenge nicht verfügbar':(parameter==='snowfall'?'Neuschnee':'Niederschlag (Wasseräquivalent)')+': '+label+'; Punktprognose, nur für die Anzeige gerundet; keine Unsicherheitsgrenzen; Modellwert '+formatWeatherAmount(value,parameter);
+ return <span data-mid-forecast-amount={parameter} title={description} aria-label={description}>{label}</span>;
 }
 
 /** Total water and new snow remain distinct native units; a missing phase is never zero. */

@@ -101,3 +101,12 @@ html #mid-radar-nowcast .radar-nowcast-visual-legend i{display:inline-block;widt
 html #mid-radar-nowcast .radar-nowcast-visual-legend i.intensity-moderate{background:#15996f}
 html #mid-radar-nowcast .radar-nowcast-visual-legend i.intensity-strong{background:#da6a26}
 html #mid-radar-nowcast .radar-nowcast-visual-legend small{flex-basis:100%;min-width:0;color:var(--muted);font-size:9px;line-height:1.4}
+
+/* Point forecasts and model distributions answer different questions. */
+.forecast-range-context{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 12px;color:var(--text);font-size:12px;line-height:1.4}
+.forecast-range-context>span,.forecast-range-note{color:var(--muted);font-size:11px;line-height:1.4}
+html .forecast-range-guide.slim .forecast-parameter-range,html .forecast-range-guide[data-range-layout="seven-day-compact"] .forecast-parameter-range{grid-template-columns:max-content minmax(8px,1fr) max-content!important}
+
+/* Keep the existing compact density while retaining a visible model/point distinction. */
+html .forecast-range-guide.adaptive.slim.compact{gap:2px!important;padding:4px 0!important}
+html .forecast-range-guide[data-range-layout="seven-day-compact"] .forecast-temperature-pair{padding-block:0}

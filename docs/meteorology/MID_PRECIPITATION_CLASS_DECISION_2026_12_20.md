@@ -1,4 +1,6 @@
-# Niederschlagsklassen: fachliche und gestalterische Entscheidung
+# Niederschlagsklassen: historische fachliche und gestalterische Entscheidung
+
+**Durch die anschließende Nutzerkorrektur zum Screenshot abgelöst.** Aktuell gilt die Punkt-/Modellvergleich-Darstellung aus `MID_PRECIPITATION_POINT_AND_DISTRIBUTION_2026_12_20.md` und dem ergänzten Präzisionsvertrag. Die folgende dokumentierte ursprüngliche Klassenentscheidung bleibt historische Evidenz und ist keine aktuelle UI-Anweisung.
 
 20.12.2026 · M2612.3 · Vorbereitung im bestehenden Design-Schwerpunkt.
 Verifizierte Basis: promovierte .646 `df1b0e4c316c3c73bccc57324e655dbfe236dc28`, Tree `ce2b6ae38730f10572c2148370bd6f125cb2577e`.
