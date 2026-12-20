@@ -396,6 +396,7 @@ jobs:
   draft-regression-preflight:
     name: MID Draft · gezielte Regressionen
     outputs:
+      needs_revision_browser_image: ${{ steps.regression-plan.outputs.needs_revision_browser_image }}
       shadow_event_sha: ${{ steps.shadow-receipt.outputs.event_sha }}
       shadow_workflow_sha: ${{ steps.shadow-receipt.outputs.workflow_sha }}
       legacy_subject_id: ${{ steps.shadow-legacy-subject.outputs.artifact-id }}
@@ -456,6 +457,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           echo "needs_npm=$(jq -r '.selected | length > 0' "$plan")" >> "$GITHUB_OUTPUT"
           echo "needs_scientific_python=$(jq -r '.requiresScientificPython' "$plan")" >> "$GITHUB_OUTPUT"
+          echo "needs_revision_browser_image=$(jq -r '.requiresRevisionBrowserImage' "$plan")" >> "$GITHUB_OUTPUT"
 
       - name: Abhängigkeiten für ausgewählte Regressionen installieren
         if: steps.regression-plan.outputs.needs_npm == 'true'
@@ -559,6 +561,47 @@ jobs:
           path: artifacts/ensemble-952-browser-qa/
           if-no-files-found: ignore
           retention-days: 7
+
+  revision-browser-runtime:
+    name: MID Draft · unveränderliches Revisions-Browser-Image
+    needs: [draft-regression-preflight]
+    if: needs.draft-regression-preflight.outputs.needs_revision_browser_image == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    container:
+      image: ghcr.io/meteomartini/mid-ab-system@sha256:1a95f0b6386920ce7704484cfc7e4cebd311cd05856091821f51208bf2127fe3
+      options: --shm-size=1g
+    defaults:
+      run:
+        shell: bash
+    env:
+      MID_BROWSER_RUNTIME_PROFILE: qualified-immutable-v1
+      MID_EXPECTED_SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Exakten qualifizierten Draft laden
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Originales Image und tatsächliches Paketinventar prüfen
+        run: node tools/ci/revision-browser-runtime.mjs
+      - name: Python wie in allen ursprünglichen Revisionsshards laden
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Unveränderte Node- und RUC-Abhängigkeiten installieren
+        run: |
+          npm ci --no-audit --no-fund --prefer-offline --legacy-peer-deps
+          python -m pip install --disable-pip-version-check -r tools/ruc/requirements-pages.txt
+      - name: Beide Originalbrowser ohne APT und ursprüngliche Zuordnung prüfen
+        timeout-minutes: 10
+        run: |
+          node tools/ci/revision-browser-runtime.mjs
+          node scripts/prepare-browser-runtimes.mjs
+          node scripts/test-revision-parallel-matrix-0985385.mjs
+          node scripts/test-revision-runner-playwright-0985440.mjs
 
   git-native-shadow-consumer:
     name: MID Draft · Git-native Actions-Artefakttransport

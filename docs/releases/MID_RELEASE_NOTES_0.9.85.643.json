@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "version": "0.9.85.643",
+  "date": "2026-12-20",
+  "title": "Revisionsbrowser ohne wiederkehrende Systeminstallation",
+  "external": [
+    "Zuverlässigere unabhängige Hintergrundprüfungen der veröffentlichten Anwendung."
+  ],
+  "internal": [
+    "Ursprüngliche Revisionen50604583180/1 und50607579509/1 scheiterten in einzelnen unveränderten Pflichtshards anAPT300s/220MB. Originalfehler erhalten. Kein blinder Retry, keine Zeit-/Test-/Budgetlockerung. Alle zehn Core-/Heavy-/Karten-Shards, Quell-SHA-Auflösung, unabhängigen CI-/Nightly-Finalprüfungen und alle ursprünglichen Browserfälle bleiben unverändert erforderlich.",
+    "Nur der vorhandene Revisions-Regressionsjob nutzt das bereits qualifizierte öffentliche unveränderliche Image1a95f0b6386920ce7704484cfc7e4cebd311cd05856091821f51208bf2127fe3 mit tatsächlicher Node-/OS-/Arch-/vollständiger Paketinventarprüfung gegen den promovierten Pin. Originalpreparer prüft weiterhin beide Browser und verweigertAPT im unveränderlichenProfil. Bash-/SharedMemory-Einstellungen sind explizit. Keine neuen Rechte, Secrets, Scheduler, Imagebuilds oder App-Buildwiederverwendung.",
+    "Gezielter zusätzlicher Native-Container-Verbraucher im vorhandenen Draft-Workflow wird nur bei exakten Laufzeit-/Workflow-/Pinänderungen ausgewählt. Originales npm/Python3.12-Setup, Originalbrowser und bestehende Revisionsguards müssen vor jeder Source-Aktivierung nativ bestehen. Lokale36 kombinierte Laufzeit-/Auswahltests, originale Revisionsmatrix mit10ausführbarenShellfixtures und24vollständigenBrowserfällen,18Runnerfixtures und Workflow-/Security-/SpiegelschutztestsPASS; keine tatsächliche lokaleDockerabnahme behauptet.",
+    "OpenRouterOriginalreviewmid-lc250-revision-browser-image-20261220-01 ist nochDISPATCH_RESERVED/READ_BACK_REQUIRED ohneAntwort/Kostenbeleg. Kein externesReviewPASS, keinInferenzreplay. EigeneQuellprüfung undnativePflichtgates entscheiden.",
+    "Keine Nutzer-CWV-/P50/P95-/Nettoperformanceverbesserung aus Setupfixtures ableiten. Produktive Originalrevision nach tatsächlichem Stabletransfer separat abnehmen; vorherige fehlgeschlagene Läufe nicht überschreiben."
+  ],
+  "sourceOfTruth": [
+    "Main=mid-stable0.9.85.642 a9335df0571db46671ca899e008b285722ca87bd / Tree0fbdc72e526bbece01019ec036f2ccfa118a5f4a. Source50601980873/1 undInstaller50603012744/1SUCCESS, Katalog489853220 veröffentlicht20.12.08:57:11Z. Donor1255 nach tatsächlichemZwei-Blob-Transfer geschlossen(Kommentar7885608675).",
+    "Genau ein App-Train. Datenversorgung unabhängig: DataMainb1bb, natürlicherFullPublisher50613573064/1mitbeidenBrowsern/Originalbytes/CORSPASS; keine aktuelleSLO-Freigabe daraus. Data20weiterqualifizierterDraft/neueexakteOwnerfreigabeausstehend,keine19Ownerreuse.",
+    "Priorität1:Revisions-Setupursache; Priorität2:selektiveDesignkomposition723bc513fd55702d6f9e8b4e7f8b227574fc828d späteraufactualStable requalifizieren. Cap9Commit1cc53a5gesichert/zurückgestellt, bisoffiziellem iOS-Release sekundär; Node24CIweiteroffen. Keine paralleleDesign-/CapSourceaktivierung."
+  ]
+}
