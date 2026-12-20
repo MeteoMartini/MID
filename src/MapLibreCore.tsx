@@ -1,4 +1,4 @@
-import {createContext,useContext,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
+import {Fragment,createContext,useContext,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {rasterTileRetryDelayMs} from './mapLayerRecovery';
 import {createMapLayerOrderScheduler} from './mapLayerOrderScheduler';
 import {abandonMissingQuadFade} from './mapQuadFadeLiveness';
@@ -22,11 +22,15 @@ export function useMidMap(){return useContext(MapContext).map}
 export function useMidMapState(){return useContext(MapContext)}
 
 const EMPTY_STYLE:maplibregl.StyleSpecification={version:8,sources:{},layers:[{id:'mid-map-background',type:'background',paint:{'background-color':'#dfe7ec'}}]};
+function readMapCamera(map:MidMap|null):maplibregl.CameraOptions|null{
+ try{return map?{center:map.getCenter().toArray(),zoom:map.getZoom(),bearing:map.getBearing(),pitch:map.getPitch()}:null}catch{return null}
+}
 
 export function MidMapLibre({center,zoom,minZoom=2,maxZoom=14,className,scrollZoom=false,interactive=true,attributionControl=true,navigationControl=true,onClick,onZoomStart,onZoomEnd,onMoveEnd,onStatus,children}:{center:[number,number];zoom:number;minZoom?:number;maxZoom?:number;className?:string;scrollZoom?:boolean;interactive?:boolean;attributionControl?:boolean;navigationControl?:boolean;onClick?:(latitude:number,longitude:number)=>void;onZoomStart?:()=>void;onZoomEnd?:()=>void;onMoveEnd?:()=>void;onStatus?:(status:MapRendererStatus)=>void;children?:ReactNode}){
  const containerRef=useRef<HTMLDivElement|null>(null),mapRef=useRef<MidMap|null>(null),[loaded,setLoaded]=useState(false),[mapError,setMapError]=useState<string|null>(null),[attempt,setAttempt]=useState(0),statusRef=useRef(onStatus);
  statusRef.current=onStatus;
  const retryCamera=useRef<maplibregl.CameraOptions|null>(null);
+ const [styleRevision,setStyleRevision]=useState(0);
  useEffect(()=>{
   const container=containerRef.current;if(!container)return;
   statusRef.current?.('loading');
@@ -35,22 +39,46 @@ export function MidMapLibre({center,zoom,minZoom=2,maxZoom=14,className,scrollZo
   mapRef.current=map;map.touchZoomRotate.disableRotation();map.touchPitch.disable();
   if(attributionControl)map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-right');
   if(navigationControl)map.addControl(new maplibregl.NavigationControl({showCompass:false,visualizePitch:false}),'top-right');
-  const handleLoad=()=>{setMapError(null);setLoaded(true);statusRef.current?.('ready')},handleClick=(event:maplibregl.MapMouseEvent)=>onClick?.(event.lngLat.lat,event.lngLat.lng);
-  const handleContextLost=(event:Event)=>{event.preventDefault();setLoaded(false);setMapError('WebGL-Kontext verloren');statusRef.current?.('error')};
+  let active=true,recovering=false,restored=false;
+  const lostLayers=new Set<string>();
+  const handleLoad=()=>{if(!active||recovering)return;setMapError(null);setLoaded(true);statusRef.current?.('ready')},handleClick=(event:maplibregl.MapMouseEvent)=>onClick?.(event.lngLat.lat,event.lngLat.lng);
+  const handleContextLost=(event:maplibregl.MapContextEvent)=>{
+   if(!active)return;
+   event.originalEvent.preventDefault();
+   if(!recovering)retryCamera.current=readMapCamera(map);
+   for(const id of orderedLayers.get(map)?.keys()??[])lostLayers.add(id);
+   recovering=true;restored=false;setLoaded(false);setMapError('WebGL-Kontext verloren');statusRef.current?.('error');
+  };
+  const handleContextRestored=()=>{if(active&&recovering){restored=true;statusRef.current?.('loading')}};
+  const handleStyleLoad=()=>{
+   if(!active||!recovering||!restored)return;
+   restored=false;
+   try{
+    // MapLibre snapshots before the loss notification. React cleanup cannot
+    // remove those copies from a destroyed style. Retire only our old layers
+    // and now-unreferenced sources before their effects recreate them.
+    const sources=new Set<string>();
+    for(const id of lostLayers){const layer=map.getLayer(id);if(layer&&'source' in layer&&typeof layer.source==='string')sources.add(layer.source);if(layer)map.removeLayer(id)}
+    for(const id of sources)if(map.getSource(id)&&!map.getStyle().layers.some(layer=>'source' in layer&&layer.source===id))map.removeSource(id);
+    lostLayers.clear();recovering=false;
+    // Also remount when React batches loss/restore into one loaded=true commit.
+    setStyleRevision(value=>value+1);handleLoad();
+   }catch(error){setMapError(error instanceof Error?error.message:'Karte konnte nicht wiederhergestellt werden');statusRef.current?.('error')}
+  };
   const handleGpuError=(event:maplibregl.ErrorEvent)=>{const failure=event.error;if(failure&&/GPUInitializationError|WebGL context lost|WebGL is not supported|Failed to create WebGL/i.test(String(failure)+': '+String(failure.message))){setLoaded(false);setMapError(failure.message);statusRef.current?.('error')}};
-  map.on('load',handleLoad);map.on('error',handleGpuError);map.getCanvas().addEventListener('webglcontextlost',handleContextLost,{passive:false});if(onClick)map.on('click',handleClick);if(onZoomStart)map.on('zoomstart',onZoomStart);if(onZoomEnd)map.on('zoomend',onZoomEnd);if(onMoveEnd)map.on('moveend',onMoveEnd);
+  map.on('load',handleLoad);map.on('error',handleGpuError);map.on('webglcontextlost',handleContextLost);map.on('webglcontextrestored',handleContextRestored);map.on('style.load',handleStyleLoad);if(onClick)map.on('click',handleClick);if(onZoomStart)map.on('zoomstart',onZoomStart);if(onZoomEnd)map.on('zoomend',onZoomEnd);if(onMoveEnd)map.on('moveend',onMoveEnd);
   // MapLibre owns the throttled container ResizeObserver (trackResize defaults
   // to true), including CSS hide/show. map.remove() disconnects it.
-  return()=>{map.getCanvas().removeEventListener('webglcontextlost',handleContextLost);map.off('error',handleGpuError);setLoaded(false);mapRef.current=null;map.remove()};
+  return()=>{active=false;map.off('load',handleLoad);map.off('webglcontextlost',handleContextLost);map.off('webglcontextrestored',handleContextRestored);map.off('style.load',handleStyleLoad);map.off('error',handleGpuError);setLoaded(false);mapRef.current=null;map.remove()};
   }catch(error){try{mapRef.current?.remove()}catch{}container.replaceChildren();mapRef.current=null;setLoaded(false);setMapError(error instanceof Error?error.message:'Karte konnte nicht gestartet werden');statusRef.current?.('error')}
  },[attempt]);
  // Child centering/bounds effects also run on a new map. Replay the explicit
  // user's retry camera after those mount effects, once; later navigation wins.
- useEffect(()=>{const map=mapRef.current,camera=retryCamera.current;if(!loaded||!map||!camera)return;retryCamera.current=null;map.jumpTo(camera)},[loaded]);
+ useEffect(()=>{const map=mapRef.current,camera=retryCamera.current;if(!loaded||!map||!camera)return;retryCamera.current=null;map.jumpTo(camera)},[loaded,styleRevision]);
  useEffect(()=>{retryCamera.current=null;const map=mapRef.current;if(!map)return;const current=map.getCenter();if(Math.abs(current.lat-center[0])>.00005||Math.abs(current.lng-center[1])>.00005)map.jumpTo({center:[center[1],center[0]]})},[center[0],center[1]]);
  useEffect(()=>{const map=mapRef.current;if(!map)return;if(scrollZoom)map.scrollZoom.enable();else map.scrollZoom.disable()},[scrollZoom]);
  const value=useMemo(()=>({map:mapRef.current,loaded}),[loaded]);
- return <MapContext.Provider value={value}><div ref={containerRef} className={className}>{mapError&&<div className="map-availability-error" role="status"><strong>Interaktive Karte nicht verfügbar</strong><p>{/(?:context.*lost|kontext.*verloren)/i.test(mapError)?"Die Grafikverbindung wurde unterbrochen. Starten Sie die Karte erneut.":/WebGL is not supported/i.test(mapError)?"Dieser Browser stellt die benötigte Grafikunterstützung nicht bereit.":"Die Karte konnte auf diesem Gerät nicht gestartet werden."} Die übrigen MID-Ansichten bleiben verfügbar.</p><button type="button" onClick={()=>{const map=mapRef.current;retryCamera.current=null;if(map){try{retryCamera.current={center:map.getCenter().toArray(),zoom:map.getZoom(),bearing:map.getBearing(),pitch:map.getPitch()}}catch{/* Fall back to the current location if no camera can be read. */}}setMapError(null);setAttempt(value=>value+1)}}>Karte erneut starten</button></div>}</div>{loaded?children:null}</MapContext.Provider>;
+ return <MapContext.Provider value={value}><div ref={containerRef} className={className}>{mapError&&<div className="map-availability-error" role="status"><strong>Interaktive Karte nicht verfügbar</strong><p>{/(?:context.*lost|kontext.*verloren)/i.test(mapError)?"Die Grafikverbindung wurde unterbrochen. Starten Sie die Karte erneut.":/WebGL is not supported/i.test(mapError)?"Dieser Browser stellt die benötigte Grafikunterstützung nicht bereit.":"Die Karte konnte auf diesem Gerät nicht gestartet werden."} Die übrigen MID-Ansichten bleiben verfügbar.</p><button type="button" onClick={()=>{retryCamera.current=readMapCamera(mapRef.current);setMapError(null);setAttempt(value=>value+1)}}>Karte erneut starten</button></div>}</div>{loaded?<Fragment key={styleRevision}>{children}</Fragment>:null}</MapContext.Provider>;
 }
 
 export function MapInteraction({enabled}:{enabled:boolean}){const map=useMidMap();useEffect(()=>{if(!map)return;const actions=[map.dragPan,map.touchZoomRotate,map.doubleClickZoom,map.boxZoom,map.keyboard];for(const action of actions)enabled?action.enable():action.disable();map.touchZoomRotate.disableRotation()},[map,enabled]);return null}

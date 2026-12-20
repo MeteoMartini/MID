@@ -731,6 +731,23 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
  await page.getByLabel('Parameter-Layer').selectOption('observed');await page.waitForFunction(()=>document.querySelector('.unified-layer-status')?.textContent.includes('RADOLAN'));assert.equal(await page.getByLabel('Modell für Parameter').inputValue(),'radolan');
  assert.ok(await page.evaluate(()=>window.__qaRasterEncodes>0),'Native filled rasters were actually generated');assert.equal(await page.evaluate(()=>window.__qaDataImageFetches),0,'Native image decode avoids fetch before navigation resets the counter');
  await page.getByLabel('Modell-Deckkraft').fill('43');await measuredReload();await page.waitForFunction(()=>document.querySelector('.unified-layer-status')?.textContent.includes('RADOLAN'));assert.equal(await page.getByLabel('Modell-Deckkraft').inputValue(),'43','Immediate reload preserves layer settings');
+ // One existing case on the measured spare shard covers the actual product
+ // subtree, source acknowledgement and camera across native restoration.
+ if(width===844&&theme==='dark'&&design==='classic'){
+  await page.waitForFunction(()=>window.__qaMap?.loaded()&&window.__qaMap.getStyle().layers.some(l=>l.id.startsWith('unified-model-field')));
+  await page.evaluate(()=>window.__qaMap.jumpTo({center:[8.4,50.7],zoom:6.25,bearing:5,pitch:10}));
+  const camera=await page.evaluate(()=>{const m=window.__qaMap;return[m.getCenter().toArray(),m.getZoom(),m.getBearing(),m.getPitch()]}),label=await page.locator('.unified-layer-status').innerText();
+  for(const kind of ['context','worker']){
+   if(kind==='context'){
+    await page.evaluate(()=>{window.__qaLoss=window.__qaMap.getCanvas().getContext('webgl2').getExtension('WEBGL_lose_context');if(!window.__qaLoss)throw Error('Real context loss unavailable');window.__qaLoss.loseContext()});
+    await page.locator('.map-availability-error').waitFor();await page.evaluate(()=>window.__qaLoss.restoreContext());
+   }else await page.evaluate(async()=>{const pool=window.__qaMap.style.dispatcher.workerPool;if(typeof pool?.restart!=='function')throw Error('Actual pool restart unavailable');await pool.restart()});
+   await page.waitForFunction(()=>!document.querySelector('.map-availability-error')&&window.__qaMap.loaded()&&window.__qaMap.getStyle().layers.some(l=>l.id.startsWith('unified-model-field')));
+   assert.equal(await page.locator('.unified-layer-status').innerText(),label,'Recovery preserves the actual selected source/time status');
+   assert.deepEqual(await page.evaluate(()=>{const m=window.__qaMap;return[m.getCenter().toArray(),m.getZoom(),m.getBearing(),m.getPitch()]}),camera,'Recovery preserves the actual user camera');
+   assert.equal(await page.locator('.maplibregl-canvas').count(),1);
+  }
+ }
  await page.getByRole('button',{name:'Modell / Messraster'}).click();await measuredReload();await page.getByRole('button',{name:'Modell / Messraster'}).waitFor();assert.equal(await page.getByRole('button',{name:'Modell / Messraster'}).getAttribute('aria-pressed'),'false');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'No page overflow');assert.equal(await page.evaluate(()=>window.__qaDataImageFetches),0,'Decoded native images never cause a fetch that can race layer removal');assert.deepEqual(errors,[],'No browser runtime errors');assert.ok(!requests.some(u=>/mode=model-contours|mode=synoptic-analysis/.test(u)),'No obsolete synoptic/map fetch');assert.ok(!requests.some(u=>/https?:\/\/[^/]*rainviewer\.com/.test(u)),'RainViewer fallback must use the existing worker proxy, not external browser requests');
  omitIcon=true;await page.evaluate(()=>{const key='mid:unified-map:v1',d=JSON.parse(localStorage.getItem(key));localStorage.setItem(key,JSON.stringify({...d,enabled:true,parameter:'synoptic',modelId:'icon'}))});await measuredReload();await page.getByLabel('Modell für Parameter').waitFor();await page.waitForFunction(()=>document.querySelector('.unified-layer-status')?.textContent.includes('nicht verfügbar'));assert.equal(await page.getByLabel('Modell für Parameter').inputValue(),'icon');assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('mid:unified-map:v1')).modelId),'icon','Unavailable model preference survives reopen');
