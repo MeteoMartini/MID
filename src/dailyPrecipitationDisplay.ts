@@ -1,13 +1,17 @@
-import {selectAprDisplay,type AprDisplay,type AprWindow} from './adaptivePrecipitationRanges';
+import {aprAmountClass,selectAprDisplay,type AprClass,type AprDisplay,type AprWindow} from './adaptivePrecipitationRanges';
 import {daySkybarCalendarWindow} from './daySkybarTimeline';
 import {formatWeatherAmount} from './weatherValueFormat';
 
-export type DailyPrecipitationDisplay=AprDisplay&{caption:string};
+export type DailyPrecipitationDisplay=AprDisplay&{caption:string;amountClass:AprClass|null};
 type Context={latitude:number;longitude:number};
-/** Display policy only. The horizon selects existing quantiles, never generates them. */
+/** Fixed amount classes describe the unrounded point, independently of admitted uncertainty. */
 export function dailyPrecipitationDisplay(date:string,location:Context|undefined,timeZone:string,bestMatch:unknown,evidence?:unknown,now=Date.now()):DailyPrecipitationDisplay{
+ return {...resolveDailyPrecipitationDisplay(date,location,timeZone,bestMatch,evidence,now),amountClass:aprAmountClass(bestMatch,'total-water')};
+}
+/** Display policy only. The horizon selects existing quantiles, never generates them. */
+function resolveDailyPrecipitationDisplay(date:string,location:Context|undefined,timeZone:string,bestMatch:unknown,evidence?:unknown,now=Date.now()):AprDisplay&{caption:string}{
  const pointLabel=formatWeatherAmount(bestMatch,'precipitation');
- const fallback:DailyPrecipitationDisplay={kind:pointLabel==='–'?'unavailable':'single',label:pointLabel,pointLabel,caption:pointLabel==='–'?'Keine Daten':'Best Match',accessibleLabel:pointLabel==='–'?'Niederschlagsmenge nicht verfügbar':'Best Match '+pointLabel+'; Modellspanne nicht verfügbar'};
+ const fallback={kind:pointLabel==='–'?'unavailable' as const:'single' as const,label:pointLabel,pointLabel,caption:pointLabel==='–'?'Keine Daten':'Best Match',accessibleLabel:pointLabel==='–'?'Niederschlagsmenge nicht verfügbar':'Best Match '+pointLabel+'; Modellspanne nicht verfügbar'};
  const calendar=Date.parse(date+'T12:00:00Z');
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(calendar)||new Date(calendar).toISOString().slice(0,10)!==date)return fallback;
  const window=daySkybarCalendarWindow(date,timeZone);

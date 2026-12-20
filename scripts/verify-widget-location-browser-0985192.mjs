@@ -48,14 +48,15 @@ async function measureCurveBadges(page){
   const before=await badge.evaluate(el=>{
    const canvas=document.createElement('canvas');canvas.width=canvas.height=1;const ctx=canvas.getContext('2d',{willReadFrequently:true});
    const rgb=color=>{ctx.clearRect(0,0,1,1);ctx.fillStyle=color;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data]};
-   const style=getComputedStyle(el),background=rgb(style.backgroundColor),foreground=rgb(style.color),fill=el.style.getPropertyValue('-webkit-text-fill-color'),priority=el.style.getPropertyPriority('-webkit-text-fill-color');
-   const result={label:el.textContent.trim(),foreground,neutral:background[3]===0&&style.color===getComputedStyle(el.parentElement).color,fill,priority};
-   // Preserve computed color/currentColor, layout, borders and the original paint stack.
-   el.style.setProperty('-webkit-text-fill-color','transparent','important');return result;
+   const style=getComputedStyle(el),background=rgb(style.backgroundColor),foreground=rgb(style.color),paints=['-webkit-text-fill-color','-webkit-text-stroke-color','text-shadow'].map(name=>({name,value:el.style.getPropertyValue(name),priority:el.style.getPropertyPriority(name)}));
+   const result={label:el.textContent.trim(),foreground,neutral:background[3]===0&&style.color===getComputedStyle(el.parentElement).color,paints};
+   // Preserve layout, currentColor backgrounds and borders. Mask every text paint,
+   // including the independent stroke/shadow; otherwise glyph pixels masquerade as background.
+   for(const name of ['-webkit-text-fill-color','-webkit-text-stroke-color'])el.style.setProperty(name,'transparent','important');el.style.setProperty('text-shadow','none','important');return result;
   });
   let png;
   try{png=await badge.screenshot({type:'png',scale:'css',animations:'disabled'});}finally{
-   await badge.evaluate((el,{fill,priority})=>{if(fill)el.style.setProperty('-webkit-text-fill-color',fill,priority);else el.style.removeProperty('-webkit-text-fill-color');},before);
+   await badge.evaluate((el,{paints})=>{for(const {name,value,priority} of paints){if(value)el.style.setProperty(name,value,priority);else el.style.removeProperty(name);}},before);
   }
   const background=await page.evaluate(async encoded=>{
    const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)),image=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
@@ -80,9 +81,9 @@ const controls=await page.locator('.widgettemps').evaluateAll(measureTemperature
 if(controls.length!==4||!controls[0][0].contained||controls[1][0].contained||controls[2][0].contained||!controls[3][0].contained||!(controls[3][0].contrast<4.5))throw Error('Widget text measurement calibration: '+JSON.stringify(controls));
 
 
-await page.setContent('<body style="background:white"><div class="seven-day-curve-temps" style="color:black"><b style="display:block;padding:8px;color:black;background:white">opaque pass</b><b style="display:block;padding:8px;color:#777;background:white">opaque fail</b><b style="display:block;padding:8px;color:#777;background:rgba(255,255,255,.1)">translucent fail</b><b style="display:block;padding:8px;background:transparent">–</b></div></body>');
+await page.setContent('<body style="background:white"><div class="seven-day-curve-temps" style="color:black"><b style="display:block;padding:8px;color:black;background:white">opaque pass</b><b style="display:block;padding:8px;color:#777;background:white">opaque fail</b><b style="display:block;padding:8px;color:#777;background:rgba(255,255,255,.1)">translucent fail</b><b style="display:block;padding:8px;background:transparent">–</b><b style="display:block;width:100px;padding:8px;font:30px monospace;color:black;background:white;-webkit-text-stroke:15px black;text-shadow:0 0 8px black">-30°</b></div></body>');
 const curveControls=await measureCurveBadges(page);
-if(curveControls.length!==4||curveControls[0].contrast<20||curveControls[1].contrast>=4.5||curveControls[2].contrast>=4.5||!curveControls[3].neutral)throw Error('Real-paint curve contrast calibration: '+JSON.stringify(curveControls));
+if(curveControls.length!==5||curveControls[0].contrast<20||curveControls[1].contrast>=4.5||curveControls[2].contrast>=4.5||!curveControls[3].neutral||curveControls[4].contrast<20)throw Error('Real-paint curve contrast calibration: '+JSON.stringify(curveControls));
 
 for(const width of [320,360,393,768,1024,1440])for(const theme of ['light','dark'])for(const location of [0,1,2])for(const profile of [0,1]){
  await page.setViewportSize({width,height:1000});await page.setContent(`<html data-mid-design='next' data-theme='${theme}'><meta name='viewport' content='width=device-width,initial-scale=1'><style>${css}</style><body><div id='root'></div></body></html>`);await page.addScriptTag({content:bundle.outputFiles[0].text});await page.evaluate(([i,p,t])=>window.renderQA(i,p,t),[location,profile,theme]);await page.waitForSelector('.weatherwidget>header');
