@@ -77,12 +77,14 @@ console.log('[browser-setup] Chromium/WebKit verified; full browser regression m
 // Legacy CDP consumers use CHROMIUM_PATH rather than Playwright discovery.
 // Bind them to this exact pinned installation after both engines passed, not
 // to a host binary or an unverified environment-supplied executable.
-if(process.env.GITHUB_ACTIONS==='true'){
+// Read-only inner containers deliberately do not receive the host GITHUB_ENV.
+// Their real engine checks above still run; only a genuine Actions step can
+// publish an executable for subsequent steps through its existing channel.
+if(process.env.GITHUB_ACTIONS==='true'&&process.env.GITHUB_ENV){
  const executable=playwright.chromium.executablePath();
  assert.ok(typeof executable==='string'&&executable.startsWith('/')&&!/[\r\n\0]/.test(executable),'MID_BROWSER_EXECUTABLE_PATH');
  const resolved=await realpath(executable),stat=await lstat(resolved);
  assert.ok(stat.isFile()&&(stat.mode&0o111),'MID_BROWSER_EXECUTABLE_TYPE');
- assert.ok(process.env.GITHUB_ENV,'MID_BROWSER_ENV_OUTPUT_REQUIRED');
  await appendFile(process.env.GITHUB_ENV,'CHROMIUM_PATH='+resolved+'\n');
  console.log('[browser-setup] pinned Chromium path bound for legacy CDP consumers');
 }
