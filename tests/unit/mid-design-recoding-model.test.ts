@@ -1,0 +1,101 @@
+import {describe, expect, it} from 'vitest';
+import {forecastRows, forecastSeries} from '../../src/design-recoding/forecastModel';
+import type {Day, EnsembleDay} from '../../src/weather';
+import {createElement} from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {ExperienceSettings, ForecastWorkspace} from '../../src/design-recoding/ForecastWorkspace';
+const day = (patch: Partial<Day> = {}): Day => ({date: '2026-12-20', code: 2, min: 0, max: 8, precipitation: 0, probability: 0, sunshineDuration: 0, wind: 0, gust: 10, direction: 0, uvMax: 0, ...patch});
+const ensemble = (patch: Partial<EnsembleDay> = {}) => ({date: '2026-12-20', modelCount: 2, memberCount: 20, minLow: -2, minHigh: 3, maxLow: 6, maxHigh: 11, ...patch}) as EnsembleDay;
+describe('shared premium/pro forecast projection', () => {
+  it('retains real zero values independently of missing measurements', () => {
+    const [row] = forecastRows([day()], [], [], 7, 'kn');
+    expect(row.min).toBe(0); expect(row.amount).toBe(0); expect(row.probability).toBe(0);
+    expect(row.wind).toBe(0); expect(row.gust).toBe(10); expect(row.sunshine).toBe(0);
+  });
+  it('rejects null, strings and nonfinite numbers without manufacturing zero', () => {
+    const source = day({min: null as unknown as number, max: '8' as unknown as number, precipitation: NaN, probability: NaN, wind: null as unknown as number, sunshineDuration: null});
+    const [row] = forecastRows([source], [], [], 7, 'kn');
+    expect([row.min, row.max, row.amount, row.probability, row.wind, row.sunshine]).toEqual([null, null, null, null, null, null]);
+    expect(row.labels.amount).toBe('–'); expect(row.labels.probability).toBe('–');
+    expect(forecastSeries([row], 'temperature', 'kn').series.every(series => series.points[0].mean === null)).toBe(true);
+  });
+  it('honors explicit availability flags even when a numeric fallback is present', () => {
+    const [row] = forecastRows([day({precipitation: 1, precipitationAvailable: false, probability: 75, probabilityAvailable: false})], [], [], 7, 'kn');
+    expect(row.amount).toBeNull(); expect(row.probability).toBeNull();
+  });
+  it('does not smooth genuine extremes or round stored values', () => {
+    const source = day({max: 44.137, precipitation: 112.173});
+    const rows = forecastRows([source], [], [], 7, 'kn');
+    expect(rows[0].max).toBe(44.137); expect(rows[0].amount).toBe(112.173);
+    expect(forecastSeries(rows, 'precipitation', 'kn').series[0].points[0].mean).toBe(112.173);
+    expect(source.max).toBe(44.137);
+  });
+  it('uses the same values for the first seven days at both horizons', () => {
+    const days = Array.from({length: 14}, (_, index) => day({date: `2026-12-${String(17 + index).padStart(2, '0')}`, max: index}));
+    const seven = forecastRows(days, [], [], 7, 'kn'), fourteen = forecastRows(days, [], [], 14, 'kn');
+    expect(seven).toEqual(fourteen.slice(0, 7)); expect(fourteen).toHaveLength(14);
+  });
+  it('requires an actual ensemble population for range marks', () => {
+    for (const e of [undefined, ensemble({modelCount: 0}), ensemble({memberCount: 0}), ensemble({modelCount: NaN}), ensemble({maxLow: 12, maxHigh: 3})]) {
+      const rows = forecastRows([day()], e ? [e] : [], [], 7, 'kn');
+      expect(forecastSeries(rows, 'temperature', 'kn').series[0].points[0].low).toBeUndefined();
+    }
+  });
+  it('matches genuine bounds by date and never substitutes an ensemble mean for MID', () => {
+    const e = ensemble({maxMean: 10});
+    const rows = forecastRows([day({max: 8})], [e], [], 7, 'kn');
+    expect(forecastSeries(rows, 'temperature', 'kn').series[0].points[0]).toMatchObject({mean: 8, low: 6, high: 11});
+    const otherDate = forecastRows([day({date: '2026-12-21'})], [e], [], 7, 'kn');
+    expect(forecastSeries(otherDate, 'temperature', 'kn').series[0].points[0].low).toBeUndefined();
+  });
+  it('does not conflate precipitation amount and probability', () => {
+    const rows = forecastRows([day({precipitation: .1, probability: 85})], [], [], 7, 'kn');
+    expect(forecastSeries(rows, 'precipitation', 'kn')).toMatchObject({unit: 'mm/Tag', bars: true, series: [{points: [{mean: .1}]}]});
+    expect(rows[0].labels.probability).toBe('85 %');
+  });
+  it('converts both wind and gusts before display without changing their source', () => {
+    const source = day({wind: 10, gust: 20});
+    const rows = forecastRows([source], [], [], 7, 'kmh');
+    const curve = forecastSeries(rows, 'wind', 'kmh');
+    expect(curve.series[0].points[0].mean).toBeCloseTo(18.52);
+    expect(curve.series[1].points[0].mean).toBeCloseTo(37.04);
+    expect(source.wind).toBe(10);
+  });
+  it('rejects negative amounts and out-of-range probabilities', () => {
+    const [row] = forecastRows([day({precipitation: -1, probability: 110, wind: -2})], [], [], 7, 'kn');
+    expect([row.amount, row.probability, row.wind]).toEqual([null, null, null]);
+  });
+});
+
+describe('shared forecast structure (server markup, not browser acceptance)', () => {
+  const props = {days: [day()], ensemble: [], hours: [], unit: 'kn' as const, horizon: 7 as const, onHorizonChange: () => {}, source: 'Test source'};
+  it('defaults to Premium with one forecast and an accessible table alternative', () => {
+    const markup = renderToStaticMarkup(createElement(ForecastWorkspace, props));
+    expect(markup).toContain('Die nächsten 7 Tage');
+    expect(markup.match(/data-mid-recoding-forecast=/g)).toHaveLength(1);
+    expect(markup).toContain('Werte als Tabelle');
+    expect(markup).toContain('scope="col"');
+    expect(markup).not.toContain('Profi-Informationen');
+    expect(markup).not.toContain('Übersicht</button>');
+    expect(markup).not.toContain('Diagramme</button>');
+  });
+  it('adds professional context without duplicating the forecast', () => {
+    const markup = renderToStaticMarkup(createElement(ForecastWorkspace, {...props, experience: 'pro'}));
+    expect(markup).toContain('Profi-Informationen');
+    expect(markup.match(/data-mid-recoding-forecast=/g)).toHaveLength(1);
+    expect(markup).toContain('keine Trefferwahrscheinlichkeit');
+  });
+  it('exposes loading and unavailable states without invented zero weather', () => {
+    const markup = renderToStaticMarkup(createElement(ForecastWorkspace, {...props, days: [], loading: true}));
+    expect(markup).toContain('Prognose wird geladen');
+    expect(markup).not.toContain('<tbody>');
+  });
+  it('uses named radio choices for the single experience preference', () => {
+    const markup = renderToStaticMarkup(createElement(ExperienceSettings, {value: 'premium', onChange: () => {}}));
+    expect(markup).toContain('type="radio"');
+    const selected = [...markup.matchAll(/<input\b[^>]*>/g)].filter(match => /\bchecked(?:[=\s>])/.test(match[0]));
+    expect(selected).toHaveLength(1);
+    expect(selected[0][0]).toContain('value="premium"');
+    expect(markup).toContain('Profi-Ansicht');
+  });
+});

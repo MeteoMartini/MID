@@ -34,9 +34,18 @@ for(const token of [
  'profileXForEpoch(point.epoch)',
  'data-mid-skybar="profile"',
  'className={\`cloud-opacity-band ${row.className}\`}',
- 'x1={selectedVisualPoint.x} x2={selectedVisualPoint.x} y1={skyBandTop}',
- '<DwdPrecipitationTypeDisclosure location={location} enabled={showDwdPrecipitationTypeRadar}/>'
+ 'x1={selectedVisualPoint.x} x2={selectedVisualPoint.x} y1={skyBandTop}'
 ])assert.ok(cockpit.includes(token),'WE Heute Vertragsbestandteil fehlt: '+token);
+
+// Product decision 20.12.2026: remove the cloud/precipitation-type image from
+// Ab jetzt in both navigation implementations, including its obsolete toggle.
+// Keep the scientific 24h/90min, NoData, original product and zoom tests intact.
+const [shortTerm,app]=await Promise.all([
+ readFile(new URL('../src/ShortTermForecast.tsx',import.meta.url),'utf8'),
+ readFile(new URL('../src/App.tsx',import.meta.url),'utf8')
+]);
+for(const source of [cockpit,shortTerm])assert.ok(!source.includes('<DwdPrecipitationTypeDisclosure'),'Ab jetzt darf das entfernte Originalbild nicht mehr einbinden');
+assert.ok(!app.includes('settings-toggle-card dwd-precip-type-radar-setting'),'Die unbenutzte Bildoption darf nicht in den Einstellungen bleiben');
 
 for(const token of [
  'const selectedNow90Point=now90.find(point=>point.id===now90ExpandedId)??null',

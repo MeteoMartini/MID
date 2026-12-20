@@ -1,0 +1,71 @@
+import type {Day, EnsembleDay, Hour, WindUnit} from '../weather';
+import {dayWeatherCharacter, dailyPrecipitationProbabilityTitle, wind} from '../weather';
+import {dayPeriodHoursForDate} from '../forecastPeriods';
+import {formatWeatherValue, formatWeatherAmount} from '../weatherValueFormat';
+import {sunshineWholeHoursLabel} from '../sunshineDuration';
+import type {SignalPoint, SignalSeries} from '../HorizonSignalChart';
+
+export type ForecastParameter = 'temperature' | 'precipitation' | 'wind' | 'sunshine';
+export type ForecastHorizon = 7 | 14;
+export type Experience = 'premium' | 'pro';
+export const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+const nonnegative = (value: unknown) => finite(value) && value >= 0 ? value : null;
+const temperature = (value: unknown) => finite(value) ? value : null;
+export function forecastDate(date: string, long = false) {
+  return new Intl.DateTimeFormat('de-DE', {weekday: long ? 'long' : 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC'}).format(new Date(date + 'T12:00:00Z'));
+}
+/** A presentation projection of finalized canonical values; no fusion, smoothing or requests. */
+export function forecastRows(days: Day[], ensemble: EnsembleDay[], hours: Hour[], horizon: ForecastHorizon, unit: WindUnit) {
+  const byDate = new Map(ensemble.map(day => [day.date, day]));
+  return days.slice(0, horizon).map(day => {
+    const e = byDate.get(day.date), character = dayWeatherCharacter(day, dayPeriodHoursForDate(day.date, hours));
+    const amount = day.precipitationAvailable === false ? null : nonnegative(day.precipitation);
+    const probability = day.probabilityAvailable !== false && finite(day.probability) && day.probability >= 0 && day.probability <= 100 ? day.probability : null;
+    return {
+      date: day.date, character, day, ensemble: e,
+      min: temperature(day.min), max: temperature(day.max), amount, probability,
+      wind: nonnegative(day.wind), gust: nonnegative(day.gust), sunshine: nonnegative(day.sunshineDuration),
+      labels: {
+        min: formatWeatherValue(day.min, 'temperature', 'overview') + ' °C',
+        max: formatWeatherValue(day.max, 'temperature', 'overview') + ' °C',
+        amount: formatWeatherAmount(amount, 'precipitation'),
+        probability: probability === null ? '–' : formatWeatherValue(probability, 'percent') + ' %',
+        probabilityDescription: dailyPrecipitationProbabilityTitle(day, hours.filter(hour => hour.time.startsWith(day.date))),
+        wind: nonnegative(day.wind) === null ? '–' : wind(day.wind, unit),
+        gust: nonnegative(day.gust) === null ? '–' : wind(day.gust, unit),
+        sunshine: sunshineWholeHoursLabel(nonnegative(day.sunshineDuration)),
+      },
+    };
+  });
+}
+export type ForecastRow = ReturnType<typeof forecastRows>[number];
+
+/** Bounds require actual ensemble population and ordered finite quantiles. Never estimate from lead time. */
+function bounds(e: EnsembleDay | undefined, low: unknown, high: unknown, nonnegativeOnly: boolean) {
+  if (!e || !finite(e.modelCount) || !finite(e.memberCount) || e.modelCount < 1 || e.memberCount < 1 || !finite(low) || !finite(high) || low > high || (nonnegativeOnly && low < 0)) return {};
+  return {low, high};
+}
+export function forecastSeries(rows: ForecastRow[], parameter: ForecastParameter, unit: WindUnit): {series: SignalSeries[]; unit: string; bars: boolean} {
+  const windFactor = unit === 'kmh' ? 1.852 : unit === 'ms' ? .514444 : unit === 'mph' ? 1.15078 : 1;
+  const windLabel = unit === 'kmh' ? 'km/h' : unit === 'ms' ? 'm/s' : unit === 'mph' ? 'mph' : 'kt';
+  function series(id: string, label: string, color: string, value: (row: ForecastRow) => number | null, range?: (row: ForecastRow) => {low?: number; high?: number}, factor = 1): SignalSeries {
+    return {id, label, color, points: rows.map(row => {
+      const mean = value(row), bound = range?.(row) ?? {};
+      const point: SignalPoint = {id: row.date, label: forecastDate(row.date), mean: mean === null ? null : mean * factor};
+      if (finite(bound.low) && finite(bound.high)) {point.low = bound.low * factor; point.high = bound.high * factor;}
+      return point;
+    })};
+  }
+  if (parameter === 'temperature') return {unit: '°C', bars: false, series: [
+    series('max', 'Tageshöchstwert · MID', 'var(--param-temperature-max)', row => row.max, row => bounds(row.ensemble, row.ensemble?.maxLow, row.ensemble?.maxHigh, false)),
+    series('min', 'Tagestiefstwert · MID', 'var(--param-temperature-min)', row => row.min, row => bounds(row.ensemble, row.ensemble?.minLow, row.ensemble?.minHigh, false)),
+  ]};
+  if (parameter === 'precipitation') return {unit: 'mm/Tag', bars: true, series: [
+    series('amount', 'Niederschlagsmenge · Tagesakkumulation', 'var(--param-precipitation)', row => row.amount, row => bounds(row.ensemble, row.ensemble?.precipitationLow, row.ensemble?.precipitationHigh, true)),
+  ]};
+  if (parameter === 'sunshine') return {unit: 'h/Tag', bars: true, series: [series('sun', 'Sonnenscheindauer', 'var(--param-sunshine)', row => row.sunshine === null ? null : row.sunshine / 3600)]};
+  return {unit: windLabel, bars: false, series: [
+    series('wind', 'Wind', 'var(--param-wind)', row => row.wind, row => bounds(row.ensemble, row.ensemble?.windLow, row.ensemble?.windHigh, true), windFactor),
+    series('gust', 'Böen', 'var(--param-gust)', row => row.gust, row => bounds(row.ensemble, row.ensemble?.gustLow, row.ensemble?.gustHigh, true), windFactor),
+  ]};
+}
