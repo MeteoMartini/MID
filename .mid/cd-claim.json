@@ -1,0 +1,17 @@
+{
+  "schema": "mid.atomic-claim-record.v2",
+  "repository": "MeteoMartini/MID",
+  "scope": {
+    "kind": "installer-dispatch",
+    "pr": 1272,
+    "version": "0.9.85.641",
+    "epochSha": "c442a3152b907fe03c490e1a57c3dcf161b15a19",
+    "baseSha": "c442a3152b907fe03c490e1a57c3dcf161b15a19",
+    "headSha": "c011df4635ee89fd6b5981b522aba06036d718da",
+    "round": 0
+  },
+  "ref": "refs/tags/mid-cd-claims/installer-dispatch/4df3f96c4cd4dcc306dc119bfea1d483c9064ab9a947f4f76858e4e6b63660f5",
+  "owner": "installer-dispatch:50602893642:1:50601980873",
+  "actionAuthorized": false,
+  "releaseAuthorized": false
+}
