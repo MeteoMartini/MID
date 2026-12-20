@@ -245,7 +245,7 @@ function historicalDisplaySource(name,source){
   source=source.replace(current,historical);
  }
  if(name==='Widget'){
-  const dailyAmountCurrent="<DailyPrecipitationValue compact date={d.date} location={loc} timeZone={timezone} point={d.precipitationAvailable===false?NaN:d.precipitation} evidence={ensemble.find(row=>row.date===d.date)?.precipitationRange} fallbackLabel={precipitationAmountLabel(d)}><Droplets size={12}/></DailyPrecipitationValue>",dailyAmountPrevious="<b><Droplets size={12}/>{precipitationAmountLabel(d)}</b>";
+  const dailyAmountCurrent="<DailyPrecipitationValue compact date={d.date} location={loc} timeZone={timezone} point={d.precipitationAvailable===false?NaN:d.precipitation} snowfall={d.snowfall} evidence={ensemble.find(row=>row.date===d.date)?.precipitationRange} fallbackLabel={precipitationAmountLabel(d)}><Droplets size={12}/></DailyPrecipitationValue>",dailyAmountPrevious="<b><Droplets size={12}/>{precipitationAmountLabel(d)}</b>";
   assert.equal(source.split(dailyAmountCurrent).length,2,"Reviewed daily amount consumer must occur once");source=source.replace(dailyAmountCurrent,dailyAmountPrevious);
   const badgeThemeProp=" temperatureBadgeTheme={dark?'dark':'light'}";
   assert.equal(source.split(badgeThemeProp).length,2,'Reviewed explicit curve badge theme must occur once');source=source.replace(badgeThemeProp,'');
