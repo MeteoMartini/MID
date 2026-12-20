@@ -16,6 +16,18 @@ const output=resolve(process.env.MID_PREMIUM_QA_OUTPUT||join(root,'../premium-qa
 const css=[...readFileSync(join(root,'src/main.tsx'),'utf8').matchAll(/^import '\.\/(.*\.css)';/gm)].map(match=>`import '/src/${match[1]}';`).join('\n');
 const sourceDigest=()=>{const hash=createHash('sha256');for(const file of ['src/App.tsx','src/ForecastCockpit.tsx','src/HorizonSignalChart.tsx','src/DailyPrecipitationValue.tsx','src/dailyPrecipitationDisplay.ts','src/adaptivePrecipitationRanges.ts','src/FourteenDayDevelopment.tsx','src/design-recoding/ForecastWorkspace.tsx','src/design-recoding/forecastModel.ts','src/design-recoding/DesignSystem.module.css','src/design-recoding/ExperienceSettings.tsx','src/design-recoding/ExperienceSettings.module.css','src/midPresentation.css','vite.config.ts']){hash.update(file);hash.update(readFileSync(join(root,file)));}return hash.digest('hex');};
 const initialSourceDigest=sourceDigest();
+const navigationContrast=workspace=>workspace.locator('[data-mid-chart-navigation] button').evaluateAll(nodes=>{
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=1;const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ const rgba=color=>{ctx.clearRect(0,0,1,1);ctx.fillStyle=color;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data]};
+ const luminance=rgb=>rgb.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,index)=>sum+v*[.2126,.7152,.0722][index],0);
+ return nodes.map(node=>{
+  const layers=[];let opacity=1;
+  for(let parent=node;parent;parent=parent.parentElement){const style=getComputedStyle(parent);opacity*=Number(style.opacity);if(style.filter!=='none'||style.mixBlendMode!=='normal')throw Error('Unsupported filtered navigation text');const layer=rgba(style.backgroundColor);if(style.backgroundImage!=='none')throw Error('Navigation contrast requires its actual solid surface');layers.push(layer);if(layer[3]===255)break;}
+  let background=[255,255,255];for(const layer of layers.reverse()){const alpha=layer[3]/255;background=background.map((value,index)=>layer[index]*alpha+value*(1-alpha));}
+  const color=rgba(getComputedStyle(node).color),alpha=color[3]/255*opacity,foreground=background.map((value,index)=>color[index]*alpha+value*(1-alpha));
+  const values=[luminance(foreground),luminance(background)].sort((a,b)=>a-b);return{text:node.textContent,ratio:(values[1]+.05)/(values[0]+.05)};
+ });
+});
 const fixtureId=join(root,'src/__premium_forecast_qa.tsx');
 const fixture=`import React from 'react';import{createRoot}from'react-dom/client';import{ForecastCockpit}from'/src/ForecastCockpit.tsx';import{ExperienceSettings}from'/src/design-recoding/ExperienceSettings.tsx';${css}
 const dates=Array.from({length:14},(_,i)=>new Date(Date.UTC(2026,11,20+i)).toISOString().slice(0,10));
@@ -39,18 +51,26 @@ try{for(const width of (legacyMatrix?[320,390,402,844,1024,1440]:[320,390,768,84
   for(const horizon of [7,14]){
    await page.getByRole('navigation',{name:'Testnavigation'}).getByRole('button',{name:horizon+' Tage',exact:true}).click();
    const workspace=page.locator('[data-mid-recoding-forecast]');await page.getByRole('heading',{name:'Die nächsten '+horizon+' Tage',exact:true}).waitFor();
+   const charts=workspace.locator('[data-mid-forecast-chart]');assert.equal(await charts.count(),5,'All original daily diagrams remain on the same page');
+   const contrast=await navigationContrast(workspace);assert.equal(contrast.length,5);for(const item of contrast)assert.ok(item.ratio>=4.5,JSON.stringify({width,theme,text:item.text,ratio:item.ratio}));
+   for(const name of ['temperature','precipitation','probability','wind','sunshine'])assert.equal(await workspace.locator(`[data-mid-forecast-chart="${name}"]`).isVisible(),true,`${name} must not require another view or Pro`);
+   assert.equal(await workspace.locator('.mid-we-seven-switch,.mid-we-fourteen-switch').count(),0,'No duplicate overview/chart/table switch');
       const rows=workspace.locator('button').filter({has:page.locator('svg.lucide-chevron-down')});
    assert.equal(await rows.count(),horizon);assert.equal(await workspace.locator('h3').filter({hasText:'Sonntag, 20.12.'}).count(),0);
    const geom=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));assert.ok(geom.scroll<=geom.width+1,`${width}/${theme}/${profile}/${horizon}: page overflow ${geom.scroll}`);
    const first=rows.first();await first.click();assert.equal(await first.getAttribute('aria-expanded'),'true');
    if(horizon===7)assert.equal(await page.getByRole('region',{name:'Stundenprofil'}).count(),1);
    await first.click();assert.equal(await first.getAttribute('aria-expanded'),'false');
-   await workspace.getByRole('button',{name:'Niederschlag',exact:true}).click();assert.equal(await workspace.locator('button[aria-pressed="true"]').count(),1);
+   await workspace.getByRole('button',{name:'Niederschlag',exact:true}).click();assert.equal(await workspace.locator('[data-mid-chart-navigation] button[aria-current="true"]').count(),1);
+   assert.equal(await workspace.getByRole('region',{name:'Niederschlag im Zeitverlauf',exact:true}).evaluate(node=>node===document.activeElement),true,'Chart navigation moves keyboard focus to the retained plot');
+   assert.equal(await charts.count(),5,'Jump navigation never replaces or hides the other plots');
    await workspace.getByRole('button',{name:'Temperatur',exact:true}).click();
    await workspace.getByText('Werte als Tabelle',{exact:true}).click();const table=workspace.getByRole('table');assert.equal(await table.locator('tbody tr').count(),horizon);
    await table.locator('tbody button').last().click();assert.equal(await page.locator('[tabindex="-1"]:focus').count(),1);
    await workspace.getByText('Werte als Tabelle',{exact:true}).click();await rows.last().click();
-   if(profile==='Profi-Ansicht'){await workspace.getByRole('button',{name:'Modellanalyse öffnen'}).click();await workspace.getByRole('button',{name:'Modellanalyse schließen'}).click();}
+   await workspace.getByRole('button',{name:'Weitere Diagramme öffnen'}).click();assert.equal(await workspace.getByRole('button',{name:'Weitere Diagramme schließen'}).getAttribute('aria-expanded'),'true');
+   if(horizon===7)assert.equal(await workspace.locator('.seven-day-curve-overview').count(),1,'Original hourly diagram remains reachable in both detail levels');
+   await workspace.getByRole('button',{name:'Weitere Diagramme schließen'}).click();
    if(!legacyMatrix)await page.screenshot({path:join(output,`forecast-${width}-${theme}-${profile==='Kompakt'?'compact':'pro'}-${horizon}.png`),fullPage:true});
    if(!legacyMatrix&&horizon===7){
     await workspace.getByRole('button',{name:'Niederschlag',exact:true}).click();
@@ -58,13 +78,13 @@ try{for(const width of (legacyMatrix?[320,390,402,844,1024,1440]:[320,390,768,84
     await page.getByRole('navigation',{name:'Testnavigation'}).getByRole('button',{name:'14 Tage',exact:true}).click();
     const shared=page.locator('[data-mid-recoding-forecast]');await page.getByRole('heading',{name:'Die nächsten 14 Tage',exact:true}).waitFor();
     assert.equal(await shared.locator('[data-mid-forecast-day-row]').nth(1).getAttribute('aria-expanded'),'true','7/14 retains the actual expanded date');
-    assert.equal(await shared.getByRole('button',{name:'Niederschlag',exact:true}).getAttribute('aria-pressed'),'true','7/14 retains the parameter');
-    await shared.locator('[data-signal-series="amount"] [role="button"]').nth(1).click();assert.match(await shared.locator('[data-horizon-signal] [role="status"]').innerText(),/5–10 mm.*keine Unsicherheitsgrenzen/s);
+    assert.equal(await shared.getByRole('button',{name:'Niederschlag',exact:true}).getAttribute('aria-current'),'true','7/14 retains chart navigation');
+    await shared.locator('[data-signal-series="amount"] [role="button"]').nth(1).click();assert.match(await shared.locator('[data-mid-forecast-chart="precipitation"] [role="status"]').innerText(),/ca\. 6 mm.*Punktprognose.*keine Unsicherheitsgrenzen/s);
     await page.locator('#qa-context').click();await page.waitForFunction(()=>!document.querySelector('[data-mid-forecast-day-row][aria-expanded="true"]'));
     await page.locator('#qa-context').click();await page.getByRole('navigation',{name:'Testnavigation'}).getByRole('button',{name:'7 Tage',exact:true}).click();await page.getByRole('heading',{name:'Die nächsten 7 Tage',exact:true}).waitFor();
     await workspace.getByRole('button',{name:'Temperatur',exact:true}).click();controlTransitions++;
    }
-   results.push({width,theme,profile,horizon,unit,pageOverflow:false});count++;console.log('Verified forecast context '+count+': '+width+'/'+theme+'/'+profile+'/'+unit+'/'+horizon);
+   results.push({width,theme,profile,horizon,unit,pageOverflow:false,minimumNavigationContrast:Math.min(...contrast.map(item=>item.ratio))});count++;console.log('Verified forecast context '+count+': '+width+'/'+theme+'/'+profile+'/'+unit+'/'+horizon);
   }
  }
  assert.deepEqual(errors,[],`${width}/${theme}: runtime errors`);await context.close();
@@ -76,17 +96,19 @@ for(const theme of (legacyMatrix?[]:['light','dark'])){
  const workspace=page.locator('[data-mid-recoding-forecast]');
  const geometry=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));
  assert.ok(geometry.scroll<=geometry.width+1,`200% text/${theme}: page overflow ${geometry.scroll}`);
- const controls=await workspace.locator('button[aria-pressed]').evaluateAll(nodes=>nodes.map(node=>({text:node.textContent,width:node.clientWidth,scroll:node.scrollWidth,box:node.getBoundingClientRect().toJSON()})));
+ const controls=await workspace.locator('[data-mid-chart-navigation] button').evaluateAll(nodes=>nodes.map(node=>({text:node.textContent,width:node.clientWidth,scroll:node.scrollWidth,box:node.getBoundingClientRect().toJSON()})));assert.equal(controls.length,5,'All chart jump controls are measured at 200%');
  for(const control of controls)assert.ok(control.scroll<=control.width+1,`200% ${theme}: clipped parameter ${control.text}`);
- const dates=await workspace.locator('svg .month-label').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
- for(let index=1;index<dates.length;index++)assert.ok(dates[index-1].right<=dates[index].left+1,`200% ${theme}: chart date labels overlap`);
+ for(const chart of await workspace.locator('[data-mid-forecast-chart]').all()){
+  const dates=await chart.locator('svg .month-label').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
+  for(let index=1;index<dates.length;index++)assert.ok(dates[index-1].right<=dates[index].left+1,`200% ${theme}: chart date labels overlap`);
+ }
 
  await workspace.getByRole('button',{name:'Temperatur',exact:true}).focus();await page.keyboard.press('Tab');assert.ok(await page.locator(':focus-visible').count()>0);
  await page.screenshot({path:join(output,`forecast-390-${theme}-200-percent-text.png`),fullPage:true});
  results.push({width:390,theme,textScale:'200%',pageOverflow:false});count++;await context.close();
 }
 if(!legacyMatrix)for(const theme of ['light','dark']){
- const context=await browser.newContext({viewport:{width:390,height:900},colorScheme:theme});await context.route('**/*',route=>new URL(route.request().url()).origin===new URL(url).origin?route.continue():route.abort());const page=await context.newPage();await page.goto(url+'?missingCanonical=1');await page.locator('[data-mid-recoding-forecast]').waitFor();await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);await page.getByRole('navigation',{name:'Testnavigation'}).getByRole('button',{name:'14 Tage',exact:true}).click();const ws=page.locator('[data-mid-recoding-forecast]');await page.getByRole('heading',{name:'Die nächsten 14 Tage',exact:true}).waitFor();const fallback=ws.locator('[data-mid-forecast-day-row]').last();assert.equal(await ws.locator('[data-mid-forecast-day-row]').count(),14);assert.match(await fallback.innerText(),/Ensemble-Mittel/);await ws.getByRole('button',{name:'Niederschlag',exact:true}).click();await ws.locator('[data-signal-series="amount"] [role="button"]').last().click();assert.match(await ws.locator('[data-horizon-signal] [role="status"]').innerText(),/Ensemble-Mittel \(MID-Punktprognose fehlt\)/);fallbackResults.push({theme,canonicalDayAbsent:true,ensembleBasisExplicit:true});await context.close();
+ const context=await browser.newContext({viewport:{width:390,height:900},colorScheme:theme});await context.route('**/*',route=>new URL(route.request().url()).origin===new URL(url).origin?route.continue():route.abort());const page=await context.newPage();await page.goto(url+'?missingCanonical=1');await page.locator('[data-mid-recoding-forecast]').waitFor();await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);await page.getByRole('navigation',{name:'Testnavigation'}).getByRole('button',{name:'14 Tage',exact:true}).click();const ws=page.locator('[data-mid-recoding-forecast]');await page.getByRole('heading',{name:'Die nächsten 14 Tage',exact:true}).waitFor();const fallback=ws.locator('[data-mid-forecast-day-row]').last();assert.equal(await ws.locator('[data-mid-forecast-day-row]').count(),14);assert.match(await fallback.innerText(),/Ensemble-Mittel/);await ws.getByRole('button',{name:'Niederschlag',exact:true}).click();await ws.locator('[data-signal-series="amount"] [role="button"]').last().click();assert.match(await ws.locator('[data-mid-forecast-chart="precipitation"] [role="status"]').innerText(),/Ensemble-Mittel \(MID-Punktprognose fehlt\)/);fallbackResults.push({theme,canonicalDayAbsent:true,ensembleBasisExplicit:true});await context.close();
 }
 assert.equal(sourceDigest(),initialSourceDigest,'Forecast source changed during browser acceptance');
 if(legacyMatrix)assert.equal(count,96,'All existing viewport/theme/wind-unit contexts must execute');

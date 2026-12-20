@@ -16,7 +16,7 @@ function rows(date:string, evidence?:AprQualifiedDistribution) {
 describe('redesign shares qualified horizon precipitation semantics',()=>{
  it('does not turn model counts or legacy bounds into admitted precipitation bands',()=>{
   const data=rows('2027-01-09');const p=forecastSeries(data,'precipitation','kn').series[0].points[0];
-  expect(data[0].labels.amount).toBe('3–5 mm');expect(p.mean).toBe(3);expect(p.low).toBeUndefined();expect(p.q25).toBeUndefined();
+  expect(data[0].labels.amount).toBe('ca. 3 mm');expect(p.mean).toBe(3);expect(p.low).toBeUndefined();expect(p.q25).toBeUndefined();
  });
  it.each(['2027-01-02','2027-01-03','2027-01-08','2027-01-09','2027-01-15'])('keeps chart and labels in the same admitted horizon at %s',date=>{
   const data=rows(date,fixture(date)),p=forecastSeries(data,'precipitation','kn').series[0].points[0];
@@ -28,7 +28,7 @@ describe('redesign shares qualified horizon precipitation semantics',()=>{
   const e=fixture('2027-01-09');
   for(const bad of [{...e,window:{...e.window,locationKey:'50,8'}},{...e,window:{...e.window,parameter:'snowfall',unit:'cm'}},{...e,window:{...e.window,endEpoch:e.window.endEpoch+3600000}},{...e,sourceKind:'estimated-spread'}]){
    const data=rows('2027-01-09',bad as AprQualifiedDistribution),p=forecastSeries(data,'precipitation','kn').series[0].points[0];
-   expect(data[0].labels.amount).toBe('3–5 mm');expect(p.mean).toBe(3);expect(p.low).toBeUndefined();expect(p.q25).toBeUndefined();
+   expect(data[0].labels.amount).toBe('ca. 3 mm');expect(p.mean).toBe(3);expect(p.low).toBeUndefined();expect(p.q25).toBeUndefined();
   }
   const data=rows('2027-01-09',{...e,provenance:{...e.provenance,qualifiedAtEpoch:now+1}});expect(data[0].precipitationDisplay.kind).toBe('single');
  });

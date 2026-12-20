@@ -35,9 +35,9 @@ try{for(const width of [320,390,844,1440])for(const theme of ['light','dark'])fo
  const controls=kind.startsWith('fourteen')?await assertFourteenReflow(page,{width,theme,scale,kind}):undefined;
  const values=await page.locator('[data-mid-precipitation-display]').evaluateAll(nodes=>nodes.map(el=>{const r=el.getBoundingClientRect();return {kind:el.dataset.midPrecipitationDisplay,text:el.textContent,label:el.getAttribute('aria-label'),scroll:el.scrollWidth,client:el.clientWidth,x:r.x,right:r.right,width:r.width};}));
  assert.equal(values.length,4);assert.deepEqual(values.map(x=>x.kind),['single','core','outer','unavailable']);
- assert.ok(values[0].text.includes('3–5 mm'),JSON.stringify({width,theme,scale,kind,values}));assert.ok(values[1].text.includes('3–5 mm'));assert.ok(values[2].text.includes('3–5 mm'));assert.ok(values.slice(0,3).every(v=>v.label.includes('Mengenklasse: 3 bis unter 5 mm')&&v.label.includes('keine Unsicherheitsgrenzen')));assert.ok(values[3].text.includes('–'));
+ assert.ok(values[0].text.includes('ca. 3 mm'),JSON.stringify({width,theme,scale,kind,values}));assert.ok(values[1].text.includes('ca. 3 mm'));assert.ok(values[2].text.includes('ca. 3 mm'));assert.ok(values.slice(0,3).every(v=>v.label.includes('Punktprognose ca. 3 mm; nur für die Anzeige gerundet')&&v.label.includes('keine Unsicherheitsgrenzen')));assert.ok(values[3].text.includes('–'));
  assert.ok(values[1].label.includes('Best Match 3 mm'));assert.ok(values[2].label.includes('60 mm'));assert.ok(!values[3].text.includes('0 mm'));
- if(kind.startsWith('fourteen'))for(const v of values)assert.ok(v.text.includes('70 %')&&v.label.includes('Niederschlagswahrscheinlichkeit 70 %'));
+ if(kind.startsWith('fourteen'))for(const v of values)assert.ok(v.text.includes('70\u00a0%')&&v.label.includes('Niederschlagswahrscheinlichkeit 70 %'));
  assert.deepEqual(errors,[]);
  const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
  assert.equal(overflow,false,JSON.stringify({width,theme,scale,kind,values,reason:'page overflow'}));

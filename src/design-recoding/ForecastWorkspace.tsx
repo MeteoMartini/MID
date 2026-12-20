@@ -1,5 +1,5 @@
 import {useEffect, useId, useMemo, useRef, useState, type ReactNode} from 'react';
-import {ChevronDown, Droplets, Sun, Thermometer, Wind} from 'lucide-react';
+import {ChevronDown, Droplets, Percent, Sun, Thermometer, Wind} from 'lucide-react';
 import {DailyPrecipitationValue} from '../DailyPrecipitationValue';
 import {dwdWindWarningLevelKt} from '../dwdWarnings';
 import {formatUvi} from '../format';
@@ -27,6 +27,7 @@ type Props = {
 const parameters = [
   {id: 'temperature', label: 'Temperatur', icon: Thermometer},
   {id: 'precipitation', label: 'Niederschlag', icon: Droplets},
+  {id: 'probability', label: 'Wahrscheinlichkeit', icon: Percent},
   {id: 'wind', label: 'Wind & Böen', icon: Wind},
   {id: 'sunshine', label: 'Sonne', icon: Sun},
 ] as const;
@@ -44,10 +45,19 @@ export function ForecastWorkspace({forecastContext, days, ensemble, hours, unit,
   const previousContext = useRef(contextKey);
   const id = useId();
   const rows = useMemo(() => forecastRows(days, ensemble, hours, horizon, unit, forecastContext), [days, ensemble, hours, horizon, unit, forecastContext]);
-  const chart = useMemo(() => {const result=forecastSeries(rows,parameter,unit);if(ecmwfTemperatureColors&&parameter==='temperature')for(const series of result.series)for(const point of series.points)if(point.mean!==null)point.color=ecmwfTemperatureColor(point.mean);return result;}, [rows, parameter, unit,ecmwfTemperatureColors]);
+  const charts = useMemo(() => parameters.map(item => {
+    const result = forecastSeries(rows, item.id, unit);
+    if (ecmwfTemperatureColors && item.id === 'temperature') for (const series of result.series) for (const point of series.points) if (point.mean !== null) point.color = ecmwfTemperatureColor(point.mean);
+    return {...item, ...result};
+  }), [rows, unit, ecmwfTemperatureColors]);
   const extrema = rows.flatMap(row => [row.min, row.max]).filter((value): value is number => value !== null);
   const low = extrema.length ? Math.min(...extrema) : 0, span = extrema.length ? Math.max(1, Math.max(...extrema) - low) : 1;
-  const active = parameters.find(item => item.id === parameter)!;
+  const showChart = (value: ForecastParameter) => {
+    setParameter(value);
+    const chart = document.getElementById(id + '-chart-' + value);
+    chart?.focus({preventScroll: true});
+    chart?.scrollIntoView({block: 'start'});
+  };
   const toggleDay = (date: string) => {onSelectDay?.(date); setExpanded(current => current === date ? null : date);};
   useEffect(() => {if (previousContext.current === contextKey) return; previousContext.current = contextKey; setExpanded(null); setAnalysisOpen(false); pendingFocus.current = null;}, [contextKey]);
   useEffect(() => {setAnalysisOpen(false);}, [experience]);
@@ -69,11 +79,17 @@ export function ForecastWorkspace({forecastContext, days, ensemble, hours, unit,
     {error && <p className={ui.status} role="status">Zusatzdaten nicht verfügbar: {error}</p>}
     {!rows.length ? <p role="status">{loading ? 'Prognose wird geladen …' : 'Keine Prognosedaten verfügbar.'}</p> : <>
       <div className={ui.chartPanel}><div className={ui.chartHeading}><h3>Der Verlauf im Blick</h3><span>{forecastDate(rows[0].date)} – {forecastDate(rows[rows.length-1].date)}</span></div>
-      <div className={ui.parameters} role="group" aria-label="Diagrammparameter">
-        {parameters.map(item => <button key={item.id} type="button" aria-pressed={item.id === parameter} onClick={() => setParameter(item.id)}><item.icon size={17} aria-hidden="true"/>{item.label}</button>)}
+      <div className={ui.parameters} role="group" aria-label="Zu einem Diagramm springen" data-mid-chart-navigation="true">
+        <span className={ui.navigationLabel}>Direkt zu</span>
+        {parameters.map(item => <button key={item.id} type="button" aria-current={item.id === parameter ? 'true' : undefined} aria-controls={id + '-chart-' + item.id} onClick={() => showChart(item.id)}><item.icon size={17} aria-hidden="true"/>{item.label}</button>)}
       </div>
-      <div className={ui.chart} role="region" aria-label={active.label + ' im Zeitverlauf'}>
-        <HorizonSignalChart series={chart.series} unit={chart.unit} bars={chart.bars} connectDaily={!chart.bars} zero={parameter !== 'temperature'} label={`${horizon} Tage ${active.label}. Fehlende Werte bleiben Lücken; Spannen nur aus vorhandenen Ensembles.`} formatValue={parameter === 'sunshine' ? undefined : value => parameter === 'precipitation' ? formatWeatherValue(value, 'precipitation') : formatWeatherValue(value, parameter === 'temperature' ? 'temperature' : 'windSpeed', 'overview')}/>
+      <div className={ui.chartGrid}>
+        {charts.map(chart => <section key={chart.id} className={ui.chartCard} data-mid-forecast-chart={chart.id}>
+          <div className={ui.chartCardHeading}><h4>{chart.label}</h4><span>{chart.unit}</span></div>
+          <div id={id + '-chart-' + chart.id} className={ui.chart} role="region" aria-label={chart.label + ' im Zeitverlauf'} tabIndex={-1}>
+            <HorizonSignalChart series={chart.series} unit={chart.unit} bars={chart.bars} connectDaily={!chart.bars} zero={chart.id !== 'temperature'} label={`${horizon} Tage ${chart.label}. Fehlende Werte bleiben Lücken; Menge und Wahrscheinlichkeit sind getrennte Größen.`} formatValue={chart.id === 'sunshine' ? undefined : value => formatWeatherValue(value, chart.id === 'precipitation' ? 'precipitation' : chart.id === 'probability' ? 'percent' : chart.id === 'temperature' ? 'temperature' : 'windSpeed', 'overview')}/>
+          </div>
+        </section>)}
       </div>
       </div>
       <div className={ui.listHeading}><h3>Tag für Tag</h3><span>Antippen für Details</span></div>
@@ -114,9 +130,11 @@ export function ForecastWorkspace({forecastContext, days, ensemble, hours, unit,
           </table>
         </div>
       </details>
-      {experience === 'pro' && <section className={ui.professional} aria-label="Profi-Informationen"><div><p className={ui.eyebrow}>Profi-Ansicht</p><h3>Modelle & Datenherkunft</h3></div><p>Die Linien zeigen verfügbare Tageswerte. Ersatzwerte ohne MID-Punktprognose sind als Ensemble-Mittel gekennzeichnet. P10–P90 beschreibt vorhandene Ensemblewerte und ist keine Trefferwahrscheinlichkeit der Punktprognose.</p>
-        {renderProfessionalAnalysis && <><button type="button" className={ui.action} aria-expanded={analysisOpen} onClick={() => setAnalysisOpen(value => !value)}>{analysisOpen ? 'Modellanalyse schließen' : 'Modellanalyse öffnen'}</button>{analysisOpen && renderProfessionalAnalysis()}</>}
+      {renderProfessionalAnalysis && <section className={ui.professional} aria-label="Weitere Diagramme"><h3>{horizon === 7 ? 'Stundenverlauf' : 'Ensemble-Diagramme'}</h3>
+        <button type="button" className={ui.action} aria-expanded={analysisOpen} aria-controls={analysisOpen ? id + '-additional-charts' : undefined} onClick={() => setAnalysisOpen(value => !value)}>{analysisOpen ? 'Weitere Diagramme schließen' : 'Weitere Diagramme öffnen'}</button>
+        {analysisOpen && <div id={id + '-additional-charts'}>{renderProfessionalAnalysis()}</div>}
       </section>}
+      {experience === 'pro' && <section className={ui.professional} aria-label="Profi-Informationen"><div><p className={ui.eyebrow}>Profi-Ansicht</p><h3>Modelle & Datenherkunft</h3></div><p>Die Linien zeigen verfügbare Tageswerte. Ersatzwerte ohne MID-Punktprognose sind als Ensemble-Mittel gekennzeichnet. P10–P90 beschreibt vorhandene Ensemblewerte und ist keine Trefferwahrscheinlichkeit der Punktprognose.</p></section>}
     </>}
     <footer className={ui.source}>{source}</footer>
   </section>;

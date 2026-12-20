@@ -647,7 +647,7 @@ function SevenDayBand({days,ensemble,hours,warningEnsemble,minutes15,climate,uni
    <Suspense fallback={null}><ForecastRangeGuide day={ensemble.find(item=>item.date===date)} days={ensemble.slice(0,7)} temperature={days.find(item=>item.date===date)?.max??NaN} temperatures={days.slice(0,7).map(day=>day.max)} compact unit={unit}/></Suspense>
    {hourlyDetail??<p role="status">Für diesen Tag liegt derzeit kein vollständiges Stundenprofil vor. Die verfügbaren Ensemble-Spannen stehen oben.</p>}
   </>}
-  renderProfessionalAnalysis={()=><SevenDayCurveOverview days={days.slice(0,7)} hours={hours} ensemble={ensemble} warningEnsemble={warningEnsemble} location={location} timezone={timezone} selectedDate={selectedDate} onSelectedDate={date=>{onSelectedDate(date);workspaceControls.onExpandedDateChange(date)}} skybarDisplayMode={skybarDisplayMode} ecmwfTemperatureColors={ecmwfTemperatureColors}/>}
+  renderProfessionalAnalysis={()=><SevenDayCurveOverview days={days.slice(0,7)} hours={hours} ensemble={ensemble} warningEnsemble={warningEnsemble} location={location} timezone={timezone} selectedDate={selectedDate} onSelectedDate={date=>{onSelectedDate(date);workspaceControls.onExpandedDateChange(date)}} skybarDisplayMode={skybarDisplayMode} ecmwfTemperatureColors={ecmwfTemperatureColors} unit={unit}/>}
   {...workspaceControls}/></Suspense>;
 }
 
