@@ -1,3 +1,9 @@
+# MID v0.9.85.644 · Revisions-Python im Container zuverlässig starten
+
+- Tatsächliche Stable .643: e46ddc9293a06766f54cf05ebf53fac6d7eb0324 / Tree91ea6a8bbc6816e149f5ae851b38ce9b388f45d9; Installer50621712547/1 und Katalog489987549 vollständig. Abschluss und Originalidentitäten: https://github.com/MeteoMartini/MID/pull/1275#issuecomment-7886431812.
+- P0 #1273: tatsächliche Revision50623051308/1 scheitert im optionalen setup-python-Pip-Cache (Host-Launcher ENOENT), während der zuvor qualifizierte Modulpfad funktioniert. Cache entfernen und Native-/Produktions-Setup-Parität prüfen; alle ursprünglichen Anforderungen und Gates erhalten. Erst nach tatsächlicher erfolgreicher korrigierter Revision schließen.
+- Einziger nächster App-Train ist dieses kleine Ursachenpaket. Radar d328075 und Design1274 gesichert/eingefroren außerhalb Queue; Data20-Profilfreigabe separat ausstehend; iOS bis offiziellem Release sekundär. Historische Details nachfolgend bleiben erhalten.
+
 # MID v0.9.85.643 · Revisionsbrowser ohne wiederkehrende Systeminstallation
 
 - Main=mid-stable0.9.85.642 a9335df0571db46671ca899e008b285722ca87bd / Tree0fbdc72e526bbece01019ec036f2ccfa118a5f4a. Source50601980873/1 undInstaller50603012744/1SUCCESS, Katalog489853220 veröffentlicht20.12.08:57:11Z. Donor1255 nach tatsächlichemZwei-Blob-Transfer geschlossen(Kommentar7885608675).

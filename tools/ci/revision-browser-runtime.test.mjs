@@ -25,3 +25,28 @@ test('native qualifier is selected by every exact changed runtime input and no u
 });
 
 test('container Git ownership trusts only the pinned current workspace, never all repositories',()=>{for(const p of ['.github/workflows/mid-code-revision.yml','.github/workflows/unit-coverage.yml']){const s=read(p);assert.ok(s.includes('test "$(pwd -P)" = "$GITHUB_WORKSPACE"'));assert.ok(s.includes('git config --global --add safe.directory "$GITHUB_WORKSPACE"'));assert.doesNotMatch(s,/safe\.directory[^\n]*["']\*["']/);}});
+
+function revisionPythonStep(section){
+ const value=section.match(/uses: actions\/setup-python@[^\n]+\n        with:\n(?:          [^\n]+\n)+/)?.[0];
+ assert.ok(value,'native Python setup must exist');
+ return value;
+}
+function requireRevisionPythonParity(matrix,probe){
+ const actual=revisionPythonStep(matrix),qualified=revisionPythonStep(probe);
+ assert.equal(actual,qualified,'production and native qualifier Python setup must be identical');
+ assert.doesNotMatch(actual,/\n\s+cache(?:-dependency-path)?:/,'container setup must not execute a host-shebang pip cache launcher');
+ for(const section of [matrix,probe])assert.ok(section.includes('python -m pip install --disable-pip-version-check -r tools/ruc/requirements-pages.txt'),'original RUC dependencies and module-mode pip remain mandatory');
+}
+test('production and native qualifier share uncached setup and real module-mode pip',()=>{
+ const matrix=read('.github/workflows/mid-code-revision.yml').split('  revision_regressions:')[1].split('  ci:')[0];
+ const probe=read('.github/workflows/unit-coverage.yml').split('  revision-browser-runtime:')[1].split('  git-native-shadow-consumer:')[0];
+ requireRevisionPythonParity(matrix,probe);
+ assert.ok(probe.includes('python -m pip cache dir'));
+ assert.ok(probe.includes('Remapped launcher ENOENT rejected; actual module-mode pip starts: PASS'));
+});
+test('a production-only pip cache regression cannot pass native Python parity',()=>{
+ const matrix=read('.github/workflows/mid-code-revision.yml').split('  revision_regressions:')[1].split('  ci:')[0];
+ const probe=read('.github/workflows/unit-coverage.yml').split('  revision-browser-runtime:')[1].split('  git-native-shadow-consumer:')[0];
+ const broken=matrix.replace("python-version: '3.12'","python-version: '3.12'\n          cache: 'pip'");
+ assert.notEqual(broken,matrix);assert.throws(()=>requireRevisionPythonParity(broken,probe),/identical|cache launcher/);
+});

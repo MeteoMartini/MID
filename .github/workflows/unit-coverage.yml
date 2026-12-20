@@ -595,6 +595,25 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
+      - name: Python-Modulpfad und remapped Launcher nativ prüfen
+        run: |
+          python -m pip --version
+          python -m pip cache dir
+          python - <<'PY'
+          import pathlib, subprocess, sys, tempfile
+          with tempfile.TemporaryDirectory(prefix='mid-remapped-pip-') as directory:
+              launcher = pathlib.Path(directory) / 'pip'
+              launcher.write_text('#!/mid-deliberately-missing-host-python\n', encoding='utf-8')
+              launcher.chmod(0o700)
+              try:
+                  subprocess.run([str(launcher), 'cache', 'dir'], check=True, capture_output=True)
+              except FileNotFoundError as error:
+                  assert error.errno == 2, repr(error)
+              else:
+                  raise AssertionError('A missing host interpreter must fail with ENOENT')
+              subprocess.run([sys.executable, '-m', 'pip', '--version'], check=True)
+          print('Remapped launcher ENOENT rejected; actual module-mode pip starts: PASS')
+          PY
       - name: Unveränderte Node- und RUC-Abhängigkeiten installieren
         run: |
           npm ci --no-audit --no-fund --prefer-offline --legacy-peer-deps
