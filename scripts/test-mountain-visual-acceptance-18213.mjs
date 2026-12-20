@@ -29,6 +29,7 @@ const viewports=[
  {id:'desktop',label:'Desktop',width:1440,height:900},
 ];
 const themes=['light','dark'];
+const approvedSnowClasses=new Set(['–','0 cm','<0,1 cm','0,1–1 cm','1–3 cm','3–5 cm','5–10 cm','10–20 cm','20–30 cm','30–50 cm','50–75 cm','75–100 cm','≥100 cm']);
 const mountainOnly=process.env.MID_MOUNTAIN_ONLY==='1';
 const twoStations=process.env.MID_MOUNTAIN_TWO_STATIONS==='1';
 const enrichmentMode=process.env.MID_MOUNTAIN_ENRICHMENT_MODE||'';
@@ -422,13 +423,15 @@ try{
   const precipitationInterval=JSON.parse(await evaluate(`(()=>{
    const row=document.querySelector('.mountain-seven-day-row.open'),card=row?.querySelector('.mountain-period-card'),time=card?.querySelector('time')?.textContent.trim()||'',date=row?.getAttribute('data-forecast-date')||'',fixture=window.__mountainFixtureExpectedPrecipitation;
    const [start,end]=time.split('–'),clockMinutes=value=>{const[hour,minute]=value.split(':').map(Number);return hour*60+minute},durationMinutes=(clockMinutes(end)-clockMinutes(start)+1440)%1440,hours=durationMinutes/60,startIndex=fixture?.times?.indexOf(date+'T'+start)??-1,values=fixture?.byRole?.find(item=>item.role===2)?.values||[],expected=startIndex>=0?values.slice(startIndex+1,startIndex+hours+1).reduce((sum,value)=>sum+(Number.isFinite(value)?value:0),0):NaN,actualText=card?.querySelector('.mountain-period-precip b')?.textContent.trim()||'';
-   const nativeText=card?.querySelector('.mountain-period-precip b')?.getAttribute('data-precipitation-mm');const nativePrecipitation=nativeText===null||nativeText===undefined?null:Number(nativeText);return JSON.stringify({time,date,hours,startIndex,expected,actualText,nativePrecipitation});
+   const nativeText=card?.querySelector('.mountain-period-precip b')?.getAttribute('data-precipitation-mm');const nativePrecipitation=nativeText===null||nativeText===undefined?null:Number(nativeText),amountNode=card?.querySelector('[data-mid-forecast-amount="precipitation"]'),amountLabel=amountNode?.getAttribute('aria-label')||'';return JSON.stringify({time,date,hours,startIndex,expected,actualText,nativePrecipitation,amountLabel});
   })()`));
   assert.ok(precipitationInterval.startIndex>=0&&precipitationInterval.hours>=1&&precipitationInterval.hours<=3,`Dreistundenintervall lässt sich nicht auf Stundenquelle abbilden: ${JSON.stringify(precipitationInterval)}.`);
-  const displayedPrecipitation=Number((precipitationInterval.actualText.match(/-?\d+(?:[,.]\d+)?/)||[])[0]?.replace(',','.'));
   assert.ok(Number.isFinite(precipitationInterval.nativePrecipitation)&&Math.abs(precipitationInterval.nativePrecipitation-precipitationInterval.expected)<1e-9,`Ungerundeter Intervallniederschlag muss exakt aus der Stundenquelle summiert sein: ${JSON.stringify(precipitationInterval)}.`);
-  const expectedDisplayed=precipitationInterval.expected<1?Math.round(precipitationInterval.expected*10)/10:Math.round(precipitationInterval.expected);
-  assert.equal(displayedPrecipitation,expectedDisplayed,`Parametervertrag: Intervallsumme getrennt von der Anzeigepräzision prüfen: ${JSON.stringify({...precipitationInterval,displayedPrecipitation,expectedDisplayed})}.`);
+  // Independent display oracle: the approved fixed classes are not uncertainty limits.
+  const amount=precipitationInterval.expected,bounds=[.1,1,3,5,10,20,30,50,75,100],edge=bounds.findIndex(bound=>amount<bound);
+  const expectedDisplayed=amount===0?'0 mm':edge===0?'<0,1 mm':edge<0?'≥100 mm':`${String(bounds[edge-1]).replace('.',',')}–${String(bounds[edge]).replace('.',',')} mm`;
+  assert.equal(precipitationInterval.actualText,expectedDisplayed,`Mengenklasse aus ungerundeter Intervallsumme: ${JSON.stringify({...precipitationInterval,expectedDisplayed})}.`);
+  assert.ok(precipitationInterval.amountLabel.includes('Mengenklasse, keine Unsicherheitsgrenzen; Modellwert '),'Bergprognose muss Mengenklasse und Modellwert zugänglich voneinander unterscheiden.');
  await clickIfClosed('.mountain-snowline-summary');
  await waitForValue('Schneefallgrenzen-Prognose',`Boolean(document.querySelector('.mountain-snowline-horizons button'))`,Boolean);
 
@@ -516,7 +519,7 @@ try{
     assert.ok(summaryPresentation.rowCount>=7,`${viewport.label} · ${theme}: Tageswerte für sieben Prognosetage fehlen.`);
     assert.ok(summaryPresentation.weekdays>=5,`${viewport.label} · ${theme}: Vollständige Wochentagsnamen fehlen (${summaryPresentation.weekdays}).`);
     assert.ok(summaryPresentation.rowInfo.every(row=>!row.horizontalOverflow&&!row.weekdayOverflow&&!row.ellipsis&&!row.overlaps),`${viewport.label} · ${theme}: Geschlossene Tageszeile ist abgeschnitten, horizontal breiter als ihr Container oder überlappt: ${JSON.stringify(summaryPresentation.rowInfo)}.`);
-    assert.ok(summaryPresentation.snow.every(value=>/^(?:0 cm|<1 cm|\d+ cm|–)$/.test(value)),`${viewport.label} · ${theme}: Schneemengen haben nicht das vereinbarte Format: ${summaryPresentation.snow.join(', ')}.`);
+    assert.ok(summaryPresentation.snow.every(value=>approvedSnowClasses.has(value)),`${viewport.label} · ${theme}: Schneemengen haben nicht das vereinbarte Format: ${summaryPresentation.snow.join(', ')}.`);
     assert.ok(summaryPresentation.sun.every(value=>/^(?:\d+ h|–) · UVI (?:\d+(?:,\d+)?|–)$/.test(value)),`${viewport.label} · ${theme}: Sonnenscheindauer/UVI haben kein gültiges Stunden-/Tagesmaximum-Format: ${summaryPresentation.sun.join(', ')}.`);
    await clickIfClosed('.mountain-day-toggle:not(:disabled)');
    await waitForValue('Stundenkarten je Test-Viewport',`document.querySelectorAll('.mountain-period-card').length`,value=>value>0);
@@ -524,7 +527,7 @@ try{
       const scroll=document.querySelector('.mountain-period-table-scroll'),table=document.querySelector('.mountain-period-grid'),snow=[...document.querySelectorAll('.mountain-period-snow')].map(node=>node.textContent.trim()),visible=node=>node.getClientRects().length>0,cells=[...(table?.querySelectorAll('td')||[])].filter(visible),content=cells.flatMap(cell=>[cell,...cell.querySelectorAll('*')]).filter(visible),outside=content.filter(node=>{const r=node.getBoundingClientRect();return r.left < -1||r.right>innerWidth+1}),clipped=content.filter(node=>{const style=getComputedStyle(node);return ['hidden','clip'].includes(style.overflowX)&&node.scrollWidth>node.clientWidth+1});
       return JSON.stringify({scrollWidth:scroll?.scrollWidth||0,clientWidth:scroll?.clientWidth||0,tableWidth:table?.scrollWidth||0,tableClientWidth:table?.clientWidth||0,documentWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth,outsideCount:outside.length,clippedCount:clipped.length,snow});
     })()`));
-    assert.ok(periodPresentation.snow.every(value=>/^(?:0 cm|<1 cm|\d+ cm|–)$/.test(value)),`${viewport.label} · ${theme}: Intervall-Neuschnee nicht im vereinbarten Format: ${periodPresentation.snow.join(', ')}.`);
+    assert.ok(periodPresentation.snow.every(value=>approvedSnowClasses.has(value)),`${viewport.label} · ${theme}: Intervall-Neuschnee nicht im vereinbarten Format: ${periodPresentation.snow.join(', ')}.`);
     assert.ok(periodPresentation.documentWidth<=periodPresentation.viewportWidth+1,`${viewport.label} · ${theme}: 3-h-Details erweitern die Dokumentbreite (${periodPresentation.documentWidth}/${periodPresentation.viewportWidth}).`);
     assert.equal(periodPresentation.outsideCount,0,`${viewport.label} · ${theme}: sichtbare 3-h-Tabelleninhalte liegen außerhalb des Viewports.`);
     assert.equal(periodPresentation.clippedCount,0,`${viewport.label} · ${theme}: sichtbare 3-h-Tabelleninhalte werden innerhalb ihrer Zellen abgeschnitten.`);
