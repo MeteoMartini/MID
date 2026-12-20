@@ -35,13 +35,13 @@ function requireRevisionPythonParity(matrix,probe){
  const actual=revisionPythonStep(matrix),qualified=revisionPythonStep(probe);
  assert.equal(actual,qualified,'production and native qualifier Python setup must be identical');
  assert.doesNotMatch(actual,/\n\s+cache(?:-dependency-path)?:/,'container setup must not execute a host-shebang pip cache launcher');
- for(const section of [matrix,probe])assert.ok(section.includes('python -m pip install --disable-pip-version-check -r tools/ruc/requirements-pages.txt'),'original RUC dependencies and module-mode pip remain mandatory');
+ for(const section of [matrix,probe]){assert.ok(section.includes('python -m pip install --disable-pip-version-check -r tools/ruc/requirements-pages.txt'),'original RUC dependencies and module-mode pip remain mandatory');assert.doesNotMatch(section,/python -m pip cache\b/,'cache-free Python setup must not depend on a cache API');}
 }
 test('production and native qualifier share uncached setup and real module-mode pip',()=>{
  const matrix=read('.github/workflows/mid-code-revision.yml').split('  revision_regressions:')[1].split('  ci:')[0];
  const probe=read('.github/workflows/unit-coverage.yml').split('  revision-browser-runtime:')[1].split('  git-native-shadow-consumer:')[0];
  requireRevisionPythonParity(matrix,probe);
- assert.ok(probe.includes('python -m pip cache dir'));
+ assert.ok(probe.includes('python -m pip --version'));
  assert.ok(probe.includes('Remapped launcher ENOENT rejected; actual module-mode pip starts: PASS'));
 });
 test('a production-only pip cache regression cannot pass native Python parity',()=>{
@@ -49,4 +49,11 @@ test('a production-only pip cache regression cannot pass native Python parity',(
  const probe=read('.github/workflows/unit-coverage.yml').split('  revision-browser-runtime:')[1].split('  git-native-shadow-consumer:')[0];
  const broken=matrix.replace("python-version: '3.12'","python-version: '3.12'\n          cache: 'pip'");
  assert.notEqual(broken,matrix);assert.throws(()=>requireRevisionPythonParity(broken,probe),/identical|cache launcher/);
+});
+
+test('native qualifier cannot reintroduce a probe-only cache API dependency',()=>{
+ const matrix=read('.github/workflows/mid-code-revision.yml').split('  revision_regressions:')[1].split('  ci:')[0];
+ const probe=read('.github/workflows/unit-coverage.yml').split('  revision-browser-runtime:')[1].split('  git-native-shadow-consumer:')[0];
+ const broken=probe.replace('python -m pip --version','python -m pip --version\n          python -m pip cache dir');
+ assert.notEqual(broken,probe);assert.throws(()=>requireRevisionPythonParity(matrix,broken),/cache API/);
 });

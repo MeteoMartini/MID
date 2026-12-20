@@ -598,7 +598,6 @@ jobs:
       - name: Python-Modulpfad und remapped Launcher nativ prüfen
         run: |
           python -m pip --version
-          python -m pip cache dir
           python - <<'PY'
           import pathlib, subprocess, sys, tempfile
           with tempfile.TemporaryDirectory(prefix='mid-remapped-pip-') as directory:
