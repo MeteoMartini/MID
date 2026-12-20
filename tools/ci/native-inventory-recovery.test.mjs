@@ -27,7 +27,7 @@ function fixture(i=legacyIncident,paths=legacyPaths,inventoryOriginalJobs=legacy
  ['contents/MID_RELEASE_TARGET.json?ref='+head]:content({fromVersion:i.baseVersion,toVersion:i.version,requireSourceOfTruth:true},'MID_RELEASE_TARGET.json')
  };
  const key='contents/tools/recovery/worker-candidate-pins.json?ref='+rootSha;
- const setPin=p=>data[key]=content({[i.pr===1258?'inventory634':'inventory623']:p},'tools/recovery/worker-candidate-pins.json');setPin(pin);
+ const setPin=p=>data[key]=content({[i.pr===1286?'inventory649':i.pr===1258?'inventory634':'inventory623']:p},'tools/recovery/worker-candidate-pins.json');setPin(pin);
  const claims=profileClaims??[["refs/tags/mid-cd-claims/v0.9.85.622/e704d173af633ce0464935a3e9f0d7a3b6dac53ac3e6a28a016b338161a938b0","e0d21587403f10ed9f67d288a398708a15cd129f","4da0832f6d341a9bf1cdba8609dcf317a4027bcc","1ebd8290ff6b18d8e7dcd8872662ec2ca0b98272"],["refs/tags/mid-cd-claims/installer-dispatch/dae25b1ca023be3ca849c00739aa64b8e521fce9e2af59f48f43702c0edbe221","649bab3e1b3f4a740f8dd2776907d9c5b123c2de","8d6421155ac2abccd4d91b953c5f69eede736a46","53dda63950427c8ac2648e1ffe8dd9519be8c0e9"]];
  for(const [ref,commit,parent,b]of claims){data['git/ref/'+ref.slice(5)]={ref,object:{type:'commit',sha:commit}};data['commits/'+commit]={sha:commit,parents:[{sha:parent}],author:{id:333327823,type:'Bot',login:'mid-release-bot-meteomartini[bot]'},commit:{verification:{verified:true,reason:'valid'}},files:[{filename:'.mid/cd-claim.json',sha:b}]};}
  let count=0;const get=async p=>{count++;assert.ok(Object.hasOwn(data,p),'Unexpected GET '+p);return structuredClone(data[p]);};
@@ -92,3 +92,29 @@ for(const [name,mutate] of [
  ['unsigned dispatch',f=>f.data['commits/'+claims634[1][1]].commit.verification.verified=false]
 ])test('.634 qualification rejects '+name,async()=>{const f=fixture634();mutate(f);await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/);});
 test('.634 rejects drift between observations and manual/foreign invocation before reads',async()=>{const f=fixture634(),get=f.options.get;let reads=0;f.options.get=p=>{if(p==='branches/main'&&++reads===2)f.data[p].commit.sha=head;return get(p);};await assert.rejects(qualifyInventoryRecovery(f.options),/REFS|DRIFT/);for(const patch of [{prNumber:1259},{event:'workflow_dispatch'},{head:'bad'}]){const x=fixture634();await assert.rejects(qualifyInventoryRecovery({...x.options,...patch}));assert.equal(x.count(),0);}});
+
+import {inventory649Incident as i649,inventory649Paths as paths649,inventory649OriginalJobs as jobs649,inventory649Claims as claims649} from './native-inventory-recovery.mjs';
+function fixture649(){const f=fixture(i649,paths649,jobs649,claims649);const j=f.jobs.find(j=>j.conclusion==='failure');j.steps=[{number:12,name:'Signierten Installer-Build vor Regressionen unabhängig prüfen',status:'completed',conclusion:'failure'},{number:13,name:'Unveränderliche Consumerquittung übertragen',status:'completed',conclusion:'skipped'},{number:14,name:'Disjunkten Core-Regressionsanteil ohne Testsprung prüfen',status:'completed',conclusion:'skipped'}];return f;}
+test('exact .649 qualification double-reads the new incident without granting writes or release',async()=>{const f=fixture649(),r=await qualifyInventoryRecovery(f.options);assert.equal(r.qualificationOnly,true);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);assert.equal(f.count(),42);});
+for(const [name,mutate] of [
+ ['main drift',f=>f.data['branches/main'].commit.sha=head],
+ ['old .623 root',f=>f.data['branches/'+i649.rootBranch].commit.sha=i649.previousRoot],
+ ['missing owner pin',f=>f.setPin(undefined)],
+ ['old pin namespace',f=>{f.data['contents/tools/recovery/worker-candidate-pins.json?ref='+rootSha]=content({inventory623:f.pin},'tools/recovery/worker-candidate-pins.json');}],
+ ['wrong head pin',f=>{f.pin.headSha=tree;f.setPin(f.pin);}],
+ ['extra file pin',f=>{f.pin.files.push({path:'src/App.tsx',sha:blob});f.setPin(f.pin);}],
+ ['incomplete original jobs',f=>f.jobs.pop()],
+ ['original attempt replay',f=>f.data['actions/runs/'+i649.installer].run_attempt=2],
+ ['failed signer',f=>f.jobs.find(j=>j.id===156426025989).conclusion='failure'],
+ ['different consumer',f=>f.jobs.find(j=>j.id===156426148131).name='Release-Core-Regression · core-1/4'],
+ ['regression started',f=>f.jobs.find(j=>j.id===156426148131).steps[2].conclusion='success'],
+ ['receipt started',f=>f.jobs.find(j=>j.id===156426148131).steps[1].conclusion='success'],
+ ['missing regression evidence',f=>f.jobs.find(j=>j.id===156426148131).steps.pop()],
+ ['deployment started',f=>f.jobs.at(-1).conclusion='success'],
+ ['foreign candidate',f=>f.data['pulls/'+i649.pr].head.repo={id:1,full_name:'foreign/MID'}],
+ ['renamed candidate',f=>f.data['pulls/'+i649.pr].head.ref='codex/unrelated'],
+ ['original Source changed',f=>f.data['actions/runs/'+i649.source].conclusion='failure'],
+ ['original claim changed',f=>f.data['git/ref/'+claims649[0][0].slice(5)].object.sha=head],
+ ['unsigned dispatch',f=>f.data['commits/'+claims649[1][1]].commit.verification.verified=false]
+])test('.649 qualification rejects '+name,async()=>{const f=fixture649();mutate(f);await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/);});
+test('.649 rejects drift between observations and manual/foreign invocation before reads',async()=>{const f=fixture649(),get=f.options.get;let reads=0;f.options.get=p=>{if(p==='branches/main'&&++reads===2)f.data[p].commit.sha=head;return get(p);};await assert.rejects(qualifyInventoryRecovery(f.options),/REFS|DRIFT/);for(const patch of [{prNumber:1287},{event:'workflow_dispatch'},{head:'bad'}]){const x=fixture649();await assert.rejects(qualifyInventoryRecovery({...x.options,...patch}));assert.equal(x.count(),0);}});

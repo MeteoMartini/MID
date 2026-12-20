@@ -1,3 +1,10 @@
+# MID .649 – vorfallgebundene Inventar-Recovery, noch keine Veröffentlichung
+
+- Stable648a289e2e0c6e4335bb7e5005fc40af9225b458995/Tree3ec26193ff7fb3f157528e59984055b1b2d27ca9; Main6e4f302faa1b72a4b18b33bce1e81b8c86209871/Tree45e6bf904d43e60125349ff5597977495ec80c9a ist der autorisierte BotmergePR1285 nach Vollsource50691835401/1SUCCESS. Publisher50693222961/1SUCCESS.
+- Originalinstaller50693372451/1FAIL: Core2Consumer156426148131 vorQuittung/Regression INVENTORY_ARTIFACTS_COUNT_MISMATCH; Snapshot/Build/Signer undneunandereProduktionsgruppenSUCCESS, zehnDeployment-/PromotionjobsSKIP. Keine Stable649-/Katalogfreigabe.
+- Recovery1286 benötigt unabhängigen neuen Owner-Rootpin allerelfPfade, frische Source/A-B/Signer/Consumer/Produktions-/Deploymentgates undechte persönlicheGitHub-Freigabe. Alte623/634Profile/Claims/Rootfreigaben nicht übertragen. Originalfehlerlog/Originalclaimssichern;keineWiederholungdesOriginalinstallers.
+- AppweiteR3–R11Implementierung separat gesichert, NO_QUEUE/NO_READY bisvollständigerPromotionundfrischerStable-Integration. MIDDataunabhängigb802f605d45a1bc8bc43e89c83025b433f999e41,keineAutoritätsänderung.
+
 # MID v0.9.85.648 · Gemeinsamer Premium-Wetterausblick für sieben und vierzehn Tage
 
 - Main=mid-stable=Tag0.9.85.647374b09ba6018a889078fe0b6fa3d3ad801f24c1d, Tree9d609290401f06db376b9086494d7d2aba9b2102. Originalinstaller50663880853/1 vollständigSUCCESS mit unabhängigemSigner, zehnSame-run-Consumern, zehnProduktionsshards, Worker, Pages undKatalog490304966 veröffentlicht18:49:38Z.
