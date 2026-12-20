@@ -57,9 +57,11 @@ async function verifyOfflineModule(browser,name){
    const module=await import('/'+entry);
    const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href='/'+css;
    await new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=reject;document.head.append(sheet)});
-   return {renderer:typeof module.FourteenDayDevelopment,cssRules:sheet.sheet.cssRules.length};
+   // The live cockpit consumes phases; the legacy full renderer is tree-shaken here
+   // and remains exercised below by both independent production A/B fixtures.
+   return {renderer:typeof module.ForecastWeatherPhases,cssRules:sheet.sheet.cssRules.length,exports:Object.keys(module),entry};
   },{entry,css});
-  assert.equal(result.renderer,'function');assert.ok(result.cssRules>0);
+  assert.equal(result.renderer,'function',JSON.stringify(result));assert.ok(result.cssRules>0);
   console.log(`[css-parity] ${name}: first deferred import and stylesheet passed with real server shut down`);
  }finally{await context.close();if(server.listening)await new Promise(r=>{server.close(r);server.closeAllConnections()})}
 }
