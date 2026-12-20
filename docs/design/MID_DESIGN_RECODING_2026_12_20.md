@@ -4,6 +4,8 @@ Die bisherige isolierte Vorschau war **keine veröffentlichte Neugestaltung**. A
 
 Aktuell verifiziert: Main=Stable `df1b0e4c316c3c73bccc57324e655dbfe236dc28`, Tree `ce2b6ae38730f10572c2148370bd6f125cb2577e`, Version .646. Daten-Main `b802f605d45a1bc8bc43e89c83025b433f999e41` unverändert. Leit-Kandidat #1282 ist separat und enthält zusätzliche Mengenklassen; vor Übernahme die dann tatsächliche Stable erneut prüfen und beide Deltas gezielt vereinigen.
 
+Aktiver Design-Donor ist **#1284** auf tatsächlicher .646. #1277 bleibt ausschließlich historische Vorbereitung auf seinem ursprünglichen Tree und darf nicht parallel aktiviert werden.
+
 **Produktentscheidung:** Beide Detailstufen erhalten dieselbe Premium-Gestaltung. Einstellungen wählen ausschließlich **Kompakt / Profi-Ansicht**. Keine zweite Wetterlogik und kein zweiter Profilspeicher.
 
 **Dieser Quellkandidat ersetzt jetzt den tatsächlichen 7/14d-Laufzeitpfad:** gemeinsamer `ForecastWorkspace`, ein Parameterdiagramm, ein Tageslisten-Renderer, eine ergänzende Datentabelle, pro Tag genau ein aufklappbares Detail. Die alten A/B/C-Primäransichten sind im Cockpit nicht mehr gemountet. Echter Tages-/Folgenachtcharakter, Kalender-Skybars mit 23/24/25h und fehlenden Slots, Mengenklassen und APR-Nachweise, getrennte Wahrscheinlichkeit, Wind/Böen, UVI, Stundenprofil und Ensembleanalyse bleiben angebunden. Modellanalyse und Wetterphasen werden erst auf Nachfrage geladen. Wetteränderungen bleiben unter dem primären Ausblick erreichbar.

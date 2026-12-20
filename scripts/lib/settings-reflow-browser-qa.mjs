@@ -95,7 +95,7 @@ export async function runSettingsReflowQa({call,wait,settle,loadSettings,readySe
   return {rootFont:parseFloat(getComputedStyle(document.documentElement).fontSize),documentWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth,
    contentWidth:content.clientWidth,contentScrollWidth:content.scrollWidth,contentScrollTop:content.scrollTop,cards,toggles};
  };
- const expectedLabels={view:['Premium','Profi-Ansicht','Auto','Kompakt','Komfortabel','Auto','Dauerhaft','Aus','Auto','Hell','Dunkel','Kontrast','Auto','Dunkles Logo','Helles Logo'],weather:['Signalbalken','Text','Skybar','24 Stundenquadrate'],units:['Lokalzeit','Z-Zeit','kt','km/h','m/s','mph']};
+ const expectedLabels={view:['Kompakt','Profi-Ansicht','Auto','Kompakt','Komfortabel','Auto','Dauerhaft','Aus','Auto','Hell','Dunkel','Kontrast','Auto','Dunkles Logo','Helles Logo'],weather:['Signalbalken','Text','Skybar','24 Stundenquadrate'],units:['Lokalzeit','Z-Zeit','kt','km/h','m/s','mph']};
  const chooseSection=async section=>{
   await call(function(section){
    const select=document.querySelector('select[aria-label="Einstellungsbereich direkt wählen"]');
