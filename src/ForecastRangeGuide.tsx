@@ -57,10 +57,10 @@ export function ForecastRangeGuide({day,days,compact=false,unit='kn'}:{day?:Ense
   </span>;
  };
  return <span className={`forecast-range-guide adaptive slim${compact?' compact':''}`} data-range-layout={compact?'seven-day-compact':'fourteen-day-detail'} aria-label="Modellvergleich · Tageswerte · P10–P90">
-  <span className="forecast-range-context"><strong>Modellvergleich</strong><span>Modellkern P25–P75</span></span>
+  <span className="forecast-range-context"><strong>{compact?'Modellkern P25–P75':'Modellvergleich'}</strong>{!compact&&<span>Modellkern P25–P75</span>}</span>
   {temperatureRanges.length?<span className="forecast-temperature-pair" data-temperature-pair="shared-scale">{temperatureRanges.map(renderRange)}</span>:null}
   {otherRanges.map(renderRange)}
-  <small className="forecast-range-note">Modellstreuung · keine Grenzen der Punktprognose</small>
+  <small className="forecast-range-note">{compact?'keine Grenzen der Punktprognose':'Modellstreuung · keine Grenzen der Punktprognose'}</small>
  </span>;
 }
 
