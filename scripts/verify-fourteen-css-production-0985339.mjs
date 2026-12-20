@@ -33,9 +33,14 @@ async function fixture(project,name,baseline){
 async function verifyOfflineModule(browser,name){
  const html=await readFile(join(root,'dist/index.html'),'utf8');
  const modulePath=[...html.matchAll(/<link rel="mid-offline" href="\.\/([^"]+)"/g)].map(m=>m[1]);
- const entry=modulePath.find(p=>/FourteenDayDevelopment-.*\.js$/.test(p));
- const css=modulePath.find(p=>/FourteenDayDevelopment-.*\.css$/.test(p));
- assert.ok(entry&&css,'Built shell must declare deferred JS and CSS');
+ // Bind offline acceptance to the renderers actually imported by ForecastCockpit.
+ // The retired FourteenDayDevelopment export is tree-shaken from the app build.
+ const modules=[['FourteenDayDevelopment','ForecastWeatherPhases'],['ForecastWorkspace','ForecastWorkspace']].map(([chunk,renderer])=>{
+  const entry=modulePath.find(p=>new RegExp(chunk+'-.*\\.js$').test(p));
+  const css=modulePath.find(p=>new RegExp(chunk+'-.*\\.css$').test(p));
+  assert.ok(entry&&css,'Built shell must declare deferred JS and CSS for '+chunk);
+  return {entry,css,renderer};
+ });
  const server=createServer(async(req,res)=>{try{
   const pathname=new URL(req.url,'http://localhost').pathname;
   if(pathname==='/__offline_qa.html'){res.setHeader('Content-Type','text/html');res.end('<!doctype html><title>Offline module QA</title>');return}
@@ -53,14 +58,18 @@ async function verifyOfflineModule(browser,name){
   // Browser offline emulation alone can still allow SW-originated network calls.
   // Shut down the real server to prove that a first module open uses cached bytes.
   await new Promise(r=>{server.close(r);server.closeAllConnections()});
-  const result=await page.evaluate(async({entry,css})=>{
-   const module=await import('/'+entry);
-   const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href='/'+css;
-   await new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=reject;document.head.append(sheet)});
-   return {renderer:typeof module.FourteenDayDevelopment,cssRules:sheet.sheet.cssRules.length};
-  },{entry,css});
-  assert.equal(result.renderer,'function');assert.ok(result.cssRules>0);
-  console.log(`[css-parity] ${name}: first deferred import and stylesheet passed with real server shut down`);
+  const results=await page.evaluate(async modules=>{
+   const results=[];
+   for(const {entry,css,renderer} of modules){
+    const module=await import('/'+entry);
+    const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href='/'+css;
+    await new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=reject;document.head.append(sheet)});
+    results.push({name:renderer,renderer:typeof module[renderer],cssRules:sheet.sheet.cssRules.length});
+   }
+   return results;
+  },modules);
+  for(const result of results){assert.equal(result.renderer,'function',result.name+' must import offline');assert.ok(result.cssRules>0,result.name+' stylesheet must load offline');}
+  console.log(`[css-parity] ${name}: both actual deferred forecast renderers and stylesheets passed with real server shut down`);
  }finally{await context.close();if(server.listening)await new Promise(r=>{server.close(r);server.closeAllConnections()})}
 }
 // A settled DOM tree is not proof that WebKit has completed raster painting,
