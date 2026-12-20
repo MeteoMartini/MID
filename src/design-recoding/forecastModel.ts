@@ -65,6 +65,10 @@ export function forecastSeries(rows: ForecastRow[], parameter: ForecastParameter
       const mean = value(row), bound = range?.(row) ?? {};
       const point: SignalPoint = {id: row.date, label: forecastDate(row.date), mean: mean === null ? null : mean * factor};
       if (parameter === 'temperature' && temperatureColors && mean !== null) point.color = ecmwfTemperatureColor(mean);
+      if (parameter === 'precipitation' && row.precipitationDisplay.amountClass) {
+        point.displayValue = row.precipitationDisplay.amountClass.label;
+        point.detail = 'Mengenklasse, keine Unsicherheitsgrenzen; Modellwert ' + formatWeatherValue(row.amount, 'precipitation') + ' mm';
+      }
       if (finite(bound.low) && finite(bound.high)) {point.low = bound.low * factor; point.high = bound.high * factor;}
       if (finite(bound.q25) && finite(bound.q75)) {point.q25 = bound.q25 * factor; point.q75 = bound.q75 * factor;}
       return point;

@@ -1,3 +1,4 @@
+import {HorizonSignalChart} from '../../src/HorizonSignalChart';
 import {describe, expect, it} from 'vitest';
 import {forecastRows, forecastSeries} from '../../src/design-recoding/forecastModel';
 import type {Day, EnsembleDay, Hour} from '../../src/weather';
@@ -141,4 +142,15 @@ describe('real inner ensemble intervals', () => {
       expect(point.low).toBe(6); expect(point.q25).toBeUndefined(); expect(point.q75).toBeUndefined();
     }
   });
+});
+
+
+describe('fixed amount class in a scientific chart',()=>{
+ it('retains the raw mean and true range while describing the mean by its amount class',()=>{
+  const source=day({precipitation:4.215});const series=forecastSeries(forecastRows([source],[],[],7,'kn'),'precipitation','kn');
+  expect(series.series[0].points[0]).toMatchObject({mean:4.215,displayValue:'3–5 mm'});
+  const markup=renderToStaticMarkup(createElement(HorizonSignalChart,{unit:'mm/Tag',formatValue:String,series:[{id:'p',label:'Tagesmenge',color:'blue',points:[{id:'d',label:'Tag',mean:4.215,low:1.1,high:8.3,displayValue:'3–5 mm'}]}]}));
+  expect(markup).toContain('Tag: 3–5 mm');expect(markup).toContain('P10–P90 1.1 bis 8.3 mm/Tag');
+  expect(markup).not.toContain('P10–P90 1–3');expect(source.precipitation).toBe(4.215);
+ });
 });
