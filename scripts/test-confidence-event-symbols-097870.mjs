@@ -19,7 +19,7 @@ for(const token of ['Ensembleübereinstimmung hoch · Datenbasis','Index ${minim
 assert.ok(!forecast.includes('Noch kein durchgehend hohes Konfidenzfenster'));
 
 const cockpit=readFileSync(new URL('../src/ForecastCockpit.tsx',import.meta.url),'utf8');
-for(const token of ['<ConfidenceDisplay assessment={assessment} mode={mode} partialBoundary={partialBoundary} compact/>','trailingUnknownCoverageDate','cockpit-fourteen-compact-meta','className="precipitation"','className={`wind warning-','Temperaturabweichung'])assert.ok(cockpit.includes(token),`14d-Kompaktvertrag fehlt: ${token}`);
+for(const token of ['<ConfidenceDisplay assessment={assessment} mode={mode} partialBoundary={partialBoundary} compact/>','trailingUnknownCoverageDate','horizon={14}','renderDayDetail={date=>','renderWindDirection={day=>','Temperaturabweichung'])assert.ok(cockpit.includes(token),`14d-Kompaktvertrag fehlt: ${token}`);
 
 const event=readFileSync(new URL('../src/eventWeatherEngine.ts',import.meta.url),'utf8');
 for(const token of ['eventIntervalHasPrecipitation','intervalCode=hasIntervalPrecipitation?hour.code:eventIntervalSkyCode','weather_code is instantaneous at the timestamp','Accumulations lead'])assert.ok(event.includes(token),`Event-Intervallsemantik fehlt: ${token}`);

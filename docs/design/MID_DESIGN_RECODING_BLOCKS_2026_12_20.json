@@ -3,18 +3,18 @@
   "date": "2026-12-20",
   "status": "DRAFT_NO_QUEUE_NO_READY",
   "base": {
-    "version": "0.9.85.643",
-    "sha": "e46ddc9293a06766f54cf05ebf53fac6d7eb0324",
-    "tree": "91ea6a8bbc6816e149f5ae851b38ce9b388f45d9"
+    "version": "0.9.85.646",
+    "sha": "df1b0e4c316c3c73bccc57324e655dbfe236dc28",
+    "tree": "ce2b6ae38730f10572c2148370bd6f125cb2577e"
   },
   "data": {
-    "sha": "b1bbf6fa51e397e40815ab831c1c291da5586f27",
-    "tree": "08506bb649a61bbd3aa717c2f259f28a0276a45c",
+    "sha": "b802f605d45a1bc8bc43e89c83025b433f999e41",
+    "tree": "fdb4215e1bc0012df96d80bcc4f969a26a9d2332",
     "changed": false,
     "qualificationClaimed": false
   },
-  "existingDesignOwner": 1274,
-  "scope": "Same existing design preparation focus. No production train.",
+  "existingDesignOwner": 1277,
+  "scope": "Same design preparation focus. Lead #1282 remains the sole integration path; no parallel Ready/queue.",
   "document": "docs/design/MID_DESIGN_RECODING_2026_12_20.md",
   "blocks": [
     {
@@ -28,7 +28,7 @@
       "id": "R1",
       "title": "Shell, Navigation und Einstellungen",
       "modules": [],
-      "state": "partial_source_candidate",
+      "state": "detail_preference_corrected_other_shell_work_open",
       "dependsOn": [
         "R0"
       ]
@@ -40,7 +40,7 @@
         "forecast",
         "ensemble"
       ],
-      "state": "prepared_not_integrated",
+      "state": "runtime_source_candidate_not_released",
       "dependsOn": [
         "R0",
         "R1"
@@ -169,18 +169,17 @@
     "complete": true
   },
   "implemented": {
-    "unifiedForecast": "Isolated component and preview only; not wired into App",
-    "premiumPro": "Preview setting plus existing App labels, existing persisted profile maintained",
+    "unifiedForecast": "Actual ForecastCockpit runtime now mounts one deferred shared 7/14d workspace; old triple selectors no longer mounted.",
+    "premiumPro": "Same premium presentation in both detail levels. Kompakt default, Profi optional; existing storage retained.",
     "imageRemoval": "Source candidate: both Ab jetzt mounts and obsolete settings toggle removed"
   },
   "notVerified": [
-    "New browser rendering",
+    "Full appwide redesign completion",
     "Physical devices",
     "VoiceOver",
     "Native build",
     "WidgetKit",
-    "Full source/release gates",
-    "Stable delivery",
-    "7/14 feature parity and legacy renderer deletion"
+    "Full native source/A-B/release gates",
+    "Stable delivery"
   ]
 }

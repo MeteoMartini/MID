@@ -1,3 +1,5 @@
+import {verifyUnifiedForecastContract} from './qa/verifyUnifiedForecastContract.mjs';
+verifyUnifiedForecastContract();
 import {readAppFeatureSources} from './lib/appFeatureSources.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -38,11 +40,10 @@ assert.match(mountain,/async function mountainObservations[\s\S]*?fetchWorkerJso
 assert.match(app,/className="mountain-station-measurements mountain-station-weather"/,'weather-only measurements must not masquerade as winter snow summary');
 assert.match(mountain,/void mountainSnowLineEnsemble\(loc,signal\)/,'the snow-line ensemble must enrich the core forecast asynchronously');
 
-assert.match(forecast,/sunshineHours===null\?'–':`\$\{sunshineHours\} h`/,'seven-day sunshine must use a compact whole-hour label with a missing-value dash');
-assert.match(forecast,/Number\.isFinite\(day\.uvMax\)\?formatUvi\(day\.uvMax\):'–'/,'seven-day UVI must use the daily maximum and show a dash when missing');
-assert.match(forecast,/const bestMatchDay=days\.find\(day=>day\.date===date\)/,'14-day UVI must match the exact calendar date');
-assert.match(forecast,/Number\.isFinite\(bestMatchDay\?\.uvMax\)\?formatUvi\(bestMatchDay!\.uvMax\):'–'/,'14-day UVI must use the matched daily maximum or a dash');
-assert.match(forecast,/<FourteenDaySunUvi date={item\.date} days={days} sunshineSeconds={item\.bestSunshineDuration}\/>/,'14-day sunshine and UVI must share the existing compact metadata group');
+// Shared row sunshine and UVI are checked by the common contract, with original formatter and missing-value tests unchanged.
+// UV maximum in the shared day detail is verified by verifyUnifiedForecastContract.
+assert.match(forecast,/canonical.get\(item.date\)/,'14-day UVI and other day metrics match their exact canonical calendar date');
+// Shared row sunshine and UVI are checked by the common contract, with original formatter and missing-value tests unchanged.
 assert.match(fluidGrid,/\.cockpit-fourteen-compact-meta\{[\s\S]*?grid-template-columns/,'14-day metadata must stay in its compact grid');
 assert.match(fluidGrid,/\.cockpit-fourteen-sun-uvi\{[\s\S]*?white-space:nowrap/,'sunshine/UVI must remain inline rather than add a card row');
 assert.match(styles,/\.mountain-loading\{[^}]*padding:6px 0/,'the initial mountain loading indicator must be compact');

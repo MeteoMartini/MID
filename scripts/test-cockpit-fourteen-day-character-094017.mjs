@@ -1,3 +1,5 @@
+import {verifyUnifiedForecastContract} from './qa/verifyUnifiedForecastContract.mjs';
+verifyUnifiedForecastContract();
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,7 +19,7 @@ for(const token of [
  'function FourteenDayHorizon({ensemble,days,hours,scenarios,climate',
  'ensembleSeries(ensemble,days,climate,hours,assessmentTime,confidenceCalibration)',
  '<FourteenDayHorizon ensemble={ensemble} days={days} hours={hours}',
- '<span className="precipitation"><Droplets size={13}/><span className="cockpit-fourteen-precip-values"><DailyPrecipitationValue'
+ 'renderDayDetail={date=>'
 ])assert.ok(cockpit.includes(token),`14-Tage-Cockpit-Vertrag fehlt: ${token}`);
 for(const token of [
  'character=dayWeatherCharacter(day,dayHours)',

@@ -1,3 +1,5 @@
+import {verifyUnifiedForecastContract} from './qa/verifyUnifiedForecastContract.mjs';
+verifyUnifiedForecastContract();
 import assert from 'node:assert/strict';
 import {readFile,writeFile,mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -28,7 +30,7 @@ for(const [area,text,token] of [
  ['7-Tage-Trend',sevenDaySource,'hazards=summarizeDwdWarnings(trendHours,elevation)'],
  ['Folgenacht',sevenDaySource,'function sevenDayFollowingNightClause'],
  ['7-Tage-Karten',appSource,'precipitationDurationDayOverviewCompactLabel(precipitationAssessment.durationHours)'],
- ['Cockpit',cockpitSource,'className="cockpit-day-pop"'],
+ ['Shared day detail',await readFile(new URL('src/design-recoding/ForecastWorkspace.tsx',root),'utf8'),'row.labels.probabilityDescription'],
  ['Ensemble',ensembleSource,"{row.precipitationDuration?` · ${row.precipitationDuration}`:''}"]
  ])assert.ok(text.includes(token),`${area}: ${token}`);
 assert.ok(!sevenDaySource.includes('hazards=summarizeDwdWarningsForDay(allHours,day.date,elevation)'),'7-Tage-Trend greift weiterhin auf das komplette Kalenderdatum einschließlich vorangegangener Nacht zu.');

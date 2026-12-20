@@ -17,7 +17,7 @@ for(const token of [
   'className="cockpit-short-insight-grid premium"',
   "cockpit-hourly-preview${hourlyExpanded",
   'shortTermCompactWeatherLabel(point.weatherLabel)',
-  'className="cockpit-brief compact-fourteen"',
+  'horizon={14}',
   '<small>Wärmster Zeitpunkt</small>',
   '<small>Niederschlagsspitze</small>'
 ])need('Cockpit-Shortterm-Insight',cockpit,token);

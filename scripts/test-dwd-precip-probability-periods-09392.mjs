@@ -32,11 +32,11 @@ need('Fallback-Erklärung',weather,'keine aus Ensemble-Membern berechnete DWD-Er
 forbid('Kein falscher Tagesfallback',weather,'return `Tageswahrscheinlichkeit ${probability}');
 forbid('Kein langer Doppelschwellen-String',weather,'return `>0,2 ${primary}% · >5 ${significant}%`');
 need('7-Tage',app,'dailyPrecipitationProbabilityCompact(d,allDayHoursForDate)');
-need('Cockpit',cockpit,'dailyPrecipitationProbabilityCompact(day,probabilityHours)');
+need('Shared full-calendar PoP',await read('src/design-recoding/forecastModel.ts'),'dailyPrecipitationProbabilityTitle(day, hours.filter(hour => hour.time.startsWith(day.date)))');
 need('Ensemble kompakt',ensemble,'ensemblePrecipitationProbabilityCompact');
 need('Ensemble 6-h-Titel',ensemble,'dwdPrecipitationProbabilityWindowsTitle');
 need('Kompakte Fensterdarstellung',weather,'export function precipitationProbabilityWindowCompactLabel');
-need('Cockpit-PoP-Zeile',cockpit,'className="cockpit-day-pop"');
+need('Shared PoP row',await read('src/design-recoding/ForecastWorkspace.tsx'),'row.labels.probability');
 need('Umbruch statt Ellipsis',styles,'.cockpit-day-pop{');
 forbid('PoP nicht abschneiden',styles,'.cockpit-day-rain b,.cockpit-day-rain small,.forecast-meta-rain,.widgetmeta>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}');
 if(failures.length){console.error('DWD-6-h-Niederschlagswahrscheinlichkeits-Regression fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}

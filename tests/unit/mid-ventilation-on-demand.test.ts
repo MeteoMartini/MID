@@ -56,6 +56,8 @@ describe('MID ventilation assistant – conservative deferred-UI contract',()=>{
   });
   const bundle:Record<string,any>={
    'assets/FourteenDayDevelopment-a.js':chunk('assets/FourteenDayDevelopment-a.js','/app/src/FourteenDayDevelopment.tsx'),
+   'assets/ForecastWorkspace-a.js':chunk('assets/ForecastWorkspace-a.js','/app/src/design-recoding/ForecastWorkspace.tsx',[],['assets/ForecastWorkspace-a.css']),
+   'assets/ForecastWorkspace-a.css':{type:'asset',fileName:'assets/ForecastWorkspace-a.css'},
    'assets/PollenForecast-a.js':chunk('assets/PollenForecast-a.js','/app/src/PollenForecast.tsx'),
    'assets/SystemUpdateManager-a.js':chunk('assets/SystemUpdateManager-a.js','/app/src/SystemUpdateManager.tsx'),
    'assets/VentilationAssistantPanel-a.js':chunk('assets/VentilationAssistantPanel-a.js','/app/src/VentilationAssistantPanel.tsx',['assets/ventilation-shared-a.js'],['assets/ventilation-a.css']),
@@ -70,6 +72,10 @@ describe('MID ventilation assistant – conservative deferred-UI contract',()=>{
   const links=transform('<html></html>',{bundle});
   const urls=links.map(link=>{expect(link.attrs.rel).toBe('mid-offline');return link.attrs.href});
   expect(urls).toContain('./assets/VentilationAssistantPanel-a.js');
+  expect(urls).toContain('./assets/ForecastWorkspace-a.js');
+  expect(urls).toContain('./assets/ForecastWorkspace-a.css');
+  const missingForecast={...bundle};delete missingForecast['assets/ForecastWorkspace-a.js'];
+  expect(()=>transform('<html></html>',{bundle:missingForecast})).toThrow('Expected exactly one deferred shared forecast workspace');
   expect(urls).toContain('./assets/ventilation-shared-a.js');
   expect(urls).toContain('./assets/ventilation-a.css');
   const missing={...bundle};

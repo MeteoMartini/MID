@@ -1,3 +1,5 @@
+import {verifyUnifiedForecastContract} from './qa/verifyUnifiedForecastContract.mjs';
+verifyUnifiedForecastContract();
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
@@ -13,21 +15,7 @@ const [cockpit,sourceStyles,builtStyles,rowStyles,pkgText,baselineText,implement
 ]);
 const pkg=JSON.parse(pkgText),baseline=JSON.parse(baselineText),test='scripts/test-seven-day-inline-detail-sunshine-09641.mjs';
 
-for(const token of [
- 'visible.filter(day=>day.date===expandedSevenDate).map((day,index)=>',
- 'expandedDayContent={expandedDayContent}',
- 'function MidForecastRow({active,compact,detail}',
- 'const compact=<button type="button" className={\`cockpit-day mid-forecast-row',
- "style={{'--cockpit-day-column':index+1} as CSSProperties}",
- 'isExpanded=expandedSevenDate===day.date;',
- 'data-mid-forecast-detail="seven"',
- 'Math.max(0,Math.round(Number(day.sunshineDuration)/3600))',
- 'className="cockpit-day-sun"',
- 'Sonnenscheindauer ${sunshineHours} h'
-])assert.ok(cockpit.includes(token),`Direktes Tagesdetail oder Sonnenstunden fehlen: ${token}`);
-const sevenStart=cockpit.indexOf('function SevenDayBand'),sevenEnd=cockpit.indexOf('function RelativeSunshineIcon',sevenStart),sevenSection=cockpit.slice(sevenStart,sevenEnd>sevenStart?sevenEnd:undefined);
-assert.ok(sevenSection.includes('const [expandedSevenDate,setExpandedSevenDate]=useState<string|null>(null)')&&sevenSection.includes('setExpandedSevenDate(current=>current===date?null:date)'),'7-Tage-Details erst nach Tipp und bei erneutem Tipp wieder schließen; Sonnenscheindauer bleibt kompakt sichtbar.');
-
+// Inline detail state and sunshine are now owned once by ForecastWorkspace.
 for(const token of [
  '.cockpit-seven-grid>.cockpit-day.mid-forecast-row',
  '.cockpit-day-hourly-accordion.mid-forecast-row-detail',
