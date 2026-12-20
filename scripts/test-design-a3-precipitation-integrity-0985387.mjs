@@ -39,7 +39,7 @@ for(const key of [
  "contiguousFinitePrecipitationSegments(probabilityCurvePoints).map(monotoneSvgPath).join(' ')",
  "showProbability&&isAvailableProbability(currentHour.probability)&&<circle",
  "detailProbabilityLabel(currentHour.probability)",
- "isAvailablePrecipitation(currentHour.precipitation)?precipitationAmountLabel(currentHour):'Menge nicht verfügbar'"
+ "ForecastPrecipitationValue precipitation={currentHour.precipitation} snowfall={currentHour.precipitationComponentsAvailable?.snowfall===false?undefined:currentHour.snowfall} precipitationAvailable={currentHour.precipitationAvailable}"
  ])assert.ok(app.includes(key),'A3 not using shared NoData path: '+key);
 assert.ok(!app.includes("probabilityPath=showProbability?monotoneSvgPath(probabilityCurvePoints)"));
 assert.ok(!app.includes("total+Math.max(0,Number(hour[key])||0)"));
