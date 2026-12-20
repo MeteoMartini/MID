@@ -9,7 +9,7 @@ import {dailyPrecipitationDisplay} from '../dailyPrecipitationDisplay';
 import {formatForecastAmount} from '../forecastAmountFormat';
 import {parseAprDistribution} from '../adaptivePrecipitationRanges';
 
-export type ForecastParameter = 'temperature' | 'precipitation' | 'wind' | 'sunshine';
+export type ForecastParameter = 'temperature' | 'precipitation' | 'probability' | 'wind' | 'sunshine';
 export type ForecastHorizon = 7 | 14;
 export type Experience = 'premium' | 'pro';
 export const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
@@ -80,6 +80,9 @@ export function forecastSeries(rows: ForecastRow[], parameter: ForecastParameter
   ]};
   if (parameter === 'precipitation') return {unit: 'mm/Tag', bars: true, series: [
     series('amount', 'Niederschlagsmenge · Tagesakkumulation', 'var(--param-precipitation)', row => row.amount, row => row.precipitationBounds),
+  ]};
+  if (parameter === 'probability') return {unit: '%', bars: true, series: [
+    series('probability', 'Niederschlagswahrscheinlichkeit · Tageswert', 'var(--param-precipitation)', row => row.probability),
   ]};
   if (parameter === 'sunshine') return {unit: 'h/Tag', bars: true, series: [series('sun', 'Sonnenscheindauer', 'var(--param-sunshine)', row => row.sunshine === null ? null : row.sunshine / 3600)]};
   return {unit: windLabel, bars: false, series: [

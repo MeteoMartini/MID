@@ -8,6 +8,26 @@ import {ExperienceSettings, ForecastWorkspace} from '../../src/design-recoding/F
 const day = (patch: Partial<Day> = {}): Day => ({date: '2026-12-20', code: 2, min: 0, max: 8, precipitation: 0, probability: 0, sunshineDuration: 0, wind: 0, gust: 10, direction: 0, uvMax: 0, ...patch});
 const ensemble = (patch: Partial<EnsembleDay> = {}) => ({date: '2026-12-20', modelCount: 2, memberCount: 20, minLow: -2, minHigh: 3, maxLow: 6, maxHigh: 11, ...patch}) as EnsembleDay;
 describe('shared premium/pro forecast projection', () => {
+  it('retains the independent probability diagram without inventing ensemble bounds', () => {
+    const rows = forecastRows([day({probability: 85, precipitation: .1})], [ensemble()], [], 7, 'kn');
+    const chart = forecastSeries(rows, 'probability', 'kn'), point = chart.series[0].points[0];
+    expect(chart.unit).toBe('%'); expect(point.mean).toBe(85);
+    expect(point.low).toBeUndefined(); expect(point.high).toBeUndefined(); expect(point.q25).toBeUndefined();
+    expect(forecastSeries(rows, 'precipitation', 'kn').series[0].points[0].mean).toBe(.1);
+    for (const patch of [{probability:0}, {probability:NaN}, {probability:110}, {probability:65,probabilityAvailable:false}]) {
+      const result=forecastSeries(forecastRows([day(patch)],[],[],14,'kn'),'probability','kn');
+      expect(result.series[0].points[0].mean).toBe(patch.probability===0?0:null);
+    }
+  });
+  it('keeps all five plots and additional diagrams in compact and pro without mode tabs', () => {
+    for(const horizon of [7,14] as const)for(const experience of ['premium','pro'] as const){
+      const markup=renderToStaticMarkup(createElement(ForecastWorkspace,{days:[day()],ensemble:[],hours:[],unit:'kn',horizon,experience,onHorizonChange:()=>{},source:'Synthetic',renderProfessionalAnalysis:()=>createElement('p',null,'Original plots')}));
+      for(const chart of ['temperature','precipitation','probability','wind','sunshine'])expect(markup).toContain('data-mid-forecast-chart="'+chart+'"');
+      expect(markup).toContain('Weitere Diagramme öffnen');expect(markup).toContain('Werte als Tabelle');
+      expect(markup).not.toContain('mid-we-seven-switch');expect(markup).not.toContain('mid-we-fourteen-switch');
+    }
+  });
+
   it('labels the rounded primary point without changing raw values or genuine bounds', () => {
     const rows=forecastRows([day({precipitation:4.215})],[],[],7,'kn');
     const point=forecastSeries(rows,'precipitation','kn').series[0].points[0];

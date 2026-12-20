@@ -98,7 +98,19 @@
 .chartHeading > span, .listHeading > span { color: var(--muted); font-size: .75rem; }
 .parameters { margin: 1rem 0 .25rem; gap: .375rem; }
 .parameters button { min-height: 44px; padding: .5rem .75rem; font-size: .8125rem; font-weight: 600; border: 1px solid transparent; background: transparent; color: var(--muted); border-radius: .75rem; box-shadow: none; }
-.parameters button[aria-pressed='true'] { background: var(--surface); border-color: var(--border); color: var(--text); box-shadow: 0 2px 6px #09284a09; }
+.parameters button { color: var(--primary); text-decoration: underline; text-underline-offset: .2em; }
+.parameters button[aria-current='true'] { color: var(--text); text-decoration-thickness: 2px; }
+.navigationLabel { color: var(--muted); font-size: .75rem; margin-inline-end: .25rem; }
+.chartGrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.25rem; margin-top: 1rem; }
+.chartCard { min-width: 0; padding: 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: 1rem; }
+.chartCard:first-child { grid-column: 1/-1; }
+.chartCardHeading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .375rem 1rem; }
+.chartCardHeading h4 { margin: 0; font-size: .9375rem; font-weight: 650; color: var(--text); }
+.chartCardHeading > span { color: var(--muted); font-size: .75rem; }
+.chartCard .chart { scroll-margin-block-start: 5rem; }
+.chart:focus-visible { outline: 3px solid var(--primary); outline-offset: 4px; border-radius: .5rem; }
+@media (max-width: 960px) { .chartGrid { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 600px) { .chartCard { padding: .75rem; } }
 .chart { padding: .25rem 0 0; }
 .chart :global(.long-range-chart) { padding: 0; border: 0; background: transparent; border-radius: 0; margin: 0; }
 .chart :global(.long-range-model-line-legend) { gap: .375rem 1.25rem; font-size: .75rem; }
