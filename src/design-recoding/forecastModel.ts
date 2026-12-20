@@ -1,6 +1,8 @@
 import type {Day, EnsembleDay, Hour, WindUnit} from '../weather';
 import {dayWeatherCharacter, dailyPrecipitationProbabilityTitle, wind} from '../weather';
-import {dayPeriodHoursForDate} from '../forecastPeriods';
+import {dayPeriodHoursForDate, followingNightHoursForDate} from '../forecastPeriods';
+import {periodWeatherVisual} from '../periodWeatherVisual';
+import {ecmwfTemperatureColor} from '../temperatureTone';
 import {formatWeatherValue} from '../weatherValueFormat';
 import {sunshineWholeHoursLabel} from '../sunshineDuration';
 import type {SignalPoint, SignalSeries} from '../HorizonSignalChart';
@@ -21,14 +23,17 @@ export type ForecastContext = {location?: {latitude: number; longitude: number};
 export function forecastRows(days: Day[], ensemble: EnsembleDay[], hours: Hour[], horizon: ForecastHorizon, unit: WindUnit, context: ForecastContext = {timeZone: 'UTC'}) {
   const byDate = new Map(ensemble.map(day => [day.date, day]));
   return days.slice(0, horizon).map(day => {
-    const e = byDate.get(day.date), character = dayWeatherCharacter(day, dayPeriodHoursForDate(day.date, hours));
+    const e = byDate.get(day.date), daylight = dayPeriodHoursForDate(day.date, hours), night = followingNightHoursForDate(day.date, hours);
+    const character = dayWeatherCharacter(day, daylight);
+    const dayVisual = periodWeatherVisual(daylight, true, character.code, character.label, {preferFallbackCode: true});
+    const nightVisual = night.length ? periodWeatherVisual(night, false, character.code, character.label) : null;
     const amount = day.precipitationAvailable === false ? null : nonnegative(day.precipitation);
     const precipitationDisplay = dailyPrecipitationDisplay(day.date, context.location, context.timeZone, amount, e?.precipitationRange, context.now);
     const distribution = precipitationDisplay.kind === 'core' || precipitationDisplay.kind === 'outer' ? parseAprDistribution(e?.precipitationRange) : null;
     const precipitationBounds = distribution ? {...(precipitationDisplay.kind === 'outer' ? {low: distribution.quantiles.p10, high: distribution.quantiles.p90} : {}), q25: distribution.quantiles.p25, q75: distribution.quantiles.p75} : {};
     const probability = day.probabilityAvailable !== false && finite(day.probability) && day.probability >= 0 && day.probability <= 100 ? day.probability : null;
     return {
-      date: day.date, character, day, ensemble: e,
+      date: day.date, character, dayVisual, nightVisual, day, ensemble: e,
       min: temperature(day.min), max: temperature(day.max), amount, probability, precipitationDisplay, precipitationBounds,
       wind: nonnegative(day.wind), gust: nonnegative(day.gust), sunshine: nonnegative(day.sunshineDuration),
       labels: {
@@ -52,13 +57,14 @@ function bounds(e: EnsembleDay | undefined, low: unknown, high: unknown, nonnega
   const inner = finite(q25) && finite(q75) && low <= q25 && q25 <= q75 && q75 <= high ? {q25, q75} : {};
   return {low, high, ...inner};
 }
-export function forecastSeries(rows: ForecastRow[], parameter: ForecastParameter, unit: WindUnit): {series: SignalSeries[]; unit: string; bars: boolean} {
+export function forecastSeries(rows: ForecastRow[], parameter: ForecastParameter, unit: WindUnit, temperatureColors = false): {series: SignalSeries[]; unit: string; bars: boolean} {
   const windFactor = unit === 'kmh' ? 1.852 : unit === 'ms' ? .514444 : unit === 'mph' ? 1.15078 : 1;
   const windLabel = unit === 'kmh' ? 'km/h' : unit === 'ms' ? 'm/s' : unit === 'mph' ? 'mph' : 'kt';
   function series(id: string, label: string, color: string, value: (row: ForecastRow) => number | null, range?: (row: ForecastRow) => {low?: number; high?: number; q25?: number; q75?: number}, factor = 1): SignalSeries {
     return {id, label, color, points: rows.map(row => {
       const mean = value(row), bound = range?.(row) ?? {};
       const point: SignalPoint = {id: row.date, label: forecastDate(row.date), mean: mean === null ? null : mean * factor};
+      if (parameter === 'temperature' && temperatureColors && mean !== null) point.color = ecmwfTemperatureColor(mean);
       if (finite(bound.low) && finite(bound.high)) {point.low = bound.low * factor; point.high = bound.high * factor;}
       if (finite(bound.q25) && finite(bound.q75)) {point.q25 = bound.q25 * factor; point.q75 = bound.q75 * factor;}
       return point;

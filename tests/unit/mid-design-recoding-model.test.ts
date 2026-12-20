@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {forecastRows, forecastSeries} from '../../src/design-recoding/forecastModel';
-import type {Day, EnsembleDay} from '../../src/weather';
+import type {Day, EnsembleDay, Hour} from '../../src/weather';
+import {ecmwfTemperatureColor} from '../../src/temperatureTone';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {ExperienceSettings, ForecastWorkspace} from '../../src/design-recoding/ForecastWorkspace';
@@ -65,6 +66,21 @@ describe('shared premium/pro forecast projection', () => {
     const [row] = forecastRows([day({precipitation: -1, probability: 110, wind: -2})], [], [], 7, 'kn');
     expect([row.amount, row.probability, row.wind]).toEqual([null, null, null]);
   });
+  it('keeps the following night across midnight and leaves absent night data unavailable', () => {
+    expect(forecastRows([day()], [], [], 7, 'kn')[0].nightVisual).toBeNull();
+    const hours = ['2026-12-20T20:00', '2026-12-21T02:00'].map(time => ({time, epoch: Date.parse(time + ':00Z'), timezone: 'UTC', isDay: false, code: 0, cloud: 0, lowCloud: 0, midCloud: 0, highCloud: 0, precipitation: 0, rain: 0, showers: 0, snowfall: 0, probability: 0})) as Hour[];
+    const [row] = forecastRows([day({code: 3})], [], hours, 7, 'kn');
+    expect(row.dayVisual.code).toBe(3);
+    expect(row.nightVisual?.code).toBe(0);
+    expect(hours.map(hour => hour.time)).toEqual(['2026-12-20T20:00', '2026-12-21T02:00']);
+  });
+  it('preserves the selected ECMWF palette on the actual unrounded temperature points', () => {
+    const rows = forecastRows([day({max: 44.137, min: -30.73})], [], [], 7, 'kn');
+    const colored = forecastSeries(rows, 'temperature', 'kn', true);
+    expect(colored.series[0].points[0]).toMatchObject({mean: 44.137, color: ecmwfTemperatureColor(44.137)});
+    expect(colored.series[1].points[0]).toMatchObject({mean: -30.73, color: ecmwfTemperatureColor(-30.73)});
+    expect(forecastSeries(rows, 'temperature', 'kn').series[0].points[0].color).toBeUndefined();
+  });
 });
 
 describe('shared forecast structure (server markup, not browser acceptance)', () => {
@@ -89,6 +105,18 @@ describe('shared forecast structure (server markup, not browser acceptance)', ()
     const markup = renderToStaticMarkup(createElement(ForecastWorkspace, {...props, days: [], loading: true}));
     expect(markup).toContain('Prognose wird geladen');
     expect(markup).not.toContain('<tbody>');
+  });
+  it('uses the admitted shared amount consumer and retains a separate day-status slot', () => {
+    const markup = renderToStaticMarkup(createElement(ForecastWorkspace, {...props, renderDaySupplement: date => createElement('span', null, 'Teststatus ' + date)}));
+    expect(markup).toContain('Mengenklasse: 0 mm; keine Unsicherheitsgrenzen');
+    expect(markup).toContain('Teststatus 2026-12-20');
+    expect(markup).not.toContain('Nacht:');
+  });
+  it('lets canonical parent selection open exactly the requested day details', () => {
+    const markup = renderToStaticMarkup(createElement(ForecastWorkspace, {...props, expandedDate: '2026-12-20', onExpandedDateChange: () => {}, renderDayDetail: date => createElement('p', null, 'Kanonischer Stundenverlauf ' + date)}));
+    expect(markup).toContain('Kanonischer Stundenverlauf 2026-12-20');
+    expect(markup).toContain('aria-expanded="true"');
+    expect(markup.match(/Kanonischer Stundenverlauf/g)).toHaveLength(1);
   });
   it('uses named radio choices for the single experience preference', () => {
     const markup = renderToStaticMarkup(createElement(ExperienceSettings, {value: 'premium', onChange: () => {}}));
