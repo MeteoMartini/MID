@@ -830,8 +830,8 @@
     "pr": 1286,
     "baseSha": "6e4f302faa1b72a4b18b33bce1e81b8c86209871",
     "stableSha": "a289e2e0c6e4335bb7e5005fc40af9225b458995",
-    "headSha": "575de705840fe9e4754ee2445f2f6fe45aa2ee83",
-    "treeSha": "5773efcc232ad04cf5e47909556cdbd298b8588e",
+    "headSha": "38ef66102ebe68707dcaa76729823242c2007fd6",
+    "treeSha": "92653903a961671f8cfd1b28783a768ae97c81ac",
     "files": [
       {
         "path": "docs/evidence/MID_INSTALLER_INVENTORY_649_2026_12_20.md",
@@ -847,7 +847,7 @@
       },
       {
         "path": "MID_SOURCE_OF_TRUTH.md",
-        "sha": "cbaaf9f79731a2750a375bd847f4b05f65a8d994"
+        "sha": "3f003c5aee579348fab9ca6afa008161797ce49e"
       },
       {
         "path": "tools/ci/installer-reuse-native.mjs",
