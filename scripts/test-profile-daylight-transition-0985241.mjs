@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const result=await build({entryPoints:['src/ForecastCockpit.tsx','src/periodWeatherVisual.ts'],outdir:'/tmp/mid-profile-transition',bundle:true,platform:'node',format:'esm',write:false,loader:{'.css':'empty'},logLevel:'silent'});
-const modules=await Promise.all(result.outputFiles.map(file=>import('data:text/javascript;base64,'+Buffer.from(file.text).toString('base64'))));
+// CSS Modules emit a separate stylesheet. Import both executable entrypoints,
+// never misinterpret the extracted CSS asset as a JavaScript module.
+const javascript=result.outputFiles.filter(file=>file.path.endsWith('.js'));
+assert.equal(javascript.length,2,'Both executable entrypoints must remain covered');
+const modules=await Promise.all(javascript.map(file=>import('data:text/javascript;base64,'+Buffer.from(file.text).toString('base64'))));
 const {shortTermProfileHourlyPoints}=modules.find(m=>m.shortTermProfileHourlyPoints),{periodWeatherVisual}=modules.find(m=>m.periodWeatherVisual);
 const now=Date.parse('2026-10-12T05:00Z');
 for(const firstDay of [false,true]){

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {verifyForecastDaySkyContract} from './qa/verifyUnifiedForecastContract.mjs';
 import {readFile} from 'node:fs/promises';
 import {build} from 'esbuild';
 
@@ -38,8 +39,8 @@ assert.ok(detailSkyBar.includes('xPositions?:number[]'),'detailSkyBar muss expli
 assert.ok(/import \{[^}]*\bprecipitationParts\b[^}]*\btype PrecipSample\b[^}]*\} from '\.\/precipitation';/.test(detailSkyBar)&&detailSkyBar.includes('hours:PrecipSample[]')&&!detailSkyBar.includes("import type {Hour} from './weather'"),'Wetterstreifen muss den gemeinsamen PrecipSample-Vertrag akzeptieren.');
 
 assert.ok(app.includes('<SkyBarSegmentsSvg segments={skyBarSegments}')&&cockpit.includes('<SkyBarSegmentsSvg segments={profileSkyBarSegments}')&&skyBarRenderer.includes('<rect pointerEvents="none" x={segment.x1}')&&!skyBarRenderer.includes('<circle'),'MID-C32: gemeinsamer Skybar-Balkenrenderer hat gerade Enden ohne Kreiskappen.');
-assert.ok(cockpit.includes('function cockpitDaySkyBarSegments(')&&cockpit.includes('data-mid-skybar="day-card"')&&styles.includes('.cockpit-day-skybar{'),'Skybar muss wieder in jeder 7-Tage-Tageskachel eingebunden sein.');
-assert.ok(cockpit.includes('probabilityHours=displayHours.filter(hour=>hour.time.startsWith(day.date))')&&cockpit.includes('calendarDayHours=probabilityHours')&&cockpit.includes('daySkyBarSource=calendarDayHours.length?calendarDayHours:dayHours')&&cockpit.includes('daySkyBarSegments=cockpitDaySkyBarSegments(daySkyBarSource,location,timezone,day.date)')&&cockpit.includes('daySkybarCalendarWindow(day.date,timezone)')&&cockpit.includes('daySkyBarMissing=dayCalendarWindow?daySkybarUnavailableRanges(daySkyBarSource,dayCalendarWindow):[]')&&cockpit.includes('daySkyBarHourCells=detailSkyBarHourCells(daySkyBarSource)')&&!cockpit.includes('daySkyBarSource.slice(0,24)'),'Die Tageskachel muss für Skybar und Stundenquadrate den vollständigen lokalen Kalendertag einschließlich 23-/25-h-DST-Tagen verwenden, während der appweite PoP-Vertrag seinen probabilityHours-Alias behält.');
+assert.ok(cockpit.includes('function cockpitDaySkyBarSegments('),'Kanonische Tages-Skybar-Logik muss erhalten bleiben.');
+verifyForecastDaySkyContract();
 
 const curveStart=cockpit.indexOf('function SevenDayCurveOverview('),curveEnd=cockpit.indexOf('\nfunction cockpitDaySkyBarSegments(');
 assert.ok(curveStart>=0&&curveEnd>curveStart,'7-Tage-Kurvenübersicht konnte nicht isoliert werden.');

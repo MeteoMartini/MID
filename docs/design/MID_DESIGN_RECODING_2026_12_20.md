@@ -2,7 +2,7 @@
 
 Die bisherige isolierte Vorschau war **keine veröffentlichte Neugestaltung**. Am 20.12.2026 auf www.midwx.app und im exakten Stable-Importgraph geprüft. Die nachfolgenden historischen Ausgangsmessungen gehören zu .643 und werden nicht als aktueller Betriebsstand übernommen.
 
-Aktuell verifiziert: Main=Stable `df1b0e4c316c3c73bccc57324e655dbfe236dc28`, Tree `ce2b6ae38730f10572c2148370bd6f125cb2577e`, Version .646. Daten-Main `b802f605d45a1bc8bc43e89c83025b433f999e41` unverändert. Leit-Kandidat #1282 ist separat und enthält zusätzliche Mengenklassen; vor Übernahme die dann tatsächliche Stable erneut prüfen und beide Deltas gezielt vereinigen.
+Verifizierte Basis dieser Runtime-Vorqualifikation: promovierte Stable `df1b0e4c316c3c73bccc57324e655dbfe236dc28`, Tree `ce2b6ae38730f10572c2148370bd6f125cb2577e`, Version .646. Daten-Main `b802f605d45a1bc8bc43e89c83025b433f999e41` unverändert. Die kanonische Leit-Integration #1283 (Nachfolger des historischen Donors #1282) ist separat und enthält zusätzliche Mengenklassen. Beobachtung 20.12.2026 18:38Z: #1283 als Main `8b0c47e488b58aa991461d7f4fdbec2acf0c53de`, Tree `3f5d56f2792aee133c8401bdabe19cd3b1bf49fb` übernommen; Installer 50663880853 läuft, Stable weiterhin .646. Vor Übernahme die dann tatsächliche Stable erneut prüfen und beide Deltas gezielt vereinigen. Keine Aktivierung aus dieser Beobachtung ableiten.
 
 Aktiver Design-Donor ist **#1284** auf tatsächlicher .646. #1277 bleibt ausschließlich historische Vorbereitung auf seinem ursprünglichen Tree und darf nicht parallel aktiviert werden.
 

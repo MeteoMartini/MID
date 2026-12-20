@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL('../../'+path,import.meta.url),'utf8');
+/** Guard the replacement of the old per-card skybar by the shared calendar-day renderer. */
+export function verifyForecastDaySkyContract(){
+ const cockpit=read('src/ForecastCockpit.tsx'),start=cockpit.indexOf('function ForecastDaySky('),end=cockpit.indexOf('\nfunction fallbackEnsembleDay(',start);
+ assert.ok(start>=0&&end>start,'Shared calendar-day skybar must remain independently identifiable');
+ const daySky=cockpit.slice(start,end);
+ for(const token of ['hours.filter(hour=>hour.time.startsWith(date))','daySkybarCalendarWindow(date,timezone)','cockpitDaySkyBarSegments(dayHours,location,timezone,date)','detailSkyBarHourCells(dayHours)','daySkybarTimelinePositions(dayHours,1.5,1.5,100,window)','daySkybarHourEndPositions(dayHours,window,1.5,1.5,100)','daySkybarUnavailableRanges(dayHours,window)','cockpitDaySkybarNightBands(dayHours,location,timezone','data-mid-skybar="forecast-day"','data-skybar-display={skybarDisplayMode}','<SkyBarCoverageGapsSvg','xPositions={starts} xEndPositions={ends}','<SkyBarSegmentsSvg segments={segments}'])assert.ok(daySky.includes(token),'Canonical complete-day skybar contract: '+token);
+ assert.doesNotMatch(daySky,/\.slice\(0,24\)|cockpit-day-skybar-rail|<rect/,'Keep all 23/24/25 real hours; no thick rail that masks the four intensity levels');
+ assert.equal((cockpit.match(/renderDayStrip=\{date=><ForecastDaySky/g)||[]).length,2,'Both runtime horizons must share the exact same calendar-day skybar');
+ return daySky;
+}
 /** Intentional replacement of redundant 7d/14d modes; science and unrelated guards remain binding. */
 export function verifyUnifiedForecastContract(){
  const cockpit=read('src/ForecastCockpit.tsx'),view=read('src/design-recoding/ForecastWorkspace.tsx'),model=read('src/design-recoding/forecastModel.ts'),css=read('src/design-recoding/DesignSystem.module.css'),settings=read('src/design-recoding/ExperienceSettings.tsx');

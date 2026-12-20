@@ -14,7 +14,7 @@
     "qualificationClaimed": false
   },
   "existingDesignOwner": 1284,
-  "scope": "Same design preparation focus. Lead #1282 remains the sole integration path; no parallel Ready/queue.",
+  "scope": "Same design preparation focus. Canonical lead #1283 succeeds historical donor #1282; no parallel Ready/queue. Requalify on actual promoted Stable before integration.",
   "document": "docs/design/MID_DESIGN_RECODING_2026_12_20.md",
   "blocks": [
     {
