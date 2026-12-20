@@ -1,3 +1,10 @@
+# MID v0.9.85.644 · Revisions-Python im Container zuverlässig starten
+
+- Promovierte .643 e46ddc9293a06766f54cf05ebf53fac6d7eb0324 / Tree91ea6a8bbc6816e149f5ae851b38ce9b388f45d9, Installer50621712547/1 SUCCESS, Katalog489987549 veröffentlicht12:08:24Z; Abschluss7886431812.
+- Issue1273 bleibt bis tatsächlicher erfolgreicher korrigierter Revision offen. Radar-Donor d32807518952ea50c823cfc7a372f3069d628b0f gesichert und alle16Preimages auf actual643 exakt, jedoch wegen dieserP0Ursache ohneQueue/Ready. Design1274 ebenfalls eingefroren. Kein zweiterAppTrain.
+- DataMainb1bb unabhängig, Data20 exakte neue Profilfreigabe ausstehend; keine Authority-Aktivierung oder Wiederverwendung des Data19-Ownerrecords. iOS bis offiziellem Release sekundär.
+- OpenRouter-Review der Vorgängerlaufzeit blieb BODY_TIMEOUT/OUTCOME_UNKNOWN ohne Antwort/Kostenbeleg; keine Wiederholung oder externe Reviewabnahme behauptet.
+
 # MID v0.9.85.643 · Vorbereitung: Revisions-Python im Container zuverlässig starten
 
 - Tatsächliche Stable .643: e46ddc9293a06766f54cf05ebf53fac6d7eb0324 / Tree91ea6a8bbc6816e149f5ae851b38ce9b388f45d9; Installer50621712547/1 und Katalog489987549 vollständig. Abschluss und Originalidentitäten: https://github.com/MeteoMartini/MID/pull/1275#issuecomment-7886431812.

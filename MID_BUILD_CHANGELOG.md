@@ -1,3 +1,11 @@
+## MID v0.9.85.644 · 2026-12-20 · Revisions-Python im Container zuverlässig starten
+
+- Die tatsächliche Revision50623051308/1 auf Stable .643 scheiterte in allen zehn Shards vor den Regressionen an actions/setup-python: dessen optionaler Pip-Cache startet einen nicht ausführbaren Host-Shebang-Launcher unter /__t/Python/3.12.16/x64/bin/pip (ENOENT). Originale Joblogs156204867094 und156204867112 belegen dieselbe Ursache; CI-Finalizer verweigert korrekt den Abschluss.
+- Nur den optionalen setup-python-Pip-Cache im Container entfernen. Die qualifizierte Python3.12-Laufzeit und sämtliche Original-RUC-Anforderungen bleiben erhalten; python -m pip bleibt der bereits erfolgreiche Modulpfad. Kein Launcher-Rewrite, Symlink, anderer Interpreter, neuer Imagepin, Retry oder ausgefallener Pflichtgate.
+- Die tatsächliche Native-Probe und alle zehn Revisionsshards haben nun exakt denselben Python-Setupblock. Native Probe muss realen Modulstart sowie einen absichtlich fehlerhaften Host-Launcher prüfen. Neue Paritäts-/Negativfälle und die bisherigen18Runtimefälle sind über den bestehenden Pflichtguard dauerhaft registriert.
+- Keine lokale Testabnahme dieses neuen Heads: Arbeitsumgebung offline. Vollständige frische native Draft-, Source-, Signer-, Consumer-, Regressions-, Worker-/Pages-/Stable-/Kataloggates sowie danach die tatsächliche produktive Revision bleiben erforderlich.
+- Native Probe156208342842 bestand den realen Pip-Modulstart, scheiterte danach aber an einem neu hinzugefügten unnötigen Cache-API-Aufruf bei nicht schreibbarem Container-HOME. Dieser reine Probe-Abhängigkeitsrest entfällt; ein dritter Negativfall verbietet Cache-API-Aufrufe auch in der Probe. Originalanforderungen und Browserprüfungen bleiben vollständig erhalten; kein HOME-Chmod oder neuer Cache.
+
 ## MID v0.9.85.643 · 2026-12-20 · Revisionsbrowser ohne wiederkehrende Systeminstallation
 
 - Ursprüngliche Revisionen50604583180/1 und50607579509/1 scheiterten in einzelnen unveränderten Pflichtshards anAPT300s/220MB. Originalfehler erhalten. Kein blinder Retry, keine Zeit-/Test-/Budgetlockerung. Alle zehn Core-/Heavy-/Karten-Shards, Quell-SHA-Auflösung, unabhängigen CI-/Nightly-Finalprüfungen und alle ursprünglichen Browserfälle bleiben unverändert erforderlich.

@@ -1,3 +1,7 @@
+# MID v0.9.85.644
+
+- Zuverlässigere Hintergrundprüfung der veröffentlichten Anwendung.
+
 # MID v0.9.85.643
 
 - Zuverlässigere unabhängige Hintergrundprüfungen der veröffentlichten Anwendung.
