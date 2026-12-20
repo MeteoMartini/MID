@@ -80,6 +80,18 @@ function historicalMountainZoneSource(file,source){
  assert.equal(delta.afterSha,'711162774f813e17f32302ede0304eccd63b9fd3');
  assert.equal(delta.helperPath,'src/mountainZoneEvidence.ts');
  assert.equal(delta.helperSha,'a224a25ddc723b83a640e0a8370f2dd051dc7362');
+ const alpine=JSON.parse(read('scripts/fixtures/mountain-alpine-reviewed-delta-20261219.json'));
+ assert.equal(alpine.schema,1);assert.equal(alpine.source,file);
+ assert.equal(alpine.beforeSha,'bc414e0619a3b5784c003cf94d2e5fa160cd26e8');
+ assert.equal(alpine.afterSha,'8d07530254034c1affee879a573d13fefb614868');
+ assert.equal(blobSha(source),alpine.afterSha,'Alpine reviewed source drift');
+ assert.equal(alpine.hunks.length,6);
+ for(const hunk of [...alpine.hunks].reverse()){
+  assert.ok(typeof hunk.before==='string'&&typeof hunk.after==='string'&&hunk.before&&hunk.after&&hunk.before!==hunk.after);
+  assert.equal(source.split(hunk.after).length,2,'Exact alpine hunk must occur once');
+  source=source.replace(hunk.after,hunk.before);
+ }
+ assert.equal(blobSha(source),alpine.beforeSha,'Alpine reconstruction must equal original snow-window source');
  const snowfallDelta=JSON.parse(read('scripts/fixtures/mountain-snow-window-reviewed-delta-0985588.json'));
  assert.equal(snowfallDelta.schema,1);
  assert.equal(snowfallDelta.source,file);
@@ -338,7 +350,15 @@ assert.equal(historicMountainIndex,62,'Mountain responsive CSS must retain its o
 const mountainStyle=read('src/midC18MountainResponsiveFix.css');
 assert.ok(read('src/MountainWeather.tsx').startsWith("import './midC18MountainResponsiveFix.css';\n"),'Only deferred mountain module may import its stylesheet');
 assert.ok(!read('src/midPresentation.css').includes(mountainStyle),'Deferred mountain CSS must not remain in the global build');
-originalEntries.splice(historicMountainIndex,0,{file:'src/midC18MountainResponsiveFix.css',original:mountainStyle,tree:postcss.parse(mountainStyle)});
+const alpineStyle=JSON.parse(read('scripts/fixtures/mountain-alpine-reviewed-delta-20261219.json')).styles;
+const styleGitSha=value=>createHash('sha1').update('blob '+Buffer.byteLength(value)+String.fromCharCode(0)).update(value).digest('hex');
+assert.equal(alpineStyle.path,'src/midC18MountainResponsiveFix.css');
+assert.equal(alpineStyle.beforeSha,'81f54a61e799764fb566dec12d79eac5236f9dc1');assert.equal(alpineStyle.afterSha,'857b21240d01c9373f5d8bad2cb06fa343d8ab87');
+assert.equal(styleGitSha(mountainStyle),alpineStyle.afterSha,'Alpine stylesheet full reviewed source drift');
+assert.ok(alpineStyle.appended&&mountainStyle.endsWith(alpineStyle.appended));
+const historicalMountainStyle=mountainStyle.slice(0,-alpineStyle.appended.length);
+assert.equal(styleGitSha(historicalMountainStyle),alpineStyle.beforeSha,'Alpine inverse must restore original canonical CSS');
+originalEntries.splice(historicMountainIndex,0,{file:'src/midC18MountainResponsiveFix.css',original:historicalMountainStyle,tree:postcss.parse(historicalMountainStyle)});
 
 const entries=loadCssCascade(root),removed=consolidateCssCascade(entries);
 // Atmospheric Precision: exact reviewed neutral colors, light accent and scalable typography.

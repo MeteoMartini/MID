@@ -33,7 +33,9 @@ assert.match(mountain,/const diagnosticsStatus=entry\.diagnosticsStatus/,'cached
 assert.match(mountain,/target\.diagnosticsStatus='ready'/,'diagnostics status becomes ready only after a successful merge');
 assert.match(mountain,/target\.diagnosticsStatus='unavailable'/,'a diagnostics failure must remain unavailable in the cache');
 assert.doesNotMatch(mountain,/diagnosticsResolved/,'a resolved boolean must not map failed diagnostics to ready after cache reuse');
-assert.match(mountain,/void Promise\.all\(entry\.forecast\.levels\.map\(level=>geoSphereSnowMeasurement/,'station measurements must enrich the core forecast asynchronously');
+assert.match(mountain,/void Promise\.all\(entry\.forecast\.levels\.map\(level=>mountainObservations/,'station measurements must enrich the core forecast asynchronously');
+assert.match(mountain,/async function mountainObservations[\s\S]*?fetchWorkerJson[\s\S]*?alpine:1[\s\S]*?validatedMountainObservations\(response,point\)/,'existing asynchronous worker path must validate original observations');
+assert.match(app,/className="mountain-station-measurements mountain-station-weather"/,'weather-only measurements must not masquerade as winter snow summary');
 assert.match(mountain,/void mountainSnowLineEnsemble\(loc,signal\)/,'the snow-line ensemble must enrich the core forecast asynchronously');
 
 assert.match(forecast,/sunshineHours===null\?'–':`\$\{sunshineHours\} h`/,'seven-day sunshine must use a compact whole-hour label with a missing-value dash');

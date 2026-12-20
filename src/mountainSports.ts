@@ -1,6 +1,6 @@
 import type {Location} from './weather';
 import {fetchWorkerJson} from './workerClient';
-import {validatedGeoSphereSnowMeasurement} from './mountainSnowObservation';
+import {validatedMountainObservations,currentMountainObservations,hasMountainObservations,type MountainObservationSet,type AlpineSnowObservation,type AlpineWeatherObservation,type ValidatedMountainSnowObservation} from './mountainSnowObservation';
 import {guardedOpenMeteoFetch,guardedOpenMeteoJson} from './openMeteoGuard';
 import {utciFromOutdoorState} from './utci';
 
@@ -33,9 +33,9 @@ export type MountainConfig={
 
 export type MountainProfileLevel={role:MountainLevelRole;name:string;latitude:number;longitude:number;elevation:number;source?:string};
 export type MountainProfileResult={levels:MountainProfileLevel[];source:string;confidence:MountainProfileConfidence;checkedAt?:string;diagnostics?:Record<string,unknown>};
-export type MountainPointWeather={latitude:number;longitude:number;elevation:number;columnElevation?:number;timezone:string;timezone_abbreviation?:string;utc_offset_seconds?:number;hourly_units?:Record<string,string>;current:Record<string,number|string|null>;hourly:Record<string,(number|string|null)[]>};
-export type MountainSnowMeasurement={valueCm:number;stationName:string;stationId?:string;stationElevation?:number;distanceKm:number;heightDifferenceM:number;observedAt:string;provider:string};
-export type MountainLevelForecast={role:MountainLevelRole;name:string;latitude:number;longitude:number;elevation:number;weather:MountainPointWeather;modelSnowDepthCm:number;measuredSnowDepthCm:number;snowMeasurement?:MountainSnowMeasurement;pastSnow24Cm:number;newSnow24Cm:number;newSnow48Cm:number;snowfallWindows?:{referenceEpoch:number;past24?:{startEpoch:number;endEpoch:number};next24?:{startEpoch:number;endEpoch:number};next48?:{startEpoch:number;endEpoch:number}}};
+export type MountainPointWeather={latitude:number;longitude:number;elevation:number;columnElevation?:number;timezone:string;timezone_abbreviation?:string;utc_offset_seconds?:number;hourly_units?:Record<string,string>;current_units?:Record<string,string>;current:Record<string,number|string|null>;hourly:Record<string,(number|string|null)[]>};
+export type MountainSnowMeasurement=ValidatedMountainSnowObservation|AlpineSnowObservation;
+export type MountainLevelForecast={role:MountainLevelRole;name:string;latitude:number;longitude:number;elevation:number;weather:MountainPointWeather;modelSnowDepthCm:number;measuredSnowDepthCm:number;snowMeasurement?:MountainSnowMeasurement;nearbySnowMeasurement?:AlpineSnowObservation;weatherMeasurement?:AlpineWeatherObservation;pastSnow24Cm:number;newSnow24Cm:number;newSnow48Cm:number;snowfallWindows?:{referenceEpoch:number;past24?:{startEpoch:number;endEpoch:number};next24?:{startEpoch:number;endEpoch:number};next48?:{startEpoch:number;endEpoch:number}}};
 export type MountainDailySummary={role:MountainLevelRole;elevation:number;date:string;temperatureMinC:number;temperatureMaxC:number;apparentMinC:number;apparentMaxC:number;windMaxKt:number;gustMaxKt:number;windDirectionDeg:number;precipitationMm:number;precipitationProbabilityMax:number;snowfallCm:number;sunshineHours:number;freezingLevelMedianM:number;snowfallLimitMedianM:number;completePrecipitation:boolean;completeSnowfall:boolean;completeSunshine:boolean};
 export type MountainSnowLineModelPoint={epoch:number;time:string;mean:number;spread:number;low:number;high:number};
 export type MountainSnowLineModel={id:string;label:string;provider:string;independenceGroup:string;members:number;maxDays:number;points:MountainSnowLineModelPoint[]};
@@ -236,6 +236,14 @@ function nearestHourlyIndex(weather:MountainPointWeather){
  return best;
 }
 function currentValue(weather:MountainPointWeather,key:string){const current=numeric(weather.current?.[key]);if(current!==undefined)return current;const index=nearestHourlyIndex(weather),value=numeric(weather.hourly?.[key]?.[index]);return value??NaN}
+function modelMountainSnowDepthCm(weather:MountainPointWeather,now=Date.now()){
+ const depth=(raw:unknown,unit:unknown,epoch:number)=>unit==='m'&&typeof raw==='number'&&Number.isFinite(raw)&&raw>=0&&raw<=20&&Number.isFinite(epoch)&&Math.abs(now-epoch)<=2*3600000?raw*100:NaN;
+ const current=depth(weather.current?.snow_depth,weather.current_units?.snow_depth,mountainTimeEpoch(weather,weather.current?.time));
+ if(Number.isFinite(current))return current;
+ const times=weather.hourly?.time??[];let best=-1,bestDistance=Infinity;
+ for(let i=0;i<times.length;i++){const epoch=mountainTimeEpoch(weather,times[i]),distance=Math.abs(epoch-now);if(Number.isFinite(distance)&&distance<bestDistance){best=i;bestDistance=distance}}
+ return depth(weather.hourly?.snow_depth?.[best],weather.hourly_units?.snow_depth,mountainTimeEpoch(weather,times[best]));
+}
 function mountainWeatherWithUtci(weather:MountainPointWeather):MountainPointWeather{
  const times=(weather.hourly.time??[]) as string[],fallback=weather.hourly.apparent_temperature??[],hourlyApparent=times.map((_,index)=>{const result=utciFromOutdoorState({temperatureC:Number(weather.hourly.temperature_2m?.[index]),windKnots:Number(weather.hourly.wind_speed_10m?.[index]),humidityPercent:Number(weather.hourly.relative_humidity_2m?.[index]),cloudPercent:Number(weather.hourly.cloud_cover?.[index]),uvIndex:Number(weather.hourly.uv_index?.[index])||0,isDay:Number(weather.hourly.is_day?.[index])>=.5,elevationM:weather.elevation});return result?.utci??fallback[index]??null}),hourly:MountainPointWeather['hourly']={...weather.hourly,apparent_temperature:hourlyApparent},candidate={...weather,hourly},index=nearestHourlyIndex(candidate),current={...weather.current},result=utciFromOutdoorState({temperatureC:Number(current.temperature_2m??hourly.temperature_2m?.[index]),windKnots:Number(current.wind_speed_10m??hourly.wind_speed_10m?.[index]),humidityPercent:Number(current.relative_humidity_2m??hourly.relative_humidity_2m?.[index]),cloudPercent:Number(current.cloud_cover??hourly.cloud_cover?.[index]),uvIndex:Number(current.uv_index??hourly.uv_index?.[index])||0,isDay:Number(current.is_day??hourly.is_day?.[index])>=.5,elevationM:weather.elevation});
  if(result)current.apparent_temperature=result.utci;
@@ -243,30 +251,48 @@ function mountainWeatherWithUtci(weather:MountainPointWeather):MountainPointWeat
 }
 function snowfallSums(weather:MountainPointWeather,now=Date.now()){
  const invalid={past24:NaN,next24:NaN,next48:NaN,windows:{referenceEpoch:now,past24:undefined,next24:undefined,next48:undefined}};
- const offset=weather.utc_offset_seconds,times=weather.hourly?.time,snow=weather.hourly?.snowfall,H=3600000;
- if(!Number.isSafeInteger(now)||typeof offset!=='number'||!Number.isInteger(offset)||Math.abs(offset)>18*3600||offset%60!==0||typeof weather.timezone!=='string'||!weather.timezone||weather.hourly_units?.snowfall!=='cm'||!Array.isArray(times)||!Array.isArray(snow)||times.length!==snow.length||!times.length)return invalid;
- const values=new Map<number,unknown>();let previous=-Infinity;
- for(let i=0;i<times.length;i++){const epoch=mountainTimeEpoch(weather,times[i]);if(!Number.isSafeInteger(epoch)||epoch<=previous)return invalid;previous=epoch;values.set(epoch,snow[i])}
+ const offset=weather.utc_offset_seconds,H=3600000,reader=mountainAccumulationReader(weather,'snowfall','cm');
+ if(!Number.isSafeInteger(now)||!reader||typeof offset!=='number')return invalid;
  // Open-Meteo stamps the end of the preceding hour. Never distribute a partially elapsed hour.
  const localNow=now+offset*1000,pastEnd=Math.floor(localNow/H)*H-offset*1000,nextStart=Math.ceil(localNow/H)*H-offset*1000;
- let formatter:Intl.DateTimeFormat;try{formatter=new Intl.DateTimeFormat('en-US',{timeZone:weather.timezone,timeZoneName:'longOffset'})}catch{return invalid}
+ const past=reader(pastEnd-24*H,pastEnd),next=reader(nextStart,nextStart+24*H),long=reader(nextStart,nextStart+48*H);
+ return {past24:past.amount,next24:next.amount,next48:long.amount,windows:{referenceEpoch:now,past24:past.window,next24:next.window,next48:long.window}};
+}
+function mountainAccumulationReader(weather:MountainPointWeather,key:string,unit:string){
+ const offset=weather.utc_offset_seconds,times=weather.hourly?.time,series=weather.hourly?.[key],H=3600000;
+ if(typeof offset!=='number'||!Number.isInteger(offset)||Math.abs(offset)>18*3600||offset%60!==0||typeof weather.timezone!=='string'||!weather.timezone||weather.hourly_units?.[key]!==unit||!Array.isArray(times)||!Array.isArray(series)||times.length!==series.length||!times.length)return undefined;
+ const values=new Map<number,unknown>();let previous=-Infinity;
+ for(let i=0;i<times.length;i++){const epoch=mountainTimeEpoch(weather,times[i]);if(!Number.isSafeInteger(epoch)||epoch<=previous)return undefined;previous=epoch;values.set(epoch,series[i])}
+ let formatter:Intl.DateTimeFormat;try{formatter=new Intl.DateTimeFormat('en-US',{timeZone:weather.timezone,timeZoneName:'longOffset'})}catch{return undefined}
  const sign=offset<0?'-':'+',absolute=Math.abs(offset)/60,expectedOffset='GMT'+sign+String(Math.floor(absolute/60)).padStart(2,'0')+':'+String(absolute%60).padStart(2,'0');
  const zoneMatches=(epoch:number)=>{const zone=formatter.formatToParts(new Date(epoch)).find(part=>part.type==='timeZoneName')?.value;return zone===expectedOffset||(offset===0&&(zone==='GMT'||zone==='UTC'||zone==='GMT-00:00'))};
- const integrate=(startEpoch:number,endEpoch:number)=>{
+ return (startEpoch:number,endEpoch:number)=>{
   let amount=0;
   try{
-   if(!zoneMatches(startEpoch))return {amount:NaN,window:undefined};
+   if(!Number.isSafeInteger(startEpoch)||!Number.isSafeInteger(endEpoch)||endEpoch<=startEpoch||(endEpoch-startEpoch)%H!==0||endEpoch-startEpoch>168*H||!zoneMatches(startEpoch))return {amount:NaN,window:undefined};
    for(let end=startEpoch+H;end<=endEpoch;end+=H){
     if(!zoneMatches(end))return {amount:NaN,window:undefined};
-    const value=values.get(end);if(typeof value!=='number'||!Number.isFinite(value)||value<0)amount=NaN;else amount+=value;
+    const value=values.get(end);if(typeof value!=='number'||!Number.isFinite(value)||value<0||key==='sunshine_duration'&&value>3600)amount=NaN;else amount+=value;
    }
   }catch{return {amount:NaN,window:undefined}}
   return {amount:Number.isFinite(amount)?amount:NaN,window:{startEpoch,endEpoch}};
  };
- const past=integrate(pastEnd-24*H,pastEnd),next=integrate(nextStart,nextStart+24*H),long=integrate(nextStart,nextStart+48*H);
- return {past24:past.amount,next24:next.amount,next48:long.amount,windows:{referenceEpoch:now,past24:past.window,next24:next.window,next48:long.window}};
 }
+
 function mountainSeriesValue(weather:MountainPointWeather,key:string,index:number){return numeric(weather.hourly?.[key]?.[index])??NaN}
+/** Exact local calendar day, or today's remaining complete model hours.
+ * Fixed-offset payloads that cross a DST transition fail closed rather than pretending 24 hours. */
+export function mountainDayAccumulation(weather:MountainPointWeather,date:string,now=Date.now()){
+ const invalid={startEpoch:undefined,endEpoch:undefined,snow:NaN,precipitation:NaN,sunshine:NaN};
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isSafeInteger(now))return invalid;
+ const midnight=mountainTimeEpoch(weather,date+'T00:00'),offset=weather.utc_offset_seconds,H=3600000;
+ if(!Number.isSafeInteger(midnight)||typeof offset!=='number'||!Number.isInteger(offset))return invalid;
+ const endEpoch=midnight+24*H,startEpoch=now>=midnight&&now<endEpoch?Math.ceil((now+offset*1000)/H)*H-offset*1000:midnight;
+ if(startEpoch>=endEpoch||now>=endEpoch)return invalid;
+ const sum=(key:string,unit:string)=>mountainAccumulationReader(weather,key,unit)?.(startEpoch,endEpoch).amount??NaN;
+ return {startEpoch,endEpoch,snow:sum('snowfall','cm'),precipitation:sum('precipitation','mm'),sunshine:sum('sunshine_duration','s')};
+}
+
 function mountainIntervalValue(weather:MountainPointWeather,key:string,startIndex:number){const times=(weather.hourly.time??[]) as string[],nextIndex=startIndex+1;if(nextIndex>=times.length)return NaN;const start=mountainTimeEpoch(weather,times[startIndex]),end=mountainTimeEpoch(weather,times[nextIndex]),gap=end-start;if(!Number.isFinite(start)||!Number.isFinite(end)||gap<45*60000||gap>75*60000)return NaN;return mountainSeriesValue(weather,key,nextIndex)}
 function mountainMedian(values:number[]){const sorted=values.filter(Number.isFinite).sort((a,b)=>a-b);if(!sorted.length)return NaN;const mid=Math.floor(sorted.length/2);return sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2}
 export function mountainDailySummaries(level:MountainLevelForecast){const weather=level.weather,times=(weather.hourly.time??[]) as string[];
@@ -344,12 +370,11 @@ async function fetchSnowLineMeanModel(loc:Location,definition:(typeof SNOWLINE_E
 async function combineSnowLineModels(models:MountainSnowLineModel[]):Promise<MountainSnowLineEnsemble|undefined>{if(!models.length)return undefined;return(await import('./mountainSnowLineCombine')).combineSnowLineModels(models)}
 async function mountainSnowLineEnsemble(loc:Location,signal?:AbortSignal){const applicable=SNOWLINE_ENSEMBLE_MODELS.filter(model=>!('bbox'in model)||!model.bbox||(loc.longitude>=model.bbox[0]&&loc.latitude>=model.bbox[1]&&loc.longitude<=model.bbox[2]&&loc.latitude<=model.bbox[3])),settled=await Promise.allSettled(applicable.map(model=>fetchSnowLineMeanModel(loc,model,signal))),models=settled.flatMap(result=>result.status==='fulfilled'?[result.value]:[]);return combineSnowLineModels(models)}
 
-type GeoSphereSnowResponse={available?:boolean;valueCm?:number;stationName?:string;stationId?:string;stationElevation?:number;distanceKm?:number;heightDifferenceM?:number;observedAt?:string;provider?:string;error?:string};
-async function geoSphereSnowMeasurement(point:{latitude:number;longitude:number;elevation:number},signal?:AbortSignal):Promise<MountainSnowMeasurement|undefined>{
+async function mountainObservations(point:{latitude:number;longitude:number;elevation:number},signal?:AbortSignal):Promise<MountainObservationSet>{
  try{
-  const response=await fetchWorkerJson<GeoSphereSnowResponse>('geosphere-snow',{lat:point.latitude,lon:point.longitude,elevation:point.elevation},{purpose:'general',signal,timeoutMs:11000});
-  return validatedGeoSphereSnowMeasurement(response,point.elevation);
- }catch{return undefined}
+  const response=await fetchWorkerJson<{error?:string;schema?:string;snow?:unknown;nearbySnow?:unknown;weather?:unknown}>('geosphere-snow',{lat:point.latitude,lon:point.longitude,elevation:point.elevation,alpine:1},{purpose:'general',signal,timeoutMs:16000});
+  return validatedMountainObservations(response,point);
+ }catch{return {}}
 }
 
 const MOUNTAIN_SURFACE_VARIABLES=['temperature_2m','apparent_temperature','relative_humidity_2m','dew_point_2m','precipitation_probability','precipitation','rain','showers','snowfall','snowfall_height','snow_depth','weather_code','cloud_cover','cloud_cover_low','visibility','freezing_level_height','wet_bulb_temperature_2m','wind_speed_10m','wind_gusts_10m','wind_direction_10m','uv_index','sunshine_duration','is_day'] as const;
@@ -369,8 +394,8 @@ async function fetchMountainRegionalForecast(points:MountainProfileLevel[],plan:
 }
 function mergeMountainRegionalForecast(base:MountainPointWeather,regional:MountainPointWeather){
  const baseTimes=(base.hourly.time??[]) as string[],regionalTimes=(regional.hourly.time??[]) as string[],indexByTime=new Map(regionalTimes.map((time,index)=>[time,index])),hourly={...base.hourly};
- for(const[key,baseValues]of Object.entries(base.hourly)){if(key==='time'||!Array.isArray(baseValues))continue;const regionalValues=regional.hourly[key];if(!Array.isArray(regionalValues))continue;if(key==='snowfall'&&(base.hourly_units?.snowfall!=='cm'||regional.hourly_units?.snowfall!=='cm'||base.utc_offset_seconds!==regional.utc_offset_seconds||base.timezone!==regional.timezone))continue;hourly[key]=baseTimes.map((time,index)=>{const regionalIndex=indexByTime.get(time),value=regionalIndex===undefined?undefined:regionalValues[regionalIndex];if(key==='snowfall'&&(typeof value!=='number'||!Number.isFinite(value)||value<0))return baseValues[index]??null;return value===null||value===undefined||value===''?baseValues[index]??null:value})}
- const current={...base.current};for(const[key,value]of Object.entries(regional.current??{}))if(value!==null&&value!==undefined&&value!=='')current[key]=value;
+ for(const[key,baseValues]of Object.entries(base.hourly)){if(key==='time'||!Array.isArray(baseValues))continue;const regionalValues=regional.hourly[key];if(!Array.isArray(regionalValues))continue;if(key==='snowfall'&&(base.hourly_units?.snowfall!=='cm'||regional.hourly_units?.snowfall!=='cm'||base.utc_offset_seconds!==regional.utc_offset_seconds||base.timezone!==regional.timezone))continue;if(key==='snow_depth'&&(base.hourly_units?.snow_depth!=='m'||regional.hourly_units?.snow_depth!=='m'||base.utc_offset_seconds!==regional.utc_offset_seconds||base.timezone!==regional.timezone))continue;hourly[key]=baseTimes.map((time,index)=>{const regionalIndex=indexByTime.get(time),value=regionalIndex===undefined?undefined:regionalValues[regionalIndex];if((key==='snowfall'||key==='snow_depth')&&(typeof value!=='number'||!Number.isFinite(value)||value<0||key==='snow_depth'&&value>20))return baseValues[index]??null;return value===null||value===undefined||value===''?baseValues[index]??null:value})}
+ const current={...base.current},sameCurrentTime=base.current?.time===regional.current?.time&&base.utc_offset_seconds===regional.utc_offset_seconds&&base.timezone===regional.timezone;if(!sameCurrentTime&&regional.current?.time!=null)delete current.snow_depth;for(const[key,value]of Object.entries(regional.current??{})){if(key==='snow_depth'&&(!sameCurrentTime||base.current_units?.snow_depth!=='m'||regional.current_units?.snow_depth!=='m'||typeof value!=='number'||!Number.isFinite(value)||value<0||value>20))continue;if(value!==null&&value!==undefined&&value!=='')current[key]=value;}
  return{...base,current,hourly};
 }
 async function fetchMountainDiagnostics(points:MountainProfileLevel[],signal?:AbortSignal):Promise<MountainPointWeather[]>{
@@ -427,13 +452,24 @@ export async function mountainSportsForecast(loc:Location,config:MountainConfig,
  // Cache the original forecast by meteorological identity, not by a purely presentational season.
  // A season toggle must not discard valid, height-specific original data or initiate a duplicate core GET.
  const points=configuredPoints(loc,config),regionalPlan=mountainRegionalModel(loc),cacheKey=JSON.stringify([loc.latitude,loc.longitude,mountainCountryCode(loc),points.map(({role,name,latitude,longitude,elevation})=>[role,name,latitude,longitude,elevation])]),now=Date.now();
- const forSeason=(forecast:MountainSportsForecast):MountainSportsForecast=>({...forecast,season:config.season==='auto'?(autoWinter(loc.latitude,forecast.levels)?'winter':'summer'):config.season});
+ const stationSet=(level:MountainLevelForecast):MountainObservationSet=>({snow:level.snowMeasurement,nearbySnow:level.nearbySnowMeasurement,weather:level.weatherMeasurement});
+ const freshLevels=(forecast:MountainSportsForecast,at=Date.now())=>{
+  let levels=forecast.levels;
+  for(let index=0;index<forecast.levels.length;index++){
+   const level=forecast.levels[index],original=stationSet(level),fresh=currentMountainObservations(original,at);
+   if(original.snow===fresh.snow&&original.nearbySnow===fresh.nearbySnow&&original.weather===fresh.weather)continue;
+   if(levels===forecast.levels)levels=forecast.levels.slice();
+   levels[index]={...level,snowMeasurement:fresh.snow,nearbySnowMeasurement:fresh.nearbySnow,weatherMeasurement:fresh.weather,measuredSnowDepthCm:fresh.snow?.valueCm??NaN};
+  }
+  return levels;
+ };
+ const forSeason=(forecast:MountainSportsForecast):MountainSportsForecast=>({...forecast,levels:freshLevels(forecast),season:config.season==='auto'?(autoWinter(loc.latitude,forecast.levels)?'winter':'summer'):config.season});
  for(const[key,value]of mountainForecastCache)if(now-value.cachedAt>=MOUNTAIN_FORECAST_CACHE_TTL_MS)mountainForecastCache.delete(key);
  let cached=mountainForecastCache.get(cacheKey);
  if(cached){mountainForecastCache.delete(cacheKey);mountainForecastCache.set(cacheKey,cached);onUpdate?.({type:'cache',hit:true,ageMs:now-cached.cachedAt})}
  else onUpdate?.({type:'cache',hit:false,ageMs:0});
  const enrich=(entry:CachedMountainForecast)=>{
-   const diagnosticsStatus=entry.diagnosticsStatus,regionalStatus=entry.regionalStatus,measurementStatus=entry.snowMeasurementsResolved?(entry.forecast.levels.some(level=>level.snowMeasurement)?'ready':'unavailable'):'loading',ensembleStatus=entry.snowLineEnsembleResolved?(entry.forecast.snowLineEnsemble?'ready':'unavailable'):'loading';
+   const diagnosticsStatus=entry.diagnosticsStatus,regionalStatus=entry.regionalStatus,measurementStatus=entry.snowMeasurementsResolved?(freshLevels(entry.forecast).some(level=>hasMountainObservations(stationSet(level)))?'ready':'unavailable'):'loading',ensembleStatus=entry.snowLineEnsembleResolved?(entry.forecast.snowLineEnsemble?'ready':'unavailable'):'loading';
   onUpdate?.({type:'enrichment',enrichment:'mountain-diagnostics',status:diagnosticsStatus});
   onUpdate?.({type:'enrichment',enrichment:'regional-forecast',status:regionalStatus});
   onUpdate?.({type:'enrichment',enrichment:'snow-measurements',status:measurementStatus});
@@ -446,13 +482,13 @@ export async function mountainSportsForecast(loc:Location,config:MountainConfig,
     target.diagnosticsStatus='ready';
    onUpdate?.({type:'enrichment',enrichment:'mountain-diagnostics',status:'ready',forecast:forSeason(target.forecast)});
    }).catch(()=>{if(!signal?.aborted){const current=mountainForecastCache.get(cacheKey);if(current&&current!==entry)return;const target=current??entry;target.diagnosticsStatus='unavailable';onUpdate?.({type:'enrichment',enrichment:'mountain-diagnostics',status:'unavailable'})}});
-  if(!entry.snowMeasurementsResolved)void Promise.all(entry.forecast.levels.map(level=>geoSphereSnowMeasurement(level,signal))).then(measurements=>{
+  if(!entry.snowMeasurementsResolved)void Promise.all(entry.forecast.levels.map(level=>mountainObservations(level,signal))).then(measurements=>{
    if(signal?.aborted)return;
    const current=mountainForecastCache.get(cacheKey);if(current&&current!==entry)return;
    const target=current??entry;
-   target.forecast={...target.forecast,levels:target.forecast.levels.map((level,index)=>{const snowMeasurement=measurements[index];return{...level,measuredSnowDepthCm:snowMeasurement?.valueCm??NaN,snowMeasurement}})};
+   target.forecast={...target.forecast,levels:target.forecast.levels.map((level,index)=>{const measurement=measurements[index],snowMeasurement=measurement.snow;return{...level,measuredSnowDepthCm:snowMeasurement?.valueCm??NaN,snowMeasurement,nearbySnowMeasurement:measurement.nearbySnow,weatherMeasurement:measurement.weather}})};
    target.snowMeasurementsResolved=true;
-   onUpdate?.({type:'enrichment',enrichment:'snow-measurements',status:measurements.some(Boolean)?'ready':'unavailable',forecast:forSeason(target.forecast)});
+   onUpdate?.({type:'enrichment',enrichment:'snow-measurements',status:measurements.some(m=>hasMountainObservations(currentMountainObservations(m)))?'ready':'unavailable',forecast:forSeason(target.forecast)});
   }).catch(()=>{if(!signal?.aborted)onUpdate?.({type:'enrichment',enrichment:'snow-measurements',status:'unavailable'})});
   if(!entry.snowLineEnsembleResolved)void mountainSnowLineEnsemble(loc,signal).then(snowLineEnsemble=>{
    if(signal?.aborted)return;
@@ -474,11 +510,11 @@ export async function mountainSportsForecast(loc:Location,config:MountainConfig,
    const mergedWeather=target.forecast.levels.map(level=>level.weather).map((row,index)=>mergeMountainRegionalForecast(row,regionalRows![index]));
    const snowReference=target.forecast.levels[0]?.snowfallWindows?.referenceEpoch??Date.now();
    const updatedLevels=target.forecast.levels.map((level,index)=>{
-    const weather=mountainWeatherWithUtci(mergedWeather[index]),snowfall=snowfallSums(weather,snowReference),depth=currentValue(weather,'snow_depth');
-    return{...level,weather,modelSnowDepthCm:Number.isFinite(depth)?Math.max(0,depth*100):NaN,pastSnow24Cm:snowfall.past24,newSnow24Cm:snowfall.next24,newSnow48Cm:snowfall.next48,snowfallWindows:snowfall.windows};
+    const weather=mountainWeatherWithUtci(mergedWeather[index]),snowfall=snowfallSums(weather,snowReference),depth=modelMountainSnowDepthCm(weather,snowReference);
+    return{...level,weather,modelSnowDepthCm:depth,pastSnow24Cm:snowfall.past24,newSnow24Cm:snowfall.next24,newSnow48Cm:snowfall.next48,snowfallWindows:snowfall.windows};
    });
    target.regionalStatus='ready';
-   target.forecast={...target.forecast,levels:updatedLevels,coreSources:target.forecast.coreSources.map(source=>source.id===regionalPlan.id?{...source,used:true,usage:`einheitliche hochaufgelöste Höhenprognose bis +${regionalPlan.horizonHours} h`}:source),source:`${regionalPlan.label} (${regionalPlan.resolutionKm} km · Aktualisierung alle ${regionalPlan.updateHours} h · bis +${regionalPlan.horizonHours} h) · danach Open-Meteo Best Match · DWD-Schneefallgrenzenverfahren aus 850 hPa · höhenbezogene Koordinaten und Höhen · GeoSphere-Schneemessung bei strenger Nähe-/Höhen-/Aktualitätsprüfung`};
+   target.forecast={...target.forecast,levels:updatedLevels,coreSources:target.forecast.coreSources.map(source=>source.id===regionalPlan.id?{...source,used:true,usage:`einheitliche hochaufgelöste Höhenprognose bis +${regionalPlan.horizonHours} h`}:source),source:`${regionalPlan.label} (${regionalPlan.resolutionKm} km · Aktualisierung alle ${regionalPlan.updateHours} h · bis +${regionalPlan.horizonHours} h) · danach Open-Meteo Best Match · DWD-Schneefallgrenzenverfahren aus 850 hPa · höhenbezogene Koordinaten und Höhen · Amtliche Stationsmessungen bei strenger Nähe-/Höhen-/Aktualitätsprüfung`};
    onUpdate?.({type:'enrichment',enrichment:'regional-forecast',status:'ready',forecast:forSeason(target.forecast)});
   }).catch(()=>{if(!signal?.aborted){const target=mountainForecastCache.get(cacheKey)??entry;if(target!==entry)return;target.regionalStatus='unavailable';onUpdate?.({type:'enrichment',enrichment:'regional-forecast',status:'unavailable'})}});
 
@@ -486,7 +522,7 @@ export async function mountainSportsForecast(loc:Location,config:MountainConfig,
  if(cached){enrich(cached);return forSeason(cached.forecast)}
  const latitudes=points.map(point=>point.latitude).join(','),longitudes=points.map(point=>point.longitude).join(','),elevations=points.map(point=>point.elevation).join(','),params=new URLSearchParams({latitude:latitudes,longitude:longitudes,elevation:elevations,cell_selection:'nearest',timezone:'auto',forecast_hours:'168',past_hours:'24',models:'best_match',wind_speed_unit:'kn',current:MOUNTAIN_SURFACE_VARIABLES.filter(key=>key!=='precipitation_probability'&&key!=='sunshine_duration'&&key!=='snowfall_height').join(','),hourly:MOUNTAIN_SURFACE_VARIABLES.join(',')}),{rows:baseRows,splitRequest}=await fetchMountainCoreRows(points,params,signal);
  // Optional regional enrichment is launched only AFTER the complete primary response.
- const snowReference=Date.now(),regionalUsable=false,rows=baseRows,utciRows=rows.map(mountainWeatherWithUtci),levels=points.map((point,index)=>{const weather=utciRows[index],snowfall=snowfallSums(weather,snowReference),depth=currentValue(weather,'snow_depth');return{...point,weather,modelSnowDepthCm:Number.isFinite(depth)?Math.max(0,depth*100):NaN,measuredSnowDepthCm:NaN,pastSnow24Cm:snowfall.past24,newSnow24Cm:snowfall.next24,newSnow48Cm:snowfall.next48,snowfallWindows:snowfall.windows} satisfies MountainLevelForecast}),season=config.season==='auto'?(autoWinter(loc.latitude,levels)?'winter':'summer'):config.season,coreSources:MountainForecastCoreSource[]=[{id:'best_match',label:'Open-Meteo Best Match',provider:'Open-Meteo',used:true,usage:regionalUsable&&regionalPlan?`7-Tage-Basis und Fallback nach +${regionalPlan.horizonHours} h`:splitRequest?'7-Tage-Hauptprognose · einzeln verifizierte Höhenpunkte nach Netzwerkabbruch':'7-Tage-Hauptprognose' },...(regionalPlan?[{id:regionalPlan.id,label:regionalPlan.label,provider:regionalPlan.provider,resolutionKm:regionalPlan.resolutionKm,updateHours:regionalPlan.updateHours,horizonHours:regionalPlan.horizonHours,used:regionalUsable,usage:regionalUsable?`einheitliche hochaufgelöste Höhenprognose bis +${regionalPlan.horizonHours} h`:'aktuell nicht verfügbar · Best Match bleibt vollständig erhalten'}]:[])],source=[regionalUsable&&regionalPlan?`${regionalPlan.label} (${regionalPlan.resolutionKm} km · Aktualisierung alle ${regionalPlan.updateHours} h · bis +${regionalPlan.horizonHours} h)`:'Open-Meteo Best Match',regionalUsable&&regionalPlan?'danach Open-Meteo Best Match':'', 'DWD-Schneefallgrenzenverfahren aus 850 hPa','höhenbezogene Koordinaten und Höhen','GeoSphere-Schneemessung bei strenger Nähe-/Höhen-/Aktualitätsprüfung'].filter(Boolean).join(' · '),forecast:MountainSportsForecast={levels,season,source,coreSources,horizontalSpanKm:mountainProfileHorizontalSpanKm(points)};
+ const snowReference=Date.now(),regionalUsable=false,rows=baseRows,utciRows=rows.map(mountainWeatherWithUtci),levels=points.map((point,index)=>{const weather=utciRows[index],snowfall=snowfallSums(weather,snowReference),depth=modelMountainSnowDepthCm(weather,snowReference);return{...point,weather,modelSnowDepthCm:depth,measuredSnowDepthCm:NaN,pastSnow24Cm:snowfall.past24,newSnow24Cm:snowfall.next24,newSnow48Cm:snowfall.next48,snowfallWindows:snowfall.windows} satisfies MountainLevelForecast}),season=config.season==='auto'?(autoWinter(loc.latitude,levels)?'winter':'summer'):config.season,coreSources:MountainForecastCoreSource[]=[{id:'best_match',label:'Open-Meteo Best Match',provider:'Open-Meteo',used:true,usage:regionalUsable&&regionalPlan?`7-Tage-Basis und Fallback nach +${regionalPlan.horizonHours} h`:splitRequest?'7-Tage-Hauptprognose · einzeln verifizierte Höhenpunkte nach Netzwerkabbruch':'7-Tage-Hauptprognose' },...(regionalPlan?[{id:regionalPlan.id,label:regionalPlan.label,provider:regionalPlan.provider,resolutionKm:regionalPlan.resolutionKm,updateHours:regionalPlan.updateHours,horizonHours:regionalPlan.horizonHours,used:regionalUsable,usage:regionalUsable?`einheitliche hochaufgelöste Höhenprognose bis +${regionalPlan.horizonHours} h`:'aktuell nicht verfügbar · Best Match bleibt vollständig erhalten'}]:[])],source=[regionalUsable&&regionalPlan?`${regionalPlan.label} (${regionalPlan.resolutionKm} km · Aktualisierung alle ${regionalPlan.updateHours} h · bis +${regionalPlan.horizonHours} h)`:'Open-Meteo Best Match',regionalUsable&&regionalPlan?'danach Open-Meteo Best Match':'', 'DWD-Schneefallgrenzenverfahren aus 850 hPa','höhenbezogene Koordinaten und Höhen','Amtliche Stationsmessungen bei strenger Nähe-/Höhen-/Aktualitätsprüfung'].filter(Boolean).join(' · '),forecast:MountainSportsForecast={levels,season,source,coreSources,horizontalSpanKm:mountainProfileHorizontalSpanKm(points)};
   cached={forecast,cachedAt:now,diagnosticsStatus:'loading',regionalStatus:regionalPlan?'loading':'unavailable',snowMeasurementsResolved:false,snowLineEnsembleResolved:false};mountainForecastCache.set(cacheKey,cached);
  while(mountainForecastCache.size>MOUNTAIN_FORECAST_CACHE_LIMIT)mountainForecastCache.delete(mountainForecastCache.keys().next().value!);
  enrich(cached);

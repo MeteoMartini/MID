@@ -199,7 +199,11 @@ export default{async fetch(request,env){
  }
 
  if(mode==='geosphere-snow'){
-  try{return json({...await geoSphereSnowMeasurement(lat,lon,number(u.searchParams.get('elevation'))),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=300'})}
+  if(u.searchParams.get('alpine')==='1'){
+   const elevation=geoSphereSnowNumeric(u.searchParams.get('elevation')),targetLat=geoSphereSnowNumeric(u.searchParams.get('lat')),targetLon=geoSphereSnowNumeric(u.searchParams.get('lon'));
+   return json({...await mountainObservationResponse(u.origin,targetLat,targetLon,elevation),version:WORKER_VERSION},200,{'cache-control':'public, max-age=120'});
+  }
+  try{const observation=await geoSphereSnowMeasurement(lat,lon,geoSphereSnowNumeric(u.searchParams.get('elevation')));return json({...observation,version:WORKER_VERSION,checkedAt:new Date().toISOString()},observation.error?502:200,{'cache-control':observation.error?'no-store':'public, max-age=300'})}
   catch(error){return json({available:false,provider:'GeoSphere Austria / TAWES',error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
  }
 

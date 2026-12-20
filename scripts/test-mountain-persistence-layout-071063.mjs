@@ -15,9 +15,10 @@ assert.match(mountain,/for\(let round=0;round<2;round\+\+\)/,'Overpass-Abruf bes
 assert.match(app,/className="mountain-hourly-panel"/,'stündliches Höhenprognose-Panel fehlt');
 assert.match(app,/<table className="mountain-hourly-grid"/,'stündliches Höhenraster fehlt');
 assert.match(app,/validateWindPair\(row\.wind,row\.gust\)/,'Wind- und Böendaten der Stundenansicht werden nicht plausibilisiert');
-assert.match(app,/className="mountain-hourly-snow-summary"/,'kompakte Schnee-Zusammenfassung der gewählten Höhenstufe fehlt');
-assert.match(app,/Neuschnee 24 h <b>\{mountainNewSnowLabel\(level\.pastSnow24Cm\)\}/,'rückblickender Neuschnee fehlt im gemeinsamen Schneeformat');
-assert.match(app,/Schneedecke <b title=\{mountainSnowMeasurementTitle\(level\)\}>/,'Schneedecke muss von Neuschnee getrennt und quellenbezogen bleiben');
+assert.match(app,/className="mountain-hourly-snow-summary mountain-station-measurements"/,'kompakte Schnee-Zusammenfassung der gewählten Höhenstufe fehlt');
+assert.match(app,/Neuschnee Modell −24 h <b>\{mountainNewSnowLabel\(level\.pastSnow24Cm\)\}/,'rückblickender Neuschnee fehlt im gemeinsamen Schneeformat');
+assert.match(app,/Schneedecke gemessen <b title=\{mountainSnowMeasurementTitle\(level\)\}>/,'Schneedecke muss von Neuschnee getrennt und quellenbezogen bleiben');
+assert.match(app,/Schneedecke Modell <b>\{Number\.isFinite\(level\.modelSnowDepthCm\)/,'Modellschneedecke muss getrennt und mit Missing-Schutz dargestellt werden');
 assert.match(app,/mountain-day-detail-level">Stundenwerte: <strong>\{level\.name\|\|mountainLevelLabel\(level\.role\)\} · \{Math\.round\(level\.elevation\)\} m ü\. NHN<\/strong>/,'geöffnete Stundenprognose muss die ausgewählte Station und Höhe nennen');
 assert.match(app,/7-Tage-Überblick · \{level\.name\|\|mountainLevelLabel\(level\.role\)\} · \{Math\.round\(level\.elevation\)\} m ü\. NHN/,'Tagesprognose muss die ausgewählte Station und Höhe nennen');
 assert.match(css,/\.mountain-hourly-scroll\{[^}]*overflow:auto/,'stündliche Höhenwerte müssen in einem eigenen Scrollbereich bleiben');
