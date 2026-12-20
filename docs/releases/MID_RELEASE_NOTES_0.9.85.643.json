@@ -6,13 +6,15 @@
   "external": [
     "Präzisere Niederschlagsangaben und konsistente fehlende Werte in Tageskarten, Kurven und Widgets.",
     "Verbesserte Stundenauswahl, Tastaturbedienung und Fokusrückgabe in Detailansichten und Einstellungen.",
-    "Bessere Lesbarkeit bei großer Schrift und langen Ortsnamen, mit korrigiertem Widget-Kontrast."
+    "Bessere Lesbarkeit bei großer Schrift und langen Ortsnamen, mit korrigiertem Widget-Kontrast.",
+    "Ansichtswechsel und Phasenübersicht der 14-Tage-Prognose bleiben auch mit großer Schrift ohne überlagerte Beschriftungen bedienbar."
   ],
   "internal": [
     "Selektiver Transfer des bestehenden Designintakes1150/774f37f1205525aad1ec58832a1e0a6936555ae5 über gesicherte .640-Komposition723bc513fd55702d6f9e8b4e7f8b227574fc828d. Historische SHA-gebundene QA bleibt erhalten, nicht als neue Qualifikation umetikettiert.",
     "Alle tatsächlichen .641-Fusionskorrekturen und .642-Auditworkflowspiegel bleiben erhalten. weather.ts entsteht weiterhin exakt aus kanonischen Fragmenten. Historische CSS-Projektion invertiert nur bekannte Displayänderungen vor dem unveränderten alpinen Quellenvergleich; keine Goldens oder Budgets gelockert.",
     "Live-APR1147 bleibt wegen fehlender unabhängig qualifizierter antwortgebundener Lauf-/Rosterprovenienz offen. Keine künstliche Spannenverbreiterung, neue Datenautorität oder Warnlogik.",
-    "Kanonischer Integrationsdraft ersetzt keinen geschützten Gateweg: frische kombinierte Draft-/Review-/Source-/gegebenenfalls A/B-/Signer-/Consumer-/Core-/Heavy-/Worker-/Pages-/Stable-/Katalog-Abnahme erforderlich. Donoren1150/1148/1146 und Widget1138/1141 erst nach belegtem tatsächlichem Scope-Transfer disponieren."
+    "Kanonischer Integrationsdraft ersetzt keinen geschützten Gateweg: frische kombinierte Draft-/Review-/Source-/gegebenenfalls A/B-/Signer-/Consumer-/Core-/Heavy-/Worker-/Pages-/Stable-/Katalog-Abnahme erforderlich. Donoren1150/1148/1146 und Widget1138/1141 erst nach belegtem tatsächlichem Scope-Transfer disponieren.",
+    "Reale PNG-Abnahme fand bei320px/200%Text überlappende14d-Schalter, überlaufende Mengenlabels und starre Phasenfelder. Bestehende CSS-Owner verwenden inhalts-/schriftabhängiges Grid bzw. umbruchfähige Flexfelder. Gemeinsame geometrische Browserprüfung wird im bestehenden registrierten Horizonttest zusätzlich mit echten200%-Schriften einschließlich wichtiger Deklarationen und nativer Enter-Bedienung ausgeführt. Alte negative Kontrollen bleiben als Fehlhistorie; keine CSS-Goldens oder bestehenden Grenzwerte geändert."
   ],
   "sourceOfTruth": [
     "Tatsächlich promovierte .642: Main=mid-stable a9335df0571db46671ca899e008b285722ca87bd, Tree0fbdc72e526bbece01019ec036f2ccfa118a5f4a; Installer50603012744/1 und Releasekatalog erfolgreich. Vorbereitung .643 ist weder Veröffentlichung noch Versionsreservierung.",

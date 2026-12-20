@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {assertFourteenReflow,exerciseFourteenModes} from './lib/fourteen-reflow-browser-qa.mjs';
 import {realpath,mkdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {midCssQaBrowserExecutable} from './lib/cssQaBrowserExecutable.mjs';
@@ -9,7 +10,7 @@ import {createServer} from 'vite';
 import {transform} from 'esbuild';
 // Production panel/chart/CSS, with controlled data adapters. This is component QA,
 // not a live seasonal-model availability test or a full dashboard journey.
-const fixture=`import React,{useState} from 'react';import {createRoot} from 'react-dom/client';import {CurrentUtciHighlight} from '/src/CurrentUtciHighlight.tsx';import {FourteenDayDevelopment,fourteenTemperatureSeries} from '/src/FourteenDayDevelopment.tsx';import {HorizonSignalChart} from '/src/HorizonSignalChart.tsx';import LongRangePanel from '/src/LongRangePanel.tsx';import '/src/styles.css';import '/src/midPresentation.css';
+const fixture=`import React,{useState} from 'react';import {createRoot} from 'react-dom/client';import {CurrentUtciHighlight} from '/src/CurrentUtciHighlight.tsx';import {FourteenDayDevelopment,fourteenTemperatureSeries} from '/src/FourteenDayDevelopment.tsx';import {HorizonSignalChart} from '/src/HorizonSignalChart.tsx';import LongRangePanel from '/src/LongRangePanel.tsx';import '/src/styles.css';import '/src/midPresentation.css';import '/src/midC28MapPhase.css';
 document.documentElement.dataset.midDesign=new URLSearchParams(location.search).get('design')||'next';document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';window.seasonRequests=0;window.seasonAborts=0;window.seasonResolvers=[];
 const rows=Array.from({length:14},(_,i)=>({date:'2026-10-'+String(i+7).padStart(2,'0'),meanDayTemperature:12,regimeText:i<4?'Ruhig':'Regen',bestMax:18+i/3,bestMin:6+i/4,maxLow:14,maxQ25:15,maxQ75:19,maxHigh:23,minLow:2,minQ25:4,minQ75:7,minHigh:9,ensembleAvailable:true,assessment:{agreement:'high',confidenceScore:90,dataQuality:'good',limiting:[]}}));const locationData={id:1,name:'Münster',latitude:51.95,longitude:7.67};
 function Fixture(){const [horizon,setHorizon]=useState('46d'),[controlled,setControlled]=useState(true),[thermalMode,setThermalMode]=useState('utci');return <main className="app mode-standard density-compact with-section-navigation navigation-bottom-tabs" data-ui-density="compact" data-navigation-mode="bottom-tabs"><section className="hero current-compact"><div className="current-weather-overview"><div className="current-weather-icon">☀</div><article><div className="hero-kicker-row">Aktuelles Wetter</div><strong>18°</strong><b>Heiter</b><CurrentUtciHighlight value={thermalMode==='utci'?12:thermalMode==='utci-zero'?0:NaN} modelValue={thermalMode==='model'?0:undefined}/><small className="current-temperature-provenance">Lufttemperatur · mit Messwert geprüft</small></article></div></section><div hidden id="qa-utci-missing"><CurrentUtciHighlight value={NaN}/></div><FourteenDayDevelopment series={rows}/><section id="mid-quantile-qa-probe" aria-label="Original-Quantilwerte unabhängige Browserprüfung"><HorizonSignalChart label="Originale 14-Tage-Quantilgrafik nur im Test" unit="°C" zero={false} connectDaily series={fourteenTemperatureSeries(rows)}/></section><nav><button id="qa-46" onClick={()=>setHorizon('46d')}>QA 46</button><button id="qa-season" onClick={()=>setHorizon('season')}>QA Saison</button><button id="qa-classic" onClick={()=>setControlled(false)}>QA Classic</button><button id="qa-utci-model" onClick={()=>setThermalMode('model')}>QA Modellwert</button><button id="qa-utci-unavailable" onClick={()=>setThermalMode('unavailable')}>QA UTCI fehlt</button><button id="qa-utci-zero" onClick={()=>setThermalMode('utci-zero')}>QA UTCI zurück</button></nav><LongRangePanel location={locationData} locationName="Münster" advancedMode={false} windUnit="kt" initialHorizon={controlled?horizon:undefined}/></main>};createRoot(document.getElementById('root')).render(<Fixture/>);`;
@@ -58,6 +59,13 @@ try{
    assert.ok(resized.scaled&&resized.right<=width+1&&!resized.overflow&&!resized.clipped&&!resized.outside,JSON.stringify(resized));
    if(width===390&&theme==='dark'&&design==='next')await page.locator('.hero.current-compact').screenshot({path:join(artifactDir,`mid-current-thermal-${kind}.png`)});
   }
+  if(width===320){
+   const scaled=await page.locator('[data-fourteen-development]').evaluate(section=>{const nodes=[section,...section.querySelectorAll('*')],sizes=nodes.map(e=>Number.parseFloat(getComputedStyle(e).fontSize));nodes.forEach((e,i)=>e.style.setProperty('font-size',sizes[i]*2+'px','important'));return nodes.every((e,i)=>Math.abs(Number.parseFloat(getComputedStyle(e).fontSize)-sizes[i]*2)<.01);});
+   assert.equal(scaled,true,'Actual 200% text must override even important font declarations');
+   await assertFourteenReflow(page,{width,theme,design,scale:2});
+   await page.locator('[data-fourteen-development]').screenshot({path:join(artifactDir,`mid-fourteen-text2-${theme}-${design}.png`)});
+  }
+  await exerciseFourteenModes(page);
   assert.deepEqual(errors,[],'No runtime errors including thermal transitions');
   console.log(`Horizon/UTCI case ${++cases}: ${width}px ${theme} ${design} passed`);await context.close();
  }

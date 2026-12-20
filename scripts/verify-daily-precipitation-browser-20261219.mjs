@@ -1,5 +1,6 @@
 // Synthetic admission fixtures exercise actual consumers. This is NOT a live source qualification.
 import assert from 'node:assert/strict';
+import {assertFourteenReflow,exerciseFourteenModes} from './lib/fourteen-reflow-browser-qa.mjs';
 import {createServer} from 'node:http';
 import {execFileSync} from 'node:child_process';
 import {createRequire} from 'node:module';
@@ -30,7 +31,8 @@ try{for(const width of [320,390,844,1440])for(const theme of ['light','dark'])fo
  await page.waitForSelector('[data-mid-precipitation-display]');
  if(kind==='fourteen-table'){const toggle=page.getByRole('button',{name:/^Tabelle\b/});await toggle.click();await page.waitForSelector('[data-mid-fourteen-view=days]');}
  // Actual measured text enlargement, not a viewport-only proxy.
- if(scale!==1)await page.evaluate(()=>{const nodes=[document.body,...document.body.querySelectorAll('*')];const sizes=nodes.map(e=>Number.parseFloat(getComputedStyle(e).fontSize));nodes.forEach((e,i)=>e.style.fontSize=sizes[i]*2+'px');});
+ if(scale!==1)await page.evaluate(()=>{const nodes=[document.body,...document.body.querySelectorAll('*')];const sizes=nodes.map(e=>Number.parseFloat(getComputedStyle(e).fontSize));nodes.forEach((e,i)=>e.style.setProperty('font-size',sizes[i]*2+'px','important'));});
+ const controls=kind.startsWith('fourteen')?await assertFourteenReflow(page,{width,theme,scale,kind}):undefined;
  const values=await page.locator('[data-mid-precipitation-display]').evaluateAll(nodes=>nodes.map(el=>{const r=el.getBoundingClientRect();return {kind:el.dataset.midPrecipitationDisplay,text:el.textContent,label:el.getAttribute('aria-label'),scroll:el.scrollWidth,client:el.clientWidth,x:r.x,right:r.right,width:r.width};}));
  assert.equal(values.length,4);assert.deepEqual(values.map(x=>x.kind),['single','core','outer','unavailable']);
  assert.ok(values[0].text.includes('3 mm'),JSON.stringify({width,theme,scale,kind,values}));assert.ok(values[1].text.includes('0,2–2 mm'));assert.ok(values[2].text.includes('0–15 mm'));assert.ok(values[3].text.includes('–'));
@@ -51,6 +53,8 @@ try{for(const width of [320,390,844,1440])for(const theme of ['light','dark'])fo
  // Tables/curves may scroll intentionally; amount text must remain readable inside its own cell.
  for(const value of values)assert.ok(value.scroll<=value.client+1,JSON.stringify({width,theme,scale,kind,value,reason:'amount clipping'}));
  if(width===320&&scale===2)await page.screenshot({path:path.join(directory,kind+'-'+theme+'-320-text2.png'),fullPage:true});
- results.push({width,theme,scale,kind,values});await page.close();if(results.length%10===0)console.log('APR consumer profiles '+results.length+(process.env.MID_APR_QA_CASE?' (filtered case)':'/80'));
- }console.log('APR display browser: '+results.length+' actual consumer profiles; synthetic admitted core/outer, point and Missing Data, long place name, light/dark, 320–1440 px, 100%/200% text. No live source admission.');
+ if(kind.startsWith('fourteen'))await exerciseFourteenModes(page);
+ assert.deepEqual(errors,[],'No runtime errors after view keyboard traversal');
+ results.push({width,theme,scale,kind,values,controls});await page.close();if(results.length%10===0)console.log('APR consumer profiles '+results.length+(process.env.MID_APR_QA_CASE?' (filtered case)':'/80'));
+ }assert.equal(results.length,process.env.MID_APR_QA_CASE?1:80,'Every requested APR profile must execute');console.log('APR display browser: '+results.length+' actual consumer profiles; synthetic admitted core/outer, point and Missing Data, long place name, light/dark, 320–1440 px, 100%/200% text. No live source admission.');
 }finally{writeFileSync(path.join(directory,'report.json'),JSON.stringify(results,null,2)+'\n');await browser.close();await new Promise(resolve=>server.close(resolve));}
