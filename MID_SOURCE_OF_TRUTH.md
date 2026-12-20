@@ -1,4 +1,4 @@
-# MID .649 – vorfallgebundene Inventar-Recovery, noch keine Veröffentlichung
+# MID v0.9.85.648 · Vorbereitete .649-Inventar-Recovery, noch keine Veröffentlichung
 
 - Stable648a289e2e0c6e4335bb7e5005fc40af9225b458995/Tree3ec26193ff7fb3f157528e59984055b1b2d27ca9; Main6e4f302faa1b72a4b18b33bce1e81b8c86209871/Tree45e6bf904d43e60125349ff5597977495ec80c9a ist der autorisierte BotmergePR1285 nach Vollsource50691835401/1SUCCESS. Publisher50693222961/1SUCCESS.
 - Originalinstaller50693372451/1FAIL: Core2Consumer156426148131 vorQuittung/Regression INVENTORY_ARTIFACTS_COUNT_MISMATCH; Snapshot/Build/Signer undneunandereProduktionsgruppenSUCCESS, zehnDeployment-/PromotionjobsSKIP. Keine Stable649-/Katalogfreigabe.
