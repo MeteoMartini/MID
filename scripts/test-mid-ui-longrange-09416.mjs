@@ -1,3 +1,5 @@
+import {assertCurrentWorkspaceContract} from './lib/currentWorkspaceContract.mjs';
+assertCurrentWorkspaceContract();
 import {readFile} from 'node:fs/promises';
 const [app,moduleSettings,symbols,overlay,panel,seasonal,longRange,styles,baseline]=await Promise.all([
  readFile(new URL('../src/App.tsx',import.meta.url),'utf8'),
@@ -11,7 +13,7 @@ const [app,moduleSettings,symbols,overlay,panel,seasonal,longRange,styles,baseli
  readFile(new URL('../MID_BASELINE.json',import.meta.url),'utf8')
 ]);
 const failures=[],need=(scope,text,token)=>{if(!text.includes(token))failures.push(`${scope}: fehlt ${token}`)};
-for(const token of ["type FavoriteStripMode='auto'|'always'|'hidden'","favoriteStripMode==='always'","favoriteStripMode!=='hidden'","<strong>Dauerhaft</strong>","<strong>Aus</strong>",'className="module-shell-toggle" onClick={toggle}'])need('App',app,token);
+for(const token of ["type FavoriteStripMode='auto'|'always'|'hidden'","favoriteStripMode==='always'","favoriteStripMode!=='hidden'","<strong>Dauerhaft</strong>","<strong>Aus</strong>",'${workspaceStyles.moduleToggle}`} onClick={toggle}'])need('App',app,token);
 for(const legacy of ["Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)>12","Date.now()-lastTouchToggle.current<450","touchGesture=useRef"])if(app.includes(legacy))failures.push(`App: veraltete parallele Modul-Touchlogik vorhanden ${legacy}`);
 for(const token of ['defaultDashboardModuleSettings','Standard wiederherstellen'])need('Dashboard defaults',moduleSettings,token);
 for(const token of ["graupel:{label:'Graupel'","'snow-grains':{label:'Schneegriesel'","'snow-stars':{label:'Vereinzelte Schneesterne'","'ice-crystals':{label:'Eisnadeln'","'ice-pellets':{label:'Eiskörner'","hail:{label:'Hagel'",'SYNOP_WEATHER_PATHS','phaseCode:Record<PrecipitationSymbolPhase,number>','fill="#fff"'])need('Niederschlagssymbole',symbols,token);

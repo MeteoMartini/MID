@@ -24,6 +24,6 @@ export function PeriodWorkspace({title,period,source,actions,children,className=
  return <WorkspaceSurface className={className}><WorkspaceHeader eyebrow={period} title={title} description={source} actions={actions}/>{children}</WorkspaceSurface>;
 }
 export function CurrentWeatherWorkspace({icon,main,facts,range,thread,nowcards,source}:{icon:ReactNode;main:ReactNode;facts:ReactNode;range:ReactNode;thread:ReactNode;nowcards:ReactNode;source:ReactNode}){
- return <section className={ui.current} data-mid-view="current" data-mid-current-workspace="true"><div className={ui.overview}><div className={ui.currentIcon}>{icon}</div><article className={ui.currentMain}>{main}</article><div className={ui.factGrid} aria-label="Aktuelle Wetterparameter">{facts}</div><div className={ui.dayRange}>{range}</div><div className={ui.threadSlot}>{thread}</div></div>{nowcards}<WorkspaceSource>{source}</WorkspaceSource></section>;
+ return <section className={ui.current} data-mid-view="current" data-mid-current-workspace="true" aria-label="Aktuelles Wetter"><div className={ui.overview}><div className={ui.currentIcon}>{icon}</div><article className={ui.currentMain}>{main}</article><div className={ui.factGrid} aria-label="Aktuelle Wetterparameter">{facts}</div><div className={ui.dayRange}>{range}</div><div className={ui.threadSlot}>{thread}</div></div>{nowcards}<WorkspaceSource>{source}</WorkspaceSource></section>;
 }
 export {ui as workspaceStyles};

@@ -1,3 +1,5 @@
+import {assertCurrentWorkspaceContract} from './lib/currentWorkspaceContract.mjs';
+assertCurrentWorkspaceContract();
 import {readPresentationEntrySources} from './lib/presentationEntrySources.mjs';
 import {readAppFeatureSources} from './lib/appFeatureSources.mjs';
 import {readFile} from 'node:fs/promises';
@@ -34,8 +36,6 @@ for(const token of [
  'overflow:auto!important',
  '.app.navigation-bottom-tabs>main',
  'overflow-x:clip',
- '.current-weather-facts>.visibility{display:none!important}',
- 'grid-template-columns:repeat(2,minmax(0,1fr))!important',
  '@media(max-width:850px)',
  '@media(max-width:430px)',
  '@media(max-width:850px) and (orientation:landscape)'

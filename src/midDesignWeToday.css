@@ -242,9 +242,7 @@ html[data-mid-design='next'] .forecast-cockpit [data-mid-we-today='true'] .cockp
 
 /* Viertelstunden-Antippdetails: mobile Verdichtung verliert keine Messfelder.
    Wetterbild/Skybar bleiben weiterhin im ersten Blick sichtbar. */
-html[data-mid-design='next'] .forecast-cockpit .mid-we-now90-selected{
- display:none;
-}
+
 @media(max-width:620px){
  html[data-mid-design='next'] .forecast-cockpit .mid-we-now90-selected{
   display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;

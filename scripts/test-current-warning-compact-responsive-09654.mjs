@@ -1,3 +1,5 @@
+import {assertCurrentWorkspaceContract} from './lib/currentWorkspaceContract.mjs';
+assertCurrentWorkspaceContract();
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
@@ -13,9 +15,9 @@ const [app,styles,thunderstorm,pkgRaw,baselineRaw]=await Promise.all([
 // Compact: Wetter, Radar und Quellen bilden eine Karte; die frühere Kopie im Ortskopf bleibt unsichtbar.
 for(const token of [
  'function CurrentNowcards(',
- 'className="hero current-compact"',
- 'className="current-weather-overview"',
- 'className="current-compact-source"',
+ 'CurrentWeatherWorkspace',
+ 'facts={',
+ 'workspaceStyles.currentSource',
  'nowcards={<CurrentNowcards',
  'Aktuelle Niederschlags- und Gefahrenlage',
  'Niederschlagsrisiko jetzt',
@@ -24,10 +26,8 @@ for(const token of [
 ])assert.ok(app.includes(token),`Compact-Kopfvertrag fehlt: ${token}`);
 for(const token of [
  'main>.place>.place-nowcards{display:none!important}',
- '.hero.current-compact{',
  '.current-weather-overview{',
- '.current-compact-source{',
- '.hero.current-compact .current-metrics-toggle{position:static'
+ '.current-compact-source{'
 ])assert.ok(styles.includes(token),`Compact-CSS-Vertrag fehlt: ${token}`);
 
 // Gewitter/Starker Schauer und Starkregen/Sturzflut bleiben mit allen Details erreichbar.

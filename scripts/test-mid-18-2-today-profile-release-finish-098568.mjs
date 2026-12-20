@@ -34,7 +34,7 @@ assert.ok(main.includes("import './midC18TodayReleaseFinish.css';"),'Heute/24-h-
 assert.ok(main.indexOf('midC18TodayReleaseFinish.css')>main.indexOf('midC18SecondaryWorkspaceFinish.css'),'Heute/24-h-Finish muss die späteste MID-18.2-Schicht sein.');
 
 for(const token of [
- 'className="cockpit-short-term"',
+ 'cockpit-short-term ${workspaceStyles.nowWorkspace}',
  'className="cockpit-now90"',
  'data-mid-time-axis="now90"',
  'className="cockpit-meteogram-pro cockpit-weather-profile"',

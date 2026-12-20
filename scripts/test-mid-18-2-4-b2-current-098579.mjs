@@ -1,3 +1,5 @@
+import {assertCurrentWorkspaceContract} from './lib/currentWorkspaceContract.mjs';
+assertCurrentWorkspaceContract();
 import {readPresentationEntrySources} from './lib/presentationEntrySources.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -29,20 +31,13 @@ assert.ok(quick.includes('Reihenfolge unter Favoriten verwalten ändern'),'Schne
 assert.ok(app.includes('Reihenfolge hier per Ziehen oder Pfeiltasten ändern. Die Schnellleiste dient nur zur Ortsauswahl.'),'Favoritenmanager muss die exklusive Sortierstelle erklären.');
 
 for(const token of [
-  '.header-favorites .favorite-bubbles>button',
-  'grid-template-columns:auto minmax(0,max-content) auto',
-  'min-height:44px',
-  '.favorite-quick-grip{display:none',
-  '.hero.current-compact .current-weather-overview',
-  '"icon statement thread facts"',
-  '.current-weather-facts>.humidity',
-  'font-size:16px',
-  '#current-weather-metrics:not([hidden])',
-  'grid-template-columns:repeat(3,minmax(0,1fr))',
-  '@media(max-width:700px)',
-  '"icon statement"',
-  '"facts facts"',
-  '"thread thread"'
+ '.header-favorites .favorite-bubbles>button',
+ 'grid-template-columns:auto minmax(0,max-content) auto',
+ 'min-height:44px',
+ '.favorite-quick-grip{display:none',
+ '#current-weather-metrics:not([hidden])',
+ 'grid-template-columns:repeat(3,minmax(0,1fr))',
+ '@media(max-width:700px)'
 ]) assert.ok(css.includes(token),`B.2/C Designvertrag fehlt: ${token}`);
 
 assert.ok(main.includes("import './midC18B2CurrentAtmosphere.css';"),'B.2/C Designschicht muss im Produktionsentry geladen werden.');

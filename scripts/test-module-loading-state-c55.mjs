@@ -6,8 +6,8 @@ import {join} from 'node:path';
 // Actual React server rendering, with neutral geometry kept out of the live region text.
 const dir=await mkdtemp(join(process.cwd(),'.loading-qa-'));
 try{
- const result=await build({stdin:{contents:`import React from 'react';import{renderToStaticMarkup}from'react-dom/server';import{ModuleLoadingState}from'./src/ModuleLoadingState';export const render=(kind)=>renderToStaticMarkup(<ModuleLoadingState label="Wetterdaten werden geladen …" kind={kind} className={kind==='map'?'lazy-placeholder map-workspace-loading':undefined}/>);`,resolveDir:process.cwd(),loader:'tsx'},bundle:true,platform:'node',format:'esm',packages:'external',jsx:'automatic',write:false});
- const file=join(dir,'render.mjs');await writeFile(file,result.outputFiles[0].text);
+ const result=await build({stdin:{contents:`import React from 'react';import{renderToStaticMarkup}from'react-dom/server';import{ModuleLoadingState}from'./src/ModuleLoadingState';export const render=(kind)=>renderToStaticMarkup(<ModuleLoadingState label="Wetterdaten werden geladen …" kind={kind} className={kind==='map'?'lazy-placeholder map-workspace-loading':undefined}/>);`,resolveDir:process.cwd(),loader:'tsx'},bundle:true,platform:'node',format:'esm',packages:'external',jsx:'automatic',outdir:dir,write:false});
+ const file=join(dir,'render.mjs');await writeFile(file,result.outputFiles.find(file=>file.path.endsWith('.js')).text);
  const {render}=await import(pathToFileURL(file));
  for(const kind of ['chart','map']){
   const html=render(kind);

@@ -1,3 +1,5 @@
+import {assertCurrentWorkspaceContract} from './lib/currentWorkspaceContract.mjs';
+assertCurrentWorkspaceContract();
 import {readPresentationEntrySources} from './lib/presentationEntrySources.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -27,10 +29,7 @@ for(const token of [
  '#current-weather-metrics>article',
  'grid-template-columns:minmax(0,1fr)!important',
  '#current-weather-metrics>article>header>.mode-info',
- '#current-weather-metrics>article>strong',
- '.mid-weather-thread-temperature-area',
- 'stroke-width:2.85!important',
- '--mid-current-range-tone'
+ '#current-weather-metrics>article>strong'
 ])assert.ok(css.includes(token),`Responsive/Graph-Polish fehlt: ${token}`);
 assert.ok(main.includes("import './midC18InteractionCurrentPolish.css';"),'Finaler MID-18.2-Polish-Layer wird nicht geladen.');
 assert.ok(main.indexOf("midC18InteractionCurrentPolish.css")>main.indexOf("midC18UnifiedThreadTimeline.css"),'Polish-Layer muss nach der bisherigen Timeline-Schicht laden.');

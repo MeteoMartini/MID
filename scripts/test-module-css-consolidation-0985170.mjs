@@ -1,3 +1,4 @@
+import {workspaceHistoricalComparison} from './lib/workspaceHistoricalComparison.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {gzipSync,brotliCompressSync} from 'node:zlib';
@@ -139,7 +140,7 @@ function historicalMountainZoneSource(file,source){
  assert.equal(blobSha(source),delta.beforeSha,'Mountain historical reconstruction must equal complete pre-.588 Git blob');
  return source;
 }
-function declarations(file){const source=historicalMountainZoneSource(file,read(file)),ast=ts.createSourceFile(file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX),result=new Map;for(const node of ast.statements){for(const name of node.name?[node.name.getText(ast)]:node.declarationList?.declarations.map(d=>d.name.getText(ast))||[])result.set(name,node.getText(ast));}return result;}
+function declarations(file){const source=historicalMountainZoneSource(file,workspaceHistoricalComparison(file,read(file))),ast=ts.createSourceFile(file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX),result=new Map;for(const node of ast.statements){for(const name of node.name?[node.name.getText(ast)]:node.declarationList?.declarations.map(d=>d.name.getText(ast))||[])result.set(name,node.getText(ast));}return result;}
 // .365 intentionally changes only storage wiring in these three components.
 // Require each reviewed new expression, then restore only that expression on
 // the historical comparison copy. Every calculation, renderer and other byte
@@ -290,6 +291,8 @@ assert.match(read('src/WidgetGenerator.tsx'),/freezeWidgetSvgPaintsForExport/,'P
 assert.match(read('src/MountainWeather.tsx'),/mountainSportsForecast\(loc,\{\.\.\.config,season:'auto'\},controller\.signal/,'Mountain data acquisition must retain cancellation');
 assert.deepEqual(activeCssSources(root),[...baseline.cssSources.filter(file=>file!=='src/midPollen.css'&&file!=='src/midC18MountainResponsiveFix.css'),'src/midC21CurrentWeather.css','src/midC23CloudAudit.css','src/midC26UpdateRecovery.css','src/midC27CompactProfile.css','src/midC48TabletTimeline.css'],'Only reviewed Pollen and Mountain CSS may leave the original eager cascade; remaining order stays immutable');
 const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWeather.css','src/midC23CloudAudit.css','src/midC26UpdateRecovery.css','src/midC27CompactProfile.css','src/midC28MapPhase.css','src/midC48TabletTimeline.css'].includes(entry.file));
+// Restore only exact user-authorized component/CSS presentation deltas on the historical copies.
+for(const entry of originalEntries){const previous=workspaceHistoricalComparison(entry.file,entry.original);if(previous!==entry.original){entry.original=previous;entry.tree=postcss.parse(previous,{from:entry.file});}}
 // Exact reviewed Design Evolution inverse on the historical comparison copy only.
 // Production CSS and the unchanged .169 golden/cascade remain independent checks.
 const designProjection=JSON.parse(read('scripts/fixtures/design-evolution-20261219-css-projection.json'));

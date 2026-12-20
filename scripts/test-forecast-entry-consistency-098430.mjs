@@ -27,7 +27,7 @@ const assertions=[
   [styles.includes('grid-auto-columns:156px!important'),'Die lesbare 14-Tage-Landschaftsdarstellung mit horizontalem Scrollen fehlt.'],
   [styles.includes('.cockpit-fourteen-card>header .cockpit-fourteen-heading-copy>b{font-size:8.7px!important}'),'Die mobile 14-Tage-Typografie wurde nicht auf lesbare Mindestwerte angehoben.'],
   [app.includes('function detailPrecipBarStyle(parts:PrecipitationParts):CSSProperties|undefined'), 'Die Tagesansicht-Niederschlagsbalken verwenden keine gemeinsame Farb-/Intensitätslogik.'],
-  [app.includes('warnings-hybrid-head forecast-entry-head forecast-entry-head-warnings'),'Der Warnungs-Einstieg nutzt nicht den gemeinsamen Headerstil.'],
+  [app.includes('<WorkspaceHeader eyebrow="Warnungen & Hinweise"'),'Der Warnungs-Einstieg nutzt nicht den gemeinsamen Headerstil.'],
   [app.includes('precipitationPhaseColor(parts.type)'),'Die Tagesansicht nutzt die Niederschlagsphasenfarbe nicht.'],
   [app.includes('className={`detail-precip-bar detail-precip-${type}`}'),'Die Tagesansicht versieht die Niederschlagsbalken nicht mit dem gemeinsamen Detailvertrag.'],
   [forecast.includes('function curveRainBarStyle(hour:Hour,amount:number):CSSProperties'),'Die Niederschlagsbalken-Logik im 7-Tage-Kurvenüberblick fehlt.'],
@@ -36,8 +36,8 @@ const assertions=[
   [forecast.includes("return{'--curve-rain-fill':base,'--curve-rain-stroke':base,opacity:.34+Math.max(intensity,probability/100)*.64} as CSSProperties"), 'CSS-Custom-Properties der Niederschlagsbalken müssen als CSSProperties typisiert werden.'],
   [forecast.includes('className="cockpit-header forecast-entry-head forecast-entry-head-seven-day"'),'Das Prognose-Cockpit nutzt nicht den gemeinsamen Headerstil.'],
   [shortTerm.includes('className="short-term-header forecast-entry-head forecast-entry-head-short-term"'),'Die Kurzfristansicht nutzt nicht den gemeinsamen Headerstil.'],
-  [longRange.includes('className="long-range-head forecast-entry-head forecast-entry-head-long-range"'),'Die Langfristansicht nutzt nicht den gemeinsamen Headerstil.'],
-  [travel.includes('className="travel-head forecast-entry-head forecast-entry-head-travel"'),'Die Reiseplaner-Ansicht nutzt nicht den gemeinsamen Headerstil.'],
+  [longRange.includes('<PeriodWorkspace className="long-range-panel"'),'Die Langfristansicht nutzt nicht den gemeinsamen Headerstil.'],
+  [travel.includes('<WorkspaceHeader eyebrow="Reiseplanung"'),'Die Reiseplaner-Ansicht nutzt nicht den gemeinsamen Headerstil.'],
   [fusion.includes('function mediumDay(day:TravelClimateDay,ensemble:EnsembleDay|undefined,best:Day|undefined,lead:number)'), 'Der TypeScript-Buildfix für mediumDay fehlt.'],
   [!fusion.includes('function mediumDay(day:TravelClimateDay,date:string,ensemble:EnsembleDay|undefined,best:Day|undefined,lead:number)'), 'Der ungenutzte Parameter date ist noch vorhanden.']
 ];

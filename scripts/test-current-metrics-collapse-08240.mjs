@@ -1,3 +1,5 @@
+import {assertCurrentWorkspaceContract} from './lib/currentWorkspaceContract.mjs';
+assertCurrentWorkspaceContract();
 import {readFile} from 'node:fs/promises';
 
 const [app,styles,pkg,baseline]=await Promise.all([
@@ -12,16 +14,16 @@ const need=(area,text,token)=>{if(!text.includes(token))failures.push(`${area}: 
 for(const token of [
  "localStorage.getItem('mid:current-metrics-open')==='1'",
  "localStorage.setItem('mid:current-metrics-open',metricsOpen?'1':'0')",
- 'className="current-metrics-toggle"',
+ 'data-mid-current-metrics-toggle="true"',
  'aria-expanded={metricsOpen}',
  'aria-controls="current-weather-metrics"',
  "metricsOpen?'weniger':'mehr'",
  'aria-label={metricsOpen?',
- 'id="current-weather-metrics" className="metrics" hidden={!metricsOpen}'
+ '<WorkspaceMetricGrid id="current-weather-metrics" hidden={!metricsOpen}'
 ])need('Aktuelles Wetter',app,token);
 for(const token of [
- '.current-metrics-toggle{position:absolute;',
- '.current-metrics-toggle:focus-visible',
+
+
  '.metrics[hidden]{display:none}'
 ])need('Darstellung',styles,token);
 need('Package-Test',pkg,'test:current-metrics-collapse');

@@ -1,3 +1,5 @@
+import {assertCurrentWorkspaceContract} from './lib/currentWorkspaceContract.mjs';
+assertCurrentWorkspaceContract();
 import {readPresentationEntrySources} from './lib/presentationEntrySources.mjs';
 import {readAppFeatureSources} from './lib/appFeatureSources.mjs';
 import assert from 'node:assert/strict';
@@ -47,8 +49,8 @@ for(const token of [
  "overflow-wrap:normal!important",
  ".radar-nowcast-strip.compact .radar-nowcast-track",
  "height:96px!important",
- ".current-precip-panel>span",
- "-webkit-line-clamp:unset!important"
+
+
 ]) assert.ok(nowcastSkybar.includes(token),`Nowcast-Lesbarkeitsregel fehlt: ${token}`);
 assert.ok(main.includes("import './midC18NowcastSkybarPolish.css';"),'Später Nowcast-/Skybar-Polish muss im Produktionsentry geladen werden.');
 
@@ -63,3 +65,5 @@ for(const key of ['requiredRegressionTests','regressionTests'])assert.ok((baseli
 const modules=await Promise.all(['00-foundation.css','10-features.css','20-ensemble-composite.css','25-extreme-outlook.css','30-modern.css'].map(name=>read(`src/styles-src/${name}`)));
 assert.equal(styles,modules.join(''),'styles.css ist nicht mit den kanonischen Modulen synchron');
 console.log('OK secondary detail/popover readability 098473 · Radar-Nowcast mobil ohne Mikroschrift, Clipping oder Wortzerstückelung');
+
+const currentOwner=await read('src/design-recoding/Workspace.module.css');assert.ok(currentOwner.includes('-webkit-line-clamp:unset;')&&currentOwner.includes('.current :global(.current-precip-panel) > span'),'Actual nowcast text remains fully readable');

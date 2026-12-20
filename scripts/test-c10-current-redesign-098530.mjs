@@ -1,3 +1,5 @@
+import {assertCurrentWorkspaceContract} from './lib/currentWorkspaceContract.mjs';
+assertCurrentWorkspaceContract();
 import {readPresentationEntrySources} from './lib/presentationEntrySources.mjs';
 import {readAppFeatureSources} from './lib/appFeatureSources.mjs';
 import {readFile} from 'node:fs/promises';
@@ -11,14 +13,10 @@ const [main,styles,app]=await Promise.all([
 
 assert.ok(main.includes("import './midC8VisibleRedesign.css';\nimport './midC10CurrentRedesign.css';"),'C10 muss nach der C8-Kompositionsschicht geladen werden.');
 assert.ok(app.includes('className="place"'),'Der Ortskopf muss als eigener Kontext vor den Wettermodulen erhalten bleiben.');
-assert.ok(app.includes('className="current-weather-facts"'),'Die aktuelle Wetterbühne muss ihre integrierte Datenleiste behalten.');
+assert.ok(app.includes('<CurrentWeatherWorkspace'),'Die aktuelle Wetterbühne muss ihre integrierte Datenleiste behalten.');
 for(const token of [
  '.place>.place-nowcards',
  '#mid-section-current',
- '.current-weather-facts>.visibility',
- '.current-weather-facts>.pressure',
- '.hero.current-compact+.metrics>article:nth-child(1)',
- '.hero.current-compact+.metrics>article:nth-child(6)',
  'padding-bottom:calc(116px + env(safe-area-inset-bottom))',
  'margin-bottom:calc(96px + env(safe-area-inset-bottom))',
  '@media(max-width:430px)',

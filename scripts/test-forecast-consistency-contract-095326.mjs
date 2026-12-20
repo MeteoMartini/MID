@@ -23,7 +23,7 @@ for(const token of [
  'displayMinutes15=useMemo(()=>finalizeForecastMinute15(minutes15,twinHours,displayHours,{radar:radarAnalysis,localAnchor:shortTermAnchor,skyBaseHours:hours,rucRapidMinutes15:forecastFusion?.rapidMinutes15})',
  'precipitationNowSummary(displayMinutes15,displayHours,displayTimezone)',
  'hours={displayHours} minutes15={displayMinutes15}',
- '<ShortTermForecast key={id} minutes15={displayMinutes15} hours={displayHours}',
+ '<ShortTermWorkspace key={id} minutes15={displayMinutes15} hours={displayHours}',
  '<Widget loc={loc!} days={displayDays} hours={displayHours} minutes15={displayMinutes15}'
 ])need(app,token,'appweite kanonische Forecast-Verwendung');
 assert.ok(!app.includes('minutes15={minutes15} shortTermAnchor={shortTermAnchor} radarNowcast={radarAnalysis??undefined}'),'Cockpit wendet rohe 15-Minuten-/lokale Inputs weiterhin ansichtsspezifisch an.');

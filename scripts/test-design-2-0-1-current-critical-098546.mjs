@@ -1,3 +1,5 @@
+import {assertCurrentWorkspaceContract} from './lib/currentWorkspaceContract.mjs';
+assertCurrentWorkspaceContract();
 import {readPresentationEntrySources} from './lib/presentationEntrySources.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -31,13 +33,6 @@ assert.ok(!design.includes('<circle cx="100"'),'Der alte irreführende Messpunkt
 for(const token of [
  ".current-weather-thread-head",
  ".current-weather-thread-axis",
- ".mid-weather-thread-current",
- ".mid-weather-thread-end",
- ".current-nowcards.dry .current-precip-panel",
- ".uvi-card",
- ".air-quality-card",
- ".sunshine-card",
- ".sun-moon-card",
  ".place-warning-status",
  ".dashboard-section-quick.dashboard-bottom-tabs.is-scroll-hidden"
 ])assert.ok(css.includes(token),`Kritische Mobile-QA-Regel fehlt: ${token}`);

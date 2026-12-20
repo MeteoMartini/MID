@@ -29,7 +29,7 @@ for(const token of [
 for(const token of [
   'fetchTravelClimatology',
   'climate-panel',
-  'climate-head',
+  'PeriodWorkspace',
   'climate-controls',
   'climate-summary',
   'climate-cloud-card',

@@ -1,3 +1,5 @@
+import {assertCurrentWorkspaceContract} from './lib/currentWorkspaceContract.mjs';
+assertCurrentWorkspaceContract();
 import {readFile} from 'node:fs/promises';
 const [app,cockpit,styles]=await Promise.all([
   readFile(new URL('../src/App.tsx',import.meta.url),'utf8'),
@@ -7,7 +9,7 @@ const [app,cockpit,styles]=await Promise.all([
 const failures=[];
 const need=(label,text,token)=>{if(!text.includes(token))failures.push(`${label}: ${token}`)};
 const forbid=(label,text,token)=>{if(text.includes(token))failures.push(`${label}: ${token}`)};
-need('Module verwenden nativen Einzel-Click',app,'className="module-shell-toggle" onClick={toggle}');
+need('Module verwenden nativen Einzel-Click',app,'${workspaceStyles.moduleToggle}`} onClick={toggle}');
 forbid('Alte Modul-Touch-Doppelaktivierung entfernt',app,'lastTouchToggle=useRef(0)');
 forbid('Alte Modul-Gestenerkennung entfernt',app,'touchGesture=useRef');
 need('Ortssuche bleibt bis echtem Außenklick stabil',app,"document.addEventListener('pointerdown',outside,true)");

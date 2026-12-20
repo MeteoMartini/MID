@@ -79,3 +79,47 @@
 .nowWorkspace :global(.cockpit-weather-profile) {background:var(--surface);border:1px solid var(--border);border-radius:1rem;box-shadow:none;}
 .nowWorkspace :global(.cockpit-weather-profile__signals) {gap:.75rem;}
 @media (max-width:600px) {.nowWorkspace {padding:.875rem;}.nowWorkspace :global(.cockpit-now90) {padding:.75rem;}}
+/* Current owns the replaced header, timeline axis and source controls end to end. */
+.metricGrid > header {grid-column:1/-1;}
+.currentRange {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;font-size:.875rem;line-height:1.5;}
+.currentRange > em {font-style:normal;color:var(--muted);}
+.currentRangeValues {display:flex;flex-wrap:wrap;gap:1rem;align-items:baseline;}
+.currentRangeValues > span {display:flex;align-items:baseline;gap:.375rem;}
+.currentRangeValues small {font-size:.75rem;color:var(--muted);}
+.currentRangeValues b {font-weight:650;font-size:1rem;}
+.currentRangeValues > i {display:none;}
+.threadSlot :global(.current-weather-thread) {display:grid;gap:.5rem;position:relative;min-width:0;padding:0;margin:0;background:none;border:0;}
+.threadSlot :global(.current-weather-thread-head) {display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:.5rem;}
+.threadSlot :global(.current-weather-thread-sky) {display:block;width:100%;height:16px;}
+.threadSlot :global(.current-weather-thread-sky) > svg {display:block;width:100%;height:16px;}
+.threadSlot :global(.current-weather-thread-axis) {display:block;position:relative;min-width:0;height:2.75rem;margin:0;padding:0;font-size:.75rem;line-height:1.5;}
+.threadSlot :global(.current-weather-thread-axis) > span {position:absolute;top:0;transform:translateX(-50%);text-align:center;white-space:nowrap;}
+.threadSlot :global(.current-weather-thread-axis) > :global(.axis-start) {transform:none;text-align:left;}
+.threadSlot :global(.current-weather-thread-axis) > :global(.axis-end) {transform:translateX(-100%);text-align:right;}
+.threadSlot :global(.current-weather-thread-axis) :where(small,b) {display:block;font-size:.75rem;}
+.threadSlot :global(.current-weather-thread-axis) small {color:var(--muted);}
+.currentSource {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem;width:100%;}
+.currentSource > aside {display:flex;align-items:center;gap:.5rem;min-width:0;flex:1 1 10rem;}
+.currentSource > aside > span {display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;min-width:0;}
+.currentSource > aside small {max-width:65ch;white-space:normal;overflow-wrap:anywhere;}
+.metricsToggle {position:static;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:44px;min-width:44px;padding:.5rem .75rem;border:1px solid var(--border);border-radius:.75rem;background:var(--surface);color:var(--text);font:inherit;cursor:pointer;touch-action:manipulation;}
+.nowWorkspace :global(.mid-we-now90-selected) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.5rem .875rem;padding:.875rem;border:1px solid var(--border);border-radius:.875rem;background:var(--surface);color:var(--text);font-size:.8125rem;line-height:1.55;}
+
+/* Current nowcast is part of the same workspace; every source and uncertainty label reflows. */
+.current :global(.current-nowcards){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.875rem;min-width:0;margin:1.25rem 0;}
+.current :global(.current-nowcards) > aside,.current :global(.current-nowcards) > details{min-width:0;max-width:100%;margin:0;padding:1rem;border:1px solid var(--border);border-radius:1rem;background:var(--surface);font-size:.875rem;line-height:1.5;overflow-wrap:anywhere;}
+.current :global(.current-nowcard-heading){display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem;min-width:0;}
+.current :global(.current-nowcard-heading) > span{display:grid;gap:.25rem;min-width:0;}
+.current :global(.current-nowcard-heading) strong{font-size:1.5rem;color:var(--param-precipitation);}
+.current :global(.current-precip-panel) > span{display:block;font:inherit;white-space:normal;overflow:visible;-webkit-line-clamp:unset;}
+.current :global(.current-precip-panel) > em{display:block;font-size:.75rem;font-style:normal;color:var(--muted);white-space:normal;overflow-wrap:anywhere;margin-top:.75rem;}
+
+.current :global(.radar-nowcast-strip.compact),.current :global(.radar-nowcast-chart),.current :global(.radar-nowcast-track){box-sizing:border-box;width:100%;min-width:0;max-width:100%;}
+.current :global(.radar-nowcast-strip.compact){overflow:hidden;}
+.current :global(.radar-nowcast-title){display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.5rem;min-width:0;}
+.current :global(.radar-nowcast-total-main){display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:.375rem;min-width:0;max-width:100%;}
+.current :global(.radar-nowcast-strip.compact .radar-nowcast-tick>b){top:10px;}
+.current :global(.radar-nowcast-strip.compact .radar-nowcast-now>b){top:-1px;padding:1px 3px;border-radius:4px;background:var(--surface);line-height:1.15;}
+.current :global(.local-now-disclosure .thunder-fact-grid){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.5rem;min-width:0;}
+.current :global(.local-now-disclosure > summary > span),.current :global(.local-now-disclosure-body){min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;}
+.current :global(.thunder-place-row>b){min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;}

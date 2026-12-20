@@ -52,7 +52,7 @@ for(const token of [
  'dashboardModuleSettings.order.map(id=>{const plannerHub=',
  "if(id==='event-planner'||id==='travel-planner')",
  'const module=renderDashboardModule(id),horizonNavigation=',
- "case'short-term':return <ShortTermForecast",
+ "<ShortTermWorkspace key={id} minutes15={displayMinutes15} hours={displayHours}",
  "case'warnings':return",
  'dashboardModuleSettings.enabled[id]',
  'DashboardModuleSettingsPanel'
