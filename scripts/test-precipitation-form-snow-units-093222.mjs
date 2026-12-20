@@ -52,7 +52,7 @@ for(const token of [
 ])need('14-Tage-Cockpit',cockpit,token);
 for(const [label,text] of [
  ['App',app],['Kurzfrist',shortTerm],['Meteogramm',meteogram],['Ensemble',ensemble],['Wassersport',water]
-])need(label,text,'precipitationAmountLabel');
+])need(label,text,label==='Kurzfrist'?'ForecastPrecipitationValue':'precipitationAmountLabel');
 need('App-Stundendetail',app,"return amount>.04||snowfall>=.05?precipitationAmountLabel(hour):'–'");
 for(const token of [
  '[56,57,66,67,68,69,83,84].includes(code)',
