@@ -100,6 +100,7 @@ export function assertBudgetBuildIdentity(identity,head,version){
 }
 export function planDraftRegression(paths, directMatches=[],{rechartsChanged=false,dependenciesChanged=false,toolchainChanged=false}={}){
  const tests=new Set(directMatches);
+ const requiresRevisionBrowserImage=paths.some(path=>['.github/workflows/mid-code-revision.yml','ci/github/workflows/mid-code-revision.yml','.github/workflows/unit-coverage.yml','ci/github/workflows/unit-coverage.yml','ci/github/ab-system-image.json','tools/ci/revision-browser-runtime.mjs','tools/ci/revision-browser-runtime.test.mjs'].includes(path));
  const requiresRadarBrowser=paths.some(path=>RADAR_BROWSER_INPUTS.has(path));
  if(requiresRadarBrowser)tests.add(RADAR_BROWSER_REGRESSION);
  // A change to the real browser runner itself must also execute it.
@@ -136,7 +137,7 @@ export function planDraftRegression(paths, directMatches=[],{rechartsChanged=fal
   file==='scripts/test-ruc-map-pipeline-0985305.mjs'||
   file==='scripts/test-ruc-lifecycle-0985344.mjs');
  return {
-  schema:1,selected,requiresScientificPython,requiresRadarBrowser,releaseAuthorized:false,rechartsChanged,dependenciesChanged,toolchainChanged,requiresDependencyAudit,requiresBudgetBuild,
+  schema:1,selected,requiresRevisionBrowserImage,requiresScientificPython,requiresRadarBrowser,releaseAuthorized:false,rechartsChanged,dependenciesChanged,toolchainChanged,requiresDependencyAudit,requiresBudgetBuild,
   requiresMountainBrowserBuild:selected.includes('scripts/test-mountain-visual-acceptance-18213.mjs'),
   browserPilot:map?{
    file:'scripts/verify-unified-map-browser-0985167.mjs',
