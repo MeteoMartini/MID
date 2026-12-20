@@ -1,3 +1,11 @@
+# MID v0.9.85.648
+
+- Ein gemeinsamer Wetterausblick mit Parameterdiagramm, Tagesliste, Tagesdetails und ergänzender Tabelle ersetzt die mehrfachen 7-/14-Tage-Ansichten.
+- Die hochwertige Gestaltung gilt für beide Detailstufen: Kompakt als Standard, Profi-Ansicht mit Modellanalyse auf Nachfrage.
+- Mengenklassen, Neuschnee in nativen Zentimetern, Tages- und Folgenacht, Wind/Böen, UV-Index und ursprüngliche Stundenprofile bleiben verfügbar.
+- Ausgewählter Parameter und Tagesdetails bleiben beim Wechsel zwischen sieben und vierzehn Tagen erhalten; echte Orts- oder Zeitzonenwechsel setzen die Details zurück.
+- Ensemble-Ersatzwerte ohne MID-Punktprognose sind ausdrücklich gekennzeichnet. Mengenklassen in Kurvenlabels verändern weder Rohwerte noch echte Modellspannen.
+
 # MID v0.9.85.647
 
 - Kurzfrist, Bergwetter, Eventplanung, native Reisetage und Wassersport verwenden dieselben festen Mengenklassen.
