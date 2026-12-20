@@ -36,7 +36,7 @@ for(const token of [
  "5-Minuten-Menge",
  "formatWeatherValue(selected.amount,'precipitation')",
  "<PortalPopover anchorRef={anchorRef}",
- "<small>{amountCoverage.complete?'2-h-Summe':'Teilsumme'}</small><strong>{radarAmountLabel(forecastAmount)} mm</strong>"
+ "<small>{amountCoverage.complete?'2-h-Summe':'Teilsumme'}</small><strong><ForecastAmountValue value={forecastAmount}/></strong>"
 ])if(!app.includes(token))failures.push(`Nowcast-Auflösung fehlt: ${token}`);
 for(const token of ['.radar-nowcast-yaxis','.radar-nowcast-grid.half','.radar-nowcast-popover'])if(!styles.includes(token))failures.push(`Nowcast-CSS fehlt: ${token}`);
 for(const forbidden of ['radar-nowcast-events','5–15-minütig','Die y-Achse und Balkenhöhe zeigen die Intensität'])if(app.includes(forbidden))failures.push(`Veralteter Nowcast-Inhalt noch vorhanden: ${forbidden}`);

@@ -43,7 +43,7 @@ for(const token of [
  'function WeatherPeriodIcons(',
  'className="weather-period-night"',
  'function windDirectionShort(direction:number)',
- 'function detailListPrecipLabel(hour:Hour)',
+ 'ForecastPrecipitationValue precipitation={hour.precipitation} snowfall={hour.precipitationComponentsAvailable?.snowfall===false?undefined:hour.snowfall} precipitationAvailable={hour.precipitationAvailable}',
  "function detailHoursByResolution(hours:Hour[],resolution:'3h'|'1h',timezone:string)",
  "if(resolution==='1h')return hours",
  'Math.floor(clock/3)*3',

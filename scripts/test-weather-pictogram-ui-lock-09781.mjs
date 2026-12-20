@@ -32,7 +32,7 @@ for(const [name,source,tokens] of [
  ['Kurzfrist',shortTerm,[' · ☀ {sunshineMinutesLabel']],
  ['Event',event,[' · ☀ {eventSunshineLabel',' · ☀ {sunshineMinutesLabel']]
 ])for(const token of tokens)assert.ok(!source.includes(token),`${name}: sichtbarer Legacy-Wetteremoji-Pfad ist weiterhin aktiv: ${token}`);
-assert.ok(app.includes('<Droplets size={12}/>{precipitationAmountLabel(d)}')&&app.includes('<Sun size={12}/>{sunshineHoursLabel(d.sunshineDuration)}')&&app.includes('<Wind size={12}/><WindDirectionArrow'), 'Klassische 7-Tage-Metadaten müssen das Vektor-/Design-2.0-System verwenden.');
+assert.ok(app.includes('<Droplets size={12}/><ForecastPrecipitationValue precipitation={d.precipitation} snowfall={d.snowfall} precipitationAvailable={d.precipitationAvailable}/>')&&app.includes('<Sun size={12}/>{sunshineHoursLabel(d.sunshineDuration)}')&&app.includes('<Wind size={12}/><WindDirectionArrow'), 'Klassische 7-Tage-Metadaten müssen das Vektor-/Design-2.0-System verwenden.');
 assert.ok(ensemble.includes('<Droplets size={12}/>{ensemblePrecipitationProbabilityCompact(x)}'), 'Ensemble-Niederschlagsmetadaten müssen Vektoricons verwenden.');
 for(const token of ['Weather Icon System 2.0','standalone','keine eingebaute quadratische','precipitationParts(...).displayCode','Regenschauer','Schneegriesel','visueller Form-Lock','Höhenwolken-Diagnostik'])assert.ok(contract.includes(token),`Piktogrammvertrag unvollständig: ${token}`);
 assert.equal(pkg.scripts?.['test:weather-pictogram-ui-lock'],`node ${test}`,'Package-Testeintrag fehlt.');

@@ -11,7 +11,7 @@ const required={
  weather:['mapHours(w:Weather)','mapMinutely15(w:Weather)','mapDays(w:Weather)','leadHours:(epoch-Date.now())/3600000',"sunshineDuration,weatherSourceId:'best_match',weatherSourceLabel:'Open-Meteo Best Match'"],
  fusion:["import {reconcileForecastPrecipitation} from './precipitation';",'function dryAdjustedHour','weatherHours?:ForecastWeatherBundleHour[]','dailyWeatherCodeFromHours','finalizeForecastHours','reconcileForecastHoursWithDays','reconcileForecastDaysWithHours'],
  app:['finalizeForecastHours(twinHours,baseDisplayDays','observedTemperature:finalizationObservedTemperature','hour-tooltip-source'],
- shortTerm:["from './precipitation';",'precipitationParts','reconcileForecastPrecipitation','precipitationAmountLabel'],
+ shortTerm:["from './precipitation';",'precipitationParts','reconcileForecastPrecipitation','ForecastPrecipitationValue'],
  worker:['const FORECAST_PRECIPITATION_CODES=new Set','supportMinimum=lead<=24?10:lead<=72?15:20','FORECAST_FUSION_HOURLY','weatherHours'],
  package:['test:precip-probability-consistency']
 };
