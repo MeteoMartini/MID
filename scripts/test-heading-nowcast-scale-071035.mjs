@@ -18,7 +18,7 @@ for(const token of [
  "function radarAxisLabel(value:number)",
  "amountCoverage=radarForecastCoverage(radar)",
  "forecastAmount=amountCoverage.partialAmountMm",
- "<small>{amountCoverage.complete?'2-h-Summe':'Teilsumme'}</small><strong>{radarAmountLabel(forecastAmount)} mm</strong>",
+ "<small>{amountCoverage.complete?'2-h-Summe':'Teilsumme'}</small><strong><ForecastAmountValue value={forecastAmount}/></strong>",
  "{radarAxisLabel(scale/2)}",
  "<em>mm/5 min</em>",
  "function radarChartAmount(rate:number,nearby=false)",

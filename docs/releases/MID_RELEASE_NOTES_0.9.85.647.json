@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "version": "0.9.85.647",
+  "date": "2026-12-20",
+  "title": "Einheitliche Regen- und Neuschneeklassen in den Prognoseansichten",
+  "external": [
+    "Kurzfrist, Bergwetter, Eventplanung, native Reisetage und Wassersport verwenden dieselben festen Mengenklassen.",
+    "Gesamtwasser und verfügbarer Neuschnee bleiben mit mm und cm getrennt; fehlende Werte und geringe Spuren werden eindeutig dargestellt.",
+    "Radar-Prognosesumme, Tagesdetails und kompakte Cockpitwerte nutzen die gemeinsame Darstellung; Beobachtungen, Raten und Schneedecken behalten ihre fachlichen Formate."
+  ],
+  "internal": [
+    "Vorhandenes aprAmountClass wird über gemeinsame DOM- und String-/SVG-Verbraucher aus ungerundeten Daten angesprochen; keine neue Modellfusion, API, Dependency oder CSS-Schicht.",
+    "Meteorologie-Donor30f67be996f27f650907a279d51bbd23d033ced4/Tree97798d1295dd448363c79f4dafa97d1b63e07005 selektiv übernommen und vier App-Anschlüsse plus Nachsicht7890536248 ergänzt.",
+    "Historischer Mountain-Vollquellvergleich erhält sein Originalgolden; acht exakte, beidseitig blobgebundene inverse Anzeigehunke gelten ausschließlich auf der Vergleichskopie. Numerische Summen, Phasen, Messschnee, Layout und wirklicher Browser bleiben separat Pflicht.",
+    "Veraltete wortwörtliche Helper-/Einzelwert-UI-Assertions wurden gezielt auf die beauftragten gemeinsamen Verbraucher umgestellt. Numerische DST-, Akkumulations-, NoData-, PoP-, Kontrast-, Originaldaten- und Layoutprüfungen bleiben erhalten.",
+    "R2-ForecastWorkspace weiterhin außerhalb des produktiven App-Importgraphs, #1277 und übrige Redesignblöcke offen. Keine vollständige App-Redesign-/APR-Adapter-/Geräte-/VoiceOver-Abnahme behauptet."
+  ],
+  "sourceOfTruth": [
+    "Tatsächliche Main=mid-stable=Tag0.9.85.646 df1b0e4c316c3c73bccc57324e655dbfe236dc28 / Treece2b6ae38730f10572c2148370bd6f125cb2577e; Originalinstaller50651539203/1 vollständigSUCCESS einschließlich Signer,10Consumer,10Regressionsshards,Worker,Pages,Stable undKatalog490216676 veröffentlicht16:55:54Z.",
+    "Neuer Kandidat auf genau dieser promovierten Stable, unabhängige vollständige neue Gates erforderlich. Die alte .646-Aktivierung und sämtliche ursprünglichen Claims bleiben verbraucht.",
+    "MID-Data20 bleibt unabhängig abgeschlossen; keine Datenautoritäts-, Publisher-, Workflow-, Rechte- oder Kostenänderung."
+  ]
+}

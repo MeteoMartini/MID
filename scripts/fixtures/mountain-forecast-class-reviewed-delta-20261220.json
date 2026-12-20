@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "source": "src/MountainWeather.tsx",
+  "beforeSha": "dd545881eceb0142da6fad94b3ad63124df7bbf0",
+  "afterSha": "ed86054876cac0e4b13f4487fe0407cbad89aa5c",
+  "hunks": [
+    {
+      "before": "",
+      "after": "import {ForecastAmountValue} from './ForecastAmountValue';\n"
+    },
+    {
+      "before": "import {mountainSnowfallLabel,mountainWindIntensityClass,mountainSnowIntensityClass} from './mountainDisplay';\n",
+      "after": "import {mountainWindIntensityClass,mountainSnowIntensityClass} from './mountainDisplay';\n"
+    },
+    {
+      "before": "function mountainNewSnowLabel(value:number){return mountainSnowfallLabel(value)}\n",
+      "after": "function mountainNewSnowLabel(value:number){return <ForecastAmountValue value={value} parameter=\"snowfall\"/>}\n"
+    },
+    {
+      "before": " const amount=kind==='past24'?level.pastSnow24Cm:kind==='next24'?level.newSnow24Cm:level.newSnow48Cm;return 'Modellierter Neuschnee'+(Number.isFinite(amount)?` (${formatDecimal(amount,2,2)} cm)`:'')+' · '+formatInZone(window.startEpoch,zone,opts)+' – '+formatInZone(window.endEpoch,zone,opts)+' · volle Stunden, keine Teilstunden-Schätzung';\n",
+      "after": " const amount=kind==='past24'?level.pastSnow24Cm:kind==='next24'?level.newSnow24Cm:level.newSnow48Cm;return 'Modellierter Neuschnee'+(Number.isFinite(amount)?` (${formatWeatherAmount(amount,'snowfall')})`:'')+' · '+formatInZone(window.startEpoch,zone,opts)+' – '+formatInZone(window.endEpoch,zone,opts)+' · volle Stunden, keine Teilstunden-Schätzung';\n"
+    },
+    {
+      "before": "     <tr><th scope=\"row\">Niederschlag</th>{rows.map(row=><td key={row.time}><span className={`mountain-hourly-precip ${mountainPrecipitationClass(row.precipitation)}`}><b>{renderValue(row.precipitation,value=>formatWeatherAmount(value,'precipitation'))}</b><small>{renderValue(row.probability,value=>`${Math.round(value)} %`)}</small></span></td>)}</tr>\n     {season==='winter'&&<tr className=\"mountain-hourly-winter-row\"><th scope=\"row\">Neuschnee</th>{rows.map(row=><td key={row.time}><strong className={`mountain-snow-amount ${mountainSnowIntensityClass(row.snow)}`}>{mountainSnowfallLabel(row.snow)}</strong></td>)}</tr>}\n",
+      "after": "     <tr><th scope=\"row\">Niederschlag</th>{rows.map(row=><td key={row.time}><span className={`mountain-hourly-precip ${mountainPrecipitationClass(row.precipitation)}`}><b>{<ForecastAmountValue value={row.precipitation}/>}</b><small>{renderValue(row.probability,value=>`${Math.round(value)} %`)}</small></span></td>)}</tr>\n     {season==='winter'&&<tr className=\"mountain-hourly-winter-row\"><th scope=\"row\">Neuschnee</th>{rows.map(row=><td key={row.time}><strong className={`mountain-snow-amount ${mountainSnowIntensityClass(row.snow)}`}>{mountainNewSnowLabel(row.snow)}</strong></td>)}</tr>}\n"
+    },
+    {
+      "before": "   <p className=\"mountain-seven-day-note\">Stundenwerte stammen aus der gewählten Höhenstufe. Heute nur verbleibende volle Modellstunden, sonst vollständiger Kalendertag. Wind und Böen zeigen getrennte Maxima im angezeigten Zeitraum; der Pfeil gehört zur stärksten Böe. Die dezente Windfarbe beginnt ab 22 kt; Neuschneefarben kennzeichnen die Menge im dargestellten Zeitraum. Niederschlag (mm Wasseräquivalent) und modellierter Neuschnee (cm) werden aus vollständigen Stundenintervallen summiert; Schneehöhenänderung ist kein Neuschnee, die Wahrscheinlichkeit zeigt den höchsten verfügbaren Intervallwert. Fehlende Höhenwerte bleiben als „–“ gekennzeichnet und werden nicht aus einer anderen Stufe ergänzt.{data.horizontalSpanKm>=3?` Die Höhenpunkte liegen räumlich bis zu ${formatDecimal(data.horizontalSpanKm,1,1)} km auseinander; Niederschlagsunterschiede können deshalb neben der Höhe auch durch Exposition sowie Luv-/Lee-Effekte entstehen.`:''}</p>\n",
+      "after": "   <p className=\"mountain-seven-day-note\">Mengenklassen sind gerundete Prognosemengen, keine Unsicherheitsgrenzen. Stundenwerte stammen aus der gewählten Höhenstufe. Heute nur verbleibende volle Modellstunden, sonst vollständiger Kalendertag. Wind und Böen zeigen getrennte Maxima im angezeigten Zeitraum; der Pfeil gehört zur stärksten Böe. Die dezente Windfarbe beginnt ab 22 kt; Neuschneefarben kennzeichnen die Menge im dargestellten Zeitraum. Niederschlag (mm Wasseräquivalent) und modellierter Neuschnee (cm) werden aus vollständigen Stundenintervallen summiert; Schneehöhenänderung ist kein Neuschnee, die Wahrscheinlichkeit zeigt den höchsten verfügbaren Intervallwert. Fehlende Höhenwerte bleiben als „–“ gekennzeichnet und werden nicht aus einer anderen Stufe ergänzt.{data.horizontalSpanKm>=3?` Die Höhenpunkte liegen räumlich bis zu ${formatDecimal(data.horizontalSpanKm,1,1)} km auseinander; Niederschlagsunterschiede können deshalb neben der Höhe auch durch Exposition sowie Luv-/Lee-Effekte entstehen.`:''}</p>\n"
+    },
+    {
+      "before": "    <span className={`mountain-day-precip ${precipClass}`}><small>Niederschlag</small><b><span className=\"mountain-day-precip-rain\">{Number.isFinite(day.precipitation)?`${formatWeatherValue(day.precipitation,'precipitation')} mm`:'–'}</span>{(season==='winter'||Number(day.snow)>0)&&<span className={`mountain-day-snow-value ${mountainSnowIntensityClass(day.snow)}`}><small>Neuschnee</small><strong>{mountainSnowfallLabel(day.snow)}</strong></span>}</b><em><span>Wahrscheinlichkeit</span><strong>{Number.isFinite(day.probability)?`${Math.round(day.probability)} %`:'–'}</strong></em></span>\n",
+      "after": "    <span className={`mountain-day-precip ${precipClass}`}><small>Niederschlag</small><b><span className=\"mountain-day-precip-rain\">{<ForecastAmountValue value={day.precipitation}/>}</span>{(season==='winter'||Number(day.snow)>0)&&<span className={`mountain-day-snow-value ${mountainSnowIntensityClass(day.snow)}`}><small>Neuschnee</small><strong>{mountainNewSnowLabel(day.snow)}</strong></span>}</b><em><span>Wahrscheinlichkeit</span><strong>{Number.isFinite(day.probability)?`${Math.round(day.probability)} %`:'–'}</strong></em></span>\n"
+    },
+    {
+      "before": "      <td data-label=\"Niederschlag\" role=\"cell\"><span className={`mountain-period-precip ${periodPrecipClass}`}><b data-precipitation-mm={Number.isFinite(period.precipitation)?period.precipitation:undefined}>{Number.isFinite(period.precipitation)?`${formatWeatherValue(period.precipitation,'precipitation')} mm`:'–'}</b><small>{Number.isFinite(period.probability)?`${Math.round(period.probability)} %`:''}</small></span></td>\n      <td className={`mountain-period-snow ${mountainSnowIntensityClass(period.snow)}`} data-label=\"Neuschnee\" role=\"cell\">{mountainSnowfallLabel(period.snow)}</td>\n",
+      "after": "      <td data-label=\"Niederschlag\" role=\"cell\"><span className={`mountain-period-precip ${periodPrecipClass}`}><b data-precipitation-mm={Number.isFinite(period.precipitation)?period.precipitation:undefined}>{<ForecastAmountValue value={period.precipitation}/>}</b><small>{Number.isFinite(period.probability)?`${Math.round(period.probability)} %`:''}</small></span></td>\n      <td className={`mountain-period-snow ${mountainSnowIntensityClass(period.snow)}`} data-label=\"Neuschnee\" role=\"cell\">{mountainNewSnowLabel(period.snow)}</td>\n"
+    }
+  ]
+}
