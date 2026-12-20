@@ -1,5 +1,3 @@
-import {verifyUnifiedForecastContract} from './qa/verifyUnifiedForecastContract.mjs';
-verifyUnifiedForecastContract();
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
@@ -53,7 +51,7 @@ assert.ok(!precipitation.includes('amount<15')&&!precipitation.includes('amount>
 assert.ok(contract.includes('keine erfundene vierte Regenklasse')&&contract.includes('leicht / mäßig / stark / sehr stark')&&contract.includes('Schneezuwachs'),'Fachvertrag muss die typabhängige DWD-Klassifikation dokumentieren.');
 
 // All current visible Skybars stay on the same central helper.
-for(const token of ['data-mid-skybar="react"','data-mid-skybar="profile"','data-mid-skybar="seven-day"','data-mid-skybar="forecast-day"'])assert.ok((app+cockpit).includes(token),`Appweite Skybar-Einbindung fehlt: ${token}`);
+for(const token of ['data-mid-skybar="react"','data-mid-skybar="profile"','data-mid-skybar="seven-day"','data-mid-skybar="day-card"'])assert.ok((app+cockpit).includes(token),`Appweite Skybar-Einbindung fehlt: ${token}`);
 
 assert.equal(baseline.releaseVersion,pkg.version,'Package/Baseline müssen synchron sein.');
 for(const key of ['requiredRegressionTests','regressionTests','requiredTests','activeRegressionSuite'])assert.ok(baseline[key]?.includes(test),`${test} fehlt in ${key}.`);

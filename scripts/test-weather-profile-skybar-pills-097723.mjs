@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {build} from 'esbuild';
 
 const root=new URL('../',import.meta.url);
 const read=path=>readFile(new URL(path,root),'utf8');
@@ -45,18 +44,7 @@ const curveStart=cockpit.indexOf('function SevenDayCurveOverview('),curveEnd=coc
 assert.ok(curveStart>=0&&curveEnd>curveStart,'7-Tage-Kurvenübersicht konnte nicht isoliert werden.');
 const curve=cockpit.slice(curveStart,curveEnd);
 assert.ok(curve.includes('nightBands=(()=>{')&&curve.includes('seven-day-curve-night-band'),'Die 7-Tage-Kurvenübersicht muss zusammenhängende Nachtbereiche rendern.');
-assert.ok(!curve.includes('seven-day-curve-temperature-band')&&curve.includes('sevenDayTemperatureQuantileAt(hour.epoch,weeklyQuantiles,shortQuantiles)')&&curve.includes('sevenDayTemperatureRangeSegments(quantileRows,HOUR_MS)')&&curve.includes('quantilePaths.map')&&!curve.includes('smoothBandPath')&&!curve.includes('interpolateTemperatureBand'),'P25–P75 nutzt den echten Stundenquantil-/Lücken-Helper; Tagesinterpolation bleibt ausgeschlossen.');
-assert.match(cockpit,/import \{[^}]*\bsevenDayTemperatureQuantileAt\b[^}]*\bsevenDayTemperatureRangeSegments\b[^}]*\} from ['"]\.\/sevenDayTemperatureGeometry['"];/,'Kurvenkonsument muss den produktiven Geometrie-Helper importieren.');
-const geometryBuild=await build({entryPoints:[new URL('src/sevenDayTemperatureGeometry.ts',root).pathname],bundle:true,write:false,platform:'node',format:'esm',logLevel:'silent'});
-const {indexSevenDayEpochRows,sevenDayTemperatureQuantileAt,sevenDayTemperatureRangeSegments}=await import('data:text/javascript;base64,'+Buffer.from(geometryBuild.outputFiles[0].text).toString('base64'));
-const hourMs=3600000,epoch=Date.UTC(2026,0,1),empty=new Map(),weeklyRow={epoch,p25:-2,p75:5,memberCount:6,modelFamilyCount:2};
-assert.deepEqual(sevenDayTemperatureQuantileAt(epoch,indexSevenDayEpochRows([weeklyRow]),empty),{low:-2,high:5},'Echte Stundenquantile erreichen die Kurvengeometrie unverändert.');
-assert.equal(sevenDayTemperatureQuantileAt(epoch+hourMs,indexSevenDayEpochRows([weeklyRow]),empty),null,'Eine fehlende Stunde erhält kein benachbartes Tages-/Stundenintervall.');
-const isolated=sevenDayTemperatureRangeSegments([{epoch,x:0,low:-2,high:5},{epoch:epoch+2*hourMs,x:2,low:0,high:4}],hourMs);
-assert.deepEqual(isolated.bands,[],'Zwei echte Stunden mit Lücke dürfen kein geglättetes Temperaturband erzeugen.');
-assert.deepEqual(isolated.markers.map(row=>row.epoch),[epoch,epoch+2*hourMs],'Belegte Einzelstunden bleiben darstellbar.');
-const contiguous=sevenDayTemperatureRangeSegments([{epoch,x:0,low:-2,high:5},{epoch:epoch+hourMs,x:1,low:0,high:4}],hourMs);
-assert.equal(contiguous.bands.length,1,'Zwei unmittelbar folgende echte Stunden dürfen ein Quantilpolygon bilden.');
+assert.ok(!curve.includes('seven-day-curve-temperature-band')&&curve.includes('row.epoch===hour.epoch')&&curve.includes('quantilePaths.map')&&!curve.includes('smoothBandPath')&&!curve.includes('interpolateTemperatureBand'),'P25–P75 nur mit echten Stundenquantilen; Tagesinterpolation bleibt ausgeschlossen.');
 assert.ok(styles.includes('.cockpit-meteogram-pro,.seven-day-curve-overview{--mg-night:rgba(1,8,18,.22)}')&&styles.includes(':root[data-theme=light] .cockpit-meteogram-pro,:root[data-theme=light] .seven-day-curve-overview{--mg-night:rgba(91,106,133,.1)}')&&styles.includes('.seven-day-curve-night-band{fill:var(--mid-night-band-color,#5b667c)!important;fill-opacity:var(--mid-night-band-opacity,.2)!important}'),'Nachtstunden müssen in dunklem und hellem Design explizit sichtbar sein.');
 
 for(const token of ['Regen/Sprühregen/Schauer blau, Schnee/Eis hellblau, Misch-/gefrierende Phase violett, Gewitter/Graupel/Hagel purpur','50 % Gesamtbewölkung','vier Dickenstufen','einheitlichen Grauton','Nachtstunden wieder als zusammenhängende','P25–P75-Band um die Temperaturkurve ist ersatzlos entfernt']){

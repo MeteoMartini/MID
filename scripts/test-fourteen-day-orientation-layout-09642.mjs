@@ -1,5 +1,3 @@
-import {verifyUnifiedForecastContract} from './qa/verifyUnifiedForecastContract.mjs';
-verifyUnifiedForecastContract();
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
@@ -9,9 +7,18 @@ const [cockpit,sourceStyles,builtStyles,rowStyles,pkgText,baselineText,implement
 ]);
 const pkg=JSON.parse(pkgText),baseline=JSON.parse(baselineText),test='scripts/test-fourteen-day-orientation-layout-09642.mjs';
 
-// Runtime row reflow is verified by the shared view contract and real browser matrix.
-
+for(const token of [
+ 'data-cockpit-horizontal-scroll="false"',
+ 'className={`cockpit-fourteen-card mid-forecast-row regime-${item.regime}',
+ 'data-regime={item.regimeText}',
+ '<WeatherPictogram code={item.weatherCode}',
+ 'cockpit-fourteen-skybar',
+ 'cockpit-fourteen-compact-meta',
+ '<CockpitConsistencyPill',
+ 'mid-forecast-row-detail compact'
+])assert.ok(cockpit.includes(token),`14-Tage-Datenintegration unvollständig: ${token}`);
 const fourteen=cockpit.slice(cockpit.indexOf('function FourteenDayHorizon'),cockpit.indexOf('function MiniRibbon'));
+assert.equal((fourteen.match(/data-mid-skybar="fourteen-row"/g)||[]).length,1,'Aktueller 14-Tage-Vertrag muss genau eine Skybar je Tageszeile verwenden.');
 assert.ok(!fourteen.includes('cockpit-fourteen-detail-skybar'),'Aktueller 14-Tage-Vertrag darf keine zweite Detail-Skybar enthalten.');
 
 const desktopMarker='/* MID v0.9.78.9 · Desktop-Lock: lesbare 14-Tage-Karten statt Tablet-Mikrolayout. */';

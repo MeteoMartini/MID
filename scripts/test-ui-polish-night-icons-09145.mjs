@@ -1,5 +1,3 @@
-import {verifyUnifiedForecastContract} from './qa/verifyUnifiedForecastContract.mjs';
-verifyUnifiedForecastContract();
 import {readAppFeatureSources} from './lib/appFeatureSources.mjs';
 import {readFile} from 'node:fs/promises';
 
@@ -17,7 +15,9 @@ const need=(label,text,token)=>{if(!text.includes(token))failures.push(`${label}
 
 for(const token of [
   'function compactGustLabel(gustKt:number,unit:WindUnit)',
-  "return`G${Math.round(gustKt*.514444)} m/s`"
+  "return`G${Math.round(gustKt*.514444)} m/s`",
+  'size={24} compact title={nightVisual.title}',
+  'className="cockpit-day-night-glyph"'
 ])need('ForecastCockpit.tsx',cockpit,token);
 
 for(const token of [

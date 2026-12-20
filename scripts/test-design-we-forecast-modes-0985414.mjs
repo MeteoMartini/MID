@@ -1,5 +1,3 @@
-import {verifyUnifiedForecastContract} from './qa/verifyUnifiedForecastContract.mjs';
-verifyUnifiedForecastContract();
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
@@ -26,7 +24,19 @@ for(const file of ["src/SevenDayDesignModes.tsx","src/midDesignWeSeven.css","src
 
 const requireTokens=(content,tokens,part)=>tokens.forEach(token=>
  assert.ok(content.includes(token),part+' missing required source contract: '+token));
-requireTokens(cockpit,['SevenDayCurveOverview', 'if(now90ExpandedId===item.id){setNow90ExpandedId(null)}'],'Original hourly science and 90-minute interaction');
+requireTokens(cockpit,[
+ 'SevenDayCurveOverview','LazySevenDayDesignModes',
+ "ForecastCockpit.sevenDay.view",
+ "onOpenDay={sevenView==='standard'?chooseDay:openDayFromTable}",
+ 'expandedDayContent={expandedDayContent}',
+ "setSevenView('standard');setExpandedSevenDate(date);onSelectedDate(date)",
+ 'if(now90ExpandedId===item.id){setNow90ExpandedId(null)}'
+],'7-day original skybar and 90-minute interaction');
+const sevenPart=cockpit.slice(cockpit.indexOf('function SevenDayBand('),cockpit.indexOf('function fallbackEnsembleDay('));
+assert.ok(sevenPart.indexOf('<SevenDayCurveOverview')>=0);
+assert.ok(sevenPart.indexOf('<LazySevenDayDesignModes')>sevenPart.indexOf('<SevenDayCurveOverview'),
+ 'The continuous native seven-day Skybar and graph must precede the selected forecast details');
+
 requireTokens(seven,[
  "type SevenDayView='standard'|'charts'|'table'",
  'data-mid-seven-mode={mode}',
@@ -59,7 +69,7 @@ for(const [name,css] of [['7d',sevenCss],['14d',fourteenCss]]){
  requireTokens(css,['@media','min-height:44px','overflow-x:auto',':focus-visible'],'responsive '+name);
  assert.doesNotMatch(css,/display:\s*none\s*!important/,'Forecast modes must not hide existing source data');
 }
-requireTokens(cockpit,['ecmwfTemperatureColors={ecmwfTemperatureColors}'],'existing 7d ECMWF setting must reach B/C');
+requireTokens(cockpit,['ecmwfTemperatureColors={ecmwfTemperatureColors} mode={sevenView}'],'existing 7d ECMWF setting must reach B/C');
 requireTokens(seven,['ecmwfTemperatureColor','parameterTemperatureTone(day.min','parameterTemperatureTone(day.max','temperatureColor(day.max)','temperatureColor(day.min)'],'seven-day pointwise ECMWF palette and table');
 requireTokens(chart,['dailySignalColorSegments(row.points)','point.color??row.color','nowTime-prevTime!==86400000'],'colored daily segments must not cross missing or nonconsecutive dates');
 assert.equal(signer,activeSigner,'Protected DWD signer canonical and active workflow must be byte-identical');

@@ -61,20 +61,6 @@ describe('shared premium/pro forecast projection', () => {
     expect(curve.series[1].points[0].mean).toBeCloseTo(37.04);
     expect(source.wind).toBe(10);
   });
-  it('does not manufacture a cloudy symbol when an ensemble-only day has no weather code', () => {
-    const [row] = forecastRows([day({code: NaN})], [], [], 14, 'kn');
-    expect(Number.isNaN(row.character.code)).toBe(true);
-    expect(row.character.label).toBe('Wetterlage offen');
-  });
-  it('separates snow depth in cm from precipitation water in mm and retains missing snow',()=>{
-    const [row,missing]=forecastRows([day({precipitation:2,snowfall:4}),day({date:'2026-12-21',snowfall:undefined})],[],[],14,'kn');
-    expect(row.labels.amount).toContain('mm');expect(row.labels.snowfall).toContain('cm');
-    expect(row.snowfall).toBe(4);expect(missing.snowfall).toBeNull();expect(missing.labels.snowfall).toBe('–');
-  });
-  it('keeps canonical UV maxima associated with their actual day', () => {
-    const rows = forecastRows([day({uvMax: 1}),day({date:'2026-12-21',uvMax: 4})], [], [], 14, 'kn');
-    expect(rows.map(row=>[row.date,row.day.uvMax])).toEqual([['2026-12-20',1],['2026-12-21',4]]);
-  });
   it('rejects negative amounts and out-of-range probabilities', () => {
     const [row] = forecastRows([day({precipitation: -1, probability: 110, wind: -2})], [], [], 7, 'kn');
     expect([row.amount, row.probability, row.wind]).toEqual([null, null, null]);

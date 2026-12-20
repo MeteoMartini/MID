@@ -21,13 +21,13 @@
 .settings-split-weather>.settings-section:first-child>.layout-mode-settings-grid,.settings-split-weather>.settings-section:first-child>.ui-density-settings,.settings-split-weather>.settings-section:first-child>.favorite-strip-display-settings{display:none!important}
 .settings-split-navigation>.settings-section,.settings-split-navigation>.time-display-settings,.settings-split-navigation>.settings-units-section{display:none!important}
 .settings-split-navigation>.dashboard-module-settings{display:block!important}
-.settings-split-units>.dashboard-module-settings,.settings-split-units>.settings-theme-section,.settings-split-units>.settings-branding-section{display:none!important}
+.settings-split-units>.settings-section:first-child,.settings-split-units>.dashboard-module-settings,.settings-split-units>.settings-theme-section,.settings-split-units>.settings-branding-section{display:none!important}
 .settings-split-units>.time-display-settings,.settings-split-units>.settings-units-section{display:block!important}
 .settings-data-quality-intro p{max-width:72ch}
 .dashboard-module-item input[disabled]{opacity:.7;cursor:not-allowed}
 @media (max-width:720px){
  .modern-more-drawer{max-height:calc(100dvh - max(10px,env(safe-area-inset-top)));border-radius:24px 24px 0 0}
- .settings-dialog{width:100%;max-width:none;height:100%;max-height:100dvh;border-radius:0}
+ .settings-dialog{width:100%;max-width:none;height:100dvh;max-height:100dvh;border-radius:0}
  .settings-layout{display:flex;flex-direction:column}
  .settings-nav{flex:0 0 auto;display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:8px 12px}
  .settings-nav::-webkit-scrollbar{display:none}

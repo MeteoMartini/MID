@@ -1,5 +1,3 @@
-import {verifyUnifiedForecastContract} from './qa/verifyUnifiedForecastContract.mjs';
-verifyUnifiedForecastContract();
 import {readFile,readdir} from 'node:fs/promises';
 import {resolve,dirname,extname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -86,13 +84,6 @@ for(const [name,test] of auditOnlyTests){
  if(reachable.has(join(srcDir,name)))failures.push('Unqualified audit-only module entered production: '+name);
 }
 const expectedDormant=new Set([...auditOnlyTests.keys(),'openMeteoSpatialByteRange.ts','openMeteoSpatialCellIntegrity.ts','openMeteoSpatialEvidenceCapture.ts','openMeteoSpatialManifest.ts','openMeteoSpatialRangeProof.ts',
- // Explicit Recode decision: remove only the live Ab-jetzt image mounts. The
- // original, independently tested DWD product/geometry stays versioned but
- // must not regain production reachability without separate qualification.
- 'DwdPrecipitationTypeRadar.tsx',
- // Retired 7d A/B/C remains only as independently exercised historical unit fixtures.
- // The common guard rejects any restoration to the actual ForecastCockpit mount.
- 'SevenDayDesignModes.tsx',
  'RouteWeatherPanel.tsx','routeWeather.ts','SynopticPanel.tsx','DwdPrecipitationMap.tsx','HymecNgOverlay.tsx','HymecNgSource.ts','NativeModelMap.tsx','WeatherMapGridOverlay.tsx','WeatherMapsPanel.tsx','WmsWindUnitGuide.tsx']),unexpectedDormant=sourceNames.filter(name=>!reachable.has(join(srcDir,name))&&!expectedDormant.has(name)),unexpectedActive=[...expectedDormant].filter(name=>reachable.has(join(srcDir,name)));
 
 if(!reachable.has(join(srcDir,'CrossSectionPanel.tsx')))failures.push('Das reaktivierte Flug-Streckenbriefing CrossSectionPanel.tsx ist nicht im aktiven Flugmeteorologiepfad erreichbar.');
@@ -107,4 +98,4 @@ if(unexpectedDormant.length)failures.push(`Unerwartete, nicht erreichbare Laufze
 if(unexpectedActive.length)failures.push(`Bewusst deaktivierte Module sind wieder im aktiven Bundlepfad: ${unexpectedActive.join(', ')}`);
 
 if(failures.length){console.error('Interaktions-/Performancebereinigung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
-console.log('Interaktionsperformance geprüft: Randwischen blockiert normales Scrollen nicht mehr, Favoritenpositionierung und Drag-Reorder sind rAF-gedrosselt, Ansichtswechsel vermeiden Voll-Layoutmessungen; deaktivierte Altmodule einschließlich der verworfenen DWD-Rekonstruktionspipeline bleiben dormant; die Komposit-Synoptik ist bewusst ausschließlich hinter dem lazy Radar-/Kompositpfad aktiv; das textuelle Flug-Streckenbriefing ist bewusst wieder aktiv und bleibt lazy geladen; die Stationsintegration ist bewusst wieder aktiv; das amtliche DWD-Originalbild bleibt nach dem Recode bewusst außerhalb des App-Pfads und seine ursprünglichen Quellen-/Geometrieprüfungen bleiben erhalten.');
+console.log('Interaktionsperformance geprüft: Randwischen blockiert normales Scrollen nicht mehr, Favoritenpositionierung und Drag-Reorder sind rAF-gedrosselt, Ansichtswechsel vermeiden Voll-Layoutmessungen; deaktivierte Altmodule einschließlich der verworfenen DWD-Rekonstruktionspipeline bleiben dormant; die Komposit-Synoptik ist bewusst ausschließlich hinter dem lazy Radar-/Kompositpfad aktiv; das textuelle Flug-Streckenbriefing ist bewusst wieder aktiv und bleibt lazy geladen; die Stationsintegration ist bewusst wieder aktiv; das amtliche DWD-Originalbild benötigt diese Zusatzmodule nicht.');

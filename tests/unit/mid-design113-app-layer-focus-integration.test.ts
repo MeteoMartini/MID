@@ -33,7 +33,7 @@ describe('MID Design 1.13 shared dialog focus wiring',()=>{
   expect(portal).toContain("if(alreadyFocused)return;");
  });
  it('retains Escape, bidirectional Tab containment and prior-trigger restoration',()=>{
-  for(const snippet of ["event.key==='Escape'","event.shiftKey","event.preventDefault();moveTab(layer,event.shiftKey)","[currentOpener,trigger,previousActive]","candidate.focus({preventScroll:true})","appFocusLayerStack.push(record)"])expect(portal).toContain(snippet);
+  for(const snippet of ["event.key==='Escape'","event.shiftKey","event.preventDefault();moveTab(layer,event.shiftKey)","trigger.focus({preventScroll:true})","appFocusLayerStack.push(record)"])expect(portal).toContain(snippet);
  });
  it('captures only the opener ancestry in existing focus layers and retains fresh external scroll dismissal',()=>{
   for(const snippet of ['appFocusLayerStack.slice(0,index)','appFocusLayerStack[index]?.trigger','initialScroll.set(target,{left:target.scrollLeft,top:target.scrollTop})','initial.left===event.target.scrollLeft&&initial.top===event.target.scrollTop','closeRef.current()','window.removeEventListener(\'scroll\',closeOnScroll,true)'])expect(portal).toContain(snippet);

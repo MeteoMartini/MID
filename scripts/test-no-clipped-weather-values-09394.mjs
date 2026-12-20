@@ -1,5 +1,3 @@
-import {verifyUnifiedForecastContract} from './qa/verifyUnifiedForecastContract.mjs';
-verifyUnifiedForecastContract();
 import {readAppFeatureSources} from './lib/appFeatureSources.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -19,6 +17,8 @@ assert.ok(weather.includes('export function precipitationDurationCompactLabel'),
 assert.ok(weather.includes("if(minutes<=0)return''"),'0 Minuten werden in Kompaktkarten weiterhin redundant ausgegeben.');
 assert.ok(weather.includes('return `max. Std. ${primary}%`'),'Best-Match-Fallback muss als Stundenmaximum gekennzeichnet bleiben.');
 
+assert.ok(cockpit.includes('className="cockpit-day-pop"'),'Die PoP-Zeile besitzt im 7-Tage-Cockpit keine eigene volle Kartenbreite.');
+assert.ok(cockpit.includes("precipitationCompactMeta=[precipitationProbabilityCompact,precipitationDurationCompact].filter(Boolean).join(' · ')"),'Cockpit kombiniert PoP und Dauer nicht platzsparend.');
 assert.ok(!cockpit.includes('<span className="cockpit-day-rain" title={`${precipitationAmountLabel(day)} · ${dailyPrecipitationProbabilityTitle(day)} · Dauer ${precipitationDuration}`}><b>{precipitationAmountLabel(day)}</b><small>'),'PoP steckt weiterhin in der halben Niederschlagsspalte.');
 
 assert.ok(app.includes('className="forecast-meta-rain"')&&app.includes('precipitationAmountLabel(d)')&&app.includes('<Droplets size={12}/>'),'Klassische 7-Tage-Zeile ist nicht in Menge, Design-2.0-Vektoricon und kompakte Zusatzzeile strukturiert.');

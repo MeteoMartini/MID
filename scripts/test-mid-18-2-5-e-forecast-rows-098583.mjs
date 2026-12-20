@@ -1,5 +1,3 @@
-import {verifyUnifiedForecastContract} from './qa/verifyUnifiedForecastContract.mjs';
-verifyUnifiedForecastContract();
 import {readPresentationEntrySources} from './lib/presentationEntrySources.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -16,8 +14,33 @@ const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw);
 const testPath='scripts/test-mid-18-2-5-e-forecast-rows-098583.mjs';
 
 assert.ok(/^0\.9\.85\.(?:8[3-9]|9\d|\d{3,})$/.test(pkg.version),'Arbeitspaket E benötigt MID v0.9.85.83 oder neuer.');
-assert.ok(cockpit.includes('horizon={7}')&&cockpit.includes('horizon={14}'),'Both horizons share the new row owner');
-assert.ok(cockpit.includes('daySkybarCalendarWindow(date,timezone)')&&cockpit.includes('daySkybarUnavailableRanges(dayHours,window)'),'Both horizons keep the full local calendar and missing hours');
+assert.ok(cockpit.includes('function MidForecastRow({active,compact,detail}')&&cockpit.match(/<MidForecastRow key=/g)?.length===2,'7- und 14-Tage müssen dieselbe MidForecastRow-Familie verwenden.');
+
+assert.ok(cockpit.includes('data-mid-forecast-list="seven"')&&cockpit.includes('data-mid-forecast-row="seven"'),'7-Tage muss die gemeinsame Forecast-Row-Struktur verwenden.');
+const sevenStart=cockpit.indexOf('function SevenDayBand');const sevenEnd=cockpit.indexOf('function FourteenDayHorizon',sevenStart);const sevenSection=cockpit.slice(sevenStart,sevenEnd);assert.ok(sevenSection.includes('const [expandedSevenDate,setExpandedSevenDate]=useState<string|null>(null)')&&sevenSection.includes('setExpandedSevenDate(current=>current===date?null:date)'),'7-Tage-Stundendetails müssen anfänglich geschlossen sein und sich beim zweiten Tippen schließen.');
+assert.ok(cockpit.includes('isExpanded=expandedSevenDate===day.date'),'Nur der ausdrücklich geöffnete 7-Tage-Tag darf inline erweitert sein.');
+assert.ok(cockpit.includes('data-mid-forecast-detail="seven"'),'7-Tage-Detail muss direkt inline unter der ausgewählten Zeile liegen.');
+
+assert.ok(cockpit.includes('data-mid-forecast-list="fourteen"')&&cockpit.includes('data-mid-forecast-row="fourteen"'),'14-Tage muss dieselbe Forecast-Row-Familie verwenden.');
+assert.ok(cockpit.includes('isActive=expandedDate===item.date')&&cockpit.includes("setExpandedDate(current=>current===item.date?null:item.date)"),'14-Tage darf Details nur für die explizit angetippte Zeile erweitern.');
+assert.ok(cockpit.includes('data-mid-forecast-detail="fourteen"'),'14-Tage-Detail muss direkt inline unter der ausgewählten Zeile liegen.');
+assert.ok(!cockpit.includes('{selected?<div className="cockpit-focus-card fourteen">'),'Separates 14-Tage-Detailpanel außerhalb der Zeile muss entfernt bleiben.');
+
+for(const token of [
+  'cockpit-day-temp-track',
+  'cockpit-day-skybar',
+  'cockpit-day-rain',
+  'cockpit-day-wind',
+  'cockpit-fourteen-skybar',
+  'cockpit-fourteen-compact-meta',
+  'className="precipitation"',
+  'className={`wind warning-'
+]) assert.ok(cockpit.includes(token),`Forecast-Row-Inhalt fehlt: ${token}`);
+assert.equal((cockpit.slice(cockpit.indexOf('function FourteenDayHorizon'),cockpit.indexOf('function MiniRibbon')).match(/data-mid-skybar="fourteen-row"/g)||[]).length,1,'14-Tage darf genau eine Skybar je Tageszeile definieren.');
+
+assert.ok(cockpit.includes("skybarDisplayMode={skybarDisplayMode}"),'7-/14-Tage müssen denselben Skybar-Anzeigemodus respektieren.');
+assert.ok(cockpit.includes("dayHours=displayHours.filter(hour=>hour.time.startsWith(item.date))")&&!cockpit.includes("filter(hour=>hour.time.startsWith(item.date)).slice(0,24)")&&cockpit.includes('daySkybarTimelinePositions(dayHours,left,right,width,calendarWindow)')&&cockpit.includes('daySkybarHourEndPositions(dayHours,calendarWindow,left,right,width)')&&cockpit.includes('daySkybarCalendarWindow(item.date,timezone)'),'14-Tage-Skybar muss alle kanonischen Stunden des lokalen Kalendertags einschließlich 23-/25-h-DST-Tagen verwenden.');
+
 for(const token of [
   '.mid-forecast-row',
   '.mid-forecast-row-detail',

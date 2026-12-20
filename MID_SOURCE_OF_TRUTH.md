@@ -1,29 +1,3 @@
-# MID v0.9.85.646 · Einheitliche Niederschlagsklassen und präzise Kontrastabnahme
-
-- Tatsächliche Stable645/Main35101756990ff3d8e30ab80c6901cd12bd785087, Treebce3e55651d791e2211fd360eea7308efe1efdcd; Installer50642407399/1SUCCESS, Katalog490155400 veröffentlicht20.12.2026 15:40:19Z.
-- Neuer Kandidat auf genau dieser Stable. Vorhandene .645-Claims und ursprüngliche Revisionsfehler bleiben unverändert. #1273 erst nach korrigierter tatsächlicher Stable sowie vollständiger produktiver Revision schließen.
-- MID-Data20 separat vollständig produktiv qualifiziert; Mainb802f605d45a1bc8bc43e89c83025b433f999e41. Keine Datenautoritäts-/Workflow-/Rechteänderung und kein zweiter App-Train.
-
-# MID v0.9.85.645 · Design Evolution und Premium-Profi-Grundlage mit originaltreuen Niederschlagsfenstern
-
-- Main=Stable644 9969d5f2a6dcfb874511d20fac45b5fd835567e9; Installer50627361974/1SUCCESS, Katalog490030496 veröffentlicht13:04:46Z.
-- Geprüfte Donoren1274/97b27c3f42011728ff638e17b90cac6194d72997,1277/3bafee1a5f7405949bb4200789725dac1fa6fe73,Radar/d32807518952ea50c823cfc7a372f3069d628b0f,Ensemble/32b9f0460ca06e6ab649fb15c310cd68e48fbbf7. Keine historischen grünen Prüfungen als neue Kombination ausgeben.
-- Data20 unabhängig geschützt gemergt alsb802f605d45a1bc8bc43e89c83025b433f999e41; neue exakteOwnerbindung7887161604 vorhanden. Neue Full/Fast-Produktionsabnahme separat, keine App-Autorität daraus.
-- Donoren und übergeordnete Issues erst nach belegtem tatsächlichem Stable-Scope-Transfer schließen. #1273 nur nach vollständiger erfolgreicher produktiverRevision.
-
-# MID v0.9.85.644 · Revisions-Python im Container zuverlässig starten
-
-- Promovierte .643 e46ddc9293a06766f54cf05ebf53fac6d7eb0324 / Tree91ea6a8bbc6816e149f5ae851b38ce9b388f45d9, Installer50621712547/1 SUCCESS, Katalog489987549 veröffentlicht12:08:24Z; Abschluss7886431812.
-- Issue1273 bleibt bis tatsächlicher erfolgreicher korrigierter Revision offen. Radar-Donor d32807518952ea50c823cfc7a372f3069d628b0f gesichert und alle16Preimages auf actual643 exakt, jedoch wegen dieserP0Ursache ohneQueue/Ready. Design1274 ebenfalls eingefroren. Kein zweiterAppTrain.
-- DataMainb1bb unabhängig, Data20 exakte neue Profilfreigabe ausstehend; keine Authority-Aktivierung oder Wiederverwendung des Data19-Ownerrecords. iOS bis offiziellem Release sekundär.
-- OpenRouter-Review der Vorgängerlaufzeit blieb BODY_TIMEOUT/OUTCOME_UNKNOWN ohne Antwort/Kostenbeleg; keine Wiederholung oder externe Reviewabnahme behauptet.
-
-# MID v0.9.85.643 · Vorbereitung: Revisions-Python im Container zuverlässig starten
-
-- Tatsächliche Stable .643: e46ddc9293a06766f54cf05ebf53fac6d7eb0324 / Tree91ea6a8bbc6816e149f5ae851b38ce9b388f45d9; Installer50621712547/1 und Katalog489987549 vollständig. Abschluss und Originalidentitäten: https://github.com/MeteoMartini/MID/pull/1275#issuecomment-7886431812.
-- P0 #1273: tatsächliche Revision50623051308/1 scheitert im optionalen setup-python-Pip-Cache (Host-Launcher ENOENT), während der zuvor qualifizierte Modulpfad funktioniert. Cache entfernen und Native-/Produktions-Setup-Parität prüfen; alle ursprünglichen Anforderungen und Gates erhalten. Erst nach tatsächlicher erfolgreicher korrigierter Revision schließen.
-- Einziger nächster App-Train ist dieses kleine Ursachenpaket. Radar d328075 und Design1274 gesichert/eingefroren außerhalb Queue; Data20-Profilfreigabe separat ausstehend; iOS bis offiziellem Release sekundär. Historische Details nachfolgend bleiben erhalten.
-
 # MID v0.9.85.643 · Revisionsbrowser ohne wiederkehrende Systeminstallation
 
 - Main=mid-stable0.9.85.642 a9335df0571db46671ca899e008b285722ca87bd / Tree0fbdc72e526bbece01019ec036f2ccfa118a5f4a. Source50601980873/1 undInstaller50603012744/1SUCCESS, Katalog489853220 veröffentlicht20.12.08:57:11Z. Donor1255 nach tatsächlichemZwei-Blob-Transfer geschlossen(Kommentar7885608675).

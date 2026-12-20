@@ -1,5 +1,3 @@
-import {verifyUnifiedForecastContract} from './qa/verifyUnifiedForecastContract.mjs';
-verifyUnifiedForecastContract();
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
@@ -15,8 +13,8 @@ assert.ok(skybar.includes('const openSkyShare=clamp01(1-boundedCloud/100)')&&sky
 assert.ok(skybar.includes('if(daylight&&sunshineDirect)')&&skybar.includes('Bewölkung unbekannt'),'Sonnenscheindauer-Fallback bei fehlender Gesamtbewölkung muss diagnostizierbar bleiben.');
 assert.ok(app.includes('Gesamtbewölkung und Sonnenscheindauer werden als getrennte meteorologische Größen ausgewertet')&&app.includes('Wolkenlücken-Darstellung'),'UI-Hinweis muss direkte Sonnenscheindauer und Wolkenlücken-Fallback unterscheiden.');
 assert.ok(contract.includes('ersetzt die ältere direkte Sonnenscheindauer-Priorität im Skybar-Grundband')&&contract.includes('Wolkenlücken-Fallback')&&contract.includes('Eine echte Datenlücke bleibt zulässig'),'Der neue Superseding-Vertrag muss die alte Sonnenscheindauer-Priorität eindeutig aufheben und echte Datenlücken erhalten.');
-for(const token of ['data-mid-skybar="react"','data-mid-skybar="profile"','data-mid-skybar="seven-day"','data-mid-skybar="forecast-day"'])assert.ok((app+cockpit).includes(token),`Appweite Skybar-Einbindung fehlt: ${token}`);
-assert.ok((app.match(/<SkyBarSegmentsSvg/g)||[]).length>=1&&(cockpit.match(/<SkyBarSegmentsSvg/g)||[]).length>=2,'Alle sichtbaren Skybars müssen dieselbe zentrale No-gap-Engine nutzen.');
+for(const token of ['data-mid-skybar="react"','data-mid-skybar="profile"','data-mid-skybar="seven-day"','data-mid-skybar="day-card"'])assert.ok((app+cockpit).includes(token),`Appweite Skybar-Einbindung fehlt: ${token}`);
+assert.ok((app.match(/<SkyBarSegmentsSvg/g)||[]).length>=1&&(cockpit.match(/<SkyBarSegmentsSvg/g)||[]).length>=3,'Alle sichtbaren Skybars müssen dieselbe zentrale No-gap-Engine nutzen.');
 assert.ok(skybar.includes('if(daylight&&sunshineDirect)')&&skybar.includes('return null;'),'Unbewertbare echte Datenlücken müssen weiterhin zulässig bleiben.');
 assert.equal(baseline.releaseVersion,pkg.version,'Package/Baseline müssen synchron sein.');
 for(const key of ['requiredRegressionTests','regressionTests','requiredTests','activeRegressionSuite'])assert.ok(baseline[key]?.includes(test),`${test} fehlt in ${key}.`);

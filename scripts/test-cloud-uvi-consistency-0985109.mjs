@@ -1,5 +1,3 @@
-import {verifyUnifiedForecastContract} from './qa/verifyUnifiedForecastContract.mjs';
-verifyUnifiedForecastContract();
 import {readAppFeatureSources} from './lib/appFeatureSources.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -57,7 +55,7 @@ assert.match(periodVisual,/if\(Number\(cloud\)<6\.25\)return 0;[\s\S]*if\(Number
 assert.match(periodVisual,/drySky&&Number\.isFinite\(cloud\)\?cloudOktasLabel\(Number\(cloud\)\)/,'Periodenpiktogramme verwenden noch generische Wettercode-Titel.');
 assert.match(eventInterval,/if\(cloud!==null\)\{if\(cloud<6\.25\)return 0;if\(cloud<43\.75\)return 1;if\(cloud<81\.25\)return 2;return 3\}/,'Event-Intervallcode verwendet noch alte Bewölkungsgrenzen.');
 
-assert.ok((await readFile(new URL('src/design-recoding/ForecastWorkspace.tsx',root),'utf8')).includes('formatUvi(row.day.uvMax)'),'14-Tage-Vorhersage verwendet nicht UVI.');
+assert.ok(forecast.includes('<small>UVI {uvi}</small>'),'14-Tage-Vorhersage verwendet nicht UVI.');
 assert.ok(!forecast.includes('<small>UV {uvi}</small>'),'14-Tage-Vorhersage enthält weiterhin das alte Kurzlabel UV.');
 for(const stale of [
  '/>UV {eventCenterMetricNumber(summary.uvMax)}</span>',

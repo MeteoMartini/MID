@@ -1,5 +1,3 @@
-import {verifyUnifiedForecastContract} from './qa/verifyUnifiedForecastContract.mjs';
-verifyUnifiedForecastContract();
 import {readPresentationEntrySources} from './lib/presentationEntrySources.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -29,7 +27,7 @@ assert.ok(app.includes('mode="cockpit-tabs"'),'Obligatorischer Forecast-Workspac
 assert.ok(app.includes('settings-split-')&&app.includes('settings-primary-options'),'Die vier Einstellungsbereiche müssen auf getrennte Inhalte abbilden.');
 assert.ok(app.includes('brand-logo-option logo-auto')&&app.includes('preview-light')&&app.includes('preview-dark'),'Logo-Auswahl muss Auto/Light/Dark visuell unterscheidbar verdrahten.');
 
-assert.ok(cockpit.includes('horizon={14}'),'14-Tage-Übersicht muss ab v0.9.85.93 den vertikalen, scrollfreien Replit-Vertrag explizit anmelden.');
+assert.ok(cockpit.includes('className="cockpit-fourteen-grid" data-cockpit-horizontal-scroll="false"'),'14-Tage-Übersicht muss ab v0.9.85.93 den vertikalen, scrollfreien Replit-Vertrag explizit anmelden.');
 for(const token of [
  'word-break:normal!important',
  '.settings-split-weather>.settings-primary-options>.layout-mode-settings-grid',

@@ -1,5 +1,3 @@
-import {verifyUnifiedForecastContract} from './qa/verifyUnifiedForecastContract.mjs';
-verifyUnifiedForecastContract();
 import {readFile,readdir} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -33,7 +31,7 @@ need('Tages-PoP-Fallback',weather,":'hourly-max-fallback' as const");
 need('Tages-PoP-Anwendung',app,'applyEnsembleDailyPrecipitationProbability(baseDisplayDaysUnweighted,ens)');
 need('Tages-PoP-Fusion',fusion,"day.probabilitySource==='ensemble-members-dwd'?day.probability");
 need('Tages-PoP-UI',app,'dailyPrecipitationProbabilityTitle(d,allDayHoursForDate)');
-need('Shared full-calendar PoP',await read('src/design-recoding/forecastModel.ts'),'dailyPrecipitationProbabilityTitle(day, hours.filter(hour => hour.time.startsWith(day.date)))');
+need('Tages-PoP-Cockpit',cockpit,'dailyPrecipitationProbabilityTitle(day,probabilityHours)');
 need('Kompakte PoP-Darstellung',styles,'/* MID v0.9.39.4 · keine abgeschnittenen Wetterwerte');
 need('Kompakte PoP-Darstellung',styles,'.cockpit-day-pop{');
 need('Kompakte PoP-Darstellung',styles,'text-overflow:clip!important');

@@ -1,4 +1,3 @@
-import '../tools/ci/revision-browser-runtime.test.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';

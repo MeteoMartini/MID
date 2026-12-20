@@ -1,6 +1,3 @@
-import {readFileSync} from 'node:fs';
-import {verifyUnifiedForecastContract} from './qa/verifyUnifiedForecastContract.mjs';
-verifyUnifiedForecastContract();
 import {readAppFeatureSources} from './lib/appFeatureSources.mjs';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
@@ -26,13 +23,13 @@ assert.match(weather,/export function precipitationDurationDayOverviewLabel/,'wh
 assert.match(weather,/Math\.round\(Math\.max\(0,Number\(durationHours\)\|\|0\)\)/,'day-overview precipitation duration must round to whole hours');
 assert.match(weather,/export function precipitationDurationDayOverviewCompactLabel/,'compact whole-hour day duration missing');
 assert.match(app,/precipitationDurationDayOverviewCompactLabel\(precipitationAssessment\.durationHours\)/,'classic forecast/widget day overview must round precipitation duration to whole hours');
-assert.match(cockpit,/precipitationDurationDayOverviewLabel\(dayPrecipitationAssessment\(/,'7-day cockpit must round precipitation duration to whole hours');
+assert.match(cockpit,/precipitationDurationDayOverviewCompactLabel\(precipitationAssessment\.durationHours\)/,'7-day cockpit must round precipitation duration to whole hours');
 assert.match(ensemble,/precipitationDurationDayOverviewLabel\(dayPrecipitationAssessment\(day,dayHours\)\.durationHours\)/,'ensemble daily overview must round precipitation duration to whole hours');
 
 assert.match(app,/applyEnsembleDailyPrecipitationProbability\(baseDisplayDaysUnweighted,ens\)/,'central displayDays must receive ensemble daily probabilities');
 assert.match(app,/dailyPrecipitationProbabilityCompact\(d,allDayHoursForDate\)/,'classic forecast must pass the full calendar-day hours into the central compact formatter');
 assert.match(app,/dailyPrecipitationProbabilityCompact\(d,d\.probabilityHours\)/,'widget must pass the full calendar-day hours into the central compact formatter');
-assert.match(readFileSync(new URL('../src/design-recoding/forecastModel.ts',import.meta.url),'utf8'),/dailyPrecipitationProbabilityTitle\(day, hours.filter\(hour => hour.time.startsWith\(day.date\)\)\)/,'7-day cockpit must pass the full calendar-day hours into the same compact formatter');
+assert.match(cockpit,/dailyPrecipitationProbabilityCompact\(day,probabilityHours\)/,'7-day cockpit must pass the full calendar-day hours into the same compact formatter');
 assert.match(ensemble,/elevatedDwdPrecipitationProbabilityWindow\(row\.precipitationProbabilityWindows\)/,'ensemble overview must use the same elevated-window logic');
 assert.match(ensemble,/return elevated\?`\$\{precipitationProbabilityWindowCompactLabel\(elevated\)\} · \$\{Math\.round\(elevated\.probability\)\}%`:`00–24h · \$\{primary\}%`/,'ensemble overview must choose exactly one period');
 assert.match(ensemble,/00–24-h-Niederschlagswahrscheinlichkeit/,'ensemble chart explanation must identify the plotted daily period');

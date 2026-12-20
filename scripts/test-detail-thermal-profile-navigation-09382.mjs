@@ -112,7 +112,7 @@ for(const token of [
  'const moveProfileHour=(delta:-1|1)',
  "event.key!=='ArrowLeft'&&event.key!=='ArrowRight'",
  "plot.addEventListener('wheel',wheel,{passive:false})",
- 'tabIndex={0} role="application" aria-label="24-Stunden-Wetterprofil. Pfeil links und rechts wechseln stündlich; Pos1 und Ende springen zur ersten und letzten dargestellten Stunde. Das Mausrad wirkt nur über der Diagrammfläche."',
+ 'tabIndex={0} role="application" aria-label="24-Stunden-Wetterprofil. Pfeil links und rechts wechseln stündlich; das Mausrad wirkt nur über der Diagrammfläche."',
  'className="cockpit-weather-profile__stepper"',
  'aria-label="Vorheriger Zeitpunkt"',
  'aria-label="Nächster Zeitpunkt"',
@@ -122,51 +122,6 @@ for(const token of [
  'shortTermWindDetail(selectedPoint,unit)',
  'compactGustLabel(point.gust,unit)'
 ])need('24h-Bedienung/Einheiten',cockpit,token);
-// Run the exact production keyboard handler independent of viewport width.
-// This is an event/selection contract fixture, not a React or physical-device test.
-const profileKeyStart=cockpit.indexOf('const handleProfileKeyDown='),profileKeyEnd=cockpit.indexOf('\n useEffect(()=>{const node=chartViewportRef.current,plot=chartPlotRef.current',profileKeyStart);
-if(profileKeyStart<0||profileKeyEnd<=profileKeyStart)failures.push('Produktive responsive 24h-Tastatursteuerung fehlt');
-else{
- const code=cockpit.slice(profileKeyStart,profileKeyEnd).replace('event:ReactKeyboardEvent<HTMLDivElement>','event');
- const buildHandler=new Function('moveProfileHour','chartPoints','activatePoint','HTMLButtonElement','clamp',code+';return handleProfileKeyDown;');
- const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
- for(const [label,selected,start,key,expectedSelection,expectedFocus,expectedCalls,expectedPrevented,mods={},disabled=false,empty=false] of [
-  ['Fläche weiter',1,'chart','ArrowRight',2,'chart',1,true],
-  ['Fläche zurück',1,'chart','ArrowLeft',0,'chart',1,true],
-  ['Fläche Anfang',0,'chart','ArrowLeft',0,'chart',0,true],
-  ['Fläche Ende',3,'chart','ArrowRight',3,'chart',0,true],
-  ['Fokussierte Stunde statt vorheriger Auswahl',3,'h0','ArrowRight',1,'h1',1,true],
-  ['Stunde zurück',0,'h2','ArrowLeft',1,'h1',1,true],
-  ['Stunde Anfang',0,'h0','ArrowLeft',0,'h0',0,true],
-  ['Deaktiviertes Ziel',1,'h1','ArrowRight',1,'h1',0,true,{},true],
-  ['Anderes Steuerelement',1,'other','ArrowRight',1,'other',0,false],
-  ['Keine fremde Taste',1,'chart','ArrowDown',1,'chart',0,false],
-  ['Ctrl',1,'chart','ArrowRight',1,'chart',0,false,{ctrlKey:true}],
-  ['Alt',1,'chart','ArrowRight',1,'chart',0,false,{altKey:true}],
-  ['Meta',1,'h1','ArrowLeft',1,'h1',0,false,{metaKey:true}],
-  ['Shift',1,'h1','ArrowRight',1,'h1',0,false,{shiftKey:true}],
-  ['IME',1,'chart','ArrowRight',1,'chart',0,false,{nativeEvent:{isComposing:true}}],
-  ['Bereits behandelt',1,'chart','ArrowRight',1,'chart',0,false,{defaultPrevented:true}],
-  ['Keine Stundenwerte',null,'chart','ArrowRight',null,'chart',0,true,{},false,true]
- ]){
-  const doc={activeElement:null};
-  class Button{constructor(id,hour){this.id=id;this.dataset=hour?{midProfileHour:id}:{};this.disabled=disabled&&id==='h2'}focus(){if(!this.disabled)doc.activeElement=this}}
-  const buttons=Array.from({length:4},(_,i)=>new Button('h'+i,true)),other=new Button('other',false),node={id:'chart',ownerDocument:doc,contains:element=>buttons.includes(element)||element===other,querySelectorAll:()=>buttons};
-  const startNode=start==='chart'?node:start==='other'?other:buttons.find(button=>button.id===start);doc.activeElement=startNode;
-  const chartPoints=empty?[]:buttons.map((button,index)=>({point:{id:button.id},index}));
-  let selection=selected,calls=0,prevented=false,stopped=false;
-  const activatePoint=point=>{selection=chartPoints.findIndex(item=>item.point.id===point.id);calls++};
-  const moveProfileHour=delta=>{if(!chartPoints.length)return;const next=clamp((selection??0)+delta,0,chartPoints.length-1);if(next!==selection)activatePoint(chartPoints[next].point)};
-  const handler=buildHandler(moveProfileHour,chartPoints,activatePoint,Button,clamp);
-  handler({key,target:startNode,currentTarget:node,nativeEvent:{isComposing:false},defaultPrevented:false,...mods,preventDefault:()=>{prevented=true},stopPropagation:()=>{stopped=true}});
-  if(selection!==expectedSelection||doc.activeElement?.id!==expectedFocus||calls!==expectedCalls||prevented!==expectedPrevented||stopped!==expectedPrevented)failures.push('Responsive 24h-Tastatur: '+label);
- }
-}
-need('24h-Tastatur-Owner',cockpit,'onKeyDown={handleProfileKeyDown}');
-need('24h-Stundenidentität',cockpit,'data-mid-profile-hour={item.point.id}');
-need('24h-Tastaturhinweis',cockpit,'aria-keyshortcuts="ArrowLeft ArrowRight Home End"');
-if(cockpit.includes("node.addEventListener('keydown',keydown)"))failures.push('24h-Tastatur darf nicht zusätzlich über den alten Desktop-Listener laufen');
-
 for(const token of ['.detail-thermal-feel-bg{','.detail-thermal-feel-band.active{','.hour-tooltip-grid.compact .hour-tooltip-thermal-feel{','.cockpit-weather-profile__stepper{','.cockpit-weather-profile .cockpit-meteogram-pro__canvas:focus-visible{'])need('Styles',styles,token);
 const pv=JSON.parse(pkg).version,bv=JSON.parse(baseline).releaseVersion;if(pv!==bv)failures.push(`Versionen nicht synchron: ${pv}/${bv}`);
 if(failures.length){console.error('Tagesdetail-/24h-Profil-Erweiterung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}

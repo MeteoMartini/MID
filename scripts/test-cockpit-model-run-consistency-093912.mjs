@@ -1,5 +1,3 @@
-import {verifyUnifiedForecastContract} from './qa/verifyUnifiedForecastContract.mjs';
-verifyUnifiedForecastContract();
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
@@ -15,8 +13,9 @@ assert.match(app,/const modelStatusRuns=useMemo/,'14-Tage-Modellstand muss deter
 assert.match(source,/function CockpitConsistencyPill/,'14-Tage-Konsistenz braucht eine eigene interaktive Pille.');
 assert.match(source,/assessment=\{item\.assessment\}/,'Konsistenztooltip erhält gemeinsame Parameterbewertung.');
 assert.match(source,/EnsembleAssessmentDetails assessment=\{assessment\}/,'Beide Ansichten zeigen dieselben Parameterdetails.');
-assert.match(source,/renderDayDetail=\{date=>/,'The consistency button lives in the expanded detail outside the day button.');
+assert.match(source,/const compact=<article className=\{`cockpit-fourteen-card mid-forecast-row/,'14-Tage-Zeile darf wegen der inneren Konsistenz-Schaltfläche kein verschachtelter Button sein.');
 assert.doesNotMatch(source,/const compact=<button[^>]+cockpit-fourteen-card/,'Keine Button-in-Button-Struktur zulassen.');
+assert.match(source,/event\.target!==event\.currentTarget/,'Tastendrücke auf der Konsistenzpille dürfen nicht die Tageskarte aktivieren.');
 assert.match(css,/\.cockpit-consistency-pill\{/,'Klickbare Konsistenzpille muss eigene touch-taugliche Styles besitzen.');
 assert.match(css,/\.cockpit-model-run-button\{/,'Modellstand muss als dezente Cockpit-Schaltfläche gestaltet sein.');
 console.log('Cockpit-Modellstand und klickbare 14-Tage-Konsistenzpillen sind abgesichert.');

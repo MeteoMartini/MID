@@ -28,23 +28,21 @@ async function fixtureServer(project){
  const main=readFileSync(join(project,'src/main.tsx'),'utf8'),css=[];
  for(const match of main.matchAll(/^import '\.\/(.*)';/gm))if(match[1]==='v078'&&!main.includes('midPresentation.css'))css.push("import '/src/v078.css';");else if(match[1].endsWith('.css'))css.push(`import '/src/${match[1]}';`);
  const entry=join(project,'src/__module_entry_qa.tsx'),fixture=join(project,'src/__module_fixture_qa.tsx');
- // The null ensemblePanel exercises the preview shell only; real chart keyboard QA belongs to the full app.
  const fixtureSource=`import React from 'react';import{createRoot}from'react-dom/client';import{Widget,MountainSki}from'virtual:module-entry';${css.join('\n')}
  const loc=${JSON.stringify(location)},config=${JSON.stringify(mountain)},days=${JSON.stringify(days)},hours=${JSON.stringify(hours)},ensemble=${JSON.stringify(ensemble)};
- function QA(){const[mode,setMode]=React.useState('none');return <div className="app navigation-bottom-tabs"><main><nav><button onClick={()=>setMode('widget')}>Widget laden</button><button onClick={()=>setMode('mountain')}>Bergwetter laden</button></nav><div id="qa-feature" className="module-shell-content">{mode==='widget'?<Widget loc={loc} days={days} hours={hours} minutes15={[]} ensemble={ensemble} unit="kn" timezone="UTC" ensemblePanel={null} onEnsembleRequested={()=>{window.qaEnsembleRequested=true}}/>:mode==='mountain'?<MountainSki loc={loc} days={days} ensembleDays={[]} alerts={[]} automaticHazards={[]} officialLoading={false} officialError="" officialProvider="Testadapter" unit="kn" config={config} onConfigChange={change=>{Object.assign(config,change);setMode('none');queueMicrotask(()=>setMode('mountain'))}}/>:null}</div></main></div>}createRoot(document.getElementById('root')).render(<QA/>);`;
+ function QA(){const[mode,setMode]=React.useState('none');return <div className="app navigation-bottom-tabs"><main><nav><button onClick={()=>setMode('widget')}>Widget laden</button><button onClick={()=>setMode('mountain')}>Bergwetter laden</button></nav><div id="qa-feature">{mode==='widget'?<Widget loc={loc} days={days} hours={hours} minutes15={[]} ensemble={ensemble} unit="kn" timezone="UTC" ensemblePanel={null} onEnsembleRequested={()=>{window.qaEnsembleRequested=true}}/>:mode==='mountain'?<MountainSki loc={loc} days={days} ensembleDays={[]} alerts={[]} automaticHazards={[]} officialLoading={false} officialError="" officialProvider="Testadapter" unit="kn" config={config} onConfigChange={change=>{Object.assign(config,change);setMode('none');queueMicrotask(()=>setMode('mountain'))}}/>:null}</div></main></div>}createRoot(document.getElementById('root')).render(<QA/>);`;
  const server=await createServer({root:project,server:{host:'127.0.0.1',port:0,hmr:false},plugins:[{name:'module-qa',resolveId(id){if(id==='virtual:module-entry'||id.endsWith('__module_entry_qa.tsx'))return entry;if(id==='virtual:module-fixture'||id.endsWith('__module_fixture_qa.tsx'))return fixture;},load(id){if(id===entry)return readFileSync(join(project,'src/App.tsx'),'utf8')+'\nexport {Widget,MountainSki};';if(id===fixture)return fixtureSource;},configureServer(vite){vite.middlewares.use('/__module-qa',async(req,res)=>{res.setHeader('Content-Type','text/html');res.end(await vite.transformIndexHtml('/__module-qa','<!doctype html><html data-mid-design="next"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div><script type="module">import "virtual:module-fixture";</script></body></html>'));});}}]});
  await server.listen();return {server,url:`http://127.0.0.1:${server.httpServer.address().port}/__module-qa`};
 }
 const active=await fixtureServer(root),baseline=process.env.MID_PARITY_BASE?await fixtureServer(resolve(process.env.MID_PARITY_BASE)):null;
 const browser=await chromium.launch({executablePath:cssQaBrowserExecutable||undefined,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 console.log('MID CSS browser QA: real Chromium/Chrome '+browser.version()+' · executable '+(cssQaBrowserExecutable||'Playwright bundled')+' · full pixel/coverage suite remains mandatory.');
-let cases=0,parity=0;const cssCoverage=[],widgetKeyboard=[];
+let cases=0,parity=0;const cssCoverage=[];
 async function openPage(target,width,height,theme){
- const context=await browser.newContext({viewport:{width,height},colorScheme:theme}),page=await context.newPage(),requests=[],errors=[],externalRequests=[];
- await context.route('**/*',route=>{const url=new URL(route.request().url());if(url.origin===new URL(target.url).origin||['data:','blob:'].includes(url.protocol))return route.continue();externalRequests.push(url.href);return route.abort('blockedbyclient');});
+ const context=await browser.newContext({viewport:{width,height},colorScheme:theme}),page=await context.newPage(),requests=[],errors=[];
  const cssSession=target===active?await startCssRuleUsageTracking(context,page):null;
  await page.addInitScript(({epoch,prelude,theme})=>{const OriginalDate=Date;class FixtureDate extends OriginalDate{constructor(...args){super(...(args.length?args:[epoch]));}static now(){return epoch+Math.floor(performance.now());}}window.Date=FixtureDate;(0,eval)(prelude);localStorage.setItem('theme',theme);localStorage.setItem('mid:0.7.1:widget-settings',JSON.stringify({schema:5,days:7,view:'cards',dark:theme==='dark',ecmwfTemperatureColors:false}));const applyTheme=()=>{document.documentElement.dataset.theme=theme;document.documentElement.classList.toggle('dark',theme==='dark');};if(document.documentElement)applyTheme();else document.addEventListener('DOMContentLoaded',applyTheme,{once:true});},{epoch,prelude:browserPrelude(favorite,location,mountain,''),theme});
- page.on('request',request=>requests.push(request.url()));page.on('pageerror',error=>errors.push(error.message));await page.goto(target.url);await page.getByRole('button',{name:'Widget laden',exact:true}).waitFor();return {context,page,requests,errors,externalRequests,cssSession};
+ page.on('request',request=>requests.push(request.url()));page.on('pageerror',error=>errors.push(error.message));await page.goto(target.url);await page.getByRole('button',{name:'Widget laden',exact:true}).waitFor();return {context,page,requests,errors,cssSession};
 }
 async function measureCssCoverage(item,width,height,theme){
  return collectCssRuleUsage(item.cssSession,{viewport:[width,height],theme,scope:'Vite development fixture; widget/cards/curve/ensemble and mountain only',views:['widget/cards','widget/curve','widget/ensemble','mountain']});
@@ -52,55 +50,6 @@ async function measureCssCoverage(item,width,height,theme){
 async function snapshot(page){
  await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(120);
  return page.locator('#qa-feature').evaluate(root=>[...root.querySelectorAll('*')].map(node=>{const style=getComputedStyle(node),rect=node.getBoundingClientRect(),origin=root.getBoundingClientRect();return {tag:node.tagName,classes:node.getAttribute('class'),text:node.children.length?'':node.textContent.trim().replace(/\bMID v\d+\.\d+\.\d+\.\d+\b/g,'MID v[VERSION]').replace(/(Kurzzeitspeicher · )\d+ s alt( · Cache maximal \d+ min)/g,'$1[AGE] s alt$2'),box:[rect.x-origin.x,rect.y-origin.y,rect.width,rect.height].map(x=>Math.round(x*100)/100),style:['display','position','color','backgroundColor','fontSize','fontWeight','lineHeight','whiteSpace','overflowX','overflowY','minWidth','minHeight','padding','margin','borderRadius','gridTemplateColumns','gap','fill','stroke','stopColor','stopOpacity'].map(key=>style[key])};}));
-}
-async function checkWidgetKeyboard(page,width,height,theme,view){
- const label=`${width}/${theme}/${view}`,preview=page.getByRole('region',{name:'Widget-Vorschau',exact:true}),png=page.getByRole('button',{name:'PNG herunterladen',exact:true});
- assert.equal(await preview.count(),1,`${label}: preview has a named region role`);
- assert.equal(await preview.getAttribute('tabindex'),'0',`${label}: preview explicitly enters the tab order`);
- const focusBefore=await page.evaluateHandle(()=>document.activeElement),scrollBefore=await page.evaluate(()=>({x:scrollX,y:scrollY}));
- const geometry=()=>preview.evaluate(node=>{const inner=node.querySelector('.weatherwidget');return {clientWidth:node.clientWidth,scrollWidth:node.scrollWidth,scrollLeft:node.scrollLeft,exportWidth:inner.getBoundingClientRect().width,declaredExportWidth:Number.parseFloat(inner.style.width)};});
- const settleScroll=()=>preview.evaluate(async node=>{let previous=node.scrollLeft,quietSince=performance.now();const deadline=quietSince+2000;while(performance.now()<deadline){await new Promise(resolve=>requestAnimationFrame(resolve));const now=performance.now(),left=node.scrollLeft;if(left!==previous){previous=left;quietSince=now;}if(now-quietSince>=100)return left;}throw new Error('Widget preview scrolling did not settle within 2000 ms');});
- const before=await geometry();
- assert.ok(before.declaredExportWidth>0&&Math.abs(before.exportWidth-before.declaredExportWidth)<=1,`${label}: inner export retains its declared pixel width`);
- await png.focus();await page.keyboard.press('Tab');
- const focus=await preview.evaluate(node=>{const style=getComputedStyle(node);return {active:document.activeElement===node,visible:node.matches(':focus-visible'),outlineStyle:style.outlineStyle,outlineWidth:Number.parseFloat(style.outlineWidth),outlineColor:style.outlineColor};});
- assert.equal(focus.active,true,`${label}: natural Tab from PNG enters the preview`);
- assert.equal(focus.visible,true,`${label}: keyboard focus matches focus-visible`);
- assert.ok(focus.outlineStyle!=='none'&&focus.outlineWidth>=2&&!['transparent','rgba(0, 0, 0, 0)'].includes(focus.outlineColor),`${label}: keyboard focus has a visible outline`);
- await page.keyboard.press('Shift+Tab');
- assert.equal(await png.evaluate(node=>document.activeElement===node),true,`${label}: Shift+Tab leaves the preview for PNG`);
- await page.keyboard.press('Tab');
- let focusScrollLeft=null,nativeScrollStart=null,nativeScrollLeft=null,nativeScrollEnd=null,lastDayReached=null;
- if(before.scrollWidth>before.clientWidth+1){
-  focusScrollLeft=await preview.evaluate(node=>node.scrollLeft);
-  // Focus and a prior native animation can carry a different scroll position into this view.
-  await preview.evaluate(async node=>{node.scrollTo({left:0,behavior:'instant'});await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
-  const start=await preview.evaluate(node=>({left:node.scrollLeft,active:document.activeElement===node,max:node.scrollWidth-node.clientWidth}));
-  assert.equal(start.left,0,`${label}: directed keyboard probe starts at the confirmed left edge`);
-  assert.equal(start.active,true,`${label}: preview retains natural Tab focus before ArrowRight`);
-  nativeScrollStart=start.left;
-  await page.keyboard.press('ArrowRight');
-  try{await page.waitForFunction(start=>document.querySelector('.widget-preview').scrollLeft>start,start.left,{timeout:2000});}catch(error){const state=await preview.evaluate(node=>({left:node.scrollLeft,max:node.scrollWidth-node.clientWidth,active:document.activeElement===node,focusClass:document.activeElement?.className}));assert.fail(`${label}: native ArrowRight did not move from ${start.left}; ${JSON.stringify(state)}; ${error.message}`);}
-  nativeScrollLeft=await preview.evaluate(node=>node.scrollLeft);
-  if(width===320&&view==='cards'){
-   assert.equal(await preview.locator('.widgetday').count(),7,`${label}: all seven export cards remain present`);
-   const lastVisible=()=>preview.evaluate(node=>{const last=node.querySelector('.widgetday:last-child').getBoundingClientRect(),box=node.getBoundingClientRect();return last.left>=box.left-1&&last.right<=box.right+1;});
-   for(let i=0;i<80&&!(await lastVisible());i++){await page.keyboard.press('ArrowRight');await page.waitForTimeout(32);}
-   nativeScrollEnd=await settleScroll();
-   lastDayReached=await lastVisible();
-   assert.equal(lastDayReached,true,`${label}: native right-arrow sequence reaches the complete final day`);
-  }else nativeScrollEnd=await settleScroll();
-  assert.ok(nativeScrollEnd>nativeScrollStart,`${label}: native movement remains after scrolling settles`);
- }
- const after=await geometry();
- assert.equal(after.exportWidth,before.exportWidth,`${label}: keyboard scrolling preserves full inner export width`);
- await page.evaluate(async()=>{window.scrollTo({left:200,top:window.scrollY,behavior:'instant'});await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
- assert.equal(await page.evaluate(()=>window.scrollX),0,`${label}: real window.scrollTo cannot move the document horizontally`);
- // Keep subsequent views and configured-reference snapshots at their original scroll/focus state.
- await preview.evaluate((node,left)=>node.scrollTo({left,behavior:'instant'}),before.scrollLeft);
- await focusBefore.evaluate(node=>node?.focus?.({preventScroll:true}));await focusBefore.dispose();
- await page.evaluate(position=>window.scrollTo({left:position.x,top:position.y,behavior:'instant'}),scrollBefore);
- return {viewport:[width,height],theme,view,previewWidth:before.clientWidth,previewScrollWidth:before.scrollWidth,exportWidth:before.exportWidth,focusScrollLeft,nativeScrollStart,nativeScrollLeft,nativeScrollEnd,lastDayReached,focus};
 }
 try{
  for(const [width,height]of [[320,568],[390,844],[412,915],[430,932],[844,390],[834,1194],[1024,768],[1440,900]])for(const theme of ['light','dark']){
@@ -133,7 +82,6 @@ try{
    }
    assert.equal(await current.page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,`${width}/${theme}/${view}: page overflow`);
    if(reference){assert.deepEqual(await snapshot(current.page),await snapshot(reference.page),`${width}/${theme}/${view}: visual/layout divergence from configured reference`);parity++;}cases++;
-   widgetKeyboard.push(await checkWidgetKeyboard(current.page,width,height,theme,view));
   }
   assert.equal(await current.page.evaluate(()=>window.qaEnsembleRequested),true,'Curve/ensemble must request canonical ensemble support');
   for(const item of [current,reference].filter(Boolean)){await item.page.getByRole('button',{name:'Bergwetter laden',exact:true}).click();try{await item.page.locator('.mountain-current-source').waitFor();await item.page.locator('.mountain-seven-day-row').first().waitFor();await item.page.waitForFunction(()=>document.querySelector('.mountain-enrichment-disclosure summary strong')?.textContent==='Datenhinweise');}catch(error){console.error(JSON.stringify({width,theme,baseline:item===reference,errors:item.errors,requests:item.requests.slice(-12),body:await item.page.locator('body').innerText()}));throw error;}}
@@ -154,12 +102,11 @@ try{
   assert.equal(await current.page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,`${width}/${theme}/mountain-reentry: page overflow`);
   if(reference){assert.deepEqual(await snapshot(current.page),await snapshot(reference.page),`${width}/${theme}/mountain-reentry: reference geometry/styles diverge`);parity++;}cases++;
   assert.deepEqual(current.errors,[],'Optional module caused a runtime error');if(reference)assert.deepEqual(reference.errors,[]);
-  for(const item of [current,reference].filter(Boolean))assert.deepEqual(item.externalRequests,[],'Deterministic module fixture attempted an external network request');
   cssCoverage.push(assertCssRuleUsageComplete(await measureCssCoverage(current,width,height,theme),`Module CSS ${width}/${height}/${theme}`));
   await current.context.close();if(reference)await reference.context.close();
   console.log(`${width}×${height} ${theme}: module loading and four feature views passed${reference?' with configured reference parity':''}.`);
  }
- const report={schema:'mid.css-coverage-diagnostic.v1',sourceSha:process.env.GITHUB_SHA||null,scope:'Vite development fixture only, not whole app or production CSS; ensemblePanel=null tests the preview shell only',cases:cssCoverage,widgetKeyboard};
+ const report={schema:'mid.css-coverage-diagnostic.v1',sourceSha:process.env.GITHUB_SHA||null,scope:'Vite development fixture only, not whole app or production CSS',cases:cssCoverage};
  mkdirSync(join(root,'artifacts'),{recursive:true});
  writeFileSync(join(root,'artifacts','css-module-coverage.json'),JSON.stringify(report,null,2)+'\n');
  const raw=cssCoverage.reduce((n,item)=>n+item.sheets.reduce((sum,css)=>sum+css.rawBytes,0),0);
@@ -167,5 +114,4 @@ try{
  console.log('MID_CSS_COVERAGE_DIAGNOSTIC='+JSON.stringify({cases:cssCoverage.length,rawStyleBytesAcrossIndependentCases:raw,usedRuleBytesAcrossIndependentCases:used,hasCoverage:raw>0,artifact:'artifacts/css-module-coverage.json',scope:report.scope}));
  if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,'\n### MID CSS coverage — diagnostics only\n\n'+cssCoverage.length+' separate Chromium viewport/theme contexts; rule bytes across cases: '+used+'/'+raw+'. **Not production CSS or whole-app coverage.**\n');
  console.log(`Module/CSS browser QA: ${cases} viewport/theme/view cases; on-demand network edges, shared uncertainty and no overflow/errors; ${parity} exact configured-reference layout/paint snapshots.`);
- console.log(`Widget preview keyboard QA: ${widgetKeyboard.length} named-region Tab/focus/Shift+Tab checks; ${widgetKeyboard.filter(item=>item.nativeScrollLeft!==null).length} native horizontal scroll cases; ${widgetKeyboard.filter(item=>item.lastDayReached===true).length} 320px final-day checks. ensemblePanel=null: real ensemble chart keyboard behavior is outside this fixture.`);
 }finally{await browser.close();await active.server.close();if(baseline)await baseline.server.close();}

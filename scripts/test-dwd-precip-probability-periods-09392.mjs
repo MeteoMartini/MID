@@ -1,5 +1,3 @@
-import assert from 'node:assert/strict';
-import {buildSync} from 'esbuild';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -11,15 +9,12 @@ need('Typ',weather,'export type PrecipitationProbabilityWindow={startHour:number
 need('Tag',weather,'probabilityWindows?:PrecipitationProbabilityWindow[]');
 need('Ensemble',weather,'precipitationProbabilityWindows:PrecipitationProbabilityWindow[]');
 need('Member',weather,'precipitationWindows:[number,number,number,number]');
-need('Native 6-h-Intervallabdeckung',weather,'completeEnsemblePrecipitationWindows(date,w,d.pSlots,windowEdges)');
-need('Keine unvollständigen Slots',weather,'selected.length!==expected');
+need('Lokale 6-h-Blöcke',weather,'Math.floor(hour/6)');
 need('Lokale 6-h-Blöcke',weather,'startHour:index*6,endHour:(index+1)*6');
 need('Primärschwelle',weather,'DWD_PRECIPITATION_PROBABILITY_THRESHOLD_MM=.2');
 need('Zweitschwellle',weather,'DWD_SIGNIFICANT_PRECIPITATION_PROBABILITY_THRESHOLD_MM=5');
 need('Native Primärwahrscheinlichkeit bevorzugt',weather,'probabilityValues=nativeRainProbabilityVals.length?nativeRainProbabilityVals:estimatedRainProbabilityVals');
 need('Primärwahrscheinlichkeit unverzerrt',weather,'precipitationProbability:weightedProbability(probabilityValues,DWD_PRECIPITATION_PROBABILITY_THRESHOLD_MM,true)');
-need('Signifikante Tageswahrscheinlichkeit ohne Nullfiktion',weather,'precipitationProbabilitySignificant:weightedProbability(probabilityValues,DWD_SIGNIFICANT_PRECIPITATION_PROBABILITY_THRESHOLD_MM,true)');
-need('Nur vollständige native Mengen',weather,"row.complete?.precipitation===true&&typeof row.precipitation==='number'&&Number.isFinite(row.precipitation)&&row.precipitation>=0");
 need('6-h-Wahrscheinlichkeit',weather,'weightedProbability(values,DWD_PRECIPITATION_PROBABILITY_THRESHOLD_MM,true)');
 need('6-h-Starkmengenschwelle',weather,'weightedProbability(values,DWD_SIGNIFICANT_PRECIPITATION_PROBABILITY_THRESHOLD_MM,true)');
 need('Peakfenster',weather,'peakDwdPrecipitationProbabilityWindow');
@@ -32,23 +27,12 @@ need('Fallback-Erklärung',weather,'keine aus Ensemble-Membern berechnete DWD-Er
 forbid('Kein falscher Tagesfallback',weather,'return `Tageswahrscheinlichkeit ${probability}');
 forbid('Kein langer Doppelschwellen-String',weather,'return `>0,2 ${primary}% · >5 ${significant}%`');
 need('7-Tage',app,'dailyPrecipitationProbabilityCompact(d,allDayHoursForDate)');
-need('Shared full-calendar PoP',await read('src/design-recoding/forecastModel.ts'),'dailyPrecipitationProbabilityTitle(day, hours.filter(hour => hour.time.startsWith(day.date)))');
+need('Cockpit',cockpit,'dailyPrecipitationProbabilityCompact(day,probabilityHours)');
 need('Ensemble kompakt',ensemble,'ensemblePrecipitationProbabilityCompact');
 need('Ensemble 6-h-Titel',ensemble,'dwdPrecipitationProbabilityWindowsTitle');
 need('Kompakte Fensterdarstellung',weather,'export function precipitationProbabilityWindowCompactLabel');
-need('Shared PoP row',await read('src/design-recoding/ForecastWorkspace.tsx'),'row.labels.probability');
+need('Cockpit-PoP-Zeile',cockpit,'className="cockpit-day-pop"');
 need('Umbruch statt Ellipsis',styles,'.cockpit-day-pop{');
 forbid('PoP nicht abschneiden',styles,'.cockpit-day-rain b,.cockpit-day-rain small,.forecast-meta-rain,.widgetmeta>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}');
 if(failures.length){console.error('DWD-6-h-Niederschlagswahrscheinlichkeits-Regression fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 console.log('DWD-nahe Niederschlagswahrscheinlichkeit geprüft: intern 00–24 h plus vier 6-h-Fenster; kompakt exklusiv nur erhöhtes Fenster oder 00–24 h.');
-
-// Execute the actual parser and shared native-window dependency graph.
-const compiled=buildSync({stdin:{contents:weather+'\nexport {parseModelMembers};',resolveDir:path.join(root,'src'),loader:'ts'},bundle:true,platform:'node',format:'esm',write:false,logLevel:'silent'}).outputFiles[0].text;
-const {parseModelMembers}=await import('data:text/javascript;base64,'+Buffer.from(compiled).toString('base64'));
-const fixture=()=>{const time=Array.from({length:49},(_,i)=>new Date(Date.parse('2026-12-20T00:00Z')+i*3600000).toISOString());return {timezone:'UTC',utc_offset_seconds:0,hourly:{time,temperature_2m:time.map(()=>10),precipitation:time.map(()=>1)}}};
-const windows=w=>parseModelMembers(w,{id:'native-fixture'}).members.get('_control').find(row=>row.date==='2026-12-20').precipitationWindows;
-assert.deepEqual(windows(fixture()),[6,6,6,6]);
-const gap=fixture();gap.hourly.precipitation[3]=null;assert.ok(Number.isNaN(windows(gap)[0]));assert.deepEqual(windows(gap).slice(1),[6,6,6]);
-const duplicate=fixture();duplicate.hourly.time[3]=duplicate.hourly.time[2];assert.ok(Number.isNaN(windows(duplicate)[0]));
-const dry=fixture();for(let i=1;i<=6;i++)dry.hourly.precipitation[i]=0;assert.equal(windows(dry)[0],0);
-console.log('Actual six-hour native accumulation: exact full coverage, missing, duplicate and real zero verified.');

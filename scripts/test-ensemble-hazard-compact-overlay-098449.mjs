@@ -7,9 +7,7 @@ assert.ok(panel.includes('function ensembleHazardDetail(')&&panel.includes("filt
 assert.ok(!panel.includes("detail:[formatDwdWarningDirection(signal),ensembleHazardContext"),'Fragile Inline-Verkettung darf nicht zurückkehren.');
 assert.ok(!panel.includes("ensembleHazardDetail(signal,x,x.date,unit,warningEnsemble??undefined).filter"),'Der typsichere Hazard-Detail-Helfer liefert bereits einen String und darf nicht erneut als Array gefiltert werden.');
 
-assert.ok(panel.includes('hazards.filter(hazard=>Boolean(hazard.detail))')&&panel.includes('<EnsembleHazardContext key={row.date} hazards={row.hazards}/>'),'Vollständiger Kontext muss pro Vorhersagetag hinter einem gemeinsamen Disclosure erreichbar bleiben.');
-assert.ok(panel.includes('className="ensemble-hazard-context"')&&panel.includes('Unsicherheitskontext'),'Der kompakte Kontext benötigt einen benannten nativen Zugang.');
-assert.ok(!panel.includes('hazard.detail&&<InfoHint'),'Keine verschachtelte Hazard-Portal-Lebensdauer innerhalb der Detailkarte.');
+assert.ok(panel.includes('hazard.detail&&<InfoHint'));
 assert.ok(!panel.includes('hazard.detail&&<small>{hazard.detail}</small>'));
 assert.ok(css.includes('/* MID v0.9.84.49 · kompakte 14d-MID-Hinweise */'));
 assert.ok(css.includes('.ensemble-hazard-tooltip>.ensemble-hazard-compact-row'));

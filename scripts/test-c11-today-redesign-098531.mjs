@@ -14,7 +14,8 @@ for(const token of [
  'className="short-term-signature"',
  'className="short-term-matrix"',
  'className="short-term-strip"',
- 'id="short-term-selected-detail"'
+ 'id="short-term-selected-detail"',
+ 'DwdPrecipitationTypeDisclosure'
 ])assert.ok(shortTerm.includes(token),`Heute-Grundstruktur fehlt: ${token}`);
 for(const token of [
  '.short-term-forecast>.short-term-header',
@@ -32,5 +33,3 @@ for(const token of [
 assert.ok(styles.includes('Selected time is a low detail sheet'),'Zeitdetail muss bewusst als niedrige Detailtiefe umgesetzt sein.');
 assert.ok(styles.includes('one instrument, not two stacked cards'),'Wetterfaden und Zeitmatrix müssen als gemeinsames Instrument gestaltet sein.');
 console.log('MID-C11: Heute als durchgehende 24-h-Zeitachse, selektives Zeitdetail und mobile Safe-Area geprüft.');
-
-assert.ok(!shortTerm.includes('DwdPrecipitationTypeDisclosure'),'Ab jetzt zeigt gemäß Recode keinen separaten Originalbild-Mount.');

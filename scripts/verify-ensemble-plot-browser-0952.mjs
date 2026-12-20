@@ -9,7 +9,6 @@ import {dirname,join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createServer} from 'vite';
 import {midCssQaBrowserExecutable} from './lib/cssQaBrowserExecutable.mjs';
-import {verifyEnsembleDetailInteraction} from './lib/ensemble-detail-browser-qa.mjs';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const pkg=JSON.parse(readFileSync(join(root,'package.json'),'utf8'));
@@ -154,7 +153,7 @@ try{
    // Screenshots are evidence only, never a substitute for the geometric assertions.
    const suffix=width+'-'+theme+'-'+Math.round(fontScale*100)+'pct';
    await canvas.screenshot({path:join(evidenceDir,suffix+'.png'),animations:'disabled'});
-   const interaction={detail:await verifyEnsembleDetailInteraction({page,canvas,width,height,theme,fontScale,evidenceDir})};
+   const interaction={};
    if(theme==='light'&&fontScale===1&&width===1440){
     // Exercise the real MID desktop keyboard path, not a synthetic event handler.
     const tip=page.locator('[data-mid-desktop-ensemble-tooltip]');
@@ -180,7 +179,7 @@ try{
     await page.touchscreen.tap(surface.x+measure.plot.x+measure.plot.width/2,surface.y+measure.plot.y+measure.plot.height/2);
     const tip=page.locator('[data-mid-ensemble-tooltip]');
     await tip.waitFor({state:'visible',timeout:8000});
-    await tip.getByRole('button',{name:'Schließen',exact:true}).tap();await tip.waitFor({state:'hidden',timeout:8000});
+    await tip.tap();await tip.waitFor({state:'hidden',timeout:8000});
     interaction.touch=true;
    }
    assert.deepEqual(errors,[],'Browser JS/console errors after interaction');

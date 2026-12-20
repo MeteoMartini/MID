@@ -1,24 +1,12 @@
 import {createServer} from 'vite';
 import {execFileSync} from 'node:child_process';
 import {createRequire} from 'node:module';
-import {realpathSync,readFileSync,mkdirSync,writeFileSync} from 'node:fs';
+import {realpathSync,readFileSync,mkdirSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import assert from 'node:assert/strict';
-import {verifyProfileHitlayerInteraction,verifyProfileDetailReflow} from './lib/profile-hitlayer-browser-qa.mjs';
 const root=process.cwd(),cli=realpathSync(execFileSync('npm',['exec','--yes','--package=playwright@1.56.1','--','which','playwright'],{encoding:'utf8'}).trim());
 const {chromium}=createRequire(import.meta.url)(join(dirname(dirname(cli)),'playwright'));
 if(!process.env.MID_CHROMIUM_EXECUTABLE)execFileSync('node',[cli,'install','chromium'],{stdio:'inherit',timeout:240000});
-const accessibilityDirectory=process.env.MID_PROFILE_ACCESSIBILITY_QA_DIR??'/tmp/mid235-profile-accessibility';
-const accessibilityReport={normal:[],enlarged:[],failures:[]};
-async function recordReflow(page,{width,theme,design,scale=1}){
- const label=`${width}/${theme}/${design}/text-${scale}`;
- mkdirSync(accessibilityDirectory,{recursive:true});
- try{
-  const evidence=await verifyProfileDetailReflow({page,label,scale,...(scale!==1?{screenshotPath:join(accessibilityDirectory,`details-${width}-${theme}-${design}-${scale}.png`)}:{})});
-  accessibilityReport[scale===1?'normal':'enlarged'].push({width,theme,design,...evidence});
- }catch(error){accessibilityReport.failures.push({width,theme,design,scale,message:error.message,evidence:error.profileReflowEvidence??null});throw error}
- finally{writeFileSync(join(accessibilityDirectory,'report.json'),JSON.stringify(accessibilityReport,null,2)+'\n')}
-}
 const start=Date.UTC(2026,9,10,15),now=start+50*60000,base={temperature:15,apparent:14,humidity:65,dewPoint:8,pressure:1011,wind:4,gust:10,direction:270,cloud:75,lowCloud:30,midCloud:30,highCloud:20,visibility:30000,precipitation:0,rain:0,showers:0,snowfall:0,probability:0,code:3,isDay:true,sunshineDuration:0,uvIndex:1};
 const hours=Array.from({length:28},(_,i)=>({...base,epoch:start+i*3600000,time:new Date(start+i*3600000).toISOString()})),minutes=Array.from({length:12},(_,i)=>({...base,epoch:start+i*900000,time:new Date(start+i*900000).toISOString(),sunshineDuration:0,precipitation:i===10?.06:0,rain:i===10?.06:0,probability:i===10?66:0,code:i===10?61:3}));
 const weather={latitude:50.82,longitude:7.04,elevation:50,timezone:'Europe/Berlin',utc_offset_seconds:7200,current:{time:'2026-10-10T17:50',temperature_2m:15,apparent_temperature:14,relative_humidity_2m:65,dew_point_2m:8,pressure_msl:1011,wind_speed_10m:4,wind_gusts_10m:10,wind_direction_10m:270,cloud_cover:75,cloud_cover_low:30,precipitation:0,rain:0,showers:0,snowfall:0,visibility:30000,weather_code:3,is_day:1},daily:{time:['2026-10-10'],sunrise:['2026-10-10T07:45'],sunset:['2026-10-10T18:50']},hourly:{time:[]}},days=[{date:'2026-10-10',min:9,max:16,sunrise:'2026-10-10T07:45',sunset:'2026-10-10T18:50',precipitation:0,probability:0,code:3,wind:4,gust:10}];
@@ -58,49 +46,7 @@ try{
   if(width===390&&theme==='light'&&design==='next'&&mode==='band'){const directory=process.env.MID_SKYBAR_QA_DIR??'/tmp/mid230-skybar-browser';mkdirSync(directory,{recursive:true});await page.locator('.cockpit-weather-profile').screenshot({path:join(directory,'compact-profile.png')})}
   if(width===1536&&theme==='light'&&design==='next'&&mode==='band')await page.locator('.cockpit-weather-profile').screenshot({path:'/tmp/mid242-profile1536.png'});
   if(process.env.MID_PHASE_SCREENSHOT&&width===390&&theme==='dark'&&design==='next'&&mode==='band')await page.locator('[data-fourteen-development]').screenshot({path:process.env.MID_PHASE_SCREENSHOT});
-  if(mode==='band')await verifyProfileHitlayerInteraction({page,label:`${width}/${theme}/${design}/mouse`,detailedStepper:width===1440&&design==='next'});
-  if(mode==='band'&&(width===320||width===390))await recordReflow(page,{width,theme,design});
   await context.close();cases++;console.log(`Profile ${width}/${theme}/${design}/${mode} passed`);
  }
- // Keep the original desktop-input matrix above; these are additional, explicitly
- // counted touch profiles for the narrow hour-hitlayer regression.
- let touchCases=0;
- const touchWidths=process.env.MID_PROFILE_QA_WIDTH?[Number(process.env.MID_PROFILE_QA_WIDTH)]:[320,390];
- for(const width of touchWidths)for(const theme of ['light','dark'])for(const design of ['classic','next']){
-  const context=await browser.newContext({viewport:{width,height:width===844?390:1000},isMobile:true,hasTouch:true,serviceWorkers:'block'}),page=await context.newPage(),errors=[],externalRequests=[];
-  try{
-   page.on('pageerror',error=>errors.push(error.message));
-   await page.route('**/*',route=>{const url=new URL(route.request().url());if(url.hostname==='127.0.0.1'||url.hostname==='localhost'||url.protocol==='data:')return route.continue();externalRequests.push(url.origin);return route.abort('blockedbyclient')});
-   await page.addInitScript(()=>{localStorage.setItem('mid:current-metrics-open','0');localStorage.setItem('mid:forecastCockpit:profileLegendVisible','0')});
-   await page.goto(`http://127.0.0.1:${server.config.server.port}/__sky230?mode=band&theme=${theme}&design=${design}`);
-   await page.waitForSelector('.cockpit-meteogram-pro__hitlayer > button');
-   await page.evaluate(async()=>{await document.fonts.ready;await Promise.all(document.getAnimations().filter(animation=>animation.effect?.getComputedTiming().iterations!==Infinity).map(animation=>animation.finished.catch(()=>{})))});
-   await verifyProfileHitlayerInteraction({page,label:`${width}/${theme}/${design}/touch`,touch:true,detailedStepper:design==='next'});
-   assert.deepEqual(errors,[],`${width}/${theme}/${design}: touch profile runtime`);
-   assert.deepEqual(externalRequests,[],`${width}/${theme}/${design}: fixture must not request external data`);
-   touchCases++;
-  }finally{await context.close()}
- }
- // Keep all 64 desktop-input and eight touch profiles unchanged. Reuse four
- // narrow Next fixture pages for eight additional 150%/200% text states. Normal
- // text is already measured in the existing narrow Classic/Next band profiles.
- let enlargedTextCases=0;
- const textWidths=process.env.MID_PROFILE_QA_WIDTH?[Number(process.env.MID_PROFILE_QA_WIDTH)].filter(width=>width===320||width===390):[320,390];
- for(const width of textWidths)for(const theme of ['light','dark']){
-  const context=await browser.newContext({viewport:{width,height:1000},serviceWorkers:'block'}),page=await context.newPage(),errors=[],externalRequests=[];
-  try{
-   page.on('pageerror',error=>errors.push(error.message));
-   await page.route('**/*',route=>{const url=new URL(route.request().url());if(url.hostname==='127.0.0.1'||url.hostname==='localhost'||url.protocol==='data:')return route.continue();externalRequests.push(url.origin);return route.abort('blockedbyclient')});
-   await page.addInitScript(()=>{localStorage.setItem('mid:current-metrics-open','0');localStorage.setItem('mid:forecastCockpit:profileLegendVisible','0')});
-   await page.goto(`http://127.0.0.1:${server.config.server.port}/__sky230?mode=band&theme=${theme}&design=next`);
-   await page.waitForSelector('.cockpit-meteogram-pro__hitlayer > button');
-   await page.evaluate(async()=>{await document.fonts.ready;await Promise.all(document.getAnimations().filter(animation=>animation.effect?.getComputedTiming().iterations!==Infinity).map(animation=>animation.finished.catch(()=>{})))});
-   for(const scale of [1.5,2]){await recordReflow(page,{width,theme,design:'next',scale});enlargedTextCases++}
-   assert.deepEqual(errors,[],`${width}/${theme}: enlarged-text runtime`);
-   assert.deepEqual(externalRequests,[],`${width}/${theme}: text fixture must not request external data`);
-  }finally{await context.close()}
- }
- console.log(`MID235 profile details: ${accessibilityReport.normal.length} existing normal-text profiles and ${enlargedTextCases} additional measured 150%/200% text states; actual dt/dd and temperature groups, header, local clipping and unchanged text.`);
- console.log(`MID235 hour hitlayer: ${touchCases} additional touch profiles; ordinary centers and painted columns, native Home/End, existing hour steppers and ordinary toolbar targets.`);
  console.log(`MID235 browser: ${cases} Current/Today cases; configured viewports including wide desktop and landscape, light/dark, Classic/Next, band/squares; real 15-minute light rain, shared descriptions and no overflow.`);
 }finally{await browser.close();await server.close()}

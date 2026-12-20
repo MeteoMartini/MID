@@ -1,5 +1,3 @@
-import {verifyUnifiedForecastContract} from './qa/verifyUnifiedForecastContract.mjs';
-verifyUnifiedForecastContract();
 import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 
@@ -36,15 +34,19 @@ for(const token of [
  'ecmwfTemperatureColor,ecmwfTemperatureTone,hourlyTemperatureTone',
  'climate={climate}',
  'hourlyDetail={cockpitDetails?.sevenDay}',
+ 'className="cockpit-day-hourly-cue"',
+ 'className="cockpit-day-hourly-accordion mid-forecast-row-detail"',
+ 'Stündlicher Tagesverlauf',
  'compactGustLabel(day.gust,unit)',
  "minTone=parameterTemperatureTone(day.min,'min'),maxTone=parameterTemperatureTone(day.max,'max')",
- 'horizon={14}',
+ 'Tmin blau · Tmax rot',
+ 'minTone=ecmwfTemperatureTone(item.bestMin),maxTone=ecmwfTemperatureTone(item.bestMax)',
  "ensembleAnalysis={cockpitDetails?.fourteenDay}"
 ])need('Cockpit',cockpit,token);
 forbid('Cockpit',cockpit,"activeHorizon==='fourteen-day'?cockpitDetails?.fourteenDay:undefined");
 forbid('Cockpit',cockpit,'<AnalysisReveal');
 forbid('Cockpit',cockpit,'setAnalysisOpen');
-if(cockpit.split('ensembleAnalysis={cockpitDetails?.fourteenDay}').length!==2)failures.push('Cockpit single Ensemble owner: genau eine Ensemble-Primärfläche erwartet');
+if(cockpit.split('data-mid-fourteen-ensemble-primary="true"').length!==2)failures.push('Cockpit single Ensemble owner: genau eine Ensemble-Primärfläche erwartet');
 forbid('Cockpit',cockpit,"dailyTemperatureTone(day.max,climateDay?.maxMean,'max')");
 forbid('Cockpit',cockpit,"dailyTemperatureTone(day.min,climateDay?.minMean,'min')");
 forbid('Cockpit',cockpit,'details:{shortTerm?:ReactNode;sevenDay?:ReactNode;fourteenDay?:ReactNode}');

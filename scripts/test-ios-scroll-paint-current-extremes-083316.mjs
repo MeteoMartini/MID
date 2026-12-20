@@ -1,4 +1,3 @@
-import {inlineRadarEvidenceDependencies} from './lib/radarEvidenceRegression.mjs';
 import assert from 'node:assert/strict';
 import fs,{readFileSync} from 'node:fs';
 import os from 'node:os';
@@ -49,7 +48,7 @@ if(app.includes('activationTimer=')||app.includes('requestIdle(run,{timeout:260}
 if(failures.length){console.error('MID v0.8.33.16 iOS-Scroll-/Temperaturprüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 
 const require=createRequire(import.meta.url);const ts=require('typescript-strada')
-const executable=inlineUtciRegressionStub(inlineSunshineDurationContract(inlineRadarEvidenceDependencies(fusion)))
+const executable=inlineUtciRegressionStub(inlineSunshineDurationContract(fusion))
  .replace("import {fetchWorkerJson} from './workerClient';","const fetchWorkerJson=async()=>{throw new Error('not used')};")
  .replace("import {reconcileForecastPrecipitation} from './precipitation';",`const reconcileForecastPrecipitation=input=>({precipitation:Math.max(0,Number(input.precipitation)||0),rain:Math.max(0,Number(input.rain)||0),showers:Math.max(0,Number(input.showers)||0),snowfall:Math.max(0,Number(input.snowfall)||0),probability:Math.max(0,Math.min(100,Number(input.probability)||0)),code:Math.round(Number(input.code)||0),traceSuppressed:false});`)
  .replace("import {precipitationPresentationHours} from './precipitationIntervals';","const precipitationPresentationHours=hours=>hours;")

@@ -1,5 +1,3 @@
-import {buildSync} from 'esbuild';
-import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createRequire} from 'node:module';
@@ -54,17 +52,20 @@ if(React&&renderToStaticMarkup){
 console.log('Robust multi-parameter ensemble confidence, data quality separation, lead normalization and local skill shrinkage passed.');
 
 // Provider parser: only full local-day parameter series may qualify.
-const parserBundle=buildSync({stdin:{contents:fs.readFileSync(new URL('../src/weather.ts',import.meta.url),'utf8')+'\nexport {parseModelMembers};',resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),loader:'ts'},bundle:true,platform:'node',format:'esm',write:false,logLevel:'silent'}).outputFiles[0].text;
-const {parseModelMembers:parse}=await import('data:text/javascript;base64,'+Buffer.from(parserBundle).toString('base64'));
+const parserSource=fs.readFileSync(new URL('../src/weather-src/30-ensemble-climate-hazards.tsfrag',import.meta.url),'utf8');
+const ast=ts.createSourceFile('weather.ts',parserSource,ts.ScriptTarget.Latest,true);
+const parserText=ast.statements.find(s=>s.name?.text==='parseModelMembers').getText(ast);
+const parserCode=ts.transpileModule(parserText,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
+const parse=new Function('n','clampNumber','weatherDaylightSeconds','localIsoEpoch','providerIsoEpoch','providerPresentationTime',parserCode+';return parseModelMembers')(v=>typeof v==='number'?v:NaN,(v,a,b)=>Math.min(b,Math.max(a,v)),()=>43200,v=>Date.parse(v+'Z'),v=>Date.parse(v+'Z'),v=>v);
 const hourly={time:Array.from({length:48},(_,i)=>new Date(Date.parse(date+'T00:00Z')+i*3600000).toISOString().slice(0,16))};
 for(const [key,value] of [['temperature_2m',20],['precipitation',0],['wind_speed_10m',10],['wind_gusts_10m',20],['sunshine_duration',900]])hourly[key]=Array(48).fill(value);
 hourly.precipitation[0]=70;hourly.precipitation[24]=9;
-const bounded=parse({hourly,timezone:'UTC',utc_offset_seconds:0},{id:'test'}).members.get('_control');
+const bounded=parse({hourly},{id:'test'}).members.get('_control');
 assert.equal(bounded[0].precipitation,9,'Midnight sum belongs to the preceding day, excluding the starting midnight');
 assert.equal(bounded[1].complete.precipitation,false,'Last missing midnight prevents full-day rain evidence');
 assert.equal(bounded[0].complete.wind,true);
 hourly.wind_gusts_10m[8]=null;
-const incomplete=parse({hourly,timezone:'UTC',utc_offset_seconds:0},{id:'test'}).members.get('_control')[0];assert.equal(incomplete.complete.wind,false);assert.equal(incomplete.complete.temperature,true);
+const incomplete=parse({hourly},{id:'test'}).members.get('_control')[0];assert.equal(incomplete.complete.wind,false);assert.equal(incomplete.complete.temperature,true);
 for(const key of Object.keys(hourly))hourly[key].splice(5,1);
-assert.equal(parse({hourly,timezone:'UTC',utc_offset_seconds:0},{id:'test'}).members.get('_control')[0].complete.temperature,false,'Missing whole hour cannot qualify as complete 24h day');
+assert.equal(parse({hourly},{id:'test'}).members.get('_control')[0].complete.temperature,false,'Missing whole hour cannot qualify as complete 24h day');
 console.log('Native daily coverage excludes missing gusts and missing whole timestamps.');

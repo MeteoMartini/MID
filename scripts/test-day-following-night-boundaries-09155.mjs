@@ -21,8 +21,8 @@ const [periodSource,weatherSource,appSource,sevenDaySource,cockpitSource,regimeS
 ]);
 
 // Bind the actual canonical imports; adding a calendar helper must not invalidate shared day/night ownership.
-for(const [area,source] of [['App',appSource],['Shared forecast',await readFile(new URL('src/design-recoding/forecastModel.ts',root),'utf8')]]){
- const ast=ts.createSourceFile(area+'.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX),bindings=ast.statements.filter(node=>ts.isImportDeclaration(node)&&['./forecastPeriods','../forecastPeriods'].includes(node.moduleSpecifier.text)).flatMap(node=>node.importClause?.namedBindings&&ts.isNamedImports(node.importClause.namedBindings)?node.importClause.namedBindings.elements.map(item=>item.propertyName?.text??item.name.text):[]);
+for(const [area,source] of [['App',appSource],['Cockpit',cockpitSource]]){
+ const ast=ts.createSourceFile(area+'.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX),bindings=ast.statements.filter(node=>ts.isImportDeclaration(node)&&node.moduleSpecifier.text==='./forecastPeriods').flatMap(node=>node.importClause?.namedBindings&&ts.isNamedImports(node.importClause.namedBindings)?node.importClause.namedBindings.elements.map(item=>item.propertyName?.text??item.name.text):[]);
  for(const name of ['dayPeriodHoursForDate','followingNightHoursForDate'])assert.ok(bindings.includes(name),`${area}: canonical ${name} import missing`);
 }
 

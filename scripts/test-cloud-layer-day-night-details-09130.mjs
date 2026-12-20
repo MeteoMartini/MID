@@ -59,10 +59,12 @@ for(const token of [
  "detailResolution==='3h'?'Dreistündliches':'Stündliches'"
 ])need('Tages-/Nachtansicht und Details',app,token);
 
-const sharedModel=await readFile(new URL('../src/design-recoding/forecastModel.ts',import.meta.url),'utf8');
-const sharedWorkspace=await readFile(new URL('../src/design-recoding/ForecastWorkspace.tsx',import.meta.url),'utf8');
-for(const token of ['periodWeatherVisual(dayPeriodHoursForDate','periodWeatherVisual(followingNightHoursForDate'])need('Gemeinsame Tag-/Nacht-Daten',sharedModel,token);
-for(const token of ['row.dayVisual','row.nightVisual.available','day={false}','WeatherPictogram'])need('Gemeinsame Tag-/Nacht-Anzeige',sharedWorkspace,token);
+for(const token of [
+ 'className="cockpit-day-weather-pair"',
+ 'className="cockpit-day-night-icon"',
+ 'midCloud={dayVisual.midCloud}',
+ 'highCloud={nightVisual.highCloud}'
+])need('Cockpit-Tag/Nacht',cockpit,token);
 
 for(const token of [
  'midCloud?:number;',

@@ -1,4 +1,3 @@
-import {inlineRadarEvidenceDependencies} from './lib/radarEvidenceRegression.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -31,7 +30,7 @@ assert.ok(hxSource.includes("meta.product!=='hx'"),'HX-Grenzprüfung muss auf da
 }
 
 const require=createRequire(import.meta.url);const ts=require('typescript-strada')
-const executable=inlineRadarEvidenceDependencies(coverageSource)
+const executable=coverageSource
  .replace("import type {RadarNowcast,RadarNowcastFrame} from './weather';",'')+'\n'+calibrationSource
  .replace("import type {RadarNowcast,RadarNowcastFrame} from './weather';",'')
  .replace("import type {DwdRsCalibration} from './DwdRsSource';",'')

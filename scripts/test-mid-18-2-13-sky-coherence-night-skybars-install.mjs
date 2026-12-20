@@ -1,5 +1,3 @@
-import {verifyUnifiedForecastContract} from './qa/verifyUnifiedForecastContract.mjs';
-verifyUnifiedForecastContract();
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
@@ -58,8 +56,8 @@ assert.ok(cockpit.includes('daySkybarTimelinePositions(dayHours,left,right,width
 assert.ok(!cockpit.includes('daySkyBarSource.slice(0,24)'),'7-Tage-Skybars dürfen 25-Stunden-Tage nicht auf 24 Stunden beschneiden.');
 assert.ok(!cockpit.includes("filter(hour=>hour.time.startsWith(item.date)).slice(0,24)"),'14-Tage-Skybars dürfen 25-Stunden-Tage nicht auf 24 Stunden beschneiden.');
 assert.ok(cockpit.includes('solarTimelineWindow(start,end,{latitude:location.latitude,longitude:location.longitude,elevation:location.elevation,timezone}'),'Tages-Skybar muss die zentrale Solar-Geometrie und den Standort verwenden.');
-assert.ok(cockpit.includes('<CockpitSkybarNightBandsSvg bands={bands} height={16}/>'),'7-Tage-Skybar muss den Nachtlayer rendern.');
-assert.ok(cockpit.includes('<CockpitSkybarNightBandsSvg bands={bands} height={16}/>'),'14-Tage-Skybar muss den Nachtlayer rendern.');
+assert.ok(cockpit.includes('<CockpitSkybarNightBandsSvg bands={daySkyBarNightBands} height={16}/>'),'7-Tage-Skybar muss den Nachtlayer rendern.');
+assert.ok(cockpit.includes('<CockpitSkybarNightBandsSvg bands={daySkyBarNightBands} height={14}/>'),'14-Tage-Skybar muss den Nachtlayer rendern.');
 assert.ok(cockpit.includes("skybarDisplayMode==='squares'?<SkyBarHourCellsSvg"),'Band/Squares müssen dieselbe Nachtgeometrie teilen.');
 
 // Der Tageszeit-Helfer importiert Zeit-/Kalenderfunktionen; im isolierten VM-Transform bliebe require() ungelöst.
@@ -79,7 +77,7 @@ assert.ok(springPositions.every((value,index)=>index===0||value>springPositions[
 assert.ok(autumnPositions.every((value,index)=>index===0||value>autumnPositions[index-1]),'25-Stunden-Zeitachse muss die wiederholte lokale Stunde als getrenntes Intervall erhalten.');
 assert.equal(new Set(autumnPositions.map(value=>value.toFixed(6))).size,25,'25-Stunden-Tag darf keine zwei Stunden auf dieselbe Position kollabieren.');
 
-assert.equal((cockpit.match(/data-mid-skybar="forecast-day"/g)||[]).length,1,'7d day-card Skybar-Vertrag darf nicht dupliziert werden.');
-assert.equal((cockpit.match(/data-mid-skybar="forecast-day"/g)||[]).length,1,'14d Skybar-Vertrag darf nicht dupliziert werden.');
+assert.equal((cockpit.match(/data-mid-skybar="day-card"/g)||[]).length,1,'7d day-card Skybar-Vertrag darf nicht dupliziert werden.');
+assert.equal((cockpit.match(/data-mid-skybar="fourteen-row"/g)||[]).length,1,'14d Skybar-Vertrag darf nicht dupliziert werden.');
 
 console.log('MID 18.2.13: PWA-Map-Fokus, SYNOP-Codegrenze, Sky-Kohärenz und DST-sichere Nacht-Skybars geschützt.');

@@ -10,7 +10,7 @@ const repoRoot=fileURLToPath(new URL('../../',import.meta.url));
 const owners={
  'src/App.tsx':'return <div className="navigation-bottom-tabs"/>;',
  'src/MountainWeather.tsx':'return <section className="card mountain-ski"/>;',
- 'src/ForecastCockpit.tsx':'<ForecastWorkspace days={projectedDays} renderDayStrip={date=><ForecastDaySky/>}/>',
+ 'src/ForecastCockpit.tsx':'<div className="cockpit-fourteen-grid"/><article className={`cockpit-fourteen-card mid-forecast-row`}/>',
 };
 const css=[
  "html[data-mid-design='next'] .cockpit-fourteen-grid{display:grid!important}",

@@ -1,5 +1,3 @@
-import {verifyUnifiedForecastContract} from './qa/verifyUnifiedForecastContract.mjs';
-verifyUnifiedForecastContract();
 import {readPresentationEntrySources} from './lib/presentationEntrySources.mjs';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
@@ -16,8 +14,16 @@ const [main,styles,rowStyles,cockpit,publicChangelog,packageJson,app]=await Prom
 const releaseVersion=JSON.parse(packageJson).version;
 
 assert.ok(main.includes("import './midC11TodayRedesign.css';\nimport './midC12ForecastRedesign.css';"),'C12 muss nach dem Heute-Redesign geladen werden.');
-// Both original horizon surfaces are replaced by the one common source owner.
-
+for(const token of [
+ 'className="cockpit-seven-grid mid-we-seven-expanded-detail"',
+ 'expandedDayContent={expandedDayContent}',
+ 'className={`cockpit-day mid-forecast-row regime-${regime}',
+ 'className="cockpit-day-hourly-accordion mid-forecast-row-detail"',
+ 'className="cockpit-fourteen-grid"',
+ 'className={`cockpit-fourteen-card mid-forecast-row regime-${item.regime}',
+ 'className="cockpit-focus-card fourteen mid-forecast-row-detail compact"',
+ 'data-cockpit-horizontal-scroll="true"'
+])assert.ok(cockpit.includes(token),`Vorhersage-Grundstruktur fehlt: ${token}`);
 
 for(const token of [
  '.forecast-cockpit.modern-workspace',
