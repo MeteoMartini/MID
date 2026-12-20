@@ -9,7 +9,7 @@ import {cssCandidateOwnerEvidence} from '../../scripts/lib/cssCandidateOwnerEvid
 const repoRoot=fileURLToPath(new URL('../../',import.meta.url));
 const owners={
  'src/App.tsx':'return <div className="navigation-bottom-tabs"/>;',
- 'src/MountainWeather.tsx':'return <section className="card mountain-ski"/>;',
+ 'src/MountainWeather.tsx':'return <WorkspaceSurface className="mountain-ski"/>;',
  'src/ForecastCockpit.tsx':'<ForecastWorkspace days={projectedDays} renderDayStrip={date=><ForecastDaySky/>}/>',
 };
 const css=[

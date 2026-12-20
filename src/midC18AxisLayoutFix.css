@@ -1,15 +1,4 @@
 /* MID v0.9.85.58 · Zeitachsen, synchronisierte Kurzfrist und lesbare 7-Tage-Karten */
-
-html[data-mid-design='next'] .hero.current-compact .current-weather-thread{
-  place-items:stretch!important;
-  align-content:center!important;
-  grid-template-rows:auto minmax(58px,72px) auto 18px!important;
-  gap:3px!important;
-}
-html[data-mid-design='next'] .hero.current-compact .current-weather-thread .mid-weather-thread{
-  width:100%!important;
-  height:64px!important;
-}
 html[data-mid-design='next'] .mid-weather-thread-grid line{
   stroke:color-mix(in srgb,var(--text) 12%,transparent)!important;
   stroke-width:.55!important;
@@ -20,61 +9,6 @@ html[data-mid-design='next'] .mid-weather-thread-guide{
   stroke-dasharray:2.4 2.4!important;
   stroke-width:.7!important;
   vector-effect:non-scaling-stroke!important;
-}
-html[data-mid-design='next'] .hero.current-compact .current-weather-thread-axis{
-  position:relative!important;
-  display:grid!important;
-  grid-template-columns:repeat(3,minmax(0,1fr))!important;
-  width:100%!important;
-  margin:0!important;
-  padding:5px 0 0!important;
-  border-top:1px solid color-mix(in srgb,var(--text) 11%,transparent)!important;
-}
-html[data-mid-design='next'] .hero.current-compact .current-weather-thread-axis>span{
-  position:relative!important;
-  display:flex!important;
-  align-items:baseline!important;
-  gap:4px!important;
-  min-width:0!important;
-  color:var(--muted)!important;
-  font-variant-numeric:tabular-nums!important;
-}
-html[data-mid-design='next'] .hero.current-compact .current-weather-thread-axis>span::before{
-  content:""!important;
-  position:absolute!important;
-  top:-6px!important;
-  width:1px!important;
-  height:5px!important;
-  background:color-mix(in srgb,var(--text) 18%,transparent)!important;
-}
-html[data-mid-design='next'] .hero.current-compact .current-weather-thread-axis>span:first-child{justify-content:flex-start!important}
-html[data-mid-design='next'] .hero.current-compact .current-weather-thread-axis>span:first-child::before{left:0!important}
-html[data-mid-design='next'] .hero.current-compact .current-weather-thread-axis>span:nth-child(2){justify-content:center!important}
-html[data-mid-design='next'] .hero.current-compact .current-weather-thread-axis>span:nth-child(2)::before{left:50%!important}
-html[data-mid-design='next'] .hero.current-compact .current-weather-thread-axis>span:last-child{justify-content:flex-end!important}
-html[data-mid-design='next'] .hero.current-compact .current-weather-thread-axis>span:last-child::before{right:0!important}
-html[data-mid-design='next'] .hero.current-compact .current-weather-thread-axis small{
-  color:var(--muted)!important;
-  font-size:8px!important;
-  line-height:1!important;
-  white-space:nowrap!important;
-}
-html[data-mid-design='next'] .hero.current-compact .current-weather-thread-axis b{
-  color:var(--text)!important;
-  font-size:9px!important;
-  line-height:1!important;
-  white-space:nowrap!important;
-}
-html[data-mid-design='next'] .hero.current-compact .current-weather-thread-sky{
-  width:100%!important;
-  height:18px!important;
-  min-height:18px!important;
-  margin:0!important;
-}
-html[data-mid-design='next'] .hero.current-compact .current-weather-thread-sky>svg{
-  width:100%!important;
-  height:16px!important;
-  max-height:16px!important;
 }
 
 /* 90 Minuten: Wetterstreifen, Achse und Zeitfelder teilen exakt denselben horizontalen Scroll-/Rasterraum. */

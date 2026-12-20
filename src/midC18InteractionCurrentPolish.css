@@ -63,51 +63,9 @@
 }
 
 /* Tmin/Tmax use the same value-based ECMWF temperature palette as the thread. */
-html[data-mid-design='next'] .hero.current-compact .hero-day-range-values>.min,
-html[data-mid-design='next'] .hero.current-compact .hero-day-range-values>.max{
- border-color:color-mix(in srgb,var(--mid-current-range-tone,var(--param-temperature-mean)) 44%,var(--mid-surface-line))!important;
- background:color-mix(in srgb,var(--mid-current-range-tone,var(--param-temperature-mean)) 11%,var(--mid-surface-base))!important;
-}
-html[data-mid-design='next'] .hero.current-compact .hero-day-range-values>.min b,
-html[data-mid-design='next'] .hero.current-compact .hero-day-range-values>.max b{
- color:var(--mid-current-range-tone,var(--text))!important;
-}
 
 /* Modernised, still meteorological: clearer grid, stronger ECMWF line and a low-opacity
    area using the same value-based colours. No smoothing or temporal resampling is added. */
-html[data-mid-design='next'] .hero.current-compact .current-weather-thread .mid-weather-thread{
- height:86px!important;
- border-radius:12px!important;
- background:linear-gradient(180deg,color-mix(in srgb,var(--mid-surface-raised) 56%,transparent),color-mix(in srgb,var(--mid-surface-base) 16%,transparent))!important;
-}
-html[data-mid-design='next'] .hero.current-compact .current-weather-thread .mid-weather-thread-grid line{
- stroke:color-mix(in srgb,var(--text) 13%,transparent)!important;
- stroke-width:.62!important;
- opacity:.88!important;
-}
-html[data-mid-design='next'] .hero.current-compact .current-weather-thread .mid-weather-thread-guide{
- stroke:color-mix(in srgb,var(--text) 24%,transparent)!important;
- stroke-width:.72!important;
- stroke-dasharray:2.4 2.4!important;
- vector-effect:non-scaling-stroke!important;
-}
-html[data-mid-design='next'] .hero.current-compact .current-weather-thread .mid-weather-thread-temperature-area{
- stroke:none!important;
- pointer-events:none!important;
-}
-html[data-mid-design='next'] .hero.current-compact .mid-weather-thread-temperature-ecmwf line{
- stroke-width:2.85!important;
- stroke-linecap:round!important;
- vector-effect:non-scaling-stroke!important;
-}
-html[data-mid-design='next'] .hero.current-compact .mid-weather-thread-temperature-ecmwf{
- filter:drop-shadow(0 1.5px 1.5px color-mix(in srgb,var(--text) 15%,transparent))!important;
-}
-@media(max-width:620px){
- html[data-mid-design='next'] .hero.current-compact .current-weather-thread .mid-weather-thread{
-  height:76px!important;
- }
-}
 @media(prefers-reduced-motion:reduce){
  html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{
   transition:none!important;

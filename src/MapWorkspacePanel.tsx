@@ -1,3 +1,4 @@
+import {WorkspaceSurface} from './design-recoding/Workspace';
 import type {SurroundingsBounds} from './CurrentSurroundings';
 import {ModuleLoadingState} from './ModuleLoadingState';
 import {lazy,memo,Suspense,useEffect,useState} from 'react';
@@ -35,8 +36,8 @@ export default function MapWorkspacePanel(props:MapWorkspacePanelProps){
   return()=>window.removeEventListener('mid:map-workspace-view',handleChange);
  },[]);
 
- return <section className={`map-workspace-shell${props.focusMode?' focus':''}`} aria-label="Kartenarbeitsbereich">
+ return <WorkspaceSurface kind="map" className={`map-workspace-shell${props.focusMode?' focus':''}`} aria-label="Kartenarbeitsbereich">
   <Suspense fallback={<LoadingMapPanel/>}><MemoLazyUnifiedWeatherMap {...props} requestedProductId={requestedProductId}/></Suspense>
   <GeoSphereIncaNowcast lat={props.lat} lon={props.lon} timezone={props.timezone}/>
- </section>
+ </WorkspaceSurface>
 }

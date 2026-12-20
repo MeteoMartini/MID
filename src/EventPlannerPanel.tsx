@@ -1,3 +1,4 @@
+import {WorkspaceSurface,WorkspaceHeader} from './design-recoding/Workspace';
 import {formatForecastAmount} from './forecastAmountFormat';
 import {ForecastAmountValue} from './ForecastAmountValue';
 import {useEffect,useMemo,useRef,useState,type FormEvent} from 'react'
@@ -330,8 +331,8 @@ export default function EventPlannerPanel({initialLocation,advancedMode,unit,can
  const detailExpired=Boolean(currentSavedRecord&&isEventCenterRecordExpired(currentSavedRecord,eventClock))
  const renderedFlightHazards=normalizeEventFlightHazardSummary(plan?.summary.flightHazards)
 
- return <section className="event-planner">
-  <header className="event-planner-head"><div><span>EVENTPLANER</span><h4>Events & Aktivitäten</h4><p>Termin anlegen, Wetterlage erfassen und relevante Hinweise schnell abrufen.</p></div><div className="event-head-actions"><span className="travel-climate-badge">{forecastWindowHint}</span><AppInfoHint label="Informationen zum Eventplaner" width={390}><strong>Eventplaner</strong><p>MID verwendet dieselben plausibilisierten Wetterpfade, Einheiten und Qualitätsregeln wie die übrige App. Gespeicherte Events werden nur bei relevanten Wetteränderungen hervorgehoben; ein neuer Modelllauf allein erzeugt keine Warnmarkierung.</p><p>Event-Favoriten sind vollständig unabhängig von den normalen Ortsfavoriten. Derselbe Ort kann gleichzeitig Ortsfavorit und Event-Favorit sein; das Ändern des einen Status verändert den anderen nicht.</p><p>Flugwetter-Hazards sind automatisierte MID-Diagnosen und keine amtliche Flugwetterberatung.</p></AppInfoHint></div></header>
+ return <WorkspaceSurface className="event-planner" kind="planner">
+  <WorkspaceHeader eyebrow="Eventplanung" title="Events & Aktivitäten" description="Termin wählen, die Wetterlage prüfen und begründete Hinweise für deine Aktivität erhalten." actions={<div className="event-head-actions"><span className="travel-climate-badge">{forecastWindowHint}</span><AppInfoHint label="Informationen zum Eventplaner" width={390}><strong>Eventplaner</strong><p>MID verwendet dieselben plausibilisierten Wetterpfade, Einheiten und Qualitätsregeln wie die übrige App. Gespeicherte Events werden nur bei relevanten Wetteränderungen hervorgehoben; ein neuer Modelllauf allein erzeugt keine Warnmarkierung.</p><p>Event-Favoriten sind vollständig unabhängig von den normalen Ortsfavoriten. Derselbe Ort kann gleichzeitig Ortsfavorit und Event-Favorit sein; das Ändern des einen Status verändert den anderen nicht.</p><p>Flugwetter-Hazards sind automatisierte MID-Diagnosen und keine amtliche Flugwetterberatung.</p></AppInfoHint></div>}/>
 
   <nav className="event-workspace-nav" aria-label="Eventplaner-Bereiche">
    <button type="button" className={workspaceView==='overview'?'active':''} onClick={()=>setWorkspaceView('overview')}><span>Übersicht</span><small>{savedEvents.length} gespeichert</small></button>
@@ -416,5 +417,5 @@ export default function EventPlannerPanel({initialLocation,advancedMode,unit,can
     </div>
    </MidDisclosure>
   </section>}
- </section>
+ </WorkspaceSurface>
 }

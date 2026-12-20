@@ -1151,8 +1151,6 @@ html[data-mid-density="comfortable"]{
     line-height:1.18!important;
   }
 }
-@media(max-width:360px){
-}
 
 /* MID v0.9.41.3 · mobile Temperatur-Ensemble-Metazeilen rechtsbündig und kollisionsfrei */
 @media(max-width:620px){
@@ -2295,7 +2293,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* MID v0.9.65.4 · Compact-Kopfbereich und responsive, nach Tagen gruppierte Warnkarte. */
 main>.place>.place-nowcards{display:none!important}
 .place{padding-top:15px;padding-bottom:10px}
-.hero.current-compact{display:grid!important;grid-template-columns:minmax(245px,.82fr) minmax(340px,1.18fr);align-items:stretch;gap:10px;min-height:0;padding:11px;border-radius:22px;overflow:visible}
 .current-weather-overview{position:relative;display:grid!important;grid-template-columns:72px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;align-items:center;gap:5px 12px;min-width:0;padding:12px 13px;border:1px solid color-mix(in srgb,var(--accent) 18%,var(--border));border-radius:16px;background:linear-gradient(140deg,color-mix(in srgb,var(--primary) 9%,var(--surface)),color-mix(in srgb,var(--surface) 94%,transparent));font-size:inherit!important;text-align:left!important}
 .current-weather-overview>.current-weather-icon{grid-column:1;grid-row:1;font-size:58px;line-height:1;text-align:center}
 .current-weather-overview>.current-weather-icon>.mid-weather-pictogram{width:1em;height:1em}
@@ -2304,24 +2301,14 @@ main>.place>.place-nowcards{display:none!important}
 .current-weather-overview>article>strong{font-size:clamp(44px,5.4vw,67px);line-height:.88}
 .current-weather-overview>article>b{font-size:13px;line-height:1.15}
 .current-weather-overview>article>small{font-size:9px;line-height:1.3}
-.hero.current-compact .current-weather-overview>.hero-day-range{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:auto 1fr auto 1px auto;align-items:center;gap:6px;min-width:0;padding:6px 8px;border:1px solid color-mix(in srgb,var(--border) 82%,var(--accent));border-radius:11px;background:color-mix(in srgb,var(--surface) 82%,transparent);font-size:9px;font-style:normal;backdrop-filter:none}
-.hero.current-compact .hero-day-range>em{color:var(--muted);font-size:7px;font-style:normal;font-weight:850;letter-spacing:.08em;text-transform:uppercase}
-.hero.current-compact .hero-day-range>span{display:flex;align-items:baseline;justify-content:center;gap:3px;min-width:0}
-.hero.current-compact .hero-day-range small{color:var(--muted);font-size:7px}.hero.current-compact .hero-day-range b{font-size:15px}.hero.current-compact .hero-day-range>i{width:1px;height:18px;background:var(--border)}
-.hero.current-compact>.current-nowcards{display:grid!important;grid-template-columns:1fr;align-content:start;gap:6px;width:auto;min-width:0}
-.hero.current-compact .current-nowcards aside{grid-column:auto;display:grid;align-content:start;min-width:0;max-width:none;padding:10px 11px;border-radius:14px;text-align:left}
 .current-nowcard-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
-.current-nowcard-heading>span{display:grid;grid-template-columns:auto auto;align-items:baseline;gap:5px;min-width:0}.current-nowcard-heading>span>small{color:var(--muted);font-size:8px;font-weight:850;letter-spacing:.03em}.hero.current-compact .current-nowcard-heading>span>strong{margin:0;font-size:25px;line-height:1}.current-nowcard-heading>.mode-info{flex:0 0 auto}
-.hero.current-compact .current-precip-panel>span{margin-top:4px;font-size:10px;line-height:1.28}.hero.current-compact .current-precip-panel>em{margin-top:5px;font-size:7.5px;line-height:1.25}
-.hero.current-compact .radar-nowcast-strip{margin-top:7px;padding:7px 7px 5px}.hero.current-compact .radar-nowcast-track{height:48px}
+.current-nowcard-heading>span{display:grid;grid-template-columns:auto auto;align-items:baseline;gap:5px;min-width:0}.current-nowcard-heading>span>small{color:var(--muted);font-size:8px;font-weight:850;letter-spacing:.03em}.current-nowcard-heading>.mode-info{flex:0 0 auto}
 .local-now-disclosure{min-width:0;overflow:hidden;border:1px solid var(--border);border-radius:13px;background:color-mix(in srgb,var(--surface) 88%,transparent)}
 .local-now-disclosure>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px;min-height:42px;padding:7px 9px;list-style:none;cursor:pointer}.local-now-disclosure>summary::-webkit-details-marker{display:none}.local-now-disclosure>summary::marker{content:""}
 .local-now-disclosure>summary>span{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1px 6px;min-width:0}.local-now-disclosure>summary small{grid-column:1;color:var(--muted);font-size:7px;font-weight:850;letter-spacing:.06em;text-transform:uppercase}.local-now-disclosure>summary strong{grid-column:1;min-width:0;color:var(--text);font-size:10px;line-height:1.2;overflow-wrap:anywhere;white-space:normal}.local-now-disclosure>summary em{grid-column:2;grid-row:1/3;align-self:center;padding:3px 5px;border-radius:999px;background:color-mix(in srgb,currentColor 10%,transparent);font-size:6.5px;font-style:normal;font-weight:850;white-space:nowrap}.local-now-disclosure>summary>svg{color:currentColor;transition:transform .16s ease}.local-now-disclosure[open]>summary>svg{transform:rotate(180deg)}
 .local-now-disclosure-body{display:grid;gap:6px;padding:0 9px 9px;border-top:1px solid color-mix(in srgb,var(--border) 70%,transparent)}.local-now-disclosure-body>span{margin-top:8px!important;color:var(--text);font-size:9px!important;line-height:1.35}.local-now-disclosure-body>em{color:var(--muted);font-size:7px;font-style:normal;line-height:1.3}.local-now-disclosure-body>ul{display:grid;gap:3px;margin:0;padding-left:15px;color:var(--muted);font-size:8px;line-height:1.3}
 .local-now-disclosure.yellow{color:#d6a315}.local-now-disclosure.orange{color:#dc7b28}.local-now-disclosure.red{color:#d94f4f}.local-now-disclosure.purple{color:#9b62cf}
 .current-compact-source{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;min-width:0}
-.hero.current-compact .current-compact-source>aside{display:flex;grid-column:auto;align-items:center;max-width:none;min-width:0;min-height:48px;padding:7px 9px;border-radius:11px}.hero.current-compact .current-compact-source>aside>span{padding-right:54px}.hero.current-compact .current-compact-source>aside b{font-size:9px}.hero.current-compact .current-compact-source>aside small{font-size:8px;line-height:1.25}
-.hero.current-compact .current-metrics-toggle{position:static;right:auto;bottom:auto;min-width:58px;min-height:28px;margin:0;padding:5px 9px;box-shadow:none;transform:none}
 
 .warnings-responsive-shell{margin-top:11px;overflow:hidden;border:1px solid var(--border);border-radius:22px;background:var(--surface);box-shadow:var(--shadow)}
 .warnings-responsive-shell>.hazards-responsive-card{display:grid!important;grid-template-columns:1fr!important;gap:0!important;margin:0!important;color:var(--text)}
@@ -2342,27 +2329,22 @@ main>.place>.place-nowcards{display:none!important}
 .warnings-responsive-shell>.official-warnings{margin:0;border:0;border-top:1px solid var(--border);border-radius:0;background:color-mix(in srgb,var(--surface) 96%,var(--s2));box-shadow:none}.warnings-responsive-shell>.official-warnings>header{padding:9px 12px}.warnings-responsive-shell>.official-warnings>header strong{font-size:11px}.warnings-responsive-shell>.official-warnings>header small{font-size:8px}.warnings-responsive-shell>.official-warnings>header svg{width:17px;height:17px}
 
 @media(max-width:760px){
- .hero.current-compact{grid-template-columns:minmax(130px,.82fr) minmax(0,1.18fr);gap:7px;padding:8px;border-radius:18px}
- .current-weather-overview{grid-template-columns:48px minmax(0,1fr);gap:4px 7px;padding:8px}.current-weather-overview>.current-weather-icon{font-size:42px}.current-weather-overview>article>strong{font-size:44px}.current-weather-overview>article>b{font-size:10px}.current-weather-overview>article>small{font-size:7.5px}
- .hero.current-compact .current-nowcards aside{padding:8px}.hero.current-compact .current-nowcard-heading>span{grid-template-columns:1fr}.hero.current-compact .current-nowcard-heading>span>strong{font-size:22px}.current-nowcard-heading>span>small{font-size:7px}
+ .current-weather-overview{grid-template-columns:48px minmax(0,1fr);gap:4px 7px;padding:8px}.current-weather-overview>.current-weather-icon{font-size:42px}.current-weather-overview>article>strong{font-size:44px}.current-weather-overview>article>b{font-size:10px}.current-weather-overview>article>small{font-size:7.5px}.current-nowcard-heading>span>small{font-size:7px}
  .local-now-disclosure>summary{min-height:39px;padding:6px 7px}.local-now-disclosure>summary em{display:none}
- .current-compact-source{gap:5px}.hero.current-compact .current-compact-source>aside{padding:6px 7px}.hero.current-compact .current-compact-source>aside small{font-size:7px}.hero.current-compact .current-metrics-toggle{min-width:54px;min-height:27px;padding:4px 7px;font-size:7px}
+ .current-compact-source{gap:5px}
  .hazard-day-grid{grid-template-columns:1fr}.warnings-responsive-shell{border-radius:18px}.hazards-responsive-card>footer{align-items:flex-start;flex-direction:column}.hazards-responsive-card>footer small{text-align:left}
 }
 @media(max-width:430px){
  .place{padding-top:10px;padding-bottom:7px}
- .hero.current-compact{grid-template-columns:minmax(116px,.76fr) minmax(0,1.24fr)}
- .current-weather-overview{grid-template-columns:1fr;grid-template-rows:auto auto auto;align-content:start;text-align:center!important}.current-weather-overview>.current-weather-icon{grid-column:1;grid-row:1;font-size:36px}.current-weather-overview>article{grid-column:1;grid-row:2}.current-weather-overview>article .hero-kicker-row span{font-size:7px}.current-weather-overview>article>strong{font-size:40px}.current-weather-overview>article>b{font-size:9px}.current-weather-overview>article>small{font-size:7px}.hero.current-compact .current-weather-overview>.hero-day-range{grid-column:1;grid-row:3}
- .hero.current-compact .current-precip-panel>span{font-size:8.5px}.hero.current-compact .current-precip-panel>em{font-size:6.7px}.hero.current-compact .radar-nowcast-strip{padding:5px}.hero.current-compact .radar-nowcast-track{height:42px}
+ .current-weather-overview{grid-template-columns:1fr;grid-template-rows:auto auto auto;align-content:start;text-align:center!important}.current-weather-overview>.current-weather-icon{grid-column:1;grid-row:1;font-size:36px}.current-weather-overview>article{grid-column:1;grid-row:2}.current-weather-overview>article .hero-kicker-row span{font-size:7px}.current-weather-overview>article>strong{font-size:40px}.current-weather-overview>article>b{font-size:9px}.current-weather-overview>article>small{font-size:7px}
  .local-now-disclosure>summary strong{font-size:8.5px}.local-now-disclosure>summary small{font-size:6.3px}
  .hazards-responsive-head{grid-template-columns:auto minmax(0,1fr) auto;padding:10px}.hazard-day-grid{padding:6px}.hazards.compact-list .hazard-day-group .hazard-toggle-head>em{max-width:72px}
 }
 @media(orientation:portrait) and (max-width:760px){
  .hazard-day-grid{grid-template-columns:1fr}
- .hero.current-compact{align-items:stretch}
 }
 @media(orientation:landscape) and (max-height:600px){
- .place{padding-top:8px;padding-bottom:6px}.hero.current-compact{grid-template-columns:minmax(270px,.85fr) minmax(360px,1.15fr);padding:8px}.current-weather-overview{padding:8px 11px}.current-weather-overview>.current-weather-icon{font-size:45px}.current-weather-overview>article>strong{font-size:47px}.hero.current-compact .current-precip-panel{min-height:100%}.hazard-day-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .place{padding-top:8px;padding-bottom:6px}.current-weather-overview{padding:8px 11px}.current-weather-overview>.current-weather-icon{font-size:45px}.current-weather-overview>article>strong{font-size:47px}.hazard-day-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
 /* MID v0.9.65.5 · appweiter Sunshine-Duration-Contract. */
@@ -2403,256 +2385,6 @@ main>.place>.place-nowcards{display:none!important}
 /* MID v0.9.65.6 · kompakter Luftdruckverlauf und appweite Hazard-Konsistenz. */
 
 /* MID v0.9.66.12 · überlauffeste aktuelle Nowcast- und Zusatzgefahrenkarten. */
-.hero.current-compact>.current-nowcards{
- container:current-nowcards/inline-size;
- width:100%;
- max-width:100%;
-}
-.hero.current-compact .current-nowcards>*,
-.hero.current-compact .current-nowcards aside,
-.hero.current-compact .current-nowcards details{
- box-sizing:border-box;
- width:100%;
- min-width:0;
- max-width:100%;
-}
-.hero.current-compact .current-precip-panel{
- container:current-precip/inline-size;
- min-width:0!important;
- max-width:100%!important;
-}
-.hero.current-compact .current-nowcard-heading{
- display:grid;
- grid-template-columns:minmax(0,1fr) auto;
- align-items:start;
- width:100%;
- min-width:0;
- max-width:100%;
-}
-.hero.current-compact .current-nowcard-heading>span{
- min-width:0;
- max-width:100%;
- overflow-wrap:anywhere;
-}
-.hero.current-compact .current-nowcard-heading>.mode-info{
- justify-self:end;
- margin:0;
-}
-.hero.current-compact .current-nowcard-heading>.mode-info>button{
- margin:0;
-}
-.hero.current-compact .current-precip-panel>span,
-.hero.current-compact .current-precip-panel>em{
- box-sizing:border-box;
- min-width:0;
- max-width:100%;
- padding-right:0!important;
- overflow-wrap:anywhere;
- white-space:normal;
-}
-.hero.current-compact .radar-nowcast-strip.compact{
- box-sizing:border-box;
- width:100%;
- min-width:0;
- max-width:100%;
- overflow:hidden;
-}
-.hero.current-compact .radar-nowcast-strip.compact .radar-nowcast-title{
- display:grid;
- grid-template-columns:max-content minmax(0,1fr);
- align-items:center;
- gap:5px 8px;
- width:100%;
- min-width:0;
- max-width:100%;
-}
-.hero.current-compact .radar-nowcast-strip.compact .radar-nowcast-title>b{
- min-width:0;
- white-space:nowrap;
-}
-.hero.current-compact .radar-nowcast-title .radar-nowcast-total{
- display:inline-flex!important;
- justify-self:end;
- align-items:center;
- flex-wrap:nowrap;
- box-sizing:border-box;
- min-width:0;
- max-width:100%;
-}
-.hero.current-compact .radar-nowcast-title .radar-nowcast-total-main{
- display:inline-flex!important;
- align-items:baseline;
- gap:5px;
- min-width:0;
- max-width:100%;
- white-space:nowrap;
-}
-.hero.current-compact .radar-nowcast-title .radar-nowcast-total-main small,
-.hero.current-compact .radar-nowcast-title .radar-nowcast-total-main strong{
- min-width:0;
- white-space:nowrap;
-}
-.hero.current-compact .radar-nowcast-chart,
-.hero.current-compact .radar-nowcast-track{
- box-sizing:border-box;
- width:100%;
- min-width:0;
- max-width:100%;
-}
-.hero.current-compact .radar-nowcast-strip.compact .radar-nowcast-tick>b{
- top:10px;
-}
-.hero.current-compact .radar-nowcast-strip.compact .radar-nowcast-now>b{
- top:-1px;
- padding:1px 3px;
- border-radius:4px;
- background:color-mix(in srgb,var(--surface) 88%,transparent);
- line-height:1.15;
-}
-.hero.current-compact .local-now-disclosure,
-.hero.current-compact .local-now-disclosure>summary,
-.hero.current-compact .local-now-disclosure>summary>span,
-.hero.current-compact .local-now-disclosure-body,
-.hero.current-compact .thunder-status,
-.hero.current-compact .thunder-place-section,
-.hero.current-compact .thunder-place-section>header,
-.hero.current-compact .thunder-place-row{
- box-sizing:border-box;
- min-width:0;
- max-width:100%;
-}
-.hero.current-compact .local-now-disclosure>summary>span>* ,
-.hero.current-compact .local-now-disclosure-body>* ,
-.hero.current-compact .thunder-status>* ,
-.hero.current-compact .thunder-place-section>header>* ,
-.hero.current-compact .thunder-place-row>*{
- min-width:0;
- max-width:100%;
- overflow-wrap:anywhere;
-}
-.hero.current-compact .local-now-disclosure>summary em{
- max-width:min(44%,160px);
- line-height:1.2;
- text-align:center;
- white-space:normal;
- overflow-wrap:anywhere;
-}
-.hero.current-compact .local-now-disclosure-body>span,
-.hero.current-compact .local-now-disclosure-body>em,
-.hero.current-compact .local-now-disclosure-body li,
-.hero.current-compact .thunder-status span{
- white-space:normal;
- overflow-wrap:anywhere;
-}
-.hero.current-compact .local-now-disclosure .thunder-fact-grid{
- grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));
- min-width:0;
- max-width:100%;
-}
-.hero.current-compact .local-now-disclosure .thunder-fact{
- box-sizing:border-box;
- min-width:0;
- max-width:100%;
-}
-.hero.current-compact .local-now-disclosure .thunder-fact strong,
-.hero.current-compact .thunder-place-section>header em,
-.hero.current-compact .thunder-place-row>b{
- white-space:normal;
- overflow-wrap:anywhere;
-}
-
-@container current-precip (max-width:720px){
- .hero.current-compact .radar-nowcast-strip.compact .radar-nowcast-title{
-  grid-template-columns:minmax(0,1fr);
-  align-items:start;
-  gap:4px;
- }
- .hero.current-compact .radar-nowcast-title .radar-nowcast-total{
-  display:grid!important;
-  grid-template-columns:minmax(0,1fr);
-  justify-self:stretch;
-  align-items:start;
-  width:100%;
-  padding:4px 7px;
-  border-radius:9px;
- }
- .hero.current-compact .radar-nowcast-title .radar-nowcast-total-main{
-  justify-content:flex-start;
- }
- .hero.current-compact .radar-nowcast-title .radar-nowcast-total>em{
-  display:block;
-  width:100%;
-  min-width:0;
-  max-width:100%;
-  margin:3px 0 0;
-  padding:3px 0 0;
-  border-top:1px solid color-mix(in srgb,var(--border) 78%,transparent);
-  border-left:0;
-  line-height:1.2;
-  white-space:normal;
-  overflow-wrap:anywhere;
- }
-}
-
-@container current-precip (max-width:360px){
- .hero.current-compact .radar-nowcast-strip.compact .radar-nowcast-chart{
-  grid-template-columns:28px minmax(0,1fr);
-  gap:2px;
- }
- .hero.current-compact .radar-nowcast-title .radar-nowcast-total{
-  padding:4px 5px;
- }
- .hero.current-compact .radar-nowcast-title .radar-nowcast-total-main{
-  justify-content:space-between;
-  gap:3px;
- }
- .hero.current-compact .radar-nowcast-title .radar-nowcast-total-main small{
-  font-size:5.8px;
- }
- .hero.current-compact .radar-nowcast-title .radar-nowcast-total-main strong{
-  font-size:8px;
- }
- .hero.current-compact .radar-nowcast-strip.compact .radar-nowcast-tick>b,
- .hero.current-compact .radar-nowcast-strip.compact .radar-nowcast-now>b{
-  font-size:5.8px;
- }
-}
-
-@container current-nowcards (max-width:420px){
- .hero.current-compact .local-now-disclosure>summary>span{
-  grid-template-columns:minmax(0,1fr);
- }
- .hero.current-compact .local-now-disclosure>summary em{
-  grid-column:1;
-  grid-row:auto;
-  justify-self:start;
-  max-width:100%;
-  margin-top:3px;
- }
- .hero.current-compact .local-now-disclosure .thunder-status{
-  grid-template-columns:minmax(0,1fr)!important;
- }
- .hero.current-compact .local-now-disclosure .thunder-status b{
-  white-space:normal;
- }
- .hero.current-compact .local-now-disclosure .thunder-fact-grid{
-  grid-template-columns:minmax(0,1fr);
- }
- .hero.current-compact .thunder-place-section>header{
-  display:grid;
-  grid-template-columns:minmax(0,1fr);
- }
- .hero.current-compact .thunder-place-section>header em{
-  justify-self:start;
- }
- .hero.current-compact .thunder-place-row{
-  align-items:flex-start;
-  flex-wrap:wrap;
- }
- .hero.current-compact .thunder-place-row>b{
-  max-width:100%;
- }
-}
 
 /* MID v0.9.67.1 · haftende mobile Kopfzeilen bleiben unter der iOS-Statusleiste */
 @media(max-width:850px){
@@ -3994,24 +3726,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 
 
 /* MID v0.9.84.45 · Aktuelles Wetter: kompakter, ruhiger Tmin/Tmax-Tagesbereich */
-.hero.current-compact .hero-day-range{
-  grid-template-columns:auto minmax(0,1fr);
-  gap:10px;
-  min-height:34px;
-  padding:5px 7px 5px 9px;
-  border-color:color-mix(in srgb,var(--border) 88%,var(--accent));
-  background:linear-gradient(90deg,color-mix(in srgb,var(--surface) 96%,var(--accent) 4%),color-mix(in srgb,var(--surface) 99%,transparent));
-}
-.hero.current-compact .hero-day-range>em{
-  display:block;
-  align-self:center;
-  color:var(--muted);
-  font-size:7px;
-  font-style:normal;
-  font-weight:850;
-  letter-spacing:.09em;
-  text-transform:uppercase;
-}
 .hero-day-range-values{
   justify-self:end;
   display:inline-grid;
@@ -4019,50 +3733,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
   align-items:center;
   gap:7px;
   min-width:0;
-}
-.hero.current-compact .hero-day-range-values>span{
-  display:grid;
-  grid-template-columns:auto auto;
-  align-items:baseline;
-  gap:4px;
-  min-width:0;
-  padding:3px 7px;
-  border:1px solid transparent;
-  border-radius:9px;
-  font-variant-numeric:tabular-nums;
-  white-space:nowrap;
-}
-.hero.current-compact .hero-day-range-values>.min{
-  border-color:color-mix(in srgb,#2f80ed 22%,var(--border));
-  background:color-mix(in srgb,#2f80ed 7%,var(--surface));
-}
-.hero.current-compact .hero-day-range-values>.max{
-  border-color:color-mix(in srgb,#d9534f 22%,var(--border));
-  background:color-mix(in srgb,#d9534f 7%,var(--surface));
-}
-.hero.current-compact .hero-day-range-values small{
-  color:var(--muted);
-  font-size:7px;
-  font-weight:800;
-  letter-spacing:.035em;
-}
-.hero.current-compact .hero-day-range-values b{
-  font-size:14px;
-  line-height:1;
-  font-weight:850;
-}
-.hero.current-compact .hero-day-range-values>.min b{color:color-mix(in srgb,#2f80ed 82%,var(--text))}
-.hero.current-compact .hero-day-range-values>.max b{color:color-mix(in srgb,#d9534f 82%,var(--text))}
-.hero.current-compact .hero-day-range-values>i{
-  width:1px;
-  height:17px;
-  background:color-mix(in srgb,var(--border) 82%,transparent);
-}
-@media(max-width:520px){
-  .hero.current-compact .hero-day-range{grid-template-columns:auto minmax(0,1fr);padding:4px 6px 4px 8px}
-  .hero.current-compact .hero-day-range-values{gap:4px}
-  .hero.current-compact .hero-day-range-values>span{gap:3px;padding:3px 5px}
-  .hero.current-compact .hero-day-range-values b{font-size:13px}
 }
 
 /* MID v0.9.84.46 · 14d Ensemble: MID-Hinweise mit sichtbarem Umfeld-/Rundungskontext */
@@ -4072,43 +3742,7 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 
 
 /* MID v0.9.84.48 · mobiler Kopfbereich: überlauffester Temperaturbereich und ruhigere Kartenhierarchie */
-@media (max-width:900px){
-  .hero.current-compact{overflow:hidden}
-  .hero.current-compact .current-weather-overview>.hero-day-range{
-    grid-template-columns:1fr;
-    gap:4px;
-    width:100%;
-    min-width:0;
-    padding:5px 6px 6px;
-  }
-  .hero.current-compact .hero-day-range>em{
-    text-align:center;
-    font-size:6.8px;
-  }
-  .hero.current-compact .hero-day-range-values{
-    justify-self:stretch;
-    grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);
-    gap:4px;
-    width:100%;
-  }
-  .hero.current-compact .hero-day-range-values>span{
-    display:flex;
-    justify-content:center;
-    gap:3px;
-    padding:3px 4px;
-    overflow:hidden;
-  }
-  .hero.current-compact .hero-day-range-values small{font-size:6.6px}
-  .hero.current-compact .hero-day-range-values b{font-size:13px}
-  .hero.current-compact .current-compact-source>aside{align-items:center}
-}
 @media (max-width:520px) and (orientation:portrait){
-  .hero.current-compact{
-    grid-template-columns:1fr;
-    gap:8px;
-    padding:8px;
-    border-radius:19px;
-  }
   .current-weather-overview{
     grid-template-columns:64px minmax(0,1fr)!important;
     grid-template-rows:auto auto!important;
@@ -4129,42 +3763,13 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
   .current-weather-overview>article>strong{font-size:48px!important}
   .current-weather-overview>article>b{font-size:11px!important}
   .current-weather-overview>article>small{font-size:8px!important}
-  .hero.current-compact .current-weather-overview>.hero-day-range{
-    grid-column:1/-1!important;
-    grid-row:2!important;
-    grid-template-columns:auto minmax(0,1fr);
-    gap:8px;
-    padding:5px 7px;
-  }
-  .hero.current-compact .hero-day-range>em{text-align:left}
-  .hero.current-compact>.current-nowcards{grid-column:1}
-  .hero.current-compact .current-precip-panel{padding:10px 11px!important}
-  .hero.current-compact .current-nowcard-heading>span{grid-template-columns:auto 1fr}
-  .hero.current-compact .current-nowcard-heading>span>strong{font-size:28px}
-  .hero.current-compact .current-precip-panel>span{font-size:10px;line-height:1.35}
-  .hero.current-compact .current-precip-panel>em{font-size:7.5px;line-height:1.3}
   .current-compact-source{
     grid-template-columns:minmax(0,1fr) auto;
     gap:6px;
   }
-  .hero.current-compact .current-compact-source>aside{padding:8px 9px}
-  .hero.current-compact .current-compact-source>aside b{font-size:9.5px}
-  .hero.current-compact .current-compact-source>aside small{font-size:7.6px}
-  .hero.current-compact .current-metrics-toggle{
-    min-width:56px;
-    min-height:32px;
-    padding:5px 8px;
-  }
 }
 @media (orientation:landscape) and (max-height:600px) and (max-width:950px){
-  .hero.current-compact{
-    grid-template-columns:minmax(240px,.82fr) minmax(0,1.18fr);
-    gap:8px;
-    overflow:hidden;
-  }
   .current-weather-overview{min-width:0}
-  .hero.current-compact .current-weather-overview>.hero-day-range{max-width:100%}
-  .hero.current-compact .current-compact-source>aside small{line-height:1.2}
 }
 
 /* MID v0.9.84.49 · kompakte 14d-MID-Hinweise */
@@ -4262,10 +3867,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 }
 .current-weather-facts>.precip b{color:color-mix(in srgb,var(--param-precipitation) 40%,var(--text))}
 .current-weather-facts>.wind b{color:var(--param-wind)}
-.hero.current-compact .current-weather-overview>.hero-day-range{
-  grid-column:1/-1;
-  grid-row:3;
-}
 @media(max-width:900px){
   .current-weather-facts{grid-template-columns:repeat(3,minmax(0,1fr))}
   .current-weather-facts>.visibility,.current-weather-facts>.pressure{display:none}
@@ -4286,17 +3887,12 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
   .current-weather-facts small{font-size:6.2px}
   .current-weather-facts b{font-size:8.6px}
   .current-weather-facts em{font-size:5.8px}
-  .hero.current-compact .current-weather-overview>.hero-day-range{
-    grid-column:1/-1!important;
-    grid-row:3!important;
-  }
 }
 @media(orientation:landscape) and (max-height:600px) and (max-width:950px){
   .current-weather-facts{grid-template-columns:repeat(3,minmax(0,1fr));padding:4px}
   .current-weather-facts>.visibility,.current-weather-facts>.pressure{display:none}
   .current-weather-facts b{font-size:8.5px}
   .current-weather-facts small{font-size:6px}
-  .hero.current-compact .current-weather-overview>.hero-day-range{grid-row:3}
 }
 
 /* MID v0.9.84.62 · UI-Audit: lesbare Informationshierarchie ohne Funktionsverlust */
@@ -4312,15 +3908,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 .current-weather-facts em{
   font-size:max(9.5px,var(--mid-text-micro));
   line-height:1.15;
-}
-.hero.current-compact .hero-day-range>em,
-.hero.current-compact .hero-day-range-values small{
-  font-size:max(9.5px,var(--mid-text-micro));
-  line-height:1.15;
-}
-.hero.current-compact .current-precip-panel>em,
-.hero.current-compact .current-compact-source>aside small{
-  font-size:max(9.5px,var(--mid-text-micro));
 }
 .dashboard-module-item>label small{
   font-size:var(--mid-text-xs);
@@ -4368,10 +3955,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
   .current-weather-facts small{font-size:9.5px}
   .current-weather-facts b{font-size:11px}
   .current-weather-facts em{font-size:9px}
-  .hero.current-compact .hero-day-range>em,
-  .hero.current-compact .hero-day-range-values small{font-size:9.5px}
-  .hero.current-compact .current-precip-panel>em,
-  .hero.current-compact .current-compact-source>aside small{font-size:9.5px}
 }
 @media(orientation:landscape) and (max-height:600px) and (max-width:950px){
   .current-weather-facts{grid-template-columns:repeat(5,minmax(0,1fr));gap:0}
@@ -4606,9 +4189,7 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 }
 
 /* Istwetter-Metadaten: sichtbare Fachinformationen nicht mehr unter die UI-Lesbarkeitsschwelle drücken. */
-.current-weather-facts small,.current-weather-facts em,
-.hero.current-compact .hero-day-range>em,.hero.current-compact .hero-day-range-values small,
-.hero.current-compact .current-precip-panel>em,.hero.current-compact .current-compact-source>aside small{font-size:11px!important;line-height:1.2}
+.current-weather-facts small,.current-weather-facts em{font-size:11px!important;line-height:1.2}
 .current-weather-facts b{font-size:12px!important}
 .footer-source-overview p{font-size:12px}
 .footer-source-overview>small{font-size:11px}
@@ -6516,8 +6097,6 @@ html[data-mid-design='next'] .app>footer{display:flex;align-items:center;gap:10p
 /* MID-C3 · Schritt 3: Atmosphäre zuerst. Die vier unmittelbar relevanten
    Messwerte bleiben gleichrangig; der Temperaturfaden verbindet Aktuell und
    Heute mit der vorhandenen Zeit-Lupe, Skybar und Detailauswahl. */
-html[data-mid-design='next'] .hero.current-compact .current-weather-facts>.pressure{display:none}
-html[data-mid-design='next'] .hero.current-compact .current-weather-facts{grid-template-columns:repeat(4,minmax(0,1fr))}
 html[data-mid-design='next'] .short-term-signature{display:grid;grid-template-columns:minmax(120px,.42fr) minmax(0,1fr);align-items:center;gap:14px;margin:0 12px;padding:10px 0 8px;border-bottom:1px solid var(--mid-surface-line)}
 html[data-mid-design='next'] .short-term-signature>span{display:grid;gap:2px;min-width:0}
 html[data-mid-design='next'] .short-term-signature small{color:var(--muted);font-size:8px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
@@ -6526,7 +6105,6 @@ html[data-mid-design='next'] .short-term-signature .mid-weather-thread{height:30
 html[data-mid-design='next'] .short-term-strip>button:not(.active) .short-term-temperature{color:var(--muted)}
 html[data-mid-design='next'] .short-term-strip>button.active{box-shadow:inset 0 3px 0 var(--param-temperature-mean,var(--accent))}
 @media(max-width:620px){
- html[data-mid-design='next'] .hero.current-compact .current-weather-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
  html[data-mid-design='next'] .short-term-signature{grid-template-columns:1fr;gap:6px;margin-inline:9px;padding-block:9px 7px}
  html[data-mid-design='next'] .short-term-signature .mid-weather-thread{height:26px}
 }

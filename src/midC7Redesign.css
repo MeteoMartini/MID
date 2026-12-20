@@ -39,9 +39,6 @@ html[data-mid-design='next'] .forecast-cockpit{border-color:var(--c7-line)!impor
 }
 
 /* P2 — decision first; secondary metrics remain available through the existing disclosure. */
-html[data-mid-design='next'] .hero.current-compact{border-radius:var(--c7-radius)!important}
-html[data-mid-design='next'] .hero.current-compact+.metrics{margin-top:12px}
-html[data-mid-design='next'] .hero.current-compact .current-metrics-toggle{border-color:var(--c7-line)!important;background:var(--c7-panel)!important}
 
 /* P3/P4 — only the selected top-level workspace owns the canvas. */
 html[data-mid-design='next'] .navigation-bottom-tabs:not([data-modern-workspace='forecast']) .modern-forecast-horizons,
@@ -67,7 +64,6 @@ html[data-mid-design='next'] .modern-planner-hub{border:1px solid var(--c7-line)
   html[data-mid-design='next'] .modern-forecast-horizons button{flex:0 0 auto}
 }
 @media (max-width:620px){
-  html[data-mid-design='next'] .hero.current-compact{border-radius:16px!important}
   html[data-mid-design='next'] .modern-forecast-horizons{margin-inline:0;border-radius:13px}
   html[data-mid-design='next'] .modern-map-focus-shell,
   html[data-mid-design='next'] .modern-planner-hub{border-radius:16px!important}

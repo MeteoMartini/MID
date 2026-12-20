@@ -1,0 +1,81 @@
+/* One owner for content surfaces. No global cascade layer or weather colour palette. */
+.surface,.current {color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:1.25rem;min-width:0;max-width:100%;padding:clamp(1rem,2.4vw,1.75rem);box-sizing:border-box;box-shadow:0 6px 24px #09284a08;}
+.surface :where(h2,h3,h4,p),.current :where(p) {overflow-wrap:anywhere;}
+.surface :where(button,summary,a,input,select):focus-visible,.current :where(button,summary,a,input,select):focus-visible {outline:3px solid var(--primary);outline-offset:3px;}
+.heading {display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin:0 0 1.5rem;padding:0 0 1.25rem;border-bottom:1px solid var(--border);background:none;min-width:0;}
+.headingCopy {flex:1 1 17rem;min-width:0;}
+.eyebrow {display:block;color:var(--muted);font-size:.75rem;font-weight:650;letter-spacing:.065em;margin:0 0 .5rem;}
+.title {display:flex;align-items:center;gap:.625rem;min-width:0;}
+.title > svg {flex:none;}
+.title h2 {margin:0;color:var(--text);font:650 clamp(1.25rem,2.5vw,1.875rem)/1.25 ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;letter-spacing:-.025em;}
+.description {font-size:.875rem;line-height:1.6;color:var(--muted);margin:.625rem 0 0;max-width:75ch;}
+.actions {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;max-width:100%;}
+.actions > button {min-width:44px;min-height:44px;}
+.metricGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.875rem;margin:1rem 0;min-width:0;}
+.metric {display:flex;flex-direction:column;align-items:flex-start;gap:.625rem;min-width:0;padding:1rem;border:1px solid var(--border);border-radius:1rem;background:var(--surface);color:var(--text);box-sizing:border-box;}
+.metric > header {display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;min-width:0;color:var(--muted);background:none;border:0;padding:0;}
+.metric > header small {font-size:.8125rem;font-weight:550;}
+.metric > header svg {width:18px;height:18px;flex:none;}
+.metricValue {font-size:clamp(1.125rem,2vw,1.5rem);line-height:1.35;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;max-width:100%;}
+.metricDetail {font-size:.8125rem;line-height:1.55;color:var(--muted);overflow-wrap:anywhere;}
+.source {display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border);color:var(--muted);font-size:.8125rem;line-height:1.55;}
+.status {display:grid;gap:.75rem;border:1px solid var(--border);border-radius:1rem;background:var(--surface);color:var(--muted);padding:1rem;min-width:0;overflow-wrap:anywhere;}
+.detail {min-width:0;border-top:1px solid var(--border);margin-top:1rem;}
+.detail > summary {display:flex;justify-content:space-between;align-items:center;gap:.75rem;min-height:44px;padding:.875rem .25rem;color:var(--text);font-size:.875rem;font-weight:600;cursor:pointer;list-style:none;}
+.detail > summary::-webkit-details-marker {display:none;}
+.detail[open] > summary > svg {transform:rotate(180deg);}
+.detailBody {min-width:0;padding:.75rem 0;}
+.map {padding:0;box-shadow:none;background:var(--surface);}
+.map > .heading {padding:1.25rem;margin:0;}
+.planner :where(form) {min-width:0;}
+.planner :where(input:not([type='checkbox']):not([type='radio']),select) {min-height:44px;max-width:100%;box-sizing:border-box;}
+.export {box-shadow:none;}
+.current {padding:clamp(1rem,2.5vw,2rem);}
+.overview {display:grid;grid-template-columns:auto minmax(0,1.2fr) minmax(0,1.5fr);gap:1.5rem;align-items:center;}
+.currentIcon {display:flex;align-items:center;justify-content:center;}
+.currentIcon > svg {width:clamp(64px,9vw,100px);height:auto;}
+.currentMain {display:flex;flex-direction:column;gap:.375rem;min-width:0;}
+.currentMain > strong {font-size:clamp(3.5rem,6.5vw,5.5rem);font-weight:600;line-height:1.05;letter-spacing:-.065em;font-variant-numeric:tabular-nums;}
+.currentMain > b {font-weight:600;font-size:1rem;overflow-wrap:anywhere;}
+.currentMain > small {font-size:.75rem;line-height:1.5;color:var(--muted);}
+.factGrid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;min-width:0;}
+.factGrid > span {display:flex;flex-direction:column;gap:.25rem;min-width:0;}
+.factGrid :where(b,small,em) {overflow-wrap:anywhere;white-space:normal;}
+.factGrid small {font-size:.75rem;color:var(--muted);}
+.factGrid b {font-size:.9375rem;font-weight:650;font-variant-numeric:tabular-nums;}
+.factGrid em {font-size:.75rem;font-style:normal;color:var(--muted);}
+.factGrid :global(.current-weather-fact-icon) {display:none;}
+.dayRange {grid-column:1/3;min-width:0;}
+.threadSlot {grid-column:3;grid-row:2;min-width:0;}
+.threadSlot > div {width:100%;margin:0;}
+.current .source :global(.current-compact-source) {width:100%;margin:0;border:0;padding:0;}
+@media (min-width:1000px) {.evidence {padding:1.75rem;}.planner {padding:1.75rem;}}
+@media (max-width:700px) {.overview {grid-template-columns:auto minmax(0,1fr);gap:1rem;}.factGrid {grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));padding-top:1rem;border-top:1px solid var(--border);}.dayRange {grid-column:1/-1;}.threadSlot {grid-column:1/-1;grid-row:auto;}.currentMain > strong {font-size:clamp(3rem,15vw,4.5rem);}.headingCopy {flex-basis:100%;}.actions {width:100%;}.metricGrid {grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));}}
+@media (prefers-reduced-motion:reduce) {.surface *,.current * {scroll-behavior:auto;}}
+@media (forced-colors:active) {.surface,.current,.metric,.status {box-shadow:none;border:1px solid CanvasText;}}
+.moduleToggle {display:flex;justify-content:space-between;align-items:center;gap:1rem;width:100%;min-height:60px;padding:.5rem 0;background:transparent;border:0;text-align:left;color:var(--text);}
+.moduleToggle > span {display:flex;flex-direction:column;gap:.375rem;min-width:0;}
+.moduleToggle strong {font-size:clamp(1rem,2vw,1.375rem);font-weight:650;line-height:1.35;overflow-wrap:anywhere;}
+.moduleToggle small {font-size:.8125rem;font-weight:400;color:var(--muted);line-height:1.55;overflow-wrap:anywhere;}
+.moduleToggle svg {flex:none;}
+
+.surface .surface {border:0;box-shadow:none;padding:0;}
+.surface > button.moduleToggle {padding:.5rem 0;}
+.metricGrid[hidden] {display:none;}
+
+.updateNotice {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1rem;max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 6rem);overflow-y:auto;overscroll-behavior:contain;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:1.25rem;padding:1.25rem;box-sizing:border-box;}
+.updateNotice :global(.mid-update-copy) {min-width:0;}
+.updateNotice :global(.mid-update-copy) > small {font-size:.875rem;line-height:1.6;color:var(--muted);overflow-wrap:anywhere;}
+.updateNotice :global(.mid-update-auto) {grid-column:1/-1;min-height:44px;white-space:normal;}
+.updateNotice :global(.mid-update-actions) {display:flex;flex-wrap:wrap;gap:.5rem;}
+.updateNotice :global(.mid-update-actions) > button {min-height:44px;white-space:normal;overflow-wrap:anywhere;}
+.updateNotice :where(button,input):focus-visible {outline:3px solid var(--primary);outline-offset:3px;}
+@media (max-width:700px) {.updateNotice {grid-template-columns:minmax(0,1fr);padding:1rem;}.updateNotice :global(.mid-update-actions) > button {flex:1 1 10rem;}}
+
+.nowWorkspace :global(.cockpit-now90) {border:1px solid var(--border);border-radius:1rem;background:var(--surface);padding:1rem;margin:0 0 1.25rem;}
+.nowWorkspace :global(.cockpit-now90) > header {display:flex;justify-content:space-between;align-items:baseline;gap:.5rem 1rem;flex-wrap:wrap;margin-bottom:1rem;}
+.nowWorkspace :global(.cockpit-now90) > header > b {font-weight:650;font-size:1rem;}
+.nowWorkspace :global(.cockpit-now90) > header > small {font-size:.75rem;color:var(--muted);}
+.nowWorkspace :global(.cockpit-weather-profile) {background:var(--surface);border:1px solid var(--border);border-radius:1rem;box-shadow:none;}
+.nowWorkspace :global(.cockpit-weather-profile__signals) {gap:.75rem;}
+@media (max-width:600px) {.nowWorkspace {padding:.875rem;}.nowWorkspace :global(.cockpit-now90) {padding:.75rem;}}

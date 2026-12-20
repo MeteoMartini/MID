@@ -1,5 +1,5 @@
-import {useState,useMemo} from 'react';
-import {Info} from 'lucide-react';
+import {useMemo} from 'react';
+import {AppInfoHint} from './AppInfoPopover';
 import type {Station,BestMatchModelInfo,RadarNowcast} from './weather';
 import type {StationAnalysisField} from './sourceQuality';
 import {stationFieldObservationUsable} from './weather';
@@ -56,7 +56,6 @@ export function ParameterQualityIndicator({
   elevation?:number;
   now?:number;
 }){
-  const[open,setOpen]=useState(false);
 
   const quality=useMemo(():ParameterQuality=>{
     if(field==='radar'){
@@ -88,29 +87,9 @@ export function ParameterQualityIndicator({
   const dot=<span className="parameter-quality-dot" style={{background:qualityDotColor(quality.quality)}} aria-hidden="true"/>;
   const tooltip=`${label}: Qualität ${qualityLabel(quality.quality)} · ${sourceLabel(quality.source)}${quality.ageMinutes!=null&&quality.ageMinutes<120?` · ${ageLabel(quality.ageMinutes)}`:''}`;
 
-  return(
-    <span
-      className={`parameter-quality-indicator quality-${quality.quality} source-${quality.source}`}
-      title={tooltip}
-      aria-label={tooltip}
-      onClick={()=>setOpen(v=>!v)}
-      role="button"
-      tabIndex={0}
-      onKeyDown={e=>{if(e.key==='Enter'||e.key===' ')setOpen(v=>!v)}}
-    >
-      {dot}
-      {/* Auf kleinen Displays per CSS ausgeblendet (≤ 480 px); a11y via title/aria-label */}
-      <span className="parameter-quality-source">{sourceLabel(quality.source)}</span>
-      {open&&(
-        <span className="parameter-quality-popover" role="tooltip">
-          <Info size={12}/>
-          <strong>{label}</strong>
-          <span>{quality.detail}</span>
-          {quality.ageMinutes!=null&&<span>{ageLabel(quality.ageMinutes)}</span>}
-        </span>
-      )}
-    </span>
-  );
+  return <AppInfoHint label={tooltip} className={`parameter-quality-indicator quality-${quality.quality} source-${quality.source}`} touchTargetSize={44} trigger={<>{dot}<span className="parameter-quality-source">{sourceLabel(quality.source)}</span></>}>
+    <strong>{label}</strong><p>{quality.detail}</p><p>Quellenqualität: {qualityLabel(quality.quality)}{Number.isFinite(quality.ageMinutes)?` · ${ageLabel(quality.ageMinutes)}`:''}</p>
+  </AppInfoHint>;
 }
 
 /** @deprecated Bitte ParameterQualityIndicator direkt am Parameter verwenden. */
