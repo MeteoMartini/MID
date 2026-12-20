@@ -15,6 +15,8 @@ need('Primärschwelle',weather,'DWD_PRECIPITATION_PROBABILITY_THRESHOLD_MM=.2');
 need('Zweitschwellle',weather,'DWD_SIGNIFICANT_PRECIPITATION_PROBABILITY_THRESHOLD_MM=5');
 need('Native Primärwahrscheinlichkeit bevorzugt',weather,'probabilityValues=nativeRainProbabilityVals.length?nativeRainProbabilityVals:estimatedRainProbabilityVals');
 need('Primärwahrscheinlichkeit unverzerrt',weather,'precipitationProbability:weightedProbability(probabilityValues,DWD_PRECIPITATION_PROBABILITY_THRESHOLD_MM,true)');
+need('Signifikante Tageswahrscheinlichkeit ohne Nullfiktion',weather,'precipitationProbabilitySignificant:weightedProbability(probabilityValues,DWD_SIGNIFICANT_PRECIPITATION_PROBABILITY_THRESHOLD_MM,true)');
+need('Nur vollständige native Mengen',weather,"row.complete?.precipitation===true&&typeof row.precipitation==='number'&&Number.isFinite(row.precipitation)&&row.precipitation>=0");
 need('6-h-Wahrscheinlichkeit',weather,'weightedProbability(values,DWD_PRECIPITATION_PROBABILITY_THRESHOLD_MM,true)');
 need('6-h-Starkmengenschwelle',weather,'weightedProbability(values,DWD_SIGNIFICANT_PRECIPITATION_PROBABILITY_THRESHOLD_MM,true)');
 need('Peakfenster',weather,'peakDwdPrecipitationProbabilityWindow');

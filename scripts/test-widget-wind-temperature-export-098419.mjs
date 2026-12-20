@@ -22,8 +22,8 @@ assert.match(css,/\.weatherwidget\.modern\.compact \.widgetmeta-wind>small\{flex
 assert.match(css,/\.widget-temp-ecmwf\{[^}]*border:1px solid var\(--widget-temp-border\)[^}]*background:var\(--widget-temp-background\)[^}]*color:var\(--widget-temp-color\)/s,'ECMWF-Temperaturwerte besitzen keine lesbare Badge-Darstellung.');
 assert.match(css,/\.weatherwidget\.modern\.compact\.dark \.widgettemps \.widget-temp-ecmwf\{color:color-mix/s,'Dark-Mode-Kontrast für ECMWF-Temperaturwerte fehlt.');
 assert.match(css,/\.weatherwidget\.modern\.compact\.widget-view-cards \.widgetday\{[^}]*display:grid;grid-template-rows:auto 48px 2\.5em minmax\(64px,auto\) auto auto/s,'Widget-Tageskarten besitzen kein stabiles vertikales Parameterraster.');
-assert.match(css,/\.weatherwidget\.modern\.compact\.widget-view-cards \.widgetmeta\{[^}]*grid-auto-rows:42px/s,'Widget-Parameterzeilen besitzen keine einheitliche Höhe.');
-assert.match(css,/\.weatherwidget\.modern\.compact\.widget-view-cards \.widgetmeta>span\{[^}]*height:42px;min-height:42px/s,'Widget-Parameterpillen können zwischen Tagen in der Höhe verrutschen.');
+assert.match(css,/\.weatherwidget\.modern\.compact\.widget-view-cards \.widgetmeta\{[^}]*grid-auto-rows:minmax\(42px,auto\)/s,'Widget rows retain their 42px minimum and grow with enlarged text.');
+assert.match(css,/\.weatherwidget\.modern\.compact\.widget-view-cards \.widgetmeta>span\{[^}]*height:auto;min-height:42px/s,'Widget parameter cells retain their minimum without clipping enlarged content.');
 assert.match(tone,/const ECMWF_TEMPERATURE_STOPS/,'Zentrale wertbasierte ECMWF-Temperaturpalette fehlt.');
 
 assert.match(css,/\.weatherwidget\.modern\.compact\.widget-view-cards \.widgettemps\{display:grid;gap:2px;margin:0;justify-content:stretch;align-items:center;text-align:center\}/,'Temperature values must have independent full-width rows');

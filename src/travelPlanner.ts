@@ -1,3 +1,4 @@
+import {formatWeatherAmount} from './weatherValueFormat';
 import {pruneStorageEntries,touchMapEntry,writeBoundedMapEntry,writeBoundedStorage} from './cachePolicy';
 import {guardedOpenMeteoFetch} from './openMeteoGuard';
 import {fetchWorkerJson} from './workerClient';
@@ -544,9 +545,9 @@ export function travelNarrative(summary:TravelSummary,preference:TravelPreferenc
  if(wind)parts.push(wind[0].toUpperCase()+wind.slice(1)+'.');
  if(Number.isFinite(summary.wetDaysExpected)){const roundedWetDays=Math.round(summary.wetDaysExpected);parts.push('Klimatologisch werden im Mittel rund '+roundedWetDays+' Niederschlagstage (≥ 1 mm/Tag) erwartet.');}
  if(preference==='snow'){
-  if(snowDepthIncluded&&Number.isFinite(summary.snowDepthMean))parts.push(`Die mittlere modellierte Tagesmaximal-Schneehöhe aus Stundenwerten liegt bei rund ${Math.round(Number(summary.snowDepthMean))} cm.`);
+  if(snowDepthIncluded&&Number.isFinite(summary.snowDepthMean))parts.push(`Die mittlere modellierte Tagesmaximal-Schneehöhe aus Stundenwerten liegt bei rund ${formatWeatherAmount(summary.snowDepthMean,'snowDepth')}.`);
   else parts.push('Für die Schneehöhenoptimierung fehlen belastbare historische Schneehöhendaten.');
-  if(Number.isFinite(summary.snowfallTotal))parts.push('Im Reisezeitraum ergibt sich zusätzlich rund '+Math.round(summary.snowfallTotal)+' cm Schnee.');
+  if(Number.isFinite(summary.snowfallTotal))parts.push('Im Reisezeitraum ergibt sich zusätzlich rund '+formatWeatherAmount(summary.snowfallTotal,'snowfall')+' Schnee.');
  }
  return parts.join(' ');
 }
