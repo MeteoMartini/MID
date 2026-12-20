@@ -1,4 +1,4 @@
-# MID v0.9.85.644 · Revisions-Python im Container zuverlässig starten
+# MID v0.9.85.643 · Vorbereitung: Revisions-Python im Container zuverlässig starten
 
 - Tatsächliche Stable .643: e46ddc9293a06766f54cf05ebf53fac6d7eb0324 / Tree91ea6a8bbc6816e149f5ae851b38ce9b388f45d9; Installer50621712547/1 und Katalog489987549 vollständig. Abschluss und Originalidentitäten: https://github.com/MeteoMartini/MID/pull/1275#issuecomment-7886431812.
 - P0 #1273: tatsächliche Revision50623051308/1 scheitert im optionalen setup-python-Pip-Cache (Host-Launcher ENOENT), während der zuvor qualifizierte Modulpfad funktioniert. Cache entfernen und Native-/Produktions-Setup-Parität prüfen; alle ursprünglichen Anforderungen und Gates erhalten. Erst nach tatsächlicher erfolgreicher korrigierter Revision schließen.
