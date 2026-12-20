@@ -360,3 +360,29 @@ test('.634 exact original failure log is bounded and not authority',()=>{
  assert.deepEqual(verifyInventory634FailureLog(line+'\n'),{originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false});
  for(const bad of [null,'','wrong',line+'\n'+line,'x'.repeat(4*1024*1024)+line,line.replace('INVENTORY','ARTIFACT')])assert.throws(()=>verifyInventory634FailureLog(bad),/MID_RECOVERY_WORKER_INVENTORY_LOG/);
 });
+
+import {verifyInventory649FailureLog} from './worker-context.mjs';
+function inventory649RootFixture(){
+ const record=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url))),p=record.inventory649;
+ const own={id:1305110795,full_name:'MeteoMartini/MID'};
+ const m={operation:'recover',pr:1286,baseSha:p.baseSha,headSha:p.headSha,sourceRunId:999,failedBotRunId:50693222961};
+ const pr={number:1286,state:'open',merged:false,draft:false,changed_files:p.files.length,head:{sha:p.headSha,ref:'codex/v0.9.85.649-native-inventory-readback-recovery',repo:own},base:{sha:p.baseSha,ref:'main',repo:own}};
+ return {p,m,pr,own,files:p.files.map(f=>({filename:f.path,sha:f.sha,status:'modified'}))};
+}
+test('.649 owner pin stays separate from .623 and cannot admit unpinned or drifted candidates',()=>{
+ const {p,m,pr,own,files}=inventory649RootFixture();
+ assert.equal(nativeIncident(m,p.stableSha),true);assert.equal(nativeIncident({...m,pr:1287},p.stableSha),false);assert.equal(nativeIncident({...m,baseSha:'a'.repeat(40)},p.stableSha),false);assert.equal(nativeIncident(m,'a'.repeat(40)),false);
+ assert.doesNotThrow(()=>validateNativeCandidatePins(m,pr,files,p));
+ for(const pin of [null,{...p,headSha:'a'.repeat(40)},{...p,files:p.files.slice(1)},{...p,treeSha:'bad'}])assert.throws(()=>validateNativeCandidatePins(m,pr,files,pin));
+ assert.throws(()=>validateNativeCandidatePins(m,{...pr,draft:true},files,p));
+ assert.throws(()=>validateNativeCandidatePins(m,pr,[{...files[0],sha:'a'.repeat(40)},...files.slice(1)],p));
+ const run={id:50693222961,run_attempt:1,path:'.github/workflows/agent-source-release.yml',head_sha:p.stableSha,head_branch:'main',event:'workflow_run',status:'completed',conclusion:'success',repository:own,head_repository:own};
+ assert.equal(verifyWorkerIncidentPublisher(m,run).writeAuthorized,false);
+ for(const change of [{run_attempt:2},{conclusion:'failure'},{head_sha:p.baseSha}])assert.throws(()=>verifyWorkerIncidentPublisher(m,{...run,...change}));
+ assert.throws(()=>verifyWorkerIncidentPublisher({...m,sourceRunId:50691835401},run));
+});
+test('.649 exact original failure log is bounded and not authority',()=>{
+ const line='2026-12-20T23:17:03.4469183Z MID_INSTALLER_REUSE_INVENTORY_ARTIFACTS_COUNT_MISMATCH';
+ assert.deepEqual(verifyInventory649FailureLog(line+'\n'),{originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false});
+ for(const bad of [null,'','wrong',line+'\n'+line,'x'.repeat(4*1024*1024)+line,line.replace('INVENTORY','ARTIFACT')])assert.throws(()=>verifyInventory649FailureLog(bad),/MID_RECOVERY_WORKER_INVENTORY_LOG/);
+});
