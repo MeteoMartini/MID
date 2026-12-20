@@ -123,6 +123,10 @@ export function planDraftRegression(paths, directMatches=[],{rechartsChanged=fal
   tests.add('scripts/test-github-actions-v7-sync-09570.mjs');
  }
  if(paths.some(path=>RELEASE.test(path)))tests.add('scripts/test-versioning.mjs');
+ // Dependency-audit changes must run the historical audit contract early,
+ // before full Source. .632 exposed the missing mapping, not a removable gate.
+ if(paths.some(path=>path==='ci/github/workflows/dependency-audit.yml'||path==='.github/workflows/dependency-audit.yml'))
+  tests.add('scripts/test-stable-audit-20260810.mjs');
  const selected=[...tests].sort();
  // Some JS regressions call native Python GRIB/ecCodes fixtures. The Draft
  // job must prepare those exact offline dependencies before executing them;
