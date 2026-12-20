@@ -1,3 +1,12 @@
+## MID v0.9.85.639 · 2026-12-19 · Kartenunterbau aktualisieren und schlanker ausliefern
+
+- Selektiver Intake aus #1266 Head235965018af64895dc48b413fac064cd5973a012 / Treea96f7cc75f703aaa66a5531634ad1b9b65dabd6c; ursprünglicher #1183 Heada17c7c68ea69b53f429f5578be590d557a7c7899. Nur22 nicht-root Paketrecords plus MapLibre-/Vite-Manifestdeklarationen und18 gekoppelte Guard-/Policy-/Budgetpfade. Die neue Stable-Version638 und sämtliche Securityfloors bleiben erhalten; kein alter Vollbaum oder Semver-Downgrade.
+- MapLibre6.22.0 mit Style-Spec27.4.0, Vite8.4.2/Rolldown1.4.0/Oxc0.161.0 und Lucide-Lock1.89.0 bei unverändertem Manifestbereich^1.87.0. Statische Original-SRIs, Plattformbindings, Peer- und Overridegrenzen gemeinsam fortgeschrieben; keine Guardentfernung.
+- Originaler Core-Budget-FAIL bleibt dokumentiert. Vergleichbare ursprüngliche .637-Laborbuilds: vollständige MapLibre-Familie1746238→1724077B roh,475141→469937B gzip-9,390741→386218B Brotli-11. Kleine Core-Neukalibrierung1129000B bei engerem Worker527000B und engeren Familiengrenzen1729000/472000/388000B; Split-/Missing-/Invalid-/Grenze+1-Gegenproben erhalten. Keine behauptete Geräte-, Feld- oder Laufzeitverbesserung aus Buildbytes.
+- Historische .637-Vorqualifikation: native Draft50546965433/1SUCCESS, SHA50546965385/1SUCCESS und RUC50546965502/1SUCCESS; lokal14 Guard-/Policychecks,22 echte Mutationsläufe,1379VitestPASS/5SKIP und je vier reguläre Chromiumprofile plus separate20Zyklen auf Stable und Zielgraph. Diese Ergebnisse ersetzen keine neue kombinierte .638-basierte Draft-/Source-/A-B-/Signer-/Consumer-/Produktionsabnahme.
+- Der komplette .638-Sicherheitsstand, die aktuelle Kartenpartition und fünf geschützte Planner bleiben erhalten. Keine Workflow-, Rechte-, Ruleset-, Kosten-, Datenautoritäts- oder Wetterlogikänderung. Capacitor9 bleibt eine getrennte gemeinsame Major-Migration nach #1065; die drei inkompatiblen Einzel-PRs werden nicht importiert.
+- Source-of-Truth und Changelog werden durch die vorhandene Notes-/Target-Projektion fortgeschrieben; kein zusätzlicher manueller Vorbereitungskopf im großen historischen Register. #1266/#1183 erst nach tatsächlichem Stabletransfer disponieren.
+
 ## MID v0.9.85.638 · 2026-12-19 · Verbleibende Fehlerdetails und JSON-Testantworten absichern
 
 - Requalifizierte Übertragung von #1265 (Head 68480ce69, Basis .636) auf tatsächliche Stable .637: 13 Code-/Test-/Doku-Pfade blobidentisch übernommen; .637 hat keinen dieser Pfade verändert (pfaddisjunkt). Enthält zugleich die vier noch offenen Code-Pfade von Donor #1261.

@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./web-DuOE_nx8.js","./index-dgfGZTSh.js","./rolldown-runtime-BLXQ4ufn.js","./ReactVendor-BbzmKDnq.js","./ChartsVendor-D22FR_M1.js","./index-BRDKQLG2.css"])))=>i.map(i=>d[i]);
+import{ga as e,ya as t}from"./index-dgfGZTSh.js";var n=t(`App`,{web:()=>e(()=>import(`./web-DuOE_nx8.js`).then(e=>new e.AppWeb),__vite__mapDeps([0,1,2,3,4,5]),import.meta.url)});export{n as App};

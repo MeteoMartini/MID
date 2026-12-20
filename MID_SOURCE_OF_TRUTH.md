@@ -1,3 +1,9 @@
+# MID v0.9.85.639 · Kartenunterbau aktualisieren und schlanker ausliefern
+
+- Tatsächlich veröffentlichte Ausgangsbasis .638: Main=mid-stable=Tag349f64dd9493cbe29759deb57619cce8187ff715, Tree2220588a65b6cbe169153803e5cc41d428808324; Source#1267/e6ad914b226719a74f2a843bb3e7bfcb4bc120b9, Botmerge52417eba30a395ed7428aa9767960c110909896f, Source50545763152/1 und vollständigeA/B50545763154/1SUCCESS. Installer50548006550/1SUCCESS mit unabhängiger Signatur,zehnConsumern,vierCore/sechsHeavy,Worker/Pages/Stable/Katalog; Release489516751 veröffentlicht2026-12-19T22:47:24Z.
+- Genau ein kanonischer Dependency-Nachfolger auf tatsächlicher Stable .638. Übertragung der gesicherten Originale aus #1266/#1183; historische Vergleichsbuilds bleiben ausdrücklich .637-Beobachtungen. Neue exakte kombinierte Qualifikation, geschützte Queue/Claim/Ready- und vollständige Veröffentlichungskette bleiben erforderlich. Target ist keine Versionsreservierung oder Releasefreigabe.
+- MID-Data bleibt unabhängig. Git-Identitäten ersetzen keine qualifizierte Publisherautorität. Reale Geräte-/WebKit-/VoiceOver-/Feldabnahme wird nicht aus synthetischen Chromium- oder Byte-Messungen abgeleitet.
+
 # MID v0.9.85.638 · Verbleibende Fehlerdetails und JSON-Testantworten absichern
 
 - Tatsächliche Stable .637: Main=mid-stable=Tag 1aa1172609f2f64f288621a5d0d795c48b3a195b, Tree c478873d40c7f89353cc9d06d5598642433c7502; Source #1264 Merge a4f660606fb88a868ba7c4cf8a46096e579b6a91; Installer 50480067672/1 SUCCESS; Release 489026273 veröffentlicht 2026-12-19T11:25:33Z.
