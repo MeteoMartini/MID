@@ -270,7 +270,8 @@ test('duplicates, bad counts, malformed IDs, wrong arrays and non-inventory path
  for(const value of [
   {total_count:3,artifacts:[{id:1},{id:1}]},{total_count:100,artifacts:[{id:1}]},{total_count:-1,artifacts:[]},
   {total_count:2,artifacts:[{id:0}]},{total_count:2,artifacts:[{id:'1'}]},{total_count:2,artifacts:[{}]},
-  {total_count:2,jobs:[{id:1}]},{total_count:0,artifacts:[]},{total_count:1,artifacts:[{id:1},{id:2}]}
+  {total_count:2,jobs:[{id:1}]},{total_count:0,artifacts:[]},
+  {total_count:1,artifacts:[{id:1},{id:1}]},{total_count:99,artifacts:Array.from({length:100},(_,id)=>({id:id+1}))}
  ]){
   assert.equal(incompleteInstallerInventory('actions/runs/700/artifacts?per_page=100',value),null);
   let count=0;const api=installerReadApi({exec:()=>{count++;return Buffer.from(JSON.stringify(value));},wait:async()=>assert.fail('retry'),report:()=>assert.fail('report')});
@@ -287,4 +288,22 @@ test('actual native consumer authenticates original build after two count-defici
   const held=await f.consumer({MID_TEST_INVENTORY_DEFICIT_PATH:'actions/runs/700/artifacts?per_page=100',MID_TEST_INVENTORY_DEFICIT_COUNT:'99'});
   assert.throws(()=>held.run());await assert.rejects(readFile(held.output));await assert.rejects(readFile(path.join(held.cwd,'dist/index.html')));
  }finally{await f.cleanup();}
+});
+
+test('bounded native inventories re-read excess rows without normalizing either response',async()=>{
+ for(const [p,field]of [['actions/runs/700/attempts/1/jobs?per_page=100','jobs'],['actions/runs/700/artifacts?per_page=100','artifacts']]){
+  const excess={total_count:1,[field]:[{id:1},{id:2}]},full={total_count:2,[field]:[{id:1},{id:2}]},original=structuredClone(excess),calls=[],waits=[],reports=[];
+  const api=installerReadApi({exec:(cmd,args)=>{calls.push(args);return Buffer.from(JSON.stringify(calls.length<3?excess:full));},wait:async ms=>waits.push(ms),report:line=>reports.push(line)});
+  assert.deepEqual(await api.get(p),full);assert.deepEqual(excess,original);assert.equal(calls.length,3);assert.deepEqual(waits,[1000,3000]);
+  assert.ok(calls.every(a=>a.slice(0,5).join(' ')==='api --hostname github.com -X GET'&&a[5]==='repos/MeteoMartini/MID/'+p));
+  assert.equal(reports.length,2);assert.ok(reports.every(l=>/^MID_INSTALLER_REUSE_READ_RETRY_INVENTORY_(JOBS|ARTIFACTS) count=1 rows=2 sample=[12]$/.test(l)));
+ }
+});
+test('persistent excess and deficit keep the rejected original page and report only bounded counts',async()=>{
+ for(const [count,rows]of [[1,2],[2,1]]){
+  const value={total_count:count,artifacts:Array.from({length:rows},(_,n)=>({id:n+1}))},original=structuredClone(value),reports=[],waits=[];let calls=0;
+  const api=installerReadApi({exec:()=>{calls++;return Buffer.from(JSON.stringify(value));},wait:async ms=>waits.push(ms),report:line=>reports.push(line)});
+  assert.deepEqual(await api.get('actions/runs/700/artifacts?per_page=100'),original);assert.deepEqual(value,original);assert.equal(calls,3);assert.deepEqual(waits,[1000,3000]);
+  assert.equal(reports.length,3);assert.equal(reports.at(-1),'MID_INSTALLER_REUSE_READ_EXHAUSTED_INVENTORY_ARTIFACTS count='+count+' rows='+rows+' sample=3');
+ }
 });
