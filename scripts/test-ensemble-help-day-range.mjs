@@ -26,7 +26,7 @@ for(const token of [
 ])if(!panel.includes(token))failures.push(`Ensemble-Hilfe/Modellstände fehlt: ${token}`);
 for(const token of [
  'currentDay=mappedDays.find(day=>day.date===todayDate)??mappedDays[0]',
- 'className="hero-day-range"',
+ 'data-mid-current-day-range="true"',
  'Heute Tiefsttemperatur',
  '<small>Tmin</small>',
  '<small>Tmax</small>'

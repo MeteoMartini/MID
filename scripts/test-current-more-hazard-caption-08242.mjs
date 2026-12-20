@@ -16,10 +16,10 @@ forbid('Eigene Warnungen',app,'abgeleitete Indikatoren nach DWD-Kriterien');
 forbid('Eigene Warnungen',app,'Keine amtlichen Warnungen.</small>');
 
 for(const token of [
- 'className="current-metrics-toggle"',
+ 'className={workspaceStyles.metricsToggle} data-mid-current-metrics-toggle="true"',
  "metricsOpen?'weniger':'mehr'",
  "aria-label={metricsOpen?'Weniger aktuelle Wetterdaten anzeigen':'Mehr aktuelle Wetterdaten anzeigen'}",
- '</span></aside><button type="button" className="current-metrics-toggle"'
+ '</span></aside><button type="button" className={workspaceStyles.metricsToggle} data-mid-current-metrics-toggle="true"'
 ])need('Aktuelles Wetter',app,token);
 forbid('Aktuelles Wetter',app,"metricsOpen?'Kacheln ausblenden':'Kacheln einblenden'");
 for(const token of [
