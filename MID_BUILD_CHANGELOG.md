@@ -1,3 +1,11 @@
+## MID v0.9.85.641 · 2026-12-20 · Modellfusion: fehlende Werte, Böen und Radarvorrang erhalten
+
+- Selektiver Intake der13 gesicherten Pfade aus c8a77216e23713d1f5aab90089276bd2c79881a7 / Treec322d8dc500bccabf53b4fce1e52a4e159e34059 auf tatsächliche .640-Stable e8f3fd3b5bbfeaba5778e472b32668fb3a0fc91d / Treec19c1c2b1f5cb8f7b52af87908822956a043cc88. Sämtliche13 Ausgangspfade zwischen alter638undaktueller640unverändert, vollständiger neuerStablebaum bewahrt. KanonischerMapper und erzeugtesweather.ts gemeinsam, keine alteVollbaumübernahme.
+- Vorqualifikation:59 identischeMapper-/Fusionsfälle auf alterStable26FAIL/33PASS, danach59PASS. NativeOriginal50590796110/1amc8a77216SUCCESS:1436UnitPASS/3bedingteSKIP,2324InfraPASS/2SKIP. Lokal196/196unverändert geplanteRegressionsfälle,beideTypeScriptprojekte undVitePASS. Diese Originalbelege ersetzen keine neue kombinierteDraft-/Source-/erforderlicheA/B-/Signer-/Consumer-/Originaldaten-/Deployment-/Stable-/Katalogkette.
+- Keine zusätzlichen Modellgewichte, Qualitätsgrenzen, Horizonte, Radar- oder amtlichenWarnregeln. UTCI-Domäne begründet; Originalextreme werden nicht zurBerechnung passendgekappt. FehlendeBöe nicht ausWind erfinden, gust>=windbei zwei bekanntenWerten erhalten.
+- Der externe Originalreviewmid-meteo116-fusion-priority-review-20261220-01bleibtHTTP429/OUTCOME_UNKNOWN ohneAntwort/Kostenbeleg. KeinReplay undkeinexternesReviewPASS. EigeneQuellprüfung undneueNativePflichtgates entscheiden.
+- Keine Forecast-Skill-/CRPS-/FSS-/MAE-/Bias- oderPerformanceverbesserung aus Softwaretests ableiten. Feldzeiten, nativeAkkumulationsdeckung,LegacyRadarzulassung und empirischeKalibrierung bleiben separat offen.
+
 ## MID v0.9.85.640 · 2026-12-20 · Bergwetter: echte Schneehöhen mit klarer Stationsherkunft
 
 - Selektiver Intake der23 gesicherten Quellpfade aus #1269 Head d15a9340b9f62d5445b3960f5d1e69fadce4dfe2 / Tree3970e820c4cb76ef5e568043395ae8d88819b768 auf tatsächliche .639-Stable c45a4a721cc088f8dc69dae29ff80fab9401ad1f / Treee93d19073ca123ce79b7e196c31b51cd6da1c43b. Keine alte Vollbaumübernahme.20 Ausgangspfade unverändert, drei Workerpfade ausschließlich um die echte .639-Version rebasiert; reverse Git-Blobprüfung des aktuellen Gesamtworkers bestätigt ansonsten bytegleiche Vorgängerbasis.

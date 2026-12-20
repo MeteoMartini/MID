@@ -1,3 +1,9 @@
+# MID v0.9.85.641 · Modellfusion: fehlende Werte, Böen und Radarvorrang erhalten
+
+- Promovierte .640 mit Source50593529771/1 und vollständigem Installer50594775880/1SUCCESS. Katalog veröffentlicht20.12.07:24:47Z. Genau ein App-Train; DataMainb1bb bleibt unabhängig.
+- Bestehender Aufgabenanker1045; ursprünglichenMapperdonor7cf353f1632306c9d70545c030bef0191dda8b7b nichtalsdirektgemergt ausgeben. Issueabschluss erst nach tatsächlichem Stabletransfer und aktuellemScopeabgleich.
+- Design1150/1148undhistorischer868teilen weather.ts bzw.Mapper: später nur qualifizierte Hunks auf der dannpromoviertenStable und aus aktuellenFragmenten aggregieren. Kein konkurrierender Merge; Capacitor1184–1186 ist separater zweiterVorbereitungsschwerpunkt.
+
 # MID v0.9.85.640 · Bergwetter: echte Schneehöhen mit klarer Stationsherkunft
 
 - Promovierte .639: Main=mid-stable c45a4a721cc088f8dc69dae29ff80fab9401ad1f; vollständiger Installer50590675587/1SUCCESS, Katalog489770550 veröffentlicht2026-12-20T06:36:31Z. Source1268/3af51821fe77129e8270a9fcefa185ccbe1efd36, signierter Botmerge81683b84777d9bd6ed811fb7b0367de2a62c0539.

@@ -1,3 +1,8 @@
+# MID v0.9.85.641
+
+- Erhält bekannte Böen auch bei fehlendem Mittelwind und behandelt fehlende thermische Rohwerte strikt. Tatsächliche Nullwerte bleiben gültig.
+- Wendet Stationsniederschlag vor dem gemeinsamen Radarblend einmal an. Nach dessen trockener Entscheidung wird vergangener Stationsniederschlag nicht nochmals addiert; der Stationsfallback bei fehlendem oder nicht abgedecktem Radar bleibt erhalten.
+
 # MID v0.9.85.640
 
 - Trennt gemessene Schneedecke, Modellschneedecke und modellierten Neuschnee. Tiroler Stationswerte zeigen tatsächliche Station, Höhe, Entfernung, Messzeit und Rohdatenstatus; fehlende Werte bleiben fehlend.
