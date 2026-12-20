@@ -110,6 +110,10 @@ jobs:
         with:
           ref: ${{ needs.revision_source.outputs.sha }}
           persist-credentials: false
+      - name: Exakten temporären Container-Checkout für Git binden
+        run: |
+          test "$(pwd -P)" = "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Tatsächliches unveränderliches Browser-Image prüfen
         run: node tools/ci/revision-browser-runtime.mjs
       - name: Node.js 22 einrichten

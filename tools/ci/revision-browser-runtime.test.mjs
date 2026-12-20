@@ -23,3 +23,5 @@ test('native qualifier is selected by every exact changed runtime input and no u
  for(const p of ['.github/workflows/mid-code-revision.yml','ci/github/workflows/mid-code-revision.yml','.github/workflows/unit-coverage.yml','ci/github/workflows/unit-coverage.yml','ci/github/ab-system-image.json','tools/ci/revision-browser-runtime.mjs','tools/ci/revision-browser-runtime.test.mjs'])assert.equal(planDraftRegression([p]).requiresRevisionBrowserImage,true,p);
  for(const p of ['docs/mid-code-revision.yml','src/App.tsx','tools/ci/unrelated.mjs'])assert.equal(planDraftRegression([p]).requiresRevisionBrowserImage,false,p);
 });
+
+test('container Git ownership trusts only the pinned current workspace, never all repositories',()=>{for(const p of ['.github/workflows/mid-code-revision.yml','.github/workflows/unit-coverage.yml']){const s=read(p);assert.ok(s.includes('test "$(pwd -P)" = "$GITHUB_WORKSPACE"'));assert.ok(s.includes('git config --global --add safe.directory "$GITHUB_WORKSPACE"'));assert.doesNotMatch(s,/safe\.directory[^\n]*["']\*["']/);}});
