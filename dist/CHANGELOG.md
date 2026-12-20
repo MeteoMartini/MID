@@ -1,3 +1,9 @@
+# MID v0.9.85.647
+
+- Kurzfrist, Bergwetter, Eventplanung, native Reisetage und Wassersport verwenden dieselben festen Mengenklassen.
+- Gesamtwasser und verfügbarer Neuschnee bleiben mit mm und cm getrennt; fehlende Werte und geringe Spuren werden eindeutig dargestellt.
+- Radar-Prognosesumme, Tagesdetails und kompakte Cockpitwerte nutzen die gemeinsame Darstellung; Beobachtungen, Raten und Schneedecken behalten ihre fachlichen Formate.
+
 # MID v0.9.85.646
 
 - Niederschlagsmengen in Tageskarten, Tabellen und Widgets erscheinen als einheitliche Von-bis-Mengenklassen.
