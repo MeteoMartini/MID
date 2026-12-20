@@ -50,7 +50,10 @@ reject('Kein separater Sonnenscheinblock im Default',fourteen,'cockpit-fourteen-
 reject('Keine separate Temperaturspur im Default',fourteen,'cockpit-fourteen-temp-track');
 reject('Keine separate Regime-Pille im Default',fourteen,'cockpit-fourteen-regime');
 
-need('Details starten geschlossen',await read('src/design-recoding/ForecastWorkspace.tsx'),"const [expanded, setExpanded] = useState<string | null>(null)");
+const workspace=await read('src/design-recoding/ForecastWorkspace.tsx');
+need('Unkontrollierte Details starten geschlossen',workspace,"const [localExpanded, setLocalExpanded] = useState<string | null>(null)");
+need('Kanonischer Parent startet ohne aufgeklappten Tag',cockpit,"[expandedForecastDate,setExpandedForecastDate]=useState<string|null>(null)");
+need('Explizite kanonische Auswahl bleibt kontrolliert',workspace,'expandedDate === undefined ? localExpanded : expandedDate');
 need('Details werden nur per Tap umgeschaltet',await read('src/design-recoding/ForecastWorkspace.tsx'),"setExpanded(current => current === date ? null : date)");
 reject('Global selectedDate darf Details nicht automatisch öffnen',fourteen,"isActive=selected?.date===item.date");
 need('Inline-Details nur sekundär',fourteen,'Sonnenscheindauer');
