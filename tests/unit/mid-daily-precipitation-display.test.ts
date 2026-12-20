@@ -10,6 +10,25 @@ function fixture(date:string,zone='UTC'):AprQualifiedDistribution{
  return {window:{...daySkybarCalendarWindow(date,zone)!,timeZone:zone,parameter:'total-water',unit:'mm',locationKey:'50,7'},sourceKind:'native-members',qualityStatus:'valid',groups:['a','b'].map(group=>({group,expectedMembers:5,validMembers:5})),effectiveN:10,quantiles:{p10:0,p25:.26,p50:1,p75:1.26,p90:15},memberMaximum:60,provenance:{qualifiedAtEpoch:now,expiresAtEpoch:now+86400000,runs:['a','b'].map(group=>({modelId:group,group,runId:'synthetic-'+group,fieldId:'precipitation',parameter:'total-water',unit:'mm',sourceRef:'synthetic fixture only',fieldDefinitionRef:'total water mm',initialisationEpoch:now-1000,availableEpoch:now-500,maxAgeMs:86401000}))}};
 }
 describe('shared daily precipitation horizon policy',()=>{
+ it.each([['2027-01-02'],['2027-01-03'],['2027-01-09'],['2027-01-16']])('uses identical unrounded amount classes independently of horizon at %s',date=>{
+  for(const [amount,label] of [[0,'0 mm'],[.03,'<0,1 mm'],[.99,'0,1–1 mm'],[2.897,'1–3 mm'],[4.999,'3–5 mm'],[5,'5–10 mm'],[112.173,'≥100 mm']] as const){
+   const result=display(date,location,'UTC',amount,fixture(date),now);
+   expect(result.amountClass?.label).toBe(label);
+   expect(result.amountClass?.accessibleLabel).toContain('Mengenklasse');
+  }
+  for(const missing of [null,undefined,NaN,Infinity,-1,'3',false])expect(display(date,location,'UTC',missing,undefined,now).amountClass).toBeNull();
+ });
+ it('renders the fixed class as primary while retaining the genuine range and unchanged point separately',()=>{
+  const html=renderToStaticMarkup(createElement(DailyPrecipitationValue,{date:'2027-01-09',location,timeZone:'UTC',point:4.215,evidence:fixture('2027-01-09'),now}));
+  expect(html).toContain('data-mid-amount-class="true"');expect(html).toContain('>3–5 mm<');
+  expect(html).toContain('Mengenklasse: 3 bis unter 5 mm; keine Unsicherheitsgrenzen');
+  expect(html).toContain('Modellspanne 0–15 mm');expect(html).toContain('Höchster zugelassener Modellmember: 60 mm');
+ });
+ it('does not classify a rounded legacy label without a valid raw amount',()=>{
+  const props={date:'2027-01-09',location,timeZone:'UTC',point:null,fallbackLabel:'5 mm',now};
+  expect(renderToStaticMarkup(createElement(DailyPrecipitationValue,props))).not.toContain('data-mid-amount-class');
+  expect(renderToStaticMarkup(createElement(DailyPrecipitationValue,{...props,fallbackAmount:4.999}))).toContain('>3–5 mm<');
+ });
  it.each([['2027-01-02','single','3 mm'],['2027-01-03','core','0,2–2 mm'],['2027-01-08','core','0,2–2 mm'],['2027-01-09','outer','0–15 mm'],['2027-01-16','single','3 mm']])('selects admitted existing quantiles at %s',(date,kind,label)=>{
   const result=display(date,location,'UTC',3,fixture(date),now);expect(result.kind).toBe(kind);expect(result.label).toBe(label);
  });

@@ -34,7 +34,7 @@ export function forecastRows(days: Day[], ensemble: EnsembleDay[], hours: Hour[]
       labels: {
         min: formatWeatherValue(day.min, 'temperature', 'overview') + ' °C',
         max: formatWeatherValue(day.max, 'temperature', 'overview') + ' °C',
-        amount: precipitationDisplay.label,
+        amount: precipitationDisplay.amountClass?.label??precipitationDisplay.label,
         probability: probability === null ? '–' : formatWeatherValue(probability, 'percent') + ' %',
         probabilityDescription: dailyPrecipitationProbabilityTitle(day, hours.filter(hour => hour.time.startsWith(day.date))),
         wind: nonnegative(day.wind) === null ? '–' : wind(day.wind, unit),
