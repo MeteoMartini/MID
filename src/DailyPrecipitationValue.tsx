@@ -8,7 +8,8 @@ export function DailyPrecipitationValue({date,location,timeZone,point,evidence,f
  const range=display.kind==='core'||display.kind==='outer';
  const amountClass=display.amountClass??aprAmountClass(fallbackAmount,'total-water');
  const label=amountClass?.label??(range?display.label:fallbackLabel??display.label);
- const description=display.kind==='unavailable'&&fallbackLabel&&/^<?\d+(?:,\d+)?\s*(?:mm|cm)$/.test(fallbackLabel)?'Vorhandener Modellwert '+fallbackLabel+'; Best Match und qualifizierte Modellspanne nicht verfügbar':display.accessibleLabel;
- const accessible=(amountClass?amountClass.accessibleLabel+'; keine Unsicherheitsgrenzen; ':'')+description+(probabilityLabel?'; Niederschlagswahrscheinlichkeit '+(probabilityLabel==='–'?'nicht verfügbar':probabilityLabel):'');
+ const modelDescription=display.kind==='unavailable'&&fallbackLabel&&/^<?\d+(?:,\d+)?\s*(?:mm|cm)$/.test(fallbackLabel)?'Vorhandener Modellwert '+fallbackLabel+'; Best Match und qualifizierte Modellspanne nicht verfügbar':display.accessibleLabel;
+ const description=(amountClass?amountClass.accessibleLabel+'; keine Unsicherheitsgrenzen; ':'')+modelDescription;
+ const accessible=description+(probabilityLabel?'; Niederschlagswahrscheinlichkeit '+(probabilityLabel==='–'?'nicht verfügbar':probabilityLabel):'');
  return <b title={accessible} aria-label={accessible} data-mid-precipitation-display={display.kind} data-mid-amount-class={amountClass?'true':undefined}>{children}{label}{probabilityLabel&&<> · {probabilityLabel}</>}{range&&!compact&&<small> Modellspanne {display.label}</small>}</b>;
 }
