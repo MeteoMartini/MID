@@ -309,3 +309,11 @@ test('an audit-only immutable Git diff cannot conceal a missing legacy audit reg
   assert.ok(inspectDraftRegression(repo,base,git('rev-parse','HEAD')).unavailable.includes(audit));
  }finally{rmSync(repo,{force:true,recursive:true})}
 });
+
+test('canonical cache changes exercise independent and App-mounted place browsers in Draft',()=>{
+ const tests=['scripts/test-location-intelligence-0985240.mjs','scripts/test-favorites-profile-0985242.mjs'];
+ for(const path of ['src/weather-src/00-types-models-search.tsfrag','src/weather.ts','src/LocationIntelligence.tsx','src/locationComparison.ts','src/modelRunChanges.ts','scripts/verify-location-intelligence-browser-0985240.mjs','scripts/verify-favorites-app-browser-0985242.mjs']){
+  const plan=planDraftRegression([path]);assert.equal(plan.requiresLocationBrowser,true,path);for(const file of tests)assert.ok(plan.selected.includes(file),path);assert.equal(plan.releaseAuthorized,false);
+ }
+ assert.equal(planDraftRegression(['src/unrelated.ts']).requiresLocationBrowser,false);
+});

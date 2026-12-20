@@ -5855,8 +5855,8 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
    Mobile Header und Bottom-Tabs priorisieren vollständige Information vor dekorativer Größe;
    Prognose-Kompass und 24-h-Einzeldaten verwenden progressive Disclosure statt kollidierender Mikrotexte. */
 .profile-detail-label-short{display:none}
-.profile-temperature-values{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;align-items:stretch;text-align:center!important}
-.profile-temperature-values>span{display:grid;gap:1px;min-width:0;padding:4px 5px;border:1px solid color-mix(in srgb,var(--mg-plot-border) 72%,transparent);border-radius:8px;background:color-mix(in srgb,var(--mg-plot) 82%,transparent)}
+.profile-temperature-values{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,4rem),1fr));gap:5px;align-items:stretch;text-align:center!important}
+.profile-temperature-values>span{display:grid;gap:1px;min-width:0;overflow-wrap:anywhere;white-space:normal;padding:4px 5px;border:1px solid color-mix(in srgb,var(--mg-plot-border) 72%,transparent);border-radius:8px;background:color-mix(in srgb,var(--mg-plot) 82%,transparent)}
 .profile-temperature-values b{font-size:12px;line-height:1.05;font-variant-numeric:tabular-nums}
 .profile-temperature-values small{color:var(--mg-muted);font-size:8px;line-height:1.1;font-weight:750}
 .profile-detail-secondary{color:var(--mg-muted);font-weight:720}

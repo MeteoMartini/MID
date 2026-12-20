@@ -10,8 +10,8 @@ for(const file of ['src/precipitation.ts','src/mountainDisplay.ts']){
   assert.equal(source.split(imported).length,2,'Mountain uses the reviewed shared format import exactly once');
   source=source.replace(imported,'');
   const formatter=fs.readFileSync('src/weatherValueFormat.ts','utf8');
-  assert.match(formatter,/export function formatWeatherAmount\(value:unknown,parameter:'precipitation'\|'precipitationRate'\|'snowfall'\|'snowDepth'\):string\{/);
-  assert.match(formatter,/const label=formatWeatherValue\(value,parameter\);/);
+  assert.match(formatter,/export function formatWeatherAmount\(value:unknown,parameter:'precipitation'\|'precipitationRate'\|'snowfall'\|'snowDepth',context:WeatherDisplayContext='detail'\):string\{/);
+  assert.match(formatter,/const label=formatWeatherValue\(value,parameter,context\);/);
   assert.match(formatter,/return label==='–'\?label:/);
   const fmtSource=fs.readFileSync('src/format.ts','utf8').replace(/export /g,'');
   vm.runInContext(stripTypeScriptTypes(fmtSource),context);
@@ -20,6 +20,7 @@ for(const file of ['src/precipitation.ts','src/mountainDisplay.ts']){
  }
  vm.runInContext(stripTypeScriptTypes(source.replace(/export /g,'')),context);
 }
+for(const [amount,detail,overview] of [[0,'0 cm','0 cm'],[.2,'0,2 cm','<1 cm'],[1.3,'1,3 cm','1 cm'],[6.5,'6,5 cm','7 cm'],[NaN,'–','–']]){assert.equal(context.formatWeatherAmount(amount,'snowfall'),detail);assert.equal(context.formatWeatherAmount(amount,'snowfall','overview'),overview)}
 const base={precipitation:1.8,rain:1.8,showers:0,snowfall:0,probability:90,code:67,temperature:4,dewPoint:3.5,humidity:96,cloud:100,lowCloud:100};
 assert.equal(context.precipitationParts(base).type,'rain');
 assert.equal(context.reconcileForecastPrecipitation(base).code,63);

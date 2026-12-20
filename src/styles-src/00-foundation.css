@@ -939,7 +939,7 @@ footer .data-disclaimer{grid-column:1/-1;display:block;margin-top:5px;color:var(
 .favorite-location-option small{margin-top:2px;color:var(--muted);font-size:10px;line-height:1.4}
 .favorite-switch{position:relative;display:block;width:46px;height:26px;flex:0 0 46px}
 .favorite-switch input{position:absolute;opacity:0;pointer-events:none}
-.favorite-switch span{position:absolute;inset:0;border:1px solid var(--border);border-radius:999px;background:var(--surface);transition:.18s ease}
+.favorite-switch span{position:absolute;inset:0;border:1px solid var(--border);border-radius:999px;background:var(--surface);transition:background .18s ease,border-color .18s ease}
 .favorite-switch span:after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:.18s ease}
 .favorite-switch input:checked+span{border-color:color-mix(in srgb,var(--primary) 60%,var(--border));background:color-mix(in srgb,var(--primary) 22%,var(--surface))}
 .favorite-switch input:checked+span:after{transform:translateX(20px);background:var(--primary)}
