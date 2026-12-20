@@ -99,3 +99,18 @@ describe('shared forecast structure (server markup, not browser acceptance)', ()
     expect(markup).toContain('Profi-Ansicht');
   });
 });
+
+
+describe('real inner ensemble intervals', () => {
+  it('preserves ordered P25/P75 inside P10/P90', () => {
+    const rows = forecastRows([day()], [ensemble({maxQ25:7, maxQ75:9})], [], 7, 'kn');
+    expect(forecastSeries(rows, 'temperature', 'kn').series[0].points[0]).toMatchObject({low:6, q25:7, q75:9, high:11});
+  });
+  it('rejects reversed or outlying inner quantiles without altering outer data', () => {
+    for (const patch of [{maxQ25:9,maxQ75:7},{maxQ25:5,maxQ75:9},{maxQ25:7,maxQ75:12}]) {
+      const rows = forecastRows([day()], [ensemble(patch)], [], 7, 'kn');
+      const point = forecastSeries(rows,'temperature','kn').series[0].points[0];
+      expect(point.low).toBe(6); expect(point.q25).toBeUndefined(); expect(point.q75).toBeUndefined();
+    }
+  });
+});

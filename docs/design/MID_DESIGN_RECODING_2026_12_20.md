@@ -211,3 +211,17 @@ darf veröffentlichen. Vorher kein Donor- oder Aufgabenabschluss mit behaupteter
   #1274 überlappt App.tsx und ForecastCockpit.tsx; Übernahme nur selektiv durch die Leit-Integration.
 
 Die alten 7/14-Dreifachansichten sind weiterhin eine offene Integrationsaufgabe und werden nicht als ausgeliefert entfernt ausgegeben.
+
+
+## Beschleunigte Umsetzung · Folgepaket R1
+
+Die Premium-/Profi-Wahl ist jetzt als eigene kontrollierte Komponente tatsächlich in App.SettingsManager eingebunden.
+Sie ersetzt den alten Buttonblock vollständig; bestehender mid:layoutMode und setLayoutMode bleiben alleiniger Owner.
+Native Radiogruppen, Fokus und 72px Labelziele; eigene kleine CSS-Module-Datei. Der bisherige doppelte Vorschau-Renderer
+und seine unbenutzten Styles wurden entfernt. Der Source-Prüfer folgt der neuen exakten Komponentenbindung und prüft
+weiter alle elf Inhaltsgruppen/neun Einstellungsrouten; historische SHA-gesperrte Apply-Logik bleibt erhalten.
+
+Der gemeinsame Prognosekern erhält die notwendige onSelectDay-Brücke zum kanonischen Stundenprofil, einen Ortskontext
+zum Zurücksetzen temporärer Details und einen abschaltbaren Horizontschalter für die bestehende Hauptnavigation.
+Echte geordnete P25/P75-Werte werden innerhalb P10/P90 erhalten; ungültige innere Quantile werden nicht gezeichnet.
+Dies bereitet R2 vor, ersetzt aber noch nicht dessen vollständige Funktionsparitäts- und Browserabnahme.

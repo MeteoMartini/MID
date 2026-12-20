@@ -41,24 +41,26 @@ export function forecastRows(days: Day[], ensemble: EnsembleDay[], hours: Hour[]
 export type ForecastRow = ReturnType<typeof forecastRows>[number];
 
 /** Bounds require actual ensemble population and ordered finite quantiles. Never estimate from lead time. */
-function bounds(e: EnsembleDay | undefined, low: unknown, high: unknown, nonnegativeOnly: boolean) {
+function bounds(e: EnsembleDay | undefined, low: unknown, high: unknown, nonnegativeOnly: boolean, q25?: unknown, q75?: unknown) {
   if (!e || !finite(e.modelCount) || !finite(e.memberCount) || e.modelCount < 1 || e.memberCount < 1 || !finite(low) || !finite(high) || low > high || (nonnegativeOnly && low < 0)) return {};
-  return {low, high};
+  const inner = finite(q25) && finite(q75) && low <= q25 && q25 <= q75 && q75 <= high ? {q25, q75} : {};
+  return {low, high, ...inner};
 }
 export function forecastSeries(rows: ForecastRow[], parameter: ForecastParameter, unit: WindUnit): {series: SignalSeries[]; unit: string; bars: boolean} {
   const windFactor = unit === 'kmh' ? 1.852 : unit === 'ms' ? .514444 : unit === 'mph' ? 1.15078 : 1;
   const windLabel = unit === 'kmh' ? 'km/h' : unit === 'ms' ? 'm/s' : unit === 'mph' ? 'mph' : 'kt';
-  function series(id: string, label: string, color: string, value: (row: ForecastRow) => number | null, range?: (row: ForecastRow) => {low?: number; high?: number}, factor = 1): SignalSeries {
+  function series(id: string, label: string, color: string, value: (row: ForecastRow) => number | null, range?: (row: ForecastRow) => {low?: number; high?: number; q25?: number; q75?: number}, factor = 1): SignalSeries {
     return {id, label, color, points: rows.map(row => {
       const mean = value(row), bound = range?.(row) ?? {};
       const point: SignalPoint = {id: row.date, label: forecastDate(row.date), mean: mean === null ? null : mean * factor};
       if (finite(bound.low) && finite(bound.high)) {point.low = bound.low * factor; point.high = bound.high * factor;}
+      if (finite(bound.q25) && finite(bound.q75)) {point.q25 = bound.q25 * factor; point.q75 = bound.q75 * factor;}
       return point;
     })};
   }
   if (parameter === 'temperature') return {unit: '°C', bars: false, series: [
-    series('max', 'Tageshöchstwert · MID', 'var(--param-temperature-max)', row => row.max, row => bounds(row.ensemble, row.ensemble?.maxLow, row.ensemble?.maxHigh, false)),
-    series('min', 'Tagestiefstwert · MID', 'var(--param-temperature-min)', row => row.min, row => bounds(row.ensemble, row.ensemble?.minLow, row.ensemble?.minHigh, false)),
+    series('max', 'Tageshöchstwert · MID', 'var(--param-temperature-max)', row => row.max, row => bounds(row.ensemble, row.ensemble?.maxLow, row.ensemble?.maxHigh, false, row.ensemble?.maxQ25, row.ensemble?.maxQ75)),
+    series('min', 'Tagestiefstwert · MID', 'var(--param-temperature-min)', row => row.min, row => bounds(row.ensemble, row.ensemble?.minLow, row.ensemble?.minHigh, false, row.ensemble?.minQ25, row.ensemble?.minQ75)),
   ]};
   if (parameter === 'precipitation') return {unit: 'mm/Tag', bars: true, series: [
     series('amount', 'Niederschlagsmenge · Tagesakkumulation', 'var(--param-precipitation)', row => row.amount, row => bounds(row.ensemble, row.ensemble?.precipitationLow, row.ensemble?.precipitationHigh, true)),

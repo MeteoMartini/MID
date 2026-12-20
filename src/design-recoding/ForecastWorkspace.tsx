@@ -12,6 +12,7 @@ type Props = {
   horizon: ForecastHorizon; onHorizonChange: (value: ForecastHorizon) => void;
   experience?: Experience; summary?: string; source: ReactNode;
   loading?: boolean; error?: string;
+  contextKey?: string; onSelectDay?: (date: string) => void; showHorizonSwitch?: boolean;
   renderDayDetail?: (date: string) => ReactNode;
   renderProfessionalAnalysis?: () => ReactNode;
 };
@@ -23,7 +24,7 @@ const parameters = [
 ] as const;
 
 /** One renderer for both horizons and experiences. The parent owns canonical data and navigation. */
-export function ForecastWorkspace({days, ensemble, hours, unit, horizon, onHorizonChange, experience = 'premium', summary, source, loading, error, renderDayDetail, renderProfessionalAnalysis}: Props) {
+export function ForecastWorkspace({days, ensemble, hours, unit, horizon, onHorizonChange, experience = 'premium', summary, source, loading, error, contextKey = '', onSelectDay, showHorizonSwitch = true, renderDayDetail, renderProfessionalAnalysis}: Props) {
   const [parameter, setParameter] = useState<ForecastParameter>('temperature');
   const [expanded, setExpanded] = useState<string | null>(null);
   const [analysisOpen, setAnalysisOpen] = useState(false);
@@ -32,7 +33,9 @@ export function ForecastWorkspace({days, ensemble, hours, unit, horizon, onHoriz
   const rows = useMemo(() => forecastRows(days, ensemble, hours, horizon, unit), [days, ensemble, hours, horizon, unit]);
   const chart = useMemo(() => forecastSeries(rows, parameter, unit), [rows, parameter, unit]);
   const active = parameters.find(item => item.id === parameter)!;
-  const toggleDay = (date: string) => setExpanded(current => current === date ? null : date);
+  const toggleDay = (date: string) => {onSelectDay?.(date); setExpanded(current => current === date ? null : date);};
+  useEffect(() => {setExpanded(null); setAnalysisOpen(false); pendingFocus.current = null;}, [contextKey]);
+  useEffect(() => {if (expanded && !rows.some(row => row.date === expanded)) setExpanded(null);}, [rows, expanded]);
   useEffect(() => {
     if (!expanded || pendingFocus.current !== expanded) return;
     pendingFocus.current = null;
@@ -41,9 +44,9 @@ export function ForecastWorkspace({days, ensemble, hours, unit, horizon, onHoriz
   return <section className={ui.workspace} aria-labelledby={id + '-title'} data-mid-recoding-forecast="true">
     <header className={ui.workspaceHead}>
       <div><p className={ui.eyebrow}>Wetterverlauf</p><h2 id={id + '-title'}>Die nächsten {horizon} Tage</h2></div>
-      <div className={ui.segmented} role="group" aria-label="Prognosezeitraum">
+      {showHorizonSwitch && <div className={ui.segmented} role="group" aria-label="Prognosezeitraum">
         {([7, 14] as const).map(value => <button key={value} type="button" aria-pressed={horizon === value} onClick={() => onHorizonChange(value)}>{value} Tage</button>)}
-      </div>
+      </div>}
     </header>
     {summary && <p className={ui.lead}>{summary}</p>}
     {loading && <p className={ui.status} role="status">Verfügbare Prognose wird gezeigt. Weitere Daten werden geladen.</p>}
@@ -84,7 +87,7 @@ export function ForecastWorkspace({days, ensemble, hours, unit, horizon, onHoriz
       <details className={ui.disclosure}><summary>Werte als Tabelle</summary>
         <div className={ui.tableScroll} role="region" aria-label="Tabellarische Prognosedaten" tabIndex={0}>
           <table><caption>Dieselben Tageswerte · {horizon} Tage</caption><thead><tr><th scope="col">Tag</th><th scope="col">Tief / Hoch</th><th scope="col">Niederschlag</th><th scope="col">Wahrscheinlichkeit</th><th scope="col">Wind / Böen</th><th scope="col">Sonne</th></tr></thead>
-            <tbody>{rows.map(row => <tr key={row.date}><th scope="row"><button type="button" onClick={() => {if (expanded === row.date) document.getElementById(id + row.date)?.focus(); else {pendingFocus.current = row.date; setExpanded(row.date);}}} aria-expanded={expanded === row.date}>{forecastDate(row.date)}</button></th><td>{row.labels.min} / {row.labels.max}</td><td>{row.labels.amount}</td><td title={row.labels.probabilityDescription}>{row.labels.probability}</td><td>{row.labels.wind} / {row.labels.gust}</td><td>{row.labels.sunshine}</td></tr>)}</tbody>
+            <tbody>{rows.map(row => <tr key={row.date}><th scope="row"><button type="button" onClick={() => {onSelectDay?.(row.date); if (expanded === row.date) document.getElementById(id + row.date)?.focus(); else {pendingFocus.current = row.date; setExpanded(row.date);}}} aria-expanded={expanded === row.date}>{forecastDate(row.date)}</button></th><td>{row.labels.min} / {row.labels.max}</td><td>{row.labels.amount}</td><td title={row.labels.probabilityDescription}>{row.labels.probability}</td><td>{row.labels.wind} / {row.labels.gust}</td><td>{row.labels.sunshine}</td></tr>)}</tbody>
           </table>
         </div>
       </details>
@@ -96,9 +99,4 @@ export function ForecastWorkspace({days, ensemble, hours, unit, horizon, onHoriz
   </section>;
 }
 
-export function ExperienceSettings({value, onChange}: {value: Experience; onChange: (next: Experience) => void}) {
-  const name = useId();
-  return <fieldset className={ui.experience}><legend>Ansicht</legend><p>Premium ist die Standardansicht. Profi ergänzt fachliche Informationen.</p>
-    <div className={ui.experienceOptions}>{([{id: 'premium', title: 'Premium', text: 'Wetter auf einen Blick'}, {id: 'pro', title: 'Profi-Ansicht', text: 'Mehr Parameter und Modellanalysen'}] as const).map(item => <label key={item.id}><input type="radio" name={name} value={item.id} checked={value === item.id} onChange={() => onChange(item.id)}/><span><strong>{item.title}</strong><small>{item.text}</small></span></label>)}</div>
-  </fieldset>;
-}
+export {ExperienceSettings} from './ExperienceSettings';

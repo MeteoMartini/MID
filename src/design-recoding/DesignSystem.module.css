@@ -87,15 +87,6 @@
 .status { background: var(--s2); padding: .75rem; margin-top: 1rem; }
 .professional { padding-top: 1.5rem; margin-top: 1.5rem; border-top: 1px solid var(--border); }
 .professional > p { color: var(--muted); max-width: 70ch; margin: .75rem 0; }
-.experience { margin: 0 0 1.5rem; border: 1px solid var(--border); padding: 1.5rem; border-radius: var(--mid-ui-radius); background: var(--surface); }
-.experience legend { font-weight: 650; padding: 0 .5rem; }
-.experience > p { color: var(--muted); margin-bottom: 1rem; }
-.experienceOptions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
-.experienceOptions label { display: flex; gap: .75rem; align-items: center; padding: 1rem; border: 1px solid var(--border); border-radius: .875rem; min-height: 72px; cursor: pointer; }
-.experienceOptions label:has(input:checked) { border-color: var(--primary); background: var(--s2); }
-.experienceOptions input { accent-color: var(--primary); width: 20px; height: 20px; flex-shrink: 0; }
-.experienceOptions :where(strong, small) { display: block; }
-.experienceOptions small { color: var(--muted); }
 .previewLabel { font-size: .8125rem; text-align: center; padding: .75rem; background: var(--s2); border-bottom: 1px solid var(--border); }
 @media (max-width: 760px) {
   .shell { padding: 1rem 1rem 3rem; }
@@ -110,7 +101,6 @@
   .rain { grid-column: 1 / 3; grid-row: 2; }
   .wind { grid-column: 3 / 5; grid-row: 2; }
   .rain strong, .wind strong { font-size: .875rem; }
-  .experienceOptions { grid-template-columns: 1fr; }
 }
 @media (max-width: 380px) {
   .shell { padding-inline: .75rem; }

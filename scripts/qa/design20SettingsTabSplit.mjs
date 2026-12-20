@@ -65,11 +65,16 @@ function inspect(source,after){
  const body=source.slice(start,stop);
  for(const [opening,owner] of plan){
   const prefix='{'+headerFor(owner)+'&&'+opening;
-  assertSingle(body,after?prefix:opening);
+  if(after && opening.includes('layout-mode-settings-grid')) {
+   assertSingle(body, "{section==='view'&&<ExperienceSettings value={layoutMode==='advanced'?'pro':'premium'} onChange={value=>setLayoutMode(value==='pro'?'advanced':'standard')}/>");
+   assertSingle(source, "import {ExperienceSettings} from './design-recoding/ExperienceSettings';");
+   const component=readFileSync(new URL('../../src/design-recoding/ExperienceSettings.tsx',import.meta.url),'utf8');
+   for(const token of ["id:'premium'", "id:'pro'", 'type="radio"', 'checked={value===item.id}', 'onChange={()=>onChange(item.id)}'])if(!component.includes(token))throw new Error('fail-closed: experience control lost '+token);
+  } else assertSingle(body,after?prefix:opening);
  }
  assertSingle(body,after?advancedGated:advanced);
  assertSingle(body,after?"{section==='navigation'&&"+moduleTag:moduleTag);
- for(const token of ["onClick={()=>setLayoutMode('standard')}","onClick={()=>setLayoutMode('advanced')}","onClick={()=>setUiDensityPreference('comfortable')}","onClick={()=>setForecastDisplaySettings(current=>({...current,skybarDisplayMode:'squares'}))}","onClick={()=>setTimeDisplayMode('zulu')}","<DashboardModuleSettingsPanel settings={dashboardModuleSettings}"]){
+ for(const token of [...(after?[]:["onClick={()=>setLayoutMode('standard')}","onClick={()=>setLayoutMode('advanced')}"]),"onClick={()=>setUiDensityPreference('comfortable')}","onClick={()=>setForecastDisplaySettings(current=>({...current,skybarDisplayMode:'squares'}))}","onClick={()=>setTimeDisplayMode('zulu')}","<DashboardModuleSettingsPanel settings={dashboardModuleSettings}"]){
   if(!body.includes(token))throw new Error('fail-closed: existing control missing '+token);
  }
  const itemStart=body.indexOf('const items:[SettingsSection'),itemEnd=body.indexOf('];',itemStart);
