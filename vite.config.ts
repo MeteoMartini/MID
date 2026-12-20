@@ -32,6 +32,10 @@ export default defineConfig({
       const roots=Object.keys(bundle).filter(file=>/^assets\/FourteenDayDevelopment-.*\.js$/.test(file));
       if(roots.length!==1)throw new Error('Expected exactly one deferred fourteen-day module');
       visit(roots[0]);
+      // The shared 7/14-day workspace is deferred, but remains part of the verified offline shell.
+      const forecastRoots=Object.values(bundle).filter(chunk=>chunk.type==='chunk'&&chunk.facadeModuleId?.endsWith('/src/design-recoding/ForecastWorkspace.tsx'));
+      if(forecastRoots.length!==1)throw new Error('Expected exactly one deferred shared forecast workspace');
+      visit(forecastRoots[0].fileName);
       // Pollen is optional and now deferred; keep its module install-cached so
       // enabling it for the first time offline does not fail to load its code.
       const pollenRoots=Object.values(bundle).filter(chunk=>chunk.type==='chunk'&&chunk.facadeModuleId?.endsWith('/src/PollenForecast.tsx'));

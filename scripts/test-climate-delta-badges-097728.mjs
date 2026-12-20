@@ -1,3 +1,5 @@
+import {verifyUnifiedForecastContract} from './qa/verifyUnifiedForecastContract.mjs';
+verifyUnifiedForecastContract();
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const app=fs.readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
@@ -8,8 +10,8 @@ const css=fs.readFileSync(new URL('../src/styles-src/30-modern.css',import.meta.
 assert.ok(app.includes('const climateRequested=dashboardModuleSettings.enabled.forecast||ensembleRequested||weatherTwinSettings.useAsMainForecast;'),'Klimatologie darf nicht von der optionalen 7-Tage-Zusammenfassung abhängen.');
 assert.ok(app.includes("minTone=parameterTemperatureTone(d.min,'min',ecmwfTemperatureColors),maxTone=parameterTemperatureTone(d.max,'max',ecmwfTemperatureColors)"),'Klassische 7-Tage-Übersicht muss seit v0.9.78.1 die absolute ECMWF-Temperaturskala nutzen.');
 assert.ok(!app.includes('<small>Min</small>')&&!app.includes('<small>Max</small>'),'Klassische 7-Tage-Übersicht zeigt seit v0.9.78.4 weder ±K-Klimadeltas noch zusätzliche Min/Max-Labels.');
-assert.ok(cockpit.includes('cockpit-fourteen-temps')&&cockpit.includes('minTone=ecmwfTemperatureTone(item.bestMin),maxTone=ecmwfTemperatureTone(item.bestMax)')&&!cockpit.includes("dailyTemperatureAnomalyLabel(minTone.anomaly)")&&!cockpit.includes("dailyTemperatureAnomalyLabel(maxTone.anomaly)"),'14-Tage-Cockpit muss Tmin/Tmax nun in ECMWF-Farben ohne Klimadelta-Zeilen rendern.');
-assert.ok(cockpit.includes("minTone=parameterTemperatureTone(day.min,'min'),maxTone=parameterTemperatureTone(day.max,'max')")&&cockpit.includes('Tmin blau · Tmax rot'),'7-Tage-Cockpit muss absolute ECMWF-Farben strukturell verwenden.');
+// Temperature pigments and readable text now belong to the shared scoped renderer.
+// Temperature pigments and readable text now belong to the shared scoped renderer.
 assert.ok(!cockpit.includes('in 7 Tagen keine Klimaabweichungen'),'Technische Supersession-/Prompt-Texte dürfen nicht sichtbar werden.');
 assert.ok(tone.includes('export function dailyTemperatureAnomalyLabel'),'Zentrale Delta-Beschriftung fehlt.');
 assert.ok(weather.includes('staleCache=climateFromCache(key,Number.POSITIVE_INFINITY)'),'Stale-Klimacache-Fallback fehlt.');

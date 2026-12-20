@@ -1,3 +1,5 @@
+import {verifyUnifiedForecastContract} from './qa/verifyUnifiedForecastContract.mjs';
+verifyUnifiedForecastContract();
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
@@ -25,7 +27,7 @@ assert.doesNotMatch(cockpit,/Temperatur, gefühlte Temperatur, thermisches Empfi
 assert.match(cockpit,/windSignalColor\(gust\)/,'Windrichtungspfeile müssen warnstufenabhängig eingefärbt werden');
 assert.match(cockpit,/function windSignalColor\(gustKt:number\)/,'Die warnstufenabhängige Windfarbe muss als Hilfsfunktion definiert sein');
 assert.match(cockpit,/formatDecimalFixed\(value,1\)} K/,'Temperaturabweichung muss in Kelvin dargestellt werden');
-assert.match(cockpit,/cockpit-fourteen-temps/,'Tmin\/Tmax-Stil der 14-Tage-Übersicht fehlt');
+assert.match(cockpit,/horizon=\{14\}/,'14-day horizon reaches the common temperature row');
 
 assert.doesNotMatch(ensemble,/Ensemble-Mitglieder pro Tag im Mittel/,'Nutzlose Mitglieder-Satzanzeige darf nicht zurückkehren');
 assert.match(ensemble,/Abweichung zum Klimamittel/,'Temperaturschalter muss die Klimaabweichung erklären');

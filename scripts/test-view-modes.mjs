@@ -14,7 +14,7 @@ for(const token of ["type LayoutMode='standard'|'advanced'","return stored==='ad
 }
 // Explicit product rename and extracted owner; persisted profile semantics remain above.
 const experience=await readFile(path.join(root,'src','design-recoding','ExperienceSettings.tsx'),'utf8');
-for(const token of ["title:'Premium'", "title:'Profi-Ansicht'", 'type="radio"', 'checked={value===item.id}', 'onChange={()=>onChange(item.id)}'])if(!experience.includes(token))failures.push('Premium/Profi-Auswahl fehlt: '+token);
+for(const token of ["title:'Kompakt'", "title:'Profi-Ansicht'", 'type="radio"', 'checked={value===item.id}', 'onChange={()=>onChange(item.id)}'])if(!experience.includes(token))failures.push('Detailgrad-Auswahl fehlt: '+token);
 if(!app.includes("<ExperienceSettings value={layoutMode==='advanced'?'pro':'premium'} onChange={value=>setLayoutMode(value==='pro'?'advanced':'standard')}/>"))failures.push('App-Profilbindung fehlt.');
 if(app.includes("layoutMode==='full'")||app.includes("layoutMode==='compact'"))failures.push('Alte Modusabfragen compact/full sind noch aktiv.');
 for(const token of ['.mode-info-popover','.mode-standard .hazards>small','.mode-explanation','.app>footer>.mode-info-popover'])if(!styles.includes(token))failures.push(`Modus-CSS fehlt: ${token}`);

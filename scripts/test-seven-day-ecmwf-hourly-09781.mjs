@@ -170,8 +170,7 @@ for(const token of [
  'seven-day-temperature-quantiles',
  'stopColor="var(--param-temperature)"',
  'ecmwfTemperatureColors=false',
- "minTone=parameterTemperatureTone(day.min,'min'),maxTone=parameterTemperatureTone(day.max,'max')",
- 'Tmin blau · Tmax rot',
+ 'ecmwfTemperatureColors={ecmwfTemperatureColors}',
  'nightBands=(()=>{',
  'seven-day-curve-night-band'
 ])assert.ok(cockpit.includes(token),`7-Tage-Kurvenkonzept unvollständig: ${token}`);

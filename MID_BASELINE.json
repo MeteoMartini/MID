@@ -3297,7 +3297,10 @@
     "docs/evidence/independent-data-cutover-installer.patch",
     "tools/ci/target-capture-recovery.mjs",
     "tools/ci/native-inventory-recovery.mjs",
-    "tools/ci/native-inventory-recovery.test.mjs"
+    "tools/ci/native-inventory-recovery.test.mjs",
+    "scripts/qa/verifyUnifiedForecastContract.mjs",
+    "scripts/verify-unified-premium-forecast.mjs",
+    "scripts/verify-premium-forecast-browser.mjs"
   ],
   "requiredTests": [
     "scripts/test-mid279-pseudosat-isoheight-timeout.mjs",

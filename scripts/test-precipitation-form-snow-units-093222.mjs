@@ -1,3 +1,5 @@
+import {verifyUnifiedForecastContract} from './qa/verifyUnifiedForecastContract.mjs';
+verifyUnifiedForecastContract();
 import {readFile,rm} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
 import {pathToFileURL,fileURLToPath} from 'node:url';
@@ -33,12 +35,8 @@ for(const token of [
  "if(text.includes('schneeregen'))return'Schneeregen'",
  "if(text.includes('schneegriesel'))return'Schneegriesel'"
 ])need('Wettertext',weather,token);
-for(const token of [
- "import {compactSevenDayConditionLabel} from './forecastDayLabel'",
- 'regimeText=compactSevenDayConditionLabel(day,displayHours)',
- '>{regimeText}</span>',
- 'precipitationAmountLabel(day)'
-])need('7-Tage-Cockpit',cockpit,token);
+// Canonical precipitation character and amount are now guarded in the shared renderer.
+
 for(const token of [
  "import {dominantPrecipitationForm} from './precipitation'",
  'form=dominantPrecipitationForm(dayHours)?.label',

@@ -1,3 +1,23 @@
+# Aktuelle Korrektur · sichtbarer Wetterausblick auf tatsächlicher Stable .646
+
+Die bisherige isolierte Vorschau war **keine veröffentlichte Neugestaltung**. Am 20.12.2026 auf www.midwx.app und im exakten Stable-Importgraph geprüft. Die nachfolgenden historischen Ausgangsmessungen gehören zu .643 und werden nicht als aktueller Betriebsstand übernommen.
+
+Verifizierte Basis dieser Runtime-Vorqualifikation: promovierte Stable `df1b0e4c316c3c73bccc57324e655dbfe236dc28`, Tree `ce2b6ae38730f10572c2148370bd6f125cb2577e`, Version .646. Daten-Main `b802f605d45a1bc8bc43e89c83025b433f999e41` unverändert. Die kanonische Leit-Integration #1283 (Nachfolger des historischen Donors #1282) ist separat und enthält zusätzliche Mengenklassen. Beobachtung 20.12.2026 18:38Z: #1283 als Main `8b0c47e488b58aa991461d7f4fdbec2acf0c53de`, Tree `3f5d56f2792aee133c8401bdabe19cd3b1bf49fb` übernommen; Installer 50663880853 läuft, Stable weiterhin .646. Vor Übernahme die dann tatsächliche Stable erneut prüfen und beide Deltas gezielt vereinigen. Keine Aktivierung aus dieser Beobachtung ableiten.
+
+Aktiver Design-Donor ist **#1284** auf tatsächlicher .646. #1277 bleibt ausschließlich historische Vorbereitung auf seinem ursprünglichen Tree und darf nicht parallel aktiviert werden.
+
+**Produktentscheidung:** Beide Detailstufen erhalten dieselbe Premium-Gestaltung. Einstellungen wählen ausschließlich **Kompakt / Profi-Ansicht**. Keine zweite Wetterlogik und kein zweiter Profilspeicher.
+
+**Dieser Quellkandidat ersetzt jetzt den tatsächlichen 7/14d-Laufzeitpfad:** gemeinsamer `ForecastWorkspace`, ein Parameterdiagramm, ein Tageslisten-Renderer, eine ergänzende Datentabelle, pro Tag genau ein aufklappbares Detail. Die alten A/B/C-Primäransichten sind im Cockpit nicht mehr gemountet. Echter Tages-/Folgenachtcharakter, Kalender-Skybars mit 23/24/25h und fehlenden Slots, Mengenklassen und APR-Nachweise, getrennte Wahrscheinlichkeit, Wind/Böen, UVI, Stundenprofil und Ensembleanalyse bleiben angebunden. Modellanalyse und Wetterphasen werden erst auf Nachfrage geladen. Wetteränderungen bleiben unter dem primären Ausblick erreichbar.
+
+Das neue CSS-Modul besitzt seine Fläche und Bedienelemente selbst. Keine 69. globale Gestaltungsschicht. Der gemeinsame Renderer wird bei Bedarf geladen und ausdrücklich in den bestehenden geprüften Offline-Shell-Baum aufgenommen. Aktuelle Budgetgrenzen bleiben unverändert. Der alte `SevenDayDesignModes` wird ausschließlich für historische unabhängige Unit-Fixtures aufbewahrt und darf nicht erneut produktiv gemountet werden.
+
+**Bewusste Vertragspräzisierung:** Alte Source-Tests verlangten die inzwischen abbestellten A/B/C-Umschalter und genaue Legacy-Klassen. Nur diese konkreten Darstellungsannahmen werden durch den gemeinsamen Runtime-Vertrag und die verpflichtende echte Browserprüfung ersetzt. Physik-, Kalender-, Missing-/Null-, Herkunfts-, Signatur-, Wahrscheinlichkeits- und sonstige unabhängige Assertions bleiben bestehen. Die 1103 bestehenden Regressionen und ihre ursprüngliche Shard-Zuordnung bleiben vollständig erhalten. Keine Test- oder Budgetreduktion.
+
+**Grenzen:** R2 ist Quellkandidat, noch keine Stable-Promotion. R0/R1 sind damit nur teilweise verwirklicht. R4–R11 und die vollständige Ab-jetzt-Neugestaltung sind weiterhin offen; die folgende vollständige Bereichsmatrix ist ein Arbeitsplan und keine appweite Fertigmeldung. Native Build-/Geräte-/WidgetKit-/VoiceOver-QA und die vollständige neue Source-/A/B-/Signer-/Consumer-/Produktionskette bleiben getrennte Pflichtnachweise der Leit-Integration.
+
+---
+
 # MID Design Recoding · Grundentwurf und Update-Blöcke
 
 Stand: 20.12.2026. Nutzerauftrag I–IV. **Vorbereitung, keine veröffentlichte Neugestaltung.**
@@ -41,7 +61,7 @@ Das ist **keine vollständige visuelle App-Abnahme** und kein Beweis, dass jeder
 
 ## 3. Neue Informationsarchitektur
 
-**Premium ist die Standardansicht.** Premium bezeichnet die Darstellungsqualität, keinen Tarif und keine Bezahlschranke.
+**Premium-Qualität gilt für beide Detailstufen.** Die Standardauswahl heißt **Kompakt**, die zusätzliche Detailstufe **Profi-Ansicht**. Premium bezeichnet weder einen wählbaren Modus noch einen Tarif oder eine Bezahlschranke.
 Die Hauptaufgabe der jeweiligen Seite steht zuerst. Zurückhaltende Flächen, klarer Textkontrast,
 wenige Typografiehierarchien und fachlich definierte Farben ersetzen dekorative Kartenverschachtelung.
 Logo und vorhandene Wetterpiktogramme bleiben erhalten. Systemschrift vermeidet zusätzliche Font-Requests.
@@ -53,7 +73,7 @@ Warnungen, relevante Unsicherheit, veraltete/fehlende Daten, Einheiten und errei
 bleiben in beiden Ansichten zugänglich. Profi reduziert keine wissenschaftlichen Schutzmechanismen.
 
 Der bestehende gespeicherte `mid:layoutMode` bleibt der einzige Profilzustand:
-`standard` wird als Premium bezeichnet, `advanced`/historisch `full` als Profi.
+`standard` wird als Kompakt bezeichnet, `advanced`/historisch `full` als Profi. Die interne Kennung `premium` des bestehenden Komponentenadapters bleibt aus Kompatibilitätsgründen erhalten; sie wählt ausschließlich den kompakten Detailgrad.
 Neue Installationen beginnen wie bisher mit `standard`; bestehende bewusste Profi-Wahl bleibt erhalten.
 Informationsdichte (`auto/compact/comfortable`) bleibt eine unabhängige ergonomische Einstellung.
 Ein Profilwechsel darf weder Orte, Favoriten, Warnungen noch Nutzerentscheidungen zu Modulen zurücksetzen.
@@ -83,7 +103,7 @@ erhalten getrennte Bezeichnungen und Einheiten. Keine Glättung von Extremen fü
 Alle 19 IDs aus `DASHBOARD_MODULE_DEFINITIONS` sind enthalten. Ergänzende Querschnittsbereiche stehen darunter.
 „Neu gestalten“ ist der nächste Implementierungsschritt; es ist keine Behauptung, dieser Bereich sei bereits ersetzt.
 
-| Bereich / aktueller Einstieg | Premium | Profi-Ergänzung | Ersetzung / Vereinfachung | Block |
+| Bereich / aktueller Einstieg | Gemeinsame Premium-Gestaltung / Kompakt | Profi-Ergänzung | Ersetzung / Vereinfachung | Block |
 |---|---|---|---|---|
 | Aktuelles Wetter (`current`, App.Current) | Ein Wetterkopf, Hauptwert, vier Kernwerte, kurzer Verlauf | weitere Messwerte, Strahlungsproxy, Messwertabgleich | doppelte Kacheln/Details und historische Hero-Styles ersetzen | R4 |
 | Meine Orte (`favorites`) | ruhige Ortsliste, Wetter und Warnstatus, Vergleich auf Abruf | Abdeckung, Quellen und lokale Lernqualität | Karten-/Listenvarianten mit gemeinsamem Row-Renderer vereinen | R4 |

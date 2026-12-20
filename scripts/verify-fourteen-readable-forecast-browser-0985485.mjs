@@ -35,7 +35,7 @@ const hours=days.flatMap(day=>Array.from({length:24},(_,i)=>{
 }));
 const source=readFileSync(join(root,'src/ForecastCockpit.tsx'),'utf8');
 assert.ok(source.includes('function FourteenDayHorizon('),'Real 14-day component missing; cannot use synthetic replacement');
-assert.ok(source.includes('data-mid-forecast-list="fourteen"'),'Real 14-day DOM contract missing');
+assert.ok(source.includes('horizon={14}')&&readFileSync(join(root,'src/design-recoding/ForecastWorkspace.tsx'),'utf8').includes('data-mid-forecast-day-row'),'Real shared 14-day DOM contract missing');
 const css=readFileSync(join(root,'src/midPresentation.css'),'utf8');
 assert.ok(css.includes("overflow-wrap:anywhere!important;"),'Readability fix not present in canonical stylesheet');
 const entry=join(root,'src/__mid_design14_entry_qa.tsx');
@@ -77,17 +77,13 @@ async function one(width,height,theme){
  },theme);
  try{
   await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
-  await page.locator('summary').filter({hasText:'Alle 14 Tageswerte'}).waitFor({timeout:30000});
-  assert.equal(await page.locator('.cockpit-fourteen-card').count(),14,'All fourteen cards remain in the closed details DOM');
-  assert.equal(await page.locator('.cockpit-fourteen-card').first().isVisible(),false,'14-day cards must start visually hidden');
-  await page.locator('summary').filter({hasText:'Alle 14 Tageswerte'}).click();
-  await page.locator('.cockpit-fourteen-card').first().waitFor({timeout:30000});
-  assert.equal(await page.locator('.cockpit-fourteen-card').first().isVisible(),true,'14-day cards must be visible once details is opened');
-  assert.equal(await page.locator('.cockpit-fourteen-card').count(),14,'All 14 day cards must render');
-  await page.locator('.cockpit-fourteen-weather-label').first().evaluate((node,t)=>{node.textContent=t;},longText);
+  await page.locator('[data-mid-forecast-day-row]').first().waitFor({timeout:30000});
+  assert.equal(await page.locator('[data-mid-forecast-day-row]').count(),14,'All fourteen canonical day rows remain available');
+  assert.equal(await page.locator('[data-mid-forecast-day-detail]').count(),0,'Daily details start closed');
+  await page.locator('[data-mid-forecast-weather]').first().evaluate((node,t)=>{node.textContent=t;},longText);
   await page.evaluate(()=>document.fonts.ready);
   const measure=await page.evaluate(()=>{
-   const card=document.querySelector('.cockpit-fourteen-card'),label=document.querySelector('.cockpit-fourteen-weather-label'),grid=document.querySelector('.cockpit-fourteen-grid');
+   const card=document.querySelector('[data-mid-forecast-day-row]'),label=document.querySelector('[data-mid-forecast-weather]'),grid=document.querySelector('[data-mid-recoding-forecast]');
    const r=card.getBoundingClientRect(),l=label.getBoundingClientRect(),g=grid.getBoundingClientRect(),style=getComputedStyle(label);
    const range=document.createRange();range.selectNodeContents(label);
    const lineRects=[...range.getClientRects()].map(q=>({left:q.left,right:q.right,top:q.top,bottom:q.bottom}));
@@ -117,7 +113,7 @@ async function one(width,height,theme){
   if(width>390&&width<=430)assert.ok(measure.card.bottom-measure.card.top<=200,'Medium-phone layout regressed into an excessively tall card');
   if([320,375,390,834,1440].includes(width)){
    const shot=join(out,'fourteen-'+width+'-'+theme+'.png');
-   await page.locator('.cockpit-fourteen-card').first().screenshot({path:shot,animations:'disabled'});
+   await page.locator('[data-mid-forecast-day-row]').first().screenshot({path:shot,animations:'disabled'});
    report.results.push({width,height,theme,status:'PASS',measure,screenshot:shot.split('/').pop()});
   }else report.results.push({width,height,theme,status:'PASS',measure});
   console.log('MID design14 real React/CSS Chromium '+width+'x'+height+' '+theme+': PASS; '+measure.lineRects.length+' text fragments');
@@ -145,15 +141,10 @@ async function oneIntegrated(width,height,theme){
    throw new Error('Full ForecastCockpit never became visible: '+String(error)+'; page errors='+JSON.stringify(errors)+'; document body='+body.slice(0,1600));
   }
   assert.equal(await shell.count(),1,'Exactly one full ForecastCockpit section must render');
-  await page.locator('summary').filter({hasText:'Alle 14 Tageswerte'}).waitFor({timeout:30000});
-  assert.equal(await page.locator('.cockpit-fourteen-card').count(),14,'Full cockpit must render all fourteen daily cards');
-  const heading=page.locator('summary').filter({hasText:'Alle 14 Tageswerte'});
-  assert.equal(await page.locator('.cockpit-fourteen-card').first().isVisible(),false,'Full cockpit details must begin closed');
-  await heading.click();
-  const card=page.locator('.cockpit-fourteen-card').first();
-  await card.waitFor({timeout:30000});
-  assert.equal(await card.isVisible(),true,'Full cockpit details must open from real summary');
-  assert.equal(await card.getAttribute('role'),'button','Daily forecast has keyboard button semantics');
+  await page.locator('[data-mid-forecast-day-row]').first().waitFor({timeout:30000});
+  assert.equal(await page.locator('[data-mid-forecast-day-row]').count(),14,'Full cockpit renders all fourteen canonical day rows');
+  const card=page.locator('[data-mid-forecast-day-row]').first();
+  assert.equal(await card.evaluate(node=>node.tagName),'BUTTON','Native day button provides keyboard semantics');
   assert.equal(await card.getAttribute('aria-expanded'),'false','Daily forecast starts collapsed');
   await card.focus();
   await card.press('Enter');
@@ -161,12 +152,12 @@ async function oneIntegrated(width,height,theme){
   assert.equal(await card.getAttribute('aria-expanded'),'true','Enter must reveal same-row details');
   await card.press('Space');
   assert.equal(await card.getAttribute('aria-expanded'),'false','Space must collapse same-row details');
-  await card.locator('.cockpit-fourteen-weather-label').evaluate((node,t)=>{node.textContent=t;},longText);
+  await card.locator('[data-mid-forecast-weather]').evaluate((node,t)=>{node.textContent=t;},longText);
   await page.evaluate(()=>document.fonts.ready);
-  const base=await card.locator('.cockpit-fourteen-weather-label').evaluate(n=>Number.parseFloat(getComputedStyle(n).fontSize));
+  const base=await card.locator('[data-mid-forecast-weather]').evaluate(n=>Number.parseFloat(getComputedStyle(n).fontSize));
   assert.ok(base>=11,'Default label font must be >=11px');
   const original=await page.evaluate(()=>{
-   const card=document.querySelector('.cockpit-fourteen-card'),label=card.querySelector('.cockpit-fourteen-weather-label');
+   const card=document.querySelector('[data-mid-forecast-day-row]'),label=card.querySelector('[data-mid-forecast-weather]');
    const box=card.getBoundingClientRect(),text=label.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(label);
    return {width:box.width,height:box.height,textHeight:text.height,fragments:range.getClientRects().length,
     rootScrollWidth:document.documentElement.scrollWidth,viewWidth:document.documentElement.clientWidth};
@@ -175,12 +166,12 @@ async function oneIntegrated(width,height,theme){
   // A diagnostic 200% *text-only* stress test; distinct from native browser zoom/VoiceOver.
   // Keep the text-only stress stylesheet active across asynchronous React re-renders.
   // This is NOT native user-agent zoom: it exercises the existing responsive CSS layout.
-  await page.addStyleTag({content:`.cockpit-fourteen-day .cockpit-fourteen-card.mid-forecast-row .cockpit-fourteen-heading-copy > .cockpit-fourteen-weather-label{font-size:${base*2}px!important;}`});
+  await page.addStyleTag({content:`[data-mid-recoding-forecast] [data-mid-forecast-weather]{font-size:${base*2}px!important;}`});
   // CSSOM cascade timing diagnosis: a running CSS transition outranks even
   // author !important declarations (MDN CSS Cascade). A 0-ms getComputedStyle
   // readback is NOT proof that a settled 200% text rule was ignored.
   const cssArrival=await page.evaluate(()=>{
-   const label=document.querySelector('.cockpit-fourteen-card .cockpit-fourteen-weather-label');
+   const label=document.querySelector('[data-mid-forecast-day-row] [data-mid-forecast-weather]');
    const cs=getComputedStyle(label);
    return {immediateFont:cs.fontSize,transitionProperty:cs.transitionProperty,
     transitionDuration:cs.transitionDuration,transitionDelay:cs.transitionDelay,
@@ -191,12 +182,12 @@ async function oneIntegrated(width,height,theme){
   // This is a strictly stronger condition than merely locating the injected rule.
   try{
    await page.waitForFunction(target=>{
-    const label=document.querySelector('.cockpit-fourteen-card .cockpit-fourteen-weather-label');
+    const label=document.querySelector('[data-mid-forecast-day-row] [data-mid-forecast-weather]');
     return label&&Number.parseFloat(getComputedStyle(label).fontSize)>=target;
    },base*2-.5,{timeout:3500,polling:40});
   }catch(error){
    const current=await page.evaluate(()=>{
-    const node=document.querySelector('.cockpit-fourteen-card .cockpit-fourteen-weather-label');
+    const node=document.querySelector('[data-mid-forecast-day-row] [data-mid-forecast-weather]');
     const cs=getComputedStyle(node),cssMatches=[],errors=[];
     const walk=(list,sheet,media='all')=>{
      for(const rule of list){
@@ -214,12 +205,12 @@ async function oneIntegrated(width,height,theme){
    });
    throw new Error('Real Chromium 200% CSS font never settled: '+JSON.stringify({width,theme,base,arrival:cssArrival,current}),{cause:error});
   }
-  const cssSettled=await page.locator('.cockpit-fourteen-card .cockpit-fourteen-weather-label').first().evaluate(n=>({
+  const cssSettled=await page.locator('[data-mid-forecast-day-row] [data-mid-forecast-weather]').first().evaluate(n=>({
    font:getComputedStyle(n).fontSize,transitions:n.getAnimations().map(a=>({kind:a.constructor.name,state:a.playState}))
   }));
   console.log('MID design14 CSSOM font transition '+width+' '+theme+': '+JSON.stringify({arrival:cssArrival,settled:cssSettled}));
   const enlarged=await page.evaluate(()=>{
-   const card=document.querySelector('.cockpit-fourteen-card'),label=card.querySelector('.cockpit-fourteen-weather-label');
+   const card=document.querySelector('[data-mid-forecast-day-row]'),label=card.querySelector('[data-mid-forecast-weather]');
    const box=card.getBoundingClientRect(),text=label.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(label);
    const rects=[...range.getClientRects()].map(r=>({x:r.x,right:r.right,y:r.y,bottom:r.bottom}));
    const style=getComputedStyle(label);
@@ -227,7 +218,7 @@ async function oneIntegrated(width,height,theme){
     label:{x:text.x,right:text.right,y:text.y,bottom:text.bottom,scroll:label.scrollHeight,client:label.clientHeight,text:label.textContent},
     fontPx:Number.parseFloat(style.fontSize),fragments:rects,rootScrollWidth:document.documentElement.scrollWidth,viewWidth:document.documentElement.clientWidth,
     stressDiagnostic:{rootDesign:document.documentElement.dataset.midDesign,
-     selectorMatches:label.matches('.cockpit-fourteen-day .cockpit-fourteen-card.mid-forecast-row .cockpit-fourteen-heading-copy > .cockpit-fourteen-weather-label'),
+     selectorMatches:label.matches('[data-mid-recoding-forecast] [data-mid-forecast-weather]'),
      stylesheetCount:document.querySelectorAll('style').length,
      stressStylePresent:[...document.querySelectorAll('style')].some(s=>s.textContent.includes('font-size:22px!important')),
      parentClasses:label.parentElement?.className,labelClasses:label.className,

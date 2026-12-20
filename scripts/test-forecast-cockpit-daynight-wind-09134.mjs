@@ -1,3 +1,5 @@
+import {verifyUnifiedForecastContract} from './qa/verifyUnifiedForecastContract.mjs';
+verifyUnifiedForecastContract();
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
@@ -15,10 +17,10 @@ const need=(label,text,token)=>{if(!text.includes(token))failures.push(`${label}
 for(const token of [
   'function compactGustLabel(gustKt:number,unit:WindUnit)',
   "return`G${Math.round(gustKt)} kt`",
-  'className="cockpit-day-main-icon"',
-  'className="cockpit-day-night-glyph"',
-  'size={42}',
-  'size={24}',
+  'renderDayStrip={date=><ForecastDaySky',
+  'renderDayDetail={date=>',
+  'horizon={7}',
+  'horizon={14}',
   'compactGustLabel(day.gust,unit)'
 ])need('ForecastCockpit.tsx',cockpit,token);
 

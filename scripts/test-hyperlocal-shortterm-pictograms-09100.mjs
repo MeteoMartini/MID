@@ -1,3 +1,5 @@
+import {verifyUnifiedForecastContract} from './qa/verifyUnifiedForecastContract.mjs';
+verifyUnifiedForecastContract();
 import {readFileSync} from 'node:fs';
 const cockpit=readFileSync(new URL('../src/ForecastCockpit.tsx',import.meta.url),'utf8');
 const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
@@ -10,9 +12,9 @@ for(const token of [
  "shortTermPointSummary(profileDisplayPoints,unit,timezone,profileNow)",
  "return shortTermSignificantBrief(points,now",
  "cockpit-local-badge",
- "<WeatherPictogram code={item.weatherCode}",
+ "renderDayDetail={date=>",
  "<InlineWindArrow direction={item.direction}",
- 'className={`wind warning-'
+ 'renderWindDirection={day=>'
 ]) if(!cockpit.includes(token))failures.push(`Forecast-Cockpit-Vertrag fehlt: ${token}`);
 for(const token of [
  "shortTermAnchor=useMemo(()=>w?shortTermAnchorFromCurrent(st,w.current,Date.now(),w.elevation??loc?.elevation):undefined",

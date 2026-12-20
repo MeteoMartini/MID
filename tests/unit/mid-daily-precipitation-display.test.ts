@@ -3,6 +3,8 @@ import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {dailyPrecipitationDisplay as display} from '../../src/dailyPrecipitationDisplay';
 import {DailyPrecipitationValue} from '../../src/DailyPrecipitationValue';
+import {Widget} from '../../src/WidgetGenerator';
+import type {Day} from '../../src/weather';
 import {daySkybarCalendarWindow} from '../../src/daySkybarTimeline';
 import type {AprQualifiedDistribution} from '../../src/adaptivePrecipitationRanges';
 const now=Date.UTC(2027,0,1),location={latitude:50,longitude:7};
@@ -69,4 +71,31 @@ describe('shared daily precipitation horizon policy',()=>{
   const html=renderToStaticMarkup(createElement(DailyPrecipitationValue,{date:'2027-01-09',location,timeZone:'UTC',point:null,fallbackLabel:'2 mm',now}));
   expect(html).toContain('data-mid-precipitation-display="unavailable"');expect(html).toContain('Vorhandener Modellwert 2 mm');expect(html).not.toContain('P10–P90');
  });
+ it('retains known snowfall independently from total water in compact widget output',()=>{
+  const props={date:'2027-01-09',location,timeZone:'UTC',point:4.999,snowfall:5,compact:true,now};
+  const html=renderToStaticMarkup(createElement(DailyPrecipitationValue,props));
+  expect(html).toContain('>3–5 mm');expect(html).toContain('5–10 cm');
+  expect(html).toContain('Neuschnee');expect(html).toContain('5 bis unter 10 cm');
+  expect(html).not.toContain('8–10 mm');
+ });
+ it('retains a snow trace with missing water, without classifying the missing water or duplicating legacy snow',()=>{
+  const html=renderToStaticMarkup(createElement(DailyPrecipitationValue,{date:'2027-01-09',location,timeZone:'UTC',point:null,snowfall:.03,fallbackLabel:'– mm · ❄ <0,1 cm',now}));
+  expect(html).not.toContain('data-mid-amount-class');expect(html).toContain('Niederschlagsmenge nicht verfügbar');
+  expect(html.match(/❄/g)).toHaveLength(1);expect(html).toContain('&lt;0,1 cm');
+  expect(html).not.toContain('>0 mm');
+ });
+ it.each([undefined,null,NaN,Infinity,-1,0,'5',false])('does not invent snowfall for %s',snowfall=>{
+  const html=renderToStaticMarkup(createElement(DailyPrecipitationValue,{date:'2027-01-09',location,timeZone:'UTC',point:3,snowfall,now}));
+  expect(html).not.toContain('❄');expect(html).not.toContain(' cm');
+ });
+
+ it('keeps new snow in the actual compact Widget consumer, independently of missing total water',()=>{
+  const days:Day[]=[{date:'2027-01-01',code:71,min:-4,max:1,sunshineDuration:3600,precipitation:4.999,snowfall:5,probability:70,wind:5,gust:10,direction:120,uvMax:1}];
+  const render=(day:Day)=>renderToStaticMarkup(createElement(Widget,{loc:{id:1,name:'Synthetic QA',latitude:50,longitude:7},days:[day],hours:[],minutes15:[],unit:'kn',timezone:'UTC',ensemblePanel:null,onEnsembleRequested:()=>{}}));
+  const mixed=render(days[0]);expect(mixed).toContain('5–10 cm');expect(mixed).toContain('3–5 mm');
+  const missingWater=render({...days[0],precipitation:NaN,precipitationAvailable:false,snowfall:.03});
+  expect(missingWater).toContain('&lt;0,1 cm');expect(missingWater).toContain('Niederschlagsmenge nicht verfügbar');
+  const noSnow=render({...days[0],precipitation:0,snowfall:0});expect(noSnow).not.toContain('❄');expect(noSnow).toContain('0 mm');
+ });
+
 });

@@ -1,3 +1,5 @@
+import {verifyUnifiedForecastContract} from './qa/verifyUnifiedForecastContract.mjs';
+verifyUnifiedForecastContract();
 import {readAppFeatureSources} from './lib/appFeatureSources.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -31,7 +33,7 @@ assert.ok(cockpit.includes('precipitationIntervalStartEpoch:start')&&cockpit.inc
 assert.ok(cockpit.includes('presentationReady?hours:precipitationPresentationHours(hours)'),'7d-Kurvenübersicht muss sichtbare Vorwärtsstunden verwenden und bereits normalisierte Widgetstunden verlustfrei übernehmen.');
 assert.ok(cockpit.includes('dayPeriodHoursForDate(day.date,hourly)'),'7d-Kurvenkopf/Piktogramm muss denselben vorwärts normalisierten Stundenverlauf verwenden.');
 assert.ok(cockpit.includes('displayHours=useMemo(()=>precipitationPresentationHours(hours),[hours])')&&cockpit.includes('displayMinutes15=useMemo(()=>precipitationPresentationMinutes15(minutes15),[minutes15])'),'7d-Tageskacheln müssen Stunden und 15-Minuten-Niederschlag auf Slotbeginn normalisieren.');
-assert.ok(cockpit.includes('dayPrecipitationAssessment(day,dayHours,displayMinutes15)'),'7d-Niederschlagsdauer muss die normalisierten 15-Minuten-Slots verwenden.');
+assert.ok(cockpit.includes('dayPrecipitationAssessment(days.find(day=>day.date===date)!,dayPeriodHoursForDate(date,displayHours),displayMinutes15)'),'7d-Niederschlagsdauer muss die normalisierten 15-Minuten-Slots verwenden.');
 
 assert.ok(app.includes('precipitationPresentationHours,precipitationPresentationMinutes15')&&app.includes("from './precipitationIntervals';"),'Klassische 7d-/Widgetpfade müssen beide Präsentationshelfer importieren.');
 assert.ok(app.includes('precipitationDisplayHours=useMemo(()=>precipitationPresentationHours(hours),[hours]),precipitationDisplayMinutes15=useMemo(()=>precipitationPresentationMinutes15(minutes15),[minutes15])'),'Klassische 7d-Ansicht muss Stunden und 15-Minuten-Slots gemeinsam normalisieren.');
