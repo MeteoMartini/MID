@@ -12,7 +12,10 @@ assert.doesNotMatch(app,/title="Berg- & Skimodus"/,'alter Berg-/Skimodus-Titel d
 assert.match(weather,/export function validateWindPair\(/,'wind/gust-Plausibilitätsprüfung fehlt');
 assert.match(weather,/const adjusted=!Number\.isFinite\(gustValue\)\|\|gustValue<base;/,'unplausible oder fehlende Böen müssen am selben Zeitpunkt erkannt werden');
 assert.match(weather,/return\{wind:base,gust:adjusted\?base:gustValue,adjusted\};/,'unplausible Böen müssen punktweise auf Windniveau angeglichen werden, ohne den Windwert zu verändern');
-assert.match(weather,/windPair=validateWindPair\(n\(w\.hourly\.wind_speed_10m\[i\],0\),n\(w\.hourly\.wind_gusts_10m\[i\],0\)\)/,'Stundenmapping muss Wind/Böen plausibilisieren');
+const hourlySource=weather.slice(weather.indexOf('export function mapHours('),weather.indexOf('}).filter(x=>Number.isFinite(x.temperature))}',weather.indexOf('export function mapHours(')));
+assert.match(hourlySource,/windPair=knownHourlyWindPair\(w\.hourly\.wind_speed_10m\?\.\[i\],w\.hourly\.wind_gusts_10m\?\.\[i\]\)/,'Stundenmapping muss Originalwerte vor der Wind/Böen-Plausibilisierung zulassen');
+const hourlyWindSource=weather.slice(weather.indexOf('function knownHourlyWindPair('),weather.indexOf('function hourlyUtciFromKnownState('));
+assert.match(hourlyWindSource,/Number\.isFinite\(wind\)&&Number\.isFinite\(gust\)\?validateWindPair\(wind,gust\):\{wind,gust,adjusted:false\}/,'Nur zwei bekannte Stundenwerte dürfen normalisiert werden; eine fehlende Böe oder ein fehlender Mittelwind bleibt unabhängig fehlend');
 assert.match(app,/const currentWindPair=validateWindPair\(windSpeed,windGust\),displayWindSpeed=currentWindPair\.wind,displayWindGust=currentWindPair\.gust;/,'Aktuelle Windkachel muss plausible Wind-/Böenwerte nutzen');
 assert.match(app,/validateWindPair\(row\.wind,row\.gust\)/,'Stündliche Bergstufen müssen Wind/Böen plausibilisieren');
 assert.match(app,/windPair=validateWindPair\(day\.wind,day\.gust\)/,'Tageszeilen der Bergstufen müssen Wind/Böen plausibilisieren');

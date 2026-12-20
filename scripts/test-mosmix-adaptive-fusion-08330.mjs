@@ -1,4 +1,5 @@
 import {readFileSync} from 'node:fs';
+import './lib/verify-mosmix-gust-missing.mjs';
 const worker=readFileSync(new URL('../worker/metar-proxy.js',import.meta.url),'utf8');
 const fusion=readFileSync(new URL('../src/forecastFusion.ts',import.meta.url),'utf8');
 const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
