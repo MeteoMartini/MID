@@ -297,3 +297,21 @@ Original-Source `50506867763/1` am Head `3e45934349183424430cab911ea00aa0bc5ac3c
 Die vollständigen `1024/dark/next` und `1024/dark/classic` wechseln 2→3 (126,4 + 135,3 s seriell); die vollständigen `390/dark/next` und `390/dark/classic` wechseln 3→2 (60,7 s als bestehendes Zweierbatch). 8/8/8 Kartenfälle bleiben erhalten, die acht Umfeldfälle verteilen sich 3/3/2. Die reine Fallzeit-Arithmetik verschiebt etwa 201 s von Gruppe 2 nach 3; Browserstarts, Umfeldprobe, gemeinsame Runnerlast und Laufstreuung sind darin nicht prognostiziert. Dies ist weder eine natürliche Nettomessung noch ein P50/P95-Nachweis. Frische vollständige Source-/A-B-/Installer-Abnahme und spätere vergleichbare natürliche Kohorten entscheiden.
 
 Alle 24 regulären Fälle, acht Umfeldfälle, vollständige separate 20-Zyklen-Probe in Gruppe 1, GPU-Parallelität (mobil 2, Desktop 1), drei Jobs, fünf geschützte Planner, Browser-Verifier, Assertions und Zeitbudgets bleiben erhalten. Nur die drei bestehenden Partitionsprüfungen folgen der neuen exakten Zuordnung; Inventar-, Negativ-, Snapshot- und Gateprüfungen bleiben verpflichtend. Derselbe bestehende Ready-PR erhält einen Fast-forward mit echten Änderungen; keine neue Queue-/Ready-/Claim-/Produceraktion, kein Retry des alten Heads und keine Änderung von Workflowspiegeln, Regeln, Rechten oder Datenautoritäten.
+
+
+### .639: Vollständigen Desktopfall aus überlanger Gruppe verlagern
+
+Original-Source `50552294192/1` am Head `6de423377b681e97edc8ad37c693e9602c6eb274`, synthetischer Merge `177d7b79b574fd36e9e28a8273e928f5c1535947`, ist FAILURE. Kartenjob `155983877512` (3/3) meldete zwar alle acht regulären Fälle PASS, überschritt aber das unveränderte 780-s-Schrittbudget (23:13:01Z bis Abbruch 23:26:10Z). Dies bleibt kein Source-PASS. Gruppen1/2 schlossen um23:20:59Z/23:20:39Z ab; Gruppe1 führte auch die vollständige20-Zyklen-Probe aus.
+
+Genau der vollständige1440/dark/next-Fall (158,8s im Original) wechselt3→1:9/8/7 statt8/8/8. Reine additive Projektion etwa638/465/630s ohne Garantie oder gemessenen Nettovorteil. Alle24 regulären Fälle, acht Umfeldfälle, vollständige separate20-Zyklen-Probe in1/3, GPU-Parallelität, dreiJobs, fünfgeschütztePlanner, Browser-Verifier, Assertions und alleZeitbudgets bleiben erhalten. Nur die drei bestehenden Partitionsverträge werden auf die exakte Zuordnung aktualisiert.
+
+Derselbe bestehende Ready-PR#1268 erhält einen Fast-forward mit echter Korrektur. Keine neue Queue-/Ready-/Claim-/Produceraktion oder Wiederholung des alten Heads. Frische vollständige Source-/erforderliche A/B-/Signer-/Consumer-/Originaldaten-/Deploy-/Stable-/Kataloggates bleiben erforderlich. Kein Workflow-, Ruleset-, Rechte- oder Datenautoritätswechsel.
+
+
+### .639: Vollständige Speicherprobe bei der Lastverteilung berücksichtigen
+
+Source `50553942834/1` am Head `868eaa666db4638c7e63ac7aae528098c57a26a7` bleibt FAILURE: Gruppe1/Job155989055037 meldete alle neun regulären Fälle PASS, begann die vollständige20-Zyklen-Probe um23:41:57Z und erreichte um23:43:25Z das unveränderte780-s-Budget. Die vollständige A/B50553942885/1 bestand25/25, ersetzt aber keinen Source-PASS. Die reine frühere Fallzeitarithmetik war keine verlässliche Obergrenze für diese Source-Ausführung.
+
+Der volle1440/dark/next-Fall (150,3s in diesem Source) wechselt1→2. Gruppe2 schloss um23:37:50Z nach ungefähr460s ab; Gruppe3 um23:40:06Z nach ungefähr600s. Neue Verteilung8/9/7; die vollständige Speicherprobe bleibt in1/3. Bei identischen Fallzeiten entspräche Gruppe2 ungefähr610s; reale neue Source-/A-B-/Installer-Messungen entscheiden, kein garantierter Nettovorteil. Keine Zeitgrenze wird erhöht.
+
+Alle24 regulären Fälle, acht Umfeldfälle, vollständige separate20-Zyklen-Probe, GPU-Parallelität, dreiJobs, fünfgeschütztePlanner, Browser-Verifier und Assertions bleiben erhalten. Nur die exakten bestehenden Partitionsverträge werden nachgezogen. Derselbe Ready-PR1268 erhält einen Fast-forward mit echter Korrektur; keine Queue-/Ready-/Claim-/Produceraktion oder Originalretry. Vollständige neue Pflichtgates bleiben erforderlich; Workflows, Spiegel, Rulesets, Rechte und Datenautoritäten unverändert.
