@@ -1,3 +1,7 @@
+# MID v0.9.85.643
+
+- Zuverlässigere unabhängige Hintergrundprüfungen der veröffentlichten Anwendung.
+
 # MID v0.9.85.642
 
 - Zuverlässigere frühzeitige Prüfung von Änderungen an der Abhängigkeitswartung.
