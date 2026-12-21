@@ -16,7 +16,7 @@ const failures=[];
 for(const token of ["new Intl.NumberFormat('de-DE'",'formatDecimalFixed','useGrouping:false'])if(!format.includes(token))failures.push(`Zentrale deutsche Zahlenformatierung fehlt: ${token}`);
 for(const [name,source,tokens] of [
  ['Dashboard',app,['precipitationAmountLabel({precipitation:reconciledCurrentPrecipSourceRate','formatUvi(actualCurrentUv)','formatDecimal(model.nativeDominant.value,1,1)','formatDecimal(item.aqi,1,1)','formatDecimal(item.value,1,1)','formatDecimal(value,1,1)',"value===undefined?'–':`${formatDecimal(value,1,1)} µg/m³`",'formatDecimal(loc.latitude,2,2)']],
- ['Ensemble',ensemble,["formatWeatherValue(best,'precipitation')",'formatDecimalFixed(row.minLow,1)','formatDecimal(Number(value),1)']],
+ ['Ensemble',ensemble,["dailyAmountLabel(value,'precipitation',lead)",'amount(row.bestPrecipitation)','formatDecimalFixed(row.minLow,1)','formatDecimal(Number(value),1)']],
  ['Meteogramm',meteogram,['precipitationAmountLabel({precipitation:amount,snowfall:snow})',"`Schneehöhe: ${formatWeatherAmount(depth,'snowDepth')}`",'formatDecimal(item.values[index]!']],
  ['Niederschlagszusammenfassung',precipitation,['compactPrecipitationAmount(precipitation)','compactSnowfallAmount(snowfall)']],
  ['Komposit/Radar',radar,['formatDecimal(lightningData.nativeResolutionKm,1)']]

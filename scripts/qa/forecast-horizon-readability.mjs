@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
-const root=new URL('../',import.meta.url),require=createRequire(import.meta.url);
-const compiled=await build({stdin:{contents:`export * from './src/forecastHorizonPrecision';export * from './src/PrecipitationProbabilityGrid';export * from './src/design-recoding/forecastModel';export {ForecastWorkspace} from './src/design-recoding/ForecastWorkspace';`,resolveDir:fileURLToPath(root),loader:'tsx'},bundle:true,write:false,outfile:'readability.cjs',format:'cjs',platform:'node',jsx:'automatic',external:['react','react/jsx-runtime','react-dom/server'],define:{'import.meta.env':'{}'},logLevel:'silent'});
+const root=new URL('../../',import.meta.url),require=createRequire(import.meta.url);
+const compiled=await build({stdin:{contents:`export * from './src/forecastHorizonPrecision';export * from './src/PrecipitationProbabilityGrid';export * from './src/design-recoding/forecastModel';export {HorizonSignalChart} from './src/HorizonSignalChart';export {ForecastWorkspace} from './src/design-recoding/ForecastWorkspace';`,resolveDir:fileURLToPath(root),loader:'tsx'},bundle:true,write:false,outfile:'readability.cjs',format:'cjs',platform:'node',jsx:'automatic',external:['react','react/jsx-runtime','react-dom/server'],define:{'import.meta.env':'{}'},logLevel:'silent'});
 const module={exports:{}};new Function('require','module','exports',compiled.outputFiles.find(f=>f.path.endsWith('.cjs')).text)(require,module,module.exports);
-const {dailyForecastLead,dailyAmountLabel,dailyWindLabel,dailyRangeLabel,probabilityGridWindows,PrecipitationProbabilityGrid,ensembleProbabilityGridProps,forecastRows,forecastSeries,ForecastWorkspace}=module.exports;
+const {dailyForecastLead,dailyAmountLabel,dailyWindLabel,dailyRangeLabel,probabilityGridWindows,PrecipitationProbabilityGrid,ensembleProbabilityGridProps,forecastRows,forecastSeries,ForecastWorkspace,HorizonSignalChart}=module.exports;
 const {createElement}=require('react'),{renderToStaticMarkup}=require('react-dom/server');
 const now=Date.UTC(2026,11,21,12),date='2026-12-29';let checks=0;
 const check=(actual,expected)=>{assert.deepEqual(actual,expected);checks++};
@@ -62,6 +62,10 @@ assert.ok(!estimatedHTML.includes('<table>')&&estimatedHTML.includes('Geschätzt
 const workspace=renderToStaticMarkup(createElement(ForecastWorkspace,{days:[day],ensemble:[],hours:[],unit:'kn',horizon:14,forecastContext:{timeZone:'UTC',now},expandedDate:date,onHorizonChange:()=>{},source:'Synthetic'}));
 for(const text of ['data-mid-probability-grid="native"','ca. 15 mm','ca. 15 cm','ca. 25 kt']){assert.ok(workspace.includes(text),text);checks++}
 assert.ok(!workspace.includes('13,71'));checks++;
+const chartPoint={id:date,label:'29.12',mean:13.71,low:1.2,q25:2.2,q75:7.3,high:15.7,displayValue:'ca. 15 mm',displayOuterRange:'0–20 mm',displayInnerRange:'0–10 mm'};
+const chartBefore=structuredClone(chartPoint),chartHTML=renderToStaticMarkup(createElement(HorizonSignalChart,{label:'Synthetic bounds',unit:'mm',series:[{id:'p',label:'Gesamtwasser',color:'#147ca9',points:[chartPoint]}]}));
+for(const text of ['ca. 15 mm','P10–P90 0–20 mm','P25–P75 0–10 mm']){assert.ok(chartHTML.includes(text),text);checks++}
+check(chartPoint,chartBefore);
 console.log(`Forecast readability: ${checks} deterministic/SSR assertions PASS; no forecast-skill claim.`);
 
 if(process.env.GITHUB_ACTIONS==='true'||process.env.MID_BROWSER_QA==='1')(await import('node:child_process')).execFileSync(process.execPath,['scripts/verify-forecast-readability-browser.mjs'],{stdio:'inherit',timeout:240000});

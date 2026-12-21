@@ -15,9 +15,9 @@ const missing=context.build([{...row,bestMin:NaN,minQ25:NaN,minQ75:NaN}])[1].poi
 for(const key of ['maxQ25','maxQ75','minQ25','minQ75'])assert.ok(cockpit.includes(`${key}:item.${key}`),'Canonical weighted daily quartiles must reach the phase chart');
 assert.ok(chart.includes('values=signalScaleValues(series)'),'Scale uses the visible center and admitted interval levels');
 assert.ok(chart.includes("freezingPointVisible=unit==='°C'&&lo<=0&&hi>=0")&&chart.includes("strokeWidth:1.9,strokeDasharray:'none'"),'Temperature horizon charts emphasize a visible 0 °C reference without changing other units');
-const exactQuartile='P25–P75 ${valueLabel(point.q25)} bis ${valueLabel(point.q75)} ${unit}';
+const exactQuartile='P25–P75 ${point.displayInnerRange??`${valueLabel(point.q25)} bis ${valueLabel(point.q75)} ${unit}`}';
 assert.ok(chart.split(exactQuartile).length>=3&&chart.includes('<title>')&&chart.includes('role="status"'),
- 'Both accessible SVG title and selected status show genuine inner quartiles using unit-aware valueLabel, not rounded surrogate data');
+ 'Both accessible SVG title and selected status retain unit-aware raw quartiles unless an explicit horizon display label is supplied; geometry stays raw');
 // Atmospheric Precision: test the exact production legend/interval predicates.
 const signalHelpers=chart.slice(chart.indexOf('export function hasSignalMean('),chart.indexOf('/** Connect only adjacent dated'));
 assert.ok(signalHelpers.includes('export function signalRangeLegend('));
@@ -83,3 +83,6 @@ for(const token of ["activeHorizon=initialHorizon??localHorizon","seasonSelected
 assert.ok(css.includes('.fourteen-phase-summary>article')&&css.includes('grid-template-columns:minmax(82px,.8fr) minmax(0,1fr)'),'Compact phone phase layout required');
 if(process.env.GITHUB_ACTIONS==='true'||process.env.MID_HORIZON_BROWSER_QA==='1')execFileSync(process.execPath,[new URL('./verify-forecast-horizon-browser-0985189.mjs',import.meta.url).pathname],{stdio:'inherit',timeout:240000});
 else console.log('14d real Tmin/Tmax quantile mapping, missing-data and independent 46d/season contracts passed; browser QA runs in CI or with MID_HORIZON_BROWSER_QA=1.');
+
+// Daily probability/precision coverage belongs to this existing mandatory horizon regression.
+await import('./qa/forecast-horizon-readability.mjs');

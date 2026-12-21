@@ -15,15 +15,20 @@ Publisherqualifikation; keine Daten-/Autoritätsänderung durch dieses Paket.
 
 P0 #1294/Head `63b5a8f24763e2b82d4634980a46073000b32e54` /Tree
 `18e33c119da90b07f349266be0a1dd89b6c5293d` hat Vorrang im bestehenden
-Leit-Train. Produktpfade sind disjunkt; beide Testinventarlisten müssen nach
-seiner tatsächlichen Promotion semantisch vereinigt werden. Hier keine neue
+Leit-Train. Produktpfade sind disjunkt; Baseline, beide vollständigen Testinventare und die fünf geschützten Planer
+bleiben exakt Stable650. Hier keine neue
 Versionsreservierung, kein Target/Queue/Ready/Claim/Source-Release-Start.
 
 ## Ergänzungen aus der erneuten Abnahme
 
-- Neue Regression in BEIDEN Baseline-Inventaren aufgenommen; keine bestehende
-  Prüfung entfernt oder gelockert. Nativer GitHub-Lauf führt auch die echte
-  Browserprobe aus, mit vorhandenem gemeinsamem Browser-Executable-Resolver.
+- Zusätzliche81 Assertions in der bestehenden verpflichtenden Horizontregression
+  gebündelt (`scripts/qa/forecast-horizon-readability.mjs`); kein zusätzliches
+  alphabetisch einsortiertes Top-Level-Testskript. Beide vollständigen Inventare
+  und sämtliche geschützten Planner bleiben bytegleich. Die erste native
+  Draft50754848627/1 deckte sonst eine ungültig verschobene Core-Partition auf
+  (`Stale core balance swap`). OriginalFAIL erhalten, keine Ausnahme/Lockerung.
+  Neuer separater unabhängiger Git-Plan-Test142PASS/1SKIP. Nativer GitHub-Lauf
+  führt die echte Browserprobe mit gemeinsamem Executable-Resolver aus.
 - Unbekannte Ensemblequalität wird nicht mehr stillschweigend als native
   Memberherkunft ausgegeben. Native, geschätzte, Stundenmaximum- und unbekannte
   Herkunft getrennt; Prozentwert erhalten, keine erfundenen Zeitfenster.
@@ -36,7 +41,7 @@ Versionsreservierung, kein Target/Queue/Ready/Claim/Source-Release-Start.
   Spur-/Missing-/mm/cm-Abnahme hängt nicht vom Rechnerdatum ab. Weitere Tests
   prüfen neue Tagespräzision zusätzlich, ohne heutige Auflösung zu verlieren.
 
-Abnahme: 77 deterministische/SSR-Assertions und beide TypeScript-Projekte PASS;
+Abnahme: 81 deterministische/SSR-Assertions und beide TypeScript-Projekte PASS;
 vollständige Unit-Suite einschließlich Extrem-/Spannentests
 1647 PASS/5 bedingte SKIP (131 Dateien PASS/3 SKIP).
 24 Chromium-Komponenten-/Workspace-Ansichten in Light/Dark, einschließlich
