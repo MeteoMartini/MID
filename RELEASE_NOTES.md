@@ -1,3 +1,10 @@
+# MID v0.9.85.649
+
+- Je 7 und 14 Tage eine gemeinsame Prognoseseite: oben die ursprüngliche 7-Tage-Stundenkurve beziehungsweise die 14-Tage-Ensemble-Übersicht, in Kompakt und Profi.
+- Temperatur, Niederschlagsmenge, tägliche Wahrscheinlichkeit, Wind/Böen und Sonne lassen sich jeweils unabhängig aufklappen. Die Einzeldiagramme starten geschlossen; Tagesdetails und die ergänzende Tabelle bleiben erreichbar.
+- Geöffnete Tagesdetails erben die App-Schrift; Diagrammlegenden unterscheiden Linien, Balken und einzelne Messpunkte und übernehmen die tatsächlich verwendeten Farben.
+- Gerundete Punktprognosen bleiben von Modellkern, Median und ursprünglichen Modellspannen unterscheidbar; Rohwerte und echte Quantile werden nicht verändert.
+
 # MID v0.9.85.648
 
 - Ein gemeinsamer Wetterausblick mit Parameterdiagramm, Tagesliste, Tagesdetails und ergänzender Tabelle ersetzt die mehrfachen 7-/14-Tage-Ansichten.

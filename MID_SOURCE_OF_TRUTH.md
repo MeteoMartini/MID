@@ -1,3 +1,9 @@
+# MID v0.9.85.649 · Originale Prognoseübersichten, optionale Diagramme und klarer Modellvergleich
+
+- Main=mid-stable=Tag0.9.85.648 a289e2e0c6e4335bb7e5005fc40af9225b458995, Tree3ec26193ff7fb3f157528e59984055b1b2d27ca9. Originalinstaller50674752218/1 und tatsächliche Revisions-CI50676492699/1 einschließlich CodeQL und zehn Gruppen SUCCESS. Katalog490383294 veröffentlicht20:33:47Z.
+- Alle .648-Aktivierungen und der .649-Root50676545047/2 samt erstemProducerrecheck/Controller/Ready/Claim sind verbraucht. AlterSource50683087820/1 scheiterte amkompaktenNativeMap125px-Vertrag und wurde vorMerge gehalten. Dieses vorMergekorrigierte kombiniertePaket bleibtinderbestehendenPR1285;frischeDraft-/Source-Abnahme undnormalevertraglicheHOLD-Fortsetzung,keinRoot-/Queue-/Claimreplay.
+- MID-Data unabhängig unverändert b802f605d45a1bc8bc43e89c83025b433f999e41. Kein weiterer Datenautoritätswechsel.
+
 # MID v0.9.85.648 · Vorbereitete .649-Inventar-Recovery, noch keine Veröffentlichung
 
 - Stable648a289e2e0c6e4335bb7e5005fc40af9225b458995/Tree3ec26193ff7fb3f157528e59984055b1b2d27ca9; Main6e4f302faa1b72a4b18b33bce1e81b8c86209871/Tree45e6bf904d43e60125349ff5597977495ec80c9a ist der autorisierte BotmergePR1285 nach Vollsource50691835401/1SUCCESS. Publisher50693222961/1SUCCESS.
