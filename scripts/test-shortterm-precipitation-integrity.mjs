@@ -11,10 +11,10 @@ new Function('require','module','exports',compiled.outputFiles[0].text)(require,
 const {buildShortTermForecast}=module.exports;
 const now=Date.UTC(2026,11,21,12),H=3600000,Q=H/4;
 let cases=0;
-function run(patch={},quarterPatch,offset=0){
+function run(patch={},quarterPatch,offset=0,radar){
  const input=Array.from({length:27},(_,i)=>({time:new Date(now+i*H).toISOString(),sourceTime:new Date(now+i*H).toISOString(),sourceUtcOffsetSeconds:0,epoch:now+i*H,timezone:'UTC',elevation:0,temperature:10,apparent:10,humidity:80,dewPoint:7,pressure:1010,precipitation:0,rain:0,showers:0,snowfall:0,probability:80,code:63,wind:10,gust:14,direction:180,cloud:80,lowCloud:50,uvIndex:0,visibility:20000,cape:0,isDay:true,weatherSourceId:'best_match',...patch}));
  const quarters=quarterPatch===undefined?[]:Array.from({length:7},(_,i)=>({time:new Date(now+(i+1)*Q).toISOString(),epoch:now+(i+1)*Q,timezone:'UTC',precipitation:0,rain:0,showers:0,snowfall:0,probability:80,code:63,...quarterPatch}));
- const before=structuredClone({input,quarters}),points=buildShortTermForecast(quarters,input,'UTC',now,{active:false});
+ const before=structuredClone({input,quarters}),points=buildShortTermForecast(quarters,input,'UTC',now,{active:false},radar);
  assert.deepEqual({input,quarters},before,'Source values remain unchanged');
  const point=points.find(p=>p.epoch===now+offset*H);assert.ok(point);cases++;return point;
 }
@@ -45,4 +45,12 @@ const maskedSnow=run({precipitation:4,rain:4,snowfall:8,precipitationComponentsA
 assert.ok(Number.isNaN(maskedSnow.snowfall));assert.equal(maskedSnow.precipitation,1);
 const late=run({precipitation:0,precipitationAvailable:false},undefined,4);
 assert.ok(Number.isNaN(late.precipitation));assert.equal(late.probability,80);
+// Existing qualified radar probability remains independent of absent model PoP.
+const radar={source:'dwd',provider:'DWD',quality:'high',coverage:true,currentRate:6,peakRate:6,observedAt:new Date(now).toISOString(),nowcastSeries:Array.from({length:3},(_,i)=>({time:new Date(now+(i+1)*300000).toISOString(),rate:6,hitClass:'site',future:true}))};
+const radarKnown=run({precipitation:4,rain:4,probability:0,probabilityAvailable:false},undefined,0,radar);
+assert.equal(radarKnown.radarMode,'direct');assert.ok(Number.isFinite(radarKnown.probability)&&radarKnown.probability>0);assert.ok(radarKnown.precipitation>0);
+const radarMissing=run({precipitation:0,precipitationAvailable:false,probability:0,probabilityAvailable:false},undefined,0,radar);
+assert.ok(Number.isNaN(radarMissing.precipitation),'Radar does not invent a missing-model amount authority');assert.ok(radarMissing.probability>0,'Known radar probability survives the model mask independently');
+const noCoverage=run({precipitation:4,rain:4,probability:0,probabilityAvailable:false},undefined,0,{...radar,coverage:false});
+assert.ok(Number.isNaN(noCoverage.probability),'Unavailable radar cannot repair unknown PoP');assert.equal(noCoverage.precipitation,1);
 console.log(`ShortTerm precipitation integrity: ${cases} public-builder cases PASS; synthetic integrity evidence, no forecast-skill claim.`);

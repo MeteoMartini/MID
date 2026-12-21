@@ -45,7 +45,9 @@ assert.match(intervals,/if\(cloud<6\.25\)return 0;[\s\S]*if\(cloud<43\.75\)retur
 assert.match(fusion,/if\(cover>=81\.25\)return 3;if\(cover>=43\.75\)return 2;if\(cover>=6\.25\)return 1;return 0/,'Hyperlokaler Forecast-Fusion-Fallback verwendet noch alte Bewölkungsgrenzen.');
 assert.equal((fusion.match(/if\(cloud<6\.25\)return 0;if\(cloud<43\.75\)return 1;if\(cloud<81\.25\)return 2;return 3;/g)||[]).length,2,'Stündlicher und 15-minütiger Forecast-Fusion-Fallback müssen dieselben Oktas-Grenzen verwenden.');
 assert.match(fusion,/if\(!Number\.isFinite\(meanCloud\)\)return 3;if\(meanCloud<6\.25\)return 0;if\(meanCloud<43\.75\)return 1;if\(meanCloud<81\.25\)return 2;return 3/,'Tagescode-Fallback verwendet noch alte Bewölkungsgrenzen.');
-assert.ok(shortTerm.includes("weatherLabel:parts.type==='none'?dryWeatherLabel(parts.displayCode,cloud)"));
+// Missing amounts now have an explicit label; known dry slots retain the
+// original cloud-aware wording and therefore the same Oktas contract.
+assert.ok(shortTerm.includes("weatherLabel:!Number.isFinite(shownPrecipitation)?'Niederschlagsdaten unvollständig':parts.type==='none'?dryWeatherLabel(parts.displayCode,cloud):parts.weatherLabel"));
 assert.match(app,/mountainHourlyDryWeatherCode[\s\S]*cloud<6\.25[\s\S]*cloud<43\.75[\s\S]*cloud<81\.25/,'Bergwetter-Dry-Code verwendet noch alte Bewölkungsgrenzen.');
 assert.ok(app.includes("weather.type==='none'?dryWeatherLabel(weather.displayCode,mountainForecastHourlyValue(level,'cloud_cover',row.index))"));
 assert.ok(app.includes("parts.weather.type==='none'?dryWeatherLabel(parts.weather.displayCode,mountainForecastHourlyValue(level,'cloud_cover',parts.row.index))"));

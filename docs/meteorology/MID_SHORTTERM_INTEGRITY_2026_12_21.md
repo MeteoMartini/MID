@@ -5,9 +5,7 @@
 LC2612.4 übernimmt die vier ursprünglichen Donorpfade aus
 `08e3929fc1473fafa727860a542146e0cbca2efa` selektiv auf
 `c621d3121839f0bdb4a4e3c8f3b10b91e5c46f92`, Tree
-`aedcf16ca5c2c4981e194fb51fe1e2b3eca1861f`. Produktcode und Integritätstest
-des Donors bleiben bytegleich; die Baseline ergänzt ausschließlich den
-neuen Pflichttest. Release-Target/Notizen bilden das kleine .651-Paket.
+`aedcf16ca5c2c4981e194fb51fe1e2b3eca1861f`. Der unveränderte Fachkern des Donors wird durch eine enge Radar-PoP-Erhaltung ergänzt: Bereits bekannte Radarevidenz bleibt bei fehlender Modell-PoP sichtbar. Drei zusätzliche echte Builderfälle schützen diese Grenze und fehlende Radarcoverage. Die Baseline registriert den neuen Pflichttest in beiden aktiven Inventaren. Zwei überholte Textguards behalten die ursprünglichen Cloud-/Intervallprüfungen hinter der neuen Feldzulassung. Release-Target/Notizen bilden das kleine .651-Paket.
 Die folgenden .648-Identitäten und lokalen Ergebnisse sind historische
 Donorevidenz, keine neue native .650/.651-Abnahme. Vollständige aktuelle
 Draft-/Source-/Produktionsgates müssen am integrierten Head nachgewiesen werden.

@@ -1121,6 +1121,7 @@
   ],
   "documentation": "MID_SOURCE_OF_TRUTH.md",
   "regressionTests": [
+    "scripts/test-shortterm-precipitation-integrity.mjs",
     "scripts/test-adaptive-contours-0985238.mjs",
     "scripts/test-adaptive-native-maps-0985141.mjs",
     "scripts/test-adaptive-weight-site-profile-0810.mjs",

@@ -21,7 +21,9 @@ const baseline=JSON.parse(readFileSync(new URL('../MID_BASELINE.json',import.met
 
 assert.ok(shortTerm.includes('isQuarterInterval=targetIndex<QUARTER_STEP_COUNT'),'15-Minuten-Raster muss unabhängig vom Vorhandensein nativer Viertelstundendaten bestimmt werden.');
 assert.ok(shortTerm.includes("intervalLabel:isQuarterInterval?`${Math.max(1,Math.round(intervalMinutes))} min`:'1 h'"),'Bezugsintervall muss dem tatsächlichen Zukunftsanteil entsprechen.');
-assert.ok(shortTerm.includes('precipitationBase.precipitation*intervalFactor'),'Stündliche Modellmenge muss aus dem rückblickenden Akkumulationsintervall auf die Viertelstunde skaliert werden.');
+// Field admission precedes arithmetic; the same trailing hour and interval
+// factor still feed the public builder (including its 4mm -> 1mm control).
+assert.ok(shortTerm.includes('precipitationBase=accumulationBase??base,accumulationSource=quarter??precipitationBase,accumulationFactor=quarter!==undefined?quarterFactor:intervalFactor')&&shortTerm.includes("modelPrecipitation=shortTermSourceAmount(accumulationSource,'precipitation',accumulationFactor)"),'Stündliche Modellmenge muss nach Feldzulassung aus dem rückblickenden Akkumulationsintervall auf die Viertelstunde skaliert werden.');
 assert.ok(shortTerm.includes('trailingAccumulationHour(hours,target)'),'Akkumulationsfelder dürfen nicht aus einer interpolierten Punktstunde stammen.');
 assert.ok(!shortTerm.includes('intervalMinutes=quarter?15:60'),'Alte fehlerhafte Intervallableitung ist noch vorhanden.');
 assert.ok(fusion.includes('blendRadarAtTarget'),'Operativer Stunden-Nowcast nutzt nicht den zentralen Radar-Modell-Blend.');
