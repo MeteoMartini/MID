@@ -74,6 +74,7 @@ let categoryCalls=0;
 const jsx=(type,props)=>({type,props});
 const {CurrentUtciHighlight}=loadCjs(utciHighlight,'CurrentUtciHighlight.tsx',name=>{
  if(name==='./utci')return {...actualUtci,utciCategory:value=>{assert.ok(Number.isFinite(value),'Missing/provider value must not be classified as UTCI');categoryCalls++;return actualUtci.utciCategory(value)}};
+ if(name==='./AppInfoPopover')return {AppInfoHint:()=>null};
  if(name==='react/jsx-runtime')return {jsx,jsxs:jsx};
  throw Error('Unexpected Current import '+name);
 });
@@ -88,7 +89,7 @@ const inspect=(utciResult,raw,kind,value,label,detail,tone,classified)=>{
  assert.equal(node.type,'div');assert.equal(node.props['data-thermal-kind'],kind);
  assert.equal(node.props.style['--current-utci-tone'],tone);
  const [caption,number,description]=node.props.children;
- assert.equal(caption.props.children,label);assert.equal(number.props.children[0],value);
+ assert.equal(caption.props.children[0].props.children,label);assert.equal(number.props.children[0],value);
  assert.equal(number.props.children[1].props.children,' °C');assert.equal(description.props.children,detail);
  assert.equal(categoryCalls-before,classified?1:0);
  if(kind==='provider-fallback')assert.match(node.props.title,/UTCI nicht verfügbar/);

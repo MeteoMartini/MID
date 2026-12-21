@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "version": "0.9.85.650",
+  "date": "2026-12-21",
+  "title": "Thermisches Empfinden per Touch und Tastatur erklären",
+  "external": [
+    "Beim aktuellen thermischen Empfinden öffnet eine eigene Infoschaltfläche die Erklärung zu UTCI oder zur Gefühlstemperatur des Wetterdiensts. Sie lässt sich per Touch, Maus und Tastatur bedienen.",
+    "Die Erklärung bleibt auch außerhalb enger Wetterkarten lesbar. Schließen und Escape führen den Fokus zur Infoschaltfläche zurück; Wetterwerte, Datenquellen und die Kennzeichnung fehlender Werte bleiben erhalten."
+  ],
+  "internal": [
+    "Gesichertes R4-Delta 47e2f31967c15699b568a624df1dbc947230221f/Tree0f9279e6d395e7350ff386d4b4cec77537f104b3 selektiv auf tatsächliche promovierte .649-Basis übernommen; kein alter Vollbaum.",
+    "CurrentUtciHighlight verwendet vorhandenes AppInfoHint/AppPortalPopover mit 44px-Touchziel. Derselbe Beschreibungstext, UTCI, Providerfallback, Missing, Klassifikation, Rundung und Windfloor bleiben unverändert. Kein neuer Overlay-, Wetterdaten- oder Abhängigkeitspfad.",
+    "Vorhandene C21-Browsermatrix prüft den neuen Zugang innerhalb der tatsächlichen Current-Sektion zusätzlich in ihren bisherigen 36 Profilen. Eigene Drei-Zustands-Komponentenmatrix ergänzt den Vergleich zur exakten .649-Basis. Keine Pflichtfälle, Budgets, Planner oder Workflowspiegel geändert.",
+    "Dieses Paket schließt nur den bedienbaren R4-Erklärungszugang. R4 insgesamt, R5–R11 und vollständige Ab-jetzt-Neugestaltung bleiben offen. Native Geräte-, WidgetKit- und VoiceOver-Abnahme wird aus Browserprüfungen nicht abgeleitet."
+  ],
+  "sourceOfTruth": [
+    "Promovierte Main=mid-stable=Tag0.9.85.649 056ecd78308acbc338a41e3d8c6bb4931aa457d8/Treea4cdb42c5e1968afebb46678e9422fd1982d016f. Recovery50736783417/1, Installer50739091275/1 und tatsächliche Revisions-CI50741007083/1 erfolgreich; Release-Katalog490778128 veröffentlicht2026-12-21T06:12:24Z.",
+    "MID-Data unabhängig unverändert b802f605d45a1bc8bc43e89c83025b433f999e41. Keine Datenautoritäts-, Rechte-, Kosten-, Ruleset-, Workflow- oder Gateänderung.",
+    "Release-Ziel ist ein einmalig vom bestehenden Installer anzuwendender .649→.650-Vertrag, keine Veröffentlichung oder Versionsreservierung durch Draft. Integration und Veröffentlichung ausschließlich im bestehenden seriellen App-Release-Train."
+  ]
+}
