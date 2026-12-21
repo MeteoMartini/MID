@@ -45,12 +45,13 @@
 & [data-mid-current-source] :global(.event-app-info){min-width:44px;min-height:44px;flex-shrink:0}
 
 
+& :global(.current-weather-thread-sky),& :global(.current-weather-thread-sky)>svg{width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin-inline:0}
 & [data-mid-current-trend] > :global(.mid-weather-thread){display:block;width:100%;height:5rem;max-width:100%}
 & [data-mid-current-axis]{position:relative;display:block;min-height:3rem;margin-top:.25rem}
 & [data-mid-current-axis]>span{position:absolute;top:0;display:grid;gap:.125rem;text-align:center;white-space:nowrap;transform:translateX(-50%)}
 & [data-mid-current-axis]>:global(.axis-start){transform:none;text-align:left}
 & [data-mid-current-axis]>:global(.axis-end){transform:translateX(-100%);text-align:right}
-& [data-mid-current-axis] :where(small,b){font-size:.5625rem;line-height:1.4}
+& [data-mid-current-axis] :where(small,b){font-size:.75rem;line-height:1.4}
 & :global(.current-temperature-provenance){font-size:.75rem;color:var(--muted)}
 & [data-mid-current-trend-head]{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.5rem}
 & [data-mid-current-trend-head] small{font-size:.75rem;color:var(--muted)}
@@ -83,3 +84,5 @@
 
 .windPair{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.25rem .4rem;max-width:100%;font:inherit}
 .windPair>span{min-width:0;max-width:100%;overflow-wrap:anywhere}
+
+@container(max-width:12rem){.current.workspace[data-mid-design-workspace] [data-mid-current-axis]>span:nth-child(3){display:none}}

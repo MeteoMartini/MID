@@ -1,0 +1,25 @@
+.grid{margin:1rem 0;padding:1rem;border:1px solid var(--border,#75889a);border-radius:1rem;color:var(--text);background:var(--surface);font:inherit;min-width:0}
+.grid figcaption{display:flex;flex-wrap:wrap;gap:.3rem 1rem;justify-content:space-between;margin-bottom:.75rem}
+.grid figcaption small,.note{color:var(--muted,var(--text));font-size:.8rem}
+.daily{display:flex;flex-wrap:wrap;align-items:baseline;gap:.35rem 1rem;margin-bottom:.75rem;font-size:.9rem}
+.daily b,.grid td b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.grid table{width:100%;min-width:16rem;border-collapse:separate;border-spacing:.3rem .5rem;table-layout:fixed;font-size:.85rem}
+.grid th{font-weight:600;text-align:center;overflow-wrap:anywhere}
+.grid th:first-child{width:4.5rem;text-align:left}
+.grid th small{display:block;font-weight:400;font-size:.7rem}
+.grid td{padding:.35rem .15rem;text-align:center;position:relative}
+.grid td b{position:relative}
+.bar,.heavy{height:.3rem;display:block;margin-bottom:.35rem;background:color-mix(in srgb,var(--text) 15%,transparent);border-radius:1rem;overflow:hidden}
+.bar i,.heavy i{display:block;height:100%;background:var(--param-precipitation,#268cc5)}
+.heavy i{background:var(--param-precipitation,#268cc5);background-image:repeating-linear-gradient(45deg,transparent 0 3px,var(--surface) 3px 4px)}
+.note{display:block;margin-top:.4rem}
+.grid details{font-size:.8rem;margin-top:.5rem}
+.grid summary{cursor:pointer;min-height:44px;display:list-item;padding:.65rem .25rem}
+.grid summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.grid details p{line-height:1.5;overflow-wrap:anywhere}
+.srOnly{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:360px){.grid{padding:.65rem}.grid table{font-size:.75rem;border-spacing:.15rem .4rem}.grid th:first-child{width:3.9rem}}
+
+.tableScroll{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.tableScroll:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.grid{overflow-wrap:anywhere}

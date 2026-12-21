@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+const root=new URL('../../',import.meta.url),require=createRequire(import.meta.url);
+const compiled=await build({stdin:{contents:`export * from './src/forecastHorizonPrecision';export * from './src/PrecipitationProbabilityGrid';export * from './src/design-recoding/forecastModel';export {HorizonSignalChart} from './src/HorizonSignalChart';export {ForecastWorkspace} from './src/design-recoding/ForecastWorkspace';`,resolveDir:fileURLToPath(root),loader:'tsx'},bundle:true,write:false,outfile:'readability.cjs',format:'cjs',platform:'node',jsx:'automatic',external:['react','react/jsx-runtime','react-dom/server'],define:{'import.meta.env':'{}'},logLevel:'silent'});
+const module={exports:{}};new Function('require','module','exports',compiled.outputFiles.find(f=>f.path.endsWith('.cjs')).text)(require,module,module.exports);
+const {dailyForecastLead,dailyAmountLabel,dailyWindLabel,dailyRangeLabel,probabilityGridWindows,PrecipitationProbabilityGrid,ensembleProbabilityGridProps,forecastRows,forecastSeries,ForecastWorkspace,HorizonSignalChart}=module.exports;
+const {createElement}=require('react'),{renderToStaticMarkup}=require('react-dom/server');
+const now=Date.UTC(2026,11,21,12),date='2026-12-29';let checks=0;
+const check=(actual,expected)=>{assert.deepEqual(actual,expected);checks++};
+for(const p of ['precipitation','snowfall']){
+ for(const value of [null,undefined,false,'3',NaN,Infinity,-1])check(dailyAmountLabel(value,p,8),'–');
+ check(dailyAmountLabel(0,p,8),'0 '+(p==='snowfall'?'cm':'mm'));
+ check(dailyAmountLabel(.04,p,8),'<1 '+(p==='snowfall'?'cm':'mm'));
+ check(dailyAmountLabel(13.71,p,8),'ca. 15 '+(p==='snowfall'?'cm':'mm'));
+ check(dailyAmountLabel(238.41,p,8),'ca. 240 '+(p==='snowfall'?'cm':'mm'));
+}
+check(dailyWindLabel(23.4,'kn',8),'ca. 25 kt');check(dailyWindLabel(23.4,'kmh',8),'ca. 40 km/h');check(dailyWindLabel(23.4,'ms',8),'ca. 12 m/s');check(dailyWindLabel(23.4,'mph',8),'ca. 25 mph');
+check(dailyRangeLabel(1.2,5.1,'precipitation',8),'0–10 mm');check(dailyRangeLabel(23.4,27.3,'wind',8,'kn'),'20–30 kt');
+check(dailyRangeLabel(.2,.4,'precipitation',0),'0,2–0,4 mm');
+check(dailyRangeLabel(.2,.4,'snowfall',0),'0,2–0,4 cm');
+check(dailyRangeLabel(1.2,1.2,'precipitation',8),'ca. 1 mm');
+check(dailyRangeLabel(13.71,13.71,'snowfall',8),'ca. 15 cm');
+check(dailyRangeLabel(23.4,23.4,'wind',8,'kn'),'ca. 25 kt');
+check(dailyRangeLabel(23.4,27.3,'wind',0,'kn'),'23 kt bis 27 kt');
+check(dailyRangeLabel(23.4,23.49,'wind',0,'kn'),'23 kt');
+check(dailyRangeLabel(0,0,'precipitation',8),'0 mm');
+check(dailyRangeLabel(null,1,'precipitation',8),'–');
+check(dailyRangeLabel(2,1,'precipitation',8),'–');
+for(const zone of ['UTC','Europe/Berlin','Pacific/Kiritimati'])check(dailyForecastLead(date,zone,now),zone==='Pacific/Kiritimati'?7:8);
+check(dailyForecastLead('2026-03-30','Europe/Berlin',Date.UTC(2026,2,28,12)),2);
+check(dailyForecastLead('2026-10-26','Europe/Berlin',Date.UTC(2026,9,24,12)),2);
+check(dailyForecastLead('invalid','UTC',now),Infinity);check(dailyForecastLead('2026-02-31','UTC',now),Infinity);
+check(dailyForecastLead(date,'invalid/zone',now),Infinity);
+check(dailyForecastLead(date,'UTC',NaN),Infinity);
+const windows=[22,27,47,24].map((p,i)=>({startHour:i*6,endHour:(i+1)*6,probability:p,probabilitySignificant:0,memberCount:225}));
+check(probabilityGridWindows(windows).map(r=>r.p),[22,27,47,24]);
+for(const malformed of [null,{},'windows'])check(probabilityGridWindows(malformed).map(r=>r.p),[null,null,null,null]);
+check(probabilityGridWindows([null,undefined,3,...windows]).map(r=>r.p),[22,27,47,24]);
+check(probabilityGridWindows([...windows,windows[0]])[0].p,null);
+check(probabilityGridWindows([{...windows[0],probability:null}])[0].p,null);
+check(probabilityGridWindows([{...windows[0],probabilitySignificant:80}])[0].significant,null);
+const day={date,code:73,min:-3,max:1,precipitation:13.71,snowfall:13.71,probability:79,probabilitySource:'ensemble-members-dwd',probabilityWindows:windows,probabilitySignificant:0,probabilityMemberCount:225,wind:13.7,gust:23.4,direction:180,uvMax:0,sunshineDuration:3600};
+const before=structuredClone(day),rows=forecastRows([day],[],[],14,'kn',{timeZone:'UTC',now});
+check(rows[0].labels.amount,'ca. 15 mm');check(rows[0].labels.snowfall,'ca. 15 cm');check(rows[0].labels.gust,'ca. 25 kt');check(day,before);
+check(forecastRows([day],[],[],7,'kn',{timeZone:'UTC',now})[0].labels,rows[0].labels);
+const series=forecastSeries(rows,'wind','kn');check(series.series[1].points[0].mean,23.4);check(series.series[1].points[0].displayValue,'ca. 25 kt');
+const html=renderToStaticMarkup(createElement(PrecipitationProbabilityGrid,{day}));
+for(const text of ['<table>','22 %','47 %','79 %','0 %','keine amtliche DWD-Vorhersage']){assert.ok(html.includes(text),text);checks++}
+assert.ok(!html.includes('DWD-Ereigniswahrscheinlichkeit'));checks++;
+const missing=renderToStaticMarkup(createElement(PrecipitationProbabilityGrid,{day:{...day,probabilityAvailable:false,probabilityWindows:[]}}));assert.ok(missing.includes('–'));checks++;
+const fallback=renderToStaticMarkup(createElement(PrecipitationProbabilityGrid,{day:{...day,probabilitySource:'hourly-max-fallback'}}));assert.ok(!fallback.includes('<table>'));checks++;
+const estimated=renderToStaticMarkup(createElement(PrecipitationProbabilityGrid,{day,estimated:true}));assert.ok(!estimated.includes('<table>'));checks++;
+const nativeRow={precipitationProbability:79,precipitationProbabilitySignificant:0,precipitationProbabilityWindows:windows,precipitationProbabilityQuality:'native-members',memberCount:225};
+const nativeProps=ensembleProbabilityGridProps(nativeRow),nativeHTML=renderToStaticMarkup(createElement(PrecipitationProbabilityGrid,nativeProps));
+assert.ok(nativeHTML.includes('<table>')&&nativeHTML.includes('MID-Ensemble'));checks++;
+const unknownRow={...nativeRow,precipitationProbabilityQuality:undefined},unknownBefore=structuredClone(unknownRow);
+const unknownHTML=renderToStaticMarkup(createElement(PrecipitationProbabilityGrid,ensembleProbabilityGridProps(unknownRow)));
+assert.ok(!unknownHTML.includes('<table>')&&!unknownHTML.includes('Stundenmaximum')&&unknownHTML.includes('Zeitbezug offen')&&unknownHTML.includes('79 %'));checks++;
+check(unknownRow,unknownBefore);
+const estimatedHTML=renderToStaticMarkup(createElement(PrecipitationProbabilityGrid,ensembleProbabilityGridProps({...nativeRow,precipitationProbabilityQuality:'estimated-spread'})));
+assert.ok(!estimatedHTML.includes('<table>')&&estimatedHTML.includes('Geschätzte Modellverteilung')&&estimatedHTML.includes('≈ 79 %'));checks++;
+const workspace=renderToStaticMarkup(createElement(ForecastWorkspace,{days:[day],ensemble:[],hours:[],unit:'kn',horizon:14,forecastContext:{timeZone:'UTC',now},expandedDate:date,onHorizonChange:()=>{},source:'Synthetic'}));
+for(const text of ['data-mid-probability-grid="native"','ca. 15 mm','ca. 15 cm','ca. 25 kt']){assert.ok(workspace.includes(text),text);checks++}
+assert.ok(!workspace.includes('13,71'));checks++;
+const chartPoint={id:date,label:'29.12',mean:13.71,low:1.2,q25:2.2,q75:7.3,high:15.7,displayValue:'ca. 15 mm',displayOuterRange:'0–20 mm',displayInnerRange:'0–10 mm'};
+const chartBefore=structuredClone(chartPoint),chartHTML=renderToStaticMarkup(createElement(HorizonSignalChart,{label:'Synthetic bounds',unit:'mm',series:[{id:'p',label:'Gesamtwasser',color:'#147ca9',points:[chartPoint]}]}));
+for(const text of ['ca. 15 mm','P10–P90 0–20 mm','P25–P75 0–10 mm']){assert.ok(chartHTML.includes(text),text);checks++}
+check(chartPoint,chartBefore);
+console.log(`Forecast readability: ${checks} deterministic/SSR assertions PASS; no forecast-skill claim.`);
+
+if(process.env.GITHUB_ACTIONS==='true'||process.env.MID_BROWSER_QA==='1')(await import('node:child_process')).execFileSync(process.execPath,['scripts/verify-forecast-readability-browser.mjs'],{stdio:'inherit',timeout:240000});

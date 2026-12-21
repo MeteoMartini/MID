@@ -20,8 +20,8 @@ for(const token of [
   'function ResponsiveEnsembleTooltip',
   'className={`ensemble-pro-tooltip',
   'title={`${row.label}: ${Number.isFinite(anomaly)',
-  "title={`${row.label}: ${formatWeatherValue(row.bestPrecipitation,'precipitation')} mm",
-  'title={`${row.label}: Wind ${formatWind(row.bestWind',
+  "title={`${row.label}: ${dailyAmountLabel(row.bestPrecipitation,'precipitation',row.forecastLead??dailyForecastLead(row.date,'UTC'))}",
+  'title={`${row.label}: Wind ${dailyWindLabel(row.bestWind',
   'aria-label="Ensembleparameter auswählen"'
 ]) assert.ok(ensemble.includes(token),`Ensemble-/Tooltip-Vertrag fehlt: ${token}`);
 
