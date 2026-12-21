@@ -1,9 +1,0 @@
-name: Exact Pages artifact visibility
-description: Read-only bounded check in the same artifact backend used by deploy-pages
-inputs:
-  artifact-id:
-    required: true
-    description: Exact immutable ID returned by the immediately preceding Pages upload
-runs:
-  using: node24
-  main: index.mjs
