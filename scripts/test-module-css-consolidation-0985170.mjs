@@ -290,6 +290,36 @@ assert.match(read('src/WidgetGenerator.tsx'),/freezeWidgetSvgPaintsForExport/,'P
 assert.match(read('src/MountainWeather.tsx'),/mountainSportsForecast\(loc,\{\.\.\.config,season:'auto'\},controller\.signal/,'Mountain data acquisition must retain cancellation');
 assert.deepEqual(activeCssSources(root),[...baseline.cssSources.filter(file=>file!=='src/midPollen.css'&&file!=='src/midC18MountainResponsiveFix.css'),'src/midC21CurrentWeather.css','src/midC23CloudAudit.css','src/midC26UpdateRecovery.css','src/midC27CompactProfile.css','src/midC48TabletTimeline.css'],'Only reviewed Pollen and Mountain CSS may leave the original eager cascade; remaining order stays immutable');
 const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWeather.css','src/midC23CloudAudit.css','src/midC26UpdateRecovery.css','src/midC27CompactProfile.css','src/midC28MapPhase.css','src/midC48TabletTimeline.css'].includes(entry.file));
+// R3 removes only proven unmounted selectors. Restore their exact original
+// positions on this historical comparison copy; production keeps the retirement.
+{
+ const delta=JSON.parse(read('scripts/fixtures/r3-unmounted-css-retirement-20261221.json'));
+ const blob=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+String.fromCharCode(0)).update(source).digest('hex');
+ assert.equal(delta.schema,1);assert.equal(delta.baseStable,'fb649932b5598e84f420f1a77642c7b15fd99c88');
+ const pins=[
+  ['src/midC15TodayDensity.css','5f71f87e514ef1197f418a5c64edacf154433f6f','b8a89a8aefaa0edaba0b587e4d8432a17378ca6f',19],
+  ['src/midC11TodayRedesign.css','9d932c765be49d83b02b93fa0af7fb6e4b7e1098','65f70053a242c6dda7cf4f6a8ff7c5408a1acc72',1],
+  ['src/midDesign.css','1352b2403f7833e0b70029299adadcb4ea2ab8b6','f88b0def8e5bc71f337beb5022901c346f2c0981',4]
+ ];
+ assert.deepEqual(delta.sources.map(row=>[row.file,row.beforeBlob,row.afterBlob,row.removedRules.length]),pins);
+ const retiredSelector=selector=>selector.includes('.dwd-precip-type-disclosure')||selector.includes('.mid-short-term-signature')||selector.includes('.short-term-forecast>.dwd-precipitation-type-radar')||selector.includes(".short-term-forecast>[class*='dwd-precipitation']");
+ for(const row of delta.sources){
+  const entry=originalEntries.find(entry=>entry.file===row.file);assert.ok(entry);assert.equal(blob(entry.original),row.afterBlob);
+  let historical=entry.original,removedLength=0;
+  for(const rule of row.removedRules){
+   assert.ok(Number.isSafeInteger(rule.start)&&rule.start>=removedLength&&rule.end===rule.start+rule.text.length);
+   const ast=postcss.parse(rule.text);assert.equal(ast.nodes.length,1);assert.equal(ast.nodes[0].type,'rule');
+   assert.equal(ast.nodes[0].selector,rule.selector);assert.ok(ast.nodes[0].selectors.every(retiredSelector));
+   historical=historical.slice(0,rule.start)+rule.text+historical.slice(rule.start);removedLength=rule.end;
+  }
+  assert.equal(blob(historical),row.beforeBlob,'Exact .655 predecessor, with no changed declarations');
+  postcss.parse(entry.original).walkRules(rule=>assert.ok(!rule.selectors.every(retiredSelector),'No unreachable rule remains'));
+  entry.original=historical;entry.tree=postcss.parse(historical,{from:entry.file});
+ }
+ assert.ok(!read('src/DwdPrecipitationTypeRadar.tsx').includes('export function DwdPrecipitationTypeDisclosure'));
+ assert.ok(!read('src/MidDesign.tsx').includes('mid-short-term-signature'),'No producer for the retired signature');
+ for(const file of ['src/App.tsx','src/ForecastCockpit.tsx','src/ShortTermForecast.tsx'])assert.ok(!read(file).includes('DwdPrecipitationTypeDisclosure'),'No retired image mount');
+}
 // R4 replaces the legacy hero presentation. Preserve the immutable historical
 // comparison while independently checking the exact actual retirement source.
 {

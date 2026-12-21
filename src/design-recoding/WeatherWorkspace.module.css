@@ -86,3 +86,6 @@
 .windPair>span{min-width:0;max-width:100%;overflow-wrap:anywhere}
 
 @container(max-width:12rem){.current.workspace[data-mid-design-workspace] [data-mid-current-axis]>span:nth-child(3){display:none}}
+
+.shortTerm.workspace[data-mid-design-workspace]{margin:0;border:0;background:transparent;min-width:0}
+.shortTerm.workspace[data-mid-design-workspace]>.heading{align-items:flex-start;padding:1rem 0;border-bottom:1px solid var(--border)}

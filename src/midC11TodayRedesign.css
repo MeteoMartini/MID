@@ -278,10 +278,6 @@ html[data-mid-design='next'] .short-term-detail>div>span em{
 }
 
 /* Keep the official precipitation-type view subordinate to the common 24 h axis. */
-html[data-mid-design='next'] .short-term-forecast>.dwd-precipitation-type-radar,
-html[data-mid-design='next'] .short-term-forecast>[class*='dwd-precipitation']{
- margin:10px 14px 14px!important;
-}
 
 @media(max-width:850px){
  html[data-mid-design='next'] .short-term-forecast{

@@ -1,3 +1,13 @@
+# Aktueller Integrationsstand · 21.12.2026 · Stable .655
+
+Main=Stable=Tag v0.9.85.655: fb649932b5598e84f420f1a77642c7b15fd99c88 / Tree91cbf068811fe0affb816746c0eb93a413ef40a2. Originalinstaller50849688185/1 und getrennte Code-Revision50852906167/1 erfolgreich. R4 Aktuell/Orte/Pollen sowie R2 Tagesachse und ungenutzte7d-Altansicht veröffentlicht; Donoren#1300/#1298 nach Stabletransfer geschlossen. Die früheren Vorbereitungsangaben darunter sind historisch.
+
+Der LC-Sicherheitskandidat#1306 ist der einzige aktive Source-Train; sein eingefrorener Donor#1305 ist keine weitere Implementierung. Karten#1304 und dieses R3-Paket sind getrennte Folgevorbereitungen. R3 nutzt für Ab jetzt denselben semantisch beschrifteten WeatherWorkspace wie Aktuell/Orte/Pollen; Wetterzusammenfassung, Modellinformationen,90min,24h und alle Fachdetails bleiben erhalten. Die seit .648 ungemountete DWD-Disclosure und24 rein unproduzierte CSS-Regeln entfallen. Unveränderter wissenschaftlicher Originalbildrenderer und historische CSS-Golden werden unabhängig erhalten. Genau gebundene inverse Retirement-Daten dienen ausschließlich dem historischen Vergleich, nie der Produktivdarstellung. C15/C16 verlangen keine tote Oberfläche mehr; ihre aktiven Profil-/Viewportzwecke bleiben erhalten. Keine Änderung der Pflichtinventare, fünf geschützten Planner, Workflows, Budgets, Datenautoritäten oder Wetterberechnung.
+
+R3 ist dadurch weiter umgesetzt, noch nicht vollständig abgenommen oder veröffentlicht. Der letzte lokale Baselinevergleich umfasste24 Chromium141-Profile/168 Zustände plus3 Viertelstundenfälle; das ist ausschließlich der unveränderte .655-Vorgänger. Frische Head-QA, selektiver Leit-Intake auf tatsächlicher Stable und vollständige Produktionsgates bleiben erforderlich. Kein eigener Target/Queue/Ready/Claim/Publisher. R0/R1/R3/R5 bleiben teilweise; R4 nur für die genannten Verbraucher veröffentlicht; R6–R11 weiterhin offen. Native Geräte/VoiceOver/WidgetKit n/a.
+
+---
+
 # Aktueller Integrationsstand · 21.12.2026 · Stable .654
 
 Promovierte Main=Stablefc4e18a20cdc28ec8cb3fb8c2c042aa53add6be6/Tree29427736f0146bb3597ba282bbb2ca0ece89491c. Installer50821837159/1, Nachrevision50825173031/1 und Katalog491360678 erfolgreich. Kanonischer Design-Nachfolger#1303/.655 enthält ausschließlich R4 Aktuell/Orte/Pollen, R2 grobe Tageszeitachse und Stilllegung der nicht importierten SevenDayDesignModes samt CSS.75gesicherte Design-Deltapfade aus53ac1765ab087df3cc8c1022e874cf54051ca916; Native50821348552/1 ist erfolgreiche historische Vorläuferabnahme. Frische Abnahme auf tatsächlicher.654 erforderlich.

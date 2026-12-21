@@ -2,12 +2,11 @@ import {readPresentationEntrySources} from './lib/presentationEntrySources.mjs';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
-const [main,profileFix,c15Styles,cockpit,dwd,pkg,changelog]=await Promise.all([
+const [main,profileFix,c15Styles,cockpit,pkg,changelog]=await Promise.all([
  readPresentationEntrySources(),
  readFile(new URL('../src/midC16TodayProfileFix.css',import.meta.url),'utf8'),
  readFile(new URL('../src/midC15TodayDensity.css',import.meta.url),'utf8'),
  readFile(new URL('../src/ForecastCockpit.tsx',import.meta.url),'utf8'),
- readFile(new URL('../src/DwdPrecipitationTypeRadar.tsx',import.meta.url),'utf8'),
  readFile(new URL('../package.json',import.meta.url),'utf8'),
  readFile(new URL('../public/CHANGELOG.md',import.meta.url),'utf8')
 ]);
@@ -34,15 +33,6 @@ assert.ok(!cockpit.includes('chartHeight=632,chartWidth='),'Die Desktop-Y-Geomet
 assert.ok(!cockpit.includes('y1={47}'),'Die obere Zeitachse muss der responsiven Y-Geometrie folgen.');
 assert.ok(!cockpit.includes('y={78} title='),'Wetterpiktogramme müssen der responsiven Y-Geometrie folgen.');
 
-for(const token of [
- 'className="dwd-precip-type-disclosure__toggle"',
- 'onClick={()=>setOpen(value=>!value)}',
- 'aria-expanded={open}',
- '{open?<div className="dwd-precip-type-disclosure__body"',
- 'defaultOpen=false'
-])assert.ok(dwd.includes(token),`Expliziter DWD-Disclosure fehlt: ${token}`);
-assert.ok(!dwd.includes('<details className="dwd-precip-type-disclosure"'),'Native Details-Zustandswiederherstellung darf das große DWD-Bild nicht ungefragt wieder öffnen.');
-assert.ok(c15Styles.includes('background:color-mix(in srgb,var(--surface) 94%,var(--s2) 6%)'),'DWD-Disclosure muss im Dark Mode aus den aktiven MID-Flächenfarben aufgebaut sein.');
 assert.ok(!c15Styles.includes('var(--card,#fff)'),'Der nicht definierte helle --card-Fallback darf den Dark Mode nicht auswaschen.');
 
 for(const token of [
@@ -62,4 +52,4 @@ const version=String(JSON.parse(pkg).version||''),versionMatch=version.match(/^0
 assert.ok(versionMatch&&Number(versionMatch[1])>=36,'C16 muss ab v0.9.85.36 in der 0.9.85-Releasefolge erhalten bleiben.');
 assert.ok(changelog.startsWith(`# MID v${version}`),`Der öffentliche Changelog muss mit MID v${version} beginnen.`);
 
-console.log('MID-C16: mobile 24-h-Profilgeometrie, Textfluss und explizit geschlossene DWD-Ansicht geschützt.');
+console.log('MID-C16: mobile 24-h-Profilgeometrie und Textfluss geschützt; Bild-Retirement in C15 geprüft.');
