@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {reconcileCurrentMoisture,dwdDewPointFromHumidity,dwdHumidityFromDewPoint} from '../../src/currentMoistureConsistency';
+import {finiteCurrentWeatherNumber,reconcileCurrentMoisture,dwdDewPointFromHumidity,dwdHumidityFromDewPoint} from '../../src/currentMoistureConsistency';
 const station={temperatureOrigin:'station',humidityOrigin:'station',dewPointOrigin:'station'} as const;
 describe('MID current dew-point thermodynamics (DWD 6.3)',()=>{
  it('repairs screenshot Rheidt -1 °C / +1 °C / 95% without clipping the source',()=>{
@@ -53,5 +53,15 @@ describe('MID current dew-point thermodynamics (DWD 6.3)',()=>{
    expect(Math.round(dp!)).toBeLessThanOrEqual(Math.round(t));
    expect(dwdHumidityFromDewPoint(t,dp!)).toBeCloseTo(rh,5);
   }
+ });
+});
+
+// The same strict input boundary is used by Current before its canonical formatters.
+describe('Current numeric input boundary',()=>{
+ it.each([null,undefined,'','0','12.5',NaN,Infinity,-Infinity])('keeps unavailable or nonnumeric input %s unavailable',value=>{
+  expect(finiteCurrentWeatherNumber(value)).toBeUndefined();
+ });
+ it.each([0,-1,12.5,1023])('retains the original finite numeric value %s',value=>{
+  expect(finiteCurrentWeatherNumber(value)).toBe(value);
  });
 });

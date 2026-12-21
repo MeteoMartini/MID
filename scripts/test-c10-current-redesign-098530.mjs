@@ -11,7 +11,7 @@ const [main,styles,app]=await Promise.all([
 
 assert.ok(main.includes("import './midC8VisibleRedesign.css';\nimport './midC10CurrentRedesign.css';"),'C10 muss nach der C8-Kompositionsschicht geladen werden.');
 assert.ok(app.includes('className="place"'),'Der Ortskopf muss als eigener Kontext vor den Wettermodulen erhalten bleiben.');
-assert.ok(app.includes('className="current-weather-facts"'),'Die aktuelle Wetterbühne muss ihre integrierte Datenleiste behalten.');
+assert.ok(app.includes('data-mid-current-facts=""'),'Die aktuelle Wetterbühne muss ihre integrierte Datenleiste behalten.');
 for(const token of [
  '.place>.place-nowcards',
  '#mid-section-current',
@@ -26,4 +26,4 @@ for(const token of [
 ])assert.ok(styles.includes(token),`C10-Konzeptregel fehlt: ${token}`);
 assert.ok(styles.includes('Exactly four core parameters'),'Die Primärhierarchie muss auf vier Kernparameter begrenzt sein.');
 assert.ok(styles.includes('Core values are not'),'Doppelte Kernwerte dürfen im Detailraster nicht erneut gleichrangig erscheinen.');
-console.log('MID-C10: kompakter Ortskopf, vier Kernparameter, entdoppelter Detailbereich und Mobile-Safe-Area geprüft.');
+console.log('Historischer MID-C10-Beleg und aktuelle Workspace-Datenleiste: kompakter Ortskopf, vier Kernparameter, entdoppelter Detailbereich und Mobile-Safe-Area geprüft.');
