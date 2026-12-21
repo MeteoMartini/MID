@@ -1,13 +1,28 @@
-import {selectAprDisplay,type AprDisplay,type AprWindow} from './adaptivePrecipitationRanges';
-import {formatForecastAmount} from './forecastAmountFormat';
-import {daySkybarCalendarWindow} from './daySkybarTimeline';
 import {formatWeatherAmount} from './weatherValueFormat';
+import {dailyAmountLabel,dailyForecastLead,dailyRangeLabel} from './forecastHorizonPrecision';
+import {parseAprDistribution} from './adaptivePrecipitationRanges';
+import {selectAprDisplay,type AprDisplay,type AprWindow} from './adaptivePrecipitationRanges';
+import {daySkybarCalendarWindow} from './daySkybarTimeline';
 
 export type DailyPrecipitationDisplay=AprDisplay&{caption:string;forecastLabel:string};
 type Context={latitude:number;longitude:number};
 /** The visible point forecast remains independent from admitted model-distribution evidence. */
 export function dailyPrecipitationDisplay(date:string,location:Context|undefined,timeZone:string,bestMatch:unknown,evidence?:unknown,now=Date.now()):DailyPrecipitationDisplay{
- return {...resolveDailyPrecipitationDisplay(date,location,timeZone,bestMatch,evidence,now),forecastLabel:formatForecastAmount(bestMatch)};
+ const display=resolveDailyPrecipitationDisplay(date,location,timeZone,bestMatch,evidence,now),lead=dailyForecastLead(date,timeZone,now);
+ if(lead<1)return {...display,forecastLabel:dailyAmountLabel(bestMatch,'precipitation',lead)};
+ const forecastLabel=dailyAmountLabel(bestMatch,'precipitation',lead);
+ // Reuse only independently admitted distribution fields, including short-range details.
+ const distribution=display.medianLabel?parseAprDistribution(evidence):null;
+ if(!distribution)return {...display,forecastLabel,label:forecastLabel,accessibleLabel:forecastLabel==='–'?'Niederschlagsmenge nicht verfügbar':'Best Match '+forecastLabel+'; Modellspanne nicht verfügbar'};
+ const q=distribution.quantiles,amount=(value:unknown)=>dailyAmountLabel(value,'precipitation',lead);
+ const core=dailyRangeLabel(q.p25,q.p75,'precipitation',lead);
+ const outerLabel=display.outerLabel?dailyRangeLabel(q.p10,q.p90,'precipitation',lead):undefined;
+ const label=display.kind==='outer'?outerLabel!:display.kind==='core'?core:forecastLabel;
+ const medianLabel=amount(q.p50),extremeLabel=display.extremeLabel?'Höchster zugelassener Modellmember: '+amount(distribution.memberMaximum):undefined;
+ // A wet-tail threshold is an exact event definition, not a rounded forecast amount.
+ const tailLabel=display.tailLabel;
+ const rangeDescription=(display.kind==='outer'?'Erweiterte Modellspanne P10–P90 ':'Modell-Kernbereich P25–P75 ')+(display.kind==='outer'?outerLabel:core)+(q.p25===q.p75?'; Kernbereich fällt zusammen':'')+'; Anzeige nach außen gerundet; Median '+medianLabel+'; Best Match '+forecastLabel+(outerLabel?'; erweiterte Modellspanne '+outerLabel:'')+(tailLabel?'; '+tailLabel:'')+(extremeLabel?'; '+extremeLabel:'')+'; unkalibrierte Modellverteilung, keine garantierten Grenzen';
+ return {...display,label,forecastLabel,medianLabel,outerLabel,extremeLabel,accessibleLabel:(display.kind==='single'?'Best Match '+forecastLabel+'; zusätzlich ':'')+rangeDescription};
 }
 /** Display policy only. The horizon selects existing quantiles, never generates them. */
 function resolveDailyPrecipitationDisplay(date:string,location:Context|undefined,timeZone:string,bestMatch:unknown,evidence?:unknown,now=Date.now()):AprDisplay&{caption:string}{

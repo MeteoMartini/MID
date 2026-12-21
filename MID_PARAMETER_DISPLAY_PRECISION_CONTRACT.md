@@ -1,5 +1,40 @@
 # MID parameter display precision contract · v0.9.85.243
 
+## 21.12.2026 · Vorhersagehorizont und grafische Ereigniswahrscheinlichkeit
+
+Die ausdrückliche Nutzerkorrektur ersetzt für prognostische **Tagesmengen** und
+Tageswind/-böen die zuvor allein größenabhängige Punktauflösung:
+
+- Heutige Tageswerte sowie Stunden-, Radar- und Messwerte behalten ihre bisherigen
+  passenden Formatter; keine pauschale Klassifikation oder Eingriff in Rohdaten.
+- Ab dem nächsten lokalen Kalendertag: positive Tagesmengen unter1mm bzw.1cm als
+  `<1`, sonst ganze Einheiten. Ab Tag8 Mengen ab5 in5er-Schritten. Echte Null bleibt
+  Null, fehlend bleibt fehlend. Keine Umdeutung von Schnee-cm zu Wasser-mm.
+- Tageswind/Böen ab Tag2: nach Einheitenumrechnung5kt/10km/h/2m/s/5mph; positive
+  Werte unter dem Schritt als `<Schritt`, sonst `ca.`. Das ist eine gewählte
+  Darstellungsauflösung, keine behauptete Vorhersagegenauigkeit.
+- Derselbe lokale Tag verwendet dieselbe Darstellung in7d und14d. Der Toggle
+  allein darf den Wert nicht ändern. Lokale Kalendertage/DST statt Arrayindex.
+- Echte vorhandene Modellquantilgrenzen werden nach außen gerundet, unveränderte
+  native Werte bleiben Rechen-/Plotgrundlage. Keine neuen Grenzen aus Punktwerten,
+  keine erfundene80%-Abdeckung. Primärpunkt und Modellverteilung bleiben getrennt.
+  Heutige Spannen behalten den bisherigen passenden Mengen-/Windformatter.
+  Identische native Endpunkte bleiben ein einzelner Anzeigewert; die neue
+  Tagesrundung darf daraus kein künstliches Intervall erzeugen.
+- Vier direkt beschriftete6h-Spalten und zwei Mengenschwellen ersetzen die sichtbare
+  wiederholte Fließtextbeschreibung. Tageswahrscheinlichkeit separat; weder Summe
+  noch Maximum der vier Fenster. Null, fehlend und geschätzte/native Herkunft
+  unterscheiden. Keine Bezeichnung einer eigenen MID-Auswertung als amtliche
+  DWD-Vorhersage. Stundenmax-Fallback erhält keine Ereignisfenster.
+
+Dies sind MID-UX-Regeln, keine WMO-/DWD-vorgeschriebenen Rundungsschritte. Begründung:
+ECMWF empfiehlt im mittelfristigen Bereich Ensemblekontext und warnt vor
+Überinterpretation einzelner detaillierter Lösungen; DWD unterscheidet
+Mengenschwellen-/Zeitraumwahrscheinlichkeit von Menge, Dauer und Phase.
+Prüfbar mit scripts/test-forecast-horizon-readability.mjs und dem separaten
+Komponenten-/Workspace-Browserharness. Wissenschaftliche Prognosegüte wird daraus
+nicht abgeleitet. Quellen/Scope im Fachhandoff.
+
 ## Scope and invariant
 
 This is the normative app-wide presentation contract for cards, charts/tooltips, maps, favorites, widgets and URL/PNG exports. Format after unit conversion. Native source values, calculation precision, thresholds, ranking, intervals, stored/exported machine data and provenance must not be rounded. Missing/non-numeric values stay missing, not zero. Use `src/weatherValueFormat.ts`, shared `wind` and `compactPrecipitationAmount`; common renderers must also serve exports. No blanket change to `formatDecimal`, which also formats coordinates, scores and geometry.
