@@ -386,3 +386,46 @@ test('.649 exact original failure log is bounded and not authority',()=>{
  assert.deepEqual(verifyInventory649FailureLog(line+'\n'),{originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false});
  for(const bad of [null,'','wrong',line+'\n'+line,'x'.repeat(4*1024*1024)+line,line.replace('INVENTORY','ARTIFACT')])assert.throws(()=>verifyInventory649FailureLog(bad),/MID_RECOVERY_WORKER_INVENTORY_LOG/);
 });
+
+import {verifyMapBudget656FailureLog} from './worker-context.mjs';
+function mapBudget656Fixture(){
+ const p=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url))).mapBudget656;
+ const m={operation:'recover',pr:1308,baseSha:p.baseSha,headSha:p.headSha,sourceRunId:999,failedBotRunId:50875727527};
+ const pr={number:1308,state:'open',merged:false,draft:false,changed_files:p.files.length,head:{sha:p.headSha,ref:'codex/v0.9.85.656-map-shard-recovery',repo:own},base:{sha:p.baseSha,ref:'main',repo:own}};
+ return {p,m,pr,files:p.files.map(f=>({filename:f.path,sha:f.sha,status:'modified'}))};
+}
+const mapBudget656Log="2026-12-21T19:20:48.3356209Z Suite: 900.7 s; langsamste Prüfungen: test-unified-map-layers-0985167.mjs 900.6 s; test-geosphere-inca-nowcast.mjs 0.1 s\n2026-12-21T19:20:48.3578198Z ##[error]The action 'Vollständigen Heavy-Anteil des gleichen Releases prüfen' has timed out after 15 minutes.\n";
+test('.656 owner admission binds the new exact head/tree and ten blobs, with historical profiles retained',()=>{
+ const f=mapBudget656Fixture();assert.equal(f.p.files.length,10);assert.equal(nativeIncident(f.m,f.p.stableSha),true);assert.equal(nativeIncident({...f.m,pr:1309},f.p.stableSha),false);assert.equal(nativeIncident(f.m,f.p.baseSha),false);
+ assert.doesNotThrow(()=>validateNativeCandidatePins(f.m,f.pr,f.files));
+ for(const p of [null,{...f.p,headSha:head},{...f.p,treeSha:'bad'},{...f.p,files:f.p.files.slice(1)}])assert.throws(()=>validateNativeCandidatePins(f.m,f.pr,f.files,p));
+ for(const patch of [{draft:true},{changed_files:11},{head:{...f.pr.head,sha:head}},{base:{...f.pr.base,sha:stable}}])assert.throws(()=>validateNativeCandidatePins(f.m,{...f.pr,...patch},f.files));
+ assert.throws(()=>validateNativeCandidatePins(f.m,f.pr,[{...f.files[0],sha:head},...f.files.slice(1)]));
+ const run={id:50875727527,run_attempt:1,path:'.github/workflows/agent-source-release.yml',head_sha:f.p.stableSha,head_branch:'main',event:'workflow_run',status:'completed',conclusion:'success',repository:own,head_repository:own};
+ assert.equal(verifyWorkerIncidentPublisher(f.m,run).failedInstallerRunId,50875951403);
+ for(const patch of [{run_attempt:2},{conclusion:'failure'},{head_sha:f.p.baseSha}])assert.throws(()=>verifyWorkerIncidentPublisher(f.m,{...run,...patch}));
+ assert.throws(()=>verifyWorkerIncidentPublisher({...f.m,sourceRunId:50873226701},run));
+ const records=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url)));
+ assert.ok(records.inventory649);assert.ok(records.inventory634);assert.ok(records.inventory623);assert.ok(records.browserPredeploy);
+});
+test('.656 exact original timeout lines are bounded, unique and confer no authority',()=>{
+ assert.deepEqual(verifyMapBudget656FailureLog(mapBudget656Log),{originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false});
+ for(const log of [null,'','wrong',mapBudget656Log.split('\n')[0],mapBudget656Log+mapBudget656Log,mapBudget656Log.replace('900.7','900.6'),'x'.repeat(4*1024*1024)+mapBudget656Log])assert.throws(()=>verifyMapBudget656FailureLog(log),/MAP_BUDGET_LOG/);
+});
+test('.656 invalid original failure stops before API reads, candidate loading and any mutation',async()=>{
+ const f=mapBudget656Fixture();let reads=0,loads=0;
+ const api=async()=>{reads++;throw Error('must not read');};api.readBotLog=async id=>{assert.equal(id,157036114733);return mapBudget656Log.replace('15 minutes','16 minutes');};
+ await assert.rejects(nativeRecoveryPlan(api,f.m,{rootSha:head},f.pr,{sha:synthetic,tree:{sha:f.p.treeSha}},{load:async()=>{loads++;}}),/MAP_BUDGET_LOG/);assert.equal(reads,0);assert.equal(loads,0);
+});
+test('.656 original failure does not replace full independent two-arm A/B or the actual candidate admission',async()=>{
+ const f=mapBudget656Fixture();let logs=0,admissions=0,collections=0;
+ const api=async(method,path)=>{assert.equal(method,'GET');assert.equal(path,'repos/MeteoMartini/MID/pulls/1308/files?per_page=100');return {status:200,data:f.files};};api.readBotLog=async()=>{logs++;return mapBudget656Log;};
+ const load=async()=>({dir:'/tmp/fixture',run:()=>{throw Error('no subprocess');},import:async()=>({qualifyNativeRepair:async()=>{admissions++;throw Error('fixture admission rejected');}})});
+ const collect=async options=>{collections++;assert.equal(options.nativeRecovery,true);assert.equal(options.snapshot.stableSha,f.p.stableSha);return options.dependencies.qualifyNativeRepair();};
+ await assert.rejects(nativeRecoveryPlan(api,f.m,{rootSha:head},f.pr,{sha:synthetic,tree:{sha:f.p.treeSha}},{load,collect}),/fixture admission rejected/);
+ assert.equal(logs,1);assert.equal(collections,1);assert.equal(admissions,1);
+});
+test('.656 new Source reservation keeps version655 and actual failed-Main epoch, without replaying original claims',async()=>{
+ const f=mapBudget656Fixture(),calls=[];const load=async()=>({import:async()=>({githubClaimTransport:()=>({}),acquireAtomicClaim:async p=>{calls.push(p);return {acquired:true};}})});
+ await reserveNativeSource(null,f.m,{runId:300},'fixture-token',{load});assert.equal(calls.length,1);assert.equal(calls[0].scope.version,'0.9.85.655');assert.equal(calls[0].scope.pr,1308);assert.equal(calls[0].scope.epochSha,f.p.baseSha);assert.equal(calls[0].scope.headSha,f.p.headSha);assert.equal(calls[0].owner,'native-recovery-source:300:1');
+});

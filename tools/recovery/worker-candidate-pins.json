@@ -878,5 +878,55 @@
         "sha": "15c24ccf242b2941daf40fea5dd0cc03b9a576e6"
       }
     ]
+  },
+  "mapBudget656": {
+    "schema": "mid.worker-recovery-candidate.v1",
+    "pr": 1308,
+    "baseSha": "d8469d467cae820cbfabaef2e41385210abb56b9",
+    "stableSha": "fb649932b5598e84f420f1a77642c7b15fd99c88",
+    "headSha": "3df2d7c535f6ae782125431d967fe095e198c489",
+    "treeSha": "ea2c2f8354b04a06adba91e826f463535969d17d",
+    "files": [
+      {
+        "path": "scripts/map-browser-shards.mjs",
+        "sha": "0d6f271d645cc56ff8414d33a23be301f1a9dae7"
+      },
+      {
+        "path": "scripts/test-installer-sharding-0985193.mjs",
+        "sha": "a68b9309b6cf47bd4901debab93a318b1d406c7d"
+      },
+      {
+        "path": "scripts/test-regression-sharding-0985171.mjs",
+        "sha": "13e75a320022b8247a8bc85d9d14ff6a01217a4f"
+      },
+      {
+        "path": "scripts/test-unified-map-layers-0985167.mjs",
+        "sha": "06caf714702c96d45436527a3ef1e8e30e4e4425"
+      },
+      {
+        "path": "docs/implementation/MID_MAP_SHARD_BUDGET_RECOVERY_2026_12_21.md",
+        "sha": "0cc9ace7a7a9dd467664ae74c12215906e7dc160"
+      },
+      {
+        "path": "tools/ci/native-inventory-recovery.mjs",
+        "sha": "1f5376d99f5a5e05d73836e5277710a4e49734d7"
+      },
+      {
+        "path": "tools/ci/native-inventory-recovery.test.mjs",
+        "sha": "5d7192b79bd37a49045a02225cb4025a46c235be"
+      },
+      {
+        "path": "tools/ci/native-repair-admission.mjs",
+        "sha": "bf56951330049bdfbff501e8fd6baf7d247ffd50"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.mjs",
+        "sha": "757785cac214fc721392a27cae4e0d27793ded4a"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.test.mjs",
+        "sha": "799c617c762254fdfe20f04da6bf377d49438775"
+      }
+    ]
   }
 }
