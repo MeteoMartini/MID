@@ -2,21 +2,24 @@
 export async function startCssRuleUsageTracking(context,page){
  const cdp=await context.newCDPSession(page),headers=new Map();
  const textSnapshots=new Map(),pendingTextReads=new Set(),removedIds=new Set(),changedIds=new Set(),ownerSheets=new Map();
+ const readFailures=new Map();
+ const noteFailure=(id,kind)=>{const kinds=readFailures.get(id)??new Set();kinds.add(kind);readFailures.set(id,kinds)};
  const readOriginalSheet=async id=>{
-  if(!removedIds.has(id))try{const r=await cdp.send('CSS.getStyleSheetText',{styleSheetId:id});if(typeof r?.text==='string')return r.text}catch{}
+  if(!removedIds.has(id))try{const r=await cdp.send('CSS.getStyleSheetText',{styleSheetId:id});if(typeof r?.text==='string')return r.text}catch{noteFailure(id,'ORIGINAL_TEXT_UNAVAILABLE')}
   // Only the detached, inactive original STYLE owner is eligible. A live or
   // rebound Vite owner may contain replacement CSS and must never supply text.
   // No source URL or different stylesheet may substitute for this identity.
   const owner=headers.get(id)?.ownerNode;
-  if(!Number.isSafeInteger(owner)||owner<1||changedIds.has(id)||ownerSheets.get(owner)!==id)return null;
+  if(!Number.isSafeInteger(owner)||owner<1||changedIds.has(id)||ownerSheets.get(owner)!==id){noteFailure(id,'ORIGINAL_OWNER_INELIGIBLE');return null;}
   let objectId;
   try{
    objectId=(await cdp.send('DOM.resolveNode',{backendNodeId:owner})).object?.objectId;
-   if(!objectId)return null;
+   if(!objectId){noteFailure(id,'ORIGINAL_OWNER_UNRESOLVED');return null;}
    const r=await cdp.send('Runtime.callFunctionOn',{objectId,returnByValue:true,
     functionDeclaration:"function(){return this.nodeType===1&&this.localName==='style'&&!this.isConnected&&this.sheet===null?this.textContent:null}"});
    if(!r.exceptionDetails&&typeof r.result?.value==='string'&&!changedIds.has(id)&&ownerSheets.get(owner)===id)return r.result.value;
-  }catch{}finally{if(objectId)try{await cdp.send('Runtime.releaseObject',{objectId})}catch{}}
+   noteFailure(id,'ORIGINAL_OWNER_NOT_READABLE');
+  }catch{noteFailure(id,objectId?'ORIGINAL_OWNER_NOT_READABLE':'ORIGINAL_OWNER_UNRESOLVED')}finally{if(objectId)try{await cdp.send('Runtime.releaseObject',{objectId})}catch{}}
   return null;
  };
  const snapshotSheet=id=>{
@@ -46,7 +49,7 @@ export async function startCssRuleUsageTracking(context,page){
  await cdp.send('CSS.enable');
  await cdp.send('Performance.enable');
  await cdp.send('CSS.startRuleUsageTracking');
- return{cdp,headers,textSnapshots,pendingTextReads,removedIds,changedIds,readOriginalSheet};
+ return{cdp,headers,textSnapshots,pendingTextReads,removedIds,changedIds,readOriginalSheet,readFailures};
 }
 
 /** Capture still-attached original sheet text before a controlled reload.
@@ -119,11 +122,17 @@ export async function collectCssRuleUsage(session,{viewport,theme,scope,views=[]
  const changedStyleSheetIds=[...(session.changedIds??[])];
  const incomplete=unreadableStyleSheetIds.length>0||unknownUsageStyleSheetIds.length>0||
   changedStyleSheetIds.length>0||invalidRuleRanges>0||sheets.length===0;
+ // Diagnostic counts only; these never admit a missing original or reveal CSS/URLs.
+ const unreadableOriginals={
+  ownerless:unreadableStyleSheetIds.filter(id=>!Number.isSafeInteger(session.headers.get(id)?.ownerNode)||session.headers.get(id).ownerNode<1).length,
+  removed:unreadableStyleSheetIds.filter(id=>session.removedIds?.has(id)).length,
+  readFailures:Object.fromEntries(['ORIGINAL_TEXT_UNAVAILABLE','ORIGINAL_OWNER_INELIGIBLE','ORIGINAL_OWNER_UNRESOLVED','ORIGINAL_OWNER_NOT_READABLE'].map(kind=>[kind,unreadableStyleSheetIds.filter(id=>session.readFailures?.get(id)?.has(kind)).length]))
+ };
  const integrity={status:incomplete?'INCOMPLETE_EVIDENCE':'TRACKED_SHEETS_RECORDED_NO_REMOVAL_APPROVAL',
   trackedStyleSheetCount:session.headers.size,readableStyleSheetCount:sheets.length,
   unreadableStyleSheetIds,unknownUsageStyleSheetIds,emptyStyleSheetIds,invalidRuleRanges,
   removedStyleSheetCount:session.removedIds?.size??0,cachedRemovedStyleSheetCount,changedStyleSheetIds,
-  fullUiStateCoverageProven:false,cssRemovalAuthorized:false};
+  fullUiStateCoverageProven:false,cssRemovalAuthorized:false,unreadableOriginals};
  const metrics=(await session.cdp.send('Performance.getMetrics')).metrics||[];
  const selected=Object.fromEntries(metrics.filter(x=>['RecalcStyleDuration','LayoutDuration','ScriptDuration','TaskDuration','RecalcStyleCount','LayoutCount','JSHeapUsedSize'].includes(x.name)).map(x=>[x.name,x.value]));
  return{viewport,theme,scope,views,sheets,metrics:selected,integrity};
@@ -160,7 +169,8 @@ export function assertCssRuleUsageComplete(result,label='CSS rule usage'){
    invalidRanges:integrity?.invalidRuleRanges??null,
    removed:integrity?.removedStyleSheetCount??null,
    cachedRemoved:integrity?.cachedRemovedStyleSheetCount??null,
-   changed:integrity?.changedStyleSheetIds?.length??null};
+   changed:integrity?.changedStyleSheetIds?.length??null,
+   unreadableOriginals:integrity?.unreadableOriginals??null};
   throw Error(label+': incomplete CSS rule usage evidence ('+status+', counts='+JSON.stringify(details)+'); browser coverage QA must not pass');
  }
  return result;

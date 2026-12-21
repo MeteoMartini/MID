@@ -240,4 +240,19 @@ describe('read-only CSS CDP evidence integrity',()=>{
   expect(source.match(/await checkpointCssRuleUsageBeforeReload\(cssSession\);await page\.reload\(\);/g)).toHaveLength(4);
  });
 
+ it('classifies lost originals in counts without exposing their source text or URLs',async()=>{
+  const session={...fixture({sources:{a:'.private-marker{color:red}',b:'.b{color:blue}'},fail:['a','b']}),
+   removedIds:new Set(['a']),readFailures:new Map([['a',new Set(['ORIGINAL_OWNER_UNRESOLVED'])],['b',new Set(['ORIGINAL_TEXT_UNAVAILABLE'])]])};
+  Object.assign(session.headers.get('a')!,{ownerNode:17});
+  const report=await collectCssRuleUsage(session,options);
+  expect(report.integrity.unreadableOriginals).toEqual({ownerless:1,removed:1,readFailures:{
+   ORIGINAL_TEXT_UNAVAILABLE:1,ORIGINAL_OWNER_INELIGIBLE:0,ORIGINAL_OWNER_UNRESOLVED:1,ORIGINAL_OWNER_NOT_READABLE:0}});
+  let error='';try{assertCssRuleUsageComplete(report)}catch(value){error=String(value)}
+  expect(error).toContain('incomplete CSS rule usage evidence');
+  expect(error).toContain('ORIGINAL_OWNER_UNRESOLVED');
+  expect(error).not.toContain('private-marker');expect(error).not.toContain('mid.invalid');
+  expect(report.integrity.status).toBe('INCOMPLETE_EVIDENCE');
+ });
+
+
 });

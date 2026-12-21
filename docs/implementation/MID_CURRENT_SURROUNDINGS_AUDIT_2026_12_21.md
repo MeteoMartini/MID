@@ -1,3 +1,41 @@
+## CSS-Source-Blocker: konkrete Originalfehler statt spekulativer Recovery
+
+Original Source50794548871/1 anae9 endet ausschließlich wegenCore1/
+156752966837 mit FAILURE:Favorites390/light liefert91erfasste,84lesbare und
+7unlesbare Originale (70entfernt/63gesichert); alle anderen Core-/Heavy-
+Pflichtgruppen einschließlich24Kartenfällen/8Umfeldprofilen/20Memoryzyklen
+sowie1.651Units/3Skips sind erfolgreich. Die konkrete Herkunft der7fehlenden
+Originaltexte ist aus dem alten Originaljob nicht rekonstruierbar.
+
+Die vollständige lokale Originalmatrix reproduziert dieselbe Verlustklasse
+bei1536/dark nach13erfolgreichen Fällen:ein entferntes, unverändertes reguläres
+Stylesheet lässt sich weder mit seiner ursprünglichen Sheet-ID noch seinem
+Backend-Owner lesen. Original-CDP meldet CSS-Identität nicht gefunden und
+DOM-Node gehört nicht mehr zum Dokument. Die restlichen1920-Profile wurden
+nach diesem Fehler nicht ausgeführt. Zusätzliche kalte390/Light+Dark-Proben
+mit Dokument-/Viteprotokoll bestehen; sie reproduzieren den Fehler nicht.
+Lokale Owner-Pin- und Netzwerkwarte-Varianten qualifizieren die gesamte
+Browserprüfung nicht und werden nicht übernommen. Keine spekulative Ursache
+für die7nativen Texte und keine Behauptung, derenVerlust sei behoben.
+
+Der gemeinsame Collector unterscheidet im Fehlerbeleg nun ausschließlich
+zählend:Ownerlosigkeit, Entfernung und die tatsächlich beobachteten Phasen
+Originaltext unerreichbar, Originalowner unzulässig/nicht auflösbar/nicht lesbar.
+Keine Quelltexte, URLs oder freien Fehlermeldungen ausgeben. Diese Information
+fließt ausschließlich in die Diagnose ein, niemals in die Zulassung. Derselbe
+strenge Erfolgspredicate, dieselben Originalreads/Ownerguards, vier Reload-
+Checkpoints, komplette Profile und alle Zeit-/Ressourcenbudgets bleiben erhalten.
+Eine neue Unitgegenprobe verlangt weiterhinFAIL bei verlorenen Originalen,
+belegt die konkrete Unterscheidung und dass weder CSS noch URLs im Fehler
+erscheinen. Dies ist ein Diagnosepaket, keine CSS-Recoveryfreigabe.
+
+Der tatsächliche neue Source-Head muss vollständig frisch geprüft werden.
+Bei erneutem Verlust die konkrete nun klassifizierte Originaldiagnose
+bearbeiten; bei jedem fehlenden Text bleibt der Pfad HOLD. Kein alterRun-Retry,
+keine weitere Queue-/Claim-/Producer-/Ready-Aktion und kein manueller Merge.
+
+---
+
 ## Vollständiger Source-Lauf 50791328781/1: Restfehler vor Merge
 
 Head `800618bee12c8370ba947b2cdd2de70214a9003d`, Tree
