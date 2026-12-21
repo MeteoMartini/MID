@@ -824,5 +824,59 @@
         "sha": "8d36b3cff63c1add03b90f1b6c92e44084bf95c5"
       }
     ]
+  },
+  "inventory649": {
+    "schema": "mid.worker-recovery-candidate.v1",
+    "pr": 1286,
+    "baseSha": "6e4f302faa1b72a4b18b33bce1e81b8c86209871",
+    "stableSha": "a289e2e0c6e4335bb7e5005fc40af9225b458995",
+    "headSha": "38ef66102ebe68707dcaa76729823242c2007fd6",
+    "treeSha": "92653903a961671f8cfd1b28783a768ae97c81ac",
+    "files": [
+      {
+        "path": "docs/evidence/MID_INSTALLER_INVENTORY_649_2026_12_20.md",
+        "sha": "7250bf0d6c72a356e48e488170ac05bc82492665"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_NOTES_0.9.85.649.json",
+        "sha": "7e81301e9ed41e9226a2f3cbdc392bcc0d26822e"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_TRAIN_PREPARATION.md",
+        "sha": "fa113dec4ff00c7e08db77a30f6d98180df815a1"
+      },
+      {
+        "path": "MID_SOURCE_OF_TRUTH.md",
+        "sha": "3f003c5aee579348fab9ca6afa008161797ce49e"
+      },
+      {
+        "path": "tools/ci/installer-reuse-native.mjs",
+        "sha": "ee39de0f1e7815b9ada36ecee46a8afb55af89bf"
+      },
+      {
+        "path": "tools/ci/installer-reuse-native.test.mjs",
+        "sha": "7b7e4b7c9f604c44d2ff90dc41a60db3122be102"
+      },
+      {
+        "path": "tools/ci/native-inventory-recovery.mjs",
+        "sha": "fcc7586ef8eb9b84ae164d8d7a618f6804bfadfc"
+      },
+      {
+        "path": "tools/ci/native-inventory-recovery.test.mjs",
+        "sha": "b2ee857ddaeb0677074fd47135a76a95e1ebc69b"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.mjs",
+        "sha": "178a7415f9913f8e442be59d67a7a6471a1ac82b"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.test.mjs",
+        "sha": "8b0b4a0d00e1bc91626a233d677021f7e9980998"
+      },
+      {
+        "path": "tools/ci/native-repair-admission.mjs",
+        "sha": "15c24ccf242b2941daf40fea5dd0cc03b9a576e6"
+      }
+    ]
   }
 }
