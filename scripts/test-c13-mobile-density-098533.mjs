@@ -12,23 +12,19 @@ const [main,styles,touch,app,footerRhythm,pkg,publicChangelog]=await Promise.all
  readFile(new URL('../package.json',import.meta.url),'utf8'),
  readFile(new URL('../public/CHANGELOG.md',import.meta.url),'utf8')
 ]);
+const workspace=await readFile(new URL('../src/design-recoding/WeatherWorkspace.module.css',import.meta.url),'utf8');
 const releaseVersion=String(JSON.parse(pkg).version||'');
 
 assert.ok(main.includes("import './midC12ForecastRedesign.css';\nimport './midC13MobileDensity.css';\nimport './midC13MobileTouch.css';"),'C13 und sein Touch-Schutz müssen nach C12 geladen werden.');
 assert.ok(app.includes('<WeatherWorkspace id="current-weather-metrics" className="current-weather-metrics" layout="metrics" hidden={!metricsOpen}'),'Aktuell muss seine bestehende Mehr/Weniger-Semantik behalten.');
 assert.ok(styles.includes(".mid-page-grid>.place{order:-2!important}"),'Orts-/Warnkontext muss vor Aktuell stehen.');
 assert.ok(styles.includes(".dashboard-section-anchor[data-dashboard-section='current']{order:-1!important}"),'Aktuell muss direkt nach dem Ortskontext stehen.');
-assert.ok(styles.includes('.hero.current-compact+.metrics[hidden]{display:none!important}'),'Geschlossene Zusatzwerte müssen tatsächlich verborgen sein.');
-assert.ok(styles.includes('.hero.current-compact+.metrics:not([hidden]){\n display:block!important;'),'Geöffnete Zusatzwerte müssen eine fortlaufende Detailfläche statt eines Kachelrasters sein.');
-assert.ok(styles.includes('border-bottom:1px solid color-mix(in srgb,var(--c8-line) 72%,transparent)!important'),'Detailwerte müssen als ruhige Zeilen getrennt sein.');
+assert.ok(workspace.includes('.workspace[hidden]{display:none!important}'),'Geschlossene Zusatzwerte müssen tatsächlich verborgen sein.');
 assert.ok(styles.includes('position:relative!important;\n  top:auto!important'),'Der große mobile Kopf darf nicht als Vollflächen-Sticky im Viewport verbleiben.');
 for(const token of [
  "grid-template-areas:'brand actions' 'search search' 'favorites favorites'!important",
  'width:30px!important;\n  height:30px!important',
  '.place-title-row h1{font-size:17px!important',
- 'font-size:50px!important',
- 'min-height:48px!important',
- 'height:42px!important',
  'min-height:50px!important',
  'env(safe-area-inset-bottom)',
  '@media(max-width:850px)',
@@ -36,7 +32,8 @@ for(const token of [
  '@media(max-width:360px)',
  '@media(prefers-reduced-motion:reduce)'
 ])assert.ok(styles.includes(token),`C13-Dichte-/Responsive-Vertrag fehlt: ${token}`);
-assert.ok(styles.includes('background:transparent!important;\n  box-shadow:none!important'),'Nowcast-/Detailflächen müssen verschachtelte Kartenoptik abbauen.');
+// Legacy Current density rules were unreachable after the workspace migration.
+// Real expansion, nowcast width and text reflow live in the existing browser suite.
 assert.ok(!styles.includes('filter:blur('),'Fachliche Wetterflächen dürfen nicht dekorativ weichgezeichnet werden.');
 assert.ok(main.includes("import './midC18FooterRhythmAudit.css';"),'Finaler Footer-/Bottom-Bar-Rhythmus muss im Produktionsentry geladen werden.');
 assert.ok(main.indexOf("import './midC18FooterRhythmAudit.css';")>main.indexOf("import './midC18CurrentMoreTrendPolish.css';"),'Footer-Rhythmus muss nach den älteren Mobile-/Shell-Overrides geladen werden.');

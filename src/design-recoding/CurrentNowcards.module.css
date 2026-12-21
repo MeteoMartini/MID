@@ -1,0 +1,83 @@
+/* The current-weather workspace owns its layout. Place-card grids deliberately
+   remain independent; a lone precipitation panel never reserves hazard columns. */
+.cards {
+ display:grid;
+ grid-template-columns:minmax(0,1fr);
+ gap:1rem;
+ min-width:0;
+ margin:0;
+ padding:var(--mid-ui-card-pad,1rem);
+ border-top:1px solid var(--border);
+ color:var(--text);
+ text-align:left;
+
+ & > .panel {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:.625rem;
+  min-width:0;
+  margin:0;
+  padding:0;
+  border:0;
+  background:none;
+  text-align:left;
+ }
+ & .heading {
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:.75rem;
+  min-width:0;
+ }
+ & .heading > span {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:.375rem .75rem;
+  min-width:0;
+ }
+ & .heading > span > small {
+  color:var(--muted);
+  font-size:.875rem;
+  font-weight:600;
+  line-height:1.45;
+  letter-spacing:normal;
+  text-transform:none;
+ }
+ & .heading > span > strong {
+  font-size:2rem;
+  font-weight:750;
+  line-height:1.15;
+  white-space:nowrap;
+ }
+ & .heading > span > .timebasis {
+  flex-basis:100%;
+  min-width:0;
+  font-size:.8125rem;
+  font-weight:400;
+  overflow-wrap:anywhere;
+ }
+ & .heading > :last-child {flex-shrink:0}
+ & > .panel > span {
+  margin:0;
+  font-size:.9375rem;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+ }
+ & > .panel > em {
+  margin:0;
+  color:var(--muted);
+  font-size:.8125rem;
+  font-style:normal;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+ }
+ & > details {min-width:0}
+ & > details > summary {
+  min-height:44px;
+  padding:.75rem;
+ }
+ & > details > summary small,
+ & > details > summary em {font-size:.8125rem;line-height:1.4}
+ & > details > summary strong {font-size:1rem;line-height:1.4}
+}

@@ -299,21 +299,22 @@ const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWea
  const pins=[
   ['src/midC15TodayDensity.css','5f71f87e514ef1197f418a5c64edacf154433f6f','b8a89a8aefaa0edaba0b587e4d8432a17378ca6f',19],
   ['src/midC11TodayRedesign.css','9d932c765be49d83b02b93fa0af7fb6e4b7e1098','65f70053a242c6dda7cf4f6a8ff7c5408a1acc72',1],
-  ['src/midDesign.css','1352b2403f7833e0b70029299adadcb4ea2ab8b6','f88b0def8e5bc71f337beb5022901c346f2c0981',4]
+  ['src/midDesign.css','1352b2403f7833e0b70029299adadcb4ea2ab8b6','f88b0def8e5bc71f337beb5022901c346f2c0981',4],
+  ["src/midC13MobileDensity.css","d0ea656e23bac033cba64d76727531890cc5ef82","8d8c7f7595a11c850b469846f6da17c4eaeed123",51]
  ];
  assert.deepEqual(delta.sources.map(row=>[row.file,row.beforeBlob,row.afterBlob,row.removedRules.length]),pins);
- const retiredSelector=selector=>selector.includes('.dwd-precip-type-disclosure')||selector.includes('.mid-short-term-signature')||selector.includes('.short-term-forecast>.dwd-precipitation-type-radar')||selector.includes(".short-term-forecast>[class*='dwd-precipitation']");
+ const retiredSelector=(selector,file)=>file==='src/midC13MobileDensity.css'&&selector.includes('.hero.current-compact')||selector.includes('.dwd-precip-type-disclosure')||selector.includes('.mid-short-term-signature')||selector.includes('.short-term-forecast>.dwd-precipitation-type-radar')||selector.includes(".short-term-forecast>[class*='dwd-precipitation']");
  for(const row of delta.sources){
   const entry=originalEntries.find(entry=>entry.file===row.file);assert.ok(entry);assert.equal(blob(entry.original),row.afterBlob);
   let historical=entry.original,removedLength=0;
   for(const rule of row.removedRules){
    assert.ok(Number.isSafeInteger(rule.start)&&rule.start>=removedLength&&rule.end===rule.start+rule.text.length);
    const ast=postcss.parse(rule.text);assert.equal(ast.nodes.length,1);assert.equal(ast.nodes[0].type,'rule');
-   assert.equal(ast.nodes[0].selector,rule.selector);assert.ok(ast.nodes[0].selectors.every(retiredSelector));
+   assert.equal(ast.nodes[0].selector,rule.selector);assert.ok(ast.nodes[0].selectors.every(selector=>retiredSelector(selector,row.file)));
    historical=historical.slice(0,rule.start)+rule.text+historical.slice(rule.start);removedLength=rule.end;
   }
   assert.equal(blob(historical),row.beforeBlob,'Exact .655 predecessor, with no changed declarations');
-  postcss.parse(entry.original).walkRules(rule=>assert.ok(!rule.selectors.every(retiredSelector),'No unreachable rule remains'));
+  postcss.parse(entry.original).walkRules(rule=>assert.ok(!rule.selectors.every(selector=>retiredSelector(selector,row.file)),'No unreachable rule remains'));
   entry.original=historical;entry.tree=postcss.parse(historical,{from:entry.file});
  }
  assert.ok(!read('src/DwdPrecipitationTypeRadar.tsx').includes('export function DwdPrecipitationTypeDisclosure'));

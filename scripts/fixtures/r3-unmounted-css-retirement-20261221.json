@@ -167,6 +167,319 @@
           "text": "html[data-mid-design='next'] .mid-short-term-signature .mid-metric>strong{font-size:12px}\n"
         }
       ]
+    },
+    {
+      "file": "src/midC13MobileDensity.css",
+      "beforeBlob": "d0ea656e23bac033cba64d76727531890cc5ef82",
+      "afterBlob": "8d8c7f7595a11c850b469846f6da17c4eaeed123",
+      "removedRules": [
+        {
+          "start": 876,
+          "end": 969,
+          "selector": "html[data-mid-design='next'] .hero.current-compact+.metrics[hidden]",
+          "text": "html[data-mid-design='next'] .hero.current-compact+.metrics[hidden]{display:none!important}\n\n"
+        },
+        {
+          "start": 1051,
+          "end": 1351,
+          "selector": "html[data-mid-design='next'] .hero.current-compact+.metrics:not([hidden])",
+          "text": "html[data-mid-design='next'] .hero.current-compact+.metrics:not([hidden]){\n display:block!important;\n margin-top:8px!important;\n overflow:hidden!important;\n border:1px solid var(--c8-line)!important;\n border-radius:16px!important;\n background:var(--c8-paper)!important;\n box-shadow:none!important;\n}\n"
+        },
+        {
+          "start": 1351,
+          "end": 1906,
+          "selector": "html[data-mid-design='next'] .hero.current-compact+.metrics>article",
+          "text": "html[data-mid-design='next'] .hero.current-compact+.metrics>article{\n display:grid!important;\n grid-template-columns:minmax(0,1fr) auto!important;\n grid-template-areas:'label value' 'scale scale' 'detail detail'!important;\n align-items:center!important;\n gap:3px 12px!important;\n min-height:0!important;\n margin:0!important;\n padding:10px 12px!important;\n border:0!important;\n border-bottom:1px solid color-mix(in srgb,var(--c8-line) 72%,transparent)!important;\n border-radius:0!important;\n background:transparent!important;\n box-shadow:none!important;\n}\n"
+        },
+        {
+          "start": 1906,
+          "end": 2012,
+          "selector": "html[data-mid-design='next'] .hero.current-compact+.metrics>article:last-child",
+          "text": "html[data-mid-design='next'] .hero.current-compact+.metrics>article:last-child{border-bottom:0!important}\n"
+        },
+        {
+          "start": 2012,
+          "end": 2194,
+          "selector": "html[data-mid-design='next'] .hero.current-compact+.metrics>article>header",
+          "text": "html[data-mid-design='next'] .hero.current-compact+.metrics>article>header{\n grid-area:label!important;\n min-width:0!important;\n margin:0!important;\n color:var(--muted)!important;\n}\n"
+        },
+        {
+          "start": 2194,
+          "end": 2399,
+          "selector": "html[data-mid-design='next'] .hero.current-compact+.metrics>article>header>small",
+          "text": "html[data-mid-design='next'] .hero.current-compact+.metrics>article>header>small{\n overflow:hidden!important;\n text-overflow:ellipsis!important;\n white-space:nowrap!important;\n font-size:10px!important;\n}\n"
+        },
+        {
+          "start": 2399,
+          "end": 2638,
+          "selector": "html[data-mid-design='next'] .hero.current-compact+.metrics>article>strong",
+          "text": "html[data-mid-design='next'] .hero.current-compact+.metrics>article>strong{\n grid-area:value!important;\n margin:0!important;\n max-width:48vw!important;\n font-size:14px!important;\n line-height:1.15!important;\n text-align:right!important;\n}\n"
+        },
+        {
+          "start": 2638,
+          "end": 2897,
+          "selector": "html[data-mid-design='next'] .hero.current-compact+.metrics>article>.aqi-indicator,\nhtml[data-mid-design='next'] .hero.current-compact+.metrics>article>.uvi-indicator",
+          "text": "html[data-mid-design='next'] .hero.current-compact+.metrics>article>.aqi-indicator,\nhtml[data-mid-design='next'] .hero.current-compact+.metrics>article>.uvi-indicator{\n grid-area:scale!important;\n width:min(220px,62vw)!important;\n margin:2px 0 0!important;\n}\n"
+        },
+        {
+          "start": 2897,
+          "end": 3128,
+          "selector": "html[data-mid-design='next'] .hero.current-compact+.metrics>article>.current-metric-summary",
+          "text": "html[data-mid-design='next'] .hero.current-compact+.metrics>article>.current-metric-summary{\n grid-area:detail!important;\n margin:0!important;\n color:var(--muted)!important;\n font-size:9px!important;\n line-height:1.25!important;\n}\n"
+        },
+        {
+          "start": 3128,
+          "end": 3259,
+          "selector": "html[data-mid-design='next'] .hero.current-compact+.metrics .sun-moon-card-value",
+          "text": "html[data-mid-design='next'] .hero.current-compact+.metrics .sun-moon-card-value{\n gap:8px!important;\n font-size:12px!important;\n}\n"
+        },
+        {
+          "start": 3259,
+          "end": 3371,
+          "selector": "html[data-mid-design='next'] .hero.current-compact+.metrics .sun-moon-time-block small",
+          "text": "html[data-mid-design='next'] .hero.current-compact+.metrics .sun-moon-time-block small{font-size:6px!important}\n"
+        },
+        {
+          "start": 3371,
+          "end": 3486,
+          "selector": "html[data-mid-design='next'] .hero.current-compact+.metrics .sun-moon-phase",
+          "text": "html[data-mid-design='next'] .hero.current-compact+.metrics .sun-moon-phase{justify-content:flex-start!important}\n\n"
+        },
+        {
+          "start": 9359,
+          "end": 9441,
+          "selector": "html[data-mid-design='next'] .hero.current-compact",
+          "text": " html[data-mid-design='next'] .hero.current-compact{border-radius:16px!important}\n"
+        },
+        {
+          "start": 9441,
+          "end": 9577,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .current-weather-overview",
+          "text": " html[data-mid-design='next'] .hero.current-compact .current-weather-overview{\n  grid-template-columns:70px minmax(0,1fr)!important;\n }\n"
+        },
+        {
+          "start": 9577,
+          "end": 9710,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .current-weather-icon",
+          "text": " html[data-mid-design='next'] .hero.current-compact .current-weather-icon{\n  min-height:108px!important;\n  padding:8px!important;\n }\n"
+        },
+        {
+          "start": 9710,
+          "end": 9841,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .current-weather-icon svg",
+          "text": " html[data-mid-design='next'] .hero.current-compact .current-weather-icon svg{\n  width:52px!important;\n  height:52px!important;\n }\n"
+        },
+        {
+          "start": 9841,
+          "end": 9983,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .current-weather-overview>article",
+          "text": " html[data-mid-design='next'] .hero.current-compact .current-weather-overview>article{\n  gap:2px!important;\n  padding:10px 10px!important;\n }\n"
+        },
+        {
+          "start": 9983,
+          "end": 10113,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .hero-kicker-row span",
+          "text": " html[data-mid-design='next'] .hero.current-compact .hero-kicker-row span{font-size:7px!important;letter-spacing:.09em!important}\n"
+        },
+        {
+          "start": 10113,
+          "end": 10267,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .current-weather-overview>article>strong",
+          "text": " html[data-mid-design='next'] .hero.current-compact .current-weather-overview>article>strong{\n  font-size:50px!important;\n  line-height:.84!important;\n }\n"
+        },
+        {
+          "start": 10267,
+          "end": 10408,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .current-weather-overview>article>b",
+          "text": " html[data-mid-design='next'] .hero.current-compact .current-weather-overview>article>b{font-size:13px!important;line-height:1.15!important}\n"
+        },
+        {
+          "start": 10408,
+          "end": 10727,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .current-weather-overview>article>small",
+          "text": " html[data-mid-design='next'] .hero.current-compact .current-weather-overview>article>small{\n  display:-webkit-box!important;\n  overflow:hidden!important;\n  -webkit-box-orient:vertical!important;\n  -webkit-line-clamp:1!important;\n  margin-top:2px!important;\n  font-size:8.5px!important;\n  line-height:1.2!important;\n }\n"
+        },
+        {
+          "start": 10727,
+          "end": 10865,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .current-weather-facts",
+          "text": " html[data-mid-design='next'] .hero.current-compact .current-weather-facts{\n  grid-template-columns:repeat(2,minmax(0,1fr))!important;\n }\n"
+        },
+        {
+          "start": 10865,
+          "end": 11007,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .current-weather-facts>span",
+          "text": " html[data-mid-design='next'] .hero.current-compact .current-weather-facts>span{\n  min-height:48px!important;\n  padding:6px 8px!important;\n }\n"
+        },
+        {
+          "start": 11007,
+          "end": 11146,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .current-weather-facts small",
+          "text": " html[data-mid-design='next'] .hero.current-compact .current-weather-facts small{font-size:6.5px!important;letter-spacing:.08em!important}\n"
+        },
+        {
+          "start": 11146,
+          "end": 11275,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .current-weather-facts b",
+          "text": " html[data-mid-design='next'] .hero.current-compact .current-weather-facts b{font-size:12px!important;line-height:1.1!important}\n"
+        },
+        {
+          "start": 11275,
+          "end": 11405,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .current-weather-facts em",
+          "text": " html[data-mid-design='next'] .hero.current-compact .current-weather-facts em{font-size:8px!important;line-height:1.15!important}\n"
+        },
+        {
+          "start": 11405,
+          "end": 11563,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .hero-day-range",
+          "text": " html[data-mid-design='next'] .hero.current-compact .hero-day-range{\n  margin:0 8px 6px!important;\n  padding:4px 7px!important;\n  min-height:0!important;\n }\n\n"
+        },
+        {
+          "start": 11692,
+          "end": 11892,
+          "selector": "html[data-mid-design='next'] .hero.current-compact>.current-nowcards",
+          "text": " html[data-mid-design='next'] .hero.current-compact>.current-nowcards{\n  gap:0!important;\n  margin:0!important;\n  border-top:1px solid var(--c8-line)!important;\n  background:transparent!important;\n }\n"
+        },
+        {
+          "start": 11892,
+          "end": 12227,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .current-nowcards aside",
+          "text": " html[data-mid-design='next'] .hero.current-compact .current-nowcards aside{\n  min-height:0!important;\n  padding:7px 9px!important;\n  border:0!important;\n  border-top:1px solid color-mix(in srgb,var(--c8-line) 58%,transparent)!important;\n  border-radius:0!important;\n  background:transparent!important;\n  box-shadow:none!important;\n }\n"
+        },
+        {
+          "start": 12227,
+          "end": 12339,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .current-nowcards aside:first-child",
+          "text": " html[data-mid-design='next'] .hero.current-compact .current-nowcards aside:first-child{border-top:0!important}\n"
+        },
+        {
+          "start": 12339,
+          "end": 12454,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .current-nowcard-heading>span>small",
+          "text": " html[data-mid-design='next'] .hero.current-compact .current-nowcard-heading>span>small{font-size:6.5px!important}\n"
+        },
+        {
+          "start": 12454,
+          "end": 12569,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .current-nowcard-heading>span>strong",
+          "text": " html[data-mid-design='next'] .hero.current-compact .current-nowcard-heading>span>strong{font-size:18px!important}\n"
+        },
+        {
+          "start": 12569,
+          "end": 12874,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .current-precip-panel>span",
+          "text": " html[data-mid-design='next'] .hero.current-compact .current-precip-panel>span{\n  display:-webkit-box!important;\n  overflow:hidden!important;\n  -webkit-box-orient:vertical!important;\n  -webkit-line-clamp:2!important;\n  margin-top:2px!important;\n  font-size:8px!important;\n  line-height:1.22!important;\n }\n"
+        },
+        {
+          "start": 12874,
+          "end": 13003,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .current-precip-panel>em",
+          "text": " html[data-mid-design='next'] .hero.current-compact .current-precip-panel>em{margin-top:3px!important;font-size:6.3px!important}\n"
+        },
+        {
+          "start": 13003,
+          "end": 13201,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .radar-nowcast-strip.compact",
+          "text": " html[data-mid-design='next'] .hero.current-compact .radar-nowcast-strip.compact{\n  gap:2px!important;\n  margin-top:4px!important;\n  padding:4px 5px 3px!important;\n  border-radius:8px!important;\n }\n"
+        },
+        {
+          "start": 13201,
+          "end": 13382,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .radar-nowcast-strip.compact .radar-nowcast-chart",
+          "text": " html[data-mid-design='next'] .hero.current-compact .radar-nowcast-strip.compact .radar-nowcast-chart{\n  grid-template-columns:28px minmax(0,1fr)!important;\n  gap:2px!important;\n }\n"
+        },
+        {
+          "start": 13382,
+          "end": 13610,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .radar-nowcast-strip.compact .radar-nowcast-yaxis,\n html[data-mid-design='next'] .hero.current-compact .radar-nowcast-strip.compact .radar-nowcast-track",
+          "text": " html[data-mid-design='next'] .hero.current-compact .radar-nowcast-strip.compact .radar-nowcast-yaxis,\n html[data-mid-design='next'] .hero.current-compact .radar-nowcast-strip.compact .radar-nowcast-track{height:42px!important}\n"
+        },
+        {
+          "start": 13610,
+          "end": 13739,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .radar-nowcast-strip.compact .radar-nowcast-grid.half",
+          "text": " html[data-mid-design='next'] .hero.current-compact .radar-nowcast-strip.compact .radar-nowcast-grid.half{bottom:21px!important}\n"
+        },
+        {
+          "start": 13739,
+          "end": 13863,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .radar-nowcast-strip.compact .radar-nowcast-axis",
+          "text": " html[data-mid-design='next'] .hero.current-compact .radar-nowcast-strip.compact .radar-nowcast-axis{bottom:11px!important}\n"
+        },
+        {
+          "start": 13863,
+          "end": 14004,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .radar-nowcast-strip.compact .radar-nowcast-tick",
+          "text": " html[data-mid-design='next'] .hero.current-compact .radar-nowcast-strip.compact .radar-nowcast-tick{top:2px!important;bottom:5px!important}\n"
+        },
+        {
+          "start": 14004,
+          "end": 14134,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .radar-nowcast-strip.compact .radar-nowcast-tick>b",
+          "text": " html[data-mid-design='next'] .hero.current-compact .radar-nowcast-strip.compact .radar-nowcast-tick>b{font-size:5.8px!important}\n"
+        },
+        {
+          "start": 14134,
+          "end": 14257,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .radar-nowcast-strip.compact .radar-nowcast-now",
+          "text": " html[data-mid-design='next'] .hero.current-compact .radar-nowcast-strip.compact .radar-nowcast-now{bottom:6px!important}\n\n"
+        },
+        {
+          "start": 14257,
+          "end": 14499,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .current-compact-source",
+          "text": " html[data-mid-design='next'] .hero.current-compact .current-compact-source{\n  display:grid!important;\n  grid-template-columns:minmax(0,1fr) auto!important;\n  align-items:center!important;\n  gap:6px!important;\n  padding:6px 8px!important;\n }\n"
+        },
+        {
+          "start": 14499,
+          "end": 14699,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .current-compact-source>aside",
+          "text": " html[data-mid-design='next'] .hero.current-compact .current-compact-source>aside{\n  min-width:0!important;\n  padding:5px 7px!important;\n  border-radius:9px!important;\n  box-shadow:none!important;\n }\n"
+        },
+        {
+          "start": 14699,
+          "end": 14813,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .current-compact-source>aside span>b",
+          "text": " html[data-mid-design='next'] .hero.current-compact .current-compact-source>aside span>b{font-size:9px!important}\n"
+        },
+        {
+          "start": 14813,
+          "end": 15103,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .current-compact-source>aside span>small",
+          "text": " html[data-mid-design='next'] .hero.current-compact .current-compact-source>aside span>small{\n  display:-webkit-box!important;\n  overflow:hidden!important;\n  -webkit-box-orient:vertical!important;\n  -webkit-line-clamp:2!important;\n  font-size:7px!important;\n  line-height:1.2!important;\n }\n"
+        },
+        {
+          "start": 15103,
+          "end": 15301,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .current-metrics-toggle",
+          "text": " html[data-mid-design='next'] .hero.current-compact .current-metrics-toggle{\n  min-height:32px!important;\n  padding:5px 8px!important;\n  border-radius:10px!important;\n  font-size:9px!important;\n }\n\n"
+        },
+        {
+          "start": 16677,
+          "end": 16774,
+          "selector": "html[data-mid-design='next'] .hero.current-compact+.metrics>article",
+          "text": " html[data-mid-design='next'] .hero.current-compact+.metrics>article{padding:9px 10px!important}\n"
+        },
+        {
+          "start": 16774,
+          "end": 16876,
+          "selector": "html[data-mid-design='next'] .hero.current-compact+.metrics>article>strong",
+          "text": " html[data-mid-design='next'] .hero.current-compact+.metrics>article>strong{font-size:13px!important}\n"
+        },
+        {
+          "start": 17249,
+          "end": 17379,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .current-weather-overview",
+          "text": " html[data-mid-design='next'] .hero.current-compact .current-weather-overview{grid-template-columns:62px minmax(0,1fr)!important}\n"
+        },
+        {
+          "start": 17379,
+          "end": 17501,
+          "selector": "html[data-mid-design='next'] .hero.current-compact .current-weather-icon svg",
+          "text": " html[data-mid-design='next'] .hero.current-compact .current-weather-icon svg{width:44px!important;height:44px!important}\n"
+        }
+      ]
     }
   ]
 }
