@@ -246,3 +246,16 @@ describe('Current UTCI exposed field-time provenance',()=>{
   expect(currentUtciFieldEpochs(wallClock,selectedTemperature,epoch)).toBeNull();
  });
 });
+
+// The current thermal value must expose the same explanation to keyboard/touch.
+describe('Current thermal explanation access',()=>{
+ it('offers a named dialog trigger for UTCI, provider fallback and unavailable data',()=>{
+  for(const [props,label] of [[{value:23},'UTCI erklären'],[{value:NaN,modelValue:0},'Gefühlstemperatur erklären'],[{value:NaN},'UTCI erklären']] as const){
+   const html=renderToStaticMarkup(createElement(CurrentUtciHighlight,props));
+   expect(html).toContain('aria-label="'+label+'"');
+   expect(html).toContain('aria-expanded="false"');
+   expect(html).toContain('aria-haspopup="dialog"');
+   expect(html).toContain('width:44px;height:44px');
+  }
+ });
+});

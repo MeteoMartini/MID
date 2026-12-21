@@ -60,6 +60,18 @@ for(const [width,height,rootFont=16,panelWidth=null] of [[320,568],[390,844],[41
  await page.keyboard.press('Escape');await sourceDialog.waitFor({state:'detached'});
  assert.equal(await sourceInfo.getAttribute('aria-expanded'),'false');
  await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Datenanalyse erklären');
+ // Exercise the new thermal explanation in the actual Current section, reusing
+ // all existing viewport/theme/root-font profiles and the shared dialog engine.
+ const thermal=page.locator('.current-utci-highlight'),thermalInfo=thermal.getByRole('button');
+ await thermalInfo.scrollIntoViewIfNeeded();
+ const thermalBox=await thermalInfo.boundingBox();assert.ok(thermalBox.width>=44-.1&&thermalBox.height>=44-.1,'Thermal explanation touch target');
+ const thermalDescription=await thermal.getAttribute('title'),thermalLabel=await thermalInfo.getAttribute('aria-label');
+ await thermalInfo.focus();await page.keyboard.press('Enter');
+ const thermalDialog=page.getByRole('dialog',{name:thermalLabel,exact:true});await thermalDialog.waitFor();
+ assert.equal(await thermalDialog.locator('p').innerText(),thermalDescription,'Thermal explanation preserves the original scientific description');
+ assert.ok(await thermalDialog.evaluate(node=>!node.closest('.hero')),'Thermal explanation uses the shared body portal');
+ await page.keyboard.press('Escape');await thermalDialog.waitFor({state:'detached'});
+ await page.waitForFunction(label=>document.activeElement?.getAttribute('aria-label')===label,thermalLabel);
  await page.getByRole('button',{name:'Mehr aktuelle Wetterdaten anzeigen'}).click();await page.locator('#current-weather-metrics').waitFor({state:'visible'});assert.ok(await page.locator('#current-weather-metrics').innerText().then(t=>t.includes('Sichtweite')));
  assert.deepEqual(errors,[]);
  if(width===390||width===1440)await page.screenshot({path:join(artifactDir,`c21-${width}-${design}-${theme}-${rootFont}-${panelWidth??width}.png`),fullPage:true});
