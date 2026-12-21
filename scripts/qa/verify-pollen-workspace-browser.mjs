@@ -43,6 +43,8 @@ async function profile({width,height,theme,design='next',font=16,mode='partial',
    assert.ok(body.includes('Datenlücken')&&body.includes('DWD-Angaben unvollständig'));
    await section.getByRole('button',{name:'Alle 8 Pollenarten anzeigen',exact:true}).click();
    assert.equal(await section.getByRole('rowheader').count(),8);assert.equal(await section.getByRole('columnheader').count(),4);
+   assert.equal(await section.locator('.pollen-detail-head small').innerText(),'DWD-Angaben unvollständig · 6 relevante Pollenarten','All-types stage must not retain the four-row summary');
+   assert.match(await section.getByRole('columnheader').nth(3).innerText(),/Mi\.,?\s*23\.\s*Dez\./,'Third winter day keeps its explicit calendar date');
    const scroller=section.getByRole('region',{name:'Pollenflug-Tabelle',exact:true});
    const scroll=await scroller.evaluate(node=>({width:node.clientWidth,total:node.scrollWidth}));
    if(font===16&&width===320)assert.ok(scroll.total<=scroll.width+1,'Normal phone table fits without horizontal scrolling');
@@ -65,7 +67,7 @@ async function profile({width,height,theme,design='next',font=16,mode='partial',
   assert.ok(contrasts.length>=2&&contrasts.every(c=>c.ratio>=4.5),'Actual composed Pollen text contrast: '+JSON.stringify(contrasts));
   assert.deepEqual(errors,[]);assert.equal(requests,1,'Presentation adds no request loop');
   const close=section.locator('.pollen-disclosure');assert.equal(await close.getAttribute('aria-label'),'3-Tage-Ausblick schließen');await close.click();assert.equal(await page.locator('#'+target).isVisible(),false);assert.equal(await close.getAttribute('aria-expanded'),'false');
-  if(width===390&&font===16&&mode==='partial'){await page.screenshot({path:join(directory,`pollen-390-${theme}-closed.png`),fullPage:true});await close.click();await page.screenshot({path:join(directory,`pollen-390-${theme}-open.png`),fullPage:true});}
+  if(width===390&&font===16&&mode==='partial'){await page.screenshot({path:join(directory,`pollen-390-${theme}-closed.png`),fullPage:true,animations:'disabled'});await close.click();await page.screenshot({path:join(directory,`pollen-390-${theme}-open.png`),fullPage:true,animations:'disabled'});}
   results.push({width,height,theme,design,font,mode,panel,requests,minimumTextContrast:Math.min(...contrasts.map(c=>c.ratio))});console.log(`Pollen ${width}/${height}/${theme}/${design}/${font}/${mode}: passed`);
  }finally{release();await context.close()}
 }

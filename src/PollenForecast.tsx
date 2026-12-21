@@ -136,7 +136,7 @@ export function PollenForecast({lat,lon,enabled}:{lat:number,lon:number,enabled:
 
   const dateKey=(value:string|Date)=>{const date=value instanceof Date?value:new Date(value);if(Number.isNaN(date.getTime()))return String(value).slice(0,10);const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date),get=(type:string)=>parts.find(part=>part.type===type)?.value;return`${get('year')}-${get('month')}-${get('day')}`};
   const todayKey=dateKey(new Date()),allDates=[...new Set(regionForecasts.map(f=>String(f.forecastDate).slice(0,10)))].sort(),forecastDates=allDates.filter(date=>date>=todayKey).slice(0,3);
-  const dateLabel=(date:string)=>{const [year,month,day]=date.split('-').map(Number),base=new Date(Date.UTC(year,Math.max(0,month-1),day,12)),todayBase=new Date(`${todayKey}T12:00:00Z`),diff=Math.round((base.getTime()-todayBase.getTime())/(24*60*60*1000));if(diff===0)return'Heute';if(diff===1)return'Morgen';if(diff===2)return'Übermorgen';return base.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})};
+  const dateLabel=(date:string)=>{const [year,month,day]=date.split('-').map(Number),base=new Date(Date.UTC(year,Math.max(0,month-1),day,12)),todayBase=new Date(`${todayKey}T12:00:00Z`),diff=Math.round((base.getTime()-todayBase.getTime())/(24*60*60*1000));if(diff===0)return'Heute';if(diff===1)return'Morgen';return base.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})};
   const todayDate=forecastDates.find(date=>date===todayKey);
   const todayEntries=sortedTypes.map(pt=>{
     const entries=byPollenType.get(pt)||[];
@@ -174,7 +174,7 @@ export function PollenForecast({lat,lon,enabled}:{lat:number,lon:number,enabled:
         {hiddenActiveCount>0&&<span className="pollen-chip pollen-chip-more">+{hiddenActiveCount}</span>}
       </div>}
       <div id={detailId} className="pollen-detail" hidden={!expanded}>{expanded&&<>
-        <header className="pollen-detail-head"><strong>3-Tage-Ausblick</strong><small>{pollenForecastDetailStatus(relevantTypes.length,primaryTypes.length,forecastHasMissing)}</small></header>
+        <header className="pollen-detail-head"><strong>3-Tage-Ausblick</strong><small>{pollenForecastDetailStatus(relevantTypes.length,detailTypes.length,forecastHasMissing)}</small></header>
         {detailTypes.length>0?(
           <div className="pollen-grid-scroll" role="region" aria-label="Pollenflug-Tabelle" tabIndex={0}><div className="pollen-grid" style={{'--pollen-days':Math.max(1,forecastDates.length)} as CSSProperties} role="table" aria-label="Pollenflug-Vorhersage ab heute">
             <div className="pollen-grid-header" role="row"><span role="columnheader">Pollenart</span>{forecastDates.map((date,i)=><span key={date} role="columnheader">{dateLabel(date)||`Tag ${i+1}`}</span>)}</div>
