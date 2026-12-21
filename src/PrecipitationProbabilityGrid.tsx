@@ -4,7 +4,7 @@ import css from './PrecipitationProbabilityGrid.module.css';
 const probability=(value:unknown):value is number=>typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=100;
 export function probabilityGridWindows(windows?:PrecipitationProbabilityWindow[]){
  return [0,6,12,18].map(start=>{
-  const rows=(windows??[]).filter(row=>row.startHour===start);
+  const rows=(Array.isArray(windows)?windows:[]).filter(row=>row&&typeof row==='object'&&row.startHour===start);
   const row=rows.length===1&&rows[0].endHour===start+6&&Number.isInteger(rows[0].memberCount)&&rows[0].memberCount>=2?rows[0]:undefined;
   const p=row&&probability(row.probability)?row.probability:null;
   return {start,p,significant:row&&p!==null&&probability(row.probabilitySignificant)&&row.probabilitySignificant<=p?row.probabilitySignificant:null,members:row?.memberCount};

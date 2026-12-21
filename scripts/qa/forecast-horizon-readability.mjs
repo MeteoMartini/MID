@@ -36,6 +36,8 @@ check(dailyForecastLead(date,'invalid/zone',now),Infinity);
 check(dailyForecastLead(date,'UTC',NaN),Infinity);
 const windows=[22,27,47,24].map((p,i)=>({startHour:i*6,endHour:(i+1)*6,probability:p,probabilitySignificant:0,memberCount:225}));
 check(probabilityGridWindows(windows).map(r=>r.p),[22,27,47,24]);
+for(const malformed of [null,{},'windows'])check(probabilityGridWindows(malformed).map(r=>r.p),[null,null,null,null]);
+check(probabilityGridWindows([null,undefined,3,...windows]).map(r=>r.p),[22,27,47,24]);
 check(probabilityGridWindows([...windows,windows[0]])[0].p,null);
 check(probabilityGridWindows([{...windows[0],probability:null}])[0].p,null);
 check(probabilityGridWindows([{...windows[0],probabilitySignificant:80}])[0].significant,null);

@@ -21,7 +21,7 @@ Versionsreservierung, kein Target/Queue/Ready/Claim/Source-Release-Start.
 
 ## Ergänzungen aus der erneuten Abnahme
 
-- Zusätzliche81 Assertions in der bestehenden verpflichtenden Horizontregression
+- Zusätzliche85 Assertions in der bestehenden verpflichtenden Horizontregression
   gebündelt (`scripts/qa/forecast-horizon-readability.mjs`); kein zusätzliches
   alphabetisch einsortiertes Top-Level-Testskript. Beide vollständigen Inventare
   und sämtliche geschützten Planner bleiben bytegleich. Die erste native
@@ -29,6 +29,8 @@ Versionsreservierung, kein Target/Queue/Ready/Claim/Source-Release-Start.
   (`Stale core balance swap`). OriginalFAIL erhalten, keine Ausnahme/Lockerung.
   Neuer separater unabhängiger Git-Plan-Test142PASS/1SKIP. Nativer GitHub-Lauf
   führt die echte Browserprobe mit gemeinsamem Executable-Resolver aus.
+- Fehlgeformte Fenstersammlungen und Null-/Nichtobjektzeilen werden defensiv
+  abgewiesen; keine Renderexception, keine fiktiven Nullwerte.
 - Unbekannte Ensemblequalität wird nicht mehr stillschweigend als native
   Memberherkunft ausgegeben. Native, geschätzte, Stundenmaximum- und unbekannte
   Herkunft getrennt; Prozentwert erhalten, keine erfundenen Zeitfenster.
@@ -41,7 +43,7 @@ Versionsreservierung, kein Target/Queue/Ready/Claim/Source-Release-Start.
   Spur-/Missing-/mm/cm-Abnahme hängt nicht vom Rechnerdatum ab. Weitere Tests
   prüfen neue Tagespräzision zusätzlich, ohne heutige Auflösung zu verlieren.
 
-Abnahme: 81 deterministische/SSR-Assertions und beide TypeScript-Projekte PASS;
+Abnahme: 85 deterministische/SSR-Assertions und beide TypeScript-Projekte PASS;
 vollständige Unit-Suite einschließlich Extrem-/Spannentests
 1647 PASS/5 bedingte SKIP (131 Dateien PASS/3 SKIP).
 24 Chromium-Komponenten-/Workspace-Ansichten in Light/Dark, einschließlich
@@ -50,8 +52,8 @@ vollständige Unit-Suite einschließlich Extrem-/Spannentests
 Host und synthetische Eingaben; kein appweiter Safari-/Geräte-/VoiceOvertest.
 Build und alle13 ursprünglichen Budgets PASS; Vergleich auf identischem lokalem
 Runtime-/Dependency-Stand (Node24.24.0, identische Lockdatei/Installation): initiales
-CSS1756090 B roh/249128 B gzip-9 bytegleich; initiales JS719514→720401 B
-gzip-9 (+887 B), Code/Text gzip2054517→2058181 B (+3664 B), Assets151→153.
+CSS1756090 B roh/249128 B gzip-9 bytegleich; initiales JS719514→720391 B
+gzip-9 (+877 B), Code/Text gzip2054517→2058156 B (+3639 B), Assets151→153.
 Kein Byte-/Laufzeitgewinn behauptet; bestehende CSS-Rohgrenze1760000 B bleibt
 mit3910 B Reserve knapp. Keine Behauptung verbesserter Forecastgüte,
 Feldperformance oder allgemeiner WCAG-Konformität.
