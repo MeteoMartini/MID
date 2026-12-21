@@ -1,3 +1,15 @@
+# CodeQL 4.39.7 · begrenzte Security-Vorbereitung auf .654, 21.12.2026
+
+### Aktuelle CodeQL-Requalifikation · 21.12.2026
+
+Vorbereitung #1305 wird auf tatsächlicher .655 fb649932b5598e84f420f1a77642c7b15fd99c88 / Tree91cbf068811fe0affb816746c0eb93a413ef40a2 erhalten. Beide offiziellen 4.39.7-Pins, Spiegel, Generator und bestehende Gegenprüfungen bleiben kohärent; vollständiger Stable-Baum erhalten. Native neue Head-Abnahme offen. NO TARGET / NO QUEUE / NO READY: ursprüngliche Postqualification50853030364/1 scheiterte im lesenden Producer mit HTTP409, daher keine Empty-pass-Anschlussautorität. #526 führt die abgegrenzte Recovery. Folgende .654-Vorbereitung bleibt historische Ursprungsevidenz.
+
+- **CodeQL: 4.39.7**: offizielles Release behandelt GHSA-r4rr-x8p7-qv2x und verwendet standardmäßig CodeQL-Bundle 2.27.7 mit GHSA-xxjw-29hm-5vc9. Quelle: https://github.com/github/codeql-action/releases/tag/v4.39.7 . Kein Nachweis einer konkreten MID-Tokenexposition oder eines gemessenen Laufzeitgewinns.
+- Offizielles annotiertes Tag faf3e3d1797bc5b1e86869552ce4a683cbc8d678 verweist auf Commit 536ab0cf61cdc964bbc218ac93b5274e7c297b2c; Tag unsigned, keine Signaturbehauptung. Vorhandene Donoren #1291/769f8fd29d063d3809db1eae41838d7d4f8de8eb und #1292/01bf2186a4aa5884be4262b510702d0d26c08635 pinnen denselben Originalcommit.
+- init/analyze, kanonischer und aktiver Spiegel, Sync-Generator und vorhandene Pin-/Regenerations-/Maintenance-Erwartungen wechseln gemeinsam. Beide bisherigen Query-/Buildmode-/Runner-/Rechte-/Triggerverträge, sämtliche übrigen Actions und alle Releasegates bleiben erhalten.
+- Promovierte Ausgangsbasis .654 fc4e18a20cdc28ec8cb3fb8c2c042aa53add6be6 / Tree29427736f0146bb3597ba282bbb2ca0ece89491c. Keine Dependency-/Lockfile-, Appcode-, Datenautoritäts-, Budget- oder Versionsspiegeländerung. DRAFT / NO_TARGET / NO_QUEUE / NO_READY. .655/#1303 läuft zuerst im einzigen produktiven Source-Train; nach tatsächlicher Promotion vollständigen neuen Stable-Baum bewahren und nur dieses geprüfte Delta requalifizieren.
+- Historische Abschnitte unten bleiben historische Evidenz. Donoren erst nach tatsächlichem Stabletransfer und erfolgreichem produktivem CodeQL-Lauf schließen. Handoff: docs/implementation/MID_CODEQL_4397_PREPARATION_2026_12_21.md.
+
 # Selektiver Dependency-Kandidat #1266 · 19.12.2026
 
 - Lokale Vorqualifikation dieses Guard-/Budgetdeltas: npm ci, Typen/Vite, Audit0Funde, Vitest1379PASS/5SKIP, 14 bestehende Dependency-/Policyprüfungen und 22 Originalprüfer-/Mutationsläufe erfolgreich. Erster vollständiger Featurelauf meldete Core+6842B; dokumentierte Neuverteilung Core/Worker bei engeren Familiengrenzen, nun alle drei Budgetprüfungen samt Missing/Split/Grenze+1-Negativfällen erfolgreich. Browsermatrix und native Draft-Gates bleiben separat offen.
