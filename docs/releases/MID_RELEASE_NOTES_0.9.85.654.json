@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "0.9.85.654",
+  "date": "2026-12-21",
+  "title": "Aktuell, Orte und Pollen: gemeinsame responsive Wetteransichten",
+  "external": [
+    "Aktuelle Wetterwerte und Ortsdetails folgen einer einheitlichen, responsiven Darstellung.",
+    "Fehlende Wetterwerte bleiben sichtbar unverfügbar; echte Nullwerte und ursprüngliche Quellen bleiben erhalten.",
+    "Pollenübersicht mit regionalem DWD-Quellenstatus, lesbarer Dreitagesmatrix und ausdrücklich gekennzeichneter MEZ/MESZ."
+  ],
+  "internal": [
+    "Selektiver SHA-/Blob-Transfer des gesicherten R4-Donors #1298 auf promovierter .653; keine Übernahme eines alten Gesamtbaums.",
+    "Historische CSS-Regressionsverträge bleiben erhalten; gezielte Stilllegung nachgewiesener Altregeln und gemeinsame WeatherWorkspace-Komponente.",
+    "Keine Datenautoritäts-, Workflow-, Dependency- oder Budgetänderung."
+  ],
+  "sourceOfTruth": [
+    "R4-Quellkandidat auf tatsächlicher Stable .653; neue exakte Draft-/Source-/Produktionsabnahme erforderlich.",
+    "Browseremulation ersetzt keine physische Geräte-, VoiceOver- oder WidgetKit-Abnahme."
+  ]
+}

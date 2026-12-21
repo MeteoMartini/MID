@@ -11,7 +11,9 @@ const testPath='scripts/test-mid-18-2-5-ui-fixes-098585.mjs';
 const patch=Number(String(pkg.version).split('.').at(-1));
 assert.ok(Number.isFinite(patch)&&patch>=85,'Gesammelter UI-Einschub muss ab MID v0.9.85.85 erhalten bleiben.');
 
-assert.ok(app.includes('className="current-wind-inline"')&&app.includes('<WindDirectionArrow direction={windDirection} gust={displayWindGust}/>'),'Aktuell/Wind muss denselben Windrichtungspfeil wie „Mehr“ verwenden.');
+const windPair=await readFile('src/design-recoding/WindPair.tsx','utf8');
+assert.equal((app.match(/<WindPair speed={displayWindSpeed} gust={displayWindGust} direction={windDirection} unit={unit}\/>/g)||[]).length,2,'Current and More use the same canonical wind component');
+assert.ok(windPair.includes('<WindDirectionArrow direction={direction} gust={gust}/>')&&windPair.includes('Number.isFinite(direction)'),'Preserve the shared direction arrow and mark missing directions unavailable');
 assert.ok(app.includes('className="current-weather-thread-title"')&&app.includes('className="current-weather-thread-delta"'),'Der +12-h-Header braucht getrennte Titel- und Delta-Bereiche.');
 assert.ok(app.includes("data-active={active===item.id?'true':'false'}"),'7-T/14-T-Horizont muss einen robusten aktiven Darstellungsvertrag besitzen.');
 

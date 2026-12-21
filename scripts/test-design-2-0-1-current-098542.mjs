@@ -19,6 +19,12 @@ assert.ok(app.includes('media="(max-width: 620px)" srcSet={brandLogoPath}'),'Sch
 assert.ok(app.includes('src={horizontalBrandLogoPath} alt="MID Logo"'),'Breite Ansichten müssen das Original-Horizontal-Logo verwenden.');
 assert.ok(app.includes('brandLogoPath={brandLogoPath} unit={unit}'),'Header darf keinen Legacy-Designmodus mehr benötigen.');
 
+const retirement=JSON.parse(await readFile('scripts/fixtures/current-workspace-css-retirement-20261221.json','utf8'));
+const historicalCSS=retirement.historicalBefore;
+const workspaceCss=await readFile('src/design-recoding/WeatherWorkspace.module.css','utf8');
+assert.ok(app.includes('<WeatherWorkspace title="Aktuelles Wetter"'),'Current uses the shared replacement workspace');
+assert.ok(workspaceCss.includes('container-type:inline-size'),'Current adapts to its own panel width');
+assert.ok(!app.includes('className="hero current-compact"'),'The retired Hero must have no App producer');
 assert.ok(main.includes("import './midDesign201Current.css';"),'Design-2.0.1-Aktuell-CSS fehlt im Produktionsentry.');
 assert.ok(main.indexOf("import './midDesign201Current.css';")>main.indexOf("import './midC19WorkspacePolish.css';"),'Aktuell-Komposition muss als gezielter finaler Redesign-Override geladen werden.');
 
@@ -35,10 +41,10 @@ for(const token of [
  "@media(max-width:620px)",
  "@media(max-width:390px)",
  "@media(max-width:850px) and (orientation:landscape)"
-])assert.ok(css.includes(token),`Design-2.0.1-Aktuell-Vertrag fehlt: ${token}`);
+])assert.ok(historicalCSS.includes(token),`Historischer Design-2.0.1-Beleg fehlt: ${token}`);
 
 assert.ok(!css.includes('-.07em')&&!css.includes('-.14em'),'Extreme negative Laufweiten dürfen nicht zurückkehren.');
-assert.ok(css.includes('letter-spacing:-.008em')&&css.includes('letter-spacing:-.015em'),'Nur leichte, lesbare Display-Laufweiten sind erlaubt.');
+assert.ok(historicalCSS.includes('letter-spacing:-.008em')&&historicalCSS.includes('letter-spacing:-.015em'),'Nur leichte, lesbare Display-Laufweiten sind erlaubt.');
 assert.ok(c10.includes(".current-weather-facts>.visibility")&&c10.includes("display:none!important"),'Vier Kernwerte müssen weiterhin den Leadbereich begrenzen.');
 
 function nextBrace(text,start){
@@ -89,4 +95,4 @@ function audit(text,insideKeyframes=false){
 }
 audit(css);
 
-console.log('MID Design 2.0.1 · Aktuell/Kopf/Favoriten: Logo, Wetterfaden, Hierarchie, Lesbarkeit, Responsive-Darstellung im obligatorischen MID-Design geprüft.');
+console.log('Historischer MID Design 2.0.1-Beleg und aktuelle Workspace-Anbindung · Aktuell/Kopf/Favoriten: Logo, Wetterfaden, Hierarchie, Lesbarkeit, Responsive-Darstellung im obligatorischen MID-Design geprüft.');

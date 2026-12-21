@@ -13,22 +13,22 @@
     "changed": false,
     "qualificationClaimed": false
   },
-  "existingDesignOwner": 1285,
-  "scope": "Same design preparation focus. R2 foundation published through #1284 in .648. Latest hierarchy/font/legend correction and meteorology donor are consolidated in #1285 on actual Stable .648. LC2.52 owns exclusive release intake. Fresh exact-head qualification required; no parallel Ready/queue.",
+  "existingDesignOwner": 1277,
+  "scope": "Same R4 design preparation focus. R2 refinement published through #1296 in .652; frozen donor #1295 closed after verified transfer. Current, places and Pollen now use the shared presentation workspace in this combined preparation. R0/R1 and full appwide acceptance remain open. Active map Source #1299 owns .653; requalify R4 on its actual promoted Stable before canonical Source intake. No competing Ready, queue or release target.",
   "document": "docs/design/MID_DESIGN_RECODING_2026_12_20.md",
   "blocks": [
     {
       "id": "R0",
       "title": "Designfundament",
       "modules": [],
-      "state": "shared_forecast_foundation_published_648_appwide_foundation_open",
+      "state": "forecast_foundation_published_shared_current_places_workspace_preparation_appwide_open",
       "dependsOn": []
     },
     {
       "id": "R1",
       "title": "Shell, Navigation und Einstellungen",
       "modules": [],
-      "state": "detail_preference_corrected_other_shell_work_open",
+      "state": "preference_published_other_shell_navigation_settings_open",
       "dependsOn": [
         "R0"
       ]
@@ -40,7 +40,7 @@
         "forecast",
         "ensemble"
       ],
-      "state": "shared_view_published_648_hierarchy_refinement_in_1285",
+      "state": "shared_7_14d_and_probability_precision_published_652",
       "dependsOn": [
         "R0",
         "R1"
@@ -65,7 +65,7 @@
         "current",
         "favorites"
       ],
-      "state": "planned",
+      "state": "current_places_pollen_workspace_implemented_in_preparation_native_and_release_gates_remaining",
       "dependsOn": [
         "R0",
         "R1"
@@ -78,7 +78,7 @@
         "composite",
         "weather-maps"
       ],
-      "state": "planned",
+      "state": "map_restore_source_1299_active_not_yet_released",
       "dependsOn": [
         "R0",
         "R1"
@@ -166,7 +166,8 @@
   "coverage": {
     "registryModules": 19,
     "mappedModules": 19,
-    "complete": true
+    "complete": true,
+    "completionMeaning": "Complete module-to-block mapping only; not implementation, acceptance or release completion."
   },
   "implemented": {
     "unifiedForecast": "Actual ForecastCockpit runtime now mounts one deferred shared 7/14d workspace; old triple selectors no longer mounted.",
@@ -175,11 +176,16 @@
   },
   "notVerified": [
     "Full appwide redesign completion",
-    "Physical devices",
-    "VoiceOver",
-    "Native build",
-    "WidgetKit",
-    "Full native source/A-B/release gates",
-    "Stable delivery"
-  ]
+    "Physical devices / VoiceOver / WidgetKit",
+    "Native approval of this combined Current/places/Pollen package",
+    "Stable delivery of this combined Current/places/Pollen package",
+    "MID Design Evolution 1.0 original reference provenance"
+  ],
+  "lastVerified": {
+    "at": "2026-12-21",
+    "appVersion": "0.9.85.652",
+    "sha": "1a29f3e71f7d0d4b0a3c6fa6a4f7923252fbde91",
+    "tree": "9eb9529810d2dd33e7c0a77e967f6cfd3865a984",
+    "release": "https://github.com/MeteoMartini/MID/releases/tag/v0.9.85.652"
+  }
 }

@@ -16,19 +16,14 @@ forbid('Eigene Warnungen',app,'abgeleitete Indikatoren nach DWD-Kriterien');
 forbid('Eigene Warnungen',app,'Keine amtlichen Warnungen.</small>');
 
 for(const token of [
- 'className="current-metrics-toggle"',
+ 'data-mid-current-details-toggle=""',
  "metricsOpen?'weniger':'mehr'",
  "aria-label={metricsOpen?'Weniger aktuelle Wetterdaten anzeigen':'Mehr aktuelle Wetterdaten anzeigen'}",
- '</span></aside><button type="button" className="current-metrics-toggle"'
+ '</span></aside><button type="button" data-mid-current-details-toggle=""'
 ])need('Aktuelles Wetter',app,token);
 forbid('Aktuelles Wetter',app,"metricsOpen?'Kacheln ausblenden':'Kacheln einblenden'");
-for(const token of [
- '.hero[data-mid-view="current"]{margin-bottom:18px}',
- '.current-metrics-toggle{position:absolute;',
- 'right:18px;bottom:-13px;',
- 'z-index:5;',
- '@media(max-width:520px){.hero[data-mid-view="current"]{margin-bottom:17px}'
-])need('Schaltflächenlayout',styles,token);
+const workspace=await readFile(new URL('../src/design-recoding/WeatherWorkspace.module.css',import.meta.url),'utf8');
+for(const token of ['[data-mid-current-details-toggle]{position:static;min-height:var(--mid-ui-touch,44px)','[data-mid-current-source]{display:grid;grid-template-columns:minmax(0,1fr) auto'])need('Shared control layout',workspace,token);
 need('Package-Test',pkg,'test:current-more-hazard-caption');
 need('Baseline-Test',baseline,'scripts/test-current-more-hazard-caption-08242.mjs');
 

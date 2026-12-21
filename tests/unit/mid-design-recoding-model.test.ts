@@ -1,3 +1,4 @@
+import {WindPair} from '../../src/design-recoding/WindPair';
 import {HorizonSignalChart, signalLegendStyle} from '../../src/HorizonSignalChart';
 import {describe, expect, it} from 'vitest';
 import {forecastRows, forecastSeries} from '../../src/design-recoding/forecastModel';
@@ -178,4 +179,18 @@ describe('real inner ensemble intervals', () => {
       expect(point.low).toBe(6); expect(point.q25).toBeUndefined(); expect(point.q75).toBeUndefined();
     }
   });
+});
+
+describe('shared current wind and gust display',()=>{
+ it.each([['kn','10 kt','20 kt'],['kmh','19 km/h','37 km/h'],['ms','5 m/s','10 m/s'],['mph','12 mph','23 mph']] as const)('preserves canonical current values in %s',(unit,speedLabel,gustLabel)=>{
+  const props=Object.freeze({speed:10,gust:20,direction:0,unit});
+  const markup=renderToStaticMarkup(createElement(WindPair,props));
+  expect(markup).toContain(speedLabel);expect(markup).toContain(gustLabel);expect(markup).toContain('Böen ');
+  expect(props).toEqual({speed:10,gust:20,direction:0,unit});
+ });
+ it('keeps real calm distinct from missing wind and gusts',()=>{
+  const calm=renderToStaticMarkup(createElement(WindPair,{speed:0,gust:0,direction:NaN,unit:'kn'}));
+  const missing=renderToStaticMarkup(createElement(WindPair,{speed:NaN,gust:NaN,direction:NaN,unit:'kn'}));
+  expect(calm.match(/0 kt/g)).toHaveLength(2);expect(missing).not.toContain('0 kt');expect(missing.match(/–/g)?.length).toBeGreaterThanOrEqual(2);
+ });
 });

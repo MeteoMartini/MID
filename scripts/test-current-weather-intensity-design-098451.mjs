@@ -14,9 +14,10 @@ assert.ok(precip.includes('Gemeinsame Intensitätsklassifikation für Piktogramm
 
 assert.ok(app.includes('radarCurrentFresh=Boolean(radarNowcast')&&app.includes('reconciledCurrentPrecipSourceRate=radarCurrentFresh?Math.max(0,Number(radarNowcast!.currentRate))')&&app.includes('reconciledCurrentPrecipIsDry=radarCurrentFresh&&reconciledCurrentPrecipSourceRate<=.01'),'Ein frischer trockener Standort-Radarwert muss vor Stations-/Modellniederschlag gelten.');
 assert.ok(app.includes('reconciledCurrentPrecipCode=radarCurrentFresh?Number(currentForecastHour?.code):Number(c.weather_code)||0')&&app.includes('precipitationIntensityDescriptor(reconciledCurrentPrecip.type,reconciledCurrentPrecipSourceRate'),'Radar-Trockenabgleich muss Wettercode und Intensität konsistent auf den finalen Zustand führen.');
-assert.ok(app.includes('G{wind(displayWindGust,unit)}'),'Kompaktbereich muss Wind und Böen gemeinsam ausgeben.');
+const windPair=fs.readFileSync('src/design-recoding/WindPair.tsx','utf8');
+assert.ok(app.includes('<WindPair speed={displayWindSpeed} gust={displayWindGust} direction={windDirection} unit={unit}/>')&&windPair.includes('wind(speed,unit)')&&windPair.includes('wind(gust,unit)'),'Kompakt- und Detailbereich behalten Wind/Böen über denselben kanonischen Formatter.');
 assert.ok(app.includes('{Math.round(dew)} °C'),'Kompaktbereich muss den Taupunkt zusammen mit der relativen Feuchte ausgeben.');
-for(const token of ['current-weather-facts','Niederschlag</small>','Wind / Böen</small>','Taupunkt / Feuchte</small>','Sicht</small>','Luftdruck</small>'])assert.ok(app.includes(token),`Aktuelles-Wetter-Konzept fehlt: ${token}`);
+for(const token of ['data-mid-current-facts','Niederschlag</small>','Wind / Böen</small>','Taupunkt / Feuchte</small>',"label:'Sichtweite'",'Luftdruck</small>'])assert.ok(app.includes(token),`Aktuelles-Wetter-Konzept fehlt: ${token}`);
 assert.ok(css.includes('/* MID v0.9.84.51 · Aktuelles Wetter: responsiver Informationsblock nach MID-Konzept */'));
 assert.ok(css.includes('@media(max-width:520px) and (orientation:portrait)')&&css.includes('@media(orientation:landscape) and (max-height:600px) and (max-width:950px)'),'Hoch-/Querformat müssen explizit geschützt sein.');
 console.log('Current weather intensity/design contract: OK');
