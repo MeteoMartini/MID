@@ -1,3 +1,8 @@
+# MID v0.9.85.651
+
+- Die Kurzfristprognose kennzeichnet fehlende Niederschlagswerte als unvollständig. Fehlende Mengen oder Wahrscheinlichkeiten erscheinen nicht als trockenes Wetter mit 0 mm oder 0 %.
+- Native Neuschneemengen bleiben in Zentimetern erhalten. Die Anpassung der Niederschlagskomponenten vermischt Neuschnee-cm nicht mehr mit Wasser-mm; eine bekannte Menge bleibt auch bei fehlender Wahrscheinlichkeit sichtbar.
+
 # MID v0.9.85.650
 
 - Beim aktuellen thermischen Empfinden öffnet eine eigene Infoschaltfläche die Erklärung zu UTCI oder zur Gefühlstemperatur des Wetterdiensts. Sie lässt sich per Touch, Maus und Tastatur bedienen.

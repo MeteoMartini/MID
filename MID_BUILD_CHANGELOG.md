@@ -1,3 +1,10 @@
+## MID v0.9.85.651 · 2026-12-21 · Kurzfristprognose: fehlende Niederschlagswerte und native Schneemengen erhalten
+
+- Selektive Übernahme des ref-freien Fachdonors08e3929fc1473fafa727860a542146e0cbca2efa/Tree7a0bd7b63847fb5ad384c57f118850d75d0c4e56 auf tatsächliche promovierte .650. Der frühere .648-Donor ist Herkunft, keine aktuelle Releasebasis.
+- Strikte numerische Feldzulassung einschließlich Verfügbarkeitsmasken vor Arithmetik; öffentliche Missing-Werte bleiben NaN. Dimensionslose Wassermengenquotienten ersetzen die Addition von Regen-mm, Schauer-mm und Neuschnee-cm. Keine neue Dichteannahme, keine Änderung von Radar-/Ankergewichten oder globaler Reconciliation.
+- Neuer Pflichtregressionstest führt 37 Fälle am tatsächlichen öffentlichen Builder aus und prüft Missing, Null, unabhängige PoP, native cm, Masken, unveränderte Eingaben und 40/200mm. Drei zusätzliche Radargrenzfälle erhalten bekannte Radar-PoP unabhängig vom Modell und verwerfen fehlende Radarcoverage. Zwei historische Textguards werden auf die identische Cloud-/Intervallprüfabsicht hinter expliziter Feldzulassung aktualisiert; beide aktiven Regressionsinventare ergänzt. Fünf geschützte Planner, Workflows, Budgets, Datenautoritäten und Abhängigkeiten bleiben unverändert.
+- Begrenzte Datenintegritätskorrektur, keine empirische Forecast-Skill- oder vollständige APR-Abnahme. #1147 und der grafische Tagespräzisionsdonor6ed5c4afcbc023eb4492eccba5aabb7404cd5734 bleiben eigenständig offen.
+
 ## MID v0.9.85.650 · 2026-12-21 · Thermisches Empfinden per Touch und Tastatur erklären
 
 - Gesichertes R4-Delta 47e2f31967c15699b568a624df1dbc947230221f/Tree0f9279e6d395e7350ff386d4b4cec77537f104b3 selektiv auf tatsächliche promovierte .649-Basis übernommen; kein alter Vollbaum.
