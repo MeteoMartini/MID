@@ -10,7 +10,9 @@
     "CodeQL init/analyze gemeinsam auf offiziellen4.39.7-Commit536ab0cf61cdc964bbc218ac93b5274e7c297b2c; aktive und kanonische Workflowspiegel sowie Sync-Generator konsistent.",
     "Vorhandene Pin-/Regenerations-/Maintenance-Erwartungen auf Originalpin fortgeschrieben; keine Assertion, Negativprobe, Inventar- oder Gateentfernung.",
     "Vollständiger .655-Produkt-/Versions-/Worker-/Datenautoritätsbaum erhalten. Unabhängige Source- und Produktionsgates bleiben zwingend.",
-    "Regulärer koordinatorgeführter Source-Einstieg gemäß promovierten Verträgen; ursprüngliche fehlgeschlagene .655-Nachfolgerqualifikation unverändert erhalten. Keine behauptete automatische Anschlussabnahme und keine Wiederholung."
+    "Regulärer koordinatorgeführter Source-Einstieg gemäß promovierten Verträgen; ursprüngliche fehlgeschlagene .655-Nachfolgerqualifikation unverändert erhalten. Keine behauptete automatische Anschlussabnahme und keine Wiederholung.",
+    "Recovery: vollständige Wetterkartenprofile auf8/8/8 ausgeglichen; alle24 regulären Profile, achtUmfeldfälle und die vollständige20-Zyklen-Probe bleiben erhalten.",
+    "Die native Werkzeugkette verwendet den originalen korrigierten Plist-Parser mit kleiner Git-gebundener CommonJS-/Buffer-Kompatibilität; unveränderte HIGH-/CRITICAL-Audits, exakte unabhängige Owner-Pins und vollständige native Gates bleiben zwingend."
   ],
   "sourceOfTruth": [
     "Tatsächliche promovierte .655 fb649932b5598e84f420f1a77642c7b15fd99c88 / Tree91cbf068811fe0affb816746c0eb93a413ef40a2; Installer50849688185/1, Katalog491549762 und Nachrevision50852906167/1 erfolgreich.",
