@@ -1,3 +1,9 @@
+## MID v0.9.85.652 · 2026-12-21 · Niederschlag grafisch und Tagesprognosen angemessen präzise
+
+- Ein gemeinsames Wahrscheinlichkeitsraster und gemeinsame horizonabhängige Formatter ersetzen redundanten Tooltip-Fließtext.
+- Explizite native, geschätzte, Stundenmaximum- und unbekannte Herkunft; defensive Fensterprüfung, unveränderte Rohwerte/Plotgeometrie und erhaltene zugängliche Quantil-/Extrembeschreibungen.
+- 85 zusätzliche Consumer-/SSR-Assertions im bestehenden Pflichttest, vollständige bestehende Inventare und fünf geschützte Planer unverändert; tatsächliche Stable .651 als Basis.
+
 ## MID v0.9.85.651 · 2026-12-21 · Kurzfristprognose: fehlende Niederschlagswerte und native Schneemengen erhalten
 
 - Selektive Übernahme des ref-freien Fachdonors08e3929fc1473fafa727860a542146e0cbca2efa/Tree7a0bd7b63847fb5ad384c57f118850d75d0c4e56 auf tatsächliche promovierte .650. Der frühere .648-Donor ist Herkunft, keine aktuelle Releasebasis.

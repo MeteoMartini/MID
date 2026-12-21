@@ -1,3 +1,9 @@
+# MID v0.9.85.652
+
+- Niederschlagswahrscheinlichkeit als grafischer Tagesüberblick mit vier Zeitfenstern und getrenntem Tageswert.
+- Tagesmengen und Wind ab dem Folgetag angemessen gerundet; heutige, stündliche und gemessene Werte behalten ihre Auflösung.
+- Modellspannen, Neuschnee-Einheiten, fehlende Werte und die Herkunft der Wahrscheinlichkeiten bleiben klar erkennbar.
+
 # MID v0.9.85.651
 
 - Die Kurzfristprognose kennzeichnet fehlende Niederschlagswerte als unvollständig. Fehlende Mengen oder Wahrscheinlichkeiten erscheinen nicht als trockenes Wetter mit 0 mm oder 0 %.
