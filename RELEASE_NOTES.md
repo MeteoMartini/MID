@@ -1,3 +1,10 @@
+# MID v0.9.85.655
+
+- Aktuelle Wetterwerte und Ortsdetails folgen einer einheitlichen, responsiven Darstellung.
+- Fehlende Wetterwerte bleiben sichtbar unverfügbar; echte Nullwerte und ursprüngliche Quellen bleiben erhalten.
+- Pollenübersicht mit regionalem DWD-Quellenstatus, lesbarer Dreitagesmatrix und ausdrücklich gekennzeichneter MEZ/MESZ.
+- Tages-Skybars in 7- und 14-Tage-Ansichten erhalten eine grobe Zeitachse mit Lokal-/Z-Zeit und korrekten Positionen an Zeitumstellungstagen.
+
 # MID v0.9.85.654
 
 - Nach einer Grafikunterbrechung werden Kartenebenen wieder eingeblendet, auch wenn die Wiederherstellungssignale in wechselnder Reihenfolge eintreffen.

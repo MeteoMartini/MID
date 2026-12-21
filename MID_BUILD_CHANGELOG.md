@@ -1,3 +1,12 @@
+## MID v0.9.85.655 · 2026-12-21 · Aktuell, Orte und Pollen: gemeinsame responsive Wetteransichten
+
+- Exakter R4-/Skybar-/7d-Bereinigungs-Transfer des gesicherten Designheads53ac1765ab087df3cc8c1022e874cf54051ca916 auf tatsächlicher.654; vollständiger Stable-Baum und Karten-P0 erhalten.
+- Historische CSS-Regressionsverträge bleiben erhalten; gezielte Stilllegung nachgewiesener Altregeln und gemeinsame WeatherWorkspace-Komponente.
+- Keine Datenautoritäts- oder Dependencyänderung. Ausschließlich das gemeinsame Draftjobfenster nach Original-Laufzeitabbruch20→25Minuten; alle Einzelprüfungs-, Qualitäts-, Source-/Installer- und Größenbudgets erhalten.
+- Ungenutzte historische Skybar-Schienenregel entfernt; strikter historischer CSS-Vergleich bleibt über exakten Blob-Inversschritt erhalten.
+- Ungenutzte alte 7d-A/B/C-Komponente und 20.662 Byte zugehöriges CSS entfernt; verbleibende Unit-, Niederschlags- und Kontrastprüfungen auf den gemeinsamen ForecastWorkspace übertragen.
+- Zusätzlicher Latenzdonor nach P1-Review wieder herausgenommen und SHA-verifiziert als eigenständige pfaddisjunkte Vorbereitung#1304 gesichert. Alle Umfeld-/Kartenhelfer und ihre Pflichtprüfungen in dieser Release entsprechen tatsächlicher.654.
+
 ## MID v0.9.85.654 · 2026-12-21 · Karten nach Grafikunterbrechungen zuverlässig wiederherstellen
 
 - P0-Korrektur der in .653-Postrevision50807905933/1 belegten Reihenfolge webglcontextlost → style.load → webglcontextrestored.
