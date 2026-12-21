@@ -36,6 +36,8 @@ const C1=6.10780,MAX_SKEW_MS=30*60*1000,MAX_RH_SPREAD_PP=5;
 function numeric(value:unknown):number|undefined{
  return typeof value==='number'&&Number.isFinite(value)?value:undefined;
 }
+/** Shared Current input boundary: null, strings and missing values never become zero. */
+export {numeric as finiteCurrentWeatherNumber};
 function parameters(temperature:number){return temperature<0?COLD:WARM}
 function vaporPressure(temperature:number):number{
  const {c2,c3}=parameters(temperature);

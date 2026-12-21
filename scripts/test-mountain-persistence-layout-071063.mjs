@@ -22,6 +22,6 @@ assert.match(app,/Schneedecke Modell <b>\{Number\.isFinite\(level\.modelSnowDept
 assert.match(app,/mountain-day-detail-level">Stundenwerte: <strong>\{level\.name\|\|mountainLevelLabel\(level\.role\)\} · \{Math\.round\(level\.elevation\)\} m ü\. NHN<\/strong>/,'geöffnete Stundenprognose muss die ausgewählte Station und Höhe nennen');
 assert.match(app,/7-Tage-Überblick · \{level\.name\|\|mountainLevelLabel\(level\.role\)\} · \{Math\.round\(level\.elevation\)\} m ü\. NHN/,'Tagesprognose muss die ausgewählte Station und Höhe nennen');
 assert.match(css,/\.mountain-hourly-scroll\{[^}]*overflow:auto/,'stündliche Höhenwerte müssen in einem eigenen Scrollbereich bleiben');
-assert.match(app,/<em>Heute<\/em><span className="hero-day-range-values"><span className="min"[^>]*><small>Tmin<\/small>/,'Tages-Min/Max-Karte besitzt keine Heute-Kennzeichnung');
+assert.match(app,/<em>Heute<\/em><span data-mid-current-range-values=""><span className="min"[^>]*><small>Tmin<\/small>/,'Tages-Min/Max-Karte besitzt keine Heute-Kennzeichnung');
 assert.match(legacy,/@media\(min-width:851px\)[\s\S]*?\.hero-day-range\{display:grid;grid-template-columns:auto auto 48px auto/,'hochwertige Desktop-Darstellung für Tmin/Tmax fehlt');
 console.log('Bergprofil-Persistenz, getrennte Wind-/Schneedaten und Desktop-Tagesbereich geprüft.');

@@ -138,6 +138,17 @@
               " .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dd{min-width:0;font-size:11.5px!important;line-height:1.22!important;text-align:right!important;white-space:normal!important;overflow-wrap:normal!important}\n"
             ]
           ]
+        },
+        {
+          "beforeBlob": "42acd4297c8c16843567c52ca29fb9c93ce734c4",
+          "afterBlob": "e20db11d2bfcbdc8f07c741b42a7dd60980af1f6",
+          "reason": "Remove unused legacy skybar rail; both horizons use ForecastDaySky without this class. Restore exact old CSS only inside historical comparison.",
+          "pairs": [
+            [
+              ".cockpit-day-skybar rect{shape-rendering:geometricPrecision}",
+              ".cockpit-day-skybar-rail{fill:color-mix(in srgb,var(--text) 7%,transparent)}\n.cockpit-day-skybar rect{shape-rendering:geometricPrecision}"
+            ]
+          ]
         }
       ]
     }

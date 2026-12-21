@@ -11,7 +11,7 @@ if(!/\bRadioTower\b/.test(lucideImport))failures.push('RadioTower fehlt im lucid
 if((radar.match(/<RadioTower\b/g)||[]).length<2)failures.push('Die beiden Radar-Ladehinweise verwenden RadioTower nicht mehr.');
 for(const token of [
  "label:'Luftdruck'",
- "value:`${formatDecimalFixed(pressure,1)} hPa`",
+ "value:Number.isFinite(pressure)?`${formatDecimalFixed(pressure,1)} hPa`:'–'",
  'className="pressure-tendency compact"',
  "sourceFor(['pressure'],qffStationPressure,'Best Match')",
  "fieldSourceInfo([{label:'Luftdruck',fields:['pressure']}])"

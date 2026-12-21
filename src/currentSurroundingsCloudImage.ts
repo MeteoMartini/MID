@@ -1,4 +1,5 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useMemo,useState} from 'react';
+import {MID_MAP_CACHE_MAX_BYTES} from './verifiedMapFrameCache';
 import {deferSurroundingsCloudRead} from './surroundingsCloudScheduler';
 import {matchesSurroundingsCloudRequest} from './surroundingsCloudOriginalGuard';
 import {cloudWeatherRaster,nativeCloudWeatherPair,synopticCloudWeather,loadCloudWeatherField,type CloudWeatherData} from './cloudWeatherData';
@@ -18,6 +19,19 @@ export type SurroundingsCloudImage={
  sigwxTime?:string;
 };
 export type SurroundingsCloudResult={image:SurroundingsCloudImage|null;loading:boolean;unavailable:boolean;times:number[];target:number|undefined;retry?:()=>void};
+/** Local prepared images only. The caller scopes this cache to a freshly read
+ * catalogue and location; it never supplies model metadata or speculative data. */
+export function createSurroundingsCloudImageCache(){
+ const images=new Map<number,SurroundingsCloudImage>();
+ const remember=(image:SurroundingsCloudImage)=>{
+  const time=Date.parse(image.validTime);images.delete(time);
+  if(!Number.isFinite(time)||image.url.length*2>MID_MAP_CACHE_MAX_BYTES)return;
+  images.set(time,image);
+  const bytes=()=>Array.from(images.values()).reduce((sum,value)=>sum+value.url.length*2,0);
+  while(images.size>3||bytes()>MID_MAP_CACHE_MAX_BYTES)images.delete(images.keys().next().value!);
+ };
+ return {remember,get:(time:number)=>images.get(time)};
+}
 // Current admitted catalogues are hourly. Higher cadence requires a separately
 // qualified native paired inventory; do not infer it from temperature or radar.
 export const SURROUNDINGS_CLOUD_HORIZON_HOURS=6;
@@ -172,7 +186,6 @@ export function surroundingsCloudRetryScope(enabled:boolean,loading:boolean,unav
 
 export function useSurroundingsCloudImage(enabled:boolean,lat:number,lon:number,now:number,requestedTime?:number):SurroundingsCloudResult{
  const [catalogueRetry,setCatalogueRetry]=useState(0);
- const [frameRetry,setFrameRetry]=useState(0);
  const catalogueKey=enabled&&Number.isFinite(now)&&Number.isFinite(lat)&&Number.isFinite(lon)
   ?JSON.stringify([lat,lon,Math.floor(now/HOUR),catalogueRetry]):'';
  const [catalogue,setCatalogue]=useState<{key:string;inventory:CloudInventory|null}>();
@@ -195,14 +208,21 @@ export function useSurroundingsCloudImage(enabled:boolean,lat:number,lon:number,
   return()=>{window.clearTimeout(timeout);controller.abort()};
  },[catalogueKey]);
  const inventory=catalogueKey&&catalogue&&catalogue.key===catalogueKey?catalogue.inventory:undefined;
+ const prepared=useMemo(()=>createSurroundingsCloudImageCache(),[inventory,lat,lon]);
  const times=inventory?chooseSurroundingsCloudTimeline(inventory.established?.index.models??{},inventory.native?.index??null,now):[];
  const target=selectSurroundingsCloudTime(times,requestedTime);
- const requestKey=target!==undefined&&inventory?JSON.stringify([catalogueKey,target,frameRetry]):'';
+ const requestKey=target!==undefined&&inventory?JSON.stringify([catalogueKey,target]):'';
  useEffect(()=>{
   if(!requestKey||!inventory||target===undefined)return;
   const controller=new AbortController();
   const referenceNow=Date.now(); // Run age follows the actual wall clock, not the selected future validity.
   const validPrevious=(image:SurroundingsCloudImage)=>matchesSurroundingsCloudRequest(image,lat,lon,target)&&admissibleSurroundingsCloudTime(image.validTime,image.run,target,referenceNow);
+  const cached=prepared.get(target);
+  if(cached&&validPrevious(cached)){
+   prepared.remember(cached);
+   setResult({key:requestKey,image:cached,loading:false,unavailable:false});
+   return()=>controller.abort();
+  }
   setResult(previous=>previous.key===requestKey&&previous.image&&Date.parse(previous.image.validTime)===target&&validPrevious(previous.image)
    ?{...previous,key:requestKey,loading:true,unavailable:false}
    :{key:requestKey,image:null,loading:true,unavailable:false});
@@ -217,6 +237,7 @@ export function useSurroundingsCloudImage(enabled:boolean,lat:number,lon:number,
    void loadVerifiedSurroundingsCloud(lat,lon,target,controller.signal,inventory,referenceNow).then(image=>{
     if(controller.signal.aborted)return;
     const next={...image,requestLatitude:lat,requestLongitude:lon};
+    prepared.remember(next);
     setResult(previous=>{
      // Identical bytes and provenance reuse the image identity. A successful
      // refresh must not wait for a new GPU acknowledgement if MapLibre's
@@ -235,7 +256,7 @@ export function useSurroundingsCloudImage(enabled:boolean,lat:number,lon:number,
    controller.abort();
   };
  // The key changes on every selected validity or UTC-hour transition; minute ticks must not restart transport.
- },[requestKey,inventory,lat,lon,target]);
+ },[requestKey,inventory,lat,lon,target,prepared]);
  // Transport/coverage failures are not proof that an advertised original is absent.
  // Keep the selected UTC slot; only a user action can retry or choose another slot.
  const active=result.key===requestKey&&Boolean(requestKey);
@@ -244,7 +265,8 @@ export function useSurroundingsCloudImage(enabled:boolean,lat:number,lon:number,
  const unavailable=enabled&&(inventory===null||Boolean(inventory&&!times.length)||active&&result.unavailable);
  const retryScope=surroundingsCloudRetryScope(enabled,loading,unavailable,Boolean(image),target);
  return {image,loading,unavailable,times,target,...(retryScope?{retry:()=>{
-  if(retryScope==='catalogue')setCatalogueRetry(value=>value+1);
-  else setFrameRetry(value=>value+1);
+  // A newer publication can retire an older run's object paths. Rediscover
+  // through the existing verified readers; requestedTime stays unchanged.
+  setCatalogueRetry(value=>value+1);
  }}:{})};
 }

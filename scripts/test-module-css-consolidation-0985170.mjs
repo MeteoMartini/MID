@@ -290,6 +290,28 @@ assert.match(read('src/WidgetGenerator.tsx'),/freezeWidgetSvgPaintsForExport/,'P
 assert.match(read('src/MountainWeather.tsx'),/mountainSportsForecast\(loc,\{\.\.\.config,season:'auto'\},controller\.signal/,'Mountain data acquisition must retain cancellation');
 assert.deepEqual(activeCssSources(root),[...baseline.cssSources.filter(file=>file!=='src/midPollen.css'&&file!=='src/midC18MountainResponsiveFix.css'),'src/midC21CurrentWeather.css','src/midC23CloudAudit.css','src/midC26UpdateRecovery.css','src/midC27CompactProfile.css','src/midC48TabletTimeline.css'],'Only reviewed Pollen and Mountain CSS may leave the original eager cascade; remaining order stays immutable');
 const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWeather.css','src/midC23CloudAudit.css','src/midC26UpdateRecovery.css','src/midC27CompactProfile.css','src/midC28MapPhase.css','src/midC48TabletTimeline.css'].includes(entry.file));
+// R4 replaces the legacy hero presentation. Preserve the immutable historical
+// comparison while independently checking the exact actual retirement source.
+{
+ const delta=JSON.parse(read('scripts/fixtures/current-workspace-css-retirement-20261221.json'));
+ const blob=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+String.fromCharCode(0)).update(source).digest('hex');
+ assert.equal(delta.schema,1);assert.equal(delta.source,'src/midDesign201Current.css');
+ assert.equal(delta.baseStable,'704d89653027f310997ba3dd3137317fc16e6792');
+ assert.equal(delta.beforeBlob,'9a4d47992d2187584201122729692dcca099cbaf');
+ assert.equal(delta.afterBlob,'f962085175f97e4348921900d6bfdd30ff95cbc0');
+ const entry=originalEntries.find(entry=>entry.file===delta.source);assert.ok(entry);
+ assert.equal(blob(entry.original),delta.afterBlob,'Exact current retired CSS source');
+ assert.equal(blob(delta.historicalBefore),delta.beforeBlob,'Exact promoted predecessor CSS');
+ const historical=postcss.parse(delta.historicalBefore),removed=[];
+ historical.walkRules(rule=>{if(rule.selectors.every(selector=>selector.includes('.hero.current-compact')&&!/[()]/.test(selector))){removed.push({selector:rule.selector,rule:rule.toString()});rule.remove()}});
+ assert.equal(removed.length,51);assert.deepEqual(removed,delta.removedRules);
+ assert.equal(historical.toString(),entry.original,'Only the 51 proven unreachable hero rules may be removed');
+ const currentAst=ts.createSourceFile('App.tsx',appSource,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);let heroClass=false;
+ const visit=node=>{if(ts.isStringLiteralLike(node)&&node.text.split(/\s+/).includes('hero'))heroClass=true;ts.forEachChild(node,visit)};visit(currentAst);
+ assert.equal(heroClass,false,'The retired legacy hero class must have no remaining App producer');
+ assert.ok(appSource.includes('<WeatherWorkspace title="Aktuelles Wetter"'),'Current must retain its qualified replacement workspace');
+ entry.original=delta.historicalBefore;entry.tree=postcss.parse(delta.historicalBefore,{from:entry.file});
+}
 // Exact reviewed Design Evolution inverse on the historical comparison copy only.
 // Production CSS and the unchanged .169 golden/cascade remain independent checks.
 const designProjection=JSON.parse(read('scripts/fixtures/design-evolution-20261219-css-projection.json'));
@@ -412,7 +434,18 @@ assert.equal(historicPollenIndex,9,'Pollen must leave exactly its approved origi
 const pollenOnlyCss=read('src/midPollen.css');
 assert.ok(read('src/PollenForecast.tsx').startsWith("import './midPollen.css';\n"),'Deferred Pollen component must own the extracted CSS');
 assert.ok(pollenOnlyCss.includes('.pollen-forecast')&&pollenOnlyCss.includes(':root[data-theme="high-contrast"]'),'Pollen content and high-contrast contract must stay unchanged');
-originalEntries.splice(historicPollenIndex,0,{file:'src/midPollen.css',original:pollenOnlyCss,tree:postcss.parse(pollenOnlyCss)});
+const pollenWorkspaceTransition=JSON.parse(read('scripts/fixtures/pollen-workspace-css-transition-20261221.json'));
+assert.equal(pollenWorkspaceTransition.schema,'mid.pollen-workspace-css-transition.v1');
+assert.equal(pollenWorkspaceTransition.base,'1a29f3e71f7d0d4b0a3c6fa6a4f7923252fbde91');
+assert.equal(pollenWorkspaceTransition.source,'src/midPollen.css');
+assert.equal(pollenWorkspaceTransition.beforeBlob,'e46e11843604aaf9b02aafbcc7e151aaa0426d75');
+assert.equal(pollenWorkspaceTransition.afterBlob,'12a12a4e6ccb02c88c94f9b81fa84ca2e93f3a97');
+assert.equal(infoCssBlob(pollenOnlyCss),pollenWorkspaceTransition.afterBlob,'Actual lazy Pollen CSS drift');
+assert.equal(infoCssBlob(pollenWorkspaceTransition.historicalBefore),pollenWorkspaceTransition.beforeBlob,'Original Pollen CSS evidence drift');
+assert.ok(read('src/PollenForecast.tsx').includes('<WeatherWorkspace title="Pollenflug"')&&read('src/PollenForecast.tsx').includes('className="pollen-detail" hidden={!expanded}'),'Bind the reviewed CSS transition to its actual semantic workspace producer');
+// Production remains lazy and uses the new source. Only historical equality
+// reconstructs the original exact source in its original .169 slot.
+originalEntries.splice(historicPollenIndex,0,{file:'src/midPollen.css',original:pollenWorkspaceTransition.historicalBefore,tree:postcss.parse(pollenWorkspaceTransition.historicalBefore)});
 const historicMountainIndex=baseline.cssSources.indexOf('src/midC18MountainResponsiveFix.css');
 assert.equal(historicMountainIndex,62,'Mountain responsive CSS must retain its original historic slot');
 const mountainStyle=read('src/midC18MountainResponsiveFix.css');

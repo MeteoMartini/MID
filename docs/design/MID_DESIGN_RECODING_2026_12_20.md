@@ -1,3 +1,13 @@
+# Aktueller Integrationsstand · 21.12.2026 · Stable .654
+
+Promovierte Main=Stable `fc4e18a20cdc28ec8cb3fb8c2c042aa53add6be6`, Tree `29427736f0146bb3597ba282bbb2ca0ece89491c`. Originalinstaller50821837159/1 vollständig SUCCESS, Release491360678 veröffentlicht14:43:10Z. Der Karten-Kontext-P0 ist veröffentlicht. Der unveränderte Designhead53ac1765ab087df3cc8c1022e874cf54051ca916 hat Native Draft50821348552/1 vollständig bestanden. Das sind getrennte Vorläufernachweise.
+
+Einziger kanonischer Design-Nachfolger: .655 auf dieser tatsächlichen Stable, selektive Übernahme der75Designpfade plus fünf disjunkten Latenzpfade ausfa09c17f5cc36fbaa517d6d89aaf3009e6f83d94. R4 Aktuell/Orte/Pollen, R2 grobe Tageszeitachse und Stilllegung der nicht mehr importierten SevenDayDesignModes samt CSS; die sieben fachlichen Unitgruppen und echten Browserzwecke wurden auf ForecastWorkspace übertragen. Aktueller Plan und Grenzen stehen in MID_DESIGN_RECODING_BLOCKS_2026_12_20.json und MID_DESIGN_655_INTEGRATION_2026_12_21.md. Historische Darstellungs-/Aufbewahrungsangaben darunter gelten nur für ihren damaligen Stand.
+
+Frische kombinierte Draft-/Source-/Signer-/Consumer-/Produktions-/Worker-/Pages-/Stable-/Katalogkette für .655 erforderlich. Donoren #1300/#1298 erst nach belegtem Stable-Transfer schließen. R0/R1/R3/R5 teilweise, R4 in Vorbereitung, R6–R11 weiterhin offen. Kein appweiter Fertigstatus.
+
+---
+
 # Aktuelle Präzisierung · Stable .648 und Korrektur in #1285
 
 Maßgeblich ist jetzt Stable .648 `a289e2e0c6e4335bb7e5005fc40af9225b458995`, Tree `3ec26193ff7fb3f157528e59984055b1b2d27ca9`. R2-Grundlage und Entfernung des überholten Ab-jetzt-Bildmounts wurden in .648 veröffentlicht. Neueste Nutzerentscheidung: die originale 7d-Stundenkurve beziehungsweise 14d-Ensemble-Übersicht bleibt oben sichtbar, die fünf Einzeldiagramme starten geschlossen und sind unabhängig aufklappbar. Schriftvererbung und tatsächliche Legendengeometrie werden im selben Paket korrigiert.

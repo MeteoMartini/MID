@@ -8,10 +8,10 @@ const read=relative=>readFile(new URL(relative,root),'utf8');
 const [baselineText,cockpit,seven,fourteen,chart,sevenCss,fourteenCss,signer,activeSigner]=await Promise.all([
  read('MID_BASELINE.json'),
  read('src/ForecastCockpit.tsx'),
- read('src/SevenDayDesignModes.tsx'),
+ read('src/design-recoding/ForecastWorkspace.tsx'),
  read('src/FourteenDayDevelopment.tsx'),
  read('src/HorizonSignalChart.tsx'),
- read('src/midDesignWeSeven.css'),
+ read('src/design-recoding/DesignSystem.module.css'),
  read('src/midDesignWeFourteen.css'),
  read('ci/github/workflows/mid-d2-original-release-approval.yml'),
  read('.github/workflows/mid-d2-original-release-approval.yml')
@@ -21,26 +21,13 @@ const self='scripts/test-design-we-forecast-modes-0985414.mjs';
 for(const key of ['requiredRegressionTests','regressionTests','requiredFiles'])
  assert.ok(baseline[key].includes(self),'Mandatory baseline registration missing: '+key);
 assert.equal(baseline.releaseVersion,JSON.parse(await read('package.json')).version,'Protected baseline version must match the current app release');
-for(const file of ["src/SevenDayDesignModes.tsx","src/midDesignWeSeven.css","src/midDesignWeFourteen.css","tests/unit/designWeFourteen.test.ts","tests/unit/designWeFourteenModes.test.ts","tests/unit/designWeFourteenRender.test.ts","tests/unit/designWeSevenModes.test.ts"])
+for(const file of ["src/design-recoding/ForecastWorkspace.tsx","src/design-recoding/DesignSystem.module.css","src/midDesignWeFourteen.css","tests/unit/designWeFourteen.test.ts","tests/unit/designWeFourteenModes.test.ts","tests/unit/designWeFourteenRender.test.ts","tests/unit/designWeSevenModes.test.ts"])
  assert.ok(baseline.requiredFiles.includes(file),'New forecast UI or test not protected by baseline: '+file);
 
 const requireTokens=(content,tokens,part)=>tokens.forEach(token=>
  assert.ok(content.includes(token),part+' missing required source contract: '+token));
 requireTokens(cockpit,['SevenDayCurveOverview', 'if(now90ExpandedId===item.id){setNow90ExpandedId(null)}'],'Original hourly science and 90-minute interaction');
-requireTokens(seven,[
- "type SevenDayView='standard'|'charts'|'table'",
- 'data-mid-seven-mode={mode}',
- 'aria-pressed={mode===item.key}',
- "mode==='standard'",
- "mode==='charts'",
- "mode==='table'",
- 'HorizonSignalChart',
- 'dayPeriodHoursForDate',
- 'probabilityAvailable!==false',
- 'precipitationAvailable!==false',
- 'Number.isFinite',
- 'Number.NaN'
-],'7-day A/B/C and no-data semantic contract');
+requireTokens(seven,['data-mid-recoding-forecast="true"','aria-expanded={open}','HorizonSignalChart','Werte als Tabelle','rows.map(row =>','DailyPrecipitationValue','row.nightVisual.available'],'Canonical 7/14-day workspace');
 requireTokens(fourteen,[
  'data-mid-fourteen-view={mode}',
  'aria-pressed={mode===option.key}',
@@ -60,7 +47,7 @@ for(const [name,css] of [['7d',sevenCss],['14d',fourteenCss]]){
  assert.doesNotMatch(css,/display:\s*none\s*!important/,'Forecast modes must not hide existing source data');
 }
 requireTokens(cockpit,['ecmwfTemperatureColors={ecmwfTemperatureColors}'],'existing 7d ECMWF setting must reach B/C');
-requireTokens(seven,['ecmwfTemperatureColor','parameterTemperatureTone(day.min','parameterTemperatureTone(day.max','temperatureColor(day.max)','temperatureColor(day.min)'],'seven-day pointwise ECMWF palette and table');
+requireTokens(seven,['ecmwfTemperatureColor','parameterTemperatureTone(row.min','parameterTemperatureTone(row.max','point.color ='],'Canonical chart pigments and accessible daily temperature text');
 requireTokens(chart,['dailySignalColorSegments(row.points)','point.color??row.color','nowTime-prevTime!==86400000'],'colored daily segments must not cross missing or nonconsecutive dates');
 assert.equal(signer,activeSigner,'Protected DWD signer canonical and active workflow must be byte-identical');
 const before=signer.indexOf('Revalidate protected Stable and source immediately before signing');
@@ -73,4 +60,4 @@ assert.ok(before>=0&&before<attestation&&attestation<verify&&verify<after&&after
 assert.match(signer,/No Pages\/R2\/Worker activation/);
 assert.doesNotMatch(signer,/continue-on-error|permissions:\s*\n\s*contents:\s*write/,
  'Original signer may never write production or bypass failed evidence');
-console.log('MID .414 forecast design: 7d/14d A-B-C, 90min toggle, real missing-data/calendar semantics, touch/keyboard/mobile CSS and DWD signed-source fencing confirmed.');
+console.log('MID .414 forecast design: canonical 7d/14d workspace, 90min toggle, real missing-data/calendar semantics, touch/keyboard/mobile CSS and DWD signed-source fencing confirmed.');

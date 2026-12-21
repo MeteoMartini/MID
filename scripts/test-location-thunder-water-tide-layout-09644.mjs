@@ -57,7 +57,8 @@ for(const token of [
 ])assert.ok(app.includes(token),`App-Vertrag fehlt: ${token}`);
 assert.equal((app.match(/thunderRisk=\{locationThunderRisk\}/g)||[]).length,2,'Aktuell und Wassersport müssen exakt dasselbe 6-h-Risiko erhalten.');
 assert.ok(!app.includes("label:'Gewitterrisiko'"),'Die eigenständige aktuelle Kachel „Gewitterrisiko“ muss entfernt bleiben.');
-assert.ok(app.includes('WeatherPictogram code={Number.isFinite(currentWeatherCode)?currentWeatherCode:61}'),'Die Niederschlagskachel muss das appweite Weather Icon System 2.0 verwenden.');
+assert.ok(app.includes('currentDescriptionAvailable?<WeatherPictogram code={currentWeatherCode} intensity={currentPictogramIntensity}')&&app.includes('aria-label="Wetterlage nicht verfügbar"'),'Der gemeinsame Wetterzustand verwendet das kanonische Piktogramm; Missing darf nicht als Regen-Fallbackcode61 erscheinen.');
+assert.ok(app.includes('data-mid-current-facts=""')&&app.includes('<CloudRain size={14}/></i><small>Niederschlag</small><b>{currentPrecipRateLabel}</b>'),'Die Niederschlagskachel behält ihren beschrifteten Parameter und den kanonischen Ratenwert.');
 assert.ok(!app.includes("risks.push('Gewitterrisiko')"),'CAPE-only-Bergsignal darf nicht als Gewitterrisiko bezeichnet werden.');
 assert.ok(!app.includes("risks.push('erhöhte konvektive Instabilität')"),'Die Höhenzonenanalyse darf CAPE nicht mehr als eigenständige Gefahrenaussage verwenden.');
 

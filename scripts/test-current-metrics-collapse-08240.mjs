@@ -12,18 +12,15 @@ const need=(area,text,token)=>{if(!text.includes(token))failures.push(`${area}: 
 for(const token of [
  "localStorage.getItem('mid:current-metrics-open')==='1'",
  "localStorage.setItem('mid:current-metrics-open',metricsOpen?'1':'0')",
- 'className="current-metrics-toggle"',
+ 'data-mid-current-details-toggle=""',
  'aria-expanded={metricsOpen}',
  'aria-controls="current-weather-metrics"',
  "metricsOpen?'weniger':'mehr'",
  'aria-label={metricsOpen?',
- 'id="current-weather-metrics" className="metrics" hidden={!metricsOpen}'
+ 'id="current-weather-metrics" className="current-weather-metrics" layout="metrics" hidden={!metricsOpen}'
 ])need('Aktuelles Wetter',app,token);
-for(const token of [
- '.current-metrics-toggle{position:absolute;',
- '.current-metrics-toggle:focus-visible',
- '.metrics[hidden]{display:none}'
-])need('Darstellung',styles,token);
+const workspace=await readFile(new URL('../src/design-recoding/WeatherWorkspace.module.css',import.meta.url),'utf8');
+for(const token of ['.workspace[hidden]{display:none!important}','[data-mid-current-details-toggle]{position:static;min-height:var(--mid-ui-touch,44px)'])need('Shared workspace visibility and target',workspace,token);
 need('Package-Test',pkg,'test:current-metrics-collapse');
 need('Baseline-Test',baseline,'scripts/test-current-metrics-collapse-08240.mjs');
 

@@ -42,3 +42,6 @@ if(process.env.GITHUB_ACTIONS==='true')execFileSync(process.execPath,['scripts/v
 
 // MID .364: real React + durable storage for generic display preferences, in the existing browser-state shard.
 if(process.env.GITHUB_ACTIONS==='true')execFileSync(process.execPath,['scripts/verify-display-return-browser-0985364.mjs'],{cwd:new URL('../',import.meta.url),stdio:'inherit',timeout:240000});
+
+// R4 health uses the existing mandatory browser-state slot, not a new shard.
+if(process.env.GITHUB_ACTIONS==='true')execFileSync(process.execPath,['scripts/qa/verify-pollen-workspace-browser.mjs'],{cwd:new URL('../',import.meta.url),stdio:'inherit',timeout:240000});

@@ -30,6 +30,20 @@ const navigationContrast=workspace=>workspace.locator('[data-mid-forecast-chart]
  });
 });
 const legendGeometry=workspace=>workspace.locator('.seven-day-curve-footer,.long-range-model-line-legend,.trend-legend').evaluateAll(nodes=>nodes.filter(node=>node.getBoundingClientRect().width>0).map(node=>{const box=node.getBoundingClientRect();return {text:node.textContent,width:node.clientWidth,scroll:node.scrollWidth,contained:[...node.children].filter(child=>child.getBoundingClientRect().width>0).every(child=>{const rect=child.getBoundingClientRect();return rect.left>=box.left-1&&rect.right<=box.right+1})}}));
+async function verifyDayAxes(workspace,horizon){
+ const axes=workspace.locator('[data-mid-day-axis]');assert.equal(await axes.count(),horizon);
+ for(const row of await axes.evaluateAll(nodes=>nodes.map(axis=>{
+  const box=axis.getBoundingClientRect(),labels=[...axis.querySelectorAll('[data-mid-day-tick]')].filter(n=>n.getBoundingClientRect().width>0).map(n=>({label:n.textContent,box:n.getBoundingClientRect().toJSON()}));
+  return {label:axis.getAttribute('aria-label'),box:box.toJSON(),labels};
+ }))){
+  assert.match(row.label,/Lokalzeit|Z-Zeit/);assert.ok(row.labels.length>=3);
+  assert.equal(row.labels[0].label,'00');assert.match(row.labels.at(-1).label,/24 LT/);
+  for(let i=0;i<row.labels.length;i++){
+   const box=row.labels[i].box;assert.ok(box.left>=row.box.left-1&&box.right<=row.box.right+1,'Day-axis label contained');
+   if(i)assert.ok(row.labels[i-1].box.right<=box.left,'Day-axis labels never overlap');
+  }
+ }
+}
 const fixtureId=join(root,'src/__premium_forecast_qa.tsx'),actualForecastId=join(root,'src/__premium_actual_forecast_qa.tsx');
 const fixture=`${fullDetails?"import{Forecast}from'virtual:actual-forecast';import EnsemblePanel from'/src/EnsemblePanel.tsx';":''}import React from 'react';import{createRoot}from'react-dom/client';import{ForecastCockpit}from'/src/ForecastCockpit.tsx';import{ExperienceSettings}from'/src/design-recoding/ExperienceSettings.tsx';${css}
 const dates=Array.from({length:14},(_,i)=>new Date(Date.UTC(2026,11,20+i)).toISOString().slice(0,10));
@@ -60,6 +74,7 @@ try{
   for(const horizon of [7,14]){
    await page.getByRole('navigation',{name:'Testnavigation'}).getByRole('button',{name:horizon+' Tage',exact:true}).click();
    const workspace=page.locator('[data-mid-recoding-forecast]');await page.getByRole('heading',{name:'Die nächsten '+horizon+' Tage',exact:true}).waitFor();
+   await verifyDayAxes(workspace,horizon);
    const primary=workspace.locator('[data-mid-primary-forecast]');assert.equal(await primary.count(),1);
    assert.equal(await primary.getAttribute('data-mid-primary-forecast'),horizon===7?'hourly':'ensemble');
    if(horizon===7)assert.equal(await primary.locator('.seven-day-curve-overview').count(),1,'Original 7d curve is initially present, including compact mode');
@@ -120,6 +135,7 @@ for(const theme of (legacyMatrix?[]:['light','dark'])){
  for(const summary of await page.locator('[data-mid-forecast-chart] > summary').all()){await summary.focus();await page.keyboard.press('Enter');}await page.waitForFunction(()=>document.querySelectorAll('[data-mid-forecast-chart] [data-horizon-signal]').length===5);
  await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;const elements=[...document.querySelectorAll('#root *')].filter(node=>[...node.childNodes].some(child=>child.nodeType===Node.TEXT_NODE&&child.textContent.trim()));const sizes=elements.map(node=>Number.parseFloat(getComputedStyle(node).fontSize));elements.forEach((node,index)=>node.style.setProperty('font-size',sizes[index]*2+'px','important'));},theme);
  const workspace=page.locator('[data-mid-recoding-forecast]');
+ await verifyDayAxes(workspace,7);
  const geometry=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));
  assert.ok(geometry.scroll<=geometry.width+1,`200% text/${theme}: page overflow ${geometry.scroll}`);
  for(const legend of await legendGeometry(workspace))assert.ok(legend.contained&&legend.scroll<=legend.width+1,'200% legend remains inside its surface: '+JSON.stringify(legend));

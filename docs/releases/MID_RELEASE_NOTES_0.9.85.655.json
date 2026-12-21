@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "version": "0.9.85.655",
+  "date": "2026-12-21",
+  "title": "Einheitliche Wetteransichten, Tageszeitachsen und schnellere Umfeld-Zeitschritte",
+  "external": [
+    "Aktuelle Wetterwerte und Ortsdetails folgen einer einheitlichen, responsiven Darstellung.",
+    "Fehlende Wetterwerte bleiben sichtbar unverfügbar; echte Nullwerte und ursprüngliche Quellen bleiben erhalten.",
+    "Pollenübersicht mit regionalem DWD-Quellenstatus, lesbarer Dreitagesmatrix und ausdrücklich gekennzeichneter MEZ/MESZ.",
+    "Tages-Skybars in 7- und 14-Tage-Ansichten erhalten eine grobe Zeitachse mit Lokal-/Z-Zeit und korrekten Positionen an Zeitumstellungstagen.",
+    "Bereits besuchte Umfeld-Zeitpunkte werden ohne erneute Rasterberechnung angezeigt; Originalbilder und Quellen bleiben unverändert."
+  ],
+  "internal": [
+    "Exakte Deltas des nativ vollständig qualifizierten Designheads53ac1765ab087df3cc8c1022e874cf54051ca916 und des Karten-Latenzdonorsfa09c17f5cc36fbaa517d6d89aaf3009e6f83d94 auf tatsächlich promovierter.654; vollständiger Stable-Baum einschließlich Karten-P0 erhalten.",
+    "Historische CSS-Regressionsverträge bleiben erhalten; gezielte Stilllegung nachgewiesener Altregeln und gemeinsame WeatherWorkspace-Komponente.",
+    "Keine Datenautoritäts-, Workflow-, Dependency- oder Budgetänderung.",
+    "Ungenutzte historische Skybar-Schienenregel entfernt; strikter historischer CSS-Vergleich bleibt über exakten Blob-Inversschritt erhalten.",
+    "Ungenutzte alte 7d-A/B/C-Komponente und 20.662 Byte zugehöriges CSS entfernt; verbleibende Unit-, Niederschlags- und Kontrastprüfungen auf den gemeinsamen ForecastWorkspace übertragen.",
+    "Begrenzte vorbereitete Umfeldbilder pro frisch gelesenem Katalog/Ort; unveränderte WMO-Pixelarithmetik und expliziter Retry auf frischem Katalog bei gleicher UTC. Kein spekulativer Download."
+  ],
+  "sourceOfTruth": [
+    "Tatsächliche Main=Stable.654 fc4e18a20cdc28ec8cb3fb8c2c042aa53add6be6/Tree29427736f0146bb3597ba282bbb2ca0ece89491c; Installer50821837159/1 SUCCESS, Katalog491360678 veröffentlicht2026-12-21T14:43:10Z. Neue kombinierte exakte Draft-/Source-/Produktionsabnahme erforderlich.",
+    "Browseremulation ersetzt keine physische Geräte-, VoiceOver- oder WidgetKit-Abnahme."
+  ]
+}

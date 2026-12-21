@@ -36,8 +36,9 @@ assert.match(worker,/fetchMosmixForecast\(lat,lon,elevation,country,refresh\)/,'
 assert.match(worker,/cf:refresh\?\{cacheEverything:false\}:\{cacheTtl:1200,cacheEverything:true\}/,'Worker umgeht bei Fresh-Reload den 20-Minuten-Upstream-Cache nicht.');
 assert.match(worker,/forceRefreshed:refresh/,'Worker diagnostiziert einen erzwungenen Refresh nicht.');
 
-assert.match(app,/className="current-analysis-trigger" label="Hyperlokale Analyse erklären"/,'Hyperlokaler Info-Trigger besitzt keine platzsparende Positionsklasse.');
-assert.match(css,/\.hero aside>span>\.current-analysis-trigger\{position:absolute;top:50%;right:9px;/,'Hyperlokaler Info-Button ist nicht rechts im bestehenden Kartenraum positioniert.');
+assert.match(app,/label="Hyperlokale Analyse erklären" touchTargetSize=\{44\}/,'Hyperlokaler Info-Trigger besitzt keine platzsparende Positionsklasse.');
+const workspace=await readFile('src/design-recoding/WeatherWorkspace.module.css','utf8');
+assert.ok(workspace.includes('[data-mid-current-source] :global(.event-app-info){min-width:44px;min-height:44px;flex-shrink:0}'),'Hyperlokaler Info-Button behält eigenen 44px-Raum im Quellenbereich.');
 
 const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw);
 assert.equal(pkg.version,baseline.releaseVersion,'Version und Baseline müssen übereinstimmen.');

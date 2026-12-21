@@ -221,7 +221,10 @@ for(const enabled of [false,true])for(const loading of [false,true])for(const un
  assert.equal(retryScope(enabled,loading,unavailable,hasImage,target),enabled&&!loading&&unavailable&&!hasImage?(Number.isFinite(target)?'frame':'catalogue'):undefined);
 }
 assert.ok(!cloudSource.includes('setRejected('),'Unclassified fetch failure must not start another time slot automatically');
-assert.ok(cloudSource.includes('JSON.stringify([catalogueKey,target,frameRetry])')&&cloudSource.includes('Math.floor(now/HOUR),catalogueRetry]'),'Explicit retry epochs are isolated by request scope');
+// An explicit frame retry must rediscover the current verified publication:
+// an older run's object can disappear while the selected UTC stays unchanged.
+assert.ok(cloudSource.includes('JSON.stringify([catalogueKey,target])')&&cloudSource.includes('Math.floor(now/HOUR),catalogueRetry]')&&cloudSource.includes('setCatalogueRetry(value=>value+1)')&&!cloudSource.includes('setFrameRetry'),'Explicit retry refreshes the catalogue epoch without replacing the selected original UTC');
+assert.ok(cloudSource.includes('useMemo(()=>createSurroundingsCloudImageCache(),[inventory,lat,lon])')&&cloudSource.includes('cached&&validPrevious(cached)'),'Prepared originals cannot cross a fresh catalogue, location or validity guard');
 assert.ok(component.includes('onClick={cloudForecast.retry??(')&&component.includes('cloudPendingText'),'Selected but unconfirmed time remains visible and explicitly retryable');
 const hour=3600000,firstHour=Math.floor(utcAt/hour)*hour;
 const hourly=Array.from({length:7},(_,i)=>firstHour+i*hour);

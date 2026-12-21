@@ -24,12 +24,14 @@ assert.ok(pollen.includes('primaryTypes=relevantTypes.slice(0,4)'),'Die erste De
 assert.ok(pollen.includes("detailTypes=showAll?sortedTypes:primaryTypes")&&pollen.includes('Alle 8 Pollenarten anzeigen'),'Alle acht Pollenarten dürfen erst in der expliziten zweiten Detailstufe erscheinen.');
 assert.ok(pollen.includes("'DWD · Produktstand':'DWD · Abruf'")&&pollen.includes('pollen-region'),'Region, Quelle und fachlicher Produkt-/Abrufstand müssen kompakt erhalten bleiben.');
 assert.ok(!pollen.includes('forecast-entry-head-pollen'),'Der alte mehrspaltige Forecast-Kopf darf die Pollendarstellung nicht mehr aufbrechen.');
-assert.ok(css.includes('grid-template-columns:minmax(0,1fr) auto auto'),'Der kompakte Kopf braucht eine kontrollierte Rasterhierarchie.');
+assert.ok(css.includes('grid-template-columns:auto auto minmax(0,1fr)'),'Die aktuelle Belastung braucht eine lesbare kontrollierte Rasterhierarchie.');
 assert.ok(css.includes('min-height:44px'),'Das Haupt-Disclosure muss mindestens 44 px hoch bleiben.');
 assert.ok(css.includes('.pollen-all-toggle{justify-self:start;min-height:44px'),'Auch die zweite Detailstufe braucht ein 44-px-Touchziel.');
 assert.ok(css.includes('grid-template-columns:minmax(76px,1.12fr) repeat(var(--pollen-days,3),minmax(0,1fr))'),'Die 3-Tage-Tabelle muss ohne künstliche 420-px-Mindestbreite in mobile Karten passen.');
 assert.ok(!css.includes('min-width:420px'),'Die mobile Pollenmatrix darf keine horizontale Mindestbreite erzwingen.');
 assert.ok(css.includes('scroll-margin-bottom:calc(5.5rem + env(safe-area-inset-bottom))'),'Geöffnete Pollendetails brauchen Abstand zur festen Bottom-Bar.');
+assert.ok(pollen.includes("timeZoneName:'short'")&&pollen.includes("timeZone:'Europe/Berlin'"),'DWD product timestamps must name their actual German product timezone');
+assert.ok(pollen.includes('className="pollen-detail" hidden={!expanded}')&&css.includes('.pollen-detail[hidden]{display:none}'),'The controlled details target remains present and genuinely hidden until requested');
 // Run the actual TypeScript severity and coverage helpers against DWD boundary codes.
 const start=pollen.indexOf('function pollenSeverity('),end=pollen.indexOf('function pollenLabel(');
 assert.ok(start>=0&&end>start,'Original pollen functions not found');
@@ -48,7 +50,7 @@ assert.equal(pollenHasMissing('2026-11-11',['Hasel','Erle'],map),true,'Missing e
 assert.equal(pollenHasMissing('2026-11-10',[],map),true,'Missing pollen inventory remains unknown');
 assert.ok(pollen.includes("todayHasMissing?'DWD-Angaben unvollständig':'keine Belastung'"));
 assert.ok(pollen.includes("forecastHasMissing?'Pollenangaben teilweise nicht verfügbar.'"));
-assert.ok(pollen.includes('pollenForecastDetailStatus(relevantTypes.length,primaryTypes.length,forecastHasMissing)'),'The visible 3-day header must retain the independent missing-data status');
+assert.ok(pollen.includes('pollenForecastDetailStatus(relevantTypes.length,detailTypes.length,forecastHasMissing)'),'The visible 3-day header must retain the independent missing-data status');
 const detailStart=pollen.indexOf('function pollenForecastDetailStatus('),detailEnd=pollen.indexOf('function pointInPolygon(',detailStart);
 assert.ok(detailStart>=0&&detailEnd>detailStart,'DWD detail status helper is missing');
 const detailSource=pollen.slice(detailStart,detailEnd)
@@ -62,7 +64,9 @@ for(const [relevant,shown,missing,expected] of [
  [1,1,false,'1 relevante Pollenart'],
  [3,3,true,'DWD-Angaben unvollständig · 3 relevante Pollenarten'],
  [5,4,true,'DWD-Angaben unvollständig · 5 relevant · 4 angezeigt'],
- [5,4,false,'5 relevant · 4 angezeigt']
+ [5,4,false,'5 relevant · 4 angezeigt'],
+ [6,8,true,'DWD-Angaben unvollständig · 6 relevante Pollenarten'],
+ [6,8,false,'6 relevante Pollenarten']
 ])assert.equal(detailStatus(relevant,shown,missing),expected,'DWD 3-day partial-coverage summary');
 
 assert.ok(pollen.includes("entry&&pollenSeverity(entry)>=0?<span"),'DWD -1 grid cell must not inherit green level 0');

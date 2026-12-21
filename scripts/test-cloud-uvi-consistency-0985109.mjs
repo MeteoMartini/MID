@@ -30,7 +30,7 @@ assert.ok(versionParts.length>=4&&versionParts.every(Number.isFinite)&&(versionP
 assert.match(conditions,/value<=3\?'Leicht bewölkt':value<=6\?'Wolkig':value===7\?'Stark bewölkt':'Bedeckt'/,'Aktueller Himmelszustand folgt nicht den DWD-Oktas 1–3/4–6/7/8.');
 assert.match(conditions,/code=value===0\?0:value<=3\?1:value<=6\?2:3/,'Aktuelles Trockenwetter-Piktogramm folgt nicht derselben Oktas-Klassifikation.');
 assert.match(app,/else if\(reconciledCurrentPrecip\.type==='none'&&currentWeatherCode>=0&&currentWeatherCode<=3&&Number\.isFinite\(currentSkyCloud\)\)\{const fallbackSky=skyConditionFromOktas\(cloudOktasValue\);currentWeatherCode=fallbackSky\.code;currentWeatherLabel=fallbackSky\.label\}/,'Best-Match-Trockenwetter wird nicht mit der sichtbaren Bewölkung abgeglichen.');
-assert.match(app,/cloudCompactDetail=skyConditionFromOktas\(cloudOktasValue\)\.label\.toLocaleLowerCase/,'Bewölkungskarte und Hauptzustand verwenden nicht dieselbe kanonische Klasse.');
+assert.match(app,/cloudCompactDetail=Number\.isFinite\(cloud\)\?skyConditionFromOktas\(cloudOktasValue\)\.label\.toLocaleLowerCase\('de-DE'\):'Bewölkung nicht verfügbar'/,'Bewölkungskarte und Hauptzustand verwenden nicht dieselbe kanonische Klasse.');
 
 assert.match(weather,/octas===0\?'Wolkenlos':octas<=3\?'Leicht bewölkt':octas<=6\?'Wolkig':octas===7\?'Stark bewölkt':'Bedeckt'/,'Direkte Oktas-Texte entsprechen nicht der DWD-Systematik.');
 assert.match(climate,/Wolkenlos · 0\/8/);
@@ -51,7 +51,6 @@ assert.ok(shortTerm.includes("weatherLabel:!Number.isFinite(shownPrecipitation)?
 assert.match(app,/mountainHourlyDryWeatherCode[\s\S]*cloud<6\.25[\s\S]*cloud<43\.75[\s\S]*cloud<81\.25/,'Bergwetter-Dry-Code verwendet noch alte Bewölkungsgrenzen.');
 assert.ok(app.includes("weather.type==='none'?dryWeatherLabel(weather.displayCode,mountainForecastHourlyValue(level,'cloud_cover',row.index))"));
 assert.ok(app.includes("parts.weather.type==='none'?dryWeatherLabel(parts.weather.displayCode,mountainForecastHourlyValue(level,'cloud_cover',parts.row.index))"));
-assert.ok(eventEngine.includes('dryWeatherLabel('));
 assert.ok(eventEngine.includes('dryWeatherLabel('));
 assert.ok(routeWeather.includes('dryWeatherLabel(displayCode,hour.cloud)'));
 assert.ok(waterWeather.includes('dryWeatherLabel(part.displayCode,cloud)'));

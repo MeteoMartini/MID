@@ -1,4 +1,4 @@
-import {localIsoToEpoch} from './timeDisplay';
+import {localIsoToEpoch,formatDisplayDateTime,readTimeDisplayMode,displayTimeLabel,displayTimeSuffix} from './timeDisplay';
 import {addForecastDays} from './forecastPeriods';
 export type DaySkybarTimedSample={epoch?:number};
 export type DaySkybarCalendarWindow={startEpoch:number;endEpoch:number};
@@ -60,4 +60,17 @@ export function daySkybarTimelinePositions(
     return epochs.map(epoch=>Number.isFinite(epoch)?left+clamp((epoch-start)/span,0,1)*trackWidth:NaN);
   }
   return samples.map((_,index)=>Number.isFinite(epochs[index])?left+(index/Math.max(1,samples.length))*trackWidth:NaN);
+}
+
+/** Six-hour civil-time guides on the same elapsed-time geometry as the daily skybar. */
+export function daySkybarTimeAxis(date:string,timeZone:string){
+ const window=daySkybarCalendarWindow(date,timeZone);
+ if(!window)return null;
+ const mode=readTimeDisplayMode(),span=window.endEpoch-window.startEpoch;
+ const ticks=[0,6,12,18,24].map(hour=>{
+  const epoch=hour===0?window.startEpoch:hour===24?window.endEpoch:localIsoToEpoch(`${date}T${String(hour).padStart(2,'0')}:00`,timeZone);
+  const label=mode==='local'?String(hour).padStart(2,'0'):formatDisplayDateTime(epoch,timeZone,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  return {epoch,label,position:1.5+(epoch-window.startEpoch)/span*97};
+ });
+ return {ticks,suffix:displayTimeSuffix(mode),label:`${displayTimeLabel(mode)}${mode==='local'?' · '+timeZone:''} · ${date} · Tagesende rechts`};
 }

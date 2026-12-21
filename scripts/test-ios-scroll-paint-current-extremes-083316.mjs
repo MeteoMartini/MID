@@ -31,7 +31,7 @@ for(const token of [
  "finalizationObservedTemperature=shortTermAnchor?.observed?.temperature?undefined:",
  'observedTemperature:finalizationObservedTemperature',
  'finalizedHours=useMemo',
- 'currentRange=currentDay?{min:Math.min(currentDay.min,temp),max:Math.max(currentDay.max,temp)}:null',
+ 'currentRange=currentDay?{min:Number.isFinite(currentDay.min)?Number.isFinite(temp)?Math.min(currentDay.min,temp):currentDay.min:Number.NaN,max:Number.isFinite(currentDay.max)?Number.isFinite(temp)?Math.max(currentDay.max,temp):currentDay.max:Number.NaN}:null',
  'Heutiger Temperaturbereich aus Vorhersage und aktuellem Wert'
 ])need('App-Einbindung',app,token);
 for(const token of [
