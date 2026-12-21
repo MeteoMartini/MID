@@ -14,6 +14,7 @@ MapLibreMap.prototype.fire=function(...args:Parameters<typeof originalFire>){
  return originalFire.apply(this,args);
 };
 import {createRoot} from 'react-dom/client';
+import {flushSync} from 'react-dom';
 import MapWorkspacePanel from '../../src/MapWorkspacePanel';
 import {MapTimelineRange} from '../../src/MapTimelineControls';
 import {useCloudWeatherMap,type CloudWeatherState} from '../../src/CloudSignificantWeather';
@@ -71,6 +72,32 @@ function CanonicalTimelineHarness(){
  </section>;
 }
 
+import {MidMapLibre,ImageQuadLayer,useMidMap} from '../../src/MapLibreCore';
+function CaptureImageQaMap(){const map=useMidMap();React.useEffect(()=>{if(map)(window as any).__qaMap=map},[map]);return null}
+/** Production image layer with an intentionally held network image. */
+function ImageDecodeDeadlineHarness(){
+ const [retry,setRetry]=React.useState(0);
+ const [events,setEvents]=React.useState<string[]>([]);
+ const url=retry?'/__qa-image-good.png':'/__qa-image-hold.png';
+ return <><MidMapLibre center={[50.82,7.14]} zoom={7} className="current-surroundings-map" navigationControl={false}>
+  <CaptureImageQaMap/><ImageQuadLayer key={retry} id="qa-held-image" url={url} bounds={[[50,6],[52,8]]}
+   onReady={()=>setEvents(old=>[...old,'ready:'+url])} onError={()=>setEvents(old=>[...old,'error:'+url])}/>
+ </MidMapLibre><output data-testid="qa-image-events">{JSON.stringify(events)}</output>
+ <button onClick={()=>setRetry(value=>value+1)}>Bild erneut laden</button></>;
+}
+/** Actual production component, with synchronous cleanup under test control. */
+function OperaCleanupHarness(){
+ const [mounted,setMounted]=React.useState(true);
+ (window as any).__qaOperaCleanup=(action:string)=>flushSync(()=>{
+  if(action==='unmount'){setMounted(false);return}
+  const label=action==='mode'?'Wolken + Wetter':'Wetterbilder erneut laden';
+  const button=Array.from(document.querySelectorAll('button')).find(node=>node.textContent?.trim()===label);
+  if(!button)throw Error('Missing cleanup action '+action);
+  button.click();
+ });
+ return mounted?<CurrentSurroundings lat={50.82} lon={7.14} timezone="Europe/Berlin" name="Niederkassel-Rheidt am Rhein" temperature={8} temperatureTime={now} onOpen={()=>{}}/>
+  :<button onClick={()=>setMounted(true)}>Umfeld erneut anzeigen</button>;
+}
 import '../../src/styles.css';
 import '../../src/midPresentation.css';
 document.documentElement.dataset.midDesign=new URLSearchParams(location.search).get('design')||'next';
@@ -78,6 +105,10 @@ document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)'
 const now=new Date(Math.floor(Date.now()/3600000)*3600000).toISOString();
 createRoot(document.getElementById('root')!).render(new URLSearchParams(location.search).has('canonical-selection-probe')
  ? <CanonicalTimelineHarness/>
+ : new URLSearchParams(location.search).has('opera-cleanup-probe')
+ ? <OperaCleanupHarness/>
+ : new URLSearchParams(location.search).has('image-decode-probe')
+ ? <ImageDecodeDeadlineHarness/>
  : new URLSearchParams(location.search).has('cloud-callback-probe')
  ? <CloudFrameCallbackHarness/>
  : new URLSearchParams(location.search).has('timeline-probe')

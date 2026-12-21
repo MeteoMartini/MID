@@ -1,3 +1,4 @@
+import {operaCleanupFixturePlugin,verifySurroundingsOperaCleanup} from './lib/surroundingsOperaCleanupFixture.mjs';
 import {synopticBrowserFixtureHours} from './lib/synopticBrowserFixtureHours.mjs';
 import {mapBrowserFixtureClockOffset,installMapBrowserFixtureClock} from './lib/mapBrowserFixtureClock.mjs';
 import {gzipSync,gunzipSync} from 'node:zlib';
@@ -30,7 +31,11 @@ if(seasonalDraftPilot&&(seasonalDraftKeys.length<1||seasonalDraftKeys.length>4||
 // The mandatory Source-Gate retains its pinned Chromium installation on ubuntu-24.04.
 if(process.env.GITHUB_ACTIONS==='true')execFileSync('node',[cli,'install','chromium'],{stdio:'inherit',timeout:240000});
 process.env.VITE_WORKER_SAME_ORIGIN_PATH='/__qa-worker';
-const server=await createServer({cacheDir:join(process.cwd(),'node_modules/.vite-mid-map-qa'),server:{host:'127.0.0.1',port:0,watch:null,hmr:false},plugins:[{name:'mid-real-map-qa',configureServer(vite){vite.middlewares.use('/__map-qa',async(req,res)=>{res.setHeader('Content-Type','text/html');res.end(await vite.transformIndexHtml('/__map-qa',`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:12px;font:14px system-ui;background:#edf2f5;color:#152b40}button,select,input{font:inherit}*{box-sizing:border-box}#root{max-width:1400px;margin:auto}</style></head><body><div id="root"></div><script type="module" src="/scripts/fixtures/unified-map-browser.tsx"></script></body></html>`))})}}]});await server.listen();
+// This controlled fixture must never fall through to a CI-configured production
+// worker after an intentionally held/failed local response. Product failover is
+// unchanged and is covered by its separate worker-client contracts.
+for(const key of ['VITE_METAR_PROXY_URL','VITE_ALERT_PROXY_URL','VITE_RADAR_PROXY_URL','VITE_WORKER_FALLBACK_URLS'])process.env[key]='';
+const server=await createServer({cacheDir:join(process.cwd(),'node_modules/.vite-mid-map-qa'),server:{host:'127.0.0.1',port:0,watch:null,hmr:false},plugins:[operaCleanupFixturePlugin(),{name:'mid-real-map-qa',configureServer(vite){vite.middlewares.use('/__map-qa',async(req,res)=>{res.setHeader('Content-Type','text/html');res.end(await vite.transformIndexHtml('/__map-qa',`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:12px;font:14px system-ui;background:#edf2f5;color:#152b40}button,select,input{font:inherit}*{box-sizing:border-box}#root{max-width:1400px;margin:auto}</style></head><body><div id="root"></div><script type="module" src="/scripts/fixtures/unified-map-browser.tsx"></script></body></html>`))})}}]});await server.listen();
 const address=server.httpServer.address(),base=`http://127.0.0.1:${address.port}`;
 const launchBrowser=()=>pw.chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:seasonalDraftPilot?{channel:'chrome'}:{}),headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 let browser=await launchBrowser();
@@ -731,6 +736,34 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
  await page.getByLabel('Parameter-Layer').selectOption('observed');await page.waitForFunction(()=>document.querySelector('.unified-layer-status')?.textContent.includes('RADOLAN'));assert.equal(await page.getByLabel('Modell für Parameter').inputValue(),'radolan');
  assert.ok(await page.evaluate(()=>window.__qaRasterEncodes>0),'Native filled rasters were actually generated');assert.equal(await page.evaluate(()=>window.__qaDataImageFetches),0,'Native image decode avoids fetch before navigation resets the counter');
  await page.getByLabel('Modell-Deckkraft').fill('43');await measuredReload();await page.waitForFunction(()=>document.querySelector('.unified-layer-status')?.textContent.includes('RADOLAN'));assert.equal(await page.getByLabel('Modell-Deckkraft').inputValue(),'43','Immediate reload preserves layer settings');
+ // One existing case on the measured spare shard covers the actual product
+ // subtree, source acknowledgement and camera across native restoration.
+ if(width===844&&theme==='light'&&design==='classic'){
+  await page.waitForFunction(()=>window.__qaMap?.loaded()&&window.__qaMap.getStyle().layers.some(l=>l.id.startsWith('unified-model-field')));
+  await page.evaluate(()=>window.__qaMap.jumpTo({center:[8.4,50.7],zoom:6.25,bearing:5,pitch:10}));
+  const camera=await page.evaluate(()=>{const m=window.__qaMap;return[m.getCenter().toArray(),m.getZoom(),m.getBearing(),m.getPitch()]}),label=await page.locator('.unified-layer-status').innerText();
+  // Bind any native restore failure to the actual phase, events and source state.
+  // This is observation only: the existing deadline and success predicate stay exact.
+  await page.evaluate(()=>{window.__qaRestoreEvents=[];for(const type of ['webglcontextlost','webglcontextrestored','style.load','error'])window.__qaMap.on(type,event=>{window.__qaRestoreEvents.push({type,message:event.error?.message??null});if(window.__qaRestoreEvents.length>40)window.__qaRestoreEvents.shift()})});
+  for(const kind of ['context','worker']){
+   console.log(`Map restore start · ${width}px ${theme} ${design} · ${kind}`);
+   if(kind==='context'){
+    await page.evaluate(()=>{window.__qaLoss=window.__qaMap.getCanvas().getContext('webgl2').getExtension('WEBGL_lose_context');if(!window.__qaLoss)throw Error('Real context loss unavailable');window.__qaLoss.loseContext()});
+    await page.locator('.map-availability-error').waitFor();await page.evaluate(()=>window.__qaLoss.restoreContext());
+   }else await page.evaluate(async()=>{const pool=window.__qaMap.style.dispatcher.workerPool;if(typeof pool?.restart!=='function')throw Error('Actual pool restart unavailable');await pool.restart()});
+   try{
+    await page.waitForFunction(()=>!document.querySelector('.map-availability-error')&&window.__qaMap.loaded()&&window.__qaMap.getStyle().layers.some(l=>l.id.startsWith('unified-model-field')));
+   }catch(error){
+    const state=await page.evaluate(()=>{const map=window.__qaMap,style=map.getStyle();return {events:window.__qaRestoreEvents,loaded:map.loaded(),styleLoaded:map.isStyleLoaded(),layers:style?.layers?.map(layer=>layer.id),sources:Object.keys(style?.sources??{}).map(id=>({id,loaded:map.isSourceLoaded(id)})),error:document.querySelector('.map-availability-error')?.textContent,status:document.querySelector('.unified-layer-status')?.textContent}}).catch(diagnosticError=>({diagnosticError:String(diagnosticError)}));
+    console.error('Map restore failure',JSON.stringify({width,theme,design,kind,state}));
+    throw error;
+   }
+   console.log(`Map restore passed · ${width}px ${theme} ${design} · ${kind}`);
+   assert.equal(await page.locator('.unified-layer-status').innerText(),label,'Recovery preserves the actual selected source/time status');
+   assert.deepEqual(await page.evaluate(()=>{const m=window.__qaMap;return[m.getCenter().toArray(),m.getZoom(),m.getBearing(),m.getPitch()]}),camera,'Recovery preserves the actual user camera');
+   assert.equal(await page.locator('.maplibregl-canvas').count(),1);
+  }
+ }
  await page.getByRole('button',{name:'Modell / Messraster'}).click();await measuredReload();await page.getByRole('button',{name:'Modell / Messraster'}).waitFor();assert.equal(await page.getByRole('button',{name:'Modell / Messraster'}).getAttribute('aria-pressed'),'false');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'No page overflow');assert.equal(await page.evaluate(()=>window.__qaDataImageFetches),0,'Decoded native images never cause a fetch that can race layer removal');assert.deepEqual(errors,[],'No browser runtime errors');assert.ok(!requests.some(u=>/mode=model-contours|mode=synoptic-analysis/.test(u)),'No obsolete synoptic/map fetch');assert.ok(!requests.some(u=>/https?:\/\/[^/]*rainviewer\.com/.test(u)),'RainViewer fallback must use the existing worker proxy, not external browser requests');
  omitIcon=true;await page.evaluate(()=>{const key='mid:unified-map:v1',d=JSON.parse(localStorage.getItem(key));localStorage.setItem(key,JSON.stringify({...d,enabled:true,parameter:'synoptic',modelId:'icon'}))});await measuredReload();await page.getByLabel('Modell für Parameter').waitFor();await page.waitForFunction(()=>document.querySelector('.unified-layer-status')?.textContent.includes('nicht verfügbar'));assert.equal(await page.getByLabel('Modell für Parameter').inputValue(),'icon');assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('mid:unified-map:v1')).modelId),'icon','Unavailable model preference survives reopen');
@@ -759,55 +792,157 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
    perfRows.push({width,theme,design,caseKind:profileMemory?'isolated-memory-cycles':'functional-matrix',memoryProfile,readyMs:readyMs===null?null:Math.round(readyMs*100)/100,...summarizePhases(perfPhases)});
   }cases++;console.log(`Map case ${cases}: ${width}px ${theme} ${design} passed · ${((performance.now()-caseStarted)/1000).toFixed(1)} s`);await context.close();
 }
-async function verifySurroundings(width,theme){
- const context=await browser.newContext({viewport:{width,height:780},colorScheme:theme});
+async function verifyImageDecodeDeadline(){
+ const context=await browser.newContext({viewport:{width:390,height:844}});
+ try{
+  const page=await context.newPage();let held;
+  await page.addInitScript(()=>{
+   window.__qaDecodedImages=[];
+   window.Image=new Proxy(window.Image,{construct(target,args){const image=Reflect.construct(target,args);image.addEventListener('load',()=>window.__qaDecodedImages.push(image.src));return image}});
+  });
+  await page.route('**/__qa-image-hold.png',route=>{held=route});
+  await page.route('**/__qa-image-good.png',route=>route.fulfill({body:png,contentType:'image/png'}));
+  await page.goto(base+'/__map-qa?image-decode-probe');
+  await page.waitForFunction(()=>document.querySelector('[data-testid="qa-image-events"]')?.textContent?.includes('error:/__qa-image-hold.png'),null,{timeout:25000});
+  assert.ok(held,'The actual image request was held before decode');
+  const events=()=>page.getByTestId('qa-image-events').textContent();
+  const before=await events();assert.doesNotMatch(before,/ready:/,'No success without a decoded and painted image');
+  await held.fulfill({body:png,contentType:'image/png'});
+  await page.waitForFunction(()=>window.__qaDecodedImages.some(url=>url.endsWith('/__qa-image-hold.png')));
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  assert.equal(await events(),before,'A late image after timeout cannot restore a rejected validity');
+  assert.equal(await page.evaluate(()=>window.__qaMap.getStyle().layers.some(layer=>layer.id.startsWith('qa-held-image-'))),false,'Rejected late image never installs a layer');
+  await page.getByRole('button',{name:'Bild erneut laden',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('[data-testid="qa-image-events"]')?.textContent?.includes('ready:/__qa-image-good.png'),null,{timeout:15000});
+  assert.equal(await page.evaluate(()=>window.__qaMap.getStyle().layers.some(layer=>layer.id.startsWith('qa-held-image-'))),true,'Explicit retry paints the new image through the real renderer');
+  console.log('Image decode deadline: held network, late response rejection and explicit retry passed');
+ }finally{await context.close()}
+}
+
+async function verifySurroundings(width,theme,height=780){
+ const context=await browser.newContext({viewport:{width,height},colorScheme:theme});
  try{
   const page=await context.newPage();
   const now=Date.now(),observed=new Date(now-5*60000).toISOString(),future=new Date(now+15*60000).toISOString();
-  const errors=[],requests=[];
+  const errors=[],requests=[],aborted=[];let holdRadarCatalogue=false,heldRadarCatalogue;
   page.on('pageerror',error=>errors.push(error.message));
+  page.on('requestfailed',request=>aborted.push(request.url()));
   page.on('request',request=>{if(request.url().includes('__qa-worker'))requests.push(request.url().slice(0,450))});
   await page.route('**/__qa-worker?**',async route=>{
    const url=new URL(route.request().url()),mode=url.searchParams.get('mode');
+   if(mode==='composite-times'&&holdRadarCatalogue){heldRadarCatalogue=route;return}
    if(mode==='composite-times')return route.fulfill({json:{dwdRadar:[observed],dwdRadarNowcast:[future]}});
    if(mode==='composite-wms')return route.fulfill({body:png,contentType:'image/png'});
    return route.fulfill({json:{error:'Unavailable in surroundings fixture'}});
   });
+  // A sparse, hash-bound original inventory: the intermediate hour is absent.
+  // Use real existing field bytes, not a forged temperature-only image.
+  const rucOnly=width===390&&theme==='dark';
+  const firstHour=Math.floor(now/hour)*hour,validTimes=rucOnly?Array.from({length:7},(_,i)=>firstHour+i*hour):[firstHour,firstHour+2*hour,firstHour+6*hour];
+  const d2=synopticModels['icon-d2'];
+  const originalRefs=(rucOnly?rucCompositeFrames:d2.cloudWeatherFrames).filter(ref=>validTimes.includes(Date.parse(ref.time)));
+  assert.equal(originalRefs.length,rucOnly?7:3,'Fixture must contain current hour, +02 and +06 original cloud/WW fields');
+  const sparseIndex=Buffer.from(JSON.stringify({schema:'mid.synoptic.fields.v1',models:rucOnly?{gfs:synopticModels.gfs}:{
+   'icon-d2':{...d2,frames:d2.frames.map(({cloudWeather,...ref})=>ref),cloudWeatherFrames:originalRefs}
+  }}));
+  const sparseKey=`runs/qa__synoptic_${createHash('sha256').update(sparseIndex).digest('hex').slice(0,16)}/synoptic-fields/index.json`;
+  const cloudReads=[];
+  // Hold wall-clock validity fixed within this profile; timers/RAF still run.
+  await page.clock.setFixedTime(new Date(now));
+  let noCloudCatalogue=false,failSelectedCloudFrame=false;
+  await page.route('**/ruc/**',async route=>{
+   const url=new URL(route.request().url()),path=url.pathname;
+   if(path==='/ruc/latest.json')return noCloudCatalogue?route.fulfill({status:404,body:'No catalogue'}):route.fulfill({json:{schema:'mid.dwd.ruc.grid.v2',run,synopticFields:{key:sparseKey},...(rucOnly?{rucSynopticFields:{key:rucCompositeKey,bytes:rucCompositeIndex.length,sha256:createHash('sha256').update(rucCompositeIndex).digest('hex')}}:{})}});
+   if(!noCloudCatalogue&&path==='/ruc/'+sparseKey)return route.fulfill({body:sparseIndex,contentType:'application/json'});
+   if(!noCloudCatalogue&&rucOnly&&path==='/ruc/'+rucCompositeKey)return route.fulfill({body:rucCompositeIndex,contentType:'application/json'});
+   const file=path.split('/').at(-1);
+   if(!noCloudCatalogue&&path.startsWith('/ruc/'+(rucOnly?rucCompositeKey:sparseKey).slice(0,-10))&&originalRefs.some(ref=>ref.file===file)){
+    cloudReads.push(file);
+    if(failSelectedCloudFrame&&file===originalRefs[1].file)return route.fulfill({status:503,body:'Temporary original fetch failure'});
+    return route.fulfill({body:synopticObjects.get(file),contentType:'application/octet-stream'});
+   }
+   return route.fulfill({status:404,body:'No original'});
+  });
   await page.goto(base+'/__map-qa?surroundings');
-  // v.480: the SHA-validated clouds/SigWx view starts without expensive radar.
-  // This fixture intentionally lacks a real cloud original: NoData is correct.
+  // The SHA-validated clouds/SigWx view starts without expensive radar.
   const cloudMode=page.getByRole('button',{name:'Wolken + Wetter',exact:true});
   await cloudMode.waitFor({timeout:30000});
+  const workerCandidates=await page.evaluate(async()=>{const {workerBaseCandidates}=await import('/src/workerClient.ts');return Object.fromEntries(['general','metar','alerts','radar','meteogram'].map(purpose=>[purpose,workerBaseCandidates(purpose)]))});
+  for(const [purpose,candidates] of Object.entries(workerCandidates))assert.deepEqual(candidates,[base+'/__qa-worker'],purpose+': isolated fixture must have exactly its own worker, without production fallback');
   assert.equal(await cloudMode.getAttribute('aria-pressed'),'true','The initial surroundings mode is verified cloud weather');
   await page.locator('.current-surroundings-maplibre canvas').first().waitFor({timeout:30000});
   await page.locator('.current-surroundings-center-dot').waitFor({timeout:30000});
   assert.equal(requests.some(value=>new URL(value).searchParams.get('mode')==='composite-times'),false,'No eager DWD radar on initial cloud preview');
-  // .481: real mobile cloud scrubber, source-time truthful even when original data unavailable.
   const cloudTimeline=page.locator('.current-surroundings-cloud-timeline'),quarter=cloudTimeline.locator('input[type="range"]');
   await quarter.waitFor();
-  assert.equal(await quarter.inputValue(),'0','Cloud starts at the current time');
-  const cloudPrev=page.getByRole('button',{name:'Wolkenprognose 15 Minuten zurück',exact:true});
-  const cloudNext=page.getByRole('button',{name:'Wolkenprognose 15 Minuten vor',exact:true});
-  assert.equal(await cloudPrev.isDisabled(),true);
-  // UTC validity slots are 15 min apart, but the truthful relative readout is
-  // measured from the actual wall-clock now, not the last completed quarter-hour.
-  for(let step=1;step<=9;step++){
-   await cloudNext.click();
-   assert.equal(await quarter.inputValue(),String(step),'Each click advances exactly one 15-minute model-validity slot');
-   const readoutText=await cloudTimeline.locator('output').innerText();
-   const relative=readoutText.match(/\bin (\d+) min\b/);
-   assert.ok(relative,'The single visible time readout must contain a real relative time');
-   const remaining=Number(relative[1]);
-   assert.ok(remaining>(step-1)*15&&remaining<=step*15,
-    'Relative minutes must be consistent with a UTC quarter-hour target and the elapsed fraction of the current slot');
-   assert.match(readoutText,/\d{2}\.\d{2}\./,'The same readout must show its absolute date');
-   assert.ok((await quarter.getAttribute('aria-label'))?.includes('in '+remaining+' Minuten'),
-    'Range accessibility label must agree with the visible relative minutes');
+  const cloudPrev=page.getByRole('button',{name:'Wolkenprognose vorheriger Originaltermin',exact:true});
+  const cloudNext=page.getByRole('button',{name:'Wolkenprognose nächster Originaltermin',exact:true});
+  const timeFormat=new Intl.DateTimeFormat('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'});
+  // Inspect the actual MapLibre paint state. The same canonical palette is
+  // used by both view sizes; mode/time changes must not recreate its source.
+  async function waitBasemap(_cloud){
+   const expected=theme==='dark'?{land:'#26343f',landcover:'#263842',water:'#132a39',opacity:.7}:{land:'#e9eef0',landcover:'#e9eef0',water:'#c9e1ec',opacity:.7};
+   await page.waitForFunction(expected=>{
+    const map=window.__qaMap;
+    if(!map?.getLayer('unified-vector-base-land')||!map.getLayer('unified-vector-base-water'))return false;
+    return map.getPaintProperty('mid-map-background','background-color')===expected.land&&
+     map.getPaintProperty('unified-vector-base-land','fill-color')===expected.landcover&&
+     map.getPaintProperty('unified-vector-base-land','fill-opacity')===expected.opacity&&
+     map.getPaintProperty('unified-vector-base-water','fill-color')===expected.water&&
+     map.getStyle().layers.filter(layer=>layer.id==='unified-vector-base-land'||layer.id==='unified-vector-base-water').length===2;
+   },expected,{timeout:15000});
   }
-  assert.equal(await cloudNext.isDisabled(),true,'The cloud forecast must stop at the ninth step, which guarantees at least +120 min');
+  await waitBasemap(true);
+  await page.evaluate(()=>{window.__qaCompactBasemap=window.__qaMap.getSource('unified-vector-base-source');window.__qaCompactMap=window.__qaMap});
+  async function sameBasemap(){
+   assert.equal(await page.evaluate(()=>window.__qaMap===window.__qaCompactMap&&window.__qaMap.getSource('unified-vector-base-source')===window.__qaCompactBasemap),true,'No new map or vector source for mode or forecast change');
+  }
+  async function waitOriginal(index){
+   const stamp=timeFormat.format(validTimes[index]);
+   await page.waitForFunction(({stamp,index})=>{
+    const row=document.querySelector('.current-surroundings-cloud-timeline');
+    return row?.querySelector('input[type="range"]')?.value===String(index)&&
+     row.querySelector('output')?.textContent?.includes(stamp)&&
+     document.querySelector('.current-surroundings-data-status')?.textContent?.includes('Gültig '+stamp);
+   },{stamp,index},{timeout:30000});
+   assert.equal(await quarter.inputValue(),String(index),'Slider position is a real available original');
+   const visible=await cloudTimeline.locator('output').innerText();
+   const remaining=Math.round((validTimes[index]-now)/60000);
+   const label=remaining<0?'vor '+Math.abs(remaining)+' min':remaining>0?'in '+remaining+' min':'Jetzt';
+   assert.ok(visible.includes(label),'Relative minutes follow the exact source time, including the last full hour');
+   assert.ok((await quarter.getAttribute('aria-valuetext'))?.includes(stamp),'Accessible value agrees with the actual image validity');
+   assert.ok((await quarter.getAttribute('aria-label'))?.includes(stamp),'Accessible label agrees with the actual image validity');
+  }
+  await waitOriginal(0);
+  if(rucOnly)assert.match(await page.locator('.current-surroundings-data-status').innerText(),/DWD ICON-D2-RUC/,'Separate RUC originals render with GFS-only legacy inventory');
+  assert.equal(await quarter.getAttribute('max'),String(validTimes.length-1),'Missing hours must not create selectable positions');
+  assert.equal(await cloudPrev.isDisabled(),true);
+  assert.deepEqual([...new Set(cloudReads)],[originalRefs[0].file],'Do not eagerly load other model frames');
+  if(width===390&&theme==='dark')failSelectedCloudFrame=true;
+  await cloudNext.click();
+  if(failSelectedCloudFrame){
+   const retry=page.getByRole('button',{name:'Erneut versuchen',exact:true});
+   await retry.waitFor({timeout:30000});
+   assert.equal(await quarter.inputValue(),'1','Transient failure cannot silently change selected time');
+   assert.ok((await quarter.getAttribute('aria-valuetext'))?.includes(timeFormat.format(validTimes[1])),'Failed selection retains its absolute requested validity');
+   assert.ok((await quarter.getAttribute('aria-valuetext'))?.includes('Originaltermin nicht bestätigt'));
+   assert.ok(!cloudReads.includes(originalRefs[2].file),'No automatic cascade into the next advertised hour');
+   assert.ok(await retry.evaluate(node=>node.getBoundingClientRect().height>=44),'Retry remains touch accessible');
+   failSelectedCloudFrame=false;
+   await retry.click();
+  }
+  await waitOriginal(1);
+  assert.deepEqual([...new Set(cloudReads)].sort(),originalRefs.slice(0,2).map(ref=>ref.file).sort(),'Do not eagerly load the +06 original');
+  const last=validTimes.length-1;
+  await quarter.fill(String(last));
+  await waitOriginal(last);
+  assert.equal(await cloudNext.isDisabled(),true,'Stop at the +06 original, not an invented 15-minute slot');
+  assert.deepEqual([...new Set(cloudReads)].sort(),[originalRefs[0],originalRefs[1],originalRefs.at(-1)].map(ref=>ref.file).sort(),'Only the three selected original files were requested');
+  await page.getByRole('button',{name:'Karte öffnen',exact:true}).click();
+  assert.equal(await page.evaluate(()=>JSON.parse(document.body.dataset.surroundingsHandoff).time),validTimes.at(-1),'Full map handoff uses actually painted +06 validity');
   const readout=cloudTimeline.locator('output');
   assert.equal(await readout.isVisible(),true);
-  assert.match(await readout.innerText(),/\d{2}\.\d{2}\./,'The same time band shows the absolute date');
+  assert.match(await readout.innerText(),/\d{2}\.\d{2}\./,'Time band shows the absolute date');
   const bounds=await cloudTimeline.evaluate(el=>({
    buttons:[...el.querySelectorAll('button')].map(node=>node.getBoundingClientRect().height),
    range:el.querySelector('input[type="range"]')?.getBoundingClientRect().height,
@@ -815,13 +950,75 @@ async function verifySurroundings(width,theme){
   }));
   assert.ok(bounds.buttons.every(v=>v>=44)&&bounds.range>=44,'Minimum 44px touch targets');
   assert.equal(bounds.overflow,false,'No mobile time scrubber overflow');
+  await quarter.fill('1');
+  await waitOriginal(1);
   await cloudPrev.click();
-  assert.equal(await quarter.inputValue(),'8','Backwards is exactly one 15-min validity step');
+  await waitOriginal(0);
+  await quarter.fill(String(last));
+  await waitOriginal(last);
   await quarter.fill('0');
-  assert.equal(await quarter.inputValue(),'0','Slider returns to live');
+  await waitOriginal(0);
+  await waitBasemap(true);
+  await sameBasemap();
+  // One independent negative real-browser profile; the full matrix above
+  // covers genuine originals and the sparse selector on all viewports/themes.
+  if(width===390&&theme==='dark'){
+   noCloudCatalogue=true;
+   await page.reload({waitUntil:'domcontentloaded'});
+   await page.waitForFunction(()=>document.querySelector('.current-surroundings-cloud-timeline output')?.textContent?.includes('Keine verfügbaren Originaltermine'),null,{timeout:30000});
+   assert.equal(await quarter.isDisabled(),true);
+   assert.equal(await cloudPrev.isDisabled(),true);
+   assert.equal(await cloudNext.isDisabled(),true);
+   assert.equal(await page.locator('.current-surroundings-city-marker').count(),0,'No temperature-only frame is shown');
+   assert.ok(!(await page.locator('.current-surroundings-center-dot').innerText()).includes('°'),'No stale current site temperature on a missing cloud frame');
+   await waitBasemap(true);
+   // Geography is allowed while NoData is explicit; it must never be treated
+   // as an admitted weather raster.
+   assert.equal(await page.evaluate(()=>window.__qaMap.getStyle().layers.some(l=>l.id.startsWith('surroundings-model-cloud-weather-'))),false);
+   noCloudCatalogue=false;
+   await page.evaluate(()=>{window.__qaCompactBasemap=window.__qaMap.getSource('unified-vector-base-source');window.__qaCompactMap=window.__qaMap});
+  }
+  if(rucOnly){
+   // A GPU loss must invalidate the visible validity immediately; recovery
+   // remounts the real image layer and acknowledges that same selected original.
+   await page.evaluate(()=>{const gl=window.__qaMap.painter.context.gl;window.__qaLostContext=gl.getExtension('WEBGL_lose_context');window.__qaLostContext.loseContext()});
+   await page.waitForFunction(()=>document.querySelector('.current-surroundings-data-status')?.textContent?.includes('Karte nicht darstellbar'));
+   assert.ok(!(await cloudTimeline.locator('output').innerText()).includes('in '),'No confirmed relative validity while renderer is lost');
+   assert.equal(await page.locator('.current-surroundings-sources').textContent().then(value=>value.includes('Bild gültig')),false,'No ready source provenance after context loss');
+   await page.evaluate(()=>window.__qaLostContext.restoreContext());
+   // The preceding NoData test still has no catalogue; choose cloud again only
+   // after explicit retry to independently re-admit the restored source.
+   await page.getByRole('button',{name:'Erneut versuchen',exact:true}).click();
+   await waitOriginal(0);
+   assert.equal(await page.evaluate(()=>window.__qaMap===window.__qaCompactMap),true,'Context recovery preserves the actual MapLibre map');
+   assert.equal(await page.evaluate(()=>window.__qaMap.getSource('unified-vector-base-source')===window.__qaCompactBasemap),false,'Context recovery intentionally remounts the registered source');
+   await page.evaluate(()=>{window.__qaCompactBasemap=window.__qaMap.getSource('unified-vector-base-source')});
+  }
   assert.equal(requests.some(v=>new URL(v).searchParams.get('mode')==='composite-times'),false,'No eager radar network even while browsing future cloud frames');
+  if(rucOnly)holdRadarCatalogue=true;
   await page.getByRole('button',{name:'Radar / Satellit',exact:true}).click();
+  if(rucOnly){
+   const retry=page.getByRole('button',{name:'Wetterbilder erneut laden',exact:true});
+   await retry.waitFor({timeout:24000});
+   assert.ok(heldRadarCatalogue,'Real radar catalogue request was held');
+   await page.waitForFunction(()=>document.querySelector('.current-surroundings-data-status')?.textContent?.includes('Radarbild nicht verfügbar'));
+   assert.ok(aborted.some(url=>new URL(url).searchParams.get('mode')==='composite-times'),'Timed out catalogue transport is cancelled');
+   // The existing 10s reader deadline must not kill the caller's periodic /
+   // foreground observer. Resume without pressing retry, then independently
+   // verify explicit retry after a second failed refresh with retained data.
+   holdRadarCatalogue=false;
+   await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+   await page.getByRole('status').filter({hasText:'DWD-Radar · Beobachtung'}).waitFor({timeout:15000});
+   holdRadarCatalogue=true;heldRadarCatalogue=undefined;
+   await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+   await retry.waitFor({timeout:24000});
+   assert.ok(heldRadarCatalogue,'A later automatic refresh still reaches transport');
+   holdRadarCatalogue=false;await retry.click();
+  }
+
   assert.equal(await page.getByRole('button',{name:'Radar / Satellit',exact:true}).getAttribute('aria-pressed'),'true','Explicit radar selection activated');
+  await waitBasemap(false);
+  await sameBasemap();
   const radarObserved=page.getByRole('status').filter({hasText:'DWD-Radar · Beobachtung'});
   try{await radarObserved.waitFor({timeout:60000})}catch(error){
    const state=await page.evaluate(()=>({
@@ -873,7 +1070,18 @@ async function verifySurroundings(width,theme){
   assert.equal(await radarRange.inputValue(),'0');
   await page.getByRole('button',{name:'Jetzt',exact:true}).click();
   assert.deepEqual(errors,[]);
-  console.log(`Surroundings: ${width}px ${theme} passed`);
+  if(width===320&&theme==='light'){
+   await cloudMode.click();await waitOriginal(0);
+   await quarter.focus();await quarter.press('End');await waitOriginal(validTimes.length-1);
+   await quarter.press('Home');await waitOriginal(0);
+   await page.evaluate(()=>{
+    const nodes=[...document.querySelectorAll('.current-surroundings,.current-surroundings *')];
+    const sizes=nodes.map(node=>parseFloat(getComputedStyle(node).fontSize)*2);
+    nodes.forEach((node,i)=>node.style.fontSize=sizes[i]+'px');
+   });
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'Synthetic doubled text remains within 320px layout');
+  }
+  console.log(`Surroundings: ${width}x${height}px ${theme} passed`);
  }finally{await context.close()}
 }
 
@@ -979,7 +1187,7 @@ async function verifyCanonicalTimelineSelection(){
 }
 const focusedCases=process.env.GITHUB_ACTIONS!=='true'&&process.env.MID_MAP_QA_FOCUSED==='1'?[320,390,430,1024,1440].flatMap(width=>['light','dark'].map(theme=>({width,theme,design:'next'}))):null;
 const assignedCases=seasonalDraftPilot?seasonalDraftKeys.map(key=>seasonalDraftAllowed.get(key)):focusedCases??mapBrowserCases(process.env.MID_MAP_QA_SHARD);
-try{await verifyCanonicalTimelineSelection();await verifyHomeEndControlledSeek();await verifyCloudFrameCallbacks();for(const {width,theme} of mapBrowserSurroundingsCases(assignedCases))await verifySurroundings(width,theme);for(const width of [...new Set(assignedCases.map(row=>row.width))]){const variants=assignedCases.filter(row=>row.width===width),concurrency=mapBrowserCaseConcurrency(width);/* Bound synthetic MapLibre software-GPU contention; all cases and all assertions remain mandatory. */for(let offset=0;offset<variants.length;offset+=concurrency){await freshBrowserBatch();const results=await Promise.allSettled(variants.slice(offset,offset+concurrency).map(({theme,design})=>verifyCase(width,theme,design)));for(const result of results)if(result.status==='rejected')throw result.reason;}}assert.equal(cases,assignedCases.length,'Complete assigned viewport/theme/design coverage');if(perfEnabled&&mapBrowserMemoryProbe(process.env.MID_MAP_QA_SHARD)){await freshBrowserBatch();await verifyCase(390,'light','next',true);}if(perfRows.length){
+try{await verifySurroundingsOperaCleanup(browser,base);await verifyImageDecodeDeadline();await verifyCanonicalTimelineSelection();await verifyHomeEndControlledSeek();await verifyCloudFrameCallbacks();for(const {width,theme} of mapBrowserSurroundingsCases(assignedCases))await verifySurroundings(width,theme);for(const width of [...new Set(assignedCases.map(row=>row.width))]){const variants=assignedCases.filter(row=>row.width===width),concurrency=mapBrowserCaseConcurrency(width);/* Bound synthetic MapLibre software-GPU contention; all cases and all assertions remain mandatory. */for(let offset=0;offset<variants.length;offset+=concurrency){await freshBrowserBatch();const results=await Promise.allSettled(variants.slice(offset,offset+concurrency).map(({theme,design})=>verifyCase(width,theme,design)));for(const result of results)if(result.status==='rejected')throw result.reason;}}assert.equal(cases,assignedCases.length,'Complete assigned viewport/theme/design coverage');if(perfEnabled&&mapBrowserMemoryProbe(process.env.MID_MAP_QA_SHARD)){await freshBrowserBatch();await verifyCase(390,'light','next',true);}if(perfRows.length){
  const rows=perfRows.sort((a,b)=>a.width-b.width||a.theme.localeCompare(b.theme)||a.design.localeCompare(b.design));
  const report={schema:'mid.map.runtime.fixture.v2',version:JSON.parse(readFileSync(new URL('../package.json',import.meta.url))).version,commit:process.env.GITHUB_SHA||null,shard:process.env.MID_MAP_QA_SHARD||'all',kind:'synthetic-Vite-MapLibre-fixture-not-user-CWV',cases:rows};
  const serialized=JSON.stringify(report),safeShard=String(report.shard).replace(/[^A-Za-z0-9_-]/g,'_');

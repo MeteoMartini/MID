@@ -23,7 +23,11 @@ export function mapBrowserCases(shard=''){
   if(row.width===390&&row.theme==='dark')return 2;
   if(row.width===1024)return row.theme==='dark'?3:row.design==='classic'?1:2;
   if(row.width===412&&row.theme==='dark')return 1;
-  if(row.width===1440)return row.theme==='dark'?2:row.design==='classic'?1:3;
+  // Source50791328781/1: 2/3 hits780s at1440/dark/classic;
+  // 1/3 finishes in450.6s including its unchanged20-cycle probe.
+  // Transfer only this complete case to1/3: allocation9/8/7.
+  // Projection only; fresh complete original CI must qualify both groups.
+  if(row.width===1440)return row.theme==='dark'?(row.design==='classic'?1:2):row.design==='classic'?1:3;
   return MAP_BROWSER_WIDTHS.indexOf(row.width)%3+1;
  };
  return cases.filter(row=>caseGroup(row)===group);
@@ -56,6 +60,6 @@ export function mapBrowserSurroundingsCases(cases){
  return cases.filter(row=>row.design==='next'&&row.width<1024);
 }
 
-// 20 Dec2026:8/9/7 complete cases; no extra shard, setup or browser run.
+// 21 Dec2026:9/8/7 complete cases; no extra shard, setup or browser run.
 // Allocation follows current same-run timings, not historical case counts.
 // Native requalification and comparable timings are required for a net gain.

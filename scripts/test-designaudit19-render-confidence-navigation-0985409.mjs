@@ -20,7 +20,10 @@ for(const [ready,hasTimes,status,expectedTone,expectedLabel] of [
 }
 const core=read('src/MapLibreCore.tsx'),compat=read('src/MapLibreLegacyCompat.tsx'),radar=read('src/RadarPanel.tsx');
 assert(core.includes("statusRef.current?.('ready')")&&core.includes("statusRef.current?.('error')"));
-assert(core.includes("webglcontextlost")&&core.includes("removeEventListener('webglcontextlost'"));
+// Map events also cover worker restarts; a canvas-only loss listener misses them.
+for(const [event,handler] of [['webglcontextlost','handleContextLost'],['webglcontextrestored','handleContextRestored'],['style.load','handleStyleLoad']]){
+ assert(core.includes(`map.on('${event}',${handler})`)&&core.includes(`map.off('${event}',${handler})`),'Recovery listener must be paired with teardown: '+event);
+}
 assert(compat.includes('onStatus={onStatus}'));
 assert(radar.includes('mapRendererReadiness(frameReady,frames.length>0,rendererStatus)'));
 assert(radar.includes("mapReadiness.tone==='ready'")&&radar.includes('onStatus={setRendererStatus}'));
