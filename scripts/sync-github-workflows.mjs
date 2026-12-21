@@ -10,7 +10,7 @@ const SETUP_NODE_V7_SHA='8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce';
 const UPLOAD_ARTIFACT_V7_SHA='cf430e030ddbb5b0abf93d22962f4752f3646cd9';
 const DOWNLOAD_ARTIFACT_V8_SHA='9000827ccba6bdab643e8b6fd33ac0654aef8333';
 const SETUP_PYTHON_V7_SHA='6d4fd22b20465ccc0f7354476588e8df7c9ca0e0';
-const CODEQL_V4_SHA='819595899d1cfe1cc8699600736abce75d59edb3';
+const CODEQL_V4_SHA='536ab0cf61cdc964bbc218ac93b5274e7c297b2c';
 const DEPLOY_PAGES_V5_SHA='368f82528645a54fb793d4d04e342629a3f51346';
 function pinApprovedActions(source){
  return source
@@ -19,7 +19,7 @@ function pinApprovedActions(source){
   .replace(/actions\/upload-artifact@[^\s#]+(?:\s*#\s*v[^\n]*)?/g,`actions/upload-artifact@${UPLOAD_ARTIFACT_V7_SHA} # v7.0.2`)
   .replace(/actions\/download-artifact@[^\s#]+(?:\s*#\s*v[^\n]*)?/g,`actions/download-artifact@${DOWNLOAD_ARTIFACT_V8_SHA} # v8.0.2`)
   .replace(/actions\/setup-python@[^\s#]+(?:\s*#\s*v[^\n]*)?/g,`actions/setup-python@${SETUP_PYTHON_V7_SHA} # v7.1.0`)
-  .replace(/github\/codeql-action\/(init|analyze)@[^\s#]+(?:\s*#\s*v[^\n]*)?/g,(_match,action)=>`github/codeql-action/${action}@${CODEQL_V4_SHA} # v4.39.6`)
+  .replace(/github\/codeql-action\/(init|analyze)@[^\s#]+(?:\s*#\s*v[^\n]*)?/g,(_match,action)=>`github/codeql-action/${action}@${CODEQL_V4_SHA} # v4.39.7`)
   .replace(/actions\/deploy-pages@[^\s#]+(?:\s*#\s*v[^\n]*)?/g,`actions/deploy-pages@${DEPLOY_PAGES_V5_SHA} # v5.0.1`);
 }
 
