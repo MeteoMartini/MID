@@ -171,3 +171,28 @@ Kandidat-only-Runner verwendete unverändert sämtliche Kandidatenassertions;
 keine alten Baseline-Ergebnisse übertragen. Seine alte konstante Konsolen-
 Summary nennt irrtümlich10/30; maßgeblich sind fünf tatsächliche Reportzeilen
 mit je drei Verlusten. Keine neue10-Profil-Abnahme daraus.
+
+## Letzte risikogerechte Testzuordnung auf .651
+
+Die aktuelle .651-Verteilung legt844/dark/classic in Gruppe2 (Source651:
+733,1s), während Gruppe3 rund590,4s benötigte. Daher übernimmt844/light/classic
+in derselben unveränderten Matrix den vollständigen zusätzlichen Restoreblock.
+Kein Fall, keine Assertion, kein Shard und kein Zeitbudget werden entfernt oder
+vergrößert; die fünf geschützten Planner und map-browser-shards bleiben
+unverändert. Die17 zusätzlichen Produkt-Prüfzeilen sind bis auf diesen einen
+Light/Dark-Fallwähler exakt gleich dem ursprünglichen geprüften Donor.
+
+Frische tatsächliche Produktprüfung am endgültigen Prüfprogramm:
+390/light/next49,4s und844/light/classic60,0s PASS, einschließlich echter
+RADOLAN-/Quellen-/Termin-/Kamera-Wiederkehr nach Kontextverlust und echtem
+Worker-Neustart. Die ältere844/dark/classic-Abnahme bleibt historische
+zusätzliche Probe. Fallzeiten sind lokale Laufzeiten, keine vergleichbaren
+Vorher/Nachher-Nettomessungen oder P95. Fünf automatische gepaarteProfile,
+fünf manuelleProfile/15Verluste, Units/Types und Budgets betreffen denselben
+unveränderten endgültigen Produktcode.
+
+Erster nativer Kandidat68233a75f879a4852141d9267b0b833795a97445:
+SHA/Blob50760551731/1SUCCESS und Unit-Coverage-Job156638653698 in
+50760551762/1SUCCESS; dessen gezielte Regression war vor dem Fast-forward
+noch nicht terminal. Neue Headgebundene native Abnahme ist erforderlich;
+keine grünen Vorgängerbelege als endgültigen Source-/Produktionsbeleg ausgeben.
