@@ -19,3 +19,8 @@ Die obsolete cockpit-day-skybar-rail-Regel hat keinen JSX-Produzenten mehr. Sie 
 ## Integration und Restumfang
 
 NO READY / NO QUEUE. Separate .653-Nachrevision50807905933/1 FAILURE, Kontext-Restore844/light/classic; Karten/LC-Handoff besteht. Donor#1298 bleibt erhalten bis Stable-Transfer. R2 bisherige Ansichten veröffentlicht, neue Achse Draft. R0/R1/R3/R5 nur teilweise; R4 Draft; R6–R11 weiterhin offen. Keine vollständige App-Redesign- oder Geräteabnahme behauptet. Keine neue Modell-/Datenautorität, kein Workflow-/Planner-/Budgetwechsel, keine paid/externe Inferenz. GitHub und lokale Git/Node/Vite/TypeScript/Vitest-Werkzeuge genutzt. Nächster Schritt: native neue Draft-/Browserabnahme und koordinierte P0-Auflösung; anschließend über bestehende Leit-Queue und komplette Source-/Produktionsgates veröffentlichen.
+
+
+## Native Draft-Fortsetzung
+
+Original-Draft50814588248/1 am9fcb72d660819eaff5a9bd6212d95894fc19b8ad: gezielte Regression156821309644 FAILURE vor Browserprüfung. Originalbefund im Baseline-Funktionsvertrag war ausschließlich die alte Klassenexistenz hero-day-range. Gegen tatsächlich vorhandene data-mid-current-range/values plus Tmin/Tmax ersetzt; alle weiteren Baseline-/Worker-Prüfungen beibehalten, lokal PASS. Dasselbe obsolete JSX-Pattern im Bergprofiltest071063 gegen den bestehenden data-Marker ersetzt; Heute/Tmin/Stations-/Schneewerte und sämtliche anderen Assertions erhalten, lokal PASS. Keine Produktänderung oder Gate-Ausnahme aus diesem Fehler. Frischer neuer nativer Lauf erforderlich; Originalfehlstand bleibt erhalten.
