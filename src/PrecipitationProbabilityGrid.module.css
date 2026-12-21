@@ -3,7 +3,7 @@
 .grid figcaption small,.note{color:var(--muted,var(--text));font-size:.8rem}
 .daily{display:flex;flex-wrap:wrap;align-items:baseline;gap:.35rem 1rem;margin-bottom:.75rem;font-size:.9rem}
 .daily b,.grid td b{white-space:nowrap;font-variant-numeric:tabular-nums}
-.grid table{width:100%;border-collapse:separate;border-spacing:.3rem .5rem;table-layout:fixed;font-size:.85rem}
+.grid table{width:100%;min-width:16rem;border-collapse:separate;border-spacing:.3rem .5rem;table-layout:fixed;font-size:.85rem}
 .grid th{font-weight:600;text-align:center;overflow-wrap:anywhere}
 .grid th:first-child{width:4.5rem;text-align:left}
 .grid th small{display:block;font-weight:400;font-size:.7rem}

@@ -1,5 +1,22 @@
 # DE2612.4: selektive Requalifikation des bestehenden Prognoseklarheitsdonors
 
+## Ergänzte produktive Reflow-Abnahme
+
+Eine gesonderte echte Zellmessung auf320px/Inter/200% fand trotz fehlendem
+Seitenoverflow überlappende Prozentlabels: erste Zelle rechts237,25px,
+nächste links203,281px (Überlappung33,969px). Deshalb zusätzlich zur
+Hostkorrektur eine produktive Layoutursache behoben: Tabelle mindestens16rem
+breit, mit Schriftgröße skalierend und weiterhin innerhalb der bestehenden
+horizontalen Scrollregion. Keine Seiten-Overflow-Unterdrückung oder verkleinerten
+Zahlen. Ursprüngliche Rohwerte/Schwellen/Missing-Semantik bleiben gleich.
+
+Alle48 Ansichten prüfen nun bei100% und200% außerdem paarweise getrennte
+Prozentlabels und die Erreichbarkeit der letzten Spalte durch die bestehende
+Scrollregion. System- und Inter/sans-serif-Stapel,14Tageszeilen und echter
+Wind-/Tag9-/Enterweg lokal PASS. Nur das eigene Tabellen-CSS, dieselbe
+Browserprobe und diese Dokumentation ergänzt. Neue vollständige Sourcegates
+auf dem tatsächlichen Fast-forward erforderlich; keine alten Gates umetikettieren.
+
 ## Source-Nachprüfung: unabhängige Schriftmetriken und überflüssige Demo
 
 Original Source50761125805/1 am86911be0bafb2b930b48e4ba2644d5536bcf2332
