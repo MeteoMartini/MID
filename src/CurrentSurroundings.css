@@ -51,12 +51,12 @@
 @media(pointer:coarse){.current-surroundings-city-value{font-size:.78rem}}
 
 
-/* Cloud + SigWx: one actual 15-min selector, visible absolute time, accessible 44px touches. */
+/* Available cloud originals and native radar steps share one accessible time control. */
 .current-surroundings-cloud-timeline{
- display:grid;grid-template-columns:minmax(72px,max-content) minmax(0,1fr) minmax(72px,max-content);
+ display:grid;grid-template-columns:minmax(44px,auto) minmax(44px,1fr) minmax(44px,auto);
  align-items:center;gap:5px 9px;margin:0 0 .6rem;min-width:0;
 }
-.current-surroundings-cloud-timeline>button{min-width:72px;padding-inline:7px;font-size:.79rem}
+.current-surroundings-cloud-timeline>button{min-width:44px;padding-inline:7px;font-size:.79rem;white-space:normal;overflow-wrap:anywhere}
 .current-surroundings-cloud-timeline>input[type="range"]{
  display:block;width:100%;min-width:0;min-height:44px;margin:0;accent-color:var(--accent,#007aa8);cursor:pointer;
 }
@@ -70,3 +70,5 @@
  .current-surroundings-cloud-timeline{column-gap:5px}
  .current-surroundings-cloud-timeline>button{padding-inline:5px;font-size:.75rem}
 }
+
+.current-surroundings-retry{grid-column:1/-1;min-height:44px}

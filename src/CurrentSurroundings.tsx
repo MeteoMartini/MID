@@ -2,8 +2,7 @@ import {useCallback,useEffect,useId,useMemo,useRef,useState} from 'react';
 import {compositeWmsProxy,loadCompositeTimes,loadOperaRaster,openFreeMapVectorTileProxy,openFreeMapGlyphProxy,type CompositeProductTimes,type WmsProvider} from './CompositeData';
 import {formatWeatherValue} from "./weatherValueFormat";
 import {ecmwfTemperatureColor} from "./temperatureTone";
-import {useSurroundingsCloudImage} from "./currentSurroundingsCloudImage";
-import {surroundingsQuarterHourTarget} from "./surroundingsQuarterHour";
+import {useSurroundingsCloudImage,type SurroundingsCloudImage} from "./currentSurroundingsCloudImage";
 import {radarOriginalForStep,nearestVerifiedOriginal,surroundingsRadarTarget,selectVerifiedSurroundingsRadarFrame,selectVerifiedSurroundingsOperaFrame,SURROUNDINGS_RADAR_MIN_STEP,SURROUNDINGS_RADAR_MAX_STEP} from './surroundingsRadarTimeline';
 import {useDisplayPreference,displayChoice} from './useDisplayPreference';
 import {PRECIPITATION_TYPE_COLORS,radarDbzColor} from './radarColorTables';
@@ -17,6 +16,7 @@ import {chooseSurroundingsCities,citiesFromMapFeatures,type SurroundingsCityCand
 import {loadSurroundingsTemperatures} from './currentSurroundingsTemperature';
 import {currentSurroundingsTemperature,type SurroundingsTemperatureRequest} from './surroundingsTemperatureDisplay';
 import {observeSurroundingsVisibleClock} from './surroundingsVisibleClock';
+import type {MapRendererStatus} from './mapRendererReadiness';
 import './CurrentSurroundings.css';
 
 export type SurroundingsBounds={west:number;south:number;east:number;north:number};
@@ -70,14 +70,27 @@ export default function CurrentSurroundings(props:Props){
  const heading=useId();
  const [mode,setMode]=useDisplayPreference('CurrentSurroundings.mode','cloud',displayChoice('cloud','radar'));
  const [radarStep,setRadarStep]=useState(0);
- const [cloudStep,setCloudStep]=useState(0); // Step 0 = last UTC quarter-hour; step 9 guarantees >=+120 min
+ const [requestedCloudTime,setRequestedCloudTime]=useState<number>();
  const [catalog,setCatalog]=useState<CompositeProductTimes>();
  const [failed,setFailed]=useState(false);
+ const [radarRetry,setRadarRetry]=useState(0);
+ const [radarPaint,setRadarPaint]=useState<string>();
+ const [satellitePaint,setSatellitePaint]=useState<string>();
  const [loaded,setLoaded]=useState<{url:string;time:number;kind:'Beobachtung'|'Nowcast'}>();
  const [now,setNow]=useState(Date.now);
- const cloudTarget=surroundingsQuarterHourTarget(now,cloudStep);
- const cloudRelativeMinutes=Math.max(0,Math.ceil((cloudTarget-now)/60000));
- const cloudForecast=useSurroundingsCloudImage(mode==='cloud',lat,lon,cloudTarget);
+ const cloudForecast=useSurroundingsCloudImage(mode==='cloud',lat,lon,now,requestedCloudTime);
+ const cloudTarget=cloudForecast.target??NaN;
+ const cloudStep=Math.max(0,cloudForecast.times.indexOf(cloudTarget));
+ // Only an acknowledged image may expose its validity or matching temperature.
+ const [rendererStatus,setRendererStatus]=useState<MapRendererStatus>('loading');
+ const [cloudPaintRetry,setCloudPaintRetry]=useState(0);
+ const [cloudPaint,setCloudPaint]=useState<{image:SurroundingsCloudImage;status:'ready'|'error'}>();
+ const cloudImageRef=useRef(cloudForecast.image);cloudImageRef.current=cloudForecast.image;
+ const cloudPaintStatus=cloudPaint&&cloudPaint.image===cloudForecast.image?cloudPaint.status:undefined;
+ useEffect(()=>{if(!cloudForecast.image)setCloudPaint(undefined)},[cloudForecast.image]);
+ const cloudDisplayTime=rendererStatus==='ready'&&cloudForecast.image&&cloudPaintStatus==='ready'?Date.parse(cloudForecast.image.validTime):undefined;
+ const cloudRelativeMinutes=cloudDisplayTime===undefined?undefined:Math.round((cloudDisplayTime-now)/60000);
+ const cloudRelativeLabel=cloudRelativeMinutes===undefined?'':cloudRelativeMinutes<0?'vor '+Math.abs(cloudRelativeMinutes)+' min':cloudRelativeMinutes>0?'in '+cloudRelativeMinutes+' min':'Jetzt';
  const [opera,setOpera]=useState<{url:string;time:number;requestKey:string}>();
  const [operaFinished,setOperaFinished]=useState(false);
  const [imageError,setImageError]=useState('');
@@ -122,7 +135,7 @@ export default function CurrentSurroundings(props:Props){
    window.clearInterval(timer);
    document.removeEventListener('visibilitychange',refresh);
   };
- },[lat,lon,mode]);
+ },[lat,lon,mode,radarRetry]);
  // Clock drives target-time labels only while the document is visible.
  // Foreground resume reads actual wall time immediately; no synthetic source frame.
  useEffect(()=>observeSurroundingsVisibleClock(document,setNow),[]);
@@ -157,6 +170,7 @@ export default function CurrentSurroundings(props:Props){
   const signature=(places:SurroundingsCityCandidate[])=>places.map(p=>`${p.name}:${p.lat.toFixed(3)}:${p.lon.toFixed(3)}`).sort().join('|');
   return signature(previous)===signature(next)?previous:next;
  }),[]);
+ useEffect(()=>{setImageError('');setCloudError('');setRadarPaint(undefined);setSatellitePaint(undefined)},[radarRetry]);
  const radar=mode!=='radar'||target===undefined?'':imageUrl('dwd',rvLayer,target,bounds);
  const satellite=catalog?.satelliteRgbProduct??catalog?.satelliteIrProduct;
  const satelliteTime=radarStep>0?undefined:nearestVerifiedOriginal(satellite?.times,radarTarget,now);
@@ -167,11 +181,16 @@ export default function CurrentSurroundings(props:Props){
  const datedClockFormat=useMemo(()=>new Intl.DateTimeFormat('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:timezone}),[timezone]);
  const clock=(time:number)=>clockFormat.format(time);
  const datedClock=(time:number)=>datedClockFormat.format(time);
+ const cloudPendingText=Number.isFinite(cloudTarget)?`${datedClock(cloudTarget)} Uhr · ${cloudPaintStatus==='error'?'Kartenbild nicht darstellbar':cloudForecast.unavailable&&!cloudForecast.image?'Originaltermin nicht bestätigt':'Originaltermin wird geprüft …'}`:cloudForecast.loading?'Originaltermine werden geprüft …':'Keine verfügbaren Originaltermine bestätigt';
  useEffect(()=>{
   if(mode!=='radar'||!radar||target===undefined)return;
   const img=new Image();
+  let active=true;
+  const deadline=window.setTimeout(()=>{if(active){active=false;setImageError(radar);img.removeAttribute('src')}},18000);
   img.crossOrigin='anonymous';
   img.onload=()=>{
+   if(!active)return;
+   window.clearTimeout(deadline);
    const canvas=document.createElement('canvas');
    canvas.width=img.naturalWidth;
    canvas.height=img.naturalHeight;
@@ -187,15 +206,16 @@ export default function CurrentSurroundings(props:Props){
    }catch{/* A frame with unreadable pixels cannot establish coverage. */}
    setImageError(radar);
   };
-  img.onerror=()=>setImageError(radar);
+  img.onerror=()=>{if(active){window.clearTimeout(deadline);setImageError(radar)}};
   img.src=radar;
-  return ()=>{img.onload=null;img.onerror=null};
- },[radar,target,mode,radarOriginal?.kind]);
+  return ()=>{active=false;window.clearTimeout(deadline);img.onload=null;img.onerror=null;img.removeAttribute('src')};
+ },[radar,target,mode,radarOriginal?.kind,radarRetry]);
  const needsOpera=mode==='radar'&&radarAtNow&&Boolean(showPhase||(catalog&&!radar)||failed||(radar&&imageError===radar));
  // biome-ignore lint/correctness/useExhaustiveDependencies: A refreshed composite catalog intentionally revalidates OPERA availability even when location/radar mode remain unchanged.
  useEffect(()=>{
   if(!needsOpera)return;
   const controller=new AbortController();
+  const deadline=window.setTimeout(()=>{if(!controller.signal.aborted){setOperaFinished(true);setPhaseLoading(false);controller.abort()}},18000);
   setOperaFinished(false);
   setPhaseImage(undefined);
   setPhaseLoading(showPhase);
@@ -240,24 +260,31 @@ export default function CurrentSurroundings(props:Props){
    }));
    setPhaseImage({url:phase.colors.size?canvas.toDataURL():undefined,time,requestKey:operaRequestKey});
   }
-  void load().catch(()=>{}).finally(()=>{if(!controller.signal.aborted){setOperaFinished(true);setPhaseLoading(false)}});
-  return ()=>controller.abort();
- },[needsOpera,showPhase,lat,lon,bounds,operaRequestKey,catalog?.checkedAt]);
+  void load().catch(()=>{}).finally(()=>{window.clearTimeout(deadline);if(!controller.signal.aborted){setOperaFinished(true);setPhaseLoading(false)}});
+  return ()=>{window.clearTimeout(deadline);controller.abort()};
+ },[needsOpera,showPhase,lat,lon,bounds,operaRequestKey,catalog?.checkedAt,radarRetry]);
  const displayedOpera=needsOpera?selectVerifiedSurroundingsOperaFrame(opera,operaRequestKey,now):undefined;
  const displayedRadar=mode==='radar'?selectVerifiedSurroundingsRadarFrame(loaded,radar,radarOriginal):undefined;
  const displayedPhase=showPhase&&displayedOpera&&phaseImage?.requestKey===operaRequestKey&&phaseImage?.time===displayedOpera.time?phaseImage:undefined;
- const displayTime=displayedOpera?.time??displayedRadar?.time;
- const temperatureTarget=mode==='cloud'?cloudTarget:radarTarget;
+ const radarImage=displayedPhase?.url??(displayedOpera??displayedRadar)?.url;
+ const radarPaintKey=radarImage?JSON.stringify([operaRequestKey,radarImage,displayedOpera?.time??displayedRadar?.time,radarRetry]):'';
+ const radarPaintKeyRef=useRef(radarPaintKey);radarPaintKeyRef.current=radarPaintKey;
+ const satellitePaintKey=clouds?JSON.stringify([clouds,radarRetry]):'';
+ const satellitePaintKeyRef=useRef(satellitePaintKey);satellitePaintKeyRef.current=satellitePaintKey;
+ const radarPainted=rendererStatus==='ready'&&Boolean(radarPaintKey)&&radarPaint===radarPaintKey;
+ const satellitePainted=rendererStatus==='ready'&&Boolean(satellitePaintKey)&&satellitePaint===satellitePaintKey;
+ const displayTime=radarPainted?(displayedOpera?.time??displayedRadar?.time):undefined;
+ const temperatureTarget=mode==='cloud'?(cloudForecast.image?cloudTarget:NaN):radarTarget;
  const siteId=`site:${lat.toFixed(5)}:${lon.toFixed(5)}`;
  const temperaturePlaces=useMemo(()=>[...nearbyCities,{id:siteId,lat,lon}], [nearbyCities,siteId,lat,lon]);
  const temperaturePlacesKey=useMemo(
   ()=>temperaturePlaces.map(place=>`${place.id}:${place.lat.toFixed(5)}:${place.lon.toFixed(5)}`).join('|'),
   [temperaturePlaces]
  );
- const temperatureInterpolate=mode==='cloud'&&cloudStep>0;
+ const temperatureInterpolate=false; // Current cloud slots are exact hourly originals.
  const [temperatureRequest,setTemperatureRequest]=useState<SurroundingsTemperatureRequest>();
  useEffect(()=>{
-  if((mode==='radar'&&!radarAtNow)||!nearbyCities.length){setTemperatureRequest(undefined);return;}
+  if((mode==='radar'&&!radarAtNow)||!temperaturePlaces.length||!Number.isFinite(temperatureTarget)){setTemperatureRequest(undefined);return;}
   const controller=new AbortController();
   // One bounded forecast request for up to four real places; entirely independent of radar.
   // Bind the response to its requested time/places/method: the provider's validTime
@@ -268,26 +295,27 @@ export default function CurrentSurroundings(props:Props){
    .catch(()=>{if(!controller.signal.aborted)setTemperatureRequest({...requested,snapshot:undefined})});
   return ()=>controller.abort();
  },[radarAtNow,mode,temperatureTarget,temperaturePlaces,temperaturePlacesKey,temperatureInterpolate,nearbyCities.length]);
- const temperatureGrid=mode==='radar'&&!radarAtNow?undefined
-  :currentSurroundingsTemperature(temperatureRequest,temperatureTarget,temperaturePlacesKey,temperatureInterpolate);
+ const temperatureCandidate=currentSurroundingsTemperature(temperatureRequest,temperatureTarget,temperaturePlacesKey,temperatureInterpolate);
+ const temperatureGrid=mode==='radar'&&!radarAtNow||mode==='cloud'&&(rendererStatus!=='ready'||cloudPaintStatus!=='ready'||temperatureCandidate?.validTime!==temperatureTarget)?undefined:temperatureCandidate;
  const temperatures=temperatureGrid?.values;
- const forecastSiteTemperature=mode==='cloud'&&cloudStep>0?temperatures?.[siteId]:undefined;
- const displaySiteTemperature=mode==='cloud'&&cloudStep>0?forecastSiteTemperature:(mode==='cloud'||radarAtNow)&&Number.isFinite(temperature)?temperature:undefined;
+ const forecastSiteTemperature=mode==='cloud'?temperatures?.[siteId]:undefined;
+ const displaySiteTemperature=mode==='cloud'?forecastSiteTemperature:radarAtNow&&Number.isFinite(temperature)?temperature:undefined;
  const visibleClouds=Boolean(clouds&&cloudError!==clouds);
  return <section className="card current-surroundings" aria-labelledby={heading}>
-  <header><h2 id={heading}>Wetter im Umfeld</h2><button type="button" onClick={()=>onOpen(mode==='cloud'?cloudTarget:mode==='radar'?displayTime:undefined,{west,south,east,north})}>Karte öffnen</button></header>
+  <header><h2 id={heading}>Wetter im Umfeld</h2><button type="button" onClick={()=>onOpen(mode==='cloud'?cloudDisplayTime:mode==='radar'?displayTime:undefined,{west,south,east,north})}>Karte öffnen</button></header>
   <div className="current-surroundings-display-modes" role="group" aria-label="Kartendarstellung wählen">
    <button type="button" aria-pressed={mode==='cloud'} onClick={()=>setMode('cloud')}>Wolken + Wetter</button>
    <button type="button" aria-pressed={mode==='radar'} onClick={()=>setMode('radar')}>Radar / Satellit</button>
   </div>
-  {mode==='cloud'&&<div className="current-surroundings-cloud-timeline" role="group" aria-label="Wolken und SigWx: Prognosezeit in 15-Minuten-Schritten über mindestens zwei Stunden">
-   <button type="button" aria-label="Wolkenprognose 15 Minuten zurück" disabled={cloudStep===0} onClick={()=>setCloudStep(v=>Math.max(0,v-1))}>−15 min</button>
-   <input type="range" min={0} max={9} step={1} value={cloudStep}
-    aria-label={`Wolkenprognose: ${cloudStep===0?'letzter Viertelstundentermin':`in ${cloudRelativeMinutes} Minuten`} · Ziel ${datedClock(cloudTarget)} Uhr`}
-    aria-valuetext={`${cloudStep===0?'Letzter Viertelstundentermin':`in ${cloudRelativeMinutes} Minuten`} · ${datedClock(cloudTarget)} Uhr`}
-    onChange={event=>setCloudStep(Math.max(0,Math.min(9,Number(event.target.value))))}/>
-   <button type="button" aria-label="Wolkenprognose 15 Minuten vor" disabled={cloudStep===9} onClick={()=>setCloudStep(v=>Math.min(9,v+1))}>+15 min</button>
-   <output aria-live="polite" className="current-surroundings-time-readout">{cloudStep===0?'Letzter 15-min-Termin':`in ${cloudRelativeMinutes} min`} · {datedClock(cloudTarget)} Uhr</output>
+  {mode==='cloud'&&<div className="current-surroundings-cloud-timeline" role="group" aria-label="Wolken und SigWx: verfügbare Stundenoriginale bis +6 Stunden">
+   <button type="button" aria-label="Wolkenprognose vorheriger Originaltermin" disabled={!cloudForecast.times.length||cloudStep===0} onClick={()=>setRequestedCloudTime(cloudForecast.times[cloudStep-1])}>Zurück</button>
+   <input type="range" min={0} max={Math.max(0,cloudForecast.times.length-1)} step={1} value={cloudStep} disabled={cloudForecast.times.length<2}
+    aria-label={`Wolkenprognose: ${cloudDisplayTime===undefined?cloudPendingText:datedClock(cloudDisplayTime)+' Uhr'}`}
+    aria-valuetext={cloudDisplayTime===undefined?cloudPendingText:`${cloudRelativeLabel} · ${datedClock(cloudDisplayTime)} Uhr`}
+    onChange={event=>setRequestedCloudTime(cloudForecast.times[Number(event.target.value)])}/>
+   <button type="button" aria-label="Wolkenprognose nächster Originaltermin" disabled={!cloudForecast.times.length||cloudStep===cloudForecast.times.length-1} onClick={()=>setRequestedCloudTime(cloudForecast.times[cloudStep+1])}>Weiter</button>
+   <output aria-live="polite" className="current-surroundings-time-readout">{cloudDisplayTime!==undefined?`${cloudRelativeLabel} · ${datedClock(cloudDisplayTime)} Uhr`:cloudPendingText}</output>
+   {(cloudForecast.retry||cloudPaintStatus==='error')&&<button type="button" className="current-surroundings-retry" onClick={cloudForecast.retry??(()=>{setCloudPaint(undefined);setCloudPaintRetry(value=>value+1)})}>Erneut versuchen</button>}
   </div>}
   {mode==='radar'&&<>
    <div className="current-surroundings-cloud-timeline" role="group" aria-label="Radar und Satellit: Originaltermine in 15-Minuten-Schritten">
@@ -300,18 +328,24 @@ export default function CurrentSurroundings(props:Props){
     <output aria-live="polite" className="current-surroundings-time-readout">{radarStep===0?'Jetzt':radarStep>0?`in ${radarStep*15} min`:`vor ${-radarStep*15} min`} · {datedClock(radarTarget)} Uhr</output>
    </div>
    <div className="current-surroundings-controls">
+    {(failed||imageError===radar&&Boolean(radar)||cloudError===clouds&&Boolean(clouds)||needsOpera&&operaFinished&&!radarImage)&&<button type="button" onClick={()=>setRadarRetry(value=>value+1)}>Wetterbilder erneut laden</button>}
     <button type="button" aria-pressed={radarAtNow} onClick={()=>setRadarStep(0)}>Jetzt</button>
     <button type="button" aria-pressed={showPhase} disabled={!radarAtNow} onClick={()=>setShowPhase(value=>!value)}>Niederschlagsart</button>
    </div>
   </>}
   <figure ref={mapFigureRef} className="current-surroundings-map" aria-label={`Wetterbild um ${name}: MID-Kartenbasis und Temperaturen an benannten Orten`}>
-   <MidMapLibre center={[lat,lon]} zoom={7} scrollZoom={false} interactive={false} navigationControl={false} className="current-surroundings-maplibre">
+   <MidMapLibre center={[lat,lon]} zoom={7} scrollZoom={false} interactive={false} navigationControl={false} className="current-surroundings-maplibre" onStatus={status=>{setRendererStatus(status);if(status!=='ready'){setCloudPaint(undefined);setRadarPaint(undefined);setSatellitePaint(undefined)}}}>
     <MapFitBounds south={south} west={west} north={north} east={east} padding={8} maxZoom={7}/>
     <UnifiedVectorBasemap dark={darkMap}/>
     {mode==='cloud'&&cloudForecast.image&&<ImageQuadLayer id="surroundings-model-cloud-weather" url={cloudForecast.image.url}
-     bounds={cloudForecast.image.bounds} resampling="nearest" zIndex={270} frameKey={`${cloudForecast.image.run}:${cloudForecast.image.validTime}:pseudo`}/>}
-    {mode==='radar'&&visibleClouds&&<ImageQuadLayer id="surroundings-clouds" url={clouds} bounds={mapBounds} zIndex={220} onError={()=>setCloudError(clouds)}/>}
-    {mode==='radar'&&(displayedOpera??displayedRadar)&&<ImageQuadLayer id="surroundings-radar" url={displayedPhase?.url??(displayedOpera??displayedRadar)!.url} bounds={mapBounds} zIndex={360}/>}
+     bounds={cloudForecast.image.bounds} resampling="nearest" zIndex={270} key={`${cloudForecast.image.model}:${cloudForecast.image.run}:${cloudForecast.image.validTime}:${cloudPaintRetry}`}
+     frameKey={`${cloudForecast.image.model}:${cloudForecast.image.run}:${cloudForecast.image.validTime}:pseudo`}
+     onReady={()=>{const image=cloudForecast.image;if(image&&cloudImageRef.current===image)setCloudPaint({image,status:'ready'})}}
+     onError={()=>{const image=cloudForecast.image;if(image&&cloudImageRef.current===image)setCloudPaint({image,status:'error'})}}/>}
+    {mode==='radar'&&visibleClouds&&<ImageQuadLayer id="surroundings-clouds" url={clouds} bounds={mapBounds} zIndex={220} frameKey={satellitePaintKey} onReady={()=>{if(satellitePaintKeyRef.current===satellitePaintKey)setSatellitePaint(satellitePaintKey)}} onError={()=>{if(satellitePaintKeyRef.current===satellitePaintKey){setSatellitePaint(undefined);setCloudError(clouds)}}}/>}
+    {mode==='radar'&&radarImage&&<ImageQuadLayer id="surroundings-radar" url={radarImage} bounds={mapBounds} zIndex={360} frameKey={radarPaintKey}
+     onReady={()=>{if(radarPaintKeyRef.current===radarPaintKey)setRadarPaint(radarPaintKey)}}
+     onError={()=>{if(radarPaintKeyRef.current===radarPaintKey){setRadarPaint(undefined);setImageError(radar)}}}/>}
     <VectorReferenceLayer url={referenceTileUrl} glyphsUrl={referenceGlyphsUrl} layers={mapReferences} zIndex={790}/>
     <MapCityInventory onChange={updateMapCities}/>
     {nearbyCities.map((place,index)=>{
@@ -326,32 +360,34 @@ export default function CurrentSurroundings(props:Props){
    </MidMapLibre>
    <figcaption className="current-surroundings-map-caption">Standort: {name}</figcaption>
   </figure>
-  <div role="status" aria-live="polite" className="current-surroundings-data-status">{mode==='cloud'
-   ?cloudForecast.image?<><strong>Modellprognose · {cloudForecast.image.model} · PseudoSat + SigWx</strong>
+  <div role="status" aria-live="polite" className="current-surroundings-data-status">{rendererStatus==='error'?<span>Karte nicht darstellbar. Bitte die Karte erneut starten; Wetterdaten und Darstellung werden getrennt geprüft.</span>:mode==='cloud'
+   ?cloudForecast.image&&cloudPaintStatus==='ready'?<><strong>Modellprognose · {cloudForecast.image.model} · PseudoSat + SigWx</strong>
      <span>Gültig {datedClock(Date.parse(cloudForecast.image.validTime))} Uhr · INIT {datedClock(Date.parse(cloudForecast.image.run))} Uhr · keine Beobachtung</span>
-     {Math.abs(Date.parse(cloudForecast.image.validTime)-cloudTarget)>90*1000&&
-      <small>Gewählt: {datedClock(cloudTarget)} Uhr · hierfür nur anderer belegter Modelltermin verfügbar</small>}
+     <small>Stundenoriginal · ohne zeitliche Wetterinterpolation</small>
      {cloudForecast.loading&&<small>Neuer Modellstand wird geprüft.</small>}
      {cloudForecast.unavailable&&<small>Aktualisierung nicht erreichbar; letzter gültiger Bildstand.</small>}
     </>
-    :<span>{cloudForecast.loading?'Verifiziertes PseudoSat-/SigWx-Modellbild wird geladen …':'Kein gültiges Wolken-/SigWx-Modellbild für Ort und Termin; keine Satellitenbeobachtung oder Entwarnung.'}</span>
-   :<span>{displayedOpera?<>EUMETNET OPERA · Beobachtung {clock(displayedOpera.time)} Uhr</>:needsOpera&&!operaFinished&&!displayedRadar?'Europäisches Radar wird geladen …':displayedRadar?<>DWD-Radar · {displayedRadar.kind} {clock(displayedRadar.time)} Uhr{displayedRadar.url!==radar?((!radar||imageError===radar)?' · neuer Termin nicht verfügbar':' · neuer Termin lädt'):''}</>:radarStep!==0&&(!radar||target===undefined)?'Kein originales Radar-/Nowcast-Bild für diesen 15-Minuten-Termin':failed||catalog&&!radar||imageError&&imageError===radar?'Radarbild nicht verfügbar':'Wetterbild wird geladen …'}</span>}</div>
+    :<span>{cloudPaintStatus==='error'?'Verifiziertes Modellbild konnte nicht dargestellt werden; keine Aussage zur Wetterdatenverfügbarkeit.':cloudForecast.loading||cloudForecast.image?'Verifiziertes PseudoSat-/SigWx-Modellbild wird geladen …':'Kein gültiges Wolken-/SigWx-Modellbild für Ort und Termin; keine Satellitenbeobachtung oder Entwarnung.'}</span>
+   :<><span>{radarPainted&&displayedOpera?<>EUMETNET OPERA · Beobachtung {clock(displayedOpera.time)} Uhr</>:needsOpera&&!operaFinished&&!displayedRadar?'Europäisches Radar wird geladen …':radarPainted&&displayedRadar?<>DWD-Radar · {displayedRadar.kind} {clock(displayedRadar.time)} Uhr{displayedRadar.url!==radar?((!radar||imageError===radar)?' · neuer Termin nicht verfügbar':' · neuer Termin lädt'):''}</>:radarStep!==0&&(!radar||target===undefined)?'Kein originales Radar-/Nowcast-Bild für diesen 15-Minuten-Termin':failed||catalog&&!radar||imageError&&imageError===radar?'Radarbild nicht verfügbar':radarImage?'Radarbild wird dargestellt …':'Wetterbild wird geladen …'}</span>
+    {visibleClouds&&satellitePainted&&satelliteTime!==undefined&&<small>Satellit · {satellite?.provider==='dwd'?'DWD':'EUMETSAT'} · {datedClock(satelliteTime)} Uhr</small>}
+    {failed&&<small>Radaraktualisierung nicht erreichbar; angezeigte Originalzeiten bleiben maßgeblich.</small>}
+    {clouds&&cloudError===clouds&&<small>Satellitenbild nicht verfügbar.</small>}
+   </>}</div>
   <details className="current-surroundings-sources">
    <summary>Quellen und Datenstand</summary>
    <p>Kartengrundlage · MID-Kartenbereich, OpenFreeMap / OpenStreetMap; Orte Natural Earth und Kartenkacheln</p>
-   {mode==='cloud'&&cloudForecast.image&&<p>Wolken + SigWx · dieselbe schematische PseudoSat-Rasterdarstellung wie im MID-Kartenbereich; Modell {cloudForecast.image.model}, INIT {datedClock(Date.parse(cloudForecast.image.run))} Uhr, Bild gültig {datedClock(Date.parse(cloudForecast.image.validTime))} Uhr.
-    Original-Modelltermin ohne zeitliche Interpolation; fehlt der 15-Minuten-Originaltermin, bleibt der Zieltermin NoData.
-    {Math.abs(Date.parse(cloudForecast.image.validTime)-cloudTarget)>90*1000&&<> Gewählter Zieltermin {datedClock(cloudTarget)} Uhr wird von diesem Bild nicht exakt repräsentiert.</>}
+   {mode==='cloud'&&rendererStatus==='ready'&&cloudForecast.image&&cloudPaintStatus==='ready'&&<p>Wolken + SigWx · dieselbe schematische PseudoSat-Rasterdarstellung wie im MID-Kartenbereich; Modell {cloudForecast.image.model}, INIT {datedClock(Date.parse(cloudForecast.image.run))} Uhr, Bild gültig {datedClock(Date.parse(cloudForecast.image.validTime))} Uhr.
+    Original-Modelltermin ohne zeitliche Interpolation; letzte volle UTC-Stunde bis +6 Stunden, ausschließlich vorhandene Stundenoriginale.
     {' '}Kein Satellitenbild und keine amtliche Warnung; Datenlücken bleiben NoData.</p>}
-  {mode==='radar'&&visibleClouds&&satelliteTime!==undefined&&<p>Bewölkung · {satellite?.provider==='dwd'?'DWD':'EUMETSAT'} · Originalbeobachtung {datedClock(satelliteTime)} Uhr · Radar-/Satellitentermine getrennt</p>}
-  {Number.isFinite(temperature)&&temperatureTime&&<p>Temperatur am gewählten Ort · {temperatureTime.slice(11,16)} Uhr</p>}
+  {mode==='radar'&&visibleClouds&&satellitePainted&&satelliteTime!==undefined&&<p>Bewölkung · {satellite?.provider==='dwd'?'DWD':'EUMETSAT'} · Originalbeobachtung {datedClock(satelliteTime)} Uhr · Radar-/Satellitentermine getrennt</p>}
+  {mode==='radar'&&radarAtNow&&Number.isFinite(temperature)&&temperatureTime&&<p>Temperatur am gewählten Ort · {temperatureTime.slice(11,16)} Uhr</p>}
   {(mode==='cloud'||radarAtNow)&&(temperatureGrid&&temperatures&&Object.keys(temperatures).length
    ?<p>Umfeldtemperaturen · {temperatureGrid.source} {temperatureGrid.modelLabel} · {temperatureGrid.temporalMethod==='linear'&&temperatureGrid.sourceTimes
      ?<>aus Stundenoriginalen {clock(temperatureGrid.sourceTimes[0])}/{clock(temperatureGrid.sourceTimes[1])} Uhr interpoliert · Ziel {datedClock(temperatureGrid.validTime)}</>
      :<>Originaltermin {datedClock(temperatureGrid.validTime)}</>} · {temperatureGrid.available}/{temperatureGrid.requested} Orte · einzelner Modelllauf nicht ausgewiesen</p>
    :<p>Umfeldtemperaturen · Kein zeitlich und räumlich belegtes Temperaturfeld verfügbar</p>)}
   </details>
-  {mode==='radar'&&radarAtNow&&showPhase&&(displayedPhase?.url
+  {mode==='radar'&&radarAtNow&&showPhase&&(displayedPhase?.url&&radarPainted
    ?<p>Radar + Modellphase · {([
     ['rain','Regen'],['mixed','Schneeregen'],['snow','Schnee'],['freezing','Gefrierend'],
     ['graupel','Graupel'],['hail','Hagel / Graupel'],['uncertain','Phase offen']

@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "0.9.85.653",
+  "date": "2026-12-21",
+  "title": "Aktuelle Umfeldkarten: Originalbilder laden und Grafikfehler abfangen",
+  "external": [
+    "Wolken und Wetter im Umfeld berücksichtigen den qualifizierten RUC-Katalog und zeigen ausschließlich verfügbare Modellstunden.",
+    "Fehlgeschlagene Bilder lassen sich gezielt erneut laden; Quellenzeiten erscheinen erst nach tatsächlicher Darstellung.",
+    "Grafik- und Worker-Neustarts stellen Kartenebenen wieder her; verspätete abgebrochene Radarantworten werden verworfen."
+  ],
+  "internal": [
+    "Selektive Übernahme des gesicherten Kartenpakets #1297 auf promovierter .652, inklusive unabhängig geprüftem OPERA-Cleanup-Fix.",
+    "Echte Nullwerte und gepaarte NoData, originale Modellläufe/Gültigkeiten, native Radar-Viertelstunden, bestehende Radarkatalog-Timeouts und Foreground-Refresh erhalten.",
+    "Deterministische React-/MapLibre-Gegenproben für Resolve/Abort/Continuation, Moduswechsel, Retry und Unmount; keine Datenautoritäts-, Abhängigkeits-, Budget-, Planner- oder Workflowänderung."
+  ],
+  "sourceOfTruth": [
+    "Kartenpaket auf tatsächlicher Stable .652 requalifiziert; App- und Datenpublikation bleiben unabhängig.",
+    "Browseremulation und synthetische Wetterfelder sind keine physische Geräte-, VoiceOver- oder neue Live-Binärfeldabnahme."
+  ]
+}
