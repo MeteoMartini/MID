@@ -31,10 +31,12 @@ if(match){
 
 for(const token of [
  "label:'Wind / Böen'",
- "detail:`${formatWeatherValue(windDirection,'windDirection')}° · ${cardinalDirection(windDirection)}`",
+ "detail:Number.isFinite(windDirection)?`${formatWeatherValue(windDirection,'windDirection')}° · ${cardinalDirection(windDirection)}`:'Windrichtung nicht verfügbar'",
  "info:metricMore(`Richtung ${formatWeatherValue(windDirection,'windDirection')}° · ${sourceFor(['windSpeed','windDirection','windGust']"
 ]) if(!app.includes(token))failures.push(`Aktuelle Windkachel fehlt: ${token}`);
-if(!app.includes('{wind(displayWindSpeed,unit)} · {wind(displayWindGust,unit)}')&&!app.includes('{wind(windSpeed,unit)} · {wind(windGust,unit)}'))failures.push('Aktuelle Windkachel zeigt Wind/Böen nicht im erwarteten Format oder ohne Normalisierung an.');
+if((app.match(/<WindPair speed={displayWindSpeed} gust={displayWindGust} direction={windDirection} unit={unit}\/>/g)||[]).length!==2)failures.push('Both Current wind surfaces must use the same normalized wind/gust component.');
+const windPair=await readFile(new URL('../src/design-recoding/WindPair.tsx',import.meta.url),'utf8');
+for(const token of ['wind(speed,unit)','wind(gust,unit)','Number.isFinite(direction)','<WindDirectionArrow direction={direction} gust={gust}/>'])if(!windPair.includes(token))failures.push('Canonical wind/gust display missing: '+token);
 for(const token of ['dewPoint?:number','cloudBaseHft?:number','ceilingHft?:number','estimatedCloudBaseHft','baseHft<=3000','precipitationSampleIntervalSeconds(h)/3600','rate<=.5&&showerRate<.08','total<=.5'])
  if(!precip.includes(token))failures.push(`Zentrale Niederschlagsplausibilisierung fehlt: ${token}`);
 for(const [name,text] of [['App',app],['Meteogramm',meteogram],['Routenwetter',route]])if(!text.includes('dewPoint:'))failures.push(`${name} übergibt den Taupunkt nicht an die zentrale Plausibilisierung.`);

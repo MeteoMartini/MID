@@ -45,8 +45,8 @@ assert.ok(app.includes("parseObservedPresentWeather(currentObservedRaw,Boolean(c
 assert.ok(!app.includes('currentObservedWeatherCode='),'Numerische Stationsmeldungen dürfen keinen direkten Forecast-weather_code-Pfad mehr besitzen.');
 assert.ok(!app.includes('label(currentObservedWeatherCode)'),'Stations-ww darf niemals über die Forecast-label()-Codetabelle beschriftet werden.');
 assert.ok(app.includes("currentCloudObserved=fieldFresh('cloudCover')&&Number.isFinite(st?.cloudCover)"),'Aktuelle beobachtete Gesamtbewölkung braucht einen eigenen Freshness-Entscheid.');
-assert.ok(app.includes('currentSkyCloud=currentCloudObserved?cloud:Number(c.cloud_cover)'),'Text und Piktogramm müssen dieselbe Gesamtbewölkungsquelle verwenden.');
-assert.ok(app.includes('currentSkyLowCloud=currentCloudObserved?undefined:Number(c.cloud_cover_low)'),'Bei beobachteter Gesamtbewölkung dürfen modellierte Low-Cloud-Schichten das Hauptpiktogramm nicht verfälschen.');
+assert.ok(app.includes('currentSkyCloud=currentCloudObserved?cloud:(finiteCurrentWeatherNumber(c.cloud_cover)??Number.NaN)'),'Text und Piktogramm müssen dieselbe Gesamtbewölkungsquelle verwenden.');
+assert.ok(app.includes('currentSkyLowCloud=currentCloudObserved?undefined:(finiteCurrentWeatherNumber(c.cloud_cover_low)??Number.NaN)'),'Bei beobachteter Gesamtbewölkung dürfen modellierte Low-Cloud-Schichten das Hauptpiktogramm nicht verfälschen.');
 assert.ok(app.includes('cloud={currentSkyCloud} lowCloud={currentSkyLowCloud} midCloud={currentSkyMidCloud} highCloud={currentSkyHighCloud}'),'Das Hauptpiktogramm muss den kanonischen aktuellen Sky-Visual-Vertrag verwenden.');
 assert.ok(app.includes('cloudObservationTrace')&&app.includes('Alter ${cloudAgeMinutes} min · aktuell verwendet'),'Die verwendete Bewölkungsquelle muss mit Zeit/Alter nachvollziehbar sein.');
 assert.ok(app.includes('Modellfallback'),'Ohne aktuelle Beobachtung muss der Modellfallback transparent ausgewiesen werden.');

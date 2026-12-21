@@ -14,7 +14,7 @@ const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw),test='scripts/test
 
 assert.ok(app.includes('currentThreadSeries=useMemo(()=>currentFullHourWindowFromIndex(currentFullHourIndex,w.timezone,currentThreadStartEpoch,12)')&&app.includes('currentThreadStartEpoch=currentFullHourStartEpoch(currentFullHourIndex,solarNow)'),'12-h-Faden muss an der aktuellen vollen lokalen Stunde beginnen und bis exakt +12 h reichen.');
 assert.ok(app.includes('Temperaturspanne · 12 h'),'Eindeutige +12-h-Beschriftung der ganzstündigen Temperaturdifferenz fehlt.');
-assert.ok(app.includes('current-weather-thread-axis'),'Zeit-/Temperaturachse für den 12-h-Faden fehlt.');
+assert.ok(app.includes('data-mid-current-axis'),'Zeit-/Temperaturachse für den 12-h-Faden fehlt.');
 assert.ok(app.includes('currentThreadAxisTicks=useMemo(()=>currentThreadSeries.map')&&app.includes('index%3===0||index===currentThreadSeries.length-1'),'3-stündliche Zeitanker plus Endzeit fehlen.');
 assert.ok(app.includes('<small>{hourDisplayClock(tick.hour,w.timezone)}</small>'),'Zeitanker müssen ausschließlich echte volle lokale Uhrzeiten verwenden.');
 assert.ok(app.includes('<small>Taupunkt / Feuchte</small><b>{moistureDewLabel}</b><em>{moistureHumidityLabel}')&&app.includes('reconcileCurrentMoisture({')&&app.includes("moisture.source==='calculated'"),'Taupunkt muss vor relativer Feuchte stehen, aus physikalisch konsistenten Original- oder als berechnet gekennzeichneten Werten.');
