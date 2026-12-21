@@ -1,5 +1,29 @@
 # DE2612.4: selektive Requalifikation des bestehenden Prognoseklarheitsdonors
 
+## Source-Nachprüfung: unabhängige Schriftmetriken und überflüssige Demo
+
+Original Source50761125805/1 am86911be0bafb2b930b48e4ba2644d5536bcf2332
+bleibt FAILURE, kein Replay. Core2job156640525822 meldet mit echtem
+Chromium158.0.8127.0 bei320px/Light/200% einen Overflow in der Standalone-
+Vorschau; davor24 bestehende Horizon-/UTCI-Fälle und85SSR PASS.
+Lokal auf Chromium141 mit Inter reproduziert: ausschließlich der hart codierte
+Demo-SMALL-Absatz „Grob gerundete Modellwerte, keine Unsicherheitsgrenzen.“
+liegt rechts bei321,609px statt maximal321px. Der Produktgrid ist im
+Offender-Inventar nicht enthalten. Die zusätzliche, nicht aus echten
+Formattern gerenderte Demo-Mengenkarte samt eigenem CSS ist entfernt.
+Produktkomponenten und Produkt-CSS bleiben bytegleich; keine größere
+Toleranz, kein Verbergen/Abschneiden des Overflows und kein Browserdowngrade.
+
+Die unveränderten Assertions laufen erweitert in48 Ansichten mit zwei
+Schriftstapeln (system-ui und Inter/sans-serif, ggf.Fallback). Die volle
+Workspace-Probe verwendet14 tatsächliche Tageszeilen und prüft zusätzlich
+das Öffnen der Windgrafik,28 echte Signalpunkte, Auswahl von Tag9 mit
+Enter und gemeinsame ca.15/ca.25kt-Labels bei100%/200%. Alle48 lokal PASS.
+Geometrische Diagnostik gibt bei erneutem Overflow den tatsächlichen
+Element-/Schrift-/Rechteckbefund aus. Ein neuer Fast-forward im bestehenden
+Ready-PR benötigt vollständige frische Sourcegates; kein neuer Queue-/Claim-/
+Producer-/Ready-Aufruf. Native158-Endabnahme dieses Fixes noch ausstehend.
+
 ## Kanonischer Leit-Intake .652
 
 Dieses kleine Sourcepaket baut ausschließlich auf tatsächlicher Stable .651 auf.
