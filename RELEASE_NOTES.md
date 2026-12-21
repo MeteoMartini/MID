@@ -1,3 +1,8 @@
+# MID v0.9.85.654
+
+- Nach einer Grafikunterbrechung werden Kartenebenen wieder eingeblendet, auch wenn die Wiederherstellungssignale in wechselnder Reihenfolge eintreffen.
+- Kartenausschnitt und gemeinsame Datenquellen bleiben bei der Wiederherstellung erhalten.
+
 # MID v0.9.85.653
 
 - Wolken und Wetter im Umfeld berücksichtigen den qualifizierten RUC-Katalog und zeigen ausschließlich verfügbare Modellstunden.

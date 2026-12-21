@@ -1,0 +1,1 @@
+import{ka as e}from"./index-CgnKnw42.js";var t=class extends e{async show(e){}async hide(e){}};export{t as SplashScreenWeb};

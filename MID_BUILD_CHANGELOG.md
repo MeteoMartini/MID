@@ -1,3 +1,9 @@
+## MID v0.9.85.654 · 2026-12-21 · Karten nach Grafikunterbrechungen zuverlässig wiederherstellen
+
+- P0-Korrektur der in .653-Postrevision50807905933/1 belegten Reihenfolge webglcontextlost → style.load → webglcontextrestored.
+- Bestehenden Cleanup erst nach beiden Signalen seit letztem Kontextverlust genau einmal abschließen; Schutz alter Instanzen, referenzierter Quellen und Cleanupfehler erhalten.
+- 13 gezielte Unitfälle prüfen den tatsächlichen Produktcallback einschließlich Negativmutation. Keine Timeout-, Matrix-, Budget-, Workflow-, Datenautoritäts- oder Dependencyänderung.
+
 ## MID v0.9.85.653 · 2026-12-21 · Aktuelle Umfeldkarten: Originalbilder laden und Grafikfehler abfangen
 
 - Selektive Übernahme des gesicherten Kartenpakets #1297 auf promovierter .652, inklusive unabhängig geprüftem OPERA-Cleanup-Fix.

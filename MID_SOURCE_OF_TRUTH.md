@@ -1,3 +1,9 @@
+# MID v0.9.85.654 · Karten nach Grafikunterbrechungen zuverlässig wiederherstellen
+
+- Auf tatsächlicher promovierter App-Stable .653 aufgebaut; Source-, unabhängige Installer-, Worker-/Pages- und Stable-/Kataloggates bleiben erforderlich.
+- Draft1665PASS/3bedingteSKIP und vier reale Kartenpilotprofile am Codehead959f30e178f05d44971ad78a4226a18f571e29ba sind Vorqualifikation, keine Produktionsfreigabe. Der konkrete844/light/Classic-Fall bleibt Bestandteil der vollständigen Source-/Installerprüfung.
+- App- und Datenpublikation bleiben unabhängig. Browseremulation ersetzt keine physische Geräte-, VoiceOver- oder Live-Datenabnahme.
+
 # MID v0.9.85.653 · Aktuelle Umfeldkarten: Originalbilder laden und Grafikfehler abfangen
 
 - Kartenpaket auf tatsächlicher Stable .652 requalifiziert; App- und Datenpublikation bleiben unabhängig.
