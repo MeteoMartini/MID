@@ -23,3 +23,10 @@ Kombinierte frische Typen-, Unit-, Vertrags-, Browser- und Buildprüfungen sowie
 LC2.53 ist bestehender Release-Owner. Ein vorhandener Design-Vorbereitungsschwerpunkt, keine neue Scheduler-/Publisherkette. Historische#1300/#1298 bleiben frozen NOQUEUE/NOREADY bis belegtem Stable-Transfer. Erst nach exakter Draft-QA und frischen Reviews/Refs/Queue-Provenienzgates genau einen zulässigen kanonischen Nachfolger registrieren; ausschließlich bestehende geschützte Aktivierung und Source→Bot→Installer→Promotion. Keine alte Claim-/Producer-/Readyaktion wiederholen.
 
 R0/R1/R3/R5 teilweise, R4 in dieser Vorbereitung, R6–R11 offen. Nächste kohärente Rx-Pakete erst nach Abschluss dieser begonnenen Integration priorisieren. Kein appweiter Fertig-/Produktionsstatus aus einem Draft.
+
+
+## Native CI-Korrektur vor Merge
+
+Original-Draft50825896816/1 am3e0a876b41ac66fec73b24166754616db8029d94 bleibt FAILURE. Unit/Coverage1689PASS/3bedingteSKIP und Infrastruktur2335PASS/2SKIP bestanden. Targeted-Job156860245045 scheiterte am15:02:52Z im Pseudo-Satelliten-Basemapvertrag0985281: eine Quelltextregex erwartete den früheren lokalen Namenstyle, der vorab vorbereitete unveränderte WMO-Paint verwendetpaint. Der ursprüngliche transparente Pixelvertrag ist weiterhin erforderlich.
+
+Die obsolete Namensregex wird durch tatsächliche Aufrufe des vorhandenen cloudWeatherPixel ersetzt: Missing/NaN/echteNull mit keiner signifikanten Erscheinung sind transparent; bekannte Wolken bleiben ohne Kategorie sichtbar; ursprüngliche signifikante Regenkategorien bleiben bei klarem/fehlendem Wolkenfeld sichtbar. Alle Land-/Wasser-,16Länder-,Geografie-,SVG-/PNG-/Mode-/Exportassertions bleiben erhalten. Zwei ungenutzte Source-Dateilesungen und eine exakt doppelte Natural-Earth-Assertion entfallen. Kein Produktbyte, Planer, Testinventar, Budget oder Workflow wird geändert. Frischer neuer Head im selben Draft, kein Retry des Originalfehlers und keine Queue-/Readyaktion aus diesem Befund.
