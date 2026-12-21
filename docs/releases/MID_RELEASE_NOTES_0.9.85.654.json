@@ -6,12 +6,14 @@
   "external": [
     "Aktuelle Wetterwerte und Ortsdetails folgen einer einheitlichen, responsiven Darstellung.",
     "Fehlende Wetterwerte bleiben sichtbar unverfügbar; echte Nullwerte und ursprüngliche Quellen bleiben erhalten.",
-    "Pollenübersicht mit regionalem DWD-Quellenstatus, lesbarer Dreitagesmatrix und ausdrücklich gekennzeichneter MEZ/MESZ."
+    "Pollenübersicht mit regionalem DWD-Quellenstatus, lesbarer Dreitagesmatrix und ausdrücklich gekennzeichneter MEZ/MESZ.",
+    "Tages-Skybars in 7- und 14-Tage-Ansichten erhalten eine grobe Zeitachse mit Lokal-/Z-Zeit und korrekten Positionen an Zeitumstellungstagen."
   ],
   "internal": [
     "Selektiver SHA-/Blob-Transfer des gesicherten R4-Donors #1298 auf promovierter .653; keine Übernahme eines alten Gesamtbaums.",
     "Historische CSS-Regressionsverträge bleiben erhalten; gezielte Stilllegung nachgewiesener Altregeln und gemeinsame WeatherWorkspace-Komponente.",
-    "Keine Datenautoritäts-, Workflow-, Dependency- oder Budgetänderung."
+    "Keine Datenautoritäts-, Workflow-, Dependency- oder Budgetänderung.",
+    "Ungenutzte historische Skybar-Schienenregel entfernt; strikter historischer CSS-Vergleich bleibt über exakten Blob-Inversschritt erhalten."
   ],
   "sourceOfTruth": [
     "R4-Quellkandidat auf tatsächlicher Stable .653; neue exakte Draft-/Source-/Produktionsabnahme erforderlich.",

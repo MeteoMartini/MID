@@ -40,7 +40,7 @@
         "forecast",
         "ensemble"
       ],
-      "state": "shared_7_14d_and_probability_precision_published_652",
+      "state": "shared_view_published_652_daily_skybar_axis_in_1300_draft",
       "dependsOn": [
         "R0",
         "R1"
@@ -78,7 +78,7 @@
         "composite",
         "weather-maps"
       ],
-      "state": "map_restore_source_1299_active_not_yet_released",
+      "state": "maps_published_653_postrevision_context_restore_failure_50807905933",
       "dependsOn": [
         "R0",
         "R1"
