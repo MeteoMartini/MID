@@ -884,8 +884,8 @@
     "pr": 1308,
     "baseSha": "d8469d467cae820cbfabaef2e41385210abb56b9",
     "stableSha": "fb649932b5598e84f420f1a77642c7b15fd99c88",
-    "headSha": "29f40480410ab4a5a24450c7e638431b326ef285",
-    "treeSha": "bdd4e762a7811a984ee47f2e2f3ea83ea935d3a3",
+    "headSha": "a708ecd1a82fb9f0d320b0ce207247c3d59be35f",
+    "treeSha": "0fb86d5518a4cadbf0807361a133cc89dc30a837",
     "files": [
       {
         "path": "scripts/map-browser-shards.mjs",
@@ -909,7 +909,7 @@
       },
       {
         "path": "tools/ci/native-inventory-recovery.mjs",
-        "sha": "14d3da7a8bb70bb073909c41d81d7b6191481180"
+        "sha": "911e101047330e1b75013ca1e6941421984abe74"
       },
       {
         "path": "tools/ci/native-inventory-recovery.test.mjs",
@@ -933,7 +933,7 @@
       },
       {
         "path": "package-lock.json",
-        "sha": "6212db8f119bbb0683e998150a65522b2bf261ac"
+        "sha": "989338d349d769f6e2de1cabaa4e0ee8aaefd40a"
       },
       {
         "path": "scripts/check-dependency-upgrade-policy.mjs",
