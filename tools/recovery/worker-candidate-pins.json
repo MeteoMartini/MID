@@ -884,8 +884,8 @@
     "pr": 1308,
     "baseSha": "d8469d467cae820cbfabaef2e41385210abb56b9",
     "stableSha": "fb649932b5598e84f420f1a77642c7b15fd99c88",
-    "headSha": "3df2d7c535f6ae782125431d967fe095e198c489",
-    "treeSha": "ea2c2f8354b04a06adba91e826f463535969d17d",
+    "headSha": "29f40480410ab4a5a24450c7e638431b326ef285",
+    "treeSha": "bdd4e762a7811a984ee47f2e2f3ea83ea935d3a3",
     "files": [
       {
         "path": "scripts/map-browser-shards.mjs",
@@ -905,11 +905,11 @@
       },
       {
         "path": "docs/implementation/MID_MAP_SHARD_BUDGET_RECOVERY_2026_12_21.md",
-        "sha": "0cc9ace7a7a9dd467664ae74c12215906e7dc160"
+        "sha": "6b74c6b0e7a865d59305de9429fafbc84f4ff575"
       },
       {
         "path": "tools/ci/native-inventory-recovery.mjs",
-        "sha": "1f5376d99f5a5e05d73836e5277710a4e49734d7"
+        "sha": "14d3da7a8bb70bb073909c41d81d7b6191481180"
       },
       {
         "path": "tools/ci/native-inventory-recovery.test.mjs",
@@ -926,6 +926,38 @@
       {
         "path": "tools/ci/native-recovery-authority.test.mjs",
         "sha": "799c617c762254fdfe20f04da6bf377d49438775"
+      },
+      {
+        "path": "package.json",
+        "sha": "1502ad3483ba502865c328fbec418ae452221c61"
+      },
+      {
+        "path": "package-lock.json",
+        "sha": "6212db8f119bbb0683e998150a65522b2bf261ac"
+      },
+      {
+        "path": "scripts/check-dependency-upgrade-policy.mjs",
+        "sha": "3271ff1aeb3e041aaa50b0f5483b6dcbf6c09a00"
+      },
+      {
+        "path": "scripts/test-dependency-review-098595.mjs",
+        "sha": "b2956e7fbbe88c2876d8574c5ada2b1734c2463b"
+      },
+      {
+        "path": "MID_DEPENDENCY_UPGRADE_POLICY.md",
+        "sha": "35e9f85b616d64574c9a9110e4e9c8ac8ff45918"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_NOTES_0.9.85.656.json",
+        "sha": "7a373f905e2722cb7af4d2e58a99a6ad12216ca4"
+      },
+      {
+        "path": "tools/native-plist-compat/package.json",
+        "sha": "a5884fc53b37aecbd0ce3b2af506b212b7ecc8c1"
+      },
+      {
+        "path": "tools/native-plist-compat/index.cjs",
+        "sha": "51d51e55bc34319d3ed8d5f36e5098f207709932"
       }
     ]
   }
