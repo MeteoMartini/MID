@@ -1,3 +1,8 @@
+# MID v0.9.85.650
+
+- Beim aktuellen thermischen Empfinden öffnet eine eigene Infoschaltfläche die Erklärung zu UTCI oder zur Gefühlstemperatur des Wetterdiensts. Sie lässt sich per Touch, Maus und Tastatur bedienen.
+- Die Erklärung bleibt auch außerhalb enger Wetterkarten lesbar. Schließen und Escape führen den Fokus zur Infoschaltfläche zurück; Wetterwerte, Datenquellen und die Kennzeichnung fehlender Werte bleiben erhalten.
+
 # MID v0.9.85.649
 
 - Je 7 und 14 Tage eine gemeinsame Prognoseseite: oben die ursprüngliche 7-Tage-Stundenkurve beziehungsweise die 14-Tage-Ensemble-Übersicht, in Kompakt und Profi.

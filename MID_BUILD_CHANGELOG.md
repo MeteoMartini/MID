@@ -1,3 +1,10 @@
+## MID v0.9.85.650 · 2026-12-21 · Thermisches Empfinden per Touch und Tastatur erklären
+
+- Gesichertes R4-Delta 47e2f31967c15699b568a624df1dbc947230221f/Tree0f9279e6d395e7350ff386d4b4cec77537f104b3 selektiv auf tatsächliche promovierte .649-Basis übernommen; kein alter Vollbaum.
+- CurrentUtciHighlight verwendet vorhandenes AppInfoHint/AppPortalPopover mit 44px-Touchziel. Derselbe Beschreibungstext, UTCI, Providerfallback, Missing, Klassifikation, Rundung und Windfloor bleiben unverändert. Kein neuer Overlay-, Wetterdaten- oder Abhängigkeitspfad.
+- Vorhandene C21-Browsermatrix prüft den neuen Zugang innerhalb der tatsächlichen Current-Sektion zusätzlich in ihren bisherigen 36 Profilen. Eigene Drei-Zustands-Komponentenmatrix ergänzt den Vergleich zur exakten .649-Basis. Keine Pflichtfälle, Budgets, Planner oder Workflowspiegel geändert.
+- Dieses Paket schließt nur den bedienbaren R4-Erklärungszugang. R4 insgesamt, R5–R11 und vollständige Ab-jetzt-Neugestaltung bleiben offen. Native Geräte-, WidgetKit- und VoiceOver-Abnahme wird aus Browserprüfungen nicht abgeleitet.
+
 ## MID v0.9.85.649 · 2026-12-20 · Originale Prognoseübersichten, optionale Diagramme und klarer Modellvergleich
 
 - Gezieltes Delta cb6daa3fdf6edb481e7b709f5cf3994f4a8ed0a7..f3e029db3296b8ed6a5028c2098c34a796d1bc86 auf tatsächliche .648-Stable a289e2e0c6e4335bb7e5005fc40af9225b458995/Tree3ec26193ff7fb3f157528e59984055b1b2d27ca9 integriert.

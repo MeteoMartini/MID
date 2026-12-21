@@ -1,3 +1,9 @@
+# MID v0.9.85.650 · Thermisches Empfinden per Touch und Tastatur erklären
+
+- Promovierte Main=mid-stable=Tag0.9.85.649 056ecd78308acbc338a41e3d8c6bb4931aa457d8/Treea4cdb42c5e1968afebb46678e9422fd1982d016f. Recovery50736783417/1, Installer50739091275/1 und tatsächliche Revisions-CI50741007083/1 erfolgreich; Release-Katalog490778128 veröffentlicht2026-12-21T06:12:24Z.
+- MID-Data unabhängig unverändert b802f605d45a1bc8bc43e89c83025b433f999e41. Keine Datenautoritäts-, Rechte-, Kosten-, Ruleset-, Workflow- oder Gateänderung.
+- Release-Ziel ist ein einmalig vom bestehenden Installer anzuwendender .649→.650-Vertrag, keine Veröffentlichung oder Versionsreservierung durch Draft. Integration und Veröffentlichung ausschließlich im bestehenden seriellen App-Release-Train.
+
 # MID v0.9.85.649 · Originale Prognoseübersichten, optionale Diagramme und klarer Modellvergleich
 
 - Main=mid-stable=Tag0.9.85.648 a289e2e0c6e4335bb7e5005fc40af9225b458995, Tree3ec26193ff7fb3f157528e59984055b1b2d27ca9. Originalinstaller50674752218/1 und tatsächliche Revisions-CI50676492699/1 einschließlich CodeQL und zehn Gruppen SUCCESS. Katalog490383294 veröffentlicht20:33:47Z.
