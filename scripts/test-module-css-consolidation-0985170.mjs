@@ -412,7 +412,18 @@ assert.equal(historicPollenIndex,9,'Pollen must leave exactly its approved origi
 const pollenOnlyCss=read('src/midPollen.css');
 assert.ok(read('src/PollenForecast.tsx').startsWith("import './midPollen.css';\n"),'Deferred Pollen component must own the extracted CSS');
 assert.ok(pollenOnlyCss.includes('.pollen-forecast')&&pollenOnlyCss.includes(':root[data-theme="high-contrast"]'),'Pollen content and high-contrast contract must stay unchanged');
-originalEntries.splice(historicPollenIndex,0,{file:'src/midPollen.css',original:pollenOnlyCss,tree:postcss.parse(pollenOnlyCss)});
+const pollenWorkspaceTransition=JSON.parse(read('scripts/fixtures/pollen-workspace-css-transition-20261221.json'));
+assert.equal(pollenWorkspaceTransition.schema,'mid.pollen-workspace-css-transition.v1');
+assert.equal(pollenWorkspaceTransition.base,'1a29f3e71f7d0d4b0a3c6fa6a4f7923252fbde91');
+assert.equal(pollenWorkspaceTransition.source,'src/midPollen.css');
+assert.equal(pollenWorkspaceTransition.beforeBlob,'e46e11843604aaf9b02aafbcc7e151aaa0426d75');
+assert.equal(pollenWorkspaceTransition.afterBlob,'12a12a4e6ccb02c88c94f9b81fa84ca2e93f3a97');
+assert.equal(infoCssBlob(pollenOnlyCss),pollenWorkspaceTransition.afterBlob,'Actual lazy Pollen CSS drift');
+assert.equal(infoCssBlob(pollenWorkspaceTransition.historicalBefore),pollenWorkspaceTransition.beforeBlob,'Original Pollen CSS evidence drift');
+assert.ok(read('src/PollenForecast.tsx').includes('<WeatherWorkspace title="Pollenflug"')&&read('src/PollenForecast.tsx').includes('className="pollen-detail" hidden={!expanded}'),'Bind the reviewed CSS transition to its actual semantic workspace producer');
+// Production remains lazy and uses the new source. Only historical equality
+// reconstructs the original exact source in its original .169 slot.
+originalEntries.splice(historicPollenIndex,0,{file:'src/midPollen.css',original:pollenWorkspaceTransition.historicalBefore,tree:postcss.parse(pollenWorkspaceTransition.historicalBefore)});
 const historicMountainIndex=baseline.cssSources.indexOf('src/midC18MountainResponsiveFix.css');
 assert.equal(historicMountainIndex,62,'Mountain responsive CSS must retain its original historic slot');
 const mountainStyle=read('src/midC18MountainResponsiveFix.css');
