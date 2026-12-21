@@ -24,3 +24,12 @@ NO READY / NO QUEUE. Separate .653-Nachrevision50807905933/1 FAILURE, Kontext-Re
 ## Native Draft-Fortsetzung
 
 Original-Draft50814588248/1 am9fcb72d660819eaff5a9bd6212d95894fc19b8ad: gezielte Regression156821309644 FAILURE vor Browserprüfung. Originalbefund im Baseline-Funktionsvertrag war ausschließlich die alte Klassenexistenz hero-day-range. Gegen tatsächlich vorhandene data-mid-current-range/values plus Tmin/Tmax ersetzt; alle weiteren Baseline-/Worker-Prüfungen beibehalten, lokal PASS. Dasselbe obsolete JSX-Pattern im Bergprofiltest071063 gegen den bestehenden data-Marker ersetzt; Heute/Tmin/Stations-/Schneewerte und sämtliche anderen Assertions erhalten, lokal PASS. Keine Produktänderung oder Gate-Ausnahme aus diesem Fehler. Frischer neuer nativer Lauf erforderlich; Originalfehlstand bleibt erhalten.
+
+
+## CI-Bereinigung – Fortsetzung am b6e72a3e
+
+Native Draft50815008105/1: Unit/Coverage SUCCESS, gezielte Regression156822788882 FAILURE an alter cloudCompactDetail-Quelltextform. Die aktuelle Produktform ergänzt die korrekte Missing-Prüfung; die Assertion verlangt jetzt genau diese Prüfung und bewahrt die ursprüngliche DWD-Oktas-Klassifikation.
+
+Breiter lokaler deterministischer Prüflauf:946 bestehende Regressionen ausgeführt,942 unmittelbar PASS; vier historische Darstellungsannahmen fehlgeschlagen. Alle vier anschließend korrigiert und einzeln PASS: C13-Mehr/Weniger verlangt den vorhandenen WeatherWorkspace mit verborgenem Zustand; Cloud/UVI verlangt endliche Bewölkung plus Missing-Text; Niederschlagskarte prüft kanonisches Zustandspiktogramm und beschriftete Rate statt erfundenem Regen-Fallback bei Missing; Current-Windnormalisierung nur bei zwei bekannten Werten. Sämtliche übrigen Wetter-/DWD-/Berg-/Tiden-/Portal-/Einheiten-/Layoutprüfungen bleiben. Zwei identische eventEngine-Assertions auf eine reduziert; doppelte44px-Höhenassertion im selben C13-Array entfernt. Keine ganzen Pflichtprüfungen gelöscht oder übersprungen; Testplaner, Budgets, Inventar und Workflows unverändert. Dieser946-Lauf ist eine deterministische Teilmenge, keine vollständige Browser-/Source-/Produktionsabnahme.
+
+LC2.53 hat parallel P0-Donor#1301/959f30e178f05d44971ad78a4226a18f571e29ba auf tatsächlicher .653 erstellt. MapLibreCore und13Unitfälle, zwei Pfade, NO READY/QUEUE. Er ist der zweite pfaddisjunkte Fokus; Design1300 dupliziert ihn nicht. Beide Pakete bleiben bis frischer nativer Abnahme und Leitqualifikation offen. Keine vollständige Rx-Fertigmeldung.

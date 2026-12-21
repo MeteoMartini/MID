@@ -15,7 +15,7 @@ const [main,styles,touch,app,footerRhythm,pkg,publicChangelog]=await Promise.all
 const releaseVersion=String(JSON.parse(pkg).version||'');
 
 assert.ok(main.includes("import './midC12ForecastRedesign.css';\nimport './midC13MobileDensity.css';\nimport './midC13MobileTouch.css';"),'C13 und sein Touch-Schutz müssen nach C12 geladen werden.');
-assert.ok(app.includes('className="metrics" hidden={!metricsOpen}'),'Aktuell muss seine bestehende Mehr/Weniger-Semantik behalten.');
+assert.ok(app.includes('<WeatherWorkspace id="current-weather-metrics" className="current-weather-metrics" layout="metrics" hidden={!metricsOpen}'),'Aktuell muss seine bestehende Mehr/Weniger-Semantik behalten.');
 assert.ok(styles.includes(".mid-page-grid>.place{order:-2!important}"),'Orts-/Warnkontext muss vor Aktuell stehen.');
 assert.ok(styles.includes(".dashboard-section-anchor[data-dashboard-section='current']{order:-1!important}"),'Aktuell muss direkt nach dem Ortskontext stehen.');
 assert.ok(styles.includes('.hero.current-compact+.metrics[hidden]{display:none!important}'),'Geschlossene Zusatzwerte müssen tatsächlich verborgen sein.');
@@ -47,7 +47,6 @@ assert.ok(footerRhythm.includes('.app.navigation-bottom-tabs>footer')&&footerRhy
 assert.ok(footerRhythm.includes('.forecast-cockpit.modern-workspace>footer>span:first-child')&&footerRhythm.includes('grid-column:1/-1!important')&&footerRhythm.includes('white-space:normal!important'),'Forecast-Quellenmetadaten müssen mobil vollständig umbrechen statt abgeschnitten zu werden.');
 for(const token of [
  'min-width:44px!important',
- 'min-height:44px!important',
  'min-height:44px!important',
  'nth-last-child(1){display:grid!important}',
  'nth-last-child(2){display:grid!important}'
