@@ -71,6 +71,19 @@ function CanonicalTimelineHarness(){
  </section>;
 }
 
+import {MidMapLibre,ImageQuadLayer,useMidMap} from '../../src/MapLibreCore';
+function CaptureImageQaMap(){const map=useMidMap();React.useEffect(()=>{if(map)(window as any).__qaMap=map},[map]);return null}
+/** Production image layer with an intentionally held network image. */
+function ImageDecodeDeadlineHarness(){
+ const [retry,setRetry]=React.useState(0);
+ const [events,setEvents]=React.useState<string[]>([]);
+ const url=retry?'/__qa-image-good.png':'/__qa-image-hold.png';
+ return <><MidMapLibre center={[50.82,7.14]} zoom={7} className="current-surroundings-map" navigationControl={false}>
+  <CaptureImageQaMap/><ImageQuadLayer key={retry} id="qa-held-image" url={url} bounds={[[50,6],[52,8]]}
+   onReady={()=>setEvents(old=>[...old,'ready:'+url])} onError={()=>setEvents(old=>[...old,'error:'+url])}/>
+ </MidMapLibre><output data-testid="qa-image-events">{JSON.stringify(events)}</output>
+ <button onClick={()=>setRetry(value=>value+1)}>Bild erneut laden</button></>;
+}
 import '../../src/styles.css';
 import '../../src/midPresentation.css';
 document.documentElement.dataset.midDesign=new URLSearchParams(location.search).get('design')||'next';
@@ -78,6 +91,8 @@ document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)'
 const now=new Date(Math.floor(Date.now()/3600000)*3600000).toISOString();
 createRoot(document.getElementById('root')!).render(new URLSearchParams(location.search).has('canonical-selection-probe')
  ? <CanonicalTimelineHarness/>
+ : new URLSearchParams(location.search).has('image-decode-probe')
+ ? <ImageDecodeDeadlineHarness/>
  : new URLSearchParams(location.search).has('cloud-callback-probe')
  ? <CloudFrameCallbackHarness/>
  : new URLSearchParams(location.search).has('timeline-probe')

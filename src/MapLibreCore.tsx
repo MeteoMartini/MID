@@ -338,7 +338,7 @@ export function ImageQuadLayer({id,url,bounds,opacity=1,zIndex=0,resampling='lin
  useEffect(()=>()=>{cancelAnimationFrame(animation.current);fading.current=false;for(const frame of frames.current)remove(frame);frames.current=[]},[map,id]);
  useEffect(()=>{
   if(!map||!url)return;
-  let active=true,timer=0,watchdog=0;
+  let active=true,failed=false,timer=0,watchdog=0,imageWatchdog=0;
   let staged:{source:string;layer:string}|null=null;
   let readiness:(()=>void)|null=null,sourceError:((event:maplibregl.ErrorEvent)=>void)|null=null;
   const generation=++sequence.current,image=new Image();
@@ -350,9 +350,9 @@ export function ImageQuadLayer({id,url,bounds,opacity=1,zIndex=0,resampling='lin
    window.clearTimeout(watchdog);
    if(staged){remove(staged);staged=null}
   };
-  const fail=()=>{if(!active)return;releaseStaging();errorRef.current?.('Das Kartenbild konnte nicht geladen werden. Der bisherige Stand bleibt sichtbar.')};
+  const fail=()=>{if(!active||failed)return;failed=true;window.clearTimeout(imageWatchdog);releaseStaging();errorRef.current?.('Das Kartenbild konnte nicht geladen werden. Der bisherige Stand bleibt sichtbar.')};
   const promote=()=>{
-   if(!active||!staged)return;
+   if(!active||failed||!staged)return;
    const {source,layer}=staged;staged=null;
    if(readiness){map.off('render',readiness);readiness=null}
    if(sourceError){map.off('error',sourceError);sourceError=null}
@@ -387,7 +387,7 @@ export function ImageQuadLayer({id,url,bounds,opacity=1,zIndex=0,resampling='lin
    animation.current=requestAnimationFrame(fade);
   };
   const install=()=>{
-   if(!active)return;
+   if(!active||failed)return;
    // Wall time can pass while RAF is throttled. Wait for the actual prior
    // fade completion so its callback cannot overwrite a newer frame list.
    if(fading.current){timer=window.setTimeout(install,20);return;}
@@ -410,9 +410,11 @@ export function ImageQuadLayer({id,url,bounds,opacity=1,zIndex=0,resampling='lin
     map.triggerRepaint();
    }catch{releaseStaging();remove({source,layer});fail()}
   };
-  image.onload=()=>{if(active)install()};
-  image.onerror=fail;image.src=url;
-  return()=>{active=false;window.clearTimeout(timer);image.onload=null;image.onerror=null;releaseStaging();if(!frames.current.some(frame=>frame.source===`${safeId(id)}-source-${generation}`))image.removeAttribute('src')};
+  // Bound the network/decode phase as well as GPU staging. A late image
+  // after timeout must never acknowledge a frame that was already rejected.
+  image.onload=()=>{window.clearTimeout(imageWatchdog);if(active&&!failed)install()};
+  image.onerror=fail;imageWatchdog=window.setTimeout(fail,15000);image.src=url;
+  return()=>{active=false;window.clearTimeout(timer);window.clearTimeout(imageWatchdog);image.onload=null;image.onerror=null;releaseStaging();if(!frames.current.some(frame=>frame.source===`${safeId(id)}-source-${generation}`))image.removeAttribute('src')};
  },[map,id,url,frameKey,south,west,north,east,zIndex,resampling]);
  useEffect(()=>{for(const frame of frames.current)if(map?.getLayer(frame.layer))map.setPaintProperty(frame.layer,'raster-opacity',frame.weight*Math.max(0,Math.min(1,opacity)))},[map,opacity]);return null;
 }
