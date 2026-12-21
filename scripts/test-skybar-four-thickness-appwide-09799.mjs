@@ -47,7 +47,7 @@ assert.ok(app.includes('verticalGridDivisions={Math.max(1,currentThreadHorizon)}
 assert.ok(app.includes('index%3===0||index===currentThreadSeries.length-1'),'12-h-Zeitachse muss mindestens alle drei Stunden beschriftet sein.');
 assert.ok(app.includes('function currentTemperatureRangeLabel(values:number[])')&&app.includes("currentThreadTargetEpoch=currentThreadStartEpoch+12*3600000"),'MID244: Spanne der vollen Stunden bis exakt +12 h, ganzzahlig.');
 assert.ok(app.includes("label:'Ab jetzt',module:'short-term'")&&app.includes("'Ab jetzt: 90 Minuten und 24 Stunden'"),'Kurzfrist-Untertab muss gegenüber dem Bottom-Bar-Ziel Heute eindeutig als Ab-jetzt-Horizont bezeichnet sein.');
-assert.ok(app.includes('id="current-weather-metrics" className="metrics"')&&app.includes('Weitere aktuelle Werte')&&app.includes('Atmosphäre, Umwelt & Astronomie'),'Aktuell-Mehrbereich braucht eine klare visuelle Informationshierarchie.');
+assert.ok(app.includes('<WeatherWorkspace id="current-weather-metrics" className="current-weather-metrics" layout="metrics" hidden={!metricsOpen}')&&app.includes('Weitere aktuelle Werte')&&app.includes('Atmosphäre, Umwelt & Astronomie'),'Aktuell-Mehrbereich braucht eine klare visuelle Informationshierarchie.');
 assert.ok(currentMoreTrend.includes('#current-weather-metrics')&&currentMoreTrend.includes('.current-more-head')&&currentMoreTrend.includes('grid-template-columns:repeat(2,minmax(0,1fr))'),'Aktuell-Mehrbereich muss als kompakter responsiver Informationsbereich gestaltet sein.');
 assert.ok(app.includes('quickTapStart')&&app.includes('quickTapEnd')&&app.includes('Reihenfolge unter Favoriten verwalten ändern'),'Favoritenleiste muss Touch-Taps zuverlässig behandeln und Sortierung ausschließlich in die Verwaltung verweisen.');
 assert.ok(favoriteLogoSquares.includes('min-height:44px!important')&&favoriteLogoSquares.includes('touch-action:pan-x!important'),'Favoritenkarten brauchen ein vollwertiges Touchziel und horizontales Scrollen ohne Tap-Verlust.');
@@ -67,7 +67,7 @@ for(const token of ['grid-template-columns:repeat(var(--now90-count),minmax(0,1f
 
 for(const token of ['data-mid-skybar="react"','data-mid-skybar="profile"','data-mid-skybar="seven-day"','data-mid-skybar="forecast-day"'])assert.ok((app+cockpit).includes(token),`Appweite Skybar-Einbindung fehlt: ${token}`);
 assert.ok((app.match(/<SkyBarSegmentsSvg/g)||[]).length>=1&&(cockpit.match(/<SkyBarSegmentsSvg/g)||[]).length>=3,'Alle sichtbaren Skybars müssen denselben zentralen Renderer nutzen.');
-assert.ok(styles.includes('.cockpit-day-skybar-rail{fill:color-mix(in srgb,var(--text) 7%,transparent)}'),'Historische Skybar-Schiene muss ihre geringe Deckkraft behalten; der neue gemeinsame Renderer zeichnet keine Schiene.');
+assert.ok(!styles.includes('.cockpit-day-skybar-rail')&&!cockpit.includes('className="cockpit-day-skybar-rail"'),'Removed rail has no runtime producer; retain the shared four-level renderer without obsolete masking CSS.');
 assert.ok(contract.includes('`2.4 / 3.6 / 4.8 / 6.0` SVG-Einheiten'),'Dokumentierter Dickenvertrag ist nicht auf dem aktuellen Stand.');
 assert.equal(baseline.releaseVersion,pkg.version,'Package/Baseline müssen synchron sein.');
 for(const key of ['requiredRegressionTests','regressionTests','requiredTests','activeRegressionSuite'])assert.ok(baseline[key]?.includes(test),`${test} fehlt in ${key}.`);

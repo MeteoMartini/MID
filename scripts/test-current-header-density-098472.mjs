@@ -21,7 +21,7 @@ assert.ok(app.includes("<small>Taupunkt / Feuchte</small><b>{moistureDewLabel}</
 assert.match(app,/const metricMore=\(detail:ReactNode,sourceInfo\?:ReactNode\)=>/,'Detail-/Info-Helfer für Istwetter-Karten fehlt');
 assert.ok(app.includes("label:'Taupunkt',value:moistureDewLabel,detail:`Feuchte ${moistureHumidityLabel}"), "The dew point metric must retain the short reconciled value, not raw conflicting humidity");
 assert.ok(app.includes("info:metricMore(`${moistureDetail} · Relative Feuchte ${moistureHumidityLabel}"), "Dew point metric must preserve source and method information");
-assert.match(app,/label:'Wind \/ Böen',[\s\S]*?detail:`\$\{formatWeatherValue\(windDirection,'windDirection'\)\}° · \$\{cardinalDirection\(windDirection\)\}`[\s\S]*?info:metricMore/,'Windkarte hält Quellen-/Langtext nicht hinter (i)');
+assert.match(app,/label:'Wind \/ Böen',[\s\S]*?detail:Number\.isFinite\(windDirection\)\?`\$\{formatWeatherValue\(windDirection,'windDirection'\)\}° · \$\{cardinalDirection\(windDirection\)\}`:'Windrichtung nicht verfügbar'[\s\S]*?info:metricMore/,'Windkarte hält Quellen-/Langtext nicht hinter (i)');
 assert.match(app,/label:'Niederschlag',[\s\S]*?detail:precipitationCompactDetail\|\|undefined[\s\S]*?info:metricMore\(precipitationDetail/,'Niederschlagskarte ist nicht auf den kompakten Primärtext reduziert');
 assert.match(app,/label:'Sichtweite',[\s\S]*?checked:[\s\S]*?info:metricMore\(`Meteorologische Sichtweite/,'Sichtweitenbeschreibung wurde nicht hinter (i) verschoben');
 assert.match(app,/label:'UVI',[\s\S]*?detail:Number\.isFinite\(actualCurrentUv\)\?`UVI \$\{formatUvi\(actualCurrentUv\)\}`/,'UVI-Karte zeigt weiterhin unnötig langen Primärtext');

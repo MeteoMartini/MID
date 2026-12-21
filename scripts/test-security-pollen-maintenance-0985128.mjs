@@ -22,7 +22,7 @@ assert.ok(pollen.includes('rankedTodayEntries')&&pollen.includes('.sort((a,b)=>b
 assert.ok(pollen.includes("todayStatus=!todayAvailable?'DWD-Aktualisierung ausstehend':strongestToday?")&&pollen.includes("todayHasMissing?'DWD-Angaben unvollständig':'keine Belastung'")&&pollen.includes("todayHasMissing?-1:0"),'Nur vollständige DWD-Daten erlauben eine Nullbelastung; Missing bleibt sichtbar.');
 assert.ok(pollen.includes("if(raw==='-1')return-1;")&&pollen.includes('return-1;'),'Unbekannte Pollenwerte dürfen nicht über Worker-Fallback zu Null werden.');
 assert.ok(pollen.includes('pollenLabel(strongestToday.entry)'),'Die kompakten DWD-Aktivwerte brauchen weiterhin ihre ursprüngliche Belastungsbeschriftung.');
-assert.ok(pollen.includes('pollenForecastDetailStatus(relevantTypes.length,primaryTypes.length,forecastHasMissing)'),'Der 3-Tage-Kopf darf einen fehlenden DWD-Typ nicht verdecken.');
+assert.ok(pollen.includes('pollenForecastDetailStatus(relevantTypes.length,detailTypes.length,forecastHasMissing)'),'Der 3-Tage-Kopf darf einen fehlenden DWD-Typ nicht verdecken.');
 for(const token of ['aria-expanded={expanded}','aria-controls={detailId}','Pollenflug-Vorhersage ab heute','DWD · Produktstand'] )assert.ok(pollen.includes(token),'Pollen-Disclosure/Quelle fehlt: '+token);
 assert.ok(pollenCss.includes('.pollen-disclosure')&&pollenCss.includes('min-height:44px'),'Pollen-Disclosure muss ein belastbares Touchziel besitzen.');
 for(const level of ['keine','schwach','mäßig','stark'])assert.ok(pollen.includes(level),'DWD-Belastungsbegriff fehlt: '+level);

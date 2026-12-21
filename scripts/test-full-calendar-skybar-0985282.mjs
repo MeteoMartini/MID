@@ -27,8 +27,26 @@ assert.match(cells,/xEndPositions/);assert.match(bars,/xEndPositions/);
 const dir=mkdtempSync(join(tmpdir(),'mid-day-skybar-'));
 try{
  await build({entryPoints:['src/daySkybarTimeline.ts'],outfile:join(dir,'day.mjs'),bundle:true,platform:'node',format:'esm',packages:'external',logLevel:'silent'});
- const {daySkybarCalendarWindow,daySkybarTimelinePositions,daySkybarHourEndPositions,daySkybarUnavailableRanges,daySkybarEpoch}=await import(pathToFileURL(join(dir,'day.mjs')));
+ const {daySkybarCalendarWindow,daySkybarTimelinePositions,daySkybarHourEndPositions,daySkybarUnavailableRanges,daySkybarEpoch,daySkybarTimeAxis}=await import(pathToFileURL(join(dir,'day.mjs')));
  const zone='Europe/Berlin',m=3600000;
+ const axis=daySkybarTimeAxis('2026-10-17',zone);
+ assert.deepEqual(axis.ticks.map(t=>t.label),['00','06','12','18','24']);
+ assert.deepEqual(axis.ticks.map(t=>t.position),[1.5,25.75,50,74.25,98.5]);
+ for(const [date,length] of [['2026-03-29',23],['2026-10-25',25]]){
+  const dstAxis=daySkybarTimeAxis(date,zone);
+  assert.ok(Math.abs(dstAxis.ticks[1].position-(1.5+(length===23?5:7)/length*97))<1e-8,'DST tick follows actual local 06:00 epoch');
+  assert.equal(dstAxis.ticks.at(-1).position,98.5);
+ }
+ assert.equal(daySkybarTimeAxis('2026-02-30',zone),null);
+ assert.equal(daySkybarTimeAxis('2026-10-17','Invalid/Zone'),null);
+ // Use the canonical key rather than assuming a second display preference.
+ const timeSource=readFileSync('src/timeDisplay.ts','utf8');
+ const storageKey=timeSource.match(/TIME_DISPLAY_STORAGE_KEY='([^']+)'/)[1];
+ globalThis.localStorage={getItem:key=>key===storageKey?'zulu':null};
+ const zulu=daySkybarTimeAxis('2026-10-17',zone);
+ assert.deepEqual(zulu.ticks.map(t=>t.label),['22:00','04:00','10:00','16:00','22:00']);
+ assert.equal(zulu.suffix,'Z');
+ delete globalThis.localStorage;
  const normal=daySkybarCalendarWindow('2026-10-17',zone),spring=daySkybarCalendarWindow('2026-03-29',zone),fall=daySkybarCalendarWindow('2026-10-25',zone);
  assert.ok(normal&&spring&&fall);
  assert.equal((normal.endEpoch-normal.startEpoch)/m,24,'Normal local day');

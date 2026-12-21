@@ -90,9 +90,6 @@ const expectedDormant=new Set([...auditOnlyTests.keys(),'openMeteoSpatialByteRan
  // original, independently tested DWD product/geometry stays versioned but
  // must not regain production reachability without separate qualification.
  'DwdPrecipitationTypeRadar.tsx',
- // Retired 7d A/B/C remains only as independently exercised historical unit fixtures.
- // The common guard rejects any restoration to the actual ForecastCockpit mount.
- 'SevenDayDesignModes.tsx',
  'RouteWeatherPanel.tsx','routeWeather.ts','SynopticPanel.tsx','DwdPrecipitationMap.tsx','HymecNgOverlay.tsx','HymecNgSource.ts','NativeModelMap.tsx','WeatherMapGridOverlay.tsx','WeatherMapsPanel.tsx','WmsWindUnitGuide.tsx']),unexpectedDormant=sourceNames.filter(name=>!reachable.has(join(srcDir,name))&&!expectedDormant.has(name)),unexpectedActive=[...expectedDormant].filter(name=>reachable.has(join(srcDir,name)));
 
 if(!reachable.has(join(srcDir,'CrossSectionPanel.tsx')))failures.push('Das reaktivierte Flug-Streckenbriefing CrossSectionPanel.tsx ist nicht im aktiven Flugmeteorologiepfad erreichbar.');

@@ -1,3 +1,13 @@
+# Aktueller Integrationsstand · 21.12.2026 · Stable .654
+
+Promovierte Main=Stablefc4e18a20cdc28ec8cb3fb8c2c042aa53add6be6/Tree29427736f0146bb3597ba282bbb2ca0ece89491c. Installer50821837159/1, Nachrevision50825173031/1 und Katalog491360678 erfolgreich. Kanonischer Design-Nachfolger#1303/.655 enthält ausschließlich R4 Aktuell/Orte/Pollen, R2 grobe Tageszeitachse und Stilllegung der nicht importierten SevenDayDesignModes samt CSS.75gesicherte Design-Deltapfade aus53ac1765ab087df3cc8c1022e874cf54051ca916; Native50821348552/1 ist erfolgreiche historische Vorläuferabnahme. Frische Abnahme auf tatsächlicher.654 erforderlich.
+
+Die optionale Umfeld-Latenzänderung wurde nach P1-Leitreview7916405358 aus dem Designpaket entfernt und in der eigenständigen pfaddisjunkten Vorbereitung#1304 gesichert:024671e89a60a859e87335bf402757088929ef1f/Tree2dfecced4a5616e25d416ccb72b4109c1b1b3127. Dort ist der zusätzliche frische-Katalog-Frame-Retry entfernt und die bewährte Zeitbindung wiederhergestellt; tatsächliche React-Probe deckt den14→15UTC-Gegenfall ab. In#1303 sind alle Umfeld-/Kartenhelfer und zugehörigen Prüfungen byteidentisch zu.654. Kein Verzicht auf Pflichtgates, kein zweiter produktiver Train.
+
+Aktueller Handoff: MID_DESIGN_655_INTEGRATION_2026_12_21.md und R-Matrix. Donoren#1300/#1298 erst nach Stable-Transfer schließen. R0/R1/R3/R5 teilweise, R4 in Vorbereitung, R6–R11 weiterhin offen. Historische Darstellungs-/Aufbewahrungsangaben darunter gelten nur für ihren damaligen Stand.
+
+---
+
 # Aktuelle Präzisierung · Stable .648 und Korrektur in #1285
 
 Maßgeblich ist jetzt Stable .648 `a289e2e0c6e4335bb7e5005fc40af9225b458995`, Tree `3ec26193ff7fb3f157528e59984055b1b2d27ca9`. R2-Grundlage und Entfernung des überholten Ab-jetzt-Bildmounts wurden in .648 veröffentlicht. Neueste Nutzerentscheidung: die originale 7d-Stundenkurve beziehungsweise 14d-Ensemble-Übersicht bleibt oben sichtbar, die fünf Einzeldiagramme starten geschlossen und sind unabhängig aufklappbar. Schriftvererbung und tatsächliche Legendengeometrie werden im selben Paket korrigiert.

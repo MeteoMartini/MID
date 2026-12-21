@@ -133,7 +133,7 @@
 .rain small,.wind small { font-size: .75rem; margin-top: .25rem; }
 .extra { grid-column: 3 / 6; display: flex; align-items: center; gap: .375rem; font-size: .75rem; color: var(--muted); }
 .day > svg { grid-column: 6; grid-row: 1; color: var(--muted); }
-.skyStrip { max-width: 100%; padding: 0 .5rem .625rem; opacity: .85; }
+.skyStrip { max-width: 100%; padding: 0 .5rem .625rem; container: day-skybar / inline-size; }
 .dayDetail { border-radius: .875rem; padding: 1.25rem; margin-bottom: 1rem; background: var(--s2); min-width: 0; }
 .dayDetail .metrics { gap: 1rem; margin-top: 1rem; }
 .dayDetail .metrics dt { font-size: .75rem; }
@@ -193,3 +193,11 @@
 .workspace :global(.trend-legend) > span,.workspace :global(.long-range-model-line-legend) > span{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;}
 .workspace :global(.long-range-model-line-legend) > span{grid-template-columns:20px minmax(0,1fr);}
 .workspace :global(.trend-legend) b,.workspace :global(.long-range-model-line-legend) b{min-width:0;white-space:normal;overflow-wrap:anywhere;}
+
+.skyStrip [data-mid-day-axis] { display:block; position:relative; height:1.6em; color:var(--text); font-size:.75rem; line-height:1.4; font-variant-numeric:tabular-nums; }
+.skyStrip [data-mid-day-tick] { position:absolute; top:0; border-top:1px solid var(--muted); padding-top:2px; white-space:nowrap; transform:translateX(-50%); }
+.skyStrip [data-mid-day-tick="0"] { transform:none; }
+.skyStrip [data-mid-day-tick="4"] { transform:translateX(-100%); }
+@container day-skybar (max-width:22rem) {
+ .skyStrip [data-mid-day-tick="1"], .skyStrip [data-mid-day-tick="3"] { display:none; }
+}

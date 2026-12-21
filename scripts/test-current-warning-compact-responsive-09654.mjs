@@ -13,22 +13,18 @@ const [app,styles,thunderstorm,pkgRaw,baselineRaw]=await Promise.all([
 // Compact: Wetter, Radar und Quellen bilden eine Karte; die frühere Kopie im Ortskopf bleibt unsichtbar.
 for(const token of [
  'function CurrentNowcards(',
- 'className="hero current-compact"',
- 'className="current-weather-overview"',
- 'className="current-compact-source"',
+ '<WeatherWorkspace title="Aktuelles Wetter" view="current" layout="current">',
+ 'data-mid-current-overview=""',
+ 'data-mid-current-source=""',
  'nowcards={<CurrentNowcards',
  'Aktuelle Niederschlags- und Gefahrenlage',
  'Niederschlagsrisiko jetzt',
  'radarCompactSource(radar,precipNow.source,timezone)',
- 'current-metrics-toggle'
+ 'data-mid-current-details-toggle'
 ])assert.ok(app.includes(token),`Compact-Kopfvertrag fehlt: ${token}`);
-for(const token of [
- 'main>.place>.place-nowcards{display:none!important}',
- '.hero.current-compact{',
- '.current-weather-overview{',
- '.current-compact-source{',
- '.hero.current-compact .current-metrics-toggle{position:static'
-])assert.ok(styles.includes(token),`Compact-CSS-Vertrag fehlt: ${token}`);
+assert.ok(styles.includes('main>.place>.place-nowcards{display:none!important}'),'Do not duplicate Current nowcards in the place header');
+const workspace=await read('src/design-recoding/WeatherWorkspace.module.css');
+for(const token of ['.current.workspace[data-mid-design-workspace]','[data-mid-current-overview]{display:grid','[data-mid-current-source]{display:grid','[data-mid-current-details-toggle]{position:static'])assert.ok(workspace.includes(token),`Current responsive composition missing: ${token}`);
 
 // Gewitter/Starker Schauer und Starkregen/Sturzflut bleiben mit allen Details erreichbar.
 for(const token of [
