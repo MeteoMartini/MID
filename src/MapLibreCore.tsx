@@ -39,7 +39,7 @@ export function MidMapLibre({center,zoom,minZoom=2,maxZoom=14,className,scrollZo
   mapRef.current=map;map.touchZoomRotate.disableRotation();map.touchPitch.disable();
   if(attributionControl)map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-right');
   if(navigationControl)map.addControl(new maplibregl.NavigationControl({showCompass:false,visualizePitch:false}),'top-right');
-  let active=true,recovering=false,restored=false;
+  let active=true,recovering=false,restored=false,restoreStyleLoaded=false;
   const lostLayers=new Set<string>();
   const handleLoad=()=>{if(!active||recovering)return;setMapError(null);setLoaded(true);statusRef.current?.('ready')},handleClick=(event:maplibregl.MapMouseEvent)=>onClick?.(event.lngLat.lat,event.lngLat.lng);
   const handleContextLost=(event:maplibregl.MapContextEvent)=>{
@@ -47,12 +47,12 @@ export function MidMapLibre({center,zoom,minZoom=2,maxZoom=14,className,scrollZo
    event.originalEvent.preventDefault();
    if(!recovering)retryCamera.current=readMapCamera(map);
    for(const id of orderedLayers.get(map)?.keys()??[])lostLayers.add(id);
-   recovering=true;restored=false;setLoaded(false);setMapError('WebGL-Kontext verloren');statusRef.current?.('error');
+   recovering=true;restored=false;restoreStyleLoaded=false;setLoaded(false);setMapError('WebGL-Kontext verloren');statusRef.current?.('error');
   };
-  const handleContextRestored=()=>{if(active&&recovering){restored=true;statusRef.current?.('loading')}};
-  const handleStyleLoad=()=>{
-   if(!active||!recovering||!restored)return;
-   restored=false;
+  const handleContextRestored=()=>{if(active&&recovering){restored=true;statusRef.current?.('loading');completeRestore()}};
+  const completeRestore=()=>{
+   if(!active||!recovering||!restored||!restoreStyleLoaded)return;
+   restored=false;restoreStyleLoaded=false;
    try{
     // MapLibre snapshots before the loss notification. React cleanup cannot
     // remove those copies from a destroyed style. Retire only our old layers
@@ -65,6 +65,9 @@ export function MidMapLibre({center,zoom,minZoom=2,maxZoom=14,className,scrollZo
     setStyleRevision(value=>value+1);handleLoad();
    }catch(error){setMapError(error instanceof Error?error.message:'Karte konnte nicht wiederhergestellt werden');statusRef.current?.('error')}
   };
+  // Either event may arrive first. Only the pair since the last loss can
+  // retire snapshot copies and remount this map's React layers exactly once.
+  const handleStyleLoad=()=>{if(active&&recovering){restoreStyleLoaded=true;completeRestore()}};
   const handleGpuError=(event:maplibregl.ErrorEvent)=>{const failure=event.error;if(failure&&/GPUInitializationError|WebGL context lost|WebGL is not supported|Failed to create WebGL/i.test(String(failure)+': '+String(failure.message))){setLoaded(false);setMapError(failure.message);statusRef.current?.('error')}};
   map.on('load',handleLoad);map.on('error',handleGpuError);map.on('webglcontextlost',handleContextLost);map.on('webglcontextrestored',handleContextRestored);map.on('style.load',handleStyleLoad);if(onClick)map.on('click',handleClick);if(onZoomStart)map.on('zoomstart',onZoomStart);if(onZoomEnd)map.on('zoomend',onZoomEnd);if(onMoveEnd)map.on('moveend',onMoveEnd);
   // MapLibre owns the throttled container ResizeObserver (trackResize defaults
