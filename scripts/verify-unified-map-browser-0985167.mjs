@@ -742,12 +742,23 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
   await page.waitForFunction(()=>window.__qaMap?.loaded()&&window.__qaMap.getStyle().layers.some(l=>l.id.startsWith('unified-model-field')));
   await page.evaluate(()=>window.__qaMap.jumpTo({center:[8.4,50.7],zoom:6.25,bearing:5,pitch:10}));
   const camera=await page.evaluate(()=>{const m=window.__qaMap;return[m.getCenter().toArray(),m.getZoom(),m.getBearing(),m.getPitch()]}),label=await page.locator('.unified-layer-status').innerText();
+  // Bind any native restore failure to the actual phase, events and source state.
+  // This is observation only: the existing deadline and success predicate stay exact.
+  await page.evaluate(()=>{window.__qaRestoreEvents=[];for(const type of ['webglcontextlost','webglcontextrestored','style.load','error'])window.__qaMap.on(type,event=>{window.__qaRestoreEvents.push({type,message:event.error?.message??null});if(window.__qaRestoreEvents.length>40)window.__qaRestoreEvents.shift()})});
   for(const kind of ['context','worker']){
+   console.log(`Map restore start · ${width}px ${theme} ${design} · ${kind}`);
    if(kind==='context'){
     await page.evaluate(()=>{window.__qaLoss=window.__qaMap.getCanvas().getContext('webgl2').getExtension('WEBGL_lose_context');if(!window.__qaLoss)throw Error('Real context loss unavailable');window.__qaLoss.loseContext()});
     await page.locator('.map-availability-error').waitFor();await page.evaluate(()=>window.__qaLoss.restoreContext());
    }else await page.evaluate(async()=>{const pool=window.__qaMap.style.dispatcher.workerPool;if(typeof pool?.restart!=='function')throw Error('Actual pool restart unavailable');await pool.restart()});
-   await page.waitForFunction(()=>!document.querySelector('.map-availability-error')&&window.__qaMap.loaded()&&window.__qaMap.getStyle().layers.some(l=>l.id.startsWith('unified-model-field')));
+   try{
+    await page.waitForFunction(()=>!document.querySelector('.map-availability-error')&&window.__qaMap.loaded()&&window.__qaMap.getStyle().layers.some(l=>l.id.startsWith('unified-model-field')));
+   }catch(error){
+    const state=await page.evaluate(()=>{const map=window.__qaMap,style=map.getStyle();return {events:window.__qaRestoreEvents,loaded:map.loaded(),styleLoaded:map.isStyleLoaded(),layers:style?.layers?.map(layer=>layer.id),sources:Object.keys(style?.sources??{}).map(id=>({id,loaded:map.isSourceLoaded(id)})),error:document.querySelector('.map-availability-error')?.textContent,status:document.querySelector('.unified-layer-status')?.textContent}}).catch(diagnosticError=>({diagnosticError:String(diagnosticError)}));
+    console.error('Map restore failure',JSON.stringify({width,theme,design,kind,state}));
+    throw error;
+   }
+   console.log(`Map restore passed · ${width}px ${theme} ${design} · ${kind}`);
    assert.equal(await page.locator('.unified-layer-status').innerText(),label,'Recovery preserves the actual selected source/time status');
    assert.deepEqual(await page.evaluate(()=>{const m=window.__qaMap;return[m.getCenter().toArray(),m.getZoom(),m.getBearing(),m.getPitch()]}),camera,'Recovery preserves the actual user camera');
    assert.equal(await page.locator('.maplibregl-canvas').count(),1);

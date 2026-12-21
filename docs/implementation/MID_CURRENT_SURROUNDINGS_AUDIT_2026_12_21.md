@@ -1,3 +1,37 @@
+## Vollständiger Source-Lauf 50791328781/1: Restfehler vor Merge
+
+Head `800618bee12c8370ba947b2cdd2de70214a9003d`, Tree
+`3125eef1dd6aeadc4bf70b9c10a3f2a5c9d62173`. Original bleibt FAILURE.
+Unit `50791328780/1` erfolgreich. Alle drei OPERA-Cleanupfälle und alle acht
+Umfeldprofile in den drei Originalgruppen erfolgreich; die Worker-Isolation
+hat den vorherigen konkreten Retry-Fehler beseitigt.
+
+1. Gruppe2/Job `156742025598`: unveränderte780s-Schrittgrenze beim letzten
+   vollständigen1440/dark/Classic-Fall. Gruppe1/Job `156742025880` einschließlich
+   unveränderter20-Zyklen-Probe450.6s. Ausschließlich dieser ganze Desktopfall
+   wechselt2→1:9/8/7 statt8/9/7. Alle24Fälle, achtUmfeldprofile,20Memoryzyklen,
+   dreiJobs, Setups, Concurrency und Zeit-/Ressourcenbudgets bleiben erhalten.
+   Drei bestehende Partitionsprüfungen binden den ganzen transferierten Fall,
+   die exakte Einmalzuordnung und das unveränderte Gesamtinventar.
+   Projektion ist kein gemessener Nettogewinn; neuer vollständiger Source-Lauf
+   muss beide geänderten Gruppen qualifizieren.
+2. Gruppe3/Job `156742026033`:844/light/Classic überschreitet die unveränderte
+   30s-Wiederherstellungsprüfung nach Kontext- ODER Worker-Restore. Der alte Log
+   unterscheidet diese beiden Phasen nicht. Originalprodukt lokal einzeln und
+   parallel zu844/light/Next mit aktivem Performance-Probe erfolgreich; parallele
+   Vollfälle72.4s/76.9s. Das reproduziert den nativen Fehler NICHT und ist kein
+   Ursachenbeleg. Der bestehende Pflichtfall protokolliert jetzt die tatsächliche
+   Phase; bei Fehler exakt Events, Layer, Source-Ladezustände und sichtbaren
+   Status. Derselbe Erfolgspredicate und30s-Deadline bleiben erhalten, kein
+   Retry, kein geschluckter Fehler und keine spekulative Produktänderung.
+
+Beide Originalfehler bleiben erhalten. Nur echter Fast-forward im bestehenden
+Ready-PR1299; keine neue Queue-/Claim-/Producer-/Ready-Aktion. Vor vollständigem
+frischem Source-/Unit-Erfolg kein Merge. Bei erneuter Restore-Störung auf dem
+neuen Head bleibt der Pfad HOLD und die konkrete Diagnose wird bearbeitet.
+
+---
+
 ## Source-Umgebungsabnahme: isolierter Worker der Browser-Fixture
 
 Original Source `50789533414/1`, Map-Gruppe2 / Job `156735986896`, bleibt
