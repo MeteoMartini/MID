@@ -13,7 +13,8 @@
     "Selektiver SHA-/Blob-Transfer des gesicherten R4-Donors #1298 auf promovierter .653; keine Übernahme eines alten Gesamtbaums.",
     "Historische CSS-Regressionsverträge bleiben erhalten; gezielte Stilllegung nachgewiesener Altregeln und gemeinsame WeatherWorkspace-Komponente.",
     "Keine Datenautoritäts-, Workflow-, Dependency- oder Budgetänderung.",
-    "Ungenutzte historische Skybar-Schienenregel entfernt; strikter historischer CSS-Vergleich bleibt über exakten Blob-Inversschritt erhalten."
+    "Ungenutzte historische Skybar-Schienenregel entfernt; strikter historischer CSS-Vergleich bleibt über exakten Blob-Inversschritt erhalten.",
+    "Ungenutzte alte 7d-A/B/C-Komponente und 20.662 Byte zugehöriges CSS entfernt; verbleibende Unit-, Niederschlags- und Kontrastprüfungen auf den gemeinsamen ForecastWorkspace übertragen."
   ],
   "sourceOfTruth": [
     "R4-Quellkandidat auf tatsächlicher Stable .653; neue exakte Draft-/Source-/Produktionsabnahme erforderlich.",

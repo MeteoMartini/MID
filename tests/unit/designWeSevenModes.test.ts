@@ -5,12 +5,13 @@ import {describe,expect,it} from 'vitest';
 import * as ts from 'typescript-strada';
 import postcss from 'postcss';
 import type {Day,EnsembleDay} from '../../src/weather';
-import {SevenDayDesignModes,sevenDayDetailedSeries,type SevenDayView} from '../../src/SevenDayDesignModes';
+import {ForecastWorkspace} from '../../src/design-recoding/ForecastWorkspace';
+import {forecastRows,forecastSeries} from '../../src/design-recoding/forecastModel';
 import {parameterTemperatureTone} from '../../src/temperatureTone';
 
-const source=readFileSync(new URL('../../src/SevenDayDesignModes.tsx',import.meta.url),'utf8');
+const source=readFileSync(new URL('../../src/design-recoding/ForecastWorkspace.tsx',import.meta.url),'utf8');
 const cockpit=readFileSync(new URL('../../src/ForecastCockpit.tsx',import.meta.url),'utf8');
-const css=readFileSync(new URL('../../src/midDesignWeSeven.css',import.meta.url),'utf8');
+const css=readFileSync(new URL('../../src/design-recoding/DesignSystem.module.css',import.meta.url),'utf8');
 const days:Day[]=Array.from({length:7},(_,index)=>{
  const date=new Date(Date.UTC(2026,10,2+index)).toISOString().slice(0,10);
  return{date,code:index===2?61:2,max:16+index,min:6+index,precipitation:index===2?Number.NaN:index===4?0:1.2,precipitationAvailable:index!==2,probability:index===2?NaN:30,probabilityAvailable:index!==2,wind:9+index,gust:17+index,direction:250,uvMax:2,sunshineDuration:index===2?null:21600};
@@ -26,89 +27,53 @@ const ensemble:EnsembleDay[]=[{
  windMean:9,windLow:7,windHigh:12,windQ25:8,windQ75:11,
  gustMean:17,gustLow:12,gustHigh:22,gustQ25:15,gustQ75:19,modelCount:3,memberCount:15
 }];
-const props={days,ensemble,hours:[],unit:'kmh' as const,mode:'standard' as SevenDayView,onModeChange:()=>{},onOpenDay:()=>{}};
-describe('MID Design-WE seven-day preserved Skybar + A/B/C implementation',()=>{
- it('parses actual TSX and responsive CSS',()=>{
-  const file=ts.createSourceFile('SevenDayDesignModes.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+const props={days,ensemble,hours:[],unit:'kmh' as const,horizon:7 as const,onHorizonChange:()=>{},onSelectDay:()=>{}};
+const series=(unit:'kn'|'kmh')=>{const rows=forecastRows(days,ensemble,[],7,unit);return Object.fromEntries((['temperature','precipitation','probability','wind','sunshine'] as const).map(parameter=>[parameter,forecastSeries(rows,parameter,unit).series]));};
+describe('canonical seven-day workspace replaces dormant A/B/C',()=>{
+ it('parses actual production TSX and responsive CSS',()=>{
+  const file=ts.createSourceFile('ForecastWorkspace.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
   expect(file.parseDiagnostics.map(problem=>ts.flattenDiagnosticMessageText(problem.messageText,' '))).toEqual([]);
   expect(()=>postcss.parse(css)).not.toThrow();
  });
- it('uses the unified primary renderer and preserves original science on demand',()=>{
+ it('retains the original daily skybar, hourly science and range details in the real mount',()=>{
   const segment=cockpit.slice(cockpit.indexOf('function SevenDayBand('),cockpit.indexOf('function fallbackEnsembleDay('));
-  expect(segment).toContain('<ForecastWorkspace days={days}');
-  expect(segment).toContain('horizon={7}');
-  expect(segment).not.toContain('LazySevenDayDesignModes');
-  expect(segment).not.toContain('setSevenView');
-  expect(segment).toContain('renderDayDetail={date=>');
-  expect(segment).toContain('<ForecastRangeGuide');
-  expect(segment).toContain('hourlyDetail??');
-  expect(segment).toContain('<SevenDayCurveOverview');
-  expect(segment).toContain('renderDayStrip={date=><ForecastDaySky');
+  for(const token of ['<ForecastWorkspace days={days}','horizon={7}','renderDayDetail={date=>','<ForecastRangeGuide','hourlyDetail??','<SevenDayCurveOverview','renderDayStrip={date=><ForecastDaySky'])expect(segment).toContain(token);
+  expect(segment).not.toContain('LazySevenDayDesignModes');expect(segment).not.toContain('setSevenView');
  });
- it('renders real compact A day cards with preserved missing-value semantics and accessible details',()=>{
-  const standard=renderToStaticMarkup(createElement(SevenDayDesignModes,{...props,mode:'standard',expandedDate:days[2].date,showModeSwitch:false}));
-  expect((standard.match(/class="mid-we-seven-daycard/g)||[]).length).toBe(7);
-  expect((standard.match(/aria-expanded="true"/g)||[]).length).toBe(1);
-  expect(standard).toContain('aria-controls="mid-seven-detail-'+days[2].date+'"');
-  expect(standard).toContain('Niederschlag');
-  expect(standard).toContain('Sonne');
-  expect(standard).not.toContain('NaN');
-  expect(css).toContain('.mid-we-seven-daycard');
-  expect(css).toContain('@media(max-width:850px)');
+ it('renders seven actual daily controls with one accessible expanded day and no invented Missing values',()=>{
+  const markup=renderToStaticMarkup(createElement(ForecastWorkspace,{...props,expandedDate:days[2].date}));
+  expect((markup.match(/data-mid-forecast-day-row="true"/g)||[])).toHaveLength(7);
+  expect((markup.match(/data-mid-forecast-day-detail="true"/g)||[])).toHaveLength(1);
+  expect(markup).toContain('aria-expanded="true"');expect(markup).toContain('aria-controls=');
+  expect(markup).toContain('Niederschlag');expect(markup).toContain('Sonne');expect(markup).not.toContain('NaN');
  });
- it('renders all three visual modes independently with 44px touch controls',()=>{
-  const a=renderToStaticMarkup(createElement(SevenDayDesignModes,{...props,mode:'standard'}));
-  const b=renderToStaticMarkup(createElement(SevenDayDesignModes,{...props,mode:'charts'}));
-  const c=renderToStaticMarkup(createElement(SevenDayDesignModes,{...props,mode:'table'}));
-  expect(a).toContain('data-mid-seven-mode="standard"');
-  expect(a).toContain('aria-pressed="true"');
-  expect(a).not.toContain('mid-we-seven-charts');
-  expect(b).toContain('data-mid-seven-mode="charts"');
-  expect((b.match(/<h3>/g)||[]).length).toBe(5);
-  expect(b).toContain('daily-accumulation-bar');
-  expect(b).toContain('data-signal-series="gust"');
-  expect(c).toContain('data-mid-seven-mode="table"');
-  expect((c.match(/<tr>/g)||[]).length).toBe(8);
-  expect((c.match(/Stundenverlauf für/g)||[]).length).toBe(7);
-  expect(c).toContain('–');
-  expect(css).toContain('min-height:44px');
-  expect(css).toContain(':focus-visible');
-  expect(css).toContain('@media(max-width:650px)');
+ it('retains optional graphs, the actual value table, focus and touch contracts without old mode switches',()=>{
+  const compact=renderToStaticMarkup(createElement(ForecastWorkspace,props));
+  const graphs=renderToStaticMarkup(createElement(ForecastWorkspace,{...props,openCharts:['temperature','precipitation','probability','wind','sunshine']}));
+  expect((compact.match(/data-mid-forecast-chart=/g)||[])).toHaveLength(5);expect(compact).not.toContain('data-horizon-signal=');
+  expect(graphs).toContain('daily-accumulation-bar');expect(graphs).toContain('data-signal-series="gust"');
+  expect(compact).toContain('Werte als Tabelle');expect((compact.match(/<tr>/g)||[])).toHaveLength(8);
+  expect(compact).toContain('–');expect(css).toContain('min-height:44px');expect(css).toContain(':focus-visible');expect(css).toContain('@media (max-width: 600px)');
  });
- it('never presents missing rain, probability or sunshine as dry/sunny zero',()=>{
-  const model=sevenDayDetailedSeries(days,ensemble,'kn');
-  expect(model.precipitation[0].points[2].mean).toBeNull();
-  expect(model.probability[0].points[2].mean).toBeNull();
-  expect(model.sunshine[0].points[2].mean).toBeNull();
-  expect(model.precipitation[0].points[4].mean).toBe(0);
-  expect(model.precipitation[0].points[0].mean).toBe(1.2);
+ it('preserves rain, probability and sunshine Missing independently from genuine zero',()=>{
+  const model=series('kn');
+  expect(model.precipitation[0].points[2].mean).toBeNull();expect(model.probability[0].points[2].mean).toBeNull();expect(model.sunshine[0].points[2].mean).toBeNull();
+  expect(model.precipitation[0].points[4].mean).toBe(0);expect(model.precipitation[0].points[0].mean).toBe(1.2);
  });
- it('honors app-wide optional ECMWF colors in B/C without altering default Tmin/Tmax',()=>{
-  const standard=sevenDayDetailedSeries(days,ensemble,'kmh');
-  const colored=sevenDayDetailedSeries(days,ensemble,'kmh',true);
-  expect(standard.temperature[0].points[0].color).toBeUndefined();
-  expect(colored.temperature[0].points[0].color).toMatch(/^rgb\(/);
-  expect(colored.temperature[1].points[0].color).toMatch(/^rgb\(/);
-  expect(colored.precipitation[0].points[0].color).toBeUndefined();
-  const graphical=renderToStaticMarkup(createElement(SevenDayDesignModes,{...props,mode:'charts',ecmwfTemperatureColors:true}));
-  expect(graphical).toContain('mid-daily-gradient-');
-  expect(graphical).toContain('Tmax · ECMWF-Farbskala');
-  // Text uses the contrast-derived tone; chart points above retain the original pigment.
+ it('applies optional ECMWF chart pigments and contrast-derived actual daily text without changing canonical values',()=>{
+  const plain=renderToStaticMarkup(createElement(ForecastWorkspace,{...props,openCharts:['temperature']}));
+  const colored=renderToStaticMarkup(createElement(ForecastWorkspace,{...props,openCharts:['temperature'],ecmwfTemperatureColors:true}));
+  expect(colored).toContain('mid-daily-gradient-');expect(plain).not.toContain('mid-daily-gradient-');
   for(const enabled of [false,true]){
-   const table=renderToStaticMarkup(createElement(SevenDayDesignModes,{...props,mode:'table',ecmwfTemperatureColors:enabled}));
-   for(const day of days)for(const kind of ['min','max'] as const){
-    expect(table).toContain(`class="mid-we-seven-${kind}" style="color:${parameterTemperatureTone(day[kind],kind,enabled).textColor}"`);
-   }
+   const markup=renderToStaticMarkup(createElement(ForecastWorkspace,{...props,ecmwfTemperatureColors:enabled}));
+   for(const day of days)for(const kind of ['min','max'] as const)expect(markup).toContain(`data-mid-forecast-temperature="${kind}" style="color:${parameterTemperatureTone(day[kind],kind,enabled).textColor}"`);
   }
   expect(cockpit).toContain('ecmwfTemperatureColors={ecmwfTemperatureColors}');
  });
- it('uses only true ensemble quantiles and converts wind once',()=>{
-  const model=sevenDayDetailedSeries(days,ensemble,'kmh');
-  expect(model.temperature[0].points[0].low).toBe(14);
-  expect(model.temperature[0].points[0].q25).toBe(15);
-  expect(model.temperature[0].points[1].low).toBeNull();
-  expect(model.wind[0].points[0].mean).toBeCloseTo(9*1.852);
-  expect(model.wind[1].points[0].mean).toBeCloseTo(17*1.852);
-  expect(model.wind[1].points[1].low).toBeNull();
+ it('uses authentic ensemble population and ordered quantiles and converts wind exactly once',()=>{
+  const model=series('kmh');
+  expect(model.temperature[0].points[0].low).toBe(14);expect(model.temperature[0].points[0].q25).toBe(15);
+  expect(model.temperature[0].points[1].low).toBeUndefined();expect(model.temperature[0].points[1].q25).toBeUndefined();
+  expect(model.wind[0].points[0].mean).toBeCloseTo(9*1.852);expect(model.wind[1].points[0].mean).toBeCloseTo(17*1.852);expect(model.wind[1].points[1].low).toBeUndefined();
  });
 });

@@ -3074,7 +3074,6 @@
     "src/RadarPhaseLegend.tsx",
     "src/RadarPhaseSymbols.css",
     "src/SelectedPlaceBar.tsx",
-    "src/SevenDayDesignModes.tsx",
     "src/SevenDayForecastSummary.tsx",
     "src/SubseasonalTrendPanel.tsx",
     "src/WeatherMapsData.ts",
@@ -3125,7 +3124,6 @@
     "src/midC26UpdateRecovery.css",
     "src/midC27CompactProfile.css",
     "src/midDesignWeFourteen.css",
-    "src/midDesignWeSeven.css",
     "src/midPresentation.css",
     "src/mountainSnowLineCombine.ts",
     "src/nativeSynopticFields.ts",
@@ -3302,7 +3300,9 @@
     "tools/ci/native-inventory-recovery.test.mjs",
     "scripts/qa/verifyUnifiedForecastContract.mjs",
     "scripts/verify-unified-premium-forecast.mjs",
-    "scripts/verify-premium-forecast-browser.mjs"
+    "scripts/verify-premium-forecast-browser.mjs",
+    "src/design-recoding/ForecastWorkspace.tsx",
+    "src/design-recoding/DesignSystem.module.css"
   ],
   "requiredTests": [
     "scripts/test-mid279-pseudosat-isoheight-timeout.mjs",
