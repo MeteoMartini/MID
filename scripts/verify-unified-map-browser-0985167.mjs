@@ -985,6 +985,16 @@ async function verifySurroundings(width,theme,height=780){
    assert.ok(heldRadarCatalogue,'Real radar catalogue request was held');
    await page.waitForFunction(()=>document.querySelector('.current-surroundings-data-status')?.textContent?.includes('Radarbild nicht verfügbar'));
    assert.ok(aborted.some(url=>new URL(url).searchParams.get('mode')==='composite-times'),'Timed out catalogue transport is cancelled');
+   // The existing 10s reader deadline must not kill the caller's periodic /
+   // foreground observer. Resume without pressing retry, then independently
+   // verify explicit retry after a second failed refresh with retained data.
+   holdRadarCatalogue=false;
+   await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+   await page.getByRole('status').filter({hasText:'DWD-Radar · Beobachtung'}).waitFor({timeout:15000});
+   holdRadarCatalogue=true;heldRadarCatalogue=undefined;
+   await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+   await retry.waitFor({timeout:24000});
+   assert.ok(heldRadarCatalogue,'A later automatic refresh still reaches transport');
    holdRadarCatalogue=false;await retry.click();
   }
 

@@ -84,8 +84,10 @@ GPU-Owner-Umbau und zusätzliche Basemap-API werden nicht übernommen.
   begrenzen; das bestehende separate 15-Sekunden-GPU-Staging bleibt bestehen.
   Fehler verriegeln die betroffene Generation, damit ein späteres onload keine
   verworfene Gültigkeit wiederbelebt. Expliziter Retry startet eine neue Generation.
-- Umfeld-Radarkatalog, Abdeckungsbild und OPERA-Versuch auf die bereits im
-  Umfeld-Cloudpfad verwendeten 18 Sekunden begrenzen und aufräumen. Radar bleibt
+- Den bereits vorhandenen 10-Sekunden-Timeout des Radarkatalog-Readers und
+  seine periodische/Foreground-Aktualisierung erhalten, keinen redundanten
+  Katalog-Watchdog ergänzen. Abdeckungsbild und gesamten OPERA-Versuch auf die
+  bereits im Umfeld-Cloudpfad verwendeten 18 Sekunden begrenzen und aufräumen. Radar bleibt
   im bestehenden ±15-Minuten-Originalmodus. Satellitenfehler separat anzeigen.
 - Gemeinsames Zeitband mit mindestens 44px großen Zielen, umbruchfähigen
   Tasten, tastaturbedienbarer Auswahl und expliziter NoData-/Retry-Anzeige.

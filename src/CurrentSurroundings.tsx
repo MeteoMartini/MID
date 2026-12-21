@@ -120,15 +120,12 @@ export default function CurrentSurroundings(props:Props){
   if(mode!=='radar')return;
   const controller=new AbortController();
   let loading=false;
-  let deadline:number|undefined;
   const refresh=()=>{
-   if(controller.signal.aborted)return;
    if(loading||document.visibilityState==='hidden')return;
    loading=true;
-   deadline=window.setTimeout(()=>{if(!controller.signal.aborted){setFailed(true);controller.abort()}},18000);
    void loadCompositeTimes(lat,lon,controller.signal).then(data=>{
     if(!controller.signal.aborted){setCatalog(data);setFailed(false)}
-   }).catch(()=>{if(!controller.signal.aborted)setFailed(true)}).finally(()=>{loading=false;if(deadline!==undefined)window.clearTimeout(deadline)});
+   }).catch(()=>{if(!controller.signal.aborted)setFailed(true)}).finally(()=>{loading=false});
   };
   refresh();
   const timer=window.setInterval(refresh,5*60000);
@@ -136,7 +133,6 @@ export default function CurrentSurroundings(props:Props){
   return ()=>{
    controller.abort();
    window.clearInterval(timer);
-   if(deadline!==undefined)window.clearTimeout(deadline);
    document.removeEventListener('visibilitychange',refresh);
   };
  },[lat,lon,mode,radarRetry]);
@@ -233,7 +229,6 @@ export default function CurrentSurroundings(props:Props){
    if(!frame)return;
    const {loadOperaRasterData,operaRasterPoint}=await import('./OperaRasterSource');
    const raster=await loadOperaRasterData(frame.fileUrl,controller.signal);
-   if(controller.signal.aborted)return;
    const canvas=document.createElement('canvas');
    canvas.width=256;canvas.height=128;
    const context=canvas.getContext('2d');
@@ -374,6 +369,7 @@ export default function CurrentSurroundings(props:Props){
     :<span>{cloudPaintStatus==='error'?'Verifiziertes Modellbild konnte nicht dargestellt werden; keine Aussage zur Wetterdatenverfügbarkeit.':cloudForecast.loading||cloudForecast.image?'Verifiziertes PseudoSat-/SigWx-Modellbild wird geladen …':'Kein gültiges Wolken-/SigWx-Modellbild für Ort und Termin; keine Satellitenbeobachtung oder Entwarnung.'}</span>
    :<><span>{radarPainted&&displayedOpera?<>EUMETNET OPERA · Beobachtung {clock(displayedOpera.time)} Uhr</>:needsOpera&&!operaFinished&&!displayedRadar?'Europäisches Radar wird geladen …':radarPainted&&displayedRadar?<>DWD-Radar · {displayedRadar.kind} {clock(displayedRadar.time)} Uhr{displayedRadar.url!==radar?((!radar||imageError===radar)?' · neuer Termin nicht verfügbar':' · neuer Termin lädt'):''}</>:radarStep!==0&&(!radar||target===undefined)?'Kein originales Radar-/Nowcast-Bild für diesen 15-Minuten-Termin':failed||catalog&&!radar||imageError&&imageError===radar?'Radarbild nicht verfügbar':radarImage?'Radarbild wird dargestellt …':'Wetterbild wird geladen …'}</span>
     {visibleClouds&&satellitePainted&&satelliteTime!==undefined&&<small>Satellit · {satellite?.provider==='dwd'?'DWD':'EUMETSAT'} · {datedClock(satelliteTime)} Uhr</small>}
+    {failed&&<small>Radaraktualisierung nicht erreichbar; angezeigte Originalzeiten bleiben maßgeblich.</small>}
     {clouds&&cloudError===clouds&&<small>Satellitenbild nicht verfügbar.</small>}
    </>}</div>
   <details className="current-surroundings-sources">
