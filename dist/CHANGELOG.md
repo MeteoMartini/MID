@@ -1,3 +1,9 @@
+# MID v0.9.85.653
+
+- Wolken und Wetter im Umfeld berücksichtigen den qualifizierten RUC-Katalog und zeigen ausschließlich verfügbare Modellstunden.
+- Fehlgeschlagene Bilder lassen sich gezielt erneut laden; Quellenzeiten erscheinen erst nach tatsächlicher Darstellung.
+- Grafik- und Worker-Neustarts stellen Kartenebenen wieder her; verspätete abgebrochene Radarantworten werden verworfen.
+
 # MID v0.9.85.652
 
 - Niederschlagswahrscheinlichkeit als grafischer Tagesüberblick mit vier Zeitfenstern und getrenntem Tageswert.

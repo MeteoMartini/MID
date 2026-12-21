@@ -1,3 +1,8 @@
+# MID v0.9.85.653 · Aktuelle Umfeldkarten: Originalbilder laden und Grafikfehler abfangen
+
+- Kartenpaket auf tatsächlicher Stable .652 requalifiziert; App- und Datenpublikation bleiben unabhängig.
+- Browseremulation und synthetische Wetterfelder sind keine physische Geräte-, VoiceOver- oder neue Live-Binärfeldabnahme.
+
 # MID v0.9.85.652 · Niederschlag grafisch und Tagesprognosen angemessen präzise
 
 - Selektive Übernahme des verifizierten Prognoseklarheitsdonors auf promovierter .651; App- und Datenautoritäten bleiben getrennt.

@@ -1,3 +1,9 @@
+## MID v0.9.85.653 · 2026-12-21 · Aktuelle Umfeldkarten: Originalbilder laden und Grafikfehler abfangen
+
+- Selektive Übernahme des gesicherten Kartenpakets #1297 auf promovierter .652, inklusive unabhängig geprüftem OPERA-Cleanup-Fix.
+- Echte Nullwerte und gepaarte NoData, originale Modellläufe/Gültigkeiten, native Radar-Viertelstunden, bestehende Radarkatalog-Timeouts und Foreground-Refresh erhalten.
+- Deterministische React-/MapLibre-Gegenproben für Resolve/Abort/Continuation, Moduswechsel, Retry und Unmount; keine Datenautoritäts-, Abhängigkeits-, Budget-, Planner- oder Workflowänderung.
+
 ## MID v0.9.85.652 · 2026-12-21 · Niederschlag grafisch und Tagesprognosen angemessen präzise
 
 - Ein gemeinsames Wahrscheinlichkeitsraster und gemeinsame horizonabhängige Formatter ersetzen redundanten Tooltip-Fließtext.
