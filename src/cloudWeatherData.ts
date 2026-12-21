@@ -43,12 +43,6 @@ export const SIGNIFICANT_WEATHER_STYLES=[
  {label:'Trichterwolke / Tornado',color:'#9b7373',codes:[19]}
 ];
 export function significantWeatherStyle(code:number|null|undefined){return typeof code==='number'&&Number.isInteger(code)?SIGNIFICANT_WEATHER_STYLES.find(s=>s.codes.includes(code)):undefined}
-// The admitted WMO 4677 range is finite. Parse the unchanged legend colours
-// once, rather than searching and parsing them for every raster pixel.
-const CLOUD_WEATHER_PAINT=Array.from({length:100},(_,code)=>{
- const style=significantWeatherStyle(code);
- return style?{rgb:[1,3,5].map(j=>parseInt(style.color.slice(j,j+2),16)),alpha:style.codes.some(value=>value>=40&&value<=49)?200:231}:undefined;
-});
 export function cloudWeatherDescription(code:number|null){return code===null?'Wetter nicht verfügbar':significantWeatherStyle(code)?.label??(code<=3?'Keine signifikante Erscheinung':`Wettercode ${code}`)}
 export function cloudWeatherSources(native:NativeIndex|null,synoptic:SynopticIndex|null){
  const choices:{id:string;label:string;resolutionKm?:number;sourceGrid?:'native'|'wms'}[]=[];
@@ -123,17 +117,17 @@ export function writeCloudWeatherIsoheights(enabled:boolean){
 /** Display-only RGBA. No radiometry, inferred intensity or categorical interpolation. */
 export function cloudWeatherPixel(cloud:number|null,weather:number|null,mode:CloudWeatherRenderMode='pseudo'):[number,number,number,number]{
  if(mode!=='pseudo')throw new Error('Nur das schematische Modell-Wolkenbild ist freigegeben.');
- const paint=typeof weather==='number'&&Number.isInteger(weather)?CLOUD_WEATHER_PAINT[weather]:undefined;
+ const style=significantWeatherStyle(weather);
  // White cloud cover over any basemap; categorical WW paint on top. No fake image detail.
  const cover=cloud===null||!Number.isFinite(cloud)?null:Math.max(0,Math.min(100,cloud));
  // Canonical fully transparent pixel: missing fields and confirmed clear sky are never white cloud pixels.
- if(!paint&&(cover===null||cover===0))return [0,0,0,0];
+ if(!style&&(cover===null||cover===0))return [0,0,0,0];
  const baseAlpha=cover===null?0:Math.round(2.15*cover);
  const shade=cover===null?231:Math.round(227+cover*.21);
  const base:[number,number,number]=[shade,Math.min(255,shade+3),Math.min(255,shade+7)];
- if(!paint)return [base[0],base[1],base[2],baseAlpha];
- const rgb=paint.rgb;
- const phenomenonAlpha=paint.alpha;
+ if(!style)return [base[0],base[1],base[2],baseAlpha];
+ const rgb=[1,3,5].map(j=>parseInt(style.color.slice(j,j+2),16));
+ const phenomenonAlpha=style.codes.some(code=>code>=40&&code<=49)?200:231;
  const a=phenomenonAlpha/255,b=baseAlpha/255,total=a+b*(1-a);
  const mixed=rgb.map((v,j)=>Math.round((v*a+base[j]*b*(1-a))/total));
  return [mixed[0],mixed[1],mixed[2],Math.round(total*255)];
@@ -142,19 +136,10 @@ export function cloudWeatherPixel(cloud:number|null,weather:number|null,mode:Clo
 export function cloudWeatherRaster(data:CloudWeatherData,mode:CloudWeatherRenderMode='pseudo'){
  const canvas=document.createElement('canvas');canvas.width=Math.min(1600,data.lons.length);canvas.height=Math.min(1600,data.lats.length);const c=canvas.getContext('2d');if(!c)throw Error('Wolken-/Wetterdarstellung nicht verfügbar.');
  const image=c.createImageData(canvas.width,canvas.height),north=mercatorY(data.lats.at(-1)!),south=mercatorY(data.lats[0]);
- // Separable nearest-cell geometry: longitude is identical on every row.
- // Keep the original pixel-centre formula and categorical source-cell choice.
- const columns=Array.from({length:canvas.width},(_,x)=>Math.round(((data.lons[0]+(x+.5)/canvas.width*(data.lons.at(-1)!-data.lons[0]))-data.lons[0])/(data.lons[1]-data.lons[0])));
- for(let y=0;y<canvas.height;y++){
-  const lat=(2*Math.atan(Math.exp(north-(y+.5)/canvas.height*(north-south)))-Math.PI/2)*180/Math.PI;
-  if(lat<data.lats[0]||lat>data.lats.at(-1)!)continue;
-  const row=Math.round((lat-data.lats[0])/(data.lats[1]-data.lats[0]))*data.lons.length;
-  for(let x=0;x<canvas.width;x++){
-   const i=row+columns[x],cloud=data.cloud[i],weather=data.weather[i];
-   const rgba=cloudWeatherPixel(typeof cloud==='number'&&Number.isFinite(cloud)?cloud:null,typeof weather==='number'&&Number.isFinite(weather)?weather:null,mode);
-   const p=(y*canvas.width+x)*4;
-   for(let j=0;j<4;j++)image.data[p+j]=rgba[j];
-  }
+ for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++){
+  const lat=(2*Math.atan(Math.exp(north-(y+.5)/canvas.height*(north-south)))-Math.PI/2)*180/Math.PI,lon=data.lons[0]+(x+.5)/canvas.width*(data.lons.at(-1)!-data.lons[0]),point=cloudWeatherAt(data,lat,lon);if(!point)continue;
+  const p=(y*canvas.width+x)*4,rgba=cloudWeatherPixel(point.cloud,point.weather,mode);
+  for(let j=0;j<4;j++)image.data[p+j]=rgba[j];
  }
  c.putImageData(image,0,0);return canvas.toDataURL('image/png');
 }

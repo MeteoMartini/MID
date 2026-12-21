@@ -14,7 +14,7 @@
     "qualificationClaimed": false
   },
   "existingDesignOwner": 1277,
-  "scope": "Same single Design/LC2.53 integration focus on promoted .654. Exact #1300 design delta and ref-free five-path surroundings latency donor consolidated in canonical .655 preparation. Historical #1300 and #1298 remain frozen until Stable transfer. Fresh combined native Draft, reviews, protected queue/activation, Source, installer and release evidence required. No competing Source train.",
+  "scope": "Existing LC2.53 serial integration: canonical .655 contains only R4 Current/places/Pollen, R2 daily skybar axis and unused 7d retirement. Selective exact design delta on promoted .654. The optional surroundings latency donor was removed after P1 review and secured as separate path-disjoint preparation #1304, head024671e89a60a859e87335bf402757088929ef1f. Exactly these two preparation focuses, no competing Source/queue/Ready or new authority. Fresh exact native QA before enrolling R4.",
   "document": "docs/design/MID_DESIGN_RECODING_2026_12_20.md",
   "blocks": [
     {
@@ -78,7 +78,7 @@
         "composite",
         "weather-maps"
       ],
-      "state": "maps_and_context_restore_published_654_surroundings_latency_in_655_preparation_other_redesign_open",
+      "state": "maps_and_context_restore_published_654_latency_is_separate_1304_preparation_other_redesign_open",
       "dependsOn": [
         "R0",
         "R1"

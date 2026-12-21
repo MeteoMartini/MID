@@ -3,10 +3,12 @@ import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {build} from 'esbuild';
+const palette=readFileSync('src/pseudoSatelliteBasemap.ts','utf8');
 const vector=readFileSync('src/UnifiedVectorBasemap.tsx','utf8');
 const native=readFileSync('src/NativeModelMap.tsx','utf8');
 const unified=readFileSync('src/UnifiedWeatherMap.tsx','utf8');
 const exporter=readFileSync('src/cloudWeatherExport.ts','utf8');
+const cloud=readFileSync('src/cloudWeatherData.ts','utf8');
 assert.match(vector,/pseudoLight=cloudContrast&&!dark/,'Pseudo-color gating must not affect normal satellite or light basemap');
 assert.match(vector,/sourceLayer:'water'/,'Vector water features required');
 assert.match(vector,/PSEUDO_SAT_BASEMAP.land/);
@@ -16,18 +18,13 @@ assert.match(unified,/cloudContrast:settings\.enabled&&isCloudWeather&&Boolean\(
 assert.match(exporter,/geography\.countries/,'Natural Earth countries must provide exported land mask');
 assert.match(exporter,/states\.flatMap\(s=>s\.rings\)/,'German state polygons must prevent Germany being painted as water');
 assert.match(exporter,/PSEUDO_SAT_BASEMAP.water/);
+assert.match(cloud,/if\(!style&&\(cover===null\|\|cover===0\)\)return \[0,0,0,0\]/,'Missing/cloud-free pixels remain transparent');
 const temp=mkdtempSync(path.resolve('.mid-map-basemap-'));
 try{
  await build({entryPoints:['src/pseudoSatelliteBasemap.ts'],outfile:path.join(temp,'palette.mjs'),bundle:true,platform:'node',format:'esm',logLevel:'silent'});
  await build({entryPoints:['src/cloudWeatherExport.ts'],outfile:path.join(temp,'export.mjs'),bundle:true,platform:'node',format:'esm',packages:'external',logLevel:'silent'});
  const {PSEUDO_SAT_BASEMAP:c}=await import(pathToFileURL(path.join(temp,'palette.mjs')));
  const {cloudWeatherSvg}=await import(pathToFileURL(path.join(temp,'export.mjs')));
- // Exercise the current pixel renderer; local variable names are not a visual contract.
- await build({entryPoints:['src/cloudWeatherData.ts'],outfile:path.join(temp,'cloud.mjs'),bundle:true,platform:'node',format:'esm',packages:'external',logLevel:'silent'});
- const {cloudWeatherPixel}=await import(pathToFileURL(path.join(temp,'cloud.mjs')));
- for(const cover of [null,NaN,0])for(const code of [null,0,1,2,3])assert.deepEqual(cloudWeatherPixel(cover,code),[0,0,0,0],'Missing/cloud-free pixels without significant weather remain transparent');
- assert.ok(cloudWeatherPixel(50,null)[3]>0,'Known cloud cover remains visible without a weather category');
- assert.ok(cloudWeatherPixel(0,61)[3]>0&&cloudWeatherPixel(null,61)[3]>0,'Significant rain remains visible over clear or unavailable cloud cover');
  assert.notEqual(c.land,c.water);assert.notEqual(c.landcover,c.water);
  const frame={model:'icon-d2',run:'2026-10-17T00:00:00Z',time:'2026-10-17T06:00:00Z',lats:[47,55],lons:[4,16],cloud:[0],weather:[0]};
  const countries=[[[5,48],[9,48],[9,53],[5,53],[5,48]]];
@@ -44,6 +41,7 @@ try{
  assert.ok(countryAndStatesSvg.includes('Landflächen · Natural Earth')&&countryAndStatesSvg.includes('fill="'+c.land+'"'),'Actual German states and world country coastlines must render as land');
  assert.ok(pseudo.includes('fill="'+c.water+'"'),'Sea background same as on-screen pseudo palette');
  assert.ok(pseudo.includes('fill="'+c.land+'"'),'Land polygons use on-screen pseudo palette');
+ assert.ok(pseudo.includes('Landflächen · Natural Earth'));
  assert.ok(pseudo.includes('Landflächen · Natural Earth'),'The sole model-cloud mode retains land geometry');
  assert.equal(cloudWeatherSvg(frame,'data:image/png;base64,AA==',[],[],undefined,null,null,countries),pseudo,'Omitted mode and explicit pseudo must remain identical');
  console.log('Pseudo-satellite land/water map and SVG/PNG export basemap consistency passed.');
