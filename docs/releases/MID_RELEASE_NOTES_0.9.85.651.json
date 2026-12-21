@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "version": "0.9.85.651",
+  "date": "2026-12-21",
+  "title": "Kurzfristprognose: fehlende Niederschlagswerte und native Schneemengen erhalten",
+  "external": [
+    "Die Kurzfristprognose kennzeichnet fehlende Niederschlagswerte als unvollständig. Fehlende Mengen oder Wahrscheinlichkeiten erscheinen nicht als trockenes Wetter mit 0 mm oder 0 %.",
+    "Native Neuschneemengen bleiben in Zentimetern erhalten. Die Anpassung der Niederschlagskomponenten vermischt Neuschnee-cm nicht mehr mit Wasser-mm; eine bekannte Menge bleibt auch bei fehlender Wahrscheinlichkeit sichtbar."
+  ],
+  "internal": [
+    "Selektive Übernahme des ref-freien Fachdonors08e3929fc1473fafa727860a542146e0cbca2efa/Tree7a0bd7b63847fb5ad384c57f118850d75d0c4e56 auf tatsächliche promovierte .650. Der frühere .648-Donor ist Herkunft, keine aktuelle Releasebasis.",
+    "Strikte numerische Feldzulassung einschließlich Verfügbarkeitsmasken vor Arithmetik; öffentliche Missing-Werte bleiben NaN. Dimensionslose Wassermengenquotienten ersetzen die Addition von Regen-mm, Schauer-mm und Neuschnee-cm. Keine neue Dichteannahme, keine Änderung von Radar-/Ankergewichten oder globaler Reconciliation.",
+    "Neuer Pflichtregressionstest führt 34 Fälle am tatsächlichen öffentlichen Builder aus und prüft Missing, Null, unabhängige PoP, native cm, Masken, unveränderte Eingaben und 40/200mm. Fünf geschützte Planner, Workflows, Budgets, Datenautoritäten und Abhängigkeiten bleiben unverändert.",
+    "Begrenzte Datenintegritätskorrektur, keine empirische Forecast-Skill- oder vollständige APR-Abnahme. #1147 und der grafische Tagespräzisionsdonor6ed5c4afcbc023eb4492eccba5aabb7404cd5734 bleiben eigenständig offen."
+  ],
+  "sourceOfTruth": [
+    "Promovierte Main=mid-stable .650 c621d3121839f0bdb4a4e3c8f3b10b91e5c46f92/Treeaedcf16ca5c2c4981e194fb51fe1e2b3eca1861f. Originalinstaller50747348568/1 SUCCESS, Katalog490831870 veröffentlicht2026-12-21T07:16:38Z. Tatsächliche nachgelagerte Revision50749761964/1 separat verfolgen, nicht als vorzeitig erfolgreich ausgeben.",
+    "MID-Data unabhängig b802f605d45a1bc8bc43e89c83025b433f999e41/Treefdb4215e1bc0012df96d80bcc4f969a26a9d2332; ausführbarer Publishervertrag und Profilautoritäten unverändert. Data16 wartet auf seine neue exakte persönliche Profilfreigabe, nicht auf einen App-Release.",
+    "Einmaliges .650→.651-Target ist weder Veröffentlichung noch Versionsreservierung. Nur bestehende geschützte Queue-/Claim-/Source-/Bot-/Signer-/Consumer-/Produktions-/Deploy-/Stable-/Katalogkette; keine alten Claims oder Installer wiederholen."
+  ]
+}
