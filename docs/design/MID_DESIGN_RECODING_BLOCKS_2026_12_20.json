@@ -14,7 +14,7 @@
     "qualificationClaimed": false
   },
   "existingDesignOwner": 1277,
-  "scope": "Existing LC2.53 serial integration: canonical .655 contains only R4 Current/places/Pollen, R2 daily skybar axis and unused 7d retirement. Selective exact design delta on promoted .654. The optional surroundings latency donor was removed after P1 review and secured as separate path-disjoint preparation #1304, head024671e89a60a859e87335bf402757088929ef1f. Exactly these two preparation focuses, no competing Source/queue/Ready or new authority. Fresh exact native QA before enrolling R4.",
+  "scope": "Existing LC2.53 serial integration: canonical .655 contains only R4 Current/places/Pollen, R2 daily skybar axis and unused 7d retirement. Selective exact design delta on promoted .654. The optional surroundings latency donor was removed after P1 review and secured as separate path-disjoint preparation #1304, head024671e89a60a859e87335bf402757088929ef1f. Exactly these two preparation focuses, no competing Source/queue/Ready or new authority. Fresh exact native QA before enrolling R4. Original narrow Draft50834208046/1 reached the shared20min job envelope during unchanged portal QA. Only this advisory Draft envelope becomes25min in identical canonical/active mirrors. Per-test8min and all production/quality budgets unchanged. Fresh exact complete native qualification remains required.",
   "document": "docs/design/MID_DESIGN_RECODING_2026_12_20.md",
   "blocks": [
     {
