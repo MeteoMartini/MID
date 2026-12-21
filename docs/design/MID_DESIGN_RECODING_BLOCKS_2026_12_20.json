@@ -14,7 +14,7 @@
     "qualificationClaimed": false
   },
   "existingDesignOwner": 1277,
-  "scope": "Same design preparation focus. R2 refinement published through #1296 in .652; frozen donor #1295 closed only after verified Stable transfer. Current and places use a shared presentation workspace in this preparation. R4 health and all remaining appwide acceptance are open. LC owns exclusive protected release intake; maps #1297 remains the other disjoint preparation. No new target, Ready or queue.",
+  "scope": "Same R4 design preparation focus. R2 refinement published through #1296 in .652; frozen donor #1295 closed after verified transfer. Current, places and Pollen now use the shared presentation workspace in this combined preparation. R0/R1 and full appwide acceptance remain open. Active map Source #1299 owns .653; requalify R4 on its actual promoted Stable before canonical Source intake. No competing Ready, queue or release target.",
   "document": "docs/design/MID_DESIGN_RECODING_2026_12_20.md",
   "blocks": [
     {
@@ -65,7 +65,7 @@
         "current",
         "favorites"
       ],
-      "state": "current_places_shared_presentation_implemented_in_preparation_health_remaining",
+      "state": "current_places_pollen_workspace_implemented_in_preparation_native_and_release_gates_remaining",
       "dependsOn": [
         "R0",
         "R1"
@@ -78,7 +78,7 @@
         "composite",
         "weather-maps"
       ],
-      "state": "map_original_data_restore_draft_1297_not_released",
+      "state": "map_restore_source_1299_active_not_yet_released",
       "dependsOn": [
         "R0",
         "R1"
@@ -177,8 +177,8 @@
   "notVerified": [
     "Full appwide redesign completion",
     "Physical devices / VoiceOver / WidgetKit",
-    "Native approval of this Current/places package",
-    "Stable delivery of this Current/places package",
+    "Native approval of this combined Current/places/Pollen package",
+    "Stable delivery of this combined Current/places/Pollen package",
     "MID Design Evolution 1.0 original reference provenance"
   ],
   "lastVerified": {

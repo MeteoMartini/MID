@@ -1,6 +1,6 @@
 # Current and places: shared responsive workspaces
 
-Preparation on promoted MID 0.9.85.652. This package implements the Current/places part of R4 and a reusable R0 presentation primitive. It does not complete R4 health, R1 shell or R3–R11. The original “MID Design Evolution 1.0” reference has no verified source/version available here; provenance remains n/a.
+Preparation on promoted MID 0.9.85.652. The first Current/places part is independently native-qualified. This combined preparation additionally incorporates the separately qualified Pollen health workspace and the reusable R0 presentation primitive. It does not complete R1 shell or R3–R11, or appwide/native-device acceptance. The original “MID Design Evolution 1.0” reference has no verified source/version available here; provenance remains n/a.
 
 ## Authority and coordination
 
@@ -35,7 +35,7 @@ Acceptance: Light/Dark, existing Classic/Next, phone/landscape/tablet/desktop, 2
 
 ## Remaining blocks
 
-R2 shared forecast is published through .652. R0 appwide tokens/foundation and R1 shell remain partial. R3 full short-term recoding remains open despite the already published obsolete-image removal. This package prepares R4 Current/places; health/Pollen and full appwide acceptance remain open. R5 remains with maps #1297; R6 warnings, R7 climate/long range, R8 mountain/water/ventilation, R9 travel/event/aviation, R10 verification/sources and R11 widgets/export/lifecycle remain open. 19/19 registry mapping is not completion. Continue in coherent packages through the existing serial release train; do not close broad aggregate issues from this partial transfer.
+R2 shared forecast is published through .652. R0 appwide tokens/foundation and R1 shell remain partial. R3 full short-term recoding remains open despite the already published obsolete-image removal. This package prepares R4 Current/places/Pollen; combined native and full appwide acceptance remain open. R5 remains with active maps Source #1299; R6 warnings, R7 climate/long range, R8 mountain/water/ventilation, R9 travel/event/aviation, R10 verification/sources and R11 widgets/export/lifecycle remain open. 19/19 registry mapping is not completion. Continue in coherent packages through the existing serial release train; do not close broad aggregate issues from this partial transfer.
 
 ## First native Draft and corrective qualification
 
@@ -50,3 +50,15 @@ Final same-host build after that whole-degree-equivalent correction: all 13 budg
 Second Draft 50785568332/1 at 3941ad7e1448108c310d7144223c967c101f58fd: unit/coverage succeeded with 1,668 PASS / 3 conditional SKIP and 2,335 infrastructure PASS / 2 SKIP. The original ShortTerm browser verification completed all 24 profiles / 168 provenance states, resolving the unqualified local 240s diagnostic timeout. Targeted Draft then failed before the Location UI checks: its old launcher sought an absent bundled Playwright Chromium1194 executable while the Draft runner intentionally sets GITHUB_ACTIONS=false and already has a system browser.
 
 The Location, Current/Today and compact-profile launchers now use the existing shared midCssQaBrowserExecutable selection, retaining the validated explicit legacy environment alias. Actual executable/version is logged. Existing browser assertions, profile counts and timeouts are unchanged; no workflow, planner, browser downgrade or skipped UI case. Product source/CSS/data blobs are byte-identical to 3941ad7e. Local Location 24-profile acceptance and fresh exact-head native Draft remain required; do not infer them from successful browser startup.
+
+## Combined R4 follow-up
+
+Current/places e108a22049df2f9089630c5743c2ad5b27eb0984 / tree71473f6c73ee4d68deb1b4268280a7622a4594ed passed the full exact-head native Draft50788122956/1:1668 unit/3conditionalSKIP,2335 infrastructure/2SKIP,16 actual Favorites App,24 Location comparison/radar,24 ShortTerm/168 provenance states and80 module/CSS browser cases. Browser158.0.8127.0 used the shared installed executable. This is native Draft evidence, not Source or publication.
+
+Pollen donor26ed40f396dff8bb988793989850b2f004c39f56 / tree0fec20fcf7538f0b248efe8a64c0f125f7c47832 is merged into the same R4 preparation, without another PR or release target. Its two shared workspace component blobs are identical; the two bounded CSS-history reconstructions merge without replacing the original golden fixture. The new32-case Pollen browser acceptance is in the existing heavy-browser-state slot; planner/shard/inventory/budget identities remain unchanged. See MID_POLLEN_WORKSPACE_RECODING_2026_12_21.md for preserved native DWD categories/refresh effect, explicit MEZ/MESZ and scoped evidence.
+
+Combined local acceptance on the unchanged product/test blobs: both TypeScript projects pass; 1,666 unit tests pass / 5 conditional skips; original CSS reconstruction (117 declarations / 1,091 covered duplicates) and DWD Pollen regressions pass; all 32 actual Pollen browser cases pass with the production stylesheet cascade. The final documentation-only commit records these results; fresh exact-head native Draft remains mandatory. Neither donor's green native result is approval of the combined head.
+
+Same-host Node24 combined build against actual .652: all 13 unchanged budgets pass, 152 assets; initial CSS 1,759,220 B raw / 249,572 B gzip versus 1,756,090 / 249,128 B baseline (+3,130 / +444 B); initial JS gzip 721,408 versus 720,540 B (+868 B); total code/text gzip 2,059,686 versus 2,058,130 B (+1,556 B). CSS raw headroom is 780 B. No measured network/render/field-performance improvement is claimed; no budget is raised. Logs are de4-r4-combined-{types,unit,css,pollen,pollen32,build,budget}.log. Current-only and standalone Pollen observations were not added; the shared component is deduplicated in this measured build.
+
+Maps #1299 is the active .653 Source train; R4 remains preparation. Requalify all new Stable files and this exact delta after actual .653 promotion, then use the existing protected canonical Source/queue/claim/activation path for the one eligible next candidate. No second Ready, direct main/stable write, publisher or release-target reservation. All remaining R blocks and missing physical-device/reference provenance evidence remain explicitly open.

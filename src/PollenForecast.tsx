@@ -1,4 +1,5 @@
 import './midPollen.css';
+import {WeatherWorkspace} from './design-recoding/WeatherWorkspace';
 import {useDisplayPreference,displayBoolean} from './useDisplayPreference';
 import {useState,useEffect,type CSSProperties} from 'react';
 import {fetchWorkerJson} from './workerClient';
@@ -102,10 +103,9 @@ export function PollenForecast({lat,lon,enabled}:{lat:number,lon:number,enabled:
 
   if(loading){
     return(
-      <section className="card pollen-forecast pollen-compact" data-mid-view="pollen">
-        <div className="pollen-summary pollen-summary-static"><span className="pollen-summary-title"><CloudSun size={17}/><span><small>Gesundheitswetter</small><strong>Pollenflug</strong></span></span><span className="pollen-status">DWD</span></div>
-        <div className="pollen-loading"><small>Pollenflug-Daten werden geladen …</small></div>
-      </section>
+      <WeatherWorkspace title="Pollenflug" description="Gesundheitswetter · DWD" className="pollen-forecast pollen-compact" view="pollen">
+        <div className="pollen-loading" role="status">Pollenflug-Daten werden geladen …</div>
+      </WeatherWorkspace>
     );
   }
 
@@ -158,34 +158,34 @@ export function PollenForecast({lat,lon,enabled}:{lat:number,lon:number,enabled:
   const todayStatus=!todayAvailable?'DWD-Aktualisierung ausstehend':strongestToday?`${pollenLabel(strongestToday.entry)}${todayHasMissing?' · Datenlücken':''}`:todayHasMissing?'DWD-Angaben unvollständig':'keine Belastung';
   const statusLevel=strongestToday?pollenLevel(strongestToday.entry):todayHasMissing?-1:0;
   const detailId='pollen-forecast-detail',allToggleId='pollen-forecast-all';
-  const productUpdatedAt=data.productUpdatedAt?new Date(data.productUpdatedAt):null,checkedAt=data.checkedAt?new Date(data.checkedAt):null,displayUpdatedAt=productUpdatedAt&&!Number.isNaN(productUpdatedAt.getTime())?productUpdatedAt:checkedAt,checkedLabel=displayUpdatedAt&&!Number.isNaN(displayUpdatedAt.getTime())?displayUpdatedAt.toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'unbekannt',freshnessLabel=productUpdatedAt&&!Number.isNaN(productUpdatedAt.getTime())?'DWD · Produktstand':'DWD · Abruf',refreshStatus=error?' · Aktualisierung ausstehend':'';
+  const productUpdatedAt=data.productUpdatedAt?new Date(data.productUpdatedAt):null,checkedAt=data.checkedAt?new Date(data.checkedAt):null,displayUpdatedAt=productUpdatedAt&&!Number.isNaN(productUpdatedAt.getTime())?productUpdatedAt:checkedAt,checkedLabel=displayUpdatedAt&&!Number.isNaN(displayUpdatedAt.getTime())?displayUpdatedAt.toLocaleString('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZoneName:'short'}):'unbekannt',freshnessLabel=productUpdatedAt&&!Number.isNaN(productUpdatedAt.getTime())?'DWD · Produktstand':'DWD · Abruf',refreshStatus=error?' · Aktualisierung ausstehend':'';
   const toggleExpanded=()=>setExpanded(current=>{if(current)setShowAll(false);return!current});
 
   return(
-    <section className={`card pollen-forecast pollen-compact${expanded?' expanded':''}`} data-mid-view="pollen">
-      <button type="button" className="pollen-summary pollen-disclosure" onClick={toggleExpanded} aria-expanded={expanded} aria-controls={detailId}>
-        <span className="pollen-summary-title"><CloudSun size={17}/><span><small>Gesundheitswetter</small><strong>Pollenflug</strong></span></span>
-        <span className={`pollen-status pollen-level-${statusLevel}`}>{todayAvailable?'Heute':'Aktualisierung'} · {todayStatus}</span>
-        <ChevronDown size={17} className={expanded?'rotated':''} aria-hidden="true"/>
+    <WeatherWorkspace title="Pollenflug" description="Gesundheitswetter · DWD" className={`pollen-forecast pollen-compact${expanded?' expanded':''}`} view="pollen" actions={
+      <button type="button" className="pollen-disclosure" onClick={toggleExpanded} aria-expanded={expanded} aria-controls={detailId} aria-label={expanded?'3-Tage-Ausblick schließen':'3-Tage-Ausblick anzeigen'}>
+        <span>{expanded?'Schließen':'3-Tage-Ausblick'}</span><ChevronDown size={17} className={expanded?'rotated':''} aria-hidden="true"/>
       </button>
-      <div className="pollen-meta"><span className="pollen-region" title={region.name} aria-label={`Pollenregion ${region.name}`}>{region.name}</span><span title={error??undefined}>{freshnessLabel} {checkedLabel}{refreshStatus}</span></div>
+    }>
+      <div className={`pollen-summary pollen-status pollen-level-${statusLevel}`}><CloudSun size={20} aria-hidden="true"/><strong>{todayAvailable?'Heute':'Aktualisierung'}</strong><span>{todayStatus}</span></div>
+      <div className="pollen-meta"><span className="pollen-region" title={region.name} aria-label={`Pollenregion ${region.name}`}>{region.name}</span><span title={error?'Aktualisierung der DWD-Daten derzeit ausstehend.':undefined}>{freshnessLabel} {checkedLabel}{refreshStatus}</span></div>
       {rankedTodayEntries.length>0&&<div className="pollen-chips" aria-label="Aktive Pollenbelastung heute">
         {visibleTodayEntries.map(({type,label,entry,severity})=><span key={type} className={`pollen-chip pollen-level-${Math.ceil(severity)}`} title={`${label}: ${pollenLabel(entry)}`}><span className="pollen-dot" style={{background:POLLEN_LEVEL_COLORS[Math.ceil(severity)]}} aria-hidden="true"/>{label}<b>{pollenLabel(entry)}</b></span>)}
         {hiddenActiveCount>0&&<span className="pollen-chip pollen-chip-more">+{hiddenActiveCount}</span>}
       </div>}
-      {expanded&&<div id={detailId} className="pollen-detail">
+      <div id={detailId} className="pollen-detail" hidden={!expanded}>{expanded&&<>
         <header className="pollen-detail-head"><strong>3-Tage-Ausblick</strong><small>{pollenForecastDetailStatus(relevantTypes.length,primaryTypes.length,forecastHasMissing)}</small></header>
         {detailTypes.length>0?(
-          <div className="pollen-grid" style={{'--pollen-days':Math.max(1,forecastDates.length)} as CSSProperties} role="table" aria-label="Pollenflug-Vorhersage ab heute">
+          <div className="pollen-grid-scroll" role="region" aria-label="Pollenflug-Tabelle" tabIndex={0}><div className="pollen-grid" style={{'--pollen-days':Math.max(1,forecastDates.length)} as CSSProperties} role="table" aria-label="Pollenflug-Vorhersage ab heute">
             <div className="pollen-grid-header" role="row"><span role="columnheader">Pollenart</span>{forecastDates.map((date,i)=><span key={date} role="columnheader">{dateLabel(date)||`Tag ${i+1}`}</span>)}</div>
             {detailTypes.map(pollenType=>{
               const entries=byPollenType.get(pollenType)||[],sortedEntries=forecastDates.map(date=>entries.find(e=>e.forecastDate===date));
               return <div key={pollenType} className="pollen-grid-row" role="row"><span role="rowheader" className="pollen-type-label">{POLLEN_LABELS[pollenType]||pollenType}</span>{sortedEntries.map((entry,i)=>entry&&pollenSeverity(entry)>=0?<span key={i} role="cell" className={`pollen-value pollen-level-${pollenLevel(entry)}`} title={pollenLabel(entry)}><span className="pollen-dot" style={{background:POLLEN_LEVEL_COLORS[pollenLevel(entry)]}} aria-hidden="true"/><span>{pollenLabel(entry)}</span></span>:<span key={i} role="cell" className="pollen-value pollen-na">–</span>)}</div>;
             })}
-          </div>
+          </div></div>
         ):<div className="pollen-three-day-clear">{forecastHasMissing?'Pollenangaben teilweise nicht verfügbar.':'In den nächsten drei Tagen keine Pollenbelastung.'}</div>}
         {sortedTypes.length>primaryTypes.length&&<button id={allToggleId} type="button" className="pollen-all-toggle" onClick={()=>setShowAll(value=>!value)} aria-pressed={showAll}>{showAll?'Weniger anzeigen':'Alle 8 Pollenarten anzeigen'}</button>}
-      </div>}
-    </section>
+      </>}</div>
+    </WeatherWorkspace>
   );
 }
