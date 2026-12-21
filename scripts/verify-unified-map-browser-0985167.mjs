@@ -31,6 +31,10 @@ if(seasonalDraftPilot&&(seasonalDraftKeys.length<1||seasonalDraftKeys.length>4||
 // The mandatory Source-Gate retains its pinned Chromium installation on ubuntu-24.04.
 if(process.env.GITHUB_ACTIONS==='true')execFileSync('node',[cli,'install','chromium'],{stdio:'inherit',timeout:240000});
 process.env.VITE_WORKER_SAME_ORIGIN_PATH='/__qa-worker';
+// This controlled fixture must never fall through to a CI-configured production
+// worker after an intentionally held/failed local response. Product failover is
+// unchanged and is covered by its separate worker-client contracts.
+for(const key of ['VITE_METAR_PROXY_URL','VITE_ALERT_PROXY_URL','VITE_RADAR_PROXY_URL','VITE_WORKER_FALLBACK_URLS'])process.env[key]='';
 const server=await createServer({cacheDir:join(process.cwd(),'node_modules/.vite-mid-map-qa'),server:{host:'127.0.0.1',port:0,watch:null,hmr:false},plugins:[operaCleanupFixturePlugin(),{name:'mid-real-map-qa',configureServer(vite){vite.middlewares.use('/__map-qa',async(req,res)=>{res.setHeader('Content-Type','text/html');res.end(await vite.transformIndexHtml('/__map-qa',`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:12px;font:14px system-ui;background:#edf2f5;color:#152b40}button,select,input{font:inherit}*{box-sizing:border-box}#root{max-width:1400px;margin:auto}</style></head><body><div id="root"></div><script type="module" src="/scripts/fixtures/unified-map-browser.tsx"></script></body></html>`))})}}]});await server.listen();
 const address=server.httpServer.address(),base=`http://127.0.0.1:${address.port}`;
 const launchBrowser=()=>pw.chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:seasonalDraftPilot?{channel:'chrome'}:{}),headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
@@ -852,6 +856,8 @@ async function verifySurroundings(width,theme,height=780){
   // The SHA-validated clouds/SigWx view starts without expensive radar.
   const cloudMode=page.getByRole('button',{name:'Wolken + Wetter',exact:true});
   await cloudMode.waitFor({timeout:30000});
+  const workerCandidates=await page.evaluate(async()=>{const {workerBaseCandidates}=await import('/src/workerClient.ts');return Object.fromEntries(['general','metar','alerts','radar','meteogram'].map(purpose=>[purpose,workerBaseCandidates(purpose)]))});
+  for(const [purpose,candidates] of Object.entries(workerCandidates))assert.deepEqual(candidates,[base+'/__qa-worker'],purpose+': isolated fixture must have exactly its own worker, without production fallback');
   assert.equal(await cloudMode.getAttribute('aria-pressed'),'true','The initial surroundings mode is verified cloud weather');
   await page.locator('.current-surroundings-maplibre canvas').first().waitFor({timeout:30000});
   await page.locator('.current-surroundings-center-dot').waitFor({timeout:30000});

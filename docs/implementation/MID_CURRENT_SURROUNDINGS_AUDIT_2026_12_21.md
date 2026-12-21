@@ -1,3 +1,25 @@
+## Source-Umgebungsabnahme: isolierter Worker der Browser-Fixture
+
+Original Source `50789533414/1`, Map-Gruppe2 / Job `156735986896`, bleibt
+FAILURE: Nach dem absichtlich gehaltenen lokalen Radarkatalog war kein
+Retry-Button sichtbar. Source setzt zusätzliche produktive Worker-URLs;
+`workerBaseCandidates` bevorzugt zwar den lokalen Worker, behält diese URLs
+aber als Fallback. Ein absichtlich gehaltener lokaler Abruf konnte damit in
+eine unkontrollierte Produktionsanfrage übergehen. Das ist keine Aussage über
+einen Fehler der produktiven Fallbackfunktion oder einen neuen Providerbefund.
+
+Die reale Browser-Gegenprobe mit exakt diesen Source-Variablen bestätigt zwei
+Worker statt des vorgesehenen einen lokalen Workers. Der Vite-QA-Prozess
+leert deshalb nur seine eigenen externen Worker-Variablen und bindet sich an
+`/__qa-worker`. Zusätzlich müssen alle fünf Worker-Purposes im realen Browser
+exakt diese eine Quelle liefern. App-/Worker-Code, Fallbackregeln, 10s-/18s-/24s-
+Grenzen, Cases, Assertions, Shards und Budgets bleiben unverändert. Frische
+Source-ENV-Proben prüfen Cleanup, RUC/503, Kataloghänger, Foreground-Erholung und
+gezielten Retry. Keine alte Source wiederholen; nur echter Fast-forward im
+bestehenden Ready-PR mit allen neuen vollständigen Pflichtgates.
+
+---
+
 ## Requalifikation nach Promotion .652 und unabhängiger Lifecycle-Review
 
 Aktuelle Grundlage: Main = mid-stable = v0.9.85.652,
