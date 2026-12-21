@@ -1,12 +1,12 @@
+import {dailyAmountLabel,dailyWindLabel,dailyForecastLead,dailyRangeLabel} from '../forecastHorizonPrecision';
 import type {Day, EnsembleDay, Hour, WindUnit} from '../weather';
-import {dayWeatherCharacter, dailyPrecipitationProbabilityTitle, wind} from '../weather';
+import {dayWeatherCharacter, dailyPrecipitationProbabilityTitle} from '../weather';
 import {dayPeriodHoursForDate,followingNightHoursForDate} from '../forecastPeriods';
 import {periodWeatherVisual} from '../periodWeatherVisual';
 import {formatWeatherValue} from '../weatherValueFormat';
 import {sunshineWholeHoursLabel} from '../sunshineDuration';
 import type {SignalPoint, SignalSeries} from '../HorizonSignalChart';
 import {dailyPrecipitationDisplay} from '../dailyPrecipitationDisplay';
-import {formatForecastAmount} from '../forecastAmountFormat';
 import {parseAprDistribution} from '../adaptivePrecipitationRanges';
 
 export type ForecastParameter = 'temperature' | 'precipitation' | 'probability' | 'wind' | 'sunshine';
@@ -23,6 +23,7 @@ export type ForecastContext = {location?: {latitude: number; longitude: number};
 export function forecastRows(days: Day[], ensemble: EnsembleDay[], hours: Hour[], horizon: ForecastHorizon, unit: WindUnit, context: ForecastContext = {timeZone: 'UTC'}) {
   const byDate = new Map(ensemble.map(day => [day.date, day]));
   return days.slice(0, horizon).map(day => {
+    const lead=dailyForecastLead(day.date,context.timeZone,context.now);
     const e = byDate.get(day.date), character = Number.isFinite(day.code) ? dayWeatherCharacter(day, dayPeriodHoursForDate(day.date, hours)) : {code:NaN,label:'Wetterlage offen',secondary:'',cloudOktas:NaN,precipitationDominant:false};
     const amount = day.precipitationAvailable === false ? null : nonnegative(day.precipitation);
     const precipitationDisplay = dailyPrecipitationDisplay(day.date, context.location, context.timeZone, amount, e?.precipitationRange, context.now);
@@ -30,7 +31,7 @@ export function forecastRows(days: Day[], ensemble: EnsembleDay[], hours: Hour[]
     const precipitationBounds = distribution ? {...(precipitationDisplay.kind === 'outer' ? {low: distribution.quantiles.p10, high: distribution.quantiles.p90} : {}), q25: distribution.quantiles.p25, q75: distribution.quantiles.p75} : {};
     const probability = day.probabilityAvailable !== false && finite(day.probability) && day.probability >= 0 && day.probability <= 100 ? day.probability : null;
     return {
-      date: day.date, character, day, ensemble: e,
+      date: day.date, lead, character, day, ensemble: e,
       basisLabel: day.weatherSourceId === 'ensemble-fallback' ? 'Ensemble-Mittel (MID-Punktprognose fehlt)' : 'MID-Punktprognose',
       dayVisual: periodWeatherVisual(dayPeriodHoursForDate(day.date,hours),true,character.code,character.label,{preferFallbackCode:true}),
       nightVisual: periodWeatherVisual(followingNightHoursForDate(day.date,hours),false,character.code,character.label),
@@ -40,11 +41,11 @@ export function forecastRows(days: Day[], ensemble: EnsembleDay[], hours: Hour[]
         min: formatWeatherValue(day.min, 'temperature', 'overview') + ' °C',
         max: formatWeatherValue(day.max, 'temperature', 'overview') + ' °C',
         amount: precipitationDisplay.forecastLabel,
-        snowfall:formatForecastAmount(nonnegative(day.snowfall),'snowfall'),
+        snowfall:dailyAmountLabel(nonnegative(day.snowfall),'snowfall',lead),
         probability: probability === null ? '–' : formatWeatherValue(probability, 'percent') + '\u00a0%',
         probabilityDescription: dailyPrecipitationProbabilityTitle(day, hours.filter(hour => hour.time.startsWith(day.date))),
-        wind: nonnegative(day.wind) === null ? '–' : wind(day.wind, unit),
-        gust: nonnegative(day.gust) === null ? '–' : wind(day.gust, unit),
+        wind: dailyWindLabel(nonnegative(day.wind),unit,lead),
+        gust: dailyWindLabel(nonnegative(day.gust),unit,lead),
         sunshine: sunshineWholeHoursLabel(nonnegative(day.sunshineDuration)),
       },
     };
@@ -67,7 +68,12 @@ export function forecastSeries(rows: ForecastRow[], parameter: ForecastParameter
       const point: SignalPoint = {id: row.date, label: new Intl.DateTimeFormat('de-DE',{day:'2-digit',month:'2-digit',timeZone:'UTC'}).format(new Date(row.date+'T12:00:00Z')), detail: label+' · '+forecastDate(row.date,true)+' · '+row.basisLabel, mean: mean === null ? null : mean * factor};
       if (parameter === 'precipitation' && row.amount !== null) {
         point.displayValue = row.labels.amount;
-        point.detail += ' · Punktprognose, nur für die Anzeige gerundet; keine Unsicherheitsgrenzen; Modellwert ' + formatWeatherValue(row.amount, 'precipitation') + ' mm';
+        point.detail += ' · Punktprognose, nur für die Anzeige gerundet; keine Unsicherheitsgrenzen';
+      }
+      if(parameter==='wind')point.displayValue=id==='gust'?row.labels.gust:row.labels.wind;
+      if(row.lead>=1&&(parameter==='wind'||parameter==='precipitation')){
+        point.displayOuterRange=dailyRangeLabel(bound.low,bound.high,parameter==='wind'?'wind':'precipitation',row.lead,unit);
+        point.displayInnerRange=dailyRangeLabel(bound.q25,bound.q75,parameter==='wind'?'wind':'precipitation',row.lead,unit);
       }
       if (finite(bound.low) && finite(bound.high)) {point.low = bound.low * factor; point.high = bound.high * factor;}
       if (finite(bound.q25) && finite(bound.q75)) {point.q25 = bound.q25 * factor; point.q75 = bound.q75 * factor;}

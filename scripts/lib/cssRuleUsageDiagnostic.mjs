@@ -34,7 +34,13 @@ export async function startCssRuleUsageTracking(context,page){
   if(Number.isSafeInteger(event.header.ownerNode))ownerSheets.set(event.header.ownerNode,id);
   snapshotSheet(id);
  });
- cdp.on('CSS.styleSheetRemoved',event=>removedIds.add(event.styleSheetId));
+ cdp.on('CSS.styleSheetRemoved',event=>{
+  const id=event.styleSheetId;if(removedIds.has(id))return;
+  removedIds.add(id);
+  // Removal makes the original detached owner eligible for the existing
+  // identity-bound reader. Capture once before that owner can disappear.
+  if(!textSnapshots.has(id)&&!changedIds.has(id))snapshotSheet(id);
+ });
  cdp.on('CSS.styleSheetChanged',event=>changedIds.add(event.styleSheetId));
  await cdp.send('DOM.enable');
  await cdp.send('CSS.enable');
@@ -96,8 +102,11 @@ export async function collectCssRuleUsage(session,{viewport,theme,scope,views=[]
   try{source=(await session.cdp.send('CSS.getStyleSheetText',{styleSheetId:id})).text}
   catch{}
   if(typeof source!=='string'&&session.removedIds?.has(id)&&!session.changedIds?.has(id)){
+   // A removal can arrive during this final CDP read, after the initial
+   // batch was awaited. Wait for its already-issued original capture.
+   if(session.pendingTextReads?.size)await Promise.allSettled([...session.pendingTextReads]);
    const snapshot=session.textSnapshots?.get(id);
-   if(typeof snapshot==='string'){source=snapshot;cachedRemovedStyleSheetCount++}
+   if(typeof snapshot==='string'&&!session.changedIds?.has(id)){source=snapshot;cachedRemovedStyleSheetCount++}
   }
   if(typeof source!=='string'){unreadableStyleSheetIds.push(id);continue}
   if(!source.trim()){emptyStyleSheetIds.push(id);continue}

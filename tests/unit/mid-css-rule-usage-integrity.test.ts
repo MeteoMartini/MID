@@ -126,6 +126,57 @@ describe('read-only CSS CDP evidence integrity',()=>{
   expect(report.sheets[0].usedBytes).toBe(Buffer.byteLength(source));
   expect(assertCssRuleUsageComplete(report)).toBe(report);
  });
+ it('captures the exact original on its first removal event after an unavailable add snapshot',async()=>{
+  const source='.ephemeral{color:blue}',handlers=new Map<string,(payload:any)=>void>();
+  let removed=false,resolves=0;
+  const cdp={on(event:string,handler:(payload:any)=>void){handlers.set(event,handler)},async send(method:string,args?:any){
+   if(method==='CSS.enable'){handlers.get('CSS.styleSheetAdded')?.({header:{styleSheetId:'ephemeral',ownerNode:17}});return{}}
+   if(method==='CSS.getStyleSheetText')throw Error('Original CDP text not available');
+   if(method==='DOM.resolveNode'){resolves++;if(!removed)throw Error('Owner not yet eligible');return{object:{objectId:'original-owner-17'}}}
+   if(method==='Runtime.callFunctionOn'){
+    expect(args.objectId).toBe('original-owner-17');
+    const read=Function('return ('+args.functionDeclaration+')')();
+    return{result:{value:read.call({nodeType:1,localName:'style',isConnected:false,sheet:null,textContent:source})}};
+   }
+   if(method==='CSS.stopRuleUsageTracking')return{ruleUsage:[{styleSheetId:'ephemeral',startOffset:0,endOffset:source.length,used:true}]};
+   if(method==='Performance.getMetrics')return{metrics:[]};
+   return{};
+  }};
+  const session=await startCssRuleUsageTracking({newCDPSession:async()=>cdp},{});
+  await Promise.allSettled([...session.pendingTextReads]);
+  expect(session.textSnapshots.has('ephemeral')).toBe(false);
+  removed=true;handlers.get('CSS.styleSheetRemoved')?.({styleSheetId:'ephemeral'});
+  await Promise.allSettled([...session.pendingTextReads]);
+  const afterFirst=resolves;handlers.get('CSS.styleSheetRemoved')?.({styleSheetId:'ephemeral'});
+  await Promise.allSettled([...session.pendingTextReads]);expect(resolves).toBe(afterFirst);
+  const report=await collectCssRuleUsage(session,options);
+  expect(report.integrity.cachedRemovedStyleSheetCount).toBe(1);
+  expect(report.sheets[0].rawBytes).toBe(Buffer.byteLength(source));
+  expect(report.sheets[0].usedBytes).toBe(Buffer.byteLength(source));
+  expect(assertCssRuleUsageComplete(report)).toBe(report);
+ });
+ it('awaits an original removal capture started during the final CDP read',async()=>{
+  const source='.late{color:green}',handlers=new Map<string,(payload:any)=>void>();
+  let collecting=false,removed=false;
+  const cdp={on(event:string,handler:(payload:any)=>void){handlers.set(event,handler)},async send(method:string,args?:any){
+   if(method==='CSS.enable'){handlers.get('CSS.styleSheetAdded')?.({header:{styleSheetId:'late',ownerNode:27}});return{}}
+   if(method==='CSS.getStyleSheetText'){
+    if(collecting&&!removed){removed=true;handlers.get('CSS.styleSheetRemoved')?.({styleSheetId:'late'})}
+    throw Error('Original text already detached');
+   }
+   if(method==='DOM.resolveNode'){if(!removed)throw Error('Still live');await new Promise(resolve=>setImmediate(resolve));return{object:{objectId:'original-owner-27'}}}
+   if(method==='Runtime.callFunctionOn')return{result:{value:Function('return ('+args.functionDeclaration+')')().call({nodeType:1,localName:'style',isConnected:false,sheet:null,textContent:source})}};
+   if(method==='CSS.stopRuleUsageTracking'){collecting=true;return{ruleUsage:[{styleSheetId:'late',startOffset:0,endOffset:source.length,used:true}]}}
+   if(method==='Performance.getMetrics')return{metrics:[]};
+   return{};
+  }};
+  const session=await startCssRuleUsageTracking({newCDPSession:async()=>cdp},{});
+  await Promise.allSettled([...session.pendingTextReads]);expect(session.textSnapshots.has('late')).toBe(false);
+  const report=await collectCssRuleUsage(session,options);
+  expect(report.integrity.cachedRemovedStyleSheetCount).toBe(1);
+  expect(report.sheets[0].rawBytes).toBe(Buffer.byteLength(source));
+  expect(assertCssRuleUsageComplete(report)).toBe(report);
+ });
  it('refuses removed CSS when no independently captured original is available',async()=>{
   const report=await collectCssRuleUsage({
    ...fixture({sources:{a:'.a{color:red}'},fail:['a']}),

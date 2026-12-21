@@ -1,3 +1,4 @@
+import {PrecipitationProbabilityGrid} from '../PrecipitationProbabilityGrid';
 import {useEffect, useId, useMemo, useRef, useState, type ReactNode} from 'react';
 import {ChevronDown, Droplets, Percent, Sun, Thermometer, Wind} from 'lucide-react';
 import {DailyPrecipitationValue} from '../DailyPrecipitationValue';
@@ -88,7 +89,7 @@ export function ForecastWorkspace({forecastContext, days, ensemble, hours, unit,
           })}
         </div>
       </section>
-      <div className={ui.listHeading}><h3>Tag für Tag</h3><span>Antippen für Details</span></div>
+      <div className={ui.listHeading}><h3>Tag für Tag</h3><span>Antippen für Details</span></div><p className={ui.source}>Tagesmengen und Wind ab Tag 2 gröber gerundet; ab Tag 8 nur Orientierung. Modellstreuung ist keine garantierte Unsicherheitsspanne.</p>
       <div className={ui.dayList} aria-label="Tagesprognosen">
         {rows.map(row => {
           const open = expanded === row.date;
@@ -113,7 +114,7 @@ export function ForecastWorkspace({forecastContext, days, ensemble, hours, unit,
                 <div><dt>Neuschnee · Tagesmenge</dt><dd>{row.labels.snowfall}</dd></div>
                 <div><dt>UV-Index · Tagesmaximum</dt><dd>{Number.isFinite(row.day.uvMax)?formatUvi(row.day.uvMax):'–'}</dd></div>
               </dl>
-              <p>{row.labels.probabilityDescription}</p>
+              <PrecipitationProbabilityGrid day={row.day}/>
               {renderDayDetail?.(row.date)}
             </div>}
           </div>;
