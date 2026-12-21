@@ -237,7 +237,7 @@ function inventoryAuthorityFixture(inventoryIncident=legacyInventoryIncident,inv
  const i=f.identity,r=i.transport.recovery;
  const pin={schema:'mid.worker-recovery-candidate.v1',pr:i.pr,baseSha:i.baseSha,stableSha:r.stableSha,headSha:i.headSha,treeSha:i.mergeTreeSha,files:inventoryRecoveryPaths.map(path=>({path,sha:'a'.repeat(40)}))};
  const key='contents/tools/recovery/worker-candidate-pins.json?ref='+r.rootSha;
- const setPin=value=>{const b=Buffer.from(JSON.stringify({[inventoryIncident.pr===1258?'inventory634':'inventory623']:value}));f.data[key]={type:'file',path:'tools/recovery/worker-candidate-pins.json',size:b.length,encoding:'base64',sha:createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),content:b.toString('base64')};};setPin(pin);
+ const setPin=value=>{const b=Buffer.from(JSON.stringify({[inventoryIncident.pr===1286?'inventory649':inventoryIncident.pr===1258?'inventory634':'inventory623']:value}));f.data[key]={type:'file',path:'tools/recovery/worker-candidate-pins.json',size:b.length,encoding:'base64',sha:createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),content:b.toString('base64')};};setPin(pin);
  f.data['actions/runs/300/approvals'][0].environments[0].id=29405966480;
  return {...f,pin,setPin,key};
 }
@@ -265,3 +265,15 @@ for(const [name,mutate] of [
  ['original installer retry',f=>f.data['actions/runs/'+inventory634Incident.installer].run_attempt=2],
  ['reused old Source',f=>f.identity.sourceRunId=inventory634Incident.source]
 ])test('.634 authority rejects '+name,async()=>{const f=inventoryAuthorityFixture(inventory634Incident,inventory634Paths);mutate(f);await assert.rejects(verifyNativeRecoveryAuthority(f),/MID_(?:NATIVE_RECOVERY|NATIVE_INVENTORY)_/);});
+
+import {inventory649Incident,inventory649Paths} from './native-inventory-recovery.mjs';
+test('.649 authority requires its own owner pin, exact original incident and personal native approval',async()=>{const f=inventoryAuthorityFixture(inventory649Incident,inventory649Paths);assert.equal(validateReleaseIdentity(f.identity),true);const r=await verifyNativeRecoveryAuthority({...f,requireRunning:true});assert.equal(r.stableSha,inventory649Incident.stable);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);});
+for(const [name,mutate] of [
+ ['missing pin',f=>f.setPin(undefined)],['wrong head',f=>{f.pin.headSha='1'.repeat(40);f.setPin(f.pin);}],
+ ['extra scope',f=>{f.pin.files.push({path:'src/App.tsx',sha:'1'.repeat(40)});f.setPin(f.pin);}],
+ ['old root',f=>f.identity.transport.recovery.rootSha=inventory649Incident.previousRoot],
+ ['missing owner approval',f=>f.data['actions/runs/300/approvals']=[]],
+ ['wrong environment',f=>f.data['actions/runs/300/approvals'][0].environments[0].id=7],
+ ['original installer retry',f=>f.data['actions/runs/'+inventory649Incident.installer].run_attempt=2],
+ ['reused old Source',f=>f.identity.sourceRunId=inventory649Incident.source]
+])test('.649 authority rejects '+name,async()=>{const f=inventoryAuthorityFixture(inventory649Incident,inventory649Paths);mutate(f);await assert.rejects(verifyNativeRecoveryAuthority(f),/MID_(?:NATIVE_RECOVERY|NATIVE_INVENTORY)_/);});
