@@ -884,8 +884,8 @@
     "pr": 1308,
     "baseSha": "d8469d467cae820cbfabaef2e41385210abb56b9",
     "stableSha": "fb649932b5598e84f420f1a77642c7b15fd99c88",
-    "headSha": "079d0f4e47dd032eaef294778ae3e71cb8567440",
-    "treeSha": "6b9790e1c7fb611d6c3749b3ba624b22f2318e7b",
+    "headSha": "d1318db7cbfeda5274465fbafaf16782393f8eb9",
+    "treeSha": "ced9fb3dec29b80a4a18a334595140aba26c3b87",
     "files": [
       {
         "path": "scripts/map-browser-shards.mjs",
@@ -905,11 +905,11 @@
       },
       {
         "path": "docs/implementation/MID_MAP_SHARD_BUDGET_RECOVERY_2026_12_21.md",
-        "sha": "15f82eaa313637c19a2ae4af22ceada03bc826f7"
+        "sha": "5408af9406d9f8631f8787086120136d05c0c6c3"
       },
       {
         "path": "tools/ci/native-inventory-recovery.mjs",
-        "sha": "a5055b19f9a3b72cf19f6a95f98f544309663c2d"
+        "sha": "04f26a6b1629e8e6c74bacb1e294038767ad376a"
       },
       {
         "path": "tools/ci/native-inventory-recovery.test.mjs",
