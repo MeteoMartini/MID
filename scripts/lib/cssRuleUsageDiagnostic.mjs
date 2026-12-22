@@ -16,15 +16,12 @@ export async function startCssRuleUsageTracking(context,page){
  cdp.send=async(method,args)=>{
   const rows=method==='CSS.getStyleSheetText'?[life.sheets.get(args?.styleSheetId)].filter(Boolean):method==='DOM.resolveNode'?[...life.sheets.values()].filter(r=>r.owner===args?.backendNodeId):/^Runtime\.(callFunctionOn|releaseObject)$/.test(method)?[life.objects.get(args?.objectId)].filter(Boolean):[];
   const calls=rows.map(row=>({row,event:{method,start:time(),navigation:life.navigation,document:life.document,contexts:life.contexts,checkpoint:life.checkpoint}}));
-  // Controlled diagnostic condition: delay only the first original-text/owner request.
-  // Final reads, UI input and assertions are unchanged; never used by release code.
-  if(process.env.MID_CSS_DIAGNOSTIC_REQUEST_DELAY_MS==='250'&&rows.length&&
-     (method==='CSS.getStyleSheetText'||method==='DOM.resolveNode')&&
-     rows.every(row=>!row.calls.some(call=>call.method===method)))await new Promise(resolve=>setTimeout(resolve,250));
   try{const result=await originalSend(method,args);for(const {row,event}of calls){Object.assign(event,{end:time(),endNavigation:life.navigation,endDocument:life.document,endContexts:life.contexts,outcome:'returned',resolved:method==='DOM.resolveNode'?typeof result?.object?.objectId==='string':null,textLength:method==='CSS.getStyleSheetText'&&typeof result?.text==='string'?result.text.length:null});if(row.calls.length<16)row.calls.push(event);if(method==='DOM.resolveNode'&&typeof result?.object?.objectId==='string')life.objects.set(result.object.objectId,row)}if(method==='Runtime.releaseObject')life.objects.delete(args?.objectId);return result}
   catch(error){for(const {row,event}of calls){Object.assign(event,{end:time(),endNavigation:life.navigation,endDocument:life.document,endContexts:life.contexts,outcome:'error'});if(row.calls.length<16)row.calls.push(event)}throw error}
  };
- await cdp.send('Page.enable');await cdp.send('Runtime.enable');
+ // Observe DOM/CSS events without enabling Page or Runtime agents absent in ee4.
+ // A Playwright navigation notification labels the same main-frame transition.
+ page.on?.('framenavigated',frame=>{if(frame===page.mainFrame()){life.navigation++;mark('playwright-main-navigation')}});
  const lifecycleMark=kind=>mark(kind);
 
  const originalOwners=new Map();
