@@ -16,16 +16,11 @@ const c14Index=main.indexOf("import './midC14ViewportFixes.css';");
 const c15Index=main.indexOf("import './midC15TodayDensity.css';");
 assert.ok(c14Index>=0&&c15Index>c14Index,'C15 muss nach den realen C14-Viewport-Fixes geladen werden.');
 
-for(const token of [
- 'export function DwdPrecipitationTypeDisclosure',
- "className={`dwd-precip-type-disclosure${open?' open':''}`}",
- 'defaultOpen=false',
- 'className="dwd-precip-type-disclosure__toggle"',
- 'aria-expanded={open}',
- '{open?<div className="dwd-precip-type-disclosure__body"',
- "open?'Bild schließen':'Bild öffnen'",
- 'dwdPrecipitationTypeCoverage(location)'
-])assert.ok(dwd.includes(token),`C15-DWD-Disclosure fehlt: ${token}`);
+// The separate image mount was removed in .648. Its unused Disclosure is now
+// retired too; the scientific original-image renderer/coverage remain intact.
+assert.ok(!dwd.includes('export function DwdPrecipitationTypeDisclosure'),'The unmounted image Disclosure must not return.');
+for(const token of ['export function DwdPrecipitationTypeRadar','dwdPrecipitationTypeCoverage(location)'])assert.ok(dwd.includes(token),`Original DWD product contract missing: ${token}`);
+assert.ok(!styles.includes('.dwd-precip-type-disclosure'),'Unproduced Disclosure CSS must stay removed.');
 
 for(const [label,text] of [['ForecastCockpit',cockpit],['ShortTermForecast',shortTerm]]){
  assert.ok(!text.includes('DwdPrecipitationTypeDisclosure'),`${label} darf das abgewählte separate Originalbild nicht mehr mounten.`);
@@ -34,8 +29,6 @@ for(const [label,text] of [['ForecastCockpit',cockpit],['ShortTermForecast',shor
 }
 
 for(const token of [
- '.dwd-precip-type-disclosure',
- '.dwd-precip-type-disclosure__body',
  '.cockpit-weather-profile__signals',
  'display:flex!important',
  'overflow-x:auto!important',
@@ -50,4 +43,4 @@ const version=String(JSON.parse(pkg).version||'');
 assert.match(version,/^0\.9\.85\.\d+$/,'C15 bleibt in der 0.9.85-Releasefolge.');
 assert.ok(changelog.startsWith(`# MID v${version}`),`Der öffentliche Changelog muss mit MID v${version} beginnen.`);
 
-console.log(`MID-C15: Eigenständiges DWD-Produkt erhalten, separate Ab-jetzt-Mounts entfernt und 24-h-Profil auf mobilen Viewports verdichtet für v${version}.`);
+console.log(`MID-C15: Eigenständiges DWD-Produkt erhalten, ungenutzte Ab-jetzt-Disclosure und Styles entfernt und 24-h-Profil auf mobilen Viewports verdichtet für v${version}.`);
