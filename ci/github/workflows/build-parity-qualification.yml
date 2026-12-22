@@ -16,7 +16,7 @@ concurrency:
 jobs:
   css_lifecycle:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/v0.9.85.656-css-lifecycle-diagnosis'
-    name: Original CSS lifecycle, all16 original profiles (diagnostic only)
+    name: Original CSS lifecycle, all16 profiles, initial CDP request delay250ms (diagnostic only)
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     container:
@@ -33,7 +33,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
       - name: Verify container checkout ownership
         run: |
@@ -57,11 +57,11 @@ jobs:
           const git=args=>execFileSync('git',args,{encoding:'utf8'}).trim();
           const parent='ee4c0286c16a3a017fbdcdc935492bca173e39ef';
           assert.equal(git(['rev-parse','HEAD']),process.env.GITHUB_SHA);
-          assert.equal(git(['log','-1','--format=%P']),'43a961e23654497073c99f472419071a3a8d284a');
+          assert.equal(git(['log','-1','--format=%P']),'7b79fbd7337d4ecacc870a676b394ef8033a2201');
           execFileSync('git',['merge-base','--is-ancestor',parent,'HEAD']);
           assert.deepEqual(git(['diff','--name-only',parent,'HEAD']).split('\n').sort(),['.github/workflows/build-parity-qualification.yml','ci/github/workflows/build-parity-qualification.yml','scripts/lib/cssRuleUsageDiagnostic.mjs']);
           mkdirSync('artifacts',{recursive:true});
-          writeFileSync('artifacts/css-lifecycle-scope.json',JSON.stringify({schema:'mid.css-lifecycle.diagnostic-scope.v1',sourceParent:parent,diagnosticHead:process.env.GITHUB_SHA,branch:process.env.GITHUB_REF,releaseAuthorized:false,scope:'all16 original Favorites profiles, including320 warm-up before390; instrumented CDP lifecycle; not physical-device or release qualification'},null,2)+'\n');
+          writeFileSync('artifacts/css-lifecycle-scope.json',JSON.stringify({schema:'mid.css-lifecycle.diagnostic-scope.v1',sourceParent:parent,diagnosticHead:process.env.GITHUB_SHA,branch:process.env.GITHUB_REF,releaseAuthorized:false,scope:'all16 original Favorites profiles, including320 warm-up before390; instrumented CDP lifecycle with controlled initial original-read delay250ms; not physical-device or release qualification'},null,2)+'\n');
           NODE
       - name: Install exact existing project graph
         run: npm ci --no-audit --no-fund --prefer-offline --legacy-peer-deps
@@ -88,7 +88,7 @@ jobs:
       - name: Observe controlled reloads without changing any assertions
         run: |
           set -euo pipefail
-          timeout 240s node scripts/verify-favorites-app-browser-0985242.mjs 2>&1 | tee artifacts/css-lifecycle-diagnostic.log
+          MID_CSS_DIAGNOSTIC_REQUEST_DELAY_MS=250 timeout 240s node scripts/verify-favorites-app-browser-0985242.mjs 2>&1 | tee artifacts/css-lifecycle-diagnostic.log
       - name: Retain diagnostic scope and original observations even on failure
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
