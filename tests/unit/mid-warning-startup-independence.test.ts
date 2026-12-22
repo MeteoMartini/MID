@@ -26,15 +26,15 @@ const collect=(node:ts.Node)=>{if(ts.isVariableDeclaration(node)&&ts.isArrayBind
 collect(source);
 function deferred(){let resolve!:(value:any)=>void,reject!:(reason:Error)=>void;const promise=new Promise<any>((a,b)=>{resolve=a;reject=b});return{promise,resolve,reject}}
 const flush=async()=>{for(let i=0;i<8;i++)await Promise.resolve()};
-function harness(cached?:{alerts:any[];provider?:string;coverage?:string}){
+function harness(cached?:{alerts:any[];provider?:string;coverage?:string},actualCache?:{readAnalysisCache:(...args:any[])=>any;writeAnalysisCache:(...args:any[])=>void}){
  const state:Record<string,any>={official:[],officialLoading:initialLoading,officialError:'',officialProvider:'',loading:false};
  const warningRequests:ReturnType<typeof deferred>[]=[],forecastRequests:ReturnType<typeof deferred>[]=[],controllers:AbortController[]=[];
- const writes=vi.fn(),warningFetch=vi.fn(()=>{const request=deferred();warningRequests.push(request);return request.promise});
+ const writes=vi.fn((...args:any[])=>actualCache?.writeAnalysisCache(...args)),warningFetch=vi.fn(()=>{const request=deferred();warningRequests.push(request);return request.promise});
  const loc={id:1,name:'Testort',latitude:48,longitude:11,country_code:'DE',timezone:'Europe/Berlin'};
  const context:Record<string,any>={
   ...Object.fromEntries([...setters].map(name=>[name,(value:any)=>{const key=name.slice(3,4).toLowerCase()+name.slice(4);state[key]=typeof value==='function'?value(state[key]):value}])),
   Error,loc,w:null,seq:{current:0},favoriteKey:(place:typeof loc)=>`${place.latitude},${place.longitude}`,
-  stationCacheEntryForLocation:()=>null,readAnalysisCache:(kind:string)=>kind==='official-warnings'?cached??null:null,
+  stationCacheEntryForLocation:()=>null,readAnalysisCache:actualCache?.readAnalysisCache??((kind:string)=>kind==='official-warnings'?cached??null:null),
   abortAllRequests:()=>{for(const controller of controllers)controller.abort()},
   beginRequest:()=>{const controller=new AbortController();controllers.push(controller);return controller},finishRequest:()=>{},
   forecastTimeoutRetryRef:{current:undefined},forecastRateRetryRef:{current:undefined},storageQuotaRetryRef:{current:undefined},
@@ -53,6 +53,14 @@ function harness(cached?:{alerts:any[];provider?:string;coverage?:string}){
 }
 
 describe('official warning startup, independent of forecast availability',()=>{
+ it('does not use a nearby place clear feed as evidence for another selected warning point',async()=>{
+  const cache=runInNewContext(compile(readFileSync(new URL('../../src/analysisCache.ts',import.meta.url),'utf8'))+';exports',{exports:{},Date});
+  cache.writeAnalysisCache('official-warnings',48,11,{alerts:[],provider:'DWD'});
+  const h=harness(undefined,cache);h.context.loc={...h.context.loc,id:2,name:'Andere Gemeinde',latitude:48.004};void h.load();await flush();
+  expect(h.warningFetch).toHaveBeenCalledTimes(1);expect(h.state.officialLoading).toBe(true);
+  const alert={id:'other-municipality',headline:'Amtliche Warnung am neuen Ort'};
+  h.warningRequests[0].resolve({alerts:[alert],provider:'DWD'});await flush();expect(h.state.official).toEqual([alert]);
+ });
  it('does not claim a checked clear warning situation before the first request',()=>{
   const h=harness();expect(h.status().tone).not.toBe('clear');expect(h.status().detail).not.toContain('MID-Hinweise geprüft');
  });
@@ -71,12 +79,13 @@ describe('official warning startup, independent of forecast availability',()=>{
   h.warningRequests[0].resolve({alerts:[alert],provider:'DWD'});await flush();
   expect(h.state.official).toEqual([alert]);expect(h.status().tone).toBe('official');expect(h.state.error).toBe('Forecast unavailable');
  });
- it('uses a fresh warning cache without waiting for forecast or adding a request',async()=>{
+ it('does not let the former analysis-cache layer bypass the shared point-bound warning adapter',async()=>{
   const h=harness({alerts:[],provider:'DWD'});void h.load();await flush();
-  expect(h.warningFetch).not.toHaveBeenCalled();expect(h.state.officialProvider).toBe('DWD');expect(h.state.officialLoading).toBe(false);
-  expect(h.status().tone).not.toBe('clear');expect(h.status([{}]).tone).toBe('clear');
+  expect(h.warningFetch).toHaveBeenCalledTimes(1);expect(h.state.officialProvider).toBe('');expect(h.state.officialLoading).toBe(true);
+  h.warningRequests[0].resolve({alerts:[],provider:'DWD'});await flush();
+  expect(h.status().tone).not.toBe('clear');expect(h.status([{}]).tone).toBe('clear');expect(h.writes).not.toHaveBeenCalled();
  });
- it('honours forceFresh instead of reusing the warning cache',async()=>{
+ it('checks warnings on forceFresh without consulting the former analysis-cache layer',async()=>{
   const h=harness({alerts:[],provider:'old source'});void h.load({forceFresh:true});await flush();
   expect(h.warningFetch).toHaveBeenCalledTimes(1);expect(h.state.officialLoading).toBe(true);
  });
@@ -85,14 +94,14 @@ describe('official warning startup, independent of forecast availability',()=>{
   h.warningRequests[0].reject(new Error('Official source unavailable'));await flush();
   expect(h.state.officialLoading).toBe(false);expect(h.state.officialError).toBe('Official source unavailable');expect(h.status([{}]).tone).toBe('unavailable');
  });
- it.each([undefined,'', '   ','CAP'])('never fabricates source coverage for provider %j',async provider=>{
+ it.each([undefined,'', '   ','CAP','cap'])('never fabricates source coverage for provider %j',async provider=>{
   const h=harness();void h.load();await flush();expect(h.warningRequests).toHaveLength(1);
   h.warningRequests[0].resolve({alerts:[],provider});await flush();
   expect(h.state.officialError).not.toBe('');expect(h.state.officialProvider).not.toBe('CAP');expect(h.status([{}]).tone).toBe('unavailable');
  });
- it('rejects a providerless cached empty result as an unconfirmed warning source',async()=>{
+ it('ignores a providerless legacy analysis-cache result while checking the actual warning source',async()=>{
   const h=harness({alerts:[]});void h.load();await flush();
-  expect(h.state.officialError).not.toBe('');expect(h.status([{}]).tone).toBe('unavailable');
+  expect(h.state.officialProvider).toBe('');expect(h.status([{}]).tone).toBe('loading');expect(h.warningFetch).toHaveBeenCalledTimes(1);
  });
  it('does not publish the previous location response or cache after switching places',async()=>{
   const h=harness();void h.load();await flush();
@@ -100,7 +109,7 @@ describe('official warning startup, independent of forecast availability',()=>{
   h.warningRequests[0].resolve({alerts:[{id:'wrong-place'}],provider:'old-place'});await flush();
   expect(h.state.officialProvider).not.toBe('old-place');expect(h.writes).not.toHaveBeenCalled();expect(h.state.officialLoading).toBe(true);
   h.warningRequests[1].resolve({alerts:[],provider:'new-place'});await flush();
-  expect(h.state.officialProvider).toBe('new-place');expect(h.writes).toHaveBeenCalledTimes(1);expect(h.writes.mock.calls[0].slice(0,3)).toEqual(['official-warnings',49,11]);
+  expect(h.state.officialProvider).toBe('new-place');expect(h.writes).not.toHaveBeenCalled();
  });
 });
 

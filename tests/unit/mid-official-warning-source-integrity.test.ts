@@ -25,10 +25,20 @@ function harness(payload:unknown=empty){
  const worker=module(workerCode);
  Object.assign(context,{fetchWorkerJson:worker.fetchWorkerJson,fetchWorkerJsonWithEvidence:worker.fetchWorkerJsonWithEvidence,countryCodeFromLocation:()=> 'DE'});
  const original=module(adapterCode);
- return{state,load:(signal?:AbortSignal)=>original.officialWarnings(50.8,7.03,'DE','Testort',undefined,undefined,signal)};
+ return{state,load:(signal?:AbortSignal)=>original.officialWarnings(50.8,7.03,'DE','Testort',undefined,undefined,signal),
+  loadAt:(latitude:number,longitude:number)=>original.officialWarnings(latitude,longitude,'DE','Testort')};
 }
 
 describe('official warning source integrity through the actual Worker transport',()=>{
+ it('does not reuse an empty feed at another point in the same rounded coordinate cell',async()=>{
+  const h=harness();await h.loadAt(50.8,7.03);h.state.payload={alerts:[alert],provider:'DWD'};
+  expect((await h.loadAt(50.8004,7.03)).alerts).toEqual([alert]);expect(h.state.calls).toBe(2);
+ });
+ it('reuses the original point on A-to-B-to-A return without renewing its receipt age',async()=>{
+  const h=harness();await h.loadAt(50.8,7.03);h.state.now+=MINUTE;await h.loadAt(50.804,7.03);
+  h.state.now+=MINUTE;expect(await h.loadAt(50.8,7.03)).toEqual(empty);expect(h.state.calls).toBe(2);
+  h.state.now=T0+3*MINUTE+1;h.state.fail=true;await expect(h.loadAt(50.8,7.03)).rejects.toThrow();
+ });
  it('accepts a confirmed empty feed and preserves real alert text and severity',async()=>{
   expect(await harness().load()).toEqual(empty);
   expect(await harness({alerts:[alert],provider:'DWD'}).load()).toEqual({alerts:[alert],provider:'DWD'});
