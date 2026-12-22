@@ -1,3 +1,12 @@
+## MID v0.9.85.656 · 2026-12-21 · CodeQL-Sicherheitsprüfung konsistent aktualisiert
+
+- CodeQL init/analyze gemeinsam auf offiziellen4.39.7-Commit536ab0cf61cdc964bbc218ac93b5274e7c297b2c; aktive und kanonische Workflowspiegel sowie Sync-Generator konsistent.
+- Vorhandene Pin-/Regenerations-/Maintenance-Erwartungen auf Originalpin fortgeschrieben; keine Assertion, Negativprobe, Inventar- oder Gateentfernung.
+- Vollständiger .655-Produkt-/Versions-/Worker-/Datenautoritätsbaum erhalten. Unabhängige Source- und Produktionsgates bleiben zwingend.
+- Regulärer koordinatorgeführter Source-Einstieg gemäß promovierten Verträgen; ursprüngliche fehlgeschlagene .655-Nachfolgerqualifikation unverändert erhalten. Keine behauptete automatische Anschlussabnahme und keine Wiederholung.
+- Recovery: vollständige Wetterkartenprofile auf8/8/8 ausgeglichen; alle24 regulären Profile, achtUmfeldfälle und die vollständige20-Zyklen-Probe bleiben erhalten.
+- Die native Werkzeugkette verwendet den originalen korrigierten Plist-Parser mit kleiner Git-gebundener CommonJS-/Buffer-Kompatibilität; unveränderte HIGH-/CRITICAL-Audits, exakte unabhängige Owner-Pins und vollständige native Gates bleiben zwingend.
+
 ## MID v0.9.85.655 · 2026-12-21 · Aktuell, Orte und Pollen: gemeinsame responsive Wetteransichten
 
 - Exakter R4-/Skybar-/7d-Bereinigungs-Transfer des gesicherten Designheads53ac1765ab087df3cc8c1022e874cf54051ca916 auf tatsächlicher.654; vollständiger Stable-Baum und Karten-P0 erhalten.

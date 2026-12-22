@@ -1,3 +1,7 @@
+# MID v0.9.85.656
+
+- Die Sicherheitsprüfung des MID-Quellcodes verwendet die aktuelle CodeQL-Sicherheitskorrektur.
+
 # MID v0.9.85.655
 
 - Aktuelle Wetterwerte und Ortsdetails folgen einer einheitlichen, responsiven Darstellung.
