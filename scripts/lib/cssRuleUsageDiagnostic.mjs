@@ -3,6 +3,25 @@ export async function startCssRuleUsageTracking(context,page){
  const cdp=await context.newCDPSession(page),headers=new Map();
  const textSnapshots=new Map(),pendingTextReads=new Set(),removedIds=new Set(),changedIds=new Set(),ownerSheets=new Map();
  const readFailures=new Map();
+ // Isolated manual diagnostic only. No CSS source, URLs, tokens or IDs in output.
+ const life={navigation:0,document:0,contexts:0,checkpoint:0,mainFrame:null,lastEnd:null,marks:[],sheets:new Map(),objects:new Map()};
+ const time=()=>Math.round(performance.now()*1000)/1000;
+ const mark=(kind)=>{const entry={kind,time:time(),navigation:life.navigation,document:life.document,contexts:life.contexts,checkpoint:life.checkpoint};if(kind==='checkpoint-start')life.checkpoint++;if(kind==='checkpoint-end')life.lastEnd=entry;if(life.marks.length<64)life.marks.push(entry)};
+ cdp.on('Page.frameNavigated',e=>{if(!e.frame.parentId){life.navigation++;life.mainFrame=e.frame.id;mark('main-navigation')}});
+ cdp.on('DOM.documentUpdated',()=>{life.document++;mark('document-invalidated')});
+ cdp.on('Runtime.executionContextsCleared',()=>{life.contexts++;mark('contexts-cleared')});
+ cdp.on('CSS.styleSheetAdded',({header:h})=>{if(life.sheets.size>=512)return;life.sheets.set(h.styleSheetId,{index:life.sheets.size,owner:h.ownerNode,added:{time:time(),navigation:life.navigation,document:life.document,contexts:life.contexts,checkpoint:life.checkpoint,afterSameDocumentCheckpoint:life.lastEnd?.navigation===life.navigation,mainFrame:life.mainFrame===null?null:h.frameId===life.mainFrame},length:Number.isSafeInteger(h.length)?h.length:null,isInline:h.isInline===true,isMutable:h.isMutable===true,isConstructed:h.isConstructed===true,calls:[]})});
+ cdp.on('CSS.styleSheetRemoved',({styleSheetId:id})=>{const row=life.sheets.get(id);if(row)row.removed={time:time(),navigation:life.navigation,document:life.document,contexts:life.contexts,checkpoint:life.checkpoint}});
+ const originalSend=cdp.send.bind(cdp);
+ cdp.send=async(method,args)=>{
+  const rows=method==='CSS.getStyleSheetText'?[life.sheets.get(args?.styleSheetId)].filter(Boolean):method==='DOM.resolveNode'?[...life.sheets.values()].filter(r=>r.owner===args?.backendNodeId):/^Runtime\.(callFunctionOn|releaseObject)$/.test(method)?[life.objects.get(args?.objectId)].filter(Boolean):[];
+  const calls=rows.map(row=>({row,event:{method,start:time(),navigation:life.navigation,document:life.document,contexts:life.contexts,checkpoint:life.checkpoint}}));
+  try{const result=await originalSend(method,args);for(const {row,event}of calls){Object.assign(event,{end:time(),endNavigation:life.navigation,endDocument:life.document,endContexts:life.contexts,outcome:'returned',resolved:method==='DOM.resolveNode'?typeof result?.object?.objectId==='string':null,textLength:method==='CSS.getStyleSheetText'&&typeof result?.text==='string'?result.text.length:null});if(row.calls.length<16)row.calls.push(event);if(method==='DOM.resolveNode'&&typeof result?.object?.objectId==='string')life.objects.set(result.object.objectId,row)}if(method==='Runtime.releaseObject')life.objects.delete(args?.objectId);return result}
+  catch(error){for(const {row,event}of calls){Object.assign(event,{end:time(),endNavigation:life.navigation,endDocument:life.document,endContexts:life.contexts,outcome:'error'});if(row.calls.length<16)row.calls.push(event)}throw error}
+ };
+ await cdp.send('Page.enable');await cdp.send('Runtime.enable');
+ const lifecycleMark=kind=>mark(kind);
+
  const originalOwners=new Map();
  const noteFailure=(id,kind)=>{const kinds=readFailures.get(id)??new Set();kinds.add(kind);readFailures.set(id,kinds)};
  const eligibleOwner=id=>{const owner=headers.get(id)?.ownerNode;return Number.isSafeInteger(owner)&&owner>0&&!changedIds.has(id)&&ownerSheets.get(owner)===id?owner:null};
@@ -72,7 +91,7 @@ export async function startCssRuleUsageTracking(context,page){
  await cdp.send('CSS.enable');
  await cdp.send('Performance.enable');
  await cdp.send('CSS.startRuleUsageTracking');
- return{cdp,headers,textSnapshots,pendingTextReads,removedIds,changedIds,readOriginalSheet,readFailures,releaseOriginalOwners};
+ return{cdp,headers,textSnapshots,pendingTextReads,removedIds,changedIds,readOriginalSheet,readFailures,releaseOriginalOwners,lifecycleMark,life};
 }
 
 /** Capture still-attached original sheet text before a controlled reload.
@@ -80,6 +99,7 @@ export async function startCssRuleUsageTracking(context,page){
  * Each missing live ID gets at most one extra read at this checkpoint.
  */
 export async function checkpointCssRuleUsageBeforeReload(session){
+ session.lifecycleMark?.('checkpoint-start');
  await Promise.allSettled([...session.pendingTextReads]);
  for(const id of [...session.headers.keys()]){
   if(session.textSnapshots.has(id)||session.changedIds.has(id)||(session.removedIds.has(id)&&!session.readOriginalSheet))continue;
@@ -90,6 +110,7 @@ export async function checkpointCssRuleUsageBeforeReload(session){
  await Promise.allSettled([...session.pendingTextReads]);
  const missing=[...session.headers.keys()].filter(id=>!session.textSnapshots.has(id)||session.changedIds.has(id));
  if(missing.length)throw Error('CSS checkpoint incomplete: '+missing.length+' tracked sheets before reload; counts='+JSON.stringify({changed:missing.filter(id=>session.changedIds.has(id)).length,noText:missing.filter(id=>!session.textSnapshots.has(id)).length,removed:missing.filter(id=>session.removedIds.has(id)).length}));
+ session.lifecycleMark?.('checkpoint-end');
 }
 
 function usedCssBytes(source,ranges){
@@ -152,6 +173,7 @@ export async function collectCssRuleUsage(session,{viewport,theme,scope,views=[]
   removed:unreadableStyleSheetIds.filter(id=>session.removedIds?.has(id)).length,
   readFailures:Object.fromEntries(['ORIGINAL_TEXT_UNAVAILABLE','ORIGINAL_OWNER_INELIGIBLE','ORIGINAL_OWNER_UNRESOLVED','ORIGINAL_OWNER_NOT_READABLE'].map(kind=>[kind,unreadableStyleSheetIds.filter(id=>session.readFailures?.get(id)?.has(kind)).length]))
  };
+ if(session.life)console.log('MID_CSS_LIFECYCLE '+JSON.stringify({schema:'mid.css-lifecycle.diagnostic.v1',releaseAuthorized:false,tracked:session.headers.size,readable:sheets.length,missing:unreadableStyleSheetIds.length,marks:session.life.marks,missingSheets:unreadableStyleSheetIds.slice(0,16).map(id=>{const row=session.life.sheets.get(id);return row?{index:row.index,added:row.added,length:row.length,isInline:row.isInline,isMutable:row.isMutable,isConstructed:row.isConstructed,removed:row.removed??null,calls:row.calls}:null})}));
  const integrity={status:incomplete?'INCOMPLETE_EVIDENCE':'TRACKED_SHEETS_RECORDED_NO_REMOVAL_APPROVAL',
   trackedStyleSheetCount:session.headers.size,readableStyleSheetCount:sheets.length,
   unreadableStyleSheetIds,unknownUsageStyleSheetIds,emptyStyleSheetIds,invalidRuleRanges,
