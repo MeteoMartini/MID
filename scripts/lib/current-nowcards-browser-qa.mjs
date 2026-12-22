@@ -17,8 +17,10 @@ export async function verifyCurrentNowcards(page,label,{screenshotPath}={}){
  const geometry=await page.locator('.current-nowcards').evaluate(root=>{
   const rect=node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
   const panel=root.querySelector('.current-precip-panel'),chart=root.querySelector('#mid-radar-nowcast'),track=chart.querySelector('.radar-nowcast-track');
+  const timebasis=panel.querySelector('.current-nowcard-timebasis'),timebasisStyle=getComputedStyle(timebasis);
   const labels=[...chart.querySelectorAll('.radar-nowcast-tick>b')].filter(n=>getComputedStyle(n).display!=='none'&&getComputedStyle(n).visibility!=='hidden').map(rect);
   return {availableWidth:root.clientWidth-parseFloat(getComputedStyle(root).paddingLeft)-parseFloat(getComputedStyle(root).paddingRight),root:rect(root),panel:rect(panel),chart:rect(chart),track:rect(track),labels,
+   timebasis:{...rect(timebasis),text:timebasis.textContent,whiteSpace:timebasisStyle.whiteSpace,overflowWrap:timebasisStyle.overflowWrap,clipped:timebasis.scrollWidth>timebasis.clientWidth+1||timebasis.scrollHeight>timebasis.clientHeight+1},
    overflow:document.documentElement.scrollWidth>innerWidth+1,
    legend:rect(chart.querySelector('.radar-nowcast-visual-legend')),
    legendTransform:getComputedStyle(chart.querySelector('.radar-nowcast-visual-legend small')).textTransform,
@@ -29,6 +31,11 @@ export async function verifyCurrentNowcards(page,label,{screenshotPath}={}){
  assert.ok(geometry.panel.width>=geometry.availableWidth*.95,`${label}: a single precipitation panel must use available width: ${JSON.stringify(geometry)}`);
  assert.equal(geometry.overflow,false,`${label}: no page overflow`);
  assert.ok(geometry.chart.left>=geometry.panel.left-1&&geometry.chart.right<=geometry.panel.right+1,`${label}: chart inside panel`);
+ assert.match(geometry.timebasis.text,/Modellfenster .+–.+ Uhr/,`${label}: original PoP reference interval remains visible`);
+ assert.equal(geometry.timebasis.whiteSpace,'normal',`${label}: interval text can wrap`);
+ assert.equal(geometry.timebasis.overflowWrap,'anywhere',`${label}: enlarged interval text retains emergency wrapping`);
+ assert.equal(geometry.timebasis.clipped,false,`${label}: interval text is not clipped`);
+ assert.ok(geometry.timebasis.width>0&&geometry.timebasis.height>0&&geometry.timebasis.left>=geometry.panel.left-1&&geometry.timebasis.right<=geometry.panel.right+1,`${label}: interval stays inside the actual precipitation panel`);
  assert.ok(geometry.labels.length>=2,`${label}: readable time references retained`);
  for(let i=0;i<geometry.labels.length;i++){
   const a=geometry.labels[i];
