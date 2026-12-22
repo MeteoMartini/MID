@@ -25,7 +25,7 @@ jobs:
     name: Original full and Fast binary end-to-end offline site; no release rights
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (startsWith(github.head_ref, 'chatgpt/v') || startsWith(github.head_ref, 'codex/v') || startsWith(github.head_ref, 'claude/v'))
+      (startsWith(github.head_ref, 'chatgpt/v') || startsWith(github.head_ref, 'codex/v'))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:

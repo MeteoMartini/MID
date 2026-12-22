@@ -5,7 +5,7 @@ Grundlage: Entscheidung des Projekteigentümers vom 22.12.2026 (Claude und ChatG
 ## Umfang
 - Source-Gate, Release-Bot, Nachfolger-Controller, Claim-, Dispatch-, Beobachtungs-, Attestierungs- und Recovery-Stufen akzeptieren `claude/*` nach denselben Regeln wie `chatgpt/*` und `codex/*`. Alle übrigen Pflichtgates, Rechte, Tokens und Identitäten bleiben unverändert.
 - Draft-QA (`unit-coverage`) und die RUC-Prüfungen, die bisher beide Zonen zuließen, laufen auch für `claude/*`.
-- Unverändert: abgeschlossene Vorfallsbindungen, die Git-native Shadow-Qualifikation und reine `chatgpt/*`-Einzelprüfungen.
+- Unverändert: abgeschlossene Vorfallsbindungen, die Git-native Shadow-Qualifikation reine `chatgpt/*`-Einzelprüfungen sowie `mid-ruc-joint-site-real-pilot.yml`. Dieser Lauf erwartet einen versiegelten RUC-Bau auf der App-Stable, den es seit der Datenproduktion in MID-Data nicht mehr gibt (Fehlschlag 51190178555/1); seine Stilllegung ist ein eigenes Thema.
 
 ## Sperre
 Der Publisher liest für `claude/*` vor dem Erzeugen seines Schreibtokens zweimal die live wirksamen Branchregeln. Fehlt eine der vier Regeln `creation`, `update`, `deletion`, `non_fast_forward` aus einem Ruleset dieses Repositorys, endet er mit `HOLD_ZONE_UNPROTECTED`; Lesefehler und Änderungen zwischen beiden Lesungen halten ebenfalls. Die Veröffentlichung dieses Codes öffnet die Zone daher nicht allein.
