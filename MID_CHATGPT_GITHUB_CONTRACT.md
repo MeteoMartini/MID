@@ -7,6 +7,7 @@ This contract makes AI-assisted MID changes durable in GitHub without bypassing 
 - Before every change, read and compare current `main`, `mid-stable`, the MID version, and the applicable contracts.
 - Continue only from a verified current base. If provenance, SHA lineage, or permissions are unclear, stop fail-closed.
 - ChatGPT/Codex integration work uses short-lived `chatgpt/v<version>-<topic>` or `codex/v<version>-<topic>` branches created from the verified current `mid-stable`.
+- ChatGPT and Claude are equal coordinators as defined in `AGENTS.md` („Gleichberechtigte Leitkoordination“). Claude work uses `claude/v<version>-<topic>` Draft branches; until that zone is separately qualified, protected and owner-approved, it enters a release only as a reviewed donor through an authorized `chatgpt/*` or `codex/*` branch.
 - Never write directly to `main` or `mid-stable` from an agent branch.
 - Replit is an unprivileged UI/UX design workbench. It may hand off only through `replit/*` and may not change governance, release, Worker, native iOS, version, central build/deploy, `main`, `mid-stable`, `chatgpt/*`, or `codex/*`.
 - Existing rulesets, least-privilege permissions, signed contracts, release gates, and secrets must not be weakened to make a change pass.
