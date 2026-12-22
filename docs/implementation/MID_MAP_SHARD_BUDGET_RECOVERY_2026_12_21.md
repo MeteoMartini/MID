@@ -72,3 +72,34 @@ scheitert in dieser Ausführungsumgebung an socket()/ptrace EPERM. Kein lokaler
 96-Zustände-PASS oder kausaler Gewinn wird daraus behauptet. Vollständige frische
 native Root-/Draft-/A/B-/Source-/Signer-/Consumer-/Produktionsgates bleiben
 verpflichtend; insbesondere keine Wiederholung alter Installer oder Claims.
+
+## A/B-HOLD: ursprünglichen CSS-Owner rechtzeitig erhalten
+
+A/B50981753769/1 am d131 hielt korrekt: Core1/A157393400616 beendete
+275 Tests mit genau einem Fehler. Favorites390/light hatte87 registrierte,
+aber nur86 lesbare CSS-Originale; eines von66 entfernten Stylesheets war
+nicht rechtzeitig gesichert (ORIGINAL_TEXT_UNAVAILABLE und
+ORIGINAL_OWNER_UNRESOLVED). Core1/B157393400820 bestand alle275. Beide
+native-map-Arme bestanden96 echte Forecast-Zustände in501,3/513,5s;
+beide map1-Arme beendeten sämtliche20 Speicherzyklen in483,6/505,6s.
+Die positive Einzelarm-Evidenz ersetzt den fehlgeschlagenen A/B-Gesamtnachweis
+nicht. PR wurde vor weiteren Änderungen wieder Draft; kein Recoveryauftrag.
+
+Die bestehende CSS-Diagnostik hält nun bei styleSheetAdded eine Referenz auf
+genau den ursprünglichen backendNodeId, bevor ein entfernter Knoten gesammelt
+werden kann. Eine Referenz allein gilt nie als CSS-Evidenz. Erst der unveränderte,
+nicht wiederverwendete, getrennte und inaktive originale STYLE-Knoten darf
+über den bestehenden strengen Reader seine tatsächlichen Textbytes liefern.
+Live/rebound/changed/andere Elemente und zerstörte Ausführungskontexte bleiben
+FAIL. Referenzen werden nach erfolgreichem Snapshot, bei Änderung und im
+finally des Collectors einschließlich Fehlerpfaden freigegeben. Keine URL-,
+Datei-, andere Sheet-ID-, Null- oder unvollständige Evidenz als Ersatz.
+
+30 lokale Vitest5.0.2-Gegenprüfungen unter Node22.23.5 PASS, einschließlich
+GC zwischen Add/Textantwort/Removal, exakter UTF-8-Bytes und voller Offsets,
+sieben unzulässiger Ownerzustände und Cleanup bei fehlerhafter Coverage.
+Der real fehlende Owner ist belegt; ob sein Verlust zusätzlich mit Navigation
+zusammenhing, ist im alten counts-only-Log nicht beweisbar. Die neue deterministische
+GC-Prüfung ist keine native Browser- oder kausale Flakiness-Abnahme.
+Erforderlich bleiben frische vollständige native Gates für den nun24-Pfade-Umfang.
+Alle Fallzahlen, CSS-Vollständigkeitsassertions und Budgets bleiben erhalten.
