@@ -221,7 +221,10 @@ for(const enabled of [false,true])for(const loading of [false,true])for(const un
  assert.equal(retryScope(enabled,loading,unavailable,hasImage,target),enabled&&!loading&&unavailable&&!hasImage?(Number.isFinite(target)?'frame':'catalogue'):undefined);
 }
 assert.ok(!cloudSource.includes('setRejected('),'Unclassified fetch failure must not start another time slot automatically');
-assert.ok(cloudSource.includes('JSON.stringify([catalogueKey,target,frameRetry])')&&cloudSource.includes('Math.floor(now/HOUR),catalogueRetry]'),'Explicit retry epochs are isolated by request scope');
+// Preserve the promoted distinction: a frame retry keeps its catalogue/UTC;
+// only a missing catalogue is rediscovered. Normal hour/location transitions remain independent.
+assert.ok(cloudSource.includes('JSON.stringify([catalogueKey,target,frameRetry])')&&cloudSource.includes('Math.floor(now/HOUR),catalogueRetry]')&&cloudSource.includes("if(retryScope==='catalogue')setCatalogueRetry(value=>value+1)")&&cloudSource.includes('else setFrameRetry(value=>value+1)'),'Frame retry cannot replace the selected original UTC by a newly discovered slot');
+assert.ok(cloudSource.includes('useMemo(()=>createSurroundingsCloudImageCache(),[inventory,lat,lon])')&&cloudSource.includes('cached&&validPrevious(cached)'),'Prepared originals cannot cross a fresh catalogue, location or validity guard');
 assert.ok(component.includes('onClick={cloudForecast.retry??(')&&component.includes('cloudPendingText'),'Selected but unconfirmed time remains visible and explicitly retryable');
 const hour=3600000,firstHour=Math.floor(utcAt/hour)*hour;
 const hourly=Array.from({length:7},(_,i)=>firstHour+i*hour);
@@ -377,3 +380,6 @@ assert.equal(typeof irFixtureResult,'string');
 console.log('MID: native IR10.8 metadata, 10-frame UTC cadence, digest and fail-closed shadow QA passed.');
 
 console.log('MID: georeferenced city temperatures, shared basemap and NoData/pixel-collision contracts passed.');
+
+// Actual React effects and retry interleavings, with controlled index/field boundaries.
+execFileSync(process.execPath,[fileURLToPath(new URL('./qa/verify-surroundings-frame-retry-browser.mjs',import.meta.url))],{cwd:fileURLToPath(root),stdio:'inherit',timeout:120000});
