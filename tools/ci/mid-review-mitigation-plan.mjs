@@ -12,7 +12,7 @@ function advancesVersion(from,to){
  for(let i=0;i<a.length;i++)if(a[i]!==b[i])return b[i]>a[i];
  return false;
 }
-const BRANCH=/^(chatgpt|codex)\/[A-Za-z0-9._/-]+$/;
+const BRANCH=/^(chatgpt|codex|claude)\/[A-Za-z0-9._/-]+$/;
 export const MAX_ROUNDS=4;
 const hold=(reason,fields={})=>({state:'HOLD',reason,rounds:null,remaining:null,openThreads:null,resolvedThreads:null,activeChangeRequests:null,...fields,reviewEvidenceVerified:false,externalCallsAuthorized:false,writeAuthorized:false,releaseAuthorized:false});
 const validCount=x=>Number.isSafeInteger(x)&&x>=0;

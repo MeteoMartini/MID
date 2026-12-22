@@ -196,5 +196,8 @@ test('Source workflow exact mirror and only the browser preparation and executio
  const s=active.toString(),a=s.indexOf('\n  heavy_regressions:\n'),b=s.indexOf('\n  validate_source:\n');assert.ok(a>0&&b>a);
  const heavy=s.slice(a,b);
  const old=heavy.replace('      packages: read\n      attestations: read\n','').replace('        env:\n          GH_TOKEN: ${{ github.token }}\n          MID_REGRESSION_SHARD: ${{ matrix.shard }}\n          MID_MAP_QA_SHARD: ${{ matrix.map_group }}\n        run: node scripts/run-installer-browser-state.mjs source-prepare','        run: node scripts/prepare-browser-runtimes.mjs').replace('        run: |\n          if [ "$MID_REGRESSION_SHARD" = \'heavy-browser-state\' ]; then\n            node scripts/run-installer-browser-state.mjs source-test\n          else\n            npm run test:regressions\n          fi','        run: npm run test:regressions');
- assert.equal(blob(Buffer.from(s.slice(0,a)+old+s.slice(b))),'d5c0667f66d7dbd864a7becf0043335a579d3cf7');
+ // The third agent namespace is the only other reviewed delta: exactly one
+ // added operand in each of the six existing job admissions.
+ const zone=" || startsWith(github.head_ref, 'claude/')",projected=s.slice(0,a)+old+s.slice(b);assert.equal(projected.split(zone).length-1,6);
+ assert.equal(blob(Buffer.from(projected.replaceAll(zone,''))),'d5c0667f66d7dbd864a7becf0043335a579d3cf7');
 });

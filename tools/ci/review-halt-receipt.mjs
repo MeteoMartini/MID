@@ -8,7 +8,7 @@ const positive=x=>Number.isSafeInteger(x)&&x>0;
 const uint=x=>Number.isSafeInteger(x)&&x>=0;
 const decimal=x=>typeof x==='string'&&/^[1-9]\d*$/.test(x)&&positive(Number(x));
 const sameRepo=x=>x?.id===repoId&&x.full_name===repo;
-const branch=/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/;
+const branch=/^(chatgpt|codex|claude)\/[^/]+(?:\/[^/]+)*$/;
 export function reviewInventoryDigest(data){
  const threads=data.threads.map(t=>[t.id,t.isResolved,t.isOutdated]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
  const reviews=data.reviews.map(r=>[r.id,r.state,r.author.login.toLowerCase(),r.submittedAt??null]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);

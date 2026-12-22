@@ -30,7 +30,7 @@ export function inspectSourceRun(policy,run,payload,now=Date.now()){
  if(run.repository?.full_name!==OWN_REPO||run.repository?.id!==OWN_ID||
     run.head_repository?.full_name!==OWN_REPO||run.head_repository?.id!==OWN_ID)
    abort('wrong source repository/fork');
- if(typeof run.head_branch!=='string'||!/^(chatgpt|codex)\/v[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+-[a-zA-Z0-9._-]+$/.test(run.head_branch))
+ if(typeof run.head_branch!=='string'||!/^(chatgpt|codex|claude)\/v[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+-[a-zA-Z0-9._-]+$/.test(run.head_branch))
    abort('untrusted head branch');
  if(!isObject(payload)||!Number.isSafeInteger(payload.total_count)||
     !Array.isArray(payload.jobs)||payload.total_count!==payload.jobs.length||

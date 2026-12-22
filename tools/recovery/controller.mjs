@@ -96,7 +96,7 @@ export function recoveryPrReady(pr,m){
  if(pr.head?.sha!==m.headSha)fail('PR_HEAD');
  if(pr.base?.sha!==m.baseSha||pr.base?.ref!=='main')fail('PR_BASE');
  if(!own(pr.head?.repo)||!own(pr.base?.repo))fail('PR_REPOSITORY');
- if(typeof pr.head.ref!=='string'||!/^(chatgpt|codex)\/v\d+\.\d+\.\d+\.\d+-[a-zA-Z0-9._-]+$/.test(pr.head.ref))fail('PR_BRANCH');
+ if(typeof pr.head.ref!=='string'||!/^(chatgpt|codex|claude)\/v\d+\.\d+\.\d+\.\d+-[a-zA-Z0-9._-]+$/.test(pr.head.ref))fail('PR_BRANCH');
  if(pr.mergeable===false)fail('PR_CONFLICT');
  if(pr.mergeable===null){
   if(pr.merge_commit_sha!==null&&(typeof pr.merge_commit_sha!=='string'||!SHA.test(pr.merge_commit_sha)))fail('PR_SYNTHETIC_SHA');
@@ -197,7 +197,7 @@ export async function readRecoveryMerged(api,m,plan,merge,ref,recordSha,wait=ms=
  for(let i=0;i<=delays.length;i++){
   const [pr,main,stable,claim]=await Promise.all([get(api,repo('pulls/'+m.pr)),get(api,repo('git/ref/heads/main')),get(api,repo('git/ref/heads/mid-stable')),get(api,repo('git/ref/'+ref.slice(5)))]);
   if(claim.ref!==ref||claim.object?.type!=='commit'||claim.object.sha!==recordSha)fail('CLAIM_READBACK');
-  if(pr?.number!==m.pr||pr.draft!==false||pr.head?.sha!==m.headSha||pr.base?.sha!==m.baseSha||pr.base?.ref!=='main'||!own(pr.head?.repo)||!own(pr.base?.repo)||typeof pr.head.ref!=='string'||!/^(chatgpt|codex)\/v\d+\.\d+\.\d+\.\d+-[a-zA-Z0-9._-]+$/.test(pr.head.ref))fail('MERGE_IDENTITY');
+  if(pr?.number!==m.pr||pr.draft!==false||pr.head?.sha!==m.headSha||pr.base?.sha!==m.baseSha||pr.base?.ref!=='main'||!own(pr.head?.repo)||!own(pr.base?.repo)||typeof pr.head.ref!=='string'||!/^(chatgpt|codex|claude)\/v\d+\.\d+\.\d+\.\d+-[a-zA-Z0-9._-]+$/.test(pr.head.ref))fail('MERGE_IDENTITY');
   if(main.ref!=='refs/heads/main'||main.object?.type!=='commit'||!SHA.test(main.object.sha)||stable.ref!=='refs/heads/mid-stable'||stable.object?.type!=='commit'||!SHA.test(stable.object.sha))fail('MERGE_DRIFT');
   if(pr.state==='open'&&pr.merged===false){
    if(main.object.sha!==m.baseSha||stable.object.sha!==m.baseSha)fail('MERGE_DRIFT');

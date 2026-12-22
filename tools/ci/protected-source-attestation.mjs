@@ -35,7 +35,7 @@ const fail=s=>{throw Error('Protected Source observation rejected: '+s)};
 // versioned naming rule existed. Bind that one released exception to immutable
 // PR/head/base/merge identities; similarly named or changed branches still fail.
 export function isTrustedAttestedBranch(branch,pr){
- if(/^(chatgpt|codex)\/v[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+-[a-zA-Z0-9._-]+$/.test(branch??''))return true;
+ if(/^(chatgpt|codex|claude)\/v[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+-[a-zA-Z0-9._-]+$/.test(branch??''))return true;
  return branch==='chatgpt/qa-review-mitigation-shadow-20261126'&&pr?.number===1024&&
   pr.head?.ref===branch&&pr.head?.sha==='7176ab6b079bfba155dce5033d53effd9af10311'&&
   pr.base?.sha==='d004e16e994612f730328ef4c8106bab4dcb32e3'&&

@@ -30,7 +30,7 @@ jobs:
     if: >-
       (github.event_name == 'pull_request' &&
        github.event.pull_request.head.repo.full_name == github.repository &&
-       (startsWith(github.head_ref, 'chatgpt/v') || startsWith(github.head_ref, 'codex/v'))) ||
+       (startsWith(github.head_ref, 'chatgpt/v') || startsWith(github.head_ref, 'codex/v') || startsWith(github.head_ref, 'claude/v'))) ||
       (github.event_name != 'pull_request' && vars.MID_RUC_FAST_LANE_SHADOW_ENABLED == 'true')
     name: Independently build real DWD 0–6h native cells (never publish)
     runs-on: ubuntu-latest

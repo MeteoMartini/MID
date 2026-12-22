@@ -164,3 +164,42 @@ test('ECMWF live canary is scoped to its two workflow mirrors and scientific inp
  assert.deepEqual(paths,['.github/workflows/mid-ecmwf-ifs-0p1-readonly.yml','ci/github/workflows/mid-ecmwf-ifs-0p1-readonly.yml','tools/ecmwf/**']);
  assert.match(workflow,/python tools\/ecmwf\/native_ifs_0p1_preflight.py/);assert.match(workflow,/contents: read/);
 });
+// claude/* is admitted only while a live repository ruleset restricts who can
+// create, move, rewrite or delete its branches. Merging this code alone must
+// never open a release path for an unprotected branch namespace.
+const claudeBranch='claude/v0.9.85.609-release-workflow-lean',rulesPath='rules/branches/'+encodeURIComponent(claudeBranch);
+const zoneRules=()=>['creation','update','deletion','non_fast_forward'].map(type=>({type,ruleset_source_type:'Repository',ruleset_source:'MeteoMartini/MID',ruleset_id:7}));
+function claudeFixture(kind='source'){
+ const f=fixture(kind),rows=[f.source,f.ab,f.event.workflow_run];
+ for(const row of rows){row.head_branch=claudeBranch;for(const pull of row.pull_requests)pull.head.ref=claudeBranch}
+ f.pr.head.ref=claudeBranch;f.data[rulesPath]=zoneRules();
+ return f;
+}
+for(const kind of ['source','ab'])test('protected claude zone uses the same '+kind+' admission without extra authority',async()=>{
+ const f=claudeFixture(kind),r=await collectPublisherGateFanin(f);
+ assert.equal(r.state,'GATES_READY_EXISTING_GUARDS_REQUIRED');assert.equal(r.eligible,true);assert.equal(r.branch,claudeBranch);
+ for(const field of ['claimAuthorized','mergeAuthorized','releaseAuthorized'])assert.equal(r[field],false);
+ assert.equal(f.calls.filter(p=>p===rulesPath).length,2);
+});
+for(const [name,mutate] of [
+ ['no ruleset',f=>{f.data[rulesPath]=[]}],
+ ...['creation','update','deletion','non_fast_forward'].map(type=>['missing '+type,f=>{f.data[rulesPath]=zoneRules().filter(r=>r.type!==type)}]),
+ ['foreign ruleset source',f=>{f.data[rulesPath].forEach(r=>{r.ruleset_source='other/repo'})}],
+ ['malformed response',f=>{f.data[rulesPath]={message:'unexpected'}}]
+])test('claude zone holds before any write token: '+name,async()=>{
+ const f=claudeFixture();mutate(f);const r=await collectPublisherGateFanin(f);
+ assert.equal(r.state,'HOLD_ZONE_UNPROTECTED');assert.equal(r.eligible,false);
+ assert.match(formatPublisherGateFaninSummary(r),/`HOLD_ZONE_UNPROTECTED`/);
+});
+test('claude zone protection removed between observations is never admitted',async()=>{
+ const f=claudeFixture();let reads=0;const get=f.get;
+ f.get=async p=>p===rulesPath&&++reads===2?[]:get(p);
+ assert.equal((await collectPublisherGateFanin(f)).state,'HOLD_READBACK_DRIFT');
+});
+test('unreadable claude zone protection fails closed',async()=>{
+ const f=claudeFixture();delete f.data[rulesPath];
+ await assert.rejects(collectPublisherGateFanin(f),/UNEXPECTED_GET/);
+});
+test('existing chatgpt and codex admission performs no additional ruleset read',async()=>{
+ const f=fixture();await collectPublisherGateFanin(f);assert.ok(f.calls.every(p=>!p.startsWith('rules/')));
+});

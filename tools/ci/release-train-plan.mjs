@@ -43,7 +43,7 @@ export async function inspectParallelPreparation(manifest,repository,read){
  const fingerprint=p=>JSON.stringify([p.number,p.state,p.draft,p.merged,p.head?.sha,p.head?.ref,p.head?.repo?.full_name,p.base?.ref,p.base?.sha,p.base?.repo?.full_name,p.merge_commit_sha]);
  const pr=async(pin,index)=>{
   const p=await read('pulls/'+pin.pr);
-  if(p?.number!==pin.pr||p.head?.sha!==pin.headSha||!/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/.test(p.head?.ref??'')||p.head?.repo?.full_name!==repository||p.base?.repo?.full_name!==repository||p.base?.ref!=='main')throw Error('Parallel PR identity mismatch');
+  if(p?.number!==pin.pr||p.head?.sha!==pin.headSha||!/^(chatgpt|codex|claude)\/[^/]+(?:\/[^/]+)*$/.test(p.head?.ref??'')||p.head?.repo?.full_name!==repository||p.base?.repo?.full_name!==repository||p.base?.ref!=='main')throw Error('Parallel PR identity mismatch');
   if(index>0){if(p.state!=='open'||p.draft!==true||p.merged!==false||!sha(p.base.sha)||(!divergent&&p.base.sha!==m.stableSha))throw Error('Successor must remain an exact open Draft');}
   else if(!divergent){if(p.state!=='open'||p.draft!==false||p.merged!==false||p.base.sha!==m.stableSha)throw Error('Active predecessor must be exact Ready PR');}
   else if(p.state!=='closed'||p.merged!==true||p.draft!==false||p.base.sha!==m.stableSha||!sha(p.merge_commit_sha))throw Error('Diverged main requires an exact merged predecessor');
@@ -125,7 +125,7 @@ export function analyzeCandidates(manifest, current, pullRequests) {
     if (!p) {blockers.push('Missing pull request #'+expected.pr);continue;}
     if (p.headSha !== expected.headSha || !SHA.test(p.headSha)) blockers.push('PR #'+p.number+' changed head');
     if (p.state !== 'open' || typeof p.draft !== 'boolean' || (!draftPlanning && p.draft) || p.merged !== false) blockers.push('PR #'+p.number+' not an eligible open candidate');
-    if (!/^(?:chatgpt|codex)\//.test(p.headRef ?? '')) blockers.push('PR #'+p.number+' unauthorized source branch');
+    if (!/^(?:chatgpt|codex|claude)\//.test(p.headRef ?? '')) blockers.push('PR #'+p.number+' unauthorized source branch');
     if (draftPlanning && p.draft) observations.push('Draft #'+p.number+' remains Draft; planning only, do not mark Ready to collect changes');
     if (p.base !== 'main' || p.headRepo !== current.repository) blockers.push('PR #'+p.number+' unexpected base or head repository');
     if (p.baseSha !== manifest.mainSha) blockers.push('PR #'+p.number+' baseline drift: integration review required');
