@@ -1,3 +1,11 @@
+## MID v0.9.85.657 · 2026-12-22 · Umfeldkarten zügiger wechseln und Originalbilder wiederverwenden
+
+- Selektiver Transfer genau der acht geprüften Source-/QA-/Dokumentblobs aus Donor #1304, Head 6947555908a82719092fd6ab152a276934cfc798 / Tree cb24032a726a0b7877b5a586255cc3fe5dd2ed7d.
+- Alle acht .655-Preimages sind auf promovierter .656 unverändert; vollständiger übriger .656-Baum einschließlich Browserparität, CSS-Lifecycle-Barrieren, Plist-Kompatibilität, Schutzverträgen und Datenautoritäten erhalten.
+- Maximal drei bereits verifizierte PNGs je frischem Katalog und Ort, bestehendes 24-MiB-UTF16-URLbudget; keine Vorabdownloads oder neue Persistenz.
+- Unveränderte WMO-Pixel und nearest-cell-Zellzuordnung; Frame-Retry behält die ausgewählte UTC-Stunde, Katalog-Retry bleibt getrennt.
+- Neue exakte kombinierte Draft-/Source-/Signer-/Consumer-/Originaldaten-/Produktions-/Deploy-/Stable-/Kataloggates bleiben erforderlich. Historische Vorqualifikation 50862335582/1 wird nicht als neue Head-Abnahme ausgegeben.
+
 ## MID v0.9.85.656 · 2026-12-21 · CodeQL-Sicherheitsprüfung konsistent aktualisiert
 
 - CodeQL init/analyze gemeinsam auf offiziellen4.39.7-Commit536ab0cf61cdc964bbc218ac93b5274e7c297b2c; aktive und kanonische Workflowspiegel sowie Sync-Generator konsistent.

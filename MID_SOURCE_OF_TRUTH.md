@@ -1,3 +1,8 @@
+# MID v0.9.85.657 · Umfeldkarten zügiger wechseln und Originalbilder wiederverwenden
+
+- Promovierte v0.9.85.656: Main = mid-stable = Tag 929243229ae31d8bd18fd1ec7494f2f91d2b57c9 / Tree 97cf75638e406953f4245c90105bea9c13124a2f. Vollständiger Installer 51002173421/1 und Release-Katalog 492444035 erfolgreich.
+- Unabhängige MID-Data-Autoritäten bleiben erhalten. Browseremulation und synthetische Pixeltests sind keine physische Geräte-, VoiceOver- oder Prognosegüteabnahme.
+
 # MID v0.9.85.656 · CodeQL-Sicherheitsprüfung konsistent aktualisiert
 
 - Tatsächliche promovierte .655 fb649932b5598e84f420f1a77642c7b15fd99c88 / Tree91cbf068811fe0affb816746c0eb93a413ef40a2; Installer50849688185/1, Katalog491549762 und Nachrevision50852906167/1 erfolgreich.

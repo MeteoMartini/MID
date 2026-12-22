@@ -1,3 +1,8 @@
+# MID v0.9.85.657
+
+- Bereits besuchte Umfeldbilder werden beim Zurück- und Weiterblättern schneller erneut angezeigt.
+- Die Darstellung der Modellwolken und Wetterarten benötigt weniger wiederholte Rechenarbeit; Wetterwerte, Farben und Quellen bleiben erhalten.
+
 # MID v0.9.85.656
 
 - Die Sicherheitsprüfung des MID-Quellcodes verwendet die aktuelle CodeQL-Sicherheitskorrektur.
