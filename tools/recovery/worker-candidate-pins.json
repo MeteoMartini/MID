@@ -884,8 +884,8 @@
     "pr": 1308,
     "baseSha": "d8469d467cae820cbfabaef2e41385210abb56b9",
     "stableSha": "fb649932b5598e84f420f1a77642c7b15fd99c88",
-    "headSha": "a708ecd1a82fb9f0d320b0ce207247c3d59be35f",
-    "treeSha": "0fb86d5518a4cadbf0807361a133cc89dc30a837",
+    "headSha": "079d0f4e47dd032eaef294778ae3e71cb8567440",
+    "treeSha": "6b9790e1c7fb611d6c3749b3ba624b22f2318e7b",
     "files": [
       {
         "path": "scripts/map-browser-shards.mjs",
@@ -905,11 +905,11 @@
       },
       {
         "path": "docs/implementation/MID_MAP_SHARD_BUDGET_RECOVERY_2026_12_21.md",
-        "sha": "6b74c6b0e7a865d59305de9429fafbc84f4ff575"
+        "sha": "15f82eaa313637c19a2ae4af22ceada03bc826f7"
       },
       {
         "path": "tools/ci/native-inventory-recovery.mjs",
-        "sha": "911e101047330e1b75013ca1e6941421984abe74"
+        "sha": "a5055b19f9a3b72cf19f6a95f98f544309663c2d"
       },
       {
         "path": "tools/ci/native-inventory-recovery.test.mjs",
@@ -958,6 +958,22 @@
       {
         "path": "tools/native-plist-compat/index.cjs",
         "sha": "51d51e55bc34319d3ed8d5f36e5098f207709932"
+      },
+      {
+        "path": "scripts/run-regressions.mjs",
+        "sha": "b5635bbfbb2df29a03cd68207b1744b66f6efeec"
+      },
+      {
+        "path": "scripts/verify-premium-forecast-browser.mjs",
+        "sha": "8bf15868476b6db20db4808c98d095c080b0873b"
+      },
+      {
+        "path": "tools/ci/browser-runtime-admission.mjs",
+        "sha": "5daf8ba412f737ed982f402d39f2a050bf11b896"
+      },
+      {
+        "path": "tools/ci/browser-step-env.test.mjs",
+        "sha": "0c409239030561d644b9795ada27d6eda9536295"
       }
     ]
   }

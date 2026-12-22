@@ -395,8 +395,8 @@ function mapBudget656Fixture(){
  return {p,m,pr,files:p.files.map(f=>({filename:f.path,sha:f.sha,status:'modified'}))};
 }
 const mapBudget656Log="2026-12-21T19:20:48.3356209Z Suite: 900.7 s; langsamste Prüfungen: test-unified-map-layers-0985167.mjs 900.6 s; test-geosphere-inca-nowcast.mjs 0.1 s\n2026-12-21T19:20:48.3578198Z ##[error]The action 'Vollständigen Heavy-Anteil des gleichen Releases prüfen' has timed out after 15 minutes.\n";
-test('.656 owner admission binds the new exact head/tree and eighteen blobs, with historical profiles retained',()=>{
- const f=mapBudget656Fixture();assert.equal(f.p.files.length,18);assert.equal(nativeIncident(f.m,f.p.stableSha),true);assert.equal(nativeIncident({...f.m,pr:1309},f.p.stableSha),false);assert.equal(nativeIncident(f.m,f.p.baseSha),false);
+test('.656 owner admission binds the new exact head/tree and twenty-two blobs, with historical profiles retained',()=>{
+ const f=mapBudget656Fixture();assert.equal(f.p.files.length,22);assert.equal(nativeIncident(f.m,f.p.stableSha),true);assert.equal(nativeIncident({...f.m,pr:1309},f.p.stableSha),false);assert.equal(nativeIncident(f.m,f.p.baseSha),false);
  assert.doesNotThrow(()=>validateNativeCandidatePins(f.m,f.pr,f.files));
  for(const p of [null,{...f.p,headSha:head},{...f.p,treeSha:'bad'},{...f.p,files:f.p.files.slice(1)}])assert.throws(()=>validateNativeCandidatePins(f.m,f.pr,f.files,p));
  for(const patch of [{draft:true},{changed_files:11},{head:{...f.pr.head,sha:head}},{base:{...f.pr.base,sha:stable}}])assert.throws(()=>validateNativeCandidatePins(f.m,{...f.pr,...patch},f.files));
