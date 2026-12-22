@@ -884,8 +884,8 @@
     "pr": 1308,
     "baseSha": "d8469d467cae820cbfabaef2e41385210abb56b9",
     "stableSha": "fb649932b5598e84f420f1a77642c7b15fd99c88",
-    "headSha": "ee4c0286c16a3a017fbdcdc935492bca173e39ef",
-    "treeSha": "5d434a87dba5082f72afd6dfcf44cc5ee53947ab",
+    "headSha": "feae44aa01c572b85d4731ef8ec7c650e0765e10",
+    "treeSha": "a48223304678ad28ac37fad6c0ec9ce948f9cdfc",
     "files": [
       {
         "path": "scripts/map-browser-shards.mjs",
@@ -905,11 +905,11 @@
       },
       {
         "path": "docs/implementation/MID_MAP_SHARD_BUDGET_RECOVERY_2026_12_21.md",
-        "sha": "7e528b2d84feba39ddf814333f2cbea44b18d6ce"
+        "sha": "cd8017dec58df0286f7a50534a9638604d8a4491"
       },
       {
         "path": "tools/ci/native-inventory-recovery.mjs",
-        "sha": "dd907bcb273bc4cbcc3524fd8113fdea7b11f656"
+        "sha": "208660ca7801fb2035259861886d355ad69cac2e"
       },
       {
         "path": "tools/ci/native-inventory-recovery.test.mjs",
@@ -977,11 +977,11 @@
       },
       {
         "path": "scripts/lib/cssRuleUsageDiagnostic.mjs",
-        "sha": "b495b3f396e6123ee3dd95ed80c5015f19728b85"
+        "sha": "60b3126cc0117b2fe29e50e0575e02bb1a5a0062"
       },
       {
         "path": "tests/unit/mid-css-rule-usage-integrity.test.ts",
-        "sha": "bf024006eafbb2aea2b24f9a89f6563161e689ba"
+        "sha": "74213987f6a1b0daa753ae6f2c01d0cf9572671d"
       }
     ]
   }
