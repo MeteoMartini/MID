@@ -3,6 +3,20 @@ import {readFile} from 'node:fs/promises';
 const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
 const lock=JSON.parse(await readFile(new URL('../package-lock.json',import.meta.url),'utf8'));
 const failures=[];
+// The old CLI plist API needs Buffer values and synchronous CommonJS loading.
+// Only this repository-owned bridge may be linked; the real upstream parser
+// remains a separately named, registry-audited and integrity-pinned dependency.
+const plistBridge='tools/native-plist-compat';
+const plistPkg=JSON.parse(await readFile(new URL('../'+plistBridge+'/package.json',import.meta.url),'utf8'));
+if(pkg.devDependencies?.plist!=='file:'+plistBridge||pkg.overrides?.plist!=='$plist'||plistPkg.name!=='@mid/plist-compat'||plistPkg.version!=='1.0.0'||plistPkg.private!==true||plistPkg.dependencies?.['plist-upstream']!=='npm:plist@6.0.0')failures.push('Native-Plist: exakte lokale Kompatibilitäts- und Upstreambindung fehlt.');
+for(const [path,entry]of Object.entries(lock.packages??{}))if(entry.link&&(path!=='node_modules/plist'||entry.resolved!==plistBridge))failures.push(`${path}: unzulässiger lokaler Dependency-Link`);
+if(lock.packages?.['node_modules/plist']?.link!==true||lock.packages?.['node_modules/plist']?.resolved!==plistBridge||lock.packages?.[plistBridge]?.name!=='@mid/plist-compat'||lock.packages?.[plistBridge]?.version!=='1.0.0'||lock.packages?.[plistBridge]?.dependencies?.['plist-upstream']!=='npm:plist@6.0.0')failures.push('Native-Plist: privater Git-Source-Link ist nicht exakt gebunden.');
+const upstream=lock.packages?.['node_modules/plist-upstream'];
+if(upstream?.name!=='plist'||upstream.version!=='6.0.0'||upstream.resolved!=='https://registry.npmjs.org/plist/-/plist-6.0.0.tgz'||upstream.integrity!=='sha512-uqI3/FcO3whDB1wXM1/pLbjaqMAoDjZ201GtgBIVhnXMG7tDmJsTzcDMJlouK6WLtpqaWqaR6bosClchcJC3Aw==')failures.push('Native-Plist: korrigierter Originalparser ist nicht registry-/integritätsgenau.');
+for(const [path,entry]of Object.entries(lock.packages??{})){
+ if(path.endsWith('node_modules/plist')&&!entry.link)failures.push(`${path}: ungeprüfter Legacy-Plist-Knoten`);
+ if(path.endsWith('node_modules/@xmldom/xmldom')&&entry.version!=='0.9.12')failures.push(`${path}: qualifizierter XML-Patchstand0.9.12 erforderlich`);
+}
 const expected={
  '@capacitor/core':'8.6.3',
  '@capacitor/ios':'8.6.3',

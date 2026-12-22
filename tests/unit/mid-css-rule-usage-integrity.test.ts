@@ -229,7 +229,7 @@ describe('read-only CSS CDP evidence integrity',()=>{
  it('waits for pending event-time reads without requesting an existing original again',async()=>{
   const original=fixture({sources:{a:'.a{color:red}'}});
   const snapshots=new Map(),pending=Promise.resolve().then(()=>{snapshots.set('a','.a{color:red}')});
-  const session={...original,textSnapshots:snapshots,pendingTextReads:new Set([pending]),removedIds:new Set(),changedIds:new Set(),cdp:{async send(){throw Error('no additional CDP read expected')}}};
+  const session={...original,textSnapshots:snapshots,pendingTextReads:new Set([pending]),removedIds:new Set(),changedIds:new Set(),cdp:{async send(method:string){if(method==='Performance.getMetrics')return{metrics:[]};throw Error('no additional stylesheet text read expected')}}};
   await checkpointCssRuleUsageBeforeReload(session);
   expect(snapshots.get('a')).toBe('.a{color:red}');
  });
@@ -240,6 +240,35 @@ describe('read-only CSS CDP evidence integrity',()=>{
   expect(source.match(/await checkpointCssRuleUsageBeforeReload\(cssSession\);await page\.reload\(\);/g)).toHaveLength(4);
  });
 
+
+ it('flushes same-session queued CSS notifications before a cache-only reload checkpoint',async()=>{
+  const source='.queued{content:"☀️"}',handlers=new Map<string,(payload:any)=>void>();
+  let flushes=0,announced=false,reads=0,removed=false;
+  const cdp={on(event:string,handler:(payload:any)=>void){handlers.set(event,handler)},async send(method:string,args?:any){
+   if(method==='Performance.getMetrics'){
+    flushes++;
+    if(!announced){announced=true;handlers.get('CSS.styleSheetAdded')?.({header:{styleSheetId:'queued'}})}
+    return{metrics:[]};
+   }
+   if(method==='CSS.getStyleSheetText'){reads++;if(removed)throw Error('old document discarded');return{text:source}}
+   if(method==='CSS.stopRuleUsageTracking')return{ruleUsage:[{styleSheetId:'queued',startOffset:0,endOffset:source.length,used:true}]};
+   return{};
+  }};
+  const session=await startCssRuleUsageTracking({newCDPSession:async()=>cdp},{});
+  expect(session.headers.size).toBe(0);
+  await checkpointCssRuleUsageBeforeReload(session);
+  expect(flushes).toBe(2);expect(reads).toBe(1);
+  expect(session.textSnapshots.get('queued')).toBe(source);
+  removed=true;handlers.get('CSS.styleSheetRemoved')?.({styleSheetId:'queued'});
+  const report=await collectCssRuleUsage(session,options);
+  expect(report.sheets[0].rawBytes).toBe(Buffer.byteLength(source));
+  expect(report.sheets[0].usedBytes).toBe(Buffer.byteLength(source));
+  expect(assertCssRuleUsageComplete(report)).toBe(report);
+ });
+ it('fails the reload checkpoint if its same-session protocol barrier fails',async()=>{
+  const session={headers:new Map(),pendingTextReads:new Set(),textSnapshots:new Map(),changedIds:new Set(),removedIds:new Set(),cdp:{async send(){throw Error('protocol disconnected')}}};
+  await expect(checkpointCssRuleUsageBeforeReload(session)).rejects.toThrow('protocol disconnected');
+ });
  it('classifies lost originals in counts without exposing their source text or URLs',async()=>{
   const session={...fixture({sources:{a:'.private-marker{color:red}',b:'.b{color:blue}'},fail:['a','b']}),
    removedIds:new Set(['a']),readFailures:new Map([['a',new Set(['ORIGINAL_OWNER_UNRESOLVED'])],['b',new Set(['ORIGINAL_TEXT_UNAVAILABLE'])]])};
@@ -255,4 +284,65 @@ describe('read-only CSS CDP evidence integrity',()=>{
  });
 
 
+ it('retains the exact add-time owner before removal makes its backend ID unresolvable',async()=>{
+  const source='.ephemeral{content:"☀️"}',handlers=new Map<string,(payload:any)=>void>();
+  let removed=false,resolves=0,released=0,finishInitialRead:()=>void=()=>{};
+  const initialRead=new Promise<void>(resolve=>{finishInitialRead=resolve});
+  const cdp={on(event:string,handler:(payload:any)=>void){handlers.set(event,handler)},async send(method:string,args?:any){
+   if(method==='CSS.enable'){handlers.get('CSS.styleSheetAdded')?.({header:{styleSheetId:'original',ownerNode:17}});return{}}
+   if(method==='DOM.resolveNode'){resolves++;if(removed)throw Error('backend node was garbage collected');expect(args.backendNodeId).toBe(17);return{object:{objectId:'retained-original-17'}}}
+   if(method==='CSS.getStyleSheetText'){if(!removed)await initialRead;throw Error('sheet already disappeared')}
+   if(method==='Runtime.callFunctionOn'){
+    expect(args.objectId).toBe('retained-original-17');
+    return{result:{value:Function('return ('+args.functionDeclaration+')')().call({nodeType:1,localName:'style',isConnected:false,sheet:null,textContent:source})}};
+   }
+   if(method==='Runtime.releaseObject'){expect(args.objectId).toBe('retained-original-17');released++;return{}}
+   if(method==='CSS.stopRuleUsageTracking')return{ruleUsage:[{styleSheetId:'original',startOffset:0,endOffset:source.length,used:true}]};
+   if(method==='Performance.getMetrics')return{metrics:[]};return{};
+  }};
+  const session=await startCssRuleUsageTracking({newCDPSession:async()=>cdp},{});
+  expect(resolves).toBe(1);removed=true;handlers.get('CSS.styleSheetRemoved')?.({styleSheetId:'original'});finishInitialRead();
+  const report=await collectCssRuleUsage(session,options);
+  expect(assertCssRuleUsageComplete(report)).toBe(report);
+  expect(report.sheets[0].rawBytes).toBe(Buffer.byteLength(source));expect(report.sheets[0].usedBytes).toBe(Buffer.byteLength(source));
+  expect(report.integrity.cachedRemovedStyleSheetCount).toBe(1);expect(resolves).toBe(1);expect(released).toBe(1);
+ });
+ for(const kind of ['connected','active-sheet','not-style','changed','rebound','same-id-owner-change','lost-handle'])
+  it('retained handles never certify a live, replaced, changed or inaccessible original: '+kind,async()=>{
+   const handlers=new Map<string,(payload:any)=>void>();let removed=false,released=0;
+   const cdp={on(event:string,handler:(payload:any)=>void){handlers.set(event,handler)},async send(method:string,args?:any){
+    if(method==='CSS.enable'){handlers.get('CSS.styleSheetAdded')?.({header:{styleSheetId:'original',ownerNode:17}});return{}}
+    if(method==='DOM.resolveNode')return{object:{objectId:'retained-original-17'}};
+    if(method==='CSS.getStyleSheetText')throw Error('original text unavailable');
+    if(method==='Runtime.callFunctionOn'){
+     if(kind==='lost-handle')throw Error('execution context destroyed');
+     return{result:{value:Function('return ('+args.functionDeclaration+')')().call({nodeType:1,localName:kind==='not-style'?'link':'style',isConnected:kind==='connected'||!removed,sheet:kind==='active-sheet'?{}:null,textContent:'.replacement{color:red}'})}};
+    }
+    if(method==='Runtime.releaseObject'){released++;return{}}
+    if(method==='CSS.stopRuleUsageTracking')return{ruleUsage:[{styleSheetId:'original',startOffset:0,endOffset:3,used:true}]};
+    if(method==='Performance.getMetrics')return{metrics:[]};return{};
+   }};
+   const session=await startCssRuleUsageTracking({newCDPSession:async()=>cdp},{});
+   await Promise.allSettled([...session.pendingTextReads]);removed=true;
+   if(kind==='changed')handlers.get('CSS.styleSheetChanged')?.({styleSheetId:'original'});
+   if(kind==='rebound')handlers.get('CSS.styleSheetAdded')?.({header:{styleSheetId:'replacement',ownerNode:17}});
+   if(kind==='same-id-owner-change')handlers.get('CSS.styleSheetAdded')?.({header:{styleSheetId:'original',ownerNode:18}});
+   handlers.get('CSS.styleSheetRemoved')?.({styleSheetId:'original'});
+   const report=await collectCssRuleUsage(session,options);
+   expect(report.integrity.status).toBe('INCOMPLETE_EVIDENCE');expect(report.integrity.unreadableStyleSheetIds).toContain('original');
+   expect(()=>assertCssRuleUsageComplete(report)).toThrow('incomplete CSS rule usage evidence');expect(released).toBeGreaterThan(0);
+  });
+ it('releases pending retained owners even when collecting coverage fails',async()=>{
+  const handlers=new Map<string,(payload:any)=>void>();let released=0;
+  const cdp={on(event:string,handler:(payload:any)=>void){handlers.set(event,handler)},async send(method:string){
+   if(method==='CSS.enable')handlers.get('CSS.styleSheetAdded')?.({header:{styleSheetId:'original',ownerNode:17}});
+   if(method==='DOM.resolveNode')return{object:{objectId:'retained-original-17'}};
+   if(method==='CSS.getStyleSheetText')throw Error('original unavailable');
+   if(method==='CSS.stopRuleUsageTracking')throw Error('coverage transport failed');
+   if(method==='Runtime.releaseObject')released++;return{};
+  }};
+  const session=await startCssRuleUsageTracking({newCDPSession:async()=>cdp},{});
+  await Promise.allSettled([...session.pendingTextReads]);
+  await expect(collectCssRuleUsage(session,options)).rejects.toThrow('coverage transport failed');expect(released).toBe(1);
+ });
 });

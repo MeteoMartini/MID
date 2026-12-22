@@ -7,6 +7,8 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
+import {bindMidRegressionChromium} from './browser-runtime-admission.mjs';
+import {midCssQaBrowserExecutable} from '../../scripts/lib/cssQaBrowserExecutable.mjs';
 const script=fileURLToPath(new URL('../../scripts/prepare-browser-runtimes.mjs',import.meta.url));
 function fixture({channel=true,broken=false,executable=true,invalidPath=false,invalidChannel=false}={}){
  const root=mkdtempSync(join(tmpdir(),'mid-browser-step-env-'));
@@ -47,3 +49,24 @@ for(const options of [{broken:true},{executable:false},{invalidPath:true},{inval
  test('invalid engine or supplied export channel remains fatal: '+JSON.stringify(options),()=>{
   const r=fixture(options);assert.notEqual(r.status,0);if(r.output!==null)assert.equal(r.output,'');
  });
+
+const bindingInput={playwrightVersion:'1.56.1',executable:'/qualified/chromium-1194/chrome-linux/chrome',expectedVersion:'141.0.7390.37',actualVersion:'Chromium 141.0.7390.37'};
+test('one verified installation binds both real legacy consumers without replacing unrelated environment',()=>{
+ const original={CI:'true',MID_MAP_QA_SHARD:'3/3',MID_REGRESSION_JOBS:'2'},r=bindMidRegressionChromium(bindingInput,original);
+ assert.deepEqual(original,{CI:'true',MID_MAP_QA_SHARD:'3/3',MID_REGRESSION_JOBS:'2'});
+ assert.equal(r.env.CHROMIUM_PATH,bindingInput.executable);assert.equal(r.env.MID_BROWSER_EXECUTABLE,bindingInput.executable);
+ assert.equal(r.env.MID_MAP_QA_SHARD,'3/3');assert.equal(r.env.MID_REGRESSION_JOBS,'2');assert.equal(r.observation.releaseAuthorized,false);
+ const probes=[];assert.equal(midCssQaBrowserExecutable({env:r.env,probe:p=>{probes.push(p);return p===bindingInput.executable}}),bindingInput.executable);
+ assert.deepEqual(probes,[bindingInput.executable],'The CSS consumer does not fall back to a host browser');
+});
+for(const patch of [{playwrightVersion:'1.57.0'},{executable:undefined},{executable:'relative/chrome'},{executable:'/chrome\nINJECTED=1'},{executable:'/chrome\0'},{expectedVersion:undefined},{expectedVersion:'158.0.8127.0',actualVersion:'Chromium 158.0.8127.0'},{actualVersion:'Chromium 158.0.8127.0'},{actualVersion:'Google Chrome 141.0.7390.37'}])
+ test('browser binding rejects incomplete or drifting runtime: '+JSON.stringify(patch),()=>assert.throws(()=>bindMidRegressionChromium({...bindingInput,...patch})));
+for(const key of ['CHROMIUM_PATH','MID_BROWSER_EXECUTABLE'])
+ test('browser binding rejects conflicting existing '+key,()=>assert.throws(()=>bindMidRegressionChromium(bindingInput,{[key]:'/host/chrome'}),/CONFLICT/));
+test('an already identical prepared pin is accepted; a missing binary remains fatal to the actual consumer',()=>{
+ const r=bindMidRegressionChromium(bindingInput,{CHROMIUM_PATH:bindingInput.executable});
+ assert.throws(()=>midCssQaBrowserExecutable({env:r.env,probe:()=>false}),/not executable/);
+});
+test('ordinary local CSS helper retains its existing system fallback outside regression binding',()=>{
+ assert.equal(midCssQaBrowserExecutable({env:{},probe:p=>p==='/usr/bin/chromium'}),'/usr/bin/chromium');
+});

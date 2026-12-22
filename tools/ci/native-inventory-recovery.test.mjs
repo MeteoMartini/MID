@@ -27,7 +27,7 @@ function fixture(i=legacyIncident,paths=legacyPaths,inventoryOriginalJobs=legacy
  ['contents/MID_RELEASE_TARGET.json?ref='+head]:content({fromVersion:i.baseVersion,toVersion:i.version,requireSourceOfTruth:true},'MID_RELEASE_TARGET.json')
  };
  const key='contents/tools/recovery/worker-candidate-pins.json?ref='+rootSha;
- const setPin=p=>data[key]=content({[i.pr===1286?'inventory649':i.pr===1258?'inventory634':'inventory623']:p},'tools/recovery/worker-candidate-pins.json');setPin(pin);
+ const setPin=p=>data[key]=content({[i.pr===1308?'mapBudget656':i.pr===1286?'inventory649':i.pr===1258?'inventory634':'inventory623']:p},'tools/recovery/worker-candidate-pins.json');setPin(pin);
  const claims=profileClaims??[["refs/tags/mid-cd-claims/v0.9.85.622/e704d173af633ce0464935a3e9f0d7a3b6dac53ac3e6a28a016b338161a938b0","e0d21587403f10ed9f67d288a398708a15cd129f","4da0832f6d341a9bf1cdba8609dcf317a4027bcc","1ebd8290ff6b18d8e7dcd8872662ec2ca0b98272"],["refs/tags/mid-cd-claims/installer-dispatch/dae25b1ca023be3ca849c00739aa64b8e521fce9e2af59f48f43702c0edbe221","649bab3e1b3f4a740f8dd2776907d9c5b123c2de","8d6421155ac2abccd4d91b953c5f69eede736a46","53dda63950427c8ac2648e1ffe8dd9519be8c0e9"]];
  for(const [ref,commit,parent,b]of claims){data['git/ref/'+ref.slice(5)]={ref,object:{type:'commit',sha:commit}};data['commits/'+commit]={sha:commit,parents:[{sha:parent}],author:{id:333327823,type:'Bot',login:'mid-release-bot-meteomartini[bot]'},commit:{verification:{verified:true,reason:'valid'}},files:[{filename:'.mid/cd-claim.json',sha:b}]};}
  let count=0;const get=async p=>{count++;assert.ok(Object.hasOwn(data,p),'Unexpected GET '+p);return structuredClone(data[p]);};
@@ -118,3 +118,42 @@ for(const [name,mutate] of [
  ['unsigned dispatch',f=>f.data['commits/'+claims649[1][1]].commit.verification.verified=false]
 ])test('.649 qualification rejects '+name,async()=>{const f=fixture649();mutate(f);await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/);});
 test('.649 rejects drift between observations and manual/foreign invocation before reads',async()=>{const f=fixture649(),get=f.options.get;let reads=0;f.options.get=p=>{if(p==='branches/main'&&++reads===2)f.data[p].commit.sha=head;return get(p);};await assert.rejects(qualifyInventoryRecovery(f.options),/REFS|DRIFT/);for(const patch of [{prNumber:1287},{event:'workflow_dispatch'},{head:'bad'}]){const x=fixture649();await assert.rejects(qualifyInventoryRecovery({...x.options,...patch}));assert.equal(x.count(),0);}});
+
+import {mapBudget656Incident as i656,mapBudget656Paths as paths656,mapBudget656OriginalJobs as jobs656,mapBudget656Claims as claims656} from './native-inventory-recovery.mjs';
+function fixture656(){
+ const f=fixture(i656,paths656,jobs656,claims656);
+ for(const j of f.jobs.filter(j=>/^(?:Release-Core-Regression|Release-Heavy) ·/.test(j.name))){
+  j.steps=[{number:11,name:'Signierten Installer-Build vor Regressionen unabhängig prüfen',status:'completed',conclusion:'success'},
+   {number:12,name:'Unveränderliche Consumerquittung übertragen',status:'completed',conclusion:'success'},
+   {number:13,name:j.id===157036114733?'Vollständigen Heavy-Anteil des gleichen Releases prüfen':'Originale Regressionen ausführen',status:'completed',conclusion:j.conclusion}];
+ }
+ return f;
+}
+test('.656 map-budget incident double-reads the owner pin, all 23 original jobs and both signed consumed claims without write authority',async()=>{
+ const f=fixture656(),r=await qualifyInventoryRecovery(f.options);
+ assert.equal(r.main,i656.main);assert.equal(r.stable,i656.stable);assert.equal(r.qualificationOnly,true);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);assert.equal(f.count(),42);
+});
+for(const [name,mutate] of [
+ ['stale Stable',f=>f.data['branches/mid-stable'].commit.sha=head],
+ ['unqualified root',f=>f.data['branches/'+i656.rootBranch].commit.sha=i656.previousRoot],
+ ['missing owner pin',f=>f.setPin(undefined)],
+ ['wrong pinned head',f=>{f.pin.headSha=tree;f.setPin(f.pin);}],
+ ['extra product path',f=>{f.pin.files.push({path:'src/App.tsx',sha:blob});f.setPin(f.pin);}],
+ ['missing original job',f=>f.jobs.pop()],
+ ['retried original Installer',f=>f.data['actions/runs/'+i656.installer].run_attempt=2],
+ ['failed signer',f=>f.jobs.find(j=>j.id===157035886497).conclusion='failure'],
+ ['different failed shard',f=>f.jobs.find(j=>j.id===157036114733).name='Release-Heavy · heavy-unified-map · 2/3'],
+ ['second regression failure',f=>f.jobs.find(j=>j.id===157036114804).conclusion='failure'],
+ ['failed signature consumer',f=>f.jobs.find(j=>j.id===157036114733).steps[0].conclusion='failure'],
+ ['skipped receipt',f=>f.jobs.find(j=>j.id===157036114693).steps[1].conclusion='skipped'],
+ ['missing receipt',f=>f.jobs.find(j=>j.id===157036114733).steps.splice(1,1)],
+ ['different failure phase',f=>f.jobs.find(j=>j.id===157036114733).steps[2].name='other'],
+ ['started downstream',f=>f.jobs.at(-1).conclusion='success'],
+ ['foreign Source',f=>f.data['actions/runs/'+i656.source].head_repository={id:1}],
+ ['unsigned old dispatch',f=>f.data['commits/'+claims656[1][1]].commit.verification.verified=false],
+ ['different blob',f=>f.data['pulls/'+i656.pr+'/files?per_page=100'][0].sha=head]
+])test('.656 map-budget admission rejects '+name,async()=>{const f=fixture656();mutate(f);await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/);});
+test('.656 map-budget admission rejects second-read drift and unrelated PRs before any write',async()=>{
+ const f=fixture656(),get=f.options.get;let reads=0;f.options.get=p=>{if(p==='branches/main'&&++reads===2)f.data[p].commit.sha=head;return get(p);};await assert.rejects(qualifyInventoryRecovery(f.options),/REFS|DRIFT/);
+ const x=fixture656();await assert.rejects(qualifyInventoryRecovery({...x.options,prNumber:1309}));assert.equal(x.count(),0);
+});

@@ -25,9 +25,12 @@ export function mapBrowserCases(shard=''){
   if(row.width===412&&row.theme==='dark')return 1;
   // Source50791328781/1: 2/3 hits780s at1440/dark/classic;
   // 1/3 finishes in450.6s including its unchanged20-cycle probe.
-  // Transfer only this complete case to1/3: allocation9/8/7.
-  // Projection only; fresh complete original CI must qualify both groups.
-  if(row.width===1440)return row.theme==='dark'?(row.design==='classic'?1:2):row.design==='classic'?1:3;
+  // That historical transfer produced9/8/7. Installer50875951403/1
+  // now reaches its unchanged900s cap on1/3;2/3 and3/3 pass in517.6/498.5s.
+  // Move only1440/dark/classic1->3, preserving its full assertions.
+  // Current allocation8/8/8; unchanged20-cycle probe stays on1/3.
+  // Source/Installer requalification remains mandatory; no measured-gain claim.
+  if(row.width===1440)return row.theme==='dark'?(row.design==='classic'?3:2):row.design==='classic'?1:3;
   return MAP_BROWSER_WIDTHS.indexOf(row.width)%3+1;
  };
  return cases.filter(row=>caseGroup(row)===group);
@@ -60,6 +63,6 @@ export function mapBrowserSurroundingsCases(cases){
  return cases.filter(row=>row.design==='next'&&row.width<1024);
 }
 
-// 21 Dec2026:9/8/7 complete cases; no extra shard, setup or browser run.
+// 21 Dec2026:8/8/8 complete cases; no extra shard, setup or browser run.
 // Allocation follows current same-run timings, not historical case counts.
 // Native requalification and comparable timings are required for a net gain.

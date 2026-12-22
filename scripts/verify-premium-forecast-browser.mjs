@@ -54,7 +54,14 @@ const hours=allDays.flatMap(day=>Array.from({length:24},(_,i)=>({time:day.date+'
 function QA(){const unit=new URLSearchParams(location.search).get('unit')||'kn';const[experience,setExperience]=React.useState('premium'),[horizon,setHorizon]=React.useState('seven-day'),[date,setDate]=React.useState(dates[0]),[qaContext,setQaContext]=React.useState(0);return <div className={'app mode-'+(experience==='pro'?'advanced':'standard')}><main style={{maxWidth:1140,margin:'auto',padding:'1rem',display:'block'}}><p style={{fontSize:12,color:'var(--muted)'}}>Darstellungsprüfung · kontrollierte Testdaten</p><nav aria-label="Testnavigation" style={{display:'flex',gap:12,margin:'1rem 0'}}><button onClick={()=>setHorizon('seven-day')}>7 Tage</button><button onClick={()=>setHorizon('fourteen-day')}>14 Tage</button><button onClick={()=>setDate('')}>Datum zurücksetzen</button><button id="qa-context" onClick={()=>setQaContext(value=>value?0:1)}>Testkontext wechseln</button></nav><ExperienceSettings value={experience} onChange={setExperience}/><div id="qa-forecast" style={{marginTop:16}}><ForecastCockpit mode="cockpit-tabs" advancedMode={experience==='pro'} hours={hours} minutes15={[]} days={days} ensemble={ensemble} scenarios={[]} climate={[]} timezone={qaContext?'UTC':'Europe/Berlin'} unit={unit} selectedDate={date} onSelectedDate={setDate} availability={{shortTerm:false,sevenDay:true,fourteenDay:true}} sourceLabel="MID · Testadapter" updatedLabel="20.12.2026 · 12:00" ensembleLoading={false} location={{name:'Niederkassel-Rheidt mit einem sehr langen Ortsnamen',latitude:qaContext?51.1:50.8,longitude:7.03,timezone:qaContext?'UTC':'Europe/Berlin',country:'Deutschland'}} workspaceMode navigationHorizon={horizon} sevenDaySummary="Zunächst mild und wechselhaft, ab Wochenmitte kühler." cockpitDetails={{sevenDay:${fullDetails?'<Forecast days={days} hours={hours} minutes15={[]} climate={[]} selected={date} setSelected={setDate} unit={unit} modelInfo={null} timezone="Europe/Berlin" elevation={50} compactMode={false} advancedMode={experience===\'pro\'} showSevenDaySummary={false} twinActive={false} fusionActive={false} canonicalNowcast={false} presentation="hourly-detail"/>':'<section aria-label="Stundenprofil">Stündlicher Tagesverlauf · {date}</section>'},fourteenDay:${fullDetails?'<EnsemblePanel data={ensemble} scenarios={[]} models={[]} runs={[]} days={days} hours={hours} elevation={50} unit={unit} climate={[]} climateLoading={false} climateError="" loading={false} error="" advancedMode={experience===\'pro\'} locationKey="fixture" locationName="QA" changeRadarEnabled={false} presentation="cockpit"/>':'<section aria-label="Ensembleanalyse">Originale Ensemble-Übersicht</section>'}}}/></div></main></div>};createRoot(document.getElementById('root')).render(<QA/>);`;
 const server=await createServer({root,cacheDir:mkdtempSync(join(tmpdir(),'mid-premium-vite-')),server:{host:'127.0.0.1',port:0,hmr:false},plugins:[{name:'premium-forecast-qa',resolveId(id){if(id==='virtual:premium-qa')return fixtureId;if(id==='virtual:actual-forecast')return actualForecastId;},load(id){if(id===fixtureId)return fixture;if(id===actualForecastId)return readFileSync(join(root,'src/App.tsx'),'utf8')+'\nexport{Forecast};';},configureServer(vite){vite.middlewares.use('/__premium-qa',async(req,res)=>{res.setHeader('Content-Type','text/html');res.end(await vite.transformIndexHtml('/__premium-qa','<!doctype html><html data-mid-design="next"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div><script type="module">import "virtual:premium-qa";</script></body></html>'));});}}]});
 await server.listen();const url=`http://127.0.0.1:${server.httpServer.address().port}/__premium-qa`;
-const launchBrowser=()=>chromium.launch({executablePath:midCssQaBrowserExecutable()||undefined,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});let browser;
+const browserLaunches=[];
+const launchBrowser=async()=>{
+ const executablePath=midCssQaBrowserExecutable()||undefined,started=performance.now(),args=['--no-sandbox','--disable-dev-shm-usage'];
+ const browser=await chromium.launch({executablePath,headless:true,args});
+ const launch={id:browserLaunches.length+1,executablePath:executablePath||null,mode:executablePath?'explicit-browser/headless':'playwright-default-headless',version:browser.version(),args,launchMs:performance.now()-started};
+ browserLaunches.push(launch);console.log('MID_FORECAST_BROWSER_LAUNCH '+JSON.stringify(launch));
+ return browser;
+};let browser;
 let count=0,controlTransitions=0;const results=[],fallbackResults=[];
 try{
  const scopes=[];for(const width of (legacyMatrix?[320,390,402,844,1024,1440]:[320,390,768,844,1440]))for(const theme of ['light','dark'])for(const unit of (legacyMatrix?['kn','kmh','ms','mph']:['kn'])){scopes.push({width,theme,unit});}
@@ -62,13 +69,14 @@ try{
  // fresh browser processes; native-map/WebGL stages and their limits stay unchanged.
  const contextWorkers=Math.min(2,availableParallelism()),contextTimings=[];
  async function runForecastContext({width,theme,unit}){
-  const browser=await launchBrowser();let context;const started=performance.now();
+  const scopeStarted=performance.now(),browser=await launchBrowser();let context,setupFinished=null;const started=performance.now();
   try{
  context=await browser.newContext({viewport:{width,height:width===844?390:1000},colorScheme:theme});
  await context.route('**/*',route=>new URL(route.request().url()).origin===new URL(url).origin?route.continue():route.abort());
  await context.addInitScript(theme=>{localStorage.setItem('theme',theme);const apply=()=>{document.documentElement.dataset.theme=theme;document.documentElement.classList.toggle('dark',theme==='dark');};if(document.documentElement)apply();else document.addEventListener('DOMContentLoaded',apply,{once:true});},theme);
  const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));page.on('console',message=>{if(message.type()==='error'&&/Received NaN|Invalid value|Encountered two children/.test(message.text()))errors.push(message.text())});
  await page.goto(url+'?unit='+unit);try{await page.locator('[data-mid-recoding-forecast]').waitFor();}catch(error){throw new Error(JSON.stringify({width,theme,unit,errors,body:(await page.locator('body').innerText()).slice(0,1000)}));}await page.evaluate(()=>document.fonts.ready);
+ setupFinished=performance.now();
  for(const profile of (legacyMatrix?['Kompakt']:['Kompakt','Profi-Ansicht'])){
   await page.getByRole('radio',{name:new RegExp(profile)}).check();
   for(const horizon of [7,14]){
@@ -122,7 +130,7 @@ try{
   }
  }
  assert.deepEqual(errors,[],`${width}/${theme}: runtime errors`);
-  }finally{await context?.close();await browser.close();contextTimings.push({width,theme,unit,ms:performance.now()-started});}
+  }finally{const closeStarted=performance.now();await context?.close();await browser.close();const ended=performance.now();contextTimings.push({width,theme,unit,ms:ended-started,launchMs:started-scopeStarted,setupMs:setupFinished===null?null:setupFinished-started,assertionMs:setupFinished===null?null:closeStarted-setupFinished,closeMs:ended-closeStarted,wallMs:ended-scopeStarted});}
  }
  let cursor=0,stopped=false;
  async function worker(){while(!stopped){const index=cursor++;if(index>=scopes.length)return;try{await runForecastContext(scopes[index]);}catch(error){stopped=true;throw error;}}}
@@ -155,5 +163,5 @@ if(!legacyMatrix)for(const theme of ['light','dark']){
 }
 assert.equal(sourceDigest(),initialSourceDigest,'Forecast source changed during browser acceptance');
 if(legacyMatrix)assert.equal(count,96,'All existing viewport/theme/wind-unit contexts must execute');
-writeFileSync(join(output,legacyMatrix?'unit-matrix-result.json':'result.json'),JSON.stringify({result:'PASS',sourceDigest:initialSourceDigest,browser:browser.version(),cases:count,controlTransitions,fallbackResults,contextWorkers,contextTimings,scope:'Real ForecastCockpit, current production CSS and controlled canonical fixtures. No live forecast or native-device qualification.',results},null,2));console.log(`PASS ${count} actual ForecastCockpit browser states · ${browser.version()} · ${output}`);
+writeFileSync(join(output,legacyMatrix?'unit-matrix-result.json':'result.json'),JSON.stringify({result:'PASS',sourceDigest:initialSourceDigest,browser:browser.version(),browserLaunches,cases:count,controlTransitions,fallbackResults,contextWorkers,contextTimings,scope:'Real ForecastCockpit, current production CSS and controlled canonical fixtures. No live forecast or native-device qualification.',results},null,2));console.log(`PASS ${count} actual ForecastCockpit browser states · ${browser.version()} · ${output}`);
 }finally{await browser?.close();await server.close();}
