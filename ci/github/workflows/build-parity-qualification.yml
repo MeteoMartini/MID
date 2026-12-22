@@ -16,7 +16,7 @@ concurrency:
 jobs:
   css_lifecycle:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/v0.9.85.656-css-lifecycle-diagnosis'
-    name: Original CSS lifecycle, 390px light and dark (diagnostic only)
+    name: Original CSS lifecycle, all16 original profiles (diagnostic only)
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     container:
@@ -57,10 +57,11 @@ jobs:
           const git=args=>execFileSync('git',args,{encoding:'utf8'}).trim();
           const parent='ee4c0286c16a3a017fbdcdc935492bca173e39ef';
           assert.equal(git(['rev-parse','HEAD']),process.env.GITHUB_SHA);
-          assert.equal(git(['log','-1','--format=%P']),parent);
-          assert.deepEqual(git(['diff-tree','--no-commit-id','--name-only','-r','HEAD']).split('\n').sort(),['.github/workflows/build-parity-qualification.yml','ci/github/workflows/build-parity-qualification.yml','scripts/lib/cssRuleUsageDiagnostic.mjs']);
+          assert.equal(git(['log','-1','--format=%P']),'2c8fb363b7cc14d6d0863297ea5514b4cef37e40');
+          execFileSync('git',['merge-base','--is-ancestor',parent,'HEAD']);
+          assert.deepEqual(git(['diff','--name-only',parent,'HEAD']).split('\n').sort(),['.github/workflows/build-parity-qualification.yml','ci/github/workflows/build-parity-qualification.yml','scripts/lib/cssRuleUsageDiagnostic.mjs']);
           mkdirSync('artifacts',{recursive:true});
-          writeFileSync('artifacts/css-lifecycle-scope.json',JSON.stringify({schema:'mid.css-lifecycle.diagnostic-scope.v1',sourceParent:parent,diagnosticHead:process.env.GITHUB_SHA,branch:process.env.GITHUB_REF,releaseAuthorized:false,scope:'390px light/dark existing actual Favorites fixture; instrumented CDP lifecycle; not physical-device or release qualification'},null,2)+'\n');
+          writeFileSync('artifacts/css-lifecycle-scope.json',JSON.stringify({schema:'mid.css-lifecycle.diagnostic-scope.v1',sourceParent:parent,diagnosticHead:process.env.GITHUB_SHA,branch:process.env.GITHUB_REF,releaseAuthorized:false,scope:'all16 original Favorites profiles, including320 warm-up before390; instrumented CDP lifecycle; not physical-device or release qualification'},null,2)+'\n');
           NODE
       - name: Install exact existing project graph
         run: npm ci --no-audit --no-fund --prefer-offline --legacy-peer-deps
@@ -85,8 +86,6 @@ jobs:
           console.log('DIAGNOSTIC_BROWSER '+JSON.stringify(binding.observation));
           NODE
       - name: Observe controlled reloads without changing any assertions
-        env:
-          MID_FAVORITES_QA_WIDTH: '390'
         run: |
           set -euo pipefail
           timeout 240s node scripts/verify-favorites-app-browser-0985242.mjs 2>&1 | tee artifacts/css-lifecycle-diagnostic.log
