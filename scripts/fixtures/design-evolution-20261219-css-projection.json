@@ -149,6 +149,17 @@
               ".cockpit-day-skybar-rail{fill:color-mix(in srgb,var(--text) 7%,transparent)}\n.cockpit-day-skybar rect{shape-rendering:geometricPrecision}"
             ]
           ]
+        },
+        {
+          "beforeBlob": "e20db11d2bfcbdc8f07c741b42a7dd60980af1f6",
+          "afterBlob": "84106d5a6b8665f18964ff3e3887d4f539b5c316",
+          "reason": "Restore only the reviewed official-label contrast declaration on the historical comparison copy; preserve the complete prior candidate and unchanged historical golden. Original warning donor 25b4a39c52c8a5ad9ffbbe840c2326a8d7fc46c6.",
+          "pairs": [
+            [
+              ".warnings-responsive-shell>.official-warnings>header div>small{display:block!important;margin:0;color:var(--muted);font-size:6.5px;font-weight:900;letter-spacing:.12em}",
+              ".warnings-responsive-shell>.official-warnings>header div>small{display:block!important;margin:0;color:#c97922;font-size:6.5px;font-weight:900;letter-spacing:.12em}"
+            ]
+          ]
         }
       ]
     }
