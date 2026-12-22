@@ -33,7 +33,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 2
+          fetch-depth: 4
           persist-credentials: false
       - name: Verify container checkout ownership
         run: |
@@ -57,7 +57,7 @@ jobs:
           const git=args=>execFileSync('git',args,{encoding:'utf8'}).trim();
           const parent='ee4c0286c16a3a017fbdcdc935492bca173e39ef';
           assert.equal(git(['rev-parse','HEAD']),process.env.GITHUB_SHA);
-          assert.equal(git(['log','-1','--format=%P']),'2c8fb363b7cc14d6d0863297ea5514b4cef37e40');
+          assert.equal(git(['log','-1','--format=%P']),'43a961e23654497073c99f472419071a3a8d284a');
           execFileSync('git',['merge-base','--is-ancestor',parent,'HEAD']);
           assert.deepEqual(git(['diff','--name-only',parent,'HEAD']).split('\n').sort(),['.github/workflows/build-parity-qualification.yml','ci/github/workflows/build-parity-qualification.yml','scripts/lib/cssRuleUsageDiagnostic.mjs']);
           mkdirSync('artifacts',{recursive:true});
