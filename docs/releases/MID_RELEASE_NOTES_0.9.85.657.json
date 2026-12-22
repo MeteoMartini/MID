@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "version": "0.9.85.657",
+  "date": "2026-12-22",
+  "title": "Umfeldkarten zügiger wechseln und Originalbilder wiederverwenden",
+  "external": [
+    "Bereits besuchte Umfeldbilder werden beim Zurück- und Weiterblättern schneller erneut angezeigt.",
+    "Die Darstellung der Modellwolken und Wetterarten benötigt weniger wiederholte Rechenarbeit; Wetterwerte, Farben und Quellen bleiben erhalten."
+  ],
+  "internal": [
+    "Selektiver Transfer genau der acht geprüften Source-/QA-/Dokumentblobs aus Donor #1304, Head 6947555908a82719092fd6ab152a276934cfc798 / Tree cb24032a726a0b7877b5a586255cc3fe5dd2ed7d.",
+    "Alle acht .655-Preimages sind auf promovierter .656 unverändert; vollständiger übriger .656-Baum einschließlich Browserparität, CSS-Lifecycle-Barrieren, Plist-Kompatibilität, Schutzverträgen und Datenautoritäten erhalten.",
+    "Maximal drei bereits verifizierte PNGs je frischem Katalog und Ort, bestehendes 24-MiB-UTF16-URLbudget; keine Vorabdownloads oder neue Persistenz.",
+    "Unveränderte WMO-Pixel und nearest-cell-Zellzuordnung; Frame-Retry behält die ausgewählte UTC-Stunde, Katalog-Retry bleibt getrennt.",
+    "Neue exakte kombinierte Draft-/Source-/Signer-/Consumer-/Originaldaten-/Produktions-/Deploy-/Stable-/Kataloggates bleiben erforderlich. Historische Vorqualifikation 50862335582/1 wird nicht als neue Head-Abnahme ausgegeben."
+  ],
+  "sourceOfTruth": [
+    "Promovierte v0.9.85.656: Main = mid-stable = Tag 929243229ae31d8bd18fd1ec7494f2f91d2b57c9 / Tree 97cf75638e406953f4245c90105bea9c13124a2f. Vollständiger Installer 51002173421/1 und Release-Katalog 492444035 erfolgreich.",
+    "Unabhängige MID-Data-Autoritäten bleiben erhalten. Browseremulation und synthetische Pixeltests sind keine physische Geräte-, VoiceOver- oder Prognosegüteabnahme."
+  ]
+}
