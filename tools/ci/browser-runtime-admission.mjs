@@ -1,5 +1,19 @@
 import assert from 'node:assert/strict';
 
+// Binding of the two existing legacy executable selectors. This is setup
+// evidence only; real browser, source, signer and consumer gates still run.
+export function bindMidRegressionChromium({playwrightVersion,executable,expectedVersion,actualVersion},env={}){
+ assert.equal(playwrightVersion,'1.56.1','MID_REGRESSION_PLAYWRIGHT_VERSION');
+ assert.ok(typeof executable==='string'&&executable.startsWith('/')&&!/[\r\n\0]/.test(executable),'MID_REGRESSION_BROWSER_PATH');
+ assert.equal(expectedVersion,'141.0.7390.37','MID_REGRESSION_BROWSER_VERSION');
+ assert.equal(actualVersion,'Chromium '+expectedVersion,'MID_REGRESSION_BROWSER_VERSION');
+ for(const key of ['CHROMIUM_PATH','MID_BROWSER_EXECUTABLE'])
+  assert.ok(!env[key]||env[key]===executable,'MID_REGRESSION_BROWSER_CONFLICT:'+key);
+ return {env:{...env,CHROMIUM_PATH:executable,MID_BROWSER_EXECUTABLE:executable},
+  observation:{schema:'mid.regression.chromium-binding.v1',playwrightVersion,executable,
+   version:expectedVersion,mode:'regular-chromium/headless',releaseAuthorized:false}};
+}
+
 /** Only two *real* engine launches + DOM checks can replace apt. Browser QA
  * later runs unchanged; a failure here is always fatal unless it is purely
  * missing OS dependencies, in which case signed apt setup is still required.

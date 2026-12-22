@@ -36,3 +36,40 @@ Nach einmaligem Ready hielt Source50896160990/1 im Originaljob157104594280 vor d
 Der folgende Head ergänzt einen echten Dependency-Fix mit privater, Git-gebundener CommonJS-/Buffer-Kompatibilität zum originalen Registry-Parser6.0.0 und unverändertem XML-Patch0.9.12. Alle Produktionsabhängigkeiten bleiben exakt erhalten. Die vollständige Begründung und die vorhandenen, erweiterten Gegenprüfungen stehen in MID_DEPENDENCY_UPGRADE_POLICY.md. Für diesen Head müssen Owner-Pins und sämtliche nativen Gates neu qualifiziert werden; die vorherige25-Job-Abnahme wird nicht übertragen. Keine Audit-Ausnahme, kein schwächerer Schwellwert, kein erzwungenes Downgrade der Capacitor-Familie und keine Wiederholung des ursprünglichen fehlgeschlagenen Installers.
 
 Der aktuelle Sourceumfang enthält18Pfade, darunter genauzwei neue Git-Source-Dateien für den privaten Adapter. Die übrigen4976 ursprünglichenMain-Einträge werden vollständig erhalten; alle geändertenBlobs und der vollständige neueTree werden unabhängig berechnet. Der bisherigeOwnerroot39d7 wird für diesen erweitertenUmfang ausdrücklich abgewiesen.
+# 22.12.2026 · Source-/A/B-Browseridentität
+
+Source 50907335126/1 blieb mit drei 13-Minuten-Timeouts gesperrt: Core1,
+native-map und map3. Native-map beendete alle 96 Zustände in 781,2 Sekunden,
+überschritt aber den 780-Sekunden-Wrapper. Die erfolgreiche A/B-Abnahme
+50902469401/1 ersetzt dieses Gate nicht; beide fehlgeschlagenen Source-Läufe
+50896160990 und 50907335126 sind für Recovery unzulässig.
+
+Die Originalprotokolle belegen eine unterschiedliche Laufzeitwahl: die
+Forecast-Matrix lief in den A/B-Armen unter Chromium 141.0.7390.37 in
+284,6/242,4 Sekunden, im Source unter Host-Chromium 158.0.8127.0 in 522,5
+Sekunden. A/B exportierte zusätzlich CHROMIUM_PATH, der Source nicht. Daraus
+folgt noch kein kontrollierter kausaler Laufzeitgewinn.
+
+Der gemeinsame Regressionsrunner bindet nun die beiden vorhandenen Selektoren
+CHROMIUM_PATH und MID_BROWSER_EXECUTABLE vor dem ersten Kindprozess an das
+aus genau Playwright 1.56.1 aufgelöste reguläre Chromium 141.0.7390.37.
+Executable-Typ, Ausführbarkeit, Metadatenversion und tatsächliches --version
+werden geprüft; widersprüchliche vorhandene Pins sind fatal. Lokaler
+CSS-Fallback und direkte Playwright-Headless-Shell-Verbraucher behalten ihre
+Semantik. Die Bindung gilt für die bestehenden Source-/A/B-/Installer-/Revision-
+Workflows im MID-Projekt, nicht für synthetische Runner-Fixtures.
+
+Setupzeit bleibt in der gemeldeten Suite-Walltime enthalten. Die tatsächliche
+Forecast-Matrix protokolliert Pfad, Version, Modus und Startzeit jedes Launches.
+Alle Testfälle, Isolation, Concurrency und Zeitgrenzen bleiben erhalten; keine
+Workflow-, Rechte-, Scheduler- oder Publisheränderung. Der Incident-Pin umfasst
+jetzt genau 22 Pfade einschließlich der vier vorhandenen Runtime-/Testdateien.
+Die historische Originalinstaller- und Claimbindung bleibt unverändert.
+
+Lokal: 21 funktionale Prozess-/Pin-Gegenprüfungen unter Node22.23.5 PASS.
+Der rekonstruierte Frontend-Prüfstand ist blobgenau; der echte Chromium-Start
+scheitert in dieser Ausführungsumgebung an socket()/ptrace EPERM. Kein lokaler
+96-Zustände-PASS oder kausaler Gewinn wird daraus behauptet. Vollständige frische
+native Root-/Draft-/A/B-/Source-/Signer-/Consumer-/Produktionsgates bleiben
+verpflichtend; insbesondere keine Wiederholung alter Installer oder Claims.
+
