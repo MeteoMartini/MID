@@ -229,7 +229,7 @@ describe('read-only CSS CDP evidence integrity',()=>{
  it('waits for pending event-time reads without requesting an existing original again',async()=>{
   const original=fixture({sources:{a:'.a{color:red}'}});
   const snapshots=new Map(),pending=Promise.resolve().then(()=>{snapshots.set('a','.a{color:red}')});
-  const session={...original,textSnapshots:snapshots,pendingTextReads:new Set([pending]),removedIds:new Set(),changedIds:new Set(),cdp:{async send(){throw Error('no additional CDP read expected')}}};
+  const session={...original,textSnapshots:snapshots,pendingTextReads:new Set([pending]),removedIds:new Set(),changedIds:new Set(),cdp:{async send(method:string){if(method==='Performance.getMetrics')return{metrics:[]};throw Error('no additional stylesheet text read expected')}}};
   await checkpointCssRuleUsageBeforeReload(session);
   expect(snapshots.get('a')).toBe('.a{color:red}');
  });
@@ -240,6 +240,35 @@ describe('read-only CSS CDP evidence integrity',()=>{
   expect(source.match(/await checkpointCssRuleUsageBeforeReload\(cssSession\);await page\.reload\(\);/g)).toHaveLength(4);
  });
 
+
+ it('flushes same-session queued CSS notifications before a cache-only reload checkpoint',async()=>{
+  const source='.queued{content:"☀️"}',handlers=new Map<string,(payload:any)=>void>();
+  let flushes=0,announced=false,reads=0,removed=false;
+  const cdp={on(event:string,handler:(payload:any)=>void){handlers.set(event,handler)},async send(method:string,args?:any){
+   if(method==='Performance.getMetrics'){
+    flushes++;
+    if(!announced){announced=true;handlers.get('CSS.styleSheetAdded')?.({header:{styleSheetId:'queued'}})}
+    return{metrics:[]};
+   }
+   if(method==='CSS.getStyleSheetText'){reads++;if(removed)throw Error('old document discarded');return{text:source}}
+   if(method==='CSS.stopRuleUsageTracking')return{ruleUsage:[{styleSheetId:'queued',startOffset:0,endOffset:source.length,used:true}]};
+   return{};
+  }};
+  const session=await startCssRuleUsageTracking({newCDPSession:async()=>cdp},{});
+  expect(session.headers.size).toBe(0);
+  await checkpointCssRuleUsageBeforeReload(session);
+  expect(flushes).toBe(2);expect(reads).toBe(1);
+  expect(session.textSnapshots.get('queued')).toBe(source);
+  removed=true;handlers.get('CSS.styleSheetRemoved')?.({styleSheetId:'queued'});
+  const report=await collectCssRuleUsage(session,options);
+  expect(report.sheets[0].rawBytes).toBe(Buffer.byteLength(source));
+  expect(report.sheets[0].usedBytes).toBe(Buffer.byteLength(source));
+  expect(assertCssRuleUsageComplete(report)).toBe(report);
+ });
+ it('fails the reload checkpoint if its same-session protocol barrier fails',async()=>{
+  const session={headers:new Map(),pendingTextReads:new Set(),textSnapshots:new Map(),changedIds:new Set(),removedIds:new Set(),cdp:{async send(){throw Error('protocol disconnected')}}};
+  await expect(checkpointCssRuleUsageBeforeReload(session)).rejects.toThrow('protocol disconnected');
+ });
  it('classifies lost originals in counts without exposing their source text or URLs',async()=>{
   const session={...fixture({sources:{a:'.private-marker{color:red}',b:'.b{color:blue}'},fail:['a','b']}),
    removedIds:new Set(['a']),readFailures:new Map([['a',new Set(['ORIGINAL_OWNER_UNRESOLVED'])],['b',new Set(['ORIGINAL_TEXT_UNAVAILABLE'])]])};

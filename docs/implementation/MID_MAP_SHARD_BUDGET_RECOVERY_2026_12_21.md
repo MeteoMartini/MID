@@ -103,3 +103,43 @@ zusammenhing, ist im alten counts-only-Log nicht beweisbar. Die neue determinist
 GC-Prüfung ist keine native Browser- oder kausale Flakiness-Abnahme.
 Erforderlich bleiben frische vollständige native Gates für den nun24-Pfade-Umfang.
 Alle Fallzahlen, CSS-Vollständigkeitsassertions und Budgets bleiben erhalten.
+
+## CSS-Checkpoint: gepufferte Protokollereignisse vor Reload abholen
+
+Die frühe Owner-Referenz genügte in der vollständigen nativen A/B50985854914/1
+nicht: Core1/B157406450094 scheiterte bei Favorites390/light mit sieben fehlenden
+Originalen; Source50987260709/1 bestand. Keine Wiederholung oder Freigabe auf
+Grund eines einzelnen bestandenen Arms. PR1308 zurück auf Draft.
+
+Die isolierte native Diagnose50991703695/1 bestand alle16 Originalprofile.
+Auch50993301592/1 mit250ms Verzögerung der ersten Originaltext-/Owner-Leseanfrage
+bestand16/16; reine Leselatenz dadurch nicht als Ursache belegt.50994227375/1
+bestand16/16 ohne zusätzliches Page.enable/Runtime.enable. Die Beobachtung ist
+kein bewiesener Fix oder A/B-Ersatz; Diagnoseworkflow und Instrumentierung
+werden nicht in die Produkt-/Releasequelle übernommen.
+
+Ein eigener konkreter Checkpointfehler ist unabhängig reproduziert: Wenn alle
+bisher bekannten Texte bereits gesichert sind, sendet der Checkpoint keinen
+CDP-Befehl. In derselben CSS-Sitzung gepufferte Add-Ereignisse sind daher nicht
+zwingend abgeholt, bevor Playwright über seine andere Sitzung navigiert.
+Chromium141 sendet die eigenen gepufferten Agentbenachrichtigungen vor jeder
+Protokollantwort (DevToolsSession::SendProtocolResponse/FlushProtocolNotifications),
+während CSSAgent::DidCommitLoadForLocalFrame die Sheet-Identitäten verwirft.
+Primärquelle, exakte Browserversion:
+https://github.com/chromium/chromium/blob/141.0.7390.37/third_party/blink/renderer/core/inspector/devtools_session.cc
+https://github.com/chromium/chromium/blob/141.0.7390.37/third_party/blink/renderer/core/inspector/inspector_css_agent.cc
+
+Der bestehende Checkpoint führt nun eine lesende Performance.getMetrics-Anfrage
+in seiner eigenen Sitzung vor den Snapshots und nochmals vor der Endkontrolle
+aus. Ereignisse und alle dadurch gestarteten Originallesungen werden abgewartet.
+Kein Sleep, kein Retry bis Grün, keine fremden Originale und keine Änderung an
+UI-Zuständen, Reloadanzahl, Fallzahlen, Assertions oder Budgets. Fehler der
+Protokollbarriere bleiben fatal. Die zwei neuen Gegenprüfungen scheitern mit
+dem exakten ee4-Helper (30PASS/2FAIL) und bestehen mit dem Fix (32PASS/0FAIL),
+mit tatsächlich vollständig erhaltenen Unicode-Originalbytes nach Entfernung.
+
+Die konkrete Protokolllücke ist damit lokal belegt und geschlossen. Ob dies den
+beobachteten nativen A/B-Fehler vollständig behebt, ist erst durch die frischen
+vollständigen Head-/Tree-gebundenen Gates nachzuweisen. Umfang bleibt24 Pfade.
+Vor Aktivierung müssen alle24 Originalblobs unabhängig im bestehenden Ownerroot
+gepinnt und dessen native Tests bestanden sein. Vorgängerroot38835a1759f713597726ede9ca5bfcfe4c1a3d48.

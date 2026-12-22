@@ -80,6 +80,11 @@ export async function startCssRuleUsageTracking(context,page){
  * Each missing live ID gets at most one extra read at this checkpoint.
  */
 export async function checkpointCssRuleUsageBeforeReload(session){
+ // A cache-only checkpoint sends no protocol command. Chromium may therefore
+ // still hold CSS notifications in this session while Playwright navigates
+ // through another session. A same-session read flushes those notifications
+ // before its response (Chromium141 DevToolsSession::SendProtocolResponse).
+ await session.cdp.send('Performance.getMetrics');
  await Promise.allSettled([...session.pendingTextReads]);
  for(const id of [...session.headers.keys()]){
   if(session.textSnapshots.has(id)||session.changedIds.has(id)||(session.removedIds.has(id)&&!session.readOriginalSheet))continue;
@@ -87,6 +92,9 @@ export async function checkpointCssRuleUsageBeforeReload(session){
   try{const text=session.readOriginalSheet?await session.readOriginalSheet(id):(await session.cdp.send('CSS.getStyleSheetText',{styleSheetId:id})).text;result={text}}catch{}
   if(typeof result?.text==='string'&&!session.changedIds.has(id))session.textSnapshots.set(id,result.text);
  }
+ // Flush once more after text reads: they can expose additional CSS events.
+ // Every newly announced original must also complete before admission.
+ await session.cdp.send('Performance.getMetrics');
  await Promise.allSettled([...session.pendingTextReads]);
  const missing=[...session.headers.keys()].filter(id=>!session.textSnapshots.has(id)||session.changedIds.has(id));
  if(missing.length)throw Error('CSS checkpoint incomplete: '+missing.length+' tracked sheets before reload; counts='+JSON.stringify({changed:missing.filter(id=>session.changedIds.has(id)).length,noText:missing.filter(id=>!session.textSnapshots.has(id)).length,removed:missing.filter(id=>session.removedIds.has(id)).length}));
