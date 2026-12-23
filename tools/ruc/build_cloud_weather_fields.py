@@ -29,6 +29,8 @@ def build_model(model,product,output,deadline):
             if len(content)==ref['bytes'] and hashlib.sha256(content).hexdigest()==ref['sha256']:frames.append(ref)
     listings={name:available_hours(model,name,stamp) for name in ('clct','ww')};native,_=load_grid(model,stamp)
     for hour in cloud_hours(model,stamp):
+        # ICON-D2 publishes its weather code from +1 h on.
+        if hour==0 and 0 not in listings['ww']:continue
         if any(f['hour']==hour for f in frames):continue
         if time.monotonic()>=deadline:break
         try:

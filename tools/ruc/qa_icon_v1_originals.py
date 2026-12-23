@@ -19,7 +19,7 @@ def main(root):
     for model in ('icon-d2','icon-eu','icon'):
         product=synoptic['models'][model];hours=[f['hour'] for f in product['cloudWeatherFrames']]
         report['synoptic'][model]={'run':product['run'],'terms':len(product['frames']),'cloudWeather':len(hours),'bytes':sum(f['bytes'] for f in product['frames']+product['cloudWeatherFrames'])}
-        assert set(range(13))<=set(hours),f'{model}: hourly cloud/weather incomplete {hours}'
+        assert set(range(1 if model=='icon-d2' else 0,13))<=set(hours),f'{model}: hourly cloud/weather incomplete {hours}'
     # A map value must be exactly the original value of the closest cell (independent search).
     stamp=datetime.fromisoformat(maps['run'])
     lat,lon=(_coordinate(fetch('icon-d2',field,stamp,0)[0],field)[0] for field in ('clat','clon'))

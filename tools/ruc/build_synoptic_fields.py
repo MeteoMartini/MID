@@ -8,7 +8,7 @@ import numpy as np
 import requests
 import contourpy
 from scipy.ndimage import gaussian_filter
-from eccodes import codes_grib_new_from_file,codes_get,codes_get_long,codes_get_array,codes_release,codes_set
+from eccodes import codes_grib_new_from_file,codes_get,codes_get_long,codes_get_array,codes_release,codes_set,CODES_MISSING_LONG
 from build_model_map_fields import theta_e
 from dwd_icon_v1 import LOCK,available_hours,fetch,load_grid,remap
 from pressure_centers import pressure_centers
@@ -42,7 +42,10 @@ def decode(payload,run,hour,field,level,native=None):
             if str(get('shortName')).lower() not in allowed[field] or get('gridType') not in (('unstructured_grid',) if native else ('regular_ll',)):raise ValueError('wrong parameter/grid')
             if field in ('clct','ww'):
                 raw=tuple(int(codes_get_long(gid,k)) for k in ('centre','discipline','parameterCategory','parameterNumber','typeOfFirstFixedSurface','scaledValueOfFirstFixedSurface','typeOfSecondFixedSurface'))
-                if raw!=(78,0,6 if field=='clct' else 19,1 if field=='clct' else 25,1,0,255):raise ValueError('wrong cloud/weather raw product contract')
+                # ICON-D2 leaves WW's inapplicable surface value unset, as ICON-D2-RUC does.
+                # That exception covers WW only, never cloud cover.
+                surface=0 if field=='ww' and raw[5]==CODES_MISSING_LONG else raw[5]
+                if (*raw[:5],surface,raw[6])!=(78,0,6 if field=='clct' else 19,1 if field=='clct' else 25,1,0,255):raise ValueError(f'wrong {field} raw product contract {raw}')
             if native:
                 out_lats,out_lons,values=remap(gid,native)
             else:

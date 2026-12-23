@@ -2,7 +2,7 @@ import unittest,tempfile,json,sys,gzip
 from pathlib import Path
 from datetime import datetime,timezone
 import numpy as np
-from eccodes import codes_grib_new_from_samples,codes_set,codes_set_values,codes_get_message,codes_release
+from eccodes import codes_grib_new_from_samples,codes_set,codes_set_values,codes_get_message,codes_release,CODES_MISSING_LONG
 from build_synoptic_fields import decode,contours,write_fields,COMPONENTS,theta_e,CORE_HOURS,HOURS,EXTENDED_HOURS,extended_hours
 class SynopticTest(unittest.TestCase):
     def test_independent_cloud_weather_hours_and_budget(self):
@@ -41,6 +41,10 @@ class SynopticTest(unittest.TestCase):
             self.assertEqual(values.shape,(12,12));self.assertEqual(np.isnan(values).sum(),1);self.assertAlmostEqual(np.nanmax(values),value)
             for patch in [{'centre':7},{'parameterNumber':0},{'scaledValueOfFirstFixedSurface':2}]:
                 with self.assertRaises(ValueError):decode(message(**patch),'2026100712',3,field,None)
+            unset={'scaleFactorOfFirstFixedSurface':CODES_MISSING_LONG,'scaledValueOfFirstFixedSurface':CODES_MISSING_LONG}
+            if field=='ww':self.assertEqual(np.nanmax(decode(message(**unset),'2026100712',3,field,None)[2]),61)
+            else:
+                with self.assertRaises(ValueError):decode(message(**unset),'2026100712',3,field,None)
     def test_independent_metpy_references(self):
         # Bolton saturation differs from MetPy Ambaum saturation by <0.3 K here.
         # MetPy 1.7.1 equivalent_potential_temperature(850hPa,T,dewpoint_from_relative_humidity(T,RH)).
