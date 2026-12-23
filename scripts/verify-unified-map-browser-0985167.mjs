@@ -1049,6 +1049,30 @@ async function verifySurroundings(width,theme,height=780){
   const radarBounds=await radarTimeline.evaluate(el=>({overflow:el.scrollWidth>el.clientWidth+1}));
   assert.equal(radarBounds.overflow,false,'Radar timeline must not overflow small screens');
   const map=page.locator('.current-surroundings-map');
+  // #853: the actual MapLibre camera, not the component's own arithmetic, decides
+  // whether the weather image leaves uncovered ground beside the focus area.
+  const coverage=()=>page.evaluate(()=>{
+   const camera=window.__qaMap,view=camera.getBounds(),style=camera.getStyle();
+   const id=Object.keys(style.sources).filter(name=>name.startsWith('surroundings-radar-source-')).at(-1);
+   if(!id)return null;
+   const [topLeft,,bottomRight]=style.sources[id].coordinates,a=camera.project(topLeft),b=camera.project(bottomRight),{clientWidth:width,clientHeight:height}=camera.getContainer();
+   return {left:a.x,top:a.y,right:b.x-width,bottom:b.y-height,view:view.toArray()};
+  });
+  const covers=value=>value&&value.left<=0&&value.top<=0&&value.right>=0&&value.bottom>=0&&value.left>=-12&&value.top>=-12&&value.right<=12&&value.bottom<=12;
+  const covered=await coverage();
+  assert.ok(covers(covered),'Radar image must exactly cover the visible map: '+JSON.stringify(covered));
+  const wms=new URL(requests.filter(value=>new URL(value).searchParams.get('mode')==='composite-wms').at(-1)).searchParams;
+  assert.equal(wms.get('srs'),'EPSG:3857','Source pixels use the map projection');
+  if(width===390){
+   // Rotation keeps MapLibre's old zoom unless the focus is fitted again.
+   await page.setViewportSize({width:height,height:width});
+   for(let attempt=0;attempt<60&&!(await page.evaluate(()=>window.__qaMap.getContainer().clientWidth)>500&&covers(await coverage()));attempt++)await page.waitForTimeout(100);
+   const rotated=await coverage();
+   assert.ok(covers(rotated),'Radar image must cover the map after rotation: '+JSON.stringify(rotated));
+   await page.setViewportSize({width,height});
+   for(let attempt=0;attempt<60&&!(await page.evaluate(()=>window.__qaMap.getContainer().clientWidth)<500&&covers(await coverage()));attempt++)await page.waitForTimeout(100);
+   await page.getByRole('status').filter({hasText:'DWD-Radar · Beobachtung'}).waitFor();
+  }
   const before=await map.boundingBox();
   await radarNext.click();
   assert.equal(await radarRange.inputValue(),'1','Exactly +15 min radar step');

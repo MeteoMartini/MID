@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useId,useMemo,useRef,useState} from 'react';
+import {Fragment,useCallback,useEffect,useId,useMemo,useRef,useState} from 'react';
 import {compositeWmsProxy,loadCompositeTimes,loadOperaRaster,openFreeMapVectorTileProxy,openFreeMapGlyphProxy,type CompositeProductTimes,type WmsProvider} from './CompositeData';
 import {formatWeatherValue} from "./weatherValueFormat";
 import {ecmwfTemperatureColor} from "./temperatureTone";
@@ -16,6 +16,7 @@ import {chooseSurroundingsCities,citiesFromMapFeatures,type SurroundingsCityCand
 import {loadSurroundingsTemperatures} from './currentSurroundingsTemperature';
 import {currentSurroundingsTemperature,type SurroundingsTemperatureRequest} from './surroundingsTemperatureDisplay';
 import {observeSurroundingsVisibleClock} from './surroundingsVisibleClock';
+import {surroundingsRasterExtent,type SurroundingsRasterExtent} from './surroundingsRasterExtent';
 import type {MapRendererStatus} from './mapRendererReadiness';
 import './CurrentSurroundings.css';
 
@@ -44,11 +45,11 @@ function MapCityInventory({onChange}:{onChange:(values:SurroundingsCityCandidate
  return null;
 }
 
-function imageUrl(provider:WmsProvider,layer:string,time:number,bounds:string){
+function imageUrl(provider:WmsProvider,layer:string,time:number,extent:SurroundingsRasterExtent){
  const proxy=compositeWmsProxy(provider);
  if(!proxy)return '';
  const url=new URL(proxy,window.location.href);
- const parameters={service:'WMS',request:'GetMap',version:'1.1.1',srs:'EPSG:4326',layers:layer,format:'image/png',transparent:'true',bbox:bounds,width:'512',height:'256',time:new Date(time).toISOString()};
+ const parameters={service:'WMS',request:'GetMap',version:'1.1.1',srs:'EPSG:3857',layers:layer,format:'image/png',transparent:'true',bbox:extent.bbox,width:String(extent.width),height:String(extent.height),time:new Date(time).toISOString()};
  for(const [key,value] of Object.entries(parameters))url.searchParams.set(key,value);
  return url.href;
 }
@@ -105,16 +106,19 @@ export default function CurrentSurroundings(props:Props){
  useEffect(()=>{
   const element=mapFigureRef.current;
   if(!element)return;
-  const update=()=>{
+  const measure=()=>{
    const width=Math.round(element.clientWidth),height=Math.round(element.clientHeight);
    if(width<1||height<1)return;
    setMapViewport(previous=>previous&&Math.abs(previous.width-width)<3&&Math.abs(previous.height-height)<3?previous:{width,height});
   };
-  update();
+  measure();
+  // The extent identifies image requests: follow a finished resize, not every step of it.
+  let timer=0;
+  const update=()=>{window.clearTimeout(timer);timer=window.setTimeout(measure,160)};
   const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(update):null;
   observer?.observe(element);
   window.addEventListener('resize',update);
-  return()=>{observer?.disconnect();window.removeEventListener('resize',update)};
+  return()=>{window.clearTimeout(timer);observer?.disconnect();window.removeEventListener('resize',update)};
  },[]);
  useEffect(()=>{
   if(mode!=='radar')return;
@@ -148,9 +152,9 @@ export default function CurrentSurroundings(props:Props){
  const radarAtNow=radarStep===0;
  const west=Math.max(-180,Math.min(177.2,lon-1.4)),south=Math.max(-85,Math.min(83.7,lat-.65));
  const east=west+2.8,north=south+1.3;
- const bounds=[west,south,east,north].join(',');
- // Request identity includes the exact selected location and the WMS bbox.
- const operaRequestKey=JSON.stringify([lat,lon,bounds]);
+ const extent=useMemo(()=>surroundingsRasterExtent({west,south,east,north},mapViewport),[west,south,east,north,mapViewport]);
+ // Request identity includes the exact selected location and the visible raster extent.
+ const operaRequestKey=JSON.stringify([lat,lon,extent?.bbox,extent?.width,extent?.height]);
  const [geography,setGeography]=useState<ModelMapGeography>();
  useEffect(()=>{
   let active=true;
@@ -161,7 +165,7 @@ export default function CurrentSurroundings(props:Props){
  const nearbyCities=useMemo(()=>mapViewport?chooseSurroundingsCities([
   ...mapCities,...(geography?.places??[]).map(place=>({name:place.name,lat:place.lat,lon:place.lon,population:place.population,rank:place.minZoom,origin:'natural-earth' as const}))
  ],{lat,lon},{west,south,east,north},4,mapViewport):[],[mapCities,geography,lat,lon,west,south,east,north,mapViewport]);
- const mapBounds=useMemo(()=>[[south,west],[north,east]] as [[number,number],[number,number]],[south,west,north,east]);
+ const imageBounds=useMemo(()=>extent&&[[extent.bounds.south,extent.bounds.west],[extent.bounds.north,extent.bounds.east]] as [[number,number],[number,number]],[extent]);
  const mapReferences=useMemo(()=>compositeReferenceLayers(.93,surroundingReference),[darkMap]);
  const directVectorAllowed=browserExternalWeatherFallbackAllowed();
  const referenceTileUrl=openFreeMapVectorTileProxy()||(directVectorAllowed?DIRECT_VECTOR_TILES:'');
@@ -171,10 +175,10 @@ export default function CurrentSurroundings(props:Props){
   return signature(previous)===signature(next)?previous:next;
  }),[]);
  useEffect(()=>{setImageError('');setCloudError('');setRadarPaint(undefined);setSatellitePaint(undefined)},[radarRetry]);
- const radar=mode!=='radar'||target===undefined?'':imageUrl('dwd',rvLayer,target,bounds);
+ const radar=mode!=='radar'||target===undefined||!extent?'':imageUrl('dwd',rvLayer,target,extent);
  const satellite=catalog?.satelliteRgbProduct??catalog?.satelliteIrProduct;
  const satelliteTime=radarStep>0?undefined:nearestVerifiedOriginal(satellite?.times,radarTarget,now);
- const clouds=mode==='radar'&&satellite&&satelliteTime!==undefined?imageUrl(satellite.provider,satellite.layer,satelliteTime,bounds):'';
+ const clouds=mode==='radar'&&satellite&&satelliteTime!==undefined&&extent?imageUrl(satellite.provider,satellite.layer,satelliteTime,extent):'';
  // Reuse the same IANA-zone formatters while the surroundings map rerenders.
  // Original timestamps and DST behavior remain unchanged; formatting is presentation only.
  const clockFormat=useMemo(()=>new Intl.DateTimeFormat('de-DE',{hour:'2-digit',minute:'2-digit',timeZone:timezone}),[timezone]);
@@ -183,7 +187,7 @@ export default function CurrentSurroundings(props:Props){
  const datedClock=(time:number)=>datedClockFormat.format(time);
  const cloudPendingText=Number.isFinite(cloudTarget)?`${datedClock(cloudTarget)} Uhr · ${cloudPaintStatus==='error'?'Kartenbild nicht darstellbar':cloudForecast.unavailable&&!cloudForecast.image?'Originaltermin nicht bestätigt':'Originaltermin wird geprüft …'}`:cloudForecast.loading?'Originaltermine werden geprüft …':'Keine verfügbaren Originaltermine bestätigt';
  useEffect(()=>{
-  if(mode!=='radar'||!radar||target===undefined)return;
+  if(mode!=='radar'||!radar||target===undefined||!extent)return;
   const img=new Image();
   let active=true;
   const deadline=window.setTimeout(()=>{if(active){active=false;setImageError(radar);img.removeAttribute('src')}},18000);
@@ -198,7 +202,10 @@ export default function CurrentSurroundings(props:Props){
    try{
     if(context&&canvas.width&&canvas.height){
      context.drawImage(img,0,0);
-     if(context.getImageData(0,0,canvas.width,canvas.height).data.some((value,index)=>index%4===3&&value>0)){
+     // Distant echoes must not vouch for the selected place: test the focus area only.
+     const {left,top,right,bottom}=extent.focus,x=Math.floor(left*canvas.width),y=Math.floor(top*canvas.height);
+     const focusWidth=Math.max(1,Math.ceil(right*canvas.width)-x),focusHeight=Math.max(1,Math.ceil(bottom*canvas.height)-y);
+     if(context.getImageData(x,y,focusWidth,focusHeight).data.some((value,index)=>index%4===3&&value>0)){
       setLoaded({url:radar,time:target,kind:radarOriginal!.kind});
       return;
      }
@@ -209,11 +216,12 @@ export default function CurrentSurroundings(props:Props){
   img.onerror=()=>{if(active){window.clearTimeout(deadline);setImageError(radar)}};
   img.src=radar;
   return ()=>{active=false;window.clearTimeout(deadline);img.onload=null;img.onerror=null;img.removeAttribute('src')};
- },[radar,target,mode,radarOriginal?.kind,radarRetry]);
- const needsOpera=mode==='radar'&&radarAtNow&&Boolean(showPhase||(catalog&&!radar)||failed||(radar&&imageError===radar));
+ },[radar,target,mode,radarOriginal?.kind,radarRetry,extent]);
+ const needsOpera=mode==='radar'&&radarAtNow&&Boolean(extent)&&Boolean(showPhase||(catalog&&!radar)||failed||(radar&&imageError===radar));
  // biome-ignore lint/correctness/useExhaustiveDependencies: A refreshed composite catalog intentionally revalidates OPERA availability even when location/radar mode remain unchanged.
  useEffect(()=>{
-  if(!needsOpera)return;
+  if(!needsOpera||!extent)return;
+  const {bounds:visible,focus,latitudeAt,width,height}=extent;
   const controller=new AbortController();
   const deadline=window.setTimeout(()=>{if(!controller.signal.aborted){setOperaFinished(true);setPhaseLoading(false);controller.abort()}},18000);
   setOperaFinished(false);
@@ -227,20 +235,24 @@ export default function CurrentSurroundings(props:Props){
     return time>=reference-45*60000&&time<=reference+90000;
    }).sort((a,b)=>Date.parse(b.time)-Date.parse(a.time))[0];
    if(!frame)return;
-   const {loadOperaRasterData,operaRasterPoint}=await import('./OperaRasterSource');
+   const {loadOperaRasterData,createOperaRasterPointSampler}=await import('./OperaRasterSource');
    const raster=await loadOperaRasterData(frame.fileUrl,controller.signal);
    if(controller.signal.aborted)return;
    const canvas=document.createElement('canvas');
-   canvas.width=256;canvas.height=128;
+   canvas.width=width;canvas.height=height;
    const context=canvas.getContext('2d');
    if(!context)return;
-   const [west,south,east,north]=bounds.split(',').map(Number);
+   const samplePoint=createOperaRasterPointSampler(raster);
+   const longitudeAt=(x:number)=>visible.west+x*(visible.east-visible.west)/canvas.width;
    const image=context.createImageData(canvas.width,canvas.height);
    let covered=false;
-   for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++){
-    const point=operaRasterPoint(raster,north-(y+.5)*(north-south)/canvas.height,west+(x+.5)*(east-west)/canvas.width);
-    covered ||= point.covered;
-    if(point.dbz!==undefined)image.data.set(radarDbzColor(point.dbz),(y*canvas.width+x)*4);
+   for(let y=0;y<canvas.height;y++){
+    const row=(y+.5)/canvas.height,rowLatitude=latitudeAt(row),focusRow=row>=focus.top&&row<=focus.bottom;
+    for(let x=0;x<canvas.width;x++){
+     const point=samplePoint(rowLatitude,longitudeAt(x+.5)),column=(x+.5)/canvas.width;
+     covered ||= point.covered&&focusRow&&column>=focus.left&&column<=focus.right;
+     if(point.dbz!==undefined)image.data.set(radarDbzColor(point.dbz),(y*canvas.width+x)*4);
+    }
    }
    if(!covered)return;
    context.putImageData(image,0,0);
@@ -255,14 +267,14 @@ export default function CurrentSurroundings(props:Props){
    if(controller.signal.aborted||grid.error||grid.stale||!Number.isFinite(modelTime)||Math.abs(modelTime-time)>20*60000||(grid.modelAgeHours??0)>16)return;
    const phase=buildPhaseDisplay(grid,raster);
    if(phase.colors.size)paintPhaseRaster(context,raster,grid,phase,(x,y)=>({
-    lat:north-y*(north-south)/canvas.height,
-    lng:west+x*(east-west)/canvas.width
+    lat:latitudeAt(y/canvas.height),
+    lng:longitudeAt(x)
    }));
    setPhaseImage({url:phase.colors.size?canvas.toDataURL():undefined,time,requestKey:operaRequestKey});
   }
   void load().catch(()=>{}).finally(()=>{window.clearTimeout(deadline);if(!controller.signal.aborted){setOperaFinished(true);setPhaseLoading(false)}});
   return ()=>{window.clearTimeout(deadline);controller.abort()};
- },[needsOpera,showPhase,lat,lon,bounds,operaRequestKey,catalog?.checkedAt,radarRetry]);
+ },[needsOpera,showPhase,lat,lon,extent,operaRequestKey,catalog?.checkedAt,radarRetry]);
  const displayedOpera=needsOpera?selectVerifiedSurroundingsOperaFrame(opera,operaRequestKey,now):undefined;
  const displayedRadar=mode==='radar'?selectVerifiedSurroundingsRadarFrame(loaded,radar,radarOriginal):undefined;
  const displayedPhase=showPhase&&displayedOpera&&phaseImage?.requestKey===operaRequestKey&&phaseImage?.time===displayedOpera.time?phaseImage:undefined;
@@ -335,15 +347,16 @@ export default function CurrentSurroundings(props:Props){
   </>}
   <figure ref={mapFigureRef} className="current-surroundings-map" aria-label={`Wetterbild um ${name}: MID-Kartenbasis und Temperaturen an benannten Orten`}>
    <MidMapLibre center={[lat,lon]} zoom={7} scrollZoom={false} interactive={false} navigationControl={false} className="current-surroundings-maplibre" onStatus={status=>{setRendererStatus(status);if(status!=='ready'){setCloudPaint(undefined);setRadarPaint(undefined);setSatellitePaint(undefined)}}}>
-    <MapFitBounds south={south} west={west} north={north} east={east} padding={8} maxZoom={7}/>
+    {/* A resize keeps MapLibre's old zoom; refit so camera and raster extent stay identical. */}
+    <Fragment key={mapViewport?`${mapViewport.width}x${mapViewport.height}`:'initial'}><MapFitBounds south={south} west={west} north={north} east={east} padding={8} maxZoom={7}/></Fragment>
     <UnifiedVectorBasemap dark={darkMap}/>
     {mode==='cloud'&&cloudForecast.image&&<ImageQuadLayer id="surroundings-model-cloud-weather" url={cloudForecast.image.url}
      bounds={cloudForecast.image.bounds} resampling="nearest" zIndex={270} key={`${cloudForecast.image.model}:${cloudForecast.image.run}:${cloudForecast.image.validTime}:${cloudPaintRetry}`}
      frameKey={`${cloudForecast.image.model}:${cloudForecast.image.run}:${cloudForecast.image.validTime}:pseudo`}
      onReady={()=>{const image=cloudForecast.image;if(image&&cloudImageRef.current===image)setCloudPaint({image,status:'ready'})}}
      onError={()=>{const image=cloudForecast.image;if(image&&cloudImageRef.current===image)setCloudPaint({image,status:'error'})}}/>}
-    {mode==='radar'&&visibleClouds&&<ImageQuadLayer id="surroundings-clouds" url={clouds} bounds={mapBounds} zIndex={220} frameKey={satellitePaintKey} onReady={()=>{if(satellitePaintKeyRef.current===satellitePaintKey)setSatellitePaint(satellitePaintKey)}} onError={()=>{if(satellitePaintKeyRef.current===satellitePaintKey){setSatellitePaint(undefined);setCloudError(clouds)}}}/>}
-    {mode==='radar'&&radarImage&&<ImageQuadLayer id="surroundings-radar" url={radarImage} bounds={mapBounds} zIndex={360} frameKey={radarPaintKey}
+    {mode==='radar'&&visibleClouds&&imageBounds&&<ImageQuadLayer id="surroundings-clouds" url={clouds} bounds={imageBounds} zIndex={220} frameKey={satellitePaintKey} onReady={()=>{if(satellitePaintKeyRef.current===satellitePaintKey)setSatellitePaint(satellitePaintKey)}} onError={()=>{if(satellitePaintKeyRef.current===satellitePaintKey){setSatellitePaint(undefined);setCloudError(clouds)}}}/>}
+    {mode==='radar'&&radarImage&&imageBounds&&<ImageQuadLayer id="surroundings-radar" url={radarImage} bounds={imageBounds} zIndex={360} frameKey={radarPaintKey}
      onReady={()=>{if(radarPaintKeyRef.current===radarPaintKey)setRadarPaint(radarPaintKey)}}
      onError={()=>{if(radarPaintKeyRef.current===radarPaintKey){setRadarPaint(undefined);setImageError(radar)}}}/>}
     <VectorReferenceLayer url={referenceTileUrl} glyphsUrl={referenceGlyphsUrl} layers={mapReferences} zIndex={790}/>
