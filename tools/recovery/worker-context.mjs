@@ -12,6 +12,7 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 const REPO='MeteoMartini/MID';
 const workerIncidents=[
+ {"pr":1332,"base":"9ede7c75db14485899e09359d9807bc83b1724df","stable":"9e02cb6f74470f80bc0ccf36eaba5f1f4a1dd4dd","version":"0.9.85.663","baseVersion":"0.9.85.662","publisher":51432602715,"installer":51432842116,"source":51428199113,"branch":"claude/v0.9.85.663-installer-run-status-recovery","workflow":"7ec802f28732a0d671b69469e630298d681f1d83","fileCount":10},
  // .662 never started an Installer: installer stays null and the original Source gate is the typed predecessor.
  {"pr":1323,"base":"c9742032fe8ef5dec80fa10d2db574eb0494802f","stable":"1a8f81887b015f5d399fc46e2cc618f71b98bbc4","version":"0.9.85.662","baseVersion":"0.9.85.661","publisher":51356698382,"publisherConclusion":"failure","installer":null,"predecessor":51353336133,"source":51353336133,"branch":"claude/v0.9.85.662-installer-dispatch-recovery","workflow":"7ec802f28732a0d671b69469e630298d681f1d83","fileCount":12},
  {"pr":1308,"base":"d8469d467cae820cbfabaef2e41385210abb56b9","stable":"fb649932b5598e84f420f1a77642c7b15fd99c88","version":"0.9.85.656","baseVersion":"0.9.85.655","publisher":50875727527,"installer":50875951403,"source":50873226701,"branch":"codex/v0.9.85.656-map-shard-recovery","workflow":"4db8d3c6c5ef96fa99390c7a94a55d2345f150f3","fileCount":24},
@@ -116,7 +117,7 @@ function browserRecoveryRead(api,m,incident,synthetic){
 }
 function pins(m){
  const record=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url),'utf8'));
- return m.pr===1323?record.dispatchHold662:m.pr===1308?record.mapBudget656:m.pr===1286?record.inventory649:m.pr===1258?record.inventory634:m.pr===1231?record.inventory623:m.pr===1223?record.targetCapture622:signerQualificationScope(m)?record.signerPredeploy:m.pr===1207?record.browserPredeploy:m.pr===1198?record.independentPages:m.pr===1196?record.independent:record;
+ return m.pr===1332?record.runStatus663:m.pr===1323?record.dispatchHold662:m.pr===1308?record.mapBudget656:m.pr===1286?record.inventory649:m.pr===1258?record.inventory634:m.pr===1231?record.inventory623:m.pr===1223?record.targetCapture622:signerQualificationScope(m)?record.signerPredeploy:m.pr===1207?record.browserPredeploy:m.pr===1198?record.independentPages:m.pr===1196?record.independent:record;
 }
 // Preserve the runner's existing HTTPS transport, never production identity,
 // credentials, Git injection or certificate-verification bypass settings.
@@ -258,8 +259,17 @@ export function verifyDispatchHold662Log(log){
  if(typeof log!=='string'||Buffer.byteLength(log)>4*1024*1024||log.split(/\r?\n/).filter(l=>l===line).length!==1)fail('DISPATCH_HOLD_LOG');
  return {originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false};
 }
+export function verifyRunStatus663Log(log){
+ const line='2026-12-23T20:40:55.8414646Z MID_INSTALLER_REUSE_RUN';
+ if(typeof log!=='string'||Buffer.byteLength(log)>4*1024*1024||log.split(/\r?\n/).filter(l=>l===line).length!==1)fail('RUN_STATUS_LOG');
+ return {originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false};
+}
 export async function nativeRecoveryPlan(api,m,host,pr,synthetic,{load=candidate,pinned=pins(m),collect=collectOwnerPremergeABAdmission,signerExpected}={}){
  const incident=workerContext(m);if(!incident)fail('CONTEXT');
+ if(incident.pr===1332){
+  if(typeof api.readBotLog!=='function')fail('RUN_STATUS_LOG');
+  verifyRunStatus663Log(await api.readBotLog(158931218784));
+ }
  if(incident.pr===1323){
   if(typeof api.readBotLog!=='function')fail('DISPATCH_HOLD_LOG');
   verifyDispatchHold662Log(await api.readBotLog(158666006778));
