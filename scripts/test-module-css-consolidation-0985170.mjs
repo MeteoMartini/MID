@@ -296,7 +296,7 @@ const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWea
  const delta=JSON.parse(read('scripts/fixtures/short-term-workspace-css-retirement-20261223.json'));
  const blob=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+String.fromCharCode(0)).update(source).digest('hex');
  assert.equal(delta.schema,1);assert.equal(delta.baseStable,'4d22b72d66e27c9d2171ae86fb4231c41444062a');
- assert.deepEqual(delta.sources.map(row=>[row.file,row.beforeBlob,row.afterBlob]),[["src/midC15TodayDensity.css", "b8a89a8aefaa0edaba0b587e4d8432a17378ca6f", "f60c97e73ca75bc78c5988ca54c2841840f70589"],
+ assert.deepEqual(delta.sources.map(row=>[row.file,row.beforeBlob,row.afterBlob]),[["src/midC15TodayDensity.css", "b8a89a8aefaa0edaba0b587e4d8432a17378ca6f", "aaa825479255069e5369b52e0f4128aa9f4310ff"],
   ["src/midC16TodayProfileFix.css", "eaceee7b5a9444068d7cd821db2af7c66e20f51b", "b13aad8aa9b75680eb33e2367f232f55da3f0d48"],
   ["src/midC18ResponsivePolish.css", "135ae87fa1ee334184319b2f997bcdba76de3438", "0e27c84172d2ab271a6619f53d29f4173ed4930e"],
   ["src/midC18TodayReleaseFinish.css", "e09b73e23cc638ef66b335e9f4e82d384265ee96", "98c1357ca0c1cdddb3b6fdf5179f9fc01136a956"],

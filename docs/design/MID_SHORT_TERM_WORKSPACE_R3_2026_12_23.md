@@ -19,6 +19,7 @@ Basis der Vorbereitung: Stable .659 `4d22b72d66e27c9d2171ae86fb4231c41444062a`, 
 - 90 Minuten: alle sechs Zeitschritte sind auf Smartphones ohne Scrollen sichtbar; bei vergrößerter Schrift scrollt nur dieser Streifen.
 - „Weitere Stunden“ zeigt auf allen Geräten zuerst sechs Stunden, der Rest folgt über „mehr anzeigen“. Der Modellstand steht wie bei 7/14 Tagen am Ende.
 - Das Diagramm behält auf Smartphone und Tablet die volle Kartenbreite, damit die Stunden-Trefferflächen nicht schrumpfen.
+- „Niederschlagsrisiko jetzt“ auf der Aktuell-Seite nutzt dieselben Größen wie die übrigen Aktuell-Werte; die Info-Taste hat 44 × 44 px.
 - Werte, Zeitbezug, Wahrscheinlichkeiten, Quellen und Modellstand sind unverändert.
 - `tests/unit/short-term-workspace-consistency.test.ts` vergleicht die Skala direkt mit dem 7/14-Tage-Bereich.
 

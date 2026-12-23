@@ -29,4 +29,11 @@ describe('"Ab jetzt" shares the 7/14-day type and spacing scale',()=>{
   content.walkDecls('font-size',declaration=>{expect(declaration.value).toMatch(/^[\d.]+rem$/);expect(parseFloat(declaration.value)).toBeGreaterThanOrEqual(.75)});
   content.walkDecls('font-weight',declaration=>expect(['600','650']).toContain(declaration.value));
  });
+ it('uses the current-weather scale for the precipitation risk card',()=>{
+  const current=readFileSync(new URL('../../src/design-recoding/WeatherWorkspace.module.css',import.meta.url),'utf8'),card=readFileSync(new URL('../../src/design-recoding/CurrentNowcards.module.css',import.meta.url),'utf8');
+  const size=(source:string,selector:string)=>source.slice(source.indexOf(selector)).match(/font-size:([^;}]+)/)?.[1];
+  expect(size(card,'.heading > span > small {')).toBe(size(current,'& [data-mid-current-facts] small{'));
+  expect(size(card,'.heading > span > strong {')).toBe(size(current,':global(.current-utci-highlight)>strong{'));
+  expect(size(card,'.panel > em {')).toBe(size(current,'& [data-mid-current-trend-head] small{'));
+ });
 });

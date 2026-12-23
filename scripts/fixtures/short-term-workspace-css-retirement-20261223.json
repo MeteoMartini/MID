@@ -6,7 +6,7 @@
   {
    "file": "src/midC15TodayDensity.css",
    "beforeBlob": "b8a89a8aefaa0edaba0b587e4d8432a17378ca6f",
-   "afterBlob": "f60c97e73ca75bc78c5988ca54c2841840f70589",
+   "afterBlob": "aaa825479255069e5369b52e0f4128aa9f4310ff",
    "edits": [
     {
      "start": 1223,
@@ -14,9 +14,9 @@
      "previous": " }\n html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__head small{\n  font-size:7px!important;\n  letter-spacing:.08em!important;\n }\n html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__head b{\n  font-size:16px!important;\n  line-height:1.08!important;\n"
     },
     {
-     "start": 4023,
+     "start": 4022,
      "current": "",
-     "previous": "@media(prefers-reduced-motion:reduce){\n}\n"
+     "previous": "\n@media(prefers-reduced-motion:reduce){\n}\n"
     }
    ]
   },

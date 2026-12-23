@@ -15679,7 +15679,6 @@ html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__st
  }
 }
 
-
 /* MID C16 · reale iPhone-Korrektur für HEUTE.
    Ursache der sichtbaren Überdehnung: das 24-h-Profil behielt auf schmalen
    Viewports die Desktop-Y-Geometrie. ForecastCockpit reduziert diese Geometrie
