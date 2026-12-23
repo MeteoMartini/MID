@@ -29,7 +29,7 @@ for(const token of [
  "export const EVENT_CENTER_REFRESH_DONE_EVENT='mid:event-center-refresh-done'"
 ])assert.ok(eventCenter.includes(token),`Event-Center Refresh-Vertrag fehlt: ${token}`);
 for(const token of [
- 'className="secondary event-center-header-reload"',
+ '<button type="button" className="secondary" onClick={refresh}',
  'EVENT_CENTER_REFRESH_DONE_EVENT',
  'refreshAllEventWeather',
  'title="Gespeicherte Events jetzt mit den aktuellen Wetterdaten neu berechnen"'
@@ -63,9 +63,9 @@ assert.ok(water.includes("event.kind==='high'?'Flut':'Ebbe'"),'Gezeiten heißen 
 assert.ok(!/Hochpunkt|Tiefpunkt/.test(water),'Alte Gezeitenbegriffe sind noch sichtbar.');
 
 // IV – Event-PoP kompakt, Niederschlagsart statt Textpräfix.
-assert.ok(planner.includes('function EventSummaryPrecipitationIcon'),'Niederschlagsart-Symbol im Eventplaner fehlt.');
-for(const token of ['<Snowflake size={size}/>','<CloudLightning size={size}/>','<CloudRain size={size}/>'])assert.ok(planner.includes(token),`Event-Niederschlagssymbol fehlt: ${token}`);
-assert.ok(planner.includes('<small>Niederschlag</small><strong><span className="event-precip-detail-symbol"'),'Detail-PoP nutzt das Niederschlagssymbol nicht.');
+assert.ok((await import('node:fs')).readFileSync('src/EventSummaryValues.tsx','utf8').includes('function EventSummaryPrecipitationIcon'),'Niederschlagsart-Symbol im Eventplaner fehlt.');
+for(const token of ['<Snowflake size={size}/>','<CloudLightning size={size}/>','<CloudRain size={size}/>'])assert.ok((await import('node:fs')).readFileSync('src/EventSummaryValues.tsx','utf8').includes(token),`Event-Niederschlagssymbol fehlt: ${token}`);
+assert.ok(planner.includes('<EventSummaryPrecipitationIcon summary={plan.summary}/>{eventPrecipLabel(plan.summary)}'),'Detail-PoP nutzt das Niederschlagssymbol nicht.');
 assert.ok(!planner.includes('· Zeitraum {formatNumber(eventPrecipProbability(plan.summary))} %'),'Das zusätzliche Wort „Zeitraum“ darf nicht mehr sichtbar sein.');
 
 // V – nicht-dynamische Hyperlokal-Erklärung liegt hinter der appweiten Info-Komponente.

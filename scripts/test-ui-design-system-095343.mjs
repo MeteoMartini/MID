@@ -15,9 +15,9 @@ for(const token of ['var(--mid-radius-pill)','var(--mid-text-micro)','var(--mid-
 assert.ok(primitive.includes('export function MidDisclosure'),'Gemeinsames Disclosure-Primitiv fehlt.');
 assert.ok(primitive.includes('data-mid-ui="disclosure"'),'Disclosure-Primitiv besitzt keinen gemeinsamen UI-Vertrag.');
 assert.ok(app.includes('<MidDisclosure className="advanced-feature-group"'),'Erweiterte Einstellungen nutzen das gemeinsame Disclosure-Primitiv nicht.');
-assert.ok(eventPlanner.includes('<MidDisclosure className="event-detail-disclosure"'),'Event-Detailansicht nutzt das gemeinsame Disclosure-Primitiv nicht.');
-assert.ok(eventPlanner.includes('<MidDisclosure className="event-model-disclosure"'),'Event-Modellstand nutzt das gemeinsame Disclosure-Primitiv nicht.');
-assert.ok(eventPlanner.includes('<details className="event-center-card-disclosure">'),'Geschützte progressive Event-Kurzkarte wurde unzulässig strukturell ersetzt.');
+assert.ok(eventPlanner.includes('<PlanDisclosure')&&(await import('node:fs')).readFileSync('src/design-recoding/Planner.tsx','utf8').includes('<MidDisclosure className={`${s.disclosure} ${s.panel}`}'),'Event-Detailansicht nutzt das gemeinsame Disclosure-Primitiv nicht.');
+assert.ok(/<PlanDisclosure[^\n]*Daten & Modellstand/.test(eventPlanner),'Event-Modellstand nutzt das gemeinsame Disclosure-Primitiv nicht.');
+assert.ok(eventPlanner.includes('<MidDisclosure className={s.disclosure} summary='),'Geschützte progressive Event-Kurzkarte wurde unzulässig strukturell ersetzt.');
 for(const token of ['Designsystem','Semantische Statusfarben','Typografie-Tokens','Disclosure'])assert.ok(contract.includes(token),`UI-Vertrag schützt Designsystem-Aspekt nicht: ${token}`);
 const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw);
 assert.equal(pkg.version,baseline.releaseVersion);

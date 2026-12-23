@@ -22,6 +22,7 @@
  & :is(input,select){font:inherit;font-size:1rem}
  & > :is(input,select){padding:.5rem .75rem}
 }
+:global(:root[data-theme='dark']) .field :is(input,select){color-scheme:dark}
 .control{
  display:flex;
  align-items:center;
@@ -63,4 +64,3 @@
  & strong{font-size:.875rem;font-weight:650}
  & small{color:var(--muted);font-size:.75rem}
 }
-:global(.travel-constraints) > .grid{padding:.75rem}

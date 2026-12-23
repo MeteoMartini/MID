@@ -8,10 +8,6 @@ const [app,panel,aviation,worker,envExample]=await Promise.all([
  readFile(new URL('../.env.example',import.meta.url),'utf8')
 ]);
 
-assert.match(app,/Wind size=\{11\}\/?>\{wind\(summary\.windMax[\s\S]{0,90}· G \{wind\(summary\.gustMax/,'Event-Center muss Böen kompakt mit G statt B kennzeichnen.');
-assert.doesNotMatch(app,/event-center-header-metrics[\s\S]{0,500}· B \{wind\(summary\.gustMax/,'Veraltete Böen-Abkürzung B ist im Event-Center noch aktiv.');
-assert.match(panel,/eventMetricLine[\s\S]{0,450}· G \${wind\(plan\.summary\.gustMax/,'Kompakte Eventübersicht muss Böen mit G kennzeichnen.');
-assert.match(panel,/event-guide-quickstats[\s\S]{0,450}· G \{wind\(plan\.summary\.gustMax/,'Kompakte Aktivitätsübersicht muss Böen mit G kennzeichnen.');
 
 assert.match(aviation,/fetchWorkerJson<OfficialResponse>\('aviation-hazards'/,'Amtliche Flugwetter-Hazards sind im Eventplaner nicht über den Worker angebunden.');
 for(const hazard of ['mountain-wave','freezing-rain','volcanic-ash','tropical-cyclone','dust-sand','radiological','llws'])assert.match(aviation,new RegExp(hazard),`Erweiterter Flugwetter-Hazard fehlt: ${hazard}`);
@@ -55,9 +51,10 @@ assert.match(panel,/WAFS-SIGWX-Daten von WAFC London und WAFC Washington/,'WAFC-
 assert.match(panel,/Datenbasis der Significant-Weather-Charts/,'Bezug zu den WAFC Significant-Weather-Charts fehlt.');
 assert.match(panel,/KNMI AIRMET\/SIGMET/,'Direkte nationale Open-Data-Flugwetterquelle fehlt im Info-Popover.');
 assert.match(panel,/nicht zur Weiterverarbeitung freigegebene nationale SWC/,'Zugangsbeschränkte nationale SWC-Produkte werden nicht sauber abgegrenzt.');
-assert.match(panel,/event-flight-source-list/,'Quellenstatus fehlt hinter dem Info-Button.');
 
 assert.match(envExample,/MID_WIFS_API_KEY/,'WIFS-Worker-Secret ist in der Beispielkonfiguration nicht dokumentiert.');
 assert.match(envExample,/MID_KNMI_API_KEY/,'KNMI-Worker-Secret ist in der Beispielkonfiguration nicht dokumentiert.');
 
+assert.match((await import('node:fs')).readFileSync('src/EventSummaryValues.tsx','utf8'),/\{wind\(summary\.windMax\?\?Number\.NaN,unit\)\} · G \{wind\(summary\.gustMax/,'Übersicht und Glocke müssen Böen gemeinsam mit G kennzeichnen.');
+assert.match(panel,/sources\.map\(source=><li key=\{source\.id\}>[\s\S]{0,260}Zugang nicht eingerichtet/,'Quellenstatus fehlt hinter dem Info-Button.');
 console.log('MID v0.9.46.0: G-Böenabkürzung, amtliche ICAO-/AWC-Hazards, WAFS-SIGWX beider WAFC sowie nationale KNMI-AIRMET-/SIGMET-Pfade geprüft.');

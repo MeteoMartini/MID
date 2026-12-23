@@ -28,7 +28,7 @@ assert.match(panel,/refreshEventWeather\(currentSavedRecord\.id,\{reason:'detail
 assert.match(panel,/editingRecordIdRef=useRef\(editingRecordId\)/,'Aktives Event besitzt keinen stabilen Refresh-Ref');
 assert.match(panel,/if\(active\?\.plan\)setPlan\(current=>/,'Extern aktualisierte Eventdaten werden nicht in die geöffnete Detailansicht übernommen');
 assert.match(panel,/compareEventPlanFreshness\(active\.plan,current\)>=0/,'Die geöffnete Detailansicht schützt die Quellenfrische nicht gegen spätere alte Snapshots');
-assert.match(css,/:root\[data-theme=light\] \.event-plan-result/,'Helles Eventplaner-Design ist nicht explizit optimiert');
+assert.match((await import('node:fs')).readFileSync('src/design-recoding/Planner.module.css','utf8'),/var\(--mid-surface-base,var\(--surface\)\)/,'Eventplaner folgt dem Theme nicht über gemeinsame Flächenfarben');
 assert.match(css,/--event-danger:/,'Theme-adaptive Event-Signalfarben fehlen');
 assert.doesNotMatch(center,/Tendenz neu/,'Unprofessioneller alter Änderungsbadge ist noch aktiv');
 console.log('MID v0.9.43.0: Event-Center Mehrfachfavoriten, Theme-Optimierung, kompakte Texte, appweite Parameterformate und Flugwetter-Hazards geprüft.');

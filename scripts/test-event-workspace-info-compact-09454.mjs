@@ -20,7 +20,7 @@ assert.match(portal,/createPortal/,'Info-Inhalte werden nicht über ein Body-Por
 assert.match(portal,/document\.addEventListener\('pointerdown',dismiss,true\)/,'Außenklick-Dismiss fehlt.');
 assert.match(portal,/document\.addEventListener\('keydown',escape\)/,'Escape-Dismiss fehlt.');
 assert.match(portal,/window\.addEventListener\('scroll',schedule,scrollOptions\)/,'Popover wird beim Scrollen nicht neu positioniert.');
-assert.match(styles,/\.event-detail-disclosure/,'Progressive Detailansicht für Stundenverlauf/Daten fehlt.');
+assert.match(planner,/<PlanStrip label="Stündlicher Verlauf[\s\S]*<PlanDisclosure[^>]*>?[\s\S]*Daten & Modellstand/,'Progressive Detailansicht für Stundenverlauf/Daten fehlt.');
 assert.match(planner,/Wetterbedingte Hinweise und Maßnahmen/,'Wetterbedingte Hinweise sind nicht direkt in der Detailansicht priorisiert.');
 
 console.log('MID v0.9.45.4: kompakter Event-Ort, gestufter Workflow und appweite Portal-Info-Logik geprüft.');

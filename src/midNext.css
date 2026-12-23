@@ -23,7 +23,7 @@ html[data-mid-design='next'] .top.settings-header{
  background:color-mix(in srgb,var(--surface) 92%,transparent);
  box-shadow:0 8px 26px rgba(3,28,51,.05);
 }
-html[data-mid-design='next'] :is(.card,.forecast-cockpit,.event-center-shelf,.modern-map-focus-shell,.module-shell){
+html[data-mid-design='next'] :is(.card,.forecast-cockpit,.modern-map-focus-shell,.module-shell){
  border:1px solid var(--mid-next-soft-line);
  background:var(--mid-next-surface);
  box-shadow:var(--mid-next-shadow);
@@ -61,7 +61,7 @@ html[data-mid-design='next'] :is(.forecast-cockpit-tabs,.composite-view-tabs){
 }
 @media (min-width:700px){
  html[data-mid-design='next'] .dashboard-section-anchor{margin-bottom:var(--mid-next-gap)}
- html[data-mid-design='next'] :is(.card,.forecast-cockpit,.event-center-shelf,.modern-map-focus-shell,.module-shell){border-radius:var(--mid-next-radius)}
+ html[data-mid-design='next'] :is(.card,.forecast-cockpit,.modern-map-focus-shell,.module-shell){border-radius:var(--mid-next-radius)}
 }
 @media (min-width:1024px){
  html[data-mid-design='next'] .app{padding-inline:clamp(14px,2vw,34px)}

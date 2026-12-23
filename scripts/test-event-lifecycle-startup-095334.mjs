@@ -16,10 +16,10 @@ assert(eventCenter.includes("import {localIsoToEpoch} from './timeDisplay'"),'Ev
 assert(eventCenter.includes('export function eventCenterEndEpoch')&&eventCenter.includes('record.location.timezone'),'Event-Endzeit muss ortszeitzonengerecht sein.');
 assert(eventCenter.includes("return'expired'"),'Event-Lifecycle muss abgelaufenen Zustand liefern.');
 assert(eventCenter.includes('shiftedEventDate(record.date,1)'),'Über-Nacht-Events müssen die Endzeit auf den Folgetag verschieben.');
-assert(eventPanel.includes('event-center-card-pill expired')&&eventPanel.includes('Abgelaufen'),'Event-Center muss abgelaufene Events sichtbar kennzeichnen.');
-assert(eventPanel.includes('event-center-expired-delete')&&eventPanel.includes('Abgelaufenes Event entfernen'),'Abgelaufene Eventkarte braucht direkte Entfernen-Aktion.');
-assert(eventPanel.includes('event-expired-detail-badge')&&eventPanel.includes('Event entfernen'),'Auch die Detailansicht muss abgelaufene Events kennzeichnen und direkt entfernen können.');
-assert(app.includes('event-center-header-entry')&&app.includes('className="expired">Abgelaufen'),'Glocken-Popover muss abgelaufene Events kennzeichnen.');
+assert(eventPanel.includes('expired?<PlanTag>Abgelaufen</PlanTag>'),'Event-Center muss abgelaufene Events sichtbar kennzeichnen.');
+assert(eventPanel.includes('Abgelaufenes Event entfernen'),'Abgelaufene Eventkarte braucht direkte Entfernen-Aktion.');
+assert(eventPanel.includes('<PlanTag>Abgelaufen · historischer Wettercheck</PlanTag>')&&eventPanel.includes('Event entfernen'),'Auch die Detailansicht muss abgelaufene Events kennzeichnen und direkt entfernen können.');
+assert(app.includes('expired?<PlanTag>Abgelaufen</PlanTag>'),'Glocken-Popover muss abgelaufene Events kennzeichnen.');
 assert(app.includes('removeExpired')&&app.includes('<Trash2'),'Glocken-Popover braucht direkte Entfernen-Aktion.');
 assert(refresh.includes('eventCenterEndEpoch(record)>=now'),'Automatischer Event-Refresh darf abgelaufene Events nicht weiter aktualisieren.');
 assert(preload.includes("forecast(location.latitude,location.longitude")&&preload.includes("forceFresh:false"),'Splash-Vorladung muss kanonischen Forecastpfad/cachefreundlich nutzen.');
@@ -29,6 +29,5 @@ assert(main.includes('beginStartupDashboardPreload')&&main.includes('Promise.rac
 assert(html.includes(':root[data-theme=dark] #mid-boot-shell')&&html.includes('width:min(86vw,520px)'),'Splashscreen muss Theme und prominentes Gesamtlogo unterstützen.');
 assert(html.includes('./mid-logo-light-horizontal.png')&&html.includes('width="512" height="200"'),'Logo muss das horizontale Theme-Asset mit nichtquadratischer Bildbox verwenden.');
 assert(html.includes('mid-boot-stage')&&html.includes('Aktuelle Startdaten werden bereits im Hintergrund vorbereitet.'),'Splashscreen muss Vorladephase transparent kommunizieren.');
-assert(css.includes('.event-center-card.compact.expired')&&css.includes('.event-center-expired-delete'),'Abgelaufener Zustand muss kompakt gestylt sein.');
 assert(contract.includes('Browser-Zeitzone darf')&&contract.includes('bestehende MID-Datenzugriffe'),'Vertrag muss Zeitzone und kanonische Datenpfade festschreiben.');
 console.log('OK MID v0.9.53.34 event lifecycle + startup contract');

@@ -132,7 +132,7 @@
         "event-planner",
         "flight-meteorology"
       ],
-      "state": "type_scale_shared_head_tabs_fields_and_place_search_prepared_20261223_result_views_open",
+      "state": "shared_head_fields_result_overview_and_bell_prepared_20261223_flight_module_details_open",
       "dependsOn": [
         "R0",
         "R1"

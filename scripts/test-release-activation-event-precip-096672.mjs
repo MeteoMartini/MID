@@ -23,9 +23,8 @@ assert.ok(message.includes("case'SKIP_WAITING':case'MID_ACTIVATE_UPDATE':await p
 assert.ok(serviceWorker.includes("const validatedUpdate=meta.pending?.targetVersion===VERSION&&meta.mode==='updating'"));
 assert.ok(serviceWorker.includes('if(retryNewerRollback||validatedUpdate)await navigateClientsForUpdate()'));
 assert.ok(serviceWorker.includes('MID_RUNTIME_HEALTHY')&&serviceWorker.includes('previousCache'),'Gesundheits-/Rückfallvertrag fehlt.');
-const eventMetricLine=eventPanel.split('\n').filter(line=>line.startsWith('function eventMetricLine('));
-assert.equal(eventMetricLine.length,1,'Kompakte Eventzeile muss genau einmal definiert sein.');
-assert.match(eventMetricLine[0],/eventPrecipLabel\(plan\.summary\)[\s\S]*eventPrecipProbability\(plan\.summary\)[\s\S]*formatForecastAmount\(plan\.summary\.precipitationTotal\)[\s\S]*Wind/,'Kompakte Eventzeile enthält Niederschlagsart, Wahrscheinlichkeit, kanonische prognostizierte Mengenklasse in mm und Wind gemeinsam.');
+const eventValues=await read('src/EventSummaryValues.tsx');
+assert.match(eventValues,/precipitationTypeLabel\|\|'Niederschlag'[\s\S]*eventPrecipitationProbability\(summary\)[\s\S]*ForecastAmountValue value=\{summary\.precipitationTotal\}[\s\S]*wind\(summary\.windMax/,'Kompakte Eventzeile enthält Niederschlagsart, Wahrscheinlichkeit, kanonische Mengenklasse und Wind gemeinsam.');
 assert.ok(workerSource.includes(`const WORKER_VERSION='${pkg.version}'`));
 assert.ok(changelog.includes('## 0.9.67.2'));
 assert.ok(implementation.includes('wartender Service Worker')&&implementation.includes('Niederschlagsmenge in mm'));

@@ -1,3 +1,4 @@
+import {plannerStyles as s} from './design-recoding/Planner'
 import type {EventPlan,EventStatus} from './eventCenter'
 
 export type EventFeasibilityTone=EventStatus|'unknown'
@@ -10,7 +11,7 @@ export function eventFeasibilityAssessment(plan:EventPlan|null|undefined){
  return{tone,label:'Noch nicht bewertet',detail:'Für dieses Event liegt noch keine Wetteranalyse vor.'}
 }
 
-export function EventFeasibilityDot({plan,className=''}:{plan:EventPlan|null|undefined;className?:string}){
+export function EventFeasibilityDot({plan}:{plan:EventPlan|null|undefined}){
  const assessment=eventFeasibilityAssessment(plan)
- return <span className={`event-feasibility-dot ${assessment.tone}${className?` ${className}`:''}`} role="img" aria-label={`Wetterbewertung: ${assessment.label}`} title={`${assessment.label} · ${assessment.detail}`}/>
+ return <span className={s.dot} data-tone={assessment.tone} role="img" aria-label={`Wetterbewertung: ${assessment.label}`} title={`${assessment.label} · ${assessment.detail}`}/>
 }

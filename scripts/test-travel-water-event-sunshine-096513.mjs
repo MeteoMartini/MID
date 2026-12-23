@@ -17,11 +17,10 @@ assert.ok(panel.includes('Wassertemperatur')&&panel.includes('NOAA-OISST-Mittel 
 
 assert.ok(eventPanel.includes("import {sunshineHoursLabel,sunshineMinutesLabel} from './sunshineDuration'"),'Sunshine-Formatter für Ereignis-/Stundenvertrag fehlen.');
 assert.ok(eventPanel.includes('function eventSunshineLabel(seconds:number|null|undefined){return sunshineHoursLabel(seconds)}'),'Mehrstündige Eventsumme wird nicht in Stunden dargestellt.');
-const metricStart=eventPanel.indexOf('function eventMetricLine('),metricEnd=eventPanel.indexOf('\n\nexport default function EventPlannerPanel',metricStart),metric=eventPanel.slice(metricStart,metricEnd);
-assert.ok(metricStart>=0&&metricEnd>metricStart,'Kompakte Eventmetrik nicht gefunden.');
-assert.ok(!metric.includes('eventSunshineLabel')&&!metric.includes('☀'),'Sonnenscheindauer wurde entgegen dem kompakten Event-Center-Vertrag in die Übersichtszeile aufgenommen.');
+const metric=await readFile('src/EventSummaryValues.tsx','utf8');
+assert.ok(!/[sS]unshine|☀/.test(metric),'Sonnenscheindauer wurde entgegen dem kompakten Event-Center-Vertrag in die Übersichtszeile aufgenommen.');
 assert.ok(eventPanel.includes('sunshineMinutesLabel(point.sunshineDuration,point.durationMinutes??60)'),'Stündlicher Eventverlauf muss Sonnenscheindauer weiterhin in Minuten zeigen.');
-assert.ok(eventPanel.includes('UVI {formatUvi(plan.summary.uvMax??Number.NaN)} · Sonnenschein {eventSunshineLabel(plan.summary.sunshineDurationTotal)}'),'Mehrstündige Eventdetails müssen die aggregierte Sonnenscheindauer ohne Legacy-Emoji behalten.');
+assert.ok(eventPanel.includes('value:eventSunshineLabel(plan.summary.sunshineDurationTotal)'),'Mehrstündige Eventdetails müssen die aggregierte Sonnenscheindauer ohne Legacy-Emoji behalten.');
 
 const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw),test='scripts/test-travel-water-event-sunshine-096513.mjs';
 assert.equal(baseline.releaseVersion,pkg.version,'Baseline-Version nicht synchron.');
