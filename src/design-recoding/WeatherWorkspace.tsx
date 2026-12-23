@@ -10,7 +10,7 @@ type Props=Omit<ComponentPropsWithoutRef<'section'>,'title'>&{
  headingClassName?:string;
  headingLevel?:2|3;
  view?:string;
- layout?:'standard'|'current'|'metrics';
+ layout?:'standard'|'current'|'metrics'|'shortTerm';
 };
 
 /** Shared presentation only. Consumers retain their data, warning and lifecycle authority. */

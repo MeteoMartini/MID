@@ -48,4 +48,6 @@ const responsiveCss=read('src/midC18AuditFollowup.css');
 assert(responsiveCss.includes('@media(max-width:430px)')&&responsiveCss.includes('.settings-titlebar .settings-section-direct{order:3;flex:0 0 100%'));
 console.log('DA19-03/08/15 · renderer truth, original model coverage, accessible settings selector: passed');
 
-assert(app.includes('className="current-nowcard-timebasis" style=')&&app.includes('overflowWrap:"anywhere"'),'near-term PoP reference interval must wrap without altering canonical CSS cascade');
+// The near-term interval moved from inline styles to the Current CSS module.
+// The existing Current browser consumer checks its actual text, wrapping,
+// clipping and bounds in every profile, including enlarged text.
