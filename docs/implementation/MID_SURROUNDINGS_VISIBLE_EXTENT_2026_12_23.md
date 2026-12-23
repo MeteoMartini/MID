@@ -10,6 +10,8 @@
 - Nach Drehung oder Größenänderung wird die Karte neu eingepasst und erst nach 160 ms Ruhe neu angefragt.
 - Kamera, Ortsauswahl, Temperaturen, Zeiten, „Karte öffnen“ und Wolkenansicht bleiben unverändert.
 
-**Grenzen:** Das Phasenraster reicht nur ±0,95° × ±0,65° um den Ort. Echos außerhalb erscheinen mit eingeschalteter Niederschlagsart als „Phase offen“, nicht als geratene Art. Flächen außerhalb der Radarabdeckung bleiben transparent; eine sichtbare NoData-Kennzeichnung ist nicht Teil dieses Pakets. Originalpixel der Anbieter und physische Geräte sind hier nicht geprüft.
+**Grenzen:** Das Phasenraster reicht nur ±0,95° × ±0,65° um den Ort. Echos außerhalb erscheinen mit eingeschalteter Niederschlagsart als „Phase offen“, nicht als geratene Art. DWD-Radar zeichnet die Grenze seiner Abdeckung selbst ins Bild (grau mit Randlinie). Bei OPERA bleiben Flächen ohne Daten transparent; eine Kennzeichnung dafür ist nicht Teil dieses Pakets. Safari/WebKit und physische Geräte sind nicht geprüft.
+
+**Originalbilder, 23.12.2026, Tablet-Anfrage 595 × 220 px in EPSG:3857, direkt beim Anbieter:** DWD `Radar_rv_product_1x1km_ger` 14:10 UTC, EUMETSAT `mtg_fd:rgb_geocolour` 13:50 UTC und DWD `Satellite_meteosat_1km_euat_rgb_day_hrv_and_night_ir108_3h` 12:00 UTC liefern jeweils ein vollständiges Bild. Geprüft per Sichtkontrolle, nicht über den MID-Proxy.
 
 Vorarbeit: #937. Übernommen wurde das Ziel, nicht der Codebestand.
