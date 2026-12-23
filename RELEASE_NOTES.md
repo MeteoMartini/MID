@@ -1,3 +1,8 @@
+# MID v0.9.85.662
+
+- Gemessener Niederschlag in der Nähe fließt jetzt in voller Höhe in die lokale Kurzfristprognose ein.
+- Regen, den nur das Modell zeigt, gilt nicht mehr als Messung.
+
 # MID v0.9.85.661
 
 - „Ab jetzt“ nutzt dieselben Schriftgrößen, Abstände und denselben Kopf wie die 7- und 14-Tage-Ansicht. Kleine Texte sind besser lesbar.
