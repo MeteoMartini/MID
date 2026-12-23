@@ -62,7 +62,9 @@ test('all collection, inventory, byte verifier and double-read gates remain mech
   .replace('validateRunPR(r,snapshot,now,r===nativeAttempt?run:null)','validateRunPR(r,snapshot,now)');
  assert.equal(ownerAlgorithm,oldAlgorithm);
  const prefix=s=>s.slice(s.indexOf('const REPO='),s.indexOf('function validateRunPR(')).replaceAll('MID_RECOVERY_NATIVE_AB_','MID_PREMERGE_AB_').trim();
- assert.equal(prefix(owner.replace('export function validateRecoveryABRunPR(','function validateRunPR(')),prefix(original));
+ // The one reviewed prefix difference: the operational claude/* zone, already admitted by promoted Main since .660.
+ const zone='/^(codex|chatgpt|claude)\\/';assert.equal(owner.split(zone).length,2);
+ assert.equal(prefix(owner.replace(zone,'/^(codex|chatgpt)\\/').replace('export function validateRecoveryABRunPR(','function validateRunPR(')),prefix(original));
 });
 test('owner diagnostic emits only fixed validator codes; unknown suffixes remain redacted',()=>{
  assert.equal(nativeRecoveryDiagnostic('full_ab_evidence',new Error('MID_RECOVERY_NATIVE_AB')).reason,'MID_RECOVERY_NATIVE_AB');

@@ -429,3 +429,55 @@ test('.656 new Source reservation keeps version655 and actual failed-Main epoch,
  const f=mapBudget656Fixture(),calls=[];const load=async()=>({import:async()=>({githubClaimTransport:()=>({}),acquireAtomicClaim:async p=>{calls.push(p);return {acquired:true};}})});
  await reserveNativeSource(null,f.m,{runId:300},'fixture-token',{load});assert.equal(calls.length,1);assert.equal(calls[0].scope.version,'0.9.85.655');assert.equal(calls[0].scope.pr,1308);assert.equal(calls[0].scope.epochSha,f.p.baseSha);assert.equal(calls[0].scope.headSha,f.p.headSha);assert.equal(calls[0].owner,'native-recovery-source:300:1');
 });
+
+import {verifyDispatchHold662Log} from './worker-context.mjs';
+import * as rootContext from './worker-context.mjs';
+import {recoveryPrReady} from './controller.mjs';
+const hold662Log='2026-12-23T14:32:27.7066739Z MID_NATIVE_DISPATCH_CLAIM_HOLD\n2026-12-23T14:32:27.7125862Z ##[error]Process completed with exit code 1.\n';
+function dispatchHold662Fixture(){
+ const p=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url))).dispatchHold662;
+ const m={operation:'recover',pr:p.pr,baseSha:p.baseSha,headSha:p.headSha,sourceRunId:999,failedBotRunId:51356698382};
+ const pr={number:p.pr,state:'open',merged:false,draft:false,mergeable:true,merge_commit_sha:synthetic,changed_files:p.files.length,head:{sha:p.headSha,ref:'claude/v0.9.85.662-installer-dispatch-recovery',repo:own},base:{sha:p.baseSha,ref:'main',repo:own}};
+ return {p,m,pr,files:p.files.map(f=>({filename:f.path,sha:f.sha,status:'modified'}))};
+}
+test('.662 owner admission binds exact head, tree and twelve blobs; historical profiles are retained',()=>{
+ const f=dispatchHold662Fixture();assert.equal(f.p.files.length,12);assert.equal(f.p.files.some(x=>/^(?:src|\.github|ci)\//.test(x.path)),false);
+ assert.equal(nativeIncident(f.m,f.p.stableSha),true);assert.equal(nativeIncident({...f.m,pr:f.p.pr+1},f.p.stableSha),false);assert.equal(nativeIncident(f.m,f.p.baseSha),false);
+ assert.doesNotThrow(()=>validateNativeCandidatePins(f.m,f.pr,f.files));
+ for(const p of [null,{...f.p,headSha:head},{...f.p,treeSha:'bad'},{...f.p,files:f.p.files.slice(1)}])assert.throws(()=>validateNativeCandidatePins(f.m,f.pr,f.files,p));
+ for(const patch of [{draft:true},{changed_files:11},{head:{...f.pr.head,sha:head}},{head:{...f.pr.head,ref:'claude/other'}},{base:{...f.pr.base,sha:stable}}])assert.throws(()=>validateNativeCandidatePins(f.m,{...f.pr,...patch},f.files));
+ assert.throws(()=>validateNativeCandidatePins(f.m,f.pr,[{...f.files[0],sha:head},...f.files.slice(1)]));
+ const records=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url)));
+ for(const k of ['mapBudget656','inventory649','inventory634','inventory623','browserPredeploy'])assert.ok(records[k]);
+});
+test('.662 binds the failed publisher without inventing an Installer; other incidents still need a successful publisher',()=>{
+ const f=dispatchHold662Fixture();
+ const run={id:51356698382,run_attempt:1,path:'.github/workflows/agent-source-release.yml',head_sha:f.p.stableSha,head_branch:'main',event:'workflow_run',status:'completed',conclusion:'failure',repository:own,head_repository:own};
+ const r=verifyWorkerIncidentPublisher(f.m,run);assert.equal(r.failedInstallerRunId,null);assert.equal(r.writeAuthorized,false);
+ for(const patch of [{run_attempt:2},{conclusion:'success'},{head_sha:f.p.baseSha},{id:1}])assert.throws(()=>verifyWorkerIncidentPublisher(f.m,{...run,...patch}));
+ assert.throws(()=>verifyWorkerIncidentPublisher({...f.m,sourceRunId:51353336133},run));
+ const old=mapBudget656Fixture();assert.throws(()=>verifyWorkerIncidentPublisher(old.m,{...run,id:50875727527,head_sha:old.p.stableSha}));
+ assert.equal(rootContext.workerSourceWorkflowBlob(f.m,f.m.headSha),'7ec802f28732a0d671b69469e630298d681f1d83');
+ assert.equal(rootContext.workerSourceWorkflowBlob(old.m,old.m.headSha),'4db8d3c6c5ef96fa99390c7a94a55d2345f150f3');
+});
+test('.662 admits the operational claude zone but no other or unversioned branch',()=>{
+ const f=dispatchHold662Fixture();assert.equal(recoveryPrReady(f.pr,f.m),true);
+ for(const ref of ['claude/other','replit/v0.9.85.662-x','feature/v0.9.85.662-x','claude/v0.9.85.662-x/y'])assert.throws(()=>recoveryPrReady({...f.pr,head:{...f.pr.head,ref}},f.m),/PR_BRANCH/);
+});
+test('.662 original hold line is exact, unique and stops everything else when absent',async()=>{
+ assert.deepEqual(verifyDispatchHold662Log(hold662Log),{originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false});
+ for(const log of [null,'','wrong',hold662Log+hold662Log,hold662Log.replace('CLAIM_HOLD','POST_UNKNOWN'),'x'.repeat(4*1024*1024)+hold662Log])assert.throws(()=>verifyDispatchHold662Log(log),/DISPATCH_HOLD_LOG/);
+ const f=dispatchHold662Fixture();let reads=0,loads=0;const api=async()=>{reads++;throw Error('must not read');};api.readBotLog=async id=>{assert.equal(id,158666006778);return 'other';};
+ await assert.rejects(nativeRecoveryPlan(api,f.m,{rootSha:head},f.pr,{sha:synthetic,tree:{sha:f.p.treeSha}},{load:async()=>{loads++;}}),/DISPATCH_HOLD_LOG/);assert.equal(reads,0);assert.equal(loads,0);
+});
+test('.662 reservation and dispatch use the new PR and the original Source as typed predecessor',async()=>{
+ const f=dispatchHold662Fixture(),claims=[],sent=[];
+ const load=async()=>({dir:'/tmp/fixture',git:()=>'',run:()=>JSON.stringify({sourceInventorySha256:'a'.repeat(64),sourcePaths:1}),import:async()=>({githubClaimTransport:()=>({}),acquireAtomicClaim:async p=>{claims.push(p);return {acquired:true};},dispatchNativeInstallerOnce:async p=>{sent.push(p);return {runId:7};}})});
+ await reserveNativeSource(null,f.m,{runId:300},'fixture-token',{load});
+ assert.equal(claims[0].scope.version,'0.9.85.661');assert.equal(claims[0].scope.pr,f.p.pr);assert.equal(claims[0].scope.epochSha,f.p.baseSha);assert.equal(claims[0].owner,'native-recovery-source:300:1');
+ const merge='9'.repeat(40);
+ const api=async(method,path)=>{assert.equal(method,'GET');return {status:200,data:path.endsWith('/runs/999')?{id:999,head_sha:f.m.headSha,status:'completed',conclusion:'success',run_attempt:1}:{parents:[{sha:f.m.baseSha}],tree:{sha:f.p.treeSha}}};};
+ await rootContext.dispatchNativeRecovery(api,f.m,{runId:300,rootSha:head},merge,'fixture-token',{load,expectedSourceAttempt:1});
+ const i=sent[0].identity;assert.equal(sent.length,1);assert.equal(sent[0].branch,'claude/v0.9.85.662-installer-dispatch-recovery');assert.equal(i.version,'0.9.85.662');
+ assert.deepEqual(i.transport.recovery,{stableSha:f.p.stableSha,predecessorRunId:51353336133,rootRunId:300,rootSha:head,failedBotRunId:51356698382});
+});
