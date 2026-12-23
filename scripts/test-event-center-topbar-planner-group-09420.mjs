@@ -61,7 +61,7 @@ for(const missing of [null,undefined,'',false,NaN,Infinity])assert.equal(eventCe
 assert.equal(eventCenterMetricWithUnit(0,' %'),'0 %','Real zero percent must remain valid');
 assert.equal(eventCenterMetricWithUnit(0,' mm',1),'0.0 mm','Real zero precipitation amount must remain valid');
 assert.equal(eventCenterMetricWithUnit(18,' °C'),'18 °C');
-for(const token of ["eventCenterMetricWithUnit(summary.temperatureAvg,' °C')","eventCenterMetricWithUnit(probability,' %')","ForecastAmountValue value={summary.precipitationTotal}"])assert.ok(app.includes(token),'Event header must use unit-safe formatter in all visible fields: '+token);
+for(const token of ["eventCenterMetricWithUnit(summary.temperatureAvg,' °C')","eventCenterMetricWithUnit(probability,' %')","ForecastWindowAmount value={summary.precipitationTotal} range={summary.precipitationRange}"])assert.ok(app.includes(token),'Event header must use unit-safe formatter in all visible fields: '+token);
 
 const water=normalizeWaterConfig({enabled:true,maxWaveHeight:null,maxGustKt:'',minWaterTemperature:false});
 assert.equal(water.maxWaveHeight,1.5,'Missing persisted wave threshold uses default, never minimum');
