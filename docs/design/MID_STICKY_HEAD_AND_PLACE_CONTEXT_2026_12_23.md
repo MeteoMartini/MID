@@ -25,4 +25,4 @@ Stand 23.12.2026. Folgepaket zu #1329, darauf gestapelt. Keine Fachlogik, Schwel
 
 ## Prüfung
 
-`scripts/verify-context-bar-browser.mjs`: 40 Fälle (320 bis 1440 px, hoch und quer, hell und dunkel, beide Designs, mit und ohne Statusleisten-Bereich). Die CI führt sie über `test-modern-forecast-horizon-viewport` aus. Echte Geräte, VoiceOver, WidgetKit und native Builds sind nicht geprüft.
+`scripts/verify-context-bar-browser.mjs`: 40 Fälle (320 bis 1440 px, hoch und quer, hell und dunkel, beide Designs, mit und ohne Statusleisten-Bereich). Der volle CI-Lauf führt sie über `test-modern-forecast-horizon-viewport` aus. Der Draft-Lauf setzt `GITHUB_ACTIONS=false` und prüft dort nur den Quelltext; die 40 Fälle sind bisher lokal belegt. Echte Geräte, VoiceOver, WidgetKit und native Builds sind nicht geprüft.
