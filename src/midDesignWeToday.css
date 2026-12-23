@@ -251,7 +251,7 @@ html:root .forecast-cockpit .cockpit-weather-profile[data-mid-we-today='true'] .
  html:root .forecast-cockpit .cockpit-weather-profile[data-mid-we-today='true'] .mid-we-label-short{display:inline}
 }
 
-@media(max-width:359px){html:root .forecast-cockpit .cockpit-weather-profile[data-mid-we-today='true']>.cockpit-meteogram-pro__head>.cockpit-weather-profile__toolbar{flex-wrap:wrap!important}}
+@media(max-width:479px){html:root .forecast-cockpit .cockpit-weather-profile[data-mid-we-today='true']>.cockpit-meteogram-pro__head>.cockpit-weather-profile__toolbar{flex-wrap:wrap!important}}
 
 /* Design-WE 1.2 · Functional chart focus repair.
    The shared path factory sets SVG opacity inline; the previous unqualified
