@@ -1,3 +1,10 @@
+# MID v0.9.85.661
+
+- „Ab jetzt“ nutzt dieselben Schriftgrößen, Abstände und denselben Kopf wie die 7- und 14-Tage-Ansicht. Kleine Texte sind besser lesbar.
+- Die nächsten 90 Minuten passen auf dem Smartphone vollständig ins Bild.
+- „Weitere Stunden“ ist jetzt eine übersichtliche Liste. Zuerst erscheinen sechs Stunden, der Rest über „mehr anzeigen“.
+- Die 14-Tage-Zusammenfassung nennt Datenlücken und eine schwache Datenbasis, statt pauschal hohe Prognosekonfidenz anzugeben.
+
 # MID v0.9.85.660
 
 - Enden Niederschlagsphasen erst am Folgetag, steht das jetzt dabei, zum Beispiel „ab 15:00 bis mindestens morgen 11:00 Uhr“.

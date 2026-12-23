@@ -1,3 +1,12 @@
+## MID v0.9.85.661 · 2026-12-23 · „Ab jetzt“ im einheitlichen Design
+
+- Design-Block R3 (#1277): gemeinsames Modul ShortTermWorkspace.module.css; abgelöste Regeln sind entfernt statt überlagert. Initiales CSS 1.749.894 auf 1.734.324 Byte roh.
+- Aktuell: „Niederschlagsrisiko jetzt“ auf der Skala der übrigen Aktuell-Werte.
+- P1 aus #1147: modelAgreementSummary behauptet bei Lücken, Ensemblerand oder schwacher Datenbasis keine durchgehende Konfidenz. Berechnung und Schwellen unverändert.
+- Fünf Regressionen prüfen dieselbe Absicht am neuen Stylemodul; neue Tests vergleichen die Skala mit dem 7/14-Tage-Bereich und decken die 14-Tage-Zusammenfassung ab.
+- 24-h-Diagramm: Die Auswahlknöpfe brechen auf schmalen Geräten um, statt abgeschnitten zu scrollen. Source 51341673978/1 fand das bei 320 px mit breiterer Ersatzschrift. Die Browserprüfung deckt es jetzt schriftunabhängig über Zeichenabstand nach WCAG 1.4.12 ab.
+- Offen bleiben die kleinen Beschriftungen im 24-h-Diagramm. Keine Änderung an Workflows, Abhängigkeiten, Datenautoritäten oder Budgets.
+
 ## MID v0.9.85.660 · 2026-12-23 · Niederschlagsphasen nennen ihren Tag
 
 - clockWithDayLabel in src/timeDisplay.ts ergänzt „morgen“ oder den Wochentag nach dem Kalendertag der angezeigten Zeitzone; verwendet für alle sieben Zeitangaben des Kurzfrist-Niederschlagstexts.
