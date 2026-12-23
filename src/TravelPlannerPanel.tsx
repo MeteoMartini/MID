@@ -8,6 +8,7 @@ import {addDays,bestTravelWindows,dateRange,daysBetween,fetchTravelClimatology,f
 import {loadTravelForecastFusion} from './travelForecastFusion';
 import {isNativeDailyForecastSource} from './travelForecastPeriodEvidence';
 import {TRAVEL_CENTER_UPDATED_EVENT,buildTravelCenterId,deleteTravelCenterRecord,markTravelCenterOpened,readTravelCenterRecords,upsertTravelCenterRecord,type TravelAnalysisSnapshot,type TravelCenterRecord} from './travelCenter';
+import {ModuleHead,ModuleTabs} from './design-recoding/ModuleHead';
 
 type Props={initialLocation:Location;advancedMode:boolean;unit:WindUnit};
 type PlannerMode='fixed'|'flexible';
@@ -100,13 +101,13 @@ export default function TravelPlannerPanel({initialLocation,advancedMode,unit}:P
  function startNewTrip(){setSelectedTripId(null);setAnalysis(null);setWaterInfo(null);setWaterError('');setError('');setWorkspaceView('editor')}
  const selectedTrip=selectedTripId?savedTrips.find(item=>item.id===selectedTripId)??null:null;
  return <section className="travel-planner">
-  <header className="travel-head forecast-entry-head forecast-entry-head-travel"><div><span>REISEPLANUNG</span><h3 className="sr-only">Reisewetter & Reiseplaner</h3><p>Geplante Reisen festpinnen, meteorologische Eckdaten vergleichen und bei Bedarf vollständig auswerten.</p></div><span className="travel-climate-badge">Prognose · Witterung · Klima</span></header>
+  <ModuleHead title="Reisewetter & Reiseplaner" titleHidden description="Geplante Reisen festpinnen, meteorologische Eckdaten vergleichen und bei Bedarf vollständig auswerten." aside="Prognose · Witterung · Klima"/>
 
-  <nav className="travel-center-nav" aria-label="Reise-Center">
-   <button type="button" className={workspaceView==='overview'?'active':''} onClick={()=>setWorkspaceView(savedTrips.length?'overview':'editor')}><span>Übersicht</span><small>{savedTrips.length} festgepinnt</small></button>
-   <button type="button" className={workspaceView==='editor'?'active':''} onClick={()=>setWorkspaceView('editor')}><span>Planung</span><small>Reise anlegen oder ändern</small></button>
-   <button type="button" className={workspaceView==='detail'?'active':''} disabled={!analysis||!active} onClick={()=>analysis&&active&&setWorkspaceView('detail')}><span>Details</span><small>Komplette Auswertung</small></button>
-  </nav>
+  <ModuleTabs label="Reise-Center" active={workspaceView} items={[
+   {id:'overview',label:'Übersicht',detail:`${savedTrips.length} festgepinnt`,onSelect:()=>setWorkspaceView(savedTrips.length?'overview':'editor')},
+   {id:'editor',label:'Planung',detail:'Anlegen, ändern',onSelect:()=>setWorkspaceView('editor')},
+   {id:'detail',label:'Details',detail:'Auswertung',disabled:!analysis||!active,onSelect:()=>{if(analysis&&active)setWorkspaceView('detail')}}
+  ]}/>
 
   {workspaceView==='overview'&&<section className="travel-center-overview">
    <header><div><span>REISE-CENTER</span><h4>Festgepinnte Reisen</h4><small>Die Karten zeigen die meteorologischen Eckdaten der letzten Auswertung. „Details“ öffnet den vollständigen Reiseüberblick.</small></div><button type="button" className="primary" onClick={startNewTrip}><CalendarRange size={15}/> Neue Reise</button></header>

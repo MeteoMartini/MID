@@ -8,6 +8,7 @@ import {AppPortalPopover} from './AppPortalPopover';
 import {formatDecimalFixed} from './format';
 import {HorizonSignalChart,useSignalChartWidth,type SignalSeries} from './HorizonSignalChart';
 import type {Location,WindUnit} from './weather';
+import {ModuleHead} from './design-recoding/ModuleHead';
 
 type RawMetricKey='temperature_max'|'temperature_min'|'precipitation'|'pressure'|'cloud'|'wind';
 type ViewMetric='temperature'|'precipitation'|'pressure'|'cloud'|'wind';
@@ -798,17 +799,16 @@ export default function SubseasonalTrendPanel({location,windUnit='kn'}:{location
   const cacheLabel=data?.cacheStatus==='fresh-cache'?`Cache · ${data.cacheAgeMinutes} min`:data?.cacheStatus==='stale-cache'?`Fallback-Cache · ${data.cacheAgeMinutes} min`:data?.cacheStatus==='mixed-stale'?`teilweise Cache · ${data.cacheAgeMinutes} min`:'';
 
   return <section className={`section-panel long-range-panel subseasonal-trend ${def.colorClass}`}>
-    <header className="section-head long-range-head subseasonal-head">
-      <div>
-        <h3>Wochenentwicklung</h3>
-        {selectedWeeks.length?<p className="subseasonal-date-range">{formatDate(selectedWeeks[0].startDate)}{selectedWeeks[0].startDate.slice(0,4)} – {formatDate(selectedWeeks[selectedWeeks.length-1].endDate)}{selectedWeeks[selectedWeeks.length-1].endDate.slice(0,4)}</p>:null}
-        {data?<small className="long-range-cache-state">Datenabruf {formatDateTime(data.fetchedAt)} UTC{cacheLabel?` · ${cacheLabel}`:''}</small>:null}
-      </div>
-      <div className="long-range-head-actions">
+    <ModuleHead
+      title="Wochenentwicklung"
+      level={4}
+      description={selectedWeeks.length?`${formatDate(selectedWeeks[0].startDate)}${selectedWeeks[0].startDate.slice(0,4)} – ${formatDate(selectedWeeks[selectedWeeks.length-1].endDate)}${selectedWeeks[selectedWeeks.length-1].endDate.slice(0,4)}`:null}
+      note={data?`Datenabruf ${formatDateTime(data.fetchedAt)} UTC${cacheLabel?` · ${cacheLabel}`:''}`:null}
+      actions={<>
         <button type="button" onClick={()=>load(true)} aria-label="Witterungstrend aktualisieren" disabled={refreshing}>{refreshing?<RefreshCw size={18} className="spin"/>:<RefreshCw size={18}/>}</button>
         <button type="button" onClick={()=>setInfoOpen(open=>!open)} aria-expanded={infoOpen} aria-controls="subseasonal-method-details" aria-label="Methodik und Quellen anzeigen"><Info size={18}/></button>
-      </div>
-    </header>
+      </>}
+    />
 
     {loading?<p className="section-status">Witterungstrend wird geladen…</p>:null}
     {!loading&&error?<p className="section-status error">{error}</p>:null}
@@ -819,7 +819,7 @@ export default function SubseasonalTrendPanel({location,windUnit='kn'}:{location
         <div className="long-range-model-selector subseasonal-model-selector">
           <button type="button" className={activeView==='combined'?'active':''} onClick={()=>setView('combined')}>
             <b>Multi-Modell</b>
-            <small>{models.length} unabhängige Familien</small>
+            <small>{models.length} Familien</small>
           </button>
           {models.map(model=><button key={model.id} type="button" className={activeView===model.id?'active':''} onClick={()=>setView(model.id)}>
             <b>{model.family}</b>

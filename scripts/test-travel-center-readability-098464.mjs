@@ -13,8 +13,6 @@ assert.ok(start>=0&&end>start,'Reise-Center-CSS-Bereich fehlt.');
 const travel=styles.slice(start,end);
 
 for(const token of [
- '.travel-center-nav span{font-size:.75rem',
- '.travel-center-nav small{overflow:hidden;color:var(--muted);font-size:.75rem',
  '.travel-center-quick-metrics b{overflow:hidden;font-size:.75rem',
  '.travel-center-quick-metrics small{overflow:hidden;color:var(--muted);font-size:.75rem',
  '.travel-center-source small{color:#42bff5;font-size:.75rem',
@@ -23,7 +21,7 @@ for(const token of [
  '.travel-source-status-grid small{color:var(--muted);font-size:.75rem'
 ])assert.ok(travel.includes(token),`Reise-Center-Lesbarkeit fehlt: ${token}`);
 
-assert.ok(travel.includes('.travel-center-nav button{display:grid;gap:2px;min-width:0;min-height:36px'),'Reise-Center-Navigation benötigt mindestens 36 px Bedienhöhe.');
+assert.match(readFileSync('src/design-recoding/ModuleHead.module.css','utf8'),/\.tabs\{[\s\S]*min-height:44px/,'Bereichsreiter benötigen 44 px Bedienhöhe.');
 assert.ok(travel.includes('.travel-center-unpin{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:36px;height:36px'),'Pin-Schaltfläche darf nicht auf historische 29 px zurückfallen.');
 assert.ok(travel.includes('.travel-source-details>summary{display:flex;align-items:center;justify-content:space-between;gap:9px;min-height:40px'),'Quellendetails benötigen eine touchfreundliche Summary-Höhe.');
 assert.ok(travel.includes('@media(pointer:coarse){.travel-center-unpin{width:40px;height:40px}'),'Touchgeräte benötigen eine vergrößerte Pin-Trefferfläche.');

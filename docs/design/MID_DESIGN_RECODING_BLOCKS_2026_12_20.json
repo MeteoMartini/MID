@@ -91,7 +91,7 @@
         "warnings",
         "extreme-outlook"
       ],
-      "state": "type_scale_official_card_and_outlook_frame_prepared_20261223_shared_warning_card_component_open",
+      "state": "type_scale_outlook_frame_and_shared_warning_card_prepared_20261223",
       "dependsOn": [
         "R0",
         "R1"
@@ -104,7 +104,7 @@
         "long-range",
         "climate"
       ],
-      "state": "type_scale_month_picker_and_phone_chart_prepared_20261223_single_period_renderer_open",
+      "state": "type_scale_month_picker_phone_chart_and_shared_module_head_prepared_20261223_single_period_renderer_open",
       "dependsOn": [
         "R0",
         "R1"
@@ -118,7 +118,7 @@
         "mountain",
         "water"
       ],
-      "state": "type_scale_and_value_hierarchy_prepared_20261223_shared_profile_primitives_open",
+      "state": "type_scale_value_hierarchy_readable_mountain_temperatures_and_ventilation_head_prepared_20261223_shared_profile_primitives_open",
       "dependsOn": [
         "R0",
         "R1"
@@ -132,7 +132,7 @@
         "event-planner",
         "flight-meteorology"
       ],
-      "state": "type_scale_inputs_and_date_grid_prepared_20261223_shared_input_components_open",
+      "state": "type_scale_inputs_date_grid_shared_head_and_section_tabs_prepared_20261223_shared_input_components_open",
       "dependsOn": [
         "R0",
         "R1"
@@ -144,7 +144,7 @@
       "modules": [
         "forecast-verification"
       ],
-      "state": "type_scale_prepared_20261223_single_evidence_layout_open",
+      "state": "type_scale_and_shared_head_prepared_20261223_single_evidence_layout_open",
       "dependsOn": [
         "R0",
         "R1"

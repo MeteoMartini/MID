@@ -31,8 +31,8 @@ const assertions=[
   [forecast.includes("return{'--curve-rain-fill':base,'--curve-rain-stroke':base,opacity:.34+Math.max(intensity,probability/100)*.64} as CSSProperties"), 'CSS-Custom-Properties der Niederschlagsbalken müssen als CSSProperties typisiert werden.'],
   [forecast.includes('className="cockpit-header forecast-entry-head forecast-entry-head-seven-day"'),'Das Prognose-Cockpit nutzt nicht den gemeinsamen Headerstil.'],
   [shortTerm.includes('className="short-term-header forecast-entry-head forecast-entry-head-short-term"'),'Die Kurzfristansicht nutzt nicht den gemeinsamen Headerstil.'],
-  [longRange.includes('className="long-range-head forecast-entry-head forecast-entry-head-long-range"'),'Die Langfristansicht nutzt nicht den gemeinsamen Headerstil.'],
-  [travel.includes('className="travel-head forecast-entry-head forecast-entry-head-travel"'),'Die Reiseplaner-Ansicht nutzt nicht den gemeinsamen Headerstil.'],
+  [longRange.includes('<ModuleHead '),'Die Langfristansicht nutzt nicht den gemeinsamen Headerstil.'],
+  [travel.includes('<ModuleHead '),'Die Reiseplaner-Ansicht nutzt nicht den gemeinsamen Headerstil.'],
   [fusion.includes('function mediumDay(day:TravelClimateDay,ensemble:EnsembleDay|undefined,best:Day|undefined,lead:number)'), 'Der TypeScript-Buildfix für mediumDay fehlt.'],
   [!fusion.includes('function mediumDay(day:TravelClimateDay,date:string,ensemble:EnsembleDay|undefined,best:Day|undefined,lead:number)'), 'Der ungenutzte Parameter date ist noch vorhanden.']
 ];

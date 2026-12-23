@@ -25,7 +25,7 @@ Im Klima-Jahresverlauf nutzen die Beschriftungen auf dem Smartphone rund 10 px s
 
 - **Skala:** 0,75 / 0,875 / 1 / 1,25 rem an den vorhandenen CSS-Eigentümern. Keine neue Schicht. App-weite Mikro-Tokens auf 12 px angehoben, bewusst in px: Eine Umstellung auf rem ließ bei 200 % Text das Ensemble-Popover überlaufen.
 - **R3:** Spurnamen und Achsenwerte im 24-h-Diagramm 10 px, ohne Überdeckung. Prozentachse nicht mehr abgeschnitten. Warnschwelle in Textfarbe; die Linie trägt weiter die Warnfarbe.
-- **R6:** Amtliche Warnkarte linksbündig, graue Fläche entfernt, amtliche Stufenfarbe am Zeitpunkt sichtbar. Doppelter Rahmen und Titel im Extremwetter-Ausblick entfernt.
+- **R6:** Amtliche Warnkarte linksbündig, graue Fläche entfernt, die amtliche Stufenfarbe trägt seit der gemeinsamen Warnkarte (Folgepaket) die Kartenkante. Doppelter Rahmen und Titel im Extremwetter-Ausblick entfernt.
 - **R7:** Monatsauswahl über die volle Breite. Monatswerte auf dem Smartphone als Text unter dem Diagramm.
 - **R8:** Messwert größer als seine Erläuterung. Doppelte Titel entfernt.
 - **R9:** Datum und Uhrzeiten überlappen auf dem Smartphone nicht mehr. Reisedaten im gemeinsamen Eingabestil.
@@ -54,5 +54,5 @@ Neu: `tests/unit/module-type-scale.test.ts` hält die Untergrenze von 12 px.
 
 ## Offen
 
-Die Bereiche R6–R11 folgen jetzt einer Skala. Ihre im Plan vorgesehenen gemeinsamen Komponenten (Warnkarte, Periodenrenderer, Profil- und Eingabebausteine, Evidenzlayout) sind noch nicht gebaut.
+Die Bereiche R6–R11 folgen jetzt einer Skala. Warnkarte, Modulkopf und Bereichsreiter liefert das Folgepaket `MID_SHARED_WARNING_CARD_AND_MODULE_HEAD_2026_12_23.md`. Periodenrenderer, Profil- und Eingabebausteine sowie das Evidenzlayout sind noch nicht gebaut.
 Nicht geprüft: physische Geräte, VoiceOver, WidgetKit, native Builds.

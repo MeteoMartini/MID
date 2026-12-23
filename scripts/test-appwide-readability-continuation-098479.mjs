@@ -21,9 +21,7 @@ assert.ok(modern.includes(marker),'Appweiter Rest-Auditmarker fehlt.');
 for(const token of [
  '.local-now-disclosure>summary small',
  '.local-now-disclosure-body>ul',
- '.warnings-responsive-shell .hazards-responsive-head>div>span',
  '.forecast-source-weight-list article b',
- '.forecast-verification>header span',
  '.route-weather-card :is(.route-weather-controls label>span',
  '.ensemble-scenarios article>header strong',
  '.dashboard-section-nav-list.drawer.progressive>details>summary'

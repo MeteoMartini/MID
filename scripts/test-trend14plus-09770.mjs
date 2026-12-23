@@ -9,7 +9,7 @@ const foundation=fs.readFileSync(path.join(process.cwd(),'src','styles-src','00-
 const features=fs.readFileSync(path.join(process.cwd(),'src','styles-src','10-features.css'),'utf8');
 
 const checks=[
-  ['trend panel title',source.includes('<h3>Wochenentwicklung</h3>')],
+  ['trend panel title',source.includes('title="Wochenentwicklung"')],
   ['week blocks start at day 15 and exclude incomplete 7-day periods',source.includes('for(let start=14;start+7<=time.length;start+=7)')&&source.includes('hasCompleteSubseasonalWeek(time.slice(start,start+7))')&&source.includes('if(!hasConsecutiveSubseasonalDates(time))return weeks')],
   ['ecmwf seasonal endpoint',source.includes("const SEASONAL_ENDPOINT='https://seasonal-api.open-meteo.com/v1/seasonal'")],
   ['ecmwf model explicit',source.includes("models:'ecmwf_ec46'")],
@@ -39,7 +39,7 @@ const checks=[
   ['ec46-only tail-period note present',source.includes('Ab Tag 36 steht derzeit nur EC46 zur Verfügung')],
   ['model metadata api present',source.includes("MODEL_METADATA_BASE='https://api.open-meteo.com/data'")&&source.includes("fetchModelMetadata('ecmwf_ec46'")&&source.includes("fetchModelMetadata('ncep_gefs05'")],
   ['real model run initialisation shown in model pills without redundant header',!source.includes('<b>Modellstand:</b>')&&source.includes('runInitialisationTime')&&source.includes('Lauf ${formatModelRun(model.runInitialisationTime)} UTC')],
-  ['fetch time is labelled separately from model run',source.includes('Datenabruf {formatDateTime(data.fetchedAt)} UTC')],
+  ['fetch time is labelled separately from model run',source.includes('Datenabruf ${formatDateTime(data.fetchedAt)} UTC')],
   ['dark theme parameter colors are concrete values',!foundation.includes('--param-precipitation:var(--param-precipitation)')&&!foundation.includes('--param-wind:var(--param-wind)')&&!foundation.includes('--param-gust:var(--param-gust)')],
   ['comparison list label reflects metric',source.includes('<h4>{def.label} je Wochenblock</h4>')]
 ];

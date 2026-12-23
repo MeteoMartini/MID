@@ -15,6 +15,7 @@ import LongRangeModelComparison from './LongRangeModelComparison';
 import {SeasonalMemberPanel} from './SeasonalMemberPanel';
 import {useSignalChartWidth} from './HorizonSignalChart';
 import type {Location,WindUnit} from './weather';
+import {ModuleHead} from './design-recoding/ModuleHead';
 
 const LazyWeatherRegimePanel=lazy(()=>import('./WeatherRegimePanel'));
 
@@ -70,7 +71,7 @@ export default function LongRangePanel({location,locationName,advancedMode,windU
  const tempCombined=useMemo(()=>buildCombinedMonths(models,'temperature'),[models]),precipCombined=useMemo(()=>buildCombinedMonths(models,'precipitation'),[models]),multiModel=models.length>=2,singleModel=models.length===1?models[0]:null,showLegendDetails=advancedMode||legendOpen;
  const cacheLabel=data?.cacheStatus==='fresh-cache'?`Cache · ${data.cacheAgeMinutes??0} min`:data?.cacheStatus==='stale-cache'?`Fallback-Cache · ${data.cacheAgeMinutes??0} min`:data?.cacheStatus==='mixed-stale'?`teilweise Cache · ${data.cacheAgeMinutes??0} min`:'';
  return <section className="long-range-panel">
-<header className="long-range-head forecast-entry-head forecast-entry-head-long-range"><div><span>{seasonSelected?'SAISON':'WITTERUNGSTREND'}</span><h3>{seasonSelected?'Saisontrends':'46-Tage-Witterungstrend'} · {locationName}</h3><p>{seasonSelected?'Monats- und 3-Monats-Anomalien':'Wochenvorhersage · EC46 + GEFS'}</p>{seasonSelected&&cacheLabel?<small className="long-range-cache-state">Saisonvorhersagen · {cacheLabel}</small>:null}</div><div className="long-range-head-actions">{seasonSelected?<><button type="button" onClick={()=>void load(true)} disabled={refreshing} aria-label="Saisonvorhersagen ausdrücklich aktualisieren" title="Saisonvorhersagen neu abrufen"><RefreshCw size={17} className={refreshing?'spin':''}/></button><button type="button" className={infoOpen?'active':''} onClick={()=>setInfoOpen((value:boolean)=>!value)} aria-expanded={infoOpen} aria-controls="long-range-method-details" aria-label="Methodik und Quellen"><Info size={17}/></button></>:null}</div></header>
+<ModuleHead eyebrow={seasonSelected?'Saison':'Witterungstrend'} title={`${seasonSelected?'Saisontrends':'46-Tage-Witterungstrend'} · ${locationName}`} description={seasonSelected?'Monats- und 3-Monats-Anomalien · inkl. DWD Deutschland-Perspektive':'Wochenvorhersage · ECMWF EC46 + NOAA GEFS'} note={seasonSelected&&cacheLabel?`Saisonvorhersagen · ${cacheLabel}`:null} actions={seasonSelected?<><button type="button" onClick={()=>void load(true)} disabled={refreshing} aria-label="Saisonvorhersagen ausdrücklich aktualisieren" title="Saisonvorhersagen neu abrufen"><RefreshCw size={17} className={refreshing?'spin':''}/></button><button type="button" className={infoOpen?'active':''} onClick={()=>setInfoOpen((value:boolean)=>!value)} aria-expanded={infoOpen} aria-controls="long-range-method-details" aria-label="Methodik und Quellen"><Info size={17}/></button></>:null}/>
    {!initialHorizon?<div className="long-range-horizon-selection" role="group" aria-label="Vorhersagehorizont"><button type="button" aria-pressed={!seasonSelected} onClick={()=>setLocalHorizon('46d')}>46 Tage</button><button type="button" aria-pressed={seasonSelected} onClick={()=>setLocalHorizon('season')}>Saison</button></div>:null}
    {seasonSelected&&infoOpen?<div className="long-range-info long-range-method-info" id="long-range-method-details">
      <section><strong>Aufbau</strong><p>Die Ansicht trennt den probabilistischen Wochenverlauf für Tag 15–46 von den saisonalen Monats- und 3-Monats-Anomalien. Saisonwerte sind keine Tagesprognose.</p><p>Das Poor-Man’s-Ensemble verwendet echte numerische Saisonwerte. Dafür sind keine EPS-Mitglieder zwingend. Ensemble-Rauchfahnen, Ensemble-Mittel und belastbare deterministische Modellmittel dürfen beitragen. Es gilt exakt eine Stimme je numerisch verfügbarem unabhängigen Modellsystem; viele Mitglieder erhöhen das Modellgewicht nicht. Reine Katalogmodelle ohne Zahlenwerte werden nicht dargestellt. Weitere unabhängige numerische Quellen erweitern den Vergleich automatisch.</p></section>
@@ -80,13 +81,11 @@ export default function LongRangePanel({location,locationName,advancedMode,windU
     </section>
     <section><strong>Aktualisierung</strong><p>Die langsamen Saisonquellen werden gemeinsam für vier Stunden zwischengespeichert. Bei einem temporären Quellfehler kann MID einen höchstens 36 Stunden alten letzten erfolgreichen Stand verwenden; „Aktualisieren“ fordert bewusst einen neuen Abruf an.</p></section>
    </div>:null}
-  {!seasonSelected?<section ref={weatherTrendRef} className="long-range-subsection weather-trend-subsection">
-   <header className="long-range-subsection-head"><div><span>WITTERUNGSTREND</span><h4>Wochenvorhersage</h4></div><small>ECMWF EC46 + NOAA GEFS</small></header>
+  {!seasonSelected?<section ref={weatherTrendRef} className="long-range-subsection weather-trend-subsection" aria-label="Wochenvorhersage">
    <SubseasonalTrendPanel location={location} windUnit={windUnit}/>
    {advancedMode&&<Suspense fallback={null}><LazyWeatherRegimePanel location={location}/></Suspense>}
   </section>:null}
-  {seasonSelected?<section ref={seasonalRef} className="long-range-subsection seasonal-forecast-subsection">
-   <header className="long-range-subsection-head"><div><span>SAISONVORHERSAGEN</span><h4>Monats- & 3-Monats-Trends</h4></div><small>inkl. DWD Deutschland-Perspektive</small></header>
+  {seasonSelected?<section ref={seasonalRef} className="long-range-subsection seasonal-forecast-subsection" aria-label="Monats- und 3-Monats-Trends">
   {loading&&!models.length?<ModuleLoadingState label="Saisonmodelle werden geladen …"/>:null}
   {error&&!models.length?<div className="long-range-error"><strong>Langfristdaten derzeit nicht verfügbar</strong><small>{error}</small></div>:null}
   {error&&models.length?<div className="long-range-info"><p><b>Aktualisierung nicht vollständig:</b> {error}</p></div>:null}

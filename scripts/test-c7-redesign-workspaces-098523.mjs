@@ -30,7 +30,6 @@ for(const token of [
  ".meteogram-card.open",
  ".radarmap",
  ".warnings-responsive-shell",
- ".official-warnings",
  ".water-overview",
  "@media(max-width:620px)"
 ])assert.ok(hierarchy.includes(token),`MID-18-Hierarchie-Regel fehlt: ${token}`);

@@ -50,8 +50,6 @@ html[data-mid-design='next'] :is(
 
 html[data-mid-design='next'] :is(
  .mid-insight p,
- .official-message,
- .hazard-context,
  .precip-now-info,
  .meteogram-source-disclosure p,
  .water-info small
@@ -140,9 +138,6 @@ html[data-mid-design='next'] .warning-event-main strong{
  text-overflow:clip!important;
 }
 
-html[data-mid-design='next'] .official-alert-head>strong{
- line-height:1.28!important;
-}
 
 html[data-mid-design='next'] .water-metric-copy strong{
  line-height:1.15!important;

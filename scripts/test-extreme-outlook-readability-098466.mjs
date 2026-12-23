@@ -15,10 +15,10 @@ const audit=styles.slice(start);
 
 for(const token of [
  '.extreme-source-badge small{font-size:.75rem;line-height:1.3}',
- '.extreme-hazard-tabs button{min-height:40px;font-size:.75rem}',
+ '.extreme-hazard-tabs button{min-height:44px;font-size:.75rem}',
  '.extreme-period-tabs button{min-height:44px}',
  '.extreme-period-tabs small{font-size:.75rem;line-height:1.3}',
- '.extreme-validity>button{min-height:40px;font-size:.75rem}',
+ '.extreme-validity>button{min-height:44px;font-size:.75rem}',
  '.extreme-map-legend>span{grid-template-columns:27px minmax(0,1fr);gap:6px;font-size:.75rem;line-height:1.2}',
  '.extreme-map-label small{font-size:.75rem;line-height:1.15}',
  '.extreme-map-method-trigger>button{width:36px;height:36px;min-width:36px}',
@@ -34,8 +34,8 @@ for(const token of [
 
 assert.ok(audit.includes('@media(pointer:coarse){'),'Touch-spezifische Mindestflächen fehlen.');
 assert.ok(audit.includes('.extreme-hazard-tabs button,.extreme-validity>button{min-height:44px}'),'Gefahren-/Aktualisieren-Schaltflächen benötigen auf Touchgeräten mindestens 44 px.');
-assert.ok(audit.includes('.extreme-map .maplibregl-ctrl-group button{width:40px;height:40px}'),'Karten-Zoomsteuerung benötigt auf Touchgeräten 40 px Trefferflächen.');
-assert.ok(audit.includes('.extreme-map-method-trigger>button{width:40px;height:40px;min-width:40px}'),'Methodik-Info benötigt auf Touchgeräten 40 px Trefferfläche.');
+assert.ok(audit.includes('.extreme-map .maplibregl-ctrl-group button{width:44px;height:44px}'),'Karten-Zoomsteuerung benötigt auf Touchgeräten 44 px Trefferflächen.');
+assert.ok(audit.includes('.extreme-map-method-trigger>button{width:44px;height:44px;min-width:44px}'),'Methodik-Info benötigt auf Touchgeräten 44 px Trefferfläche.');
 assert.ok(audit.includes('.extreme-region-list>button{min-height:48px}'),'Regionen-Auswahl benötigt auf Touchgeräten eine robuste Trefferhöhe.');
 
 // Funktionsschutz: Gefahr/Zeitraum, Aktualisierung, Karte, Regionsauswahl und Methodik bleiben vorhanden.

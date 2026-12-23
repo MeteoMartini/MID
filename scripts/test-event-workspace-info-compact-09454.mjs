@@ -9,7 +9,7 @@ const [planner,popover,portal,styles]=await Promise.all([
 ]);
 
 assert.match(planner,/type EventWorkspaceView='overview'\|'editor'\|'detail'/,'Gestufte Eventplaner-Navigation fehlt.');
-assert.match(planner,/className="event-workspace-nav"/,'Eventplaner-Bereichsnavigation fehlt.');
+assert.match(planner,/<ModuleTabs label="Eventplaner-Bereiche"/,'Eventplaner-Bereichsnavigation fehlt.');
 for(const label of ['Übersicht','Neu planen','Details & Rat'])assert.match(planner,new RegExp(label),`Eventplaner-Navigation fehlt: ${label}`);
 assert.match(planner,/className="event-selected-destination compact"/,'Event-Ort ist nicht als kompakte Zeile umgesetzt.');
 assert.match(planner,/locationSearchOpen&&<div className="event-location-search-panel"/,'Ortssuche wird nicht bedarfsgesteuert eingeblendet.');

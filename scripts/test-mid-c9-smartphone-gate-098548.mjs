@@ -53,7 +53,6 @@ for(const token of [
  "scroll-padding-bottom:calc(var(--mid18-mobile-nav-reserve) + var(--mid-safe-bottom))",
  ".forecast-cockpit.modern-workspace[data-workspace-mode='true']",
  ".mid-data-status:not(.limited):not(.pending)",
- ".official-warnings.unavailable",
  ".forecast-inline-detail",
  ".warning-event-tab",
  ".water-metric-group"

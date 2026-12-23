@@ -80,14 +80,14 @@
 /* MID v0.9.84.66 · UI-Audit: Extremwetter-Ausblick lesbarer, touchfreundlicher und typografisch standardisiert */
 .extreme-source-badge b{font-size:.75rem}
 .extreme-source-badge small{font-size:.75rem;line-height:1.3}
-.extreme-hazard-tabs button{min-height:40px;font-size:.75rem}
+.extreme-hazard-tabs button{min-height:44px;font-size:.75rem}
 .extreme-period-tabs button{min-height:44px}
 .extreme-period-tabs b{font-size:.75rem}
 .extreme-period-tabs small{font-size:.75rem;line-height:1.3}
 .extreme-validity small{font-size:.75rem}
 .extreme-validity b{font-size:.75rem}
 .extreme-validity em{font-size:.75rem;line-height:1.4}
-.extreme-validity>button{min-height:40px;font-size:.75rem}
+.extreme-validity>button{min-height:44px;font-size:.75rem}
 .extreme-map .maplibregl-ctrl-group button{width:36px;height:36px}
 .extreme-map-legend{width:196px;gap:6px 8px;padding:9px 10px}
 .extreme-map-legend>strong{font-size:.75rem;line-height:1.2}
@@ -130,15 +130,15 @@
 .extreme-footer{font-size:.75rem;line-height:1.4}
 @media(max-width:480px){
  .extreme-outlook-head p{font-size:.75rem}
- .extreme-hazard-tabs button{min-height:40px}
+ .extreme-hazard-tabs button{min-height:44px}
  .extreme-hazard-tabs button span{font-size:.75rem}
  .extreme-map-legend{width:190px;padding:8px 9px}
  .extreme-map-legend>span{font-size:.75rem}
 }
 @media(pointer:coarse){
  .extreme-hazard-tabs button,.extreme-validity>button{min-height:44px}
- .extreme-map .maplibregl-ctrl-group button{width:40px;height:40px}
- .extreme-map-method-trigger>button{width:40px;height:40px;min-width:40px}
+ .extreme-map .maplibregl-ctrl-group button{width:44px;height:44px}
+ .extreme-map-method-trigger>button{width:44px;height:44px;min-width:44px}
  .extreme-region-list>button{min-height:48px}
 }
 

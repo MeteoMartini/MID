@@ -90,6 +90,8 @@ function historicalMountainZoneSource(file,source){
  assert.equal(forecastClassDelta.afterSha,'ed86054876cac0e4b13f4487fe0407cbad89aa5c');
  // The module frame already names the section; the inner title differs since 2026-12-23.
  assert.equal(source.split('title="Bergwetter"').length,2);source=source.replace('title="Bergwetter"','title="Berg-/Wintersport"');
+ // Contrast since 2026-12-23: temperature text uses the shared readable tone, same scale and values.
+ for(const tone of ['tone','maxTone','minTone']){const next=`'--mountain-temp-tone':${tone}.textColor`;assert.equal(source.split(next).length,2,'Exact mountain text tone must occur once');source=source.replace(next,`'--mountain-temp-tone':${tone}.color`);}
  assert.equal(blobSha(source),forecastClassDelta.afterSha,'Forecast class reviewed full source drift');
  for(const hunk of [...forecastClassDelta.hunks].reverse()){
   assert.ok(typeof hunk.before==='string'&&typeof hunk.after==='string'&&hunk.after&&hunk.before!==hunk.after);
@@ -297,7 +299,7 @@ const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWea
 // sources on the comparison copy only; production keeps the change.
 {
  const raw=gunzipSync(Buffer.from(read('scripts/fixtures/unreachable-css-retirement-20261223.json.gz.base64'),'base64'));
- assert.equal(createHash('sha256').update(raw).digest('hex'),'9f281fbf995ddf70f8f73fdadc9f03ae2937a209c6df32f1cbac32142300eec7');
+ assert.equal(createHash('sha256').update(raw).digest('hex'),'f654a4f6a3d4d87e53c544fc20907c8e0d1ed06f0c2e00ff5d0625e0acdca2ad');
  const delta=JSON.parse(raw),blob=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+String.fromCharCode(0)).update(source).digest('hex');
  assert.equal(delta.base,'1a8f81887b015f5d399fc46e2cc618f71b98bbc4');
  const restored=new Map();

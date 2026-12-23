@@ -224,23 +224,6 @@ html[data-mid-design='next'] .warning-event-empty.unavailable{
  color:var(--text)!important;
  background:color-mix(in srgb,var(--mid-surface-raised) 70%,var(--mid-surface-base))!important;
 }
-html[data-mid-design='next'] .official-warnings.unavailable{
- border-color:color-mix(in srgb,var(--muted) 40%,var(--mid-surface-line))!important;
- background:color-mix(in srgb,var(--mid-surface-raised) 64%,var(--mid-surface-base))!important;
-}
-html[data-mid-design='next'] .official-alert{
- background:var(--mid-surface-base)!important;
- border-color:var(--mid-surface-line)!important;
-}
-html[data-mid-design='next'] .official-alert>button{
- background:transparent!important;
-}
-html[data-mid-design='next'] .official-alert :is(strong,.official-alert-meta,.official-message,.official-message small){
- white-space:normal!important;
- overflow:visible!important;
- text-overflow:clip!important;
- overflow-wrap:anywhere!important;
-}
 @media(max-width:640px){
  html[data-mid-design='next'] .warning-event-tab.event-timeline{padding:14px 12px!important;border-radius:16px!important}
  html[data-mid-design='next'] .warning-event-tab-head{grid-template-columns:minmax(0,1fr) auto!important}

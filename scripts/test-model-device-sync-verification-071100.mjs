@@ -41,7 +41,7 @@ need('Worker-Sync-Dienst',worker,"'device-sync'");
 need('Systemeinstellungen',app,"<DeviceSyncSettings advancedMode={layoutMode==='advanced'}/>");
 
 for(const token of ['recordForecastCapture','refreshForecastReferences','buildForecastVerificationReport','modelSummaries','weightingReady','predictionDayScore','reanalysisReferenceRequest','retrospectiveBestMatchRequest'])need('Prognosegüte-Logik',verification,token);
-for(const token of ['Prognosegüte und Rückblick','Was wurde vorhergesagt – was zeigt der Rückblick?','Lokale Modellgüte','Lokale Modellgewichtung'])need('Prognosegüte-Panel',verificationPanel,token);
+for(const token of ['Lokaler Wetterzwilling','Was wurde vorhergesagt – was zeigt der Rückblick?','Lokale Modellgüte','Lokale Modellgewichtung'])need('Prognosegüte-Panel',verificationPanel,token);
 need('Modellsummaries-Typ',weather,'modelSummaries?:EnsembleModelDay[]');
 need('Modellsummaries-Aufbau',weather,'modelSummaries.push');
 need('Erweiterter Modus',app,'title="Prognosegüte und Rückblick"');

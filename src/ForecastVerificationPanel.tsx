@@ -30,6 +30,7 @@ import {
 import {formatDecimal} from './format';
 import {rainBrierPresentation} from './rainBrierPresentation';
 import {twinLearningPresentation} from './twinHealthPresentation';
+import {ModuleHead} from './design-recoding/ModuleHead';
 
 function dayLabel(value:string){const parts=value.split('-').map(Number),date=new Date(Date.UTC(parts[0],parts[1]-1,parts[2],12));return new Intl.DateTimeFormat('de-DE',{weekday:'long',day:'2-digit',month:'2-digit',timeZone:'UTC'}).format(date)}
 function qualityLabel(score:number){return score<=.75?'sehr gut':score<=1.25?'gut':score<=2?'befriedigend':'ausbaufähig'}
@@ -58,7 +59,7 @@ export default function ForecastVerificationPanel({locationKey,location,days,ens
  const patchActivity=(activity:TwinActivity,enabled:boolean)=>patchSettings({activities:{...settings.activities,[activity]:{...settings.activities[activity],enabled}}});
  const patchProfile=(change:Partial<TwinSiteProfile>)=>setProfile(updateTwinSiteProfile(locationKey,location,change));
  const rederiveProfile=()=>{const controller=new AbortController();setProfileBusy(true);refreshTwinSiteProfileInference(locationKey,location,controller.signal,true).then(value=>{setProfile(value);refreshReport()}).catch(reason=>setError(reason instanceof Error?reason.message:String(reason))).finally(()=>setProfileBusy(false))};
- return <section className="forecast-verification weather-twin-panel"><header><div><span>Prognosegüte und Rückblick · lokaler Wetterzwilling</span><h3>Prognosegüte, Lernen, Assimilation und persönliche Wirkung</h3><small>Was wurde vorhergesagt – was zeigt der Rückblick? Wie verbessert MID die nächste Entscheidung?</small></div>{loading&&<RefreshCw className="spin" size={18}/>}</header>
+ return <section className="forecast-verification weather-twin-panel"><ModuleHead title="Lokaler Wetterzwilling" level={4} description="Was wurde vorhergesagt – was zeigt der Rückblick? Wie verbessert MID die nächste Entscheidung?" aside={loading?<RefreshCw className="spin" size={18}/>:null}/>
   <div className={`weather-twin-health ${report.health.status}`}><BrainCircuit size={24}/><span><strong>{report.health.label}</strong><small>{learning.comparisonText} · Archivstand {new Date(report.archiveUpdatedAt).toLocaleString('de-DE')}</small></span><em>{report.health.issues.length?report.health.issues.join(' · '):'Beobachtung, Kontrollgruppen und lokales Lernen sind verfügbar.'}</em></div>
   <p>{intro}. MID hält ursprüngliche Prognosestände unverändert fest, trennt +12, +24, +48 und +72 Stunden, bewertet Parameter und Wetterlagen separat und vergleicht Best Match, einfaches Multimodellmittel und die lokal gelernte MID-Prognose.</p>
   {error&&<div className="forecast-verification-note">Rückblick derzeit nicht vollständig aktualisierbar: {error}</div>}

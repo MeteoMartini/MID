@@ -179,32 +179,6 @@ html[data-mid-design='next'] .warning-event-tab-head{
  min-height:48px!important;
  padding:9px 11px!important;
 }
-html[data-mid-design='next'] .official-warnings{
- order:1;
- margin:0!important;
- border:1px solid color-mix(in srgb,var(--param-warning,#d7922d) 46%,var(--mid-surface-line))!important;
- border-radius:16px!important;
- background:var(--mid-surface-base)!important;
- box-shadow:none!important;
-}
-html[data-mid-design='next'] .official-warnings.compact.clear{
- border-color:var(--mid-surface-line)!important;
- background:var(--mid18-soft-surface)!important;
-}
-html[data-mid-design='next'] .official-warnings.compact.unavailable{
- border-style:dashed!important;
-}
-html[data-mid-design='next'] .hazards-responsive-card{
- order:2;
- margin:0!important;
- border:1px solid var(--mid-surface-line)!important;
- border-radius:14px!important;
- background:var(--mid-surface-base)!important;
- box-shadow:none!important;
-}
-html[data-mid-design='next'] .hazards-responsive-head{
- min-height:54px!important;
-}
 
 /* Tide / water · assessment and water/tide signal dominate; metric decks flatten. */
 html[data-mid-design='next'] .water-overview{
@@ -328,8 +302,6 @@ html[data-mid-design='next'] .water-source{
   justify-self:start!important;
  }
  html[data-mid-design='next'] .warning-event-tab{border-radius:12px!important}
- html[data-mid-design='next'] .official-warnings,
- html[data-mid-design='next'] .hazards-responsive-card{border-radius:12px!important}
  html[data-mid-design='next'] .water-panel-toolbar{
   align-items:stretch!important;
   flex-direction:column!important;
