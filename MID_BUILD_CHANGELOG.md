@@ -1,3 +1,12 @@
+## MID v0.9.85.662 · 2026-12-23 · Gemessener Niederschlag in voller Höhe
+
+- Teilpaket aus #1045 (#1317): Die Hyperlokalanalyse verrechnete auf 60 Minuten normierte Stationswerte mit einer 15-Minuten-Modellsumme. Beispiel: Station und Modell einig bei 4 mm/h ergab 2,23 mm, jetzt 4 mm.
+- Niederschlag stammt nur noch aus Messungen amtlicher und professioneller Stationen. Das Stationsmittel rechnet jede Menge zuerst mit ihrem Messintervall auf 60 Minuten um. Gemessene 0 bleibt 0, fehlende Werte bleiben fehlend.
+- Der Modellhintergrund fragt keine Menge mehr ab; alte Zwischenspeicher mit Menge werden einmal neu geladen. Kein neuer Abruf, keine neue Abhängigkeit, keine Änderung an Warnungen.
+- Zwei Prüfungen, die das alte Verfahren festlegten, folgen der neuen Regel. Neuer Test führt die ausgelieferte Analysefunktion aus.
+- Grenzen: Eine bessere Prognosegüte ist nicht nachgewiesen. 10-Minuten-Werte werden weiter auf eine Stunde hochgerechnet und überschätzen kurze Schauer.
+- Gegenrelease #1323: Der Merge von #1317 stand auf Main, der Installer startete wegen einer unbestätigten Reservierung nie. Das Rücklesen darf jetzt höchstens zweimal wiederholt werden, das Anlegen bleibt einmalig. Der Grund eines Halts wird protokolliert. Die konkrete Ursache des Vorfalls ist nicht belegt.
+
 ## MID v0.9.85.661 · 2026-12-23 · „Ab jetzt“ im einheitlichen Design
 
 - Design-Block R3 (#1277): gemeinsames Modul ShortTermWorkspace.module.css; abgelöste Regeln sind entfernt statt überlagert. Initiales CSS 1.749.894 auf 1.734.324 Byte roh.
