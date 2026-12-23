@@ -42,6 +42,23 @@ describe('station precipitation keeps one accumulation basis (#1045)',()=>{
   expect((await analyse([station(1,{precipitation:0,precipitationMinutes:60})],160))?.precipitation).toBe(0);
   expect((await analyse([station(1,{})],161))?.precipitation).toBeUndefined();
  });
+ // KOSTRA-DWD-2010R grid 61/84: 10.4 mm/10 min returns every 2 years, 23.7 mm/10 min every 100 years.
+ it.each([[10.4,10],[23.7,10],[29,15],[75,60]])('admits a heavy but real sum of %s mm in %s min as a named observation',async(amount,minutes)=>{
+  const result=await analyse([station(1,{precipitation:amount,precipitationMinutes:minutes})],200+amount);
+  expect(result?.precipitation).toBeCloseTo(amount*60/minutes,6);
+  expect(result?.fieldSources?.precipitation?.map(source=>source.stationId)).toEqual(['s1']);
+ });
+ it('does not report dry when the nearer of two stations measures a downpour',async()=>{
+  const result=await analyse([station(1,{precipitation:23.7,precipitationMinutes:10}),station(2,{precipitation:0,precipitationMinutes:10})],260);
+  expect(result?.precipitation).toBeGreaterThan(60);
+  expect(result?.precipitation).toBeLessThan(142.2);
+ });
+ it('treats a coding fault as missing, never as rain, zero or a clipped amount',async()=>{
+  const fault={precipitation:990,precipitationMinutes:10};
+  expect((await analyse([station(1,fault)],270))?.precipitation).toBeUndefined();
+  expect((await analyse([station(1,fault),station(2,{})],271))?.precipitation).toBeUndefined();
+  expect((await analyse([station(1,fault),station(2,{precipitation:2,precipitationMinutes:10})],272))?.precipitation).toBeCloseTo(12,6);
+ });
  it('names the stations that actually supply the amount',async()=>{
   const result=await analyse([station(1,{precipitation:2,precipitationMinutes:60}),station(2,{})],180);
   expect(result?.fieldSources?.precipitation?.map(source=>source.stationId)).toEqual(['s1']);

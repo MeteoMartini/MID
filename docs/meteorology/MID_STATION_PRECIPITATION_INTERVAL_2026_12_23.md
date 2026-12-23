@@ -17,4 +17,21 @@ Owner: #1045. Basis: v0.9.85.660, `ea935bea9c58f38ef71cbfcea525c4e9d21614a8`.
 ## Grenzen
 - Dies korrigiert Einheiten und Herkunft. Eine Verbesserung der Prognosegüte ist nicht nachgewiesen; ein Vergleich mit unabhängigen Stationen steht aus.
 - 10-Minuten-Werte werden weiterhin auf eine Stunde hochgerechnet. Bei kurzen Schauern überschätzt das die spätere Stundensumme.
-- Umgerechnete Mengen über 60 mm/h nimmt die Analyse weiterhin nicht an. Ob diese Schranke echte Starkregenspitzen ausschließt, ist gesondert zu prüfen.
+- Die Schranke von 60 mm/h ist geprüft und ersetzt, siehe „Starkregen“.
+
+## Starkregen (Nachtrag auf Stable .662)
+**Befund.** Die Schranke galt für den hochgerechneten Stundenwert. Sie verwarf damit schon 10,4 mm in 10 Minuten. Diese Menge fällt am Beispielort (KOSTRA-DWD-2010R, Rasterfeld 61/84) statistisch alle zwei Jahre; 100-jährlich sind 23,7 mm/10 min (142 mm/h). Maß die nähere von zwei Stationen 23,7 mm/10 min und die fernere 0, lautete das Ergebnis 0,0 mm/h. Umgekehrt ließ der Rückfallweg einen Fehlwert von 990 mm als 5940 mm/h durch.
+
+**Regel.** Eine gemeinsame Grobfehlergrenze von 400 mm/h, wie beim Radar, gilt für jede Umrechnung von Stationsmengen. Darüber gilt der Wert als fehlend; er wird nicht gekappt. WMO-Nr. 8 nennt für Messgeräte einen Bereich bis 2000 mm/h, die Grenze ist also eine Plausibilitätsregel von MID und kein Messlimit.
+
+**Simulation, kein Prognosenachweis.** Künstliche Regenzellen, 3–5 Stationen in 2–20 km, 1 % Gerätefehler:
+
+| Zellradius | Fälle | MAE alt → neu (mm/h) | Bias bei ≥30 mm/h alt → neu |
+|---|---|---|---|
+| 3 km | 12.000 | 2,95 → 3,04 | −50,1 → −49,2 |
+| 6 km | 12.000 | 8,82 → 8,88 | −39,9 → −33,7 |
+| 25 km | 6.000 | 21,07 → 11,84 | −21,3 → −7,4 |
+
+Bei 25 km Radius lieferte die alte Fassung in 3.110 Fällen gar keinen Wert; ihr MAE bezieht sich nur auf die übrigen.
+
+**Bewusst nicht geändert.** Bei drei und mehr Stationen kann der Medianfilter die nächste Station weiter überstimmen (5 mm/10 min nah, zweimal 0 fern → 0). Sie immer zu behalten, senkte in der Simulation den verpassten Regen (3 km: 61,9 → 44,9 %), erhöhte aber Fehlalarme (10,1 → 15,8 %) und MAE. Das braucht echte 10-Minuten-Messungen.
