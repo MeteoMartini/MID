@@ -1,18 +1,21 @@
 import type {NativeField,NativeFieldKind,NativeFrameRef,NativeIndex} from './nativeModelFields';
 import type {SynopticIndex,SynopticModel} from './nativeSynopticFields';
+import {seasonalMapFrames,seasonalMapKinds} from './nativeSeasonalComposite';
 /** Surface maps of ICON-EU and ICON Global that DWD offers as GRIB, not as WMS.
  * They belong to the model's synoptic index: one run, one catalogue, one base.
  * Cloud cover reuses the published cloud/weather fields without a second file. */
 export const ICON_SURFACE_SCHEMA='mid.icon.surface-fields.v1';
 export type IconSurfaceModel='icon-eu'|'icon';
-const KINDS:Record<IconSurfaceModel,readonly NativeFieldKind[]>={'icon-eu':['wind','gust'],icon:['gust','precipitation']};
-const UNITS:Partial<Record<NativeFieldKind,string>>={wind:'km/h',gust:'km/h',precipitation:'mm/1 h',cloud:'%'};
-const LIMITS:Partial<Record<NativeFieldKind,number>>={wind:600,gust:600,precipitation:6500,cloud:100};
+const KINDS:Record<IconSurfaceModel,readonly NativeFieldKind[]>={'icon-eu':['gust','precipitation','temperature','wind'],icon:['gust','precipitation','temperature']};
+/** Shown on their own only where DWD offers no WMS layer; the others serve the seasonal pairs. */
+const SINGLE:Record<IconSurfaceModel,readonly string[]>={'icon-eu':['wind','gust','cloud'],icon:['gust','precipitation','cloud']};
+const UNITS:Partial<Record<NativeFieldKind,string>>={wind:'km/h',gust:'km/h',precipitation:'mm/1 h',temperature:'°C',cloud:'%'};
+const LIMITS:Partial<Record<NativeFieldKind,readonly [number,number]>>={wind:[0,600],gust:[0,600],precipitation:[0,6500],temperature:[-95,65],cloud:[0,100]};
 const isSurfaceModel=(id:string):id is IconSurfaceModel=>id==='icon-eu'||id==='icon';
 /** One damaged reference withdraws its parameter, never the established synoptic maps. */
 function admitted(id:IconSurfaceModel,kind:NativeFieldKind,run:number,product:{unit:string;frames:NativeFrameRef[]}|undefined){
  return product!==undefined&&product.unit===UNITS[kind]&&Array.isArray(product.frames)&&product.frames.length>0&&product.frames.length<=40&&new Set(product.frames.map(f=>f.hour)).size===product.frames.length&&
-  product.frames.every(f=>Number.isInteger(f.hour)&&f.hour>=1&&f.hour<=180&&Date.parse(f.time)===run+f.hour*3600000&&f.file===`${id}-${kind}-${String(f.hour).padStart(3,'0')}.bin`&&f.encoding==='gzip-json'&&/^[a-f0-9]{64}$/.test(f.sha256)&&[f.bytes,f.decodedBytes].every(n=>Number.isInteger(n)&&n!>0&&n!<=12000000)&&(kind==='wind'?f.intervalHours===0:kind==='precipitation'?f.intervalHours===1:Number.isInteger(f.intervalHours)&&f.intervalHours>0&&f.intervalHours<=f.hour));
+  product.frames.every(f=>Number.isInteger(f.hour)&&f.hour>=1&&f.hour<=180&&Date.parse(f.time)===run+f.hour*3600000&&f.file===`${id}-${kind}-${String(f.hour).padStart(3,'0')}.bin`&&f.encoding==='gzip-json'&&/^[a-f0-9]{64}$/.test(f.sha256)&&[f.bytes,f.decodedBytes].every(n=>Number.isInteger(n)&&n!>0&&n!<=12000000)&&(kind==='wind'||kind==='temperature'?f.intervalHours===0:kind==='precipitation'?f.intervalHours===1:Number.isInteger(f.intervalHours)&&f.intervalHours>0&&f.intervalHours<=f.hour));
 }
 export function iconSurfaceIndex(synoptic:SynopticIndex|null|undefined,id:string):NativeIndex|null{
  const model:SynopticModel|undefined=isSurfaceModel(id)?synoptic?.models[id]:undefined;if(!model||!isSurfaceModel(id))return null;
@@ -23,8 +26,13 @@ export function iconSurfaceIndex(synoptic:SynopticIndex|null|undefined,id:string
  if(cloud.length)products.cloud={unit:'%',frames:cloud};
  return Object.keys(products).length?{schema:ICON_SURFACE_SCHEMA,modelId:id,sampling:'nearest-native-cell',run:model.run,products}:null;
 }
+/** The catalogue that serves this selection from GRIB fields, or null when another source does. */
+export function iconSurfaceSelection(synoptic:SynopticIndex|null|undefined,id:string,parameter:string):NativeIndex|null{
+ const index=iconSurfaceIndex(synoptic,id);if(!index||!isSurfaceModel(id))return null;
+ return seasonalMapKinds(parameter)?(seasonalMapFrames(index,parameter).length?index:null):SINGLE[id].includes(parameter)&&index.products[parameter as NativeFieldKind]?index:null;
+}
 export function iconSurfaceSources(synoptic:SynopticIndex|null|undefined,parameter:string){
- return (['icon-eu','icon'] as const).filter(id=>iconSurfaceIndex(synoptic,id)?.products[parameter as NativeFieldKind]).map(id=>({id,label:synoptic!.models[id].label,resolutionKm:synoptic!.models[id].resolutionKm,sourceGrid:'native' as const}));
+ return (['icon-eu','icon'] as const).filter(id=>iconSurfaceSelection(synoptic,id,parameter)).map(id=>({id,label:synoptic!.models[id].label,resolutionKm:synoptic!.models[id].resolutionKm,sourceGrid:'native' as const}));
 }
 type Wire={schema?:string;model?:string;modelId?:string;run:string;time:string;kind?:string;unit?:string;scale?:number;sampling?:string;cloudUnit?:string;cloudScale?:number;lats:number[];lons:number[];values?:(number|null)[];cloud?:(number|null)[]};
 export function validateIconSurfaceField(raw:unknown,index:NativeIndex,ref:NativeFrameRef,kind:NativeFieldKind):NativeField{
@@ -32,7 +40,7 @@ export function validateIconSurfaceField(raw:unknown,index:NativeIndex,ref:Nativ
  const axis=(a:number[],low:number,high:number)=>Array.isArray(a)&&a.length>=10&&a.length<2000&&a[0]>=low&&a.at(-1)!<=high&&a.every((v,i)=>Number.isFinite(v)&&(!i||v>a[i-1]&&Math.abs(v-a[i-1]-(a[1]-a[0]))<1e-5));
  const identity=cloud?d?.schema==='mid.cloud-weather.field.v1'&&d.model===id&&d.cloudUnit==='%'&&d.cloudScale===.1:d?.schema==='mid.icon.surface-field.v1'&&d.modelId===id&&d.kind===kind&&d.unit===UNITS[kind]&&d.scale===.1&&d.sampling==='nearest-native-cell';
  if(!identity||!limit||!id||!isSurfaceModel(id)||d.run!==index.run||d.time!==ref.time||!axis(d.lats,29.5,70.5)||!axis(d.lons,-23.5,62.5))throw new Error('ICON-Bodenfeld: Modell, Termin, Einheit oder Raster ungültig.');
- if(!Array.isArray(values)||values.length!==d.lats.length*d.lons.length||values.some(v=>v!==null&&(!Number.isInteger(v)||v<0||v>limit*10))||values.filter(v=>v!==null).length<values.length*.95)throw new Error('ICON-Bodenfeld: Werte unvollständig oder außerhalb des Bereichs.');
+ if(!Array.isArray(values)||values.length!==d.lats.length*d.lons.length||values.some(v=>v!==null&&(!Number.isInteger(v)||v<limit[0]*10||v>limit[1]*10))||values.filter(v=>v!==null).length<values.length*.95)throw new Error('ICON-Bodenfeld: Werte unvollständig oder außerhalb des Bereichs.');
  return {schema:'mid.icon.surface-field.v1',modelId:id,sampling:'nearest-native-cell',run:d.run,time:d.time,kind,unit:UNITS[kind]!,scale:.1,lats:d.lats,lons:d.lons,values:values.map(v=>v===null?NaN:v),isobars:[]};
 }
 /** Exports show Germany. Cut the European grid there instead of squeezing it into the frame. */

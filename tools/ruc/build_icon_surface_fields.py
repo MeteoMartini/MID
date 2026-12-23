@@ -1,7 +1,7 @@
 """Surface maps DWD publishes for ICON-EU and ICON Global as GRIB but not as WMS.
 
-ICON-EU: 10 m wind and gusts. ICON Global: gusts and the hourly precipitation
-sum. Total cloud cover of both models is already part of their cloud/weather
+Shown on their own: ICON-EU wind and gusts, ICON Global gusts and the hourly
+precipitation sum. The remaining fields complete the winter/summer pairs. Total cloud cover of both models is already part of their cloud/weather
 fields. Same run as the model's synoptic fields; optional, so a missing term
 never affects the established products.
 """
@@ -15,8 +15,10 @@ from build_model_map_fields import read_field
 from build_precipitation_totals import read_field as read_total
 from dwd_icon_v1 import LOCK,available_hours,fetch,load_grid,remap
 
-KINDS={'wind':('km/h',('u_10m','v_10m')),'gust':('km/h',('vmax_10m',)),'precipitation':('mm/1 h',('tot_prec',))}
-SURFACE={'icon-eu':('wind','gust'),'icon':('gust','precipitation')}
+KINDS={'wind':('km/h',('u_10m','v_10m')),'gust':('km/h',('vmax_10m',)),'precipitation':('mm/1 h',('tot_prec',)),'temperature':('°C',('t_2m',))}
+# Both models carry precipitation, gust and temperature on one grid: the winter and
+# summer composites need the pair from one run, which two WMS images cannot prove.
+SURFACE={'icon-eu':('gust','precipitation','temperature','wind'),'icon':('gust','precipitation','temperature')}
 
 def surface_hours(model,stamp):return tuple(sorted(hour for hour in cloud_hours(model,stamp) if hour))
 
@@ -32,10 +34,12 @@ def build_model(model,product,output,deadline):
     for name in (name for kind in SURFACE[model] for name in KINDS[kind][1]):
         try:listings[name]=available_hours(model,name,stamp)
         except requests.RequestException as error:listings[name]=set();print(f'::warning::{model} {name} listing unavailable: {error}',flush=True)
+    sums={} # the end of one hour is the start of the next: load every sum once
     def load(name,hour):
+        if (name,hour) in sums:return sums[name,hour]
         content,_=fetch(model,name,stamp,hour)
         with LOCK:
-            if name=='tot_prec':return (*read_total(content,run,hour,native,remap),0)
+            if name=='tot_prec':sums[name,hour]=(*read_total(content,run,hour,native,remap),0);return sums[name,hour]
             return read_field(content,run,hour,name,native,remap)
     for kind in SURFACE[model]:
         frames=[]
@@ -53,7 +57,10 @@ def build_model(model,product,output,deadline):
                     loaded=list(pool.map(lambda job:load(*job),jobs));lats,lons=loaded[0][:2]
                     if kind=='wind':values=np.hypot(loaded[0][2],loaded[1][2])*3.6
                     elif kind=='gust':values=loaded[0][2]*3.6
-                    else:values=hourly_sum(loaded[0][2],loaded[1][2])
+                    elif kind=='temperature':values=loaded[0][2]-273.15
+                    else:
+                        values=hourly_sum(loaded[0][2],loaded[1][2])
+                        for key in [key for key in sums if key[1]<hour]:del sums[key]
                     interval=hour-loaded[0][3] if kind=='gust' else 1 if kind=='precipitation' else 0
                     if np.isfinite(values).mean()<.95:raise ValueError('incomplete surface field')
                     payload={'schema':'mid.icon.surface-field.v1','modelId':model,'run':product['run'],'time':(stamp+timedelta(hours=hour)).isoformat(),'kind':kind,'unit':unit,'scale':.1,'sampling':'nearest-native-cell','lats':lats.tolist(),'lons':lons.tolist(),'values':[int(round(v*10)) if np.isfinite(v) else None for v in values.ravel().tolist()],'isobars':[]}

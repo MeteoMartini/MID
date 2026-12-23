@@ -6,7 +6,7 @@ import {createServer} from 'vite';
 const root=process.argv[2],server=await createServer({configFile:false,logLevel:'error',server:{middlewareMode:true}});
 try{
  const {validateNativeField}=await server.ssrLoadModule('/src/nativeModelFields.ts'),{validateSynopticField}=await server.ssrLoadModule('/src/nativeSynopticFields.ts');
- const {iconSurfaceIndex}=await server.ssrLoadModule('/src/iconSurfaceFields.ts');
+ const {iconSurfaceIndex,iconSurfaceSelection}=await server.ssrLoadModule('/src/iconSurfaceFields.ts');
  const {validateCloudWeatherField}=await server.ssrLoadModule('/src/cloudWeatherData.ts'),{validateTotals}=await server.ssrLoadModule('/src/precipitationTotals.ts');
  const field=async(folder,ref)=>{const bytes=await readFile(`${root}/${folder}/${ref.file}`);if(bytes.length!==ref.bytes||createHash('sha256').update(bytes).digest('hex')!==ref.sha256)throw Error('Prüfsumme '+ref.file);return JSON.parse(gunzipSync(bytes))};
  const counts={totals:validateTotals(JSON.parse(await readFile(root+'/precipitation-totals.json'))).frames.length,maps:0,synoptic:0,cloudWeather:0,surface:0};
@@ -18,7 +18,7 @@ try{
   for(const ref of model.frames){validateSynopticField(await field('synoptic-fields',ref),id,model,ref);counts.synoptic++}
   for(const ref of model.cloudWeatherFrames){validateCloudWeatherField(await field('synoptic-fields',ref),id,model,ref);counts.cloudWeather++}
   const surface=iconSurfaceIndex(synoptic,id);
-  if(id!=='icon-d2'&&Object.keys(surface.products).length!==3)throw Error(id+': Bodenfelder fehlen');
+  if(id!=='icon-d2'&&Object.keys(surface.products).length!==(id==='icon'?4:5)||['winter-berge','sommer-gewitter'].some(parameter=>!iconSurfaceSelection(synoptic,id,parameter)))throw Error(id+': Bodenfelder fehlen');
   for(const [kind,product] of Object.entries(surface?.products??{}))for(const ref of product.frames){validateNativeField(await field('synoptic-fields',ref),surface,ref,kind);counts.surface++}
  }
  console.log('App-Leser: alle ICON-Kartenfelder gültig '+JSON.stringify(counts));

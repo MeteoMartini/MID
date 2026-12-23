@@ -20,16 +20,20 @@ def main(root):
         product=synoptic['models'][model];hours=[f['hour'] for f in product['cloudWeatherFrames']]
         report['synoptic'][model]={'run':product['run'],'terms':len(product['frames']),'cloudWeather':len(hours),'bytes':sum(f['bytes'] for f in product['frames']+product['cloudWeatherFrames'])}
         assert set(range(1 if model=='icon-d2' else 0,13))<=set(hours),f'{model}: hourly cloud/weather incomplete {hours}'
-        for kind,least in {'icon-eu':{'wind':25,'gust':25},'icon':{'gust':25,'precipitation':20}}.get(model,{}).items():
+        for kind,least in {'icon-eu':{'wind':25,'gust':25,'precipitation':20,'temperature':25},'icon':{'gust':25,'precipitation':20,'temperature':25}}.get(model,{}).items():
             frames=product['surface'][kind]['frames'];hours=[f['hour'] for f in frames];largest=0
             for f in frames:largest=max(largest,max(v for v in json.loads(gzip.decompress((root/'synoptic-fields'/f['file']).read_bytes()))['values'] if v is not None)/10)
             report['synoptic'][model][kind]={'terms':len(hours),'maximum':largest,'intervals':sorted({f['intervalHours'] for f in frames}),'bytes':sum(f['bytes'] for f in frames)}
             assert len(hours)>=least and set(range(1,13))<=set(hours),f'{model}: {kind} incomplete {hours}'
-            assert {'wind':20,'gust':30,'precipitation':.5}[kind]<largest<{'wind':250,'gust':350,'precipitation':200}[kind],f'{model}: implausible {kind} {largest}'
+            assert {'wind':20,'gust':30,'precipitation':.5,'temperature':10}[kind]<largest<{'wind':250,'gust':350,'precipitation':200,'temperature':50}[kind],f'{model}: implausible {kind} {largest}'
     # Hourly sums must add up to DWD's own cumulative field; a mean wind cannot exceed its gust.
     from build_precipitation_totals import read_field as read_total
     from dwd_icon_v1 import remap
     grid=lambda name:np.array([np.nan if v is None else v for v in json.loads(gzip.decompress((root/'synoptic-fields'/name).read_bytes()))['values']])/10
+    # Two resolutions of one model family must agree on temperature, the source of the winter isotherms.
+    pair=[json.loads(gzip.decompress((root/'synoptic-fields'/f'{m}-temperature-012.bin').read_bytes())) for m in ('icon-eu','icon')];coarse=[grid(f'{m}-temperature-012.bin').reshape(len(p['lats']),len(p['lons'])) for m,p in zip(('icon-eu','icon'),pair)]
+    same_run=pair[0]['run']==pair[1]['run'];report['temperatureMeanDifferenceEuGlobalK']=round(float(np.nanmean(np.abs(coarse[0][::2,::2]-coarse[1]))),2) if same_run and np.allclose(pair[0]['lats'][::2],pair[1]['lats']) and np.allclose(pair[0]['lons'][::2],pair[1]['lons']) else None
+    assert report['temperatureMeanDifferenceEuGlobalK'] is None or report['temperatureMeanDifferenceEuGlobalK']<2
     stamp=datetime.fromisoformat(synoptic['models']['icon']['run']);cumulative=read_total(fetch('icon','tot_prec',stamp,12)[0],stamp.strftime('%Y%m%d%H'),12,load_grid('icon',stamp)[0],remap)[2].ravel()
     total=sum(grid(f'icon-precipitation-{hour:03d}.bin') for hour in range(1,13));report['precipitationSum12hMaximumDifferenceMm']=round(float(np.nanmax(abs(total-cumulative))),2)
     assert report['precipitationSum12hMaximumDifferenceMm']<=.8

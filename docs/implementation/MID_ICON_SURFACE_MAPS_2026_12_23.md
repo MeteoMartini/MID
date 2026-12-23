@@ -8,8 +8,11 @@ Der DWD bietet diese Karten für ICON-EU und ICON Global nicht als WMS an, die G
 | Böen 10 m | neu | neu | VMAX_10M, Zeitraum aus der Datei |
 | Gesamtbewölkung | neu | neu | CLCT aus den bereits veröffentlichten Wolken-/Wetterfeldern |
 | Niederschlag 1 h | WMS wie bisher | neu | Differenz von TOT_PREC zweier Folgestunden |
+| Winter & Berge (#724) | neu | neu | Niederschlag 1 h und T_2M desselben Laufs |
+| Sommer & Gewitter (#724) | neu | neu | Niederschlag 1 h und VMAX_10M desselben Laufs |
 
 - **Lauf und Termine:** derselbe Lauf wie die Synoptik des Modells, Termine wie bei „Wolken und signifikantes Wetter“ ab +1 h. Stundensummen gibt es nur, wo die Vorstunde vorliegt.
+- **Saisonkarten:** Beide Felder stammen aus demselben Lauf, Termin und Gitter; fehlt ein Wert in einem Feld, bleibt der Punkt in beiden leer. 2-m-Temperatur und (bei ICON-EU) Stundenniederschlag dienen nur diesen Paaren, die Einzelkarten bleiben beim DWD-WMS. Keine Aussage zu Schneehöhe, Niederschlagsphase, Gewitterwahrscheinlichkeit oder amtlichen Warnungen.
 - **Raster:** nächste Originalzelle auf 0,125° bzw. 0,25°, ohne Mittelung. Fehlende Zellen bleiben leer, unter 95 % Abdeckung wird der Termin verworfen.
 - **Ablage:** `surface` je Modell im bestehenden Synoptik-Index. Ältere App-Versionen übergehen den Eintrag. Bei Speichermangel entfallen diese Karten zuerst, die fernsten Termine vor den nahen.
 - **App:** `src/iconSurfaceFields.ts` prüft Index und Feld. Ein schadhafter Eintrag nimmt nur seinen Parameter aus der Auswahl. Der Export zeigt den Deutschlandausschnitt unverzerrt mit richtigem Modellnamen.
