@@ -1,3 +1,7 @@
+# MID v0.9.85.660
+
+- Enden Niederschlagsphasen erst am Folgetag, steht das jetzt dabei, zum Beispiel „ab 15:00 bis mindestens morgen 11:00 Uhr“.
+
 # MID v0.9.85.659
 
 - Interne Verbesserungen am Veröffentlichungsprozess; Funktionen und Darstellung der App bleiben unverändert.

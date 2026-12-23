@@ -1,3 +1,10 @@
+## MID v0.9.85.660 · 2026-12-23 · Niederschlagsphasen nennen ihren Tag
+
+- clockWithDayLabel in src/timeDisplay.ts ergänzt „morgen“ oder den Wochentag nach dem Kalendertag der angezeigten Zeitzone; verwendet für alle sieben Zeitangaben des Kurzfrist-Niederschlagstexts.
+- Neuer Test deckt Folgetag, Mitternacht, UTC, 23- und 25-Stunden-Tage und Jahreswechsel ab. In test-precipitation-prealert-095356 wurde nur der im Quelltext gesuchte Funktionsname angepasst.
+- Erster Release aus der Zone claude/* nach Aktivierung des Rulesets „MID Claude Agent Branches“ (30310749); zugleich operative Abnahme der Zone.
+- Keine Änderung an Berechnung, Schwellen, Warnungen, Datenautoritäten, Abhängigkeiten, Workflows oder Testbudgets.
+
 ## MID v0.9.85.659 · 2026-12-23 · Gleichberechtigte Agentenzone in der geschützten Releasekette
 
 - claude/* wird in allen aktiven Stufen der bestehenden Releasekette nach denselben Regeln wie chatgpt/* und codex/* zugelassen (Grundlage #1312, enthält #1311).
