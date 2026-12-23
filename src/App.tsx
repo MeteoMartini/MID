@@ -108,7 +108,7 @@ import {compactSevenDayConditionLabel} from './forecastDayLabel';
 import {forecastDayRegime,type ForecastDayRegime} from './forecastRegime';
 import {ForecastSourceDiagnostics} from './ForecastSourceDiagnostics';
 import {ecmwfTemperatureTone,hourlyTemperatureTone,parameterTemperatureTone} from './temperatureTone';
-import {localIsoToEpoch,displayTimeLabel,displayTimeZone,formatDisplayDateTime,formatLocalIsoDisplayTime,readTimeDisplayMode,setTimeDisplayLocalZone,writeTimeDisplayMode,type TimeDisplayMode} from './timeDisplay';
+import {clockWithDayLabel,localIsoToEpoch,displayTimeLabel,displayTimeZone,formatDisplayDateTime,formatLocalIsoDisplayTime,readTimeDisplayMode,setTimeDisplayLocalZone,writeTimeDisplayMode,type TimeDisplayMode} from './timeDisplay';
 import {applyUiDensity,readUiDensityPreference,writeUiDensityPreference,type ResolvedUiDensity,type UiDensityPreference} from './uiDensity';
 import {EVENT_CENTER_OPEN_EVENT,EVENT_CENTER_REFRESH_DONE_EVENT,EVENT_CENTER_UPDATED_EVENT,deleteEventCenterRecord,isEventCenterRecordExpired,persistEventCenterRefreshRequest,readEventCenterRecords,sortEventCenterRecords,type EventCenterRecord} from './eventCenter';
 import {EventFeasibilityDot} from './EventFeasibilityDot';
@@ -1327,9 +1327,9 @@ function hourDisplayClock(hour:Hour,timezone?:string,withMinutes=true){const epo
 function precipitationBeyondTwoHours(timeline:CanonicalPrecipitationTimeline,timezone?:string,now=Date.now()){
  const boundary=now+2*3600000,periods=timeline.periods.filter(item=>item.endEpoch>boundary&&item.startEpoch<timeline.horizonEndEpoch);if(!periods.length)return'';
  const first=periods[0],last=periods.at(-1)!,continuesFromRadar=first.startEpoch<=boundary&&first.endEpoch>boundary,openAtHorizon=last.endEpoch>=timeline.horizonEndEpoch-timeline.resolutionMinutes*60000;
- if(periods.length===1&&continuesFromRadar)return`Modell (>2 h): Regen bis ${openAtHorizon?'mindestens':'etwa'} ${localTimeLabel(last.endEpoch,timezone)} Uhr.`;
- if(continuesFromRadar)return`Modell (>2 h): weitere Phasen bis ${openAtHorizon?'mindestens':'etwa'} ${localTimeLabel(last.endEpoch,timezone)} Uhr.`;
- return`Modell (>2 h): Phasen etwa ab ${localTimeLabel(first.startEpoch,timezone)} bis ${openAtHorizon?'mindestens':'etwa'} ${localTimeLabel(last.endEpoch,timezone)} Uhr möglich.`;
+ if(periods.length===1&&continuesFromRadar)return`Modell (>2 h): Regen bis ${openAtHorizon?'mindestens':'etwa'} ${clockWithDayLabel(last.endEpoch,timezone,now)} Uhr.`;
+ if(continuesFromRadar)return`Modell (>2 h): weitere Phasen bis ${openAtHorizon?'mindestens':'etwa'} ${clockWithDayLabel(last.endEpoch,timezone,now)} Uhr.`;
+ return`Modell (>2 h): Phasen etwa ab ${clockWithDayLabel(first.startEpoch,timezone,now)} bis ${openAtHorizon?'mindestens':'etwa'} ${clockWithDayLabel(last.endEpoch,timezone,now)} Uhr möglich.`;
 }
 function precipitationNowSummary(minutes:Minute15[],hours:Hour[],timezone?:string){
  const now=Date.now(),timeline=canonicalPrecipitationTimeline(minutes,hours,now,24);
@@ -1341,7 +1341,7 @@ function precipitationNowSummary(minutes:Minute15[],hours:Hour[],timezone?:strin
  if(!event){const available=timeline.slots.map(slot=>slot.sample.probability).filter((value):value is number=>typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=100),maxProb=available.length?Math.max(...available):null,base=maxProb===null?'Niederschlagswahrscheinlichkeit im Kurzfristfenster nicht auswertbar.':maxProb>=30?`Bis zu ${Math.round(maxProb)} % Risiko im betrachteten Kurzfristfenster; noch kein messbarer Niederschlag darin.`:'Kein messbarer Niederschlag in den nächsten 6 Stunden erwartet.',nearestProb=typeof nearest.probability==='number'&&Number.isFinite(nearest.probability)&&nearest.probability>=0&&nearest.probability<=100?nearest.probability:null,probability=nearestProb;return{probability,summary:base,source,continuation,probabilityWindow}}
  const types=[...new Set(event.samples.map(sample=>precipitationParts(sample).type).filter(type=>type!=='none'))] as Exclude<PrecipType,'none'>[];
  const typeText=types.map(type=>precipMeta[type].label).join(' → ');
- const summary=active?`Aktuell ${typeText}; voraussichtlich bis ${localTimeLabel(event.endEpoch,timezone)} Uhr.`:`${typeText} voraussichtlich ab ${localTimeLabel(event.startEpoch,timezone)} bis ${localTimeLabel(event.endEpoch,timezone)} Uhr.`;
+ const summary=active?`Aktuell ${typeText}; voraussichtlich bis ${clockWithDayLabel(event.endEpoch,timezone,now)} Uhr.`:`${typeText} voraussichtlich ab ${clockWithDayLabel(event.startEpoch,timezone,now)} bis ${clockWithDayLabel(event.endEpoch,timezone,now)} Uhr.`;
  return{probability:typeof nearest.probability==='number'&&Number.isFinite(nearest.probability)&&nearest.probability>=0&&nearest.probability<=100?nearest.probability:null,summary,source,continuation,probabilityWindow};
 }
 
