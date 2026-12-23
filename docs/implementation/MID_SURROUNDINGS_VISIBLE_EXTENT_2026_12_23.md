@@ -15,3 +15,12 @@
 **Originalbilder, 23.12.2026, Tablet-Anfrage 595 × 220 px in EPSG:3857, direkt beim Anbieter:** DWD `Radar_rv_product_1x1km_ger` 14:10 UTC, EUMETSAT `mtg_fd:rgb_geocolour` 13:50 UTC und DWD `Satellite_meteosat_1km_euat_rgb_day_hrv_and_night_ir108_3h` 12:00 UTC liefern jeweils ein vollständiges Bild. Geprüft per Sichtkontrolle, nicht über den MID-Proxy.
 
 Vorarbeit: #937. Übernommen wurde das Ziel, nicht der Codebestand.
+
+## Zeitschritte ohne Ausblenden, PseudoSat wie im Kartenbereich (Nutzerauftrag 23.12.2026)
+
+**Ursache:** Beim Wechsel des Termins wurde das Wetterbild entfernt, bevor das neue geladen war; das Wolkenbild wurde je Termin sogar neu aufgebaut. Für künftige Radartermine fehlte jeder Hintergrund, weil es kein Satellitenbild gibt.
+
+- `src/heldMapFrame.ts`: Das gezeichnete Bild bleibt, bis der Nachfolger gezeichnet ist; die Überblendung übernimmt der vorhandene `ImageQuadLayer`. Während der Wartezeit nennt die Statuszeile Quelle und Zeit des noch sichtbaren Bildes. Temperaturen bleiben mit ihrem eigenen Bild sichtbar.
+- **Bewusste Vertragsänderung:** Bisher durfte beim Laden kein älteres Bild erscheinen. Jetzt darf es das, aber nur mit eigener Zeitangabe und nur, solange der Abruf läuft. Schlägt er fehl oder gibt es kein Original, verschwindet das Bild wie bisher.
+- Künftige Radartermine erhalten wie im Kartenbereich das PseudoSat-Bild als Hintergrund: nächstes Modelloriginal innerhalb von 90 Minuten, nur Wolken, als Modellprognose gekennzeichnet. Niederschlag kommt dort allein aus dem Radar-Nowcast.
+- Grundkarte und Deckkraft des PseudoSat-Bildes entsprechen dem Kartenbereich, einschließlich der dort gewählten Deckkraft.

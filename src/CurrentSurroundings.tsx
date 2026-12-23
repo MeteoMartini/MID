@@ -17,6 +17,8 @@ import {loadSurroundingsTemperatures} from './currentSurroundingsTemperature';
 import {currentSurroundingsTemperature,type SurroundingsTemperatureRequest} from './surroundingsTemperatureDisplay';
 import {observeSurroundingsVisibleClock} from './surroundingsVisibleClock';
 import {surroundingsRasterExtent,type SurroundingsRasterExtent} from './surroundingsRasterExtent';
+import {useHeldMapFrame,type HeldMapFrame} from './heldMapFrame';
+import {readUnifiedMapSettings} from './unifiedMapCatalog';
 import type {MapRendererStatus} from './mapRendererReadiness';
 import './CurrentSurroundings.css';
 
@@ -89,6 +91,12 @@ export default function CurrentSurroundings(props:Props){
  const cloudImageRef=useRef(cloudForecast.image);cloudImageRef.current=cloudForecast.image;
  const cloudPaintStatus=cloudPaint&&cloudPaint.image===cloudForecast.image?cloudPaint.status:undefined;
  useEffect(()=>{if(!cloudForecast.image)setCloudPaint(undefined)},[cloudForecast.image]);
+ const cloudLayer=useHeldMapFrame(useMemo<HeldMapFrame|undefined>(()=>mode==='cloud'&&cloudForecast.image&&cloudPaintStatus!=='error'?{
+  key:JSON.stringify([cloudForecast.image.model,cloudForecast.image.run,cloudForecast.image.validTime,'pseudo']),url:cloudForecast.image.url,
+  bounds:cloudForecast.image.bounds,time:Date.parse(cloudForecast.image.validTime),label:cloudForecast.image.model
+ }:undefined,[mode,cloudForecast.image,cloudPaintStatus]),mode==='cloud'&&cloudForecast.loading);
+ // Same PseudoSat appearance as the main map, including the opacity chosen there.
+ const [pseudoOpacity]=useState(()=>readUnifiedMapSettings().opacity/100);
  const cloudDisplayTime=rendererStatus==='ready'&&cloudForecast.image&&cloudPaintStatus==='ready'?Date.parse(cloudForecast.image.validTime):undefined;
  const cloudRelativeMinutes=cloudDisplayTime===undefined?undefined:Math.round((cloudDisplayTime-now)/60000);
  const cloudRelativeLabel=cloudRelativeMinutes===undefined?'':cloudRelativeMinutes<0?'vor '+Math.abs(cloudRelativeMinutes)+' min':cloudRelativeMinutes>0?'in '+cloudRelativeMinutes+' min':'Jetzt';
@@ -273,7 +281,7 @@ export default function CurrentSurroundings(props:Props){
    setPhaseImage({url:phase.colors.size?canvas.toDataURL():undefined,time,requestKey:operaRequestKey});
   }
   void load().catch(()=>{}).finally(()=>{window.clearTimeout(deadline);if(!controller.signal.aborted){setOperaFinished(true);setPhaseLoading(false)}});
-  return ()=>{window.clearTimeout(deadline);controller.abort()};
+  return ()=>{window.clearTimeout(deadline);controller.abort();setOperaFinished(false)};
  },[needsOpera,showPhase,lat,lon,extent,operaRequestKey,catalog?.checkedAt,radarRetry]);
  const displayedOpera=needsOpera?selectVerifiedSurroundingsOperaFrame(opera,operaRequestKey,now):undefined;
  const displayedRadar=mode==='radar'?selectVerifiedSurroundingsRadarFrame(loaded,radar,radarOriginal):undefined;
@@ -287,6 +295,23 @@ export default function CurrentSurroundings(props:Props){
  const satellitePainted=rendererStatus==='ready'&&Boolean(satellitePaintKey)&&satellitePaint===satellitePaintKey;
  const displayTime=radarPainted?(displayedOpera?.time??displayedRadar?.time):undefined;
  const temperatureTarget=mode==='cloud'?(cloudForecast.image?cloudTarget:NaN):radarTarget;
+ const displayedRadarSource=displayedOpera??displayedRadar;
+ const radarPending=mode==='radar'&&(!catalog&&!failed||Boolean(radar)&&imageError!==radar&&!displayedRadar||needsOpera&&!operaFinished);
+ const radarLayer=useHeldMapFrame(useMemo<HeldMapFrame|undefined>(()=>mode==='radar'&&radarImage&&imageBounds&&displayedRadarSource?{
+  key:radarPaintKey,url:radarImage,bounds:imageBounds,time:displayedRadarSource.time,label:displayedOpera?'EUMETNET OPERA · Beobachtung':`DWD-Radar · ${displayedRadar!.kind}`
+ }:undefined,[mode,radarPaintKey,imageBounds]),radarPending);
+ // The main map continues observed satellite images with the model PseudoSat.
+ // A future step therefore keeps a cloud background, clearly labelled as model.
+ const pseudoNeeded=mode==='radar'&&radarStep>0&&Number.isFinite(radarTarget);
+ const pseudo=useSurroundingsCloudImage(pseudoNeeded,lat,lon,now,radarTarget,true);
+ const pseudoImage=pseudoNeeded?pseudo.image:null;
+ const visibleClouds=Boolean(clouds&&cloudError!==clouds);
+ const backdropNext=useMemo<HeldMapFrame|undefined>(()=>visibleClouds&&imageBounds&&satelliteTime!==undefined
+  ?{key:satellitePaintKey,url:clouds,bounds:imageBounds,time:satelliteTime,label:`Satellit · ${satellite?.provider==='dwd'?'DWD':'EUMETSAT'}`}
+  :pseudoImage?{key:JSON.stringify(['pseudo',pseudoImage.model,pseudoImage.run,pseudoImage.validTime]),url:pseudoImage.url,bounds:pseudoImage.bounds,time:Date.parse(pseudoImage.validTime),label:`PseudoSat · Modellprognose ${pseudoImage.model}`}
+  :undefined,[visibleClouds,satellitePaintKey,imageBounds,pseudoImage]);
+ const backdropLayer=useHeldMapFrame(backdropNext,pseudoNeeded&&pseudo.loading);
+ const backdropIsModel=Boolean(backdropNext&&!visibleClouds)||Boolean(!backdropNext&&backdropLayer.frame?.label.startsWith('PseudoSat'));
  const siteId=`site:${lat.toFixed(5)}:${lon.toFixed(5)}`;
  const temperaturePlaces=useMemo(()=>[...nearbyCities,{id:siteId,lat,lon}], [nearbyCities,siteId,lat,lon]);
  const temperaturePlacesKey=useMemo(
@@ -309,10 +334,13 @@ export default function CurrentSurroundings(props:Props){
  },[radarAtNow,mode,temperatureTarget,temperaturePlaces,temperaturePlacesKey,temperatureInterpolate,nearbyCities.length]);
  const temperatureCandidate=currentSurroundingsTemperature(temperatureRequest,temperatureTarget,temperaturePlacesKey,temperatureInterpolate);
  const temperatureGrid=mode==='radar'&&!radarAtNow||mode==='cloud'&&(rendererStatus!=='ready'||cloudPaintStatus!=='ready'||temperatureCandidate?.validTime!==temperatureTarget)?undefined:temperatureCandidate;
+ // Markers belong to the visible image: the old values stay with the held image.
+ const heldTemperatures=useRef(temperatureGrid);
+ if(temperatureGrid)heldTemperatures.current=temperatureGrid;
  const temperatures=temperatureGrid?.values;
- const forecastSiteTemperature=mode==='cloud'?temperatures?.[siteId]:undefined;
+ const shown={temperatures:temperatures??(mode==='cloud'&&cloudLayer.held&&heldTemperatures.current?.validTime===cloudLayer.held.time?heldTemperatures.current.values:undefined)};
+ const forecastSiteTemperature=mode==='cloud'?shown.temperatures?.[siteId]:undefined;
  const displaySiteTemperature=mode==='cloud'?forecastSiteTemperature:radarAtNow&&Number.isFinite(temperature)?temperature:undefined;
- const visibleClouds=Boolean(clouds&&cloudError!==clouds);
  return <section className="card current-surroundings" aria-labelledby={heading}>
   <header><h2 id={heading}>Wetter im Umfeld</h2><button type="button" onClick={()=>onOpen(mode==='cloud'?cloudDisplayTime:mode==='radar'?displayTime:undefined,{west,south,east,north})}>Karte öffnen</button></header>
   <div className="current-surroundings-display-modes" role="group" aria-label="Kartendarstellung wählen">
@@ -346,23 +374,25 @@ export default function CurrentSurroundings(props:Props){
    </div>
   </>}
   <figure ref={mapFigureRef} className="current-surroundings-map" aria-label={`Wetterbild um ${name}: MID-Kartenbasis und Temperaturen an benannten Orten`}>
-   <MidMapLibre center={[lat,lon]} zoom={7} scrollZoom={false} interactive={false} navigationControl={false} className="current-surroundings-maplibre" onStatus={status=>{setRendererStatus(status);if(status!=='ready'){setCloudPaint(undefined);setRadarPaint(undefined);setSatellitePaint(undefined)}}}>
+   <MidMapLibre center={[lat,lon]} zoom={7} scrollZoom={false} interactive={false} navigationControl={false} className="current-surroundings-maplibre" onStatus={status=>{setRendererStatus(status);if(status!=='ready'){setCloudPaint(undefined);setRadarPaint(undefined);setSatellitePaint(undefined);cloudLayer.acknowledge(undefined);radarLayer.acknowledge(undefined);backdropLayer.acknowledge(undefined)}}}>
     {/* A resize keeps MapLibre's old zoom; refit so camera and raster extent stay identical. */}
     <Fragment key={mapViewport?`${mapViewport.width}x${mapViewport.height}`:'initial'}><MapFitBounds south={south} west={west} north={north} east={east} padding={8} maxZoom={7}/></Fragment>
-    <UnifiedVectorBasemap dark={darkMap}/>
-    {mode==='cloud'&&cloudForecast.image&&<ImageQuadLayer id="surroundings-model-cloud-weather" url={cloudForecast.image.url}
-     bounds={cloudForecast.image.bounds} resampling="nearest" zIndex={270} key={`${cloudForecast.image.model}:${cloudForecast.image.run}:${cloudForecast.image.validTime}:${cloudPaintRetry}`}
-     frameKey={`${cloudForecast.image.model}:${cloudForecast.image.run}:${cloudForecast.image.validTime}:pseudo`}
-     onReady={()=>{const image=cloudForecast.image;if(image&&cloudImageRef.current===image)setCloudPaint({image,status:'ready'})}}
+    <UnifiedVectorBasemap dark={darkMap} cloudContrast={cloudLayer.current||Boolean(cloudLayer.held)||backdropIsModel}/>
+    {cloudLayer.frame&&<ImageQuadLayer id="surroundings-model-cloud-weather" url={cloudLayer.frame.url} bounds={cloudLayer.frame.bounds} opacity={pseudoOpacity}
+     resampling="nearest" zIndex={270} key={cloudPaintRetry} frameKey={cloudLayer.frame.key}
+     onReady={()=>{const image=cloudForecast.image;if(image&&cloudImageRef.current===image){setCloudPaint({image,status:'ready'});cloudLayer.acknowledge(cloudLayer.frame)}}}
      onError={()=>{const image=cloudForecast.image;if(image&&cloudImageRef.current===image)setCloudPaint({image,status:'error'})}}/>}
-    {mode==='radar'&&visibleClouds&&imageBounds&&<ImageQuadLayer id="surroundings-clouds" url={clouds} bounds={imageBounds} zIndex={220} frameKey={satellitePaintKey} onReady={()=>{if(satellitePaintKeyRef.current===satellitePaintKey)setSatellitePaint(satellitePaintKey)}} onError={()=>{if(satellitePaintKeyRef.current===satellitePaintKey){setSatellitePaint(undefined);setCloudError(clouds)}}}/>}
-    {mode==='radar'&&radarImage&&imageBounds&&<ImageQuadLayer id="surroundings-radar" url={radarImage} bounds={imageBounds} zIndex={360} frameKey={radarPaintKey}
-     onReady={()=>{if(radarPaintKeyRef.current===radarPaintKey)setRadarPaint(radarPaintKey)}}
+    {backdropLayer.frame&&<ImageQuadLayer id="surroundings-clouds" url={backdropLayer.frame.url} bounds={backdropLayer.frame.bounds} opacity={backdropIsModel?pseudoOpacity:1}
+     resampling={backdropIsModel?'nearest':'linear'} zIndex={220} frameKey={backdropLayer.frame.key}
+     onReady={()=>{backdropLayer.acknowledge(backdropLayer.frame);if(satellitePaintKeyRef.current===satellitePaintKey)setSatellitePaint(satellitePaintKey)}}
+     onError={()=>{if(clouds&&satellitePaintKeyRef.current===satellitePaintKey){setSatellitePaint(undefined);setCloudError(clouds)}}}/>}
+    {radarLayer.frame&&<ImageQuadLayer id="surroundings-radar" url={radarLayer.frame.url} bounds={radarLayer.frame.bounds} zIndex={360} frameKey={radarLayer.frame.key}
+     onReady={()=>{radarLayer.acknowledge(radarLayer.frame);if(radarPaintKeyRef.current===radarPaintKey)setRadarPaint(radarPaintKey)}}
      onError={()=>{if(radarPaintKeyRef.current===radarPaintKey){setRadarPaint(undefined);setImageError(radar)}}}/>}
     <VectorReferenceLayer url={referenceTileUrl} glyphsUrl={referenceGlyphsUrl} layers={mapReferences} zIndex={790}/>
     <MapCityInventory onChange={updateMapCities}/>
     {nearbyCities.map((place,index)=>{
-     const value=temperatures?.[place.id];if(value===undefined)return null;
+     const value=shown.temperatures?.[place.id];if(value===undefined)return null;
      const degrees=formatWeatherValue(value,'temperature','overview');
      return <HtmlMarker key={place.id} latitude={place.lat} longitude={place.lon} anchor="bottom" zIndex={850+index}
       className={`current-surroundings-city-marker priority-${index}`}
@@ -380,8 +410,11 @@ export default function CurrentSurroundings(props:Props){
      {cloudForecast.loading&&<small>Neuer Modellstand wird geprüft.</small>}
      {cloudForecast.unavailable&&<small>Aktualisierung nicht erreichbar; letzter gültiger Bildstand.</small>}
     </>
-    :<span>{cloudPaintStatus==='error'?'Verifiziertes Modellbild konnte nicht dargestellt werden; keine Aussage zur Wetterdatenverfügbarkeit.':cloudForecast.loading||cloudForecast.image?'Verifiziertes PseudoSat-/SigWx-Modellbild wird geladen …':'Kein gültiges Wolken-/SigWx-Modellbild für Ort und Termin; keine Satellitenbeobachtung oder Entwarnung.'}</span>
+    :<span>{cloudPaintStatus==='error'?'Verifiziertes Modellbild konnte nicht dargestellt werden; keine Aussage zur Wetterdatenverfügbarkeit.':cloudForecast.loading||cloudForecast.image?'Verifiziertes PseudoSat-/SigWx-Modellbild wird geladen …':'Kein gültiges Wolken-/SigWx-Modellbild für Ort und Termin; keine Satellitenbeobachtung oder Entwarnung.'}{cloudLayer.held&&<small> Noch sichtbar: {cloudLayer.held.label}, gültig {datedClock(cloudLayer.held.time)} Uhr.</small>}</span>
    :<><span>{radarPainted&&displayedOpera?<>EUMETNET OPERA · Beobachtung {clock(displayedOpera.time)} Uhr</>:needsOpera&&!operaFinished&&!displayedRadar?'Europäisches Radar wird geladen …':radarPainted&&displayedRadar?<>DWD-Radar · {displayedRadar.kind} {clock(displayedRadar.time)} Uhr{displayedRadar.url!==radar?((!radar||imageError===radar)?' · neuer Termin nicht verfügbar':' · neuer Termin lädt'):''}</>:radarStep!==0&&(!radar||target===undefined)?'Kein originales Radar-/Nowcast-Bild für diesen 15-Minuten-Termin':failed||catalog&&!radar||imageError&&imageError===radar?'Radarbild nicht verfügbar':radarImage?'Radarbild wird dargestellt …':'Wetterbild wird geladen …'}</span>
+    {radarLayer.held&&<small>Noch sichtbar: {radarLayer.held.label} {datedClock(radarLayer.held.time)} Uhr.</small>}
+    {backdropLayer.held&&<small>Noch sichtbar: {backdropLayer.held.label} · {datedClock(backdropLayer.held.time)} Uhr.</small>}
+    {backdropIsModel&&backdropLayer.current&&<small>{backdropLayer.frame!.label} · {datedClock(backdropLayer.frame!.time)} Uhr · keine Beobachtung</small>}
     {visibleClouds&&satellitePainted&&satelliteTime!==undefined&&<small>Satellit · {satellite?.provider==='dwd'?'DWD':'EUMETSAT'} · {datedClock(satelliteTime)} Uhr</small>}
     {failed&&<small>Radaraktualisierung nicht erreichbar; angezeigte Originalzeiten bleiben maßgeblich.</small>}
     {clouds&&cloudError===clouds&&<small>Satellitenbild nicht verfügbar.</small>}
@@ -393,6 +426,7 @@ export default function CurrentSurroundings(props:Props){
     Original-Modelltermin ohne zeitliche Interpolation; letzte volle UTC-Stunde bis +6 Stunden, ausschließlich vorhandene Stundenoriginale.
     {' '}Kein Satellitenbild und keine amtliche Warnung; Datenlücken bleiben NoData.</p>}
   {mode==='radar'&&visibleClouds&&satellitePainted&&satelliteTime!==undefined&&<p>Bewölkung · {satellite?.provider==='dwd'?'DWD':'EUMETSAT'} · Originalbeobachtung {datedClock(satelliteTime)} Uhr · Radar-/Satellitentermine getrennt</p>}
+  {mode==='radar'&&backdropIsModel&&backdropLayer.current&&pseudoImage&&<p>Bewölkung · schematisches PseudoSat-Bild aus {pseudoImage.model}, INIT {datedClock(Date.parse(pseudoImage.run))} Uhr, gültig {datedClock(Date.parse(pseudoImage.validTime))} Uhr. Es ersetzt für künftige Termine das Satellitenbild und zeigt nur Wolken; Niederschlag stammt allein aus dem Radar-Nowcast.</p>}
   {mode==='radar'&&radarAtNow&&Number.isFinite(temperature)&&temperatureTime&&<p>Temperatur am gewählten Ort · {temperatureTime.slice(11,16)} Uhr</p>}
   {(mode==='cloud'||radarAtNow)&&(temperatureGrid&&temperatures&&Object.keys(temperatures).length
    ?<p>Umfeldtemperaturen · {temperatureGrid.source} {temperatureGrid.modelLabel} · {temperatureGrid.temporalMethod==='linear'&&temperatureGrid.sourceTimes
