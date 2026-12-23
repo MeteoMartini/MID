@@ -352,22 +352,24 @@ export type UtciOutdoorState={
   elevationM?:number;
 };
 
+/** Obere Windgrenze der UTCI-Näherung: 17 m/s in 10 m Höhe, hier in kt. */
+const UTCI_MAX_WIND_KNOTS=17*3600/1852;
+const within=(value:unknown,min:number,max:number):value is number=>typeof value==='number'&&Number.isFinite(value)&&value>=min&&value<=max;
+
 /**
  * Appweiter MID-Vertrag für UTCI aus den kanonischen Außenwetterfeldern.
- * Wind wird in MID überwiegend in kt geführt und hier auf den UTCI-10-m-Wind
- * in m/s normiert. Die eigentliche UTCI-Approximation begrenzt den Wind auf
- * ihren veröffentlichten Gültigkeitsbereich von 0,5 bis 17 m/s.
+ * Wind kommt in kt. Außerhalb des ECMWF-Gültigkeitsbereichs (Temperatur ±50 °C,
+ * Wind bis 17 m/s, Strahlungstemperatur minus Lufttemperatur −30 bis +70 K,
+ * Dampfdruck bis 5 kPa) oder bei fehlenden Eingaben gibt es keinen Wert.
+ * Nur bekannte Schwachwinde werden auf die Referenz von 0,5 m/s angehoben.
+ * limitStormWind rechnet stärkeren Wind ausdrücklich mit 17 m/s: Bei Kälte ist die
+ * tatsächliche Belastung dann mindestens so hoch wie angegeben.
  */
-export function utciFromOutdoorState(state:UtciOutdoorState){
-  const cloudOktas=Math.max(0,Math.min(8,Math.round((Number(state.cloudPercent)||0)/12.5)));
-  const windMs=Math.max(0.5,(Number(state.windKnots)||0)*0.514444);
-  return utciFromHour(
-    Number(state.temperatureC),
-    windMs,
-    Number(state.humidityPercent),
-    cloudOktas,
-    Math.max(0,Number(state.uvIndex)||0),
-    Boolean(state.isDay),
-    Number(state.elevationM)||0
-  );
+export function utciFromOutdoorState(state:UtciOutdoorState,limitStormWind=false){
+  const {temperatureC,humidityPercent,cloudPercent,uvIndex,isDay,elevationM=0}=state,windKnots=limitStormWind&&state.windKnots>UTCI_MAX_WIND_KNOTS?UTCI_MAX_WIND_KNOTS:state.windKnots;
+  if(!within(temperatureC,-50,50)||!within(windKnots,0,UTCI_MAX_WIND_KNOTS)||!within(humidityPercent,0,100)||
+     !within(cloudPercent,0,100)||!within(uvIndex,0,Infinity)||typeof isDay!=='boolean'||!Number.isFinite(elevationM)||
+     vaporPressureKpa(temperatureC,humidityPercent)>5)return null;
+  const result=utciFromHour(temperatureC,Math.max(.5,windKnots*.514444),humidityPercent,Math.round(cloudPercent/12.5),uvIndex,isDay,elevationM);
+  return result&&within(result.tmrt-temperatureC,-30,70)?result:null;
 }
