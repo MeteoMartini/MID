@@ -1,6 +1,6 @@
 # Gemeinsame Skala für R3–R11 und Abbau unerreichbarer Styles
 
-Stand 23.12.2026. Aufbau auf Draft #1316 (`b2a4e3eb935a8097588a32ab02dcbe58dcdb2012`), Stable v0.9.85.660. Keine Fachlogik, Schwellen, Warnkriterien, Datenautoritäten, Workflows, Budgets oder CI-Planer geändert.
+Stand 23.12.2026. Aufbau auf Stable v0.9.85.661 (`1a8f81887b015f5d399fc46e2cc618f71b98bbc4`, enthält #1316). Keine Fachlogik, Schwellen, Warnkriterien, Datenautoritäten, Workflows, Budgets oder CI-Planer geändert.
 
 ## Gemessener Ausgangszustand
 
@@ -37,7 +37,7 @@ Eine Klasse gilt als unerreichbar, wenn sie weder im App-Quelltext noch in `inde
 
 Entfernt: 2821 Regeln, rund 375 KB Quelltext, vor allem die abgelöste 7-/14-Tage-Kartenansicht und der frühere Kopfbereich (`.hero.current-compact`). Zwölf Ansichten waren vor und nach dem Abbau pixelidentisch.
 
-| Start-CSS | v0.9.85.660 | #1316 | hier |
+| Start-CSS | v0.9.85.660 | v0.9.85.661 (#1316) | hier |
 |---|---:|---:|---:|
 | roh | 1 749 894 | 1 734 324 | 1 373 152 |
 | gzip | 248 526 | 247 018 | 200 401 |
