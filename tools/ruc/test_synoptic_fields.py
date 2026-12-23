@@ -92,7 +92,7 @@ class SynopticTest(unittest.TestCase):
             calls.append((model,tuple(hours),strict_run,now))
             if model=='icon-eu' and hours==(72,):raise RuntimeError('upstream unavailable')
             return {'run':stamp.isoformat(),'frames':[{'hour':h} for h in hours],'origins':[]}
-        with tempfile.TemporaryDirectory() as td,patch.object(module,'restore_cache',return_value={}),patch('build_cloud_weather_fields.build'),patch.object(module,'model_product',side_effect=builder),patch.object(module,'global_product',side_effect=builder):
+        with tempfile.TemporaryDirectory() as td,patch.object(module,'restore_cache',return_value={}),patch('build_cloud_weather_fields.build'),patch('build_icon_surface_fields.build'),patch.object(module,'model_product',side_effect=builder),patch.object(module,'global_product',side_effect=builder):
             result=module.build(Path(td))
         self.assertEqual([f['hour'] for f in result['models']['icon-d2']['frames']],sorted(set(HOURS+(1,2,4,5))))
         self.assertEqual([f['hour'] for f in result['models']['icon-eu']['frames']],sorted(set(HOURS+extended_hours('icon-eu',stamp))-{72}))
