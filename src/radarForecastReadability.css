@@ -27,7 +27,11 @@ html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-wet.radar-now
 html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-scrub-anchor{position:absolute!important;display:block!important;width:1px!important;min-width:0!important;max-width:1px!important;height:1px!important;min-height:0!important;max-height:1px!important;bottom:32px!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;opacity:0!important;pointer-events:none!important}
 html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-tick{top:0!important;bottom:0!important}
 html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-tick>i{bottom:27px!important;height:5px!important}
-html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-tick>b{top:auto!important;bottom:8px!important;left:0!important;transform:translateX(-50%)!important;font-size:11px!important;line-height:1!important;white-space:nowrap!important}
+html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-tick>b{top:auto!important;bottom:8px!important;left:var(--radar-tick-label-offset,0px)!important;visibility:var(--radar-tick-label-visibility,visible)!important;transform:translateX(-50%)!important;font-size:11px!important;line-height:1!important;white-space:nowrap!important}
+html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-tick>b>span{all:unset!important}
+html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-tick>b[data-radar-tick="short"]>span{display:none!important}
+html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-chart[data-radar-axis-unit="below"]{padding-bottom:var(--radar-axis-unit-height)!important}
+html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-chart[data-radar-axis-unit="below"] .radar-nowcast-yaxis em{bottom:calc(-1*var(--radar-axis-unit-height))!important;max-width:none!important}
 html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-now{top:4px!important;bottom:30px!important}
 html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-now>b{top:0!important;font-size:11px!important;line-height:1.2!important}
 .forecast-range-guide{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-width:0;color:var(--text);font-size:12px;line-height:1.4;text-align:left}
@@ -41,6 +45,7 @@ html .cockpit-fourteen-card.mid-forecast-row>.forecast-range-guide,html .cockpit
 /* MID-C11: keep summary and source outside the chart, with no inherited pills. */
 html #mid-radar-nowcast .radar-nowcast-total{border:0!important;background:transparent!important;border-radius:0!important;padding:0!important;box-shadow:none!important}
 html #mid-radar-nowcast .radar-nowcast-total-main strong{font-size:26px!important}
+html #mid-radar-nowcast .radar-nowcast-total-main strong [data-mid-forecast-amount]{font:inherit!important;letter-spacing:inherit!important}
 html .hero.current-compact .current-precip-panel>span{font-size:13px!important;line-height:1.5!important;letter-spacing:normal!important;overflow-wrap:anywhere!important}
 html .hero.current-compact .current-precip-panel>em{font-size:11px!important;line-height:1.4!important;letter-spacing:normal!important}
 /* The generic .top app header must never style a chart gridline. */
@@ -100,7 +105,7 @@ html #mid-radar-nowcast .radar-nowcast-visual-legend>span{display:inline-flex;al
 html #mid-radar-nowcast .radar-nowcast-visual-legend i{display:inline-block;width:10px;height:9px;border-radius:2px;background:#3589d8}
 html #mid-radar-nowcast .radar-nowcast-visual-legend i.intensity-moderate{background:#15996f}
 html #mid-radar-nowcast .radar-nowcast-visual-legend i.intensity-strong{background:#da6a26}
-html #mid-radar-nowcast .radar-nowcast-visual-legend small{flex-basis:100%;min-width:0;color:var(--muted);font-size:9px;line-height:1.4}
+html #mid-radar-nowcast .radar-nowcast-visual-legend small{flex-basis:100%;min-width:0;color:var(--muted);font-size:.75rem;line-height:1.45;text-transform:none;letter-spacing:normal}
 
 /* Point forecasts and model distributions answer different questions. */
 .forecast-range-context{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 12px;color:var(--text);font-size:12px;line-height:1.4}

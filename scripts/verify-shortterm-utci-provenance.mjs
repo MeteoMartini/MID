@@ -238,6 +238,14 @@ try{
   assert.equal(Object.hasOwn(explicit[0],'cloud'),true,'An original explicit missing field must remain explicit');
   assert.ok(Number.isNaN(first(input,explicit).cloud));assert.equal(first(input,explicit).apparentKind,undefined);
  });
+ check('canonical short-term workspace retains summary and a labelled semantic heading',()=>{
+  const html=render(hours());
+  const section=html.match(/<section\b[^>]*data-mid-view="short-term"[^>]*>/)?.[0];
+  assert.ok(section,'The actual short-term renderer owns its shared workspace');
+  const id=section.match(/aria-labelledby="([^"]+)"/)?.[1];assert.ok(id);
+  assert.ok(html.includes(`<h2 id="${id}">Ab jetzt</h2>`),'The workspace label resolves to the actual heading');
+  for(const name of ['cockpit-now90','cockpit-weather-profile','cockpit-model-run'])assert.ok(html.includes(name),'Existing consumer remains: '+name);
+ });
  // Render the actual temperature strip as well as the independent cockpit.
  // Missing data has no unit; zero, negative and rounded positive values keep it.
  for(const [temperature,expected]of [[NaN,'–'],[null,'–'],[Infinity,'–'],[0,'0°'],[-5,'-5°'],[25.5,'26°']])check(`actual ShortTerm strip temperature ${String(temperature)} displays ${expected}`,()=>{

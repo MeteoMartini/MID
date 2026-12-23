@@ -952,8 +952,15 @@ export async function station(lat:number,lon:number,country?:string,elevation?:n
 }
 
 export async function officialWarnings(lat:number,lon:number,country?:string,name?:string,region?:string,district?:string,signal?:AbortSignal):Promise<{alerts:OfficialAlert[];provider?:string;coverage?:string}> {
- const result=await fetchWorkerJson<{alerts?:OfficialAlert[];provider?:string;coverage?:string;error?:string}>('alerts',{lat,lon,country:countryCodeFromLocation(country)||String(country||''),language:'de',name,region,district},{purpose:'alerts',signal,timeoutMs:12000,maxAgeMs:180000,staleIfErrorMs:1800000,cacheKey:`alerts:v2:${lat.toFixed(3)}:${lon.toFixed(3)}:${countryCodeFromLocation(country)||String(country||'')}:${String(name||'').toLowerCase()}:${String(region||'').toLowerCase()}:${String(district||'').toLowerCase()}`});
- return{alerts:(result.alerts??[]).filter(a=>a&&a.id&&a.headline),provider:result.provider,coverage:result.coverage};
+ // An expired empty response cannot establish the current absence of warnings.
+ // Keep fresh reuse; propagate source failure instead of hiding stale evidence.
+ // The shared Worker cache derives identity from every original query parameter;
+ // never round the point or omit administrative/language context here.
+ const result=await fetchWorkerJson<{alerts?:OfficialAlert[];provider?:string;coverage?:string;error?:string}>('alerts',{lat,lon,country:countryCodeFromLocation(country)||String(country||''),language:'de',name,region,district},{purpose:'alerts',signal,timeoutMs:12000,maxAgeMs:180000,staleIfErrorMs:0});
+ const provider=typeof result.provider==='string'?result.provider.trim():'',coverage=typeof result.coverage==='string'?result.coverage.trim():'',source=provider||coverage;
+ if(!source||source.toUpperCase()==='CAP')throw new Error('Amtliche Warnquelle nicht bestätigt.');
+ if(!Array.isArray(result.alerts)||result.alerts.some(a=>!a||typeof a.id!=='string'||!a.id.trim()||typeof a.headline!=='string'||!a.headline.trim()))throw new Error('Amtliche Warndaten sind unvollständig oder ungültig.');
+ return{alerts:result.alerts,provider:provider||undefined,coverage:coverage||undefined};
 }
 
 function normaliseRadarNowcast(result:(RadarNowcast&{error?:string})|null|undefined):RadarNowcast|null{

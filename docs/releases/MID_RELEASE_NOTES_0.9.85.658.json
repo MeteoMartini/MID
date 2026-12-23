@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "version": "0.9.85.658",
+  "date": "2026-12-23",
+  "title": "Amtliche Warnlage punktgenau und unabhängig von der Prognose",
+  "external": [
+    "Amtliche Warnungen werden für genau den gewählten Ort abgefragt und laden auch dann, wenn die Wetterprognose ausfällt.",
+    "Solange die amtliche Quelle nicht geprüft oder nicht erreichbar ist, zeigt MID das deutlich an und meldet keine Entwarnung.",
+    "Die Niederschlagskarte nutzt auf Smartphones die volle Breite. Zeitangaben und Einheit überdecken sich auch bei stark vergrößerter Schrift nicht mehr.",
+    "Eine Bibliothek für Diagramme wurde auf eine Version mit Sicherheitskorrektur aktualisiert."
+  ],
+  "internal": [
+    "Selektiver Transfer des geprüften Pakets #1307, Head a525517a1226abb6ad13d43572351c2eb233612b / Tree ac316c0c32cee84edd1e0fe7ef88c3d3e2088c85, konfliktfrei auf promovierte .657 zusammengeführt.",
+    "Fixturekorrektur 8f9644f031b598540578e24afbe27101e2e237ca: verify-radar-forecast-browser-0985139 bindet das ausgelieferte CurrentNowcards-CSS-Modul, useRadarTickLayout und die echte WeatherWorkspace. Bestehende Assertions unverändert, zusätzliche Wirksamkeitsprüfung der Modul-Styles.",
+    "Doppelter 650-m-Warncache der App entfernt; der vorhandene Worker-Client bindet Warnantworten an die vollständige Anfrage. Kein Rückfall auf abgelaufene Warnantworten, unvollständige Antworten und unbestätigte Quellen gelten nicht als leere Warnlage.",
+    "Sicherheitskorrektur: transitive Produktionsabhängigkeit es-toolkit 1.46.1 → 1.53.2 (GHSA-mc5p-3gj7-h877, HIGH, behoben ab 1.53.1), reine Lockfile-Änderung innerhalb der von Recharts 3.11.3 erlaubten Spanne. Die betroffene Funktion template wird von Recharts nicht importiert; keine nachgewiesene Ausnutzbarkeit in MID.",
+    "Radar-Zeitachse: Bei großer Schrift erhält die Einheit eine eigene Zeile, und die erste Stunde verzichtet nur bei Platzmangel auf das wiederholte „Uhr“. Ursache des Core-1-Befunds in Source 51265350540/1 war ein echter Layoutfehler bei breiten Ersatzschriften, kein Testfehler. Neue Prüfungen: Überdeckung mit den Achsentexten und Zeichenabstand nach WCAG 1.4.12; Zeitmarken und Fünf-Minuten-Daten unverändert.",
+    "Keine Änderung an Warnschwellen, amtlichen Texten, Schweregraden, Modellen, Datenautoritäten, direkten Abhängigkeiten, Workflows oder Testbudgets.",
+    "Integration durch Claude im ausdrücklichen Auftrag des Projekteigentümers vom 23.12.2026 über die bestehende geschützte Releasekette."
+  ],
+  "sourceOfTruth": [
+    "Promovierte v0.9.85.657: Main = mid-stable = Tag 966f5a474d8a80183fe10effd44c9fe29490fab2 / Tree 5101d80b11963e7a212d3040fb60e28f374c7a40.",
+    "Unabhängige MID-Data-Autoritäten bleiben erhalten. Browserprüfungen sind keine physische Geräte-, VoiceOver-, WidgetKit- oder Live-Warnabnahme."
+  ]
+}

@@ -20,12 +20,16 @@ for(const token of [
  "readAnalysisCache<any>('air-quality'",
  "readAnalysisCache<RadarNowcast>('radar'",
  "readAnalysisCache<RadarHistory>('radar-history'",
- "readAnalysisCache<{alerts:OfficialAlert[];provider?:string;coverage?:string}>('official-warnings'",
  "readAnalysisCache<ThunderstormNowcast>('thunderstorm'",
  "readAnalysisCache<HeavyRainBase>('heavy-rain'",
  'lastPushSyncSignature',
  'signature===lastPushSyncSignature.current'
 ])need(app,token,'Appweiter Wiederverwendungs-Vertrag fehlt');
+
+// Official warnings reuse the common Worker cache, with the original point and
+// full query identity. A nearby analysis cache is unsafe across warning areas.
+need(app,'officialWarnings(loc.latitude,loc.longitude,loc.country_code||loc.country,loc.name,loc.admin1,loc.admin2,warningController.signal)','Punktgebundener Warnadapter fehlt');
+if(app.includes("writeAnalysisCache('official-warnings'"))failures.push('Doppelter Warncache darf den ursprünglichen Quellenzeitpunkt nicht neu setzen.');
 
 for(const token of [
  "REVERSE_LOCATION_CACHE_PREFIX='mid:reverse-location:v1:'",
