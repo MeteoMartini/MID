@@ -57,7 +57,7 @@ export function readUnifiedMapSettings():UnifiedMapSettings{
 export const UNIFIED_PARAMETER_GROUPS=[
  {label:'Komposit & Synoptik',ids:['synoptic','winter-berge','sommer-gewitter','pressure','thetae','geopotential','omega']},
  {label:'Temperatur & Feuchte',ids:['temperature','height-temperature','temperature-level','humidity']},
- {label:'Niederschlag',ids:['precipitation','rain-3h','rain-6h','rain-12h','rain-24h','total-precip','totals','observed']},
+ {label:'Niederschlag',ids:['precipitation','rain-3h','rain-6h','rain-12h','rain-24h','total-precip','total-solid-precip','totals','observed']},
  {label:'Wind & Böen',ids:['wind','gust','upper-wind']},
  {label:'Wolken & Wetter',ids:['cloud','sigwx']},
  {label:'Ensemble & Wahrscheinlichkeiten',ids:['ensemble-pressure','ensemble-geopotential','temperature-anomaly','ensemble-rain-24h','ensemble-wind','ensemble-upper-wind','gust-probability']}
