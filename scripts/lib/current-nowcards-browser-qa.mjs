@@ -19,7 +19,7 @@ export async function verifyCurrentNowcards(page,label,{screenshotPath}={}){
   const panel=root.querySelector('.current-precip-panel'),chart=root.querySelector('#mid-radar-nowcast'),track=chart.querySelector('.radar-nowcast-track');
   const timebasis=panel.querySelector('.current-nowcard-timebasis'),timebasisStyle=getComputedStyle(timebasis);
   const labels=[...chart.querySelectorAll('.radar-nowcast-tick>b')].filter(n=>getComputedStyle(n).display!=='none'&&getComputedStyle(n).visibility!=='hidden').map(rect);
-  return {availableWidth:root.clientWidth-parseFloat(getComputedStyle(root).paddingLeft)-parseFloat(getComputedStyle(root).paddingRight),root:rect(root),panel:rect(panel),chart:rect(chart),track:rect(track),labels,
+  return {availableWidth:root.clientWidth-parseFloat(getComputedStyle(root).paddingLeft)-parseFloat(getComputedStyle(root).paddingRight),root:rect(root),panel:rect(panel),chart:rect(chart),track:rect(track),labels,axisTexts:[...chart.querySelectorAll('.radar-nowcast-yaxis>*')].map(node=>{const range=document.createRange();range.selectNodeContents(node);return {text:node.textContent,...rect(range)}}),
    timebasis:{...rect(timebasis),text:timebasis.textContent,whiteSpace:timebasisStyle.whiteSpace,overflowWrap:timebasisStyle.overflowWrap,clipped:timebasis.scrollWidth>timebasis.clientWidth+1||timebasis.scrollHeight>timebasis.clientHeight+1},
    overflow:document.documentElement.scrollWidth>innerWidth+1,
    legend:rect(chart.querySelector('.radar-nowcast-visual-legend')),
@@ -41,6 +41,7 @@ export async function verifyCurrentNowcards(page,label,{screenshotPath}={}){
   const a=geometry.labels[i];
   assert.ok(a.left>=geometry.chart.left-1&&a.right<=geometry.chart.right+1,`${label}: time label inside chart`);
   if(i)assert.ok(a.left>=geometry.labels[i-1].right+2,`${label}: time labels must not overlap`);
+  for(const axis of geometry.axisTexts)assert.ok(a.left>=axis.right-1||a.right<=axis.left+1||a.top>=axis.bottom-1||a.bottom<=axis.top+1,`${label}: time label must not cover the axis text ${axis.text}`);
  }
  assert.ok(geometry.amountFont>=24&&Math.abs(geometry.amountFont-geometry.amountParentFont)<.1,`${label}: rounded precipitation amount inherits the prominent total typography`);
  assert.equal(geometry.legendTransform,'none',`${label}: explanatory prose is not forced uppercase`);
@@ -54,12 +55,14 @@ export async function verifyCurrentNowcards(page,label,{screenshotPath}={}){
  return geometry;
 }
 
-export async function verifyCurrentNowcardTextReflow(page,label,scale){
+// Wider fallback fonts and WCAG 1.4.12 text spacing (0.12em) widen the same
+// labels. The spacing makes that state independent of the installed fonts.
+export async function verifyCurrentNowcardTextReflow(page,label,scale,{tickSpacing}={}){
  const original=await page.locator('.current-nowcards').evaluate(root=>[...root.querySelectorAll('*')].map((node,index)=>({index,style:node.getAttribute('style'),size:parseFloat(getComputedStyle(node).fontSize)})));
  try{
-  await page.locator('.current-nowcards').evaluate((root,{original,scale})=>{const nodes=[...root.querySelectorAll('*')];original.forEach(item=>nodes[item.index].style.setProperty('font-size',`${item.size*scale}px`,'important'))},{original,scale});
+  await page.locator('.current-nowcards').evaluate((root,{original,scale,tickSpacing})=>{const nodes=[...root.querySelectorAll('*')];original.forEach(item=>nodes[item.index].style.setProperty('font-size',`${item.size*scale}px`,'important'));if(tickSpacing)for(const label of root.querySelectorAll('.radar-nowcast-tick>b'))label.style.setProperty('letter-spacing',tickSpacing,'important')},{original,scale,tickSpacing});
   await page.waitForTimeout(100);
-  return await verifyCurrentNowcards(page,`${label}/text-${scale}`);
+  return await verifyCurrentNowcards(page,`${label}/text-${scale}${tickSpacing?'/spacing-'+tickSpacing:''}`);
  }finally{
   await page.locator('.current-nowcards').evaluate((root,original)=>{const nodes=[...root.querySelectorAll('*')];original.forEach(item=>{const node=nodes[item.index];if(item.style===null)node.removeAttribute('style');else node.setAttribute('style',item.style)})},original);
  }

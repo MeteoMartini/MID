@@ -28,6 +28,10 @@ html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-scrub-anchor{
 html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-tick{top:0!important;bottom:0!important}
 html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-tick>i{bottom:27px!important;height:5px!important}
 html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-tick>b{top:auto!important;bottom:8px!important;left:var(--radar-tick-label-offset,0px)!important;visibility:var(--radar-tick-label-visibility,visible)!important;transform:translateX(-50%)!important;font-size:11px!important;line-height:1!important;white-space:nowrap!important}
+html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-tick>b>span{all:unset!important}
+html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-tick>b[data-radar-tick="short"]>span{display:none!important}
+html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-chart[data-radar-axis-unit="below"]{padding-bottom:var(--radar-axis-unit-height)!important}
+html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-chart[data-radar-axis-unit="below"] .radar-nowcast-yaxis em{bottom:calc(-1*var(--radar-axis-unit-height))!important;max-width:none!important}
 html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-now{top:4px!important;bottom:30px!important}
 html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-now>b{top:0!important;font-size:11px!important;line-height:1.2!important}
 .forecast-range-guide{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-width:0;color:var(--text);font-size:12px;line-height:1.4;text-align:left}

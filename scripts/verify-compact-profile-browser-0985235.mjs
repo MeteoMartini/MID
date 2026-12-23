@@ -102,6 +102,7 @@ try{
    await page.waitForSelector('.cockpit-meteogram-pro__hitlayer > button');
    await page.evaluate(async()=>{await document.fonts.ready;await Promise.all(document.getAnimations().filter(animation=>animation.effect?.getComputedTiming().iterations!==Infinity).map(animation=>animation.finished.catch(()=>{})))});
    for(const scale of [1.5,2]){await recordReflow(page,{width,theme,design:'next',scale});await verifyCurrentNowcardTextReflow(page,`${width}/${theme}/next`,scale);enlargedTextCases++}
+   await verifyCurrentNowcardTextReflow(page,`${width}/${theme}/next`,2,{tickSpacing:'0.12em'});
    assert.deepEqual(errors,[],`${width}/${theme}: enlarged-text runtime`);
    assert.deepEqual(externalRequests,[],`${width}/${theme}: text fixture must not request external data`);
   }finally{await context.close()}
