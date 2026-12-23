@@ -1,3 +1,8 @@
+# MID v0.9.85.659 · Gleichberechtigte Agentenzone in der geschützten Releasekette
+
+- Promovierte v0.9.85.658: Main = mid-stable = Tag 1332f07f174332de648aad4e810a390b051d2c24 / Tree ce0e940563e8dbd800823ca0e1bf4f298155d8a9.
+- Das Ruleset der Zone legt ausschließlich der Projekteigentümer an. Operative Abnahme ist erst der erste vollständige Claude-Release danach.
+
 # MID v0.9.85.658 · Amtliche Warnlage punktgenau und unabhängig von der Prognose
 
 - Promovierte v0.9.85.657: Main = mid-stable = Tag 966f5a474d8a80183fe10effd44c9fe29490fab2 / Tree 5101d80b11963e7a212d3040fb60e28f374c7a40.

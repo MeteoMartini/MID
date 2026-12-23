@@ -1,3 +1,12 @@
+## MID v0.9.85.659 · 2026-12-23 · Gleichberechtigte Agentenzone in der geschützten Releasekette
+
+- claude/* wird in allen aktiven Stufen der bestehenden Releasekette nach denselben Regeln wie chatgpt/* und codex/* zugelassen (Grundlage #1312, enthält #1311).
+- Zusätzliche Sperre: Der Publisher hält claude/*-Releases mit HOLD_ZONE_UNPROTECTED, bis ein Repository-Ruleset die Zone gegen Anlegen, Ändern, Löschen und Force-Push schützt. Die Veröffentlichung dieses Pakets öffnet die Zone daher nicht allein.
+- Neue Prüfung tools/ci/agent-branch-zones.test.mjs hält die Zonenlisten aller Stufen gleich.
+- Koordinationsvertrag: ChatGPT und Claude koordinieren gleichberechtigt; genau ein produktiver App-Release-Train bleibt.
+- Keine Änderung an App-Code, Meteorologie, Datenautoritäten, Rulesets, Tokenrechten, Pflichtgates oder Testbudgets.
+- Integration durch Claude im ausdrücklichen Auftrag des Projekteigentümers vom 23.12.2026 über die bestehende geschützte Releasekette.
+
 ## MID v0.9.85.658 · 2026-12-23 · Amtliche Warnlage punktgenau und unabhängig von der Prognose
 
 - Selektiver Transfer des geprüften Pakets #1307, Head a525517a1226abb6ad13d43572351c2eb233612b / Tree ac316c0c32cee84edd1e0fe7ef88c3d3e2088c85, konfliktfrei auf promovierte .657 zusammengeführt.

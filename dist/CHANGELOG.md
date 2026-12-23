@@ -1,3 +1,7 @@
+# MID v0.9.85.659
+
+- Interne Verbesserungen am Veröffentlichungsprozess; Funktionen und Darstellung der App bleiben unverändert.
+
 # MID v0.9.85.658
 
 - Amtliche Warnungen werden für genau den gewählten Ort abgefragt und laden auch dann, wenn die Wetterprognose ausfällt.
