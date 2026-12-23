@@ -143,7 +143,7 @@ export function recoveryPrReady(pr,m){
  if(pr.head?.sha!==m.headSha)fail('PR_HEAD');
  if(pr.base?.sha!==m.baseSha||pr.base?.ref!=='main')fail('PR_BASE');
  if(!own(pr.head?.repo)||!own(pr.base?.repo))fail('PR_REPOSITORY');
- if(typeof pr.head.ref!=='string'||!/^(chatgpt|codex)\/v\d+\.\d+\.\d+\.\d+-[a-zA-Z0-9._-]+$/.test(pr.head.ref))fail('PR_BRANCH');
+ if(typeof pr.head.ref!=='string'||!/^(chatgpt|codex|claude)\/v\d+\.\d+\.\d+\.\d+-[a-zA-Z0-9._-]+$/.test(pr.head.ref))fail('PR_BRANCH');
  if(pr.mergeable===false)fail('PR_CONFLICT');
  if(pr.mergeable===null){
   if(pr.merge_commit_sha!==null&&(typeof pr.merge_commit_sha!=='string'||!SHA.test(pr.merge_commit_sha)))fail('PR_SYNTHETIC_SHA');

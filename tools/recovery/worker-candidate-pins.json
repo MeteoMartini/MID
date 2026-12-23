@@ -984,5 +984,63 @@
         "sha": "74213987f6a1b0daa753ae6f2c01d0cf9572671d"
       }
     ]
+  },
+  "dispatchHold662": {
+    "schema": "mid.worker-recovery-candidate.v1",
+    "pr": 1323,
+    "baseSha": "c9742032fe8ef5dec80fa10d2db574eb0494802f",
+    "stableSha": "1a8f81887b015f5d399fc46e2cc618f71b98bbc4",
+    "headSha": "f2c6c1a615bae2c42e5c7cd3962925e42dda5621",
+    "treeSha": "4891099275143e2438e3ff574b18dcc82600b457",
+    "files": [
+      {
+        "path": "docs/evidence/MID_INSTALLER_DISPATCH_HOLD_662_2026_12_23.md",
+        "sha": "6ee56c0c1f2cadcda8009e5aab02e5a8b882339a"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_NOTES_0.9.85.662.json",
+        "sha": "90e7225ba14bd0f03892edb06aca8853778d126e"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_TRAIN_PREPARATION.md",
+        "sha": "ff44ae04d150586ba0c3c5d863086e30d3db4bc8"
+      },
+      {
+        "path": "tools/ci/cd-atomic-claim.mjs",
+        "sha": "b20bd915137a9be248c20686d397a19e6246bd31"
+      },
+      {
+        "path": "tools/ci/cd-atomic-claim.test.mjs",
+        "sha": "a923a881f3dee1b720a0c0ae4c1fa0ff71877ea0"
+      },
+      {
+        "path": "tools/ci/native-installer-dispatch.mjs",
+        "sha": "21e4159b6981b17520a132dd4203f2235f7678c6"
+      },
+      {
+        "path": "tools/ci/native-installer-runtime.test.mjs",
+        "sha": "35624f3f68250ae2e91160eaf8e3aba9a70642e2"
+      },
+      {
+        "path": "tools/ci/native-inventory-recovery.mjs",
+        "sha": "1f6a5334cf9fb414a773e5095c1542676ecc0ff9"
+      },
+      {
+        "path": "tools/ci/native-inventory-recovery.test.mjs",
+        "sha": "ea23b0a9b86671b6cbdaee1ec4f1b33ca35c125a"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.mjs",
+        "sha": "af0d44195434ebff27d24d2ed4e3766c36653b25"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.test.mjs",
+        "sha": "fb16f93a3560a21151d737f2f7f5086547b9308a"
+      },
+      {
+        "path": "tools/ci/native-repair-admission.mjs",
+        "sha": "7c218a9f9881460f3d48143fe4b495e07fe68e17"
+      }
+    ]
   }
 }

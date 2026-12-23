@@ -12,6 +12,8 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 const REPO='MeteoMartini/MID';
 const workerIncidents=[
+ // .662 never started an Installer: installer stays null and the original Source gate is the typed predecessor.
+ {"pr":1323,"base":"c9742032fe8ef5dec80fa10d2db574eb0494802f","stable":"1a8f81887b015f5d399fc46e2cc618f71b98bbc4","version":"0.9.85.662","baseVersion":"0.9.85.661","publisher":51356698382,"publisherConclusion":"failure","installer":null,"predecessor":51353336133,"source":51353336133,"branch":"claude/v0.9.85.662-installer-dispatch-recovery","workflow":"7ec802f28732a0d671b69469e630298d681f1d83","fileCount":12},
  {"pr":1308,"base":"d8469d467cae820cbfabaef2e41385210abb56b9","stable":"fb649932b5598e84f420f1a77642c7b15fd99c88","version":"0.9.85.656","baseVersion":"0.9.85.655","publisher":50875727527,"installer":50875951403,"source":50873226701,"branch":"codex/v0.9.85.656-map-shard-recovery","workflow":"4db8d3c6c5ef96fa99390c7a94a55d2345f150f3","fileCount":24},
  {"pr":1286,"base":"6e4f302faa1b72a4b18b33bce1e81b8c86209871","stable":"a289e2e0c6e4335bb7e5005fc40af9225b458995","version":"0.9.85.649","baseVersion":"0.9.85.648","publisher":50693222961,"installer":50693372451,"source":50691835401,"branch":"codex/v0.9.85.649-native-inventory-readback-recovery","workflow":"4db8d3c6c5ef96fa99390c7a94a55d2345f150f3","fileCount":11},
  {"pr":1258,"base":"7fd5371b4c363fd1238b46fb357f511c05dc1d0f","stable":"84d74c579c46a5733d7bf568a040bfd9335ac3f0","version":"0.9.85.634","baseVersion":"0.9.85.633","publisher":50343416058,"installer":50343795849,"source":50339704228,"branch":"codex/v0.9.85.634-native-inventory-readback-recovery","workflow":"4db8d3c6c5ef96fa99390c7a94a55d2345f150f3","fileCount":10},
@@ -114,7 +116,7 @@ function browserRecoveryRead(api,m,incident,synthetic){
 }
 function pins(m){
  const record=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url),'utf8'));
- return m.pr===1308?record.mapBudget656:m.pr===1286?record.inventory649:m.pr===1258?record.inventory634:m.pr===1231?record.inventory623:m.pr===1223?record.targetCapture622:signerQualificationScope(m)?record.signerPredeploy:m.pr===1207?record.browserPredeploy:m.pr===1198?record.independentPages:m.pr===1196?record.independent:record;
+ return m.pr===1323?record.dispatchHold662:m.pr===1308?record.mapBudget656:m.pr===1286?record.inventory649:m.pr===1258?record.inventory634:m.pr===1231?record.inventory623:m.pr===1223?record.targetCapture622:signerQualificationScope(m)?record.signerPredeploy:m.pr===1207?record.browserPredeploy:m.pr===1198?record.independentPages:m.pr===1196?record.independent:record;
 }
 // Preserve the runner's existing HTTPS transport, never production identity,
 // credentials, Git injection or certificate-verification bypass settings.
@@ -142,7 +144,7 @@ async function nativePhase(stage,run){try{return await run();}catch(e){const err
 // before any token minting and must never manufacture a failed merge.
 export function verifyWorkerIncidentPublisher(m,run){
  const incident=workerContext(m);
- if(!incident||m.failedBotRunId!==incident.publisher||m.sourceRunId===incident.source||!Number.isSafeInteger(m.sourceRunId)||m.sourceRunId<1||run?.id!==incident.publisher||run.run_attempt!==1||run.path!==(incident.publisherPath??'.github/workflows/agent-source-release.yml')||run.head_sha!==(incident.publisherHead??incident.stable)||run.head_branch!==(incident.publisherBranch??'main')||run.event!==(incident.publisherEvent??'workflow_run')||run.status!=='completed'||run.conclusion!=='success'||run.repository?.id!==1305110795||run.repository.full_name!==REPO||run.head_repository?.id!==1305110795||run.head_repository.full_name!==REPO)fail('ORIGINAL_PUBLISHER');
+ if(!incident||m.failedBotRunId!==incident.publisher||m.sourceRunId===incident.source||!Number.isSafeInteger(m.sourceRunId)||m.sourceRunId<1||run?.id!==incident.publisher||run.run_attempt!==1||run.path!==(incident.publisherPath??'.github/workflows/agent-source-release.yml')||run.head_sha!==(incident.publisherHead??incident.stable)||run.head_branch!==(incident.publisherBranch??'main')||run.event!==(incident.publisherEvent??'workflow_run')||run.status!=='completed'||run.conclusion!==(incident.publisherConclusion??'success')||run.repository?.id!==1305110795||run.repository.full_name!==REPO||run.head_repository?.id!==1305110795||run.head_repository.full_name!==REPO)fail('ORIGINAL_PUBLISHER');
  return {originalPublisherRunId:incident.publisher,failedInstallerRunId:incident.installer,releaseAuthorized:false,writeAuthorized:false};
 }
 export function nativeIncident(m,stable){return Boolean(workerContext(m,stable));}
@@ -251,8 +253,17 @@ export function verifyMapBudget656FailureLog(log){
  if(typeof log!=='string'||Buffer.byteLength(log)>4*1024*1024||lines.some(line=>log.split(/\r?\n/).filter(l=>l===line).length!==1))fail('MAP_BUDGET_LOG');
  return {originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false};
 }
+export function verifyDispatchHold662Log(log){
+ const line='2026-12-23T14:32:27.7066739Z MID_NATIVE_DISPATCH_CLAIM_HOLD';
+ if(typeof log!=='string'||Buffer.byteLength(log)>4*1024*1024||log.split(/\r?\n/).filter(l=>l===line).length!==1)fail('DISPATCH_HOLD_LOG');
+ return {originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false};
+}
 export async function nativeRecoveryPlan(api,m,host,pr,synthetic,{load=candidate,pinned=pins(m),collect=collectOwnerPremergeABAdmission,signerExpected}={}){
  const incident=workerContext(m);if(!incident)fail('CONTEXT');
+ if(incident.pr===1323){
+  if(typeof api.readBotLog!=='function')fail('DISPATCH_HOLD_LOG');
+  verifyDispatchHold662Log(await api.readBotLog(158666006778));
+ }
  if(incident.pr===1308){
   if(typeof api.readBotLog!=='function')fail('MAP_BUDGET_LOG');
   verifyMapBudget656FailureLog(await api.readBotLog(157036114733));
@@ -328,7 +339,7 @@ export async function dispatchNativeRecovery(api,m,host,mergeSha,token,{load=can
  // workflowSha retains the production Source/claim epoch at actual PR base.
  // The separate recovery.rootSha binds the observed maintenance publisher HEAD;
  // its run, approval and signed claim owner are independently authenticated.
- const identity={schema:'mid.release-identity.v2',repository:REPO,repositoryId:1305110795,version:incident.version,pr:m.pr,baseSha:m.baseSha,headSha:m.headSha,mergeSha,mergeTreeSha:merge.tree.sha,workflowSha:m.baseSha,sourceRunId:m.sourceRunId,sourceAttempt:source.run_attempt,transport:{kind:'git-tree-v2',eventSha:mergeSha,projection:'mid.prebuild-source.v1',sourceInventorySha256:projection.sourceInventorySha256,sourcePaths:projection.sourcePaths,recovery:{stableSha:incident.stable,predecessorRunId:incident.installer,rootRunId:host.runId,rootSha:host.rootSha,failedBotRunId:m.failedBotRunId}}};
+ const identity={schema:'mid.release-identity.v2',repository:REPO,repositoryId:1305110795,version:incident.version,pr:m.pr,baseSha:m.baseSha,headSha:m.headSha,mergeSha,mergeTreeSha:merge.tree.sha,workflowSha:m.baseSha,sourceRunId:m.sourceRunId,sourceAttempt:source.run_attempt,transport:{kind:'git-tree-v2',eventSha:mergeSha,projection:'mid.prebuild-source.v1',sourceInventorySha256:projection.sourceInventorySha256,sourcePaths:projection.sourcePaths,recovery:{stableSha:incident.stable,predecessorRunId:incident.predecessor??incident.installer,rootRunId:host.runId,rootSha:host.rootSha,failedBotRunId:m.failedBotRunId}}};
  const transport=githubClaimTransport({token,baseSha:mergeSha});
  const receipt=await dispatchNativeInstallerOnce({identity,branch:incident.branch,publisherRunId:host.runId,publisherAttempt:1,get:p=>api('GET',repo(p)),post:(p,b)=>api('POST',repo(p),b),acquire:(scope,owner)=>acquireAtomicClaim({scope,owner,...transport}),verifyClaim:async c=>{const verifier=githubClaimTransport({token,baseSha:mergeSha});await verifier.verifyPolicy();const r=await verifier.readRef(c.ref);if(r.ref!==c.ref||r.object?.type!=='commit'||r.object.sha!==c.commitSha)fail('DISPATCH_CLAIM');},recordReceipt:async r=>{const {writeFile}=await import('node:fs/promises');await writeFile(join(receiptDir,'mid-native-recovery-dispatch.json'),JSON.stringify(r,null,2)+'\n',{flag:'wx',mode:0o600});},pause:n=>new Promise(r=>setTimeout(r,n*1000))});
  return receipt;
