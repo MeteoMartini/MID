@@ -1,0 +1,306 @@
+{
+ "schema": 1,
+ "baseStable": "4d22b72d66e27c9d2171ae86fb4231c41444062a",
+ "purpose": "Short-term workspace replaces the former hour cards, spotlight cards and section headers. Exact inverse for the historical comparison only.",
+ "sources": [
+  {
+   "file": "src/midC15TodayDensity.css",
+   "beforeBlob": "b8a89a8aefaa0edaba0b587e4d8432a17378ca6f",
+   "afterBlob": "aaa825479255069e5369b52e0f4128aa9f4310ff",
+   "edits": [
+    {
+     "start": 1223,
+     "current": "",
+     "previous": " }\n html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__head small{\n  font-size:7px!important;\n  letter-spacing:.08em!important;\n }\n html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__head b{\n  font-size:16px!important;\n  line-height:1.08!important;\n"
+    },
+    {
+     "start": 4022,
+     "current": "",
+     "previous": "\n@media(prefers-reduced-motion:reduce){\n}\n"
+    }
+   ]
+  },
+  {
+   "file": "src/midC16TodayProfileFix.css",
+   "beforeBlob": "eaceee7b5a9444068d7cd821db2af7c66e20f51b",
+   "afterBlob": "b13aad8aa9b75680eb33e2367f232f55da3f0d48",
+   "edits": [
+    {
+     "start": 1027,
+     "current": "",
+     "previous": "html[data-mid-design='next'] .cockpit-now90>header{\n min-width:0!important;\n}\nhtml[data-mid-design='next'] .cockpit-now90>header>b,\nhtml[data-mid-design='next'] .cockpit-now90>header>small{\n min-width:0!important;\n max-width:100%!important;\n}\nhtml[data-mid-design='next'] .cockpit-now90>header>small{\n overflow:hidden!important;\n text-overflow:ellipsis!important;\n white-space:nowrap!important;\n}\n"
+    },
+    {
+     "start": 1705,
+     "current": "",
+     "previous": " html[data-mid-design='next'] .cockpit-now90{\n  margin-bottom:7px!important;\n  padding:7px 8px!important;\n }\n html[data-mid-design='next'] .cockpit-now90>header{\n  display:grid!important;\n  grid-template-columns:max-content minmax(0,1fr)!important;\n  align-items:baseline!important;\n  gap:5px 8px!important;\n  margin-bottom:6px!important;\n }\n html[data-mid-design='next'] .cockpit-now90>header>small{\n  justify-self:end!important;\n  font-size:8px!important;\n }\n"
+    },
+    {
+     "start": 1980,
+     "current": "",
+     "previous": " }\n html[data-mid-design='next'] .cockpit-now90>header{\n  grid-template-columns:1fr!important;\n  gap:2px!important;\n }\n html[data-mid-design='next'] .cockpit-now90>header>small{\n  display:none!important;\n"
+    }
+   ]
+  },
+  {
+   "file": "src/midC18ResponsivePolish.css",
+   "beforeBlob": "135ae87fa1ee334184319b2f997bcdba76de3438",
+   "afterBlob": "0e27c84172d2ab271a6619f53d29f4173ed4930e",
+   "edits": [
+    {
+     "start": 1080,
+     "current": "",
+     "previous": "html[data-mid-design='next'] .cockpit-now90{\n padding:12px!important;border:0!important;border-bottom:1px solid var(--c8-line)!important;\n border-radius:0!important;background:transparent!important;box-shadow:none!important;\n}\nhtml[data-mid-design='next'] .cockpit-now90>header{gap:8px;flex-wrap:wrap;align-items:baseline}\n"
+    },
+    {
+     "start": 5418,
+     "current": "",
+     "previous": " html[data-mid-design='next'] .cockpit-now90{padding:10px 6px!important}\n"
+    }
+   ]
+  },
+  {
+   "file": "src/midC18TodayReleaseFinish.css",
+   "beforeBlob": "e09b73e23cc638ef66b335e9f4e82d384265ee96",
+   "afterBlob": "98c1357ca0c1cdddb3b6fdf5179f9fc01136a956",
+   "edits": [
+    {
+     "start": 415,
+     "current": "",
+     "previous": " display:grid!important;\n gap:10px!important;\n overflow:visible!important;\n"
+    },
+    {
+     "start": 875,
+     "current": "",
+     "previous": "}\nhtml[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-now90,\nhtml[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-hourly-preview-shell{\n width:100%!important;\n max-width:100%!important;\n min-width:0!important;\n margin:0!important;\n overflow:hidden!important;\n border:1px solid var(--mid-surface-line)!important;\n border-radius:18px!important;\n background:var(--mid-surface-base)!important;\n box-shadow:none!important;\n}\nhtml[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-now90>header,\nhtml[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-hourly-preview-head{\n min-width:0!important;\n padding:10px 12px!important;\n border-bottom:1px solid var(--mid-surface-line)!important;\n background:color-mix(in srgb,var(--mid-surface-raised) 34%,transparent)!important;\n}\nhtml[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-now90>header :is(b,small),\nhtml[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-hourly-preview-head :is(b,strong,small){\n white-space:normal!important;\n overflow:visible!important;\n text-overflow:clip!important;\n overflow-wrap:anywhere!important;\n"
+    },
+    {
+     "start": 4675,
+     "current": "",
+     "previous": "html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-hourly-preview{\n width:100%!important;\n max-width:100%!important;\n min-width:0!important;\n}\nhtml[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-hourly-chip{\n min-width:0!important;\n}\nhtml[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-hourly-chip :is(small,b,time){\n overflow-wrap:anywhere!important;\n}\nhtml[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-hourly-more{\n min-height:40px!important;\n margin:2px auto 8px!important;\n}\n"
+    },
+    {
+     "start": 4766,
+     "current": "",
+     "previous": " html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-short-term{\n  gap:8px!important;\n  padding-bottom:calc(12px + var(--mid-safe-bottom))!important;\n }\n"
+    },
+    {
+     "start": 5156,
+     "current": "",
+     "previous": " html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-meteogram-pro__legend{\n  margin-inline:8px!important;\n }\n html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-meteogram-pro__datafield{\n  margin-inline:8px!important;\n }\n"
+    },
+    {
+     "start": 5183,
+     "current": " html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-brief{\n",
+     "previous": " html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-brief,\n html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-now90,\n html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-hourly-preview-shell{\n"
+    },
+    {
+     "start": 5392,
+     "current": "  min-width:max(100%,16.5rem)!important;\n",
+     "previous": "  min-width:max(100%,590px)!important;\n"
+    }
+   ]
+  },
+  {
+   "file": "src/midDesign201Today.css",
+   "beforeBlob": "17664981f07165f4435e84121e85a275363999b2",
+   "afterBlob": "47df5faa6a14246f2bc4e980f8dd9cd5406d0195",
+   "edits": [
+    {
+     "start": 464,
+     "current": "",
+     "previous": "}\nhtml[data-mid-design='next'] .forecast-cockpit .cockpit-short-term{\n display:grid!important;\n gap:10px!important;\n min-width:0!important;\n"
+    },
+    {
+     "start": 1168,
+     "current": "",
+     "previous": "html[data-mid-design='next'] .forecast-cockpit .cockpit-now90{\n margin:0!important;\n padding:10px!important;\n overflow:hidden!important;\n border:1px solid var(--d201-profile-line)!important;\n border-radius:18px!important;\n background:var(--d201-profile-paper)!important;\n box-shadow:none!important;\n}\nhtml[data-mid-design='next'] .forecast-cockpit .cockpit-now90>header{\n display:flex!important;\n align-items:end!important;\n justify-content:space-between!important;\n gap:10px!important;\n margin-bottom:7px!important;\n}\nhtml[data-mid-design='next'] .forecast-cockpit .cockpit-now90>header b{\n font-size:12px!important;\n line-height:1.2!important;\n letter-spacing:-.002em!important;\n}\nhtml[data-mid-design='next'] .forecast-cockpit .cockpit-now90>header small{\n color:var(--muted)!important;\n font-size:8px!important;\n line-height:1.25!important;\n}\n"
+    },
+    {
+     "start": 2179,
+     "current": "",
+     "previous": " gap:8px!important;\n margin:0!important;\n padding:0!important;\n"
+    },
+    {
+     "start": 2207,
+     "current": "",
+     "previous": " border:1px solid color-mix(in srgb,var(--border) 74%,var(--accent) 26%)!important;\n border-radius:24px!important;\n background:\n  radial-gradient(circle at 88% 0%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 36%),\n  linear-gradient(180deg,var(--d201-profile-paper),color-mix(in srgb,var(--surface) 98%,var(--s2) 2%))!important;\n box-shadow:0 16px 36px rgba(16,45,72,.08)!important;\n"
+    },
+    {
+     "start": 2788,
+     "current": "",
+     "previous": "}\nhtml[data-mid-design='next'] .forecast-cockpit .cockpit-meteogram-pro__head>span{\n display:grid!important;\n gap:2px!important;\n min-width:0!important;\n}\nhtml[data-mid-design='next'] .forecast-cockpit .cockpit-meteogram-pro__head small{\n color:var(--accent)!important;\n font-size:8px!important;\n font-weight:850!important;\n letter-spacing:.1em!important;\n text-transform:uppercase!important;\n}\nhtml[data-mid-design='next'] .forecast-cockpit .cockpit-meteogram-pro__head b{\n font-size:clamp(17px,1.8vw,23px)!important;\n line-height:1.1!important;\n letter-spacing:-.006em!important;\n"
+    },
+    {
+     "start": 6849,
+     "current": " font-size:.75rem!important;\n",
+     "previous": " font-size:8px!important;\n"
+    },
+    {
+     "start": 8369,
+     "current": "",
+     "previous": " html[data-mid-design='next'] .forecast-cockpit .cockpit-weather-profile{border-radius:21px!important}\n"
+    },
+    {
+     "start": 8959,
+     "current": "",
+     "previous": " html[data-mid-design='next'] .forecast-cockpit .cockpit-short-term{gap:7px!important}\n"
+    },
+    {
+     "start": 9087,
+     "current": "",
+     "previous": " html[data-mid-design='next'] .forecast-cockpit .cockpit-now90{\n  padding:8px!important;\n  border-radius:15px!important;\n }\n html[data-mid-design='next'] .forecast-cockpit .cockpit-now90>header{align-items:start!important;flex-direction:column!important;gap:2px!important}\n"
+    },
+    {
+     "start": 9202,
+     "current": "",
+     "previous": " html[data-mid-design='next'] .forecast-cockpit .cockpit-weather-profile{\n  border-radius:18px!important;\n  margin-bottom:calc(72px + env(safe-area-inset-bottom))!important;\n }\n"
+    },
+    {
+     "start": 9347,
+     "current": "",
+     "previous": " html[data-mid-design='next'] .forecast-cockpit .cockpit-meteogram-pro__head b{font-size:18px!important}\n"
+    },
+    {
+     "start": 10621,
+     "current": "",
+     "previous": " html[data-mid-design='next'] .forecast-cockpit .cockpit-meteogram-pro__legend span{font-size:7.5px!important}\n"
+    },
+    {
+     "start": 11648,
+     "current": "",
+     "previous": " html[data-mid-design='next'] .forecast-cockpit .cockpit-short-term{gap:6px!important}\n"
+    },
+    {
+     "start": 11740,
+     "current": "",
+     "previous": " html[data-mid-design='next'] .forecast-cockpit .cockpit-now90{padding:7px 8px!important}\n html[data-mid-design='next'] .forecast-cockpit .cockpit-now90>header{margin-bottom:5px!important}\n html[data-mid-design='next'] .forecast-cockpit .cockpit-weather-profile{border-radius:18px!important}\n"
+    },
+    {
+     "start": 12578,
+     "current": "",
+     "previous": " html[data-mid-design='next'] .forecast-cockpit .cockpit-weather-profile{border-radius:26px!important}\n"
+    }
+   ]
+  },
+  {
+   "file": "src/styles-src/20-ensemble-composite.css",
+   "beforeBlob": "52ce87dec77f7466acfe8952a5dc2330818f9323",
+   "afterBlob": "69d10ab11eb87e605d0c3234975648155ea3b260",
+   "edits": [
+    {
+     "start": 138472,
+     "current": "",
+     "previous": ".cockpit-now90{margin-bottom:12px;padding:10px 12px;border:1px solid var(--border);border-radius:16px;background:color-mix(in srgb,var(--s2) 64%,transparent)}\n.cockpit-now90>header{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:10px}.cockpit-now90>header>b{font-size:13px}.cockpit-now90>header>small{color:var(--muted);font-size:11px}\n"
+    },
+    {
+     "start": 150793,
+     "current": "",
+     "previous": ".cockpit-now90{padding:9px 10px!important}.cockpit-now90>header{margin-bottom:7px!important}.cockpit-now90>header>b{font-size:12px!important}.cockpit-now90>header>small{font-size:9px!important}\n"
+    },
+    {
+     "start": 201685,
+     "current": "",
+     "previous": ".cockpit-now90>header>small{font-size:var(--mid-text-xs)!important;line-height:1.35}\n"
+    }
+   ]
+  },
+  {
+   "file": "src/styles-src/30-modern.css",
+   "beforeBlob": "84106d5a6b8665f18964ff3e3887d4f539b5c316",
+   "afterBlob": "784c68d261b30bc5a8071fac72d5879c1be99b32",
+   "edits": [
+    {
+     "start": 42545,
+     "current": "",
+     "previous": ".cockpit-short-insight{display:grid;gap:12px;margin-top:12px}\n.cockpit-short-insight-grid{display:grid;gap:10px}\n.cockpit-short-insight-grid.premium{grid-template-columns:repeat(4,minmax(0,1fr))}\n.cockpit-short-spotlight{display:grid;align-content:start;gap:5px;min-width:0;padding:13px 14px;border:1px solid color-mix(in srgb,var(--accent) 20%,var(--border));border-radius:20px;background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 92%,white 8%),color-mix(in srgb,var(--accent) 7%,var(--surface)));box-shadow:0 16px 32px rgba(16,33,52,.06),inset 0 1px 0 rgba(255,255,255,.35)}\n.cockpit-short-spotlight>small{color:var(--accent);font-size:9px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}\n.cockpit-short-spotlight>b{display:block;font-size:15px;line-height:1.32;letter-spacing:-.01em}\n.cockpit-short-spotlight>span{color:var(--muted);font-size:10px;line-height:1.4}\n.cockpit-short-spotlight.narrative{grid-column:span 2;background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 12%,var(--surface)),color-mix(in srgb,var(--s2) 76%,transparent))}\n.cockpit-hourly-preview-shell{display:grid;gap:8px;padding:10px;border:1px solid color-mix(in srgb,var(--accent) 18%,var(--border));border-radius:20px;background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 96%,white 4%),color-mix(in srgb,var(--s2) 70%,transparent));box-shadow:0 14px 28px rgba(16,33,52,.05)}\n.cockpit-hourly-preview-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}\n.cockpit-hourly-preview-head>span{display:grid;gap:3px;min-width:0}.cockpit-hourly-preview-head>span>small{color:var(--accent);font-size:9px;font-weight:900;letter-spacing:.11em;text-transform:uppercase}.cockpit-hourly-preview-head>span>b{font-size:14px;line-height:1.32}.cockpit-hourly-preview-head>em{color:var(--muted);font-size:10px;font-style:normal;white-space:nowrap}\n.cockpit-hourly-preview{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(92px,9vw,108px);gap:6px;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 2px 4px;scrollbar-width:thin;scroll-snap-type:x proximity}\n.cockpit-hourly-chip{position:relative;display:grid;align-content:start;gap:4px;min-width:0;padding:7px 8px;border:1px solid color-mix(in srgb,var(--border) 88%,transparent);border-radius:14px;background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 95%,white 5%),color-mix(in srgb,var(--s2) 82%,transparent));box-shadow:0 8px 18px rgba(16,33,52,.05),inset 0 1px 0 rgba(255,255,255,.28);scroll-snap-align:start}\n.cockpit-hourly-chip.day{background:linear-gradient(180deg,color-mix(in srgb,#fff6d7 24%,var(--surface)),color-mix(in srgb,var(--surface) 94%,white 6%))}\n.cockpit-hourly-chip.night{background:linear-gradient(180deg,color-mix(in srgb,#dfeaf8 34%,var(--surface)),color-mix(in srgb,var(--surface) 94%,white 6%))}\n.cockpit-hourly-chip.wet{border-color:color-mix(in srgb,#3aa0df 36%,var(--border));box-shadow:0 12px 28px rgba(37,120,177,.08),inset 0 1px 0 rgba(255,255,255,.32)}\n.cockpit-hourly-day-marker{display:inline-flex;align-items:center;justify-content:center;min-height:16px;padding:2px 6px;border-radius:999px;background:color-mix(in srgb,var(--accent) 12%,var(--surface));color:var(--accent);font-size:6.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}\n.cockpit-hourly-day-marker.ghost{visibility:hidden}\n.cockpit-hourly-chip-top{display:flex;align-items:flex-start;justify-content:space-between;gap:4px}\n.cockpit-hourly-chip-top>time{font-size:11px;font-weight:900;color:var(--text);font-variant-numeric:tabular-nums}\n.cockpit-hourly-chip-top>b{font-size:20px;line-height:1;color:#18344d;letter-spacing:-.04em;white-space:nowrap}\n.cockpit-hourly-chip-main{display:grid;gap:3px;min-width:0}.cockpit-hourly-chip-main .mid-weather-pictogram{width:22px!important;height:22px!important}.cockpit-hourly-chip-main>small{display:-webkit-box;overflow:hidden;color:var(--text);font-size:8px;line-height:1.1;-webkit-box-orient:vertical;-webkit-line-clamp:1}\n.cockpit-hourly-rain,.cockpit-hourly-wind{display:grid;gap:3px}\n.cockpit-hourly-probability-track{position:relative;display:block;height:4px}.cockpit-hourly-probability-track>i,.cockpit-hourly-probability-track>b{position:absolute;inset:0;border-radius:999px}.cockpit-hourly-probability-track>i{background:color-mix(in srgb,var(--text) 8%,transparent)}.cockpit-hourly-probability-track>b{max-width:100%}\n.cockpit-hourly-meta-row{display:flex;align-items:center;gap:3px;min-width:0;color:var(--muted);font-size:7px;line-height:1.1}.cockpit-hourly-meta-row>svg,.cockpit-hourly-meta-row>i{flex:0 0 auto;color:#4e9f6b}.cockpit-hourly-meta-row>b{font-size:8px;color:var(--text);white-space:nowrap}.cockpit-hourly-meta-row>small{margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n"
+    },
+    {
+     "start": 42694,
+     "current": "",
+     "previous": "@media(max-width:1080px){.cockpit-short-insight-grid.premium{grid-template-columns:repeat(2,minmax(0,1fr))}.cockpit-short-spotlight.narrative{grid-column:1/-1}}\n@media(max-width:760px){.cockpit-hourly-preview-head{flex-direction:column;align-items:flex-start}.cockpit-hourly-preview-head>em{white-space:normal}.cockpit-hourly-preview{grid-auto-columns:minmax(102px,54vw)}}\n@media(max-width:620px){.cockpit-short-insight-grid.premium{grid-template-columns:1fr}.cockpit-short-spotlight{padding:12px 13px}.cockpit-hourly-preview-shell{padding:9px}.cockpit-hourly-preview{grid-auto-columns:minmax(98px,60vw)}}\n@media(max-width:420px){.cockpit-hourly-preview{grid-auto-columns:minmax(94px,62vw)}.cockpit-hourly-chip{padding:7px 8px}.cockpit-hourly-chip-top>time{font-size:10px}.cockpit-hourly-chip-top>b{font-size:17px}.cockpit-hourly-chip-main>small{font-size:7.8px}}\n"
+    },
+    {
+     "start": 42797,
+     "current": ".cockpit-now90-slot.active,.cockpit-short-matrix-slot.active{border-color:color-mix(in srgb,var(--accent) 54%,var(--border))!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 15%,transparent),0 16px 34px rgba(16,33,52,.08)!important}\n.cockpit-now90-slot,.cockpit-short-matrix-slot{appearance:none;text-align:left;font:inherit;color:inherit}\n",
+     "previous": ".cockpit-now90-slot.active,.cockpit-hourly-chip.active,.cockpit-short-matrix-slot.active{border-color:color-mix(in srgb,var(--accent) 54%,var(--border))!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 15%,transparent),0 16px 34px rgba(16,33,52,.08)!important}\n.cockpit-now90-slot,.cockpit-hourly-chip,.cockpit-short-matrix-slot{appearance:none;text-align:left;font:inherit;color:inherit}\n"
+    },
+    {
+     "start": 47953,
+     "current": "",
+     "previous": ".cockpit-hourly-chip{cursor:pointer}.cockpit-hourly-chip-top>b{display:inline-flex;align-items:center;justify-content:center;min-width:0;padding:.12em .34em;border:1px solid transparent;border-radius:.5em;font-size:17px;line-height:1.02;letter-spacing:-.03em}\n"
+    },
+    {
+     "start": 48487,
+     "current": "@media(max-width:620px){.cockpit-short-matrix-shell{padding:11px}.cockpit-short-matrix-grid{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:1fr;overflow-x:visible;scroll-snap-type:none}.cockpit-short-matrix-slot{grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:'time temp weather weather' 'time rain rain wind' 'time sky sky detail';align-items:center;gap:8px;min-height:0;padding:11px 12px}.cockpit-short-matrix-time{grid-area:time;align-self:start}.cockpit-short-matrix-weather{grid-area:weather;grid-template-columns:auto minmax(0,1fr)}.cockpit-short-matrix-temp{grid-area:temp;justify-self:start;padding:7px 9px}.cockpit-short-matrix-temp>b{font-size:22px}.cockpit-short-matrix-lane{padding-top:0;border-top:0}.cockpit-short-matrix-lane.rain{grid-area:rain}.cockpit-short-matrix-lane.wind{grid-area:wind}.cockpit-short-matrix-lane.sky{grid-area:sky}.cockpit-short-matrix-lane.detail,.cockpit-short-matrix-lane.thunder{grid-area:detail;justify-self:end}}\n",
+     "previous": "@media(max-width:620px){.cockpit-short-matrix-shell{padding:11px}.cockpit-short-matrix-grid{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:1fr;overflow-x:visible;scroll-snap-type:none}.cockpit-short-matrix-slot{grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:'time temp weather weather' 'time rain rain wind' 'time sky sky detail';align-items:center;gap:8px;min-height:0;padding:11px 12px}.cockpit-short-matrix-time{grid-area:time;align-self:start}.cockpit-short-matrix-weather{grid-area:weather;grid-template-columns:auto minmax(0,1fr)}.cockpit-short-matrix-temp{grid-area:temp;justify-self:start;padding:7px 9px}.cockpit-short-matrix-temp>b{font-size:22px}.cockpit-short-matrix-lane{padding-top:0;border-top:0}.cockpit-short-matrix-lane.rain{grid-area:rain}.cockpit-short-matrix-lane.wind{grid-area:wind}.cockpit-short-matrix-lane.sky{grid-area:sky}.cockpit-short-matrix-lane.detail,.cockpit-short-matrix-lane.thunder{grid-area:detail;justify-self:end}.cockpit-hourly-preview{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:1fr;overflow-x:visible;scroll-snap-type:none}.cockpit-hourly-chip{grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:'day day day day' 'time temp main wind' 'rain rain rain rain';align-items:center;gap:5px;padding:8px 9px}.cockpit-hourly-day-marker{grid-area:day;justify-self:start}.cockpit-hourly-chip-top{grid-area:time;display:grid;justify-items:start;gap:3px}.cockpit-hourly-chip-main{grid-area:main;grid-template-columns:auto 1fr;align-items:center;gap:5px}.cockpit-hourly-rain{grid-area:rain}.cockpit-hourly-chip-top>b{font-size:15px}}\n"
+    },
+    {
+     "start": 49973,
+     "current": ".cockpit-now90-slot.active,.cockpit-short-matrix-slot.active,.cockpit-short-diagram-column.active{border-color:color-mix(in srgb,var(--accent) 54%,var(--border))!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 15%,transparent),0 16px 34px rgba(16,33,52,.08)!important}\n.cockpit-now90-slot,.cockpit-short-matrix-slot,.cockpit-short-diagram-column{appearance:none;text-align:left;font:inherit;color:inherit}\n",
+     "previous": ".cockpit-now90-slot.active,.cockpit-hourly-chip.active,.cockpit-short-matrix-slot.active,.cockpit-short-diagram-column.active{border-color:color-mix(in srgb,var(--accent) 54%,var(--border))!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 15%,transparent),0 16px 34px rgba(16,33,52,.08)!important}\n.cockpit-now90-slot,.cockpit-hourly-chip,.cockpit-short-matrix-slot,.cockpit-short-diagram-column{appearance:none;text-align:left;font:inherit;color:inherit}\n"
+    },
+    {
+     "start": 56909,
+     "current": "",
+     "previous": ".cockpit-hourly-preview-head>span{gap:2px}\n.cockpit-hourly-preview-head>span>strong{font-size:12px;line-height:1.35;color:var(--text);font-weight:800}\n"
+    },
+    {
+     "start": 57154,
+     "current": "@media(max-width:620px){.cockpit-short-diagram-shell{padding:11px}.cockpit-short-diagram-grid{grid-auto-columns:minmax(145px,72vw);gap:8px}.cockpit-short-diagram-column{padding:9px 9px 10px;gap:7px}.cockpit-short-diagram-cell{min-height:60px;padding:7px 8px}.cockpit-short-diagram-temp-indicator{font-size:16px}}\n@media(max-width:420px){.cockpit-short-diagram-grid{grid-auto-columns:minmax(138px,78vw)}.cockpit-short-diagram-cell{min-height:56px}.cockpit-short-diagram-temp-indicator{font-size:15px}}\n",
+     "previous": "@media(max-width:620px){.cockpit-short-diagram-shell{padding:11px}.cockpit-short-diagram-grid{grid-auto-columns:minmax(145px,72vw);gap:8px}.cockpit-short-diagram-column{padding:9px 9px 10px;gap:7px}.cockpit-short-diagram-cell{min-height:60px;padding:7px 8px}.cockpit-short-diagram-temp-indicator{font-size:16px}.cockpit-hourly-preview-shell{padding:10px 10px 8px;gap:8px}.cockpit-hourly-preview{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:1fr;overflow-x:visible;scroll-snap-type:none;gap:6px;padding:0}.cockpit-hourly-chip{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:'day day day day' 'time temp main wind' 'rain rain rain rain';align-items:center;gap:6px;padding:8px 9px;border-radius:16px}.cockpit-hourly-day-marker{grid-area:day;justify-self:start;min-height:18px;padding:2px 7px;font-size:7px}.cockpit-hourly-chip-top{grid-area:time;display:grid;justify-items:start;align-items:start;gap:4px}.cockpit-hourly-chip-top>time{font-size:11px}.cockpit-hourly-chip-top>b{font-size:16px;padding:.12em .36em}.cockpit-hourly-chip-main{grid-area:main;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px}.cockpit-hourly-chip-main .mid-weather-pictogram{width:24px!important;height:24px!important}.cockpit-hourly-chip-main>small{font-size:9px;-webkit-line-clamp:1}.cockpit-hourly-wind{grid-area:wind;justify-self:end}.cockpit-hourly-rain{grid-area:rain;gap:4px}.cockpit-hourly-probability-track{height:5px}.cockpit-hourly-meta-row{font-size:8px;gap:4px}.cockpit-hourly-meta-row>b{font-size:9px}.cockpit-hourly-meta-row>small{font-size:8px}}\n@media(max-width:420px){.cockpit-short-diagram-grid{grid-auto-columns:minmax(138px,78vw)}.cockpit-short-diagram-cell{min-height:56px}.cockpit-short-diagram-temp-indicator{font-size:15px}.cockpit-hourly-preview-head>span>strong{font-size:11px}}\n"
+    },
+    {
+     "start": 66989,
+     "current": "",
+     "previous": ".cockpit-meteogram-pro__head>span{display:grid;gap:4px;max-width:820px}\n.cockpit-meteogram-pro__head small{color:var(--accent);font-size:9px;font-weight:900;letter-spacing:.13em;text-transform:uppercase}\n.cockpit-meteogram-pro__head b{color:var(--mg-text);font-size:clamp(18px,2vw,28px);line-height:1.14}\n.cockpit-meteogram-pro__head span>span{color:var(--mg-muted);font-size:11px;line-height:1.45;max-width:72ch}\n.cockpit-meteogram-pro__head em{padding:8px 11px;border:1px solid rgba(125,166,201,.22);border-radius:999px;background:rgba(125,166,201,.08);color:var(--mg-muted);font-size:10px;font-style:normal;white-space:nowrap}\n"
+    },
+    {
+     "start": 74651,
+     "current": " .cockpit-meteogram-pro__head{gap:9px}\n",
+     "previous": " .cockpit-meteogram-pro__head{gap:9px}.cockpit-meteogram-pro__head b{font-size:16px}.cockpit-meteogram-pro__head span>span{font-size:10px}.cockpit-meteogram-pro__head em{padding:6px 9px;font-size:9px;white-space:normal}\n"
+    },
+    {
+     "start": 75526,
+     "current": "",
+     "previous": " .cockpit-meteogram-pro__head>span{gap:3px}.cockpit-meteogram-pro__head small{font-size:8px}.cockpit-meteogram-pro__head b{font-size:17px}\n"
+    },
+    {
+     "start": 92722,
+     "current": "",
+     "previous": ".cockpit-hourly-more{display:none;justify-self:center;align-items:center;justify-content:center;min-height:34px;padding:7px 14px;border:1px solid color-mix(in srgb,var(--accent) 30%,var(--border));border-radius:999px;background:color-mix(in srgb,var(--surface) 94%,var(--accent) 6%);color:var(--text);font-size:10px;font-weight:850;letter-spacing:.01em;cursor:pointer}\n@media(max-width:620px){\n .cockpit-hourly-preview.collapsed>.cockpit-hourly-chip:nth-child(n+7){display:none}\n .cockpit-hourly-more{display:inline-flex}\n}\n"
+    },
+    {
+     "start": 121119,
+     "current": "",
+     "previous": "@media(max-width:620px){\n .cockpit-hourly-preview-shell{gap:5px;padding:7px 8px 6px;border-radius:16px}\n .cockpit-hourly-preview-head{gap:3px}\n .cockpit-hourly-preview-head>span{gap:1px}\n .cockpit-hourly-preview-head>span>small{font-size:7.5px;letter-spacing:.09em}\n .cockpit-hourly-preview-head>span>b{font-size:12px;line-height:1.15}\n .cockpit-hourly-preview-head>span>strong{font-size:9.5px;line-height:1.2}\n .cockpit-hourly-preview{gap:4px}\n .cockpit-hourly-chip{grid-template-columns:43px 42px minmax(0,1fr) auto;grid-template-areas:'day day day day' 'time temp main wind' 'rain rain rain rain';gap:2px 5px;padding:4px 6px;border-radius:12px}\n .cockpit-hourly-day-marker{min-height:10px;padding:0 4px;font-size:5.8px;line-height:1.1}\n .cockpit-hourly-chip-top{gap:1px}\n .cockpit-hourly-chip-top>time{font-size:9.5px;line-height:1}\n .cockpit-hourly-chip-top>b{font-size:14px;line-height:1;padding:.08em .28em}\n .cockpit-hourly-chip-main{gap:4px}\n .cockpit-hourly-chip-main .mid-weather-pictogram{width:20px!important;height:20px!important}\n .cockpit-hourly-chip-main>small{font-size:7.6px;line-height:1}\n .cockpit-hourly-rain{gap:2px}\n .cockpit-hourly-probability-track{height:3px}\n .cockpit-hourly-meta-row{gap:3px;font-size:7px;line-height:1}\n .cockpit-hourly-meta-row>b{font-size:8px}\n .cockpit-hourly-meta-row>small{font-size:7px}\n .cockpit-hourly-wind .cockpit-hourly-meta-row{justify-content:flex-end}\n .cockpit-hourly-wind .cockpit-hourly-meta-row>svg{width:12px;height:12px}\n .cockpit-hourly-more{margin-top:0}\n}\n@media(max-width:420px){\n .cockpit-hourly-preview-shell{padding:6px 7px 5px}\n .cockpit-hourly-chip{grid-template-columns:40px 39px minmax(0,1fr) auto;padding:4px 5px;gap:2px 4px}\n .cockpit-hourly-chip-top>time{font-size:9px}\n .cockpit-hourly-chip-top>b{font-size:13.5px}\n .cockpit-hourly-chip-main .mid-weather-pictogram{width:19px!important;height:19px!important}\n .cockpit-hourly-chip-main>small{font-size:7.2px}\n}\n"
+    },
+    {
+     "start": 155117,
+     "current": ".forecast-icon em,.forecast-hazards .compact-hazard em,.forecast-hazards .no-hazard,.radarlegend-toggle small,.composite-switch b,.composite-switch small,.ensemble-scenarios article>header strong,.ensemble-scenario-metrics small,.ensemble-scenario-models b,.weather-twin-model-badge,.mountain-matrix-weather small,.flight-point-cards strong,.travel-selected-destination strong,.hour-tooltip-precipitation em,.ensemble-advanced-toggle em,.quickfacts .quickfact.weather>b,.quickfacts .quickfact.weather>small,.ensemble-scenario-probability-overview small,.synoptic-phase-values b,.synoptic-impact-chip small,.synoptic-station-chips b,.synoptic-station-chips small,.cockpit-focus-card b,.cockpit-phase-line b,.cockpit-scenarios b,.forecast-ribbon-summary small,.synoptic-analysis-stamp small,.synoptic-field-analysis article>span,.ensemble-metric-deck small,.cockpit-short-highlights b,.cockpit-short-highlights em,.cockpit-mini-ribbon.informative em,.cockpit-day-wind small,.hazards.compact-list .hazard-toggle-head strong,.official-alert-head strong,.cockpit-now90-weather,.cockpit-fourteen-weather-label,.cockpit-fourteen-row>small,.precip-now-source-row>em,.forecast-inline-detail-weather small,.forecast-inline-detail-metrics b,.forecast-inline-detail-metrics small,.thunder-place-row>span strong,.cockpit-short-matrix-lane>small,.dwd-precip-type-radar>header em,.weather-maps-meta small,.mountain-snowline-summary em,.mountain-snowline-content>header>small{\n",
+     "previous": ".forecast-icon em,\n.forecast-hazards .compact-hazard em,\n.forecast-hazards .no-hazard,\n.radarlegend-toggle small,\n.composite-switch b,\n.composite-switch small,\n.ensemble-scenarios article>header strong,\n.ensemble-scenario-metrics small,\n.ensemble-scenario-models b,\n.weather-twin-model-badge,\n.mountain-matrix-weather small,\n.flight-point-cards strong,\n.travel-selected-destination strong,\n.hour-tooltip-precipitation em,\n.ensemble-advanced-toggle em,\n.quickfacts .quickfact.weather>b,\n.quickfacts .quickfact.weather>small,\n.ensemble-scenario-probability-overview small,\n.synoptic-phase-values b,\n.synoptic-impact-chip small,\n.synoptic-station-chips b,\n.synoptic-station-chips small,\n.cockpit-focus-card b,\n.cockpit-phase-line b,\n.cockpit-scenarios b,\n.forecast-ribbon-summary small,\n.synoptic-analysis-stamp small,\n.synoptic-field-analysis article>span,\n.ensemble-metric-deck small,\n.cockpit-short-highlights b,\n.cockpit-short-highlights em,\n.cockpit-mini-ribbon.informative em,\n.cockpit-day-wind small,\n.hazards.compact-list .hazard-toggle-head strong,\n.official-alert-head strong,\n.cockpit-now90-weather,\n.cockpit-fourteen-weather-label,\n.cockpit-fourteen-row>small,\n.precip-now-source-row>em,\n.forecast-inline-detail-weather small,\n.forecast-inline-detail-metrics b,\n.forecast-inline-detail-metrics small,\n.thunder-place-row>span strong,\n.cockpit-hourly-meta-row>small,\n.cockpit-short-matrix-lane>small,\n.dwd-precip-type-radar>header em,\n.weather-maps-meta small,\n.mountain-snowline-summary em,\n.mountain-snowline-content>header>small{\n"
+    },
+    {
+     "start": 156854,
+     "current": ".cockpit-short-matrix-lane>small{flex:0 1 auto;min-width:0;text-align:right}\n",
+     "previous": ".cockpit-hourly-meta-row>small,.cockpit-short-matrix-lane>small{flex:0 1 auto;min-width:0;text-align:right}\n"
+    },
+    {
+     "start": 174292,
+     "current": "",
+     "previous": "}\n@media(max-width:360px){\n"
+    },
+    {
+     "start": 453643,
+     "current": ".cockpit-short-matrix-head>span>small{font-size:var(--mid-text-micro)}\n.cockpit-short-matrix-head>em{font-size:var(--mid-text-xs);line-height:1.4}\n",
+     "previous": ".cockpit-hourly-preview-head>span>small{font-size:var(--mid-text-micro)}\n.cockpit-hourly-preview-head>em{font-size:var(--mid-text-xs);line-height:1.35}\n.cockpit-hourly-day-marker{min-height:20px;font-size:var(--mid-text-micro);line-height:1.1}\n.cockpit-hourly-chip-main>small{font-size:var(--mid-text-micro);line-height:1.2}\n.cockpit-hourly-meta-row{font-size:var(--mid-text-micro);line-height:1.2}\n.cockpit-hourly-meta-row>b{font-size:var(--mid-text-xs)}\n.cockpit-hourly-meta-row>small{font-size:var(--mid-text-micro)}\n.cockpit-short-spotlight>small,.cockpit-short-matrix-head>span>small{font-size:var(--mid-text-micro)}\n.cockpit-short-spotlight>span,.cockpit-short-matrix-head>em{font-size:var(--mid-text-xs);line-height:1.4}\n"
+    },
+    {
+     "start": 455312,
+     "current": "",
+     "previous": "@media(max-width:620px){\n .cockpit-hourly-preview-head>span>small{font-size:var(--mid-text-micro)}\n .cockpit-hourly-chip-main>small{font-size:var(--mid-text-micro)}\n .cockpit-hourly-meta-row,.cockpit-hourly-meta-row>small{font-size:var(--mid-text-micro)}\n .cockpit-hourly-meta-row>b{font-size:var(--mid-text-xs)}\n}\n"
+    }
+   ]
+  }
+ ]
+}
