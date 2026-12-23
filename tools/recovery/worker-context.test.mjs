@@ -481,3 +481,32 @@ test('.662 reservation and dispatch use the new PR and the original Source as ty
  const i=sent[0].identity;assert.equal(sent.length,1);assert.equal(sent[0].branch,'claude/v0.9.85.662-installer-dispatch-recovery');assert.equal(i.version,'0.9.85.662');
  assert.deepEqual(i.transport.recovery,{stableSha:f.p.stableSha,predecessorRunId:51353336133,rootRunId:300,rootSha:head,failedBotRunId:51356698382});
 });
+
+import {verifyRunStatus663Log} from './worker-context.mjs';
+const runStatus663Log='2026-12-23T20:40:55.8414646Z MID_INSTALLER_REUSE_RUN\n2026-12-23T20:40:55.8476886Z ##[error]Process completed with exit code 1.\n';
+function runStatus663Fixture(){
+ const p=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url))).runStatus663;
+ const m={operation:'recover',pr:p.pr,baseSha:p.baseSha,headSha:p.headSha,sourceRunId:999,failedBotRunId:51432602715};
+ const pr={number:p.pr,state:'open',merged:false,draft:false,mergeable:true,merge_commit_sha:synthetic,changed_files:p.files.length,head:{sha:p.headSha,ref:'claude/v0.9.85.663-installer-run-status-recovery',repo:own},base:{sha:p.baseSha,ref:'main',repo:own}};
+ return {p,m,pr,files:p.files.map(f=>({filename:f.path,sha:f.sha,status:'modified'}))};
+}
+test('.663 owner admission binds exact head, tree and ten blobs; historical profiles are retained',()=>{
+ const f=runStatus663Fixture();assert.equal(f.p.files.length,10);assert.equal(f.p.files.some(x=>/^(?:src|\.github|ci|tools\/ruc)\//.test(x.path)),false);
+ assert.equal(nativeIncident(f.m,f.p.stableSha),true);assert.equal(nativeIncident({...f.m,pr:f.p.pr+1},f.p.stableSha),false);assert.equal(nativeIncident(f.m,f.p.baseSha),false);
+ assert.doesNotThrow(()=>validateNativeCandidatePins(f.m,f.pr,f.files));assert.equal(recoveryPrReady(f.pr,f.m),true);
+ for(const p of [null,{...f.p,headSha:head},{...f.p,treeSha:'bad'},{...f.p,files:f.p.files.slice(1)}])assert.throws(()=>validateNativeCandidatePins(f.m,f.pr,f.files,p));
+ for(const patch of [{draft:true},{changed_files:11},{head:{...f.pr.head,sha:head}},{head:{...f.pr.head,ref:'claude/other'}},{base:{...f.pr.base,sha:stable}}])assert.throws(()=>validateNativeCandidatePins(f.m,{...f.pr,...patch},f.files));
+ assert.throws(()=>validateNativeCandidatePins(f.m,f.pr,[{...f.files[0],sha:head},...f.files.slice(1)]));
+ const run={id:51432602715,run_attempt:1,path:'.github/workflows/agent-source-release.yml',head_sha:f.p.stableSha,head_branch:'main',event:'workflow_run',status:'completed',conclusion:'success',repository:own,head_repository:own};
+ assert.equal(verifyWorkerIncidentPublisher(f.m,run).failedInstallerRunId,51432842116);
+ for(const patch of [{run_attempt:2},{conclusion:'failure'},{head_sha:f.p.baseSha}])assert.throws(()=>verifyWorkerIncidentPublisher(f.m,{...run,...patch}));
+ assert.throws(()=>verifyWorkerIncidentPublisher({...f.m,sourceRunId:51428199113},run));
+ assert.equal(rootContext.workerSourceWorkflowBlob(f.m,f.m.headSha),'7ec802f28732a0d671b69469e630298d681f1d83');
+ const records=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url)));for(const k of ['dispatchHold662','mapBudget656','inventory649','inventory634','inventory623'])assert.ok(records[k]);
+});
+test('.663 original failure line is exact, unique and precedes every other read',async()=>{
+ assert.deepEqual(verifyRunStatus663Log(runStatus663Log),{originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false});
+ for(const log of [null,'','wrong',runStatus663Log+runStatus663Log,runStatus663Log.replace('REUSE_RUN','REUSE_CORE'),'x'.repeat(4*1024*1024)+runStatus663Log])assert.throws(()=>verifyRunStatus663Log(log),/RUN_STATUS_LOG/);
+ const f=runStatus663Fixture();let reads=0,loads=0;const api=async()=>{reads++;throw Error('must not read');};api.readBotLog=async id=>{assert.equal(id,158931218784);return 'other';};
+ await assert.rejects(nativeRecoveryPlan(api,f.m,{rootSha:head},f.pr,{sha:synthetic,tree:{sha:f.p.treeSha}},{load:async()=>{loads++;}}),/RUN_STATUS_LOG/);assert.equal(reads,0);assert.equal(loads,0);
+});
