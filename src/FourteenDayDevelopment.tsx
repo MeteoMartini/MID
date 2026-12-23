@@ -51,7 +51,7 @@ export function fourteenWindSeries(rows:Row[],unit:WindUnit){
 }
 const numeric=(value:number,unit:string,decimals=0)=>Number.isFinite(value)?formatDecimalFixed(value,decimals)+' '+unit:'–';
 const probability=(value:number)=>Number.isFinite(value)&&value>=0&&value<=100?formatDecimalFixed(value,0)+' %':'–';
-export function FourteenDayDevelopment({series,unit='kn',onOpenDay,location,timezone='UTC'}:{series:Row[];unit?:WindUnit;onOpenDay?:(date:string)=>void;location?:{latitude:number;longitude:number};timezone?:string}){
+export function FourteenDayDevelopment({series,unit='kn',onOpenDay,timezone='UTC'}:{series:Row[];unit?:WindUnit;onOpenDay?:(date:string)=>void;timezone?:string}){
  const [mode,setMode]=useDisplayPreference<FourteenView>('ForecastCockpit.fourteenDevelopment.mode','compact',displayChoice<FourteenView>('compact','charts','days'));
  const weeks=[{label:'Woche 1 · Tage 1–7',rows:series.slice(0,7)},{label:'Woche 2 · Tage 8–14',rows:series.slice(7,14)}].filter(week=>week.rows.length);
  const phases=[{label:'Tag 1–4',rows:series.slice(0,4)},{label:'Tag 5–9',rows:series.slice(4,9)},{label:'Tag 10–14',rows:series.slice(9,14)}].filter(phase=>phase.rows.length);
