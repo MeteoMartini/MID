@@ -3234,7 +3234,6 @@
     "tools/ruc/verify_lossless_migration.mjs",
     "tools/ruc/verify_lossless_snapshot.mjs",
     "tools/ruc/verify_prepared_snapshot.mjs",
-    "tools/ruc/verify_real_icon_d2_contours.py",
     "tools/widget-export/Download-MID-Widgets.ps1",
     "tools/widget-export/README.md",
     "tools/widget-export/capture-widget.mjs",
