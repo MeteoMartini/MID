@@ -13,7 +13,7 @@ const [main,app,cockpit,css,radar,synoptic]=await Promise.all([
 
 assert(main.includes("import './midC18ReplitHandoffPolish.css';"),'Replit-Handoff-CSS fehlt im Einstieg');
 assert(main.indexOf("midC18ReplitHandoffPolish.css")>main.indexOf("midC18EnsembleSynopticPolish.css"),'Handoff-CSS muss nach den älteren Redesign-Layern geladen werden');
-assert(css.includes('text-overflow:clip!important')&&css.includes('white-space:normal!important')&&css.includes('overflow-wrap:anywhere!important'),'Ortsname darf nicht mehr ellipsiert werden');
+assert(/\.text\{[\s\S]*?overflow-wrap:anywhere/.test((await import('node:fs')).readFileSync('src/design-recoding/PlaceHeading.module.css','utf8')),'Ortsname darf nicht mehr ellipsiert werden');
 assert(app.includes("detail:{horizon,resetScroll:true}"),'Bottom-Bar/Forecast-Sprung muss einen expliziten Scroll-Reset anfordern');
 assert(cockpit.includes('resetScroll?:boolean')&&cockpit.includes('delete horizonScrollRef.current[horizon]')&&cockpit.includes("node.scrollTo({top:0,left:0,behavior:'auto'})"),'Forecast-Cockpit muss gespeicherten Scrollstand bei expliziter Navigation zurücksetzen');
 assert(css.includes('.modern-map-focus-shell .composite-card.composite-focus-mode')&&css.includes('.modern-map-focus-shell .composite-timeline-card'),'Kartenarbeitsraum muss kompakt nachpoliert sein');

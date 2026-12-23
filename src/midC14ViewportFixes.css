@@ -252,25 +252,6 @@ html[data-mid-design='next'] .short-term-strip{
  html[data-mid-design='next'] .mid-page-grid{
   gap:var(--c14-mobile-gap)!important;
  }
- html[data-mid-design='next'] .mid-page-grid>.place{
-  margin:0!important;
- }
- html[data-mid-design='next'] .place>div:first-child{
-  min-height:0!important;
-  padding:6px 8px!important;
- }
- html[data-mid-design='next'] .place-title-row h1{
-  font-size:16px!important;
- }
- html[data-mid-design='next'] .place-meta{
-  margin-top:0!important;
-  font-size:8px!important;
- }
- html[data-mid-design='next'] .place-warning-status{
-  min-width:96px!important;
-  min-height:32px!important;
-  padding:4px 6px!important;
- }
 
 
  html[data-mid-design='next'] .dwd-precip-type-radar{

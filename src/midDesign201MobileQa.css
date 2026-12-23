@@ -10,39 +10,6 @@
  }
 
  /* Standortkopf: Warnlage vollständig lesbar, ohne aus dem Viewport zu ragen. */
- html[data-mid-design='next'] .mid-page-grid>.place>div:first-child{
-  display:grid!important;
-  grid-template-columns:minmax(0,1fr) 154px!important;
-  grid-template-areas:
-   "admin warning"
-   "title warning"
-   "meta meta"!important;
-  align-items:center!important;
-  gap:2px 10px!important;
-  min-width:0!important;
- }
- html[data-mid-design='next'] .mid-page-grid>.place>div:first-child>span{grid-area:admin!important;min-width:0!important}
- html[data-mid-design='next'] .mid-page-grid>.place .place-title-row{grid-area:title!important;min-width:0!important}
- html[data-mid-design='next'] .mid-page-grid>.place .place-meta{grid-area:meta!important;min-width:0!important;margin-top:4px!important}
- html[data-mid-design='next'] .mid-page-grid>.place .place-warning-status{
-  grid-area:warning!important;
-  align-self:center!important;
-  width:154px!important;
-  min-width:154px!important;
-  max-width:154px!important;
-  min-height:42px!important;
-  margin:0!important;
-  padding:7px 8px!important;
-  gap:6px!important;
- }
- html[data-mid-design='next'] .mid-page-grid>.place .place-warning-status strong{
-  overflow:visible!important;
-  text-overflow:clip!important;
-  white-space:normal!important;
-  font-size:9.5px!important;
-  line-height:1.08!important;
- }
- html[data-mid-design='next'] .mid-page-grid>.place .place-warning-status em{min-width:12px!important}
 
  /* Aktuell: weniger Vertikalhöhe, bessere Datenhierarchie. */
 
@@ -79,16 +46,6 @@
  html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-bottom-tabs button span{font-size:8.7px!important}
 }
 
-@media(max-width:370px){
- html[data-mid-design='next'] .mid-page-grid>.place>div:first-child{
-  grid-template-columns:1fr!important;
-  grid-template-areas:"admin" "title" "meta" "warning"!important;
-  gap:2px!important;
- }
- html[data-mid-design='next'] .mid-page-grid>.place .place-warning-status{
-  width:100%!important;min-width:0!important;max-width:none!important;margin-top:5px!important
- }
-}
 
 @media(max-width:850px) and (orientation:landscape){
  html[data-mid-design='next'] .navigation-bottom-tabs{padding-bottom:calc(58px + var(--mid-safe-bottom))!important}

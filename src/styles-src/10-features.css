@@ -1069,17 +1069,13 @@ button,input,select,[role="button"]{touch-action:manipulation}
 @media(max-width:560px){.thunder-status{grid-template-columns:1fr;gap:2px}.thunder-status b{white-space:normal}.thunder-info-popover{width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px)}.thunder-fact-grid:not(.thunder-fact-grid-expanded){grid-template-columns:1fr 1fr;gap:6px}.thunder-fact{padding:7px 8px;border-radius:11px}.thunder-fact small{font-size:7.5px}.thunder-fact strong{font-size:10px}}
 
 /* v0.8.19.12 – kompakte Gewitterkarte mit Ortsbezug und klarer Annäherungszeit */
-.place-nowcards .thunder-now{padding:11px 12px!important;gap:0}
-.place-nowcards .thunder-now>.nowcard-label-row{margin-bottom:3px}
-.place-nowcards .thunder-now>strong{margin-top:1px!important;font-size:15px!important;line-height:1.16!important}
-.place-nowcards .thunder-now>em{margin-top:7px;font-size:7.5px;line-height:1.25}
 .thunder-status{margin-top:6px;padding:6px 8px;border-radius:10px;gap:2px 7px}
 .thunder-status b{font-size:9px}.thunder-status span{font-size:8.5px;line-height:1.25}
 .thunder-fact-grid:not(.thunder-fact-grid-expanded){grid-template-columns:repeat(auto-fit,minmax(124px,1fr));gap:5px;margin-top:6px}
 .thunder-fact-grid:not(.thunder-fact-grid-expanded) .thunder-fact{padding:6px 7px;border-radius:10px;min-height:60px}
 .thunder-fact-grid:not(.thunder-fact-grid-expanded) .thunder-fact small{font-size:6.8px;line-height:1.15;letter-spacing:.08em}
 .thunder-fact-grid:not(.thunder-fact-grid-expanded) .thunder-fact strong{margin-top:2px;font-size:9px;line-height:1.22}
-@media(max-width:560px){.place-nowcards .thunder-now{padding:10px!important}.thunder-status{grid-template-columns:auto minmax(0,1fr);align-items:start}.thunder-status b{white-space:nowrap}.thunder-fact-grid:not(.thunder-fact-grid-expanded){grid-template-columns:1fr 1fr;gap:5px}.thunder-fact-grid:not(.thunder-fact-grid-expanded) .thunder-fact strong{font-size:8.8px}}
+@media(max-width:560px){.thunder-status{grid-template-columns:auto minmax(0,1fr);align-items:start}.thunder-status b{white-space:nowrap}.thunder-fact-grid:not(.thunder-fact-grid-expanded){grid-template-columns:1fr 1fr;gap:5px}.thunder-fact-grid:not(.thunder-fact-grid-expanded) .thunder-fact strong{font-size:8.8px}}
 
 /* MID v0.8.22.3 · kompakte Kurzfristvorhersage */
 .short-term-forecast{overflow:hidden;padding:0}

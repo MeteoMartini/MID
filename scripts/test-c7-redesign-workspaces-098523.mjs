@@ -19,7 +19,6 @@ for(const token of [
  "@media (min-width:851px)",
  "transform:none!important",
  "left:max(12px,calc((100vw - 1540px)/2 + 12px))!important",
- "data-modern-workspace='forecast'",
  "data-modern-workspace='plan'",
  "@media (max-width:850px)",
  "transform:translate3d(0,0,0)!important",

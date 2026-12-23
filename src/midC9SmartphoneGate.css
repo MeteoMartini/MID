@@ -8,28 +8,6 @@
  html[data-mid-design='next'] #root{max-width:100%;overflow-x:clip}
 
  /* The location block and the nowcast block are rows, not competing columns. */
- html[data-mid-design='next'] .mid-page-grid>.place{
-  grid-template-columns:minmax(0,1fr)!important;
-  gap:7px!important;
- }
- html[data-mid-design='next'] .mid-page-grid>.place>div:first-child{
-  width:100%!important;
-  grid-template-columns:minmax(0,1fr) minmax(128px,154px)!important;
-  grid-template-areas:"admin warning" "title warning" "meta meta"!important;
- }
- html[data-mid-design='next'] .mid-page-grid>.place .place-title-row,
- html[data-mid-design='next'] .mid-page-grid>.place .place-title-row h1{
-  min-width:0!important;
-  max-width:100%!important;
-  overflow-wrap:normal!important;
-  word-break:normal!important;
-  hyphens:none!important;
- }
- html[data-mid-design='next'] .mid-page-grid>.place .place-nowcards{
-  grid-column:1/-1!important;
-  width:100%!important;
-  min-width:0!important;
- }
 
  /* Taupunkt remains the lead value; humidity is explicitly secondary. */
 
@@ -87,18 +65,6 @@
  /* MID 18 · aktuelle Niederschlagsfläche: lesbar statt zusammengedrückt. */
 }
 
-@media(max-width:370px){
- html[data-mid-design='next'] .mid-page-grid>.place>div:first-child{
-  grid-template-columns:minmax(0,1fr)!important;
-  grid-template-areas:"admin" "title" "meta" "warning"!important;
- }
- html[data-mid-design='next'] .mid-page-grid>.place .place-warning-status{
-  width:100%!important;
-  min-width:0!important;
-  max-width:none!important;
-  margin-top:4px!important;
- }
-}
 
 @media(max-width:850px) and (orientation:landscape){
  html[data-mid-design='next'] .navigation-bottom-tabs{padding-bottom:calc(68px + var(--mid-safe-bottom))!important}

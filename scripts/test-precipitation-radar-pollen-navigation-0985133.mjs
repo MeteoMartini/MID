@@ -51,7 +51,7 @@ for(const genuine of [1,4,5,9,100]){
 context.canonicalPrecipitationTimeline=()=>({slots:[slot(87)],periods:[],source:'15-min'});
 assert.equal(getPrecip([],[]).probability,87,'Available high probability must remain unchanged.');
 assert.ok(appSource.includes("type PrecipNowResult={probability:number|null"),'Missing PoP must propagate into the explicit UI type.');
-assert.ok(appSource.includes("risk===null?'–'"),'Current location header must show a missing marker.');
+assert.ok(appSource.includes("probability===null?'–'"),'Current location header must show a missing marker.');
 assert.ok(appSource.includes("probability===null?'–'"),'Current rain card must show a missing marker.');
 assert.ok(appSource.includes("Modellwahrscheinlichkeit fehlt; kein Prozentwert verfügbar."),'Radar cannot fabricate a combined model probability when model PoP is missing.');
 

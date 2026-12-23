@@ -10,7 +10,6 @@ const [main,styles]=await Promise.all([
 assert.ok(main.includes("import './midC8VisibleRedesign.css';"),'Die C8-Kompositionsschicht muss zuletzt geladen werden.');
 for(const token of [
  '.top.settings-header',
- '.place-nowcards',
  '.dashboard-section-quick.dashboard-bottom-tabs',
  '@media(max-width:850px)',
  'prefers-reduced-motion:reduce'

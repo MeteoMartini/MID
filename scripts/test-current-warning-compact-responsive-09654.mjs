@@ -22,7 +22,7 @@ for(const token of [
  'radarCompactSource(radar,precipNow.source,timezone)',
  'data-mid-current-details-toggle'
 ])assert.ok(app.includes(token),`Compact-Kopfvertrag fehlt: ${token}`);
-assert.ok(styles.includes('main>.place>.place-nowcards{display:none!important}'),'Do not duplicate Current nowcards in the place header');
+assert.ok(!app.includes('place-nowcards'),'Do not duplicate Current nowcards in the place header');
 const workspace=await read('src/design-recoding/WeatherWorkspace.module.css');
 for(const token of ['.current.workspace[data-mid-design-workspace]','[data-mid-current-overview]{display:grid','[data-mid-current-source]{display:grid','[data-mid-current-details-toggle]{position:static'])assert.ok(workspace.includes(token),`Current responsive composition missing: ${token}`);
 

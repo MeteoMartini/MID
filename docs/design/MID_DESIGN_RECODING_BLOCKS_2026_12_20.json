@@ -28,7 +28,7 @@
       "id": "R1",
       "title": "Shell, Navigation und Einstellungen",
       "modules": [],
-      "state": "preference_published_other_shell_navigation_settings_open",
+      "state": "preference_published_sticky_head_place_context_and_phone_header_prepared_20261223_other_shell_settings_open",
       "dependsOn": [
         "R0"
       ]

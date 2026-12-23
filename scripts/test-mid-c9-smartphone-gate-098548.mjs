@@ -15,17 +15,11 @@ const [app,forecastCockpit,css,polish,main,pkgRaw,baselineRaw]=await Promise.all
 const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw),test='scripts/test-mid-c9-smartphone-gate-098548.mjs';
 
 for(const token of [
- "grid-template-columns:minmax(0,1fr)!important",
- "grid-template-areas:\"admin warning\" \"title warning\" \"meta meta\"",
- ".place-title-row h1",
- "word-break:normal!important",
- ".place-nowcards",
  ".favorite-bubbles",
  "overflow-x:auto!important",
  ".favorite-strip-manage",
  "padding-bottom:calc(88px + var(--mid-safe-bottom))",
  "overflow-x:clip",
- "@media(max-width:370px)",
  "@media(max-width:850px) and (orientation:landscape)",
  "max-height:none!important",
  "overflow-x:clip!important",

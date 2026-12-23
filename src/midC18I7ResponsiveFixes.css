@@ -1,20 +1,6 @@
 /* MID 18.2.7 · final responsive/IA corrections after work package I */
 
 /* I. Climate/menu/profile affordances */
-.place-profile-shortcuts{
- display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;align-items:center
-}
-.place-profile-shortcuts button{
- display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 9px;
- border:1px solid color-mix(in srgb,var(--border) 88%,transparent);
- border-radius:999px;background:color-mix(in srgb,var(--surface) 88%,transparent);
- color:var(--muted);font:inherit;font-size:11px;font-weight:750;line-height:1;cursor:pointer
-}
-.place-profile-shortcuts button:hover,.place-profile-shortcuts button:focus-visible{
- color:var(--text);border-color:color-mix(in srgb,var(--primary) 45%,var(--border));
- background:color-mix(in srgb,var(--primary) 7%,var(--surface));outline:none
-}
-.place-profile-shortcuts svg{color:color-mix(in srgb,var(--primary) 70%,var(--muted))}
 
 /* II. 14-day forecast: compact screens scroll by readable day cards, never micro-columns. */
 
@@ -120,7 +106,6 @@
  .brand-logo-grid .brand-logo-preview{grid-row:1/3!important;justify-self:center!important}
  .brand-logo-grid .brand-logo-option>strong,.brand-logo-grid .brand-logo-option>small{min-width:0!important}
  .dwd-surface-analysis-meta{grid-template-columns:1fr!important}
- .place-profile-shortcuts{margin-top:6px}
 }
 @media(max-width:390px){
  .settings-titlebar h2{font-size:22px!important}

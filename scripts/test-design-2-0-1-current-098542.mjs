@@ -41,7 +41,6 @@ for(const token of [
 
 assert.ok(!css.includes('-.07em')&&!css.includes('-.14em'),'Extreme negative Laufweiten dürfen nicht zurückkehren.');
 assert.ok(historicalCSS.includes('letter-spacing:-.008em')&&historicalCSS.includes('letter-spacing:-.015em'),'Nur leichte, lesbare Display-Laufweiten sind erlaubt.');
-assert.ok(c10.includes("display:none!important"),'Vier Kernwerte müssen weiterhin den Leadbereich begrenzen.');
 
 function nextBrace(text,start){
  let quote='',comment=false;

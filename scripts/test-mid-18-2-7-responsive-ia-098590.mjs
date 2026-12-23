@@ -21,7 +21,7 @@ const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw);
 const thisTest='scripts/test-mid-18-2-7-responsive-ia-098590.mjs';
 
 assert.ok(app.includes("case'climate':return <CloudSun size={size}/>"),'Klima braucht ein konsistentes Symbol in der Navigationszuordnung.');
-assert.ok(app.includes('className="place-profile-shortcuts"'),'Favoritenabhängige Berg-/Wasser-Schnellzugänge fehlen.');
+assert.ok(app.includes('className={`place-profile-shortcuts ${placeStyles.shortcuts}`}'),'Favoritenabhängige Berg-/Wasser-Schnellzugänge fehlen.');
 assert.ok(app.includes("currentFavorite.mountain.enabled&&<button")&&app.includes("navigateToDashboardSection('mountain')"),'Bergwetter-Schnellzugang ist nicht an das aktive Favoritenprofil gebunden.');
 assert.ok(app.includes("currentFavorite.water.enabled&&<button")&&app.includes("navigateToDashboardSection('water')"),'Wasserwetter-Schnellzugang ist nicht an das aktive Favoritenprofil gebunden.');
 assert.ok(!app.includes('forecast-presentation-settings')&&!app.includes('forecastPresentationMode')&&!app.includes("presentationMode?:ForecastPresentationMode"),'Wirkungslose Prognose-Einstiegsoptionen dürfen nicht zurückkehren.');
@@ -35,7 +35,6 @@ for(const token of [
  '.settings-nav button',
  '.brand-logo-preview.preview-light',
  '.brand-logo-preview.preview-dark',
- '.place-profile-shortcuts',
  '.dwd-surface-analysis-card',
  '@media(max-width:390px)'
 ])assert.ok(css.includes(token),'MID-18.2.7-Responsivevertrag fehlt: '+token);

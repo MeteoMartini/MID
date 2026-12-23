@@ -65,7 +65,7 @@
 }
 
 /* Ensure all text meets 4.5:1 on black background */
-:root[data-theme="high-contrast"] .place p,:root[data-theme="high-contrast"] .metrics article > small,:root[data-theme="high-contrast"] .hours small,:root[data-theme="high-contrast"] .days button > small,:root[data-theme="high-contrast"] .days button > i,:root[data-theme="high-contrast"] .source,:root[data-theme="high-contrast"] .chips span,:root[data-theme="high-contrast"] footer,:root[data-theme="high-contrast"] .brand small,:root[data-theme="high-contrast"] .ensemble h3 {
+:root[data-theme="high-contrast"] .metrics article > small,:root[data-theme="high-contrast"] .hours small,:root[data-theme="high-contrast"] .days button > small,:root[data-theme="high-contrast"] .days button > i,:root[data-theme="high-contrast"] .source,:root[data-theme="high-contrast"] .chips span,:root[data-theme="high-contrast"] footer,:root[data-theme="high-contrast"] .brand small,:root[data-theme="high-contrast"] .ensemble h3 {
   color: #c0c0c0;
 }
 
