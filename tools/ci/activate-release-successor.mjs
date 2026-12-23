@@ -25,7 +25,7 @@ export async function inspectUnenrolledSuccessors({rows,version,get}){
  const next=version.split('.').map(Number);next[3]++;
  if(!Number.isSafeInteger(next[3]))fail('INPUT');
  const candidates=[];
- const eligible=rows.filter(p=>p.draft&&own(p.head?.repo)&&own(p.base?.repo)&&p.base.ref==='main'&&/^(chatgpt|codex)\//.test(p.head.ref));
+ const eligible=rows.filter(p=>p.draft&&own(p.head?.repo)&&own(p.base?.repo)&&p.base.ref==='main'&&/^(chatgpt|codex|claude)\//.test(p.head.ref));
  // Immutable target reads can overlap. A failed batch still drains all
  // outstanding GETs and never starts another batch; no partial discovery.
  for(let offset=0;offset<eligible.length;offset+=4){
@@ -36,7 +36,7 @@ export async function inspectUnenrolledSuccessors({rows,version,get}){
    const target=successorJson(file,'MID_RELEASE_TARGET.json');
    if(target?.fromVersion!==version)return null;
    let targetVersion=null;try{targetVersion=validateReleaseTarget(target,{version})}catch{/* Incomplete targets remain explicit preparation, never Ready. */}
-   const canonical=new RegExp('^(chatgpt|codex)/v'+next.join('.').replaceAll('.','\\.')+'-[A-Za-z0-9._-]+$').test(p.head.ref);
+   const canonical=new RegExp('^(chatgpt|codex|claude)/v'+next.join('.').replaceAll('.','\\.')+'-[A-Za-z0-9._-]+$').test(p.head.ref);
    return {pr:p.number,headSha:p.head.sha,baseSha:p.base.sha,
     targetVersion:typeof target.toVersion==='string'&&/^0(?:\.\d+){3}$/.test(target.toVersion)?target.toVersion:null,
     blockers:['QUEUE_ENROLLMENT_REQUIRED',...(!canonical?['CANONICAL_BRANCH_REQUIRED']:[]),
@@ -160,14 +160,14 @@ export async function inspectReleaseSuccessor({stableSha,version,get}={}){
  if(queued.length!==1)fail('QUEUE_AMBIGUOUS');
  const selected=queued[0];
  if(!selected.draft)return null; // Existing Ready is never replayed.
- if(first.some(p=>!p.draft&&own(p.head?.repo)&&/^(chatgpt|codex)\//.test(p.head?.ref??'')))fail('ACTIVE_SOURCE_PR');
+ if(first.some(p=>!p.draft&&own(p.head?.repo)&&/^(chatgpt|codex|claude)\//.test(p.head?.ref??'')))fail('ACTIVE_SOURCE_PR');
  const p=await get('pulls/'+selected.number),head=p?.head?.sha;
  if(!Array.isArray(p?.labels)||p.labels.some(l=>typeof l?.name!=='string')||!same(identity(selected)[14],identity(p)[14])||p.labels.filter(l=>l.name==='mid-cd-successor').length!==1)fail('QUEUE_LABEL_DRIFT');
  if(!same(identity(selected).slice(0,12),identity(p).slice(0,12))||p.state!=='open'||p.draft!==true||p.merged!==false||!own(p.head?.repo)||!own(p.base?.repo)||p.base.ref!=='main'||p.base.sha!==stableSha||!SHA.test(head??'')||head===stableSha||typeof p.node_id!=='string'||!/^PR_[A-Za-z0-9_-]{1,200}$/.test(p.node_id)||!positive(p.commits)||p.commits>=100||!positive(p.changed_files)||p.changed_files>=300)fail('CANDIDATE_IDENTITY');
  const target=successorJson(await get('contents/MID_RELEASE_TARGET.json?ref='+head),'MID_RELEASE_TARGET.json');
  let targetVersion;try{targetVersion=validateReleaseTarget(target,{version})}catch{fail('TARGET_UNVERIFIED')}
  const next=version.split('.').map(Number);next[3]++;
- if(!Number.isSafeInteger(next[3])||targetVersion!==next.join('.')||!new RegExp('^(chatgpt|codex)/v'+target.toVersion.replaceAll('.','\\.')+'-[A-Za-z0-9._-]+$').test(p.head.ref))fail('TARGET_UNVERIFIED');
+ if(!Number.isSafeInteger(next[3])||targetVersion!==next.join('.')||!new RegExp('^(chatgpt|codex|claude)/v'+target.toVersion.replaceAll('.','\\.')+'-[A-Za-z0-9._-]+$').test(p.head.ref))fail('TARGET_UNVERIFIED');
  const comparison=await get('compare/'+stableSha+'...'+head+'?per_page=100&page=1');
  if(comparison?.status!=='ahead'||comparison.base_commit?.sha!==stableSha||comparison.merge_base_commit?.sha!==stableSha||comparison.behind_by!==0||comparison.ahead_by!==p.commits||comparison.total_commits!==p.commits||!Array.isArray(comparison.commits)||comparison.commits.length!==p.commits||comparison.commits.at(-1)?.sha!==head||comparison.commits.some(c=>!SHA.test(c?.sha??''))||new Set(comparison.commits.map(c=>c.sha)).size!==p.commits||!Array.isArray(comparison.files)||comparison.files.length!==p.changed_files)fail('ANCESTRY_UNVERIFIED');
  const final=await get('pulls/'+p.number),last=await list();await refs();

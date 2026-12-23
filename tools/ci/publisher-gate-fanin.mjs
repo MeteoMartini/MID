@@ -18,7 +18,7 @@ const state=s=>({schema:'mid.publisher-gate-fanin.v1',state:s,eligible:false,cla
 // Render only fixed native outcomes; never interpolate API data or raw errors.
 export function formatPublisherGateFaninSummary(result){
  const readyStates=['GATES_READY_EXISTING_GUARDS_REQUIRED','EXISTING_MERGED_SOURCE_OBSERVATION'];
- const heldStates=['MERGED_AB_NOOP','HOLD_INPUT','HOLD_PR','HOLD_DRAFT','HOLD_REFS','HOLD_SYNTHETIC','HOLD_INVENTORY','HOLD_WAKE_IDENTITY','HOLD_WAKE_INVENTORY','HOLD_SOURCE_MISSING','HOLD_STALE_WAKE','HOLD_SOURCE_HISTORY','HOLD_SOURCE_WAIT','HOLD_SOURCE_NOT_SUCCESS','HOLD_FILE_INVENTORY','HOLD_AB_MISSING','HOLD_AB_WAIT','HOLD_AB_NOT_SUCCESS','HOLD_AB_SELECTION','HOLD_UNVERIFIED','HOLD_READBACK_DRIFT','HOLD_READ_FAILED'];
+ const heldStates=['MERGED_AB_NOOP','HOLD_INPUT','HOLD_PR','HOLD_DRAFT','HOLD_REFS','HOLD_SYNTHETIC','HOLD_INVENTORY','HOLD_WAKE_IDENTITY','HOLD_WAKE_INVENTORY','HOLD_SOURCE_MISSING','HOLD_STALE_WAKE','HOLD_SOURCE_HISTORY','HOLD_SOURCE_WAIT','HOLD_SOURCE_NOT_SUCCESS','HOLD_FILE_INVENTORY','HOLD_AB_MISSING','HOLD_AB_WAIT','HOLD_AB_NOT_SUCCESS','HOLD_AB_SELECTION','HOLD_UNVERIFIED','HOLD_READBACK_DRIFT','HOLD_READ_FAILED','HOLD_ZONE_UNPROTECTED'];
  const valid=result?.schema==='mid.publisher-gate-fanin.v1'&&[...readyStates,...heldStates].includes(result.state)&&typeof result.eligible==='boolean'&&result.eligible===readyStates.includes(result.state)&&['claimAuthorized','mergeAuthorized','releaseAuthorized'].every(k=>result[k]===false);
  const observed=valid?result.state:'HOLD_UNVERIFIED';
  const title=valid&&result.eligible?'Vorprüfung bestanden; weitere Gates erforderlich':'Keine Veröffentlichung durch diese Vorprüfung';
@@ -39,10 +39,18 @@ export function assertSelectedSource(inventory,{sourceRunId,sourceAttempt,headSh
  if(ordered.some((r,i)=>i>0&&r.id<=ordered[i-1].id)||selected.id!==sourceRunId||selected.run_attempt!==sourceAttempt||!terminal(selected))fail('SOURCE_SELECTION');
  return true;
 }
+// The claude namespace opens only while a live repository ruleset restricts who
+// may create, move, rewrite or delete its branches. Read before any write token.
+const ZONE_RULES=['creation','update','deletion','non_fast_forward'];
+async function claudeZoneProtected(branch,get){
+ if(!branch.startsWith('claude/'))return true;
+ const rules=await get('rules/branches/'+encodeURIComponent(branch));
+ return Array.isArray(rules)&&ZONE_RULES.every(type=>rules.some(r=>r?.type===type&&r.ruleset_source_type==='Repository'&&r.ruleset_source===REPO&&positive(r.ruleset_id)));
+}
 function nativeWake(event){
  const r=event?.workflow_run,p=r?.pull_requests?.[0];
  const kind=[SOURCE,AB].find(k=>r?.workflow_id===k.id&&r?.path===k.path);
- if(event?.action!=='completed'||!own(event.repository)||!kind||!own(r.repository)||!own(r.head_repository)||!positive(r.id)||!positive(r.run_attempt)||!positive(r.run_number)||!terminal(r)||r.event!=='pull_request'||typeof r.head_sha!=='string'||!SHA.test(r.head_sha)||typeof r.head_branch!=='string'||!/^(chatgpt|codex)\/[A-Za-z0-9._/-]+$/.test(r.head_branch)||r.pull_requests?.length!==1||!positive(p?.number)||p.head?.sha!==r.head_sha||p.head?.ref!==r.head_branch||p.head?.repo?.id!==RID||p.base?.repo?.id!==RID||p.base?.ref!=='main'||typeof p.base?.sha!=='string'||!SHA.test(p.base.sha))fail('WAKE');
+ if(event?.action!=='completed'||!own(event.repository)||!kind||!own(r.repository)||!own(r.head_repository)||!positive(r.id)||!positive(r.run_attempt)||!positive(r.run_number)||!terminal(r)||r.event!=='pull_request'||typeof r.head_sha!=='string'||!SHA.test(r.head_sha)||typeof r.head_branch!=='string'||!/^(chatgpt|codex|claude)\/[A-Za-z0-9._/-]+$/.test(r.head_branch)||r.pull_requests?.length!==1||!positive(p?.number)||p.head?.sha!==r.head_sha||p.head?.ref!==r.head_branch||p.head?.repo?.id!==RID||p.base?.repo?.id!==RID||p.base?.ref!=='main'||typeof p.base?.sha!=='string'||!SHA.test(p.base.sha))fail('WAKE');
  return {run:r,prNumber:p.number,source:kind===SOURCE};
 }
 export async function collectPublisherGateFanin({event,workflowSha,get}){
@@ -59,6 +67,7 @@ export async function collectPublisherGateFanin({event,workflowSha,get}){
    if(!same(identity(liveRun),identity(wake.run))||pr.number!==wake.prNumber||pr.draft!==false||pr.head?.sha!==wake.run.head_sha||pr.head?.ref!==wake.run.head_branch||pr.base?.sha!==wake.run.pull_requests[0].base.sha||pr.base?.ref!=='main'||!own(pr.head?.repo)||!own(pr.base?.repo)||!SHA.test(pr.merge_commit_sha??''))fail('MERGED_SOURCE');
    return {...state('EXISTING_MERGED_SOURCE_OBSERVATION'),eligible:true,prNumber:pr.number,headSha:pr.head.sha,baseSha:pr.base.sha,branch:pr.head.ref,sourceRunId:liveRun.id,sourceAttempt:liveRun.run_attempt};
   }
+  if(!await claudeZoneProtected(wake.run.head_branch,get))return state('HOLD_ZONE_UNPROTECTED');
   if(!positive(pr?.changed_files)||pr.changed_files>300)return state('HOLD_PR');
   const files=[];
   for(let page=1;page<=Math.ceil(pr.changed_files/100);page++){

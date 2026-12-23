@@ -27,7 +27,8 @@ describe('MID #740: privileged workflow_run provenance',()=>{
    "github.event.workflow_run.event == 'pull_request'",
    'github.event.workflow_run.head_repository.full_name == github.repository',
    "startsWith(github.event.workflow_run.head_branch, 'chatgpt/')",
-   "startsWith(github.event.workflow_run.head_branch, 'codex/')"])
+   "startsWith(github.event.workflow_run.head_branch, 'codex/')",
+   "startsWith(github.event.workflow_run.head_branch, 'claude/')"])
    expect(job).toContain(term);
   expect(bot).toContain('ref: \x24{{ github.workflow_sha }}');
   expect(bot).toContain('node tools/ci/mid-review-premerge-guard.mjs');

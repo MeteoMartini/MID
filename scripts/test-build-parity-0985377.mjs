@@ -871,6 +871,8 @@ await import('../tools/ci/consumed-source-recovery.test.mjs');
 
 // Publisher metadata rendezvous; native Source and A/B remain independent.
 await import('../tools/ci/publisher-gate-fanin.test.mjs');
+// Every active release stage must admit the same agent namespaces.
+await import('../tools/ci/agent-branch-zones.test.mjs');
 
 
 test('protected A/B read transport runs only bounded independent GETs, never caches or retries',async()=>{

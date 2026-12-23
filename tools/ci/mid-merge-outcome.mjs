@@ -4,7 +4,7 @@
 import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 const REPO='MeteoMartini/MID',RID=1305110795,SHA=/^[a-f0-9]{40}$/;
-const BRANCH=/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/;
+const BRANCH=/^(chatgpt|codex|claude)\/[^/]+(?:\/[^/]+)*$/;
 const fail=()=>{throw Error('MID_MERGE_OUTCOME_UNVERIFIED');};
 const valid=x=>typeof x==='string'&&SHA.test(x);
 const sameRepo=x=>x?.id===RID&&x.full_name===REPO;

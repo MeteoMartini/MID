@@ -6,7 +6,7 @@ import {runMidReviewGuard} from './mid-review-premerge-guard.mjs';
 import {collectReviewBudget} from './review-mitigation-budget.mjs';
 import {inspectRunAttemptClock,canonicalRunTime} from './run-attempt-clock.mjs';
 
-const REPO='MeteoMartini/MID', RID=1305110795, SHA=/^[a-f0-9]{40}$/, HASH=/^[a-f0-9]{64}$/, BRANCH=/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/;
+const REPO='MeteoMartini/MID', RID=1305110795, SHA=/^[a-f0-9]{40}$/, HASH=/^[a-f0-9]{64}$/, BRANCH=/^(chatgpt|codex|claude)\/[^/]+(?:\/[^/]+)*$/;
 const LIMIT=65536, RECEIPT_LIMIT=8192;
 const positive=x=>Number.isSafeInteger(x)&&x>0, uint=x=>Number.isSafeInteger(x)&&x>=0;
 const sameRepo=x=>x?.id===RID&&x.full_name===REPO;

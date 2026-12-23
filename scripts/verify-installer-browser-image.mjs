@@ -76,7 +76,7 @@ export function assertSourceBrowserHost(env,head,event){
  assert.equal(env.GITHUB_REF,'refs/pull/'+n+'/merge');
  assert.equal(env.GITHUB_WORKFLOW_REF,'MeteoMartini/MID/.github/workflows/chatgpt-pr-gate.yml@'+env.GITHUB_REF);
  assert.equal(env.GITHUB_BASE_REF,'main');assert.equal(pr.base?.ref,'main');
- assert.match(env.GITHUB_HEAD_REF??'',/^(?:chatgpt|codex)\/[A-Za-z0-9._/-]+$/);assert.equal(pr.head?.ref,env.GITHUB_HEAD_REF);
+ assert.match(env.GITHUB_HEAD_REF??'',/^(?:chatgpt|codex|claude)\/[A-Za-z0-9._/-]+$/);assert.equal(pr.head?.ref,env.GITHUB_HEAD_REF);
  for(const side of [pr.head,pr.base]){assert.equal(side?.repo?.id,1305110795);assert.equal(side?.repo?.full_name,'MeteoMartini/MID');assert.match(side?.sha??'',SHA);}
  assert.notEqual(head,pr.head.sha);assert.notEqual(head,pr.base.sha);
  return true;

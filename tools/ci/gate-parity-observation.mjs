@@ -186,7 +186,7 @@ const uploadStep='Laufzeitbericht ohne Freigabewirkung speichern';
 /** Validate the current run AND exact attempt against pinned identity. Diagnostic only. */
 export function inspectExecutionSnapshot(phase,{run,attempt:attemptRun,jobs,artifacts,releaseIdentity},{runId,attempt,headSha}={}){
  const g=observeRegressionGate(phase,{run,jobs,artifacts,releaseIdentity});
- if(!positive(runId)||!positive(attempt)||!valid(SHA,headSha)||g.runId!==runId||g.attempt!==attempt||g.runHeadSha!==headSha||run.workflow_id!==workflowIds[phase]||!positive(run.actor?.id)||!positive(run.triggering_actor?.id)||!positive(run.check_suite_id)||!ordered(run.created_at,run.run_started_at,run.updated_at)||(phase==='installer'?run.head_branch!=='main':!valid(/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/,run.head_branch)))fail('pinned run identity mismatch');
+ if(!positive(runId)||!positive(attempt)||!valid(SHA,headSha)||g.runId!==runId||g.attempt!==attempt||g.runHeadSha!==headSha||run.workflow_id!==workflowIds[phase]||!positive(run.actor?.id)||!positive(run.triggering_actor?.id)||!positive(run.check_suite_id)||!ordered(run.created_at,run.run_started_at,run.updated_at)||(phase==='installer'?run.head_branch!=='main':!valid(/^(chatgpt|codex|claude)\/[^/]+(?:\/[^/]+)*$/,run.head_branch)))fail('pinned run identity mismatch');
  if(!isObject(attemptRun)||JSON.stringify(runIdentity(attemptRun))!==JSON.stringify(runIdentity(run))||!inspectRunAttemptClock(run,attemptRun))fail('attempt endpoint identity mismatch');
  if(g.timingArtifacts!==slots.length)fail('missing timing artifacts');
  const selected=[];

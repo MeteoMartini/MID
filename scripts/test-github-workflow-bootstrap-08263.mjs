@@ -171,16 +171,18 @@ function trustedSourceReleaseTriggerValid(text){
  return event.includes("  workflow_run:\n") &&
    event.includes("      - MID ChatGPT/Codex Source-PR Gate\n") &&
    event.includes("      - completed\n") &&
-   branches.length===2 &&
+   branches.length===3 &&
    branches[0]==="      - 'chatgpt/**'" &&
    branches[1]==="      - 'codex/**'" &&
+   branches[2]==="      - 'claude/**'" &&
    body.includes("github.event.workflow_run.conclusion == 'success'") &&
    body.includes("github.event.workflow_run.event == 'pull_request'") &&
    body.includes("github.event.workflow_run.head_repository.full_name == github.repository") &&
    body.includes("startsWith(github.event.workflow_run.head_branch, 'chatgpt/')") &&
    body.includes("startsWith(github.event.workflow_run.head_branch, 'codex/')") &&
+   body.includes("startsWith(github.event.workflow_run.head_branch, 'claude/')") &&
    text.includes('case "$RUN_HEAD_BRANCH" in') &&
-   text.includes('chatgpt/*|codex/*)') &&
+   text.includes('chatgpt/*|codex/*|claude/*)') &&
    text.includes("steps.pr.outputs.already_merged != 'true'") &&
    text.includes('sha="${EXPECTED_HEAD_SHA}"') &&
    text.includes('node tools/ci/mid-review-premerge-guard.mjs') &&
@@ -189,10 +191,10 @@ function trustedSourceReleaseTriggerValid(text){
    text.includes('EXPECTED_PACKAGE_SHA: ${{ steps.package.outputs.package_sha || steps.pr.outputs.package_sha }}') &&
    installerDispatch.includes("{ref:'main',inputs:{expected_package_sha:zip}}");
 }
-if(!trustedSourceReleaseTriggerValid(sourceRelease))failures.push('Release-Folgeworkflow darf nur von erfolgreichen Source-PR-Gates auf chatgpt/* oder codex/* ausgelöst werden.');
+if(!trustedSourceReleaseTriggerValid(sourceRelease))failures.push('Release-Folgeworkflow darf nur von erfolgreichen Source-PR-Gates auf chatgpt/*, codex/* oder claude/* ausgelöst werden.');
 const hostileReleaseVariants=[
  ['Copilot-Release-Freigabe',sourceRelease.replace("      - 'codex/**'","      - 'copilot/**'")],
- ['ungeschützter Release-Trigger',sourceRelease.replace("    branches:\n      - 'chatgpt/**'\n      - 'codex/**'\n",'')],
+ ['ungeschützter Release-Trigger',sourceRelease.replace("    branches:\n      - 'chatgpt/**'\n      - 'codex/**'\n      - 'claude/**'\n",'')],
  ['zu enger Branch-Glob',sourceRelease.replace("      - 'chatgpt/**'","      - 'chatgpt/*'")],
  ['Release-Job für Copilot',sourceRelease.replace("startsWith(github.event.workflow_run.head_branch, 'codex/')","startsWith(github.event.workflow_run.head_branch, 'copilot/')")],
  ['ohne Source-Gate-Success',sourceRelease.replace("github.event.workflow_run.conclusion == 'success'","github.event.workflow_run.conclusion != 'cancelled'")],

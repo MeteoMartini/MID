@@ -6,7 +6,7 @@ import {reviewInventoryDigest,writeReviewHaltReceipt} from './review-halt-receip
 import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 const REPO='MeteoMartini/MID',SHA=/^[a-f0-9]{40}$/;
-const BRANCH=/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/;
+const BRANCH=/^(chatgpt|codex|claude)\/[^/]+(?:\/[^/]+)*$/;
 const QUERY='query($owner:String!,$name:String!,$number:Int!,$threadAfter:String,$reviewAfter:String){repository(owner:$owner,name:$name){pullRequest(number:$number){number headRefOid headRefName baseRefName isDraft state reviewThreads(first:100,after:$threadAfter){nodes{id isResolved isOutdated}pageInfo{hasNextPage endCursor}} reviews(first:100,after:$reviewAfter){nodes{id state author{login} submittedAt}pageInfo{hasNextPage endCursor}}}}}';
 const block=(reason,counts={})=>({ok:false,reason:'MID_REVIEW_'+reason,mergeAuthorized:false,releaseAuthorized:false,
  openThreads:null,resolvedThreads:null,activeChangeRequests:null,...counts});

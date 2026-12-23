@@ -7,8 +7,9 @@ This contract makes AI-assisted MID changes durable in GitHub without bypassing 
 - Before every change, read and compare current `main`, `mid-stable`, the MID version, and the applicable contracts.
 - Continue only from a verified current base. If provenance, SHA lineage, or permissions are unclear, stop fail-closed.
 - ChatGPT/Codex integration work uses short-lived `chatgpt/v<version>-<topic>` or `codex/v<version>-<topic>` branches created from the verified current `mid-stable`.
+- ChatGPT and Claude are equal coordinators as defined in `AGENTS.md` („Gleichberechtigte Leitkoordination“). Claude work uses `claude/v<version>-<topic>` branches and the same release chain. The publisher holds every such PR before merge unless an active repository ruleset restricts creation, update, deletion and non-fast-forward writes in that zone; see `docs/implementation/MID_CLAUDE_RELEASE_ZONE_2026_12_22.md`.
 - Never write directly to `main` or `mid-stable` from an agent branch.
-- Replit is an unprivileged UI/UX design workbench. It may hand off only through `replit/*` and may not change governance, release, Worker, native iOS, version, central build/deploy, `main`, `mid-stable`, `chatgpt/*`, or `codex/*`.
+- Replit is an unprivileged UI/UX design workbench. It may hand off only through `replit/*` and may not change governance, release, Worker, native iOS, version, central build/deploy, `main`, `mid-stable`, `chatgpt/*`, `codex/*`, or `claude/*`.
 - Existing rulesets, least-privilege permissions, signed contracts, release gates, and secrets must not be weakened to make a change pass.
 
 ## Independent data operations
@@ -24,7 +25,7 @@ and read-only watches. No generic workflow/credential edit, new schedule or
 production action is authorized by a documentation change.
 
 ## Normal source-first agent release
-1. Check open PRs/relevant branches for overlapping work, then develop and test from the verified current `mid-stable` on an authorized `chatgpt/v<version>-<topic>` or `codex/v<version>-<topic>` branch.
+1. Check open PRs/relevant branches for overlapping work, then develop and test from the verified current `mid-stable` on an authorized `chatgpt/v<version>-<topic>`, `codex/v<version>-<topic>` or `claude/v<version>-<topic>` branch.
 2. Open a non-draft source pull request against `main`.
 3. Do **not** commit or transport `MID-professional-replacement.zip` in the normal agent pull request.
 4. The `MID ChatGPT/Codex Source-PR Gate` validates repository structure, lockfile/dependency integrity, production dependencies, production build, full regressions, the shared Web/iOS shell, and server-side packaging readiness.
@@ -58,7 +59,7 @@ The central transport contract in `docs/releases/MID_RELEASE_TRAIN_PREPARATION.m
 ## Permissions
 - Read-only validation workflows remain read-only unless the specific established release workflow requires more.
 - Release/deploy permissions remain confined to the established MID release actors and workflows.
-- Trusted-agent branch bypasses are limited to explicitly identified authorized actors. Replit receives no bypass for `chatgpt/*`, `codex/*`, `main`, or `mid-stable`.
+- Trusted-agent branch bypasses are limited to explicitly identified authorized actors. Replit receives no bypass for `chatgpt/*`, `codex/*`, `claude/*`, `main`, or `mid-stable`.
 
 ## Workflow and governance synchronization
 - Canonical GitHub workflow sources live under `ci/github/workflows/`; mirrors under `.github/workflows/` are synchronized only as an explicit trusted repository-maintenance change.

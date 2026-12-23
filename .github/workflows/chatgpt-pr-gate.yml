@@ -22,7 +22,7 @@ jobs:
   source_core:
     name: Source-Kern vollständig prüfen
     if: >-
-      (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/')) &&
+      (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/') || startsWith(github.head_ref, 'claude/')) &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
@@ -291,7 +291,7 @@ jobs:
   core_regressions:
     name: Core-Regression · ${{ matrix.shard }}
     if: >-
-      (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/')) &&
+      (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/') || startsWith(github.head_ref, 'claude/')) &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
@@ -398,7 +398,7 @@ jobs:
   heavy_regressions:
     name: Heavy-Regression · ${{ matrix.shard }} · ${{ matrix.map_group }}
     if: >-
-      (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/')) &&
+      (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/') || startsWith(github.head_ref, 'claude/')) &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
@@ -533,7 +533,7 @@ jobs:
   ruc_native_source_detection:
     name: Determine whether complete original RUC admission is required
     if: >-
-      (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/')) &&
+      (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/') || startsWith(github.head_ref, 'claude/')) &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
@@ -745,7 +745,7 @@ jobs:
     name: Extremwetterpolygone · echte Browserpixel
     # This branch-scoped draft preflight is not a release or a replacement for core/heavy.
     if: >-
-      (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/')) &&
+      (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/') || startsWith(github.head_ref, 'claude/')) &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       contains(github.head_ref, 'extreme-polygons-fallback')
     runs-on: ubuntu-24.04
@@ -798,7 +798,7 @@ jobs:
       - ruc_native_full_admission
     if: >-
       always() &&
-      (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/')) &&
+      (startsWith(github.head_ref, 'chatgpt/') || startsWith(github.head_ref, 'codex/') || startsWith(github.head_ref, 'claude/')) &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
