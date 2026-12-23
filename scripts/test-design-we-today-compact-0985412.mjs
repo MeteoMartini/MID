@@ -88,7 +88,7 @@ for(const token of [
  '@media(max-width:350px)',
  '@media(prefers-reduced-motion:reduce)',
  'min-height:44px',
- 'overflow-x:auto',
+ '.mid-we-parameter-controls{display:flex;flex:1 1 auto;flex-wrap:wrap;',
  'var(--text)'
 ])assert.ok(styles.includes(token),'WE CSS Vertragsbestandteil fehlt: '+token);
 assert.ok(!styles.includes('display:none!important;}\nhtml[data-mid-design=\'next\'] .forecast-cockpit [data-mid-we-today=\'true\'] .profile-sky-strip'),'Skybar darf nicht versteckt werden');

@@ -35,8 +35,7 @@ html:root .forecast-cockpit .cockpit-weather-profile[data-mid-we-today='true'] .
  font-size:.8125rem!important;font-weight:600!important;
 }
 html[data-mid-design='next'] .forecast-cockpit [data-mid-we-today='true'] .mid-we-parameter-controls{
- display:flex;align-items:center;gap:3px;min-width:0;max-width:100%;overflow-x:auto;
- scrollbar-width:thin;overscroll-behavior-x:contain;
+ display:flex;align-items:center;gap:3px;min-width:0;max-width:100%;
 }
 html[data-mid-design='next'] .forecast-cockpit [data-mid-we-today='true'] .mid-we-parameter-controls>button{
  min-width:44px!important;min-height:44px!important;flex:0 0 auto;
@@ -235,7 +234,7 @@ html[data-mid-design='next'] .forecast-cockpit .mid-we-now90-selected{
 
 /* C27 (html:root + direct toolbar chain) is more specific than generic WE
    rules. At tablet/mobile widths keep the parameter row within the header;
-   the four filters scroll internally, not the document. */
+   the four filters wrap when they do not fit. */
 @media(max-width:959px){
  html[data-mid-design='next']:root .forecast-cockpit .cockpit-weather-profile[data-mid-we-today='true']>.cockpit-meteogram-pro__head>.cockpit-weather-profile__toolbar{
   display:flex!important;
@@ -246,12 +245,11 @@ html[data-mid-design='next'] .forecast-cockpit .mid-we-now90-selected{
  }
  html[data-mid-design='next']:root .forecast-cockpit .cockpit-weather-profile[data-mid-we-today='true'] .mid-we-parameter-controls{
   min-width:0!important;max-width:100%!important;flex:0 1 auto!important;margin-inline-end:auto!important;
-  overflow-x:auto!important;overscroll-behavior-x:contain;
  }
 }
 /* Browser-/Export-safe: identical targets and no accidental clipped controls
    in Classic as well as Next at the narrowest supported widths. */
-html:root .forecast-cockpit .cockpit-weather-profile[data-mid-we-today='true'] .mid-we-parameter-controls{display:flex;flex:1 1 auto;min-width:0;max-width:100%;overflow-x:auto;gap:3px}
+html:root .forecast-cockpit .cockpit-weather-profile[data-mid-we-today='true'] .mid-we-parameter-controls{display:flex;flex:1 1 auto;flex-wrap:wrap;min-width:0;max-width:100%;gap:3px}
 html:root .forecast-cockpit .cockpit-weather-profile[data-mid-we-today='true'] .mid-we-parameter-controls>button{min-height:44px!important;min-width:44px!important;flex:0 0 auto;cursor:pointer;padding:3px 5px}
 html:root .forecast-cockpit .cockpit-weather-profile[data-mid-we-today='true'] .mid-we-label-short{display:none}
 @media(max-width:850px){

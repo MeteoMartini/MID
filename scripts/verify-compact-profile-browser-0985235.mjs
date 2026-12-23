@@ -54,8 +54,13 @@ try{
   const head=page.locator('.cockpit-weather-profile > .cockpit-meteogram-pro__head');
   const legend=head.getByRole('button',{name:/Legende (ein|aus)blenden/}),info=head.getByRole('button',{name:'Erklärung zum 24-h-Wetterprofil'});
   assert.equal(await legend.count(),1);assert.equal(await info.count(),1);
-  const geometry=await head.evaluate(el=>{const r=el.getBoundingClientRect();return [...el.querySelectorAll('button')].map(b=>{const q=b.getBoundingClientRect();return {inside:q.left>=r.left&&q.right<=r.right&&q.top>=r.top&&q.bottom<=r.bottom,touch:q.width>=44&&q.height>=44}})});
+  const headGeometry=()=>head.evaluate(el=>{const r=el.getBoundingClientRect();return [...el.querySelectorAll('button')].map(b=>{const q=b.getBoundingClientRect();return {inside:q.left>=r.left&&q.right<=r.right&&q.top>=r.top&&q.bottom<=r.bottom,touch:q.width>=44&&q.height>=44}})});
+  const geometry=await headGeometry();
   assert.ok(geometry.every(g=>g.inside&&g.touch),`${width} ${theme} ${design}: ${JSON.stringify(geometry)}`);
+  // WCAG 1.4.12 letter spacing stands in for wider fallback fonts, independent of installed fonts.
+  await head.evaluate(el=>el.querySelectorAll('button').forEach(b=>b.style.setProperty('letter-spacing','0.12em','important')));
+  const spaced=await headGeometry();assert.ok(spaced.every(g=>g.inside&&g.touch),`${width} ${theme} ${design} letter spacing: ${JSON.stringify(spaced)}`);
+  await head.evaluate(el=>el.querySelectorAll('button').forEach(b=>b.style.removeProperty('letter-spacing')));
   await legend.click();assert.equal(await legend.getAttribute('aria-expanded'),'true');await legend.click();assert.equal(await legend.getAttribute('aria-expanded'),'false');
   await info.click();assert.equal(await info.getAttribute('aria-expanded'),'true');await page.waitForSelector('.cockpit-weather-profile__info-card');await info.click();
   assert.deepEqual(errors,[],`${width} ${theme} ${design} ${mode}: runtime`);assert.equal(metrics.overflow,false,`${width} ${theme} ${design} ${mode}: overflow`);assert.ok(metrics.width>0);assert.ok(Math.abs(metrics.width-metrics.axisWidth)<2,JSON.stringify({width,theme,design,mode,metrics}));

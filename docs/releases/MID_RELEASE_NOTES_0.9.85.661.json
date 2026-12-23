@@ -14,6 +14,7 @@
     "Aktuell: „Niederschlagsrisiko jetzt“ auf der Skala der übrigen Aktuell-Werte.",
     "P1 aus #1147: modelAgreementSummary behauptet bei Lücken, Ensemblerand oder schwacher Datenbasis keine durchgehende Konfidenz. Berechnung und Schwellen unverändert.",
     "Fünf Regressionen prüfen dieselbe Absicht am neuen Stylemodul; neue Tests vergleichen die Skala mit dem 7/14-Tage-Bereich und decken die 14-Tage-Zusammenfassung ab.",
+    "24-h-Diagramm: Die Auswahlknöpfe brechen auf schmalen Geräten um, statt abgeschnitten zu scrollen. Source 51341673978/1 fand das bei 320 px mit breiterer Ersatzschrift. Die Browserprüfung deckt es jetzt schriftunabhängig über Zeichenabstand nach WCAG 1.4.12 ab.",
     "Offen bleiben die kleinen Beschriftungen im 24-h-Diagramm. Keine Änderung an Workflows, Abhängigkeiten, Datenautoritäten oder Budgets."
   ],
   "sourceOfTruth": [
