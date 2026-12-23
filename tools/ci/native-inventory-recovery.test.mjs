@@ -27,7 +27,7 @@ function fixture(i=legacyIncident,paths=legacyPaths,inventoryOriginalJobs=legacy
  ['contents/MID_RELEASE_TARGET.json?ref='+head]:content({fromVersion:i.baseVersion,toVersion:i.version,requireSourceOfTruth:true},'MID_RELEASE_TARGET.json')
  };
  const key='contents/tools/recovery/worker-candidate-pins.json?ref='+rootSha;
- const setPin=p=>data[key]=content({[i.pr===1308?'mapBudget656':i.pr===1286?'inventory649':i.pr===1258?'inventory634':'inventory623']:p},'tools/recovery/worker-candidate-pins.json');setPin(pin);
+ const setPin=p=>data[key]=content({[i.version==='0.9.85.662'?'dispatchHold662':i.pr===1308?'mapBudget656':i.pr===1286?'inventory649':i.pr===1258?'inventory634':'inventory623']:p},'tools/recovery/worker-candidate-pins.json');setPin(pin);
  const claims=profileClaims??[["refs/tags/mid-cd-claims/v0.9.85.622/e704d173af633ce0464935a3e9f0d7a3b6dac53ac3e6a28a016b338161a938b0","e0d21587403f10ed9f67d288a398708a15cd129f","4da0832f6d341a9bf1cdba8609dcf317a4027bcc","1ebd8290ff6b18d8e7dcd8872662ec2ca0b98272"],["refs/tags/mid-cd-claims/installer-dispatch/dae25b1ca023be3ca849c00739aa64b8e521fce9e2af59f48f43702c0edbe221","649bab3e1b3f4a740f8dd2776907d9c5b123c2de","8d6421155ac2abccd4d91b953c5f69eede736a46","53dda63950427c8ac2648e1ffe8dd9519be8c0e9"]];
  for(const [ref,commit,parent,b]of claims){data['git/ref/'+ref.slice(5)]={ref,object:{type:'commit',sha:commit}};data['commits/'+commit]={sha:commit,parents:[{sha:parent}],author:{id:333327823,type:'Bot',login:'mid-release-bot-meteomartini[bot]'},commit:{verification:{verified:true,reason:'valid'}},files:[{filename:'.mid/cd-claim.json',sha:b}]};}
  let count=0;const get=async p=>{count++;assert.ok(Object.hasOwn(data,p),'Unexpected GET '+p);return structuredClone(data[p]);};
@@ -156,4 +156,51 @@ for(const [name,mutate] of [
 test('.656 map-budget admission rejects second-read drift and unrelated PRs before any write',async()=>{
  const f=fixture656(),get=f.options.get;let reads=0;f.options.get=p=>{if(p==='branches/main'&&++reads===2)f.data[p].commit.sha=head;return get(p);};await assert.rejects(qualifyInventoryRecovery(f.options),/REFS|DRIFT/);
  const x=fixture656();await assert.rejects(qualifyInventoryRecovery({...x.options,prNumber:1309}));assert.equal(x.count(),0);
+});
+
+import {dispatchHold662Incident as i662,dispatchHold662Paths as paths662,dispatchHold662Claims as claims662} from './native-inventory-recovery.mjs';
+const inventory662='actions/workflows/install-mid.yml/runs?head_sha='+i662.main+'&per_page=100';
+const jobs662='actions/runs/'+i662.publisher+'/attempts/1/jobs?per_page=100';
+function fixture662(){
+ const f=fixture(i662,paths662,[],claims662);
+ delete f.data['actions/runs/'+i662.installer];delete f.data['actions/runs/'+i662.installer+'/attempts/1/jobs?per_page=100'];
+ f.data['actions/runs/'+i662.publisher].conclusion='failure';
+ f.data[inventory662]={total_count:0,workflow_runs:[]};
+ const step=(number,name,conclusion)=>({number,name,status:'completed',conclusion});
+ f.data[jobs662]={total_count:1,jobs:[{id:158666006778,name:'PR mergen, Release-ZIP erzeugen und Installer starten',run_id:i662.publisher,run_attempt:1,head_sha:i662.stable,status:'completed',conclusion:'failure',steps:[
+  step(7,'Geprüften Agent-PR automatisch zusammenführen','success'),step(12,'Mergegebundenen Quelltransport auswählen','success'),
+  step(13,'Release-ZIP aus dem aktuellen main-Quellstand erzeugen und committen','skipped'),step(15,'Bewährten MID-Installer explizit starten','failure'),step(16,'Validierte Installerquittung sichern','success')]}]};
+ return f;
+}
+test('.662 dispatch hold double-reads owner pin, both signed claims and the proven absence of any installer without write authority',async()=>{
+ const f=fixture662(),r=await qualifyInventoryRecovery(f.options);
+ assert.equal(i662.installer,null);assert.equal(r.main,i662.main);assert.equal(r.stable,i662.stable);assert.equal(r.qualificationOnly,true);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);assert.equal(f.count(),42);
+});
+const only662=f=>f.data[jobs662].jobs[0];
+for(const [name,mutate] of [
+ ['any existing installer run',f=>f.data[inventory662]={total_count:1,workflow_runs:[{id:9}]}],
+ ['hidden installer inventory',f=>f.data[inventory662]={total_count:1,workflow_runs:[]}],
+ ['missing installer inventory',f=>f.data[inventory662]={}],
+ ['stale Stable',f=>f.data['branches/mid-stable'].commit.sha=head],['moved Main',f=>f.data['branches/main'].commit.sha=head],
+ ['previous root',f=>f.data['branches/'+i662.rootBranch].commit.sha=i662.previousRoot],
+ ['missing owner pin',f=>f.setPin(undefined)],['wrong pinned head',f=>{f.pin.headSha=tree;f.setPin(f.pin);}],
+ ['extra product path',f=>{f.pin.files.push({path:'src/App.tsx',sha:blob});f.setPin(f.pin);}],
+ ['successful publisher',f=>f.data['actions/runs/'+i662.publisher].conclusion='success'],
+ ['retried publisher',f=>f.data['actions/runs/'+i662.publisher].run_attempt=2],
+ ['second publisher job',f=>f.data[jobs662].total_count=2],
+ ['different publisher job',f=>only662(f).id=1],
+ ['unmerged original',f=>only662(f).steps[0].conclusion='failure'],
+ ['different failure phase',f=>{only662(f).steps[1].conclusion='failure';}],
+ ['missing failed step',f=>only662(f).steps.splice(3,1)],
+ ['legacy package created',f=>only662(f).steps[2].conclusion='success'],
+ ['running step',f=>only662(f).steps[4].status='in_progress'],
+ ['failed original Source',f=>f.data['actions/runs/'+i662.source].conclusion='failure'],
+ ['foreign claim commit',f=>f.data['git/ref/'+claims662[1][0].slice(5)].object.sha=head],
+ ['unsigned dispatch claim',f=>f.data['commits/'+claims662[1][1]].commit.verification.verified=false],
+ ['changed claim record',f=>f.data['commits/'+claims662[1][1]].files[0].sha=head]
+])test('.662 dispatch hold rejects '+name,async()=>{const f=fixture662();mutate(f);await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/);});
+test('.662 rejects an installer that appears between both observations, and unrelated PRs before reads',async()=>{
+ const f=fixture662(),get=f.options.get;let reads=0;f.options.get=p=>{if(p===inventory662&&++reads===2)f.data[p]={total_count:1,workflow_runs:[{id:9}]};return get(p);};
+ await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/);assert.equal(reads,2);
+ const x=fixture662();await assert.rejects(qualifyInventoryRecovery({...x.options,prNumber:i662.pr+1}));assert.equal(x.count(),0);
 });
