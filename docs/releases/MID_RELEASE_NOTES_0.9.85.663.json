@@ -11,9 +11,11 @@
     "#1328 (#446): Der DWD hat die bisherigen Dateien von ICON-D2 und ICON-EU auf regelmäßigem Gitter nach dem 30.11.2026 eingestellt. tools/ruc/dwd_icon_v1.py ist jetzt die einzige Stelle für Pfade, Laufkoordinaten und Gitterzuordnung.",
     "Jeder Kartenpunkt erhält den Wert der nächsten Originalzelle, ohne Mittelung oder Extrapolation; ohne nahe Zelle bleibt er leer. Lauf, Gültigkeitszeit, Einheit, Gitterkennung und Zellzahl werden geprüft. Schemas unverändert.",
     "Der entfallene regelmäßige ICON-Global-Umweg und ein defektes Altskript sind entfernt, auch aus der Pflichtdateiliste.",
-    "Grenzen: Der Synoptikschritt dauert im Prüflauf 640 s. Wirksam werden die ICON-Daten erst, wenn MID-Data seinen Wissenschafts-Pin auf diese Stable setzt und der Projekteigentümer das zulässt. Physische Geräte nicht geprüft."
+    "Grenzen: Der Synoptikschritt dauert im Prüflauf 640 s. Wirksam werden die ICON-Daten erst, wenn MID-Data seinen Wissenschafts-Pin auf diese Stable setzt und der Projekteigentümer das zulässt. Physische Geräte nicht geprüft.",
+    "Gegenrelease #1332: Installer 51432842116 baute und signierte erfolgreich, fünf Prüfjobs stoppten vor ihren Regressionen, weil GitHub den Lauf beim Jobwechsel kurz als wartend meldete (Ursache durch Ausschluss bestimmt). Ein aktiver Lauf ohne Ergebnis gilt jetzt als aktiv; alle übrigen Prüfungen sind unverändert."
   ],
   "sourceOfTruth": [
-    "Promovierte v0.9.85.662: Main = mid-stable = Tag 9e02cb6f74470f80bc0ccf36eaba5f1f4a1dd4dd."
+    "Promovierte v0.9.85.662: Main = mid-stable = Tag 9e02cb6f74470f80bc0ccf36eaba5f1f4a1dd4dd.",
+    "Recovery-Basis: Main 9ede7c75db14485899e09359d9807bc83b1724df (Merge #1328, nie ausgeliefert); Stable bleibt bis zur Promotion v0.9.85.662."
   ]
 }
