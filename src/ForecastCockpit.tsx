@@ -30,7 +30,7 @@ import {currentIndex,dayPrecipitationAssessment,dayWeatherCharacter,dayWeatherCh
 import {dominantPrecipitationForm,precipitationAmountLabel,precipitationParts} from './precipitation';
 import {precipitationPhaseColor} from './precipitationPhaseColor';
 import {precipitationPresentationHours,precipitationPresentationMinutes15} from './precipitationIntervals';
-import {assessEnsembleDay,agreementWindows,agreementVisualValue,assessmentSummary,trailingUnknownCoverageDate,AGREEMENT_COLOR,type DayAssessment,type EnsembleConfidenceCalibration} from './ensembleAssessment';
+import {assessEnsembleDay,agreementWindows,agreementVisualValue,assessmentSummary,modelAgreementSummary,trailingUnknownCoverageDate,AGREEMENT_COLOR,type DayAssessment,type EnsembleConfidenceCalibration} from './ensembleAssessment';
 import {ForecastConfidenceInfoHint,ForecastConfidenceOverview,EnsembleAssessmentDetails,useEnsembleAssessmentTime} from './ForecastConfidence';
 import {ConfidenceDisplay,type ConfidenceDisplayMode} from './confidenceDisplay';
 import {parameterLineStyle} from './parameterLineStyle';
@@ -686,7 +686,13 @@ function cockpitForecastOutlook(data:CockpitGuideRow[],secureCount:number){
 
 
 function CockpitForecastGuide({data,advancedMode}:{data:CockpitGuideRow[];scenarios:EnsembleScenarioCluster[];advancedMode:boolean}){const assessments=data.map(row=>row.assessment),first=agreementWindows(assessments)[0],secureCount=first?.start===data[0]?.date?first.days:0;return <ForecastConfidenceOverview assessments={assessments} outlook={cockpitForecastOutlook(data,secureCount)} advancedMode={advancedMode} showInfoHint={false}/>}
-function uncertaintySummary(series:ReturnType<typeof ensembleSeries>,_scenarios:EnsembleScenarioCluster[]){if(!series.length)return'14-Tage-Daten werden geladen.';const assessments=series.map(row=>row.assessment),coverageDate=trailingUnknownCoverageDate(assessments),first=series.find(row=>row.assessment.agreement!=='high'&&row.assessment.agreement!=='unknown');if(first)return`${formatDate(first.date,{weekday:'short',day:'2-digit',month:'2-digit'})}: ${assessmentSummary(first.assessment)}`;if(coverageDate)return`Hohe Prognosekonfidenz bis zum Ensemble-Randtag ${formatDate(coverageDate,{weekday:'short',day:'2-digit',month:'2-digit'})}.`;return'Kernparameter zeigen durchgehend hohe Prognosekonfidenz.'}
+function uncertaintySummary(series:ReturnType<typeof ensembleSeries>,_scenarios:EnsembleScenarioCluster[]){
+ if(!series.length)return'14-Tage-Daten werden geladen.';
+ const first=series.find(row=>row.assessment.agreement!=='high'&&row.assessment.agreement!=='unknown');
+ if(!first)return modelAgreementSummary(series.map(row=>row.assessment),date=>formatDate(date,{weekday:'short',day:'2-digit',month:'2-digit'}));
+ const gapBefore=series.some(row=>row.date<first.date&&row.assessment.agreement==='unknown');
+ return`${formatDate(first.date,{weekday:'short',day:'2-digit',month:'2-digit'})}: ${assessmentSummary(first.assessment)}${gapBefore?' · davor teils nicht bewertbar':''}`;
+}
 function anomalyLabel(value:number){if(!Number.isFinite(value))return'–';return `${value>=0?'+':''}${formatDecimalFixed(value,1)} K`}
 function windSignalColor(gustKt:number){const level=windWarningLevel(gustKt);return level>=4?'#9b59c6':level===3?'#e74a4a':level===2?'#ef8d32':level===1?'#e6c229':'var(--param-wind)'}
 function SvgProfileWindDirectionArrow({x,y,direction,gust,size=11}:{x:number;y:number;direction:number;gust:number;size?:number}){const rotation=flowDirection(direction),scale=size/14,color=windSignalColor(gust),description=`Wind aus ${Math.round(((direction%360)+360)%360)}°`;return <g className="profile-wind-direction-arrow" style={{color}} transform={`translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rotation.toFixed(1)}) scale(${scale.toFixed(3)})`} role="img" aria-label={description}><title>{description}</title><line className="wind-arrow-halo" x1="0" y1="5" x2="0" y2="-5"/><path className="wind-arrow-halo" d="M -3 -2 L 0 -6 L 3 -2"/><line className="wind-arrow-core" x1="0" y1="5" x2="0" y2="-5"/><path className="wind-arrow-core" d="M -3 -2 L 0 -6 L 3 -2"/></g>}
