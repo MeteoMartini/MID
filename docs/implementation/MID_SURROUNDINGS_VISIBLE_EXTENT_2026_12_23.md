@@ -24,3 +24,9 @@ Vorarbeit: #937. Übernommen wurde das Ziel, nicht der Codebestand.
 - **Bewusste Vertragsänderung:** Bisher durfte beim Laden kein älteres Bild erscheinen. Jetzt darf es das, aber nur mit eigener Zeitangabe und nur, solange der Abruf läuft. Schlägt er fehl oder gibt es kein Original, verschwindet das Bild wie bisher.
 - Künftige Radartermine erhalten wie im Kartenbereich das PseudoSat-Bild als Hintergrund: nächstes Modelloriginal innerhalb von 90 Minuten, nur Wolken, als Modellprognose gekennzeichnet. Niederschlag kommt dort allein aus dem Radar-Nowcast.
 - Grundkarte und Deckkraft des PseudoSat-Bildes entsprechen dem Kartenbereich, einschließlich der dort gewählten Deckkraft.
+
+## Trockene Bilder und Datenlücken (Rest aus #937)
+
+- **Bild ohne Echos:** Ein geladenes, aber durchsichtiges DWD-Bild galt als Fehler („Radarbild nicht verfügbar“ mit „erneut laden“), bei Vorhersageschritten also bei jedem trockenen Termin. Jetzt steht dort Quelle, Art und Zeit mit „keine Echos dargestellt, Abdeckung nicht bestätigt“. Das ist keine Trockenheitsaussage. Zum aktuellen Termin prüft weiterhin OPERA unabhängig.
+- **Entfernte Echos:** Liegen Echos nur außerhalb der näheren Umgebung, bleibt das Bild sichtbar, mit demselben Hinweis für den Ort.
+- **OPERA ohne Daten:** Zellen ohne Messung werden neutral grau gezeichnet und in der Statuszeile erklärt. Gemessene Zellen ohne Echo bleiben durchsichtig.

@@ -819,11 +819,12 @@ async function verifyImageDecodeDeadline(){
  }finally{await context.close()}
 }
 
+const transparentPng=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=','base64');
 async function verifySurroundings(width,theme,height=780){
  const context=await browser.newContext({viewport:{width,height},colorScheme:theme});
  try{
   const page=await context.newPage();
-  const now=Date.now(),observed=new Date(now-5*60000).toISOString(),future=new Date(now+15*60000).toISOString();
+  const now=Date.now(),observed=new Date(now-5*60000).toISOString(),future=new Date(now+15*60000).toISOString(),dry=new Date(now+30*60000).toISOString();
   const errors=[],requests=[],aborted=[];let holdRadarCatalogue=false,heldRadarCatalogue;
   page.on('pageerror',error=>errors.push(error.message));
   page.on('requestfailed',request=>aborted.push(request.url()));
@@ -831,7 +832,9 @@ async function verifySurroundings(width,theme,height=780){
   await page.route('**/__qa-worker?**',async route=>{
    const url=new URL(route.request().url()),mode=url.searchParams.get('mode');
    if(mode==='composite-times'&&holdRadarCatalogue){heldRadarCatalogue=route;return}
-   if(mode==='composite-times')return route.fulfill({json:{dwdRadar:[observed],dwdRadarNowcast:[future]}});
+   if(mode==='composite-times')return route.fulfill({json:{dwdRadar:[observed],dwdRadarNowcast:[future,dry]}});
+   // A decoded but fully transparent original: no echo, not a failed image.
+   if(mode==='composite-wms'&&url.searchParams.get('time')===dry&&url.searchParams.get('layers')?.startsWith('dwd:Radar_rv'))return route.fulfill({body:transparentPng,contentType:'image/png'});
    if(mode==='composite-wms'){if(slowRadar)await new Promise(resolve=>setTimeout(resolve,600));return route.fulfill({body:png,contentType:'image/png'})}
    return route.fulfill({json:{error:'Unavailable in surroundings fixture'}});
   });
@@ -1097,6 +1100,12 @@ async function verifySurroundings(width,theme,height=780){
   await page.getByRole('status').filter({hasText:'PseudoSat · Modellprognose'}).waitFor();
   assert.ok(await page.evaluate(()=>window.__qaMap.getStyle().layers.some(l=>l.id.startsWith('surroundings-clouds-layer-'))),'PseudoSat backdrop is actually on the map');
   assert.deepEqual(await map.boundingBox(),before,'Nowcast preserves surroundings map extent');
+  await radarNext.click();
+  await page.getByRole('status').filter({hasText:/^DWD-Radar · Nowcast .* keine Echos dargestellt, Abdeckung nicht bestätigt/}).waitFor();
+  await page.waitForFunction(()=>!window.__qaMap.getStyle().layers.some(l=>l.id.startsWith('surroundings-radar-layer-')),null,{timeout:10000});
+  assert.equal(await page.getByRole('button',{name:'Wetterbilder erneut laden',exact:true}).count(),0,'An echo-free original is not offered as a failure');
+  await radarPrev.click();
+  await page.getByRole('status').filter({hasText:/^DWD-Radar · Nowcast/}).filter({hasNotText:'keine Echos'}).waitFor();
   await page.getByRole('button',{name:'Karte öffnen',exact:true}).click();
   const handoff=await page.evaluate(()=>JSON.parse(document.body.dataset.surroundingsHandoff));
   assert.equal(handoff.time,Date.parse(future),'Main map receives true NOWCAST source timestamp');
