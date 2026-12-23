@@ -27,11 +27,12 @@ reject('Trendhelfer',cockpit,'shortTermTrendLabel(previewPoints)');
 reject('Redundanter 14-Tage-Streuungstext',cockpit,'<strong>{uncertaintySummary(series,scenarios)}</strong>');
 
 for(const token of [
-  '.cockpit-short-insight-grid{',
-  '.cockpit-hourly-preview{',
-  '.cockpit-hourly-chip{',
   '.cockpit-brief.compact-fourteen{'
 ])need('CSS',styles,token);
+
+// "Ab jetzt" uses the shared workspace module since .661; the same intent is checked at its owner.
+const shortTermStyles=await readFile(new URL('../src/design-recoding/ShortTermWorkspace.module.css',import.meta.url),'utf8');
+for(const token of ['.facts{display:grid','.hours{display:grid','.hour{appearance:none;display:grid'])need('Gemeinsames Kurzfrist-CSS',shortTermStyles,token);
 
 need('Package-Test',pkg,'test:cockpit-shortterm-insight');
 need('Baseline-Test',baseline,'scripts/test-cockpit-shortterm-insight-09171.mjs');

@@ -23,19 +23,6 @@ html[data-mid-design='next'] .cockpit-short-term .cockpit-brief-with-tools>span:
  overflow-wrap:anywhere!important;
 }
 
-html[data-mid-design='next'] .cockpit-now90>header{
- min-width:0!important;
-}
-html[data-mid-design='next'] .cockpit-now90>header>b,
-html[data-mid-design='next'] .cockpit-now90>header>small{
- min-width:0!important;
- max-width:100%!important;
-}
-html[data-mid-design='next'] .cockpit-now90>header>small{
- overflow:hidden!important;
- text-overflow:ellipsis!important;
- white-space:nowrap!important;
-}
 
 html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__canvas{
  min-width:0!important;
@@ -58,21 +45,6 @@ html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__sv
   font-size:13px!important;
   line-height:1.25!important;
  }
- html[data-mid-design='next'] .cockpit-now90{
-  margin-bottom:7px!important;
-  padding:7px 8px!important;
- }
- html[data-mid-design='next'] .cockpit-now90>header{
-  display:grid!important;
-  grid-template-columns:max-content minmax(0,1fr)!important;
-  align-items:baseline!important;
-  gap:5px 8px!important;
-  margin-bottom:6px!important;
- }
- html[data-mid-design='next'] .cockpit-now90>header>small{
-  justify-self:end!important;
-  font-size:8px!important;
- }
  html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__stage{
   overflow:hidden!important;
  }
@@ -81,13 +53,6 @@ html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__sv
 @media(max-width:430px){
  html[data-mid-design='next'] .cockpit-short-term .cockpit-brief-with-tools>span:first-child>strong{
   font-size:12px!important;
- }
- html[data-mid-design='next'] .cockpit-now90>header{
-  grid-template-columns:1fr!important;
-  gap:2px!important;
- }
- html[data-mid-design='next'] .cockpit-now90>header>small{
-  display:none!important;
  }
  html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__head{
   padding-block:6px!important;

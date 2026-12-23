@@ -87,5 +87,15 @@
 
 @container(max-width:12rem){.current.workspace[data-mid-design-workspace] [data-mid-current-axis]>span:nth-child(3){display:none}}
 
-.shortTerm.workspace[data-mid-design-workspace]{margin:0;border:0;background:transparent;min-width:0}
-.shortTerm.workspace[data-mid-design-workspace]>.heading{align-items:flex-start;padding:1rem 0;border-bottom:1px solid var(--border)}
+/* "Ab jetzt" shares frame, header and section rhythm with the 7/14-day workspace. */
+.shortTerm.workspace[data-mid-design-workspace]{--mid-ui-card-pad:clamp(1rem,3vw,2rem);display:block!important;margin:0;border-radius:1.5rem;padding:0!important;overflow:clip!important;box-shadow:0 12px 40px #09284a0a;font-size:1rem}
+.shortTerm.workspace>.heading{display:block;padding:1.5rem var(--mid-ui-card-pad);border:0;background:linear-gradient(115deg,#102b50,#123f63)}
+.shortTerm.workspace>.heading h2{color:#fff;font-size:clamp(1.625rem,3vw,2.25rem);letter-spacing:-.035em;line-height:1.2}
+.shortTerm.workspace>.heading p{max-width:none;margin:0;color:#d3e6f4;font-size:.9375rem;line-height:1.6}
+.shortTerm.workspace>.heading .eyebrow{margin-bottom:.5rem;color:#b7d8ee;font-size:.6875rem;font-weight:700;letter-spacing:.12em;line-height:1.5;text-transform:uppercase}
+.shortTerm.workspace>.heading h2+p{margin-top:1rem}
+.shortTerm.workspace[data-mid-design-workspace]>:not(.heading){min-width:0;margin:0;padding:1.25rem var(--mid-ui-card-pad)}
+.shortTerm.workspace[data-mid-design-workspace]>:not(.heading):not(:last-child){border-bottom:1px solid var(--border)}
+.shortTerm.workspace :global(.cockpit-model-run-button){font-weight:400}
+@media(max-width:600px){.shortTerm.workspace[data-mid-design-workspace]{border-radius:1.25rem}}
+@media(max-width:360px){.shortTerm.workspace[data-mid-design-workspace]{--mid-ui-card-pad:.75rem}}

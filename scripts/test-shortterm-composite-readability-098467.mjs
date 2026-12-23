@@ -44,14 +44,16 @@ for(const token of [
 ])assert.ok(composite.includes(token),`90-min-/Kompositstandard fehlt: ${token}`);
 
 for(const token of [
- '.cockpit-hourly-day-marker{min-height:20px;font-size:var(--mid-text-micro);line-height:1.1}',
- '.cockpit-hourly-meta-row{font-size:var(--mid-text-micro);line-height:1.2}',
  '.cockpit-weather-profile__signals small{font-size:var(--mid-text-micro)}',
  '.cockpit-weather-profile .profile-lane-label{font-size:8.4px}',
  '.cockpit-weather-profile .profile-axis .axis-label,.cockpit-weather-profile .profile-axis .profile-scale-label{font-size:7.8px}',
  '.cockpit-weather-profile .wind-warning-threshold-label{font-size:6.6px}',
  '.cockpit-weather-profile .profile-bottom-time text{font-size:7.2px}'
 ])assert.ok(modern.includes(token),`Kurzfrist-/24-h-Lesbarkeitsstandard fehlt: ${token}`);
+
+// "Ab jetzt" uses the shared workspace module since .661; the same intent is checked at its owner.
+const shortTermStyles=readFileSync('src/design-recoding/ShortTermWorkspace.module.css','utf8');
+for(const token of ['.day{padding:.75rem 0 .25rem;color:var(--muted);font-size:.75rem','.rain small,.wind small{color:var(--muted);font-size:.75rem}'])assert.ok(shortTermStyles.includes(token),`Lesbare Stundenliste fehlt: ${token}`);
 
 // Funktionsschutz: interaktive Kurzfrist-, Komposit- und Profilfunktionen bleiben im Produktionscode erhalten.
 for(const token of [
