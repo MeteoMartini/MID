@@ -12,6 +12,7 @@ from eccodes import codes_grib_new_from_file,codes_get,codes_get_long,codes_get_
 from build_model_map_fields import theta_e
 from dwd_icon_v1 import LOCK,available_hours,fetch,load_grid,remap
 from pressure_centers import pressure_centers
+from synoptic_inventory import frame_references
 from pressure_contour_spacing import pressure_spacing,line_spacing
 CORE_HOURS=(0,3,6,9,12,18,24,36,48)
 HOURS=(0,3,6,9,12,15,18,21,24,30,36,42,48)
@@ -210,8 +211,7 @@ def restore_cache(output):
                 stamp=datetime.fromisoformat(p['run']);age=datetime.now(timezone.utc)-stamp
                 if model not in (*MODELS,'gfs','ifs') or age<timedelta(hours=-1) or age>timedelta(hours=24) or not set(CORE_HOURS).issubset(f['hour'] for f in p['frames']) or any(f['hour'] not in ALLOWED_HOURS for f in p['frames']) or len({f['hour'] for f in p['frames']})!=len(p['frames']):continue
                 pending=[]
-                for f in p['frames']+p.get('cloudWeatherFrames',[]):
-                    prefix='cw-' if f in p.get('cloudWeatherFrames',[]) else ''
+                for prefix,f in frame_references(p):
                     if f['file']!=f"{model}-{prefix}{f['hour']:03d}.bin" or not re.fullmatch('[a-f0-9]{64}',f['sha256']) or not 0<f['bytes']<=12_000_000:raise ValueError('cached reference')
                     r=requests.get(base+key.rsplit('/',1)[0]+'/'+f['file'],timeout=25);r.raise_for_status()
                     if len(r.content)!=f['bytes'] or hashlib.sha256(r.content).hexdigest()!=f['sha256']:raise ValueError('cached digest')
@@ -249,6 +249,8 @@ def build(output):
         product['frames'].sort(key=lambda f:f['hour']);print(f'{model}: {len(product["frames"])} complete terms',flush=True)
     from build_cloud_weather_fields import build as build_cloud_weather
     build_cloud_weather(products,output)
+    from build_icon_surface_fields import build as build_surface
+    build_surface(products,output)
     if not products:raise RuntimeError('no complete synoptic model')
     payload={'schema':'mid.synoptic.fields.v1','generatedAt':datetime.now(timezone.utc).isoformat(),'algorithm':ALGORITHM,'models':products,'unavailable':errors};(output/'index.json').write_text(json.dumps(payload,separators=(',',':'),ensure_ascii=False)+'\n');return payload
 if __name__=='__main__':

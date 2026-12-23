@@ -13,6 +13,10 @@ class SynopticTest(unittest.TestCase):
         self.assertEqual(cloud_hours('icon-eu',stamp)[-1],120)
         self.assertEqual(cloud_hours('icon',stamp)[-1],180)
         self.assertEqual(cloud_hours('icon',stamp.replace(hour=6))[-1],120)
+        surface={'gust':{'unit':'km/h','frames':[{'hour':h,'bytes':50000} for h in (1,48)]}}
+        both={'models':{'icon-eu':{'frames':[{'hour':h,'bytes':1000} for h in CORE_HOURS],'cloudWeatherFrames':[{'hour':1,'bytes':1000}],'surface':surface}}}
+        kept=fit_synoptic_budget(both,65000)['models']['icon-eu'] # additions leave first, distant terms before near ones
+        self.assertEqual([f['hour'] for f in kept['surface']['gust']['frames']],[1]);self.assertEqual((len(kept['frames']),len(kept['cloudWeatherFrames'])),(len(CORE_HOURS),1))
         product={'frames':[{'hour':h,'bytes':1000} for h in CORE_HOURS],'cloudWeatherFrames':[{'hour':h,'bytes':10000} for h in range(13)]}
         minimal={'models':{'icon-eu':{'frames':product['frames'],'cloudWeatherFrames':[]}}}
         available=len(CORE_HOURS)*1000+len((json.dumps(minimal,separators=(',',':'),ensure_ascii=False)+'\n').encode())+3000

@@ -1,0 +1,17 @@
+# ICON-EU und ICON Global: Wind, Böen, Bewölkung und Stundenniederschlag (#446)
+
+Der DWD bietet diese Karten für ICON-EU und ICON Global nicht als WMS an, die Größen liegen aber als GRIB vor. MID baut daraus eigene Karten.
+
+| Karte | ICON-EU | ICON Global | Quelle |
+|---|---|---|---|
+| Wind 10 m | neu | WMS wie bisher | U_10M, V_10M |
+| Böen 10 m | neu | neu | VMAX_10M, Zeitraum aus der Datei |
+| Gesamtbewölkung | neu | neu | CLCT aus den bereits veröffentlichten Wolken-/Wetterfeldern |
+| Niederschlag 1 h | WMS wie bisher | neu | Differenz von TOT_PREC zweier Folgestunden |
+
+- **Lauf und Termine:** derselbe Lauf wie die Synoptik des Modells, Termine wie bei „Wolken und signifikantes Wetter“ ab +1 h. Stundensummen gibt es nur, wo die Vorstunde vorliegt.
+- **Raster:** nächste Originalzelle auf 0,125° bzw. 0,25°, ohne Mittelung. Fehlende Zellen bleiben leer, unter 95 % Abdeckung wird der Termin verworfen.
+- **Ablage:** `surface` je Modell im bestehenden Synoptik-Index. Ältere App-Versionen übergehen den Eintrag. Bei Speichermangel entfallen diese Karten zuerst, die fernsten Termine vor den nahen.
+- **App:** `src/iconSurfaceFields.ts` prüft Index und Feld. Ein schadhafter Eintrag nimmt nur seinen Parameter aus der Auswahl. Der Export zeigt den Deutschlandausschnitt unverzerrt mit richtigem Modellnamen.
+- **Ohne Isobaren:** Der Schalter „Zusätzliche Isobaren“ erscheint hier nicht, weil derselbe Katalog kein Druckfeld enthält.
+- **Abnahme:** `mid-icon-map-originals-qa.yml` prüft zusätzlich Vollständigkeit, Plausibilität, die Summe der zwölf Stundenwerte gegen das kumulierte DWD-Feld und Mittelwind gegen Böe.

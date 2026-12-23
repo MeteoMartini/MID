@@ -117,4 +117,19 @@ class BuilderTests(unittest.TestCase):
                 self.assertEqual((len(field['lats']),len(field['lons'])),shape);self.assertTrue(field['height']['features'] and field['pressure']['features'])
                 clouds.build({model:product},Path(td));self.assertEqual([frame['hour'] for frame in product['cloudWeatherFrames']],[0,3])
                 pair=json.loads(gzip.decompress((Path(td)/f'{model}-cw-003.bin').read_bytes()));self.assertEqual(set(pair['weather']),{0,61});self.assertGreaterEqual(min(pair['cloud']),0)
+    def test_surface_maps_for_icon_eu_and_global(self):
+        import build_icon_surface_fields as surface
+        for model,expected in (('icon-eu',{'wind':180,'gust':720}),('icon',{'gust':720,'precipitation':5})):
+            with self.subTest(model),tempfile.TemporaryDirectory() as td,self.patched(surface),patch.object(surface,'cloud_hours',return_value=(0,1,3)):
+                product={'run':STAMP.isoformat()};out=Path(td);surface.build({model:product,'gfs':{}},out)
+                self.assertEqual({k:[f['hour'] for f in v['frames']] for k,v in product['surface'].items()},dict.fromkeys(expected,[1,3]))
+                for kind,value in expected.items():
+                    ref=product['surface'][kind]['frames'][1];field=json.loads(gzip.decompress((out/ref['file']).read_bytes()))
+                    self.assertEqual(ref['intervalHours'],0 if kind=='wind' else 1);self.assertEqual(max(field['values']),value);self.assertEqual(field['run'],product['run'])
+                count=len(self.requests);surface.build({model:product},out);self.assertEqual(len(self.requests),count) # same run: reuse, no download
+    def test_hourly_sum_keeps_missing_cells_and_rejects_resets(self):
+        from build_icon_surface_fields import hourly_sum
+        result=hourly_sum(np.array([1.,np.nan,2.]),np.array([1.5,np.nan,1.99]));self.assertEqual(result[0],.5);self.assertTrue(np.isnan(result[1]));self.assertEqual(result[2],0)
+        for start,end in (([3.],[2.]),([np.nan],[1.])):
+            with self.assertRaises(ValueError):hourly_sum(np.array(start),np.array(end))
 if __name__=='__main__':unittest.main()

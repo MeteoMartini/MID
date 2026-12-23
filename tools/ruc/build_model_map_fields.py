@@ -12,7 +12,7 @@ from pressure_centers import pressure_centers
 HOURS=(1,2,3,4,5,6,12,24,48)
 FIELDS=('t_2m','pmsl','u_10m','v_10m','vmax_10m','clct','ww','t','relhum','tot_prec')
 
-def read_field(payload,run,hour,field,mapping):
+def read_field(payload,run,hour,field,mapping,place=remap_germany):
     with tempfile.TemporaryFile() as file:
         file.write(payload);file.seek(0);gid=codes_grib_new_from_file(file)
         if gid is None:raise ValueError('empty GRIB')
@@ -24,7 +24,7 @@ def read_field(payload,run,hour,field,mapping):
             if field in ('t','relhum') and (str(get('typeOfLevel'))!='isobaricInhPa' or int(get('level'))!=850):raise ValueError('wrong pressure level')
             if field in ('t_2m','u_10m','v_10m','vmax_10m') and (get('typeOfLevel')!='heightAboveGround' or int(get('level'))!=(2 if field=='t_2m' else 10)):raise ValueError('wrong surface height')
             if field!='vmax_10m' and get('stepType')!='instant':raise ValueError('unexpected interval field')
-            lats,lons,values=remap_germany(gid,mapping)
+            lats,lons,values=place(gid,mapping)
             if np.any(np.abs(values)>1e8):raise ValueError('invalid map field')
             unit=str(get('units'))
             if field in ('t','t_2m'):
