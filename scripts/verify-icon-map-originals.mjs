@@ -18,7 +18,7 @@ try{
   for(const ref of model.frames){validateSynopticField(await field('synoptic-fields',ref),id,model,ref);counts.synoptic++}
   for(const ref of model.cloudWeatherFrames){validateCloudWeatherField(await field('synoptic-fields',ref),id,model,ref);counts.cloudWeather++}
   const surface=iconSurfaceIndex(synoptic,id);
-  if(id!=='icon-d2'&&Object.keys(surface.products).length!==(id==='icon'?4:5)||['winter-berge','sommer-gewitter'].some(parameter=>!iconSurfaceSelection(synoptic,id,parameter)))throw Error(id+': Bodenfelder fehlen');
+  if(id!=='icon-d2'&&(Object.keys(surface.products).length!==(id==='icon'?4:5)||['winter-berge','sommer-gewitter'].some(parameter=>!iconSurfaceSelection(synoptic,id,parameter))))throw Error(id+': Bodenfelder fehlen');
   for(const [kind,product] of Object.entries(surface?.products??{}))for(const ref of product.frames){validateNativeField(await field('synoptic-fields',ref),surface,ref,kind);counts.surface++}
  }
  console.log('App-Leser: alle ICON-Kartenfelder gültig '+JSON.stringify(counts));
