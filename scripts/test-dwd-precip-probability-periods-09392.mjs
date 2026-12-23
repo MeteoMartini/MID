@@ -37,7 +37,6 @@ need('Ensemble kompakt',ensemble,'ensemblePrecipitationProbabilityCompact');
 need('Ensemble 6-h-Titel',ensemble,'dwdPrecipitationProbabilityWindowsTitle');
 need('Kompakte Fensterdarstellung',weather,'export function precipitationProbabilityWindowCompactLabel');
 need('Shared PoP row',await read('src/design-recoding/ForecastWorkspace.tsx'),'row.labels.probability');
-need('Umbruch statt Ellipsis',styles,'.cockpit-day-pop{');
 forbid('PoP nicht abschneiden',styles,'.cockpit-day-rain b,.cockpit-day-rain small,.forecast-meta-rain,.widgetmeta>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}');
 if(failures.length){console.error('DWD-6-h-Niederschlagswahrscheinlichkeits-Regression fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 console.log('DWD-nahe Niederschlagswahrscheinlichkeit geprüft: intern 00–24 h plus vier 6-h-Fenster; kompakt exklusiv nur erhöhtes Fenster oder 00–24 h.');

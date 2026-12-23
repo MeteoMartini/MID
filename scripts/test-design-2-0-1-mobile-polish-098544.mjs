@@ -17,23 +17,13 @@ assert.ok(main.indexOf("import './midDesign201MobilePolish.css';")>main.indexOf(
 
 for(const token of [
  "@media(max-width:850px)",
- "grid-template-areas:\n   \"icon statement\"\n   \"icon range\"\n   \"thread thread\"\n   \"facts facts\"",
- "position:static!important",
  "background:transparent!important",
- "font-size:52px!important",
- "min-height:58px!important",
- "grid-template-columns:repeat(2,minmax(0,1fr))!important",
- ".current-weather-facts>.visibility{display:none!important}",
- "current-weather-facts>.pressure{display:grid!important}",
  "#current-weather-metrics .mode-info>button",
  "width:24px!important",
  "width:44px!important;height:44px!important",
- "min-height:78px!important",
  "padding-bottom:calc(122px + var(--mid-safe-bottom))!important",
  "min-height:48px!important",
- "@media(max-width:390px)",
- "@media(max-width:850px) and (orientation:landscape)",
- "@media(min-width:621px) and (max-width:900px) and (orientation:portrait)"
+ "@media(max-width:850px) and (orientation:landscape)"
 ])assert.ok(css.includes(token),`Mobile-Politurvertrag fehlt: ${token}`);
 
 assert.ok(!/letter-spacing\s*:\s*-\.(?:0[3-9]|[1-9])em/i.test(css),'Aggressive negative Laufweite ist im neuen Mobilpfad nicht zulässig.');

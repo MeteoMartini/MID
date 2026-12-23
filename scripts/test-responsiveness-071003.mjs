@@ -27,7 +27,7 @@ requireToken(radar,'const visibleLightning=useMemo','Blitzfilter wird bei jedem 
 requireToken(radar,"document.visibilityState==='hidden'",'Radar-Hintergrundabrufe werden nicht pausiert');
 if(radar.includes('setInterval(()=>setNowMs(Date.now()),30000)'))failures.push('Das komplette Kompositbild wird weiterhin alle 30 Sekunden neu gerendert.');
 
-for(const token of ['@media (hover:none),(pointer:coarse)','backdrop-filter:none!important','.radar-motion-arrow','.card,.top{box-shadow:0 8px 24px'])requireToken(css,token,'Mobile Rendering-Entlastung fehlt');
+for(const token of ['@media (hover:none),(pointer:coarse)','backdrop-filter:none!important','.card,.top{box-shadow:0 8px 24px'])requireToken(css,token,'Mobile Rendering-Entlastung fehlt');
 
 if(failures.length){
  console.error(`Responsivitätsregression v0.7.100.3:\n- ${failures.join('\n- ')}`);

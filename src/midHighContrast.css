@@ -65,17 +65,7 @@
 }
 
 /* Ensure all text meets 4.5:1 on black background */
-:root[data-theme="high-contrast"] .hero aside small,
-:root[data-theme="high-contrast"] .place p,
-:root[data-theme="high-contrast"] .metrics article > small,
-:root[data-theme="high-contrast"] .hours small,
-:root[data-theme="high-contrast"] .days button > small,
-:root[data-theme="high-contrast"] .days button > i,
-:root[data-theme="high-contrast"] .source,
-:root[data-theme="high-contrast"] .chips span,
-:root[data-theme="high-contrast"] footer,
-:root[data-theme="high-contrast"] .brand small,
-:root[data-theme="high-contrast"] .ensemble h3 {
+:root[data-theme="high-contrast"] .place p,:root[data-theme="high-contrast"] .metrics article > small,:root[data-theme="high-contrast"] .hours small,:root[data-theme="high-contrast"] .days button > small,:root[data-theme="high-contrast"] .days button > i,:root[data-theme="high-contrast"] .source,:root[data-theme="high-contrast"] .chips span,:root[data-theme="high-contrast"] footer,:root[data-theme="high-contrast"] .brand small,:root[data-theme="high-contrast"] .ensemble h3 {
   color: #c0c0c0;
 }
 
@@ -89,15 +79,7 @@
 }
 
 /* Ensure borders are highly visible */
-:root[data-theme="high-contrast"] .top,
-:root[data-theme="high-contrast"] .hero,
-:root[data-theme="high-contrast"] .card,
-:root[data-theme="high-contrast"] .metrics article,
-:root[data-theme="high-contrast"] .hours article,
-:root[data-theme="high-contrast"] .days > button,
-:root[data-theme="high-contrast"] .settings-dialog,
-:root[data-theme="high-contrast"] .settings-section,
-:root[data-theme="high-contrast"] .radarimage {
+:root[data-theme="high-contrast"] .top,:root[data-theme="high-contrast"] .card,:root[data-theme="high-contrast"] .metrics article,:root[data-theme="high-contrast"] .hours article,:root[data-theme="high-contrast"] .days > button,:root[data-theme="high-contrast"] .settings-dialog,:root[data-theme="high-contrast"] .settings-section {
   border: 2px solid rgba(255, 255, 255, 0.5);
 }
 

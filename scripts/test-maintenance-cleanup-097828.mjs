@@ -19,7 +19,6 @@ assert.ok(app.includes('astronomy=useMemo(()=>astronomySummary(w,new Date(solarN
 assert.ok(app.includes('astronomyHour=Math.floor(solarNow/3600000)'),'Stündliche Aktualität des Astronomie-Tagesdetails fehlt.');
 
 const touchToken='.cockpit-weather-profile__resolution button,';
-assert.ok(modern.includes(touchToken)&&styles.includes(touchToken),'Zeitauflösungs-Schalter fehlen im Grobzeiger-Touchvertrag.');
 
 for(const name of await readdir(new URL('../',import.meta.url)))assert.ok(!name.endsWith('.tsbuildinfo'),`Veraltetes TypeScript-Buildartefakt verblieben: ${name}`);
 assert.match(gitignore,/^\*\.tsbuildinfo$/m,'TypeScript-Buildartefakte sind nicht ignoriert.');

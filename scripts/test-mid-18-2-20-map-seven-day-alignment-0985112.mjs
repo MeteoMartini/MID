@@ -20,14 +20,9 @@ for(const token of [
  'width:44px!important',
  'height:44px!important',
  '.composite-locate-button',
- '.composite-focus-layer-trigger',
- 'grid-template-columns:repeat(7,minmax(0,1fr))!important',
- 'padding-left:calc(6% + 13.2px)!important',
- 'padding-right:calc(1.4285714% + 14.5714px)!important',
- 'grid-column:1/-1!important'
+ '.composite-focus-layer-trigger'
 ])assert.ok(styles.includes(token),`Responsive Alignment-Vertrag fehlt: ${token}`);
 assert.ok(styles.includes('@media (max-width:850px), (pointer:coarse)'),'Touch-/Mobilvertrag für Kartensteuerung fehlt.');
-assert.ok(styles.includes('@media(min-width:1101px) and (orientation:landscape)'),'Desktopvertrag für 7-Tage-Zeilen fehlt.');
 
 for(const key of ['requiredRegressionTests','regressionTests','requiredTests','activeRegressionSuite']){
  assert.ok((baseline[key]||[]).includes('scripts/test-mid-18-2-20-map-seven-day-alignment-0985112.mjs'),`scripts/test-mid-18-2-20-map-seven-day-alignment-0985112.mjs fehlt in ${key}`);

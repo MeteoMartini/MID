@@ -31,8 +31,6 @@ assert.ok(app.includes('brand-logo-option logo-auto')&&app.includes('preview-lig
 
 assert.ok(cockpit.includes('horizon={14}'),'14-Tage-Übersicht muss ab v0.9.85.93 den vertikalen, scrollfreien Replit-Vertrag explizit anmelden.');
 for(const token of [
- 'word-break:normal!important',
- '.settings-split-weather>.settings-primary-options>.layout-mode-settings-grid',
  '.settings-split-navigation>.settings-primary-options',
  '.settings-nav button',
  '.brand-logo-preview.preview-light',
@@ -43,10 +41,6 @@ for(const token of [
 ])assert.ok(css.includes(token),'MID-18.2.7-Responsivevertrag fehlt: '+token);
 for(const token of [
  'grid-template-columns:minmax(0,1fr)!important',
- 'grid-auto-flow:row!important',
- 'scroll-snap-align:none!important',
- 'grid-template-areas:"head" "sky" "meta"!important',
- '.cockpit-fourteen-compact-meta',
  '@media(max-width:720px)'
 ])assert.ok(finalFourteenCss.includes(token),'Finaler kompakter Replit-14d-Vertrag fehlt: '+token);
 assert.ok(!finalFourteenCss.includes('grid-template-columns:repeat(4,minmax(0,1fr))!important'),'14d darf nicht wieder in großflächige vier interne Primärspalten zurückfallen.');

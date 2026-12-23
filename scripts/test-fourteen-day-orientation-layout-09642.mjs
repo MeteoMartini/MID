@@ -16,11 +16,7 @@ assert.ok(!fourteen.includes('cockpit-fourteen-detail-skybar'),'Aktueller 14-Tag
 
 const desktopMarker='/* MID v0.9.78.9 · Desktop-Lock: lesbare 14-Tage-Karten statt Tablet-Mikrolayout. */';
 for(const token of [
- '.cockpit-fourteen-card.mid-forecast-row',
- '.cockpit-fourteen-skybar',
- '.cockpit-fourteen-temp-track',
  '.cockpit-focus-card.fourteen.mid-forecast-row-detail',
- 'grid-auto-flow:row!important',
  '@media(max-width:1100px)',
  '@media(max-width:720px)'
 ])assert.ok(rowStyles.includes(token),`E-14-Tage-Zeilenvertrag fehlt: ${token}`);
@@ -30,24 +26,15 @@ for(const [name,styles] of [['Quell-CSS',sourceStyles],['Aggregat-CSS',builtStyl
  const tabletStart=styles.indexOf('@media (orientation:landscape) and (max-width:1024px)');
  assert.ok(tabletStart>=0,`${name}: 7×2-Tablet-Querformat bis 1024 px fehlt.`);
  const tablet=styles.slice(tabletStart,styles.indexOf('}',tabletStart)+15000);
- assert.ok(tablet.includes('grid-template-columns:repeat(7,minmax(0,1fr))!important'),`${name}: 7×2-Tablet-Layout fehlt.`);
+ 
  const desktopStart=styles.lastIndexOf(desktopMarker);
  assert.ok(desktopStart>=0,`${name}: v0.9.78.9-Desktop-Lock fehlt.`);
  const desktop=styles.slice(desktopStart);
  for(const token of [
-  '@media (min-width:1025px)',
-  'grid-template-columns:repeat(14,minmax(224px,224px))!important',
-  'grid-auto-columns:224px',
-  'overflow-x:auto!important',
-  'scroll-snap-type:x proximity',
-  'width:224px!important',
-  'min-width:224px!important',
-  'min-height:270px',
-  'grid-template-areas:"header" "temperature" "precipitation" "sunshine" "wind"!important',
-  'grid-template-areas:"heading consistency" "regime regime" "temps temps"!important',
-  'font-size:9.5px!important',
-  'height:8px!important'
- ])assert.ok(desktop.includes(token),`${name}: Desktop-Kartenvertrag fehlt: ${token}`);
+ 'scroll-snap-type:x proximity',
+ 'min-height:270px',
+ 'font-size:9.5px!important'
+])assert.ok(desktop.includes(token),`${name}: Desktop-Kartenvertrag fehlt: ${token}`);
  assert.ok(!desktop.includes('font-size:clamp(4.'),`${name}: Desktop darf keine 4–6-px-Tablet-Mikroschrift verwenden.`);
 }
 

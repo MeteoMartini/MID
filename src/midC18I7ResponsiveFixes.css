@@ -17,40 +17,6 @@
 .place-profile-shortcuts svg{color:color-mix(in srgb,var(--primary) 70%,var(--muted))}
 
 /* II. 14-day forecast: compact screens scroll by readable day cards, never micro-columns. */
-@media(max-width:700px){
- .cockpit-fourteen-day{min-width:0!important;max-width:100%!important;overflow:hidden!important}
- .cockpit-fourteen-grid{
-  display:grid!important;grid-template-columns:none!important;grid-auto-flow:column!important;
-  grid-auto-columns:clamp(236px,78vw,300px)!important;width:100%!important;max-width:100%!important;
-  gap:10px!important;overflow-x:auto!important;overflow-y:hidden!important;
-  padding:4px 4px 10px!important;scroll-padding-inline:4px!important;
-  scroll-snap-type:x proximity!important;overscroll-behavior-x:contain!important;
-  -webkit-overflow-scrolling:touch!important;scrollbar-width:thin
- }
- .cockpit-fourteen-card{
-  width:auto!important;min-width:0!important;max-width:none!important;align-self:stretch!important;
-  padding:10px!important;gap:8px!important;scroll-snap-align:start!important;overflow:hidden!important
- }
- .cockpit-fourteen-card :where(b,strong,small,label,span,em){
-  word-break:normal!important;overflow-wrap:normal!important;hyphens:auto
- }
- .cockpit-fourteen-heading-copy{min-width:0!important}
- .cockpit-fourteen-heading-copy>b,.cockpit-fourteen-heading-copy>small,
- .cockpit-fourteen-heading-copy>.cockpit-fourteen-weather-label{
-  white-space:normal!important;line-height:1.2!important
- }
- .cockpit-fourteen-card>header{min-width:0!important;grid-template-columns:minmax(0,1fr) auto!important}
- .cockpit-fourteen-temps,.cockpit-fourteen-card>header>.cockpit-consistency-pill{white-space:nowrap!important}
-}
-@media(min-width:701px) and (max-width:1024px){
- .cockpit-fourteen-grid{
-  display:grid!important;grid-template-columns:none!important;grid-auto-flow:column!important;
-  grid-auto-columns:minmax(260px,30vw)!important;overflow-x:auto!important;overflow-y:hidden!important;
-  gap:10px!important;scroll-snap-type:x proximity!important;overscroll-behavior-x:contain!important
- }
- .cockpit-fourteen-card{width:auto!important;min-width:0!important;scroll-snap-align:start!important}
- .cockpit-fourteen-card :where(b,strong,small,label,span,em){word-break:normal!important;overflow-wrap:normal!important}
-}
 
 /* III. Official DWD surface analysis is a secondary synoptic instrument, not a primary app tab. */
 .dwd-surface-analysis-card{
@@ -89,14 +55,7 @@
 .settings-split-view>.settings-primary-options>.settings-option-list,
 .settings-split-view>.settings-primary-options>.advanced-feature-settings{display:none!important}
 
-.settings-split-weather>.settings-primary-options>.layout-mode-settings-grid,
-.settings-split-weather>.settings-primary-options>.ui-density-settings,
-.settings-split-weather>.settings-primary-options>.favorite-strip-display-settings,
-.settings-split-weather>.dashboard-module-settings,
-.settings-split-weather>.settings-theme-section,
-.settings-split-weather>.settings-branding-section,
-.settings-split-weather>.time-display-settings,
-.settings-split-weather>.settings-units-section{display:none!important}
+.settings-split-weather>.settings-primary-options>.ui-density-settings,.settings-split-weather>.settings-primary-options>.favorite-strip-display-settings,.settings-split-weather>.dashboard-module-settings,.settings-split-weather>.settings-theme-section,.settings-split-weather>.settings-branding-section,.settings-split-weather>.time-display-settings,.settings-split-weather>.settings-units-section{display:none!important}
 
 .settings-split-navigation>.settings-primary-options,
 .settings-split-navigation>.settings-theme-section,
@@ -167,7 +126,6 @@
  .settings-titlebar h2{font-size:22px!important}
  .settings-nav button{padding-inline:8px!important}
  .settings-nav button>span>strong{font-size:10.5px!important}
- .cockpit-fourteen-grid{grid-auto-columns:clamp(232px,80vw,280px)!important}
 }
 
 /* Mobile settings tabs: keep the active section visible and hint at overflow. */

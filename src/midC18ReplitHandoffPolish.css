@@ -53,14 +53,6 @@ html[data-mid-design='next'] .modern-map-focus-shell .composite-timeline-card{
  padding:7px 9px!important;
  box-shadow:none!important;
 }
-html[data-mid-design='next'] .modern-map-focus-shell .composite-site-summary{
- margin:0!important;
- padding:8px!important;
- gap:6px!important;
-}
-html[data-mid-design='next'] .modern-map-focus-shell .composite-site-summary article{
- padding:7px 8px!important;
-}
 @media(max-width:850px){
  html[data-mid-design='next'] .place-title-row h1{
   line-height:1.04!important;

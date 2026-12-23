@@ -36,17 +36,6 @@ html[data-mid-design='next'] .modern-forecast-horizons>button.active{
  background:var(--mid-surface-base)!important;
  box-shadow:0 1px 4px rgba(3,28,51,.08)!important;
 }
-html[data-mid-design='next'] .forecast-cockpit.modern-workspace :is(.cockpit-day-row,.cockpit-fourteen-day,.seven-day-band>button){
- transition:background .16s ease,box-shadow .16s ease!important;
-}
-html[data-mid-design='next'] .forecast-cockpit.modern-workspace :is(.cockpit-day-row,.cockpit-fourteen-day,.seven-day-band>button).active{
- background:color-mix(in srgb,var(--accent) 6%,var(--mid-surface-base))!important;
- box-shadow:inset 3px 0 0 var(--accent)!important;
-}
-html[data-mid-design='next'] .forecast-cockpit.modern-workspace :is(.cockpit-brief,.cockpit-brief.compact-fourteen){
- border-color:var(--mid-surface-line)!important;
- background:var(--mid18-soft-surface)!important;
-}
 html[data-mid-design='next'] .forecast-cockpit.modern-workspace>footer{
  border-top:1px solid var(--mid-surface-line)!important;
  background:transparent!important;

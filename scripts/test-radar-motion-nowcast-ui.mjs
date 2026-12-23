@@ -15,8 +15,8 @@ requireTokens('OPERA-Bewegungsfeld',opera,['sampleOperaMotionField','function op
 requireTokens('Kompositbild',radar,['function resolveEchoApproachTrack(','analysis.motionAnchors??[]','item.cross<=item.width','showMotionField=showMotion','<MemoEchoApproachTrack track={approachTrack}','mid-echo-approach-track','Echo-Zugspur ${Math.round(approachTrack.direction)}°','mid-motion-labels']);
 requireTokens('Nowcast-Einstellung',app,["const RADAR_DISPLAY_SETTINGS_KEY='mid:radarDisplaySettings'",'type RadarDisplaySettings={showProbabilityTimeline:boolean}','function storedRadarDisplaySettings()','Radar-Nowcast-Leiste','radarDisplaySettings.showProbabilityTimeline','<RadarNowcastTimeline radar={radarAnalysis}']);
 requireTokens('Nowcast-Zeitachse',app,['function RadarNowcastTimeline(','radar-nowcast-track','radar-nowcast-now','radar-nowcast-wet',"<small>{amountCoverage.complete?'2-h-Summe':'Teilsumme'}</small><strong><ForecastAmountValue value={forecastAmount}/></strong>"]);
-requireTokens('Darstellung',styles,['.settings-toggle-card{','.radar-nowcast-strip{','.radar-nowcast-track{','.radar-nowcast-now{','.radar-nowcast-wet{','.mid-echo-approach-track','.composite-map-interaction{']);
+requireTokens('Darstellung',styles,['.settings-toggle-card{','.radar-nowcast-strip{','.radar-nowcast-track{','.radar-nowcast-now{','.radar-nowcast-wet{','.mid-echo-approach-track']);
 if(radar.includes('PrecipitationMotionArrows lat={lat} lon={lon}'))failures.push('Kompositbild verwendet noch ausschließlich die drei Standortpfeile.');
-if(radar.includes('radar-motion-chip')||radar.includes('radar-site-motion-label'))failures.push('Das entfernte textliche Zugrichtungs-Overlay ist wieder aktiv.');
+if(radar.includes('radar-site-motion-label'))failures.push('Das entfernte textliche Zugrichtungs-Overlay ist wieder aktiv.');
 if(failures.length){console.error('Radar-Bewegungsfeld/Nowcast-Leiste fehlerhaft:\n- '+failures.join('\n- '));process.exit(1)}
 console.log('Radar-Bewegungsfeld und optionale Nowcast-Leiste geprüft: reale Echoanker, Standort-ETA, Einstellungspersistenz und verfügbare −1/+2-h-Zeitstände sind vorhanden.');

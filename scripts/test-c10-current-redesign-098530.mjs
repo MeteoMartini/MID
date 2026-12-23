@@ -15,10 +15,6 @@ assert.ok(app.includes('data-mid-current-facts=""'),'Die aktuelle Wetterbühne m
 for(const token of [
  '.place>.place-nowcards',
  '#mid-section-current',
- '.current-weather-facts>.visibility',
- '.current-weather-facts>.pressure',
- '.hero.current-compact+.metrics>article:nth-child(1)',
- '.hero.current-compact+.metrics>article:nth-child(6)',
  'padding-bottom:calc(116px + env(safe-area-inset-bottom))',
  'margin-bottom:calc(96px + env(safe-area-inset-bottom))',
  '@media(max-width:430px)',

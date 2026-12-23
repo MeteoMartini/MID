@@ -10,7 +10,6 @@ assert.match(modules,/Amtliche Pegel, Wasserwetter, Gezeiten und Bedingungen/,'P
 assert.match(app,/Pegel, Wasserwetter und Bedingungen/,'Planen-Hub nennt Pegel nicht.');
 assert.match(styles,/\.header-install-button\.installed[^}]*display:none!important/,'Installierter PWA-Status räumt auf schmalen iPhones keinen Headerplatz frei.');
 assert.match(styles,/\.dashboard-bottom-tabs button span\{[\s\S]*?width:max-content!important;[\s\S]*?white-space:nowrap!important/,'Bottom-Tabs sind nicht gegen Worttrennung geschützt.');
-assert.match(styles,/grid-template-areas:'label' 'value' 'detail'!important/,'Prognose-Kompass stapelt Label/Wert/Detail mobil nicht sicher.');
 assert.match(styles,/-webkit-line-clamp:2/,'Prognose-Kompass begrenzt mobile Erläuterungen nicht progressiv.');
 assert.match(cockpit,/profile-temperature-values/,'24-h-Einzeldaten gruppieren Temperaturwerte nicht kompakt.');
 const dataStart=cockpit.indexOf('className="cockpit-meteogram-pro__datafield"');

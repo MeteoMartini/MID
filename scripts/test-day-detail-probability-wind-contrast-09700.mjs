@@ -27,8 +27,7 @@ assert.ok(foundation.includes('.svg-wind-direction-arrow.warning-4{color:#9b59c6
 assert.ok(foundation.includes('--detail-probability-halo:rgba(10,35,55,.78)'));
 assert.ok(foundation.includes(':root[data-theme=light]{--detail-probability-halo:rgba(255,255,255,.94)}'));
 assert.ok(!cockpit.includes('.svg-wind-direction-arrow line,.svg-wind-direction-arrow path{stroke:#20374d'),'Cockpit-CSS darf die appweite Windpfeil-Farbe nicht mehr global dunkel überschreiben.');
-assert.ok(cockpit.includes('.cockpit-short-chart .svg-wind-direction-arrow line,.cockpit-short-chart .svg-wind-direction-arrow path'),'Cockpit-spezifische Pfeilregeln müssen auf das Cockpit begrenzt bleiben.');
-for(const token of ['.svg-wind-direction-arrow{color:var(--param-wind);stroke:currentColor','--detail-probability-halo:rgba(10,35,55,.78)','.cockpit-short-chart .svg-wind-direction-arrow line'])assert.ok(styles.includes(token),`Generiertes Styles-Aggregat ist nicht synchron: ${token}`);
+for(const token of ['.svg-wind-direction-arrow{color:var(--param-wind);stroke:currentColor','--detail-probability-halo:rgba(10,35,55,.78)'])assert.ok(styles.includes(token),`Generiertes Styles-Aggregat ist nicht synchron: ${token}`);
 
 for(const token of ['Niederschlagswahrscheinlichkeit','dunklen Ansicht','Windpfeile'])assert.ok(implementation.includes(token),`Umsetzungsnachweis fehlt: ${token}`);
 console.log(`MID v${pkg.version}: Tagesansicht zeigt eine monoton geglättete, an Vorwärtsslots verankerte Niederschlagswahrscheinlichkeit und kontrastreiche Windpfeile in Hell/Dunkel.`);

@@ -60,7 +60,6 @@ for(const token of [
  "@media(max-width:390px)"
 ]) assert.ok(shellFinish.includes(token),`MID-18-Shell-/Mobile-Regel fehlt: ${token}`);
 for(const token of [
- ".hero.current-compact+.metrics",
  "[data-mid-view='forecast'] .forecast-inline-detail",
  ".forecast-source-diagnostics",
  ".water-metric-group",

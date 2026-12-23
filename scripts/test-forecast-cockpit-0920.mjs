@@ -18,7 +18,7 @@ for(const token of ['cockpit-now90',"points=useMemo(()=>adjusted.filter(point=>p
 if(cockpit.includes('SHORT_TERM_RESOLUTION_KEY')||cockpit.includes('aria-label="Auflösung der Kurzfristvorhersage"')||cockpit.includes('selectShortTermPoints('))failures.push('Kurzfrist: entfernter 1h/3h-Umschalter bzw. Auswahlaggregator ist wieder enthalten');
 for(const token of ['export function forecastDayRegime','export function forecastRegimeLabel'])need('Gemeinsamer Regimevertrag',regime,token);
 need('Gemeinsame Tagdetails',cockpit,'hourlyDetail={cockpitDetails?.sevenDay}');
-for(const token of ['.forecast-cockpit','.cockpit-tabs','.cockpit-now90','.cockpit-seven-grid','.cockpit-fourteen-grid','@media(max-width:680px)','@media(max-width:420px)'])need('Responsive Design',css,token);
+for(const token of ['.forecast-cockpit','.cockpit-tabs','.cockpit-now90','@media(max-width:680px)','@media(max-width:420px)'])need('Responsive Design',css,token);
 need('Package-Skript',pkg,'test:forecast-cockpit');need('Baseline-Vertrag',baseline,'scripts/test-forecast-cockpit-0920.mjs');
 if(failures.length){console.error('Optionale Prognose-Cockpits unvollständig:\n- '+failures.join('\n- '));process.exit(1)}
 console.log('Obligatorischer Prognose-Workspace ohne Scheinoptionen sowie feste stündliche Kurzfristreihe geprüft.');

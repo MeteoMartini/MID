@@ -27,14 +27,13 @@ assert.ok(!app.includes("Beim Scrollen platzsparend minimieren"),'Auto-Hide darf
 assert.ok(!app.includes('Dauerhaft verfügbar')&&!app.includes('bottom-bar-display-settings')&&!app.includes('setBottomBarBehavior'),'Der obsolete Bottom-Bar-Einstellungspunkt muss vollständig entfernt sein.');
 
 for(const token of [
-  '--mid18-mobile-nav-reserve',
-  '.dashboard-section-quick.dashboard-bottom-tabs.is-scroll-hidden',
-  'transform:none!important',
-  'visibility:visible!important',
-  'overflow-x:auto!important',
-  'white-space:nowrap!important',
-  'scroll-snap-type:x proximity',
-  '.favorite-bubbles>button.active'
+ '--mid18-mobile-nav-reserve',
+ 'transform:none!important',
+ 'visibility:visible!important',
+ 'overflow-x:auto!important',
+ 'white-space:nowrap!important',
+ 'scroll-snap-type:x proximity',
+ '.favorite-bubbles>button.active'
 ]) assert.ok(css.includes(token),`Bottom-/Favoriten-CSS-Vertrag fehlt: ${token}`);
 
 assert.ok(main.includes("import './midC18BottomFavorites.css';"),'B-Polish-CSS muss als abschließende Designschicht geladen werden.');

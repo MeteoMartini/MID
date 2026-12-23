@@ -18,7 +18,7 @@
 .settings-split-view>.dashboard-module-settings,.settings-split-view>.time-display-settings,.settings-split-view>.settings-units-section{display:none!important}
 .settings-split-view>.settings-section:first-child .forecast-presentation-settings,.settings-split-view>.settings-section:first-child .confidence-display-settings,.settings-split-view>.settings-section:first-child .skybar-display-settings,.settings-split-view>.settings-section:first-child .settings-option-list,.settings-split-view>.settings-section:first-child .advanced-feature-settings{display:none!important}
 .settings-split-weather>.settings-section:not(:first-child),.settings-split-weather>.dashboard-module-settings{display:none!important}
-.settings-split-weather>.settings-section:first-child>.layout-mode-settings-grid,.settings-split-weather>.settings-section:first-child>.ui-density-settings,.settings-split-weather>.settings-section:first-child>.favorite-strip-display-settings{display:none!important}
+.settings-split-weather>.settings-section:first-child>.ui-density-settings,.settings-split-weather>.settings-section:first-child>.favorite-strip-display-settings{display:none!important}
 .settings-split-navigation>.settings-section,.settings-split-navigation>.time-display-settings,.settings-split-navigation>.settings-units-section{display:none!important}
 .settings-split-navigation>.dashboard-module-settings{display:block!important}
 .settings-split-units>.dashboard-module-settings,.settings-split-units>.settings-theme-section,.settings-split-units>.settings-branding-section{display:none!important}

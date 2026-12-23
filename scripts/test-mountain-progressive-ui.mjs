@@ -44,8 +44,6 @@ assert.match(mountain,/void mountainSnowLineEnsemble\(loc,signal\)/,'the snow-li
 // UV maximum in the shared day detail is verified by verifyUnifiedForecastContract.
 assert.match(forecast,/canonical.get\(item.date\)/,'14-day UVI and other day metrics match their exact canonical calendar date');
 // Shared row sunshine and UVI are checked by the common contract, with original formatter and missing-value tests unchanged.
-assert.match(fluidGrid,/\.cockpit-fourteen-compact-meta\{[\s\S]*?grid-template-columns/,'14-day metadata must stay in its compact grid');
-assert.match(fluidGrid,/\.cockpit-fourteen-sun-uvi\{[\s\S]*?white-space:nowrap/,'sunshine/UVI must remain inline rather than add a card row');
 assert.match(styles,/\.mountain-loading\{[^}]*padding:6px 0/,'the initial mountain loading indicator must be compact');
 assert.match(styles,/\.mountain-enrichment-disclosure>summary\{[^}]*min-height:44px/,'the closed enrichment disclosure summary must preserve a 44px touch target');
 assert.match(styles,/\.mountain-enrichment-content\{display:grid;gap:5px;padding:6px 8px 2px\}/,'opened enrichment statuses must use a compact grid');

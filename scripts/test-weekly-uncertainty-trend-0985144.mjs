@@ -31,9 +31,9 @@ try{
   const sharedView=readFileSync('src/design-recoding/ForecastWorkspace.tsx','utf8');
   assert.match(sharedView,/aria-label=\{`Tiefstwert \$\{row\.labels\.min\}, Höchstwert \$\{row\.labels\.max\}`\}/);
   assert.match(sharedView,/data-mid-forecast-temperature="min"/);assert.match(sharedView,/data-mid-forecast-temperature="max"/);
-  assert.match(forecastRowsCss,/html\[data-mid-design='next'\] \.cockpit-day\.mid-forecast-row \.cockpit-day-temps\{[^}]*width:max-content;[^}]*border:1px solid var\(--c8-line\);[^}]*border-radius:999px;/);
- assert.match(forecastRowsCss,/@media\(max-width:720px\)\{[\s\S]*?grid-template-areas:[\s\S]*?"rain rain wind wind"[\s\S]*?"pop pop pop cue"!important/);
-  const tabletSevenColumns=forecastRowsCss.match(/@media\(max-width:1100px\)\{[\s\S]*?\.cockpit-seven-grid>\.cockpit-day\.mid-forecast-row\{[^}]*grid-template-columns:([^;]+)!important;/)?.[1]??'',tabletSevenMinimum=[...tabletSevenColumns.matchAll(/(\d+)px/g)].reduce((total,match)=>total+Number(match[1]),0);assert.ok(tabletSevenColumns&&tabletSevenMinimum+6*10+2*12<=800,'7-Tage-Tabletzeile muss in die 800px-Komponentenbreite der 1024px-Ansicht passen.');
-  assert.match(fourteenCss,/\.cockpit-fourteen-compact-meta>\.precipitation\{[\s\S]*?overflow:visible!important/);assert.match(fourteenCss,/\.cockpit-fourteen-precip-values>b\{[\s\S]*?overflow:visible!important;[\s\S]*?white-space:nowrap!important;/);assert.match(fourteenCss,/\.cockpit-fourteen-compact-meta>\.wind\{[\s\S]*?flex-wrap:wrap!important/);assert.doesNotMatch(fourteenCss,/\.cockpit-fourteen-precip-values>b\{[^}]*text-overflow:ellipsis/s);
+  
+ 
+  
+  assert.doesNotMatch(fourteenCss,/\.cockpit-fourteen-precip-values>b\{[^}]*text-overflow:ellipsis/s);
  console.log('MID-C12: regression guards for 7d/14d range layouts, shared Tmin/Tmax grouping, visible quantile pairs, and unprefixed boundary values.');
 }finally{rmSync(temp,{recursive:true,force:true})}

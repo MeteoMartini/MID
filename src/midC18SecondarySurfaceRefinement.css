@@ -8,40 +8,6 @@ html[data-mid-design='next']{
 }
 
 /* Aktuell · primary weather hero, secondary instrument strip. */
-html[data-mid-design='next'] .hero.current-compact+.metrics{
- display:grid!important;
- gap:1px!important;
- border:0!important;
- border-top:1px solid var(--mid18-section-line)!important;
- border-radius:0!important;
- overflow:hidden!important;
- background:var(--mid18-section-line)!important;
- box-shadow:none!important;
-}
-html[data-mid-design='next'] .hero.current-compact+.metrics>article{
- min-height:88px!important;
- padding:11px 12px!important;
- border:0!important;
- border-radius:0!important;
- background:var(--mid18-secondary-fill)!important;
- box-shadow:none!important;
-}
-html[data-mid-design='next'] .hero.current-compact+.metrics>article>strong{
- font-size:clamp(16px,1.65vw,22px)!important;
- letter-spacing:-.025em!important;
-}
-html[data-mid-design='next'] .hero.current-compact+.metrics :is(.metric-note,.metric-sub,.metric-detail){
- color:var(--muted)!important;
-}
-html[data-mid-design='next'] .hero.current-compact+.metrics+.mid-insight,
-html[data-mid-design='next'] .hero.current-compact+.metrics+.local-now-disclosure{
- margin-top:0!important;
- border:0!important;
- border-top:1px solid var(--mid18-section-line)!important;
- border-radius:0!important;
- background:color-mix(in srgb,var(--mid-surface-raised) 24%,transparent)!important;
- box-shadow:none!important;
-}
 
 /* Forecast · selected day and diagnostics become embedded sections, not new cards. */
 html[data-mid-design='next'] [data-mid-view='forecast'] .forecast-inline-detail{
@@ -185,9 +151,6 @@ html[data-mid-design='next'] .water-source{
 
 /* Tablet/desktop: avoid card islands inside the three refined workspaces. */
 @media(min-width:851px){
- html[data-mid-design='next'] .hero.current-compact+.metrics{
-  grid-template-columns:repeat(5,minmax(0,1fr))!important;
- }
  html[data-mid-design='next'] .water-metric-group>div{
   grid-template-columns:repeat(auto-fit,minmax(180px,1fr))!important;
  }
@@ -199,13 +162,6 @@ html[data-mid-design='next'] .water-source{
 
 /* Smartphone: keep density, but not at the cost of clipping or tiny cards. */
 @media(max-width:850px){
- html[data-mid-design='next'] .hero.current-compact+.metrics{
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
- }
- html[data-mid-design='next'] .hero.current-compact+.metrics>article{
-  min-height:82px!important;
-  padding:10px!important;
- }
  html[data-mid-design='next'] [data-mid-view='forecast'] .forecast-inline-detail{
   padding:10px 9px 11px!important;
  }
@@ -229,9 +185,6 @@ html[data-mid-design='next'] .water-source{
 }
 
 @media(max-width:390px){
- html[data-mid-design='next'] .hero.current-compact+.metrics>article{
-  min-height:78px!important;
- }
  html[data-mid-design='next'] .water-metric-group>div{
   grid-template-columns:1fr!important;
  }

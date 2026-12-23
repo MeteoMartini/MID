@@ -12,15 +12,6 @@ html[data-mid-design='next'] .forecast-cockpit [data-mid-we-today='true']{
  box-shadow:none!important;
  gap:.75rem!important;
 }
-html[data-mid-design='next'] .forecast-cockpit .cockpit-brief{
- border-radius:16px!important;
- background:linear-gradient(115deg,color-mix(in srgb,var(--s2) 86%,var(--surface)),var(--surface))!important;
-}
-html[data-mid-design='next'] .forecast-cockpit .cockpit-brief>span:first-child>strong{
- font-size:clamp(14px,1.8vw,19px)!important;
- line-height:1.32!important;
- overflow-wrap:anywhere;
-}
 html[data-mid-design='next'] .forecast-cockpit [data-mid-we-today='true']>.cockpit-meteogram-pro__head{
  display:grid!important;
  grid-template-columns:minmax(0,1fr) minmax(0,auto)!important;

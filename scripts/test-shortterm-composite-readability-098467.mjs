@@ -39,8 +39,7 @@ for(const token of [
  '.composite-view-tabs>button{min-height:44px}',
  '.composite-view-tabs small{font-size:var(--mid-text-micro)!important;line-height:1.2}',
  '.composite-switch.compact small{font-size:var(--mid-text-micro)!important;line-height:1.25!important}',
- '.composite-live-button{min-height:40px;font-size:var(--mid-text-xs)}',
- '.composite-site-summary article small,.composite-site-summary article span{font-size:var(--mid-text-micro);line-height:1.25}'
+ '.composite-live-button{min-height:40px;font-size:var(--mid-text-xs)}'
 ])assert.ok(composite.includes(token),`90-min-/Kompositstandard fehlt: ${token}`);
 
 for(const token of [

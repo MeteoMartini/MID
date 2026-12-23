@@ -28,7 +28,6 @@
 .extreme-maplibre .mid-maplibre-canvas.extreme-outlook-areas{filter:saturate(1.08);transform:translateZ(0)}
 .extreme-map-label{background:transparent!important;border:0!important}.extreme-map-label>span{display:grid;min-width:29px;padding:3px 4px;border:1.5px solid rgba(255,255,255,.95);border-radius:8px;box-shadow:0 2px 8px rgba(15,34,53,.38);line-height:1;text-align:center;transform:translateZ(0)}.extreme-map-label b{font-size:8px}.extreme-map-label small{margin-top:2px;font-size:7px;font-weight:850}
 .extreme-map-empty{position:absolute;z-index:44;left:50%;top:50%;display:grid;gap:4px;width:min(360px,calc(100% - 28px));padding:14px 16px;border:1px solid rgba(255,255,255,.7);border-radius:14px;background:rgba(255,255,255,.92);color:#16263a;box-shadow:0 12px 32px rgba(14,35,53,.18);text-align:center;transform:translate(-50%,-50%);backdrop-filter:blur(8px)}.extreme-map-empty b{font-size:13px}.extreme-map-empty span{color:#607084;font-size:9px;line-height:1.45}
-.extreme-map-note{margin:6px 3px 0;color:var(--muted);font-size:8.5px;line-height:1.4}
 .extreme-regions{display:grid;gap:10px;min-width:0;padding:12px;border:1px solid var(--border);border-radius:18px;background:var(--s2)}
 .extreme-regions>header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.extreme-regions>header small{color:var(--accent);font-size:8px;font-weight:850;letter-spacing:.1em}.extreme-regions>header h3{margin:2px 0 0;font-size:16px}.extreme-regions>header>span{padding:4px 7px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--muted);font-size:8px;font-weight:760}
 .extreme-region-list{display:grid;gap:5px}.extreme-region-list>button{display:grid;grid-template-columns:29px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;min-width:0;padding:8px;border:1px solid transparent;border-radius:11px;background:color-mix(in srgb,var(--surface) 83%,transparent);color:var(--text);text-align:left}.extreme-region-list>button:hover,.extreme-region-list>button.active{border-color:color-mix(in srgb,var(--primary) 45%,var(--border));background:color-mix(in srgb,var(--primary) 9%,var(--surface))}.extreme-region-list i{display:grid;width:27px;height:25px;place-items:center;border-radius:7px;font-size:8px;font-style:normal;font-weight:900}.extreme-region-list>button>span{display:grid;gap:2px;min-width:0}.extreme-region-list b{overflow:hidden;font-size:10px;text-overflow:ellipsis;white-space:nowrap}.extreme-region-list small{overflow:hidden;color:var(--muted);font-size:7.5px;text-overflow:ellipsis;white-space:nowrap}.extreme-region-list>button>strong{font-size:12px}
@@ -56,7 +55,7 @@
 .extreme-map-legend{grid-template-columns:1fr;width:220px;gap:5px;padding:10px 11px;background:rgba(255,255,255,.96);border-color:rgba(104,118,132,.38)}
 .extreme-map-legend>span{display:grid;grid-template-columns:31px minmax(0,1fr);align-items:center;gap:7px;font-size:8.4px;font-weight:720;line-height:1.2}.extreme-map-legend i{width:30px;height:19px}
 .extreme-map-legend .extreme-hatch-key{grid-column:1/-1;margin-top:3px;padding-top:6px;border-top:1px solid #d8dee5;color:#405064}.extreme-map-legend .extreme-hatch-key i{border:1px solid #8a96a4;background:repeating-linear-gradient(135deg,rgba(62,72,84,.7) 0 1px,transparent 1px 5px);color:transparent}
-.extreme-map-legend>small{margin-top:2px;color:#455568;font-size:7.4px;line-height:1.35}.extreme-map-note{color:color-mix(in srgb,var(--text) 68%,var(--muted));font-size:9px;line-height:1.48}
+.extreme-map-legend>small{margin-top:2px;color:#455568;font-size:7.4px;line-height:1.35}
 .extreme-map-label>span{border-color:rgba(255,255,255,.98);box-shadow:0 2px 8px rgba(15,34,53,.46)}
 @media(max-width:720px){.extreme-map-legend{width:210px}}
 @media(max-width:480px){.extreme-map-legend{width:200px}.extreme-map-legend>span{font-size:8px}.extreme-map-legend>small{display:block}}
@@ -99,7 +98,6 @@
 .extreme-map-label b{font-size:var(--mid-text-xs)}
 .extreme-map-label small{font-size:var(--mid-text-micro);line-height:1.15}
 .extreme-map-empty span{font-size:var(--mid-text-xs)}
-.extreme-map-note{font-size:var(--mid-text-micro)}
 .extreme-map-note-action{min-height:36px}
 .extreme-map-method-trigger>button{width:36px;height:36px;min-width:36px}
 .extreme-regions>header small{font-size:var(--mid-text-micro)}

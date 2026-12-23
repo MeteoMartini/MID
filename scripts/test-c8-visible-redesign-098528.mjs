@@ -11,9 +11,6 @@ assert.ok(main.includes("import './midC8VisibleRedesign.css';"),'Die C8-Komposit
 for(const token of [
  '.top.settings-header',
  '.place-nowcards',
- '.hero.current-compact .current-weather-overview',
- 'grid-template-columns:minmax(150px,.8fr) minmax(240px,1.1fr) minmax(420px,1.65fr)',
- '.hero.current-compact+.metrics',
  '.dashboard-section-quick.dashboard-bottom-tabs',
  '@media(max-width:850px)',
  'prefers-reduced-motion:reduce'

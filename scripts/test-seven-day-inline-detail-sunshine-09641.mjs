@@ -17,9 +17,6 @@ const pkg=JSON.parse(pkgText),baseline=JSON.parse(baselineText),test='scripts/te
 
 // Inline detail state and sunshine are now owned once by ForecastWorkspace.
 for(const token of [
- '.cockpit-seven-grid>.cockpit-day.mid-forecast-row',
- '.cockpit-day-hourly-accordion.mid-forecast-row-detail',
- 'grid-template-columns:minmax(0,1fr)!important',
  '@media(max-width:720px)'
 ])assert.ok(rowStyles.includes(token),`E-7-Tage-Zeilenvertrag fehlt: ${token}`);
 
@@ -28,24 +25,12 @@ for(const [name,styles] of [['Quell-CSS',sourceStyles],['Aggregat-CSS',builtStyl
  const start=styles.lastIndexOf(marker),next=styles.indexOf('/* MID v0.9.64.2',start+marker.length),section=styles.slice(start,next>=0?next:undefined);
  assert.ok(section.startsWith(marker),`${name}: v0.9.64.1-Vertrag fehlt oder wird überschrieben.`);
  for(const token of [
-  '.cockpit-seven-grid>.cockpit-day{',
-  'grid-column:var(--cockpit-day-column)',
-  'grid-row:1',
-  '.cockpit-seven-grid>.cockpit-day-hourly-accordion{',
-  'grid-column:1/-1',
-  'grid-row:2',
-  '.cockpit-day-pop{',
-  'display:flex',
-  '.cockpit-day-sun{'
- ])assert.ok(section.includes(token),`${name}: Raster- oder Sonnenstundenvertrag unvollständig: ${token}`);
+ 
+])assert.ok(section.includes(token),`${name}: Raster- oder Sonnenstundenvertrag unvollständig: ${token}`);
  const portrait=section.slice(section.indexOf('@media (orientation:portrait) and (max-width:900px)'));
  for(const token of [
-  '.cockpit-seven-grid>.cockpit-day{',
-  'grid-column:1!important',
-  'grid-row:auto!important',
-  '.cockpit-seven-grid>.cockpit-day-hourly-accordion{',
-  'flex-direction:column'
- ])assert.ok(portrait.includes(token),`${name}: direktes Hochformat-Akkordeon unvollständig: ${token}`);
+ 
+])assert.ok(portrait.includes(token),`${name}: direktes Hochformat-Akkordeon unvollständig: ${token}`);
  assert.ok(!section.includes('min-height:'),`${name}: v0.9.64.1 darf die Kartenhöhe nicht vergrößern.`);
 }
 

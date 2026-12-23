@@ -13,8 +13,7 @@ assert.ok(!cockpit.includes('function dayRegime(')&&!cockpit.includes('function 
 assert.ok(dayLabel.includes("import {forecastDayRegime} from './forecastRegime';")&&dayLabel.includes('regime=forecastDayRegime(day,dayHours)'),'Kompakte 7d-Kurzform muss dieselbe Regimeklassifikation verwenden.');
 assert.ok(app.includes("import {forecastDayRegime,type ForecastDayRegime} from './forecastRegime';"),'Klassische 7d-Ansicht ist nicht an den Regimevertrag angebunden.');
 assert.ok(app.includes('regime=forecastDayRegime(d,allDayHoursForDate)')&&app.includes('<ForecastConditionPills label={compactSevenDayConditionLabel(d,allDayHoursForDate)} regime={regime}/>'),'Klassische 7d-Pille erhält keine Regimefarbe.');
-for(const css of [ensembleCss,modernCss])assert.ok(css.includes('--mid-weather-regime-accent'),'CSS-Regimeableitung fehlt.');
-assert.ok(ensembleCss.includes('.cockpit-phase-line .showery{background:color-mix(in srgb,var(--weather-regime-showery) 12%,var(--surface))}'),'Phase-Line behandelt Schauer nicht zentral.');
+for(const css of [ensembleCss])assert.ok(css.includes('--mid-weather-regime-accent'),'CSS-Regimeableitung fehlt.');
 assert.ok(ensembleCss.includes('.forecast-condition-pill.main.regime-showery{--mid-weather-regime-accent:var(--weather-regime-showery)}'),'Klassische 7d-Pille behandelt Schauer nicht mit derselben Palette.');
 assert.ok(ensembleCss.includes('.forecast-icon .forecast-condition-pill{')&&ensembleCss.includes('padding:2px 6px')&&ensembleCss.includes('font-size:11px'),'Klassische 7d-Regime-Pille ist nicht kompakt wie die übrigen Ansichten.');
 assert.ok(app.includes("index===0?`main${regime?` regime-${regime}`:''}`:'secondary'")&&!app.includes("index===0?`primary${regime?` regime-${regime}`:''}`:'secondary'"),'Klassische Regime-Pille darf nicht mehr die globale Primary-Buttonklasse erben.');

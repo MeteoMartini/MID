@@ -72,12 +72,6 @@ html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__st
   margin:0!important;
   padding:4px 6px!important;
  }
- html[data-mid-design='next'] .cockpit-weather-profile__resolution{
-  display:grid!important;
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  flex:1 1 150px!important;
-  min-width:140px!important;
- }
  html[data-mid-design='next'] .cockpit-weather-profile__toolbar button{
   min-height:34px!important;
  }
