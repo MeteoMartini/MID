@@ -32,14 +32,6 @@ html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__st
   min-height:0!important;
   padding:7px 9px!important;
  }
- html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__head small{
-  font-size:7px!important;
-  letter-spacing:.08em!important;
- }
- html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__head b{
-  font-size:16px!important;
-  line-height:1.08!important;
- }
  html[data-mid-design='next'] .cockpit-weather-profile__signals{
   display:flex!important;
   gap:4px!important;
@@ -129,7 +121,4 @@ html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__st
  html[data-mid-design='next'] .cockpit-weather-profile__info-card{
   max-height:42dvh!important;
  }
-}
-
-@media(prefers-reduced-motion:reduce){
 }

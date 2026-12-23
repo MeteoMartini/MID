@@ -38,12 +38,14 @@ assert.ok(!c15Styles.includes('var(--card,#fff)'),'Der nicht definierte helle --
 for(const token of [
  '.cockpit-short-term .cockpit-brief-with-tools>span:first-child>strong',
  'white-space:normal!important',
- '.cockpit-now90>header',
  '@media(max-width:430px)',
- '.cockpit-now90>header>small',
- 'display:none!important',
  '.cockpit-weather-profile .cockpit-meteogram-pro__stage'
 ])assert.ok(profileFix.includes(token),`C16-Viewport-/Textflussregel fehlt: ${token}`);
+
+// "Ab jetzt" uses the shared workspace module since .661; the same intent is checked at its owner.
+const shortTermStyles=await readFile(new URL('../src/design-recoding/ShortTermWorkspace.module.css',import.meta.url),'utf8');
+for(const token of ['.heading{display:flex;flex-wrap:wrap','.heading>span{min-width:0;color:var(--muted);font-size:.75rem;overflow-wrap:anywhere}'])assert.ok(shortTermStyles.includes(token),`Umbruchfähiger 90-min-Abschnittskopf fehlt: ${token}`);
+assert.ok(cockpit.includes('<div className={shortTermStyles.heading}><h3>Nächste 90 Minuten</h3>'),'90 Minuten müssen den gemeinsamen Abschnittskopf verwenden.');
 
 const compactHeight=632*.72,tabletHeight=632*.86;
 assert.ok(compactHeight<460&&tabletHeight<550,'C16 muss die 24-h-Grafik auf Smartphone und Tablet sichtbar verkürzen.');

@@ -181,5 +181,20 @@ export function agreementWindows(days:DayAssessment[],parameter?:EnsembleParamet
 export function firstAgreementChange(days:DayAssessment[]){for(let i=1;i<days.length;i++){const before=days[i-1],after=days[i];if(Date.parse(after.date)-Date.parse(before.date)!==86400000)continue;if(before.agreement==='unknown'||after.agreement==='unknown')continue;if(rank[after.agreement]>rank[before.agreement])return after}return null}
 /** First date of a purely trailing, unevaluable horizon edge. Unknown is coverage, not a confidence downgrade. */
 export function trailingUnknownCoverageDate(days:DayAssessment[]){const ordered=[...days].sort((a,b)=>a.date.localeCompare(b.date));let lastKnown=-1;for(let i=0;i<ordered.length;i++)if(ordered[i].agreement!=='unknown')lastKnown=i;if(lastKnown<0||lastKnown>=ordered.length-1)return null;const tail=ordered.slice(lastKnown+1);return tail.length&&tail.every(day=>day.agreement==='unknown')?tail[0].date:null}
+/**
+ * Horizon headline for days without a meteorological downgrade. Close model
+ * agreement is never presented as forecast certainty, and gaps or a weak data
+ * basis stay visible instead of being summarised as continuous confidence.
+ */
+export function modelAgreementSummary(days:DayAssessment[],formatDay:(date:string)=>string){
+ const ordered=[...days].sort((a,b)=>a.date.localeCompare(b.date)),known=ordered.filter(day=>day.agreement!=='unknown');
+ if(!known.length)return'Modellstreuung derzeit nicht belastbar bewertbar.';
+ const trailing=trailingUnknownCoverageDate(ordered),evaluated=trailing?ordered.filter(day=>day.date<trailing):ordered;
+ if(known.length!==evaluated.length)return'Modellvergleich lückenhaft · Aussagegrenzen je Tag beachten.';
+ const range=trailing?`bis ${formatDay(known[known.length-1].date)} eng beieinander, danach nicht bewertbar`:'durchgehend eng beieinander';
+ const weak=known.filter(day=>day.dataQuality==='poor'||day.dataQuality==='missing'),reduced=known.filter(day=>day.dataQuality!=='good'),scope=reduced.length===known.length?'':'teils ';
+ const basis=weak.length?`Datenbasis ${weak.length===known.length?'':'teils '}schwach`:reduced.length?`Datenbasis ${scope}eingeschränkt`:'keine Vorhersagegarantie';
+ return`Modelle liegen ${range} · ${basis}.`;
+}
 /** Internal 0–100 confidence index for visual emphasis. Never display it as a probability. */
 export function agreementVisualValue(day:DayAssessment){return day.confidenceScore??0}

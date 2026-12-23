@@ -290,6 +290,36 @@ assert.match(read('src/WidgetGenerator.tsx'),/freezeWidgetSvgPaintsForExport/,'P
 assert.match(read('src/MountainWeather.tsx'),/mountainSportsForecast\(loc,\{\.\.\.config,season:'auto'\},controller\.signal/,'Mountain data acquisition must retain cancellation');
 assert.deepEqual(activeCssSources(root),[...baseline.cssSources.filter(file=>file!=='src/midPollen.css'&&file!=='src/midC18MountainResponsiveFix.css'),'src/midC21CurrentWeather.css','src/midC23CloudAudit.css','src/midC26UpdateRecovery.css','src/midC27CompactProfile.css','src/midC48TabletTimeline.css'],'Only reviewed Pollen and Mountain CSS may leave the original eager cascade; remaining order stays immutable');
 const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWeather.css','src/midC23CloudAudit.css','src/midC26UpdateRecovery.css','src/midC27CompactProfile.css','src/midC28MapPhase.css','src/midC48TabletTimeline.css'].includes(entry.file));
+// The shared "Ab jetzt" workspace replaces its former card styles. Reconstruct the
+// exact promoted .659 sources on this comparison copy only; production keeps the change.
+{
+ const delta=JSON.parse(read('scripts/fixtures/short-term-workspace-css-retirement-20261223.json'));
+ const blob=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+String.fromCharCode(0)).update(source).digest('hex');
+ assert.equal(delta.schema,1);assert.equal(delta.baseStable,'4d22b72d66e27c9d2171ae86fb4231c41444062a');
+ assert.deepEqual(delta.sources.map(row=>[row.file,row.beforeBlob,row.afterBlob]),[["src/midC15TodayDensity.css", "b8a89a8aefaa0edaba0b587e4d8432a17378ca6f", "aaa825479255069e5369b52e0f4128aa9f4310ff"],
+  ["src/midC16TodayProfileFix.css", "eaceee7b5a9444068d7cd821db2af7c66e20f51b", "b13aad8aa9b75680eb33e2367f232f55da3f0d48"],
+  ["src/midC18ResponsivePolish.css", "135ae87fa1ee334184319b2f997bcdba76de3438", "0e27c84172d2ab271a6619f53d29f4173ed4930e"],
+  ["src/midC18TodayReleaseFinish.css", "e09b73e23cc638ef66b335e9f4e82d384265ee96", "98c1357ca0c1cdddb3b6fdf5179f9fc01136a956"],
+  ["src/midDesign201Today.css", "17664981f07165f4435e84121e85a275363999b2", "47df5faa6a14246f2bc4e980f8dd9cd5406d0195"],
+  ["src/styles-src/20-ensemble-composite.css", "52ce87dec77f7466acfe8952a5dc2330818f9323", "69d10ab11eb87e605d0c3234975648155ea3b260"],
+  ["src/styles-src/30-modern.css", "84106d5a6b8665f18964ff3e3887d4f539b5c316", "784c68d261b30bc5a8071fac72d5879c1be99b32"]]);
+ const retired=/\.cockpit-(?:hourly-(?:chip|day-marker|rain|wind|meta-row|probability-track|more|preview-head)|short-spotlight)|\.cockpit-now90>header/;
+ for(const row of delta.sources){
+  const entry=originalEntries.find(entry=>entry.file===row.file);assert.ok(entry,row.file);assert.equal(blob(entry.original),row.afterBlob,'Reviewed short-term CSS '+row.file);
+  let historical='',position=0;
+  for(const edit of row.edits){
+   assert.ok(Number.isSafeInteger(edit.start)&&edit.start>=position);
+   assert.equal(entry.original.slice(edit.start,edit.start+edit.current.length),edit.current);
+   historical+=entry.original.slice(position,edit.start)+edit.previous;position=edit.start+edit.current.length;
+  }
+  historical+=entry.original.slice(position);
+  assert.equal(blob(historical),row.beforeBlob,'Exact .659 predecessor '+row.file);
+  postcss.parse(entry.original).walkRules(rule=>assert.ok(!rule.selectors.some(selector=>retired.test(selector)),'Retired short-term selector remains in '+row.file));
+  entry.original=historical;entry.tree=postcss.parse(historical,{from:entry.file});
+ }
+ postcss.parse(read('src/midDesignWeToday.css')).walkRules(rule=>assert.ok(!rule.selectors.some(selector=>retired.test(selector)),'Retired short-term selector remains in the deferred layer'));
+ assert.ok(!retired.test(read('src/ForecastCockpit.tsx').replace(/className=(?:"|\{`)/g,'.')),'No producer for retired short-term classes');
+}
 // R3 removes only proven unmounted selectors. Restore their exact original
 // positions on this historical comparison copy; production keeps the retirement.
 {
