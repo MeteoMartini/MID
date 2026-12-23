@@ -85,6 +85,16 @@ function ImageDecodeDeadlineHarness(){
  </MidMapLibre><output data-testid="qa-image-events">{JSON.stringify(events)}</output>
  <button onClick={()=>setRetry(value=>value+1)}>Bild erneut laden</button></>;
 }
+/** Two production maps in one long page, as in the scrolling app layout. */
+function MapLifecycleHarness({real}:{real:boolean}){
+ const [events,setEvents]=React.useState<string[]>([]);
+ const far=<div style={{height:4200}}/>;
+ if(real)return <><div data-qa-map="compact"><CurrentSurroundings lat={50.82} lon={7.14} timezone="Europe/Berlin" name="Niederkassel-Rheidt am Rhein" temperature={8} temperatureTime={now} onOpen={()=>{}}/></div>{far}<div data-qa-map="large"><MapWorkspacePanel lat={50.82} lon={7.14} timezone="Europe/Berlin" locationName="Niederkassel" analysis={null} thunder={null} isDay actualLocation={false} focusMode={false} unit="kmh" favorites={[]}/></div></>;
+ return <><div data-qa-map="compact"><MidMapLibre center={[50.82,7.14]} zoom={7} className="current-surroundings-map" onStatus={status=>setEvents(old=>[...old,status])}>
+  <CaptureImageQaMap/><ImageQuadLayer id="qa-lifecycle" url="/__qa-image-good.png" bounds={[[50,6],[52,8]]} onReady={()=>setEvents(old=>[...old,'painted'])}/>
+ </MidMapLibre></div><output data-testid="qa-lifecycle-events">{JSON.stringify(events)}</output>{far}
+ <div data-qa-map="large"><MidMapLibre center={[50.82,7.14]} zoom={6} className="current-surroundings-map">{null}</MidMapLibre></div></>;
+}
 /** Actual production component, with synchronous cleanup under test control. */
 function OperaCleanupHarness(){
  const [mounted,setMounted]=React.useState(true);
@@ -107,6 +117,8 @@ createRoot(document.getElementById('root')!).render(new URLSearchParams(location
  ? <CanonicalTimelineHarness/>
  : new URLSearchParams(location.search).has('opera-cleanup-probe')
  ? <OperaCleanupHarness/>
+ : new URLSearchParams(location.search).has('map-lifecycle-probe')
+ ? <MapLifecycleHarness real={new URLSearchParams(location.search).has('real')}/>
  : new URLSearchParams(location.search).has('image-decode-probe')
  ? <ImageDecodeDeadlineHarness/>
  : new URLSearchParams(location.search).has('cloud-callback-probe')
