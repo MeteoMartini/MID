@@ -178,3 +178,13 @@ test('independent data profiles are exact, preserve six-pin lineage and deny any
   assert.equal(isRegisteredNativeInstallerWorkflowBlob(createHash('sha1').update('blob '+(bytes.length+1)+'\0').update(bytes).update('x').digest('hex')),false);
  }
 });
+
+test('a held dispatch claim reports only its fixed reason code and never posts',async()=>{
+ const {reportClaimHold}=await import('./native-installer-dispatch.mjs');
+ const lines=[],log=l=>lines.push(l);
+ const held={acquired:false,reason:'READBACK_UNAVAILABLE'},won={acquired:true,ref:'r',commitSha:C};
+ assert.equal(reportClaimHold(held,log),held);assert.equal(reportClaimHold(won,log),won);
+ reportClaimHold({acquired:false,reason:'token ghs_secret\nfoo'},log);reportClaimHold(undefined,log);
+ assert.deepEqual(lines,['MID_NATIVE_DISPATCH_CLAIM_REASON READBACK_UNAVAILABLE','MID_NATIVE_DISPATCH_CLAIM_REASON UNKNOWN','MID_NATIVE_DISPATCH_CLAIM_REASON UNKNOWN']);
+ const f=fixture();f.args.acquire=async()=>held;await assert.rejects(dispatchNativeInstallerOnce(f.args),/CLAIM_HOLD/);assert.equal(f.posts.length,0);
+});

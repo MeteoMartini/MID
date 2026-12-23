@@ -16,7 +16,7 @@ export function claimIdentity(scope){
  return {scope:canonical,ref:scope.kind==='installer-dispatch'?'refs/tags/mid-cd-claims/installer-dispatch/'+hash(JSON.stringify([1305110795,315863138,scope.headSha])):'refs/tags/mid-cd-claims/v'+scope.version+'/'+hash(JSON.stringify(key))};
 }
 const hold=reason=>({schema:'mid.atomic-claim.v2',state:'HOLD',reason,acquired:false,actionAuthorized:false,releaseAuthorized:false});
-export async function acquireAtomicClaim({scope,owner,createRecord,createRef,readRef}={}){
+export async function acquireAtomicClaim({scope,owner,createRecord,createRef,readRef,pause=s=>new Promise(r=>setTimeout(r,s*1000))}={}){
  let identity;try{identity=claimIdentity(scope)}catch{return hold('INVALID_SCOPE')}
  if(typeof owner!=='string'||!/^[A-Za-z0-9._:-]{1,160}$/.test(owner)||[createRecord,createRef,readRef].some(f=>typeof f!=='function'))return hold('INVALID_ADAPTER_OR_OWNER');
  const record={schema:'mid.atomic-claim-record.v2',repository:'MeteoMartini/MID',...identity,owner,actionAuthorized:false,releaseAuthorized:false};
@@ -28,10 +28,18 @@ export async function acquireAtomicClaim({scope,owner,createRecord,createRef,rea
  let created;
  try{created=await createRef(identity.ref,commit)}catch{return hold('CREATE_OUTCOME_UNKNOWN')}
  if(created?.status!==201||created.ref!==identity.ref||created.object?.type!=='commit'||created.object.sha!==commit)return hold(created?.status===422?'CREATE_REJECTED':'CREATE_OUTCOME_UNVERIFIED');
- try{
-  const observed=await readRef(identity.ref);
+ // The create is already confirmed by its own exact 201 response. GitHub may
+ // expose the new ref a moment later: at most two further GETs, no write.
+ // A readable but different ref is terminal; exhaustion stays HOLD.
+ for(const delay of [1,3,0]){
+  let observed;
+  try{observed=await readRef(identity.ref)}catch{
+   if(!delay)return hold('READBACK_UNAVAILABLE');
+   await pause(delay);continue;
+  }
   if(observed?.ref!==identity.ref||observed.object?.type!=='commit'||observed.object.sha!==commit)return hold('READBACK_DRIFT');
- }catch{return hold('READBACK_UNAVAILABLE')}
+  break;
+ }
  return {schema:'mid.atomic-claim.v2',state:'CLAIM_ACQUIRED_ONCE',acquired:true,ref:identity.ref,commitSha:commit,scope:identity.scope,owner,actionAuthorized:false,releaseAuthorized:false};
 }
 
@@ -79,7 +87,8 @@ export function githubClaimTransport({token,baseSha,fetchImpl=globalThis.fetch}=
  if(typeof token!=='string'||token.length<12||token.length>4096||/\s/.test(token)||typeof baseSha!=='string'||!SHA.test(baseSha)||typeof fetchImpl!=='function')fail();
  const root='https://api.github.com/repos/MeteoMartini/MID/';let calls=0,policy=false;
  const api=async(method,path,body)=>{
-  if(++calls>12)throw Error('MID_CLAIM_REQUEST_LIMIT');
+  // 12 for one complete acquisition plus the two bounded readback GETs.
+  if(++calls>14)throw Error('MID_CLAIM_REQUEST_LIMIT');
   const r=await fetchImpl(root+path,{method,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(20000),headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2026-03-10',Authorization:'Bearer '+token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
   if(r.redirected||r.url!==root+path||!/^application\/(?:json|vnd\.github\+json)(?:\s*;|$)/i.test(r.headers.get('content-type')??''))throw Error('MID_CLAIM_RESPONSE_UNVERIFIED');
   const reader=r.body?.getReader();if(!reader)throw Error('MID_CLAIM_RESPONSE_UNVERIFIED');
