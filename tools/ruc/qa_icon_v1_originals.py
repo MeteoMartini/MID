@@ -1,0 +1,45 @@
+"""Read-only acceptance of the converted ICON builders on current DWD originals.
+
+Run after run_ruc_native_sidecar.py has produced totals, model-fields and
+synoptic-fields. It publishes nothing and accepts no missing product.
+"""
+import argparse,gzip,json
+from datetime import datetime
+from pathlib import Path
+import numpy as np
+from build_synoptic_fields import decode
+from dwd_icon_v1 import _coordinate,fetch,load_grid
+
+PLACES={'Hamburg':(53.55,9.99),'Köln':(50.94,6.96),'Zugspitze':(47.42,10.98),'Dresden':(51.05,13.74),'Freiburg':(48.0,7.85)}
+
+def main(root):
+    totals=json.loads((root/'precipitation-totals.json').read_text());maps=json.loads((root/'model-fields/index.json').read_text());synoptic=json.loads((root/'synoptic-fields/index.json').read_text())
+    report={'totals':{'run':totals['run'],'maximumMm':{f['hours']:f['maximum'] for f in totals['frames']}},'maps':{'run':maps['run'],'frames':{k:len(v['frames']) for k,v in maps['products'].items()}},'synoptic':{}}
+    assert set(maps['products'])=={'temperature','pressure','wind','gust','cloud','thetae','sigwx','precipitation'} and set(report['maps']['frames'].values())=={9}
+    for model in ('icon-d2','icon-eu','icon'):
+        product=synoptic['models'][model];hours=[f['hour'] for f in product['cloudWeatherFrames']]
+        report['synoptic'][model]={'run':product['run'],'terms':len(product['frames']),'cloudWeather':len(hours),'bytes':sum(f['bytes'] for f in product['frames']+product['cloudWeatherFrames'])}
+        assert set(range(1 if model=='icon-d2' else 0,13))<=set(hours),f'{model}: hourly cloud/weather incomplete {hours}'
+    # A map value must be exactly the original value of the closest cell (independent search).
+    stamp=datetime.fromisoformat(maps['run'])
+    lat,lon=(_coordinate(fetch('icon-d2',field,stamp,0)[0],field)[0] for field in ('clat','clon'))
+    from eccodes import codes_new_from_message,codes_get_array,codes_release
+    handle=codes_new_from_message(fetch('icon-d2','t_2m',stamp,6)[0]);original=np.asarray(codes_get_array(handle,'values'));codes_release(handle)
+    field=json.loads(gzip.decompress((root/'model-fields/temperature-006.bin').read_bytes()));values=np.array(field['values']).reshape(len(field['lats']),len(field['lons']))
+    report['places']={}
+    for name,(y,x) in PLACES.items():
+        row,col=int(np.argmin(abs(np.array(field['lats'])-y))),int(np.argmin(abs(np.array(field['lons'])-x)));y,x=field['lats'][row],field['lons'][col]
+        a,b=np.radians(lat),np.radians(lon);distance=2*6371*np.arcsin(np.sqrt(np.sin((a-np.radians(y))/2)**2+np.cos(np.radians(y))*np.cos(a)*np.sin((b-np.radians(x))/2)**2));cell=int(distance.argmin())
+        report['places'][name]={'km':round(float(distance[cell]),2),'original':round(float(original[cell]-273.15),2),'map':values[row,col]/10}
+        assert abs(original[cell]-273.15-values[row,col]/10)<=.0501 and distance[cell]<2
+    # Three independent grids of the same run must describe the same weather.
+    common=datetime.fromisoformat(synoptic['models']['icon']['run']);tag=common.strftime('%Y%m%d%H');fields={}
+    for model in ('icon-d2','icon-eu','icon'):
+        lats,lons,pressure=decode(fetch(model,'pmsl',common,12)[0],tag,12,'pmsl',None,load_grid(model,common)[0]);fields[model]=(lats,lons,pressure)
+    points=[(y,x) for y in np.arange(48.5,54.6,.5) for x in np.arange(6.5,14.6,.5)]
+    at=lambda model:np.array([fields[model][2][np.argmin(abs(fields[model][0]-y)),np.argmin(abs(fields[model][1]-x))] for y,x in points])
+    reference=at('icon-eu');report['pressureMeanAbsoluteDifferenceHpa']={model:round(float(np.mean(abs(at(model)-reference))),2) for model in ('icon-d2','icon')}
+    assert max(report['pressureMeanAbsoluteDifferenceHpa'].values())<1.5
+    print('ICON_V1_ORIGINALS '+json.dumps(report,ensure_ascii=False))
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('root',type=Path);main(parser.parse_args().root)
