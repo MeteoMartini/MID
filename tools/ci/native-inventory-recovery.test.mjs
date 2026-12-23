@@ -27,7 +27,7 @@ function fixture(i=legacyIncident,paths=legacyPaths,inventoryOriginalJobs=legacy
  ['contents/MID_RELEASE_TARGET.json?ref='+head]:content({fromVersion:i.baseVersion,toVersion:i.version,requireSourceOfTruth:true},'MID_RELEASE_TARGET.json')
  };
  const key='contents/tools/recovery/worker-candidate-pins.json?ref='+rootSha;
- const setPin=p=>data[key]=content({[i.version==='0.9.85.662'?'dispatchHold662':i.pr===1308?'mapBudget656':i.pr===1286?'inventory649':i.pr===1258?'inventory634':'inventory623']:p},'tools/recovery/worker-candidate-pins.json');setPin(pin);
+ const setPin=p=>data[key]=content({[i.version==='0.9.85.663'?'runStatus663':i.version==='0.9.85.662'?'dispatchHold662':i.pr===1308?'mapBudget656':i.pr===1286?'inventory649':i.pr===1258?'inventory634':'inventory623']:p},'tools/recovery/worker-candidate-pins.json');setPin(pin);
  const claims=profileClaims??[["refs/tags/mid-cd-claims/v0.9.85.622/e704d173af633ce0464935a3e9f0d7a3b6dac53ac3e6a28a016b338161a938b0","e0d21587403f10ed9f67d288a398708a15cd129f","4da0832f6d341a9bf1cdba8609dcf317a4027bcc","1ebd8290ff6b18d8e7dcd8872662ec2ca0b98272"],["refs/tags/mid-cd-claims/installer-dispatch/dae25b1ca023be3ca849c00739aa64b8e521fce9e2af59f48f43702c0edbe221","649bab3e1b3f4a740f8dd2776907d9c5b123c2de","8d6421155ac2abccd4d91b953c5f69eede736a46","53dda63950427c8ac2648e1ffe8dd9519be8c0e9"]];
  for(const [ref,commit,parent,b]of claims){data['git/ref/'+ref.slice(5)]={ref,object:{type:'commit',sha:commit}};data['commits/'+commit]={sha:commit,parents:[{sha:parent}],author:{id:333327823,type:'Bot',login:'mid-release-bot-meteomartini[bot]'},commit:{verification:{verified:true,reason:'valid'}},files:[{filename:'.mid/cd-claim.json',sha:b}]};}
  let count=0;const get=async p=>{count++;assert.ok(Object.hasOwn(data,p),'Unexpected GET '+p);return structuredClone(data[p]);};
@@ -204,3 +204,31 @@ test('.662 rejects an installer that appears between both observations, and unre
  await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/);assert.equal(reads,2);
  const x=fixture662();await assert.rejects(qualifyInventoryRecovery({...x.options,prNumber:i662.pr+1}));assert.equal(x.count(),0);
 });
+
+import {runStatus663Incident as i663,runStatus663Paths as paths663,runStatus663OriginalJobs as jobs663,runStatus663Claims as claims663} from './native-inventory-recovery.mjs';
+function fixture663(){
+ const f=fixture(i663,paths663,jobs663,claims663);
+ for(const j of f.jobs.filter(j=>j.conclusion==='failure')){
+  const step=(number,name,conclusion)=>({number,name,status:'completed',conclusion});
+  j.steps=[step(11,'Signierten Installer-Build vor Regressionen unabhängig prüfen','failure'),step(12,'Unveränderliche Consumerquittung übertragen','skipped'),step(13,j.name.includes('Heavy')?'Vollständigen Heavy-Anteil des gleichen Releases prüfen':'Disjunkten Core-Regressionsanteil ohne Testsprung prüfen','skipped')];
+ }
+ return f;
+}
+const failed663=f=>f.jobs.filter(j=>j.conclusion==='failure');
+test('.663 run-status incident double-reads five pre-regression consumer failures without write authority',async()=>{
+ const f=fixture663();assert.equal(failed663(f).length,5);const r=await qualifyInventoryRecovery(f.options);
+ assert.equal(r.main,i663.main);assert.equal(r.stable,i663.stable);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);assert.equal(f.count(),42);
+});
+for(const [name,mutate] of [
+ ['stale Stable',f=>f.data['branches/mid-stable'].commit.sha=head],['moved Main',f=>f.data['branches/main'].commit.sha=head],
+ ['previous root',f=>f.data['branches/'+i663.rootBranch].commit.sha=i663.previousRoot],['missing owner pin',f=>f.setPin(undefined)],
+ ['extra product path',f=>{f.pin.files.push({path:'src/App.tsx',sha:blob});f.setPin(f.pin);}],
+ ['retried installer',f=>f.data['actions/runs/'+i663.installer].run_attempt=2],['successful installer',f=>f.data['actions/runs/'+i663.installer].conclusion='success'],
+ ['sixth failed consumer',f=>f.jobs.find(j=>j.name.includes('core-1/4')).conclusion='failure'],['only four failures',f=>failed663(f)[0].conclusion='success'],
+ ['failed signer',f=>f.jobs.find(j=>j.name==='Installer-Build unabhängig prüfen und signieren').conclusion='failure'],
+ ['regression actually ran',f=>failed663(f)[2].steps[2].conclusion='success'],['regression actually failed',f=>failed663(f)[2].steps[2].conclusion='failure'],
+ ['receipt already issued',f=>failed663(f)[1].steps[1].conclusion='success'],['missing regression step',f=>failed663(f)[4].steps.pop()],
+ ['deployment started',f=>f.jobs.at(-1).conclusion='success'],['failed original Source',f=>f.data['actions/runs/'+i663.source].conclusion='failure'],
+ ['failed publisher',f=>f.data['actions/runs/'+i663.publisher].conclusion='failure'],
+ ['foreign dispatch claim',f=>f.data['git/ref/'+claims663[1][0].slice(5)].object.sha=head],['unsigned source claim',f=>f.data['commits/'+claims663[0][1]].commit.verification.verified=false]
+])test('.663 run-status incident rejects '+name,async()=>{const f=fixture663();mutate(f);await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/);});

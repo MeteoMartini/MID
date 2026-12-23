@@ -83,7 +83,10 @@ function successfulStep(job,name){
 // build cannot replace the original pre-build capture, regardless of its name.
 export function inspectInstallerBuildProducer({run,attempt,jobs,artifacts},c){
  context(c);
- for(const r of [run,attempt])if(r?.id!==c.runId||r.run_attempt!==c.attempt||r.head_sha!==installerEventSha(c)||r.event!=='workflow_dispatch'||r.head_branch!=='main'||r.path!=='.github/workflows/install-mid.yml'||r.repository?.id!==RID||r.repository.full_name!==REPO||r.head_repository?.id!==RID||r.head_repository.full_name!==REPO||!pos(r.workflow_id)||!['in_progress','completed'].includes(r.status)||r.status==='completed'&&r.conclusion!=='success')fail('RUN');
+ for(const r of [run,attempt])if(r?.id!==c.runId||r.run_attempt!==c.attempt||r.head_sha!==installerEventSha(c)||r.event!=='workflow_dispatch'||r.head_branch!=='main'||r.path!=='.github/workflows/install-mid.yml'||r.repository?.id!==RID||r.repository.full_name!==REPO||r.head_repository?.id!==RID||r.head_repository.full_name!==REPO||!pos(r.workflow_id))fail('RUN');
+ // GitHub may briefly report the whole run as queued while the consumer matrix
+ // waits for runners. The finished producer job is proven separately below.
+ for(const r of [run,attempt])if(r.status==='completed'?r.conclusion!=='success':!['queued','pending','waiting','requested','in_progress'].includes(r.status)||(r.conclusion??null)!==null)fail('RUN_STATUS');
  if(run.workflow_id!==attempt.workflow_id)fail('RUN');
  const list=completeInventory(jobs,'jobs');
  if(new Set(list.map(j=>j.name)).size!==list.length||list.some(j=>!pos(j.id)||j.run_id!==c.runId||j.run_attempt!==c.attempt||j.head_sha!==installerEventSha(c)))fail('JOBS');
