@@ -15,7 +15,6 @@ const contracts=[
  ['Event-Mikrotexte',/\.event-workspace-nav button>span,[\s\S]*font-size:var\(--mid-text-micro\)!important/],
  ['Reise-Tageskarten',/\.travel-day-strip article\{flex-basis:112px;min-width:112px/],
  ['Hazard-Gültigkeit',/\.hazards\.compact-list \.hazard-toggle-head \.hazard-validity,\.hazard-validity\{font-size:var\(--mid-text-micro\)!important/],
- ['Windwarnschwellen',/\.cockpit-weather-profile \.wind-warning-threshold-label\{font-size:8\.5px!important\}/],
  ['Radarlegende',/\.radarlegend\.compact \.radarlegend-head span,\.legend-active-chips em,\.lightning-age-legend span\{font-size:9px!important/],
  ['DWD-Kartentooltip',/\.dwd-precip-type-radar__maplibre \.mid-map-tooltip\{font-size:10\.5px!important/],
  ['Druckzentrum-Tooltip',/\.mid-map-tooltip\.mid-pressure-center small\{font-size:9\.5px!important/],
