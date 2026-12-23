@@ -11,7 +11,7 @@ test('repair head/base changes cannot reset epoch/version round budget',()=>{ass
 test('successor scope is bound to the exact candidate and base',()=>{const s={...scope,kind:'successor-ready',round:0};assert.notEqual(claimIdentity(s).ref,claimIdentity({...s,headSha:sha('f')}).ref);assert.notEqual(claimIdentity(s).ref,claimIdentity({...s,baseSha:sha('f')}).ref)});
 test('a lost success response never retries or grants execution, even to original owner',async()=>{const b=backend();const r=await acquireAtomicClaim({scope,owner:'one',...b,createRef:async(ref,id)=>{await b.createRef(ref,id);throw Error('lost')}});assert.equal(r.reason,'CREATE_OUTCOME_UNKNOWN');assert.equal(b.writes,1);assert.equal((await acquireAtomicClaim({scope,owner:'one',...b})).reason,'CREATE_REJECTED');assert.equal(b.writes,2)});
 for(const status of [200,202,204,403,409,422,500])test('only explicit create-only HTTP201 can win: '+status,async()=>{const b=backend();const r=await acquireAtomicClaim({scope,owner:'one',...b,createRef:async()=>({status})});assert.equal(r.acquired,false)});
-test('bad response, ref/commit/type drift and failed readback cannot grant a claim',async()=>{for(const patch of [{ref:'refs/heads/main'},{object:{type:'tree',sha:sha('d')}},{object:{type:'commit',sha:sha('e')}}]){const b=backend();const r=await acquireAtomicClaim({scope,owner:'one',...b,createRef:async(ref,id)=>({...await b.createRef(ref,id),...patch})});assert.equal(r.acquired,false)}for(const readRef of [async()=>{throw Error('offline')},async()=>({ref:'other'})]){const b=backend();assert.equal((await acquireAtomicClaim({scope,owner:'one',...b,readRef})).acquired,false)}});
+test('bad response, ref/commit/type drift and failed readback cannot grant a claim',async()=>{for(const patch of [{ref:'refs/heads/main'},{object:{type:'tree',sha:sha('d')}},{object:{type:'commit',sha:sha('e')}}]){const b=backend();const r=await acquireAtomicClaim({scope,owner:'one',...b,createRef:async(ref,id)=>({...await b.createRef(ref,id),...patch})});assert.equal(r.acquired,false)}for(const readRef of [async()=>{throw Error('offline')},async()=>({ref:'other'})]){const b=backend();assert.equal((await acquireAtomicClaim({scope,owner:'one',...b,readRef,pause:async()=>{}})).acquired,false)}});
 test('invalid scope/owner and record failure stop before reservation',async()=>{const b=backend();for(const s of [{...scope,round:0},{...scope,extra:true},{...scope,version:'0.9.85.0558'},{...scope,headSha:'bad'}])assert.equal((await acquireAtomicClaim({scope:s,owner:'one',...b})).acquired,false);assert.equal((await acquireAtomicClaim({scope,owner:'bad owner',...b})).acquired,false);assert.equal((await acquireAtomicClaim({scope,owner:'one',...b,createRecord:async()=>null})).acquired,false);assert.equal(b.writes,0)});
 
 
@@ -558,4 +558,44 @@ test('Q3g bridge GET rejects malformed/proxy 404, never treats 403/429 as absenc
   else {const r=await get(path);assert.equal(r.status,item.expected);assert.deepEqual(r.data,JSON.parse(item.body))}
   assert.equal(calls,1,'no retry after any denied/malformed read');
  }
+});
+
+test('visible-late claim readback retries GET only, bounded, and never repeats the create',async()=>{
+ const b=backend(),pauses=[];let reads=0;
+ const r=await acquireAtomicClaim({scope,owner:'one',...b,pause:async s=>pauses.push(s),readRef:async ref=>{if(++reads<3)throw Error('MID_CLAIM_REF_UNVERIFIED');return b.readRef(ref);}});
+ assert.equal(r.acquired,true);assert.equal(reads,3);assert.deepEqual(pauses,[1,3]);assert.equal(b.writes,1);assert.equal(b.records,1);
+});
+test('exhausted readback stays HOLD and contradictory readback is terminal without another read',async()=>{
+ const b=backend(),pauses=[];let reads=0;
+ const lost=await acquireAtomicClaim({scope,owner:'one',...b,pause:async s=>pauses.push(s),readRef:async()=>{reads++;throw Error('offline');}});
+ assert.equal(lost.acquired,false);assert.equal(lost.reason,'READBACK_UNAVAILABLE');assert.equal(reads,3);assert.deepEqual(pauses,[1,3]);assert.equal(b.writes,1);
+ const c=backend();let drift=0;
+ const other=await acquireAtomicClaim({scope,owner:'one',...c,pause:async()=>{throw Error('no pause');},readRef:async ref=>{drift++;return {ref,object:{type:'commit',sha:sha('e')}};}});
+ assert.equal(other.reason,'READBACK_DRIFT');assert.equal(drift,1);assert.equal(c.writes,1);
+});
+test('unknown create outcome is not healed by readback',async()=>{
+ const b=backend();let reads=0;
+ const r=await acquireAtomicClaim({scope,owner:'one',...b,createRef:async(ref,id)=>{await b.createRef(ref,id);throw Error('lost');},readRef:async ref=>{reads++;return b.readRef(ref);}});
+ assert.equal(r.reason,'CREATE_OUTCOME_UNKNOWN');assert.equal(reads,0);assert.equal(b.writes,1);
+});
+test('native transport admits exactly the two additional claim readbacks and still stops afterwards',async()=>{
+ const calls=[];let missing=2,blob,commit;
+ const {createHash}=await import('node:crypto');
+ const fetchImpl=async(url,o)=>{
+  calls.push(o.method);const input=o.body?JSON.parse(o.body):null;let status=201,data;
+  if(url.endsWith('/rulesets?per_page=100')){status=200;data=guardRows;}
+  else if(/\/rulesets\/2856(?:5059|4924)$/.test(url)){status=200;data=guardRows.find(r=>url.endsWith('/'+r.id));}
+  else if(url.endsWith('/git/commits/'+sha('a'))){status=200;data={sha:sha('a'),tree:{sha:sha('b')}};}
+  else if(url.endsWith('/git/blobs')){blob=createHash('sha1').update('blob '+Buffer.byteLength(input.content)+'\0').update(input.content).digest('hex');data={sha:blob};}
+  else if(url.endsWith('/git/trees'))data={sha:sha('e')};
+  else if(url.endsWith('/git/commits')){commit=sha('f');data={sha:commit,tree:{sha:input.tree},parents:input.parents.map(sha=>({sha})),message:input.message};}
+  else if(url.endsWith('/git/refs'))data={ref:input.ref,object:{type:'commit',sha:input.sha}};
+  else if(missing-->0){status=404;data={message:'Not Found'};}
+  else {status=200;data={ref:'refs/'+url.split('/git/ref/')[1],object:{type:'commit',sha:commit}};}
+  const r=new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json'}});Object.defineProperty(r,'url',{value:url});return r;
+ };
+ const t=githubClaimTransport({token:'synthetic-noncredential',baseSha:sha('a'),fetchImpl});
+ const r=await acquireAtomicClaim({scope,owner:'native-test',...t,pause:async()=>{}});
+ assert.equal(r.acquired,true);assert.equal(calls.length,14);assert.equal(calls.filter(m=>m==='POST').length,4);
+ await assert.rejects(t.readRef(claimIdentity(scope).ref),/MID_CLAIM_REQUEST_LIMIT/);
 });
