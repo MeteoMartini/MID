@@ -1,3 +1,13 @@
+## MID v0.9.85.658 · 2026-12-23 · Amtliche Warnlage punktgenau und unabhängig von der Prognose
+
+- Selektiver Transfer des geprüften Pakets #1307, Head a525517a1226abb6ad13d43572351c2eb233612b / Tree ac316c0c32cee84edd1e0fe7ef88c3d3e2088c85, konfliktfrei auf promovierte .657 zusammengeführt.
+- Fixturekorrektur 8f9644f031b598540578e24afbe27101e2e237ca: verify-radar-forecast-browser-0985139 bindet das ausgelieferte CurrentNowcards-CSS-Modul, useRadarTickLayout und die echte WeatherWorkspace. Bestehende Assertions unverändert, zusätzliche Wirksamkeitsprüfung der Modul-Styles.
+- Doppelter 650-m-Warncache der App entfernt; der vorhandene Worker-Client bindet Warnantworten an die vollständige Anfrage. Kein Rückfall auf abgelaufene Warnantworten, unvollständige Antworten und unbestätigte Quellen gelten nicht als leere Warnlage.
+- Sicherheitskorrektur: transitive Produktionsabhängigkeit es-toolkit 1.46.1 → 1.53.2 (GHSA-mc5p-3gj7-h877, HIGH, behoben ab 1.53.1), reine Lockfile-Änderung innerhalb der von Recharts 3.11.3 erlaubten Spanne. Die betroffene Funktion template wird von Recharts nicht importiert; keine nachgewiesene Ausnutzbarkeit in MID.
+- Radar-Zeitachse: Bei großer Schrift erhält die Einheit eine eigene Zeile, und die erste Stunde verzichtet nur bei Platzmangel auf das wiederholte „Uhr“. Ursache des Core-1-Befunds in Source 51265350540/1 war ein echter Layoutfehler bei breiten Ersatzschriften, kein Testfehler. Neue Prüfungen: Überdeckung mit den Achsentexten und Zeichenabstand nach WCAG 1.4.12; Zeitmarken und Fünf-Minuten-Daten unverändert.
+- Keine Änderung an Warnschwellen, amtlichen Texten, Schweregraden, Modellen, Datenautoritäten, direkten Abhängigkeiten, Workflows oder Testbudgets.
+- Integration durch Claude im ausdrücklichen Auftrag des Projekteigentümers vom 23.12.2026 über die bestehende geschützte Releasekette.
+
 ## MID v0.9.85.657 · 2026-12-22 · Umfeldkarten zügiger wechseln und Originalbilder wiederverwenden
 
 - Selektiver Transfer genau der acht geprüften Source-/QA-/Dokumentblobs aus Donor #1304, Head 6947555908a82719092fd6ab152a276934cfc798 / Tree cb24032a726a0b7877b5a586255cc3fe5dd2ed7d.

@@ -1,3 +1,10 @@
+# MID v0.9.85.658
+
+- Amtliche Warnungen werden für genau den gewählten Ort abgefragt und laden auch dann, wenn die Wetterprognose ausfällt.
+- Solange die amtliche Quelle nicht geprüft oder nicht erreichbar ist, zeigt MID das deutlich an und meldet keine Entwarnung.
+- Die Niederschlagskarte nutzt auf Smartphones die volle Breite. Zeitangaben und Einheit überdecken sich auch bei stark vergrößerter Schrift nicht mehr.
+- Eine Bibliothek für Diagramme wurde auf eine Version mit Sicherheitskorrektur aktualisiert.
+
 # MID v0.9.85.657
 
 - Bereits besuchte Umfeldbilder werden beim Zurück- und Weiterblättern schneller erneut angezeigt.

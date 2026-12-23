@@ -1,3 +1,8 @@
+# MID v0.9.85.658 · Amtliche Warnlage punktgenau und unabhängig von der Prognose
+
+- Promovierte v0.9.85.657: Main = mid-stable = Tag 966f5a474d8a80183fe10effd44c9fe29490fab2 / Tree 5101d80b11963e7a212d3040fb60e28f374c7a40.
+- Unabhängige MID-Data-Autoritäten bleiben erhalten. Browserprüfungen sind keine physische Geräte-, VoiceOver-, WidgetKit- oder Live-Warnabnahme.
+
 # MID v0.9.85.657 · Umfeldkarten zügiger wechseln und Originalbilder wiederverwenden
 
 - Promovierte v0.9.85.656: Main = mid-stable = Tag 929243229ae31d8bd18fd1ec7494f2f91d2b57c9 / Tree 97cf75638e406953f4245c90105bea9c13124a2f. Vollständiger Installer 51002173421/1 und Release-Katalog 492444035 erfolgreich.
