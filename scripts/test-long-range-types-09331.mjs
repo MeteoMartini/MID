@@ -5,7 +5,7 @@ const [panel,pkg,baseline]=await Promise.all([
  readFile(new URL('../MID_BASELINE.json',import.meta.url),'utf8')
 ]);
 const failures=[];
-for(const token of ['y=(value:number)=>','x=(index:number)=>'])if(!panel.includes(token))failures.push(`LongRangePanel fehlt explizite Typisierung: ${token}`);
+for(const token of ['y=(value:number)=>','x=(index:number)=>'])if(!(await readFile(new URL('../src/design-recoding/PeriodChart.tsx',import.meta.url),'utf8')).includes(token))failures.push(`Periodendiagramm fehlt explizite Typisierung: ${token}`);
 for(const token of ['y=value=>','x=index=>'])if(panel.includes(token))failures.push(`LongRangePanel enthält wieder implizites any: ${token}`);
 const pv=JSON.parse(pkg).version,bv=JSON.parse(baseline).releaseVersion;
 if(pv!==bv)failures.push(`Versionen nicht synchron: ${pv}/${bv}`);

@@ -3,7 +3,7 @@ import postcss from 'postcss';
 import {describe,expect,it} from 'vitest';
 
 const source=new URL('../../src/',import.meta.url);
-const files=[...readdirSync(new URL('styles-src/',source)).filter(name=>name.endsWith('.css')).map(name=>`styles-src/${name}`),...readdirSync(source).filter(name=>/^mid(?!Presentation).*\.css$/.test(name)),'LocationIntelligence.css'];
+const files=[...readdirSync(new URL('styles-src/',source)).filter(name=>name.endsWith('.css')).map(name=>`styles-src/${name}`),...readdirSync(source).filter(name=>/^mid(?!Presentation).*\.css$/.test(name)),'LocationIntelligence.css','horizonInstruments.css'];
 // Section text of warnings, outlooks, climate, sport, planners, flight, verification and favourites.
 const section=/\.(?:li-|warnings?-|official-|extreme-|long-range|climate-|ventilation|mountain|water-|travel-|event-(?!center)|flight-|weather-twin|module-shell)/;
 // Plot labels use SVG units; map labels and export artwork keep their own fixed geometry.

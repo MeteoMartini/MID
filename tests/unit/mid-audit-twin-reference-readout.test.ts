@@ -34,7 +34,7 @@ describe('MID PDF Audit · independent observed reference does not display NaN o
  it('uses the formatter on the existing responsive React surface and keeps source provenance',()=>{
   const code=readFileSync(new URL('../../src/ForecastVerificationPanel.tsx',import.meta.url),'utf8');
   expect(code).toContain("import {formatTwinReferenceReadout} from './twinReferenceReadout'");
-  expect(code).toContain('{formatTwinReferenceReadout(latest.reference)}<small>{latest.reference.source}</small>');
+  expect(code).toContain('value:formatTwinReferenceReadout(latest.reference),meta:latest.reference.source');
   expect(code).not.toContain('Math.round(latest.reference.min)');
   expect(code).not.toContain("formatWeatherValue(latest.reference.precipitation,'precipitation')");
  });

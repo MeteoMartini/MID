@@ -14,7 +14,7 @@ const contracts=[
 ];
 for(const [name,pattern] of contracts)assert.match(modern,pattern,`${name} ist nicht im Block-2-Vertrag geschützt`);
 
-assert.match(modern,/@media\(any-pointer:coarse\)\{[\s\S]*\.travel-selected-destination \.secondary,[\s\S]*min-height:44px!important/,'Reise-Touchziele sind nicht 44 px geschützt');
+assert.match(modern,/@media\(any-pointer:coarse\)\{[\s\S]*\.travel-mode-switch button,[\s\S]*min-height:44px!important/,'Reise-Touchziele sind nicht 44 px geschützt');
 assert.match((await import('node:fs')).readFileSync('src/design-recoding/WarningCard.module.css','utf8'),/\.toggle\{[^}]*min-height:44px/,'Warnungs-Touchziele sind nicht 44 px geschützt');
 
 const modules=await Promise.all(['00-foundation.css','10-features.css','20-ensemble-composite.css','25-extreme-outlook.css','30-modern.css'].map(name=>read(`src/styles-src/${name}`)));

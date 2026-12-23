@@ -6,7 +6,7 @@ const [panel,engine,stationSettings,stationClient]=await Promise.all([
  readFile(new URL('../src/connectedStation.ts',import.meta.url),'utf8')
 ]);
 const failures=[],need=(text,token,message)=>{if(!text.includes(token))failures.push(message)};
-need(panel,'{settings.personalRecommendations&&<section className="weather-twin-personal">','Persönlicher Entscheidungszwilling wird bei deaktivierter Einstellung nicht vollständig ausgeblendet.');
+need(panel,'{settings.personalRecommendations&&<EvidenceSection','Persönlicher Entscheidungszwilling wird bei deaktivierter Einstellung nicht vollständig ausgeblendet.');
 need(panel,"outdoor:'Outdoor'",'Aktivitätsbezeichnung „Outdoor“ fehlt im Panel.');
 need(engine,"outdoor:'Outdoor'",'Aktivitätsbezeichnung „Outdoor“ fehlt in der Empfehlungsausgabe.');
 if(panel.includes('Draußenaktivität')||engine.includes('Draußenaktivität'))failures.push('Alte Bezeichnung „Draußenaktivität“ ist noch vorhanden.');

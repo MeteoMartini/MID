@@ -104,7 +104,7 @@
         "long-range",
         "climate"
       ],
-      "state": "type_scale_month_picker_phone_chart_and_shared_module_head_prepared_20261223_single_period_renderer_open",
+      "state": "type_scale_shared_head_and_single_period_renderer_for_weeks_and_months_prepared_20261223",
       "dependsOn": [
         "R0",
         "R1"
@@ -132,7 +132,7 @@
         "event-planner",
         "flight-meteorology"
       ],
-      "state": "type_scale_inputs_date_grid_shared_head_and_section_tabs_prepared_20261223_shared_input_components_open",
+      "state": "type_scale_shared_head_tabs_fields_and_place_search_prepared_20261223_result_views_open",
       "dependsOn": [
         "R0",
         "R1"
@@ -144,7 +144,7 @@
       "modules": [
         "forecast-verification"
       ],
-      "state": "type_scale_and_shared_head_prepared_20261223_single_evidence_layout_open",
+      "state": "type_scale_shared_head_and_evidence_layout_prepared_20261223",
       "dependsOn": [
         "R0",
         "R1"

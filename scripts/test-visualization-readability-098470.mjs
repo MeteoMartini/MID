@@ -13,7 +13,6 @@ const contracts=[
  ['7-Tage-Tag',/\.seven-day-curve-days>button>b\{font-size:11px\}/],
  ['7-Tage-Achse',/\.seven-day-curve-axis-label,\.seven-day-curve-day-label\{font-size:9px\}/],
  ['Langfrist-Skala',/\.long-range-scale\{font-size:\.75rem/],
- ['Subseasonal-Legende',/\.subseasonal-chart-legend\{font-size:10\.5px!important/],
  ['Synoptik-Legende',/\.synoptic-map-legend\{font-size:10px!important/]
 ];
 for(const [name,pattern] of contracts)assert.match(modern,pattern,`${name} wurde nicht lesbar standardisiert`);

@@ -73,3 +73,4 @@
 @media(max-width:520px){
  .tabs > button{padding:.5rem;text-align:center}
 }
+@media(max-width:360px){.tabs > button{padding:.5rem .125rem}}

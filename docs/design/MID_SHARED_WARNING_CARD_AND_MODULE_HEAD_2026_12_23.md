@@ -22,4 +22,4 @@ Rund 30 Prüfungen schrieben früheres Markup, Klassennamen oder 36/40-px-Maße 
 
 ## Offen
 
-Gemeinsamer Periodenrenderer (R7), Profilbausteine (R8), Eingabebausteine (R9), Evidenzlayout (R10), Exportbausteine (R11) sowie Reste in R0, R1, R4 und R5. Echte Geräte, VoiceOver, WidgetKit und native Builds sind nicht geprüft.
+Periodendiagramm, Eingabefelder und Nachweisbausteine liefert das Folgepaket `MID_PERIOD_CHART_FIELDS_AND_EVIDENCE_2026_12_23.md`. Dort steht auch der aktuelle Restumfang. Echte Geräte, VoiceOver, WidgetKit und native Builds sind nicht geprüft.

@@ -13,7 +13,7 @@ assert.match(planner,/<option value="favorites">Favoriten zuerst<\/option>/,'Fav
 assert.match(planner,/<option value="updated">Zuletzt geändert<\/option>/,'Änderungssortierung fehlt.');
 assert.match(planner,/<option value="title">Titel A–Z<\/option>/,'Titelsortierung fehlt.');
 assert.match(planner,/const \[sortMode,setSortMode\]=useState<EventSortMode>\(\(\)=>storedSortMode\(\)\)/,'Persistente Sortierauswahl fehlt.');
-assert.match(styles,/\.event-center-sort\{/,'Sortiersteuerung ist nicht gestaltet.');
+assert.match(planner,/<Field label="Sortierung" wide>/,'Sortiersteuerung ist nicht gestaltet.');
 
 assert.match(planner,/const \[editingRecordId,setEditingRecordId\]=useState\(''\)/,'Bearbeitungszustand fehlt.');
 assert.match(planner,/const id=editingRecordId\|\|currentSavedRecord\?\.id\|\|buildEventCenterId/,'Bearbeitete Events müssen ihre bestehende ID behalten.');
