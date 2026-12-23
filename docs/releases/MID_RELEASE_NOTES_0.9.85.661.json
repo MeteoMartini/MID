@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "version": "0.9.85.661",
+  "date": "2026-12-23",
+  "title": "„Ab jetzt“ im einheitlichen Design",
+  "external": [
+    "„Ab jetzt“ nutzt dieselben Schriftgrößen, Abstände und denselben Kopf wie die 7- und 14-Tage-Ansicht. Kleine Texte sind besser lesbar.",
+    "Die nächsten 90 Minuten passen auf dem Smartphone vollständig ins Bild.",
+    "„Weitere Stunden“ ist jetzt eine übersichtliche Liste. Zuerst erscheinen sechs Stunden, der Rest über „mehr anzeigen“.",
+    "Die 14-Tage-Zusammenfassung nennt Datenlücken und eine schwache Datenbasis, statt pauschal hohe Prognosekonfidenz anzugeben."
+  ],
+  "internal": [
+    "Design-Block R3 (#1277): gemeinsames Modul ShortTermWorkspace.module.css; abgelöste Regeln sind entfernt statt überlagert. Initiales CSS 1.749.894 auf 1.734.324 Byte roh.",
+    "Aktuell: „Niederschlagsrisiko jetzt“ auf der Skala der übrigen Aktuell-Werte.",
+    "P1 aus #1147: modelAgreementSummary behauptet bei Lücken, Ensemblerand oder schwacher Datenbasis keine durchgehende Konfidenz. Berechnung und Schwellen unverändert.",
+    "Fünf Regressionen prüfen dieselbe Absicht am neuen Stylemodul; neue Tests vergleichen die Skala mit dem 7/14-Tage-Bereich und decken die 14-Tage-Zusammenfassung ab.",
+    "Offen bleiben die kleinen Beschriftungen im 24-h-Diagramm. Keine Änderung an Workflows, Abhängigkeiten, Datenautoritäten oder Budgets."
+  ],
+  "sourceOfTruth": [
+    "Promovierte v0.9.85.660: Main = mid-stable = Tag ea935bea9c58f38ef71cbfcea525c4e9d21614a8 / Tree da946175c24e7e02a38f0e3dca0ff062b0d83af1."
+  ]
+}
