@@ -1,7 +1,3 @@
-# MID v0.9.85.662 · Gemessener Niederschlag in voller Höhe
-
-- Promovierte v0.9.85.661: Main = mid-stable = Tag 1a8f81887b015f5d399fc46e2cc618f71b98bbc4.
-
 # MID v0.9.85.661 · „Ab jetzt“ im einheitlichen Design
 
 - Promovierte v0.9.85.660: Main = mid-stable = Tag ea935bea9c58f38ef71cbfcea525c4e9d21614a8 / Tree da946175c24e7e02a38f0e3dca0ff062b0d83af1.
