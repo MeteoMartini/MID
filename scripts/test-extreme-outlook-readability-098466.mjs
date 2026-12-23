@@ -14,22 +14,22 @@ assert.ok(start>=0,'Lesbarkeits-/Touch-Audit des Extremwetter-Ausblicks fehlt.')
 const audit=styles.slice(start);
 
 for(const token of [
- '.extreme-source-badge small{font-size:var(--mid-text-micro);line-height:1.3}',
- '.extreme-hazard-tabs button{min-height:40px;font-size:var(--mid-text-xs)}',
+ '.extreme-source-badge small{font-size:.75rem;line-height:1.3}',
+ '.extreme-hazard-tabs button{min-height:40px;font-size:.75rem}',
  '.extreme-period-tabs button{min-height:44px}',
- '.extreme-period-tabs small{font-size:var(--mid-text-micro);line-height:1.3}',
- '.extreme-validity>button{min-height:40px;font-size:var(--mid-text-xs)}',
- '.extreme-map-legend>span{grid-template-columns:27px minmax(0,1fr);gap:6px;font-size:var(--mid-text-micro);line-height:1.2}',
- '.extreme-map-label small{font-size:var(--mid-text-micro);line-height:1.15}',
+ '.extreme-period-tabs small{font-size:.75rem;line-height:1.3}',
+ '.extreme-validity>button{min-height:40px;font-size:.75rem}',
+ '.extreme-map-legend>span{grid-template-columns:27px minmax(0,1fr);gap:6px;font-size:.75rem;line-height:1.2}',
+ '.extreme-map-label small{font-size:.75rem;line-height:1.15}',
  '.extreme-map-method-trigger>button{width:36px;height:36px;min-width:36px}',
  '.extreme-region-list>button{min-height:44px;padding:9px}',
- '.extreme-region-list small{font-size:var(--mid-text-micro);line-height:1.35}',
- '.extreme-selected-region dt{font-size:var(--mid-text-micro);line-height:1.25}',
- '.extreme-legends>section>small{font-size:var(--mid-text-micro);line-height:1.45}',
+ '.extreme-region-list small{font-size:.75rem;line-height:1.35}',
+ '.extreme-selected-region dt{font-size:.75rem;line-height:1.25}',
+ '.extreme-legends>section>small{font-size:.75rem;line-height:1.45}',
  '.extreme-method>summary{min-height:44px}',
- '.extreme-method-content p,.extreme-method-content li{font-size:var(--mid-text-xs);line-height:1.5}',
- '.extreme-threshold-table table{font-size:var(--mid-text-xs)}',
- '.extreme-footer{font-size:var(--mid-text-micro);line-height:1.4}'
+ '.extreme-method-content p,.extreme-method-content li{font-size:.75rem;line-height:1.5}',
+ '.extreme-threshold-table table{font-size:.75rem}',
+ '.extreme-footer{font-size:.75rem;line-height:1.4}'
 ])assert.ok(audit.includes(token),`Extremwetter-Lesbarkeit fehlt: ${token}`);
 
 assert.ok(audit.includes('@media(pointer:coarse){'),'Touch-spezifische Mindestflächen fehlen.');

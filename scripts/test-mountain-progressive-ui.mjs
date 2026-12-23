@@ -47,6 +47,6 @@ assert.match(forecast,/canonical.get\(item.date\)/,'14-day UVI and other day met
 assert.match(styles,/\.mountain-loading\{[^}]*padding:6px 0/,'the initial mountain loading indicator must be compact');
 assert.match(styles,/\.mountain-enrichment-disclosure>summary\{[^}]*min-height:44px/,'the closed enrichment disclosure summary must preserve a 44px touch target');
 assert.match(styles,/\.mountain-enrichment-content\{display:grid;gap:5px;padding:6px 8px 2px\}/,'opened enrichment statuses must use a compact grid');
-assert.match(styles,/\.mountain-enrichment-content>\.mountain-cache-status\{[^}]*font-size:7px/,'cache details must stay visually secondary and compact');
+assert.match(styles,/\.mountain-enrichment-content>\.mountain-cache-status\{[^}]*font-size:\.75rem/,'cache details must stay visually secondary and compact');
 
 console.log('Progressive mountain loading, deferred disclosures, and shared 7d/14d sunshine/UVI metadata contracts passed.');

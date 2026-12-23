@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
-import {gzipSync,brotliCompressSync} from 'node:zlib';
+import {gzipSync,gunzipSync,brotliCompressSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import ts from 'typescript-strada';
 import postcss from 'postcss';
@@ -88,6 +88,8 @@ function historicalMountainZoneSource(file,source){
  assert.equal(forecastClassDelta.schema,1);assert.equal(forecastClassDelta.source,file);
  assert.equal(forecastClassDelta.beforeSha,'dd545881eceb0142da6fad94b3ad63124df7bbf0');
  assert.equal(forecastClassDelta.afterSha,'ed86054876cac0e4b13f4487fe0407cbad89aa5c');
+ // The module frame already names the section; the inner title differs since 2026-12-23.
+ assert.equal(source.split('title="Bergwetter"').length,2);source=source.replace('title="Bergwetter"','title="Berg-/Wintersport"');
  assert.equal(blobSha(source),forecastClassDelta.afterSha,'Forecast class reviewed full source drift');
  for(const hunk of [...forecastClassDelta.hunks].reverse()){
   assert.ok(typeof hunk.before==='string'&&typeof hunk.after==='string'&&hunk.after&&hunk.before!==hunk.after);
@@ -290,6 +292,25 @@ assert.match(read('src/WidgetGenerator.tsx'),/freezeWidgetSvgPaintsForExport/,'P
 assert.match(read('src/MountainWeather.tsx'),/mountainSportsForecast\(loc,\{\.\.\.config,season:'auto'\},controller\.signal/,'Mountain data acquisition must retain cancellation');
 assert.deepEqual(activeCssSources(root),[...baseline.cssSources.filter(file=>file!=='src/midPollen.css'&&file!=='src/midC18MountainResponsiveFix.css'),'src/midC21CurrentWeather.css','src/midC23CloudAudit.css','src/midC26UpdateRecovery.css','src/midC27CompactProfile.css','src/midC48TabletTimeline.css'],'Only reviewed Pollen and Mountain CSS may leave the original eager cascade; remaining order stays immutable');
 const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWeather.css','src/midC23CloudAudit.css','src/midC26UpdateRecovery.css','src/midC27CompactProfile.css','src/midC28MapPhase.css','src/midC48TabletTimeline.css'].includes(entry.file));
+// Selectors whose classes have no producer were removed and the module text scale was
+// unified on 2026-12-23. This exact, digest-pinned inverse restores the previous
+// sources on the comparison copy only; production keeps the change.
+{
+ const raw=gunzipSync(Buffer.from(read('scripts/fixtures/unreachable-css-retirement-20261223.json.gz.base64'),'base64'));
+ assert.equal(createHash('sha256').update(raw).digest('hex'),'1e28e4b3a684753f3db0350606ab6dd395b12ce2a8713a112925f38e08a1b2b9');
+ const delta=JSON.parse(raw),blob=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+String.fromCharCode(0)).update(source).digest('hex');
+ assert.equal(delta.base,'b2a4e3eb935a8097588a32ab02dcbe58dcdb2012');
+ const restored=new Map();
+ for(const row of delta.sources){
+  const current=read(row.file);assert.equal(blob(current),row.afterBlob,'Reviewed CSS '+row.file);
+  let historical='',position=0;
+  for(const [start,length,previous] of row.edits){assert.ok(start>=position);historical+=current.slice(position,start)+previous;position=start+length}
+  historical+=current.slice(position);assert.equal(blob(historical),row.beforeBlob,'Exact predecessor '+row.file);
+  restored.set(row.file,historical);
+ }
+ const expand=file=>{const tree=postcss.parse(restored.get(file)??read(file),{from:file});tree.walkAtRules('import',rule=>{rule.replaceWith(...expand('src/'+rule.params.slice(3,-1)).nodes)});return tree};
+ for(const entry of originalEntries)if(restored.has(entry.file)||entry.original.includes('@import')){entry.original=restored.get(entry.file)??entry.original;entry.tree=expand(entry.file)}
+}
 // The shared "Ab jetzt" workspace replaces its former card styles. Reconstruct the
 // exact promoted .659 sources on this comparison copy only; production keeps the change.
 {

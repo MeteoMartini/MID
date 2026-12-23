@@ -164,7 +164,7 @@ html[data-mid-design='next'] .warnings-hybrid-head{
  background:linear-gradient(100deg,color-mix(in srgb,var(--param-warning,#d7922d) 8%,var(--mid-surface-base)),var(--mid-surface-base) 62%)!important;
 }
 html[data-mid-design='next'] .warnings-hybrid-head strong{
- font-size:17px!important;
+ font-size:1rem!important;
  line-height:1.2!important;
 }
 html[data-mid-design='next'] .warning-event-tab{
@@ -227,7 +227,7 @@ html[data-mid-design='next'] .water-assessment{
  background:linear-gradient(110deg,color-mix(in srgb,var(--param-water,#4d9bc5) 8%,var(--mid-surface-base)),var(--mid-surface-base) 66%)!important;
 }
 html[data-mid-design='next'] .water-assessment>div>strong{
- font-size:17px!important;
+ font-size:1rem!important;
 }
 html[data-mid-design='next'] .water-metric-group{
  margin:0!important;

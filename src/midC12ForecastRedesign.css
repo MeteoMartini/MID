@@ -80,12 +80,6 @@ html[data-mid-design='next'] .modern-forecast-horizons>button.active{
 
 /* 14 days: keep the full information, but turn the cards into contiguous columns.
    Uncertainty remains visible; visual weight comes from data, not containers. */
-html[data-mid-design='next'] .cockpit-fourteen-weather-label{
- max-width:100%!important;
- overflow:hidden!important;
- text-overflow:ellipsis!important;
- white-space:nowrap!important;
-}
 
 /* Selected 14-day detail is a low information band, not a second hero card. */
 html[data-mid-design='next'] .cockpit-focus-card.fourteen{

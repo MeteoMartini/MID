@@ -133,13 +133,13 @@
 .wind-value-nowrap{display:inline-flex;align-items:center;gap:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .mountain-title-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .module-inline-segmented{display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--border);border-radius:10px;background:color-mix(in srgb,var(--s2) 88%,transparent)}
-.module-inline-segmented>span{padding:0 5px;color:var(--muted)!important;font-size:7px!important;font-weight:800!important;letter-spacing:.06em!important;text-transform:uppercase!important}
-.module-inline-segmented button{min-height:27px;padding:4px 8px;border:0;border-radius:7px;background:transparent;color:var(--muted);font-size:8px;font-weight:800;cursor:pointer}
+.module-inline-segmented>span{padding:0 5px;color:var(--muted)!important;font-weight:650!important;letter-spacing:.06em!important;text-transform:uppercase!important}
+.module-inline-segmented button{min-height:27px;padding:4px 8px;border:0;border-radius:7px;background:transparent;color:var(--muted);font-weight:650;cursor:pointer}
 .module-inline-segmented button:hover{color:var(--text);background:color-mix(in srgb,var(--primary) 8%,transparent)}
 .module-inline-segmented button.active{background:color-mix(in srgb,var(--primary) 16%,var(--surface));color:var(--primary);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary) 35%,var(--border))}
 .module-inline-options{display:flex;align-items:end;justify-content:flex-end;gap:7px;flex-wrap:wrap}
 .module-inline-options label{display:grid;gap:3px;min-width:112px}
-.module-inline-options label>span{color:var(--muted)!important;font-size:7px!important;font-weight:800!important;letter-spacing:.06em!important;text-transform:uppercase!important}
+.module-inline-options label>span{color:var(--muted)!important;font-weight:650!important;letter-spacing:.06em!important;text-transform:uppercase!important}
 .module-inline-options select{height:31px;min-width:112px;padding:4px 24px 4px 8px;border:1px solid var(--border);border-radius:9px;background:var(--s2);color:var(--text);font-size:8px;font-weight:750}
 .water-inline-options label:last-child{min-width:142px}.water-inline-options label:last-child select{min-width:142px}
 @media(max-width:1100px) and (min-width:851px){

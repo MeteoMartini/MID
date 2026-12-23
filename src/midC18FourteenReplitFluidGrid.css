@@ -2,16 +2,6 @@
    Eine Tageszeile, eine Skybar, keine gedoppelten Primärwerte.
    Zusatzinformationen erscheinen nur im Inline-Detail des ausgewählten Tages. */
 
-html[data-mid-design='next'] .cockpit-fourteen-weather-label{
- min-width:0!important;
- color:var(--muted)!important;
- font-size:11px!important;
- line-height:1.25!important;
- white-space:normal!important;
- overflow:visible!important;
- overflow-wrap:anywhere!important;
- text-overflow:clip!important;
-}
 
 /* Inline-Detail: nur Sekundärinformationen, keine zweite Skybar und keine Wiederholung
    von Datum, Tmin/Tmax, Niederschlag oder Wind. */
@@ -61,10 +51,6 @@ html[data-mid-design='next'] .cockpit-focus-card.fourteen.mid-forecast-row-detai
 
 /* Smartphone: Tageszeile bleibt scanbar und ungefähr eine Handbreit hoch. */
 @media(max-width:720px){
- html[data-mid-design='next'] .cockpit-fourteen-weather-label{
-  font-size:11px!important;
-  max-width:28ch!important;
- }
  html[data-mid-design='next'] .cockpit-focus-card.fourteen.mid-forecast-row-detail.compact{
   grid-template-columns:minmax(0,1fr)!important;
  }

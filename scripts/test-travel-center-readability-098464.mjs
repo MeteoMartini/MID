@@ -13,14 +13,14 @@ assert.ok(start>=0&&end>start,'Reise-Center-CSS-Bereich fehlt.');
 const travel=styles.slice(start,end);
 
 for(const token of [
- '.travel-center-nav span{font-size:var(--mid-text-sm)',
- '.travel-center-nav small{overflow:hidden;color:var(--muted);font-size:var(--mid-text-xs)',
- '.travel-center-quick-metrics b{overflow:hidden;font-size:var(--mid-text-xs)',
- '.travel-center-quick-metrics small{overflow:hidden;color:var(--muted);font-size:var(--mid-text-micro)',
- '.travel-center-source small{color:#42bff5;font-size:var(--mid-text-xs)',
- '.travel-source-details>summary b{font-size:var(--mid-text-sm)',
- '.travel-source-status-grid strong{font-size:var(--mid-text-xs)',
- '.travel-source-status-grid small{color:var(--muted);font-size:var(--mid-text-micro)'
+ '.travel-center-nav span{font-size:.75rem',
+ '.travel-center-nav small{overflow:hidden;color:var(--muted);font-size:.75rem',
+ '.travel-center-quick-metrics b{overflow:hidden;font-size:.75rem',
+ '.travel-center-quick-metrics small{overflow:hidden;color:var(--muted);font-size:.75rem',
+ '.travel-center-source small{color:#42bff5;font-size:.75rem',
+ '.travel-source-details>summary b{font-size:.75rem',
+ '.travel-source-status-grid strong{font-size:.75rem',
+ '.travel-source-status-grid small{color:var(--muted);font-size:.75rem'
 ])assert.ok(travel.includes(token),`Reise-Center-Lesbarkeit fehlt: ${token}`);
 
 assert.ok(travel.includes('.travel-center-nav button{display:grid;gap:2px;min-width:0;min-height:36px'),'Reise-Center-Navigation benötigt mindestens 36 px Bedienhöhe.');

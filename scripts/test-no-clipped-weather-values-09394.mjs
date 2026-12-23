@@ -35,7 +35,6 @@ for(const token of [
  '.weatherwidget.modern.compact .widgetlabel{',
  '.forecast-hazards .compact-hazard em,',
  '.quickfacts .quickfact.weather>b,',
- '.cockpit-fourteen-weather-label,',
  '.dwd-precip-type-radar>header em,',
  '.weather-maps-meta small,',
  '.mountain-snowline-summary em,'

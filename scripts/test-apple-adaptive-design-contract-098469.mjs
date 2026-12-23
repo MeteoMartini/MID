@@ -6,7 +6,7 @@ const index=await readFile(new URL('../index.html',import.meta.url),'utf8');
 
 assert.match(modern,/MID v0\.9\.84\.69 · Apple-2026-Vertrag für adaptive WebApp/,'Apple-2026-Vertrag fehlt');
 assert.match(modern,/--mid-control-touch:44px/,'44px Touch-Zieltoken fehlt');
-assert.match(modern,/--mid-text-micro:11px/,'semantische Mindesttypografie fehlt');
+assert.match(modern,/--mid-text-micro:12px/,'semantische Mindesttypografie fehlt');
 assert.match(modern,/@media \(hover:none\),\(pointer:coarse\)/,'Pointer-/Touch-Adaption fehlt');
 assert.match(modern,/@media\(any-pointer:coarse\)/,'iPad-Touchreserve bei zusätzlichem Trackpad fehlt');
 assert.match(modern,/min-block-size:var\(--mid-control-touch\)/,'Touch-Ziele werden nicht verbindlich angewendet');

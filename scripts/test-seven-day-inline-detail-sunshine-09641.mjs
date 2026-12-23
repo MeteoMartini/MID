@@ -25,11 +25,11 @@ for(const [name,styles] of [['Quell-CSS',sourceStyles],['Aggregat-CSS',builtStyl
  const start=styles.lastIndexOf(marker),next=styles.indexOf('/* MID v0.9.64.2',start+marker.length),section=styles.slice(start,next>=0?next:undefined);
  assert.ok(section.startsWith(marker),`${name}: v0.9.64.1-Vertrag fehlt oder wird überschrieben.`);
  for(const token of [
- 
+
 ])assert.ok(section.includes(token),`${name}: Raster- oder Sonnenstundenvertrag unvollständig: ${token}`);
  const portrait=section.slice(section.indexOf('@media (orientation:portrait) and (max-width:900px)'));
  for(const token of [
- 
+
 ])assert.ok(portrait.includes(token),`${name}: direktes Hochformat-Akkordeon unvollständig: ${token}`);
  assert.ok(!section.includes('min-height:'),`${name}: v0.9.64.1 darf die Kartenhöhe nicht vergrößern.`);
 }

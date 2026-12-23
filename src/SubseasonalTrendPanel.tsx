@@ -876,7 +876,7 @@ export default function SubseasonalTrendPanel({location,windUnit='kn'}:{location
       </div>
 
       <details className="long-range-models subseasonal-comparison">
-        <summary className="subseasonal-comparison-summary"><strong>Wochenvergleich nach Modell</strong><small>{combined.length} Wochenblöcke · Einzelwerte öffnen</small></summary>
+        <summary className="subseasonal-comparison-summary"><strong>Wochenvergleich nach Modell</strong> <small>{combined.length} Wochenblöcke · Einzelwerte öffnen</small></summary>
         <div className="subseasonal-comparison-content">
           <header className="subseasonal-comparison-heading"><h4>{def.label} je Wochenblock</h4></header>
           <div className="long-range-model-strip">

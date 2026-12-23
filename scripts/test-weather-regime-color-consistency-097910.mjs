@@ -16,13 +16,13 @@ const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw),test="scripts/test
 
 for(const token of ["--weather-regime-wet:","--weather-regime-showery:","--weather-regime-sunny:","--weather-regime-windy:","--weather-regime-warm:","--weather-regime-quiet:"])assert.ok(foundation.includes(token),`Root-Farbvariable fehlt: ${token}`);
 for(const css of [ensembleCss,modernCss,builtCss]){
- 
+
 }
 for(const css of [ensembleCss,builtCss]){
- 
+
  assert.ok(css.includes('.cockpit-mini-ribbon.seven i.showery{height:94%;background:var(--weather-regime-showery)}'),'Showery fehlt im 7-Tage-Mini-Ribbon.');
- 
- 
+
+
 }
 assert.ok(contract.includes('--mid-weather-regime-accent')&&contract.includes('showery'),'Vertrag dokumentiert zentrale Ableitung oder Showery-Guard nicht.');
 assert.equal(baseline.releaseVersion,pkg.version,'Package/Baseline müssen synchron sein.');

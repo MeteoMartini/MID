@@ -31,9 +31,9 @@ try{
   const sharedView=readFileSync('src/design-recoding/ForecastWorkspace.tsx','utf8');
   assert.match(sharedView,/aria-label=\{`Tiefstwert \$\{row\.labels\.min\}, Höchstwert \$\{row\.labels\.max\}`\}/);
   assert.match(sharedView,/data-mid-forecast-temperature="min"/);assert.match(sharedView,/data-mid-forecast-temperature="max"/);
-  
- 
-  
+
+
+
   assert.doesNotMatch(fourteenCss,/\.cockpit-fourteen-precip-values>b\{[^}]*text-overflow:ellipsis/s);
  console.log('MID-C12: regression guards for 7d/14d range layouts, shared Tmin/Tmax grouping, visible quantile pairs, and unprefixed boundary values.');
 }finally{rmSync(temp,{recursive:true,force:true})}

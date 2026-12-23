@@ -100,7 +100,7 @@ export default function TravelPlannerPanel({initialLocation,advancedMode,unit}:P
  function startNewTrip(){setSelectedTripId(null);setAnalysis(null);setWaterInfo(null);setWaterError('');setError('');setWorkspaceView('editor')}
  const selectedTrip=selectedTripId?savedTrips.find(item=>item.id===selectedTripId)??null:null;
  return <section className="travel-planner">
-  <header className="travel-head forecast-entry-head forecast-entry-head-travel"><div><span>REISEPLANUNG</span><h3>Reisewetter & Reiseplaner</h3><p>Geplante Reisen festpinnen, meteorologische Eckdaten vergleichen und bei Bedarf vollständig auswerten.</p></div><span className="travel-climate-badge">Prognose · Witterung · Klima</span></header>
+  <header className="travel-head forecast-entry-head forecast-entry-head-travel"><div><span>REISEPLANUNG</span><h3 className="sr-only">Reisewetter & Reiseplaner</h3><p>Geplante Reisen festpinnen, meteorologische Eckdaten vergleichen und bei Bedarf vollständig auswerten.</p></div><span className="travel-climate-badge">Prognose · Witterung · Klima</span></header>
 
   <nav className="travel-center-nav" aria-label="Reise-Center">
    <button type="button" className={workspaceView==='overview'?'active':''} onClick={()=>setWorkspaceView(savedTrips.length?'overview':'editor')}><span>Übersicht</span><small>{savedTrips.length} festgepinnt</small></button>
