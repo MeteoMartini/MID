@@ -1,0 +1,67 @@
+name: MID ICON map originals QA (read-only)
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+    paths:
+      - 'tools/ruc/dwd_icon_v1.py'
+      - 'tools/ruc/build_precipitation_totals.py'
+      - 'tools/ruc/build_model_map_fields.py'
+      - 'tools/ruc/build_synoptic_fields.py'
+      - 'tools/ruc/build_cloud_weather_fields.py'
+      - 'tools/ruc/qa_icon_v1_originals.py'
+      - 'tools/ruc/test_dwd_icon_v1.py'
+      - 'scripts/verify-icon-map-originals.mjs'
+      - 'ci/github/workflows/mid-icon-map-originals-qa.yml'
+      - '.github/workflows/mid-icon-map-originals-qa.yml'
+permissions:
+  contents: read
+concurrency:
+  group: mid-icon-map-originals-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  originals:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (startsWith(github.head_ref, 'chatgpt/v') || startsWith(github.head_ref, 'codex/v') || startsWith(github.head_ref, 'claude/v'))
+    name: Build current DWD ICON maps and read them with the app (never publish)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Exact PR source without credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Confirm exact head and workflow mirror
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          cmp ci/github/workflows/mid-icon-map-originals-qa.yml .github/workflows/mid-icon-map-originals-qa.yml
+      - name: Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Existing GRIB requirements
+        run: python -m pip install --disable-pip-version-check -r tools/ruc/requirements-pages.txt
+      - name: Offline source, grid and builder contracts
+        working-directory: tools/ruc
+        run: python -m unittest test_dwd_icon_v1 test_synoptic_fields test_precipitation_totals
+      - name: Build all ICON map products through the production entry points
+        run: |
+          mkdir -p "$RUNNER_TEMP/icon"
+          for stage in totals model-fields synoptic; do
+            /usr/bin/time -f "$stage: %es, %MkB" python tools/ruc/run_ruc_native_sidecar.py "$stage" --source "$RUNNER_TEMP/icon"
+          done
+      - name: Compare maps with original cells and across the three models
+        working-directory: tools/ruc
+        run: python qa_icon_v1_originals.py "$RUNNER_TEMP/icon"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.5
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Read every produced field with the app validators
+        run: |
+          npm ci --no-audit --no-fund --ignore-scripts
+          node scripts/verify-icon-map-originals.mjs "$RUNNER_TEMP/icon"

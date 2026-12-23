@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Five same-cycle native GRIB fields through the immutable DWD totals pipeline."""
-import bz2,gzip,hashlib,json,re,tempfile,threading,time
+import gzip,hashlib,json,re,tempfile,time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime,timedelta,timezone
 from pathlib import Path
@@ -10,6 +10,7 @@ import contourpy
 from scipy.ndimage import gaussian_filter
 from eccodes import codes_grib_new_from_file,codes_get,codes_get_long,codes_get_array,codes_release,codes_set
 from build_model_map_fields import theta_e
+from dwd_icon_v1 import LOCK,available_hours,fetch,load_grid,remap
 from pressure_centers import pressure_centers
 from pressure_contour_spacing import pressure_spacing,line_spacing
 CORE_HOURS=(0,3,6,9,12,18,24,36,48)
@@ -22,14 +23,13 @@ def extended_hours(model,stamp):
     # Endpoint first, then 24-hour context and +60/+72. Optional and same-cycle.
     return tuple(dict.fromkeys((end,*range(96,end,24),60,72)))
 ALLOWED_HOURS=tuple(sorted(set((1,2,4,5)+HOURS+EXTENDED_HOURS+tuple(range(96,385,24))+(180,))))
-MODELS={'icon':('DWD ICON Global','icon',28,'global_icosahedral'),'icon-d2':('DWD ICON-D2','icon-d2',2.2,'germany_regular-lat-lon'),'icon-eu':('DWD ICON-EU','icon-eu',14,'europe_regular-lat-lon')}
+MODELS={'icon':('DWD ICON Global',28),'icon-d2':('DWD ICON-D2',2.2),'icon-eu':('DWD ICON-EU',14)}
 COMPONENTS=(('t',850),('relhum',850),('fi',500),('pmsl',None),('relhum',700),('u',300),('v',300))
-GRID_CACHE={}
-LOCK=threading.Lock();ALGORITHM='bolton-1980-lcl-v5-pressure-1hpa'
+ALGORITHM='bolton-1980-lcl-v5-pressure-1hpa'
 
 def decode(payload,run,hour,field,level,native=None):
     with LOCK,tempfile.TemporaryFile() as file:
-        file.write(bz2.decompress(payload) if payload[:3]==b'BZh' else payload);file.seek(0);gid=codes_grib_new_from_file(file)
+        file.write(payload);file.seek(0);gid=codes_grib_new_from_file(file)
         if gid is None:raise ValueError('empty GRIB')
         try:
             codes_set(gid,'stepUnits',1);get=lambda k:codes_get(gid,k)
@@ -44,17 +44,11 @@ def decode(payload,run,hour,field,level,native=None):
                 raw=tuple(int(codes_get_long(gid,k)) for k in ('centre','discipline','parameterCategory','parameterNumber','typeOfFirstFixedSurface','scaledValueOfFirstFixedSurface','typeOfSecondFixedSurface'))
                 if raw!=(78,0,6 if field=='clct' else 19,1 if field=='clct' else 25,1,0,255):raise ValueError('wrong cloud/weather raw product contract')
             if native:
-                from icon_global_grid import remap_native
-                out_lats,out_lons,values=remap_native(gid,native)
+                out_lats,out_lons,values=remap(gid,native)
             else:
                 ni,nj=int(get('Ni')),int(get('Nj'));lat=np.asarray(codes_get_array(gid,'latitudes')).reshape(nj,ni);lon=(np.asarray(codes_get_array(gid,'longitudes')).reshape(nj,ni)+180)%360-180
                 if not np.allclose(lat,lat[:,0,None]) or not np.allclose(lon,lon[0,None,:]):raise ValueError('nonrectangular grid')
                 rows=np.where((lat[:,0]>=29.5)&(lat[:,0]<=70.5))[0];cols=np.where((lon[0]>=-23.5)&(lon[0]<=62.5))[0];rows=rows[np.argsort(lat[rows,0])];cols=cols[np.argsort(lon[0,cols])]
-                # ICON-EU overview samples the original grid at 0.125 degrees.
-                # All seven inputs use exactly the same selection; no invented detail.
-                step=abs(float(lat[1,0]-lat[0,0]))
-                stride=2 if .06<step<.07 else 1
-                rows=rows[::stride];cols=cols[::stride]
                 values=np.asarray(codes_get_array(gid,'values')).reshape(nj,ni)[np.ix_(rows,cols)];values[values==get('missingValue')]=np.nan
                 out_lats,out_lons=np.round(lat[rows,0],6),np.round(lon[0,cols],6)
             if not values.size or np.isfinite(values).mean()<.4:raise ValueError('incomplete field')
@@ -126,29 +120,19 @@ def write_fields(output,model,stamp,resolution,fields,lats,lons,hours=HOURS,*,gz
     return frames
 
 def model_product(model,output,now=None,hours=HOURS,cached=None,strict_run=False):
-    now=now or datetime.now(timezone.utc);latest=now.replace(hour=now.hour//6*6,minute=0,second=0,microsecond=0);label,folder,resolution,grid=MODELS[model];failures=[]
+    now=now or datetime.now(timezone.utc);latest=now.replace(hour=now.hour//6*6,minute=0,second=0,microsecond=0);label,resolution=MODELS[model];failures=[]
     for offset in range(1 if strict_run else 4):
-        stamp=latest-timedelta(hours=6*offset);run=stamp.strftime('%Y%m%d%H');root=f'https://opendata.dwd.de/weather/nwp/{folder}/grib/{stamp:%H}/';jobs=[]
+        stamp=latest-timedelta(hours=6*offset);run=stamp.strftime('%Y%m%d%H')
         try:
             if cached and cached['run']==stamp.isoformat():return cached
-            native=None;grid_origins=[]
-            if model=='icon':
-                from icon_global_grid import load_icon_grid
-                if run not in GRID_CACHE:
-                    GRID_CACHE.clear();GRID_CACHE[run]=load_icon_grid(root,run)
-                native,grid_origins=GRID_CACHE[run]
-            for field in {f for f,_ in COMPONENTS}:
-                r=requests.get(root+field+'/',timeout=25);r.raise_for_status();names=re.findall(r'href="([^"/]+\.grib2.bz2)"',r.text)
-                for hour in hours:
-                    for f,level in COMPONENTS:
-                        if f!=field:continue
-                        candidates=[n for n in names if grid in n and f'_{run}_{hour:03d}_' in n and (f'_{level}_{field}.' in n.lower() if level is not None else 'single-level' in n)]
-                        if len(candidates)!=1:raise ValueError(f'incomplete {model} {field}/{level}/{hour}')
-                        jobs.append((hour,field,level,root+field+'/'+candidates[0]))
+            for field,level in COMPONENTS:
+                missing=set(hours)-available_hours(model,field,stamp,level)
+                if missing:raise ValueError(f'incomplete {model} {field}/{level}: T+{sorted(missing)}')
+            native,grid_origins=load_grid(model,stamp)
             def load(job):
-                hour,field,level,url=job;r=requests.get(url,timeout=60);r.raise_for_status();
-                if len(r.content)>32_000_000:raise ValueError('DWD input field budget')
-                return hour,field,level,decode(r.content,run,hour,field,level,native),{'url':url,'sha256':hashlib.sha256(r.content).hexdigest()}
+                hour,field,level=job;content,origin=fetch(model,field,stamp,hour,level)
+                return hour,field,level,decode(content,run,hour,field,level,native),origin
+            jobs=[(hour,field,level) for field,level in COMPONENTS for hour in hours]
             with ThreadPoolExecutor(max_workers=4) as pool:loaded=list(pool.map(load,jobs))
             fields={};origins=list(grid_origins);lats=lons=None
             for hour,field,level,(lat,lon,values),origin in loaded:
@@ -235,43 +219,6 @@ def restore_cache(output):
             except (requests.RequestException,ValueError,KeyError):continue
         return cached
     except (requests.RequestException,ValueError,KeyError):return {}
-
-def enrich_cloud_weather(model,product,output,deadline):
-    """Optional same-cycle fields; never make a synoptic core depend on SIGWX."""
-    if model not in ('icon-eu','icon'):return
-    stamp=datetime.fromisoformat(product['run']);run=stamp.strftime('%Y%m%d%H');_,folder,_,grid=MODELS[model]
-    root=f'https://opendata.dwd.de/weather/nwp/{folder}/grib/{stamp:%H}/'
-    pending=[f for f in product['frames'] if f['hour'] in (0,3,6,12,24,48) and not f.get('cloudWeather')]
-    if not pending or time.monotonic()>=deadline:return
-    listings={}
-    for name in ('clct','ww'):
-        r=requests.get(root+name+'/',timeout=15);r.raise_for_status();listings[name]=re.findall(r'href="([^"/]+\.grib2.bz2)"',r.text)
-    native=None
-    if model=='icon':
-        from icon_global_grid import load_icon_grid
-        if run not in GRID_CACHE:GRID_CACHE[run]=load_icon_grid(root,run)
-        native=GRID_CACHE[run][0]
-    for frame in pending:
-        if time.monotonic()>=deadline:break
-        try:
-            fields={};origins=[];axes=None
-            for name in ('clct','ww'):
-                candidates=[n for n in listings[name] if grid in n and f'_{run}_{frame["hour"]:03d}_' in n and 'single-level' in n]
-                if len(candidates)!=1:raise ValueError('no unique cloud/weather source')
-                url=root+name+'/'+candidates[0];r=requests.get(url,timeout=20);r.raise_for_status()
-                if len(r.content)>32_000_000:raise ValueError('cloud/weather input budget')
-                lat,lon,values=decode(r.content,run,frame['hour'],name,None,native)
-                if axes is not None and (not np.array_equal(lat,axes[0]) or not np.array_equal(lon,axes[1])):raise ValueError('cloud/weather grid mismatch')
-                axes=(lat,lon);fields[name]=values;origins.append({'url':url,'sha256':hashlib.sha256(r.content).hexdigest()})
-            file=output/frame['file'];payload=json.loads(gzip.decompress(file.read_bytes()))
-            if not np.array_equal(axes[0],payload['lats']) or not np.array_equal(axes[1],payload['lons']):raise ValueError('cloud/weather and core grid mismatch')
-            payload['cloudWeather']={'cloudUnit':'%','weatherUnit':'WMO 4677','cloud':[int(round(v*10)) if np.isfinite(v) else None for v in fields['clct'].ravel()],
-                'weather':[int(round(v)) if np.isfinite(v) else None for v in fields['ww'].ravel()],'cloudScale':.1,'origins':origins}
-            raw=json.dumps(payload,separators=(',',':'),ensure_ascii=False,allow_nan=False).encode()
-            if len(raw)>12_000_000:raise ValueError('cloud/weather decoded budget')
-            data=gzip.compress(raw,mtime=0);file.write_bytes(data)
-            frame.update({'bytes':len(data),'decodedBytes':len(raw),'sha256':hashlib.sha256(data).hexdigest(),'cloudWeather':True});product['origins'].extend(origins)
-        except (requests.RequestException,ValueError,RuntimeError) as e:print(f'::notice::{model} cloud/weather +{frame["hour"]}h unavailable: {e}',flush=True)
 
 def build(output):
     products={};errors={};cached=restore_cache(output);optional_deadline=None
