@@ -45,7 +45,7 @@ export async function collectPromotionABAssociation({request,signerSha,get}){
  // of choosing the first row or ignoring an unexplained association.
  const preparedIdentity=p=>[p?.id,p?.number,p?.state,p?.draft,p?.merged_at,p?.head?.sha,p?.head?.ref,p?.head?.repo?.id,p?.head?.repo?.full_name,p?.base?.sha,p?.base?.ref,p?.base?.repo?.id,p?.base?.repo?.full_name];
  for(const extra of head.filter(p=>p.number!==request.prNumber)){
-  if(extra.state!=='open'||extra.draft!==true||extra.merged_at!==null||!own(extra.head?.repo)||!own(extra.base?.repo)||extra.base.ref!=='main'||!SHA.test(extra.base.sha??'')||!SHA.test(extra.head?.sha??'')||extra.head.sha===request.sourceSha||!/^(chatgpt|codex)\/v\d+\.\d+\.\d+\.\d+-[A-Za-z0-9._-]+$/.test(extra.head.ref??''))fail('PROMOTION_ASSOCIATION');
+  if(extra.state!=='open'||extra.draft!==true||extra.merged_at!==null||!own(extra.head?.repo)||!own(extra.base?.repo)||extra.base.ref!=='main'||!SHA.test(extra.base.sha??'')||!SHA.test(extra.head?.sha??'')||extra.head.sha===request.sourceSha||!/^(chatgpt|codex|claude)\/v\d+\.\d+\.\d+\.\d+-[A-Za-z0-9._-]+$/.test(extra.head.ref??''))fail('PROMOTION_ASSOCIATION');
   const live=await get('pulls/'+extra.number);
   if(live?.merged!==false||!same(preparedIdentity(extra),preparedIdentity(live)))fail('PROMOTION_ASSOCIATION');
   const lineage=await get('compare/'+request.sourceSha+'...'+extra.head.sha+'?per_page=100&page=1');

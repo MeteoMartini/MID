@@ -44,7 +44,7 @@ function jobInventory(list,run){
 }
 export async function observeNativeInstallerDispatch({identity,branch,receipt,get,sourceRoot}={}){
  validateReleaseIdentity(identity);
- if(identity.transport.kind!=='git-tree-v2'||identity.workflowSha!==identity.baseSha||!/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/.test(branch??'')||typeof get!=='function')fail('CONTEXT');
+ if(identity.transport.kind!=='git-tree-v2'||identity.workflowSha!==identity.baseSha||!/^(chatgpt|codex|claude)\/[^/]+(?:\/[^/]+)*$/.test(branch??'')||typeof get!=='function')fail('CONTEXT');
  const ref=receiptContext(receipt,identity);
  if(identity.transport.recovery)await verifyNativeRecoveryAuthority({identity,get:async p=>{const r=await get(p);if(r?.status!==200)fail('RECOVERY_READ');return r.data;}});
  const read=async p=>{const r=await get(p);if(r?.status!==200)fail('READ');return r.data};

@@ -164,7 +164,7 @@ Die explizite native Recovery-Beobachtung erfolgt über `tools/ci/native-install
 
 ## Zwei getrennte Arbeitsstände
 - Genau ein produktiver Release-Train durchläuft Source-Gate, SHA-Bot-Merge, qualifizierten typisierten Quelltransport, bestehenden Installer, betroffene Worker/Pages, Stable-Promotion und Katalog.
-- Während dessen Laufzeit werden priorisierte Folgepakete auf autorisierten chatgpt/*-/codex/*-Branches vorbereitet: vorhandene Spezial-PRs abgleichen, überlappende Scopes konsolidieren, Herkunfts-SHAs sichern, semantisch integrieren, Regressionen und Reviews bearbeiten, Nutzer-/Technik-Notes und Scope-Abschlussliste fertigstellen.
+- Während dessen Laufzeit werden priorisierte Folgepakete auf autorisierten chatgpt/*-/codex/*-/claude/*-Branches vorbereitet: vorhandene Spezial-PRs abgleichen, überlappende Scopes konsolidieren, Herkunfts-SHAs sichern, semantisch integrieren, Regressionen und Reviews bearbeiten, Nutzer-/Technik-Notes und Scope-Abschlussliste fertigstellen.
 - Ein Folge-Draft ist nicht mergebar allein weil seine Einzelbausteine grün waren. Bereits kombinierte Prüfungen immer an den exakten HEAD binden. Kein zweiter Ready-Release/Publisher vor vollständiger Vorgängerpromotion.
 - Folgepakete nach Priorität, fachlichem Zusammenhang und Risiko schneiden. Kleine vollständige Pakete bevorzugen; offene Abnahme eines unabhängigen Themas darf einen geprüften disjunkten Train nicht unnötig blockieren. Keine Mindestzahl an PRs oder künstliche Bündelung.
 - Pro Paket festhalten: Owner-PR, Quellen-/Basis-/HEAD-SHAs, Pfade und Überschneidungen, echte QA-/Review-Belege, ausstehende Geräte-/Originaldatenprüfungen, Release-Notes, Rollback sowie vollständig/teilweise erledigte Issues. Keine historischen grünen Resultate umetikettieren.

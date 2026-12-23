@@ -146,7 +146,7 @@ async function verifyInstallerLineage({scope,sourceRunId,publisherRunId,publishe
 // Observation never acquires/refunds a claim and has no mutation dependency.
 export async function observeInstallerDispatch({scope,sourceRunId,publisherRunId,publisherAttempt,sourceHead,branch,get,verifyPolicy,claimCommitSha,originalReceipt=null}){
  const identity=claimIdentity(scope);
- if(scope.kind!=='installer-dispatch'||![sourceRunId,publisherRunId,publisherAttempt].every(positive)||publisherAttempt>3||!valid(sourceHead)||!valid(claimCommitSha)||!/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/.test(branch??'')||[get,verifyPolicy].some(f=>typeof f!=='function'))fail('OBSERVATION_SCOPE');
+ if(scope.kind!=='installer-dispatch'||![sourceRunId,publisherRunId,publisherAttempt].every(positive)||publisherAttempt>3||!valid(sourceHead)||!valid(claimCommitSha)||!/^(chatgpt|codex|claude)\/[^/]+(?:\/[^/]+)*$/.test(branch??'')||[get,verifyPolicy].some(f=>typeof f!=='function'))fail('OBSERVATION_SCOPE');
  const read=async path=>{const r=await get(path);if(r?.status!==200)fail('OBSERVATION_READ');return r.data};
  await verifyPolicy();
  const refPath='git/ref/'+identity.ref.slice(5);
@@ -171,7 +171,7 @@ export async function observeInstallerDispatch({scope,sourceRunId,publisherRunId
 }
 export async function dispatchInstallerOnce({scope,sourceRunId,publisherRunId,publisherAttempt,sourceHead,branch,get,acquire,verifyClaim,post,recordReceipt,recordPhase=async()=>{},pause=async()=>{}}){
  const identity=claimIdentity(scope);
- if(scope.kind!=='installer-dispatch'||![sourceRunId,publisherRunId,publisherAttempt].every(positive)||publisherAttempt>3||!valid(sourceHead)||!/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/.test(branch??'')||[get,acquire,verifyClaim,post,recordReceipt,recordPhase,pause].some(f=>typeof f!=='function'))fail('SCOPE');
+ if(scope.kind!=='installer-dispatch'||![sourceRunId,publisherRunId,publisherAttempt].every(positive)||publisherAttempt>3||!valid(sourceHead)||!/^(chatgpt|codex|claude)\/[^/]+(?:\/[^/]+)*$/.test(branch??'')||[get,acquire,verifyClaim,post,recordReceipt,recordPhase,pause].some(f=>typeof f!=='function'))fail('SCOPE');
  const zip=scope.headSha,merge=scope.baseSha,workflow=scope.epochSha;
  const budget={remaining:2},inventoryBudget={remaining:4},immutableWorkflowPath='contents/.github/workflows/install-mid.yml?ref='+zip;
  let verifiedWorkflowFile;

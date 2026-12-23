@@ -49,7 +49,7 @@ export async function verifyNativeHost({env,event,stableSha,workflowBytes,get}){
   if(event.action!=='created'||env.GITHUB_ACTOR!==OWNER||env.GITHUB_ACTOR_ID!==String(OWNER_ID)||!owner(event.sender)||!owner(c?.user)||c?.author_association!=='OWNER'||!pos(c?.id)||!pos(i?.number)||!i.pull_request||i.state!=='open'||!marker||c.body!=='MID_NATIVE_SUCCESSOR_RECHECK '+marker[1]||typeof c.created_at!=='string'||c.created_at!==c.updated_at)fail('COMMENT_EVENT');
   const [liveComment,p]=await Promise.all([get('issues/comments/'+c.id),get('pulls/'+i.number)]);
   if(liveComment?.id!==c.id||!owner(liveComment.user)||liveComment.author_association!=='OWNER'||liveComment.body!==c.body||liveComment.created_at!==c.created_at||liveComment.updated_at!==c.updated_at||liveComment.issue_url!=='https://api.github.com/repos/'+REPO+'/issues/'+i.number)fail('COMMENT_READBACK');
-  if(p?.number!==i.number||p.state!=='open'||p.draft!==true||!own(p.head?.repo)||!own(p.base?.repo)||p.base.ref!=='main'||p.base.sha!==stableSha||p.head?.sha!==marker[1]||!/^(chatgpt|codex)\/v\d+\.\d+\.\d+\.\d+-[A-Za-z0-9._-]+$/.test(p.head.ref)||!Array.isArray(p.labels)||p.labels.filter(l=>l?.name==='mid-cd-successor').length!==1)fail('PR_EVENT');
+  if(p?.number!==i.number||p.state!=='open'||p.draft!==true||!own(p.head?.repo)||!own(p.base?.repo)||p.base.ref!=='main'||p.base.sha!==stableSha||p.head?.sha!==marker[1]||!/^(chatgpt|codex|claude)\/v\d+\.\d+\.\d+\.\d+-[A-Za-z0-9._-]+$/.test(p.head.ref)||!Array.isArray(p.labels)||p.labels.filter(l=>l?.name==='mid-cd-successor').length!==1)fail('PR_EVENT');
   candidate={pr:p.number,headSha:p.head.sha};
  }else fail('EVENT');
  // Only the protected default-branch workflow and Stable code execute.
@@ -77,7 +77,7 @@ export async function collectNativeRecheck({stableSha,version,expectedCandidate=
  if(selection.state!=='ORIGINAL_SUCCESS_OBSERVED')return selection;
  const result=await plan({stableSha,version,qualificationRunId:selection.qualificationRunId,get,readLog});
  const next=version.split('.').map(Number);next[3]++;const c=result?.candidate;
- if(!Number.isSafeInteger(next[3])||c?.version!==next.join('.')||c.headSha===stableSha||typeof c.branch!=='string'||!new RegExp('^(chatgpt|codex)/v'+next.join('\\.')+'-[A-Za-z0-9._-]+$').test(c.branch))fail('PLAN_CANDIDATE');
+ if(!Number.isSafeInteger(next[3])||c?.version!==next.join('.')||c.headSha===stableSha||typeof c.branch!=='string'||!new RegExp('^(chatgpt|codex|claude)/v'+next.join('\\.')+'-[A-Za-z0-9._-]+$').test(c.branch))fail('PLAN_CANDIDATE');
  const claim='refs/tags/mid-cd-claims/v'+c.version+'/'+createHash('sha256').update(JSON.stringify(['successor-ready',c.pr,c.version,stableSha,stableSha,c.headSha,0])).digest('hex');
  if(result?.state!=='SUCCESSOR_EMPTY_PASS_RECHECK_ELIGIBLE'||result.qualificationRunId!==selection.qualificationRunId||result.expectedAttempt!==1||!pos(result.jobId)||!pos(result.emptyPassJobId)||result.jobId===result.emptyPassJobId||!pos(result.candidate?.pr)||!sha(result.candidate?.headSha)||result.candidate.baseSha!==stableSha||result.claimRef!==claim||['readyAuthorized','writeAuthorized'].some(k=>k in result&&result[k]!==false)||['recheckAuthorized','mergeAuthorized','releaseAuthorized','reuseAuthorized'].some(k=>result[k]!==false))fail('PLAN');
  if(expectedCandidate&&(result.candidate.pr!==expectedCandidate.pr||result.candidate.headSha!==expectedCandidate.headSha))fail('EVENT_CANDIDATE_DRIFT');

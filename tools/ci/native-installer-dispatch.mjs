@@ -24,7 +24,7 @@ export async function observeNativeInstallerRun({get,id,eventSha,pause=async()=>
 }
 export async function dispatchNativeInstallerOnce({identity,branch,publisherRunId,publisherAttempt,get,post,acquire,verifyClaim,recordReceipt,pause=async()=>{}}){
  validateReleaseIdentity(identity);
- if(identity.transport.kind!=='git-tree-v2'||!Number.isSafeInteger(publisherRunId)||publisherRunId<1||!Number.isSafeInteger(publisherAttempt)||publisherAttempt<1||publisherAttempt>3||!/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/.test(branch??''))fail('CONTEXT');
+ if(identity.transport.kind!=='git-tree-v2'||!Number.isSafeInteger(publisherRunId)||publisherRunId<1||!Number.isSafeInteger(publisherAttempt)||publisherAttempt<1||publisherAttempt>3||!/^(chatgpt|codex|claude)\/[^/]+(?:\/[^/]+)*$/.test(branch??''))fail('CONTEXT');
  // Bind both immutable reservations to the actual predecessor version.
  const baseVersion=packageVersion(await get('contents/package.json?ref='+identity.baseSha));
  const scope={kind:'installer-dispatch',pr:identity.pr,version:baseVersion,epochSha:identity.workflowSha,baseSha:identity.baseSha,headSha:identity.mergeSha,round:0};

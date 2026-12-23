@@ -159,9 +159,9 @@ export function inspectPublishedChain(e){
  const {pr,sourceRun,sourceJobs,botRun,mergeCommit,packageCommit,packageFiles,installerRun,installerJobs,stableCommit,mainSha,stableSha}=e;
  sha(mainSha,'main');sha(stableSha,'Stable');sha(stableCommit?.sha,'Stable commit');
  if(mainSha!==stableSha||stableCommit.sha!==mainSha)fail('main and Stable diverged');
- if(!isObj(pr)||!positive(pr.number)||pr.state!=='closed'||pr.merged!==true||pr.draft!==false||pr.base!=='main'||!/^(chatgpt|codex)\/v\d+\.\d+\.\d+\.\d+-[a-z0-9._-]+$/.test(pr.head)||sha(pr.headSha,'PR HEAD')!==sourceRun?.head_sha||sha(pr.baseSha,'PR base')!==botRun?.head_sha||sha(pr.mergeSha,'PR merge')!==mergeCommit?.sha)fail('PR merge/head policy');
+ if(!isObj(pr)||!positive(pr.number)||pr.state!=='closed'||pr.merged!==true||pr.draft!==false||pr.base!=='main'||!/^(chatgpt|codex|claude)\/v\d+\.\d+\.\d+\.\d+-[a-z0-9._-]+$/.test(pr.head)||sha(pr.headSha,'PR HEAD')!==sourceRun?.head_sha||sha(pr.baseSha,'PR base')!==botRun?.head_sha||sha(pr.mergeSha,'PR merge')!==mergeCommit?.sha)fail('PR merge/head policy');
  // Bind the version to the original branch for BOTH evidence schemas; a relabel must not select legacy validation.
- if(!pr.head.startsWith('chatgpt/v'+e.version+'-')&&!pr.head.startsWith('codex/v'+e.version+'-'))fail('PR version mismatch');
+ if(!pr.head.startsWith('chatgpt/v'+e.version+'-')&&!pr.head.startsWith('codex/v'+e.version+'-')&&!pr.head.startsWith('claude/v'+e.version+'-'))fail('PR version mismatch');
  const source=checkRun(sourceRun,'MID-Agent-Quellstand prüfen','.github/workflows/chatgpt-pr-gate.yml','pull_request',pr.headSha);
  const requiredSource=current?[...sourceRequired,sourceDetection]:sourceRequired;
  const sourceMap=requiredJobs(sourceJobs,requiredSource,sourceRun,'Source');
