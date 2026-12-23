@@ -53,6 +53,16 @@ describe('station precipitation keeps one accumulation basis (#1045)',()=>{
   expect(result?.precipitation).toBeGreaterThan(60);
   expect(result?.precipitation).toBeLessThan(142.2);
  });
+ it.each([[5,0],[0,5]])('keeps the best gauge within 5 km (%s mm/10 min) although two farther ones report %s mm',async(near,far)=>{
+  const result=await analyse([station(1,{precipitation:near,precipitationMinutes:10}),station(2,{precipitation:far,precipitationMinutes:10}),station(3,{precipitation:far,precipitationMinutes:10})],280+near);
+  expect(result?.fieldSources?.precipitation?.map(source=>source.stationId)).toContain('s1');
+  expect(result?.precipitation).toBeGreaterThan(0);
+  expect(result?.precipitation).toBeLessThan(30);
+ });
+ it('still rejects an isolated amount when even the best gauge is farther than 5 km',async()=>{
+  const result=await analyse([station(2,{precipitation:5,precipitationMinutes:10}),station(3,{precipitation:0,precipitationMinutes:10}),station(4,{precipitation:0,precipitationMinutes:10})],290);
+  expect(result?.precipitation).toBe(0);
+ });
  it('treats a coding fault as missing, never as rain, zero or a clipped amount',async()=>{
   const fault={precipitation:990,precipitationMinutes:10};
   expect((await analyse([station(1,fault)],270))?.precipitation).toBeUndefined();

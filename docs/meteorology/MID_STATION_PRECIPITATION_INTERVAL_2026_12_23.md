@@ -24,14 +24,22 @@ Owner: #1045. Basis: v0.9.85.660, `ea935bea9c58f38ef71cbfcea525c4e9d21614a8`.
 
 **Regel.** Eine gemeinsame Grobfehlergrenze von 400 mm/h, wie beim Radar, gilt für jede Umrechnung von Stationsmengen. Darüber gilt der Wert als fehlend; er wird nicht gekappt. WMO-Nr. 8 nennt für Messgeräte einen Bereich bis 2000 mm/h, die Grenze ist also eine Plausibilitätsregel von MID und kein Messlimit.
 
-**Simulation, kein Prognosenachweis.** Künstliche Regenzellen, 3–5 Stationen in 2–20 km, 1 % Gerätefehler:
+**Beleg für die Grenze.** DWD-10-Minuten-Werte aller 1.385 Stationen, 21.06.2025–22.12.2026 (rund 108 Mio. Werte): 1.330 gültige Messungen ab 10 mm/10 min an 787 Stationen, Höchstwert 29,48 mm. Darüber gibt es nur drei Werte, alle 99,90 mm und damit Fehlwerte. Die Grenze (66,7 mm/10 min) trennt beide Gruppen.
 
-| Zellradius | Fälle | MAE alt → neu (mm/h) | Bias bei ≥30 mm/h alt → neu |
-|---|---|---|---|
-| 3 km | 12.000 | 2,95 → 3,04 | −50,1 → −49,2 |
-| 6 km | 12.000 | 8,82 → 8,88 | −39,9 → −33,7 |
-| 25 km | 6.000 | 21,07 → 11,84 | −21,3 → −7,4 |
+## Nächste Station wird nicht überstimmt
+**Regel.** Die Station mit dem höchsten Gewicht bleibt immer im Mittel, wenn sie höchstens 5 km entfernt ist, ob nass oder trocken. Bisher konnten zwei fernere trockene Stationen einen gemessenen Schauer auf 0 setzen. Alle anderen Stationen durchlaufen weiter den Medianfilter.
 
-Bei 25 km Radius lieferte die alte Fassung in 3.110 Fällen gar keinen Wert; ihr MAE bezieht sich nur auf die übrigen.
+**Verifikation.** Jede Station wurde weggelassen und aus bis zu zehn Nachbarn geschätzt, mit den Gewichten des App-Codes (Alter 10 min; 3.000 Vergleichsfälle, Abweichung unter 0,0001 mm/h). Gezählt sind Zeitpunkte, an denen Ziel oder Nachbar Regen maß. Vorab festgelegt: CSI bei 0,6, 6 und 30 mm/h nicht schlechter, MAE höchstens +1 %. Der Abstand wurde nur am Sommer 2025 aus 3/5/8/12/16 km gewählt (8 km: MAE +1,01 %, abgelehnt).
 
-**Bewusst nicht geändert.** Bei drei und mehr Stationen kann der Medianfilter die nächste Station weiter überstimmen (5 mm/10 min nah, zweimal 0 fern → 0). Sie immer zu behalten, senkte in der Simulation den verpassten Regen (3 km: 61,9 → 44,9 %), erhöhte aber Fehlalarme (10,1 → 15,8 %) und MAE. Das braucht echte 10-Minuten-Messungen.
+| Unabhängiger Test, alle Stationen | Fälle | MAE mm/h | CSI 0,6 | CSI 6 | CSI 30 | CSI 60 |
+|---|---|---|---|---|---|---|
+| Mai–Sep 2026, nur Grenze | 3.569.818 | 0,5649 | 0,424 | 0,108 | 0,016 | 0,002 |
+| Mai–Sep 2026, mit 5-km-Regel | 3.569.818 | 0,5643 | 0,428 | 0,125 | 0,034 | 0,012 |
+| Nov 2025–Apr 2026, nur Grenze | 6.000.402 | 0,2456 | 0,481 | 0,100 | – | – |
+| Nov 2025–Apr 2026, mit 5-km-Regel | 6.000.402 | 0,2455 | 0,481 | 0,109 | – | – |
+
+Tagesblock-Bootstrap Sommer 2026 (153 Tage, 95 %): CSI 6 mm/h +0,014 bis +0,019; CSI 30 mm/h +0,013 bis +0,023; MAE −0,22 bis +0,00 %. Im Winter gab es nur 45 Fälle ab 30 mm/h, dort ist keine Aussage möglich.
+
+**Grenzen.** Geprüft ist die räumliche Schätzung der aktuellen Regenrate in Deutschland, nicht die Vorhersage. Kurze Schauer bleiben schwer erfassbar: Ab 30 mm/h am Ziel zeigt die Schätzung in 44 % der Fälle weiter praktisch keinen Regen (vorher 47 %). Radar behält Vorrang. Die Werte 2026 haben die abschließende DWD-Prüfung noch nicht durchlaufen.
+
+Datenbasis: Deutscher Wetterdienst, `climate/10_minutes/precipitation/recent`, Abruf 23.12.2026.
