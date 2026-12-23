@@ -1,5 +1,7 @@
 # MID RUC Data 1.4 – P3 EPS20 quantile research candidate (v0.9.85.400 Draft)
 
+> Historischer Stand. Der Kandidat ist in die Produktionsfunktion `tools/ruc/eps_quantiles.py` überführt, siehe [MID_RUC_EPS_QUANTILES_2026_12_24.md](MID_RUC_EPS_QUANTILES_2026_12_24.md).
+
 **Live verified source base:** `MeteoMartini/MID` main=mid-stable v0.9.85.400 SHA `a6c644fef9762ffad1f4f48a8ddfdf77d4fe2fe7`; installer #41311115993 completed/success, 5 active branch Rulesets and >=1,059 baseline regression entries. The historical .399 candidate source was first checked against the original ZIP's SHA-256 file manifest; all five inventoried sources were byte-identical. This is NOT a new MID build or production release. Parallel PR #578 native D2 and Draft #577 observer archive remain untouched. The file names of this self-contained research candidate carry no production gate authority.
 
 ## Actual operational evidence
