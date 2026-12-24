@@ -12,6 +12,7 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 const REPO='MeteoMartini/MID';
 const workerIncidents=[
+ {"pr":1344,"base":"44a779e28f163aeecdc3f933c6b8705ec745c90e","stable":"1022008a19ea9e1516514a88d65f201a7bb6ed82","version":"0.9.85.666","baseVersion":"0.9.85.665","publisher":51539714927,"installer":51540096024,"source":51535495488,"branch":"claude/v0.9.85.666-css-checkpoint-recovery","workflow":"7ec802f28732a0d671b69469e630298d681f1d83","fileCount":12},
  {"pr":1332,"base":"9ede7c75db14485899e09359d9807bc83b1724df","stable":"9e02cb6f74470f80bc0ccf36eaba5f1f4a1dd4dd","version":"0.9.85.663","baseVersion":"0.9.85.662","publisher":51432602715,"installer":51432842116,"source":51428199113,"branch":"claude/v0.9.85.663-installer-run-status-recovery","workflow":"7ec802f28732a0d671b69469e630298d681f1d83","fileCount":10},
  // .662 never started an Installer: installer stays null and the original Source gate is the typed predecessor.
  {"pr":1323,"base":"c9742032fe8ef5dec80fa10d2db574eb0494802f","stable":"1a8f81887b015f5d399fc46e2cc618f71b98bbc4","version":"0.9.85.662","baseVersion":"0.9.85.661","publisher":51356698382,"publisherConclusion":"failure","installer":null,"predecessor":51353336133,"source":51353336133,"branch":"claude/v0.9.85.662-installer-dispatch-recovery","workflow":"7ec802f28732a0d671b69469e630298d681f1d83","fileCount":12},
@@ -117,7 +118,7 @@ function browserRecoveryRead(api,m,incident,synthetic){
 }
 function pins(m){
  const record=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url),'utf8'));
- return m.pr===1332?record.runStatus663:m.pr===1323?record.dispatchHold662:m.pr===1308?record.mapBudget656:m.pr===1286?record.inventory649:m.pr===1258?record.inventory634:m.pr===1231?record.inventory623:m.pr===1223?record.targetCapture622:signerQualificationScope(m)?record.signerPredeploy:m.pr===1207?record.browserPredeploy:m.pr===1198?record.independentPages:m.pr===1196?record.independent:record;
+ return m.pr===1344?record.cssCheckpoint666:m.pr===1332?record.runStatus663:m.pr===1323?record.dispatchHold662:m.pr===1308?record.mapBudget656:m.pr===1286?record.inventory649:m.pr===1258?record.inventory634:m.pr===1231?record.inventory623:m.pr===1223?record.targetCapture622:signerQualificationScope(m)?record.signerPredeploy:m.pr===1207?record.browserPredeploy:m.pr===1198?record.independentPages:m.pr===1196?record.independent:record;
 }
 // Preserve the runner's existing HTTPS transport, never production identity,
 // credentials, Git injection or certificate-verification bypass settings.
@@ -264,8 +265,17 @@ export function verifyRunStatus663Log(log){
  if(typeof log!=='string'||Buffer.byteLength(log)>4*1024*1024||log.split(/\r?\n/).filter(l=>l===line).length!==1)fail('RUN_STATUS_LOG');
  return {originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false};
 }
+export function verifyCssCheckpoint666Log(log){
+ const line='2026-12-24T08:06:23.7624939Z 1 von 275 Regressionstests fehlgeschlagen: test-favorites-profile-0985242.mjs';
+ if(typeof log!=='string'||Buffer.byteLength(log)>4*1024*1024||log.split(/\r?\n/).filter(l=>l===line).length!==1)fail('CSS_CHECKPOINT_LOG');
+ return {originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false};
+}
 export async function nativeRecoveryPlan(api,m,host,pr,synthetic,{load=candidate,pinned=pins(m),collect=collectOwnerPremergeABAdmission,signerExpected}={}){
  const incident=workerContext(m);if(!incident)fail('CONTEXT');
+ if(incident.pr===1344){
+  if(typeof api.readBotLog!=='function')fail('CSS_CHECKPOINT_LOG');
+  verifyCssCheckpoint666Log(await api.readBotLog(159287528631));
+ }
  if(incident.pr===1332){
   if(typeof api.readBotLog!=='function')fail('RUN_STATUS_LOG');
   verifyRunStatus663Log(await api.readBotLog(158931218784));
