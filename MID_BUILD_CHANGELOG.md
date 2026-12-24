@@ -1,3 +1,12 @@
+## MID v0.9.85.666 · 2026-12-24 · Mehr ICON-Karten: Wind, Böen, Wolken und Schnee
+
+- Zusammengeführt aus #1330 und #1339 (#446, #724). Jeder Kartenpunkt bekommt den Wert der nächsten DWD-Originalzelle; fehlende Zellen bleiben leer, eine fehlende Schneefallgrenze wird nie 0 m.
+- Builder und Veröffentlichungsprüfung nutzen eine gemeinsame Dateiliste. Bei Speichermangel entfallen die neuen Karten zuerst.
+- Prüflauf mit DWD-Originaldateien 51531495232 bestanden.
+- Wirkt in MID-Data erst nach einem neuen Wissenschafts-Pin mit Zulassung. Geschätzt rund 59 MB mehr Daten je Lauf; alle neuen Bodenkarten sind auf 7 Minuten begrenzt.
+- Grenzen: Gletscher führt das Modell mit festen 40 m. Keine Neuschneesumme, keine Lawinen- oder amtliche Warnaussage. Safari und echte Geräte nicht geprüft.
+- Gegenrelease #1344: Installer 51540096024 baute und signierte erfolgreich, ein einziger Browsertest verlor Stylesheet-Belege beim Neuladen. Die Sicherung ist jetzt lückenlos; die Anforderungen an die Belege sind unverändert.
+
 ## MID v0.9.85.665 · 2026-12-24 · Starkregen an Messstationen wird erkannt
 
 - Teilpaket aus #1045 (#1327): Die Schranke von 60 mm/h galt für den hochgerechneten Stundenwert und verwarf schon 10,4 mm in 10 Minuten. Neu ist eine gemeinsame Grobfehlergrenze von 400 mm/h; darüber gilt der Wert als fehlend und wird nicht gekappt.

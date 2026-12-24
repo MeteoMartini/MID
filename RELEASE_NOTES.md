@@ -1,3 +1,10 @@
+# MID v0.9.85.666
+
+- ICON-EU und ICON Global erhalten Karten für Böen, Gesamtbewölkung, „Winter & Berge“ und „Sommer & Gewitter“, dazu Wind (ICON-EU) und Stundenniederschlag (ICON Global).
+- Neu sind Schneehöhe für ICON-D2, ICON-EU und ICON Global sowie die Schneefallgrenze für ICON-D2 und ICON-EU.
+- Die neuen Karten erscheinen, sobald die Datenversorgung sie bereitstellt.
+- Die Darstellung „Auto“ zeigt Flächen, wenn eine Karte keine Linien hat; bisher blieb sie dann leer.
+
 # MID v0.9.85.665
 
 - Sehr starker Regen an einer nahen Messstation wird nicht mehr als Messfehler verworfen.
