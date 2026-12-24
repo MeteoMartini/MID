@@ -42,6 +42,7 @@ const stubs=`
 const fetchWorkerJson=async()=>({}); const workerBaseCandidates=()=>[]; const formatDecimal=(v)=>String(v);
 const formatDwdWarningDetailWithDirection=()=>''; const formatDwdWarningValue=()=>''; const summarizeDwdWarnings=()=>[];
 const loadOperaRaster=async()=>null; const analyseOperaRasterNowcast=()=>null;
+function freezingPrecipitationSamples(){return[]} // Mock ohne Glatteisfälle; eigene Prüfung: freezing-precipitation-day-symbol.test.ts
 function precipitationParts(h){const c=Math.round(Number(h.code)||0),p=Math.max(0,Number(h.precipitation)||0),r=Math.max(0,Number(h.rain)||0),s=Math.max(0,Number(h.showers)||0),sn=Math.max(0,Number(h.snowfall)||0);if(c>=95)return{type:'thunderstorm',displayCode:c,weatherLabel:'Gewitter'};if((c>=80&&c<=86)||s>=.02)return{type:'showers',displayCode:c>=80?c:81,weatherLabel:'Regenschauer'};if((c>=71&&c<=77)||sn>=.02)return{type:'snow',displayCode:c>=71?c:73,weatherLabel:'Schnee'};if(c>=51&&c<=57)return{type:'drizzle',displayCode:c,weatherLabel:'Sprühregen'};if((c>=61&&c<=69)||r>=.02||p>=.02)return{type:'rain',displayCode:c>=61?c:61,weatherLabel:'Regen'};return{type:'none',displayCode:c,weatherLabel:'Trocken'};}
 const naturalPossibleEventText=(event,timing)=>{const text=(timing?timing+' ':'')+event+' möglich';return text.charAt(0).toUpperCase()+text.slice(1)};
 const naturalPossibleEventFallback=(event,timing)=>{const text=timing?timing+' '+event:event+' möglich';return text.charAt(0).toUpperCase()+text.slice(1)};

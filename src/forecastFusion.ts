@@ -906,7 +906,7 @@ export function applyOperationalNowcastHours(hours:Hour[],radar:RadarNowcast|nul
 function dailyWeatherCodeFromHours(hours:Hour[]){
  const wet=hours.filter(hour=>precipitationWeatherCode(hour.code)&&(hour.precipitation>=.01||hour.rain>=.01||hour.showers>=.01||hour.snowfall>=.01));
  if(wet.length){
-  const severity=(code:number)=>[99,96,97,95,86,85,82,84,81,83,80,75,73,71,69,68,67,66,65,63,61,57,56,55,53,51].indexOf(Math.round(code));
+  const severity=(code:number)=>[99,96,97,95,67,66,57,56,86,85,82,84,81,83,80,75,73,71,69,68,65,63,61,55,53,51].indexOf(Math.round(code));
   return[...wet].sort((a,b)=>{const sa=severity(a.code),sb=severity(b.code);if(sa!==sb)return(sa<0?999:sa)-(sb<0?999:sb);return(b.probability+b.precipitation*8)-(a.probability+a.precipitation*8)})[0].code;
  }
  const daylight=hours.filter(hour=>hour.isDay),sample=daylight.length?daylight:hours,clouds=sample.filter(hour=>hour.cloud!==null&&hour.cloud!==undefined&&String(hour.cloud).trim()!=='').map(hour=>Number(hour.cloud)).filter(Number.isFinite),meanCloud=clouds.length?clouds.reduce((sum,value)=>sum+value,0)/clouds.length:Number.NaN;
@@ -948,7 +948,9 @@ export function reconcileForecastDaysWithHours(days:Day[],hours:Hour[]){
   const daylightSeconds=day.sunshineDurationMeta?.daylightSeconds??daylightSecondsFromLocalTimes(day.sunrise,day.sunset);
   const sunshineDurationMeta=canonicalSunshineDaySeconds({hourValues:relevant.map(hour=>hour.sunshineDuration),dailyValue:reference,daylightSeconds,minimumExpectedHours:completeCoverage?relevant.length:26});
   const sunshineDuration=sunshineDurationMeta.valueSeconds;
-  const signal=completeCoverage?reconcileForecastPrecipitation({precipitation,rain,showers,snowfall,probability,probabilityUnavailable:!probabilityAvailable,code,leadHours:(localForecastDayReferenceEpoch(relevant)-now)/3600000}):null;
+  // Die Stunden sind bereits geprüft; ohne deren Bewölkung verwürfe die Tagesprüfung kleine Glatteismengen.
+  const freezingCloud=[56,57,66,67].includes(code)?Math.max(...relevant.filter(hour=>hour.code===code).map(hour=>Number(hour.cloud)||0)):undefined;
+  const signal=completeCoverage?reconcileForecastPrecipitation({precipitation,rain,showers,snowfall,probability,probabilityUnavailable:!probabilityAvailable,code,cloud:freezingCloud,leadHours:(localForecastDayReferenceEpoch(relevant)-now)/3600000}):null;
   const finalPrecipitation=signal?.precipitation??precipitation,finalRain=rain===undefined?undefined:signal?.rain??rain,finalShowers=showers===undefined?undefined:signal?.showers??showers,finalSnowfall=snowfall===undefined?undefined:signal?.snowfall??snowfall,finalProbability=probabilityAvailable?signal?.probability??probability:probability,finalCode=signal?.code??code;
   const source=completeCoverage?relevant.find(hour=>hour.weatherSourceId):undefined;
   const sameOptionalAmount=(left:number|undefined,right:number|undefined)=>left===right||left!==undefined&&right!==undefined&&Number.isFinite(left)&&Number.isFinite(right)&&Math.abs(left-right)<.01;

@@ -14,7 +14,7 @@ import {formatDisplayDateTime} from './timeDisplay';
 import {DWD_WIND_THRESHOLDS_KMH,circularMeanDirection,isWarningDirection,formatDwdWarningDetailWithDirection,formatDwdWarningValue,summarizeDwdWarnings,warningLeadLabel,warningCurrentStartIndex,type DwdWarningKind,type DwdWarningLevel,type DwdWarningSignal} from './dwdWarnings';
 import {loadOperaRaster} from './CompositeData';
 import {analyseOperaRasterNowcast} from './OperaRasterSource';
-import {precipitationParts,reconcileForecastPrecipitation} from './precipitation';
+import {freezingPrecipitationSamples,precipitationParts,reconcileForecastPrecipitation} from './precipitation';
 import type {AirQualityStationMeta} from './airQuality';
 import {AIR_QUALITY_SOURCE_SCHEMA,airQualityObservationEvidence,type AirQualityObservationEvidence} from './airQualitySourceEvidence';
 import {naturalPossibleEventFallback,naturalPossibleEventText} from './forecastWording';
@@ -1514,8 +1514,15 @@ export function dayWeatherCharacter(day:Day,hours:Hour[]):DayWeatherCharacter{
  else if(heavyCloudShare>=.65||overcastShare>=.35)sunshineForLabel=Math.min(sunshineForLabel,.18);
  else if(heavyCloudShare>=.45)sunshineForLabel=Math.min(sunshineForLabel,.27);
  const sky=skyFromCloud(effectiveCloud,sunshineForLabel),skyLabel=skyTrend(relevant,sky.label),skyCode=representativeSkyCode(skyLabel,sky.code),candidate=representativePrecipCode(relevant),assessment=precipitationPeriodAssessment(relevant);
- if(!candidate||assessment.family==='none')return{...sky,code:skyCode,label:fitDayLabel(skyLabel,compactSkyFallback(sky.label)),secondary:'',cloudOktas:cloudOktas(effectiveCloud),precipitationDominant:false};
- const severe=assessment.severe,dominant=assessment.dominant,eventFamily=assessment.family,eventCode=candidate.family===eventFamily?candidate.code:(eventFamily==='showers'?81:eventFamily==='thunder'?95:eventFamily==='snow'?73:eventFamily==='drizzle'?53:63),eventLabel=label(eventCode),event=shortEvent(eventFamily,eventLabel),timing=assessment.timing||eventTiming(relevant,eventFamily);
+ const freezing=assessment.severe&&assessment.dominant?[]:freezingPrecipitationSamples(relevant);
+ if(!freezing.length&&(!candidate||assessment.family==='none'))return{...sky,code:skyCode,label:fitDayLabel(skyLabel,compactSkyFallback(sky.label)),secondary:'',cloudOktas:cloudOktas(effectiveCloud),precipitationDominant:false};
+ const severe=assessment.severe,dominant=assessment.dominant,eventFamily=assessment.family,eventCode=candidate?.family===eventFamily?candidate.code:(eventFamily==='showers'?81:eventFamily==='thunder'?95:eventFamily==='snow'?73:eventFamily==='drizzle'?53:63),eventLabel=label(eventCode),event=shortEvent(eventFamily,eventLabel),timing=assessment.timing||eventTiming(relevant,eventFamily);
+ if(freezing.length){
+  // Glatteis bleibt auch bei kurzer Dauer und kleiner Menge im Symbol; der übrige Tag steht in der zweiten Zeile.
+  const code=freezing[0].part.displayCode,icy=shortEvent('rain',label(code)),icyHours=freezing.map(({sample})=>sample),icyTiming=eventTiming(icyHours,plausiblePrecipFamily(freezing[0].sample)),rest=dominant&&!event.startsWith('Gefrierend')?`sonst ${event}`:dominant?'':skyLabel;
+  return{code,label:fitDayLabel(`${icy} ${icyTiming}`,icy),secondary:fitDaySecondary(rest,''),cloudOktas:cloudOktas(effectiveCloud),precipitationDominant:true};
+ }
+ if(!candidate)return{...sky,code:skyCode,label:fitDayLabel(skyLabel,compactSkyFallback(sky.label)),secondary:'',cloudOktas:cloudOktas(effectiveCloud),precipitationDominant:false};
  if(!dominant){
   const secondary=assessment.maxProbability>=25&&assessment.possibleDurationHours>0?possibleEventText(event,timing):'';
   return{...sky,code:skyCode,label:fitDayLabel(skyLabel,compactSkyFallback(sky.label)),secondary,cloudOktas:cloudOktas(effectiveCloud),precipitationDominant:false};
