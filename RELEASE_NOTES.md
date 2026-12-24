@@ -1,3 +1,9 @@
+# MID v0.9.85.675
+
+- Temperatur, Taupunkt und Luftfeuchte folgen genauer den Messungen in der Nähe.
+- Die Korrektur wirkt bei Taupunkt, Feuchte, Wind und Luftdruck jetzt abklingend bis zu zwölf Stunden in die Vorhersage.
+- Der Taupunkt liegt nie mehr über der Temperatur.
+
 # MID v0.9.85.674
 
 - MID prüft amtliche Warnungen jetzt alle fünf Minuten, solange die App sichtbar geöffnet ist.
