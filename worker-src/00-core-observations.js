@@ -1663,7 +1663,7 @@ function embeddedCap(block){
  const decoded=decodeXml(block);const start=decoded.search(/<(?:\w+:)?alert\b/i);if(start<0)return'';return decoded.slice(start);
 }
 async function fetchText(url,headers={}){const r=await fetch(url,{headers:{'User-Agent':`MID-weather-dashboard/${WORKER_VERSION} (+https://github.com/MeteoMartini/MID)`,...headers},redirect:'follow'});if(!r.ok)throw new Error(`${url} HTTP ${r.status}`);return r.text()}
-async function fetchJson(url,headers={}){const r=await fetch(url,{headers:{'User-Agent':`MID-weather-dashboard/${WORKER_VERSION} (+https://github.com/MeteoMartini/MID)`,'Accept':'application/json',...headers},redirect:'follow'});if(!r.ok)throw new Error(`${url} HTTP ${r.status}`);return r.json()}
+async function fetchJson(url,headers={},signal){const r=await fetch(url,{signal,headers:{'User-Agent':`MID-weather-dashboard/${WORKER_VERSION} (+https://github.com/MeteoMartini/MID)`,'Accept':'application/json',...headers},redirect:'follow'});if(!r.ok)throw new Error(`${url} HTTP ${r.status}`);return r.json()}
 function meteoalarmVisCountryCode(countryCode){return String(countryCode||'').toUpperCase()==='GB'?'UK':String(countryCode||'').toUpperCase()}
 // Public MeteoAlarm map geometry, MVT 2.x. Bboxes only prefilter; they are
 // never polygon evidence. Decode only the bounded fields needed by this path.
@@ -1761,12 +1761,21 @@ function dwdFeatureAlert(feature){
  const headline=String(featureProp(p,'HEADLINE','EVENT')||'Amtliche Wetterwarnung'),severity=String(featureProp(p,'SEVERITY')||''),probability=warningProbabilityValue(featureProp(p,'PROBABILITY','PROBABILITY_VALUE','PROBABILITYVALUE','LIKELIHOOD'));
  return{preliminary:/vorabinformation|vorwarnung|preliminary/i.test(headline),id:String(featureProp(p,'IDENTIFIER')||feature?.id||headline),headline,description:cleanText(String(featureProp(p,'DESCRIPTION')||'Für diese amtliche Warnung liegt kein zusätzlicher Meldungstext vor.')),instruction:cleanText(String(featureProp(p,'INSTRUCTION')||''))||undefined,level:awarenessLevel('',severity,dwdColorLevel(featureProp(p,'EC_AREA_COLOR'))||featureProp(p,'WARNLEVEL','WARNING_LEVEL','LEVEL')),severity:severity||undefined,event:String(featureProp(p,'EVENT')||'')||undefined,source:String(featureProp(p,'SENDERNAME','CONTACT')||'Deutscher Wetterdienst (DWD)'),area:String(featureProp(p,'NAME','AREADESC')||'')||undefined,effective:safeDate(featureProp(p,'EFFECTIVE','SENT')),onset:safeDate(featureProp(p,'ONSET')),expires,url:String(featureProp(p,'WEB')||'https://www.dwd.de/warnungen'),probability};
 }
-async function dwdWfsFrom(base,lat,lon){
+async function dwdWfsFrom(base,lat,lon,signal){
  const delta=.025,u=new URL(base);u.searchParams.set('service','WFS');u.searchParams.set('version','2.0.0');u.searchParams.set('request','GetFeature');u.searchParams.set('typeName','dwd:Warnungen_Gemeinden');u.searchParams.set('outputFormat','application/json');u.searchParams.set('CRS','CRS:84');u.searchParams.set('srsName','CRS:84');u.searchParams.set('bbox',`${(lon-delta).toFixed(5)},${(lat-delta).toFixed(5)},${(lon+delta).toFixed(5)},${(lat+delta).toFixed(5)},CRS:84`);
- const data=await fetchJson(u.toString()),features=Array.isArray(data?.features)?data.features:[];
+ const data=await fetchJson(u.toString(),{},signal);if(!Array.isArray(data?.features))throw new Error('DWD-WFS ohne Warnliste');const features=data.features;
  const exact=features.filter(f=>pointInGeometry(lat,lon,f.geometry));return dedupeAlerts((exact.length?exact:features.filter(f=>{const b=f?.bbox;return Array.isArray(b)&&b.length>=4&&lon>=Number(b[0])&&lon<=Number(b[2])&&lat>=Number(b[1])&&lat<=Number(b[3])})).map(dwdFeatureAlert).filter(Boolean));
 }
-async function dwdWfsAlerts(lat,lon){let lastError;for(const base of[DWD_WFS_PRIMARY,DWD_WFS_BACKUP]){try{return{alerts:await dwdWfsFrom(base,lat,lon),endpoint:base}}catch(e){lastError=e}}throw lastError||new Error('DWD-WFS nicht erreichbar')}
+// Both DWD servers publish the same warnings. A slow primary must not use up the app's 12 s limit:
+// the second server is asked after 1.5 s (or at once after an error) and the first valid answer wins.
+async function dwdWfsAlerts(lat,lon){
+ const controllers=[],hedge=new AbortController(),deadline=setTimeout(()=>controllers.forEach(c=>c.abort()),8000);
+ const ask=async base=>{const controller=new AbortController();controllers.push(controller);return{alerts:await dwdWfsFrom(base,lat,lon,controller.signal),endpoint:base}};
+ const primary=ask(DWD_WFS_PRIMARY),wait=new Promise(resolve=>{const timer=setTimeout(resolve,1500);hedge.signal.addEventListener('abort',()=>{clearTimeout(timer);resolve()})});
+ let answered=false;primary.then(()=>{answered=true;hedge.abort()},()=>hedge.abort());
+ try{return await Promise.any([primary,wait.then(()=>{if(answered)throw new Error('nicht benötigt');return ask(DWD_WFS_BACKUP)})])}
+ finally{clearTimeout(deadline);hedge.abort();controllers.forEach(c=>c.abort())}
+}
 function entryScore(item,name,region,district){const text=normalize(cleanText(item)),terms=termsFor(name,district,region);let score=0;for(const t of terms){if(text.includes(t))score+=t===normalize(name)?12:5}if(tagValues(item,'polygon').length||tagValues(item,'circle').length)score+=20;const updated=safeDate(tagValue(item,'updated')||tagValue(item,'published')||tagValue(item,'sent'));if(updated)score+=Math.max(0,5-(Date.now()-new Date(updated).getTime())/86400000);return score}
 async function capFeedAlerts(feedUrl,source,lat,lon,name,region,district,language='de',maxDocuments=24,officialAreaNames){
  const xml=await fetchText(feedUrl),rawItems=blocks(xml,'entry').length?blocks(xml,'entry'):blocks(xml,'item'),items=rawItems.map((item,index)=>({item,index,score:entryScore(item,name,region,district),link:capLink(item,feedUrl),embedded:embeddedCap(item)})).sort((a,b)=>b.score-a.score||a.index-b.index),alerts=[],candidates=[];
