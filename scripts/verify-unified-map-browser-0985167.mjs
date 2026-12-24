@@ -805,6 +805,50 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
    perfRows.push({width,theme,design,caseKind:profileMemory?'isolated-memory-cycles':'functional-matrix',memoryProfile,readyMs:readyMs===null?null:Math.round(readyMs*100)/100,...summarizePhases(perfPhases)});
   }cases++;console.log(`Map case ${cases}: ${width}px ${theme} ${design} passed · ${((performance.now()-caseStarted)/1000).toFixed(1)} s`);await context.close();
 }
+/** #889: a visited map far away gives its WebGL renderer back while another is in use. */
+async function verifyMapGpuLifecycle(){
+ for(const real of [false,true])for(const [width,height] of [[390,844],[1024,768]]){
+  const context=await browser.newContext({viewport:{width,height}});
+  try{
+   const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
+   await page.addInitScript(()=>{
+    const contexts=new Set(),original=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...rest){const value=original.call(this,type,...rest);if(value&&/^webgl/.test(type))contexts.add(value);return value};
+    window.__qaLiveGl=()=>[...contexts].filter(gl=>!gl.isContextLost()&&gl.canvas.isConnected).map(gl=>gl.drawingBufferWidth*gl.drawingBufferHeight);
+   });
+   await page.route('**/__qa-image-good.png',route=>route.fulfill({body:png,contentType:'image/png'}));
+   await page.route('**/__qa-worker?**',route=>route.fulfill({json:{error:'No external source in lifecycle fixture'}}));
+   await page.route('**/ruc/**',route=>route.fulfill({status:404,body:'No catalogue in lifecycle fixture'}));
+   await page.goto(base+'/__map-qa?map-lifecycle-probe'+(real?'&real':''));
+   const canvases=name=>page.locator(`[data-qa-map="${name}"] canvas.maplibregl-canvas`).count();
+   const until=async(name,count)=>{for(let i=0;i<120&&await canvases(name)!==count;i++)await page.waitForTimeout(100);assert.equal(await canvases(name),count,`${name}: ${count} map renderer(s) at ${width}px, real=${real}`)};
+   await until('compact',1);await until('large',1);
+   // The distant second map starts, then rests while only the first is in use.
+   await until('large',0);assert.equal((await page.evaluate(()=>window.__qaLiveGl())).length,1,'Exactly one live WebGL context');
+   const events=async()=>JSON.parse(await page.getByTestId('qa-lifecycle-events').textContent());
+   if(!real){
+    await page.waitForFunction(()=>document.querySelector('[data-testid="qa-lifecycle-events"]').textContent.includes('painted'));
+    await page.evaluate(()=>window.__qaMap.jumpTo({center:[9.5,51.5],zoom:8.25}));
+   }
+   await page.locator('[data-qa-map="large"]').scrollIntoViewIfNeeded();await until('large',1);await until('compact',0);
+   assert.equal((await page.evaluate(()=>window.__qaLiveGl())).length,1,'Still one live WebGL context after changing maps');
+   const paints=real?0:(await events()).filter(event=>event==='painted').length;
+   await page.evaluate(()=>scrollTo(0,0));await until('compact',1);
+   if(!real){
+    await page.waitForFunction(count=>JSON.parse(document.querySelector('[data-testid="qa-lifecycle-events"]').textContent).filter(event=>event==='painted').length>count,paints,{timeout:15000});
+    const camera=await page.evaluate(()=>({...window.__qaMap.getCenter(),zoom:window.__qaMap.getZoom()}));
+    assert.ok(Math.abs(camera.lng-9.5)<1e-6&&Math.abs(camera.lat-51.5)<1e-6&&Math.abs(camera.zoom-8.25)<1e-6,'The chosen map section survives: '+JSON.stringify(camera));
+    // Keyboard focus inside the map keeps it, wherever the page is scrolled.
+    await page.locator('[data-qa-map="compact"] canvas.maplibregl-canvas').focus();
+    await page.locator('[data-qa-map="large"]').scrollIntoViewIfNeeded();await until('large',1);await page.waitForTimeout(6500);
+    assert.equal(await canvases('compact'),1,'A focused map is never released');
+   }
+   assert.equal(await page.getByText('Interaktive Karte nicht verfügbar').count(),0,'A resting map is not reported as failed');
+   assert.deepEqual(errors,[]);
+   console.log(`Map GPU lifecycle ${width}px ${real?'production panels':'renderer pair'}: two mounted maps, one live WebGL context, restart passed`);
+  }finally{await context.close()}
+ }
+}
 async function verifyImageDecodeDeadline(){
  const context=await browser.newContext({viewport:{width:390,height:844}});
  try{
@@ -1251,7 +1295,7 @@ async function verifyCanonicalTimelineSelection(){
 }
 const focusedCases=process.env.GITHUB_ACTIONS!=='true'&&process.env.MID_MAP_QA_FOCUSED==='1'?[320,390,430,1024,1440].flatMap(width=>['light','dark'].map(theme=>({width,theme,design:'next'}))):null;
 const assignedCases=seasonalDraftPilot?seasonalDraftKeys.map(key=>seasonalDraftAllowed.get(key)):focusedCases??mapBrowserCases(process.env.MID_MAP_QA_SHARD);
-try{await verifySurroundingsOperaCleanup(browser,base);await verifyImageDecodeDeadline();await verifyCanonicalTimelineSelection();await verifyHomeEndControlledSeek();await verifyCloudFrameCallbacks();for(const {width,theme} of mapBrowserSurroundingsCases(assignedCases))await verifySurroundings(width,theme);for(const width of [...new Set(assignedCases.map(row=>row.width))]){const variants=assignedCases.filter(row=>row.width===width),concurrency=mapBrowserCaseConcurrency(width);/* Bound synthetic MapLibre software-GPU contention; all cases and all assertions remain mandatory. */for(let offset=0;offset<variants.length;offset+=concurrency){await freshBrowserBatch();const results=await Promise.allSettled(variants.slice(offset,offset+concurrency).map(({theme,design})=>verifyCase(width,theme,design)));for(const result of results)if(result.status==='rejected')throw result.reason;}}assert.equal(cases,assignedCases.length,'Complete assigned viewport/theme/design coverage');if(perfEnabled&&mapBrowserMemoryProbe(process.env.MID_MAP_QA_SHARD)){await freshBrowserBatch();await verifyCase(390,'light','next',true);}if(perfRows.length){
+try{await verifySurroundingsOperaCleanup(browser,base);await verifyImageDecodeDeadline();await verifyMapGpuLifecycle();await verifyCanonicalTimelineSelection();await verifyHomeEndControlledSeek();await verifyCloudFrameCallbacks();for(const {width,theme} of mapBrowserSurroundingsCases(assignedCases))await verifySurroundings(width,theme);for(const width of [...new Set(assignedCases.map(row=>row.width))]){const variants=assignedCases.filter(row=>row.width===width),concurrency=mapBrowserCaseConcurrency(width);/* Bound synthetic MapLibre software-GPU contention; all cases and all assertions remain mandatory. */for(let offset=0;offset<variants.length;offset+=concurrency){await freshBrowserBatch();const results=await Promise.allSettled(variants.slice(offset,offset+concurrency).map(({theme,design})=>verifyCase(width,theme,design)));for(const result of results)if(result.status==='rejected')throw result.reason;}}assert.equal(cases,assignedCases.length,'Complete assigned viewport/theme/design coverage');if(perfEnabled&&mapBrowserMemoryProbe(process.env.MID_MAP_QA_SHARD)){await freshBrowserBatch();await verifyCase(390,'light','next',true);}if(perfRows.length){
  const rows=perfRows.sort((a,b)=>a.width-b.width||a.theme.localeCompare(b.theme)||a.design.localeCompare(b.design));
  const report={schema:'mid.map.runtime.fixture.v2',version:JSON.parse(readFileSync(new URL('../package.json',import.meta.url))).version,commit:process.env.GITHUB_SHA||null,shard:process.env.MID_MAP_QA_SHARD||'all',kind:'synthetic-Vite-MapLibre-fixture-not-user-CWV',cases:rows};
  const serialized=JSON.stringify(report),safeShard=String(report.shard).replace(/[^A-Za-z0-9_-]/g,'_');
