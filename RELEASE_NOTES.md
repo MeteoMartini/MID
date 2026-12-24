@@ -1,3 +1,9 @@
+# MID v0.9.85.668
+
+- Die Ortsleiste verdeckt die Zeithorizonte „Ab jetzt“, 7, 14 und 46 Tage sowie Saison nicht mehr. Ort und Zeithorizonte stehen jetzt in einer gemeinsamen Leiste.
+- Suche und Knöpfe im Kopfbereich erscheinen auch im Handy-Browser ohne installierte App.
+- Das Flug-Streckenbriefing gibt keine Entwarnung mehr, wenn amtliche Quellen nicht geantwortet haben. Es nennt die nicht geprüften Punkte und die fehlenden Quellen.
+
 # MID v0.9.85.667
 
 - Updates bleiben seltener hängen: Scheitert eine Prüfung ohne belegten Fehler im Quellstand, wird sie einmal vollständig wiederholt.
