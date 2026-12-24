@@ -51,7 +51,7 @@ for(const token of [
 for(const token of [
  'dashboardModuleSettings.order.map(id=>{const plannerHub=',
  "if(id==='event-planner'||id==='travel-planner')",
- 'const module=renderDashboardModule(id),horizonNavigation=',
+ 'const module=renderDashboardModule(id);return module||plannerHub',
  "case'short-term':return <ShortTermForecast",
  "case'warnings':return",
  'dashboardModuleSettings.enabled[id]',

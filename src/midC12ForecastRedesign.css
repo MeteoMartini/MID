@@ -47,29 +47,6 @@ html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-footer-
 }
 
 /* The common horizon selector is a quiet instrument rail. */
-html[data-mid-design='next'] .modern-forecast-horizons{
- gap:0!important;
- padding:0!important;
- overflow:hidden!important;
- border:1px solid var(--c8-line)!important;
- border-radius:17px!important;
- background:var(--c8-paper)!important;
- box-shadow:none!important;
-}
-html[data-mid-design='next'] .modern-forecast-horizons>button{
- min-height:46px!important;
- margin:0!important;
- border:0!important;
- border-right:1px solid var(--c8-line)!important;
- border-radius:0!important;
- background:transparent!important;
- box-shadow:none!important;
-}
-html[data-mid-design='next'] .modern-forecast-horizons>button:last-child{border-right:0!important}
-html[data-mid-design='next'] .modern-forecast-horizons>button.active{
- background:color-mix(in srgb,var(--primary) 10%,var(--c8-paper))!important;
- box-shadow:inset 0 3px 0 var(--primary)!important;
-}
 
 /* Shared forecast heads become thin context bands. */
 html[data-mid-design='next'] .forecast-cockpit.modern-workspace :is(.cockpit-brief,.cockpit-brief.compact-fourteen){
@@ -433,18 +410,6 @@ html[data-mid-design='next'] .cockpit-fourteen-selected-summary{
 }
 
 @media(max-width:430px){
- html[data-mid-design='next'] .modern-forecast-horizons{
-  overflow-x:auto!important;
-  scroll-snap-type:x proximity!important;
-  scrollbar-width:none!important;
- }
- html[data-mid-design='next'] .modern-forecast-horizons::-webkit-scrollbar{display:none!important}
- html[data-mid-design='next'] .modern-forecast-horizons>button{
-  flex:0 0 84px!important;
-  min-width:84px!important;
-  min-height:44px!important;
-  scroll-snap-align:start!important;
- }
  html[data-mid-design='next'] .cockpit-fourteen-grid{grid-auto-columns:184px!important}
  html[data-mid-design='next'] .cockpit-fourteen-card{width:184px!important;min-width:184px!important}
 }

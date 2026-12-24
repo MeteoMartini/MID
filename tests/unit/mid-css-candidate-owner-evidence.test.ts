@@ -48,7 +48,7 @@ describe('MID CSS candidate: cross-module owner evidence',()=>{
   const report=cssCandidateOwnerEvidence(source,actual);
   expect(report.schema).toBe('mid.css-candidate-owner-evidence.v1');
   expect(report.blockers.map(row=>row.id)).toEqual([
-   'app-bottom-navigation','mountain-controls','fourteen-cockpit-grid','fourteen-cockpit-cards',
+   'mountain-controls','fourteen-cockpit-grid','fourteen-cockpit-cards',
   ]);
   expect(report.blockers.every(row=>row.matchedRuleCount>0)).toBe(true);
   expect(report.safeToDefer).toBe(false);
@@ -65,7 +65,7 @@ describe('MID CSS candidate: cross-module owner evidence',()=>{
    const candidate=report.candidates.find((row:{file:string})=>row.file==='src/midC18FourteenReplitFluidGrid.css');
    expect(candidate?.sameSelectorPropertyCollisions).toBe(0);
    expect(candidate?.status).toBe('BLOCKED_CROSS_MODULE_OWNERSHIP');
-   expect(candidate?.ownerEvidence?.blockers).toHaveLength(4);
+   expect(candidate?.ownerEvidence?.blockers).toHaveLength(3);
    expect(candidate?.ownerEvidence?.safeToDefer).toBe(false);
    expect(report.candidates.find((row:{file:string})=>row.file==='src/midC14MapWorkspace.css')?.status).toBe('BLOCKED_STATIC_COLLISIONS');
   }finally{await rm(temp,{recursive:true,force:true});}

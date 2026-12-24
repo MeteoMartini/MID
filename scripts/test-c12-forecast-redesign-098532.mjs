@@ -21,7 +21,6 @@ assert.ok(main.includes("import './midC11TodayRedesign.css';\nimport './midC12Fo
 
 for(const token of [
  '.forecast-cockpit.modern-workspace',
- '.modern-forecast-horizons',
  '.cockpit-seven-grid',
  '.cockpit-seven-grid>.cockpit-day',
  '.cockpit-day-hourly-accordion',
