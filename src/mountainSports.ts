@@ -244,10 +244,15 @@ function modelMountainSnowDepthCm(weather:MountainPointWeather,now=Date.now()){
  for(let i=0;i<times.length;i++){const epoch=mountainTimeEpoch(weather,times[i]),distance=Math.abs(epoch-now);if(Number.isFinite(distance)&&distance<bestDistance){best=i;bestDistance=distance}}
  return depth(weather.hourly?.snow_depth?.[best],weather.hourly_units?.snow_depth,mountainTimeEpoch(weather,times[best]));
 }
+/** The displayed column is UTCI: missing inputs stay missing and the differently defined provider
+ * value is no substitute. Storm wind is limited so that summit storms remain assessable. */
 function mountainWeatherWithUtci(weather:MountainPointWeather):MountainPointWeather{
- const times=(weather.hourly.time??[]) as string[],fallback=weather.hourly.apparent_temperature??[],hourlyApparent=times.map((_,index)=>{const result=utciFromOutdoorState({temperatureC:Number(weather.hourly.temperature_2m?.[index]),windKnots:Number(weather.hourly.wind_speed_10m?.[index]),humidityPercent:Number(weather.hourly.relative_humidity_2m?.[index]),cloudPercent:Number(weather.hourly.cloud_cover?.[index]),uvIndex:Number(weather.hourly.uv_index?.[index])||0,isDay:Number(weather.hourly.is_day?.[index])>=.5,elevationM:weather.elevation});return result?.utci??fallback[index]??null}),hourly:MountainPointWeather['hourly']={...weather.hourly,apparent_temperature:hourlyApparent},candidate={...weather,hourly},index=nearestHourlyIndex(candidate),current={...weather.current},result=utciFromOutdoorState({temperatureC:Number(current.temperature_2m??hourly.temperature_2m?.[index]),windKnots:Number(current.wind_speed_10m??hourly.wind_speed_10m?.[index]),humidityPercent:Number(current.relative_humidity_2m??hourly.relative_humidity_2m?.[index]),cloudPercent:Number(current.cloud_cover??hourly.cloud_cover?.[index]),uvIndex:Number(current.uv_index??hourly.uv_index?.[index])||0,isDay:Number(current.is_day??hourly.is_day?.[index])>=.5,elevationM:weather.elevation});
- if(result)current.apparent_temperature=result.utci;
- return{...weather,current,hourly};
+ const {hourly}=weather,apparent_temperature=((hourly.time??[]) as string[]).map((_,index)=>{
+  const value=(key:string)=>hourly[key]?.[index] as number,day=value('is_day');
+  if(day!==0&&day!==1)return null;
+  return utciFromOutdoorState({temperatureC:value('temperature_2m'),windKnots:value('wind_speed_10m'),humidityPercent:value('relative_humidity_2m'),cloudPercent:value('cloud_cover'),uvIndex:day?value('uv_index'):0,isDay:day===1,elevationM:weather.elevation},true)?.utci??null;
+ });
+ return{...weather,hourly:{...hourly,apparent_temperature}};
 }
 function snowfallSums(weather:MountainPointWeather,now=Date.now()){
  const invalid={past24:NaN,next24:NaN,next48:NaN,windows:{referenceEpoch:now,past24:undefined,next24:undefined,next48:undefined}};

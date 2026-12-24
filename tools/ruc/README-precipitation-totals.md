@@ -10,7 +10,7 @@ The Germany bounding rectangle is sampled at the DWD regular-grid resolution. It
 
 ## Sources and licenses
 
-- GRIBs: <https://opendata.dwd.de/weather/nwp/icon-d2/grib/>. DWD Open Data, CC BY 4.0; source and processing attribution are included in UI and exports. Compressed input SHA256 and source URLs are retained in the product.
+- GRIBs: <https://opendata.dwd.de/weather/nwp/v1/m/icon-d2/p/TOT_PREC/> (native grid, placed by `dwd_icon_v1.py`). DWD Open Data, CC BY 4.0; source and processing attribution are included in UI and exports. Input SHA256 and source URLs are retained in the product.
 - Basemap: OpenStreetMap, ODbL 1.0, <https://www.openstreetmap.org/copyright>. Exports do not copy OSM tiles.
 - Export/map country outline: the Germany feature from Natural Earth `ne_50m_admin_0_countries.geojson`, <https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_admin_0_countries.geojson>. Bundled snapshot: `src/precipitationGermany.json`. Public Domain, <https://www.naturalearthdata.com/about/terms-of-use/>. This is a generalized national outline, not BKG VG250 federal-state geometry.
 - Bright Sky is a free, keyless DWD API, but is not used as a substitute for full ICON-D2 GRIB raster fields. No blanket unlimited-service guarantee is made. No new paid provider or API key was introduced.
