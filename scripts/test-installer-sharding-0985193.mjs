@@ -40,7 +40,7 @@ assert.equal(['1/3','2/3','3/3'].filter(shard=>mapBrowserMemoryProbe(shard)).len
 assert.deepEqual(mapBrowserRunPlan().filter(mapBrowserSingleChecks),['2/3'],'Checks without a viewport case run exactly once per complete plan');
 assert.equal(mapBrowserSingleChecks(''),true);for(const bad of ['0/3','4/3','abc'])assert.throws(()=>mapBrowserSingleChecks(bad));
 {const runner=await readFile('scripts/verify-unified-map-browser-0985167.mjs','utf8'),single=runner.match(/if\(mapBrowserSingleChecks\(process\.env\.MID_MAP_QA_SHARD\)\)\{([^}]*)\}/);assert.ok(single);
-for(const check of ['verifySurroundingsOperaCleanup(browser,base)','verifyImageDecodeDeadline()','verifyCanonicalTimelineSelection()','verifyHomeEndControlledSeek()','verifyCloudFrameCallbacks()'])assert.ok(single[1].includes('await '+check),'Mandatory map check missing: '+check)}
+for(const check of ['verifySurroundingsOperaCleanup(browser,base)','verifyImageDecodeDeadline()','verifyMapGpuLifecycle()','verifyCanonicalTimelineSelection()','verifyHomeEndControlledSeek()','verifyCloudFrameCallbacks()'])assert.ok(single[1].includes('await '+check),'Mandatory map check missing: '+check)}
 assert.equal(mapBrowserMemoryProbe('1/3'),true,'The original 20 memory cycles are required in the measured faster shard');
 assert.equal(mapBrowserMemoryProbe('2/3'),false,'Heavy 2/3 must not repeat the full memory cycle after all case tests');
 assert.ok(mapBrowserCases('2/3').some(row=>row.width===844&&row.theme==='dark'&&row.design==='classic'),'844px dark/classic complete case accompanies existing bounded 844px dark batch');

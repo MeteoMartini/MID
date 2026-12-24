@@ -101,14 +101,17 @@ export function interpolateVerifiedSurroundingsCloud(earlier:CloudWeatherData,la
  return {...nearest,time:new Date(target).toISOString(),cloud,weather:[...nearest.weather]};
 }
 
-function displayCloudFrame(data:CloudWeatherData,label:string,lat:number,lon:number,now:number,referenceNow:number):SurroundingsCloudImage{
+function displayCloudFrame(data:CloudWeatherData,label:string,lat:number,lon:number,now:number,referenceNow:number,cloudsOnly=false):SurroundingsCloudImage{
  if(Date.parse(data.time)!==now||!admissibleSurroundingsCloudTime(data.time,data.run,now,referenceNow)||!usableAtSite(data,lat,lon))
   throw new Error('Für den gewählten Ort und Zeitpunkt kein verifiziertes Modellfeld verfügbar.');
+ // Below a radar nowcast only the cloud cover is wanted: model weather colours
+ // must not read as a second, competing precipitation source.
+ if(cloudsOnly)data={...data,weather:data.weather.map(()=>null)};
  const url=cloudWeatherRaster(data,'pseudo');
  if(!url.startsWith('data:image/png'))throw new Error('Modellbild nicht bereit.');
  return {url,bounds:[[data.lats[0],data.lons[0]],[data.lats.at(-1)!,data.lons.at(-1)!]],model:label,run:data.run,validTime:data.time,temporalMethod:'original'};
 }
-export async function loadVerifiedSurroundingsCloud(lat:number,lon:number,now:number,signal:AbortSignal,inventory?:CloudInventory,referenceNow=now):Promise<SurroundingsCloudImage>{
+export async function loadVerifiedSurroundingsCloud(lat:number,lon:number,now:number,signal:AbortSignal,inventory?:CloudInventory,referenceNow=now,cloudsOnly=false):Promise<SurroundingsCloudImage>{
  try{
   const established=inventory?inventory.established:await loadSynopticIndex(signal);
   if(!established)throw Error('Kein verifizierter Synoptik-Katalog.');
@@ -126,7 +129,7 @@ export async function loadVerifiedSurroundingsCloud(lat:number,lon:number,now:nu
      ?await loadCloudWeatherField(base,modelId,model,ref,signal)
      :synopticCloudWeather(await loadSynopticField(base,modelId,model,ref,signal));
     if(signal.aborted)throw signal.reason??Error('Abruf abgebrochen.');
-    return displayCloudFrame(exact,model.label,lat,lon,now,referenceNow);
+    return displayCloudFrame(exact,model.label,lat,lon,now,referenceNow,cloudsOnly);
    }catch(error){if(signal.aborted)throw error}
   }
  }catch(error){if(signal.aborted)throw error}
@@ -143,7 +146,7 @@ export async function loadVerifiedSurroundingsCloud(lat:number,lon:number,now:nu
   loadNativeField(index,base,ref,'cloud',signal),loadNativeField(index,base,weather,'sigwx',signal)
  ]);
  if(signal.aborted)throw signal.reason??Error('Abruf abgebrochen.');
- return displayCloudFrame(nativeCloudWeatherPair(cloudField,weatherField),'DWD ICON-D2',lat,lon,now,referenceNow);
+ return displayCloudFrame(nativeCloudWeatherPair(cloudField,weatherField),'DWD ICON-D2',lat,lon,now,referenceNow,cloudsOnly);
 }
 /** Hourly original candidates, inclusive current UTC hour through +06.
  * Current verified catalogue schemas do not admit subhourly paired fields.
@@ -179,12 +182,20 @@ export function selectSurroundingsCloudTime(times:readonly number[],requested:nu
  return times[0];
 }
 
+/** Background for a radar term: nearest real original within the main map's
+ * 90-minute tolerance (nearestUnifiedTime). Its own validity is always shown. */
+export function nearestSurroundingsCloudTime(times:readonly number[],requested:number|undefined):number|undefined{
+ if(requested===undefined||!Number.isFinite(requested))return undefined;
+ const nearest=[...times].sort((a,b)=>Math.abs(a-requested)-Math.abs(b-requested)||a-b)[0];
+ return nearest!==undefined&&Math.abs(nearest-requested)<=90*60000?nearest:undefined;
+}
+
 export function surroundingsCloudRetryScope(enabled:boolean,loading:boolean,unavailable:boolean,hasImage:boolean,target:number|undefined):'catalogue'|'frame'|undefined{
  if(!enabled||loading||!unavailable||hasImage)return undefined;
  return target!==undefined&&Number.isFinite(target)?'frame':'catalogue';
 }
 
-export function useSurroundingsCloudImage(enabled:boolean,lat:number,lon:number,now:number,requestedTime?:number):SurroundingsCloudResult{
+export function useSurroundingsCloudImage(enabled:boolean,lat:number,lon:number,now:number,requestedTime?:number,cloudsOnly=false):SurroundingsCloudResult{
  const [catalogueRetry,setCatalogueRetry]=useState(0);
  const [frameRetry,setFrameRetry]=useState(0);
  const catalogueKey=enabled&&Number.isFinite(now)&&Number.isFinite(lat)&&Number.isFinite(lon)
@@ -211,7 +222,7 @@ export function useSurroundingsCloudImage(enabled:boolean,lat:number,lon:number,
  const inventory=catalogueKey&&catalogue&&catalogue.key===catalogueKey?catalogue.inventory:undefined;
  const prepared=useMemo(()=>createSurroundingsCloudImageCache(),[inventory,lat,lon]);
  const times=inventory?chooseSurroundingsCloudTimeline(inventory.established?.index.models??{},inventory.native?.index??null,now):[];
- const target=selectSurroundingsCloudTime(times,requestedTime);
+ const target=cloudsOnly?nearestSurroundingsCloudTime(times,requestedTime):selectSurroundingsCloudTime(times,requestedTime);
  const requestKey=target!==undefined&&inventory?JSON.stringify([catalogueKey,target,frameRetry]):'';
  useEffect(()=>{
   if(!requestKey||!inventory||target===undefined)return;
@@ -235,7 +246,7 @@ export function useSurroundingsCloudImage(enabled:boolean,lat:number,lon:number,
    requestTimeout=window.setTimeout(()=>{
     if(!controller.signal.aborted){fail();controller.abort()}
    },18000);
-   void loadVerifiedSurroundingsCloud(lat,lon,target,controller.signal,inventory,referenceNow).then(image=>{
+   void loadVerifiedSurroundingsCloud(lat,lon,target,controller.signal,inventory,referenceNow,cloudsOnly).then(image=>{
     if(controller.signal.aborted)return;
     const next={...image,requestLatitude:lat,requestLongitude:lon};
     prepared.remember(next);
@@ -257,7 +268,7 @@ export function useSurroundingsCloudImage(enabled:boolean,lat:number,lon:number,
    controller.abort();
   };
  // The key changes on every selected validity or UTC-hour transition; minute ticks must not restart transport.
- },[requestKey,inventory,lat,lon,target,prepared]);
+ },[requestKey,inventory,lat,lon,target,prepared,cloudsOnly]);
  // Transport/coverage failures are not proof that an advertised original is absent.
  // Keep the selected UTC slot; only a user action can retry or choose another slot.
  const active=result.key===requestKey&&Boolean(requestKey);
