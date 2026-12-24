@@ -27,11 +27,13 @@ def build_model(model,product,output,deadline):
         if ref['hour'] in cloud_hours(model,stamp) and path.is_file():
             content=path.read_bytes()
             if len(content)==ref['bytes'] and hashlib.sha256(content).hexdigest()==ref['sha256']:frames.append(ref)
-    listings={name:available_hours(model,name,stamp) for name in ('clct','ww')};native,_=load_grid(model,stamp)
-    for hour in cloud_hours(model,stamp):
-        # ICON-D2 publishes its weather code from +1 h on.
-        if hour==0 and 0 not in listings['ww']:continue
-        if any(f['hour']==hour for f in frames):continue
+    # A cycle that is already complete needs neither directory listings nor its grid.
+    known={f['hour'] for f in frames};missing=[hour for hour in cloud_hours(model,stamp) if hour not in known]
+    listings={name:available_hours(model,name,stamp) for name in ('clct','ww')} if missing else {}
+    # ICON-D2 publishes its weather code from +1 h on.
+    missing=[hour for hour in missing if hour or 0 in listings['ww']]
+    native=load_grid(model,stamp)[0] if missing else None
+    for hour in missing:
         if time.monotonic()>=deadline:break
         try:
             fields={};axes=None;origins=[]

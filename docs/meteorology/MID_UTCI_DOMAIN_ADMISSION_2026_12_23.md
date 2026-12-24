@@ -15,9 +15,9 @@ Owner: #1045, Befund 7339229883. Entwicklungsbasis: Merge von #1316, `91bb05271e
 ## Windgrenze
 - Das ECMWF nennt 0,5 bis 17 m/s und empfiehlt, Werte außerhalb als fehlend zu behalten (<https://confluence.ecmwf.int/spaces/CKB/pages/650383669/UTCI+Timeseries+User+Guide>). Das Supplement der Originalarbeit nennt für das Polynom bis 30,3 m/s (Bröde u. a. 2012, ESM 3).
 - MID bleibt bei 17 m/s: Darüber schwankt das Polynom unplausibel. Bei −10 °C und 80 % Feuchte ergibt es −54,0 °C für 17 m/s, −57,1 °C für 20 m/s und −48,6 °C für 25 m/s.
-- Ausnahme Bergwetter: Stärkerer Wind wird wie bisher mit 17 m/s gerechnet. Ohne Wert würde eine einzige Sturmstunde die Höhenzonen-Bewertung des Tages ungültig machen. Die Anzeige weist diese Begrenzung noch nicht aus.
+- Ausnahme Bergwetter: Stärkerer Wind wird wie bisher mit 17 m/s gerechnet. Ohne Wert würde eine einzige Sturmstunde die Höhenzonen-Bewertung des Tages ungültig machen. Seit 24.12.2026 zeigt die Bergtabelle solche Werte als Obergrenze, z. B. „≤ −55 °C“ (nach oben gerundet). Das ist zulässig, weil mehr Wind im Gültigkeitsbereich nie wärmer wirkt (geprüft für −50 bis +45 °C, 14 gegen 17 m/s). Maßgeblich ist der Wind derselben Stunde, nicht der Spitzenwind des 3-Stunden-Abschnitts.
 
 ## Grenzen
 - Koeffizienten, Strahlungsschätzung und Belastungsstufen sind unverändert. Kein Vergleich mit unabhängigen Messungen.
 - Wie oft die Fälle live auftreten, ist nicht gemessen.
-- Die eigenen Prüfungen der übrigen Verbraucher sind jetzt teilweise doppelt und können später entfallen.
+- Die Stundenprognose nutzt seit 24.12.2026 nur noch die gemeinsame Zulassung (1 Mio. Zufallsfälle identisch). Aktuelle Lage und Kurzfrist behalten eigene Regeln für Zeitbezug und Datenherkunft.

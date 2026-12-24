@@ -125,8 +125,7 @@ function admittedShortTermThermalState(state:ShortTermThermalState):state is Adm
  * Elevation bounds follow MID's supported surface-weather location policy. */
 function shortTermUtci(state:ShortTermThermalState){
  if(!admittedShortTermThermalState(state))return null;
- const result=utciFromOutdoorState({temperatureC:state.temperature,windKnots:state.wind,humidityPercent:state.humidity,cloudPercent:state.cloud,uvIndex:state.uvIndex,isDay:state.isDay,elevationM:state.elevation});
- return result&&actualNumber(result.utci)&&result.tmrt-state.temperature>=-30&&result.tmrt-state.temperature<=70?result:null;
+ return utciFromOutdoorState({temperatureC:state.temperature,windKnots:state.wind,humidityPercent:state.humidity,cloudPercent:state.cloud,uvIndex:state.uvIndex,isDay:state.isDay,elevationM:state.elevation});
 }
 function sameShortTermThermalState(left:ShortTermThermalState,right:ShortTermThermalState){return(['temperature','humidity','wind','cloud','uvIndex','isDay','elevation'] as const).every(field=>Object.is(left[field],right[field]))}
 /** This preserves an unchanged incoming Hour; it does not prove its original

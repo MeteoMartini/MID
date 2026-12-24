@@ -24,7 +24,7 @@ assert.ok(serviceWorker.includes("const validatedUpdate=meta.pending?.targetVers
 assert.ok(serviceWorker.includes('if(retryNewerRollback||validatedUpdate)await navigateClientsForUpdate()'));
 assert.ok(serviceWorker.includes('MID_RUNTIME_HEALTHY')&&serviceWorker.includes('previousCache'),'Gesundheits-/Rückfallvertrag fehlt.');
 const eventValues=await read('src/EventSummaryValues.tsx');
-assert.match(eventValues,/precipitationTypeLabel\|\|'Niederschlag'[\s\S]*eventPrecipitationProbability\(summary\)[\s\S]*ForecastAmountValue value=\{summary\.precipitationTotal\}[\s\S]*wind\(summary\.windMax/,'Kompakte Eventzeile enthält Niederschlagsart, Wahrscheinlichkeit, kanonische Mengenklasse und Wind gemeinsam.');
+assert.match(eventValues,/precipitationTypeLabel\|\|'Niederschlag'[\s\S]*eventPrecipitationProbability\(summary\)[\s\S]*ForecastWindowAmount value=\{summary\.precipitationTotal\}[\s\S]*wind\(summary\.windMax/,'Kompakte Eventzeile enthält Niederschlagsart, Wahrscheinlichkeit, kanonische Mengenklasse und Wind gemeinsam.');
 assert.ok(workerSource.includes(`const WORKER_VERSION='${pkg.version}'`));
 assert.ok(changelog.includes('## 0.9.67.2'));
 assert.ok(implementation.includes('wartender Service Worker')&&implementation.includes('Niederschlagsmenge in mm'));

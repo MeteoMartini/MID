@@ -1,4 +1,4 @@
-import {ForecastAmountValue} from './ForecastAmountValue';
+import {ForecastWindowAmount} from './ForecastAmountValue';
 import {useEffect,useMemo,useRef,useState,type CSSProperties,type FormEvent} from 'react'
 import {BellRing,CalendarRange,ChevronDown,ChevronLeft,CloudLightning,CloudRain,Eye,Info,MapPin,Pencil,Plane,RefreshCw,Search,ShieldAlert,ShieldCheck,Snowflake,Star,Sun,Thermometer,Trash2,Wind} from 'lucide-react'
 import {WeatherPictogram} from './WeatherPictogram'
@@ -399,7 +399,7 @@ export default function EventPlannerPanel({initialLocation,advancedMode,unit,can
 
    <EvidenceValues items={[
     {id:'temperature',label:<><Thermometer size={14}/>Temperatur</>,value:`${formatNumber(plan.summary.temperatureAvg)} °C`,meta:`${formatNumber(plan.summary.temperatureMin)}–${formatNumber(plan.summary.temperatureMax)} °C · UTCI Ø ${formatNumber(plan.summary.apparentAvg)} °C`},
-    {id:'precipitation',label:<><EventSummaryPrecipitationIcon summary={plan.summary}/>{eventPrecipLabel(plan.summary)}</>,value:eventProbabilityLabel(eventPrecipProbability(plan.summary)),meta:<><ForecastAmountValue value={plan.summary.precipitationTotal}/>{plan.summary.precipitationProbabilitySource==='ensemble-members-dwd-event'&&plan.summary.precipitationProbabilitySignificant!=null?` · >5 mm ${formatNumber(plan.summary.precipitationProbabilitySignificant)} %`:''}</>},
+    {id:'precipitation',label:<><EventSummaryPrecipitationIcon summary={plan.summary}/>{eventPrecipLabel(plan.summary)}</>,value:eventProbabilityLabel(eventPrecipProbability(plan.summary)),meta:<><ForecastWindowAmount value={plan.summary.precipitationTotal} range={plan.summary.precipitationRange} hours={plan.summary.hours}/>{plan.summary.precipitationProbabilitySource==='ensemble-members-dwd-event'&&plan.summary.precipitationProbabilitySignificant!=null?` · >5 mm ${formatNumber(plan.summary.precipitationProbabilitySignificant)} %`:''}</>},
     {id:'wind',label:<><Wind size={14}/>Wind</>,value:wind(plan.summary.windMax??Number.NaN,unit),meta:`Böen ${wind(plan.summary.gustMax??Number.NaN,unit)}`},
     ...(plan.activity==='flight'?[
      {id:'visibility',label:<><Plane size={14}/>Sicht</>,value:aviationVisibility(renderedFlightHazards?.visibilityMinM??plan.summary.visibilityMin)},

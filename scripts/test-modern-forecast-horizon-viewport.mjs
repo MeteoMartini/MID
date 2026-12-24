@@ -5,14 +5,15 @@ import {readFile} from 'node:fs/promises';
 const read=path=>readFile(new URL(`../${path}`,import.meta.url),'utf8');
 const [app,bar,css,presentation]=await Promise.all([read('src/App.tsx'),read('src/SelectedPlaceBar.tsx'),read('src/design-recoding/ContextBar.module.css'),read('src/midPresentation.css')]);
 
-// Place and horizon switch are one sticky head. Two separately sticky bars covered each other up to v0.9.85.662.
+// Place and horizon switch are one sticky head. Two separately sticky bars covered each other up to v0.9.85.665.
 assert.match(app,/<SelectedPlaceBar [^>]*>\{navigationMode==='bottom-tabs'&&modernPrimarySection\(activeNavSection\)==='forecast'\?<ForecastHorizonNavigation /,'Die Zeithorizonte gehören in die gemeinsame Kopfleiste.');
 assert.equal((app.match(/<ForecastHorizonNavigation /g)||[]).length,1,'Es darf nur eine Horizontleiste geben.');
-assert.doesNotMatch(presentation,/\.modern-forecast-horizons|\.selected-place-bar\s*[{>]/,'Die Kopfleiste hat genau einen Stil-Eigentümer.');
+assert.doesNotMatch(presentation,/\.modern-forecast-horizons|(?<!\()\.selected-place-bar\s*[{>]/,'Die Kopfleiste hat genau einen Stil-Eigentümer.');
 
 // Its measured height is the only offset for targets and other sticky controls.
 assert.match(bar,/setProperty\('--mid-context-bar'/);assert.match(bar,/removeProperty\('--mid-context-bar'\)/);
 assert.match(css,/scroll-padding-top:calc\(env\(safe-area-inset-top,0px\) \+ var\(--mid-context-bar,0px\) \+ 12px\)/);
+assert.match(presentation,/html:root:has\(\.selected-place-bar\)[^{]*\{overflow-x:clip;overflow-y:visible\}/,'Ohne diese Regel bleibt die Leiste nicht fixiert.');
 assert.match(presentation+await read('src/styles.css'),/\.section-sticky-controls\{position:sticky;top:calc\(var\(--mid-safe-top\) \+ var\(--mid-context-bar,0px\) \+ 4px\)/);
 const start=app.indexOf('const navigateToDashboardSection=useCallback('),reveal=app.slice(start,app.indexOf('const navigateModernForecastHorizon=',start));
 assert.ok(start>=0&&reveal.includes("node?.scrollIntoView({behavior,block:'start'})"),'Alle Arbeitsbereiche nutzen dasselbe Scrollziel.');
@@ -23,3 +24,6 @@ assert.ok(uninstalled.length&&uninstalled.every(rule=>!rule.includes('grid-templ
 
 console.log('Kopfleiste: Ort und Zeithorizonte in einer fixierten Leiste, ein Maß für Sprungziele und weitere fixierte Leisten.');
 if(process.env.GITHUB_ACTIONS==='true')execFileSync(process.execPath,['scripts/verify-context-bar-browser.mjs'],{stdio:'inherit',timeout:300000});
+// Everything that opens from the header must cover the place bar, so the bar stays below the header itself.
+{const barLayer=Number(css.match(/z-index:(\d+)/)[1]),headerLayers=[...(await read('src/styles.css')).matchAll(/\.top(?:\.settings-header)?\s*\{[^}]*?z-index:\s*(\d+)/g)].map(match=>Number(match[1]));
+assert.ok(headerLayers.length>=2);for(const layer of headerLayers)assert.ok(barLayer<layer,`Ortsleiste (${barLayer}) überdeckt Fenster aus dem Kopf (${layer}).`)}
