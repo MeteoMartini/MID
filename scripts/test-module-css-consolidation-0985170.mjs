@@ -308,7 +308,7 @@ const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWea
 // inverse restores the promoted .665 sources on the comparison copy only.
 {
  const raw=gunzipSync(Buffer.from(read('scripts/fixtures/sticky-place-bar-20261224.json.gz.base64'),'base64'));
- assert.equal(createHash('sha256').update(raw).digest('hex'),'69a608b979431fbf9d1a374ea945ad06030ff3c23c71c828e646f5fb863bc15e');
+ assert.equal(createHash('sha256').update(raw).digest('hex'),'5ef0d0f0f35c38b16be94f4770c9754cf13b7d29f6ca36164280fd5db5d81921');
  const delta=JSON.parse(raw),blob=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+String.fromCharCode(0)).update(source).digest('hex');
  assert.equal(delta.base,'1022008a19ea9e1516514a88d65f201a7bb6ed82');
  const restored=new Map();
