@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "0.9.85.671",
+  "date": "2026-12-24",
+  "title": "Gefühlte Temperatur ohne Lücke, Böen der letzten Stunde",
+  "external": [
+    "Das thermische Empfinden (UTCI) fehlt nicht mehr, wenn in der laufenden Stunde das Wettermodell wechselt.",
+    "Aktuelle Böen von DWD-Stationen zeigen die stärkste Böe der letzten Stunde statt nur der letzten 10 Minuten."
+  ],
+  "internal": [
+    "#1358 (#1045): Die Stunde trägt die Herkunft ihres UV-Index (uvSourceId); interpoliert wird nur innerhalb derselben UV-Quelle.",
+    "#1356 (#1045): Höchstwert aus sechs 10-Minuten-Meldungen der bereits geladenen DWD-Datei, kein zusätzlicher Abruf; −999 bleibt fehlend. Die Anzeige liegt im Mittel knapp 2 kt höher.",
+    "Nicht geprüft: echte Geräte, VoiceOver, WidgetKit."
+  ],
+  "sourceOfTruth": [
+    "Promovierte v0.9.85.670: Main = mid-stable = Tag a40370d0c2b02026644bfc85c1bfd46a67c8fbde."
+  ]
+}
