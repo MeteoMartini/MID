@@ -231,6 +231,8 @@ function historicalDisplaySource(name,source){
  if(name==='Widget'){  const dynamicWidth="minWidth:view==='cards'?`${previewWidth/16}em`:undefined,";assert.equal(source.split(dynamicWidth).length,2,"One reviewed text-responsive width");source=source.replace(dynamicWidth,"");
 }
 
+ // User decision 24.12.2026: coming days share the daily wind resolution of the 7/14-day views.
+ if(name==='Widget')for(const key of ['wind','gust']){const current='{dailyWindLabel(d.'+key+',unit,dailyForecastLead(d.date,timezone))}',historical='{wind(d.'+key+',unit)}';assert.equal(source.split(current).length-1,1,'Reviewed daily wind display must occur exactly once: '+key);source=source.replace(current,historical);}
  if(name==='Widget'){const current="style={{width:`${previewWidth}px`,'--mid-temperature-text':dark?'#f3f8ff':'#11253d'} as CSSProperties}",historical="style={{width:`${previewWidth}px`}}";assert.equal(source.split(current).length-1,1,'Reviewed widget text theme owner must occur exactly once');source=source.replace(current,historical);}
  if(name==='Forecast'){const current='<div className="forecast-barwrap" style={{gridTemplateColumns:\'max-content minmax(0,1fr) max-content\'}}>',historical='<div className="forecast-barwrap">';assert.equal(source.split(current).length-1,1,'Reviewed temperature text must fit its background');source=source.replace(current,historical);}
  if(name==='Forecast')for(const [current,historical] of [["color:minTone.textColor","color:minTone.color"],["color:maxTone.textColor","color:maxTone.color"]]){assert.equal(source.split(current).length-1,1,'Reviewed temperature text delta must occur exactly once');source=source.replace(current,historical);}

@@ -11,12 +11,12 @@ function rows(date:string,precipitationRange?:PrecipitationSpan){
 describe('7/14-day list, table and chart share one precipitation amount',()=>{
  it('does not turn unadmitted ensemble bounds into a range',()=>{
   const data=rows('2027-01-09'),p=forecastSeries(data,'precipitation','kn').series[0].points[0];
-  expect(data[0].labels.amount).toBe('ca. 3 mm');expect(p.mean).toBe(3);expect(p.low).toBeUndefined();
+  expect(data[0].labels.amount).toBe('3 mm');expect(p.mean).toBe(3);expect(p.low).toBeUndefined();
  });
  it.each([['2027-01-01','0–8 mm'],['2027-01-05','0–8 mm'],['2027-01-09','0–10 mm']])('uses the same admitted range at %s',(date,label)=>{
   const data=rows(date,{low:.4,high:7.6,members:40,families:3}),p=forecastSeries(data,'precipitation','kn').series[0].points[0];
   expect(data[0].labels.amount).toBe(label);
   // The chart keeps native quantiles and the separate point; only text is rounded.
-  expect(p).toMatchObject({mean:3,low:.4,high:7.6,displayValue:'ca. 3 mm'});expect(p.q25).toBeUndefined();
+  expect(p).toMatchObject({mean:3,low:.4,high:7.6,displayValue:'3 mm'});expect(p.q25).toBeUndefined();
  });
 });

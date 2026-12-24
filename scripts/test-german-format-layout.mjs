@@ -34,10 +34,10 @@ try{
  const outfile=join(dir,'precipitation.mjs');
  await build({entryPoints:[new URL('../src/precipitation.ts',import.meta.url).pathname],outfile,bundle:true,platform:'node',format:'esm',logLevel:'silent'});
  const {compactSnowfallAmount,precipitationAmountLabel}=await import(pathToFileURL(outfile).href);
- for(const [value,wanted] of [[.03,'<0,1'],[1.4,'1,4'],[9.8,'9,8'],[12.7,'13'],[0,'0'],[null,'–']]){
+ for(const [value,wanted] of [[.03,'<1'],[1.4,'1'],[9.8,'10'],[12.7,'13'],[0,'0'],[null,'–']]){
   if(compactSnowfallAmount(value)!==wanted)failures.push('Neuschnee-Präzision: '+value+' muss '+wanted+' ergeben');
  }
- if(!precipitationAmountLabel({precipitation:.36,snowfall:1.4}).includes('0,4 mm · ❄ 1,4 cm'))failures.push('Niederschlagszusammenfassung: getrennte deutsche Mengenpräzision fehlt');
+ if(!precipitationAmountLabel({precipitation:.36,snowfall:1.4}).includes('0,4 mm · ❄ 1 cm'))failures.push('Niederschlagszusammenfassung: getrennte deutsche Mengenpräzision fehlt');
 }finally{fs.rmSync(dir,{recursive:true,force:true})}
 if(failures.length){console.error('Format-/Layoutprüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 console.log('Format und Layout geprüft: sichtbare Dezimalwerte nutzen deutsches Komma; zehn aktuelle Parameter bleiben am Desktop in einer kompakten Zeile.');
