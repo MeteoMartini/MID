@@ -1,3 +1,9 @@
+## MID v0.9.85.676 · 2026-12-24 · Amtliche Warnungen laden schneller
+
+- #1368: Zweiter DWD-Server nach 1,5 s oder sofort nach einem Fehler; erste gültige Antwort zählt, Gesamtlimit 8 s. Kein Zwischenspeicher.
+- Eine Antwort ohne Warnliste gilt als Fehler, nicht als warnfrei.
+- Vergleich an 9 Orten mit echten DWD-Daten: gleiche Warnungen, 2,9 bis 12,1 s vorher, 1,7 bis 2,5 s nachher (24.12., je ein Lauf).
+
 ## MID v0.9.85.675 · 2026-12-24 · Messungen in der Nähe wirken stärker und länger
 
 - #1348, #1350, #1354 (#1045): an DWD-Stationen kalibrierte Gewichtung; das Nachtgewicht je Station ist ausgemustert. Vom Projekteigentümer am 24.12. entschieden.

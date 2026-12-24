@@ -1,3 +1,8 @@
+# MID v0.9.85.676
+
+- Amtliche DWD-Warnungen erscheinen auch dann zügig, wenn der Hauptserver des DWD langsam ist.
+- „Warnstatus nicht bestimmbar“ tritt dadurch seltener auf.
+
 # MID v0.9.85.675
 
 - Temperatur, Taupunkt und Luftfeuchte folgen genauer den Messungen in der Nähe.
