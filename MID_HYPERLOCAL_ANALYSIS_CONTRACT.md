@@ -38,6 +38,8 @@ Der Required-Test `scripts/test-hyperlocal-parameter-relevance-09510.mjs` schüt
 ## 10. Operative Prognosewirkung und Konsistenz aus einem Guss
 Eine fachlich verwendbare hyperlokale Beobachtung ist nicht auf die Karte „Aktuelles Wetter“ beschränkt. Soweit der jeweilige Parameter und sein zeitlicher Gültigkeitshorizont eine Extrapolation erlauben, wird die Korrektur zentral in die operative Forecast-Zeitreihe übernommen und wirkt dadurch in 90-Minuten-Ansicht, Kurzfristprognose, Stunden-/Tagesgrafiken, Hazards, Widgets, Events und Aktivitäten konsistent mit.
 
+Taupunkt, Feuchte, Druck, Wind, Böen und Windrichtung klingen mit einer gemeinsamen, an DWD-Messungen kalibrierten Funktion ab (Zeitkonstante 240 min, Ende stetig nach 12 h; `docs/meteorology/MID_CORRECTION_DECAY_2026_12_24.md`). Die Temperatur folgt Abschnitt 13. Bewölkung, Sicht und Niederschlag behalten ihre kurzen Horizonte. Ein korrigierter Taupunkt darf die Temperatur nicht übersteigen.
+
 Hierfür gilt zusätzlich verbindlich `MID_FORECAST_CONSISTENCY_CONTRACT.md`. Sichtbare Module dürfen Stationsanker, Radar-/Nowcast- oder andere hyperlokale Korrekturen nicht eigenständig erneut anwenden oder rohe 15-Minuten-/Stundenwerte an der kanonischen Endstufe vorbei anzeigen.
 
 ## 11. Direkter Temperatur-Messkonsens gegen fehlerhafte Zielpunktgradienten (ab v0.9.53.37)
