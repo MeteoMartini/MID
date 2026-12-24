@@ -9,6 +9,7 @@ import argparse,concurrent.futures,hashlib,json,math,os,re,time
 from datetime import datetime,timedelta,timezone
 from pathlib import Path
 import numpy as np
+from eps_quantiles import eps_linear_quantiles
 from ruc_pack import DEFAULT_FIELDS,EPS_SUMMARY_FIELDS,RAPID_5M_FIELDS,RAPID_15M_FIELDS,RAPID_STATE_15_FIELDS,REFLECTIVITY_15M_FIELDS,SEVERE_15M_FIELDS,SOLAR_15M_FIELDS,SPECIALIST_HOURLY_FIELDS,PHASE_15M_FIELDS,pack_cell_major,pack_eps_members,write_meta,UINT32_NODATA
 from native_cadence import is_native_at
 from grib_stream import open_grib_stream
@@ -401,7 +402,7 @@ def eps_summary(interval):
     safe=np.where(valid,interval,np.nan)
     with np.errstate(invalid='ignore'):
       mean=np.nanmean(safe,axis=1)
-      q25,q50,q75=np.nanquantile(safe,(.25,.50,.75),axis=1)
+    q25,q50,q75=eps_linear_quantiles(interval)
     wet=np.where(member_count>0,100*np.sum(valid&(interval>.2),axis=1)/np.maximum(member_count,1),np.nan)
     significant=np.where(member_count>0,100*np.sum(valid&(interval>5.0),axis=1)/np.maximum(member_count,1),np.nan)
     return {
@@ -441,9 +442,8 @@ def rapid_extreme_eps_period_summary(interval,eps_times,run):
       denominator=np.maximum(count,1)
       def probability(values,threshold):
         return np.where(count>0,100*np.sum(np.isfinite(values)&(values>threshold),axis=0)/denominator,np.nan)
-      with np.errstate(invalid='ignore'):
-        max1_q75=np.nanquantile(max1,.75,axis=0)
-        total_q75=np.nanquantile(total,.75,axis=0)
+      max1_q75,=eps_linear_quantiles(max1,(.75,))
+      total_q75,=eps_linear_quantiles(total,(.75,))
       row={
         'memberCount':count.astype(np.float64),
         'wetProbabilityPct':probability(total,.2),
