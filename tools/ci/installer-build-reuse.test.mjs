@@ -359,3 +359,15 @@ test('safe inventory diagnostics preserve complete producer observations and rej
   assert.throws(()=>inspectInstallerBuildProducer(bad.native,ctx),{message:'MID_INSTALLER_REUSE_INVENTORY_'+field.toUpperCase()+'_COUNT'});
  }
 });
+
+test('a non-terminal run status during consumer fan-out is accepted only without a conclusion',()=>{
+ // Observed 2026-12-23: GitHub reports the whole run as queued while the next job matrix waits for runners.
+ for(const status of ['queued','pending','waiting','requested','in_progress'])for(const key of ['run','attempt']){
+  const f=fixture();f.native[key].status=status;assert.deepEqual(inspectInstallerBuildProducer(f.native,ctx),f.o);
+ }
+ for(const [status,conclusion] of [['queued','success'],['queued','failure'],['in_progress','cancelled'],['completed','failure'],['completed',null],['unknown',null],[undefined,null]])for(const key of ['run','attempt']){
+  const f=fixture();Object.assign(f.native[key],{status,conclusion});assert.throws(()=>inspectInstallerBuildProducer(f.native,ctx),/^Error: MID_INSTALLER_REUSE_RUN_STATUS$/);
+ }
+ const other=fixture();other.native.run.status='queued';other.native.jobs.jobs[0].status='in_progress';assert.throws(()=>inspectInstallerBuildProducer(other.native,ctx),/REUSE_CORE/);
+ const foreign=fixture();foreign.native.run.status='queued';foreign.native.run.head_branch='other';assert.throws(()=>inspectInstallerBuildProducer(foreign.native,ctx),/^Error: MID_INSTALLER_REUSE_RUN$/);
+});

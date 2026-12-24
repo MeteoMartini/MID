@@ -62,6 +62,11 @@ export async function dispatchNativeInstallerOnce({identity,branch,publisherRunI
  await observeNativeInstallerRun({get,id:runId,eventSha:identity.mergeSha,pause});
  return {runId,eventSha:identity.mergeSha,claimRef:ref,releaseAuthorized:false};
 }
+// Diagnosis only: one fixed reason code, never response or credential text.
+export function reportClaimHold(claim,log=console.error){
+ if(claim?.acquired!==true)log('MID_NATIVE_DISPATCH_CLAIM_REASON '+(/^[A-Z_]{1,64}$/.test(claim?.reason??'')?claim.reason:'UNKNOWN'));
+ return claim;
+}
 export function selectReleaseTransport(env,root){
  const policy=JSON.parse(readFileSync(resolve(root,'tools/ci/release-transport-policy.json'),'utf8'));
  if(Object.keys(policy).sort().join(',')!=='schema,transport'||policy.schema!=='mid.release-transport-policy.v1'||!['legacy-zip-v1','git-tree-v2'].includes(policy.transport))fail('POLICY');
@@ -80,6 +85,6 @@ export async function runNativeInstallerDispatch(env=process.env,fetchImpl=globa
  validateReleaseIdentity(identity);
  if(identity.workflowSha!==env.GITHUB_WORKFLOW_SHA||identity.headSha!==env.EXPECTED_HEAD_SHA||identity.mergeSha!==env.EXPECTED_MERGE_SHA||identity.pr!==Number(env.PR_NUMBER)||identity.sourceRunId!==Number(env.SOURCE_RUN_ID))fail('HOST_IDENTITY');
  const transport=()=>githubClaimTransport({token:env.GH_TOKEN,baseSha:identity.mergeSha,fetchImpl});
- return dispatchNativeInstallerOnce({identity,branch:env.EXPECTED_BRANCH,publisherRunId:Number(env.GITHUB_RUN_ID),publisherAttempt:Number(env.GITHUB_RUN_ATTEMPT),get:p=>api('GET',p),post:(p,b)=>api('POST',p,b),acquire:(scope,owner)=>acquireAtomicClaim({scope,owner,...transport()}),verifyClaim:async c=>{const t=transport();await t.verifyPolicy();const r=await t.readRef(c.ref);if(r.ref!==c.ref||r.object?.type!=='commit'||r.object.sha!==c.commitSha)fail('CLAIM_READBACK')},recordReceipt:r=>persistInstallerReceipt(env,r),pause:n=>new Promise(r=>setTimeout(r,n*1000))});
+ return dispatchNativeInstallerOnce({identity,branch:env.EXPECTED_BRANCH,publisherRunId:Number(env.GITHUB_RUN_ID),publisherAttempt:Number(env.GITHUB_RUN_ATTEMPT),get:p=>api('GET',p),post:(p,b)=>api('POST',p,b),acquire:async(scope,owner)=>reportClaimHold(await acquireAtomicClaim({scope,owner,...transport()})),verifyClaim:async c=>{const t=transport();await t.verifyPolicy();const r=await t.readRef(c.ref);if(r.ref!==c.ref||r.object?.type!=='commit'||r.object.sha!==c.commitSha)fail('CLAIM_READBACK')},recordReceipt:r=>persistInstallerReceipt(env,r),pause:n=>new Promise(r=>setTimeout(r,n*1000))});
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){try{if(process.argv[2]==='select'){const selected=selectReleaseTransport(process.env,resolve(process.argv[3]));appendFileSync(process.env.GITHUB_OUTPUT,'transport='+selected.transport+'\nidentity='+(selected.identity?JSON.stringify(selected.identity):'')+'\n');}else console.log(JSON.stringify(await runNativeInstallerDispatch()));}catch(error){console.error(/^MID_(NATIVE_DISPATCH|RELEASE_IDENTITY_V2|INSTALL_DISPATCH)_[A-Z_]+$/.test(error?.message??'')?error.message:'MID_NATIVE_DISPATCH_UNVERIFIED');process.exitCode=1;}}
