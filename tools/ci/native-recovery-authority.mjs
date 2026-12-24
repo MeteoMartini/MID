@@ -1,4 +1,4 @@
-import {runStatus663Incident,dispatchHold662Incident,mapBudget656Incident,inventoryIncident,inventory634Incident,inventory649Incident,readInventoryRecoveryPin} from './native-inventory-recovery.mjs';
+import {cssCheckpoint666Incident,runStatus663Incident,dispatchHold662Incident,mapBudget656Incident,inventoryIncident,inventory634Incident,inventory649Incident,readInventoryRecoveryPin} from './native-inventory-recovery.mjs';
 import {targetCaptureIncident,readTargetCapturePin} from './target-capture-recovery.mjs';
 import {signerIncident,readSignerPin} from '../recovery/signer-616-observe.mjs';
 import {browserIncident} from './browser-predeploy-recovery.mjs';
@@ -14,6 +14,7 @@ export const NATIVE_607_BASE='a00739ef38c4b976a2eab23265c60161b4d2a430';
 export const isConsumedSourceRecovery=identity=>identity?.pr===1181&&identity.version==='0.9.85.607'&&identity.baseSha===NATIVE_607_BASE;
 const isSignerCounterrelease=identity=>Number.isSafeInteger(identity?.pr)&&identity.pr>signerIncident.originalPr&&identity.version===signerIncident.version&&identity.baseSha===signerIncident.main;
 function matchWorkerIncident(identity){
+ if(identity?.pr===cssCheckpoint666Incident.pr&&identity.version===cssCheckpoint666Incident.version&&identity.baseSha===cssCheckpoint666Incident.main)return {...cssCheckpoint666Incident,merge:cssCheckpoint666Incident.main,publisherHead:cssCheckpoint666Incident.stable,publisherBranch:'main'};
  if(identity?.pr===runStatus663Incident.pr&&identity.version===runStatus663Incident.version&&identity.baseSha===runStatus663Incident.main)return {...runStatus663Incident,merge:runStatus663Incident.main,publisherHead:runStatus663Incident.stable,publisherBranch:'main'};
  if(identity?.pr===dispatchHold662Incident.pr&&identity.version===dispatchHold662Incident.version&&identity.baseSha===dispatchHold662Incident.main)return {...dispatchHold662Incident,merge:dispatchHold662Incident.main,publisherHead:dispatchHold662Incident.stable,publisherBranch:'main'};
  if(identity?.pr===mapBudget656Incident.pr&&identity.version===mapBudget656Incident.version&&identity.baseSha===mapBudget656Incident.main)return {...mapBudget656Incident,merge:mapBudget656Incident.main,publisherHead:mapBudget656Incident.stable,publisherBranch:'main'};
@@ -66,8 +67,8 @@ export async function verifyNativeRecoveryAuthority({identity,get,requireRunning
   // a new failed merge is neither expected nor manufactured for this incident.
   if(publisher?.id!==r.failedBotRunId||publisher.run_attempt!==1||publisher.path!==(worker?.publisherPath??'.github/workflows/agent-source-release.yml')||publisher.event!==(worker?.publisherEvent??'workflow_run')||publisher.head_sha!==(worker?(worker.publisherHead??worker.stable):identity.baseSha)||publisher.status!=='completed'||publisher.conclusion!==(worker?(worker.publisherConclusion??'success'):'failure')||!own(publisher.repository)||!own(publisher.head_repository))fail('FAILED_PUBLISHER');
   let signerPin,targetCapturePin,inventoryPin;
-  if(identity.pr===runStatus663Incident.pr||identity.pr===dispatchHold662Incident.pr||identity.pr===mapBudget656Incident.pr||identity.pr===inventoryIncident.pr||identity.pr===inventory634Incident.pr||identity.pr===inventory649Incident.pr){
-   const inventory=identity.pr===runStatus663Incident.pr?runStatus663Incident:identity.pr===dispatchHold662Incident.pr?dispatchHold662Incident:identity.pr===mapBudget656Incident.pr?mapBudget656Incident:identity.pr===inventory649Incident.pr?inventory649Incident:identity.pr===inventoryIncident.pr?inventoryIncident:inventory634Incident;
+  if(identity.pr===cssCheckpoint666Incident.pr||identity.pr===runStatus663Incident.pr||identity.pr===dispatchHold662Incident.pr||identity.pr===mapBudget656Incident.pr||identity.pr===inventoryIncident.pr||identity.pr===inventory634Incident.pr||identity.pr===inventory649Incident.pr){
+   const inventory=identity.pr===cssCheckpoint666Incident.pr?cssCheckpoint666Incident:identity.pr===runStatus663Incident.pr?runStatus663Incident:identity.pr===dispatchHold662Incident.pr?dispatchHold662Incident:identity.pr===mapBudget656Incident.pr?mapBudget656Incident:identity.pr===inventory649Incident.pr?inventory649Incident:identity.pr===inventoryIncident.pr?inventoryIncident:inventory634Incident;
    if(r.rootSha===inventory.previousRoot||approvals[0].environments[0].id!==29405966480)fail('INVENTORY_ROOT');
    inventoryPin=readInventoryRecoveryPin(await get('contents/tools/recovery/worker-candidate-pins.json?ref='+r.rootSha),{pr:identity.pr,headSha:identity.headSha,treeSha:identity.mergeTreeSha});
   }

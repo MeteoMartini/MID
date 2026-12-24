@@ -27,7 +27,7 @@ function fixture(i=legacyIncident,paths=legacyPaths,inventoryOriginalJobs=legacy
  ['contents/MID_RELEASE_TARGET.json?ref='+head]:content({fromVersion:i.baseVersion,toVersion:i.version,requireSourceOfTruth:true},'MID_RELEASE_TARGET.json')
  };
  const key='contents/tools/recovery/worker-candidate-pins.json?ref='+rootSha;
- const setPin=p=>data[key]=content({[i.version==='0.9.85.663'?'runStatus663':i.version==='0.9.85.662'?'dispatchHold662':i.pr===1308?'mapBudget656':i.pr===1286?'inventory649':i.pr===1258?'inventory634':'inventory623']:p},'tools/recovery/worker-candidate-pins.json');setPin(pin);
+ const setPin=p=>data[key]=content({[i.version==='0.9.85.666'?'cssCheckpoint666':i.version==='0.9.85.663'?'runStatus663':i.version==='0.9.85.662'?'dispatchHold662':i.pr===1308?'mapBudget656':i.pr===1286?'inventory649':i.pr===1258?'inventory634':'inventory623']:p},'tools/recovery/worker-candidate-pins.json');setPin(pin);
  const claims=profileClaims??[["refs/tags/mid-cd-claims/v0.9.85.622/e704d173af633ce0464935a3e9f0d7a3b6dac53ac3e6a28a016b338161a938b0","e0d21587403f10ed9f67d288a398708a15cd129f","4da0832f6d341a9bf1cdba8609dcf317a4027bcc","1ebd8290ff6b18d8e7dcd8872662ec2ca0b98272"],["refs/tags/mid-cd-claims/installer-dispatch/dae25b1ca023be3ca849c00739aa64b8e521fce9e2af59f48f43702c0edbe221","649bab3e1b3f4a740f8dd2776907d9c5b123c2de","8d6421155ac2abccd4d91b953c5f69eede736a46","53dda63950427c8ac2648e1ffe8dd9519be8c0e9"]];
  for(const [ref,commit,parent,b]of claims){data['git/ref/'+ref.slice(5)]={ref,object:{type:'commit',sha:commit}};data['commits/'+commit]={sha:commit,parents:[{sha:parent}],author:{id:333327823,type:'Bot',login:'mid-release-bot-meteomartini[bot]'},commit:{verification:{verified:true,reason:'valid'}},files:[{filename:'.mid/cd-claim.json',sha:b}]};}
  let count=0;const get=async p=>{count++;assert.ok(Object.hasOwn(data,p),'Unexpected GET '+p);return structuredClone(data[p]);};
@@ -232,3 +232,29 @@ for(const [name,mutate] of [
  ['failed publisher',f=>f.data['actions/runs/'+i663.publisher].conclusion='failure'],
  ['foreign dispatch claim',f=>f.data['git/ref/'+claims663[1][0].slice(5)].object.sha=head],['unsigned source claim',f=>f.data['commits/'+claims663[0][1]].commit.verification.verified=false]
 ])test('.663 run-status incident rejects '+name,async()=>{const f=fixture663();mutate(f);await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/);});
+
+import {cssCheckpoint666Incident as i666,cssCheckpoint666Paths as paths666,cssCheckpoint666OriginalJobs as jobs666,cssCheckpoint666Claims as claims666} from './native-inventory-recovery.mjs';
+const regression666=j=>j.name.includes('Heavy')?'Vollständigen Heavy-Anteil des gleichen Releases prüfen':'Disjunkten Core-Regressionsanteil ohne Testsprung prüfen';
+function fixture666(){
+ const f=fixture(i666,paths666,jobs666,claims666),step=(number,name,conclusion)=>({number,name,status:'completed',conclusion});
+ for(const j of f.jobs.filter(j=>/^(?:Release-Core-Regression|Release-Heavy) ·/.test(j.name)))j.steps=[step(12,'Signierten Installer-Build vor Regressionen unabhängig prüfen','success'),step(13,'Unveränderliche Consumerquittung übertragen','success'),step(14,regression666(j),j.conclusion)];
+ return f;
+}
+const failed666=f=>f.jobs.find(j=>j.conclusion==='failure'),other666=f=>f.jobs.find(j=>j.name.includes('core-2/4'));
+test('.666 checkpoint incident double-reads one regression failure after ten verified consumers without write authority',async()=>{
+ const f=fixture666();assert.equal(f.jobs.filter(j=>j.conclusion==='failure').length,1);assert.equal(paths666.some(p=>/^(?:src|\.github|ci|tools\/ruc)\//.test(p)),false);
+ const r=await qualifyInventoryRecovery(f.options);assert.equal(r.main,i666.main);assert.equal(r.stable,i666.stable);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);assert.equal(f.count(),42);
+});
+for(const [name,mutate] of [
+ ['stale Stable',f=>f.data['branches/mid-stable'].commit.sha=head],['moved Main',f=>f.data['branches/main'].commit.sha=head],
+ ['previous root',f=>f.data['branches/'+i666.rootBranch].commit.sha=i666.previousRoot],['missing owner pin',f=>f.setPin(undefined)],
+ ['extra product path',f=>{f.pin.files.push({path:'src/App.tsx',sha:blob});f.setPin(f.pin);}],
+ ['retried installer',f=>f.data['actions/runs/'+i666.installer].run_attempt=2],['successful installer',f=>f.data['actions/runs/'+i666.installer].conclusion='success'],
+ ['second failed consumer',f=>other666(f).conclusion='failure'],['failed job became green',f=>failed666(f).conclusion='success'],
+ ['failed signer',f=>f.jobs.find(j=>j.name==='Installer-Build unabhängig prüfen und signieren').conclusion='failure'],
+ ['signature failure in the failed share',f=>failed666(f).steps[0].conclusion='failure'],['missing receipt in another share',f=>other666(f).steps[1].conclusion='skipped'],
+ ['regression skipped instead of failed',f=>failed666(f).steps[2].conclusion='skipped'],['failure in a Heavy step',f=>failed666(f).steps[2].name='Vollständigen Heavy-Anteil des gleichen Releases prüfen'],
+ ['deployment started',f=>f.jobs.at(-1).conclusion='success'],['failed original Source',f=>f.data['actions/runs/'+i666.source].conclusion='failure'],
+ ['failed publisher',f=>f.data['actions/runs/'+i666.publisher].conclusion='failure'],
+ ['foreign dispatch claim',f=>f.data['git/ref/'+claims666[1][0].slice(5)].object.sha=head],['unsigned source claim',f=>f.data['commits/'+claims666[0][1]].commit.verification.verified=false]
+])test('.666 checkpoint incident rejects '+name,async()=>{const f=fixture666();mutate(f);await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/);});
