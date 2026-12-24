@@ -2,8 +2,9 @@ import type {WeatherMapMetadata} from './WeatherMapsData';
 import type {UnifiedMapSettings} from './unifiedMapCatalog';
 
 /** Observation images keep their native rendering. Only the additional model layer changes. */
-export function unifiedMapPresentation(settings:Pick<UnifiedMapSettings,'presentation'>,observations:boolean){
- return settings.presentation==='auto'?(observations?'lines':'fill'):settings.presentation;
+export function unifiedMapPresentation(settings:Pick<UnifiedMapSettings,'presentation'>,observations:boolean,linesUseful=true){
+ // "Auto" must never end in an empty map: without usable lines it shows the area.
+ return settings.presentation==='auto'?(observations&&linesUseful?'lines':'fill'):settings.presentation;
 }
 /** Use only advertised provider styles, including level-specific restrictions. Never guess a WMS style. */
 export function unifiedWmsLineStyle(metadata:WeatherMapMetadata|null,level:number|undefined){

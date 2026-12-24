@@ -82,7 +82,9 @@ export default function UnifiedWeatherMap(props:Props){
  const [observationLayers,setObservationLayers]=useDisplayPreference('UnifiedWeatherMap.observationLayers',true,displayBoolean);
  const onObservationLayersChange=useCallback((active:boolean)=>setObservationLayers(active),[]);
  const seasonalSelection=seasonalMapKinds(settings.parameter),isSeasonal=Boolean(seasonalSelection);
- const presentation=isSeasonal?'fill':settings.parameter==='geopotential'?'lines':['thetae','sigwx'].includes(settings.parameter)?'fill':unifiedMapPresentation(settings,observationLayers),showFill=presentation==='fill';
+ const autoProduct=unifiedWmsProduct(settings.parameter,settings.modelId as WeatherMapModelId),autoMetadata=autoProduct&&metadata?.layer===autoProduct.layer?metadata:null;
+ const linesUseful=!['snowdepth','snowlimit'].includes(settings.parameter)&&!(autoMetadata&&!unifiedWmsLineStyle(autoMetadata,settings.level)&&unifiedWmsFillStyle(autoMetadata,settings.level));
+ const presentation=isSeasonal?'fill':settings.parameter==='geopotential'?'lines':['thetae','sigwx'].includes(settings.parameter)?'fill':unifiedMapPresentation(settings,observationLayers,linesUseful),showFill=presentation==='fill';
  useEffect(()=>{const c=new AbortController();setCatalogErrors([]);setCatalog(null);setRucCatalog(null);setTotals(null);setObserved(null);fieldCache.current.clear();
   const failure=(label:string,e:unknown)=>{if(!c.signal.aborted)setCatalogErrors(current=>[...current,`${label}: ${e instanceof Error?e.message:String(e)}`])};
   void loadNativeIndex(c.signal).then(d=>{if(!c.signal.aborted)setCatalog(d)}).catch(e=>failure('Modellfelder',e));
