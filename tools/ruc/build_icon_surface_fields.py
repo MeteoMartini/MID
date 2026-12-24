@@ -31,10 +31,7 @@ def hourly_sum(start,end):
 
 def build_model(model,product,output,deadline):
     stamp=datetime.fromisoformat(product['run']);run=stamp.strftime('%Y%m%d%H');previous=product.get('surface',{});surface={}
-    listings={};native,_=load_grid(model,stamp)
-    for name in (name for kind in SURFACE[model] for name in KINDS[kind][1]):
-        try:listings[name]=available_hours(model,name,stamp)
-        except requests.RequestException as error:listings[name]=set();print(f'::warning::{model} {name} listing unavailable: {error}',flush=True)
+    listings={}
     sums={} # the end of one hour is the start of the next: load every sum once
     def load(name,hour):
         if (name,hour) in sums:return sums[name,hour]
@@ -48,10 +45,16 @@ def build_model(model,product,output,deadline):
             path=output/ref['file']
             if ref['hour'] in surface_hours(model,stamp) and path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest()==ref['sha256']:frames.append(ref)
         surface[kind]={'unit':KINDS[kind][0],'frames':frames}
+    # A kind that is already complete needs no directory listing, a complete model no grid.
+    open_kinds=[kind for kind in SURFACE[model] if {f['hour'] for f in surface[kind]['frames']}!=set(surface_hours(model,stamp))]
+    for name in (name for kind in open_kinds for name in KINDS[kind][1]):
+        try:listings[name]=available_hours(model,name,stamp)
+        except requests.RequestException as error:listings[name]=set();print(f'::warning::{model} {name} listing unavailable: {error}',flush=True)
+    native=load_grid(model,stamp)[0] if open_kinds else None
     with ThreadPoolExecutor(max_workers=3) as pool:
         for hour in surface_hours(model,stamp):
             if time.monotonic()>=deadline:break
-            for kind in SURFACE[model]:
+            for kind in open_kinds:
                 unit,names=KINDS[kind];jobs=[(name,step) for name in names for step in ((hour-1,hour) if kind=='precipitation' else (hour,))]
                 if any(f['hour']==hour for f in surface[kind]['frames']) or any(step not in listings[name] for name,step in jobs):continue
                 try:
