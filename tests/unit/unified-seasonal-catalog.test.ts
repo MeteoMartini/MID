@@ -119,8 +119,8 @@ describe('seasonal WXCharts-inspired cards stay inside the original MID map sele
   const group=groupedUnifiedParameters(available).find(x=>x.label==='Komposit & Synoptik');
   expect(group?.parameters.map(x=>x.id)).toContain('winter-berge');
   expect(group?.parameters.map(x=>x.id)).toContain('sommer-gewitter');
-  expect(UNIFIED_MAP_PARAMETERS.find(x=>x.id==='winter-berge')?.detail).toContain('keine Schneefall');
-  expect(UNIFIED_MAP_PARAMETERS.find(x=>x.id==='sommer-gewitter')?.detail).toContain('keine Gewitterdiagnose');
+  expect(UNIFIED_MAP_PARAMETERS.find(x=>x.id==='winter-berge')?.detail).toContain('Keine Glätteprognose');
+  expect(UNIFIED_MAP_PARAMETERS.find(x=>x.id==='sommer-gewitter')?.detail).toContain('Keine amtliche Warnung');
  });
  it('only lists an original ICON-D2 source for each real same-run pair',()=>{
   expect(unifiedSources('winter-berge',index(),false,false)).toEqual([
