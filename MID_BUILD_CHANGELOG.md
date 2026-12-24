@@ -1,3 +1,9 @@
+## MID v0.9.85.668 · 2026-12-24 · Ortsleiste und Flug-Streckenbriefing korrigiert
+
+- #1346: officialCoverage wertet den mitgelieferten Quellenstatus aus; fehlender oder unbekannter Status gilt als nicht geprüft. Keine Schwellen, Diagnosen oder Worker geändert.
+- #1341: Eine Kopfleiste mit einem Stil-Eigentümer (ContextBar.module.css), gemessene Höhe --mid-context-bar für Sprungziele, 55 alte CSS-Regeln entfernt.
+- Nicht geprüft: echte Geräte, VoiceOver, WidgetKit.
+
 ## MID v0.9.85.667 · 2026-12-24 · Zuverlässigere Veröffentlichung
 
 - 9 von 59 Installerläufen scheiterten vor der Auslieferung; jeder brauchte eine Recovery mit zwei persönlichen Freigaben. Die Selbstheilung griff nie, unter anderem weil die GitHub-CLI jede Protokollzeile mit UNKNOWN STEP kennzeichnet.
