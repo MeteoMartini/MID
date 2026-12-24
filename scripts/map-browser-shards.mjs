@@ -39,7 +39,10 @@ export function mapBrowserCases(shard=''){
  * Never run four mobile MapLibre contexts in a single process. Every case remains mandatory. */
 export function mapBrowserCaseConcurrency(width){
  if(!Number.isInteger(width)||width<=0)throw new RangeError('Invalid map browser width: '+width);
- return width>=1024?1:2;
+ // Source51622328445/1: 3/3 reached the unchanged 780 s cap on a slow runner while its last case
+ // was still running; seven cases had passed. The two 1024 px cases now share one browser like the
+ // 844 px pair. Local 2-core check: 98.8 instead of 131.5 s. 1440 px stays single.
+ return width>1024?1:2;
 }
 export function mapBrowserWidths(shard=''){return [...new Set(mapBrowserCases(shard).map(row=>row.width))]}
 

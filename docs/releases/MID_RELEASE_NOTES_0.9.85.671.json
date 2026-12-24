@@ -10,6 +10,7 @@
   "internal": [
     "#1358 (#1045): Die Stunde trägt die Herkunft ihres UV-Index (uvSourceId); interpoliert wird nur innerhalb derselben UV-Quelle.",
     "#1356 (#1045): Höchstwert aus sechs 10-Minuten-Meldungen der bereits geladenen DWD-Datei, kein zusätzlicher Abruf; −999 bleibt fehlend. Die Anzeige liegt im Mittel knapp 2 kt höher.",
+    "Kartentest: Die beiden 1024-px-Fälle eines Teils laufen parallel wie schon 844 px. Alle Fälle und Zeitgrenzen bleiben. Anlass: Source-Gate 51622328445 erreichte auf einem langsamen Rechner die 13-min-Grenze.",
     "Nicht geprüft: echte Geräte, VoiceOver, WidgetKit."
   ],
   "sourceOfTruth": [
