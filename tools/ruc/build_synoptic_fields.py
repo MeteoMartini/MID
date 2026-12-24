@@ -74,7 +74,7 @@ def decode(payload,run,hour,field,level,native=None):
                 if unit=='1':values=values*100
                 elif unit!='%':raise ValueError('cloud unit')
             if field=='ww' and (unit not in ('Numeric','Code table (4.201)','~') or not np.allclose(values[np.isfinite(values)],np.rint(values[np.isfinite(values)]))):raise ValueError('weather code unit/integrality')
-            ranges={'t':(170,340),'q':(0,.1),'relhum':(0,150),'fi':(350,650),'pmsl':(850,1100),'u':(-200,200),'v':(-200,200),'clct':(0,100.01),'ww':(0,99)};low,high=ranges[field]
+            ranges={'t':(170,340),'q':(0,.1),'relhum':(0,150),'fi':(350,650),'pmsl':(850,1100),'u':(-200,200),'v':(-200,200),'clct':(0,100.01),'ww':(0,99)};low,high=(-80,60) if field=='fi' and level==1000 else ranges[field]
             if np.any(values<low) or np.any(values>high):raise ValueError('physical range')
             return out_lats,out_lons,values
         finally:codes_release(gid)
@@ -251,6 +251,8 @@ def build(output):
     build_cloud_weather(products,output)
     from build_icon_surface_fields import build as build_surface
     build_surface(products,output)
+    from build_icon_overview_fields import build as build_overview
+    build_overview(products,output)
     if not products:raise RuntimeError('no complete synoptic model')
     payload={'schema':'mid.synoptic.fields.v1','generatedAt':datetime.now(timezone.utc).isoformat(),'algorithm':ALGORITHM,'models':products,'unavailable':errors};(output/'index.json').write_text(json.dumps(payload,separators=(',',':'),ensure_ascii=False)+'\n');return payload
 if __name__=='__main__':
