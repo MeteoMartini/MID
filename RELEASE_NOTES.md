@@ -1,3 +1,8 @@
+# MID v0.9.85.664
+
+- Die gefühlte Belastung (UTCI) wird nur noch aus vollständigen, gültigen Daten berechnet.
+- Fehlen im Bergwetter Werte, steht dort ein Strich statt einer zu milden Zahl.
+
 # MID v0.9.85.663
 
 - Die Karten von ICON-D2, ICON-EU und ICON Global sind auf die neue Datenquelle des DWD vorbereitet. Fehlende ICON-Karten und Niederschlagssummen kehren mit der anschließenden Datenfreigabe zurück.

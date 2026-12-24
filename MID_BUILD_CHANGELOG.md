@@ -1,3 +1,10 @@
+## MID v0.9.85.664 · 2026-12-24 · Gefühlte Belastung nur aus vollständigen Daten
+
+- Teilpaket aus #1045 (#1320): Prognosefusion und Bergwetter rechneten fehlende Eingaben als 0. Beispiel Berg, 2500 m, −10 °C, 15 kt: ohne Windwert −9,6 statt −35,0 °C, jetzt kein Wert.
+- Eine gemeinsame Zulassung in utciFromOutdoorState mit den Grenzen von „Aktuell“ und 90 Minuten. Anbieterwerte bleiben als solche gekennzeichnet; Lufttemperatur ersetzt keinen fehlenden gefühlten Wert.
+- Polynom, Strahlungsschätzung, Belastungsstufen und Warnungen sind unverändert. Kein neuer Abruf, keine neue Abhängigkeit.
+- Grenzen: Sturm im Bergwetter wird weiter mit 17 m/s gerechnet, ohne dass die Anzeige darauf hinweist. Prognosegüte und Häufigkeit der Fälle sind nicht gemessen.
+
 ## MID v0.9.85.663 · 2026-12-23 · ICON-Karten auf die neue DWD-Quelle umgestellt
 
 - #1328 (#446): Der DWD hat die bisherigen Dateien von ICON-D2 und ICON-EU auf regelmäßigem Gitter nach dem 30.11.2026 eingestellt. tools/ruc/dwd_icon_v1.py ist jetzt die einzige Stelle für Pfade, Laufkoordinaten und Gitterzuordnung.
