@@ -16,7 +16,7 @@ import './overviewComposite.css';
 const GUST_FROM=50; // km/h
 export function useOverviewComposite(map:OverviewMapId|null,target:number,modelId:string,catalog:ReturnType<typeof useSynopticCatalog>,unit:WindUnit){
  const loaded=map?catalog.catalog:null,model=loaded?.index.models[modelId],frames=useMemo(()=>overviewFrames(model,modelId),[model,modelId]),ref=nearestUnifiedFrame(frames,target);
- const [field,setField]=useState<OverviewField|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState(''),[shown,setShown]=useState(''),cache=useRef(new Map<string,OverviewField>());
+ const [field,setField]=useState<OverviewField|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState(''),[shown,setShown]=useState<{key:string;run:string;time:string;model:string;map:string}|null>(null),cache=useRef(new Map<string,OverviewField>());
  const [isobars,setIsobars]=useDisplayPreference('OverviewComposite.isobars',true,displayBoolean),[thickness,setThickness]=useDisplayPreference('OverviewComposite.thickness',true,displayBoolean),[gusts,setGusts]=useDisplayPreference('OverviewComposite.gusts',false,displayBoolean);
  useEffect(()=>{
   const c=new AbortController();setError('');setLoading(false);setField(previous=>map&&previous?.model===modelId&&previous.run===model?.run?previous:null);
@@ -41,7 +41,10 @@ export function useOverviewComposite(map:OverviewMapId|null,target:number,modelI
   if(isobars)groups.push({id:'isobars',data:field.pressure,hoverProperty:'label',zIndex:680,layers:adaptiveContourLayers('pressure','#17212b',.9,{width:1.15,halo:'rgba(255,255,255,.5)'})},{...centers,layers:centers.layers.map(layer=>({...layer,layout:{...layer.layout,'text-size':24},paint:{...layer.paint,'text-color':'#0d1a27','text-halo-width':2.4}}))});
   return {key:JSON.stringify([field.model,field.run,field.time,map,isobars,thickness,gustLines.length?unit:'']),raster:{url:picture.url,bounds:picture.bounds,resampling:'nearest',zIndex:300},groups};
  },[field,map,picture,isobars,thickness,gustLines,unit]);
- return {map,frames,ref,field,model,loading,error,frame,ready:Boolean(frame&&frame.key===shown&&field?.time===ref?.time),markShown:setShown,failFrame:setError,isobars,setIsobars,thickness,setThickness,gusts,setGusts,unit};
+ return {map,frames,ref,field,model,loading,error,frame,ready:Boolean(frame&&frame.key===shown?.key&&field?.time===ref?.time),
+  // The term on screen, which may still be the previous one while the next picture is prepared.
+  displayedTime:shown&&shown.model===modelId&&shown.map===map?shown.time:undefined,displayedRun:shown&&shown.model===modelId&&shown.map===map?shown.run:undefined,
+  markShown:(key:string)=>{if(field&&map)setShown({key,run:field.run,time:field.time,model:field.model,map})},failFrame:setError,isobars,setIsobars,thickness,setThickness,gusts,setGusts,unit};
 }
 export type OverviewState=ReturnType<typeof useOverviewComposite>;
 export function OverviewCompositeLayers({state,opacity,modelLabel}:{state:OverviewState;opacity:number;modelLabel:string}){
