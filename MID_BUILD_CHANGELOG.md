@@ -1,3 +1,9 @@
+## MID v0.9.85.673 · 2026-12-24 · Event-Center wieder vollständig sichtbar
+
+- #1363: Die Ortsleiste liegt auf Ebene 990 statt 1900, also über den Seiteninhalten und unter dem Kopf. Feste Versatzwerte des Event-Centers entfallen.
+- Neue Prüfung: Die Ortsleiste muss unter jeder Kopf-Ebene liegen.
+- Nicht geprüft: echte Geräte, VoiceOver, native Builds.
+
 ## MID v0.9.85.672 · 2026-12-24 · Sommer- und Winterübersicht, Schneeregen in den Karten
 
 - #1343 (#724): Alle Ebenen eines Termins in einer geprüften Datei; Phase aus DWD-Mengen desselben Zeitraums. Ohne Übersichtsdaten bleibt die bisherige Feldpaar-Karte.

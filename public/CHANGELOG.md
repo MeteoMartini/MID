@@ -1,3 +1,8 @@
+# MID v0.9.85.673
+
+- Nach Tippen auf die Glocke liegt das Event-Center wieder vor der Ortsleiste.
+- Auf dem Handy bleibt das Event-Center vollständig im Bild.
+
 # MID v0.9.85.672
 
 - Vorbereitet: Sommer- und Winterübersicht zeigen Niederschlagsart, Schneehöhe oder Temperatur, Wolken, Gewitter und Luftdruck in einer Karte (ICON-D2, ICON-EU, ICON Global).

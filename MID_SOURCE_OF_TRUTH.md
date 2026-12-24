@@ -1,3 +1,7 @@
+# MID v0.9.85.673 · Event-Center wieder vollständig sichtbar
+
+- Promovierte v0.9.85.672: Main = mid-stable = Tag 9957f9cf40d4191c30da898803ecf576f33ba95d.
+
 # MID v0.9.85.672 · Sommer- und Winterübersicht, Schneeregen in den Karten
 
 - Promovierte v0.9.85.671: Main = mid-stable = Tag b67f14ad7c379a3c6ebab1f092c21e832ef16f8a.
