@@ -61,6 +61,13 @@ export function mapBrowserMemoryProbe(shard=''){
  return shard===''||shard==='1/3';
 }
 
+/** Checks without a viewport/theme case: mandatory once per complete plan, on the group with the
+ * most headroom. They ran three times before (about 28 s each, 93 s with the map lifecycle check, local). */
+export function mapBrowserSingleChecks(shard=''){
+ mapBrowserCases(shard); // reject unknown groups before selecting any work
+ return shard===''||shard==='2/3';
+}
+
 /** Surroundings uses the next design at every assigned mobile/tablet width. */
 export function mapBrowserSurroundingsCases(cases){
  return cases.filter(row=>row.design==='next'&&row.width<1024);
