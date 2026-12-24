@@ -25,6 +25,7 @@ function pinApprovedActions(source){
 
 
 export const managedFiles=[
+ ['workflows/mid-icon-map-originals-qa.yml','workflows/mid-icon-map-originals-qa.yml'],
  ['workflows/mid-data-publisher-authority.yml','workflows/mid-data-publisher-authority.yml'],
  ['workflows/mid-copilot-intake.yml','workflows/mid-copilot-intake.yml'],
  ['workflows/mid-d2-ruc-site-union-qa.yml','workflows/mid-d2-ruc-site-union-qa.yml'],

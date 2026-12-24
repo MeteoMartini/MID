@@ -51,6 +51,10 @@ export const WEATHER_MAP_PRODUCTS:WeatherMapProduct[]=[
  {id:'icon-eu-sigwx',modelId:'icon-eu',category:'significant',label:'SIGWX / Wettercode',detail:'Modelliertes signifikantes Wetter bzw. Wettercode · ICON-EU',layer:'dwd:Icon-eu_reg00625_fd_sl_WW',timeDependent:true,forecast:true,defaultZoom:5,opacity:84,disclaimer:'Modelliertes signifikantes Wetter bzw. Wettercode des ICON-EU-Laufs. Je nach WMS-Verfügbarkeit kann der DWD diese Karte zeitweise nicht bereitstellen.'},
 
  {id:'icon-eu-rain-12h',modelId:'icon-eu',category:'surface',label:'Niederschlag · 12 Stunden',detail:'Rollende 12-h-Summe',layer:'dwd:Icon-eu_reg00625_fd_sl_TOTPREC12H',timeDependent:true,forecast:true,defaultZoom:5,opacity:74},
+ {id:'icon-eu-rain-24h',modelId:'icon-eu',category:'surface',label:'Niederschlag · 24 Stunden',detail:'Rollende 24-h-Summe · +24 bis +120 h, alle 6 h',layer:'dwd:Icon-eu_reg00625_fd_sl_TOTPREC24H',timeDependent:true,forecast:true,defaultZoom:5,opacity:74},
+ {id:'icon-eu-total-precip',modelId:'icon-eu',category:'surface',label:'Niederschlag · seit Modellstart',detail:'Akkumulierter Gesamtniederschlag · +3 bis +120 h, alle 3 h',layer:'dwd:Icon-eu_reg00625_fd_sl_TOTPREC',timeDependent:true,forecast:true,defaultZoom:5,opacity:74},
+ {id:'icon-eu-total-solid-precip',modelId:'icon-eu',category:'surface',label:'Fester Niederschlag · seit Modellstart',detail:'Schnee und Graupel als Wasseräquivalent, keine Schneehöhe · bis +120 h',layer:'dwd:Icon-eu_reg00625_fd_sl_TOTSNOW',timeDependent:true,forecast:true,defaultZoom:5,opacity:74},
+ {id:'icon-rain-3h',modelId:'icon',category:'surface',label:'Niederschlag · 3 Stunden',detail:'Dreistündliche Niederschlagsmenge',layer:'dwd:Icon_reg025_fd_sl_TOTPREC03H',timeDependent:true,forecast:true,defaultZoom:4,opacity:74},
  {id:'icon-rain-12h',modelId:'icon',category:'surface',label:'Niederschlag · 12 Stunden',detail:'Rollende 12-h-Summe',layer:'dwd:Icon_reg025_fd_sl_TOTPREC12H',timeDependent:true,forecast:true,defaultZoom:4,opacity:74},
 
  // ICON Global – komplette auf dem offenen DWD-WMS veröffentlichte ICON-Serie
