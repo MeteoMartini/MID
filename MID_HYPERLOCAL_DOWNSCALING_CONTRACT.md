@@ -13,7 +13,7 @@ Verbindlich ab MID v0.9.52.0. Dieser Vertrag ergänzt `MID_HYPERLOCAL_ANALYSIS_C
 - MID verwendet ein digitales Höhenmodell zur Bestimmung lokaler Geländemorphologie.
 - Mindestmerkmale: Zielhöhe, Hangneigung, Exposition/Aspekt, lokales Relief und relative Gelände-/Kuppen-/Senkenposition.
 - Stationsrestfelder werden nur stark übertragen, wenn Station und Ziel für den jeweiligen Parameter topografisch hinreichend vergleichbar sind.
-- Temperatur/Taupunkt/Feuchte reagieren stärker auf Senken-/Hang-/Expositionsunterschiede; Wind stärker auf Kuppen-/Abschirmungsunterschiede; Luftdruck bleibt vergleichsweise tolerant.
+- Temperatur/Taupunkt/Feuchte reagieren stärker auf Senken-/Hang-/Expositionsunterschiede; Wind berücksichtigt Kuppen und Abschirmung über den Expositionsfaktor am Zielort, nicht über das Stationsgewicht (#1045); Luftdruck bleibt vergleichsweise tolerant.
 
 ## 3. Landnutzung, Versiegelung, LCZ und Rauigkeit
 
