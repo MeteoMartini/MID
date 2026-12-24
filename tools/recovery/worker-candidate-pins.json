@@ -1092,5 +1092,63 @@
         "sha": "24c7ecf118e17aeee7f5bf66b0069d8f91f08123"
       }
     ]
+  },
+  "cssCheckpoint666": {
+    "schema": "mid.worker-recovery-candidate.v1",
+    "pr": 1344,
+    "baseSha": "44a779e28f163aeecdc3f933c6b8705ec745c90e",
+    "stableSha": "1022008a19ea9e1516514a88d65f201a7bb6ed82",
+    "headSha": "1bbbf35cbefae8ccefdb5d4cfa700b025191bc42",
+    "treeSha": "1f47baf3d251e9f950335794547b7ac7d4e9e2e6",
+    "files": [
+      {
+        "path": "docs/evidence/MID_CSS_CHECKPOINT_666_2026_12_24.md",
+        "sha": "a0c880513b6c39a895f159ba26ab69ff548376b3"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_NOTES_0.9.85.666.json",
+        "sha": "ced2ce2f0000447f545a7b55cde50aba856c9712"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_TRAIN_PREPARATION.md",
+        "sha": "173006444299bce6e0a427c54f37c0620b831396"
+      },
+      {
+        "path": "scripts/lib/cssRuleUsageDiagnostic.mjs",
+        "sha": "6e885c45333f41618336a9d540b9c4cb8fdd9a5e"
+      },
+      {
+        "path": "scripts/verify-favorites-app-browser-0985242.mjs",
+        "sha": "83e12f0d81ce8ccaff7f7e280b494244c7464216"
+      },
+      {
+        "path": "tests/unit/mid-css-rule-usage-integrity.test.ts",
+        "sha": "1c4b0c2f7d65b431e969eff2f1f6ead86cec63e7"
+      },
+      {
+        "path": "tools/ci/css-original-sheet-capture.test.mjs",
+        "sha": "7329def261d5c43f3b649e15968d2142a95e2758"
+      },
+      {
+        "path": "tools/ci/native-inventory-recovery.mjs",
+        "sha": "903e23e24b394897e09677b732b7d87c4679e853"
+      },
+      {
+        "path": "tools/ci/native-inventory-recovery.test.mjs",
+        "sha": "1c26caf559a01bd1693f361dd697d39ad33a8370"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.mjs",
+        "sha": "5329d915dedea35392bd286f0d7659830fc85c55"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.test.mjs",
+        "sha": "e9b9c717719fcfa174ef7b68c26f7c7630bd892b"
+      },
+      {
+        "path": "tools/ci/native-repair-admission.mjs",
+        "sha": "964ab9456210024072df9c13b7e736365324ae86"
+      }
+    ]
   }
 }

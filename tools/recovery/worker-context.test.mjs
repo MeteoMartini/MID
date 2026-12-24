@@ -510,3 +510,32 @@ test('.663 original failure line is exact, unique and precedes every other read'
  const f=runStatus663Fixture();let reads=0,loads=0;const api=async()=>{reads++;throw Error('must not read');};api.readBotLog=async id=>{assert.equal(id,158931218784);return 'other';};
  await assert.rejects(nativeRecoveryPlan(api,f.m,{rootSha:head},f.pr,{sha:synthetic,tree:{sha:f.p.treeSha}},{load:async()=>{loads++;}}),/RUN_STATUS_LOG/);assert.equal(reads,0);assert.equal(loads,0);
 });
+
+import {verifyCssCheckpoint666Log} from './worker-context.mjs';
+const cssCheckpoint666Log='2026-12-24T08:06:23.7624939Z 1 von 275 Regressionstests fehlgeschlagen: test-favorites-profile-0985242.mjs\n2026-12-24T08:06:23.7783950Z ##[error]Process completed with exit code 1.\n';
+function cssCheckpoint666Fixture(){
+ const p=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url))).cssCheckpoint666;
+ const m={operation:'recover',pr:p.pr,baseSha:p.baseSha,headSha:p.headSha,sourceRunId:999,failedBotRunId:51539714927};
+ const pr={number:p.pr,state:'open',merged:false,draft:false,mergeable:true,merge_commit_sha:synthetic,changed_files:p.files.length,head:{sha:p.headSha,ref:'claude/v0.9.85.666-css-checkpoint-recovery',repo:own},base:{sha:p.baseSha,ref:'main',repo:own}};
+ return {p,m,pr,files:p.files.map(f=>({filename:f.path,sha:f.sha,status:'modified'}))};
+}
+test('.666 owner admission binds exact head, tree and twelve blobs; historical profiles are retained',()=>{
+ const f=cssCheckpoint666Fixture();assert.equal(f.p.files.length,12);assert.equal(f.p.files.some(x=>/^(?:src|\.github|ci|tools\/ruc)\//.test(x.path)),false);
+ assert.equal(nativeIncident(f.m,f.p.stableSha),true);assert.equal(nativeIncident({...f.m,pr:f.p.pr+1},f.p.stableSha),false);assert.equal(nativeIncident(f.m,f.p.baseSha),false);
+ assert.doesNotThrow(()=>validateNativeCandidatePins(f.m,f.pr,f.files));assert.equal(recoveryPrReady(f.pr,f.m),true);
+ for(const p of [null,{...f.p,headSha:head},{...f.p,treeSha:'bad'},{...f.p,files:f.p.files.slice(1)}])assert.throws(()=>validateNativeCandidatePins(f.m,f.pr,f.files,p));
+ for(const patch of [{draft:true},{changed_files:13},{head:{...f.pr.head,sha:head}},{head:{...f.pr.head,ref:'claude/other'}},{base:{...f.pr.base,sha:stable}}])assert.throws(()=>validateNativeCandidatePins(f.m,{...f.pr,...patch},f.files));
+ assert.throws(()=>validateNativeCandidatePins(f.m,f.pr,[{...f.files[0],sha:head},...f.files.slice(1)]));
+ const run={id:51539714927,run_attempt:1,path:'.github/workflows/agent-source-release.yml',head_sha:f.p.stableSha,head_branch:'main',event:'workflow_run',status:'completed',conclusion:'success',repository:own,head_repository:own};
+ assert.equal(verifyWorkerIncidentPublisher(f.m,run).failedInstallerRunId,51540096024);
+ for(const patch of [{run_attempt:2},{conclusion:'failure'},{head_sha:f.p.baseSha}])assert.throws(()=>verifyWorkerIncidentPublisher(f.m,{...run,...patch}));
+ assert.throws(()=>verifyWorkerIncidentPublisher({...f.m,sourceRunId:51535495488},run));
+ assert.equal(rootContext.workerSourceWorkflowBlob(f.m,f.m.headSha),'7ec802f28732a0d671b69469e630298d681f1d83');
+ const records=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url)));for(const k of ['runStatus663','dispatchHold662','mapBudget656','inventory649','inventory634','inventory623'])assert.ok(records[k]);
+});
+test('.666 original failure line is exact, unique and precedes every other read',async()=>{
+ assert.deepEqual(verifyCssCheckpoint666Log(cssCheckpoint666Log),{originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false});
+ for(const log of [null,'','wrong',cssCheckpoint666Log+cssCheckpoint666Log,cssCheckpoint666Log.replace('1 von 275','2 von 275'),'x'.repeat(4*1024*1024)+cssCheckpoint666Log])assert.throws(()=>verifyCssCheckpoint666Log(log),/CSS_CHECKPOINT_LOG/);
+ const f=cssCheckpoint666Fixture();let reads=0,loads=0;const api=async()=>{reads++;throw Error('must not read');};api.readBotLog=async id=>{assert.equal(id,159287528631);return 'other';};
+ await assert.rejects(nativeRecoveryPlan(api,f.m,{rootSha:head},f.pr,{sha:synthetic,tree:{sha:f.p.treeSha}},{load:async()=>{loads++;}}),/CSS_CHECKPOINT_LOG/);assert.equal(reads,0);assert.equal(loads,0);
+});
