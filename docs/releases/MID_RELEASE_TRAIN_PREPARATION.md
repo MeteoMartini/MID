@@ -1,3 +1,7 @@
+## Wiederholung nach einem Installerfehler (ab .667)
+
+Die Selbstheilung wiederholt den Installer höchstens einmal und nur vollständig, wenn derselbe Git-Tree sein Source-Gate bestanden hat und keine Auslieferung begonnen hat. Ein zweiter Fehler bleibt HOLD. Von Hand wird weiterhin kein Installer gestartet oder wiederholt; vor einem HOLD-Befund das Ergebnis der Selbstheilung abwarten. Regeln und Belege: `docs/evidence/MID_INSTALLER_PROVEN_RERUN_2026_12_24.md`.
+
 ## .666 – Recovery nach verlorenen Stylesheet-Belegen im Favoritentest
 
 Installer `51540096024/1` für Main `44a779e28f163aeecdc3f933c6b8705ec745c90e` scheiterte nach zehn bestandenen Signaturprüfungen an genau einem Core-Regressionstest. #1344 ist ausschließlich an diesen Vorfall gebunden (`cssCheckpoint666`, zwölf Pfade). Belege und Grenzen: `docs/evidence/MID_CSS_CHECKPOINT_666_2026_12_24.md`. Persönliche native Freigabe sowie frische Source-, A/B-, Signer-, Consumer-, Worker-, Pages-, Stable- und Kataloggates bleiben verbindlich.
