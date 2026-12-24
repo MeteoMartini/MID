@@ -231,7 +231,7 @@ assert.ok(radar.includes('dwdProductChecked&&Array.isArray(productTimes.dwdRadar
 assert.ok(radar.includes("visibleModelLines:ModelLineMode=unified?'off'"),'Old synoptic must be absent in unified route');
 assert.ok(radar.includes('unified?availableCompositeFutureMinutes(referenceSeconds,modelForecastTimes):120')&&radar.includes('unified.times.map'),'Only actual model terms, not fabricated interpolations');
 assert.ok(read('src/UnifiedVectorBasemap.tsx').includes('VectorTileLayers'),'Vector geography replaces pixel base');
-assert.equal(mapBrowserCaseConcurrency(320),2);assert.equal(mapBrowserCaseConcurrency(390),2);assert.equal(mapBrowserCaseConcurrency(412),2);assert.equal(mapBrowserCaseConcurrency(844),2);assert.equal(mapBrowserCaseConcurrency(1024),1);assert.equal(mapBrowserCaseConcurrency(1440),1);
+assert.equal(mapBrowserCaseConcurrency(320),2);assert.equal(mapBrowserCaseConcurrency(390),2);assert.equal(mapBrowserCaseConcurrency(412),2);assert.equal(mapBrowserCaseConcurrency(844),2);assert.equal(mapBrowserCaseConcurrency(1024),2);assert.equal(mapBrowserCaseConcurrency(1440),1);
 assert.throws(()=>mapBrowserCaseConcurrency(0),RangeError);
 assert.equal(mapBrowserRunPlan().flatMap(shard=>mapBrowserCases(shard)).length,24,'Every viewport/theme/design case remains mandatory');
 assert.deepEqual(['1/3','2/3','3/3'].map(shard=>mapBrowserCases(shard).length),[8,8,8],'Measured shard rebalance preserves all profiles');

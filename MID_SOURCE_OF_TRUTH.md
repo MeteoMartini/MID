@@ -1,3 +1,7 @@
+# MID v0.9.85.671 · Gefühlte Temperatur ohne Lücke, Böen der letzten Stunde
+
+- Promovierte v0.9.85.670: Main = mid-stable = Tag a40370d0c2b02026644bfc85c1bfd46a67c8fbde.
+
 # MID v0.9.85.670 · Niederschlag als Spanne, Sturmwerte am Berg
 
 - Promovierte v0.9.85.669: Main = mid-stable = Tag e73cfb1ec93b3b00da734acb7ebee0adfc37300e.

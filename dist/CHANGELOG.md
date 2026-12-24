@@ -1,3 +1,8 @@
+# MID v0.9.85.671
+
+- Das thermische Empfinden (UTCI) fehlt nicht mehr, wenn in der laufenden Stunde das Wettermodell wechselt.
+- Aktuelle Böen von DWD-Stationen zeigen die stärkste Böe der letzten Stunde statt nur der letzten 10 Minuten.
+
 # MID v0.9.85.670
 
 - Niederschlagsmengen für Tage und Zeiträume ab 3 Stunden erscheinen als Spanne, wenn genügend Modelldaten vorliegen. Stundenwerte und Messwerte bleiben Einzelwerte.
