@@ -1,0 +1,1 @@
+import{ja as e}from"./index-1-fbNUz_.js";var t=class extends e{async show(e){}async hide(e){}};export{t as SplashScreenWeb};

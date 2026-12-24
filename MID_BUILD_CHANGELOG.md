@@ -1,3 +1,10 @@
+## MID v0.9.85.671 · 2026-12-24 · Gefühlte Temperatur ohne Lücke, Böen der letzten Stunde
+
+- #1358 (#1045): Die Stunde trägt die Herkunft ihres UV-Index (uvSourceId); interpoliert wird nur innerhalb derselben UV-Quelle.
+- #1356 (#1045): Höchstwert aus sechs 10-Minuten-Meldungen der bereits geladenen DWD-Datei, kein zusätzlicher Abruf; −999 bleibt fehlend. Die Anzeige liegt im Mittel knapp 2 kt höher.
+- Kartentest: Die beiden 1024-px-Fälle eines Teils laufen parallel wie schon 844 px. Alle Fälle und Zeitgrenzen bleiben. Anlass: Source-Gate 51622328445 erreichte auf einem langsamen Rechner die 13-min-Grenze.
+- Nicht geprüft: echte Geräte, VoiceOver, WidgetKit.
+
 ## MID v0.9.85.670 · 2026-12-24 · Niederschlag als Spanne, Sturmwerte am Berg
 
 - #1321 (#1147): P10–P90 der nativen Ensemblemitglieder, erweitert um die MID-Punktprognose; Zulassung ab zwei Modellfamilien, zehn Mitgliedern und 65 % der erwarteten Mitglieder. Punktprognose, Quantile, Schwellen und Warnlogik unverändert.
