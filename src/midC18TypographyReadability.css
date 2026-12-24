@@ -81,7 +81,6 @@ html[data-mid-design='next'] .mid-insight strong{
 
 /* Controls and chips: compact but not tiny. */
 html[data-mid-design='next'] :is(
- .modern-forecast-horizons>button,
  .mid-layer-chips button,
  .composite-presets button,
  .warnings-extreme-entry,
@@ -204,9 +203,6 @@ html[data-mid-design='next'] :is(
 
 /* Very narrow phones: wrap content instead of shrinking typography. */
 @media(max-width:370px){
- html[data-mid-design='next'] .modern-forecast-horizons>button{
-  padding-inline:7px!important;
- }
  html[data-mid-design='next'] .warning-event-origin{
   padding-inline:4px!important;
  }

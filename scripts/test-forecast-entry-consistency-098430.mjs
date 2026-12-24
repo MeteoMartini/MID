@@ -19,7 +19,6 @@ const assertions=[
   [canonicalModernStyles.includes('/* MID v0.9.84.31 · Forecast-entry audit: 90 min / 24 h / 7 d / 14 d / 46 d+ */'),'Die Forecast-Entry-Styles fehlen in der kanonischen Modern-Style-Quelle.'],
   [styles.includes('/* MID v0.9.84.31 · Forecast-entry audit: 90 min / 24 h / 7 d / 14 d / 46 d+ */'),'Die gemeinsamen Forecast-Entry-Styles fehlen.'],
   [styles.includes('.forecast-entry-head{'),'Die gemeinsame Header-Basis fehlt.'],
-  [styles.includes('.navigation-bottom-tabs .modern-forecast-horizons'),'Die modern-forecast-horizons-Abstimmung fehlt.'],
   [styles.includes('.seven-day-curve-rainbar{fill:var(--curve-rain-fill'),'Die farbige Niederschlagsbalken-Logik der Kurvenübersicht fehlt.'],
   [app.includes('function detailPrecipBarStyle(parts:PrecipitationParts):CSSProperties|undefined'), 'Die Tagesansicht-Niederschlagsbalken verwenden keine gemeinsame Farb-/Intensitätslogik.'],
   [app.includes('warnings-hybrid-head forecast-entry-head forecast-entry-head-warnings'),'Der Warnungs-Einstieg nutzt nicht den gemeinsamen Headerstil.'],

@@ -48,7 +48,7 @@ describe('MID CSS candidate: cross-module owner evidence',()=>{
   const report=cssCandidateOwnerEvidence(source,actual);
   expect(report.schema).toBe('mid.css-candidate-owner-evidence.v1');
   // The unmounted 14-day card selectors were removed; navigation and mountain still share this sheet.
-  expect(report.blockers.map(row=>row.id)).toEqual(['app-bottom-navigation','mountain-controls']);
+  expect(report.blockers.map(row=>row.id)).toEqual(['mountain-controls']);
   expect(report.blockers.every(row=>row.matchedRuleCount>0)).toBe(true);
   expect(report.safeToDefer).toBe(false);
  });
@@ -64,7 +64,7 @@ describe('MID CSS candidate: cross-module owner evidence',()=>{
    const candidate=report.candidates.find((row:{file:string})=>row.file==='src/midC18FourteenReplitFluidGrid.css');
    expect(candidate?.sameSelectorPropertyCollisions).toBe(0);
    expect(candidate?.status).toBe('BLOCKED_CROSS_MODULE_OWNERSHIP');
-   expect(candidate?.ownerEvidence?.blockers).toHaveLength(2);
+   expect(candidate?.ownerEvidence?.blockers).toHaveLength(1);
    expect(candidate?.ownerEvidence?.safeToDefer).toBe(false);
    expect(report.candidates.find((row:{file:string})=>row.file==='src/midC14MapWorkspace.css')?.status).toBe('BLOCKED_STATIC_COLLISIONS');
   }finally{await rm(temp,{recursive:true,force:true});}

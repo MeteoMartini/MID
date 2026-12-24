@@ -29,7 +29,6 @@ for(const token of [
   'right:max(8px,var(--mid-safe-right))!important',
   'bottom:calc(8px + var(--mid-safe-bottom))!important',
   'transform:translate3d(0,0,0)!important',
-  'overflow-x:auto',
   '@media (max-width:620px)',
   'prefers-reduced-motion:reduce'
 ]) assert.ok(styles.includes(token),`C7-Viewportvertrag fehlt: ${token}`);

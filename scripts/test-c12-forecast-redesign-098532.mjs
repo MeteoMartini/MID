@@ -21,12 +21,9 @@ assert.ok(main.includes("import './midC11TodayRedesign.css';\nimport './midC12Fo
 
 for(const token of [
  '.forecast-cockpit.modern-workspace',
- '.modern-forecast-horizons',
  '.cockpit-focus-card.fourteen',
- 'scroll-snap-type:x proximity!important',
  '@media(max-width:1024px)',
  '@media(max-width:850px)',
- '@media(max-width:430px)',
  '@media(max-width:850px) and (orientation:landscape)',
  'env(safe-area-inset-bottom)',
  'prefers-reduced-motion'

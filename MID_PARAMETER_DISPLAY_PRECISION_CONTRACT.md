@@ -94,6 +94,18 @@ This additive presentation rule is the user's explicit viewport-number requireme
 
 Die Auswahl der **angezeigten** nativen Rasterextrema folgt einer gemeinsamen Policy für Karte und native PNG-/SVG-Ausgabe: Niederschlag, Windgeschwindigkeit und Böen ausschließlich Maximum; Temperatur, Luftdruck, Theta-E und Bewölkung Minimum und Maximum. Einheitliche bidirektionale Felder erhalten einen neutralen Marker, echte Nullmaxima bleiben gültig. Signifikantes Wetter ist kategorial und erhält keine numerische Extremwertmarkierung. Diese Regel konkretisiert ausschließlich die Marker-Auswahl; mathematische Original-Minima/-Maxima, Isolinien, Skalen, Einheiten, Zeit-/Quellenprovenienz und NoData-Semantik bleiben unverändert. Der sichtbare Kartenausschnitt und die volle Exportausdehnung sind jeweils eigenständige Bezugsflächen. Keine neue Extremwertbehauptung für bildbasierte WMS-Produkte. Sämtliche bisherigen Geräte-, Theme-, Pan-/Zoom-, Export- und Accessibility-Abnahmen bleiben verpflichtend.
 
+## Nutzerentscheidung 23.12.2026 · Niederschlagssummen als Spanne
+
+Dieser Abschnitt geht für **Tagesniederschlag und Niederschlagssummen über mindestens drei Stunden** der Nutzerkorrektur vom 20.12.2026 vor. Für alle anderen Größen gilt jene unverändert.
+
+- Sichtbar ist genau **eine** Mengenangabe: P10–P90 der nativen Ensemblemitglieder, erweitert um die MID-Punktprognose. Damit stehen nie zwei konkurrierende Intervalle nebeneinander, und der Punktwert liegt nie außerhalb der gezeigten Spanne. Die Quantile selbst werden nicht verändert; Diagramm und Modellvergleich zeigen sie weiterhin unverschoben.
+- Die Breite folgt ausschließlich der vorhandenen Modellstreuung. Der Prognosehorizont ändert nur die Rundung: ab Tag 8 gelten 5-mm-Schritte ab 5 mm, stets nach außen gerundet. Keine künstliche Verbreiterung und keine Kappung hoher Werte.
+- Zulassung: mindestens zwei unabhängige Modellfamilien, zehn Mitglieder, 65 % der erwarteten Mitglieder und kein bekannter Lauf älter als 48 Stunden. Unvollständige Tage und aus Mittelwert/Streuung nachgebildete Mitglieder zählen nicht. Sonst bleibt der Einzelwert `ca. X mm`.
+- **Einzelwerte bleiben** Stundenwerte, Messwerte, Raten, Summen unter drei Stunden, Mengen unter 1 mm und Größen ohne Ensemblemitglieder (Neuschnee, Berg- und Reisetage). Null, positive Spur und Missing bleiben getrennt.
+- Die Spanne ist unkalibriert. Sie darf nicht als 80-%-Trefferquote, Höchstmenge oder amtliche Warnaussage bezeichnet werden.
+
+Begründung und Nachweise: `docs/meteorology/MID_PRECIPITATION_RANGES_2026_12_23.md`.
+
 ## Nutzerkorrektur 20.12.2026 · Punktprognose und Modellvergleich
 
 Feste Mengenklassen dürfen in der primären Prognoseanzeige nicht als zweites Von-bis-Intervall neben Modellperzentilen erscheinen. Der gemeinsame Forecast-Formatter zeigt den vorhandenen Prognosewert mit der obigen Parameterpräzision; positive Zahlen ab 0,1 werden als `ca. 15 mm` bzw. `ca. 3,7 cm` bezeichnet. `ca.` kennzeichnet ausschließlich die gerundete Anzeige, keinen berechneten Unsicherheitsbereich. Null, positive Spuren und Missing bleiben getrennt. Beobachtungen, Raten, Schneedecken und numerische Exporte behalten ihre bisherigen fachlichen Formatter und unveränderten Originaldaten.
