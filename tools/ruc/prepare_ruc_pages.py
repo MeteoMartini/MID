@@ -166,11 +166,13 @@ def fit_synoptic_budget(payload,available):
     def synoptic_size():
         return len((json.dumps(payload,separators=(',',':'),ensure_ascii=False)+'\n').encode())+sum(frame['bytes'] for product in payload['models'].values() for frame in all_frames(product))
     # Surface maps are additions: they leave first, most distant terms before near ones.
-    surface_candidates=sorted((-frame['hour'],model,kind) for model,product in payload['models'].items() for kind,field in product.get('surface',{}).items() for frame in field['frames'])
+    surface_candidates=sorted([(-frame['hour'],model,kind) for model,product in payload['models'].items() for kind,field in product.get('surface',{}).items() for frame in field['frames']]+[(-frame['hour'],model,'overview') for model,product in payload['models'].items() for frame in product.get('overviewFrames',[])])
     while synoptic_size()>available and surface_candidates:
-        negative_hour,model,kind=surface_candidates.pop(0);surface=payload['models'][model]['surface']
-        surface[kind]['frames']=[frame for frame in surface[kind]['frames'] if frame['hour']!=-negative_hour]
-        if not surface[kind]['frames']:del surface[kind]
+        negative_hour,model,kind=surface_candidates.pop(0);product=payload['models'][model]
+        if kind=='overview':product['overviewFrames']=[frame for frame in product['overviewFrames'] if frame['hour']!=-negative_hour]
+        else:
+            surface=product['surface'];surface[kind]['frames']=[frame for frame in surface[kind]['frames'] if frame['hour']!=-negative_hour]
+            if not surface[kind]['frames']:del surface[kind]
         pruned.append({'model':model,'kind':kind,'hour':-negative_hour,'reason':'pages-storage-budget'})
     # ICON Global is optional: never lose established cores or RUC to its cost.
     if 'icon' in payload['models']:
