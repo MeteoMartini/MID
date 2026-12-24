@@ -13,6 +13,9 @@ Der Reiseplaner verbindet eine dauerhaft speicherbare Reiseübersicht mit einer 
 5. `Bearbeiten` übernimmt die gespeicherte Konfiguration zurück in die Planung. Entfernen löscht nur den Reise-Center-Eintrag, nicht einen Ortsfavoriten oder Event-Eintrag.
 6. Die Reise-Center-Darstellung muss auf iPhone im Hochformat ohne horizontales Abschneiden oder unlesbare Kennzahlen funktionieren.
 
+7. Festgepinnte Reisen werden beim Öffnen des Reiseplaners und bei geöffneter App nach dem Takt ihrer Quellen neu berechnet: Reisebeginn bis Tag 14 alle 6 h, bis Tag 46 alle 24 h, danach alle 7 Tage; höchstens zwei je Lauf, beendete Reisen nie. „Aktualisieren“ umgeht die Prognose-Zwischenspeicher.
+8. Eine Aktualisierung behält die gewählten Zeitfenster und die letzten Werte bereits vergangener Reisetage. Fällt eine Quelle aus, bleibt der gespeicherte Stand erhalten. `analysis.analysedAt` nennt den Zeitpunkt der Auswertung; Speichern allein darf ihn nicht ändern.
+
 ## Horizontabhängige Datenhierarchie
 
 ### Operationelle Mittelfrist

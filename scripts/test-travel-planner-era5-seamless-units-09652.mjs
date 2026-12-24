@@ -8,7 +8,7 @@ const root=path.resolve('.');
 const [app,panel,logic,pkgRaw,baselineRaw]=await Promise.all([
  readFile('src/App.tsx','utf8'),readFile('src/TravelPlannerPanel.tsx','utf8'),readFile('src/travelPlanner.ts','utf8'),readFile('package.json','utf8'),readFile('MID_BASELINE.json','utf8')
 ]);
-const failures=[];
+const failures=[],travelRefresh=await readFile('src/travelRefresh.ts','utf8');
 const need=(area,text,token)=>{if(!text.includes(token))failures.push(`${area}: ${token}`)};
 const forbid=(area,text,token)=>{if(text.includes(token))failures.push(`${area}: unerwünscht ${token}`)};
 
@@ -31,12 +31,13 @@ need('Schneehöhe bleibt ERA5-Land',logic,"hourly:'snow_depth',timezone:'auto',m
 for(const token of [
  "type Props={initialLocation:Location;advancedMode:boolean;unit:WindUnit}",
  "import {label,searchLocations,wind,type Location,type WindUnit} from './weather'",
- 'maxWindKt:windInputToKnots(windLimit,unit)',
  'travelWind(active.summary.windMaxMean,unit)',
  "return Number.isFinite(value)?wind(value,unit):'–'",
  'ERA5-Seamless-Klimatologie 1991–2020',
  'Mit wachsendem Vorlauf gewinnt die ERA5-Seamless-Klimatologie 1991–2020 bewusst an Gewicht'
 ])need('Einheiten/Anzeige',panel,token);
+need('Einheiten/Bedingungen',travelRefresh,'maxWindKt:windInputToKnots(windLimit,unit)');
+need('Einheiten/Bedingungen',panel,'travelConstraints({minAvgMax,maxAvgMax,maxWetDays,minSunHours,maxWind,minSnowDepth},unit)');
 need('App-Einheitenweitergabe',app,"<MemoLazyTravelPlanner initialLocation={loc!} advancedMode={layoutMode==='advanced'} unit={unit}/>");
 
 const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw);

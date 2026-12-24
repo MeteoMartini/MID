@@ -1,9 +1,10 @@
 import type {BestMatchModelInfo} from './weather'
-import {runBackgroundNetworkTask} from './backgroundNetwork'
+import {runBackgroundNetworkTask,whenNetworkIdle} from './backgroundNetwork'
+import {dueTravelRecords} from './travelCenter'
 import {buildEventPlan} from './eventWeatherEngine'
 import {EVENT_CENTER_REFRESH_DONE_EVENT,EVENT_CENTER_REFRESH_EVENT,buildEventModelSignature,compareEventPlanFreshness,compareEventPlans,completeEventCenterRefreshRequest,eventCenterEndEpoch,eventCenterStartEpoch,eventPlanFreshness,pendingEventCenterRefreshRequest,readEventCenterRecords,upsertEventCenterRecord,type EventPlan} from './eventCenter'
 
-export type EventWeatherRefreshReason='dashboard'|'header'|'overview'|'detail'|'auto-start'|'auto-stale'|'auto-interval'|'auto-resume'|'model-run'
+export type EventWeatherRefreshReason='dashboard'|'header'|'overview'|'detail'|'auto-start'|'auto-open'|'auto-stale'|'auto-interval'|'auto-resume'|'model-run'
 export type EventWeatherRefreshResult={requested:number;refreshed:number;failed:number;skipped:number;reason:EventWeatherRefreshReason;at:number}
 
 type QueueEntry={promise:Promise<boolean>;sequence:number}
@@ -18,8 +19,11 @@ let monitorStop:(()=>void)|null=null
 const EVENT_STALE_AFTER_MS=60*60*1000
 const STALE_CHECK_MS=15*60*1000
 const STARTUP_DELAY_MS=1200
-const RESUME_DELAY_MS=30*1000
-const BACKGROUND_QUIET_MS=45*1000
+const RESUME_DELAY_MS=1200
+// Kurze Ruhe nach dem sichtbaren Abruf, danach entscheidet die freie Abrufschlange. 45 s Ruhe
+// plus 30 s Rückkehrpause erreichten eine übliche Handy-Sitzung nie.
+const BACKGROUND_QUIET_MS=8*1000
+const AUTO_RETRY_AFTER_MS=10*60*1000
 const BACKGROUND_BATCH_LIMIT=4
 const BACKGROUND_EVENT_GAP_MS=1400
 const REFRESH_TRANSACTION_TIMEOUT_MS=55*1000
@@ -41,11 +45,17 @@ export function hasNewEventModelRun(previous:BestMatchModelInfo|null|undefined,c
 function refreshTransactionAllowsCommit(previous:EventPlan|null|undefined,next:EventPlan){return !previous||compareEventPlanFreshness(previous,next)<=0}
 function broadcast(result:EventWeatherRefreshResult,requestedAt=0){if(typeof window==='undefined')return;window.dispatchEvent(new CustomEvent(EVENT_CENTER_REFRESH_DONE_EVENT,{detail:{...result,requestedAt}}))}
 function isManualReason(reason:EventWeatherRefreshReason){return reason==='dashboard'||reason==='header'||reason==='overview'||reason==='detail'}
+type SavedEvent=ReturnType<typeof readEventCenterRecords>[number]
+function eventPlanStale(record:SavedEvent,now=Date.now()){return !record.plan||now-Number(record.plan.refreshedAt||record.updatedAt||0)>=EVENT_STALE_AFTER_MS}
+// Fehlgeschlagene Automatikläufe pausieren, damit sie andere fällige Events nicht verdrängen.
+const autoAttempts=new Map<string,number>()
+function autoAttemptAllowed(record:SavedEvent,now:number){const at=autoAttempts.get(record.id)??0;return now-at>=AUTO_RETRY_AFTER_MS||at>now}
 function pause(ms:number){return new Promise<void>(resolve=>setTimeout(resolve,ms))}
 
 async function executeEventRefresh(recordId:string,reason:EventWeatherRefreshReason){
  const record=readEventCenterRecords().find(item=>item.id===recordId)
  if(!record)return false
+ if(!isManualReason(reason)&&!eventPlanStale(record))return true
  const controller=new AbortController(),startedAt=Date.now(),timeout=typeof window!=='undefined'?window.setTimeout(()=>controller.abort(new DOMException('Event-Aktualisierung überschritt das Zeitlimit','TimeoutError')),REFRESH_TRANSACTION_TIMEOUT_MS):0
  try{
   // Nur ausdrücklich manuelle Aktualisierungen umgehen vorhandene Caches. Automatische
@@ -84,20 +94,24 @@ export async function refreshAllEventWeather(options:{reason?:EventWeatherRefres
  let targets=activeRecords().sort((a,b)=>eventCenterStartEpoch(a)-eventCenterStartEpoch(b))
  if(ids)targets=targets.filter(record=>ids.has(record.id))
  if(options.favoritesOnly)targets=targets.filter(record=>record.isFavorite)
- if(options.staleOnly)targets=targets.filter(record=>!record.plan||now-Number(record.plan.refreshedAt||record.updatedAt||0)>=EVENT_STALE_AFTER_MS)
+ if(options.staleOnly)targets=targets.filter(record=>eventPlanStale(record,now)&&autoAttemptAllowed(record,now))
  if(!manual&&!ids)targets=targets.slice(0,BACKGROUND_BATCH_LIMIT)
  else if(!options.favoritesOnly&&!ids)targets=targets.slice(0,20)
  if(!targets.length){const result={requested:0,refreshed:0,failed:0,skipped:0,reason,at:Date.now()} satisfies EventWeatherRefreshResult;if(requestedAt>0)completeEventCenterRefreshRequest(requestedAt);broadcast(result,requestedAt);return result}
+ if(!manual)for(const record of targets)autoAttempts.set(record.id,now)
  let refreshed=0,failed=0
  for(let index=0;index<targets.length;index++){
   const ok=await enqueueEventRefresh(targets[index].id,reason);if(ok)refreshed++;else failed++
-  if(!manual&&index<targets.length-1)await pause(BACKGROUND_EVENT_GAP_MS)
+  if(index<targets.length-1){if(!manual)await pause(BACKGROUND_EVENT_GAP_MS);await whenNetworkIdle(manual?10_000:undefined)}
  }
  const result={requested:targets.length,refreshed,failed,skipped:0,reason,at:Date.now()} satisfies EventWeatherRefreshResult
  if(requestedAt>0&&failed===0&&refreshed===targets.length)completeEventCenterRefreshRequest(requestedAt)
  broadcast(result,requestedAt)
  return result
 }
+
+/** Beim Öffnen von Planer oder Glocke: nur überfällige Events, sobald die Abrufschlange frei ist, und ohne Cache-Umgehung. */
+export async function refreshStaleEventWeather(){await whenNetworkIdle();return refreshAllEventWeather({reason:'auto-open',staleOnly:true})}
 
 async function runPendingManualRequest(){
  const pending=pendingEventCenterRefreshRequest();if(!pending)return
@@ -108,7 +122,7 @@ async function runPendingManualRequest(){
 function installMonitor(){
  if(typeof window==='undefined')return()=>{}
  let stopped=false,autoRunning=false,resumeTimer=0,monitorController=new AbortController()
- const autoCatchup=(reason:EventWeatherRefreshReason)=>{if(stopped||autoRunning||document.visibilityState==='hidden'||navigator.onLine===false)return;autoRunning=true;void runBackgroundNetworkTask('event-weather-auto',()=>refreshAllEventWeather({reason,staleOnly:true}),{signal:monitorController.signal,quietMs:BACKGROUND_QUIET_MS}).catch(()=>undefined).finally(()=>{autoRunning=false})}
+ const autoCatchup=(reason:EventWeatherRefreshReason)=>{if(stopped||autoRunning||document.visibilityState==='hidden'||navigator.onLine===false)return;autoRunning=true;void runBackgroundNetworkTask('event-weather-auto',()=>refreshAllEventWeather({reason,staleOnly:true}),{signal:monitorController.signal,quietMs:BACKGROUND_QUIET_MS}).catch(()=>undefined).then(()=>dueTravelRecords().length?runBackgroundNetworkTask('travel-auto',()=>import('./travelRefresh').then(module=>module.refreshDueTravel()),{signal:monitorController.signal,quietMs:BACKGROUND_QUIET_MS}):undefined).catch(()=>undefined).finally(()=>{autoRunning=false})}
  const request=(event:Event)=>{const detail=(event as CustomEvent<{source?:string;requestedAt?:number}>).detail,pending=pendingEventCenterRefreshRequest(),requestedAt=Number(detail?.requestedAt)||pending?.at||0,source=String(detail?.source||pending?.source||'overview'),reason=(source==='header'?'header':source==='dashboard'?'dashboard':'overview') satisfies EventWeatherRefreshReason;void refreshAllEventWeather({reason,requestedAt})}
  const resume=()=>{if(document.visibilityState==='hidden')return;window.clearTimeout(resumeTimer);resumeTimer=window.setTimeout(()=>autoCatchup('auto-resume'),RESUME_DELAY_MS)}
  window.addEventListener(EVENT_CENTER_REFRESH_EVENT,request)

@@ -11,7 +11,7 @@ const [app,weather,dwd,travel,thunder,extreme,contract]=await Promise.all([
 assert.ok(app.includes("['kn','kt','Knoten']"),'Einheitenauswahl muss den internen kn-Key sichtbar als kt beschriften.');
 assert.ok(weather.includes("return`${Math.round(v)} kt`"),'Kanonischer wind()-Formatter muss den internen kn-Wert als kt ausgeben.');
 assert.ok(dwd.includes("`${rounded(value/KMH_PER_KT)} kt`"),'DWD-Formatter muss Knoten als kt ausgeben.');
-assert.ok(travel.includes("unit==='kn'?'kt'"),'Reiseplaner muss kn intern auf kt sichtbar abbilden.');
+assert.ok((travel+await read('src/travelRefresh.ts')).includes("unit==='kn'?'kt'"),'Reiseplaner muss kn intern auf kt sichtbar abbilden.');
 assert.ok(thunder.includes("unit==='kn')return`${Math.round(kmh/1.852)} kt`"),'Gewittermodul muss Knoten als kt ausgeben.');
 assert.ok(extreme.includes("unit==='kn'?'kt':unit"),'Extremwetter muss kn intern auf kt für Warnwerte abbilden.');
 
