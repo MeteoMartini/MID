@@ -100,6 +100,26 @@ export async function checkpointCssRuleUsageBeforeReload(session){
  if(missing.length)throw Error('CSS checkpoint incomplete: '+missing.length+' tracked sheets before reload; counts='+JSON.stringify({changed:missing.filter(id=>session.changedIds.has(id)).length,noText:missing.filter(id=>!session.textSnapshots.has(id)).length,removed:missing.filter(id=>session.removedIds.has(id)).length}));
 }
 
+/** Checkpoint and reload without a gap. Between a bare checkpoint and the navigation the
+ * outgoing document may still insert a stylesheet, whose original text then vanishes with
+ * that document. Its scripts therefore stop before the text is read, and an empty page
+ * replaces it before scripts run again. Chromium announces an inserted sheet only with the
+ * next style update, so one update is forced before the read. (Page.setWebLifecycleState does not stop a visible
+ * page, and paused virtual time still runs loading modules.) An incomplete checkpoint
+ * rejects and never navigates.
+ */
+export async function reloadWithCssCheckpoint(session,page){
+ const url=page.url(),scripts=enabled=>session.cdp.send('Emulation.setScriptExecutionDisabled',{value:!enabled});
+ try{
+  await scripts(false);
+  const updated=await session.cdp.send('Runtime.evaluate',{expression:'getComputedStyle(document.documentElement).display',returnByValue:true});
+  if(typeof updated?.result?.value!=='string')throw Error('CSS checkpoint incomplete: style update of the outgoing document unavailable');
+  await checkpointCssRuleUsageBeforeReload(session);
+  await page.goto('about:blank');
+ }finally{await scripts(true)}
+ await page.goto(url);
+}
+
 function usedCssBytes(source,ranges){
  // CDP offsets refer to UTF-16 source positions, while metrics count UTF-8 bytes.
  // Invalid or stale offsets must not be silently clamped and reported as complete.

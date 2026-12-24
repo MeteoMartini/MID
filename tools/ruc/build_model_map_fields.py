@@ -12,7 +12,7 @@ from pressure_centers import pressure_centers
 HOURS=(1,2,3,4,5,6,12,24,48)
 FIELDS=('t_2m','pmsl','u_10m','v_10m','vmax_10m','clct','ww','t','relhum','tot_prec')
 
-def read_field(payload,run,hour,field,mapping):
+def read_field(payload,run,hour,field,mapping,place=remap_germany):
     with tempfile.TemporaryFile() as file:
         file.write(payload);file.seek(0);gid=codes_grib_new_from_file(file)
         if gid is None:raise ValueError('empty GRIB')
@@ -24,7 +24,7 @@ def read_field(payload,run,hour,field,mapping):
             if field in ('t','relhum') and (str(get('typeOfLevel'))!='isobaricInhPa' or int(get('level'))!=850):raise ValueError('wrong pressure level')
             if field in ('t_2m','u_10m','v_10m','vmax_10m') and (get('typeOfLevel')!='heightAboveGround' or int(get('level'))!=(2 if field=='t_2m' else 10)):raise ValueError('wrong surface height')
             if field!='vmax_10m' and get('stepType')!='instant':raise ValueError('unexpected interval field')
-            lats,lons,values=remap_germany(gid,mapping)
+            lats,lons,values=place(gid,mapping)
             if np.any(np.abs(values)>1e8):raise ValueError('invalid map field')
             unit=str(get('units'))
             if field in ('t','t_2m'):
@@ -41,6 +41,10 @@ def read_field(payload,run,hour,field,mapping):
                 if np.any(values<0) or np.any(values>upper):raise ValueError(f'invalid {field} percentage: {values.min()}..{values.max()}')
             elif field=='ww':
                 if np.any(values<0) or np.any(values>99) or not np.allclose(values,np.rint(values)):raise ValueError('invalid weather code')
+            elif field in ('h_snow','snowlmt'):
+                if tuple(codes_get(gid,key,int) for key in ('discipline','parameterCategory','parameterNumber','typeOfFirstFixedSurface'))!=(0,1,*((11,1) if field=='h_snow' else (204,4))) or unit!='m':raise ValueError(f'unexpected {field} contract')
+                low,high=(0,50) if field=='h_snow' else (-500,9000)
+                if np.any(values<low) or np.any(values>high):raise ValueError(f'invalid {field} range')
             if field=='vmax_10m' and (get('stepType')!='max' or int(get('startStep'))>=hour or np.any(values<0)):raise ValueError('invalid gust interval')
             return lats,lons,values,int(get('startStep'))
         finally:codes_release(gid)

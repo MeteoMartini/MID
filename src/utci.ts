@@ -353,14 +353,15 @@ export type UtciOutdoorState={
 };
 
 /** Obere Windgrenze der UTCI-Näherung: 17 m/s in 10 m Höhe, hier in kt. */
-const UTCI_MAX_WIND_KNOTS=17*3600/1852;
+export const UTCI_MAX_WIND_KNOTS=17*3600/1852;
 const within=(value:unknown,min:number,max:number):value is number=>typeof value==='number'&&Number.isFinite(value)&&value>=min&&value<=max;
 
 /**
  * Appweiter MID-Vertrag für UTCI aus den kanonischen Außenwetterfeldern.
  * Wind kommt in kt. Außerhalb des ECMWF-Gültigkeitsbereichs (Temperatur ±50 °C,
  * Wind bis 17 m/s, Strahlungstemperatur minus Lufttemperatur −30 bis +70 K,
- * Dampfdruck bis 5 kPa) oder bei fehlenden Eingaben gibt es keinen Wert.
+ * Dampfdruck bis 5 kPa), außerhalb von −500 bis 9000 m Höhe oder bei fehlenden
+ * Eingaben gibt es keinen Wert.
  * Nur bekannte Schwachwinde werden auf die Referenz von 0,5 m/s angehoben.
  * limitStormWind rechnet stärkeren Wind ausdrücklich mit 17 m/s: Bei Kälte ist die
  * tatsächliche Belastung dann mindestens so hoch wie angegeben.
@@ -368,8 +369,15 @@ const within=(value:unknown,min:number,max:number):value is number=>typeof value
 export function utciFromOutdoorState(state:UtciOutdoorState,limitStormWind=false){
   const {temperatureC,humidityPercent,cloudPercent,uvIndex,isDay,elevationM=0}=state,windKnots=limitStormWind&&state.windKnots>UTCI_MAX_WIND_KNOTS?UTCI_MAX_WIND_KNOTS:state.windKnots;
   if(!within(temperatureC,-50,50)||!within(windKnots,0,UTCI_MAX_WIND_KNOTS)||!within(humidityPercent,0,100)||
-     !within(cloudPercent,0,100)||!within(uvIndex,0,Infinity)||typeof isDay!=='boolean'||!Number.isFinite(elevationM)||
+     !within(cloudPercent,0,100)||!within(uvIndex,0,Infinity)||typeof isDay!=='boolean'||!within(elevationM,-500,9000)||
      vaporPressureKpa(temperatureC,humidityPercent)>5)return null;
   const result=utciFromHour(temperatureC,Math.max(.5,windKnots*.514444),humidityPercent,Math.round(cloudPercent/12.5),uvIndex,isDay,elevationM);
   return result&&within(result.tmrt-temperatureC,-30,70)?result:null;
+}
+
+/** Mountain UTCI. Wind above the 17 m/s UTCI limit enters with 17 m/s and more wind always cools,
+ * so the value is then an upper bound: rounded up and marked "≤". `windKt` is the wind of the same hour. */
+export function mountainUtciLabel(utci:number,windKt:number):string{
+ if(!Number.isFinite(utci))return'–';
+ return windKt>UTCI_MAX_WIND_KNOTS?`≤\u00a0${Math.ceil(utci)} °C`:`${Math.round(utci)} °C`;
 }

@@ -21,6 +21,8 @@ for(const token of [
   'Wann und in welchem größeren Raum ist etwas zu erwarten?',
   'AMTLICHE / OPERATIVE SIGNALE',
   'VERTIKALPROFIL · TEXTBRIEFING',
+  // Unanswered official sources must never read as an all-clear.
+  "coverage.state!=='complete'?null",'keine Entwarnung.',
   'Die frühere Cross-Section-Grafik bleibt durch das handlungsorientierte Streckenbriefing ersetzt'
 ])need('Cross-Section-Streckenbriefing',cross,token);
 

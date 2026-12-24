@@ -170,7 +170,3 @@ html[data-mid-design='next'] #current-weather-metrics .sun-moon-time-block b{
 }
 
 /* Horizontnavigation: „Ab jetzt“ benennt die Kurzfrist-Linse innerhalb des Bereichs Heute eindeutig. */
-html[data-mid-design='next'] .modern-forecast-horizons button{
-  min-width:0!important;
-  white-space:nowrap!important;
-}
