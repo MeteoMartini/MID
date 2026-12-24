@@ -1,3 +1,46 @@
+## MID v0.9.85.670 · 2026-12-24 · Niederschlag als Spanne, Sturmwerte am Berg
+
+- #1321 (#1147): P10–P90 der nativen Ensemblemitglieder, erweitert um die MID-Punktprognose; Zulassung ab zwei Modellfamilien, zehn Mitgliedern und 65 % der erwarteten Mitglieder. Punktprognose, Quantile, Schwellen und Warnlogik unverändert.
+- Gemessene Trefferquote der Spannen (ECMWF- und NOAA-Ensembles gegen DWD-Stationen): 82 bis 93 % innerhalb. Bei Starkregen ab 10 mm liegt die Messung an Tag 2 in 47 % der Fälle darüber.
+- #1338 (#1045): UTCI über 17 m/s Wind als Obergrenze gekennzeichnet, gemeinsame Zulassungsprüfung, Zusatzabfrage überschreibt keine Höhenwerte mehr.
+- Nicht geprüft: echte Geräte, VoiceOver, WidgetKit.
+
+## MID v0.9.85.669 · 2026-12-24 · Schnellere Datenaufbereitung
+
+- #1337 (#541): Exakte Quantile mit einer Sortierung je Block statt np.nanquantile. Mit einem kompletten DWD-Lauf (560 GRIB-Dateien) bytegleich; EPS-Produkte 406,5 auf 14,8 s, Extremzeiträume 86,3 auf 2,4 s (je ein Lauf, kein GitHub-Rechner).
+- Im Betrieb kostete die bisherige Rechnung im Median 443 s je vollem Datenlauf (n = 7). Der Gewinn dort ist noch nicht gemessen.
+- #1342 (#541): Fertige Karten eines unveränderten Modellzyklus werden je Modell parallel direkt von MID-Data geladen. Unabhängig nachgemessen am 24.12.: 89,2 auf 9,1 s (je ein Lauf, kein GitHub-Rechner), 179 Dateien und Index bytegleich. Hash-, Größen-, Alters- und Vollständigkeitsprüfung unverändert.
+- Vier überholte Prüf- und Kandidatendateien sind entfernt. Keine Änderung an App oder Worker.
+
+## MID v0.9.85.668 · 2026-12-24 · Ortsleiste und Flug-Streckenbriefing korrigiert
+
+- #1346: officialCoverage wertet den mitgelieferten Quellenstatus aus; fehlender oder unbekannter Status gilt als nicht geprüft. Keine Schwellen, Diagnosen oder Worker geändert.
+- #1341: Eine Kopfleiste mit einem Stil-Eigentümer (ContextBar.module.css), gemessene Höhe --mid-context-bar für Sprungziele, 55 alte CSS-Regeln entfernt.
+- Nicht geprüft: echte Geräte, VoiceOver, WidgetKit.
+
+## MID v0.9.85.667 · 2026-12-24 · Zuverlässigere Veröffentlichung
+
+- 9 von 59 Installerläufen scheiterten vor der Auslieferung; jeder brauchte eine Recovery mit zwei persönlichen Freigaben. Die Selbstheilung griff nie, unter anderem weil die GitHub-CLI jede Protokollzeile mit UNKNOWN STEP kennzeichnet.
+- Neue Regel: genau eine vollständige Wiederholung, wenn derselbe Git-Tree sein Source-Gate bestanden hat und noch nichts ausgeliefert wurde. Build, Signatur und alle Prüfungen laufen neu; ein zweiter Fehler führt immer zum HOLD.
+- Rückrechnung mit den echten GitHub-Daten: 9 von 9 früheren Abbrüchen hätten die Bedingungen erfüllt.
+- Grenzen: Keine Wiederholung nach begonnener Auslieferung, bei Abbruch, bei Recovery-Merges oder abweichendem Tree. Keine neuen Rechte. Die Wiederholung selbst ist im echten Betrieb noch nicht belegt.
+
+## MID v0.9.85.666 · 2026-12-24 · Mehr ICON-Karten: Wind, Böen, Wolken und Schnee
+
+- Zusammengeführt aus #1330 und #1339 (#446, #724). Jeder Kartenpunkt bekommt den Wert der nächsten DWD-Originalzelle; fehlende Zellen bleiben leer, eine fehlende Schneefallgrenze wird nie 0 m.
+- Builder und Veröffentlichungsprüfung nutzen eine gemeinsame Dateiliste. Bei Speichermangel entfallen die neuen Karten zuerst.
+- Prüflauf mit DWD-Originaldateien 51531495232 bestanden.
+- Wirkt in MID-Data erst nach einem neuen Wissenschafts-Pin mit Zulassung. Geschätzt rund 59 MB mehr Daten je Lauf; alle neuen Bodenkarten sind auf 7 Minuten begrenzt.
+- Grenzen: Gletscher führt das Modell mit festen 40 m. Keine Neuschneesumme, keine Lawinen- oder amtliche Warnaussage. Safari und echte Geräte nicht geprüft.
+- Gegenrelease #1344: Installer 51540096024 baute und signierte erfolgreich, ein einziger Browsertest verlor Stylesheet-Belege beim Neuladen. Die Sicherung ist jetzt lückenlos; die Anforderungen an die Belege sind unverändert.
+
+## MID v0.9.85.665 · 2026-12-24 · Starkregen an Messstationen wird erkannt
+
+- Teilpaket aus #1045 (#1327): Die Schranke von 60 mm/h galt für den hochgerechneten Stundenwert und verwarf schon 10,4 mm in 10 Minuten. Neu ist eine gemeinsame Grobfehlergrenze von 400 mm/h; darüber gilt der Wert als fehlend und wird nicht gekappt.
+- Die Station mit dem höchsten Gewicht bleibt innerhalb von 5 km immer im Mittel, ob nass oder trocken.
+- Geprüft mit DWD-10-Minuten-Werten (Weglassen je einer Station, Mai bis September 2026): CSI ab 6 mm/h 0,108 auf 0,125, ab 30 mm/h 0,016 auf 0,034; MAE unverändert.
+- Grenzen: Geprüft ist die räumliche Schätzung der aktuellen Regenrate, nicht die Vorhersage. Kurze Schauer bleiben schwer erfassbar. Amtliche Warnungen, Abrufe und Abhängigkeiten sind unverändert.
+
 ## MID v0.9.85.664 · 2026-12-24 · Gefühlte Belastung nur aus vollständigen Daten
 
 - Teilpaket aus #1045 (#1320): Prognosefusion und Bergwetter rechneten fehlende Eingaben als 0. Beispiel Berg, 2500 m, −10 °C, 15 kt: ohne Windwert −9,6 statt −35,0 °C, jetzt kein Wert.

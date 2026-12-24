@@ -1,5 +1,7 @@
 # Verständliche Punktprognose und Modellverteilung
 
+> Für Niederschlagssummen ab drei Stunden abgelöst durch `MID_PRECIPITATION_RANGES_2026_12_23.md` (Nutzerentscheidung 23.12.2026). Für die übrigen Größen weiter gültig.
+
 20.12.2026 · neue ausdrückliche Nutzerkorrektur zum Screenshot · M2612.3.
 Verifizierte App-Stable .647: `374b09ba6018a889078fe0b6fa3d3ad801f24c1d`, Tree `9d609290401f06db376b9086494d7d2aba9b2102`. Bestehender R2-Draft #1284, geprüfte Entwicklungsbasis `cb6daa3fdf6edb481e7b709f5cf3994f4a8ed0a7`. MID-Data unverändert `b802f605d45a1bc8bc43e89c83025b433f999e41`.
 

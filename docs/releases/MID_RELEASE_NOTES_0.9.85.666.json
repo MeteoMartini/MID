@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "version": "0.9.85.666",
+  "date": "2026-12-24",
+  "title": "Mehr ICON-Karten: Wind, Böen, Wolken und Schnee",
+  "external": [
+    "ICON-EU und ICON Global erhalten Karten für Böen, Gesamtbewölkung, „Winter & Berge“ und „Sommer & Gewitter“, dazu Wind (ICON-EU) und Stundenniederschlag (ICON Global).",
+    "Neu sind Schneehöhe für ICON-D2, ICON-EU und ICON Global sowie die Schneefallgrenze für ICON-D2 und ICON-EU.",
+    "Die neuen Karten erscheinen, sobald die Datenversorgung sie bereitstellt.",
+    "Die Darstellung „Auto“ zeigt Flächen, wenn eine Karte keine Linien hat; bisher blieb sie dann leer."
+  ],
+  "internal": [
+    "Zusammengeführt aus #1330 und #1339 (#446, #724). Jeder Kartenpunkt bekommt den Wert der nächsten DWD-Originalzelle; fehlende Zellen bleiben leer, eine fehlende Schneefallgrenze wird nie 0 m.",
+    "Builder und Veröffentlichungsprüfung nutzen eine gemeinsame Dateiliste. Bei Speichermangel entfallen die neuen Karten zuerst.",
+    "Prüflauf mit DWD-Originaldateien 51531495232 bestanden.",
+    "Wirkt in MID-Data erst nach einem neuen Wissenschafts-Pin mit Zulassung. Geschätzt rund 59 MB mehr Daten je Lauf; alle neuen Bodenkarten sind auf 7 Minuten begrenzt.",
+    "Grenzen: Gletscher führt das Modell mit festen 40 m. Keine Neuschneesumme, keine Lawinen- oder amtliche Warnaussage. Safari und echte Geräte nicht geprüft.",
+    "Gegenrelease #1344: Installer 51540096024 baute und signierte erfolgreich, ein einziger Browsertest verlor Stylesheet-Belege beim Neuladen. Die Sicherung ist jetzt lückenlos; die Anforderungen an die Belege sind unverändert."
+  ],
+  "sourceOfTruth": [
+    "Promovierte v0.9.85.665: Main = mid-stable = Tag 1022008a19ea9e1516514a88d65f201a7bb6ed82.",
+    "Recovery-Basis: Main 44a779e28f163aeecdc3f933c6b8705ec745c90e (Merge #1339, nie ausgeliefert); Stable bleibt bis zur Promotion v0.9.85.665."
+  ]
+}

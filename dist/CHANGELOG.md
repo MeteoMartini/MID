@@ -1,3 +1,36 @@
+# MID v0.9.85.670
+
+- Niederschlagsmengen für Tage und Zeiträume ab 3 Stunden erscheinen als Spanne, wenn genügend Modelldaten vorliegen. Stundenwerte und Messwerte bleiben Einzelwerte.
+- Bei Sturm am Berg zeigt MID den gefühlten Kältewert als Obergrenze, zum Beispiel „≤ −55 °C“.
+
+# MID v0.9.85.669
+
+- Ensemble-Auswertung und fertige Modellkarten werden schneller bereitgestellt; die Werte bleiben gleich.
+- Wirksam wird das, sobald die Datenversorgung den neuen Stand übernimmt.
+
+# MID v0.9.85.668
+
+- Die Ortsleiste verdeckt die Zeithorizonte „Ab jetzt“, 7, 14 und 46 Tage sowie Saison nicht mehr. Ort und Zeithorizonte stehen jetzt in einer gemeinsamen Leiste.
+- Suche und Knöpfe im Kopfbereich erscheinen auch im Handy-Browser ohne installierte App.
+- Das Flug-Streckenbriefing gibt keine Entwarnung mehr, wenn amtliche Quellen nicht geantwortet haben. Es nennt die nicht geprüften Punkte und die fehlenden Quellen.
+
+# MID v0.9.85.667
+
+- Updates bleiben seltener hängen: Scheitert eine Prüfung ohne belegten Fehler im Quellstand, wird sie einmal vollständig wiederholt.
+- An der App selbst ändert sich nichts.
+
+# MID v0.9.85.666
+
+- ICON-EU und ICON Global erhalten Karten für Böen, Gesamtbewölkung, „Winter & Berge“ und „Sommer & Gewitter“, dazu Wind (ICON-EU) und Stundenniederschlag (ICON Global).
+- Neu sind Schneehöhe für ICON-D2, ICON-EU und ICON Global sowie die Schneefallgrenze für ICON-D2 und ICON-EU.
+- Die neuen Karten erscheinen, sobald die Datenversorgung sie bereitstellt.
+- Die Darstellung „Auto“ zeigt Flächen, wenn eine Karte keine Linien hat; bisher blieb sie dann leer.
+
+# MID v0.9.85.665
+
+- Sehr starker Regen an einer nahen Messstation wird nicht mehr als Messfehler verworfen.
+- Misst eine Station im Umkreis von 5 km einen Schauer, bleibt er berücksichtigt, auch wenn weiter entfernte Stationen trocken melden.
+
 # MID v0.9.85.664
 
 - Die gefühlte Belastung (UTCI) wird nur noch aus vollständigen, gültigen Daten berechnet.

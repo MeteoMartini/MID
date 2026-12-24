@@ -414,7 +414,8 @@ function mergeMountainDiagnostics(base:MountainPointWeather,diagnostics:Mountain
  const baseTimes=(base.hourly.time??[]) as string[],diagnosticTimes=(diagnostics.hourly.time??[]) as string[];
  if(!baseTimes.length||!diagnosticTimes.length)throw new Error('Stundenachse für Bergdiagnostik fehlt.');
  const diagnosticIndex=new Map(diagnosticTimes.map((time,index)=>[time,index])),hourly={...base.hourly};
- for(const[key,values]of Object.entries(diagnostics.hourly)){if(key==='time'||!Array.isArray(values))continue;hourly[key]=baseTimes.map(time=>{const sourceIndex=diagnosticIndex.get(time);return sourceIndex===undefined?null:values[sourceIndex]??null})}
+ // The diagnostic column has its own elevation and never replaces a height-specific value.
+ for(const[key,values]of Object.entries(diagnostics.hourly)){if(key==='time'||key in base.hourly||!Array.isArray(values))continue;hourly[key]=baseTimes.map(time=>{const sourceIndex=diagnosticIndex.get(time);return sourceIndex===undefined?null:values[sourceIndex]??null})}
  return{...base,columnElevation:numeric(diagnostics.elevation),hourly};
 }
 
