@@ -1,3 +1,11 @@
+## MID v0.9.85.677 · 2026-12-24 · Bewölkung folgt den Meldungen in der Nähe
+
+- #1360 (#1045): gewichtetes Mittel naher Meldungen statt verschobenem Modellwert; keine Wolkenschicht über der Gesamtbewölkung.
+- 197 DWD-Stationen: mittlerer Fehler der aktuellen Bewölkung -20 % (ICON-EU) und -21 % (ECMWF).
+- Vorab-Kriterium in einer Klasse verfehlt: klare Stunden bei +1 h mit ECMWF 2,5 % schlechter, mit ICON-EU 8 % besser. Vom Projekteigentümer am 24.12. in Kenntnis entschieden.
+- Kartentest: Teil 3/3 riss am 24.12. in 3 von 15 Läufen das 13-min-Limit. Breitenunabhängige Prüfungen laufen jetzt einmal je Durchlauf, das 1440-px-Paar teilt sich einen Browser. Alle Fälle, Prüfungen und Limits bleiben.
+- Nicht geprüft: ICON-D2, METAR/CAVOK, Ausland, echte Geräte.
+
 ## MID v0.9.85.676 · 2026-12-24 · Amtliche Warnungen laden schneller
 
 - #1368: Zweiter DWD-Server nach 1,5 s oder sofort nach einem Fehler; erste gültige Antwort zählt, Gesamtlimit 8 s. Kein Zwischenspeicher.

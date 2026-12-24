@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "version": "0.9.85.678",
+  "date": "2026-12-25",
+  "title": "Umgebungskarte ohne leere Bilder",
+  "external": [
+    "„Wetter im Umfeld“ wechselt weich zwischen den Zeitschritten, ohne leere oder schwarze Karte.",
+    "Radar und Satellit füllen dort die ganze Karte.",
+    "Trockenes Radarbild und fehlende Messung sind jetzt unterscheidbar.",
+    "Karten außerhalb des Bildschirms geben Grafikspeicher frei."
+  ],
+  "internal": [
+    "#1319 (#853): Das vorige Bild bleibt nur mit eigener Zeit und Quelle sichtbar, bis das nächste gezeichnet ist.",
+    "#1336 (#889): Renderer weit entfernter Karten werden freigegeben und rechtzeitig neu gestartet.",
+    "Kartentest: Der neue Renderer-Test läuft einmal je Durchlauf auf Teil 2/3.",
+    "Nicht geprüft: Safari, echte Geräte, VoiceOver, echte OPERA-Dateien."
+  ],
+  "sourceOfTruth": [
+    "Promovierte v0.9.85.677: Main = mid-stable = Tag ad3707e6f31eea7735e313da47abc3de931c191a."
+  ]
+}
