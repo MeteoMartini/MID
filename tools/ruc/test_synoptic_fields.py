@@ -1,6 +1,6 @@
 import unittest,tempfile,json,sys,gzip
 from pathlib import Path
-from datetime import datetime,timezone
+from datetime import datetime,timedelta,timezone
 import numpy as np
 from eccodes import codes_grib_new_from_samples,codes_set,codes_set_values,codes_get_message,codes_release,CODES_MISSING_LONG
 from build_synoptic_fields import decode,contours,write_fields,COMPONENTS,theta_e,CORE_HOURS,HOURS,EXTENDED_HOURS,extended_hours
@@ -114,4 +114,44 @@ class SynopticTest(unittest.TestCase):
         result=fit_synoptic_budget(payload,15000)
         self.assertNotIn('icon',result['models'])
         self.assertIn(120,[f['hour'] for f in result['models']['icon-eu']['frames']])
+class ReuseTests(unittest.TestCase):
+    def published(self,stamp):
+        import gzip,hashlib,json
+        from build_synoptic_fields import ALGORITHM
+        ref=lambda name,hour:{'hour':hour,'file':name,'bytes':len(self.files.setdefault(name,gzip.compress(name.encode(),mtime=0))),'sha256':hashlib.sha256(self.files[name]).hexdigest()}
+        self.files={}
+        product=lambda model:{'run':stamp.isoformat(),'frames':[ref(f'{model}-{h:03d}.bin',h) for h in CORE_HOURS],'origins':[]}
+        models={'gfs':product('gfs'),'icon-eu':{**product('icon-eu'),'cloudWeatherFrames':[ref('icon-eu-cw-003.bin',3)],'surface':{'gust':{'unit':'km/h','frames':[ref('icon-eu-gust-003.bin',3)]}}}}
+        index=json.dumps({'schema':'mid.synoptic.fields.v1','algorithm':ALGORITHM,'models':models}).encode()
+        self.prefix=f"runs/x__synoptic_{hashlib.sha256(index).hexdigest()[:16]}/synoptic-fields/"
+        return models,{'latest.json':json.dumps({'synopticFields':{'key':self.prefix+'index.json'}}).encode(),self.prefix+'index.json':index}
+    def restore(self,site,out):
+        import json,threading
+        import build_synoptic_fields as module
+        from unittest.mock import patch
+        self.urls=[];lock=threading.Lock()
+        def get(url,timeout):
+            with lock:self.urls.append(url)
+            self.assertTrue(url.startswith('https://meteomartini.github.io/MID-Data/'))
+            key=url.removeprefix('https://meteomartini.github.io/MID-Data/');content=site.get(key,self.files.get(key.removeprefix(self.prefix)))
+            if content is None:raise module.requests.HTTPError('404')
+            return type('Response',(),{'content':content,'json':lambda self:json.loads(content)})()
+        with patch.object(module,'_get',side_effect=get):return module.restore_cache(out)
+    def test_complete_cycles_are_restored_byte_for_byte_from_the_data_site(self):
+        models,site=self.published(datetime.now(timezone.utc).replace(microsecond=0))
+        with tempfile.TemporaryDirectory() as td:
+            self.assertEqual(self.restore(site,Path(td)),models)
+            self.assertEqual({p.name:p.read_bytes() for p in Path(td).iterdir()},self.files)
+            self.assertEqual(len(self.urls),len(set(self.urls)))
+    def test_one_damaged_or_missing_file_drops_only_its_whole_model(self):
+        for name,change in (('icon-eu-gust-003.bin',b'damaged'),('icon-eu-012.bin',None)):
+            with self.subTest(name),tempfile.TemporaryDirectory() as td:
+                _,site=self.published(datetime.now(timezone.utc).replace(microsecond=0))
+                if change is None:del self.files[name]
+                else:self.files[name]=change
+                self.assertEqual(set(self.restore(site,Path(td))),{'gfs'})
+                self.assertFalse([p for p in Path(td).iterdir() if not p.name.startswith('gfs')])
+    def test_expired_cycle_is_never_reused(self):
+        _,site=self.published(datetime.now(timezone.utc)-timedelta(hours=25))
+        with tempfile.TemporaryDirectory() as td:self.assertEqual(self.restore(site,Path(td)),{});self.assertEqual(len(self.urls),2)
 if __name__=='__main__':unittest.main()

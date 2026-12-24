@@ -10,7 +10,8 @@ import contourpy
 from scipy.ndimage import gaussian_filter
 from eccodes import codes_grib_new_from_file,codes_get,codes_get_long,codes_get_array,codes_release,codes_set,CODES_MISSING_LONG
 from build_model_map_fields import theta_e
-from dwd_icon_v1 import LOCK,available_hours,fetch,load_grid,remap
+from dwd_icon_v1 import LOCK,_get,available_hours,fetch,load_grid,remap
+from independent_endpoint import BASE
 from pressure_centers import pressure_centers
 from synoptic_inventory import frame_references
 from pressure_contour_spacing import pressure_spacing,line_spacing
@@ -197,11 +198,15 @@ def global_product(model,output,now=None,hours=HOURS,cached=None,strict_run=Fals
     raise RuntimeError('; '.join(failures))
 
 def restore_cache(output):
-    """Reuse only complete SHA-bound products for an identical model cycle."""
+    """Reuse only complete SHA-bound products for an identical model cycle.
+
+    Read straight from the independent data site; the files are small and many,
+    so each model is fetched in parallel and still accepted or dropped as a whole.
+    """
     try:
-        base='https://midwx.app/ruc/';r=requests.get(base+'latest.json',timeout=15);r.raise_for_status();key=r.json().get('synopticFields',{}).get('key','');match=re.fullmatch(r'runs/[a-zA-Z0-9_-]+__synoptic_(?:optional_d2_)?([a-f0-9]{16})/synoptic-fields/index.json',key)
+        key=_get(BASE+'latest.json',15).json().get('synopticFields',{}).get('key','');match=re.fullmatch(r'runs/[a-zA-Z0-9_-]+__synoptic_(?:optional_d2_)?([a-f0-9]{16})/synoptic-fields/index.json',key)
         if not match:return {}
-        r=requests.get(base+key,timeout=20);r.raise_for_status()
+        r=_get(BASE+key,20)
         if hashlib.sha256(r.content).hexdigest()[:16]!=match[1]:return {}
         index=r.json()
         if index.get('schema')!='mid.synoptic.fields.v1' or index.get('algorithm')!=ALGORITHM:return {}
@@ -210,12 +215,14 @@ def restore_cache(output):
             try:
                 stamp=datetime.fromisoformat(p['run']);age=datetime.now(timezone.utc)-stamp
                 if model not in (*MODELS,'gfs','ifs') or age<timedelta(hours=-1) or age>timedelta(hours=24) or not set(CORE_HOURS).issubset(f['hour'] for f in p['frames']) or any(f['hour'] not in ALLOWED_HOURS for f in p['frames']) or len({f['hour'] for f in p['frames']})!=len(p['frames']):continue
-                pending=[]
-                for prefix,f in frame_references(p):
+                references=list(frame_references(p))
+                for prefix,f in references:
                     if f['file']!=f"{model}-{prefix}{f['hour']:03d}.bin" or not re.fullmatch('[a-f0-9]{64}',f['sha256']) or not 0<f['bytes']<=12_000_000:raise ValueError('cached reference')
-                    r=requests.get(base+key.rsplit('/',1)[0]+'/'+f['file'],timeout=25);r.raise_for_status()
-                    if len(r.content)!=f['bytes'] or hashlib.sha256(r.content).hexdigest()!=f['sha256']:raise ValueError('cached digest')
-                    pending.append((f['file'],r.content))
+                def load(reference):
+                    f=reference[1];content=_get(BASE+key.rsplit('/',1)[0]+'/'+f['file'],25).content
+                    if len(content)!=f['bytes'] or hashlib.sha256(content).hexdigest()!=f['sha256']:raise ValueError('cached digest')
+                    return f['file'],content
+                with ThreadPoolExecutor(max_workers=8) as pool:pending=list(pool.map(load,references))
                 output.mkdir(parents=True,exist_ok=True)
                 for name,data in pending:(output/name).write_bytes(data)
                 cached[model]=p

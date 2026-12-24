@@ -120,6 +120,10 @@ class BuilderTests(unittest.TestCase):
                 self.assertEqual(product['run'],STAMP.isoformat());field=json.loads(gzip.decompress((Path(td)/f'{model}-003.bin').read_bytes()))
                 self.assertEqual((len(field['lats']),len(field['lons'])),shape);self.assertTrue(field['height']['features'] and field['pressure']['features'])
                 clouds.build({model:product},Path(td));self.assertEqual([frame['hour'] for frame in product['cloudWeatherFrames']],[0,3])
+                before=json.dumps(product)
+                with patch.multiple(clouds,available_hours=self.fail,load_grid=self.fail):clouds.build({model:product},Path(td)) # complete cycle: neither listings nor grid
+                self.assertEqual(json.dumps(product),before)
+                (Path(td)/f'{model}-cw-003.bin').unlink();clouds.build({model:product},Path(td));self.assertEqual(json.dumps(product),before) # a gap is rebuilt identically
                 pair=json.loads(gzip.decompress((Path(td)/f'{model}-cw-003.bin').read_bytes()));self.assertEqual(set(pair['weather']),{0,61});self.assertGreaterEqual(min(pair['cloud']),0)
     def test_surface_maps_of_the_icon_models(self):
         import build_icon_surface_fields as surface
@@ -134,6 +138,10 @@ class BuilderTests(unittest.TestCase):
                     if kind=='temperature':self.assertEqual(field['unit'],'°C');self.assertLess(max(known),500);self.assertEqual(field['run'],product['run'])
                 for prefix,frame in frame_references(product):self.assertRegex(frame['file'],FILENAME_RE);self.assertEqual(frame['file'],f"{model}-{prefix}{frame['hour']:03d}.bin") # publication refuses any other name
                 count=len(self.requests);surface.build({model:product},out);self.assertEqual(len(self.requests),count) # same run: reuse, no download
+                before=json.dumps(product)
+                with patch.multiple(surface,available_hours=self.fail,load_grid=self.fail):surface.build({model:product},out) # nor listings or grid
+                self.assertEqual(json.dumps(product),before)
+                (out/f'{model}-snowdepth-003.bin').unlink();surface.build({model:product},out);self.assertEqual(json.dumps(product),before) # a gap is rebuilt identically
     def test_snow_fields_keep_missing_limits_and_reject_foreign_parameters(self):
         import build_icon_surface_fields as surface
         from build_model_map_fields import read_field
