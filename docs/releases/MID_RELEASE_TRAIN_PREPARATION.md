@@ -1,3 +1,13 @@
+## .663 – Recovery nach Statuswechsel während der Prüfjobs
+
+Installer `51432842116/1` für Main `9ede7c75db14485899e09359d9807bc83b1724df` stoppte in fünf Prüfjobs vor jeder Regression. #1332 ist ausschließlich an diesen Vorfall gebunden (`runStatus663`, zehn Pfade). Belege und Grenzen: `docs/evidence/MID_INSTALLER_RUN_STATUS_663_2026_12_23.md`. Persönliche native Freigabe sowie frische Source-, A/B-, Signer-, Consumer-, Worker-, Pages-, Stable- und Kataloggates bleiben verbindlich.
+
+## .662 – Recovery nach nie gestartetem Installer
+
+Publisher `51356698382/1` hat #1317 auf Main `c9742032fe8ef5dec80fa10d2db574eb0494802f` gemergt und die Installer-Reservierung angelegt, den Installer aber nicht gestartet. Stable bleibt `1a8f81887b015f5d399fc46e2cc618f71b98bbc4`. #1323 ist ausschließlich an diesen Vorfall gebunden: beide signierten Reservierungen, genau ein Publisherjob, zweimal gelesenes leeres Installerinventar, eigener `dispatchHold662`-Ownerpin mit zwölf Pfaden. Belege und Grenzen: `docs/evidence/MID_INSTALLER_DISPATCH_HOLD_662_2026_12_23.md`.
+
+Ein leeres Installerinventar allein berechtigt weiterhin zu keinem Neustart. Persönliche native Freigabe sowie frische Source-, A/B-, Signer-, Consumer-, Worker-, Pages-, Stable- und Kataloggates bleiben verbindlich.
+
 ## .649 – eigenständige Inventar-Recovery vor Regression
 
 Originalinstaller50693372451/1 bleibt FAILURE, kein Replay und kein Erstatten von Claims. PR1286 bindet genauMain6e4f302faa1b72a4b18b33bce1e81b8c86209871/Stablea289e2e0c6e4335bb7e5005fc40af9225b458995, OriginalPR1285/Head5101cbc89b6a6b560bce5141201e4058afb5665a, Publisher50693222961/1, Source50691835401/1 und vollständige23terminaleJobs. EinzigerFehlerCore2Job156426148131 vorConsumerquittung/Regression; unabhängigerSignerundneunandereGruppenSUCCESS, sämtlicheDeployment-/Stable-/KatalogjobsSKIP. OriginaleAPIantwortunbekannt,keinREAD_RETRYimFehlerlog,keinebewieseneUrsachenheilung.
