@@ -32,8 +32,8 @@ try{
   assert.match(await compactDay.innerText(),new RegExp(season==='spring'?'29[.]03':'25[.]10'),'The actual first visible shared 7d day retains the correct local date');
   const completeAmount=new RegExp(String(result.count)+'(?:[,.]0)?\\s*mm');
   const compactAmount=compactDay.locator('[data-mid-precipitation-display]').first();
-  assert.match(await compactAmount.getAttribute('aria-label')??'',new RegExp('Best Match '+completeAmount.source),'The compact point retains the full 23-/25-hour accumulation independently');
-  assert.equal(await compactAmount.getAttribute('data-mid-amount-point'),'true');
+  assert.match(await compactAmount.getAttribute('aria-label')??'',new RegExp('^Niederschlag ca[.] '+completeAmount.source+'; Einzelwert'),'The compact point retains the full 23-/25-hour accumulation independently');
+  assert.equal(await compactAmount.getAttribute('data-mid-precipitation-display'),'single','Without ensemble members the day keeps its single value');
   assert.match(await compactAmount.innerText(),new RegExp('ca[.] '+completeAmount.source),'The rounded point preserves the full accumulation, independently of model ranges');
   assert.equal(await forecast.locator('[data-mid-forecast-day-detail]').count(),0,'Canonical day details remain collapsed by default');
   await compactDay.click();
@@ -41,8 +41,8 @@ try{
   await canonicalDay.waitFor();
   assert.equal(await compactDay.getAttribute('aria-expanded'),'true','The actual canonical day opens through its shared row control');
   const canonicalAmount=canonicalDay.locator('[data-mid-precipitation-display]').first();
-  assert.match(await canonicalAmount.getAttribute('aria-label')??'',new RegExp('Best Match '+completeAmount.source),'The opened canonical day retains the exact 23-/25-hour accumulation');
-  assert.equal(await canonicalAmount.getAttribute('data-mid-amount-point'),'true');
+  assert.match(await canonicalAmount.getAttribute('aria-label')??'',new RegExp('^Niederschlag ca[.] '+completeAmount.source+'; Einzelwert'),'The opened canonical day retains the exact 23-/25-hour accumulation');
+  assert.equal(await canonicalAmount.getAttribute('data-mid-precipitation-display'),'single','Without ensemble members the day keeps its single value');
   assert.match(await canonicalAmount.innerText(),new RegExp('ca[.] '+completeAmount.source),'Opening details preserves the identical rounded point');
   if(width===390){await page.locator('.cockpit-weather-profile').screenshot({path:`${out}/${season}-${theme}.png`});await page.locator('[data-mid-recoding-forecast]').screenshot({path:`${out}/${season}-${theme}-seven-day.png`});}count++;
  }

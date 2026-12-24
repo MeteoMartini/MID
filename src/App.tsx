@@ -1,4 +1,4 @@
-import {ForecastAmountValue,ForecastPrecipitationValue} from './ForecastAmountValue';
+import {ForecastAmountValue,ForecastPrecipitationValue,ForecastWindowAmount} from './ForecastAmountValue';
 import {formatForecastAmount} from './forecastAmountFormat';
 import {ExperienceSettings} from './design-recoding/ExperienceSettings';
 import {useRadarTickLayout} from './design-recoding/useRadarTickLayout';
@@ -512,7 +512,7 @@ function EventCenterHeaderMetrics({record,unit}:{record:EventCenterRecord;unit:W
  const summary=record.plan?.summary
  if(!summary)return <span className="event-center-header-metrics empty">Noch keine Wetteranalyse</span>
  const probability=summary.precipitationProbabilityRelevant??summary.precipitationProbabilityMax
- return <span className="event-center-header-metrics" aria-label="Meteorologische Eckdaten"><span title="Temperatur">{eventCenterMetricWithUnit(summary.temperatureAvg,' °C')}</span><span title={`${summary.precipitationTypeLabel||'Niederschlag'} · erwartete Menge ${formatForecastAmount(summary.precipitationTotal)}`}><CloudRain size={11}/>{eventCenterMetricWithUnit(probability,' %')} · <ForecastAmountValue value={summary.precipitationTotal}/></span><span title="Wind · Böen"><Wind size={11}/>{wind(summary.windMax??Number.NaN,unit)} · G {wind(summary.gustMax??Number.NaN,unit)}</span>{finiteProvidedNumber(summary.uvMax)!==null?<span title="Maximaler UV-Index"><Sun size={11}/>UVI {eventCenterMetricNumber(summary.uvMax)}</span>:null}</span>
+ return <span className="event-center-header-metrics" aria-label="Meteorologische Eckdaten"><span title="Temperatur">{eventCenterMetricWithUnit(summary.temperatureAvg,' °C')}</span><span title={`${summary.precipitationTypeLabel||'Niederschlag'} · erwartete Menge ${formatForecastAmount(summary.precipitationTotal)}`}><CloudRain size={11}/>{eventCenterMetricWithUnit(probability,' %')} · <ForecastWindowAmount value={summary.precipitationTotal} range={summary.precipitationRange} hours={summary.hours}/></span><span title="Wind · Böen"><Wind size={11}/>{wind(summary.windMax??Number.NaN,unit)} · G {wind(summary.gustMax??Number.NaN,unit)}</span>{finiteProvidedNumber(summary.uvMax)!==null?<span title="Maximaler UV-Index"><Sun size={11}/>UVI {eventCenterMetricNumber(summary.uvMax)}</span>:null}</span>
 }
 
 function ForecastHorizonNavigation({active,settings,onNavigate}:{active:ModernForecastHorizon;settings:DashboardModuleSettings;onNavigate:(horizon:ModernForecastHorizon)=>void}){
