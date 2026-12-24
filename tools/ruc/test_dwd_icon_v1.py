@@ -1,3 +1,4 @@
+import hashlib
 import json,gzip,tempfile,unittest
 from datetime import datetime,timezone
 from pathlib import Path
@@ -15,7 +16,7 @@ PARAMETERS={ # discipline, category, number, surface type, surface value
     'clct':(0,6,1,1,0),'ww':(0,19,25,1,0),'t':(0,0,0,100,None),'relhum':(0,1,1,100,None),'fi':(0,3,4,100,None),
     'u':(0,2,2,100,None),'v':(0,2,3,100,None),'tot_prec':(0,1,52,1,0),
     'ceiling':(0,6,13,2,0),'hsurf':(0,3,6,1,0),'hzerocl':(0,3,6,4,0),'qc':(0,1,22,150,None),'hhl':(0,3,6,150,None),
-    'h_snow':(0,1,11,1,0),'snowlmt':(0,1,204,4,0),
+    'h_snow':(0,1,11,1,0),'snow_gsp':(0,1,56,1,0),'snow_con':(0,1,55,1,0),'grau_gsp':(0,1,75,1,0),'snowlmt':(0,1,204,4,0),
 }
 def cells(model):
     """Staggered native-like cell centres, deliberately off the display grid."""
@@ -26,7 +27,7 @@ def grib(field,values,hour=0,level=None,uuid=UUID,missing=None):
     handle=codes_grib_new_from_samples('GRIB2')
     try:
         discipline,category,number,surface,value=PARAMETERS[field]
-        statistic={'tot_prec':1,'vmax_10m':2}.get(field)
+        statistic={'tot_prec':1,'snow_gsp':1,'snow_con':1,'grau_gsp':1,'vmax_10m':2}.get(field)
         codes_set(handle,'centre',78);codes_set(handle,'discipline',discipline)
         codes_set(handle,'dataDate',20261223);codes_set(handle,'dataTime',1200)
         codes_set(handle,'productDefinitionTemplateNumber',8 if statistic else 0)
@@ -88,7 +89,9 @@ class BuilderTests(unittest.TestCase):
         lat,lon=self.coords[model]
         return {'t_2m':283+.2*(lat-51),'pmsl':101300+200*(lat-51),'u_10m':np.full(len(lat),3.),'v_10m':np.full(len(lat),4.),'vmax_10m':np.full(len(lat),20.),
             'clct':np.clip(50+5*(lon-10),0,100),'ww':np.where(lat>51,61.,0.),'t':288-.5*(lat-50),'relhum':np.clip(60+2*(lon-10),0,100),
-            'fi':(5500-10*(lat-50))*9.80665,'u':np.full(len(lat),30.),'v':np.full(len(lat),5.),'tot_prec':np.where(lon>9,.5*hour,0.),
+            'fi':((5500-10*(lat-50)) if level==500 else np.full(len(lat),100.))*9.80665,'u':np.full(len(lat),30.),'v':np.full(len(lat),5.),'tot_prec':np.where(lon>9,.5*hour,0.),
+            # 0.5 mm/h in the east: snow in the north, a mixture in the middle, rain in the south.
+            'snow_gsp':np.where(lon>9,np.where(lat>55,.4,np.where(lat>52,.2,0.)),0.)*hour,'snow_con':np.where((lon>9)&(lat>55),.1*hour,0.),'grau_gsp':np.zeros(len(lat)),
             'h_snow':np.where(lat>50,.123,0.),'snowlmt':np.full(len(lat),1234.4)}[field]
     def load(self,model,field,stamp,hour,level=None,surface=100):
         self.assertEqual(stamp,STAMP);self.requests.append((model,field,hour,level))
@@ -165,14 +168,13 @@ class BuilderTests(unittest.TestCase):
     def test_surface_maps_of_the_icon_models(self):
         import build_icon_surface_fields as surface
         from synoptic_inventory import FILENAME_RE,frame_references
-        for model,expected in (('icon-eu',{'wind':180,'gust':720,'precipitation':5,'temperature':None,'snowdepth':123,'snowlimit':12340}),('icon',{'gust':720,'precipitation':5,'temperature':None,'snowdepth':123}),('icon-d2',{'snowdepth':123,'snowlimit':12340})):
+        for model,expected in (('icon-eu',{'wind':180,'gust':720,'snowdepth':123,'snowlimit':12340}),('icon',{'gust':720,'precipitation':5,'snowdepth':123}),('icon-d2',{'snowdepth':123,'snowlimit':12340})):
             with self.subTest(model),tempfile.TemporaryDirectory() as td,self.patched(surface),patch.object(surface,'cloud_hours',return_value=(0,1,3)):
                 product={'run':STAMP.isoformat()};out=Path(td);surface.build({model:product,'gfs':{}},out)
                 self.assertEqual({k:[f['hour'] for f in v['frames']] for k,v in product['surface'].items()},dict.fromkeys(expected,[1,3]))
                 for kind,value in expected.items():
                     ref=product['surface'][kind]['frames'][1];field=json.loads(gzip.decompress((out/ref['file']).read_bytes()))
-                    self.assertEqual(ref['intervalHours'],1 if kind in ('gust','precipitation') else 0);known=[v for v in field['values'] if v is not None];self.assertEqual(max(known),value if value is not None else max(known))
-                    if kind=='temperature':self.assertEqual(field['unit'],'°C');self.assertLess(max(known),500);self.assertEqual(field['run'],product['run'])
+                    self.assertEqual(ref['intervalHours'],1 if kind in ('gust','precipitation') else 0);known=[v for v in field['values'] if v is not None];self.assertEqual(max(known),value)
                 for prefix,frame in frame_references(product):self.assertRegex(frame['file'],FILENAME_RE);self.assertEqual(frame['file'],f"{model}-{prefix}{frame['hour']:03d}.bin") # publication refuses any other name
                 count=len(self.requests);surface.build({model:product},out);self.assertEqual(len(self.requests),count) # same run: reuse, no download
                 before=json.dumps(product)
@@ -190,6 +192,39 @@ class BuilderTests(unittest.TestCase):
         mapping=source.native_mapping('icon',*self.coords['icon'],UUID);size=len(self.coords['icon'][0])
         for field,sent,value in (('h_snow','snowlmt',1.),('snowlmt','h_snow',1.),('h_snow','h_snow',60.),('h_snow','h_snow',-1.),('snowlmt','snowlmt',9500.)):
             with self.subTest(field=field,sent=sent),self.assertRaises(ValueError):read_field(grib(sent,np.full(size,value),1),'2026122312',1,field,mapping,source.remap)
+    def test_overview_splits_the_dwd_amounts_by_phase(self):
+        import build_cloud_weather_fields as clouds,build_icon_overview_fields as overview,build_icon_surface_fields as surface
+        from synoptic_inventory import FILENAME_RE,frame_references
+        for model in ('icon-eu','icon','icon-d2'):
+            hours=dict(return_value=(1,3))
+            with self.subTest(model),tempfile.TemporaryDirectory() as td,self.patched(surface),self.patched(clouds),self.patched(overview),patch.object(clouds,'cloud_hours',**hours),patch.object(surface,'cloud_hours',**hours),patch.object(overview,'cloud_hours',**hours):
+                product={'run':STAMP.isoformat()};out=Path(td);clouds.build({model:product},out);surface.build({model:product},out);self.requests.clear();overview.build({model:product},out)
+                self.assertEqual([(f['hour'],f['intervalHours']) for f in product['overviewFrames']],[(1,1),(3,1)])
+                for prefix,frame in frame_references(product):self.assertRegex(frame['file'],FILENAME_RE)
+                self.assertFalse({'ww','clct','h_snow'}&{field for _,field,_,_ in self.requests}) # taken from the files of this run
+                field=json.loads(gzip.decompress((out/product['overviewFrames'][1]['file']).read_bytes()));lat,lon=np.array(field['lats']),np.array(field['lons'])
+                at=lambda key,y,x:np.array(field[key],dtype=object).reshape(len(lat),len(lon))[abs(lat-y).argmin(),abs(lon-x).argmin()]
+                self.assertEqual([(at('rate',y,14),at('phase',y,14)) for y in (56.5,53.5,49.)],[(5,3),(5,2),(5,1)]);self.assertEqual((at('rate',49.,7),at('phase',49.,7)),(0,0))
+                self.assertEqual((at('snowDepth',53.5,14),at('gust',49.,14)),(123,72));self.assertEqual({f['properties']['level']%6 for f in field['thickness']['features']},{0});self.assertTrue(field['pressure']['features'])
+                count=len(self.requests);overview.build({model:product},out);self.assertEqual(len(self.requests),count)
+                # The same amounts mark the mixture beside the untouched weather code.
+                ref=product['cloudWeatherFrames'][1];raw=(out/ref['file']).read_bytes();self.assertEqual((ref['bytes'],ref['sha256']),(len(raw),hashlib.sha256(raw).hexdigest()))
+                pair=json.loads(gzip.decompress(raw));cells=set(pair['sleet']);phase=np.array(field['phase']);self.assertEqual(set(pair['weather']),{0,61});self.assertEqual(ref['sleet'],len(cells))
+                self.assertTrue(cells);self.assertEqual(cells,{i for i in np.flatnonzero(phase==2).tolist() if pair['weather'][i]==61})
+                # A rebuilt cloud/weather file never stays without it.
+                clouds.build({model:{**product,'cloudWeatherFrames':[]}},out);fresh={**product,'cloudWeatherFrames':[]};clouds.build({model:fresh},out);overview.build({model:fresh},out);self.assertTrue(all('sleet' in f for f in fresh['cloudWeatherFrames']))
+    def test_mixture_beside_the_weather_code(self):
+        from precipitation_sleet import sleet_cells
+        #  mixture, pure rain, pure snow, trace, freezing, thunder, dry code, missing, rimed snow, graupel shower, unknown temperature, supercooled
+        weather=[61,61,71,61,66,95,3,61,73,80,80,71];rain=[.5,1,.05,.02,.5,.5,.5,np.nan,.5,1,1,.5];snow=[.5,.05,1,.02,.5,.5,.5,.5,0,0,0,.5];graupel=[0,0,0,0,0,0,0,0,.5,1,1,0];temperature=[1,1,1,1,1,1,1,1,1,6,np.nan,-4]
+        self.assertEqual(sleet_cells(weather,rain,snow,graupel,temperature,1),[0,8]);self.assertEqual(sleet_cells([61],[.05],[.05],[0],[1],3),[])
+    def test_phase_classes_missing_cells_and_impossible_parts(self):
+        from build_icon_overview_fields import classify
+        n=np.nan;total=np.array([1.,1.,1.,1.,0.,n,3.]);frozen=np.array([0.,.5,.95,0.,0.,0.,3.]);weather=np.array([61,61,71,66,95,61,n])
+        rate,phase=classify(total,frozen,weather,1);np.testing.assert_array_equal(rate,[1,1,1,1,0,n,3]);np.testing.assert_array_equal(phase,[1,2,3,4,8,n,3])
+        self.assertEqual(classify(np.array([3.]),np.array([0.]),np.array([95.]),3),(np.array([1.]),np.array([9.]))) # three-hour mean rate, rain with thunderstorm
+        with self.assertRaises(ValueError):classify(np.array([1.]),np.array([1.5]),np.array([71.]),1)
+        with self.assertRaises(ValueError):classify(np.array([-1.]),np.array([0.]),np.array([0.]),1)
     def test_hourly_sum_keeps_missing_cells_and_rejects_resets(self):
         from build_icon_surface_fields import hourly_sum
         result=hourly_sum(np.array([1.,np.nan,2.]),np.array([1.5,np.nan,1.99]));self.assertEqual(result[0],.5);self.assertTrue(np.isnan(result[1]));self.assertEqual(result[2],0)

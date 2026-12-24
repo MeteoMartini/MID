@@ -17,6 +17,8 @@ class SynopticTest(unittest.TestCase):
         both={'models':{'icon-eu':{'frames':[{'hour':h,'bytes':1000} for h in CORE_HOURS],'cloudWeatherFrames':[{'hour':1,'bytes':1000}],'surface':surface}}}
         kept=fit_synoptic_budget(both,65000)['models']['icon-eu'] # additions leave first, distant terms before near ones
         self.assertEqual([f['hour'] for f in kept['surface']['gust']['frames']],[1]);self.assertEqual((len(kept['frames']),len(kept['cloudWeatherFrames'])),(len(CORE_HOURS),1))
+        views={'models':{'icon-eu':{'frames':[{'hour':h,'bytes':1000} for h in CORE_HOURS],'cloudWeatherFrames':[],'overviewFrames':[{'hour':h,'bytes':50000} for h in (1,48)]}}}
+        self.assertEqual([f['hour'] for f in fit_synoptic_budget(views,65000)['models']['icon-eu']['overviewFrames']],[1])
         flight={'models':{'icon-d2':{'frames':[{'hour':h,'bytes':1000} for h in CORE_HOURS],'cloudWeatherFrames':[],'flightFrames':[{'hour':h,'bytes':50000} for h in (1,27)],'flightIcingFrames':[{'hour':24,'bytes':50000}]}}}
         kept=fit_synoptic_budget(flight,65000)['models']['icon-d2'];self.assertEqual(([f['hour'] for f in kept['flightFrames']],kept['flightIcingFrames'],len(kept['frames'])),([1],[],len(CORE_HOURS)))
         product={'frames':[{'hour':h,'bytes':1000} for h in CORE_HOURS],'cloudWeatherFrames':[{'hour':h,'bytes':10000} for h in range(13)]}
@@ -94,7 +96,7 @@ class SynopticTest(unittest.TestCase):
             calls.append((model,tuple(hours),strict_run,now))
             if model=='icon-eu' and hours==(72,):raise RuntimeError('upstream unavailable')
             return {'run':stamp.isoformat(),'frames':[{'hour':h} for h in hours],'origins':[]}
-        with tempfile.TemporaryDirectory() as td,patch.object(module,'restore_cache',return_value={}),patch('build_cloud_weather_fields.build'),patch('build_icon_surface_fields.build'),patch.object(module,'model_product',side_effect=builder),patch.object(module,'global_product',side_effect=builder):
+        with tempfile.TemporaryDirectory() as td,patch.object(module,'restore_cache',return_value={}),patch('build_cloud_weather_fields.build'),patch('build_icon_surface_fields.build'),patch('build_icon_overview_fields.build'),patch.object(module,'model_product',side_effect=builder),patch.object(module,'global_product',side_effect=builder):
             result=module.build(Path(td))
         self.assertEqual([f['hour'] for f in result['models']['icon-d2']['frames']],sorted(set(HOURS+(1,2,4,5))))
         self.assertEqual([f['hour'] for f in result['models']['icon-eu']['frames']],sorted(set(HOURS+extended_hours('icon-eu',stamp))-{72}))

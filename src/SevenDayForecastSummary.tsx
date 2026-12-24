@@ -80,7 +80,7 @@ function sevenDaySegmentScore(segment:SevenDayWeatherSegment){const base=segment
 function sevenDaySegmentSignificant(segment:SevenDayWeatherSegment){
  // Significance is categorical. A large weight for an early but ordinary cloud day
  // must never crowd out an actual later weather event.
- return ['storm','snow'].includes(segment.regime)||segment.regime==='wet'&&segment.points.some(point=>point.dayPrecipitation>=2||point.precipitationDurationHours>=2&&point.dayProbability>=50||point.dayProbability>=75||point.day.precipitationAvailable===false&&[51,53,55,61,63,65,67,80,81,82].includes(Math.round(Number(point.day.code))))||segment.points.some(point=>point.hazards.some(signal=>signal.level>=2)||['extreme-hot','very-hot','hot','ice'].includes(point.thermal)||Number.isFinite(point.climateDelta)&&Math.abs(point.climateDelta)>=6);
+ return ['storm','snow'].includes(segment.regime)||segment.regime==='wet'&&segment.points.some(point=>point.dayPrecipitation>=2||point.precipitationDurationHours>=2&&point.dayProbability>=50||point.dayProbability>=75||point.day.precipitationAvailable===false&&[51,53,55,56,57,61,63,65,66,67,68,69,80,81,82,83,84].includes(Math.round(Number(point.day.code))))||segment.points.some(point=>point.hazards.some(signal=>signal.level>=2)||['extreme-hot','very-hot','hot','ice'].includes(point.thermal)||Number.isFinite(point.climateDelta)&&Math.abs(point.climateDelta)>=6);
 }
 function selectSevenDaySegments(segments:SevenDayWeatherSegment[]){
  const meaningful=segments.filter((segment,index)=>sevenDaySegmentSignificant(segment)||index>0&&['wet','storm','snow'].includes(segments[index-1].regime)&&['sunny','mixed'].includes(segment.regime)&&segment.points.length>=2);
