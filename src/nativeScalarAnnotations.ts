@@ -9,7 +9,7 @@ export type RasterDisplayExtreme=RasterExtreme&{uniform:boolean};
 // Both endpoints remain available to contour generation and quantitative scales.
 const extremeModes:Record<NativeField['kind'],'both'|'max'|'none'>={
  temperature:'both',pressure:'both',thetae:'both',cloud:'both',
- precipitation:'max',wind:'max',gust:'max',sigwx:'none'
+ precipitation:'max',wind:'max',gust:'max',snowdepth:'max',snowlimit:'both',sigwx:'none'
 };
 export const rasterExtremeMode=(kind:NativeField['kind'])=>extremeModes[kind];
 export const rasterExtremeLabel=(point:RasterDisplayExtreme)=>point.uniform?'Einheitlicher Wert':point.type==='Min'?'Minimum':'Maximum';
@@ -27,7 +27,7 @@ export type ScalarLine={level:number;label:string;path:number[][]};
 // No fabricated model schema or provenance is assigned to observation products.
 export type ScalarRaster=Pick<NativeField,'kind'|'unit'|'time'|'scale'|'lats'|'lons'|'values'>;
 export type NativeAnnotationOptions={lines?:boolean;extremes?:boolean;fill?:boolean};
-export const scalarLineName=(kind:NativeField['kind'])=>({temperature:'Isothermen',wind:'Isotachen',gust:'Böen-Isolinien',cloud:'Bewölkungs-Isolinien',thetae:'Theta-E-Isolinien',precipitation:'Niederschlags-Isolinien',pressure:'Isobaren',sigwx:''}[kind]);
+export const scalarLineName=(kind:NativeField['kind'])=>({temperature:'Isothermen',wind:'Isotachen',gust:'Böen-Isolinien',cloud:'Bewölkungs-Isolinien',thetae:'Theta-E-Isolinien',precipitation:'Niederschlags-Isolinien',pressure:'Isobaren',snowdepth:'Schneehöhen-Isolinien',snowlimit:'Linien gleicher Schneefallgrenze',sigwx:''}[kind]);
 /** Extrema of available scalar *cell centres* within the visible map viewport.
  * No temporal interpolation or extrapolation, and numeric zero is valid.
  * Missing fields/empty viewport return no markers rather than fallback global values.
@@ -72,13 +72,13 @@ export function nativeDisplayedExtremes(field:ScalarRaster,viewport?:RasterViewp
 export function nativeScalarLines(field:ScalarRaster,unit:WindUnit='kn'):ScalarLine[]{
  if(field.kind==='pressure'||field.kind==='sigwx')return [];
  const extremes=nativeRasterExtremes(field);if(!extremes.length)return [];
- const factor=modelMapDisplayFactor(field.kind,unit),low=extremes[0].value*factor,high=extremes[1].value*factor;
+ const factor=modelMapDisplayFactor(field.kind,unit),low=extremes[0].value*factor,high=Math.min(extremes[1].value*factor,field.kind==='snowdepth'?500:Infinity); // glaciers must not set the line spacing
  if(!(high>low))return [];
- const minimum={temperature:2,thetae:2,wind:5,gust:5,cloud:10,precipitation:.5}[field.kind];
+ const minimum={temperature:2,thetae:2,wind:5,gust:5,cloud:10,precipitation:.5,snowdepth:10,snowlimit:100}[field.kind];
  const step=Math.max(minimum,niceStep((high-low)/12)),out:ScalarLine[]=[],w=field.lons.length,h=field.lats.length;
  for(let visible=Math.ceil(low/step)*step;visible<high;visible+=step){
   // A dry zero is a valid value, but never draw a misleading zero-rain isoline.
-  if(field.kind==='precipitation'&&visible<=0)continue;
+  if((field.kind==='precipitation'||field.kind==='snowdepth')&&visible<=0)continue;
   const level=visible/factor,segments:number[][][]=[],adj=new Map<string,number[]>();
   const key=(p:number[])=>p.map(v=>v.toFixed(9)).join(',');
   for(let r=0;r<h-1;r++)for(let c=0;c<w-1;c++){

@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np
 from lossless_dual_read import add_dual_read_pilot
 from lossless_inventory import MAX_CODEC_STAGING_BYTES
+from synoptic_inventory import FILENAME_RE,all_frames
 from compare_core_prefix import checked as checked_core_object
 
 SCHEMA='mid.dwd.ruc.grid.v2'
@@ -163,7 +164,16 @@ def fit_synoptic_budget(payload,available):
     optional_budget={'attemptedHours':[f['hour'] for f in optional_d2],'admittedHours':[],'omittedHours':[],'headroomReserveBytes':OPTIONAL_D2_HEADROOM_RESERVE}
     payload['cloudWeatherBudget']={'availableBytes':available,'pruned':pruned,'prunedSynoptic':pruned_synoptic,'optionalD2':optional_budget}
     def synoptic_size():
-        return len((json.dumps(payload,separators=(',',':'),ensure_ascii=False)+'\n').encode())+sum(frame['bytes'] for product in payload['models'].values() for frame in product['frames']+product.get('cloudWeatherFrames',[]))
+        return len((json.dumps(payload,separators=(',',':'),ensure_ascii=False)+'\n').encode())+sum(frame['bytes'] for product in payload['models'].values() for frame in all_frames(product))
+    # Surface maps are additions: they leave first, most distant terms before near ones.
+    surface_candidates=sorted([(-frame['hour'],model,kind) for model,product in payload['models'].items() for kind,field in product.get('surface',{}).items() for frame in field['frames']]+[(-frame['hour'],model,'overview') for model,product in payload['models'].items() for frame in product.get('overviewFrames',[])])
+    while synoptic_size()>available and surface_candidates:
+        negative_hour,model,kind=surface_candidates.pop(0);product=payload['models'][model]
+        if kind=='overview':product['overviewFrames']=[frame for frame in product['overviewFrames'] if frame['hour']!=-negative_hour]
+        else:
+            surface=product['surface'];surface[kind]['frames']=[frame for frame in surface[kind]['frames'] if frame['hour']!=-negative_hour]
+            if not surface[kind]['frames']:del surface[kind]
+        pruned.append({'model':model,'kind':kind,'hour':-negative_hour,'reason':'pages-storage-budget'})
     # ICON Global is optional: never lose established cores or RUC to its cost.
     if 'icon' in payload['models']:
         minimum=sum(f['bytes'] for p in payload['models'].values() for f in p['frames'] if f['hour'] in core_hours)
@@ -322,9 +332,9 @@ def prepare(source:Path,target:Path,data_chunk_points:int=DEFAULT_DATA_CHUNK_POI
         files=[fields_index]
         for model,product in payload['models'].items():
             if model not in ('icon-d2','icon-eu','icon','gfs','ifs'):raise ValueError('unknown synoptic model')
-            for frame in product['frames']+product.get('cloudWeatherFrames',[]):
+            for frame in all_frames(product):
                 name=frame['file']
-                if not re.fullmatch(re.escape(model)+r'-(cw-)?\d{3}\.bin',name):raise ValueError('unsafe synoptic file')
+                if not FILENAME_RE.fullmatch(name) or not re.match(re.escape(model)+r'-(?:[a-z]+-)?\d',name):raise ValueError('unsafe synoptic file')
                 file=fields_dir/name
                 if digest(file)!=frame['sha256'] or file.stat().st_size!=frame['bytes']:raise ValueError('synoptic digest mismatch')
                 files.append(file)

@@ -14,7 +14,10 @@ from eccodes import codes_grib_new_from_file,codes_get,codes_release,codes_set
 from dwd_icon_v1 import available_hours,fetch,load_grid,remap_germany
 HOURS=(0,6,12,24,48)
 
-def read_field(payload,run,hour,mapping):
+# Sums since model start that DWD splits by phase: discipline 0, category 1, this number.
+ACCUMULATIONS={'tot_prec':52,'snow_gsp':56,'snow_con':55,'grau_gsp':75}
+
+def read_field(payload,run,hour,mapping,place=remap_germany,field='tot_prec'):
     with tempfile.TemporaryFile() as file:
         file.write(payload);file.seek(0)
         gid=codes_grib_new_from_file(file)
@@ -29,8 +32,8 @@ def read_field(payload,run,hour,mapping):
             if valid!=expected:raise ValueError('wrong valid time')
             if get('stepType')!='accum':raise ValueError('wrong accumulation')
             if str(get('units')) not in ('kg m**-2','kg m-2','mm'):raise ValueError('unexpected water-equivalent units')
-            if int(get('paramId'))!=228228:raise ValueError('not total precipitation')
-            lats,lons,values=remap_germany(gid,mapping)
+            if (int(get('discipline')),int(get('parameterCategory')),int(get('parameterNumber')))!=(0,1,ACCUMULATIONS[field]) or field=='tot_prec' and int(get('paramId'))!=228228:raise ValueError(f'not {field}')
+            lats,lons,values=place(gid,mapping)
             if np.any(values<-.01) or np.any(values>6500):raise ValueError('invalid Germany field')
             return lats,lons,values
         finally:codes_release(gid)

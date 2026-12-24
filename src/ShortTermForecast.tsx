@@ -125,8 +125,7 @@ function admittedShortTermThermalState(state:ShortTermThermalState):state is Adm
  * Elevation bounds follow MID's supported surface-weather location policy. */
 function shortTermUtci(state:ShortTermThermalState){
  if(!admittedShortTermThermalState(state))return null;
- const result=utciFromOutdoorState({temperatureC:state.temperature,windKnots:state.wind,humidityPercent:state.humidity,cloudPercent:state.cloud,uvIndex:state.uvIndex,isDay:state.isDay,elevationM:state.elevation});
- return result&&actualNumber(result.utci)&&result.tmrt-state.temperature>=-30&&result.tmrt-state.temperature<=70?result:null;
+ return utciFromOutdoorState({temperatureC:state.temperature,windKnots:state.wind,humidityPercent:state.humidity,cloudPercent:state.cloud,uvIndex:state.uvIndex,isDay:state.isDay,elevationM:state.elevation});
 }
 function sameShortTermThermalState(left:ShortTermThermalState,right:ShortTermThermalState){return(['temperature','humidity','wind','cloud','uvIndex','isDay','elevation'] as const).every(field=>Object.is(left[field],right[field]))}
 /** This preserves an unchanged incoming Hour; it does not prove its original
@@ -161,8 +160,8 @@ function hourlyProxyUvi(hours:Hour[],before:Hour,after:Hour,epoch:number){
  if(!actualNumber(epoch)||!actualNumber(before.epoch)||!actualNumber(after.epoch)||epoch<before.epoch||epoch>after.epoch)return Number.NaN;
  const exact=before.epoch===epoch?before:after.epoch===epoch?after:undefined;
  if(exact)return hours.filter(hour=>hour.epoch===epoch).length===1&&actualWithin(exact.uvIndex,0,Infinity)?exact.uvIndex:Number.NaN;
- const span=after.epoch-before.epoch;
- if(span<=0||span>HOUR_MS||typeof before.weatherSourceId!=='string'||!before.weatherSourceId||before.weatherSourceId!==after.weatherSourceId||hours.filter(hour=>hour.epoch===before.epoch||hour.epoch===after.epoch).length!==2||!actualWithin(before.uvIndex,0,Infinity)||!actualWithin(after.uvIndex,0,Infinity))return Number.NaN;
+ const span=after.epoch-before.epoch,source=before.uvSourceId??before.weatherSourceId;
+ if(span<=0||span>HOUR_MS||!source||source!==(after.uvSourceId??after.weatherSourceId)||hours.filter(hour=>hour.epoch===before.epoch||hour.epoch===after.epoch).length!==2||!actualWithin(before.uvIndex,0,Infinity)||!actualWithin(after.uvIndex,0,Infinity))return Number.NaN;
  return before.uvIndex+(after.uvIndex-before.uvIndex)*(epoch-before.epoch)/span;
 }
 function circular(a:number,b:number,t:number){if(!Number.isFinite(a))return b;if(!Number.isFinite(b))return a;const delta=((b-a+540)%360)-180;return(a+delta*t+360)%360}

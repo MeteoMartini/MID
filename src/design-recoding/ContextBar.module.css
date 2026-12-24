@@ -1,0 +1,87 @@
+/* Sole owner of the sticky place head and its horizon switch. */
+.sentinel{display:block;height:0}
+.bar{
+ position:sticky;
+ top:env(safe-area-inset-top,0px);
+ /* Above page content, below the header (1000) and everything that opens from it. */
+ z-index:990;
+ isolation:isolate;
+ display:grid;
+ gap:.25rem;
+ box-sizing:border-box;
+ min-width:0;
+ margin:.5rem 0;
+ padding:.375rem max(.375rem,env(safe-area-inset-right,0px)) .375rem max(.375rem,env(safe-area-inset-left,0px));
+ border:1px solid var(--mid-surface-line,var(--border));
+ border-radius:1rem;
+ background:var(--surface);
+ color:var(--text);
+
+ /* Stuck: one opaque plate from edge to edge, also behind the status bar. */
+ &::before{
+  content:'';
+  position:absolute;
+  z-index:-1;
+  inset:calc(-1px - env(safe-area-inset-top,0px)) -100vw -1px;
+  background:var(--surface);
+  border-bottom:1px solid var(--mid-surface-line,var(--border));
+  box-shadow:0 .5rem 1.25rem rgb(3 12 24 / .14);
+  opacity:0;
+  pointer-events:none;
+ }
+ &[data-stuck]{border-color:transparent}
+ &[data-stuck]::before{opacity:1}
+}
+.place{
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:.5rem;
+ min-width:0;
+ min-height:1.75rem;
+ padding-inline:.5rem;
+
+ & > svg{flex:none;color:var(--primary)}
+ & > strong{font-size:1rem;font-weight:650;line-height:1.3;letter-spacing:-.01em}
+ & > span{flex:none;color:var(--muted);font-size:.75rem}
+}
+.tabs{
+ display:grid;
+ grid-auto-columns:minmax(0,1fr);
+ grid-auto-flow:column;
+ gap:.125rem;
+ min-width:0;
+ padding:.1875rem;
+ border-radius:.75rem;
+ background:color-mix(in srgb,var(--surface) 90%,var(--text));
+
+ & > button{
+  min-width:0;
+  min-height:44px;
+  margin:0;
+  padding:0 .25rem;
+  border:0;
+  border-radius:.625rem;
+  background:none;
+  color:var(--muted);
+  font:inherit;
+  font-size:.875rem;
+  font-weight:650;
+  line-height:1.2;
+  white-space:nowrap;
+  touch-action:manipulation;
+ }
+ & > button[data-active='true']{background:var(--surface);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--primary)}
+ & > button:focus-visible{outline:2px solid var(--primary);outline-offset:-3px}
+}
+@media(max-width:359px){
+ .tabs > button{padding:0;font-size:.75rem}
+ .long{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+/* Wide or low screens: place and switch share one row. */
+@media(min-width:700px){
+ .bar[data-has-tabs]{grid-template-columns:minmax(0,1fr) minmax(24rem,1.4fr);align-items:center}
+ .bar[data-has-tabs] > .place{justify-content:flex-start}
+}
+@media(forced-colors:active){.tabs > button[data-active='true']{outline:2px solid Highlight;outline-offset:-3px}}
+@media print{.bar{position:static}}

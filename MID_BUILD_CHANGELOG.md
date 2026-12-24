@@ -1,3 +1,78 @@
+## MID v0.9.85.676 · 2026-12-24 · Amtliche Warnungen laden schneller
+
+- #1368: Zweiter DWD-Server nach 1,5 s oder sofort nach einem Fehler; erste gültige Antwort zählt, Gesamtlimit 8 s. Kein Zwischenspeicher.
+- Eine Antwort ohne Warnliste gilt als Fehler, nicht als warnfrei.
+- Vergleich an 9 Orten mit echten DWD-Daten: gleiche Warnungen, 2,9 bis 12,1 s vorher, 1,7 bis 2,5 s nachher (24.12., je ein Lauf).
+
+## MID v0.9.85.675 · 2026-12-24 · Messungen in der Nähe wirken stärker und länger
+
+- #1348, #1350, #1354 (#1045): an DWD-Stationen kalibrierte Gewichtung; das Nachtgewicht je Station ist ausgemustert. Vom Projekteigentümer am 24.12. entschieden.
+- Mittlerer Fehler Temperatur -9 bis -13 %, Taupunkt -16 bis -23 %.
+- Bekannter Nachteil: nachts etwas mehr Fehler über 5 K (0,85 auf 1,03 %).
+- Nicht geprüft: ICON-D2, private Stationen, Ausland, echte Geräte.
+
+## MID v0.9.85.674 · 2026-12-24 · Amtliche Warnungen bleiben bei offener App aktuell
+
+- #1366: Eigene Schleife nach dem Erstabruf auf Basis von createForecastFusionRefresh; Wiederholung nach 5, 15 und 60 s, danach alle 5 min, nur im Vordergrund.
+- Echter Build mit zwei HTTP-502-Antworten: .673 bleibt auf nicht bestimmbar, .674 erholt sich nach 5 s.
+- Nicht geprüft: echte Geräte, aktive amtliche Warnung live.
+
+## MID v0.9.85.673 · 2026-12-24 · Event-Center wieder vollständig sichtbar
+
+- #1363: Die Ortsleiste liegt auf Ebene 990 statt 1900, also über den Seiteninhalten und unter dem Kopf. Feste Versatzwerte des Event-Centers entfallen.
+- Neue Prüfung: Die Ortsleiste muss unter jeder Kopf-Ebene liegen.
+- Nicht geprüft: echte Geräte, VoiceOver, native Builds.
+
+## MID v0.9.85.672 · 2026-12-24 · Sommer- und Winterübersicht, Schneeregen in den Karten
+
+- #1343 (#724): Alle Ebenen eines Termins in einer geprüften Datei; Phase aus DWD-Mengen desselben Zeitraums. Ohne Übersichtsdaten bleibt die bisherige Feldpaar-Karte.
+- #1353 (#683): Schneeregen als zusätzliche Liste; der DWD-Wettercode bleibt unverändert. Ältere Daten bleiben lesbar.
+- Kartentest im Vergleich zu .670 nicht langsamer: 53,3 statt 59,1 s und 71,0 statt 70,7 s (je ein Lauf, lokal).
+- Nicht geprüft: Safari, echte Geräte, VoiceOver, vollständiger Datenlauf. Schneeregen-Schwellen aus einer Winterlage.
+
+## MID v0.9.85.671 · 2026-12-24 · Gefühlte Temperatur ohne Lücke, Böen der letzten Stunde
+
+- #1358 (#1045): Die Stunde trägt die Herkunft ihres UV-Index (uvSourceId); interpoliert wird nur innerhalb derselben UV-Quelle.
+- #1356 (#1045): Höchstwert aus sechs 10-Minuten-Meldungen der bereits geladenen DWD-Datei, kein zusätzlicher Abruf; −999 bleibt fehlend. Die Anzeige liegt im Mittel knapp 2 kt höher.
+- Kartentest: Die beiden 1024-px-Fälle eines Teils laufen parallel wie schon 844 px. Alle Fälle und Zeitgrenzen bleiben. Anlass: Source-Gate 51622328445 erreichte auf einem langsamen Rechner die 13-min-Grenze.
+- Nicht geprüft: echte Geräte, VoiceOver, WidgetKit.
+
+## MID v0.9.85.670 · 2026-12-24 · Niederschlag als Spanne, Sturmwerte am Berg
+
+- #1321 (#1147): P10–P90 der nativen Ensemblemitglieder, erweitert um die MID-Punktprognose; Zulassung ab zwei Modellfamilien, zehn Mitgliedern und 65 % der erwarteten Mitglieder. Punktprognose, Quantile, Schwellen und Warnlogik unverändert.
+- Gemessene Trefferquote der Spannen (ECMWF- und NOAA-Ensembles gegen DWD-Stationen): 82 bis 93 % innerhalb. Bei Starkregen ab 10 mm liegt die Messung an Tag 2 in 47 % der Fälle darüber.
+- #1338 (#1045): UTCI über 17 m/s Wind als Obergrenze gekennzeichnet, gemeinsame Zulassungsprüfung, Zusatzabfrage überschreibt keine Höhenwerte mehr.
+- Nicht geprüft: echte Geräte, VoiceOver, WidgetKit.
+
+## MID v0.9.85.669 · 2026-12-24 · Schnellere Datenaufbereitung
+
+- #1337 (#541): Exakte Quantile mit einer Sortierung je Block statt np.nanquantile. Mit einem kompletten DWD-Lauf (560 GRIB-Dateien) bytegleich; EPS-Produkte 406,5 auf 14,8 s, Extremzeiträume 86,3 auf 2,4 s (je ein Lauf, kein GitHub-Rechner).
+- Im Betrieb kostete die bisherige Rechnung im Median 443 s je vollem Datenlauf (n = 7). Der Gewinn dort ist noch nicht gemessen.
+- #1342 (#541): Fertige Karten eines unveränderten Modellzyklus werden je Modell parallel direkt von MID-Data geladen. Unabhängig nachgemessen am 24.12.: 89,2 auf 9,1 s (je ein Lauf, kein GitHub-Rechner), 179 Dateien und Index bytegleich. Hash-, Größen-, Alters- und Vollständigkeitsprüfung unverändert.
+- Vier überholte Prüf- und Kandidatendateien sind entfernt. Keine Änderung an App oder Worker.
+
+## MID v0.9.85.668 · 2026-12-24 · Ortsleiste und Flug-Streckenbriefing korrigiert
+
+- #1346: officialCoverage wertet den mitgelieferten Quellenstatus aus; fehlender oder unbekannter Status gilt als nicht geprüft. Keine Schwellen, Diagnosen oder Worker geändert.
+- #1341: Eine Kopfleiste mit einem Stil-Eigentümer (ContextBar.module.css), gemessene Höhe --mid-context-bar für Sprungziele, 55 alte CSS-Regeln entfernt.
+- Nicht geprüft: echte Geräte, VoiceOver, WidgetKit.
+
+## MID v0.9.85.667 · 2026-12-24 · Zuverlässigere Veröffentlichung
+
+- 9 von 59 Installerläufen scheiterten vor der Auslieferung; jeder brauchte eine Recovery mit zwei persönlichen Freigaben. Die Selbstheilung griff nie, unter anderem weil die GitHub-CLI jede Protokollzeile mit UNKNOWN STEP kennzeichnet.
+- Neue Regel: genau eine vollständige Wiederholung, wenn derselbe Git-Tree sein Source-Gate bestanden hat und noch nichts ausgeliefert wurde. Build, Signatur und alle Prüfungen laufen neu; ein zweiter Fehler führt immer zum HOLD.
+- Rückrechnung mit den echten GitHub-Daten: 9 von 9 früheren Abbrüchen hätten die Bedingungen erfüllt.
+- Grenzen: Keine Wiederholung nach begonnener Auslieferung, bei Abbruch, bei Recovery-Merges oder abweichendem Tree. Keine neuen Rechte. Die Wiederholung selbst ist im echten Betrieb noch nicht belegt.
+
+## MID v0.9.85.666 · 2026-12-24 · Mehr ICON-Karten: Wind, Böen, Wolken und Schnee
+
+- Zusammengeführt aus #1330 und #1339 (#446, #724). Jeder Kartenpunkt bekommt den Wert der nächsten DWD-Originalzelle; fehlende Zellen bleiben leer, eine fehlende Schneefallgrenze wird nie 0 m.
+- Builder und Veröffentlichungsprüfung nutzen eine gemeinsame Dateiliste. Bei Speichermangel entfallen die neuen Karten zuerst.
+- Prüflauf mit DWD-Originaldateien 51531495232 bestanden.
+- Wirkt in MID-Data erst nach einem neuen Wissenschafts-Pin mit Zulassung. Geschätzt rund 59 MB mehr Daten je Lauf; alle neuen Bodenkarten sind auf 7 Minuten begrenzt.
+- Grenzen: Gletscher führt das Modell mit festen 40 m. Keine Neuschneesumme, keine Lawinen- oder amtliche Warnaussage. Safari und echte Geräte nicht geprüft.
+- Gegenrelease #1344: Installer 51540096024 baute und signierte erfolgreich, ein einziger Browsertest verlor Stylesheet-Belege beim Neuladen. Die Sicherung ist jetzt lückenlos; die Anforderungen an die Belege sind unverändert.
+
 ## MID v0.9.85.665 · 2026-12-24 · Starkregen an Messstationen wird erkannt
 
 - Teilpaket aus #1045 (#1327): Die Schranke von 60 mm/h galt für den hochgerechneten Stundenwert und verwarf schon 10,4 mm in 10 Minuten. Neu ist eine gemeinsame Grobfehlergrenze von 400 mm/h; darüber gilt der Wert als fehlend und wird nicht gekappt.

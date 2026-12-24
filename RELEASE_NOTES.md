@@ -1,3 +1,65 @@
+# MID v0.9.85.676
+
+- Amtliche DWD-Warnungen erscheinen auch dann zügig, wenn der Hauptserver des DWD langsam ist.
+- „Warnstatus nicht bestimmbar“ tritt dadurch seltener auf.
+
+# MID v0.9.85.675
+
+- Temperatur, Taupunkt und Luftfeuchte folgen genauer den Messungen in der Nähe.
+- Die Korrektur wirkt bei Taupunkt, Feuchte, Wind und Luftdruck jetzt abklingend bis zu zwölf Stunden in die Vorhersage.
+- Der Taupunkt liegt nie mehr über der Temperatur.
+
+# MID v0.9.85.674
+
+- MID prüft amtliche Warnungen jetzt alle fünf Minuten, solange die App sichtbar geöffnet ist.
+- Nach einem kurzen Ausfall der Warnquelle versucht MID es nach wenigen Sekunden erneut.
+- Bleibt die Quelle gestört, zeigt MID nach rund sechs Minuten „Warnstatus nicht bestimmbar“.
+
+# MID v0.9.85.673
+
+- Nach Tippen auf die Glocke liegt das Event-Center wieder vor der Ortsleiste.
+- Auf dem Handy bleibt das Event-Center vollständig im Bild.
+
+# MID v0.9.85.672
+
+- Vorbereitet: Sommer- und Winterübersicht zeigen Niederschlagsart, Schneehöhe oder Temperatur, Wolken, Gewitter und Luftdruck in einer Karte (ICON-D2, ICON-EU, ICON Global).
+- Vorbereitet: Die SigWx-Karten zeigen Schneeregen im Übergang zwischen Regen und Schnee.
+- Beides erscheint, sobald die Datenversorgung den neuen Stand übernimmt.
+- Push-Hinweise nennen Schneeregen und gefrierenden Regen beim Namen.
+
+# MID v0.9.85.671
+
+- Das thermische Empfinden (UTCI) fehlt nicht mehr, wenn in der laufenden Stunde das Wettermodell wechselt.
+- Aktuelle Böen von DWD-Stationen zeigen die stärkste Böe der letzten Stunde statt nur der letzten 10 Minuten.
+
+# MID v0.9.85.670
+
+- Niederschlagsmengen für Tage und Zeiträume ab 3 Stunden erscheinen als Spanne, wenn genügend Modelldaten vorliegen. Stundenwerte und Messwerte bleiben Einzelwerte.
+- Bei Sturm am Berg zeigt MID den gefühlten Kältewert als Obergrenze, zum Beispiel „≤ −55 °C“.
+
+# MID v0.9.85.669
+
+- Ensemble-Auswertung und fertige Modellkarten werden schneller bereitgestellt; die Werte bleiben gleich.
+- Wirksam wird das, sobald die Datenversorgung den neuen Stand übernimmt.
+
+# MID v0.9.85.668
+
+- Die Ortsleiste verdeckt die Zeithorizonte „Ab jetzt“, 7, 14 und 46 Tage sowie Saison nicht mehr. Ort und Zeithorizonte stehen jetzt in einer gemeinsamen Leiste.
+- Suche und Knöpfe im Kopfbereich erscheinen auch im Handy-Browser ohne installierte App.
+- Das Flug-Streckenbriefing gibt keine Entwarnung mehr, wenn amtliche Quellen nicht geantwortet haben. Es nennt die nicht geprüften Punkte und die fehlenden Quellen.
+
+# MID v0.9.85.667
+
+- Updates bleiben seltener hängen: Scheitert eine Prüfung ohne belegten Fehler im Quellstand, wird sie einmal vollständig wiederholt.
+- An der App selbst ändert sich nichts.
+
+# MID v0.9.85.666
+
+- ICON-EU und ICON Global erhalten Karten für Böen, Gesamtbewölkung, „Winter & Berge“ und „Sommer & Gewitter“, dazu Wind (ICON-EU) und Stundenniederschlag (ICON Global).
+- Neu sind Schneehöhe für ICON-D2, ICON-EU und ICON Global sowie die Schneefallgrenze für ICON-D2 und ICON-EU.
+- Die neuen Karten erscheinen, sobald die Datenversorgung sie bereitstellt.
+- Die Darstellung „Auto“ zeigt Flächen, wenn eine Karte keine Linien hat; bisher blieb sie dann leer.
+
 # MID v0.9.85.665
 
 - Sehr starker Regen an einer nahen Messstation wird nicht mehr als Messfehler verworfen.

@@ -172,8 +172,8 @@ html[data-mid-design='next'] .mid-page-grid>.dashboard-section-anchor[data-dashb
  html[data-mid-design='next'] .dashboard-bottom-tabs button svg{width:19px!important;height:19px!important}
  html[data-mid-design='next'] .dashboard-bottom-tabs button span{font-size:8px!important}
  html[data-mid-design='next'] .app>footer{margin-bottom:calc(72px + env(safe-area-inset-bottom))!important}
- html[data-mid-design='next'] .mid-page-grid>.dashboard-section-anchor{scroll-margin-top:8px!important}
- html[data-mid-design='next'] #mid-section-current{scroll-margin-top:8px!important}
+ html[data-mid-design='next'] .mid-page-grid>.dashboard-section-anchor{scroll-margin-top:calc(max(var(--mid-safe-top),env(safe-area-inset-top,0px)) + var(--mid-context-bar,0px) + 12px)!important}
+ html[data-mid-design='next'] #mid-section-current{scroll-margin-top:calc(max(var(--mid-safe-top),env(safe-area-inset-top,0px)) + var(--mid-context-bar,0px) + 12px)!important}
 }
 
 @media(max-width:430px){

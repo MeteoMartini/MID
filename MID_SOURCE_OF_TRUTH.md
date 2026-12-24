@@ -1,3 +1,48 @@
+# MID v0.9.85.676 · Amtliche Warnungen laden schneller
+
+- Promovierte v0.9.85.675: Main = mid-stable = Tag 9bae185b530f59de3117ecd9497ba9bdcdaec5ba.
+
+# MID v0.9.85.675 · Messungen in der Nähe wirken stärker und länger
+
+- Promovierte v0.9.85.674: Main = mid-stable = Tag 026bc68924378a794be7a4dee4af3f66169512f6.
+
+# MID v0.9.85.674 · Amtliche Warnungen bleiben bei offener App aktuell
+
+- Promovierte v0.9.85.673: Main = mid-stable = Tag d0caa5fad8900457d5ad61fc45ed2304b3e0c4a9.
+
+# MID v0.9.85.673 · Event-Center wieder vollständig sichtbar
+
+- Promovierte v0.9.85.672: Main = mid-stable = Tag 9957f9cf40d4191c30da898803ecf576f33ba95d.
+
+# MID v0.9.85.672 · Sommer- und Winterübersicht, Schneeregen in den Karten
+
+- Promovierte v0.9.85.671: Main = mid-stable = Tag b67f14ad7c379a3c6ebab1f092c21e832ef16f8a.
+
+# MID v0.9.85.671 · Gefühlte Temperatur ohne Lücke, Böen der letzten Stunde
+
+- Promovierte v0.9.85.670: Main = mid-stable = Tag a40370d0c2b02026644bfc85c1bfd46a67c8fbde.
+
+# MID v0.9.85.670 · Niederschlag als Spanne, Sturmwerte am Berg
+
+- Promovierte v0.9.85.669: Main = mid-stable = Tag e73cfb1ec93b3b00da734acb7ebee0adfc37300e.
+
+# MID v0.9.85.669 · Schnellere Datenaufbereitung
+
+- Promovierte v0.9.85.668: Main = mid-stable = Tag 9f001398db89c78f96cb13e62d72ad0b4e66115d.
+
+# MID v0.9.85.668 · Ortsleiste und Flug-Streckenbriefing korrigiert
+
+- Promovierte v0.9.85.667: Main = mid-stable = Tag 1c8f33412027404c75698fdc4bff1712ef33f50c.
+
+# MID v0.9.85.667 · Zuverlässigere Veröffentlichung
+
+- Promovierte v0.9.85.666: Main = mid-stable = Tag 439091368caaeead7b3e2fca331d97059a926f4f.
+
+# MID v0.9.85.666 · Mehr ICON-Karten: Wind, Böen, Wolken und Schnee
+
+- Promovierte v0.9.85.665: Main = mid-stable = Tag 1022008a19ea9e1516514a88d65f201a7bb6ed82.
+- Recovery-Basis: Main 44a779e28f163aeecdc3f933c6b8705ec745c90e (Merge #1339, nie ausgeliefert); Stable bleibt bis zur Promotion v0.9.85.665.
+
 # MID v0.9.85.665 · Starkregen an Messstationen wird erkannt
 
 - Promovierte v0.9.85.664: Main = mid-stable = Tag 5d49161a9584bde12935ca6222a62ae8d6808f75.
