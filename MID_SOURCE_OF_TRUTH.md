@@ -1,3 +1,31 @@
+# MID v0.9.85.677 · Bewölkung folgt den Meldungen in der Nähe
+
+- Promovierte v0.9.85.676: Main = mid-stable = Tag 5ade8fc6f7548eec09b49b8415f11d230a657659.
+
+# MID v0.9.85.676 · Amtliche Warnungen laden schneller
+
+- Promovierte v0.9.85.675: Main = mid-stable = Tag 9bae185b530f59de3117ecd9497ba9bdcdaec5ba.
+
+# MID v0.9.85.675 · Messungen in der Nähe wirken stärker und länger
+
+- Promovierte v0.9.85.674: Main = mid-stable = Tag 026bc68924378a794be7a4dee4af3f66169512f6.
+
+# MID v0.9.85.674 · Amtliche Warnungen bleiben bei offener App aktuell
+
+- Promovierte v0.9.85.673: Main = mid-stable = Tag d0caa5fad8900457d5ad61fc45ed2304b3e0c4a9.
+
+# MID v0.9.85.673 · Event-Center wieder vollständig sichtbar
+
+- Promovierte v0.9.85.672: Main = mid-stable = Tag 9957f9cf40d4191c30da898803ecf576f33ba95d.
+
+# MID v0.9.85.672 · Sommer- und Winterübersicht, Schneeregen in den Karten
+
+- Promovierte v0.9.85.671: Main = mid-stable = Tag b67f14ad7c379a3c6ebab1f092c21e832ef16f8a.
+
+# MID v0.9.85.671 · Gefühlte Temperatur ohne Lücke, Böen der letzten Stunde
+
+- Promovierte v0.9.85.670: Main = mid-stable = Tag a40370d0c2b02026644bfc85c1bfd46a67c8fbde.
+
 # MID v0.9.85.670 · Niederschlag als Spanne, Sturmwerte am Berg
 
 - Promovierte v0.9.85.669: Main = mid-stable = Tag e73cfb1ec93b3b00da734acb7ebee0adfc37300e.

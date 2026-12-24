@@ -35,7 +35,7 @@ for(const [width,theme,from,to] of [[844,'light','1/3','3/3'],[390,'dark','3/3',
  assert.equal(mapBrowserCases(to).filter(match).length,1,'Every complete exchanged theme case is required exactly once at its destination');
  assert.ok(!mapBrowserCases(from).some(match),'Transferred case must not execute a second time');
 }
-for(const width of [320,390,412,844,1024,1440])assert.equal(mapBrowserCaseConcurrency(width),width>=1024?1:2,'Existing GPU concurrency contract');
+for(const width of [320,390,412,844,1024,1440])assert.equal(mapBrowserCaseConcurrency(width),2,'Bounded GPU concurrency contract');
 const surroundings=groups.flatMap(group=>mapBrowserSurroundingsCases(mapBrowserCases(group)));
 const expectedSurroundings=fullMap.filter(row=>row.design==='next'&&row.width<1024);
 assert.equal(surroundings.length,expectedSurroundings.length);

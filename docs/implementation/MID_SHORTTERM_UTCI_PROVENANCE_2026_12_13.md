@@ -48,7 +48,7 @@ Die Zulassungsentscheidung wird innerhalb des Builders bis zur bestehenden Tempe
 Open-Meteo definiert stündliche UVI als Mittel der vorangehenden Stunde. Die vorhandene MID-Strahlungsnäherung wird deshalb ausdrücklich als stundenbezogener Proxy beschrieben; sie liefert keine unabhängig belegte Viertelstunden-Strahlung.
 
 - Eine exakte gültige UVI-Stütze einschließlich 0 bleibt verwendbar.
-- Eine innere Interpolation braucht zwei bekannte unmittelbare Stützen, höchstens eine Stunde Abstand und denselben nichtleeren `weatherSourceId`.
+- Eine innere Interpolation braucht zwei bekannte unmittelbare Stützen, höchstens eine Stunde Abstand und dieselbe nichtleere UV-Quelle. Seit 24.12.2026 zählt dafür `uvSourceId` (ersatzweise `weatherSourceId`): Die Modellfusion tauscht Wetterfelder und `weatherSourceId`, nie aber den UV-Index. Vorher fehlte der UTCI bei jedem Modellwechsel innerhalb der betroffenen Stunde.
 - Einseitige Lückenfüllung, Extrapolation, doppelte Stützzeitpunkte und Quellenwechsel liefern in diesem Pfad keinen UVI-Ersatz.
 - Die Stunde als maximale Stützweite ist eine konservative MID-Zulassungsregel, keine behauptete WMO-Schwelle.
 - Gleicher `weatherSourceId` beweist weder denselben Modelllauf noch vollständige feldbezogene Provenienz. Eine vollständige Intervall-/Strahlungs- und Laufidentität bleibt Folgearbeit.
