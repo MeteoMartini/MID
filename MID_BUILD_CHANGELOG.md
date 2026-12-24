@@ -1,3 +1,10 @@
+## MID v0.9.85.672 · 2026-12-24 · Sommer- und Winterübersicht, Schneeregen in den Karten
+
+- #1343 (#724): Alle Ebenen eines Termins in einer geprüften Datei; Phase aus DWD-Mengen desselben Zeitraums. Ohne Übersichtsdaten bleibt die bisherige Feldpaar-Karte.
+- #1353 (#683): Schneeregen als zusätzliche Liste; der DWD-Wettercode bleibt unverändert. Ältere Daten bleiben lesbar.
+- Kartentest im Vergleich zu .670 nicht langsamer: 53,3 statt 59,1 s und 71,0 statt 70,7 s (je ein Lauf, lokal).
+- Nicht geprüft: Safari, echte Geräte, VoiceOver, vollständiger Datenlauf. Schneeregen-Schwellen aus einer Winterlage.
+
 ## MID v0.9.85.671 · 2026-12-24 · Gefühlte Temperatur ohne Lücke, Böen der letzten Stunde
 
 - #1358 (#1045): Die Stunde trägt die Herkunft ihres UV-Index (uvSourceId); interpoliert wird nur innerhalb derselben UV-Quelle.

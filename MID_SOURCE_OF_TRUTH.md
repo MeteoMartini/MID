@@ -1,3 +1,7 @@
+# MID v0.9.85.672 · Sommer- und Winterübersicht, Schneeregen in den Karten
+
+- Promovierte v0.9.85.671: Main = mid-stable = Tag b67f14ad7c379a3c6ebab1f092c21e832ef16f8a.
+
 # MID v0.9.85.671 · Gefühlte Temperatur ohne Lücke, Böen der letzten Stunde
 
 - Promovierte v0.9.85.670: Main = mid-stable = Tag a40370d0c2b02026644bfc85c1bfd46a67c8fbde.

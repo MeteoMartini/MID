@@ -1,3 +1,10 @@
+# MID v0.9.85.672
+
+- Vorbereitet: Sommer- und Winterübersicht zeigen Niederschlagsart, Schneehöhe oder Temperatur, Wolken, Gewitter und Luftdruck in einer Karte (ICON-D2, ICON-EU, ICON Global).
+- Vorbereitet: Die SigWx-Karten zeigen Schneeregen im Übergang zwischen Regen und Schnee.
+- Beides erscheint, sobald die Datenversorgung den neuen Stand übernimmt.
+- Push-Hinweise nennen Schneeregen und gefrierenden Regen beim Namen.
+
 # MID v0.9.85.671
 
 - Das thermische Empfinden (UTCI) fehlt nicht mehr, wenn in der laufenden Stunde das Wettermodell wechselt.
