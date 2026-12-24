@@ -129,7 +129,7 @@ for(const [morphology,suffix] of [
  [{surface:{source:'GIS'}},' · Oberflächenkontext'],
  [{target:{slopeDeg:0},surface:{source:'GIS'}},' · strömungsrichtungsabhängige DEM-/Oberflächenexposition'],
 ])assert.equal(exposureMethod(morphology,{active:false},{applied:false}),baseMethod+suffix,'Methodenlabel darf nur tatsächlich belegte DEM-/Oberflächenprovenienz ausweisen');
-assert.equal(exposureMethod({target:{slopeDeg:0}},{active:true},{applied:true}),baseMethod+' · stabile Nacht thermisch lokalisiert · strömungsrichtungsabhängige DEM-Exposition · direkter Temperatur-Messkonsens begrenzt rückgeführt','Thermik und Temperatur-Messkonsens bleiben in der Originalreihenfolge erhalten');
+assert.equal(exposureMethod({target:{slopeDeg:0}},{active:true},{applied:true}),baseMethod+' · stabile Nacht vorsichtig korrigiert · strömungsrichtungsabhängige DEM-Exposition · direkter Temperatur-Messkonsens begrenzt rückgeführt','Thermik und Temperatur-Messkonsens bleiben in der Originalreihenfolge erhalten');
 
 // IX – DWD-Synoptiktexte dienen kontrolliert als Fachvokabular, nicht als kopierter Wetterbericht.
 for(const token of [
