@@ -1,3 +1,50 @@
+## MID v0.9.85.677 · 2026-12-24 · Bewölkung folgt den Meldungen in der Nähe
+
+- #1360 (#1045): gewichtetes Mittel naher Meldungen statt verschobenem Modellwert; keine Wolkenschicht über der Gesamtbewölkung.
+- 197 DWD-Stationen: mittlerer Fehler der aktuellen Bewölkung -20 % (ICON-EU) und -21 % (ECMWF).
+- Vorab-Kriterium in einer Klasse verfehlt: klare Stunden bei +1 h mit ECMWF 2,5 % schlechter, mit ICON-EU 8 % besser. Vom Projekteigentümer am 24.12. in Kenntnis entschieden.
+- Kartentest: Teil 3/3 riss am 24.12. in 3 von 15 Läufen das 13-min-Limit. Breitenunabhängige Prüfungen laufen jetzt einmal je Durchlauf, das 1440-px-Paar teilt sich einen Browser. Alle Fälle, Prüfungen und Limits bleiben.
+- Nicht geprüft: ICON-D2, METAR/CAVOK, Ausland, echte Geräte.
+
+## MID v0.9.85.676 · 2026-12-24 · Amtliche Warnungen laden schneller
+
+- #1368: Zweiter DWD-Server nach 1,5 s oder sofort nach einem Fehler; erste gültige Antwort zählt, Gesamtlimit 8 s. Kein Zwischenspeicher.
+- Eine Antwort ohne Warnliste gilt als Fehler, nicht als warnfrei.
+- Vergleich an 9 Orten mit echten DWD-Daten: gleiche Warnungen, 2,9 bis 12,1 s vorher, 1,7 bis 2,5 s nachher (24.12., je ein Lauf).
+
+## MID v0.9.85.675 · 2026-12-24 · Messungen in der Nähe wirken stärker und länger
+
+- #1348, #1350, #1354 (#1045): an DWD-Stationen kalibrierte Gewichtung; das Nachtgewicht je Station ist ausgemustert. Vom Projekteigentümer am 24.12. entschieden.
+- Mittlerer Fehler Temperatur -9 bis -13 %, Taupunkt -16 bis -23 %.
+- Bekannter Nachteil: nachts etwas mehr Fehler über 5 K (0,85 auf 1,03 %).
+- Nicht geprüft: ICON-D2, private Stationen, Ausland, echte Geräte.
+
+## MID v0.9.85.674 · 2026-12-24 · Amtliche Warnungen bleiben bei offener App aktuell
+
+- #1366: Eigene Schleife nach dem Erstabruf auf Basis von createForecastFusionRefresh; Wiederholung nach 5, 15 und 60 s, danach alle 5 min, nur im Vordergrund.
+- Echter Build mit zwei HTTP-502-Antworten: .673 bleibt auf nicht bestimmbar, .674 erholt sich nach 5 s.
+- Nicht geprüft: echte Geräte, aktive amtliche Warnung live.
+
+## MID v0.9.85.673 · 2026-12-24 · Event-Center wieder vollständig sichtbar
+
+- #1363: Die Ortsleiste liegt auf Ebene 990 statt 1900, also über den Seiteninhalten und unter dem Kopf. Feste Versatzwerte des Event-Centers entfallen.
+- Neue Prüfung: Die Ortsleiste muss unter jeder Kopf-Ebene liegen.
+- Nicht geprüft: echte Geräte, VoiceOver, native Builds.
+
+## MID v0.9.85.672 · 2026-12-24 · Sommer- und Winterübersicht, Schneeregen in den Karten
+
+- #1343 (#724): Alle Ebenen eines Termins in einer geprüften Datei; Phase aus DWD-Mengen desselben Zeitraums. Ohne Übersichtsdaten bleibt die bisherige Feldpaar-Karte.
+- #1353 (#683): Schneeregen als zusätzliche Liste; der DWD-Wettercode bleibt unverändert. Ältere Daten bleiben lesbar.
+- Kartentest im Vergleich zu .670 nicht langsamer: 53,3 statt 59,1 s und 71,0 statt 70,7 s (je ein Lauf, lokal).
+- Nicht geprüft: Safari, echte Geräte, VoiceOver, vollständiger Datenlauf. Schneeregen-Schwellen aus einer Winterlage.
+
+## MID v0.9.85.671 · 2026-12-24 · Gefühlte Temperatur ohne Lücke, Böen der letzten Stunde
+
+- #1358 (#1045): Die Stunde trägt die Herkunft ihres UV-Index (uvSourceId); interpoliert wird nur innerhalb derselben UV-Quelle.
+- #1356 (#1045): Höchstwert aus sechs 10-Minuten-Meldungen der bereits geladenen DWD-Datei, kein zusätzlicher Abruf; −999 bleibt fehlend. Die Anzeige liegt im Mittel knapp 2 kt höher.
+- Kartentest: Die beiden 1024-px-Fälle eines Teils laufen parallel wie schon 844 px. Alle Fälle und Zeitgrenzen bleiben. Anlass: Source-Gate 51622328445 erreichte auf einem langsamen Rechner die 13-min-Grenze.
+- Nicht geprüft: echte Geräte, VoiceOver, WidgetKit.
+
 ## MID v0.9.85.670 · 2026-12-24 · Niederschlag als Spanne, Sturmwerte am Berg
 
 - #1321 (#1147): P10–P90 der nativen Ensemblemitglieder, erweitert um die MID-Punktprognose; Zulassung ab zwei Modellfamilien, zehn Mitgliedern und 65 % der erwarteten Mitglieder. Punktprognose, Quantile, Schwellen und Warnlogik unverändert.

@@ -1,5 +1,7 @@
 # ICON-EU und ICON Global: Wind, Böen, Bewölkung und Stundenniederschlag (#446)
 
+> Die Zeilen „Winter & Berge“ und „Sommer & Gewitter“ sind durch [die Wetterübersicht](MID_ICON_OVERVIEW_MAPS_2026_12_24.md) abgelöst.
+
 Der DWD bietet diese Karten für ICON-EU und ICON Global nicht als WMS an, die Größen liegen aber als GRIB vor. MID baut daraus eigene Karten.
 
 | Karte | ICON-EU | ICON Global | Quelle |
