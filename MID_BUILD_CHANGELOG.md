@@ -1,3 +1,10 @@
+## MID v0.9.85.675 · 2026-12-24 · Messungen in der Nähe wirken stärker und länger
+
+- #1348, #1350, #1354 (#1045): an DWD-Stationen kalibrierte Gewichtung; das Nachtgewicht je Station ist ausgemustert. Vom Projekteigentümer am 24.12. entschieden.
+- Mittlerer Fehler Temperatur -9 bis -13 %, Taupunkt -16 bis -23 %.
+- Bekannter Nachteil: nachts etwas mehr Fehler über 5 K (0,85 auf 1,03 %).
+- Nicht geprüft: ICON-D2, private Stationen, Ausland, echte Geräte.
+
 ## MID v0.9.85.674 · 2026-12-24 · Amtliche Warnungen bleiben bei offener App aktuell
 
 - #1366: Eigene Schleife nach dem Erstabruf auf Basis von createForecastFusionRefresh; Wiederholung nach 5, 15 und 60 s, danach alle 5 min, nur im Vordergrund.
