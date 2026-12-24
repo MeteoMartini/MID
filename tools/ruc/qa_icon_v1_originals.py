@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 from build_synoptic_fields import decode
 from dwd_icon_v1 import _coordinate,fetch,load_grid
+from synoptic_inventory import SURFACE
 
 PLACES={'Hamburg':(53.55,9.99),'Köln':(50.94,6.96),'Zugspitze':(47.42,10.98),'Dresden':(51.05,13.74),'Freiburg':(48.0,7.85)}
 
@@ -20,11 +21,12 @@ def main(root):
         product=synoptic['models'][model];hours=[f['hour'] for f in product['cloudWeatherFrames']]
         report['synoptic'][model]={'run':product['run'],'terms':len(product['frames']),'cloudWeather':len(hours),'bytes':sum(f['bytes'] for f in product['frames']+product['cloudWeatherFrames'])}
         assert set(range(1 if model=='icon-d2' else 0,13))<=set(hours),f'{model}: hourly cloud/weather incomplete {hours}'
-        for kind,least in {'icon-eu':{'wind':25,'gust':25,'snowdepth':25,'snowlimit':25},'icon':{'gust':25,'precipitation':20,'snowdepth':25},'icon-d2':{'snowdepth':20,'snowlimit':20}}.get(model,{}).items():
+        published={hour for hour in hours if hour} # DWD may still be uploading distant terms of a new run
+        for kind in SURFACE[model]:
             frames=product['surface'][kind]['frames'];hours=[f['hour'] for f in frames];largest=0
             for f in frames:largest=max(largest,max(v for v in json.loads(gzip.decompress((root/'synoptic-fields'/f['file']).read_bytes()))['values'] if v is not None)/10)
             report['synoptic'][model][kind]={'terms':len(hours),'maximum':largest,'intervals':sorted({f['intervalHours'] for f in frames}),'bytes':sum(f['bytes'] for f in frames)}
-            assert len(hours)>=least and set(range(1,13))<=set(hours),f'{model}: {kind} incomplete {hours}'
+            assert ({hour for hour in published if hour<=48} if kind=='precipitation' else published)<=set(hours),f'{model}: {kind} incomplete {hours}'
             assert {'wind':20,'gust':30,'precipitation':.5,'snowdepth':0,'snowlimit':500}[kind]<largest<{'wind':250,'gust':350,'precipitation':200,'snowdepth':5000,'snowlimit':7000}[kind],f'{model}: implausible {kind} {largest}'
     # DWD's snowfall limit never lies below the model ground; compare it with the terrain of the same run.
     from eccodes import codes_grib_new_from_file,codes_release
@@ -45,7 +47,7 @@ def main(root):
     overview={}
     for model in ('icon-d2','icon-eu','icon'):
         product=synoptic['models'][model];frames=product['overviewFrames'];hours=[f['hour'] for f in frames]
-        assert set(range(1,13))<=set(hours) and max(hours)==max(f['hour'] for f in product['cloudWeatherFrames']),f'{model}: overview incomplete {hours}'
+        assert set(range(1,13))<=set(hours) and set(hours)=={f['hour'] for f in product['cloudWeatherFrames'] if f['hour']},f'{model}: overview incomplete {hours}'
         overview[model]=json.loads(gzip.decompress((root/'synoptic-fields'/f'{model}-ov-012.bin').read_bytes()));phase=np.array([-1 if v is None else v for v in overview[model]['phase']])
         report['synoptic'][model]['overview']={'terms':len(hours),'bytes':sum(f['bytes'] for f in frames),'cells':{name:int(((phase>=0)&((phase&7)==code)).sum()) for name,code in (('rain',1),('mixed',2),('snow',3),('freezing',4))},'thunder':int(((phase>=0)&(phase>=8)).sum())}
     # Independent check of the phase: DWD's own rain sums of the same hour, a field the builder never reads.

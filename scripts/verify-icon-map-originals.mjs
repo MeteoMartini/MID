@@ -22,7 +22,7 @@ try{
   const maps={'icon-d2':['snowdepth','snowlimit'],'icon-eu':['snowdepth','snowlimit'],icon:['snowdepth']}[id];
   if(Object.keys(surface?.products??{}).length!=={'icon-d2':3,'icon-eu':5,icon:4}[id]||maps.some(parameter=>!iconSurfaceSelection(synoptic,id,parameter)))throw Error(id+': Bodenfelder fehlen');
   for(const [kind,product] of Object.entries(surface?.products??{}))for(const ref of product.frames){validateNativeField(await field('synoptic-fields',ref),surface,ref,kind);counts.surface++}
-  const views=overviewFrames(model,id);if(views.length<{'icon-d2':20,'icon-eu':22,icon:25}[id])throw Error(id+': Übersichtskarten fehlen');
+  const views=overviewFrames(model,id);if(views.length!==model.cloudWeatherFrames.filter(ref=>ref.hour>0).length)throw Error(id+': Übersichtskarten fehlen');
   for(const ref of views){validateOverviewField(await field('synoptic-fields',ref),id,model,ref);counts.overview++}
  }
  console.log('App-Leser: alle ICON-Kartenfelder gültig '+JSON.stringify(counts));
