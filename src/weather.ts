@@ -1078,14 +1078,8 @@ function knownHourlyWindPair(rawWind:unknown,rawGust:unknown){
  return Number.isFinite(wind)&&Number.isFinite(gust)?validateWindPair(wind,gust):{wind,gust,adjusted:false};
 }
 function hourlyUtciFromKnownState(state:Parameters<typeof utciFromOutdoorState>[0]){
- const {temperatureC,windKnots,humidityPercent,cloudPercent,uvIndex,elevationM,isDay}=state;
- if(!Number.isFinite(knownHourlyNumber(temperatureC,-50,50))||!Number.isFinite(knownHourlyNumber(windKnots,0,17*3600/1852))||!Number.isFinite(knownHourlyNumber(humidityPercent,0,100))||!Number.isFinite(knownHourlyNumber(cloudPercent,0,100))||!Number.isFinite(knownOriginalUvi(uvIndex))||!Number.isFinite(knownHourlyNumber(elevationM,-500,9000))||typeof isDay!=='boolean')return null;
- // Domain admission uses the unchanged kernel's Tetens vapour pressure. This
- // is a validity check, not a second UTCI model or a Hardy migration.
- const saturationHpa=6.105*Math.exp((17.27*temperatureC)/(237.7+temperatureC)),vapourKpa=(humidityPercent/100)*saturationHpa/10;
- if(!Number.isFinite(vapourKpa)||vapourKpa>5)return null;
- const result=utciFromOutdoorState(state),radiantDelta=result?result.tmrt-temperatureC:NaN;
- return result&&Number.isFinite(result.utci)&&Number.isFinite(radiantDelta)&&radiantDelta>=-30&&radiantDelta<=70?result:null;
+ // Unknown model elevation stays unknown here; all other limits belong to the shared admission.
+ return Number.isFinite(state.elevationM)?utciFromOutdoorState(state):null;
 }
 
 // Provider-Intervallvertrag: precipitation/rain/showers/snowfall sowie precipitation_probability
