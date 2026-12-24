@@ -3,7 +3,7 @@ import {readFile,mkdtemp,mkdir,writeFile,rm} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {tmpdir} from 'node:os';
-import {mapBrowserMemoryProbe,mapBrowserWidths,mapBrowserCases,mapBrowserRunPlan,mapBrowserSurroundingsCases,MAP_BROWSER_WIDTHS} from './map-browser-shards.mjs';
+import {mapBrowserMemoryProbe,mapBrowserSingleChecks,mapBrowserWidths,mapBrowserCases,mapBrowserRunPlan,mapBrowserSurroundingsCases,MAP_BROWSER_WIDTHS} from './map-browser-shards.mjs';
 const root=process.cwd(),source=await readFile('ci/github/workflows/install-mid.yml','utf8');
 for(const file of ['.github/workflows/install-mid.yml','workflow-patches/install-mid.yml'])assert.equal(await readFile(file,'utf8'),source);
 for(const token of ['prepare_release:','verify_core:','verify_heavy:','needs: [prepare_release, verify_core, verify_core_shards, verify_heavy]','fail-fast: false','MID_REGRESSION_SHARD: ${{ matrix.shard }}','npm run test:regressions','npm run build','snapshot_sha','MID_SNAPSHOT_SHA','${{ github.sha }}','${{ github.run_id }}-${{ github.run_attempt }}','persist-credentials: false'])assert.ok(source.includes(token),'Installer gate missing: '+token);
@@ -37,6 +37,10 @@ const previewSubset=allCases.filter(r=>['390/light/next','844/dark/next','1024/l
 assert.deepEqual(mapBrowserSurroundingsCases(previewSubset).map(caseKey),['390/light/next','844/dark/next']);
 assert.deepEqual(mapBrowserSurroundingsCases([]),[]);
 assert.equal(['1/3','2/3','3/3'].filter(shard=>mapBrowserMemoryProbe(shard)).length,1,'All 20 memory cycles run on exactly one required shard');
+assert.deepEqual(mapBrowserRunPlan().filter(mapBrowserSingleChecks),['2/3'],'Checks without a viewport case run exactly once per complete plan');
+assert.equal(mapBrowserSingleChecks(''),true);for(const bad of ['0/3','4/3','abc'])assert.throws(()=>mapBrowserSingleChecks(bad));
+{const runner=await readFile('scripts/verify-unified-map-browser-0985167.mjs','utf8'),single=runner.match(/if\(mapBrowserSingleChecks\(process\.env\.MID_MAP_QA_SHARD\)\)\{([^}]*)\}/);assert.ok(single);
+for(const check of ['verifySurroundingsOperaCleanup(browser,base)','verifyImageDecodeDeadline()','verifyCanonicalTimelineSelection()','verifyHomeEndControlledSeek()','verifyCloudFrameCallbacks()'])assert.ok(single[1].includes('await '+check),'Mandatory map check missing: '+check)}
 assert.equal(mapBrowserMemoryProbe('1/3'),true,'The original 20 memory cycles are required in the measured faster shard');
 assert.equal(mapBrowserMemoryProbe('2/3'),false,'Heavy 2/3 must not repeat the full memory cycle after all case tests');
 assert.ok(mapBrowserCases('2/3').some(row=>row.width===844&&row.theme==='dark'&&row.design==='classic'),'844px dark/classic complete case accompanies existing bounded 844px dark batch');

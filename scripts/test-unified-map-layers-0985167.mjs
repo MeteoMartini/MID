@@ -50,7 +50,7 @@ assert.equal(m.unifiedWmsProduct('temperature','icon').id,'icon-t2m');assert.equ
 assert.equal(m.unifiedWmsProduct('geopotential','icon').id,'icon-gh');assert.equal(m.unifiedWmsProduct('thetae','icon'),undefined);
 // Load the REAL seasonal guard into this stripped-import fixture; never stub its logic.
 const seasonal=read('src/nativeSeasonalComposite.ts').replace(/^import .*?;\n/gm,'');
-const surfaceFields=read('src/iconSurfaceFields.ts').replace(/^import .*?;\n/gm,''),catalog=read('src/unifiedMapCatalog.ts').replace(/^import .*?;\n/gm,''),catalogJs=ts.transpileModule(`const readDurableStorageValue=key=>localStorage.getItem(key);const UNIFIED_WMS_PARAMETERS=[];const choices=${JSON.stringify(m.unifiedWmsChoices())};const unifiedWmsChoices=()=>choices;${seasonal}\n${surfaceFields}\n${catalog}`,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText,c=await import('data:text/javascript;base64,'+Buffer.from(catalogJs).toString('base64'));
+const surfaceFields=['src/iconSurfaceFields.ts','src/iconOverviewCatalog.ts'].map(file=>read(file).replace(/^import .*?;\n/gm,'')).join('\n'),catalog=read('src/unifiedMapCatalog.ts').replace(/^import .*?;\n/gm,''),catalogJs=ts.transpileModule(`const readDurableStorageValue=key=>localStorage.getItem(key);const UNIFIED_WMS_PARAMETERS=[];const choices=${JSON.stringify(m.unifiedWmsChoices())};const unifiedWmsChoices=()=>choices;${seasonal}\n${surfaceFields}\n${catalog}`,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText,c=await import('data:text/javascript;base64,'+Buffer.from(catalogJs).toString('base64'));
 const nativeUi=read('src/UnifiedWeatherMap.tsx');
 assert.match(nativeUi,/resampling=\{isSeasonal\|\|modelId==='icon-d2-ruc'\?'nearest':'linear'\}/,'Native paired seasonal rasters retain exact NoData cell boundaries, never bilinear bleed');
 const index={products:{temperature:{frames:[{}]},gust:{frames:[{}]}}};
@@ -231,7 +231,7 @@ assert.ok(radar.includes('dwdProductChecked&&Array.isArray(productTimes.dwdRadar
 assert.ok(radar.includes("visibleModelLines:ModelLineMode=unified?'off'"),'Old synoptic must be absent in unified route');
 assert.ok(radar.includes('unified?availableCompositeFutureMinutes(referenceSeconds,modelForecastTimes):120')&&radar.includes('unified.times.map'),'Only actual model terms, not fabricated interpolations');
 assert.ok(read('src/UnifiedVectorBasemap.tsx').includes('VectorTileLayers'),'Vector geography replaces pixel base');
-assert.equal(mapBrowserCaseConcurrency(320),2);assert.equal(mapBrowserCaseConcurrency(390),2);assert.equal(mapBrowserCaseConcurrency(412),2);assert.equal(mapBrowserCaseConcurrency(844),2);assert.equal(mapBrowserCaseConcurrency(1024),1);assert.equal(mapBrowserCaseConcurrency(1440),1);
+assert.equal(mapBrowserCaseConcurrency(320),2);assert.equal(mapBrowserCaseConcurrency(390),2);assert.equal(mapBrowserCaseConcurrency(412),2);assert.equal(mapBrowserCaseConcurrency(844),2);assert.equal(mapBrowserCaseConcurrency(1024),2);assert.equal(mapBrowserCaseConcurrency(1440),2);
 assert.throws(()=>mapBrowserCaseConcurrency(0),RangeError);
 assert.equal(mapBrowserRunPlan().flatMap(shard=>mapBrowserCases(shard)).length,24,'Every viewport/theme/design case remains mandatory');
 assert.deepEqual(['1/3','2/3','3/3'].map(shard=>mapBrowserCases(shard).length),[8,8,8],'Measured shard rebalance preserves all profiles');

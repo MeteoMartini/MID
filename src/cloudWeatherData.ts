@@ -10,7 +10,7 @@ import type {SynopticFrame,SynopticModel} from './nativeSynopticFields';
 
 export const CLOUD_WEATHER_LABEL='Wolken und signifikantes Wetter';
 export const GDPS_CLOUD_LAYER='GDPS_15km_TotalCloudCover',GDPS_WEATHER_LAYER='GDPS_15km_PrecipType-Instant';
-export type CloudWeatherData={run:string;time:string;model:string;resolutionKm?:number;lats:number[];lons:number[];cloud:(number|null)[];weather:(number|null)[]};
+export type CloudWeatherData={run:string;time:string;model:string;resolutionKm?:number;lats:number[];lons:number[];cloud:(number|null)[];weather:(number|null)[];/** Original codes, present once MID has added the rain/snow mixture. */modelWeather?:(number|null)[]};
 export function retainSameModelCloudWeatherFrame(previous:CloudWeatherData|null,modelId:string):CloudWeatherData|null{return previous?.model===modelId?previous:null}
 export const SIGNIFICANT_WEATHER_STYLES=[
  {label:'Nebel',color:'#f4e625',codes:[11,12,40,41,42,43,44,45,46,47]},
@@ -50,6 +50,23 @@ const CLOUD_WEATHER_PAINT=Array.from({length:100},(_,code)=>{
  return style?{rgb:[1,3,5].map(j=>parseInt(style.color.slice(j,j+2),16)),alpha:style.codes.some(value=>value>=40&&value<=49)?200:231}:undefined;
 });
 export function cloudWeatherDescription(code:number|null){return code===null?'Wetter nicht verfügbar':significantWeatherStyle(code)?.label??(code<=3?'Keine signifikante Erscheinung':`Wettercode ${code}`)}
+export const SLEET_NOTE='Schneeregen: ICON gibt dafür keinen Wettercode aus; MID ergänzt ihn, wo die DWD-Mengen desselben Laufs Regen und Schnee zugleich enthalten.';
+/** WMO code of a rain/snow mixture with the character and strength of the model's own code. */
+export function sleetWeatherCode(code:number|null){
+ return code===null?null:[80,85].includes(code)?83:[81,82,86].includes(code)?84:[51,61,71,77].includes(code)?68:[53,55,63,65,73,75].includes(code)?69:null;
+}
+/** ICON codes rain or snow, never the mixture. The producer lists its cells from the DWD
+ * amounts of the same run; the original codes stay available for the reading of a point. */
+export function withSleet<T extends CloudWeatherData>(data:T,sleet:unknown):T{
+ if(sleet===undefined)return data;
+ const weather=[...data.weather];let last=-1;
+ if(!Array.isArray(sleet))throw Error('Schneeregen-Ergänzung ungültig.');
+ for(const cell of sleet){const code=Number.isInteger(cell)&&cell>last&&cell<weather.length?sleetWeatherCode(data.weather[cell]):null;if(code===null)throw Error('Schneeregen-Ergänzung ungültig.');weather[cell]=code;last=cell}
+ return {...data,weather,modelWeather:data.weather};
+}
+export function cloudWeatherText(point:{cloud:number|null;weather:number|null;model?:number}){
+ return `${point.cloud===null?'Wolken nicht verfügbar':`${Math.round(point.cloud)} % Wolken`} · ${cloudWeatherDescription(point.weather)}${point.model===undefined?'':` (aus DWD-Mengen, Modellcode ${point.model})`}`;
+}
 export function cloudWeatherSources(native:NativeIndex|null,synoptic:SynopticIndex|null){
  const choices:{id:string;label:string;resolutionKm?:number;sourceGrid?:'native'|'wms'}[]=[];
  const d2=synoptic?.models['icon-d2'];
@@ -77,12 +94,12 @@ export function validateCloudWeatherField(d:any,id:string,model:SynopticModel,re
  const axis=(a:any)=>Array.isArray(a)&&a.length>=10&&a.length<=2500&&a.every((v:any,i:number)=>Number.isFinite(v)&&(!i||v>a[i-1]&&Math.abs(v-a[i-1]-(a[1]-a[0]))<1e-5));
  if(d?.schema!=='mid.cloud-weather.field.v1'||d.model!==id||d.run!==model.run||d.time!==ref.time||d.cloudUnit!=='%'||d.weatherUnit!=='WMO 4677'||d.cloudScale!==.1||!axis(d.lats)||!axis(d.lons)||d.lats[0]<29.5||d.lats.at(-1)>70.5||d.lons[0]<-23.5||d.lons.at(-1)>62.5||!Number.isFinite(d.resolutionKm)||d.resolutionKm<1||d.resolutionKm>100)throw Error('Wolken-/Wetterfeld: Lauf, Termin oder Raster ungültig.');
  const n=d.lats.length*d.lons.length;if(!Array.isArray(d.cloud)||!Array.isArray(d.weather)||d.cloud.length!==n||d.weather.length!==n||d.cloud.some((v:any)=>v!==null&&(!Number.isInteger(v)||v<0||v>1000))||d.weather.some((v:any)=>v!==null&&(!Number.isInteger(v)||v<0||v>99))||d.cloud.filter((v:any,i:number)=>v!==null&&d.weather[i]!==null).length<n*.4)throw Error('Wolken-/Wetterwerte unvollständig oder ungültig.');
- return {...d,cloud:d.cloud.map((v:number|null)=>v===null?null:v*.1)};
+ const {sleet,...field}=d;return withSleet({...field,cloud:d.cloud.map((v:number|null)=>v===null?null:v*.1)},sleet);
 }
 export async function loadCloudWeatherField(base:string,id:string,model:SynopticModel,ref:SynopticFrame,signal:AbortSignal){const bytes=await fetchVerifiedMapFrameBytes((model.base??base)+ref.file,ref.sha256,ref.bytes,signal),hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');if(bytes.byteLength!==ref.bytes||hash!==ref.sha256)throw Error('Wolken-/Wetterfeld-Prüfsumme ungültig.');return validateCloudWeatherField(JSON.parse(await decodeNativeMapGzip(bytes,ref.decodedBytes)),id,model,ref);}
 export function synopticCloudWeather(field:SynopticField):CloudWeatherData{
  const c=field.cloudWeather;if(!c)throw Error('Keine bestätigten Wolken-/Wetterdaten für diesen Termin.');
- return {model:field.model,run:field.run,time:field.time,resolutionKm:field.resolutionKm,lats:field.lats,lons:field.lons,cloud:c.cloud.map(v=>v===null?null:v*c.cloudScale),weather:c.weather};
+ return withSleet({model:field.model,run:field.run,time:field.time,resolutionKm:field.resolutionKm,lats:field.lats,lons:field.lons,cloud:c.cloud.map(v=>v===null?null:v*c.cloudScale),weather:c.weather},c.sleet);
 }
 export function gdpsCloudWeatherCatalog(metadata:WeatherMapMetadata[]){
  const cloud=metadata.find(m=>m.layer===GDPS_CLOUD_LAYER),weather=metadata.find(m=>m.layer===GDPS_WEATHER_LAYER);
@@ -95,10 +112,10 @@ export function gdpsCloudWeatherPlan(metadata:WeatherMapMetadata[],target:number
  const catalog=gdpsCloudWeatherCatalog(metadata),time=nearestUnifiedTime(catalog?.times??[],target);
  return catalog&&time?{...catalog,time}:null;
 }
-export function cloudWeatherAt(data:CloudWeatherData,lat:number,lon:number){
+export function cloudWeatherAt(data:CloudWeatherData,lat:number,lon:number):{cloud:number|null;weather:number|null;model?:number}|null{
  if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<data.lats[0]||lat>data.lats.at(-1)!||lon<data.lons[0]||lon>data.lons.at(-1)!)return null;
  const row=Math.round((lat-data.lats[0])/(data.lats[1]-data.lats[0])),col=Math.round((lon-data.lons[0])/(data.lons[1]-data.lons[0])),i=row*data.lons.length+col;
- const cloud=data.cloud[i],weather=data.weather[i];return {cloud:typeof cloud==='number'&&Number.isFinite(cloud)?cloud:null,weather:typeof weather==='number'&&Number.isFinite(weather)?weather:null};
+ const cloud=data.cloud[i],weather=data.weather[i],model=data.modelWeather?.[i];return {...(typeof model==='number'&&model!==weather?{model}:{}),cloud:typeof cloud==='number'&&Number.isFinite(cloud)?cloud:null,weather:typeof weather==='number'&&Number.isFinite(weather)?weather:null};
 }
 
 export type CloudWeatherRenderMode='pseudo';
