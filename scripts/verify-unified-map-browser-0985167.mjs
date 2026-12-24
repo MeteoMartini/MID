@@ -832,11 +832,12 @@ async function verifyImageDecodeDeadline(){
  }finally{await context.close()}
 }
 
+const transparentPng=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=','base64');
 async function verifySurroundings(width,theme,height=780){
  const context=await browser.newContext({viewport:{width,height},colorScheme:theme});
  try{
   const page=await context.newPage();
-  const now=Date.now(),observed=new Date(now-5*60000).toISOString(),future=new Date(now+15*60000).toISOString();
+  const now=Date.now(),observed=new Date(now-5*60000).toISOString(),future=new Date(now+15*60000).toISOString(),dry=new Date(now+30*60000).toISOString();
   const errors=[],requests=[],aborted=[];let holdRadarCatalogue=false,heldRadarCatalogue;
   page.on('pageerror',error=>errors.push(error.message));
   page.on('requestfailed',request=>aborted.push(request.url()));
@@ -844,8 +845,10 @@ async function verifySurroundings(width,theme,height=780){
   await page.route('**/__qa-worker?**',async route=>{
    const url=new URL(route.request().url()),mode=url.searchParams.get('mode');
    if(mode==='composite-times'&&holdRadarCatalogue){heldRadarCatalogue=route;return}
-   if(mode==='composite-times')return route.fulfill({json:{dwdRadar:[observed],dwdRadarNowcast:[future]}});
-   if(mode==='composite-wms')return route.fulfill({body:png,contentType:'image/png'});
+   if(mode==='composite-times')return route.fulfill({json:{dwdRadar:[observed],dwdRadarNowcast:[future,dry]}});
+   // A decoded but fully transparent original: no echo, not a failed image.
+   if(mode==='composite-wms'&&url.searchParams.get('time')===dry&&url.searchParams.get('layers')?.startsWith('dwd:Radar_rv'))return route.fulfill({body:transparentPng,contentType:'image/png'});
+   if(mode==='composite-wms'){if(slowRadar)await new Promise(resolve=>setTimeout(resolve,600));return route.fulfill({body:png,contentType:'image/png'})}
    return route.fulfill({json:{error:'Unavailable in surroundings fixture'}});
   });
   // A sparse, hash-bound original inventory: the intermediate hour is absent.
@@ -862,7 +865,15 @@ async function verifySurroundings(width,theme,height=780){
   const cloudReads=[];
   // Hold wall-clock validity fixed within this profile; timers/RAF still run.
   await page.clock.setFixedTime(new Date(now));
-  let noCloudCatalogue=false,failSelectedCloudFrame=false;
+  let noCloudCatalogue=false,failSelectedCloudFrame=false,slowCloud=false,slowRadar=false;
+  // Smallest summed opacity of one weather layer across all painted map frames.
+  const watchLayer=prefix=>page.evaluate(prefix=>{
+   const map=window.__qaMap,record=window.__qaLayer={minimum:Infinity,frames:0};window.__qaLayerStop?.();
+   const sample=()=>{const layers=map.getStyle().layers.filter(l=>l.id.startsWith(prefix+'-layer-'));record.frames++;record.minimum=Math.min(record.minimum,layers.reduce((sum,l)=>sum+map.getPaintProperty(l.id,'raster-opacity'),0))};
+   const timer=setInterval(sample,16);map.on('render',sample);window.__qaLayerStop=()=>{clearInterval(timer);map.off('render',sample)};
+  },prefix);
+  const layerRecord=()=>page.evaluate(()=>{window.__qaLayerStop();return window.__qaLayer});
+  const assertContinuous=(record,opacity,label)=>{assert.ok(record.frames>10&&record.minimum>=opacity-.02,label+' must never blank the weather image: '+JSON.stringify(record))};
   await page.route('**/ruc/**',async route=>{
    const url=new URL(route.request().url()),path=url.pathname;
    if(path==='/ruc/latest.json')return noCloudCatalogue?route.fulfill({status:404,body:'No catalogue'}):route.fulfill({json:{schema:'mid.dwd.ruc.grid.v2',run,synopticFields:{key:sparseKey},...(rucOnly?{rucSynopticFields:{key:rucCompositeKey,bytes:rucCompositeIndex.length,sha256:createHash('sha256').update(rucCompositeIndex).digest('hex')}}:{})}});
@@ -872,6 +883,7 @@ async function verifySurroundings(width,theme,height=780){
    if(!noCloudCatalogue&&path.startsWith('/ruc/'+(rucOnly?rucCompositeKey:sparseKey).slice(0,-10))&&originalRefs.some(ref=>ref.file===file)){
     cloudReads.push(file);
     if(failSelectedCloudFrame&&file===originalRefs[1].file)return route.fulfill({status:503,body:'Temporary original fetch failure'});
+    if(slowCloud)await new Promise(resolve=>setTimeout(resolve,600));
     return route.fulfill({body:synopticObjects.get(file),contentType:'application/octet-stream'});
    }
    return route.fulfill({status:404,body:'No original'});
@@ -891,10 +903,10 @@ async function verifySurroundings(width,theme,height=780){
   const cloudPrev=page.getByRole('button',{name:'Wolkenprognose vorheriger Originaltermin',exact:true});
   const cloudNext=page.getByRole('button',{name:'Wolkenprognose nächster Originaltermin',exact:true});
   const timeFormat=new Intl.DateTimeFormat('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'});
-  // Inspect the actual MapLibre paint state. The same canonical palette is
-  // used by both view sizes; mode/time changes must not recreate its source.
-  async function waitBasemap(_cloud){
-   const expected=theme==='dark'?{land:'#26343f',landcover:'#263842',water:'#132a39',opacity:.7}:{land:'#e9eef0',landcover:'#e9eef0',water:'#c9e1ec',opacity:.7};
+  // Inspect the actual MapLibre paint state. Like the main map, PseudoSat uses its
+  // own light palette (user decision 23.12.2026); the vector source is never recreated.
+  async function waitBasemap(pseudo){
+   const expected=theme==='dark'?{land:'#26343f',landcover:'#263842',water:'#132a39',opacity:.7}:pseudo?{land:'#bcb8ad',landcover:'#a6b1a8',water:'#6d8a9d',opacity:.35}:{land:'#e9eef0',landcover:'#e9eef0',water:'#c9e1ec',opacity:.7};
    await page.waitForFunction(expected=>{
     const map=window.__qaMap;
     if(!map?.getLayer('unified-vector-base-land')||!map.getLayer('unified-vector-base-water'))return false;
@@ -947,8 +959,12 @@ async function verifySurroundings(width,theme,height=780){
   await waitOriginal(1);
   assert.deepEqual([...new Set(cloudReads)].sort(),originalRefs.slice(0,2).map(ref=>ref.file).sort(),'Do not eagerly load the +06 original');
   const last=validTimes.length-1;
+  // Uncached slow original: every painted frame in between must keep a full image.
+  slowCloud=true;await watchLayer('surroundings-model-cloud-weather');
   await quarter.fill(String(last));
+  await page.waitForFunction(()=>document.querySelector('.current-surroundings-data-status')?.textContent?.includes('Noch sichtbar: '),null,{timeout:10000});
   await waitOriginal(last);
+  slowCloud=false;assertContinuous(await layerRecord(),.68,'Cloud step');
   assert.equal(await cloudNext.isDisabled(),true,'Stop at the +06 original, not an invented 15-minute slot');
   assert.deepEqual([...new Set(cloudReads)].sort(),[originalRefs[0],originalRefs[1],originalRefs.at(-1)].map(ref=>ref.file).sort(),'Only the three selected original files were requested');
   await page.getByRole('button',{name:'Karte öffnen',exact:true}).click();
@@ -984,7 +1000,7 @@ async function verifySurroundings(width,theme,height=780){
    assert.equal(await cloudNext.isDisabled(),true);
    assert.equal(await page.locator('.current-surroundings-city-marker').count(),0,'No temperature-only frame is shown');
    assert.ok(!(await page.locator('.current-surroundings-center-dot').innerText()).includes('°'),'No stale current site temperature on a missing cloud frame');
-   await waitBasemap(true);
+   await waitBasemap(false);
    // Geography is allowed while NoData is explicit; it must never be treated
    // as an admitted weather raster.
    assert.equal(await page.evaluate(()=>window.__qaMap.getStyle().layers.some(l=>l.id.startsWith('surroundings-model-cloud-weather-'))),false);
@@ -1062,12 +1078,47 @@ async function verifySurroundings(width,theme,height=780){
   const radarBounds=await radarTimeline.evaluate(el=>({overflow:el.scrollWidth>el.clientWidth+1}));
   assert.equal(radarBounds.overflow,false,'Radar timeline must not overflow small screens');
   const map=page.locator('.current-surroundings-map');
+  // #853: the actual MapLibre camera, not the component's own arithmetic, decides
+  // whether the weather image leaves uncovered ground beside the focus area.
+  const coverage=()=>page.evaluate(()=>{
+   const camera=window.__qaMap,view=camera.getBounds(),style=camera.getStyle();
+   const id=Object.keys(style.sources).filter(name=>name.startsWith('surroundings-radar-source-')).at(-1);
+   if(!id)return null;
+   const [topLeft,,bottomRight]=style.sources[id].coordinates,a=camera.project(topLeft),b=camera.project(bottomRight),{clientWidth:width,clientHeight:height}=camera.getContainer();
+   return {left:a.x,top:a.y,right:b.x-width,bottom:b.y-height,view:view.toArray()};
+  });
+  const covers=value=>value&&value.left<=0&&value.top<=0&&value.right>=0&&value.bottom>=0&&value.left>=-12&&value.top>=-12&&value.right<=12&&value.bottom<=12;
+  const covered=await coverage();
+  assert.ok(covers(covered),'Radar image must exactly cover the visible map: '+JSON.stringify(covered));
+  const wms=new URL(requests.filter(value=>new URL(value).searchParams.get('mode')==='composite-wms').at(-1)).searchParams;
+  assert.equal(wms.get('srs'),'EPSG:3857','Source pixels use the map projection');
+  if(width===390){
+   // Rotation keeps MapLibre's old zoom unless the focus is fitted again.
+   await page.setViewportSize({width:height,height:width});
+   for(let attempt=0;attempt<60&&!(await page.evaluate(()=>window.__qaMap.getContainer().clientWidth)>500&&covers(await coverage()));attempt++)await page.waitForTimeout(100);
+   const rotated=await coverage();
+   assert.ok(covers(rotated),'Radar image must cover the map after rotation: '+JSON.stringify(rotated));
+   await page.setViewportSize({width,height});
+   for(let attempt=0;attempt<60&&!(await page.evaluate(()=>window.__qaMap.getContainer().clientWidth)<500&&covers(await coverage()));attempt++)await page.waitForTimeout(100);
+   await page.getByRole('status').filter({hasText:'DWD-Radar · Beobachtung'}).waitFor();
+  }
   const before=await map.boundingBox();
+  slowRadar=true;await watchLayer('surroundings-radar');
   await radarNext.click();
   assert.equal(await radarRange.inputValue(),'1','Exactly +15 min radar step');
   assert.match(await radarTimeline.locator('output').innerText(),/in 15 min/);
-  await page.getByRole('status').filter({hasText:'DWD-Radar · Nowcast'}).waitFor();
+  await page.getByRole('status').filter({hasText:/^DWD-Radar · Nowcast/}).waitFor();
+  slowRadar=false;assertContinuous(await layerRecord(),1,'Radar step');
+  // Future steps continue with a labelled model cloud image, as on the main map.
+  await page.getByRole('status').filter({hasText:'PseudoSat · Modellprognose'}).waitFor();
+  assert.ok(await page.evaluate(()=>window.__qaMap.getStyle().layers.some(l=>l.id.startsWith('surroundings-clouds-layer-'))),'PseudoSat backdrop is actually on the map');
   assert.deepEqual(await map.boundingBox(),before,'Nowcast preserves surroundings map extent');
+  await radarNext.click();
+  await page.getByRole('status').filter({hasText:/^DWD-Radar · Nowcast .* keine Echos dargestellt, Abdeckung nicht bestätigt/}).waitFor();
+  await page.waitForFunction(()=>!window.__qaMap.getStyle().layers.some(l=>l.id.startsWith('surroundings-radar-layer-')),null,{timeout:10000});
+  assert.equal(await page.getByRole('button',{name:'Wetterbilder erneut laden',exact:true}).count(),0,'An echo-free original is not offered as a failure');
+  await radarPrev.click();
+  await page.getByRole('status').filter({hasText:/^DWD-Radar · Nowcast/}).filter({hasNotText:'keine Echos'}).waitFor();
   await page.getByRole('button',{name:'Karte öffnen',exact:true}).click();
   const handoff=await page.evaluate(()=>JSON.parse(document.body.dataset.surroundingsHandoff));
   assert.equal(handoff.time,Date.parse(future),'Main map receives true NOWCAST source timestamp');
