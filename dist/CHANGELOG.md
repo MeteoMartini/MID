@@ -1,3 +1,9 @@
+# MID v0.9.85.674
+
+- MID prüft amtliche Warnungen jetzt alle fünf Minuten, solange die App sichtbar geöffnet ist.
+- Nach einem kurzen Ausfall der Warnquelle versucht MID es nach wenigen Sekunden erneut.
+- Bleibt die Quelle gestört, zeigt MID nach rund sechs Minuten „Warnstatus nicht bestimmbar“.
+
 # MID v0.9.85.673
 
 - Nach Tippen auf die Glocke liegt das Event-Center wieder vor der Ortsleiste.

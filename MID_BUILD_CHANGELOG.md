@@ -1,3 +1,9 @@
+## MID v0.9.85.674 · 2026-12-24 · Amtliche Warnungen bleiben bei offener App aktuell
+
+- #1366: Eigene Schleife nach dem Erstabruf auf Basis von createForecastFusionRefresh; Wiederholung nach 5, 15 und 60 s, danach alle 5 min, nur im Vordergrund.
+- Echter Build mit zwei HTTP-502-Antworten: .673 bleibt auf nicht bestimmbar, .674 erholt sich nach 5 s.
+- Nicht geprüft: echte Geräte, aktive amtliche Warnung live.
+
 ## MID v0.9.85.673 · 2026-12-24 · Event-Center wieder vollständig sichtbar
 
 - #1363: Die Ortsleiste liegt auf Ebene 990 statt 1900, also über den Seiteninhalten und unter dem Kopf. Feste Versatzwerte des Event-Centers entfallen.

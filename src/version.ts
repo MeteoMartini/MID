@@ -1,1 +1,1 @@
-export const MID_VERSION='0.9.85.673';
+export const MID_VERSION='0.9.85.674';
