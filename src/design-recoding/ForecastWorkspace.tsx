@@ -89,7 +89,7 @@ export function ForecastWorkspace({forecastContext, days, ensemble, hours, unit,
           })}
         </div>
       </section>
-      <div className={ui.listHeading}><h3>Tag für Tag</h3><span>Antippen für Details</span></div><p className={ui.source}>Tagesmengen und Wind ab Tag 2 gröber gerundet; ab Tag 8 nur Orientierung. Modellstreuung ist keine garantierte Unsicherheitsspanne.</p>
+      <div className={ui.listHeading}><h3>Tag für Tag</h3><span>Antippen für Details</span></div><p className={ui.source}>Tagesmengen: Spanne aus Modellen (P10–P90) und MID-Punktprognose, seltener auch mehr. Wind ab Tag 2 gerundet; ab Tag 8 nur Orientierung.</p>
       <div className={ui.dayList} aria-label="Tagesprognosen">
         {rows.map(row => {
           const open = expanded === row.date;
@@ -98,7 +98,7 @@ export function ForecastWorkspace({forecastContext, days, ensemble, hours, unit,
               <span className={ui.date}><strong>{forecastDate(row.date)}</strong><small data-mid-forecast-weather="true">{row.character.label || 'Wetterlage offen'}</small>{row.day.weatherSourceId==='ensemble-fallback'&&<small data-mid-forecast-basis="ensemble">Ensemble-Mittel</small>}</span>
               <span className={ui.symbol}>{Number.isFinite(row.character.code) ? <WeatherPictogram {...row.dayVisual} code={row.dayVisual.code} title={row.dayVisual.title} day size={34}/> : '–'}{row.nightVisual.available&&<span className={ui.night}><WeatherPictogram {...row.nightVisual} day={false} size={19} compact/></span>}</span>
               <span className={ui.temperatures} aria-label={`Tiefstwert ${row.labels.min}, Höchstwert ${row.labels.max}`}><small data-mid-forecast-temperature="min" style={{color:parameterTemperatureTone(row.min??NaN,'min',ecmwfTemperatureColors).textColor}}>{row.labels.min}</small><span className={ui.temperatureTrack} aria-hidden="true">{row.min!==null&&row.max!==null&&row.min<=row.max&&<i style={{left:`${(row.min-low)/span*100}%`,width:`${Math.max(2,(row.max-row.min)/span*100)}%`,...(ecmwfTemperatureColors?{background:`linear-gradient(90deg,${ecmwfTemperatureColor(row.min)},${ecmwfTemperatureColor(row.max)})`}:{})}}/>}</span><strong data-mid-forecast-temperature="max" style={{color:parameterTemperatureTone(row.max??NaN,'max',ecmwfTemperatureColors).textColor}}>{row.labels.max}</strong></span>
-              <span className={ui.rain}><span className={ui.rainValue}><Droplets size={14} aria-hidden="true"/><DailyPrecipitationValue date={row.date} location={forecastContext?.location} timeZone={forecastContext?.timeZone??'UTC'} point={row.amount} evidence={row.ensemble?.precipitationRange} now={forecastContext?.now} compact/></span><small title={row.labels.probabilityDescription}>{row.labels.probability} Wahrscheinlichkeit</small>{row.snowfall!==null&&row.snowfall>0&&<small>Neuschnee {row.labels.snowfall}</small>}</span>
+              <span className={ui.rain}><span className={ui.rainValue}><Droplets size={14} aria-hidden="true"/><DailyPrecipitationValue date={row.date} timeZone={forecastContext?.timeZone??'UTC'} point={row.amount} evidence={row.ensemble?.precipitationRange} now={forecastContext?.now} compact/></span><small title={row.labels.probabilityDescription}>{row.labels.probability} Wahrscheinlichkeit</small>{row.snowfall!==null&&row.snowfall>0&&<small>Neuschnee {row.labels.snowfall}</small>}</span>
               <span className={ui.wind} data-wind-level={row.gust===null?undefined:dwdWindWarningLevelKt(row.gust)}><strong>{renderWindDirection?.(row.day)??<Wind size={14} aria-hidden="true"/>}{row.labels.wind}</strong><small>Böen {row.labels.gust}</small></span>
               {experience==='pro'&&<span className={ui.extra}><Sun size={13} aria-hidden="true"/>{row.labels.sunshine}</span>}
               <ChevronDown size={18} aria-hidden="true" className={open ? ui.rotated : undefined}/>
@@ -107,7 +107,7 @@ export function ForecastWorkspace({forecastContext, days, ensemble, hours, unit,
             {open && <div id={id + row.date} data-mid-forecast-day-detail="true" className={ui.dayDetail} tabIndex={-1}>
               <h3>{forecastDate(row.date, true)}</h3>
               <dl className={ui.metrics}>
-                <div><dt>Niederschlagsmenge</dt><dd><DailyPrecipitationValue date={row.date} location={forecastContext?.location} timeZone={forecastContext?.timeZone??'UTC'} point={row.amount} evidence={row.ensemble?.precipitationRange} now={forecastContext?.now}/></dd></div>
+                <div><dt>Niederschlagsmenge</dt><dd><DailyPrecipitationValue date={row.date} timeZone={forecastContext?.timeZone??'UTC'} point={row.amount} evidence={row.ensemble?.precipitationRange} now={forecastContext?.now}/></dd></div>
                 <div><dt>Niederschlagswahrscheinlichkeit</dt><dd>{row.labels.probability}</dd></div>
                 <div><dt>Sonnenscheindauer</dt><dd>{row.labels.sunshine}</dd></div>
                 <div><dt>Wind / Böen</dt><dd>{row.labels.wind} / {row.labels.gust}</dd></div>
