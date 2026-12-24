@@ -14,7 +14,7 @@ const need=(label,text,token)=>{if(!text.includes(token))failures.push(`${label}
 for(const token of [
  "const LazyFlightMeteorology=lazy(()=>import('./FlightMeteorologyPanel'))",
  'id="flight-meteorology" title="Flugmeteorologie"',
- 'summary="Streckenbriefing · Meteogramme · Flughöhe/Zeiten"',
+ 'summary="Fluggebietskarten · Streckenbriefing · Meteogramme"',
  '<MemoLazyFlightMeteorology'
 ])need('App-Integration',app,token);
 for(const token of [

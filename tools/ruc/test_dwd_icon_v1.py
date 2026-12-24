@@ -14,6 +14,7 @@ PARAMETERS={ # discipline, category, number, surface type, surface value
     't_2m':(0,0,0,103,2),'pmsl':(0,3,1,101,0),'u_10m':(0,2,2,103,10),'v_10m':(0,2,3,103,10),'vmax_10m':(0,2,22,103,10),
     'clct':(0,6,1,1,0),'ww':(0,19,25,1,0),'t':(0,0,0,100,None),'relhum':(0,1,1,100,None),'fi':(0,3,4,100,None),
     'u':(0,2,2,100,None),'v':(0,2,3,100,None),'tot_prec':(0,1,52,1,0),
+    'ceiling':(0,6,13,2,0),'hsurf':(0,3,6,1,0),'hzerocl':(0,3,6,4,0),'qc':(0,1,22,150,None),'hhl':(0,3,6,150,None),
     'h_snow':(0,1,11,1,0),'snowlmt':(0,1,204,4,0),
 }
 def cells(model):
@@ -30,8 +31,9 @@ def grib(field,values,hour=0,level=None,uuid=UUID,missing=None):
         codes_set(handle,'dataDate',20261223);codes_set(handle,'dataTime',1200)
         codes_set(handle,'productDefinitionTemplateNumber',8 if statistic else 0)
         codes_set(handle,'parameterCategory',category);codes_set(handle,'parameterNumber',number)
+        if surface==150:codes_set(handle,'genVertHeightCoords',1) # model layers carry the longer section 4 of the originals
         codes_set(handle,'typeOfFirstFixedSurface',surface);codes_set(handle,'scaleFactorOfFirstFixedSurface',0)
-        codes_set(handle,'scaledValueOfFirstFixedSurface',level*100 if level else value)
+        codes_set(handle,'scaledValueOfFirstFixedSurface',(level if surface==150 else level*100) if level else value)
         if number>=192:codes_set(handle,'localTablesVersion',1);codes_set(handle,'typeOfSecondFixedSurface',101) # DWD-local, as in the originals
         if statistic:
             codes_set(handle,'typeOfStatisticalProcessing',statistic);codes_set(handle,'stepRange',f'0-{hour}' if statistic==1 or not hour else f'{hour-1}-{hour}')
@@ -50,14 +52,14 @@ class SourceTests(unittest.TestCase):
             with self.assertRaises(ValueError):source.directory(model,field,STAMP)
     def test_only_full_hours_are_listed(self):
         page='<a href="../">../</a><a href="PT000H00M.grib2">a</a><a href="/x/PT012H00M.grib2">b</a><a href="PT012H15M.grib2">c</a>'
-        with patch.object(source.requests,'get',return_value=SimpleNamespace(text=page,raise_for_status=lambda:None)):self.assertEqual(source.available_hours('icon-d2','tot_prec',STAMP),{0,12})
+        with patch.object(source.requests.Session,'get',return_value=SimpleNamespace(text=page,raise_for_status=lambda:None)):self.assertEqual(source.available_hours('icon-d2','tot_prec',STAMP),{0,12})
     def test_one_bounded_retry_and_no_foreign_payload(self):
         answers=[requests.ConnectionError('reset'),SimpleNamespace(content=b'GRIBxx',raise_for_status=lambda:None)]
-        with patch.object(source.requests,'get',side_effect=answers),patch.object(source.time,'sleep'):self.assertEqual(source.fetch('icon','ww',STAMP,3)[0],b'GRIBxx')
-        with patch.object(source.requests,'get',side_effect=requests.ConnectionError('down')) as get,patch.object(source.time,'sleep'):
+        with patch.object(source.requests.Session,'get',side_effect=answers),patch.object(source.time,'sleep'):self.assertEqual(source.fetch('icon','ww',STAMP,3)[0],b'GRIBxx')
+        with patch.object(source.requests.Session,'get',side_effect=requests.ConnectionError('down')) as get,patch.object(source.time,'sleep'):
             with self.assertRaises(requests.ConnectionError):source.fetch('icon','ww',STAMP,3)
             self.assertEqual(get.call_count,2)
-        with patch.object(source.requests,'get',return_value=SimpleNamespace(content=b'<html>',raise_for_status=lambda:None)):
+        with patch.object(source.requests.Session,'get',return_value=SimpleNamespace(content=b'<html>',raise_for_status=lambda:None)):
             with self.assertRaises(ValueError):source.fetch('icon','ww',STAMP,3)
     def test_nearest_cell_reference_and_domain_limits(self):
         for model in source.GRIDS:
@@ -88,14 +90,15 @@ class BuilderTests(unittest.TestCase):
             'clct':np.clip(50+5*(lon-10),0,100),'ww':np.where(lat>51,61.,0.),'t':288-.5*(lat-50),'relhum':np.clip(60+2*(lon-10),0,100),
             'fi':(5500-10*(lat-50))*9.80665,'u':np.full(len(lat),30.),'v':np.full(len(lat),5.),'tot_prec':np.where(lon>9,.5*hour,0.),
             'h_snow':np.where(lat>50,.123,0.),'snowlmt':np.full(len(lat),1234.4)}[field]
-    def load(self,model,field,stamp,hour,level=None):
+    def load(self,model,field,stamp,hour,level=None,surface=100):
         self.assertEqual(stamp,STAMP);self.requests.append((model,field,hour,level))
         # DWD leaves the snowfall limit empty where the model gives none.
-        return grib(field,self.values(model,field,hour,level),hour,level,missing=self.coords[model][0]>52 if field=='snowlmt' else None),{'url':source.directory(model,field,stamp,level),'sha256':'0'*64}
+        with source.LOCK:message=grib(field,self.values(model,field,hour,level),hour,level,missing=self.coords[model][0]>52 if field=='snowlmt' else None)
+        return message,{'url':source.directory(model,field,stamp,level),'sha256':'0'*64}
     def patched(self,module):
         grid=lambda model,stamp:(source.native_mapping(model,*self.coords[model],UUID),[])
         cache={};cached=lambda model,stamp:cache.setdefault(model,grid(model,stamp))
-        def hours(model,field,stamp,level=None):
+        def hours(model,field,stamp,level=None,surface=100):
             if stamp!=STAMP:raise requests.HTTPError('404')
             return set(range(0,181))
         return patch.multiple(module,available_hours=hours,fetch=self.load,load_grid=cached)
@@ -125,6 +128,40 @@ class BuilderTests(unittest.TestCase):
                 self.assertEqual(json.dumps(product),before)
                 (Path(td)/f'{model}-cw-003.bin').unlink();clouds.build({model:product},Path(td));self.assertEqual(json.dumps(product),before) # a gap is rebuilt identically
                 pair=json.loads(gzip.decompress((Path(td)/f'{model}-cw-003.bin').read_bytes()));self.assertEqual(set(pair['weather']),{0,61});self.assertGreaterEqual(min(pair['cloud']),0)
+    def test_flight_area_maps(self):
+        import build_flight_area_fields as flight
+        from synoptic_inventory import FILENAME_RE,frame_references
+        lat,_=self.coords['icon-d2'];original=self.values;layers=(64,65);pressure=(1000,850,700)
+        def values(model,field,hour,level):
+            own={'hsurf':np.full(len(lat),100.),'hzerocl':np.full(len(lat),500.),
+                # 1234 m above ground, none (terrain + 16,000 m) in the south
+                'ceiling':np.where(lat>48,1334.,16100.),'hhl':np.full(len(lat),{64:3000.,65:1500.,66:100.}.get(level,0)),
+                'qc':np.where(lat>50,{64:2e-4,65:1e-4}.get(level,0),0.)}
+            if field in own:return own[field]
+            if field=='t':return np.full(len(lat),{1000:280.,850:271.,700:263.}[level])
+            if field=='fi':return np.full(len(lat),{1000:100.,850:1500.,700:3100.}[level]*9.80665)
+            return original(model,field,hour,level)
+        self.values=values
+        with tempfile.TemporaryDirectory() as td,self.patched(flight),patch.multiple(flight,HOURS=(1,3),ICING_HOURS=(3,),LAYERS=layers,PRESSURE=pressure):
+            product={'run':STAMP.isoformat()};out=Path(td);flight.build({'icon-d2':product,'icon-eu':{}},out)
+            references=dict((prefix,[f['hour'] for p,f in frame_references(product) if p==prefix]) for prefix in ('fa-','fi-'));self.assertEqual(references,{'fa-':[1,3],'fi-':[3]})
+            for prefix,frame in frame_references(product):self.assertTrue(FILENAME_RE.fullmatch(frame['file']))
+            read=lambda name:json.loads(gzip.decompress((out/name).read_bytes()));field=read('icon-d2-fa-003.bin');rows=np.array(field['lats']);shape=(len(rows),len(field['lons']))
+            grid=lambda f,key:np.array([np.nan if v is None else v for v in f[key]]).reshape(shape)
+            self.assertEqual(set(grid(field,'ceiling')[rows>48.2].ravel()),{40});self.assertEqual(set(grid(field,'ceiling')[rows<47.8].ravel()),{101});self.assertEqual(set(field['gust']),{39})
+            ice=read('icon-d2-fi-003.bin');water=grid(ice,'water')
+            # Upper layer 2250 m: -5.8 °C, 0.2 g/kg. The lower one (800 m) is above freezing and must not count.
+            self.assertEqual(set(water[rows<49.8].ravel()),{0});self.assertEqual(set(water[rows>50.2].ravel()),{20});self.assertEqual(set(grid(ice,'base')[rows>50.2].ravel()),{49});self.assertEqual(set(grid(ice,'top')[rows>50.2].ravel()),{99});self.assertTrue(np.isnan(grid(ice,'base')[rows<49.8]).all())
+            count=len(self.requests);flight.build({'icon-d2':product},out);self.assertEqual(len(self.requests),count) # complete cycle
+            self.values=lambda model,field,hour,level:values(model,field,hour,level)*(1000 if field=='qc' else 1) # one broken field: only its map is missing
+            broken={'run':STAMP.isoformat()};flight.build({'icon-d2':broken},out);self.assertEqual((len(broken['flightFrames']),broken['flightIcingFrames']),(2,[]))
+    def test_missing_cells_are_never_free_of_icing(self):
+        import build_flight_area_fields as flight
+        cell=lambda *v:np.array([v],dtype=float);nan=np.nan
+        with patch.object(flight,'PRESSURE',(1000,700)):
+            most,base,_=flight.icing([cell(1e-4,nan,1e-4,0)],[cell(260,260,nan,260),cell(250,250,250,250)],[cell(0,0,0,0),cell(3000,3000,3000,3000)],[cell(2000,2000,2000,nan),cell(1000,1000,1000,nan)])
+        self.assertGreater(most[0,0],.05);self.assertEqual(base[0,0],1000);self.assertTrue(np.isnan(most[0,1:]).all())
+        self.assertEqual(flight.ceiling_hundreds_ft(cell(100+3047,100+3049,16100,nan,90),100)[0].tolist()[:3],[99,100,101])
     def test_surface_maps_of_the_icon_models(self):
         import build_icon_surface_fields as surface
         from synoptic_inventory import FILENAME_RE,frame_references

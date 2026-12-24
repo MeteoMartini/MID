@@ -11,7 +11,7 @@ const [app,flight,cross,worker,styles,pkg,baseline]=await Promise.all([
 ]);
 const failures=[];
 const need=(label,text,token)=>{if(!text.includes(token))failures.push(`${label}: ${token}`)};
-need('App',app,'summary="Streckenbriefing · Meteogramme · Flughöhe/Zeiten"');
+need('App',app,'summary="Fluggebietskarten · Streckenbriefing · Meteogramme"');
 for(const token of ["lazy(()=>import('./CrossSectionPanel'))",'title="Cross Section · Streckenbriefing"','<LazyCrossSection/>'])need('Reaktivierung',flight,token);
 if(flight.includes('To be continued')||flight.includes('flight-future-feature'))failures.push('Pausenkarte ist trotz Reaktivierung noch vorhanden.');
 for(const token of ['Streckenbriefing erstellen','Wann und in welchem größeren Raum ist etwas zu erwarten?','AMTLICHE / OPERATIVE SIGNALE'])need('Briefing',cross,token);

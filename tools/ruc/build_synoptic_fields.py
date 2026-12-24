@@ -258,6 +258,8 @@ def build(output):
     build_cloud_weather(products,output)
     from build_icon_surface_fields import build as build_surface
     build_surface(products,output)
+    from build_flight_area_fields import build as build_flight_area
+    build_flight_area(products,output)
     if not products:raise RuntimeError('no complete synoptic model')
     payload={'schema':'mid.synoptic.fields.v1','generatedAt':datetime.now(timezone.utc).isoformat(),'algorithm':ALGORITHM,'models':products,'unavailable':errors};(output/'index.json').write_text(json.dumps(payload,separators=(',',':'),ensure_ascii=False)+'\n');return payload
 if __name__=='__main__':
