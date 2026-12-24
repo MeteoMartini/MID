@@ -14,11 +14,9 @@ from build_cloud_weather_fields import cloud_hours
 from build_model_map_fields import read_field
 from build_precipitation_totals import read_field as read_total
 from dwd_icon_v1 import LOCK,available_hours,fetch,load_grid,remap
+from synoptic_inventory import SURFACE
 
 KINDS={'wind':('km/h',('u_10m','v_10m')),'gust':('km/h',('vmax_10m',)),'precipitation':('mm/1 h',('tot_prec',)),'temperature':('°C',('t_2m',))}
-# Both models carry precipitation, gust and temperature on one grid: the winter and
-# summer composites need the pair from one run, which two WMS images cannot prove.
-SURFACE={'icon-eu':('gust','precipitation','temperature','wind'),'icon':('gust','precipitation','temperature')}
 
 def surface_hours(model,stamp):return tuple(sorted(hour for hour in cloud_hours(model,stamp) if hour))
 
