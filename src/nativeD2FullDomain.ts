@@ -20,8 +20,8 @@ export async function verifyNativeD2IndexTransport(bytes:ArrayBuffer,pointer:{in
   v=>v.toString(16).padStart(2,'0')).join('');
  if(digest!==pointer.indexSha256)throw Error('DWD original index SHA256 differs from RUC publisher');
 }
-const units:Record<NativeFieldKind,string>={temperature:'°C',pressure:'hPa',wind:'km/h',gust:'km/h',cloud:'%',thetae:'K',sigwx:'WMO',precipitation:'mm/1 h'};
-const bounds:Record<NativeFieldKind,[number,number]>={temperature:[-100,70],pressure:[800,1100],wind:[0,600],gust:[0,600],cloud:[0,100.01],thetae:[150,500],sigwx:[0,99],precipitation:[0,6500]};
+const units:Record<NativeFieldKind,string>={temperature:'°C',pressure:'hPa',wind:'km/h',gust:'km/h',cloud:'%',thetae:'K',sigwx:'WMO',precipitation:'mm/1 h',snowdepth:'cm',snowlimit:'m'};
+const bounds:Record<NativeFieldKind,[number,number]>={temperature:[-100,70],pressure:[800,1100],wind:[0,600],gust:[0,600],cloud:[0,100.01],thetae:[150,500],sigwx:[0,99],precipitation:[0,6500],snowdepth:[0,5000],snowlimit:[-500,9000]};
 type FullIndex=NativeIndex&{schema:'mid.icon-d2.native-fields.v2';productionApproved:true;sourceInventorySha256:string;nativePoints:542040;modelId:'icon-d2';sampling:'nearest-native-cell'};
 export function validateD2FullDomainIndex(raw:unknown,nowMs=Date.now()):FullIndex{
  if(!raw||typeof raw!=='object')throw Error('Missing DWD native full-region index');

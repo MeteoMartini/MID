@@ -10,6 +10,8 @@ for(const observations of [false,true]){
  assert.equal(p.unifiedMapPresentation({presentation:'lines'},observations),'lines');
  assert.equal(p.unifiedMapPresentation({presentation:'fill'},observations),'fill','Explicit optional areas survive observation switches');
  assert.equal(p.unifiedMapPresentation({presentation:'auto'},observations),observations?'lines':'fill');
+ assert.equal(p.unifiedMapPresentation({presentation:'auto'},observations,false),'fill','Automatic never leaves a product without lines empty');
+ assert.equal(p.unifiedMapPresentation({presentation:'lines'},observations,false),'lines','An explicit choice stays');
 }
 assert.equal(p.unifiedWmsLineStyle(null,500),undefined);
 assert.equal(p.unifiedWmsLineStyle({styles:[{name:'t2m_isoarea'}]},500),undefined,'Never invent contours from a filled image');

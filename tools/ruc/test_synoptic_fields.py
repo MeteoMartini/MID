@@ -13,6 +13,10 @@ class SynopticTest(unittest.TestCase):
         self.assertEqual(cloud_hours('icon-eu',stamp)[-1],120)
         self.assertEqual(cloud_hours('icon',stamp)[-1],180)
         self.assertEqual(cloud_hours('icon',stamp.replace(hour=6))[-1],120)
+        surface={'gust':{'unit':'km/h','frames':[{'hour':h,'bytes':50000} for h in (1,48)]}}
+        both={'models':{'icon-eu':{'frames':[{'hour':h,'bytes':1000} for h in CORE_HOURS],'cloudWeatherFrames':[{'hour':1,'bytes':1000}],'surface':surface}}}
+        kept=fit_synoptic_budget(both,65000)['models']['icon-eu'] # additions leave first, distant terms before near ones
+        self.assertEqual([f['hour'] for f in kept['surface']['gust']['frames']],[1]);self.assertEqual((len(kept['frames']),len(kept['cloudWeatherFrames'])),(len(CORE_HOURS),1))
         product={'frames':[{'hour':h,'bytes':1000} for h in CORE_HOURS],'cloudWeatherFrames':[{'hour':h,'bytes':10000} for h in range(13)]}
         minimal={'models':{'icon-eu':{'frames':product['frames'],'cloudWeatherFrames':[]}}}
         available=len(CORE_HOURS)*1000+len((json.dumps(minimal,separators=(',',':'),ensure_ascii=False)+'\n').encode())+3000
@@ -88,7 +92,7 @@ class SynopticTest(unittest.TestCase):
             calls.append((model,tuple(hours),strict_run,now))
             if model=='icon-eu' and hours==(72,):raise RuntimeError('upstream unavailable')
             return {'run':stamp.isoformat(),'frames':[{'hour':h} for h in hours],'origins':[]}
-        with tempfile.TemporaryDirectory() as td,patch.object(module,'restore_cache',return_value={}),patch('build_cloud_weather_fields.build'),patch.object(module,'model_product',side_effect=builder),patch.object(module,'global_product',side_effect=builder):
+        with tempfile.TemporaryDirectory() as td,patch.object(module,'restore_cache',return_value={}),patch('build_cloud_weather_fields.build'),patch('build_icon_surface_fields.build'),patch.object(module,'model_product',side_effect=builder),patch.object(module,'global_product',side_effect=builder):
             result=module.build(Path(td))
         self.assertEqual([f['hour'] for f in result['models']['icon-d2']['frames']],sorted(set(HOURS+(1,2,4,5))))
         self.assertEqual([f['hour'] for f in result['models']['icon-eu']['frames']],sorted(set(HOURS+extended_hours('icon-eu',stamp))-{72}))

@@ -1,9 +1,9 @@
 /**
- * MID original DWD ICON-D2 / ICON-D2-RUC seasonal map composites.
+ * MID original DWD ICON seasonal map composites (D2, D2-RUC, EU, Global).
  * Two independently SHA-verified native fields from ONE model run and valid
  * time. Never infer snowfall, freezing rain, lightning or official warnings.
  */
-import type {NativeField,NativeFieldKind,NativeFrameRef,NativeIndex} from './nativeModelFields';
+import type {NativeField,NativeFieldKind,NativeModelId,NativeFrameRef,NativeIndex} from './nativeModelFields';
 
 export type SeasonalMapId='winter-berge'|'sommer-gewitter';
 const CONFIG:Readonly<Record<SeasonalMapId,{primary:'precipitation';secondary:'temperature'|'gust'}>>={
@@ -17,8 +17,8 @@ export function seasonalMapKinds(id:string):{primary:NativeFieldKind;secondary:N
 export function seasonalMapFrames(index:NativeIndex|null,id:string):NativeFrameRef[]{
  const c=seasonalMapKinds(id);
  if(!c||!index)return [];
- const ruc=index.schema==='mid.ruc.map-fields.v1';
- if(ruc?(index.modelId!=='icon-d2-ruc'||index.sampling!=='nearest-native-cell'):
+ const ruc=index.schema==='mid.ruc.map-fields.v1',surface=index.schema==='mid.icon.surface-fields.v1';
+ if(surface?(!['icon-eu','icon'].includes(index.modelId??'')||index.sampling!=='nearest-native-cell'):ruc?(index.modelId!=='icon-d2-ruc'||index.sampling!=='nearest-native-cell'):
    (!['mid.icon-d2.fields.v1','mid.icon-d2.native-fields.v2'].includes(index.schema)||
     (index.modelId!==undefined&&index.modelId!=='icon-d2')||
     (index.schema==='mid.icon-d2.native-fields.v2'&&index.productionApproved!==true)))return [];
@@ -37,7 +37,8 @@ export function seasonalMapFrames(index:NativeIndex|null,id:string):NativeFrameR
    typeof pair!.sha256==='string'&&/^[a-f0-9]{64}$/.test(pair!.sha256));
  });
 }
-function seasonalFieldModel(field:NativeField):'icon-d2'|'icon-d2-ruc'|null{
+function seasonalFieldModel(field:NativeField):NativeModelId|null{
+ if(field.schema==='mid.icon.surface-field.v1')return (field.modelId==='icon-eu'||field.modelId==='icon')&&field.sampling==='nearest-native-cell'?field.modelId:null;
  if(field.schema==='mid.ruc.map-field.v1')return field.modelId==='icon-d2-ruc'&&field.sampling==='nearest-native-cell'?'icon-d2-ruc':null;
  return ['mid.icon-d2.field.v1','mid.icon-d2.native-field.v2'].includes(field.schema)&&
   (field.modelId===undefined||field.modelId==='icon-d2')?'icon-d2':null;

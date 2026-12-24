@@ -17,5 +17,5 @@ export function modelMapValue(kind:NativeFieldKind,value:number|null,rawUnit:str
   const text=wind(value/1.852,unit),suffix=modelMapUnit(kind,rawUnit,unit);
   return text.slice(0,-suffix.length).trim();
  }
- return kind==='precipitation'?compactPrecipitationAmount(value):kind==='sigwx'?String(Math.round(value)):formatWeatherValue(value,kind==='cloud'?'percent':kind==='pressure'?'pressure':'temperature');
+ return kind==='precipitation'?compactPrecipitationAmount(value):kind==='sigwx'?String(Math.round(value)):kind==='snowdepth'?formatWeatherValue(value,'snowDepth'):kind==='snowlimit'?String(Math.round(value/10)*10||0):formatWeatherValue(value,kind==='cloud'?'percent':kind==='pressure'?'pressure':'temperature');
 }
