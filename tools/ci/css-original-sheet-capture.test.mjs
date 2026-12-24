@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {startCssRuleUsageTracking,checkpointCssRuleUsageBeforeReload,collectCssRuleUsage,assertCssRuleUsageComplete} from '../../scripts/lib/cssRuleUsageDiagnostic.mjs';
+import {startCssRuleUsageTracking,checkpointCssRuleUsageBeforeReload,reloadWithCssCheckpoint,collectCssRuleUsage,assertCssRuleUsageComplete} from '../../scripts/lib/cssRuleUsageDiagnostic.mjs';
 async function fixture({changed=false,owner=true,nodeType='style',missing=false,reused=false,connected=false,hasSheet=false}={}){
  const events=new Map(),calls=[],text='a{color:red}';let rebound=false;
  const cdp={on:(name,fn)=>events.set(name,fn),send:async(name,args)=>{
@@ -38,4 +38,41 @@ for(const [name,opts] of [['changed original',{changed:true}],['unknown owner',{
  const result=await collectCssRuleUsage(f.session,{});
  assert.equal(result.integrity.status,'INCOMPLETE_EVIDENCE');
  assert.throws(()=>assertCssRuleUsageComplete(result),/incomplete/);
+});
+// .666 (51540096024): the outgoing document could still insert a stylesheet between the
+// checkpoint and the navigation; its original text vanished together with that document.
+function outgoingDocument({protocolFailure=false,navigationFailure=false,updateFailure=false}={}){
+ const events=new Map(),order=[],texts=new Map(),url='http://127.0.0.1/app?theme=light#section';let running=true,next=0,unannounced=[];
+ const insert=()=>{if(!running)return;const id='sheet-'+ ++next;texts.set(id,'.a'+next+'{color:red}');unannounced.push(id)};
+ // Chromium announces inserted sheets only with the next style update.
+ const styleUpdate=()=>{for(const id of unannounced.splice(0))events.get('CSS.styleSheetAdded')({header:{styleSheetId:id}})};
+ const discard=()=>{styleUpdate();for(const id of [...texts.keys()]){texts.delete(id);events.get('CSS.styleSheetRemoved')({styleSheetId:id})}};
+ const cdp={on:(name,fn)=>events.set(name,fn),send:async(name,args)=>{
+  if(name==='Emulation.setScriptExecutionDisabled'){order.push(args.value?'scripts-off':'scripts-on');if(protocolFailure&&args.value)throw Error('emulation unavailable');insert();running=!args.value}
+  if(name==='CSS.enable'){insert();styleUpdate()}
+  if(name==='Runtime.evaluate'){order.push('style-update');if(updateFailure)return{result:{}};styleUpdate();return{result:{value:'block'}}}
+  if(name==='CSS.getStyleSheetText'){await Promise.resolve();if(!texts.has(args.styleSheetId))throw Error('sheet gone');return{text:texts.get(args.styleSheetId)}}
+  if(name==='Performance.getMetrics'){order.push('flush');return{metrics:[]}}
+  if(name==='CSS.stopRuleUsageTracking')return{ruleUsage:[]};
+  return{};
+ }};
+ const page={url:()=>url,reload:async()=>{insert();discard()},goto:async target=>{order.push(target===url?'same-url':target);if(navigationFailure)throw Error('navigation failed');if(target==='about:blank'){insert();discard()}}};
+ return{order,page,start:()=>startCssRuleUsageTracking({newCDPSession:async()=>cdp},page)};
+}
+test('a stylesheet inserted by the outgoing document after a bare checkpoint is still rejected as missing evidence',async()=>{
+ const f=outgoingDocument(),session=await f.start();await checkpointCssRuleUsageBeforeReload(session);await f.page.reload();
+ const result=await collectCssRuleUsage(session,{});assert.equal(result.integrity.status,'INCOMPLETE_EVIDENCE');assert.throws(()=>assertCssRuleUsageComplete(result),/incomplete/);
+});
+test('scripts stop before the checkpoint and run again only after the outgoing document is gone',async()=>{
+ const f=outgoingDocument(),session=await f.start();await reloadWithCssCheckpoint(session,f.page);
+ assert.deepEqual(f.order,['scripts-off','style-update','flush','flush','about:blank','scripts-on','same-url']);
+ const result=await collectCssRuleUsage(session,{});assert.equal(result.integrity.status,'TRACKED_SHEETS_RECORDED_NO_REMOVAL_APPROVAL');
+ assert.equal(result.integrity.cachedRemovedStyleSheetCount,2);
+});
+test('unavailable script control or an incomplete checkpoint never navigates, and scripts are always restored',async()=>{
+ const a=outgoingDocument({protocolFailure:true});await assert.rejects(reloadWithCssCheckpoint(await a.start(),a.page),/emulation unavailable/);assert.deepEqual(a.order,['scripts-off','scripts-on']);
+ const b=outgoingDocument(),session=await b.start();session.changedIds.add('sheet-1');await assert.rejects(reloadWithCssCheckpoint(session,b.page),/checkpoint incomplete/);
+ assert.equal(b.order.includes('about:blank'),false);assert.equal(b.order.at(-1),'scripts-on');
+ const d=outgoingDocument({updateFailure:true});await assert.rejects(reloadWithCssCheckpoint(await d.start(),d.page),/style update/);assert.deepEqual(d.order,['scripts-off','style-update','scripts-on']);
+ const c=outgoingDocument({navigationFailure:true});await assert.rejects(reloadWithCssCheckpoint(await c.start(),c.page),/navigation failed/);assert.equal(c.order.at(-1),'scripts-on');
 });

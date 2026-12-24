@@ -4,6 +4,8 @@ const source=readFileSync('src/midC48TabletTimeline.css','utf8');
 const generated=readFileSync('src/midPresentation.css','utf8');
 const app=readFileSync('src/App.tsx','utf8');
 assert.match(source,/MID v0\.9\.85\.429 · Kilo UI-P0/);
+const contextBar=readFileSync('src/design-recoding/ContextBar.module.css','utf8');
+assert.match(contextBar,/padding:[^;]*safe-area-inset-right[^;]*safe-area-inset-left/);
 assert.ok(source.includes('.favorite-strip button,.favorite-bubbles>button,.favorite-strip-manage,.detail-legend-toggle{min-height:44px}'));
 assert.ok(source.includes('.favorite-strip-manage,.detail-legend-toggle{min-width:44px}'));
 const placeCss=(await import('node:fs')).readFileSync('src/design-recoding/PlaceHeading.module.css','utf8');
