@@ -656,7 +656,7 @@
 }
 
 /* Wetterfachliche Inhalte duerfen nicht durch CSS-Ellipsis verloren gehen. Navigation, Dateinamen und Ortslisten bleiben davon bewusst ausgenommen. */
-.forecast-icon em,.forecast-hazards .compact-hazard em,.forecast-hazards .no-hazard,.radarlegend-toggle small,.composite-switch b,.composite-switch small,.ensemble-scenarios article>header strong,.ensemble-scenario-metrics small,.ensemble-scenario-models b,.weather-twin-model-badge,.mountain-matrix-weather small,.flight-point-cards strong,.hour-tooltip-precipitation em,.ensemble-advanced-toggle em,.quickfacts .quickfact.weather>b,.quickfacts .quickfact.weather>small,.ensemble-scenario-probability-overview small,.synoptic-phase-values b,.synoptic-impact-chip small,.synoptic-station-chips b,.synoptic-station-chips small,.cockpit-focus-card b,.forecast-ribbon-summary small,.synoptic-analysis-stamp small,.synoptic-field-analysis article>span,.ensemble-metric-deck small,.cockpit-now90-weather,.precip-now-source-row>em,.forecast-inline-detail-weather small,.forecast-inline-detail-metrics b,.forecast-inline-detail-metrics small,.thunder-place-row>span strong,.dwd-precip-type-radar>header em,.weather-maps-meta small,.mountain-snowline-summary em,.mountain-snowline-content>header>small{
+.forecast-icon em,.forecast-hazards .compact-hazard em,.forecast-hazards .no-hazard,.radarlegend-toggle small,.composite-switch b,.composite-switch small,.ensemble-scenarios article>header strong,.ensemble-scenario-metrics small,.ensemble-scenario-models b,.weather-twin-model-badge,.flight-point-cards strong,.hour-tooltip-precipitation em,.ensemble-advanced-toggle em,.quickfacts .quickfact.weather>b,.quickfacts .quickfact.weather>small,.ensemble-scenario-probability-overview small,.synoptic-phase-values b,.synoptic-impact-chip small,.synoptic-station-chips b,.synoptic-station-chips small,.cockpit-focus-card b,.forecast-ribbon-summary small,.synoptic-analysis-stamp small,.synoptic-field-analysis article>span,.ensemble-metric-deck small,.cockpit-now90-weather,.precip-now-source-row>em,.forecast-inline-detail-weather small,.forecast-inline-detail-metrics b,.forecast-inline-detail-metrics small,.thunder-place-row>span strong,.dwd-precip-type-radar>header em,.weather-maps-meta small,.mountain-snowline-summary em,.mountain-snowline-content>header>small{
   overflow:visible!important;
   max-width:100%;
   text-overflow:clip!important;
@@ -886,7 +886,7 @@ button,[role="button"],summary{
   min-width:44px!important;
   min-height:44px!important;
  }
- .model-run-button,.radarlegend-toggle,.weather-twin-site-status>button,.mountain-matrix-controls button,.detail-legend-toggle,.wind-mode-switch button,.cockpit-weather-profile__toggle,.rain-cumulative-toggle,.cockpit-model-run-button,.cockpit-consistency-pill{
+ .model-run-button,.radarlegend-toggle,.weather-twin-site-status>button,.detail-legend-toggle,.wind-mode-switch button,.cockpit-weather-profile__toggle,.rain-cumulative-toggle,.cockpit-model-run-button,.cockpit-consistency-pill{
   min-height:44px!important;
  }
  .cockpit-weather-profile__icon-toggle.compact{
@@ -1021,17 +1021,16 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .weather-twin-active-badge{border-color:color-mix(in srgb,var(--mid-status-good) 42%,var(--border));background:var(--mid-status-good-bg);color:var(--mid-status-good)}
 
 /* MID v0.9.53.45 · connected stations + ventilation assistant stage 1 */
-.connected-station-settings,.ventilation-settings,.ventilation-assistant-panel{display:grid;gap:12px}
-.connected-station-primary-card,.ventilation-room-settings,.ventilation-room-card,.ventilation-empty{border:1px solid var(--border);border-radius:18px;background:var(--s2);padding:14px}
-.connected-station-primary-card header,.ventilation-settings>header,.ventilation-room-card>header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.connected-station-settings,.ventilation-settings{display:grid;gap:12px}
+.connected-station-primary-card,.ventilation-room-settings{border:1px solid var(--border);border-radius:18px;background:var(--s2);padding:14px}
+.connected-station-primary-card header,.ventilation-settings>header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .connected-station-primary-card header>span,.ventilation-settings>header>span{display:flex;align-items:center;gap:8px}
 .connected-station-actions{display:flex;flex-wrap:wrap;gap:8px}.connected-station-actions button{min-height:44px;min-width:44px;padding:8px 11px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text)}
-.connected-station-diagnostic,.ventilation-empty{color:var(--muted);font-size:12px;line-height:1.45}.ventilation-empty strong{display:block;color:var(--text);margin-bottom:3px}
+.connected-station-diagnostic{color:var(--muted);font-size:12px;line-height:1.45}
 .connected-station-diagnostic{border-left:3px solid #d9a136;padding-left:10px}.connected-station-field{display:grid;gap:5px;color:var(--muted);font-size:11px}.connected-station-field select,.connected-station-field input{min-height:38px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);padding:7px 9px}
 .ventilation-room-settings>header label{display:flex;align-items:center;gap:7px}
 .ventilation-room-settings>header strong{font-size:13px}.ventilation-room-settings>header small{display:block;color:var(--muted);font-size:10px;margin-top:2px}
-.ventilation-room-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.ventilation-room-card{background:var(--surface)}.ventilation-room-card.good{border-color:rgba(34,190,114,.42);background:linear-gradient(145deg,rgba(34,190,114,.08),var(--surface))}.ventilation-room-card.watch{border-color:rgba(255,186,57,.38);background:linear-gradient(145deg,rgba(255,186,57,.07),var(--surface))}.ventilation-room-card header>span small{display:block;margin-top:2px;color:var(--muted);font-size:.75rem}.ventilation-room-card header>b{display:flex;align-items:center;gap:5px;font-size:.75rem;white-space:nowrap}.ventilation-room-card p{margin:10px 0 8px;font-size:.75rem;line-height:1.45}.ventilation-room-metrics{display:flex;flex-wrap:wrap;gap:5px}.ventilation-room-metrics span{padding:5px 7px;border-radius:999px;background:var(--s2);color:var(--muted);font-size:.75rem}.ventilation-reasons{display:block;margin-top:8px;color:var(--muted);line-height:1.4}.ventilation-assistant-panel>footer{color:var(--muted);font-size:.75rem}.ventilation-empty.error{border-color:rgba(255,78,78,.35)}
-@media(max-width:620px){.ventilation-room-list{grid-template-columns:1fr}.connected-station-primary-card header,.ventilation-settings>header{align-items:flex-start}.connected-station-actions{width:100%}}
+@media(max-width:620px){.connected-station-primary-card header,.ventilation-settings>header{align-items:flex-start}.connected-station-actions{width:100%}}
 .connected-room-preview{display:grid;gap:7px}.connected-room-preview>div{display:flex;flex-wrap:wrap;gap:6px}.connected-room-preview span{padding:6px 9px;border:1px solid var(--border);border-radius:999px;background:var(--surface);font-size:10px;color:var(--muted)}.connected-room-preview>small,.connected-station-persisted-note{color:var(--muted);font-size:10px;line-height:1.45}.connected-station-persisted-note{display:block;padding:0 2px}.connected-generic-adapter{border:1px solid var(--border);border-radius:16px;background:var(--s2);padding:12px}.connected-generic-adapter summary{font-weight:750}.connected-generic-adapter p{color:var(--muted);font-size:11px}.connected-generic-adapter label{display:grid;gap:5px;margin-top:8px;color:var(--muted);font-size:10px}.connected-generic-adapter input{min-height:38px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);padding:7px 9px}.connected-station-message{padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--s2);color:var(--muted);font-size:11px}
 .ventilation-settings>header>span{flex:1;display:grid;gap:2px}.ventilation-settings>header>span small{color:var(--muted);font-weight:400}.ventilation-room-settings{display:grid;gap:9px}.ventilation-room-settings>article{border:1px solid var(--border);border-radius:16px;background:var(--s2);padding:12px}.ventilation-room-enable{display:flex;align-items:center;gap:8px}.ventilation-room-enable span{display:grid;gap:2px}.ventilation-room-enable small{color:var(--muted);font-size:.75rem}.ventilation-time-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}.ventilation-time-grid label{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:5px;color:var(--muted);font-size:.75rem}.ventilation-time-grid input{grid-column:1/-1;min-height:38px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);padding:7px 9px}
 @media(max-width:620px){.ventilation-time-grid{grid-template-columns:1fr}}
@@ -1106,52 +1105,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* MID v0.9.64.3 · Modellstand-Pille kollisionsfrei neben der 14-Tage-Überschrift. */
 
 /* MID v0.9.64.4 · gruppierte Wassersport-Übersicht, einheitliches Gewitterrisiko und vollständiger Tidenhub. */
-.water-overview{display:grid;gap:12px;min-width:0;overflow:hidden}
-.water-panel-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.8fr);align-items:end;gap:10px 18px;min-width:0}
-.water-profile-eyebrow{align-self:center;color:#1688c8;font-size:.75rem;font-weight:650;letter-spacing:.16em;line-height:1.25;text-transform:uppercase}
-.water-inline-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0}
-.water-inline-options label{display:grid;gap:4px;min-width:0}.water-inline-options label>span{color:var(--muted);font-size:.75rem;font-weight:650;letter-spacing:.09em;text-transform:uppercase}
-.water-inline-options select{width:100%;min-width:0;min-height:34px;padding:6px 28px 6px 9px;border:1px solid var(--border);border-radius:10px;background-color:var(--s2);color:var(--text);font-size:.75rem;font-weight:650}
-.water-overview .water-assessment{--water-tone:#f5a524;grid-template-columns:72px minmax(0,1fr);gap:14px;margin:0;padding:12px 16px;border-color:color-mix(in srgb,var(--water-tone) 46%,var(--border));border-radius:16px;background:linear-gradient(115deg,color-mix(in srgb,var(--water-tone) 11%,var(--surface)),color-mix(in srgb,var(--water-tone) 3%,var(--surface)))}
-.water-overview .water-assessment.günstig{--water-tone:#2cb978}.water-overview .water-assessment.eingeschränkt{--water-tone:#f5a524}.water-overview .water-assessment.ungünstig{--water-tone:#ef5350}
-.water-score-ring{position:relative;display:grid;grid-template-columns:auto auto;place-content:center;align-items:baseline;width:66px;height:66px;border-radius:50%;color:var(--water-tone);isolation:isolate}
-.water-score-ring::before{position:absolute;inset:0;border-radius:inherit;background:conic-gradient(var(--water-tone) var(--water-score-angle),color-mix(in srgb,var(--water-tone) 13%,var(--surface)) 0);content:"";z-index:-2}
-.water-score-ring::after{position:absolute;inset:6px;border-radius:inherit;background:var(--surface);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--water-tone) 12%,var(--border));content:"";z-index:-1}
-.water-overview .water-score-ring>strong{margin:0;color:inherit;font-size:1.25rem;line-height:1}.water-overview .water-score-ring>small{color:inherit;font-size:.75rem;font-weight:650;opacity:.82}
-.water-overview .water-assessment>div:last-child{min-width:0}.water-overview .water-assessment>div:last-child>small{color:var(--muted);font-size:.75rem}.water-overview .water-assessment>div:last-child>strong{margin-top:2px;color:var(--water-tone);font-size:1.25rem;text-transform:capitalize}.water-overview .water-assessment>div:last-child>span{margin-top:3px;color:var(--muted);font-size:.75rem;line-height:1.35;overflow-wrap:anywhere}
-.water-metric-group{display:grid;gap:7px;min-width:0}
-.water-metric-group>header{display:flex;align-items:center;gap:7px;padding:0 2px;color:#1688c8}.water-metric-group>header>span{display:grid;place-items:center}.water-metric-group>header svg{width:15px;height:15px}.water-metric-group>header h3{margin:0;font-size:.75rem;font-weight:650;letter-spacing:.13em;text-transform:uppercase}
-.water-metric-group>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-width:0}
-.water-flow-group>div{grid-template-columns:minmax(150px,.8fr) minmax(260px,2.2fr)}
-.water-weather-group>div{grid-template-columns:repeat(5,minmax(0,1fr))}
-.water-metric-card{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"icon copy copy" "detail detail chip";align-items:center;gap:4px 8px;min-width:0;min-height:74px;padding:10px 11px;border:1px solid color-mix(in srgb,#38bdf8 18%,var(--border));border-radius:13px;background:linear-gradient(145deg,color-mix(in srgb,#38bdf8 4%,var(--surface)),var(--surface));box-sizing:border-box;overflow:hidden}
-.water-metric-icon{grid-area:icon;display:grid;place-items:center;color:#27afe4}.water-metric-icon svg{width:19px;height:19px}
-.water-current-direction-icon{transform-box:view-box;transform-origin:center}
-.water-metric-copy{grid-area:copy;display:grid;gap:1px;min-width:0}.water-metric-copy>small{color:var(--muted);font-size:.75rem;line-height:1.15;overflow-wrap:anywhere}.water-metric-copy>strong{color:var(--text);font-size:1rem;line-height:1.12;overflow-wrap:anywhere}
-.water-metric-card>em{grid-area:chip;align-self:start;max-width:84px;padding:3px 6px;border:1px solid color-mix(in srgb,#38bdf8 34%,var(--border));border-radius:999px;background:color-mix(in srgb,#38bdf8 10%,var(--surface));color:#1688c8;font-size:.75rem;font-style:normal;font-weight:650;line-height:1.05;white-space:normal;overflow-wrap:anywhere;text-transform:lowercase}
-.water-metric-detail{grid-area:detail;align-self:end;min-width:0;color:var(--muted);font-size:.75rem;line-height:1.3;overflow-wrap:anywhere}
-.water-metric-card.risk{border-color:color-mix(in srgb,#f5a524 44%,var(--border));background:linear-gradient(145deg,color-mix(in srgb,#f5a524 10%,var(--surface)),var(--surface))}.water-metric-card.risk .water-metric-icon,.water-metric-card.risk .water-metric-copy>strong{color:#e99714}.water-metric-card.risk>em{border-color:color-mix(in srgb,#f5a524 42%,var(--border));background:color-mix(in srgb,#f5a524 12%,var(--surface));color:#d98909}
-.water-metric-card.clear .water-metric-icon{color:#2cb978}
-.water-tide-card{grid-template-columns:auto minmax(110px,.8fr) minmax(150px,1.15fr);grid-template-areas:"icon copy curve" "current current curve" "detail detail detail";min-height:92px}
-.water-current-level{grid-area:current;min-width:0;color:var(--muted);font-size:.75rem;line-height:1.25}.water-current-level>b{color:var(--text)}
-.water-tide-sparkline{grid-area:curve;width:100%;height:45px;min-width:0;overflow:visible}.water-tide-sparkline line{stroke:color-mix(in srgb,#38bdf8 25%,var(--border));stroke-width:1;stroke-dasharray:4 4}.water-tide-sparkline path{fill:none;stroke:#27afe4;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .mountain-indicators article>em{grid-column:1/-1;margin-top:2px;color:var(--muted);font-size:.75rem;font-style:normal;line-height:1.25;overflow-wrap:anywhere}.mountain-thunder-risk.risk{border-color:color-mix(in srgb,#f5a524 40%,var(--border));background:color-mix(in srgb,#f5a524 8%,var(--s2))}.mountain-thunder-risk.risk>svg,.mountain-thunder-risk.risk>strong{color:#e99714}.mountain-thunder-risk.clear>svg{color:#2cb978}
-@media(max-width:900px){
- .water-panel-toolbar{grid-template-columns:minmax(0,1fr)}.water-profile-eyebrow{font-size:.75rem}
- .water-weather-group>div{grid-template-columns:repeat(3,minmax(0,1fr))}.water-weather-group .water-metric-card:nth-child(4),.water-weather-group .water-metric-card:nth-child(5){grid-column:span 1}
-}
-@media(max-width:700px){
- .water-overview{gap:10px}.water-inline-options{grid-template-columns:repeat(2,minmax(0,1fr))}
- .water-overview .water-assessment{grid-template-columns:60px minmax(0,1fr);gap:11px;padding:10px 12px}.water-score-ring{width:56px;height:56px}.water-score-ring::after{inset:5px}.water-overview .water-score-ring>strong{font-size:1rem}
- .water-metric-group>div,.water-weather-group>div{grid-template-columns:repeat(2,minmax(0,1fr))}.water-flow-group>div{grid-template-columns:repeat(2,minmax(0,1fr))}
- .water-flow-group .water-tide-card{grid-column:1/-1}.water-weather-group .water-metric-card:nth-child(5){grid-column:1/-1}
- .water-metric-card{min-height:70px;padding:9px}.water-tide-card{grid-template-columns:auto minmax(0,.9fr) minmax(105px,1.1fr)}
-}
-@media(max-width:430px){
- .water-profile-eyebrow{letter-spacing:.1em}.water-inline-options{gap:5px}.water-inline-options select{min-height:32px;padding-left:7px;font-size:.75rem}
- .water-metric-group>div,.water-weather-group>div{gap:6px}.water-metric-card{gap:3px 6px;min-height:68px;padding:8px;border-radius:11px}.water-metric-icon svg{width:17px;height:17px}.water-metric-card>em{max-width:65px;padding:2px 5px;font-size:.75rem}
- .water-tide-card{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"icon copy" "current current" "curve curve" "detail detail"}.water-tide-sparkline{height:34px}.water-tide-card .water-metric-detail{margin-top:-2px}
-}
 
 /* MID v0.9.65.0 · Info-Button-Regressionsfix: sichtbare Dichte getrennt von Touchfläche */
 .metrics article>header>.mode-info{margin-left:auto}
@@ -2355,26 +2309,26 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 
 /* MID v0.9.84.70 · App-weiter Designvertrag: alle Hauptansichten übernehmen dieselbe
    Mobile-/iPad-/Desktop-Hierarchie. Wissenschaftliche SVG-Beschriftungen bleiben separat. */
-:is(.climate-panel,.meteogram-card,.ensemble,.long-range-panel,.subseasonal-comparison,.synoptic-panel,.flight-meteorology,.water-sports,.weather-maps-panel,.ventilation-assistant-panel,.extreme-outlook-panel,.dwd-precip-type-radar,.short-term-forecast,.warnings-responsive-shell,.radar){
+:is(.climate-panel,.meteogram-card,.ensemble,.long-range-panel,.subseasonal-comparison,.synoptic-panel,.flight-meteorology,.weather-maps-panel,.extreme-outlook-panel,.dwd-precip-type-radar,.short-term-forecast,.warnings-responsive-shell,.radar){
  --mid-view-caption:var(--mid-text-micro);
  --mid-view-copy:var(--mid-text-sm);
  --mid-view-meta:var(--mid-text-xs);
 }
-:is(.climate-panel,.meteogram-card,.ensemble,.long-range-panel,.subseasonal-comparison,.synoptic-panel,.flight-meteorology,.water-sports,.weather-maps-panel,.ventilation-assistant-panel,.extreme-outlook-panel,.dwd-precip-type-radar,.short-term-forecast,.warnings-responsive-shell,.radar) small{
+:is(.climate-panel,.meteogram-card,.ensemble,.long-range-panel,.subseasonal-comparison,.synoptic-panel,.flight-meteorology,.weather-maps-panel,.extreme-outlook-panel,.dwd-precip-type-radar,.short-term-forecast,.warnings-responsive-shell,.radar) small{
  font-size:var(--mid-view-caption)!important;
  line-height:1.35;
 }
-:is(.climate-panel,.meteogram-card,.ensemble,.long-range-panel,.subseasonal-comparison,.synoptic-panel,.flight-meteorology,.water-sports,.weather-maps-panel,.ventilation-assistant-panel,.extreme-outlook-panel,.dwd-precip-type-radar,.short-term-forecast,.warnings-responsive-shell,.radar)
+:is(.climate-panel,.meteogram-card,.ensemble,.long-range-panel,.subseasonal-comparison,.synoptic-panel,.flight-meteorology,.weather-maps-panel,.extreme-outlook-panel,.dwd-precip-type-radar,.short-term-forecast,.warnings-responsive-shell,.radar)
  :is([class*="-meta"],[class*="-source"],[class*="-note"],[class*="-disclaimer"],[class*="-validity"],[class*="-status"]){
  font-size:max(var(--mid-view-caption),1em);
  line-height:1.4;
 }
-:is(.climate-panel,.meteogram-card,.ensemble,.long-range-panel,.subseasonal-comparison,.synoptic-panel,.flight-meteorology,.water-sports,.weather-maps-panel,.ventilation-assistant-panel,.extreme-outlook-panel,.dwd-precip-type-radar,.short-term-forecast,.warnings-responsive-shell,.radar)
+:is(.climate-panel,.meteogram-card,.ensemble,.long-range-panel,.subseasonal-comparison,.synoptic-panel,.flight-meteorology,.weather-maps-panel,.extreme-outlook-panel,.dwd-precip-type-radar,.short-term-forecast,.warnings-responsive-shell,.radar)
  :is(.section-sticky-controls,[class*="-toolbar"],[class*="-controls"],[class*="-actions"]) :is(button,summary,select){
  min-height:36px;
 }
 @media (hover:none),(pointer:coarse),(any-pointer:coarse){
- :is(.climate-panel,.meteogram-card,.ensemble,.long-range-panel,.subseasonal-comparison,.synoptic-panel,.flight-meteorology,.water-sports,.weather-maps-panel,.ventilation-assistant-panel,.extreme-outlook-panel,.dwd-precip-type-radar,.short-term-forecast,.warnings-responsive-shell,.radar)
+ :is(.climate-panel,.meteogram-card,.ensemble,.long-range-panel,.subseasonal-comparison,.synoptic-panel,.flight-meteorology,.weather-maps-panel,.extreme-outlook-panel,.dwd-precip-type-radar,.short-term-forecast,.warnings-responsive-shell,.radar)
   :is(.section-sticky-controls,[class*="-toolbar"],[class*="-controls"],[class*="-actions"]) :is(button,summary,select,a[href]){
   min-width:44px;
   min-height:44px;
@@ -2450,13 +2404,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
    bleiben etwas kompakter, werden aber nicht mehr auf historische 5–8-px-Stände gedrückt. */
 
 /* Wasser / Tide: Status, Messwerte und Zeitreihe auch auf iPhone/iPad ohne Mikrotypografie. */
-.water-loading,.water-info{font-size:.75rem!important;line-height:1.4}
-.water-assessment small,.water-assessment span,.water-tides>header span,.water-tides article span,.water-tides article small,.water-source span,.water-source small{font-size:.75rem!important;line-height:1.35}
-.water-tides article strong{font-size:.75rem!important}
-@media(max-width:520px){
- .water-tides>div{gap:8px}
- .water-tides article{padding:10px}
-}
 
 /* Flugmeteorologie: Bedien-/Quellentexte groß genug; fachliche SVG-Skalen separat verdichtet. */
 .flight-subsection>button small,.flight-section-head span:first-child,.flight-section-head p,.flight-source-badge,.flight-cross-form label>span,.flight-cross-form small,.flight-guide,.flight-result-toolbar small,.flight-data-note,.flight-briefing-status,.flight-briefing-overview small,.flight-route-hazards>header small,.flight-route-official>header small,.flight-route-hazard-list article header span,.flight-route-hazard-list footer,.flight-route-clear small{font-size:.75rem!important;line-height:1.35}
@@ -2507,7 +2454,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 
 /* Split View / schmale iPads: keine unnötig schmalen Kacheln erzwingen. */
 @media(min-width:600px) and (max-width:1024px){
- .water-tides>div{grid-template-columns:repeat(2,minmax(0,1fr))}
  .flight-briefing-overview{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
@@ -3337,7 +3283,7 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
  overflow-wrap:normal;
  hyphens:none;
 }
-.app :where(.settings-section p,.cockpit-forecast-compass em,.current-metric-more span,.water-metric-detail,.forecast-source-diagnostics p,.forecast-verification p){text-wrap:pretty}
+.app :where(.settings-section p,.cockpit-forecast-compass em,.current-metric-more span,.forecast-source-diagnostics p,.forecast-verification p){text-wrap:pretty}
 
 @media(max-width:850px){
  /* Fünf Hauptziele bleiben wie bei nativen Wetter-Apps vollständig und einzeilig sichtbar.

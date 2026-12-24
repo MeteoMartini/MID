@@ -48,10 +48,8 @@ for(const token of [
 
 for(const token of [
   'data-mid-view="water"',
-  'className={`water-forecast-matrix',
-  'className="water-matrix-summary"',
-  'aria-expanded={open}',
-  'className="mountain-matrix-scroll water-matrix-scroll"',
+  '<PlanDisclosure icon={<Clock3 size={18}/>} title="Wasserwetter-Verlauf"',
+  '<ProfileTable key={window.date}',
   'tideEventsForDate',
   'TideSparkline'
 ]) assert.ok(water.includes(token),`Wasser-/Tide-Vertrag fehlt: ${token}`);
@@ -59,12 +57,9 @@ for(const token of [
 for(const token of [
   '.meteogram-card',
   '.meteogram-controls',
-  '.water-sports',
-  '.water-forecast-matrix',
-  '.water-matrix-scroll',
-  'overflow-x:auto!important',
-  'overscroll-behavior-inline:contain!important',
   'min-height:44px!important'
 ]) assert.ok(styles.includes(token),`H.2c-Layoutvertrag fehlt: ${token}`);
+
+assert.match(await read('src/design-recoding/ProfileTable.module.css'),/\.scroll\{[^}]*overflow-x:auto;overscroll-behavior-x:contain/,'Der Wasserverlauf muss für sich wischbar bleiben.');
 
 console.log('MID v0.9.85.89+: Arbeitspaket H – 7-Tage-Detailfluss sowie responsive Meteogramm-/Tide-Verträge geschützt.');

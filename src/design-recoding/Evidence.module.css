@@ -65,6 +65,7 @@
   background:color-mix(in srgb,var(--mid-surface-base,var(--surface)) 72%,var(--text) 4%);
   overflow-wrap:anywhere;
  }
+ & > article{hyphens:auto}
  & > article > small{display:flex;align-items:center;gap:.25rem;color:var(--muted);font-size:.75rem}
  & svg{flex:none}
  & > article[data-tone]{box-shadow:inset 3px 0 0 var(--mid-status-watch)}

@@ -14,8 +14,8 @@ export function PlanSection({title,level=5,note,aside,children}:{title:ReactNode
 export function PlanTag({tone,children}:{tone?:PlanTone;children:ReactNode}){return <span className={s.tag} data-tone={tone}>{children}</span>}
 export function PlanNotice({tone='info',icon,children}:{tone?:PlanTone;icon:ReactNode;children:ReactNode}){return <div className={s.notice} data-tone={tone}>{icon}<div>{children}</div></div>}
 /** Secondary depth: closed by default, 44 px summary, one line that says what is inside. */
-export function PlanDisclosure({icon,title,detail,defaultOpen,children}:{icon?:ReactNode;title:ReactNode;detail?:ReactNode;defaultOpen?:boolean;children:ReactNode}){
- return <MidDisclosure className={`${s.disclosure} ${s.panel}`} defaultOpen={defaultOpen} summary={<>{icon}<span>{title}{detail?<small>{detail}</small>:null}</span><ChevronDown data-chevron="" size={18} aria-hidden="true"/></>}><div className={s.body}>{children}</div></MidDisclosure>;
+export function PlanDisclosure({icon,title,detail,defaultOpen,open,onOpenChange,children}:{icon?:ReactNode;title:ReactNode;detail?:ReactNode;defaultOpen?:boolean;open?:boolean;onOpenChange?:(open:boolean)=>void;children:ReactNode}){
+ return <MidDisclosure className={`${s.disclosure} ${s.panel}`} defaultOpen={defaultOpen} open={open} onOpenChange={onOpenChange} summary={<>{icon}<span>{title}{detail?<small>{detail}</small>:null}</span><ChevronDown data-chevron="" size={18} aria-hidden="true"/></>}><div className={s.body}>{children}</div></MidDisclosure>;
 }
 /** Horizontally scrollable hours or days; reachable by keyboard. */
 export function PlanStrip({label,children}:{label:string;children:ReactNode}){return <div className={s.strip} role="region" aria-label={label} tabIndex={0}>{children}</div>}

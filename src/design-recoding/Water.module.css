@@ -1,0 +1,22 @@
+.direction{transform-box:view-box;transform-origin:center}
+.sparkline{width:100%;height:3rem;margin-top:.25rem;& line{stroke:var(--border);stroke-dasharray:3 3}& path{fill:none;stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke}}
+.pictogram{display:grid;place-items:center;font-size:2rem;line-height:1}
+.turns{display:flex;flex-wrap:wrap;gap:.25rem 1rem;margin:0;padding:0;list-style:none}
+.meter{
+ --tone:var(--mid-status-good);
+ display:block;
+ width:100%;
+ height:.5rem;
+ overflow:hidden;
+ border:0;
+ border-radius:.25rem;
+ background:color-mix(in srgb,var(--text) 12%,transparent);
+ appearance:none;
+
+ &[data-tone='watch']{--tone:var(--mid-status-watch)}
+ &[data-tone='caution']{--tone:var(--mid-status-caution)}
+ &::-webkit-meter-inner-element{display:block}
+ &::-webkit-meter-bar{height:.5rem;border:0;border-radius:.25rem;background:none}
+ &::-webkit-meter-optimum-value{border-radius:.25rem;background:var(--tone)}
+ &::-moz-meter-bar{border-radius:.25rem;background:var(--tone)}
+}

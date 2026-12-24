@@ -12,23 +12,12 @@
 
 /* H.1/H.2c: Produktionsflächen dürfen den Viewport nicht durch eigene Mindestbreiten
    verbreitern. Interne Fachgrafiken behalten ihren vorgesehenen lokalen Scrollkontext. */
-.meteogram-card,
-.meteogram-content,
-.meteogram-controls,
-.meteogram-export-stage,
-.water-sports,
-.water-overview,
-.water-forecast-matrix,
-.water-matrix-content,
-.water-matrix-day,
-.water-matrix-level{
+.meteogram-card,.meteogram-content,.meteogram-controls,.meteogram-export-stage{
  box-sizing:border-box!important;
  min-width:0!important;
  max-width:100%!important;
 }
-.meteogram-card,
-.water-sports,
-.water-overview{
+.meteogram-card{
  overflow-x:clip!important;
 }
 .meteogram-controls{
@@ -41,18 +30,6 @@
  min-width:0!important;
  max-width:100%!important;
 }
-.water-matrix-scroll{
- min-width:0!important;
- max-width:100%!important;
- overflow-x:auto!important;
- overscroll-behavior-inline:contain!important;
- -webkit-overflow-scrolling:touch!important;
-}
-.water-matrix-summary,
-.water-matrix-controls{
- min-width:0!important;
- max-width:100%!important;
-}
 
 @media(max-width:720px){
  .meteogram-controls{
@@ -62,20 +39,16 @@
  .meteogram-controls button{
   min-height:44px!important;
  }
- .water-matrix-summary{
-  min-height:44px!important;
- }
 }
 
 @media(max-width:850px) and (orientation:landscape){
- .meteogram-controls,
- .water-matrix-controls{
+ .meteogram-controls{
   gap:6px!important;
  }
 }
 
 @media(prefers-reduced-motion:reduce){
- .meteogram-card *,.water-sports *{
+ .meteogram-card *{
   scroll-behavior:auto!important;
  }
 }

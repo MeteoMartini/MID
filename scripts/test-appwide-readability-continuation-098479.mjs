@@ -39,7 +39,6 @@ for(const token of [
  "--mid18-text-control",
  ".mid-data-status b",
  ".warning-event-main strong",
- ".water-source",
  "@media(max-width:620px)",
  "@media(max-width:850px) and (pointer:coarse)"
 ]) assert.ok(typography.includes(token),`MID-18-Typografie-Regel fehlt: ${token}`);
@@ -52,17 +51,10 @@ for(const token of [
  "--mid18-mobile-nav-reserve:132px",
  ".dashboard-section-quick.dashboard-bottom-tabs::before",
  ".header-favorites .favorite-bubbles",
- ".water-tides>div",
- "scroll-snap-type:x mandatory",
- "@media(max-width:430px)",
- "@media(max-width:390px)"
 ]) assert.ok(shellFinish.includes(token),`MID-18-Shell-/Mobile-Regel fehlt: ${token}`);
 for(const token of [
  "[data-mid-view='forecast'] .forecast-inline-detail",
  ".forecast-source-diagnostics",
- ".water-metric-group",
- ".water-tides",
- "@media(max-width:390px)"
 ]) assert.ok(secondary.includes(token),`MID-18-Sekundärflächen-Regel fehlt: ${token}`);
 assert.ok(main.indexOf("import './midC18TypographyReadability.css';")>main.indexOf("import './midC18HierarchyPolish.css';"),'Typografie-Layer muss nach dem Hierarchie-Polish laden.');
 assert.ok(!app.includes('modern-today-overview'),'Verworfene Beta-Heute-Übersicht darf nicht wiederkehren.');

@@ -29,7 +29,6 @@ for(const token of [
  ".meteogram-card.open",
  ".radarmap",
  ".warnings-responsive-shell",
- ".water-overview",
  "@media(max-width:620px)"
 ])assert.ok(hierarchy.includes(token),`MID-18-Hierarchie-Regel fehlt: ${token}`);
 assert.ok(JSON.parse(pkg).scripts['test:c7-redesign-workspaces'],'Der C7-Regressionstest muss einzeln ausführbar bleiben.');

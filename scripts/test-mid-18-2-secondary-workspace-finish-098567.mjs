@@ -19,8 +19,6 @@ for(const token of [
  '.meteogram-scroll',
  '.warnings-responsive-shell',
  '.warning-event-track',
- '.water-matrix-scroll',
- '.water-tides',
  '.modern-more-drawer',
  '.modern-more-quick-actions',
  '.dashboard-section-nav-list.progressive',
@@ -35,7 +33,7 @@ assert.ok(main.indexOf('midC18SecondaryWorkspaceFinish.css')>main.indexOf('midC1
 assert.ok(app.includes('modern-more-drawer')&&app.includes('modern-more-quick-actions')&&app.includes("modernDrawer?' progressive':''")&&app.includes('<section key={group.id} className="modern-more-group">'),'Mehr muss die I.1-I.5-Themenstruktur behalten.');
 assert.ok(app.includes('warnings-responsive-shell')&&app.includes('warning-event-tab'),'Warnungen müssen die hybride Status-/Ereignisstruktur behalten.');
 assert.ok(meteogram.includes('meteogram-scroll')&&meteogram.includes('meteogram-source-disclosure'),'Meteogramm muss innere Scroll- und Quellenflächen behalten.');
-assert.ok(water.includes('water-matrix-scroll')&&water.includes('water-tides')&&water.includes('water-source'),'Wasser/Tide muss Matrix, Tide und Quellenbereich behalten.');
+assert.ok(water.includes('<ProfileTable ')&&water.includes('<PlanSection title="Gezeiten"')&&water.includes('title="Daten & Methode"'),'Wasser/Tide muss Matrix, Tide und Quellenbereich behalten.');
 assert.equal(pkg.version,baseline.releaseVersion,'Paket- und Baseline-Version müssen synchron sein.');
 for(const key of ['requiredRegressionTests','regressionTests']) assert.ok((baseline[key]||[]).includes(test),`${test} fehlt in ${key}`);
 assert.ok((baseline.requiredFiles||[]).includes(test),'Secondary-workspace regression fehlt in requiredFiles.');

@@ -161,76 +161,11 @@ html[data-mid-design='next'] .warning-event-tab-head{
 }
 
 /* Tide / water · assessment and water/tide signal dominate; metric decks flatten. */
-html[data-mid-design='next'] .water-overview{
- overflow:hidden!important;
- border:1px solid var(--mid18-primary-line)!important;
- background:var(--mid-surface-base)!important;
-}
-html[data-mid-design='next'] .water-panel-toolbar{
- gap:10px!important;
- padding:9px 11px!important;
- border-bottom:1px solid var(--mid-surface-line)!important;
- background:var(--mid18-soft-surface)!important;
-}
-html[data-mid-design='next'] .water-assessment{
- margin:0!important;
- padding:15px 14px!important;
- border:0!important;
- border-bottom:2px solid var(--mid18-primary-line)!important;
- border-radius:0!important;
- background:linear-gradient(110deg,color-mix(in srgb,var(--param-water,#4d9bc5) 8%,var(--mid-surface-base)),var(--mid-surface-base) 66%)!important;
-}
-html[data-mid-design='next'] .water-assessment>div>strong{
- font-size:1rem!important;
-}
-html[data-mid-design='next'] .water-metric-group{
- margin:0!important;
- padding:0!important;
- border:0!important;
- border-top:1px solid var(--mid-surface-line)!important;
- border-radius:0!important;
- background:transparent!important;
- box-shadow:none!important;
-}
-html[data-mid-design='next'] .water-metric-group>header{
- min-height:42px!important;
- padding:9px 12px!important;
- background:var(--mid18-soft-surface)!important;
-}
-html[data-mid-design='next'] .water-metric-group>div{
- gap:1px!important;
- background:var(--mid-surface-line)!important;
-}
-html[data-mid-design='next'] .water-metric-card{
- min-height:88px!important;
- margin:0!important;
- border:0!important;
- border-radius:0!important;
- background:var(--mid-surface-base)!important;
- box-shadow:none!important;
-}
-html[data-mid-design='next'] .water-tides{
- margin:0!important;
- padding:14px!important;
- border:0!important;
- border-top:2px solid var(--mid18-primary-line)!important;
- border-radius:0!important;
- background:linear-gradient(180deg,color-mix(in srgb,var(--param-water,#4d9bc5) 6%,var(--mid-surface-base)),var(--mid-surface-base))!important;
- box-shadow:none!important;
-}
-html[data-mid-design='next'] .water-source{
- margin:0!important;
- padding:10px 12px!important;
- border-top:1px solid var(--mid-surface-line)!important;
- background:var(--mid18-soft-surface)!important;
- color:var(--muted)!important;
-}
 
 /* Responsive composition. */
 @media(min-width:901px){
  html[data-mid-design='next'] .meteogram-card.open{border-radius:18px!important}
  html[data-mid-design='next'] .composite-card{border-radius:18px!important}
- html[data-mid-design='next'] .water-overview{border-radius:18px!important}
  html[data-mid-design='next'] .warnings-responsive-shell{gap:12px!important}
 }
 @media(max-width:900px){
@@ -239,7 +174,6 @@ html[data-mid-design='next'] .water-source{
  html[data-mid-design='next'] .meteogram-block:first-of-type .meteogram-chart-wrap{min-height:250px!important}
  html[data-mid-design='next'] .radarmap{min-height:clamp(390px,56dvh,620px)!important}
  html[data-mid-design='next'] .warnings-hybrid-head{padding:11px 12px!important}
- html[data-mid-design='next'] .water-assessment{padding:12px!important}
 }
 @media(max-width:620px){
  html[data-mid-design='next'] .forecast-cockpit.modern-workspace>.cockpit-body{gap:10px!important}
@@ -273,11 +207,4 @@ html[data-mid-design='next'] .water-source{
   justify-self:start!important;
  }
  html[data-mid-design='next'] .warning-event-tab{border-radius:12px!important}
- html[data-mid-design='next'] .water-panel-toolbar{
-  align-items:stretch!important;
-  flex-direction:column!important;
- }
- html[data-mid-design='next'] .water-inline-options{width:100%!important}
- html[data-mid-design='next'] .water-metric-card{min-height:82px!important}
- html[data-mid-design='next'] .water-tides{padding:12px 10px!important}
 }

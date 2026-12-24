@@ -82,55 +82,6 @@ html[data-mid-design='next'] .warnings-extreme-entry{
 
 /* Wasser/Tide: Bewertung, Pegel/Tide und Wetter-/Wellen-/Strömungswerte
    bilden eine zusammenhängende Instrumentfläche ohne äußeren Seitenoverflow. */
-html[data-mid-design='next'] .water-overview{
- width:100%!important;
- max-width:100%!important;
- min-width:0!important;
- overflow:hidden!important;
-}
-html[data-mid-design='next'] :is(
- .water-assessment,
- .water-metric-group,
- .water-metric-group>div,
- .water-tides,
- .water-tide-card,
- .water-current-level,
- .water-source
-){
- min-width:0!important;
- max-width:100%!important;
-}
-html[data-mid-design='next'] .water-metric-group>div{
- grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important;
-}
-html[data-mid-design='next'] .water-metric-card{
- min-width:0!important;
-}
-html[data-mid-design='next'] .water-metric-copy :is(strong,small),
-html[data-mid-design='next'] .water-metric-detail,
-html[data-mid-design='next'] .water-source{
- white-space:normal!important;
- overflow:visible!important;
- text-overflow:clip!important;
- overflow-wrap:anywhere!important;
-}
-html[data-mid-design='next'] .water-matrix-scroll{
- width:100%!important;
- max-width:100%!important;
- overflow-x:auto!important;
- overflow-y:hidden!important;
- overscroll-behavior-x:contain!important;
- -webkit-overflow-scrolling:touch;
- touch-action:pan-x pan-y;
- scrollbar-gutter:stable both-edges;
-}
-html[data-mid-design='next'] .water-tide-sparkline{
- max-width:100%!important;
-}
-html[data-mid-design='next'] .water-tides{
- display:grid!important;
- gap:10px!important;
-}
 
 /* Mehr: ruhige progressive Themenstruktur statt heterogener Kartenfolge. */
 html[data-mid-design='next'] .modern-more-drawer{
@@ -211,9 +162,7 @@ html[data-mid-design='next'] .dashboard-section-nav-list.progressive details>sec
 }
 
 @media(max-width:850px){
- html[data-mid-design='next'] .meteogram-card.open,
- html[data-mid-design='next'] .warnings-responsive-shell,
- html[data-mid-design='next'] .water-overview{
+ html[data-mid-design='next'] .meteogram-card.open,html[data-mid-design='next'] .warnings-responsive-shell{
   scroll-margin-bottom:calc(86px + var(--mid-safe-bottom))!important;
  }
  html[data-mid-design='next'] .warnings-hybrid-head{
@@ -224,13 +173,6 @@ html[data-mid-design='next'] .dashboard-section-nav-list.progressive details>sec
   grid-column:1/-1!important;
   justify-self:start!important;
  }
- html[data-mid-design='next'] .water-panel-toolbar{
-  align-items:stretch!important;
- }
- html[data-mid-design='next'] .water-inline-options{
-  width:100%!important;
-  max-width:100%!important;
- }
 }
 
 @media(max-width:430px){
@@ -239,12 +181,6 @@ html[data-mid-design='next'] .dashboard-section-nav-list.progressive details>sec
  }
  html[data-mid-design='next'] .modern-more-quick-actions>button{
   min-height:58px!important;
- }
- html[data-mid-design='next'] .water-metric-group>div{
-  grid-template-columns:1fr!important;
- }
- html[data-mid-design='next'] .water-metric-card{
-  min-height:76px!important;
  }
 }
 
@@ -263,7 +199,7 @@ html[data-mid-design='next'] .dashboard-section-nav-list.progressive details>sec
 }
 
 @media(prefers-reduced-motion:reduce){
- html[data-mid-design='next'] :is(.meteogram-scroll,.warning-event-track,.water-matrix-scroll){
+ html[data-mid-design='next'] :is(.meteogram-scroll,.warning-event-track){
   scroll-behavior:auto!important;
  }
 }
