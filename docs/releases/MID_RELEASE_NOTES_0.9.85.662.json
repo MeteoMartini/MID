@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "version": "0.9.85.662",
+  "date": "2026-12-23",
+  "title": "Gemessener Niederschlag in voller Höhe",
+  "external": [
+    "Gemessener Niederschlag in der Nähe fließt jetzt in voller Höhe in die lokale Kurzfristprognose ein.",
+    "Regen, den nur das Modell zeigt, gilt nicht mehr als Messung."
+  ],
+  "internal": [
+    "Teilpaket aus #1045 (#1317): Die Hyperlokalanalyse verrechnete auf 60 Minuten normierte Stationswerte mit einer 15-Minuten-Modellsumme. Beispiel: Station und Modell einig bei 4 mm/h ergab 2,23 mm, jetzt 4 mm.",
+    "Niederschlag stammt nur noch aus Messungen amtlicher und professioneller Stationen. Das Stationsmittel rechnet jede Menge zuerst mit ihrem Messintervall auf 60 Minuten um. Gemessene 0 bleibt 0, fehlende Werte bleiben fehlend.",
+    "Der Modellhintergrund fragt keine Menge mehr ab; alte Zwischenspeicher mit Menge werden einmal neu geladen. Kein neuer Abruf, keine neue Abhängigkeit, keine Änderung an Warnungen.",
+    "Zwei Prüfungen, die das alte Verfahren festlegten, folgen der neuen Regel. Neuer Test führt die ausgelieferte Analysefunktion aus.",
+    "Grenzen: Eine bessere Prognosegüte ist nicht nachgewiesen. 10-Minuten-Werte werden weiter auf eine Stunde hochgerechnet und überschätzen kurze Schauer.",
+    "Gegenrelease #1323: Der Merge von #1317 stand auf Main, der Installer startete wegen einer unbestätigten Reservierung nie. Das Rücklesen darf jetzt höchstens zweimal wiederholt werden, das Anlegen bleibt einmalig. Der Grund eines Halts wird protokolliert. Die konkrete Ursache des Vorfalls ist nicht belegt."
+  ],
+  "sourceOfTruth": [
+    "Promovierte v0.9.85.661: Main = mid-stable = Tag 1a8f81887b015f5d399fc46e2cc618f71b98bbc4.",
+    "Recovery-Basis: Main c9742032fe8ef5dec80fa10d2db574eb0494802f (Merge #1317, nie installiert); Stable bleibt bis zur Promotion v0.9.85.661."
+  ]
+}

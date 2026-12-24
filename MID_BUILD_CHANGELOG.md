@@ -1,3 +1,34 @@
+## MID v0.9.85.665 · 2026-12-24 · Starkregen an Messstationen wird erkannt
+
+- Teilpaket aus #1045 (#1327): Die Schranke von 60 mm/h galt für den hochgerechneten Stundenwert und verwarf schon 10,4 mm in 10 Minuten. Neu ist eine gemeinsame Grobfehlergrenze von 400 mm/h; darüber gilt der Wert als fehlend und wird nicht gekappt.
+- Die Station mit dem höchsten Gewicht bleibt innerhalb von 5 km immer im Mittel, ob nass oder trocken.
+- Geprüft mit DWD-10-Minuten-Werten (Weglassen je einer Station, Mai bis September 2026): CSI ab 6 mm/h 0,108 auf 0,125, ab 30 mm/h 0,016 auf 0,034; MAE unverändert.
+- Grenzen: Geprüft ist die räumliche Schätzung der aktuellen Regenrate, nicht die Vorhersage. Kurze Schauer bleiben schwer erfassbar. Amtliche Warnungen, Abrufe und Abhängigkeiten sind unverändert.
+
+## MID v0.9.85.664 · 2026-12-24 · Gefühlte Belastung nur aus vollständigen Daten
+
+- Teilpaket aus #1045 (#1320): Prognosefusion und Bergwetter rechneten fehlende Eingaben als 0. Beispiel Berg, 2500 m, −10 °C, 15 kt: ohne Windwert −9,6 statt −35,0 °C, jetzt kein Wert.
+- Eine gemeinsame Zulassung in utciFromOutdoorState mit den Grenzen von „Aktuell“ und 90 Minuten. Anbieterwerte bleiben als solche gekennzeichnet; Lufttemperatur ersetzt keinen fehlenden gefühlten Wert.
+- Polynom, Strahlungsschätzung, Belastungsstufen und Warnungen sind unverändert. Kein neuer Abruf, keine neue Abhängigkeit.
+- Grenzen: Sturm im Bergwetter wird weiter mit 17 m/s gerechnet, ohne dass die Anzeige darauf hinweist. Prognosegüte und Häufigkeit der Fälle sind nicht gemessen.
+
+## MID v0.9.85.663 · 2026-12-23 · ICON-Karten auf die neue DWD-Quelle umgestellt
+
+- #1328 (#446): Der DWD hat die bisherigen Dateien von ICON-D2 und ICON-EU auf regelmäßigem Gitter nach dem 30.11.2026 eingestellt. tools/ruc/dwd_icon_v1.py ist jetzt die einzige Stelle für Pfade, Laufkoordinaten und Gitterzuordnung.
+- Jeder Kartenpunkt erhält den Wert der nächsten Originalzelle, ohne Mittelung oder Extrapolation; ohne nahe Zelle bleibt er leer. Lauf, Gültigkeitszeit, Einheit, Gitterkennung und Zellzahl werden geprüft. Schemas unverändert.
+- Der entfallene regelmäßige ICON-Global-Umweg und ein defektes Altskript sind entfernt, auch aus der Pflichtdateiliste.
+- Grenzen: Der Synoptikschritt dauert im Prüflauf 640 s. Wirksam werden die ICON-Daten erst, wenn MID-Data seinen Wissenschafts-Pin auf diese Stable setzt und der Projekteigentümer das zulässt. Physische Geräte nicht geprüft.
+- Gegenrelease #1332: Installer 51432842116 baute und signierte erfolgreich, fünf Prüfjobs stoppten vor ihren Regressionen, weil GitHub den Lauf beim Jobwechsel kurz als wartend meldete (Ursache durch Ausschluss bestimmt). Ein aktiver Lauf ohne Ergebnis gilt jetzt als aktiv; alle übrigen Prüfungen sind unverändert.
+
+## MID v0.9.85.662 · 2026-12-23 · Gemessener Niederschlag in voller Höhe
+
+- Teilpaket aus #1045 (#1317): Die Hyperlokalanalyse verrechnete auf 60 Minuten normierte Stationswerte mit einer 15-Minuten-Modellsumme. Beispiel: Station und Modell einig bei 4 mm/h ergab 2,23 mm, jetzt 4 mm.
+- Niederschlag stammt nur noch aus Messungen amtlicher und professioneller Stationen. Das Stationsmittel rechnet jede Menge zuerst mit ihrem Messintervall auf 60 Minuten um. Gemessene 0 bleibt 0, fehlende Werte bleiben fehlend.
+- Der Modellhintergrund fragt keine Menge mehr ab; alte Zwischenspeicher mit Menge werden einmal neu geladen. Kein neuer Abruf, keine neue Abhängigkeit, keine Änderung an Warnungen.
+- Zwei Prüfungen, die das alte Verfahren festlegten, folgen der neuen Regel. Neuer Test führt die ausgelieferte Analysefunktion aus.
+- Grenzen: Eine bessere Prognosegüte ist nicht nachgewiesen. 10-Minuten-Werte werden weiter auf eine Stunde hochgerechnet und überschätzen kurze Schauer.
+- Gegenrelease #1323: Der Merge von #1317 stand auf Main, der Installer startete wegen einer unbestätigten Reservierung nie. Das Rücklesen darf jetzt höchstens zweimal wiederholt werden, das Anlegen bleibt einmalig. Der Grund eines Halts wird protokolliert. Die konkrete Ursache des Vorfalls ist nicht belegt.
+
 ## MID v0.9.85.661 · 2026-12-23 · „Ab jetzt“ im einheitlichen Design
 
 - Design-Block R3 (#1277): gemeinsames Modul ShortTermWorkspace.module.css; abgelöste Regeln sind entfernt statt überlagert. Initiales CSS 1.749.894 auf 1.734.324 Byte roh.

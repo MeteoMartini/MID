@@ -4,8 +4,8 @@ import {transformSync} from 'esbuild';
 import {localBackgroundNumber,localBackgroundDeparture,decodeHyperlocalBackgroundRows,decodeHyperlocalBackgroundCache} from '../../src/weather';
 
 const now=Date.UTC(2026,10,28,12),key='model|target|station',ttl=30*60000;
-const target={current:{temperature_2m:0,relative_humidity_2m:null,precipitation:0,wind_direction_10m:0,cloud_cover:false,is_day:0,pressure_msl:1013}};
-const station={current:{temperature_2m:-5,precipitation:null}};
+const target={current:{temperature_2m:0,relative_humidity_2m:null,precipitation:0,wind_speed_10m:0,wind_direction_10m:0,cloud_cover:false,is_day:0,pressure_msl:1013}};
+const station={current:{temperature_2m:-5,wind_speed_10m:null}};
 const rows=decodeHyperlocalBackgroundRows([target,station],2)!;
 const record=JSON.parse(JSON.stringify({at:now-1000,sourceKey:key,value:{modelId:'test',modelLabel:'Test',rows}}));
 const cache=(r:unknown=record,k=key,n=2,age=ttl,t=now)=>decodeHyperlocalBackgroundCache(r,k,n,age,t);
@@ -19,19 +19,21 @@ describe('hyperlocal background NoData and cache migration (#1045)',()=>{
  it.each([[10,10,0],[0,2,-2],[2,0,2],[null,0,NaN],[0,null,NaN],[undefined,5,NaN],[5,NaN,NaN]])('requires both valid residual operands (%s, %s)',(a,b,expected)=>{
   expect(localBackgroundDeparture(a,b)).toBe(expected);
  });
- it('keeps genuine zeros and partial fields independently, without a fabricated temperature or precipitation',()=>{
-  expect(rows[0]).toMatchObject({temperature:0,precipitation:0,windDirection:0,isDay:0,pressure:1013});
+ it('keeps genuine zeros and partial fields independently, without a fabricated temperature or wind',()=>{
+  expect(rows[0]).toMatchObject({temperature:0,windSpeed:0,windDirection:0,isDay:0,pressure:1013});
   expect(rows[0].humidity).toBeUndefined();expect(rows[0].cloudCover).toBeUndefined();
-  expect(rows[1].temperature).toBe(-5);expect(rows[1].precipitation).toBeUndefined();
+  expect(rows[1].temperature).toBe(-5);expect(rows[1].windSpeed).toBeUndefined();
+  // current.precipitation covers only 15 minutes and must not enter the hourly station analysis.
+  expect(rows[0]).not.toHaveProperty('precipitation');
   expect(decodeHyperlocalBackgroundRows(target,1)).toHaveLength(1);
  });
  it.each([[[target],2],[[target,target],1],[[target,null],2],[[target,{}],2],[[target,{current:[]}],2],[[target,{current:null}],2],[[],0]] as const)('rejects malformed or mis-sized batch %#',(raw,count)=>expect(decodeHyperlocalBackgroundRows(raw,count)).toBeUndefined());
  it('round-trips valid v2 data and accepts the exact TTL boundary',()=>{
-  expect(cache()?.value.rows[0].precipitation).toBe(0);
+  expect(cache()?.value.rows[0].windSpeed).toBe(0);
   expect(cache()?.value.rows[0].humidity).toBeUndefined();
   expect(cache({...record,at:now-ttl})).toBeDefined();
  });
- it.each([{...record,at:null},{...record,at:String(now-1000)},{...record,at:now+1},{...record,at:now-ttl-1},{...record,sourceKey:'other'},{...record,value:{...record.value,rows:[{}]}},{...record,value:{...record.value,rows:[{},null]}},{...record,value:{...record.value,rows:[{precipitation:null},{}]}},{...record,value:{...record.value,rows:[{temperature:'0'},{}]}},{...record,value:{...record.value,rows:[{windDirection:false},{}]}},{...record,value:{...record.value,modelId:''}},{...record,value:{...record.value,modelLabel:null}}])('rejects invalid persisted evidence %#',value=>expect(cache(value)).toBeUndefined());
+ it.each([{...record,at:null},{...record,at:String(now-1000)},{...record,at:now+1},{...record,at:now-ttl-1},{...record,sourceKey:'other'},{...record,value:{...record.value,rows:[{}]}},{...record,value:{...record.value,rows:[{},null]}},{...record,value:{...record.value,rows:[{windSpeed:null},{}]}},{...record,value:{...record.value,rows:[{temperature:'0'},{}]}},{...record,value:{...record.value,rows:[{windDirection:false},{}]}},{...record,value:{...record.value,rows:[{precipitation:0},{}]}},{...record,value:{...record.value,modelId:''}},{...record,value:{...record.value,modelLabel:null}}])('rejects invalid persisted evidence %#',value=>expect(cache(value)).toBeUndefined());
  it('keeps legacy cache only in bounded eviction, not on the read path; protects scalar and circular residuals',()=>{
   const source=read('src/weather-src/10-observations-specialized.tsfrag');
   expect(source).toContain("const LOCAL_BACKGROUND_STORAGE_PREFIX='mid:hyperlocal-background:v2:'");
@@ -51,7 +53,7 @@ describe('hyperlocal background NoData and cache migration (#1045)',()=>{
 
 // Compile the actual canonical function bodies with a controlled clock, storage
 // decoder and network adapter. Do not duplicate the cache implementation in tests.
-type TestBackgroundValue={modelId:string;modelLabel:string;rows:Array<{temperature?:number;precipitation?:number}>};
+type TestBackgroundValue={modelId:string;modelLabel:string;rows:Array<{temperature?:number;windSpeed?:number}>};
 type TestBackgroundEntry={at:number;value:TestBackgroundValue};
 function cacheRuntime(){
  const source=read('src/weather-src/10-observations-specialized.tsfrag');
@@ -63,7 +65,7 @@ function cacheRuntime(){
  const code=transformSync(body,{loader:'ts',target:'es2022'}).code;
  let time=now,calls=0;
  const persisted=new Map<string,unknown>();
- const value=(temperature:number):TestBackgroundValue=>({modelId:'test',modelLabel:'Test',rows:[{temperature,precipitation:0}]});
+ const value=(temperature:number):TestBackgroundValue=>({modelId:'test',modelLabel:'Test',rows:[{temperature,windSpeed:0}]});
  let network=async()=>{throw new Error('offline') as Error;};
  let fetchRows:()=>Promise<TestBackgroundValue['rows']>=network;
  const runtime=new Function('Date','hyperlocalBackgroundModelCandidates','localBackgroundKey','readStoredLocalBackground','fetchLocalBackground','hyperlocalBackgroundModelLabel','writeStoredLocalBackground',code+'\nreturn {localBackground,localBackgroundCache};')(
@@ -80,7 +82,7 @@ describe('hyperlocal background runtime clock and bounded cache (#1045)',()=>{
  it('rejects future memory and retains valid persistent data; rejects future persisted data with valid memory',async()=>{
   const r=cacheRuntime();
   r.memory.set('0',{at:now+1,value:r.value(99)});r.seed(0,now-1,0);
-  expect((await r.get()).rows[0]).toEqual({temperature:0,precipitation:0});
+  expect((await r.get()).rows[0]).toEqual({temperature:0,windSpeed:0});
   expect(r.memory.get('0')?.at).toBe(now-1);
   r.memory.set('1',{at:now,value:r.value(1)});r.seed(1,now+1,99);
   expect((await r.get(1)).rows[0].temperature).toBe(1);expect(r.calls()).toBe(0);

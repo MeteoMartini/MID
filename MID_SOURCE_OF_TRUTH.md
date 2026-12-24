@@ -1,3 +1,21 @@
+# MID v0.9.85.665 · Starkregen an Messstationen wird erkannt
+
+- Promovierte v0.9.85.664: Main = mid-stable = Tag 5d49161a9584bde12935ca6222a62ae8d6808f75.
+
+# MID v0.9.85.664 · Gefühlte Belastung nur aus vollständigen Daten
+
+- Promovierte v0.9.85.663: Main = mid-stable = Tag ff72d6c49c038f9e452baa4546922599ed2800cd.
+
+# MID v0.9.85.663 · ICON-Karten auf die neue DWD-Quelle umgestellt
+
+- Promovierte v0.9.85.662: Main = mid-stable = Tag 9e02cb6f74470f80bc0ccf36eaba5f1f4a1dd4dd.
+- Recovery-Basis: Main 9ede7c75db14485899e09359d9807bc83b1724df (Merge #1328, nie ausgeliefert); Stable bleibt bis zur Promotion v0.9.85.662.
+
+# MID v0.9.85.662 · Gemessener Niederschlag in voller Höhe
+
+- Promovierte v0.9.85.661: Main = mid-stable = Tag 1a8f81887b015f5d399fc46e2cc618f71b98bbc4.
+- Recovery-Basis: Main c9742032fe8ef5dec80fa10d2db574eb0494802f (Merge #1317, nie installiert); Stable bleibt bis zur Promotion v0.9.85.661.
+
 # MID v0.9.85.661 · „Ab jetzt“ im einheitlichen Design
 
 - Promovierte v0.9.85.660: Main = mid-stable = Tag ea935bea9c58f38ef71cbfcea525c4e9d21614a8 / Tree da946175c24e7e02a38f0e3dca0ff062b0d83af1.
