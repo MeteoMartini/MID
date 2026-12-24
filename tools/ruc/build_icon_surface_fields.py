@@ -16,7 +16,10 @@ from build_precipitation_totals import read_field as read_total
 from dwd_icon_v1 import LOCK,available_hours,fetch,load_grid,remap
 from synoptic_inventory import SURFACE
 
-KINDS={'wind':('km/h',('u_10m','v_10m')),'gust':('km/h',('vmax_10m',)),'precipitation':('mm/1 h',('tot_prec',)),'temperature':('°C',('t_2m',))}
+KINDS={'wind':('km/h',('u_10m','v_10m')),'gust':('km/h',('vmax_10m',)),'precipitation':('mm/1 h',('tot_prec',)),'temperature':('°C',('t_2m',)),'snowdepth':('cm',('h_snow',)),'snowlimit':('m',('snowlmt',))}
+# Share of map points that must carry a value. ICON-D2's domain does not fill its map; a
+# missing snowfall limit is DWD's own statement and stays missing.
+COVERAGE={'snowlimit':.02};DOMAIN_COVERAGE={'icon-d2':.7}
 
 def surface_hours(model,stamp):return tuple(sorted(hour for hour in cloud_hours(model,stamp) if hour))
 
@@ -56,11 +59,13 @@ def build_model(model,product,output,deadline):
                     if kind=='wind':values=np.hypot(loaded[0][2],loaded[1][2])*3.6
                     elif kind=='gust':values=loaded[0][2]*3.6
                     elif kind=='temperature':values=loaded[0][2]-273.15
+                    elif kind=='snowdepth':values=loaded[0][2]*100
+                    elif kind=='snowlimit':values=np.rint(loaded[0][2])
                     else:
                         values=hourly_sum(loaded[0][2],loaded[1][2])
                         for key in [key for key in sums if key[1]<hour]:del sums[key]
                     interval=hour-loaded[0][3] if kind=='gust' else 1 if kind=='precipitation' else 0
-                    if np.isfinite(values).mean()<.95:raise ValueError('incomplete surface field')
+                    if np.isfinite(values).mean()<COVERAGE.get(kind,DOMAIN_COVERAGE.get(model,.95)):raise ValueError('incomplete surface field')
                     payload={'schema':'mid.icon.surface-field.v1','modelId':model,'run':product['run'],'time':(stamp+timedelta(hours=hour)).isoformat(),'kind':kind,'unit':unit,'scale':.1,'sampling':'nearest-native-cell','lats':lats.tolist(),'lons':lons.tolist(),'values':[int(round(v*10)) if np.isfinite(v) else None for v in values.ravel().tolist()],'isobars':[]}
                     raw=json.dumps(payload,separators=(',',':'),allow_nan=False).encode();data=gzip.compress(raw,mtime=0);name=f'{model}-{kind}-{hour:03d}.bin';(output/name).write_bytes(data)
                     surface[kind]['frames'].append({'hour':hour,'time':payload['time'],'file':name,'bytes':len(data),'decodedBytes':len(raw),'encoding':'gzip-json','sha256':hashlib.sha256(data).hexdigest(),'intervalHours':interval})

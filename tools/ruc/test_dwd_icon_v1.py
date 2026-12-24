@@ -14,6 +14,7 @@ PARAMETERS={ # discipline, category, number, surface type, surface value
     't_2m':(0,0,0,103,2),'pmsl':(0,3,1,101,0),'u_10m':(0,2,2,103,10),'v_10m':(0,2,3,103,10),'vmax_10m':(0,2,22,103,10),
     'clct':(0,6,1,1,0),'ww':(0,19,25,1,0),'t':(0,0,0,100,None),'relhum':(0,1,1,100,None),'fi':(0,3,4,100,None),
     'u':(0,2,2,100,None),'v':(0,2,3,100,None),'tot_prec':(0,1,52,1,0),
+    'h_snow':(0,1,11,1,0),'snowlmt':(0,1,204,4,0),
 }
 def cells(model):
     """Staggered native-like cell centres, deliberately off the display grid."""
@@ -31,6 +32,7 @@ def grib(field,values,hour=0,level=None,uuid=UUID,missing=None):
         codes_set(handle,'parameterCategory',category);codes_set(handle,'parameterNumber',number)
         codes_set(handle,'typeOfFirstFixedSurface',surface);codes_set(handle,'scaleFactorOfFirstFixedSurface',0)
         codes_set(handle,'scaledValueOfFirstFixedSurface',level*100 if level else value)
+        if number>=192:codes_set(handle,'localTablesVersion',1);codes_set(handle,'typeOfSecondFixedSurface',101) # DWD-local, as in the originals
         if statistic:
             codes_set(handle,'typeOfStatisticalProcessing',statistic);codes_set(handle,'stepRange',f'0-{hour}' if statistic==1 or not hour else f'{hour-1}-{hour}')
         else:codes_set(handle,'forecastTime',hour)
@@ -84,10 +86,12 @@ class BuilderTests(unittest.TestCase):
         lat,lon=self.coords[model]
         return {'t_2m':283+.2*(lat-51),'pmsl':101300+200*(lat-51),'u_10m':np.full(len(lat),3.),'v_10m':np.full(len(lat),4.),'vmax_10m':np.full(len(lat),20.),
             'clct':np.clip(50+5*(lon-10),0,100),'ww':np.where(lat>51,61.,0.),'t':288-.5*(lat-50),'relhum':np.clip(60+2*(lon-10),0,100),
-            'fi':(5500-10*(lat-50))*9.80665,'u':np.full(len(lat),30.),'v':np.full(len(lat),5.),'tot_prec':np.where(lon>9,.5*hour,0.)}[field]
+            'fi':(5500-10*(lat-50))*9.80665,'u':np.full(len(lat),30.),'v':np.full(len(lat),5.),'tot_prec':np.where(lon>9,.5*hour,0.),
+            'h_snow':np.where(lat>50,.123,0.),'snowlmt':np.full(len(lat),1234.4)}[field]
     def load(self,model,field,stamp,hour,level=None):
         self.assertEqual(stamp,STAMP);self.requests.append((model,field,hour,level))
-        return grib(field,self.values(model,field,hour,level),hour,level),{'url':source.directory(model,field,stamp,level),'sha256':'0'*64}
+        # DWD leaves the snowfall limit empty where the model gives none.
+        return grib(field,self.values(model,field,hour,level),hour,level,missing=self.coords[model][0]>52 if field=='snowlmt' else None),{'url':source.directory(model,field,stamp,level),'sha256':'0'*64}
     def patched(self,module):
         grid=lambda model,stamp:(source.native_mapping(model,*self.coords[model],UUID),[])
         cache={};cached=lambda model,stamp:cache.setdefault(model,grid(model,stamp))
@@ -117,19 +121,30 @@ class BuilderTests(unittest.TestCase):
                 self.assertEqual((len(field['lats']),len(field['lons'])),shape);self.assertTrue(field['height']['features'] and field['pressure']['features'])
                 clouds.build({model:product},Path(td));self.assertEqual([frame['hour'] for frame in product['cloudWeatherFrames']],[0,3])
                 pair=json.loads(gzip.decompress((Path(td)/f'{model}-cw-003.bin').read_bytes()));self.assertEqual(set(pair['weather']),{0,61});self.assertGreaterEqual(min(pair['cloud']),0)
-    def test_surface_maps_for_icon_eu_and_global(self):
+    def test_surface_maps_of_the_icon_models(self):
         import build_icon_surface_fields as surface
         from synoptic_inventory import FILENAME_RE,frame_references
-        for model,expected in (('icon-eu',{'wind':180,'gust':720,'precipitation':5,'temperature':None}),('icon',{'gust':720,'precipitation':5,'temperature':None})):
+        for model,expected in (('icon-eu',{'wind':180,'gust':720,'precipitation':5,'temperature':None,'snowdepth':123,'snowlimit':12340}),('icon',{'gust':720,'precipitation':5,'temperature':None,'snowdepth':123}),('icon-d2',{'snowdepth':123,'snowlimit':12340})):
             with self.subTest(model),tempfile.TemporaryDirectory() as td,self.patched(surface),patch.object(surface,'cloud_hours',return_value=(0,1,3)):
                 product={'run':STAMP.isoformat()};out=Path(td);surface.build({model:product,'gfs':{}},out)
                 self.assertEqual({k:[f['hour'] for f in v['frames']] for k,v in product['surface'].items()},dict.fromkeys(expected,[1,3]))
                 for kind,value in expected.items():
                     ref=product['surface'][kind]['frames'][1];field=json.loads(gzip.decompress((out/ref['file']).read_bytes()))
-                    self.assertEqual(ref['intervalHours'],0 if kind in ('wind','temperature') else 1);self.assertEqual(max(field['values']),value if value is not None else max(field['values']))
-                    if kind=='temperature':self.assertEqual(field['unit'],'°C');self.assertLess(max(field['values']),500);self.assertEqual(field['run'],product['run'])
+                    self.assertEqual(ref['intervalHours'],1 if kind in ('gust','precipitation') else 0);known=[v for v in field['values'] if v is not None];self.assertEqual(max(known),value if value is not None else max(known))
+                    if kind=='temperature':self.assertEqual(field['unit'],'°C');self.assertLess(max(known),500);self.assertEqual(field['run'],product['run'])
                 for prefix,frame in frame_references(product):self.assertRegex(frame['file'],FILENAME_RE);self.assertEqual(frame['file'],f"{model}-{prefix}{frame['hour']:03d}.bin") # publication refuses any other name
                 count=len(self.requests);surface.build({model:product},out);self.assertEqual(len(self.requests),count) # same run: reuse, no download
+    def test_snow_fields_keep_missing_limits_and_reject_foreign_parameters(self):
+        import build_icon_surface_fields as surface
+        from build_model_map_fields import read_field
+        with tempfile.TemporaryDirectory() as td,self.patched(surface),patch.object(surface,'cloud_hours',return_value=(1,)):
+            product={'run':STAMP.isoformat()};surface.build({'icon-eu':product},Path(td));field=json.loads(gzip.decompress((Path(td)/'icon-eu-snowlimit-001.bin').read_bytes()))
+            grid=np.array(field['values'],dtype=object).reshape(len(field['lats']),len(field['lons']));south=np.array(field['lats'])<51.8;north=np.array(field['lats'])>52.2
+            self.assertEqual((field['unit'],set(grid[south].ravel()),set(grid[north].ravel())),('m',{12340},{None})) # never 0 m
+            depth=json.loads(gzip.decompress((Path(td)/'icon-eu-snowdepth-001.bin').read_bytes()));self.assertEqual((depth['unit'],set(depth['values'])),('cm',{0,123}))
+        mapping=source.native_mapping('icon',*self.coords['icon'],UUID);size=len(self.coords['icon'][0])
+        for field,sent,value in (('h_snow','snowlmt',1.),('snowlmt','h_snow',1.),('h_snow','h_snow',60.),('h_snow','h_snow',-1.),('snowlmt','snowlmt',9500.)):
+            with self.subTest(field=field,sent=sent),self.assertRaises(ValueError):read_field(grib(sent,np.full(size,value),1),'2026122312',1,field,mapping,source.remap)
     def test_hourly_sum_keeps_missing_cells_and_rejects_resets(self):
         from build_icon_surface_fields import hourly_sum
         result=hourly_sum(np.array([1.,np.nan,2.]),np.array([1.5,np.nan,1.99]));self.assertEqual(result[0],.5);self.assertTrue(np.isnan(result[1]));self.assertEqual(result[2],0)

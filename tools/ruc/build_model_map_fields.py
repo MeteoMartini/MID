@@ -41,6 +41,10 @@ def read_field(payload,run,hour,field,mapping,place=remap_germany):
                 if np.any(values<0) or np.any(values>upper):raise ValueError(f'invalid {field} percentage: {values.min()}..{values.max()}')
             elif field=='ww':
                 if np.any(values<0) or np.any(values>99) or not np.allclose(values,np.rint(values)):raise ValueError('invalid weather code')
+            elif field in ('h_snow','snowlmt'):
+                if tuple(codes_get(gid,key,int) for key in ('discipline','parameterCategory','parameterNumber','typeOfFirstFixedSurface'))!=(0,1,*((11,1) if field=='h_snow' else (204,4))) or unit!='m':raise ValueError(f'unexpected {field} contract')
+                low,high=(0,50) if field=='h_snow' else (-500,9000)
+                if np.any(values<low) or np.any(values>high):raise ValueError(f'invalid {field} range')
             if field=='vmax_10m' and (get('stepType')!='max' or int(get('startStep'))>=hour or np.any(values<0)):raise ValueError('invalid gust interval')
             return lats,lons,values,int(get('startStep'))
         finally:codes_release(gid)

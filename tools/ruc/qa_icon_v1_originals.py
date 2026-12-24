@@ -20,12 +20,25 @@ def main(root):
         product=synoptic['models'][model];hours=[f['hour'] for f in product['cloudWeatherFrames']]
         report['synoptic'][model]={'run':product['run'],'terms':len(product['frames']),'cloudWeather':len(hours),'bytes':sum(f['bytes'] for f in product['frames']+product['cloudWeatherFrames'])}
         assert set(range(1 if model=='icon-d2' else 0,13))<=set(hours),f'{model}: hourly cloud/weather incomplete {hours}'
-        for kind,least in {'icon-eu':{'wind':25,'gust':25,'precipitation':20,'temperature':25},'icon':{'gust':25,'precipitation':20,'temperature':25}}.get(model,{}).items():
+        for kind,least in {'icon-eu':{'wind':25,'gust':25,'precipitation':20,'temperature':25,'snowdepth':25,'snowlimit':25},'icon':{'gust':25,'precipitation':20,'temperature':25,'snowdepth':25},'icon-d2':{'snowdepth':20,'snowlimit':20}}.get(model,{}).items():
             frames=product['surface'][kind]['frames'];hours=[f['hour'] for f in frames];largest=0
             for f in frames:largest=max(largest,max(v for v in json.loads(gzip.decompress((root/'synoptic-fields'/f['file']).read_bytes()))['values'] if v is not None)/10)
             report['synoptic'][model][kind]={'terms':len(hours),'maximum':largest,'intervals':sorted({f['intervalHours'] for f in frames}),'bytes':sum(f['bytes'] for f in frames)}
             assert len(hours)>=least and set(range(1,13))<=set(hours),f'{model}: {kind} incomplete {hours}'
-            assert {'wind':20,'gust':30,'precipitation':.5,'temperature':10}[kind]<largest<{'wind':250,'gust':350,'precipitation':200,'temperature':50}[kind],f'{model}: implausible {kind} {largest}'
+            assert {'wind':20,'gust':30,'precipitation':.5,'temperature':10,'snowdepth':0,'snowlimit':500}[kind]<largest<{'wind':250,'gust':350,'precipitation':200,'temperature':50,'snowdepth':5000,'snowlimit':7000}[kind],f'{model}: implausible {kind} {largest}'
+    # DWD's snowfall limit never lies below the model ground; compare it with the terrain of the same run.
+    from eccodes import codes_grib_new_from_file,codes_release
+    import tempfile
+    from dwd_icon_v1 import remap as place
+    for model in ('icon-d2','icon-eu'):
+        stamp=datetime.fromisoformat(synoptic['models'][model]['run']);native=load_grid(model,stamp)[0]
+        with tempfile.TemporaryFile() as file:
+            file.write(fetch(model,'hsurf',stamp,0)[0]);file.seek(0);gid=codes_grib_new_from_file(file)
+            try:ground=place(gid,native)[2].ravel()
+            finally:codes_release(gid)
+        limit=np.array([np.nan if v is None else v for v in json.loads(gzip.decompress((root/'synoptic-fields'/f'{model}-snowlimit-012.bin').read_bytes()))['values']],dtype=float)/10
+        report['synoptic'][model]['snowlimitAboveGround']={'share':round(float(np.isfinite(limit).mean()),3),'minimumM':round(float(np.nanmin(limit-ground)),1)}
+        assert report['synoptic'][model]['snowlimitAboveGround']['minimumM']>-1
     # Hourly sums must add up to DWD's own cumulative field; a mean wind cannot exceed its gust.
     from build_precipitation_totals import read_field as read_total
     from dwd_icon_v1 import remap

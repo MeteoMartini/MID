@@ -1,7 +1,10 @@
 import {describe,expect,it} from 'vitest';
 import {germanySection,iconSurfaceIndex,iconSurfaceSelection,iconSurfaceSources,validateIconSurfaceField} from '../../src/iconSurfaceFields';
 import {availableUnifiedParameters,unifiedSources} from '../../src/unifiedMapCatalog';
-import {nativeAt,validateNativeField} from '../../src/nativeModelFields';
+import {nativeAt,nativeMapScale,validateNativeField} from '../../src/nativeModelFields';
+import {mapColorAt} from '../../src/modelMapColorScale';
+import {modelMapValue} from '../../src/modelMapUnits';
+import {nativeScalarLines} from '../../src/nativeScalarAnnotations';
 import {nativeFieldSvg} from '../../src/nativeModelMapExport';
 import {seasonalMaskedPair} from '../../src/nativeSeasonalComposite';
 import {nativeSeasonalSvg} from '../../src/nativeSeasonalCompositeExport';
@@ -61,5 +64,25 @@ describe('ICON-EU and ICON Global surface maps',()=>{
   expect(()=>validateIconSurfaceField(wire('temperature','°C',Array(size).fill(-1000)),index,frame('temperature'),'temperature')).toThrow();
   const svg=nativeSeasonalSvg('winter-berge',germanySection(pair.primary),germanySection(pair.secondary),'data:image/png;base64,AAAA',[{name:'Test',latitude:51,longitude:10}]);
   expect(svg).toContain('ICON Global · Lauf');expect(svg).toContain('2 m: ');
+ });
+ it('offers snow depth and snowfall limit only from models that publish them',()=>{
+  const snow=catalogue();snow.models['icon-d2']={label:'DWD ICON-D2',run,resolutionKm:2.2,license:'CC BY 4.0',frames:[],cloudWeatherFrames:[ref('icon-d2','cw',1,0)]};
+  for(const [id,kinds] of [['icon-d2',['snowdepth','snowlimit']],['icon-eu',['snowdepth','snowlimit']],['icon',['snowdepth']]] as const)snow.models[id].surface={...snow.models[id].surface,...Object.fromEntries(kinds.map(k=>[k,{unit:k==='snowdepth'?'cm':'m',frames:[ref(id,k,1,0)]}]))};
+  const ids=(p:string)=>unifiedSources(p,null,false,false,null,null,snow).map(s=>s.id);
+  expect(ids('snowdepth')).toEqual(['icon-d2','icon-eu','icon']);expect(ids('snowlimit')).toEqual(['icon-d2','icon-eu']);
+  // The ICON-D2 catalogue entry must not take over its established cloud map.
+  expect(iconSurfaceSelection(snow,'icon-d2','cloud')).toBeNull();expect(iconSurfaceSelection(snow,'icon-d2','winter-berge')).toBeNull();
+  expect(availableUnifiedParameters(null,false,false,null,null,catalogue()).map(p=>p.id)).not.toContain('snowlimit');
+ });
+ it('keeps a missing snowfall limit empty and does not let glaciers set the colour range',()=>{
+  const snow=catalogue();snow.models['icon-eu'].surface={snowdepth:{unit:'cm',frames:[ref('icon-eu','snowdepth',1,0)]},snowlimit:{unit:'m',frames:[ref('icon-eu','snowlimit',1,0)]}};
+  const index=iconSurfaceIndex(snow,'icon-eu')!,read=(kind:'snowdepth'|'snowlimit',unit:string,values:(number|null)[])=>validateNativeField({...wire(kind,unit,values),modelId:'icon-eu'},index,index.products[kind]!.frames[0],kind);
+  const limit=read('snowlimit','m',Array.from({length:size},(_,i)=>i%3?12340:null));
+  expect(nativeAt(limit,29.5,-23.5)).toBeNull();expect(modelMapValue('snowlimit',nativeAt(limit,29.5,-23),'m','kn')).toBe('1230');expect(modelMapValue('snowlimit',null,'m','kn')).toBe('–');
+  const depth=read('snowdepth','cm',Array.from({length:size},(_,i)=>i===0?40000:i%600));
+  expect(nativeAt(depth,29.5,-23.5)).toBe(4000);expect(nativeMapScale(depth,'field').maximum).toBeLessThanOrEqual(100);
+  expect(mapColorAt(nativeMapScale(depth,'absolute'),.4)).toBe('transparent');expect(modelMapValue('snowdepth',.4,'cm','kn')).toBe('<1');expect(modelMapValue('snowdepth',0,'cm','kn')).toBe('0');
+  const levels=nativeScalarLines(depth).map(l=>l.level);expect(Math.min(...levels)).toBeGreaterThan(0);expect(Math.max(...levels)).toBeLessThan(500);
+  expect(()=>read('snowdepth','cm',Array(size).fill(-1))).toThrow();expect(()=>read('snowlimit','m',Array(size).fill(null))).toThrow();expect(()=>read('snowdepth','m',Array(size).fill(1))).toThrow();
  });
 });

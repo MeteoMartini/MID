@@ -20,6 +20,8 @@ export const UNIFIED_MAP_PARAMETERS:{id:string;label:string;detail:string}[]=[
  {id:'cloud',label:'Gesamtbewölkung',detail:'Bedeckungsgrad'},
  {id:'pressure',label:'Bodendruck · MSL',detail:'Auf Meereshöhe reduzierter Druck'},
  {id:'thetae',label:'ThetaE · 850 hPa',detail:'Luftmassen und barokline Zonen; keine analysierten Fronten'},
+ {id:'snowdepth',label:'Schneehöhe',detail:'Modellierte Schneedecke, Mittel der Gitterzelle in cm; keine Messung. Unter 1 cm ohne Farbe. Gletscher führt das Modell mit festen, sehr hohen Werten'},
+ {id:'snowlimit',label:'Schneefallgrenze',detail:'Höhe über NN, unter der fallender Schnee im Modell in Regen übergeht – auch ohne Niederschlag angegeben. Ohne Farbe nennt das Modell keine Grenze, meist bei Frost bis zum Boden'},
  {id:'sigwx',label:'Wolken und signifikantes Wetter',detail:'Gleicher Modelllauf und Termin · Wolken mit Wettererscheinungen; keine amtliche Warnung'},
  ...UNIFIED_WMS_PARAMETERS
 ];
@@ -60,7 +62,7 @@ export function readUnifiedMapSettings():UnifiedMapSettings{
 export const UNIFIED_PARAMETER_GROUPS=[
  {label:'Komposit & Synoptik',ids:['synoptic','winter-berge','sommer-gewitter','pressure','thetae','geopotential','omega']},
  {label:'Temperatur & Feuchte',ids:['temperature','height-temperature','temperature-level','humidity']},
- {label:'Niederschlag',ids:['precipitation','rain-3h','rain-6h','rain-12h','rain-24h','total-precip','total-solid-precip','totals','observed']},
+ {label:'Niederschlag & Schnee',ids:['snowdepth','snowlimit','precipitation','rain-3h','rain-6h','rain-12h','rain-24h','total-precip','total-solid-precip','totals','observed']},
  {label:'Wind & Böen',ids:['wind','gust','upper-wind']},
  {label:'Wolken & Wetter',ids:['cloud','sigwx']},
  {label:'Ensemble & Wahrscheinlichkeiten',ids:['ensemble-pressure','ensemble-geopotential','temperature-anomaly','ensemble-rain-24h','ensemble-wind','ensemble-upper-wind','gust-probability']}
