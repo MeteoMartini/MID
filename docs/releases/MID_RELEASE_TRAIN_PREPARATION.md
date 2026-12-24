@@ -1,3 +1,7 @@
+## .666 – Recovery nach verlorenen Stylesheet-Belegen im Favoritentest
+
+Installer `51540096024/1` für Main `44a779e28f163aeecdc3f933c6b8705ec745c90e` scheiterte nach zehn bestandenen Signaturprüfungen an genau einem Core-Regressionstest. #1344 ist ausschließlich an diesen Vorfall gebunden (`cssCheckpoint666`, zwölf Pfade). Belege und Grenzen: `docs/evidence/MID_CSS_CHECKPOINT_666_2026_12_24.md`. Persönliche native Freigabe sowie frische Source-, A/B-, Signer-, Consumer-, Worker-, Pages-, Stable- und Kataloggates bleiben verbindlich.
+
 ## .663 – Recovery nach Statuswechsel während der Prüfjobs
 
 Installer `51432842116/1` für Main `9ede7c75db14485899e09359d9807bc83b1724df` stoppte in fünf Prüfjobs vor jeder Regression. #1332 ist ausschließlich an diesen Vorfall gebunden (`runStatus663`, zehn Pfade). Belege und Grenzen: `docs/evidence/MID_INSTALLER_RUN_STATUS_663_2026_12_23.md`. Persönliche native Freigabe sowie frische Source-, A/B-, Signer-, Consumer-, Worker-, Pages-, Stable- und Kataloggates bleiben verbindlich.

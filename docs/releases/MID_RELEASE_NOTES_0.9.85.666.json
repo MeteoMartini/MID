@@ -14,9 +14,11 @@
     "Builder und Veröffentlichungsprüfung nutzen eine gemeinsame Dateiliste. Bei Speichermangel entfallen die neuen Karten zuerst.",
     "Prüflauf mit DWD-Originaldateien 51531495232 bestanden.",
     "Wirkt in MID-Data erst nach einem neuen Wissenschafts-Pin mit Zulassung. Geschätzt rund 59 MB mehr Daten je Lauf; alle neuen Bodenkarten sind auf 7 Minuten begrenzt.",
-    "Grenzen: Gletscher führt das Modell mit festen 40 m. Keine Neuschneesumme, keine Lawinen- oder amtliche Warnaussage. Safari und echte Geräte nicht geprüft."
+    "Grenzen: Gletscher führt das Modell mit festen 40 m. Keine Neuschneesumme, keine Lawinen- oder amtliche Warnaussage. Safari und echte Geräte nicht geprüft.",
+    "Gegenrelease #1344: Installer 51540096024 baute und signierte erfolgreich, ein einziger Browsertest verlor Stylesheet-Belege beim Neuladen. Die Sicherung ist jetzt lückenlos; die Anforderungen an die Belege sind unverändert."
   ],
   "sourceOfTruth": [
-    "Promovierte v0.9.85.665: Main = mid-stable = Tag 1022008a19ea9e1516514a88d65f201a7bb6ed82."
+    "Promovierte v0.9.85.665: Main = mid-stable = Tag 1022008a19ea9e1516514a88d65f201a7bb6ed82.",
+    "Recovery-Basis: Main 44a779e28f163aeecdc3f933c6b8705ec745c90e (Merge #1339, nie ausgeliefert); Stable bleibt bis zur Promotion v0.9.85.665."
   ]
 }
