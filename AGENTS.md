@@ -114,6 +114,15 @@ These rules are binding for repository changes.
 
 - Visible meteorological values must follow `MID_PARAMETER_DISPLAY_PRECISION_CONTRACT.md` and the shared `weatherValueFormat.ts` renderer. Do not infer precision from floating point data or round canonical values. Extend the parameter matrix before adding a new display; SYNOP coding and MID presentation are explicitly distinguished.
 
+## Arbeitsprinzipien für Codeänderungen
+Gilt für alle Agenten. Fach-, Sicherheits-, Test- und Release-Verträge haben Vorrang; kein Prinzip erlaubt, Pflichtprüfungen oder Regressionen wegzulassen.
+- **Erst denken:** Annahmen und Zielkonflikte offenlegen. Unklarheiten zuerst in Code und Verträgen klären; bleibt eine Produktentscheidung offen, den Nutzer fragen statt still zu wählen.
+- **Einfach bleiben:** Die kleinste Lösung, die den Auftrag erfüllt. Keine ungefragten Funktionen, Optionen oder Abstraktionen für einen einzigen Verwendungsfall.
+- **Gezielt ändern:** Jede geänderte Zeile dient dem Auftrag. Vorhandenen Stil beibehalten, Angrenzendes nicht nebenbei umbauen. Durch die eigene Änderung Verwaistes entfernen, anderen toten Code nur melden.
+- **Am Ziel messen:** Vor Beginn ein prüfbares Erfolgskriterium festlegen, bei Fehlern möglichst einen Test, der sie zuerst nachstellt. Erst nach bestandener Prüfung als erledigt melden.
+
+Angelehnt an https://github.com/multica-ai/andrej-karpathy-skills.
+
 ---
 ## Erweiterte MID-Projektanweisungen (redaktionell aktualisiert am 15.10.2026)
 
