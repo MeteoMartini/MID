@@ -40,9 +40,31 @@ describe('hyperlocal field-specific forecast retention (#1045)',()=>{
  it('preserves identity with no valid observed evidence',()=>{
   const input=[hour()];expect(applyHyperlocalForecastHours(input,{active:true,observed:{pressure:false},pressure:1020},now)).toBe(input);
  });
- it('does not extend the gust-only correction beyond the existing horizon',()=>{
-  const base=hour({epoch:now+120*60000,time:new Date(now+120*60000).toISOString()});
-  expect(applyHyperlocalForecastHours([base],anchor('gust',13),now,[hour()])[0]).toBe(base);
+ // Contract change #1045: DWD verification replaced the 90-180 min linear horizons by one decay to 12 h.
+ const later=(minutes:number,overrides:Partial<Hour>={})=>hour({epoch:now+minutes*60000,time:new Date(now+minutes*60000).toISOString(),...overrides});
+ it('ends every state correction at twelve hours',()=>{
+  const base=later(720);
+  for(const [key,value] of singleFields)expect(applyHyperlocalForecastHours([base],anchor(key,value),now,[hour()])[0]).toBe(base);
+ });
+ it.each([['humidity',70,60],['dewPoint',9,7],['pressure',1015,1010],['gust',13,9],['wind',9,5]] as const)('fades %s steadily towards the model',(key,value,model)=>{
+  const share=(minutes:number)=>(Number(applyHyperlocalForecastHours([later(minutes)],anchor(key,value),now,[hour()])[0][key])-model)/(value-model);
+  const shares=[0,60,120,240,480,700].map(share);
+  expect(shares[0]).toBeCloseTo(1);
+  expect(shares[2]).toBeGreaterThan(.5);
+  expect(shares[3]).toBeCloseTo(.335,2);
+  for(let index=1;index<shares.length;index++)expect(shares[index]).toBeLessThan(shares[index-1]);
+  expect(shares[5]).toBeGreaterThanOrEqual(0);
+ });
+ it('keeps cloud, low cloud and visibility on their short horizon',()=>{
+  const base=later(120);
+  for(const [key,value] of [['cloud',90],['lowCloud',70],['visibility',2000]] as const)expect(applyHyperlocalForecastHours([base],anchor(key,value),now,[hour()])[0]).toBe(base);
+ });
+ it('never raises the dew point above the temperature',()=>{
+  expect(applyHyperlocalForecastHours([later(60,{temperature:8,dewPoint:7.5})],anchor('dewPoint',11),now,[hour()])[0].dewPoint).toBe(8);
+ });
+ it('keeps a missing dew point missing',()=>{
+  const base=hour({dewPoint:null as unknown as number});
+  expect(applyHyperlocalForecastHours([base],anchor('humidity',70),now)[0].dewPoint).toBeNull();
  });
 });
 

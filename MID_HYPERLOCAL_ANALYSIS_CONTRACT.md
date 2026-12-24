@@ -13,6 +13,8 @@ Dynamische Felder besitzen harte Ausschlussgrenzen. Insbesondere darf 2-m-Temper
 ## 3. Keine Mindestkorrektur ohne Evidenz
 Die modellgestützte Restfeldanalyse darf keinen festen Mindestanteil einer Stationsabweichung übernehmen. Die Korrekturstärke muss gegen null gehen, wenn Beobachtungsgewicht, Aktualität oder räumliche Repräsentativität schwach sind.
 
+Umgekehrt darf eine frische, nahe und vergleichbare Messung nicht wirkungslos bleiben (#1045): Für Temperatur, Feuchte und Taupunkt ist die Evidenzskala an DWD-Stationen kalibriert (`THERMAL_RESPONSE_SCALE`); in stabilen Nächten gilt weiter die vorsichtigere Skala, aber kein zusätzliches Stationsgewicht nach Nähe oder Standort (ausgemustert, siehe `docs/meteorology/MID_STATION_TOOL_REVIEW_2026_12_24.md`). Temperatur und Feuchte einer Station mit mehr als 400 m Höhenunterschied werden nicht übertragen; gibt es keine vergleichbare Station, bleibt das Feld ohne Stationswert und das Modell gilt. Der direkte Messkonsens (Abschnitt 11) vergleicht Messwerte auf Zielhöhe (6,5 K/km). Nachweis: `docs/meteorology/MID_STATION_THERMAL_EVIDENCE_2026_12_24.md`; Schutz: `tests/unit/hyperlocal-thermal-evidence.test.ts`.
+
 ## 4. Hochaufgelöster Modellhintergrund
 Die lokale Restfeldanalyse verwendet, soweit verfügbar, das für das Land geeignete hochaufgelöste Regionalmodell (z. B. ICON-D2, HARMONIE-AROME, AROME, ICON-CH1, Nordic PP, HRRR) und erst danach Best Match als Rückfall. Ein bloßer Verfügbarkeitsnachweis eines Modells darf nicht als numerischer Punktwert ausgegeben werden.
 
@@ -35,6 +37,8 @@ Der Required-Test `scripts/test-hyperlocal-parameter-relevance-09510.mjs` schüt
 
 ## 10. Operative Prognosewirkung und Konsistenz aus einem Guss
 Eine fachlich verwendbare hyperlokale Beobachtung ist nicht auf die Karte „Aktuelles Wetter“ beschränkt. Soweit der jeweilige Parameter und sein zeitlicher Gültigkeitshorizont eine Extrapolation erlauben, wird die Korrektur zentral in die operative Forecast-Zeitreihe übernommen und wirkt dadurch in 90-Minuten-Ansicht, Kurzfristprognose, Stunden-/Tagesgrafiken, Hazards, Widgets, Events und Aktivitäten konsistent mit.
+
+Taupunkt, Feuchte, Druck, Wind, Böen und Windrichtung klingen mit einer gemeinsamen, an DWD-Messungen kalibrierten Funktion ab (Zeitkonstante 240 min, Ende stetig nach 12 h; `docs/meteorology/MID_CORRECTION_DECAY_2026_12_24.md`). Die Temperatur folgt Abschnitt 13. Bewölkung, Sicht und Niederschlag behalten ihre kurzen Horizonte. Ein korrigierter Taupunkt darf die Temperatur nicht übersteigen.
 
 Hierfür gilt zusätzlich verbindlich `MID_FORECAST_CONSISTENCY_CONTRACT.md`. Sichtbare Module dürfen Stationsanker, Radar-/Nowcast- oder andere hyperlokale Korrekturen nicht eigenständig erneut anwenden oder rohe 15-Minuten-/Stundenwerte an der kanonischen Endstufe vorbei anzeigen.
 
