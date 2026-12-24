@@ -39,7 +39,12 @@ export function mapBrowserCases(shard=''){
  * Never run four mobile MapLibre contexts in a single process. Every case remains mandatory. */
 export function mapBrowserCaseConcurrency(width){
  if(!Number.isInteger(width)||width<=0)throw new RangeError('Invalid map browser width: '+width);
- return width>=1024?1:2;
+ // Source51622328445/1: 3/3 reached the unchanged 780 s cap on a slow runner while its last case
+ // was still running; seven cases had passed. The two 1024 px cases now share one browser like the
+ // 844 px pair. Local 2-core check: 98.8 instead of 131.5 s.
+ // 24 Dec 2026: 3/3 reached the cap in 3 of 15 source runs, 1/3 and 2/3 never. Only 3/3 has two
+ // 1440 px cases; they share one browser now (265 instead of 303 s in the same local check).
+ return 2;
 }
 export function mapBrowserWidths(shard=''){return [...new Set(mapBrowserCases(shard).map(row=>row.width))]}
 
@@ -56,6 +61,13 @@ export function mapBrowserRunPlan(shard=''){
 export function mapBrowserMemoryProbe(shard=''){
  mapBrowserCases(shard); // reject unknown groups before selecting any work
  return shard===''||shard==='1/3';
+}
+
+/** Checks without a viewport/theme case: mandatory once per complete plan, on the group with the
+ * most headroom. They ran on all three before (about 28 s each, local). */
+export function mapBrowserSingleChecks(shard=''){
+ mapBrowserCases(shard); // reject unknown groups before selecting any work
+ return shard===''||shard==='2/3';
 }
 
 /** Surroundings uses the next design at every assigned mobile/tablet width. */

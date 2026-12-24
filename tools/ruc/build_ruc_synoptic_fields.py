@@ -17,6 +17,7 @@ from grib_bitmap import decode_bitmap_values
 from ruc_map_candidate import checked_object,compact,utc_time
 from build_synoptic_fields import write_fields
 from augment_compressed_synoptic import within
+from precipitation_sleet import sleet_cells
 from admit_ruc_map_candidate import verify_snapshot,sha,SnapshotIntegrityError
 
 # WMO GRIB2 discipline/category/number, native first surface, declared units.
@@ -94,7 +95,7 @@ def decode(path,run,hour,component):
     first,second=sig[5],sig[6]
     # Real DWD WW is surface (code1), with inapplicable scale/value missing.
     # Do not extend this exception to pressure levels or numeric surface data.
-    expected=(100,level*100) if level is not None else (101,0) if field=='pmsl' else (1,None) if field=='ww' else (1,0)
+    expected=(103,2) if param=='T_2M' else (100,level*100) if level is not None else (101,0) if field=='pmsl' else (1,None) if field=='ww' else (1,0)
     if first!=expected or second!=(255,None) or codes_get(gid,'stepType')!='instant':raise ValueError(f'RUC {param}/{level}: level/processing mismatch {first}/{second}')
     validate_time_window(run,valid,codes_get(gid,'startStep'),codes_get(gid,'endStep'),int(codes_get_long(gid,'stepUnits')),'instant')
     if valid!=run+timedelta(hours=hour) or str(codes_get(gid,'units')) not in units:raise ValueError(f'RUC {param}/{level}: valid time/unit mismatch {valid}/{codes_get(gid,"units")}')
@@ -108,6 +109,48 @@ def decode(path,run,hour,component):
  if len(found)!=1:raise ValueError('RUC source must contain exactly one requested GRIB')
  return found[0]
 
+# Sums since model start; the phase split belongs to the same run and native grid as WW.
+PHASE_SUMS=(('RAIN_GSP',(0,1,77)),('SNOW_GSP',(0,1,56)),('GRAU_GSP',(0,1,75)))
+
+def decode_sum(path,run,hour,identity):
+ found=[]
+ with open_grib_stream(path) as stream:
+  while (gid:=codes_grib_new_from_file(stream)) is not None:
+   try:
+    valid,sig=inspect_grib_header(gid,run)
+    if tuple(int(codes_get_long(gid,k)) for k in ('discipline','parameterCategory','parameterNumber'))!=identity or sig[-2]!='unstructured_grid':raise ValueError('RUC phase sum: parameter/native grid mismatch')
+    # ecCodes names number 77 a rate even though the message is an accumulation (RAIN+SNOW+GRAU+HAIL = TOT_PREC).
+    units=('kg m**-2','kg m-2','mm',*(('kg m**-2 s**-1',) if identity[2]==77 else ()))
+    if valid!=run+timedelta(hours=hour) or str(codes_get(gid,'units')) not in units or codes_get(gid,'stepType')!='accum':raise ValueError('RUC phase sum: valid time/unit/processing mismatch')
+    validate_time_window(run,valid,codes_get(gid,'startStep'),codes_get(gid,'endStep'),int(codes_get_long(gid,'stepUnits')),'accum')
+    values=decode_bitmap_values(gid).astype(np.float64);finite=values[np.isfinite(values)]
+    if not finite.size or np.any(finite<-.01) or np.any(finite>6500):raise ValueError('RUC phase sum outside physical bounds')
+    found.append(values)
+   finally:codes_release(gid)
+ if len(found)!=1:raise ValueError('RUC source must contain exactly one requested GRIB')
+ return found[0]
+
+def rain_snow_mixture(s,stamp,staging,run,hours,point_count,weather):
+ """Native cells per hour, or nothing: the mixture never blocks the established composite."""
+ try:
+  files={}
+  # The core of this run has already staged the 2 m temperature.
+  temperature=('T_2M',None,'t',(0,0,0),('K',));core=staging/re.sub(r'[^0-9A-Za-z_-]','',stamp)/'deterministic'/'T_2M'
+  for param in (*(name for name,_ in PHASE_SUMS),'T_2M'):
+   root=source_url((param,None),stamp);folder=core if param=='T_2M' and core.is_dir() else staging/'ruc-synoptic'/param
+   files[param]={forecast_lead_minutes(rel):folder/rel for rel in stage_tree(s,root,folder,hours,f'RUC mixture {param}',mode='hourly')}
+   if set(files[param])!={60*h for h in range(hours+1)}:raise ValueError(f'{param}: incomplete hourly inventory')
+  result={};previous=[np.zeros(point_count)]*len(PHASE_SUMS) # sums start at the initialization
+  for hour in range(1,hours+1):
+   sums=[decode_sum(files[param][60*hour],run,hour,identity) for param,identity in PHASE_SUMS]
+   if any(v.size!=point_count for v in sums):raise ValueError('RUC phase sum grid dimension drift')
+   if hour in weather:
+    mask=np.zeros(point_count,bool);mask[sleet_cells(weather[hour],*(b-a for a,b in zip(previous,sums)),decode(files['T_2M'][60*hour],run,hour,temperature)-273.15,1)]=True;result[hour]=mask
+   previous=sums
+  return result
+ except (requests.RequestException,ValueError,RuntimeError,OSError) as error:
+  print(f'::notice::RUC rain/snow mixture unavailable: {error}',flush=True);return {}
+
 def build(source,staging,output,hours=27,plan=None):
  source=Path(source).resolve(strict=True);output=Path(output).resolve();staging=Path(staging).resolve()
  if output.exists() or output.is_relative_to(source) or source.is_relative_to(output):raise ValueError('new disjoint RUC sidecar required')
@@ -118,7 +161,7 @@ def build(source,staging,output,hours=27,plan=None):
  rows=np.arange(ny,dtype=np.intp);cols=np.arange(nx,dtype=np.intp)
  lookup=np.frombuffer(lookup_raw,dtype='<u4').reshape(ny,nx)[np.ix_(rows,cols)];known=lookup!=0xffffffff
  if rows.size<10 or cols.size<10 or np.any(lookup[known]>=meta['pointCount']) or not 0<g['maxNearestKm']<=5:raise ValueError('RUC lookup geometry invalid')
- fields={};origins=[];s=session();stamp=meta['run'];n=hours+1
+ fields={};weather={};origins=[];s=session();stamp=meta['run'];n=hours+1
  components,derived=plan or source_plan(stamp,hours)
  for component in components:
   param,level,field,_,_=component
@@ -136,6 +179,7 @@ def build(source,staging,output,hours=27,plan=None):
    if lead is None or lead%60 or not 0<=lead//60<=hours or lead in seen:raise ValueError('RUC composite hourly inventory invalid')
    seen.add(lead);hour=lead//60;native=decode(path,run,hour,component)
    if native.size!=meta['pointCount']:raise ValueError('RUC grid dimension drift')
+   if field=='ww':weather[hour]=native
    values=np.full(lookup.shape,np.nan);values[known]=native[lookup[known]]
    if np.isfinite(values).mean()<.4:raise ValueError('RUC insufficient displayed coverage')
    fields[(hour,field,level)]=values
@@ -144,6 +188,7 @@ def build(source,staging,output,hours=27,plan=None):
   if seen!=expected and not(field=='ww' and seen==expected-{0}):raise ValueError('RUC composite incomplete hourly axis')
  for level in derived:
   for h in range(n):fields[(h,'relhum',level)]=relative_humidity_from_specific(fields[(h,'q',level)],fields[(h,'t',level)],level)
+ mixture=rain_snow_mixture(s,stamp,staging,run,hours,meta['pointCount'],weather)
  output.mkdir(parents=True)
  try:
   frames=write_fields(output,'icon-d2-ruc',run,2.2,fields,ys[rows].round(6),xs[cols].round(6),range(n),gzip_level=1)
@@ -156,6 +201,8 @@ def build(source,staging,output,hours=27,plan=None):
     data['cloudWeather']={'cloudUnit':'%','weatherUnit':'WMO 4677','cloudScale':.1,
      'cloud':[int(round(v*10)) if np.isfinite(v) else None for v in fields[(h,'clct',None)].ravel()],
      'weather':[int(v) if np.isfinite(v) else None for v in fields[(h,'ww',None)].ravel()]}
+    if h in mixture:
+     cells=np.zeros(lookup.shape,bool);cells[known]=mixture[h][lookup[known]];data['cloudWeather']['sleet']=np.flatnonzero(cells).tolist()
    raw=compact(data)
    if len(raw)>12_000_000:raise ValueError('RUC composite decode budget')
    wire=gzip.compress(raw,compresslevel=1,mtime=0);p.write_bytes(wire);ref.update(bytes=len(wire),decodedBytes=len(raw),sha256=sha(wire),cloudWeather=has_weather)

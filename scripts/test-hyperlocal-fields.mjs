@@ -16,7 +16,7 @@ for(const token of [
   'visibility:field(\'visibility\',18000)',
   "current:['temperature_2m','relative_humidity_2m','dew_point_2m','pressure_msl','wind_speed_10m','wind_direction_10m','wind_gusts_10m','visibility','cloud_cover','is_day'].join(',')",
   "visibility=residualField(ranked,backgrounds,target,'visibility','visibility'",
-  "cloudCover=residualField(ranked,backgrounds,target,'cloudCover','cloudCover'",
+  "cloudCover=stationCloudField(ranked.filter(authoritative),target",
   "precipitation=directStationField(ranked.filter(authoritative),'precipitation'",
   'visibility:metarVisibilityMeters(r)',
   'cloudCover:metarCloudCover(r)',

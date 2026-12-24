@@ -28,9 +28,15 @@ GRIDS={
 _grids={}
 LOCK=threading.Lock() # ecCodes contexts are shared between download threads.
 
+_connections=threading.local()
+def _session():
+    """One kept-alive connection per download thread; a new TLS handshake per small file costs more than its data."""
+    if not hasattr(_connections,'session'):_connections.session=requests.Session()
+    return _connections.session
+
 def _get(url,timeout):
     for attempt in range(2):
-        try:response=requests.get(url,timeout=timeout);break
+        try:response=_session().get(url,timeout=timeout);break
         except (requests.ConnectionError,requests.Timeout):
             if attempt:raise
             time.sleep(2)
