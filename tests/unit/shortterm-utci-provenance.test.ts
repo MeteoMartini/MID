@@ -5,6 +5,7 @@ import {
  type ShortTermForecastPoint
 } from '../../src/ShortTermForecast';
 import {shortTermProfileHourlyPoints} from '../../src/ForecastCockpit';
+import {applyForecastFusionHours} from '../../src/forecastFusion';
 import {utciFromOutdoorState} from '../../src/utci';
 import type {Hour,Minute15} from '../../src/weather';
 
@@ -113,6 +114,20 @@ describe('ShortTerm UVI support and source boundaries',()=>{
    {input:[hour(0)],time:now+H/2},{input:[hour(1)],time:now+H/2}];
   for(const sample of cases){const result=at(build(sample.input,sample.time),sample.time);
    expect(result.uvIndex).toBeNaN();expect(result.apparentKind).not.toBe('utci');expect(result.apparent).toBeNaN();}
+ });
+ it('keeps UTCI in the running hour when only the weather bundle changes its model',()=>{
+  // Live finding on v0.9.85.670: fusion replaces weather fields and weatherSourceId, but never the UV index.
+  const start=Math.ceil(Date.now()/H)*H+H,raw=[0,1,2].map(index=>hour(0,{time:new Date(start+index*H).toISOString(),epoch:start+index*H,uvIndex:2+index,uvSourceId:'best_match',sunriseEpoch:start-3*H,sunsetEpoch:start+6*H}));
+  const day={date:raw[0].time.slice(0,10),code:1,max:27,min:14,sunshineDuration:36000,precipitation:0,probability:0,wind:10,gust:14,direction:180,uvMax:5};
+  const fusion={active:true,days:[],sources:[],hours:[],weatherHours:[{time:raw[0].time,epoch:start,precipitation:0,rain:0,showers:0,snowfall:0,probability:5,code:1,cloud:35,lowCloud:10,sourceId:'icon_d2',sourceLabel:'DWD ICON-D2',sourceFamily:'dwd',sourceRole:'rapid-update'}],mosmix:{available:false,applied:false}};
+  const fused=applyForecastFusionHours(raw,[day] as never,[day] as never,fusion as never);
+  expect(fused[0].weatherSourceId).toBe('icon_d2');expect(fused[1].weatherSourceId).toBe('best_match');
+  const result=at(build(fused,start+H/2),start+H/2);
+  expect(result.uvIndex).toBe(2.5);expect(result.apparentKind).toBe('utci');
+ });
+ it('still refuses to interpolate between two different UV sources',()=>{
+  const between=at(build([hour(0,{uvSourceId:'best_match'}),hour(1,{uvSourceId:'other_uv'})],now+H/2),now+H/2);
+  expect(between.uvIndex).toBeNaN();expect(between.apparentKind).not.toBe('utci');
  });
  it('does not interpolate UVI across different source identifiers',()=>{
   const input=[hour(0),hour(1,{weatherSourceId:'different_model'})];
