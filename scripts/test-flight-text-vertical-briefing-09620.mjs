@@ -16,6 +16,6 @@ for(const kind of ['cloud','icing','turbulence','convection','wind'])assert.ok(k
 const icing=vertical.find(row=>row.kind==='icing');assert.ok(icing&&icing.baseFl<icing.topFl,'Vereisung muss als vertikale Schicht ausgewiesen werden.');
 const timing=briefing.hazardTransitionWindow(data,icing);assert.equal(timing.fromRouteStart,true);assert.equal(timing.toRouteEnd,false);assert.equal(timing.exitFrom,'2026-08-20T11:00:00.000Z');assert.equal(timing.exitTo,'2026-08-20T11:30:00.000Z');
 assert.match(briefing.runWhere(data,icing),/Raum|Rhein|km|Korridor/);const verticalDetail=briefing.verticalHazardDetail(icing,40);assert.match(verticalDetail,/\d+ ft MSL–\d+ ft MSL.*40-km-Korridor/);assert.match(verticalDetail,/3500 ft MSL–10000 ft MSL/,'Geometrische Profilgrenzen müssen durchgehend als ft MSL beschriftet sein.');
-for(const token of ['2–8 Orte','Analysekorridor','Start ·','Landung ·','Eintritt','Austritt','VERTIKALPROFIL · TEXTBRIEFING','größere Städte/Gebiete','frühere Cross-Section-Grafik bleibt'])assert.ok(panel.includes(token),`Textbriefing-Vertrag fehlt: ${token}`);
+for(const token of ['2–8 Orte','Analysekorridor','Start ·','Landung ·','Eintritt','Austritt','title="Vertikalprofil"','größere Städte/Gebiete'])assert.ok(panel.includes(token),`Textbriefing-Vertrag fehlt: ${token}`);
 assert.ok(!panel.includes('<svg'),'Die alte grafische Cross Section darf nicht zurückkehren.');
 console.log(`MID v${pkg.version}: mehrpunktfähiges textuelles Korridor-/Vertikalbriefing mit räumlicher Unschärfe und Eintritts-/Austrittsfenstern geprüft.`);

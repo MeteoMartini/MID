@@ -151,26 +151,10 @@ html[data-mid-design='next'] .dwd-precip-type-radar__original-canvas{
 }
 
 /* Breite Diagramme bleiben innerhalb ihrer eigenen Scroll-/Skalierfläche. */
-html[data-mid-design='next'] .meteogram-card,
-html[data-mid-design='next'] .meteogram-content,
-html[data-mid-design='next'] .meteogram-export-stage,
-html[data-mid-design='next'] .meteogram-block,
-html[data-mid-design='next'] .meteogram-chart-wrap,
-html[data-mid-design='next'] .meteogram-scroll,
-html[data-mid-design='next'] .short-term-forecast,
-html[data-mid-design='next'] .short-term-matrix,
-html[data-mid-design='next'] .short-term-strip,
-html[data-mid-design='next'] .forecast-cockpit,
-html[data-mid-design='next'] .forecast-cockpit-content,
-html[data-mid-design='next'] .forecast-inline-detail,
-html[data-mid-design='next'] .weather-profile,
-html[data-mid-design='next'] .weather-profile-card,
-html[data-mid-design='next'] .weather-profile-chart{
+html[data-mid-design='next'] .short-term-forecast,html[data-mid-design='next'] .short-term-matrix,html[data-mid-design='next'] .short-term-strip,html[data-mid-design='next'] .forecast-cockpit,html[data-mid-design='next'] .forecast-cockpit-content,html[data-mid-design='next'] .forecast-inline-detail,html[data-mid-design='next'] .weather-profile,html[data-mid-design='next'] .weather-profile-card,html[data-mid-design='next'] .weather-profile-chart{
  min-width:0!important;
  max-width:100%!important;
 }
-html[data-mid-design='next'] .meteogram-scroll,
-html[data-mid-design='next'] .meteogram-chart-wrap,
 html[data-mid-design='next'] .short-term-strip{
  width:100%!important;
  overflow-x:auto!important;
@@ -293,13 +277,10 @@ html[data-mid-design='next'] .short-term-strip{
   padding:11px!important;
  }
 
- html[data-mid-design='next'] .short-term-forecast,
- html[data-mid-design='next'] .forecast-cockpit,
- html[data-mid-design='next'] .meteogram-card{
+ html[data-mid-design='next'] .short-term-forecast,html[data-mid-design='next'] .forecast-cockpit{
   overflow:hidden!important;
  }
- html[data-mid-design='next'] .short-term-strip,
- html[data-mid-design='next'] .meteogram-scroll{
+ html[data-mid-design='next'] .short-term-strip{
   scroll-padding-inline:10px!important;
  }
 }

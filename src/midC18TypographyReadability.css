@@ -22,7 +22,6 @@ html[data-mid-design='next'] :is(
  .warning-event-tab-head small,
  .warning-event-main small,
  .warning-event-origin,
- .meteogram-block>header small,
  .composite-presets>span,
  .cockpit-brief small,
  .cockpit-model-run-row small
@@ -36,7 +35,6 @@ html[data-mid-design='next'] :is(
  .mid-data-status b,
  .mid-insight footer,
  .current-compact-source,
- .meteogram-source-disclosure,
  .cockpit-footer-info,
  .forecast-source-diagnostics>summary
 ){
@@ -47,8 +45,7 @@ html[data-mid-design='next'] :is(
 
 html[data-mid-design='next'] :is(
  .mid-insight p,
- .precip-now-info,
- .meteogram-source-disclosure p
+ .precip-now-info
 ){
  font-size:var(--mid18-text-body)!important;
  line-height:1.42!important;
@@ -58,7 +55,6 @@ html[data-mid-design='next'] :is(
 html[data-mid-design='next'] :is(
  .forecast-entry-head strong,
  .warnings-hybrid-head strong,
- .meteogram-block>header strong,
  .warning-event-tab-head strong
 ){
  font-size:var(--mid18-text-subhead)!important;
@@ -79,7 +75,6 @@ html[data-mid-design='next'] :is(
  .warnings-extreme-entry,
  .dashboard-bottom-tabs button span,
  .module-inline-segmented button,
- .meteogram-option,
  .detail-resolution-switch button
 ){
  font-size:var(--mid18-text-control)!important;
@@ -88,7 +83,6 @@ html[data-mid-design='next'] :is(
 }
 
 html[data-mid-design='next'] :is(
- .meteogram-controls select,
  .composite-advanced select
 ){
  font-size:.75rem!important;
@@ -171,7 +165,6 @@ html[data-mid-design='next'] :is(
 /* iOS focus: avoid Safari auto-zoom on the main responsive selectors. */
 @media(max-width:850px) and (pointer:coarse){
  html[data-mid-design='next'] :is(
- .meteogram-controls select,
  .composite-advanced select
 ){
   font-size:max(16px,1rem)!important;

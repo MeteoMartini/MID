@@ -4,42 +4,6 @@
 
 /* Meteogramm: Instrumente dominieren, Metadaten bleiben nachgeordnet.
    Dichte Diagramme dürfen ausschließlich innerhalb ihrer eigenen Fläche scrollen. */
-html[data-mid-design='next'] .meteogram-card.open{
- max-width:100%!important;
- min-width:0!important;
- overflow:hidden!important;
-}
-html[data-mid-design='next'] .meteogram-content,
-html[data-mid-design='next'] .meteogram-block,
-html[data-mid-design='next'] .meteogram-chart-wrap{
- min-width:0!important;
- max-width:100%!important;
-}
-html[data-mid-design='next'] .meteogram-controls{
- display:flex!important;
- flex-wrap:wrap!important;
- align-items:end!important;
- gap:8px!important;
-}
-html[data-mid-design='next'] .meteogram-controls>*{
- min-width:0!important;
-}
-html[data-mid-design='next'] .meteogram-scroll{
- width:100%!important;
- max-width:100%!important;
- overflow-x:auto!important;
- overflow-y:hidden!important;
- overscroll-behavior-x:contain!important;
- -webkit-overflow-scrolling:touch;
- touch-action:pan-x pan-y;
- scrollbar-gutter:stable both-edges;
-}
-html[data-mid-design='next'] .meteogram-source-disclosure :is(p,small,span){
- white-space:normal!important;
- overflow:visible!important;
- text-overflow:clip!important;
- overflow-wrap:anywhere!important;
-}
 
 /* Warnungen: amtlicher Status zuerst, Ereignisspur und ergänzende Hinweise danach.
    Lange Texte und Herkunftsangaben dürfen nie in Ellipsen verschwinden. */
@@ -162,7 +126,7 @@ html[data-mid-design='next'] .dashboard-section-nav-list.progressive details>sec
 }
 
 @media(max-width:850px){
- html[data-mid-design='next'] .meteogram-card.open,html[data-mid-design='next'] .warnings-responsive-shell{
+ html[data-mid-design='next'] .warnings-responsive-shell{
   scroll-margin-bottom:calc(86px + var(--mid-safe-bottom))!important;
  }
  html[data-mid-design='next'] .warnings-hybrid-head{
@@ -185,13 +149,6 @@ html[data-mid-design='next'] .dashboard-section-nav-list.progressive details>sec
 }
 
 @media(max-width:390px){
- html[data-mid-design='next'] .meteogram-controls{
-  align-items:stretch!important;
- }
- html[data-mid-design='next'] .meteogram-controls>*{
-  flex:1 1 100%!important;
-  max-width:100%!important;
- }
  html[data-mid-design='next'] .modern-more-drawer{
   width:calc(100dvw - 12px)!important;
   max-width:calc(100dvw - 12px)!important;
@@ -199,7 +156,7 @@ html[data-mid-design='next'] .dashboard-section-nav-list.progressive details>sec
 }
 
 @media(prefers-reduced-motion:reduce){
- html[data-mid-design='next'] :is(.meteogram-scroll,.warning-event-track){
+ html[data-mid-design='next'] :is(.warning-event-track){
   scroll-behavior:auto!important;
  }
 }

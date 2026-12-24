@@ -26,7 +26,6 @@ for(const token of [
 ])assert.ok(styles.includes(token),`C7-Redesign-Regel fehlt: ${token}`);
 for(const token of [
  ".forecast-cockpit.modern-workspace",
- ".meteogram-card.open",
  ".radarmap",
  ".warnings-responsive-shell",
  "@media(max-width:620px)"

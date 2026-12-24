@@ -11,7 +11,6 @@ html[data-mid-design='next']{
 html[data-mid-design='next'] :is(
  .current-compact-source,
  .forecast-source-diagnostics,
- .meteogram-source-disclosure,
  .cockpit-footer-info
 ){
  color:var(--muted)!important;
@@ -30,14 +29,6 @@ html[data-mid-design='next'] .forecast-source-diagnostics>summary{
 }
 html[data-mid-design='next'] .forecast-source-diagnostics:not([open]) .mid-data-status:not(.limited):not(.pending){
  opacity:.72;
-}
-html[data-mid-design='next'] .meteogram-source-disclosure{
- color:var(--muted)!important;
- background:color-mix(in srgb,var(--mid-surface-raised) 34%,transparent)!important;
-}
-html[data-mid-design='next'] .meteogram-source-disclosure>summary{
- min-height:34px!important;
- padding:6px 9px!important;
 }
 html[data-mid-design='next'] .composite-data-state{
  min-height:24px!important;
@@ -82,9 +73,6 @@ html[data-mid-design='next'] .composite-advanced{
 html[data-mid-design='next'] .composite-advanced>summary{
  color:var(--muted)!important;
 }
-html[data-mid-design='next'] .meteogram-block:not(:first-of-type){
- background:color-mix(in srgb,var(--mid-surface-base) 97%,var(--mid-surface-raised) 3%)!important;
-}
 
 /* Smartphone: the last content of every workspace must clear the floating bar. */
 @media(max-width:850px) and (orientation:portrait){
@@ -98,7 +86,6 @@ html[data-mid-design='next'] .meteogram-block:not(:first-of-type){
  html[data-mid-design='next'] .app.navigation-bottom-tabs :is(
  .hero.current-compact,
  .forecast-cockpit.modern-workspace,
- .meteogram-card.open,
  .composite-card,
  .warnings-responsive-shell
 ){

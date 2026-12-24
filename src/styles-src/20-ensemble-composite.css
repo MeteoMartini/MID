@@ -15,9 +15,6 @@
 .mid-model-contour.foreground.isoheights:not(.major){stroke-dasharray:9 5}.mid-model-contour.foreground.isoheights.major{stroke-dasharray:18 7}
 
 /* MID v0.8.26.5 – transparente Flugwetter-Datenherkunft */
-.meteogram-source-disclosure{margin:0 0 10px;padding:8px 10px;border:1px solid var(--border);border-radius:12px;background:color-mix(in srgb,var(--s2) 84%,var(--surface));color:var(--muted);font-size:9px;line-height:1.4}
-.meteogram-source-disclosure summary{cursor:pointer;color:var(--text);font-weight:800;list-style-position:inside}
-.meteogram-source-disclosure p{margin:6px 0 0}
 
 /* MID v0.8.26.13 · Ensemble-Optik aus v0.8.25.4, technisch auf Recharts 3 */
 .ensemble-responsive-chart{position:relative;display:block;width:100%;height:100%;min-width:0;min-height:180px;overflow:visible}
@@ -73,7 +70,6 @@
 .ensemble-responsive-chart,.ensemble-scenarios,.short-term-forecast{contain:layout style}
 @media(max-width:850px),(pointer:coarse){
  .top{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
- .meteogram-scroll{scroll-snap-type:none}
  .card{box-shadow:0 5px 18px rgba(0,0,0,.13)}
  :root[data-theme=light] .card{box-shadow:0 4px 15px rgba(33,61,88,.075)}
 }
@@ -977,8 +973,8 @@ html.mid-settings-open{overflow:hidden}
 /* MID v0.8.33.14 · direkte Touch-/Pointer-Reaktion ohne verschluckten Ersttipper */
 .settings-content{touch-action:pan-y pinch-zoom}
 .settings-toggle-card,.settings-choice-grid button,.settings-unit-grid button,.settings-option-card,.push-rule-grid>label,.detail-legend-toggle,.detaillegend.interactive button,.forecast-detail-toggle,.meteogram-day-jump>button,.hour-chart-tooltip button,.ensemble-chart-collapse,.ensemble-share-button,.wind-mode-switch button,.rain-legend button,.trend-legend button,.short-term-strip>button,.composite-switch,.radarlegend-toggle,.module-shell-toggle{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.meteogram-stage,.meteogramsvg,.hour-hit,.meteogram-chart-wrap,.meteogram-chart-wrap svg,.meteogram-hit-cell,.ensemble-temperature-canvas,.ensemble-wind-chart-core,.ensemble-rain-chart-core{touch-action:pan-y;-webkit-tap-highlight-color:transparent}
-.hour-hit,.meteogram-hit-cell{cursor:pointer}
+.meteogram-stage,.meteogramsvg,.hour-hit,.ensemble-temperature-canvas,.ensemble-wind-chart-core,.ensemble-rain-chart-core{touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+.hour-hit{cursor:pointer}
 @media(hover:none),(pointer:coarse){
  .settings-choice-grid button:hover,.settings-unit-grid button:hover,.settings-toggle-card:hover,.push-rule-grid>label:hover,.detaillegend.interactive button:hover,.short-term-strip>button:hover{transform:none!important}
  .settings-toggle-card:active,.settings-choice-grid button:active,.settings-unit-grid button:active,.detaillegend.interactive button:active,.detail-legend-toggle:active,.forecast-detail-toggle:active,.meteogram-day-jump>button:active,.hour-chart-tooltip button:active,.ensemble-chart-collapse:active,.wind-mode-switch button:active,.rain-legend button:active,.trend-legend button:active,.short-term-strip>button:active{opacity:.82}

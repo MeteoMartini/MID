@@ -12,26 +12,19 @@ const need=(label,text,token)=>{if(!text.includes(token))failures.push(`${label}
 const forbid=(label,text,token)=>{if(text.includes(token))failures.push(`${label}: Altvertrag noch vorhanden: ${token}`)};
 
 for(const token of [
-  'className="flight-cross-section flight-route-briefing"',
-  '<h3>Cross Section · Streckenbriefing</h3>',
+  'data-mid-view="route-briefing"',
   'Gefahren entlang der Route, am gewählten Flugniveau und passend zu Start- und Landezeit.',
   'Start- und Landezeit müssen gültig sein',
-  '<span>Flughöhe</span>',
+  'label="Flughöhe"',
   "fetchWorkerJson<CrossSectionData>('flight-cross-section'",
   'Wann und in welchem größeren Raum ist etwas zu erwarten?',
-  'AMTLICHE / OPERATIVE SIGNALE',
-  'VERTIKALPROFIL · TEXTBRIEFING',
-  'Die frühere Cross-Section-Grafik bleibt durch das handlungsorientierte Streckenbriefing ersetzt'
+  'Amtliche und operative Signale',
+  'title="Vertikalprofil"',
+  // Unanswered official sources must never read as an all-clear.
+  "coverage.state==='none'",'keine Entwarnung.'
 ])need('Cross-Section-Streckenbriefing',cross,token);
 
 for(const token of ['function pointHazards(','function hazardRuns(','function officialSignals(','Wolkenuntergrenze Start','Wolkenuntergrenze Landung','Turbulenz / vertikale Windscherung','Konvektion / Gewitter','hazardTransitionWindow','verticalHazardRuns'])need('Cross-Section-Fachvertrag',briefing,token);
-
-for(const token of [
-  '.flight-route-briefing{',
-  '.flight-briefing-overview{',
-  '.flight-route-hazards,',
-  '.flight-route-hazard-list{'
-])need('Flight-Briefing-CSS',styles,token);
 
 for(const legacy of [
   'const HORIZONTAL_DENSITY=',

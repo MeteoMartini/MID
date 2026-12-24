@@ -16,7 +16,6 @@ const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw);
 const test='scripts/test-mid-18-2-secondary-workspace-finish-098567.mjs';
 
 for(const token of [
- '.meteogram-scroll',
  '.warnings-responsive-shell',
  '.warning-event-track',
  '.modern-more-drawer',
@@ -32,7 +31,7 @@ assert.ok(main.includes("import './midC18SecondaryWorkspaceFinish.css';"),'Secon
 assert.ok(main.indexOf('midC18SecondaryWorkspaceFinish.css')>main.indexOf('midC18ForecastMapShellPolish.css'),'Secondary-workspace finish muss die späteste MID-18.2-Schicht sein.');
 assert.ok(app.includes('modern-more-drawer')&&app.includes('modern-more-quick-actions')&&app.includes("modernDrawer?' progressive':''")&&app.includes('<section key={group.id} className="modern-more-group">'),'Mehr muss die I.1-I.5-Themenstruktur behalten.');
 assert.ok(app.includes('warnings-responsive-shell')&&app.includes('warning-event-tab'),'Warnungen müssen die hybride Status-/Ereignisstruktur behalten.');
-assert.ok(meteogram.includes('meteogram-scroll')&&meteogram.includes('meteogram-source-disclosure'),'Meteogramm muss innere Scroll- und Quellenflächen behalten.');
+assert.ok(meteogram.includes('className={s.scroll} role="region"')&&meteogram.includes('title="Datenquelle Vereisung / Turbulenz"'),'Meteogramm muss innere Scroll- und Quellenflächen behalten.');
 assert.ok(water.includes('<ProfileTable ')&&water.includes('<PlanSection title="Gezeiten"')&&water.includes('title="Daten & Methode"'),'Wasser/Tide muss Matrix, Tide und Quellenbereich behalten.');
 assert.equal(pkg.version,baseline.releaseVersion,'Paket- und Baseline-Version müssen synchron sein.');
 for(const key of ['requiredRegressionTests','regressionTests']) assert.ok((baseline[key]||[]).includes(test),`${test} fehlt in ${key}`);

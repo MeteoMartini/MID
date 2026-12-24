@@ -6,12 +6,10 @@ const modern=await read('src/styles-src/30-modern.css');
 const app=await read('src/App.tsx');
 const components={
  'src/ClimatePanel.tsx':'.climate-panel',
- 'src/MeteogramPanel.tsx':'.meteogram-card',
  'src/EnsemblePanel.tsx':'.ensemble',
  'src/LongRangePanel.tsx':'.long-range-panel',
  'src/SubseasonalTrendPanel.tsx':'.subseasonal-comparison',
  'src/SynopticPanel.tsx':'.synoptic-panel',
- 'src/FlightMeteorologyPanel.tsx':'.flight-meteorology',
  'src/WeatherMapsPanel.tsx':'.weather-maps-panel',
  'src/ExtremeWeatherOutlookPanel.tsx':'.extreme-outlook-panel',
  'src/DwdPrecipitationTypeRadar.tsx':'.dwd-precip-type-radar',
@@ -24,8 +22,9 @@ for(const [file,selector] of Object.entries(components)){
  assert.ok(modern.includes(selector),`${selector} fehlt im appweiten Designvertrag`);
 }
 for(const file of ['src/EventPlannerPanel.tsx','src/TravelPlannerPanel.tsx','src/WaterSportsPanel.tsx','src/VentilationAssistantPanel.tsx'])assert.ok((await read(file)).includes('plannerStyles as s'),`${file} nutzt die gemeinsamen Planer-Bausteine nicht`);
+for(const file of ['src/FlightMeteorologyPanel.tsx','src/CrossSectionPanel.tsx','src/MeteogramPanel.tsx'])assert.ok((await read(file)).includes('plannerStyles as plan'),`${file} nutzt die gemeinsamen Planer-Bausteine nicht`);
 const planner=await read('src/design-recoding/Planner.module.css');
-assert.ok(!/font-size:(?!\.75rem|\.875rem|1rem|1\.25rem|2rem|2\.5rem)/.test(planner),'Planer-Bausteine verlassen die gemeinsame Schriftskala');
+for(const css of [planner,await read('src/design-recoding/Aviation.module.css')])assert.ok(!/font-size:(?!\.75rem|\.875rem|1rem|1\.25rem|2rem|2\.5rem)/.test(css),'Planer-Bausteine verlassen die gemeinsame Schriftskala');
 assert.ok((planner.match(/44px/g)||[]).length>=6,'Planer-Bausteine brauchen 44-px-Trefferflächen');
 for(const selector of ['.warnings-responsive-shell','.radar'])assert.ok(modern.includes(selector),`${selector} fehlt im appweiten Designvertrag`);
 assert.match(app,/CurrentWeather|current-compact|current-weather/,'Istwetter-Vertrag ist im App-Shell nicht mehr auffindbar');

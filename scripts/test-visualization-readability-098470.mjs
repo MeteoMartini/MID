@@ -6,7 +6,6 @@ assert.match(modern,/MID v0\.9\.84\.70 · Visualisierungs-Audit Block 1/,'Visual
 const contracts=[
  ['Klima-Achse',/\.climate-chart text\{font-size:10\.5px\}/],
  ['Klima-Legende',/\.climate-legend,\.climate-wind-legend span,\.climate-cloud-legend span\{font-size:\.75rem!important\}/],
- ['Meteogramm-Achse',/\.meteogram-axis-label,\.meteogram-axis-unit\{font-size:9px!important\}/],
  ['Meteogramm-Tooltip',/\.meteogram-tooltip\{font-size:11px!important/],
  ['Ensemble-Achse',/recharts-cartesian-axis-tick tspan\{font-size:10px!important\}/],
  ['Ensemble-Tooltip',/\.ensemble-pro-tooltip,\.rain-tooltip,\.trend-tooltip\{font-size:11px!important/],
@@ -19,3 +18,5 @@ for(const [name,pattern] of contracts)assert.match(modern,pattern,`${name} wurde
 const modules=await Promise.all(['00-foundation.css','10-features.css','20-ensemble-composite.css','25-extreme-outlook.css','30-modern.css'].map(name=>readFile(new URL(`../src/styles-src/${name}`,import.meta.url),'utf8')));
 assert.equal(styles,modules.join(''),'styles.css ist nicht mit den kanonischen Modulen synchron');
 console.log('OK visualization readability 098470');
+// One shared time axis at natural width: seven days are scrolled, never shrunk to the phone width.
+{const meteogram=await (await import('node:fs/promises')).readFile('src/MeteogramPanel.tsx','utf8');assert.match(meteogram,/Math\.max\(STAGE_WIDTH,view\)/);assert.match(meteogram,/plot:\{fill:'var\(--muted\)',fontSize:12/);assert.doesNotMatch(meteogram,/maxWidth:'100%'/);assert.equal((meteogram.match(/left=PLOT_LEFT/g)||[]).length,4,'Alle Meteogramm-Diagramme teilen eine Zeitachse.')}

@@ -128,7 +128,7 @@
  line-height:1.45;
 
  & > svg{flex:none;margin-top:.125rem;color:var(--tone)}
- & > div{min-width:0;overflow-wrap:anywhere}
+ & > div{flex:1;min-width:0;overflow-wrap:anywhere}
  & strong{display:block;font-weight:650}
 }
 .weather{
