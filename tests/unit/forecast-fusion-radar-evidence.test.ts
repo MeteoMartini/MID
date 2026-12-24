@@ -1,3 +1,4 @@
+import {radarDryRemainder,radarRainEndedText} from '../../src/radarRainEnd';
 import {readFileSync} from 'node:fs';
 import {transformSync} from 'esbuild';
 import {afterEach,describe,expect,it,vi} from 'vitest';
@@ -133,7 +134,7 @@ describe('shared radar admission reaches canonical forecast consumers (#1045)',(
 const appSource=readFileSync(new URL('../../src/App.tsx',import.meta.url),'utf8');
 const combineSource=appSource.match(/function combineRadarAndModel[\s\S]*?\n\}/)![0];
 const signals=['radarSiteThreshold','radarNearbyThreshold','radarSiteSignalDetected','radarNearbySignalDetected'].map(name=>appSource.split('\n').find(line=>line.startsWith('function '+name+'('))).join('\n');
-const combine=new Function('radarIntervalEvidence','dryRadarNowcastProbability','radarSummary','radarClock',transformSync(signals+'\n'+combineSource+'\nreturn combineRadarAndModel;', {loader:'ts',target:'es2022'}).code)(radarIntervalEvidence,dryRadarNowcastProbability,()=>'',()=>'');
+const combine=new Function('radarIntervalEvidence','dryRadarNowcastProbability','radarSummary','radarClock','radarDryRemainder','radarRainEndedText','localTimeLabel',transformSync(signals+'\n'+combineSource+'\nreturn combineRadarAndModel;', {loader:'ts',target:'es2022'}).code)(radarIntervalEvidence,dryRadarNowcastProbability,()=>'',()=>'',radarDryRemainder,radarRainEndedText,(epoch:number)=>new Date(epoch).toISOString().slice(11,16));
 const model={probability:40,summary:'Modell bleibt maßgeblich.',source:'15-Minuten-Kurzfristfusion',continuation:'Modell danach.',probabilityWindow:{startEpoch:now,endEpoch:now+3*step}};
 describe('current precipitation probability uses original model window (#1045)',()=>{
  it('preserves the model and its time window when radar original slots are absent',()=>{
@@ -154,6 +155,14 @@ describe('current precipitation probability uses original model window (#1045)',
  });
  it('keeps a model with no evidenced time window rather than guessing a radar interval',()=>{
   vi.useFakeTimers();vi.setSystemTime(now);expect(combine({...model,probabilityWindow:undefined},radar(),false,'').probability).toBe(40);
+ });
+ it('drops earlier rain of the running hour from the statement for its dry rest',()=>{
+  vi.useFakeTimers();vi.setSystemTime(now);const hour={...model,probability:85,probabilityWindow:{startEpoch:now-6*step,endEpoch:now+6*step}},r=radar();
+  for(const f of r.nowcastSeries!)if(Date.parse(f.time)===now-3*step){f.rate=.12;f.hitClass='site'}
+  const result=combine(hour,r,false,'');
+  expect(result.probability).toBeLessThan(20);expect(result.probabilityWindow).toEqual({startEpoch:now,endEpoch:now+6*step});expect(result.summary).toContain('beendet');expect(result.source).toContain('Radar- und Modellabgleich');
+  r.nowcastSeries=r.nowcastSeries!.filter(f=>Date.parse(f.time)!==now+4*step);
+  const gap=combine(hour,r,false,'');expect(gap.probability).toBe(85);expect(gap.probabilityWindow).toEqual(hour.probabilityWindow);
  });
  it('preserves existing stale-radar rejection independently of interval coverage',()=>{
   vi.useFakeTimers();vi.setSystemTime(now+40*60000);const result=combine(model,radar(),false,'');expect(result.probability).toBe(40);expect(result.source).toContain('veraltet');

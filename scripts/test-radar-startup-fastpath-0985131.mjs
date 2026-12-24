@@ -17,7 +17,7 @@ assert.ok(weather.includes('staleIfErrorMs:fast?120000:0'),'Bei einem kurzen Ups
 assert.ok(weather.includes('radar-nowcast-fast:${stage}:${params.lat.toFixed(3)}:${params.lon.toFixed(3)}:${params.country}'),'Der Fast-Cache-Key darf nicht durch _ts entwertet werden.');
 assert.match(worker,/if\(fast\)\{precise=\{rate:validRadarRate\(sample\.center\)\?\?0,source:'map-fast'\}\}else\{try\{precise=await dwdPointRate\(query\.base,query\.layer,lat,lon,time,sample\.center,false\)\}/,'Der schnelle DWD-Pfad muss die bereits geladene Rasterprobe verwenden und darf nicht pro Frame zusätzlich GetFeatureInfo abwarten.');
 assert.ok(workerSource.includes("source:'map-fast'")&&workerSource.includes('offset+=12')&&workerSource.includes('missing.slice(offset,offset+12)'),'Fast-Rasterpfad und größere Vollpfad-Pakete müssen im kanonischen worker-src-Fragment liegen.');
-assert.match(app,/showProbabilityTimeline&&radar&&radarSignalDetected\(radar\)&&<RadarNowcastTimeline/,'Die Radar-Nowcast-Grafik darf weiterhin nur bei erkanntem Radar-/Umfeldsignal erscheinen.');
+assert.match(app,/showProbabilityTimeline&&radarChartRelevant\(radar,probability\)&&<RadarNowcastTimeline/,'Die Radar-Nowcast-Grafik erscheint nur bei Radarsignal im gezeigten Zeitraum oder erwartetem Niederschlag.');
 
 console.log('Radar-Startpfad v0.9.85.131: Fast-Rasterpfad, Kurzcache und Echo-Gate verifiziert.');
 
