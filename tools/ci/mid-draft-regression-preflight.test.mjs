@@ -36,6 +36,7 @@ test('offline RUC ecCodes regressions request Python scientific preparation only
   ['scripts/test-ruc-lifecycle-0985344.mjs']);
  assert.ok(lifecycle.selected.includes('scripts/test-ruc-lifecycle-0985344.mjs'));
  assert.equal(lifecycle.requiresScientificPython,true, 'lifecycle now executes real numpy/ecCodes gzip transport fixtures');
+ assert.equal(planDraftRegression(['src/App.tsx'],['scripts/test-ruc-full-production-0985267.mjs']).requiresScientificPython,true, 'full production imports numpy through its Python unit tests');
  assert.equal(lifecycle.releaseAuthorized,false);
  const basic=planDraftRegression(['ci/github/workflows/unit-coverage.yml']);
  assert.equal(basic.requiresScientificPython,false);
