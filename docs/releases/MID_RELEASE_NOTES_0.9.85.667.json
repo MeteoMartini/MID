@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "version": "0.9.85.667",
+  "date": "2026-12-24",
+  "title": "Zuverlässigere Veröffentlichung",
+  "external": [
+    "Updates bleiben seltener hängen: Scheitert eine Prüfung ohne belegten Fehler im Quellstand, wird sie einmal vollständig wiederholt.",
+    "An der App selbst ändert sich nichts."
+  ],
+  "internal": [
+    "9 von 59 Installerläufen scheiterten vor der Auslieferung; jeder brauchte eine Recovery mit zwei persönlichen Freigaben. Die Selbstheilung griff nie, unter anderem weil die GitHub-CLI jede Protokollzeile mit UNKNOWN STEP kennzeichnet.",
+    "Neue Regel: genau eine vollständige Wiederholung, wenn derselbe Git-Tree sein Source-Gate bestanden hat und noch nichts ausgeliefert wurde. Build, Signatur und alle Prüfungen laufen neu; ein zweiter Fehler führt immer zum HOLD.",
+    "Rückrechnung mit den echten GitHub-Daten: 9 von 9 früheren Abbrüchen hätten die Bedingungen erfüllt.",
+    "Grenzen: Keine Wiederholung nach begonnener Auslieferung, bei Abbruch, bei Recovery-Merges oder abweichendem Tree. Keine neuen Rechte. Die Wiederholung selbst ist im echten Betrieb noch nicht belegt."
+  ],
+  "sourceOfTruth": [
+    "Promovierte v0.9.85.666: Main = mid-stable = Tag 439091368caaeead7b3e2fca331d97059a926f4f."
+  ]
+}
