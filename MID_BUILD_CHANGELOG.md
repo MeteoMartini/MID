@@ -1,3 +1,10 @@
+## MID v0.9.85.678 · 2026-12-25 · Umgebungskarte ohne leere Bilder
+
+- #1319 (#853): Das vorige Bild bleibt nur mit eigener Zeit und Quelle sichtbar, bis das nächste gezeichnet ist.
+- #1336 (#889): Renderer weit entfernter Karten werden freigegeben und rechtzeitig neu gestartet.
+- Kartentest: Der neue Renderer-Test läuft einmal je Durchlauf auf Teil 2/3.
+- Nicht geprüft: Safari, echte Geräte, VoiceOver, echte OPERA-Dateien.
+
 ## MID v0.9.85.677 · 2026-12-24 · Bewölkung folgt den Meldungen in der Nähe
 
 - #1360 (#1045): gewichtetes Mittel naher Meldungen statt verschobenem Modellwert; keine Wolkenschicht über der Gesamtbewölkung.

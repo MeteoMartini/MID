@@ -1,3 +1,7 @@
+# MID v0.9.85.678 · Umgebungskarte ohne leere Bilder
+
+- Promovierte v0.9.85.677: Main = mid-stable = Tag ad3707e6f31eea7735e313da47abc3de931c191a.
+
 # MID v0.9.85.677 · Bewölkung folgt den Meldungen in der Nähe
 
 - Promovierte v0.9.85.676: Main = mid-stable = Tag 5ade8fc6f7548eec09b49b8415f11d230a657659.

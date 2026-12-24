@@ -1,3 +1,10 @@
+# MID v0.9.85.678
+
+- „Wetter im Umfeld“ wechselt weich zwischen den Zeitschritten, ohne leere oder schwarze Karte.
+- Radar und Satellit füllen dort die ganze Karte.
+- Trockenes Radarbild und fehlende Messung sind jetzt unterscheidbar.
+- Karten außerhalb des Bildschirms geben Grafikspeicher frei.
+
 # MID v0.9.85.677
 
 - Die aktuelle Bewölkung richtet sich genauer nach nahen Wetterstationen. Melden sie klaren Himmel, zeigt MID nicht mehr viele Wolken.
