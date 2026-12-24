@@ -1,3 +1,7 @@
+# MID v0.9.85.664 · Gefühlte Belastung nur aus vollständigen Daten
+
+- Promovierte v0.9.85.663: Main = mid-stable = Tag ff72d6c49c038f9e452baa4546922599ed2800cd.
+
 # MID v0.9.85.663 · ICON-Karten auf die neue DWD-Quelle umgestellt
 
 - Promovierte v0.9.85.662: Main = mid-stable = Tag 9e02cb6f74470f80bc0ccf36eaba5f1f4a1dd4dd.
