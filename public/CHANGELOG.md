@@ -1,3 +1,8 @@
+# MID v0.9.85.677
+
+- Die aktuelle Bewölkung richtet sich genauer nach nahen Wetterstationen. Melden sie klaren Himmel, zeigt MID nicht mehr viele Wolken.
+- Symbol und Gesamtbewölkung passen nach einer Korrektur besser zusammen.
+
 # MID v0.9.85.676
 
 - Amtliche DWD-Warnungen erscheinen auch dann zügig, wenn der Hauptserver des DWD langsam ist.
