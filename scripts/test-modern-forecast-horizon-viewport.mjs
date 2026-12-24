@@ -24,3 +24,6 @@ assert.ok(uninstalled.length&&uninstalled.every(rule=>!rule.includes('grid-templ
 
 console.log('Kopfleiste: Ort und Zeithorizonte in einer fixierten Leiste, ein Maß für Sprungziele und weitere fixierte Leisten.');
 if(process.env.GITHUB_ACTIONS==='true')execFileSync(process.execPath,['scripts/verify-context-bar-browser.mjs'],{stdio:'inherit',timeout:300000});
+// Everything that opens from the header must cover the place bar, so the bar stays below the header itself.
+{const barLayer=Number(css.match(/z-index:(\d+)/)[1]),headerLayers=[...(await read('src/styles.css')).matchAll(/\.top(?:\.settings-header)?\s*\{[^}]*?z-index:\s*(\d+)/g)].map(match=>Number(match[1]));
+assert.ok(headerLayers.length>=2);for(const layer of headerLayers)assert.ok(barLayer<layer,`Ortsleiste (${barLayer}) überdeckt Fenster aus dem Kopf (${layer}).`)}
