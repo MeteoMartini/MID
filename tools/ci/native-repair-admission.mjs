@@ -1,4 +1,4 @@
-import {mapBudget656Incident,inventoryIncident,inventory634Incident,inventory649Incident,qualifyInventoryRecovery} from './native-inventory-recovery.mjs';
+import {runStatus663Incident,dispatchHold662Incident,mapBudget656Incident,inventoryIncident,inventory634Incident,inventory649Incident,qualifyInventoryRecovery} from './native-inventory-recovery.mjs';
 import {targetCaptureIncident,qualifyTargetCaptureRecovery} from './target-capture-recovery.mjs';
 import {qualifySignerRecovery} from '../recovery/signer-616-observe.mjs';
 export {observeSignerCandidate} from '../recovery/signer-616-observe.mjs';
@@ -24,7 +24,7 @@ export function verifyQualificationWorkflow(a,b){
  return true;
 }
 export async function qualifyNativeRepair({get,head,synthetic,prNumber,event}){
- if(prNumber===mapBudget656Incident.pr||prNumber===inventoryIncident.pr||prNumber===inventory634Incident.pr||prNumber===inventory649Incident.pr)return qualifyInventoryRecovery({get,head,synthetic,prNumber,event});
+ if(prNumber===runStatus663Incident.pr||prNumber===dispatchHold662Incident.pr||prNumber===mapBudget656Incident.pr||prNumber===inventoryIncident.pr||prNumber===inventory634Incident.pr||prNumber===inventory649Incident.pr)return qualifyInventoryRecovery({get,head,synthetic,prNumber,event});
  if(prNumber===targetCaptureIncident.pr)return qualifyTargetCaptureRecovery({get,head,synthetic,prNumber,event});
  if(prNumber===browserIncident.pr)return qualifyBrowserRecovery({get,head,synthetic,prNumber,event});
  if(prNumber===workerIncident.pr||prNumber===independentWorkerIncident.pr||prNumber===independentPagesIncident.pr)return qualifyWorkerCounterrelease({get,head,synthetic,prNumber,event});

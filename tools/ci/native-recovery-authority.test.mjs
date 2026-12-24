@@ -237,7 +237,7 @@ function inventoryAuthorityFixture(inventoryIncident=legacyInventoryIncident,inv
  const i=f.identity,r=i.transport.recovery;
  const pin={schema:'mid.worker-recovery-candidate.v1',pr:i.pr,baseSha:i.baseSha,stableSha:r.stableSha,headSha:i.headSha,treeSha:i.mergeTreeSha,files:inventoryRecoveryPaths.map(path=>({path,sha:'a'.repeat(40)}))};
  const key='contents/tools/recovery/worker-candidate-pins.json?ref='+r.rootSha;
- const setPin=value=>{const b=Buffer.from(JSON.stringify({[inventoryIncident.pr===1308?'mapBudget656':inventoryIncident.pr===1286?'inventory649':inventoryIncident.pr===1258?'inventory634':'inventory623']:value}));f.data[key]={type:'file',path:'tools/recovery/worker-candidate-pins.json',size:b.length,encoding:'base64',sha:createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),content:b.toString('base64')};};setPin(pin);
+ const setPin=value=>{const b=Buffer.from(JSON.stringify({[inventoryIncident.version==='0.9.85.663'?'runStatus663':inventoryIncident.version==='0.9.85.662'?'dispatchHold662':inventoryIncident.pr===1308?'mapBudget656':inventoryIncident.pr===1286?'inventory649':inventoryIncident.pr===1258?'inventory634':'inventory623']:value}));f.data[key]={type:'file',path:'tools/recovery/worker-candidate-pins.json',size:b.length,encoding:'base64',sha:createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),content:b.toString('base64')};};setPin(pin);
  f.data['actions/runs/300/approvals'][0].environments[0].id=29405966480;
  return {...f,pin,setPin,key};
 }
@@ -296,3 +296,41 @@ for(const [name,mutate] of [
  ['different failed publisher',f=>f.identity.transport.recovery.failedBotRunId++],
  ['different incident PR',f=>f.identity.pr++]
 ])test('.656 native recovery authority rejects '+name,async()=>{const f=inventoryAuthorityFixture(mapBudget656Incident,mapBudget656Paths);mutate(f);await assert.rejects(verifyNativeRecoveryAuthority(f),/MID_(?:NATIVE_RECOVERY|NATIVE_INVENTORY)_/);});
+
+import {dispatchHold662Incident as hold662,dispatchHold662Paths} from './native-inventory-recovery.mjs';
+function hold662Fixture(){
+ // No installer exists for this incident; the typed predecessor is the original successful Source gate.
+ const f=inventoryAuthorityFixture({...hold662,installer:hold662.predecessor},dispatchHold662Paths);
+ Object.assign(f.data['actions/runs/'+hold662.predecessor],{path:'.github/workflows/chatgpt-pr-gate.yml',event:'pull_request',head_sha:hold662.originalHead,conclusion:'success'});
+ f.data['actions/runs/'+hold662.publisher].conclusion='failure';
+ return f;
+}
+test('.662 dispatch-hold recovery binds the original Source, the failed publisher, a new pin and a new personal approval',async()=>{
+ const f=hold662Fixture();assert.equal(validateReleaseIdentity(f.identity),true);assert.equal(recoveryStableSha(f.identity),hold662.stable);
+ const r=await verifyNativeRecoveryAuthority({...f,requireRunning:true});assert.equal(r.stableSha,hold662.stable);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);
+});
+for(const [name,mutate] of [
+ ['missing pin',f=>f.setPin(undefined)],['wrong head',f=>{f.pin.headSha='1'.repeat(40);f.setPin(f.pin);}],['wrong tree',f=>{f.pin.treeSha='1'.repeat(40);f.setPin(f.pin);}],
+ ['extra scope',f=>{f.pin.files.push({path:'src/App.tsx',sha:'1'.repeat(40)});f.setPin(f.pin);}],
+ ['old root',f=>f.identity.transport.recovery.rootSha=hold662.previousRoot],
+ ['missing native owner approval',f=>f.data['actions/runs/300/approvals']=[]],['transferred owner approval',f=>f.data['actions/runs/300/approvals'][0].comment+='old'],
+ ['wrong environment',f=>f.data['actions/runs/300/approvals'][0].environments[0].id=7],
+ ['reused old Source',f=>f.identity.sourceRunId=hold662.source],
+ ['invented installer predecessor',f=>f.data['actions/runs/'+hold662.predecessor].path='.github/workflows/install-mid.yml'],
+ ['foreign predecessor head',f=>f.data['actions/runs/'+hold662.predecessor].head_sha=hold662.main],
+ ['failed original Source',f=>f.data['actions/runs/'+hold662.predecessor].conclusion='failure'],
+ ['successful publisher',f=>f.data['actions/runs/'+hold662.publisher].conclusion='success'],
+ ['different failed publisher',f=>f.identity.transport.recovery.failedBotRunId++],['different incident PR',f=>f.identity.pr++]
+])test('.662 native recovery authority rejects '+name,async()=>{const f=hold662Fixture();mutate(f);await assert.rejects(verifyNativeRecoveryAuthority(f),/MID_(?:NATIVE_RECOVERY|NATIVE_INVENTORY)_/);});
+
+import {runStatus663Incident as status663,runStatus663Paths} from './native-inventory-recovery.mjs';
+test('.663 authority requires its own pin, the exact failed Installer and a new personal approval',async()=>{
+ const f=inventoryAuthorityFixture(status663,runStatus663Paths);assert.equal(validateReleaseIdentity(f.identity),true);assert.equal(recoveryStableSha(f.identity),status663.stable);
+ const r=await verifyNativeRecoveryAuthority({...f,requireRunning:true});assert.equal(r.stableSha,status663.stable);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);
+});
+for(const [name,mutate] of [
+ ['missing pin',f=>f.setPin(undefined)],['wrong head',f=>{f.pin.headSha='1'.repeat(40);f.setPin(f.pin);}],['extra scope',f=>{f.pin.files.push({path:'src/App.tsx',sha:'1'.repeat(40)});f.setPin(f.pin);}],
+ ['old root',f=>f.identity.transport.recovery.rootSha=status663.previousRoot],['missing personal approval',f=>f.data['actions/runs/300/approvals']=[]],
+ ['transferred approval',f=>f.data['actions/runs/300/approvals'][0].comment+='old'],['retried installer',f=>f.data['actions/runs/'+status663.installer].run_attempt=2],
+ ['successful installer',f=>f.data['actions/runs/'+status663.installer].conclusion='success'],['reused old Source',f=>f.identity.sourceRunId=status663.source],['different incident PR',f=>f.identity.pr++]
+])test('.663 authority rejects '+name,async()=>{const f=inventoryAuthorityFixture(status663,runStatus663Paths);mutate(f);await assert.rejects(verifyNativeRecoveryAuthority(f),/MID_(?:NATIVE_RECOVERY|NATIVE_INVENTORY)_/);});

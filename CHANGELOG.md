@@ -1,3 +1,18 @@
+# MID v0.9.85.664
+
+- Die gefühlte Belastung (UTCI) wird nur noch aus vollständigen, gültigen Daten berechnet.
+- Fehlen im Bergwetter Werte, steht dort ein Strich statt einer zu milden Zahl.
+
+# MID v0.9.85.663
+
+- Die Karten von ICON-D2, ICON-EU und ICON Global sind auf die neue Datenquelle des DWD vorbereitet. Fehlende ICON-Karten und Niederschlagssummen kehren mit der anschließenden Datenfreigabe zurück.
+- Neue DWD-Karten: ICON-EU Niederschlag über 24 Stunden, seit Modellstart und fester Niederschlag seit Modellstart (Wasseräquivalent, keine Schneehöhe); ICON Global Niederschlag über 3 Stunden.
+
+# MID v0.9.85.662
+
+- Gemessener Niederschlag in der Nähe fließt jetzt in voller Höhe in die lokale Kurzfristprognose ein.
+- Regen, den nur das Modell zeigt, gilt nicht mehr als Messung.
+
 # MID v0.9.85.661
 
 - „Ab jetzt“ nutzt dieselben Schriftgrößen, Abstände und denselben Kopf wie die 7- und 14-Tage-Ansicht. Kleine Texte sind besser lesbar.
