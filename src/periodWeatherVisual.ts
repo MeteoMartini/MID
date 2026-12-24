@@ -1,5 +1,5 @@
 import {cloudOktasLabel,label,type Hour} from './weather';
-import {precipitationParts,type PrecipitationVisualIntensity} from './precipitation';
+import {freezingPrecipitationSamples,precipitationParts,type PrecipitationVisualIntensity} from './precipitation';
 import {weatherPictogramKind,type WeatherPictogramCloudProfile,type WeatherPictogramKind} from './WeatherPictogram';
 
 export type PeriodWeatherVisual=WeatherPictogramCloudProfile&{code:number;title:string;available:boolean;intensity?:PrecipitationVisualIntensity;phenomenon?:string};
@@ -68,6 +68,7 @@ function representativePeriodPhenomenon(pool:Hour[],code:number){
 
 function dominantPeriodCode(pool:Hour[]){
  if(!pool.length)return 3;
+ const freezing=freezingPrecipitationSamples(pool)[0];
  const precipRows=pool.map(hour=>({hour,code:displayCode(hour),kind:sampleKind(hour),amount:sampleAmount(hour),probability:sampleProbability(hour)})).filter(row=>!SKY_KINDS.has(row.kind));
  const active=precipRows.filter(row=>row.amount>=.02||row.probability>=30||THUNDER_KINDS.has(row.kind));
  const totalAmount=active.reduce((sum,row)=>sum+row.amount,0),maxProbability=active.reduce((value,row)=>Math.max(value,row.probability),0),thunder=active.some(row=>THUNDER_KINDS.has(row.kind));
@@ -80,8 +81,9 @@ function dominantPeriodCode(pool:Hour[]){
    if(existing)scores.set(row.kind,{score:existing.score+score,code:score>existing.bestSampleScore?row.code:existing.code,bestSampleScore:Math.max(existing.bestSampleScore,score)});else scores.set(row.kind,{score,code:row.code,bestSampleScore:score});
   }
   const winner=[...scores.values()].sort((a,b)=>b.score-a.score)[0];
-  if(winner)return winner.code;
+  if(winner&&(!freezing||THUNDER_KINDS.has(weatherPictogramKind(winner.code))))return winner.code;
  }
+ if(freezing)return freezing.part.displayCode;
  const fogRows=pool.filter(hour=>FOG_KINDS.has(sampleKind(hour)));
  if(fogRows.length>=Math.max(2,Math.ceil(pool.length*.3))){
   const fogCode=fogRows.reduce((best,hour)=>sampleKind(hour)==='rime-fog'?hour:sampleKind(hour)==='fog'&&sampleKind(best)!=='rime-fog'?hour:best,fogRows[0]);
