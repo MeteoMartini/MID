@@ -1,3 +1,8 @@
+# MID v0.9.85.669
+
+- Ensemble-Auswertung und fertige Modellkarten werden schneller bereitgestellt; die Werte bleiben gleich.
+- Wirksam wird das, sobald die Datenversorgung den neuen Stand übernimmt.
+
 # MID v0.9.85.668
 
 - Die Ortsleiste verdeckt die Zeithorizonte „Ab jetzt“, 7, 14 und 46 Tage sowie Saison nicht mehr. Ort und Zeithorizonte stehen jetzt in einer gemeinsamen Leiste.

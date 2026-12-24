@@ -1,3 +1,7 @@
+# MID v0.9.85.669 · Schnellere Datenaufbereitung
+
+- Promovierte v0.9.85.668: Main = mid-stable = Tag 9f001398db89c78f96cb13e62d72ad0b4e66115d.
+
 # MID v0.9.85.668 · Ortsleiste und Flug-Streckenbriefing korrigiert
 
 - Promovierte v0.9.85.667: Main = mid-stable = Tag 1c8f33412027404c75698fdc4bff1712ef33f50c.

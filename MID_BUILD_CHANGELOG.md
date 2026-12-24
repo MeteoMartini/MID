@@ -1,3 +1,10 @@
+## MID v0.9.85.669 · 2026-12-24 · Schnellere Datenaufbereitung
+
+- #1337 (#541): Exakte Quantile mit einer Sortierung je Block statt np.nanquantile. Mit einem kompletten DWD-Lauf (560 GRIB-Dateien) bytegleich; EPS-Produkte 406,5 auf 14,8 s, Extremzeiträume 86,3 auf 2,4 s (je ein Lauf, kein GitHub-Rechner).
+- Im Betrieb kostete die bisherige Rechnung im Median 443 s je vollem Datenlauf (n = 7). Der Gewinn dort ist noch nicht gemessen.
+- #1342 (#541): Fertige Karten eines unveränderten Modellzyklus werden je Modell parallel direkt von MID-Data geladen. Unabhängig nachgemessen am 24.12.: 89,2 auf 9,1 s (je ein Lauf, kein GitHub-Rechner), 179 Dateien und Index bytegleich. Hash-, Größen-, Alters- und Vollständigkeitsprüfung unverändert.
+- Vier überholte Prüf- und Kandidatendateien sind entfernt. Keine Änderung an App oder Worker.
+
 ## MID v0.9.85.668 · 2026-12-24 · Ortsleiste und Flug-Streckenbriefing korrigiert
 
 - #1346: officialCoverage wertet den mitgelieferten Quellenstatus aus; fehlender oder unbekannter Status gilt als nicht geprüft. Keine Schwellen, Diagnosen oder Worker geändert.
