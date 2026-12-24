@@ -8,6 +8,7 @@ import {WindPair} from './design-recoding/WindPair';
 import type {SurroundingsBounds} from './CurrentSurroundings';
 import {ModuleLoadingState} from './ModuleLoadingState';
 import {useDisplayPreference,displayChoice,displayBoolean} from './useDisplayPreference';
+import {createOfficialWarningRefresh} from './officialWarningRefresh';
 import {createForecastFusionRefresh} from './forecastFusionRefresh';
 import {instantCachedCoreForecast} from './weather';
 import {useForecastChangeArchive} from './ForecastChangeArchive';
@@ -668,6 +669,20 @@ useEffect(()=>{try{localStorage.setItem(POLLEN_DISPLAY_SETTINGS_KEY,JSON.stringi
   return()=>{loop.stop();cancelIdle();document.removeEventListener('visibilitychange',visibility);window.removeEventListener('online',resume);window.removeEventListener('offline',visibility);window.removeEventListener('pageshow',resume);window.removeEventListener(MID_RUNTIME_RESUME_EVENT,resume)};
  },[loc?.id,loc?.latitude,loc?.longitude,loc?.country_code,loc?.country,loc?.elevation,w]);
  useEffect(()=>{if(!loc){abortAllRequests();return}void load();return()=>{seq.current++;abortAllRequests();if(forecastRateRetryRef.current!==undefined){window.clearTimeout(forecastRateRetryRef.current);forecastRateRetryRef.current=undefined}if(storageQuotaRetryRef.current!==undefined){window.clearTimeout(storageQuotaRetryRef.current);storageQuotaRetryRef.current=undefined}if(forecastTimeoutRetryRef.current!==undefined){window.clearTimeout(forecastTimeoutRetryRef.current);forecastTimeoutRetryRef.current=undefined}}},[loc?.id,loc?.latitude,loc?.longitude]);
+ // load() owns the first request; afterwards warnings stay current while the app is open.
+ useEffect(()=>{
+  if(!loc||officialLoading)return;
+  const refresh=createOfficialWarningRefresh({
+   load:signal=>officialWarnings(loc.latitude,loc.longitude,loc.country_code||loc.country,loc.name,loc.admin1,loc.admin2,signal),
+   apply:value=>{setOfficial(value.alerts);setOfficialProvider(value.provider||value.coverage||'');setOfficialError('')},
+   fail:setOfficialError,confirmed:!officialError,now:()=>Date.now(),
+   available:()=>document.visibilityState==='visible'&&navigator.onLine!==false,
+   setTimer:(callback,delay)=>window.setTimeout(callback,delay),clearTimer:id=>window.clearTimeout(id),
+  });
+  const visibility=()=>{if(document.visibilityState==='visible')refresh.resume();else refresh.pause()};
+  document.addEventListener('visibilitychange',visibility);refresh.resume();
+  return()=>{refresh.stop();document.removeEventListener('visibilitychange',visibility)};
+ },[loc?.id,loc?.latitude,loc?.longitude,officialLoading]);
  useEffect(()=>{let lastRefreshAt=0;const refresh=(forceFresh:boolean)=>{const online=navigator.onLine!==false;setNetworkOnline(online);if(!online||!loc)return;const now=Date.now();if(now-lastRefreshAt<1800)return;lastRefreshAt=now;void load({forceFresh})},offline=()=>setNetworkOnline(false),online=()=>refresh(true),resume=(event:Event)=>{const detail=(event as CustomEvent<MidRuntimeResumeDetail>).detail;setNetworkOnline(detail?.online!==false);if(detail?.online!==false&&Number(detail?.elapsedMs||0)>=30_000)refresh(false)};window.addEventListener('offline',offline);window.addEventListener('online',online);window.addEventListener(MID_RUNTIME_RESUME_EVENT,resume);return()=>{window.removeEventListener('offline',offline);window.removeEventListener('online',online);window.removeEventListener(MID_RUNTIME_RESUME_EVENT,resume)}},[loc?.id,loc?.latitude,loc?.longitude,w]);
  useEffect(()=>{
   if(layoutMode!=='advanced'||!loc){abortRequest('air-quality-station');setAirStation(null);return}
