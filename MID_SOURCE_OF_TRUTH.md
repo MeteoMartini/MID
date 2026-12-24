@@ -1,3 +1,7 @@
+# MID v0.9.85.667 · Zuverlässigere Veröffentlichung
+
+- Promovierte v0.9.85.666: Main = mid-stable = Tag 439091368caaeead7b3e2fca331d97059a926f4f.
+
 # MID v0.9.85.666 · Mehr ICON-Karten: Wind, Böen, Wolken und Schnee
 
 - Promovierte v0.9.85.665: Main = mid-stable = Tag 1022008a19ea9e1516514a88d65f201a7bb6ed82.

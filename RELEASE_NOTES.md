@@ -1,3 +1,8 @@
+# MID v0.9.85.667
+
+- Updates bleiben seltener hängen: Scheitert eine Prüfung ohne belegten Fehler im Quellstand, wird sie einmal vollständig wiederholt.
+- An der App selbst ändert sich nichts.
+
 # MID v0.9.85.666
 
 - ICON-EU und ICON Global erhalten Karten für Böen, Gesamtbewölkung, „Winter & Berge“ und „Sommer & Gewitter“, dazu Wind (ICON-EU) und Stundenniederschlag (ICON Global).
