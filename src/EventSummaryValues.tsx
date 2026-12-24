@@ -1,5 +1,5 @@
 import {CloudLightning,CloudRain,Snowflake,Sun,Thermometer,Wind} from 'lucide-react';
-import {ForecastAmountValue} from './ForecastAmountValue';
+import {ForecastWindowAmount} from './ForecastAmountValue';
 import {WeatherPictogram} from './WeatherPictogram';
 import {EventFeasibilityDot} from './EventFeasibilityDot';
 import {plannerStyles as s} from './design-recoding/Planner';
@@ -27,7 +27,7 @@ export function EventSummaryValues({plan,unit}:{plan:EventPlan|null|undefined;un
  if(!summary)return <span className={s.keys} data-empty="">Noch keine Wetteranalyse</span>;
  return <span className={s.keys} aria-label="Meteorologische Eckdaten">
   <span title="Temperatur"><Thermometer size={14} aria-hidden="true"/>{eventValueWithUnit(summary.temperatureAvg,' °C')}</span>
-  <span title={summary.precipitationTypeLabel||'Niederschlag'}><EventSummaryPrecipitationIcon summary={summary}/>{eventValueWithUnit(eventPrecipitationProbability(summary),' %')} · <ForecastAmountValue value={summary.precipitationTotal}/></span>
+  <span title={summary.precipitationTypeLabel||'Niederschlag'}><EventSummaryPrecipitationIcon summary={summary}/>{eventValueWithUnit(eventPrecipitationProbability(summary),' %')} · <ForecastWindowAmount value={summary.precipitationTotal} range={summary.precipitationRange} hours={summary.hours}/></span>
   <span title="Wind · Böen"><Wind size={14} aria-hidden="true"/>{wind(summary.windMax??Number.NaN,unit)} · G {wind(summary.gustMax??Number.NaN,unit)}</span>
   {present(summary.uvMax)?<span title="Maximaler UV-Index"><Sun size={14} aria-hidden="true"/>UVI {formatUvi(summary.uvMax)}</span>:null}
  </span>;

@@ -100,6 +100,29 @@ jobs:
           umask 077
           scratch="$(mktemp -d "${RUNNER_TEMP:-/tmp}/mid-self-heal.XXXXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
+          # MID_PROVEN_SOURCE_BEGIN
+          # The identical Git tree already passed every mandatory test in its Source gate and
+          # nothing was deployed: decide by one complete new attempt instead of a recovery.
+          collect_proof() {
+            local api="repos/${GITHUB_REPOSITORY}" head
+            jq -n --argjson run "$RUN_ID" --arg main "$current_main" --arg stable "$TRUSTED_STABLE_SHA" '{runId:$run,mainSha:$main,stableSha:$stable}' > "$scratch/context.json" &&
+            gh api --method GET "$api/actions/runs/${RUN_ID}" > "$scratch/run.json" &&
+            gh api --method GET "$api/actions/runs/${RUN_ID}/attempts/${RUN_ATTEMPT}/jobs?per_page=100" > "$scratch/jobs.json" &&
+            gh api --method GET "$api/git/commits/${current_main}" > "$scratch/main-commit.json" &&
+            gh api --method GET "$api/commits/${current_main}/pulls?per_page=100" > "$scratch/pulls.json" &&
+            head="$(jq -er --arg main "$current_main" '[.[] | select(.merge_commit_sha == $main)] | select(length == 1) | .[0].head.sha | select(test("^[0-9a-f]{40}$"))' "$scratch/pulls.json")" &&
+            gh api --method GET "$api/git/commits/${head}" > "$scratch/head-commit.json" &&
+            gh api --method GET "$api/actions/workflows/chatgpt-pr-gate.yml/runs?head_sha=${head}&event=pull_request&per_page=100" > "$scratch/gates.json"
+          }
+          if [ "$RUN_ATTEMPT" = 1 ] && [ -f tools/ci/release-self-heal-proof.mjs ] && collect_proof 2>/dev/null; then
+            env -u GH_TOKEN node tools/ci/release-self-heal-proof.mjs "$scratch" > "$scratch/proof.txt"
+            if grep -qx 'retry=true' "$scratch/proof.txt"; then
+              cat "$scratch/proof.txt" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "::notice::$(grep -x 'reason=[a-z-]*' "$scratch/proof.txt")"
+          fi
+          # MID_PROVEN_SOURCE_END
           # MID_RETRY_LOG_CAPTURE_BEGIN
           hold_evidence() {
             printf 'retry=false\nreason=%s\n' "$1" >> "$GITHUB_OUTPUT"
@@ -151,6 +174,7 @@ jobs:
           RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
           EXPECTED_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           TRUSTED_STABLE_SHA: ${{ steps.trusted_stable.outputs.sha }}
+          RETRY_SCOPE: ${{ steps.classify.outputs.scope }}
         run: |
           set -euo pipefail
           # MID_RETRY_POST_RECHECK_BEGIN
@@ -171,8 +195,10 @@ jobs:
             exit 0
           fi
           # MID_RETRY_POST_RECHECK_END
-          gh api --method POST "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/rerun-failed-jobs"
-          echo "Temporärer Releasefehler: fehlgeschlagene Jobs werden automatisch erneut ausgeführt." >> "$GITHUB_STEP_SUMMARY"
+          rerun=rerun-failed-jobs # partial: /rerun-failed-jobs, complete: /rerun
+          if [ "$RETRY_SCOPE" = full ]; then rerun=rerun; fi
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/${rerun}"
+          echo "Releasefehler ohne belegten Quelldefekt: automatische Wiederholung (${rerun}). Alle Pflichtprüfungen bleiben verbindlich." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Deterministische oder unbekannte Fehler sicher blockieren
         if: steps.classify.outputs.retry != 'true'

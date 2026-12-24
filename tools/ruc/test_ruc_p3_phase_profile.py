@@ -91,12 +91,13 @@ class RucEpsP3Timing(unittest.TestCase):
 
     def test_real_production_packer_bytes_against_uninstrumented_reference(self):
         """Exact production packer functions, original EPS summary, NoData and zero."""
+        from eps_quantiles import eps_linear_quantiles
         from ruc_pack import EPS_SUMMARY_FIELDS, pack_cell_major, pack_eps_members
         tree = ast.parse((ROOT / 'build_ruc_bundle.py').read_text(encoding='utf-8'))
         found = [node for node in tree.body if isinstance(node, ast.FunctionDef)
                  and node.name == 'eps_summary']
         self.assertEqual(len(found), 1)
-        namespace = {'np': np}
+        namespace = {'np': np, 'eps_linear_quantiles': eps_linear_quantiles}
         exec(compile(ast.Module(body=found, type_ignores=[]), 'build_ruc_bundle.py', 'exec'),
              namespace)
         original_summary = namespace['eps_summary']

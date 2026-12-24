@@ -14,7 +14,7 @@ from eccodes import codes_grib_new_from_file,codes_get,codes_release,codes_set
 from dwd_icon_v1 import available_hours,fetch,load_grid,remap_germany
 HOURS=(0,6,12,24,48)
 
-def read_field(payload,run,hour,mapping):
+def read_field(payload,run,hour,mapping,place=remap_germany):
     with tempfile.TemporaryFile() as file:
         file.write(payload);file.seek(0)
         gid=codes_grib_new_from_file(file)
@@ -30,7 +30,7 @@ def read_field(payload,run,hour,mapping):
             if get('stepType')!='accum':raise ValueError('wrong accumulation')
             if str(get('units')) not in ('kg m**-2','kg m-2','mm'):raise ValueError('unexpected water-equivalent units')
             if int(get('paramId'))!=228228:raise ValueError('not total precipitation')
-            lats,lons,values=remap_germany(gid,mapping)
+            lats,lons,values=place(gid,mapping)
             if np.any(values<-.01) or np.any(values>6500):raise ValueError('invalid Germany field')
             return lats,lons,values
         finally:codes_release(gid)

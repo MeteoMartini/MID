@@ -1,3 +1,28 @@
+# MID v0.9.85.670 · Niederschlag als Spanne, Sturmwerte am Berg
+
+- Promovierte v0.9.85.669: Main = mid-stable = Tag e73cfb1ec93b3b00da734acb7ebee0adfc37300e.
+
+# MID v0.9.85.669 · Schnellere Datenaufbereitung
+
+- Promovierte v0.9.85.668: Main = mid-stable = Tag 9f001398db89c78f96cb13e62d72ad0b4e66115d.
+
+# MID v0.9.85.668 · Ortsleiste und Flug-Streckenbriefing korrigiert
+
+- Promovierte v0.9.85.667: Main = mid-stable = Tag 1c8f33412027404c75698fdc4bff1712ef33f50c.
+
+# MID v0.9.85.667 · Zuverlässigere Veröffentlichung
+
+- Promovierte v0.9.85.666: Main = mid-stable = Tag 439091368caaeead7b3e2fca331d97059a926f4f.
+
+# MID v0.9.85.666 · Mehr ICON-Karten: Wind, Böen, Wolken und Schnee
+
+- Promovierte v0.9.85.665: Main = mid-stable = Tag 1022008a19ea9e1516514a88d65f201a7bb6ed82.
+- Recovery-Basis: Main 44a779e28f163aeecdc3f933c6b8705ec745c90e (Merge #1339, nie ausgeliefert); Stable bleibt bis zur Promotion v0.9.85.665.
+
+# MID v0.9.85.665 · Starkregen an Messstationen wird erkannt
+
+- Promovierte v0.9.85.664: Main = mid-stable = Tag 5d49161a9584bde12935ca6222a62ae8d6808f75.
+
 # MID v0.9.85.664 · Gefühlte Belastung nur aus vollständigen Daten
 
 - Promovierte v0.9.85.663: Main = mid-stable = Tag ff72d6c49c038f9e452baa4546922599ed2800cd.

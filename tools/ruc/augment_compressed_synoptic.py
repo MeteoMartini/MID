@@ -17,13 +17,13 @@ import re
 import shutil
 from datetime import datetime, timedelta
 from pathlib import Path
+from synoptic_inventory import FILENAME_RE,all_frames as model_frames
 
 ADDITIONAL_HOURS=frozenset({13,14,16,17})
 MAX_DECODED=12_000_000
 RUC_BUDGET=900_000_000
 ISO_RE=re.compile(r'^20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}$')
 SHA_RE=re.compile(r'^[0-9a-f]{64}$')
-FILENAME_RE=re.compile(r'^(icon-d2|icon-eu|icon|gfs|ifs)-(cw-)?\d{3}\.bin$')
 
 def sha(data:bytes)->str:
     return hashlib.sha256(data).hexdigest()
@@ -163,7 +163,7 @@ def augment(snapshot:Path,full_index_path:Path,source_dir:Path)->dict:
     declared={x['key']:x for x in meta['pages']['objects']}
     new_objects=[]
     pending={}
-    all_frames=[f for model in new_index['models'].values() for f in model.get('frames',[])+model.get('cloudWeatherFrames',[])]
+    all_frames=[f for model in new_index['models'].values() for f in model_frames(model)]
     names=set()
     for frame in all_frames:
         name=frame.get('file')
