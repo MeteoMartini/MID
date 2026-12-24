@@ -59,6 +59,16 @@ describe('hyperlocal field-specific forecast retention (#1045)',()=>{
   const base=later(120);
   for(const [key,value] of [['cloud',90],['lowCloud',70],['visibility',2000]] as const)expect(applyHyperlocalForecastHours([base],anchor(key,value),now,[hour()])[0]).toBe(base);
  });
+ it('never shows a cloud layer larger than the corrected total',()=>{
+  const layers={cloud:80,lowCloud:70,midCloud:60,highCloud:5};
+  const result=applyHyperlocalForecastHours([later(0,layers)],anchor('cloud',10),now,[hour(layers)])[0];
+  expect(result.cloud).toBe(10);expect(result.lowCloud).toBe(10);expect(result.midCloud).toBe(10);expect(result.highCloud).toBe(5);
+ });
+ it('leaves missing cloud layers missing and untouched without a cloud report',()=>{
+  const layers={cloud:20,lowCloud:70,midCloud:undefined};
+  expect(applyHyperlocalForecastHours([later(0,layers)],anchor('cloud',10),now,[hour(layers)])[0].midCloud).toBeUndefined();
+  expect(applyHyperlocalForecastHours([later(0,layers)],anchor('humidity',70),now,[hour(layers)])[0].lowCloud).toBe(70);
+ });
  it('never raises the dew point above the temperature',()=>{
   expect(applyHyperlocalForecastHours([later(60,{temperature:8,dewPoint:7.5})],anchor('dewPoint',11),now,[hour()])[0].dewPoint).toBe(8);
  });

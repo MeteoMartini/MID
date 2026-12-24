@@ -22,7 +22,7 @@ for(const token of [
  'validateWindPair(Number(windExposure.value),Number(gustExposure.value))',
  "ranked.filter(authoritative),'ceilingHft'",
  "residualField(ranked,backgrounds,target,'visibility','visibility'",
- "residualField(ranked,backgrounds,target,'cloudCover','cloudCover'",
+ "stationCloudField(ranked.filter(authoritative),target",
  'workerStationsAvailable=workerBaseCandidates(\'metar\').length>0',
  'if(!workerStationsAvailable&&inGermany)tasks.push(brightSkyStation'
 ])need('Hyperlokale Qualitätslogik',weather,token);
