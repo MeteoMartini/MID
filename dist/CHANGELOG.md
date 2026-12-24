@@ -1,3 +1,8 @@
+# MID v0.9.85.670
+
+- Niederschlagsmengen für Tage und Zeiträume ab 3 Stunden erscheinen als Spanne, wenn genügend Modelldaten vorliegen. Stundenwerte und Messwerte bleiben Einzelwerte.
+- Bei Sturm am Berg zeigt MID den gefühlten Kältewert als Obergrenze, zum Beispiel „≤ −55 °C“.
+
 # MID v0.9.85.669
 
 - Ensemble-Auswertung und fertige Modellkarten werden schneller bereitgestellt; die Werte bleiben gleich.

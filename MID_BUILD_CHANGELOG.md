@@ -1,3 +1,10 @@
+## MID v0.9.85.670 · 2026-12-24 · Niederschlag als Spanne, Sturmwerte am Berg
+
+- #1321 (#1147): P10–P90 der nativen Ensemblemitglieder, erweitert um die MID-Punktprognose; Zulassung ab zwei Modellfamilien, zehn Mitgliedern und 65 % der erwarteten Mitglieder. Punktprognose, Quantile, Schwellen und Warnlogik unverändert.
+- Gemessene Trefferquote der Spannen (ECMWF- und NOAA-Ensembles gegen DWD-Stationen): 82 bis 93 % innerhalb. Bei Starkregen ab 10 mm liegt die Messung an Tag 2 in 47 % der Fälle darüber.
+- #1338 (#1045): UTCI über 17 m/s Wind als Obergrenze gekennzeichnet, gemeinsame Zulassungsprüfung, Zusatzabfrage überschreibt keine Höhenwerte mehr.
+- Nicht geprüft: echte Geräte, VoiceOver, WidgetKit.
+
 ## MID v0.9.85.669 · 2026-12-24 · Schnellere Datenaufbereitung
 
 - #1337 (#541): Exakte Quantile mit einer Sortierung je Block statt np.nanquantile. Mit einem kompletten DWD-Lauf (560 GRIB-Dateien) bytegleich; EPS-Produkte 406,5 auf 14,8 s, Extremzeiträume 86,3 auf 2,4 s (je ein Lauf, kein GitHub-Rechner).

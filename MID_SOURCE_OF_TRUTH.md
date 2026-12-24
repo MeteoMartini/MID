@@ -1,3 +1,7 @@
+# MID v0.9.85.670 · Niederschlag als Spanne, Sturmwerte am Berg
+
+- Promovierte v0.9.85.669: Main = mid-stable = Tag e73cfb1ec93b3b00da734acb7ebee0adfc37300e.
+
 # MID v0.9.85.669 · Schnellere Datenaufbereitung
 
 - Promovierte v0.9.85.668: Main = mid-stable = Tag 9f001398db89c78f96cb13e62d72ad0b4e66115d.
