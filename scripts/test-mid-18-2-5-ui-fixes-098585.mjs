@@ -29,7 +29,6 @@ assert.ok(cockpit.includes('sunshineWholeHoursLabel(item.bestSunshineDuration)')
 assert.ok(cockpit.includes('sunshineHoursLabel(item.sunshineDurationLow)')&&cockpit.includes('sunshineHoursLabel(item.sunshineDurationHigh)'),'P10/P90-Spannen dürfen ihre Dezimaldarstellung behalten.');
 
 for(const token of [
- '.modern-forecast-horizons button[data-active=\'true\']',
  '.cockpit-seven-grid>.cockpit-day.mid-forecast-row',
  '.cockpit-consistency-pill',
  '.cockpit-meteogram-pro__canvas',

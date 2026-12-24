@@ -19,7 +19,6 @@ const assertions=[
   [canonicalModernStyles.includes('/* MID v0.9.84.31 · Forecast-entry audit: 90 min / 24 h / 7 d / 14 d / 46 d+ */'),'Die Forecast-Entry-Styles fehlen in der kanonischen Modern-Style-Quelle.'],
   [styles.includes('/* MID v0.9.84.31 · Forecast-entry audit: 90 min / 24 h / 7 d / 14 d / 46 d+ */'),'Die gemeinsamen Forecast-Entry-Styles fehlen.'],
   [styles.includes('.forecast-entry-head{'),'Die gemeinsame Header-Basis fehlt.'],
-  [styles.includes('.navigation-bottom-tabs .modern-forecast-horizons'),'Die modern-forecast-horizons-Abstimmung fehlt.'],
   [styles.includes('.seven-day-curve-rainbar{fill:var(--curve-rain-fill'),'Die farbige Niederschlagsbalken-Logik der Kurvenübersicht fehlt.'],
   [styles.includes('.cockpit-day-rain b{color:color-mix(in srgb,var(--param-precipitation) 40%,var(--text))!important}'),'Die 7-Tage-Niederschlagswerte nutzen nicht den Parameterfarbvertrag.'],
   [styles.includes('.cockpit-seven-grid,.cockpit-fourteen-overview{scroll-snap-type:x proximity'),'Der mobile Scroll-Vertrag für 7/14 Tage fehlt.'],

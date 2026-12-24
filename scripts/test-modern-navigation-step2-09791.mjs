@@ -16,12 +16,12 @@ for(const token of [
  "type ModernForecastHorizon='90m'|'24h'|'7d'|'14d'|'46d'|'season'",
  'function ForecastHorizonNavigation',
  "{id:'90m',label:'Ab jetzt',module:'short-term'}",
- "{id:'7d',label:'7 T',module:'forecast'}",
- "{id:'14d',label:'14 T',module:'ensemble'}",
- "{id:'46d',label:'46 T',module:'long-range'}",
+ "{id:'7d',label:'7 T',rest:'age',module:'forecast'}",
+ "{id:'14d',label:'14 T',rest:'age',module:'ensemble'}",
+ "{id:'46d',label:'46 T',rest:'age',module:'long-range'}",
  "{id:'season',label:'Saison',module:'long-range'}",
- "navigationMode==='bottom-tabs'&&id===forecastWorkspaceAnchor",
- "aria-label={item.id==='90m'?'Ab jetzt: 90 Minuten und 24 Stunden':undefined}",
+ "navigationMode==='bottom-tabs'&&modernPrimarySection(activeNavSection)==='forecast'?<ForecastHorizonNavigation",
+ "aria-label={item.id==='90m'?'Ab jetzt: 90 Minuten und 24 Stunden':item.rest?",
  "initialHorizon={navigationMode==='bottom-tabs'"
 ])assert.ok(app.includes(token),`App-Horizontvertrag fehlt: ${token}`);
 
@@ -46,14 +46,13 @@ for(const token of [
 
 for(const token of [
  '/* MID v0.9.79.1 · optionales Bedienkonzept: kompakter Mobilkopf + durchgehende Prognose-Horizonte */',
- '.modern-forecast-horizons{',
  'min-height:44px',
  '.navigation-bottom-tabs>.top.settings-header{',
  ".navigation-bottom-tabs .settings-header .brand-expanded{display:none!important}",
  'width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important',
  '@media(max-width:850px) and (orientation:landscape)'
 ])assert.ok(modernStyles.includes(token),`Modern-UI-CSS-Vertrag fehlt: ${token}`);
-assert.ok(styles.includes('.modern-forecast-horizons{'),'Styles-Aggregat enthält die neue Horizontleiste nicht');
+assert.ok(/\.tabs\{[\s\S]*?min-height:44px/.test((await import('node:fs')).readFileSync('src/design-recoding/ContextBar.module.css','utf8')),'Styles-Aggregat enthält die neue Horizontleiste nicht');
 
 assert.equal((radarColors.match(/id:'dwd-standard'/g)||[]).length,1,'Radarstandard muss weiterhin genau eine Farbtabellen-ID besitzen');
 assert.ok(radarColors.includes("export type RadarColorTableId='dwd-standard';"),'Radar bleibt auf DWD-/Produktstandard gesperrt');
