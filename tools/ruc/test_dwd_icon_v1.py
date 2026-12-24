@@ -1,3 +1,4 @@
+import hashlib
 import json,gzip,tempfile,unittest
 from datetime import datetime,timezone
 from pathlib import Path
@@ -161,6 +162,17 @@ class BuilderTests(unittest.TestCase):
                 self.assertEqual([(at('rate',y,14),at('phase',y,14)) for y in (56.5,53.5,49.)],[(5,3),(5,2),(5,1)]);self.assertEqual((at('rate',49.,7),at('phase',49.,7)),(0,0))
                 self.assertEqual((at('snowDepth',53.5,14),at('gust',49.,14)),(123,72));self.assertEqual({f['properties']['level']%6 for f in field['thickness']['features']},{0});self.assertTrue(field['pressure']['features'])
                 count=len(self.requests);overview.build({model:product},out);self.assertEqual(len(self.requests),count)
+                # The same amounts mark the mixture beside the untouched weather code.
+                ref=product['cloudWeatherFrames'][1];raw=(out/ref['file']).read_bytes();self.assertEqual((ref['bytes'],ref['sha256']),(len(raw),hashlib.sha256(raw).hexdigest()))
+                pair=json.loads(gzip.decompress(raw));cells=set(pair['sleet']);phase=np.array(field['phase']);self.assertEqual(set(pair['weather']),{0,61});self.assertEqual(ref['sleet'],len(cells))
+                self.assertTrue(cells);self.assertEqual(cells,{i for i in np.flatnonzero(phase==2).tolist() if pair['weather'][i]==61})
+                # A rebuilt cloud/weather file never stays without it.
+                clouds.build({model:{**product,'cloudWeatherFrames':[]}},out);fresh={**product,'cloudWeatherFrames':[]};clouds.build({model:fresh},out);overview.build({model:fresh},out);self.assertTrue(all('sleet' in f for f in fresh['cloudWeatherFrames']))
+    def test_mixture_beside_the_weather_code(self):
+        from precipitation_sleet import sleet_cells
+        #  mixture, pure rain, pure snow, trace, freezing, thunder, dry code, missing, rimed snow, graupel shower, unknown temperature, supercooled
+        weather=[61,61,71,61,66,95,3,61,73,80,80,71];rain=[.5,1,.05,.02,.5,.5,.5,np.nan,.5,1,1,.5];snow=[.5,.05,1,.02,.5,.5,.5,.5,0,0,0,.5];graupel=[0,0,0,0,0,0,0,0,.5,1,1,0];temperature=[1,1,1,1,1,1,1,1,1,6,np.nan,-4]
+        self.assertEqual(sleet_cells(weather,rain,snow,graupel,temperature,1),[0,8]);self.assertEqual(sleet_cells([61],[.05],[.05],[0],[1],3),[])
     def test_phase_classes_missing_cells_and_impossible_parts(self):
         from build_icon_overview_fields import classify
         n=np.nan;total=np.array([1.,1.,1.,1.,0.,n,3.]);frozen=np.array([0.,.5,.95,0.,0.,0.,3.]);weather=np.array([61,61,71,66,95,61,n])

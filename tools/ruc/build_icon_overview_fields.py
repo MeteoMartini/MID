@@ -18,6 +18,7 @@ from build_model_map_fields import read_field
 from build_precipitation_totals import read_field as read_total
 from build_synoptic_fields import contours,decode
 from dwd_icon_v1 import LOCK,available_hours,fetch,load_grid,remap
+from precipitation_sleet import PURE,add_to_frame,sleet_cells
 from pressure_centers import pressure_centers
 
 MODELS=('icon-eu','icon','icon-d2')
@@ -25,7 +26,6 @@ FROZEN={'icon-d2':('snow_gsp','snow_con','grau_gsp')}
 STRIDE={'icon-d2':2}
 FREEZING=(56,57,66,67);THUNDER=(95,96,97,99)
 RAIN,MIXED,SNOW,ICING=1,2,3,4;THUNDER_FLAG=8
-PURE=.1 # a second phase below 10 % of the amount does not make a mixture
 THICKNESS_STEP=6 # dam
 
 def frozen_fields(model):return FROZEN.get(model,('snow_gsp','snow_con'))
@@ -52,11 +52,12 @@ def _stored(output,frames,hour,key):
 def _wire(values,scale=1):return [int(round(v*scale)) if np.isfinite(v) else None for v in values.ravel().tolist()]
 
 def build_model(model,product,output,deadline):
-    stamp=datetime.fromisoformat(product['run']);run=stamp.strftime('%Y%m%d%H');native,_=load_grid(model,stamp);frozen=frozen_fields(model)
+    stamp=datetime.fromisoformat(product['run']);run=stamp.strftime('%Y%m%d%H');native,_=load_grid(model,stamp);frozen=frozen_fields(model);clouds={frame['hour']:frame for frame in product.get('cloudWeatherFrames',[])}
     hours=[hour for hour in sorted(cloud_hours(model,stamp)) if hour];frames=[]
     for ref in product.get('overviewFrames',[]):
         path=output/ref['file']
-        if ref['hour'] in hours and path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest()==ref['sha256']:frames.append(ref)
+        # The same amounts also mark the mixture in the cloud/weather field: keep a term only with both.
+        if ref['hour'] in hours and 'sleet' in clouds.get(ref['hour'],{}) and path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest()==ref['sha256']:frames.append(ref)
     accumulated=('tot_prec',*frozen);listings={(name,None):available_hours(model,name,stamp) for name in (*accumulated,'t_2m','pmsl')}
     listings.update({('fi',level):available_hours(model,'fi',stamp,level) for level in (500,1000)})
     sums={};surface=product.get('surface',{});n=STRIDE.get(model,1)
@@ -84,7 +85,9 @@ def build_model(model,product,output,deadline):
                 jobs=[(name,h,None) for name in accumulated for h in (hour-step,hour)]+[('t_2m',hour,None),('pmsl',hour,None),('fi',hour,500),('fi',hour,1000)]
                 jobs+=[('vmax_10m',hour,None)] if gust is None else [];jobs+=[('h_snow',hour,None)] if depth is None else []
                 loaded=dict(zip(jobs,pool.map(load,jobs)));lats,lons=loaded['t_2m',hour,None][:2];value=lambda name,h=hour,level=None:loaded[name,h,level][2]
-                rate,phase=classify(value('tot_prec')-value('tot_prec',hour-step),sum(value(name)-value(name,hour-step) for name in frozen),weather,step)
+                part={name:value(name)-value(name,hour-step) for name in accumulated};solid=sum(part[name] for name in frozen)
+                rate,phase=classify(part['tot_prec'],solid,weather,step);graupel=part.get('grau_gsp',np.zeros_like(solid))
+                if 'sleet' not in clouds[hour]:add_to_frame(output,clouds[hour],sleet_cells(weather,part['tot_prec']-solid,solid-graupel,graupel,value('t_2m')-273.15,step))
                 for key in [key for key in sums if key[1]<hour]:del sums[key]
                 gust=value('vmax_10m')*3.6 if gust is None else gust[::n,::n]/10;depth=value('h_snow')*100 if depth is None else depth[::n,::n]/10
                 fields={'temperature':(value('t_2m')-273.15,10),'cloud':(cloud/10,1),'gust':(gust,1),'snowDepth':(depth,10)}
