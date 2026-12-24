@@ -15,7 +15,6 @@
 .favorite-strip button,.favorite-bubbles>button,.favorite-strip-manage,.detail-legend-toggle{min-height:44px}
 .favorite-strip-manage,.detail-legend-toggle{min-width:44px}
 .place-warning-status{min-height:48px}
-html:root .selected-place-bar{min-height:36px;padding-inline:max(12px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px))}
 @media(max-width:680px){
  .meteogram-day .detail-legend-toolbar{justify-content:flex-start}
 }

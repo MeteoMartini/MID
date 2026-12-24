@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
-import {gzipSync,brotliCompressSync} from 'node:zlib';
+import {gzipSync,gunzipSync,brotliCompressSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import ts from 'typescript-strada';
 import postcss from 'postcss';
@@ -290,6 +290,24 @@ assert.match(read('src/WidgetGenerator.tsx'),/freezeWidgetSvgPaintsForExport/,'P
 assert.match(read('src/MountainWeather.tsx'),/mountainSportsForecast\(loc,\{\.\.\.config,season:'auto'\},controller\.signal/,'Mountain data acquisition must retain cancellation');
 assert.deepEqual(activeCssSources(root),[...baseline.cssSources.filter(file=>file!=='src/midPollen.css'&&file!=='src/midC18MountainResponsiveFix.css'),'src/midC21CurrentWeather.css','src/midC23CloudAudit.css','src/midC26UpdateRecovery.css','src/midC27CompactProfile.css','src/midC48TabletTimeline.css'],'Only reviewed Pollen and Mountain CSS may leave the original eager cascade; remaining order stays immutable');
 const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWeather.css','src/midC23CloudAudit.css','src/midC26UpdateRecovery.css','src/midC27CompactProfile.css','src/midC28MapPhase.css','src/midC48TabletTimeline.css'].includes(entry.file));
+// 2026-12-24: the sticky place head has one style owner. This exact, digest-pinned
+// inverse restores the promoted .665 sources on the comparison copy only.
+{
+ const raw=gunzipSync(Buffer.from(read('scripts/fixtures/sticky-place-bar-20261224.json.gz.base64'),'base64'));
+ assert.equal(createHash('sha256').update(raw).digest('hex'),'69a608b979431fbf9d1a374ea945ad06030ff3c23c71c828e646f5fb863bc15e');
+ const delta=JSON.parse(raw),blob=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+String.fromCharCode(0)).update(source).digest('hex');
+ assert.equal(delta.base,'1022008a19ea9e1516514a88d65f201a7bb6ed82');
+ const restored=new Map();
+ for(const row of delta.sources){
+  const current=read(row.file);assert.equal(blob(current),row.afterBlob,'Reviewed CSS '+row.file);
+  let historical='',position=0;
+  for(const [start,length,previous] of row.edits){assert.ok(start>=position);historical+=current.slice(position,start)+previous;position=start+length}
+  historical+=current.slice(position);assert.equal(blob(historical),row.beforeBlob,'Exact predecessor '+row.file);
+  restored.set(row.file,historical);
+ }
+ const expand=file=>{const tree=postcss.parse(restored.get(file)??read(file),{from:file});tree.walkAtRules('import',rule=>{rule.replaceWith(...expand('src/'+rule.params.slice(3,-1)).nodes)});return tree};
+ for(const entry of originalEntries)if(restored.has(entry.file)||entry.original.includes('@import')){entry.original=restored.get(entry.file)??entry.original;entry.tree=expand(entry.file)}
+}
 // The shared "Ab jetzt" workspace replaces its former card styles. Reconstruct the
 // exact promoted .659 sources on this comparison copy only; production keeps the change.
 {

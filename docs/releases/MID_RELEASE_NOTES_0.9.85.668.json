@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "version": "0.9.85.668",
+  "date": "2026-12-24",
+  "title": "Ortsleiste und Flug-Streckenbriefing korrigiert",
+  "external": [
+    "Die Ortsleiste verdeckt die Zeithorizonte „Ab jetzt“, 7, 14 und 46 Tage sowie Saison nicht mehr. Ort und Zeithorizonte stehen jetzt in einer gemeinsamen Leiste.",
+    "Suche und Knöpfe im Kopfbereich erscheinen auch im Handy-Browser ohne installierte App.",
+    "Das Flug-Streckenbriefing gibt keine Entwarnung mehr, wenn amtliche Quellen nicht geantwortet haben. Es nennt die nicht geprüften Punkte und die fehlenden Quellen."
+  ],
+  "internal": [
+    "#1346: officialCoverage wertet den mitgelieferten Quellenstatus aus; fehlender oder unbekannter Status gilt als nicht geprüft. Keine Schwellen, Diagnosen oder Worker geändert.",
+    "#1341: Eine Kopfleiste mit einem Stil-Eigentümer (ContextBar.module.css), gemessene Höhe --mid-context-bar für Sprungziele, 55 alte CSS-Regeln entfernt.",
+    "Nicht geprüft: echte Geräte, VoiceOver, WidgetKit."
+  ],
+  "sourceOfTruth": [
+    "Promovierte v0.9.85.667: Main = mid-stable = Tag 1c8f33412027404c75698fdc4bff1712ef33f50c."
+  ]
+}

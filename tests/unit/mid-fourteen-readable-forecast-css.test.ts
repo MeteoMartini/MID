@@ -52,10 +52,8 @@ describe('MID 14-day forecast: readable responsive CSS',()=>{
   expect(declarationsMap['grid-template-areas']).toContain('"temps confidence"');
   expect(declarationsMap['align-items']).toBe('start');
  });
- it('retains the shared mobile navigation safe-area and mountain touch rules',()=>{
+ it('retains the mountain touch rules',()=>{
   const navigation=root.toString();
-  expect(navigation).toContain('.navigation-bottom-tabs .modern-forecast-horizons');
-  expect(navigation).toContain('scroll-margin-top:calc(max(var(--mid-safe-top),env(safe-area-inset-top,0px)) + 12px)!important');
   expect(navigation).toContain('.mountain-ski :is(');
   expect(navigation).toContain('min-width:44px!important');
   expect(navigation).toContain('min-height:44px!important');
