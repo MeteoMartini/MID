@@ -3141,7 +3141,6 @@
     "src/styles-src/30-modern.css",
     "src/styles-src/presentation-order.json",
     "src/sunshineDuration.ts",
-    "src/synopModelPlot.ts",
     "src/synopWeatherGlyphPaths.ts",
     "src/thunderPlaceCache.ts",
     "src/travelCenter.ts",

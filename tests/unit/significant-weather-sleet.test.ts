@@ -2,7 +2,6 @@ import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {cloudWeatherAt,cloudWeatherPixel,cloudWeatherText,significantWeatherStyle,sleetWeatherCode,synopticCloudWeather,validateCloudWeatherField,withSleet} from '../../src/cloudWeatherData';
 import {WMO_PRECIP_TYPE} from '../../src/precipitation';
-import {verifiedModelPrecipGlyph} from '../../src/synopModelPlot';
 import {weatherPictogramKind} from '../../src/WeatherPictogram';
 
 const axis=(start:number)=>Array.from({length:10},(_,i)=>start+i);
@@ -36,9 +35,9 @@ describe('Schneeregen in den SigWx-Karten',()=>{
 
 describe('Ein Wettercode, eine Bedeutung',()=>{
  const phase=(code:number)=>/Schneeregen/.test(significantWeatherStyle(code)!.label)?'mixed':/Gefrierend/.test(significantWeatherStyle(code)!.label)?'freezing':'';
- it('names sleet and freezing rain alike in map, forecast, symbol and glyph',()=>{
-  for(const code of [68,69,83,84]){expect(phase(code)).toBe('mixed');expect(WMO_PRECIP_TYPE[code]).toMatch(/^sleet/);expect(weatherPictogramKind(code)).toMatch(/^sleet/);expect(verifiedModelPrecipGlyph(code)!.group).toBe('mixed')}
-  for(const code of [56,57,66,67]){expect(phase(code)).toBe('freezing');expect(WMO_PRECIP_TYPE[code]).toMatch(/^freezing/);expect(verifiedModelPrecipGlyph(code)!.group).toBe('freezing')}
+ it('names sleet and freezing rain alike in map, forecast and symbol',()=>{
+  for(const code of [68,69,83,84]){expect(phase(code)).toBe('mixed');expect(WMO_PRECIP_TYPE[code]).toMatch(/^sleet/);expect(weatherPictogramKind(code)).toMatch(/^sleet/)}
+  for(const code of [56,57,66,67]){expect(phase(code)).toBe('freezing');expect(WMO_PRECIP_TYPE[code]).toMatch(/^freezing/)}
  });
  it('gives every precipitation code of the forecast a map colour',()=>{for(let code=50;code<100;code++)if(WMO_PRECIP_TYPE[code])expect(significantWeatherStyle(code),String(code)).toBeDefined()});
  it('calls sleet and freezing rain by name in the push message',()=>{

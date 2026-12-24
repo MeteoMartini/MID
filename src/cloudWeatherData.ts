@@ -12,36 +12,42 @@ export const CLOUD_WEATHER_LABEL='Wolken und signifikantes Wetter';
 export const GDPS_CLOUD_LAYER='GDPS_15km_TotalCloudCover',GDPS_WEATHER_LAYER='GDPS_15km_PrecipType-Instant';
 export type CloudWeatherData={run:string;time:string;model:string;resolutionKm?:number;lats:number[];lons:number[];cloud:(number|null)[];weather:(number|null)[];/** Original codes, present once MID has added the rain/snow mixture. */modelWeather?:(number|null)[]};
 export function retainSameModelCloudWeatherFrame(previous:CloudWeatherData|null,modelId:string):CloudWeatherData|null{return previous?.model===modelId?previous:null}
+/** One entry per colour, so that every colour of the legend has exactly one meaning. */
 export const SIGNIFICANT_WEATHER_STYLES=[
  {label:'Nebel',color:'#f4e625',codes:[11,12,40,41,42,43,44,45,46,47]},
- {label:'Nebel · Reif',color:'#babc20',codes:[48,49]},
- {label:'Regen / Niesel · leicht',color:'#39ed24',codes:[50,51,58,60,61,80]},
- {label:'Regen / Niesel · mäßig',color:'#24be28',codes:[52,53,62,63]},
- {label:'Regen / Niesel · stark',color:'#117b24',codes:[54,55,64,65,82]},
- {label:'Regen / Schauer · mäßig / stark',color:'#24be28',codes:[59,81]},
+ {label:'Nebel mit Reifansatz',color:'#babc20',codes:[48,49]},
+ {label:'Regen, Niesel, Schauer · leicht',color:'#39ed24',codes:[50,51,58,60,61,80]},
+ {label:'Regen, Niesel · mäßig; Schauer · mäßig bis stark',color:'#24be28',codes:[52,53,59,62,63,81,91,92]},
+ {label:'Regen, Niesel · stark; Schauer · sehr stark',color:'#117b24',codes:[54,55,64,65,82]},
  {label:'Schneeregen · leicht',color:'#ffc991',codes:[68,83]},
- {label:'Schneeregen · mäßig / stark',color:'#ed9b4c',codes:[69,84]},
- {label:'Schnee · leicht',color:'#52e3ef',codes:[70,71,77,78,85]},
- {label:'Schnee · mäßig',color:'#438ee9',codes:[72,73]},
+ {label:'Schneeregen · mäßig bis stark',color:'#ed9b4c',codes:[69,84]},
+ {label:'Schnee, Schneeschauer · leicht',color:'#52e3ef',codes:[70,71,78,85,93,94]},
+ // 86 starts at 1 mm/h like moderate snow (73); heavy snow (75) starts at 5 mm/h.
+ {label:'Schnee · mäßig; Schneeschauer · mäßig bis stark',color:'#438ee9',codes:[72,73,86]},
  {label:'Schnee · stark',color:'#174dba',codes:[74,75]},
- {label:'Schneeschauer · mäßig / stark',color:'#174dba',codes:[86]},
+ {label:'Schneegriesel',color:'#8fb9cf',codes:[77]},
+ {label:'Gefrierender Regen, Niesel · leicht',color:'#ff665f',codes:[56,66]},
+ {label:'Gefrierender Regen, Niesel · mäßig bis stark',color:'#e52132',codes:[57,67]},
+ {label:'Gewitter · leicht bis mäßig',color:'#eb4ff0',codes:[95]},
+ {label:'Gewitter · stark oder mit Hagel',color:'#9a0fa8',codes:[96,97,99]},
+ // WMO 4677 codes that ICON does not produce. They stay readable, but only a map that contains one lists it.
+ {label:'Gewitter ohne Niederschlag',color:'#939393',codes:[17]},
  {label:'Eisnadeln',color:'#b8ecff',codes:[76]},
- {label:'Gefrierender Regen / Niesel · leicht',color:'#ff665f',codes:[56,66]},
- {label:'Gefrierender Regen / Niesel · mäßig / stark',color:'#e52132',codes:[57,67]},
- {label:'Gewitter · ohne Niederschlag',color:'#939393',codes:[17]},
- {label:'Gewitter · leicht / mäßig',color:'#eb4ff0',codes:[95]},
- {label:'Gewitter · stark',color:'#b71ac9',codes:[97]},
- {label:'Gewitter mit Hagel',color:'#ab14b9',codes:[96,99]},
- {label:'Graupel / Eiskörner',color:'#af87db',codes:[79,87,88]},
+ {label:'Graupel, Eiskörner',color:'#af87db',codes:[79,87,88]},
  {label:'Hagel',color:'#d55bcc',codes:[89,90]},
- {label:'Staub / Sand',color:'#b69a66',codes:[30,31,32,33,34,35]},
+ {label:'Staub, Sand',color:'#b69a66',codes:[30,31,32,33,34,35,98]},
  {label:'Schneetreiben',color:'#b4d7f0',codes:[36,37,38,39]},
- {label:'Regen · Gewitter zuvor',color:'#24be28',codes:[91,92]},
- {label:'Schnee / Schneeregen / Hagel · Gewitter zuvor',color:'#52e3ef',codes:[93,94]},
- {label:'Gewitter mit Staub / Sand',color:'#b69a66',codes:[98]},
  {label:'Böen',color:'#c39a7d',codes:[18]},
- {label:'Trichterwolke / Tornado',color:'#9b7373',codes:[19]}
+ {label:'Trichterwolke, Tornado',color:'#9b7373',codes:[19]}
 ];
+/** Every weather code ICON can produce (DWD ICON database reference, table "WW"), 96 only in the 2 km models. */
+export const ICON_WEATHER_CODES=[45,48,51,53,55,56,57,61,63,65,66,67,71,73,75,77,80,81,82,85,86,95,96];
+/** Legend: the states of the displayed field first, then what else this map can show. */
+export function weatherLegend(weather?:readonly (number|null)[]|null){
+ const present=new Set(weather??[]),possible=new Set([...ICON_WEATHER_CODES,68,69,83,84]);
+ const shown=SIGNIFICANT_WEATHER_STYLES.filter(s=>s.codes.some(c=>present.has(c)));
+ return {shown,others:SIGNIFICANT_WEATHER_STYLES.filter(s=>!shown.includes(s)&&s.codes.some(c=>possible.has(c)))};
+}
 export function significantWeatherStyle(code:number|null|undefined){return typeof code==='number'&&Number.isInteger(code)?SIGNIFICANT_WEATHER_STYLES.find(s=>s.codes.includes(code)):undefined}
 // The admitted WMO 4677 range is finite. Parse the unchanged legend colours
 // once, rather than searching and parsing them for every raster pixel.
@@ -49,7 +55,15 @@ const CLOUD_WEATHER_PAINT=Array.from({length:100},(_,code)=>{
  const style=significantWeatherStyle(code);
  return style?{rgb:[1,3,5].map(j=>parseInt(style.color.slice(j,j+2),16)),alpha:style.codes.some(value=>value>=40&&value<=49)?200:231}:undefined;
 });
-export function cloudWeatherDescription(code:number|null){return code===null?'Wetter nicht verfügbar':significantWeatherStyle(code)?.label??(code<=3?'Keine signifikante Erscheinung':`Wettercode ${code}`)}
+const RAIN=['leicht','mäßig','stark'];
+/** A point names exactly the coded state; the legend may join states of one colour. */
+const WEATHER_TEXT:Record<number,string>={
+ ...Object.fromEntries(RAIN.flatMap((s,i)=>[[51+2*i,`Niesel · ${s}`],[61+2*i,`Regen · ${s}`],[71+2*i,`Schnee · ${s}`]])),
+ 56:'Gefrierender Niesel · leicht',57:'Gefrierender Niesel · mäßig bis stark',66:'Gefrierender Regen · leicht',67:'Gefrierender Regen · mäßig bis stark',
+ 80:'Regenschauer · leicht',81:'Regenschauer · mäßig bis stark',82:'Regenschauer · sehr stark',83:'Schneeregenschauer · leicht',84:'Schneeregenschauer · mäßig bis stark',85:'Schneeschauer · leicht',86:'Schneeschauer · mäßig bis stark',
+ 91:'Regen · leicht · Gewitter zuvor',92:'Regen · mäßig bis stark · Gewitter zuvor',93:'Schnee, Schneeregen oder Hagel · leicht · Gewitter zuvor',94:'Schnee, Schneeregen oder Hagel · mäßig bis stark · Gewitter zuvor',98:'Gewitter mit Staub- oder Sandsturm'
+};
+export function cloudWeatherDescription(code:number|null){return code===null?'Wetter nicht verfügbar':WEATHER_TEXT[code]??significantWeatherStyle(code)?.label??(code<=3?'Keine signifikante Erscheinung':`Wettercode ${code}`)}
 export const SLEET_NOTE='Schneeregen: ICON gibt dafür keinen Wettercode aus; MID ergänzt ihn, wo die DWD-Mengen desselben Laufs Regen und Schnee zugleich enthalten.';
 /** WMO code of a rain/snow mixture with the character and strength of the model's own code. */
 export function sleetWeatherCode(code:number|null){
