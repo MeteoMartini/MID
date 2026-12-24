@@ -4,7 +4,7 @@ import {precipitationTypeSymbolSvg,type PrecipitationSymbolPhase} from './precip
  * Model-code interpretation ONLY: not SYNOP station observations or official WMO artwork.
  * All unknown/corrupt codes produce no glyph; no temperature/radar-created ww codes.
  */
-export type ModelPrecipGroup='drizzle'|'rain'|'rain-shower'|'freezing'|'mixed'|'snow'|'snow-shower'|'snow-grains'|'snow-crystals'|'ice-pellets'|'pellets-hail'|'hail'|'thunder'|'thunder-hail';
+export type ModelPrecipGroup='drizzle'|'rain'|'rain-shower'|'freezing'|'mixed'|'snow'|'snow-shower'|'snow-grains'|'snow-crystals'|'ice-crystals'|'ice-pellets'|'pellets-hail'|'hail'|'thunder'|'thunder-hail';
 export type ModelPrecipGlyph={ww:number;group:ModelPrecipGroup;severity:1|2|3;label:string;sourceClass:'model-weather-code';shower:boolean};
 type Row=readonly [ModelPrecipGroup,1|2|3,string];
 const INDEX:Readonly<Record<number,Row>>={
@@ -13,6 +13,7 @@ const INDEX:Readonly<Record<number,Row>>={
  61:['rain',1,'leichter Regen'],63:['rain',2,'mäßiger Regen'],65:['rain',3,'starker Regen'],
  66:['freezing',1,'leichter gefrierender Regen'],67:['freezing',3,'mäßiger/starker gefrierender Regen'],
  68:['mixed',1,'leichter Regen mit Schnee'],69:['mixed',3,'mäßiger/starker Regen mit Schnee'],
+ 70:['snow',1,'leichter Schnee mit Unterbrechungen'],72:['snow',2,'mäßiger Schnee mit Unterbrechungen'],74:['snow',3,'starker Schnee mit Unterbrechungen'],76:['ice-crystals',1,'Eisnadeln'],
  71:['snow',1,'leichter Schnee'],73:['snow',2,'mäßiger Schnee'],75:['snow',3,'starker Schnee'],
  77:['snow-grains',1,'Schneegriesel'],78:['snow-crystals',1,'einzelne Schneekristalle'],79:['ice-pellets',2,'Eiskörner'],
  80:['rain-shower',1,'leichte Regenschauer'],81:['rain-shower',2,'mäßige/starke Regenschauer'],82:['rain-shower',3,'heftige Regenschauer'],
@@ -29,13 +30,13 @@ export function verifiedModelPrecipGlyph(raw:unknown):ModelPrecipGlyph|null{
  const row=INDEX[raw];if(!row)return null;
  return {ww:raw,group:row[0],severity:row[1],label:row[2],sourceClass:'model-weather-code',shower:showers.has(raw)};
 }
-const solidGroups=new Set<ModelPrecipGroup>(['freezing','mixed','snow','snow-shower','snow-grains','snow-crystals','ice-pellets','pellets-hail','hail','thunder-hail']);
+const solidGroups=new Set<ModelPrecipGroup>(['freezing','mixed','snow','snow-shower','snow-grains','snow-crystals','ice-crystals','ice-pellets','pellets-hail','hail','thunder-hail']);
 export function solidOrMixedModelGlyph(glyph:ModelPrecipGlyph){return solidGroups.has(glyph.group)}
 /** Shared opaque phase plates; never infer a solid phase from thunder alone. */
 export function modelPrecipGlyphSvg(glyph:ModelPrecipGlyph,size=30):string{
  if(!Number.isInteger(size)||size<20||size>48)throw new Error('Invalid map symbol target size');
  if(!solidOrMixedModelGlyph(glyph))return '';
- const phase:PrecipitationSymbolPhase=glyph.group==='mixed'?'mixed':glyph.group==='freezing'?'freezing':glyph.group==='snow-grains'?'snow-grains':glyph.group==='snow-crystals'?'snow-stars':glyph.group==='ice-pellets'?'ice-pellets':glyph.group==='pellets-hail'?'graupel-hail':glyph.group==='hail'||glyph.group==='thunder-hail'?'hail':'snow';
+ const phase:PrecipitationSymbolPhase=glyph.group==='mixed'?'mixed':glyph.group==='freezing'?'freezing':glyph.group==='snow-grains'?'snow-grains':glyph.group==='snow-crystals'?'snow-stars':glyph.group==='ice-crystals'?'ice-crystals':glyph.group==='ice-pellets'?'ice-pellets':glyph.group==='pellets-hail'?'graupel-hail':glyph.group==='hail'||glyph.group==='thunder-hail'?'hail':'snow';
  return precipitationTypeSymbolSvg(phase,glyph.ww).replace('aria-hidden="true"',`role="img" aria-label="Modellcode ww ${glyph.ww}: ${glyph.label}"`).replace('width="100%" height="100%"',`width="${size}" height="${size}"`);
 }
 export type ModelGrid={lats:readonly number[];lons:readonly number[];weather:readonly(number|null)[]};

@@ -16,17 +16,16 @@ assert.equal(compiled.diagnostics?.length??0,0,'Die stabile-Nacht-Temperaturlogi
 const module=await import(`data:text/javascript;base64,${Buffer.from(compiled.outputText).toString('base64')}`);
 
 const samples=[
- {distanceKm:2.5,observedTemperature:18.9,backgroundTemperature:20.8,relevance:.94,siteCompatibility:1.1,morphologyCompatibility:.96,aviation:false},
- {distanceKm:6.8,observedTemperature:19.4,backgroundTemperature:20.7,relevance:.82,siteCompatibility:1.0,morphologyCompatibility:.9,aviation:false},
- {distanceKm:14.2,observedTemperature:21.0,backgroundTemperature:21.0,relevance:.83,siteCompatibility:.58,morphologyCompatibility:.62,aviation:true},
- {distanceKm:19.5,observedTemperature:21.3,backgroundTemperature:21.0,relevance:.61,siteCompatibility:.68,morphologyCompatibility:.7,aviation:false}
+ {distanceKm:2.5,observedTemperature:18.9,backgroundTemperature:20.8,relevance:.94},
+ {distanceKm:6.8,observedTemperature:19.4,backgroundTemperature:20.7,relevance:.82},
+ {distanceKm:14.2,observedTemperature:21.0,backgroundTemperature:21.0,relevance:.83},
+ {distanceKm:19.5,observedTemperature:21.3,backgroundTemperature:21.0,relevance:.61}
 ];
 const stable=module.detectStableNightThermalRegime({isDay:0,windKt:3.2,cloudCover:18,samples});
-assert.equal(stable.active,true,'Klare/schwachwindige Nacht mit rund 2 K lokaler Streuung muss thermisch lokalisiert werden.');
-assert.ok(stable.localizationKm<10&&stable.localizationKm>=6.5,'Thermische Reichweite muss in stabiler Nacht deutlich enger als die normale 18-km-Skala sein.');
-const nearWeight=module.stableNightThermalWeightFactor(samples[0],stable,'suburban'),airportWeight=module.stableNightThermalWeightFactor(samples[2],stable,'suburban'),remoteWeight=module.stableNightThermalWeightFactor(samples[3],stable,'suburban');
-assert.ok(nearWeight>airportWeight*3,'Nahe thermisch passende Messung muss gegenüber entferntem Flughafen-METAR deutlich gewinnen.');
-assert.ok(nearWeight>remoteWeight*2,'Nahe Messung muss gegenüber entfernter thermischer Restfeldstütze deutlich gewinnen.');
+assert.equal(stable.active,true,'Klare/schwachwindige Nacht mit rund 2 K lokaler Streuung muss als entkoppelt erkannt werden.');
+// Contract change #1045: the per-station night weight had no measurable benefit in the DWD leave-one-out
+// (8,263 stable-night cases) and was retired. The cautious response in such nights remains mandatory.
+assert.equal(module.stableNightThermalWeightFactor,undefined,'Das wirkungslose Nachtgewicht je Station darf nicht unbemerkt zurückkehren.');
 assert.equal(module.detectStableNightThermalRegime({isDay:1,windKt:3.2,cloudCover:18,samples}).active,false,'Tagsüber darf die Nachtlokalisierung nicht greifen.');
 assert.equal(module.detectStableNightThermalRegime({isDay:0,windKt:10,cloudCover:18,samples}).active,false,'Bei guter nächtlicher Durchmischung darf die Sondergewichtung nicht greifen.');
 assert.equal(module.detectStableNightThermalRegime({isDay:0,windKt:3.2,cloudCover:92,samples}).active,false,'Bei geschlossener Bewölkung darf die stabile-Nacht-Lokalisierung nicht allein aus Temperaturstreuung aktiviert werden.');
@@ -35,10 +34,10 @@ assert.equal(module.detectStableNightThermalRegime({isDay:0,windKt:2.5,cloudCove
 
 for(const token of [
  "detectStableNightThermalRegime({isDay:target.isDay,windKt:target.windSpeed,cloudCover:target.cloudCover",
- "thermalRegime.active?4.2:2.6",
- "stableNightThermalWeightFactor(thermalSamples.get(station)!,thermalRegime,urban)",
+ "thermalRegime.active?STABLE_NIGHT_RESPONSE_SCALE:undefined",
+ "STABLE_NIGHT_RESPONSE_SCALE=.78",
  "thermalRegime:thermalRegime.active?'stable-night':undefined",
- "stabile Nacht thermisch lokalisiert"
+ "stabile Nacht vorsichtig korrigiert"
 ])assert.ok(weather.includes(token),`Integration der stabilen Nacht fehlt: ${token}`);
 assert.ok(!thermal.includes('observedTemperature-2')&&!thermal.includes('backgroundTemperature-2'),'Es darf keinen festen Nacht-Temperaturabschlag geben.');
 assert.ok(app.includes("st?.thermalRegime==='stable-night'"),'Die aktive Nachtlokalisierung muss in der Hyperlokal-Info erkennbar sein.');
@@ -47,4 +46,4 @@ assert.ok(app.includes('es wird kein pauschaler Nachtabschlag angewendet'),'Die 
 const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw);
 assert.equal(pkg.version,baseline.releaseVersion,'Version und Baseline müssen übereinstimmen.');
 assert.ok(baseline.requiredRegressionTests.includes('scripts/test-stable-night-hyperlocal-temperature-09536.mjs'),'Stabile-Nacht-Regression muss Required sein.');
-console.log(`MID v${pkg.version}: stabile, schwachwindige Nächte werden temperaturseitig evidenzbasiert enger lokalisiert; Tages-/Wind-/Bewölkungs-Gegenproben bestanden.`);
+console.log(`MID v${pkg.version}: stabile, schwachwindige Nächte werden temperaturseitig vorsichtiger korrigiert; Tages-/Wind-/Bewölkungs-Gegenproben bestanden.`);
