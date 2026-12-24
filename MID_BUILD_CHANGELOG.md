@@ -1,3 +1,10 @@
+## MID v0.9.85.665 · 2026-12-24 · Starkregen an Messstationen wird erkannt
+
+- Teilpaket aus #1045 (#1327): Die Schranke von 60 mm/h galt für den hochgerechneten Stundenwert und verwarf schon 10,4 mm in 10 Minuten. Neu ist eine gemeinsame Grobfehlergrenze von 400 mm/h; darüber gilt der Wert als fehlend und wird nicht gekappt.
+- Die Station mit dem höchsten Gewicht bleibt innerhalb von 5 km immer im Mittel, ob nass oder trocken.
+- Geprüft mit DWD-10-Minuten-Werten (Weglassen je einer Station, Mai bis September 2026): CSI ab 6 mm/h 0,108 auf 0,125, ab 30 mm/h 0,016 auf 0,034; MAE unverändert.
+- Grenzen: Geprüft ist die räumliche Schätzung der aktuellen Regenrate, nicht die Vorhersage. Kurze Schauer bleiben schwer erfassbar. Amtliche Warnungen, Abrufe und Abhängigkeiten sind unverändert.
+
 ## MID v0.9.85.664 · 2026-12-24 · Gefühlte Belastung nur aus vollständigen Daten
 
 - Teilpaket aus #1045 (#1320): Prognosefusion und Bergwetter rechneten fehlende Eingaben als 0. Beispiel Berg, 2500 m, −10 °C, 15 kt: ohne Windwert −9,6 statt −35,0 °C, jetzt kein Wert.
