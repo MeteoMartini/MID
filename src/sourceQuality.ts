@@ -119,9 +119,13 @@ export function precipitationIntervalMinutes(provider:string|undefined,networkCl
  return sourcePolicyFor(provider,networkClass).precipitationMinutes??60;
 }
 
+/** Gross-error bound in mm/h, shared with the radar rate limit; a 100-year 5-minute sum in Germany stays near 200 mm/h. */
+export const MAX_STATION_PRECIPITATION_RATE=400;
 export function normalisePrecipitationAccumulation(value:number|undefined,intervalMinutes:number|undefined,targetMinutes=60){
  // Negative measured precipitation is an invalid source value, not an observed dry interval.
  if(!Number.isFinite(value)||Number(value)<0)return undefined;
  const interval=Number.isFinite(intervalMinutes)&&Number(intervalMinutes)>=5&&Number(intervalMinutes)<=180?Number(intervalMinutes):targetMinutes;
+ // Beyond the bound it is a coding or gauge fault: missing, never clipped to a plausible amount.
+ if(Number(value)*60/interval>MAX_STATION_PRECIPITATION_RATE)return undefined;
  return Number(value)*targetMinutes/interval;
 }

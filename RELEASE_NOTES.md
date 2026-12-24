@@ -1,3 +1,8 @@
+# MID v0.9.85.665
+
+- Sehr starker Regen an einer nahen Messstation wird nicht mehr als Messfehler verworfen.
+- Misst eine Station im Umkreis von 5 km einen Schauer, bleibt er berücksichtigt, auch wenn weiter entfernte Stationen trocken melden.
+
 # MID v0.9.85.664
 
 - Die gefühlte Belastung (UTCI) wird nur noch aus vollständigen, gültigen Daten berechnet.
