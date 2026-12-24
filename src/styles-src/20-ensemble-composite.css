@@ -415,12 +415,6 @@
 .forecastrow:active,.short-term-strip>button:active{transform:scale(.99)}
 
 /* MID iCloud-Drive-Sicherung */
-.icloud-backup-settings{display:grid;gap:12px;padding:16px;border:1px solid color-mix(in srgb,#4b8df8 35%,var(--border));border-radius:18px;background:linear-gradient(145deg,color-mix(in srgb,#4b8df8 7%,var(--surface)),var(--surface))}
-.icloud-backup-settings>header{display:flex;align-items:flex-start;gap:10px}.icloud-backup-settings>header>svg{flex:0 0 auto;color:#4b8df8}.icloud-backup-settings>header span{display:grid;gap:3px}.icloud-backup-settings>header strong{font-size:13px}.icloud-backup-settings>header small{color:var(--muted);font-size:9px;line-height:1.4}
-.icloud-backup-status{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:9px;padding:10px 12px;border:1px solid var(--border);border-radius:13px;background:color-mix(in srgb,var(--surface) 92%,#4b8df8 3%)}.icloud-backup-status>svg{color:#4b8df8}.icloud-backup-status span{display:grid;gap:2px}.icloud-backup-status strong{font-size:10.5px}.icloud-backup-status small{color:var(--muted);font-size:8px;line-height:1.35}
-.icloud-backup-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.icloud-backup-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:9px 11px;border:1px solid color-mix(in srgb,#4b8df8 42%,var(--border));border-radius:12px;background:color-mix(in srgb,#4b8df8 9%,var(--surface));color:var(--text);font:inherit;font-size:9.5px;font-weight:850}.icloud-backup-actions button:first-child{background:#287fe8;color:white;border-color:#287fe8}.icloud-backup-actions button:disabled{opacity:.55}
-.icloud-backup-note{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;padding:10px 11px;border-radius:12px;background:color-mix(in srgb,#20a56b 7%,var(--surface));color:var(--muted);font-size:8.5px;line-height:1.45}.icloud-backup-note>svg{color:#20a56b}.icloud-backup-note b{color:var(--text)}.icloud-backup-technical{color:var(--muted);font-size:8px;line-height:1.45}.icloud-backup-technical code{font-size:.95em}.icloud-backup-message{margin:0;padding:9px 10px;border-radius:10px;background:var(--s2);font-size:9px;line-height:1.4}
-@media(max-width:620px){.icloud-backup-settings{padding:12px}.icloud-backup-actions{grid-template-columns:1fr}.icloud-backup-actions button{width:100%;min-height:44px}}
 
 /* MID Startschutz / Datenrettung */
 .mid-startup-recovery{min-height:100dvh;display:grid;place-items:center;padding:18px;background:var(--bg);color:var(--text)}.mid-startup-recovery>section{display:grid;gap:12px;width:min(560px,100%);padding:22px;border:1px solid var(--border);border-radius:22px;background:var(--surface);box-shadow:0 20px 70px rgba(0,0,0,.16)}.mid-startup-recovery>section>svg{color:#e18c3d}.mid-startup-recovery h1{margin:0;font-size:22px}.mid-startup-recovery p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}.mid-startup-recovery>section>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mid-startup-recovery button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:9px 11px;border:1px solid var(--border);border-radius:12px;background:var(--s2);color:var(--text);font:inherit;font-size:10px;font-weight:800}.mid-startup-recovery button:first-child{background:var(--primary);color:#fff;border-color:var(--primary)}.mid-startup-recovery button:disabled{opacity:.55}.mid-startup-recovery details{font-size:9px;color:var(--muted)}.mid-startup-recovery code{display:block;margin-top:7px;padding:8px;border-radius:9px;background:var(--s2);white-space:pre-wrap;overflow-wrap:anywhere}.mid-startup-recovery-message{padding:9px 10px;border-radius:10px;background:var(--s2)}
@@ -593,17 +587,8 @@
 }
 
 /* MID v0.8.29.0 · vollständige Wiederherstellung und geräteübergreifende Datenübernahme */
-.icloud-backup-sync-option{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:start;gap:8px;padding:10px 11px;border:1px solid color-mix(in srgb,#4b8df8 28%,var(--border));border-radius:12px;background:color-mix(in srgb,#4b8df8 5%,var(--surface))}
-.icloud-backup-sync-option input{margin-top:2px}.icloud-backup-sync-option>svg{color:#4b8df8}.icloud-backup-sync-option span{display:grid;gap:2px}.icloud-backup-sync-option b{font-size:9.5px}.icloud-backup-sync-option small{color:var(--muted);font-size:8px;line-height:1.4}
-.icloud-backup-handoff{display:grid;gap:9px;padding:11px;border:1px solid color-mix(in srgb,#20a56b 36%,var(--border));border-radius:13px;background:color-mix(in srgb,#20a56b 7%,var(--surface))}
-.icloud-backup-handoff>header{display:flex;align-items:flex-start;gap:8px}.icloud-backup-handoff>header>svg{color:#20a56b;flex:none}.icloud-backup-handoff>header span{display:grid;gap:2px}.icloud-backup-handoff>header strong{font-size:10px}.icloud-backup-handoff>header small{color:var(--muted);font-size:8px;line-height:1.35}.icloud-backup-handoff code{display:block;padding:9px 10px;border-radius:10px;background:var(--s2);font-size:9px;line-height:1.45;overflow-wrap:anywhere;user-select:all}.icloud-backup-handoff>div{display:flex;flex-wrap:wrap;gap:7px}.icloud-backup-handoff button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:8px 10px;border:1px solid color-mix(in srgb,#20a56b 42%,var(--border));border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:8.8px;font-weight:800}
-@media(max-width:620px){.icloud-backup-handoff>div{display:grid;grid-template-columns:1fr}.icloud-backup-handoff button{width:100%}.icloud-backup-sync-option{grid-template-columns:auto auto minmax(0,1fr)}}
 
 /* MID v0.8.30.0 · widerspruchsfreie Sicherungs- und Synchronisationsoberfläche */
-.data-sync-overview{display:grid;gap:10px;padding:14px;border:1px solid color-mix(in srgb,var(--primary) 28%,var(--border));border-radius:16px;background:linear-gradient(145deg,color-mix(in srgb,var(--primary) 8%,var(--s2)),var(--surface))}
-.data-sync-overview header{display:grid;gap:3px}.data-sync-overview header>span{color:var(--primary);font-size:8px;font-weight:850;letter-spacing:.07em;text-transform:uppercase}.data-sync-overview h3{margin:0;font-size:14px}.data-sync-overview p,.data-sync-overview small{margin:0;color:var(--muted);font-size:9px;line-height:1.45}.data-sync-overview ol{display:grid;gap:5px;margin:0;padding-left:20px;color:var(--text);font-size:9px;line-height:1.4}
-.device-sync-coverage{display:grid;gap:6px;padding:10px 11px;border:1px solid var(--border);border-radius:12px;background:var(--s2)}.device-sync-coverage>strong{font-size:10px}.device-sync-coverage ul{display:grid;gap:3px;margin:0;padding-left:17px;color:var(--text);font-size:8.5px;line-height:1.35}.device-sync-coverage small{color:var(--muted);font-size:8px;line-height:1.4}
-@media(max-width:600px){.data-sync-overview{padding:12px}.data-sync-overview h3{font-size:13px}.data-sync-overview p,.data-sync-overview small,.data-sync-overview ol{font-size:8.5px}.device-sync-coverage ul{font-size:8px}}
 
 
 /* MID v0.8.30.1 · exakt achsgebundene Wetterleiste */
@@ -919,31 +904,9 @@
 .viewport-gate>.lazy-placeholder{
   min-height:92px;
 }
-.settings-backdrop{
-  overscroll-behavior:contain;
-  touch-action:pan-y pinch-zoom;
-}
-.settings-dialog{
-  transform:translateZ(0);
-  contain:layout style;
-}
-.settings-content{
-  overscroll-behavior:contain;
-  -webkit-overflow-scrolling:touch;
-}
-.settings-content-loading{
-  display:grid;
-  min-height:180px;
-  place-items:center;
-  align-content:center;
-  gap:9px;
-  color:var(--muted);
-}
-.settings-content-loading svg{animation:spin .9s linear infinite}
 html.mid-settings-open{overflow:hidden}
 @media(hover:none),(pointer:coarse){
   .viewport-gate{contain:layout style}
-  .settings-dialog{box-shadow:0 10px 32px rgba(0,0,0,.2)}
 }
 
 
@@ -971,13 +934,12 @@ html.mid-settings-open{overflow:hidden}
 }
 
 /* MID v0.8.33.14 · direkte Touch-/Pointer-Reaktion ohne verschluckten Ersttipper */
-.settings-content{touch-action:pan-y pinch-zoom}
-.settings-toggle-card,.settings-choice-grid button,.settings-unit-grid button,.settings-option-card,.push-rule-grid>label,.detail-legend-toggle,.detaillegend.interactive button,.forecast-detail-toggle,.meteogram-day-jump>button,.hour-chart-tooltip button,.ensemble-chart-collapse,.ensemble-share-button,.wind-mode-switch button,.rain-legend button,.trend-legend button,.short-term-strip>button,.composite-switch,.radarlegend-toggle,.module-shell-toggle{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.detail-legend-toggle,.detaillegend.interactive button,.forecast-detail-toggle,.meteogram-day-jump>button,.hour-chart-tooltip button,.ensemble-chart-collapse,.ensemble-share-button,.wind-mode-switch button,.rain-legend button,.trend-legend button,.short-term-strip>button,.composite-switch,.radarlegend-toggle,.module-shell-toggle{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .meteogram-stage,.meteogramsvg,.hour-hit,.ensemble-temperature-canvas,.ensemble-wind-chart-core,.ensemble-rain-chart-core{touch-action:pan-y;-webkit-tap-highlight-color:transparent}
 .hour-hit{cursor:pointer}
 @media(hover:none),(pointer:coarse){
- .settings-choice-grid button:hover,.settings-unit-grid button:hover,.settings-toggle-card:hover,.push-rule-grid>label:hover,.detaillegend.interactive button:hover,.short-term-strip>button:hover{transform:none!important}
- .settings-toggle-card:active,.settings-choice-grid button:active,.settings-unit-grid button:active,.detaillegend.interactive button:active,.detail-legend-toggle:active,.forecast-detail-toggle:active,.meteogram-day-jump>button:active,.hour-chart-tooltip button:active,.ensemble-chart-collapse:active,.wind-mode-switch button:active,.rain-legend button:active,.trend-legend button:active,.short-term-strip>button:active{opacity:.82}
+ .detaillegend.interactive button:hover,.short-term-strip>button:hover{transform:none!important}
+ .detaillegend.interactive button:active,.detail-legend-toggle:active,.forecast-detail-toggle:active,.meteogram-day-jump>button:active,.hour-chart-tooltip button:active,.ensemble-chart-collapse:active,.wind-mode-switch button:active,.rain-legend button:active,.trend-legend button:active,.short-term-strip>button:active{opacity:.82}
 }
 
 
