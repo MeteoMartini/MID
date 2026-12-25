@@ -1665,7 +1665,7 @@ function parseCap(xml,source,url,lat,lon,name,region,district,language='de',offi
  if(!capLocalMatch(xml,info,lat,lon,name,region,district,officialAreaNames))return(msgType==='update'&&references.length||tagValue(xml,'identifier')&&blocks(info,'area').some(area=>tagValues(area,'polygon').length||tagValues(area,'circle').length))?withdrawn():null;
  const headline=preferredCapHeadline(info,xml);if(!headline)return null;
  const severity=tagValue(info,'severity'),description=cleanText(tagValue(info,'description')||tagValue(xml,'description')||tagValue(xml,'summary')),instruction=cleanText(tagValue(info,'instruction')),areaCodes=capGeocodes(info),messageLanguage=tagValue(info,'language'),probability=capWarningProbability(info);
- return{id:tagValue(xml,'identifier')||tagValue(xml,'guid')||url||headline,headline,description:description||EMPTY_ALERT_DESCRIPTION,instruction:instruction||undefined,language:messageLanguage||undefined,level:/meteoalarm/i.test(source)?meteoalarmCapLevel(info,severity):awarenessLevel(info,severity),severity:severity||undefined,event:tagValue(info,'event')||undefined,source:tagValue(info,'senderName')||source,area:tagValues(info,'areaDesc').join(', ')||undefined,areaCodes:areaCodes.length?areaCodes:undefined,...(/meteoalarm/i.test(source)?{}:capAltitudeRange(info,lat,lon,termsFor(name,district||region),officialAreaNames)),references:references.length?references:undefined,effective:safeDate(tagValue(info,'effective')),onset:safeDate(tagValue(info,'onset')),expires,updatedAt:safeDate(tagValue(xml,'sent')||tagValue(xml,'updated')),url:tagValue(info,'web')||url||undefined,probability};
+ return{id:tagValue(xml,'identifier')||tagValue(xml,'guid')||url||headline,headline,description:description||EMPTY_ALERT_DESCRIPTION,instruction:instruction||undefined,language:messageLanguage||undefined,level:/meteoalarm/i.test(source)?meteoalarmCapLevel(info,severity):awarenessLevel(info,severity),severity:severity||undefined,event:tagValue(info,'event')||undefined,source:tagValue(info,'senderName')||source,area:tagValues(info,'areaDesc').join(', ')||undefined,areaCodes:areaCodes.length?areaCodes:undefined,...capAltitudeRange(info,source,lat,lon,termsFor(name,district||region),officialAreaNames),references:references.length?references:undefined,effective:safeDate(tagValue(info,'effective')),onset:safeDate(tagValue(info,'onset')),expires,updatedAt:safeDate(tagValue(xml,'sent')||tagValue(xml,'updated')),url:tagValue(info,'web')||url||undefined,probability};
 }
 function linkObjects(block){const out=[];for(const m of String(block).matchAll(/<(?:(?:\w+):)?link\b([^>]*)\/?\s*>/gi)){const attrs={};for(const a of m[1].matchAll(/([\w:-]+)=["']([^"']*)["']/g))attrs[a[1].toLowerCase()]=decodeXml(a[2]);if(attrs.href)out.push(attrs)}return out}
 function capLink(block,base=''){
@@ -1763,21 +1763,25 @@ function dedupeAlerts(alerts,retainWithdrawn=false){
  for(let i=0;i<rows.length;i++){const alert=rows[i],identities=[alert.id?`id:${alert.id}`:'',...(alert.references||[]).map(id=>`id:${id}`)].filter(Boolean);for(const key of identities){if(keys.has(key))parents[root(i)]=root(keys.get(key));else keys.set(key,i)}}
  const groups=new Map();for(let i=0;i<rows.length;i++){const key=root(i),current=groups.get(key);if(!current||alertShouldReplace(current,rows[i]))groups.set(key,rows[i])}
  const aliases=new Map();for(let i=0;i<rows.length;i++){const key=root(i),values=aliases.get(key)||new Set();for(const id of [rows[i].id,...(rows[i].references||[])])if(id)values.add(id);aliases.set(key,values)}
- const resolved=[...groups.entries()].map(([key,alert])=>({...alert,references:[...aliases.get(key)]})),semantic=new Map();if(!retainWithdrawn)for(const alert of resolved){if(alert._capWithdrawn)continue;const key=alertSemanticKey(alert),current=semantic.get(key);if(!current||alertShouldReplace(current,alert))semantic.set(key,alert)}
+ // The map service omits the height range that the CAP copy of the same warning carries.
+ const ranges=new Map();for(let i=0;i<rows.length;i++){const {altitudeMinM,altitudeMaxM}=rows[i];if(altitudeMinM!==undefined||altitudeMaxM!==undefined)ranges.set(`${root(i)}|${rows[i].updatedAt||''}`,{...(altitudeMinM===undefined?{}:{altitudeMinM}),...(altitudeMaxM===undefined?{}:{altitudeMaxM})})}
+ const resolved=[...groups.entries()].map(([key,alert])=>({...ranges.get(`${key}|${alert.updatedAt||''}`),...alert,references:[...aliases.get(key)]})),semantic=new Map();if(!retainWithdrawn)for(const alert of resolved){if(alert._capWithdrawn)continue;const key=alertSemanticKey(alert),current=semantic.get(key);if(!current||alertShouldReplace(current,alert))semantic.set(key,alert)}
  const order={purple:4,red:3,orange:2,yellow:1,unknown:0};return(retainWithdrawn?resolved:[...semantic.values()]).sort((a,b)=>(order[b.level]??0)-(order[a.level]??0)||String(a.onset||a.effective||'').localeCompare(String(b.onset||b.effective||'')));
 }
 function featureProp(properties,...keys){if(!properties||typeof properties!=='object')return undefined;const map=new Map(Object.entries(properties).map(([k,v])=>[k.toLowerCase(),v]));for(const k of keys){const v=map.get(k.toLowerCase());if(v!==undefined&&v!==null&&v!=='')return v}return undefined}
 function dwdColorLevel(value){const rgb=String(value||'').match(/\d+(?:\.\d+)?/g)?.slice(0,3).map(Number);if(!rgb||rgb.length<3)return undefined;const[r,g,b]=rgb;if((b>120&&b>g)||(r>170&&b>130&&g<190))return'purple';if(r>190&&g<110)return'red';if(r>190&&g>=110&&g<220)return'orange';if(r>170&&g>=170)return'yellow';return undefined}
 // DWD publishes the affected height range in feet above sea level: 0 = from sea level,
 // 9842.52 ft (3000 m) = no upper limit. Missing or contradictory limits stay undefined.
-function dwdAltitudeRange(altitude,ceiling){
- const metres=value=>{const feet=value===null||value===undefined||value===''?NaN:Number(value);return Number.isFinite(feet)&&feet>=0?Math.round(feet*.3048/10)*10:undefined},low=metres(altitude),high=metres(ceiling);
+function dwdAltitudeRange(altitude,ceiling,metresPerUnit=.3048){
+ const metres=value=>{const feet=value===null||value===undefined||value===''?NaN:Number(value);return Number.isFinite(feet)&&feet>=0?Math.round(feet*metresPerUnit/10)*10:undefined},low=metres(altitude),high=metres(ceiling);
  if(low!==undefined&&high!==undefined&&low>=high)return{};
  return{...(low>0?{altitudeMinM:low}:{}),...(high<3000?{altitudeMaxM:high}:{})};
 }
 // Several CAP areas can hit the same place. Only a range shared by all of them is stated.
-function capAltitudeRange(info,lat,lon,terms,officialAreaNames){
- const areas=capWarningAreas(info),hits=areas.filter(area=>localAreaMatch(area,lat,lon,terms,officialAreaNames)),ranges=(hits.length?hits:areas).map(area=>dwdAltitudeRange(tagValue(area,'altitude'),tagValue(area,'ceiling')));
+// MeteoSwiss fills the CAP fields in metres (0, 1800, 3000). Other MeteoAlarm services are unchecked.
+function capAltitudeRange(info,source,lat,lon,terms,officialAreaNames){
+ const swiss=/^meteo(?:swiss|schweiz|suisse|svizzera)$/i.test(tagValue(info,'senderName').trim());if(/meteoalarm/i.test(source)&&!swiss)return{};
+ const areas=capWarningAreas(info),hits=areas.filter(area=>localAreaMatch(area,lat,lon,terms,officialAreaNames)),ranges=(hits.length?hits:areas).map(area=>dwdAltitudeRange(tagValue(area,'altitude'),tagValue(area,'ceiling'),swiss?1:.3048));
  return ranges.length&&ranges.every(range=>JSON.stringify(range)===JSON.stringify(ranges[0]))?ranges[0]:{};
 }
 function dwdFeatureAlert(feature){

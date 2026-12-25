@@ -15,7 +15,9 @@ Stichprobe vom 25.12.2026, etwa 08:27 MEZ: 9 von 22 Einträgen waren höhengebun
 
 ## Grenzen
 - Die Warnung wird nie ausgeblendet, herabgestuft oder anders gezählt. Warnstufe und amtlicher Text bleiben unverändert.
-- MeteoAlarm-Meldungen anderer Länder sind ausgenommen: Einheit und Bedeutung ihrer Höhenfelder sind nicht geprüft.
+- MeteoSchweiz füllt dieselben CAP-Felder in Metern (geprüft am 25.12.2026: 0/1800, 1800/3000, 2000/3000). MID liest sie nur für diesen Absender in Metern; 3000 m heißt „keine Obergrenze“. Beispiel Albulatal: Die Regenwarnung gilt nur unterhalb 1800 m, der Meldungstext nennt das nicht.
+- Der MeteoAlarm-Kartendienst lässt die Höhe weg. Gewinnt beim Zusammenführen seine Fassung derselben Meldung (gleiche Kennung, gleicher Ausgabezeitpunkt), übernimmt MID die Höhe aus der CAP-Fassung.
+- Andere MeteoAlarm-Länder bleiben ohne Höhenangabe: Einheit und Bedeutung ihrer Felder sind nicht geprüft. Österreich, Italien, Frankreich und Tschechien lieferten in der Stichprobe keine.
 - Keine Änderung der Prognose.
 
 ## Abgeschnittene Texte
