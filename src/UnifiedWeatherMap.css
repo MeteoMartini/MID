@@ -172,3 +172,18 @@ html:not([data-theme='light']) .unified-weather-map.unified-weather-map{
  &[open] > summary::after{margin-top:4px;transform:rotate(225deg)}
  & > summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:12px}
 }
+
+/* Small phones: the speed field covered the step button (320 px already before, 360 px with the larger label). The select keeps its own name for screen readers. */
+@media(max-width:400px){
+ html .unified-weather-map.unified-weather-map{
+  & .composite-playback-speed>span{display:none}
+  & .composite-playback-speed select{padding:0 8px}
+ }
+}
+@media(max-width:350px){
+ html .unified-weather-map.unified-weather-map{
+  & .composite-timeline-main{gap:6px!important}
+  & .radar-playback-buttons{gap:2px!important}
+  & .composite-playback-speed select{max-width:132px!important;padding:0 0 0 6px;font-weight:500;letter-spacing:-.03em}
+ }
+}
