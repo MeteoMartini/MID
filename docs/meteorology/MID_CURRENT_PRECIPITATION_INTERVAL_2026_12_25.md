@@ -1,6 +1,6 @@
 # Aktueller Niederschlag: Zeitraum des Modellwerts
 
-Stand: 25.12.2026, Basis Stable v0.9.85.688 (`6f94d41b96e6d1bc0b4b4734bad3bfc3b68298bb`).
+Stand: 25.12.2026, Basis Stable v0.9.85.690 (`5cd9eadf2fd430540338b88e164ebdad06fba83c`).
 
 **Fehler:** Der Anbieter liefert unter `current` die Summe der letzten `interval` Sekunden, meist
 900 (15 Minuten). MID behandelte sie als Stundensumme. Ohne Radar und Messstation war die
