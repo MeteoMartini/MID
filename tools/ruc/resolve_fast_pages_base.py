@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 from verified_mid593_pages_baseline import verified_mid593_baseline
+from verified_mid693_pages_baseline import is_mid693_archive, verified_mid693_baseline
 
 REPOSITORY = 'MeteoMartini/MID'
 SHA = re.compile(r'[0-9a-f]{40}')
@@ -535,10 +536,12 @@ def resolve_installer_pages(expected_stable, api=gh_api, *, pending_release=None
                 'historical Pages job missing or ambiguous')
 
     passed = {step['name'] for step in job['steps'] if step['conclusion'] == 'success'}
-    catalog_receipt = None
+    catalog_receipt = mid693_receipt = None
     if run['path'] == '.github/workflows/install-mid.yml':
         if run['conclusion'] == 'failure' and pinned_receipts is None:
-            catalog_receipt = verified_catalog_only_installer(api, run, job, expected_stable, source, installed)
+            mid693_receipt = verified_mid693_baseline(api, run, job, expected_stable, source, installed)
+            catalog_receipt = mid693_receipt or verified_catalog_only_installer(
+                api, run, job, expected_stable, source, installed)
         require(run['head_sha'] == source and (run['conclusion'] == 'success' or catalog_receipt is not None or pinned_receipts is not None)
                 and job['conclusion'] == 'success'
                 and any(re.fullmatch(r'GitHub-Pages-Deployment · Versuch [1-3]', step) for step in passed),
@@ -584,6 +587,7 @@ def resolve_installer_pages(expected_stable, api=gh_api, *, pending_release=None
     archive = archives[0]
     require(not archive['expired'] and DIGEST.fullmatch(archive.get('digest') or ''),
             'Stable Pages artifact is expired or has no immutable digest')
+    require(mid693_receipt is None or is_mid693_archive(archive), 'pinned published baseline archive changed')
     identity = {
         'deployment_id': deployment['id'],
         'run_id': run_id,
