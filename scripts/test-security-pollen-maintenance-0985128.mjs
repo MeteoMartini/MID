@@ -16,7 +16,7 @@ const [app,pollen,pollenCss,visual,lockRaw,canonicalWorkflow,activeWorkflow,work
  readFile(new URL('../MID_BASELINE.json',import.meta.url),'utf8')
 ]);
 
-assert.ok(app.includes('settings-health-weather')&&app.includes('<span>Gesundheitswetter</span>'),'Pollen muss als eigene Gesundheitswetter-Sektion unter Inhalte & Navigation erscheinen.');
+assert.ok(app.includes('settings-health-weather')&&app.includes('<h3>Gesundheitswetter</h3>'),'Pollen muss als eigene Gesundheitswetter-Sektion unter Inhalte & Navigation erscheinen.');
 assert.ok(app.includes('pollenDisplaySettings.showPollenForecast'),'Der bestehende optionale Pollen-Schalter muss erhalten bleiben.');
 assert.ok(pollen.includes('rankedTodayEntries')&&pollen.includes('.sort((a,b)=>b.severity-a.severity'),'Aktive Pollen müssen in der kompakten Ansicht nach vorhandener Belastungsstufe priorisiert werden.');
 assert.ok(pollen.includes("todayStatus=!todayAvailable?'DWD-Aktualisierung ausstehend':strongestToday?")&&pollen.includes("todayHasMissing?'DWD-Angaben unvollständig':'keine Belastung'")&&pollen.includes("todayHasMissing?-1:0"),'Nur vollständige DWD-Daten erlauben eine Nullbelastung; Missing bleibt sichtbar.');

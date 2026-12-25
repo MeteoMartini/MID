@@ -13,7 +13,6 @@ need('Einstellungen',app,'const[contentReady,setContentReady]=useState(false)');
 need('Einstellungen',app,'Bereich wird vorbereitet …');
 need('Einstellungen',app,"setContentReady(false);setSection(id)");
 need('CSS',css,'.viewport-gate,\n.ensemble-advanced-body,\n.ensemble-export-chart-body{\n  content-visibility:visible!important;');
-need('CSS',css,'.settings-content-loading{');
 if(app.includes("root.classList.add('mid-fast-scroll')"))failures.push('Die globale Fast-Scroll-Klasse invalidiert weiterhin alle Karten beim Scrollstart.');
 if(css.includes('html.mid-fast-scroll'))failures.push('Veraltete Fast-Scroll-CSS-Umschaltung ist weiterhin enthalten.');
 if(css.includes('.viewport-gate{\n  content-visibility:auto;')&&!css.includes('content-visibility:visible!important'))failures.push('ViewportGate bleibt effektiv auf content-visibility:auto.');

@@ -38,7 +38,6 @@ need(worker,'forecastFusionResponse(fusionUrl,env)','Native Widgets umgehen die 
 need(worker,"if(mode==='native-widget-feed')return nativeWidgetFeed(u,env);",'Workerroute native-widget-feed fehlt.');
 need(worker,"schema:'mid.native.widget.v1'",'Worker liefert nicht den erwarteten Widgetvertrag.');
 need(styles,'.weather-twin-site-summary-values','CSS für die Profilzusammenfassung fehlt.');
-need(styles,'.apple-widget-readiness-grid','CSS für die Apple-Widget-Vorbereitung fehlt.');
 for(const family of ['.systemSmall','.systemMedium','.systemLarge','.accessoryInline','.accessoryCircular','.accessoryRectangular','.accessoryCorner'])need(swift,family,`Swift-Widgetfamilie ${family} fehlt.`);
 need(readme,'App Group','Native App-Group-Vorbereitung fehlt in der Dokumentation.');
 

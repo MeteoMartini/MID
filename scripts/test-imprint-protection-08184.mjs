@@ -35,11 +35,7 @@ for(const token of [
 
 for(const token of [
  '.app>footer>.footer-legal-link{',
- '.imprint-backdrop{',
- '.imprint-dialog{',
- '.imprint-content{',
- '.protected-imprint-email{',
- '.settings-legal .imprint-content.embedded{'
+ '.protected-imprint-email{'
 ])need('Impressum-Design',styles,token);
 
 const expected=['mmol','fn.de'].join('@');

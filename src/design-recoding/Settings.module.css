@@ -1,12 +1,13 @@
 /* Sole owner of the settings window, its nine sections and the imprint. Sections share one
  * grammar: title and note, then rows. Every checkbox is a switch, every option a choice card. */
-.backdrop{position:fixed;z-index:12000;inset:0;display:grid;place-items:center;padding:1.25rem;background:rgb(3 9 17/.62)}
+.backdrop{position:fixed;z-index:12000;inset:0;display:grid;place-items:center;box-sizing:border-box;padding:max(1.25rem,env(safe-area-inset-top,0px)) max(1.25rem,env(safe-area-inset-right,0px)) max(1.25rem,env(safe-area-inset-bottom,0px)) max(1.25rem,env(safe-area-inset-left,0px));background:rgb(3 9 17/.62)}
 .sheet{
  display:grid;
+ grid-template-rows:auto minmax(0,1fr);
  box-sizing:border-box;
  width:min(100%,34rem);
  max-height:100%;
- overflow:auto;
+ overflow:hidden;
  border:1px solid var(--border);
  border-radius:1.25rem;
  background:var(--surface);
@@ -176,7 +177,7 @@
 .dialog :global(.mountain-height-editor){display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:.25rem;& > input{text-align:center}& > button{padding:0}}
 
 /* Actions */
-.dialog :global(.settings-content) button:not(:global(.settings-choice-grid) > *,:global(.settings-unit-grid) > *){display:inline-flex;align-items:center;justify-content:center;gap:.5rem;box-sizing:border-box;min-width:44px;min-height:44px;margin:0;padding:.5rem .875rem;border:1px solid var(--mid-surface-line,var(--border));border-radius:.75rem;background:var(--surface);color:var(--text);font-size:.875rem;font-weight:600;line-height:1.3;&:global(.primary){border-color:transparent;background:var(--mid-action-fill,#1769c2);color:#fff}&:global(.danger){color:var(--danger,#ef6a6a)}&:disabled{opacity:.5;cursor:not-allowed}&:has(> svg:only-child){padding-inline:.625rem}}
+.dialog :global(.settings-content) button:not(:global(.settings-choice-grid) > *,:global(.settings-unit-grid) > *){display:inline-flex;align-items:center;justify-content:center;gap:.5rem;box-sizing:border-box;min-width:44px;min-height:44px;margin:0;padding:.5rem .875rem;border:1px solid var(--mid-surface-line,var(--border));border-radius:.75rem;background:var(--surface);color:var(--text);font-size:.875rem;font-weight:600;line-height:1.3;&:global(.primary){border-color:transparent;background:var(--mid-action-fill,#1769c2);color:#fff}&:global(.needs-setup){border-color:var(--accent);background:transparent;color:var(--text)}&:global(.danger){color:var(--danger,#ef6a6a)}&:disabled{opacity:.5;cursor:not-allowed}&:has(> svg:only-child){padding-inline:.625rem}}
 .dialog :is(:global(.push-actions),:global(.system-update-actions),:global(.icloud-backup-actions),:global(.device-sync-actions),:global(.connected-station-actions),:global(.favorite-manager-actions),:global(.favorite-row-actions),:global(.mountain-auto-row),:global(.icloud-backup-handoff) > div,:global(.apple-widget-feed-card) header > div){display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;min-width:0;& > small{flex:1 1 14rem}}
 .dialog :global(.device-sync-code){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:.5rem}
 .dialog :global(.device-sync-join) > div{display:grid;gap:.5rem}
@@ -190,10 +191,10 @@
 .dialog :global(.push-favorite-list) > article{display:grid;gap:.625rem;& header strong{font-size:1rem}& header strong svg{vertical-align:-.125em}}
 .dialog :global(.push-rule-grid) > label{background:var(--surface)}
 .dialog :global(.device-sync-qr-code){width:min(100%,13rem);padding:.75rem;border-radius:.875rem;background:#fff;& svg{display:block;width:100%;height:auto}}
-.dialog :global(.dashboard-module-item){display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:.5rem;min-width:0;padding:.375rem .5rem;border:1px solid var(--mid-surface-line,var(--border));border-radius:.875rem;background:var(--mid-surface-base,var(--s2));&:global(.dragging){opacity:.55}&:global(.drag-over){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}&:global(.unavailable) > label > span{opacity:.62}& > label{display:flex;align-items:center;gap:.75rem;min-width:0;min-height:44px;margin:0}& > label > span{display:grid;flex:1 1 auto;gap:.125rem;min-width:0}& strong{font-size:.875rem;font-weight:600;line-height:1.35}& small{font-size:.75rem}}
-.dialog :is(:global(.dashboard-module-grip),:global(.favorite-drag)){display:grid;place-items:center;align-self:stretch;color:var(--muted);cursor:grab;touch-action:none}
+.dialog :global(.dashboard-module-item){display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:.25rem;min-width:0;padding:.375rem .5rem .375rem 0;border:1px solid var(--mid-surface-line,var(--border));border-radius:.875rem;background:var(--mid-surface-base,var(--s2));&:global(.dragging){opacity:.55}&:global(.drag-over){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}&:global(.unavailable) > label > span{opacity:.62}& > label{display:flex;align-items:center;gap:.75rem;min-width:0;min-height:44px;margin:0}& > label > span{display:grid;flex:1 1 auto;gap:.125rem;min-width:0}& strong{font-size:.875rem;font-weight:600;line-height:1.35}& small{font-size:.75rem}}
+.dialog :is(:global(.dashboard-module-grip),:global(.favorite-drag)){display:grid;place-items:center;align-self:stretch;min-width:44px;min-height:44px;color:var(--muted);cursor:grab;touch-action:none}
 .dialog :global(.dashboard-module-order-actions){display:grid;grid-auto-flow:column;gap:.25rem}
-.dialog :global(.favorite-manager-list) > article{display:grid;grid-template-columns:24px minmax(0,1fr);gap:.75rem .5rem;&[aria-current]{border-color:var(--accent)}&:global(.dragging){opacity:.55}&:global(.drag-over){box-shadow:inset 0 0 0 1px var(--accent)}& > :global(.favorite-row-actions){grid-column:2}}
+.dialog :global(.favorite-manager-list) > article{display:grid;grid-template-columns:44px minmax(0,1fr);gap:.75rem .25rem;padding-left:0;content-visibility:auto;contain-intrinsic-size:auto 320px;&[aria-current]{border-color:var(--accent)}&:global(.dragging){opacity:.55}&:global(.drag-over){box-shadow:inset 0 0 0 1px var(--accent)}& > :global(.favorite-row-actions){grid-column:2}}
 .dialog :global(.favorite-drag){align-content:start;gap:.25rem;padding-top:1.5rem;font-size:.75rem}
 .dialog :global(.favorite-fields){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.625rem;min-width:0;& > :is(small,details){grid-column:1/-1}}
 .dialog :global(.favorite-empty){display:grid;justify-items:center;gap:.25rem;padding:1.25rem 1rem;color:var(--muted);text-align:center;& strong{color:var(--text)}}
@@ -216,11 +217,11 @@
 .dialog :global(.connected-room-preview) > div{display:flex;flex-wrap:wrap;gap:.25rem .75rem}
 .dialog :global(.settings-content-loading){display:flex;align-items:center;gap:.75rem;min-height:44px;color:var(--muted)}
 :is(.dialog,.sheet) :global(.imprint-content){color:var(--text);font-size:.875rem;& address{display:grid;gap:.125rem;font-style:normal}& section{display:grid;gap:.5rem}& strong{font-weight:600}& a{display:inline-flex;align-items:center;min-height:44px;color:var(--accent)}}
-.sheet :global(.imprint-content){padding:1rem;& button{min-height:44px;padding:.5rem .875rem;border:1px solid var(--border);border-radius:.75rem;background:transparent;color:var(--text);font-size:.875rem;font-weight:600}}
+.sheet :global(.imprint-content){min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:1rem;& button{min-height:44px;padding:.5rem .875rem;border:1px solid var(--border);border-radius:.75rem;background:transparent;color:var(--text);font-size:.875rem;font-weight:600}}
 :is(.dialog,.sheet) :is(button,input,select,summary,a):focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 
 @media(max-width:720px){
- .backdrop{padding:0;&:has(> .sheet){padding:1rem}}
+ .backdrop:has(> .dialog){padding:0}
  .dialog{width:100%;height:100%;padding-top:env(safe-area-inset-top,0px);border:0;border-radius:0}
  .dialog :global(.settings-titlebar){padding:.5rem max(1rem,env(safe-area-inset-right,0px)) .5rem max(1rem,env(safe-area-inset-left,0px))}
  .dialog :global(.settings-layout){grid-template:auto minmax(0,1fr)/minmax(0,1fr)}

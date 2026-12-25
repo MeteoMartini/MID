@@ -21,7 +21,6 @@ need(engine,'PRIVATE_SENSOR_INTEGRATION_ENABLED=true','Private Sensorbeobachtung
 need(workerText,"scope','read_station'",'Netatmo OAuth fordert nicht das Leserecht read_station an.');
 need(workerText,"mode==='netatmo-observation'",'Netatmo-Abrufroute fehlt.');
 need(workerText,'stationEncrypt(env,token)','Netatmo-Tokens werden nicht verschlüsselt gespeichert.');
-need(styles,'.connected-station-settings','Styling für Stationsanbindung fehlt.');
 need(policy,"'mid:connected-station:'",'Lokale Stationszugänge werden nicht von der Gerätesynchronisation ausgeschlossen.');
 if(failures.length){console.error('Vernetzte-Wetterstation-Prüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 

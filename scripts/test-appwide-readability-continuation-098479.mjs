@@ -29,7 +29,6 @@ for(const token of [
 
 assert.match(modern,/\.forecast-source-weight-list article b\{[\s\S]*?white-space:normal!important;[\s\S]*?text-overflow:clip!important;/,'Quellennamen müssen vollständig umbrechen können.');
 assert.match(modern,/\.local-now-disclosure>summary em\{white-space:normal!important;/,'Lokaler Hinweisstatus muss umbrechen können.');
-assert.match(modern,/\.settings-dialog small,[\s\S]*?font-size:var\(--mid-text-micro\)!important;/,'Einstellungen müssen die gemeinsame Mikrotext-Lesbarkeit verwenden.');
 assert.match(modern,/@media\(hover:none\),\(pointer:coarse\),\(any-pointer:coarse\)\{[\s\S]*?min-height:44px;/,'Neue Sekundärbereiche brauchen auf Touch 44-px-Ziele.');
 
 for(const token of [
@@ -50,11 +49,11 @@ assert.ok(main.indexOf("import './midC18ShellMobileFinish.css';")>main.indexOf("
 for(const token of [
  "--mid18-mobile-nav-reserve:132px",
  ".dashboard-section-quick.dashboard-bottom-tabs::before",
- ".header-favorites .favorite-bubbles",
+ ".header-favorites .favorite-bubbles"
 ]) assert.ok(shellFinish.includes(token),`MID-18-Shell-/Mobile-Regel fehlt: ${token}`);
 for(const token of [
  "[data-mid-view='forecast'] .forecast-inline-detail",
- ".forecast-source-diagnostics",
+ ".forecast-source-diagnostics"
 ]) assert.ok(secondary.includes(token),`MID-18-Sekundärflächen-Regel fehlt: ${token}`);
 assert.ok(main.indexOf("import './midC18TypographyReadability.css';")>main.indexOf("import './midC18HierarchyPolish.css';"),'Typografie-Layer muss nach dem Hierarchie-Polish laden.');
 assert.ok(!app.includes('modern-today-overview'),'Verworfene Beta-Heute-Übersicht darf nicht wiederkehren.');

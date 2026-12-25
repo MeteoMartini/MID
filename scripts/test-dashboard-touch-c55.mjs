@@ -65,7 +65,7 @@ try{
  assert.match(nodes(tree).find(n=>n.props?.role==='list').props['aria-label'],/Pfeilschaltflächen oder Ziehen/,'List instructions must be exposed to assistive technology');
  assert.equal(nodes(tree).find(n=>n.props?.role==='status').props['aria-atomic'],'true','Module announcement must be atomic');
  tree=render();grip('current').props.onPointerDown(event('pointerdown'));grip('current').props.onPointerMove(event('pointermove'));mod.cleanup();assert.equal(frames.size,0,'Unmount clears pending animation');
- const css=await readFile('src/styles-src/10-features.css','utf8');assert.match(css,/grid-template-columns:44px minmax\(0,1fr\) auto/);assert.match(css,/dashboard-module-grip\{display:grid;width:44px;height:44px/);
+ const css=await readFile('src/design-recoding/Settings.module.css','utf8');assert.match(css,/dashboard-module-item\)\{display:grid;grid-template-columns:44px minmax\(0,1fr\) auto/);assert.match(css,/dashboard-module-grip\),:global\(\.favorite-drag\)\)\{[^}]*min-width:44px;min-height:44px/);
  const modern=await readFile('src/styles-src/30-modern.css','utf8');const coarse=modern.slice(modern.indexOf('@media(hover:none),(pointer:coarse){'));const sharedTouch=coarse.slice(0,coarse.indexOf('\n/*'));
  assert.doesNotMatch(sharedTouch,/:36px/,'Shared touch controls must not retain old 36px overrides');
  assert.match(await readFile('src/v078.css','utf8'),/\.ensemble-info-close\{justify-self:end;min-height:44px/,'Portal close button keeps the ergonomic target outside the app container');

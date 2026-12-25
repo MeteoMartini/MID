@@ -30,8 +30,7 @@ for(const token of [
  '--mid-safe-top:env(safe-area-inset-top,0px)',
  '.app{padding:max(16px,calc(var(--mid-safe-top) + 10px))',
  '.top{top:calc(var(--mid-safe-top) + 10px)}',
- '.top{top:auto}',
- '.settings-dialog{padding:var(--mid-safe-top) var(--mid-safe-right) var(--mid-safe-bottom) var(--mid-safe-left)}'
+ '.top{top:auto}'
 ])assert.ok(foundation.includes(token),`Appweiter Safe-Area-Vertrag fehlt: ${token}`);
 for(const token of [
  '.dashboard-section-quick{top:calc(var(--mid-safe-top) + 6px)}',

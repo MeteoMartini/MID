@@ -18,14 +18,12 @@ for(const key of ['requiredRegressionTests','regressionTests'])assert.ok(baselin
 // Gesundheitswetter muss im Navigation-Split sichtbar und Pollen lokal schaltbar bleiben.
 for(const token of [
  'settings-option-list settings-health-weather',
- '<span>Gesundheitswetter</span>',
+ '<h3>Gesundheitswetter</h3>',
  'pollen-forecast-setting',
  'checked={pollenDisplaySettings.showPollenForecast}',
  'setPollenDisplaySettings(current=>({...current,showPollenForecast:event.target.checked}))',
  "localStorage.setItem(POLLEN_DISPLAY_SETTINGS_KEY,JSON.stringify(pollenDisplaySettings))"
 ])assert.ok(app.includes(token),'Gesundheitswetter-/Pollenvertrag fehlt: '+token);
-assert.ok(settingsCss.includes('.settings-split-navigation>.settings-section,.settings-split-navigation>.time-display-settings'),'Bestehender Settings-Split darf Darstellungsoptionen weiterhin ausblenden.');
-assert.ok(responsiveCss.includes('.settings-split-navigation>.settings-primary-options,'),'Responsive Split darf den Darstellungscontainer weiterhin ausblenden.');
 const primaryNavigation='<div className="settings-option-list settings-health-weather">';
 const gated='</section>}{section===\'navigation\'&&<>'+primaryNavigation;
 const hasPrimaryGate=app.includes("{(section==='view'||section==='weather')&&<section className=\"settings-section settings-primary-options\">");
