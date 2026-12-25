@@ -15,12 +15,10 @@ const [extreme,builder,core,panel,areas,signals,contract]=await Promise.all([
 // I1-I4 threshold contract for every hazard family.
 for(const token of [
  "rain:{unit:'mm',windows:[1,6,12,24],levels:[{intensity:1,values:{1:15,6:20,12:25,24:30}},{intensity:2,values:{1:15,6:20,12:25,24:30}},{intensity:3,values:{1:25,6:35,12:40,24:50}},{intensity:4,values:{1:40,6:60,12:70,24:80}}]}",
- "levels:[70,90,110,140]",
- "levels:[80,100,125,155]",
- "levels:[90,110,140,170]",
+ "levels:[50,65,105,140]",
  "snow:{unit:'cm',windows:[6,12,24]",
  "{intensity:4,values:{6:20,12:25,24:40},mountainValues:{6:30,12:50,24:60}}",
- "ice:{unit:'mm glaze equivalent',levels:[{intensity:1,value:.1},{intensity:2,value:.5},{intensity:3,value:2,durationHours:3},{intensity:4,value:5}]}",
+ "ice:{unit:'mm glaze equivalent',levels:[{intensity:1,value:.1},{intensity:2,value:.1},{intensity:3,value:2,durationHours:3}]}",
  "capeJkg:[400,800,1500,2500]",
  "lapseRateKkm:[5.5,6,6.5,7]",
  "shearMs:[5,10,15,22]"

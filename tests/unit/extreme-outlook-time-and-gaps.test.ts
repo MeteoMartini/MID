@@ -1,6 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {afterEach,describe,expect,it,vi} from 'vitest';
 import {buildExtremeOutlookContourSet} from '../../src/extremeOutlookModelledAreas';
+import {DWD_WIND_THRESHOLDS_KMH} from '../../src/dwdWarnings';
 import {strongestExtremeSignal,type ExtremeWeatherOutlook} from '../../src/extremeWeatherOutlook';
 
 type Row={elevation:number;hourly:Record<string,unknown[]>};
@@ -69,6 +70,26 @@ describe('extreme outlook: DWD levels and long totals',()=>{
   expect(table(snow.levels,'mountainValues',snow.windows)).toEqual(official(blocks[1],snow.windows));
   expect(table(snow.levels,'values',snow.windows)).toEqual(official(blocks[2],snow.windows));
   expect([rain,snow].every(({levels})=>JSON.stringify(levels[0].values)===JSON.stringify(levels[1].values))).toBe(true);
+ });
+ it('uses the DWD gust levels at every height, also for thunderstorms',()=>{
+  const {wind,thunderstorm}=load(async()=>new Response('{}')).thresholds,official=[1,2,3,4].map(level=>DWD_WIND_THRESHOLDS_KMH.find(item=>item.level===level)!.threshold);
+  for(const band of wind.terrainBands)expect(band.levels).toEqual(official);
+  expect(thunderstorm.companions.gustKmh).toEqual(official);
+ });
+ it('rates light freezing rain as level 2 and never as level 4',async()=>{
+  const cold={temperature_2m:flat(-3,45),wet_bulb_temperature_2m:flat(-4,45)},codes={elevation:100,hourly:{time,weather_code:flat(66),temperature_850hPa:flat(2),temperature_500hPa:flat(-20)}};
+  const ice=async(mm:number)=>(await run(ensemble({...cold,rain:flat(mm,45),precipitation:flat(mm,45)}),codes)).cells[0].periods['0-6'].probabilityFields?.ice;
+  expect((await ice(.15))?.slice(2)).not.toEqual([100,100]);expect((await ice(.15))?.[1]).toBeGreaterThan(90);
+  expect((await ice(5))?.[2]).toBeGreaterThan(90);expect((await ice(5))?.[3]).toBe(0);
+ });
+ it('raises a thunderstorm to the level of its gusts or rain, but not gusts without a thunderstorm',async()=>{
+  const air={elevation:100,hourly:{time,temperature_850hPa:flat(12),temperature_500hPa:flat(-16),relative_humidity_700hPa:flat(80),wind_speed_850hPa:flat(30),wind_direction_850hPa:flat(200),wind_speed_500hPa:flat(90),wind_direction_500hPa:flat(250),lightning_potential:flat(180),updraft:flat(5),weather_code:flat(95)}};
+  const storm=async(cape:number,gust:number,rain=0)=>(await run(ensemble({cape:flat(cape,45),cape_spread:flat(100,45),wind_gusts_10m:flat(gust,45),rain:flat(rain,45),precipitation:flat(rain,45)}),air)).cells[0].periods['0-6'];
+  const calm=await storm(700,20),windy=await storm(700,120),wet=await storm(700,20,30);
+  expect(calm.probabilityFields!.thunderstorm![2]).toBeLessThan(5);
+  expect(windy.probabilityFields!.thunderstorm![2]).toBeGreaterThan(50);expect(windy.hazards.thunderstorm!.metrics.thunderI3Basis).toBe('gust');
+  expect(wet.probabilityFields!.thunderstorm![2]).toBeGreaterThan(50);expect(wet.hazards.thunderstorm!.metrics.thunderI3Basis).toBe('rain');
+  expect((await storm(0,120)).probabilityFields!.thunderstorm).toEqual([0,0,0,0]);
  });
  it('finds steady rain within the first 24 h without repeating it afterwards',async()=>{
   const steady=(until:number)=>flat(0,45).map((value,hour)=>value!==null&&hour>0&&hour<=until?2.5:value); // 60 mm in 24 h, never 20 mm in 6 h
