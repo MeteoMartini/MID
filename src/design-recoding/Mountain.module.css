@@ -265,7 +265,7 @@
   & tbody :global(.mountain-period-weather) > small{max-width:none;margin-inline:0;font-size:.875rem;line-height:1.35}
   & tbody :global(.mountain-period-weather)::before{line-height:1.35}
   & tbody :global(.mountain-period-precip){justify-items:start;width:fit-content}
-  & tbody :global(.mountain-period-wind){flex-wrap:wrap}
+  & tbody :global(.mountain-period-wind){max-width:100%;box-sizing:border-box;white-space:normal}
   & tbody :global(.mountain-period-snow){border-radius:.5rem}
  }
 }
