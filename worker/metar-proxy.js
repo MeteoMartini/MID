@@ -4032,7 +4032,7 @@ const DACH_EXTREME_GRID_PROFILES={full:{rows:13,cols:23,batchSize:32,concurrency
 const DACH_EXTREME_MIN_DATA_COVERAGE=.65;
 const DACH_EXTREME_BATCH_CACHE_MS=6*60*60*1000;
 const DACH_EXTREME_BATCH_RETRIES=2;
-let dachShortRefresh;
+let dachShortRefreshAt=0;
 const dachExtremeOutlookCache=new Map(),dachExtremeBatchCache=new Map();
 
 function dachExtremePointInPolygon(lat,lon,polygon){let inside=false;for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){const xi=polygon[i][0],yi=polygon[i][1],xj=polygon[j][0],yj=polygon[j][1],denominator=Math.abs(yj-yi)<1e-9?(yj>=yi?1e-9:-1e-9):yj-yi,cross=(yi>lat)!==(yj>lat)&&lon<(xj-xi)*(lat-yi)/denominator+xi;if(cross)inside=!inside}return inside}
@@ -4268,7 +4268,8 @@ async function dachShortCachedOutlook(request,env,ctx){
  if(previous&&age>=0&&age<30*60*1000)return previous;
  const refresh=async()=>{const data=await dachExtremeOutlookData('full',env);if(cache&&!data.stale)await cache.put(key,new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age=10800'}})).catch(()=>{});return data};
  if(previous&&age>=0&&age<55*60*1000&&typeof ctx?.waitUntil==='function'){
-  if(!dachShortRefresh){dachShortRefresh=refresh().catch(()=>{}).finally(()=>{dachShortRefresh=undefined});ctx.waitUntil(dachShortRefresh)}
+  // Cloudflare cancels waitUntil work after 30 s without settling it, so the guard is a time, not the promise.
+  if(Date.now()-dachShortRefreshAt>=40000){dachShortRefreshAt=Date.now();ctx.waitUntil(refresh().catch(()=>{}))}
   return previous;
  }
  try{return await refresh()}

@@ -101,6 +101,16 @@ describe('extreme outlook: shared Worker result',()=>{
   expect((await api.cached(request,{},ctx)).old).toBeUndefined();expect(waiting).toHaveLength(1); // too old: compute now
  });
 });
+describe('extreme outlook: cancelled background renewal',()=>{
+ it('starts again once Cloudflare has cancelled an unfinished renewal',async()=>{
+  // waitUntil work is dropped 30 s after the response; its promise then never settles.
+  let now=Date.UTC(2026,11,25,18);const waiting:unknown[]=[],ctx={waitUntil:(job:unknown)=>{waiting.push(job)}},clock=vi.spyOn(Date,'now').mockImplementation(()=>now);
+  vi.stubGlobal('caches',{default:{match:async()=>new Response(JSON.stringify({checkedAt:new Date(now-40*60000).toISOString(),old:true})),put:async()=>{}}});
+  const api=load(()=>new Promise<Response>(()=>{})),request=new Request('https://midwx.app/');
+  await api.cached(request,{},ctx);now+=20000;await api.cached(request,{},ctx);expect(waiting).toHaveLength(1);
+  now+=25000;expect((await api.cached(request,{},ctx)).old).toBe(true);expect(waiting).toHaveLength(2);clock.mockRestore();
+ });
+});
 describe('extreme outlook: map areas',()=>{
  it('keeps an isolated peak at its place, in the list and at full strength',async()=>{
   const data=await run(ensemble()),peak=data.cells.find(cell=>cell.region==='Tirol')!;

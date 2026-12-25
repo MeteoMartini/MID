@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "version": "0.9.85.694",
+  "date": "2026-12-25",
+  "title": "Pollenflug für ganz Deutschland, Extremwetter-Ausblick antwortet sofort",
+  "external": [
+    "Pollenflug: Bisher fehlte die Anzeige auf 43 % der Fläche, darunter Berlin, Hamburg, München und Stuttgart. Jetzt sind alle DWD-Regionen, Tage und amtlichen Stufen lesbar.",
+    "Extremwetter-Ausblick: Der letzte Stand erscheint sofort und wird im Hintergrund erneuert. Bereits gefallener Regen markiert nicht mehr den nächsten Zeitraum.",
+    "Karten: Der Exportknopf verdeckt auf dem Handy weder Kartenrand noch Legende."
+  ],
+  "internal": [
+    "#1421, #1424, #1423. Die Erneuerung im Hintergrund kann nach einem Abbruch durch Cloudflare wieder anlaufen.",
+    "#1423: Modellkarten werden auf mehreren Kernen berechnet; wirkt erst nach einer eigenen Zulassung der Datenversorgung.",
+    "Pollenstufen über „keine“ sind mangels aktueller Belastung nur mit Testdaten geprüft. Nicht geprüft: echte Geräte, VoiceOver."
+  ],
+  "sourceOfTruth": [
+    "Promovierte v0.9.85.693: Main = mid-stable = Tag OFFEN."
+  ]
+}
