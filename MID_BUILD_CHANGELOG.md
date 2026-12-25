@@ -1,3 +1,9 @@
+## MID v0.9.85.688 · 2026-12-25 · Karten bleiben bei DWD-Ausfall sichtbar, kürzerer Release-Ablauf
+
+- #1397: Kartenausfall, Darstellung und fehlende Termine.
+- #1400: Browserprüfungen laufen nur noch im einzigen erreichbaren Design „next“; der Vergleich einer nicht ausgelieferten Komponente entfällt. Breiten, Hell/Dunkel, Zeitlimits und Gates unverändert.
+- Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät.
+
 ## MID v0.9.85.687 · 2026-12-25 · Höhenangaben bei amtlichen Warnungen, genauere Windwerte, Satellit neben Radar
 
 - #1390, #1391, #1398. Zwei frühere Kartenfestlegungen (kein Satellit im Nowcast, keine H/T im Synoptik-Komposit) auf Nutzerbefund geändert, Prüfungen angepasst.
