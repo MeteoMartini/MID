@@ -1,3 +1,10 @@
+# MID v0.9.85.692
+
+- Aktueller Niederschlag: Ohne Radar und Station war die Menge pro Stunde viermal zu klein. Der Zeitraum steht jetzt dabei, und trockenes Radar beendet modellierten Regen sofort.
+- Klima: Bewölkungsanteile und Windrose zählen die einzelnen Tage 1991–2020 statt Mittelwerte. Klimadaten werden je Ort einmal neu geladen.
+- Flug und Meteogramm: Turbulenz in der Höhe wird nicht mehr unterschätzt, Druckflächen unter dem Gelände zählen nicht mehr mit. Gefrierender Regen erscheint nur bei höchstens 0 °C und flüssigem Niederschlag. Ohne sicheren Nachweis entfällt die Tropopause.
+- Das regelmäßige Widget-Paket enthält nur noch das 14-Tage-Ensemble (6 statt 18 Zusatzbilder). Niederschlag und Wind bleiben in der App wählbar.
+
 # MID v0.9.85.691
 
 - ICON-Global-Karten enden nicht mehr zeitweise bei +120 h: Spätere Tage kommen aus dem längeren vorherigen Lauf und sind so gekennzeichnet. Bei eigenen Kartendateien wirkt das, sobald auch die Datenversorgung angepasst ist.
