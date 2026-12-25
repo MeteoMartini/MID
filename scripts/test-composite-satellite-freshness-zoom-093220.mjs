@@ -16,7 +16,7 @@ for(const token of [
  'setTileRevision(value=>value+1);setRasterZooming(false)',
  '<RasterZoomLifecycle onStart={handleRasterZoomStart} onEnd={handleRasterZoomEnd}/>',
  'satelliteUntimed=Boolean(satelliteProduct?.latestOnly)',
- 'satelliteBlend=targetSeconds>referenceSeconds+90?[]:satelliteUntimed?',
+ 'satelliteBlend=satelliteFramesAt(',
  'requestedSatelliteKey=satelliteUntimed?`latest:',
  'satelliteRenderFrames=[',
  'loadedSatelliteFrames.has(requestedSatelliteKey)',

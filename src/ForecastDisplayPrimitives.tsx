@@ -1,3 +1,4 @@
+import {alertAltitudeLabel} from './warningAltitude';
 import {formatVisibility} from './weatherValueFormat';
 // Extracted from App: canonical forecastPresentation implementation, shared by every consumer.
 import {type ReactNode} from 'react';
@@ -40,7 +41,7 @@ type AutomaticHazardLevel=AutomaticHazard['level']|'clear';
 const AUTOMATIC_HAZARD_LEVEL_RANK:Record<Exclude<AutomaticHazardLevel,'clear'>,number>={yellow:1,orange:2,red:3,purple:4};
 
 function alertTime(value:string|undefined,timezone?:string){if(!value)return'';const d=new Date(value);if(!Number.isFinite(d.getTime()))return'';const text=formatInZone(d,timezone,{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),suffix=localTimeDisambiguationSuffix();return suffix?`${text} ${suffix}`:text}
-function officialAlertValidity(alert:OfficialAlert,timezone?:string){const start=alert.onset??alert.effective,end=alert.expires,startText=start?`ab ${alertTime(start,timezone)}`:'',endText=end?`bis ${alertTime(end,timezone)}`:'';return[alert.preliminary||/vorabinformation|vorwarnung/i.test(alert.headline)?'Vorabinformation':undefined,startText,endText].filter(Boolean).join(' · ')||'gültig'}
+function officialAlertValidity(alert:OfficialAlert,timezone?:string){const start=alert.onset??alert.effective,end=alert.expires,startText=start?`ab ${alertTime(start,timezone)}`:'',endText=end?`bis ${alertTime(end,timezone)}`:'',altitude=alertAltitudeLabel(alert);return[altitude&&`Nur ${altitude}`,alert.preliminary||/vorabinformation|vorwarnung/i.test(alert.headline)?'Vorabinformation':undefined,startText,endText].filter(Boolean).join(' · ')||'gültig'}
 function officialAlertIsRelevant(alert:OfficialAlert,now=Date.now()){const end=Date.parse(String(alert.expires??''));return!Number.isFinite(end)||end>now}
 function automaticHazardIsRelevant(item:AutomaticHazard,now=Date.now()){const end=Date.parse(String(item.validTo??''));return!Number.isFinite(end)||end>now}
 

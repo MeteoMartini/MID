@@ -1,3 +1,11 @@
+# MID v0.9.85.687
+
+- Amtliche Warnungen des DWD und von MeteoSchweiz nennen den Höhenbereich, zum Beispiel „Nur oberhalb 1500 m“, und ordnen den gewählten Ort ein. Die Warnung bleibt immer sichtbar.
+- Tageswind und Böen stehen bis Tag 10 in ganzen Einheiten statt auf 5 gerundet; ab Tag 11 bleibt es bei gerundeten Werten.
+- Neben dem Radar bleibt das letzte Satellitenbild sichtbar, höchstens 60 Minuten alt und mit eigener Uhrzeit.
+- Winter- und Sommerübersicht: Es werden nur noch Modelle mit vollständiger Übersicht angeboten.
+- Hoch- und Tiefdruckzentren erscheinen in allen Karten mit Isobaren.
+
 # MID v0.9.85.686
 
 - Der Radar-Nowcast erscheint in weiten Teilen der Nachbarländer wieder. Wo Radardaten fehlen, steht „keine Daten“ statt „trocken“.

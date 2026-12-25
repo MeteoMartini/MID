@@ -1,3 +1,10 @@
+## MID v0.9.85.687 · 2026-12-25 · Höhenangaben bei amtlichen Warnungen, genauere Windwerte, Satellit neben Radar
+
+- #1390, #1391, #1398. Zwei frühere Kartenfestlegungen (kein Satellit im Nowcast, keine H/T im Synoptik-Komposit) auf Nutzerbefund geändert, Prüfungen angepasst.
+- Datenleser rucDataCatalog.ts wieder exakt auf dem von MID-Data qualifizierten Stand; die Änderung aus .682 ließ dort jede Abnahme scheitern. Ein Test schützt die Datei.
+- Warnstufe, amtlicher Text, Zählung und Sichtbarkeit unverändert; andere Länder ohne Höhenangabe, weil die Einheit nicht geprüft ist.
+- Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät.
+
 ## MID v0.9.85.686 · 2026-12-25 · Radar-Nowcast außerhalb Deutschlands wieder da, Bergwetter lesbarer
 
 - #1392: neue amtliche OPERA-Adresse mit ECMWF-Sicherung; DWD RV bis 130 km Abstand zu einem DWD-Radar. Die alte Adresse lieferte live HTTP 502.
