@@ -12,6 +12,8 @@ function argument(name,fallback=''){const index=process.argv.indexOf(`--${name}`
 const rawUrl=argument('url'),output=path.resolve(argument('output')),
  width=Math.max(700,Number(argument('width','1500'))||1500),height=Math.max(700,Number(argument('height','1200'))||1200),
  timeoutMs=Math.max(30000,(Number(argument('timeout','180'))||180)*1000);
+// Further images of the same place: [{url,output}], rendered without loading the forecast again.
+const more=JSON.parse(argument('more','[]'));
 if(!rawUrl||!output)throw new Error('Aufruf: node capture-widget.mjs --url <MID-Widget-URL> --output <PNG-Datei>');
 const url=new URL(rawUrl);url.hostname='www.midwx.app';url.searchParams.set('farben','ecmwf');url.searchParams.set('_mid_widget_refresh',String(Date.now()));
 
@@ -59,6 +61,15 @@ class Cdp{
 }
 
 let cdp;
+async function captureTo(output){
+ const ready=await waitFor(async()=>{const result=await cdp.call('Runtime.evaluate',{expression:`(()=>({ready:document.documentElement.dataset.midWidgetReady==='ready',error:document.documentElement.dataset.midWidgetError||document.querySelector('.error')?.textContent||'',text:document.body.innerText.slice(0,240)}))()`,returnByValue:true});const value=result.result?.value;if(value?.error)return value;return value?.ready?value:null},'MID meldet das Widget nicht als vollständig gerendert');
+ if(ready.error)throw new Error(ready.error);
+ const measured=await cdp.call('Runtime.evaluate',{expression:`(()=>{const node=document.querySelector('.weatherwidget');if(!node)return null;const box=node.getBoundingClientRect();return{x:Math.max(0,box.x),y:Math.max(0,box.y),width:Math.ceil(Math.max(box.width,node.scrollWidth)),height:Math.ceil(Math.max(box.height,node.scrollHeight))}})()`,returnByValue:true});
+ const box=measured.result?.value;if(!box||box.width<100||box.height<100)throw new Error(`Widget-Abmessungen sind unplausibel: ${JSON.stringify(box)}; ${ready.text||''}`);
+ const screenshot=await cdp.call('Page.captureScreenshot',{format:'png',fromSurface:true,captureBeyondViewport:true,clip:{x:box.x,y:box.y,width:box.width,height:box.height,scale:1}}),bytes=Buffer.from(screenshot.data,'base64');
+ if(bytes.length<20000||bytes[0]!==137||bytes[1]!==80||bytes[2]!==78||bytes[3]!==71)throw new Error(`Ungültiger oder leerer Screenshot (${bytes.length} Byte).`);
+ const result=await publishAtomicPng(output,bytes);console.log(`Aktualisiert: ${output} (${result.size} Byte, ${box.width}×${box.height}px, ECMWF-Farben)`);
+}
 const startedAt=Date.now();
 const networkDiagnostics=createWidgetNetworkDiagnostics();
 try{
@@ -70,13 +81,12 @@ try{
  cdp.socket.addEventListener('message',event=>{try{const message=JSON.parse(String(event.data));if(typeof message.method==='string'&&message.method.startsWith('Network.'))networkDiagnostics.observe(message.method,message.params)}catch{}});
  await cdp.call('Network.enable');
  await cdp.call('Page.navigate',{url:url.toString()});
- const ready=await waitFor(async()=>{const result=await cdp.call('Runtime.evaluate',{expression:`(()=>({ready:document.documentElement.dataset.midWidgetReady==='ready',error:document.documentElement.dataset.midWidgetError||document.querySelector('.error')?.textContent||'',text:document.body.innerText.slice(0,240)}))()`,returnByValue:true});const value=result.result?.value;if(value?.error)return value;return value?.ready?value:null},'MID meldet das Widget nicht als vollständig gerendert');
- if(ready.error)throw new Error(ready.error);
- const measured=await cdp.call('Runtime.evaluate',{expression:`(()=>{const node=document.querySelector('.weatherwidget');if(!node)return null;const box=node.getBoundingClientRect();return{x:Math.max(0,box.x),y:Math.max(0,box.y),width:Math.ceil(Math.max(box.width,node.scrollWidth)),height:Math.ceil(Math.max(box.height,node.scrollHeight))}})()`,returnByValue:true});
- const box=measured.result?.value;if(!box||box.width<100||box.height<100)throw new Error(`Widget-Abmessungen sind unplausibel: ${JSON.stringify(box)}; ${ready.text||''}`);
- const screenshot=await cdp.call('Page.captureScreenshot',{format:'png',fromSurface:true,captureBeyondViewport:true,clip:{x:box.x,y:box.y,width:box.width,height:box.height,scale:1}}),bytes=Buffer.from(screenshot.data,'base64');
- if(bytes.length<20000||bytes[0]!==137||bytes[1]!==80||bytes[2]!==78||bytes[3]!==71)throw new Error(`Ungültiger oder leerer Screenshot (${bytes.length} Byte).`);
- const result=await publishAtomicPng(output,bytes);console.log(`Aktualisiert: ${output} (${result.size} Byte, ${box.width}×${box.height}px, ECMWF-Farben)`);
+ await captureTo(output);
+ for(const item of more){
+  // Same place, next diagram or theme: the page keeps its forecast, only the picture changes.
+  const next=new URL(item.url);await cdp.call('Runtime.evaluate',{expression:`(()=>{delete document.documentElement.dataset.midWidgetReady;delete document.documentElement.dataset.midWidgetError;history.pushState(null,'',${JSON.stringify(next.search)});dispatchEvent(new PopStateEvent('popstate'))})()`});
+  await captureTo(path.resolve(item.output));
+ }
 }catch(error){
  // Keep the FIRST failure across retries; never capture cookies, headers or URL queries.
  const diagnosticBase=path.join(path.dirname(output),'diagnostics',path.basename(output)),report=`${diagnosticBase}.first-failure.json`,image=`${diagnosticBase}.first-failure.png`;

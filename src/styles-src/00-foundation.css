@@ -247,8 +247,8 @@ footer a:hover{opacity:1;color:var(--accent)}
 .rain-legend i{display:inline-block;flex:0 0 auto}
 .rain-legend i.bar{width:15px;height:10px;border-radius:3px;background:#2688ff}
 .rain-legend i.line{width:18px;height:0;border-top:2px solid #7d8aa0}
-.rain-legend i.errorbar{position:relative;width:16px;height:14px;background:linear-gradient(#666,#666) center 1px/12px 3px no-repeat,linear-gradient(#666,#666) center calc(100% - 1px)/12px 3px no-repeat}
-.rain-legend i.errorbar::before{content:"";position:absolute;left:7px;top:1px;bottom:1px;border-left:3px solid #666;border-radius:2px}
+.rain-legend i.errorbar{position:relative;width:16px;height:14px;background:linear-gradient(var(--text),var(--text)) center 1px/12px 3px no-repeat,linear-gradient(var(--text),var(--text)) center calc(100% - 1px)/12px 3px no-repeat}
+.rain-legend i.errorbar::before{content:"";position:absolute;left:7px;top:1px;bottom:1px;border-left:3px solid var(--text);border-radius:2px}
 .rain-legend i.errorbar::after{display:none}
 .rain-legend i.line.high{border-color:#c4d0df}
 .rain-legend i.line.probability{border-color:#48d3ff;border-top-width:3px}
@@ -1405,7 +1405,7 @@ button,input,select,textarea{font:inherit}
 .weatherwidget.modern.compact.widget-view-ensemble>.ensemble{margin:0;padding:6px;border:0;box-shadow:none;background:transparent}
 .weatherwidget.modern.compact.widget-view-ensemble .ensemble-metric-deck{display:none}
 .weatherwidget.modern.compact.widget-view-ensemble .ensemble-chart-export{margin-top:0}
-.weatherwidget.modern.compact.widget-view-ensemble>footer{display:none}
+.weatherwidget.modern.compact.widget-view-ensemble>footer{padding:.5rem .625rem 0;font-size:.75rem}
 .widget-ensemble-metric{grid-column:1/-1}
 .widget-ensemble-metric label{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px}
 .widget-ensemble-metric select{min-width:0;width:100%}
@@ -1432,6 +1432,8 @@ button,input,select,textarea{font:inherit}
 .widget-url-export-app .widget-embedded{margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
 .widget-url-export-app .widgetlayout{display:block}
 .widget-url-export-app .widget-controls{display:none!important}
+/* A picture has no controls: keep only the label of the parameter that is drawn. */
+.widget-url-export-app .wind-mode-switch button:not(.active){display:none}
 .widget-url-export-app .widget-preview{margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
 .widget-url-export-app .weatherwidget{margin:0}
 

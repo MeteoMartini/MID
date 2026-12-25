@@ -500,6 +500,8 @@ function normaliseRadarNowcast(result:(RadarNowcast&{error?:string})|null|undefi
 }
 function operaRadarApplies(lat:number,lon:number){return lat>=31.5&&lat<=72.5&&lon>=-30.5&&lon<=50.5}
 function dwdRadarExpected(lat:number,lon:number,countryCode:string){return countryCode==='DE'||(!countryCode&&lat>=47.2&&lat<=55.2&&lon>=5.5&&lon<=15.6)}
+/** Bounding box of the places abroad that a DWD radar may reach; the worker decides by distance. */
+function dwdRadarNearby(lat:number,lon:number){return lat>=46.6&&lat<=55.4&&lon>=4.7&&lon<=15.9}
 function abortError(signal?:AbortSignal){if(signal?.aborted)throw signal.reason??new DOMException('Vorgang abgebrochen.','AbortError')}
 function radarRetryDelay(signal?:AbortSignal){
  if(signal?.aborted)return Promise.reject(signal.reason??new DOMException('Vorgang abgebrochen.','AbortError'));
@@ -539,10 +541,12 @@ async function operaNowcast(lat:number,lon:number,signal?:AbortSignal){
 
 export async function radarNowcast(lat:number,lon:number,country?:string,signal?:AbortSignal,fast=false):Promise<RadarNowcast|null>{
  if(!workerBaseCandidates('radar').length)return null;
- const countryCode=countryCodeFromLocation(country),params={lat,lon,country:countryCode||String(country||''),_ts:Date.now()},dwdExpected=dwdRadarExpected(lat,lon,countryCode),operaExpected=operaRadarApplies(lat,lon);
- if(fast&&dwdExpected){const dwdResult=normaliseRadarNowcast(await requestRadarStage(params,'dwd',signal,true));if(dwdResult?.source==='dwd')return dwdResult}
- const[dwdSettled,operaSettled,nativeSettled,rsSettled,stationSettled]=await Promise.allSettled([dwdExpected?requestRadarStage(params,'dwd',signal,false):Promise.resolve(null),operaExpected?operaNowcast(lat,lon,signal):Promise.resolve(null),dwdExpected?nativeRadolanCurrentPoint(lat,lon,signal):Promise.resolve(null),dwdExpected?loadDwdRsCalibration(lat,lon,signal):Promise.resolve(null),dwdExpected?nativeRainStationCalibration(lat,lon,signal):Promise.resolve(null)]);abortError(signal);
+ const countryCode=countryCodeFromLocation(country),params={lat,lon,country:countryCode||String(country||''),_ts:Date.now()},dwdExpected=dwdRadarExpected(lat,lon,countryCode),dwdRequested=dwdExpected||dwdRadarNearby(lat,lon),operaExpected=operaRadarApplies(lat,lon);
+ if(fast&&dwdRequested){const dwdResult=normaliseRadarNowcast(await requestRadarStage(params,'dwd',signal,true));if(dwdResult?.source==='dwd')return dwdResult}
+ const[dwdSettled,operaSettled,nativeSettled,rsSettled,stationSettled]=await Promise.allSettled([dwdRequested?requestRadarStage(params,'dwd',signal,false):Promise.resolve(null),operaExpected?operaNowcast(lat,lon,signal):Promise.resolve(null),dwdExpected?nativeRadolanCurrentPoint(lat,lon,signal):Promise.resolve(null),dwdExpected?loadDwdRsCalibration(lat,lon,signal):Promise.resolve(null),dwdExpected?nativeRainStationCalibration(lat,lon,signal):Promise.resolve(null)]);abortError(signal);
  let dwdResult=dwdSettled.status==='fulfilled'?normaliseRadarNowcast(dwdSettled.value):null;const operaResult=operaSettled.status==='fulfilled'?operaSettled.value:null,native=nativeSettled.status==='fulfilled'?nativeSettled.value:null,rs=rsSettled.status==='fulfilled'?rsSettled.value:null,station=stationSettled.status==='fulfilled'?stationSettled.value:null;
+ // RADOLAN, station and calibration products end at the border; abroad the point series stands alone.
+ if(dwdResult?.source==='dwd'&&!dwdExpected)return operaResult?.source==='opera'?mergeDwdOperaNowcast(dwdResult,operaResult):dwdResult;
  if(dwdResult?.source==='dwd'){const{finalizeRadarNowcastCalibration,needsHxBoundaryCheck}=await import('./RadarNowcastCalibration');let calibrated=applyNativeObservation(dwdResult,native);let hx=null;if(needsHxBoundaryCheck(calibrated)){try{hx=await loadHxBoundaryCheck(lat,lon,Number(calibrated.siteEchoThreshold)||.05,signal)}catch(error){abortError(signal);void error}}calibrated=finalizeRadarNowcastCalibration(calibrated,{rs,hx,station});return operaResult?.source==='opera'?mergeDwdOperaNowcast(calibrated,operaResult):calibrated}
  if(operaResult?.source==='opera')return operaResult;
  const fallback=normaliseRadarNowcast(await requestRadarStage({...params,_ts:Date.now()},'rainviewer',signal,false));return fallback?.source==='opera'?null:fallback;

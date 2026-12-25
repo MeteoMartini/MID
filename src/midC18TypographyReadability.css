@@ -171,3 +171,7 @@ html[data-mid-design='next'] .app>footer,html[data-mid-design='next'] .app>foote
 html[data-mid-design='next'] .app>footer>.footer-legal-link,html[data-mid-design='next'] .app>footer>.mode-info>button{min-height:44px!important;padding-inline:.875rem;font-size:.75rem;font-weight:600}
 html[data-mid-design='next'] .dashboard-bottom-tabs button span{font-weight:600!important}
 @media(max-width:620px){html[data-mid-design='next'] .top.settings-header .header-favorites .favorite-bubbles>button>b{display:none!important}}
+/* Ensemble axes: one size for days and values, on screen and in exported pictures.
+   Pixels like the plot itself: enlarged text would push neighbouring days into each other. */
+:is(.ensemble-date-axis-tick,.ensemble-temperature-canvas .recharts-cartesian-axis-tick tspan,.ensemble-rain-chart-core .recharts-cartesian-axis-tick tspan,.ensemble-wind-chart-core .recharts-cartesian-axis-tick tspan){font-size:12px}
+@media(max-width:620px){:is(.ensemble-date-axis-tick,.ensemble-temperature-canvas .recharts-cartesian-axis-tick tspan,.ensemble-rain-chart-core .recharts-cartesian-axis-tick tspan,.ensemble-wind-chart-core .recharts-cartesian-axis-tick tspan){font-size:10px}}

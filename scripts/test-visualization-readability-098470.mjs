@@ -7,7 +7,6 @@ const contracts=[
  ['Klima-Achse',/\.climate-chart text\{font-size:10\.5px\}/],
  ['Klima-Legende',/\.climate-legend,\.climate-wind-legend span,\.climate-cloud-legend span\{font-size:\.75rem!important\}/],
  ['Meteogramm-Tooltip',/\.meteogram-tooltip\{font-size:11px!important/],
- ['Ensemble-Achse',/recharts-cartesian-axis-tick tspan\{font-size:10px!important\}/],
  ['Ensemble-Tooltip',/\.ensemble-pro-tooltip,\.rain-tooltip,\.trend-tooltip\{font-size:11px!important/],
  ['7-Tage-Tag',/\.seven-day-curve-days>button>b\{font-size:11px\}/],
  ['7-Tage-Achse',/\.seven-day-curve-axis-label,\.seven-day-curve-day-label\{font-size:9px\}/],
@@ -23,3 +22,5 @@ console.log('OK visualization readability 098470');
 const cockpit=await readFile(new URL('../src/ForecastCockpit.tsx',import.meta.url),'utf8'),curve=await readFile(new URL('../src/design-recoding/SevenDayCurve.module.css',import.meta.url),'utf8');
 assert.ok(cockpit.includes('const width=presentationReady?700:appWidth,height=224,left=presentationReady?42:34,right=presentationReady?10:4'),'Die 7-Tage-Kurve muss in der App mit echter Breite zeichnen, im Export unverändert.');
 assert.match(curve,/text\)\{font-size:12px|text\{font-size:12px/,'Beschriftungen der 7-Tage-Kurve brauchen 12 px.');
+const type=await readFile(new URL('../src/midC18TypographyReadability.css',import.meta.url),'utf8');
+assert.match(type,/\.ensemble-date-axis-tick,[^{]*\{font-size:12px\}/,'Ensemble-Achsen brauchen 12 px ab Tablet und im Bildexport.');

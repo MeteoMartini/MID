@@ -1,3 +1,16 @@
+## MID v0.9.85.686 · 2026-12-25 · Radar-Nowcast außerhalb Deutschlands wieder da, Bergwetter lesbarer
+
+- #1392: neue amtliche OPERA-Adresse mit ECMWF-Sicherung; DWD RV bis 130 km Abstand zu einem DWD-Radar. Die alte Adresse lieferte live HTTP 502.
+- #1387, #1388, #1394: Schwellen und Berechnungen im Bergwetter unverändert, nur die Rangfolge der Symbole; 576 alte CSS-Regeln entfernt.
+- Beide Änderungen an MountainWeather.tsx sind einzeln über Prüfsummen belegt.
+- Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät.
+
+## MID v0.9.85.685 · 2026-12-25 · Aktuelle Karten- und Build-Bibliotheken
+
+- #1309, #1318: MapLibre 6.23.1, Vite 8.4.5, TypeScript 7.1.2, PostCSS 8.5.35, Lucide 1.94.0, @types/react 19.3.4.
+- Exakte Versions- und Prüfsummenverträge gemeinsam nachgezogen; Budgets, Security-Overrides und Capacitor unverändert.
+- Kein eigener Leistungsgewinn gemessen. Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät.
+
 ## MID v0.9.85.684 · 2026-12-25 · Einheitliche Gestaltung für Reise, Flug, Events, Suche und Einstellungen
 
 - #1335, #1340, #1347, #1380, #1381: gemeinsame Bausteine statt Einzellösungen; ersetzte CSS-Regeln entfernt.
