@@ -1,3 +1,7 @@
+# MID v0.9.85.688 · Karten bleiben bei DWD-Ausfall sichtbar, kürzerer Release-Ablauf
+
+- Promovierte v0.9.85.687: Main = mid-stable = Tag a336f234b8c41c9e19ba62fd8c5c0388a5e5ce92.
+
 # MID v0.9.85.687 · Höhenangaben bei amtlichen Warnungen, genauere Windwerte, Satellit neben Radar
 
 - Promovierte v0.9.85.686: Main = mid-stable = Tag 3a7d67e62913b1242a303b3c8c50868981bc6b1e.

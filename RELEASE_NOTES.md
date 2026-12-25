@@ -1,3 +1,9 @@
+# MID v0.9.85.688
+
+- Antwortet der DWD-Kartendienst nicht, zeigen Temperatur- und Niederschlagskarten nach acht Sekunden geprüfte Daten desselben Modells, mit Hinweis und Knopf zum erneuten Laden.
+- Die Darstellung „Auto“ zeigt Temperatur, Wind, Böen, Bewölkung und Niederschlag neben dem Radar als farbige Fläche statt nur als dünne Linien.
+- Hat eine Karte für „Jetzt“ keinen Termin, sagt sie das und bietet den nächsten an.
+
 # MID v0.9.85.687
 
 - Amtliche Warnungen des DWD und von MeteoSchweiz nennen den Höhenbereich, zum Beispiel „Nur oberhalb 1500 m“, und ordnen den gewählten Ort ein. Die Warnung bleibt immer sichtbar.
