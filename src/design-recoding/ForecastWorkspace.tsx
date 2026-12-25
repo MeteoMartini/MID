@@ -89,7 +89,7 @@ export function ForecastWorkspace({forecastContext, days, ensemble, hours, unit,
           })}
         </div>
       </section>
-      <div className={ui.listHeading}><h3>Tag für Tag</h3><span>Antippen für Details</span></div><p className={ui.source}>Tagesmengen: Spanne aus Modellen (P10–P90) und MID-Punktprognose, seltener auch mehr. Wind ab Tag 2 gerundet; ab Tag 8 nur Orientierung.</p>
+      <div className={ui.listHeading}><h3>Tag für Tag</h3><span>Antippen für Details</span></div><p className={ui.source}>Tagesmengen: Spanne aus Modellen (P10–P90) und MID-Punktprognose, seltener auch mehr. Ab Tag 8 nur Orientierung; Wind ab Tag 11 gröber gerundet.</p>
       <div className={ui.dayList} aria-label="Tagesprognosen">
         {rows.map(row => {
           const open = expanded === row.date;
