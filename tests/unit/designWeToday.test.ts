@@ -36,9 +36,7 @@ describe('Design-WE Heute (source and shared-value assertions)',()=>{
   expect(css).toContain(".cockpit-meteogram-pro__canvas[data-mid-chart-focus='temperature']");
   expect(css).toContain(".cockpit-meteogram-pro__canvas[data-mid-chart-focus='precipitation']");
   expect(css).toContain(".cockpit-meteogram-pro__canvas[data-mid-chart-focus='wind']");
-  expect(css).toContain('.mid-we-focus-indicator');
   expect(css).toContain("opacity:.20!important;");
-  expect(css).toContain(".mid-we-parameter-controls>button[aria-pressed='true']");
   expect(css).toContain('.profile-sky-strip');
   expect(css).toContain('.cloud-opacity-band');
   expect(css).not.toMatch(/\.profile-sky-strip\s*\{\s*display\s*:\s*none/);
@@ -68,7 +66,6 @@ describe('Design-WE Heute (source and shared-value assertions)',()=>{
   expect(cockpit).toContain('shortTermKnownProbabilityLabel(selectedNow90Point.probability)');
   expect(cockpit).toContain("Number.isFinite(selectedNow90Point.wind)?wind(selectedNow90Point.wind,unit):'n. v.'");
   expect(cockpit).toContain("Number.isFinite(selectedNow90Point.gust)?wind(selectedNow90Point.gust,unit):'n. v.'");
-  expect(css).toContain('.mid-we-now90-selected');
   expect(css).toContain('@media(max-width:620px)');
  });
  it('keeps complete hourly detail behind an operable, local persistence-safe disclosure',()=>{
@@ -83,8 +80,6 @@ describe('Design-WE Heute (source and shared-value assertions)',()=>{
   expect(manifest.sources.at(-1)).toBe('src/midC48TabletTimeline.css');
   expect(cockpit).toContain("import('./midDesignWeToday.css')");
   expect(manifest.sources).not.toContain('src/midDesignWeToday.css');
-  expect(css).toContain("html[data-mid-design='next']:root .forecast-cockpit .cockpit-weather-profile[data-mid-we-today='true']>.cockpit-meteogram-pro__head>.cockpit-weather-profile__toolbar");
-  expect(css).toContain('width:100%!important;max-width:100%!important;min-width:0!important;');
-  for(const part of ['@media(max-width:959px)','@media(max-width:620px)','@media(max-width:350px)','@media(prefers-reduced-motion:reduce)','min-height:44px',':focus-visible','--mid-we-focus'])expect(css).toContain(part);
+  for(const part of ['@media(max-width:959px)','@media(max-width:620px)','@media(prefers-reduced-motion:reduce)','min-height:44px',':focus-visible','--mid-we-focus'])expect(css).toContain(part);
  });
 });

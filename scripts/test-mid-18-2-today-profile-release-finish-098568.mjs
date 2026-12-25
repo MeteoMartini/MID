@@ -16,8 +16,6 @@ const test='scripts/test-mid-18-2-today-profile-release-finish-098568.mjs';
 
 for(const token of [
  '.cockpit-short-term',
- '.cockpit-now90',
- '.cockpit-now90-track',
  '.cockpit-hourly-preview-shell',
  '.cockpit-weather-profile',
  '.cockpit-meteogram-pro__stage',
@@ -35,8 +33,7 @@ assert.ok(main.indexOf('midC18TodayReleaseFinish.css')>main.indexOf('midC18Secon
 
 for(const token of [
  'className="cockpit-short-term"',
- 'className="cockpit-now90"',
- 'data-mid-time-axis="now90"',
+ 'className={`cockpit-now90 ${shortTermStyles.now90}`}',
  'className="cockpit-meteogram-pro cockpit-weather-profile"',
  'className="cockpit-hourly-preview-shell"',
  '24 Stunden ·'

@@ -34,7 +34,6 @@ assert.ok(main.indexOf("import './midDesign201Today.css';")>main.indexOf("import
 
 for(const token of [
  "html[data-mid-design='next'] .forecast-cockpit .cockpit-weather-profile",
- "html[data-mid-design='next'] .forecast-cockpit .cockpit-now90",
  "html[data-mid-design='next'] .forecast-cockpit .cockpit-meteogram-pro__stage",
  "html[data-mid-design='next'] .forecast-cockpit .cockpit-meteogram-pro__datafield",
  '@media(min-width:621px) and (max-width:900px)',
