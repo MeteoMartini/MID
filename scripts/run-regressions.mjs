@@ -3,6 +3,7 @@ import {createExecutionObserver} from './lib/regression-execution-observation.mj
 import {regressionSuite} from './regression-suite.mjs';
 import {regressionExecutionPlan} from './regression-execution.mjs';
 import {regressionShard} from './regression-shards.mjs';
+import {INSTALLER_BUNDLE_TESTS,sourceGateCredit} from './lib/source-gate-credit.mjs';
 import {spawn,execFileSync} from 'node:child_process';
 import {readFileSync,realpathSync,statSync,accessSync,constants} from 'node:fs';
 import {createRequire} from 'node:module';
@@ -13,7 +14,10 @@ import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),directory=path.join(root,'scripts');
 const localBin=path.join(root,'node_modules','.bin');
 const childEnv={...process.env,PATH:[localBin,process.env.PATH??''].filter(Boolean).join(path.delimiter)};
-const completeTests=await regressionSuite(root),shardName=process.env.MID_REGRESSION_SHARD??'all',tests=await regressionShard(root,shardName),plan=await regressionExecutionPlan(root,tests);
+const completeTests=await regressionSuite(root),shardName=process.env.MID_REGRESSION_SHARD??'all',credit=sourceGateCredit(),assigned=await regressionShard(root,shardName),tests=credit?assigned.filter(name=>INSTALLER_BUNDLE_TESTS.includes(name)):assigned;
+if(credit)console.log('Source-Gate '+credit+' bestätigt denselben Git-Tree: '+(assigned.length-tests.length)+' Tests des Shards '+shardName+' nicht wiederholt, '+tests.length+' am Installer-Build ausgeführt.');
+if(credit&&!tests.length)process.exit(0);
+const plan=await regressionExecutionPlan(root,tests);
 const requested=Number.parseInt(process.env.MID_REGRESSION_JOBS??'',10),jobs=Number.isInteger(requested)&&requested>0?Math.min(requested,8):Math.max(1,Math.min(4,availableParallelism()));
 const failures=[],timings=[],maxBuffer=16*1024*1024;let completed=0;
 const started=performance.now();
@@ -22,7 +26,7 @@ const started=performance.now();
 // from the exact npm-resolved installation before any child or observer starts.
 // Synthetic runner fixtures and ordinary local runs retain their own setup.
 const nativeWorkflow=/^MeteoMartini\/MID\/\.github\/workflows\/(?:chatgpt-pr-gate|build-parity-qualification|install-mid|mid-code-revision)\.yml@refs\//;
-if(process.env.GITHUB_ACTIONS==='true'&&process.env.GITHUB_REPOSITORY==='MeteoMartini/MID'&&
+if(!credit&&process.env.GITHUB_ACTIONS==='true'&&process.env.GITHUB_REPOSITORY==='MeteoMartini/MID'&&
  nativeWorkflow.test(process.env.GITHUB_WORKFLOW_REF??'')&&JSON.parse(readFileSync(path.join(root,'package.json'),'utf8')).name==='open-meteo-weather-dashboard'){
  const setupStart=performance.now(),require=createRequire(import.meta.url);
  const cli=realpathSync(execFileSync('npm',['exec','--yes','--package=playwright@1.56.1','--','which','playwright'],{encoding:'utf8',timeout:90000,env:childEnv}).trim());
@@ -41,7 +45,7 @@ if(process.env.GITHUB_ACTIONS==='true'&&process.env.GITHUB_REPOSITORY==='MeteoMa
  Object.assign(childEnv,binding.env);Object.assign(process.env,{CHROMIUM_PATH:executable,MID_BROWSER_EXECUTABLE:executable});
  console.log('MID_REGRESSION_BROWSER '+JSON.stringify({...binding.observation,setupMs:performance.now()-setupStart}));
 }
-const observer=createExecutionObserver({root,tests,plan,shard:shardName,mapGroup:process.env.MID_MAP_QA_SHARD||''});
+const observer=credit?null:createExecutionObserver({root,tests,plan,shard:shardName,mapGroup:process.env.MID_MAP_QA_SHARD||''});
 function appendLimited(current,chunk){if(current.length>=maxBuffer)return current;return current+chunk.toString('utf8').slice(0,maxBuffer-current.length)}
 function runOne(name){return new Promise(resolve=>{const start=performance.now(),child=spawn(process.execPath,[path.join(directory,name)],{cwd:root,env:childEnv,stdio:['ignore','pipe','pipe']});let stdout='',stderr='',spawnError;const live=process.env.MID_REGRESSION_VERBOSE==='1'&&['test-fourteen-css-lazy-0985339.mjs','test-unified-map-layers-0985167.mjs'].includes(name);child.stdout.on('data',chunk=>{stdout=appendLimited(stdout,chunk);if(live)process.stdout.write(chunk)});child.stderr.on('data',chunk=>{stderr=appendLimited(stderr,chunk);if(live)process.stderr.write(chunk)});child.on('error',error=>{spawnError=error});child.on('close',(code,signal)=>resolve({name,status:Number.isInteger(code)?code:1,signal,stdout,stderr,error:spawnError,ms:performance.now()-start}))})}
 const runObserved=name=>observer?observer.run(name,runOne):runOne(name);
