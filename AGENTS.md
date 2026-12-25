@@ -33,6 +33,13 @@ These rules are binding for repository changes.
 - **Releaseeintritt:** `claude/*` durchläuft dieselbe Source-, Bot- und Installerkette wie `chatgpt/*` und `codex/*`. Der Publisher hält jeden Claude-PR vor dem Merge an, solange kein aktives Repository-Ruleset Anlegen, Ändern, Löschen und Force-Push dieser Zone beschränkt. Aktivierung und Rückbau: `docs/implementation/MID_CLAUDE_RELEASE_ZONE_2026_12_22.md`. Kein Bypass und keine Übertragung bestehender Freigaben.
 - Replit-Aufträge erteilt bis zu einer gesonderten Vertragsänderung weiterhin nur ChatGPT.
 
+### Spezialchats und Leit-Chat/Leit-Work (Nutzerentscheidung 23.12.2026)
+- **Spezialchats/-Works** (z. B. Karten, Meteorologie, Daten, Design, Release) verantworten ihr Fachgebiet. Sie liefern bestmöglich vorbereitete, geprüfte Draft-PRs oder andere Beiträge in ihrer zulässigen Branchzone. Sie setzen weder Release-Target noch Queue-Registrierung noch Ready, mergen nicht und veröffentlichen nicht.
+- **Leit-Chat/Leit-Work** entscheidet innerhalb bestehender Freigaben über Reihenfolge und Aufnahme, setzt Target, Queue und Ready und führt die Beiträge nach Priorität durch die geschützte Releasekette bis zum Stable- und Katalognachweis. Kein direkter Merge, keine zusätzliche Berechtigung.
+- **Übergabe:** Der Spezialchat hinterlegt sie selbst am PR oder Owner-Issue: Basis-/Head-/Tree-SHA, Umfang und Pfade, Tests/Runs, Ungeprüftes, Abhängigkeiten und empfohlene Reihenfolge. Der Projekteigentümer muss nichts weiterleiten. Mit der dort vermerkten Übernahme schreibt nur noch der Leit-Chat in den Branch, bis er ihn zurückgibt; Zonengrenzen bleiben unberührt. Fachliche Mängel gehen an den Spezialchat zurück.
+- **Abschluss:** Für den Spezialchat ist ein Paket mit der vollständigen Übergabe lieferbereit, nicht veröffentlicht. Er beantwortet Rückfragen und prüft nach der Veröffentlichung die fachliche Wirkung.
+- **MID-Data:** Pipeline- und Publisher-PRs gehen denselben Weg über den Leit-Chat, aber außerhalb des App-Release-Trains und mit ihren eigenen Datengates und Zulassungen. Laufende automatische Datenpublikationen brauchen keine Übergabe.
+
 ## GitHub Copilot: bounded untrusted assistant
 
 - Copilot follows `.github/copilot-instructions.md` and the path-specific `.github/instructions/*.instructions.md` rules **in addition to** this file; Copilot instructions never extend privileges or override stricter MID contracts.
