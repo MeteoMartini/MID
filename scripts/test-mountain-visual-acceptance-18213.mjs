@@ -78,7 +78,7 @@ async function waitForValue(label,expression,predicate,timeout=45000){
  },timeout);
 }
 async function clickAt(selector,index=0){
- const point=await callPageFunction(`function(selector,index){const e=[...document.querySelectorAll(selector)][index];if(!e||e.disabled)return null;e.scrollIntoView({block:'center',inline:'center',behavior:'instant'});const r=e.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}`,[selector,index]);
+ const point=await callPageFunction(`async function(selector,index){const e=[...document.querySelectorAll(selector)][index];if(!e||e.disabled)return null;e.scrollIntoView({block:'center',inline:'center',behavior:'instant'});let r=e.getBoundingClientRect(),still=0;for(let frame=0;frame<120&&still<3;frame++){await new Promise(resolve=>requestAnimationFrame(resolve));const next=e.getBoundingClientRect();still=next.left===r.left&&next.top===r.top?still+1:0;r=next}return still<3?null:{x:r.left+r.width/2,y:r.top+r.height/2}}`,[selector,index]);
  assert.ok(point,`Interaktionsziel fehlt oder ist deaktiviert: ${selector}[${index}]`);
  await cdp('Input.dispatchMouseEvent',{type:'mouseMoved',x:point.x,y:point.y});
  await cdp('Input.dispatchMouseEvent',{type:'mousePressed',x:point.x,y:point.y,button:'left',buttons:1,clickCount:1});
