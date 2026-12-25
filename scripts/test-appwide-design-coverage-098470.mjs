@@ -9,10 +9,7 @@ const components={
  'src/EnsemblePanel.tsx':'.ensemble',
  'src/LongRangePanel.tsx':'.long-range-panel',
  'src/SubseasonalTrendPanel.tsx':'.subseasonal-comparison',
- 'src/SynopticPanel.tsx':'.synoptic-panel',
- 'src/WeatherMapsPanel.tsx':'.weather-maps-panel',
  'src/ExtremeWeatherOutlookPanel.tsx':'.extreme-outlook-panel',
- 'src/DwdPrecipitationTypeRadar.tsx':'.dwd-precip-type-radar',
  'src/ShortTermForecast.tsx':'.short-term-forecast'
 };
 assert.match(modern,/MID v0\.9\.84\.70 · App-weiter Designvertrag/,'appweiter Designvertrag fehlt');

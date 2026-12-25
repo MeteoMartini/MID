@@ -1,6 +1,18 @@
 import {SYNOP_WEATHER_PATHS} from './synopWeatherGlyphPaths';
 export type PrecipitationSymbolPhase='mixed'|'snow'|'snow-grains'|'snow-stars'|'ice-crystals'|'ice-pellets'|'freezing'|'graupel'|'hail'|'graupel-hail';
 
+export const PRECIPITATION_SYMBOL_META:Record<PrecipitationSymbolPhase,{label:string;shortLabel:string}>={
+ mixed:{label:'Schneeregen / Mischphase',shortLabel:'Schneeregen'},
+ snow:{label:'Schnee',shortLabel:'Schnee'},
+ 'snow-grains':{label:'Schneegriesel',shortLabel:'Schneegriesel'},
+ 'snow-stars':{label:'Vereinzelte Schneesterne',shortLabel:'Schneesterne'},
+ 'ice-crystals':{label:'Eisnadeln',shortLabel:'Eisnadeln'},
+ 'ice-pellets':{label:'Eiskörner',shortLabel:'Eiskörner'},
+ freezing:{label:'Gefrierender (Sprüh-)Regen',shortLabel:'Gefrierend'},
+ graupel:{label:'Graupel',shortLabel:'Graupel'},
+ hail:{label:'Hagel',shortLabel:'Hagel'},
+ 'graupel-hail':{label:'Graupel oder Hagel',shortLabel:'Graupel/Hagel'}
+};
 
 // Original WMO present-weather contours, OGC/MetPy, CC BY 4.0.
 // Generic radar classifications use representative codes, not synthetic station reports.

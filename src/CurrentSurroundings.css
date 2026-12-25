@@ -13,7 +13,7 @@
 .current-surroundings-controls label{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.35rem;font-size:.78rem;color:var(--muted,#65778b)}
 .current-surroundings-map{position:relative;margin:0;min-height:220px;height:clamp(220px,36vw,285px);overflow:hidden;border:1px solid var(--surroundings-border);border-radius:.85rem;background:var(--panel,Canvas)}
 .current-surroundings-maplibre{position:absolute;inset:0;width:100%;height:100%;background:var(--panel,Canvas)}
-.current-surroundings-map-caption{position:absolute;bottom:8px;left:8px;max-width:68%;padding:4px 8px;border-radius:6px;font-size:.72rem;line-height:1.3;font-weight:650;color:var(--text,CanvasText);background:color-mix(in srgb,var(--panel,Canvas) 94%,transparent);box-shadow:0 1px 4px #0004;pointer-events:none;overflow-wrap:anywhere;z-index:8}
+.current-surroundings-map-caption{position:absolute;bottom:8px;left:8px;max-width:68%;padding:4px 8px;border-radius:6px;font-size:.75rem;line-height:1.3;font-weight:650;color:var(--text,CanvasText);background:color-mix(in srgb,var(--panel,Canvas) 94%,transparent);box-shadow:0 1px 4px #0004;pointer-events:none;overflow-wrap:anywhere;z-index:8}
 .current-surroundings-city-marker{pointer-events:none!important}
 .current-surroundings-city-value{display:grid;justify-items:center;gap:0;padding:0 2px;border:0;white-space:nowrap;text-align:center;font-size:clamp(.68rem,2vw,.82rem);line-height:1.2;font-weight:650;color:var(--text,CanvasText);background:transparent!important;box-shadow:none!important}
 .current-surroundings-city-value :is(b,strong){background:transparent!important;filter:drop-shadow(0 0 1px var(--panel,Canvas)) drop-shadow(0 0 2px var(--panel,Canvas))}

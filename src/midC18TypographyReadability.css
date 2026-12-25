@@ -168,4 +168,6 @@ html[data-mid-design='next'] :is(
 html[data-mid-design='next'] .brand-version{font-size:.75rem;font-weight:600;line-height:1.35}
 html[data-mid-design='next'] .header-favorites .favorite-bubbles>button b{font-size:.75rem;font-weight:400}
 html[data-mid-design='next'] .app>footer,html[data-mid-design='next'] .app>footer>:is(.footer-legal-link,.mode-info)>:is(button,span),html[data-mid-design='next'] .app>footer>.footer-legal-link{font-size:.75rem}
-html[data-mid-design='next'] .app>footer>.footer-legal-link,html[data-mid-design='next'] .app>footer>.mode-info>button{min-height:44px;padding-inline:.875rem;font-size:.75rem;font-weight:600}
+html[data-mid-design='next'] .app>footer>.footer-legal-link,html[data-mid-design='next'] .app>footer>.mode-info>button{min-height:44px!important;padding-inline:.875rem;font-size:.75rem;font-weight:600}
+html[data-mid-design='next'] .dashboard-bottom-tabs button span{font-weight:600!important}
+@media(max-width:620px){html[data-mid-design='next'] .top.settings-header .header-favorites .favorite-bubbles>button>b{display:none!important}}

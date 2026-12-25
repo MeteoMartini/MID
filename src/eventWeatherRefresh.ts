@@ -2,7 +2,7 @@ import type {BestMatchModelInfo} from './weather'
 import {runBackgroundNetworkTask,whenNetworkIdle} from './backgroundNetwork'
 import {dueTravelRecords} from './travelCenter'
 import {buildEventPlan} from './eventWeatherEngine'
-import {EVENT_CENTER_REFRESH_DONE_EVENT,EVENT_CENTER_REFRESH_EVENT,compareEventPlanFreshness,compareEventPlans,completeEventCenterRefreshRequest,eventCenterEndEpoch,eventCenterStartEpoch,eventPlanFreshness,pendingEventCenterRefreshRequest,readEventCenterRecords,upsertEventCenterRecord,type EventPlan} from './eventCenter'
+import {EVENT_CENTER_REFRESH_DONE_EVENT,EVENT_CENTER_REFRESH_EVENT,buildEventModelSignature,compareEventPlanFreshness,compareEventPlans,completeEventCenterRefreshRequest,eventCenterEndEpoch,eventCenterStartEpoch,eventPlanFreshness,pendingEventCenterRefreshRequest,readEventCenterRecords,upsertEventCenterRecord,type EventPlan} from './eventCenter'
 
 export type EventWeatherRefreshReason='dashboard'|'header'|'overview'|'detail'|'auto-start'|'auto-open'|'auto-stale'|'auto-interval'|'auto-resume'|'model-run'
 export type EventWeatherRefreshResult={requested:number;refreshed:number;failed:number;skipped:number;reason:EventWeatherRefreshReason;at:number}
@@ -35,6 +35,7 @@ function activeRecords(records=readEventCenterRecords()){
 }
 function modelRunEpoch(value?:string){const stamp=value?Date.parse(value):Number.NaN;return Number.isFinite(stamp)?stamp:0}
 export function eventModelRevision(modelInfo:BestMatchModelInfo|null|undefined){return Math.max(0,...(modelInfo?.runs??[]).map(run=>Math.max(modelRunEpoch(run.initialisationTime),modelRunEpoch(run.availabilityTime))))}
+export function eventPlanSourceRevision(plan:EventPlan|null|undefined){return Math.max(Number(plan?.sourceRevisionAt)||0,eventModelRevision(plan?.modelInfo))}
 export function hasNewEventModelRun(previous:BestMatchModelInfo|null|undefined,current:BestMatchModelInfo|null|undefined){
  if(!current?.runs?.length)return false
  if(!previous?.runs?.length)return true
@@ -135,3 +136,5 @@ function installMonitor(){
 }
 
 export function startEventWeatherMonitor(){monitorUsers++;if(!monitorStop)monitorStop=installMonitor();return()=>{monitorUsers=Math.max(0,monitorUsers-1);if(monitorUsers===0&&monitorStop){monitorStop();monitorStop=null}}}
+export function eventWeatherMonitorStatus(){return{running:Boolean(monitorStop),queued:eventQueues.size,staleCheckMs:STALE_CHECK_MS,staleAfterMs:EVENT_STALE_AFTER_MS,backgroundBatchLimit:BACKGROUND_BATCH_LIMIT,modelMonitoring:'passive-refresh' as const}}
+export function currentEventModelSignature(plan:EventPlan|null|undefined){return buildEventModelSignature(plan?.modelInfo)}

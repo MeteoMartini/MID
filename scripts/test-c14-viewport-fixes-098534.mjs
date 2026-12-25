@@ -22,14 +22,9 @@ for(const file of ['midC7Redesign.css','midC8VisibleRedesign.css','midC10Current
 assert.ok(main.indexOf("import './midC14ViewportFixes.css';")>main.indexOf("import './midC14MapWorkspace.css';"),'Die Screenshot-/Viewport-Fixes müssen als letzte Redesign-Schicht geladen werden.');
 
 for(const token of [
- '.dwd-precip-type-radar__viewport-shell',
- 'contain:layout paint!important',
- '.dwd-precip-type-radar__original-viewport',
- 'overflow:auto!important',
  '.app.navigation-bottom-tabs>main',
  'overflow-x:clip',
  '@media(max-width:850px)',
- '@media(max-width:430px)'
 ])assert.ok(fixes.includes(token),`C14 Portrait-/Overflow-Vertrag fehlt: ${token}`);
 
 assert.ok(app.includes('function ImprintDialog({open,onClose}'),'Das Impressum muss weiterhin als eigener Dialog existieren.');

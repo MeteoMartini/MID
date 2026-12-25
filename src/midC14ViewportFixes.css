@@ -90,8 +90,8 @@ html[data-mid-design='next'] .short-term-strip{
  }
  html[data-mid-design='next'] .top.settings-header .search-input-shell,
  html[data-mid-design='next'] .top.settings-header .search input{
-  min-height:34px!important;
-  height:34px!important;
+  min-height:44px!important;
+  height:44px!important;
  }
  html[data-mid-design='next'] .top.settings-header .search-input-shell{
   padding:0 7px!important;

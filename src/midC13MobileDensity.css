@@ -70,8 +70,6 @@ html[data-mid-design='next'] .mid-page-grid>.dashboard-section-anchor[data-dashb
  }
  html[data-mid-design='next'] .top.settings-header .search-input-shell>svg{width:16px!important;height:16px!important}
  html[data-mid-design='next'] .top.settings-header .search input{
-  height:34px!important;
-  min-height:34px!important;
   font-size:12px!important;
  }
  html[data-mid-design='next'] .top.settings-header .secondary.locate{

@@ -37,7 +37,7 @@
 .chart :global(.long-range-chart) {width:100%;}
 .chart svg {width:100%;display:block;overflow:visible;}
 .chart :global(.grid) {stroke:var(--border);stroke-dasharray:3 6;}
-.chart :global(.axis-label),.chart :global(.month-label) {fill:var(--muted);font-size:11px;}
+.chart :global(.axis-label),.chart :global(.month-label) {fill:var(--muted);font-size:12px;}
 .chart :global(.long-range-model-line-legend) {display:flex;flex-wrap:wrap;color:var(--muted);}
 .chart :global(.long-range-model-line-legend) span {display:flex;align-items:center;gap:.5rem;}
 .chart :global(.long-range-model-line-legend) i {display:inline-block;width:1rem;border-top:2px solid;}
@@ -87,7 +87,7 @@
 .workspace button { cursor: pointer; touch-action: manipulation; text-transform: none; letter-spacing: normal; }
 .workspaceHead { padding: 1.5rem var(--mid-ui-card-pad) 1rem; color: #fff; background: linear-gradient(115deg,#102b50,#123f63); gap: 1.25rem; }
 .workspaceHead h2 { font-size: clamp(1.625rem,3vw,2.25rem); font-weight: 650; letter-spacing: -.035em; line-height: 1.2; }
-.workspaceHead .eyebrow { color: #b7d8ee; letter-spacing: .12em; font-size: .6875rem; font-weight: 700; text-transform: uppercase; margin-bottom: .5rem; }
+.workspaceHead .eyebrow { color: #b7d8ee; letter-spacing: .12em; font-size: .75rem; font-weight: 700; text-transform: uppercase; margin-bottom: .5rem; }
 .workspaceHead .segmented { background: #ffffff12; border-color: #ffffff30; }
 .workspaceHead .segmented button { color: #d3e6f4; }
 .workspaceHead .segmented button[aria-pressed='true'] { background: #fff; color: #102b50; }
@@ -176,7 +176,7 @@
  .skyStrip { padding-inline: 0; }
  .chartPanel { padding-block: 1rem; }
  .chart svg { min-height: 210px; }
- .chartHeading > span { font-size: .6875rem; }
+ .chartHeading > span { font-size: .75rem; }
  .dayDetail { padding: 1rem .75rem; }
  .dayDetail .metrics { grid-template-columns: 1fr; }
  .listHeading { padding-top: 1.25rem; }

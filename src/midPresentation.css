@@ -5190,7 +5190,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
   bottom:0;
   left:0;
   display:grid;
-  grid-template-columns:repeat(5,minmax(0,1fr));
   margin:0;
   padding:6px max(8px,var(--mid-safe-right)) calc(6px + var(--mid-safe-bottom)) max(8px,var(--mid-safe-left));
   border:0;
@@ -5245,7 +5244,7 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
  .navigation-bottom-tabs .settings-header .search-stack{grid-area:search;min-width:0}
  .navigation-bottom-tabs .settings-header .search{grid-template-columns:minmax(0,1fr) 44px;gap:5px}
  .navigation-bottom-tabs .settings-header .search-input-shell{min-height:44px;padding-inline:9px;border-radius:11px}
- .navigation-bottom-tabs .settings-header .search input{height:42px;font-size:11px}
+ .navigation-bottom-tabs .settings-header .search input{font-size:11px}
  .navigation-bottom-tabs .settings-header .search .locate{width:44px;min-width:44px;height:44px!important;min-height:44px!important;padding:0!important;border-radius:11px!important}
  .navigation-bottom-tabs .settings-header .search .locate span{display:none!important}
  .navigation-bottom-tabs .compact-actions{grid-area:actions;display:grid;grid-auto-flow:column;grid-auto-columns:max-content;align-self:center;gap:3px}
@@ -7071,7 +7070,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 @media(max-width:850px){
  .navigation-bottom-tabs{padding-bottom:calc(94px + var(--mid-safe-bottom))!important}
  .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{
-  grid-template-columns:repeat(6,minmax(0,1fr))!important;
   bottom:max(6px,calc(var(--mid-safe-bottom) - 18px))!important;
   border-radius:26px!important;
  }
@@ -8646,7 +8644,7 @@ html[data-mid-design='next'] .forecast-cockpit.modern-workspace>footer>span{
  overflow:hidden!important;
  text-overflow:ellipsis!important;
  white-space:nowrap!important;
- font-size:9px!important;
+ font-size:.75rem!important;
 }
 html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-footer-info{
  flex:0 0 auto!important;
@@ -8807,8 +8805,6 @@ html[data-mid-design='next'] .mid-page-grid>.dashboard-section-anchor[data-dashb
  }
  html[data-mid-design='next'] .top.settings-header .search-input-shell>svg{width:16px!important;height:16px!important}
  html[data-mid-design='next'] .top.settings-header .search input{
-  height:34px!important;
-  min-height:34px!important;
   font-size:12px!important;
  }
  html[data-mid-design='next'] .top.settings-header .secondary.locate{
@@ -8886,10 +8882,6 @@ html[data-mid-design='next'] .mid-page-grid>.dashboard-section-anchor[data-dashb
  html[data-mid-design='next'] .top.settings-header .search-input-shell{
   min-height:38px!important;
   height:38px!important;
- }
- html[data-mid-design='next'] .top.settings-header .search input{
-  height:36px!important;
-  min-height:36px!important;
  }
 }
 @media(max-width:430px){
@@ -9186,8 +9178,8 @@ html[data-mid-design='next'] .short-term-strip{
  }
  html[data-mid-design='next'] .top.settings-header .search-input-shell,
  html[data-mid-design='next'] .top.settings-header .search input{
-  min-height:34px!important;
-  height:34px!important;
+  min-height:44px!important;
+  height:44px!important;
  }
  html[data-mid-design='next'] .top.settings-header .search-input-shell{
   padding:0 7px!important;
@@ -10849,7 +10841,9 @@ html[data-mid-design='next'] :is(
 html[data-mid-design='next'] .brand-version{font-size:.75rem;font-weight:600;line-height:1.35}
 html[data-mid-design='next'] .header-favorites .favorite-bubbles>button b{font-size:.75rem;font-weight:400}
 html[data-mid-design='next'] .app>footer,html[data-mid-design='next'] .app>footer>:is(.footer-legal-link,.mode-info)>:is(button,span),html[data-mid-design='next'] .app>footer>.footer-legal-link{font-size:.75rem}
-html[data-mid-design='next'] .app>footer>.footer-legal-link,html[data-mid-design='next'] .app>footer>.mode-info>button{min-height:44px;padding-inline:.875rem;font-size:.75rem;font-weight:600}
+html[data-mid-design='next'] .app>footer>.footer-legal-link,html[data-mid-design='next'] .app>footer>.mode-info>button{min-height:44px!important;padding-inline:.875rem;font-size:.75rem;font-weight:600}
+html[data-mid-design='next'] .dashboard-bottom-tabs button span{font-weight:600!important}
+@media(max-width:620px){html[data-mid-design='next'] .top.settings-header .header-favorites .favorite-bubbles>button>b{display:none!important}}
 
 /* MID 18 · Secondary Surface Refinement
    Aligns Aktuell, Vorhersage and Tide/Wasser with the calmer hierarchy already
@@ -11369,7 +11363,7 @@ html[data-mid-design='next'] .forecast-cockpit .cockpit-now90-axis>span>i{
   background:color-mix(in srgb,var(--text) 20%,transparent)!important;
 }
 html[data-mid-design='next'] .forecast-cockpit .cockpit-now90-axis b{
-  font-size:8px!important;
+  font-size:.75rem!important;
   line-height:1!important;
   white-space:nowrap!important;
 }
@@ -11733,36 +11727,9 @@ html[data-mid-design='next']{
 
 /* Footer selbst bleibt eine ruhige Abschlussfläche und darf auf schmalen Geräten
    wachsen/umbrechen, ohne Buttons oder Version abzuschneiden. */
-@media(max-width:620px){
-  html[data-mid-design='next'] .app>footer{
-    display:grid!important;
-    grid-template-columns:minmax(0,1fr) auto auto!important;
-    align-items:center!important;
-    gap:8px!important;
-    min-width:0!important;
-    padding:10px!important;
-  }
-  html[data-mid-design='next'] .app>footer>span{
-    min-width:0!important;
-    overflow:visible!important;
-    text-overflow:clip!important;
-    white-space:normal!important;
-  }
-  html[data-mid-design='next'] .app>footer>.footer-legal-link,
-  html[data-mid-design='next'] .app>footer>.mode-info{
-    justify-self:end!important;
-  }
-}
-@media(max-width:390px){
-  html[data-mid-design='next'] .app>footer{
-    grid-template-columns:1fr 1fr!important;
-  }
-  html[data-mid-design='next'] .app>footer>span{
-    grid-column:1/-1!important;
-  }
-  html[data-mid-design='next'] .app>footer>.footer-legal-link{
-    justify-self:start!important;
-  }
+@media(max-width:850px){
+  html[data-mid-design='next'] .app>footer{flex-wrap:wrap;justify-content:flex-start;gap:.5rem .75rem;padding:.625rem}
+  html[data-mid-design='next'] .app>footer>.mode-info{margin-inline:0}
 }
 
 /* Gemeinsamer Abschlussrhythmus: keine unsichtbaren Mindesthöhen oder
@@ -13184,6 +13151,7 @@ html .warnings-responsive-shell .warning-event-row.advisory{--warning-marker:var
     scroll-padding-bottom:var(--mid18-mobile-nav-reserve)!important;
   }
   .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{
+    grid-template-columns:repeat(5,auto)!important;
     position:fixed!important;
     right:max(8px,var(--mid-safe-right))!important;
     bottom:max(6px,var(--mid-safe-bottom))!important;
@@ -13193,7 +13161,6 @@ html .warnings-responsive-shell .warning-event-row.advisory{--warning-marker:var
     opacity:1!important;
     visibility:visible!important;
     pointer-events:auto!important;
-    grid-template-columns:repeat(5,minmax(0,1fr))!important;
     gap:2px!important;
     padding:5px!important;
     border:1px solid color-mix(in srgb,var(--border) 88%,transparent)!important;
@@ -14550,7 +14517,7 @@ html:root .current-utci-caption>.event-app-info{flex-shrink:0;margin:0}
 html:root .current-utci-highlight>span{font-size:11px;font-weight:800;letter-spacing:.07em;color:var(--muted)}
 html:root .current-utci-highlight>strong{font-size:clamp(25px,4vw,31px)!important;line-height:1.05!important;color:var(--text)!important}
 html:root .current-utci-highlight>strong>small{font-size:14px!important;font-weight:650;color:var(--muted)}
-html:root .current-utci-highlight>em{font-size:11px;line-height:1.35;font-style:normal;font-weight:700;color:var(--current-utci-tone);white-space:normal}
+html:root .current-utci-highlight>em{font-size:.75rem;line-height:1.35;font-style:normal;font-weight:700;color:var(--current-utci-tone);white-space:normal}
 
 /* MID-C23: multiple real signals share wide screens; one signal keeps full width. */
 .cockpit-weather-profile__signals,

@@ -1232,7 +1232,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
   bottom:0;
   left:0;
   display:grid;
-  grid-template-columns:repeat(5,minmax(0,1fr));
   gap:2px;
   margin:0;
   padding:6px max(8px,var(--mid-safe-right)) calc(6px + var(--mid-safe-bottom)) max(8px,var(--mid-safe-left));
@@ -1293,7 +1292,7 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
  .navigation-bottom-tabs .settings-header .search-stack{grid-area:search;min-width:0}
  .navigation-bottom-tabs .settings-header .search{grid-template-columns:minmax(0,1fr) 44px;gap:5px}
  .navigation-bottom-tabs .settings-header .search-input-shell{min-height:44px;padding-inline:9px;border-radius:11px}
- .navigation-bottom-tabs .settings-header .search input{height:42px;font-size:11px}
+ .navigation-bottom-tabs .settings-header .search input{font-size:11px}
  .navigation-bottom-tabs .settings-header .search .locate{width:44px;min-width:44px;height:44px!important;min-height:44px!important;padding:0!important;border-radius:11px!important}
  .navigation-bottom-tabs .settings-header .search .locate span{display:none!important}
  .navigation-bottom-tabs .compact-actions{grid-area:actions;display:grid;grid-auto-flow:column;grid-auto-columns:max-content;align-self:center;gap:3px}
@@ -2715,7 +2714,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
   text-align:center;
  }
  .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{
-  grid-template-columns:repeat(5,minmax(0,1fr))!important;
   align-items:stretch;
  }
  .navigation-bottom-tabs .dashboard-bottom-tabs button{
@@ -2897,7 +2895,7 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 @media(max-width:850px){
  /* Fünf Hauptziele bleiben wie bei nativen Wetter-Apps vollständig und einzeilig sichtbar.
     Die visuelle Icongröße sinkt leicht, die 44-pt-Touchfläche bleibt erhalten. */
- .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:2px!important}
+ .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{gap:2px!important}
  .navigation-bottom-tabs .dashboard-bottom-tabs button{grid-template-rows:20px 14px!important;gap:2px!important;min-width:0!important;padding:4px 2px!important}
  .navigation-bottom-tabs .dashboard-bottom-tabs button svg{width:19px!important;height:19px!important}
  .navigation-bottom-tabs .dashboard-bottom-tabs button span{
@@ -3057,7 +3055,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
   max-width:620px!important;
   margin:0 auto!important;
   padding:6px!important;
-  grid-template-columns:repeat(5,minmax(0,1fr))!important;
   gap:3px!important;
   overflow:visible!important;
   border:1px solid color-mix(in srgb,var(--border) 66%,rgba(255,255,255,.44))!important;
@@ -3158,7 +3155,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 @media(max-width:850px){
  .navigation-bottom-tabs{padding-bottom:calc(94px + var(--mid-safe-bottom))!important}
  .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{
-  grid-template-columns:repeat(6,minmax(0,1fr))!important;
   bottom:max(6px,calc(var(--mid-safe-bottom) - 18px))!important;
   padding:5px!important;
   gap:2px!important;
@@ -3392,7 +3388,7 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 @keyframes mid-warning-status-pulse{50%{opacity:.38}}
 
 @media(max-width:850px){
- .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+ .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{}
 }
 
 /* MID-C3 · Schritt 2: ein gemeinsames Seitenraster für alle Arbeitsräume.
