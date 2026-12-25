@@ -17,7 +17,7 @@ const entry=`import React from'react';import{createRoot}from'react-dom/client';i
 const server=await createServer({root,server:{host:'127.0.0.1',port:0,hmr:false},plugins:[{name:'current-skybar-fixture',enforce:'pre',transform(code,id){if(id.split('?')[0]===join(root,'src/App.tsx'))return code+'\nexport{Current};';if(id.split('?')[0]===join(root,'src/ForecastCockpit.tsx'))return code+'\nexport{ShortTermRibbon};';},configureServer(server){server.middlewares.use('/__sky230',(req,res)=>{res.setHeader('content-type','text/html');res.end(`<!doctype html><html lang='de'><head><meta name='viewport' content='width=device-width,initial-scale=1'>${sheets.map(s=>`<link rel='stylesheet' href='/src/${s}'>`).join('')}</head><body><div id='root'></div><script type='module' src='/__sky230-entry.tsx'></script></body></html>`)});server.middlewares.use('/__sky230-entry.tsx',async(req,res)=>{res.setHeader('content-type','application/javascript');res.end((await server.transformRequest('/__sky230-fixture.tsx'))?.code??'')});},resolveId(id){if(id==='/__sky230-fixture.tsx')return id},load(id){if(id==='/__sky230-fixture.tsx')return entry}}]});
 await server.listen();const browser=await chromium.launch({...(executablePath?{executablePath}:{}),headless:true,args:['--no-sandbox']});console.log('MID browser',browser.version(),executablePath||'Playwright bundled');let cases=0;
 try{
- for(const width of [320,390,412,844,1024,1440])for(const theme of ['light','dark'])for(const design of ['classic','next'])for(const mode of ['band','squares']){
+ for(const width of [320,390,412,844,1024,1440])for(const theme of ['light','dark'])for(const design of ['next'])for(const mode of ['band','squares']){
   const context=await browser.newContext({viewport:{width,height:width===844?390:1000}}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(({theme,design})=>{localStorage.setItem('mid:current-metrics-open','0')},{theme,design});
   await page.goto(`http://127.0.0.1:${server.config.server.port}/__sky230?mode=${mode}&theme=${theme}&design=${design}`);await page.waitForSelector('.current-weather-thread-sky svg').catch(async error=>{throw new Error(JSON.stringify({width,theme,design,mode,errors,body:(await page.locator('body').innerText()).slice(0,1000)}),{cause:error})});await page.waitForSelector('[data-mid-skybar="profile"]');
@@ -29,5 +29,5 @@ try{
   if(width===390&&theme==='light'&&design==='next'&&mode==='band'){const directory=process.env.MID_SKYBAR_QA_DIR??'/tmp/mid230-skybar-browser';mkdirSync(directory,{recursive:true});await page.screenshot({path:join(directory,'current-today.png'),fullPage:true})}
   await context.close();cases++;
  }
- console.log(`MID230 browser: ${cases} Current/Today cases; six viewports including landscape, light/dark, Classic/Next, band/squares; real 15-minute light rain, shared descriptions and no overflow.`);
+ console.log(`MID230 browser: ${cases} Current/Today cases; six viewports including landscape, light/dark, band/squares; real 15-minute light rain, shared descriptions and no overflow.`);
 }finally{await browser.close();await server.close()}

@@ -2,6 +2,10 @@ import type {WeatherMapMetadata} from './WeatherMapsData';
 import type {UnifiedMapSettings} from './unifiedMapCatalog';
 
 /** Observation images keep their native rendering. Only the additional model layer changes. */
+/** For these the colour is the message; thin lines alone leave the map looking empty. Radar is drawn above the
+ * area, so only a satellite picture, which lies below it, asks for lines. */
+const AREA_PARAMETERS=['temperature','wind','gust','cloud','precipitation'];
+export function unifiedLinesUseful(parameter:string,satellite:boolean){return !['snowdepth','snowlimit'].includes(parameter)&&(satellite||!AREA_PARAMETERS.includes(parameter))}
 export function unifiedMapPresentation(settings:Pick<UnifiedMapSettings,'presentation'>,observations:boolean,linesUseful=true){
  // "Auto" must never end in an empty map: without usable lines it shows the area.
  return settings.presentation==='auto'?(observations&&linesUseful?'lines':'fill'):settings.presentation;
