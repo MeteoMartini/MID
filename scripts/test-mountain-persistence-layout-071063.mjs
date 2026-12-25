@@ -15,10 +15,11 @@ assert.match(mountain,/for\(let round=0;round<2;round\+\+\)/,'Overpass-Abruf bes
 assert.match(app,/className="mountain-hourly-panel"/,'stündliches Höhenprognose-Panel fehlt');
 assert.match(app,/<table className="mountain-hourly-grid"/,'stündliches Höhenraster fehlt');
 assert.match(app,/validateWindPair\(row\.wind,row\.gust\)/,'Wind- und Böendaten der Stundenansicht werden nicht plausibilisiert');
-assert.match(app,/className="mountain-hourly-snow-summary mountain-station-measurements"/,'kompakte Schnee-Zusammenfassung der gewählten Höhenstufe fehlt');
-assert.match(app,/Neuschnee Modell −24 h <b>\{mountainNewSnowLabel\(level\.pastSnow24Cm\)\}/,'rückblickender Neuschnee fehlt im gemeinsamen Schneeformat');
-assert.match(app,/Schneedecke gemessen <b title=\{mountainSnowMeasurementTitle\(level\)\}>/,'Schneedecke muss von Neuschnee getrennt und quellenbezogen bleiben');
-assert.match(app,/Schneedecke Modell <b>\{Number\.isFinite\(level\.modelSnowDepthCm\)/,'Modellschneedecke muss getrennt und mit Missing-Schutz dargestellt werden');
+const snowPanel=readFileSync(new URL('../src/MountainSnowPanel.tsx',import.meta.url),'utf8');
+assert.match(app,/data\.season==='winter'&&<MountainSnowPanel levels=\{data\.levels\}\/>/,'Schneelage je Höhenstufe fehlt im Winterprofil');
+assert.match(snowPanel,/mountainDayAccumulation\(level\.weather,date,now\)\.snow/,'Neuschnee je Tag muss die gemeinsame Tagessumme verwenden');
+assert.match(snowPanel,/'Meldung des Skigebiets':'Gemessen'\}<\/b> · \{row\.station\.name\}, \{row\.station\.elevation\} m/,'Schneehöhe muss Art, Station und Messhöhe nennen');
+assert.ok(snowPanel.includes('Modellwert · keine passende Messstation in der Nähe')&&snowPanel.includes('Number.isFinite(level.modelSnowDepthCm)?level.modelSnowDepthCm:undefined'),'Modellschneedecke muss getrennt und mit Missing-Schutz dargestellt werden');
 assert.match(app,/mountain-day-detail-level">Stundenwerte: <strong>\{level\.name\|\|mountainLevelLabel\(level\.role\)\} · \{Math\.round\(level\.elevation\)\} m ü\. NHN<\/strong>/,'geöffnete Stundenprognose muss die ausgewählte Station und Höhe nennen');
 assert.match(app,/7-Tage-Überblick · \{level\.name\|\|mountainLevelLabel\(level\.role\)\} · \{Math\.round\(level\.elevation\)\} m ü\. NHN/,'Tagesprognose muss die ausgewählte Station und Höhe nennen');
 assert.match(css,/\.mountain-hourly-scroll,\.mountain-period-table-scroll\)\)\{[^}]*overflow-x:auto/,'stündliche Höhenwerte müssen in einem eigenen Scrollbereich bleiben');

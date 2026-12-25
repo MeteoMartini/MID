@@ -1,0 +1,32 @@
+{
+ "schema": 1,
+ "source": "src/MountainWeather.tsx",
+ "beforeSha": "ac44951c4fe90edce39a1e4033c9447745edb23f",
+ "afterSha": "b062d58243c8f960c329ed462c5df24ee6f8e8d6",
+ "edits": [
+  {
+   "before": "",
+   "after": "import {MountainSnowPanel} from './MountainSnowPanel';\n"
+  },
+  {
+   "before": "}\nfunction mountainSnowMeasurementTitle(level:MountainLevelForecast){const m=level.snowMeasurement;if(!m)return'Keine qualifizierte aktuelle Schneemessung innerhalb 25 km und ±350 m Höhenunterschied.';return mountainStationCaption(m,level.weather.timezone)+` · Höhendifferenz ${Math.round(m.heightDifferenceM)} m · ${m.qcLabel}`}\nfunction MountainStationSource({measurement}:{measurement:NonNullable<MountainLevelForecast['snowMeasurement']>|NonNullable<MountainLevelForecast['weatherMeasurement']>}){\n",
+   "after": "}\nfunction MountainStationSource({measurement}:{measurement:NonNullable<MountainLevelForecast['snowMeasurement']>|NonNullable<MountainLevelForecast['weatherMeasurement']>}){\n"
+  },
+  {
+   "before": "  <ModuleHead title=\"Bergwetter\" titleHidden description=\"Höhenbezogene Modellprognose\" aside={<div className=\"mountain-title-actions\"><div className=\"module-inline-segmented mountain-season-control\" role=\"group\" aria-label=\"Saisonprofil\"><span>Modus</span>{(['auto','summer','winter'] as MountainSeason[]).map(value=><button key={value} type=\"button\" className={config.season===value?'active':''} aria-pressed={config.season===value} onClick={()=>onConfigChange({season:value})}>{value==='auto'?'Auto':value==='summer'?'Sommer':'Winter'}</button>)}</div></div>}/>\n",
+   "after": "  <ModuleHead title=\"Bergwetter\" titleHidden description=\"Messwerte und Prognose je Höhenstufe\" aside={<div className=\"mountain-title-actions\"><div className=\"module-inline-segmented mountain-season-control\" role=\"group\" aria-label=\"Saisonprofil\"><span>Modus</span>{(['auto','summer','winter'] as MountainSeason[]).map(value=><button key={value} type=\"button\" className={config.season===value?'active':''} aria-pressed={config.season===value} onClick={()=>onConfigChange({season:value})}>{value==='auto'?'Auto':value==='summer'?'Sommer':'Winter'}</button>)}</div></div>}/>\n"
+  },
+  {
+   "before": "   <MountainEnrichmentDisclosure cacheInfo={cacheInfo} statuses={enrichments}/>\n",
+   "after": "   {data.season==='winter'&&<MountainSnowPanel levels={data.levels}/>}\n"
+  },
+  {
+   "before": "    <div className=\"mountain-links\"><section className=\"mountain-avalanche-status\" aria-label=\"Amtliche Lawinenlage\"><span><small>AMTLICH · REGIONALER LAWINENWARNDIENST</small><strong>Lawinenlage</strong><em>Gefahrenstufe und Lagebericht werden in MID nicht eigenständig bewertet.</em></span><a href={mountainAvalancheUrl(loc)} target=\"_blank\" rel=\"noreferrer\"><AlertTriangle size={15}/>Aktuelle amtliche Lawinenlage öffnen</a></section><MountainMethodologyDisclosure/></div>\n",
+   "after": "    <div className=\"mountain-links\"><section className=\"mountain-avalanche-status\" aria-label=\"Amtliche Lawinenlage\"><span><small>AMTLICH · REGIONALER LAWINENWARNDIENST</small><strong>Lawinenlage</strong><em>Gefahrenstufe und Lagebericht werden in MID nicht eigenständig bewertet.</em></span><a href={mountainAvalancheUrl(loc)} target=\"_blank\" rel=\"noreferrer\"><AlertTriangle size={15}/>Aktuelle amtliche Lawinenlage öffnen</a></section><MountainMethodologyDisclosure/><MountainEnrichmentDisclosure cacheInfo={cacheInfo} statuses={enrichments}/></div>\n"
+  },
+  {
+   "before": "    </header>\n    {data.season==='winter'&&<div className=\"mountain-hourly-snow-summary mountain-station-measurements\" aria-label=\"Schneedecke und modellierter Schneefall\">\n     <MountainSnow size={14}/><span>Schneedecke gemessen <b title={mountainSnowMeasurementTitle(level)}>{Number.isFinite(level.measuredSnowDepthCm)?formatWeatherAmount(level.measuredSnowDepthCm,'snowDepth'):'–'}</b></span>\n     <span>Schneedecke Modell <b>{Number.isFinite(level.modelSnowDepthCm)?formatWeatherAmount(level.modelSnowDepthCm,'snowDepth'):'–'}</b></span>\n     <span title={mountainSnowWindowText(level,'past24',true)}>Neuschnee Modell −24 h <b>{mountainNewSnowLabel(level.pastSnow24Cm)}</b>{mountainSnowWindowText(level,'past24')?` · ${mountainSnowWindowText(level,'past24')}`:''}</span>\n     <span title={mountainSnowWindowText(level,'next24',true)}>Neuschnee Modell +24 h <b>{mountainNewSnowLabel(level.newSnow24Cm)}</b>{mountainSnowWindowText(level,'next24')?` · ${mountainSnowWindowText(level,'next24')}`:''}</span>\n     <span title={mountainSnowWindowText(level,'next48',true)}>Neuschnee Modell +48 h <b>{mountainNewSnowLabel(level.newSnow48Cm)}</b>{mountainSnowWindowText(level,'next48')?` · ${mountainSnowWindowText(level,'next48')}`:''}</span>\n     {level.snowMeasurement&&<small>{mountainStationCaption(level.snowMeasurement,level.weather.timezone)} · <MountainStationSource measurement={level.snowMeasurement}/>{'change24Cm' in level.snowMeasurement&&level.snowMeasurement.change24Cm!==undefined?` · Schneedeckenänderung 24 h: ${formatDecimal(level.snowMeasurement.change24Cm,1,1)} cm (kein Neuschnee)`:''}</small>}\n     {!level.snowMeasurement&&level.nearbySnowMeasurement&&<small>Nahe Schneestation (nicht diese Höhenstufe): <b>{Math.round(level.nearbySnowMeasurement.valueCm)} cm</b> · {mountainStationCaption(level.nearbySnowMeasurement,level.weather.timezone)} · <MountainStationSource measurement={level.nearbySnowMeasurement}/></small>}\n    </div>}\n    {level.weatherMeasurement&&<div className=\"mountain-station-measurements mountain-station-weather\" aria-label=\"Aktuelle Stationswetterwerte\"><span><b>Aktuelle Stationsmessung</b> · {mountainStationCaption(level.weatherMeasurement,level.weather.timezone)}</span>\n",
+   "after": "    </header>\n    {level.weatherMeasurement&&<div className=\"mountain-station-measurements mountain-station-weather\" aria-label=\"Aktuelle Stationswetterwerte\"><span><b>Aktuelle Stationsmessung</b> · {mountainStationCaption(level.weatherMeasurement,level.weather.timezone)}</span>\n"
+  }
+ ]
+}

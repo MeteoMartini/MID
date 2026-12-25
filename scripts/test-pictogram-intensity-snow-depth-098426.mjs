@@ -48,14 +48,13 @@ for(const [name,source] of [['Kurzfrist',shortTerm],['Event',event],['Wasser',wa
 assert.ok(route.includes("precipitation.type==='hailShowers'")&&route.includes('Hagelschauer / erhöhte Rutsch- und Sichtgefahr'),'Routenwetter muss Hagel eigenständig behandeln.');
 
 // Schneehöhe / Schneedecke: sichtbare Werte immer ganze cm; interne Rohwerte bleiben präzise.
-assert.ok(app.includes("formatWeatherAmount(level.measuredSnowDepthCm,'snowDepth')")&&app.includes("formatWeatherAmount(level.modelSnowDepthCm,'snowDepth')"),'Bergwetter-Schneedecke muss ganzzahlig in cm erscheinen.');
 assert.ok(meteogram.includes("formatWeatherAmount(depth,'snowDepth')")&&meteogram.includes("meteogramSnowDepthCm(hourly.snow_depth?.[index])")&&meteogram.includes('Math.round(value)}</text>'),'Meteogramm-Schneehöhe muss den zentralen Spur-/Missing-Formatter und die gültige cm-Konversion verwenden; Achsenticks bleiben ganzzahlig.');
 assert.ok(meteogram.includes('step=Math.max(1,niceNumber'),'Schneehöhenachse darf keine Unter-cm-Ticks erzeugen.');
 assert.ok(travelPanel.includes('step="1"')&&(await read('src/travelRefresh.ts')).includes('Math.round(Number(snowDepthLimit))'),'Schneehöhenbedingung muss in ganzen cm erfasst werden.');
 assert.ok(travelPanel.includes("formatWeatherAmount(active.summary.snowDepthMean,'snowDepth')")&&travelPanel.includes("formatWeatherAmount(point.snowDepthMean,'snowDepth')"),'Reiseplaner muss mittlere/tägliche Schneehöhen in ganzen cm anzeigen.');
 assert.ok(travel.includes('mittlere Tagesmaximal-Schneehöhe unter ${Math.round(Number(constraints.minSnowDepthCm))} cm')&&travel.includes("mittlere modellierte Tagesmaximal-Schneehöhe aus Stundenwerten liegt bei rund ${formatWeatherAmount(summary.snowDepthMean,'snowDepth')}"),'Reiseplaner-Texte müssen stündlich bestimmte Tagesmaximal-Schneehöhen ganzzahlig formulieren.');
 assert.match(app,/function mountainNewSnowLabel\(value:number\)\{return <ForecastAmountValue value=\{value\} parameter="snowfall"\/>\}/,'Neuschnee muss appweit den zentralen, von Schneehöhe getrennten Mengen-/Spur-/NoData-Formatvertrag verwenden.');
-assert.ok(app.includes('className="mountain-hourly-snow-summary mountain-station-measurements"')&&app.includes('Neuschnee Modell −24 h <b>{mountainNewSnowLabel(level.pastSnow24Cm)}</b>'),'Der rückblickende Neuschnee muss in der höhenbezogenen Stundenansicht über den gemeinsamen Schneeformat-Helfer angezeigt werden.');
+assert.ok((await readFile(new URL('../src/MountainSnowPanel.tsx',import.meta.url),'utf8')).includes("formatWeatherValue(value,'snowDepth')"),'Schneehöhe und Neuschneeübersicht müssen den gemeinsamen ganzzahligen Schneeformat-Helfer verwenden.');
 assert.ok(!/snowDepth(?:Mean|Cm)?[^\n]{0,80}(?:toFixed\(|formatDecimalFixed\([^\n]*,1\)|number\([^\n]*,1\))/.test([app,meteogram,travelPanel,travel].join('\n')),'Schneehöhe darf sichtbar nicht mit einer Dezimalstelle formatiert werden.');
 
 // Aggregate ohne belastbare Intervallintensität dürfen keine Scheingenauigkeit erzeugen.
