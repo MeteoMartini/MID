@@ -28,7 +28,7 @@ try{
  const tsc=path.resolve('node_modules','.bin',process.platform==='win32'?'tsc.cmd':'tsc'),compile=spawnSync(tsc,['--ignoreConfig','--pretty','false','--target','ES2022','--module','ESNext','--moduleResolution','Bundler','--strict','--skipLibCheck','--outDir',compileDir,path.resolve('src/vite-env.d.ts'),path.resolve('src/travelPlanner.ts')],{cwd:root,encoding:'utf8'});
  assert.equal(compile.status,0,`TypeScript travelPlanner: ${compile.stdout||compile.stderr}`);
  const compiledPath=path.join(compileDir,'travelPlanner.js');
- const compiledSource=(await readFile(compiledPath,'utf8')).replace("from './travelPeriodIntegrity'","from './travelPeriodIntegrity.js'").replace("from './cachePolicy'","from './cachePolicy.js'").replace("from './openMeteoGuard'","from './openMeteoGuard.js'").replace("from './workerClient'","from './workerClientMock.js'").replace("from './weatherValueFormat'","from './weatherValueFormat.js'");
+ const compiledSource=(await readFile(compiledPath,'utf8')).replace("from './travelPeriodIntegrity'","from './travelPeriodIntegrity.js'").replace("from './climateDayFrequencies'","from './climateDayFrequencies.js'").replace("from './cachePolicy'","from './cachePolicy.js'").replace("from './openMeteoGuard'","from './openMeteoGuard.js'").replace("from './workerClient'","from './workerClientMock.js'").replace("from './weatherValueFormat'","from './weatherValueFormat.js'");
  await writeFile(compiledPath,compiledSource);
  const weatherFormatterPath=path.join(compileDir,'weatherValueFormat.js');
  const weatherFormatter=await readFile(weatherFormatterPath,'utf8');
