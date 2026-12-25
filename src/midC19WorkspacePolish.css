@@ -135,24 +135,21 @@ html[data-mid-design='next'] .ensemble-presentation-cockpit .ensemble-metric-min
  }
  html[data-mid-design='next'] .composite-layer-switches .composite-switch.compact small,
  html[data-mid-design='next'] .composite-focus-layer-switches .composite-switch.compact small{display:none!important}
- html[data-mid-design='next'] .composite-focus-mode .composite-maplibre,
- html[data-mid-design='next'] .c14-map-workspace .weather-maps-map-shell{
+ html[data-mid-design='next'] .composite-focus-mode .composite-maplibre{
   height:clamp(360px,57dvh,600px)!important;
   min-height:360px!important;
  }
 }
 
 @media(max-width:430px){
- html[data-mid-design='next'] .composite-focus-mode .composite-maplibre,
- html[data-mid-design='next'] .c14-map-workspace .weather-maps-map-shell{
+ html[data-mid-design='next'] .composite-focus-mode .composite-maplibre{
   height:clamp(340px,55dvh,520px)!important;
   min-height:340px!important;
  }
 }
 
 @media(max-width:850px) and (orientation:landscape){
- html[data-mid-design='next'] .composite-focus-mode .composite-maplibre,
- html[data-mid-design='next'] .c14-map-workspace .weather-maps-map-shell{
+ html[data-mid-design='next'] .composite-focus-mode .composite-maplibre{
   height:calc(100dvh - max(82px,env(safe-area-inset-top) + 62px))!important;
   min-height:250px!important;
   max-height:520px!important;
@@ -168,6 +165,5 @@ html[data-mid-design='next'] .ensemble-presentation-cockpit .ensemble-metric-min
 }
 
 @media(prefers-reduced-motion:reduce){
- html[data-mid-design='next'] :is(.cockpit-seven-grid,.ensemble-metric-deck),
- html[data-mid-design='next'] :is(.composite-layer-switches,.composite-focus-layer-switches){scroll-behavior:auto!important}
+ html[data-mid-design='next'] :is(.ensemble-metric-deck),html[data-mid-design='next'] :is(.composite-layer-switches,.composite-focus-layer-switches){scroll-behavior:auto!important}
 }

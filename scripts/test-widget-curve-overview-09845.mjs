@@ -88,5 +88,5 @@ try{
 }finally{await rm(directory,{recursive:true,force:true});}
 console.log(`MID v${pkg.version}: eigenständige 3-/4-/5-/6-/7-Tage-Widget-Kurvenübersicht mit Tageskopf, Piktogrammen, Skybar, Temperaturkurve und Niederschlagssäulen geprüft.`);
 
-need('URL-Kurvenexport wartet auf den Ensembleabruf',app,"if(view==='curve'&&ensembleLoading)return;");
+need('URL-Kurvenexport wartet auf den Ensembleabruf',app,"if(ensemblePending)return;");
 need('Gemeinsamer Nachtflächenrenderer statt Widget-Sonderdarstellung',cockpit,'location?<CockpitSkybarNightBandsSvg');

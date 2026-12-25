@@ -9,7 +9,7 @@ html[data-mid-design='next'] :is(.top.settings-header,.forecast-cockpit,.modern-
  backdrop-filter:none!important;
 }
 html[data-mid-design='next'] :is(.top.settings-header){background:var(--surface)!important}
-html[data-mid-design='next'] :is(.hero,.forecast-cockpit,.modern-planner-hub){font-variant-numeric:tabular-nums}
+html[data-mid-design='next'] :is(.forecast-cockpit,.modern-planner-hub){font-variant-numeric:tabular-nums}
 html[data-mid-design='next'] :is(button,a,summary):focus-visible{outline:2px solid var(--primary);outline-offset:3px}
 
 /* The 90-minute strip is a single timeline, on every screen size. */
@@ -44,7 +44,7 @@ html[data-mid-design='next'] .modern-planner-hub button{box-shadow:none!importan
 }
 @media(min-width:1400px){
  html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{width:176px!important;box-shadow:none!important}
- html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-bottom-tabs button span{display:inline!important;font-size:13px!important}
+ html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-bottom-tabs button span{display:inline!important;}
  html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-bottom-tabs button{justify-content:flex-start!important;min-height:52px!important}
 }
 @media(max-width:850px){
@@ -59,14 +59,6 @@ html[data-mid-design='next'] .modern-planner-hub button{box-shadow:none!importan
 
 /* Intrinsic image extent must not inherit generic app media constraints.
    The DWD legend is an enlarged crop of the same bitmap, not a separate image. */
-html[data-mid-design='next'] .app main .dwd-precip-type-radar__original-image,
-html[data-mid-design='next'] .app main .dwd-precip-type-radar__source-legend img{max-width:none!important;max-height:none!important}
-html[data-mid-design='next'] .dwd-precip-type-radar__original-canvas{transition:none!important;overflow-anchor:none}
-html[data-mid-design='next'] .dwd-precip-type-radar__original-viewport{scroll-behavior:auto!important;overflow-anchor:none;direction:ltr}
-html[data-mid-design='next'] .dwd-precip-type-radar__zoom-toolbar button{min-width:36px;min-height:36px}
-@media(max-height:500px) and (orientation:landscape){
- html[data-mid-design='next'] .dwd-precip-type-radar__original-viewport{min-height:160px!important;max-height:65dvh!important}
-}
 
 @media(min-width:851px) and (max-height:500px){
  html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{top:8px!important;max-height:calc(100dvh - 16px)!important;overflow-y:auto}
@@ -97,7 +89,7 @@ html[data-mid-design='next'] .top.settings-header .header-favorites .favorite-bu
 }
 html[data-mid-design='next'] .top.settings-header .header-favorites .favorite-bubbles>button>small{display:none!important}
 html[data-mid-design='next'] .top.settings-header .header-favorites .favorite-bubbles>button>b{
- display:inline-block!important;font-size:9px!important;max-width:none!important;padding:2px 4px!important;line-height:1.2!important;
+ display:inline-block!important;max-width:none!important;padding:2px 4px!important;line-height:1.2!important;
 }
 html[data-mid-design='next'] .top.settings-header .header-favorites .favorite-bubbles>button>b::after{content:none!important;display:none!important}
 html[data-mid-design='next'] .top.settings-header .header-favorites .favorite-bubbles>button.active{

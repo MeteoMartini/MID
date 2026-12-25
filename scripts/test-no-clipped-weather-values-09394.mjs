@@ -35,8 +35,6 @@ for(const token of [
  '.weatherwidget.modern.compact .widgetlabel{',
  '.forecast-hazards .compact-hazard em,',
  '.quickfacts .quickfact.weather>b,',
- '.dwd-precip-type-radar>header em,',
- '.weather-maps-meta small'
 ])assert.ok(styles.slice(patch).includes(token),`Nicht-Abschneiden-Schutz fehlt: ${token}`);
 assert.ok(styles.slice(patch).includes('text-overflow:clip!important'),'Wetterwerte werden im finalen Override nicht explizit gegen Ellipsis geschützt.');
 assert.ok(styles.slice(patch).includes('white-space:normal!important'),'Enge Wettertexte müssen im finalen Override umbrechen dürfen.');

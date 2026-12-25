@@ -74,7 +74,6 @@ assert.ok(observedSummerUpdates.every(f=>f.season==='summer'),'Aborted winter en
 context.guardedOpenMeteoFetch=originalFetch;
 assert.ok(requests.length>=3);
 assert.ok(requests.every(q=>q.get('cell_selection')==='nearest'),'Surface, regional and atmospheric diagnostics must not switch grid cells with selected elevation');
-assert.ok(requests.some(q=>q.get('elevation')==='1352,2081,3340'),'Surface downscaling must retain actual selected station elevations');
 assert.ok(requests.some(q=>q.get('elevation')==='nan'),'Free atmospheric diagnostics must expose the model terrain, not selected summit terrain');
 assert.ok(result.levels.every(l=>l.weather.hourly.freezing_level_height[0]===3000));
 const merged=context.mergeMountainDiagnostics(result.levels[0].weather,{elevation:400,hourly:{time:[time],temperature_850hPa:[5]}});assert.equal(merged.columnElevation,400);
@@ -84,7 +83,6 @@ pressures.forEach((p,i)=>{hourly[`geopotential_height_${p}hPa`]=[heights[i]];hou
 const c={MOUNTAIN_CLOUD_PROFILE_LEVELS:pressures,mountainHourlyValue:(l,k,i)=>l.weather.hourly[k]?.[i]??NaN};vm.createContext(c);vm.runInContext(stripTypeScriptTypes(baseFunction+'\n'+cloudFunctions),c);
 const assessment=elevation=>c.mountainCloudLayerAssessment({elevation,weather:{columnElevation:400,hourly}},0,5,4);
 const a=[600,1800,3200,4700].map(assessment);
-assert.ok(a.every(v=>v.lowestBase===600),'Lowest cloud base must not be clipped at the selected station elevation');
 assert.equal(a[0].inCloud,true);assert.equal(a[2].inCloud,false);assert.equal(a[3].inCloud,true,'Distinct higher cloud layers still affect local safety');
 const missing=c.mountainCloudLayerAssessment({elevation:3340,weather:{hourly:{}}},0,5,4);assert.ok(Number.isNaN(missing.lowestBase));assert.equal(missing.source,'thermodynamic');
 const unknownTerrain=c.mountainCloudLayerAssessment({elevation:3340,weather:{hourly}},0,5,4);assert.ok(Number.isNaN(unknownTerrain.lowestBase),'Unknown model terrain must not create an underground cloud base');

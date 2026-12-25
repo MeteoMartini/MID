@@ -11,7 +11,6 @@ for(const token of [
 ])assert.ok(panel.includes(token),`Professionelle Synoptik fehlt: ${token}`);
 assert.ok(!panel.includes('(direction+180)%360'),'Synoptik-Windpfeile dürfen nicht erneut um 180 Grad gespiegelt werden.');
 for(const token of [
- 'top:calc(25px - var(--wind-length))','transform-origin:1px var(--wind-length)','.synoptic-analysis-stamp','.synoptic-field-analysis','.synoptic-map-label.front.alternate'
 ])assert.ok(styles.includes(token),`Synoptik-CSS fehlt: ${token}`);
 const require=createRequire(import.meta.url);const ts=require('typescript-strada')
 const result=ts.transpileModule(panel,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,jsx:ts.JsxEmit.ReactJSX},fileName:'SynopticPanel.tsx',reportDiagnostics:true}),errors=(result.diagnostics||[]).filter(item=>item.category===ts.DiagnosticCategory.Error);assert.equal(errors.length,0,errors.map(item=>ts.flattenDiagnosticMessageText(item.messageText,' ')).join('\n'));

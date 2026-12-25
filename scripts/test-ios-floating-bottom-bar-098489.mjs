@@ -44,7 +44,7 @@ for(const token of [
  '--mid18-mobile-nav-reserve',
  'transform:none!important',
  'visibility:visible!important',
- 'grid-template-columns:repeat(5,minmax(0,1fr))',
+ 'grid-template-columns:repeat(5,auto)',
  'overflow-x:auto!important',
  'white-space:nowrap!important'
 ])assert.ok(bottomPolish.includes(token),`Finaler Bottom-Bar-/Favoriten-CSS-Vertrag fehlt: ${token}`);

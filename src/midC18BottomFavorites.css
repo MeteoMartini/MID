@@ -9,8 +9,8 @@
     scroll-padding-bottom:var(--mid18-mobile-nav-reserve)!important;
   }
   .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{
+    grid-template-columns:repeat(5,auto)!important;
     position:fixed!important;
-    grid-template-columns:repeat(5,minmax(0,1fr))!important;
     right:max(8px,var(--mid-safe-right))!important;
     bottom:max(6px,var(--mid-safe-bottom))!important;
     left:max(8px,var(--mid-safe-left))!important;
@@ -19,7 +19,6 @@
     opacity:1!important;
     visibility:visible!important;
     pointer-events:auto!important;
-    grid-template-columns:repeat(5,minmax(0,1fr))!important;
     gap:2px!important;
     padding:5px!important;
     border:1px solid color-mix(in srgb,var(--border) 88%,transparent)!important;
