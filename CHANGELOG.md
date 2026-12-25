@@ -1,3 +1,10 @@
+# MID v0.9.85.679
+
+- Amtliche Warnungen: Fällt eine nötige Quelle aus, zeigt MID „Warnstatus nicht bestimmbar“ statt „keine Warnungen“. Das betraf vor allem Orte außerhalb Deutschlands.
+- Bei teilweisem Ausfall bleiben bekannte Warnungen sichtbar, mit Hinweis auf mögliche weitere.
+- Der Ersatzweg des DWD liefert jetzt alle Warnungen und nur für den richtigen Ort.
+- Warnstufen aus MeteoAlarm-Kurzmeldungen erscheinen nicht mehr eine Stufe zu hoch.
+
 # MID v0.9.85.678
 
 - „Wetter im Umfeld“ wechselt weich zwischen den Zeitschritten, ohne leere oder schwarze Karte.

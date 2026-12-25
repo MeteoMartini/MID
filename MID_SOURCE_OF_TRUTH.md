@@ -1,3 +1,7 @@
+# MID v0.9.85.679 · Kein Quellenausfall erscheint mehr als Entwarnung
+
+- Promovierte v0.9.85.678: Main = mid-stable = Tag 5fa418727db5fade5a9e646db8113ca67a04b045.
+
 # MID v0.9.85.678 · Umgebungskarte ohne leere Bilder
 
 - Promovierte v0.9.85.677: Main = mid-stable = Tag ad3707e6f31eea7735e313da47abc3de931c191a.
