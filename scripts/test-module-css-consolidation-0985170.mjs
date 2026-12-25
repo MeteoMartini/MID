@@ -80,6 +80,12 @@ function historicalMountainZoneSource(file,source){
  assert.equal(delta.afterSha,'711162774f813e17f32302ede0304eccd63b9fd3');
  assert.equal(delta.helperPath,'src/mountainZoneEvidence.ts');
  assert.equal(delta.helperSha,'a224a25ddc723b83a640e0a8370f2dd051dc7362');
+ // Thunder must outrank freezing precipitation (#1045, review of #1369): one exact weight on
+ // top of the lazy owner markup, inverted first and only on this historical comparison copy.
+ const thunderWeight="'thunder-hail'].includes(kind)?140:";
+ assert.equal(blobSha(source),'ac44951c4fe90edce39a1e4033c9447745edb23f','Mountain thunder rank reviewed full source drift');
+ assert.equal(source.split(thunderWeight).length,2,'Exact mountain thunder weight must occur once');
+ source=source.replace(thunderWeight,"'thunder-hail'].includes(kind)?100:");
  // One lazy stylesheet owns the module since 2026-12-25: exact markup hunks, newest first,
  // inverted only on this historical comparison copy. Calculations and thresholds are unchanged.
  const owner=JSON.parse(read('scripts/fixtures/mountain-owner-reviewed-delta-20261225.json'));
@@ -92,12 +98,6 @@ function historicalMountainZoneSource(file,source){
  assert.equal(source.split('title="Bergwetter"').length,2);source=source.replace('title="Bergwetter"','title="Berg-/Wintersport"');
  // Contrast since 2026-12-23: temperature text uses the shared readable tone, same scale and values.
  for(const tone of ['tone','maxTone','minTone']){const next=`'--mountain-temp-tone':${tone}.textColor`;assert.equal(source.split(next).length,2,'Exact mountain text tone must occur once');source=source.replace(next,`'--mountain-temp-tone':${tone}.color`);}
- // Thunder must outrank freezing precipitation (#1045, review of #1369): one exact weight,
- // inverted only on this historical comparison copy.
- const thunderWeight="'thunder-hail'].includes(kind)?140:";
- assert.equal(blobSha(source),'fcc836a2e3a2a32be7a797e346f97877f7941df6','Mountain thunder rank reviewed full source drift');
- assert.equal(source.split(thunderWeight).length,2,'Exact mountain thunder weight must occur once');
- source=source.replace(thunderWeight,"'thunder-hail'].includes(kind)?100:");
  // Freezing precipitation leads the mountain day symbol (#1045): one exact reviewed hunk,
  // inverted only on this historical comparison copy. Markup and classes are unchanged.
  const freezingHunk="['freezing-rain','freezing-drizzle'].includes(kind)&&(precipitation>=.01||probability>=30)?109:";
