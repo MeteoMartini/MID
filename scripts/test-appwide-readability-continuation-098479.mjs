@@ -23,8 +23,7 @@ for(const token of [
  '.local-now-disclosure-body>ul',
  '.forecast-source-weight-list article b',
  '.route-weather-card :is(.route-weather-controls label>span',
- '.ensemble-scenarios article>header strong',
- '.dashboard-section-nav-list.drawer.progressive>details>summary'
+ '.ensemble-scenarios article>header strong'
 ]) assert.ok(modern.includes(token),`Rest-Auditregel fehlt: ${token}`);
 
 assert.match(modern,/\.forecast-source-weight-list article b\{[\s\S]*?white-space:normal!important;[\s\S]*?text-overflow:clip!important;/,'Quellennamen müssen vollständig umbrechen können.');

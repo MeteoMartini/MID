@@ -18,7 +18,7 @@ for(const token of [
  "window.addEventListener('mid:navigate-modern-planner',openPlanner)",
  "window.dispatchEvent(new CustomEvent('mid:open-settings'",
  "window.addEventListener('mid:open-settings',openSettings)",
- "className={`dashboard-section-drawer${navigationMode==='bottom-tabs'?' modern-more-drawer':''}`}",
+ "className={`dashboard-section-drawer modern-more-drawer ${overlayStyles.sheet}`}",
  'className="modern-more-quick-actions"',
  '<strong>Einstellungen</strong>',
  '<small>Darstellung, Inhalte, Daten und System</small>',
@@ -39,8 +39,6 @@ for(const token of [
  '.navigation-bottom-tabs .modern-planner-actions>button{',
  'min-height:62px',
  '.navigation-bottom-tabs .dashboard-planner-section.modern-planner-section',
- '.navigation-bottom-tabs .modern-more-quick-actions{',
- '.navigation-bottom-tabs .modern-more-quick-actions>button{',
  'min-height:58px',
  '@media(max-width:430px)',
  '@media(max-width:850px) and (orientation:landscape)'

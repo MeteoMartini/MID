@@ -159,7 +159,7 @@
 /* v0.7.100.3: Interaktions- und Scroll-Performance ohne Funktionsabbau */
 button,input,select,[role="button"]{touch-action:manipulation}
 @media (hover:none),(pointer:coarse){
- .top,.pwa-install-backdrop,.pwa-install-dialog>header,.mode-info-popover,.model-run-popover.app-portal-popover,.hour-chart-tooltip,.consistency-popover,.composite-locate-button,.radarlegend{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ .top,.mode-info-popover,.model-run-popover.app-portal-popover,.hour-chart-tooltip,.consistency-popover,.composite-locate-button,.radarlegend{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
  .konrad-track,.konrad-probability-cone,.konrad-forecast-node,.nowcastmix-flash-object{filter:none!important}
  .card,.top{box-shadow:0 8px 24px rgba(0,0,0,.16)}
  :root[data-theme=light] .card,:root[data-theme=light] .top{box-shadow:0 7px 20px rgba(33,61,88,.09)}
@@ -743,8 +743,6 @@ button,input,select,[role="button"]{touch-action:manipulation}
 
 /* MID v0.8.10.0 – randbasierte Favoritennavigation in der mobilen Appansicht */
 @media(max-width:900px){html,body{overscroll-behavior-x:none}}
-.search>section button.current-favorite-result{background:color-mix(in srgb,var(--primary) 10%,var(--surface));box-shadow:inset 3px 0 0 var(--primary)}
-.search>section button.current-favorite-result strong{color:var(--text)}
 
 /* MID v0.8.12.0 – einklappbarer Wasserwetter-Verlauf */
 
@@ -817,9 +815,6 @@ button,input,select,[role="button"]{touch-action:manipulation}
 .metrics .sun-moon-card header>.mode-info svg{
   width:14px;
   height:14px;
-}
-.search>section button.current-favorite-result{
-  scroll-margin-block:38px;
 }
 
 /* MID v0.8.16.0 – vereinheitlichte Einstellungsoberfläche und kompakter Standardmodus */

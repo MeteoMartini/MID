@@ -61,6 +61,7 @@ import {DASHBOARD_MODULE_DEFINITIONS,defaultDashboardModuleSettings} from './src
 import {MID_VERSION as VERSION} from './src/version';
 import {ExperienceSettings} from './src/design-recoding/ExperienceSettings';
 import settingsStyles from './src/design-recoding/Settings.module.css';
+import overlayStyles from './src/design-recoding/Overlays.module.css';
 ${icons[0]}
 // Services and content leaves are outside this consumer-focus integration.
 const noop=()=>{},warmCompositePanel=noop,searchLocations=async()=>{throw Error('Focus QA must not request weather/location data')};

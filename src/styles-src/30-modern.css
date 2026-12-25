@@ -8,9 +8,9 @@
 :is(.navigation-concept-settings,.forecast-presentation-settings,.bottom-bar-display-settings)>header{display:grid;gap:3px}
 :is(.navigation-concept-settings,.forecast-presentation-settings,.bottom-bar-display-settings)>header>strong{font-size:var(--settings-copy-title);line-height:1.25}
 :is(.navigation-concept-settings,.forecast-presentation-settings,.bottom-bar-display-settings)>header>small{color:var(--muted);font-size:var(--settings-copy-caption);line-height:1.45}
-.dashboard-bottom-tabs button:focus-visible,.modern-more-quick-actions>button:focus-visible{outline:2px solid color-mix(in srgb,var(--primary) 78%,white);outline-offset:2px}
+.dashboard-bottom-tabs button:focus-visible{outline:2px solid color-mix(in srgb,var(--primary) 78%,white);outline-offset:2px}
 @media(max-width:700px){:is(.navigation-concept-settings,.forecast-presentation-settings,.bottom-bar-display-settings){padding:12px}}
-@media(max-width:850px){.navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{padding:5px max(8px,var(--mid-safe-right)) calc(5px + var(--mid-safe-bottom)) max(8px,var(--mid-safe-left));border-top-color:color-mix(in srgb,var(--primary) 18%,var(--border));background:color-mix(in srgb,var(--surface) 97%,transparent);box-shadow:0 -10px 30px rgba(1,18,33,.16)}.navigation-bottom-tabs .dashboard-bottom-tabs button{position:relative;min-height:54px!important;border-radius:13px!important;font-size:9px!important;transition:color .16s ease,background .16s ease,transform .12s ease}.navigation-bottom-tabs .dashboard-bottom-tabs button::before{content:"";position:absolute;top:1px;left:50%;width:18px;height:3px;border-radius:999px;background:var(--primary);opacity:0;transform:translateX(-50%) scaleX(.45);transition:opacity .16s ease,transform .16s ease}.navigation-bottom-tabs .dashboard-bottom-tabs button.active::before{opacity:1;transform:translateX(-50%) scaleX(1)}.navigation-bottom-tabs .dashboard-bottom-tabs button.active{color:var(--primary)!important;background:color-mix(in srgb,var(--primary) 8%,transparent)!important}.navigation-bottom-tabs .dashboard-bottom-tabs button:active{transform:scale(.96)}.navigation-bottom-tabs .modern-more-quick-actions>button{min-height:60px;padding:9px 10px;border-radius:14px;background:color-mix(in srgb,var(--s2) 92%,var(--surface));box-shadow:0 2px 8px rgba(4,25,43,.06)}.navigation-bottom-tabs .modern-more-quick-actions strong{font-size:10px}.navigation-bottom-tabs .modern-more-quick-actions small{font-size:8px;line-height:1.3}}
+@media(max-width:850px){.navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{padding:5px max(8px,var(--mid-safe-right)) calc(5px + var(--mid-safe-bottom)) max(8px,var(--mid-safe-left));border-top-color:color-mix(in srgb,var(--primary) 18%,var(--border));background:color-mix(in srgb,var(--surface) 97%,transparent);box-shadow:0 -10px 30px rgba(1,18,33,.16)}.navigation-bottom-tabs .dashboard-bottom-tabs button{position:relative;min-height:54px!important;border-radius:13px!important;font-size:9px!important;transition:color .16s ease,background .16s ease,transform .12s ease}.navigation-bottom-tabs .dashboard-bottom-tabs button::before{content:"";position:absolute;top:1px;left:50%;width:18px;height:3px;border-radius:999px;background:var(--primary);opacity:0;transform:translateX(-50%) scaleX(.45);transition:opacity .16s ease,transform .16s ease}.navigation-bottom-tabs .dashboard-bottom-tabs button.active::before{opacity:1;transform:translateX(-50%) scaleX(1)}.navigation-bottom-tabs .dashboard-bottom-tabs button.active{color:var(--primary)!important;background:color-mix(in srgb,var(--primary) 8%,transparent)!important}.navigation-bottom-tabs .dashboard-bottom-tabs button:active{transform:scale(.96)}}
 @media(max-width:850px) and (orientation:landscape){.navigation-bottom-tabs .dashboard-bottom-tabs button{min-height:46px!important}}
 
 /* MID v0.9.80.4 · Klima: interaktive Werte, Bedeckungsanteile und geschichtete Windrose. */
@@ -511,10 +511,6 @@
 .section-nav-header-button{display:none}
 .dashboard-section-quick{display:none}
 .dashboard-section-rail{display:none}
-.dashboard-section-drawer-backdrop{position:fixed;inset:0;z-index:2600;display:grid;justify-items:start;background:rgba(3,10,18,.58);backdrop-filter:blur(7px)}
-.dashboard-section-drawer{width:min(88vw,360px);height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;border-right:1px solid var(--border);background:color-mix(in srgb,var(--surface) 96%,transparent);box-shadow:22px 0 60px rgba(0,0,0,.34)}
-.dashboard-section-drawer>header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 16px;border-bottom:1px solid var(--border)}
-.dashboard-section-drawer>header>div{display:grid;gap:2px}.dashboard-section-drawer>header small{color:var(--accent);font-size:9px;font-weight:850;letter-spacing:.1em;text-transform:uppercase}.dashboard-section-drawer>header strong{font-size:20px}.dashboard-section-drawer>header button{display:grid;width:38px;height:38px;place-items:center;border:1px solid var(--border);border-radius:12px;background:var(--s2);color:var(--text)}
 .dashboard-section-nav-list{min-height:0;overflow:auto;padding:9px}.dashboard-section-nav-list section{display:grid;gap:3px;padding:6px 0}.dashboard-section-nav-list section+section{border-top:1px solid color-mix(in srgb,var(--border) 72%,transparent)}.dashboard-section-nav-list section>small{padding:4px 8px 3px;color:var(--muted);font-size:8px;font-weight:850;letter-spacing:.08em;text-transform:uppercase}
 .dashboard-section-nav-list button{display:grid;width:100%;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:9px;min-height:42px;padding:7px 8px;border:1px solid transparent;border-radius:11px;background:transparent;color:var(--text);text-align:left}.dashboard-section-nav-list button:hover,.dashboard-section-nav-list button:focus-visible{border-color:color-mix(in srgb,var(--primary) 28%,var(--border));background:color-mix(in srgb,var(--primary) 7%,var(--surface));outline:none}.dashboard-section-nav-list button.active{border-color:color-mix(in srgb,var(--primary) 48%,var(--border));background:color-mix(in srgb,var(--primary) 12%,var(--surface));color:var(--text)}.dashboard-section-nav-list button>i{display:grid;width:27px;height:27px;place-items:center;border-radius:9px;background:color-mix(in srgb,var(--primary) 8%,var(--s2));color:var(--accent);font-style:normal}.dashboard-section-nav-list button>span{display:grid;gap:2px;min-width:0}.dashboard-section-nav-list button b{overflow:hidden;font-size:10px;line-height:1.2;text-overflow:ellipsis;white-space:nowrap}.dashboard-section-nav-list button em{color:var(--muted);font-size:7.5px;font-style:normal;line-height:1.25}
 .dashboard-section-config{display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;margin:8px;padding:8px 10px;border:1px solid color-mix(in srgb,var(--primary) 28%,var(--border));border-radius:11px;background:color-mix(in srgb,var(--primary) 7%,var(--surface));color:var(--text);font-size:9px;font-weight:800}.dashboard-section-config.rail-config{margin:6px}
@@ -531,7 +527,7 @@
  .dashboard-section-quick{position:sticky;z-index:940;top:6px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:7px 0 4px;padding:5px;border:1px solid var(--border);border-radius:14px;background:color-mix(in srgb,var(--surface) 91%,transparent);box-shadow:0 10px 28px rgba(0,0,0,.16);backdrop-filter:blur(18px)}
  .dashboard-section-quick button{display:flex;min-width:0;min-height:36px;align-items:center;justify-content:center;gap:5px;padding:6px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--muted);font-size:9px;font-weight:800}.dashboard-section-quick button.active{border-color:color-mix(in srgb,var(--primary) 42%,var(--border));background:color-mix(in srgb,var(--primary) 11%,var(--surface));color:var(--text)}.dashboard-section-quick button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
-@media(max-width:430px){.dashboard-section-quick{gap:3px;padding:4px}.dashboard-section-quick button{min-height:34px;padding:5px 3px;font-size:8px}.dashboard-section-drawer{width:min(92vw,350px)}}
+@media(max-width:430px){.dashboard-section-quick{gap:3px;padding:4px}.dashboard-section-quick button{min-height:34px;padding:5px 3px;font-size:8px}}
 /* v0.9.36.4: kumuliertes Niederschlagsdiagramm – ENS-Mittel immer sichtbar */
 .rain-legend i.line.cumulative-mean{width:18px;height:0;border-top:2px dashed #71cbe8}
 
@@ -960,7 +956,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* Gemeinsame Oberflächenhierarchie: große Karten, Panels und Controls behalten bewusst verschiedene Radienstufen. */
 .card,.forecast-cockpit{border-radius:var(--mid-radius-card)}
 :is(.metrics article,.module-shell-content>.viewport-gate>.card,.short-term-detail,.app-portal-popover){border-radius:var(--mid-radius-panel)}
-:is(.secondary,.primary,.search>div,.search button,.actions button,.hour-tooltip-grid>span){border-radius:var(--mid-radius-control)!important}
+:is(.secondary,.primary,.search>div,.search-input-shell button,.actions button,.hour-tooltip-grid>span){border-radius:var(--mid-radius-control)!important}
 
 /* Badge-/Pill-Primitiv: gemeinsame Geometrie und Typografie, fachliche Farben bleiben über Zustandsklassen steuerbar. */
 :is(.weather-twin-active-badge,.weather-twin-model-badge,.cockpit-local-badge,.cockpit-model-rapid-badge,.model-rapid-badge,.model-usage-badge){
@@ -1003,12 +999,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* MID v0.9.53.45 · connected stations + ventilation assistant stage 1 */
 
 /* MID v0.9.53.48 · responsive Ortssuche + eindeutiges Netatmo-Setup-Feedback */
-.search-query-state{display:flex;align-items:flex-start;gap:9px;padding:13px;color:var(--muted);font-size:12px}
-.search-query-state>svg{flex:0 0 auto;margin-top:2px;color:var(--primary)}
-.search-query-state span,.search-query-state strong,.search-query-state small{display:block;min-width:0}
-.search-query-state strong{color:var(--text);font-size:12px}
-.search-query-state small{margin-top:2px;color:var(--muted);line-height:1.35}
-.search-query-state.error-state>svg{color:var(--warning,#d79a16)}
 
 /* v0.9.53.52 – Netatmo OAuth Deployment-/Workerdiagnose */
 
@@ -1118,7 +1108,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* MID v0.9.67.1 · haftende mobile Kopfzeilen bleiben unter der iOS-Statusleiste */
 @media(max-width:850px){
  .dashboard-section-quick{top:calc(var(--mid-safe-top) + 6px)}
- .dashboard-section-drawer{height:100dvh;padding:var(--mid-safe-top) var(--mid-safe-right) var(--mid-safe-bottom) var(--mid-safe-left)}
 }
 
 /* MID v0.9.70.1 · gemeinsamer Offline-/Resume-Status */
@@ -1367,7 +1356,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
  .navigation-bottom-tabs .dashboard-bottom-tabs button span{max-width:100%;overflow:visible;text-overflow:clip;white-space:nowrap}
  .navigation-bottom-tabs .dashboard-bottom-tabs button.active{color:var(--accent)!important;background:color-mix(in srgb,var(--primary) 10%,transparent)!important}
  .navigation-bottom-tabs .dashboard-bottom-tabs button:disabled{opacity:.38}
- .navigation-bottom-tabs .dashboard-section-drawer{padding-bottom:max(var(--mid-safe-bottom),8px)}
 }
 @media(max-width:850px) and (orientation:landscape){
  .navigation-bottom-tabs{padding-bottom:calc(62px + var(--mid-safe-bottom))}
@@ -1563,14 +1551,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
  grid-column:1/-1;
 }
 .composite-maplibre .leaflet-tile-pane>.leaflet-layer{transition:opacity .48s cubic-bezier(.22,.61,.36,1)}
-.dashboard-section-nav-list.drawer.progressive{display:grid;gap:7px}
-.dashboard-section-nav-list.drawer.progressive>details{overflow:hidden;border:1px solid var(--border);border-radius:14px;background:color-mix(in srgb,var(--surface) 78%,transparent)}
-.dashboard-section-nav-list.drawer.progressive>details>summary{display:grid;grid-template-columns:minmax(0,1fr) auto 18px;align-items:center;gap:8px;min-height:46px;padding:8px 11px;cursor:pointer;list-style:none;color:var(--text);font-size:11px;font-weight:850;touch-action:manipulation}
-.dashboard-section-nav-list.drawer.progressive>details>summary::-webkit-details-marker{display:none}
-.dashboard-section-nav-list.drawer.progressive>details>summary small{display:grid;place-items:center;min-width:21px;height:21px;border-radius:999px;background:var(--s2);color:var(--muted);font-size:8px}
-.dashboard-section-nav-list.drawer.progressive>details>summary svg{color:var(--muted);transition:transform .18s ease}
-.dashboard-section-nav-list.drawer.progressive>details[open]>summary svg{transform:rotate(180deg)}
-.dashboard-section-nav-list.drawer.progressive>details>section{display:grid;gap:4px;padding:0 6px 6px}
 .navigation-bottom-tabs .composite-focus-mode>.composite-advanced{
  margin:8px 0 0;
  border-radius:14px;
@@ -1762,48 +1742,16 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
  .navigation-bottom-tabs .dashboard-planner-section.modern-planner-section .dashboard-planner-modules{gap:8px}
  .navigation-bottom-tabs .dashboard-planner-section.modern-planner-section .module-shell{border-radius:15px;box-shadow:none}
  .navigation-bottom-tabs .dashboard-planner-section.modern-planner-section .module-shell-toggle{min-height:48px}
- .navigation-bottom-tabs .dashboard-section-drawer.modern-more-drawer>header{position:sticky;top:0;z-index:2;background:color-mix(in srgb,var(--surface) 96%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
- .navigation-bottom-tabs .modern-more-quick-actions{
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:6px;
-  padding:10px 10px 7px;
-  border-bottom:1px solid color-mix(in srgb,var(--border) 72%,transparent);
- }
- .navigation-bottom-tabs .modern-more-quick-actions>button{
-  display:grid;
-  grid-template-columns:30px minmax(0,1fr);
-  align-items:center;
-  gap:7px;
-  min-height:58px;
-  padding:7px 8px;
-  border:1px solid var(--border);
-  border-radius:13px;
-  background:color-mix(in srgb,var(--s2) 88%,var(--surface));
-  color:var(--text);
-  text-align:left;
-  touch-action:manipulation;
- }
- .navigation-bottom-tabs .modern-more-quick-actions>button>svg{color:var(--accent)}
- .navigation-bottom-tabs .modern-more-quick-actions>button>span{display:grid;gap:1px;min-width:0}
- .navigation-bottom-tabs .modern-more-quick-actions strong{font-size:9px;line-height:1.15}
- .navigation-bottom-tabs .modern-more-quick-actions small{color:var(--muted);font-size:7px;line-height:1.2}
- .navigation-bottom-tabs .modern-more-drawer .dashboard-section-nav-list.drawer{padding-top:5px}
- .navigation-bottom-tabs .modern-more-drawer .dashboard-section-nav-list.drawer section>small{font-size:7.5px}
- .navigation-bottom-tabs .modern-more-drawer .dashboard-section-nav-list.drawer button{min-height:44px}
 }
 @media(max-width:430px){
  .navigation-bottom-tabs .modern-planner-hub{padding:10px;border-radius:16px}
  .navigation-bottom-tabs .modern-planner-actions{grid-template-columns:1fr}
  .navigation-bottom-tabs .modern-planner-actions>button{min-height:56px}
- .navigation-bottom-tabs .modern-more-quick-actions{grid-template-columns:1fr}
- .navigation-bottom-tabs .modern-more-quick-actions>button{min-height:52px}
 }
 @media(max-width:850px) and (orientation:landscape){
  .navigation-bottom-tabs .modern-planner-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
  .navigation-bottom-tabs .modern-planner-actions>button{grid-template-columns:30px minmax(0,1fr);min-height:54px}
  .navigation-bottom-tabs .modern-planner-actions>button>svg{display:none}
- .navigation-bottom-tabs .modern-more-quick-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 
 /* MID v0.9.79.6 · Kartenfokus: Komposit bleibt als direkter Arbeitsbereich erhalten. */
@@ -1818,7 +1766,7 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 }
 
 /* v0.9.79.15 cascade lock: spätere Modern-Module dürfen das gemeinsame UI-Raster nicht zurücksetzen. */
-@media(max-width:850px){.navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{padding:5px max(8px,var(--mid-safe-right)) calc(5px + var(--mid-safe-bottom)) max(8px,var(--mid-safe-left));border-top-color:color-mix(in srgb,var(--primary) 18%,var(--border));background:color-mix(in srgb,var(--surface) 97%,transparent);box-shadow:0 -10px 30px rgba(1,18,33,.16)}.navigation-bottom-tabs .dashboard-bottom-tabs button{position:relative;min-height:54px!important;border-radius:13px!important;font-size:9px!important}.navigation-bottom-tabs .dashboard-bottom-tabs button::before{content:"";position:absolute;top:1px;left:50%;width:18px;height:3px;border-radius:999px;background:var(--primary);opacity:0;transform:translateX(-50%) scaleX(.45);transition:opacity .16s ease,transform .16s ease}.navigation-bottom-tabs .dashboard-bottom-tabs button.active::before{opacity:1;transform:translateX(-50%) scaleX(1)}.navigation-bottom-tabs .dashboard-bottom-tabs button.active{color:var(--primary)!important;background:color-mix(in srgb,var(--primary) 8%,transparent)!important}.navigation-bottom-tabs .modern-more-quick-actions>button{min-height:60px;padding:9px 10px;border-radius:14px}.navigation-bottom-tabs .modern-more-quick-actions strong{font-size:10px}.navigation-bottom-tabs .modern-more-quick-actions small{font-size:8px;line-height:1.3}}
+@media(max-width:850px){.navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{padding:5px max(8px,var(--mid-safe-right)) calc(5px + var(--mid-safe-bottom)) max(8px,var(--mid-safe-left));border-top-color:color-mix(in srgb,var(--primary) 18%,var(--border));background:color-mix(in srgb,var(--surface) 97%,transparent);box-shadow:0 -10px 30px rgba(1,18,33,.16)}.navigation-bottom-tabs .dashboard-bottom-tabs button{position:relative;min-height:54px!important;border-radius:13px!important;font-size:9px!important}.navigation-bottom-tabs .dashboard-bottom-tabs button::before{content:"";position:absolute;top:1px;left:50%;width:18px;height:3px;border-radius:999px;background:var(--primary);opacity:0;transform:translateX(-50%) scaleX(.45);transition:opacity .16s ease,transform .16s ease}.navigation-bottom-tabs .dashboard-bottom-tabs button.active::before{opacity:1;transform:translateX(-50%) scaleX(1)}.navigation-bottom-tabs .dashboard-bottom-tabs button.active{color:var(--primary)!important;background:color-mix(in srgb,var(--primary) 8%,transparent)!important}}
 @media(max-width:850px) and (orientation:landscape){.navigation-bottom-tabs .dashboard-bottom-tabs button{min-height:46px!important}}
 
 /* MID v0.9.80.4 · Klima-/Widget-Verträge */
@@ -1859,8 +1807,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
  }
  .navigation-bottom-tabs .dashboard-bottom-tabs button.active{border-color:color-mix(in srgb,var(--primary) 24%,var(--border))!important;background:color-mix(in srgb,var(--primary) 10%,var(--surface))!important;color:var(--primary)!important}
  .navigation-bottom-tabs .dashboard-bottom-tabs button svg{justify-self:center}
- .navigation-bottom-tabs .dashboard-section-drawer-backdrop{justify-items:end}
- .navigation-bottom-tabs .dashboard-section-drawer{border-right:0;border-left:1px solid var(--border);box-shadow:-22px 0 60px rgba(0,0,0,.26)}
  .navigation-bottom-tabs .modern-planner-hub{display:grid;margin:12px 0 16px;padding:16px;border:1px solid color-mix(in srgb,var(--primary) 22%,var(--border));border-radius:22px;background:linear-gradient(180deg,color-mix(in srgb,var(--primary) 5%,var(--surface)),color-mix(in srgb,var(--s2) 88%,var(--surface)));box-shadow:0 12px 32px rgba(18,48,76,.09)}
  .navigation-bottom-tabs .modern-planner-actions{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
  .navigation-bottom-tabs .modern-planner-actions>button{min-height:76px}
@@ -1960,8 +1906,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
  .navigation-bottom-tabs .dashboard-bottom-tabs button::before{display:none!important}
  .navigation-bottom-tabs .dashboard-bottom-tabs button.active{background:color-mix(in srgb,var(--primary) 13%,transparent)!important;color:var(--primary)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary) 12%,transparent)}
  .navigation-bottom-tabs .dashboard-bottom-tabs button:active{transform:scale(.96)}
- .navigation-bottom-tabs .dashboard-section-drawer.modern-more-drawer{border-radius:26px 26px 0 0}
- .navigation-bottom-tabs .modern-more-drawer>header{background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:blur(24px) saturate(1.18);-webkit-backdrop-filter:blur(24px) saturate(1.18)}
 }
 @media(max-width:850px) and (orientation:landscape){
  .navigation-bottom-tabs{padding-bottom:calc(70px + var(--mid-safe-bottom))}
@@ -1969,7 +1913,7 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
  .navigation-bottom-tabs .dashboard-bottom-tabs button{min-height:46px!important;border-radius:16px!important}
 }
 @media(max-width:850px) and (prefers-reduced-transparency:reduce){
- .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs,.navigation-bottom-tabs .modern-more-drawer>header{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
+ .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
 }
 @media(max-width:850px) and (prefers-contrast:more){
  .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{border-color:color-mix(in srgb,var(--text) 38%,var(--border));background:color-mix(in srgb,var(--surface) 94%,transparent)}
@@ -2159,7 +2103,7 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 @media (hover:none),(pointer:coarse){
  .app :where(button,[role="button"],summary){min-block-size:var(--mid-control-touch);min-inline-size:var(--mid-control-touch)}
  .app :where(select,textarea,input:not([type="checkbox"]):not([type="radio"]):not([type="range"])){min-block-size:var(--mid-control-touch)}
- .app :where(.mode-info>button,.composite-info>button,.cockpit-confidence-info>button,.dashboard-section-drawer>header button,.header-install-button){min-width:var(--mid-control-touch)!important;min-height:var(--mid-control-touch)!important}
+ .app :where(.mode-info>button,.composite-info>button,.cockpit-confidence-info>button,.header-install-button){min-width:var(--mid-control-touch)!important;min-height:var(--mid-control-touch)!important}
 }
 @media (hover:hover) and (pointer:fine){
  .app :where(button,[role="button"],summary){min-block-size:var(--mid-control-desktop);min-inline-size:var(--mid-control-desktop)}
@@ -2180,11 +2124,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
  .navigation-bottom-tabs .modern-planner-hub>header>button{min-height:44px;font-size:11px}
  .navigation-bottom-tabs .modern-planner-actions>button strong{font-size:12px}
  .navigation-bottom-tabs .modern-planner-actions>button small{font-size:11px;line-height:1.3}
- .navigation-bottom-tabs .modern-more-quick-actions strong{font-size:12px}
- .navigation-bottom-tabs .modern-more-quick-actions small{font-size:11px;line-height:1.3}
- .navigation-bottom-tabs .modern-more-drawer .dashboard-section-nav-list.drawer section>small{font-size:11px}
- .dashboard-section-drawer>header small{font-size:11px}
- .dashboard-section-drawer>header button{width:44px;height:44px}
 }
 /* Breite, niedrige Fenster (z. B. Split View/Querformat) werden nach verfügbarem Raum behandelt, nicht nach orientation. */
 @media(max-width:850px) and (max-height:520px){
@@ -2218,12 +2157,9 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 @media(any-pointer:coarse){
  .app :where(button,[role="button"],summary){min-block-size:var(--mid-control-touch);min-inline-size:var(--mid-control-touch)}
  .app :where(select,textarea,input:not([type="checkbox"]):not([type="radio"]):not([type="range"])){min-block-size:var(--mid-control-touch)}
- .app :where(.mode-info>button,.composite-info>button,.cockpit-confidence-info>button,.dashboard-section-drawer>header button,.header-install-button){min-width:var(--mid-control-touch)!important;min-height:var(--mid-control-touch)!important}
+ .app :where(.mode-info>button,.composite-info>button,.cockpit-confidence-info>button,.header-install-button){min-width:var(--mid-control-touch)!important;min-height:var(--mid-control-touch)!important}
 }
 /* Portale/Sheets können außerhalb von .app gerendert werden und behalten dort dieselbe Touchgröße. */
-@media(any-pointer:coarse){
- :where(.dashboard-section-drawer) :where(button,[role="button"],summary){min-block-size:var(--mid-control-touch);min-inline-size:var(--mid-control-touch)}
-}
 
 /* MID v0.9.84.70 · App-weiter Designvertrag: alle Hauptansichten übernehmen dieselbe
    Mobile-/iPad-/Desktop-Hierarchie. Wissenschaftliche SVG-Beschriftungen bleiben separat. */
@@ -2637,7 +2573,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 /* MID v0.9.84.76 · Design-Audit 4: auch kompakte Informations- und Navigationslabels bleiben lesbar.
    Reine Diagramm-/Kartenskalen bleiben von diesem Override bewusst ausgenommen. */
 .navigation-bottom-tabs .dashboard-bottom-tabs button{font-size:var(--mid-text-micro)!important}
-.navigation-bottom-tabs .modern-more-quick-actions small{font-size:var(--mid-text-micro)!important;line-height:1.3!important}
 
 .climate-cloud-legend span,.climate-wind-legend span{
   font-size:.75rem!important;
@@ -2737,11 +2672,11 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
    Sichtbare Bedien-, Status-, Quellen- und Erklärungstexte bleiben auch in bisher
    nicht zentral erfassten Sekundärbereichen lesbar. Wissenschaftliche Achsen- und
    Kartenbeschriftungen werden hiervon bewusst nicht pauschal vergrößert. */
-:is(.route-weather-card,.forecast-verification,.forecast-source-diagnostics,.pwa-install-dialog) small{
+:is(.route-weather-card,.forecast-verification,.forecast-source-diagnostics) small{
  font-size:var(--mid-text-micro)!important;
  line-height:1.35!important;
 }
-.pwa-install-dialog :is(.pwa-install-note,.pwa-install-message),.pwa-install-hint-main span{
+.pwa-install-hint-main span{
  font-size:var(--mid-text-micro)!important;
  line-height:1.4!important;
 }
@@ -2813,14 +2748,9 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 }
 
 /* Progressive Navigation: sichtbare Beschriftungen erhalten den gemeinsamen Mindestwert. */
-.dashboard-section-nav-list.drawer.progressive>details>summary,
-.dashboard-section-nav-list.drawer.progressive>details>summary small{
- font-size:var(--mid-text-micro)!important;
- line-height:1.25!important;
-}
 
 @media(hover:none),(pointer:coarse),(any-pointer:coarse){
- :is(.route-weather-card,.forecast-source-diagnostics,.forecast-verification,.pwa-install-dialog)
+ :is(.route-weather-card,.forecast-source-diagnostics,.forecast-verification)
   :is(button,summary,select,a[href]){
   min-height:44px;
  }
@@ -2886,20 +2816,12 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 
 /* iOS / dynamische Browserleisten: modale Flächen an das tatsächlich sichtbare
    Viewport binden und Safe Areas berücksichtigen. */
-.pwa-install-dialog{max-height:min(90dvh,760px)}
 @media(max-width:700px){
  /* Vollbilddialoge nutzen den kompletten dynamischen Viewport; die Safe Area
     liegt innerhalb der Dialogfläche, damit Backdrop-Padding die 100dvh-Höhe
     nicht unbeabsichtigt vergrößert. */
  /* Kompakte Dialoge bleiben zentriert, aber vollständig innerhalb von
     Notch/Home-Indicator und dynamischen Safari-Leisten. */
- .pwa-install-backdrop{
-  padding-top:max(8px,var(--mid-safe-top));
-  padding-right:max(8px,var(--mid-safe-right));
-  padding-bottom:max(8px,var(--mid-safe-bottom));
-  padding-left:max(8px,var(--mid-safe-left));
- }
- .pwa-install-dialog{max-height:calc(100dvh - var(--mid-safe-top) - var(--mid-safe-bottom) - 16px)}
 }
 @media(hover:none),(pointer:coarse),(any-pointer:coarse){
  :is(.composite-focus-layer-popover.app-portal-popover,.composite-info-popover.app-portal-popover)
@@ -3153,7 +3075,7 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 
 /* Standard-Textfluss für interaktive UI: Zeilenumbruch nur an sinnvollen Wortgrenzen.
    Lange technische URLs/IDs in eigentlichen Infotexten bleiben von diesen Regeln unberührt. */
-.app :where(button span,button strong,button small,.poi-kind,.model-usage-badge,.cockpit-consistency-pill,.climate-source-badge){
+.app :where(button span,button strong,button small,.model-usage-badge,.cockpit-consistency-pill,.climate-source-badge){
  word-break:normal;
  overflow-wrap:normal;
  hyphens:none;
@@ -3647,34 +3569,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 .navigation-bottom-tabs .dashboard-planner-section.modern-planner-section .module-shell-toggle{min-height:58px;padding:11px 14px}
 
 /* Derselbe Rohbau-Fall bestand im Mehr-Drawer auf Desktop: Schnellzugriffe erhalten dieselbe Kartenlogik. */
-.navigation-bottom-tabs .modern-more-quick-actions{
- display:grid;
- grid-template-columns:repeat(2,minmax(0,1fr));
- gap:8px;
- padding:12px;
- border-bottom:1px solid color-mix(in srgb,var(--border) 72%,transparent);
-}
-.navigation-bottom-tabs .modern-more-quick-actions>button{
- appearance:none;
- display:grid;
- grid-template-columns:34px minmax(0,1fr);
- align-items:center;
- gap:9px;
- min-height:62px;
- padding:9px 11px;
- border:1px solid var(--border);
- border-radius:14px;
- background:color-mix(in srgb,var(--s2) 88%,var(--surface));
- color:var(--text);
- font:inherit;
- text-align:left;
- cursor:pointer;
- touch-action:manipulation;
-}
-.navigation-bottom-tabs .modern-more-quick-actions>button>svg{color:var(--accent)}
-.navigation-bottom-tabs .modern-more-quick-actions>button>span{display:grid;gap:2px;min-width:0}
-.navigation-bottom-tabs .modern-more-quick-actions strong{font-size:12px;line-height:1.2}
-.navigation-bottom-tabs .modern-more-quick-actions small{color:var(--muted);font-size:11px!important;line-height:1.3!important;white-space:normal}
 
 /* Fünf statt sechs Horizonte: alle bleiben ohne unnötigen Leerraum gleichmäßig verteilt. */
 
@@ -3689,7 +3583,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
  .navigation-bottom-tabs .modern-planner-actions{grid-template-columns:1fr;gap:8px}
  .navigation-bottom-tabs .modern-planner-actions>button{min-height:64px;grid-template-columns:38px minmax(0,1fr) 18px;padding:9px 10px}
  .navigation-bottom-tabs .modern-planner-actions>button>i{width:38px;height:38px;border-radius:12px}
- .navigation-bottom-tabs .modern-more-quick-actions{grid-template-columns:1fr}
 }
 @media(max-width:430px){
  .navigation-bottom-tabs .modern-planner-hub>header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}

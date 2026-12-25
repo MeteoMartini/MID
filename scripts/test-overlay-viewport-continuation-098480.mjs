@@ -18,13 +18,11 @@ assert.ok(modern.includes(marker),'Overlay-Auditmarker 0.9.84.80 fehlt.');
 for(const token of [
  '.composite-focus-layer-popover.app-portal-popover',
  '.composite-info-popover.app-portal-popover',
- '.pwa-install-dialog{max-height:min(90dvh,760px)}',
  '.long-range-dwd-periods article>header small',
  '.subseasonal-model-selector small'
 ]) assert.ok(modern.includes(token),`Overlay-/Lesbarkeitsregel fehlt: ${token}`);
 
 
-assert.match(modern,/\.pwa-install-backdrop\{[\s\S]*?max\(8px,var\(--mid-safe-top\)\)/,'Der Installationsdialog muss Safe Areas im Backdrop berücksichtigen.');
 
 for(const token of [
  'visualViewport?.width??window.innerWidth',

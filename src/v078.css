@@ -30,9 +30,8 @@
 @media(max-width:620px){.model-run-details>button{min-height:27px;padding:4px 7px;font-size:10px}.model-run-popover{position:fixed;top:auto;right:8px;bottom:10px;left:8px;width:auto;max-height:min(65vh,480px);overflow:auto}.model-run-row{grid-template-columns:1fr}.model-run-row>small{white-space:normal}}
 
 /* MID v0.7.8 – POI-Hinweise und Ortszeit */
-.search .poi-kind{display:inline-flex;margin-left:6px;padding:2px 6px;border:1px solid var(--border);border-radius:999px;background:var(--s2);color:var(--accent);font-size:8px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;vertical-align:middle}.local-timezone{color:var(--muted);white-space:nowrap}
+.local-timezone{color:var(--muted);white-space:nowrap}
 
-.search>section{max-height:min(70vh,560px);overflow-y:auto}
 
 
 /* MID v0.7.50 – symbolgestützte mobile Detailansicht */
@@ -250,10 +249,6 @@
 }
 
 /* MID v0.9.84.65 · Suchergebnis-Badges folgen der semantischen MID-Mikrotypografie. */
-.search .poi-kind{
- font-size:var(--mid-text-micro);
- line-height:1.15;
-}
 
 /* MID v0.9.84.73 · spätes Legacy-CSS: Modellstände, Inline-Module und Tagesbereich folgen dem aktuellen Designvertrag. */
 .model-run-details>button{min-height:36px;padding:7px 10px;font-size:var(--mid-text-xs);line-height:1.15}

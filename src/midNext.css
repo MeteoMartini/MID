@@ -36,11 +36,6 @@ html[data-mid-design='next'] .module-shell-toggle{
  background:linear-gradient(90deg,color-mix(in srgb,var(--mid-next-raised) 64%,transparent),transparent 72%);
 }
 html[data-mid-design='next'] .module-shell-toggle:not(:disabled):hover{background:color-mix(in srgb,var(--mid-next-accent) 8%,var(--mid-next-raised))}
-html[data-mid-design='next'] :is(.dashboard-section-drawer){
- border-color:var(--mid-next-line);
- background:var(--mid-next-surface);
- box-shadow:0 30px 86px rgba(1,18,33,.34);
-}
 html[data-mid-design='next'] .dashboard-section-quick.dashboard-bottom-tabs{
  border-top:1px solid var(--mid-next-line);
  background:color-mix(in srgb,var(--mid-next-surface) 96%,transparent);

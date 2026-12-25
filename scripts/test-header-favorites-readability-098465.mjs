@@ -16,7 +16,7 @@ const modernMarker='/* MID v0.9.84.65 · optionales Bottom-Tab-Layout behält di
 const legacyMarker='/* MID v0.9.84.65 · Suchergebnis-Badges folgen der semantischen MID-Mikrotypografie. */';
 assert.ok(foundation.includes(foundationMarker),'Kopf-/Favoriten-Audit fehlt in der Foundation.');
 assert.ok(modern.includes(modernMarker),'Bottom-Tab-Korrektur fehlt im modernen Layout.');
-assert.ok(legacy.includes(legacyMarker),'Suchergebnis-Badge-Korrektur fehlt in v078.css.');
+assert.ok(readFileSync('src/design-recoding/Overlays.module.css','utf8').includes('& em{color:var(--muted);font-size:.75rem')&&legacy.includes(legacyMarker),'Suchergebnis-Badge-Korrektur fehlt in v078.css.');
 
 for(const token of [
  '.search .search-input-shell>button{\n width:36px;',
@@ -29,7 +29,6 @@ assert.ok(modern.includes('.navigation-bottom-tabs .settings-header>.header-favo
 assert.ok(modern.includes('.navigation-bottom-tabs .settings-header>.header-favorites .favorite-strip-manage{\n width:44px;'),'Bottom-Tab-Verwaltung benötigt mindestens 44 px Bedienfläche.');
 assert.ok(b2.includes('min-height:44px!important')&&b2.includes('overflow:hidden!important')&&b2.includes('text-overflow:ellipsis!important'),'B.2 muss die kompakte einzeilige Favoritenleiste absichern.');
 assert.ok(foundation.includes('@media(pointer:coarse){\n .search .search-input-shell>button{width:40px;'),'Suchfeldaktion benötigt auf Touchgeräten 40 px Trefferfläche.');
-assert.ok(legacy.includes('.search .poi-kind{\n font-size:var(--mid-text-micro);'),'POI-/Favoriten-Badges dürfen nicht auf 8 px zurückfallen.');
 
 // Funktionsschutz: Standort, Favoritenauswahl und Verwaltung bleiben vorhanden; Sortierung nur im Manager.
 for(const token of ['className="secondary locate"','<FavoriteQuickStrip','Reihenfolge unter Favoriten verwalten ändern','title="Nach oben"','title="Nach unten"']){

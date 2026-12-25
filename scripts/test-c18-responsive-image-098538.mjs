@@ -21,7 +21,7 @@ assert.ok(!source.includes('setTimeout(run,'),'Delayed re-centering must not ove
 assert.ok(source.includes('onScroll={rememberViewCenter}'));
 assert.ok(source.includes('aria-label="Verkleinern"'));
 assert.ok(source.includes('Math.round(next*4)/4,.5,5'),'Fine zoom must include zooming out below the default crop.');
-for(const rule of ['max-width:1399px','padding-left:100px','min-width:1400px','cockpit-now90-slot','modern-more-quick-actions','source-legend img','max-width:none!important','orientation:landscape'])assert.ok(css.includes(rule),rule);
+for(const rule of ['max-width:1399px','padding-left:100px','min-width:1400px','cockpit-now90-slot','source-legend img','max-width:none!important','orientation:landscape'])assert.ok(css.includes(rule),rule);
 const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
 assert.ok(app.includes('aria-label={tab.label}'),'Icon-only rail buttons need accessible names.');
 console.log(`C18: actual centering function verified at ${sizes.length} device orientations × 5 zoom levels × 4 positions; responsive shell and image constraints checked.`);

@@ -21,7 +21,7 @@ need(station,"disabled={busy!==''||!statusReady||!authorizationReady}",'Netatmo-
 if(/const connect=async\(\)=>[\s\S]{0,900}await connectedStationStatus/.test(station))failures.push('Netatmo-Klick enthält erneut eine asynchrone Statusprüfung vor der externen Navigation.');
 need(station,'Netatmo-Einrichtung prüfen','Fehlende Datendienst-Einrichtung ist am Button nicht erkennbar.');
 need(station,'Es muss kein Zugriffstoken kopiert oder in MID eingegeben werden.','Tokenfreie Nutzerführung ist nicht erklärt.');
-need(css,'.search-query-state','Such-Lade-/Fehlerzustand ist nicht gestaltet.');
+need(readFileSync('src/design-recoding/Overlays.module.css','utf8'),'.note{','Such-Lade-/Fehlerzustand ist nicht gestaltet.');
 need(readFileSync('src/design-recoding/Settings.module.css','utf8'),'&:global(.needs-setup)','Netatmo-Setupzustand ist visuell nicht unterschieden.');
 if(/disabled=\{busy!==''\|\|!configured\}/.test(station))failures.push('Netatmo bleibt bei fehlender Datendienst-Konfiguration stumm deaktiviert.');
 if(failures.length){console.error('Ortssuche-/Netatmo-Zuverlässigkeitsprüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
