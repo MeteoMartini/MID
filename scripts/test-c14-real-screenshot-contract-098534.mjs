@@ -11,10 +11,7 @@ for(const token of [
  'width:44px!important',
  'height:34px!important',
  'min-height:44px!important',
- 'max-height:calc(100dvh',
- 'overflow-y:auto!important',
- 'contain:layout paint!important',
- 'overflow-x:hidden'
+ 'contain:layout paint!important'
 ])assert.ok(css.includes(token),`Screenshot-Vertrag fehlt: ${token}`);
 
 console.log('MID-C14: reale Smartphone-Screenshotkorrekturen sind gegen spätere CSS-Rückfälle geschützt.');

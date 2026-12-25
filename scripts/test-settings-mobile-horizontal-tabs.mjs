@@ -1,11 +1,9 @@
-import {readPresentationEntrySources} from './lib/presentationEntrySources.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
-const [app,styles,main]=await Promise.all([
+const [app,styles]=await Promise.all([
   readFile(new URL('../src/App.tsx',import.meta.url),'utf8'),
-  readFile(new URL('../src/midC18I7ResponsiveFixes.css',import.meta.url),'utf8'),
-  readPresentationEntrySources()
+  readFile(new URL('../src/design-recoding/Settings.module.css',import.meta.url),'utf8')
 ]);
 
 for(const viewport of [[360,800],[390,844]]){
@@ -22,20 +20,9 @@ for(const token of [
 ])assert.ok(app.includes(token),`Active settings tab visibility contract missing: ${token}`);
 
 for(const token of [
-  '@media(max-width:700px)',
-  'flex-flow:row nowrap!important',
-  'overflow-x:auto!important',
-  'scrollbar-width:none!important',
-  '.settings-nav::-webkit-scrollbar{display:none!important}',
-  'min-height:44px!important;height:44px!important',
-  'white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important',
-  'touch-action:pan-x!important',
-  'env(safe-area-inset-left,0px)',
-  'env(safe-area-inset-right,0px)',
-  '.settings-layout:has(.settings-nav[data-scroll-left="true"])::before',
-  '.settings-layout:has(.settings-nav[data-scroll-right="true"])::after',
+  '@media(max-width:720px)','flex-flow:row nowrap','overflow-x:auto','scrollbar-width:none','&::-webkit-scrollbar{display:none}',
+  'min-height:44px','white-space:nowrap','touch-action:pan-x','env(safe-area-inset-left,0px)','env(safe-area-inset-right,0px)',
+  ':has(:global(.settings-nav)[data-scroll-left=true])::before',':has(:global(.settings-nav)[data-scroll-right=true])::after',
   '@media(prefers-reduced-motion:reduce)'
 ])assert.ok(styles.includes(token),`Mobile settings navigation style contract missing: ${token}`);
-
-assert.ok(main.indexOf('midC18I7ResponsiveFixes.css')>main.indexOf('midC18WorkPackageI.css'),'Mobile settings fixes must load after the earlier responsive settings rules.');
 console.log('Mobile Settings-Tabs geprüft: 360×800/390×844, vollständiger aktiver Tab, horizontales Scrollen, Light/Dark-Variablen, Safe Areas und Touchziele.');

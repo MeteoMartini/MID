@@ -30,7 +30,7 @@ assert.equal(semantics.eventIntervalSkyCode({cloud:8,code:61,isDay:true},3600,36
 assert.equal(semantics.eventIntervalSkyCode({cloud:96,code:61,isDay:true},0,3600),3);
 
 const eventUi=readFileSync(new URL('../src/EventPlannerPanel.tsx',import.meta.url),'utf8');
-assert.ok(eventUi.includes('className="event-timeline-compact-metrics"'));
+assert.ok(eventUi.includes('<PlanStrip label="Stündlicher Verlauf im Eventzeitraum">'));
 assert.ok(eventUi.includes('title="Sonnenscheindauer"'));
 assert.ok(!eventUi.includes('· Sonnenschein {sunshineMinutesLabel(point.sunshineDuration'));
 const app=readAppFeatureSources();

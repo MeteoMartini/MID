@@ -23,7 +23,7 @@ html[data-mid-design='next'] .top.settings-header{
  background:color-mix(in srgb,var(--surface) 92%,transparent);
  box-shadow:0 8px 26px rgba(3,28,51,.05);
 }
-html[data-mid-design='next'] :is(.card,.forecast-cockpit,.event-center-shelf,.modern-map-focus-shell,.module-shell){
+html[data-mid-design='next'] :is(.card,.forecast-cockpit,.modern-map-focus-shell,.module-shell){
  border:1px solid var(--mid-next-soft-line);
  background:var(--mid-next-surface);
  box-shadow:var(--mid-next-shadow);
@@ -36,19 +36,6 @@ html[data-mid-design='next'] .module-shell-toggle{
  background:linear-gradient(90deg,color-mix(in srgb,var(--mid-next-raised) 64%,transparent),transparent 72%);
 }
 html[data-mid-design='next'] .module-shell-toggle:not(:disabled):hover{background:color-mix(in srgb,var(--mid-next-accent) 8%,var(--mid-next-raised))}
-html[data-mid-design='next'] :is(.settings-dialog,.dashboard-section-drawer){
- border-color:var(--mid-next-line);
- background:var(--mid-next-surface);
- box-shadow:0 30px 86px rgba(1,18,33,.34);
-}
-html[data-mid-design='next'] .settings-choice-grid>button{
- border-color:var(--mid-next-soft-line);
- background:var(--mid-next-raised);
-}
-html[data-mid-design='next'] .settings-choice-grid>button.active{
- border-color:var(--mid-next-accent);
- box-shadow:inset 3px 0 0 var(--mid-next-accent),0 8px 18px rgba(3,28,51,.07);
-}
 html[data-mid-design='next'] .dashboard-section-quick.dashboard-bottom-tabs{
  border-top:1px solid var(--mid-next-line);
  background:color-mix(in srgb,var(--mid-next-surface) 96%,transparent);
@@ -61,14 +48,13 @@ html[data-mid-design='next'] :is(.forecast-cockpit-tabs,.composite-view-tabs){
 }
 @media (min-width:700px){
  html[data-mid-design='next'] .dashboard-section-anchor{margin-bottom:var(--mid-next-gap)}
- html[data-mid-design='next'] :is(.card,.forecast-cockpit,.event-center-shelf,.modern-map-focus-shell,.module-shell){border-radius:var(--mid-next-radius)}
+ html[data-mid-design='next'] :is(.card,.forecast-cockpit,.modern-map-focus-shell,.module-shell){border-radius:var(--mid-next-radius)}
 }
 @media (min-width:1024px){
  html[data-mid-design='next'] .app{padding-inline:clamp(14px,2vw,34px)}
  html[data-mid-design='next'] .dashboard-section-anchor{max-width:1480px;margin-inline:auto}
 }
 @media (max-width:480px){
- html[data-mid-design='next'] .settings-choice-grid>button{min-width:0;padding:12px 10px}
  html[data-mid-design='next'] .dashboard-bottom-tabs button span{white-space:nowrap;font-size:max(9px,.65rem)}
 }
 @media (max-width:850px) and (orientation:landscape){

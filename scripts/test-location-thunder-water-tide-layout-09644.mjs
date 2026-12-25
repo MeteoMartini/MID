@@ -7,13 +7,11 @@ import {pathToFileURL} from 'node:url';
 import {createRequire} from 'node:module';
 
 const root=new URL('../',import.meta.url),require=createRequire(import.meta.url),ts=require('typescript-strada');
-const [riskSource,water,app,mountain,sourceStyles,builtStyles,pkgText,baselineText,implementation]=await Promise.all([
+const [riskSource,water,app,mountain,pkgText,baselineText,implementation]=await Promise.all([
  readFile(new URL('src/detailThunderRisk.ts',root),'utf8'),
  readFile(new URL('src/WaterSportsPanel.tsx',root),'utf8'),
  readAppFeatureSources(),
  readFile(new URL('src/mountainSports.ts',root),'utf8'),
- readFile(new URL('src/styles-src/30-modern.css',root),'utf8'),
- readFile(new URL('src/styles.css',root),'utf8'),
  readFile(new URL('package.json',root),'utf8'),
  readFile(new URL('MID_BASELINE.json',root),'utf8'),
  readFile(new URL('MID_IMPLEMENTATION_0.9.64.4.md',root),'utf8')
@@ -66,15 +64,15 @@ for(const token of [
  'thunderRisk:PeriodThunderRisk|null',
  'const precipitationDisplayHours=useMemo(()=>precipitationPresentationHours(hours),[hours]),currentHour=precipitationDisplayHours[currentIndex(precipitationDisplayHours)]??precipitationDisplayHours[0],effectiveThunderSignal=Math.max(thunderRisk?.signalScore??0,rapidThunderRisk?.signalScore??0)',
  'function completeTideRange(',
- "label=\"Gewittersignal\"",
+ "/>Gewittersignal</>",
  'Tidenhub · vollständige Tide',
  'Wasserstand aktuell',
  'function TideSparkline(',
- 'water-wave-group',
- 'water-flow-group',
- 'water-weather-group',
+ '<PlanSection title="Wasser & Wellen">',
+ '<PlanSection title="Strömung & Tide">',
+ '<PlanSection title="Wetter am Wasser">',
  'rapidThunderRisk?:RapidThunderRisk|null',
- "detail={rapidThunderRisk?'kanonische Ortsanalyse + ICON-D2-RUC Mehrparameter · nächste 6 h'"
+ "meta:rapidThunderRisk?'kanonische Ortsanalyse + ICON-D2-RUC Mehrparameter · nächste 6 h'"
 ])assert.ok(water.includes(token),`Wassersport-Vertrag fehlt: ${token}`);
 assert.ok(!water.includes('hour.cape>=800')&&!water.includes('point.cape>=800'),'Wassersport enthält noch einen CAPE-Sonderweg.');
 assert.ok(!water.includes('Spanne 24 h'),'Ein angebrochener 24-h-Ausschnitt darf nicht mehr als Tidenhub erscheinen.');
@@ -83,12 +81,7 @@ const diagnosticsStart=mountain.indexOf('async function fetchMountainDiagnostics
 assert.ok(diagnosticsStart>=0&&diagnosticsEnd>diagnosticsStart,'Bergdiagnostik-Enrichment muss isolierbar sein.');
 for(const variable of ['cape','lifted_index','convective_inhibition','total_column_integrated_water_vapour'])assert.ok(diagnosticsSource.includes(`'${variable}'`),`Bergdiagnostik-Enrichment fordert ${variable} nicht an.`);
 assert.ok(diagnosticsSource.includes("hourly:variables.join(',')"),'Die Höhen-Gewitterparameter müssen Teil des stündlichen Background-Enrichment-Requests sein.');
-const marker='/* MID v0.9.64.4 · gruppierte Wassersport-Übersicht, einheitliches Gewitterrisiko und vollständiger Tidenhub. */';
-for(const [name,styles] of [['Quell-CSS',sourceStyles],['Aggregat-CSS',builtStyles]]){
- const section=styles.slice(styles.lastIndexOf(marker));assert.ok(section.startsWith(marker),`${name}: v0.9.64.4-Layoutregeln fehlen.`);
- for(const token of ['.water-panel-toolbar','.water-metric-group>div','.water-tide-card','.water-tide-sparkline','@media(max-width:700px)','grid-template-columns:repeat(2,minmax(0,1fr))'])assert.ok(section.includes(token),`${name}: responsive Gruppierung fehlt: ${token}`);
- assert.ok(section.includes('min-width:0')&&section.includes('overflow:hidden'),'Kompaktlayout schützt nicht vor abgeschnittenem horizontalem Inhalt.');
-}
+assert.ok((await readFile('src/design-recoding/Evidence.module.css','utf8')).includes('repeat(auto-fit,minmax(min(100%,var(--evidence-min,9rem)),1fr))'),'Wasserwerte müssen ohne Überlauf umbrechen.');
 
 const pkg=JSON.parse(pkgText),baseline=JSON.parse(baselineText),test='scripts/test-location-thunder-water-tide-layout-09644.mjs';
 assert.ok(pkg.version.localeCompare('0.9.64.4',undefined,{numeric:true,sensitivity:'base'})>=0,'Korrektur benötigt mindestens Wartungsrelease v0.9.64.4.');

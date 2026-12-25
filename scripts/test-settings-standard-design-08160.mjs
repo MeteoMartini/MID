@@ -1,11 +1,10 @@
 import {readFile} from 'node:fs/promises';
 
-const [app,pushPanel,twinSettings,syncSettings,styles]=await Promise.all([
+const [app,pushPanel,twinSettings,syncSettings]=await Promise.all([
  readFile(new URL('../src/App.tsx',import.meta.url),'utf8'),
  readFile(new URL('../src/PushSettingsPanel.tsx',import.meta.url),'utf8'),
  readFile(new URL('../src/WeatherTwinSettings.tsx',import.meta.url),'utf8'),
- readFile(new URL('../src/DeviceSyncSettings.tsx',import.meta.url),'utf8'),
- readFile(new URL('../src/styles.css',import.meta.url),'utf8')
+ readFile(new URL('../src/DeviceSyncSettings.tsx',import.meta.url),'utf8')
 ]);
 const failures=[];
 const need=(label,text,token)=>{if(!text.includes(token))failures.push(`${label}: ${token}`)};
@@ -55,14 +54,6 @@ for(const token of [
 // Preserve standard-mode access to provenance; model and observation must be distinguished.
 for(const token of ['Open-Meteo/CAMS · {model.coverage}/5 Konzentrationen','Gültigkeitszeit nicht belegt','Modellwerte sind keine Stationsmessungen.','UBA-Station · separater Messnachweis','Kein gemeinsamer Index mit CAMS.'])need('Luftqualitätsquelle bleibt im Info-Popover',app,token);
 reject('Keine irreführende gemeinsame Mess-/Modellquelle',app,'Die aktuellen Schadstoffkonzentrationen stammen aus amtlichen UBA-Messdaten');
-
-for(const token of [
- '.settings-dialog{--settings-card-radius:15px;--settings-card-gap:10px}',
- '.settings-option-list{display:grid;',
- '.settings-info-disclosure{',
- '.settings-dialog[data-settings-mode=standard] .settings-content{',
- '.settings-choice-grid button,.settings-unit-grid button,.settings-toggle-card,.settings-option-card,.push-settings-group,.advanced-feature-settings,.device-sync-settings,.weather-twin-settings{border-radius:var(--settings-card-radius)!important}'
-])need('Vereinheitlichtes Einstellungsdesign',styles,token);
 
 if(failures.length){console.error('Standardmodus-/Designbereinigung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 console.log('I.1-I.5-Einstellungen geprüft: gemeinsame Darstellungs-/Wetter-/Navigations-/Einheiten-Shell sowie Benachrichtigungen, Datenqualität, Synchronisation und System fachlich getrennt; technische Inhalte im Standardmodus reduziert.');

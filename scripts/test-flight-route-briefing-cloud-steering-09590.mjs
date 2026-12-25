@@ -6,7 +6,7 @@ const [flight,cross,briefing,radar,weatherType,worker,workerRoute,pkgText,baseli
  'src/FlightMeteorologyPanel.tsx','src/CrossSectionPanel.tsx','src/flightRouteBriefing.ts','src/RadarPanel.tsx','src/weather-src/00-types-models-search.tsfrag','worker-src/10-radar-nowcast.js','worker-src/30-push-events.js','package.json','MID_BASELINE.json'
 ].map(read));
 for(const token of ["lazy(()=>import('./CrossSectionPanel'))",'Cross Section · Streckenbriefing','Gefahren zwischen 2–8 Flugplätzen']) assert.ok(flight.includes(token),`Flugmeteorologie-Vertrag fehlt: ${token}`);
-for(const token of ['Streckenbriefing erstellen','Start ·','Landung ·','Flight Level','VERTIKALPROFIL · TEXTBRIEFING']) assert.ok(cross.includes(token),`Streckenbriefing-UI fehlt: ${token}`);
+for(const token of ['Streckenbriefing erstellen','Start ·','Landung ·','Flight Level','title="Vertikalprofil"']) assert.ok(cross.includes(token),`Streckenbriefing-UI fehlt: ${token}`);
 for(const token of ['officialBriefing','Vereisung','Turbulenz / vertikale Windscherung','Konvektion / Gewitter','hazardTransitionWindow','verticalHazardRuns']) assert.ok(briefing.includes(token),`Streckenbriefing-Fachvertrag fehlt: ${token}`);
 assert.ok(workerRoute.includes('officialBriefing'),'Worker muss amtliche Signale im Streckenbriefing-Vertrag liefern.');
 assert.ok(!cross.includes('<svg'),'Die reaktivierte Cross Section darf keine grafische SVG-Querschnittsdarstellung enthalten.');

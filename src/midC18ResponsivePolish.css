@@ -9,7 +9,7 @@ html[data-mid-design='next'] :is(.top.settings-header,.forecast-cockpit,.modern-
  backdrop-filter:none!important;
 }
 html[data-mid-design='next'] :is(.top.settings-header){background:var(--surface)!important}
-html[data-mid-design='next'] :is(.hero,.forecast-cockpit,.modern-planner-hub,.modern-more-drawer){font-variant-numeric:tabular-nums}
+html[data-mid-design='next'] :is(.hero,.forecast-cockpit,.modern-planner-hub){font-variant-numeric:tabular-nums}
 html[data-mid-design='next'] :is(button,a,summary):focus-visible{outline:2px solid var(--primary);outline-offset:3px}
 
 /* The 90-minute strip is a single timeline, on every screen size. */
@@ -32,26 +32,6 @@ html[data-mid-design='next'] .cockpit-now90-weather{white-space:normal!important
 html[data-mid-design='next'] :is(.cockpit-now90-meta,.cockpit-now90-wind-text){white-space:nowrap!important}
 
 /* A section index with quiet rows, rather than another field of tiles. */
-html[data-mid-design='next'] .modern-more-quick-actions{
- display:grid!important;grid-template-columns:1fr!important;gap:0!important;
- border-block:1px solid var(--c8-line);padding:0!important;
-}
-html[data-mid-design='next'] .modern-more-quick-actions>button{
- display:flex!important;align-items:center;gap:12px!important;padding:12px!important;
- min-height:52px!important;border:0!important;border-bottom:1px solid var(--c8-line)!important;
- border-radius:0!important;background:transparent!important;box-shadow:none!important;text-align:left;
-}
-html[data-mid-design='next'] .modern-more-quick-actions>button:last-child{border-bottom:0!important}
-html[data-mid-design='next'] .modern-more-quick-actions>button>span{display:grid;gap:3px;min-width:0}
-html[data-mid-design='next'] .modern-more-quick-actions small{white-space:normal!important;color:var(--muted)}
-html[data-mid-design='next'] .modern-more-drawer{
- max-height:calc(100dvh - var(--mid-safe-top) - var(--mid-safe-bottom) - 16px)!important;
- overflow-y:auto!important;overscroll-behavior:contain;border-radius:20px!important;
-}
-html[data-mid-design='next'] .modern-more-drawer>header{
- position:sticky;top:0;z-index:2;background:var(--surface);border-bottom:1px solid var(--c8-line);
-}
-html[data-mid-design='next'] .dashboard-section-nav-list.progressive details{border-radius:12px!important;box-shadow:none!important}
 html[data-mid-design='next'] .modern-planner-hub button{box-shadow:none!important;min-height:52px;white-space:normal}
 
 /* Tablet rail and content inset use the SAME breakpoint. Labels remain named

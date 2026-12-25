@@ -61,10 +61,9 @@ assert.match(eventInterval,/if\(cloud!==null\)\{if\(cloud<6\.25\)return 0;if\(cl
 assert.ok((await readFile(new URL('src/design-recoding/ForecastWorkspace.tsx',root),'utf8')).includes('formatUvi(row.day.uvMax)'),'14-Tage-Vorhersage verwendet nicht UVI.');
 assert.ok(!forecast.includes('<small>UV {uvi}</small>'),'14-Tage-Vorhersage enthält weiterhin das alte Kurzlabel UV.');
 for(const stale of [
- '/>UV {eventCenterMetricNumber(summary.uvMax)}</span>',
  ' · UV {Number.isFinite(dailyUvMax)?formatUvi(dailyUvMax)'
 ])assert.ok(!app.includes(stale),'Sichtbares altes UV-Kurzlabel verblieben: '+stale);
-assert.ok(app.includes('/>UVI {eventCenterMetricNumber(summary.uvMax)}</span>'),'Eventdarstellung verwendet nicht UVI.');
+assert.ok(((await import('node:fs')).readFileSync('src/EventSummaryValues.tsx','utf8')).includes('/>UVI {formatUvi(summary.uvMax)}</span>'),'Eventdarstellung verwendet nicht UVI.');
 assert.ok(app.includes(' · UVI {Number.isFinite(dailyUvMax)?formatUvi(dailyUvMax)'),'Bergwetter verwendet nicht UVI.');
 
 console.log(`MID v${pkg.version}: DWD-konforme Oktas-Semantik und sichtbare UVI-Kurzlabels bleiben seit v0.9.85.109 app-weit konsistent.`);

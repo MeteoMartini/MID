@@ -107,7 +107,6 @@ html[data-mid-design='next'] .forecast-cockpit .cockpit-now90-sky[data-skybar-di
 /* Tageskarten: 24 Einzelstunden bleiben vollständig, aber als erkennbare Zellen. */
 
 /* Einstellungen/Legenden: Quadratvorschau groß genug zum Erkennen. */
-html[data-mid-design='next'] .settings-skybar-preview.squares svg,
 html[data-mid-design='next'] [data-mid-skybar='squares']{
   min-height:22px;
 }

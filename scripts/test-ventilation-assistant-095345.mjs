@@ -44,7 +44,8 @@ need(ventilationView,'<Suspense fallback=','Beim optionalen Lüftungs-UI fehlt d
 need(ventilationView,'role="status"','Beim optionalen Lüftungs-UI fehlt die Statussemantik.');
 need(ventilationView,'<LazyVentilationAssistantPanel/>','Lüftungs-UI muss erst als Kind der aufklappbaren Sektion gemountet werden.');
 need(panel,'Empfehlung, keine automatische Fenstersteuerung','Dashboard kennzeichnet die rein beratende Stufe 1 nicht.');
-need(styles,'.ventilation-assistant-panel','Styling für Lüftungsassistent fehlt.');
+need(panel,"plannerStyles as s",'Lüftungsassistent nutzt nicht die gemeinsamen Bausteine.');
+need(panel,'Empfehlung, keine automatische Fenstersteuerung','Abgrenzung zur automatischen Steuerung fehlt.');
 if(/call_service|fan\.turn_on|cover\.open_cover/.test(ventilation+panel+ventSettings))failures.push('Stufe 1 enthält unerwartete Aktor-/Service-Steuerung.');
 if(failures.length){console.error('Lüftungsassistent-Regressionsprüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 console.log('Netatmo-OAuth, interne Raumsensoren, wetterprognosegestützter Lüftungsassistent und reine Stufe-1-Pushberatung sind geprüft.');

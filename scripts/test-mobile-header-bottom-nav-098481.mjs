@@ -25,7 +25,7 @@ for(const token of [
  "grid-template-areas:'brand' 'actions' 'search'!important;"
 ])assert.ok(patch.includes(token),`Screenshot-Audit-Vertrag fehlt: ${token}`);
 
-for(const token of ['<span>Kurzfrist</span>','<span>7 Tage</span>','<span>14 Tage</span>','className="search-input-shell"','className="secondary locate"','<FavoriteQuickStrip'])
+for(const token of ['<span>Kurzfrist</span>','<span>7 Tage</span>','<span>14 Tage</span>','className={`search-input-shell ${overlayStyles.field}`}','className="secondary locate"','<FavoriteQuickStrip'])
  assert.ok(app.includes(token),`Header-/Navigationsfunktion fehlt: ${token}`);
 
 const modules=await Promise.all(['00-foundation.css','10-features.css','20-ensemble-composite.css','25-extreme-outlook.css','30-modern.css'].map(name=>read(`src/styles-src/${name}`)));

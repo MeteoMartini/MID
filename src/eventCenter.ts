@@ -103,9 +103,9 @@ function eventWeatherImpactKey(summary:EventSummary){
  return'dry'
 }
 
-function statusLabel(value:EventStatus){return value==='good'?'Günstig':value==='watch'?'Beobachten':'Achtung'}
+export function eventStatusLabel(value:EventStatus){return value==='good'?'Günstig':value==='watch'?'Beobachten':'Achtung'}
 function statusRank(value:EventStatus){return value==='good'?0:value==='watch'?1:2}
-function statusChangeSummary(previous:EventStatus,next:EventStatus){const direction=statusRank(next)>statusRank(previous)?'verschärft':'verbessert';return `Bewertung ${direction}: jetzt „${statusLabel(next)}“ (zuvor „${statusLabel(previous)}“).`}
+function statusChangeSummary(previous:EventStatus,next:EventStatus){const direction=statusRank(next)>statusRank(previous)?'verschärft':'verbessert';return `Bewertung ${direction}: jetzt „${eventStatusLabel(next)}“ (zuvor „${eventStatusLabel(previous)}“).`}
 function normalizeLegacyChangeSummary(summary:string){return summary.replace(/Einschätzung jetzt (passt|beobachten|Achtung) statt (passt|beobachten|Achtung)\./gi,(_match,nextLabel:string,previousLabel:string)=>{const parse=(label:string):EventStatus=>label.toLocaleLowerCase('de-DE')==='achtung'?'caution':label.toLocaleLowerCase('de-DE')==='beobachten'?'watch':'good';return statusChangeSummary(parse(previousLabel),parse(nextLabel))})}
 export type EventLifecycleState='upcoming'|'ongoing'|'expired'
 function eventLocalEpoch(record:EventCenterRecord,time:string){const value=`${record.date}T${time}:00`,stamp=localIsoToEpoch(value,record.location.timezone);return Number.isFinite(stamp)?stamp:0}

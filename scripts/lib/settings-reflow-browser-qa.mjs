@@ -9,7 +9,7 @@ const readSettingsHeaderTargets=function(){
   for(let current=element;current;current=current.parentElement){const s=getComputedStyle(current);if(s.display==='none'||s.visibility==='hidden'||s.visibility==='collapse'||Number(s.opacity)===0)painted=false}
   return {selector,label:element.getAttribute('aria-label'),rect:rect(r),visible:painted&&r.width>0&&r.height>0&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight,hit:hit===element||element.contains(hit),target:r.width>=44&&r.height>=44,computed:{width:style.width,height:style.height,minWidth:style.minWidth,minHeight:style.minHeight,maxHeight:style.maxHeight,padding:style.padding,boxSizing:style.boxSizing}};
  };
- return {close:measure('.settings-titlebar [aria-label="Einstellungen schließen"]'),select:measure('select[aria-label="Einstellungsbereich direkt wählen"]')};
+ return {close:measure('.settings-titlebar [aria-label="Einstellungen schließen"]')};
 };
 
 const readSettingsNavigation=function(index){
@@ -25,7 +25,7 @@ const readSettingsNavigation=function(index){
  * targeted boundary observations, then reject every actual undersized target.
  * This is the MID 44px product target, not a complete WCAG/device assessment. */
 export async function runSettingsTouchTargetQa({call,wait,settle,loadSettings,readySettings,activate,key,closeSettings,settingsFocus,screenshot,evidence}){
- const targets=evidence.touchTargets={scope:'Actual Settings close button and naturally Tab-focused navigation at 700/701/720/721 CSS px and 320x568, Next CSS, Light/Dark. Header select is observation-only unless visibly undersized. No app-wide or native claim',minimumCssPx:44,profiles:[],failures:[],result:'RUNNING'};
+ const targets=evidence.touchTargets={scope:'Actual Settings close button and naturally Tab-focused navigation at 700/701/720/721 CSS px and 320x568, Next CSS, Light/Dark. No app-wide or native claim',minimumCssPx:44,profiles:[],failures:[],result:'RUNNING'};
  const profiles=[[701,900],[700,900],[720,900],[721,900],[320,568]].flatMap(([width,height])=>['light','dark'].map(theme=>({width,height,theme,design:'next'})));
  for(const profile of profiles){
   const {width,height,theme,design}=profile;
@@ -33,7 +33,6 @@ export async function runSettingsTouchTargetQa({call,wait,settle,loadSettings,re
   const header=await call(readSettingsHeaderTargets.toString()),record={...profile,header,navigation:[]};targets.profiles.push(record);
   const profileFailures=[];
   if(!(header.close.visible&&header.close.hit&&header.close.target))profileFailures.push({control:'close',...header.close});
-  if(header.select.visible&&!header.select.target)profileFailures.push({control:'visible-header-select',...header.select});
   const navCount=await call(function(){document.querySelector('.settings-titlebar [aria-label="Einstellungen schließen"]').focus();return document.querySelectorAll('.settings-nav button').length}.toString());
   assert.equal(navCount,9,'All nine actual Settings navigation controls are measured');
   let savedFailureScreenshot=false;
@@ -46,7 +45,7 @@ export async function runSettingsTouchTargetQa({call,wait,settle,loadSettings,re
    if(profileFailures.length&&!savedFailureScreenshot){await screenshot(`settings-target-failure-${width}x${height}-${theme}`);savedFailureScreenshot=true}
   }
   record.failures=profileFailures;targets.failures.push(...profileFailures.map(failure=>({profile,...failure})));
-  console.log('MID Settings target geometry '+JSON.stringify({profile,close:header.close.rect,select:{rect:header.select.rect,visible:header.select.visible},navigation:record.navigation.map(({index,buttonRect,target})=>({index,buttonRect,target})),failureCount:profileFailures.length}));
+  console.log('MID Settings target geometry '+JSON.stringify({profile,close:header.close.rect,navigation:record.navigation.map(({index,buttonRect,target})=>({index,buttonRect,target})),failureCount:profileFailures.length}));
   await closeSettings('escape');await settingsFocus('.settings-button','Settings target probe close returns focus');
  }
  targets.result=targets.failures.length?'FAIL':'PASS';
@@ -98,8 +97,8 @@ export async function runSettingsReflowQa({call,wait,settle,loadSettings,readySe
  const expectedLabels={view:['Kompakt','Profi-Ansicht','Auto','Kompakt','Komfortabel','Auto','Dauerhaft','Aus','Auto','Hell','Dunkel','Kontrast','Auto','Dunkles Logo','Helles Logo'],weather:['Signalbalken','Text','Skybar','24 Stundenquadrate'],units:['Lokalzeit','Z-Zeit','kt','km/h','m/s','mph']};
  const chooseSection=async section=>{
   await call(function(section){
-   const select=document.querySelector('select[aria-label="Einstellungsbereich direkt wählen"]');
-   select.focus();select.value=section;select.dispatchEvent(new Event('change',{bubbles:true}));return true;
+   const button=document.querySelector('.settings-nav button[data-settings-section="'+section+'"]');
+   button.focus();button.click();return true;
   }.toString(),section);
   await readySettings(section);await settle();
  };

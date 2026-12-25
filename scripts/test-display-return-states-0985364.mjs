@@ -144,7 +144,7 @@ try{
  assert.ok(metSource.includes('<select value={effectiveModel}'),'visible option must exist for the current location');
  assert.ok(metSource.includes('response=visibleMeteogramResponse(responseRecord,requestKey)'),'old forecasts must be hidden for an unrelated place or model');
  assert.ok(metSource.includes('setResponseRecord({key:requestKey,value:result})'),'only the successful request identity can be displayed');
- assert.ok(metSource.includes('model!==effectiveModel&&<small role="status">'),'temporary model fallback must be communicated accessibly');
+ assert.ok(metSource.includes('model!==effectiveModel?<span role="status">'),'temporary model fallback must be communicated accessibly');
  const modelStart=metSource.indexOf('type ModelOption='),modelEnd=metSource.indexOf('const SURFACE_VARS=',modelStart);
  const helperStart=metSource.indexOf('function parseMeteogramBoolean('),helperEnd=metSource.indexOf('function directEndpoint(',helperStart);
  assert.ok(modelStart>=0&&modelEnd>modelStart&&helperStart>=0&&helperEnd>helperStart,'actual Meteogram preference helpers located');

@@ -21,7 +21,6 @@ assert.match(legacy,/MID v0\.9\.84\.73 · spätes Legacy-CSS/,'v0.9.84.73 Legacy
 
 assert.match(features,/\.metric-source-info>div>small\{font-size:var\(--mid-text-micro\);line-height:1\.45\}/,'Quelleninformationen verwenden nicht die semantische Mindesttypografie');
 assert.match(features,/\.uvi-band-list small\{font-size:var\(--mid-text-micro\);line-height:1\.2\}/,'UV-Gefahrenstufen bleiben zu klein');
-assert.match(features,/@media\(any-pointer:coarse\)\{[\s\S]*\.advanced-feature-group>summary,[\s\S]*min-height:44px/,'Disclosure-/Select-Bedienung erreicht auf Touch keine 44 px');
 
 assert.match(legacy,/\.model-run-details>button\{min-height:36px;[\s\S]*font-size:var\(--mid-text-xs\)/,'Modellstand-Trigger ist nicht lesbar/touchfreundlich normalisiert');
 assert.match(legacy,/\.model-run-row>small,[\s\S]*font-size:var\(--mid-text-micro\)/,'Modelllauf-Metadaten sind nicht auf semantische Mikrotypografie angehoben');

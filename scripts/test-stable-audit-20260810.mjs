@@ -38,7 +38,7 @@ need('Meteogramm-Refresh',meteogram,"cache:force?'reload':'default'");
 need('Meteogramm-Memo',meteogram,'const MeteogramPanel=memo(');
 reject('Meteogramm-Direktabruf',meteogram,"cache:'no-store'");
 need('Flugmeteorologie Lazy',flight,"lazy(()=>import('./MeteogramPanel'))");
-need('Flugmeteorologie geschlossen',flight,'defaultOpen=false');
+need('Flugmeteorologie geschlossen',flight,'storedOpen(id,false)');
 need('Flugmeteorologie Viewport',app,'className="flight-meteorology-gate" rootMargin="450px"');
 need('Meteogramm Offscreen',styles,'content-visibility:auto');
 need('Meteogramm Worker TTL',worker,"max-age=900, stale-while-revalidate=2700");
