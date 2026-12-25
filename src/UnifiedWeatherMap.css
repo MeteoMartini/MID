@@ -133,6 +133,8 @@ html .unified-weather-map.unified-weather-map{
  & .composite-advanced :is(.layer-opacity-controls,.composite-extra-layer-grid) :is(span,b,small){font-size:12px!important}
  & .composite-advanced button small{font-size:12px!important}
  & .composite-playback-speed select{min-height:44px;padding:0 10px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font-size:14px!important;font-weight:600}
+ /* Beside the step buttons the select keeps its accessible name; the caption would cover "next" on narrow phones. */
+ @media(max-width:420px){& .composite-playback-speed{overflow:hidden;& > span{display:none}& > select{width:100%;max-width:none;min-width:0}}}
  & .maplibregl-ctrl-attrib{font-size:12px!important;line-height:1.45}
  & .maplibregl-ctrl-attrib-button{background-position:center;background-repeat:no-repeat}
  & input[type=checkbox]{flex:none;width:20px;height:20px;accent-color:var(--primary)}
