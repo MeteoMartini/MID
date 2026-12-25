@@ -8,7 +8,7 @@ const source=readFileSync(new URL('../../worker-src/25-dach-extreme-outlook.js',
 const number=(value:unknown)=>{if(value===null||value===undefined||value==='')return undefined;const parsed=Number(value);return Number.isFinite(parsed)?parsed:undefined};
 const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value));
 function load(fetchWithDeadline:(url:string)=>Promise<Response>){
- return new Function('number','clamp','fetchWithDeadline','OPEN_METEO_ENSEMBLE','WORKER_VERSION','openMeteoRows','distance',`${source};return{outlook:dachExtremeOutlookData,lapse:dachExtremeLapseRate,nowcast:dachExtremeNowcastThunder,signal:dachExtremeSignal,ruc:dachExtremeRucPeriodForOutlook,support:dachExtremeApplyRucSupport,region:dachExtremeRegion,thresholds:DACH_EXTREME_THRESHOLDS,amounts:dachExtremeAmountLevels}`)(
+ return new Function('number','clamp','fetchWithDeadline','OPEN_METEO_ENSEMBLE','WORKER_VERSION','openMeteoRows','distance',`${source};return{outlook:dachExtremeOutlookData,lapse:dachExtremeLapseRate,nowcast:dachExtremeNowcastThunder,signal:dachExtremeSignal,ruc:dachExtremeRucPeriodForOutlook,support:dachExtremeApplyRucSupport,region:dachExtremeRegion,thresholds:DACH_EXTREME_THRESHOLDS,amounts:dachExtremeAmountLevels,cached:dachShortCachedOutlook}`)(
   number,clamp,fetchWithDeadline,'https://ensemble-api.open-meteo.com/v1/ensemble','test',(data:unknown)=>Array.isArray(data)?data:[data],(a:number,b:number,c:number,d:number)=>Math.hypot(a-c,b-d)*111000);
 }
 const time=Array.from({length:49},(_,hour)=>new Date(Date.UTC(2026,11,25,13+hour)).toISOString().slice(0,16));
@@ -74,7 +74,7 @@ describe('extreme outlook: DWD levels and long totals',()=>{
   const steady=(until:number)=>flat(0,45).map((value,hour)=>value!==null&&hour>0&&hour<=until?2.5:value); // 60 mm in 24 h, never 20 mm in 6 h
   const {periods}=(await run(ensemble({rain:steady(24)}))).cells[0],rain=(id:string)=>periods[id].probabilityFields?.rain;
   expect(rain('0-6')).toEqual([0,0,0,0]);expect(rain('6-12')?.[1]).toBe(100);
-  expect(rain('12-24')).toEqual([100,100,100,0]);expect(rain('24-48')?.[2]).toBe(0);
+  expect(rain('12-24')).toEqual([100,100,100,0]);expect(rain('24-48')).toEqual([0,0,0,0]); // ended before
   expect((await run(ensemble({rain:at(flat(0,45),{0:90})}))).cells[0].periods['12-24'].probabilityFields?.rain).toEqual([0,0,0,0]); // fell before now
  });
  it('counts original members where they are available',()=>{
@@ -86,6 +86,19 @@ describe('extreme outlook: DWD levels and long totals',()=>{
   const row=ensemble({snowfall:flat(2,45)}),low=await run(row),high=await run({...row,elevation:900}); // 12 cm in 6 h
   expect(low.cells[0].periods['0-6'].probabilityFields?.snow).toEqual([100,100,100,0]);
   expect(high.cells[0].periods['0-6'].probabilityFields?.snow).toEqual([100,100,0,0]);
+ });
+});
+describe('extreme outlook: shared Worker result',()=>{
+ it('answers with the known result and renews it in the background after 30 minutes',async()=>{
+  const stored=new Map<string,string>(),waiting:Promise<unknown>[]=[],request=new Request('https://midwx.app/'),minutes=(age:number)=>new Date(Date.now()-age*60000).toISOString();
+  vi.stubGlobal('caches',{default:{match:async(key:Request)=>stored.has(key.url)?new Response(stored.get(key.url)):undefined,put:async(key:Request,value:Response)=>{stored.set(key.url,await value.text())}}});
+  const row=ensemble(),api=load(async url=>{const address=new URL(url);return address.hostname.startsWith('ensemble')&&!address.pathname.includes('meta')?Response.json(Array.from({length:(address.searchParams.get('latitude')??'').split(',').length},()=>row)):Response.json({error:true},{status:429})}),ctx={waitUntil:(job:Promise<unknown>)=>{waiting.push(job)}},key='https://midwx.app/mid-cache/extreme-short-v7';
+  vi.stubGlobal('setTimeout',(callback:()=>void)=>{callback();return 0});
+  stored.set(key,JSON.stringify({checkedAt:minutes(40),old:true}));
+  expect((await api.cached(request,{},ctx)).old).toBe(true);expect(waiting).toHaveLength(1);await Promise.all(waiting);
+  expect(JSON.parse(stored.get(key)!).old).toBeUndefined();
+  stored.set(key,JSON.stringify({checkedAt:minutes(58),old:true}));
+  expect((await api.cached(request,{},ctx)).old).toBeUndefined();expect(waiting).toHaveLength(1); // too old: compute now
  });
 });
 describe('extreme outlook: map areas',()=>{

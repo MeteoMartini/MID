@@ -32,7 +32,7 @@ export default function WmsOriginalExportControl({product,style,validTime,runTim
  return <div className="mid-wms-original-export" aria-busy={busy}>
   <button type="button" onClick={()=>void exportPng()} disabled={busy||!map}
    aria-label="Original-WMS-Wetterfläche und Anbieterlegende als PNG herunterladen">
-   {busy?'Anbieterbilder laden …':'WMS-Wetterfläche + Legende · PNG'}
+   {busy?'Anbieterbilder laden …':<><span>WMS-Wetterfläche + Legende · </span>PNG</>}
   </button>
   {error&&<p role="alert">{error}</p>}
   <small>Nur bestätigter Modelltermin · ohne Basiskarte, Radar oder Satellit</small>
