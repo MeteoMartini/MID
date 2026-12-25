@@ -6,6 +6,7 @@ import {forecastDayRegime} from './forecastRegime';
 function compactPrecipitationLabel(label:string|undefined,showery:boolean){
  const value=String(label||'').toLocaleLowerCase('de-DE');
  if(value.includes('gewitter'))return'Gewitter';
+ if(value.includes('gefr'))return'Gefr. Regen';
  if(value.includes('schnee')&&value.includes('regen'))return'Schneeregen';
  if(value.includes('schnee'))return'Schnee';
  if(value.includes('hagel'))return'Hagel';

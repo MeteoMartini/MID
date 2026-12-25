@@ -601,6 +601,19 @@ export function compactPrecipitationTypeLabel(type:PrecipType){
  return'Kein Niederschlag';
 }
 
+/**
+ * Glatteis entsteht schon aus Spuren. In Tages- und Nachtsymbolen zählt
+ * gefrierender Niederschlag deshalb unabhängig von Menge und Dauer, sobald ein
+ * messbarer Betrag oder mindestens 30 % Wahrscheinlichkeit vorliegt. Nur Gewitter
+ * geht vor. Warme Fehlcodes sind durch precipitationParts bereits ausgeschlossen.
+ * Das ist ein Symbolhinweis der Modellprognose, keine amtliche Warnung.
+ */
+export function freezingPrecipitationSamples<T extends PrecipSample>(samples:T[]){
+ return samples.map(sample=>({sample,part:precipitationParts(sample)}))
+  .filter(({sample,part})=>(part.type==='freezingRain'||part.type==='freezingDrizzle')&&(Number(sample.precipitation)>=.01||Number(sample.probability)>=30))
+  .sort((a,b)=>b.part.displayCode-a.part.displayCode||b.part.total-a.part.total);
+}
+
 export function dominantPrecipitationForm(samples:PrecipSample[]){
  const scored=new Map<Exclude<PrecipType,'none'>,{score:number;code:number}>();
  for(const sample of samples){
@@ -612,6 +625,7 @@ export function dominantPrecipitationForm(samples:PrecipSample[]){
   if(current)current.score+=score;else scored.set(type,{score,code:part.displayCode});
  }
  const winner=[...scored.entries()].sort((a,b)=>b[1].score-a[1].score)[0];
+ if(winner?.[0]!=='thunderstorm'&&winner?.[0]!=='thunderstormHail'){const freezing=freezingPrecipitationSamples(samples)[0]?.part;if(freezing)return{type:freezing.type as Exclude<PrecipType,'none'>,label:compactPrecipitationTypeLabel(freezing.type as Exclude<PrecipType,'none'>),code:freezing.displayCode}}
  if(!winner)return null;
  return{type:winner[0],label:compactPrecipitationTypeLabel(winner[0]),code:winner[1].code};
 }
