@@ -86,6 +86,12 @@ function historicalMountainZoneSource(file,source){
  assert.equal(source.split('title="Bergwetter"').length,2);source=source.replace('title="Bergwetter"','title="Berg-/Wintersport"');
  // Contrast since 2026-12-23: temperature text uses the shared readable tone, same scale and values.
  for(const tone of ['tone','maxTone','minTone']){const next=`'--mountain-temp-tone':${tone}.textColor`;assert.equal(source.split(next).length,2,'Exact mountain text tone must occur once');source=source.replace(next,`'--mountain-temp-tone':${tone}.color`);}
+ // Thunder must outrank freezing precipitation (#1045, review of #1369): one exact weight,
+ // inverted only on this historical comparison copy.
+ const thunderWeight="'thunder-hail'].includes(kind)?140:";
+ assert.equal(blobSha(source),'fcc836a2e3a2a32be7a797e346f97877f7941df6','Mountain thunder rank reviewed full source drift');
+ assert.equal(source.split(thunderWeight).length,2,'Exact mountain thunder weight must occur once');
+ source=source.replace(thunderWeight,"'thunder-hail'].includes(kind)?100:");
  // Freezing precipitation leads the mountain day symbol (#1045): one exact reviewed hunk,
  // inverted only on this historical comparison copy. Markup and classes are unchanged.
  const freezingHunk="['freezing-rain','freezing-drizzle'].includes(kind)&&(precipitation>=.01||probability>=30)?109:";
