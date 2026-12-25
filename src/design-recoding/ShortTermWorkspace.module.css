@@ -55,6 +55,7 @@
  border:1px solid var(--border);border-radius:.75rem;background:none;color:var(--text);font:inherit;font-size:.75rem;line-height:1.35;text-align:center;font-variant-numeric:tabular-nums;cursor:pointer;touch-action:manipulation;
 
  & > small{color:var(--muted);font-size:.75rem}
+ & > svg{width:1.75rem;height:1.75rem;max-width:100%}
  &[aria-expanded='true']{border-color:var(--accent);background:var(--s2)}
  &:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 }
