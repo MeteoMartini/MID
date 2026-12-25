@@ -33,18 +33,6 @@
 .segmented {border:1px solid var(--border);background:var(--s2);padding:.25rem;border-radius:.875rem;}
 .segmented button {min-height:44px;border:0;padding:.625rem 1rem;color:var(--muted);border-radius:.625rem;background:transparent;}
 .segmented button[aria-pressed='true'] {background:var(--surface);color:var(--text);}
-.chart {min-width:0;}
-.chart :global(.long-range-chart) {width:100%;}
-.chart svg {width:100%;display:block;overflow:visible;}
-.chart :global(.grid) {stroke:var(--border);stroke-dasharray:3 6;}
-.chart :global(.axis-label),.chart :global(.month-label) {fill:var(--muted);font-size:12px;}
-/* Regular weight: with a wide fallback font and 200 % text, semibold dates would touch. */
-.chart :global(.month-label) {font-weight:500;}
-.chart :global(.long-range-model-line-legend) {display:flex;flex-wrap:wrap;color:var(--muted);}
-.chart :global(.long-range-model-line-legend) span {display:flex;align-items:center;gap:.5rem;}
-.chart :global(.long-range-model-line-legend) i {display:inline-block;width:1rem;border-top:2px solid;}
-.chart :global(.long-range-model-line-legend) b {font-weight:500;}
-.chart :global([role='button']) {cursor:pointer;}
 .day {display:grid;align-items:center;width:100%;border:0;background:transparent;color:var(--text);text-align:left;}
 .day:hover,.day[aria-expanded='true'] {background:var(--s2);}
 .day span {min-width:0;}
@@ -55,7 +43,7 @@
 .rainValue svg {flex-shrink:0;}
 .dayDetail h3 {margin-bottom:1rem;}
 .dayDetail > p {font-size:.875rem;color:var(--muted);margin:1rem 0;}
-.disclosure summary {min-height:44px;padding:.625rem 0;cursor:pointer;color:var(--primary);font-weight:600;}
+.disclosure summary {min-height:44px;padding:.625rem 0;cursor:pointer;color:var(--text);font-weight:600;}
 .tableScroll {overflow-x:auto;max-width:100%;}
 .tableScroll table {border-collapse:collapse;width:100%;font-size:.875rem;}
 .tableScroll caption {text-align:left;padding:.75rem 0;color:var(--muted);}
@@ -94,29 +82,15 @@
 .workspaceHead .segmented button { color: #d3e6f4; }
 .workspaceHead .segmented button[aria-pressed='true'] { background: #fff; color: #102b50; }
 .lead { padding: 0 var(--mid-ui-card-pad) 1.5rem; margin: 0; max-width: none; color: #d3e6f4; background: linear-gradient(115deg,#102b50,#123f63); font-size: .9375rem; line-height: 1.6; }
-.chartPanel { padding: 1.25rem var(--mid-ui-card-pad); background: color-mix(in srgb,var(--s2) 45%,var(--surface)); border-bottom: 1px solid var(--border); }
-.chartHeading, .listHeading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .5rem 1rem; }
-.chartHeading h3, .listHeading h3 { font-size: 1rem; font-weight: 650; letter-spacing: -.015em; }
-.chartHeading > span, .listHeading > span { color: var(--muted); font-size: .75rem; }
+.listHeading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .5rem 1rem; }
+.listHeading h3 { font-size: 1rem; font-weight: 650; letter-spacing: -.015em; }
+.listHeading > span { color: var(--muted); font-size: .75rem; }
 .primaryChart { padding: 1.25rem var(--mid-ui-card-pad); border-bottom: 1px solid var(--border); min-width: 0; }
 .primaryChart > * { min-width: 0; max-width: 100%; }
 .primaryChart :global(.seven-day-curve-footer) { flex-wrap: wrap; justify-content: flex-start; gap: .5rem .75rem; }
 .primaryChart :global(.seven-day-curve-footer) > span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .primaryChart :global(.seven-day-curve-footer) i { flex-shrink: 0; }
 .primaryChart :global(.card.ensemble) { border: 0; padding: 0; margin: 0; background: transparent; }
-.chartGrid { display: grid; grid-template-columns: minmax(0,1fr); gap: .5rem; margin-top: 1rem; }
-.chartCard { min-width: 0; padding: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 1rem; }
-.chartCardHeading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 48px; padding: .75rem 1rem; cursor: pointer; list-style: none; font-size: .9375rem; font-weight: 600; }
-.chartCardHeading::-webkit-details-marker { display: none; }
-.chartCardHeading > span { display: flex; align-items: center; gap: .625rem; min-width: 0; overflow-wrap: anywhere; }
-.chartCardHeading svg { flex-shrink: 0; }
-.chartCard[open] > .chartCardHeading > svg { transform: rotate(180deg); }
-.chartCard > .chart { padding: 0 1rem 1rem; }
-.chart:focus-visible { outline: 3px solid var(--primary); outline-offset: 4px; border-radius: .5rem; }
-@media (max-width: 600px) { .chartCard > .chart { padding: 0 .75rem .75rem; } }
-.chart { padding: .25rem 0 0; }
-.chart :global(.long-range-chart) { padding: 0; border: 0; background: transparent; border-radius: 0; margin: 0; }
-.chart :global(.long-range-model-line-legend) { gap: .375rem 1.25rem; font-size: .75rem; }
 .listHeading { padding: 1.5rem var(--mid-ui-card-pad) .75rem; }
 .dayList { border: 0; padding: 0 var(--mid-ui-card-pad); }
 .dayEntry { border-bottom: 1px solid var(--border); }
@@ -176,9 +150,6 @@
  .rainValue b,.wind strong { font-size: .8125rem; }
  .extra { grid-column:1/5;grid-row:4; }
  .skyStrip { padding-inline: 0; }
- .chartPanel { padding-block: 1rem; }
- .chart svg { min-height: 210px; }
- .chartHeading > span { font-size: .75rem; }
  .dayDetail { padding: 1rem .75rem; }
  .dayDetail .metrics { grid-template-columns: 1fr; }
  .listHeading { padding-top: 1.25rem; }
