@@ -1,5 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {overviewFrames,overviewSources} from '../../src/iconOverviewCatalog';
+import {iconSurfaceSelection,iconSurfaceSubstitute} from '../../src/iconSurfaceFields';
+import {nativeAt,validateNativeField} from '../../src/nativeModelFields';
 import {overviewAt,overviewPixels,overviewRows,PHASE_STOPS,validateOverviewField,type OverviewField} from '../../src/iconOverviewFields';
 import {overviewSvg} from '../../src/iconOverviewExport';
 import {availableUnifiedParameters,unifiedSources} from '../../src/unifiedMapCatalog';
@@ -17,6 +19,29 @@ const read=(change:Partial<OverviewField>={})=>validateOverviewField(field(chang
 const set=(base:number,entries:[number,number|null][])=>{const values:(number|null)[]=Array(size).fill(base);for(const [i,v] of entries)values[i]=v;return values};
 const pixel=(d:OverviewField,map:'winter-berge'|'sommer-gewitter',row:number,col:number)=>{const p=overviewPixels(d,map),f=(p.width-1)/(lons.length-1),y=p.height-1-Math.round(row*f),o=(y*p.width+Math.round(col*f))*4;return [...p.data.slice(o,o+4)]};
 
+describe('stand-in while DWD\'s WMS does not answer',()=>{
+ const wire=(change:Partial<OverviewField>={})=>field({rate:set(0,[[0,null],[5,37]]),temperature:set(-15,[[0,null]]),...change});
+ it('covers temperature and hourly rain of the same model, and nothing else',()=>{
+  const catalogue=index('icon-d2','icon-eu','icon');
+  for(const [id,parameter] of [['icon-eu','temperature'],['icon-eu','precipitation'],['icon','temperature']])expect(iconSurfaceSubstitute(catalogue,id,parameter)?.modelId).toBe(id);
+  for(const [id,parameter] of [['icon-d2','temperature'],['icon','precipitation'],['icon-eu','rain-3h'],['aicon','temperature'],['gfs','temperature']])expect(iconSurfaceSubstitute(catalogue,id,parameter),id+parameter).toBeNull();
+  // The WMS stays the regular source.
+  expect(iconSurfaceSelection(catalogue,'icon-eu','temperature')).toBeNull();
+  // Three-hour means are no hourly amounts.
+  catalogue.models['icon-eu'].overviewFrames=[ref('icon-eu',3),{...ref('icon-eu',6),intervalHours:3}];
+  expect(iconSurfaceSubstitute(catalogue,'icon-eu','precipitation')!.products.precipitation!.frames.map(f=>f.hour)).toEqual([3]);
+  expect(iconSurfaceSubstitute(catalogue,'icon-eu','temperature')!.products.temperature!.frames).toHaveLength(2);
+ });
+ it('reads the original values and keeps gaps empty',()=>{
+  const catalogue=index('icon-eu'),rain=iconSurfaceSubstitute(catalogue,'icon-eu','precipitation')!,warm=iconSurfaceSubstitute(catalogue,'icon-eu','temperature')!;
+  const eu=(change:object={})=>({...wire(),model:'icon-eu',...change});
+  const amount=validateNativeField(eu(),rain,rain.products.precipitation!.frames[0],'precipitation');
+  expect([amount.unit,nativeAt(amount,lats[0],lons[5]),nativeAt(amount,lats[0],lons[0])]).toEqual(['mm/1 h',3.7,null]);
+  const temperature=validateNativeField(eu(),warm,warm.products.temperature!.frames[0],'temperature');
+  expect([temperature.unit,nativeAt(temperature,lats[1],lons[1])]).toEqual(['°C',-1.5]);
+  for(const bad of [{model:'icon'},{run:time},{intervalHours:3},{units:{rate:'mm/3h'}},{sampling:'mean'}])expect(()=>validateNativeField(eu(bad),rain,rain.products.precipitation!.frames[0],'precipitation')).toThrow();
+ });
+});
 describe('summer and winter overview of the ICON models',()=>{
  it('offers the complete overview per model and withdraws it on a damaged reference',()=>{
   const catalogue=index('icon-d2','icon-eu','icon');

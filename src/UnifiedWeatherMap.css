@@ -8,6 +8,7 @@
 .unified-model-toggle span{display:grid;gap:3px}.unified-model-toggle small{color:var(--muted,#63758a)}
 .unified-selection-mode{display:flex;gap:6px;margin:10px 0}.unified-selection-mode button{flex:1;min-height:44px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:inherit;font-size:12px}.unified-selection-mode button[aria-pressed=true]{background:color-mix(in srgb,var(--primary) 14%,var(--surface));border-color:var(--primary)}
 .unified-model-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0}
+.unified-model-controls>button:not(.unified-model-toggle){min-height:44px;padding:8px 14px;border:1px solid var(--line,#a8b7c7);border-radius:10px;background:var(--surface);color:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .unified-model-controls label{display:grid;gap:6px;min-width:0;font-size:13px;font-weight:600}
 .unified-model-controls select{width:100%;min-height:44px;max-width:100%;color:inherit;background:var(--surface);border:1px solid var(--line,#a8b7c7);border-radius:9px;padding:8px;font-size:14px}
 .unified-model-controls input[type=range]{width:100%;min-height:32px;accent-color:var(--accent,#2876ba)}

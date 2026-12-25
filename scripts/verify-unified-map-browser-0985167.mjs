@@ -786,6 +786,16 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
  }
  await page.getByRole('button',{name:'Modell / Messraster'}).click();await measuredReload();await page.getByRole('button',{name:'Modell / Messraster'}).waitFor();assert.equal(await page.getByRole('button',{name:'Modell / Messraster'}).getAttribute('aria-pressed'),'false');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'No page overflow');assert.equal(await page.evaluate(()=>window.__qaDataImageFetches),0,'Decoded native images never cause a fetch that can race layer removal');assert.deepEqual(errors,[],'No browser runtime errors');assert.ok(!requests.some(u=>/mode=model-contours|mode=synoptic-analysis/.test(u)),'No obsolete synoptic/map fetch');assert.ok(!requests.some(u=>/https?:\/\/[^/]*rainviewer\.com/.test(u)),'RainViewer fallback must use the existing worker proxy, not external browser requests');
+ // DWD's map service stays silent: the verified file of the same model takes over and is named as such.
+ if(width===390){
+  const silent=url=>/weather-map-(?:wms|metadata)/.test(url.href);await page.route(silent,()=>{});
+  await page.evaluate(()=>{const key='mid:unified-map:v1',d=JSON.parse(localStorage.getItem(key));localStorage.setItem(key,JSON.stringify({...d,enabled:true,parameter:'temperature',modelId:'icon-eu',presentation:'auto'}))});await measuredReload();
+  await page.getByText('Der DWD-Kartendienst antwortet nicht.').waitFor({timeout:25000});
+  await page.waitForFunction(()=>window.__qaMap?.getStyle().layers.some(l=>l.id.startsWith('unified-model-field')&&l.type==='raster'));
+  assert.match(await page.locator('.unified-layer-status').innerText(),/ICON-EU · Rastertermin/);assert.ok(requests.some(url=>url.split('/').at(-1).startsWith('icon-eu-ov-')),'The stand-in is the published overview field');
+  assert.ok(await page.getByRole('button',{name:'DWD-Karte erneut laden'}).evaluate(b=>b.getBoundingClientRect().height>=44),'Touch target of the retry');
+  await page.unroute(silent);await page.getByRole('button',{name:'DWD-Karte erneut laden'}).click();await page.getByText('Der DWD-Kartendienst antwortet nicht.').waitFor({state:'detached'});
+ }
  omitIcon=true;await page.evaluate(()=>{const key='mid:unified-map:v1',d=JSON.parse(localStorage.getItem(key));localStorage.setItem(key,JSON.stringify({...d,enabled:true,parameter:'synoptic',modelId:'icon'}))});await measuredReload();await page.getByLabel('Modell für Parameter').waitFor();await page.waitForFunction(()=>document.querySelector('.unified-layer-status')?.textContent.includes('nicht verfügbar'));assert.equal(await page.getByLabel('Modell für Parameter').inputValue(),'icon');assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('mid:unified-map:v1')).modelId),'icon','Unavailable model preference survives reopen');
  // .368: exercise the actual RadarPanel, not a synthetic checkbox. PX metadata
  // in this fixture is deliberately unavailable; the saved choice must survive it.
