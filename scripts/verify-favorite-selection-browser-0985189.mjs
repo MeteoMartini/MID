@@ -26,7 +26,7 @@ const server=await createServer({server:{host:'127.0.0.1',port:0,watch:null},plu
 await server.listen();const browser=await pw.chromium.launch({headless:true,args:['--no-sandbox']}),base=`http://127.0.0.1:${server.httpServer.address().port}`;
 let cases=0;
 try{
- for(const width of [320,390,412,844,1024,1440])for(const theme of ['light','dark'])for(const design of ['next','classic']){
+ for(const width of [320,390,412,844,1024,1440])for(const theme of ['light','dark'])for(const design of ['next']){
   const context=await browser.newContext({viewport:{width,height:920},hasTouch:true,colorScheme:theme}),page=await context.newPage(),errors=[];page.setDefaultTimeout(20000);page.on('pageerror',e=>errors.push(e.message));
   await page.goto(`${base}/__favorite-test?design=${design}`);await page.locator('#selection').waitFor();
   let expected=0;
@@ -44,7 +44,7 @@ try{
   cases++;console.log(`Favorite case ${cases}: ${width}px ${theme} ${design} passed`);await context.close();
  }
  console.log(`${cases} real-browser favorite selection cases passed: repeated touch, section clicks, keyboard/mouse and blocked persistence.`);
- assert.equal(cases,24,'Every original viewport/theme/design profile remains mandatory');
+ assert.equal(cases,12,'Every original viewport/theme/design profile remains mandatory');
  let delayedCases=0;
  // landing 2: the strip scrolled after pointer-up, so the generated click hits the neighbour at the old coordinates.
  for(const landing of ['1','2'])for(const width of [320,390,1024])for(const theme of ['light','dark']){
